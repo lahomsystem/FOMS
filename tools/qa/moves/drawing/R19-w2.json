@@ -50,15 +50,15 @@
       "about": "도면 마법사의 규칙.",
       "from": [
         "foms/api/drawing/wizard.py:_MAX_VERSIONS",
-        "foms/api/drawing/wizard.py:_versions_prefix",
+        "foms/api/drawing/wizard.py:_versions_prefix as versions_prefix",
         "foms/api/drawing/wizard.py:_PENDING_SIG_RE",
-        "foms/api/drawing/wizard.py:_clean_pending_sig",
-        "foms/api/drawing/wizard.py:_pending_list",
-        "foms/api/drawing/wizard.py:_alive_pending_list",
+        "foms/api/drawing/wizard.py:_clean_pending_sig as clean_pending_sig",
+        "foms/api/drawing/wizard.py:_pending_list as pending_list",
+        "foms/api/drawing/wizard.py:_alive_pending_list as alive_pending_list",
         "foms/api/drawing/wizard.py:_append_sheet_version",
         "foms/api/drawing/wizard.py:delete_stale_version_files",
         "foms/api/drawing/wizard.py:stage_pending_snapshot",
-        "foms/api/drawing/wizard.py:_current_sigs",
+        "foms/api/drawing/wizard.py:_current_sigs as current_sigs",
         "foms/api/drawing/wizard.py:transfer_pending_as"
       ]
     },
@@ -82,8 +82,8 @@
     "foms/areas/drawing_wizard/service/pending_delete.py": {
       "about": "도면 마법사의 규칙.",
       "from": [
-        "foms/api/drawing/wizard.py:_enqueue_pending_export_delete",
-        "foms/api/drawing/wizard.py:_enqueue_attachment_delete"
+        "foms/api/drawing/wizard.py:_enqueue_pending_export_delete as enqueue_pending_export_delete",
+        "foms/api/drawing/wizard.py:_enqueue_attachment_delete as enqueue_attachment_delete"
       ]
     },
     "foms/areas/drawing_wizard/routes/presets.py": {

@@ -17,10 +17,11 @@ from foms.services.production_dashboard_display import (
     _production_first_item,
     _production_product_label,
 )
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 WIZARD_JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
-WIZARD_CSS = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+WIZARD_CSS = css_text("wizard.css")
 
 UID_A, UID_B, UID_C = ("a" * 36, "b" * 36, "c" * 36)
 

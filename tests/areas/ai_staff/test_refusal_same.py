@@ -6,7 +6,8 @@ import pytest
 
 from foms.areas.ai_staff.service import levels as new_levels
 from foms.areas.ai_staff.service.evals import settings as new_evals
-from foms.services.ai_staff import evals_settings as old_evals, levels as old_levels
+from foms.services.ai_staff import evals_settings as old_evals
+from foms.services.ai_staff import levels as old_levels
 
 PAIRS = [(old_levels, new_levels, "LevelError"), (old_evals, new_evals, "EvalError")]
 

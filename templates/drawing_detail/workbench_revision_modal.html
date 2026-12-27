@@ -1,0 +1,86 @@
+{#- 수정 요청 창. -#}
+<div class="modal fade" id="dwRevisionModal" tabindex="-1" aria-hidden="true"
+  data-confirmed="{{ 'true' if drawing_status == 'CONFIRMED' else 'false' }}">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-sm-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-undo"></i> <span data-revision-title>수정 요청</span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        {# 고객이 말한 것인지 영업이 말한 것인지 나누지 않는다. 제목과 메모 칸은 늘 '수정 요청' 하나다. #}
+        {% if drawing_status == 'CONFIRMED' %}
+        <div class="alert alert-warning py-2 small" data-revision-confirmed-warning data-foms-no-autodismiss>이미 확정한 도면이에요. 수정요청하면 도면팀과 생산팀에 변경 알림이 가요.</div>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label fw-bold">대상 도면 선택 (다중 선택 가능)</label>
+          <div id="dw-revision-drawing-preview" class="dw-revision-drawing-preview mb-2">
+            <div id="dw-revision-drawing-preview-stage" class="dw-revision-drawing-preview__stage">
+              <div class="text-muted small py-4 text-center">아래 도면을 선택하면 크게 표시됩니다.</div>
+            </div>
+          </div>
+          <div id="dw-revision-target-cards" class="row g-2 mb-2">
+            {% for f in drawing_files %}
+            {% set fkey = (f.get('key') if f is mapping else '') or '' %}
+            {% set fname = (f.get('filename') if f is mapping else '') or '-' %}
+            {% set view_url = ('/api/files/view/' ~ fkey) if fkey else '' %}
+            {% set lower = fname|lower %}
+            {% set is_image = lower.endswith('.jpg') or lower.endswith('.jpeg') or lower.endswith('.png') or
+            lower.endswith('.gif') or lower.endswith('.webp') %}
+            <div class="col-6 col-md-4">
+              <div class="drawing-target-card border rounded p-2 text-center" data-key="{{ fkey }}"
+                data-view-url="{{ view_url }}" data-filename="{{ fname }}" data-drawing-num="{{ loop.index }}"
+                data-dw-act="toggle-revision-target">
+                <input type="checkbox" class="revision-target-checkbox d-none" value="{{ fkey }}">
+                <div class="drawing-target-preview mb-2">
+                  {% if is_image and view_url %}
+                  <img src="{{ view_url }}" alt="{{ fname }}" loading="lazy" decoding="async" {%
+                    if fkey %} data-storage-key="{{ fkey }}" {% endif %}>
+                  {% else %}
+                  <div class="d-flex align-items-center justify-content-center h-100">
+                    <i class="fas fa-file fa-2x text-muted"></i>
+                  </div>
+                  {% endif %}
+                </div>
+                <div class="fw-bold small">{{ loop.index }}번</div>
+                <div class="small text-muted text-truncate" title="{{ fname }}">{{ fname }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-dw-act="toggle-all-revision-targets">
+            <i class="fas fa-check-square"></i> 전체 선택
+          </button>
+          <div class="form-text">
+            수정이 필요한 도면을 선택하세요. 도면이 2장 이상이면 꼭 골라요.
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold" for="dw-revision-note" data-revision-note-label>수정 요청 메모 (필수)</label>
+          <textarea id="dw-revision-note" class="form-control" rows="4" placeholder="예: 거실장 높이 2400으로 변경 필요"></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">참고 이미지/파일 (선택)</label>
+          <div id="dw-revision-dropzone" class="border border-dashed rounded p-4 text-center mb-2 dw-dropzone" tabindex="0"
+            aria-label="수정 요청 참고 파일 업로드 영역. 파일을 클릭, 드래그 또는 붙여넣기로 추가할 수 있습니다.">
+            <i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2"></i>
+            <div class="text-muted">파일을 드래그하거나 클릭하여 선택하세요 · Ctrl+V 붙여넣기 가능</div>
+            <input id="dw-revision-files" type="file" class="d-none" multiple
+              data-dw-act="choose-revision-files">
+          </div>
+          <div id="dw-revision-preview" class="d-none"></div>
+          <div id="dw-revision-progress" class="mt-2 d-none">
+            <div class="progress dw-progress">
+              <div class="progress-bar progress-bar-striped progress-bar-animated" id="dw-revision-progress-bar"
+                role="progressbar">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+        <button type="button" class="btn btn-danger" id="btn-submit-revision">수정 요청 보내기</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -13,12 +13,12 @@ from pathlib import Path
 
 import pytest
 
-import foms.api.drawing.erp_orders_drawing as drawing_routes
 import foms.api.drawing.erp_orders_revision as revision_api
 from db import db_session
 from models import Order
 from functools import partial
 from tests.support.asset_urls import entry_chain
+from tests.support.drawing_handoff_paths import patch_target
 from tests.support.users import create_user
 
 SALES = "영업M5"
@@ -241,7 +241,7 @@ def test_gateway_complete_rejects_non_canonical_keys(client, monkeypatch, bad):
         "other_folder": f"orders/{oid}/measurement/drawing_gateway/x.png",
     }[bad]
     storage = _Storage(existing={key})
-    monkeypatch.setattr(drawing_routes, "get_storage", lambda: storage)
+    monkeypatch.setattr(*patch_target("upload_get_storage"), lambda: storage)
     _login(client, sales)
     res = client.post(f"/api/orders/{oid}/drawing-gateway/complete",
                       json={"key": key, "filename": "x.png"})
@@ -254,7 +254,7 @@ def test_gateway_complete_accepts_canonical_key(client, monkeypatch):
     oid, _ = _order()
     key = _gw(oid, "20260929_101010_ab12cd34_ok.png")
     storage = _Storage(existing={key})
-    monkeypatch.setattr(drawing_routes, "get_storage", lambda: storage)
+    monkeypatch.setattr(*patch_target("upload_get_storage"), lambda: storage)
     _login(client, sales)
     res = client.post(f"/api/orders/{oid}/drawing-gateway/complete",
                       json={"key": key, "filename": "ok.png"})

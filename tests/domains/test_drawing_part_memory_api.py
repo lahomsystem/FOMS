@@ -16,9 +16,9 @@ import pytest
 
 from db import db_session
 from foms.persistence.main.models import SystemSetting
-from foms.services import drawing_wizard_part_memory as pm
 from models import DrawingPartMemory, Order
 from functools import partial
+from tests.support.drawing_wizard_paths import loads_in_order, part_memory as pm
 from tests.support.session_login import login_new_user
 
 _login = partial(login_new_user, password="x", returns="user", username="mem-admin", role="ADMIN", team="DRAWING")
@@ -245,8 +245,7 @@ def test_wizard_page_config_carries_memory_switches(client):
     start = html.index('id="drawing-wizard-config" type="application/json">') + len('id="drawing-wizard-config" type="application/json">')
     cfg = json.loads(html[start:html.index("</script>", start)])
     assert cfg["part_memory"] == {"store": True, "follow": True, "spread": True}
-    assert "js/drawing/part-memory.js" in html
-    assert html.index("js/drawing/part-memory.js") < html.index("js/drawing/wizard.js")
+    assert loads_in_order(html, "js/drawing/part-memory.js", "js/drawing/wizard.js")
 
 
 def test_test_and_trashed_orders_labels_are_not_followed(client):

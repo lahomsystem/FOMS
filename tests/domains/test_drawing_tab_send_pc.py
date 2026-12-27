@@ -18,6 +18,7 @@ import pytest
 
 from db import db_session
 from models import Order
+from tests.support.drawing_detail_paths import detail_body_text, old_inline_script, screen_script
 from tests.support.drawing_tab_send_pc_helpers import _bar, _bar_keys, _inject, _order, _page, _pc, make_people
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -335,7 +336,7 @@ def test_old_mobile_bar_confirm_opens_ok_modal(client, people):
 
 
 def _detail_body() -> str:
-    return (ROOT / "templates/drawing/partials/workbench_detail_body.html").read_text(encoding="utf-8")
+    return detail_body_text() + old_inline_script()
 
 
 def test_inline_confirm_receipt_moved_out_and_stays_on_drawing_tab():
@@ -378,7 +379,7 @@ def test_revision_preview_opens_viewer_on_image_click(client, monkeypatch, peopl
     assert modal.select_one("#dw-revision-drawing-preview-stage") is not None
     assert modal.select_one("#dw-revision-drawing-preview-expand") is None
     assert modal.select_one("#dw-revision-drawing-preview-label") is None
-    html = str(soup)
+    html = screen_script(str(soup))
     assert "data-revision-preview-focus" in html
     assert "getElementById('dw-revision-drawing-preview-stage')?.addEventListener('click'" in html
     assert "window.GlobalImageViewer.open(files, index)" in html

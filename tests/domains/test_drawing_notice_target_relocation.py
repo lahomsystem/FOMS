@@ -39,7 +39,10 @@ def test_규칙은_서비스_층_한_함수이고_부르는_곳_넷이_같은_�
 def test_api_층에_옛_이름이나_사본이_없다() -> None:
     assert not hasattr(drawing_api, "_drawing_notice_target")
     home = _ROOT / "foms" / "services" / "notifications" / "drawing_notice_target.py"
-    files = [p for p in sorted((_ROOT / "foms").rglob("*.py")) if p != home and "__pycache__" not in p.parts]
+    # 도면을 새 자리로 옮기는 동안에는 새 코드의 한 자리도 집이다. 두 집의 글이 같은지는 same_code 가 본다.
+    new_home = _ROOT / "foms" / "areas" / "drawing_base" / "service" / "notice_target.py"
+    files = [p for p in sorted((_ROOT / "foms").rglob("*.py"))
+             if p not in (home, new_home) and "__pycache__" not in p.parts]
     assert len(files) > 100  # 모집단이 비면 이 시험은 아무것도 안 본다
     for path in files:
         text = path.read_text(encoding="utf-8")

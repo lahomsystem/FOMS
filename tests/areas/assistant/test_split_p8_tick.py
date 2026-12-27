@@ -12,10 +12,25 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.exc import OperationalError
 
-from foms.areas.assistant.service import knowledge as new_knowledge, loop as new_loop, realtime as new_tick, receipts
+from foms.areas.assistant.service import knowledge as new_knowledge
+from foms.areas.assistant.service import loop as new_loop
+from foms.areas.assistant.service import realtime as new_tick
+from foms.areas.assistant.service import receipts
 from foms.areas.assistant.service.case import material as new_material
 from foms.services.cs_agent import (
-    case_material as old_material, knowledge as old_knowledge, loop as old_loop, panel as old_panel, realtime as old_tick,
+    case_material as old_material,
+)
+from foms.services.cs_agent import (
+    knowledge as old_knowledge,
+)
+from foms.services.cs_agent import (
+    loop as old_loop,
+)
+from foms.services.cs_agent import (
+    panel as old_panel,
+)
+from foms.services.cs_agent import (
+    realtime as old_tick,
 )
 from tests.areas.assistant.old_and_new import outcome, plain
 

@@ -30,7 +30,7 @@ import foms.services.storage as storage_module
 from db import db_session
 from foms.services import audit_writer
 from foms.services.datetime_kst import get_today_kst
-from foms.web.drawing.workbench import _revision_reference_files
+from tests.support.drawing_detail_paths import _revision_reference_files
 from models import Order
 from tests.support.users import create_user
 

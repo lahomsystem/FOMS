@@ -12,9 +12,11 @@ import pytest
 
 from db import db_session
 from foms.areas.ai_staff.service.evals import grow as new_grow
-from foms.services.ai_staff import evals, evals_grow as old_grow, evals_meaning, evals_run
+from foms.services.ai_staff import evals, evals_meaning, evals_run
+from foms.services.ai_staff import evals_grow as old_grow
 from foms.services.ai_staff.evals_settings import ADDED_CAP
-from foms.services.cs_agent import settings as panel, turns
+from foms.services.cs_agent import settings as panel
+from foms.services.cs_agent import turns
 from foms.services.cs_agent.brain_spend import BrainNotReady, SpendCapReached
 from foms.services.cs_agent.drafting_read import FILE_NOTE
 from foms.services.cs_agent.handoff_learn_settings import EVAL_GROW_FIELD

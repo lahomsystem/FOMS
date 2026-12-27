@@ -1,0 +1,69 @@
+{# 로고 고르기, 버전 이력, 자동 채움, 다시 보내는 까닭 창과 도면 크게 보기.
+#}    <div class="dws-popup dws-ui" id="dws-logo-popup" hidden>
+      <button type="button" class="dws-popup-item" data-logo="haud">하우드</button>
+      <button type="button" class="dws-popup-item" data-logo="lahom">라홈</button>{# noqa: FOMS1 — 시트에 저장된 로고 값과 고르는 단추의 이름 #}
+      <div id="dws-logo-popup-orderers"></div>
+    </div>
+
+    <dialog class="dws-dialog dws-ui" id="dws-version-dialog">
+      <div class="dws-dialog-body">
+        <h2 class="dws-dialog-title">버전 이력</h2>
+        <p class="dws-dialog-note">도면을 전달할 때마다 각 시트의 상태가 자동으로 기록됩니다. 이전 버전을 새 시트로 복원해 비교·수정할 수 있습니다.</p>
+        <div class="dws-version-list" id="dws-version-list"></div>
+        <div class="dws-dialog-actions">
+          <button type="button" class="dws-btn" id="dws-version-close">닫기</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="dws-dialog dws-ui" id="dws-autofill-dialog">
+      <div class="dws-dialog-body">
+        <h2 class="dws-dialog-title">자동 채움</h2>
+        <p class="dws-dialog-note">주문 데이터로 폼 칸을 채웁니다. 모든 시트를 고르면 시트마다 자기 제품 데이터로 채웁니다.</p>
+        <fieldset class="dws-autofill-group">
+          <legend>채우는 방식</legend>
+          <label><input type="radio" name="dws-autofill-mode" id="dws-autofill-mode-empty" value="empty" checked> 빈 칸만 채우기</label>
+          <label><input type="radio" name="dws-autofill-mode" id="dws-autofill-mode-all" value="all"> 모두 덮어쓰기</label>
+        </fieldset>
+        <fieldset class="dws-autofill-group">
+          <legend>범위</legend>
+          <label><input type="radio" name="dws-autofill-scope" id="dws-autofill-scope-current" value="current" checked> 이 시트만</label>
+          <label><input type="radio" name="dws-autofill-scope" id="dws-autofill-scope-all" value="all"> 모든 시트</label>
+        </fieldset>
+        <p class="dws-autofill-count" id="dws-autofill-count" aria-live="polite"></p>
+        <div class="dws-dialog-actions">
+          <button type="button" class="dws-btn" id="dws-autofill-cancel">취소</button>
+          <button type="button" class="dws-btn dws-btn-primary" id="dws-autofill-apply">채우기</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="dws-dialog dws-note-dialog dws-ui" id="dws-note-dialog">
+      <div class="dws-dialog-body">
+        <h2 class="dws-dialog-title">재전송 변경 내용</h2>
+        <p class="dws-dialog-note">이번 재전송에서 무엇이 바뀌었는지 적어주세요. 도면방에 함께 전달됩니다.</p>
+        <textarea class="dws-note-input" id="dws-note-input" rows="5" maxlength="500" placeholder="예) 상판 길이 1200 → 1250 으로 수정"></textarea>
+        <div class="dws-note-meta">
+          <span class="dws-note-error" id="dws-note-error" role="alert" hidden>변경 내용을 입력해주세요.</span>
+          <span class="dws-note-count" id="dws-note-count">0 / 500</span>
+        </div>
+        <div class="dws-dialog-actions">
+          <button type="button" class="dws-btn" id="dws-note-cancel">취소</button>
+          <button type="button" class="dws-btn dws-btn-primary" id="dws-note-send">보내기</button>
+        </div>
+      </div>
+    </dialog>
+
+    {# 휴대폰에서 열었을 때의 안내. #}
+    <div class="dws-mobile-notice" id="dws-mobile-notice" hidden>
+      <div class="dws-mobile-notice-box">
+        <p>도면 마법사는 데스크톱 전용 에디터입니다.</p>
+        <a class="dws-btn dws-btn-primary" href="/erp/drawing-workbench">도면 작업실로 돌아가기</a>
+      </div>
+    </div>
+
+    {# 저장된 도면 크게 보기. #}
+    <div class="dws-lightbox dws-ui" id="dws-lightbox" hidden>
+      <button type="button" class="dws-lightbox-close" id="dws-lightbox-close" title="닫기" aria-label="닫기">✕</button>
+      <img class="dws-lightbox-img" id="dws-lightbox-img" alt="저장된 도면 미리보기">
+    </div>

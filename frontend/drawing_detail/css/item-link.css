@@ -1,0 +1,88 @@
+/* 도면 전달 창의 교체 대상 그림과 제품 고르기. */
+/* 도면 전달 창의 교체 대상 그림은 잘리지 않고 전체가 보여야 한다. 제품 고르기 단추의 바탕과 작은 그림은 수정 진행 화면의 것을 함께 쓴다. */
+
+/* 교체 대상 · 수정 요청 대상(#dwRevisionModal) 그림 — 잘리지 않고 도면 전체가 보이게 */
+#dw-transfer-target-cards .drawing-target-preview,
+#dw-revision-target-cards .drawing-target-preview {
+    height: 170px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #f8f9fa;
+}
+
+#dw-transfer-target-cards .drawing-target-preview img,
+#dw-revision-target-cards .drawing-target-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.dip-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    padding: 10px;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.dip-row.is-missing {
+    border: 2px solid #e5484d;
+}
+
+.dip-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.dip-name {
+    font-weight: 700;
+    font-size: calc(14px * var(--foms-fs, 1));
+    overflow-wrap: anywhere;
+}
+
+.dip-ask {
+    margin: 6px 0;
+    color: #7a4b00;
+    font-weight: 600;
+    font-size: calc(14px * var(--foms-fs, 1));
+}
+
+.dip-ok {
+    margin: 6px 0 0;
+    color: #0b6b3a;
+    font-weight: 600;
+    font-size: calc(14px * var(--foms-fs, 1));
+}
+
+.dip-ok button {
+    padding: 4px 6px;
+    border: 0;
+    background: none;
+    color: #0b4fbf;
+    font-size: calc(14px * var(--foms-fs, 1));
+    text-decoration: underline;
+}
+
+.dfx-chip.dip-chip {
+    padding: 6px 14px;
+    line-height: 1.35;
+    text-align: left;
+}
+
+.dip-chip small {
+    display: block;
+    color: #a1460b;
+    font-weight: 600;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+
+.dip-chip.is-on small {
+    color: #0b4fbf;
+}
+
+.dip-chip.is-on::before {
+    content: "✓ ";
+}

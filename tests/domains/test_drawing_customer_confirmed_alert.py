@@ -10,10 +10,10 @@ from datetime import date
 
 import pytest
 
-import foms.api.drawing.erp_orders_draftsman as draftsman_api
 from db import db_session
 from foms.services.notifications import drawing_customer_confirmed as mod
 from models import Notification, Order
+from tests.support.drawing_confirm_paths import patch_target
 from tests.support.users import create_user
 from foms.services.notifications.link_target import open_target
 
@@ -72,7 +72,7 @@ def _rows(oid):
 def finalized(monkeypatch):
     """커밋 뒤 마무리(푸시 · 실시간)는 밖으로 안 나가게 막고 넘겨받은 줄 번호만 모은다."""
     calls: list[list[int]] = []
-    monkeypatch.setattr(draftsman_api, "finalize_drawing_customer_confirmed_alert",
+    monkeypatch.setattr(*patch_target("receipt_finalize_alert"),
                         lambda db, rows, **_kw: calls.append([r.id for r in rows or []]))
     return calls
 
@@ -172,7 +172,7 @@ def test_알림_줄_만들기가_실패해도_확정은_성공한다(client, fin
     def boom(*a, **k):
         raise RuntimeError("알림 실패")
 
-    monkeypatch.setattr(draftsman_api, "apply_drawing_customer_confirmed_alert", boom)
+    monkeypatch.setattr(*patch_target("receipt_apply_alert"), boom)
     _login(client, _sales())
     oid = _order()
     res = _confirm(client, oid)
@@ -186,7 +186,7 @@ def test_커밋_뒤_마무리가_실패해도_확정은_성공한다(client, mon
     def boom(*a, **k):
         raise RuntimeError("푸시 실패")
 
-    monkeypatch.setattr(draftsman_api, "finalize_drawing_customer_confirmed_alert", boom)
+    monkeypatch.setattr(*patch_target("receipt_finalize_alert"), boom)
     _login(client, _sales())
     oid = _order()
     res = _confirm(client, oid)

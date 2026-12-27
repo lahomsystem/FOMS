@@ -1,0 +1,77 @@
+{
+ "moves": {
+  "frontend/drawing_detail/cards/transfer-fix-form.ts": {
+   "about": "도면 전달 창의 칸을 읽고 고친다.",
+   "from": [
+    "static/js/drawing/workbench-transfer-fix.js:modal as transferModal",
+    "static/js/drawing/workbench-transfer-fix.js:changedEl as changedLine",
+    "static/js/drawing/workbench-transfer-fix.js:cfg as config",
+    "static/js/drawing/workbench-transfer-fix.js:chosenFiles",
+    "static/js/drawing/workbench-transfer-fix.js:checkedValues",
+    "static/js/drawing/workbench-transfer-fix.js:pickWrap as inModal",
+    "static/js/drawing/workbench-transfer-fix.js:syncTargets as showTargets",
+    "static/js/drawing/workbench-transfer-fix.js:noteError as markNote"
+   ]
+  },
+  "frontend/drawing_detail/cards/transfer-fix.ts": {
+   "about": "생산으로 넘어간 주문의 도면을 고쳐 보내는 전달 창.",
+   "from": [
+    "static/js/drawing/workbench-transfer-fix.js:pickOrder",
+    "static/js/drawing/workbench-transfer-fix.js:timer",
+    "static/js/drawing/workbench-transfer-fix.js:sheetTaken",
+    "static/js/drawing/workbench-transfer-fix.js:active",
+    "static/js/drawing/workbench-transfer-fix.js:picks",
+    "static/js/drawing/workbench-transfer-fix.js:pickBox as currentPicks",
+    "static/js/drawing/workbench-transfer-fix.js:releaseSheet",
+    "static/js/drawing/workbench-transfer-fix.js:renderPicks",
+    "static/js/drawing/workbench-transfer-fix.js:sendPlan",
+    "static/js/drawing/workbench-transfer-fix.js:refresh",
+    "static/js/drawing/workbench-transfer-fix.js:check",
+    "static/js/drawing/workbench-transfer-fix.js:confirmSend",
+    "static/js/drawing/workbench-transfer-fix.js:picked",
+    "static/js/drawing/workbench-transfer-fix.js:attachPicks",
+    "static/js/drawing/workbench-transfer-fix.js:send as sendTransfer"
+   ]
+  },
+  "frontend/drawing_detail/cards/fix.ts": {
+   "about": "'공장 진행' 칸의 [수정 시작] · [수정 취소].",
+   "from": [
+    "static/js/drawing/workbench-drawing-fix.js:FAIL",
+    "static/js/drawing/workbench-drawing-fix.js:WORDS",
+    "static/js/drawing/workbench-drawing-fix.js:busy as isBusy",
+    "static/js/drawing/workbench-drawing-fix.js:node as buildDialog",
+    "static/js/drawing/workbench-drawing-fix.js:ask as askFirst",
+    "static/js/drawing/workbench-drawing-fix.js:post as save",
+    "static/js/drawing/workbench-drawing-fix.js:showError",
+    "static/js/drawing/workbench-drawing-fix.js:onClick as press"
+   ]
+  },
+  "frontend/drawing_detail/cards/cancel-warn-mobile.ts": {
+   "about": "휴대폰에서 고객에게 보낸 도면의 전달을 취소할 때 먼저 뜨는 경고 창의 단추.",
+   "from": [
+    "static/js/foms/drawing-cancel-warn-mobile.js:MODAL_ID as MODAL",
+    "static/js/foms/drawing-cancel-warn-mobile.js:MAX_MESSAGE",
+    "static/js/foms/drawing-cancel-warn-mobile.js:notify",
+    "static/js/foms/drawing-cancel-warn-mobile.js:modalInstance",
+    "static/js/foms/drawing-cancel-warn-mobile.js:showError",
+    "static/js/foms/drawing-cancel-warn-mobile.js:openUrgentCall",
+    "static/js/foms/drawing-cancel-warn-mobile.js:askSalesFirst as callSalesFirst",
+    "static/js/foms/drawing-cancel-warn-mobile.js:cancelTransferAnyway as cancelAnyway"
+   ]
+  },
+  "frontend/drawing_detail/cards/handoff.ts": {
+   "about": "휴대폰 작업실 상세의 단추. 크게 보기 · PC 단추 대신 누르기 · 반영 체크.",
+   "from": [
+    "static/js/foms/drawing-handoff.js:handoffFiles as allPictures",
+    "static/js/foms/drawing-handoff.js:fileFromTrigger as pictureOf",
+    "static/js/foms/drawing-handoff.js:refGroupFiles",
+    "static/js/foms/drawing-handoff.js:openHandoffViewer as openPicture",
+    "static/js/foms/drawing-handoff.js:setRevisionTarget as chooseRevisionTarget",
+    "static/js/foms/drawing-handoff.js:proxyLegacyAction as act",
+    "static/js/foms/drawing-handoff.js:notify",
+    "static/js/foms/drawing-handoff.js:toggleRevisionCheck as saveRevisionCheck",
+    "static/js/foms/drawing-handoff.js:scrollToHighlightedRequest as scrollToHighlighted"
+   ]
+  }
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "templates/drawing/workbench_detail.html": {
+  "why": "부르는 본문의 이름만 바꿨다. 나머지는 안에 넣는 본문의 차이다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/workbench_detail_fragment.html": {
+  "why": "부르는 본문의 이름만 바꿨다. 나머지는 안에 넣는 본문의 차이다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html": {
+  "why": "한 파일을 열여덟으로 나눴고, <style> 은 dist/drawing-detail.css 로, 안에 적힌 스크립트는 dist/drawing-detail.js 로, onclick · onchange 는 data-dw-act 로, style= 은 클래스로 옮겼다. CSS 는 옛 자리 그대로 본문에서 싣는다. <!-- --> 주석을 화면에 나가지 않는 Jinja 주석으로 바꿨다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1024-1062": {
+  "why": "누를 때 하는 일을 적던 onclick 을 data-dw-act 로 바꿨다. frontend/drawing_detail/screen/acts.ts 가 듣는다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_act_is_heard_and_nothing_is_written_in_tags"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1064-1097": {
+  "why": "카드 둘의 style=\"overflow: visible;\" 을 dw-order-head 클래스로 옮겼고, 누를 때 하는 일을 적던 onclick 을 data-dw-act 로 바꿨다. frontend/drawing_detail/screen/acts.ts 가 듣는다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1102-1155": {
+  "why": "옛 본문에서 한 덩어리로 떼어 낸 조각이다. 첫 줄에 설명만 더했고 나오는 글은 빈칸까지 같다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1159-1188": {
+  "why": "누를 때 하는 일을 적던 onclick 을 data-dw-act 로 바꿨다. frontend/drawing_detail/screen/acts.ts 가 듣는다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_act_is_heard_and_nothing_is_written_in_tags"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1213-1244": {
+  "why": "옛 본문에서 한 덩어리로 떼어 낸 조각이다. 첫 줄에 설명만 더했고 나오는 글은 빈칸까지 같다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1247-1380": {
+  "why": "누를 때 하는 일을 적던 onclick 을 data-dw-act 로 바꿨다. frontend/drawing_detail/screen/acts.ts 가 듣는다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_act_is_heard_and_nothing_is_written_in_tags"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1382-1426": {
+  "why": "금액 네 줄의 style=\"max-width: 18rem;\" 을 .erp-amount-block > div 규칙으로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1460-1523": {
+  "why": "도면 묶음과 대상 도면 단추를 그리는 매크로를 templates/drawing_detail/file_macros.html 에서 받는다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1525-1579": {
+  "why": "도면 묶음과 대상 도면 단추를 그리는 매크로를 templates/drawing_detail/file_macros.html 에서 받는다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1581-1612": {
+  "why": "도면 묶음과 대상 도면 단추를 그리는 매크로를 templates/drawing_detail/file_macros.html 에서 받는다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1623-1672": {
+  "why": "도면 묶음과 대상 도면 단추를 그리는 매크로를 templates/drawing_detail/file_macros.html 에서 받는다. 공장 표시 CSS 는 묶음 조각 대신 그 안의 두 파일을 바로 싣는다. 차례는 같다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1676-1840": {
+  "why": "옛 본문에서 한 덩어리로 떼어 낸 조각이다. 첫 줄에 설명만 더했고 나오는 글은 빈칸까지 같다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:1912-2124": {
+  "why": "onclick · onchange 를 data-dw-act 로, style= 을 클래스로 옮겼고, 스크립트는 새 묶음을 모듈로 싣는다. 모듈은 defer 와 같은 때 차례대로 돈다. <!-- --> 주석을 화면에 나가지 않는 Jinja 주석으로 바꿨다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_detail_body.html:2126-2212": {
+  "why": "onclick · onchange 를 data-dw-act 로, style= 을 클래스로 옮겼다. 듣는 곳은 frontend/drawing_detail/screen/acts.ts 다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ }
+}

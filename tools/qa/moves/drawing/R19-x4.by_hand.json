@@ -1,0 +1,46 @@
+{
+ "static/js/foms/drawing-item-cancel.js:payloadBody": {
+  "why": "타입을 붙이고 화살표 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/items.test.ts::판 번호와 열쇠를 머리글에 넣고, 도면 칸이 없으면 뺄 도면을 적지 않는다"
+ },
+ "static/js/foms/drawing-item-cancel.js:submit": {
+  "why": "긴 함수를 뜻대로 나누고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/items.test.ts::답을 기다리는 동안에는 두 번 보내지 않는다"
+ },
+ "static/js/foms/drawing-item-cancel.js:window.fomsConfirmedItemRemoveIntercept": {
+  "why": "긴 함수를 뜻대로 나누고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/items.test.ts::남은 제품이 하나면 주문 취소로 하라고 알린다"
+ },
+ "static/js/foms/drawing-item-cancel.js:q": {
+  "why": "여러 파일에 같은 꼴로 있던 것을 한 곳에 모았다",
+  "test": "tests/frontend/drawing_base/items.test.ts::이 제품에 이어진 도면만 미리 고르고 고른 도면을 보낸다"
+ },
+ "static/js/foms/drawing-item-cancel.js:showError": {
+  "why": "여러 파일에 같은 꼴로 있던 것을 한 곳에 모았다",
+  "test": "tests/frontend/drawing_base/items.test.ts::기타는 메모가 있어야 보낸다"
+ },
+ "static/js/foms/drawing-item-cancel.js:key": {
+  "why": "여러 파일에 같은 꼴로 있던 것을 한 곳에 모았다",
+  "test": "tests/frontend/drawing_base/items.test.ts::판 번호와 열쇠를 머리글에 넣고, 도면 칸이 없으면 뺄 도면을 적지 않는다"
+ },
+ "static/js/foms/drawing-remove-one.js:MODAL_HTML": {
+  "why": "이어 붙인 글을 한 덩이로 적었다. 만들어지는 화면은 같다",
+  "test": "tests/frontend/drawing_base/items.test.ts::빼기 창의 생김새가 옛 창과 같다"
+ },
+ "static/js/foms/drawing-remove-one.js:ensureModal": {
+  "why": "타입을 붙이고 화살표 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/items.test.ts::창을 한 번만 붙이고, 다시 열면 비운다"
+ },
+ "static/js/foms/drawing-remove-one.js:syncSubmit": {
+  "why": "타입을 붙이고 화살표 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/items.test.ts::이유를 적어야 뺄 수 있다"
+ },
+ "static/js/foms/drawing-remove-one.js:submit": {
+  "why": "긴 함수를 뜻대로 나누고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/items.test.ts::도면을 모르거나 답을 기다리는 동안에는 보내지 않는다"
+ },
+ "static/js/foms/drawing-remove-one.js:open": {
+  "why": "긴 함수를 뜻대로 나누고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/items.test.ts::창을 열 수 없으면 다시 읽으라고 알린다"
+ }
+}

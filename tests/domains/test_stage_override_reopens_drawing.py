@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import partial
 
 from db import db_session
-from foms.web.drawing.workbench import _workbench_row_in_queue
+from tests.support.drawing_workbench_paths import _workbench_row_in_queue
 from models import Order, OrderEvent
 from tests.support.session_login import login_user as _login
 from tests.support.users import make_user

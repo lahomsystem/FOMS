@@ -21,6 +21,8 @@ from db import db_session
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.final_drawing_gate import final_drawing_progress, final_upload_keys
 from models import Order
+from tests.support import drawing_pen_paths
+from tests.support.drawing_detail_paths import pen_loads, piece_text
 from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet · team 은 픽스처
     CapturingStorage,
     key,
@@ -34,12 +36,12 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
 )
 from tests.support.drawing_tab_send_pc_helpers import _bar, _inject, _order, _page, make_people
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+from tests.support import drawing_detail_paths
 
 ROOT = Path(__file__).resolve().parents[2]
-JS = ROOT / "static/js/drawing/foms-drawing-final-pen.js"
-ZOOM_JS = ROOT / "static/js/drawing/foms-drawing-final-pen-zoom.js"
-NOTE_JS = ROOT / "static/js/drawing/foms-drawing-final-pen-note.js"
-PEN_PARTIAL = ROOT / "templates/drawing/partials/workbench_final_pen.html"
+JS = ROOT / "static" / drawing_pen_paths.PEN_SCRIPT
+ZOOM_JS = ROOT / "static" / drawing_pen_paths.ZOOM_SCRIPT
+NOTE_JS = ROOT / "static" / drawing_pen_paths.NOTE_SCRIPT
 
 
 def _png(size=(200, 140), *, fill=(30, 60, 200, 255), top_only: bool = False) -> bytes:
@@ -60,7 +62,7 @@ def switch_on(monkeypatch):
 def storage(monkeypatch):
     """원본 그림을 가진 가짜 저장소 — 합친 그림도 여기에 올라간다."""
     fake = CapturingStorage()
-    monkeypatch.setattr("foms.services.orders.final_pen_save.get_storage", lambda: fake)
+    monkeypatch.setattr(drawing_pen_paths.final_pen_save, "get_storage", lambda: fake)
     return fake
 
 
@@ -264,7 +266,7 @@ def test_switch_off_screen_has_no_pen_markup(client, monkeypatch, people):
     monkeypatch.delenv("FOMS_DRAWING_FINAL_PEN", raising=False)
     _oid, soup = _wait_page(client, monkeypatch, people)
     assert soup.select("[data-handover-pen]") == [] and soup.select("[data-dw-final-pen]") == []
-    assert "foms-drawing-final-pen.js" not in str(soup)
+    assert drawing_detail_paths.FINAL_PEN_SCRIPT not in str(soup)
     card = soup.select_one('[data-handover-card][data-handover-state="wait"]')
     assert "다 올리면 [생산으로 넘기기]가 켜져요" in card.get_text(" ", strip=True)
 
@@ -304,7 +306,7 @@ def test_ready_card_keeps_pen_button_and_host(client, monkeypatch, people):
 
 def test_p2_mockup_pen_bar_order_and_no_inline_style():
     """시안 ② 22-41줄 — 머리 줄: 취소 · 최종 확인 · 도면 단추 · 도구 · 돋보기 · 되돌리기 · 다시 하기 · 색 · 굵기 · 배율 · [최종 도면으로 저장]."""
-    text = PEN_PARTIAL.read_text(encoding="utf-8")
+    text = piece_text("workbench_final_pen")
     order = ['data-pp-pen="cancel"', ">최종 확인<", "data-dw-fp-sheets", "data-pp-tools", "data-pp-mag-toggle",
              'data-pp-pen="undo"', 'data-pp-pen="redo"', "data-pp-colors", "data-pp-widths", 'data-pp-pen="fit"',
              ">최종 도면으로 저장<"]
@@ -466,7 +468,7 @@ def test_zoom_js_follows_production_feel():
     assert len(js.splitlines()) <= 300
     assert "var MAX = 5;" in js and "var TAP_ZOOM = 2.5;" in js and "p.inking()" in js and "t.refuse(e)" in js
     assert "ink.style.transform = img.style.transform" in js and "Math.round(s.scale * 100) + '%'" in js
-    assert "data-js-zoom" in PEN_PARTIAL.read_text(encoding="utf-8")
+    assert pen_loads("ZOOM") == []
     assert "cur.next" not in JS.read_text(encoding="utf-8")
 
 

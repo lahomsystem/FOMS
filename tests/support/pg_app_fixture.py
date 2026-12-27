@@ -14,7 +14,8 @@ import foms.platform.http as platform_http
 def pg_app(pg_engine, monkeypatch):
     """전역 db_session 을 PG 엔진에 묶은 Flask 앱(테스트 끝에 원래 엔진으로 되돌린다)."""
     from app import app as flask_app
-    from db import db_session, engine as default_engine
+    from db import db_session
+    from db import engine as default_engine
 
     db_session.remove()
     db_session.configure(bind=pg_engine)

@@ -9,7 +9,32 @@
     "foms/areas/drawing_base/service/confirm_partial.py": {
       "about": "제품별 도면 확정의 규칙.",
       "from": [
-        "foms/services/orders/drawing_confirm_partial.py:*"
+        "foms/services/orders/drawing_confirm_partial.py:__all__",
+        "foms/services/orders/drawing_confirm_partial.py:CANCEL_REASONS",
+        "foms/services/orders/drawing_confirm_partial.py:CANCEL_NOTE_MAX",
+        "foms/services/orders/drawing_confirm_partial.py:CANCEL_SOURCE_DRAWING_CONFIRM",
+        "foms/services/orders/drawing_confirm_partial.py:CANCEL_SOURCE_AFTER_CONFIRM",
+        "foms/services/orders/drawing_confirm_partial.py:EXCLUDE_REASON_ITEM_CANCELLED",
+        "foms/services/orders/drawing_confirm_partial.py:EXCLUDE_REASON_NOT_SELECTED",
+        "foms/services/orders/drawing_confirm_partial.py:PartialConfirmError",
+        "foms/services/orders/drawing_confirm_partial.py:PartialConfirmPlan",
+        "foms/services/orders/drawing_confirm_partial.py:is_item_cancelled",
+        "foms/services/orders/drawing_confirm_partial.py:drop_cancelled",
+        "foms/services/orders/drawing_confirm_partial.py:active_items",
+        "foms/services/orders/drawing_confirm_partial.py:_file_key as file_key",
+        "foms/services/orders/drawing_confirm_partial.py:_IDX_PREFIX",
+        "foms/services/orders/drawing_confirm_partial.py:item_ref",
+        "foms/services/orders/drawing_confirm_partial.py:_items_by_ref as items_by_ref",
+        "foms/services/orders/drawing_confirm_partial.py:_explicit_item_uids",
+        "foms/services/orders/drawing_confirm_partial.py:_wizard_sheet_item_uid",
+        "foms/services/orders/drawing_confirm_partial.py:file_item_uids",
+        "foms/services/orders/drawing_confirm_partial.py:_parse_cancel_items",
+        "foms/services/orders/drawing_confirm_partial.py:plan_partial_confirm",
+        "foms/services/orders/drawing_confirm_partial.py:apply_partial_confirm",
+        "foms/services/orders/drawing_confirm_partial.py:preserve_item_cancel_state",
+        "foms/services/orders/drawing_confirm_partial.py:cancel_event_payload",
+        "foms/services/orders/drawing_confirm_partial.py:EXCLUDE_REASON_ITEM_CANCELLED_AFTER",
+        "foms/services/orders/drawing_confirm_partial.py:plan_after_confirm_cancel"
       ]
     },
     "foms/areas/drawing_base/service/final_drawing_gate.py": {

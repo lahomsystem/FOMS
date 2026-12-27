@@ -1,0 +1,136 @@
+/* 주문이 바뀐 기록과 대상 도면 딱지. */
+
+.dw-order-change-feed__fields {
+  /* 제목 · 미확인 · 바뀐 것을 이어서 읽게 왼쪽에 붙인다. */
+  margin-right: auto;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--foms-text-secondary, #4b525d);
+}
+
+.dw-order-change-ack-row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: .625rem;
+}
+
+.dw-order-change-ack-hint {
+  font-size: .78rem;
+  color: var(--foms-text-tertiary, #6b7380);
+}
+
+/* 고칠 도면 딱지. 번호만 보이면 도면 안의 쪽 번호와 헷갈려서 그림과 이름을 함께 보인다. */
+.dw-target-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 8px 2px 2px;
+  border: 1px solid #f5a524;
+  border-radius: 6px;
+  background: #fff8e6;
+  color: #5c3d00;
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 600;
+  text-decoration: none;
+  vertical-align: middle;
+}
+.dw-target-chip:hover { color: #5c3d00; background: #ffefc2; }
+.dw-target-chip img {
+  width: 44px;
+  height: 32px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+}
+.dw-target-chip .dw-target-chip-no { padding-left: 6px; }
+.dw-target-chip img + .dw-target-chip-no { padding-left: 0; }
+.dw-target-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(.dw-legacy-detail) .dw-order-change-badge {
+  letter-spacing: -0.02em;
+  background: #fce7f3 !important; /* noqa: FOMS1 — 셸로 다녀온 화면의 CSS 가 !important 로 문서에 남아 있을 수 있다 */
+  color: #9d174d !important; /* noqa: FOMS1 — 셸로 다녀온 화면의 CSS 가 !important 로 문서에 남아 있을 수 있다 */
+  border: 1px solid #f9a8d4;
+  font-weight: 600;
+}
+
+.dw-order-change-feed {
+  border: 1px solid #f9a8d4;
+  border-radius: 10px;
+  background: #fff7fa;
+  margin-bottom: 12px;
+  position: relative;
+  z-index: 2;
+}
+
+.dw-order-change-feed__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #fbcfe8;
+  background: #fce7f3;
+  font-weight: 700;
+  color: #9d174d;
+}
+
+.dw-order-change-feed__body {
+  padding: 10px 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.dw-order-change-card {
+  border: 1px solid #fbcfe8;
+  border-radius: 8px;
+  background: #fff;
+  padding: 10px 12px;
+}
+
+.dw-order-change-card.is-pending {
+  box-shadow: inset 3px 0 0 #ec4899;
+}
+
+.dw-order-change-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  color: #a8557a;
+}
+
+.dw-order-change-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.dw-order-change-table th,
+.dw-order-change-table td {
+  border-top: 1px solid #fce7f3;
+  padding: 6px 4px;
+  vertical-align: top;
+  text-align: left;
+}
+
+.dw-order-change-table th {
+  width: 28%;
+  color: #9d174d;
+  font-weight: 600;
+}
+
+.dw-order-change-from {
+  color: #be6b8a;
+  text-decoration: line-through;
+  margin-right: 0.35rem;
+}
+
+.dw-order-change-to {
+  color: #831843;
+  font-weight: 700;
+}

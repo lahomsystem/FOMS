@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from foms.areas.assistant.service.ai.brand import BRAND_MARK, with_brand
 from foms.areas.assistant.schemas.masking import contacts, words
+from foms.areas.assistant.service.ai.brand import BRAND_MARK, with_brand
 from foms.services.cs_agent import masking_contacts, masking_words
 from tests.areas.assistant.old_and_new import NEW, OLD, outcome, plain
 from tests.domains import test_cs_mask as examples

@@ -1,0 +1,92 @@
+/* 휴대폰의 주문 카드와 좁은 화면의 거르기. */
+
+.erp-drawing-mobile-list__summary {
+  display: none;
+}
+.erp-drawing-mobile-list .mobile-order-card {
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+.erp-drawing-mobile-list .mobile-order-card:active {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+.erp-drawing-mobile-list .mobile-order-card:focus-visible {
+  outline: 2px solid #0a6ed1;
+  outline-offset: 2px;
+}
+
+@media (max-width: 991.98px) {
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-drawing-workbench-table-wrap {
+    display: none !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-drawing-mobile-list {
+    display: grid;
+    gap: 0.875rem;
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-drawing-mobile-list__summary {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-drawing-mobile-list__eyebrow {
+    display: block;
+    margin-bottom: 0.125rem;
+    color: #556b82;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-drawing-mobile-list__title {
+    margin: 0;
+    color: #131e29;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-drawing-mobile-list__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: #ebf8ff;
+    color: #0057d2;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .mobile-order-card.erp-drawing-mobile-card {
+    margin-bottom: 0;
+    border: 1px solid #dfe7f3;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(17, 24, 39, 0.08);
+    overflow: hidden;
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-drawing-mobile-card .card-body {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .erp-drawing-dashboard-desktop-card .erp-pro-filter-form--inline-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .erp-drawing-dashboard-desktop-card .erp-pro-filter-group {
+    width: 100%;
+  }
+  .erp-drawing-dashboard-desktop-card .erp-pro-input {
+    width: 100%;
+  }
+}

@@ -1,0 +1,148 @@
+/* 내려 펼치는 메뉴와 배율 단추. */
+/* ---- 드롭다운 메뉴 (라이트, 글래스) ------------------------------------- */
+.dws-dropdown { position: relative; display: inline-flex; }
+
+/* 밝은 반투명 판: 메뉴 · 작은 창 · 저장하며 같이 할 일 창. */
+.dws-menu,
+.dws-popup,
+.dws-savesend {
+  background: rgba(255, 255, 255, 0.98);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+}
+.dws-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 140px;
+  padding: 5px;
+  z-index: 60;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
+  animation: dws-pop 140ms ease-out;
+}
+.dws-menu-right { left: auto; right: 0; }
+.dws-menu[hidden] { display: none; }
+
+@keyframes dws-pop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.dws-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dws-menu-item:hover { background: rgba(0, 0, 0, 0.05); }
+
+/* ---- 내보내기 메뉴: 기억된 저장 폴더 줄 ------------------------------- */
+.dws-export-dir {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 6px 10px;
+  font-size: 12px;
+  color: #6e6e73;
+  white-space: nowrap;
+}
+.dws-export-dir-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #1d1d1f;
+  font-weight: 500;
+}
+.dws-export-dir-change {
+  flex: 0 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: #fff;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.dws-export-dir-change:hover { background: rgba(0, 0, 0, 0.05); }
+
+/* 메뉴 구분선(내보내기 그룹 ↔ 버전 이력) */
+.dws-menu-sep { height: 1px; background: rgba(0, 0, 0, 0.08); margin: 5px 2px; }
+
+/* ---- 프리셋 메뉴: 사용자 프리셋 행(삽입 + 삭제) / 저장 푸터 ------------- */
+.dws-preset-row { display: flex; align-items: center; gap: 2px; }
+.dws-preset-row .dws-preset-ins {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dws-preset-del {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: #86868b;
+  font-size: 16px;
+  line-height: 1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.dws-preset-del:hover { background: rgba(224, 49, 49, 0.12); color: #e03131; }
+.dws-preset-sep { height: 1px; background: rgba(0, 0, 0, 0.08); margin: 5px 2px; }
+.dws-preset-add { color: #1c62d6; font-weight: 600; }
+
+/* ---- 줌 컨트롤 ----------------------------------------------------------- */
+.dws-zoom { display: flex; align-items: center; gap: 8px; }
+.dws-zoom-label {
+  font-size: 12px;
+  color: #6e6e73;   /* #86868b(대비 3.57) → 기준 4.5 이상 */
+  width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#dws-zoom-range {
+  --dws-thumb-fill: #ffffff;
+  --dws-thumb-line: 0.5px solid rgba(0, 0, 0, 0.14);
+  --dws-thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  width: 90px;
+  height: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #d2d2d7;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+#dws-zoom-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dws-thumb-fill);
+  border: var(--dws-thumb-line);
+  box-shadow: var(--dws-thumb-shadow);
+  cursor: pointer;
+}
+#dws-zoom-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dws-thumb-fill);
+  border: var(--dws-thumb-line);
+  box-shadow: var(--dws-thumb-shadow);
+  cursor: pointer;
+}

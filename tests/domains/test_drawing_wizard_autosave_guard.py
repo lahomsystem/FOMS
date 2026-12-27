@@ -21,12 +21,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.support.drawing_wizard_paths import page_text
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WIZARD_JS = REPO_ROOT / "static" / "js" / "drawing" / "wizard.js"
-WIZARD_TPL = REPO_ROOT / "templates" / "drawing" / "wizard.html"
 
 JS = WIZARD_JS.read_text(encoding="utf-8")
-TPL = WIZARD_TPL.read_text(encoding="utf-8")
+TPL = page_text()
 
 #: wizard.js 의 최상위 함수 선언 들여쓰기(IIFE 안 2칸). 슬라이스 종료 마커로 쓴다.
 _FN_DECL = chr(10) + "  function "

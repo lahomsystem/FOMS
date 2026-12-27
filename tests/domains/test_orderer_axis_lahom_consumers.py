@@ -10,9 +10,9 @@
 from __future__ import annotations
 
 from foms.api.erp_orders_structured import _is_lahom_like_orderer
-from foms.services.drawing_wizard_defaults import _resolve_logo
 from foms.services.integrations.naver_commerce.mapping import build_structured_data
 from foms.services.kakao_alimtalk import resolve_brand
+from tests.support.drawing_wizard_paths import _resolve_logo
 
 
 def _ingested_sd() -> dict:

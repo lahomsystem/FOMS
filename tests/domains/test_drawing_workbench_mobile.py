@@ -12,16 +12,11 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.drawing_workbench_display import (
-    resolve_row_image_list,
-)
-from foms.web.drawing.workbench import (
-    _build_handoff_thread,
-    _history_event_at_text,
-    _resolve_construction_date_display,
-)
+from foms.web.drawing.workbench import _resolve_construction_date_display
 from models import Order, User
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
+from tests.support.drawing_detail_paths import _build_handoff_thread, _history_event_at_text, detail_body_text, old_inline_script
+from tests.support.drawing_workbench_paths import LIST_SCRIPT, resolve_row_image_list
 
 
 def _login_drawing_admin(client):
@@ -201,8 +196,7 @@ def test_drawing_workbench_construction_date_erp_fallback(client):
 
 def test_drawing_workbench_revision_dropzone_supports_scoped_clipboard_file_paste():
     """Revision attachments should accept pasted files without a document-level paste listener."""
-    root = Path(__file__).resolve().parents[2]
-    text = (root / "templates/drawing/partials/workbench_detail_body.html").read_text(encoding="utf-8")
+    text = detail_body_text() + old_inline_script()
     revision_block = text[
         text.index('id="dw-revision-dropzone"') : text.index('id="dw-revision-preview"')
     ]
@@ -648,7 +642,7 @@ def test_drawing_workbench_pipeline_stats_stable_under_list_filters(client, monk
 
     base_body = client.get("/erp/drawing-workbench").get_data(as_text=True)
     assert _pipeline_total_count(base_body) == 3
-    assert "js/drawing/workbench-dashboard.js" in base_body
+    assert LIST_SCRIPT in base_body
     assert "let drawingUsersCache" not in base_body
 
     due_today_body = client.get("/erp/drawing-workbench?due_today=1").get_data(as_text=True)

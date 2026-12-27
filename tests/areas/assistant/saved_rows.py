@@ -14,7 +14,6 @@ from tests.domains.test_cs_drafting import KNOWLEDGE
 from tests.domains.test_cs_weekly_fix import into_brain
 from tests.support.brain_support import person
 
-
 # 견주지 않는 칸 — 비밀번호, 그리고 준비할 때마다 새 번호가 붙는 칸(가짜 손님 글 번호 · 무작위 영수증 번호)
 SKIPPED = frozenset({("users", "password"), ("cs_agent_turns", "last_user_message_id"),
                      ("system_setting_receipts", "read_receipt_id")})

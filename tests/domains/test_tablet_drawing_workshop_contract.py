@@ -14,11 +14,12 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import asset_url_call
+from tests.support import drawing_workbench_paths as wb
 
 ROOT = Path(__file__).resolve().parents[2]
 
-GALLERY_PARTIAL = "templates/drawing/partials/tablet_gallery_body.html"
-SHEET_PARTIAL = "templates/drawing/partials/tablet_sheet_body.html"
+GALLERY_PARTIAL = wb.TABLET_GALLERY
+SHEET_PARTIAL = wb.TABLET_SHEET
 GALLERY_CSS = "static/css/foundation/foms-tablet-drawing-gallery.css"
 GALLERY_JS = "static/js/foms/tablet-drawing-gallery.js"
 REVIEW_JS = "static/js/foms/tablet-drawing-review.js"
@@ -121,11 +122,11 @@ def test_gallery_card_carries_sheet_url_and_order_id() -> None:
 
 def test_gallery_wires_workshop_js_deferred() -> None:
     body = _read(GALLERY_PARTIAL)
-    m = re.search(r"<script[^>]*tablet-drawing-gallery\.js[^>]*>", body)
-    assert m is not None, "tablet-drawing-gallery.js not wired in gallery partial"
+    m = re.search(rf"<script[^>]*{re.escape(wb.GALLERY_SCRIPT)}[^>]*>", body)
+    assert m is not None, f"{wb.GALLERY_SCRIPT} not wired in gallery partial"
     tag = m.group(0)
-    assert "defer" in tag, "gallery script must be defer (perf G1)"
-    assert asset_url_call("js/foms/tablet-drawing-gallery.js") in tag
+    assert wb.GALLERY_SCRIPT_WAITS in tag, "gallery script must be defer (perf G1)"
+    assert asset_url_call(wb.GALLERY_SCRIPT) in tag
 
 
 # --- 관리 시트 fragment ------------------------------------------------------
@@ -286,11 +287,11 @@ def test_viewer_marker_present_in_gallery_and_sheet_partials() -> None:
 
 def test_gallery_wires_review_js_deferred() -> None:
     body = _read(GALLERY_PARTIAL)
-    m = re.search(r"<script[^>]*tablet-drawing-review\.js[^>]*>", body)
-    assert m is not None, "tablet-drawing-review.js not wired in gallery partial"
+    m = re.search(rf"<script[^>]*{re.escape(wb.REVIEW_SCRIPT)}[^>]*>", body)
+    assert m is not None, f"{wb.REVIEW_SCRIPT} not wired in gallery partial"
     tag = m.group(0)
-    assert "defer" in tag, "review script must be defer (perf G1)"
-    assert asset_url_call("js/foms/tablet-drawing-review.js") in tag
+    assert wb.GALLERY_SCRIPT_WAITS in tag, "review script must be defer (perf G1)"
+    assert asset_url_call(wb.REVIEW_SCRIPT) in tag
 
 
 def test_review_js_singleton_guard_mq_gate_and_preventdefault() -> None:

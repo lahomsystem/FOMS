@@ -24,6 +24,7 @@ from foms.services.production_change_alerts import collect_production_change_ale
 from models import Order, OrderEvent
 from tests.support.drawing_fix_workbench_seed import day, factory_request, login, make_order, people, sd_of
 from tests.support.production_steps_seed import mark_order_inspected
+from tests.support import drawing_detail_paths
 
 FIX = {"sheet:s1": {"no": 2, "by_user_id": None, "by_name": "김도면", "at": "2026-11-25T05:10:00Z"}}
 
@@ -199,7 +200,7 @@ def test_waiting_order_with_fixing_shows_stop_and_releases_packing(client, who):
     login(client, who.staff)
     html = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
     assert html.count('data-dwp-act="stop"') == 1 and 'data-dwp-act="start"' not in html
-    assert "workbench-drawing-fix.js" in html and "도면 고치는 중 · 김도면" in html
+    assert drawing_detail_paths.FIX_SCRIPT in html and "도면 고치는 중 · 김도면" in html
     login(client, who.admin)
     url = f"/api/erp/shipment/packing/{oid}"
     refused = client.post(url, json={"updates": [{"key": "sheet:s1", "checked": True}]})
@@ -218,4 +219,4 @@ def test_waiting_order_without_fixing_has_no_button(client, who):
     oid = make_order(3, stage="CONSTRUCTION", cdate=day(3))
     login(client, who.staff)
     html = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
-    assert "공장 진행" in html and "data-dwp-act" not in html and "workbench-drawing-fix.js" not in html
+    assert "공장 진행" in html and "data-dwp-act" not in html and drawing_detail_paths.FIX_SCRIPT not in html

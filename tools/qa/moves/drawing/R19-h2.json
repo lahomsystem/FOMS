@@ -9,7 +9,7 @@
     "foms/areas/drawing_handoff/queries/draftsman.py": {
       "about": "도면 담당 지정과 수령 확인에 쓸 자료를 DB 에서 읽는다.",
       "from": [
-        "foms/api/drawing/erp_orders_draftsman.py:_audit_draftsman_assign"
+        "foms/api/drawing/erp_orders_draftsman.py:_audit_draftsman_assign as audit_draftsman_assign"
       ]
     },
     "foms/areas/drawing_handoff/routes/draftsman.py": {

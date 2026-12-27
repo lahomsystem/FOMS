@@ -22,9 +22,9 @@ from functools import partial
 import pytest
 
 import foms.api.drawing.erp_orders_revision as revision_api
-import foms.api.drawing.wizard as wizard_api
 from db import db_session
 from models import Order
+from tests.support.drawing_wizard_paths import patch_can_save, patch_storage
 from tests.support.users import create_user
 
 _user = partial(create_user, returns="tuple")
@@ -47,7 +47,7 @@ class _Storage:
 @pytest.fixture
 def storage(monkeypatch):
     fake = _Storage()
-    monkeypatch.setattr(wizard_api, "get_storage", lambda: fake)
+    patch_storage(monkeypatch, lambda: fake)
     monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda *a, **k: None)
     return fake
 
@@ -425,7 +425,7 @@ def test_wizard_sheet_png_forbidden_after_upload_deletes_orphan(client, storage,
         calls.append(1)
         return len(calls) == 1
 
-    monkeypatch.setattr(wizard_api, "_can_save_wizard", _flaky)
+    patch_can_save(monkeypatch, _flaky)
     _as(client, drafter)
     r = _post_png(client, oid, "orphan.png")
     assert r.status_code == 403, r.get_json()

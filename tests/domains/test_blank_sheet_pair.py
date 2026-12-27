@@ -12,11 +12,13 @@ from pathlib import Path
 
 from foms.services.orders.drawing_blank_sheet import PRESET_TEXTS, blank_sheet_ids, is_blank_sheet
 
+from tests.support.drawing_wizard_paths import loads_in_order, page_text
+
 ROOT = Path(__file__).resolve().parents[2]
 CASES = json.loads((ROOT / "tests/fixtures/blank_sheet_cases.json").read_text(encoding="utf-8"))
 BLANK_JS = ROOT / "static/js/drawing/blank-sheet.js"
 WIZARD_JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+TPL = page_text()
 
 _NODE_DRIVER = """
 const fs = require('fs');
@@ -80,5 +82,4 @@ def test_blank_sheet_ids_ignores_unknown_sheet_and_accepts_text_state():
 
 
 def test_template_loads_blank_sheet_before_wizard_and_save_send():
-    i_blank = TPL.index("js/drawing/blank-sheet.js")
-    assert i_blank < TPL.index("js/drawing/wizard.js") < TPL.index("js/drawing/save-send.js")
+    assert loads_in_order(TPL, "js/drawing/blank-sheet.js", "js/drawing/wizard.js", "js/drawing/save-send.js")

@@ -13,13 +13,14 @@ from pathlib import Path
 from functools import partial
 
 
-import foms.api.drawing.erp_orders_revision as revision_api
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from models import Order
+from tests.support.drawing_confirm_paths import patch_target
 from tests.support.session_login import login_user as _login
 from tests.support.users import create_user
+from tests.support.drawing_wizard_paths import asset, page_text
 
 _make_user = partial(create_user, password="pass")
 
@@ -56,12 +57,11 @@ def test_revision_realtime_payload_carries_interrupt_grade(client, monkeypatch):
     """수정 요청 알림은 interrupt=True 로 나가고, 요청자 이름도 함께 실린다."""
     sent: list[dict] = []
     monkeypatch.setattr(
-        revision_api,
-        "emit_erp_notification_to_users",
+        *patch_target("revision_emit"),
         lambda user_ids, payload: sent.append(dict(payload or {})),
     )
     monkeypatch.setattr(
-        revision_api, "enqueue_push_for_notification", lambda *a, **k: None, raising=False
+        *patch_target("revision_enqueue_push"), lambda *a, **k: None
     )
 
     sales = _make_user("rev_sales_grade", role="MANAGER", team="SALES", name="영업담당")
@@ -131,15 +131,15 @@ def test_cancel_notice_grade_is_wired():
 
 def test_wizard_standalone_loads_alert_stack():
     """마법사는 standalone 이라 소켓·write helper·확인창을 직접 싣는다."""
-    wizard = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-    for asset in (
+    wizard = page_text()
+    for name in (
         "cdn.socket.io",
         "js/foms/notification-write.js",
         "js/foms/foms-drawing-alert.js",
-        "js/drawing/wizard-alert-bridge.js",
+        asset("js/drawing/wizard-alert-bridge.js"),
         "css/components/foms-drawing-alert.css",
     ):
-        assert asset in wizard, asset
+        assert name in wizard, name
     # 상단바를 통째로 들이면 캔버스 단축키와 충돌한다 — include 하지 않는다.
     assert "layout_nav.html" not in wizard
 
@@ -158,12 +158,11 @@ def test_cancel_realtime_payload_carries_notice_grade(client, monkeypatch):
     """취소 라우트가 실제로 notice 등급 payload 를 쏜다(문자열 검사가 아니라 호출 결과로)."""
     sent: list[dict] = []
     monkeypatch.setattr(
-        revision_api,
-        "emit_erp_notification_to_users",
+        *patch_target("revision_emit"),
         lambda user_ids, payload: sent.append(dict(payload or {})),
     )
     monkeypatch.setattr(
-        revision_api, "enqueue_push_for_notification", lambda *a, **k: None, raising=False
+        *patch_target("revision_enqueue_push"), lambda *a, **k: None
     )
 
     sales = _make_user("rev_sales_notice", role="MANAGER", team="SALES", name="영업취소")

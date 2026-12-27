@@ -24,6 +24,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.support import drawing_workbench_paths as wb
 from tests.support.asset_urls import asset_url_call, css_bundle
 from tests.support import board_paths, history_paths
 from tests.support.as_board_paths import source as as_source
@@ -693,9 +694,8 @@ def test_as_history_touch_correction_rules_token_driven() -> None:
 # (rows 재소비, r.thumbnail_url 등). 카드 = 워크벤치 상세로 이동하는 앵커(신규 JS 없음).
 # =====================================================================
 
-DRAWING_GALLERY_PARTIAL = "templates/drawing/partials/tablet_gallery_body.html"
+DRAWING_GALLERY_PARTIAL = wb.TABLET_GALLERY
 DRAWING_GALLERY_CSS = "static/css/foundation/foms-tablet-drawing-gallery.css"
-DRAWING_DASHBOARD_BODY = "templates/drawing/partials/workbench_dashboard_body.html"
 
 
 def test_drawing_gallery_partial_exists_reuses_rows_and_fields() -> None:
@@ -716,7 +716,7 @@ def test_drawing_gallery_card_links_to_workbench_detail() -> None:
 
 
 def test_dashboard_body_includes_gallery_cohort_gated_with_legacy_wrapper() -> None:
-    body = _read(DRAWING_DASHBOARD_BODY)
+    body = wb.list_body_text()
     assert "foms-drawing-legacy-table" in body
     norm = _norm(body)
     # 코호트 게이트에 coarse_pointer_surfaces 가 AND 로 더해졌다 — 이 표면은
@@ -724,7 +724,7 @@ def test_dashboard_body_includes_gallery_cohort_gated_with_legacy_wrapper() -> N
     # 폰(터치 + 992 미만 창)도 가로 ≥992 식에 안 걸려 wide_viewport_surfaces 가 더해졌다(2026-11-16).
     assert (
         "{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces and not dw_pc_same %} "
-        "{% include 'drawing/partials/tablet_gallery_body.html' %}"
+        "{% include '" + wb.TABLET_GALLERY.removeprefix("templates/") + "' %}"
     ) in norm
 
 

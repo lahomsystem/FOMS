@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from foms.services.auth.partner_scope import PARTNER_SOURCE_MARKER
-from foms.web.drawing.workbench_handover_badge import handover_badge_fields
+from tests.support.drawing_workbench_paths import HANDOVER_BADGE_CSS, PHONE_CARD, handover_badge_fields, list_body_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,19 +62,19 @@ def _read(rel: str) -> str:
 
 
 def test_both_lists_render_badge_and_css_matches_mockup():
-    pc = _read("templates/drawing/partials/workbench_dashboard_body.html")
-    mobile = _read("templates/drawing/partials/workbench_mobile_queue_card.html")
+    pc = list_body_text()
+    mobile = _read(PHONE_CARD)
     for src in (pc, mobile):
         assert "r.handover_badge_label" in src and "dw-handover-badge is-{{ r.handover_badge }}" in src
     assert "handover-badge.css') }}" in pc
-    css = _read("static/css/contexts/drawing/handover-badge.css")
+    css = _read(HANDOVER_BADGE_CSS)
     assert "#ede9fe" in css and "#5b21b6" in css and "#d1fae5" in css and "#065f46" in css
     assert "calc(14px * var(--foms-fs, 1))" in css and "font-weight: 700" in css
     assert not re.search(r"(?<!calc\()\b\d+px\s*;\s*$", "\n".join(l for l in css.splitlines() if "font-size" in l))
 
 
 # ---- 기본 큐 판정(배지 주문은 컨펌 포함 없이도 든다) ----
-from foms.web.drawing.workbench import _row_queue_scope, _workbench_stats  # noqa: E402
+from tests.support.drawing_workbench_paths import _row_queue_scope, _workbench_stats  # noqa: E402
 
 
 def _scope(stage, sd, partner=None, include_confirmed=False):

@@ -13,13 +13,14 @@ from pathlib import Path
 
 from tests.domains.test_drawing_wizard_v2_hero_pick import FIXTURES
 from tests.domains.test_drawing_wizard_v2_layout import _run
+from tests.support.drawing_wizard_paths import css_text, page_text, piece_text
 
 ROOT = Path(__file__).resolve().parents[2]
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-V2_FORM = (ROOT / "templates/drawing/partials/wizard_v2_form.html").read_text(encoding="utf-8")
+TPL = page_text()
+V2_FORM = piece_text("form")
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
-CSS = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
-CSS_V2 = (ROOT / "static/css/contexts/drawing/wizard-v2.css").read_text(encoding="utf-8")
+CSS = css_text("wizard.css")
+CSS_V2 = css_text("wizard-v2.css")
 
 
 def _fn(src: str, name: str) -> str:

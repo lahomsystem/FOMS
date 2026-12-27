@@ -1,32 +1,64 @@
 {
  "moves": {
+  "templates/drawing_base/workbench_item_cancel_modal.html": {
+   "about": "도면을 확정한 뒤 제품 하나를 취소하는 창.",
+   "from": [
+    "templates/drawing/partials/workbench_item_cancel_modal.html"
+   ]
+  },
   "frontend/drawing_base/items/item-cancel.ts": {
-   "about": "제품 취소와 한 장 빼기 — drawing-item-cancel.",
+   "about": "도면을 확정한 뒤 제품 하나를 취소하는 창.",
    "from": [
     "static/js/foms/drawing-item-cancel.js:MODAL_ID",
     "static/js/foms/drawing-item-cancel.js:target",
-    "static/js/foms/drawing-item-cancel.js:busy",
-    "static/js/foms/drawing-item-cancel.js:q",
-    "static/js/foms/drawing-item-cancel.js:showError",
-    "static/js/foms/drawing-item-cancel.js:key",
-    "static/js/foms/drawing-item-cancel.js:payloadBody",
+    "static/js/foms/drawing-item-cancel.js:busy as isBusy",
+    "static/js/foms/drawing-item-cancel.js:payloadBody as bodyOf",
     "static/js/foms/drawing-item-cancel.js:submit"
    ]
   },
   "frontend/drawing_base/items/remove-one.ts": {
-   "about": "제품 취소와 한 장 빼기 — drawing-remove-one.",
+   "about": "고객에게 확인받기 전에 도면 한 장을 빼는 창.",
    "from": [
     "static/js/foms/drawing-remove-one.js:MODAL_ID",
     "static/js/foms/drawing-remove-one.js:target",
-    "static/js/foms/drawing-remove-one.js:busy",
+    "static/js/foms/drawing-remove-one.js:busy as isBusy",
     "static/js/foms/drawing-remove-one.js:MODAL_HTML",
-    "static/js/foms/drawing-remove-one.js:q",
     "static/js/foms/drawing-remove-one.js:ensureModal",
-    "static/js/foms/drawing-remove-one.js:showError",
     "static/js/foms/drawing-remove-one.js:syncSubmit",
-    "static/js/foms/drawing-remove-one.js:idemKey",
     "static/js/foms/drawing-remove-one.js:submit",
     "static/js/foms/drawing-remove-one.js:open"
+   ]
+  },
+  "frontend/drawing_base/css/workbench-as.css": {
+   "about": "AS 도면 카드의 모양.",
+   "from": [
+    "static/css/contexts/drawing/workbench-as.css"
+   ]
+  },
+  "frontend/drawing_base/css/workbench-final-handover.css": {
+   "about": "최종 도면 올리기와 생산으로 넘기기의 모양.",
+   "from": [
+    "static/css/contexts/drawing/workbench-final-handover.css"
+   ]
+  },
+  "frontend/drawing_base/css/workbench-remake.css": {
+   "about": "다시 그리기 카드의 모양.",
+   "from": [
+    "static/css/contexts/drawing/workbench-remake.css"
+   ]
+  },
+  "frontend/drawing_base/items/confirmed-item.ts": {
+   "about": "주문 화면에서 확정된 제품 줄을 지우려 할 때 취소 창을 연다.",
+   "from": [
+    "static/js/foms/drawing-item-cancel.js:window.fomsConfirmedItemRemoveIntercept as intercept"
+   ]
+  },
+  "frontend/drawing_base/customer/dom.ts": {
+   "about": "창에서 자주 하는 일.",
+   "from": [
+    "static/js/foms/drawing-item-cancel.js:q",
+    "static/js/foms/drawing-item-cancel.js:showError as show",
+    "static/js/foms/drawing-item-cancel.js:key as newKey"
    ]
   }
  }

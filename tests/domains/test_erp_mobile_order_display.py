@@ -8,6 +8,8 @@ from unittest.mock import MagicMock, patch
 
 from foms.services import erp_mobile_order_display as display
 
+from tests.support.drawing_detail_paths import BODY, detail_body_text
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -468,9 +470,9 @@ def test_detail_templates_render_buyer_row_only_when_present() -> None:
     """주문자 행은 값이 있을 때만 나온다 — 기존 주문 상세는 그대로다."""
     root = Path(__file__).resolve().parents[2]
     for rel, guard in (
-        ("templates/drawing/partials/workbench_detail_body.html", "sd_buyer"),
+        (BODY, "sd_buyer"),
         ("templates/measurement/partials/dashboard_main.html", "rsd_buyer"),
     ):
-        source = (root / rel).read_text(encoding="utf-8")
+        source = detail_body_text() if rel == BODY else (root / rel).read_text(encoding="utf-8")
         assert "주문자:" in source, rel
         assert f"{{%- if {guard}.get('name') or {guard}.get('phone') %}}" in source, rel

@@ -16,7 +16,7 @@ from models import Order
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture(같은 사용자 id 캐시가 시험끼리 새지 않게)
 from tests.support.rendered_contexts import captured as _captured
 from tests.support.session_login import login_new_user
-from foms.web.drawing.workbench_board import board_state, build_board_b4, off_days, week_days
+from tests.support.drawing_workbench_paths import board_state, build_board_b4, off_days, week_days
 
 _URLS = {"detail": "/erp/drawing-workbench/{id}", "production": "/erp/drawing-workbench?status=PRODUCTION",
          "list": "/erp/drawing-workbench?list=1"}

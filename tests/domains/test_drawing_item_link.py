@@ -16,6 +16,7 @@ from foms.areas.production_base.service import drawing_item_link as new_link
 from foms.services.production.date_groups import date_groups, group_files
 from foms.services.production.drawing_item_link import item_link_view
 from models import Order
+from tests.support.drawing_detail_paths import ITEM_LINK_SCRIPT, ITEM_LINK_SOURCE, ITEM_LINK_STYLE, detail_body_text
 from tests.support.drawing_fix_transfer_seed import login, make_order, manual_key, quiet, sd_of, send, team  # noqa: F401
 
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
@@ -118,8 +119,8 @@ def test_other_orders_are_not_asked(client, team, quiet, monkeypatch, case):
     assert item_link_view(db_session.get(Order, oid), sd_of(oid)) is None
     login(client, team.drawer)
     html = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
-    assert '"item_link": null' in html and "js/drawing/drawing-item-link.js" not in html and "data-dip-current" not in html
-    assert "drawing-item-link.css" in html  # 교체 대상 그림 전체 보이기는 모든 주문
+    assert '"item_link": null' in html and ITEM_LINK_SCRIPT not in html and "data-dip-current" not in html
+    assert ITEM_LINK_STYLE in html  # 교체 대상 그림 전체 보이기는 모든 주문
     res = send(client, "drawing", oid, manual=[_new(oid, "a")], item_links={manual_key(oid, "a"): [U1]})
     assert res.status_code == 200 and _uids(oid)["a.pdf"] is None
 
@@ -132,7 +133,7 @@ def test_split_order_screen_carries_items_and_days(client, team, quiet):
                     "files": {manual_key(oid, "up0"): [], manual_key(oid, "up1"): []}}
     login(client, team.drawer)
     html = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
-    assert "js/drawing/drawing-item-link.js" in html and "data-dip-current" in html and U3 in html
+    assert ITEM_LINK_SCRIPT in html and "data-dip-current" in html and U3 in html
 
 
 @pytest.mark.parametrize("case", ["split", "one_day", "switch_off", "shipping_day", "no_date", "canceled", "empty"])
@@ -161,9 +162,11 @@ def test_new_code_shows_the_same_items_and_drawings(client, team, quiet, monkeyp
 
 def test_replace_target_picture_is_not_cropped():
     """전달 창 교체 대상 그림(사장님 12-24 "여기가 지금도 도면이 완전히 보이질 않아")."""
-    html = (ROOT / "templates/drawing/partials/workbench_detail_body.html").read_text(encoding="utf-8")
-    cards = html[html.index('id="dw-transfer-target-cards"'):html.index('onclick="selectAllTargetCards()"')]
+    html = detail_body_text()
+    start = html.index('id="dw-transfer-target-cards"')
+    cards = html[start:html.index('class="btn btn-sm btn-outline-secondary"', start)]
+    assert cards.count("drawing-target-preview") == 1
     assert "style=" not in cards
-    css = (ROOT / "static/css/contexts/drawing/drawing-item-link.css").read_text(encoding="utf-8")
+    css = (ROOT / ITEM_LINK_SOURCE).read_text(encoding="utf-8")
     rule = css[css.index("#dw-transfer-target-cards .drawing-target-preview img"):]
     assert "object-fit: contain" in rule[:rule.index("}")]

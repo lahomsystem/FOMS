@@ -1,0 +1,128 @@
+/* 도구 묶음과 단추. */
+/* ---- 도구 세그먼트 컨트롤 (iOS segmented) ------------------------------- */
+.dws-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: #e8e8ed;
+  border-radius: 9px;
+}
+.dws-seg-slot { display: flex; }
+
+.dws-seg-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background 120ms ease-out, box-shadow 120ms ease-out;
+}
+.dws-seg-btn:hover { background: rgba(0, 0, 0, 0.045); }
+.dws-seg-btn.dws-seg-active,
+.dws-seg-btn.dws-seg-active:hover {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.dws-seg-label { line-height: 1; }
+.dws-ico { flex: 0 0 auto; display: block; }
+.dws-caret { flex: 0 0 auto; opacity: 0.5; margin-left: 1px; }
+
+/* ---- 버튼 (pill) --------------------------------------------------------- */
+.dws-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 7px 14px;
+  border-radius: 980px;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background 120ms ease-out, border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+.dws-btn:hover { background: #f5f5f7; }
+.dws-btn:active { background: #ececef; }
+
+.dws-btn-primary {
+  background: #0071e3;
+  border-color: #0071e3;
+  color: #ffffff;
+  font-weight: 500;
+}
+.dws-btn-primary:hover { background: #0077ed; border-color: #0077ed; }
+.dws-btn-primary:active { background: #006edb; border-color: #006edb; }
+
+/* dirty: 파랑 유지 + 우상단 6px 주황 점 (텍스트 '저장 *' 는 JS 가 관리) */
+.dws-btn.dws-dirty {
+  position: relative;
+  background: #0071e3;
+  border-color: #0071e3;
+  color: #ffffff;
+}
+.dws-btn.dws-dirty::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff9f0a;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92);
+}
+
+/* 아이콘 버튼 (undo/redo) 32px 원형 */
+.dws-icon-btn {
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border-color: transparent;
+  background: transparent;
+  color: #1d1d1f;
+  justify-content: center;
+}
+.dws-icon-btn:hover { background: rgba(0, 0, 0, 0.04); }
+.dws-icon-btn:active { background: rgba(0, 0, 0, 0.08); }
+
+/* plain 텍스트 버튼 (맞춤) */
+.dws-btn-plain {
+  border-color: transparent;
+  background: transparent;
+  color: #0071e3;
+  padding: 6px 10px;
+}
+.dws-btn-plain:hover { background: rgba(0, 113, 227, 0.08); }
+.dws-btn-plain:active { background: rgba(0, 113, 227, 0.14); }
+
+.dws-btn:disabled,
+.dws-btn.dws-disabled,
+.dws-seg-btn:disabled,
+.dws-seg-btn.dws-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.dws-file-btn { position: relative; }

@@ -1,7 +1,7 @@
 {
  "moves": {
   "frontend/drawing_wizard/sheet/blank.ts": {
-   "about": "도면 마법사 시트 — blank-sheet.",
+   "about": "빈 시트 가리기",
    "from": [
     "static/js/drawing/blank-sheet.js:PRESET_TEXTS",
     "static/js/drawing/blank-sheet.js:EDGE",
@@ -11,175 +11,41 @@
     "static/js/drawing/blank-sheet.js:skipNote"
    ]
   },
-  "frontend/drawing_wizard/bom/calc.ts": {
-   "about": "도면 마법사 자재 셈 — bom-calc.",
+  "frontend/drawing_wizard/image/smooth.ts": {
+   "about": "줄인 그림 곱게 그리기",
    "from": [
-    "static/js/drawing/bom-calc.js:LINES",
-    "static/js/drawing/bom-calc.js:LINE_NAMES",
-    "static/js/drawing/bom-calc.js:HANDLES",
-    "static/js/drawing/bom-calc.js:NOMOLD",
-    "static/js/drawing/bom-calc.js:NUMBERS",
-    "static/js/drawing/bom-calc.js:MOD_NUMBERS",
-    "static/js/drawing/bom-calc.js:MAX_MODS",
-    "static/js/drawing/bom-calc.js:MAX_OUT",
-    "static/js/drawing/bom-calc.js:MAX_BYTES",
-    "static/js/drawing/bom-calc.js:RULES_RE",
-    "static/js/drawing/bom-calc.js:pick",
-    "static/js/drawing/bom-calc.js:int",
-    "static/js/drawing/bom-calc.js:bytes",
-    "static/js/drawing/bom-calc.js:sanitize",
-    "static/js/drawing/bom-calc.js:parseSpec",
-    "static/js/drawing/bom-calc.js:guessLine",
-    "static/js/drawing/bom-calc.js:guessHandle",
-    "static/js/drawing/bom-calc.js:emptyInputs",
-    "static/js/drawing/bom-calc.js:RULE_NAMES",
-    "static/js/drawing/bom-calc.js:rn",
-    "static/js/drawing/bom-calc.js:doorHeight",
-    "static/js/drawing/bom-calc.js:doorWidth",
-    "static/js/drawing/bom-calc.js:add",
-    "static/js/drawing/bom-calc.js:calc",
-    "static/js/drawing/bom-calc.js:toText",
-    "static/js/drawing/bom-calc.js:ALIAS",
-    "static/js/drawing/bom-calc.js:parseBom",
-    "static/js/drawing/bom-calc.js:exact",
-    "static/js/drawing/bom-calc.js:nearMiss",
-    "static/js/drawing/bom-calc.js:nearSameQty",
-    "static/js/drawing/bom-calc.js:nearOtherQty",
-    "static/js/drawing/bom-calc.js:DIMS",
-    "static/js/drawing/bom-calc.js:ONE_DIM_MAX",
-    "static/js/drawing/bom-calc.js:DOOR_H_MAX",
-    "static/js/drawing/bom-calc.js:oneDim",
-    "static/js/drawing/bom-calc.js:compare"
+    "static/js/drawing/image-smooth.js:UA",
+    "static/js/drawing/image-smooth.js:enabled",
+    "static/js/drawing/image-smooth.js:STEP",
+    "static/js/drawing/image-smooth.js:levelFor",
+    "static/js/drawing/image-smooth.js:sceneFunc"
    ]
   },
-  "frontend/drawing_wizard/bom/form.ts": {
-   "about": "도면 마법사 자재 셈 — bom-form.",
+  "frontend/drawing_wizard/sheet/ids.ts": {
+   "about": "겹친 id 가르기",
    "from": [
-    "static/js/drawing/bom-form.js:HANDLE_NAMES",
-    "static/js/drawing/bom-form.js:NOMOLD_NAMES",
-    "static/js/drawing/bom-form.js:MOD_COLS",
-    "static/js/drawing/bom-form.js:MAX_MODS",
-    "static/js/drawing/bom-form.js:SPLIT_MAX",
-    "static/js/drawing/bom-form.js:opened",
-    "static/js/drawing/bom-form.js:basicsFor",
-    "static/js/drawing/bom-form.js:f",
-    "static/js/drawing/bom-form.js:refs",
-    "static/js/drawing/bom-form.js:focusNew",
-    "static/js/drawing/bom-form.js:el",
-    "static/js/drawing/bom-form.js:intOf",
-    "static/js/drawing/bom-form.js:button",
-    "static/js/drawing/bom-form.js:fold",
-    "static/js/drawing/bom-form.js:choice",
-    "static/js/drawing/bom-form.js:numBox",
-    "static/js/drawing/bom-form.js:number",
-    "static/js/drawing/bom-form.js:syncNomold",
-    "static/js/drawing/bom-form.js:filled",
-    "static/js/drawing/bom-form.js:basicsText",
-    "static/js/drawing/bom-form.js:renderBasics",
-    "static/js/drawing/bom-form.js:addButton",
-    "static/js/drawing/bom-form.js:renderMods",
-    "static/js/drawing/bom-form.js:modsTitle",
-    "static/js/drawing/bom-form.js:refresh",
-    "static/js/drawing/bom-form.js:build"
+    "static/js/drawing/sheet-ids.js:splitDupIds"
    ]
   },
-  "frontend/drawing_wizard/bom/panel.ts": {
-   "about": "도면 마법사 자재 셈 — bom-panel.",
+  "frontend/drawing_wizard/image/zoom-sharp.ts": {
+   "about": "배율에 맞춘 해상도",
    "from": [
-    "static/js/drawing/bom-panel.js:NOTE",
-    "static/js/drawing/bom-panel.js:WIDTH_KEY",
-    "static/js/drawing/bom-panel.js:W_MIN",
-    "static/js/drawing/bom-panel.js:W_MAX",
-    "static/js/drawing/bom-panel.js:W_DEF",
-    "static/js/drawing/bom-panel.js:C",
-    "static/js/drawing/bom-panel.js:R",
-    "static/js/drawing/bom-panel.js:F",
-    "static/js/drawing/bom-panel.js:B",
-    "static/js/drawing/bom-panel.js:D",
-    "static/js/drawing/bom-panel.js:ctx",
-    "static/js/drawing/bom-panel.js:info",
-    "static/js/drawing/bom-panel.js:loading",
-    "static/js/drawing/bom-panel.js:isOpen",
-    "static/js/drawing/bom-panel.js:els",
-    "static/js/drawing/bom-panel.js:inp",
-    "static/js/drawing/bom-panel.js:lastSheetId",
-    "static/js/drawing/bom-panel.js:lastCalc",
-    "static/js/drawing/bom-panel.js:el",
-    "static/js/drawing/bom-panel.js:editable",
-    "static/js/drawing/bom-panel.js:edit",
-    "static/js/drawing/bom-panel.js:sheetRows",
-    "static/js/drawing/bom-panel.js:refresh",
-    "static/js/drawing/bom-panel.js:renderRulesRow",
-    "static/js/drawing/bom-panel.js:message",
-    "static/js/drawing/bom-panel.js:render",
-    "static/js/drawing/bom-panel.js:setWidth",
-    "static/js/drawing/bom-panel.js:initGrip",
-    "static/js/drawing/bom-panel.js:setOpen",
-    "static/js/drawing/bom-panel.js:toggle",
-    "static/js/drawing/bom-panel.js:FOLD_BELOW",
-    "static/js/drawing/bom-panel.js:roomPlan",
-    "static/js/drawing/bom-panel.js:sync",
-    "static/js/drawing/bom-panel.js:init"
+    "static/js/drawing/zoom-sharp.js:CAP",
+    "static/js/drawing/zoom-sharp.js:WAIT",
+    "static/js/drawing/zoom-sharp.js:STEP",
+    "static/js/drawing/zoom-sharp.js:target",
+    "static/js/drawing/zoom-sharp.js:watchDpr",
+    "static/js/drawing/zoom-sharp.js:attach"
    ]
   },
-  "frontend/drawing_wizard/bom/results.ts": {
-   "about": "도면 마법사 자재 셈 — bom-results.",
+  "frontend/drawing_wizard/el.ts": {
+   "about": "화면 조각 하나 만들기",
    "from": [
-    "static/js/drawing/bom-results.js:FOLD_AT",
-    "static/js/drawing/bom-results.js:KIND_NAMES",
-    "static/js/drawing/bom-results.js:showAll",
-    "static/js/drawing/bom-results.js:el",
-    "static/js/drawing/bom-results.js:summary",
-    "static/js/drawing/bom-results.js:resRow",
-    "static/js/drawing/bom-results.js:renderTop",
-    "static/js/drawing/bom-results.js:whyRow",
-    "static/js/drawing/bom-results.js:renderWhy"
-   ]
-  },
-  "frontend/drawing_wizard/bom/rules-dialog.ts": {
-   "about": "도면 마법사 자재 셈 — bom-rules-dialog.",
-   "from": [
-    "static/js/drawing/bom-rules-dialog.js:dlg",
-    "static/js/drawing/bom-rules-dialog.js:title",
-    "static/js/drawing/bom-rules-dialog.js:body",
-    "static/js/drawing/bom-rules-dialog.js:returnFocus",
-    "static/js/drawing/bom-rules-dialog.js:refocusFn",
-    "static/js/drawing/bom-rules-dialog.js:toastFn",
-    "static/js/drawing/bom-rules-dialog.js:canEdit",
-    "static/js/drawing/bom-rules-dialog.js:SAVE_NOTE",
-    "static/js/drawing/bom-rules-dialog.js:SAVE_NOTE_VIEW",
-    "static/js/drawing/bom-rules-dialog.js:el",
-    "static/js/drawing/bom-rules-dialog.js:close",
-    "static/js/drawing/bom-rules-dialog.js:restoreFocus",
-    "static/js/drawing/bom-rules-dialog.js:isSaveKey",
-    "static/js/drawing/bom-rules-dialog.js:blockSave",
-    "static/js/drawing/bom-rules-dialog.js:guardOutside",
-    "static/js/drawing/bom-rules-dialog.js:build",
-    "static/js/drawing/bom-rules-dialog.js:fill",
-    "static/js/drawing/bom-rules-dialog.js:open"
-   ]
-  },
-  "frontend/drawing_wizard/bom/rules.ts": {
-   "about": "도면 마법사 자재 셈 — bom-rules.",
-   "from": [
-    "static/js/drawing/bom-rules.js:ENDPOINT",
-    "static/js/drawing/bom-rules.js:HEIGHTS",
-    "static/js/drawing/bom-rules.js:FIELDS",
-    "static/js/drawing/bom-rules.js:labelName",
-    "static/js/drawing/bom-rules.js:confirmText",
-    "static/js/drawing/bom-rules.js:el",
-    "static/js/drawing/bom-rules.js:request",
-    "static/js/drawing/bom-rules.js:load",
-    "static/js/drawing/bom-rules.js:show",
-    "static/js/drawing/bom-rules.js:tidy",
-    "static/js/drawing/bom-rules.js:readForm",
-    "static/js/drawing/bom-rules.js:field",
-    "static/js/drawing/bom-rules.js:lastChange",
-    "static/js/drawing/bom-rules.js:renderEditor"
+    "static/js/drawing/part-arrange.js:el"
    ]
   },
   "frontend/drawing_wizard/image/crop.ts": {
-   "about": "도면 마법사 그림 다듬기 — image-crop.",
+   "about": "올린 그림 자르기",
    "from": [
     "static/js/drawing/image-crop.js:MIN",
     "static/js/drawing/image-crop.js:crop",
@@ -202,65 +68,8 @@
     "static/js/drawing/image-crop.js:init"
    ]
   },
-  "frontend/drawing_wizard/image/smooth.ts": {
-   "about": "도면 마법사 그림 다듬기 — image-smooth.",
-   "from": [
-    "static/js/drawing/image-smooth.js:UA",
-    "static/js/drawing/image-smooth.js:enabled",
-    "static/js/drawing/image-smooth.js:STEP",
-    "static/js/drawing/image-smooth.js:sizeOf",
-    "static/js/drawing/image-smooth.js:levelFor",
-    "static/js/drawing/image-smooth.js:sceneFunc"
-   ]
-  },
-  "frontend/drawing_wizard/review/card.ts": {
-   "about": "도면 마법사 검토 — review-card.",
-   "from": [
-    "static/js/drawing/review-card.js:card",
-    "static/js/drawing/review-card.js:list",
-    "static/js/drawing/review-card.js:sub",
-    "static/js/drawing/review-card.js:on",
-    "static/js/drawing/review-card.js:groups",
-    "static/js/drawing/review-card.js:el",
-    "static/js/drawing/review-card.js:button",
-    "static/js/drawing/review-card.js:live",
-    "static/js/drawing/review-card.js:count",
-    "static/js/drawing/review-card.js:canLook",
-    "static/js/drawing/review-card.js:build",
-    "static/js/drawing/review-card.js:item",
-    "static/js/drawing/review-card.js:render",
-    "static/js/drawing/review-card.js:show",
-    "static/js/drawing/review-card.js:hide",
-    "static/js/drawing/review-card.js:isOpen"
-   ]
-  },
-  "frontend/drawing_wizard/review/memo.ts": {
-   "about": "도면 마법사 검토 — review-memo.",
-   "from": [
-    "static/js/drawing/review-memo.js:KEY_RE",
-    "static/js/drawing/review-memo.js:MAX_KEYS",
-    "static/js/drawing/review-memo.js:EDGE",
-    "static/js/drawing/review-memo.js:BOM_SHOW",
-    "static/js/drawing/review-memo.js:HEAD",
-    "static/js/drawing/review-memo.js:NO_TEXT",
-    "static/js/drawing/review-memo.js:images",
-    "static/js/drawing/review-memo.js:blank",
-    "static/js/drawing/review-memo.js:idOf",
-    "static/js/drawing/review-memo.js:keys",
-    "static/js/drawing/review-memo.js:keyOf",
-    "static/js/drawing/review-memo.js:merge",
-    "static/js/drawing/review-memo.js:texts",
-    "static/js/drawing/review-memo.js:n",
-    "static/js/drawing/review-memo.js:RULES",
-    "static/js/drawing/review-memo.js:check",
-    "static/js/drawing/review-memo.js:sanitize",
-    "static/js/drawing/review-memo.js:allKeys",
-    "static/js/drawing/review-memo.js:note",
-    "static/js/drawing/review-memo.js:off"
-   ]
-  },
   "frontend/drawing_wizard/save/send.ts": {
-   "about": "도면 마법사 저장과 보내기 — save-send.",
+   "about": "[저장] 을 누르면 뜨는 창",
    "from": [
     "static/js/drawing/save-send.js:root",
     "static/js/drawing/save-send.js:pop",
@@ -299,15 +108,13 @@
     "static/js/drawing/save-send.js:applyLocks",
     "static/js/drawing/save-send.js:open",
     "static/js/drawing/save-send.js:close",
-    "static/js/drawing/save-send.js:postJson",
-    "static/js/drawing/save-send.js:planIds",
     "static/js/drawing/save-send.js:transfer",
     "static/js/drawing/save-send.js:run",
     "static/js/drawing/save-send.js:go"
    ]
   },
   "frontend/drawing_wizard/save/status.ts": {
-   "about": "도면 마법사 저장과 보내기 — save-status.",
+   "about": "저장 상태를 알리는 글과 그림 지문",
    "from": [
     "static/js/drawing/save-status.js:NOT_IN_BOX",
     "static/js/drawing/save-status.js:two",
@@ -332,14 +139,8 @@
     "static/js/drawing/save-status.js:emptyCopy"
    ]
   },
-  "frontend/drawing_wizard/sheet/ids.ts": {
-   "about": "도면 마법사 시트 — sheet-ids.",
-   "from": [
-    "static/js/drawing/sheet-ids.js:splitDupIds"
-   ]
-  },
   "frontend/drawing_wizard/frame/alert-bridge.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-alert-bridge.",
+   "about": "수정 요청 창과 긴급 알림 창에 소켓 잇기",
    "from": [
     "static/js/drawing/wizard-alert-bridge.js:RETRY_MS",
     "static/js/drawing/wizard-alert-bridge.js:MAX_TRIES",
@@ -348,7 +149,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/appbar.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-appbar.",
+   "about": "머리 줄의 메뉴 자리와 도구 이름 접기",
    "from": [
     "static/js/drawing/wizard-appbar.js:EDGE",
     "static/js/drawing/wizard-appbar.js:BAR_MENUS",
@@ -373,7 +174,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/as.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-as.",
+   "about": "완료 주문의 AS 도면",
    "from": [
     "static/js/drawing/wizard-as.js:cfg",
     "static/js/drawing/wizard-as.js:asd",
@@ -396,7 +197,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/chrome.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-chrome.",
+   "about": "떠 있는 막대의 자리와 '도구' 메뉴",
    "from": [
     "static/js/drawing/wizard-chrome.js:EDGE",
     "static/js/drawing/wizard-chrome.js:MIN_BAR_W",
@@ -415,7 +216,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/factory.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-factory.",
+   "about": "도면 장의 공장 표시와 고르기",
    "from": [
     "static/js/drawing/wizard-factory.js:cfg",
     "static/js/drawing/wizard-factory.js:fac",
@@ -440,7 +241,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/toast.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-toast.",
+   "about": "알림 쌓기",
    "from": [
     "static/js/drawing/wizard-toast.js:MAX",
     "static/js/drawing/wizard-toast.js:FADE_MS",
@@ -466,7 +267,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/ui-switch.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-ui-switch.",
+   "about": "예전 화면과 새 화면 갈아타기",
    "from": [
     "static/js/drawing/wizard-ui-switch.js:COOKIE",
     "static/js/drawing/wizard-ui-switch.js:MAX_AGE",
@@ -477,15 +278,234 @@
     "static/js/drawing/wizard-ui-switch.js:init"
    ]
   },
-  "frontend/drawing_wizard/image/zoom-sharp.ts": {
-   "about": "도면 마법사 그림 다듬기 — zoom-sharp.",
+  "frontend/drawing_wizard/save/send-plan.ts": {
+   "about": "함께 보낼 시트와 다시 그릴 시트 고르기",
    "from": [
-    "static/js/drawing/zoom-sharp.js:CAP",
-    "static/js/drawing/zoom-sharp.js:WAIT",
-    "static/js/drawing/zoom-sharp.js:STEP",
-    "static/js/drawing/zoom-sharp.js:target",
-    "static/js/drawing/zoom-sharp.js:watchDpr",
-    "static/js/drawing/zoom-sharp.js:attach"
+    "static/js/drawing/save-send.js:planIds"
+   ]
+  },
+  "frontend/drawing_wizard/save/transfer.ts": {
+   "about": "영업에게 전달하는 요청과 전달하지 못한 까닭의 글",
+   "from": [
+    "static/js/drawing/save-send.js:postJson"
+   ]
+  },
+  "frontend/drawing_wizard/bom/calc.ts": {
+   "about": "자재표 계산",
+   "from": [
+    "static/js/drawing/bom-calc.js:LINES",
+    "static/js/drawing/bom-calc.js:LINE_NAMES",
+    "static/js/drawing/bom-calc.js:HANDLES",
+    "static/js/drawing/bom-calc.js:NOMOLD",
+    "static/js/drawing/bom-calc.js:NUMBERS",
+    "static/js/drawing/bom-calc.js:MOD_NUMBERS",
+    "static/js/drawing/bom-calc.js:MAX_MODS",
+    "static/js/drawing/bom-calc.js:MAX_OUT",
+    "static/js/drawing/bom-calc.js:MAX_BYTES",
+    "static/js/drawing/bom-calc.js:RULES_RE",
+    "static/js/drawing/bom-calc.js:pick",
+    "static/js/drawing/bom-calc.js:int",
+    "static/js/drawing/bom-calc.js:bytes",
+    "static/js/drawing/bom-calc.js:sanitize",
+    "static/js/drawing/bom-calc.js:parseSpec",
+    "static/js/drawing/bom-calc.js:guessLine",
+    "static/js/drawing/bom-calc.js:guessHandle",
+    "static/js/drawing/bom-calc.js:emptyInputs",
+    "static/js/drawing/bom-calc.js:RULE_NAMES",
+    "static/js/drawing/bom-calc.js:rn",
+    "static/js/drawing/bom-calc.js:doorHeight",
+    "static/js/drawing/bom-calc.js:doorWidth",
+    "static/js/drawing/bom-calc.js:add",
+    "static/js/drawing/bom-calc.js:calc",
+    "static/js/drawing/bom-calc.js:toText"
+   ]
+  },
+  "frontend/drawing_wizard/bom/compare.ts": {
+   "about": "시트에 친 자재표 읽기와 맞춰 보기",
+   "from": [
+    "static/js/drawing/bom-calc.js:ALIAS",
+    "static/js/drawing/bom-calc.js:parseBom",
+    "static/js/drawing/bom-calc.js:exact",
+    "static/js/drawing/bom-calc.js:nearMiss",
+    "static/js/drawing/bom-calc.js:nearSameQty",
+    "static/js/drawing/bom-calc.js:nearOtherQty",
+    "static/js/drawing/bom-calc.js:DIMS",
+    "static/js/drawing/bom-calc.js:ONE_DIM_MAX",
+    "static/js/drawing/bom-calc.js:DOOR_H_MAX",
+    "static/js/drawing/bom-calc.js:oneDim",
+    "static/js/drawing/bom-calc.js:compare"
+   ]
+  },
+  "frontend/drawing_wizard/bom/form.ts": {
+   "about": "계산 칸에서 값을 넣는 곳",
+   "from": [
+    "static/js/drawing/bom-form.js:HANDLE_NAMES",
+    "static/js/drawing/bom-form.js:NOMOLD_NAMES",
+    "static/js/drawing/bom-form.js:MOD_COLS",
+    "static/js/drawing/bom-form.js:MAX_MODS",
+    "static/js/drawing/bom-form.js:SPLIT_MAX",
+    "static/js/drawing/bom-form.js:opened",
+    "static/js/drawing/bom-form.js:basicsFor",
+    "static/js/drawing/bom-form.js:f",
+    "static/js/drawing/bom-form.js:refs",
+    "static/js/drawing/bom-form.js:focusNew",
+    "static/js/drawing/bom-form.js:el",
+    "static/js/drawing/bom-form.js:intOf",
+    "static/js/drawing/bom-form.js:button",
+    "static/js/drawing/bom-form.js:fold",
+    "static/js/drawing/bom-form.js:choice",
+    "static/js/drawing/bom-form.js:numBox",
+    "static/js/drawing/bom-form.js:number",
+    "static/js/drawing/bom-form.js:syncNomold",
+    "static/js/drawing/bom-form.js:filled",
+    "static/js/drawing/bom-form.js:basicsText",
+    "static/js/drawing/bom-form.js:renderBasics",
+    "static/js/drawing/bom-form.js:addButton",
+    "static/js/drawing/bom-form.js:renderMods",
+    "static/js/drawing/bom-form.js:modsTitle",
+    "static/js/drawing/bom-form.js:refresh",
+    "static/js/drawing/bom-form.js:build"
+   ]
+  },
+  "frontend/drawing_wizard/bom/panel.ts": {
+   "about": "자재표 계산 칸",
+   "from": [
+    "static/js/drawing/bom-panel.js:NOTE",
+    "static/js/drawing/bom-panel.js:WIDTH_KEY",
+    "static/js/drawing/bom-panel.js:W_MIN",
+    "static/js/drawing/bom-panel.js:W_MAX",
+    "static/js/drawing/bom-panel.js:W_DEF",
+    "static/js/drawing/bom-panel.js:C",
+    "static/js/drawing/bom-panel.js:R",
+    "static/js/drawing/bom-panel.js:F",
+    "static/js/drawing/bom-panel.js:B",
+    "static/js/drawing/bom-panel.js:D",
+    "static/js/drawing/bom-panel.js:ctx",
+    "static/js/drawing/bom-panel.js:info",
+    "static/js/drawing/bom-panel.js:loading",
+    "static/js/drawing/bom-panel.js:isOpen",
+    "static/js/drawing/bom-panel.js:els",
+    "static/js/drawing/bom-panel.js:inp",
+    "static/js/drawing/bom-panel.js:lastSheetId",
+    "static/js/drawing/bom-panel.js:lastCalc",
+    "static/js/drawing/bom-panel.js:el",
+    "static/js/drawing/bom-panel.js:editable",
+    "static/js/drawing/bom-panel.js:edit",
+    "static/js/drawing/bom-panel.js:sheetRows",
+    "static/js/drawing/bom-panel.js:refresh",
+    "static/js/drawing/bom-panel.js:renderRulesRow",
+    "static/js/drawing/bom-panel.js:message",
+    "static/js/drawing/bom-panel.js:render",
+    "static/js/drawing/bom-panel.js:setWidth",
+    "static/js/drawing/bom-panel.js:initGrip",
+    "static/js/drawing/bom-panel.js:setOpen",
+    "static/js/drawing/bom-panel.js:toggle",
+    "static/js/drawing/bom-panel.js:FOLD_BELOW",
+    "static/js/drawing/bom-panel.js:roomPlan",
+    "static/js/drawing/bom-panel.js:sync",
+    "static/js/drawing/bom-panel.js:init"
+   ]
+  },
+  "frontend/drawing_wizard/bom/results.ts": {
+   "about": "계산 결과와 계산식",
+   "from": [
+    "static/js/drawing/bom-results.js:FOLD_AT",
+    "static/js/drawing/bom-results.js:KIND_NAMES",
+    "static/js/drawing/bom-results.js:showAll",
+    "static/js/drawing/bom-results.js:el",
+    "static/js/drawing/bom-results.js:summary",
+    "static/js/drawing/bom-results.js:resRow",
+    "static/js/drawing/bom-results.js:renderTop",
+    "static/js/drawing/bom-results.js:whyRow",
+    "static/js/drawing/bom-results.js:renderWhy"
+   ]
+  },
+  "frontend/drawing_wizard/bom/rules-dialog.ts": {
+   "about": "계산 규칙 창",
+   "from": [
+    "static/js/drawing/bom-rules-dialog.js:dlg",
+    "static/js/drawing/bom-rules-dialog.js:title",
+    "static/js/drawing/bom-rules-dialog.js:body",
+    "static/js/drawing/bom-rules-dialog.js:returnFocus",
+    "static/js/drawing/bom-rules-dialog.js:refocusFn",
+    "static/js/drawing/bom-rules-dialog.js:toastFn",
+    "static/js/drawing/bom-rules-dialog.js:canEdit",
+    "static/js/drawing/bom-rules-dialog.js:SAVE_NOTE",
+    "static/js/drawing/bom-rules-dialog.js:SAVE_NOTE_VIEW",
+    "static/js/drawing/bom-rules-dialog.js:el",
+    "static/js/drawing/bom-rules-dialog.js:close",
+    "static/js/drawing/bom-rules-dialog.js:restoreFocus",
+    "static/js/drawing/bom-rules-dialog.js:isSaveKey",
+    "static/js/drawing/bom-rules-dialog.js:blockSave",
+    "static/js/drawing/bom-rules-dialog.js:guardOutside",
+    "static/js/drawing/bom-rules-dialog.js:build",
+    "static/js/drawing/bom-rules-dialog.js:fill",
+    "static/js/drawing/bom-rules-dialog.js:open"
+   ]
+  },
+  "frontend/drawing_wizard/bom/rules.ts": {
+   "about": "계산 규칙의 숫자",
+   "from": [
+    "static/js/drawing/bom-rules.js:ENDPOINT",
+    "static/js/drawing/bom-rules.js:HEIGHTS",
+    "static/js/drawing/bom-rules.js:FIELDS",
+    "static/js/drawing/bom-rules.js:labelName",
+    "static/js/drawing/bom-rules.js:confirmText",
+    "static/js/drawing/bom-rules.js:el",
+    "static/js/drawing/bom-rules.js:request",
+    "static/js/drawing/bom-rules.js:load",
+    "static/js/drawing/bom-rules.js:show",
+    "static/js/drawing/bom-rules.js:tidy",
+    "static/js/drawing/bom-rules.js:readForm",
+    "static/js/drawing/bom-rules.js:field",
+    "static/js/drawing/bom-rules.js:lastChange",
+    "static/js/drawing/bom-rules.js:renderEditor"
+   ]
+  },
+  "frontend/drawing_wizard/review/card.ts": {
+   "about": "검수 메모 카드",
+   "from": [
+    "static/js/drawing/review-card.js:card",
+    "static/js/drawing/review-card.js:list",
+    "static/js/drawing/review-card.js:sub",
+    "static/js/drawing/review-card.js:on",
+    "static/js/drawing/review-card.js:groups",
+    "static/js/drawing/review-card.js:el",
+    "static/js/drawing/review-card.js:button",
+    "static/js/drawing/review-card.js:live",
+    "static/js/drawing/review-card.js:count",
+    "static/js/drawing/review-card.js:canLook",
+    "static/js/drawing/review-card.js:build",
+    "static/js/drawing/review-card.js:item",
+    "static/js/drawing/review-card.js:render",
+    "static/js/drawing/review-card.js:show",
+    "static/js/drawing/review-card.js:hide",
+    "static/js/drawing/review-card.js:isOpen"
+   ]
+  },
+  "frontend/drawing_wizard/review/memo.ts": {
+   "about": "검수 메모의 규칙과 기록",
+   "from": [
+    "static/js/drawing/review-memo.js:KEY_RE",
+    "static/js/drawing/review-memo.js:MAX_KEYS",
+    "static/js/drawing/review-memo.js:EDGE",
+    "static/js/drawing/review-memo.js:BOM_SHOW",
+    "static/js/drawing/review-memo.js:HEAD",
+    "static/js/drawing/review-memo.js:NO_TEXT",
+    "static/js/drawing/review-memo.js:images",
+    "static/js/drawing/review-memo.js:blank",
+    "static/js/drawing/review-memo.js:idOf",
+    "static/js/drawing/review-memo.js:keys",
+    "static/js/drawing/review-memo.js:keyOf",
+    "static/js/drawing/review-memo.js:merge",
+    "static/js/drawing/review-memo.js:texts",
+    "static/js/drawing/review-memo.js:n",
+    "static/js/drawing/review-memo.js:RULES",
+    "static/js/drawing/review-memo.js:check",
+    "static/js/drawing/review-memo.js:sanitize",
+    "static/js/drawing/review-memo.js:allKeys",
+    "static/js/drawing/review-memo.js:note",
+    "static/js/drawing/review-memo.js:off"
    ]
   }
  }

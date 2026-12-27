@@ -1,0 +1,59 @@
+{
+ "moves": {
+  "templates/drawing_workbench/_mobile_filter_drawer.html": {
+   "about": "휴대폰에서 거르기 단추를 누르면 옆에서 나오는 칸.",
+   "from": [
+    "templates/drawing/partials/_mobile_filter_drawer.html"
+   ]
+  },
+  "templates/drawing_workbench/drawing_mobile_controls.html": {
+   "about": "휴대폰 목록 위의 검색 칸 · 거르기 단추 · 상태 칩.",
+   "from": [
+    "templates/drawing/partials/drawing_mobile_controls.html"
+   ]
+  },
+  "templates/drawing_workbench/workbench_mobile_queue.html": {
+   "about": "휴대폰에서 보는 작업 목록. 한 쪽 분량의 카드와 쪽 번호를 그린다.",
+   "from": [
+    "templates/drawing/partials/workbench_mobile_queue.html"
+   ]
+  },
+  "templates/drawing_workbench/workbench_mobile_queue_card.html": {
+   "about": "휴대폰 작업 목록의 카드 한 장.",
+   "from": [
+    "templates/drawing/partials/workbench_mobile_queue_card.html"
+   ]
+  },
+  "templates/drawing_workbench/workbench_mobile_queue_chunk.html": {
+   "about": "휴대폰 작업 목록의 카드 한 쪽 분량. 내 차례와 상대 차례로 나눠 머리글을 붙인다.",
+   "from": [
+    "templates/drawing/partials/workbench_mobile_queue_chunk.html"
+   ]
+  },
+  "templates/drawing_workbench/tablet_gallery_body.html": {
+   "about": "가로로 든 태블릿에서 표 대신 보이는 도면 카드 모음.",
+   "from": [
+    "templates/drawing/partials/tablet_gallery_body.html"
+   ]
+  },
+  "templates/drawing_workbench/tablet_sheet_body.html": {
+   "about": "태블릿에서 카드를 누르면 옆에서 열리는 창.",
+   "from": [
+    "templates/drawing/partials/tablet_sheet_body.html"
+   ]
+  },
+  "frontend/drawing_workbench/css/handover-badge.css": {
+   "about": "작업실 목록의 생산 넘김 배지와 휴대폰 상태 칩의 색.",
+   "from": [
+    "static/css/contexts/drawing/handover-badge.css"
+   ]
+  }
+ },
+ "assets": {
+  "css/contexts/drawing/workbench-fix.css": "dist/drawing-base-workbench-fix.css",
+  "js/drawing/drawing-fix-send.js": "dist/drawing-base-fix-send.js",
+  "js/foms/tablet-drawing-gallery.js": "dist/drawing-workbench-tablet-gallery.js",
+  "js/foms/tablet-drawing-review.js": "dist/drawing-workbench-tablet-review.js",
+  "css/contexts/drawing/handover-badge.css": "dist/drawing-workbench-handover-badge.css"
+ }
+}

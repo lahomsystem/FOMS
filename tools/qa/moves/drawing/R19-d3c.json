@@ -1,0 +1,151 @@
+{
+ "moves": {
+  "templates/drawing_detail/workbench_detail.html": {
+   "about": "작업실 상세 화면.",
+   "from": [
+    "templates/drawing/workbench_detail.html"
+   ]
+  },
+  "templates/drawing_detail/workbench_detail_fragment.html": {
+   "about": "셸이 화면만 갈아 끼울 때 보내는 작업실 상세.",
+   "from": [
+    "templates/drawing/workbench_detail_fragment.html"
+   ]
+  },
+  "templates/drawing_detail/workbench_detail_body.html": {
+   "about": "작업실 상세의 뼈대. 칸과 창을 차례대로 싣고, 여러 칸이 함께 보는 값을 정한다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html"
+   ]
+  },
+  "templates/drawing_detail/workbench_handover_card.html": {
+   "about": "고객컨펌 뒤 도면팀이 최종 도면을 올리고 생산으로 넘기는 칸.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1024-1062"
+   ]
+  },
+  "templates/drawing_detail/workbench_order_head.html": {
+   "about": "주문 번호 · 고객 · 도면 담당 · 도면 상태.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1064-1097"
+   ]
+  },
+  "templates/drawing_detail/workbench_order_change.html": {
+   "about": "ERP 에서 주문이 바뀐 기록과 확인 단추.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1102-1155"
+   ]
+  },
+  "templates/drawing_detail/workbench_pending_files.html": {
+   "about": "마법사에서 저장만 하고 아직 보내지 않은 도면.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1159-1188"
+   ]
+  },
+  "templates/drawing_detail/workbench_basic_info.html": {
+   "about": "기본 정보와 일정.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1213-1244"
+   ]
+  },
+  "templates/drawing_detail/workbench_items.html": {
+   "about": "제품 목록과 고른 제품의 규격 · 실측 사진.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1247-1380"
+   ]
+  },
+  "templates/drawing_detail/workbench_amounts.html": {
+   "about": "출고가 · 예약금 · 할인 · 잔금.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1382-1426"
+   ]
+  },
+  "templates/drawing_detail/workbench_timeline.html": {
+   "about": "전달 · 수정 요청 · 주문 변경이 있었던 차례.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1460-1523"
+   ]
+  },
+  "templates/drawing_detail/workbench_requests.html": {
+   "about": "공장과 영업이 보낸 수정 요청.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1525-1579"
+   ]
+  },
+  "templates/drawing_detail/workbench_compare.html": {
+   "about": "바로 앞에 보낸 도면과 마지막에 보낸 도면을 나란히 본다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1581-1612"
+   ]
+  },
+  "templates/drawing_detail/workbench_current_files.html": {
+   "about": "지금 도면과, 도면 칸에 따로 올라온 파일.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1623-1672"
+   ]
+  },
+  "templates/drawing_detail/workbench_decision_bar.html": {
+   "about": "고객에게 보낸 상태와, 이 사람이 지금 누를 수 있는 단추.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1676-1840"
+   ]
+  },
+  "templates/drawing_detail/workbench_mobile_actions.html": {
+   "about": "옛 휴대폰 화면의 맨 아래에 붙는 단추.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1869-1909"
+   ]
+  },
+  "templates/drawing_detail/workbench_transfer_modal.html": {
+   "about": "도면 전달 창.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:1912-2124"
+   ]
+  },
+  "templates/drawing_detail/workbench_revision_modal.html": {
+   "about": "수정 요청 창.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:2126-2212"
+   ]
+  },
+  "templates/drawing_detail/workbench_assign_modal.html": {
+   "about": "도면 담당을 바꾸는 창.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html:2222-2241"
+   ]
+  }
+ },
+ "assets": {
+  "css/contexts/drawing/workbench-final-handover.css": "dist/drawing-base-workbench-final-handover.css",
+  "css/contexts/drawing/workbench-fix.css": "dist/drawing-base-workbench-fix.css",
+  "css/contexts/drawing/workbench-stray-files.css": "dist/drawing-detail-stray-files.css",
+  "css/contexts/drawing/drawing-item-link.css": "dist/drawing-detail-item-link.css",
+  "css/contexts/drawing/hotfix-factory-pick.css": "dist/drawing-base-hotfix-factory-pick.css",
+  "js/drawing/drawing-fix-send.js": "dist/drawing-base-fix-send.js",
+  "js/drawing/drawing-fix-picks.js": "dist/drawing-base-fix-picks.js",
+  "js/drawing/workbench-transfer-fix.js": "dist/drawing-detail-transfer-fix.js",
+  "js/drawing/hotfix-factory-pick.js": "dist/drawing-base-hotfix-factory-pick.js",
+  "js/drawing/drawing-item-link.js": "dist/drawing-detail-item-link.js",
+  "js/drawing/order-change-banner.js": "dist/drawing-detail-order-change.js",
+  "js/foms/drawing-customer-signal.js": "dist/drawing-base-customer.js",
+  "js/foms/drawing-customer-send.js": "",
+  "js/foms/drawing-customer-send-self-sms.js": "",
+  "js/foms/drawing-ok-scope.js": "",
+  "js/foms/drawing-customer-ok.js": "",
+  "js/foms/drawing-revision-edit.js": "",
+  "js/foms/drawing-urgent-call-pc.js": "",
+  "js/foms/drawing-item-cancel.js": "dist/drawing-base-items.js",
+  "js/foms/drawing-remove-one.js": "",
+  "js/foms/drawing-stray-files.js": "dist/drawing-detail-stray-files.js",
+  "js/drawing/as-room-push.js": "dist/drawing-base-as-room-push.js",
+  "js/drawing/workbench-as.js": "dist/drawing-detail-as.js",
+  "js/drawing/sheet-factory.js": "dist/drawing-base-sheet-factory.js",
+  "js/drawing/workbench-sheet-factory.js": "dist/drawing-detail-sheet-factory.js",
+  "js/foms/drawing-handoff.js": "dist/drawing-detail-handoff.js"
+ },
+ "keep_calling": {
+  "templates/drawing/partials/workbench_customer_send_modals.html": "templates/drawing_base/workbench_customer_send_modals.html",
+  "templates/drawing/partials/workbench_item_cancel_modal.html": "templates/drawing_base/workbench_item_cancel_modal.html",
+  "templates/drawing/partials/workbench_request_drawer.html": "templates/drawing_base/workbench_request_drawer.html"
+ }
+}

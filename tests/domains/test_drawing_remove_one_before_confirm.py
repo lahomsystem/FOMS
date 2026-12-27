@@ -11,7 +11,6 @@ from datetime import date
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_drawing_remove as remove_api
 from db import db_session
 from foms.services.orders.drawing_remove_one import (
     can_remove_drawing_before_confirm,
@@ -19,6 +18,7 @@ from foms.services.orders.drawing_remove_one import (
     removed_keys_since_latest_transfer,
 )
 from models import DomainSideEffectOutbox, Notification, Order, OrderAttachment, OrderEvent, SecurityLog, User
+from tests.support.drawing_confirm_paths import patch_target
 
 _n = itertools.count(1)
 REASON = "4단 서랍장 취소"
@@ -77,8 +77,8 @@ def _remove(client, oid, key, reason=REASON, **headers):
 def sent(monkeypatch):
     """커밋 뒤 알림 — 채널톡 방 글과 푸시 마무리 호출을 모은다(밖으로 안 나간다)."""
     calls = {"room": [], "finalize": []}
-    monkeypatch.setattr(remove_api, "send_drawing_room_message", lambda db, order, text: calls["room"].append(text) or 1)
-    monkeypatch.setattr(remove_api, "finalize_drawing_file_removed_alert",
+    monkeypatch.setattr(*patch_target("remove_room_message"), lambda db, order, text: calls["room"].append(text) or 1)
+    monkeypatch.setattr(*patch_target("remove_finalize_alert"),
                         lambda db, rows, **_kw: calls["finalize"].append([r.id for r in rows or []]))
     return calls
 
@@ -364,7 +364,7 @@ def test_막힌_빼기는_알림도_도면방_글도_없다(client, sent):
 def test_알림_줄_만들기가_실패해도_빼기는_성공한다(client, sent, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("알림 실패")
-    monkeypatch.setattr(remove_api, "apply_drawing_file_removed_alert", boom)
+    monkeypatch.setattr(*patch_target("remove_apply_alert"), boom)
     _login(client, _user())
     oid, (k1, k2) = _order()
     assert _remove(client, oid, k1).status_code == 200

@@ -1,0 +1,24 @@
+# 작업실에서 공장 진행 · 공장 요청 · 공장 지정이 뜨는 장면. tools/qa/fixtures/drawing.py 자료와 함께 쓴다.
+# 저장은 여기서 하지 않는다. drawing_fix_api.txt 가 본다. 단추는 확인 창이 뜨는 데까지만 누른다. 휴대폰에는 단추가 없어 PC · 태블릿 크기로만 돌린다.
+# 주문: 21 확정 · 23 공장 둘 · 24 고치기 요청 · 25 고치는 중 · 26 반려한 요청 · 40 재단 중 · 41 2공장만 끝남 · 42 시공 대기 · 43 마법사로 보냄.
+
+# 갈래마다, 보는 사람마다
+@drawing /erp/drawing-workbench/21
+@drawing /erp/drawing-workbench/23
+@drawing /erp/drawing-workbench/24
+@drawing /erp/drawing-workbench/25
+@drawing /erp/drawing-workbench/26
+@drawing /erp/drawing-workbench/40
+@drawing /erp/drawing-workbench/41
+@drawing /erp/drawing-workbench/42
+@drawing /erp/drawing-workbench/43
+@sales /erp/drawing-workbench/24
+/erp/drawing-workbench/25
+
+# 수정 시작 · 수정 취소 · 요청 반려를 눌러 확인 창까지. 반려 단추는 접힌 요청사항 칸에 있어 그 칸을 편 주소로 연다
+@drawing /erp/drawing-workbench/24 >> [data-dwp-act="start"]
+@drawing /erp/drawing-workbench/40 >> [data-dwp-act="start"]
+@drawing /erp/drawing-workbench/43 >> [data-dwp-act="start"]
+@drawing /erp/drawing-workbench/25 >> [data-dwp-act="stop"]
+@drawing /erp/drawing-workbench/24?tab=requests >> [data-dfr-act="reject"]
+/erp/drawing-workbench/25?tab=requests >> [data-dfr-act="reject"]

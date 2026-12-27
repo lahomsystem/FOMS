@@ -13,8 +13,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.asset_urls import asset_url_call
+from tests.support.drawing_detail_paths import TRANSFER_FIX_SCRIPT, detail_body_text, old_inline_script
+
 ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE = (ROOT / "templates/drawing/partials/workbench_detail_body.html").read_text(encoding="utf-8")
+TEMPLATE = old_inline_script()
 FIX_JS = (ROOT / "static/js/drawing/workbench-transfer-fix.js").read_text(encoding="utf-8")
 
 FILES = [
@@ -75,5 +78,5 @@ def test_submit_transfer_adds_the_notice_for_both_paths():
     assert "leftoverNotice(mode, replaceTargetKeys, fix ? fix.picked() : [])" in TEMPLATE
     assert "if (leftover && !fix) confirmMsg += " in TEMPLATE            # 그 밖 단계: 지금 확인 글 꼬리
     assert "fix.confirmSend(confirmMsg + (leftover" in TEMPLATE and ", leftover)" in TEMPLATE   # 생산 단계: 확인 창 한 줄
-    assert "workbench-transfer-fix.js') }}" in TEMPLATE
+    assert asset_url_call(TRANSFER_FIX_SCRIPT) in detail_body_text()
     assert "function confirmSend(oldText, extra)" in FIX_JS and "picked: picked," in FIX_JS

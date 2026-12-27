@@ -5,12 +5,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from tests.support.drawing_wizard_paths import css_text, page_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 JS = (REPO_ROOT / "static" / "js" / "drawing" / "wizard.js").read_text(encoding="utf-8")
 SAVE_STATUS_JS = (REPO_ROOT / "static" / "js" / "drawing" / "save-status.js").read_text(encoding="utf-8")
-TPL = (REPO_ROOT / "templates" / "drawing" / "wizard.html").read_text(encoding="utf-8")
-CSS = (REPO_ROOT / "static" / "css" / "contexts" / "drawing" / "wizard.css").read_text(encoding="utf-8")
+TPL = page_text()
+CSS = css_text("wizard.css")
 
 _FN_DECL = chr(10) + "  function "
 

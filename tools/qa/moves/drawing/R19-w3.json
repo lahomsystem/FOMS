@@ -29,10 +29,10 @@
     "foms/areas/drawing_wizard/queries/bom_rules.py": {
       "about": "자재 셈 규칙에 쓸 자료를 DB 에서 읽는다.",
       "from": [
-        "foms/services/drawing_wizard_bom_rules.py:_AUDIT_ACTION",
+        "foms/services/drawing_wizard_bom_rules.py:_AUDIT_ACTION as AUDIT_ACTION",
         "foms/services/drawing_wizard_bom_rules.py:_AUDIT_TARGET",
-        "foms/services/drawing_wizard_bom_rules.py:_NO_CHANGE",
-        "foms/services/drawing_wizard_bom_rules.py:_last_change"
+        "foms/services/drawing_wizard_bom_rules.py:_NO_CHANGE as NO_CHANGE",
+        "foms/services/drawing_wizard_bom_rules.py:_last_change as last_change"
       ]
     },
     "foms/areas/drawing_wizard/service/defaults.py": {
@@ -88,7 +88,7 @@
         "foms/services/drawing_wizard_presets.py:WIZ_PRESET_POLICY_ID",
         "foms/services/drawing_wizard_presets.py:DRAWING_WIZARD_PRESETS_KEY",
         "foms/services/drawing_wizard_presets.py:current_presets_version",
-        "foms/services/drawing_wizard_presets.py:_lookup_preset_receipt",
+        "foms/services/drawing_wizard_presets.py:_lookup_preset_receipt as lookup_preset_receipt",
         "foms/services/drawing_wizard_presets.py:_write_presets"
       ]
     },
@@ -129,7 +129,7 @@
     "foms/areas/drawing_wizard/service/page.py": {
       "about": "도면 마법사 화면의 규칙.",
       "from": [
-        "foms/web/drawing/wizard.py:_save_send_config"
+        "foms/web/drawing/wizard.py:_save_send_config as save_send_config"
       ]
     }
   },

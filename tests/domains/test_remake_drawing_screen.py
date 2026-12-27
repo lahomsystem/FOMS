@@ -16,9 +16,11 @@ from foms.api.drawing import erp_orders_drawing as transfer_api
 from foms.services.notifications import remake_notice
 from foms.services.order_event_display import format_timeline_description, generate_change_description
 from foms.services.orders import remake_state as rs
-from foms.web.drawing.workbench_board import remake_chip
+from tests.support.drawing_detail_paths import REMAKE_SCRIPT, REMAKE_STYLE, piece_text
+from tests.support.drawing_workbench_paths import remake_chip
 from models import Notification, Order, User
 from tests.domains.test_remake_api import _login, _order, _post, _register, _remake_on  # noqa: F401 - 스위치 픽스처
+from tests.support.drawing_handoff_paths import notify_remake_to_factory
 from tests.support.asset_urls import asset_url_call
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401
 
@@ -116,10 +118,10 @@ def test_detail_card_hidden_when_factory_or_switch_off(client, monkeypatch) -> N
 
 
 def test_assets_are_external() -> None:
-    card = (ROOT / "templates/drawing/partials/workbench_remake_card.html").read_text(encoding="utf-8")
+    card = piece_text("workbench_remake_card")
     assert "style=" not in card
-    assert asset_url_call("js/drawing/workbench-remake.js") in card
-    assert asset_url_call("css/contexts/drawing/workbench-remake.css") in card
+    assert asset_url_call(REMAKE_SCRIPT) in card
+    assert asset_url_call(REMAKE_STYLE) in card
     js = (ROOT / "static/js/drawing/workbench-remake.js").read_text(encoding="utf-8")
     assert "jQuery" not in js and "$(" not in js and "data.success" in js and "catch (e)" in js
     assert len(js.splitlines()) < 300
@@ -144,7 +146,7 @@ def test_to_factory_notice_goes_to_lead(client) -> None:
     _register(client, oid)
     _post(client, oid, "/decide", {"route": "fix"})
     order = db_session.get(Order, oid)
-    transfer_api._notify_remake_to_factory(db_session, order, None)
+    notify_remake_to_factory(db_session, order, None)
     rows = db_session.query(Notification).filter_by(order_id=oid, notification_type=remake_notice.TYPE_TO_FACTORY).all()
     assert [r.target_user_id for r in rows] == [lead_id]
     assert "재시공 1회 가짜 붙박이장: 공장으로 넘어갔습니다" in rows[0].message
@@ -155,8 +157,8 @@ def test_to_factory_notice_failure_is_swallowed(monkeypatch) -> None:
     def boom(*_a, **_k):
         raise RuntimeError("notice down")
 
-    monkeypatch.setattr(transfer_api.remake_notice, "notify", boom)
-    transfer_api._notify_remake_to_factory(db_session, Order(id=1, structured_data={}), None)  # 예외가 나오지 않는다
+    monkeypatch.setattr(remake_notice, "notify", boom)
+    notify_remake_to_factory(db_session, Order(id=1, structured_data={}), None)  # 예외가 나오지 않는다
 
 
 def test_transfer_calls_notice_after_commit_only_when_handed_to_factory() -> None:

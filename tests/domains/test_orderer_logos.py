@@ -9,8 +9,8 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.drawing_wizard_defaults import _resolve_logo, build_wizard_defaults
 from tests.support import ship_setup_paths as svc
+from tests.support.drawing_wizard_paths import _resolve_logo, build_wizard_defaults, patch_target
 from models import SystemSetting, User
 
 API = "/api/erp/orderer-logos"
@@ -91,7 +91,7 @@ def test_defaults_use_registered_orderer_and_manager_names_list():
 
 
 def test_partner_order_keeps_partner_logo(monkeypatch):
-    monkeypatch.setattr("foms.services.drawing_wizard_defaults.partner_logo_mode", lambda order: "partner")
+    monkeypatch.setattr(*patch_target("partner_logo_mode"), lambda order: "partner")
     sd = {"parties": {"orderer": {"name": "베니시모"}}}
     assert build_wizard_defaults(_order(), sd, SimpleNamespace(name="x"))["logo"] == "partner"
 

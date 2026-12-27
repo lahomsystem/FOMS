@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.drawing_detail_paths import ITEM_LINK_SOURCE
+
 sync_api = pytest.importorskip("playwright.sync_api")
 
 ITEMS = [{"uid": f"00000000-0000-4000-8000-{n:012d}", "product_name": name, "spec_width": "1200", "quantity": 1,
@@ -62,9 +64,9 @@ def _replace_first_drawing(page, png: Path) -> None:
 
 def test_item_button_keeps_the_mockup_padding() -> None:
     """workbench-fix.css 를 나중에 불러도 제품 단추 여백은 시안(6px 14px) 그대로다. 서버 없이 스타일만 잰다."""
-    folder = Path(__file__).resolve().parents[2] / "static/css/contexts/drawing"
-    styles = "".join(f"<style>{(folder / name).read_text(encoding='utf-8')}</style>"
-                     for name in ("drawing-item-link.css", "workbench-fix.css"))  # 화면이 부르는 순서
+    root = Path(__file__).resolve().parents[2]
+    styles = "".join(f"<style>{(root / name).read_text(encoding='utf-8')}</style>"
+                     for name in (ITEM_LINK_SOURCE, "static/css/contexts/drawing/workbench-fix.css"))  # 화면이 부르는 순서
     with sync_api.sync_playwright() as pw:
         try:
             browser = pw.chromium.launch()

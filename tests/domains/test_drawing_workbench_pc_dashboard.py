@@ -13,12 +13,11 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import asset_url_call
+from tests.support.drawing_workbench_paths import LIST_SCRIPT, STAYS_ON_LIST, list_body_text, list_style_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
 WORKBENCH = "foms/web/drawing/workbench.py"
-BODY = "templates/drawing/partials/workbench_dashboard_body.html"
-STYLES = "templates/drawing/partials/workbench_dashboard_styles.html"
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
 ORDER_CHANGE = "foms/services/notifications/drawing_order_change.py"
 ERP_DISPLAY = "foms/services/erp_display.py"
@@ -60,7 +59,7 @@ def test_join_changes_text_shares_assembly_with_summarize() -> None:
 
 
 def test_template_note_carries_full_text_tooltip() -> None:
-    body = _read(BODY)
+    body = list_body_text()
     assert 'title="{{ r.latest_event_note_full }}"' in body
 
 
@@ -72,7 +71,7 @@ def test_rows_expose_latest_event_action() -> None:
 
 
 def test_template_renders_event_chip_by_action() -> None:
-    body = _read(BODY)
+    body = list_body_text()
     assert "dw-event-chip" in body
     assert "r.latest_event_action" in body
     for action, cls in (
@@ -86,7 +85,7 @@ def test_template_renders_event_chip_by_action() -> None:
 
 
 def test_event_chip_css_four_variants_use_palette_tokens() -> None:
-    css = _read(STYLES)
+    css = list_style_text()
     assert ".dw-event-chip {" in css
     for cls in (".dw-event-chip.is-order-change", ".dw-event-chip.is-revision", ".dw-event-chip.is-transfer"):
         assert cls in css, f"missing chip rule: {cls}"
@@ -125,11 +124,11 @@ def test_route_supports_overdue_filter() -> None:
 
 
 def test_dashboard_js_tag_loads_by_asset_url_and_defers() -> None:
-    body = _read(BODY)
+    body = list_body_text()
     m = re.search(r"<script[^>]*workbench-dashboard\.js[^>]*>", body)
     assert m is not None, "workbench-dashboard.js not wired in dashboard body"
     tag = m.group(0)
-    assert asset_url_call("js/drawing/workbench-dashboard.js") in tag, "옛 파일이 캐시에서 나가지 않게 asset_url 로 실어야 한다"
+    assert asset_url_call(LIST_SCRIPT) in tag, "옛 파일이 캐시에서 나가지 않게 asset_url 로 실어야 한다"
     assert "defer" in tag, "렌더 차단 동기 스크립트 금지(perf G1)"
 
 
@@ -142,7 +141,7 @@ def test_row_click_delegates_to_shell_row_link() -> None:
 
 
 def test_unread_zero_renders_dash_not_badge() -> None:
-    body = _read(BODY)
+    body = list_body_text()
     assert "{% if r.unread_count > 0 %}" in body
     assert '<span class="badge bg-danger">{{ r.unread_count }}건</span>' in body
     assert '<span class="text-muted small">-</span>' in body
@@ -167,9 +166,9 @@ def test_rows_expose_next_action_tone_and_template_applies_class() -> None:
     assert "'next_action_tone': _drawing_next_action_tone(drawing_status, has_assignee)," in route
     assert "return 'assign'" in route
     assert "'mine' if (drawing_status or 'PENDING').upper() in ('PENDING', 'RETURNED') else 'other'" in route
-    body = _read(BODY)
+    body = list_body_text()
     assert "dw-next-action is-{{ r.next_action_tone" in body
-    css = _read(STYLES)
+    css = list_style_text()
     for cls in (".dw-next-action.is-mine", ".dw-next-action.is-other", ".dw-next-action.is-assign"):
         assert cls in css, f"missing tone rule: {cls}"
 
@@ -225,7 +224,7 @@ def test_bucket_predicate_counts_wizard_work_as_in_progress() -> None:
 
 
 def test_confirmed_tile_detached_and_labeled_cumulative() -> None:
-    body = _read(BODY)
+    body = list_body_text()
     pipeline = body.split('<div class="erp-pro-pipeline">')[1].split('data-filter="overdue"')[0]
     confirmed = pipeline.split('data-status="TRANSFERRED"')[1]
     # 확정대기 뒤에 화살표(connector) 없이 간격으로 뗀다.
@@ -234,12 +233,12 @@ def test_confirmed_tile_detached_and_labeled_cumulative() -> None:
     assert 'data-status="CONFIRMED"' in confirmed
     assert '<div class="erp-pro-pipeline__label">누적 완료</div>' in confirmed
     assert '<div class="erp-pro-pipeline__label">완료</div>' not in body
-    css = _read(STYLES)
+    css = list_style_text()
     assert ".dw-process-map .erp-pro-pipeline__stage--detached {" in css
 
 
 def test_pipeline_tiles_keep_waiting_and_in_progress_data_status() -> None:
-    body = _read(BODY)
+    body = list_body_text()
     assert 'data-status="WAITING"' in body
     assert 'data-status="IN_PROGRESS"' in body
     assert "대기중" in body and "작업중" in body
@@ -266,7 +265,7 @@ def test_sla_level_redefined_on_construction_days_at_row_level() -> None:
 
 
 def test_template_sla_cell_renders_imminent_level() -> None:
-    body = _read(BODY)
+    body = list_body_text()
     assert "{% if r.sla_level == '지연' %}" in body
     assert '<span class="badge bg-danger">지연</span>' in body
     assert "{% elif r.sla_level == '임박' %}" in body
@@ -297,7 +296,7 @@ def test_construction_badge_level_has_four_level_contract() -> None:
 
 
 def test_template_construction_cell_uses_badge_level_class() -> None:
-    body = _read(BODY)
+    body = list_body_text()
     assert "r.construction_badge_level" in body
     assert 'class="badge dw-cdate-badge is-{{ _clevel }} me-1"' in body
     # bg-secondary 고정색 폐기 + 인라인 스타일 → 클래스 이관.
@@ -307,7 +306,7 @@ def test_template_construction_cell_uses_badge_level_class() -> None:
 
 
 def test_construction_badge_css_four_variants_use_palette_tokens() -> None:
-    css = _read(STYLES)
+    css = list_style_text()
     assert ".dw-cdate-badge {" in css
     for cls in (
         ".dw-cdate-badge.is-none",
@@ -333,7 +332,7 @@ def test_rows_expose_latest_event_parts_reusing_change_parts() -> None:
 
 
 def test_template_stacks_event_parts_and_folds_overflow() -> None:
-    body = _read(BODY)
+    body = list_body_text()
     assert "{% if r.latest_event_parts %}" in body
     # 첫 2개는 항상 표시, 나머지는 네이티브 details 로 접기(JS 불요).
     assert "r.latest_event_parts[:2]" in body
@@ -346,11 +345,11 @@ def test_template_stacks_event_parts_and_folds_overflow() -> None:
     assert "{% elif r.latest_event_note %}" in body
     assert 'title="{{ r.latest_event_note_full }}"' in body
     # 행 클릭 내비게이션(문서 위임)이 summary 클릭을 가로채면 안 된다.
-    assert 'onclick="event.stopPropagation();"' in body.split('<details class="dw-event-more"')[1][:80]
+    assert STAYS_ON_LIST in body.split('<details class="dw-event-more"')[1][:80]
 
 
 def test_event_part_css_present() -> None:
-    css = _read(STYLES)
+    css = list_style_text()
     assert ".dw-event-part {" in css
     assert ".dw-event-more > summary {" in css
     assert "cursor: pointer;" in css.split(".dw-event-more > summary {")[1].split("}")[0]
@@ -392,7 +391,7 @@ def test_my_todo_pin_is_gated_on_explicit_sort() -> None:
 
 def test_narrow_columns_have_fixed_width_without_table_layout_fixed() -> None:
     """필터·정렬 시 컬럼 흔들림 제거. table-layout: fixed 는 금지(이벤트 셀 깨짐)."""
-    css = _read(STYLES)
+    css = list_style_text()
     assert "table-layout: fixed" not in css
     for nth, width in (
         (3, "110px"),  # 시공일
@@ -424,7 +423,7 @@ def test_construction_cell_shows_partner_requested_date_when_unconfirmed() -> No
     route = _read(WORKBENCH)
     assert "'construction_requested': construction_requested," in route
     assert "_req = None if construction_date else pending_request(sd, o.erp_stage_code or '')" in route
-    body = _read(BODY)
+    body = list_body_text()
     assert "희망 {{ r.construction_requested }}" in body
     # 날짜 있으면 파랑, '시공일 미정'처럼 날짜 없으면 회색(사용자 11-05).
     assert "dw-cdate-badge is-{{ r.construction_requested_level|default('info') }} me-1" in body

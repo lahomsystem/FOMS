@@ -15,13 +15,13 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from tests.support.asset_urls import asset_url_call
-from tests.support import board_paths
-import foms.api.drawing.erp_orders_drawing as transfer_api
+from tests.support import board_paths, drawing_workbench_paths as wb
 from db import db_session
 from tests.support import construction_home_paths as cons
 from foms.services import erp_mobile_order_display as mob
 from foms.services.production_sheet_view import _prod_sheet_drawing_files, _prod_sheet_drawing_thumb
 from models import Order, User
+from tests.support.drawing_handoff_paths import patch_target
 from tests.support.partner_portal_paths import saved_drawing_thumbs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -122,9 +122,9 @@ def test_production_sheet_strip_small_and_main_original():
 
 # ----------------------------------------------------------------------- 도면 작업실 폰 카드 · 태블릿 갤러리
 def test_drawing_workbench_card_small_and_gallery_mid():
-    card = _read("templates/drawing/partials/workbench_mobile_queue_card.html")
+    card = _read(wb.PHONE_CARD)
     assert '<img src="{{ r.thumbnail_url }}"' in card  # 76px 칸 = 작은 그림(pick_row_thumbnail_url)
-    gallery = _read("templates/drawing/partials/tablet_gallery_body.html")
+    gallery = _read(wb.TABLET_GALLERY)
     # 갤러리 칸 = 640 중간 크기 그림(SPEC 2026-11-20-mid-size-image), 그림이 아니면 원본. 실제 렌더는 test_mid_thumb_screens.py.
     assert ('src="{{ (r.drawing_files[0].mid_url or r.drawing_files[0].view_url) if r.drawing_files '
             'else r.thumbnail_url }}"') in gallery
@@ -178,7 +178,7 @@ def test_transfer_schedules_new_keys_after_commit(client, monkeypatch, broken):
             raise ConnectionError("queue down")
         return len(keys)
 
-    monkeypatch.setattr(transfer_api, "schedule_list_thumbs", _schedule)
+    monkeypatch.setattr(*patch_target("transfer_list_thumbs"), _schedule)
     sales, drafter = _user(f"lts{int(broken)}", "STAFF", "SALES"), _user(f"ltd{int(broken)}", "STAFF", "DRAWING")
     oid = _drawing_order(sales, drafter)
     _login(client, drafter)

@@ -25,17 +25,18 @@ import pytest
 from bs4 import BeautifulSoup
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_drawing as drawing_routes
 from db import db_session
 from foms.services.erp_policy import can_transfer_drawing
 from models import Order, User
+from tests.support import drawing_handoff_paths as handoff
 
 HINT = "담당자만 전달할 수 있어요"
 
 
 @pytest.fixture(autouse=True)
 def _quiet(monkeypatch):
-    monkeypatch.setattr(drawing_routes, "emit_erp_notification_to_users", lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), lambda *a, **k: None)
 
 
 def _user(name: str, *, role: str = "STAFF", team: str | None = "DRAWING") -> SimpleNamespace:

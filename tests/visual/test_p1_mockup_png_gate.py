@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from tests.support import board_paths
+from tests.support.drawing_detail_paths import piece_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -40,6 +41,9 @@ MOCKUP_CLASS_CONTRACTS: dict[str, tuple[str, tuple[str, ...]]] = {
 )
 def test_p1_mockup_css_class_presence(mockup_id: str, rel_path: str, classes: tuple[str, ...]) -> None:
     """Key mockup CSS hooks exist in app templates before PNG baseline compare."""
-    text = (ROOT / rel_path).read_text(encoding="utf-8")
+    if rel_path.startswith("templates/drawing/partials/"):  # 도면 화면은 새 자리로 옮기면 여러 조각이 된다
+        text = piece_text(Path(rel_path).stem)
+    else:
+        text = (ROOT / rel_path).read_text(encoding="utf-8")
     for cls in classes:
         assert cls in text, f"{mockup_id}: missing {cls} in {rel_path}"

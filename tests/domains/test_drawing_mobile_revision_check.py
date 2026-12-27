@@ -48,7 +48,6 @@ import pytest
 from bs4 import BeautifulSoup
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_drawing as drawing_routes
 import foms.api.drawing.erp_orders_revision as revision_api
 import foms.api.files.order_routes as order_routes
 import foms.services.storage as storage_module
@@ -57,6 +56,7 @@ from foms.api.notifications import _resolve_notification_deep_link
 from foms.services.datetime_kst import get_today_kst
 from foms.services.notifications.link_target import open_target
 from models import Notification, Order, User
+from tests.support import drawing_handoff_paths as handoff
 
 DRAWING_KEY = "orders/c9/drawing/plan-1.png"
 SALES_NAME = "영업담당C9"
@@ -189,7 +189,8 @@ def _returned_by_sales(client, monkeypatch) -> tuple[dict, dict, int]:
     monkeypatch.setattr(
         revision_api, "enqueue_push_for_notification", lambda *a, **k: None, raising=False
     )
-    monkeypatch.setattr(drawing_routes, "emit_erp_notification_to_users", lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), lambda *a, **k: None)
 
     drafter = _who(_make_user("c9_drafter", role="STAFF", team="DRAWING", name="도면담당C9"))
     sales = _who(_make_user("c9_sales", role="MANAGER", team="SALES", name=SALES_NAME))

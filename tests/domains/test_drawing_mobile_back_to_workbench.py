@@ -21,10 +21,10 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.drawing_detail_paths import piece_text
 from tests.support.drawing_mobile_render import render_full as _render_full
 
 CSS_PATH = "static/css/components/foms-drawing-mobile.css"
-TEMPLATE_PATH = "templates/drawing/partials/workbench_mobile_handoff.html"
 
 BACK_CLASS = "foms-drawing-turn__back"
 WORKBENCH_URL = "/erp/drawing-workbench"
@@ -212,7 +212,7 @@ def test_back_link_styles_live_in_the_component_css():
     assert f".{BACK_CLASS}" in css
     assert "grid-template-columns: auto 0.75rem minmax(0, 1fr)" in css
 
-    template = io.open(TEMPLATE_PATH, encoding="utf-8").read()
+    template = piece_text("workbench_mobile_handoff")
     at = template.index(BACK_CLASS)
     tag = template[template.rindex("<a", 0, at) : template.index(">", at) + 1]
     assert "style=" not in tag

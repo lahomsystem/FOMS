@@ -21,11 +21,8 @@ from unittest.mock import MagicMock
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.drawing_workbench_display import (
-    pick_row_thumbnail_url,
-    resolve_row_image_list,
-)
 from models import Order, User
+from tests.support.drawing_workbench_paths import pick_row_thumbnail_url, resolve_row_image_list
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKBENCH = "foms/web/drawing/workbench.py"

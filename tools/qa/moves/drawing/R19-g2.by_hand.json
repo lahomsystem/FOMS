@@ -1,0 +1,22 @@
+{
+ "static/js/drawing/agent-note.js:root": {
+  "why": "화면을 찾고 답할 수 있는 사람인지 보는 일을 셸의 startScreen 에 맡겼다",
+  "test": "tests/frontend/drawing_agent/note.test.ts::답할 수 없는 사람의 화면과 단추 밖을 누른 것은 아무것도 보내지 않는다"
+ },
+ "static/js/drawing/agent-note.js:buttons": {
+  "why": "단추를 찾는 글을 이름 하나로 모았다",
+  "test": "tests/frontend/drawing_agent/note.test.ts::답을 기다리는 동안에는 단추를 끄고, 끝나면 다시 켠다"
+ },
+ "static/js/drawing/agent-note.js:busy": {
+  "why": "함수를 화살표 꼴로 적었다",
+  "test": "tests/frontend/drawing_agent/note.test.ts::답을 기다리는 동안에는 단추를 끄고, 끝나면 다시 켠다"
+ },
+ "static/js/drawing/agent-note.js:paint": {
+  "why": "글을 이어 붙이는 꼴만 바꿨다",
+  "test": "tests/frontend/drawing_agent/note.test.ts::고른 답을 보내고 단추와 글로 보여 준다"
+ },
+ "static/js/drawing/agent-note.js:answer": {
+  "why": "주소와 까닭을 적는 꼴만 바꿨다",
+  "test": "tests/frontend/drawing_agent/note.test.ts::실패한 뒤에 다시 눌러 되면 실패 표시를 지운다"
+ }
+}

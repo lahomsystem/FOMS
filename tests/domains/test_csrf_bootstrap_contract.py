@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support import drawing_wizard_paths as wizard_paths
 from tests.support.asset_urls import asset_calls
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -144,12 +145,16 @@ def test_drawing_wizard_standalone_document_includes_csrf_partial() -> None:
     2026-09-08 이전에는 빠져 있어 저장·이미지 업로드·실측 사진 삽입이 모두
     403 invalid_csrf_token 이었다(mutation 이 외부 JS 라 게이트도 못 잡았다).
     """
-    body = _read(TEMPLATES_DIR / "drawing" / "wizard.html")
+    body = _read(REPO_ROOT / wizard_paths.PAGE)
     assert _STANDALONE_RE.search(body), "wizard.html 이 더 이상 standalone 문서가 아니다(계약 재검토 필요)"
     assert _INCLUDE_RE.search(body), (
         "wizard.html 에 csrf_bootstrap.html include 가 없다 — "
         "도면 마법사의 모든 mutation 이 403 invalid_csrf_token 이 된다"
     )
     # 이 화면의 저장은 바깥 JS 에만 있다. 싣는 파일을 못 읽으면 위 전수 검사가 아무것도 못 보고 통과한다.
-    assert "js/drawing/wizard.js" in _local_scripts(body)
-    assert _mutates(body)
+    script = wizard_paths.asset("js/drawing/wizard.js")
+    assert script in _local_scripts(body)
+    if script.startswith("dist/"):  # 만든 파일은 없을 수 있어 원본에서 본다
+        assert _MUTATION_RE.search(_read(REPO_ROOT / "frontend/drawing_wizard/core/save.ts"))
+    else:
+        assert _mutates(body)

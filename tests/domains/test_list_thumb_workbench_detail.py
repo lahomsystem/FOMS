@@ -21,13 +21,19 @@ from bs4 import BeautifulSoup
 from flask import render_template
 from werkzeug.security import generate_password_hash
 
-import foms.services.drawing_workbench_as_rows as as_rows
-import foms.services.drawing_workbench_display as wb_display
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.files.list_thumb import list_thumb_url
-from foms.web.drawing.workbench import _build_handoff_files
 from models import Order, OrderAttachment, User
+from tests.support import drawing_workbench_paths as workbench_paths
+from tests.support.drawing_detail_paths import (
+    ITEM_LINK_SOURCE,
+    ITEM_LINK_STYLE,
+    _build_handoff_files,
+    detail_body_text,
+    old_inline_script,
+    piece_text,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 THUMB = "/api/files/thumb/"
@@ -180,22 +186,21 @@ def test_pc_modal_target_cards_keep_original_but_lazy(client, monkeypatch):
             assert img["src"].startswith(VIEW), img
             assert img.get("loading") == "lazy"
             assert not img.get("style") and not img.parent.get("style")  # 자르던 인라인 모양이 CSS(전체 보이기)를 덮지 않는다(12-24)
-    css = (ROOT / "static/css/contexts/drawing/drawing-item-link.css").read_text(encoding="utf-8")
-    assert "#dw-revision-target-cards .drawing-target-preview img {" in css and "drawing-item-link.css" in str(soup)
+    css = (ROOT / ITEM_LINK_SOURCE).read_text(encoding="utf-8")
+    assert "#dw-revision-target-cards .drawing-target-preview img {" in css and ITEM_LINK_STYLE in str(soup)
     rev_card = soup.select_one(f'#dw-revision-target-cards .drawing-target-card[data-key="{keys["png"]}"]')
     assert rev_card["data-view-url"] == VIEW + keys["png"]       # 무대(previewRevisionTargetCard) = 원본
 
 
 def test_every_static_img_in_detail_body_is_lazy():
     """숨은 PC 칸 · 닫힌 창 그림이 폰에서 받히지 않게 — 상세 본문의 서버 그림은 모두 lazy(N5 실측 사진 포함)."""
-    src = _read("templates/drawing/partials/workbench_detail_body.html")
-    html_part = src.split("<script>", 1)[0]
+    html_part = detail_body_text()
     tags = re.findall(r"<img\b[^>]*>", html_part, flags=re.S)
     assert len(tags) >= 8
     missing = [t for t in tags if 'loading="lazy"' not in t]
     assert not missing, missing
     # 수정 창 무대(JS 가 페이지 뜰 때 미리 채움)도 lazy — 창이 닫혀 있는 동안(폰은 늘) 원본을 받지 않는다.
-    js_part = src.split("function previewRevisionTargetCard", 1)[1].split("function previewFirstSelectedRevisionCard", 1)[0]
+    js_part = old_inline_script().split("function previewRevisionTargetCard", 1)[1].split("function previewFirstSelectedRevisionCard", 1)[0]
     assert js_part.index("img.loading = 'lazy'") < js_part.index("img.src = viewUrl")
     # 실측 사진(N5)은 큰 칸이라 크기는 그대로(원본) — lazy 만.
     assert html_part.count('<img src="{{ photo.view_url }}" alt="{{ photo.filename }}" loading="lazy" decoding="async">') == 2
@@ -291,8 +296,8 @@ def test_stray_files_small_and_link_original(monkeypatch):
         SimpleNamespace(id=3, storage_key="orders/5/drawing/z.heic", thumbnail_key="", filename="z.heic",
                         user_id=None, created_at=None),
     ]
-    monkeypatch.setattr(wb_display, "stray_drawing_rows", lambda db, oid, sd: rows)
-    out = wb_display.build_stray_drawing_files(None, SimpleNamespace(id=5), {}, None)
+    monkeypatch.setattr(*workbench_paths.patch_target("stray_rows"), lambda db, oid, sd: rows)
+    out = workbench_paths.build_stray_drawing_files(None, SimpleNamespace(id=5), {}, None)
     assert out[0]["thumb_url"] == THUMB + "orders/5/drawing/x.png"
     assert out[0]["view_url"] == VIEW + "orders/5/drawing/x.png"
     assert out[1]["thumb_url"] == ""                                      # pdf = 아이콘
@@ -303,7 +308,7 @@ def test_stray_files_small_and_link_original(monkeypatch):
 
 
 def test_as_card_round_files_small_and_link_original():
-    out = as_rows._files_view([
+    out = workbench_paths._files_view([
         {"key": "orders/9/drawing_wizard/exports/a.png", "name": "AS 1"},
         {"key": "orders/9/drawing_wizard/exports/b_png", "name": "AS 2"},
         {"key": "orders/9/drawing/c.pdf", "name": "AS 3"},
@@ -312,7 +317,7 @@ def test_as_card_round_files_small_and_link_original():
     assert out[0]["thumb_url"] == THUMB + "orders/9/drawing_wizard/exports/a.png"
     assert out[1]["thumb_url"] == THUMB + "orders/9/drawing_wizard/exports/b_png"
     assert out[2]["thumb_url"] == ""
-    src = _read("templates/drawing/partials/workbench_as_card.html")
+    src = piece_text("workbench_as_card")
     # 링크(href)는 원본, 칸 그림만 작은 그림(같은 주소를 쓰던 함정 — 조사 G3).
     assert ('<a href="{{ f.view_url }}" target="_blank" rel="noopener"><img loading="lazy" decoding="async" '
             'src="{{ f.thumb_url or f.view_url }}"') in src
@@ -332,9 +337,9 @@ def test_as_card_media_small_and_viewer_original(app, monkeypatch):
                                        file_size=1, storage_key=key, thumbnail_key=thumb, category="as",
                                        as_log_id="req-1"))
     db_session.commit()
-    monkeypatch.setattr(as_rows, "current_round", lambda sd: {"request_log_id": "req-1"})
-    monkeypatch.setattr(as_rows, "current_reception_entry", lambda sd: {})
-    media = as_rows.build_as_media(db_session, oid, {})
+    monkeypatch.setattr(*workbench_paths.patch_target("as_media_round"), lambda sd: {"request_log_id": "req-1"})
+    monkeypatch.setattr(*workbench_paths.patch_target("as_media_reception"), lambda sd: {})
+    media = workbench_paths.build_as_media(db_session, oid, {})
     items = {i["key"]: i for g in media["groups"] for i in g["items"]}
     assert items[img_key]["thumb_url"] == THUMB + img_key               # 옛 thumb_ 보다 작은 그림 길이 먼저
     assert items[img_key]["view_url"] == VIEW + img_key

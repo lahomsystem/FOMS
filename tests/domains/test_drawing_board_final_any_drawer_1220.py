@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from db import db_session
-from foms.web.drawing.workbench_board import board_row
+from tests.support.drawing_workbench_paths import board_row
 from models import Order
 from tests.support.drawing_fix_transfer_seed import make_order, quiet, team  # noqa: F401  quiet · team = 시험 준비물
 

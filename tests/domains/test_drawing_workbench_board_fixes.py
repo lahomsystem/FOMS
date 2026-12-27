@@ -13,6 +13,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.support.drawing_workbench_paths import BOARD_STYLE_SOURCE
+
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/workbench_board_data_node_checks.js"
 DATA_JS = "static/js/drawing/workbench-board-data.js"
@@ -63,7 +65,7 @@ def test_unsent_drawings_tag_and_next_text_in_source():
     render = _read(RENDER_JS)
     assert "'<span class=\"tag t-pend\">보낼 도면 ' + Number(r.pend) + '장</span>'" in render
     assert "저장해 둔 도면 ' + Number(r.pend) + '장을 영업에게 보내 주세요" in render
-    css = _read("static/css/contexts/drawing/workbench-board-b4.css")
+    css = _read(BOARD_STYLE_SOURCE)
     assert ".b4-root .t-pend { background: var(--pro-b); color: var(--pro-t); }" in css
 
 
@@ -106,7 +108,7 @@ def test_saved_day_is_kept():
 
 
 # ---- 4. 시공까지 끝난 주문의 '수정 요청됨' 은 기본 큐에서 뺀다 ----
-from foms.web.drawing.workbench import _row_queue_scope  # noqa: E402
+from tests.support.drawing_workbench_paths import _row_queue_scope  # noqa: E402
 
 
 def _scope(stage, *, status="RETURNED", search=None, include_confirmed=False):

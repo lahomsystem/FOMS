@@ -13,8 +13,8 @@ import subprocess
 from pathlib import Path
 
 from foms.api.drawing import wizard as wizard_api
-from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import css_text, loads_in_order, loads_late, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
 BADGES_JS = ROOT / "static/js/drawing/part-badges.js"
@@ -22,8 +22,6 @@ STATUS_JS = ROOT / "static/js/drawing/part-status.js"
 SPOT_JS = ROOT / "static/js/drawing/part-badge-spot.js"
 PAIR_JS = ROOT / "static/js/drawing/part-pair.js"
 WIZARD_JS = ROOT / "static/js/drawing/wizard.js"
-TEMPLATE = ROOT / "templates/drawing/wizard.html"
-CSS = ROOT / "static/css/contexts/drawing/wizard.css"
 
 
 def test_part_badges_node_check_and_size():
@@ -35,14 +33,13 @@ def test_part_badges_node_check_and_size():
 
 
 def test_template_loads_part_badges_after_pair():
-    html = TEMPLATE.read_text(encoding="utf-8")
+    html = page_text()
     for name in ("part-badge-spot.js", "part-status.js", "part-badges.js"):
-        tag = re.search(r'<script src="[^"]*' + re.escape(name) + r'[^"]*"[^>]*>', html)
-        assert tag and asset_url_call(f"js/drawing/{name}") in tag.group(0) and " defer" in tag.group(0), name
-        assert html.index("js/drawing/part-pair.js") < tag.start() < html.index("js/drawing/wizard.js"), name
+        assert loads_late(html, f"js/drawing/{name}"), name
+        assert loads_in_order(html, "js/drawing/part-pair.js", f"js/drawing/{name}", "js/drawing/wizard.js"), name
     # 딱지(part-badges.js)는 자리 고르기·앱바 칩을 init 때 쓴다 — 둘이 먼저 돈다(defer 는 적힌 순서)
-    assert html.index("js/drawing/part-badge-spot.js") < html.index("js/drawing/part-badges.js")
-    assert html.index("js/drawing/part-status.js") < html.index("js/drawing/part-badges.js")
+    assert loads_in_order(html, "js/drawing/part-badge-spot.js", "js/drawing/part-badges.js")
+    assert loads_in_order(html, "js/drawing/part-status.js", "js/drawing/part-badges.js")
 
 
 BADGE_RUNNER = r"""
@@ -252,7 +249,7 @@ def test_wizard_digit_guard_selection_hide_and_model_cache_wiring():
 
 
 def test_help_lists_part_number_keys_first_in_label_order():
-    body = TEMPLATE.read_text(encoding="utf-8").split('id="dws-help"', 1)[1]
+    body = page_text().split('id="dws-help"', 1)[1]
     group = body.split("그림 종류 숫자키", 1)[1].split("</section>", 1)[0]
     pairs = re.findall(r"<dt><kbd>(\d)</kbd></dt><dd>([^<]+)</dd>", group)
     labels = list(wizard_api._PART_LABELS)
@@ -268,7 +265,7 @@ def test_help_lists_part_number_keys_first_in_label_order():
 
 
 def test_part_badges_css_screen_only_and_click_through():
-    css = CSS.read_text(encoding="utf-8")
+    css = css_text("wizard.css")
     src = BADGES_JS.read_text(encoding="utf-8")
     assert "'dws-pbadges dws-ui'" in src                               # 내보내기·저장 그림에서 숨는 층
     assert ".dws-exporting .dws-ui { display: none !important; }" in css
@@ -357,7 +354,7 @@ def test_busy_chip_counts_short_text_and_min_show():
     assert res[6]["hidden"] is True
     assert res[7]["parts"] == [[text, "분류 중", False], [count, " 3/8", False]]
     assert res[7]["title"] == "그림 종류 알아보는 중 3/8"                 # 풍선 말은 전체 글
-    css = CSS.read_text(encoding="utf-8")
+    css = css_text("wizard.css")
     label = css.split(".dws-part-status-busy-text {", 1)[1].split("}", 1)[0]
     assert "min-width: 0" in label and "text-overflow: ellipsis" in label   # 줄어드는 쪽은 글 칸
     assert "flex: 0 0 auto" in css.split(".dws-part-status-busy-count {", 1)[1].split("}", 1)[0]   # 장수는 안 줄어든다

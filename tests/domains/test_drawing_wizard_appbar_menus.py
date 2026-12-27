@@ -13,12 +13,12 @@ import json
 import re
 import subprocess
 from pathlib import Path
-from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import css_text, loads_in_order, loads_late, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-CSS = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+TPL = page_text()
+CSS = css_text("wizard.css")
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 APPBAR = ROOT / "static/js/drawing/wizard-appbar.js"
 APPBAR_SRC = APPBAR.read_text(encoding="utf-8")
@@ -44,9 +44,8 @@ def _over(fg: tuple, alpha: float, bg: tuple) -> tuple:
 # ---- 문자열 계약 ---------------------------------------------------------------
 
 def test_appbar_script_loads_before_wizard_and_is_wired():
-    tag = re.search(r'<script src="[^"]*wizard-appbar\.js[^"]*"[^>]*>', TPL)
-    assert tag and asset_url_call("js/drawing/wizard-appbar.js") in tag.group(0) and " defer" in tag.group(0)
-    assert TPL.index("js/drawing/wizard-appbar.js") < TPL.index("js/drawing/wizard.js')")
+    assert loads_late(TPL, "js/drawing/wizard-appbar.js")
+    assert loads_in_order(TPL, "js/drawing/wizard-appbar.js", "js/drawing/wizard.js")
     assert "window.FomsWizardAppbar.init({ closeMenus: closeMenus })" in JS
     # Esc 는 잡는 단계(capture)에서 — 마법사 Esc(그림 선택 풀기)보다 먼저 메뉴를 닫는다
     init = APPBAR_SRC.split("function init(opts) {", 1)[1]

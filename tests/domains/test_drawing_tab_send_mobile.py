@@ -22,6 +22,7 @@ import pytest
 
 from foms.services.orders.drawing_customer_send import BAR_KEYS, empty_customer_send_view
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.drawing_detail_paths import piece_text
 from tests.support.drawing_mobile_handoff_page import (
     assert_sheet_names_only_its_own_buttons,
     bar_items as _bar,
@@ -34,10 +35,11 @@ from tests.support.drawing_mobile_handoff_page import (
     mobile_surface as _handoff,
     urgent_buttons as _urgent_buttons,
 )
+from tests.support.drawing_workbench_paths import PHONE_CARD
+from tests.support import drawing_detail_paths
 
 ROOT = Path(__file__).resolve().parents[2]
-HANDOFF_TPL = ROOT / "templates/drawing/partials/workbench_mobile_handoff.html"
-QUEUE_CARD_TPL = ROOT / "templates/drawing/partials/workbench_mobile_queue_card.html"
+QUEUE_CARD_TPL = ROOT / PHONE_CARD
 MOBILE_CSS = ROOT / "static/css/components/foms-drawing-mobile.css"
 CANCEL_WARN_JS = ROOT / "static/js/foms/drawing-cancel-warn-mobile.js"
 
@@ -381,9 +383,9 @@ def test_mobile_cancel_transfer_opens_warning_sheet_when_sent(client, monkeypatc
     assert urgent.get("data-urgent-message", "").startswith("고객에게 보낸 1차 도면을 전달 취소하려고 해요")
     assert sheet.select_one("[data-dw-cancel-warn-confirm]") is not None
     assert sheet.select_one('[data-bs-dismiss="modal"]') is not None
-    scripts = [s for s in handoff.select("script[src]") if "drawing-cancel-warn-mobile.js" in s["src"]]
-    assert len(scripts) == 1 and scripts[0].has_attr("defer")
-    assert scripts[0]["src"].endswith(hashed_asset_ref("js/foms/drawing-cancel-warn-mobile.js"))
+    scripts = [s for s in handoff.select("script[src]") if drawing_detail_paths.CANCEL_WARN_SCRIPT in s["src"]]
+    assert len(scripts) == 1 and drawing_detail_paths.SHARED_SCRIPT_WAITS in str(scripts[0])
+    assert scripts[0]["src"].endswith(hashed_asset_ref(drawing_detail_paths.CANCEL_WARN_SCRIPT))
 
 
 def test_mobile_cancel_transfer_without_warning_keeps_proxy(client, monkeypatch):
@@ -431,13 +433,13 @@ def test_new_mobile_classes_have_rules_and_no_inline_style():
                 ".foms-drawing-cancel-warn__text", ".foms-drawing-cancel-warn__hint",
                 ".foms-drawing-cancel-warn__actions"):
         assert re.search(r"body\.erp-mobile-v2-layout [^{]*" + re.escape(cls) + r"\b", css), cls
-    for tpl in (HANDOFF_TPL, QUEUE_CARD_TPL):
-        assert 'style="' not in tpl.read_text(encoding="utf-8"), tpl
+    for tpl, text in (("휴대폰 상세", piece_text("workbench_mobile_handoff")), (QUEUE_CARD_TPL, QUEUE_CARD_TPL.read_text(encoding="utf-8"))):
+        assert 'style="' not in text, tpl
 
 
 def test_empty_view_keys_cover_everything_the_mobile_template_reads():
     """모바일 템플릿이 읽는 customer_send 키는 모두 S1a 기본값에 있다(없는 키 = 합친 뒤 조용한 빈 칸)."""
-    text = HANDOFF_TPL.read_text(encoding="utf-8")
+    text = piece_text("workbench_mobile_handoff")
     used = set(re.findall(r"\bcs\.([a-z_]+)", text))
     assert used, "모바일 템플릿이 customer_send 를 읽지 않는다"
     assert used <= set(empty_customer_send_view()), used - set(empty_customer_send_view())

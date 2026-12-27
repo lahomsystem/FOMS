@@ -1,0 +1,57 @@
+{
+ "moves": {
+  "frontend/drawing_base/fix/hotfix-factory-pick.ts": {
+   "about": "바로 반영할 도면마다 보낼 공장을 고르는 칸.",
+   "from": [
+    "static/js/drawing/hotfix-factory-pick.js:NEW",
+    "static/js/drawing/hotfix-factory-pick.js:fileChosen",
+    "static/js/drawing/hotfix-factory-pick.js:pressed",
+    "static/js/drawing/hotfix-factory-pick.js:setPressed",
+    "static/js/drawing/hotfix-factory-pick.js:makeSel",
+    "static/js/drawing/hotfix-factory-pick.js:row",
+    "static/js/drawing/hotfix-factory-pick.js:fileKey",
+    "static/js/drawing/hotfix-factory-pick.js:filesBox",
+    "static/js/drawing/hotfix-factory-pick.js:renderFiles",
+    "static/js/drawing/hotfix-factory-pick.js:collect",
+    "static/js/drawing/hotfix-factory-pick.js:wizardRows",
+    "static/js/drawing/hotfix-factory-pick.js:renderWizard",
+    "static/js/drawing/hotfix-factory-pick.js:wizardPicks",
+    "static/js/drawing/hotfix-factory-pick.js:wizardSent",
+    "static/js/drawing/hotfix-factory-pick.js:bind"
+   ]
+  },
+  "frontend/drawing_base/fix/sheet-factory.ts": {
+   "about": "도면 장의 공장을 옮기는 저장과 확인 창.",
+   "from": [
+    "static/js/drawing/sheet-factory.js:FAIL",
+    "static/js/drawing/sheet-factory.js:label",
+    "static/js/drawing/sheet-factory.js:newKey",
+    "static/js/drawing/sheet-factory.js:post",
+    "static/js/drawing/sheet-factory.js:hostFor",
+    "static/js/drawing/sheet-factory.js:el",
+    "static/js/drawing/sheet-factory.js:open",
+    "static/js/drawing/sheet-factory.js:confirmMove",
+    "static/js/drawing/sheet-factory.js:showBlocked",
+    "static/js/drawing/sheet-factory.js:move"
+   ]
+  },
+  "frontend/drawing_base/customer/dom.ts": {
+   "about": "창에서 자주 하는 일.",
+   "from": [
+    "static/js/drawing/hotfix-factory-pick.js:safeJsonParse as readJson"
+   ]
+  },
+  "frontend/drawing_base/css/hotfix-factory-pick.css": {
+   "about": "바로 반영할 도면마다 공장을 고르는 줄의 모양.",
+   "from": [
+    "static/css/contexts/drawing/hotfix-factory-pick.css"
+   ]
+  },
+  "frontend/drawing_base/css/sheet-factory.css": {
+   "about": "공장 고르는 칸과 확인 창의 모양.",
+   "from": [
+    "static/css/contexts/drawing/sheet-factory.css"
+   ]
+  }
+ }
+}

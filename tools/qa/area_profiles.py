@@ -94,12 +94,14 @@ class BehaveRun:
         script: `tools/qa/behave/` 의 파일(확장자 없이).
         only: 돌릴 묶음(* 는 아무 글). 비우면 그 파일의 모두.
         clock: 시계를 멈출 시각.
+        env: 준비물에 줄 환경변수(`이름=값`).
     """
 
     name: str
     script: str
     only: tuple[str, ...] = ()
     clock: str = DAY
+    env: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

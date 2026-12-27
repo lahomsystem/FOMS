@@ -24,6 +24,7 @@ _status = pytest.importorskip(
     reason="S1(도면 탭 고객 보내기 읽기 모델)을 합친 뒤에만 돈다",
 )
 from foms.services.orders import drawing_customer_send_bar as bar_mod  # noqa: E402
+from tests.support.drawing_detail_paths import piece_text
 from tests.support.drawing_mobile_handoff_page import (  # noqa: E402
     assert_sheet_names_only_its_own_buttons,
     direct_bar_buttons,
@@ -37,7 +38,6 @@ from tests.support.drawing_mobile_handoff_page import (  # noqa: E402
 ata = _status.ata  # 알림톡 벤더 가짜(fixture) — S1 상태 테스트와 같은 것
 
 ROOT = Path(__file__).resolve().parents[2]
-HANDOFF_TPL = ROOT / "templates/drawing/partials/workbench_mobile_handoff.html"
 S2_MODALS = ROOT / "templates/drawing/partials/workbench_customer_send_modals.html"
 needs_s2 = pytest.mark.skipif(not S2_MODALS.exists(), reason="S2(PC 결정 바·공용 시트)를 합친 뒤에만 돈다")
 
@@ -121,7 +121,7 @@ def test_real_cancel_warning_sheet_names_only_its_own_buttons(client, monkeypatc
 
 def test_every_server_tone_has_a_mobile_shape():
     """S1 tone 어휘가 모바일 매핑표(_cs_tone_class)에 모두 있다 — secondary 는 기본 모양이라 표 밖."""
-    text = HANDOFF_TPL.read_text(encoding="utf-8")
+    text = piece_text("workbench_mobile_handoff")
     table = re.search(r"_cs_tone_class = \{(.*?)\} %\}", text, re.S)
     assert table is not None
     mapped = set(re.findall(r"'([a-z_]+)':", table.group(1)))

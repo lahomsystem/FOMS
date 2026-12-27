@@ -112,7 +112,7 @@ def test_as_phone_card_thumbnail_unchanged_control(app, monkeypatch):
 def test_drawing_gallery_tile_640_phone_card_320_viewer_original(app, monkeypatch):
     from flask import render_template
 
-    import foms.services.drawing_workbench_display as dwd
+    import tests.support.drawing_workbench_paths as dwd
 
     order = _order()
     png = f"orders/{order.id}/drawing/a.png"
@@ -131,7 +131,7 @@ def test_drawing_gallery_tile_640_phone_card_320_viewer_original(app, monkeypatc
                 "drawing_files": image_files, "file_count": len(image_files)}
 
     with app.test_request_context():
-        html = render_template("drawing/partials/tablet_gallery_body.html",
+        html = render_template(dwd.TABLET_GALLERY.removeprefix("templates/"),
                                rows=[_row(files), _row(files[1:])], filters={}, pagination=None, stats={}, sort_by="")
     tiles = re.findall(r'<img class="foms-drawing-gallery-card__img" src="([^"]+)"', html)
     assert tiles == [_mid(png), _view(svg)]  # 그림이 아니면 원본

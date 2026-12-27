@@ -17,15 +17,16 @@ import pytest
 import foms.api.drawing.wizard as wizard_api
 from tests.domains.test_drawing_wizard_save_reopen import JS, RELOAD_RUNNER, ROOT, SS_PATH, _calls, _fn, _node
 from tests.domains.test_drawing_wizard_sheet_png_key_safety import _Storage, _as, _sd, _setup
+from tests.support.drawing_wizard_paths import loads_in_order, page_text, patch_storage
 
 IDS_PATH = ROOT / "static/js/drawing/sheet-ids.js"
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+TPL = page_text()
 
 
 @pytest.fixture
 def storage(monkeypatch):
     fake = _Storage()
-    monkeypatch.setattr(wizard_api, "get_storage", lambda: fake)
+    patch_storage(monkeypatch, lambda: fake)
     return fake
 
 
@@ -197,8 +198,8 @@ def test_wizard_splits_dup_ids_on_load_and_before_save():
     assert save.index("splitDupIds(state.sheets, newObjId)") < save.index("serializeState()")
     assert "rebuildAnno();" in save and "deselect()" not in save        # 자동 저장도 도구·선택을 건드리지 않는다
     assert "function newObjId() { return rid('o-'); }" in JS
-    assert TPL.index("js/drawing/sheet-ids.js') }}") < TPL.index("js/drawing/wizard.js') }}")
-    assert "js/drawing/save-status.js') }}" in TPL
+    assert loads_in_order(TPL, "js/drawing/sheet-ids.js", "js/drawing/wizard.js")
+    assert loads_in_order(TPL, "js/drawing/save-status.js")
 
 
 def test_node_check_sheet_ids():

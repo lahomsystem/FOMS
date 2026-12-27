@@ -13,10 +13,10 @@ from datetime import date
 
 import pytest
 
-import foms.api.drawing.erp_orders_revision as revision_api
 from db import db_session
 from foms.services.orders.drawing_key_safety import history_referenced_keys
 from models import Notification, Order
+from tests.support.drawing_confirm_paths import patch_target
 from functools import partial
 from tests.support.users import create_user
 
@@ -26,7 +26,7 @@ SALES = "영업고침"
 @pytest.fixture
 def quiet(monkeypatch):
     sent = []
-    monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda ids, payload: sent.append(payload))
+    monkeypatch.setattr(*patch_target("revision_emit"), lambda ids, payload: sent.append(payload))
     return sent
 
 

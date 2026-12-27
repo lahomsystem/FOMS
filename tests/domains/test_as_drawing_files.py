@@ -11,7 +11,6 @@ import json
 
 import pytest
 
-import foms.api.drawing.as_drawing_files as files_api
 from db import db_session
 from foms.services.orders import as_drawing as asd
 from foms.services.orders import as_drawing_drafts as asd_drafts
@@ -30,6 +29,7 @@ from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 �
     _user,
     storage,
 )
+from tests.support.drawing_as_paths import patch_target
 
 PNG = b"\x89PNG\r\n\x1a\nFAKE"
 JPG = b"\xff\xd8\xff\xe0FAKE"
@@ -62,7 +62,7 @@ class _Store:
 @pytest.fixture
 def store(monkeypatch, storage):  # noqa: F811 - 마법사 저장소도 함께 바꾼다
     fake = _Store()
-    monkeypatch.setattr(files_api, "get_storage", lambda: fake)
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: fake)
     return fake
 
 
@@ -197,11 +197,11 @@ def test_bad_file_refuses_the_whole_upload(client, store, name, body, code):
 
 def test_file_size_and_count_limits(client, store, monkeypatch):
     _user_, oid = _started(client, "asf_draw4")
-    monkeypatch.setattr(asf, "MAX_FILE_BYTES", len(PNG))
+    monkeypatch.setattr(*patch_target("MAX_FILE_BYTES"), len(PNG))
     assert _upload(client, oid, ("a.png", PNG)).status_code == 200
     res = _upload(client, oid, ("b.png", PNG + b"x"))
     assert res.status_code == 413 and res.get_json()["code"] == "FILE_TOO_LARGE"
-    monkeypatch.setattr(files_api, "MAX_FILES_PER_UPLOAD", 1)
+    monkeypatch.setattr(*patch_target("MAX_FILES_PER_UPLOAD"), 1)
     res = _upload(client, oid, ("c.png", PNG), ("d.png", PNG))
     assert res.status_code == 400 and res.get_json()["code"] == "TOO_MANY_FILES"
     assert _upload(client, oid).get_json()["code"] == "NO_FILE"

@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from tests.support.asset_urls import asset_url_call
+from tests.support.drawing_detail_paths import ORDER_CHANGE_SCRIPT, detail_body_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -36,5 +37,5 @@ def test_drawing_mobile_css_is_loaded_with_asset_url(template: str) -> None:
 
 def test_order_change_banner_js_is_loaded_with_asset_url() -> None:
     """도면 상세 본문은 order-change-banner.js 를 `asset_url` 로 싣는다."""
-    detail_body = _read("templates/drawing/partials/workbench_detail_body.html")
-    assert asset_url_call("js/drawing/order-change-banner.js") in detail_body
+    detail_body = detail_body_text()
+    assert asset_url_call(ORDER_CHANGE_SCRIPT) in detail_body

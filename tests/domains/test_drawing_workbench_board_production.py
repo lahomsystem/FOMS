@@ -20,8 +20,8 @@ import pytest
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.drawing_workbench_read_model import fetch_board_production_rows
-from foms.web.drawing.workbench_board import (
+from tests.support.drawing_workbench_paths import (
+    BOARD_STYLE_SOURCE as CSS,
     PRODUCTION_DAYS_AHEAD,
     PRODUCTION_DAYS_BEHIND,
     build_board_b4,
@@ -30,6 +30,7 @@ from foms.web.drawing.workbench_board import (
 )
 from models import Order, OrderConstructionAttempt, PartnerOrg
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
+from tests.support.drawing_workbench_paths import fetch_board_production_rows
 from tests.support.rendered_contexts import captured as _captured
 from tests.support.session_login import login_new_user
 
@@ -38,7 +39,6 @@ NODE_CHECK = ROOT / "tests/support/workbench_board_data_node_checks.js"
 DATA_JS = "static/js/drawing/workbench-board-data.js"
 RENDER_JS = "static/js/drawing/workbench-board-render.js"
 ACTIONS_JS = "static/js/drawing/workbench-board-actions.js"
-CSS = "static/css/contexts/drawing/workbench-board-b4.css"
 
 META = {
     "today": "2026-12-16", "role": "DRAWING", "can_assign": True,

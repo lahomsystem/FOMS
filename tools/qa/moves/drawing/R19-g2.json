@@ -1,7 +1,19 @@
 {
  "moves": {
+  "templates/drawing_agent/agent_note.html": {
+   "about": "AI 도면팀원 노트 — 주간 노트와 도면팀에 묻는 질문.",
+   "from": [
+    "templates/drawing/agent_note.html"
+   ]
+  },
+  "frontend/drawing_agent/note/note.css": {
+   "about": "AI 도면팀원 노트의 모양.",
+   "from": [
+    "static/css/contexts/drawing/agent-note.css"
+   ]
+  },
   "frontend/drawing_agent/note/main.ts": {
-   "about": "AI 도면팀원 노트 — agent-note.",
+   "about": "AI 도면팀원 노트의 질문에 답하기. 화면을 열 때마다 처음부터 다시 돈다.",
    "from": [
     "static/js/drawing/agent-note.js:root",
     "static/js/drawing/agent-note.js:buttons",
@@ -11,5 +23,9 @@
     "static/js/drawing/agent-note.js:answer"
    ]
   }
+ },
+ "assets": {
+  "css/contexts/drawing/agent-note.css": "dist/drawing-agent-note.css",
+  "js/drawing/agent-note.js": "dist/drawing-agent-note.js"
  }
 }

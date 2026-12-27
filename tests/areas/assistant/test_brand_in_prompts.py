@@ -8,15 +8,22 @@ import pytest
 
 from foms.areas.assistant.service.ai import brand
 from foms.areas.assistant.service.case.memory import EDIT_REASONS
-from foms.areas.assistant.service.handoff_learning import link_prompt, prompt as learning
+from foms.areas.assistant.service.handoff_learning import link_prompt
+from foms.areas.assistant.service.handoff_learning import prompt as learning
 from foms.areas.assistant.service.image import ai as image
 from foms.areas.assistant.service.photo import learning_prompt as photo
 from foms.areas.assistant.service.quote import ai as quote
 from foms.areas.assistant.service.send import view
 from foms.areas.assistant.service.weekly_fix import run as weekly
 from foms.services.cs_agent import (
-    brain_prompt, handoff_learning_link_prompt, handoff_learning_prompt, image_brain, photo_learning_prompt, quote_brain,
-    send_view, weekly_fix,
+    brain_prompt,
+    handoff_learning_link_prompt,
+    handoff_learning_prompt,
+    image_brain,
+    photo_learning_prompt,
+    quote_brain,
+    send_view,
+    weekly_fix,
 )
 
 PAIRS = {

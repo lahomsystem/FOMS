@@ -21,6 +21,7 @@ from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from models import Order, OrderFreelancerLink, PartnerOrg, User
 from tests.support.asset_urls import asset_url_call
 from tests.support.drawing_fix_transfer_seed import login, make_user
+from tests.support.drawing_workbench_paths import BOARD, BOARD_SCRIPT_WAITS, BOARD_SCRIPTS, BOARD_STYLE_SOURCE, patch_target
 
 URL = "/erp/api/drawing-workbench/as-search"
 ROOT = Path(__file__).resolve().parents[2]
@@ -137,13 +138,11 @@ def test_partner_order_is_found_as_a_record(client, people):
 
 def test_freelancer_finds_only_linked_orders(client, people, monkeypatch):
     """모든 단계로 넓힌 검색이 프리랜서에게 남의 주문을 보이면 안 된다 — 연결 표의 내 주문만(대조군: 직원은 둘 다)."""
-    from foms.services.drawing import as_search
-
     mine = _order("프리기록", "PRODUCTION")
     other = _order("프리기록", "PRODUCTION")
     db_session.add(OrderFreelancerLink(order_id=mine, user_id=people.sales.id, relation="CREATOR"))
     db_session.commit()
-    monkeypatch.setattr(as_search, "is_list_freelancer", lambda u: getattr(u, "id", None) == people.sales.id)
+    monkeypatch.setattr(*patch_target("as_search_freelancer"), lambda u: getattr(u, "id", None) == people.sales.id)
     assert [i["id"] for i in _items(client, people.sales, "프리기록")] == [mine]
     assert sorted(i["id"] for i in _items(client, people.draw, "프리기록")) == sorted([mine, other])
 
@@ -197,11 +196,12 @@ def _read(rel: str) -> str:
 
 
 def test_template_has_panel_script_and_no_inline_style():
-    board = _read("templates/drawing/partials/workbench_board_b4.html")
+    board = _read(f"templates/{BOARD}")
     assert "data-b4-as" in board and "data-b4-q" in board
-    m = re.search(r"<script[^>]*workbench-board-as-search\.js[^>]*>", board)
-    assert m and asset_url_call("js/drawing/workbench-board-as-search.js") in m.group(0) and "defer" in m.group(0)
-    assert board.index("workbench-board-actions.js") < board.index("workbench-board-as-search.js")
+    *before, search = (rel.rsplit("/", 1)[1] for rel in BOARD_SCRIPTS)
+    m = re.search(r"<script[^>]*" + re.escape(search) + r"[^>]*>", board)
+    assert m and asset_url_call(BOARD_SCRIPTS[-1]) in m.group(0) and BOARD_SCRIPT_WAITS in m.group(0)
+    assert all(board.index(name) < board.index(search) for name in before)
     for rel in ("static/js/drawing/workbench-board-as-search.js",):
         src = _read(rel)
         assert "style=" not in src and ".style.cssText" not in src
@@ -218,7 +218,7 @@ def test_new_js_is_short_guarded_and_checks_success():
 
 
 def test_css_uses_font_scale_variable():
-    css = _read("static/css/contexts/drawing/workbench-board-b4.css")
+    css = _read(BOARD_STYLE_SOURCE)
     block = "\n".join(line for line in css.splitlines() if "b4-as" in line or "b4-qwrap" in line)
     assert block
     for px in re.findall(r"font-size:\s*([^;]+);", block):

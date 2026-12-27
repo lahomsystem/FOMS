@@ -6,8 +6,8 @@ import random
 from jinja2 import DictLoader, Environment
 
 from tools.qa.code_tree import Tree
-from tools.qa.template_table import Cut, TemplateTable, lines_of
 from tools.qa.move_template import Mover
+from tools.qa.template_table import Cut, TemplateTable, lines_of
 
 NAMES = ("a", "b", "c")
 OLD, NEW, PART = "templates/old.html", "templates/new/page.html", "templates/new/part.html"

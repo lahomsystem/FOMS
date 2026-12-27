@@ -13,11 +13,12 @@ import json
 import subprocess
 from pathlib import Path
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import loads_in_order, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
 JS = (JS_DIR / "wizard.js").read_text(encoding="utf-8")
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+TPL = page_text()
 
 RUNNER = r"""
 const [file, ua] = process.argv.slice(1, 3);
@@ -92,6 +93,4 @@ def test_image_nodes_use_the_smooth_scene_and_keep_the_original_source():
     build = JS[JS.index("  function buildImage(o) {"):JS.index("  function flippedImageSource(img, o) {")]
     assert "if (window.FomsImageSmooth) { node.sceneFunc(window.FomsImageSmooth.sceneFunc); }" in build
     assert build.count("node.image(flippedImageSource(") == 2              # 원본(또는 뒤집은 원본) 그대로 — 글자 높이 · 빗금 · 딱지가 읽는다
-    konva = TPL.index("vendor/konva.min.js')")
-    smooth = TPL.index("js/drawing/image-smooth.js') }}")
-    assert konva < smooth < TPL.index("js/drawing/wizard.js') }}")
+    assert loads_in_order(TPL, "vendor/konva.min.js", "js/drawing/image-smooth.js", "js/drawing/wizard.js")

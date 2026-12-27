@@ -114,7 +114,7 @@ def jobs(area: str, profile: AreaProfile) -> dict[str, Job]:
                 (*run.env, f"{WHOLE_RECORDS_ENV}=1"))
     for run in profile.behave:
         only = ["--only", ",".join(run.only)] if run.only else []
-        add(f"behave-{run.name}", command(f"tools/qa/same_actions.py {run.script}", area, profile, run.clock, "--show", "25", *only))
+        add(f"behave-{run.name}", command(f"tools/qa/same_actions.py {run.script}", area, profile, run.clock, "--show", "25", *only), run.env)
     return out
 
 

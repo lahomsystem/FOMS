@@ -21,7 +21,7 @@ import pytest
 
 from db import db_session
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
-from foms.services.drawing_wizard_presets import (
+from tests.support.drawing_wizard_paths import (
     DRAWING_WIZARD_PRESETS_KEY,
     WIZ_PRESET_POLICY_ID,
     PresetUpdateResult,

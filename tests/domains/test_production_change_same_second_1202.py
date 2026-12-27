@@ -19,7 +19,6 @@ import uuid
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_revision as revision_api
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.order_transition_service import transition_order
@@ -31,6 +30,7 @@ from foms.services.production_home_read_model import (
     production_home_inbox,
 )
 from models import Order, OrderEvent, ProductionRun, User
+from tests.support.drawing_confirm_paths import patch_target
 from tests.support.session_login import login_user as _login
 
 #: 생산에 들어온 때 — 초 안쪽 0.3초(백만분의 1초까지 적히는 이벤트 시각).
@@ -101,9 +101,9 @@ def test_revision_requested_in_the_entry_second_shows_on_every_surface(client, m
     oid = order.id
     _enter_production(order, sales)
 
-    monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda *a, **k: None)
-    monkeypatch.setattr(revision_api, "enqueue_push_for_notification", lambda *a, **k: None, raising=False)
-    monkeypatch.setattr(revision_api, "now_utc_naive", lambda: ENTRY + datetime.timedelta(milliseconds=500))
+    monkeypatch.setattr(*patch_target("revision_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("revision_enqueue_push"), lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("revision_now"), lambda: ENTRY + datetime.timedelta(milliseconds=500))
     _login(client, sales)
     res = client.post(f"/api/orders/{oid}/request-revision",
                       json={"note": "문짝 손잡이 위치", "target_drawing_keys": ["orders/1/drawing/a.pdf"]})

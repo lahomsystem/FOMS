@@ -8,6 +8,8 @@ from tests.support.as_board_paths import source as as_source
 
 from tests.support import board_paths, history_paths
 
+from tests.support.drawing_workbench_paths import LIST_BODY, template_text
+
 
 def _add_erp_order(customer_name: str) -> Order:
     order = Order(
@@ -225,11 +227,11 @@ def test_erp_search_placeholders_use_whole_search_label():
         "templates/shipment/partials/dashboard_main.html",
         "templates/cs/partials/as_dashboard_body.html",
         "templates/cs/partials/as_mobile_controls.html",
-        "templates/drawing/partials/workbench_dashboard_body.html",
+        f"templates/{LIST_BODY}",
     ]
 
     for path in template_paths:
-        text = as_source(path)
+        text = (template_text if LIST_BODY in path else as_source)(path)
         assert 'placeholder="전체 검색..."' in text, path
 
 

@@ -20,12 +20,10 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.api.notifications import _resolve_notification_deep_link
-from foms.services import drawing_agent_digest as agent_digest
-from foms.services import drawing_agent_notes as notes
-from foms.services.drawing_agent_account import AGENT_NAME, AGENT_USERNAME
 from models import DrawingPartMemory, Notification, NotificationUserState, Order, User
 from tools.cron import drawing_agent_note as cron_note
 from tools.cron.nightly import NIGHTLY_STEPS
+from tests.support.drawing_agent_paths import AGENT_NAME, AGENT_USERNAME, NOTE_SCRIPT, agent_digest, notes
 from tests.support.session_login import login_user as _login
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -220,7 +218,7 @@ def test_deep_link_and_cron_step(app):
 def test_changes_file_and_script_checks():
     items = notes.load_changes()
     assert items and all(set(i) >= {"date", "text"} for i in items)
-    js = ROOT / "static/js/drawing/agent-note.js"
+    js = ROOT / "static" / NOTE_SCRIPT
     node = shutil.which("node")
     assert node
     proc = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, encoding="utf-8")

@@ -23,8 +23,6 @@ import pytest
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_drawing as drawing_routes
-import foms.api.drawing.erp_orders_revision as revision_api
 import foms.api.production.orders as production_api
 from db import db_session
 from foms.api.orders import field_update
@@ -38,10 +36,12 @@ from foms.services.production_change_alerts import collect_production_change_ale
 from foms.services.production_home_read_model import build_production_home
 from models import Order, OrderAttachment, OrderEvent, User
 
+from tests.support import drawing_handoff_paths as handoff
 from tests.support import production_words_factory as factory_words
 from tests.support.production_steps_paths import patch_clock
 from tests.support import order_field_paths
 from tests.support import order_stage_paths
+from tests.support.drawing_confirm_paths import patch_target
 
 T0 = datetime.datetime(2026, 11, 30, 0, 0, 0)
 _H = "c" * 64
@@ -76,12 +76,15 @@ def clock(monkeypatch):
     (``test_production_change_same_tick_1128`` 과 같은 방법).
     """
     held = _Clock()
-    for module in (order_transition_service, stage_override, field_update, production_api, complete_order, start_run,
-                   drawing_routes, revision_api):
+    for module in (order_transition_service, stage_override, field_update, production_api, complete_order, start_run):
         monkeypatch.setattr(module, "now_utc_naive", lambda: held.at)
     patch_clock(monkeypatch, lambda: held.at)
     for target in _new_clocks():
         monkeypatch.setattr(*target, lambda: held.at)
+    monkeypatch.setattr(*patch_target("revision_now"), lambda: held.at)
+    monkeypatch.setattr(*handoff.patch_target("transfer_now"), lambda: held.at)
+    monkeypatch.setattr(*handoff.patch_target("cancel_now"), lambda: held.at)
+    monkeypatch.setattr(*handoff.patch_target("check_now"), lambda: held.at)
 
     def _stamp(_mapper, _connection, target) -> None:
         if target.created_at is None:
@@ -95,9 +98,10 @@ def clock(monkeypatch):
 @pytest.fixture
 def quiet(monkeypatch):
     """실시간 알림 · 폰 알림을 끈다(발송 없음)."""
-    for target in (drawing_routes, revision_api):
-        monkeypatch.setattr(target, "emit_erp_notification_to_users", lambda *a, **k: None, raising=False)
-    monkeypatch.setattr(revision_api, "enqueue_push_for_notification", lambda *a, **k: None, raising=False)
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("revision_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("revision_enqueue_push"), lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.realtime_notifications.emit_erp_notification_to_users",
                         lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.push_sender.enqueue_push_for_notification", lambda *a, **k: None)

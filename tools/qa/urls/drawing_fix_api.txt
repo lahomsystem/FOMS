@@ -1,0 +1,127 @@
+# 생산 · 시공 단계 도면을 고치는 주소(공장 진행 · 수정 시작 · 수정 취소 · 공장 요청 반려 · 반영 완료 · 공장 지정).
+# tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 주문: 14 전달만 함 · 21 확정 · 23 공장 둘 · 24 고치기 요청 · 25 고치는 중 · 26 반려한 요청 · 39 지운 주문 · 40 1번 도면을 재단 중 ·
+#       41 2공장만 끝남 · 42 시공 대기 · 43 마법사로 보낸 생산 주문(시트 s-new · s-two).
+# 심은 요청의 번호는 주문마다 하나뿐이라 모두 fr_000000000000 이다. 생산 현장 알람은 표가 FOMS_PRODUCTION_FLOOR_ALARM=1 로 켠다.
+
+# 공장 진행: 갈래마다 · 사람마다
+@drawing /api/orders/23/drawing/fix/progress
+@drawing /api/orders/24/drawing/fix/progress
+@drawing /api/orders/25/drawing/fix/progress
+@drawing /api/orders/26/drawing/fix/progress
+@drawing /api/orders/40/drawing/fix/progress
+@drawing /api/orders/41/drawing/fix/progress
+@drawing /api/orders/42/drawing/fix/progress
+@drawing /api/orders/43/drawing/fix/progress
+@drawing /api/orders/21/drawing/fix/progress
+@drawing_other /api/orders/24/drawing/fix/progress
+@sales /api/orders/24/drawing/fix/progress => 403
+/api/orders/24/drawing/fix/progress
+@foreman /api/orders/24/drawing/fix/progress => 403
+@viewer /api/orders/24/drawing/fix/progress => 403
+@partner /api/orders/24/drawing/fix/progress => 403
+@drawing /api/orders/9999/drawing/fix/progress => 404
+@drawing /api/orders/39/drawing/fix/progress => 404
+
+# 보내기 미리 보기: 덧붙이기 · 한 장 바꾸기 · 모두 바꾸기 · 새 장으로 · 없는 장 · 일이 시작된 장 · 시공 대기 · 마법사 시트 · 다시 보내기
+@drawing /api/orders/24/drawing/fix/progress?pick=NEW&mode=APPEND
+@drawing /api/orders/24/drawing/fix/progress?pick=orders/24/drawing/plan-1.png&mode=REPLACE
+@drawing /api/orders/24/drawing/fix/progress?pick=orders/24/drawing/none.png&mode=REPLACE
+@drawing /api/orders/24/drawing/fix/progress?pick=NEW&mode=REPLACE&target=orders/24/drawing/plan-2.png
+@drawing /api/orders/24/drawing/fix/progress?pick=NEW&mode=REPLACE_ALL
+@drawing /api/orders/40/drawing/fix/progress?pick=orders/40/drawing/plan-1.png
+@drawing /api/orders/40/drawing/fix/progress?pick=orders/40/drawing/plan-2.png
+@drawing /api/orders/42/drawing/fix/progress?pick=orders/42/drawing/plan-1.png
+@drawing /api/orders/43/drawing/fix/progress?sheet=s-new
+@drawing /api/orders/43/drawing/fix/progress?sheet=s-new&pick=NEW
+@drawing /api/orders/43/drawing/fix/progress?sheet=none
+@drawing /api/orders/14/drawing/fix/progress?pick=NEW&mode=REPLACE&target=orders/14/drawing/plan-1.png&retransfer=1
+
+# 수정 시작 · 취소 거절: 할 수 없는 사람 · 때가 아닌 주문 · 없는 장 · 빈 목록
+@sales POST /api/orders/24/drawing/fix/start {"targets": [{"key": "orders/24/drawing/plan-1.png"}]} => 403
+@foreman POST /api/orders/24/drawing/fix/start {"targets": [{"key": "orders/24/drawing/plan-1.png"}]} => 403
+@viewer POST /api/orders/24/drawing/fix/start {"targets": [{"key": "orders/24/drawing/plan-1.png"}]} => 403
+@sales POST /api/orders/25/drawing/fix/stop {"targets": [{"key": "orders/25/drawing/plan-1.png"}]} => 403
+@drawing POST /api/orders/21/drawing/fix/start {"targets": [{"key": "orders/21/drawing/plan-1.png"}]} => 409
+@drawing POST /api/orders/42/drawing/fix/start {"targets": [{"key": "orders/42/drawing/plan-1.png"}]} => 409
+@drawing POST /api/orders/24/drawing/fix/start {"targets": [{"key": "orders/24/drawing/none.png"}]} => 409
+@drawing POST /api/orders/24/drawing/fix/start {"targets": []} => 409
+@drawing POST /api/orders/24/drawing/fix/start {} => 409
+@drawing POST /api/orders/24/drawing/fix/stop {"targets": [{"key": "orders/24/drawing/none.png"}]} => 409
+@drawing POST /api/orders/9999/drawing/fix/start {"targets": [{"key": "orders/24/drawing/plan-1.png"}]} => 404
+@drawing POST /api/orders/9999/drawing/fix/stop {"targets": [{"key": "orders/24/drawing/plan-1.png"}]} => 404
+
+# 수정 시작 · 두 번 시작 · 취소(되돌리기) · 두 번 취소 · 마법사 시트로 · 재단 중인 장 · 담당이 아닌 도면팀
+@drawing POST /api/orders/24/drawing/fix/start {"targets": [{"key": "orders/24/drawing/plan-1.png"}, {"key": "orders/24/drawing/plan-2.png"}]}
+@drawing POST /api/orders/24/drawing/fix/start {"targets": [{"key": "orders/24/drawing/plan-1.png"}]}
+@drawing /api/orders/24/drawing/fix/progress
+@drawing POST /api/orders/24/drawing/fix/stop {"targets": [{"key": "orders/24/drawing/plan-2.png"}]}
+@drawing POST /api/orders/24/drawing/fix/stop {"targets": [{"key": "orders/24/drawing/plan-2.png"}]}
+@drawing /api/orders/24/drawing/fix/progress
+@drawing POST /api/orders/43/drawing/fix/start {"targets": [{"sheet_id": "s-new"}]}
+@drawing /api/orders/43/drawing/fix/progress
+@drawing POST /api/orders/43/drawing/fix/stop {"targets": [{"sheet_id": "s-new"}]}
+@drawing_other POST /api/orders/40/drawing/fix/start {"targets": [{"key": "orders/40/drawing/plan-1.png"}]}
+POST /api/orders/40/drawing/fix/stop {"targets": [{"key": "orders/40/drawing/plan-1.png"}]}
+
+# 공장 요청 반려 · 반영 완료 거절
+@sales POST /api/orders/24/drawing/fix/requests/fr_000000000000/reject {"note": "치수가 맞아요"} => 403
+@foreman POST /api/orders/24/drawing/fix/requests/fr_000000000000/check {"checked": true} => 403
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/reject {"note": " "} => 400
+@drawing POST /api/orders/24/drawing/fix/requests/fr_ffffffffffff/reject {"note": "치수가 맞아요"} => 404
+@drawing POST /api/orders/24/drawing/fix/requests/fr_ffffffffffff/check {"checked": true} => 404
+@drawing POST /api/orders/26/drawing/fix/requests/fr_000000000000/check {"checked": true} => 409
+@drawing POST /api/orders/9999/drawing/fix/requests/fr_000000000000/reject {"note": "치수가 맞아요"} => 404
+@drawing POST /api/orders/9999/drawing/fix/requests/fr_000000000000/check {"checked": true} => 404
+
+# 반영 완료 · 두 번 · 되돌리기 · 반려 · 두 번 반려 · 반려한 뒤 완료 · 관리자의 반려
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/check {"checked": true}
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/check {"checked": true}
+@drawing /api/orders/24/drawing/fix/progress
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/check {"checked": false}
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/reject {"note": "치수가 맞아요"}
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/reject {"note": "치수가 맞아요"}
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/check {"checked": true} => 409
+@drawing /api/orders/24/drawing/fix/progress
+POST /api/orders/25/drawing/fix/requests/fr_000000000000/reject {"note": "그대로 만들어 주세요"}
+@drawing /api/orders/25/drawing/fix/progress
+
+# 공장 지정 거절: 할 수 없는 사람 · 빈 목록 · 없는 공장 · 이름 없는 장 · 확인 전 · 없는 장 · 끝난 공장 · 일이 시작된 장 · 생산이 끝난 주문
+@sales POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 2}]} => 403
+@foreman POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 2}]} => 403
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": []} => 400
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 3}]} => 400
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"factory": 2}]} => 400
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": false, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 2}]} => 409
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/none.png", "factory": 2}]} => 409
+@drawing POST /api/orders/41/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/41/drawing/plan-1.png", "factory": 2}]} => 409
+@drawing POST /api/orders/40/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/40/drawing/plan-1.png", "factory": 2}]} => 409
+@drawing POST /api/orders/42/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/42/drawing/plan-1.png", "factory": 2}]} => 409
+@drawing POST /api/orders/9999/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 2}]} => 404
+
+# 공장 지정: 2공장으로 · 같은 값으로 · 같은 요청을 두 번 · 같은 번호에 다른 내용 · 1공장으로 되돌리기 · 생산 전 · 마법사 시트 · 두 장 한꺼번에
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 2}], "idempotency_key": "qa-move"}
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 2}], "idempotency_key": "qa-move"}
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 1}], "idempotency_key": "qa-move"} => 409
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 2}], "idempotency_key": "qa-same"}
+@drawing /api/orders/23/drawing/fix/progress
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 1}, {"key": "orders/23/drawing/plan-2.png", "factory": 1}], "idempotency_key": "qa-back"}
+@drawing /api/orders/23/drawing/fix/progress
+@drawing POST /api/orders/21/drawing/sheet-factory {"confirmed": false, "items": [{"key": "orders/21/drawing/plan-2.png", "factory": 2}], "idempotency_key": "qa-early"}
+@drawing POST /api/orders/43/drawing/sheet-factory {"confirmed": true, "items": [{"sheet_id": "s-two", "factory": 2}], "idempotency_key": "qa-sheet"}
+@drawing /api/orders/43/drawing/fix/progress
+
+# 저장한 것이 화면에 그대로 나오는지: 작업실의 공장 진행 · 요청사항 · 공장 지정
+@drawing /erp/drawing-workbench/21
+@drawing /erp/drawing-workbench/23
+@drawing /erp/drawing-workbench/24
+@drawing /erp/drawing-workbench/25
+@drawing /erp/drawing-workbench/40
+@drawing /erp/drawing-workbench/43
+@sales /erp/drawing-workbench/24
+
+# 계정이 꺼져 로그인이 풀린 사람. 이 뒤로 이 계정은 쓰지 않는다. 저장 요청은 요청 검증(403)에서 먼저 막힌다
+POST /admin/users/edit/3 form {"username": "qa_accounting_staff", "name": "시험회계", "role": "STAFF", "team": "ACCOUNTING"} => 302
+@accounting_staff /api/orders/24/drawing/fix/progress => 401
+@accounting_staff POST /api/orders/24/drawing/fix/start {"targets": [{"key": "orders/24/drawing/plan-1.png"}]} => 403
+@accounting_staff POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 2}]} => 403

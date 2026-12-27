@@ -21,7 +21,11 @@ from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_send import handed, on
 from tests.domains.test_cs_send import ACCOUNT, NOW, posted, switches, token, user
 from tests.support.cs_agent_fakes import (  # noqa: F401 — keys 는 fixture
-    FakeChannel, FakeClock, api_message, at, keys,
+    FakeChannel,
+    FakeClock,
+    api_message,
+    at,
+    keys,
 )
 
 NAMES = {

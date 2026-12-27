@@ -21,16 +21,9 @@ import pytest
 from sqlalchemy import event as sa_event
 from sqlalchemy.dialects import postgresql
 
-import foms.web.drawing.workbench as workbench_routes
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.drawing_workbench_read_model import (
-    _production_flagged_filter,
-    build_production_tab_filter,
-    fetch_production_tab_order_ids,
-    hydrate_with_production_count,
-)
 from models import Order, PartnerOrg
 from tests.support.drawing_fix_workbench_seed import (
     day,
@@ -44,6 +37,14 @@ from tests.support.drawing_fix_workbench_seed import (
     sales_request,
     sd_of,
     start_construction,
+)
+from tests.support import drawing_detail_paths
+from tests.support.drawing_workbench_paths import (
+    _production_flagged_filter,
+    build_production_tab_filter,
+    fetch_production_tab_order_ids,
+    hydrate_with_production_count,
+    patch_target,
 )
 from tests.support.fragver_fake_redis import FakeRedis
 from tests.support.production_factory_seed import set_factory_done
@@ -144,7 +145,7 @@ def test_requested_orders_are_never_cut_by_the_cap(client, drawer, monkeypatch):
     got = fetch_production_tab_order_ids(_base_query(), today=day(0), cap=2)
     assert set(got["order_ids"]) == {flagged, fixing, rest[0], rest[1]} and got["hidden"] == 2
 
-    monkeypatch.setattr(workbench_routes, "fetch_production_tab_order_ids",
+    monkeypatch.setattr(*patch_target("list_production_ids"),
                         functools.partial(fetch_production_tab_order_ids, cap=2))
     login(client, drawer)
     html = _page(client)
@@ -250,14 +251,14 @@ def test_detail_shows_factory_progress_only_for_production_and_waiting(client, d
     assert "도면 고치는 중 · 김도면 · 11/25 14:10" in html and "수정 요청 · 공장" in html
     assert html.count('data-dwp-act="start"') == 2 and html.count('data-dwp-act="stop"') == 1
     assert 'data-confirm="도면 1을 고치는 중으로 표시할까요? 공장에서 도면 1만 작업이 막혀요."' in html
-    assert '<em class="foms-fac foms-fac--2">2공장</em>' in html and "workbench-drawing-fix.js" in html
+    assert '<em class="foms-fac foms-fac--2">2공장</em>' in html and drawing_detail_paths.FIX_SCRIPT in html
 
     made = client.get(f"/erp/drawing-workbench/{waiting}").get_data(as_text=True)
     assert "공장 진행" in made and made.count(">제작 완료</span>") == 2 and "data-dwp-act" not in made
     assert "생산 작업 시트 열기" in made
 
     other = client.get(f"/erp/drawing-workbench/{drawing}").get_data(as_text=True)
-    for marker in ("공장 진행", "생산 작업 시트 열기", "data-dwp", "workbench-drawing-fix.js", "dwp-table"):
+    for marker in ("공장 진행", "생산 작업 시트 열기", "data-dwp", drawing_detail_paths.FIX_SCRIPT, "dwp-table"):
         assert marker not in other, marker
 
 
@@ -266,7 +267,7 @@ def test_detail_buttons_follow_the_server_predicate(client, drawer):
     sales = make_user("이영업", team="SALES")
     login(client, sales)
     html = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
-    assert "공장 진행" in html and "data-dwp-act" not in html and "workbench-drawing-fix.js" not in html
+    assert "공장 진행" in html and "data-dwp-act" not in html and drawing_detail_paths.FIX_SCRIPT not in html
 
 
 def test_population_sql_is_the_same_meaning_on_postgresql():
@@ -335,7 +336,7 @@ def test_detail_loads_the_fix_stylesheet_once(client, drawer):
     oid = make_order(cdate=day(5))
     login(client, drawer)
     html = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
-    assert html.count("css/contexts/drawing/workbench-fix.css") == 1 and hashed_asset_ref("css/contexts/drawing/workbench-fix.css") in html
+    assert html.count(drawing_detail_paths.FIX_STYLE) == 1 and hashed_asset_ref(drawing_detail_paths.FIX_STYLE) in html
 
 
 def test_production_tab_is_fresh_even_with_the_list_cache_on(client, drawer, monkeypatch):
@@ -377,6 +378,6 @@ def test_detail_query_cost_is_one_for_production_and_zero_otherwise(client, draw
               "DRAWING": make_order(stage="DRAWING", status="PENDING", cdate=day(5))}
     login(client, drawer)
     with_panel = {stage: count(oid) for stage, oid in orders.items()}
-    monkeypatch.setattr(workbench_routes, "fix_progress_view", lambda *a, **k: None)
+    monkeypatch.setattr(*drawing_detail_paths.patch_target("detail_fix_progress"), lambda *a, **k: None)
     without = {stage: count(oid) for stage, oid in orders.items()}
     assert {stage: with_panel[stage] - without[stage] for stage in orders} == {"PRODUCTION": 1, "CONSTRUCTION": 0, "DRAWING": 0}

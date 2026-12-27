@@ -22,16 +22,18 @@ from types import SimpleNamespace
 
 import pytest
 
-import foms.api.drawing.erp_orders_drawing_fix as fix_api
 from db import db_session
 from foms.services.orders import drawing_fix as fx
 from foms.services.orders.order_mutation_policy import load_policy_manifest
 from foms.services.production_change_alerts import collect_production_change_alerts
 from foms.services.request_write_guard import load_write_guard_manifest
 from models import Notification, NotificationUserState, Order, OrderEvent, SecurityLog, User
+from tests.support import drawing_handoff_paths as handoff
+from tests.support.drawing_fix_paths import patch_target
 from tests.support.drawing_fix_transfer_seed import send
 from tests.support.drawing_fix_workbench_seed import day, login, make_order, people, sales_request, sd_of
 from tests.support.production_steps_seed import mark_order_inspected
+from tests.support import drawing_detail_paths
 
 FORBIDDEN = "도면 수정은 도면팀이나 관리자만 표시할 수 있어요."
 CLOSED = "이미 처리된 요청이에요. 화면을 다시 열어 주세요."
@@ -46,9 +48,10 @@ def who():
 def sent(monkeypatch):
     """폰 · 실시간 알림을 가짜로 받는다(수정본 전달 길의 알림도 끈다 — D2 시험과 같은 꼴)."""
     box = SimpleNamespace(push=[], emits=[])
-    monkeypatch.setattr(fix_api, "enqueue_push_for_notification", lambda nid, **k: box.push.append(nid))
-    monkeypatch.setattr(fix_api, "emit_erp_notification_to_users", lambda ids, data: box.emits.append((set(ids), data)))
-    monkeypatch.setattr("foms.api.drawing.erp_orders_drawing.emit_erp_notification_to_users", lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("enqueue_push"), lambda nid, **k: box.push.append(nid))
+    monkeypatch.setattr(*patch_target("emit_to_users"), lambda ids, data: box.emits.append((set(ids), data)))
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.realtime_notifications.emit_erp_notification_to_users", lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.push_sender.enqueue_push_for_notification", lambda *a, **k: None)
     return box
@@ -277,7 +280,7 @@ def test_waiting_order_detail_handles_a_left_over_open_request(client, sent, who
     oid = _order(who, stage="CONSTRUCTION")
     login(client, who.staff)
     html = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
-    assert 'data-dfr-act="check"' in html and 'data-dfr-act="reject"' in html and "workbench-factory-request.js" in html
+    assert 'data-dfr-act="check"' in html and 'data-dfr-act="reject"' in html and drawing_detail_paths.FACTORY_REQUEST_SCRIPT in html
     assert _reject(client, oid).status_code == 200 and fx.blocked(sd_of(oid)).idents == frozenset()
 
 
@@ -315,7 +318,7 @@ def test_rejected_request_keeps_a_record_line_and_no_buttons(client, sent, who):
     assert _reject(client, oid, note="그대로 가요").status_code == 200
     block = _requests_block(client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True))
     assert re.search(r"반려 · 오도면 · \d{1,2}/\d{1,2} \d{2}:\d{2} · 사유: 그대로 가요", block)
-    assert "data-dfr-act" not in block and "dfr-open" not in block and "workbench-factory-request.js" not in block
+    assert "data-dfr-act" not in block and "dfr-open" not in block and drawing_detail_paths.FACTORY_REQUEST_SCRIPT not in block
 
 
 def test_sales_rows_and_empty_text_stay_as_today_without_factory_requests(client, sent, who):

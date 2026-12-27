@@ -1,0 +1,16 @@
+{
+  "shared": {
+    "drawing-workbench-board": "list/board-main.ts",
+    "drawing-workbench-tablet-gallery": "list/tablet-gallery-main.ts",
+    "drawing-workbench-tablet-review": "list/tablet-review-main.ts"
+  },
+  "screens": {
+    "drawing-workbench-dashboard": "list/dashboard-main.ts"
+  },
+  "styles": {
+    "drawing-workbench-after-first-open.css": "css/after-first-open.css",
+    "drawing-workbench-board-b4.css": "css/board-b4.css",
+    "drawing-workbench-dashboard.css": "css/dashboard.css",
+    "drawing-workbench-handover-badge.css": "css/handover-badge.css"
+  }
+}

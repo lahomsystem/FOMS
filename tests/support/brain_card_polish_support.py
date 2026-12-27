@@ -64,9 +64,10 @@ def approved_link(session: Any, actor: Any, kind: str, start: str, end: str, *, 
 def recheck_card(session: Any, measure: Any, kind: str = "applies_to", start: str = RULE, end: str = SLIDE,
                  *, now: datetime.datetime = LATER) -> Any:
     """측정 계정이 11-13 에 승인한 연결 하나 → 다시 보기 카드 한 장(열린 빼기 제안)."""
+    from sqlalchemy import select
+
     from foms.persistence.brain.models import BrainChange
     from foms.services.brain.link_recheck import run_recheck
-    from sqlalchemy import select
 
     approved_link(session, measure, kind, start, end)
     session.commit()

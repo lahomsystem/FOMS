@@ -13,7 +13,8 @@ from types import SimpleNamespace
 
 
 from foms.services.orders.drawing_handover_view import _deadline_md, build_handover_view
-from foms.web.drawing import workbench as wb
+from tests.support import drawing_workbench_paths as wb
+from tests.support.drawing_detail_paths import piece_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -52,9 +53,8 @@ def test_turn_done_only_after_production():
 
 
 def test_latest_event_at_is_kst_not_raw_utc():
-    src = _read("foms/web/drawing/workbench.py")
-    assert "format_datetime_kst(_history_event_at_raw(last_event or {}))" in src
-    assert wb.format_datetime_kst("2026-12-15 07:16:05") == "2026-12-15 16:16:05"
+    fields = wb._row_latest_fields({}, {"action": "REMOVE", "at": "2026-12-15 07:16:05"}, None, [], "", False)
+    assert fields["latest_event_at"] == "2026-12-15 16:16:05"
 
 
 # --------------------------------------------------------------------------- 도면 마감
@@ -142,7 +142,7 @@ def test_handover_wait_stat_counts_only_waiting():
 
 
 def test_mobile_chips_exist_with_same_server_filters():
-    html = _read("templates/drawing/partials/drawing_mobile_controls.html")
+    html = _read(wb.PHONE_CONTROLS)
     for cls, status, label in (
         ("dw-chip--sales", "TRANSFERRED", "확정 대기"),
         ("dw-chip--wait", "HANDOVER_WAIT", "최종 도면 기다림"),
@@ -155,7 +155,7 @@ def test_mobile_chips_exist_with_same_server_filters():
 
 
 def test_mobile_chip_colors_are_not_achromatic():
-    css = _read("static/css/contexts/drawing/handover-badge.css")
+    css = _read(wb.HANDOVER_BADGE_CSS)
     for cls in ("dw-chip--sales", "dw-chip--wait", "dw-chip--prod"):
         m = re.search(rf"\.foms-chip\.{cls}:not\(\.is-active\)\s*\{{([^}}]*)\}}", css)
         assert m, cls
@@ -169,7 +169,7 @@ def test_mobile_chip_colors_are_not_achromatic():
 
 
 def test_mobile_handoff_korean_title_and_urgent_while_waiting():
-    html = _read("templates/drawing/partials/workbench_mobile_handoff.html")
+    html = piece_text("workbench_mobile_handoff")
     assert "Drawing Inbox" not in html and "DRAWING INBOX" not in html
     assert "<span>받은 도면</span>" in html
     assert "_waiting_final" in html and "_show_fixed_urgent" in html
@@ -177,7 +177,7 @@ def test_mobile_handoff_korean_title_and_urgent_while_waiting():
 
 
 def test_queue_card_shows_sales_owner_line():
-    html = _read("templates/drawing/partials/workbench_mobile_queue_card.html")
+    html = _read(wb.PHONE_CARD)
     assert "영업 담당 {{ r.manager_name or '-' }}" in html
 
 

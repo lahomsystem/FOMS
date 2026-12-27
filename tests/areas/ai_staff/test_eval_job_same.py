@@ -20,16 +20,19 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_actions import preview
 from foms.services.graft_flags import FLAGS
 from models import AiStaffEvalMark, CsAgentTurn, SystemSetting, User
-from tests.areas.ai_staff.test_evals_grow_same import NOW as GROW_NOW, turn as grow_turn
+from tests.areas.ai_staff.test_evals_grow_same import NOW as GROW_NOW
+from tests.areas.ai_staff.test_evals_grow_same import turn as grow_turn
 from tests.areas.assistant.old_and_new import outcome
 from tests.areas.assistant.saved_rows import saved_rows, start_over
 from tests.areas.assistant.support.outbound import Doors
-from tests.areas.assistant.support.scenes import NOW as MONDAY, SIDES, prepare, without_clock
+from tests.areas.assistant.support.scenes import NOW as MONDAY
+from tests.areas.assistant.support.scenes import SIDES, prepare, without_clock
 from tests.domains.test_ai_staff_evals import _settings, _world_turns
 from tests.domains.test_ai_staff_evals_restart import _plan_run, _put_runs, _run
 from tests.domains.test_ai_staff_sweeps import _day, _order
 from tests.support.ai_staff_paths import _MODULES, evals, evals_handoff
-from tests.support.assistant_paths import settings as panel, turns
+from tests.support.assistant_paths import settings as panel
+from tests.support.assistant_paths import turns
 
 #: 시험을 돌린 때에서 나온 날(씨앗이 사흘 전까지 적는다) — 이 날의 시각은 돌릴 때마다 다르다.
 LATELY = "|".join(str(now_utc_naive().date() + datetime.timedelta(days=days)) for days in range(-4, 2))

@@ -1,0 +1,42 @@
+{
+ "foms/api/drawing/erp_orders_drawing.py:api_order_cancel_transfer": {
+  "why": "긴 함수를 권한 · 되돌릴 모습 정하기 · 저장 · 알림으로 나눴다. 답 · 남는 값 · 커밋하는 때는 옛것과 같고, 마지막 전달 실행자 번호를 못 읽으면 기록 한 줄을 더 남긴다",
+  "test": "tests/areas/drawing_handoff/test_same_cancel_transfer.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:api_orders_batch_assign_draftsman": {
+  "why": "긴 함수를 사람 · 주문 찾기와 주문마다 지정하기로 나눴다. 답 · 남는 값 · 커밋하는 때는 옛것과 같고, 한 건이 막히면 기록 한 줄을 더 남긴다",
+  "test": "tests/areas/drawing_handoff/test_same_draftsman.py::test_what_many_leave"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:api_order_assign_draftsman": {
+  "why": "거절하는 답을 다른 거절과 같은 함수로 만든다. 답은 같다",
+  "test": "tests/areas/drawing_handoff/test_same_draftsman.py::test_odd_body"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:assign_draftsman_from_payload": {
+  "why": "긴 함수를 권한 · 사람 찾기 · 지정하기로 나눴다. 답 · 남는 값 · 커밋하는 때는 옛것과 같고, 넘어지면 기록 한 줄을 더 남긴다",
+  "test": "tests/areas/drawing_handoff/test_same_draftsman.py::test_from_payload"
+ },
+ "foms/api/drawing/erp_orders_revision.py:api_order_request_revision_check": {
+  "why": "긴 함수를 요청 읽기 · 요청 찾기 · 저장으로 나눴다. 답 · 남는 값 · 커밋하는 때는 같다",
+  "test": "tests/areas/drawing_handoff/test_same_revision_check.py::test_what_check_leaves"
+ },
+ "foms/api/drawing/erp_orders_revision.py:api_ack_drawing_order_change": {
+  "why": "긴 함수에서 저장과 확인한 때 읽기를 떼어 냈다. 답 · 남는 값 · 커밋하는 때는 같다",
+  "test": "tests/areas/drawing_handoff/test_same_revision_check.py::test_what_ack_leaves"
+ },
+ "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_CHECK_POLICY_ID": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_handoff/service/revision_check.py 로 옮겼다",
+  "test": "tests/areas/drawing_handoff/test_same_revision_check.py::test_what_check_leaves"
+ },
+ "foms/api/drawing/erp_orders_revision.py:DRAWING_ORDER_CHANGE_ACK_POLICY_ID": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_handoff/service/revision_check.py 로 옮겼다",
+  "test": "tests/areas/drawing_handoff/test_same_revision_check.py::test_what_ack_leaves"
+ },
+ "foms/services/orders/drawing_assignee_write.py:maybe_auto_assign_wizard_saver": {
+  "why": "이벤트 줄 만들기를 queries 로 옮겼다. 적는 값과 칸의 차례는 같다",
+  "test": "tests/areas/drawing_handoff/test_same_draftsman.py::test_wizard_saver"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:_audit_draftsman_assign": {
+  "why": "감사 기록을 바탕의 문 foms.core.auth.log_access 로 남긴다. 부르는 값과 남는 줄은 같다",
+  "test": "tests/areas/drawing_handoff/test_same_draftsman.py::test_what_many_leave"
+ }
+}

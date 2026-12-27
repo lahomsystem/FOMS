@@ -22,6 +22,7 @@ from tests.support.construction_home_paths import _url_from_file_entry
 from foms.services.datetime_kst import get_today_kst
 from models import Order
 from tests.support.asset_urls import entry_chain
+from tests.support.drawing_detail_paths import detail_body_text, old_inline_script
 from tests.support.users import create_user
 from tests.support import board_paths
 
@@ -134,7 +135,7 @@ def test_construction_card_thumbnail_uses_key_only():
 def test_confirmed_files_and_tablet_rows_rebuild_urls_from_key(app):
     """확정본 정규화(생산 시트 썸네일·확정 기록이 쓴다)와 태블릿 검토 행도 key 로만 만든다."""
     from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-    from foms.services.drawing_workbench_display import resolve_row_image_list
+    from tests.support.drawing_workbench_paths import resolve_row_image_list
 
     key = "orders/5/drawing/plan.png"
     poisoned = [{"key": key, "filename": "plan.png", "view_url": EVIL,
@@ -156,7 +157,7 @@ def test_erp_gateway_js_builds_urls_from_key_only():
 
 def test_cancel_guidance_no_longer_claims_files_are_deleted():
     """취소 안내가 "참고 파일 삭제" 라고 거짓 안내하지 않는다 + 고친 JS 를 화면이 싣는다."""
-    body = _read("templates/drawing/partials/workbench_detail_body.html")
+    body = detail_body_text() + old_inline_script()
     assert not re.search(r"참고 파일이 (함께 )?삭제", body)
     assert "요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in body
     chain = entry_chain("erp-dashboard-entry")

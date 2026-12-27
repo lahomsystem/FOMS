@@ -1,19 +1,80 @@
 {
  "moves": {
-  "frontend/drawing_base/request_drawer/as.ts": {
-   "about": "요청 서랍 — workbench-request-drawer-as.",
+  "templates/drawing_base/workbench_request_drawer.html": {
+   "about": "받은 요청과 알림을 모아 보는 서랍. 뼈대만 그리고, 줄과 숫자는 frontend/drawing_base/request_drawer/ 가 받아 와 채운다.",
    "from": [
-    "static/js/drawing/workbench-request-drawer-as.js:api"
+    "templates/drawing/partials/workbench_request_drawer.html"
+   ]
+  },
+  "frontend/drawing_base/css/workbench-request-drawer.css": {
+   "about": "요청 · 알림 서랍의 모양.",
+   "from": [
+    "static/css/contexts/drawing/workbench-request-drawer.css"
+   ]
+  },
+  "frontend/drawing_base/request_drawer/as.ts": {
+   "about": "AS 칸의 차례와 머리글.",
+   "from": [
+    "static/js/drawing/workbench-request-drawer-as.js:isAs",
+    "static/js/drawing/workbench-request-drawer-as.js:kept",
+    "static/js/drawing/workbench-request-drawer-as.js:confirmable",
+    "static/js/drawing/workbench-request-drawer-as.js:okTitle",
+    "static/js/drawing/workbench-request-drawer-as.js:rank",
+    "static/js/drawing/workbench-request-drawer-as.js:order",
+    "static/js/drawing/workbench-request-drawer-as.js:group",
+    "static/js/drawing/workbench-request-drawer-as.js:headHtml",
+    "static/js/drawing/workbench-request-drawer-as.js:visitHtml"
+   ]
+  },
+  "frontend/drawing_base/request_drawer/rows.ts": {
+   "about": "받아 온 줄을 거르고, 차례를 세우고, 묶고, 센다.",
+   "from": [
+    "static/js/drawing/workbench-request-drawer.js:dayMs",
+    "static/js/drawing/workbench-request-drawer.js:unfinished",
+    "static/js/drawing/workbench-request-drawer.js:finished",
+    "static/js/drawing/workbench-request-drawer.js:isLate",
+    "static/js/drawing/workbench-request-drawer.js:dueLabel",
+    "static/js/drawing/workbench-request-drawer.js:byDue",
+    "static/js/drawing/workbench-request-drawer.js:visible",
+    "static/js/drawing/workbench-request-drawer.js:groups",
+    "static/js/drawing/workbench-request-drawer.js:counts",
+    "static/js/drawing/workbench-request-drawer.js:isFreshRequest"
+   ]
+  },
+  "frontend/drawing_base/request_drawer/cards.ts": {
+   "about": "줄 카드와 목록 그리기.",
+   "from": [
+    "static/js/drawing/workbench-request-drawer.js:card",
+    "static/js/drawing/workbench-request-drawer.js:listHtml"
+   ]
+  },
+  "frontend/drawing_base/request_drawer/drawer.ts": {
+   "about": "서랍을 여닫고, 줄을 받아 와 그린다.",
+   "from": [
+    "static/js/drawing/workbench-request-drawer.js:q",
+    "static/js/drawing/workbench-request-drawer.js:rootEl",
+    "static/js/drawing/workbench-request-drawer.js:narrow",
+    "static/js/drawing/workbench-request-drawer.js:render",
+    "static/js/drawing/workbench-request-drawer.js:setOpen",
+    "static/js/drawing/workbench-request-drawer.js:emit",
+    "static/js/drawing/workbench-request-drawer.js:reload",
+    "static/js/drawing/workbench-request-drawer.js:paintFlash",
+    "static/js/drawing/workbench-request-drawer.js:flash",
+    "static/js/drawing/workbench-request-drawer.js:openItem",
+    "static/js/drawing/workbench-request-drawer.js:onClick",
+    "static/js/drawing/workbench-request-drawer.js:onChange",
+    "static/js/drawing/workbench-request-drawer.js:init",
+    "static/js/drawing/workbench-request-drawer.js:boot"
    ]
   },
   "frontend/drawing_base/request_drawer/dismiss.ts": {
-   "about": "요청 서랍 — workbench-request-drawer-dismiss.",
+   "about": "[확인]을 누른 줄을 내 서랍에서 뺀다.",
    "from": [
     "static/js/drawing/workbench-request-drawer-dismiss.js:dismiss"
    ]
   },
   "frontend/drawing_base/request_drawer/live.ts": {
-   "about": "요청 서랍 — workbench-request-drawer-live.",
+   "about": "새 수정 요청이 오면 다시 받아 와서 서랍을 연다.",
    "from": [
     "static/js/drawing/workbench-request-drawer-live.js:TYPES",
     "static/js/drawing/workbench-request-drawer-live.js:lastId",
@@ -22,7 +83,6 @@
     "static/js/drawing/workbench-request-drawer-live.js:tries",
     "static/js/drawing/workbench-request-drawer-live.js:socketAt",
     "static/js/drawing/workbench-request-drawer-live.js:BADGE_SKIP_MS",
-    "static/js/drawing/workbench-request-drawer-live.js:api",
     "static/js/drawing/workbench-request-drawer-live.js:hasRoot",
     "static/js/drawing/workbench-request-drawer-live.js:maxId",
     "static/js/drawing/workbench-request-drawer-live.js:onLoaded",
@@ -33,13 +93,13 @@
     "static/js/drawing/workbench-request-drawer-live.js:watchBadge",
     "static/js/drawing/workbench-request-drawer-live.js:start"
    ]
-  },
-  "frontend/drawing_base/request_drawer/main.ts": {
-   "about": "요청 서랍 — workbench-request-drawer.",
-   "from": [
-    "static/js/drawing/workbench-request-drawer.js:node",
-    "static/js/drawing/workbench-request-drawer.js:api"
-   ]
   }
+ },
+ "assets": {
+  "css/contexts/drawing/workbench-request-drawer.css": "dist/drawing-base-workbench-request-drawer.css",
+  "js/drawing/workbench-request-drawer-as.js": "",
+  "js/drawing/workbench-request-drawer.js": "",
+  "js/drawing/workbench-request-drawer-live.js": "",
+  "js/drawing/workbench-request-drawer-dismiss.js": "dist/drawing-base-request-drawer.js"
  }
 }

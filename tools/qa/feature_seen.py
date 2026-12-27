@@ -158,7 +158,7 @@ def jobs(area: str, profile: AreaProfile) -> dict[str, Job]:
     """{갈래 이름: 일}"""
     return {**{f"api-{run.name}": Job(ask, run, f"답 {Path(run.urls).stem}", run.env) for run in profile.api if not run.pg},
             **{f"screens-{run.name}": Job(look, run, f"화면 {Path(run.urls).stem}", run.env) for run in profile.screens},
-            **{f"behave-{run.name}": Job(act, run, f"누르기 {area}_{run.name}") for run in profile.behave}}
+            **{f"behave-{run.name}": Job(act, run, f"누르기 {area}_{run.name}", run.env) for run in profile.behave}}
 
 
 def watch_one(area: str, profile: AreaProfile, job: Job) -> Seen:

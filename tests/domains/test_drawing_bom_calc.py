@@ -22,25 +22,27 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.api.drawing import wizard as wizard_api
-from foms.services.drawing_wizard_bom_rules import (
+from tests.support.drawing_wizard_paths import (
     BOM_RULES_KEY,
     DEFAULT_RULES,
     BomRulesConflictError,
     BomRulesPreconditionError,
     BomRulesSchemaError,
+    css_text,
     load_bom_rules,
+    loads_in_order,
+    loads_late,
+    page_text,
     update_bom_rules,
     validate_bom_rules,
 )
 from models import SecurityLog, SystemSetting, User
 from tests.support.node_bin import node_path as _node
 from tests.support.drawing_memo_order import make_drawing_order_id as _order_id
-from tests.support.asset_urls import asset_url_call
 
 ROOT = Path(__file__).resolve().parents[2]
 BOM_SCRIPTS = ("bom-calc", "bom-rules", "bom-rules-dialog", "bom-results", "bom-form", "bom-panel")   # 실행 순서
 JS = {name: ROOT / f"static/js/drawing/{name}.js" for name in BOM_SCRIPTS}
-TEMPLATE = ROOT / "templates/drawing/wizard.html"
 WIZARD_JS = ROOT / "static/js/drawing/wizard.js"
 RULES_URL = "/api/orders/drawing-wizard/bom-rules"
 _SEQ = [0]
@@ -386,12 +388,10 @@ def test_js_contract_matches_server_lists():
 
 
 def test_template_and_wizard_wiring():
-    html = TEMPLATE.read_text(encoding="utf-8")
-    order = [html.index(f"js/drawing/{n}.js") for n in BOM_SCRIPTS + ("wizard",)]
-    assert order == sorted(order)   # 계산 → 규칙 → 규칙 창 → 결과 → 입력 → 칸 → 마법사 순서로 실행(defer)
+    html = page_text()
+    assert loads_in_order(html, *(f"js/drawing/{n}.js" for n in BOM_SCRIPTS + ("wizard",)))   # 계산 → 규칙 → 규칙 창 → 결과 → 입력 → 칸 → 마법사 순서로 실행(defer)
     for name in BOM_SCRIPTS:
-        tag = re.search(r'<script src="[^"]*/' + name + r'\.js[^"]*"[^>]*>', html).group(0)
-        assert asset_url_call(f"js/drawing/{name}.js") in tag and " defer" in tag
+        assert loads_late(html, f"js/drawing/{name}.js"), name
     assert 'id="dws-btn-calc"' in html and 'id="dws-calc"' in html
     wjs = WIZARD_JS.read_text(encoding="utf-8")
     assert "window.FomsBomCalc.sanitize(s.calc)" in wjs        # 저장에 calc 를 싣는다
@@ -444,7 +444,7 @@ def test_room_plan_fits_by_cover_not_screen_width():
 
 def test_calc_panel_css_readability():
     """글자·대비(보고서 글자 표): 근거 13px 진한 회색, 입력 테두리 대비 3 이상, 칩 굵게·줄바꿈 없음·폭 상한 없음."""
-    css = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+    css = css_text("wizard.css")
     calc = css.split("/* ---- 오른쪽 자재표 계산 칸", 1)[1]
     assert ".dws-calc-why { font-size: 13px; line-height: 1.45; color: #6e6e73; }" in calc
     assert "border: 1px solid #8e8e93;" in calc
@@ -457,7 +457,7 @@ def test_calc_panel_css_readability():
 
 def test_calc_panel_layout_css_after_live_qa():
     """실화면 QA 2026-10-25 에서 잰 칸 배치 문제의 CSS 계약."""
-    css = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+    css = css_text("wizard.css")
     calc = css.split("/* ---- 오른쪽 자재표 계산 칸", 1)[1]
     # 줄어드는 몫은 아래 스크롤 구역이 진다 — 근거·기본을 펴도 위 결과 칸(268px)이 130·109px 로 줄지 않는다
     assert ".dws-calc-body { flex: 1 1 0; min-height: 120px;" in calc

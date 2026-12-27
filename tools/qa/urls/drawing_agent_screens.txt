@@ -1,0 +1,16 @@
+# AI 도면팀원 노트 화면에서 누르는 장면. tools/qa/fixtures/drawing.py 자료와 함께 쓴다.
+# 답은 곧바로 저장된다. 같은 질문의 답이 장면마다 바뀌므로 위에서 아래로 차례대로 돌려야 한다.
+
+# 화면 열기: 답할 수 있는 사람과 보기만 하는 사람
+/erp/drawing-workbench/agent-note
+@drawing /erp/drawing-workbench/agent-note
+@sales /erp/drawing-workbench/agent-note
+@production /erp/drawing-workbench/agent-note
+@viewer /erp/drawing-workbench/agent-note
+
+# 답하기: 왼쪽 · 답 바꾸기 · 둘 다
+@drawing /erp/drawing-workbench/agent-note >> [data-note="2026-W51"][data-q="q1"] [data-choice="a"]
+@drawing /erp/drawing-workbench/agent-note >> [data-note="2026-W51"][data-q="q1"] [data-choice="b"]
+/erp/drawing-workbench/agent-note >> [data-note="2026-W51"][data-q="q2"] [data-choice="both"]
+@drawing /erp/drawing-workbench/agent-note >> [data-note="2026-W50"][data-q="q1"] [data-choice="b"]
+@sales /erp/drawing-workbench/agent-note

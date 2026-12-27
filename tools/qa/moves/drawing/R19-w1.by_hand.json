@@ -1,0 +1,42 @@
+{
+ "foms/api/drawing/wizard.py:api_put_drawing_wizard": {
+  "why": "긴 함수를 저장할 주문 찾기 · 잠근 뒤 고쳐 쓰기 · 감사 기록 · 답 만들기로 나눴다. 실패하는 차례와 답, 저장 값, 읽고 쓰는 SQL 의 횟수와 차례는 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_state.py::test_first_save"
+ },
+ "foms/api/drawing/wizard.py:_validate_sheet": {
+  "why": "시트 이름 · 제품 번호 같은 머리 칸, 표, 물체 목록 검사를 떼어 냈다. 먼저 걸리는 칸은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py::test_several_wrong_places"
+ },
+ "foms/api/drawing/wizard.py:_validate_object": {
+  "why": "켜고 끄는 칸, 네모 크기, 네모 안에 그리는 물체의 검사를 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py::test_other_kinds"
+ },
+ "foms/api/drawing/wizard.py:_validate_pen_object": {
+  "why": "펜의 점 목록 검사와 선 모양 검사를 나눴다",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py::test_pen_points_come_in_pairs"
+ },
+ "foms/api/drawing/wizard.py:_validate_form": {
+  "why": "확인 칸 검사와 글자 칸 검사를 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py::test_one_wrong_place"
+ },
+ "foms/api/drawing/wizard.py:_validate_calc_inputs": {
+  "why": "자재표 계산에서 고친 칸 목록의 검사를 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py::test_one_wrong_place"
+ },
+ "foms/api/drawing/wizard.py:_validate_wizard_state": {
+  "why": "시트 하나 · 요약 · 자재 계산을 살피는 함수가 다른 파일로 나뉘어 그 이름을 새 자리에서 부른다. 순서와 답은 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py"
+ },
+ "foms/api/drawing/wizard.py:api_get_drawing_wizard": {
+  "why": "함께 쓰는 규칙과 주문 읽기를 새 자리의 이름으로 부른다. 답은 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_state.py"
+ },
+ "foms/api/drawing/wizard.py:_invalidate_after_auto_assign": {
+  "why": "기록 도구만 새 파일의 것을 쓴다. 비우는 캐시와 실패해도 저장을 살리는 것은 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_state.py"
+ },
+ "foms/api/drawing/wizard.py:_audit_wizard": {
+  "why": "접근 기록을 바탕의 문으로 부른다. 남는 내용은 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_state.py"
+ }
+}

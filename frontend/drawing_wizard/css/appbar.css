@@ -1,0 +1,157 @@
+/* 바탕 값과 앱바의 틀. */
+/* 도면 마법사 — 따로 여는 편집 화면의 모양
+- 이름 앞머리: dws-
+- 양식 자리는 종이(1478x1040) 위의 절대 좌표(px)로 적는다.
+- 그림으로 내보낼 때(html2canvas) 달라지지 않게 글꼴 · 색 · 치수는 물려받지 않고 적는다.
+- 편집 화면 둘레는 .dws-ui 하나로 묶는다(내보낼 때 .dws-exporting 으로 숨긴다). */
+
+/* ---- base ---------------------------------------------------------------- */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #f5f5f7;
+  /* 편집 화면 둘레 전용 글꼴(종이 안 .dws-form 은 맑은 고딕을 그대로 쓴다) */
+  font-family: -apple-system, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif;
+  color: #1d1d1f;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#dws-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ---- 앱바 (반투명 흰 유리, 세 칸 격자) ----------------------------
+겹치지 않게: 오른쪽 칸의 최소 폭은 max-content 라 안의 것보다 좁아지지 않는다.
+왼쪽 칸의 최소 폭은 [나가기] + 제목 최소 폭(76px, .dws-appbar-titlewrap 의 contain 으로
+제목 글 길이는 빼고 잰다) → 제목은 말줄임으로만 줄고 0 이 되지 않으며, 가운데 도구 묶음이
+[나가기]를 덮지 않는다. 넘치는 몫은 폭 단계(아래 '도구 ▾' 묶음)가 줄인다.
+왼쪽 칸의 최대 폭은 제목 글 폭(--dws-left-w, frame/appbar.ts fitLeft)이다. 남는 자리가 제목 칸이
+아니라 도구 묶음 뒤에 남아야, 오른쪽 묶음 폭이 바뀌어도 가운데 도구 묶음이 옆으로
+움직이지 않는다. 스크립트가 돌기 전에는 1fr. */
+.dws-appbar {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(min-content, var(--dws-left-w, 1fr)) auto minmax(max-content, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  height: 52px;
+  padding: 0 16px;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: #1d1d1f;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  /* stacking context 생성: 드롭다운 메뉴(z-index 60)가 캔버스/시트 위로 뜨게 함
+     (static 이면 앱바가 context 를 못 만들어 메뉴가 도면 레이아웃에 가림) */
+  position: relative;
+  z-index: 90;
+}
+
+.dws-appbar-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.18;
+}
+
+/* 나가기 버튼 — 앱바 최좌측, 도면 작업실 복귀(44px 터치 타깃). 타이틀 래퍼가
+   세로 스택을 자체 유지하므로 부모를 row 로 바꿔도 제목/부제는 그대로 스택된다. */
+.dws-appbar-exit {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 980px;
+  background: #ffffff;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background 120ms ease-out, border-color 120ms ease-out;
+}
+.dws-appbar-exit:hover { background: #f5f5f7; }
+.dws-appbar-exit:active { background: #ececef; }
+.dws-appbar-exit .dws-appbar-exit-label { line-height: 1; }
+.dws-appbar-center { display: flex; justify-content: center; }
+.dws-appbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.dws-appbar-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dws-appbar-sub {
+  font-size: 13px;
+  font-weight: 400;
+  color: #6e6e73;   /* #86868b(대비 3.6) → 기준 4.5 이상 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 타이틀 컬럼 래퍼: 좁은 화면에서 햄버거와 가로 배치되어도 제목/부제는 세로 스택 유지.
+   데스크톱에선 .dws-appbar-left(column)의 단일 자식으로 기존 스택 모양 그대로. */
+.dws-appbar-titlewrap {
+  /* 남는 좌측 폭을 다 쓰되 76px('주문 #1234' 한 줄) 밑으로는 줄지 않는다. contain: inline-size 는
+     제목 글 길이를 좌측 트랙 최소 폭 계산에서 빼 준다(긴 고객명이 오른쪽 단추를 화면 밖으로 밀지 않게). */
+  flex: 1 1 auto;
+  min-width: 76px;
+  contain: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.18;
+}
+
+/* 드로어 토글(햄버거) — 좁은 화면(≤900px) 전용. 데스크톱은 display:none 이라 레이아웃 무영향. */
+.dws-appbar-panel-btn {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #1d1d1f;
+  cursor: pointer;
+}
+.dws-appbar-panel-btn:hover { background: rgba(0, 0, 0, 0.06); }
+.dws-appbar-panel-btn:active { background: rgba(0, 0, 0, 0.1); }
+
+.dws-appbar-sep {
+  width: 1px;
+  height: 22px;
+  background: rgba(0, 0, 0, 0.1);
+  margin: 0 2px;
+  flex: 0 0 auto;
+}

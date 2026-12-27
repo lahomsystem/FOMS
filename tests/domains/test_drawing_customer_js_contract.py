@@ -15,9 +15,9 @@ from pathlib import Path
 import pytest
 
 from tests.support.asset_urls import asset_url_call
+from tests.support.drawing_detail_paths import CUSTOMER_SCRIPTS, SHARED_SCRIPT_WAITS, detail_body_text, old_inline_script
 
 ROOT = Path(__file__).resolve().parents[2]
-DETAIL = ROOT / "templates/drawing/partials/workbench_detail_body.html"
 JS_FILES = {
     "send": "static/js/foms/drawing-customer-send.js",
     "ok": "static/js/foms/drawing-customer-ok.js",
@@ -29,27 +29,13 @@ JS_FILES = {
 SIGNAL_JS = "static/js/foms/drawing-customer-signal.js"
 SELF_SMS_JS = "static/js/foms/drawing-customer-send-self-sms.js"
 
-# v2 조건 블록 밖에서 defer 로 실어야 하는 스크립트.
-DEFERRED_SCRIPTS = (
-    "js/foms/drawing-customer-signal.js",
-    "js/foms/drawing-customer-send.js",
-    "js/foms/drawing-customer-send-self-sms.js",
-    "js/foms/drawing-customer-ok.js",
-    "js/foms/drawing-item-cancel.js",
-    "js/foms/drawing-ok-scope.js",
-    "js/foms/drawing-revision-edit.js",
-    "js/foms/drawing-urgent-call-pc.js",
-)
-
 
 def _read(rel: str | Path) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
 def _inline_script() -> str:
-    body = _read(DETAIL)
-    start = body.index("<script>\n  (function () {")
-    return body[start:body.index("</script>", start)]
+    return old_inline_script()
 
 
 @pytest.mark.parametrize("rel", [*sorted(JS_FILES.values()), SIGNAL_JS, SELF_SMS_JS])
@@ -158,20 +144,20 @@ def test_pc_urgent_does_not_hijack_mobile_sheet_opener():
 
 
 def test_scripts_are_deferred_outside_v2_block():
-    body = _read(DETAIL)
+    body = detail_body_text()
     v2_start = body.index("{% if erp_mobile_v2_enabled %}\n<script")
-    for rel in DEFERRED_SCRIPTS:
+    for rel in CUSTOMER_SCRIPTS:
         name = rel.split("/")[-1]
         tag = re.search(r"<script[^>]*" + re.escape(name) + r"[^>]*>", body).group(0)
-        assert re.search(r"\bdefer\b", tag), tag
+        assert SHARED_SCRIPT_WAITS in tag, tag
         assert asset_url_call(rel) in tag, tag
         assert body.index(tag) < v2_start, f"{name} 는 v2 조건 블록 밖이어야 PC 에서도 시트가 동작한다"
 
 
 def test_signal_loads_before_the_two_dialogs():
-    body = _read(DETAIL)
-    signal = body.index("drawing-customer-signal.js')")
-    assert signal < body.index("drawing-customer-send.js')") and signal < body.index("drawing-customer-ok.js')")
+    body = detail_body_text()
+    signal, *others = (body.index(asset_url_call(name)) for name in CUSTOMER_SCRIPTS)
+    assert signal < min(others)
 
 
 def test_inline_script_c14_and_extras_guard():
