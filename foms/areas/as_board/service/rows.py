@@ -13,7 +13,7 @@ from foms.areas.as_board.queries.photos import (
     batch_resolve_as_thumbnail_urls,
     orders_with_as_photos,
 )
-from foms.areas.as_board.service.dates import _as_visit_dday, build_as_mobile_date_view
+from foms.areas.as_board.service.dates import as_visit_dday, build_as_mobile_date_view
 from foms.areas.as_board.service.link_drift import apply_schedule_link_drift_fields
 from foms.areas.as_board.service.sales_delivery_view import apply_sales_delivery_display_fields
 from foms.areas.as_visits.service.availability import as_availability_label
@@ -149,7 +149,7 @@ def _fill_dates(r: Any, today: datetime.date) -> None:
     # 미결 뒤 다시 잡지 않은 건은 폰처럼 '날짜 미정' — 읽어 온 방문일을 비운다(정렬 · 거르기는 SQL 그대로).
     if getattr(r, "as_visit_date", None) and not round_visit_date(r.structured_data):
         r.as_visit_date = None
-    r.as_visit_dday = _as_visit_dday(getattr(r, "as_visit_date", None), today)
+    r.as_visit_dday = as_visit_dday(getattr(r, "as_visit_date", None), today)
     r.as_date_view = build_as_mobile_date_view(
         received=getattr(r, "as_received_date", None),
         visit=getattr(r, "as_visit_date", None),

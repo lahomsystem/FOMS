@@ -11,7 +11,7 @@ from foms.areas.as_visits.schemas.policies import POLICY_AS_LOG_APPEND
 from foms.areas.as_visits.service.content import (
     load_order_structured_data_for_update as _load_order_structured_data_for_update,
 )
-from foms.areas.as_visits.service.receipts import _request_hash, _scope_hash
+from foms.areas.as_visits.service.receipts import hash_request, hash_scope
 from foms.areas.as_visits.service.upload_anchor import (
     append_as_upload_park,
     lock_as_upload_anchor,
@@ -24,14 +24,14 @@ from models import Order
 logger = logging.getLogger("foms.api.cs.as_orders")
 
 
-def _idempotency_key(body: dict[str, Any]) -> Optional[str]:
+def read_idempotency_key(body: dict[str, Any]) -> Optional[str]:
     """요청 idempotency key(헤더 우선, body fallback, ≤64자). 없으면 None."""
     key = request.headers.get("Idempotency-Key") or body.get("idempotency_key")
     key = str(key).strip() if key is not None else ""
     return key[:64] if key else None
 
 
-def _load_active_order(db, order_id):
+def load_active_order(db, order_id):
     """활성 주문을 로드하고, 없거나 삭제됐으면 404 JSON 튜플을 돌려준다."""
     order = db.get(Order, order_id)
     if not order or order.status == "DELETED" or order.deleted_at is not None:
@@ -39,7 +39,7 @@ def _load_active_order(db, order_id):
     return order, None
 
 
-def _as_error_response(db, exc: Exception):
+def as_error_response(db, exc: Exception):
     """AS cycle/REV 계약 위반을 409 로, 그 외는 500 으로 매핑하고 rollback 한다.
 
     :class:`ASCycleError` 는 ValueError 파생이고, structured_data 무결성 실패도 ValueError
@@ -52,7 +52,7 @@ def _as_error_response(db, exc: Exception):
     return jsonify({"success": False, "message": str(exc)}), 500
 
 
-def _run_sd_mutation(
+def run_sd_mutation(
     db: Session, *, order_id: int, actor_user_id: int, policy_id: str, command_id: str,
     apply: Callable[[Dict[str, Any], Order], None], body: Dict[str, Any],
 ) -> None:
@@ -82,8 +82,8 @@ def _run_sd_mutation(
 
     execute_order_mutation(
         db, actor_user_id=actor_user_id, policy_id=policy_id, order_ids=[order_id],
-        scope_hash=_scope_hash(command_id, order_id), request_hash=_request_hash(body),
-        mutation=_mutate, idempotency_key=_idempotency_key(body),
+        scope_hash=hash_scope(command_id, order_id), request_hash=hash_request(body),
+        mutation=_mutate, idempotency_key=read_idempotency_key(body),
     )
 
 
@@ -91,7 +91,7 @@ def ensure_as_upload_anchor_on_order(db: Session, order: Order, user) -> str:
     """현재 회차 접수/주차 id 를 돌려준다. 없으면 주차 메모를 만든다.
 
     업로드 경로가 빈 as_log_id 를 보낼 때와 ``POST .../as/upload-anchor`` 가 공유한다.
-    주차 append 는 :func:`_run_sd_mutation` 으로만 한다(직접 flag_modified 금지).
+    주차 append 는 :func:`run_sd_mutation` 으로만 한다(직접 flag_modified 금지).
 
     Args:
         db: 요청 세션.
@@ -118,7 +118,7 @@ def ensure_as_upload_anchor_on_order(db: Session, order: Order, user) -> str:
         found = peek_as_upload_anchor(locked_sd)
         captured["id"] = found or append_as_upload_park(locked_sd, user)
 
-    _run_sd_mutation(
+    run_sd_mutation(
         db,
         order_id=order.id,
         actor_user_id=actor_id,

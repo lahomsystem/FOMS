@@ -16,7 +16,7 @@ _AS_BILLING_LABELS = {"free": "무상", "paid": "유상", "undecided": "미정"}
 _AS_BILLING_FIRST_EVENTS = {"free": "무상 확정", "paid": "유상 확정", "undecided": "미정 처리"}
 
 
-def _prior_cycle_billing_sealed(sd: dict) -> bool:
+def prior_cycle_billing_sealed(sd: dict) -> bool:
     """현재(방금 발급된) 건 **직전** cycle 에 그 시점 비용 판정이 봉인돼 있는가.
 
     새 건 접수의 비용 재시드는 "지난 건 판정이 다른 곳에 남아 있다"가 전제다
@@ -44,7 +44,7 @@ def _prior_cycle_billing_sealed(sd: dict) -> bool:
     return isinstance(cycles[idx - 1].get("billing_snapshot"), dict)
 
 
-def _default_as_billing() -> dict[str, object]:
+def default_as_billing() -> dict[str, object]:
     """as_billing 기본값(무상 추정·미확정)."""
     return {
         "type": "free",
@@ -56,13 +56,13 @@ def _default_as_billing() -> dict[str, object]:
     }
 
 
-def _coerce_billing_type(raw: object) -> str:
+def coerce_billing_type(raw: object) -> str:
     """billing 유형을 허용 enum으로 정규화. 미허용/빈값은 'free'."""
     value = str(raw or "").strip().lower()
     return value if value in _AS_BILLING_TYPES else "free"
 
 
-def _coerce_billing_amount(raw: object) -> int | None:
+def coerce_billing_amount(raw: object) -> int | None:
     """금액을 0 이상 정수 또는 None으로 정규화. 음수/비정수는 ValueError."""
     if raw in (None, ""):
         return None
@@ -78,7 +78,7 @@ def _coerce_billing_amount(raw: object) -> int | None:
 def read_billing_decision(sd: dict, data: dict) -> tuple[str, str]:
     """비용 판정 요청에서 (유형, 사유)를 읽고 검사한다.
 
-    확정할 때는 관대한 폴백(_coerce_billing_type 의 free 강등)을 쓰지 않는다. 오타 하나가
+    확정할 때는 관대한 폴백(coerce_billing_type 의 free 강등)을 쓰지 않는다. 오타 하나가
     조용히 "무상 확정"으로 굳으면 매출 판정이 바뀐다.
 
     Args:
@@ -97,7 +97,7 @@ def read_billing_decision(sd: dict, data: dict) -> tuple[str, str]:
     if prev.get("confirmed") is True and str(prev.get("type") or "free") != new_type and not reason:
         raise ValueError("판정 전환 시 사유는 필수입니다.")
     if new_type == "paid" and "amount" in data:
-        _coerce_billing_amount(data["amount"])
+        coerce_billing_amount(data["amount"])
     return new_type, reason
 
 
@@ -105,7 +105,7 @@ def _write_as_billing(sd: dict, *, billing_type: str, amount: int | None,
                       confirmed: bool, reason: str, user) -> dict:
     """sd['shipment']['as_billing']를 기존값 병합 후 갱신하고 반환."""
     shipment = ensure_path(sd, "shipment")
-    billing = _default_as_billing()
+    billing = default_as_billing()
     existing = shipment.get("as_billing")
     if isinstance(existing, dict):
         billing.update(existing)
@@ -120,7 +120,7 @@ def _write_as_billing(sd: dict, *, billing_type: str, amount: int | None,
     return billing
 
 
-def _apply_billing_decision(sd: dict, *, data: dict, new_type: str, reason: str, user) -> dict:
+def apply_billing_decision(sd: dict, *, data: dict, new_type: str, reason: str, user) -> dict:
     """잠긴 sd 에 판정을 확정하고 최초확정/전환 system 로그를 남긴다.
 
     기준은 **확정 여부**다. type 만 보면 register 가 심은 미확정 추정값이 "이전 판정"으로
@@ -148,7 +148,7 @@ def _apply_billing_decision(sd: dict, *, data: dict, new_type: str, reason: str,
     if new_type != "paid":
         amount = None
     elif "amount" in data:
-        amount = _coerce_billing_amount(data["amount"])
+        amount = coerce_billing_amount(data["amount"])
     else:
         amount = prev.get("amount")
 

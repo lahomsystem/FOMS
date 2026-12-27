@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from foms.areas.as_board.service.round_parts import _dday_fields, _preview_text, _short_md
+from foms.areas.as_board.service.round_parts import dday_fields, preview_text, short_md
 from foms.areas.as_visits.service.availability import as_availability_label
 from foms.areas.as_visits.service.billing_text import as_billing_badge_kind, as_billing_state_text
 from foms.areas.as_visits.service.log import current_as_cycle_id, current_reception_entry
@@ -42,9 +42,9 @@ def state_card(sd: dict, histories: dict[str, list[dict]], today: datetime.date)
     billing = (sd.get("shipment") or {}).get("as_billing")
     return {
         "visit": {
-            "date": visit_date, "md": _short_md(visit_date),
+            "date": visit_date, "md": short_md(visit_date),
             "time": str(as_visit.get("time") or "").strip(),
-            "history": histories["visit"], **_dday_fields(visit_date, today),
+            "history": histories["visit"], **dday_fields(visit_date, today),
         },
         "availability": _availability_card(as_visit, histories["availability"]),
         "billing": {
@@ -75,9 +75,9 @@ def _as_content_is_deleted_reception(sd: dict, entries: list) -> bool:
 def symptom_text(sd: dict, entries: list, reception: dict | None) -> str:
     """증상 한 줄. 현재 건의 접수 원문(기록 수정이 바로 보이게) → as_content → 맨 아래 접수 줄."""
     current = current_reception_entry(sd)
-    text = _preview_text(current.get("text")) if current else ""
+    text = preview_text(current.get("text")) if current else ""
     if not text and not _as_content_is_deleted_reception(sd, entries):
-        text = _preview_text((sd.get("shipment") or {}).get("as_content"))
+        text = preview_text((sd.get("shipment") or {}).get("as_content"))
     if not text and reception:
-        text = _preview_text(reception.get("text"))
+        text = preview_text(reception.get("text"))
     return text

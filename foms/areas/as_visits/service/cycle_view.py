@@ -94,7 +94,7 @@ def cycle_summary(sd: Optional[Dict[str, Any]], cycle: Optional[Dict[str, Any]])
 _SYMPTOM_EXCERPT_MAX = 80
 
 
-def _find_cycle(sd: Optional[Dict[str, Any]], cycle_id: Optional[str]) -> Optional[Dict[str, Any]]:
+def find_cycle(sd: Optional[Dict[str, Any]], cycle_id: Optional[str]) -> Optional[Dict[str, Any]]:
     """``cycle_id`` 의 원본 cycle dict(못 찾으면 None)."""
     if not cycle_id:
         return None
@@ -174,7 +174,7 @@ def with_cycle_detail_extras(
         return summary
     cycle_id = summary.get("cycle_id")
     enriched = dict(summary)
-    enriched["symptom_text"] = cycle_symptom_text(_find_cycle(sd, cycle_id))
+    enriched["symptom_text"] = cycle_symptom_text(find_cycle(sd, cycle_id))
     enriched["max_round"] = cycle_max_round(sd, cycle_id)
     return enriched
 

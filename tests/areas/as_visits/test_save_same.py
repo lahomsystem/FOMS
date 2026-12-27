@@ -13,6 +13,7 @@ from foms.api.cs import as_orders as old_save
 from foms.areas.as_visits.service import save
 from foms.services import shipment_as_recommendation_cache as recommendations
 from foms.services.common import dashboard_cache as dashboard
+from tests.support.as_visits_paths import name_in
 from models import Order
 
 EMPTIES = ("invalidate_all_dashboard_slice_caches", "invalidate_dashboard_families")
@@ -35,7 +36,7 @@ def emptied(monkeypatch: Any, caplog: Any, module: Any, name: str, fails: str, *
             patch.setattr(dashboard, kind, fake(kind))
             patch.setattr(save, kind, fake(kind))
         patch.setattr(recommendations, "invalidate_shipment_as_recommendation_cache", fake("recommendation"))
-        getattr(module, name)(*given, **named)
+        getattr(module, name_in(module, name))(*given, **named)
     return calls, [(one.name, one.levelname, one.getMessage(), bool(one.exc_info)) for one in caplog.records]
 
 
@@ -80,7 +81,7 @@ def test_drawing_round(monkeypatch, sd, spec, user, as_stage, answer):
 
         monkeypatch.setattr(module, "open_drawing_round", opening)
         monkeypatch.setattr(module, "now_utc_naive", lambda: datetime.datetime(2026, 4, 8, 3))
-        seen.append((module._open_drawing_round_on_register(mine, spec, user, as_stage=as_stage), mine, given))
+        seen.append((getattr(module, name_in(module, "_open_drawing_round_on_register"))(mine, spec, user, as_stage=as_stage), mine, given))
     assert seen[0] == seen[1] and seen[1][0] == answer
     if answer == "opened":
         named = seen[1][2][0]
@@ -94,5 +95,5 @@ def test_audit(app, monkeypatch, more):
     seen = []
     for module in (old_save, save):
         monkeypatch.setattr(module, "log_access", lambda *args, **named: seen.append((args, named)))
-        module._audit_as(order, "AS_STARTED", 3, **more)
+        getattr(module, name_in(module, "_audit_as"))(order, "AS_STARTED", 3, **more)
     assert len(seen) == 2 and seen[0] == seen[1]

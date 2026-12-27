@@ -5,12 +5,12 @@ import json
 from typing import Any
 
 
-def _scope_hash(command_id: str, order_id: int) -> str:
+def hash_scope(command_id: str, order_id: int) -> str:
     """전이 scope 의 sha256 hex(처리한 요청 기록에 적는다)."""
     return hashlib.sha256(f"{command_id}:{order_id}".encode("utf-8")).hexdigest()
 
 
-def _request_hash(body: dict[str, Any]) -> str:
+def hash_request(body: dict[str, Any]) -> str:
     """요청 payload 의 sha256 hex(same-key/different-hash 감지용)."""
     canonical = json.dumps(body, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

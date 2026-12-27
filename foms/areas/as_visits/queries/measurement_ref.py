@@ -31,7 +31,7 @@ def _iso_date_text(value: Any) -> Optional[str]:
     return text if _ISO_DATE_RE.match(text) else None
 
 
-def _ref_measurement_date(ref: Order) -> Optional[str]:
+def ref_measurement_date(ref: Order) -> Optional[str]:
     """기준 주문의 **현재** 실측일(Ds). ``order_schedule_dates`` 최솟값 우선.
 
     싱크 컬럼(``erp_measurement_date``)은 복수 실측 일정 중 첫 날짜만 담으므로 SSOT 가
@@ -62,7 +62,7 @@ def _ref_measurement_date(ref: Order) -> Optional[str]:
     return _iso_date_text(raw)
 
 
-def _ref_measurement_manager(ref: Order) -> Optional[str]:
+def ref_measurement_manager(ref: Order) -> Optional[str]:
     """기준 실측 주문의 담당자 표시명 스냅샷.
 
     ``structured_data.parties.manager`` 가 정본이고, 없으면 플랫 컬럼
@@ -81,7 +81,7 @@ def _ref_measurement_manager(ref: Order) -> Optional[str]:
     return name or None
 
 
-def _current_measurement_date(db: Session, ref_order_id: Any) -> Optional[str]:
+def current_measurement_date(db: Session, ref_order_id: Any) -> Optional[str]:
     """기준 주문 id 로 현재 실측일만 느슨하게 읽는다(없으면 None — 드리프트 판정용).
 
     ``ack``/``deliver`` 처럼 이미 걸린 링크를 다루는 액션은 기준 주문이 사라졌어도
@@ -101,4 +101,4 @@ def _current_measurement_date(db: Session, ref_order_id: Any) -> Optional[str]:
     ref = db.get(Order, ref_id)
     if not ref or ref.status == "DELETED" or ref.deleted_at is not None:
         return None
-    return _ref_measurement_date(ref)
+    return ref_measurement_date(ref)

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.areas.as_board.queries.linked_orders import _batch_load_ref_measurement_snapshot
-from foms.areas.as_board.service.dates import _md_dow
-from foms.areas.as_board.service.link_drift import _freelancer_ref_reader, _ref_label, _short_md
+from foms.areas.as_board.queries.linked_orders import batch_load_ref_measurement_snapshot
+from foms.areas.as_board.service.dates import md_dow
+from foms.areas.as_board.service.link_drift import freelancer_ref_reader, ref_label, short_md
 from foms.services.orders.sales_delivery_link import (
     derive_display_state as sd_derive_display_state,
     evaluate_drift as sd_evaluate_drift,
@@ -42,7 +42,7 @@ def _sales_delivery_chip(link: dict | None, ref_info: dict[str, Any] | None) -> 
 
     Args:
         link: `sales_delivery_link.read_link` 결과.
-        ref_info: `_batch_load_ref_measurement_snapshot` 의 해당 항목(없어도 됨).
+        ref_info: `batch_load_ref_measurement_snapshot` 의 해당 항목(없어도 됨).
 
     Returns:
         `{ref_order_id, ref_date, ref_date_display, ref_manager, ref_customer_name,
@@ -53,7 +53,7 @@ def _sales_delivery_chip(link: dict | None, ref_info: dict[str, Any] | None) -> 
     return {
         "ref_order_id": link.get("ref_order_id"),
         "ref_date": link.get("ref_date"),
-        "ref_date_display": _md_dow(link.get("ref_date")),
+        "ref_date_display": md_dow(link.get("ref_date")),
         "ref_manager": link.get("ref_manager") or "",
         "ref_customer_name": (ref_info or {}).get("customer_name") or "",
         "status": link.get("status"),
@@ -79,10 +79,10 @@ def _delivery_drift(
     ref_current = ref_info.get("measurement_date") if ref_info and not ref_info.get("missing") else None
     drift = sd_evaluate_drift(sd, ref_current)
     drift["ref_customer_name"] = (ref_info or {}).get("customer_name") if link else None
-    drift["ref_label"] = _ref_label(drift.get("ref_order_id"), drift.get("ref_customer_name"))
-    drift["ref_date_md"] = _short_md(drift.get("ref_date"))
-    drift["ref_current_date_md"] = _short_md(drift.get("ref_current_date"))
-    drift["ref_current_date_display"] = _md_dow(drift.get("ref_current_date"))
+    drift["ref_label"] = ref_label(drift.get("ref_order_id"), drift.get("ref_customer_name"))
+    drift["ref_date_md"] = short_md(drift.get("ref_date"))
+    drift["ref_current_date_md"] = short_md(drift.get("ref_current_date"))
+    drift["ref_current_date_display"] = md_dow(drift.get("ref_current_date"))
     return drift
 
 
@@ -120,11 +120,11 @@ def apply_sales_delivery_display_fields(rows, db: Any, *, viewer: Any = None) ->
         `{"unassigned", "assigned", "delivered", "parcel", "drift"}` 건수 dict.
         `drift` 는 조치가 필요한(ref_moved/ref_gone) 배정 행 수다.
     """
-    can_read = _freelancer_ref_reader(viewer)
+    can_read = freelancer_ref_reader(viewer)
     ref_ids = _collect_sales_delivery_ref_ids(rows)
     if can_read is not None:
         ref_ids = {ref_id for ref_id in ref_ids if can_read(ref_id)}
-    ref_snapshot = _batch_load_ref_measurement_snapshot(ref_ids, db)
+    ref_snapshot = batch_load_ref_measurement_snapshot(ref_ids, db)
     summary = {"unassigned": 0, "assigned": 0, "delivered": 0, "parcel": 0, "drift": 0}
     for r in rows:
         _fill_delivery_fields(r, ref_snapshot, can_read)

@@ -5,7 +5,7 @@ from foms.services.attachment_sort import attachment_sort_key
 from models import OrderAttachment
 
 
-def _as_attachments_by_log_id(db, order_id: int) -> dict:
+def as_attachments_by_log_id(db, order_id: int) -> dict:
     """AS 첨부를 as_log 항목 id 로 묶어 돌려준다.
 
     회차 차트가 기록 줄마다 썸네일을 그리려면 항목별 첨부가 필요한데, 항목마다 조회하면

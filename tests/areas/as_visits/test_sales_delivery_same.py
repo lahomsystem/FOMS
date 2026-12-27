@@ -22,6 +22,7 @@ from tests.areas.as_visits.link_pair import (
     office,  # noqa: F401 — pytest 가 이름으로 찾는 준비
     pair,  # noqa: F401 — pytest 가 이름으로 찾는 준비
 )
+from tests.support.as_visits_paths import name_in
 from tests.areas.as_visits.register_pair import NOW, new_log
 
 DAY, NEXT = "2026-05-05", "2026-05-12"
@@ -170,7 +171,7 @@ def test_change_itself(monkeypatch, shipment, action, filled):
     values = {"ref_order_id": 7, "ref_date": NEXT, "ref_manager": "이영희", "ref_current_date": NEXT, "user_id": 1,
               "user_name": "홍길동", "carrier": "가짜택배" if filled else None, "tracking_no": "12" if filled else None}
     results = []
-    for change in (as_orders._apply_sales_delivery, service._apply_sales_delivery):
+    for change in (as_orders._apply_sales_delivery, service.apply_sales_delivery):
         document = {"shipment": copy.deepcopy(shipment)}
         try:
             answer = change(document, action=action, **values)
@@ -183,4 +184,4 @@ def test_change_itself(monkeypatch, shipment, action, filled):
 @pytest.mark.parametrize("name", ["_iso_date_text", "_ref_measurement_date", "_ref_measurement_manager",
                                   "_current_measurement_date"])
 def test_moved_readers_are_the_ones_the_old_code_had(name):
-    assert getattr(measurement_ref, name).__code__.co_code == getattr(as_orders, name).__code__.co_code
+    assert getattr(measurement_ref, name_in(measurement_ref, name)).__code__.co_code == getattr(as_orders, name).__code__.co_code

@@ -6,7 +6,7 @@ import copy
 from typing import Any, Dict, List
 
 from foms.areas.as_visits.schemas.register import RegisterJob, RegisterOutcome
-from foms.areas.as_visits.service.billing import _default_as_billing, _prior_cycle_billing_sealed
+from foms.areas.as_visits.service.billing import default_as_billing, prior_cycle_billing_sealed
 from foms.areas.as_visits.service.fault import set_fault
 from foms.areas.as_visits.service.log import (
     append_client_log,
@@ -15,7 +15,7 @@ from foms.areas.as_visits.service.log import (
     migrate_legacy_into_log,
 )
 from foms.areas.as_visits.service.register_ledger import expected_after_register, record_changes
-from foms.areas.as_visits.service.save import _open_drawing_round_on_register
+from foms.areas.as_visits.service.save import open_drawing_round_on_register
 from foms.areas.as_visits.service.status import current_cycle
 from foms.areas.as_visits.service.upload_anchor import (
     bind_reception_attachments,
@@ -72,7 +72,7 @@ def _write_records(job: RegisterJob, outcome: RegisterOutcome, sd: Dict[str, Any
     if outcome.reception_log_id:
         _attach_photos(job, outcome, sd)
     if job.options.drawing_round is not None:
-        outcome.as_drawing = _open_drawing_round_on_register(
+        outcome.as_drawing = open_drawing_round_on_register(
             sd, job.options.drawing_round, job.user, as_stage=job.as_stage)
 
 
@@ -116,9 +116,9 @@ def _seed_billing(job: RegisterJob, sd: Dict[str, Any], shipment: Dict[str, Any]
     비용 판정은 주문에 한 칸뿐이다. 다시 접수할 때마다 덮으면 확정한 유상 금액이 무상으로 되돌아간다.
     봉인한 판정은 지난 건에 남아 있어 덮어도 근거가 사라지지 않는다.
     """
-    reseed_billing = new_cycle and _prior_cycle_billing_sealed(sd)
+    reseed_billing = new_cycle and prior_cycle_billing_sealed(sd)
     if reseed_billing or not isinstance(shipment.get("as_billing"), dict):
-        billing = _default_as_billing()
+        billing = default_as_billing()
         billing["type"] = job.values.billing_type
         billing["amount"] = job.values.billing_amount
         shipment["as_billing"] = billing

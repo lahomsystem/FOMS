@@ -114,7 +114,7 @@ _CHANGES: Dict[str, Callable[[Dict[str, Any], _Values], bool]] = {
 }
 
 
-def _apply_sales_delivery(
+def apply_sales_delivery(
     sd: Dict[str, Any], *, action: str, ref_order_id: Optional[int], ref_date: Optional[str],
     ref_manager: Optional[str], ref_current_date: Optional[str],
     user_id: Optional[int], user_name: str, carrier: Optional[str], tracking_no: Optional[str],

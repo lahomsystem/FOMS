@@ -7,8 +7,8 @@ from typing import Any
 from foms.areas.as_visits.service.log import (
     AS_VERDICT_LABELS,
     AS_VERDICT_UNRESOLVED,
-    _TYPE_LABELS,
-    _legacy_entries_from_content,
+    TYPE_LABELS,
+    legacy_entries_from_content,
 )
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive, parse_datetime_utc
 
@@ -37,7 +37,7 @@ def decorate_entry(entry: dict) -> dict:
     ts = entry.get("ts")
     out["ts_abs"] = (format_datetime_kst(ts, "%Y-%m-%d %H:%M") or "") if ts else ""
     out["ts_rel"] = format_relative_kst(ts)
-    out["type_label"] = _TYPE_LABELS.get(entry.get("type"), "메모")
+    out["type_label"] = TYPE_LABELS.get(entry.get("type"), "메모")
     if entry.get("type") == "completion" and entry.get("visit_verdict") == AS_VERDICT_UNRESOLVED:
         out["type_label"] = "AS 방문"  # 기사님 폰 [미결] 기록은 'AS 완료'가 아니라 다녀온 기록이다
     out["is_system"] = entry.get("type") == "system"
@@ -124,7 +124,7 @@ def build_as_timeline_view(
         sd: 주문 structured_data.
         recent_limit: 스트림 노출 개수 상한.
         sanitized: 이미 정리한 ``(as_content, as_content_2)`` HTML(중복 sanitize 방지).
-            `_legacy_entries_from_content`로 그대로 전달된다.
+            `legacy_entries_from_content`로 그대로 전달된다.
 
     Returns:
         ``{reception, legacy, stream, stream_total, has_more, count}``.
@@ -135,7 +135,7 @@ def build_as_timeline_view(
         reception, legacy, ranked = _sort_entries(entries)
     else:
         reception, ranked = None, []
-        legacy = [decorate_entry(x) for x in _legacy_entries_from_content(shipment, sanitized)]
+        legacy = [decorate_entry(x) for x in legacy_entries_from_content(shipment, sanitized)]
     # ts 동률이면 삽입 인덱스로 tie-break. stable sort에 맡기면 동률 그룹이
     # 삽입 순서(오래된 것 우선)로 남아 recent_limit 절단 시 최신 항목이 탈락한다.
     ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)

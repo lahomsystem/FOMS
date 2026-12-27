@@ -7,7 +7,7 @@ from typing import Any
 from models import Order, OrderScheduleDate
 
 
-def _batch_load_ref_schedule_snapshot(ref_ids: set[int], db: Any) -> dict[int, dict[str, Any]]:
+def batch_load_ref_schedule_snapshot(ref_ids: set[int], db: Any) -> dict[int, dict[str, Any]]:
     """기준 주문들의 현재 시공일 스냅샷을 단일 in_() 쿼리로 배치 조회 (N+1 금지).
 
     JSONB 필터 없이 `id, status, deleted_at, erp_construction_date, scheduled_date,
@@ -53,7 +53,7 @@ def _batch_load_ref_schedule_snapshot(ref_ids: set[int], db: Any) -> dict[int, d
     return snapshot
 
 
-def _batch_load_ref_measurement_snapshot(
+def batch_load_ref_measurement_snapshot(
     ref_ids: set[int], db: Any
 ) -> dict[int, dict[str, Any]]:
     """기준 실측 주문들의 **현재 실측일**·고객명을 렌더 행 한정으로 배치 조회한다.

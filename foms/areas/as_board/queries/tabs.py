@@ -7,16 +7,16 @@ from typing import Any
 from sqlalchemy import and_
 
 from foms.areas.as_board.queries.expr import (
-    _as_billing_confirmed_expr,
-    _as_billing_type_expr,
-    _as_pending_expr,
-    _as_visit_date_expr,
-    _count_cases,
-    _erp_as_completed_condition,
-    _erp_as_incomplete_condition,
-    _has_text_value,
-    _sales_delivery_expr,
-    _sales_delivery_true_filter,
+    as_billing_confirmed_expr,
+    as_billing_type_expr,
+    as_pending_expr,
+    as_visit_date_expr,
+    count_cases,
+    erp_as_completed_condition,
+    erp_as_incomplete_condition,
+    has_text_value,
+    sales_delivery_flag_expr,
+    sales_delivery_true_filter,
 )
 
 AS_INCOMPLETE_BUCKET_KEYS = ('visit_confirmed', 'pending', 'unassigned', 'paid_unconfirmed')
@@ -50,23 +50,23 @@ def build_as_incomplete_bucket_conditions(
 
 def build_as_tab_query_conditions(*, dialect_name=''):
     """AS 탭 필터와 카운트가 공유하는 SQL 조건 context를 만든다."""
-    sales_delivery = _sales_delivery_expr(dialect_name=dialect_name)
-    sales_delivery_true = _sales_delivery_true_filter(sales_delivery)
-    as_pending_true = _sales_delivery_true_filter(_as_pending_expr(dialect_name=dialect_name))
-    as_visit_date_present = _has_text_value(_as_visit_date_expr(dialect_name=dialect_name))
+    sales_delivery = sales_delivery_flag_expr(dialect_name=dialect_name)
+    sales_delivery_true = sales_delivery_true_filter(sales_delivery)
+    as_pending_true = sales_delivery_true_filter(as_pending_expr(dialect_name=dialect_name))
+    as_visit_date_present = has_text_value(as_visit_date_expr(dialect_name=dialect_name))
     incomplete_non_sales_condition = and_(
-        _erp_as_incomplete_condition(),
+        erp_as_incomplete_condition(),
         ~sales_delivery_true,
     )
     sales_delivery_condition = and_(
-        _erp_as_incomplete_condition(),
+        erp_as_incomplete_condition(),
         sales_delivery_true,
     )
     # 비용(무상/유상/미정) 판정: JSONB ->> 등호 비교(ILIKE 금지). confirmed는 dialect별
     # boolean 표현 차이(postgres 'true' / sqlite 1) 때문에 true 집합 필터로 판정한다.
-    billing_type = _as_billing_type_expr(dialect_name=dialect_name)
-    billing_confirmed_true = _sales_delivery_true_filter(
-        _as_billing_confirmed_expr(dialect_name=dialect_name)
+    billing_type = as_billing_type_expr(dialect_name=dialect_name)
+    billing_confirmed_true = sales_delivery_true_filter(
+        as_billing_confirmed_expr(dialect_name=dialect_name)
     )
     paid_unconfirmed_condition = and_(billing_type == 'paid', ~billing_confirmed_true)
     billing_filters = {
@@ -130,11 +130,11 @@ def build_as_tab_count_context(
         paid_unconfirmed_condition=paid_unconfirmed_condition,
     )
     # 탭 건수와 미완료 요약은 같은 모집단을 세므로 한 쿼리로 합쳐 표를 한 번만 훑는다.
-    counts = _count_cases(
+    counts = count_cases(
         filtered_base_query,
         ('sales_delivery', sales_delivery_condition),
         ('incomplete', incomplete_non_sales_condition),
-        ('completed', _erp_as_completed_condition()),
+        ('completed', erp_as_completed_condition()),
         *((name, incomplete_buckets[name]) for name in AS_INCOMPLETE_BUCKET_KEYS),
     )
     return {

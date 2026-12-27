@@ -6,12 +6,12 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from foms.areas.as_board.service.round_parts import (
-    _absorb_cycle_key,
-    _classify_system_entry,
-    _entry_cycle,
-    _entry_round,
+    absorb_cycle_key,
+    classify_system_entry,
+    entry_cycle,
+    entry_round,
 )
-from foms.areas.as_visits.service.log import _legacy_entries_from_content
+from foms.areas.as_visits.service.log import legacy_entries_from_content
 from foms.areas.as_visits.service.log_view import decorate_entry
 from foms.services.orders.as_installer_done import installer_done_entry
 
@@ -76,14 +76,14 @@ def sort_round_entries(sd: dict, entries: list, decorate: Decorate) -> RoundEntr
     if not entries:
         # as_log 가 아직 없는 주문: as_content 를 읽기 전용 옛 글로 바꿔 보여 준다(저장하지 않는다).
         # 없으면 이전 기록이 차트에서 통째로 사라진다.
-        out.legacy = [decorate(x) for x in _legacy_entries_from_content(sd.get("shipment") or {})]
-    # 건이 하나뿐인 주문에서는 표식 없는 옛 기록도 그 건 몫이다(_absorb_cycle_key).
-    absorb_cycle = _absorb_cycle_key(sd)
+        out.legacy = [decorate(x) for x in legacy_entries_from_content(sd.get("shipment") or {})]
+    # 건이 하나뿐인 주문에서는 표식 없는 옛 기록도 그 건 몫이다(absorb_cycle_key).
+    absorb_cycle = absorb_cycle_key(sd)
     done_cycles = _installer_done_cycles(sd)
     for idx, e in enumerate(entries):
         if not isinstance(e, dict) or e.get("deleted") is True:
             continue
-        key = (_entry_cycle(e) or absorb_cycle, _entry_round(e))
+        key = (entry_cycle(e) or absorb_cycle, entry_round(e))
         etype = e.get("type")
         entry_id = str(e.get("id") or "")
         if entry_id in done_cycles:
@@ -92,7 +92,7 @@ def sort_round_entries(sd: dict, entries: list, decorate: Decorate) -> RoundEntr
         elif e.get("legacy") is True:
             out.legacy.append(decorate(e))
         elif etype == "system":
-            out.histories[_classify_system_entry(str(e.get("text") or ""))].append(decorate(e))
+            out.histories[classify_system_entry(str(e.get("text") or ""))].append(decorate(e))
             out.systems.setdefault(key, []).append(e)
         elif etype == "reception" and key[0] not in out.first_receptions:
             out.human_count += 1

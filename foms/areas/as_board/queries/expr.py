@@ -10,7 +10,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from models import Order
 
 
-def _erp_as_completed_condition():
+def erp_as_completed_condition():
     """AS 완료 탭 공통 조건 — 주문 상태가 아니라 AS 상태 칸으로 가른다."""
     return and_(
         Order.as_axis_status == 'COMPLETED',
@@ -19,7 +19,7 @@ def _erp_as_completed_condition():
     )
 
 
-def _count_cases(query, *definitions):
+def count_cases(query, *definitions):
     """여러 조건의 집계를 한 번에 계산한다."""
     columns = [
         func.coalesce(func.sum(case((condition, 1), else_=0)), 0).label(name)
@@ -32,7 +32,7 @@ def _count_cases(query, *definitions):
     }
 
 
-def _sql_compact(expr, *, use_postgres_regex=False):
+def sql_compact(expr, *, use_postgres_regex=False):
     """DB 비교용 공백 제거 식."""
     expr = func.coalesce(cast(expr, String), '')
     if use_postgres_regex:
@@ -118,13 +118,13 @@ def _as_log_text_expr(*, dialect_name='', use_postgres_regex=False):
     return _plain_text_expr(expr, dialect_name=dialect_name, use_postgres_regex=use_postgres_regex)
 
 
-def _combined_as_content_expr(*, dialect_name='', use_postgres_regex=False):
+def combined_as_content_expr(*, dialect_name='', use_postgres_regex=False):
     """legacy AS 내용(1/2) + 타임라인 기록(as_log) 본문을 합쳐 검색용 문자열로 반환.
 
     이제 as_content 에는 쓰지 않아 새 기록은 as_log에만 쌓인다. as_log를 빼면
     AS 내용 검색이 시간이 갈수록 비어간다.
 
-    성분 사이에 구분자를 넣지 않는다 — 유일한 소비자가 `_sql_compact`(공백 전부 제거)라
+    성분 사이에 구분자를 넣지 않는다 — 유일한 소비자가 `sql_compact`(공백 전부 제거)라
     구분자는 어차피 지워지는데, 넣으려면 각 성분을 `CASE` 판정에서 한 번 더 평가해야
     한다(행당 평가 2배).
     """
@@ -147,7 +147,7 @@ def _combined_as_content_expr(*, dialect_name='', use_postgres_regex=False):
     return parts[0] + parts[1] + parts[2]
 
 
-def _sales_delivery_expr(*, dialect_name=''):
+def sales_delivery_flag_expr(*, dialect_name=''):
     """structured_data.shipment.sales_delivery 추출 (탭 분류용)."""
     return func.coalesce(
         cast(_json_text_expr('shipment', 'sales_delivery', dialect_name=dialect_name), String),
@@ -155,28 +155,28 @@ def _sales_delivery_expr(*, dialect_name=''):
     )
 
 
-def _display_customer_name_expr(*, dialect_name=''):
+def display_customer_name_expr(*, dialect_name=''):
     return func.coalesce(
         cast(_json_text_expr('parties', 'customer', 'name', dialect_name=dialect_name), String),
         Order.customer_name,
     )
 
 
-def _display_manager_name_expr(*, dialect_name=''):
+def display_manager_name_expr(*, dialect_name=''):
     return func.coalesce(
         cast(_json_text_expr('parties', 'manager', 'name', dialect_name=dialect_name), String),
         Order.manager_name,
     )
 
 
-def _display_phone_expr(*, dialect_name=''):
+def display_phone_expr(*, dialect_name=''):
     return func.coalesce(
         cast(_json_text_expr('parties', 'customer', 'phone', dialect_name=dialect_name), String),
         Order.phone,
     )
 
 
-def _display_address_expr(*, dialect_name=''):
+def display_address_expr(*, dialect_name=''):
     address_full = cast(_json_text_expr('site', 'address_full', dialect_name=dialect_name), String)
     address_main = func.coalesce(cast(_json_text_expr('site', 'address_main', dialect_name=dialect_name), String), '')
     address_detail = func.coalesce(cast(_json_text_expr('site', 'address_detail', dialect_name=dialect_name), String), '')
@@ -186,12 +186,12 @@ def _display_address_expr(*, dialect_name=''):
     return func.coalesce(address_full, func.nullif(address_joined, ''), Order.address)
 
 
-def _sales_delivery_true_filter(sales_delivery_expr):
+def sales_delivery_true_filter(sales_delivery_expr):
     """영업/택배 체크된 주문 필터."""
     return func.lower(cast(sales_delivery_expr, String)).in_(['true', '1', 'yes'])
 
 
-def _as_pending_expr(*, dialect_name=''):
+def as_pending_expr(*, dialect_name=''):
     """structured_data.shipment.as_pending 추출 (집계용)."""
     return func.coalesce(
         cast(_json_text_expr('shipment', 'as_pending', dialect_name=dialect_name), String),
@@ -199,7 +199,7 @@ def _as_pending_expr(*, dialect_name=''):
     )
 
 
-def _as_visit_date_expr(*, dialect_name=''):
+def as_visit_date_expr(*, dialect_name=''):
     """structured_data.schedule.as_visit.date 추출 (집계용)."""
     return func.coalesce(
         cast(_json_text_expr('schedule', 'as_visit', 'date', dialect_name=dialect_name), String),
@@ -229,7 +229,7 @@ def _as_availability_time_expr(*, dialect_name: str = '') -> ColumnElement[str]:
     ))
 
 
-def _as_billing_type_expr(*, dialect_name: str = '') -> ColumnElement[str]:
+def as_billing_type_expr(*, dialect_name: str = '') -> ColumnElement[str]:
     """structured_data.shipment.as_billing.type 추출(기본 'free', 소문자).
 
     Args:
@@ -244,11 +244,11 @@ def _as_billing_type_expr(*, dialect_name: str = '') -> ColumnElement[str]:
     ))
 
 
-def _as_billing_confirmed_expr(*, dialect_name: str = '') -> ColumnElement[str]:
+def as_billing_confirmed_expr(*, dialect_name: str = '') -> ColumnElement[str]:
     """structured_data.shipment.as_billing.confirmed 추출(기본 'false', 소문자).
 
     dialect마다 JSON boolean 표현이 다르므로(postgres 'true' / sqlite 1) 값 비교는
-    `_sales_delivery_true_filter`(true/1/yes 집합)로 하고 여기서는 문자열만 낸다.
+    `sales_delivery_true_filter`(true/1/yes 집합)로 하고 여기서는 문자열만 낸다.
 
     Args:
         dialect_name: DB dialect 이름('postgresql'/'sqlite'/기타).
@@ -262,7 +262,7 @@ def _as_billing_confirmed_expr(*, dialect_name: str = '') -> ColumnElement[str]:
     ))
 
 
-def _has_text_value(expr):
+def has_text_value(expr):
     """빈 문자열이 아닌 값 판정용 SQL 식."""
     return func.trim(func.coalesce(cast(expr, String), '')) != ''
 
@@ -295,7 +295,7 @@ def erp_as_status_filter_condition(status_filter):
     return Order.as_axis_status == axis_value if axis_value else None
 
 
-def _erp_as_incomplete_condition():
+def erp_as_incomplete_condition():
     """AS 미완료 탭 공통 조건.
 
     AS 상태 칸(``as_axis_status``)을 본다. ``status`` 로 고르면 일괄 완료처리처럼 다른 곳에서

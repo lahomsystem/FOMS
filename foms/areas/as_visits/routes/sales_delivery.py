@@ -6,15 +6,15 @@ from typing import Any, Dict, Optional, Tuple
 from flask import jsonify, request, session
 from sqlalchemy.orm import Session
 
-from foms.areas.as_visits.routes.answers import _as_error_response, _load_active_order, _run_sd_mutation
+from foms.areas.as_visits.routes.answers import as_error_response, load_active_order, run_sd_mutation
 from foms.areas.as_visits.routes.sales_delivery_plan import (
-    _SALES_DELIVERY_ACTION_LABELS,
+    SALES_DELIVERY_ACTION_LABELS,
     DeliveryPlan,
-    _plan_sales_delivery,
+    plan_sales_delivery,
 )
 from foms.areas.as_visits.schemas.policies import POLICY_AS_SALES_DELIVERY
-from foms.areas.as_visits.service.sales_delivery import _apply_sales_delivery
-from foms.areas.as_visits.service.save import _audit_as, _invalidate_shipment_asrec_caches
+from foms.areas.as_visits.service.sales_delivery import apply_sales_delivery
+from foms.areas.as_visits.service.save import audit_as, invalidate_shipment_asrec_caches
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_permissions import erp_edit_required
@@ -86,7 +86,7 @@ def _save_delivery(
     def _apply(sd: Dict[str, Any], _order: Order) -> None:
         """잠긴 sd 에 액션을 적용하고 응답 조립용 사본을 붙든다."""
         captured["sd"] = sd
-        _apply_sales_delivery(
+        apply_sales_delivery(
             sd, action=plan.action, ref_order_id=plan.ref_order_id, ref_date=plan.ref_date,
             ref_manager=plan.ref_manager, ref_current_date=plan.ref_current_date,
             user_id=user_id, user_name=(user.name if user else ""),
@@ -94,7 +94,7 @@ def _save_delivery(
             tracking_no=_sales_delivery_text(data.get("tracking_no")))
 
     try:
-        _run_sd_mutation(
+        run_sd_mutation(
             db, order_id=order_id, actor_user_id=user_id,
             policy_id=POLICY_AS_SALES_DELIVERY, command_id="AS_SALES_DELIVERY", body=data,
             apply=_apply,
@@ -104,7 +104,7 @@ def _save_delivery(
         # "눌렀는데 안 됐다" 로만 보고되어 재현 근거가 사라진다.
         logger.warning("[AS-SD] sales-delivery mutation failed (order=%s, action=%s)",
                        order_id, plan.action, exc_info=True)
-        return {}, _as_error_response(db, exc)
+        return {}, as_error_response(db, exc)
     return captured, None
 
 
@@ -125,11 +125,11 @@ def api_as_sales_delivery(order_id: int):
         409 링크 없음·무결성.
     """
     db = get_db()
-    order, err = _load_active_order(db, order_id)
+    order, err = load_active_order(db, order_id)
     if err:
         return err
     data = request.get_json(silent=True) or {}
-    plan, plan_err = _plan_sales_delivery(db, order, data)
+    plan, plan_err = plan_sales_delivery(db, order, data)
     if plan_err:
         return plan_err
     if _changes_nothing(plan):
@@ -138,10 +138,10 @@ def api_as_sales_delivery(order_id: int):
     saved, save_err = _save_delivery(db, order_id, plan, data, user_id)
     if save_err:
         return save_err
-    _audit_as(order, "AS_SALES_DELIVERY_CHANGED", user_id,
-              note=_SALES_DELIVERY_ACTION_LABELS[plan.action],
+    audit_as(order, "AS_SALES_DELIVERY_CHANGED", user_id,
+              note=SALES_DELIVERY_ACTION_LABELS[plan.action],
               extra={"delivery_action": plan.action, "ref_order_id": plan.ref_order_id, "ref_date": plan.ref_date})
     payload = _sales_delivery_payload(saved["sd"], plan.ref_current_date)  # commit 앞 조립
     db.commit()
-    _invalidate_shipment_asrec_caches("api_as_sales_delivery", record_only=True, shipment=True)
+    invalidate_shipment_asrec_caches("api_as_sales_delivery", record_only=True, shipment=True)
     return jsonify(payload)

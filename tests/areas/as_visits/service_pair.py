@@ -13,6 +13,7 @@ from foms.services.orders import as_cycle_cancel as old_cancel
 from foms.services.orders import as_cycle_service as old_cycle
 from foms.services.orders.as_cycle_service import ASCycleError
 from foms.services.orders.revision import RevisionError
+from tests.support.as_visits_paths import name_in
 from tests.areas.as_visits.register_pair import Side, Step, new_run
 
 #: 명령을 누른 때.
@@ -46,7 +47,7 @@ def act(name: str, **given: Any) -> Step:
         old, new = PLACES[name]
         module = new if side.run is new_run else old
         for place in (old_cycle, cycle_register, cycle_steps):
-            side.patch.setattr(place, "_today_str", lambda: "2026-04-08")
+            side.patch.setattr(place, name_in(place, "_today_str"), lambda: "2026-04-08")
         values = {"order_id": 1, "actor_user_id": 1, "scope_hash": f"scope-{name}", "request_hash": "asked",
                   "now": AT, **given}
         with side.app.app_context():

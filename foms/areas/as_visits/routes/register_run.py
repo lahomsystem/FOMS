@@ -11,10 +11,10 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.api.erp_orders_structured import _finalize_draft_state
 from foms.areas.as_visits.routes.answers import (
-    _as_error_response,
-    _idempotency_key,
-    _load_active_order,
-    _run_sd_mutation,
+    as_error_response,
+    read_idempotency_key,
+    load_active_order,
+    run_sd_mutation,
 )
 from foms.areas.as_visits.routes.register_answer import register_answer
 from foms.areas.as_visits.schemas.policies import POLICY_AS_REREGISTER
@@ -22,14 +22,14 @@ from foms.areas.as_visits.schemas.register import RegisterJob, RegisterOptions, 
 from foms.areas.as_visits.service.assignees import last_assigned_names
 from foms.areas.as_visits.service.content import sanitize_as_content_html
 from foms.areas.as_visits.service.cycle_register import register_as_cycle
-from foms.areas.as_visits.service.log_edit import _clean_as_log_text, _guard_as_log_raw_size
-from foms.areas.as_visits.service.receipts import _request_hash, _scope_hash
+from foms.areas.as_visits.service.log_edit import clean_as_log_text, guard_as_log_raw_size
+from foms.areas.as_visits.service.receipts import hash_request, hash_scope
 from foms.areas.as_visits.service.register_records import write_again, write_new_cycle
 from foms.areas.as_visits.service.register_values import ShippingDateError, read_values
 from foms.areas.as_visits.service.save import (
-    _audit_as,
-    _invalidate_drawing_dashboards,
-    _invalidate_shipment_asrec_caches,
+    audit_as,
+    invalidate_drawing_dashboards,
+    invalidate_shipment_asrec_caches,
 )
 from foms.areas.as_visits.service.status import AS_IN_PROGRESS, AS_RECEIVED, current_cycle, cycle_status
 from foms.core.auth import get_user_by_id
@@ -50,7 +50,7 @@ from foms.services.shipment.item_workers import order_names
 from models import Order
 
 
-def _undo_before(order_id, data, construction):
+def undo_snapshot(order_id, data, construction):
     """시공 탭에서 한 접수면 [AS 접수 취소]에 쓸 앞 값을 떠 둔다. 반환 ``(order, before)`` 또는 ``(None, None)``."""
     if not construction and data.get("source_screen") != "erp_construction_dashboard":
         return None, None
@@ -104,7 +104,7 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         Flask 응답. 주소 함수가 그대로 돌려준다.
     """
     db = get_db()
-    order, err = _load_active_order(db, order_id)
+    order, err = load_active_order(db, order_id)
     if err:
         return err
     as_stage = is_as_drawing_stage(order)
@@ -124,7 +124,7 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
     try:
         _save(job, outcome, data)
     except Exception as exc:  # noqa: BLE001 — 접수 규칙에 어긋나면 409, 그 밖은 500 으로 나눠 답한다
-        return _as_error_response(db, exc)
+        return as_error_response(db, exc)
     _finish(job, outcome, old_sd)
     return register_answer(job, outcome, draft_cleared=draft_cleared)
 
@@ -141,9 +141,9 @@ def _read_request(data: Dict[str, Any]) -> Tuple[Optional[RegisterValues], Optio
 
 def _read_content(raw: Any) -> str:
     """접수 내용을 거른다. 빈 내용은 받고, 있으면 다른 AS 기록과 같은 길이 제한을 지킨다."""
-    _guard_as_log_raw_size(raw)  # 너무 큰 글은 태그를 읽기 전에 막는다
+    guard_as_log_raw_size(raw)  # 너무 큰 글은 태그를 읽기 전에 막는다
     as_content = sanitize_as_content_html(raw)
-    return _clean_as_log_text(as_content) if as_content else as_content
+    return clean_as_log_text(as_content) if as_content else as_content
 
 
 def _settle_draft(order: Order, now: datetime.datetime, old_sd: Dict[str, Any]) -> bool:
@@ -169,7 +169,7 @@ def _how_to_register(order: Order, values: RegisterValues, today: str) -> Dict[s
 def _save(job: RegisterJob, outcome: RegisterOutcome, data: Dict[str, Any]) -> None:
     """주문을 잠그고 접수를 저장한다. 열린 건이 있으면 그 건을 고치고, 없으면 새 건을 만든다."""
     if job.reregistering:
-        _run_sd_mutation(
+        run_sd_mutation(
             job.db, order_id=job.order_id, actor_user_id=job.user_id, policy_id=POLICY_AS_REREGISTER,
             command_id="AS_REREGISTER", apply=partial(write_again, job, outcome), body=data,
         )
@@ -180,8 +180,8 @@ def _save(job: RegisterJob, outcome: RegisterOutcome, data: Dict[str, Any]) -> N
         shipping_scheduled_date=values.shipping, source_screen=values.source_screen or None,
         received_date=job.today, as_worker_names=values.as_worker_names,
         recurrence=values.recurrence,
-        scope_hash=_scope_hash("AS_REGISTER", job.order_id), request_hash=_request_hash(data),
-        idempotency_key=_idempotency_key(data),
+        scope_hash=hash_scope("AS_REGISTER", job.order_id), request_hash=hash_request(data),
+        idempotency_key=read_idempotency_key(data),
         sd_hook=partial(write_new_cycle, job, outcome),
         keep_workers=job.options.keep_workers,
     )
@@ -190,14 +190,14 @@ def _save(job: RegisterJob, outcome: RegisterOutcome, data: Dict[str, Any]) -> N
 def _finish(job: RegisterJob, outcome: RegisterOutcome, old_sd: Dict[str, Any]) -> None:
     """감사 기록을 남겨 저장을 끝내고, 화면 자료를 새로 읽게 한 뒤 도면팀과 AS 기사에게 알린다."""
     db, order = job.db, job.order
-    _audit_as(order, "AS_RECEIVED", job.user_id, note=f"접수일 {job.received_date}",
+    audit_as(order, "AS_RECEIVED", job.user_id, note=f"접수일 {job.received_date}",
               extra={"received_date": str(job.received_date), "change_set": job.change_set_id})
     opened_round, drawing_notices = _tell_drawing_team(job, outcome)
     db.commit()
     enqueue_as_drawing_push(db, drawing_notices)   # 도면 담당의 폰에는 저장이 끝난 뒤에 보낸다
-    _invalidate_shipment_asrec_caches("api_as_register")
+    invalidate_shipment_asrec_caches("api_as_register")
     if opened_round is not None:
-        _invalidate_drawing_dashboards()
+        invalidate_drawing_dashboards()
     db.refresh(order)
     picked = job.values.as_worker_names if outcome.new_cycle and not job.options.keep_workers else []
     notify_installer_assigned(db, order, _names_to_notify(old_sd, order.structured_data or {}, picked),

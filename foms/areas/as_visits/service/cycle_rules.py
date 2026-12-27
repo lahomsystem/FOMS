@@ -22,10 +22,10 @@ from models import Order, User
 CLASSIFICATION_FIELDS = ("as_pending", "as_blueprint", "sales_delivery")
 
 # 본문 길이 계약(§2.2.1 AS registry).
-_MAX_CONTENT = 5000
-_MAX_REASON = 500
-_MAX_DESCRIPTION = 5000
-_MAX_NOTE = 5000
+MAX_CONTENT = 5000
+MAX_REASON = 500
+MAX_DESCRIPTION = 5000
+MAX_NOTE = 5000
 
 # 같은 요청을 두 번 처리하지 않게 가르는 정책 이름. 저장된 기록과 이어지므로 글자를 바꾸지 않는다.
 POLICY_AS_REGISTER = "STATE_AS_REGISTER"
@@ -39,7 +39,7 @@ POLICY_AS_CANCEL = "STATE_AS_CANCEL"
 
 # 레거시로 workflow.stage 에 박힌 AS overlay. 본공정이 이미 오염된 주문만 overlay 와
 # 동기화하고, CS/COMPLETED 같은 깨끗한 main 은 건드리지 않는다.
-_AS_STAGE_OVERLAY = frozenset({"AS_RECEIVED", "AS", "AS_COMPLETED"})
+AS_STAGE_OVERLAY = frozenset({"AS_RECEIVED", "AS", "AS_COMPLETED"})
 
 #: 새 건 접수가 덮기 전 값을 남기는 자리(cycle 아래). 접수 취소가 이 값으로 되돌린다.
 PRE_REGISTER_KEY = "pre_register"
@@ -51,7 +51,7 @@ SALES_DELIVERY_KEYS = (_SALES_DELIVERY_LINK_PATH[-1], _SALES_DELIVERY_METHOD_KEY
 # --------------------------------------------------------------------------- #
 # 순수 cycle 헬퍼(DB 무관 — read projection / immutable core / append history)
 # --------------------------------------------------------------------------- #
-def _lifecycle(sd: Dict[str, Any]) -> Dict[str, Any]:
+def lifecycle_of(sd: Dict[str, Any]) -> Dict[str, Any]:
     """``as_lifecycle`` 블록을 dict 로 보장해 돌려준다(없으면 생성)."""
     lifecycle = sd.get("as_lifecycle")
     if not isinstance(lifecycle, dict):
@@ -62,7 +62,7 @@ def _lifecycle(sd: Dict[str, Any]) -> Dict[str, Any]:
     return lifecycle
 
 
-def _append_transition(
+def append_transition(
     cycle: Dict[str, Any], *, command: str, from_status: str, to_status: str,
     payload: Dict[str, Any], actor_user_id: int, now: datetime.datetime,
 ) -> None:
@@ -125,7 +125,7 @@ def project_current_as_cycle(order: Order) -> Optional[Dict[str, Any]]:
 # --------------------------------------------------------------------------- #
 # 검증 헬퍼
 # --------------------------------------------------------------------------- #
-def _require_text(value: Any, *, field: str, min_len: int, max_len: int) -> str:
+def require_text(value: Any, *, field: str, min_len: int, max_len: int) -> str:
     """문자열 길이 계약을 검증하고 trim 된 값을 돌려준다(위반 시 :class:`ASCycleError`)."""
     text = str(value or "").strip()
     if len(text) < min_len:
@@ -135,7 +135,7 @@ def _require_text(value: Any, *, field: str, min_len: int, max_len: int) -> str:
     return text
 
 
-def _require_iso_date(value: Any, *, field: str) -> str:
+def require_iso_date(value: Any, *, field: str) -> str:
     """``YYYY-MM-DD`` ISO 날짜를 검증하고 원문을 돌려준다(위반 시 :class:`ASCycleError`)."""
     text = str(value or "").strip()
     try:
@@ -145,7 +145,7 @@ def _require_iso_date(value: Any, *, field: str) -> str:
     return text
 
 
-def _optional_visit_time(value: Any) -> Optional[str]:
+def optional_visit_time(value: Any) -> Optional[str]:
     """``HH:MM`` 방문 시각(생략/빈 값이면 None). 위반 시 :class:`ASCycleError`."""
     text = str(value or "").strip()
     if not text:
@@ -160,7 +160,7 @@ def _optional_visit_time(value: Any) -> Optional[str]:
 # --------------------------------------------------------------------------- #
 # projection / lookup 보조
 # --------------------------------------------------------------------------- #
-def _require_open_cycle(
+def require_open_cycle(
     sd: Dict[str, Any], cycle_id: Optional[str], *, allow: Any
 ) -> Dict[str, Any]:
     """current cycle 을 돌려주되, 지정 cycle_id 불일치나 허용 상태 밖이면 거부(409)."""
@@ -176,7 +176,7 @@ def _require_open_cycle(
     return cycle
 
 
-def _apply_visit_projection(
+def apply_visit_projection(
     sd: Dict[str, Any], order: Order, visit_date: Optional[str], visit_time: Optional[str]
 ) -> None:
     """방문 날짜/시각을 legacy read projection(schedule.as_visit)으로 투영한다.
@@ -194,7 +194,7 @@ def _apply_visit_projection(
     schedule["as_visit"] = as_visit
 
 
-def _apply_classification_projection(sd: Dict[str, Any], cycle: Dict[str, Any]) -> None:
+def apply_classification_projection(sd: Dict[str, Any], cycle: Dict[str, Any]) -> None:
     """cycle classification 을 shipment read projection(filter tab)으로 투영한다."""
     shipment = sd.setdefault("shipment", {})
     classification = cycle.get("classification") or {}
@@ -202,13 +202,13 @@ def _apply_classification_projection(sd: Dict[str, Any], cycle: Dict[str, Any]) 
         shipment[field] = bool(classification.get(field))
 
 
-def _text_or_none(value: Any) -> Optional[str]:
+def text_or_none(value: Any) -> Optional[str]:
     """JSON 에 남길 평면 칸 값 — 빈 값은 None, 그 밖은 글자."""
     text = str(value).strip() if value is not None else ""
     return text or None
 
 
-def _user_name(session: Session, user_id: Optional[int]) -> str:
+def staff_name(session: Session, user_id: Optional[int]) -> str:
     """사람 이름(없으면 빈 글) — 차수에 접수한 사람 이름을 봉인할 때 쓴다."""
     if not user_id:
         return ""
@@ -216,7 +216,7 @@ def _user_name(session: Session, user_id: Optional[int]) -> str:
     return str(getattr(user, "name", "") or "")
 
 
-def _pre_register_sd_values(sd: Dict[str, Any]) -> Dict[str, Any]:
+def pre_register_sd_values(sd: Dict[str, Any]) -> Dict[str, Any]:
     """새 건 접수가 덮기 전의 주문당 한 칸 값(비용 판정 · 전달 배정) — 접수 취소가 이 값으로 되돌린다.
 
     부수 기록이 비용 판정을 다시 심고 다음 접수가 옛 전달 배정을 물려받으므로, 건을 발급한 직후에 남긴다.
@@ -229,7 +229,7 @@ def _pre_register_sd_values(sd: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _today_str() -> str:
+def today_str() -> str:
     """오늘(KST) ``YYYY-MM-DD`` 문자열. get_today_kst 는 date 반환(.date() 금지)."""
 
     return get_today_kst().strftime("%Y-%m-%d")

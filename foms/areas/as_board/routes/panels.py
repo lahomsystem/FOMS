@@ -6,7 +6,7 @@ from typing import Any
 
 from flask import abort, g, render_template, request
 
-from foms.areas.as_board.queries.attachments import _as_attachments_by_log_id
+from foms.areas.as_board.queries.attachments import as_attachments_by_log_id
 from foms.areas.as_board.queries.page_orders import find_board_order
 from foms.areas.as_board.service.round_chart import build_as_round_chart_view
 from foms.areas.as_board.service.rows import apply_as_dashboard_row_display_fields
@@ -29,7 +29,7 @@ def _open_order(order_id: int) -> tuple[Any, Any]:
     apply_as_dashboard_row_display_fields([order], db, mobile_v2_active=False, viewer=current_user)
     order.as_round_chart_view = build_as_round_chart_view(
         order.structured_data,
-        attachments_by_log_id=_as_attachments_by_log_id(db, order.id),
+        attachments_by_log_id=as_attachments_by_log_id(db, order.id),
     )
     return order, current_user
 

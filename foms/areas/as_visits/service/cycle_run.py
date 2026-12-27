@@ -13,9 +13,9 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.areas.as_visits.service.axis import read_as_status
 from foms.areas.as_visits.service.cycle_rules import (
     CLASSIFICATION_FIELDS,
-    _AS_STAGE_OVERLAY,
-    _append_transition,
-    _lifecycle,
+    AS_STAGE_OVERLAY,
+    append_transition,
+    lifecycle_of,
 )
 from foms.areas.as_visits.service.log import append_system_log
 from foms.areas.as_visits.service.status import (
@@ -66,7 +66,7 @@ def _open_legacy_bridge_cycle(
     status = read_as_status(order)
     if status not in (AS_RECEIVED, AS_IN_PROGRESS, AS_COMPLETED):
         return False
-    lifecycle = _lifecycle(sd)
+    lifecycle = lifecycle_of(sd)
     if lifecycle["cycles"]:
         # 과거 cycle 은 있는데 current 가 없다 = canonical 로 정상 종결된 주문. 레거시 아님.
         return False
@@ -77,7 +77,7 @@ def _open_legacy_bridge_cycle(
         "initial_shipping_date": None, "origin": LEGACY_BRIDGE_ORIGIN,
         "classification": {f: False for f in CLASSIFICATION_FIELDS}, "transitions": [],
     }
-    _append_transition(
+    append_transition(
         cycle, command="AS_LEGACY_BRIDGE", from_status=AS_NONE, to_status=status,
         payload={
             "origin": LEGACY_BRIDGE_ORIGIN,
@@ -113,7 +113,7 @@ def _reproject_and_sync(order: Order, sd: Dict[str, Any]) -> None:
         # 완료 전이는 stage 를 쓰지 않는다(test_field_update_as_completed_date).
         if (
             projection in ("AS_RECEIVED", "AS")
-            and stage in _AS_STAGE_OVERLAY
+            and stage in AS_STAGE_OVERLAY
             and stage != projection
         ):
             workflow["stage"] = projection
@@ -142,7 +142,7 @@ def restore_status_after_as_cancel(
     """
     prior = prior if isinstance(prior, dict) else {}
     order.as_axis_status = prior.get("as_axis_status") or None
-    if str(getattr(order, "status", None) or "").strip() not in _AS_STAGE_OVERLAY:
+    if str(getattr(order, "status", None) or "").strip() not in AS_STAGE_OVERLAY:
         return
     prior_status = str(prior.get("status") or "").strip()
     if prior_status:
@@ -158,7 +158,7 @@ def restore_status_after_as_cancel(
     order.status = stage
 
 
-def _run_as_command(
+def run_as_command(
     session: Session, *, order_id: int, actor_user_id: int, policy_id: str,
     event_type: str, apply: Callable[[Dict[str, Any], Order], Dict[str, Any]],
     scope_hash: str, request_hash: str, expected_version: Optional[int] = None,
@@ -213,7 +213,7 @@ def _run_as_command(
 # --------------------------------------------------------------------------- #
 # cycle 스냅샷 봉인 / 신규 cycle 발급
 # --------------------------------------------------------------------------- #
-def _seal_billing_snapshot(sd: Dict[str, Any], cycle: Optional[Dict[str, Any]]) -> None:
+def seal_billing_snapshot(sd: Dict[str, Any], cycle: Optional[Dict[str, Any]]) -> None:
     """cycle 에 그 시점 ``shipment['as_billing']`` **깊은 복사본**을 봉인한다.
 
     ``as_billing`` 은 shipment 하위 **주문당 1슬롯**이라 다음 AS 건이 값을 갈아끼우면

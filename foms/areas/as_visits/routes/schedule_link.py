@@ -7,18 +7,18 @@ from flask import jsonify, request, session
 from sqlalchemy.orm import Session
 
 from foms.areas.as_visits.queries.orders import find_order
-from foms.areas.as_visits.routes.answers import _as_error_response, _load_active_order, _run_sd_mutation
+from foms.areas.as_visits.routes.answers import as_error_response, load_active_order, run_sd_mutation
 from foms.areas.as_visits.routes.schedule_link_plan import (
-    _LINK_ERROR_TEXT,
-    _SCHEDULE_LINK_ACTION_LABELS,
-    _apply_schedule_link,
-    _link_response_for_order,
-    _plan_schedule_link,
-    _safe_int,
-    _schedule_link_payload,
+    LINK_ERROR_TEXT,
+    SCHEDULE_LINK_ACTION_LABELS,
+    apply_schedule_link,
+    link_response_for_order,
+    plan_schedule_link,
+    safe_int,
+    schedule_link_payload,
 )
 from foms.areas.as_visits.schemas.policies import POLICY_AS_SCHEDULE_LINK
-from foms.areas.as_visits.service.save import _audit_as, _invalidate_shipment_asrec_caches
+from foms.areas.as_visits.service.save import audit_as, invalidate_shipment_asrec_caches
 from foms.areas.as_visits.service.schedule_link import SOURCE_SHIPMENT, read_as_visit_date
 from foms.core.auth import login_required
 from foms.core.db import get_db
@@ -53,7 +53,7 @@ def _schedule_link_via_shipment_apply(db: Session, order: Order, ref_id: int, re
     except ASRecommendationError as err:
         body: Dict[str, Any] = {
             "success": False, "code": err.error_code,
-            "message": _LINK_ERROR_TEXT.get(err.error_code, str(err)),
+            "message": LINK_ERROR_TEXT.get(err.error_code, str(err)),
         }
         if err.error_code == "AS_VISIT_CONFLICT":
             body["existing_visit_date"] = read_as_visit_date(order.structured_data)
@@ -62,12 +62,12 @@ def _schedule_link_via_shipment_apply(db: Session, order: Order, ref_id: int, re
         return jsonify(body), err.status_code
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
         logger.warning("[AS-LINK] 기준 일정 매칭 실패 as=%s ship=%s", order.id, ref_id, exc_info=True)
-        return _as_error_response(db, exc)
-    _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["link"],
+        return as_error_response(db, exc)
+    audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=SCHEDULE_LINK_ACTION_LABELS["link"],
               extra={"link_action": "link", "ref_order_id": ref_id, "ref_date": ref_date})
     db.commit()
     _detach_previous_shipment_link(db, order, previous, ref_id, user_id)
-    return jsonify(_link_response_for_order(order, action="link"))
+    return jsonify(link_response_for_order(order, action="link"))
 
 
 def _detach_previous_shipment_link(db: Session, order: Order, previous: Optional[Dict[str, Any]],
@@ -76,7 +76,7 @@ def _detach_previous_shipment_link(db: Session, order: Order, previous: Optional
 
     새 매칭이 이미 커밋된 뒤라 실패해도 응답은 성공이다 — 옛 기록은 출고 화면 [취소] 단추로도 지울 수 있다.
     """
-    old_ref = _safe_int((previous or {}).get("ref_order_id"))
+    old_ref = safe_int((previous or {}).get("ref_order_id"))
     if not old_ref or old_ref == int(new_ref_id) or (previous or {}).get("source") != SOURCE_SHIPMENT:
         return
     old_ship = find_order(old_ref)
@@ -97,21 +97,21 @@ def _schedule_link_only(db: Session, order: Order, *, action: str, ref_id: Optio
     """AS 주문에 적힌 연결만 고친다([재적용] · [무시] · 연결만 풀기). 방문일 · 담당은 건드리지 않는다."""
     captured: Dict[str, Any] = {}
     try:
-        _run_sd_mutation(
+        run_sd_mutation(
             db, order_id=order.id, actor_user_id=user_id,
             policy_id=POLICY_AS_SCHEDULE_LINK, command_id="AS_SCHEDULE_LINK", body=data,
-            apply=lambda sd, _order: captured.update(_apply_schedule_link(
+            apply=lambda sd, _order: captured.update(apply_schedule_link(
                 sd, action=action, ref_date=ref_date)),
         )
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
         if action == "unlink":
             logger.warning("[AS-LINK] 연결만 해제 실패 as=%s", order.id, exc_info=True)
-        return _as_error_response(db, exc)
-    _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS[action],
+        return as_error_response(db, exc)
+    audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=SCHEDULE_LINK_ACTION_LABELS[action],
               extra={"link_action": action, "ref_order_id": ref_id, "ref_date": ref_date})
     db.commit()
-    _invalidate_shipment_asrec_caches("api_as_schedule_link", record_only=True)
-    payload = _schedule_link_payload(
+    invalidate_shipment_asrec_caches("api_as_schedule_link", record_only=True)
+    payload = schedule_link_payload(
         action=action, link=captured["link"], cleared=captured["cleared"],
         ref_date=ref_date, as_visit_date=captured["as_visit_date"])
     if action == "unlink":
@@ -132,7 +132,7 @@ def _schedule_unlink(db: Session, order: Order, existing: Dict[str, Any], data: 
     * 그 뒤 손으로 방문일 · 담당을 바꿨으면(409) 방문일은 두고 연결만 풀며 안내 문구를 돌려준다.
     * 옛 가까운 일정 연결(snapshot 없음)은 지금처럼 연결만 푼다.
     """
-    ref_id = _safe_int(existing.get("ref_order_id"))
+    ref_id = safe_int(existing.get("ref_order_id"))
     ship = find_order(ref_id) if ref_id else None
     if (ship is None or existing.get("source") != SOURCE_SHIPMENT
             or not has_as_recommendation_snapshot(ship, order.id)):
@@ -148,14 +148,14 @@ def _schedule_unlink(db: Session, order: Order, existing: Dict[str, Any], data: 
         return jsonify({"success": False, "code": err.error_code, "message": str(err)}), err.status_code
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
         logger.warning("[AS-LINK] 매칭 해제 실패 as=%s ship=%s", order.id, ref_id, exc_info=True)
-        return _as_error_response(db, exc)
-    _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["unlink"],
+        return as_error_response(db, exc)
+    audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=SCHEDULE_LINK_ACTION_LABELS["unlink"],
               extra={"link_action": "unlink", "ref_order_id": ref_id, "ref_date": None})
     db.commit()
     if not result["restored"]:
-        return jsonify(_link_response_for_order(
+        return jsonify(link_response_for_order(
             order, action="unlink", restored=False, message=result["message"]))
-    payload = _link_response_for_order(order, action="unlink", restored=True)
+    payload = link_response_for_order(order, action="unlink", restored=True)
     payload["cleared"] = True
     return jsonify(payload)
 
@@ -182,11 +182,11 @@ def api_as_schedule_link(order_id: int):
         400 검증 실패 / 404 기준 주문 없음·삭제됨 / 409 링크 없음·무결성·방문일 충돌.
     """
     db = get_db()
-    order, err = _load_active_order(db, order_id)
+    order, err = load_active_order(db, order_id)
     if err:
         return err
     data = request.get_json(silent=True) or {}
-    plan, plan_err = _plan_schedule_link(db, order, data)
+    plan, plan_err = plan_schedule_link(db, order, data)
     if plan_err:
         return plan_err
     action, ref_id, ref_date, existing = plan
@@ -198,7 +198,7 @@ def api_as_schedule_link(order_id: int):
         if existing is None:
             # 멱등: 이미 해제된 링크의 재요청에 REV bump·receipt·system 로그를 남기지 않는다
             # (as/log delete 선례 — 무변경에 mutation 을 돌리지 않는다).
-            return jsonify(_schedule_link_payload(
+            return jsonify(schedule_link_payload(
                 action=action, link=None, cleared=False, ref_date=None,
                 as_visit_date=read_as_visit_date(order.structured_data)))
         return _schedule_unlink(db, order, existing, data, user_id)

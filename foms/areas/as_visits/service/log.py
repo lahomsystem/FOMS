@@ -16,7 +16,7 @@ AS_LOG_TYPES = frozenset({
     "plan", "verdict", "completion", "production",
 })
 
-# 회차로 바꾸면서 더는 받지 않는 유형. _TYPE_LABELS 는 남긴다 — 기존 기록의 배지는
+# 회차로 바꾸면서 더는 받지 않는 유형. TYPE_LABELS 는 남긴다 — 기존 기록의 배지는
 # 계속 렌더돼야 한다. 조용히 memo 로 강등하면 구 클라이언트 입력이 무경고로 유형을
 # 잃으므로 coerce 가 명시적으로 거부한다(라우트에서 400).
 _RETIRED_CLIENT_TYPES = frozenset({"action", "schedule"})
@@ -38,7 +38,7 @@ AS_VERDICT_LABELS = {AS_VERDICT_RESOLVED: "완결", AS_VERDICT_UNRESOLVED: "미�
 # (표시상 `&l` 같은 잔여) escape 는 이미 끝난 뒤라 주입 경로가 되지는 않는다.
 AS_LOG_TEXT_MAX = 10000
 
-_TYPE_LABELS = {
+TYPE_LABELS = {
     "reception": "접수", "call": "통화", "action": "방문/조치",
     "material": "자재", "schedule": "일정", "memo": "메모", "system": "시스템",
     "plan": "방안", "verdict": "판정", "completion": "AS 완료", "production": "생산",
@@ -121,7 +121,7 @@ def build_as_log_entry(
     return entry
 
 
-def _legacy_entries_from_content(
+def legacy_entries_from_content(
     shipment: dict,
     sanitized: tuple[str | None, str | None] | None = None,
 ) -> list[dict]:
@@ -171,7 +171,7 @@ def migrate_legacy_into_log(sd: dict) -> bool:
     existing = shipment.get("as_log")
     if isinstance(existing, list) and existing:
         return False
-    seeded = _legacy_entries_from_content(shipment)
+    seeded = legacy_entries_from_content(shipment)
     shipment["as_log"] = seeded
     return bool(seeded)
 

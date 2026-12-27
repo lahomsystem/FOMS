@@ -28,7 +28,7 @@ _SUMMARY_MAX = 25
 _ROUND_ENTRY_LIMIT = 60
 
 
-def _preview_text(raw: Any, *, limit: int = _PREVIEW_MAX) -> str:
+def preview_text(raw: Any, *, limit: int = _PREVIEW_MAX) -> str:
     """sanitize 완료 HTML → 개행 접은 1줄 plain text, limit 초과는 말줄임."""
     text = as_content_html_to_text(raw, already_sanitized=True).replace("\n", " ").strip()
     if len(text) > limit:
@@ -36,7 +36,7 @@ def _preview_text(raw: Any, *, limit: int = _PREVIEW_MAX) -> str:
     return text
 
 
-def _classify_system_entry(text: str) -> str:
+def classify_system_entry(text: str) -> str:
     """system 문구를 상태 카드 필드로 분류. 방문일/가능시간/비용 외는 'other'."""
     stripped = (text or "").strip()
     if stripped.startswith(_VISIT_PREFIXES):
@@ -48,13 +48,13 @@ def _classify_system_entry(text: str) -> str:
     return "other"
 
 
-def _short_md(value: Any) -> str:
+def short_md(value: Any) -> str:
     """'YYYY-MM-DD' → 'M/D'(0 패딩 없음). 파싱 실패면 빈 문자열."""
     parsed = parse_iso_date(value)
     return f"{parsed.month}/{parsed.day}" if parsed else ""
 
 
-def _dday_fields(visit_date: Any, today: datetime.date) -> dict[str, Any]:
+def dday_fields(visit_date: Any, today: datetime.date) -> dict[str, Any]:
     """방문일 D-day 파생(dday·label·overdue). 미설정이면 전부 공값."""
     visit = parse_iso_date(visit_date)
     if visit is None:
@@ -69,13 +69,13 @@ def _dday_fields(visit_date: Any, today: datetime.date) -> dict[str, Any]:
     return {"dday": dday, "dday_label": label, "overdue": dday < 0}
 
 
-def _entry_round(entry: dict) -> int:
+def entry_round(entry: dict) -> int:
     """항목 소속 회차. round 없는 구항목은 1회차다."""
     raw = entry.get("round")
     return raw if isinstance(raw, int) and raw >= 1 else 1
 
 
-def _entry_cycle(entry: dict) -> str:
+def entry_cycle(entry: dict) -> str:
     """항목 소속 AS 건(cycle) 표식. 스탬프 전 구항목은 ``''``(= 분류 안 됨).
 
     **시각으로 추정하지 않는다**: 표식 없는 옛 기록을 날짜로 어느 건에
@@ -86,7 +86,7 @@ def _entry_cycle(entry: dict) -> str:
     return str(raw) if raw else ""
 
 
-def _absorb_cycle_key(sd: dict) -> str:
+def absorb_cycle_key(sd: dict) -> str:
     """표식 없는 옛 기록을 귀속시킬 **유일해** 건 표식. 조건 미충족이면 ``''``.
 
     건이 **정확히 1개**뿐이고 그게 현재 건이면, 표식 없는 기록이 속할 수 있는 건은 그
@@ -95,7 +95,7 @@ def _absorb_cycle_key(sd: dict) -> str:
     '예전 기록' 블록으로 쪼개져, 같은 회차 번호가 화면에 두 번 뜬다.
 
     건이 2개 이상이면 어느 건인지 알 수 없으므로 ``''`` 를 돌려 '예전 기록' 블록에 남긴다
-    (완료 뒤 늦게 달린 기록을 엉뚱한 건에 끼워 넣지 않는다 — ``_entry_cycle`` 참조).
+    (완료 뒤 늦게 달린 기록을 엉뚱한 건에 끼워 넣지 않는다 — ``entry_cycle`` 참조).
 
     Args:
         sd: 주문 structured_data.
@@ -113,7 +113,7 @@ def _absorb_cycle_key(sd: dict) -> str:
     return only if only and only == str(lifecycle.get("current_cycle_id") or "") else ""
 
 
-def _scoped(bucket: dict[tuple[str, int], Any], cycle_key: str | None) -> dict[int, Any]:
+def rounds_of_cycle(bucket: dict[tuple[str, int], Any], cycle_key: str | None) -> dict[int, Any]:
     """``(cycle_id, round)`` 버킷에서 한 건 몫만 회차 키로 뽑는다.
 
     ``cycle_key=None`` 은 건 구분 없이 합치는 **기존 동작 보존 경로**다(건 기록이 아예
@@ -164,7 +164,7 @@ def _round_summary(entries: list[dict], visit_md: str) -> str:
     parts: list[str] = []
     if base is not None:
         prefix = "방안: " if base.get("type") == "plan" else ""
-        parts.append(prefix + _preview_text(base.get("text"), limit=_SUMMARY_MAX))
+        parts.append(prefix + preview_text(base.get("text"), limit=_SUMMARY_MAX))
     if visit_md:
         parts.append(f"방문 {visit_md}")
     return " → ".join(parts)
@@ -204,7 +204,7 @@ def _build_slots(
 def _decorated_verdict(entry: dict) -> dict[str, Any]:
     """회차 verdict 표시 dict(decorate 파생 포함) — 템플릿이 그대로 배치."""
     d = decorate_entry(entry)
-    d["reason_preview"] = _preview_text(entry.get("text"), limit=_SUMMARY_MAX)
+    d["reason_preview"] = preview_text(entry.get("text"), limit=_SUMMARY_MAX)
     return d
 
 
@@ -230,7 +230,7 @@ def _build_round(
     # 지금 건이 끝났으면(사무실이든 기사님이든) 판정이 없어도 진행 회차로 그리지 않는다(표시 전용).
     is_open = is_current and verdict is None and not current_completed
     round_visit = _round_visit_date(systems)
-    visit_md = _short_md(round_visit)
+    visit_md = short_md(round_visit)
     return {
         "no": no,
         "open": is_open,
@@ -247,7 +247,7 @@ def _build_round(
     }
 
 
-def _build_rounds(
+def build_rounds(
     *,
     people: dict[int, list[tuple[str, int, dict]]],
     systems: dict[int, list[dict]],

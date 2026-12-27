@@ -24,7 +24,7 @@ from models import Order
 # 여기서는 검증·기준 주문 재조회·mutation 배선만 한다.
 _SCHEDULE_LINK_ACTIONS = ("link", "relink", "ack", "unlink")
 
-_SCHEDULE_LINK_ACTION_LABELS = {
+SCHEDULE_LINK_ACTION_LABELS = {
     "link": "매칭", "relink": "재적용", "ack": "무시", "unlink": "해제",
 }
 
@@ -81,7 +81,7 @@ def _resolve_schedule_link_ref(
         return None, (jsonify({"success": False, "message": str(ve)}), 400)
 
 
-def _plan_schedule_link(db: Session, order: Order, data: Dict[str, Any]):
+def plan_schedule_link(db: Session, order: Order, data: Dict[str, Any]):
     """요청을 검증해 실행 계획을 확정한다(쓰기 전 단계 — 잠금 없이 판단 가능한 것만).
 
     Args:
@@ -106,7 +106,7 @@ def _plan_schedule_link(db: Session, order: Order, data: Dict[str, Any]):
     return (action, resolved[0], resolved[1], existing), None
 
 
-def _apply_schedule_link(
+def apply_schedule_link(
     sd: Dict[str, Any], *, action: str, ref_date: Optional[str], unlink_log: str = "기준 일정 매칭 해제",
 ) -> Dict[str, Any]:
     """잠긴 sd 에 링크 액션(``relink``/``ack``/링크만 해제)을 적용한다(``_run_sd_mutation`` 의 apply 본체).
@@ -142,7 +142,7 @@ def _apply_schedule_link(
     return {"link": read_link(sd), "cleared": cleared, "as_visit_date": read_as_visit_date(sd)}
 
 
-def _schedule_link_payload(
+def schedule_link_payload(
     *, action: str, link: Optional[dict], cleared: bool, ref_date: Optional[str],
     as_visit_date: Optional[str],
 ) -> Dict[str, Any]:
@@ -166,7 +166,7 @@ def _schedule_link_payload(
     return payload
 
 
-_LINK_ERROR_TEXT = {
+LINK_ERROR_TEXT = {
     "INVALID_SHIPMENT": "AS 건이나 삭제된 주문은 기준 일정으로 매칭할 수 없습니다.",
     "NO_SHIP_DATE": "기준 주문에 시공일이 없어 일정을 매칭할 수 없습니다.",
     "NO_AS_CYCLE": "접수된 AS 가 없어 일정을 매칭할 수 없습니다.",
@@ -174,7 +174,7 @@ _LINK_ERROR_TEXT = {
 }
 
 
-def _safe_int(value: object) -> Optional[int]:
+def safe_int(value: object) -> Optional[int]:
     """느슨한 int 변환(실패 시 None)."""
     try:
         return int(value)  # type: ignore[arg-type]
@@ -182,12 +182,12 @@ def _safe_int(value: object) -> Optional[int]:
         return None
 
 
-def _link_response_for_order(order: Order, *, action: str, restored: Optional[bool] = None,
+def link_response_for_order(order: Order, *, action: str, restored: Optional[bool] = None,
                              message: Optional[str] = None) -> Dict[str, Any]:
     """커밋 뒤 AS 주문의 현재 링크 · 방문일로 성공 응답을 만든다(기준일은 링크에 적힌 값)."""
     sd = order.structured_data or {}
     link = read_link(sd)
-    payload = _schedule_link_payload(
+    payload = schedule_link_payload(
         action=action, link=link, cleared=(link is None),
         ref_date=(link or {}).get("ref_date"), as_visit_date=read_as_visit_date(sd))
     if restored is not None:

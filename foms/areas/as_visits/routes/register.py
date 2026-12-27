@@ -6,8 +6,8 @@ from flask import Response, jsonify, make_response, request, session
 
 from foms.api.cs.as_construction_push import is_construction_member, push_as_room_after_register
 from foms.areas.as_visits.queries.orders import find_order
-from foms.areas.as_visits.routes.answers import _load_active_order
-from foms.areas.as_visits.routes.register_run import _undo_before, drawing_request_round, register_as_from_payload
+from foms.areas.as_visits.routes.answers import load_active_order
+from foms.areas.as_visits.routes.register_run import undo_snapshot, drawing_request_round, register_as_from_payload
 from foms.areas.as_visits.service.cycle_register import workers_kept_stage
 from foms.areas.as_visits.service.status import AS_IN_PROGRESS, AS_RECEIVED, current_cycle, cycle_status
 from foms.core.auth import get_user_by_id, login_required
@@ -39,7 +39,7 @@ def api_as_register(order_id):
         return refused
     # 닫은 뒤에 보면 단계가 이미 완료라 시공자 칸이 비고, 시공 기사가 내 주문에서 자기 주문을 못 본다.
     keep_workers = construction and workers_kept_stage(find_order(order_id))
-    undo_order, undo_before = _undo_before(order_id, data, construction)
+    undo_order, undo_before = undo_snapshot(order_id, data, construction)
     office_finish = not construction and data.get("finish_construction") is True
     base_version = _locked_version(order_id)
     closed = (construction or (office_finish and _asks_finish(order_id))) and close_before_as_register(
@@ -86,7 +86,7 @@ def api_as_finish_ask(order_id):
 
     시공팀 접수는 묻지 않아도 늘 시공 끝으로 닫으므로 ``ask`` 가 거짓이다.
     """
-    order, err = _load_active_order(get_db(), order_id)
+    order, err = load_active_order(get_db(), order_id)
     if err:
         return jsonify({"success": False, "data": None, "error": "주문을 찾을 수 없습니다."}), 404
     ask = not is_construction_member(get_user_by_id(session.get("user_id"))) and asks_finish_on_as_register(order)

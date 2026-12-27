@@ -13,14 +13,14 @@ from foms.areas.as_visits.service.cycle_rules import (
     POLICY_AS_CANCEL,
     PRE_REGISTER_KEY,
     SALES_DELIVERY_KEYS,
-    _MAX_REASON,
-    _append_transition,
-    _apply_classification_projection,
-    _apply_visit_projection,
-    _lifecycle,
-    _require_text,
+    MAX_REASON,
+    append_transition,
+    apply_classification_projection,
+    apply_visit_projection,
+    lifecycle_of,
+    require_text,
 )
-from foms.areas.as_visits.service.cycle_run import LEGACY_BRIDGE_ORIGIN, _run_as_command, restore_status_after_as_cancel
+from foms.areas.as_visits.service.cycle_run import LEGACY_BRIDGE_ORIGIN, run_as_command, restore_status_after_as_cancel
 from foms.areas.as_visits.service.log import append_system_log, current_reception_entry
 from foms.areas.as_visits.service.schedule_link import clear_link
 from foms.areas.as_visits.service.status import AS_NONE, AS_RECEIVED, current_cycle, cycle_status
@@ -41,7 +41,7 @@ CANCELLED_CYCLES_KEY = "cancelled_cycles"
 LOG_HIDDEN_REASON = "AS_CANCEL"
 
 #: 취소 사유 길이 한도(API 가 400 으로 먼저 거른다).
-CANCEL_REASON_MAX = _MAX_REASON
+CANCEL_REASON_MAX = MAX_REASON
 NOT_RECEIVED_MESSAGE = "접수 상태인 AS 만 취소할 수 있습니다. 처리 중이거나 완료된 AS 는 취소할 수 없어요."
 DRAWING_OPEN_MESSAGE = "열려 있는 AS 도면 요청이 있어 취소할 수 없습니다. 도면 요청을 먼저 닫아 주세요."
 
@@ -180,10 +180,10 @@ def _restore_shipment_projection(sd: Dict[str, Any], order: Order, cycle: Dict[s
         (reception or {}).get("text") or (prev or {}).get("initial_content") or "")
     # 방문일 칸은 주문당 하나라 취소한 건의 값이다(새 건 접수가 직전 건 방문일을 이미 비웠다).
     clear_link(sd)
-    _apply_visit_projection(sd, order, None, None)
+    apply_visit_projection(sd, order, None, None)
     sd["schedule"]["as_visit"].pop("shipment_recommendation", None)
     if prev is not None:
-        _apply_classification_projection(sd, prev)
+        apply_classification_projection(sd, prev)
     else:
         for field in CLASSIFICATION_FIELDS:
             shipment[field] = False
@@ -217,7 +217,7 @@ class _Back(NamedTuple):
 
 def _way_back(sd: Dict[str, Any], cycle: Dict[str, Any]) -> _Back:
     """그 건을 취소하면 무엇으로 되돌릴지 정한다. 알 길이 없으면 :class:`ASCycleError` 를 낸다."""
-    remaining = [c for c in _lifecycle(sd)["cycles"] if c is not cycle]
+    remaining = [c for c in lifecycle_of(sd)["cycles"] if c is not cycle]
     prev = next((c for c in reversed(remaining) if isinstance(c, dict)), None)
     prior = cycle.get(PRE_REGISTER_KEY) if isinstance(cycle.get(PRE_REGISTER_KEY), dict) else None
     # 접수 전 값도 남은 건도 없는데 앞선 AS 기록이 있다 = 건 기록 없이 끝난 옛 AS — 무엇으로 되돌릴지 모른다.
@@ -231,11 +231,11 @@ def _way_back(sd: Dict[str, Any], cycle: Dict[str, Any]) -> _Back:
 def _put_away(sd: Dict[str, Any], cycle: Dict[str, Any], back: _Back, *, reason: str, actor_user_id: int,
               actor_name: str, now: datetime.datetime) -> None:
     """그 건에 취소를 적어 취소한 건 묶음으로 옮기고, 남은 마지막 건을 지금 건으로 세운다."""
-    _append_transition(cycle, command="AS_CANCEL", from_status=AS_RECEIVED, to_status=AS_NONE,
+    append_transition(cycle, command="AS_CANCEL", from_status=AS_RECEIVED, to_status=AS_NONE,
                        payload={"reason": reason}, actor_user_id=actor_user_id, now=now)
     cycle.update(cancelled_at=now.isoformat(), cancelled_by=actor_user_id,
                  cancelled_by_name=actor_name or "", cancel_reason=reason)
-    lifecycle = _lifecycle(sd)
+    lifecycle = lifecycle_of(sd)
     lifecycle["cycles"] = back.remaining
     cancelled = lifecycle.get(CANCELLED_CYCLES_KEY)
     lifecycle[CANCELLED_CYCLES_KEY] = (cancelled if isinstance(cancelled, list) else []) + [cycle]
@@ -274,7 +274,7 @@ def cancel_as_cycle(
         ASCycleError: 사유 없음 · 취소할 건 없음 · 접수 상태가 아님 · 열린 AS 도면 요청 · 접수 전 상태를 알 수 없음.
     """
     now = now or now_utc_naive()
-    reason_str = _require_text(reason, field="취소 사유", min_len=1, max_len=CANCEL_REASON_MAX)
+    reason_str = require_text(reason, field="취소 사유", min_len=1, max_len=CANCEL_REASON_MAX)
 
     def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
         cycle = _case_to_cancel(sd, cycle_id)
@@ -296,7 +296,7 @@ def cancel_as_cycle(
                 "restored_from": "pre_register" if back.prior is not None else restored_from,
                 "hidden_log_count": hidden, "remaining_cycles": len(back.remaining)}
 
-    return _run_as_command(
+    return run_as_command(
         session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_CANCEL,
         expected_version=expected_version, event_type=EVENT_AS_CANCELLED, apply=_apply,
         scope_hash=scope_hash, request_hash=request_hash, idempotency_key=idempotency_key, now=now,

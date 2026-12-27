@@ -6,7 +6,7 @@ import datetime
 from typing import Any, Dict
 
 from foms.areas.as_visits.schemas.register import RegisterValues
-from foms.areas.as_visits.service.billing import _coerce_billing_amount, _coerce_billing_type
+from foms.areas.as_visits.service.billing import coerce_billing_amount, coerce_billing_type
 from foms.services.shipment.item_workers import clean_names
 
 
@@ -21,8 +21,8 @@ def read_values(data: Dict[str, Any], as_content: str) -> RegisterValues:
         ValueError: 비용 갈래나 금액이 틀렸다.
         ShippingDateError: 상차일이 틀렸다.
     """
-    billing_type = _coerce_billing_type(data.get("billing_type") or "free")
-    billing_amount = _coerce_billing_amount(data.get("amount")) if billing_type == "paid" else None
+    billing_type = coerce_billing_type(data.get("billing_type") or "free")
+    billing_amount = coerce_billing_amount(data.get("amount")) if billing_type == "paid" else None
     shipping = str(data.get("shipping_scheduled_date") or "").strip() or None
     if shipping:
         _check_shipping(shipping)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-from foms.areas.as_board.queries.linked_orders import _batch_load_ref_schedule_snapshot
+from foms.areas.as_board.queries.linked_orders import batch_load_ref_schedule_snapshot
 from foms.areas.as_visits.service.schedule_link import evaluate_drift, read_as_visit_date, read_link
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.datetime_kst import parse_iso_date
@@ -47,7 +47,7 @@ def _viewer_can_read_ref(viewer: Any, ref_id: Any, ref_snapshot: dict[int, dict[
     Args:
         viewer: 화면을 보는 사람(None 이면 못 읽음).
         ref_id: 링크의 기준 주문 id.
-        ref_snapshot: :func:`_batch_load_ref_schedule_snapshot` 결과.
+        ref_snapshot: :func:`batch_load_ref_schedule_snapshot` 결과.
 
     Returns:
         읽을 수 있으면 True.
@@ -58,7 +58,7 @@ def _viewer_can_read_ref(viewer: Any, ref_id: Any, ref_snapshot: dict[int, dict[
     return user_can_read_order(viewer, ref)
 
 
-def _freelancer_ref_reader(viewer: Any) -> Any:
+def freelancer_ref_reader(viewer: Any) -> Any:
     """목록 행이 가리키는 다른 주문(기준 일정 · 전달 배정의 기준 실측 주문)을 거를 판정 함수.
 
     켜진 프리랜서만 거른다 — 프리랜서가 아니면 None(거르지 않음, 직원 · 협력사 화면은 그대로).
@@ -82,13 +82,13 @@ def _freelancer_ref_reader(viewer: Any) -> Any:
     return can_read
 
 
-def _short_md(iso_date: Any) -> str:
+def short_md(iso_date: Any) -> str:
     """'YYYY-MM-DD' → 'M/D'(0 패딩 없음). 파싱 실패/None 이면 빈 문자열."""
     parsed = parse_iso_date(iso_date)
     return f"{parsed.month}/{parsed.day}" if parsed else ""
 
 
-def _ref_label(ref_id: Any, customer_name: Any) -> str:
+def ref_label(ref_id: Any, customer_name: Any) -> str:
     """드리프트 배지의 기준 주문 표시명 — 고객명이 있으면 이름, 없으면 '#id' 폴백.
 
     번호만 보이면("기준 #4348") 어떤 주문인지 알아보려고 눌러서 열어 봐야 한다. 이름이 비어있거나 기준 주문을 못 찾은 경우(고아 링크)엔 이름이 아예 없으므로
@@ -110,11 +110,11 @@ def _evaluate_link_drift(link, ref_snapshot: dict[int, dict[str, Any]], as_visit
 
     목록(행 배지)과 주문 상세(상단 배너)가 같은 판정·같은 표기를 내도록 여기 한 곳만
     거친다 — 기준일 해석(erp_construction_date → scheduled_date)과 삭제 판정은
-    `_batch_load_ref_schedule_snapshot` 이, 상태 판정은 `evaluate_drift` 가 소유한다.
+    `batch_load_ref_schedule_snapshot` 이, 상태 판정은 `evaluate_drift` 가 소유한다.
 
     Args:
         link: `read_link(sd)` 결과(없으면 None → 상태 `none`).
-        ref_snapshot: `_batch_load_ref_schedule_snapshot` 결과(해당 ref 가 없어도 됨).
+        ref_snapshot: `batch_load_ref_schedule_snapshot` 결과(해당 ref 가 없어도 됨).
         as_visit_date: 이 AS 건의 현재 방문일(Da).
 
     Returns:
@@ -131,9 +131,9 @@ def _evaluate_link_drift(link, ref_snapshot: dict[int, dict[str, Any]], as_visit
     # 배지 렌더용 표시 필드(매크로가 조립) — id 는 ref_order_id 로 그대로 유지된다
     # (액션 버튼·테스트가 소비하는 값이라 표시만 이름으로 바꾸고 데이터는 안 건드린다).
     drift["ref_customer_name"] = (ref_info or {}).get("customer_name") if link else None
-    drift["ref_label"] = _ref_label(drift.get("ref_order_id"), drift.get("ref_customer_name"))
-    drift["ref_date_md"] = _short_md(drift.get("ref_date"))
-    drift["ref_current_date_md"] = _short_md(drift.get("ref_current_date"))
+    drift["ref_label"] = ref_label(drift.get("ref_order_id"), drift.get("ref_customer_name"))
+    drift["ref_date_md"] = short_md(drift.get("ref_date"))
+    drift["ref_current_date_md"] = short_md(drift.get("ref_current_date"))
     return drift
 
 
@@ -156,7 +156,7 @@ def build_schedule_link_drift(structured_data: Any, db: Any, *, viewer: Any) -> 
     link = read_link(sd) if isinstance(sd, dict) else None
     ref_id = link.get("ref_order_id") if link else None
     ref_snapshot = (
-        _batch_load_ref_schedule_snapshot({ref_id}, db) if isinstance(ref_id, int) else {}
+        batch_load_ref_schedule_snapshot({ref_id}, db) if isinstance(ref_id, int) else {}
     )
     if link is not None and not _viewer_can_read_ref(viewer, ref_id, ref_snapshot):
         link, ref_snapshot = None, {}
@@ -205,11 +205,11 @@ def apply_schedule_link_drift_fields(rows, db: Any, *, viewer: Any = None) -> di
         `{"count": 경고 행 총수, "chips": 상한(_DRIFT_BANNER_CHIP_LIMIT)까지의 칩 리스트,
         "overflow": 칩으로 못 낸 나머지 건수}`. 경고가 없으면 count=0(템플릿이 배너 생략).
     """
-    can_read = _freelancer_ref_reader(viewer)
+    can_read = freelancer_ref_reader(viewer)
     ref_ids = _collect_schedule_link_ref_ids(rows)
     if can_read is not None:
         ref_ids = {ref_id for ref_id in ref_ids if can_read(ref_id)}
-    ref_snapshot = _batch_load_ref_schedule_snapshot(ref_ids, db)
+    ref_snapshot = batch_load_ref_schedule_snapshot(ref_ids, db)
     chips: list[dict[str, Any]] = []
     for r in rows:
         link = read_link(r.structured_data)

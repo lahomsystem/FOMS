@@ -17,6 +17,7 @@ from foms.services import (
     as_dashboard_read_model as old_tabs,
 )
 from models import Order, OrderAttachment
+from tests.support.as_visits_paths import name_in
 from tests.areas.as_board.list_samples import REFS, seed_orders, sql_of
 
 DIALECTS = {"postgresql": postgresql.dialect(), "sqlite": sqlite.dialect(), "": sqlite.dialect()}
@@ -55,7 +56,7 @@ def test_text_expressions(dialect_name, use_regex):
     for name, args in [("_as_content_expr", ()), ("_as_content_expr", ("as_content_2",)),
                        ("_as_log_text_expr", ()), ("_combined_as_content_expr", ())]:
         old_text = _sql_text(getattr(old_expr, name)(*args, **options), dialect_name)
-        new_text = _sql_text(getattr(new_expr, name)(*args, **options), dialect_name)
+        new_text = _sql_text(getattr(new_expr, name_in(new_expr, name))(*args, **options), dialect_name)
         assert new_text == old_text, name
         assert ("regexp_replace" in new_text[0]) is (use_regex and dialect_name == "postgresql"), name
 
@@ -63,7 +64,7 @@ def test_text_expressions(dialect_name, use_regex):
 def test_text_expression_defaults():
     """인자를 안 넘기면 옛것과 같은 기본값을 쓴다."""
     for name in ("_as_content_expr", "_as_log_text_expr"):
-        assert _sql_text(getattr(new_expr, name)(), "") == _sql_text(getattr(old_expr, name)(), "")
+        assert _sql_text(getattr(new_expr, name_in(new_expr, name))(), "") == _sql_text(getattr(old_expr, name)(), "")
 
 
 @pytest.mark.parametrize("dialect_name", [None, *DIALECTS])
@@ -115,7 +116,7 @@ def test_measurement_snapshot(ids, names):
     ref_ids = {numbers.get(name, 987654) for name in names}
     answer, sent = _both(
         lambda: old_display._batch_load_ref_measurement_snapshot(ref_ids, db_session),
-        lambda: new_links._batch_load_ref_measurement_snapshot(ref_ids, db_session))
+        lambda: new_links.batch_load_ref_measurement_snapshot(ref_ids, db_session))
     assert len(sent) == (0 if not names else 1 if names == ["없는 주문"] else 2)
     if "기준" in names:
         assert answer[numbers["기준"]]["measurement_date"] == "2026-12-20"
@@ -131,7 +132,7 @@ def test_schedule_snapshot(ids, names):
     ref_ids = {numbers.get(name, 987654) for name in names}
     answer, sent = _both(
         lambda: old_display._batch_load_ref_schedule_snapshot(ref_ids, db_session),
-        lambda: new_links._batch_load_ref_schedule_snapshot(ref_ids, db_session))
+        lambda: new_links.batch_load_ref_schedule_snapshot(ref_ids, db_session))
     assert len(sent) == (1 if names else 0)
     if len(names) > 1:
         assert {name: answer[numbers[name]]["missing"] for name in names} == {
@@ -147,7 +148,7 @@ def test_first_measurement_day_in_any_order():
         query.filter = query.group_by = lambda *_: query
         return SimpleNamespace(query=lambda *_: query)
 
-    answer = new_links._batch_load_ref_measurement_snapshot({1, 2}, db())
+    answer = new_links.batch_load_ref_measurement_snapshot({1, 2}, db())
     assert answer == old_display._batch_load_ref_measurement_snapshot({1, 2}, db())
     assert [entry["measurement_date"] for entry in answer.values()] == ["2026-12-20", "2026-12-23"]
 
@@ -233,14 +234,14 @@ def test_orders_with_photos(ids):
 def test_field_expressions(name, dialect_name):
     """찾기와 거르기에 쓰는 칸마다 DB 별로 같은 SQL 을 만든다."""
     old_text = _sql_text(getattr(old_expr, name)(dialect_name=dialect_name), dialect_name)
-    assert _sql_text(getattr(new_expr, name)(dialect_name=dialect_name), dialect_name) == old_text
+    assert _sql_text(getattr(new_expr, name_in(new_expr, name))(dialect_name=dialect_name), dialect_name) == old_text
 
 
 @pytest.mark.parametrize("options", [{}, {"use_postgres_regex": True}])
 def test_compact_expression(options):
     """빈칸을 없애고 견주는 식이 정규식을 쓰든 안 쓰든 같다."""
     old_text = _sql_text(old_expr._sql_compact(Order.address, **options), "postgresql")
-    assert _sql_text(new_expr._sql_compact(Order.address, **options), "postgresql") == old_text
+    assert _sql_text(new_expr.sql_compact(Order.address, **options), "postgresql") == old_text
 
 
 @pytest.mark.parametrize("status", ["AS", "AS_RECEIVED", " AS_COMPLETED ", "DRAWING", "", None])
@@ -258,16 +259,16 @@ def test_counts(ids):
     rules = [("all_orders", Order.id > 0), ("no_orders", Order.id < 0)]
     counts, _sql = _both(
         lambda: old_expr._count_cases(db_session.query(Order), *rules),
-        lambda: new_expr._count_cases(db_session.query(Order), *rules),
+        lambda: new_expr.count_cases(db_session.query(Order), *rules),
     )
     assert counts == {"all_orders": db_session.query(Order).count(), "no_orders": 0}
 
 
 def test_expression_defaults():
     """값을 안 넘겼을 때 쓰는 기본값이 식마다 옛것과 같다."""
-    names = [name for name, value in vars(new_expr).items()
-             if inspect.isfunction(value) and value.__module__ == new_expr.__name__ and hasattr(old_expr, name)]
+    names = [name for name, value in vars(old_expr).items()
+             if inspect.isfunction(value) and value.__module__ == old_expr.__name__ and name_in(new_expr, name)]
     assert len(names) > 20
     for name in names:
         old_values = [(p.name, p.default) for p in inspect.signature(getattr(old_expr, name)).parameters.values()]
-        assert [(p.name, p.default) for p in inspect.signature(getattr(new_expr, name)).parameters.values()] == old_values, name
+        assert [(p.name, p.default) for p in inspect.signature(getattr(new_expr, name_in(new_expr, name))).parameters.values()] == old_values, name

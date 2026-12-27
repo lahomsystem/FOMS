@@ -16,19 +16,19 @@ from foms.areas.as_visits.service.cycle_rules import (
     POLICY_AS_SCHEDULE,
     POLICY_AS_START,
     POLICY_AS_UNSCHEDULE,
-    _MAX_DESCRIPTION,
-    _MAX_NOTE,
-    _MAX_REASON,
-    _append_transition,
-    _apply_visit_projection,
-    _optional_visit_time,
-    _require_iso_date,
-    _require_open_cycle,
-    _require_text,
-    _today_str,
-    _user_name,
+    MAX_DESCRIPTION,
+    MAX_NOTE,
+    MAX_REASON,
+    append_transition,
+    apply_visit_projection,
+    optional_visit_time,
+    require_iso_date,
+    require_open_cycle,
+    require_text,
+    today_str,
+    staff_name,
 )
-from foms.areas.as_visits.service.cycle_run import _run_as_command, _seal_billing_snapshot
+from foms.areas.as_visits.service.cycle_run import run_as_command, seal_billing_snapshot
 from foms.areas.as_visits.service.status import AS_COMPLETED, AS_IN_PROGRESS, AS_RECEIVED, cycle_status
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.construction_finish_service import close_main_flow
@@ -54,22 +54,22 @@ def _run_step(
         session: 부르는 쪽의 세션(커밋은 부르는 쪽이 한다).
         step: 누른 단추.
         change: ``(주문 문서, 주문, 지금 건, 기록하는 함수)`` 를 받아 고치고, 답에 더할 값을 돌려준다.
-        request: :func:`_run_as_command` 에 그대로 넘기는 값.
+        request: :func:`run_as_command` 에 그대로 넘기는 값.
     """
     now = now or now_utc_naive()
 
     def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
-        cycle = _require_open_cycle(sd, cycle_id, allow=step.allow)
+        cycle = require_open_cycle(sd, cycle_id, allow=step.allow)
 
         def note(payload: Dict[str, Any], to: Optional[str] = None) -> None:
             status = cycle_status(cycle)
-            _append_transition(cycle, command=step.command, from_status=status, to_status=to or status,
+            append_transition(cycle, command=step.command, from_status=status, to_status=to or status,
                                payload=payload, actor_user_id=actor_user_id, now=now)
 
         extra = change(sd, order, cycle, note)
         return {"command": step.command, "cycle_id": cycle.get("cycle_id"), **extra}
 
-    return _run_as_command(session, order_id=order_id, actor_user_id=actor_user_id, policy_id=step.policy_id,
+    return run_as_command(session, order_id=order_id, actor_user_id=actor_user_id, policy_id=step.policy_id,
                            event_type=step.event_type, apply=_apply, now=now, **request)
 
 
@@ -78,12 +78,12 @@ def schedule_as_cycle(
     now: Optional[datetime.datetime] = None, **request: Unpack[HookedRequest],
 ) -> MutationResult:
     """AS_SCHEDULE: current RECEIVED/IN_PROGRESS cycle 에 방문일/시각을 기록한다(상태 불변)."""
-    date_str = _require_iso_date(visit_date, field="방문일")
-    time_str = _optional_visit_time(visit_time)
+    date_str = require_iso_date(visit_date, field="방문일")
+    time_str = optional_visit_time(visit_time)
 
     def _change(sd: Dict[str, Any], order: Order, _cycle: Dict[str, Any], note: _Note) -> Dict[str, Any]:
         note({"visit_date": date_str, "visit_time": time_str})
-        _apply_visit_projection(sd, order, date_str, time_str)
+        apply_visit_projection(sd, order, date_str, time_str)
         return {"visit_date": date_str, "visit_time": time_str}
 
     step = Step("AS_SCHEDULE", POLICY_AS_SCHEDULE, "AS_SCHEDULED", _OPEN)
@@ -95,11 +95,11 @@ def unschedule_as_cycle(
     now: Optional[datetime.datetime] = None, **request: Unpack[HookedRequest],
 ) -> MutationResult:
     """AS_UNSCHEDULE: current cycle 방문 날짜/시각을 명시적 transition 으로 clear 한다(상태 불변)."""
-    reason_str = _require_text(reason, field="사유", min_len=1, max_len=_MAX_REASON)
+    reason_str = require_text(reason, field="사유", min_len=1, max_len=MAX_REASON)
 
     def _change(sd: Dict[str, Any], order: Order, _cycle: Dict[str, Any], note: _Note) -> Dict[str, Any]:
         note({"visit_date": None, "visit_time": None, "reason": reason_str})
-        _apply_visit_projection(sd, order, None, None)
+        apply_visit_projection(sd, order, None, None)
         return {"reason": reason_str}
 
     step = Step("AS_UNSCHEDULE", POLICY_AS_UNSCHEDULE, "AS_UNSCHEDULED", _OPEN)
@@ -114,8 +114,8 @@ def start_as_cycle(
 
     ``expected_version`` 은 If-Match(mutation_version) 낙관 잠금이다(불일치면 409).
     """
-    reason_str = _require_text(reason, field="사유", min_len=1, max_len=_MAX_REASON)
-    desc_str = _require_text(description, field="설명", min_len=1, max_len=_MAX_DESCRIPTION)
+    reason_str = require_text(reason, field="사유", min_len=1, max_len=MAX_REASON)
+    desc_str = require_text(description, field="설명", min_len=1, max_len=MAX_DESCRIPTION)
 
     def _change(_sd: Dict[str, Any], _order: Order, _cycle: Dict[str, Any], note: _Note) -> Dict[str, Any]:
         note({"reason": reason_str, "description": desc_str}, to=AS_IN_PROGRESS)
@@ -140,17 +140,17 @@ def complete_as_cycle(
     ``expected_version`` 은 If-Match(mutation_version) 낙관 잠금이다(불일치면 409).
     """
     now = now or now_utc_naive()
-    note_str = _require_text(note, field="완료 메모", min_len=0, max_len=_MAX_NOTE)
-    done_date = _require_iso_date(completed_date, field="완료일") if completed_date else None
+    note_str = require_text(note, field="완료 메모", min_len=0, max_len=MAX_NOTE)
+    done_date = require_iso_date(completed_date, field="완료일") if completed_date else None
 
     def _change(sd: Dict[str, Any], order: Order, cycle: Dict[str, Any], write: _Note) -> Dict[str, Any]:
-        done = done_date or _today_str()
+        done = done_date or today_str()
         write({"note": note_str, "completed_date": done}, to=AS_COMPLETED)
         # 완료일·비용 판정을 cycle 에 봉인한다 — 컬럼 1칸(as_completed_date)과 1슬롯
         # (shipment.as_billing)은 다음 건이 열리면 덮여 지난 건 복원이 불가능하다.
         cycle["completed_date"] = done
-        _seal_billing_snapshot(sd, cycle)
-        seal_assignees(sd, cycle, at=now.isoformat(), by_id=actor_user_id, by=_user_name(session, actor_user_id))
+        seal_billing_snapshot(sd, cycle)
+        seal_assignees(sd, cycle, at=now.isoformat(), by_id=actor_user_id, by=staff_name(session, actor_user_id))
         order.as_completed_date = done
         return {"to": AS_COMPLETED}
 
@@ -194,13 +194,13 @@ def reopen_as_cycle(
 
     ``expected_version`` 은 If-Match(mutation_version) 낙관 잠금이다(불일치면 409).
     """
-    reason_str = _require_text(reason, field="사유", min_len=1, max_len=_MAX_REASON)
+    reason_str = require_text(reason, field="사유", min_len=1, max_len=MAX_REASON)
 
     def _change(_sd: Dict[str, Any], order: Order, cycle: Dict[str, Any], note: _Note) -> Dict[str, Any]:
         note({"reason": reason_str}, to=AS_RECEIVED)
         # 다시 진행 중인 건이므로 완료일 스냅샷도 걷는다(남기면 "완료된 지난 건"으로 읽힌다).
         # 비용 스냅샷도 같은 근거로 걷는다 — 그 건의 **최종** 판정이 다시 미정으로 돌아간
-        # 것이므로, 남기면 _seal_billing_snapshot 이 조기반환해 재완료 뒤에도 첫 완료
+        # 것이므로, 남기면 seal_billing_snapshot 이 조기반환해 재완료 뒤에도 첫 완료
         # 시점 값에 영구히 고정된다(재완료 사이의 판정 변경이 통째로 사라짐).
         cycle.pop("completed_date", None)
         cycle.pop("installer_done_log_id", None)  # 기사 완료 표시도 함께 푼다(as_installer_done)

@@ -6,9 +6,9 @@ from flask import jsonify
 from sqlalchemy.orm import Session
 
 from foms.areas.as_visits.queries.measurement_ref import (
-    _current_measurement_date,
-    _ref_measurement_date,
-    _ref_measurement_manager,
+    current_measurement_date,
+    ref_measurement_date,
+    ref_measurement_manager,
 )
 from foms.areas.as_visits.routes.ref_order import Answer, RefWords, find_ref_order
 from foms.services.orders import sales_delivery_link as sdl
@@ -26,7 +26,7 @@ _SALES_DELIVERY_ACTIONS = (
     "set_manager",
 )
 
-_SALES_DELIVERY_ACTION_LABELS = {
+SALES_DELIVERY_ACTION_LABELS = {
     "assign": "배정", "reassign": "재배정", "ack": "일정변경 확인", "unassign": "배정 해제",
     "deliver": "전달 완료", "undeliver": "전달 완료 취소",
     "parcel": "택배 전환", "parcel_cancel": "택배 전환 취소",
@@ -72,19 +72,19 @@ def _resolve_sales_delivery_ref(
     ref, err = find_ref_order(db, raw_ref_id, as_order_id=as_order_id, words=_REF_WORDS)
     if err:
         return None, err
-    ref_date = _ref_measurement_date(ref)
+    ref_date = ref_measurement_date(ref)
     if not ref_date:
         return None, (
             jsonify({"success": False, "message": "기준 주문에 실측일이 없어 배정할 수 없습니다."}),
             400)
-    ref_manager = _ref_measurement_manager(ref)
+    ref_manager = ref_measurement_manager(ref)
     if is_freelancer_name(db, ref_manager):
         return None, (
             jsonify({"success": False, "message": "프리랜서 실측 일정에는 태울 수 없습니다."}), 400)
     return (ref.id, ref_date, ref_manager), None
 
 
-def _plan_sales_delivery(
+def plan_sales_delivery(
     db: Session, order: Order, data: Dict[str, Any],
 ) -> Tuple[Optional[DeliveryPlan], Optional[Answer]]:
     """요청을 검증해 실행 계획을 확정한다(쓰기 전 단계 — 잠금 없이 판단 가능한 것만).
@@ -111,7 +111,7 @@ def _plan_sales_delivery(
         ref_id, ref_date, ref_manager = resolved
         return DeliveryPlan(action, ref_id, ref_date, ref_manager, ref_date, existing), None
     ref_current = (
-        _current_measurement_date(db, existing.get("ref_order_id")) if existing else None)
+        current_measurement_date(db, existing.get("ref_order_id")) if existing else None)
     if action == "set_manager":
         if existing.get("status") == sdl.STATUS_DELIVERED:
             return None, (

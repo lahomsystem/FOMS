@@ -10,15 +10,15 @@ from foms.services.orders.order_mutation_policy import team_has_capability
 AS_LOG_RAW_MAX = 100_000
 
 
-def _guard_as_log_raw_size(raw: object) -> None:
+def guard_as_log_raw_size(raw: object) -> None:
     """sanitize 파싱 **앞**에서 원문 크기를 자른다. 초과는 ValueError(호출부에서 400)."""
     if len(str(raw or "")) > AS_LOG_RAW_MAX:
         raise ValueError("내용이 너무 깁니다.")
 
 
-def _clean_as_log_text(raw: object) -> str:
+def clean_as_log_text(raw: object) -> str:
     """AS 기록 본문 sanitize + 길이 검증. 위반은 ValueError(호출부에서 400)."""
-    _guard_as_log_raw_size(raw)
+    guard_as_log_raw_size(raw)
     text = sanitize_as_content_html(raw)
     if not text:
         raise ValueError("내용을 입력해주세요.")
@@ -37,8 +37,8 @@ def read_verdict(data: dict) -> tuple[str, str]:
         ValueError: 사유가 너무 길거나 판정 값이 틀렸다(호출부에서 400).
     """
     verdict = str(data.get("verdict") or "").strip().lower()
-    # 빈 사유를 받아야 해서 _clean_as_log_text(빈 값 400)를 그대로 못 쓴다.
-    _guard_as_log_raw_size(data.get("text"))
+    # 빈 사유를 받아야 해서 clean_as_log_text(빈 값 400)를 그대로 못 쓴다.
+    guard_as_log_raw_size(data.get("text"))
     text = sanitize_as_content_html(data.get("text"))
     if text and len(text) > AS_LOG_TEXT_MAX:
         raise ValueError("내용이 너무 깁니다.")
@@ -47,7 +47,7 @@ def read_verdict(data: dict) -> tuple[str, str]:
     return verdict, text
 
 
-def _resolve_as_log_entry(
+def resolve_as_log_entry(
     log: list, log_id: str, user, *, verb: str
 ) -> tuple[dict | None, tuple[str, int] | None]:
     """as_log 단건 조회 + 수정/삭제 공통 권한 판정 (두 라우트가 공유하는 SSOT).

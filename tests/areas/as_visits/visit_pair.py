@@ -15,6 +15,7 @@ from foms.areas.as_visits.service import log as new_log
 from foms.areas.as_visits.service import log_change, log_view
 from foms.services.orders import as_log as old_log
 from tests.areas.as_visits.register_pair import NOW, Left, Side, Step, add_order, add_people, compare, new_run
+from tests.support.as_visits_paths import name_in
 from tests.support.users import create_user
 
 OLD = (as_orders, as_close_no_visit_route, as_fault_routes)
@@ -22,7 +23,7 @@ NEW = (billing, close_no_visit, fault, log, log_save, visit)
 #: 저장을 확정하기 앞뒤로 부르는 일. 앞의 둘은 받은 값까지, 나머지는 그린 글까지 적는다.
 CALLED = ("_audit_as", "_invalidate_shipment_asrec_caches", "_render_as_log_entry", "_render_as_timeline_cell",
           "_render_as_billing_badge")
-REAL = {(place, name): getattr(place, name) for place in (*OLD, *NEW) for name in CALLED if hasattr(place, name)}
+REAL = {(place, name): getattr(place, name_in(place, name)) for place in (*OLD, *NEW) for name in CALLED if name_in(place, name)}
 
 #: 처음 접수한 글, 이영희가 쓴 글, 남이 쓴 글, 고칠 수 없는 글, 지운 글.
 LINES = [
@@ -55,7 +56,7 @@ def _record(real: Callable[..., Any], name: str, journal: list[Any]) -> Callable
 def watch(side: Side) -> tuple[int, Any]:
     """이 뒤로 부르는 일을 적고, 고치는 시각을 고정한다."""
     for (place, name), real in REAL.items():
-        side.patch.setattr(place, name, _record(real, name, side.journal))
+        side.patch.setattr(place, name_in(place, name), _record(real, name, side.journal))
     for place in (as_fault_routes, fault, log_change, log_view, new_log, old_log):
         side.patch.setattr(place, "now_utc_naive", lambda: NOW)
     return 0, None
@@ -83,7 +84,7 @@ def hide(log_id: str, **options: Any) -> Step:
 
 def _places(side: Side, name: str) -> list[ModuleType]:
     """그쪽 코드에서 ``name`` 을 들고 있는 모듈."""
-    return [place for place in ((answers, *NEW) if side.run is new_run else OLD) if hasattr(place, name)]
+    return [place for place in ((answers, *NEW) if side.run is new_run else OLD) if name_in(place, name)]
 
 
 def broken(name: str, err: Exception) -> Step:

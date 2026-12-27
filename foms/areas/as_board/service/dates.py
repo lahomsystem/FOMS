@@ -8,7 +8,7 @@ from typing import Any
 from foms.services.datetime_kst import parse_iso_date
 
 
-def _as_visit_dday(as_visit_date: Any, today: datetime.date) -> int | None:
+def as_visit_dday(as_visit_date: Any, today: datetime.date) -> int | None:
     """방문일(``YYYY-MM-DD``)까지 남은 날수. 날짜로 못 읽으면 None.
 
     Args:
@@ -27,7 +27,7 @@ def _as_visit_dday(as_visit_date: Any, today: datetime.date) -> int | None:
 _KO_WEEKDAYS = ("월", "화", "수", "목", "금", "토", "일")
 
 
-def _md_dow(iso_date: Any) -> str:
+def md_dow(iso_date: Any) -> str:
     """'YYYY-MM-DD' → '09-11(목)'. 파싱 실패/None 이면 빈 문자열.
 
     칩이 요일을 함께 내는 이유: 영업 동선은 "며칠 뒤"가 아니라 "무슨 요일"로 잡힌다.

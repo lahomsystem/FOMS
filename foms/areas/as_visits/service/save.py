@@ -23,7 +23,7 @@ from models import Order
 logger = logging.getLogger("foms.api.cs.as_orders")
 
 
-def _invalidate_shipment_asrec_caches(
+def invalidate_shipment_asrec_caches(
     reason: str, *, record_only: bool = False, shipment: bool = False
 ) -> None:
     """Dashboard + shipment AS recommendation cache bust (commit-after, best-effort).
@@ -52,7 +52,7 @@ def _invalidate_shipment_asrec_caches(
         logger.warning("[AS-REC] shipment asrec cache invalidate failed (%s)", reason, exc_info=True)
 
 
-def _open_drawing_round_on_register(
+def open_drawing_round_on_register(
     sd: Dict[str, Any], spec: Dict[str, Any], user: Any, *, as_stage: bool,
 ) -> str:
     """접수 mutation 안에서 AS 도면 차수를 연다.
@@ -73,7 +73,7 @@ def _open_drawing_round_on_register(
     return "opened"
 
 
-def _invalidate_drawing_dashboards() -> None:
+def invalidate_drawing_dashboards() -> None:
     """도면 작업실 목록 캐시를 비운다(실패는 TTL 이 결국 맞춘다)."""
     try:
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING)
@@ -81,7 +81,7 @@ def _invalidate_drawing_dashboards() -> None:
         logger.warning("AS drawing dashboard invalidate failed: %s", err, exc_info=True)
 
 
-def _audit_as(
+def audit_as(
     order: Order,
     action: str,
     user_id: Any,

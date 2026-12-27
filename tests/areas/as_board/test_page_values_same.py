@@ -29,7 +29,7 @@ def _sql(query: Query, dialect: str) -> tuple[str, dict]:
 @pytest.mark.parametrize("text", [None, "", "  ", "영업 / 택배", "ABC  d\te", "\u1112\u1169\u11bc 길동", 19, 0])
 def test_compact_text_same(text):
     """자모가 떨어진 글자는 붙이고, 빈칸은 없애고, 큰 글자는 작게."""
-    assert page_values._compact_search_text(text) == old_page._compact_search_text(text)
+    assert page_values.compact_search_text(text) == old_page._compact_search_text(text)
 
 
 @pytest.mark.parametrize("text", [None, "", "/", "영업택배", "영업/택배", "/영업//택배/", "영업택배2", "택배"])

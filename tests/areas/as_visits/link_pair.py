@@ -28,6 +28,7 @@ from foms.services.orders.as_cycle_service import register_as_cycle
 from foms.services.sales_commission.settings import add_rate, load_settings, save_freelancer
 from foms.services.shipment import as_recommendation, as_recommendation_commit
 from models import InstallationWorker, Order, OrderFreelancerLink, OrderScheduleDate, User
+from tests.support.as_visits_paths import name_in
 from tests.areas.as_visits.register_pair import NOW, Left, Side, Step, add_order, add_people, compare, new_run
 
 NEW = (answers, measurement_ref, ref_order, sales_delivery, sales_delivery_plan, schedule_link, schedule_link_plan,
@@ -36,7 +37,7 @@ NEW = (answers, measurement_ref, ref_order, sales_delivery, sales_delivery_plan,
 CALLED = ("_audit_as", "_invalidate_shipment_asrec_caches", "apply_as_recommendation_and_commit",
           "cancel_or_detach_as_recommendation_and_commit", "detach_as_recommendation_and_commit",
           "has_as_recommendation_snapshot", "can_read_ref_order", "is_freelancer_name", "resolve_assignable_manager")
-REAL = {(place, name): getattr(place, name) for place in (as_orders, *NEW) for name in CALLED if hasattr(place, name)}
+REAL = {(place, name): getattr(place, name_in(place, name)) for place in (as_orders, *NEW) for name in CALLED if name_in(place, name)}
 HASH = "a" * 64
 FREELANCER = "가짜담당"
 _numbers = itertools.count(1)
@@ -44,7 +45,7 @@ _numbers = itertools.count(1)
 
 def _places(side: Side, name: str) -> list[ModuleType]:
     """그쪽 코드에서 ``name`` 을 들고 있는 모듈."""
-    return [place for place in (NEW if side.run is new_run else (as_orders,)) if hasattr(place, name)]
+    return [place for place in (NEW if side.run is new_run else (as_orders,)) if name_in(place, name)]
 
 
 def _record(real: Callable[..., Any], name: str, journal: list[Any]) -> Callable[..., Any]:
@@ -64,7 +65,7 @@ def _record(real: Callable[..., Any], name: str, journal: list[Any]) -> Callable
 def watch(side: Side) -> tuple[int, Any]:
     """이 뒤로 부르는 일을 적고, 저장하는 시각을 고정한다."""
     for (place, name), real in REAL.items():
-        side.patch.setattr(place, name, _record(real, name, side.journal))
+        side.patch.setattr(place, name_in(place, name), _record(real, name, side.journal))
     for place in (delivery_service, as_recommendation, as_recommendation_commit):
         side.patch.setattr(place, "now_utc_naive", lambda: NOW)
     return 0, None

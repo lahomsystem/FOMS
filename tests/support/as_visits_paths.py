@@ -1,6 +1,7 @@
 """AS 방문 구역 시험이 쓰는 이름마다 옛 자리와 새 자리를 적은 표."""
 from __future__ import annotations
 
+import importlib
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from types import ModuleType
@@ -18,15 +19,43 @@ _SERVICE = "foms.areas.as_visits.service"
 _ROUTES = "foms.areas.as_visits.routes"
 
 
+#: 밑줄만 떼면 그 파일의 다른 이름과 겹쳐서 따로 지은 이름.
+_NEW_NAMES = {
+    "_as_billing_state_text": "billing_state_answer",
+    "_idempotency_key": "read_idempotency_key",
+    "_request_hash": "hash_request",
+    "_scope_hash": "hash_scope",
+    "_lifecycle": "lifecycle_of",
+    "_sales_delivery_expr": "sales_delivery_flag_expr",
+    "_undo_before": "undo_snapshot",
+    "_user_name": "staff_name",
+    "_scoped": "rounds_of_cycle",
+}
+
+
+def name_in(module: ModuleType, old_name: str) -> str:
+    """옛 코드의 이름을 그 모듈에서는 무엇이라고 부르는지 준다. 없으면 빈 글이다.
+
+    새 코드에서는 다른 파일이 부르는 이름의 밑줄을 뗐다.
+
+    Args:
+        module: 옛 모듈이나 새 모듈.
+        old_name: 옛 코드에서 쓰는 이름.
+    """
+    names = (old_name, _NEW_NAMES.get(old_name, old_name.lstrip("_")))
+    return next((name for name in names if hasattr(module, name)), "")
+
+
 def same_names(old: str, new: str, names: str) -> dict[str, tuple[str, str]]:
-    """이름은 그대로이고 모듈만 바뀐 것들의 자리를 표에 넣을 꼴로 준다.
+    """이름은 그대로이고 모듈만 바뀐 것들의 자리를 표에 넣을 꼴로 준다. 새 모듈에 없는 이름은 밑줄을 뗀 새 이름으로 찾는다.
 
     Args:
         old: 옛 모듈.
         new: 새 모듈.
         names: 빈칸으로 띄어 적은 이름들.
     """
-    return {name: (f"{old}:{name}", f"{new}:{name}") for name in names.split()}
+    module = importlib.import_module(new)
+    return {name: (f"{old}:{name}", f"{new}:{name_in(module, name) or name}") for name in names.split()}
 
 
 def file_places(moved: Mapping[str, Iterable[str]]) -> dict[str, FilePlace]:
@@ -165,7 +194,7 @@ _PATCHES = {
     "register_sanitize": (f"{_API}:sanitize_as_content_html", f"{_ROUTES}.register_run:sanitize_as_content_html"),
     **same_names(_LOG, f"{_SERVICE}.log", "now_utc_naive new_as_log_id"),
     "BeautifulSoup": (f"{_CONTENT}:BeautifulSoup", f"{_SERVICE}.content:BeautifulSoup"),
-    "_run_as_command": (f"{_CYCLE}:_run_as_command", f"{_SERVICE}.cycle_steps:_run_as_command"),
+    "_run_as_command": (f"{_CYCLE}:_run_as_command", f"{_SERVICE}.cycle_steps:run_as_command"),
 }
 
 _NEW = "foms/areas/as_visits"

@@ -7,7 +7,7 @@ from typing import NamedTuple, Optional, Tuple
 from flask import Response, g, jsonify
 from sqlalchemy.orm import Session
 
-from foms.areas.as_visits.routes.answers import _load_active_order
+from foms.areas.as_visits.routes.answers import load_active_order
 from foms.services.orders.structured_put_guards import can_read_ref_order
 from models import Order
 
@@ -42,7 +42,7 @@ def find_ref_order(
         return None, (jsonify({"success": False, "message": words.no_id}), 400)
     if ref_id == as_order_id:
         return None, (jsonify({"success": False, "message": words.itself}), 400)
-    ref, err = _load_active_order(db, ref_id)
+    ref, err = load_active_order(db, ref_id)
     if err or not can_read_ref_order(db, getattr(g, "current_user", None), ref_id):
         return None, (jsonify({"success": False, "message": words.missing}), 404)
     return ref, None

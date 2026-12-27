@@ -14,19 +14,19 @@ from foms.areas.as_visits.service.cycle_rules import (
     CLASSIFICATION_FIELDS,
     POLICY_AS_REGISTER,
     PRE_REGISTER_KEY,
-    _MAX_CONTENT,
-    _append_transition,
-    _apply_classification_projection,
-    _apply_visit_projection,
-    _lifecycle,
-    _pre_register_sd_values,
-    _require_iso_date,
-    _require_text,
-    _text_or_none,
-    _today_str,
-    _user_name,
+    MAX_CONTENT,
+    append_transition,
+    apply_classification_projection,
+    apply_visit_projection,
+    lifecycle_of,
+    pre_register_sd_values,
+    require_iso_date,
+    require_text,
+    text_or_none,
+    today_str,
+    staff_name,
 )
-from foms.areas.as_visits.service.cycle_run import _run_as_command, _seal_billing_snapshot
+from foms.areas.as_visits.service.cycle_run import run_as_command, seal_billing_snapshot
 from foms.areas.as_visits.service.schedule_link import clear_link, read_link
 from foms.areas.as_visits.service.status import AS_IN_PROGRESS, AS_NONE, AS_RECEIVED, current_cycle, cycle_status
 from foms.services.datetime_kst import now_utc_naive
@@ -65,11 +65,11 @@ def _issue_new_cycle(
     Raises:
         ASCycleError: 이미 열린 cycle(RECEIVED/IN_PROGRESS)이 있는 경우.
     """
-    lifecycle = _lifecycle(sd)
+    lifecycle = lifecycle_of(sd)
     existing = current_cycle(sd)
     if existing is not None and cycle_status(existing) in (AS_RECEIVED, AS_IN_PROGRESS):
         raise ASCycleError("이미 진행 중인 AS 접수가 있습니다.")
-    _seal_billing_snapshot(sd, existing)
+    seal_billing_snapshot(sd, existing)
     # 직전 차수가 맡았던 기사를 접수가 시공자 칸을 덮기 전에 굳힌다.
     seal_assignees(sd, existing, at=now.isoformat(), by_id=actor_user_id, by=actor_name)
     cycle_id = str(uuid.uuid4())
@@ -77,10 +77,10 @@ def _issue_new_cycle(
         "cycle_id": cycle_id, "opened_at": now.isoformat(), "opened_by": actor_user_id,
         OPENED_BY_NAME_KEY: actor_name or "",
         "initial_content": content, "initial_shipping_date": shipping,
-        "received_date": received_date or _today_str(), "recurrence": bool(recurrence),
+        "received_date": received_date or today_str(), "recurrence": bool(recurrence),
         "classification": {f: False for f in CLASSIFICATION_FIELDS}, "transitions": [],
     }
-    _append_transition(
+    append_transition(
         cycle, command="AS_REGISTER", from_status=AS_NONE, to_status=AS_RECEIVED,
         payload={"as_content_len": len(content), "recurrence": bool(recurrence)},
         actor_user_id=actor_user_id, now=now,
@@ -100,7 +100,7 @@ def _clear_visit_for_new_cycle(sd: Dict[str, Any], order: Order) -> bool:
 
     지난 건의 방문 이력은 그 cycle 의 AS_SCHEDULE transition payload 에 남으므로
     (:func:`_visit_projection`) 슬롯을 비워도 복원 가능하다. ``availability``(가능시간)는
-    한 방문이 아니라 고객의 상시 속성이라 보존한다 — :func:`_apply_visit_projection` 이
+    한 방문이 아니라 고객의 상시 속성이라 보존한다 — :func:`apply_visit_projection` 이
     date/time/type 만 덮으므로 그대로 남는다.
 
     Args:
@@ -119,7 +119,7 @@ def _clear_visit_for_new_cycle(sd: Dict[str, Any], order: Order) -> bool:
     if not (had_visit or had_link):
         return False
     clear_link(sd)
-    _apply_visit_projection(sd, order, None, None)
+    apply_visit_projection(sd, order, None, None)
     return True
 
 
@@ -251,9 +251,9 @@ def _remember_order_values(cycle: Dict[str, Any], order: Order) -> Dict[str, Any
     """접수가 덮을 주문 칸의 값을 건에 적어 두고 그 묶음을 돌려준다. 잘못 접수했을 때 접수 취소가 이 값으로 되돌린다."""
     prior = cycle.setdefault(PRE_REGISTER_KEY, {})
     prior.update(
-        status=_text_or_none(order.status), as_axis_status=_text_or_none(order.as_axis_status),
-        as_received_date=_text_or_none(order.as_received_date),
-        as_completed_date=_text_or_none(order.as_completed_date),
+        status=text_or_none(order.status), as_axis_status=text_or_none(order.as_axis_status),
+        as_received_date=text_or_none(order.as_received_date),
+        as_completed_date=text_or_none(order.as_completed_date),
     )
     return prior
 
@@ -268,7 +268,7 @@ def _put_new_case(sd: Dict[str, Any], order: Order, asked: _Asked) -> Dict[str, 
     shipment["as_content"] = asked.content
     _apply_register_workers(order, shipment, cycle, prior, keep=asked.keep_workers, names=asked.worker_names,
                             now=asked.now, actor_user_id=asked.actor_user_id)
-    _apply_classification_projection(sd, cycle)
+    apply_classification_projection(sd, cycle)
     order.as_received_date = cycle.get("received_date")
     # 새 RECEIVED cycle 은 이전 완료일의 잔존을 허용하지 않는다. 남기면 AS 대시보드
     # 완료일 삭제가 reopen(COMPLETED 전용)으로 가 409 RECEIVED 가 된다.
@@ -280,7 +280,7 @@ def _put_new_case(sd: Dict[str, Any], order: Order, asked: _Asked) -> Dict[str, 
         _stamp_visit_cleared(cycle)
     if asked.shipping:
         prior["shipping_scheduled_date"] = {
-            "before": _text_or_none(order.shipping_scheduled_date), "after": asked.shipping}
+            "before": text_or_none(order.shipping_scheduled_date), "after": asked.shipping}
         order.shipping_scheduled_date = asked.shipping
     return {"command": "AS_REGISTER", "cycle_id": cycle.get("cycle_id"), "to": AS_RECEIVED,
             "source_screen": asked.source_screen, "recurrence": bool(asked.recurrence)}
@@ -310,8 +310,8 @@ def register_as_cycle(
         keep_workers: :func:`clears_workers_on_register` 의 ``keep``.
     """
     now = now or now_utc_naive()
-    content = _require_text(as_content, field="AS 내용", min_len=0, max_len=_MAX_CONTENT)
-    shipping = _require_iso_date(shipping_scheduled_date, field="상차일") if shipping_scheduled_date else None
+    content = require_text(as_content, field="AS 내용", min_len=0, max_len=MAX_CONTENT)
+    shipping = require_iso_date(shipping_scheduled_date, field="상차일") if shipping_scheduled_date else None
     asked = _Asked(content, shipping, received_date, recurrence, as_worker_names, keep_workers, source_screen,
                    actor_user_id, now)
 
@@ -319,14 +319,14 @@ def register_as_cycle(
         """건을 먼저 열고 부수 기록을 남긴다(부수 기록에 새 건 번호가 찍힌다)."""
         cycle = _issue_new_cycle(
             sd, content=content, shipping=shipping, received_date=received_date,
-            recurrence=recurrence, actor_user_id=actor_user_id, now=now, actor_name=_user_name(session, actor_user_id),
+            recurrence=recurrence, actor_user_id=actor_user_id, now=now, actor_name=staff_name(session, actor_user_id),
         )
         # 부수 기록(sd_hook)이 비용 판정을 다시 심기 전에 주문당 한 칸 값들을 남긴다.
-        cycle[PRE_REGISTER_KEY] = _pre_register_sd_values(sd)
+        cycle[PRE_REGISTER_KEY] = pre_register_sd_values(sd)
         if sd_hook is not None:
             sd_hook(sd)
 
-    return _run_as_command(
+    return run_as_command(
         session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_REGISTER,
         expected_version=expected_version, event_type="AS_REGISTERED",
         apply=lambda sd, order: _put_new_case(sd, order, asked), scope_hash=scope_hash,

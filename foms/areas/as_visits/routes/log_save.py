@@ -7,9 +7,9 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from flask import Response, jsonify
 from sqlalchemy.orm import Session
 
-from foms.areas.as_visits.routes.answers import _as_error_response, _run_sd_mutation
-from foms.areas.as_visits.routes.pieces import _render_as_log_entry
-from foms.areas.as_visits.service.save import _audit_as, _invalidate_shipment_asrec_caches
+from foms.areas.as_visits.routes.answers import as_error_response, run_sd_mutation
+from foms.areas.as_visits.routes.pieces import render_as_log_entry
+from foms.areas.as_visits.service.save import audit_as, invalidate_shipment_asrec_caches
 from models import Order
 
 Answer = Tuple[Response, int]
@@ -44,12 +44,12 @@ def save_document(
         실패하면 되돌린 뒤의 오류 답, 잘 되면 None.
     """
     try:
-        _run_sd_mutation(
+        run_sd_mutation(
             db, order_id=order_id, actor_user_id=user_id, policy_id=policy_id,
             command_id=command_id, apply=apply, body=body,
         )
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
-        return _as_error_response(db, exc)
+        return as_error_response(db, exc)
     return None
 
 
@@ -73,8 +73,8 @@ def finish_entry(
         note: 감사 글에 덧붙일 말.
         shipment: 출고 화면 캐시도 비울지.
     """
-    _audit_as(order, action, user_id, note=note, extra=extra)
-    html = _render_as_log_entry(saved["entry"])
+    audit_as(order, action, user_id, note=note, extra=extra)
+    html = render_as_log_entry(saved["entry"])
     db.commit()
-    _invalidate_shipment_asrec_caches(reason, record_only=True, shipment=shipment)
+    invalidate_shipment_asrec_caches(reason, record_only=True, shipment=shipment)
     return jsonify({"success": True, "entry": saved["entry"], "html": html, **saved})

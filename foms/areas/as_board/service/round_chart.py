@@ -7,7 +7,7 @@ from typing import Any
 
 from foms.areas.as_board.service.round_card import state_card, symptom_text, visit_values
 from foms.areas.as_board.service.round_entries import Decorate, decorate_with_files, sort_round_entries
-from foms.areas.as_board.service.round_parts import _build_rounds, _scoped
+from foms.areas.as_board.service.round_parts import build_rounds, rounds_of_cycle
 from foms.areas.as_visits.service.cycle_view import closed_cycle_summaries, cycle_summary, is_history_unknown
 from foms.areas.as_visits.service.log import current_as_round
 from foms.areas.as_visits.service.status import AS_COMPLETED, current_cycle, cycle_status
@@ -98,9 +98,9 @@ def _build_cycle_groups(
     completed = _current_cycle_completed(sd)
 
     def _rounds(cycle_key: str | None, is_current: bool) -> list[dict[str, Any]]:
-        return _build_rounds(
-            people=_scoped(people, cycle_key), systems=_scoped(systems, cycle_key),
-            verdicts=_scoped(verdicts, cycle_key), is_current=is_current,
+        return build_rounds(
+            people=rounds_of_cycle(people, cycle_key), systems=rounds_of_cycle(systems, cycle_key),
+            verdicts=rounds_of_cycle(verdicts, cycle_key), is_current=is_current,
             current_round=current_round, visit_date=visit_date, today=today,
             decorate=decorate, current_completed=is_current and completed)
 

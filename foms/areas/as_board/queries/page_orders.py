@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import case
 
 from foms.areas.as_board.queries.expr import (
-    _erp_as_completed_condition,
+    erp_as_completed_condition,
     erp_as_scope_condition,
     erp_as_status_filter_condition,
 )
@@ -53,7 +53,7 @@ def find_board_order(db: Any, order_id: int) -> Order | None:
 def orders_in_tab(query: Any, tab: str, *, conditions: dict[str, Any], bucket_condition: Any = None) -> Any:
     """고른 탭의 주문만 남긴다. 미완료 탭에는 영업/택배가 빠지고, 요약 칩을 눌렀으면 그 묶음으로 더 좁힌다."""
     if tab == 'completed':
-        return query.filter(_erp_as_completed_condition())
+        return query.filter(erp_as_completed_condition())
     if tab == 'sales_delivery':
         return query.filter(conditions["sales_delivery_condition"])
     query = query.filter(conditions["incomplete_non_sales_condition"])

@@ -25,6 +25,7 @@ from foms.services.orders import as_log as old_log
 from models import Order, OrderAttachment, User
 from tests.support.company_admin_compare import read_rows, restore_rows
 from tests.support.session_login import login_user
+from tests.support.as_visits_paths import name_in
 from tests.support.users import create_user
 
 TODAY = datetime.date(2026, 4, 8)
@@ -105,7 +106,8 @@ def _plain(value: Any) -> Any:
 
 def _noted(patch: Any, module: ModuleType, name: str, journal: list[Any]) -> None:
     """``module`` 의 함수를 부를 때마다 받은 값과 돌려준 값을 적는다. 함수는 그대로 돈다."""
-    real = getattr(module, name)
+    held = name_in(module, name)
+    real = getattr(module, held)
 
     def noted(*args: Any, **kwargs: Any) -> Any:
         at = len(journal)
@@ -114,7 +116,7 @@ def _noted(patch: Any, module: ModuleType, name: str, journal: list[Any]) -> Non
         journal[at] = (name, _plain(args), {key: _plain(item) for key, item in kwargs.items()}, _plain(given))
         return given
 
-    patch.setattr(module, name, noted)
+    patch.setattr(module, held, noted)
 
 
 @contextmanager
@@ -226,7 +228,7 @@ def swap(**names: Any) -> Step:
     """다음 접수부터 접수 모듈의 이름을 바꿔 끼운다. 그쪽 코드를 다 돌리면 저절로 되돌아간다."""
     def step(side: Side) -> tuple[int, Any]:
         for name, value in names.items():
-            side.patch.setattr(side.run, name, value)
+            side.patch.setattr(side.run, name_in(side.run, name), value)
         return 0, None
 
     return step

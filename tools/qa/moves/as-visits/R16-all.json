@@ -3,7 +3,29 @@
     "foms/areas/as_board/queries/expr.py": {
       "about": "AS 목록을 거르고 줄 세울 때 쓰는 DB 식.",
       "from": [
-        "foms/services/as_dashboard_helpers.py:*"
+        "foms/services/as_dashboard_helpers.py:_erp_as_completed_condition as erp_as_completed_condition",
+        "foms/services/as_dashboard_helpers.py:_count_cases as count_cases",
+        "foms/services/as_dashboard_helpers.py:_sql_compact as sql_compact",
+        "foms/services/as_dashboard_helpers.py:_json_text_expr",
+        "foms/services/as_dashboard_helpers.py:_as_content_expr",
+        "foms/services/as_dashboard_helpers.py:_as_log_text_expr",
+        "foms/services/as_dashboard_helpers.py:_combined_as_content_expr as combined_as_content_expr",
+        "foms/services/as_dashboard_helpers.py:_sales_delivery_expr as sales_delivery_flag_expr",
+        "foms/services/as_dashboard_helpers.py:_display_customer_name_expr as display_customer_name_expr",
+        "foms/services/as_dashboard_helpers.py:_display_manager_name_expr as display_manager_name_expr",
+        "foms/services/as_dashboard_helpers.py:_display_phone_expr as display_phone_expr",
+        "foms/services/as_dashboard_helpers.py:_display_address_expr as display_address_expr",
+        "foms/services/as_dashboard_helpers.py:_sales_delivery_true_filter as sales_delivery_true_filter",
+        "foms/services/as_dashboard_helpers.py:_as_pending_expr as as_pending_expr",
+        "foms/services/as_dashboard_helpers.py:_as_visit_date_expr as as_visit_date_expr",
+        "foms/services/as_dashboard_helpers.py:_as_availability_days_expr",
+        "foms/services/as_dashboard_helpers.py:_as_availability_time_expr",
+        "foms/services/as_dashboard_helpers.py:_as_billing_type_expr as as_billing_type_expr",
+        "foms/services/as_dashboard_helpers.py:_as_billing_confirmed_expr as as_billing_confirmed_expr",
+        "foms/services/as_dashboard_helpers.py:_has_text_value as has_text_value",
+        "foms/services/as_dashboard_helpers.py:erp_as_scope_condition",
+        "foms/services/as_dashboard_helpers.py:erp_as_status_filter_condition",
+        "foms/services/as_dashboard_helpers.py:_erp_as_incomplete_condition as erp_as_incomplete_condition"
       ]
     },
     "foms/areas/as_board/queries/tabs.py": {
@@ -33,8 +55,8 @@
     "foms/areas/as_board/queries/linked_orders.py": {
       "about": "이어 둔 주문의 일정과 실측 값을 한 번에 읽는다.",
       "from": [
-        "foms/services/as_dashboard_display.py:_batch_load_ref_schedule_snapshot",
-        "foms/services/as_dashboard_display.py:_batch_load_ref_measurement_snapshot"
+        "foms/services/as_dashboard_display.py:_batch_load_ref_schedule_snapshot as batch_load_ref_schedule_snapshot",
+        "foms/services/as_dashboard_display.py:_batch_load_ref_measurement_snapshot as batch_load_ref_measurement_snapshot"
       ]
     },
     "foms/areas/as_board/service/link_drift.py": {
@@ -44,9 +66,9 @@
         "foms/services/as_dashboard_display.py:_DRIFT_BANNER_CHIP_LIMIT",
         "foms/services/as_dashboard_display.py:_collect_schedule_link_ref_ids",
         "foms/services/as_dashboard_display.py:_viewer_can_read_ref",
-        "foms/services/as_dashboard_display.py:_freelancer_ref_reader",
-        "foms/services/as_dashboard_display.py:_short_md",
-        "foms/services/as_dashboard_display.py:_ref_label",
+        "foms/services/as_dashboard_display.py:_freelancer_ref_reader as freelancer_ref_reader",
+        "foms/services/as_dashboard_display.py:_short_md as short_md",
+        "foms/services/as_dashboard_display.py:_ref_label as ref_label",
         "foms/services/as_dashboard_display.py:_evaluate_link_drift",
         "foms/services/as_dashboard_display.py:build_schedule_link_drift",
         "foms/services/as_dashboard_display.py:_drift_banner_chip",
@@ -65,9 +87,9 @@
     "foms/areas/as_board/service/dates.py": {
       "about": "방문일을 요일과 함께, 며칠 남았는지와 함께 보이게 만든다.",
       "from": [
-        "foms/services/as_dashboard_display.py:_as_visit_dday",
+        "foms/services/as_dashboard_display.py:_as_visit_dday as as_visit_dday",
         "foms/services/as_dashboard_display.py:_KO_WEEKDAYS",
-        "foms/services/as_dashboard_display.py:_md_dow",
+        "foms/services/as_dashboard_display.py:_md_dow as md_dow",
         "foms/services/as_dashboard_display.py:_ko_md_dow",
         "foms/services/as_dashboard_display.py:build_as_mobile_date_view"
       ]
@@ -90,21 +112,21 @@
         "foms/services/orders/as_round_chart.py:_PREVIEW_MAX",
         "foms/services/orders/as_round_chart.py:_SUMMARY_MAX",
         "foms/services/orders/as_round_chart.py:_ROUND_ENTRY_LIMIT",
-        "foms/services/orders/as_round_chart.py:_preview_text",
-        "foms/services/orders/as_round_chart.py:_classify_system_entry",
-        "foms/services/orders/as_round_chart.py:_short_md",
-        "foms/services/orders/as_round_chart.py:_dday_fields",
-        "foms/services/orders/as_round_chart.py:_entry_round",
-        "foms/services/orders/as_round_chart.py:_entry_cycle",
-        "foms/services/orders/as_round_chart.py:_absorb_cycle_key",
-        "foms/services/orders/as_round_chart.py:_scoped",
+        "foms/services/orders/as_round_chart.py:_preview_text as preview_text",
+        "foms/services/orders/as_round_chart.py:_classify_system_entry as classify_system_entry",
+        "foms/services/orders/as_round_chart.py:_short_md as short_md",
+        "foms/services/orders/as_round_chart.py:_dday_fields as dday_fields",
+        "foms/services/orders/as_round_chart.py:_entry_round as entry_round",
+        "foms/services/orders/as_round_chart.py:_entry_cycle as entry_cycle",
+        "foms/services/orders/as_round_chart.py:_absorb_cycle_key as absorb_cycle_key",
+        "foms/services/orders/as_round_chart.py:_scoped as rounds_of_cycle",
         "foms/services/orders/as_round_chart.py:_round_visit_date",
         "foms/services/orders/as_round_chart.py:_effective_round_visit",
         "foms/services/orders/as_round_chart.py:_round_summary",
         "foms/services/orders/as_round_chart.py:_build_slots",
         "foms/services/orders/as_round_chart.py:_decorated_verdict",
         "foms/services/orders/as_round_chart.py:_sort_desc",
-        "foms/services/orders/as_round_chart.py:_build_rounds"
+        "foms/services/orders/as_round_chart.py:_build_rounds as build_rounds"
       ]
     },
     "foms/areas/as_board/service/round_card.py": {
@@ -128,7 +150,7 @@
     "foms/areas/as_board/queries/attachments.py": {
       "about": "기록마다 붙은 사진을 찾는다.",
       "from": [
-        "foms/web/cs/as_dashboard.py:_as_attachments_by_log_id"
+        "foms/web/cs/as_dashboard.py:_as_attachments_by_log_id as as_attachments_by_log_id"
       ]
     },
     "foms/areas/as_board/routes/panels.py": {
@@ -141,7 +163,7 @@
     "foms/areas/as_board/schemas/page_values.py": {
       "about": "주소에서 읽는 값.",
       "from": [
-        "foms/web/cs/as_dashboard.py:_compact_search_text"
+        "foms/web/cs/as_dashboard.py:_compact_search_text as compact_search_text"
       ]
     },
     "foms/areas/as_board/queries/page_search.py": {
@@ -206,12 +228,12 @@
         "foms/services/orders/as_log.py:_AS_VERDICTS",
         "foms/services/orders/as_log.py:AS_VERDICT_LABELS",
         "foms/services/orders/as_log.py:AS_LOG_TEXT_MAX",
-        "foms/services/orders/as_log.py:_TYPE_LABELS",
+        "foms/services/orders/as_log.py:_TYPE_LABELS as TYPE_LABELS",
         "foms/services/orders/as_log.py:new_as_log_id",
         "foms/services/orders/as_log.py:coerce_client_log_type",
         "foms/services/orders/as_log.py:current_as_cycle_id",
         "foms/services/orders/as_log.py:build_as_log_entry",
-        "foms/services/orders/as_log.py:_legacy_entries_from_content",
+        "foms/services/orders/as_log.py:_legacy_entries_from_content as legacy_entries_from_content",
         "foms/services/orders/as_log.py:migrate_legacy_into_log",
         "foms/services/orders/as_log.py:current_reception_entry",
         "foms/services/orders/as_log.py:current_as_round",
@@ -294,10 +316,10 @@
       "about": "AS 한 건의 기록 틀과 값 검사, 정책 이름.",
       "from": [
         "foms/services/orders/as_cycle_service.py:CLASSIFICATION_FIELDS",
-        "foms/services/orders/as_cycle_service.py:_MAX_CONTENT",
-        "foms/services/orders/as_cycle_service.py:_MAX_REASON",
-        "foms/services/orders/as_cycle_service.py:_MAX_DESCRIPTION",
-        "foms/services/orders/as_cycle_service.py:_MAX_NOTE",
+        "foms/services/orders/as_cycle_service.py:_MAX_CONTENT as MAX_CONTENT",
+        "foms/services/orders/as_cycle_service.py:_MAX_REASON as MAX_REASON",
+        "foms/services/orders/as_cycle_service.py:_MAX_DESCRIPTION as MAX_DESCRIPTION",
+        "foms/services/orders/as_cycle_service.py:_MAX_NOTE as MAX_NOTE",
         "foms/services/orders/as_cycle_service.py:POLICY_AS_REGISTER",
         "foms/services/orders/as_cycle_service.py:POLICY_AS_SCHEDULE",
         "foms/services/orders/as_cycle_service.py:POLICY_AS_UNSCHEDULE",
@@ -306,23 +328,23 @@
         "foms/services/orders/as_cycle_service.py:POLICY_AS_REOPEN",
         "foms/services/orders/as_cycle_service.py:POLICY_AS_CLEAR_COMPLETED_DATE",
         "foms/services/orders/as_cycle_service.py:POLICY_AS_CANCEL",
-        "foms/services/orders/as_cycle_service.py:_AS_STAGE_OVERLAY",
+        "foms/services/orders/as_cycle_service.py:_AS_STAGE_OVERLAY as AS_STAGE_OVERLAY",
         "foms/services/orders/as_cycle_service.py:PRE_REGISTER_KEY",
         "foms/services/orders/as_cycle_service.py:SALES_DELIVERY_KEYS",
-        "foms/services/orders/as_cycle_service.py:_lifecycle",
-        "foms/services/orders/as_cycle_service.py:_append_transition",
+        "foms/services/orders/as_cycle_service.py:_lifecycle as lifecycle_of",
+        "foms/services/orders/as_cycle_service.py:_append_transition as append_transition",
         "foms/services/orders/as_cycle_service.py:_visit_projection",
         "foms/services/orders/as_cycle_service.py:project_current_as_cycle",
-        "foms/services/orders/as_cycle_service.py:_require_text",
-        "foms/services/orders/as_cycle_service.py:_require_iso_date",
-        "foms/services/orders/as_cycle_service.py:_optional_visit_time",
-        "foms/services/orders/as_cycle_service.py:_require_open_cycle",
-        "foms/services/orders/as_cycle_service.py:_apply_visit_projection",
-        "foms/services/orders/as_cycle_service.py:_apply_classification_projection",
-        "foms/services/orders/as_cycle_service.py:_text_or_none",
-        "foms/services/orders/as_cycle_service.py:_user_name",
-        "foms/services/orders/as_cycle_service.py:_pre_register_sd_values",
-        "foms/services/orders/as_cycle_service.py:_today_str"
+        "foms/services/orders/as_cycle_service.py:_require_text as require_text",
+        "foms/services/orders/as_cycle_service.py:_require_iso_date as require_iso_date",
+        "foms/services/orders/as_cycle_service.py:_optional_visit_time as optional_visit_time",
+        "foms/services/orders/as_cycle_service.py:_require_open_cycle as require_open_cycle",
+        "foms/services/orders/as_cycle_service.py:_apply_visit_projection as apply_visit_projection",
+        "foms/services/orders/as_cycle_service.py:_apply_classification_projection as apply_classification_projection",
+        "foms/services/orders/as_cycle_service.py:_text_or_none as text_or_none",
+        "foms/services/orders/as_cycle_service.py:_user_name as staff_name",
+        "foms/services/orders/as_cycle_service.py:_pre_register_sd_values as pre_register_sd_values",
+        "foms/services/orders/as_cycle_service.py:_today_str as today_str"
       ]
     },
     "foms/areas/as_visits/service/cycle_run.py": {
@@ -332,8 +354,8 @@
         "foms/services/orders/as_cycle_service.py:_open_legacy_bridge_cycle",
         "foms/services/orders/as_cycle_service.py:_reproject_and_sync",
         "foms/services/orders/as_cycle_service.py:restore_status_after_as_cancel",
-        "foms/services/orders/as_cycle_service.py:_run_as_command",
-        "foms/services/orders/as_cycle_service.py:_seal_billing_snapshot",
+        "foms/services/orders/as_cycle_service.py:_run_as_command as run_as_command",
+        "foms/services/orders/as_cycle_service.py:_seal_billing_snapshot as seal_billing_snapshot",
         "foms/services/orders/as_cycle_service.py:resync_completed_cycle_billing"
       ]
     },
@@ -368,7 +390,23 @@
     "foms/areas/as_visits/service/cycle_view.py": {
       "about": "AS 건마다 화면에 보일 요약을 만든다.",
       "from": [
-        "foms/services/orders/as_cycle_view.py:*"
+        "foms/services/orders/as_cycle_view.py:_cycles",
+        "foms/services/orders/as_cycle_view.py:cycle_ordinal",
+        "foms/services/orders/as_cycle_view.py:current_cycle_ordinal",
+        "foms/services/orders/as_cycle_view.py:is_history_unknown",
+        "foms/services/orders/as_cycle_view.py:_billing_text",
+        "foms/services/orders/as_cycle_view.py:cycle_summary",
+        "foms/services/orders/as_cycle_view.py:_SYMPTOM_EXCERPT_MAX",
+        "foms/services/orders/as_cycle_view.py:_find_cycle as find_cycle",
+        "foms/services/orders/as_cycle_view.py:cycle_symptom_text",
+        "foms/services/orders/as_cycle_view.py:cycle_max_round",
+        "foms/services/orders/as_cycle_view.py:with_cycle_detail_extras",
+        "foms/services/orders/as_cycle_view.py:previous_cycle_summary",
+        "foms/services/orders/as_cycle_view.py:last_closed_cycle_summary",
+        "foms/services/orders/as_cycle_view.py:project_as_cycle_row",
+        "foms/services/orders/as_cycle_view.py:as_cycle_detail_payload",
+        "foms/services/orders/as_cycle_view.py:closed_cycle_summaries",
+        "foms/services/orders/as_cycle_view.py:__all__"
       ]
     },
     "foms/areas/as_visits/service/cycle_cancel.py": {
@@ -411,33 +449,33 @@
     "foms/areas/as_visits/service/receipts.py": {
       "about": "같은 요청을 두 번 받지 않게 요청의 지문을 만든다.",
       "from": [
-        "foms/api/cs/as_orders.py:_scope_hash",
-        "foms/api/cs/as_orders.py:_request_hash"
+        "foms/api/cs/as_orders.py:_scope_hash as hash_scope",
+        "foms/api/cs/as_orders.py:_request_hash as hash_request"
       ]
     },
     "foms/areas/as_visits/service/save.py": {
       "about": "AS 저장 뒤에 함께 하는 일(목록 캐시 비우기 · 감사 기록 · 도면 차수 열기 · 사진 묶기).",
       "from": [
-        "foms/api/cs/as_orders.py:_invalidate_shipment_asrec_caches",
-        "foms/api/cs/as_orders.py:_open_drawing_round_on_register",
-        "foms/api/cs/as_orders.py:_invalidate_drawing_dashboards",
-        "foms/api/cs/as_orders.py:_audit_as"
+        "foms/api/cs/as_orders.py:_invalidate_shipment_asrec_caches as invalidate_shipment_asrec_caches",
+        "foms/api/cs/as_orders.py:_open_drawing_round_on_register as open_drawing_round_on_register",
+        "foms/api/cs/as_orders.py:_invalidate_drawing_dashboards as invalidate_drawing_dashboards",
+        "foms/api/cs/as_orders.py:_audit_as as audit_as"
       ]
     },
     "foms/areas/as_visits/routes/answers.py": {
       "about": "AS 저장 주소가 함께 쓰는 것(주문 찾기 · 오류 답 · 요청 열쇠 · 주문 문서 고치기).",
       "from": [
-        "foms/api/cs/as_orders.py:_idempotency_key",
-        "foms/api/cs/as_orders.py:_load_active_order",
-        "foms/api/cs/as_orders.py:_as_error_response",
-        "foms/api/cs/as_orders.py:_run_sd_mutation",
+        "foms/api/cs/as_orders.py:_idempotency_key as read_idempotency_key",
+        "foms/api/cs/as_orders.py:_load_active_order as load_active_order",
+        "foms/api/cs/as_orders.py:_as_error_response as as_error_response",
+        "foms/api/cs/as_orders.py:_run_sd_mutation as run_sd_mutation",
         "foms/api/cs/as_orders.py:ensure_as_upload_anchor_on_order"
       ]
     },
     "foms/areas/as_visits/routes/register_run.py": {
       "about": "AS 접수를 받아 주문 문서에 적는다.",
       "from": [
-        "foms/api/cs/as_orders.py:_undo_before",
+        "foms/api/cs/as_orders.py:_undo_before as undo_snapshot",
         "foms/api/cs/as_orders.py:_names_to_notify",
         "foms/api/cs/as_orders.py:drawing_request_round",
         "foms/api/cs/as_orders.py:register_as_from_payload"
@@ -459,31 +497,31 @@
         "foms/api/cs/as_orders.py:_AS_BILLING_TYPES",
         "foms/api/cs/as_orders.py:_AS_BILLING_LABELS",
         "foms/api/cs/as_orders.py:_AS_BILLING_FIRST_EVENTS",
-        "foms/api/cs/as_orders.py:_prior_cycle_billing_sealed",
-        "foms/api/cs/as_orders.py:_default_as_billing",
-        "foms/api/cs/as_orders.py:_coerce_billing_type",
-        "foms/api/cs/as_orders.py:_coerce_billing_amount",
+        "foms/api/cs/as_orders.py:_prior_cycle_billing_sealed as prior_cycle_billing_sealed",
+        "foms/api/cs/as_orders.py:_default_as_billing as default_as_billing",
+        "foms/api/cs/as_orders.py:_coerce_billing_type as coerce_billing_type",
+        "foms/api/cs/as_orders.py:_coerce_billing_amount as coerce_billing_amount",
         "foms/api/cs/as_orders.py:_write_as_billing",
-        "foms/api/cs/as_orders.py:_apply_billing_decision"
+        "foms/api/cs/as_orders.py:_apply_billing_decision as apply_billing_decision"
       ]
     },
     "foms/areas/as_visits/service/log_edit.py": {
       "about": "기록 글을 다듬고 고칠 줄을 찾는다.",
       "from": [
         "foms/api/cs/as_orders.py:AS_LOG_RAW_MAX",
-        "foms/api/cs/as_orders.py:_guard_as_log_raw_size",
-        "foms/api/cs/as_orders.py:_clean_as_log_text",
-        "foms/api/cs/as_orders.py:_resolve_as_log_entry",
+        "foms/api/cs/as_orders.py:_guard_as_log_raw_size as guard_as_log_raw_size",
+        "foms/api/cs/as_orders.py:_clean_as_log_text as clean_as_log_text",
+        "foms/api/cs/as_orders.py:_resolve_as_log_entry as resolve_as_log_entry",
         "foms/api/cs/as_orders.py:_can_edit_others_as_log"
       ]
     },
     "foms/areas/as_visits/routes/pieces.py": {
       "about": "저장 뒤 화면에 끼울 조각(비용 표시 · 기록 한 줄 · 기록 칸)을 그린다.",
       "from": [
-        "foms/api/cs/as_orders.py:_render_as_billing_badge",
-        "foms/api/cs/as_orders.py:_as_billing_state_text",
-        "foms/api/cs/as_orders.py:_render_as_log_entry",
-        "foms/api/cs/as_orders.py:_render_as_timeline_cell"
+        "foms/api/cs/as_orders.py:_render_as_billing_badge as render_as_billing_badge",
+        "foms/api/cs/as_orders.py:_as_billing_state_text as billing_state_answer",
+        "foms/api/cs/as_orders.py:_render_as_log_entry as render_as_log_entry",
+        "foms/api/cs/as_orders.py:_render_as_timeline_cell as render_as_timeline_cell"
       ]
     },
     "foms/areas/as_visits/routes/billing.py": {
@@ -528,15 +566,15 @@
       "about": "AS 방문을 이을 주문을 찾고 어떻게 이을지 정한다.",
       "from": [
         "foms/api/cs/as_orders.py:_SCHEDULE_LINK_ACTIONS",
-        "foms/api/cs/as_orders.py:_SCHEDULE_LINK_ACTION_LABELS",
+        "foms/api/cs/as_orders.py:_SCHEDULE_LINK_ACTION_LABELS as SCHEDULE_LINK_ACTION_LABELS",
         "foms/api/cs/as_orders.py:_ref_construction_date",
         "foms/api/cs/as_orders.py:_resolve_schedule_link_ref",
-        "foms/api/cs/as_orders.py:_plan_schedule_link",
-        "foms/api/cs/as_orders.py:_apply_schedule_link",
-        "foms/api/cs/as_orders.py:_schedule_link_payload",
-        "foms/api/cs/as_orders.py:_LINK_ERROR_TEXT",
-        "foms/api/cs/as_orders.py:_safe_int",
-        "foms/api/cs/as_orders.py:_link_response_for_order"
+        "foms/api/cs/as_orders.py:_plan_schedule_link as plan_schedule_link",
+        "foms/api/cs/as_orders.py:_apply_schedule_link as apply_schedule_link",
+        "foms/api/cs/as_orders.py:_schedule_link_payload as schedule_link_payload",
+        "foms/api/cs/as_orders.py:_LINK_ERROR_TEXT as LINK_ERROR_TEXT",
+        "foms/api/cs/as_orders.py:_safe_int as safe_int",
+        "foms/api/cs/as_orders.py:_link_response_for_order as link_response_for_order"
       ]
     },
     "foms/areas/as_visits/routes/schedule_link.py": {
@@ -554,19 +592,19 @@
       "from": [
         "foms/api/cs/as_orders.py:_ISO_DATE_RE",
         "foms/api/cs/as_orders.py:_iso_date_text",
-        "foms/api/cs/as_orders.py:_ref_measurement_date",
-        "foms/api/cs/as_orders.py:_ref_measurement_manager",
-        "foms/api/cs/as_orders.py:_current_measurement_date"
+        "foms/api/cs/as_orders.py:_ref_measurement_date as ref_measurement_date",
+        "foms/api/cs/as_orders.py:_ref_measurement_manager as ref_measurement_manager",
+        "foms/api/cs/as_orders.py:_current_measurement_date as current_measurement_date"
       ]
     },
     "foms/areas/as_visits/routes/sales_delivery_plan.py": {
       "about": "영업 택배로 보낼 주문을 찾고 어떻게 적을지 정한다.",
       "from": [
         "foms/api/cs/as_orders.py:_SALES_DELIVERY_ACTIONS",
-        "foms/api/cs/as_orders.py:_SALES_DELIVERY_ACTION_LABELS",
+        "foms/api/cs/as_orders.py:_SALES_DELIVERY_ACTION_LABELS as SALES_DELIVERY_ACTION_LABELS",
         "foms/api/cs/as_orders.py:_SALES_DELIVERY_LINK_REQUIRED",
         "foms/api/cs/as_orders.py:_resolve_sales_delivery_ref",
-        "foms/api/cs/as_orders.py:_plan_sales_delivery"
+        "foms/api/cs/as_orders.py:_plan_sales_delivery as plan_sales_delivery"
       ]
     },
     "foms/areas/as_visits/routes/sales_delivery.py": {

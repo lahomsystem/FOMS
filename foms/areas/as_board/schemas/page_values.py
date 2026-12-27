@@ -35,7 +35,7 @@ class PageAsk:
         return 'asc' if self.sort_dir_asked == 'asc' else 'desc'
 
 
-def _compact_search_text(value):
+def compact_search_text(value):
     """검색 비교용 문자열 정규화 (NFC + 공백 제거 + 소문자)."""
     normalized = _normalize_for_search(value)
     if not normalized:
@@ -50,7 +50,7 @@ def read_page_ask(request: Any) -> PageAsk:
     sort_key = (args.get('sort_key') or 'received').strip().lower()
     return PageAsk(
         filters=filters,
-        compact_q=_compact_search_text(filters.search_q),
+        compact_q=compact_search_text(filters.search_q),
         focus_order_id=args.get('focus_order', type=int),
         from_alert=is_alert_entry(args),
         bucket=args.get('bucket'),
