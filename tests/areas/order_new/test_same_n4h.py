@@ -12,6 +12,7 @@ import pytest
 from flask import render_template
 
 from app import app
+from foms.platform.area_switch import uses_new
 
 ROOT = Path(__file__).resolve().parents[3]
 STYLES = ROOT / "frontend/order_new"
@@ -101,6 +102,9 @@ def test_page_loads_the_bundles_in_place_of_the_old_files() -> None:
     swapped = {"js/foms/product-item.js": "dist/order-new-product-rows.js",
                "css/components/foms-wizard.css": "dist/order-new.css"}
     dropped = bundled | {"css/components/foms-product-item.css"}
+    if uses_new("frame"):  # 새 틀은 사진 칸의 꾸밈을 모든 화면이 받는 묶음에 담아 두었다.
+        assert "dist/frame-parts.css" in new
+        dropped.add("css/foms/photo-capture.css")
     expected = [swapped.get(name, name) for name in old if name not in dropped]
     expected.insert(expected.index("js/wdcalculator/spec-width-eval.js") + 1, "dist/order-new.js")
     assert new == expected

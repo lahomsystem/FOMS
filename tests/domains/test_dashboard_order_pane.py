@@ -14,6 +14,7 @@ from tests.contracts.wdcalculator._node_runner import run_wdcalculator_node_chec
 from tests.domains.test_erp_add_order_autosave import _login
 from tests.support import alerts_paths
 from tests.support import order_edit_paths as edit_paths
+from tests.support.frame_paths import with_old_tags
 
 #: 바깥 화면이 이미 맡아서, 옆 칸에 또 있으면 두 번 울리거나 두 번 뜨는 것.
 OUTER_ONLY = (alerts_paths.urgent_script, alerts_paths.sync_script, "foms-drawing-alert.js", alerts_paths.panel_script, "overlay-fab")
@@ -31,8 +32,8 @@ def order_id(app) -> int:
 
 def test_pane_leaves_menus_and_alerts_to_the_outer_page(client, app, order_id) -> None:
     _login(client, app, "pane_user")
-    whole = client.get(f"/edit/{order_id}?open=erp-order").get_data(as_text=True)
-    pane = client.get(f"/edit/{order_id}?open=erp-order&pane=1").get_data(as_text=True)
+    whole = with_old_tags(client.get(f"/edit/{order_id}?open=erp-order").get_data(as_text=True))
+    pane = with_old_tags(client.get(f"/edit/{order_id}?open=erp-order&pane=1").get_data(as_text=True))
     assert [name for name in OUTER_ONLY if name not in whole] == []
     assert [name for name in OUTER_ONLY if name in pane] == []
     assert ("foms-edit-pane" in whole.split("<body", 1)[1].split(">", 1)[0], "foms-edit-pane" in pane.split("<body", 1)[1].split(">", 1)[0]) == (False, True)

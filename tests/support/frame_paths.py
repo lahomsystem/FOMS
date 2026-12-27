@@ -6,14 +6,16 @@ from __future__ import annotations
 
 import os
 import re
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 from foms.areas.frame import menu as new_menu
 from foms.services.common import menu_choice as old_menu
 from tests.support.area_paths import AREAS_ENV
-from tests.support.asset_urls import hashed_asset_ref
+from tests.support.asset_urls import hashed_asset_ref, in_use
 
+_TEMPLATES = Path(__file__).resolve().parents[2] / "templates"
 _FOMS, _RUNTIME, _COMMON = "js/foms/", "js/runtime/", "js/common/"
 _PARTS, _BASE = "css/components/", "css/foundation/"
 _ERP = f"{_BASE}erp-pro/"
@@ -132,6 +134,19 @@ def _is_new() -> bool:
 def app_shell_template() -> str:
     """휴대폰 틀이 맨 끝에 부르는 템플릿. 이 자리만 대역으로 바꾸는 시험이 쓴다."""
     return "frame/shell/app_shell.html" if _is_new() else "partials/shared/foms_app_shell.html"
+
+
+def erp_page_scripts() -> str:
+    """/erp/ 로 시작하는 주소에서만 화면 맨 아래에 싣는 스크립트 줄들. 새 틀은 이 줄들을 딴 파일에 두고 같은 조건으로 부른다."""
+    only_here = "{% if request.path.startswith('/erp/') %}"
+    name = "frame/scripts.html" if _is_new() else "partials/shared/layout_scripts.html"
+    layout = in_use((_TEMPLATES / name).read_text(encoding="utf-8"))
+    block = layout[layout.index(only_here):].split("{% endif %}", 1)[0]
+    if not _is_new():
+        return block
+    page = "frame/scripts/erp_page.html"
+    assert block.removeprefix(only_here).strip() == f"{{% include '{page}' %}}"
+    return in_use((_TEMPLATES / page).read_text(encoding="utf-8"))
 
 
 def phone_first_style() -> str:
