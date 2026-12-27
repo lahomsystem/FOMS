@@ -9,9 +9,7 @@ from sqlalchemy.orm import Session
 
 from foms.areas.order_upkeep.queries.retention_plan import (
     dependency_totals,
-    delete_children,
-    delete_trashed_orders,
-    unlink_orders,
+    delete_for_good,
     wait_for_lock,
 )
 from foms.areas.order_upkeep.service.retention_plan import (
@@ -31,7 +29,6 @@ from foms.areas.order_upkeep.service.retention_plan import (
     sha256_hex,
     select_retention_targets,
 )
-from foms.services.common.table_version_counter import mark_tables_dirty
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.order_storage_cleanup import storage_targets_for_orders
 
@@ -149,20 +146,7 @@ def _hard_delete(session: Session, order_ids: list[int], *, batch_size: int, pla
         DeleteRetentionError: 지운 수가 지우려던 수와 다르다.
     """
     nullable, children, _ = classify_referrers()
-    # SQL 로 바로 지우면 표가 바뀐 것을 화면이 모른다. 커밋할 때 알리도록 표 이름을 적어 둔다.
-    mark_tables_dirty(
-        session,
-        "orders",
-        *(table for table, _column in children),
-        *(table for table, _column in nullable),
-    )
-    deleted = 0
-    for chunk in _chunks(order_ids, max(1, batch_size)):
-        for table, column in children:
-            delete_children(session, table, column, chunk)
-        for table, column in nullable:
-            unlink_orders(session, table, column, chunk)
-        deleted += delete_trashed_orders(session, chunk)
+    deleted = delete_for_good(session, _chunks(order_ids, max(1, batch_size)), children, nullable)
     if deleted != len(order_ids):
         raise DeleteRetentionError(
             f"expected to hard-delete {len(order_ids)} soft-deleted orders, "

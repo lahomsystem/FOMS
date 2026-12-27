@@ -16,4 +16,4 @@ PROFILE = AreaProfile(
         ApiRun("write-pg", "order_save_write.txt", pg=True),
         ApiRun("version", "order_save_version.txt", env=MUST_MATCH),
         ApiRun("version-pg", "order_save_version.txt", pg=True, env=MUST_MATCH)),
-    behave=(BehaveRun("sheet", "order_edit", ("typing", "money", "refused")),))
+    behave=(BehaveRun("sheet", "order_save"),))

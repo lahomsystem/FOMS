@@ -5,13 +5,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from sqlalchemy import text
 from sqlalchemy.engine import Row, RowMapping
 from sqlalchemy.orm import Session
 
 from foms.core.db import Base
+from foms.services.common.table_version_counter import mark_tables_dirty
 
 
 def _referring_fks() -> list[tuple[str, str, str]]:
@@ -68,20 +69,25 @@ def wait_for_lock(session: Session, name: str) -> None:
     session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": name})
 
 
-def delete_children(session: Session, table: str, column: str, order_ids: list[int]) -> None:
-    """이 주문들에 딸린 줄을 지운다."""
-    session.execute(text(f"DELETE FROM {table} WHERE {column} = ANY(:ids)"), {"ids": order_ids})
+def delete_for_good(
+    session: Session, chunks: Iterable[list[int]], children: Sequence[tuple[str, str]], nullable: Sequence[tuple[str, str]],
+) -> int:
+    """주문과 딸린 줄을 묶음마다 지우고, 지운 주문 수를 돌려준다. 그 사이에 되살린 주문은 지우지 않는다.
 
-
-def unlink_orders(session: Session, table: str, column: str, order_ids: list[int]) -> None:
-    """딸린 줄은 남기고 주문을 가리키던 칸만 비운다."""
-    session.execute(
-        text(f"UPDATE {table} SET {column} = NULL WHERE {column} = ANY(:ids)"), {"ids": order_ids}
-    )
-
-
-def delete_trashed_orders(session: Session, order_ids: list[int]) -> int:
-    """이 가운데 아직 휴지통에 있는 주문만 지우고, 지운 수를 돌려준다."""
-    return session.execute(
-        text("DELETE FROM orders WHERE id = ANY(:ids) AND deleted_at IS NOT NULL"), {"ids": order_ids}
-    ).rowcount or 0
+    Args:
+        chunks: 나눠서 지울 주문 번호들.
+        children: 함께 지울 (표, 주문을 가리키는 칸).
+        nullable: 줄은 남기고 주문을 가리키던 칸만 비울 (표, 칸).
+    """
+    # SQL 로 바로 지우면 표가 바뀐 것을 화면이 모른다. 커밋할 때 알리도록 표 이름을 적어 둔다.
+    mark_tables_dirty(session, "orders", *(table for table, _column in children), *(table for table, _column in nullable))
+    deleted = 0
+    for ids in chunks:
+        for table, column in children:
+            session.execute(text(f"DELETE FROM {table} WHERE {column} = ANY(:ids)"), {"ids": ids})
+        for table, column in nullable:
+            session.execute(text(f"UPDATE {table} SET {column} = NULL WHERE {column} = ANY(:ids)"), {"ids": ids})
+        deleted += session.execute(
+            text("DELETE FROM orders WHERE id = ANY(:ids) AND deleted_at IS NOT NULL"), {"ids": ids}
+        ).rowcount or 0
+    return deleted

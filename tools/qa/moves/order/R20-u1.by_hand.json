@@ -24,7 +24,7 @@
     "test": "tests/areas/order_upkeep/test_same_u1a.py::test_pick_and_plan"
   },
   "foms/services/orders/delete_retention.py:_hard_delete": {
-    "why": "지우는 SQL 셋을 읽고 쓰는 파일로 옮겼다. 부르는 차례는 같다",
+    "why": "지우는 SQL 셋을 읽고 쓰는 파일의 한 함수로 옮기고, 화면 판 번호를 올리는 표시(mark_tables_dirty)도 그 함수 안에 함께 두었다. 부르는 차례와 올리는 표는 같다",
     "test": "tests/areas/order_upkeep/test_same_u1a.py::test_deletes_only_what_is_due"
   },
   "foms/services/orders/delete_retention.py:apply_delete_retention": {
