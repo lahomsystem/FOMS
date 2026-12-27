@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import foms.api.files.routes as file_routes
+from tests.support.files_paths import file_routes
 
 
 ROOT = Path(__file__).resolve().parents[2]

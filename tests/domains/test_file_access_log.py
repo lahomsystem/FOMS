@@ -32,12 +32,12 @@ from pathlib import Path
 
 import pytest
 
-import foms.api.files.routes as file_routes
 from db import db_session
 from foms.services import audit_writer
 from models import AccessLog, Order, OrderAttachment, User
 from tests.support.audit_clock_fixture import fake_clock  # noqa: F401
 from tests.support.client_helpers import client_for_user_id_or_anon as _client
+from tests.support.files_paths import file_routes
 
 _counter = itertools.count(1)
 _REPO_ROOT = Path(__file__).resolve().parents[2]

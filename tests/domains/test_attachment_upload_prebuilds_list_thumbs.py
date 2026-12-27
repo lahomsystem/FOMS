@@ -6,8 +6,8 @@
 
 from __future__ import annotations
 
-from foms.services import order_attachment_thumbnail as mod
 from foms.services.files.list_thumb import LIST_THUMB_SIZES
+from tests.support.attachments_paths import attachment_thumbnail as mod
 
 
 def _capture(monkeypatch):

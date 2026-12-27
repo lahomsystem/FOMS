@@ -13,8 +13,9 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.notifications import push_sender
-from foms.services.orders import regional_auto_share as ras
 from models import Notification, Order, OrderEvent, SystemSetting, User
+from tests.support.share_paths import patch_target
+from tests.support.share_paths import regional_auto_share as ras
 
 T0 = "2026-12-06T10:00:00"
 
@@ -73,6 +74,7 @@ def enqueued(app, monkeypatch):
 
     fake.enqueue_auto_bundle_send = _enqueue
     monkeypatch.setattr(ras, "enqueue_auto_bundle_send", fake.enqueue_auto_bundle_send)
+    monkeypatch.setattr(*patch_target("upload_enqueue_auto_bundle_send"), fake.enqueue_auto_bundle_send)
     return calls
 
 
@@ -265,7 +267,7 @@ class _Storage:
 
 @pytest.fixture
 def fake_storage(monkeypatch):
-    import foms.api.files.order_routes as order_routes
+    from tests.support.attachments_paths import upload_routes as order_routes
     import foms.services.storage as storage_module
     fake = _Storage()
     monkeypatch.setattr(storage_module, "_storage_instance", fake)

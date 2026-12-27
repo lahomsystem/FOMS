@@ -8,13 +8,13 @@ from __future__ import annotations
 
 from db import db_session
 from foms.services import channel_client
-from foms.services import share_consult as sc
 from tests.domains.test_share_consult_first import (  # noqa: F401 — chat_stub 는 fixture
     _message,
     _mk_order,
     _request_event,
     chat_stub,
 )
+from tests.support.share_paths import share_consult as sc
 
 
 def test_delivers_buttons_when_open_api_configured(app, chat_stub):

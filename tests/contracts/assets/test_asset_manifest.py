@@ -43,6 +43,14 @@ _AREA_FORK = re.compile(r"\{% if area_is_new\('(\w+)'\) %\}(.*?)\{% else %\}(.*?
 _STATIC_CSS_JS_REF = re.compile(r'(?:href|src)="/static/([^"?]+\.(?:css|js))(?:\?v=([^"]*))?"')
 _DATE_PIN_URL_FOR = re.compile(r"url_for\('static',\s*filename='[^']+\.(?:css|js)'\)\s*\}\}\?v=")
 
+#: 새 코드로 갈리는 줄에서 스위치를 켰을 때만 나가는 쪽.
+_WHEN_NEW = re.compile(r"\{% if area_is_new\('\w+'\) %\}.*?\{% else %\}")
+
+
+def _pilot_source() -> str:
+    """시범 템플릿의 원문. 스위치가 꺼진 화면과 견주므로 켰을 때만 나가는 줄은 뺀다."""
+    return _WHEN_NEW.sub("", (REPO_ROOT / ASSET_URL_PILOT_TEMPLATE).read_text(encoding="utf-8"))
+
 
 def _sha12(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:12]

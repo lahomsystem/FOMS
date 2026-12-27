@@ -11,12 +11,12 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services import order_share as osvc
-from foms.services import order_share_history as share_history
 from foms.services.auth.freelancer_scope import is_freelancer_request_allowed
 from models import Order, OrderShareToken, User
 from tests.domains.test_auth_finance import _make_user
 from tests.security.test_freelancer_own_order_rights import _client, _freelancer, _link, _order
+from tests.support import share_paths as osvc
+from tests.support import share_paths as share_history
 
 _ROW_PATHS = ("send-sms", "send-alimtalk")
 _MISSING = 99_999_999

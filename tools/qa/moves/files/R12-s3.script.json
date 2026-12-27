@@ -3,6 +3,7 @@
   "frontend/share/drawing-page.ts": {
    "about": "고객이 보는 도면 화면. 묶음 받기 · 한 장으로 받기 · 그림 저장.",
    "from": [
+    "static/js/orders/share-view.js:ZIP_BUSY_MS",
     "static/js/orders/share-view.js:showExpiryNote",
     "static/js/orders/share-view.js:bindImages",
     "static/js/orders/share-view.js:bindZipButton",
@@ -14,6 +15,11 @@
   "frontend/share/contract-capture.ts": {
    "about": "계약서 화면을 그림으로 찍는다.",
    "from": [
+    "static/js/orders/share-contract.js:HTML2CANVAS_SRC",
+    "static/js/orders/share-contract.js:LOAD_TIMEOUT_MS",
+    "static/js/orders/share-contract.js:IMAGE_WAIT_MS",
+    "static/js/orders/share-contract.js:MAX_CANVAS_PIXELS",
+    "static/js/orders/share-contract.js:_html2canvasPromise",
     "static/js/orders/share-contract.js:docRoot",
     "static/js/orders/share-contract.js:wrapEl",
     "static/js/orders/share-contract.js:showError",
@@ -29,6 +35,8 @@
   "frontend/share/contract-save.ts": {
    "about": "찍은 그림을 기기에 맞는 길로 저장한다.",
    "from": [
+    "static/js/orders/share-contract.js:RENDER_TIMEOUT_MS",
+    "static/js/orders/share-contract.js:EXPORT_WIDTH",
     "static/js/orders/share-contract.js:isInAppBrowser",
     "static/js/orders/share-contract.js:downloadSupported",
     "static/js/orders/share-contract.js:isTouchDevice",
@@ -41,6 +49,8 @@
   "frontend/share/contract-page.ts": {
    "about": "고객이 보는 계약서 화면. 복사 · 옆으로 밀기 안내 · 시작.",
    "from": [
+    "static/js/orders/share-contract.js:COPY_LABEL_MS",
+    "static/js/orders/share-contract.js:CLIPBOARD_TIMEOUT_MS",
     "static/js/orders/share-contract.js:legacyCopy",
     "static/js/orders/share-contract.js:copyText",
     "static/js/orders/share-contract.js:flashCopied",
@@ -49,6 +59,66 @@
     "static/js/orders/share-contract.js:bindImageFallbacks",
     "static/js/orders/share-contract.js:init"
    ]
+  },
+  "templates/share/drawing.html": {
+   "about": "고객이 보는 도면 화면.",
+   "from": [
+    "templates/orders/share_view.html"
+   ]
+  },
+  "templates/share/contract.html": {
+   "about": "고객이 보는 계약서 화면. 직원이 보는 '고객이 본 기록'도 이 화면이다.",
+   "from": [
+    "templates/orders/share_estimate_view.html"
+   ]
+  },
+  "templates/share/bundle.html": {
+   "about": "고객이 보는 도면과 계약서 한 화면.",
+   "from": [
+    "templates/orders/share_bundle_view.html"
+   ]
+  },
+  "templates/share/partials/drawing_body.html": {
+   "about": "도면 그림과 저장 단추.",
+   "from": [
+    "templates/orders/partials/share_drawing_body.html"
+   ]
+  },
+  "templates/share/partials/contract_body.html": {
+   "about": "계약서 글.",
+   "from": [
+    "templates/orders/partials/share_estimate_body.html"
+   ]
+  },
+  "templates/share/partials/drawing_gallery.html": {
+   "about": "도면 그림 목록. 누르면 크게 본다.",
+   "from": [
+    "templates/drawing/partials/drawing_mobile_v2_gallery.html"
+   ]
+  },
+  "frontend/share/css/page.css": {
+   "about": "고객 화면의 틀과 도면 저장 카드.",
+   "from": [
+    "static/css/orders/foms-share-view.css"
+   ]
+  },
+  "frontend/share/css/contract-paper.css": {
+   "about": "계약서 종이.",
+   "from": [
+    "static/css/orders/foms-share-contract.css:1-485"
+   ]
+  },
+  "frontend/share/css/contract-parts.css": {
+   "about": "계약서 화면의 단추 · 안내 · 좁은 화면 · 인쇄.",
+   "from": [
+    "static/css/orders/foms-share-contract.css:486-809"
+   ]
   }
+ },
+ "assets": {
+  "css/orders/foms-share-view.css": "dist/share-page.css",
+  "css/orders/foms-share-contract.css": "dist/share-contract.css",
+  "js/orders/share-view.js": "dist/share-drawing.js",
+  "js/orders/share-contract.js": "dist/share-contract.js"
  }
 }
