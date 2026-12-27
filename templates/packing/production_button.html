@@ -1,0 +1,13 @@
+{#- 생산 작업 시트의 [패킹] 단추와 그 단추가 여는 창. 패킹을 체크할 수 있고 이 주문에 맡은 공장 줄이 있는 사람에게만 보인다.
+    두 공장이 나눠 만드는 주문은 공장마다 나눈 창을, 그 밖의 주문은 목록 창을 연다. -#}
+{%- set _pk = packing_prod_entry(order.id) -%}
+{%- if _pk -%}
+<button type="button" class="foms-prod-page__btn foms-pk-prod" {% if _pk.split %}data-foms-pf-trigger data-pf-own{% else %}data-foms-packing-trigger{% endif %} data-order-id="{{ _pk.order_id }}" aria-label="패킹 체크 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9Z"/><path d="m3 7.5 9 4.5 9-4.5M12 12v9"/></svg>
+{%- if _pk.departed %}<span class="foms-packing-departed-label"{% if _pk.split %} data-pf-label{% endif %}>출발 보고됨</span>
+{%- else %}<span{% if _pk.split %} data-pf-label{% endif %}>패킹{% if _pk.text %} {{ _pk.text | factory_chips }}{% endif %}</span>{% endif %}
+{%- if not _pk.split %}<span class="foms-packing-badge" data-foms-packing-badge hidden></span>{% endif %}</button>
+{%- include 'packing/sheet.html' %}
+<link rel="stylesheet" href="{{ asset_url('dist/packing.css') }}">
+{%- include 'packing/factory_assets.html' %}
+<script data-foms-run-once src="{{ asset_url('dist/packing.js') }}" defer></script>
+{%- endif -%}

@@ -20,7 +20,7 @@ function savedExtras({ days = [] }: Person, day: string, { order_id, item_ref }:
   return extras.filter((line) => line.order_id === order_id && (!item_ref || !line.item_ref || line.item_ref === item_ref));
 }
 
-function contextOf({ worker }: Person, day: string, { order_id, customer_name, item_name }: ExtraTarget): ContextLine[] {
+export function contextOf({ worker }: Person, day: string, { order_id, customer_name, item_name }: ExtraTarget): ContextLine[] {
   const line = order_id ? ` · ${[`#${order_id}`, customer_name, item_name].filter(Boolean).join(' · ')}` : '';
   return [{ bold: `${shortDay(day)}(${weekday(day)})`, text: line }, `시공자 ${worker}`];
 }
@@ -40,7 +40,7 @@ async function send(tab: Tab, payload: object): Promise<void> {
 export async function openExtra(tab: Tab, person: Person, day: string, target: ExtraTarget = {}): Promise<void> {
   // 설정을 못 읽어도 금액을 직접 적어 넣을 수 있다.
   const { extras } = await loadCatalog(tab, day).catch((): Catalog => ({ extras: [], as_items: [] }));
-  const form = new ExtraForm(extras, target);
+  const form = new ExtraForm(extras, target, person.worker);
   openDialog(tab, {
     title: '추가 금액 넣기',
     context: contextOf(person, day, target),

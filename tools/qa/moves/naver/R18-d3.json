@@ -4,18 +4,18 @@
    "about": "전체 내역 한 줄의 상태 칸을 만든다.",
    "from": [
     "foms/web/admin/naver_ingest.py:_EMPTY_RETURN_AXIS",
-    "foms/web/admin/naver_ingest.py:_history_member_axes",
-    "foms/web/admin/naver_ingest.py:_history_relation",
-    "foms/web/admin/naver_ingest.py:_history_fail",
-    "foms/web/admin/naver_ingest.py:_history_dispatch",
-    "foms/web/admin/naver_ingest.py:_history_shipping_due",
-    "foms/web/admin/naver_ingest.py:_history_foms_state",
-    "foms/web/admin/naver_ingest.py:_history_foms_badge_hidden",
-    "foms/web/admin/naver_ingest.py:_household_claim",
-    "foms/web/admin/naver_ingest.py:_history_claim",
-    "foms/web/admin/naver_ingest.py:_history_pipe_note",
-    "foms/web/admin/naver_ingest.py:_history_place_step",
-    "foms/web/admin/naver_ingest.py:_history_dispatch_step",
+    "foms/web/admin/naver_ingest.py:_history_member_axes as history_member_axes",
+    "foms/web/admin/naver_ingest.py:_history_relation as history_relation",
+    "foms/web/admin/naver_ingest.py:_history_fail as history_fail",
+    "foms/web/admin/naver_ingest.py:_history_dispatch as history_dispatch",
+    "foms/web/admin/naver_ingest.py:_history_shipping_due as history_shipping_due",
+    "foms/web/admin/naver_ingest.py:_history_foms_state as history_foms_state",
+    "foms/web/admin/naver_ingest.py:_history_foms_badge_hidden as history_foms_badge_hidden",
+    "foms/web/admin/naver_ingest.py:_household_claim as household_claim_badge",
+    "foms/web/admin/naver_ingest.py:_history_claim as history_claim",
+    "foms/web/admin/naver_ingest.py:_history_pipe_note as history_pipe_note",
+    "foms/web/admin/naver_ingest.py:_history_place_step as history_place_step",
+    "foms/web/admin/naver_ingest.py:_history_dispatch_step as history_dispatch_step",
     "foms/web/admin/naver_ingest.py:_history_month_day"
    ]
   },
@@ -28,23 +28,33 @@
     "foms/web/admin/naver_ingest.py:_history_naver_axis",
     "foms/web/admin/naver_ingest.py:_history_pipe_fields",
     "foms/web/admin/naver_ingest.py:_history_group_axes",
-    "foms/web/admin/naver_ingest.py:_history_group_row"
+    "foms/web/admin/naver_ingest.py:_history_group_row as history_group_row"
    ]
   },
   "foms/areas/naver_desk/service/link_rows.py": {
    "about": "전체 내역 한 쪽의 줄을 읽어 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_link_rows"
+    "foms/web/admin/naver_ingest.py:_link_rows as link_rows"
    ]
   }
  },
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json",
+  "R18-d1.json",
+  "R18-d2.json",
+  "R18-j1.json",
+  "R18-j3.json",
+  "R18-w1.json"
  ]
 }

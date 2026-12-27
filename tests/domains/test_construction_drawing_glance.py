@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import datetime
 
-from foms.services.construction.drawing_glance import HOTFIX_RECENT_DAYS, drawing_glance
+from tests.support.construction_home_paths import HOTFIX_RECENT_DAYS, drawing_glance
 from foms.services.production_change_alerts import is_hotfix_transfer
 
 TODAY = datetime.date(2026, 12, 16)

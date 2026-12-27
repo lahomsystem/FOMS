@@ -1,0 +1,43 @@
+/* 글과 숫자를 적는 칸 · 사진 올리기 단추. 테두리와 바탕을 함께 쓴다. 옛 규칙 셋을 하나로 묶어 새로 썼다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__num,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__finput,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__uploadbtn {
+    padding: 0 var(--foms-space-3, 0.75rem);
+    border: 1.5px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__num {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 52px;
+    font-size: var(--foms-font-size-xl, 1.25rem);
+    font-weight: var(--foms-font-weight-bold, 700);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    box-sizing: border-box;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__finput {
+    width: 100%;
+    min-height: 48px;
+    font-size: var(--foms-font-size-base, 1rem);
+    box-sizing: border-box;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__uploadbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--foms-space-2, 0.5rem);
+    min-height: var(--foms-touch-target-comfortable, 44px);
+    padding: 0 var(--foms-space-4, 1rem);
+    border-width: 1px;
+    color: var(--foms-text-secondary);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    cursor: pointer;
+  }
+}

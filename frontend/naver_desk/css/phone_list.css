@@ -1,0 +1,328 @@
+/* 휴대폰의 머리 줄과 목록 카드. */
+/* 넓은 화면에서는 휴대폰에만 있는 것을 숨긴다. 휴대폰 규칙은 모두 아래의 너비 조건 안에 있다. 누르는 자리는 44px 이상, 글자는 바탕과 4.5:1 이상 차이가 나게
+   한다. */
+.wb-back { display: none; }
+.wb-pane-back { display: none; }
+.wb-alerts__toggle { display: none; }
+/* 휴대폰에만 있는 메뉴 단추와 제목 상자. 제목 상자는 넓은 화면에서 없는 것처럼 놓인다. */
+.wb-menu { display: none; }
+.wb-bar__titlebox { display: contents; }
+.wb-bar__sub { display: none; }
+.wb-hsheet-open { display: none; }
+.wb-hist__when,
+.wb-hist__nofoms { display: none; }
+/* 휴대폰에만 있는 상세 막대와 수집 카드. 넓은 화면에서는 옆 창이 격자의 둘째 칸에 그대로 놓인다. */
+.wb-layer { display: contents; }
+.wb-layer__bar,
+.wb-layer__acts { display: none; }
+.wb-icard { display: none; }
+.wb-ingest__phone { display: none; }
+/* 휴대폰 상품 카드에만 있는 것. 넓은 화면에서는 번호를 늘 펼쳐 두고, '원' 은 표 머리가 말하므로 숨긴다. */
+.wb-mno__sum,
+.wb-won { display: none; }
+/* 휴대폰에만 있는 글. 말이 두 벌이면 넓은 화면은 wb-dk, 휴대폰은 wb-ph 를 보인다. */
+.wb-ph,
+.wb-reread,
+.wb-find__clear,
+.wb-cmp__nofoms { display: none; }
+
+/* 처리할 것이 없을 때 */
+.wb-empty--done { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wb-empty__title { margin: 0; color: #14171c; font-size: calc(16px * var(--wb-fs, 1)); font-weight: 800; }
+.wb-empty__sub { margin: 0; font-size: calc(13px * var(--wb-fs, 1)); }
+.wb-empty__go {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 6px;
+    padding: 0 20px;
+    border: 1px solid #4a55b8;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #4a55b8;                      /* 흰 바탕 6.4:1 */
+    font-size: calc(14px * var(--wb-fs, 1));
+    font-weight: 800;
+    text-decoration: none;
+}
+.wb-empty__go:hover { background: #f3f4ff; color: #3a4490; text-decoration: none; }
+
+/* 휴대폰에서만 보이는 '맨 위로' */
+.wb-totop { display: none; }
+
+@media (max-width: 767.98px) {
+    /* 머리줄: 돌아가기 · 제목 · 다시 읽기, 그 밑에 탭과 사실 한 줄 */
+    .wb-bar { position: static; }
+    .wb-bar--head { gap: 6px 8px; padding: 6px 0 8px; }
+    .wb-bar--head .wb-bar__spacer { display: none; }
+
+    .wb-back {
+        order: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        min-height: 44px;
+        padding: 0 8px 0 0;
+        color: var(--wb-accent);
+        font-size: calc(14px * var(--wb-fs, 1));
+        font-weight: 700;
+        text-decoration: none;
+    }
+    .wb-back:hover { text-decoration: none; }
+
+    /* 상세 위 막대의 '‹ 목록' */
+    .wb-pane-back {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: #4a55b8;                      /* 흰 바탕 6.4:1 */
+        font-size: calc(15px * var(--wb-fs, 1));
+        font-weight: 700;
+    }
+
+    .wb-bar--head .wb-bar__title {
+        order: 1;
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: calc(18px * var(--wb-fs, 1));
+    }
+
+    /* 글자 크기 단추는 휴대폰에서 뺀다. 브라우저로 키울 수 있고 자리도 없다. */
+    .wb-fs { display: none; }
+
+    /* 모두 다시 읽기는 아이콘 단추로 그린다. 글자는 화면을 읽어 주는 프로그램이 쓰도록 크기 0 으로 남긴다. 진행 중이거나 방금 읽었으면 글자를 그대로 보인다. */
+    #wb-refresh-all,
+    #wb-refresh-all-idle,
+    #wb-refresh-all-running { order: 2; }
+    .naver-workbench #wb-refresh-all:not(:disabled) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 0;
+    }
+    .naver-workbench #wb-refresh-all:not(:disabled)::before {
+        content: "\f2f9";                    /* 다시 읽기 그림 */
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+        font-size: calc(16px * var(--wb-fs, 1));
+    }
+    #wb-refresh-all:disabled,
+    #wb-refresh-all-running {
+        order: 5;
+        flex: 1 1 100%;
+        white-space: normal;
+        text-align: left;
+    }
+    #wb-refresh-all-idle { min-height: 44px; white-space: normal; }
+
+    /* 탭은 너비를 꽉 채운다. */
+    .wb-tabs {
+        order: 3;
+        flex: 1 1 100%;
+        gap: 0;
+        border: 1px solid var(--wb-line);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .wb-tab {
+        flex: 1 1 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 6px;
+        border-bottom: 0;
+        white-space: nowrap;
+        font-size: calc(14px * var(--wb-fs, 1));
+    }
+    .wb-tab + .wb-tab { border-left: 1px solid var(--wb-line); }
+    .wb-tab[aria-selected="true"] { background: var(--wb-accent-soft); }
+
+    .wb-bar--head .wb-bar__fact,
+    .wb-bar--head .wb-bar__locked {
+        order: 4;
+        white-space: normal;
+    }
+
+    /* 알림 띠 여럿을 한 줄로 접는다. 펼쳤는지는 단추의 aria-expanded 하나로 안다. */
+    .wb-alerts { margin-bottom: 10px; }
+    .wb-alerts__toggle {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+        width: 100%;
+        min-height: 48px;
+        padding: 8px 12px;
+        border: 1px solid #f3d38c;
+        border-radius: 10px;
+        background: #fffbeb;
+        color: #b45309;                      /* #fffbeb 위 대비 4.9:1 */
+        font-size: calc(13px * var(--wb-fs, 1));
+        text-align: left;
+        cursor: pointer;
+    }
+    .wb-alerts__toggle:focus-visible { outline: 2px solid #b45309; outline-offset: 2px; }
+    .wb-alerts__head { font-weight: 700; white-space: nowrap; }
+    .wb-alerts__head b { font-variant-numeric: tabular-nums; }
+    .wb-alerts__parts { flex: 1 1 10em; min-width: 0; }
+    .wb-alerts__chev { margin-left: auto; transition: transform .15s ease; }
+    .wb-alerts__toggle[aria-expanded="true"] .wb-alerts__chev { transform: rotate(90deg); }
+    .wb-alerts__body { display: none; margin-top: 8px; }
+    .wb-alerts__toggle[aria-expanded="true"] + .wb-alerts__body { display: block; }
+
+    /* 띠 안의 표는 제 칸 안에서만 옆으로 밀린다. 화면 전체가 밀리지 않는다. */
+    .wb-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .wb-ghost__head .btn,
+    .wb-ghost .btn-sm { min-height: 44px; }
+    .wb-bulkdispatch__linkline { overflow-wrap: anywhere; }
+
+    /* 도구줄: 옆으로 미는 칩 한 줄, 그 밑에 정렬과 찾기 */
+    .wb-bar--tools { gap: 8px; padding: 6px 0 8px; }
+    .wb-bar--tools .wb-bar__sep,
+    .wb-bar--tools .wb-bar__spacer,
+    .wb-tools__label { display: none; }
+    .wb-chips {
+        display: flex;
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        min-width: 0;
+        padding-bottom: 2px;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+    }
+    .wb-chips .wb-chip {
+        flex: none;
+        min-height: 44px;
+        white-space: nowrap;
+        scroll-snap-align: start;
+        font-size: calc(13px * var(--wb-fs, 1));
+    }
+    .wb-sort {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 12px;
+        font-size: calc(13px * var(--wb-fs, 1));
+    }
+    .wb-seg { flex: none; }
+    /* 찾기 글자는 돋보기로 바꾼다. 글자가 16px 보다 작으면 아이폰이 화면을 키운다. */
+    .wb-bar--tools .wb-find { flex: 1 1 150px; min-width: 0; }
+    .wb-bar--tools .wb-find__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+    .wb-bar--tools .wb-find::before {
+        content: "\f002";                    /* 돋보기 */
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+        color: var(--wb-muted);
+        font-size: calc(14px * var(--wb-fs, 1));
+    }
+    .wb-find__input {
+        width: 100%;
+        max-width: none;
+        min-height: 44px;
+        font-size: calc(16px * var(--wb-fs, 1));
+    }
+    .wb-find__note:empty { display: none; }
+
+    /* 목록의 줄을 카드로 그린다. */
+    /* 1fr 만 쓰면 넓은 내용이 칸을 화면 밖으로 민다. 0 까지 줄 수 있게 한다. */
+    .wb-split { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .wb-split > .card > .card-header label { min-height: 44px; }
+    .wb-row { gap: 4px; min-height: 64px; }
+    .wb-row__body { padding: 10px 12px 10px 0; }
+    .wb-row__when { color: var(--wb-muted); }    /* 고르는 칸은 44px 전체가 눌린다. 브라우저의 칸은 눌리는 자리를 넓힐 수 없어 상자를 그림으로 그린다. */
+    input.wb-pick,
+    #wb-pick-all {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 44px;
+        height: 44px;
+        margin: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='20' height='20' rx='4' fill='%23fff' stroke='%236b7280' stroke-width='2'/%3E%3C/svg%3E") center / 22px 22px no-repeat;
+    }
+    input.wb-pick:checked,
+    #wb-pick-all:checked {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='0' y='0' width='22' height='22' rx='5' fill='%232563eb'/%3E%3Cpath d='M6 11.5l3.2 3.2L16 8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+    input.wb-pick:focus-visible,
+    #wb-pick-all:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: -4px; }
+
+    /* 고른 것을 보내는 막대는 화면 아래에 붙는다. 마지막 줄이 막대에 가리지 않게 목록 끝을 띄운다. */
+    #wb-bulk.on {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1020;                       /* 묻는 창보다 아래에 둔다. */
+        margin: 0;
+        border-radius: 12px 12px 0 0;
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, .12);
+    }
+    .naver-workbench:has(#wb-bulk.on) .wb-split { padding-bottom: 140px; }
+    .naver-workbench #wb-bulk .btn { min-height: 44px; }
+    /* 주 단추는 너비를 채운다. 색은 화면 전체의 주 단추 규칙을 따른다. */
+    .naver-workbench #wb-bulk-submit {
+        flex: 1 1 auto;
+    }
+
+    /* 상세의 단추 줄과 주문 단위 대조표 */
+    #wb-pane .wb-detail { max-width: 100%; overflow-x: auto; }
+    #wb-pane .wb-acts .btn {
+        flex: 1 1 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+    }
+    /* 대조표의 세 칸을 한 덩어리로 쌓는다. 같은 모양을 쓰는 다른 표는 칸의 뜻이 달라 이 표에만 이름을 붙인다. */
+    #wb-pane [data-cmp-section="household"] + .wb-cmp thead { display: none; }
+    #wb-pane [data-cmp-section="household"] + .wb-cmp,
+    #wb-pane [data-cmp-section="household"] + .wb-cmp tbody,
+    #wb-pane [data-cmp-section="household"] + .wb-cmp tr,
+    #wb-pane [data-cmp-section="household"] + .wb-cmp td { display: block; width: auto; }
+    #wb-pane [data-cmp-section="household"] + .wb-cmp tr {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--wb-line-soft);
+    }
+    #wb-pane [data-cmp-section="household"] + .wb-cmp td {
+        padding: 2px 0;
+        border-bottom: 0;
+        overflow-wrap: anywhere;
+    }
+    #wb-pane [data-cmp-section="household"] + .wb-cmp td.wb-cmp__k {
+        font-weight: 700;
+        color: #111827;
+    }
+    #wb-pane [data-cmp-section="household"] + .wb-cmp td:nth-child(2)::before,
+    #wb-pane [data-cmp-section="household"] + .wb-cmp td:nth-child(3)::before {
+        display: block;
+        color: var(--wb-muted);
+        font-size: calc(11.5px * var(--wb-fs, 1));
+    }
+    #wb-pane [data-cmp-section="household"] + .wb-cmp td:nth-child(2)::before { content: "네이버 원본"; }
+    #wb-pane [data-cmp-section="household"] + .wb-cmp td:nth-child(3)::before { content: "FOMS 현재 값"; }
+
+    /* 이력 탭의 수집 상태와 찾기 */
+    .wb-ingest { grid-template-columns: 1fr; }
+    .wb-filters .wb-find { flex: 1 1 100%; margin-left: 0; }
+    .wb-filters .wb-find__input { width: 100%; }
+}

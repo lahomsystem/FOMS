@@ -1,0 +1,115 @@
+{
+  "moves": {
+    "frontend/production_floor/pen/trace.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-live.js:mid as middle",
+        "static/js/production/foms-production-pen-live.js:r2 as hundredth",
+        "static/js/production/foms-production-pen-live.js:curve",
+        "static/js/production/foms-production-pen-live.js:to2d as onCanvas",
+        "static/js/production/foms-production-pen-live.js:trace"
+      ]
+    },
+    "frontend/production_floor/pen/live-stat.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-live.js:now",
+        "static/js/production/foms-production-pen-live.js:fix as tenth",
+        "static/js/production/foms-production-pen-live.js:line as statLine"
+      ]
+    },
+    "frontend/production_floor/pen/live-canvas.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-live.js:place",
+        "static/js/production/foms-production-pen-live.js:fitSize as fit",
+        "static/js/production/foms-production-pen-live.js:sized as resize"
+      ]
+    },
+    "frontend/production_floor/pen/live-stroke.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-live.js:pen as ready",
+        "static/js/production/foms-production-pen-live.js:at",
+        "static/js/production/foms-production-pen-live.js:seg as part",
+        "static/js/production/foms-production-pen-live.js:both",
+        "static/js/production/foms-production-pen-live.js:arrow",
+        "static/js/production/foms-production-pen-live.js:untail as dropTail",
+        "static/js/production/foms-production-pen-live.js:tail as guess"
+      ]
+    },
+    "frontend/production_floor/pen/live-timing.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-live.js:tick"
+      ]
+    },
+    "frontend/production_floor/pen/live.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-live.js:begin",
+        "static/js/production/foms-production-pen-live.js:move",
+        "static/js/production/foms-production-pen-live.js:end",
+        "static/js/production/foms-production-pen-live.js:destroy",
+        "static/js/production/foms-production-pen-live.js:create as createLive"
+      ]
+    },
+    "frontend/production_floor/pen/ink-draw.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-ink.js:r1 as tenth",
+        "static/js/production/foms-production-pen-ink.js:svgEl as svgNode",
+        "static/js/production/foms-production-pen-ink.js:pairs",
+        "static/js/production/foms-production-pen-ink.js:headPts as arrowHead",
+        "static/js/production/foms-production-pen-ink.js:valid as drawable",
+        "static/js/production/foms-production-pen-ink.js:draw as drawObject"
+      ]
+    },
+    "frontend/production_floor/pen/ink-png.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-ink.js:trace as fillHead",
+        "static/js/production/foms-production-pen-ink.js:stroke2d as draw",
+        "static/js/production/foms-production-pen-ink.js:toPng"
+      ]
+    },
+    "frontend/production_floor/pen/ink-board.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-ink.js:changed",
+        "static/js/production/foms-production-pen-ink.js:paint",
+        "static/js/production/foms-production-pen-ink.js:fit",
+        "static/js/production/foms-production-pen-ink.js:full"
+      ]
+    },
+    "frontend/production_floor/pen/ink-history.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-ink.js:clone",
+        "static/js/production/foms-production-pen-ink.js:snap as snapshot",
+        "static/js/production/foms-production-pen-ink.js:back as restore",
+        "static/js/production/foms-production-pen-ink.js:push as remember",
+        "static/js/production/foms-production-pen-ink.js:undo",
+        "static/js/production/foms-production-pen-ink.js:redo"
+      ]
+    },
+    "frontend/production_floor/pen/ink-text.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-ink.js:uiZoom",
+        "static/js/production/foms-production-pen-ink.js:openText",
+        "static/js/production/foms-production-pen-ink.js:commitText"
+      ]
+    },
+    "frontend/production_floor/pen/ink-input.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-ink.js:pt as pointAt",
+        "static/js/production/foms-production-pen-ink.js:erase",
+        "static/js/production/foms-production-pen-ink.js:startObj as startObject",
+        "static/js/production/foms-production-pen-ink.js:addPoint",
+        "static/js/production/foms-production-pen-ink.js:gate as contactOf",
+        "static/js/production/foms-production-pen-ink.js:down",
+        "static/js/production/foms-production-pen-ink.js:move",
+        "static/js/production/foms-production-pen-ink.js:up as finish"
+      ]
+    },
+    "frontend/production_floor/pen/ink.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-ink.js:okWidth as penWidth",
+        "static/js/production/foms-production-pen-ink.js:whenLoaded",
+        "static/js/production/foms-production-pen-ink.js:mount",
+        "static/js/production/foms-production-pen-ink.js:destroy as takeDown",
+        "static/js/production/foms-production-pen-ink.js:create as createInk"
+      ]
+    }
+  }
+}

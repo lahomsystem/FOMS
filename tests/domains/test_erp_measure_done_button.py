@@ -16,6 +16,7 @@ from tests.domains.drawing_transfer_helpers import (
     _make_user,
     _measure_assignee_quest,
 )
+from tests.support import order_edit_paths as edit_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/orders/erp-measure-done.js"
@@ -41,7 +42,7 @@ def test_edit_page_renders_button_for_measure_order(app):
     html = page.get_data(as_text=True)
     assert page.status_code == 200
     assert "data-erp-measure-done" in html and "실측 끝 · 도면 넘기기" in html
-    assert "erp-measure-done.js" in html
+    assert edit_paths.MEASURE_DONE_JS in html
     db_session.rollback()
 
 

@@ -240,7 +240,7 @@ def _check_all(client, order_id: int) -> list[dict]:
     return derived
 
 
-def test_departed_gate_requires_all_checked(client) -> None:
+def test_departed_gate_requires_all_checked(client, caplog) -> None:
     """P6 서버 게이트: 전 항목 체크 전 출발 보고 → 400, departed 미기록(클라 우회 차단)."""
     user = _make_user("packing_depart_gate", "CONSTRUCTION")  # 쓰는 사람 = 시공팀(출고 · CS 는 2026-11-25 부터 보기만)
     _login(client, user)
@@ -253,6 +253,7 @@ def test_departed_gate_requires_all_checked(client) -> None:
     assert res.status_code == 400
     assert res.get_json()["success"] is False
     assert res.get_json()["error"] == "전 항목 체크 후 출발 보고"
+    assert [record.getMessage() for record in caplog.records if record.levelname == "ERROR"] == []  # 막은 것은 오류가 아니다
 
     # departed 는 저장되지 않아야 한다.
     db_session.expire_all()

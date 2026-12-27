@@ -32,7 +32,7 @@
   P.pendingUnits = function (ctx, p, d, x) {
     var c = el('td', 's-ipp-num');
     add(c, el('span', 's-ipp-pend-units', '자수를 못 읽음'), el('span', 's-ipp-pend-note', '가로에 숫자가 없습니다 · 확인 필요에서 자수를 넣어 주세요'));
-    if (P.canWrite(ctx) && P.showIssues) {
+    if (P.canWrite(ctx, d.day) && P.showIssues) {
       var b = el('button', 's-ipp-addbtn s-ipp-pend-go', '자수 넣기');
       b.type = 'button';
       b.addEventListener('click', function () {

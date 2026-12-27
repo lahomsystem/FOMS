@@ -1,0 +1,33 @@
+{
+  "moves": {
+    "frontend/alerts/focus.ts": {
+      "about": "알림을 눌러 들어온 주소(?open_notif=번호)면 종 목록을 펼치고 그 줄을 짚어 준다.",
+      "from": [
+        "static/js/foms/mobile-notification-focus.js:PARAM",
+        "static/js/foms/mobile-notification-focus.js:FOCUS_CLASS",
+        "static/js/foms/mobile-notification-focus.js:SHEET_ID",
+        "static/js/foms/mobile-notification-focus.js:OPEN_RETRY_MS",
+        "static/js/foms/mobile-notification-focus.js:OPEN_RETRY_MAX",
+        "static/js/foms/mobile-notification-focus.js:LIST_WAIT_MS",
+        "static/js/foms/mobile-notification-focus.js:REMARK_MS",
+        "static/js/foms/mobile-notification-focus.js:pendingId",
+        "static/js/foms/mobile-notification-focus.js:marked",
+        "static/js/foms/mobile-notification-focus.js:listTimer",
+        "static/js/foms/mobile-notification-focus.js:readTargetId",
+        "static/js/foms/mobile-notification-focus.js:cleanUrl",
+        "static/js/foms/mobile-notification-focus.js:finish",
+        "static/js/foms/mobile-notification-focus.js:markRow",
+        "static/js/foms/mobile-notification-focus.js:onListRendered",
+        "static/js/foms/mobile-notification-focus.js:canOpen",
+        "static/js/foms/mobile-notification-focus.js:openWhenReady",
+        "static/js/foms/mobile-notification-focus.js:start as focusFromUrl"
+      ]
+    },
+    "frontend/alerts/panel.css": {
+      "about": "종을 누르면 뜨는 알림 목록 창과 그 안의 알림 줄.",
+      "from": ["static/css/components/foms-notification-center.css"]
+    }
+  },
+  "assets": {"css/components/foms-notification-center.css": "dist/alerts-panel.css"},
+  "loads": {"old": ["static/css/components/foms-notification-center.css"], "new": ["frontend/alerts/panel.css"]}
+}

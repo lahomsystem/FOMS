@@ -1,0 +1,34 @@
+{
+  "foms/services/notifications/drawing_deadline_alert.py:_MEMORY": {
+    "why": "하루 기억을 회사마다 따로 두는 foms.core.memo 로 옮겼다. 회사가 하나면 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_once_a_day_and_again_the_next_day"
+  },
+  "foms/services/notifications/drawing_deadline_alert.py:_memory": {
+    "why": "하루 기억을 회사마다 따로 두는 foms.core.memo 로 옮겼다. 회사가 하나면 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_once_a_day_and_again_the_next_day"
+  },
+  "foms/services/notifications/drawing_deadline_alert.py:reset_process_memory": {
+    "why": "하루 기억을 회사마다 따로 두는 foms.core.memo 로 옮겼다. 회사가 하나면 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_once_a_day_and_again_the_next_day"
+  },
+  "foms/services/notifications/drawing_deadline_alert.py:only_user_ids": {
+    "why": "환경변수를 foms.core.settings 로 읽는다. 빈 글과 빈칸을 없는 값으로 보는 것은 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_only_listed_people"
+  },
+  "foms/services/notifications/measure_same_day_delivery.py:handle_measure_same_day_alert": {
+    "why": "주문 찾기 · 지금 보내도 되는지 · 보내기를 _target · _is_still_due · _send 로 떼어 냈다. 차례와 기록 글은 전과 같다.",
+    "test": "tests/domains/test_notify_measure_same.py::test_sent_alert_is_kept_in_the_order"
+  },
+  "foms/services/notifications/drawing_deadline_alert.py:read_sent": {
+    "why": "설정 한 줄을 읽고 잠그고 새로 만드는 일을 바탕의 문(foms.core.settings)으로 한다. 묻는 SQL 과 적는 값은 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_once_a_day_and_again_the_next_day"
+  },
+  "foms/services/notifications/drawing_deadline_alert.py:_lock_state_row": {
+    "why": "설정 한 줄을 읽고 잠그고 새로 만드는 일을 바탕의 문(foms.core.settings)으로 한다. 묻는 SQL 과 적는 값은 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_once_a_day_and_again_the_next_day"
+  },
+  "foms/services/notifications/drawing_deadline_alert.py:_write_state": {
+    "why": "설정 한 줄을 읽고 잠그고 새로 만드는 일을 바탕의 문(foms.core.settings)으로 한다. 묻는 SQL 과 적는 값은 전과 같다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_once_a_day_and_again_the_next_day"
+  }
+}

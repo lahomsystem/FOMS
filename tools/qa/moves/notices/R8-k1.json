@@ -7,7 +7,6 @@
         "foms/services/kakao_alimtalk.py:ALIMTALK_MAX_BODY_LEN",
         "foms/services/kakao_alimtalk.py:_CONSULT",
         "foms/services/kakao_alimtalk.py:_UNDECIDED",
-        "foms/services/kakao_alimtalk.py:_DEFAULT_ORDERER",
         "foms/services/kakao_alimtalk.py:_ISO_DATE_RE",
         "foms/services/kakao_alimtalk.py:_PHONE_SPLIT_RE",
         "foms/services/kakao_alimtalk.py:_ITEM_FIELD_LABELS",
@@ -117,7 +116,8 @@
   },
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required"
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "db:engine": "foms.core.db:engine"
   },
   "lift_imports": true,
   "drop_decorators": [

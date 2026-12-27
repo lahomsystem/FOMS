@@ -21,13 +21,13 @@ from pathlib import Path
 
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.web.production.home as home_view
 from db import db_session
 from foms.services.production import drawing_note_write, pen_record
 from models import Order
 from tests.support.node_check_runners import eval_in_node, run_node_check
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_find import card_of
+from tests.support.production_floor_paths import current, swap
 from tests.support.production_open_home import cohort, open_home  # noqa: F401
 from tests.support.production_open_sheet import open_sheet
 from tests.support.production_orders import plain_order, worker
@@ -80,8 +80,8 @@ def _run(page: Path, steps: list[dict], **want) -> list[dict]:
 def _fake_server(monkeypatch, *, can_write: bool = True, first: bool = False, note_on=(1,), old_on=(2,), note: dict | None = None,
                  others: tuple = ()) -> None:
     """서버 일꾼(ⓑ) 약속 흉내 — 판 카드 note · note_old, 판 설정 pen(스위치 켬일 때만 — 꺼지면 키가 없다)."""
-    real_board = home_view.build_part_board
-    real_screen = home_view._part_screen
+    real_board = current("build_part_board")
+    real_screen = current("_part_screen")
 
     def board(*args, **kwargs):
         built = real_board(*args, **kwargs)
@@ -102,8 +102,8 @@ def _fake_server(monkeypatch, *, can_write: bool = True, first: bool = False, no
             out["part_config"]["pen"] = {"on": True, "can_write": can_write, "first": first}
         return out
 
-    monkeypatch.setattr(home_view, "build_part_board", board)
-    monkeypatch.setattr(home_view, "_part_screen", screen)
+    swap(monkeypatch, "build_part_board", board)
+    swap(monkeypatch, "_part_screen", screen)
 
 
 def _seed(client):
@@ -131,14 +131,14 @@ def _stable(html: str) -> str:
 
 
 def _sheet_note(monkeypatch) -> None:
-    real = home_view.build_production_sheet_view
+    real = current("build_production_sheet_view")
 
     def sheet(*args, **kwargs):
         view = real(*args, **kwargs)
         view["drawing_files"][0]["note"] = dict(NOTE)
         return view
 
-    monkeypatch.setattr(home_view, "build_production_sheet_view", sheet)
+    swap(monkeypatch, "build_production_sheet_view", sheet)
 
 
 # --------------------------------------------------------------------------- #

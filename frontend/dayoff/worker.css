@@ -1,0 +1,43 @@
+/* 시공자 휴무 신청 창과 내 휴무 화면. */
+@import './shared.css';
+@import './construction-home.css';
+
+.fdo-rules {
+  background: #FFF7E6; border: 1px solid #F6E0B0; border-radius: 14px; padding: 10px 12px;
+  font-size: calc(14px * var(--foms-fs, 1)); line-height: 1.65; color: #7A5410; font-weight: 500;
+}
+.fdo-mhead { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; font-weight: 800; font-size: calc(17px * var(--foms-fs, 1)); }
+.fdo-mhead button { border: 0; background: none; color: var(--fdo-sub); font-size: calc(20px * var(--foms-fs, 1)); padding: 0 8px; line-height: 1.2; }
+.fdo-mhead button:disabled { opacity: .35; } /* ‹ 는 늘 보이고, 이번 달이면 흐려지며 눌리지 않는다. */
+.fdo-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.fdo-cal .fdo-w { font-size: calc(12px * var(--foms-fs, 1)); color: var(--fdo-sub); padding: 2px 0; }
+.fdo-cal .fdo-c {
+  height: 42px; border: 0; border-radius: 12px; background: transparent; color: var(--fdo-ink); padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700;
+}
+.fdo-cal .fdo-c small { font-size: calc(10px * var(--foms-fs, 1)); font-weight: 700; line-height: 1; }
+.fdo-c.is-lock { color: #C9C5D3; font-weight: 500; }
+.fdo-c.is-pick { background: var(--fdo-pri); color: #fff; }
+.fdo-c.is-wait { background: var(--fdo-wait-soft); color: var(--fdo-wait-ink); }
+.fdo-c.is-done { background: var(--fdo-off-soft); color: var(--fdo-off-ink); }
+.fdo-c.is-work small { color: #5A86D6; }
+.fdo-c.is-blank { visibility: hidden; }
+.fdo-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: calc(12px * var(--foms-fs, 1)); color: var(--fdo-sub); margin: 8px 0; }
+.fdo-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.fdo-legend .fdo-sw-lock { background: #E4E1EA; }
+.fdo-legend .fdo-sw-done { background: var(--fdo-off-soft); }
+.fdo-legend .fdo-sw-wait { background: var(--fdo-wait-soft); }
+.fdo-legend .fdo-lg-work { color: #5A86D6; }
+.fdo-sum { font-size: calc(15px * var(--foms-fs, 1)); margin: 6px 0 10px; line-height: 1.5; word-break: keep-all; }
+.fdo-sum b { color: var(--fdo-pri-ink); }
+.fdo-warn {
+  background: var(--fdo-no-soft); color: var(--fdo-no-ink); border-radius: 12px; padding: 8px 12px;
+  font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; margin-bottom: 10px;
+}
+.fdo-spacer { flex: 1; }
+.fdo-btn--mt { margin-top: 6px; }
+.fdo-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--fdo-line); }
+.fdo-row:last-child { border-bottom: 0; }
+.fdo-row .fdo-dt { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; flex: 1; }
+.fdo-row .fdo-dt small { display: block; font-size: calc(13px * var(--foms-fs, 1)); color: var(--fdo-sub); font-weight: 500; margin-top: 2px; }

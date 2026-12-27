@@ -1,0 +1,126 @@
+/* 시공자 이름판에서 PC 와 태블릿 가로가 함께 쓰는 모양. 크기가 다른 값은 pc-cards.css · tablet-name-board.css 가 정한다. */
+@media (min-width: 992px) and (pointer: fine),
+  (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .foms-ship-names {
+    position: absolute;
+    z-index: 1080;
+    max-width: calc(100vw - 16px);
+    padding: 14px 16px 16px;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: 16px;
+    background: var(--foms-surface-base, #fff);
+    box-shadow: 0 12px 32px rgba(20, 23, 28, 0.18), 0 2px 6px rgba(20, 23, 28, 0.08);
+    color: var(--foms-text-primary, #14171c);
+  }
+  .foms-ship-names__top {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .foms-ship-names__head {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .foms-ship-names__title {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--foms-text-tertiary, #6b7380);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .foms-ship-names__hint {
+    margin: 2px 0 12px;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+  }
+  .foms-ship-names__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .foms-ship-names__nb {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 0;
+    padding: 0 10px 0 16px;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: 10px;
+    background: var(--foms-surface-base, #fff);
+    color: inherit;
+    text-align: left;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .foms-ship-names__nb::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 6px;
+    background: var(--ship-pc, #e8ebf0);
+  }
+  .foms-ship-names__nb.is-on {
+    border: 2px solid var(--foms-text-primary, #14171c);
+    background: var(--foms-surface-raised, #f7f8fa);
+  }
+  .foms-ship-names__nb.is-off {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .foms-ship-names__nb b {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  .foms-ship-names__input {
+    min-width: 0;
+    padding: 0 12px;
+    border: 1px solid var(--foms-border-default, #c1c7d0);
+    border-radius: 10px;
+    font-size: calc(16px * var(--foms-fs, 1));
+  }
+  .foms-ship-names__foot {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e8ebf0;
+  }
+  .foms-ship-names__btn {
+    padding: 0 14px;
+    border: 1px solid var(--foms-border-default, #c1c7d0);
+    border-radius: 10px;
+    background: var(--foms-surface-base, #fff);
+    color: inherit;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .foms-ship-names.is-busy .foms-ship-names__grid,
+  .foms-ship-names.is-busy .foms-ship-names__foot,
+  .foms-ship-names.is-busy .foms-ship-names__write {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .foms-ship-names__msg {
+    margin-top: 8px;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--foms-color-danger-600, #dc2626);
+  }
+  .foms-ship-names__msg:empty {
+    display: none;
+  }
+}

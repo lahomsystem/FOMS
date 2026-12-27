@@ -2,6 +2,7 @@
 
 import type { Tab } from '../state';
 import { manualSum } from '../sums';
+import type { ClearedLine } from '../line-types';
 import type { Day, Person, TaxType, Totals } from '../types';
 import { netPay } from '../words';
 import type { Amount } from '../words';
@@ -16,6 +17,7 @@ interface Listed {
   worker_key?: string;
   checked?: boolean;
   days?: Day[];
+  cleared?: ClearedLine[];
 }
 
 /** 표 한 줄에 보일 금액. 모르는 금액은 null 이다. */
@@ -51,6 +53,11 @@ function hasCustomer({ days = [] }: Listed, query: string): boolean {
     [...lines ?? [], ...asLines ?? [], ...manuals ?? []].some((line) => String(line.customer_name || '').includes(query)));
 }
 
+/** 일 보기에서는 그날 시공한 사람만 표에 둔다. 그날 품목을 모두 뺀 사람은 되돌릴 수 있게 남긴다. */
+export function worksOnDay({ state: { mode, day } }: Tab, { days = [], cleared = [] }: Listed): boolean {
+  return mode !== 'day' || days.length > 0 || cleared.some((line) => line.day === day);
+}
+
 /** 시공자 고르기만 거친 사람. 숫자 칸도 쓴다. */
 export function pickedPeople<T extends Listed>({ state: { picked } }: Tab, people: readonly T[]): T[] {
   return people.filter((person) => !picked || picked.includes(nameOf(person)));
@@ -63,6 +70,7 @@ export function visiblePeople<T extends Listed>(tab: Tab, people: readonly T[]):
   const isDone = (person: T): boolean => !!data?.closed || !!person.checked;
   const onlyUnchecked = mode !== 'year' && view === 'unchecked';
   return pickedPeople(tab, people).filter((person) => {
+    if (!worksOnDay(tab, person)) return false;
     if (text && !nameOf(person).includes(text) && !hasCustomer(person, text)) return false;
     return !(onlyUnchecked && isDone(person) && person.worker_key !== panelKey);
   });

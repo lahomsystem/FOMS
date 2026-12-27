@@ -101,6 +101,7 @@ function readUrls(root: HTMLElement) {
     distances: urlOf('distances'),
     checks: urlOf('checks'),
     closings: urlOf('closings'),
+    dayClosings: urlOf('day-closings'),
     statements: urlOf('statements'),
     export: urlOf('export'),
   };
@@ -135,9 +136,10 @@ export function filtersOf({ state }: Tab) {
   return { mode, year, month, day: mode === 'day' ? state.day : '', workers: [...state.picked ?? []], status, query, view };
 }
 
-/** 마감하지 않은 달을 보고 있어 고칠 수 있다. */
-export function canWrite({ state }: Tab): boolean {
-  return !!state.data && !state.data.closed;
+/** 고칠 수 있다. 마감한 달과 일 마감한 날은 못 고친다. 날을 주지 않으면 지금 보는 날이고, null 이면 달만 본다. */
+export function canWrite({ state }: Tab, day: string | null = state.mode === 'day' ? state.day : null): boolean {
+  const { data } = state;
+  return !!data && !data.closed && !(day && data.day_closes?.[day]);
 }
 
 export function personOf({ state }: Tab, workerKey: string): Person | null {

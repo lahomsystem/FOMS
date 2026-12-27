@@ -24,6 +24,8 @@
   var PAGE_RELEASE = (tag && tag.getAttribute('data-foms-release')) || '';
   if (!PAGE_RELEASE) return; // 서버가 알릴 값이 없다(워커마다 다른 식별자 등) — 아무것도 하지 않는다.
 
+  /** 릴리스 값 뒤의 구역 스위치 표식(foms/services/common/release_watch.py). 새 코드로 가는 구역이 없으면 붙지 않는다. */
+  var SWITCHES_RE = /\.areas-[0-9a-f]+$/;
   var ENDPOINT = '/api/foms/release';
   var GUARD_KEY = 'foms_release_reload';
   var MIN = 60 * 1000;
@@ -181,6 +183,16 @@
     schedule(0);
   }
 
+  function switchesOf(release) {
+    var found = SWITCHES_RE.exec(release);
+    return found ? found[0] : '';
+  }
+
+  /** 그 응답을 그린 구역 스위치가 이 문서를 그린 것과 같은가. 배포만 달라졌거나 값이 없으면 같다고 본다. */
+  function sameSwitches(release) {
+    return !release || switchesOf(String(release)) === switchesOf(PAGE_RELEASE);
+  }
+
   function check() {
     if (checking || navigator.onLine === false || typeof nativeFetch !== 'function') return;
     checking = true;
@@ -274,7 +286,7 @@
     if (document.visibilityState === 'visible' && Date.now() - lastHeardTs >= CHECK_EVERY_MS) check();
   }, MIN);
 
-  window.FOMS_RELEASE_WATCH = { page: PAGE_RELEASE, observe: observe, check: check, why: unsafeReason };
+  window.FOMS_RELEASE_WATCH = { page: PAGE_RELEASE, observe: observe, check: check, why: unsafeReason, sameSwitches: sameSwitches };
   if (servedFromCache()) {
     lastHeardTs = 0;
     check();

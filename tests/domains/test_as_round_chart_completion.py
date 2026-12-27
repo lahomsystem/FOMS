@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 from flask import render_template_string
 
-from foms.services.orders.as_round_chart import build_as_round_chart_view
 from tests.domains.test_as_installer_done_service import _done_sd, _sd
-from foms.services.orders import as_log
+from tests.support.as_board_paths import build_as_round_chart_view
+from tests.support.as_visits_paths import as_log
 
 
 def _render(app, view):
@@ -54,7 +54,7 @@ def test_render_green_block_only_when_installer_done(app):
 def test_dashboard_row_done_by_name_and_control():
     sd, _ = _done_sd()
     row = SimpleNamespace(structured_data=sd)
-    from foms.services.orders.as_installer_done import installer_done_entry
+    from tests.support.as_installer_paths import installer_done_entry
     assert (installer_done_entry(row.structured_data) or {}).get("by") == "송기사"
     sd2 = _sd()
     assert (installer_done_entry(sd2) or {}).get("by") is None

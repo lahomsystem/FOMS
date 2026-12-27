@@ -26,8 +26,8 @@ from typing import Any, NamedTuple
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tools.cron.compare_areas_text import changed_lines, masked, shape, words_of  # noqa: E402
-from tools.qa.area_profiles import area_names  # noqa: E402
+from tools.cron.compare_areas_text import changed_lines, left_after, masked, shape, words_of  # noqa: E402
+from tools.qa.area_profiles import area_names, profile_of  # noqa: E402
 
 AREAS_ENV = "FOMS_NIGHT_COMPARE"
 #: 구역 이름 대신 이것을 적으면 견줄 목록이 있는 구역을 모두 본다. 구역이 늘어도 환경값을 고치지 않는다.
@@ -46,6 +46,11 @@ DROPPED = ("REDIS_URL", "SENTRY_DSN", "FOMS_DB_STATEMENT_TIMEOUT_MS", "FOMS_DB_I
 WEB_PREFIX = "WEB__"
 #: 웹 서버에서 받는 것은 기능 스위치뿐이다. 주소 · 비밀번호 · 열쇠는 이 꼴에 들지 않아 이 프로세스의 것을 덮지 못한다.
 SWITCH = re.compile(r"(?!.*(?:SECRET|TOKEN|KEY|URL|PASSWORD))(?:(?:FOMS|ERP|REV|USE)_\w+|CHANNEL_\w+_ENABLED)", re.ASCII)
+#: 없으면 앱이 뜨지 않는 값들. 채널톡 넷은 웹 서버에서 받은 스위치가 켜져 있을 때 있어야 한다.
+NEEDED_TO_START = ("SECRET_KEY", "CHANNEL_FUNCTION_SIGNING_KEY", "CHANNEL_FUNCTION_CHANNEL_ID", "CHANNEL_SIGNING_KEY",
+                   "CHANNEL_WEBHOOK_ENVELOPE_KEY")
+#: 진짜 열쇠 대신 넣는 값. 견주는 프로세스는 바깥과 주고받지 못하므로, 이 값으로 열리는 것은 없다.
+SPARE_KEY = secrets.token_hex(32)
 
 
 class Broken(RuntimeError):
@@ -75,9 +80,8 @@ def web_switches() -> dict[str, str]:
 def child_env() -> dict[str, str]:
     """자식이 쓸 환경. SQLAlchemy 를 거치지 않는 연결까지 읽기 전용이 되게 PGOPTIONS 도 준다."""
     own = {name: value for name, value in os.environ.items() if name not in DROPPED and not name.startswith(WEB_PREFIX)}
-    env = {**own, **web_switches()}
-    env.setdefault("SECRET_KEY", secrets.token_hex(32))
-    return {**env, "PGOPTIONS": "-c default_transaction_read_only=on -c statement_timeout=60000",
+    return {**dict.fromkeys(NEEDED_TO_START, SPARE_KEY), **own, **web_switches(),
+            "PGOPTIONS": "-c default_transaction_read_only=on -c statement_timeout=60000",
             "FOMS_SKIP_TEMPLATE_WARM": "1", "PYTHONUTF8": "1"}
 
 
@@ -103,8 +107,8 @@ def _read(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def collect(folder: Path) -> tuple[list[Seen], int]:
-    """세 번 다 연 주소와, 못 본 주소의 수.
+def collect(folder: Path, without: tuple[str, ...] = ()) -> tuple[list[Seen], int]:
+    """세 번 다 연 주소와, 못 본 주소의 수. `without` 에 맞는 줄은 답에서 지운다.
 
     Raises:
         Broken: 열 주소를 하나도 고르지 못했다.
@@ -116,7 +120,7 @@ def collect(folder: Path) -> tuple[list[Seen], int]:
     for number, (role, path) in enumerate(visits):
         answers = [_read(folder / f"{side}_{number}.json") for side in SIDES]
         if None not in answers:
-            seen.append(Seen(role, path, *answers))
+            seen.append(Seen(role, path, *({**one, "body": left_after(one["body"], without)} for one in answers)))
     return seen, len(visits) - len(seen)
 
 
@@ -145,7 +149,7 @@ def tell_differences(area: str, wrong: list[Seen]) -> None:
 
 def tell(area: str, folder: Path) -> None:
     """견준 결과를 적는다."""
-    seen, missed = collect(folder)
+    seen, missed = collect(folder, profile_of(area).without_text)
     wrong = [one for one in seen if one.differs]
     moved = sum(one.old != one.again for one in seen)
     saving = [one for one in seen if one.old["wrote"] or one.new["wrote"]]

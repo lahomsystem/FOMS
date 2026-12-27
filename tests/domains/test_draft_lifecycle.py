@@ -18,6 +18,7 @@ import json
 
 import pytest
 from werkzeug.security import generate_password_hash
+from tests.support import order_new_paths
 
 
 @pytest.fixture
@@ -177,12 +178,10 @@ def test_finalize_partial_failure_rolls_back_and_keeps_draft(
     with app.app_context():
         before_orders = db_session.query(Order).count()
 
-    import foms.services.orders.order_create as oc
-
     def _boom(*_a, **_k):
         raise RuntimeError("identity mint failed")
 
-    monkeypatch.setattr(oc, "get_or_create_identity", _boom)
+    monkeypatch.setattr(*order_new_paths.patch_target("get_or_create_identity"), _boom)
 
     # 전역 에러 핸들러 유무와 무관하게(500 또는 예외 전파) 불변식만 검증한다.
     try:

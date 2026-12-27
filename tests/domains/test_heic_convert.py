@@ -10,12 +10,10 @@ import pillow_heif
 import pytest
 from PIL import Image
 
-import foms.services.order_attachment_thumbnail as thumb_mod
 from db import db_session
-from foms.services import order_attachment_heic as heic_job
-from foms.services.files.heic_convert import LONG_SIDE
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent
 from tests.support import partner_portal_paths
+from tests.support.files_paths import LONG_SIDE, attachment_heic as heic_job, patch_target
 
 ROOT = Path(__file__).resolve().parents[2]
 _counter = itertools.count(1)
@@ -53,9 +51,12 @@ def test_heic_filename_helpers() -> None:
 
 
 def test_order_attachment_policy_accepts_heic() -> None:
-    from foms.api.files.common import allowed_erp_attachment_file, get_erp_media_max_size
-    from foms.services.files.upload_policy import DIRECT_UPLOAD_ALLOWED_CONTENT_TYPES
     from foms.services.storage import get_storage
+    from tests.support.files_paths import (
+        DIRECT_UPLOAD_ALLOWED_CONTENT_TYPES,
+        allowed_erp_attachment_file,
+        get_erp_media_max_size,
+    )
 
     storage = get_storage()
     for name in ("IMG_1.HEIC", "IMG_2.heif"):
@@ -78,7 +79,7 @@ def test_jpeg_if_heic_goes_through_run_cpu(monkeypatch) -> None:
     """HEIC 변환은 공용 도우미 run_cpu 를 거친다(web 의 다른 요청을 멈추지 않게)."""
     from werkzeug.datastructures import FileStorage
 
-    import foms.services.files.heic_convert as hc
+    from tests.support.files_paths import heic_convert as hc
 
     calls: list[object] = []
 
@@ -132,7 +133,7 @@ class FakeStorage:
 @pytest.fixture
 def scheduled_thumbs(monkeypatch):
     calls: list[tuple[int, str]] = []
-    monkeypatch.setattr(thumb_mod, "schedule_order_attachment_thumbnail_generation",
+    monkeypatch.setattr(*patch_target("schedule_order_attachment_thumbnail_generation"),
                         lambda aid, key: calls.append((aid, key)))
     return calls
 
@@ -236,7 +237,7 @@ def test_post_upload_routes_heic_to_conversion(monkeypatch) -> None:
     conv: list = []
     thumbs: list = []
     monkeypatch.setattr(heic_job, "schedule_order_attachment_heic_conversion", lambda a, k: conv.append((a, k)))
-    monkeypatch.setattr(thumb_mod, "schedule_order_attachment_thumbnail_generation", lambda a, k: thumbs.append((a, k)))
+    monkeypatch.setattr(*patch_target("schedule_order_attachment_thumbnail_generation"), lambda a, k: thumbs.append((a, k)))
     heic_job.schedule_order_attachment_post_upload(1, "orders/1/attachments/a.HEIC")
     heic_job.schedule_order_attachment_post_upload(2, "orders/1/attachments/b.jpg")
     assert conv == [(1, "orders/1/attachments/a.HEIC")]

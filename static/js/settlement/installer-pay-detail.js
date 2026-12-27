@@ -15,7 +15,7 @@
   var KEEP_OPEN = '[data-settlement-ip-panel], [data-settlement-ip-dbackdrop], tr[data-settlement-ip-row], '
     + 'button, a, input, select, textarea, label, option';
   var TAX_TONE = { WITHHOLD_3_3: 'vio', VAT_10: 'info', NONE: 'ok', UNSET: 'warn' };
-  var HELP = '시공비 · 운임 금액이나 [5자까지] 표시를 누르면 고치는 창이 열립니다. 고치거나 추가하면 이 기사님의 확인 끝이 풀립니다.';
+  var HELP = '밑줄 그은 금액이나 [5자까지] 표시를 누르면 고치는 창이 열리고, 시공자 바꾸기 · 빼기 · 되돌리기는 [⋯] 안에 있습니다. 고치거나 추가하면 이 기사님의 확인 끝이 풀립니다.';
 
   function figure(label, value, big, tip) {
     var s = el('span', 's-ipp-fig');
@@ -115,6 +115,7 @@
     if (P.inquiryPanel) P.inquiryPanel(ctx, p, panel, body);   // 기사님 문의 띠 · 상자(installer-pay-inquiry.js)
     if (P.advancePanel) P.advancePanel(ctx, p, panel, body);   // 가불 적기 · 금액 줄 · 표 줄(installer-pay-advance.js)
     if (P.manualPanel) P.manualPanel(ctx, p, panel, body);   // 직접 넣는 줄(installer-pay-detail-manual.js)
+    if (P.rowMenus) P.rowMenus(body);   // 줄마다 흩어진 단추를 [⋯] 하나로(installer-pay-row-menu.js)
     if (P.tickPanel) P.tickPanel(ctx, p, panel);   // 품목 줄 회계 체크 칸 — 다른 파일이 끼운 줄까지 칸 수를 맞춘다(-check.js)
     panel.setAttribute('data-who', key);
     panel.classList.add('is-on');

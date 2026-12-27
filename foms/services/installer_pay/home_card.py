@@ -11,7 +11,9 @@ from typing import Any, Optional
 from foms.services import datetime_kst
 from foms.services.construction.as_installer import account_as_installer
 from foms.services.installer_pay import phone_view
-from foms.services.installer_pay.settings_phone import linked_names_from_value, phone_is_hidden
+from foms.services.installer_pay.phone_daily import BADGE, daily_person
+from foms.services.installer_pay.phone_view_lines import digits
+from foms.services.installer_pay.settings_phone import PHONE_DAILY, linked_names_from_value, phone_is_hidden, phone_level_of
 from foms.services.installer_pay.statements import is_month_closed
 
 logger = logging.getLogger(__name__)
@@ -25,10 +27,22 @@ def linked_worker_name(db: Any, user_id: int) -> Optional[str]:
     return None if phone_is_hidden(value) else linked_names_from_value(value).get(int(user_id))
 
 
+def _daily_card(db: Any, month: str, keys: Optional[frozenset[str]]) -> Optional[dict[str, Any]]:
+    """가장 최근에 일 마감한 날 하루 금액(이번 달에 없으면 지난달). 아직 없으면 칸을 두지 않는다."""
+    person = daily_person(db, month, keys) or daily_person(db, phone_view.shift_month(month, -1), keys)
+    if person is None:
+        return None
+    day = max(person["days"], key=lambda d: str(d.get("day")))
+    return {"label": f"{int(day['day'][5:7])}/{int(day['day'][8:10])} 시공비", "net": digits(day.get("total")),
+            "badge": {"kind": BADGE, "text": "일 마감"}}
+
+
 def _card(db: Any, user_id: int, name: str) -> Optional[dict[str, Any]]:
     today = datetime_kst.get_today_kst()
     month = today.strftime("%Y-%m")
     keys = phone_view.linked_keys(db, name)
+    if phone_level_of(phone_view.settings_value(db)) == PHONE_DAILY:
+        return _daily_card(db, month, keys)
     row = phone_view.my_statement(db, user_id, month, keys)
     closed = row is not None or is_month_closed(db, month)
     view = phone_view.build(db, user_id=user_id, keys=keys, month=month, this_month=month, months=[], row=row,

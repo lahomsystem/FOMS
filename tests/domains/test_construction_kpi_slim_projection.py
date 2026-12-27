@@ -14,7 +14,7 @@ from __future__ import annotations
 from functools import partial
 
 from db import db_session
-from foms.services.construction_dashboard_display import _display_stage_for_order
+from tests.support.construction_home_paths import _display_stage_for_order
 from foms.services.erp_display import (
     _ensure_dict,
     _erp_alerts,

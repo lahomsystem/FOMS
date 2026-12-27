@@ -10,6 +10,9 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import User
 from tests.support.asset_urls import css_bundle
+from tests.support import board_paths, history_paths
+from tests.support.as_board_paths import name_in_page
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -44,7 +47,7 @@ def test_p1_mockup_css_bundle_loads() -> None:
         "css/components/foms-detail-hero.css",
         "css/components/foms-detail-extras.css",
         "css/components/foms-drawing-mobile-card.css",
-        "css/contexts/orders/dashboard-control-tower.css",
+        board_paths.PHONE_HOME_CSS_LINK,
     ):
         assert rel in bundle
     filter_bar = (ROOT / "static/css/components/foms-mobile-filter-bar.css").read_text(
@@ -56,7 +59,7 @@ def test_p1_mockup_css_bundle_loads() -> None:
 
 def test_p1_dashboard_tower_has_no_fragment_stylesheet_link() -> None:
     """Tower CSS must live in mobile-surfaces bundle — fragment <link> causes shell-swap FOUC."""
-    tower = (ROOT / "templates/orders/partials/dashboard_mobile_tower.html").read_text(
+    tower = (ROOT / f"templates/{board_paths.PHONE_HOME_TEMPLATE}").read_text(
         encoding="utf-8"
     )
     assert 'rel="stylesheet"' not in tower
@@ -66,13 +69,13 @@ def test_p1_dashboard_tower_has_no_fragment_stylesheet_link() -> None:
 def test_p1_dashboard_tower_mobile_width_contract() -> None:
     """Tower home must shrink inside foms-shell-body like other mobile-v2 tabs."""
     tower_css = (
-        ROOT / "static/css/contexts/orders/dashboard-control-tower.css"
+        ROOT / f"static/{board_paths.PHONE_HOME_CSS}"
     ).read_text(encoding="utf-8")
     tower_tpl = (
-        ROOT / "templates/orders/partials/dashboard_mobile_tower.html"
+        ROOT / f"templates/{board_paths.PHONE_HOME_TEMPLATE}"
     ).read_text(encoding="utf-8")
     tower_field_list = (
-        ROOT / "templates/orders/partials/dashboard_mobile_tower_field_list.html"
+        ROOT / f"templates/{board_paths.PHONE_DAY_LIST_TEMPLATE}"
     ).read_text(encoding="utf-8")
     for token in (
         "foms-shell-body.foms-tower",
@@ -87,7 +90,7 @@ def test_p1_dashboard_tower_mobile_width_contract() -> None:
     ):
         assert token in tower_css or token in tower_tpl
     tower_calendar = (
-        ROOT / "templates/orders/partials/dashboard_mobile_tower_calendar.html"
+        ROOT / f"templates/{board_paths.PHONE_CALENDAR_TEMPLATE}"
     ).read_text(encoding="utf-8")
     for token in (
         "foms-tower__cal-grid",
@@ -114,14 +117,14 @@ def test_p1_dashboard_tower_mobile_width_contract() -> None:
 
 def test_p1_dashboard_mobile_v2_body_mockup_selectors() -> None:
     """Dashboard mobile v2 partial keeps app-like queue chrome without filter chip rows."""
-    body = (ROOT / "templates/orders/partials/dashboard_mobile_v2_body.html").read_text(
+    body = (ROOT / f"templates/{board_paths.PHONE_BODY_TEMPLATE}").read_text(
         encoding="utf-8"
     )
     sections = (
-        ROOT / "templates/orders/partials/dashboard_mobile_queue_sections.html"
+        ROOT / f"templates/{board_paths.PHONE_QUEUE_TEMPLATE}"
     ).read_text(encoding="utf-8")
     filters = (
-        ROOT / "templates/orders/partials/dashboard_mobile_filter_sheet.html"
+        ROOT / f"templates/{board_paths.PHONE_FILTER_TEMPLATE}"
     ).read_text(encoding="utf-8")
     card = (ROOT / "templates/partials/shared/erp_mobile_queue_card_v2.html").read_text(
         encoding="utf-8"
@@ -132,7 +135,7 @@ def test_p1_dashboard_mobile_v2_body_mockup_selectors() -> None:
         "data-foms-mobile-queue-scroll",
         "data-foms-mobile-queue-sentinel",
         "data-foms-mobile-queue-chunk",
-        "dashboard_mobile_queue_sections.html",
+        board_paths.PHONE_QUEUE_TEMPLATE,
     ):
         assert selector in body
     for selector in (
@@ -141,7 +144,7 @@ def test_p1_dashboard_mobile_v2_body_mockup_selectors() -> None:
         "긴급 · 오늘 처리 필요",
     ):
         assert selector in sections
-    assert "dashboard_mobile_filter_sheet.html" in body
+    assert board_paths.PHONE_FILTER_TEMPLATE in body
     for selector in (
         "foms-mobile-queue-toolbar",
         "data-foms-mobile-filter-open",
@@ -586,22 +589,14 @@ def test_p1_shipment_dashboard_renders_home_ia(
 
 def test_p1_as_mobile_v2_home_ia_parity() -> None:
     """탭5 AS: 모바일 v2가 홈 IA 셸/칩/큐/FAB + AS 카메라 바 셀렉터를 사용한다."""
-    body = (ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(
-        encoding="utf-8"
-    )
-    controls = (ROOT / "templates/cs/partials/as_mobile_controls.html").read_text(
-        encoding="utf-8"
-    )
-    summary = (ROOT / "templates/cs/partials/as_mobile_summary.html").read_text(
-        encoding="utf-8"
-    )
-    camera = (ROOT / "templates/cs/partials/as_mobile_v2_camera_bar.html").read_text(
-        encoding="utf-8"
-    )
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
+    controls = as_source("templates/cs/partials/as_mobile_controls.html")
+    summary = as_source("templates/cs/partials/as_mobile_summary.html")
+    camera = as_source("templates/cs/partials/as_mobile_v2_camera_bar.html")
     for selector in ("foms-shell-body", "foms-mobile-queue-list", "foms-shell-fab"):
         assert selector in body, selector
     # 슬림 sticky 요약 바(section-header + 건수)는 as_mobile_summary.html로 분리
-    assert "as_mobile_summary.html" in body
+    assert name_in_page("cs/partials/as_mobile_summary.html") in body
     assert "foms-section-header" in summary
     assert "erp-as-mobile-controls__count" in summary
     assert "erp-as-mobile-controls__mine-toggle" not in summary
@@ -745,12 +740,10 @@ def test_p1_completion_dashboard_renders_home_ia(
 
 def test_p1_history_mobile_v2_home_ia_parity() -> None:
     """탭8 과거이력: 모바일 v2가 홈 IA 셸/칩/큐/섹션/FAB 셀렉터를 사용한다."""
-    body = (ROOT / "templates/orders/partials/history_dashboard_body.html").read_text(
-        encoding="utf-8"
-    )
+    body = history_paths.body_text()
     for selector in (
         "foms-shell-body",
-        "history_mobile_filters.html",
+        history_paths.PHONE_FILTERS_TEMPLATE,
         "foms-mobile-queue-list",
         "foms-shell-fab",
         "render_queue_card_v2",
@@ -760,7 +753,7 @@ def test_p1_history_mobile_v2_home_ia_parity() -> None:
     ):
         assert selector in body, selector
     assert "erp-history-mobile-card__toggle" not in body
-    filters = (ROOT / "templates/orders/partials/history_mobile_filters.html").read_text(encoding="utf-8")
+    filters = (ROOT / f"templates/{history_paths.PHONE_FILTERS_TEMPLATE}").read_text(encoding="utf-8")
     for selector in ("chip-strip", "foms-chip-strip"):
         assert selector in filters, selector
 
@@ -862,7 +855,7 @@ def test_p1_workflow_tabs_use_clean_queue_card_v2() -> None:
     for rel in (
         "templates/measurement/partials/mobile_list.html",
         "templates/construction/partials/mobile_queue.html",
-        "templates/orders/partials/history_dashboard_body.html",
+        *(f"templates/{part}" for part in history_paths.BODY_PARTS if part.endswith(("_body.html", "/phone.html"))),
     ):
         src = (ROOT / rel).read_text(encoding="utf-8")
         assert "shared/erp_mobile_queue_card_v2.html" in src, rel

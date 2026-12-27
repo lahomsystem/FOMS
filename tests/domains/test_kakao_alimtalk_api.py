@@ -11,7 +11,7 @@ from functools import partial
 import pytest
 
 from db import db_session
-from foms.services import kakao_alimtalk as ka
+from tests.support import alimtalk_paths as ka
 from tests.support.session_login import login_new_user
 from models import Order
 from tests.support.db_fixture import db  # noqa: F401
@@ -64,7 +64,7 @@ def stub_solapi_never(monkeypatch):
     def _fake(**kwargs):
         raise AssertionError("Solapi 를 호출하면 안 된다")
 
-    monkeypatch.setattr(ka, "_solapi_send", _fake)
+    monkeypatch.setattr(*ka.patch_target("_solapi_send"), _fake)
 
 
 # --- 권한 -----------------------------------------------------------------------
@@ -218,7 +218,7 @@ def test_send_manual_failure_returns_error_envelope(client, db, solapi_env, monk
     def _boom(**kwargs):
         raise ConnectionError("timeout")
 
-    monkeypatch.setattr(ka, "_solapi_send", _boom)
+    monkeypatch.setattr(*ka.patch_target("_solapi_send"), _boom)
     _login(client, "alimtalk-send-fail")
     order = _mk_order()
     order_id = order.id

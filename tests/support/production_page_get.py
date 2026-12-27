@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from tests.support.production_factory_seed import TABLET, set_cookies
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_part_claim_seed import login
 
 
@@ -11,4 +12,4 @@ def get_page(client, who, url: str, cookies: dict = TABLET) -> str:
     set_cookies(client, cookies)
     resp = client.get(url)
     assert resp.status_code == 200, (url, resp.status_code)
-    return resp.get_data(as_text=True)
+    return with_old_tags(resp.get_data(as_text=True))

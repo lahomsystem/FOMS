@@ -1,0 +1,110 @@
+# 칸 하나 고치기 · 결제 확인 · 새 주문 초안
+# 표에서 칸 하나 바로 고치기. 받는 칸 · 안 받는 칸 · 고친 시각이 맞음 · 옛것
+PATCH /api/orders/1/structured/fields {"field":"parties.customer.phone","value":"010-0000-9999"}
+PATCH /api/orders/1/structured/fields?header.X-If-Match=2026-12-16T05:01:00 {"field":"parties.customer.name","value":"시험고침"}
+PATCH /api/orders/1/structured/fields?header.X-If-Match=2020-01-01T00:00:00 {"field":"parties.customer.name","value":"시험또"} => 409
+PATCH /api/orders/1/structured/fields?header.X-If-Match=abc {"field":"parties.customer.name","value":"시험또"}
+PATCH /api/orders/1/structured/fields {"field":"site.address_full","value":"부산 어딘가 9"}
+PATCH /api/orders/1/structured/fields {"field":"site.address_full","value":""}
+PATCH /api/orders/1/structured/fields {"field":"notes","value":"문 앞에 둠"}
+PATCH /api/orders/1/structured/fields {"field":"notes","value":null}
+PATCH /api/orders/1/structured/fields {"field":"items.0.product_name","value":"신발장"}
+PATCH /api/orders/1/structured/fields {"field":"items.0.price","value":"900000"}
+PATCH /api/orders/1/structured/fields {"field":"items.0.spec_rows","value":[{"name":"폭","value":"3000"}]}
+PATCH /api/orders/1/structured/fields {"field":"items.0.spec_rows","value":"글자"}
+PATCH /api/orders/1/structured/fields {"field":"items.2.product_name","value":"싱크대"}
+PATCH /api/orders/1/structured/fields {"field":"schedule.measurement.date","value":"2026-12-19"}
+PATCH /api/orders/1/structured/fields {"field":"schedule.measurement.time","value":null}
+PATCH /api/orders/1/structured/fields {"field":"schedule.measurement","value":"2026-12-19"} => 400
+PATCH /api/orders/1/structured/fields {"field":"payment.deposit","value":"1"} => 400
+PATCH /api/orders/1/structured/fields {"field":"items.x.price","value":"1"} => 400
+PATCH /api/orders/1/structured/fields {"field":"","value":"1"} => 400
+PATCH /api/orders/1/structured/fields {} => 400
+/api/orders/1/structured
+PATCH /api/orders/31/structured/fields {"field":"items.0.price","value":"650000"}
+PATCH /api/orders/5/structured/fields {"field":"schedule.construction.date","value":"2026-12-24"}
+PATCH /api/orders/47/structured/fields {"field":"items.0.color","value":"흰색"}
+PATCH /api/orders/47/structured/fields {"field":"items.0.no_drawing","value":true}
+/api/orders/47/structured
+PATCH /api/orders/30/structured/fields {"field":"items.0.price","value":"710000"}
+/api/orders/30/structured
+PATCH /api/orders/15/structured/fields {"field":"notes","value":"x"} => 404
+PATCH /api/orders/99999/structured/fields {"field":"notes","value":"x"} => 404
+PATCH /api/orders/25/structured/fields {"field":"notes","value":"옛 방식"}
+@sales PATCH /api/orders/4/structured/fields {"field":"notes","value":"사람 sales"}
+@cs_manager PATCH /api/orders/4/structured/fields {"field":"notes","value":"사람 cs_manager"}
+@production PATCH /api/orders/4/structured/fields {"field":"notes","value":"사람 production"} => 403
+@freelancer PATCH /api/orders/4/structured/fields {"field":"notes","value":"사람 freelancer"} => 404
+@viewer PATCH /api/orders/4/structured/fields {"field":"notes","value":"사람 viewer"} => 403
+@partner PATCH /api/orders/4/structured/fields {"field":"notes","value":"사람 partner"} => 403
+@partner PATCH /api/orders/20/structured/fields {"field":"notes","value":"x"} => 403
+# 계약금 · 잔금 확인과 풀기. 받은 방법 · 틀린 종류 · 휴지통
+POST /api/orders/12/payment-confirm {"type":"deposit","confirmed":true}
+POST /api/orders/12/payment-confirm {"type":"deposit","confirmed":true}
+POST /api/orders/12/payment-confirm {"type":"balance","confirmed":true,"balance_method":"transfer"}
+POST /api/orders/12/payment-confirm {"type":"balance","confirmed":true,"balance_method":"etc","balance_method_text":"상품권"}
+POST /api/orders/12/payment-confirm {"type":"balance","confirmed":true,"balance_method":"모름"}
+POST /api/orders/12/payment-confirm {"type":"balance","confirmed":true}
+POST /api/orders/12/payment-confirm {"type":"balance","confirmed":false}
+POST /api/orders/12/payment-confirm {"type":"deposit","confirmed":false}
+POST /api/orders/12/payment-confirm {"type":"deposit"}
+POST /api/orders/1/payment-confirm {"type":"deposit","confirmed":true}
+POST /api/orders/1/payment-confirm {"type":"다른것","confirmed":true} => 400
+POST /api/orders/1/payment-confirm {} => 400
+POST /api/orders/15/payment-confirm {"type":"deposit","confirmed":true} => 404
+POST /api/orders/99999/payment-confirm {"type":"deposit","confirmed":true} => 404
+/api/orders/12/structured
+@sales POST /api/orders/13/payment-confirm {"type":"balance","confirmed":true,"balance_method":"card"}
+@accounting_staff POST /api/orders/13/payment-confirm {"type":"balance","confirmed":true,"balance_method":"card"}
+@production POST /api/orders/13/payment-confirm {"type":"balance","confirmed":true,"balance_method":"card"} => 403
+@freelancer POST /api/orders/13/payment-confirm {"type":"balance","confirmed":true,"balance_method":"card"} => 404
+@viewer POST /api/orders/13/payment-confirm {"type":"balance","confirmed":true,"balance_method":"card"} => 403
+@partner POST /api/orders/13/payment-confirm {"type":"balance","confirmed":true,"balance_method":"card"} => 403
+/api/orders/13/structured
+# 새 주문 초안. 만들기 · 다시 부르기 · 자동 저장 · 비었을 때 · 주문이 된 뒤 · 버리기
+/api/orders/erp/draft
+POST /api/orders/erp/draft/autosave {"draft_token":"qa-token","structured_data":{}}
+POST /api/orders/erp/draft/autosave {"draft_token":"qa-token","structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"product_name":"붙박이장","price":"500000"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}},"notes":"쓰는 중","received_date":"2026-12-16","received_time":"10:00","is_regional":true,"construction_type":"하우드"}
+/api/orders/erp/draft
+POST /api/orders/erp/draft/autosave {"draft_token":"qa-token","structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"uid":"00000000-0000-4000-8000-000000000001","product_name":"붙박이장","price":700000,"construction_date":"2026-12-15"},{"uid":"00000000-0000-4000-8000-000000000002","product_name":"신발장","price":300000,"construction_date":"2026-12-18"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}}}
+POST /api/orders/erp/draft/autosave {"draft_token":"qa-token","structured_data":{}}
+POST /api/orders/erp/draft/autosave {"draft_token":"qa-token","structured_data":"글자"} => 400
+POST /api/orders/erp/draft {"draft_token":"qa-token"}
+POST /api/orders/erp/draft {"draft_token":"qa-other"}
+POST /api/orders/erp/draft?header.X-ERP-Draft-Token=qa-third {}
+POST /api/orders/erp/draft {}
+POST /api/orders/erp/draft {"draft_token":"qa-token","order_id":200}
+/api/orders/200/structured
+PUT /api/orders/200/structured?header.If-Match=1 {"structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"product_name":"붙박이장","price":"500000"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}}}
+POST /api/orders/erp/draft/autosave {"draft_token":"qa-token","order_id":200,"structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"product_name":"붙박이장","price":"500000"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}}}
+POST /api/orders/erp/draft {"draft_token":"qa-token"}
+POST /api/orders/erp/draft/discard {"draft_token":"qa-other"}
+POST /api/orders/erp/draft/discard {"draft_token":"qa-other"}
+POST /api/orders/erp/draft/discard {}
+/api/orders/erp/draft
+POST /api/orders/erp/draft/autosave {"order_id":18,"structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"product_name":"붙박이장","price":"500000"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}}}
+POST /api/orders/erp/draft/discard {"order_id":18}
+POST /api/orders/erp/draft/discard {"order_id":1}
+POST /api/orders/erp/draft/autosave {"order_id":1,"structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"product_name":"붙박이장","price":"500000"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}}}
+POST /api/orders/erp/draft {"order_id":"글자"}
+@sales POST /api/orders/erp/draft {"draft_token":"qa-sales"}
+@sales POST /api/orders/erp/draft/autosave {"draft_token":"qa-sales","structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"product_name":"붙박이장","price":"500000"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}},"notes":"sales"}
+@sales /api/orders/erp/draft
+@sales POST /api/orders/erp/draft/discard {"draft_token":"qa-token"}
+@production POST /api/orders/erp/draft {"draft_token":"qa-production"}
+@production POST /api/orders/erp/draft/autosave {"draft_token":"qa-production","structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"product_name":"붙박이장","price":"500000"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}},"notes":"production"}
+@production /api/orders/erp/draft
+@production POST /api/orders/erp/draft/discard {"draft_token":"qa-token"}
+@freelancer POST /api/orders/erp/draft {"draft_token":"qa-freelancer"}
+@freelancer POST /api/orders/erp/draft/autosave {"draft_token":"qa-freelancer","structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"product_name":"붙박이장","price":"500000"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}},"notes":"freelancer"}
+@freelancer /api/orders/erp/draft
+@freelancer POST /api/orders/erp/draft/discard {"draft_token":"qa-token"}
+@viewer POST /api/orders/erp/draft {"draft_token":"qa-viewer"} => 403
+@viewer POST /api/orders/erp/draft/autosave {"draft_token":"qa-viewer","structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"product_name":"붙박이장","price":"500000"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}},"notes":"viewer"} => 403
+@viewer /api/orders/erp/draft => 302
+@viewer POST /api/orders/erp/draft/discard {"draft_token":"qa-token"} => 403
+@partner POST /api/orders/erp/draft {"draft_token":"qa-partner"} => 403
+@partner POST /api/orders/erp/draft/autosave {"draft_token":"qa-partner","structured_data":{"parties":{"customer":{"name":"시험자동","phone":"010-0000-0000"},"manager":{"name":"시험영업"},"orderer":{"name":"하우드"}},"site":{"address_full":"서울 어딘가 1"},"items":[{"product_name":"붙박이장","price":"500000"}],"schedule":{"construction":{"date":"2026-12-20"}},"workflow":{"stage":"RECEIVED"}},"notes":"partner"} => 403
+@partner /api/orders/erp/draft => 403
+@partner POST /api/orders/erp/draft/discard {"draft_token":"qa-token"} => 403
+/

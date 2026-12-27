@@ -76,10 +76,10 @@ function amountInput({ decided, amount }: RemakeLine): HTMLInputElement {
 }
 
 /** 시공비 칸에 넣는 금액 칸과 단추. 마감한 달에는 금액만, 다른 줄에서 정할 때는 안내만 보인다. */
-export function remakeMoney(tab: Tab, line: RemakeLine): HTMLDivElement {
+export function remakeMoney(tab: Tab, day: string, line: RemakeLine): HTMLDivElement {
   const box = make('div', 's-ipp-rmk');
   if (isPaidElsewhere(line)) return add(box, smallText(`금액은 ${line.payer} 님 줄에서 정합니다`));
-  if (!canWrite(tab)) return add(box, make('b', '', line.decided ? won(line.amount) : '—'));
+  if (!canWrite(tab, day)) return add(box, make('b', '', line.decided ? won(line.amount) : '—'));
   const input = amountInput(line);
   const button = textButton('s-ipp-rmk-btn', '정하기', () => { void decide(tab, line, input, button); });
   input.addEventListener('keydown', (event) => {

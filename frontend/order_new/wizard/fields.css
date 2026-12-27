@@ -1,0 +1,67 @@
+/* 칸을 놓는 모양: 두 칸 나란히, 직접 적는 칸, 말로 적기 단추, 칸 옆 단추, 도움말. */
+
+.foms-wizard__grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+
+/* 고르는 칸과 그 아래 직접 적는 칸의 사이 */
+.foms-wizard__combo-custom {
+  margin-top: var(--foms-space-2, 8px);
+}
+
+/* 말로 적기 단추: 칸 안 오른쪽의 마이크. 이 화면은 밀어서 여는 줄의 스타일을 싣지 않아 여기서 정한다. */
+.foms-voice-wrap {
+  position: relative;
+  display: block;
+}
+.foms-input.foms-voice-has-btn {
+  padding-right: 40px;
+}
+.foms-voice-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--foms-radius-md, 8px);
+  background: transparent;
+  color: var(--foms-text-tertiary, #6b7280);
+  font-size: calc(15px * var(--foms-fs, 1));
+  cursor: pointer;
+}
+.foms-voice-btn:active {
+  background: var(--foms-interactive-secondary, #f3f4f6);
+}
+.foms-voice-btn.is-active {
+  color: var(--foms-interactive-primary, #2563eb);
+  background: var(--foms-color-brand-50, #eff6ff);
+}
+
+/* 연락처와 주소 칸 옆의 단추, 그 아래 도움말 */
+.foms-wizard__addon {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--foms-space-2, 8px);
+  align-items: stretch;
+}
+.foms-wizard__addon .foms-btn--sm {
+  min-height: 44px;
+  min-width: 48px;
+  font-size: calc(18px * var(--foms-fs, 1));
+}
+.foms-wizard__sub-label {
+  margin-top: var(--foms-space-3, 12px);
+}
+.foms-wizard__hint {
+  display: block;
+  font-size: var(--foms-font-size-xs, 12px);
+  color: var(--foms-text-tertiary, #6b7280);
+  margin-top: 4px;
+}

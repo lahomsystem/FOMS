@@ -32,9 +32,12 @@ _SETTING_NAME = re.compile(r"\b[A-Z]+(?:_[A-Z]+)+\b", re.ASCII)
 _ERROR_NAME = re.compile(r"\b[A-Z][A-Za-z]+(?:Error|Exception|Timeout|Warning)\b", re.ASCII)
 _RAISED = re.compile(r"(?:\w+\.)*[A-Z]\w*(?:Error|Exception|Timeout|Exit)(?=:|$)", re.ASCII)
 _NIGHT_DONE = re.compile(r"\[nightly\] done steps=(\d+) failed=([\w,]+)", re.ASCII)
+#: 새벽 견주기가 멈춘 까닭 하나. 오류의 종류와 파일의 줄뿐이다.
+_REASON = r"[A-Za-z]\w*(?: \w+\.py:\d+)?"
 #: 새벽 견주기가 구역마다 남기는 줄. 꼴이 조금이라도 다르면 보여 주지 않는다.
 _COMPARED = re.compile(
-    r"미리 견주기 [a-z_]+: (?:비교 \d+ · 다름 \d+ · 그사이 바뀜 \d+ · 못 봄 \d+ · 저장하려 함 \d+|견주지 못함)", re.ASCII)
+    r"미리 견주기 [a-z_]+: (?:비교 \d+ · 다름 \d+ · 그사이 바뀜 \d+ · 못 봄 \d+ · 저장하려 함 \d+"
+    rf"|견주지 못함(?: \({_REASON}(?: <- {_REASON})*\))?)", re.ASCII)
 
 _LOGS = """
 query($id: String!, $filter: String, $limit: Int) { deploymentLogs(deploymentId: $id, filter: $filter, limit: $limit) {

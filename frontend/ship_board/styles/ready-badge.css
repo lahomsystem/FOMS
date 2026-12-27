@@ -1,0 +1,149 @@
+/* 출고 준비 상태: 배지 · 줄 왼쪽 띠 · 세부 창의 '준비' 칸(단계 띠 · 공정 넷 · 까닭 · 마감 · 포장 · 출발).
+   준비 색 다섯과 '도면 늦음'은 서로 헷갈리지 않게 재서 골랐다. 바탕끼리 · 띠끼리 색 차이(ΔE2000)가 10 이상이고,
+   적색약 · 녹색약으로 보아도 6 이상이며, 글자는 바탕과의 밝기 차이가 4.5:1 이상이다. '제작 완료'와 '도면 늦음'은
+   옆 칸의 시공시간 색과도 같은 기준을 지킨다. 값을 바꾸면 tests/domains/test_shipment_pc_ready_column.py 가 다시 잰다.
+   그리는 템플릿은 templates/ship_board/row_ready.html 이다. 배지 · 띠 · 상자는 휴대폰과 PC 가 함께 쓰고,
+   줄 띠 · 표의 칸 · 오른쪽 창은 마우스를 쓰는 992px 이상 화면에만 건다. PC 는 80% 로 보므로 글자는 13px 이상으로 둔다. */
+:root {
+  --ship-rd-draw-bg: #e9d9ff;
+  --ship-rd-draw-fg: #5b21b6;
+  --ship-rd-draw-band: #782efc;
+  --ship-rd-make-bg: #ffe1c9;
+  --ship-rd-make-fg: #9a3412;
+  --ship-rd-make-band: #e75616;
+  --ship-rd-made-bg: #aac3e4;
+  --ship-rd-made-fg: #1e3a8a;
+  --ship-rd-made-band: #456ed1;
+  --ship-rd-ready-bg: #aee2a2;
+  --ship-rd-ready-fg: #065f46;
+  --ship-rd-ready-band: #1c9765;
+  --ship-rd-go-bg: #b2e7e6;
+  --ship-rd-go-fg: #155e75;
+  --ship-rd-go-band: #258ea4;
+  --ship-rd-late-bg: #efc1bd;
+  --ship-rd-late-fg: #991b1b;
+  --ship-rd-late-band: #d43b2e;
+}
+
+/* --- 상태마다 세 값(바탕 · 글자 · 띠)을 한 이름으로 --- */
+[data-ready="draw"], .ship-rb--draw, .ship-steps--draw { --ship-rd-bg: var(--ship-rd-draw-bg); --ship-rd-fg: var(--ship-rd-draw-fg); --ship-rd-band: var(--ship-rd-draw-band); }
+[data-ready="make"], .ship-rb--make, .ship-steps--make { --ship-rd-bg: var(--ship-rd-make-bg); --ship-rd-fg: var(--ship-rd-make-fg); --ship-rd-band: var(--ship-rd-make-band); }
+[data-ready="made"], .ship-rb--made, .ship-steps--made { --ship-rd-bg: var(--ship-rd-made-bg); --ship-rd-fg: var(--ship-rd-made-fg); --ship-rd-band: var(--ship-rd-made-band); }
+[data-ready="ready"], .ship-rb--ready, .ship-steps--ready { --ship-rd-bg: var(--ship-rd-ready-bg); --ship-rd-fg: var(--ship-rd-ready-fg); --ship-rd-band: var(--ship-rd-ready-band); }
+[data-ready="go"], .ship-rb--go, .ship-steps--go { --ship-rd-bg: var(--ship-rd-go-bg); --ship-rd-fg: var(--ship-rd-go-fg); --ship-rd-band: var(--ship-rd-go-band); }
+[data-ready="late"], .ship-rb--late, .ship-steps--late { --ship-rd-bg: var(--ship-rd-late-bg); --ship-rd-fg: var(--ship-rd-late-fg); --ship-rd-band: var(--ship-rd-late-band); }
+
+/* --- 준비 배지 --- */
+.ship-rb {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--ship-rd-bg);
+  color: var(--ship-rd-fg);
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* --- 준비 단계 띠(휴대폰과 PC 가 같다) --- */
+.ship-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ship-steps__i {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 3px 7px;
+  border-radius: 8px;
+  text-align: center;
+}
+.ship-steps__bar { height: 6px; border-radius: 3px; background: #e3e6eb; }
+.ship-steps__t {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--foms-text-tertiary, #5d6470);
+  word-break: keep-all;
+}
+.ship-steps .is-done .ship-steps__bar,
+.ship-steps .is-now .ship-steps__bar { background: var(--ship-rd-band); }
+.ship-steps .is-done .ship-steps__t { color: var(--foms-text-secondary, #4b525d); }
+.ship-steps .is-now { background: var(--ship-rd-bg); box-shadow: inset 0 0 0 1.5px var(--ship-rd-band); }
+.ship-steps .is-now .ship-steps__t { font-weight: 800; color: var(--ship-rd-fg); }
+
+/* --- 공정 넷. '작업 중'은 아직 안 끝난 첫 칸이다 --- */
+.ship-proc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ship-proc__i {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 0;
+  border: 1px solid var(--foms-border-subtle, #dde1e6);
+  border-radius: 8px;
+  background: var(--foms-surface-base, #fff);
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--foms-text-secondary, #4b525d);
+}
+.ship-proc__i b { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; }
+.ship-proc__i small { font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; }
+.ship-proc__i.is-done b { color: var(--ship-rd-ready-fg); }
+.ship-proc__i.is-doing { border-color: var(--ship-rd-make-band); }
+.ship-proc__i.is-doing b { color: var(--ship-rd-make-fg); }
+.ship-proc__i.is-todo b { color: var(--foms-text-tertiary, #5d6470); }
+
+/* --- 까닭 · 마감 · 내가 할 일 · 포장 · 출발 줄 --- */
+.ship-rd__box {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--foms-surface-raised, #f7f8fa);
+}
+.ship-rd__line {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  font-size: calc(15px * var(--foms-fs, 1));
+}
+.ship-rd__k { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-tertiary, #5d6470); }
+.ship-rd__v { font-weight: 600; color: var(--foms-text-primary, #14171c); word-break: keep-all; overflow-wrap: anywhere; }
+.ship-rd__line--late .ship-rd__v { font-weight: 800; color: var(--ship-rd-late-fg); }
+/* 마감이 오늘이나 다음 일하는 날이면 세부 창의 마감 줄만 주황으로, 생산이 멈춘 줄도 주황으로 보인다 */
+.ship-rd__line--soon .ship-rd__v,
+.ship-rd__line--hold .ship-rd__v { font-weight: 800; color: var(--ship-rd-make-fg); }
+.ship-rd__line--todo .ship-rd__k { color: var(--foms-interactive-primary, #3a4490); }
+.ship-rd__line--todo .ship-rd__v { font-weight: 800; }
+
+/* --- PC(마우스 · 992px 이상): 출고 표의 '준비' 칸 · 줄 왼쪽 띠 · 오른쪽 세부 창 --- */
+@media (min-width: 992px) and (pointer: fine) {
+  /* 줄 왼쪽 띠: 첫 칸 안쪽 6px. 시공일이 바뀐 줄의 깜빡임은 건드리지 않는다. */
+  #shipment-dashboard-table > tbody > tr.shipment-row[data-ready][data-order-id]:not(:target):not(.erp-ship-change-flash) > td[data-col-key="detail"]:first-child {
+    box-shadow: inset 6px 0 0 var(--ship-rd-band);
+  }
+  /* 세부 창이 열린 줄: 띠 옆에 pc-cards.css 의 검은 4px 표시를 함께 보인다 */
+  #shipment-dashboard-table > tbody > tr.shipment-row.is-sheet-open[data-ready][data-order-id]:not(:target):not(.erp-ship-change-flash) > td[data-col-key="detail"]:first-child {
+    box-shadow: inset 6px 0 0 var(--ship-rd-band), inset 10px 0 0 var(--foms-text-primary, #14171c);
+  }
+  #shipment-dashboard-table > tbody > tr.shipment-row > td.shipment-ready-cell {
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  /* 표의 글자는 rem 이라 15.75px 로 보인다. 배지가 옆 시공시간보다 작아 보이지 않게 15px 로 둔다. */
+  #shipment-dashboard-table td.shipment-ready-cell .ship-rb {
+    min-height: 26px;
+    font-size: calc(15px * var(--foms-fs, 1));
+  }
+
+  /* 오른쪽 세부 창 '준비' 칸 */
+  .foms-pc-ship-drawer .ship-rd { gap: 10px; }
+}

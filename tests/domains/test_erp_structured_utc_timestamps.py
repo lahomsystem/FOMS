@@ -12,9 +12,9 @@ import datetime
 
 from werkzeug.security import generate_password_hash
 
-import foms.api.erp_orders_structured as mod
 from db import db_session
 from models import Order, User
+from tests.support import order_save_paths
 
 _FIXED = datetime.datetime(2026, 10, 19, 1, 2, 3)  # naive UTC = KST 10:02
 
@@ -38,7 +38,7 @@ def _assert_naive_utc(value: str) -> None:
 
 
 def test_payment_confirm_writes_naive_utc(client, monkeypatch):
-    monkeypatch.setattr(mod, "now_utc_naive", lambda: _FIXED)
+    monkeypatch.setattr(*order_save_paths.patch_target("payment_clock"), lambda: _FIXED)
     _login_admin(client)
     order = Order(received_date="2026-10-19", customer_name="시각 검사", phone="010-0000-0000",
                   address="Seoul", product="Wardrobe", status="COMPLETED", is_erp_order=True,
@@ -60,7 +60,7 @@ def test_payment_confirm_writes_naive_utc(client, monkeypatch):
 
 
 def test_draft_post_stage_updated_at_is_naive_utc(client, monkeypatch):
-    monkeypatch.setattr(mod, "now_utc_naive", lambda: _FIXED)
+    monkeypatch.setattr(*order_save_paths.patch_target("draft_clock"), lambda: _FIXED)
     _login_admin(client)
     resp = client.post("/api/orders/erp/draft", json={"draft_token": "utc-ts-token"})
     assert resp.status_code == 200, resp.get_data(as_text=True)
@@ -71,7 +71,7 @@ def test_draft_post_stage_updated_at_is_naive_utc(client, monkeypatch):
 
 
 def test_session_draft_stage_updated_at_is_naive_utc(app, monkeypatch):
-    monkeypatch.setattr(mod, "now_utc_naive", lambda: _FIXED)
+    monkeypatch.setattr(*order_save_paths.patch_target("draft_clock"), lambda: _FIXED)
     with app.test_request_context("/"):
-        order = mod._create_session_draft(db_session, "utc-ts-session")
+        order = order_save_paths.create_session_draft(db_session, "utc-ts-session")
         _assert_naive_utc(order.structured_data["workflow"]["stage_updated_at"])

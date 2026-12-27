@@ -12,6 +12,9 @@ NOTIFICATIONS = "[data-notif-toggle]"
 #: 저장하는 장면 묶음. 한 묶음 안에서는 앞 장면이 저장한 것이 남는다.
 SAVES = {"save": ("add_person", "edit_person", "refused_edit"), "list": ("approve", "reject", "delete", "reset_requests"),
          "tools": ("drafts", "team_menus")}
+#: 새 관리자 홈에서 뺀 '메뉴 관리' 탭의 글.
+MENU_TAB = ("메뉴 관리", "메뉴 구성 설정", "메뉴 항목을 추가하거나 제거하고 순서를 변경할 수 있습니다.*", r"메뉴 구성 \(JSON\)",
+            r'\{ "main_menu": .*', "입력 형식 예시", "메뉴 설정 저장")
 EDIT = click('.erp-userlist-cards a[href*="/admin/users/edit/"]')
 
 
@@ -33,6 +36,7 @@ PROFILE = AreaProfile(
     fixture="company_admin",
     tests="company_admin.txt",
     away="/erp/dashboard",
+    without_text=MENU_TAB,
     api=(
         ApiRun("read", "company_admin_read.txt", NEW_YEAR),
         ApiRun("read-pg", "company_admin_read.txt", NEW_YEAR, pg=True),

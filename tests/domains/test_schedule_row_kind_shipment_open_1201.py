@@ -14,9 +14,9 @@ import pytest
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import schedule_row_kind as rk
-from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
-from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
-from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+from tests.support.ship_board_paths import build_tablet_day_sheet
+from tests.support.ship_board_paths import attach_shipment_row_kinds
+from tests.support.ship_board_paths import compute_shipment_panel_aggregates
 from models import Order
 from tests.domains.test_schedule_row_kind_surfaces import (  # noqa: F401 — _reset_cache 는 fixture
     WORKERS,
@@ -105,7 +105,7 @@ def test_construction_and_as_screens_keep_before_production_as_order_as_before(a
     (출고팀이 시공일을 잡으면 단계와 상관없이 보인다).
     AS 접수는 도면 단계 주문의 시공자 칸을 이제 안 비운다(사장님 2026-12-01 답 121 "만들기 전 주문은 시공자 유지" —
     자세한 시험은 test_as_register_keeps_workers_before_production_1201.py)."""
-    from foms.services.orders.as_cycle_service import clears_workers_on_register
+    from tests.support.as_visits_paths import clears_workers_on_register
 
     drawing_as = _order("가짜시공탭도면AS", stage="DRAWING", status="AS_RECEIVED", cons=_d(0), workers=["가짜기사"])
     plain_drawing = _order("가짜시공탭도면일반", stage="DRAWING", cons=_d(0))

@@ -1,0 +1,59 @@
+{
+  "moves": {
+    "frontend/production_floor/flow/flow.ts": {
+      "from": [
+        "static/js/production/foms-production-flow.js:bound.flowWrote as flowWrote",
+        "static/js/production/foms-production-flow.js:bound.flowSynced as flowSynced",
+        "static/js/production/foms-production-flow.js:bound.flowReload as flowReload",
+        "static/js/production/foms-production-flow.js:bound.flowOrphan as flowOrphan",
+        "static/js/production/foms-production-flow.js:myPart as isMyPart"
+      ]
+    },
+    "frontend/production_floor/flow/flow-get.ts": {
+      "from": [
+        "static/js/production/foms-production-flow.js:http as get",
+        "static/js/production/foms-production-flow.js:pageUrl"
+      ]
+    },
+    "frontend/production_floor/flow/flow-counts.ts": {
+      "from": [
+        "static/js/production/foms-production-flow.js:countEl as counterOf",
+        "static/js/production/foms-production-flow.js:setCount",
+        "static/js/production/foms-production-flow.js:bump as addOne",
+        "static/js/production/foms-production-flow.js:recount as receiveCounts"
+      ]
+    },
+    "frontend/production_floor/flow/flow-day.ts": {
+      "from": [
+        "static/js/production/foms-production-flow.js:picked",
+        "static/js/production/foms-production-flow.js:shownIn",
+        "static/js/production/foms-production-flow.js:filterDay"
+      ]
+    },
+    "frontend/production_floor/flow/flow-reload.ts": {
+      "from": [
+        "static/js/production/foms-production-flow.js:WAIT_MS",
+        "static/js/production/foms-production-flow.js:busy as isOpen",
+        "static/js/production/foms-production-flow.js:whenFree",
+        "static/js/production/foms-production-flow.js:parse",
+        "static/js/production/foms-production-flow.js:single as oneAtATime",
+        "static/js/production/foms-production-flow.js:reloadScreen",
+        "static/js/production/foms-production-flow.js:swapScreen",
+        "static/js/production/foms-production-flow.js:reloadDay"
+      ]
+    },
+    "frontend/production_floor/flow/flow-leave.ts": {
+      "from": [
+        "static/js/production/foms-production-flow.js:mineNow as isMine",
+        "static/js/production/foms-production-flow.js:leave"
+      ]
+    },
+    "frontend/production_floor/flow/flow-labels.ts": {
+      "from": [
+        "static/js/production/foms-production-flow.js:relabel",
+        "static/js/production/foms-production-flow.js:relabelTree as relabelInside",
+        "static/js/production/foms-production-flow.js:labelOf"
+      ]
+    }
+  }
+}

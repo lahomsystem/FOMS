@@ -9,14 +9,17 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.construction_dashboard_display import (
+from tests.support.construction_home_paths import (
+    PAGE_SOURCE,
     construction_stage_badge_modifier,
     enrich_construction_mobile_rows,
+    patch_target,
 )
 from models import Order, OrderAttachment, User
 from functools import partial
 from tests.support.session_login import login_admin_user
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.packing_paths import PATHS as PACKING
 
 
 _login_as_admin = partial(login_admin_user, username="erp_construction_mobile_admin", name="ERP Construction Mobile Admin", team="CONSTRUCTION")
@@ -59,7 +62,7 @@ def test_construction_stage_badge_modifier_in_progress():
     assert construction_stage_badge_modifier("시공대기") == "--construction"
 
 
-@patch("foms.services.construction_dashboard_display.build_file_view_url", return_value="/files/const-thumb")
+@patch.object(*patch_target("build_file_view_url"), return_value="/files/const-thumb")
 def test_enrich_construction_mobile_rows_from_structured_files(mock_url, monkeypatch):
     rows = [
         {
@@ -92,7 +95,7 @@ def test_enrich_construction_mobile_rows_skips_thumb_when_disabled(monkeypatch):
     assert rows[0]["attachment_previews"] == []
 
 
-@patch("foms.services.construction_dashboard_display.build_file_view_url", return_value="/files/att-thumb")
+@patch.object(*patch_target("build_file_view_url"), return_value="/files/att-thumb")
 def test_enrich_construction_mobile_rows_attachment_fallback(mock_url, monkeypatch, app):
     order = _create_construction_order()
     db_session.add(
@@ -116,7 +119,7 @@ def test_enrich_construction_mobile_rows_attachment_fallback(mock_url, monkeypat
     assert mock_url.call_count >= 1
 
 
-@patch("foms.services.construction_dashboard_display.build_file_view_url", side_effect=lambda key: f"/files/{key}")
+@patch.object(*patch_target("build_file_view_url"), side_effect=lambda key: f"/files/{key}")
 def test_enrich_construction_mobile_rows_drawing_only_excludes_measurement(mock_url, monkeypatch, app):
     order = _create_construction_order()
     db_session.add(
@@ -179,7 +182,7 @@ def test_construction_dashboard_mobile_wiring_contract():
     assert "attachment_preview_items" in macro_src
     assert "_visible_thumbs = 5" in macro_src
     # 시공 대시보드는 역할 무관 도면 전용 미리보기.
-    dash_src = (root / "foms/web/construction/dashboard.py").read_text(encoding="utf-8")
+    dash_src = (root / PAGE_SOURCE).read_text(encoding="utf-8")
     assert "drawing_only=True" in dash_src
     assert "drawing_only=bool(is_construction)" not in dash_src
     # PC workflow baseline: 시공완료는 사진 재업로드와 AS 액션이 병존한다.
@@ -502,7 +505,7 @@ def test_construction_dashboard_focus_order_with_q_excludes_sibling_matches(clie
     assert f'data-order-id="{sibling_id}"' not in body
 
 
-@patch("foms.services.construction_dashboard_display.build_file_view_url", side_effect=lambda key: f"/files/{key}")
+@patch.object(*patch_target("build_file_view_url"), side_effect=lambda key: f"/files/{key}")
 def test_construction_team_mobile_card_renders_drawing_lightbox(mock_url, client, monkeypatch):
     """시공팀 모바일 카드: 도면만 썸네일 + lightbox gallery 바인딩."""
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
@@ -567,29 +570,26 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
         assert token in frag_src
 
     full = client.get("/erp/construction/dashboard").get_data(as_text=True)
-    assert "foms-v2-domain-heroes.css" in full
-    assert "foms-complete-gate.css" in full
-    assert "foms-packing.css" in full
-    assert "foms-construction-mobile-card.css" in full
-
     frag_resp = client.get(
         "/erp/construction/dashboard?view=fragment",
         headers={"X-FOMS-ERP-SHELL": "1"},
     )
     assert frag_resp.status_code == 200
     frag = frag_resp.get_data(as_text=True)
-    assert "foms-v2-domain-heroes.css" in frag
-    assert "foms-complete-gate.css" in frag
-    assert "foms-packing.css" in frag
-    assert "foms-construction-mobile-card.css" in frag
-    for css in ("css/components/foms-complete-gate.css", "css/components/foms-packing.css"):
-        assert hashed_asset_ref(css) in frag
-    # 카드 CSS 는 내용에서 나온 주소로 실린다 — 기기 캐시의 옛 CSS 가 남지 않는다.
-    assert hashed_asset_ref("css/components/foms-construction-mobile-card.css") in full
-    assert hashed_asset_ref("css/components/foms-construction-mobile-card.css") in frag
-    # 폰 첫 화면 · 현장 상세 CSS — 내용에서 나온 주소로 실린다.
-    assert hashed_asset_ref("css/components/foms-field-construction.css") in full
-    assert hashed_asset_ref("css/components/foms-field-construction.css") in frag
+    # 완료 확인 창 · 카드 · 폰 첫 화면 CSS 는 새 화면이면 묶음 하나에 들어 있다.
+    own = (
+        "css/components/foms-complete-gate.css",
+        "css/components/foms-construction-mobile-card.css",
+        "css/components/foms-field-construction.css",
+    )
+    if "dist/construction-home.css" in full:
+        own = ()
+        assert "dist/construction-home.css" in frag  # 빌드 전에는 파일이 없어 주소의 해시는 보지 않는다
+    for body in (full, frag):
+        assert "foms-v2-domain-heroes.css" in body
+        # 내용에서 나온 주소로 실린다 — 기기 캐시의 옛 CSS 가 남지 않는다.
+        for css in (*own, PACKING.get("list_style")):
+            assert hashed_asset_ref(css) in body
     assert "<html" not in frag.lower()
 
 

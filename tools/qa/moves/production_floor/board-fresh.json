@@ -1,0 +1,28 @@
+{
+  "moves": {
+    "frontend/production_floor/board/fresh.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-fresh.js:ORDER_ACTIONS",
+        "static/js/production/foms-production-parts-fresh.js:forget as forgetScreens",
+        "static/js/production/foms-production-parts-fresh.js:some as isFilled",
+        "static/js/production/foms-production-parts-fresh.js:orderLevel as changesOrder"
+      ]
+    },
+    "frontend/production_floor/board/fresh-counts.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-fresh.js:COUNTS_URL",
+        "static/js/production/foms-production-parts-fresh.js:tabs as tabLinks",
+        "static/js/production/foms-production-parts-fresh.js:tabOf",
+        "static/js/production/foms-production-parts-fresh.js:setCount",
+        "static/js/production/foms-production-parts-fresh.js:recount as receiveCounts"
+      ]
+    },
+    "frontend/production_floor/board/fresh-color.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-fresh.js:FINISHED",
+        "static/js/production/foms-production-parts-fresh.js:place as placeOf",
+        "static/js/production/foms-production-parts-fresh.js:recolor"
+      ]
+    }
+  }
+}

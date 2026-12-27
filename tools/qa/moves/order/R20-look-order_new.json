@@ -1,0 +1,125 @@
+{
+  "moves": {
+    "templates/order_new/add_order.html": {
+      "about": "add_order 화면 조각.",
+      "from": [
+        "templates/orders/add_order.html"
+      ]
+    },
+    "templates/order_new/wizard/step1_basic.html": {
+      "about": "step1_basic 화면 조각.",
+      "from": [
+        "templates/orders/wizard/step1_basic.html"
+      ]
+    },
+    "templates/order_new/wizard/step2_products.html": {
+      "about": "step2_products 화면 조각.",
+      "from": [
+        "templates/orders/wizard/step2_products.html"
+      ]
+    },
+    "templates/order_new/wizard/step3_schedule.html": {
+      "about": "step3_schedule 화면 조각.",
+      "from": [
+        "templates/orders/wizard/step3_schedule.html"
+      ]
+    },
+    "templates/order_new/wizard/step4_confirm.html": {
+      "about": "step4_confirm 화면 조각.",
+      "from": [
+        "templates/orders/wizard/step4_confirm.html"
+      ]
+    },
+    "templates/order_new/wizard/wizard_shell.html": {
+      "about": "wizard_shell 화면 조각.",
+      "from": [
+        "templates/orders/wizard/wizard_shell.html"
+      ]
+    },
+    "frontend/order_new/wizard/page.css": {
+      "about": "마법사의 뼈대 모양.",
+      "from": [
+        "static/css/components/foms-wizard.css:1-182"
+      ]
+    },
+    "frontend/order_new/wizard/spec-rows.css": {
+      "about": "제품 카드의 규격 줄 모양.",
+      "from": [
+        "static/css/components/foms-wizard.css:183-289"
+      ]
+    },
+    "frontend/order_new/wizard/fields.css": {
+      "about": "칸을 놓는 모양.",
+      "from": [
+        "static/css/components/foms-wizard.css:290-295",
+        "static/css/components/foms-wizard.css:394-455"
+      ]
+    },
+    "frontend/order_new/wizard/windows.css": {
+      "about": "저장 충돌 창과 되찾기 띠 모양.",
+      "from": [
+        "static/css/components/foms-wizard.css:296-343"
+      ]
+    },
+    "frontend/order_new/wizard/photos.css": {
+      "about": "사진과 첨부 미리 보기 모양.",
+      "from": [
+        "static/css/components/foms-wizard.css:344-393"
+      ]
+    },
+    "frontend/order_new/wizard/confirm.css": {
+      "about": "확인 단계의 안내와 요약 모양.",
+      "from": [
+        "static/css/components/foms-wizard.css:456-589"
+      ]
+    },
+    "frontend/order_new/wizard/flags.css": {
+      "about": "주문 구분 칩과 표시 모양.",
+      "from": [
+        "static/css/components/foms-wizard.css:590-686"
+      ]
+    },
+    "frontend/order_new/wizard/send.css": {
+      "about": "알림톡 단추와 확인 시트 모양.",
+      "from": [
+        "static/css/components/foms-wizard.css:687-912"
+      ]
+    },
+    "frontend/order_new/add/foms-product-item.css": {
+      "about": "foms-product-item 화면 모양.",
+      "from": [
+        "static/css/components/foms-product-item.css"
+      ]
+    },
+    "frontend/order_new/draft/foms-draft-resume.css": {
+      "about": "foms-draft-resume 화면 모양.",
+      "from": [
+        "static/css/components/foms-draft-resume.css"
+      ]
+    },
+    "templates/order_new/add/plain_basic.html": {
+      "about": "예전 양식의 접수일 · 고객 · 주소 · 제품 칸.",
+      "from": [
+        "templates/orders/add_order.html:32-93"
+      ]
+    },
+    "templates/order_new/add/plain_options.html": {
+      "about": "예전 양식의 옵션 칸.",
+      "from": [
+        "templates/orders/add_order.html:95-189"
+      ]
+    },
+    "templates/order_new/add/plain_schedule.html": {
+      "about": "예전 양식의 결제금액 · 비고 · 날짜 · 담당자 칸.",
+      "from": [
+        "templates/orders/add_order.html:190-255"
+      ]
+    },
+    "templates/order_new/add/plain_regional.html": {
+      "about": "지방 주문 표시와 관리 칸.",
+      "from": [
+        "templates/orders/add_order.html:257-361"
+      ]
+    }
+  }
+}

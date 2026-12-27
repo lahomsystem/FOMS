@@ -1,0 +1,325 @@
+/* 계약서 화면의 단추 · 안내 · 좁은 화면 · 인쇄. */
+/* ── 공유 전용 부품 (ERP 대응물 없음) ────────────────────────────────────────
+   계좌 복사 버튼은 계좌번호 바로 옆에 둔다(고객이 찾기 쉽게). 대신 PNG 저장 시에는
+   문서 루트를 그대로 캡처하므로 버튼이 그림에 찍히면 안 된다 → 내보내기 중에는
+   `--exporting` 클래스로 숨긴다(ERP `erp-est-exporting` 선례). */
+.foms-share-contract__copy {
+  flex: 0 0 auto;
+  margin-left: 6px;
+  position: relative;
+  padding: 2px 10px;
+  border: 1px solid #c9c1b4;
+  border-radius: 999px;
+  background: #fff;
+  color: #5b5348;
+  font-size: 10px;
+  line-height: 1.6;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* 터치 타깃 44px — 알약 모양(겉모습)은 그대로 두고 히트 영역만 넓힌다.
+   min-height 로 키우면 계약서 줄 간격이 흐트러지고 버튼이 동그래진다. */
+.foms-share-contract__copy::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  min-width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.foms-share-contract__copy:hover,
+.foms-share-contract__copy:focus-visible {
+  border-color: #8d8271;
+  color: #222;
+  outline: none;
+}
+
+.foms-share-contract__copy.is-copied {
+  border-color: #2e7d32;
+  color: #2e7d32;
+  background: #f1f8f2;
+}
+
+/* 스크롤 안전망 — 백분율 폭으로 이미 다 보이지만, 병적으로 긴 내용이 들어오면
+   가로 스크롤로 넘긴다. 안내는 실제로 넘칠 때(JS 판정)만 나온다. */
+.foms-share-contract__scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.foms-share-contract__scroll-hint {
+  display: none;
+  margin: 4px 0 0;
+  font-size: 10px;
+  color: #8a7f70;
+  text-align: right;
+}
+
+.foms-share-contract__scroll.is-scrollable + .foms-share-contract__scroll-hint {
+  display: block;
+}
+
+/* 문서 밖 조작부 — PNG 캡처 대상(문서 루트) 바깥이라 그림에 찍히지 않는다. */
+.foms-share-contract__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+
+.foms-share-contract__btn {
+  min-height: 44px;
+  padding: 12px 22px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.foms-share-contract__btn--primary {
+  border-color: #111827;
+  background: #111827;
+  color: #fff;
+}
+
+.foms-share-contract__btn[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.foms-share-contract__note {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: #6b7280;
+  text-align: center;
+}
+
+/* 실패는 조용히 죽지 않는다 — 안내를 화면에 띄운다. */
+.foms-share-contract__error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.foms-share-contract__error[hidden] {
+  display: none;
+}
+
+/* 내보내기(html2canvas) 중에는 조작부·안내를 문서에서 감춘다. */
+.foms-share-contract--exporting .foms-share-contract__copy,
+.foms-share-contract--exporting .foms-share-contract__scroll + .foms-share-contract__scroll-hint {
+  display: none;
+}
+
+.foms-share-contract--exporting .foms-share-contract__scroll {
+  overflow: visible;
+}
+
+/* ── 좁은 화면 ─────────────────────────────────────────────────────────────── */
+@media (max-width: 599.98px) {
+  /* 규격 열을 조금 넓힌다 — 치수 한 줄이 통째로 들어가야 오독이 없다. */
+  .erp-est-col--name { width: 24%; }
+  .erp-est-col--spec { width: 28%; }
+  .erp-est-col--color { width: 13%; }
+
+  .erp-est-doc {
+    font-size: 11px;
+  }
+
+  .erp-est-header {
+    padding: 14px 14px 0;
+  }
+
+  .erp-est-logo-img {
+    height: 34px;
+  }
+
+  .erp-est-num-row {
+    padding: 10px 14px 0;
+    font-size: 11px;
+  }
+
+  .erp-est-info-box {
+    margin: 12px 14px 0;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .erp-est-notice-text {
+    padding: 14px 14px 8px;
+    font-size: 11px;
+  }
+
+  .erp-est-contract {
+    margin: 0 14px;
+  }
+
+  .erp-est-tbl th,
+  .erp-est-tbl td {
+    padding: 6px 3px;
+    font-size: 10px;
+  }
+
+  .erp-est-tbl td.text-end {
+    padding-right: 4px;
+  }
+
+  .erp-est-pay-box {
+    margin: 10px 14px 0;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .erp-est-sum-value {
+    font-size: 13px;
+  }
+
+  .erp-est-sum-balance .erp-est-sum-value {
+    font-size: 14px;
+  }
+
+  .erp-est-footer {
+    margin: 12px 14px 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .erp-est-footer-legal {
+    text-align: left;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .erp-est-tbl th,
+  .erp-est-tbl td {
+    font-size: 9px;
+    padding: 5px 2px;
+  }
+}
+
+/* ── 인쇄 ─────────────────────────────────────────────────────────────────── */
+@media print {
+  .foms-share-contract__actions,
+  .foms-share-contract__note,
+  .foms-share-contract__error,
+  .foms-share-contract__copy,
+  .foms-share-contract__scroll.is-scrollable + .foms-share-contract__scroll-hint {
+    display: none;
+  }
+
+  .erp-est-doc {
+    border: none;
+    box-shadow: none;
+    margin: 0;
+  }
+}
+
+/* --- 인앱 브라우저 저장 폴백 ---------------------------------
+   카카오톡 등 앱 안 브라우저는 <a download> 를 무시하는 사례가 있어, 만든 이미지를
+   화면에 붙여 "길게 눌러 저장" 경로를 남긴다. 저장 성공 시에도 손해가 없다. */
+.foms-share-contract__fallback {
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.foms-share-contract__fallback[hidden] {
+  display: none;
+}
+
+.foms-share-contract__fallback-hint {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #374151;
+}
+
+.foms-share-contract__fallback-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+/* --- 저장용 오프스크린 클론 --------------------------------
+   화면 노드를 그대로 캡처하면 좁은 화면 레이아웃이 그림에 찍힌다. 저장물은 ERP
+   계약서와 같은 700px 문서여야 한다(ERP `.erp-est-export-clone` 선례). */
+.erp-est-doc.foms-share-contract__export-clone {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 700px;
+  min-width: 700px;
+  max-width: 700px;
+  margin: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.foms-share-contract__export-clone .foms-share-contract__copy {
+  display: none;
+}
+
+/* 인쇄 버튼은 PC 에서만 ────────────────────────────────────────
+   폰에서는 쓸모가 없다 — 카카오톡 인앱 웹뷰에는 인쇄 구현 자체가 없고, 모바일
+   브라우저에서도 고객이 쓰는 길은 '이미지로 저장'이다. 마크업은 남겨 두고
+   (PC 에서는 그대로 쓴다) 좁은 화면에서만 감춘다. */
+@media (max-width: 599.98px) {
+  .foms-share-contract__actions [data-share-print] {
+    display: none;
+  }
+}
+
+/* 직원용 열람 기록 배너 ─────────────────────────
+   `/api/share/history/<id>/page` 로 과거 시점 계약서를 열었을 때만 렌더된다.
+   고객 페이지는 `history_meta` 를 넘기지 않아 이 마크업 자체가 존재하지 않는다.
+   계약서 문서 본문과 섞이면 증거로 오독될 수 있어 문서 밖 상단에 띄우고,
+   저장용 클론에는 따라 들어가지 않게 한다. */
+.foms-share-hist {
+  box-sizing: border-box;
+  display: block;
+  max-width: 700px;
+  margin: 12px auto 0;
+  padding: 10px 14px;
+  border: 1px solid #d4b106;
+  border-radius: 6px;
+  background: #fffbe6;
+  color: #4b4b4b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.foms-share-hist__title {
+  display: block;
+  color: #7c5c00;
+  font-size: 14px;
+}
+
+.foms-share-hist__meta,
+.foms-share-hist__note {
+  display: block;
+}
+
+.foms-share-hist__note {
+  color: #6b7280;
+}
+
+.foms-share-contract__export-clone .foms-share-hist {
+  display: none;
+}

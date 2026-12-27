@@ -2,6 +2,7 @@
 
 import { add, chip, make } from '../dom';
 import { remakeCountChip } from '../panel/remake';
+import { tickBadge } from '../panel/ticks';
 import type { Tab } from '../state';
 import type { Person } from '../types';
 import { koreanDay } from '../words';
@@ -47,6 +48,8 @@ export function decoratePerson(tab: Tab, person: Person, row: HTMLTableRowElemen
   row.classList.toggle('is-checked', !closed && !!person.checked);
   row.classList.toggle('is-stale', !closed && !!person.check_stale);
   row.classList.toggle('is-paid', closed && isPaid(person));
+  const ticks = tickBadge(person);
+  if (ticks) add(name, ' ', ticks);
   const adjustments = person.adjustments?.length;
   if (adjustments) add(name, ' ', chip(`지난달 조정 ${adjustments}줄`, 'vio', '오른쪽 창에서 줄마다 볼 수 있습니다.'));
   const notices = noticesOf(tab, person);

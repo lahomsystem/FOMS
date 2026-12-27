@@ -6,6 +6,13 @@
         if (typeof window.FOMS_OFFLINE_SW_ENABLED === 'undefined') {
             window.FOMS_OFFLINE_SW_ENABLED = {{ 'true' if flag_offline_sw else 'false' }};
         }
+        // 못 받은 모듈 파일은 이 문서가 끝날 때까지 다시 받을 수 없다. 표시해 두면 erp-shell.js 가 다음 화면을 통째로 연다.
+        document.addEventListener('error', function (event) {
+            var el = event.target;
+            if (el && el.tagName === 'SCRIPT' && el.type === 'module') {
+                window.FOMS_LOST_MODULE = true;
+            }
+        }, true);
     </script>
 
     <meta charset="UTF-8">
@@ -383,7 +390,7 @@
     <link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-select.css') }}">
     {# 알림 센터 시트 전역 스타일 — 시트 partial 이 layout_scripts 에서 전 페이지
        include 되므로 CSS 도 셸 변형 무관 전역 로드(SSOT, foms-shell.css 에서 이관). #}
-    <link rel="stylesheet" href="{{ asset_url('css/components/foms-notification-center.css') }}">
+    {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-panel.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-notification-center.css') }}">{% endif %}
     {# ORDER-REASON-00: 사유 시트/배너는 PC·태블릿·모바일 모두에서 뜬다 — 전역 로드. #}
     <link rel="stylesheet" href="{{ asset_url('css/components/foms-change-reason.css') }}">
     {# 판매채널 출처 마크 — 대시보드 밖(전체 주문 목록 `/` · 실측 `/erp/measurement`)에도
@@ -670,10 +677,14 @@
        standalone 화면(도면 마법사·실측 지도)은 자기 템플릿에서 같은 파일을 싣는다.
        대시보드 옆 칸(?pane=1)은 바깥 화면이 이미 알리므로 알림 · 소켓을 싣지 않는다. #}
     {% if current_user and request.args.get('pane') != '1' %}
-    <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
+    {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-urgent.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">{% endif %}
+    {% if area_is_new('alerts') %}
+    <script type="module" src="{{ asset_url('dist/alerts-urgent.js') }}"></script>
+    {% else %}
     <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
+    {% endif %}
     <script src="{{ asset_url('js/erp-sub-nav-sticky.js') }}" defer></script>
     {% endif %}
     <!-- 전역 Socket.IO 초기화 (서버가 Socket.IO 제공 시 로드. 로컬 socketio.run / 원격 gunicorn gevent) -->

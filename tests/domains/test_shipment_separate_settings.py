@@ -15,7 +15,8 @@ from foms.services.erp_shipment_settings import (
     load_erp_shipment_settings,
     normalize_separate_installers,
 )
-from foms.services.shipment_reference import (
+from tests.support import ship_setup_paths
+from tests.support.ship_setup_paths import (
     SEPARATE_OVERLAP_MESSAGE,
     ShipmentReferenceDuplicateError,
     ShipmentReferenceSchemaError,
@@ -23,6 +24,7 @@ from foms.services.shipment_reference import (
     validate_reference_payload,
 )
 from models import SystemSetting
+from tests.support.area_paths import ROOT
 from tests.support.asset_urls import hashed_asset_ref
 
 API = "/api/erp/shipment-settings"
@@ -182,9 +184,13 @@ def test_settings_page_renders_the_box(auth_client) -> None:
     assert 'name="sep-kind-2" value="outsource" checked>외주 시공' in rows
     assert 'name="sep-kind-1" value="outsource">외주 시공' in rows  # 고르지 않은 쪽은 안 켜진다
     assert 'data-key="separate_installers"' in tab and 'style="' not in rows
-    script = html.split("function collectSettings()", 1)[1]
-    assert "document.getElementById('list-separate_installers')" in script and "out.separate_installers = [];" in script
-    assert "foms-shipment-worker-calendar.css') }}" not in html and hashed_asset_ref("css/components/foms-shipment-worker-calendar.css") in html
+    if ship_setup_paths.READ_LISTS:
+        script = (ROOT / ship_setup_paths.READ_LISTS).read_text(encoding="utf-8")
+        assert "if (listOf('separate_installers')) out.separate_installers = separateInstallers();" in script
+    else:
+        script = html.split("function collectSettings()", 1)[1]
+        assert "document.getElementById('list-separate_installers')" in script and "out.separate_installers = [];" in script
+    assert "asset_url(" not in html and hashed_asset_ref(ship_setup_paths.SCREEN_CSS) in html
 
 
 def test_settings_page_without_saved_box_renders_empty_list(auth_client) -> None:

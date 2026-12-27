@@ -1,4 +1,1 @@
-{
- "foms.web.auth.get_user_by_id": "foms/web/auth/__init__.py 가 다른 모듈에서 받아 다시 내보내는 이름이다. 그 파일 맨 위의 import 가 가리키는 진짜 자리에서 바로 불러오게 바꾸고 이 줄을 지운다",
- "foms.web.auth.log_access": "foms/web/auth/__init__.py 가 다른 모듈에서 받아 다시 내보내는 이름이다. 그 파일 맨 위의 import 가 가리키는 진짜 자리에서 바로 불러오게 바꾸고 이 줄을 지운다"
-}
+{}

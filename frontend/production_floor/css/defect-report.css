@@ -1,0 +1,33 @@
+/* 불량 알리기 창. 겉틀은 공용 사유 창이고 여기에는 안쪽만 둔다. 첫 화면과 작업 시트에 모두 들어가므로 색을 여기에 둔다. 메모 칸은 글자가 16px 이어야 폰이 화면을 키우지 않는다. */
+.fdr { --fdr-danger: #b91c1c; --fdr-brand: #5a67d8; --fdr-line: #dde1e6; --fdr-text3: #626a76; }
+.fdr .foms-reason-sheet__title { font-size: calc(20px * var(--foms-fs, 1)); }
+/* 닫기 단추는 어느 화면에서나 44px 이다. */
+.fdr .foms-reason-sheet__close { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.fdr .foms-reason-sheet__label { font-size: calc(14px * var(--foms-fs, 1)); }
+.fdr-who { margin: -6px 0 12px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fdr-text3); }
+
+/* 불량 사유. 고른 것은 빨간 바탕이다. */
+.fdr-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.fdr-chip { min-height: 52px; padding: 0 6px; border: 1px solid var(--fdr-danger); border-radius: 10px; background: #fff; color: var(--fdr-danger); font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; cursor: pointer; }
+.fdr-chip[aria-pressed="true"] { background: var(--fdr-danger); color: #fff; }
+
+/* 사진 한 장 */
+.fdr-photo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.fdr-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border: 1px solid var(--fdr-line); border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; cursor: pointer; }
+.fdr-pick svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.fdr-prev[hidden] { display: none; }
+.fdr-prev { display: inline-flex; align-items: center; gap: 8px; }
+.fdr-prev img { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--fdr-line); border-radius: 8px; background: #f4f5f7; }
+.fdr-drop { min-width: 64px; min-height: 48px; padding: 0 14px; border: 1px solid var(--fdr-line); border-radius: 10px; background: #fff; color: var(--fdr-danger); font: inherit; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; cursor: pointer; }
+
+/* 메모와 아래 두 단추 */
+.fdr-memo { min-height: 48px; font-size: calc(16px * var(--foms-fs, 1)); }
+.fdr .foms-reason-sheet__actions > .foms-btn { min-height: 52px; font-size: calc(17px * var(--foms-fs, 1)); }
+.fdr .foms-reason-sheet__submit[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.fdr [aria-busy="true"] .foms-reason-sheet__submit { cursor: progress; }
+.fdr-chip:focus-visible, .fdr-pick:focus-visible, .fdr-drop:focus-visible { outline: 3px solid var(--fdr-brand); outline-offset: 2px; }
+
+/* 폰에서는 사유를 두 줄로 둔다 */
+@media (max-width: 480px) {
+  .fdr-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

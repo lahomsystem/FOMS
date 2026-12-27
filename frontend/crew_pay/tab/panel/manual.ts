@@ -22,7 +22,7 @@ function startEditing(tab: Tab, person: Person, day: string, line: ManualLine): 
 
 function rowButtons(tab: Tab, person: Person, day: string, line: ManualLine): HTMLElement | null {
   const id = line.id ?? null;
-  if (!canWrite(tab) || id === null) return null;
+  if (!canWrite(tab, day) || id === null) return null;
   return add(make('div', 's-ipm-btns'),
     textButton('s-ipa-btn s-ipa-btn--sm', '고치기', () => startEditing(tab, person, day, line)),
     textButton('s-ipa-btn s-ipa-btn--sm', '지우기', () => askDrop(tab, person, day, { ...line, id })));
@@ -59,7 +59,7 @@ export function drawManualLines(tab: Tab, person: Person, body: HTMLElement): vo
   };
   let isEditing = false;
   for (const { day, line } of lines) {
-    const editing = isOpen && drafts.editing?.id === line.id ? drafts.editing : null;
+    const editing = isOpen && canWrite(tab, day) && drafts.editing?.id === line.id ? drafts.editing : null;
     if (editing) isEditing = true;
     const rows = editing ? formRows(tab, person, editing, cancel) : [savedRow(tab, person, day, line)];
     for (const row of rows) placeRow(table, row, day);

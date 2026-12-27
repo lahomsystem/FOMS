@@ -1,0 +1,78 @@
+{
+  "finish_factory": {
+    "why": "이미 그런지 보는 판정과 완료하는 길을 _already_so · _complete_factory 로 나누고, Flask 응답 대신 dict 를 돌려준다.",
+    "test": "tests/domains/test_production_factory_done.py::test_new_code_finishes_a_factory_the_same"
+  },
+  "foms/services/production/factory_complete.py:_fail": {
+    "why": "Flask 응답 대신 dict 를 돌려준다. 응답은 routes 가 만든다.",
+    "test": "tests/domains/test_production_factory_done.py::test_new_code_finishes_a_factory_the_same"
+  },
+  "_write_mark": {
+    "why": "주문 문서를 editing 으로 고치고, Flask 응답 대신 dict 를 돌려준다.",
+    "test": "tests/domains/test_production_factory_done.py::test_new_code_finishes_a_factory_the_same"
+  },
+  "_final_complete": {
+    "why": "Flask 응답 대신 dict 를 돌려준다. 응답은 routes 가 만든다.",
+    "test": "tests/domains/test_production_factory_done.py::test_new_code_finishes_a_factory_the_same"
+  },
+  "wait_for_factory": {
+    "why": "환경변수를 foms.core.settings.env_text 로 읽는다. 값이 1 일 때만 켜지는 것은 그대로다.",
+    "test": "tests/domains/test_auto_advance_production_split.py::test_new_code_advances_the_same"
+  },
+  "skip_reason": {
+    "why": "앞 단계 주문도 똑같이 보는 다섯 가지 까닭을 common_skip_reason 으로 뗐다.",
+    "test": "tests/domains/test_auto_advance_production_split.py::test_new_code_advances_the_same"
+  },
+  "_write_date_marks": {
+    "why": "주문 문서를 editing 으로 고치고, 이벤트는 그 뒤에 한꺼번에 남긴다.",
+    "test": "tests/domains/test_auto_advance_production_split.py::test_new_code_advances_the_same"
+  },
+  "early_skip_reason": {
+    "why": "생산 주문과 똑같이 보는 까닭은 common_skip_reason 이 본다.",
+    "test": "tests/domains/test_auto_advance_production_split.py::test_new_code_moves_early_orders_the_same"
+  },
+  "clear_date_mark": {
+    "why": "쓰는 부분을 _erase 로 떼고, execute_order_mutation 을 바로 불러 주문 문서를 editing 으로 고친다.",
+    "test": "tests/domains/test_production_date_done_clear_cli.py::test_new_code_clears_a_mark_the_same"
+  },
+  "foms/api/production/as_done.py:_fail": {
+    "why": "파일마다 있던 같은 답 함수를 routes/answers.py 의 refused_with_code 하나로 합쳤다. 답은 그대로다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/date_done.py:_fail": {
+    "why": "파일마다 있던 같은 답 함수를 routes/answers.py 의 refused_with_code 하나로 합쳤다. 답은 그대로다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/defects.py:_fail": {
+    "why": "파일마다 있던 같은 답 함수를 routes/answers.py 의 refused_with_code 하나로 합쳤다. 답은 그대로다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/factory_done.py:_fail": {
+    "why": "파일마다 있던 같은 답 함수를 routes/answers.py 의 refused_with_code 하나로 합쳤다. 답은 그대로다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_as_done": {
+    "why": "로그인과 권한은 production_writer_required 가 보고, 주문 잠그기와 화면 캐시 비우기는 lock_undeleted_order · forget_production_screens 로 뗐다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/date_done.py:_parse": {
+    "why": "이름을 _read 로 바꾸고, 읽은 값을 finish_date 에 넘길 이름을 붙인 dict 로 돌려준다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_date_done": {
+    "why": "공장 완료와 겹치던 순서를 production_writer_required 와 answer_done_request 로 합쳤다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/defects.py:_locked_line": {
+    "why": "불량 줄을 잠가 읽는 질의를 queries/locked_rows.py 의 lock_defect 로 옮겼다. 질의는 그대로다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/factory_done.py:_parse": {
+    "why": "이름을 _read 로 바꾸고, 읽은 값을 finish_factory 에 넘길 이름을 붙인 dict 로 돌려준다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "api_production_factory_done": {
+    "why": "날짜 완료와 겹치던 순서를 production_writer_required 와 answer_done_request 로 합쳤다.",
+    "test": "tests/domains/test_production_hold_api.py::test_new_code_answers_and_stores_the_same"
+  }
+}

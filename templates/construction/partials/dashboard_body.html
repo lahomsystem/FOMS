@@ -188,7 +188,7 @@
   {% endif %}
   {% include 'construction/partials/modals.html' %}
   <script src="{{ asset_url('js/foms/attachment-preview-modal-bridge.js') }}" defer></script>
-  <script src="{{ asset_url('js/orders/order-detail-fragment.js') }}" defer></script>
+  {% if area_is_new('order_edit') %}<script src="{{ asset_url('dist/order-edit-detail.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-detail-fragment.js') }}" defer></script>{% endif %}
   {# 태블릿 시공 첫 화면 날짜 버튼 띠 넘기기(설계서 §13 P13-1) — 출고 탭과 같은 파일 · 같은 주소. 문서 위임 싱글턴이라
      셸 조각이 바뀌어 다시 실행돼도 곧바로 돌아가고, 출고 탭을 거쳐 이미 묶였으면 다시 묶지 않는다. #}
   <script src="{{ asset_url('js/shipment/tablet-ship-datebar.js') }}" defer></script>
@@ -200,7 +200,7 @@
   {% include 'partials/shared/foms_reason_sheet.html' %}
   <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
   <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
-  <script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+  {% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
   {# 시공 완료 게이트(사진 2장 + 서명) · 태블릿 작업 모드(카드 → 패널 전환) · 출발 전 자재 확인(출고 패킹 시트 재사용).
      예전엔 온전한 페이지(dashboard.html scripts 블록)만 실어 다른 탭에서 셸 스왑으로 들어오면 셋 다 죽었다
      (콘솔 오류 없음 — [완료 준비]는 window.openCompleteGate 가 없어 무음, 2026-11-18). 온전한 페이지와 셸 조각이
@@ -228,5 +228,5 @@
   <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/tablet-construction-workmode.js') }}" defer></script>
-  <script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>
+  {% if area_is_new('packing') %}<script data-foms-run-once src="{{ asset_url('dist/packing.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>{% endif %}
 </div>

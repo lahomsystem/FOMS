@@ -1,0 +1,38 @@
+{
+  "screens": {
+    "production-floor-days": "screens/days.ts",
+    "production-floor-steps": "screens/steps.ts",
+    "production-floor-lang": "screens/lang.ts",
+    "production-floor-home": "screens/home.ts",
+    "production-floor-board": "screens/board.ts",
+    "production-floor-flow": "screens/flow.ts",
+    "production-floor-request": "screens/request.ts",
+    "production-floor-pen-owners": "screens/pen-owners.ts",
+    "production-floor-pen": "screens/pen.ts",
+    "production-floor-pen-native": "screens/pen-native.ts",
+    "production-floor-request-image": "screens/request-image.ts",
+    "production-floor-as-done": "screens/as-done.ts",
+    "production-floor-edit": "screens/edit.ts",
+    "production-floor-defects": "screens/defects.ts",
+    "production-floor-defect-report": "screens/defect-report.ts",
+    "production-floor-sheet": "screens/sheet.ts",
+    "production-floor-sheet-page": "screens/sheet-page.ts",
+    "production-floor-sheet-rework": "screens/sheet-rework.ts",
+    "production-floor-sheet-factory": "screens/sheet-factory.ts",
+    "production-floor-sheet-date": "screens/sheet-date.ts",
+    "production-floor-step-confirm": "screens/step-confirm.ts",
+    "production-floor-pc-sheet": "screens/pc-sheet.ts",
+    "production-floor-pc-sheet-edit": "screens/pc-sheet-edit.ts"
+  },
+  "styles": {
+    "production-floor-home.css": "css/home.css",
+    "production-floor-board.css": "css/board.css",
+    "production-floor-pc.css": "css/pc.css",
+    "production-floor-sheet.css": "css/sheet.css",
+    "production-floor-defects.css": "css/defects.css",
+    "production-floor-defect-report.css": "css/defect-report.css",
+    "production-floor-pen.css": "css/pen.css",
+    "production-floor-my-steps.css": "css/my-steps.css",
+    "production-floor-alarm.css": "css/floor-alarm.css"
+  }
+}

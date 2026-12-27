@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 
 from foms.areas.crew_pay.schemas.line_types import REASON_NO_WORKER, REASON_ZERO_UNITS
 from foms.areas.crew_pay.service.advance_guards import advance_block
+from foms.areas.crew_pay.service.day_close_rows import MSG_DAY_CLOSED, is_day_closed
 from foms.areas.crew_pay.service.distance import origin_from_settings
 from foms.areas.crew_pay.service.entry_guards import (
     canon_values,
@@ -297,14 +298,21 @@ def parse_entry(payload: Any) -> dict[str, Any]:
 # --------------------------------------------------------------------------
 # 잠금 · 마감 확인
 # --------------------------------------------------------------------------
-def _lock_then_check_month(db, work_date: date) -> dict[str, Any]:
-    """설정 줄을 먼저 잠그고, 잠근 뒤에 그 달이 마감됐는지 본다(마감과 같은 잠금 · 같은 차례) → 잠근 설정.
+def _refuse_closed(db, work_date: date, kind: str = "") -> None:
+    """마감한 달이거나 일 마감한 날이면 409. 가불은 달 단위 돈이라 일 마감과 상관없이 넣는다."""
+    if is_month_closed(db, work_date.strftime("%Y-%m")):
+        raise EntryError(_CLOSED_MSG, 409)
+    if kind != "ADVANCE" and is_day_closed(db, work_date):
+        raise EntryError(MSG_DAY_CLOSED, 409)
+
+
+def _lock_then_check_month(db, work_date: date, kind: str = "") -> dict[str, Any]:
+    """설정 줄을 먼저 잠그고, 잠근 뒤에 그 달 · 그날이 마감됐는지 본다(마감과 같은 잠금 · 같은 차례) → 잠근 설정.
 
     설정 줄이 아직 없으면 잠글 것이 없다 — 그때는 단가표가 없어 마감도 할 수 없다.
     """
     _version, settings = load_settings_locked(db)
-    if is_month_closed(db, work_date.strftime("%Y-%m")):
-        raise EntryError(_CLOSED_MSG, 409)
+    _refuse_closed(db, work_date, kind)
     return settings
 
 
@@ -338,21 +346,23 @@ def _replaced_row(db, replaces: Any, values: dict[str, Any]) -> InstallerPayEntr
         raise EntryError("바꾸려는 앞 입력이 이미 무효입니다. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
     if old.kind != values["kind"]:
         raise EntryError("다른 종류의 입력으로는 바꿀 수 없습니다.")
-    if is_month_closed(db, old.work_date.strftime("%Y-%m")):
-        raise EntryError(_CLOSED_MSG, 409)
+    _refuse_closed(db, old.work_date, old.kind)
     if old.kind == "ADVANCE" and (block := advance_block(db, old.work_date)):
         raise EntryError(*block)
     return old
 
 
-def create_entry(db, payload: Any, *, actor_user_id: int) -> tuple[InstallerPayEntry, Optional[InstallerPayEntry]]:
+def create_entry(db, payload: Any, *, actor_user_id: int,
+                 snapshot: Optional[dict[str, Any]] = None) -> tuple[InstallerPayEntry, Optional[InstallerPayEntry]]:
     """줄 입력 한 건을 넣는다 → ``(새 행, 무효로 돌린 앞 행 또는 None)``. 커밋은 부르는 쪽.
 
     ``payload["replaces"]`` 가 있으면 그 행을 무효로 돌린 뒤 새 행을 넣는다. 둘은 같은 트랜잭션이라 새 행이 거절되면(겹침 ·
     마감 등) 부르는 쪽이 롤백해 앞 행이 그대로 산다. 잠금 · 마감 확인은 맨 앞에서 한다.
     """
     values = parse_entry(payload)
-    settings = _lock_then_check_month(db, values["work_date"])
+    if snapshot is not None:   # 서버가 붙이는 표시(추가 금액 나누기 묶음) — 화면이 보낸 값이 아니다
+        values["snapshot"] = snapshot
+    settings = _lock_then_check_month(db, values["work_date"], values["kind"])
     if values["kind"] == "ADVANCE" and (block := advance_block(db, values["work_date"], today=datetime_kst.get_today_kst())):
         raise EntryError(*block)
     _check_order_exists(db, values.get("order_id"))  # 없는 주문은 여기서 404 — 아래 IntegrityError 는 겹침뿐
@@ -385,8 +395,7 @@ def void_entry(db, entry_id: int, *, reason: Any, actor_user_id: int) -> Install
     entry = db.query(InstallerPayEntry).filter(InstallerPayEntry.id == int(entry_id)).with_for_update().first()
     if entry is None:
         raise EntryError("그 입력을 찾을 수 없습니다.", 404)
-    if is_month_closed(db, entry.work_date.strftime("%Y-%m")):
-        raise EntryError(_CLOSED_MSG, 409)
+    _refuse_closed(db, entry.work_date, entry.kind)
     if entry.voided_at is not None:
         raise EntryError("이미 무효로 돌린 입력입니다.", 409)
     if entry.kind == "ADVANCE" and (block := advance_block(db, entry.work_date)):

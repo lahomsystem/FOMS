@@ -16,7 +16,7 @@ URL = "/erp/settlement"
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
 BODY_URL = f"{URL}?foms_shell=fragment"
 #: 부를 때마다 달라지는 머리글.
-CHANGING = {"Content-Length", "ETag", "Server-Timing", "Set-Cookie", "X-FOMS-REQ-DIAG", "X-Request-ID"}
+CHANGING = {"Content-Length", "Date", "ETag", "Server-Timing", "Set-Cookie", "X-FOMS-REQ-DIAG", "X-Request-ID"}
 TABS = ["summary", "ops", "analytics", "products", "channel", "commission", "installer-pay"]
 DEPARTMENTS = ["영업", "도면", "공장(생산)", "시공팀", "고객"]
 

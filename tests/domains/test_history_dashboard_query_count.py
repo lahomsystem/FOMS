@@ -26,10 +26,13 @@ import datetime
 from db import db_session
 from foms.services.common import dashboard_cache as dc
 from models import Order, OrderAttachment, OrderEvent
+import pytest
+
 from tests.support.query_count import count_queries as _count_queries
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support import history_paths
 from tests.support.history_search_seed import seed_search_order as _seed_search_order
 
 _SEED_BASE = datetime.datetime(2026, 6, 1, 9, 0, 0)
@@ -136,6 +139,7 @@ def test_history_dashboard_no_n_plus_one(client):
     )
 
 
+@pytest.mark.skipif(not history_paths.opens_side_sheet(), reason="새 이력 화면에는 태블릿 옆 창이 없다")
 def test_history_main_row_exposes_side_sheet_source(client):
     """B2 렌더 스모크: 이력 데스크톱 테이블 본행이 태블릿 side-sheet 위임 소스
     (history-main-row + data-order-id)를 실제로 렌더한다(200 + 본행 소스). 확장행/chevron

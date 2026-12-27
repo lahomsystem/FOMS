@@ -1,0 +1,26 @@
+/* 표의 칸 너비와 메모 · 주소 · 제품 · 단계 · 날짜 칸. 공용 form-control-sm 보다 세야 해서 화면 이름을 앞에 붙인다. */
+.regional-dashboard .regional-w-60 { width: 60px; }
+.regional-dashboard .regional-w-80 { width: 80px; }
+.regional-dashboard .regional-w-90 { width: 90px; }
+.regional-dashboard .regional-w-100 { width: 100px; }
+.regional-dashboard .regional-w-110 { width: 110px; }
+.regional-dashboard .regional-w-120 { width: 120px; }
+.regional-dashboard .regional-w-180 { width: 180px; }
+.regional-dashboard .regional-w-200 { width: 200px; }
+
+.regional-dashboard .regional-address { max-width: 200px; }
+.regional-dashboard .regional-product { max-width: 150px; }
+.regional-dashboard .regional-steps { gap: 0.2rem; }
+
+.regional-dashboard .regional-memo,
+.regional-dashboard .regional-memo-look {
+    font-size: calc(14px * var(--foms-fs, 1));
+    min-height: 32px;
+    resize: none;
+    overflow: hidden;
+}
+
+.regional-dashboard .regional-date {
+    font-size: calc(15px * var(--foms-fs, 1));
+    padding: .2rem .4rem;
+}

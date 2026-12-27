@@ -1,0 +1,27 @@
+# 실측 현황의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_measurement_*.py
+tests/domains/test_erp_measurement_*.py
+tests/domains/test_measure_*.py
+tests/domains/test_order_date_sync.py
+tests/postgres/test_data_measurement.py
+# 실측 주소를 직접 부르는 시험
+tests/domains/test_erp_mine_filter.py
+tests/domains/test_dashboard_micro_cache_http_fallback.py
+tests/domains/test_dashboard_cache_save_scope.py
+tests/domains/test_dashboard_cap_disclosure.py
+tests/domains/test_dashboard_channel_mark.py
+tests/domains/test_dashboard_manager_phone_query_count.py
+tests/domains/test_partner_filter_all_tabs.py
+tests/domains/test_search_word_rules.py
+tests/domains/test_alert_entry_partner_screens.py
+tests/domains/test_erp_permissions.py
+tests/domains/test_item_construction_screens.py
+tests/domains/test_manager_display_name_shapes.py
+tests/security/test_freelancer_gate.py
+tests/security/test_freelancer_lists.py
+tests/security/test_freelancer_order_scope.py
+tests/services/integrations/test_naver_bulk_dispatch_measurement_strip.py
+# 아래 넷은 다른 구역과 함께 쓰는 시험이다. 옛 자리(foms.web.measurement.dashboard 등)를 바꿔치기하고 새 화면을 불러
+# 새 코드에서는 9개가 빨갛다. 옛 자리를 지울 때 함께 고친 뒤 넣는다.
+#   tests/domains/test_freelancer_menus.py · test_erp_mobile_layout_and_shipment.py
+#   tests/domains/test_phone_viewport_surfaces.py · test_mobile_width_surfaces.py

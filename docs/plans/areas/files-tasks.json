@@ -333,7 +333,8 @@
     "foms/areas/attachments/service/storage_delete.py",
     "foms/areas/attachments/service/expiry.py",
     "foms/areas/attachments/service/order_cleanup.py",
-    "foms/areas/attachments/queries/purge.py"
+    "foms/areas/attachments/schemas/purge_policy.py",
+    "tests/domains/test_attachments_new_cleanup.py"
    ],
    "worker": "fixer",
    "model": "opus",
@@ -423,7 +424,11 @@
     "foms/areas/share/service/bundle_send.py",
     "foms/areas/share/service/consult.py",
     "foms/areas/share/service/consult_sms.py",
-    "foms/areas/share/queries/send.py"
+    "foms/areas/share/queries/send.py",
+    "foms/areas/share/schemas/consult.py",
+    "foms/areas/share/service/send_record.py",
+    "foms/areas/share/service/alimtalk_form.py",
+    "foms/areas/share/service/send_variables.py"
    ],
    "worker": "fixer",
    "model": "opus",
@@ -463,12 +468,21 @@
     "static/css/orders/foms-share-contract.css"
    ],
    "new_files": [
-    "templates/share/",
+    "templates/share/drawing.html",
+    "templates/share/contract.html",
+    "templates/share/bundle.html",
+    "templates/share/partials/drawing_body.html",
+    "templates/share/partials/contract_body.html",
+    "templates/share/partials/drawing_gallery.html",
+    "frontend/share/entries.json",
     "frontend/share/drawing-page.ts",
     "frontend/share/contract-capture.ts",
     "frontend/share/contract-save.ts",
     "frontend/share/contract-page.ts",
-    "frontend/share/share.css"
+    "frontend/share/css/page.css",
+    "frontend/share/css/contract.css",
+    "frontend/share/css/contract-paper.css",
+    "frontend/share/css/contract-parts.css"
    ],
    "worker": "fixer",
    "model": "sonnet",
@@ -512,7 +526,11 @@
     "frontend/share/send-create.ts",
     "frontend/share/send-kakao.ts",
     "frontend/share/send-message.ts",
-    "frontend/share/send.css"
+    "frontend/share/send-parts.ts",
+    "frontend/share/css/send.css",
+    "tests/frontend/share/send-support.ts",
+    "tests/frontend/share/send-modal.test.ts",
+    "tests/frontend/share/send-message.test.ts"
    ],
    "worker": "fixer",
    "model": "sonnet",

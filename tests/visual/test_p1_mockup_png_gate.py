@@ -6,12 +6,14 @@ from pathlib import Path
 
 import pytest
 
+from tests.support import board_paths
+
 ROOT = Path(__file__).resolve().parents[2]
 
 MOCKUP_CLASS_CONTRACTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "mobile-home-dashboard": (
-        "templates/orders/partials/dashboard_mobile_v2_body.html",
-        ("foms-shell-fab", "foms-mobile-v2-dashboard", "foms-mobile-queue-list", "dashboard_mobile_filter_sheet.html"),
+        f"templates/{board_paths.PHONE_BODY_TEMPLATE}",
+        ("foms-shell-fab", "foms-mobile-v2-dashboard", "foms-mobile-queue-list", board_paths.PHONE_FILTER_TEMPLATE),
     ),
     "mobile-order-detail": (
         "templates/orders/partials/order_detail_mobile_v2.html",

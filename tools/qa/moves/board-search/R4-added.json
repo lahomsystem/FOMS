@@ -1,7 +1,7 @@
 {
   "moves": {
     "foms/areas/board/service/calendar_photos.py": {
-      "about": "달력 칸에 붙일 사진을 고른다.",
+      "about": "휴대폰 달력 머리띠에 달마다 바꿔 보여 줄 사진의 출처.",
       "from": [
         "foms/services/orders/calendar_month_photos.py:*"
       ]

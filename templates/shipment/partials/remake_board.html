@@ -1,4 +1,4 @@
-{# 맨 위 재시공 띠(설계서 2026-12-16-remake-one-item §출고). 2026-12-19 사장님 "재시공 섹션이 너무 커서 화면 절반을 가려"
+{% if area_is_new('remake') %}{% include 'remake/visit_board.html' %}{% else %}{# 맨 위 재시공 띠(설계서 2026-12-16-remake-one-item §출고). 2026-12-19 사장님 "재시공 섹션이 너무 커서 화면 절반을 가려"
    → 시안 https://claude.ai/artifact/75VwsQH2Bhvy9XqiHNXZAB '시안 A · 고른 안' 그대로: 오른쪽 판을 없애고 한 건 = 한 줄.
    줄 안에서 달력으로 날짜 · 오전/오후를 고르고 [시공자 ▾] 작은 창에서 기사님을 골라 [저장]. 재시공 이유(색 딱지)와 기사님 메모를 함께 보인다.
    자료 foms/services/shipment/remake_board.py · 움직임 static/js/shipment/shipment-remake.js(POST /api/orders/<id>/remake/visit).
@@ -41,4 +41,4 @@
   {% endfor %}
 </section>
 <script data-foms-run-once src="{{ asset_url('js/shipment/shipment-remake.js') }}" defer></script>
-{% endif %}
+{% endif %}{% endif %}

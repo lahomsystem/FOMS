@@ -1,0 +1,52 @@
+# 수집을 다루는 읽기 주소. tools/qa/fixtures/naver_ingest.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 이름표가 없으면 관리자다.
+
+# 장면: 한 집에 주문 여럿(나 · 저 · 노) — 네이버가 준 원본
+/admin/naver-ingest/2/snapshot
+/admin/naver-ingest/3/snapshot
+/admin/naver-ingest/86/snapshot
+# 장면: 추가 상품 — 네이버가 준 원본
+/admin/naver-ingest/84/snapshot
+/admin/naver-ingest/3/snapshot
+# 장면: 일부만 취소 — 네이버가 준 원본
+/admin/naver-ingest/88/snapshot
+/admin/naver-ingest/91/snapshot
+/admin/naver-ingest/92/snapshot
+# 장면: 반품 요청과 거부 — 네이버가 준 원본
+/admin/naver-ingest/14/snapshot
+/admin/naver-ingest/90/snapshot
+/admin/naver-ingest/93/snapshot
+# 장면: 다시 결제 — 네이버가 준 원본
+/admin/naver-ingest/85/snapshot
+/admin/naver-ingest/101/snapshot
+/admin/naver-ingest/102/snapshot
+# 장면: 붙일 주문이 없는 연결 줄 — 네이버가 준 원본
+/admin/naver-ingest/98/snapshot
+/admin/naver-ingest/99/snapshot
+/admin/naver-ingest/100/snapshot
+# 장면: 남은 주문(취소됐는데 주문이 살아 있음) — 네이버가 준 원본
+/admin/naver-ingest/94/snapshot
+/admin/naver-ingest/95/snapshot
+/admin/naver-ingest/96/snapshot
+
+# 원본은 관리자만 본다
+/admin/naver-ingest/99999/snapshot => 404
+@accounting /admin/naver-ingest/1/snapshot => 302
+@sales /admin/naver-ingest/1/snapshot => 302
+@outside /admin/naver-ingest/1/snapshot => 302
+@freelancer /admin/naver-ingest/1/snapshot => 302
+
+# 수집과 지난 주문 가져오기가 어디까지 됐는지
+/admin/naver-ingest/run-state
+@cs_manager /admin/naver-ingest/run-state
+@sales /admin/naver-ingest/run-state => 403
+@outside /admin/naver-ingest/run-state => 403
+@freelancer /admin/naver-ingest/run-state => 302
+@viewer /admin/naver-ingest/run-state => 302
+/admin/naver-ingest/backfill-state
+@sales /admin/naver-ingest/backfill-state => 302
+@freelancer /admin/naver-ingest/backfill-state => 302
+
+# 프리랜서가 보는 전체 내역
+@freelancer /admin/naver-ingest/triage?tab=all
+@freelancer /admin/naver-ingest/triage?tab=all&page=2

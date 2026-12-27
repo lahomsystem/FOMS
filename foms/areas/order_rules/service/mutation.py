@@ -1,0 +1,298 @@
+"""주문을 바꾸는 하나뿐인 문. 같은 요청이 두 번 와도 한 번만 바꾸고, 그사이 남이 바꿨으면 알린다."""
+
+from __future__ import annotations
+
+import datetime
+import hashlib
+import json
+import uuid
+from dataclasses import dataclass
+from typing import Any, Callable, Mapping, Optional, Sequence
+
+from sqlalchemy.orm import Session
+
+from foms.areas.order_rules.queries.mutation import (
+    lookup_receipt,
+    lock_orders,
+    save_read_resources,
+    save_receipt,
+)
+from foms.services.common.dashboard_cache import MUTATION_CACHE_INTENT_KEY
+from foms.services.datetime_kst import now_utc_naive
+from models import Order, OrderMutationReceipt
+
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.orders.revision import (
+    IdempotencyKeyConflictError,
+    IdempotencyKeyExpiredError,
+    OrderNotFoundError,
+    PreconditionRequiredError,
+    RevisionConflictError,
+    RevisionError as RevisionError,
+)
+
+# 저장한 사람이 X-FOMS-Mutation-Receipt 로 제가 고친 값을 꼭 보게 해 주는 시간.
+READ_RECEIPT_TTL = datetime.timedelta(minutes=2)
+
+# 같은 열쇠로 또 보낸 요청에 저장해 둔 답을 주는 시간. 지나면 IDEMPOTENCY_KEY_EXPIRED 다.
+IDEMPOTENCY_REPLAY_WINDOW = datetime.timedelta(hours=24)
+MAX_RESOURCES = 1000  # 한 번에 고칠 수 있는 주문 수
+NO_STORE_HEADERS = {"Cache-Control": "private, no-store"}
+
+# 주문을 고치는 함수. 잠근 주문들을 받아 고치고, 주문 번호마다 비울 캐시 이름을 돌려준다(없으면 빈 목록으로 본다).
+MutationCallable = Callable[[Session, "list[Order]"], "Optional[Mapping[int, Sequence[str]]]"]
+
+
+@dataclass(frozen=True)
+class MutationResult:
+    """execute_order_mutation 반환값. 하류 route 가 HTTP 응답으로 변환한다.
+
+    Attributes:
+        body: ``{"mutation_receipt": <read_receipt_id>, "resources": [...]}``.
+        headers: ``Cache-Control: private, no-store``.
+        read_receipt_id: opaque 128-bit read-after-write 토큰.
+        replayed: idempotency replay(저장된 응답 재사용, business write 미수행)면 True.
+    """
+
+    body: dict
+    headers: dict
+    read_receipt_id: str
+    replayed: bool
+
+    def version_step(self) -> dict:
+        """화면이 들고 있는 판 번호를 따라 올릴 때 쓰는 앞 번호와 새 번호."""
+        version = self.body["resources"][0]["resulting_version"]
+        return {"base_mutation_version": version - 1, "mutation_version": version}
+
+
+def _replay(receipt: OrderMutationReceipt) -> MutationResult:
+    """저장된 receipt 를 replay 결과로 감싼다."""
+    return MutationResult(
+        body=receipt.response_body,
+        headers=dict(NO_STORE_HEADERS),
+        read_receipt_id=str(receipt.read_receipt_id),
+        replayed=True,
+    )
+
+
+def _record_dashboard_cache_intent(
+    session: Session,
+    locked: Sequence[Order],
+    families: Mapping[int, Sequence[str]],
+    stages_before: Sequence[Optional[str]],
+) -> None:
+    """이번에 고친 주문 때문에 비울 대시보드 캐시를 session.info 에 적어 둔다.
+
+    실제로는 커밋이 끝난 뒤
+    :func:`foms.services.common.dashboard_cache.register_dashboard_cache_invalidation_listener` 가 비운다. 여기서
+    바로 비우면 저장이 취소돼도 캐시가 날아간다. 한 저장에서 여러 번 부르면 모두 합쳐진다.
+
+    ``TRASH_INDEX``(삭제 · 되살리기)는 주문이 모든 탭에서 사라지거나 나타나므로 모두 비운다. 나머지는 앞뒤 단계를
+    그대로 넘긴다.
+
+    :param session: 저장하는 세션.
+    :param locked: 이번에 잠그고 고친 주문들.
+    :param families: 주문 번호마다 비울 캐시 이름.
+    :param stages_before: 고치기 **전** ``erp_stage_code``. 차례는 ``locked`` 와 같다.
+    """
+
+    intent = session.info.get(MUTATION_CACHE_INTENT_KEY)
+    if not isinstance(intent, dict):
+        intent = {"broad": False, "stages": []}
+        session.info[MUTATION_CACHE_INTENT_KEY] = intent
+
+    flat_families = {str(f) for fams in families.values() for f in fams}
+    if "TRASH_INDEX" in flat_families:
+        intent["broad"] = True
+
+    stages = intent["stages"]
+    stages.extend(stages_before)
+    for order in locked:
+        # flat 컬럼(erp_stage_code)은 라우트가 mutation 밖에서 동기화하는 경우가 있어
+        # structured workflow.stage 도 함께 넣는다(좁게 잡아 놓치는 것보다 넓게).
+        stages.append(getattr(order, "erp_stage_code", None))
+        sd = getattr(order, "structured_data", None)
+        workflow = (sd or {}).get("workflow") if isinstance(sd, dict) else None
+        stage = (workflow or {}).get("stage") if isinstance(workflow, dict) else None
+        if isinstance(stage, str) and stage.strip():
+            stages.append(stage.strip())
+
+
+def bump_mutation_version(order: Order) -> None:
+    """이 모듈 밖에서 주문을 직접 고치는 길이 주문 번호를 1 올린다(커밋은 호출자 몫).
+
+    안 올리면 이 주문을 먼저 열어 둔 화면의 저장이 그대로 통과해, 방금 고친 값이 화면에 남은 옛 값으로 되돌아간다.
+    잠그지 않고 읽은 주문도 맞게 세도록 DB 가 더한다 — flush 앞까지 ``order.mutation_version`` 은 숫자가 아니라 SQL 식이다.
+    """
+    order.mutation_version = Order.mutation_version + 1
+
+
+def execute_single_order_write(
+    session: Session,
+    *,
+    order_id: int,
+    actor_user_id: int,
+    policy_id: str,
+    payload: Any,
+    write: Callable[[Order], None],
+) -> MutationResult:
+    """이미 :func:`lock_order_row` 로 잠근 주문 1건의 쓰기를 엔진 콜백 안에서 한다.
+
+    ``write(locked_order)`` 가 실제 ``structured_data`` 재대입·``flag_modified`` 를 하고,
+    엔진이 버전을 1 올린다. If-Match·idempotency key 는 쓰지 않는다(도면 라우트는 받지
+    않는다). scope/request 해시는 정책 id·주문 id·요청 본문에서 만든다. 커밋은 호출자 몫.
+    """
+    scope_hash = hashlib.sha256(f"{policy_id}:{order_id}".encode("utf-8")).hexdigest()
+    body = json.dumps(payload or {}, sort_keys=True, ensure_ascii=False, default=str)
+    request_hash = hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+    def _mutate(_session: Session, orders: "list[Order]"):
+        write(orders[0])
+        return {orders[0].id: ["ORDERS_INDEX", f"ORDER_DETAIL:{orders[0].id}"]}
+
+    return execute_order_mutation(
+        session, actor_user_id=actor_user_id, policy_id=policy_id,
+        order_ids=[order_id], scope_hash=scope_hash, request_hash=request_hash,
+        mutation=_mutate,
+    )
+
+
+def _checked_ids(order_ids: Sequence[int]) -> list[int]:
+    """겹친 번호를 빼고 차례대로 놓는다. 늘 같은 차례로 잠가야 두 요청이 서로를 기다리며 멈추지 않는다."""
+    unique_ids = sorted(set(order_ids))
+    if not unique_ids:
+        raise ValueError("order_ids must not be empty.")
+    if len(unique_ids) > MAX_RESOURCES:
+        raise ValueError(f"order_ids exceeds MAX_RESOURCES ({MAX_RESOURCES}).")
+    return unique_ids
+
+
+def _locked_or_missing(session: Session, unique_ids: Sequence[int]) -> list[Order]:
+    """주문을 모두 잠근다. 하나라도 없으면 OrderNotFoundError 를 낸다."""
+    locked = lock_orders(session, unique_ids)
+    if len(locked) != len(unique_ids):
+        found = {o.id for o in locked}
+        raise OrderNotFoundError(f"orders not found: {sorted(set(unique_ids) - found)}")
+    return locked
+
+
+def _saved_answer(
+    session: Session, key: tuple[int, str, Optional[str]], request_hash: str, now: datetime.datetime
+) -> Optional[MutationResult]:
+    """같은 요청이 이미 처리됐으면 그때의 답을 돌려준다. 처음 온 요청이거나 열쇠가 없으면 None.
+
+    Args:
+        key: 요청한 사람 번호, 정책 이름, 되풀이를 알아보는 열쇠.
+    """
+    actor_user_id, policy_id, idempotency_key = key
+    if idempotency_key is None:
+        return None
+    existing = lookup_receipt(session, actor_user_id, policy_id, idempotency_key)
+    if existing is None:
+        return None
+    if now > existing.expires_at:
+        raise IdempotencyKeyExpiredError(f"idempotency key expired at {existing.expires_at.isoformat()}")
+    if existing.request_hash != request_hash:
+        raise IdempotencyKeyConflictError("idempotency key reused with a different request hash.")
+    return _replay(existing)
+
+
+def _check_versions(locked: Sequence[Order], expected: Mapping[int, int], require_if_match: bool) -> None:
+    """화면이 읽어 간 판 번호와 지금 번호를 견준다. 그사이 남이 바꿨으면 RevisionConflictError 를 낸다."""
+    conflicts = False
+    for order in locked:
+        if order.id in expected:
+            if order.mutation_version != expected[order.id]:
+                conflicts = True
+        elif require_if_match:
+            raise PreconditionRequiredError(f"If-Match required for order {order.id} (mutation_version).")
+    if conflicts:
+        raise RevisionConflictError({o.id: o.mutation_version for o in locked})
+
+
+def _change(session: Session, locked: "list[Order]", mutation: MutationCallable) -> list[dict[str, Any]]:
+    """업무 변경을 하고 판 번호를 1 올린다. 주문마다 새 번호와 비울 캐시 이름을 돌려준다."""
+    stages_before = [getattr(o, "erp_stage_code", None) for o in locked]
+    families = {oid: list(fams) for oid, fams in (mutation(session, locked) or {}).items()}
+    for order in locked:
+        order.mutation_version = (order.mutation_version or 0) + 1
+    _record_dashboard_cache_intent(session, locked, families, stages_before)
+    return [
+        {
+            "order_id": o.id,
+            "resulting_version": o.mutation_version,
+            "changed_cache_families": families.get(o.id, []),
+        }
+        for o in locked
+    ]
+
+
+def _with_receipt(
+    session: Session, resources: list[dict[str, Any]], now: datetime.datetime, **asked: Any
+) -> MutationResult:
+    """영수증을 적고 답을 만든다. 같은 열쇠의 요청이 먼저 적었으면 그 답을 준다.
+
+    Args:
+        asked: 요청에서 받아 영수증에 그대로 적는 칸.
+    """
+    read_receipt_id = str(uuid.uuid4())
+    body = {"mutation_receipt": read_receipt_id, "resources": resources}
+    receipt = OrderMutationReceipt(
+        **asked,
+        read_receipt_id=read_receipt_id,
+        response_body=body,
+        resulting_versions={str(res["order_id"]): res["resulting_version"] for res in resources},
+        read_expires_at=now + READ_RECEIPT_TTL,
+        expires_at=now + IDEMPOTENCY_REPLAY_WINDOW,
+    )
+    winner = save_receipt(session, receipt)
+    if winner is not None:
+        return _replay(winner)
+    save_read_resources(session, read_receipt_id, resources)
+    return MutationResult(body=body, headers=dict(NO_STORE_HEADERS), read_receipt_id=read_receipt_id, replayed=False)
+
+
+def execute_order_mutation(
+    session: Session,
+    *,
+    actor_user_id: int,
+    policy_id: str,
+    order_ids: Sequence[int],
+    scope_hash: str,
+    request_hash: str,
+    mutation: MutationCallable,
+    expected_versions: Optional[Mapping[int, int]] = None,
+    idempotency_key: Optional[str] = None,
+    require_if_match: bool = False,
+    response_status: int = 200,
+    now: Optional[datetime.datetime] = None,
+) -> MutationResult:
+    """주문을 잠그고, 같은 요청인지 · 그사이 남이 바꿨는지 본 뒤 바꾸고, 영수증을 적는다.
+
+    커밋은 부르는 쪽이 한다. 같은 열쇠가 부딪히면 여기서 되돌린다.
+
+    Args:
+        scope_hash · request_hash: 요청 범위와 내용의 sha256. 같은 열쇠에 다른 내용이 오는지 본다.
+        mutation: 잠근 주문을 받아 바꾸고, 주문 번호마다 비울 캐시 이름을 돌려주는 함수.
+        expected_versions: 화면이 읽어 간 판 번호. 주지 않으면 견주지 않는다.
+        idempotency_key: 되풀이를 알아보는 열쇠. 같은 열쇠가 또 오면 바꾸지 않고 저장된 답을 준다.
+        require_if_match: 판 번호를 안 보낸 주문이 있으면 막을지.
+
+    Raises:
+        RevisionError: 막힌 까닭마다 갈래가 다르다. 부르는 쪽은 status_code 로 답한다.
+        ValueError: 주문 번호가 없거나 너무 많을 때.
+    """
+    unique_ids = _checked_ids(order_ids)
+    now = now or now_utc_naive()
+    locked = _locked_or_missing(session, unique_ids)
+    # 잠근 뒤에 찾아야, 앞서 커밋된 같은 열쇠의 요청이 보인다.
+    saved = _saved_answer(session, (actor_user_id, policy_id, idempotency_key), request_hash, now)
+    if saved is not None:
+        return saved
+    _check_versions(locked, dict(expected_versions or {}), require_if_match)
+
+    return _with_receipt(
+        session, _change(session, locked, mutation), now, actor_user_id=actor_user_id, policy_id=policy_id,
+        idempotency_key=idempotency_key, scope_hash=scope_hash, request_hash=request_hash,
+        response_status=response_status,
+    )

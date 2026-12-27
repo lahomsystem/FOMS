@@ -21,6 +21,12 @@
       "reason": "AS lifecycle overlay 반영 후 legacy order.status projection + flat 컬럼을 재계산하는 AS 축 정본 mutator."
     },
     {
+      "path": "foms/areas/as_visits/service/cycle_run.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS",
+      "reason": "foms/services/orders/as_cycle_service.py 를 새 구역으로 옮긴 것. 스위치 as_visits 를 켜면 이 파일이 AS 축 정본 mutator 다."
+    },
+    {
       "path": "foms/services/orders/hold_axis_release.py",
       "classification": "CANONICAL",
       "owner": "STATE-OVERLAY",
@@ -43,6 +49,42 @@
       "classification": "AUDITED_BACKFILL",
       "owner": "STATE-AXES-REPAIR",
       "reason": "audited projection/mirror 복구 backfill — mismatch 감사 후 erp_stage_code=workflow.stage·legacy status projection 을 재기록한다(감사 전제 backfill)."
+    },
+    {
+      "path": "foms/areas/order_rules/service/transition.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CORE",
+      "reason": "foms/services/orders/order_transition_service.py 를 새 주문 구역으로 옮긴 것 — 단계를 옮기는 한 길."
+    },
+    {
+      "path": "foms/areas/order_rules/service/transition_commands.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CORE",
+      "reason": "foms/services/orders/order_transition_service.py 를 새 주문 구역으로 옮긴 것 — 단계 · 출고 · 보류 축을 실제로 쓰는 자리."
+    },
+    {
+      "path": "foms/areas/order_rules/service/stage_override.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-OVERLAY",
+      "reason": "foms/services/orders/stage_override.py 를 새 주문 구역으로 옮긴 것 — 관리자가 단계를 건너뛰어 바꾸는 한 곳."
+    },
+    {
+      "path": "foms/areas/order_rules/service/hold_release.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-OVERLAY",
+      "reason": "foms/services/orders/hold_axis_release.py 를 새 주문 구역으로 옮긴 것 — 보류를 풀며 진행하는 한 곳."
+    },
+    {
+      "path": "foms/areas/order_rules/service/sync_columns.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CORE",
+      "reason": "foms/services/erp_sync_columns.py 를 새 주문 구역으로 옮긴 것 — 주문 문서에서 단계 칸을 따라 적는 자리."
+    },
+    {
+      "path": "foms/areas/order_new/service/create.py",
+      "classification": "CONSTRUCTOR",
+      "owner": "ORDER-CREATE",
+      "reason": "foms/services/orders/order_create.py 를 새 주문 구역으로 옮긴 것 — 새 주문의 첫 단계를 적는 자리."
     }
   ]
 }

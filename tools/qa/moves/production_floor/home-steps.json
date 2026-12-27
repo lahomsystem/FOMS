@@ -1,0 +1,70 @@
+{
+  "moves": {
+    "frontend/production_floor/home/edit.ts": {
+      "from": [
+        "static/js/production/foms-production-edit.js:issuedAt as startedAt",
+        "static/js/production/foms-production-edit.js:writeCookie"
+      ]
+    },
+    "frontend/production_floor/home/step-pane-view.ts": {
+      "from": [
+        "static/js/production/foms-production-home-steppane.js:paneIn as hasPane",
+        "static/js/production/foms-production-home-steppane.js:showPane",
+        "static/js/production/foms-production-home-steppane.js:setWait",
+        "static/js/production/foms-production-home-steppane.js:insert as addPane",
+        "static/js/production/foms-production-home-steppane.js:isGone"
+      ]
+    },
+    "frontend/production_floor/home/step-pane.ts": {
+      "from": [
+        "static/js/production/foms-production-home-steppane.js:keyOf as stepOf",
+        "static/js/production/foms-production-home-steppane.js:idOf",
+        "static/js/production/foms-production-home-steppane.js:drop as dropRequest",
+        "static/js/production/foms-production-home-steppane.js:load as receivePane",
+        "static/js/production/foms-production-home-steppane.js:select",
+        "static/js/production/foms-production-home-steppane.js:ensure",
+        "static/js/production/foms-production-home-steppane.js:create",
+        "static/js/production/foms-production-home-steppane.js:reveal"
+      ]
+    },
+    "frontend/production_floor/home/steps-shared.ts": {
+      "from": [
+        "static/js/production/foms-production-home-steps.js:mutate as saveStep",
+        "static/js/production/foms-production-home-steps.js:failText"
+      ]
+    },
+    "frontend/production_floor/home/steps-row.ts": {
+      "from": [
+        "static/js/production/foms-production-home-steps.js:rowOf",
+        "static/js/production/foms-production-home-steps.js:rowHref",
+        "static/js/production/foms-production-home-steps.js:keepUrl as keepAddress",
+        "static/js/production/foms-production-home-steps.js:orderHref",
+        "static/js/production/foms-production-home-steps.js:selectRow",
+        "static/js/production/foms-production-home-steps.js:panes",
+        "static/js/production/foms-production-home-steps.js:go as openAddress"
+      ]
+    },
+    "frontend/production_floor/home/steps-undo.ts": {
+      "from": [
+        "static/js/production/foms-production-home-steps.js:setStatus as say",
+        "static/js/production/foms-production-home-steps.js:showUndo",
+        "static/js/production/foms-production-home-steps.js:clearUndo",
+        "static/js/production/foms-production-home-steps.js:undo as cancelDone"
+      ]
+    },
+    "frontend/production_floor/home/steps-finish.ts": {
+      "from": [
+        "static/js/production/foms-production-home-steps.js:lockFinish as setLocked",
+        "static/js/production/foms-production-home-steps.js:holdGuard as holdLock",
+        "static/js/production/foms-production-home-steps.js:releaseGuard as releaseLock",
+        "static/js/production/foms-production-home-steps.js:finish as finishPane",
+        "static/js/production/foms-production-home-steps.js:save"
+      ]
+    },
+    "frontend/production_floor/home/steps.ts": {
+      "from": [
+        "static/js/production/foms-production-home-steps.js:openViewer as openPhotos"
+      ]
+    }
+  }
+}

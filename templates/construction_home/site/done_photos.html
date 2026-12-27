@@ -1,0 +1,18 @@
+{# 끝낸 사진 줄.
+#}{#- 시공완료 상세의 올린 사진. site.done_photos 는 service/done_photos.py 의 build_done_photos 가 만든다.
+    누르면 원본이 새 창으로 열린다. -#}
+{%- for g in site.done_photos or [] %}
+<section class="fld-asdone__card" aria-label="{{ g.label }}" data-fld-done-photos>
+  <span class="fld-asdone__label">{{ g.label }}{% if g.label != '고객 서명' %} {{ g.photos|length }}장{% endif %}</span>
+  <div class="fld-asdone__strip">
+    {%- for p in g.photos %}
+    <span class="fld-asdone__photo{% if p.is_video %} fld-asdone__photo--video{% endif %}">
+      <a class="fld-asdone__thumb" href="{{ p.url }}" target="_blank" rel="noopener"{% if p.is_video %} aria-label="{{ g.label }} 영상 {{ loop.index }}"{% endif %}>
+        {%- if p.is_video %}<i class="fas fa-video" aria-hidden="true"></i>
+        {%- else %}<img src="{{ p.thumb_url or p.url }}" alt="{{ g.label }} {{ loop.index }}" loading="lazy" decoding="async">{% endif -%}
+      </a>
+    </span>
+    {%- endfor %}
+  </div>
+</section>
+{%- endfor %}

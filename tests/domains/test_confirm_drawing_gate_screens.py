@@ -21,7 +21,9 @@ import pytest
 from foms.services.orders.confirm_drawing_gate import confirm_exit_block, stage_override_drawing_warning
 from tests.support.asset_urls import asset_url_call, css_bundle_text
 from tests.support.confirm_seed import confirmed_drawing_sd, login_as, seed_erp_order, seed_user
+from tests.support.order_edit_paths import detail_admin_ask
 from tests.support.quest_seed import confirm_quest_open
+from tests.support import board_paths
 
 _ROOT = Path(__file__).resolve().parents[2]
 _REASON_ATTR = "data-quest-approve-blocked"
@@ -98,7 +100,7 @@ def test_pc_grid_admin_keeps_warning_button_with_reason(client):
     cell = _grid_row_block(_get(client, "/erp/dashboard", query_string={"stage": "고객컨펌"}), blocked)
 
     assert _REASON_ATTR in cell
-    assert 'class="btn btn-warning fw-semibold ms-2 erp-btn-approve-assignee"' in cell
+    assert 'class="btn btn-warning fw-semibold ms-2 erp-btn-approve-assignee' in cell
 
 
 # --------------------------------------------------------------------------- #
@@ -113,7 +115,7 @@ def test_mobile_detail_reason_for_staff_warning_button_for_admin(client, monkeyp
     html = _get(client, f"/erp/orders/{blocked}/mobile")
     assert _REASON_ATTR in html and _RETURNED_REASON in html
     assert "erp-mobile-quest-approve-assignee" not in html
-    assert "js/foms/foms-admin-override.js" in html and "data-foms-reason-sheet" in html
+    assert detail_admin_ask() in html and "data-foms-reason-sheet" in html
 
     login_as(client, admin)
     html = _get(client, f"/erp/orders/{blocked}/mobile")
@@ -216,7 +218,7 @@ def test_timeline_label_does_not_call_confirm_punch_a_drawing_punch():
 def test_blocked_reason_style_and_stage_override_script_are_loaded():
     assert ".foms-gate-blocked-reason" in css_bundle_text("erp-pro")
     for rel in (
-        "templates/orders/partials/dashboard_main.html",
+        f"templates/{board_paths.FRAGMENT_TEMPLATE}",
         "templates/measurement/metropolitan_dashboard.html",
         "templates/measurement/regional_dashboard.html",
     ):

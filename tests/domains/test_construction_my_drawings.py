@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,6 +12,8 @@ import pytest
 
 from foms.services.construction import my_drawings
 from foms.services.construction.my_drawings import other_people_drawing_views
+from tests.support.construction_home_paths import PAGE_DEVICE_SOURCE
+from tests.support.construction_work_paths import _mine_only, patch_target
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -102,24 +105,22 @@ def test_no_my_item_hides_nothing():
 
 
 def test_route_wires_filter_for_construction_team_only():
-    src = (ROOT / "foms/web/construction/dashboard.py").read_text(encoding="utf-8")
+    src = (ROOT / PAGE_DEVICE_SOURCE).read_text(encoding="utf-8")
     assert 'getattr(user, "team", None) == "CONSTRUCTION"' in src and "other_people_drawing_views(" in src
-    assert 'if it["view"] not in _hidden' in src and 'site["day"] = day' in src
+    assert re.search(r'if it\["view"\] not in _?hidden\b', src) and 'site["day"] = day' in src
 
 
 # --------------------------------------------------------------------------- #
 # 완료 준비 "오늘 끝낸 제품"도 그날 내 품목만(사장님 2026-12-14 "오늘 끝낸 제품도 본인 건만 나오게")
 # --------------------------------------------------------------------------- #
 def _done_items(app, monkeypatch, user, day="2026-12-14"):
-    from foms.api.construction import item_done
-
-    monkeypatch.setattr(item_done, "get_db", lambda: SimpleNamespace(get=lambda _model, _id: user))
+    monkeypatch.setattr(*patch_target("visit_items_db"), lambda: SimpleNamespace(get=lambda _model, _id: user))
     candidates = [{"ref": _u(c), "name": c} for c in "abdefg"]
     with app.test_request_context("/"):
         from flask import session
 
         session["user_id"] = 1
-        return [it["name"] for it in item_done._mine_only(_order(), candidates, day)]
+        return [it["name"] for it in _mine_only(_order(), candidates, day)]
 
 
 def test_done_items_only_mine_for_construction_team(app, monkeypatch):
@@ -139,12 +140,12 @@ def test_shipment_phone_sheet_drawings_only_mine_for_installer(monkeypatch):
 
     대조군: 시공팀이 아닌 사람 · 날짜 없는 요청은 그대로 다 보인다.
     """
-    from foms.web.shipment import phone_sheet
+    from tests.support import ship_board_paths as phone_sheet
 
     order = _order()
     order.id = 1
     every = [{"view": f"/files/s{i}", "thumb": "", "label": ""} for i in (0, 1, 3, 4, 5, 6)]
-    monkeypatch.setattr(phone_sheet, "batch_resolve_queue_attachment_preview_items",
+    monkeypatch.setattr(*phone_sheet.patch_target("batch_resolve_queue_attachment_preview_items"),
                         lambda *a, **k: {1: list(every)})
     installer = SimpleNamespace(name="병기사", username="병기사", team="CONSTRUCTION", role="STAFF")
     office = SimpleNamespace(name="병기사", username="병기사", team="SHIPMENT", role="STAFF")

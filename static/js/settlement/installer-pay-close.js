@@ -246,6 +246,8 @@
     tr.classList.toggle('is-checked', !closed && !!p.checked);
     tr.classList.toggle('is-stale', !closed && !!p.check_stale);
     tr.classList.toggle('is-paid', closed && isPaid(p));
+    var ticks = P.tickBadge && P.tickBadge(p);   // 품목 줄 체크(installer-pay-detail-check.js)
+    if (ticks) add(nameTd, ' ', ticks);
     if ((p.adjustments || []).length) add(nameTd, ' ', P.chip('지난달 조정 ' + p.adjustments.length + '줄', 'vio', '오른쪽 창에서 줄마다 볼 수 있습니다.'));
     var ns = P.noticesOf(ctx, p);
     if (ns.length) add(nameTd, ' ', P.chip('알림 ' + ns.length + '건', 'org', ns.map(noticeText).join('\n')));
@@ -271,6 +273,7 @@
       else if (act === 'excel') P.downloadExcel(ctx, b.getAttribute('data-settlement-ip-for') || '', b);
       else if (act === 'paid' && p) openPaid(ctx, p);
       else if (act === 'paid-undo' && p) openUndoPaid(ctx, p);
+      else if (P.dayCloseAct) P.dayCloseAct(ctx, act, b);   // 일 마감(installer-pay-day-close.js)
     });
   };
 

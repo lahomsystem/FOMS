@@ -11,11 +11,11 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services.orders.as_cycle_service import WORKERS_KEPT_ON_REGISTER_STAGE_CODES, clears_workers_on_register
 from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
 from foms.services.orders.schedule_row_kind import MAIN_FLOW_OPEN_STAGE_CODES, SHIPMENT_OPEN_STAGE_CODES
 from models import OrderFieldChange
 from tests.domains.test_as_cancel import _cancel, _login, _order, _register, _reload
+from tests.support.as_visits_paths import WORKERS_KEPT_ON_REGISTER_STAGE_CODES, clears_workers_on_register
 
 WORKERS = {"construction_workers": ["가짜기사"]}
 

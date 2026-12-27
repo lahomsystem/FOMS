@@ -126,8 +126,8 @@ def test_hold_tag_on_both_hold_ways_only(world, monkeypatch):
     # 단계 배지 글 그대로(표는 배지 바로 뒤 같은 칸)
     for oid in (*world["held"], world["plain"]):
         pc = _dash_row(pages["pc"], oid)
-        assert re.search(r'<td data-col-key="stage" data-label="단계"><span class="badge bg-secondary"\s+'
-                         r'style="[^"]*">도면</span>(<span class="foms-hold-tag">보류</span>)?</td>', pc), oid
+        assert re.search(r'<td data-col-key="stage" data-label="단계"><span class="badge bg-secondary"'
+                         r'(?:\s+style="[^"]*")?>도면</span>(<span class="foms-hold-tag">보류</span>)?</td>', pc), oid
         assert 'foms-stage-badge--drawing">도면</span>' in _tablet_row(pages["shell"], oid)
         assert 'foms-stage-badge--drawing">도면</span>' in _queue_card(pages["queue"], oid)
     for oid in world["held"]:
@@ -178,9 +178,9 @@ def test_hold_tag_adds_no_query(world, monkeypatch, url):
     client = world["client"]
     client.get(url)  # 예열(처음 한 번만 도는 쿼리 빼기)
     on = _count(lambda: client.get(url))
-    import foms.services.orders.dashboard_dto as dto
+    from tests.support import board_paths as dto
     import foms.web.drawing.workbench as wb
-    monkeypatch.setattr(dto, "erp_row_is_on_hold", lambda *_a: False)
+    monkeypatch.setattr(*dto.patch_target("erp_row_is_on_hold"), lambda *_a: False)
     monkeypatch.setattr(wb, "erp_row_is_on_hold", lambda *_a: False)
     off_html = client.get(url).get_data(as_text=True)
     assert TAG not in off_html

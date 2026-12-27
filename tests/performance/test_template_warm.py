@@ -5,14 +5,18 @@ Jinja 컴파일은 프로세스마다 첫 렌더 1회다 — 그 값을 사람�
 없는 이름이 부팅을 깨지 않는가, 예산이 실제로 자르는가.
 """
 
+import os
 from pathlib import Path
 
 import app as app_module
+from foms.platform import area_switch
 from foms.services.common.template_warm import (
     WARM_TEMPLATES,
     names_to_warm,
     warm_templates,
 )
+
+from tests.support import board_paths, history_paths
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 #: 앱이 뜰 때 데우는 줄.
@@ -109,14 +113,16 @@ def test_warm_list_covers_erp_tab_bodies() -> None:
     예전 목록은 9탭 트리 컴파일 1,536ms 중 125ms 만 덮었다(2026-10-01 전체 성능 검사).
     """
     tab_bodies = {
-        "orders/partials/dashboard_grid.html",
+        board_paths.GRID_TEMPLATE,
         "measurement/partials/dashboard_main.html",
         "drawing/partials/workbench_dashboard_body.html",
         # 생산 칸 본문(옛 보드 dashboard_body)은 2026-11-27 지웠다 — 새 첫 화면 본문은 실측 뒤에 더한다.
         "shipment/partials/dashboard_main.html",
         "cs/partials/as_dashboard_body.html",
-        "orders/partials/history_dashboard_body.html",
+        history_paths.BODY_TEMPLATE,
     }
-    missing = sorted(tab_bodies - set(WARM_TEMPLATES))
+    turned_on = [area for area in os.environ.get(area_switch.LOCAL_ENV, "").split(",") if area]
+    names = names_to_warm(turned_on)
+    missing = sorted(tab_bodies - set(names))
     assert not missing, f"워밍 목록에 없는 9탭 본문: {missing}"
-    assert len(set(WARM_TEMPLATES)) == len(WARM_TEMPLATES), "워밍 목록에 중복이 있다"
+    assert len(set(names)) == len(names), "워밍 목록에 중복이 있다"

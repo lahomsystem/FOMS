@@ -49,7 +49,8 @@ def test_erp_pages_use_single_notification_badge_fetch(client):
         if path == "/erp/construction/dashboard":
             # 인라인 호출은 0이어야 한다(외부 번들이 유일한 호출처 = 중복 폴링 차단 계약).
             assert body.count("loadNotificationBadge(true);") == 0
-            assert "js/construction/dashboard.js" in body
+            # 옛 스크립트이거나, 새 화면이면 그 일을 옮겨 담은 묶음이다.
+            assert "js/construction/dashboard.js" in body or "dist/construction-home.js" in body
             continue
         assert body.count("loadNotificationBadge(true);") == expected_badge_refresh_calls[path]
         if path == "/erp/dashboard":

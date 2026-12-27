@@ -1,0 +1,275 @@
+/* 지도 위쪽의 제목과 거르기 칸. */
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #f8f9fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* 머리는 제 높이만큼만 자리를 쓴다. 높이를 못 박으면 지도와 목록 위쪽이 머리에 가려진다. */
+.header-bar {
+    background: linear-gradient(135deg, #0d6efd, #0056b3);
+    color: white;
+    padding: 10px 14px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    flex: 0 0 auto;
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    min-height: 44px;
+}
+
+.header-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.header-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-end;
+    min-width: 0;
+    flex: 1 1 auto;
+    max-width: 480px;
+}
+
+.filters-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.filters-row .filter-group {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.filters-row .filter-group.filter-group-manager {
+    flex: 1 1 auto;
+    min-width: 80px;
+}
+
+.filters-row .filter-label {
+    flex-shrink: 0;
+    min-width: 42px;
+    white-space: nowrap;
+}
+
+.filters-row-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+
+.filters-row-search .filter-label {
+    flex-shrink: 0;
+    min-width: 42px;
+    white-space: nowrap;
+}
+
+#map-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 200px;
+}
+
+.actions-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.manager-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+}
+
+.filter-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.filter-label {
+    font-size: 0.8rem;
+    margin: 0;
+    font-weight: 500;
+}
+
+.form-select-sm {
+    padding: 4px 10px;
+    font-size: 0.82rem;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background-color: rgba(255, 255, 255, 0.15);
+    color: white;
+    border-radius: 6px;
+}
+
+#manager-filter {
+    color: #ffffff;
+}
+
+#manager-filter::placeholder {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+#status-filter {
+    width: 72px;
+}
+
+#date-filter {
+    width: 100px;
+}
+
+.manager-actions #manager-filter {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.form-select-sm option {
+    background-color: #0d6efd;
+    color: white;
+}
+
+.btn-header {
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background-color: rgba(255, 255, 255, 0.15);
+    color: white;
+    transition: all 0.2s ease;
+    font-weight: 500;
+}
+
+.btn-header-icon {
+    padding: 2px 6px;
+    min-width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+}
+
+.btn-header:hover {
+    background-color: rgba(255, 255, 255, 0.25);
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.btn-header-close {
+    background-color: rgba(220, 53, 69, 0.9) !important; /* noqa: FOMS1 — 닫기 단추의 색이 bootstrap 의 규칙을 이겨야 한다 */
+    border-color: rgba(255, 255, 255, 0.5) !important; /* noqa: FOMS1 — 닫기 단추의 색이 bootstrap 의 규칙을 이겨야 한다 */
+    color: white !important; /* noqa: FOMS1 — 닫기 단추의 색이 bootstrap 의 규칙을 이겨야 한다 */
+}
+
+.btn-header-close:hover {
+    background-color: #dc3545 !important; /* noqa: FOMS1 — 닫기 단추의 색이 bootstrap 의 규칙을 이겨야 한다 */
+    color: white !important; /* noqa: FOMS1 — 닫기 단추의 색이 bootstrap 의 규칙을 이겨야 한다 */
+    border-color: #fff !important; /* noqa: FOMS1 — 닫기 단추의 색이 bootstrap 의 규칙을 이겨야 한다 */
+    box-shadow: 0 2px 6px rgba(220, 53, 69, 0.5);
+}
+
+/* 넓은 화면의 AS 지도에서는 거르기 칸을 흰 바탕에 진한 글자로 보이고, 걸어 둔 칸에는 주황 테두리를 두른다. */
+@media (min-width: 891px) {
+    body.map-as-mode .header-controls {
+        max-width: 620px;
+    }
+
+    body.map-as-mode .filters-row .filter-label,
+    body.map-as-mode .filters-row-search .filter-label {
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 0.74rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        min-width: auto;
+    }
+
+    body.map-as-mode .form-select-sm {
+        background-color: #ffffff;
+        color: #212529;
+        border: 1px solid #ffffff;
+        border-radius: 7px;
+        box-shadow: 0 1px 2px rgba(0, 24, 64, 0.18);
+        font-weight: 500;
+    }
+
+    body.map-as-mode select.form-select-sm {
+        -webkit-appearance: none;
+        appearance: none;
+        padding-right: 24px;
+        background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236c757d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 8px center;
+        background-size: 10px 6px;
+    }
+
+    body.map-as-mode .form-select-sm option {
+        background-color: #ffffff;
+        color: #212529;
+    }
+
+    body.map-as-mode #manager-filter,
+    body.map-as-mode #map-search-input {
+        color: #212529;
+    }
+
+    body.map-as-mode #manager-filter::placeholder,
+    body.map-as-mode #map-search-input::placeholder {
+        color: #94a3b8;
+    }
+
+    body.map-as-mode #map-search-input {
+        max-width: 260px;
+    }
+
+    body.map-as-mode .form-select-sm:hover {
+        border-color: #9ec5fe;
+    }
+
+    body.map-as-mode .form-select-sm:focus {
+        outline: none;
+        border-color: #66a3ff;
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
+    }
+
+    body.map-as-mode .form-select-sm.filter-active {
+        border-color: #ffc107;
+        box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.55);
+        font-weight: 700;
+    }
+}
+
+@media (max-width: 890px) {
+    /* 거르기를 처음으로 되돌리는 단추는 넓은 화면에만 있다. */
+    #map-filter-reset {
+        display: none;
+    }
+}

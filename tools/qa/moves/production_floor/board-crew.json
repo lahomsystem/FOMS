@@ -1,0 +1,74 @@
+{
+  "moves": {
+    "frontend/production_floor/board/crew-view.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-crew.js:LABEL",
+        "static/js/production/foms-production-parts-crew.js:BASIC",
+        "static/js/production/foms-production-parts-crew.js:of as crewOf",
+        "static/js/production/foms-production-parts-crew.js:half",
+        "static/js/production/foms-production-parts-crew.js:since",
+        "static/js/production/foms-production-parts-crew.js:besideWork",
+        "static/js/production/foms-production-parts-finish.js:partOf"
+      ]
+    },
+    "frontend/production_floor/board/crew-cells.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-crew.js:undoRow",
+        "static/js/production/foms-production-parts-crew.js:basicNote",
+        "static/js/production/foms-production-parts-crew.js:basicBy",
+        "static/js/production/foms-production-parts-crew.js:joinBtn as joinButton",
+        "static/js/production/foms-production-parts-crew.js:basicCell as basicAndJoin",
+        "static/js/production/foms-production-parts-crew.js:render as drawCell"
+      ]
+    },
+    "frontend/production_floor/board/crew-plan.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-crew.js:NAME",
+        "static/js/production/foms-production-parts-crew.js:ME as isMe",
+        "static/js/production/foms-production-parts-crew.js:MINE",
+        "static/js/production/foms-production-parts-crew.js:pending as othersLeft",
+        "static/js/production/foms-production-parts-crew.js:swapPlan",
+        "static/js/production/foms-production-parts-crew.js:plan as planFor"
+      ]
+    },
+    "frontend/production_floor/board/crew.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-crew.js:setAttrs",
+        "static/js/production/foms-production-parts-crew.js:notice"
+      ]
+    },
+    "frontend/production_floor/board/finish-cards.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-finish.js:finOf as offerOf",
+        "static/js/production/foms-production-parts-finish.js:dayLabel",
+        "static/js/production/foms-production-parts-finish.js:setFinish",
+        "static/js/production/foms-production-parts-finish.js:row as drawFinishRow"
+      ]
+    },
+    "frontend/production_floor/board/finish-offer.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-finish.js:modal as dialog",
+        "static/js/production/foms-production-parts-finish.js:btn as bothButton",
+        "static/js/production/foms-production-parts-finish.js:LINE as LAST_SHEET",
+        "static/js/production/foms-production-parts-finish.js:pend as pending",
+        "static/js/production/foms-production-parts-finish.js:last as endsInspection",
+        "static/js/production/foms-production-parts-finish.js:offer as offerFinish",
+        "static/js/production/foms-production-parts-finish.js:daySheet",
+        "static/js/production/foms-production-parts-finish.js:askFinish",
+        "static/js/production/foms-production-parts-finish.js:@159 as extendComplete"
+      ]
+    },
+    "frontend/production_floor/board/finish-date.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-finish.js:dateRun as finishDate"
+      ]
+    },
+    "frontend/production_floor/board/finish.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-finish.js:@106 as onWritten",
+        "static/js/production/foms-production-parts-finish.js:@142 as catchDate",
+        "static/js/production/foms-production-parts-finish.js:@151 as rememberChoice"
+      ]
+    }
+  }
+}

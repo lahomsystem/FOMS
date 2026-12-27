@@ -24,6 +24,7 @@ from models import (
     NotificationUserState,
     Order,
 )
+from tests.support.alerts_paths import patch_target
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.session_login import login_user as _login
 from tests.support.notification_seed import mk_user as _mk_user
@@ -244,7 +245,7 @@ def test_send_is_atomic_no_partial_on_sidefx_failure(client, db, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("sidefx enqueue failed")
 
-    monkeypatch.setattr("foms.api.notifications.enqueue_side_effect", boom)
+    monkeypatch.setattr(*patch_target("enqueue_side_effect"), boom)
     resp = _send(client, oid, tid, "긴급")
     assert resp.status_code == 500
 

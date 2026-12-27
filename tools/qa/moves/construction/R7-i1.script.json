@@ -1,0 +1,83 @@
+{
+  "moves": {
+    "frontend/as_installer/board-state.ts": {
+      "about": "AS 기사 목록의 자료와 지금 고른 것.",
+      "from": [
+        "static/js/cs/as-installer-board.js:isLate",
+        "static/js/cs/as-installer-board.js:byTime",
+        "static/js/cs/as-installer-board.js:pickDay"
+      ]
+    },
+    "frontend/as_installer/board-rows.ts": {
+      "about": "AS 기사 목록의 줄과 묶음 그리기.",
+      "from": [
+        "static/js/cs/as-installer-board.js:md as monthDay",
+        "static/js/cs/as-installer-board.js:dayHead",
+        "static/js/cs/as-installer-board.js:rowHtml",
+        "static/js/cs/as-installer-board.js:groupHtml",
+        "static/js/cs/as-installer-board.js:dayHeadHtml as dayGroupHtml"
+      ]
+    },
+    "frontend/as_installer/board-view.ts": {
+      "about": "AS 기사 목록 화면 그리기.",
+      "from": [
+        "static/js/cs/as-installer-board.js:renderWeek as weekDayHtml",
+        "static/js/cs/as-installer-board.js:renderDate",
+        "static/js/cs/as-installer-board.js:renderRegion",
+        "static/js/cs/as-installer-board.js:render"
+      ]
+    },
+    "frontend/as_installer/board.ts": {
+      "about": "AS 기사 목록.",
+      "from": [
+        "static/js/cs/as-installer-board.js:safeJsonParse as readBoard",
+        "static/js/cs/as-installer-board.js:load",
+        "static/js/cs/as-installer-board.js:init as startBoard",
+        "static/js/cs/as-installer-board.js:ns.reload as reloadBoard",
+        "static/js/cs/as-installer-board.js:@180 as bindButtons"
+      ]
+    },
+    "frontend/as_installer/detail.ts": {
+      "about": "AS 한 건의 상세.",
+      "from": [
+        "static/js/cs/as-installer-detail.js:box as detailBox",
+        "static/js/cs/as-installer-detail.js:close as closeDetail",
+        "static/js/cs/as-installer-detail.js:ns.openDetail as openDetail",
+        "static/js/cs/as-installer-detail.js:@45 as bindDetail"
+      ]
+    },
+    "frontend/as_installer/toast.ts": {
+      "about": "화면 아래에 잠깐 뜨는 알림.",
+      "from": [
+        "static/js/cs/as-installer-verdict.js:toast"
+      ]
+    },
+    "frontend/as_installer/verdict-save.ts": {
+      "about": "완결 · 미결 저장과 완료 사진 올리기.",
+      "from": [
+        "static/js/cs/as-installer-verdict.js:NET_ERR as OFFLINE",
+        "static/js/cs/as-installer-verdict.js:SERVER_ERR as SAVE_FAILED",
+        "static/js/cs/as-installer-verdict.js:api as sendVerdict",
+        "static/js/cs/as-installer-verdict.js:upload as uploadLeft"
+      ]
+    },
+    "frontend/as_installer/verdict.ts": {
+      "about": "완결 · 미결을 정하는 창.",
+      "from": [
+        "static/js/cs/as-installer-verdict.js:V as WORDS",
+        "static/js/cs/as-installer-verdict.js:drawThumbs",
+        "static/js/cs/as-installer-verdict.js:closeSheet",
+        "static/js/cs/as-installer-verdict.js:refreshBoard",
+        "static/js/cs/as-installer-verdict.js:finishSave as finish",
+        "static/js/cs/as-installer-verdict.js:save",
+        "static/js/cs/as-installer-verdict.js:ns.openVerdict as openVerdict",
+        "static/js/cs/as-installer-verdict.js:@140 as onSheetClick",
+        "static/js/cs/as-installer-verdict.js:@153 as bindVerdict"
+      ]
+    }
+  },
+  "screens": [
+    "templates/as_installer/body.html",
+    "templates/as_installer/detail.html"
+  ]
+}

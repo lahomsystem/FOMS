@@ -1,5 +1,6 @@
 /** 서버가 주는 답의 모양. 화면 조각이 쓰는 칸만 적는다. */
 
+import type { DayClosed, DayCloseStatus } from './day-close-types';
 import type { ExtraLine } from './entries/types';
 import type { Adjustment, Advance, Amount, AsLine, ClearedLine, DayEdits, DayLine, ManualLine, PendingLine, RemakeLine, YearMonth } from './line-types';
 
@@ -101,6 +102,10 @@ export interface Month {
   people?: Person[];
   summary?: MonthSummary;
   closing?: Closing;
+  /** 일 마감한 날. */
+  day_closes?: Record<string, DayClosed>;
+  /** 날짜로 볼 때만 온다. 시공자나 시공 끝으로 거르면 비어 있다. */
+  day_close?: DayCloseStatus | null;
   /** 주문 번호마다 잰 거리. 아직 못 쟀으면 km 가 비어 있다. */
   distances?: Record<string, { km?: Amount }>;
 }
@@ -266,7 +271,7 @@ export interface Origin {
   lng?: number | null;
 }
 
-export type PhoneLevel = 'hidden' | 'basic' | 'all';
+export type PhoneLevel = 'off' | 'daily' | 'basic' | 'all';
 
 export interface Settings {
   price_versions?: PriceVersion[];

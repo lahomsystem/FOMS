@@ -1,0 +1,206 @@
+{
+  "static/js/construction/foms-field-home.js:setTab": {
+    "why": "탭 이름은 부르는 쪽이 먼저 가리므로 여기서 다시 보지 않는다. 되풀이하는 꼴만 바꿨다.",
+    "test": "tests/frontend/construction_home/phone-home.test.ts::누른 탭을 열고 주소를 맞추되 뒤로 가기 줄은 늘리지 않는다"
+  },
+  "static/js/construction/foms-field-home.js:syncTabInUrl": {
+    "why": "지금 쓰는 브라우저에는 replaceState 가 늘 있어 있는지 묻지 않는다. 주소를 못 맞추면 조용히 넘기지 않고 콘솔에 남긴다.",
+    "test": "tests/frontend/construction_home/phone-home.test.ts::누른 탭을 열고 주소를 맞추되 뒤로 가기 줄은 늘리지 않는다"
+  },
+  "static/js/construction/foms-field-home.js:onTabClick": {
+    "why": "현장 상세와 탭 이름을 한 번에 가린다. 하는 일은 같다.",
+    "test": "tests/frontend/construction_home/phone-home.test.ts::누른 탭을 열고 주소를 맞추되 뒤로 가기 줄은 늘리지 않는다"
+  },
+  "static/js/construction/foms-field-home.js:onTabKeydown": {
+    "why": "누른 탭은 늘 그 목록 안에 있어 없는 경우를 따로 가리지 않는다. 옮겨 가는 셈은 같다.",
+    "test": "tests/frontend/construction_home/phone-home.test.ts::화살표로 옆 탭을 열고 끝에서 돈다. 다른 키는 그대로 둔다"
+  },
+  "static/js/construction/foms-field-home.js:selectDrawing": {
+    "why": "큰 도면을 바꾸는 일을 따로 떼었다. 순번과 그림을 고르는 셈은 같다.",
+    "test": "tests/frontend/construction_home/phone-home.test.ts::작은 그림을 누르면 큰 도면과 순번이 바뀐다"
+  },
+  "static/js/construction/foms-field-home.js:openDrawingViewer": {
+    "why": "크게 보기 스크립트를 공용 창구로 찾는다. 같은 도면이 없으면 링크 그대로 두는 것도 같다.",
+    "test": "tests/frontend/construction_home/phone-home.test.ts::큰 도면을 누르면 같은 도면을 크게 보기로 열고, PDF 는 링크로 둔다"
+  },
+  "static/js/construction/foms-field-home.js:sameOrder": {
+    "why": "문서 전체 대신 시공 화면 안에서만 찾는다. 이 글들은 시공 화면에만 있다.",
+    "test": "tests/frontend/construction_home/phone-home.test.ts::완료 창이 %j 를 알리면 같은 주문의 글만 고친다"
+  },
+  "static/js/construction/foms-field-home.js:photosNeed": {
+    "why": "숫자를 읽는 꼴만 바꿨다. 적혀 있지 않으면 2장으로 보는 것은 같다.",
+    "test": "tests/frontend/construction_home/phone-home.test.ts::완료 창이 %j 를 알리면 같은 주문의 글만 고친다"
+  },
+  "static/js/construction/foms-field-home.js:applyEvidence": {
+    "why": "사진 · 서명 · 남은 일 글을 고치는 일을 저마다 나눴다. 알림은 문서에서 듣고 화면을 떠나면 뗀다.",
+    "test": "tests/frontend/construction_home/phone-home.test.ts::완료 창이 %j 를 알리면 같은 주문의 글만 고친다"
+  },
+  "static/js/construction/foms-field-home.js:weekDragStart": {
+    "why": "띠와 손가락 자리를 묶어 돌려주고, 받아 두는 일은 부르는 쪽이 한다.",
+    "test": "tests/frontend/construction_home/phone-week.test.ts::%s 밀었을 때"
+  },
+  "static/js/construction/foms-field-home.js:weekDragMove": {
+    "why": "밀고 있는지는 부르는 쪽이 먼저 본다. 8px 를 넘어야 방향을 정하는 것은 같다.",
+    "test": "tests/frontend/construction_home/phone-week.test.ts::미는 동안 띠가 손가락을 따라온다"
+  },
+  "static/js/construction/foms-field-home.js:weekDragEnd": {
+    "why": "밀고 있던 값을 비우는 일은 부르는 쪽이 한다. 60px 를 넘으면 밀려 나간 뒤 링크를 누르는 것은 같다.",
+    "test": "tests/frontend/construction_home/phone-week.test.ts::%s 밀었을 때"
+  },
+  "static/js/construction/foms-field-home.js:swallowClickUntil": {
+    "why": "화면을 갈아 끼우면 스크립트가 처음부터 다시 돌므로, 누름을 언제까지 무시할지를 화면 바깥에 둔다.",
+    "test": "tests/frontend/construction_home/phone-week.test.ts::밀고 난 뒤 400ms 까지는 날짜 누름을 삼키고, 띠 밖의 누름은 두며, 새 주가 그려져도 이어진다"
+  },
+  "static/js/construction/foms-field-home.js:@224": {
+    "why": "문서 대신 시공 화면에서 먼저 듣는다. 띠 안의 누름만 막는 것은 같다.",
+    "test": "tests/frontend/construction_home/phone-week.test.ts::밀고 난 뒤 400ms 까지는 날짜 누름을 삼키고, 띠 밖의 누름은 두며, 새 주가 그려져도 이어진다"
+  },
+  "static/js/construction/foms-field-home.js:@232": {
+    "why": "시공 화면 안의 띠만 제자리에 두고, 화면을 떠나면 듣기를 뗀다.",
+    "test": "tests/frontend/construction_home/phone-week.test.ts::뒤로 가기로 되살아나면 밀려 나간 띠를 제자리에 둔다"
+  },
+  "static/js/construction/foms-field-home.js:@240": {
+    "why": "문서 대신 시공 화면에서 듣는다. 보조키를 누른 누름을 건드리지 않는 것은 같다.",
+    "test": "tests/frontend/construction_home/phone-home.test.ts::새 창으로 열려고 누르거나 이미 다른 스크립트가 맡은 누름은 건드리지 않는다"
+  },
+  "static/js/construction/foms-as-done.js:rootOf": {
+    "why": "부르는 쪽이 늘 화면 요소를 넘기므로 요소인지 다시 묻지 않는다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::글을 적어야 완료 단추가 켜지고, 빈칸만 적으면 꺼진다"
+  },
+  "static/js/construction/foms-as-done.js:seq": {
+    "why": "화면을 갈아 끼우면 스크립트가 처음부터 다시 돌므로, 이어서 매길 번호를 화면 바깥에 둔다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::%s 이면 까닭을 보이고, 같은 글로 다시 누르면 같은 열쇠를 보낸다"
+  },
+  "static/js/construction/foms-as-done.js:showMsg": {
+    "why": "빈 글은 부르는 쪽이 늘 글로 넘긴다. 글이 없으면 감추는 것은 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::%s 이면 까닭을 보이고, 같은 글로 다시 누르면 같은 열쇠를 보낸다"
+  },
+  "static/js/construction/foms-as-done.js:errText": {
+    "why": "답은 늘 있으므로 없는 경우를 가리지 않는다. 까닭을 고르는 차례는 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::%s 이면 까닭을 보이고, 같은 글로 다시 누르면 같은 열쇠를 보낸다"
+  },
+  "static/js/construction/foms-as-done.js:stateOf": {
+    "why": "화면 요소에 값을 매달지 않고 따로 적어 둔다. 칸마다 하나씩 두는 것은 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::고른 사진과 영상을 차례로 보이고, 지우면 임시 주소도 놓아준다"
+  },
+  "static/js/construction/foms-as-done.js:actBtnFor": {
+    "why": "칸 이름을 표 대신 바로 견준다. 남은 AS 칸에 단추가 없는 것은 같다.",
+    "test": "tests/frontend/construction_home/as-left.test.ts::고르면 남은 AS 칸과 단추가 나오고, 되돌리면 처음 글로 돌아온다"
+  },
+  "static/js/construction/foms-as-done.js:refresh": {
+    "why": "글을 읽고 단추를 찾는 일을 따로 떼었다. 보이는 글과 단추가 켜지는 때는 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::글을 적어야 완료 단추가 켜지고, 빈칸만 적으면 꺼진다"
+  },
+  "static/js/construction/foms-as-done.js:addChip": {
+    "why": "요소를 하나씩 만들지 않고 안전하게 끼워 넣는 HTML 로 그린다. 나오는 모양은 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::고른 사진과 영상을 차례로 보이고, 지우면 임시 주소도 놓아준다"
+  },
+  "static/js/construction/foms-as-done.js:onFilesChosen": {
+    "why": "파일을 도는 꼴만 바꿨다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::고른 사진과 영상을 차례로 보이고, 지우면 임시 주소도 놓아준다"
+  },
+  "static/js/construction/foms-as-done.js:removePhoto": {
+    "why": "임시 주소를 놓아주는 일과 목록에서 빼는 일을 나눴다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::고른 사진과 영상을 차례로 보이고, 지우면 임시 주소도 놓아준다"
+  },
+  "static/js/construction/foms-as-done.js:openDialog": {
+    "why": "창을 연 단추를 창 요소에 매달지 않고 따로 적어 둔다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::열면 그대로 두기에 초점을 두고, 닫으면 연 단추로 돌려준다"
+  },
+  "static/js/construction/foms-as-done.js:closeDialog": {
+    "why": "창을 연 단추를 따로 적어 둔 곳에서 찾는다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::열면 그대로 두기에 초점을 두고, 닫으면 연 단추로 돌려준다"
+  },
+  "static/js/construction/foms-as-done.js:@274": {
+    "why": "시공 화면 안의 창만 찾고, 화면을 떠나면 듣기를 뗀다. 초점을 옮길 자리를 고르는 셈은 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::창이 열려 있으면 Tab 이 창 밖으로 나가지 않는다"
+  },
+  "static/js/construction/foms-as-done.js:reloadDone": {
+    "why": "글을 남기지 못하면 조용히 넘기지 않고 콘솔에 남긴다. 다시 여는 주소는 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::사진이 %s 이면 다시 연 화면에 못 올린 장수를 한 번만 알린다"
+  },
+  "static/js/construction/foms-as-done.js:uploadPhotos": {
+    "why": "사진을 올리는 부탁을 추가AS 접수와 함께 쓰게 떼었다. 스크립트가 없거나 멈추면 모두 못 올린 것으로 세는 것은 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::사진이 %s 이면 다시 연 화면에 못 올린 장수를 한 번만 알린다"
+  },
+  "static/js/construction/foms-as-done.js:sendForm": {
+    "why": "열쇠 만들기 · 사진 지우기를 따로 떼었다. 보내는 차례와 내용은 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::완료한 뒤 받은 기록에 사진을 묶고 완료 탭으로 다시 연다"
+  },
+  "static/js/construction/foms-as-done.js:cancelDone": {
+    "why": "주문 번호를 바로 읽는다. 거절되면 창을 닫고 단추를 다시 켜는 것은 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::%s 이면 창을 닫고 까닭을 보이며 다시 누를 수 있다"
+  },
+  "static/js/construction/foms-as-done.js:openEdit": {
+    "why": "칸이 없으면 먼저 그만두게 차례만 다듬었다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::고치기를 누르면 칸을 펼치고 글 칸에 초점을 둔다"
+  },
+  "static/js/construction/foms-as-done.js:goToDoneTab": {
+    "why": "없는 자리를 건너뛰는 꼴만 바꿨다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::아래 막대의 완료를 누르면 완료 탭을 열고 글 칸에 초점을 둔다"
+  },
+  "static/js/construction/foms-as-done.js:@238": {
+    "why": "단추마다 할 일을 갈래 대신 표로 적었다. 문서 대신 시공 화면에서 듣는다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::사진 칸을 누르면 갤러리도 고를 수 있게 준비한다"
+  },
+  "static/js/construction/foms-as-done.js:init": {
+    "why": "화면을 갈아 끼울 때마다 돌지만 템플릿이 이미 같은 꼴로 그려 두어 화면은 그대로다. 남겨 둔 글은 다시 연 뒤 처음 읽을 때 비운다. 밖에 내놓던 이름은 부르는 곳이 없어 두지 않는다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::사진이 %s 이면 다시 연 화면에 못 올린 장수를 한 번만 알린다"
+  },
+  "static/js/construction/foms-as-done.js:api": {
+    "why": "취소 단추와 함께 쓰게 머리글과 읽지 못했을 때의 글을 받는다. 보내는 내용과 돌려주는 답은 같다.",
+    "test": "tests/frontend/construction_home/as-done.test.ts::%s 이면 까닭을 보이고, 같은 글로 다시 누르면 같은 열쇠를 보낸다"
+  },
+  "static/js/construction/foms-as-left.js:textOf": {
+    "why": "글 칸이 없으면 멈추지 않고 빈 글로 본다. 두 칸에는 늘 글 칸이 있다.",
+    "test": "tests/frontend/construction_home/as-left.test.ts::두 칸을 다 적어야 단추가 켜진다"
+  },
+  "static/js/construction/foms-as-left.js:partsOf": {
+    "why": "자리가 하나라도 없으면 멈추지 않고 아무 일도 하지 않는다. 화면에는 모두 함께 그려진다.",
+    "test": "tests/frontend/construction_home/as-left.test.ts::고르면 남은 AS 칸과 단추가 나오고, 되돌리면 처음 글로 돌아온다"
+  },
+  "static/js/construction/foms-as-left.js:refresh": {
+    "why": "안내 글 자리가 없어도 멈추지 않는다. 보이는 글과 단추가 켜지는 때는 같다.",
+    "test": "tests/frontend/construction_home/as-left.test.ts::두 칸을 다 적어야 단추가 켜진다"
+  },
+  "static/js/construction/foms-as-left.js:pick": {
+    "why": "사진 제목 자리가 없어도 멈추지 않는다. 바꾸는 글은 같다.",
+    "test": "tests/frontend/construction_home/as-left.test.ts::고르면 남은 AS 칸과 단추가 나오고, 되돌리면 처음 글로 돌아온다"
+  },
+  "static/js/construction/foms-as-left.js:lock": {
+    "why": "이번 AS 가 끝났는지는 받지 않고 적어 둔 기록 번호로 안다.",
+    "test": "tests/frontend/construction_home/as-left.test.ts::보내는 동안 칸을 잠그고 두 번 보내지 않는다. 떠난 뒤 답이 와도 목록으로 돌아간다"
+  },
+  "static/js/construction/foms-as-left.js:upload": {
+    "why": "사진을 올리는 부탁을 처리 완료와 함께 쓴다. 안 올라간 것만 올리고 세는 것은 같다.",
+    "test": "tests/frontend/construction_home/as-left.test.ts::사진을 다 못 올리면 접수를 미루고, 다시 누르면 못 올린 사진만 올린다"
+  },
+  "static/js/construction/foms-as-left.js:goBack": {
+    "why": "알림 띠를 공용 창구로 부른다. 못 보낸 알림을 먼저 알리는 것은 같다.",
+    "test": "tests/frontend/construction_home/as-left.test.ts::접수 알림 결과가 %j 이면 못 보낸 것만 알린다"
+  },
+  "static/js/construction/foms-as-left.js:send": {
+    "why": "이번 AS 완료와 다시 접수를 저마다 떼었다. 차례와 열쇠를 다시 쓰는 때는 같다.",
+    "test": "tests/frontend/construction_home/as-left.test.ts::완료 · 처리한 사진 · 남은 곳 사진 · 접수 차례로 하고 목록으로 돌아간다"
+  },
+  "static/js/construction/foms-as-left.js:@144": {
+    "why": "문서 대신 시공 화면에서 듣는다. 글 칸은 처리 완료 쪽이 먼저 고친 뒤에 보는 차례도 같다.",
+    "test": "tests/frontend/construction_home/as-left.test.ts::두 칸을 다 적어야 단추가 켜진다"
+  },
+  "static/js/construction/foms-cons-undo.js:busy": {
+    "why": "화면을 갈아 끼우면 스크립트가 처음부터 다시 돌므로, 보내는 중인지를 화면 바깥에 둔다.",
+    "test": "tests/frontend/construction_home/phone-undo.test.ts::보내는 중에 화면을 떠났다 돌아와 다시 눌러도 한 번만 보낸다"
+  },
+  "static/js/construction/foms-cons-undo.js:post": {
+    "why": "AS 처리와 함께 쓰는 저장 함수로 보낸다. 주소 · 머리글 · 본문은 같다.",
+    "test": "tests/frontend/construction_home/phone-undo.test.ts::열쇠를 머리글과 본문에 같이 넣어 보내고, 되면 화면을 다시 읽는다"
+  },
+  "static/js/construction/foms-cons-undo.js:undo": {
+    "why": "단추에 적힌 값을 읽는 꼴만 바꿨다. 묻고 보내는 차례는 같다.",
+    "test": "tests/frontend/construction_home/phone-undo.test.ts::%s 를 되돌리기 전에 옛것과 같은 글로 묻는다"
+  },
+  "static/js/construction/foms-cons-undo.js:@54": {
+    "why": "문서 대신 시공 화면에서 듣는다. 여기서 누름을 멈추면 문서에서 듣는 진동이 끊기므로 멈추지 않는다.",
+    "test": "tests/frontend/construction_home/phone-undo.test.ts::누름을 멈추지 않아 문서에서 듣는 진동도 울린다"
+  }
+}

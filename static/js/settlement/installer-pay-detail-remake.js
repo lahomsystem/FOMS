@@ -88,7 +88,7 @@
   P.remakeMoney = function (ctx, p, d, l) {
     var box = el('div', 's-ipp-rmk');
     if (paidElsewhere(l)) return add(box, small('금액은 ' + l.payer + ' 님 줄에서 정합니다'));
-    if (!P.canWrite(ctx)) {
+    if (!P.canWrite(ctx, d.day)) {
       add(box, el('b', '', l.decided ? P.won(l.amount) : '—'));
       return box;
     }

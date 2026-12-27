@@ -1,0 +1,69 @@
+{# 주문서 맨 위의 탭 이름들과 계산기 같이 보기 단추. #}
+                <ul class="nav nav-tabs card-header-tabs erp-mobile-segment" id="orderTabs" role="tablist">
+                    {% if is_erp_order %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="erp-order-tab" data-bs-toggle="tab"
+                            data-bs-target="#erp-order" type="button" role="tab">
+                            <i class="fas fa-layer-group"></i> <span class="erp-mobile-seg-label">주문</span><span class="erp-desktop-seg-label">ERP Order</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="calculator-tab" data-bs-toggle="tab" data-bs-target="#calculator"
+                            type="button" role="tab">
+                            <i class="fas fa-calculator"></i> 계산기
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="erp-estimate-tab" data-bs-toggle="tab"
+                            data-bs-target="#erp-estimate" type="button" role="tab">
+                            <i class="fas fa-file-contract"></i> 견적서
+                        </button>
+                    </li>
+                    {% else %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="order-info-tab" data-bs-toggle="tab"
+                            data-bs-target="#order-info" type="button" role="tab">
+                            <i class="fas fa-info-circle"></i> <span class="erp-mobile-seg-label">주문</span><span class="erp-desktop-seg-label">주문 정보</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="calculator-tab" data-bs-toggle="tab" data-bs-target="#calculator"
+                            type="button" role="tab">
+                            <i class="fas fa-calculator"></i> 계산기
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="blueprint-tab" data-bs-toggle="tab" data-bs-target="#blueprint"
+                            type="button" role="tab">
+                            <i class="fas fa-drafting-compass"></i> 도면
+                        </button>
+                    </li>
+                    {% if is_erp_order_flag %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="erp-order-tab" data-bs-toggle="tab" data-bs-target="#erp-order"
+                            type="button" role="tab">
+                            <i class="fas fa-layer-group"></i> <span class="erp-mobile-seg-label">ERP</span><span class="erp-desktop-seg-label">ERP Order</span>
+                        </button>
+                    </li>
+                    {% endif %}
+                    {% endif %}
+                    {# 변경 이력은 어느 주문에나 있으므로 위 갈림 밖에 둔다. 내용은 탭을 처음 열 때 불러온다. #}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="change-history-tab" data-bs-toggle="tab"
+                            data-bs-target="#change-history" type="button" role="tab">
+                            <i class="fas fa-clock-rotate-left"></i> <span class="erp-mobile-seg-label">이력</span><span class="erp-desktop-seg-label">변경 이력</span>
+                        </button>
+                    </li>
+                </ul>
+                {% if is_erp_order %}
+                <button type="button"
+                    class="btn btn-sm btn-outline-info d-none d-lg-inline-flex align-items-center gap-1 erp-wdc-split-toggle"
+                    id="erpWdcSplitToggle"
+                    aria-controls="erpWdcSplitPane"
+                    aria-expanded="false">
+                    <i class="fas fa-calculator"></i>
+                    <span>계산기 같이 보기</span>
+                </button>
+                {% endif %}
+            </div>
+            <div class="card-body">

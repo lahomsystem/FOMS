@@ -1,0 +1,112 @@
+{# PC 화면이 함께 쓰는 줄 조각.
+#}{# PC 줄은 시공일 · 상태 · 손님과 품목 · 공정 · 발주와 담당 · 도면, 여섯 칸이다. 태블릿과 휴대폰은 다른 조각을 쓴다. #}
+{% from 'production_floor/partials/home_date_macros.html' import fph_more_btn, fph_why, fph_sep, fph_rvdw, fph_rvby, fph_asdone, home_href %}
+{% from 'production_materials/partials/materials_macros.html' import mat_cell %}
+
+{# 시공일 칸. 날짜를 크게 쓰고 남은 날, 다른 날 수, 바뀐 날을 붙인다. 상차일이나 희망일로 놓인 주문은 그렇다고 쓴다. #}
+{% macro pc_due_cell(r) -%}
+{%- set d = r.pc_due -%}
+<span class="fpc-due is-{{ d.state }}" data-foms-pc-due{% if r.pc_late and r.pc_late.tip %} data-tip="{{ r.pc_late.tip }}" tabindex="0" aria-label="{% if not d.wish %}시공 {% endif %}{{ d.md }}{% if d.rel %} {{ d.rel }}{% endif %}{% if d.mark %} · {{ d.mark.k }} {{ d.mark.md }}{% endif %} · {{ r.pc_late.tip }}"{% endif %}><b>{{ d.md }}</b>{% if d.rel %}<span>{{ d.rel }}</span>{% endif %}{% if d.mark %}<span>{{ d.mark.k }} {{ d.mark.md }}</span>{% endif %}{% if d.more %}<small>외 {{ d.more }}</small>{% endif %}{% if d.prev %}<em>← {{ d.prev }}</em>{% endif %}</span>
+{%- endmacro %}
+
+{# 찾기 탭 거르기 열쇠(foms-production-home.js 의 [data-foms-home-job]) — job=True 일 때만 #}
+{% macro _job_attrs(r) -%}
+data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data-changed="{{ '1' if r.has_changes else '0' }}" data-q="{{ r.search_text }}"
+{%- endmacro %}
+
+{# 줄 꼴 이름 — 늦음 · 빠듯 · 바뀜 · 보류, 그리고 바로가기로 고른 주문(주소 order= · 옛 focus_order= · 알림 · 검색, 설계서 §9-10)의
+   테두리 is-focus(태블릿 줄 home_date_macros.fph_row 와 같은 행 값 home_focus · 같은 꼴). #}
+{% macro _row_class(r) -%}
+{%- set lv = r.pc_late.level if r.pc_late else none -%}
+{% if lv %} is-{{ lv }}{% endif %}{% if r.has_changes %} is-chg{% endif %}{% if r.hold_active %} is-hold{% elif r.revise_block %} is-revise{% endif %}{% if r.home_focus %} is-focus{% endif %}
+{%- endmacro %}
+
+{# 손님과 품목 칸. 도면을 기다리는 주문은 막힌 까닭과 담당을 한 줄 더 쓴다. 실측 전 주문은 작업 시트가 없어 이름이 링크가 아니다. #}
+{% macro _who(r, spec=True, deadline=False, rework=False, cancel=False, chips=False) -%}
+<span class="fpc-who">{% if r.home_pre %}<span class="fpc-nm"><b{{ no_tr() }}>{{ r.customer_name }}</b><small>#{{ r.id }}</small>{{ fph_sep(r) }}</span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id, day=(r.date_group or {}).day or none) }}"><b{{ no_tr() }}>{{ r.customer_name }}</b><small>#{{ r.id }}</small>{{ fph_sep(r) }}</a>{% endif %}<span class="fpc-pr{% if chips and r.fac_items %} is-fac{% endif %}">{% if r.is_as %}<em class="fph-as">AS</em> {% endif %}{% if rework and r.rework_active %}<em class="fph-rwk">수정 제작</em> {% endif %}{% if cancel and r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{% if chips and r.fac_items %}{% for it in r.fac_items %}{{ it.name | no_tr }}{% for l in it.labels %} {{ l | factory_chips }}{% endfor %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ r.v3_product_label | no_tr if r.v3_product_label else '품목 없음' }}{% endif %}{% if spec and r.v3_spec_display %} · {{ r.v3_spec_display | no_tr }}{% endif %}{% if spec and r.v3_material %} · {{ r.v3_material | no_tr }}{% endif %}</span>{% if r.has_changes %}<span class="fpc-cl">{{ r.change_head }}{{ fph_more_btn(r) }}</span>{% if r.change_more %}<span class="fpc-more" data-foms-home-more-list hidden>{% for t in r.change_more %}<span class="fpc-cl">{{ t }}</span>{% endfor %}</span>{% endif %}{% endif %}{% if r.home_pre %}{% if r.dw_people.parts %}<span class="fpc-why">{% for p in r.dw_people.parts %}{% if not loop.first %} · {% endif %}<span>{{ p }}</span>{% endfor %}</span>{% endif %}{% elif r.home_view == 'wait' and r.dw_blocker %}<span class="fpc-why">{{ fph_why(r, deadline) }}</span>{% endif %}</span>
+{%- endmacro %}
+
+{% macro _by(r) -%}
+<span class="fpc-by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ p.label }}</i> {{ p.name | no_tr }}</span>{% endfor %}</span>
+{%- endmacro %}
+
+{# 상태 칸. 도면 목록 창에서 저장한 뒤 서버가 이 조각으로 그 칸만 다시 그린다. 지금 공정에 맡은 사람이 없으면 "조립 미정"처럼 쓴다. #}
+{% macro pc_status(r) -%}
+{%- set _sg = r.stage_none or r.home_stage -%}
+<span class="fpc-st is-{{ 'w' if r.home_view == 'wait' or r.home_stage == '제작 대기' or r.stage_none else ('h' if r.hold_active else ('f' if r.home_view == 'done' or r.home_stage == PRODUCTION_FINISHED_STAGE else 'p')) }}"{% if r.pc_status_tip %} data-tip="{{ r.pc_status_tip }}" tabindex="0" aria-label="{{ _sg }} · {{ r.pc_status_tip }}"{% endif %}><b>{{ _sg }}</b>{% if r.pc_status_sub %}<small>{{ r.pc_status_sub }}</small>{% endif %}</span>
+{%- endmacro %}
+
+{# 공정 칸 둘째 줄의 이름. 긴 이름만 줄이고 뒤의 글은 줄이지 않는다. #}
+{# 완료 칸은 아주 넓은 화면(줄 칸 1,500px 이상)에서만 이름 뒤 날짜(.fpc-s__at, 예전 둘째 줄 "김재단 11/21" 그대로 — 기록 없는 옛 칸은
+   "기록 없음"). 좁은 PC · 태블릿은 날짜 없이 이름만(pc.css). #}
+{% macro _hd(h, s) -%}
+{%- set _day = (s.at_label or '').split(' ')[0] if h.kind == 'done' else '' -%}
+<span class="fpc-s__m{% if h.kind == 'none' %} is-none{% elif h.kind == 'held' and h.old %} is-old{% endif %}"{{ no_tr(h.name and h.kind != 'none' and not h.tail) }}>{% if h.name %}<b>{{ h.name }}</b>{% if h.tail %}<span>{{ h.tail }}</span>{% endif %}{% endif %}{% if h.kind == 'done' and (_day or not h.name) %}<small class="fpc-s__at">{{ _day or '기록 없음' }}</small>{% endif %}</span>
+{%- endmacro %}
+
+{# 공정 칸 넷. 도면이 있으면 누르거나 Enter · Space 로 그 파트의 도면 목록 창을 연다. 도면이 없거나 도면 카드를 읽을 수 없는 사람에게는 글만 보인다. #}
+{% macro pc_steps(r, sheet=True) -%}
+<span class="fpc-steps{% if r.part_holders %} has-hd{% endif %}{% if r.mat %} has-mat{% endif %}" aria-label="공정">{% for s in r.pc_steps %}{% set h = r.part_holders[loop.index0] if r.part_holders else none %}{% set tip = (h.tip if h and h.tip else s.tip) %}<span class="fpc-s{% if s.done %} is-done{% elif s.stopped %} is-stop{% elif s.now %} is-now{% endif %}" data-tip="{{ tip }}" tabindex="0" aria-label="{{ tip }}"{% if sheet and h and h.progress.total_n %} role="button" aria-haspopup="dialog" data-foms-pc-sheet="{{ s.key }}"{% endif %}><span class="fpc-s__lb">{% if s.done %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{% endif %}{{ h.label if h else s.label }}</span>{% if h %}{{ _hd(h, s) }}{% else %}<span class="fpc-s__m">{{ s.cell }}</span>{% endif %}</span>{% endfor %}{% if r.mat %}{{ mat_cell(r) }}{% endif %}</span>
+{%- endmacro %}
+
+{# 줄 하나. 두 공장이 섞인 주문은 도면 칸을 공장마다 한 줄로 쓴다. #}
+{% macro pc_row(r, job=False, sheet=True, rework=False) %}
+<div class="fpc-r{{ _row_class(r) }}" data-foms-home-dayrow="{{ r.id }}"{% if job %} {{ _job_attrs(r) }}{% endif %}>
+  {{ pc_due_cell(r) }}
+  {{ pc_status(r) }}
+  {{ _who(r, rework=rework, cancel=rework, chips=True) }}
+  {{ pc_steps(r, sheet) }}
+  {{ _by(r) }}
+  {% if r.is_as %}<span class="fpc-dw is-as" title="{{ r.drawing_label }}"><span class="fph-as-tx">{{ r.drawing_label }}</span></span>{% else %}<span class="fpc-dw{% if r.fac_dw %} is-split{% endif %}">{% if r.fac_dw %}{% for l in r.fac_dw.lines %}<span class="fph-fac{% if l.me %} is-me{% endif %}">{{ l.label | factory_chips }} {{ l.n }}장{% if l.done %} <b class="is-ok">완료</b>{% endif %}</span>{% endfor %}{% else %}{{ r.drawing_label }}{% endif %}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{# 작은 줄(도면 · 컨펌 기다림 · 제작 완료 · 곧 올 것) = 네 칸(시공일 · 상태 · 손님/품목 · 발주/담당). 시공일 칸은 큰 줄과 같은 자리 · 같은 꼴. #}
+{% macro pc_mini(r, job=False, deadline=False, cancel=False) %}
+<div class="fpc-r fpc-r--mini{{ _row_class(r) }}" data-foms-home-dayrow="{{ r.id }}"{% if job %} {{ _job_attrs(r) }}{% endif %}>
+  {{ pc_due_cell(r) }}
+  {{ pc_status(r) }}
+  {{ _who(r, spec=False, deadline=deadline, cancel=cancel, chips=True) }}
+  {{ _by(r) }}
+</div>
+{% endmacro %}
+
+{# 재시공 · AS 줄. 시공일 · 종류 · 손님과 품목 · 도면과 사유, 네 칸이다. 사람이 적은 사유는 번역하지 않는다. 숫자와 막대에는 넣지 않는다. #}
+{% macro pc_revisit(r, can=False) %}
+<div class="fpc-r fpc-r--mini is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}">
+  {{ pc_due_cell(r) }}
+  <span class="fpc-st"><b>{{ '재시공' if r.home_view == 'remake' else 'AS' }}</b></span>
+  <a class="fpc-who" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><span class="fpc-nm"><b{{ no_tr() }}>{{ r.customer_name }}</b><small>#{{ r.id }}</small>{{ fph_sep(r) }}</span><span class="fpc-pr"{{ no_tr() }}>{{ r.v3_product_label }}</span></a>
+  <span class="fpc-by">{{ fph_rvdw(r) }}{{ fph_rvby(r) }}{% for w in r.why %}<span class="fph-by"{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span>
+  {{ fph_asdone(r, can) }}
+</div>
+{% endmacro %}
+
+{# 상차일 장에 선 지방 주문을 알려 주는 줄. 만들 것이 아니어서 링크도 공정 칸도 없다. #}
+{% macro pc_notice(r) %}
+<div class="fpc-r fpc-r--mini is-notice" data-foms-home-notice="{{ r.id }}"{% if r.notice.who %} data-foms-home-out{% endif %}>
+  {{ pc_due_cell(r) }}
+  {% if r.notice.who %}<span class="fpc-st fpc-st--out"><b{{ no_tr() }}>{{ r.notice.who }}</b></span>{% else %}<span class="fpc-st"><b>{{ r.notice.k }} {{ r.notice.md }}</b>{% if r.notice.sub %}<small>{{ r.notice.sub }}</small>{% endif %}</span>{% endif %}
+  <span class="fpc-who"><span class="fpc-nm"><b{{ no_tr() }}>{{ r.customer_name }}</b><small>#{{ r.id }}</small>{{ fph_sep(r) }}</span><span class="fpc-pr"{{ no_tr() }}>{{ r.v3_product_label }}</span></span>
+</div>
+{% endmacro %}
+
+{# 취소된 주문의 줄. 이름에 줄을 긋고 링크는 두지 않는다. #}
+{% macro pc_cancel(r) %}
+<div class="fpc-r fpc-r--mini is-cancel" data-foms-home-cancel="{{ r.id }}">
+  {{ pc_due_cell(r) }}
+  <span class="fpc-st"><b class="fph-cx">주문 취소</b><small>{% for b in r.cancel_bits %}{% if not loop.first %} · {% endif %}<span>{{ b }}</span>{% endfor %}</small></span>
+  <span class="fpc-who"><span class="fpc-nm"><b{{ no_tr() }}>{{ r.customer_name }}</b><small>#{{ r.id }}</small></span><span class="fpc-pr"{{ no_tr() }}>{{ r.v3_product_label }}</span></span>
+</div>
+{% endmacro %}
+
+{# '내 공정' 줄. 보기 전용이면 완료 칸이 아예 없다. [고치기]를 켜면 태블릿과 같은 단추로 저장한다. #}
+{% macro pc_qrow(r, q, can_act) %}
+<div class="fpc-q{{ _row_class(r) }}{% if can_act %} is-act{% endif %}" data-foms-home-qrow="{{ r.id }}">
+  {{ pc_due_cell(r) }}
+  {{ _who(r) }}
+  <span class="fpc-prev">{% if r.pc_prev %}<i>앞 공정</i> <b>{{ r.pc_prev.head }}</b><br>{{ r.pc_prev.meta | no_tr if r.pc_prev.meta != '기록 없음' else r.pc_prev.meta }}{% endif %}{% if r.hold_active and not can_act %}<span class="fpc-hold">보류{% if r.pc_hold_reason %} · {{ r.pc_hold_reason }}{% endif %}</span>{% elif r.revise_block and not can_act %}<span class="fpc-hold">{{ r.revise_block.text }}</span>{% endif %}</span>
+  {{ _by(r) }}
+  {% if can_act %}{% if r.hold_active %}<span class="fpc-hold">보류{% if r.pc_hold_reason %} · {{ r.pc_hold_reason }}{% endif %}</span>{% elif r.revise_block %}<span class="fpc-hold">{{ r.revise_block.text }}</span>{% elif r.step_block and r.step_block.kind == 'cards' %}<a class="fpc-hold is-cards" href="{{ home_href('parts', q.key, order=r.id) }}" data-foms-step-cards title="{{ r.step_block.why }}">{{ r.step_block.text }}</a>{% elif r.step_block %}<span class="fpc-hold is-{{ r.step_block.kind }}" title="{{ r.step_block.why }}">{{ r.step_block.text | factory_chips }}</span>{% else %}<button type="button" class="fpc-done" data-foms-home-step-done data-order-id="{{ r.id }}" data-step-key="{{ q.key }}"{% if r.step_confirm %} data-foms-sheet-parts="{{ r.step_confirm | tojson | forceescape }}"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{{ q.label }} 완료</button>{% endif %}{% endif %}
+</div>
+{% endmacro %}

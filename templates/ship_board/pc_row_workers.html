@@ -1,0 +1,57 @@
+{# PC 표 한 줄의 시공자 칸. pc_table 의 줄 안에서만 부른다.
+   위쪽 목록은 [이미지 저장]이 읽는 글이고, 아래 단추는 누르면 이름판을 여는 사람 색 덩어리다.
+#}                  {%- set _marks = sep_marks(_sepv) %}
+                  {#- 칸을 품목마다 나누면 종류 배지는 이름 옆에 붙이고, 나머지 표시는 칸 아래 한 줄에 모은다. -#}
+                  {%- set _marks_rest = sep_marks(_sepv, badges=false) if _il_multi else '' %}
+                  <td{% if _wk_main %} data-ship-main-row{% endif %} class="shipment-field-cell shipment-worker-cell{% if _pc %} has-wk-btn{% endif %}{% if _marks and not _il_multi %} has-sep-marks{% endif %}{% if _il_multi %} has-iw{% endif %}" data-col-key="construction_workers" data-label="시공자"
+                    data-worker-bg-color="{{ worker_bg_color }}"
+                    data-worker-text-color="{{ worker_text_color }}"
+                    {%- if _il_multi and _wk_assign %} {{ iw_attrs(_il, r, ((customer or '-') ~ ' · 품목 ' ~ (_il.lines|length) ~ '개')) }}{% endif %}
+                    {%- if _il_multi and _il.split %} data-ship-img-items='{{ _il.img|tojson }}'{% endif %}>
+                    <ul class="shipment-edit-list shipment-workers-list mb-0" data-order-id="{{ r.id }}"
+                      data-field="construction_workers" data-list-key="construction_workers"
+                      data-storage-key="construction_workers" data-datalist-id="datalist-construction-workers"
+                      data-placeholder="시공자">
+                      {% for w in construction_workers %}
+                      <li class="shipment-text-row {% if w %}has-value{% else %}editing{% endif %}">
+                        <span class="shipment-text-view worker-view">{{ w }}</span>
+                        {% if _wk_edit %}
+                        <div class="shipment-text-edit input-group input-group-sm flex-nowrap">
+                          <input type="text" class="form-control form-control-sm shipment-text-input"
+                            data-order-id="{{ r.id }}" data-field="construction_workers" value="{{ w }}"
+                            placeholder="시공자" list="datalist-construction-workers">
+                          <button type="button" class="btn btn-sm btn-outline-secondary shipment-btn-load-saved-text-row"
+                            title="저장된 시공자 불러오기"><i class="fas fa-list"></i></button>
+                          <button type="button" class="btn btn-sm btn-outline-danger btn-remove-shipment-text-row"
+                            title="삭제">&times;</button>
+                        </div>
+                        {% endif %}
+                      </li>
+                      {% endfor %}
+                      {% if _wk_edit %}
+                      <li class="actions-on-hover d-inline-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-outline-success btn-add-shipment-text-row"
+                          data-order-id="{{ r.id }}" title="시공자 추가">+</button>
+                      </li>
+                      {% endif %}
+                    </ul>
+                    {#- 단추 밖에 둔 표시는 [이미지 저장]이 읽고, 카드 모양이 아닌 창에서 보인다. 카드 모양에서는 단추 안의 표시가 보인다. #}
+                    {% if _marks %}<div class="shipment-sep-marks" data-ship-sep-marks>{{ _marks }}</div>{% endif %}
+                    {# 고칠 수 없는 사람에게는 눌리지 않는 단추를 보인다. 단추 글은 [이미지 저장] 그림에 나가지 않는다. #}
+                    {% if _pc and _il_multi %}
+                    {{ iw_stack(_il, _wk_assign, _sepv, '이 품목만 바꾸기') }}
+                    {%- if _marks_rest %}<span class="shipment-wk-marks ship-iw__marks">{{ _marks_rest }}</span>{% endif %}
+                    {% elif _pc %}
+                    {%- set _wk_names = _pc.workers|map(attribute='name')|list %}
+                    {%- set _wk_first = ((erp_items[0].get('product_name') or '')|strip_product_w) if erp_items else ((r.product or '')|strip_product_w) %}
+                    <button type="button" class="shipment-wk-btn foms-tablet-shipgrid__wbtn{% if _pc.blob_top %} is-top{% endif %}{% if _pc.blob_bottom %} is-bottom{% endif %}{% if not _pc.workers %} is-empty{% endif %}"
+                      {% if _wk_assign %}data-ship-worker-cell data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}"
+                      data-units="{{ '%.1f'|format(_pc.units) }}" data-is-as="{{ '1' if _pc.is_as else '0' }}"
+                      data-label="{{ customer or '-' }} · {{ _wk_first or '-' }}" data-workers='{{ _wk_names|tojson }}'{% if _il and _il.per_item and _il.lines|length == 1 and _il.lines[0].ref %} data-item-ref="{{ _il.lines[0].ref }}"{% endif %}
+                      aria-label="시공자 고르기{% if _wk_names %} — 지금 {{ _wk_names|join(', ') }}{% endif %}"{% else %}disabled{% endif %}>
+                      {%- if not _pc.workers %}{% if _wk_assign and not _sep_row %}<span class="foms-tablet-shipgrid__add">＋ 시공자</span>{% endif %}
+                      {%- else %}{% for w in _pc.workers[:2] %}<span class="foms-tablet-shipgrid__who{% if _sepv and w.name in _sepv.unknown_names %} is-unknown{% endif %}" data-ship-color="{{ w.color_index }}">{{ w.name }}{% if loop.last and _pc.workers|length > 2 %} 외 {{ _pc.workers|length - 2 }}{% endif %}</span>{% endfor %}{% endif -%}
+                      {%- if _marks %}<span class="shipment-wk-marks">{{ _marks }}</span>{% endif -%}
+                    </button>
+                    {% endif %}
+                  </td>

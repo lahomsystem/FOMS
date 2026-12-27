@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from db import db_session
+from foms.areas.production_base.service import drawing_item_link as new_link
 from foms.services.production.date_groups import date_groups, group_files
 from foms.services.production.drawing_item_link import item_link_view
 from models import Order
@@ -132,6 +133,30 @@ def test_split_order_screen_carries_items_and_days(client, team, quiet):
     login(client, team.drawer)
     html = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
     assert "js/drawing/drawing-item-link.js" in html and "data-dip-current" in html and U3 in html
+
+
+@pytest.mark.parametrize("case", ["split", "one_day", "switch_off", "shipping_day", "no_date", "canceled", "empty"])
+def test_new_code_shows_the_same_items_and_drawings(client, team, quiet, monkeypatch, case):
+    """새 코드도 묻는 주문에는 같은 제품 · 날짜 · 이어진 도면을, 묻지 않는 주문에는 None 을 준다."""
+    days = {"one_day": ("2026-12-28",) * 3, "no_date": ("2026-12-28", "", "2026-12-30")}.get(case, ("2026-12-28", "2026-12-28", "2026-12-30"))
+    oid = _confirm_order(team, _extra(*days))
+    if case == "switch_off":
+        monkeypatch.setenv(FLAG, "0")
+    order, sd = db_session.get(Order, oid), sd_of(oid)
+    sd["drawing_current_files"][0]["item_uids"] = [U3, "없는-제품", U1]
+    sd["drawing_current_files"] += [None, {"key": " "}]
+    if case == "shipping_day":
+        order.is_regional, order.shipping_scheduled_date = True, "2026-12-27"
+    if case == "canceled":
+        sd["items"][2]["cancel"] = {"at": "2026-12-20T00:00:00"}
+    if case == "empty":
+        sd = {}
+    old, new = item_link_view(order, sd), new_link.item_link_view(order, sd)
+    assert new == old
+    asked = case in ("split", "no_date")
+    assert (old is not None) is asked
+    if asked:
+        assert old["files"][manual_key(oid, "up0")] == [U3, U1]
 
 
 def test_replace_target_picture_is_not_cropped():

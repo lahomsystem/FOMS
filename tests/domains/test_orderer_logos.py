@@ -1,6 +1,7 @@
 """발주사 로고 — 기본 목록 · 판정 순서 · API 권한 · 그림 길 · 업로드 검사 · 도면 마법사 연결."""
 from __future__ import annotations
 
+from tests.support import ship_setup_paths
 import io
 from types import SimpleNamespace
 
@@ -9,7 +10,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.drawing_wizard_defaults import _resolve_logo, build_wizard_defaults
-from foms.services.shipment import orderer_logos as svc
+from tests.support import ship_setup_paths as svc
 from models import SystemSetting, User
 
 API = "/api/erp/orderer-logos"
@@ -33,7 +34,7 @@ class _FakeStorage:
 @pytest.fixture()
 def storage(monkeypatch):
     fake = _FakeStorage()
-    monkeypatch.setattr("foms.api.shipment.orderer_logos.get_storage", lambda: fake)
+    monkeypatch.setattr(*ship_setup_paths.patch_target("get_storage"), lambda: fake)
     db_session.query(SystemSetting).filter_by(setting_key=svc.ORDERER_LOGOS_KEY).delete()
     db_session.commit()
     return fake
@@ -159,5 +160,5 @@ def test_write_requires_shipment_reference_policy(app, storage):
 def test_settings_page_has_orderer_logo_tab(auth_client, storage):
     html = auth_client.get("/erp/shipment-settings").get_data(as_text=True)
     assert "발주사 로고" in html and 'id="orderer-logos-root"' in html
-    assert "js/shipment/orderer-logos.js" in html
+    assert svc.LOGO_SCRIPT in html
     assert "영업 담당자 이름에 이 이름이 들어 있으면 도면에 이 로고가 들어갑니다." in html

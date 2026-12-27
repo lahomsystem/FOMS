@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import time
@@ -172,6 +173,17 @@ def _read() -> Mapping[str, str]:
 def _stored(source: Connection | Session) -> Mapping[str, str]:
     value = source.execute(select(SystemSetting.setting_value).filter_by(setting_key=SETTING_KEY)).scalar()
     return value if isinstance(value, dict) else {}
+
+
+def new_areas_mark() -> str:
+    """지금 요청한 사람에게 새 코드로 가는 구역들의 짧은 표식. 하나도 없으면 빈 글자다.
+
+    스위치를 바꾸기 전에 연 탭인지는 이 값이 달라진 것으로 안다. 어느 구역인지는 드러나지 않는다.
+    """
+    if not has_app_context():
+        return ""
+    areas = sorted(filter(uses_new, current_app.extensions.get(_EXTENSION, {})))
+    return hashlib.sha256(",".join(areas).encode()).hexdigest()[:8] if areas else ""
 
 
 def uses_new_offline(area: str, db: Session) -> bool:

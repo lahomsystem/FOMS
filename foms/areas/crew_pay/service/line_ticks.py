@@ -10,14 +10,13 @@ from foms.areas.crew_pay.service.entries import (
     EntryError,
     NAME_MAX,
     REF_MAX,
-    _CLOSED_MSG,
     _DUP_MSG,
+    _refuse_closed,
     ready_values,
     _text,
     _work_date,
 )
 from foms.areas.crew_pay.service.settings import load_settings_locked
-from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.services.datetime_kst import now_utc_naive
 from models import InstallerPayEntry
 
@@ -103,8 +102,7 @@ def void_tick(db, tick_id: int, *, actor_user_id: int) -> InstallerPayEntry:
     tick = db.query(InstallerPayEntry).filter(InstallerPayEntry.id == int(tick_id)).with_for_update().first()
     if tick is None or tick.kind != KIND_TICK:
         raise EntryError(_NOT_FOUND, 404)
-    if is_month_closed(db, tick.work_date.strftime("%Y-%m")):
-        raise EntryError(_CLOSED_MSG, 409)
+    _refuse_closed(db, tick.work_date)
     if tick.voided_at is not None:
         raise EntryError(_ALREADY_OFF, 409)
     tick.voided_by_user_id, tick.voided_at = int(actor_user_id), now_utc_naive()

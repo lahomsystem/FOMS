@@ -16,19 +16,17 @@ from types import SimpleNamespace
 
 import pytest
 
-import foms.api.erp_action_runners as api_runners
 from db import db_session
 from foms.persistence.graft.models import ErpActionProposal
 from foms.services.ai_staff.registry import SETTINGS_KEY as LEVELS_KEY
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_actions import preview
-from foms.services.erp_actions.lifecycle import propose, reconcile
 from foms.services.erp_actions.runners import RunRequest
 from foms.services.graft_flags import FLAGS
 from foms.services.orders.erp_policy_quests import create_quest_from_template
 from foms.services.orders.order_mutation_policy import policy_id_for_endpoint
 from models import Order, SystemSetting
 from tests.support import graft_char as gc
+from tests.support import order_inbox_paths as paths
 from tests.support.confirm_seed import confirmed_drawing_sd
 from tests.support.graft_switches import switches  # noqa: F401
 
@@ -42,6 +40,9 @@ MEASURE_KW = {"sd_paths": ("schedule", "drawing_transfer_history"),
               "flat": ("measurement_date", "erp_measurement_date", "status", "structured_updated_at")}
 ERP_AUDIT = {"ERP_ACTION_APPROVED": 1, "ERP_ACTION_EXECUTED": 1}
 BLOCKED_AUDIT = {"audit": {"ERP_ACTION_APPROVED": 1, "ERP_ACTION_FAILED": 1}}  # 실행기가 막힘 — 주문 자국 없음
+#: 새 코드를 켜고 돌리면 새 자리의 모듈이다.
+api_runners, preview = paths.api_runners, paths.preview
+propose, reconcile = paths.lifecycle.propose, paths.lifecycle.reconcile
 BODIES = ("approve_quest_from_payload", "assign_draftsman_from_payload", "update_order_field_from_payload")
 
 
@@ -204,15 +205,14 @@ def test_방문_옮기기_실측_실행기는_지금_길과_같은_자국을_남
     assert out.alimtalk == [a, b]  # 커밋 뒤 자동 알림톡 시도도 같다(가짜)
 
 
-@pytest.mark.parametrize("module, name", [("foms.api.orders.field_update", "log_access"),
-                                          ("foms.api.orders.field_update", "record_field_changes")])
-def test_대조군_실행기_쪽_옆_효과_하나를_빼면_같음_견주기가_빨개진다(client, out, switches, monkeypatch, module, name):
+@pytest.mark.parametrize("name", ["log_access", "record_field_changes"])
+def test_대조군_실행기_쪽_옆_효과_하나를_빼면_같음_견주기가_빨개진다(client, out, switches, monkeypatch, name):
     gc.login_as(client, gc.make_user("cr-sales", team="SALES"))
     a, b = _measure(D1), _measure(D1)
     route = _run(a, lambda: client.post("/api/update_order_field",
                                         json={"order_id": a, "field": "measurement_date", "value": D2}), MEASURE_KW)
     pid, base = _propose(b, "move_measurement", {"date": D2}, agent="agent:cs")
-    monkeypatch.setattr(module + "." + name, lambda *args, **kwargs: 0)
+    monkeypatch.setattr(paths.field_record, name, lambda *args, **kwargs: 0)
     runner = _run(b, lambda: _approve(client, pid, base), MEASURE_KW)
     _executed(runner[0])
     with pytest.raises(AssertionError):

@@ -10,8 +10,8 @@ import datetime
 from db import db_session
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
-from foms.services.orders import calendar_company_load as ccl
-from foms.services.orders import dashboard_control_tower as tower
+from tests.support import board_paths as ccl
+from tests.support import board_paths as tower
 from tests.domains.test_separate_install_calendars_1203 import _empty_separate_box
 from tests.domains.test_shipment_separate_install_counts import _cache_on, _d, _item, _order, _seed
 from tests.security.test_freelancer_lists import _designate, _named_user
@@ -94,7 +94,7 @@ def test_two_freelancers_same_month_compute_once(app, monkeypatch) -> None:
         calls.append((first, last))
         return real(db, first, last, settings)
 
-    monkeypatch.setattr(ccl, "remaining_units_by_day", _counting)
+    monkeypatch.setattr(*ccl.patch_target("remaining_units_by_day"), _counting)
     users = []
     for name, match in (("가짜프리하나", "가짜맞춤하나"), ("가짜프리둘", "가짜맞춤둘")):
         user = _named_user("STAFF", "SALES", name)

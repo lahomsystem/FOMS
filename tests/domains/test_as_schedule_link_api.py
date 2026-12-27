@@ -13,12 +13,8 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from models import Order
 from functools import partial
-from foms.services.orders.as_cycle_service import (
-    project_current_as_cycle,
-    register_as_cycle,
-    schedule_as_cycle,
-)
 from tests.support.users import create_user
+from tests.support.as_visits_paths import project_current_as_cycle, register_as_cycle, schedule_as_cycle
 
 _TODAY = date.today().strftime("%Y-%m-%d")
 _H64 = "a" * 64

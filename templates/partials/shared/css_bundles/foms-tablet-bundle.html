@@ -6,7 +6,7 @@
     둔다. 이 묶음이 그 파일을 싣는 것이 곧 표식을 켜는 것이다. -#}
 <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-landscape.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-tablet-side-sheet.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-measurement.css') }}">
+<link rel="stylesheet" href="{% if area_is_new('measure_form') %}{{ asset_url('dist/measure-form.css') }}{% else %}{{ asset_url('css/foundation/foms-tablet-measurement.css') }}{% endif %}">
 <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-production-kanban.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-completion-grid.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-drawing-gallery.css') }}">

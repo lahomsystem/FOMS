@@ -69,7 +69,7 @@ class IssuesScreen {
     this.month = month;
     this.box.hidden = !this.isOpen;
     if (!this.isOpen) return;
-    if (!canWrite(this.tab) || !this.tab.urls.issues) {
+    if (!canWrite(this.tab, null) || !this.tab.urls.issues) {
       this.draw(0, lead(data?.closed ? '마감한 달이라 여기서는 고칠 수 없습니다. 고치려면 먼저 마감을 풀어 주세요.' : '달 자료를 읽은 뒤에 볼 수 있습니다.'));
       return;
     }

@@ -12,12 +12,19 @@ import json
 
 import pytest
 
-import foms.services.notices.push as notice_push
 from db import db_session
 from foms.api.notifications import _resolve_notification_deep_link
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.notices.push import dispatch_notice_push, sweep_due_notice_pushes
-from foms.services.notices.service import ack_notice, create_notice, delete_notice, mark_read, update_notice
+from tests.support.notice_board_paths import (
+    ack_notice,
+    create_notice,
+    delete_notice,
+    dispatch_notice_push,
+    mark_read,
+    patch_target,
+    sweep_due_notice_pushes,
+    update_notice,
+)
 from foms.services.notifications import push_sender
 from foms.services.notifications.notice_push import FOMS_NOTICE_TYPE
 from models import (
@@ -67,7 +74,7 @@ def _u(people, key: str) -> User:
 @pytest.fixture
 def enqueued(monkeypatch):
     calls: list[int] = []
-    monkeypatch.setattr(notice_push, "enqueue_push_for_notification",
+    monkeypatch.setattr(*patch_target("enqueue_push_for_notification"),
                         lambda nid, db=None: calls.append(int(nid)) or {"enqueued": True, "reason": None})
     return calls
 
@@ -75,7 +82,7 @@ def enqueued(monkeypatch):
 @pytest.fixture
 def sent_now(monkeypatch):
     calls: list[int] = []
-    monkeypatch.setattr(notice_push, "send_push_for_notification",
+    monkeypatch.setattr(*patch_target("send_push_for_notification"),
                         lambda nid, db=None, **_kw: calls.append(int(nid)) or {"sent": 1})
     return calls
 

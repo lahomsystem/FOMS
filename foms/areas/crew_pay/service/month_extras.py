@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.service.classify import price_version
+from foms.areas.crew_pay.service.entry_inputs import split_info
 from foms.areas.crew_pay.service.manual_lines import day_manuals, manual_money
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.pending import pending_by_day, pending_dicts
@@ -75,7 +76,8 @@ def entry_meta(entries: Iterable[Any], names: Mapping[int, str], settings: Mappi
         day = e.work_date.isoformat() if e.work_date else ""
         out[int(e.id)] = {"reason": e.reason or "", "created_by": names.get(int(e.id), ""),
                           "created_at": format_datetime_kst(e.created_at, "%Y-%m-%d %H:%M") or "",
-                          "label": _label(settings, day, e.extra_key), "qty": _qty(e.qty)}
+                          "label": _label(settings, day, e.extra_key), "qty": _qty(e.qty),
+                          "extra_key": e.extra_key, "split": split_info(e)}
     return out
 
 
@@ -126,7 +128,8 @@ def _with_totals(d: Mapping[str, Any]) -> dict[str, Any]:
 def _with_records(d: Mapping[str, Any], meta: EntryMeta) -> dict[str, Any]:
     def extra(x: Mapping[str, Any]) -> dict[str, Any]:
         m = meta.get(x.get("entry_id")) or {}
-        return {**x, "label": m.get("label", ""), "qty": m.get("qty"), "reason": m.get("reason", ""), "created_by": m.get("created_by", ""),
+        return {**x, "label": m.get("label", ""), "qty": m.get("qty"), "extra_key": m.get("extra_key"),
+                "split": m.get("split"), "reason": m.get("reason", ""), "created_by": m.get("created_by", ""),
                 "created_at": m.get("created_at", "")}
 
     def line(ln: Mapping[str, Any]) -> dict[str, Any]:

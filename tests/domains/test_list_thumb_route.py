@@ -20,16 +20,15 @@ import pytest
 from PIL import Image
 from sqlalchemy import text
 
-import foms.api.files.routes as file_routes
-import foms.services.files.list_thumb_schedule as schedule_mod
 import foms.services.jobs.queue as queue_mod
-import foms.services.storage_delete_handler as handler_mod
 from db import db_session
 from foms.api.files import build_file_thumb_url
-from foms.services.files import list_thumb as lt
 from foms.services.jobs import tasks
 from models import Order, OrderAttachment, User
+from tests.support import files_paths as lt
 from tests.support.client_helpers import client_for_user_or_anon as _client
+from tests.support.files_paths import file_routes, list_thumb_schedule as schedule_mod, patch_target
+from tests.support.files_paths import storage_delete_handler as handler_mod
 
 _counter = itertools.count(1)
 _R2 = "https://account.r2.cloudflarestorage.com/"
@@ -92,7 +91,7 @@ class _FakeQueue:
 
 @pytest.fixture(autouse=True)
 def _reset_backoff(monkeypatch):
-    monkeypatch.setattr(schedule_mod, "_enqueue_backoff_until", 0.0)
+    monkeypatch.setattr(*lt.pause_target(schedule_mod), 0.0)
 
 
 @pytest.fixture
@@ -112,7 +111,7 @@ def queue(monkeypatch):
 @pytest.fixture
 def audit_calls(monkeypatch):
     calls: list[tuple] = []
-    monkeypatch.setattr(file_routes, "_record_file_access", lambda *a, **k: calls.append((a, k)))
+    monkeypatch.setattr(*patch_target("record_file_access"), lambda *a, **k: calls.append((a, k)))
     monkeypatch.setattr(file_routes.audit_writer, "record_file_access", lambda *a, **k: calls.append((a, k)))
     return calls
 
@@ -160,7 +159,7 @@ def test_url_builders_agree_with_route(app):
 
 
 def test_pixel_cap_matches_share_sheet_precedent():
-    from foms.api import share
+    from tests.support import share_paths as share
 
     assert lt.LIST_THUMB_MAX_PIXELS == share._SHEET_MAX_PIXELS
 
@@ -199,7 +198,7 @@ def test_missing_thumb_redirects_original_and_enqueues_once(app, r2, queue, audi
 
 def test_missing_thumb_without_queue_still_redirects_and_never_renders_in_web(app, r2, monkeypatch):
     monkeypatch.setattr(queue_mod, "get_rq_queue", lambda: None)
-    monkeypatch.setattr(lt, "render_white_jpeg_thumb",
+    monkeypatch.setattr(*patch_target("render_white_jpeg_thumb"),
                         lambda *a, **k: pytest.fail("web 이 그림을 줄였다"))
     order = _order()
     key = f"orders/{order.id}/drawing/c.jpg"
@@ -221,7 +220,7 @@ def test_enqueue_failure_releases_lock_and_backs_off(app, monkeypatch):
     key = "orders/1/drawing/d.png"
     assert schedule_mod.schedule_list_thumb(key) is False
     assert broken.connection.store == {}  # 못 넣었으면 자물쇠를 푼다
-    assert schedule_mod._enqueue_backoff_until > 0  # 잠깐 다시 시도하지 않는다
+    assert getattr(*lt.pause_target(schedule_mod)) > 0  # 잠깐 다시 시도하지 않는다
 
 
 @pytest.mark.parametrize("name", ["plan.pdf", "clip.mp4", "sthumb320_a.png.jpg"])

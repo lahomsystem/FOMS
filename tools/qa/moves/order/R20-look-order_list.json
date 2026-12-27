@@ -1,0 +1,61 @@
+{
+  "moves": {
+    "templates/order_list/index.html": {
+      "about": "주문 목록 화면의 틀.",
+      "from": [
+        "templates/orders/index.html"
+      ]
+    },
+    "templates/order_list/toolbar.html": {
+      "about": "표 위의 한꺼번에 바꾸기와 검색 막대.",
+      "from": [
+        "templates/orders/index.html:650-699"
+      ]
+    },
+    "templates/order_list/table_head.html": {
+      "about": "표의 머리 줄과 열마다 거르는 줄.",
+      "from": [
+        "templates/orders/index.html:706-825"
+      ]
+    },
+    "templates/order_list/order_row.html": {
+      "about": "주문 표의 한 줄. 좁은 화면에서는 카드가 된다.",
+      "from": [
+        "templates/orders/index.html:829-1108"
+      ]
+    },
+    "templates/order_list/options_cell.html": {
+      "about": "주문 줄의 옵션 칸.",
+      "from": [
+        "templates/orders/index.html:899-1062"
+      ]
+    },
+    "frontend/order_list/page/toolbar.css": {
+      "about": "목록 위 네이버 띠 · 머리 · 도구바 · 검색의 모양.",
+      "from": [
+        "static/css/foundation/erp-pro/08-order-list-page.css:14-147",
+        "static/css/foundation/erp-pro/08-order-list-page.css:474-538"
+      ]
+    },
+    "frontend/order_list/page/table.css": {
+      "about": "표 상자 · 머리 줄 · 거르기 줄 · 주문 줄 · 배지의 모양.",
+      "from": [
+        "static/css/foundation/erp-pro/08-order-list-page.css:148-339",
+        "static/css/foundation/erp-pro/08-order-list-page.css:539-545"
+      ]
+    },
+    "frontend/order_list/page/columns.css": {
+      "about": "열 너비 · 고객명 · 라홈 표시 · 작업 칸의 모양.",
+      "from": [
+        "static/css/foundation/erp-pro/08-order-list-page.css:6-13",
+        "static/css/foundation/erp-pro/08-order-list-page.css:340-462"
+      ]
+    },
+    "frontend/order_list/page/long-text.css": {
+      "about": "길게 적힌 옵션과 비고를 줄이고 펼치는 모양.",
+      "from": [
+        "static/css/foundation/erp-pro/08-order-list-page.css:463-473"
+      ]
+    }
+  }
+}

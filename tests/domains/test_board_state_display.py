@@ -6,14 +6,14 @@ from flask import template_rendered
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services import construction_dashboard_display
+from tests.support import construction_home_paths
 from foms.services.erp_display import get_today_kst
 from foms.services.orders import board_state_display
 from foms.services.orders.board_state_display import (
     build_board_state,
     production_run_ids_for,
 )
-from foms.services.orders.dashboard_dto import build_orders_row_dtos
+from tests.support.board_paths import build_orders_row_dtos
 from foms.services.production_dashboard_display import _production_stage_label_from_stage
 from foms.services.production_read_model import _kpi_stage_label_from_erp_stage
 from models import Order, ProductionRun, User
@@ -175,7 +175,7 @@ def test_construction_stage_skips_malformed_history():
 # ③ 위치 고정 계약
 def test_construction_stage_rule_lives_in_board_state_module():
     assert (
-        construction_dashboard_display._display_stage_for_order
+        construction_home_paths._display_stage_for_order
         is board_state_display.construction_display_stage
     )
 
@@ -247,7 +247,7 @@ def test_mobile_detail_row_shows_in_production_label(app):
         captured: list[dict] = []
 
         def _capture(sender, template, context, **extra):
-            if template.name == "orders/mobile_order_detail.html":
+            if template.name in ("orders/mobile_order_detail.html", "order_detail/mobile_order_detail.html"):
                 captured.append(context["order"])
 
         template_rendered.connect(_capture, app)

@@ -1,0 +1,45 @@
+{# 고객이 보는 계약서 화면. 직원이 보는 '고객이 본 기록'도 이 화면이다.
+   로그인 없이 열린다. 그리는 값은 넘겨받은 스냅샷(snap)뿐이고 여기서 주문을 다시 읽지 않는다.
+   보여 줘도 되는 칸은 스냅샷을 만드는 쪽이 이미 골라 두었다.
+
+   본문(계약서 문서)은 ERP 견적서 탭과 같은 구성이다 — `share/partials/contract_body.html`.
+   저장 수단은 PNG 이미지(html2canvas lazy-load)이고 인쇄는 PC 보조다. 조작 스크립트는
+   전부 `frontend/share/contract-page.ts` 로, 이 페이지에 인라인 script 는 두지 않는다. #}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>계약서 확인</title>
+  <link rel="stylesheet" href="{{ asset_url('dist/share-page.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('dist/share-contract.css') }}">
+</head>
+<body class="foms-share-view foms-share-est">
+  {# 직원용 열람 기록 재현. 고객 경로는 history_meta 를 넘기지 않으므로
+     아래 두 분기 모두 고객 화면에서는 존재하지 않는다(파셜 단독 렌더 규약 유지). #}
+  {% if history_meta is defined and history_meta %}
+  <div class="foms-share-hist" role="note">
+    <strong class="foms-share-hist__title">고객이 본 계약서 기록</strong>
+    <span class="foms-share-hist__meta">
+      최초 열람 {{ history_meta.viewed_at }}
+      {%- if history_meta.view_count and history_meta.view_count > 1 %} · 같은 내용 {{ history_meta.view_count }}회 열람(마지막 {{ history_meta.last_viewed_at }}){% endif %}
+      {%- if history_meta.source == 'stored' %} · 발급 시점 저장본{% endif %}
+    </span>
+    <span class="foms-share-hist__note">이 화면은 그때 저장된 내용이며 지금 주문 값과 다를 수 있습니다.</span>
+  </div>
+  {% endif %}
+  <header class="foms-share-view__header">
+    <h1 class="foms-share-view__title">계약서</h1>
+    {% if history_meta is defined and history_meta %}
+    <p class="foms-share-view__hint">{{ snap.issued_date }} 기준으로 고객에게 표시된 계약 내용입니다.</p>
+    {% else %}
+    <p class="foms-share-view__hint">{{ snap.issued_date }} 기준 계약 내용입니다. 변경되면 이 화면에도 반영됩니다.</p>
+    {% endif %}
+  </header>
+  <main class="foms-share-view__main">
+    {% include 'share/partials/contract_body.html' %}
+  </main>
+  <script src="{{ asset_url('dist/share-contract.js') }}" defer></script>
+</body>
+</html>

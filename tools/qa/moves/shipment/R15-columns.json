@@ -1,0 +1,23 @@
+{
+  "moves": {
+    "frontend/ship_board/board/column-widths.ts": {
+      "about": "표의 칸 너비. 직원이 바꾼 너비는 이 브라우저에 기억해 둔다.",
+      "from": [
+        "static/js/shipment/dashboard-columns.js:SHIPMENT_COLUMN_SCHEMA as COLUMNS",
+        "static/js/shipment/dashboard-columns.js:STORAGE_KEY as STORAGE",
+        "static/js/shipment/dashboard-columns.js:loadSavedWidths as savedWidths",
+        "static/js/shipment/dashboard-columns.js:saveWidths as rememberWidths",
+        "static/js/shipment/dashboard-columns.js:clearSavedWidths as forgetWidths",
+        "static/js/shipment/dashboard-columns.js:applyWidthsToCols as applyWidths"
+      ]
+    },
+    "frontend/ship_board/board/columns.ts": {
+      "about": "표 머리의 가장자리를 끌어 칸 너비를 바꾸고 기억한다.",
+      "from": [
+        "static/js/shipment/dashboard-columns.js:bindResizeHandles as wireHandles",
+        "static/js/shipment/dashboard-columns.js:onHandleMouseDown as drag",
+        "static/js/shipment/dashboard-columns.js:init as setUp"
+      ]
+    }
+  }
+}

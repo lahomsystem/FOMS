@@ -1,0 +1,25 @@
+{% extends "orders/layout.html" %}
+
+{% block styles %}
+{% if flag_inline %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
+{% endif %}
+<link rel="stylesheet" href="{{ asset_url('dist/order-edit-page.css') }}">
+{% endblock %}
+{% block content %}
+{% if erp_mobile_v2_enabled %}
+{# 새 휴대폰 화면을 쓰는 직원에게는 앱 머리줄과 아래 단추 줄을 함께 보여 준다. 넓은 화면(992px 이상)에서는 CSS 가 감춘다. #}
+<div class="container-fluid erp-pro erp-mobile-shell foms-detail-page-wrap" data-erp-mobile-v2="true">
+  {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% include "order_edit/edit_order_body.html" %}
+</div>
+{% else %}
+{% include "order_edit/edit_order_body.html" %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% include "order_edit/erp_order_js.html" %}
+{# 온전한 주문 고치기 화면에만 두는 표시. 예전 주문서 · 견적 매칭 · 탭 열기 · 도면 스크립트(frontend/order_edit/page)가 이것을 보고 움직인다. #}
+<div id="edit-order-page" class="d-none" data-measurement-time="{{ order.measurement_time }}"></div>
+{% endblock %}

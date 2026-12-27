@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from foms.services.orders.as_assignees import build_history_line
 from tests.domains.test_as_cancel import _login, _order, _register, _reload
+from tests.support.as_visits_paths import build_history_line
 
 _ROOT = Path(__file__).resolve().parents[2]
 

@@ -163,6 +163,9 @@ def whole_run(monkeypatch: pytest.MonkeyPatch, module: ModuleType, cap: str) -> 
 @pytest.mark.parametrize(("cap", "status"), [("100", old_base.DONE), ("5", old_base.CAP_STOPPED), ("0", "skipped")])
 def test_a_whole_run_is_the_same_in_both_places(app: Any, monkeypatch: pytest.MonkeyPatch, cap: str, status: str) -> None:
     share_imports(monkeypatch, old_run, new_run)
+    # 보내는 글에 물은 때가 시:분까지 들어간다. 두 번 심는 사이에 분이 바뀌면 달라 보이므로 같은 때로 심는다.
+    asked_at = ev.now_utc_naive()
+    monkeypatch.setattr(ev, "now_utc_naive", lambda: asked_at)
     monkeypatch.setattr(brain_prompt, "worst_case_cost", lambda _params: Decimal("3"))
     real = brain_prompt.usage_cost
     monkeypatch.setattr(brain_prompt, "usage_cost", lambda response, model: (real(response, model=model)[0], Decimal("1")))

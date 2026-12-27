@@ -18,6 +18,7 @@ from db import db_session
 from models import Order, OrderEvent, SecurityLog
 from tests.support.session_login import login_new_user
 from tests.support.order_seed_helpers import make_erp_order_id as _make_erp
+from tests.support import order_stage_paths
 
 _login = partial(login_new_user, name_suffix="")
 
@@ -63,15 +64,12 @@ def _status_audit_logs(order_id: int) -> list:
 
 def test_일괄_강제_완료는_한_건이_실패하면_앞_건도_커밋되지_않는다(client, monkeypatch):
     """음성 대조군 — 부분 성공을 보고하지 않는다(전건 롤백 + 오류 응답)."""
-    from flask import jsonify
-
-    from foms.api.orders import status as status_module
-
     _login(client, "ov_bulk_cs_fail")
     first = _make_erp(status="CS", stage="CS")
     second = _make_erp(status="CS", stage="CS")
 
-    real_complete = status_module.complete_order_as_cs
+    target = order_stage_paths.patch_target("complete_order_as_cs")
+    real_complete = getattr(*target)
     calls = {"n": 0}
 
     def _flaky(db, order, **kwargs):
@@ -80,10 +78,10 @@ def test_일괄_강제_완료는_한_건이_실패하면_앞_건도_커밋되지
         if calls["n"] == 1:
             return real_complete(db, order, **kwargs)
         db.rollback()
-        return jsonify({"success": False, "code": "INVALID_STAGE",
+        return order_stage_paths.refusal_body({"success": False, "code": "INVALID_STAGE",
                         "message": "두 번째 건은 전이가 거부됐다"}), 409
 
-    monkeypatch.setattr(status_module, "complete_order_as_cs", _flaky)
+    monkeypatch.setattr(*target, _flaky)
 
     resp = client.post(
         "/api/bulk_update_order_status",

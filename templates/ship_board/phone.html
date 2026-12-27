@@ -1,0 +1,18 @@
+{#- 휴대폰 출고 화면의 틀. ship_phone.mode 에 따라 내 주문 2주 일정 · 하루 출고표 · 찾은 결과를 보인다.
+    줄을 누르면 세부 창이 아래에서 올라온다(frontend/ship_board/phone/). -#}
+{%- set _sp = ship_phone -%}
+<section class="foms-shell-body foms-mobile-v2-dashboard erp-shipment-mobile-v2 ship-ph{% if _sp.mode == 'search' %} is-search{% endif %}"{% if not wide_viewport_surfaces %} x-ignore{% endif %} aria-label="출고 모바일 대시보드" data-ship-people='{{ (_sp.people or [])|tojson }}' data-ship-can-assign="{{ 'true' if (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) else 'false' }}" data-ship-ph>
+  {#- 기다리는 휴무 신청이 있으면 휴무 스크립트가 건수를 적고 보인다. -#}
+  {% if _dayoff_admin|default(false) %}<button type="button" class="fdo-next" data-fdo-admin-bar hidden><b>휴무 신청</b><span>기다리는 신청 <span data-fdo-admin-count>0</span>건</span>›</button>{% endif %}
+  {% include 'ship_board/phone_head.html' %}
+  {% if _sp.item_factory %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}"><link rel="stylesheet" href="{{ asset_url('dist/ship-board-load.css') }}">{% endif %}
+  {% if _sp.mode == 'search' %}{% include 'ship_board/phone_search.html' %}{% elif _sp.mode == 'mine' %}{% include 'ship_board/phone_mine.html' %}{% else %}{% include 'ship_board/phone_day.html' %}{% endif %}
+  {#- 세부 창과 그 뒤를 덮는 막. 막을 누르면 닫힌다. -#}
+  <div class="ship-ph-dim" data-ship-ph-close aria-hidden="true"></div>
+  <section class="ship-ph-drw" role="dialog" aria-modal="true" aria-label="출고 세부" aria-hidden="true" data-ship-ph-drawer>
+    <div class="ship-ph-drw__grab" aria-hidden="true"></div>
+    <div class="ship-ph-drw__body" data-ship-ph-body></div>
+  </section>
+  {% include 'shipment/partials/packing_sheet.html' %}{% if _sp.packing_split %}{% include 'shipment/partials/packing_factory_assets.html' %}{% endif %}
+  {% if can_edit_shipment|default(false) %}{% include 'ship_board/phone_edit.html' %}{% endif %}
+</section>

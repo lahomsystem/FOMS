@@ -1,0 +1,138 @@
+{
+  "static/js/shipment/shipment-dashboard.js:loadSavedList": {
+    "why": "기억한 값을 읽다 틀리면 빈 목록으로 보는 것은 같고, 조용히 넘기던 자리에 기록을 남긴다",
+    "test": "tests/frontend/ship_board/board/rows.test.ts::설정과 기억한 값을 합쳐 채우고 시공자는 횟수를 붙인다"
+  },
+  "static/js/shipment/shipment-dashboard.js:saveToList": {
+    "why": "같은 값을 앞으로 옮기고 스무 개만 남기는 것은 같고, 조용히 넘기던 실패를 기록한다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::설정의 값이 앞에 나오고 기억은 스무 개까지 한다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getMergedList": {
+    "why": "설정의 값을 글로 바꾸는 일을 따로 떼고, 겹치는 값은 Set 으로 뺐다. 설정이 앞에 오는 것은 같다",
+    "test": "tests/frontend/ship_board/board/rows.test.ts::설정과 기억한 값을 합쳐 채우고 시공자는 횟수를 붙인다"
+  },
+  "static/js/shipment/shipment-dashboard.js:normalizeWorkerName": {
+    "why": "빈 값을 다루는 자리를 줄였다. 띄어쓰기를 다듬어 견주는 것은 같다",
+    "test": "tests/frontend/ship_board/board/rows.test.ts::설정과 기억한 값을 합쳐 채우고 시공자는 횟수를 붙인다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getAssignedWorkerCountMap": {
+    "why": "for 문을 줄이고 Map 에 센다. 화면에 있는 시공자 칸을 세는 것은 같다",
+    "test": "tests/frontend/ship_board/board/rows.test.ts::설정과 기억한 값을 합쳐 채우고 시공자는 횟수를 붙인다"
+  },
+  "static/js/shipment/shipment-dashboard.js:fillDatalist": {
+    "why": "고를 값마다 option 을 만들어 넣는 것은 같고, 시공자 횟수를 세는 자리만 옮겼다",
+    "test": "tests/frontend/ship_board/board/rows.test.ts::설정과 기억한 값을 합쳐 채우고 시공자는 횟수를 붙인다"
+  },
+  "static/js/shipment/shipment-dashboard.js:showSavedDropdown": {
+    "why": "창 하나를 만들고 자리를 잡고 닫는 일을 함수로 나눴다. 뜨는 자리와 닫히는 때는 같다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::누르기 시작할 때 열고, 고르면 그 값을 저장한다"
+  },
+  "static/js/shipment/shipment-dashboard.js:runQueuedShipmentSave": {
+    "why": "창에 두던 줄을 모듈 안으로 옮겼다. 저장한 뒤 화면의 data-key 에 값을 적던 줄은 그런 요소가 어느 틀에도 없어 뺐다",
+    "test": "tests/frontend/ship_board/board/saves.test.ts::저장이 도는 동안 또 고치면 끝난 뒤 마지막 값만 보낸다"
+  },
+  "static/js/shipment/shipment-dashboard.js:saveShipmentField": {
+    "why": "줄마다 저장하는 함수를 만들어 돌려준다. 앞의 저장이 끝난 뒤 마지막 값만 보내는 것은 같다",
+    "test": "tests/frontend/ship_board/board/saves.test.ts::저장이 도는 동안 또 고치면 끝난 뒤 마지막 값만 보낸다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getShipmentSaveQueueKey": {
+    "why": "saveCell 안에서 주문과 칸 이름을 바로 이어 쓴다",
+    "test": "tests/frontend/ship_board/board/saves.test.ts::저장이 도는 동안 또 고치면 끝난 뒤 마지막 값만 보낸다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getFirstWorkerFromRow": {
+    "why": "입력 칸이 있으면 입력 칸에서, 없으면 보이는 글에서 고르는 것을 한 줄로 이었다",
+    "test": "tests/frontend/ship_board/board/rows.test.ts::보기만 하는 표는 적힌 글로 세운다"
+  },
+  "static/js/shipment/shipment-dashboard.js:isPcCardTable": {
+    "why": "조건을 한 줄로 이었다. 서버가 차례를 정한 카드 모양에서만 참인 것은 같다",
+    "test": "tests/frontend/ship_board/board/rows.test.ts::카드 모양이 켜지면(%s) 서버가 정한 차례와 색을 둔다"
+  },
+  "static/js/shipment/shipment-dashboard.js:applyShipmentWorkerSortAndColors": {
+    "why": "묶음 머리 끼우기 · 줄 옮기기 · 색 칠하기를 함수로 나눴다. 차례는 이미 있는 compareRowKeys 로 정한다",
+    "test": "tests/frontend/ship_board/board/rows.test.ts::시공자끼리 모아 세우고 묶음 머리와 색을 붙인다"
+  },
+  "static/js/shipment/shipment-dashboard.js:applyInitialWorkerCellColorsFromData": {
+    "why": "서버가 적어 둔 색을 칠하는 줄을 for of 로 줄였다",
+    "test": "tests/frontend/ship_board/board/rows.test.ts::카드 모양이 켜지면(%s) 서버가 정한 차례와 색을 둔다"
+  },
+  "static/js/shipment/shipment-dashboard.js:isShipmentSingleValueList": {
+    "why": "목록이 없을 때를 살피던 것을 뺐다. 부르는 곳마다 목록이 있다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::비우면 시간 칸은 빈 자리로, 이름 칸은 입력 칸으로 남는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:shipmentTimeTone": {
+    "why": "오전 · 오후 글을 먼저 보고 숫자를 보는 차례는 같고, 조건을 줄였다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::시간 %s 의 색은 \"%s\" 다"
+  },
+  "static/js/shipment/shipment-dashboard.js:syncShipmentTextRowState": {
+    "why": "class 를 더하고 빼던 갈래를 toggle 로 바꿨다. 목록과 입력 칸은 부르는 쪽이 넘긴다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::비우면 시간 칸은 빈 자리로, 이름 칸은 입력 칸으로 남는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:buildShipmentTextRow": {
+    "why": "언제나 빈 줄만 만들던 함수라 값 자리를 뺐다. 글 이어 붙이기 대신 html 로 써서 적는 글을 저절로 막는다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::줄을 더하고 적고 지운다"
+  },
+  "static/js/shipment/shipment-dashboard.js:saveShipmentEditList": {
+    "why": "값을 모으는 일과 보내는 일을 이어 적었다. 시공자를 고치면 횟수와 줄 차례를 다시 정하는 것은 같다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::줄을 더하고 적고 지운다"
+  },
+  "static/js/shipment/shipment-dashboard.js:saveShipmentEditRowValue": {
+    "why": "보이는 글을 고치고 돌려받은 값을 기억한 뒤 저장한다. 하는 차례는 같다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::글을 누르면 입력 칸이 열리고 떠나면 저장한다"
+  },
+  "static/js/shipment/shipment-dashboard.js:openShipmentSavedDropdownForLoadBtn": {
+    "why": "목록 · 줄 · 입력 칸을 찾는 일을 placeOf 로 모았다. 같은 단추로 열려 있으면 그대로 두는 것은 같다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::누르기 시작할 때 열고, 고르면 그 값을 저장한다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getShipmentEditList": {
+    "why": "placeOf 로 모았다. 주문과 칸 이름이 적힌 목록만 고르는 것은 같다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::줄을 더하고 적고 지운다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getShipmentEditOrderId": {
+    "why": "목록에 적힌 주문 번호를 그 자리에서 읽는다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::줄을 더하고 적고 지운다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getShipmentEditField": {
+    "why": "목록에 적힌 칸 이름을 그 자리에서 읽는다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::줄을 더하고 적고 지운다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getShipmentEditStorageKey": {
+    "why": "목록에 적힌 이름을 그 자리에서 읽는다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::글을 누르면 입력 칸이 열리고 떠나면 저장한다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getShipmentEditListKey": {
+    "why": "목록에 적힌 이름을 그 자리에서 읽는다. 이름이 없을 때 칸 이름으로 대신하던 것은 모든 틀에 이름이 있어 뺐다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::누르기 시작할 때 열고, 고르면 그 값을 저장한다"
+  },
+  "static/js/shipment/shipment-dashboard.js:trimShipmentEditValue": {
+    "why": "trim 을 바로 부른다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::글을 누르면 입력 칸이 열리고 떠나면 저장한다"
+  },
+  "static/js/shipment/shipment-dashboard.js:escapeShipmentEditHtml": {
+    "why": "html 이 저절로 바꿔 적으니 따로 두지 않는다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::목록에 적힌 자리 표시 글을 새 줄에도 쓰고, 고르는 목록이 없으면 잇지 않는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getShipmentEditViewClass": {
+    "why": "칸 이름마다 class 를 적은 짧은 표로 바꿨다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::줄을 더하고 적고 지운다"
+  },
+  "static/js/shipment/shipment-dashboard.js:collectSiteExtra": {
+    "why": "saveAll 안으로 옮겼다. 빈 줄을 빼고 글과 색을 모으는 것은 같다",
+    "test": "tests/frontend/ship_board/board/extras.test.ts::서버가 그린 줄을 고치고 색을 바꾼다"
+  },
+  "static/js/shipment/shipment-dashboard.js:saveSiteExtraFromUl": {
+    "why": "줄을 모으는 일과 보내는 일을 한 함수로 이었다",
+    "test": "tests/frontend/ship_board/board/extras.test.ts::서버가 그린 줄을 고치고 색을 바꾼다"
+  },
+  "static/js/shipment/shipment-dashboard.js:closeShipmentInlineEditors": {
+    "why": "펼친 단추를 모두 접는 것은 같다. 누른 칸을 남기는 조건을 한 줄로 이었다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::한 칸만 펼치고, 다시 누르거나 바깥을 누르면 접는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:initAddButtonToggle": {
+    "why": "화면마다 한 번만 도니 이미 걸었는지 적어 두던 것을 뺐다",
+    "test": "tests/frontend/ship_board/board/cells.test.ts::한 칸만 펼치고, 다시 누르거나 바깥을 누르면 접는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:mountShipmentDashboardSurface": {
+    "why": "긴 함수를 하는 일마다 파일로 나누고 여기서는 차례대로 부르기만 한다",
+    "test": "tests/frontend/ship_board/board/saves.test.ts::다시 열어도 한 번만 듣고, 앞 화면의 저장이 끝난 뒤에 보낸다"
+  }
+}

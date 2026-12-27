@@ -1,0 +1,6 @@
+{
+  "templates/orders/partials/deposit_coin_badge.html": {
+    "why": "브랜드 이름을 글자로 박지 않고 회사 값(brand_label)을 받아 찍는다. 그려지는 글은 옛것과 같다",
+    "test": "tests/areas/order_rules/test_same_h1.py::test_deposit_coin_draws_the_same"
+  }
+}

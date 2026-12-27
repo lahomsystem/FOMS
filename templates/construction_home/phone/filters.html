@@ -1,0 +1,95 @@
+{# 휴대폰 목록의 찾기 줄.
+#}<section class="erp-mobile-queue-filters foms-mobile-filter-bar" aria-label="시공 대시보드 모바일 필터">
+  <form method="get" action="{{ url_for('erp_construction_page.erp_construction_dashboard') }}" class="foms-mobile-filter-bar__toolbar erp-mobile-queue-filters__search">
+    {% if erp_mine_only %}
+      <input type="hidden" name="mine" value="1">
+    {% endif %}
+    {% if filters.get('stage') %}
+      <input type="hidden" name="stage" value="{{ filters.get('stage') }}">
+    {% endif %}
+    <label class="visually-hidden" for="erp-construction-mobile-search">검색</label>
+    <input
+      id="erp-construction-mobile-search"
+      type="text"
+      class="erp-mobile-queue-filters__input"
+      name="q"
+      placeholder="전체 검색..."
+      value="{{ filters.get('q') or '' }}">
+    <button class="erp-mobile-queue-filters__submit" type="submit" aria-label="검색">
+      <i class="fas fa-search" aria-hidden="true"></i>
+    </button>
+    <button
+      class="erp-mobile-queue-filters__open"
+      type="button"
+      data-bs-toggle="offcanvas"
+      data-bs-target="#erp-construction-mobile-filter-drawer"
+      aria-controls="erp-construction-mobile-filter-drawer">
+      <i class="fas fa-sliders-h" aria-hidden="true"></i>
+      <span>필터</span>
+    </button>
+  </form>
+
+  {% set _ct_base = url_for('erp_construction_page.erp_construction_dashboard') %}
+  {% set _ct_keep = [] %}
+  {% if filters.get('q') %}{% set _ = _ct_keep.append('q=' ~ filters.get('q')|urlencode) %}{% endif %}
+  {% if erp_mine_only %}{% set _ = _ct_keep.append('mine=1') %}{% endif %}
+  {# 폰 옛 목록(?view=list)의 칩 링크는 view=list 와 정렬(sort · dir)을 품는다 — 빠지면 칩을 눌러 새 첫 화면으로 튕긴다. #}
+  {% if request.args.get('view') == 'list' %}
+    {% set _ = _ct_keep.append('view=list') %}
+    {% if request.args.get('sort') %}{% set _ = _ct_keep.append('sort=' ~ request.args.get('sort')|urlencode) %}{% endif %}
+    {% if request.args.get('dir') %}{% set _ = _ct_keep.append('dir=' ~ request.args.get('dir')|urlencode) %}{% endif %}
+  {% endif %}
+  {% set _ct_keep_qs =_ct_keep|join('&') %}
+  {% set _ct_stage = filters.get('stage') or '' %}
+  {% set _ct_ctx = [] %}
+  {% if filters.get('q') %}{% set _ = _ct_ctx.append('q=' ~ filters.get('q')|urlencode) %}{% endif %}
+  {% if _ct_stage %}{% set _ = _ct_ctx.append('stage=' ~ _ct_stage|urlencode) %}{% endif %}
+  <nav class="chip-strip foms-chip-strip" aria-label="시공 단계 필터">
+    <a class="chip foms-chip{% if not _ct_stage %} is-active{% endif %}" href="{{ _ct_base }}{% if _ct_keep_qs %}?{{ _ct_keep_qs }}{% endif %}">전체 {{ total_orders }}</a>
+    {% for step in process_steps %}
+    <a class="chip foms-chip{% if _ct_stage == step.label %} is-active{% endif %}" href="{{ _ct_base }}?stage={{ step.label|urlencode }}{% if _ct_keep_qs %}&{{ _ct_keep_qs }}{% endif %}">{{ step.display|default(step.label) }} {{ step.count }}</a>
+    {% endfor %}
+    {# '내 작업'은 섹션 헤더(작업 큐 요약줄)로 분리됨 — mobile_queue.html 참조 #}
+  </nav>
+
+  <div
+    class="offcanvas offcanvas-bottom erp-mobile-queue-filters__drawer"
+    tabindex="-1"
+    id="erp-construction-mobile-filter-drawer"
+    aria-labelledby="erp-construction-mobile-filter-drawer-label">
+    <div class="offcanvas-header">
+      <div>
+        <h2 class="offcanvas-title" id="erp-construction-mobile-filter-drawer-label">시공 필터</h2>
+        <p class="mb-0 small text-muted">시공 시작, 완료, AS 접수 목록을 빠르게 좁힙니다.</p>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="닫기"></button>
+    </div>
+    <div class="offcanvas-body">
+      <form method="get" action="{{ url_for('erp_construction_page.erp_construction_dashboard') }}" class="erp-mobile-queue-filters__form">
+        <div class="erp-mobile-queue-filters__field">
+          <label for="erp-construction-mobile-search-drawer">검색어</label>
+          <input
+            id="erp-construction-mobile-search-drawer"
+            type="text"
+            name="q"
+            class="form-control"
+            value="{{ filters.get('q') or '' }}"
+            placeholder="전체 검색...">
+        </div>
+        <div class="erp-mobile-queue-filters__field">
+          <label for="erp-construction-mobile-stage">단계</label>
+          <select id="erp-construction-mobile-stage" class="form-select" name="stage">
+            <option value="">전체</option>
+            {% for step in process_steps %}
+              <option value="{{ step.label }}" {% if filters.get('stage') == step.label %}selected{% endif %}>{{ step.display|default(step.label) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="erp-mobile-queue-filters__actions">
+          <a class="btn btn-outline-secondary" href="{{ url_for('erp_construction_page.erp_construction_dashboard') }}">초기화</a>
+          <button class="btn btn-primary" type="submit">적용</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

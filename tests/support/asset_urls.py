@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from pathlib import Path
 
@@ -33,8 +34,26 @@ ASSET_HASH_LENGTH = 12
 JS_CHAIN_DIR = TEMPLATE_ROOT / "partials" / "shared" / "js_chains"
 CSS_BUNDLE_DIR = TEMPLATE_ROOT / "partials" / "shared" / "css_bundles"
 
+#: 회사 값에 적힌 브랜드 로고. 이름이 변수로 적혀 템플릿이 ``asset_url`` 로 부른다.
+BRAND_LOGOS = ("images/lahom-logo.png", "images/haud-logo.png")
+
 _JINJA_COMMENT_RE = re.compile(r"\{#.*?#\}", re.S)
 _ASSET_CALL_RE = re.compile(r"asset_url\(\s*['\"]([^'\"]+)['\"]\s*\)")
+
+#: 새 코드와 옛 코드의 파일을 가르는 줄: {% if area_is_new('이름') %}새것{% else %}옛것{% endif %}
+_AREA_BRANCH_RE = re.compile(
+    r"\{%-?\s*if area_is_new\(['\"](\w+)['\"]\)\s*-?%\}(.*?)(?:\{%-?\s*else\s*-?%\}(.*?))?\{%-?\s*endif\s*-?%\}", re.S)
+
+
+def _branch_in_use(match: re.Match[str]) -> str:
+    """갈림 줄에서 지금 스위치대로 화면에 나갈 쪽만 남긴다."""
+    area, new, old = match.groups()
+    return new if area in os.environ.get("FOMS_NEW_AREAS", "").split(",") else old or ""
+
+
+def in_use(source: str) -> str:
+    """템플릿 원문에서 설명을 지우고, 갈림 줄은 지금 스위치대로 화면에 나갈 쪽만 남긴 글."""
+    return _AREA_BRANCH_RE.sub(_branch_in_use, strip_jinja_comments(source))
 
 
 def expected_asset_version(rel_path: str) -> str:
@@ -46,6 +65,13 @@ def expected_asset_version(rel_path: str) -> str:
 def hashed_asset_ref(rel_path: str) -> str:
     """렌더된 HTML 에 나와야 하는 ``<rel_path>?v=<내용 해시>`` 조각."""
     return f"{rel_path}?v={expected_asset_version(rel_path)}"
+
+
+def with_logo_hashes(html: str) -> str:
+    """옛 화면의 로고 주소에 내용 번호를 붙인다. 새 화면은 로고를 ``asset_url`` 로 부른다."""
+    for logo in BRAND_LOGOS:
+        html = html.replace(f'/static/{logo}"', f'/static/{hashed_asset_ref(logo)}"')
+    return html
 
 
 def asset_url_call(rel_path: str) -> str:
@@ -83,6 +109,6 @@ def css_bundle_text(name: str) -> str:
 
 
 def _calls_in(path: Path) -> list[str]:
-    calls = asset_calls(path.read_text(encoding="utf-8"))
+    calls = asset_calls(in_use(path.read_text(encoding="utf-8")))
     assert calls, f"{path.relative_to(REPO_ROOT).as_posix()}: asset_url 로 부르는 파일이 하나도 없다"
     return calls

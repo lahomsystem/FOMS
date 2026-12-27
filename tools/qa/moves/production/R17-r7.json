@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_base/service/part_mark_gates.py": {
-   "about": "part_mark_gates.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 카드와 공정 칸을 누르지 못하게 막는 까닭(보류 · 도면 고치는 중 · 검수 순서 · 카드와 손 체크 겹침)을 정한다.",
    "from": [
     "foms/services/production/part_mark_gates.py:HOLD_ACTIVE",
     "foms/services/production/part_mark_gates.py:DRAWING_REVISING",
@@ -22,7 +22,7 @@
     "foms/services/production/part_mark_gates.py:INSPECT_READY_ACTIONS",
     "foms/services/production/part_mark_gates.py:Gate",
     "foms/services/production/part_mark_gates.py:GateRefusal",
-    "foms/services/production/part_mark_gates.py:_hold_active",
+    "foms/services/production/part_mark_gates.py:_hold_active as hold_active",
     "foms/services/production/part_mark_gates.py:hold_message",
     "foms/services/production/part_mark_gates.py:revising_gate",
     "foms/services/production/part_mark_gates.py:order_gate",
@@ -36,7 +36,7 @@
    ]
   },
   "foms/areas/production_base/service/part_mark_notes.py": {
-   "about": "part_mark_notes.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 표시를 바꾼 기록에 남길 이벤트 내용과 감사 글을 만든다.",
    "from": [
     "foms/services/production/part_mark_notes.py:NO_HOLDER",
     "foms/services/production/part_mark_notes.py:actor_name",
@@ -54,7 +54,7 @@
    ]
   },
   "foms/areas/production_base/service/part_mark_rules.py": {
-   "about": "part_mark_rules.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 표시의 낱말 · 상태 바뀜 표 · 안내 글과 표시 줄에 쓸 값 계산을 모아 둔다. DB 는 읽지 않는다.",
    "from": [
     "foms/services/production/part_mark_rules.py:ACTION_TAKE",
     "foms/services/production/part_mark_rules.py:ACTION_BASIC",
@@ -117,10 +117,9 @@
    ]
   },
   "foms/areas/production_base/service/part_mark_write.py": {
-   "about": "part_mark_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 카드 누름 하나를 주문을 잠근 채 판정하고 표시 · 이벤트 · 공정 칸 · 감사를 한 트랜잭션에 쓴다.",
    "from": [
     "foms/services/production/part_mark_write.py:PART_MARK_EVENT",
-    "foms/services/production/part_mark_write.py:STEP_SYNC_POLICY_ID",
     "foms/services/production/part_mark_write.py:STARTING_ACTIONS",
     "foms/services/production/part_mark_write.py:NOT_CURRENT_MESSAGE",
     "foms/services/production/part_mark_write.py:NOT_IN_PRODUCTION_MESSAGE",
@@ -135,8 +134,6 @@
     "foms/services/production/part_mark_write.py:restart_writes",
     "foms/services/production/part_mark_write.py:write_audit",
     "foms/services/production/part_mark_write.py:after_views",
-    "foms/services/production/part_mark_write.py:step_note",
-    "foms/services/production/part_mark_write.py:apply_order_changes",
     "foms/services/production/part_mark_write.py:mark_body",
     "foms/services/production/part_mark_write.py:_complete_blocked",
     "foms/services/production/part_mark_write.py:_factory_complete_blocked",
@@ -150,7 +147,7 @@
    ]
   },
   "foms/areas/production_base/service/part_marks_query.py": {
-   "about": "part_marks_query.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 표시 줄과 지금 회차를 주문별로 읽는다.",
    "from": [
     "foms/services/production/part_marks_query.py:order_marks",
     "foms/services/production/part_marks_query.py:attached_order_marks",
@@ -161,7 +158,7 @@
    ]
   },
   "foms/areas/production_base/service/part_progress.py": {
-   "about": "part_progress.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 표시와 공정 칸을 함께 보고 공정별 진행과 제작 완료 · 검수 준비 여부를 판정한다.",
    "from": [
     "foms/services/production/part_progress.py:INSPECT_PREREQ_PARTS",
     "foms/services/production/part_progress.py:CARDS_LEFT_MESSAGE",
@@ -193,7 +190,7 @@
    ]
   },
   "foms/areas/production_base/service/part_receivers.py": {
-   "about": "part_receivers.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "담당 바꾸기에서 도면을 넘겨받을 수 있는 사람을 찾고 고르기 창에 보일 글을 만든다.",
    "from": [
     "foms/services/production/part_receivers.py:NO_HOLDER_WORD",
     "foms/services/production/part_receivers.py:can_receive",
@@ -204,20 +201,20 @@
    ]
   },
   "foms/areas/production_base/queries/part_receivers.py": {
-   "about": "part_receivers.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "알람을 받을 사람을 읽는다.",
    "from": [
     "foms/services/production/part_receivers.py:receiver"
    ]
   },
   "foms/areas/production_base/schemas/part_steps_sync.py": {
-   "about": "part_steps_sync.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "파트 카드를 따라 바뀐 공정 칸 하나의 꼴.",
    "from": [
     "foms/services/production/part_steps_sync.py:STEP_EVENT",
     "foms/services/production/part_steps_sync.py:StepChange"
    ]
   },
   "foms/areas/production_base/queries/part_steps_sync.py": {
-   "about": "part_steps_sync.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "파트 카드를 따라 바뀐 공정 칸을 이벤트 줄과 응답으로 만든다.",
    "from": [
     "foms/services/production/part_steps_sync.py:VIA_PART_MARKS",
     "foms/services/production/part_steps_sync.py:step_event_rows",
@@ -225,7 +222,7 @@
    ]
   },
   "foms/areas/production_base/service/part_steps_sync.py": {
-   "about": "part_steps_sync.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 표시가 바뀔 때 주문의 공정 칸을 그에 맞춰 켜고 끈다.",
    "from": [
     "foms/services/production/part_steps_sync.py:TRIGGER_TRANSFER",
     "foms/services/production/part_steps_sync.py:TRIGGER_TRANSFER_CANCEL",
@@ -236,6 +233,14 @@
     "foms/services/production/part_steps_sync.py:plan_part_step_changes",
     "foms/services/production/part_steps_sync.py:apply_part_step_changes",
     "foms/services/production/part_steps_sync.py:sync_steps_in_drawing_write"
+   ]
+  },
+  "foms/areas/production_base/service/part_mark_orders.py": {
+   "about": "카드 표시에 맞춰 주문의 공정 칸과 제작 시작을 고치는 자리.",
+   "from": [
+    "foms/services/production/part_mark_write.py:STEP_SYNC_POLICY_ID",
+    "foms/services/production/part_mark_write.py:step_note",
+    "foms/services/production/part_mark_write.py:apply_order_changes"
    ]
   }
  },
@@ -300,7 +305,25 @@
   "foms.services.production.part_access:part_account_parts": "foms.areas.production_base.service.part_access:part_account_parts",
   "foms.services.production.part_access:can_write_sheet": "foms.areas.production_base.service.part_access:can_write_sheet",
   "foms.services.production.steps:STEP_VIA_PART_MARKS": "foms.areas.production_base.schemas.steps:STEP_VIA_PART_MARKS",
-  "foms.services.production.steps:set_production_step": "foms.areas.production_base.service.steps:set_production_step"
+  "foms.services.production.steps:set_production_step": "foms.areas.production_base.service.steps:set_production_step",
+  "foms.services.datetime_kst:format_datetime_kst": "foms.core.clock:format_datetime_kst",
+  "foms.services.datetime_kst:parse_datetime_utc": "foms.core.clock:parse_datetime_utc",
+  "foms.services.datetime_kst:get_today_kst": "foms.core.clock:get_today_kst",
+  "foms.services.datetime_kst:now_kst": "foms.core.clock:now_kst",
+  "foms.services.datetime_kst:to_utc_naive": "foms.core.clock:to_utc_naive",
+  "foms.services.datetime_kst:parse_iso_as_utc": "foms.core.clock:parse_iso_as_utc",
+  "foms.services.datetime_kst:now_utc_naive": "foms.core.clock:now_utc_naive",
+  "foms.services.erp_display:_ensure_dict": "foms.core.order_doc:read_doc",
+  "foms.services.datetime_kst:md_hm": "foms.core.clock:md_hm",
+  "foms.services.orders.revision:RevisionError": "foms.core.order_doc:RevisionError",
+  "foms.services.orders.revision:execute_order_mutation": "foms.core.order_doc:execute_order_mutation",
+  "foms.services.orders.revision:lock_order_row": "foms.core.order_doc:lock_order_row",
+  "foms.services.datetime_kst:coerce_date": "foms.core.clock:coerce_date",
+  "foms.services.notifications.badge_cache:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+  "foms.services.common.dashboard_cache:invalidate_order_dashboard_families": "foms.core.cache:invalidate_order_dashboard_families",
+  "foms.services.common.dashboard_cache:ATTACHMENT_DASHBOARD_FAMILIES": "foms.core.cache:ATTACHMENT_DASHBOARD_FAMILIES",
+  "foms.services.common.dashboard_cache:invalidate_dashboard_families": "foms.core.cache:invalidate_dashboard_families",
+  "foms.services.common.dashboard_cache:DASHBOARD_FAMILY_PRODUCTION": "foms.core.cache:DASHBOARD_FAMILY_PRODUCTION"
  },
  "lift_imports": true,
  "drop_decorators": [

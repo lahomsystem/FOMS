@@ -1,0 +1,71 @@
+{
+ "moves": {
+  "frontend/construction_home/work/override.ts": {
+   "about": "저장 요청과 관리자 강제 진행.",
+   "from": [
+    "static/js/construction/dashboard.js:askAdminOverride"
+   ]
+  },
+  "frontend/construction_home/work/upload.ts": {
+   "about": "사진 올리기와 예전 사진 지우기.",
+   "from": [
+    "static/js/construction/dashboard.js:executeBatchUpload as uploadChosen",
+    "static/js/construction/dashboard.js:listOldPhotoIds",
+    "static/js/construction/dashboard.js:removeOldPhotos"
+   ]
+  },
+  "frontend/construction_home/work/start.ts": {
+   "about": "시공 시작과 시공 불가.",
+   "from": [
+    "static/js/construction/dashboard.js:startConstruction",
+    "static/js/construction/dashboard.js:CONSTRUCTION_FAIL_REASONS as FAIL_REASONS",
+    "static/js/construction/dashboard.js:constructionFail as askWorkFail",
+    "static/js/construction/dashboard.js:submitConstructionFail as saveFail"
+   ]
+  },
+  "frontend/construction_home/work/complete.ts": {
+   "about": "시공 완료 창.",
+   "from": [
+    "static/js/construction/dashboard.js:esc as marked",
+    "static/js/construction/dashboard.js:CONSTRUCTION_GATE_MISSING_LABELS as MISSING_WORDS",
+    "static/js/construction/dashboard.js:describeCompleteGateMissing as missingText",
+    "static/js/construction/dashboard.js:remainingConstructionNote as remainingNote",
+    "static/js/construction/dashboard.js:completeConstruction as openComplete",
+    "static/js/construction/dashboard.js:COMPLETE_BTN_HTML as BUTTON_LABEL",
+    "static/js/construction/dashboard.js:COMPLETE_LEAD_KEEP as LEAD_KEEP",
+    "static/js/construction/dashboard.js:refreshCompleteBtnLabel as refreshButton",
+    "static/js/construction/dashboard.js:releaseCompleteBtn as releaseButton",
+    "static/js/construction/dashboard.js:mountCompleteVisitItems as mountItems",
+    "static/js/construction/dashboard.js:submitConstructionComplete as submitComplete"
+   ]
+  },
+  "frontend/construction_home/work/reupload.ts": {
+   "about": "시공 사진 다시 올리기.",
+   "from": [
+    "static/js/construction/dashboard.js:paintReuploadCount as paintCount",
+    "static/js/construction/dashboard.js:reuploadConstructionPhotos as openReupload",
+    "static/js/construction/dashboard.js:submitConstructionReupload as submitReupload"
+   ]
+  },
+  "frontend/construction_home/work/as-accept.ts": {
+   "about": "AS 접수 창.",
+   "from": [
+    "static/js/construction/dashboard.js:CURRENT_USER_ID as signedIn",
+    "static/js/construction/dashboard.js:openAsAcceptModal",
+    "static/js/construction/dashboard.js:openAsReuploadModal",
+    "static/js/construction/dashboard.js:submitAsAccept"
+   ]
+  },
+  "frontend/construction_home/work/actions.ts": {
+   "about": "누름 나누기.",
+   "from": [
+    "static/js/construction/dashboard.js:@641 as onAction"
+   ]
+  }
+ },
+ "screens": [
+  "templates/construction_home/pc/modals.html",
+  "templates/construction_home/pc/queue.html",
+  "templates/construction_home/pc/scripts.html"
+ ]
+}

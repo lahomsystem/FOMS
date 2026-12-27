@@ -11,9 +11,9 @@ from sqlalchemy import delete
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services import order_draft_service
 from foms.services.order_draft_service import format_updated_at
 from models import OrderDraft, User
+from tests.support import order_new_paths
 
 URL = "/api/erp/order-draft"
 LATE = {"X-Foms-Late": "1"}
@@ -91,7 +91,8 @@ def test_ordinary_save_still_makes_the_draft_again(staff) -> None:
 def test_save_crossing_a_delete_says_the_draft_is_gone(staff, monkeypatch, headers) -> None:
     """[등록]이나 [삭제]가 초안을 지우는 바로 그때 겹친 저장은 서버 오류가 아니라 '없어졌다'는 답을 받는다."""
     saved = _put(staff, "new.late-8", "하나", {}).get_json()["updated_at"]
-    real = order_draft_service._apply_draft_fields
+    target = order_new_paths.patch_target("apply_draft_fields")
+    real = getattr(*target)
 
     def removed_meanwhile(row, **fields):
         db_session.execute(delete(OrderDraft).where(OrderDraft.draft_key == "new.late-8"),
@@ -99,7 +100,7 @@ def test_save_crossing_a_delete_says_the_draft_is_gone(staff, monkeypatch, heade
         real(row, **fields)
         monkeypatch.undo()
 
-    monkeypatch.setattr(order_draft_service, "_apply_draft_fields", removed_meanwhile)
+    monkeypatch.setattr(*target, removed_meanwhile)
     monkeypatch.setenv("FOMS_WIZARD_NEW_ORDER_ENABLED", "true")
     resp = _put(staff, "new.late-8", "둘", {**headers, "X-If-Match": saved})
     assert (resp.status_code, resp.get_json()) == (410, {"success": False, "error": "DRAFT_GONE"})
@@ -144,12 +145,13 @@ def test_late_save_without_mark_does_not_cover_a_draft(staff) -> None:
 def test_late_first_save_losing_the_race_does_not_cover_the_winner(staff, monkeypatch) -> None:
     """초안이 없는 줄 알고 넣다가 다른 저장에 밀렸을 때도 같은 규칙을 따른다."""
     _put(staff, "new.late-6", "먼저 들어간 글", {})
-    real, calls = order_draft_service.get_draft, []
+    target = order_new_paths.patch_target("get_draft")
+    real, calls = getattr(*target), []
 
     def missed_once(*args, **kwargs):
         calls.append(1)
         return None if len(calls) == 1 else real(*args, **kwargs)
 
-    monkeypatch.setattr(order_draft_service, "get_draft", missed_once)
+    monkeypatch.setattr(*target, missed_once)
     assert _put(staff, "new.late-6", "늦은 글", LATE).status_code == 409
     assert _notes("new.late-6") == ["먼저 들어간 글"]

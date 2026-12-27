@@ -17,6 +17,7 @@ from pathlib import Path
 from db import db_session
 from models import Notice, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
+from tests.support import notice_board_paths as notice_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 GALLERY_JS = ROOT / "static/js/foms/foms-notice-gallery.js"
@@ -49,7 +50,7 @@ def test_staff_list_renders_thumbs_with_gallery_hook(app, world):
     _notice("사진 없는 공지", audience_staff_all=True)
     html = _page(app, world["staff"], "/notices")
     assert html.count('data-images="') == 1  # 대조군: 사진 없는 공지는 줄을 안 그린다(공지 창 빈 줄은 data-images 없음)
-    assert html.count("data-foms-notice-thumb ") == 2 and "foms-notice-gallery.js" in html
+    assert html.count("data-foms-notice-thumb ") == 2 and notice_paths.gallery_script in html
     raw = re.search(r'data-images="([^"]*)"', html).group(1)
     items = json.loads(unescape(raw))
     assert [i["url"].split("?")[0] for i in items] == [f"/api/notices/{with_photo}/images/0", f"/api/notices/{with_photo}/images/1"]
@@ -77,7 +78,7 @@ def test_staff_popup_and_admin_form_have_photo_hooks(app, world):
     nid = _notice("고칠 공지", [_IMG], audience_staff_all=True)
     page = _page(app, world["admin"], f"/admin/notices/{nid}/edit")
     assert "data-notice-images-field" in page and 'data-upload-url="/api/admin/notices/images"' in page
-    assert 'data-max="5"' in page and page.count("data-preview-images") == 2 and "notices-images.js" in page
+    assert 'data-max="5"' in page and page.count("data-preview-images") == 2 and notice_paths.admin_images_script in page
     state = json.loads(unescape(re.search(r'data-notice="([^"]*)"', page).group(1)))
     assert state["images"][0]["key"] == _IMG["key"]
     assert state["images"][0]["preview_url"].startswith("/api/admin/notices/images/file?key=")
@@ -88,7 +89,10 @@ def test_staff_popup_and_admin_form_have_photo_hooks(app, world):
     capture_js = _read("static/js/foms/photo-capture.js")
     assert "if (input.hasAttribute('data-foms-no-capture')) return false;" in capture_js
     # 쓰던 글 맡기기는 사진 · 쓰기 스크립트보다 먼저 실려 data-notice 에 겹친다.
-    assert page.index("notices-draft.js") < page.index("notices-images.js") < page.index("notices-form.js")
+    scripts = [notice_paths.admin_draft_script, notice_paths.admin_images_script, notice_paths.admin_form_script]
+    assert [page.count(f"/static/{name}") for name in scripts] == [1, 1, 1]
+    if len(set(scripts)) == 3:  # 새 화면은 셋이 한 파일이다. 겹치는 차례는 admin_form.test.ts 의 되살리기 시험이 본다.
+        assert page.index(scripts[0]) < page.index(scripts[1]) < page.index(scripts[2])
 
 
 def test_gallery_script_closes_navigates_and_preempts_popup_trap() -> None:

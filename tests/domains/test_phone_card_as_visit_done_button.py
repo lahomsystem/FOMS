@@ -6,7 +6,7 @@
 """
 from __future__ import annotations
 
-from foms.services.construction import phone_home
+from tests.support import construction_home_paths as home_code
 
 TEMPLATE = "construction/partials/mobile_site_card.html"
 AS_CARD = {"id": 5674, "customer": "가나다", "day": "2026-12-17", "phase": "wait", "phase_label": "AS 방문",
@@ -43,7 +43,7 @@ def _sd(*tos: str) -> dict:
 
 
 def test_as_cycle_completed_flag() -> None:
-    assert phone_home.as_cycle_completed(_sd("RECEIVED", "IN_PROGRESS", "COMPLETED")) is True
-    assert phone_home.as_cycle_completed(_sd("RECEIVED")) is False      # 대조군: 열린 건
-    assert phone_home.as_cycle_completed(_sd()) is False                 # 대조군: 옮김 없음 = 접수
-    assert phone_home.as_cycle_completed({}) is False                    # 대조군: AS 건 없음
+    assert home_code.as_cycle_completed(_sd("RECEIVED", "IN_PROGRESS", "COMPLETED")) is True
+    assert home_code.as_cycle_completed(_sd("RECEIVED")) is False      # 대조군: 열린 건
+    assert home_code.as_cycle_completed(_sd()) is False                 # 대조군: 옮김 없음 = 접수
+    assert home_code.as_cycle_completed({}) is False                    # 대조군: AS 건 없음

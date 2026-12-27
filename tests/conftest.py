@@ -372,14 +372,19 @@ def _still_area_switches():
     """시험마다 '모두 옛 코드'에서 시작하고, 도중에 구역 스위치를 DB 에서 다시 읽지 않는다.
 
     서버는 3초마다 한 번 읽는다. 바쁜 컴퓨터에서 시험이 3초를 넘기면 그 한 번이 조회 횟수에 섞여 어쩌다 깨진다.
+    켠 구역의 표식은 릴리스 값에 붙지 않게 재운다. 붙으면 옛 코드와 새 코드의 답을 견주는 시험이 그 표식 하나로 갈린다.
+    표식은 ``tests/domains/test_switch_opens_whole_page.py`` 가 따로 본다.
     """
     from foms.platform import area_switch
+    from foms.services.common import release_watch
 
     kept = area_switch.REMEMBER_SECONDS, area_switch._remembered
+    kept_mark, release_watch.new_areas_mark = release_watch.new_areas_mark, lambda: ""
     area_switch.REMEMBER_SECONDS = 3600.0
     area_switch._remembered = area_switch.Remembered(time.monotonic(), {})
     yield
     area_switch.REMEMBER_SECONDS, area_switch._remembered = kept
+    release_watch.new_areas_mark = kept_mark
 
 
 @pytest.fixture(autouse=True)

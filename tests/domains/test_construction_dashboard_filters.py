@@ -1,7 +1,7 @@
 """construction dashboard request 파서 동작 보존 회귀 (Batch 4 구조-추출)."""
 from flask import request
 
-from foms.services.construction_dashboard_filters import (
+from tests.support.construction_home_paths import (
     ConstructionDashboardFilters,
     parse_construction_dashboard_filters,
 )

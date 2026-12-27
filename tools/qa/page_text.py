@@ -73,7 +73,7 @@ READ = r"""(screen) => {
   for (const found of screen.texts.flatMap(selector => [...document.querySelectorAll(selector)]))
     out.push('글=' + found.innerText.replace(/[ \t]+/g, ' ').replace(/ *\n\s*/g, '\n'));
   const at = document.activeElement;
-  out.push('초점=' + at.tagName + (at === document.body ? '' : '|' + attributes(at)));
+  out.push('초점=' + (at ? at.tagName : '') + (!at || at === document.body ? '' : '|' + attributes(at)));
   out.push('주소=' + location.pathname + location.search + location.hash + ' 굴림=' + Math.round(scrollY) + ' 몸=' + value({name: 'class', value: document.body.className}));
   if (screen.history) out.push('기록=' + JSON.stringify(history.state) + ' 길이=' + history.length);
   if (screen.storage) out.push('담아 둔 값=' + JSON.stringify(Object.entries(localStorage).filter(([name]) => new RegExp(screen.storage).test(name)).sort()));

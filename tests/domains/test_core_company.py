@@ -12,6 +12,7 @@ from flask import Flask, render_template_string
 from jinja2 import DictLoader
 
 from foms.api import erp_orders_structured, share
+from foms.areas.as_board.routes.page import brand_marks
 from foms.core import company
 from foms.platform import new_areas
 from foms.services import channel_as_message, channel_measure_message, kakao_alimtalk, order_draft_blank
@@ -28,6 +29,7 @@ from foms.services.cs_agent import (
 )
 from foms.services.integrations.naver_commerce import constants as naver_constants
 from foms.services.orders import estimate_defaults, initial_workflow_stage
+from tests.support.as_board_paths import source as as_source
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -79,10 +81,14 @@ def test_open_hours_match_the_old_table():
 
 
 def test_brand_logos_are_the_files_the_old_screens_show():
-    old_card = (_ROOT / "templates/cs/partials/as_card_macros.html").read_text(encoding="utf-8")
+    card = as_source("templates/cs/partials/as_card_macros.html")
+    marks = {}
+    if "brand.logo_url" in card:  # 새 화면은 브랜드 표에서 만든 주소를 그대로 싣는다
+        with Flask("logos", static_folder=str(_ROOT / "static")).test_request_context():
+            marks = {mark["code"]: mark["logo_url"] for mark in brand_marks()}
     for brand in company.current_company().brands:
         assert (_ROOT / "static" / brand.logo).is_file()
-        assert f"filename='{brand.logo}'" in old_card
+        assert f"filename='{brand.logo}'" in card or marks.get(brand.code) == f"/static/{brand.logo}"
 
 
 def test_ai_brand_is_one_of_the_brands_and_matches_the_old_names():

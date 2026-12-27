@@ -110,7 +110,7 @@
     var side = el('div', 's-ipi-side');
     if (mark && !mark.keep) side.appendChild(P.chip(mark.msg, 'ok'));
     else {
-      if (P.canWrite(ctx) && P.ipFixCell) P.ipFixCell(ctx, k, it, side, function (msg, keep, dialogReloads) { fixed(ctx, k, it, msg, keep, dialogReloads); });
+      if (P.canWrite(ctx, it.day || null) && P.ipFixCell) P.ipFixCell(ctx, k, it, side, function (msg, keep, dialogReloads) { fixed(ctx, k, it, msg, keep, dialogReloads); });
       if (mark) side.appendChild(P.chip(mark.msg, 'ok'));
     }
     c.appendChild(side);
@@ -216,7 +216,7 @@
     if (st.ipMonth !== st.month) { st.ipDone = {}; st.ipLast = null; st.ipMonth = st.month; }
     if (!st.ipOpen) { box.hidden = true; return; }
     box.hidden = false;
-    if (!P.canWrite(ctx) || !ctx.urls.issues) {
+    if (!P.canWrite(ctx, null) || !ctx.urls.issues) {
       box.textContent = '';
       add(box, head(ctx, 0), lead(st.data && st.data.closed ? '마감한 달이라 여기서는 고칠 수 없습니다. 고치려면 먼저 마감을 풀어 주세요.' : '달 자료를 읽은 뒤에 볼 수 있습니다.'));
       return;

@@ -1,0 +1,12 @@
+{#- 쓰다 만 주문을 이어서 쓰게 하는 띠.
+    받는 값: draft_resume_count(쓰다 만 주문 수. 없으면 0).
+    건수를 처음부터 그려야 띠가 뒤늦게 끼어들어 아래 카드를 밀지 않는다. 펼친 목록은 스크립트가 채운다. -#}
+{%- set _draft_n = draft_resume_count|default(0) -%}
+<div class="foms-draft-resume" id="foms-draft-resume"{% if not _draft_n %} hidden{% endif %}>
+  <button type="button" class="foms-draft-resume__bar" id="foms-draft-resume-bar"
+          aria-expanded="false" aria-controls="foms-draft-resume-sheet">
+    <span class="foms-draft-resume__count">{% if _draft_n %}작성 중인 주문 {{ _draft_n }}건{% endif %}</span>
+    <span class="foms-draft-resume__hint">이어서 쓰기</span>
+  </button>
+  <div class="foms-draft-resume__sheet" id="foms-draft-resume-sheet" hidden></div>
+</div>

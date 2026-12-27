@@ -28,6 +28,21 @@ export interface DialogOptions {
   check?(): string;
 }
 
+/** 칸을 그리고, 칸이 바뀔 때마다 미리 보기를 고치며 [저장]을 막을 까닭을 주는 양식. */
+export interface DialogForm {
+  draw(body: HTMLElement): void;
+  refresh(): string;
+}
+
+/** 양식을 창에 잇는다. 저장하는 동안에는 check 를 부르지 않으므로, 그때 고친 칸도 미리 보기에 나오게 onInput 에서도 부른다. */
+export function dialogOf(form: DialogForm): Pick<DialogOptions, 'build' | 'onInput' | 'check'> {
+  return {
+    build: (body) => { form.draw(body); },
+    onInput: () => { form.refresh(); },
+    check: () => form.refresh(),
+  };
+}
+
 interface ReasonOptions extends Pick<DialogOptions, 'title' | 'context' | 'okText'> {
   /** 까닭 칸 위에 둘 안내. */
   hint?: string;

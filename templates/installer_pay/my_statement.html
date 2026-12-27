@@ -40,10 +40,10 @@
       {% if view.next_url %}<a class="foms-ip__nav" href="{{ view.next_url }}" aria-label="다음 달"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__nav is-off" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>{% endif %}
     </nav>
     {% if view.hero %}
-      {% include 'installer_pay/partials/my_top.html' %}
+      {% if view.state == 'daily' %}{% include 'installer_pay/partials/my_day_top.html' %}{% else %}{% include 'installer_pay/partials/my_top.html' %}{% endif %}
       {% include 'installer_pay/partials/my_days.html' %}
     {% else %}
-    <section class="foms-ip__notice" aria-label="안내">이 달에는 시공비 내역이 없습니다.</section>
+    <section class="foms-ip__notice" aria-label="안내">{{ view.notice or '이 달에는 시공비 내역이 없습니다.' }}</section>
     {% endif %}
     {% if view.past %}
     <div class="foms-ip__sec">지난 달 <small>누르면 그 달 명세서</small></div>

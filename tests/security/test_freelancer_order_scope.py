@@ -212,11 +212,11 @@ def test_url_order_id_real_requests(app, world, monkeypatch):
     """실제 요청: 내 주문은 범위 404 가 아니다(핸들러의 보통 검증 오류는 괜찮다). 남의 주문은 404.
 
     알림톡 보내기 · 채널 확인은 바깥(Solapi)을 부르지 않게 바꿔 둔다(D22 로 연 문)."""
-    import foms.api.kakao as kakao_api
+    from tests.support.alimtalk_paths import patch_target
 
-    monkeypatch.setattr(kakao_api, "is_configured", lambda *a, **k: True)
-    monkeypatch.setattr(kakao_api, "send_alimtalk", lambda *a, **k: {"sent": False, "error": "test_stub"})
-    monkeypatch.setattr(kakao_api, "confirm_channel", lambda *a, **k: {"error": "no_history", "checked": False})
+    monkeypatch.setattr(*patch_target("route_is_configured"), lambda *a, **k: True)
+    monkeypatch.setattr(*patch_target("route_send_alimtalk"), lambda *a, **k: {"sent": False, "error": "test_stub"})
+    monkeypatch.setattr(*patch_target("route_confirm_channel"), lambda *a, **k: {"error": "no_history", "checked": False})
     client = _client(app, world["fl"])
     wrong = []
     for rule, method in _url_order_cases(app):

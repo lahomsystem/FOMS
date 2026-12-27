@@ -1,0 +1,158 @@
+{
+  "isStandalone": {
+    "why": "catch 의 안 쓰는 이름만 뺐다.",
+    "test": "tests/frontend/alerts/push.test.ts::기기와 브라우저마다 같은 글이 나온다: %s"
+  },
+  "isIosSafari": {
+    "why": "한 번 쓰는 변수를 풀어 적었다. 가리는 조건은 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::기기와 브라우저마다 같은 글이 나온다: %s"
+  },
+  "urlBase64ToUint8Array": {
+    "why": "세는 글만 다르게 적었다. 바꾼 열쇠는 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::켜기: 누른 바로 그 순간에 허락부터 묻는다"
+  },
+  "getRegistration": {
+    "why": "등록 함수를 한 번만 읽는다. 없으면 빈 값을 주는 것도 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::한쪽에만 구독이 있으면 다시 켜게 한다: %s"
+  },
+  "clearCta": {
+    "why": "비운 뒤 늘 보이게 하던 줄까지 한 함수로 묶고 이름을 openCta 로 바꿨다.",
+    "test": "tests/frontend/alerts/push.test.ts::기기와 브라우저마다 같은 글이 나온다: %s"
+  },
+  "hideCta": {
+    "why": "자리가 없으면 먼저 그만둔다.",
+    "test": "tests/frontend/alerts/push.test.ts::상태를 모르면 자리를 숨긴다: %s"
+  },
+  "appendMessage": {
+    "why": "글 한 줄을 붙이는 일을 addText 로 나눴다.",
+    "test": "tests/frontend/alerts/push.test.ts::기기와 브라우저마다 같은 글이 나온다: %s"
+  },
+  "renderButton": {
+    "why": "단추를 만드는 일을 시험 알림 단추와 함께 쓰는 addButton 으로 나눴다.",
+    "test": "tests/frontend/alerts/push.test.ts::켜져 있으면 끄기와 시험 알림이 나온다"
+  },
+  "renderUnsupported": {
+    "why": "지원하지 않는 쪽을 먼저 그리고 끝낸다. 글과 차례는 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::3단계 목록이 없는 화면은 아이폰 설치 안내를 직접 그린다"
+  },
+  "guideSteps": {
+    "why": "안내 글을 함수 밖의 표로 옮겼다. 글자는 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::기기와 브라우저마다 같은 글이 나온다: %s"
+  },
+  "buildGuidePanel": {
+    "why": "글 한 줄을 붙이는 일을 addText 로 나눴다.",
+    "test": "tests/frontend/alerts/push.test.ts::기기와 브라우저마다 같은 글이 나온다: %s"
+  },
+  "renderDenied": {
+    "why": "단추를 만드는 일을 addButton 으로 나눴다.",
+    "test": "tests/frontend/alerts/push.test.ts::허용 방법을 펴고 접고, 종을 누르면 상태를 다시 묻는다"
+  },
+  "renderEnable": {
+    "why": "부르는 함수의 이름만 바뀌었다.",
+    "test": "tests/frontend/alerts/push.test.ts::기기와 브라우저마다 같은 글이 나온다: %s"
+  },
+  "renderDisable": {
+    "why": "시험 알림 단추를 addButton 으로 만든다.",
+    "test": "tests/frontend/alerts/push.test.ts::켜져 있으면 끄기와 시험 알림이 나온다"
+  },
+  "applySteps": {
+    "why": "단계가 없을 때를 먼저 가린다. 강조하는 단계는 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::기기와 브라우저마다 같은 글이 나온다: %s"
+  },
+  "setBusy": {
+    "why": "없는 자리를 건너뛰는 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/push.test.ts::켜기 실패: %s"
+  },
+  "refreshBadgeOnResume": {
+    "why": "배지 함수가 있는지 보는 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/push.test.ts::돌아오면 상태를 다시 묻고, 배지는 10초에 한 번만 묻는다"
+  },
+  "applyState": {
+    "why": "이 기기의 구독과 견주는 일을 showToggle 로 나눴다.",
+    "test": "tests/frontend/alerts/push.test.ts::한쪽에만 구독이 있으면 다시 켜게 한다: %s"
+  },
+  "refresh": {
+    "why": "then 으로 잇던 것을 await 로 적었다. 요청과 실패했을 때 하는 일은 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::상태를 모르면 자리를 숨긴다: %s"
+  },
+  "updateAppBadge": {
+    "why": "조건을 이어 적었다. 숫자를 붙이고 지우는 때는 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::배지 숫자를 앱 아이콘에 옮긴다"
+  },
+  "subscribeAppBadge": {
+    "why": "배지 함수가 있는지 보는 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/push.test.ts::배지 스크립트가 이상해도 단추는 나온다: %s"
+  },
+  "VAPID_KEY_URL": {
+    "why": "앞이 같은 주소를 묶었다. 이은 주소는 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::켜기: 누른 바로 그 순간에 허락부터 묻는다"
+  },
+  "SUBSCRIBE_URL": {
+    "why": "앞이 같은 주소를 묶었다. 이은 주소는 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::켜기: 누른 바로 그 순간에 허락부터 묻는다"
+  },
+  "TEST_URL": {
+    "why": "앞이 같은 주소를 묶었다. 이은 주소는 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::시험 알림: %s"
+  },
+  "toast": {
+    "why": "공용 스크립트를 부르는 바탕 함수(frontend/shell/shared-scripts)를 쓴다. 뜨는 글은 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::켜기: 누른 바로 그 순간에 허락부터 묻는다"
+  },
+  "writeJson": {
+    "why": "then 으로 잇던 것을 await 로 적었다. 보내는 값과 실패로 보는 때는 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::켜기 실패: %s"
+  },
+  "fetchVapidKey": {
+    "why": "then 으로 잇던 것을 await 로 적었다. 한 번 받은 열쇠를 다시 쓰는 것도 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::열쇠는 한 번만 받는다"
+  },
+  "sendTestPush": {
+    "why": "await 로 적고, 쓰기 도우미가 기다리지 않고 던질 때의 글은 뺐다. 도우미는 fetch 를 돌려주기만 해서 그렇게 던지지 않는다.",
+    "test": "tests/frontend/alerts/push.test.ts::시험 알림: %s"
+  },
+  "enable": {
+    "why": "50줄이 넘어 subscribeDevice 와 finishEnable 로 나눴다. 허락은 여전히 누른 그 자리에서 가장 먼저 묻는다.",
+    "test": "tests/frontend/alerts/push.test.ts::켜기: 누른 바로 그 순간에 허락부터 묻는다"
+  },
+  "disable": {
+    "why": "then 으로 잇던 것을 await 로 적었다. 지우고 알리는 차례는 같다.",
+    "test": "tests/frontend/alerts/push.test.ts::끄기: %s"
+  },
+  "init": {
+    "why": "시작 파일(push_main.ts)로 옮겼다.",
+    "test": "tests/frontend/alerts/push.test.ts::읽는 중인 문서는 다 읽은 뒤에 시작한다"
+  },
+  "SCRIPT_EL": {
+    "why": "module 스크립트에서는 document.currentScript 가 비어서 data-alert-sync-target 이 붙은 줄을 찾는다.",
+    "test": "tests/frontend/alerts/sync.test.ts::묻지 않는다: %s"
+  },
+  "RESYNC_TARGET": {
+    "why": "module 스크립트에서는 document.currentScript 가 비어서 data-alert-sync-target 이 붙은 줄을 찾는다.",
+    "test": "tests/frontend/alerts/sync.test.ts::묻지 않는다: %s"
+  },
+  "alertModule": {
+    "why": "있는지 보는 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/sync.test.ts::묻지 않는다: %s"
+  },
+  "channel": {
+    "why": "통로를 여는 일을 openChannel 로 나눴다.",
+    "test": "tests/frontend/alerts/sync.test.ts::통로가 이상해도 놓친 알림은 받는다: %s"
+  },
+  "channel.onmessage": {
+    "why": "shareAcks 안으로 옮겼다. 닫는 조건은 같다.",
+    "test": "tests/frontend/alerts/sync.test.ts::확인한 것을 다른 탭과 주고받는다"
+  },
+  "readLastAt": {
+    "why": "빈 값을 0 으로 읽는 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/sync.test.ts::브라우저에 남긴 때를 본다: %s"
+  },
+  "writeLastAt": {
+    "why": "catch 의 안 쓰는 이름만 뺐다.",
+    "test": "tests/frontend/alerts/sync.test.ts::브라우저에 못 남겨도 이 탭이 기억한다"
+  },
+  "resync": {
+    "why": "갈래가 많아 isTooSoon · showPending · showItem 으로 나눴다.",
+    "test": "tests/frontend/alerts/sync.test.ts::답이 이상할 때: %s"
+  }
+}

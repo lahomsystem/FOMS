@@ -1,0 +1,175 @@
+{
+  "moves": {
+    "frontend/order_edit/estimate/words.ts": {
+      "about": "견적서에 쓰는 글과 값을 다듬는다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:_getOrderId as getOrderId",
+        "static/js/orders/estimate-preview.js:_isErpEnabled as isErpEnabled",
+        "static/js/orders/estimate-preview.js:_fmtMoney as fmtMoney",
+        "static/js/orders/estimate-preview.js:_asText",
+        "static/js/orders/estimate-preview.js:_cloneManualRows as cloneManualRows",
+        "static/js/orders/estimate-preview.js:_makeManualRowId as makeManualRowId",
+        "static/js/orders/estimate-preview.js:_fmtDate as fmtDate",
+        "static/js/orders/estimate-preview.js:_todayStr as todayStr",
+        "static/js/orders/estimate-preview.js:_setText as setText",
+        "static/js/orders/estimate-preview.js:_showSection as showSection",
+        "static/js/orders/estimate-preview.js:_hideSection as hideSection",
+        "static/js/orders/estimate-preview.js:_isEmbeddedEstimate as isEmbeddedEstimate",
+        "static/js/orders/estimate-preview.js:_isMobileEstimateView as isMobileEstimateView",
+        "static/js/orders/estimate-preview.js:_isIosLike as isIosLike",
+        "static/js/orders/estimate-preview.js:_ensureEstimatePreviewModalZoomReset as ensureEstimatePreviewModalZoomReset",
+        "static/js/orders/estimate-preview.js:_estimateImageToFile as estimateImageToFile",
+        "static/js/orders/estimate-preview.js:_canShareEstimateFile as canShareEstimateFile",
+        "static/js/orders/estimate-preview.js:_getEstimatePreviewState as getEstimatePreviewState",
+        "static/js/orders/estimate-preview.js:_manualRowsFromResponse as manualRowsFromResponse",
+        "static/js/orders/estimate-preview.js:_makeCellInput as makeCellInput",
+        "static/js/orders/estimate-preview.js:_appendManualCell as appendManualCell"
+      ]
+    },
+    "frontend/order_edit/estimate/html2canvas.ts": {
+      "about": "화면을 그림으로 뜨는 바깥 라이브러리를 실어 온다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:_HTML2CANVAS_LOAD_TIMEOUT_MS",
+        "static/js/orders/estimate-preview.js:_HTML2CANVAS_SRC",
+        "static/js/orders/estimate-preview.js:_html2canvasPromise",
+        "static/js/orders/estimate-preview.js:_ensureHtml2canvas as ensureHtml2canvas"
+      ]
+    },
+    "frontend/order_edit/estimate/capture.ts": {
+      "about": "견적서를 그림으로 뜬다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:_EST_EXPORT_WIDTH",
+        "static/js/orders/estimate-preview.js:_MOBILE_ESTIMATE_MQ as MOBILE_ESTIMATE_MQ",
+        "static/js/orders/estimate-preview.js:_MOBILE_CANVAS_MAX_SIDE",
+        "static/js/orders/estimate-preview.js:_MOBILE_CANVAS_MAX_PIXELS",
+        "static/js/orders/estimate-preview.js:_HTML2CANVAS_RENDER_TIMEOUT_MS",
+        "static/js/orders/estimate-preview.js:_withTimeout",
+        "static/js/orders/estimate-preview.js:_withEagerLazyMedia",
+        "static/js/orders/estimate-preview.js:_buildExportClone",
+        "static/js/orders/estimate-preview.js:_removeExportClone",
+        "static/js/orders/estimate-preview.js:_withEstimateExportMode",
+        "static/js/orders/estimate-preview.js:_getEstimateCaptureMetrics",
+        "static/js/orders/estimate-preview.js:_waitForEstimateImages",
+        "static/js/orders/estimate-preview.js:_waitForPreviewImageReady as waitForPreviewImageReady",
+        "static/js/orders/estimate-preview.js:_canvasToImageUrl",
+        "static/js/orders/estimate-preview.js:_captureEstimateDataUrl as captureEstimateDataUrl"
+      ]
+    },
+    "frontend/order_edit/estimate/mobile-preview.ts": {
+      "about": "견적서를 그림으로 떠서 휴대폰 화면과 큰 창에 보인다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:_setMobilePreviewUrl as setImageUrl",
+        "static/js/orders/estimate-preview.js:_setMobileCaptureFallback as showOriginalInstead",
+        "static/js/orders/estimate-preview.js:_applyEstimateViewMode as applyEstimateViewMode",
+        "static/js/orders/estimate-preview.js:_refreshMobilePreview as refreshMobilePreview",
+        "static/js/orders/estimate-preview.js:_openEstimatePreviewModal as openEstimatePreviewModal",
+        "static/js/orders/estimate-preview.js:_setupEstimatePreviewSaveBtn as setupPhotoSaveButton",
+        "static/js/orders/estimate-preview.js:_shareEstimateImage as shareEstimateImage",
+        "static/js/orders/estimate-preview.js:_bindEstimateMobilePreview as bindMobilePreview"
+      ]
+    },
+    "frontend/order_edit/estimate/manual-rows.ts": {
+      "about": "견적서 품목 표를 그리고, 직접 넣은 줄을 더하고 지우고 고친다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:_MANUAL_ROWS_SAVE_DELAY_MS as SAVE_DELAY_MS",
+        "static/js/orders/estimate-preview.js:_syncManualRowsToStructured as keepManualRows",
+        "static/js/orders/estimate-preview.js:_scheduleManualRowsSave as scheduleSave",
+        "static/js/orders/estimate-preview.js:_appendManualRow as appendManualRow",
+        "static/js/orders/estimate-preview.js:_appendAddControlRow as appendAddControlRow",
+        "static/js/orders/estimate-preview.js:_renderReadOnlyItemRow as renderReadOnlyItemRow",
+        "static/js/orders/estimate-preview.js:_renderManualRowsForIndex as renderManualRowsAfter",
+        "static/js/orders/estimate-preview.js:_renderItems as renderItems",
+        "static/js/orders/estimate-preview.js:_addManualRow as addManualRow",
+        "static/js/orders/estimate-preview.js:_deleteManualRow as deleteManualRow",
+        "static/js/orders/estimate-preview.js:_updateManualRow as updateManualRow",
+        "static/js/orders/estimate-preview.js:_bindManualRows as bindManualRows"
+      ]
+    },
+    "frontend/order_edit/estimate/send.ts": {
+      "about": "견적서 그림을 채널톡에 보내거나 파일로 저장한다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:_captureEstimateBlob as captureEstimateBlob",
+        "static/js/orders/estimate-preview.js:_runEstimateChannelPush as pushEstimate",
+        "static/js/orders/estimate-preview.js:_bindChannelPushBtn as bindChannelPushButton",
+        "static/js/orders/estimate-preview.js:_bindExportBtn as bindExportButton"
+      ]
+    },
+    "frontend/order_edit/estimate/preview.ts": {
+      "about": "견적서를 불러와 화면에 채운다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:window.erpApplyEstimateFactory2Variant as applyFactory2",
+        "static/js/orders/estimate-preview.js:_afterEstimateRendered as afterEstimateRendered",
+        "static/js/orders/estimate-preview.js:erpLoadEstimatePreview as loadEstimatePreview",
+        "static/js/orders/estimate-preview.js:window.erpInvalidateEstimateCache as forgetEstimate",
+        "static/js/orders/estimate-preview.js:_handleEstimateViewModeChange as followWidth",
+        "static/js/orders/estimate-preview.js:_bindEstimateViewModeListener as listenOnce",
+        "static/js/orders/estimate-preview.js:_init as openEstimate"
+      ]
+    },
+    "frontend/order_edit/estimate/sheet.ts": {
+      "about": "견적서의 회사, 손님, 결제 칸을 채운다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:_normalizeLogoOpts",
+        "static/js/orders/estimate-preview.js:_applyEstimateLogo as applyEstimateLogo",
+        "static/js/orders/estimate-preview.js:_applyEstimateStamp as applyEstimateStamp",
+        "static/js/orders/estimate-preview.js:_applyCompanyInfo as applyCompanyInfo",
+        "static/js/orders/estimate-preview.js:_applyCustomerInfo as applyCustomerInfo",
+        "static/js/orders/estimate-preview.js:_renderPaymentAccounts",
+        "static/js/orders/estimate-preview.js:_renderFreeInputRows",
+        "static/js/orders/estimate-preview.js:_applyPaymentInfo as applyPaymentInfo",
+        "static/js/orders/estimate-preview.js:_applyPaymentAccountsOnly as applyPaymentAccountsOnly"
+      ]
+    },
+    "frontend/order_edit/estimate/column-widths.ts": {
+      "about": "견적서 표의 칸 너비를 셈하고 남긴다.",
+      "from": [
+        "static/js/orders/estimate-table-columns.js:TABLE_ID",
+        "static/js/orders/estimate-table-columns.js:STORAGE_KEY",
+        "static/js/orders/estimate-table-columns.js:RESIZER_SESSION_KEY",
+        "static/js/orders/estimate-table-columns.js:DESKTOP_BREAKPOINT",
+        "static/js/orders/estimate-table-columns.js:DESKTOP_POINTER_QUERY",
+        "static/js/orders/estimate-table-columns.js:ESTIMATE_COLUMN_SCHEMA",
+        "static/js/orders/estimate-table-columns.js:getTable",
+        "static/js/orders/estimate-table-columns.js:isEstimateDocumentVisible",
+        "static/js/orders/estimate-table-columns.js:canUseDesktopResize",
+        "static/js/orders/estimate-table-columns.js:getColumnElements",
+        "static/js/orders/estimate-table-columns.js:getColumnWidth",
+        "static/js/orders/estimate-table-columns.js:setColumnWidth",
+        "static/js/orders/estimate-table-columns.js:applyWidthsToCols",
+        "static/js/orders/estimate-table-columns.js:collectCurrentWidths",
+        "static/js/orders/estimate-table-columns.js:applySchemaMinimums",
+        "static/js/orders/estimate-table-columns.js:loadSavedWidths",
+        "static/js/orders/estimate-table-columns.js:saveWidths",
+        "static/js/orders/estimate-table-columns.js:clearSavedWidths",
+        "static/js/orders/estimate-table-columns.js:clearLibrarySessionStore",
+        "static/js/orders/estimate-table-columns.js:normalizeTableInlineWidths",
+        "static/js/orders/estimate-table-columns.js:getResizerConstructor",
+        "static/js/orders/estimate-table-columns.js:getGripContainer"
+      ]
+    },
+    "frontend/order_edit/estimate/columns.ts": {
+      "about": "견적서 표의 칸 너비를 끌어서 바꾼다.",
+      "from": [
+        "static/js/orders/estimate-table-columns.js:viewportTimer",
+        "static/js/orders/estimate-table-columns.js:lastViewportMode",
+        "static/js/orders/estimate-table-columns.js:desktopResizer",
+        "static/js/orders/estimate-table-columns.js:desktopResizeListener",
+        "static/js/orders/estimate-table-columns.js:isDesktopResizeListenerAttached",
+        "static/js/orders/estimate-table-columns.js:resetBound",
+        "static/js/orders/estimate-table-columns.js:destroyDesktopResizer",
+        "static/js/orders/estimate-table-columns.js:syncDesktopGripPositions",
+        "static/js/orders/estimate-table-columns.js:attachDesktopResizeListener",
+        "static/js/orders/estimate-table-columns.js:detachDesktopResizeListener",
+        "static/js/orders/estimate-table-columns.js:initDesktopResizer",
+        "static/js/orders/estimate-table-columns.js:applyDesktopState",
+        "static/js/orders/estimate-table-columns.js:applyStaticTableState",
+        "static/js/orders/estimate-table-columns.js:bindResetButton",
+        "static/js/orders/estimate-table-columns.js:syncViewportState",
+        "static/js/orders/estimate-table-columns.js:initEstimateTableColumns",
+        "static/js/orders/estimate-table-columns.js:refreshEstimateTableColumns",
+        "static/js/orders/estimate-table-columns.js:scheduleEstimateColumnRefresh",
+        "static/js/orders/estimate-table-columns.js:setExportMode"
+      ]
+    }
+  }
+}

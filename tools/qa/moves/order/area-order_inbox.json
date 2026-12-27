@@ -66,15 +66,15 @@
         "foms/services/erp_actions/freshness.py:EXPIRED_REASON",
         "foms/services/erp_actions/freshness.py:_STALE_REASONS",
         "foms/services/erp_actions/freshness.py:expiry",
-        "foms/services/erp_actions/freshness.py:stale_reason"
+        "foms/services/erp_actions/freshness.py:stale_reason",
+        "foms/services/erp_actions/freshness.py:is_stale",
+        "foms/services/erp_actions/freshness.py:close"
       ]
     },
     "foms/areas/order_inbox/queries/freshness.py": {
       "about": "제안이 아직 쓸 만한지 가린다 — DB 를 읽고 쓰는 곳.",
       "from": [
-        "foms/services/erp_actions/freshness.py:_DECIDABLE",
-        "foms/services/erp_actions/freshness.py:is_stale",
-        "foms/services/erp_actions/freshness.py:close"
+        "foms/services/erp_actions/freshness.py:_DECIDABLE"
       ]
     },
     "foms/areas/order_inbox/service/lifecycle.py": {
@@ -118,8 +118,8 @@
       "about": "제안을 올리고 받아들이고 물리고 미룬다 — DB 를 읽고 쓰는 곳.",
       "from": [
         "foms/services/erp_actions/lifecycle.py:_TAKEN",
-        "foms/services/erp_actions/lifecycle.py:_lock",
-        "foms/services/erp_actions/lifecycle.py:_taken"
+        "foms/services/erp_actions/lifecycle.py:_lock as lock_proposal",
+        "foms/services/erp_actions/lifecycle.py:_taken as is_taken"
       ]
     },
     "foms/areas/order_inbox/service/preview.py": {
@@ -189,7 +189,7 @@
     "foms/areas/order_inbox/queries/preview.py": {
       "about": "제안을 받아들이면 무엇이 바뀌는지 미리 보인다 — DB 를 읽고 쓰는 곳.",
       "from": [
-        "foms/services/erp_actions/preview.py:_drawing_people"
+        "foms/services/erp_actions/preview.py:_drawing_people as drawing_people"
       ]
     },
     "foms/areas/order_inbox/service/registry.py": {
@@ -213,7 +213,6 @@
         "foms/services/erp_actions/registry.py:MAX_USERS",
         "foms/services/erp_actions/registry.py:TIME_SLOTS",
         "foms/services/erp_actions/registry.py:_DATE_RE",
-        "foms/services/erp_actions/registry.py:ActionShapeError",
         "foms/services/erp_actions/registry.py:Param",
         "foms/services/erp_actions/registry.py:ActionSpec",
         "foms/services/erp_actions/registry.py:_SLOT",
@@ -265,6 +264,7 @@
     "foms/areas/order_inbox/service/views.py": {
       "about": "제안함에 보일 줄과 숫자를 만든다.",
       "from": [
+        "foms/services/erp_actions/views.py:_scoped",
         "foms/services/erp_actions/views.py:MAX_ORDER_IDS",
         "foms/services/erp_actions/views.py:INBOX_LIMIT",
         "foms/services/erp_actions/views.py:AGENT_KEYS",
@@ -297,9 +297,8 @@
       "from": [
         "foms/services/erp_actions/views.py:RATE_DAYS",
         "foms/services/erp_actions/views.py:EST_CARD_SECONDS",
-        "foms/services/erp_actions/views.py:_scoped",
-        "foms/services/erp_actions/views.py:_visible_brain_keys",
-        "foms/services/erp_actions/views.py:_card_seconds",
+        "foms/services/erp_actions/views.py:_visible_brain_keys as visible_brain_keys",
+        "foms/services/erp_actions/views.py:_card_seconds as card_seconds",
         "foms/services/erp_actions/views.py:approval_rate"
       ]
     },
@@ -365,11 +364,52 @@
         "foms/services/erp_actions/construction_notice.py:deadline",
         "foms/services/erp_actions/construction_notice.py:scope"
       ]
+    },
+    "foms/areas/order_inbox/service/notify.py": {
+      "about": "새 제안을 받아들일 사람에게 폰 알림을 만든다.",
+      "from": [
+        "foms/services/erp_actions/notify.py:logger",
+        "foms/services/erp_actions/notify.py:MAX_RECIPIENTS",
+        "foms/services/erp_actions/notify.py:ADMIN_ROLE",
+        "foms/services/erp_actions/notify.py:PENDING_KEY",
+        "foms/services/erp_actions/notify.py:_deciders",
+        "foms/services/erp_actions/notify.py:_team_ids",
+        "foms/services/erp_actions/notify.py:_in_order",
+        "foms/services/erp_actions/notify.py:recipients",
+        "foms/services/erp_actions/notify.py:_notify_one",
+        "foms/services/erp_actions/notify.py:proposal_created"
+      ]
+    },
+    "foms/areas/order_inbox/queries/notify.py": {
+      "about": "제안 알림을 받을 사람을 읽는다 — DB 를 읽는 곳.",
+      "from": [
+        "foms/services/erp_actions/notify.py:_users as users_by_id"
+      ]
+    },
+    "foms/areas/order_inbox/service/notice_retry.py": {
+      "about": "시공일 안내가 못 나갔을 때 다시 보내자는 제안을 남긴다.",
+      "from": [
+        "foms/services/erp_actions/notice_retry.py:logger",
+        "foms/services/erp_actions/notice_retry.py:ACTION",
+        "foms/services/erp_actions/notice_retry.py:PROPOSER",
+        "foms/services/erp_actions/notice_retry.py:REASON",
+        "foms/services/erp_actions/notice_retry.py:_LEFT",
+        "foms/services/erp_actions/notice_retry.py:wanted",
+        "foms/services/erp_actions/notice_retry.py:_open_one",
+        "foms/services/erp_actions/notice_retry.py:leave"
+      ]
     }
   },
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required"
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
+    "foms.api.orders.field_update:update_order_field_from_payload": "foms.areas.order_field.service.field_update:update_order_field_from_payload"
   },
   "lift_imports": true,
   "drop_decorators": [
