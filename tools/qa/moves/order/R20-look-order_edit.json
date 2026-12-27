@@ -7,9 +7,33 @@
       ]
     },
     "templates/order_edit/edit_order_body.html": {
-      "about": "edit_order_body 화면 조각.",
+      "about": "주문서 한 장의 뼈대.",
       "from": [
         "templates/orders/partials/edit_order_body.html"
+      ]
+    },
+    "templates/order_edit/edit_tabs.html": {
+      "about": "주문서 탭 이름들.",
+      "from": [
+        "templates/orders/partials/edit_order_body.html:34-103"
+      ]
+    },
+    "templates/order_edit/plain_order_form.html": {
+      "about": "ERP 로 넘기지 않은 주문의 입력 화면.",
+      "from": [
+        "templates/orders/partials/edit_order_body.html:107-479"
+      ]
+    },
+    "templates/order_edit/regional_progress.html": {
+      "about": "지방 주문의 준비 상태와 시공 구분.",
+      "from": [
+        "templates/orders/partials/edit_order_body.html:358-464"
+      ]
+    },
+    "templates/order_edit/blueprint_tab.html": {
+      "about": "도면 탭.",
+      "from": [
+        "templates/orders/partials/edit_order_body.html:515-575"
       ]
     },
     "templates/order_edit/erp_order_js.html": {

@@ -1,0 +1,55 @@
+{# 도면 그림을 올리고 보는 탭. #}
+                    <!-- 도면 탭 -->
+                    <div class="tab-pane fade" id="blueprint" role="tabpanel">
+                        <div id="blueprintTabContent">
+                            <h6 class="mb-3"><i class="fas fa-drafting-compass"></i> 도면 이미지</h6>
+
+                            <!-- 업로드 영역 -->
+                            <div id="blueprint-upload-area" class="mb-3">
+                                <div class="border rounded p-4 text-center order-blueprint-drop" data-blueprint-drop>
+                                    <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-2"></i>
+                                    <p class="text-muted mb-0">도면 이미지를 드래그하거나 클릭하여 업로드</p>
+                                    <small class="text-muted">(PNG, JPG, JPEG, GIF, WEBP - 최대 50MB)</small>
+                                    <input type="file" id="blueprint-file-input" accept="image/*" capture="environment" class="order-sheet-start-hidden">
+                                </div>
+                            </div>
+
+                            <!-- 미리보기 영역 -->
+                            <div id="blueprint-preview" class="order-sheet-start-hidden">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <h6 class="mb-0">업로드된 도면</h6>
+                                            <div>
+                                                <button class="btn btn-sm btn-info me-2"
+                                                    data-blueprint-view="{{ order.id }}"
+                                                    title="도면 보기">
+                                                    <i class="fas fa-eye"></i> 보기
+                                                </button>
+                                                <button class="btn btn-sm btn-danger"
+                                                    data-blueprint-delete="{{ order.id }}" title="도면 삭제">
+                                                    <i class="fas fa-trash"></i> 삭제
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <img id="blueprint-preview-img" src="" alt="도면" class="img-fluid rounded order-blueprint-picture"
+                                            data-blueprint-view="{{ order.id }}">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 로딩 표시 -->
+                            <div id="blueprint-loading" class="text-center order-sheet-start-hidden">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">로딩 중...</span>
+                                </div>
+                                <p class="text-muted mt-2">업로드 중...</p>
+                            </div>
+                            <div id="blueprint-upload-progress" class="mt-2 d-none">
+                                <div class="progress order-blueprint-progress">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated order-sheet-bar-empty"
+                                        id="blueprint-upload-progress-bar" role="progressbar">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>

@@ -1,4 +1,6 @@
 /* 주문서의 스타일을 모은다. */
+@import './page/erp-edit-embedded.css';
+@import './page/edit-order-body.css';
 @import './estimate/estimate-frame.css';
 @import './estimate/estimate-sheet.css';
 @import './estimate/estimate-items.css';

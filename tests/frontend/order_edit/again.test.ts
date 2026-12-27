@@ -68,6 +68,8 @@ async function runNew(): Promise<void> {
 
 afterEach(clean);
 
+const SWAPPED = 'document:foms:main-content-swapped';
+
 describe('주문서 시작 파일이 두 번 돌 때', () => {
   it('처음에는 옛것과 같은 듣기를 걸고, 다시 돌면 더 걸지 않는다', async () => {
     watch();
@@ -85,7 +87,10 @@ describe('주문서 시작 파일이 두 번 돌 때', () => {
     await runNew();
     // 인감 그림이 깨졌을 때 감추는 일은 옛 화면에서 그림 태그의 onerror 가 했다.
     expect(newFirst).toContain('document:error');
-    expect(newFirst.filter((name) => name !== 'document:error')).toEqual(oldFirst);
+    // 도면 탭의 단추는 옛 화면에서 태그의 onclick 이 이었다. 주문을 갈아 끼울 때마다 새 탭에 다시 잇는다.
+    expect(newFirst.filter((name) => name === SWAPPED)).toHaveLength(oldFirst.filter((name) => name === SWAPPED).length + 1);
+    const last = newFirst.lastIndexOf(SWAPPED);
+    expect(newFirst.filter((name, at) => name !== 'document:error' && at !== last)).toEqual(oldFirst);
     // 옛것은 견적서의 창 너비 듣기를 돌 때마다 하나씩 더 걸어 그림을 여러 번 떴다. 새것은 하나만 둔다.
     expect(oldSecond).toEqual(['window:resize']);
     // 같은 함수를 다시 거는 것이라 겹치지 않고, 이미 다 실린 문서에서는 불리지 않는다.

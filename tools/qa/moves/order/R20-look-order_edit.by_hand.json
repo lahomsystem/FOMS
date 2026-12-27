@@ -2,5 +2,37 @@
   "templates/orders/partials/estimate_pane.html": {
     "why": "화면에 적어 둔 스타일을 frontend/order_edit/estimate/estimate-*.css 네 파일로 꺼냈다. 인감의 onerror 는 estimate/stamp.ts 로 옮겼고, 로고 주소 둘과 로고 설명글은 회사 값에서 읽는다. 보이는 글과 태그 차례는 같다",
     "test": "tests/areas/order_edit/test_same_e7h.py"
+  },
+  "templates/orders/partials/edit_order_body.html": {
+    "why": "300줄을 넘어 탭 이름 · 일반 주문 폼 · 지방 주문 진행 · 도면 탭을 조각으로 나눴다. 본문에 적힌 스타일은 frontend/order_edit/page/edit-order-body.css 로 꺼냈고, 스크립트에 넘기던 값은 화면의 data-* 에 적는다. 자동 저장의 화면 가르기 스크립트는 주문서 묶음에 들어 있어 뺐다. 보이는 글과 태그 차례는 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "templates/orders/partials/edit_order_body.html:107-479": {
+    "why": "숨김과 막대 높이를 클래스로 바꾸고, 안내 글의 상담팀 이름은 회사 값에서 읽는다. 그려진 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "templates/orders/partials/edit_order_body.html:358-464": {
+    "why": "진행 막대의 높이와 처음 너비를 클래스로 바꿨다. 나머지는 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "templates/orders/partials/edit_order_body.html:515-575": {
+    "why": "화면에 적힌 단추 동작은 frontend/order_edit/page/blueprint-tab.ts 로, 스타일은 클래스로 옮겼다. 보이는 글과 태그는 같다",
+    "test": "tests/frontend/order_edit/e1h.test.ts"
+  },
+  "templates/orders/partials/erp_order_js.html": {
+    "why": "주문서 묶음에 든 스크립트와 값 스크립트를 빼고 묶음 한 줄로 바꿨다. 값은 화면의 data-* 에서 읽는다. 단계 옮기기 스크립트는 실리자마자 직원의 권한을 읽으므로 묶음 뒤에 둔다. 남은 스크립트의 차례는 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "templates/partials/shared/foms_order_detail_fragment.html": {
+    "why": "새 조각을 부르고, 나란히 보는 화면이라는 표시를 먼저 적는다. 그려지는 것은 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "templates/orders/partials/order_detail_split_panel.html": {
+    "why": "새 조각을 부르고, 나란히 보는 화면이라는 표시를 먼저 적는다. 그려지는 것은 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "static/css/orders/erp-edit-embedded.css": {
+    "why": "묶음의 CSS 는 다른 화면에도 실리므로 주문 고치기 화면 안으로 좁혔다. important 는 선택자의 힘으로 바꾸고, 바깥의 important 를 이겨야 하는 네 곳만 남겼다. 먹는 값은 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
   }
 }

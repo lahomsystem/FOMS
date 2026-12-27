@@ -167,7 +167,7 @@ export interface OrderDocument {
   meta?: { draft?: boolean } | null;
 }
 
-interface PaymentIcons {
+export interface PaymentIcons {
   depositConfirmed?: string;
   depositUnconfirmed?: string;
   balanceConfirmed?: string;

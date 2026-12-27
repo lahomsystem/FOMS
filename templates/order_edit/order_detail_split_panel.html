@@ -1,4 +1,4 @@
-{# Tablet split detail pane — mockup-aligned compact hero (P1 G3) #}
+{# 태블릿에서 주문 목록 옆 칸에 띄우는 주문 상세. #}
 {% set hero = mobile_order_row if mobile_order_row is defined else order %}
 <div class="foms-split-detail-panel" data-foms-split-detail-panel>
   <header class="detail-hero foms-detail-hero foms-split-detail-panel__hero">
@@ -11,11 +11,11 @@
     {% endif %}
   </header>
   <div class="foms-split-detail-panel__body">
-    {% include 'orders/partials/edit_order_body.html' %}
+    {% set order_sheet_in_pane = true %}{% include 'order_edit/edit_order_body.html' %}
   </div>
 </div>
-{% include 'orders/partials/erp_order_js.html' %}
-<script>
+{% include 'order_edit/erp_order_js.html' %}
+<script>{# noqa: FOMS1 — 끼울 때마다 알려야 하는데, 끼우는 쪽이 스크립트 파일은 한 번만 돌리고 이 자리의 글은 매번 돌린다 #}
   document.dispatchEvent(new CustomEvent('foms:main-content-swapped', { detail: { source: 'split-fragment' } }));
   if (window.fomsMountLightboxes) {
     window.fomsMountLightboxes();

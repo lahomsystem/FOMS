@@ -475,7 +475,7 @@
    "pairs": {
     "db.py:get_db → foms/core/db.py:get_db": {"old": "f9c03714249280ac", "new": "85ee3a83483a8321", "verdict": "다름", "beside": true},
     "foms/api/fragment.py:_is_top_level_document_request → foms/areas/order_edit/routes/fragment.py:_is_top_level_document_request": {"old": "e1ec6b15e7d9c4a2", "new": "e1ec6b15e7d9c4a2", "verdict": "주석만 다름"},
-    "foms/api/fragment.py:_order_edit_fragment_response → foms/areas/order_edit/routes/fragment.py:_order_edit_fragment_response": {"old": "75c07c16f8532e88", "new": "80c9b0863029c1a9", "verdict": "부르는 것이 다름", "calls": {"build_order_edit_get_context → foms/areas/order_edit/service/view_context.py:build_order_edit_get_context": "foms/services/order_edit_view_context.py:build_order_edit_get_context → foms/areas/order_edit/service/view_context.py:build_order_edit_get_context"}},
+    "foms/api/fragment.py:_order_edit_fragment_response → foms/areas/order_edit/routes/fragment.py:_order_edit_fragment_response": {"old": "75c07c16f8532e88", "new": "d26d4026f9e46b8e", "verdict": "다름"},
     "foms/api/fragment.py:order_edit_fragment → foms/areas/order_edit/routes/fragment.py:order_edit_fragment": {"old": "a9b2819dffc1f57e", "new": "08e1be10a1bbfa77", "verdict": "부르는 것이 다름", "calls": {"_order_edit_fragment_response → foms/areas/order_edit/routes/fragment.py:_order_edit_fragment_response": "foms/api/fragment.py:_order_edit_fragment_response → foms/areas/order_edit/routes/fragment.py:_order_edit_fragment_response"}, "dropped": "@foms_fragment_bp.route('/order/<int:order_id>/edit', methods=['GET'])"},
     "foms/services/order_edit_view_context.py:_item_cancel_context → foms/areas/order_edit/service/view_context.py:_item_cancel_context": {"old": "4a242fcd25142c73", "new": "4a242fcd25142c73", "verdict": "주석만 다름"},
     "foms/services/order_edit_view_context.py:build_order_creator → foms/areas/order_edit/queries/view_context.py:build_order_creator": {"old": "d5273e4d8631b742", "new": "d5273e4d8631b742", "verdict": "주석만 다름"},
@@ -512,7 +512,7 @@
     "foms/areas/order_edit/queries/orders.py": "05bb453372e44446",
     "foms/areas/order_edit/queries/view_context.py": "001d945f013d0281",
     "foms/areas/order_edit/routes/edit_form.py": "7dd24d153d04e808",
-    "foms/areas/order_edit/routes/fragment.py": "7ba5c6a9af9e7138",
+    "foms/areas/order_edit/routes/fragment.py": "05623043ea85854a",
     "foms/areas/order_edit/routes/page.py": "11bb1f5bf3d4c5e3",
     "foms/areas/order_edit/service/bootstrap.py": "6a3b5cb692e6664c",
     "foms/areas/order_edit/service/change_words.py": "170dbd4f7bd392ce",
@@ -2559,7 +2559,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "7686d8ad41cff73a"
+   "text": "25903b138695eaf8"
   },
   "R20-look-order_list": {
    "pairs": {},

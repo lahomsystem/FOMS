@@ -64,9 +64,9 @@ def _order_edit_fragment_response(order_id: int) -> Any:
         # 주문이 하나여도 묶어 읽는다. 그러지 않으면 첨부 · 미리보기 · 담당자를 하나씩 따로 읽는다.
         _batch_ctx = build_mobile_queue_batch_context(db, [order])
         ctx["mobile_order_row"] = build_mobile_queue_order_row(db, order, user, batch_ctx=_batch_ctx)
-        template = "orders/partials/order_detail_split_panel.html"
+        template = "order_edit/order_detail_split_panel.html"
     else:
-        template = "partials/shared/foms_order_detail_fragment.html"
+        template = "order_edit/foms_order_detail_fragment.html"
     body = render_template(
         template,
         **ctx,
