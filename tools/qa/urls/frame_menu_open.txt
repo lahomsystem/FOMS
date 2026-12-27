@@ -1,0 +1,4 @@
+# 내 메뉴를 펼친 모습(PC). 관리자 화면은 확인창이 덮고 있어 다른 계정으로 본다. tools/qa/fixtures/board.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py frame <새 코드 폴더> screens --only 'screens-open-*'
+@drawing /erp/dashboard >> #userDropdown
+@viewer /erp/dashboard >> #userDropdown

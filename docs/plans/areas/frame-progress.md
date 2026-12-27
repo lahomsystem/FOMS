@@ -5,6 +5,14 @@
 - **지금 하는 것**: R21-f0 준비(기능 목록, 견주기 준비물, 틀 조각의 차례와 남의 구역 조각이 꽂히는 자리 적기)
 - **다음에 할 것**: R21-f1 머리 부분(head) → R21-f2 꼬리 부분(스크립트 싣기)
 
+## 덩이 f0 끝 (2026-12-27)
+
+- 표 셋(끼우는 조각 · 꽂는 자리 · 전역 이름)은 `tools/qa/moves/frame/slots.md` 에 있다.
+- 옛 코드끼리 견준 결과: HTML 답 PC 34 · 휴대폰 34개 다름 0, 누르는 장면 10개 다름 0, 모양 장면은 `/edit/121` 의 날짜 고르기 창(늦게 붙음)을 빼고 다름 0, 빈 장면 없음.
+- 시험: `test_new_areas` · `test_area_tools` · `test_clean_area` · `test_area_guard` 1985 passed. 구역 시험 목록 `tools/qa/test_lists/frame.txt` 235개는 옛 코드로 돌려 통과. `test_offline_draft_trouble_real_browser.py` 는 셋을 함께 돌릴 때 한 번 넘어졌고 따로 돌리면 두 번 다 통과한다.
+- 장면에서 뺀 것: `/erp/production/materials`(옛 코드에서 스위치로 막혀 404. 그래서 `production_base` 틀은 이 목록으로 보지 못한다), `/map_view`(지도 바깥 파일을 이 기계에서 못 받는다).
+- f11 에서 갈림 줄을 넣을 곳이 계획서보다 많다. 다른 화면이 직접 끼우는 `erp_mobile_shell.html`(36곳) · `erp_sub_nav.html`(24곳) · `foms_reason_sheet.html`(19곳) · `foms_font_scale_control.html`(25곳) · `foms_p2_surface_bundle` 에도 맨 위 갈림 줄이 있어야 새것이 불린다.
+
 ## 덩이
 
 | 덩이 | 작업 | 상태 |
