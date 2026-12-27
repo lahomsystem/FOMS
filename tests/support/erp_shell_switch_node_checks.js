@@ -1,6 +1,6 @@
 'use strict';
 /*
- * erp-shell.js: 문서를 연 뒤에 구역 스위치가 바뀌면 조각을 끼우지 않고 문서를 통째로 여는가.
+ * erp-shell.js: 구역 스위치가 바뀌었거나 모듈 파일을 못 받은 탭이 조각을 끼우지 않고 문서를 통째로 여는가.
  * 스위치를 견주는 일은 진짜 foms-release-watch.js 가 한다. 판정은 tests/domains/test_switch_opens_whole_page.py.
  */
 const fs = require('fs');
@@ -69,6 +69,37 @@ S.back_button = async () => {
   t.b.listeners.window.popstate.forEach((fn) => fn({ state: null }));
   await t.b.drain();
   return t.look();
+};
+
+/** 모듈 파일을 못 받은 탭: 미리 받아 둔 조각이 있어도 쓰지 않는다. */
+S.lost_module = async () => {
+  const t = tab(ON, ON);
+  await t.b.shell.prefetchShellFragment(ORIGIN + '/erp/shipment', { force: true });
+  await t.b.drain();
+  const asked = t.b.calls.length;
+  t.b.sandbox.FOMS_LOST_MODULE = true;
+  await t.go('/erp/shipment');
+  return Object.assign(t.look(), { asked: t.b.calls.length - asked });
+};
+
+/** 문서 머리의 표시: 못 받은 것이 모듈일 때만 켜진다. */
+S.who_leaves_the_mark = async () => {
+  const head = fs.readFileSync(path.resolve(__dirname, '..', '..', 'templates/partials/shared/layout_head.html'), 'utf8');
+  const code = head.slice(head.indexOf('<script>') + 8, head.indexOf('</script>')).replace(/{{[^}]*}}/g, 'false');
+  const marked = (element) => {
+    const window = {};
+    let told = null;
+    const document = { addEventListener: (name, hear, capture) => { if (name === 'error' && capture === true) told = hear; } };
+    vm.runInNewContext(code, { window, document });
+    told({ target: element });
+    return window.FOMS_LOST_MODULE === true;
+  };
+  return {
+    module: marked({ tagName: 'SCRIPT', type: 'module' }),
+    script: marked({ tagName: 'SCRIPT', type: '' }),
+    image: marked({ tagName: 'IMG' }),
+    nothing: marked(null),
+  };
 };
 
 (async () => {

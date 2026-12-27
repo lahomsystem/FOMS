@@ -1,8 +1,11 @@
-"""구역 스위치를 켜거나 되돌린 뒤, 그 전에 연 탭이 다른 쪽 화면을 끼워 넣지 않는지 본다.
+"""구역 스위치가 바뀌었거나 모듈 파일을 못 받은 탭이 다음 화면을 통째로 여는지 본다.
 
 셸은 화면을 옮길 때 새 HTML 만 갈아 끼우고 이미 읽은 스크립트는 탭에 남긴다. 스위치가 바뀐 뒤에 그렇게 하면 남은
 스크립트가 다른 쪽 화면의 단추를 가로채 눌러도 움직이지 않는다. 그래서 서버는 켜진 구역의 표식을 릴리스 값에 붙여 알리고,
 셸은 표식이 다르면 문서를 통째로 연다.
+
+브라우저는 받지 못한 모듈 파일을 문서가 끝날 때까지 다시 받지 않는다. 조각만 갈아 끼우면 다른 화면에 다녀와도 그 단추들이
+죽어 있으므로, 그런 탭도 통째로 연다.
 """
 
 from __future__ import annotations
@@ -60,6 +63,17 @@ def test_swaps_when_the_switches_are_the_same(tabs: dict[str, dict[str, Any]], s
 ])
 def test_opens_the_whole_page_when_a_switch_was_turned(tabs: dict[str, dict[str, Any]], scene: str, expected: dict[str, Any]) -> None:
     assert tabs[scene] == expected
+
+
+def test_opens_the_whole_page_when_a_module_was_lost(tabs: dict[str, dict[str, Any]]) -> None:
+    assert tabs["lost_module"] == {**OPENED, "asked": 0}
+    assert tabs["who_leaves_the_mark"] == {"module": True, "script": False, "image": False, "nothing": False}
+
+
+def test_the_head_listens_before_the_first_module(client: FlaskClient) -> None:
+    _login(client, "STAFF")
+    page = client.get("/erp/dashboard").get_data(as_text=True)
+    assert page.index("window.FOMS_LOST_MODULE = true") < page.index("<script ") < page.index('type="module"')
 
 
 @pytest.fixture()

@@ -1497,6 +1497,11 @@
     return promise;
 
     function swapFromCacheOrNetwork() {
+    if (window.FOMS_LOST_MODULE) {
+      // 못 받은 모듈은 조각을 다시 끼워도 받지 않는다(표시는 layout_head.html). 문서를 새로 열어야 단추가 산다.
+      openWholePage(canonical);
+      return Promise.resolve();
+    }
     if (!opts.bypassCache && isFragmentCacheable(canonical.href)) {
       var cached = cacheGet(destKey);
       // 그 본문의 ETag · 받은(확인한) 때 — 스타일을 받는 사이 하트비트가 줄을 갈아 끼워도 이 본문 것을 쓴다.
