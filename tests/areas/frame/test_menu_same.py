@@ -22,7 +22,8 @@ CHOICES: list[Any] = [None, {}, "깨짐", [], {"add": ["shipment", "dashboard"],
                       {"remove": list(old.MENU_IDS)}]
 STORED: list[Any] = [None, {"v": 1, "teams": {"CS": {"hidden": ["as", "없는줄"]}, "CONSTRUCTION": {"hidden": []}}},
                      {"v": 1, "teams": {"CS": {"hidden": list(old.MENU_IDS)}, "모르는팀": {"hidden": []}, "SALES": 3}},
-                     {"v": 2, "teams": {}}, ["깨짐"]]
+                     {"v": 2, "teams": {"CS": {"hidden": ["as"]}}}, {"v": 1, "teams": ["CS"]},
+                     {"v": 1, "teams": {"CS": {"hidden": "as"}}}, ["깨짐"]]
 
 
 @pytest.fixture(autouse=True)

@@ -9,6 +9,7 @@ import pytest
 
 import foms.services.common.menu_choice as old
 from foms.areas.frame import menu as new
+from foms.core.settings import saved_setting
 from foms.persistence.main.db import db_session
 from models import SystemSetting
 
@@ -87,3 +88,28 @@ def test_a_row_written_directly_is_seen_at_once(app: Any) -> None:
     db_session.add(SystemSetting(setting_key=new.SETTINGS_KEY, setting_value={"v": 1, "teams": {}}, version=9))
     db_session.commit()
     assert new.team_defaults_fingerprint() == "9"
+
+
+def test_first_save_that_came_second_is_refused(app: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """줄이 없을 때 둘이 함께 처음 저장하면, 늦은 쪽은 409 를 받고 세션은 다시 쓸 수 있다."""
+    nothing_yet = saved_setting(db_session, new.SETTINGS_KEY)
+    new.save_team_defaults(db_session, {"CS": ["as"]}, base_version=0)
+    db_session.commit()
+    monkeypatch.setattr(new, "locked_setting", lambda db, key: nothing_yet)
+    kept = (9e9, {"CS": frozenset({"history"})}, 7)
+    new._Remembered.state = kept
+    with pytest.raises(old.MenuChoiceError) as refused:
+        new.save_team_defaults(db_session, {"SALES": ["as"]}, base_version=0)
+    assert (str(refused.value), refused.value.status) == (old.CONFLICT_MESSAGE, 409)
+    assert new._Remembered.state is None
+    version, hidden = new.team_defaults_snapshot()
+    assert version == 1 and hidden["CS"] == ("as",) and hidden["SALES"] == ()
+
+
+def test_the_writer_forgets_before_the_commit(app: Any) -> None:
+    new.save_team_defaults(db_session, {}, base_version=0)
+    db_session.commit()
+    new.team_defaults_fingerprint()
+    new.save_team_defaults(db_session, {"CS": ["as"]}, base_version=1)
+    assert new._Remembered.state is None
+    db_session.rollback()
