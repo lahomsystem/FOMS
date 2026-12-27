@@ -2,13 +2,16 @@
 
 from flask import g, jsonify
 
+from foms.areas.order_rules.service.flag_permissions import (
+    can_toggle_factory2_flag,
+    can_toggle_order_flags,
+)
 from foms.areas.order_save.schemas.save import logger
 from foms.areas.order_save.service.detail_payload import build_order_detail_payload_map
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services.orders.as_cycle_view import as_cycle_detail_payload
 from foms.services.orders.as_drawing_files import without_drafts
-from foms.services.orders.order_flag_permissions import can_toggle_factory2_flag, can_toggle_order_flags
 from models import Order
 
 

@@ -5,6 +5,11 @@ from __future__ import annotations
 from flask import flash, make_response, redirect, render_template, request, session, url_for
 from flask.typing import ResponseReturnValue
 
+from foms.areas.order_rules.service.draft_guard import (
+    DRAFT_NOT_RESTORABLE_LABEL,
+    DRAFT_NOT_RESTORABLE_MESSAGE,
+    is_unrestorable_trashed_draft,
+)
 from foms.areas.order_trash.queries.orders import find_trashed_orders
 from foms.areas.order_trash.service.trash_rows import (
     invalidate_dashboard_caches_after_delete,
@@ -15,11 +20,6 @@ from foms.areas.order_trash.service.web_delete import send_to_trash
 from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.gnav_contract import gnav_orders_layout_parent, wants_gnav_fragment
-from foms.services.orders.draft_guard import (
-    DRAFT_NOT_RESTORABLE_LABEL,
-    DRAFT_NOT_RESTORABLE_MESSAGE,
-    is_unrestorable_trashed_draft,
-)
 from foms.services.request_utils import get_preserved_filter_args
 
 

@@ -4,12 +4,17 @@ from typing import Any
 
 from flask import Response, current_app, flash, make_response, redirect, render_template, request, session, url_for
 
-from foms.areas.order_list.service.listing import PER_PAGE, empty_list_values, list_values, read_filter
+from foms.areas.order_list.service.listing import (
+    PER_PAGE,
+    empty_list_values,
+    list_values,
+    read_filter,
+)
+from foms.areas.order_rules.service.status_constants import STATUS
 from foms.core.auth import get_request_user, login_required
 from foms.core.db import get_db
 from foms.services.common.partner_order_filter import partner_filter_value
 from foms.services.gnav_contract import gnav_orders_layout_parent, wants_gnav_fragment
-from foms.services.orders.status_constants import STATUS
 from foms.services.post_auth_navigation import (
     _is_production_home_user_id,
     production_home_url,

@@ -6,7 +6,10 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from foms.areas.order_new.queries.draft_payload import WIZARD_DRAFT_KEY_META, already_submitted_order_id
+from foms.areas.order_new.queries.draft_payload import (
+    WIZARD_DRAFT_KEY_META,
+    already_submitted_order_id,
+)
 from foms.areas.order_new.queries.drafts import delete_draft, get_draft
 from foms.areas.order_new.service.create import create_order
 from foms.areas.order_new.service.draft_attachments import promote_draft_attachments
@@ -18,6 +21,7 @@ from foms.areas.order_new.service.draft_payload import (
     inherit_draft_send_history,
 )
 from foms.areas.order_new.service.draft_save import Answer
+from foms.areas.order_rules.service.status_constants import STATUS
 from foms.core.auth import log_access
 from foms.core.clock import get_today_kst, now_kst
 from foms.core.db import get_db
@@ -28,7 +32,6 @@ from foms.services.orders.estimate_defaults import (
     ERP_DRAFT_PLACEHOLDER_PHONE,
     ERP_DRAFT_PLACEHOLDER_PRODUCT,
 )
-from foms.services.orders.status_constants import STATUS
 from models import Order, OrderDraft
 
 

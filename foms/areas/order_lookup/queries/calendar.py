@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import defer
 
-from foms.services.orders.status_constants import STATUS
+from foms.areas.order_rules.service.status_constants import STATUS
 from models import Order, OrderScheduleDate
 
 

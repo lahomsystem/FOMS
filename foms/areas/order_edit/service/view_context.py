@@ -7,15 +7,18 @@ from typing import Any
 from foms.areas.order_edit.queries.view_context import build_order_creator
 from foms.areas.order_edit.service.bootstrap import build_erp_order_bootstrap
 from foms.areas.order_edit.service.edit_form import parse_order_options
+from foms.areas.order_rules.service.display_fields import apply_erp_display_fields
+from foms.areas.order_rules.service.order_flags import is_erp_order_record
+from foms.areas.order_rules.service.policy import POLICY_REGISTRY, evaluate_policy
 from foms.core.db import get_db
 from foms.services.as_dashboard_display import build_schedule_link_drift
-from foms.services.erp_display import apply_erp_display_fields
-from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.measurement.drawing_transfer_cta import build_drawing_transfer_ctas
 from foms.services.order_payment_history import last_deposit_changes
-from foms.services.orders.drawing_confirm_partial_view import build_confirm_result_view, build_ok_scope
+from foms.services.orders.drawing_confirm_partial_view import (
+    build_confirm_result_view,
+    build_ok_scope,
+)
 from foms.services.orders.drawing_remove_one import can_remove_drawing_before_confirm
-from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from models import Order
 
 

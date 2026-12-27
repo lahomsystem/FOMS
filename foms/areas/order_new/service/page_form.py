@@ -11,6 +11,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from foms.areas.order_new.service.create import create_order, resolve_order_owner
+from foms.areas.order_rules.service.readers import first_product_name_from_structured_data
 from foms.core.auth import get_user_by_id, log_access
 from foms.services.datetime_kst import get_today_kst, now_kst, now_utc_naive
 from foms.services.orders.estimate_defaults import (
@@ -19,9 +20,6 @@ from foms.services.orders.estimate_defaults import (
     ERP_DRAFT_PLACEHOLDER_PRODUCT,
 )
 from foms.services.orders.order_create import OrderCreateError
-from foms.services.orders.structured_data_readers import (
-    first_product_name_from_structured_data,
-)
 
 logger = logging.getLogger("app")  # 운영 기록에 남는 이름을 옛것(current_app.logger)과 같게 둔다
 

@@ -2,23 +2,31 @@
 
 from flask import jsonify, request
 
-from foms.areas.order_save.schemas.save import ERP_DRAFT_EVENT_VIA, ORDER_DRAFT_DISCARDED_EVENT, logger
+from foms.areas.order_rules.service.order_flags import is_erp_order_draft
+from foms.areas.order_save.schemas.save import (
+    ERP_DRAFT_EVENT_VIA,
+    ORDER_DRAFT_DISCARDED_EVENT,
+    logger,
+)
 from foms.areas.order_save.service.draft_cookie import current_draft_id, forget_draft
 from foms.areas.order_save.service.draft_session import (
+    autosave_draft,
     coerce_draft_order_id,
     coerce_draft_token,
+    draft_offer,
     find_existing_draft_by_token,
     lock_my_draft,
-    autosave_draft,
-    draft_offer,
     open_new_draft,
 )
 from foms.areas.order_save.service.save_events import event_actor_user_id
 from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
-from foms.platform.db_lock_timeout import SAVE_FAILED_MESSAGE, is_lock_wait_timeout, lock_wait_timeout_payload
+from foms.platform.db_lock_timeout import (
+    SAVE_FAILED_MESSAGE,
+    is_lock_wait_timeout,
+    lock_wait_timeout_payload,
+)
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_order_flags import is_erp_order_draft
 from models import OrderEvent
 
 

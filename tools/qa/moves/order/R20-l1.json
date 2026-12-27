@@ -77,7 +77,11 @@
     "foms.services.orders.items_construction_gate:items_gate_blocks_locked": "foms.areas.order_rules.service.items_construction_gate:items_gate_blocks_locked",
     "foms.services.orders.logistics_overlay:close_logistics_before_main": "foms.areas.order_rules.service.logistics_overlay:close_logistics_before_main",
     "foms.services.orders.state_axes:open_as_outranks_main_status_write": "foms.areas.order_rules.service.state_axes:open_as_outranks_main_status_write",
-    "foms.services.orders.status_constants:STATUS": "foms.areas.order_rules.service.status_constants:STATUS"
+    "foms.services.orders.status_constants:STATUS": "foms.areas.order_rules.service.status_constants:STATUS",
+    "foms.services.erp_display:erp_deposit_amount_from_structured": "foms.areas.order_rules.service.display_fields:erp_deposit_amount_from_structured",
+    "foms.services.erp_display:manager_display_name": "foms.areas.order_rules.service.display_names:manager_display_name",
+    "foms.services.order_display_utils:_ensure_dict": "foms.areas.order_rules.service.display_utils:ensure_dict",
+    "foms.services.order_display_utils:format_options_for_display": "foms.areas.order_rules.service.display_utils:format_options_for_display"
   },
   "lift_imports": true,
   "drop_decorators": [

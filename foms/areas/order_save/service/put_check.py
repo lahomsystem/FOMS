@@ -5,6 +5,11 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
+from foms.areas.order_rules.service.construction_type import normalize_regional_construction_type
+from foms.areas.order_rules.service.flag_permissions import (
+    can_toggle_factory2_flag,
+    can_toggle_order_flags,
+)
 from foms.areas.order_save.schemas.put import PutCaller, PutForm
 from foms.areas.order_save.schemas.save import logger
 from foms.areas.order_save.service.flat_columns import ISO_DATE_RE, find_denied_flag_paths
@@ -13,8 +18,6 @@ from foms.areas.order_save.service.preserve import (
     structured_measurement_date,
 )
 from foms.services.audit_writer import record_access_denied
-from foms.services.orders.construction_type import normalize_regional_construction_type
-from foms.services.orders.order_flag_permissions import can_toggle_factory2_flag, can_toggle_order_flags
 
 Answer = tuple[dict[str, Any], int]
 

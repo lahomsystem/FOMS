@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from foms.areas.order_lookup.queries.calendar import load_calendar_orders
+from foms.areas.order_rules.service.order_flags import is_erp_order_record
 from foms.core.db import get_db
-from foms.services.erp_order_flags import is_erp_order_record
 
 _STATUS_COLORS = {
     "RECEIVED": "#3788d8",

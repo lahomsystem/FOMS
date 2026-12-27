@@ -28,6 +28,11 @@ from foms.areas.order_field.service.field_values import (
     clear_as_pending_if_both_as_dates_empty,
 )
 from foms.areas.order_field.service.field_writers import Answer, FieldEdit, write_into_doc
+from foms.areas.order_rules.service.construction_type import normalize_regional_construction_type
+from foms.areas.order_rules.service.draft_guard import draft_not_promoted_body, is_unpromoted_draft
+from foms.areas.order_rules.service.order_flags import is_erp_order_record
+from foms.areas.order_rules.service.state_axes import open_as_outranks_main_status_write
+from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
 from foms.areas.order_stage.service.admin_override import (
     admin_override_error,
     log_admin_override_denied,
@@ -39,13 +44,8 @@ from foms.core.db import get_db
 from foms.services.as_content_safety import (
     load_order_structured_data_for_update as _load_order_structured_data_for_update,
 )
-from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_permissions import can_edit_erp
-from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.as_log import append_system_log
-from foms.services.orders.construction_type import normalize_regional_construction_type
-from foms.services.orders.draft_guard import draft_not_promoted_body, is_unpromoted_draft
-from foms.services.orders.state_axes import open_as_outranks_main_status_write
 from models import Order
 
 # 옛 코드가 앱 로거로 남기던 기록이다. 운영 기록에 같은 이름으로 남게 그 이름을 쓴다.

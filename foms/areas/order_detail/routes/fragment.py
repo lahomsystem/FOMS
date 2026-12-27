@@ -6,9 +6,9 @@ from typing import Any
 
 from flask import abort, make_response, render_template
 
+from foms.areas.order_rules.service.timeline import load_order_timeline
 from foms.core.auth import login_required
 from foms.core.db import get_db
-from foms.services.order_timeline_v3 import load_order_timeline
 from models import Order
 
 

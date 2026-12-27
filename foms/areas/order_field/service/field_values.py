@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.services.erp_display import _normalize_date_to_yyyymmdd
-from foms.services.orders.status_constants import STATUS
-from foms.services.orders.structured_data_readers import (
+from foms.areas.order_rules.service.display_names import (
+    normalize_date_to_yyyymmdd as _normalize_date_to_yyyymmdd,
+)
+from foms.areas.order_rules.service.readers import (
     normalize_construction_workers as _normalize_construction_workers_value,
 )
+from foms.areas.order_rules.service.status_constants import STATUS
 from models import Order
 
 ORDER_UPDATE_ALLOWED_FIELDS = [

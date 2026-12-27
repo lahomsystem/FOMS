@@ -8,15 +8,15 @@ import re
 from typing import Any, Iterable, Mapping
 
 from foms.areas.order_changes.queries import reasons as reason_queries
-from foms.services.datetime_kst import now_utc_naive
-from foms.services.orders.order_field_change_writer import path_template_of
-from foms.services.orders.structured_diff import (
+from foms.areas.order_rules.service.diff_values import (
     AMOUNT_PATH_TEMPLATES,
     CONFIRMED_STAGES,
     CONSTRUCTION_SCHEDULE_TEMPLATES,
     SENSITIVE_ITEM_TEMPLATE,
     STAGE_TEMPLATES,
 )
+from foms.areas.order_rules.service.field_change_writer import path_template_of
+from foms.services.datetime_kst import now_utc_naive
 from models import OrderChangeReason
 
 logger = logging.getLogger("foms.services.orders.change_reason")

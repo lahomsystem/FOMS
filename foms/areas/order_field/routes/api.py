@@ -5,8 +5,8 @@ from typing import Any, Callable
 from flask import jsonify, request, session
 
 from foms.areas.order_field.service.field_update import update_order_field_from_payload
+from foms.areas.order_rules.service.display_names import clean_dict_like_name
 from foms.core.auth import login_required
-from foms.services.erp_display import clean_dict_like_name
 
 
 @login_required

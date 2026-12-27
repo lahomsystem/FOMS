@@ -8,15 +8,18 @@ from sqlalchemy import exists
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.order_rules.service.construction_type import normalize_regional_construction_type
+from foms.areas.order_rules.service.order_flags import is_erp_order_draft
+from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
 from foms.areas.order_save.queries.draft_session import (
     add_draft_order,
     lock_draft_row,
     lock_draft_token_if_supported,
 )
 from foms.areas.order_save.schemas.save import (
-    ORDER_DRAFT_CREATED_EVENT,
     CUSTOMER_PLACEHOLDERS,
     ERP_DRAFT_TOKEN_MAX_LENGTH,
+    ORDER_DRAFT_CREATED_EVENT,
 )
 from foms.areas.order_save.service.draft_cookie import (
     current_draft_id,
@@ -27,10 +30,7 @@ from foms.areas.order_save.service.draft_cookie import (
 )
 from foms.areas.order_save.service.save_events import emit_draft_created_event, event_actor_user_id
 from foms.services.datetime_kst import now_kst, now_utc_naive
-from foms.services.erp_order_flags import is_erp_order_draft
-from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.order_draft_service import format_updated_at
-from foms.services.orders.construction_type import normalize_regional_construction_type
 from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.orders.estimate_defaults import ERP_DRAFT_PLACEHOLDER_PHONE
 from foms.services.shipment.packing_factory import strip_client_packing_state

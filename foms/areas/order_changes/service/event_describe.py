@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from foms.areas.order_rules.service.team_labels import TEAM_LABELS
 from foms.services.erp_policy import STAGE_LABELS, STAGE_NAME_TO_CODE
-from foms.services.orders.team_labels import TEAM_LABELS
 
 #: 채널톡 PUSH 종류(payload ``push_kind``) → 화면 버튼과 같은 이름.
 #: 발송 기록 칩(static/js/orders/erp-send-trace.js)과 같은 표기를 쓴다.

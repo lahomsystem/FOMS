@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.services.order_timeline_v3 import STATUS_TO_STAGE
-from foms.services.orders.order_mutation_policy import user_can
+from foms.areas.order_rules.service.policy_request import user_can
+from foms.areas.order_rules.service.timeline import STATUS_TO_STAGE
 
 POLICY_ID = "ORDER_SOFT_DELETE"
 GUARD_FREE = "free"

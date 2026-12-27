@@ -22,6 +22,7 @@ from foms.areas.order_inbox.service import run_handlers as new_handlers
 from foms.areas.order_inbox.service import runners as new_runners
 from foms.areas.order_inbox.service import views as new_views
 from foms.areas.order_quest.service import approve as new_approve
+from foms.areas.order_rules.service import policy as new_policy
 from foms.core.area import one_job
 from foms.persistence.graft.models import ErpActionProposal
 from foms.services import kakao_alimtalk, kakao_alimtalk_construction
@@ -211,7 +212,8 @@ def test_is_stale(both: Any) -> None:
     ("STAFF", "SALES", True)])
 def test_inbox_views(both: Any, switches: pytest.MonkeyPatch, role: str, team: str | None, linked_only: bool) -> None:
     """``linked_only`` 는 연결 표에 있는 주문만 읽는 계정(켜진 프리랜서)."""
-    switches.setattr(order_mutation_policy, "_is_active_freelancer", lambda _user, _role: linked_only)
+    for policy in (order_mutation_policy, new_policy):
+        switches.setattr(policy, "_is_active_freelancer", lambda _user, _role: linked_only)
 
     def story(seed: Seed, is_new: bool, call: Any) -> Any:
         user = seed.user(role=role, team=team)

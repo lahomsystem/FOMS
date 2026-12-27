@@ -10,6 +10,7 @@ from sqlalchemy import func, or_
 from foms.areas.order_inbox.queries.notify import users_by_id
 from foms.areas.order_inbox.service.access import can_run, can_settle
 from foms.areas.order_inbox.service.registry import ACTIONS, ActionSpec
+from foms.areas.order_rules.service.manager_names import order_manager_names
 from foms.services.ai_staff.registry import agent_of
 from foms.services.graft_flags import enabled_global
 from foms.services.notifications.erp_action_push import (
@@ -23,7 +24,6 @@ from foms.services.notifications.recipients import (
     manager_name_recipient_ids,
     team_condition,
 )
-from foms.services.orders.manager_names import order_manager_names
 from models import Notification, Order, User
 
 logger = logging.getLogger(__name__)

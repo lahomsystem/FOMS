@@ -2,8 +2,8 @@
 
 from typing import Any
 
-from foms.services.erp_order_flags import is_erp_order_record
-from foms.services.orders.structured_diff import normalize_for_ledger
+from foms.areas.order_rules.service.diff_values import normalize_for_ledger
+from foms.areas.order_rules.service.order_flags import is_erp_order_record
 from models import Order
 
 #: 폼이 고치는 주문 칸 → 바뀐 칸 기록에 적는 이름.

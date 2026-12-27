@@ -7,20 +7,13 @@ from typing import Any
 from foms.areas.order_field.service.field_effects import complete_order_by_cs_override
 from foms.areas.order_field.service.field_values import build_order_update_response, ensure_path
 from foms.areas.order_field.service.field_writers import Answer, FieldEdit
-from foms.areas.order_rules.service.logistics_overlay import should_canonicalize_logistics_status
-from foms.areas.order_stage.service.admin_override import GATE_STEPS_INCOMPLETE, record_admin_override_event
-from foms.areas.order_stage.service.status import apply_canonical_main_stage, should_canonicalize_main_status
-from foms.areas.order_stage.service.status_common import idempotency_key_of
-from foms.areas.order_stage.service.status_logistics import (
-    apply_canonical_logistics,
-    close_logistics_or_error,
-    completed_logistics_response,
+from foms.areas.order_rules.service.complete_path import rejects_completed_field_write
+from foms.areas.order_rules.service.items_construction_gate import (
+    items_gate_blocks_locked,
+    items_open_body,
 )
-from foms.services.datetime_kst import now_utc_naive
-from foms.services.orders.complete_path_policy import rejects_completed_field_write
-from foms.services.orders.drawing_fix_marks import release_on_stage_exit
-from foms.services.orders.items_construction_gate import items_gate_blocks_locked, items_open_body
-from foms.services.orders.stage_override import (
+from foms.areas.order_rules.service.logistics_overlay import should_canonicalize_logistics_status
+from foms.areas.order_rules.service.stage_moves import (
     DEDICATED_COMMAND_MESSAGE,
     OVERRIDE_BLOCK_MESSAGE,
     current_stage_for_order,
@@ -28,8 +21,27 @@ from foms.services.orders.stage_override import (
     requires_dedicated_command,
     requires_privileged_override,
 )
-from foms.services.orders.state_axes import as_overlay_outranks_status_write
-from foms.services.orders.status_constants import is_logistics_board_status, should_sync_workflow_stage_on_status
+from foms.areas.order_rules.service.state_axes import as_overlay_outranks_status_write
+from foms.areas.order_rules.service.status_constants import (
+    is_logistics_board_status,
+    should_sync_workflow_stage_on_status,
+)
+from foms.areas.order_stage.service.admin_override import (
+    GATE_STEPS_INCOMPLETE,
+    record_admin_override_event,
+)
+from foms.areas.order_stage.service.status import (
+    apply_canonical_main_stage,
+    should_canonicalize_main_status,
+)
+from foms.areas.order_stage.service.status_common import idempotency_key_of
+from foms.areas.order_stage.service.status_logistics import (
+    apply_canonical_logistics,
+    close_logistics_or_error,
+    completed_logistics_response,
+)
+from foms.services.datetime_kst import now_utc_naive
+from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from foms.services.production.complete_move import production_complete_move_block
 
 #: 감사 줄에 남는 이 주소의 이름.

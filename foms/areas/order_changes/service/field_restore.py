@@ -7,9 +7,9 @@ from typing import Any
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.services.erp_sync_columns import sync_erp_flat_columns
-from foms.services.orders.order_field_change_writer import ledger_text, record_field_changes
-from foms.services.orders.structured_diff import get_path
+from foms.areas.order_rules.service.diff_values import get_path
+from foms.areas.order_rules.service.field_change_writer import ledger_text, record_field_changes
+from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
 from models import OrderFieldChange
 
 #: 값을 다시 적는 것만으로 되돌려도 다른 값이 어긋나지 않는 경로. 모두 글자 값이다.

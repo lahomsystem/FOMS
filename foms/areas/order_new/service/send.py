@@ -7,18 +7,26 @@ import logging
 from typing import Any
 
 from foms.areas.order_new.queries.send import load_draft
-from foms.areas.order_new.service.draft_payload import draft_flags, draft_load_date, draft_payload_to_structured
+from foms.areas.order_new.service.draft_payload import (
+    draft_flags,
+    draft_load_date,
+    draft_payload_to_structured,
+)
 from foms.areas.order_new.service.drafts import (
     SEND_KIND_ALIMTALK,
     SEND_KIND_CHANNEL_MEASURE,
     OrderDraftNotFoundError,
     record_draft_send,
 )
+from foms.areas.order_rules.service.construction_type import PARTNER_CONSTRUCTION_TYPE
 from foms.core.auth import log_access
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_action
 from foms.services.channel_client import is_configured as channel_is_configured
-from foms.services.channel_draft_push import collect_draft_measure_files, push_measure_room_for_draft
+from foms.services.channel_draft_push import (
+    collect_draft_measure_files,
+    push_measure_room_for_draft,
+)
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.kakao_alimtalk import (
     build_draft_dedupe_key,
@@ -28,7 +36,6 @@ from foms.services.kakao_alimtalk import (
     is_configured as alimtalk_is_configured,
     send_alimtalk_for_sd,
 )
-from foms.services.orders.construction_type import PARTNER_CONSTRUCTION_TYPE
 from models import OrderDraft, User
 
 logger = logging.getLogger("foms.api.erp_order_draft_send")  # 운영 기록에 남는 이름을 옛것과 같게 둔다

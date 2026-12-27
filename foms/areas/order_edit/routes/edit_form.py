@@ -7,8 +7,8 @@ from flask import flash, g, jsonify, redirect, request, session, url_for
 from sqlalchemy.orm import Session
 
 from foms.areas.order_edit.service.edit_form import collect_form_changes, read_form_values
+from foms.areas.order_rules.service.flag_permissions import can_toggle_order_flags
 from foms.core.auth import get_user_by_id, log_access
-from foms.services.orders.order_flag_permissions import can_toggle_order_flags
 from models import Order
 
 

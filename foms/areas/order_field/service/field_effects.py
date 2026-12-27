@@ -14,7 +14,15 @@ from foms.api.cs.as_orders import (
     _scope_hash,
 )
 from foms.areas.order_field.service.field_values import as_date_changed, build_order_update_response
+from foms.areas.order_rules.service.complete_path import use_cs_complete_response_body
 from foms.areas.order_rules.service.cs_complete import complete_order_as_cs
+from foms.areas.order_rules.service.display_names import (
+    normalize_date_to_yyyymmdd as _normalize_date_to_yyyymmdd,
+)
+from foms.areas.order_rules.service.field_change_writer import record_field_changes
+from foms.areas.order_rules.service.policy_request import user_can
+from foms.areas.order_rules.service.state_axes import read_main_stage
+from foms.areas.order_rules.service.status_constants import is_logistics_board_status
 from foms.areas.order_stage.service.admin_override import record_admin_override_event
 from foms.core.auth import log_access
 from foms.core.cache import (
@@ -27,7 +35,6 @@ from foms.core.cache import (
 )
 from foms.services.audit_message_display import describe_field_change
 from foms.services.construction.as_board import AsCompleteDenied, require_as_completer
-from foms.services.erp_display import _normalize_date_to_yyyymmdd
 from foms.services.notifications.date_change import date_change_fields
 from foms.services.notifications.drawing_order_change import (
     apply_drawing_order_change_alert,
@@ -48,12 +55,9 @@ from foms.services.orders.as_cycle_service import (
 )
 from foms.services.orders.as_log import append_system_log
 from foms.services.orders.audit_order_context import order_audit_context
-from foms.services.orders.complete_path_policy import use_cs_complete_response_body
-from foms.services.orders.order_field_change_writer import record_field_changes
-from foms.services.orders.order_mutation_policy import user_can
-from foms.services.orders.state_axes import read_main_stage
-from foms.services.orders.status_constants import is_logistics_board_status
-from foms.services.shipment_as_recommendation_cache import invalidate_shipment_as_recommendation_cache
+from foms.services.shipment_as_recommendation_cache import (
+    invalidate_shipment_as_recommendation_cache,
+)
 from foms.services.shipment_change_alerts import _dates_to_md
 from models import Order
 

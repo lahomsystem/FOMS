@@ -11,10 +11,14 @@ from werkzeug.datastructures import MultiDict
 
 from foms.areas.order_list.queries.listing import page_of_orders
 from foms.areas.order_list.schemas import ListFilter
+from foms.areas.order_rules.service.display_fields import erp_deposit_amount_from_structured
+from foms.areas.order_rules.service.display_names import manager_display_name
+from foms.areas.order_rules.service.display_utils import (
+    ensure_dict as _ensure_dict,
+    format_options_for_display,
+)
 from foms.services.auth.partner_scope import partner_mark_name
-from foms.services.erp_display import erp_deposit_amount_from_structured, manager_display_name
 from foms.services.integrations.naver_commerce.constants import SOURCE_MARKER
-from foms.services.order_display_utils import _ensure_dict, format_options_for_display
 from models import Order
 
 #: 목록 비고칸에 해피콜 상태(부재·콜백) 배지를 보이는 단계. 실측(MEASURE)부터는 숨긴다.

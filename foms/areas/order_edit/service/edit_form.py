@@ -7,10 +7,10 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from foms.areas.order_edit.service.ledger import erp_sd_customer
-from foms.services.orders.construction_type import normalize_regional_construction_type
-from foms.services.orders.item_construction_done import blocked_message
-from foms.services.orders.items_construction_gate import items_gate_blocks_locked
-from foms.services.orders.state_axes import open_as_outranks_main_status_write
+from foms.areas.order_rules.service.construction_type import normalize_regional_construction_type
+from foms.areas.order_rules.service.item_construction_done import blocked_message
+from foms.areas.order_rules.service.items_construction_gate import items_gate_blocks_locked
+from foms.areas.order_rules.service.state_axes import open_as_outranks_main_status_write
 from models import Order
 
 Form = Mapping[str, str]

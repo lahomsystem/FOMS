@@ -5,11 +5,11 @@ from typing import Any
 
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.order_rules.service.diff import diff_structured
 from foms.areas.order_rules.service.display_utils import ensure_dict
-from foms.services.erp_order_flags import is_erp_order_record
-from foms.services.erp_sync_columns import sync_as_axis_column, sync_erp_flat_columns
+from foms.areas.order_rules.service.order_flags import is_erp_order_record
+from foms.areas.order_rules.service.sync_columns import sync_as_axis_column, sync_erp_flat_columns
 from foms.services.order_geocode import apply_erp_order_site_address_to_sd
-from foms.services.orders.structured_diff import diff_structured
 from models import Order
 
 

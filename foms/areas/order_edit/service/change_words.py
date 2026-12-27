@@ -3,8 +3,8 @@
 import json
 from typing import Any
 
+from foms.areas.order_rules.service.status_constants import STATUS
 from foms.services.audit_message_display import FIELD_LABELS
-from foms.services.orders.status_constants import STATUS
 
 Shown = tuple[str, str]
 NOTHING = '없음'

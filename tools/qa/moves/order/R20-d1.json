@@ -60,7 +60,16 @@
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
     "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
     "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
-    "foms.services.common.dashboard_cache": "foms.core.cache"
+    "foms.services.common.dashboard_cache": "foms.core.cache",
+    "foms.services.erp_mobile_order_display:build_mobile_queue_batch_context": "foms.areas.order_rules.service.card_rows:build_mobile_queue_batch_context",
+    "foms.services.erp_mobile_order_display:build_mobile_queue_order_row": "foms.areas.order_rules.service.card_rows:build_mobile_queue_order_row",
+    "foms.services.erp_order_deeplink:resolve_edit_return_back_endpoint": "foms.areas.order_rules.service.deeplink:resolve_edit_return_back_endpoint",
+    "foms.services.order_timeline_v3:load_order_timeline": "foms.areas.order_rules.service.timeline:load_order_timeline",
+    "foms.services.orders.order_mutation_policy:evaluate_policy": "foms.areas.order_rules.service.policy:evaluate_policy",
+    "foms.services.orders.revision:execute_order_mutation": "foms.areas.order_rules.service.mutation:execute_order_mutation",
+    "foms.services.orders.revision:MutationResult": "foms.areas.order_rules.service.mutation:MutationResult",
+    "foms.services.orders.revision:RevisionError": "foms.areas.order_rules.service.mutation:RevisionError",
+    "foms.services.orders.order_mutation_policy:POLICY_REGISTRY": "foms.areas.order_rules.service.policy:POLICY_REGISTRY"
   },
   "lift_imports": true,
   "drop_decorators": [

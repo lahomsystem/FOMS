@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from foms.areas.order_rules.service.team_labels import TEAM_LABELS
 from foms.services.erp_policy import STAGE_LABELS, STAGE_NAME_TO_CODE
-from foms.services.orders.team_labels import TEAM_LABELS
 
 _STAGE_EVENT_TYPES = frozenset(
     {"STAGE_CHANGED", "STAGE_AUTO_TRANSITIONED", "STAGE_MANUAL_OVERRIDE", "STAGE_OVERRIDE"}

@@ -121,7 +121,18 @@
     "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
     "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
-    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
+    "foms.services.orders.order_field_change_writer:path_template_of": "foms.areas.order_rules.service.field_change_writer:path_template_of",
+    "foms.services.orders.structured_diff:AMOUNT_PATH_TEMPLATES": "foms.areas.order_rules.service.diff_values:AMOUNT_PATH_TEMPLATES",
+    "foms.services.orders.structured_diff:CONFIRMED_STAGES": "foms.areas.order_rules.service.diff_values:CONFIRMED_STAGES",
+    "foms.services.orders.structured_diff:CONSTRUCTION_SCHEDULE_TEMPLATES": "foms.areas.order_rules.service.diff_values:CONSTRUCTION_SCHEDULE_TEMPLATES",
+    "foms.services.orders.structured_diff:SENSITIVE_ITEM_TEMPLATE": "foms.areas.order_rules.service.diff_values:SENSITIVE_ITEM_TEMPLATE",
+    "foms.services.orders.structured_diff:STAGE_TEMPLATES": "foms.areas.order_rules.service.diff_values:STAGE_TEMPLATES",
+    "foms.services.erp_sync_columns:sync_erp_flat_columns": "foms.areas.order_rules.service.sync_columns:sync_erp_flat_columns",
+    "foms.services.orders.order_field_change_writer:ledger_text": "foms.areas.order_rules.service.field_change_writer:ledger_text",
+    "foms.services.orders.order_field_change_writer:record_field_changes": "foms.areas.order_rules.service.field_change_writer:record_field_changes",
+    "foms.services.orders.structured_diff:get_path": "foms.areas.order_rules.service.diff_values:get_path",
+    "foms.services.orders.team_labels:TEAM_LABELS": "foms.areas.order_rules.service.team_labels:TEAM_LABELS"
   },
   "lift_imports": true,
   "drop_decorators": [

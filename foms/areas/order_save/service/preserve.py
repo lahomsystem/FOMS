@@ -3,18 +3,18 @@
 import copy
 from typing import Any, Optional, Tuple
 
+from foms.areas.order_rules.service.order_flags import is_erp_order_record
+from foms.areas.order_rules.service.readers import (
+    first_product_name_from_structured_data as _first_product_name_from_structured_data,
+    normalize_construction_workers as _normalize_construction_workers,
+)
+from foms.areas.order_rules.service.stage_moves import normalize_main_stage, override_pins_stage
 from foms.areas.order_save.queries.preserve import pin_form_stage_to_server
 from foms.areas.order_save.schemas.save import CUSTOMER_PLACEHOLDERS, PRODUCT_PLACEHOLDERS
 from foms.core.company import current_company
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.orders.as_assignees import note_assign_on_change
 from foms.services.orders.estimate_defaults import ERP_DRAFT_PLACEHOLDER_PHONE
-from foms.services.orders.stage_override import normalize_main_stage, override_pins_stage
-from foms.services.orders.structured_data_readers import (
-    first_product_name_from_structured_data as _first_product_name_from_structured_data,
-    normalize_construction_workers as _normalize_construction_workers,
-)
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, is_split
 from foms.services.shipment.main_installers import (
     MAIN_INSTALLERS_KEY,

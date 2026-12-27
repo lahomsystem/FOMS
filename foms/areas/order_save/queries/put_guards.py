@@ -6,7 +6,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import load_only
 
-from foms.services.orders.order_mutation_policy import user_can_read_order
+from foms.areas.order_rules.service.policy import user_can_read_order
 from models import Order
 
 

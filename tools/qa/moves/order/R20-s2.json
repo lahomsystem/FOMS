@@ -149,7 +149,9 @@
     "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
     "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
-    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
+    "foms.services.orders.order_flag_permissions:can_toggle_factory2_flag": "foms.areas.order_rules.service.flag_permissions:can_toggle_factory2_flag",
+    "foms.services.orders.order_flag_permissions:can_toggle_order_flags": "foms.areas.order_rules.service.flag_permissions:can_toggle_order_flags"
   },
   "lift_imports": true,
   "drop_decorators": [

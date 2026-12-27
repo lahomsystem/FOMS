@@ -8,33 +8,34 @@ from typing import Any, Mapping, Optional
 
 from sqlalchemy.exc import IntegrityError
 
-from foms.areas.order_inbox.queries.lifecycle import lock_proposal, is_taken
+from foms.areas.order_inbox.queries.lifecycle import is_taken, lock_proposal
+from foms.areas.order_inbox.service import freshness, notice_retry, preview as fns
 from foms.areas.order_inbox.service.access import can_decide
 from foms.areas.order_inbox.service.freshness import expiry as _expiry
 from foms.areas.order_inbox.service.notify import proposal_created
 from foms.areas.order_inbox.service.registry import (
     ACTIONS,
-    ActionShapeError,
-    ActionSpec,
     EVIDENCE_KINDS,
     MAX_EVIDENCE,
     MAX_REASON,
     REJECT_CODES,
     SOURCE_KINDS,
     SOURCE_PROPOSAL,
+    ActionShapeError,
+    ActionSpec,
     dedupe_key,
     get,
     message,
     parse_params,
 )
 from foms.areas.order_inbox.service.runners import RunOutcome, RunRequest, Runner
+from foms.core.order_doc import lock_order_row
 from foms.persistence.graft.models import ErpActionProposal
 from foms.services.ai_staff.registry import PROPOSER_PREFIX, agent_of, level_of
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.brain.review_rules import clamp_ms
 from foms.services.brain.usage_events import READER_ERP_ACTION, record_uses
 from foms.services.cs_agent.masking import MaskLeak, require_masked
-from foms.areas.order_inbox.service import freshness, notice_retry, preview as fns
 from foms.services.erp_actions.lifecycle import (
     AUDIT_APPROVED,
     AUDIT_EXECUTED,
@@ -62,7 +63,6 @@ from foms.services.erp_actions.registry import (
 )
 from foms.services.erp_actions.runners import OUTCOME_BLOCKED, OUTCOME_EXECUTED
 from foms.services.orders.change_reason import REASON_CODES, normalize_reason
-from foms.services.orders.revision import lock_order_row
 from models import Order, SecurityLog
 
 logger = logging.getLogger(__name__)

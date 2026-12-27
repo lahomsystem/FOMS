@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from foms.areas.order_rules.service.payment_sync import PAYMENT_CHANGED_EVENT
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.order_payment_sync import PAYMENT_CHANGED_EVENT
 from models import OrderEvent, User
 
 

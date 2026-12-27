@@ -5,13 +5,17 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from foms.areas.order_inbox.service.registry import ACTIONS, ActionSpec
+from foms.areas.order_rules.service.permissions import can_modify_domain
+from foms.areas.order_rules.service.policy import (
+    POLICY_REGISTRY,
+    evaluate_policy,
+    user_can_read_order,
+)
+from foms.areas.order_rules.service.quest_approve_authz import QUEST_APPROVE_ROLES
 from foms.services.brain.scope import viewer_of
 from foms.services.erp_actions.registry import MODE_HUMAN
 from foms.services.erp_permissions import can_edit_erp
 from foms.services.graft_flags import enabled
-from foms.services.orders.erp_policy_permissions import can_modify_domain
-from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy, user_can_read_order
-from foms.services.orders.quest_approve_authz import QUEST_APPROVE_ROLES
 
 
 def internal_user(user: Any) -> bool:

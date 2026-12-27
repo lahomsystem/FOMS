@@ -7,27 +7,33 @@ from typing import Any, Optional, Tuple
 
 from sqlalchemy.orm import Session, object_session
 
+from foms.areas.order_rules.service.diff_values import MAX_CHANGES, DiffResult
+from foms.areas.order_rules.service.order_flags import (
+    is_erp_draft_structured_data,
+    is_erp_order_draft,
+)
+from foms.areas.order_rules.service.status_constants import STATUS
+from foms.areas.order_rules.service.sync_columns import (
+    is_placeholder_phone,
+    sync_identity_phone_column,
+)
 from foms.areas.order_save.queries.save_events import read_actor_name
 from foms.areas.order_save.schemas.save import (
+    CUSTOMER_PLACEHOLDERS,
     ERP_DRAFT_EVENT_VIA,
     ORDER_CREATED_EVENT,
     ORDER_DRAFT_CREATED_EVENT,
-    CUSTOMER_PLACEHOLDERS,
     PRODUCT_PLACEHOLDERS,
     logger,
 )
 from foms.areas.order_save.service.draft_cookie import forget_draft, known_draft_ids
 from foms.core.auth import event_actor_and_source
 from foms.services.audit_message_display import summarize_changes
-from foms.services.erp_order_flags import is_erp_draft_structured_data, is_erp_order_draft
-from foms.services.erp_sync_columns import is_placeholder_phone, sync_identity_phone_column
 from foms.services.notifications.date_change import date_change_fields
 from foms.services.notifications.drawing_order_change import apply_drawing_order_change_alert
 from foms.services.notifications.production_change import apply_production_change_alert
 from foms.services.orders.erp_automation import apply_auto_tasks
 from foms.services.orders.open_order_lookup import created_event_payload
-from foms.services.orders.status_constants import STATUS
-from foms.services.orders.structured_diff import DiffResult, MAX_CHANGES
 from foms.services.shipment_change_alerts import _dates_to_md
 from models import Order, OrderEvent
 

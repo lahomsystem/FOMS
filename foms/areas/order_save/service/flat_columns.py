@@ -3,7 +3,7 @@
 import re
 from typing import Any, Mapping, Optional
 
-from foms.services.orders.construction_type import normalize_regional_construction_type
+from foms.areas.order_rules.service.construction_type import normalize_regional_construction_type
 from models import Order
 
 

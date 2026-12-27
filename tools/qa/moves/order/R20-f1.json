@@ -52,7 +52,22 @@
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
     "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
     "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
-    "foms.services.common.dashboard_cache": "foms.core.cache"
+    "foms.services.common.dashboard_cache": "foms.core.cache",
+    "foms.services.erp_display:clean_dict_like_name": "foms.areas.order_rules.service.display_names:clean_dict_like_name",
+    "foms.services.erp_display:_normalize_date_to_yyyymmdd": "foms.areas.order_rules.service.display_names:normalize_date_to_yyyymmdd",
+    "foms.services.orders.structured_data_readers:normalize_construction_workers": "foms.areas.order_rules.service.readers:normalize_construction_workers",
+    "foms.services.orders.status_constants:STATUS": "foms.areas.order_rules.service.status_constants:STATUS",
+    "foms.services.orders.complete_path_policy:use_cs_complete_response_body": "foms.areas.order_rules.service.complete_path:use_cs_complete_response_body",
+    "foms.services.orders.order_field_change_writer:record_field_changes": "foms.areas.order_rules.service.field_change_writer:record_field_changes",
+    "foms.services.orders.order_mutation_policy:user_can": "foms.areas.order_rules.service.policy_request:user_can",
+    "foms.services.orders.state_axes:read_main_stage": "foms.areas.order_rules.service.state_axes:read_main_stage",
+    "foms.services.orders.status_constants:is_logistics_board_status": "foms.areas.order_rules.service.status_constants:is_logistics_board_status",
+    "foms.services.erp_order_flags:is_erp_order_record": "foms.areas.order_rules.service.order_flags:is_erp_order_record",
+    "foms.services.erp_sync_columns:sync_erp_flat_columns": "foms.areas.order_rules.service.sync_columns:sync_erp_flat_columns",
+    "foms.services.orders.construction_type:normalize_regional_construction_type": "foms.areas.order_rules.service.construction_type:normalize_regional_construction_type",
+    "foms.services.orders.draft_guard:draft_not_promoted_body": "foms.areas.order_rules.service.draft_guard:draft_not_promoted_body",
+    "foms.services.orders.draft_guard:is_unpromoted_draft": "foms.areas.order_rules.service.draft_guard:is_unpromoted_draft",
+    "foms.services.orders.state_axes:open_as_outranks_main_status_write": "foms.areas.order_rules.service.state_axes:open_as_outranks_main_status_write"
   },
   "lift_imports": true,
   "drop_decorators": [

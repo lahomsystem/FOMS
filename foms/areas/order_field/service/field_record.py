@@ -5,17 +5,24 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from foms.areas.order_field.service.field_effects import finalize_field_update_alerts, invalidate_field_update_caches
-from foms.areas.order_field.service.field_values import LEDGER_SD_TWIN, ORDER_FORM_COLUMNS, ledger_flat_change
+from foms.areas.order_field.service.field_effects import (
+    finalize_field_update_alerts,
+    invalidate_field_update_caches,
+)
+from foms.areas.order_field.service.field_values import (
+    LEDGER_SD_TWIN,
+    ORDER_FORM_COLUMNS,
+    ledger_flat_change,
+)
 from foms.areas.order_field.service.field_writers import FieldEdit
+from foms.areas.order_rules.service.diff import diff_structured
+from foms.areas.order_rules.service.field_change_writer import record_field_changes
+from foms.areas.order_rules.service.mutation import bump_mutation_version
 from foms.core.alimtalk import maybe_send_measure_alimtalk
 from foms.core.auth import log_access
 from foms.services.audit_message_display import describe_field_change
 from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
 from foms.services.orders.audit_order_context import order_audit_context
-from foms.services.orders.order_field_change_writer import record_field_changes
-from foms.services.orders.revision import bump_mutation_version
-from foms.services.orders.structured_diff import diff_structured
 from foms.services.partners.notify import notify_partner_as_visit
 from foms.services.shipment.item_workers import order_names
 

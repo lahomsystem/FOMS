@@ -8,14 +8,13 @@ from typing import Any
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
-from foms.areas.order_rules.service.display_utils import ensure_dict
+from foms.areas.order_rules.service.display_fields import apply_erp_display_fields
+from foms.areas.order_rules.service.display_utils import ensure_dict, format_options_for_display
+from foms.areas.order_rules.service.draft_guard import is_unrestorable_trashed_draft
+from foms.areas.order_rules.service.order_flags import is_erp_order_record
 from foms.areas.order_trash.queries.orders import list_trash
 from foms.areas.order_trash.service.soft_delete import restore_order
 from foms.core.cache import invalidate_dashboard_caches_after_delete_transition
-from foms.services.erp_display import apply_erp_display_fields
-from foms.services.erp_order_flags import is_erp_order_record
-from foms.services.order_display_utils import format_options_for_display
-from foms.services.orders.draft_guard import is_unrestorable_trashed_draft
 from models import Order
 
 logger = logging.getLogger("foms.web.orders.trash")

@@ -12,11 +12,17 @@ from typing import Any, TypedDict, Unpack
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.order_rules.service.mutation import (
+    MutationResult,
+    OrderNotFoundError,
+    execute_order_mutation,
+)
+from foms.areas.order_rules.service.state_axes import read_deleted
 from foms.areas.order_trash.queries.orders import lock_order
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
-from foms.services.orders.remake_service import close_on_order_cancel as close_remake_on_order_cancel
-from foms.services.orders.revision import MutationResult, OrderNotFoundError, execute_order_mutation
-from foms.services.orders.state_axes import read_deleted
+from foms.services.orders.remake_service import (
+    close_on_order_cancel as close_remake_on_order_cancel,
+)
 from models import Order, OrderEvent
 
 # 주문 이벤트의 이름.

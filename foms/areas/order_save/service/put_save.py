@@ -12,6 +12,22 @@ from typing import Any
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.order_rules.service.diff import diff_structured
+from foms.areas.order_rules.service.diff_values import DiffResult
+from foms.areas.order_rules.service.field_change_writer import record_field_changes
+from foms.areas.order_rules.service.item_uid import ensure_item_uids
+from foms.areas.order_rules.service.manager_names import normalize_manager_party
+from foms.areas.order_rules.service.mutation import (
+    PreconditionRequiredError,
+    RevisionConflictError,
+    RevisionError,
+    execute_order_mutation,
+)
+from foms.areas.order_rules.service.order_flags import (
+    is_erp_draft_structured_data,
+    is_erp_order_draft,
+)
+from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
 from foms.areas.order_save.queries.put import find_order, latest_version
 from foms.areas.order_save.queries.save_events import read_actor_name
 from foms.areas.order_save.schemas.put import PutAnswer, PutCaller, PutForm, SaveNotes
@@ -29,7 +45,10 @@ from foms.areas.order_save.service.preserve import (
 )
 from foms.areas.order_save.service.put_after import finish_save
 from foms.areas.order_save.service.put_check import check_form, read_form
-from foms.areas.order_save.service.put_guards import guard_payment_confirmation, guard_schedule_link_ref
+from foms.areas.order_save.service.put_guards import (
+    guard_payment_confirmation,
+    guard_schedule_link_ref,
+)
 from foms.areas.order_save.service.save_events import (
     apply_structured_side_effects,
     diff_detail,
@@ -46,25 +65,15 @@ from foms.core.cache import order_dashboard_cache_axes
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_order_flags import is_erp_draft_structured_data, is_erp_order_draft
-from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.geocode_helpers import extract_address_from_structured_data
-from foms.services.integrations.naver_commerce.auto_assign import auto_assign_sales_owner_from_manager
+from foms.services.integrations.naver_commerce.auto_assign import (
+    auto_assign_sales_owner_from_manager,
+)
 from foms.services.order_geocode import reset_order_geocode_on_address_change
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.change_reason import is_reason_required
 from foms.services.orders.drawing_confirm_partial import preserve_item_cancel_state
 from foms.services.orders.item_no_drawing import keep_item_no_drawing
-from foms.services.orders.manager_names import normalize_manager_party
-from foms.services.orders.order_field_change_writer import record_field_changes
-from foms.services.orders.revision import (
-    PreconditionRequiredError,
-    RevisionConflictError,
-    RevisionError,
-    execute_order_mutation,
-)
-from foms.services.orders.structured_diff import DiffResult, diff_structured
-from foms.services.orders.structured_item_uid import ensure_item_uids
 from foms.services.shipment.item_workers import normalize_item_workers, order_names
 from models import Order
 

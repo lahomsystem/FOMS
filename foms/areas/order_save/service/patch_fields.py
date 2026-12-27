@@ -9,6 +9,14 @@ from typing import Any, NamedTuple, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.core.order_doc import lock_order_row
+from foms.areas.order_rules.service.diff import diff_structured
+from foms.areas.order_rules.service.field_change_writer import record_field_changes
+from foms.areas.order_rules.service.inline_patch import apply_field_patch, is_critical_field
+from foms.areas.order_rules.service.readers import (
+    first_product_name_from_structured_data as _first_product_name_from_structured_data,
+)
+from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
 from foms.areas.order_save.schemas.save import logger
 from foms.areas.order_save.service.flat_columns import field_affects_totals
 from foms.areas.order_save.service.form_projection import recompute_totals
@@ -25,22 +33,16 @@ from foms.core.auth import log_access
 from foms.core.cache import invalidate_dashboard_families_for_order_save, order_dashboard_cache_axes
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
-from foms.services.erp_inline_patch import apply_field_patch, is_critical_field
-from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.feature_flags import env_bool
-from foms.services.integrations.naver_commerce.auto_assign import auto_assign_sales_owner_from_manager
+from foms.services.integrations.naver_commerce.auto_assign import (
+    auto_assign_sales_owner_from_manager,
+)
 from foms.services.notifications.drawing_order_change import finalize_drawing_order_change_alert
 from foms.services.notifications.production_change import finalize_production_change_alert
 from foms.services.order_draft_service import format_updated_at, parse_updated_at
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.change_reason import is_reason_required
 from foms.services.orders.item_no_drawing import keep_item_no_drawing
-from foms.services.orders.order_field_change_writer import record_field_changes
-from foms.services.orders.revision import lock_order_row
-from foms.services.orders.structured_data_readers import (
-    first_product_name_from_structured_data as _first_product_name_from_structured_data,
-)
-from foms.services.orders.structured_diff import diff_structured
 
 Answer = tuple[dict[str, Any], int]
 

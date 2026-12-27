@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.areas.order_rules.service.item_uid import item_uid_of
 from foms.services.orders.confirmed_item_removal_guard import ConfirmedItemRemovedError
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled
-from foms.services.orders.structured_item_uid import item_uid_of
 
 
 def _alive(items: Any) -> list[dict[str, Any]]:
