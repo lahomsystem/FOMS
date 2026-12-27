@@ -42,5 +42,9 @@
   "static/css/orders/erp-wdc-split.css": {
     "why": "선택자만으로 이기는 자리 다섯 곳의 !important 를 뺐다. 크로미움에서 PC 와 휴대폰 너비로 옛것과 견줬다.",
     "test": "tests/areas/order_edit/test_same_e5c.py::test_rules_keep_their_order_and_values"
+  },
+  "templates/orders/edit_order.html": {
+    "why": "첫 스크립트의 앞 절반을 frontend/order_edit/page/ 의 다섯 파일로 옮기고, 저장된 실측시간은 #edit-order-page 의 data-measurement-time 으로 넘긴다. 바로 올리기 값은 #erp-order-config 에서, escapeHtml 과 adjustTextareaHeight 는 shared 에서 내놓는다. 나머지 줄은 같다",
+    "test": "tests/areas/order_edit/test_same_e2h_a.py"
   }
 }

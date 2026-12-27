@@ -574,6 +574,35 @@
    "rest": {},
    "text": "0a28037166a5245b"
   },
+  "R20-e2.script": {
+   "pairs": {
+    "templates/orders/edit_order.html#1:@100 → frontend/order_edit/page/option-entry.ts:startOptionEntry": {"old": "c7dcbbf6829ed728", "new": "21ea34272be5b0fd", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:@139 → frontend/order_edit/page/plain-order.ts:startPaymentAmount": {"old": "0191903d0ed7ff0a", "new": "fddf3933a5a65389", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:@166 → frontend/order_edit/page/measurement-time.ts:showTimeFor": {"old": "a013bddb873f6c30", "new": "049be65e34586cbd", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:@191 → frontend/order_edit/page/measurement-time.ts:prepareToSend": {"old": "49ffc88d10a2c154", "new": "83b1cab838ab584e", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:@65 → frontend/order_edit/page/option-entry.ts:startTypeSelect": {"old": "f5192e320de8260a", "new": "53a3c18be86df306", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:formatDateToKorean → frontend/order_edit/page/online-option-text.ts:koreanDate": {"old": "6cf3edeaa45b2188", "new": "beb1c12f96cbe3fb", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:toggleAdditionalFields → frontend/order_edit/page/regional-order.ts:startRegionalOrder": {"old": "cd1476d351795488", "new": "375eeb3e86976578", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:updateAddress → frontend/order_edit/page/online-option-text.ts:updateAddress": {"old": "14566d83d214e549", "new": "ef721c44dda26609", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:updateCustomerName → frontend/order_edit/page/online-option-text.ts:updateCustomerName": {"old": "568d3af22869647e", "new": "28f7ed19b75ccfc3", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:updateMeasurementDate → frontend/order_edit/page/online-option-text.ts:updateMeasurementDate": {"old": "3c79d2972524fb30", "new": "fa40e468f02f297b", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:updateMeasurementTime → frontend/order_edit/page/online-option-text.ts:updateMeasurementTime": {"old": "8d37278eb6453efd", "new": "d01ad6e6aa0294c8", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:updatePhone → frontend/order_edit/page/online-option-text.ts:updatePhone": {"old": "bb3c61c0ec7b7c2c", "new": "989d3e4efdda157d", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:updateProgress → frontend/order_edit/page/regional-order.ts:updateProgress": {"old": "e872d43df549cbe5", "new": "dded47dcbc23d4e6", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:updateScheduledDate → frontend/order_edit/page/online-option-text.ts:updateScheduledDate": {"old": "3b48f6e7157095c2", "new": "82d5dd23e7922bd9", "verdict": "다름"},
+    "templates/orders/edit_order.html#1:updateSpecificField → frontend/order_edit/page/online-option-text.ts:replaceLine": {"old": "674c9ed880ef8e29", "new": "18667f70c31c1a06", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/order_edit/page/measurement-time.ts": "7d2c4bdd306d63ed",
+    "frontend/order_edit/page/online-option-text.ts": "2086a3e08d3c486f",
+    "frontend/order_edit/page/option-entry.ts": "aa6eecdd14146f68",
+    "frontend/order_edit/page/plain-order.ts": "2f35e56caf42dfbe",
+    "frontend/order_edit/page/regional-order.ts": "8d92902b25ba8abe",
+    "templates/orders/edit_order.html": "8e00c8412a13c69f"
+   },
+   "rest": {},
+   "text": "c55fa88d0c0dca4a"
+  },
   "R20-e3.script": {
    "pairs": {
     "static/js/orders/erp-order-shared.js:@3926 → frontend/order_edit/shared/sections.ts:initErpMobileSecNav": {"old": "2bf54e26dae7df6e", "new": "dd67dbba7d34acaa", "verdict": "다름"},

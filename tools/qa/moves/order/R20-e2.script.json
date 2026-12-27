@@ -1,0 +1,59 @@
+{
+  "moves": {
+    "frontend/order_edit/page/option-entry.ts": {
+      "about": "옵션을 온라인 글이나 칸마다 직접 적게 하고, 지우고 되돌린다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#1:@65 as startTypeSelect",
+        "templates/orders/edit_order.html#1:@100 as startOptionEntry"
+      ]
+    },
+    "frontend/order_edit/page/measurement-time.ts": {
+      "about": "실측시간을 고르거나 적게 하고 저장할 때 고른 쪽을 보낸다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#1:@166 as showTimeFor",
+        "templates/orders/edit_order.html#1:@191 as prepareToSend"
+      ]
+    },
+    "frontend/order_edit/page/regional-order.ts": {
+      "about": "지방 주문 관리 칸과 진행률을 보여 준다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#1:updateProgress",
+        "templates/orders/edit_order.html#1:toggleAdditionalFields as startRegionalOrder"
+      ]
+    },
+    "frontend/order_edit/page/online-option-text.ts": {
+      "about": "칸을 고치면 온라인 옵션 글의 같은 줄도 맞춘다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#1:formatDateToKorean as koreanDate",
+        "templates/orders/edit_order.html#1:updateSpecificField as replaceLine",
+        "templates/orders/edit_order.html#1:updateCustomerName",
+        "templates/orders/edit_order.html#1:updatePhone",
+        "templates/orders/edit_order.html#1:updateAddress",
+        "templates/orders/edit_order.html#1:updateMeasurementDate",
+        "templates/orders/edit_order.html#1:updateMeasurementTime",
+        "templates/orders/edit_order.html#1:updateScheduledDate"
+      ]
+    },
+    "frontend/order_edit/page/plain-order.ts": {
+      "about": "예전 주문서를 주문 고치기 화면에서 켠다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#1:@139 as startPaymentAmount"
+      ]
+    }
+  }
+}

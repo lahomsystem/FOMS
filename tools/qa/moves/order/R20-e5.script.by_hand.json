@@ -98,5 +98,9 @@
   "static/js/orders/erp-wdc-split.js:setOpen": {
     "why": "안쪽 함수였던 것을 밖으로 빼고 화면 요소를 값으로 받는다. 여닫는 동작은 그대로다",
     "test": "tests/frontend/order_edit/e5b-views.test.ts"
+  },
+  "_isLahomOrderer": {
+    "why": "회사 이름을 코드에 적지 않고 화면이 준 기본 발주사 이름으로 견준다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
   }
 }
