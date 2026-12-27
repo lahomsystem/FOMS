@@ -1147,7 +1147,7 @@ index 4c57dae7a..4f09da2c8 100644
        "from": [
 diff --git a/frontend/order_edit/page/order-tab.css b/frontend/order_edit/page/order-tab.css
 new file mode 100644
-index 000000000..dd80fdc77
+index 000000000..9dfbfa6f5
 --- /dev/null
 +++ b/frontend/order_edit/page/order-tab.css
 @@ -0,0 +1,43 @@
@@ -1192,7 +1192,7 @@ index 000000000..dd80fdc77
 +
 +/* 올리는 동안 스크립트가 style.width 로 늘린다. */
 +#erp-order .order-tab-attach-bar {
-+  width: 0;
++  width: 0%;
 +}
 diff --git a/frontend/order_edit/page/payment-buttons.ts b/frontend/order_edit/page/payment-buttons.ts
 new file mode 100644
