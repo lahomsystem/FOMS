@@ -1,10 +1,14 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 저장 단추와 자동 저장. */
+import { open as openSendPopup } from '../save/send';
+import { allQueuedToast, sheetSig } from '../save/status';
+import { keep, skipNote } from '../sheet/blank';
+import { splitDupIds } from '../sheet/ids';
+import { succeeded, type Answer, type Reply } from './answer';
 import { clearBackup } from './backup';
 import { API_BASE } from './config';
 import { els } from './els';
 import { currentSheet } from './history';
-import { canSave, handleConflict, hydrated, loadFailed } from './load';
+import { canSave, handleConflict, hydrated, loadFailed, type ConflictAnswer } from './load';
 import { memoryLabelsChanged } from './part-memory';
 import { isDrawingPen } from './pen-draw';
 import { noteQueued, refreshPending } from './pending';
@@ -15,200 +19,182 @@ import { serializeState } from './saved-shape';
 import { rebuildAnno } from './selection';
 import { jsonFetch, reloadIfSheetsLocked, serverErrorText } from './server';
 import { shapeDrawActive } from './shape-draw';
-import { eachSheetToBlob, postSheetPngBlob, saveSheetPng } from './sheet-png';
+import { eachSheetToBlob, finishTyping, postSheetPngBlob, saveSheetPng, type SheetsResult } from './sheet-png';
 import { wiz } from './state';
 import { switchSheet } from './tabs';
-import { commitActiveEdit, editCtx, editingTextarea } from './text-edit';
+import { editCtx, editingTextarea } from './text-edit';
 import { failureText, toast } from './toast';
+import type { Sheet } from './types';
 
-/* 저장 조율 상태 (자동 저장 · 저장+전달 원클릭 공용) */
-export let saveInFlight = false; // 저장 요청 진행 중(중복 저장·자동 저장 억제)
+/** 저장하고 받는 것. */
+interface SavedData {
+  updated_at?: string | null;
+  /** 시공이 끝난 주문에서 서버가 지킨 시트와 버린 시트. */
+  sheet_lock?: { kept?: unknown[]; dropped?: unknown[] } | null;
+}
+type SaveAnswer = Answer<SavedData> & ConflictAnswer;
+type SaveReply = Reply<SaveAnswer>;
+/** 검수 메모 묶음. `reviewSheets` 가 만들고 `showReview` 가 보인다. */
+type Memos = ReturnType<typeof reviewSheets>;
 
-export let saveFailed = false; // 마지막 저장이 실패했다(상태 칩 '저장 실패' — 다음 성공 시 해제)
-export let lastSavedAt = null; // 마지막 저장 성공 시각(Date) — 상태 칩 '자동 저장 HH:MM' 등(save-status.js chip)
-export let lastSaveAuto = false; // 그 저장이 자동 저장(45초)이었나 — [저장]·[일괄 저장]이면 false
+export let saveInFlight = false; // 저장 요청이 나가 있다. 겹쳐 저장하지 않게 막는다
 
-let autoConflictWarned = false; // 자동 저장 409 경고 1회성 플래그(성공 시 해제)
+export let saveFailed = false; // 마지막 저장이 실패했다. 다음에 성공하면 풀린다
+export let lastSavedAt: Date | null = null; // 마지막으로 저장한 때
+export let lastSaveAuto = false; // 그 저장이 자동 저장이었는지
 
-export function save(opts) {
-  opts = opts || {};
-  const auto = opts.auto === true;
-  if (!canSave || saveInFlight) { return Promise.resolve(false); }
-  if (!hydrated) {   // 못 불러온 상태를 서버에 써 넣지 않는다(로드 성공 여부로만 판정 — 내용 기반 차단 아님)
-    if (!auto) {
+let autoConflictWarned = false; // 자동 저장이 남의 저장과 부딪쳤다고 이미 알렸다. 저장에 성공하면 풀린다
+
+/** 저장할 수 있는 때인지. 불러오지 못한 상태와 빈 상태는 서버에 쓰지 않는다. `quiet` 면 까닭을 알리지 않는다. */
+function readyToSave(quiet: boolean): boolean {
+  if (!canSave || saveInFlight) { return false; }
+  if (!hydrated) {
+    if (!quiet) {
       toast(loadFailed
         ? '불러오기에 실패했습니다. 새로고침해 다시 불러와 주세요.'
-        : '도면을 불러오는 중입니다. 잠시 후 저장해 주세요.');
+        : '도면을 불러오는 중입니다. 잠시 후 저장해 주세요.', undefined);
     }
-    return Promise.resolve(false);
+    return false;
   }
   if (!wiz.state.sheets.length) {
-    if (!auto) { toast('저장할 도면이 없습니다. 제품을 선택해 도면을 먼저 만드세요.'); }
-    return Promise.resolve(false);
+    if (!quiet) { toast('저장할 도면이 없습니다. 제품을 선택해 도면을 먼저 만드세요.', undefined); }
+    return false;
   }
-  if (!auto) {
-    // 수동 저장만 활성 편집을 커밋·blur(자동 저장은 폼 셀 포커스/캐럿을 방해하지 않음).
-    if (commitActiveEdit) { commitActiveEdit(); }
-    if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
-  }
-  if (window.FomsSheetIds && window.FomsSheetIds.splitDupIds(wiz.state.sheets, newObjId)) {
-    rebuildAnno();   // 저장 전 한 번 더 — 겹친 그림 id 를 떼고 화면 노드도 새 id 로 다시 만든다(선택은 남은 노드만 되살린다)
-  }
-  saveInFlight = true;
-  renderSaveStatus();   // '저장 중…'
-  const sheet = currentSheet();   // 저장 시점 시트 참조(비동기 PNG 단계 동안 고정)
-  const memos = auto ? null : reviewSheets([sheet]);   // 본문 전에 — 보인 메모 key 가 이 저장에 같이 실린다
+  return true;
+}
+
+function putState(auto: boolean): Promise<SaveReply> {
   const body = { state: serializeState(), base_updated_at: wiz.baseUpdatedAt, auto: auto };
   els.saveBtn.disabled = true;
   return jsonFetch(API_BASE + '/drawing-wizard', {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-  }).then(function (r) {
-    if (r.status === 200 && r.data && r.data.success) {
-      wiz.baseUpdatedAt = (r.data.data && r.data.data.updated_at) || wiz.baseUpdatedAt;
-      if (reloadIfSheetsLocked(r.data.data && r.data.data.sheet_lock)) { return false; }
-      wiz.dirty = false;
-      wiz.userDirty = false;
-      saveFailed = false;
-      lastSavedAt = new Date();
-      lastSaveAuto = auto;   // 칩: 자동 저장이면 '자동 저장 HH:MM', [저장]이면 이 시트 전달본 기준
-      clearBackup();   // 서버에 반영됐다 — 로컬 비상 백업은 더 필요 없다
-      memoryLabelsChanged();   // 저장된 이름표를 그림 종류 기억에 맞춘다(바뀐 줄만 보낸다)
-      autoConflictWarned = false;   // 저장 성공 → 다음 충돌 시 다시 1회 경고 허용
-      if (!auto) {
-        // 사람이 눌러 성공했다 = 서버와 맞다. 자동 저장을 다시 켠다(멈춤·억제 모두 해제).
-        wiz.autosaveSuspended = false;
-        resumeAutosave();
-      }
-      updateSaveState();
-      if (auto) {
-        els.saveBtn.disabled = false;
-        saveInFlight = false;
-        renderSaveStatus();
-        return true;   // 자동 저장: PNG 도면 탭 갱신 생략, 조용히 성공
-      }
-      // 수동 저장: 상태 확정 후 PNG 를 도면 탭에 반영(버튼 재활성·토스트는 내부에서).
-      return saveSheetPng(sheet).then(function (queued) {
-        saveInFlight = false;
-        renderSaveStatus();
-        refreshPending();   // 전달 대기함에 새 시트 반영 → 미리보기 패널 갱신
-        showReview(memos);
-        return queued === true;   // 저장 창(save-send.js)이 대기함에 못 넣은 시트를 전달하지 않게
-      });
-    }
-    els.saveBtn.disabled = false;
-    saveInFlight = false;
+  });
+}
+
+/** 서버가 저장한 때를 적어 둔다. 서버가 잠긴 시트를 지켜 화면을 다시 불러오기로 했으면 참이다. */
+function takeSavedTime(r: SaveReply): boolean {
+  const saved = r.data.data;
+  wiz.baseUpdatedAt = (saved && saved.updated_at) || wiz.baseUpdatedAt;
+  return reloadIfSheetsLocked(saved && saved.sheet_lock);
+}
+
+function markSaved(auto: boolean): void {
+  wiz.dirty = false;
+  wiz.userDirty = false;
+  saveFailed = false;
+  lastSavedAt = new Date();
+  lastSaveAuto = auto;
+  clearBackup();   // 서버에 들어갔으니 이 브라우저에 남긴 것은 지운다
+}
+
+/** 저장이 끝나 단추를 다시 누를 수 있게 한다. */
+function finishSave(): void {
+  els.saveBtn.disabled = false;
+  saveInFlight = false;
+  renderSaveStatus();
+}
+
+export function save(opts?: { auto?: boolean }): Promise<boolean> {
+  const auto = !!opts && opts.auto === true;
+  if (!readyToSave(auto)) { return Promise.resolve(false); }
+  if (!auto) { finishTyping(); }   // 자동 저장은 적고 있는 칸을 건드리지 않는다
+  if (splitDupIds(wiz.state.sheets, newObjId)) {
+    rebuildAnno();   // 겹친 그림에 새 id 를 주었으니 화면의 노드도 다시 만든다
+  }
+  saveInFlight = true;
+  renderSaveStatus();
+  const sheet = currentSheet()!;   // 그림을 굽는 동안 다른 시트로 옮겨도 이 시트를 가리킨다
+  const memos = auto ? null : reviewSheets([sheet]);   // 보인 메모의 이름도 이 저장에 실리도록 본문보다 먼저 한다
+  return putState(auto).then(function (r) {
+    if (succeeded(r)) { return afterSave(r, sheet, memos, auto); }
     saveFailed = true;
-    renderSaveStatus();
-    if (r.status === 409) {
-      if (auto) {
-        // 자동 저장은 여기서 멈춘다. 예전에는 dirty 를 유지한 채 45초마다 같은 실패를
-        // 무한 반복했고 토스트는 첫 1회뿐이라 사용자가 알아채지 못했다.
-        stopAutosave('다른 사용자가 먼저 저장했습니다.');
-        if (!autoConflictWarned) {
-          autoConflictWarned = true;
-          toast('자동 저장 충돌 — 다른 사용자가 저장했습니다. 수동 저장으로 확인하세요.');
-        }
-        // dirty 유지(이미 true) — 수동 저장으로 충돌을 확인하도록 둔다.
-      } else {
-        handleConflict(r.data);
-      }
-    } else {
-      const failText = serverErrorText(r, ('저장 실패 (' + r.status + ')'));
-      if (auto) {
-        // 2026-09-08 주문 5193: CSRF 403 으로 자동 저장이 80여 회 연속 실패하는 동안
-        // 두 사람이 2시간 그림을 그렸다. 반복 실패는 멈추고 상시 배너로 알린다.
-        stopAutosave(failText);
-      }
-      toast(failureText('저장 실패', r), { error: true, retry: function () { save(); } });
-    }
+    finishSave();
+    if (r.status === 409) { afterConflict(r.data, auto); } else { afterRefusal(r, auto); }
     return false;
-  }, function (err) {
-    els.saveBtn.disabled = false;
-    saveInFlight = false;
+  }, function (err: unknown) {
     saveFailed = true;
-    renderSaveStatus();
+    finishSave();
     console.warn('[dws] save', err);
     if (!auto) { toast(failureText('저장 실패', null), { error: true, retry: function () { save(); } }); }
     return false;
   });
 }
 
-/** 자동 저장 틱: 안전 조건을 모두 만족할 때만 조용히 저장(수동 저장 동작 불변). */
-export function tickAutosave() {
-  if (!hydrated || !wiz.userDirty || wiz.autosaveSuspended || autosaveStopped) { return; }   // 로드 완료 + 사용자 변경 + 충돌 미억제 + 실패로 멈추지 않았을 때만
-  if (!wiz.dirty || !canSave || saveInFlight) { return; }
-  if (!wiz.state.sheets.length) { return; }          // 빈 상태(시트 0개)는 저장 대상 없음
-  if (editingTextarea || editCtx) { return; }   // 주석 텍스트 편집 중이면 보류
-  if (isDrawingPen || shapeDrawActive) { return; }   // 펜·지우개 스트로크/도형 초안 진행 중이면 보류(도구 모드는 무관 — 펜 모드에서도 자동 저장)
-  if (wiz.dragActive) { return; }                    // 드래그·변형 진행 중이면 보류
-  save({ auto: true });
+function afterSave(r: SaveReply, sheet: Sheet, memos: Memos | null, auto: boolean): boolean | Promise<boolean> {
+  if (takeSavedTime(r)) { return false; }
+  markSaved(auto);
+  memoryLabelsChanged();   // 저장된 이름표를 그림 종류 기억에 맞춘다
+  autoConflictWarned = false;
+  if (!auto) {
+    // 사람이 눌러 성공했으면 서버와 같다. 멈췄던 자동 저장을 다시 켠다.
+    wiz.autosaveSuspended = false;
+    resumeAutosave();
+  }
+  updateSaveState();
+  if (auto) {
+    finishSave();
+    return true;   // 자동 저장은 그림을 굽지 않는다
+  }
+  // 저장 단추를 다시 켜고 알리는 일은 `saveSheetPng` 가 한다.
+  return saveSheetPng(sheet).then(function (queued) {
+    saveInFlight = false;
+    renderSaveStatus();
+    refreshPending();
+    showReview(memos);
+    return queued;   // 거짓이면 보내기 창이 이 시트를 전달하지 않는다
+  });
 }
 
-/**
- * 일괄 저장(X-1): state 전체 PUT 1회 → 모든 시트를 순차로 PNG 합성해 전달 대기함에 보관.
- * PUT 은 1회만(무한루프 금지). 개별 시트 PNG 실패는 스킵·집계. 완료 후 원 시트 복귀.
- */
-export function saveAll() {
-  if (!canSave || saveInFlight) { return Promise.resolve(null); }
-  if (!hydrated) {   // save() 와 같은 계약 — 못 불러온 상태를 서버에 써 넣지 않는다
-    toast(loadFailed
-      ? '불러오기에 실패했습니다. 새로고침해 다시 불러와 주세요.'
-      : '도면을 불러오는 중입니다. 잠시 후 저장해 주세요.');
-    return Promise.resolve(null);
+/** 남이 먼저 저장했다. 자동 저장이면 조용히 되풀이하지 않게 멈추고, 사람이 눌렀으면 어느 쪽을 남길지 묻는다. */
+function afterConflict(answer: ConflictAnswer, auto: boolean): void {
+  if (!auto) { handleConflict(answer); return; }
+  stopAutosave('다른 사용자가 먼저 저장했습니다.');
+  if (!autoConflictWarned) {
+    autoConflictWarned = true;
+    toast('자동 저장 충돌 — 다른 사용자가 저장했습니다. 수동 저장으로 확인하세요.', undefined);
   }
-  if (!wiz.state.sheets.length) {
-    toast('저장할 도면이 없습니다. 제품을 선택해 도면을 먼저 만드세요.');
-    return Promise.resolve(null);
-  }
-  if (commitActiveEdit) { commitActiveEdit(); }
-  if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
+}
+
+/** 서버가 저장을 거절했다. 자동 저장이 같은 실패를 되풀이하는 동안 모르고 그리지 않게, 멈추고 띠로 알린다. */
+function afterRefusal(r: SaveReply, auto: boolean): void {
+  if (auto) { stopAutosave(serverErrorText(r, ('저장 실패 (' + r.status + ')'))); }
+  toast(failureText('저장 실패', r), { error: true, retry: function () { save(); } });
+}
+
+/** 사람이 고친 것이 있고 지금 저장해도 되는지. */
+function wantsAutosave(): boolean {
+  return hydrated && wiz.userDirty && !wiz.autosaveSuspended && !autosaveStopped
+    && wiz.dirty && canSave && !saveInFlight && wiz.state.sheets.length > 0;
+}
+
+/** 글을 적거나, 긋거나, 끄는 중인지. 펜을 들고만 있는 것은 아니다. */
+function handsBusy(): boolean {
+  return !!(editingTextarea || editCtx || isDrawingPen || shapeDrawActive || wiz.dragActive);
+}
+
+/** 때마다 불려, 고친 것이 있고 손이 쉬고 있을 때만 조용히 저장한다. */
+export function tickAutosave(): void {
+  if (wantsAutosave() && !handsBusy()) { save({ auto: true }); }
+}
+
+/** 도면을 한 번 저장하고, 모든 시트를 차례로 그림으로 구워 전달 대기함에 넣는다. 저장하지 못했으면 null 이다. */
+export function saveAll(): Promise<SheetsResult | null> {
+  if (!readyToSave(false)) { return Promise.resolve(null); }
+  finishTyping();
   saveInFlight = true;
   renderSaveStatus();
   const origIdx = wiz.current;
   els.saveBtn.disabled = true;
   if (els.saveAllBtn) { els.saveAllBtn.disabled = true; }
   const memos = reviewSheets(wiz.state.sheets);
-  const body = { state: serializeState(), base_updated_at: wiz.baseUpdatedAt, auto: false };
-  return jsonFetch(API_BASE + '/drawing-wizard', {
-    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-  }).then(function (r) {
-    if (!(r.status === 200 && r.data && r.data.success)) {
-      saveFailed = true;
-      finishSaveAll();
-      if (r.status === 409) { handleConflict(r.data); }
-      else { toast(failureText('일괄 저장 실패', r), { error: true, retry: saveAll }); }
-      return null;
-    }
-    wiz.baseUpdatedAt = (r.data.data && r.data.data.updated_at) || wiz.baseUpdatedAt;
-    if (reloadIfSheetsLocked(r.data.data && r.data.data.sheet_lock)) { finishSaveAll(); return null; }
-    wiz.dirty = false;
-    wiz.userDirty = false;
-    saveFailed = false;
-    lastSavedAt = new Date();
-    lastSaveAuto = false;
-    clearBackup();
-    autoConflictWarned = false;
-    updateSaveState();
-    const SS = window.FomsSaveStatus, BS = window.FomsBlankSheet;
-    // 그림이 없는 빈 시트는 PNG 도 전달 대기함도 만들지 않는다(blank-sheet.js, 설계서 2026-12-16-blank-drawing-sheets).
-    const keepIds = BS ? BS.keep(wiz.state.sheets).map(function (s) { return s.id; }) : null;
-    const blankNote = BS ? BS.skipNote(wiz.state.sheets) : '';
-    // 시트마다 넣을 때의 그림 지문을 적어 둔다(칩이 시트별로 '전달 대기함 HH:MM'·'전달본 예전 것'을 가른다).
-    return eachSheetToBlob(function (blob, s) {
-      const sig = SS ? SS.sheetSig(s) : '';
-      return postSheetPngBlob(blob, s, sig).then(function () { noteQueued(s, sig); });
-    }, '일괄 저장', keepIds).then(function (res) {
-      switchSheet(origIdx);
-      finishSaveAll();
-      refreshPending();   // 전달 대기함에 저장된 시트들 반영 → 미리보기 패널 갱신
-      const msg = SS ? SS.allQueuedToast(res.ok, res.total, res.fail)
-        : ('일괄 저장 · ' + res.ok + '/' + res.total + ' 시트를 전달 대기함에 넣었어요');
-      if (res.fail.length) { toast(msg, { error: true, retry: saveAll }); } else if (res.total) { toast(msg); }
-      if (blankNote) { toast(blankNote); }
-      showReview(memos);
-      return res;
-    });
-  }, function (err) {
+  return putState(false).then(function (r) {
+    if (succeeded(r)) { return afterSaveAll(r, origIdx, memos); }
+    saveFailed = true;
+    finishSaveAll();
+    if (r.status === 409) { handleConflict(r.data); }
+    else { toast(failureText('일괄 저장 실패', r), { error: true, retry: saveAll }); }
+    return null;
+  }, function (err: unknown) {
     saveFailed = true;
     finishSaveAll();
     console.warn('[dws] save-all', err);
@@ -217,24 +203,45 @@ export function saveAll() {
   });
 }
 
-/** 저장 창(save-send.js) — 전달본과 달라진 다른 시트를 그려 전달 대기함에 넣는다. 상태 PUT 은 부른 쪽(save)이 이미 했다.
-    끝나면 원래 시트로 돌아온다. 돌려주는 값 = {ok, fail, total}(설계서 docs/specs/2026-11-06-wizard-send-stale-sheets_SPEC.md). */
-export function queueSheets(ids) {
+function afterSaveAll(r: SaveReply, origIdx: number, memos: Memos): Promise<SheetsResult> | null {
+  if (takeSavedTime(r)) { finishSaveAll(); return null; }
+  markSaved(false);
+  autoConflictWarned = false;
+  updateSaveState();
+  // 그림이 없는 빈 시트는 굽지 않고 전달 대기함에도 넣지 않는다.
+  const keepIds = keep(wiz.state.sheets).map(function (s) { return s.id; });
+  const blankNote = skipNote(wiz.state.sheets);
+  return eachSheetToBlob(queueSheet, '일괄 저장', keepIds).then(function (res) {
+    switchSheet(origIdx);
+    finishSaveAll();
+    refreshPending();
+    const msg = allQueuedToast(res.ok, res.total, res.fail);
+    if (res.fail.length) { toast(msg, { error: true, retry: saveAll }); } else if (res.total) { toast(msg, undefined); }
+    if (blankNote) { toast(blankNote, undefined); }
+    showReview(memos);
+    return res;
+  });
+}
+
+/** 구운 그림을 전달 대기함에 넣고, 넣을 때의 지문을 적어 둔다. 나중에 고쳤는지를 이것으로 안다. */
+function queueSheet(blob: Blob, s: Sheet): Promise<void> {
+  const sig = sheetSig(s);
+  return postSheetPngBlob(blob, s, sig).then(function () { noteQueued(s, sig); });
+}
+
+/** 전달본과 달라진 다른 시트를 구워 전달 대기함에 넣고, 보던 시트로 돌아온다. 도면 저장은 부른 쪽이 먼저 한다. */
+export function queueSheets(ids: string[] | null | undefined): Promise<SheetsResult> {
   if (!canSave || saveInFlight || !ids || !ids.length) { return Promise.resolve({ ok: 0, fail: [], total: 0 }); }
   saveInFlight = true;
   els.saveBtn.disabled = true;
   if (els.saveAllBtn) { els.saveAllBtn.disabled = true; }
   const origIdx = wiz.current;
-  const SS = window.FomsSaveStatus;
-  return eachSheetToBlob(function (blob, s) {
-    const sig = SS ? SS.sheetSig(s) : '';
-    return postSheetPngBlob(blob, s, sig).then(function () { noteQueued(s, sig); });
-  }, '바뀐 시트 넣는 중', ids).then(function (res) {
+  return eachSheetToBlob(queueSheet, '바뀐 시트 넣는 중', ids).then(function (res) {
     switchSheet(origIdx);
     finishSaveAll();
     refreshPending();
     return res;
-  }, function (err) {
+  }, function (err: unknown) {
     console.warn('[dws] queue-sheets', err);
     switchSheet(origIdx);
     finishSaveAll();
@@ -242,15 +249,12 @@ export function queueSheets(ids) {
   });
 }
 
-function finishSaveAll() {
+function finishSaveAll(): void {
   saveInFlight = false;
   els.saveBtn.disabled = false;
   if (els.saveAllBtn) { els.saveAllBtn.disabled = false; }
   renderSaveStatus();
 }
 
-/** 나가기 — 도면 작업실 상세로 복귀. 미저장(dirty)이면 확인 후 이동한다(기존 dirty
- *  가드 재사용). 의도적 이탈이므로 leaving 플래그로 beforeunload 중복 프롬프트를 막는다.
- *  order id 가 없으면 history.back → 작업실 대시보드 순으로 폴백한다. */
-/** [저장]·[일괄 저장] 단추 → 같이 할 일 고르기 창(save-send.js, 설계서 2026-11-05-wizard-save-send-options). 창을 열었으면 true. */
-function openSaveSend(kind) { return !!(window.FomsSaveSend && window.FomsSaveSend.open(kind)); }
+/** [저장] · [일괄 저장]을 누르면 같이 할 일을 고르는 창을 띄운다. 띄우지 못했으면 거짓이고, 부른 쪽이 바로 저장한다. */
+export function openSaveSend(kind: 'one' | 'all'): boolean { return !!openSendPopup(kind); }

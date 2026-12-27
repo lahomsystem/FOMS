@@ -264,7 +264,7 @@ const OBJECT_TYPES = ['text', 'image', 'rect', 'ellipse', 'arrow', 'line', 'pen'
 function seedOnce(sheet: Sheet, s: RawSheet): void {
   if (s.presets_seeded === true) { sheet.presets_seeded = true; }
   else if (canSave) {
-    if (!sheet.objects.length) { sheet.objects = seedPresetObjects() as SheetObject[]; }
+    if (!sheet.objects.length) { sheet.objects = seedPresetObjects(); }
     sheet.presets_seeded = true;
   }
   if (canSave) { moveBomRowTop(sheet); }

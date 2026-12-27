@@ -1,5 +1,7 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 시트를 그림 파일로 굽고 전달 대기함에 넣기. */
+import { drop } from '../frame/toast';
+import { queueFailToast, queuedToast, sheetSig, tagSig } from '../save/status';
+import { succeeded, type Reply } from './answer';
 import { API_BASE, HTML2CANVAS_SRC, ORDER_ID, STAGE_H, STAGE_W, root } from './config';
 import { els } from './els';
 import { currentSheet } from './history';
@@ -14,14 +16,25 @@ import { wiz } from './state';
 import { switchSheet } from './tabs';
 import { commitActiveEdit } from './text-edit';
 import { toast } from './toast';
+import type { Sheet } from './types';
 
-let _html2canvasPromise = null;
+declare global {
+  interface Window {
+    /** 화면을 그림으로 찍는 라이브러리. 처음 찍을 때 싣는다. */
+    html2canvas?: (el: HTMLElement, options: { scale: number; backgroundColor: string; useCORS: boolean; logging: boolean }) => Promise<HTMLCanvasElement>;
+  }
+}
 
-/** html2canvas lazy-load (image-export.js 패턴 복제, perf guard G2). */
-function ensureHtml2canvas() {
+/** 여러 시트를 구운 결과. `fail` 은 굽지 못한 시트의 이름이다. */
+export interface SheetsResult { ok: number; fail: string[]; total: number }
+
+let _html2canvasPromise: Promise<void> | null = null;
+
+/** 그림 찍는 라이브러리를 처음 쓸 때 한 번만 싣는다. 싣지 못했으면 다음에 다시 해 본다. */
+function ensureHtml2canvas(): Promise<void> {
   if (typeof window.html2canvas === 'function') { return Promise.resolve(); }
   if (_html2canvasPromise) { return _html2canvasPromise; }
-  _html2canvasPromise = new Promise(function (resolve, reject) {
+  _html2canvasPromise = new Promise<void>(function (resolve, reject) {
     const s = document.createElement('script');
     s.src = HTML2CANVAS_SRC;
     s.integrity = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
@@ -37,8 +50,7 @@ function ensureHtml2canvas() {
   return _html2canvasPromise;
 }
 
-/** 합성 canvas → PNG blob(Promise). 실패 시 reject. */
-function canvasToPngBlob(cv) {
+function canvasToPngBlob(cv: HTMLCanvasElement): Promise<Blob> {
   return new Promise(function (resolve, reject) {
     cv.toBlob(function (blob) {
       if (blob) { resolve(blob); } else { reject(new Error('PNG 생성 실패')); }
@@ -46,70 +58,60 @@ function canvasToPngBlob(cv) {
   });
 }
 
-/** PNG blob 을 '전달 대기함'(sheet-png)에 POST. 성공 시 true, 실패 시 throw(집계·재시도 판단은 호출측). */
-export function postSheetPngBlob(blob, sheet, sig) {
+/** 구운 그림을 전달 대기함에 넣는다. 같은 시트의 예전 그림은 서버가 바꿔 넣는다. 넣지 못하면 예외를 낸다. */
+export function postSheetPngBlob(blob: Blob, sheet: Sheet, sig: string): Promise<true> {
   const fd = new FormData();
   fd.append('file', blob, sheetPngFilename(sheet));
   fd.append('sheet_id', String((sheet && sheet.id) || ''));
   fd.append('sheet_name', String((sheet && sheet.name) || ''));
-  if (sig && window.FomsSaveStatus) { fd.append('sig', window.FomsSaveStatus.tagSig(sig)); }   // 넣을 때 그림 지문(다시 연 창의 기준)
-  return jsonFetch(API_BASE + '/drawing-wizard/sheet-png', { method: 'POST', body: fd }).then(function (r) {
-    if (r.status === 200 && r.data && r.data.success && r.data.data) { return true; }
+  if (sig) { fd.append('sig', tagSig(sig)); }   // 다시 연 창이 '넣은 뒤 고쳤나'를 이 지문으로 안다
+  return jsonFetch(API_BASE + '/drawing-wizard/sheet-png', { method: 'POST', body: fd }).then(function (r: Reply): true {
+    if (succeeded(r) && r.data.data) { return true; }
     console.warn('[dws] sheet-png', r.status, r.data);
     throw new Error('sheet-png 저장 실패');
   });
 }
 
-/**
- * 현재 DOM 이 반영하는 시트를 PNG 로 합성해 '전달 대기함'(structured_data.drawing_wizard.pending)에
- * 보관한다(주문 '도면' 탭 저장 아님 — 담당자 전달은 도면 작업실의 일괄 전송이 담당).
- * 같은 시트(sheet_id) 재저장 시 서버가 구 PNG를 교체한다. 추가 PUT은 하지 않는다(단일·일괄 저장 공용).
- * @param {Object} sheet 저장 시점의 시트(비동기 동안 참조 고정)
- * @param {string} [sig] 넣을 때의 그림 지문(전달 대기함 항목에 함께 남긴다)
- * @returns {Promise<true>} 실패 시 reject
- */
-function pushSheetPng(sheet, sig) {
+/** 화면에 떠 있는 시트를 구워 전달 대기함에 넣는다. 영업에게 전달하는 일은 따로 한다. */
+function pushSheetPng(sheet: Sheet, sig: string): Promise<true> {
   return withExportMode().then(canvasToPngBlob).then(function (blob) {
     return postSheetPngBlob(blob, sheet, sig);
   });
 }
 
-/** [저장] 뒤 지금 시트 그림을 전달 대기함에 넣고, 어느 시트를 넣었는지 이름으로 알린다(save-status.js 글).
-    저장 요청 사이에 다른 시트로 옮겼으면 화면 그림이 그 시트가 아니라 찍지 않는다 — 다른 시트 그림이
-    이 시트 전달본으로 들어가는 것을 막는다. 넣을 때의 그림 지문을 적어 두어 칩이 '넣은 뒤 고침'을 안다. */
-export function saveSheetPng(sheet) {
-  const SS = window.FomsSaveStatus;
+/** [저장]한 시트의 그림을 전달 대기함에 넣고 이름으로 알린다. 저장하는 사이 다른 시트로 옮겼으면 찍지 않는다.
+    화면에 떠 있는 것을 찍기 때문에, 다른 시트의 그림이 이 시트의 전달본으로 들어가게 된다. */
+export function saveSheetPng(sheet: Sheet | null | undefined): Promise<boolean> {
   const name = (sheet && sheet.name) || '도면';
   const cs = currentSheet();
   if (!sheet || !cs || cs.id !== sheet.id) {
     els.saveBtn.disabled = false;
-    toast((SS ? SS.queueFailToast(name) : '전달 대기함에 넣지 못했어요') +
+    toast(queueFailToast(name) +
       ' — 저장하는 사이 다른 시트로 옮겼어요. 그 시트에서 [저장]을 다시 눌러 주세요.', { error: true });
     return Promise.resolve(false);
   }
-  const sig = SS ? SS.sheetSig(cs) : '';   // 화면에 그려진 시트(되돌리기로 객체가 바뀌어도 그림은 cs 다)
+  const sig = sheetSig(cs);   // 되돌리기로 시트가 새 것으로 바뀌었어도 화면에 그려진 것은 `cs` 다
   return pushSheetPng(sheet, sig).then(function () {
     els.saveBtn.disabled = false;
     noteQueued(sheet, sig);
-    toast(SS ? SS.queuedToast(name) : '전달 대기함에 넣었어요');
+    toast(queuedToast(name), undefined);
     return true;
-  }, function (err) {
+  }, function (err: unknown) {
     els.saveBtn.disabled = false;
     console.warn('[dws] sheet-png export', err);
-    toast(SS ? SS.queueFailToast(name) : '전달 대기함에 넣지 못했어요', { error: true, retry: function () { save(); } });
+    toast(queueFailToast(name), { error: true, retry: function () { save(); } });
     return false;
   });
 }
 
-const IMG_SETTLE_MS = 4000;
+const IMG_SETTLE_MS = 4000; // 시트의 그림이 다 뜨기를 기다리는 시간
 
-/** 현재 시트의 Konva 이미지 노드가 모두 로드될 때까지(또는 timeout) 대기한다.
-    시트 전환 직후 이미지가 아직 로드 중이면 합성 PNG 가 빈 프레임이 되므로 배치 렌더 정합용. */
-function waitForSheetImages(timeoutMs) {
+/** 시트의 그림이 모두 뜰 때까지 기다린다. 시트를 옮기자마자 찍으면 아직 안 뜬 그림이 빈 칸으로 나온다. */
+function waitForSheetImages(timeoutMs: number): Promise<void> {
   return new Promise(function (resolve) {
     if (!konvaLayer) { resolve(); return; }
-    const imgNodes = [];
-    konvaLayer.find('.anno').forEach(function (n) {
+    const imgNodes: Konva.Image[] = [];
+    konvaLayer.find<Konva.Image>('.anno').forEach(function (n) {
       if (n.getAttr('annoType') === 'image') { imgNodes.push(n); }
     });
     if (!imgNodes.length) { resolve(); return; }
@@ -123,79 +125,78 @@ function waitForSheetImages(timeoutMs) {
 }
 
 /**
- * 모든 시트를 순차로 PNG blob 으로 렌더하며 handler(blob, sheet, i)를 호출한다.
- * 각 시트: switchSheet → 이미지 로드 대기 → withExportMode → PNG blob → handler(Promise 가능).
- * 개별 시트 실패는 스킵·집계(전체 중단 없음). 원 시트 복귀는 호출측 책임.
- * @param {function} handler (blob, sheet, index) → Promise|void
- * @param {string} label 진행 토스트 접두어("일괄 저장" 등)
- * @returns {Promise<{ok:number, fail:string[], total:number}>}
+ * 시트를 하나씩 띄워 그림으로 굽고 `handler` 에 넘긴다. 한 시트가 실패해도 나머지는 계속한다.
+ * `label` 은 진행 알림의 앞 글이고, `onlyIds` 를 주면 그 시트만 굽는다. 보던 시트로 돌아가는 일은 부른 쪽이 한다.
  */
-export function eachSheetToBlob(handler, label, onlyIds) {
-  const picked = wiz.state.sheets.map(function (s, i) { return i; }).filter(function (i) {
-    return !onlyIds || onlyIds.indexOf(wiz.state.sheets[i].id) >= 0;   // onlyIds = 저장 창이 고른 시트만(설계서 2026-11-06 §2.2)
+export function eachSheetToBlob(
+  handler: (blob: Blob, sheet: Sheet, index: number) => unknown, label: string, onlyIds?: string[],
+): Promise<SheetsResult> {
+  const picked = wiz.state.sheets.map(function (_s, i) { return i; }).filter(function (i) {
+    return !onlyIds || onlyIds.indexOf(wiz.state.sheets[i]!.id) >= 0;
   });
   const total = picked.length;
   let okCount = 0;
-  const failNames = [];
-  let chain = Promise.resolve();
+  const failNames: string[] = [];
+  let chain: Promise<void> = Promise.resolve();
   picked.forEach(function (i, n) {
     chain = chain.then(function () {
-      toast(label + ' ' + (n + 1) + '/' + total + ' 처리 중…', { key: 'sheet-batch' });   // 진행 알림은 하나를 고쳐 쓴다(시트마다 쌓이지 않게)
+      toast(label + ' ' + (n + 1) + '/' + total + ' 처리 중…', { key: 'sheet-batch' });   // `key` 가 같으면 떠 있는 알림을 고쳐 쓴다
       switchSheet(i);
       return waitForSheetImages(IMG_SETTLE_MS)
         .then(withExportMode)
         .then(canvasToPngBlob)
-        .then(function (blob) { return handler(blob, wiz.state.sheets[i], i); })
-        .then(function () { okCount += 1; }, function (err) {
+        .then(function (blob) { return handler(blob, wiz.state.sheets[i]!, i); })
+        .then(function () { okCount += 1; }, function (err: unknown) {
           console.warn('[dws] eachSheetToBlob', i, err);
           failNames.push((wiz.state.sheets[i] && wiz.state.sheets[i].name) || ('시트 ' + (i + 1)));
         });
     });
   });
   return chain.then(function () {
-    if (window.FomsWizardToast) { window.FomsWizardToast.drop('sheet-batch'); }   // 마무리 알림이 뜨기 전에 진행 알림을 닫는다
+    drop('sheet-batch');   // 마무리 알림이 뜨기 전에 진행 알림을 닫는다
     return { ok: okCount, fail: failNames, total: total };
   });
 }
 
-/* ========================================================================
- * [7] export / transfer
- * ====================================================================== */
-function sheetPngFilename(sheet) {
-  const safe = function (s) { return String(s || '').replace(/[\\/:*?"<>|\n\r]/g, '_').trim() || '무제'; };
+function sheetPngFilename(sheet: Sheet): string {
+  const safe = function (s: string) { return String(s || '').replace(/[\\/:*?"<>|\n\r]/g, '_').trim() || '무제'; };
   return '도면_' + safe(customerName) + '_' + ORDER_ID + '_' + safe((sheet || {}).name) + '.png';
 }
 
-/**
- * 내보내기 합성(§3.5): 폼(html2canvas scale=2) + Konva(toCanvas pixelRatio=2)를
- * 오프스크린 2956x2080 캔버스에 순서대로 draw → 합성 canvas 반환.
- */
-export function withExportMode() {
-  if (commitActiveEdit) { commitActiveEdit(); }
-  if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
+/** 적고 있던 글을 마치고 칸에서 나온다. */
+export function finishTyping(): void {
+  const commit = commitActiveEdit as (() => void) | null;
+  if (commit) { commit(); }
+  const field = document.activeElement as HTMLElement | null;
+  if (field && field.blur) { field.blur(); }
+}
+
+/** 지금 시트를 두 배 크기의 그림 한 장으로 만든다. 양식을 먼저 찍고 그 위에 그림판을 얹는다. */
+export function withExportMode(): Promise<HTMLCanvasElement> {
+  finishTyping();
   const prevZoom = zoom;
   deselect();
-  root.classList.add('dws-exporting');
+  root!.classList.add('dws-exporting');
   setZoom(1);
   els.anno.style.visibility = 'hidden';
   function restore() {
     els.anno.style.visibility = '';
-    root.classList.remove('dws-exporting');
+    root!.classList.remove('dws-exporting');
     setZoom(prevZoom);
   }
   return ensureHtml2canvas().then(function () {
-    return window.html2canvas(els.stage, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    return window.html2canvas!(els.stage, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
   }).then(function (formCanvas) {
     const out = document.createElement('canvas');
     out.width = STAGE_W * 2;
     out.height = STAGE_H * 2;
-    const ctx = out.getContext('2d');
+    const ctx = out.getContext('2d')!;
     ctx.drawImage(formCanvas, 0, 0, out.width, out.height);
-    const annoCanvas = konvaStage.toCanvas({ pixelRatio: 2 });
+    const annoCanvas = konvaStage!.toCanvas({ pixelRatio: 2 });
     ctx.drawImage(annoCanvas, 0, 0, out.width, out.height);
     restore();
     return out;
-  }).catch(function (err) {
+  }).catch(function (err: unknown) {
     restore();
     throw err;
   });

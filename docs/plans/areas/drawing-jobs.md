@@ -122,6 +122,14 @@ by_hand 씀. 남은 것: 틀린 사본 결과 · 전체 시험 · build · 보�
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | f 시트와 저장 상태 | tabs 217 · tab-delete 106 · pending 180 · toast 74 · save-status 73 · server 60 · backup 100 · core-events 18 · review 81 | renderPending(55/8) · deletePending 안쪽(16/11) · reviewLook(17/14) |
 
+## 일꾼 메모 w5g
+
+시작: 세 글 읽음
+계획: 새 파일 core/answer.ts(답 타입+savedAnswer) core/dialog.ts(창 열고 닫기). save/status·blank·ids·send·frame/toast 는 import. toast(글, undefined) 관례 유지.
+코드 7파일 + answer.ts · dialog.ts 다 씀, tsc 0 · 재기 0 · clean 0. 남은 일: 시험(tests/frontend/drawing_wizard/save-kit.ts + save-*.test.ts) · 틀린 사본 · by_hand.json · build · 보고
+save-kit · save-load · save-save 시험 통과(20). 다음 save-export · save-versions · save-room
+시험 55 통과. 틀린 사본 /tmp/r19-w5g-wrong-*.json 돌리는 중, 결과 /tmp/r19-w5g-wrong.txt
+
 ## w5g: 불러오기 · 저장 · 내보내기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | g 불러오기 · 저장 · 내보내기 | load 153 · save 255 · sheet-png 201 · export 102 · export-folder 162 · versions 119 · room-push 123 | load(86/2, 안쪽 82/20) · save(102/16, 안쪽 61/14) · tickAutosave(9/14) · saveAll(68/10, 안쪽 38/11) · restoreVersion 안쪽(24/12) · pushDrawingRoom(51/3) |
@@ -135,6 +143,12 @@ by_hand 씀. 남은 것: 틀린 사본 결과 · 전체 시험 · build · 보�
 - `runNew()`(`tests/frontend/drawing_wizard/new-wizard.ts`)가 `main.ts` 를 부르게 바꾼다. 옛 `init` 차례: cacheDom → (Konva 없으면 알리고 끝) → createKonva → (v1 만) cacheLayoutEls · buildDividers → wireStatic → exposeCore → load → loadUserPresets → 자동 저장 타이머 → loadSavedDirHandle
 
 - 바깥이 찾는 이름을 내놓는다: `FomsBlankSheet`(`sheet/blank.ts`, `frontend/drawing_base/fix/hotfix-factory-pick.ts` 가 `ask` 로 `keep` 을 묻는다. 옛 상세 화면 스크립트가 읽는지도 본다).
+
+## 일꾼 메모 w8a
+
+w8a 시작: 파일 8개 모두 읽음. 긴 함수: layout putBig/band/column/score/compute, plan build/follow, slots group/title, text moved, check choices/point/render. hero(w8b)는 window.FomsV2* 를 부름. 재는 도구 /tmp/r19-w8a-measure.mjs
+types/pack/layout/fill/slots 다 씀(tsc 통과). 남음: plan size text check, 시험, 틀린 사본, by_hand, table
+plan size text check 도 씀. 다음: 시험 tests/frontend/drawing_wizard/v2-*.test.ts
 
 ## w8a: 새 종이(v2) — 셈과 배치
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{layout,pack,plan,slots,size,text,fill,check}.ts`(옛 `static/js/drawing/v2-*.js`). 몸통은 `core/core.ts` 의 `core` 로만 부른다. 다른 v2 파일(w8b 몫)의 이름은 import 만 한다. 타입은 `core/types.ts` 를 읽어 쓰고, 없는 것은 `v2/types.ts` 를 새로 만들어 두고 w8b 에게 줄 것으로 보고한다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.

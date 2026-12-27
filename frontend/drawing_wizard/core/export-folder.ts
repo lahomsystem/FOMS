@@ -1,4 +1,3 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 저장할 폴더를 고르고 기억하기. */
 import { exportFolderName, exportSheetFilename } from './export';
 import { eachSheetToBlob } from './sheet-png';
@@ -6,17 +5,26 @@ import { wiz } from './state';
 import { switchSheet } from './tabs';
 import { toast } from './toast';
 
-/* ---- 저장 폴더 기억(File System Access 핸들 + IndexedDB) --------------
-   폴더 선택창은 브라우저가 사용자 제스처 안에서만 열어준다. 핸들 자체는 구조화 복제가
-   되므로 IndexedDB 에 담아 두면 다음부터 선택창 없이 같은 폴더에 바로 쓸 수 있다.
-   권한은 브라우저를 껐다 켜면 'prompt' 로 돌아가는데, 그때는 클릭 1번(허용)이면 된다. */
+/** 고른 폴더. 권한 묻기는 일부 브라우저에만 있다. */
+interface ExportDir extends FileSystemDirectoryHandle {
+  requestPermission?(options: { mode: 'readwrite' }): Promise<PermissionState>;
+}
+
+declare global {
+  interface Window {
+    /** 폴더 고르는 창. 일부 브라우저에만 있다. */
+    showDirectoryPicker?: (options: { mode: 'readwrite'; id: string; startIn: 'documents' }) => Promise<ExportDir>;
+  }
+}
+
+/* 고른 폴더를 브라우저의 저장소(IndexedDB)에 넣어 두면 다음부터 고르는 창 없이 그 폴더에 바로 쓴다.
+   브라우저를 껐다 켜면 권한만 다시 묻는다. */
 const DIR_DB_NAME = 'foms-dws-export';
 const DIR_STORE = 'handles';
 const DIR_KEY = 'exportDir';
-export let savedDirHandle = null; // init 에서 미리 로드(클릭 시점에 비동기 조회를 하면 제스처가 끊긴다)
+export let savedDirHandle: ExportDir | null = null; // 화면을 띄울 때 미리 읽는다. 누른 뒤에 읽으면 브라우저가 고르는 창을 막는다
 
-/** 핸들 저장소 열기. IndexedDB 를 못 쓰는 환경이면 reject. */
-function openDirDb() {
+function openDirDb(): Promise<IDBDatabase> {
   return new Promise(function (resolve, reject) {
     if (!window.indexedDB) { reject(new Error('indexedDB 미지원')); return; }
     const req = window.indexedDB.open(DIR_DB_NAME, 1);
@@ -29,10 +37,10 @@ function openDirDb() {
   });
 }
 
-/** 저장소 트랜잭션 1회 실행(fn 이 store 를 받아 IDBRequest 반환). 실패는 reject. */
-function withDirStore(mode, fn) {
+/** 저장소를 열어 한 가지 일을 하고 닫는다. */
+function withDirStore<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return openDirDb().then(function (db) {
-    return new Promise(function (resolve, reject) {
+    return new Promise<T>(function (resolve, reject) {
       const tx = db.transaction(DIR_STORE, mode);
       const req = fn(tx.objectStore(DIR_STORE));
       req.onsuccess = function () { resolve(req.result); };
@@ -42,37 +50,36 @@ function withDirStore(mode, fn) {
   });
 }
 
-/** 기억된 폴더 핸들을 읽어 모듈 변수·메뉴 라벨에 반영한다(없거나 실패하면 조용히 무시). */
-export function loadSavedDirHandle() {
+/** 기억해 둔 폴더를 읽어 메뉴에 보인다. */
+export function loadSavedDirHandle(): void {
   if (typeof window.showDirectoryPicker !== 'function') { renderExportDirRow(); return; }
-  withDirStore('readonly', function (store) { return store.get(DIR_KEY); })
+  withDirStore<ExportDir | undefined>('readonly', function (store) { return store.get(DIR_KEY); })
     .then(function (handle) {
       savedDirHandle = (handle && typeof handle.getFileHandle === 'function') ? handle : null;
       renderExportDirRow();
-    }, function (err) {
+    }, function (err: Error | null) {
       console.warn('[dws] export dir load', err);
       renderExportDirRow();
     });
 }
 
-/** 폴더 핸들을 기억한다(실패해도 이번 내보내기는 계속 — 다음번에 다시 물어볼 뿐). */
-function rememberDirHandle(handle) {
+/** 폴더를 기억한다. 실패하면 다음에 다시 물어볼 뿐, 이번 내보내기는 그대로 한다. */
+function rememberDirHandle(handle: ExportDir): Promise<unknown> {
   savedDirHandle = handle;
   renderExportDirRow();
   return withDirStore('readwrite', function (store) { return store.put(handle, DIR_KEY); })
-    .catch(function (err) { console.warn('[dws] export dir save', err); });
+    .catch(function (err: Error | null) { console.warn('[dws] export dir save', err); });
 }
 
-/** 기억된 폴더를 잊는다(핸들이 무효해졌을 때). */
-function forgetDirHandle() {
+function forgetDirHandle(): Promise<unknown> {
   savedDirHandle = null;
   renderExportDirRow();
   return withDirStore('readwrite', function (store) { return store.delete(DIR_KEY); })
-    .catch(function (err) { console.warn('[dws] export dir clear', err); });
+    .catch(function (err: Error | null) { console.warn('[dws] export dir clear', err); });
 }
 
-/** 메뉴의 "저장 폴더" 줄 갱신. 폴더 저장 미지원 브라우저면 줄 자체를 숨긴다. */
-function renderExportDirRow() {
+/** 메뉴의 '저장 폴더' 줄을 고쳐 쓴다. 폴더에 쓸 수 없는 브라우저면 숨긴다. */
+function renderExportDirRow(): void {
   const row = document.getElementById('dws-export-dir');
   const name = document.getElementById('dws-export-dir-name');
   const btn = document.getElementById('dws-btn-export-dir-change');
@@ -86,16 +93,16 @@ function renderExportDirRow() {
   btn.textContent = savedDirHandle ? '바꾸기' : '지정';
 }
 
-/** 기억된 폴더의 쓰기 권한을 확인/요청한다(클릭 제스처 안에서 호출해야 한다). */
-export function ensureDirPermission(handle) {
+/** 폴더에 써도 되는지 묻는다. 단추를 누른 그 순간에 불러야 한다. */
+export function ensureDirPermission(handle: ExportDir | null): Promise<boolean> {
   if (!handle || typeof handle.requestPermission !== 'function') { return Promise.resolve(true); }
   return Promise.resolve(handle.requestPermission({ mode: 'readwrite' }))
     .then(function (state) { return state === 'granted'; })
-    .catch(function (err) { console.warn('[dws] export dir permission', err); return false; });
+    .catch(function (err: Error | null) { console.warn('[dws] export dir permission', err); return false; });
 }
 
-/** 폴더 선택창 → 기억 → 그 폴더로 내보내기. */
-export function pickDirThenExport() {
+/** 폴더를 고르게 하고, 기억하고, 그 폴더에 내보낸다. */
+export function pickDirThenExport(): void {
   openDirectoryPicker().then(function (dirHandle) {
     if (!dirHandle) { return; }
     rememberDirHandle(dirHandle);
@@ -103,34 +110,33 @@ export function pickDirThenExport() {
   });
 }
 
-/** 폴더 선택창만 연다(취소·차단은 안내 후 null). id 고정으로 지난 위치를 기억한다. */
-function openDirectoryPicker() {
-  return window.showDirectoryPicker({ mode: 'readwrite', id: 'dwsExport', startIn: 'documents' })
-    .catch(function (err) {
+/** 폴더 고르는 창을 연다. 고르지 않았거나 막혔으면 까닭을 알리고 null 을 준다. */
+function openDirectoryPicker(): Promise<ExportDir | null> {
+  return window.showDirectoryPicker!({ mode: 'readwrite', id: 'dwsExport', startIn: 'documents' })
+    .catch(function (err: Error | null) {
       if (err && err.name === 'AbortError') {
-        // 폴더 선택 취소 또는 브라우저의 특수 폴더 차단(드라이브 루트·Windows·홈 루트·바탕화면·
-        // OneDrive·다운로드) → showDirectoryPicker 는 둘 다 AbortError 로 오므로 안내를 통일한다.
-        toast('폴더 선택이 취소되었거나 차단되었습니다. 바탕화면·OneDrive·시스템 폴더는 브라우저가 막습니다 — C:\\도면 같은 일반 폴더를 만들어 지정하세요.');
+        // 사람이 취소한 것과 브라우저가 바탕화면 같은 폴더를 막은 것이 똑같이 와서, 두 경우를 함께 안내한다.
+        toast('폴더 선택이 취소되었거나 차단되었습니다. 바탕화면·OneDrive·시스템 폴더는 브라우저가 막습니다 — C:\\도면 같은 일반 폴더를 만들어 지정하세요.', undefined);
         return null;
       }
       console.warn('[dws] export dir picker', err);
-      toast('폴더를 열지 못했습니다: ' + ((err && err.message) || '알 수 없는 오류'));
+      toast('폴더를 열지 못했습니다: ' + ((err && err.message) || '알 수 없는 오류'), undefined);
       return null;
     });
 }
 
-/** 메뉴의 [지정/바꾸기]: 내보내기 없이 저장 폴더만 새로 고른다. */
-function changeExportDir() {
+/** 내보내지 않고 저장할 폴더만 새로 고른다. */
+export function changeExportDir(): void {
   if (typeof window.showDirectoryPicker !== 'function') { return; }
   openDirectoryPicker().then(function (dirHandle) {
     if (!dirHandle) { return; }
     rememberDirHandle(dirHandle);
-    toast('저장 폴더를 "' + (dirHandle.name || '선택한 폴더') + '"(으)로 기억했습니다.');
+    toast('저장 폴더를 "' + (dirHandle.name || '선택한 폴더') + '"(으)로 기억했습니다.', undefined);
   });
 }
 
-/** 주어진 폴더 안에 `MMDD 고객이름` 서브폴더를 만들고 각 시트 PNG 를 파일로 write. */
-export function exportAllToDirectory(dirHandle) {
+/** 폴더 안에 날짜와 고객 이름으로 폴더를 하나 만들고 시트마다 PNG 를 넣는다. */
+export function exportAllToDirectory(dirHandle: ExportDir): void {
   const origIdx = wiz.current;
   const folderName = exportFolderName();
   Promise.resolve(dirHandle.getDirectoryHandle(folderName, { create: true })).then(function (custDir) {
@@ -144,20 +150,20 @@ export function exportAllToDirectory(dirHandle) {
       switchSheet(origIdx);
       const where = (dirHandle.name ? dirHandle.name + '\\' : '') + folderName;
       if (res.fail.length) {
-        toast('일괄 내보내기 완료 · ' + res.ok + '/' + res.total + ' 성공, ' + res.fail.length + '건 실패');
+        toast('일괄 내보내기 완료 · ' + res.ok + '/' + res.total + ' 성공, ' + res.fail.length + '건 실패', undefined);
       } else {
-        toast('일괄 내보내기 완료 · "' + where + '" 폴더에 ' + res.total + '개 저장');
+        toast('일괄 내보내기 완료 · "' + where + '" 폴더에 ' + res.total + '개 저장', undefined);
       }
     });
-  }).catch(function (err) {
+  }).catch(function (err: Error | null) {
     switchSheet(origIdx);
     console.warn('[dws] export-all', err);
-    // 기억한 폴더가 사라졌거나 권한이 끊긴 경우 — 기억을 지우고 다음번에 다시 묻는다.
+    // 기억한 폴더가 사라졌거나 권한이 끊겼다. 잊어버리고 다음에 다시 묻는다.
     if (err && (err.name === 'NotFoundError' || err.name === 'NotAllowedError')) {
       forgetDirHandle();
-      toast('기억한 폴더를 쓸 수 없습니다(이동·삭제·권한 해제). 폴더를 다시 지정하세요.');
+      toast('기억한 폴더를 쓸 수 없습니다(이동·삭제·권한 해제). 폴더를 다시 지정하세요.', undefined);
       return;
     }
-    toast('일괄 내보내기 실패: ' + ((err && err.message) || '알 수 없는 오류'));
+    toast('일괄 내보내기 실패: ' + ((err && err.message) || '알 수 없는 오류'), undefined);
   });
 }
