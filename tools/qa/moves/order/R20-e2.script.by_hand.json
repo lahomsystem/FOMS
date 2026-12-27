@@ -59,10 +59,6 @@
     "why": "칸의 값을 valueOf 로 읽어 한 줄로 적었다. 적는 글은 같다.",
     "test": "tests/frontend/order_edit/e2h-a.test.ts"
   },
-  "formatNumber": {
-    "why": "함수 안에 있던 것을 견적 파일들이 함께 쓰게 밖으로 내놓았다.",
-    "test": "tests/frontend/order_edit/e2h-b.test.ts"
-  },
   "coerceMatchedEstimateAmount": {
     "why": "객체로 온 금액의 타입을 밝히고 짧은 줄로 적었다. 읽는 차례와 값은 같다.",
     "test": "tests/frontend/order_edit/e2h-b.test.ts"

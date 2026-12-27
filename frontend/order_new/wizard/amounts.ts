@@ -2,12 +2,6 @@
 import { collectProducts, readValue } from './collect';
 import type { DraftItem, SaveDraft, WizardTotals } from './types';
 
-const ESCAPED: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-
-export function esc(s: string | number | null | undefined): string {
-  return String(s ?? "").replace(/[&<>"']/g, (mark) => ESCAPED[mark] ?? mark);
-}
-
 export function parseAmount(s: string | number | null | undefined): number {
   const n = parseInt(String(s || "").replace(/[^\d]/g, ""), 10);
   return isNaN(n) ? 0 : n;

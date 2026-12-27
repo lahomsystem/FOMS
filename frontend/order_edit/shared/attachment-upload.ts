@@ -1,7 +1,9 @@
 /** 고른 파일을 분류에 맞춰 올리고 첨부를 지운다. */
+import { type Html } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { addPendingTiles, openUploadBar, sendFiles } from './attachment-pending';
 import { type Attachment, erpAttachmentsSetStatus, erpLoadAttachments, erpNormalizeAttachmentCategory } from './attachments';
+import { htmlAsWritten } from './html-as-written';
 import { ERP_ORDER_ENABLED, ORDER_ID, erpRequireOrderIdOrWarn } from './order-id';
 
 /** AS 사진이 붙을 기록과 그 안의 차례. 다른 분류에서는 비어 있다. */
@@ -72,7 +74,7 @@ async function prepareAsPlace(orderId: number, categoryEl: Element | null, files
     }
 }
 
-const pendingCard = (id: string, name: string, picture: string): string => `
+const pendingCard = (id: string, name: string, picture: string): Html => htmlAsWritten`
 <div id="${id}" class="col-md-4 col-sm-6 col-12 opacity-75">
 <div class="card h-100 bg-light border-dashed">
     <div class="card-body p-2 d-flex flex-column align-items-center justify-content-center position-relative">

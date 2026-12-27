@@ -1,5 +1,6 @@
 /** 새 주문 마법사의 모으기 · 합치기 · 채우기 · 확인 · 요약 · 금액을 옛 함수와 새 함수로 같은 화면에서 돌려 견준다. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { html } from '../../../frontend/shell/html';
 import oldScript from '../../../static/js/foms/wizard.js?raw';
 import step1 from '../../../templates/order_new/wizard/step1_basic.html?raw';
 import step2 from '../../../templates/order_new/wizard/step2_products.html?raw';
@@ -67,7 +68,8 @@ async function newParts(): Promise<Parts> {
     import('../../../frontend/order_new/wizard/fill'), import('../../../frontend/order_new/wizard/check'),
     import('../../../frontend/order_new/wizard/summary'), import('../../../frontend/order_new/wizard/amounts'),
   ]);
-  return Object.assign({}, ...files) as Parts;
+  // 새 코드에는 글자를 바꾸는 함수가 따로 없다. 화면 글을 만드는 html 이 바꾼다.
+  return Object.assign({ esc: (value: string | null) => html`${value}`.text }, ...files) as Parts;
 }
 
 function fakes(world: World, log: unknown[], errors: { errors?: unknown }): void {

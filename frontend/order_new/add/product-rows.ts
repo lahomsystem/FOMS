@@ -1,4 +1,5 @@
 /** 제품 줄을 접고 펴는 단추와 저장 표시를 붙인다. */
+import { html, setHtml } from '../../shell/html';
 import { offer } from '../../shell/hub';
 import { buildSummary, productTitle } from './summary';
 import { initWizardProducts } from './wizard-rows';
@@ -11,9 +12,9 @@ function ensureAutosave(row: Element): Element {
   el = document.createElement("div");
   el.className = "foms-product-item__autosave";
   el.setAttribute("aria-live", "polite");
-  el.innerHTML =
-    '<span class="foms-product-item__autosave-dot"></span>' +
-    '<span class="foms-product-item__autosave-text">실측 변경 즉시 저장됨</span>';
+  setHtml(el, html`
+    <span class="foms-product-item__autosave-dot"></span>
+    <span class="foms-product-item__autosave-text">실측 변경 즉시 저장됨</span>`);
   row.appendChild(el);
   return el;
 }

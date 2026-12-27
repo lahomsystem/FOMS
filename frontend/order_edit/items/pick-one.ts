@@ -1,4 +1,5 @@
 /** 하나만 고르는 규격 창. */
+import { html, setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import {
   PANEL_GAP,
@@ -199,10 +200,10 @@ export function openSingle(opts: PickOneOptions) {
     const header = document.createElement('button');
     header.type = 'button';
     header.className = 'wd-cat-group__head';
-    header.innerHTML =
-      '<span class="wd-cat-group__name"></span>' +
-      '<span class="wd-cat-group__meta"><span class="wd-cat-group__count"></span>' +
-      '<span class="wd-cat-group__chev">\u25be</span></span>';
+    setHtml(header, html`
+      <span class="wd-cat-group__name"></span>
+      <span class="wd-cat-group__meta"><span class="wd-cat-group__count"></span>
+      <span class="wd-cat-group__chev">▾</span></span>`);
     header.querySelector('.wd-cat-group__name')!.textContent = g.label || '';
     header.querySelector('.wd-cat-group__count')!.textContent = (g.items || []).length + '개';
     const list = document.createElement('div');

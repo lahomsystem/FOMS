@@ -415,10 +415,6 @@
     "why": "줄마다 넣을 글을 prevCycleRows 와 roundsText 로 뗐다. 보이는 글은 같다.",
     "test": "tests/frontend/order_edit/e3-5.test.ts::AS 상태마다 제목 · 단추 · 보이는 칸을 맞춘다"
   },
-  "erpLoadAsReceiveWorkerOptions": {
-    "why": "받은 답과 설정에 형을 달았다. 하는 일은 같다.",
-    "test": "tests/frontend/order_edit/e3-5.test.ts::AS 기사 목록을 한 번만 받는다"
-  },
   "erpAsReceiveWorkerNames": {
     "why": "칸을 입력 칸으로 받아 읽는다. 하는 일은 같다.",
     "test": "tests/frontend/order_edit/e3-5.test.ts::고른 것을 빠짐없이 접수 글에 담는다"
@@ -555,10 +551,6 @@
     "why": "길어서 AS 자리 준비 · 임시 칸 · 보내기를 나눴다.",
     "test": "tests/frontend/order_edit/e3-7.test.ts::되돌아온 도면은 다시 올릴 때 떠 있는 주문에 올린다"
   },
-  "erpDeleteAttachment": {
-    "why": "형을 달았다.",
-    "test": "tests/frontend/order_edit/e3-7.test.ts::지우는 사이 옮겨도 그 화면의 목록을 다시 받는다"
-  },
   "erpBuildClipboardImageFilename": {
     "why": "파일 대신 그림 종류만 받고 확장자를 표로 꺼냈다. 짓는 이름은 같다.",
     "test": "tests/frontend/order_edit/e3-7-screen.test.ts::붙인 그림에 시각으로 이름을 지어 올린다"
@@ -650,5 +642,45 @@
   "fomsMountErpOrderSurface": {
     "why": "달력 · 실측 새로 받기 · 채널톡 보내기를 date-pickers.ts · measure-refresh.ts · channel-push.ts 로 옮기고, 묶는 일은 mountOnce 로 나눴다. 하는 일은 같다.",
     "test": "tests/frontend/order_edit/e3-8.test.ts::저장된 주문을 열면 옛것과 같은 차례로 같은 것을 묻고 채운다"
+  },
+  "static/js/orders/erp-order-shared.js:escapeHtml": {
+    "why": "따로 쓰는 함수 몸을 ownEscapeHtml 로 뗐다. 창에 먼저 걸린 것을 쓰는 것과 바꾸는 글자는 같다.",
+    "test": "tests/frontend/order_edit/e3-1.test.ts::알림 창 스크립트가 먼저 건 글 다듬기가 있으면 그것을 쓴다"
+  },
+  "static/js/orders/erp-order-shared.js:erpDesktopPresetSheetRow": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e3-3.test.ts::새 품목 줄을 PC 와 모바일에서 글자까지 똑같이 그린다"
+  },
+  "static/js/orders/erp-order-shared.js:erpBuildDesktopPresetSheet": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e3-3.test.ts::새 품목 줄을 PC 와 모바일에서 글자까지 똑같이 그린다"
+  },
+  "static/js/orders/erp-order-shared.js:erpBuildAttachmentItemOptions": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::번호로 첨부를 찾고 지금 쓰는 첨부만 센다"
+  },
+  "static/js/orders/erp-order-shared.js:erpBuildAttachmentTile": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::꼬리표와 이름을 옛 화면과 똑같이 만든다"
+  },
+  "static/js/orders/erp-order-shared.js:erpSupersededBadgeHtml": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::꼬리표와 이름을 옛 화면과 똑같이 만든다"
+  },
+  "static/js/orders/erp-order-shared.js:erpProductionOldName": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::꼬리표와 이름을 옛 화면과 똑같이 만든다"
+  },
+  "static/js/orders/erp-order-shared.js:erpDrawingFinalBadgeHtml": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::꼬리표와 이름을 옛 화면과 똑같이 만든다"
+  },
+  "static/js/orders/erp-order-shared.js:erpAsKindBadgeHtml": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e3-6.test.ts::꼬리표와 이름을 옛 화면과 똑같이 만든다"
+  },
+  "static/js/orders/erp-order-shared.js:renderMeasurementSchedulerCountBadges": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e3-8.test.ts::달력에 건수를 붙이고 단추로 연다"
   }
 }

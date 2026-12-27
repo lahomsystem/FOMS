@@ -198,5 +198,25 @@
   "static/js/orders/as-receive-draft.js:bind": {
     "why": "창이 새것으로 바뀔 때마다 하나씩 더 쌓이던 페이지 떠남 듣기를 탭에서 한 번만 걸고, 울릴 때 화면에 있는 창을 찾는다. 남기는 글은 같다.",
     "test": "tests/frontend/order_edit/again.test.ts"
+  },
+  "static/js/orders/erp-order-as-rounds.js:filePic": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts::차수별 도면과 AS 사진을 그리고, 누르면 크게 연다"
+  },
+  "static/js/orders/erp-order-as-rounds.js:roundsHtml": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts::차수별 도면과 AS 사진을 그리고, 누르면 크게 연다"
+  },
+  "static/js/orders/erp-order-as-rounds.js:photoPic": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts::차수별 도면과 AS 사진을 그리고, 누르면 크게 연다"
+  },
+  "static/js/orders/erp-order-as-rounds.js:sectionHtml": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts::차수별 도면과 AS 사진을 그리고, 누르면 크게 연다"
+  },
+  "static/js/orders/erp-order-as-rounds.js:esc": {
+    "why": "글자를 바꾸는 일을 html 틀이 맡아 따로 둔 함수를 지웠다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e8a.test.ts::차수별 도면과 AS 사진을 그리고, 누르면 크게 연다"
   }
 }

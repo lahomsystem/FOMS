@@ -1,6 +1,7 @@
 /** 품목 줄의 규격 칸을 그리고, 줄을 더하고 빼고, 붙여 넣은 규격을 나눈다. */
+import { html, type Html, setHtml } from '../../shell/html';
+import { htmlAsWritten } from './html-as-written';
 import type { OrderItem, SpecRow } from './types';
-import { escapeHtml } from './words';
 
 /** 옛 주문은 규격 줄의 칸 이름이 `w` · `d` · `h` 로 들어 있다. */
 interface SavedSpecRow extends SpecRow {
@@ -22,32 +23,32 @@ function savedSpecRows(item: OrderItem): SavedSpecRow[] {
     return [{ spec_width: first, spec_depth: second, spec_height: third }];
 }
 
-function specFieldHtml(isMobileForm: boolean, name: string, placeholder: string, saved: string | number | null | undefined): string {
-    const value = escapeHtml(String(saved ?? '').trim());
+function specFieldHtml(isMobileForm: boolean, name: string, placeholder: string, saved: string | number | null | undefined): Html {
+    const value = String(saved ?? '').trim();
     return isMobileForm
-        ? `<textarea class="foms-input foms-tabular erp-autosize-textarea erp-flex-textarea" data-erp="${name}" data-spec-row rows="1" data-erp-min-height="40" placeholder="${placeholder}" lang="ko">${value}</textarea>`
-        : `<input class="form-control form-control-sm" data-erp="${name}" data-spec-row placeholder="${placeholder}" value="${value}" lang="ko">`;
+        ? html`<textarea class="foms-input foms-tabular erp-autosize-textarea erp-flex-textarea" data-erp="${name}" data-spec-row rows="1" data-erp-min-height="40" placeholder="${placeholder}" lang="ko">${value}</textarea>`
+        : html`<input class="form-control form-control-sm" data-erp="${name}" data-spec-row placeholder="${placeholder}" value="${value}" lang="ko">`;
 }
 
 /** 규격 한 줄. 가로 칸은 '5700(2402+…)' 처럼 더한 식도 적은 그대로 받는다. */
-function specRowHtml(isMobileForm: boolean, saved: SavedSpecRow, showRemove: boolean): string {
+function specRowHtml(isMobileForm: boolean, saved: SavedSpecRow, showRemove: boolean): Html {
     const widthPlaceholder = isMobileForm
         ? '예: 5700(2402+…) 또는 2352+…'
         : '예: 5700(2402+1864+1638) 또는 2352+2100+2860';
     const width = specFieldHtml(isMobileForm, 'spec_width', widthPlaceholder, saved.spec_width ?? saved.w);
     const depth = specFieldHtml(isMobileForm, 'spec_depth', '깊이', saved.spec_depth ?? saved.d);
     const height = specFieldHtml(isMobileForm, 'spec_height', '높이', saved.spec_height ?? saved.h);
-    return `<div class="erp-spec-row d-flex flex-wrap gap-2 align-items-end mb-1">
+    return htmlAsWritten`<div class="erp-spec-row d-flex flex-wrap gap-2 align-items-end mb-1">
 <div class="col-12 erp-spec-w-col"><label class="form-label mb-0 small text-muted">W(가로·총폭)</label>${width}</div>
 <div class="col erp-spec-d-col"><label class="form-label mb-0 small text-muted">D(깊이)</label>${depth}</div>
 <div class="col erp-spec-h-col"><label class="form-label mb-0 small text-muted">H(높이)</label>${height}</div>
-<button type="button" class="btn btn-sm btn-outline-secondary erp-remove-spec-row-btn"${showRemove ? '' : ' style="display:none;"'}><i class="fas fa-minus"></i></button>
+<button type="button" class="btn btn-sm btn-outline-secondary erp-remove-spec-row-btn"${showRemove ? '' : html` style="display:none;"`}><i class="fas fa-minus"></i></button>
 </div>`;
 }
 
-export function specRowsHtml(isMobileForm: boolean, item: OrderItem): string {
+export function specRowsHtml(isMobileForm: boolean, item: OrderItem): Html {
     const rows = savedSpecRows(item);
-    return rows.map((saved) => specRowHtml(isMobileForm, saved, rows.length > 1)).join('');
+    return html`${rows.map((saved) => specRowHtml(isMobileForm, saved, rows.length > 1))}`;
 }
 
 /** 가로 칸에 '가로*깊이*높이' 를 붙여 넣으면 세 칸에 나눠 적는다. */
@@ -98,7 +99,7 @@ export function bindSpecRows(row: HTMLElement, isMobileForm: boolean): void {
     if (!container) return;
     row.querySelector('.erp-add-spec-row-btn')?.addEventListener('click', () => {
         const template = document.createElement('div');
-        template.innerHTML = specRowHtml(isMobileForm, {}, true);
+        setHtml(template, specRowHtml(isMobileForm, {}, true));
         const added = template.firstElementChild;
         if (!added) return;
         bindSpecRemove(added, container);

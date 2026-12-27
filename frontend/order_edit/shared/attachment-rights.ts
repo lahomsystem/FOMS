@@ -1,4 +1,5 @@
 /** 첨부를 올리고 지울 수 있는지 가린다. */
+import { setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { erpDeleteAttachment } from './attachment-upload';
 import {
@@ -76,7 +77,7 @@ function syncItemSelect(select: HTMLSelectElement, linkable: Attachment | null):
         select.onchange = null;
         return;
     }
-    select.innerHTML = erpBuildAttachmentItemOptions(linkable.item_index);
+    setHtml(select, erpBuildAttachmentItemOptions(linkable.item_index));
     select.onchange = async () => {
         await erpLinkAttachmentToItem(linkable.id, select.value);
         erpSyncAttachmentPreviewActions(

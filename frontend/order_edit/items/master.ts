@@ -1,8 +1,9 @@
 /** 품목을 왼쪽 목록과 오른쪽 칸으로 나눠 보여 준다. */
+import { html, NOTHING, setHtml } from '../../shell/html';
 import { erpBindAutosizeTextareas, erpGetItemRows } from '../shared/item-rows';
 import { erpIsMobileFormContext } from '../shared/item-row-parts';
 import { offer } from '../../shell/hub';
-import { emptyStateHtml, escapeHtml, pipClass, rowIsEmpty, rowPriceText, rowSpecText, rowStatus } from './row-words';
+import { emptyStateHtml, pipClass, rowIsEmpty, rowPriceText, rowSpecText, rowStatus } from './row-words';
 
 let selectedIdx = 0;
 let searchQuery = '';
@@ -89,7 +90,7 @@ function renderRail() {
 
   if (shouldShowEmptyState(list)) {
     listEl.classList.add('is-empty-state');
-    listEl.innerHTML = emptyStateHtml();
+    setHtml(listEl, emptyStateHtml());
     syncNavPos();
     syncRailTotal();
     syncRailHeight();
@@ -117,17 +118,14 @@ function renderRail() {
     el.setAttribute('aria-selected', i === selectedIdx ? 'true' : 'false');
     el.dataset.itemIndex = String(i);
 
-    const specHtml = spec ? '<span class="rail-item__spec">' + escapeHtml(spec) + '</span>' : '';
-    const pipHtml = isEmpty ? '' : '<span class="status-pip ' + pipClass(status) + '"></span>';
-    const priceHtml = price ? '<span class="rail-item__price">' + escapeHtml(price) + '</span>' : '';
+    const specHtml = spec ? html`<span class="rail-item__spec">${spec}</span>` : NOTHING;
+    const pipHtml = isEmpty ? NOTHING : html`<span class="status-pip ${pipClass(status)}"></span>`;
+    const priceHtml = price ? html`<span class="rail-item__price">${price}</span>` : NOTHING;
 
-    el.innerHTML =
-      '<span class="rail-item__index">' + (i + 1) + '</span>' +
-      '<div class="rail-item__main">' +
-      '<span class="rail-item__name">' + escapeHtml(name) + '</span>' +
-      specHtml +
-      '</div>' +
-      '<div class="rail-item__right">' + pipHtml + priceHtml + '</div>';
+    setHtml(el, html`
+      <span class="rail-item__index">${i + 1}</span>
+      <div class="rail-item__main"><span class="rail-item__name">${name}</span>${specHtml}</div>
+      <div class="rail-item__right">${pipHtml}${priceHtml}</div>`);
 
     el.addEventListener('click', function () {
       selectItem(i);

@@ -102,5 +102,9 @@
   "@789": {
     "why": "주문서 탭을 누르고 0.1초 뒤 빈칸만 채우는 일을 fillWhenEmpty 로 떼고, 날짜와 시각은 now.ts 로 만든다.",
     "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "static/js/foms/product-item.js:ensureAutosave": {
+    "why": "적어 둔 안내 글을 html 틀로 넣는다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_new/n3w.test.ts::마법사 카드가 같다"
   }
 }

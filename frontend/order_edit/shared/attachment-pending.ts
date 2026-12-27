@@ -1,8 +1,9 @@
 /** 첨부를 올리는 동안 임시 칸과 진행 막대를 보여 준다. */
+import { html, type Html } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { erpIsMobileAttachmentLayout } from './attachment-tile';
 import { erpAttachmentsSetStatus } from './attachments';
-import { escapeHtml } from './words';
+import { htmlAsWritten } from './html-as-written';
 
 /** 올리는 파일. `pendingId` 는 그 파일의 임시 칸이다. */
 type PendingFile = File & { pendingId?: string };
@@ -13,7 +14,7 @@ interface Place {
     idPrefix: string;
     /** 폰의 임시 칸 그림을 얼마나 흑백으로 보일지. */
     gray: string;
-    pcTile: (id: string, name: string, picture: string) => string;
+    pcTile: (id: string, name: string, picture: string) => Html;
 }
 
 interface UploadRequest {
@@ -53,13 +54,13 @@ function pictureOf(file: File): string {
     }
 }
 
-function mobileTile(id: string, name: string, picture: string, isVideo: boolean, gray: string): string {
-    return `
+function mobileTile(id: string, name: string, picture: string, isVideo: boolean, gray: string): Html {
+    return htmlAsWritten`
 <div id="${id}" class="erp-attachment-tile erp-attachment-tile--pending opacity-75">
     <div class="erp-attachment-tile__media ${isVideo ? 'erp-attachment-tile__media--video' : ''}">
         ${isVideo
-        ? `<i class="fas fa-video"></i><span class="erp-attachment-tile__type"><i class="fas fa-spinner fa-spin"></i></span>`
-        : `<img src="${picture}" alt="${name}" style="filter:grayscale(${gray});">`}
+        ? html`<i class="fas fa-video"></i><span class="erp-attachment-tile__type"><i class="fas fa-spinner fa-spin"></i></span>`
+        : html`<img src="${picture}" alt="${name}" style="filter:grayscale(${gray});">`}
     </div>
     <span class="erp-attachment-tile__name">${name}</span>
     <span class="erp-attachment-tile__badge opt-pct">0%</span>
@@ -71,12 +72,13 @@ export function addPendingTiles(files: PendingFile[], { gallery, where, idPrefix
     files.forEach((file, i) => {
         const id = idPrefix + Date.now() + '-' + i;
         file.pendingId = id;
-        const name = escapeHtml(file.name);
+        const { name } = file;
         const picture = pictureOf(file);
         const isVideo = String(file.type || '').startsWith('video/');
-        gallery.insertAdjacentHTML(where, erpIsMobileAttachmentLayout()
+        const made = erpIsMobileAttachmentLayout()
             ? mobileTile(id, name, picture, isVideo, gray)
-            : pcTile(id, name, picture));
+            : pcTile(id, name, picture);
+        gallery.insertAdjacentHTML(where, made.text);
     });
 }
 

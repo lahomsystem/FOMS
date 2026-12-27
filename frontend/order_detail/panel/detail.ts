@@ -1,12 +1,13 @@
 /** 주문 상세를 불러와 그린다. 첨부는 늦게 올 수 있어 자리만 먼저 잡아 두고 나중에 채운다. */
+import { html, setHtml, type Html } from '../../shell/html';
 import { attachmentsCacheAtInUse, attachmentsCacheInUse, drawingCurrentFilesByOrder, orderDetailLoadGen } from './attachment-list';
-import { escapeHtml } from './core';
 import { fillAmounts } from './detail-amounts';
 import { drawingCardHtml } from './detail-drawing-card';
 import { infoCardsHtml } from './detail-info';
 import { itemsHtml } from './detail-items';
 import type { AttachmentAnswer, DetailPayload, ItemAttachment, OrderData } from './detail-types';
-import { lent } from './needed';
+import { htmlAsWritten } from './html-as-written';
+import { lent, lentHtml } from './needed';
 import type { OrderId } from './types';
 
 /** 로그인이 풀렸거나 서버가 넘어지면 JSON 이 아니라 화면이 온다. 그때는 `fallback` 을 준다. */
@@ -72,23 +73,23 @@ function attachmentsOf({ attachments }: DetailPayload): ItemAttachment[] | null 
   return lent<(answer: AttachmentAnswer) => ItemAttachment[]>('parseAttachmentsPayload')(answer);
 }
 
-function attachmentsHtml(orderId: OrderId, attachments: ItemAttachment[] | null): string {
+function attachmentsHtml(orderId: OrderId, attachments: ItemAttachment[] | null): Html {
   if (!attachments) {
-    return '<div class="order-detail-attach-loading gap-2 text-muted small py-2"><span class="spinner-border spinner-border-sm" role="status"></span><span class="visually-hidden">불러오는 중</span>불러오는 중…</div>';
+    return html`<div class="order-detail-attach-loading gap-2 text-muted small py-2"><span class="spinner-border spinner-border-sm" role="status"></span><span class="visually-hidden">불러오는 중</span>불러오는 중…</div>`;
   }
-  if (!(attachments.length > 0)) return '<div class="text-muted small mt-2">첨부 없음</div>';
-  return lent<(id: OrderId, files: ItemAttachment[]) => string>('buildMainAttachThumbsHtml')(orderId, attachments);
+  if (!(attachments.length > 0)) return html`<div class="text-muted small mt-2">첨부 없음</div>`;
+  return lentHtml('buildMainAttachThumbsHtml', orderId, attachments);
 }
 
-function roleAssigneesHtml(payload: DetailPayload): string {
+function roleAssigneesHtml(payload: DetailPayload): Html {
   const resolve = lent<(order: DetailPayload, preloaded: DetailPayload) => unknown>('resolveOrderRoleAssignees');
-  return lent<(people: unknown) => string>('buildOrderRoleAssigneesHtml')(resolve(payload, payload));
+  return lentHtml('buildOrderRoleAssigneesHtml', resolve(payload, payload));
 }
 
-function detailHtml(orderId: OrderId, payload: DetailPayload, sd: OrderData, attachments: ItemAttachment[] | null): string {
+function detailHtml(orderId: OrderId, payload: DetailPayload, sd: OrderData, attachments: ItemAttachment[] | null): Html {
   const products = itemsHtml(orderId, sd.items || [], attachments);
   const files = attachmentsHtml(orderId, attachments);
-  return `
+  return htmlAsWritten`
           <div class="row g-3 erp-order-detail">
             ${infoCardsHtml(sd)}
             ${roleAssigneesHtml(payload)}
@@ -127,7 +128,7 @@ async function paint(container: HTMLElement, orderId: OrderId, gen: number): Pro
   attachmentsCacheInUse()[orderId] = attachments ?? [];
   if (attachments) attachmentsCacheAtInUse()[orderId] = Date.now();
 
-  container.innerHTML = detailHtml(orderId, payload, sd, attachments);
+  setHtml(container, detailHtml(orderId, payload, sd, attachments));
   mark('erp-detail-shell:' + orderId);
   container.dataset.itemCount = String(items.length);
   fillAmounts(orderId, sd, items);
@@ -159,6 +160,6 @@ export async function loadOrderDetail(orderId: OrderId): Promise<void> {
     await paint(container, orderId, gen);
   } catch (err) {
     console.error('주문 상세 로드 실패:', err);
-    container.innerHTML = '<div class="text-danger small">로드 실패: ' + escapeHtml((err as Error).message) + '</div>';
+    setHtml(container, html`<div class="text-danger small">로드 실패: ${(err as Error).message}</div>`);
   }
 }

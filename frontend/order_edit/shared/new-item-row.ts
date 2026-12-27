@@ -1,4 +1,5 @@
 /** 품목 줄 하나를 만들어 누르고 적는 일을 붙인다. */
+import { setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { erpBindPriceInput, erpRecalcItemsTotal } from './amount-fields';
 import { erpRenderAttachments } from './attachment-list';
@@ -96,7 +97,7 @@ export function erpNewItemRow(item: OrderItem = {}): HTMLElement {
     row.dataset.itemIndex = '-1';
     // 서버가 준 품목 번호를 저장할 때 돌려보낸다. 없으면 서버가 자리로만 짐작해, 가운데 끼워 넣은 것도 여러 품목을 고친 것으로 적는다.
     if (item.uid) row.dataset.itemUid = String(item.uid);
-    row.innerHTML = newItemHtml(isMobileForm, item);
+    setHtml(row, newItemHtml(isMobileForm, item));
     erpApplyNoDrawingLock(row, window.__erpLastStructuredData);
     erpBindAutosizeTextareas(row);
     bindDatePair(row);

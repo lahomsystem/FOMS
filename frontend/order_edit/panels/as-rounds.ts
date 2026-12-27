@@ -1,4 +1,5 @@
 /** 지난 AS 회차를 보여 준다. */
+import { html, type Html, NOTHING, setHtml } from '../../shell/html';
 import { erpEnsureAttachmentPreviewModalZoomReset } from '../shared/attachment-preview';
 import {
   erpCanDeleteAttachment,
@@ -7,6 +8,7 @@ import {
 import { erpAsKindBadgeHtml } from '../shared/attachment-tile';
 import type { Attachment } from '../shared/attachments';
 import { ask, offer } from '../../shell/hub';
+import { htmlAsWritten } from '../shared/html-as-written';
 
 interface RoundFile {
     name: string;
@@ -44,80 +46,75 @@ declare global {
 let rounds: Round[] = [];
 let files: RoundFile[] = []; // 화면 순서 그대로 편 목록 — 단추의 data-as-round-file 이 이 순번이다.
 
-function esc(value: unknown): string {
-    return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
 function set(list: unknown): void {
     rounds = Array.isArray(list) ? (list as (Round | null)[]).filter((r): r is Round => !!(r && Array.isArray(r.files) && r.files.length)) : [];
     files = rounds.reduce<RoundFile[]>((all, r) => all.concat(r.files), []);
 }
 
-function filePic(f: RoundFile, idx: number): string {
+function filePic(f: RoundFile, idx: number): Html {
     if (f.is_image) {
-        return `<button type="button" class="foms-as-img__pic" data-as-round-file="${idx}" aria-label="${esc(f.name)} 크게 보기">
-<img src="${esc(f.thumbnail_url || f.view_url)}" alt="${esc(f.name)}" loading="lazy" decoding="async"></button>`;
+        return htmlAsWritten`<button type="button" class="foms-as-img__pic" data-as-round-file="${idx}" aria-label="${f.name} 크게 보기">
+<img src="${f.thumbnail_url || f.view_url}" alt="${f.name}" loading="lazy" decoding="async"></button>`;
     }
     const kind = f.is_pdf ? 'PDF' : '파일';
-    return `<button type="button" class="foms-as-img__pic foms-as-img__pic--pdf" data-as-round-file="${idx}" aria-label="${esc(f.name)} 보기">${kind}</button>`;
+    return html`<button type="button" class="foms-as-img__pic foms-as-img__pic--pdf" data-as-round-file="${idx}" aria-label="${f.name} 보기">${kind}</button>`;
 }
 
-function roundsHtml(): string {
+function roundsHtml(): Html {
     let idx = -1;
-    return rounds.map((r) => {
+    return html`${rounds.map((r) => {
         const cards = r.files.map((f) => {
             idx += 1;
-            return `
+            return htmlAsWritten`
 <div class="foms-as-img__card">
 <span class="foms-as-img__badge">AS 도면</span>
 ${filePic(f, idx)}
-<div class="foms-as-img__row"><span class="foms-as-img__name" title="${esc(f.filename)}">${esc(f.name)}</span>
+<div class="foms-as-img__row"><span class="foms-as-img__name" title="${f.filename}">${f.name}</span>
 <button type="button" class="foms-as-img__btn" data-as-round-file="${idx}">보기</button></div>
 </div>`;
-        }).join('');
-        return `<div class="foms-as-img__sub">도면팀 AS 도면 · ${esc(r.no)}차 <small>${esc(r.sent_label)}</small></div>
+        });
+        return htmlAsWritten`<div class="foms-as-img__sub">도면팀 AS 도면 · ${r.no}차 <small>${r.sent_label}</small></div>
 <div class="foms-as-img__grid">${cards}</div>`;
-    }).join('');
+    })}`;
 }
 
-function photoPic(a: Photo): string {
-    const open = `onclick="erpOpenAttachmentPreview('${esc(a.id)}')"`;
-    const name = esc(a.filename);
+function photoPic(a: Photo): Html {
+    const open = html`onclick="erpOpenAttachmentPreview('${a.id}')"`;
+    const name = a.filename;
     if (a.file_type === 'image') {
-        return `<button type="button" class="foms-as-img__pic" ${open} aria-label="${name} 크게 보기">
-<img src="${esc(a.mid_url || a.thumbnail_view_url || a.view_url)}" alt="${name}" loading="lazy" decoding="async"></button>`;
+        return htmlAsWritten`<button type="button" class="foms-as-img__pic" ${open} aria-label="${name} 크게 보기">
+<img src="${a.mid_url || a.thumbnail_view_url || a.view_url}" alt="${name}" loading="lazy" decoding="async"></button>`;
     }
     if (a.file_type === 'video') {
-        return `<div class="foms-as-img__pic"><video src="${esc(a.view_url)}" controls preload="metadata"></video></div>`;
+        return html`<div class="foms-as-img__pic"><video src="${a.view_url}" controls preload="metadata"></video></div>`;
     }
-    return `<button type="button" class="foms-as-img__pic foms-as-img__pic--file" ${open} aria-label="${name} 보기">파일</button>`;
+    return html`<button type="button" class="foms-as-img__pic foms-as-img__pic--file" ${open} aria-label="${name} 보기">파일</button>`;
 }
 
-function photosHtml(photos: Photo[]): string {
-    if (!photos.length) return '';
-    const cards = photos.map((a) => `
+function photosHtml(photos: Photo[]): Html {
+    if (!photos.length) return NOTHING;
+    const cards = photos.map((a) => htmlAsWritten`
 <div class="foms-as-img__card">
 ${erpAsKindBadgeHtml(a)}
 ${photoPic(a)}
-<div class="foms-as-img__row"><span class="foms-as-img__name" title="${esc(a.filename)}">${esc(a.filename)}</span>
-<span class="foms-as-img__btns"><button type="button" class="foms-as-img__btn" onclick="erpOpenAttachmentPreview('${esc(a.id)}')">보기</button>
-<a class="foms-as-img__btn" href="${esc(a.download_url || '#')}" title="다운로드" aria-label="${esc(a.filename)} 다운로드" target="_blank" rel="noopener"><i class="fas fa-download"></i></a>
-${erpCanDeleteAttachment(a) ? `<button type="button" class="foms-as-img__btn" onclick="erpDeleteAttachment('${esc(a.id)}')">삭제</button>` : ''}</span></div>
-</div>`).join('');
-    return `<div class="foms-as-img__sub">AS 사진</div><div class="foms-as-img__grid">${cards}</div>`;
+<div class="foms-as-img__row"><span class="foms-as-img__name" title="${a.filename}">${a.filename}</span>
+<span class="foms-as-img__btns"><button type="button" class="foms-as-img__btn" onclick="erpOpenAttachmentPreview('${a.id}')">보기</button>
+<a class="foms-as-img__btn" href="${a.download_url || '#'}" title="다운로드" aria-label="${a.filename} 다운로드" target="_blank" rel="noopener"><i class="fas fa-download"></i></a>
+${erpCanDeleteAttachment(a) ? html`<button type="button" class="foms-as-img__btn" onclick="erpDeleteAttachment('${a.id}')">삭제</button>` : ''}</span></div>
+</div>`);
+    return html`<div class="foms-as-img__sub">AS 사진</div><div class="foms-as-img__grid">${cards}</div>`;
 }
 
-/** AS 무리 전체(머리 줄 + 차수별 도면 + AS 사진). 숫자는 도면과 사진을 합한 수다. */
+/** AS 무리 전체(머리 줄 + 차수별 도면 + AS 사진). 숫자는 도면과 사진을 합한 수다. 받는 쪽이 여럿이라 글로 준다. */
 function sectionHtml(label: string, photos: Photo[]): string {
-    return `
+    return htmlAsWritten`
 <div class="col-12 foms-as-img">
 <div class="d-flex justify-content-between align-items-center mb-1 mt-2">
-    <div class="fw-semibold">${esc(label)}</div>
+    <div class="fw-semibold">${label}</div>
     <span class="badge bg-primary">${files.length + photos.length}</span>
 </div>
 ${roundsHtml()}${photosHtml(photos)}
-</div>`;
+</div>`.text;
 }
 
 /** 넘기기 목록은 AS 도면 그림끼리만 — 첨부 사진과 섞지 않는다. */
@@ -145,9 +142,9 @@ function open(file: RoundFile): void {
     if (!modalEl || !body || !dl) return;
     dl.href = file.download_url;
     erpSyncAttachmentPreviewActions(null);  // 앞서 연 첨부의 삭제 · 제품 연결 단추를 감춘다
-    body.innerHTML = `
-<img src="${esc(file.view_url)}" alt="${esc(file.name)}" class="img-fluid rounded erp-attachment-preview-img" draggable="false">
-<div class="small text-muted mt-2 erp-attachment-preview-caption">${esc(file.name)}</div>`;
+    setHtml(body, htmlAsWritten`
+<img src="${file.view_url}" alt="${file.name}" class="img-fluid rounded erp-attachment-preview-img" draggable="false">
+<div class="small text-muted mt-2 erp-attachment-preview-caption">${file.name}</div>`);
     ask<BindImageZoom>('fomsBindAttachmentPreviewImageZoom')?.(body, {
         ensureModalReset: erpEnsureAttachmentPreviewModalZoomReset,
         fullscreen: () => fullscreenPayload(file)

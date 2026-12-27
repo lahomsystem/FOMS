@@ -1,4 +1,5 @@
 /** 출고팀 화면이다. 시공일과 시공 시간만 바꿀 수 있게 하고 나머지 칸은 잠근다. */
+import { html, setHtml } from '../../shell/html';
 import { erpReadScheduleTimeValue } from '../shared/times';
 
 declare global {
@@ -238,11 +239,11 @@ function addSave(): void {
   Array.from(timeSel.options).forEach((o) => { if (o.value === '__direct__') o.remove(); });
   const wrap = document.createElement('div');
   wrap.className = 'mt-2';
-  wrap.innerHTML = '<div id="erp-construction-only-from-wrap" class="mb-2 d-none">' +
-    '<label class="form-label small mb-1" for="erp-construction-only-from">어느 날을 옮길까요</label>' +
-    '<select class="form-select form-select-sm" id="erp-construction-only-from"></select></div>' +
-    '<button type="button" class="btn btn-sm btn-primary" id="erp-construction-only-save">시공일 저장</button>' +
-    '<div id="erp-construction-only-msg" class="small mt-1 text-muted">출고팀은 시공일 · 시공시간만 바꿀 수 있어요. 다른 칸은 CS · 영업팀이 고쳐요.</div>';
+  setHtml(wrap, html`<div id="erp-construction-only-from-wrap" class="mb-2 d-none">
+    <label class="form-label small mb-1" for="erp-construction-only-from">어느 날을 옮길까요</label>
+    <select class="form-select form-select-sm" id="erp-construction-only-from"></select></div>
+    <button type="button" class="btn btn-sm btn-primary" id="erp-construction-only-save">시공일 저장</button>
+    <div id="erp-construction-only-msg" class="small mt-1 text-muted">출고팀은 시공일 · 시공시간만 바꿀 수 있어요. 다른 칸은 CS · 영업팀이 고쳐요.</div>`);
   const field = timeSel.closest('.col-md-6') || (timeSel.parentNode as Element); // 문서에 붙은 칸이라 부모가 있다.
   field.appendChild(wrap);
   wrap.querySelector('#erp-construction-only-save')?.addEventListener('click', save);

@@ -1,9 +1,10 @@
 /** 첨부를 크게 보여 준다. */
+import { html, type Html, setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { erpSyncAttachmentPreviewActions } from './attachment-rights';
 import { erpSupersededBadgeHtml } from './attachment-tile';
 import { type Attachment, erpAttachments, erpNormalizeAttachmentCategory } from './attachments';
-import { escapeHtml } from './words';
+import { htmlAsWritten } from './html-as-written';
 
 /** 미리보기 창. 띄우기 전에 커서가 있던 요소를 창에 적어 두고 닫을 때 돌려준다. */
 interface PreviewModal extends HTMLElement {
@@ -110,10 +111,10 @@ function erpBuildAttachmentFullscreenPayload(attachmentId: Attachment['id']): Fu
 }
 
 /** 창 안에 넣을 화면. 동영상은 틀고, 문서는 내려받게 하고, 나머지는 그림으로 보여 준다. */
-function previewHtml(a: Attachment, viewUrl: string, downloadUrl: string): string {
-    const caption = `<div class="small text-muted mt-2 erp-attachment-preview-caption">${erpSupersededBadgeHtml(a)}${escapeHtml(a.filename || '')}</div>`;
+function previewHtml(a: Attachment, viewUrl: string, downloadUrl: string): Html {
+    const caption = html`<div class="small text-muted mt-2 erp-attachment-preview-caption">${erpSupersededBadgeHtml(a)}${a.filename || ''}</div>`;
     if (a.file_type === 'video') {
-        return `
+        return htmlAsWritten`
 <div class="ratio ratio-16x9 bg-dark rounded" style="overflow:hidden;">
 <video src="${viewUrl}" controls autoplay style="width:100%;height:100%;"></video>
 </div>
@@ -121,10 +122,10 @@ ${caption}
 `;
     }
     if (a.file_type === 'file') {
-        return `
+        return htmlAsWritten`
 <div class="d-flex flex-column align-items-center justify-content-center text-center p-4" style="min-height: 280px;">
 <i class="fas fa-file-alt text-secondary mb-3" style="font-size: 3rem;"></i>
-<div class="fw-semibold mb-2">${erpSupersededBadgeHtml(a)}${escapeHtml(a.filename || '파일')}</div>
+<div class="fw-semibold mb-2">${erpSupersededBadgeHtml(a)}${a.filename || '파일'}</div>
 <div class="small text-muted mb-3">문서 파일은 미리보기를 지원하지 않습니다.</div>
 <a class="btn btn-primary" href="${downloadUrl}" target="_blank" rel="noopener">
     <i class="fas fa-download"></i> 다운로드
@@ -132,8 +133,8 @@ ${caption}
 </div>
 `;
     }
-    return `
-<img src="${viewUrl}" alt="${escapeHtml(a.filename || '')}" class="img-fluid rounded erp-attachment-preview-img" draggable="false">
+    return htmlAsWritten`
+<img src="${viewUrl}" alt="${a.filename || ''}" class="img-fluid rounded erp-attachment-preview-img" draggable="false">
 ${caption}
 `;
 }
@@ -149,7 +150,7 @@ export function erpOpenAttachmentPreview(attachmentId: Attachment['id']): void {
     const { viewUrl, downloadUrl } = erpStableAttachmentUrls(a);
     download.href = downloadUrl;
     erpSyncAttachmentPreviewActions(a);
-    body.innerHTML = previewHtml(a, viewUrl, downloadUrl);
+    setHtml(body, previewHtml(a, viewUrl, downloadUrl));
     if (a.file_type !== 'video' && a.file_type !== 'file') erpBindAttachmentPreviewImageZoom(body, a.id);
     erpEnsureAttachmentPreviewModalZoomReset();
     // 창을 띄우는 bootstrap 은 모든 화면이 먼저 싣는다.

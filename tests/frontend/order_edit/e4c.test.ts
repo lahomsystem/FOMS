@@ -47,7 +47,7 @@ it('첨부를 작은 그림으로 늘어놓는다', async () => {
   const told = await same({}, ({ call }) => {
     for (const files of [[], [PHOTO], FILES]) call('buildMainAttachThumbsHtml', 7, files);
   });
-  expect(JSON.stringify(told)).toContain("<img src='/small/3'");
+  expect(JSON.stringify(told)).toContain('<img src=\\"/small/3\\"');
 });
 
 const MANAGERS = [
@@ -213,9 +213,13 @@ it('받는 사이 다른 화면에 갔다 와도 새 화면을 건드리지 않�
     for (const [name, value] of Object.entries({ __orderDetailLoadGen: { 7: 5 }, __attachmentsCache: {}, __attachmentsCacheAt: {}, __orderDetailImageGroups: {}, __drawingGatewayImageGroups: {} })) {
       Reflect.set(window, name, value);
     }
-    Reflect.set(window, 'escapeHtml', (text: unknown) => `새 ${String(text)}`);
     void call('patchOrderDetailAttachments', 7, 3, 5);
     await reply(1, FILES);
+    shot('새 그릇에 채운 뒤');
+    // 글을 바꿔 주는 함수도 처음 것을 붙들지 않고 그때그때 창에서 찾는다. 사라졌으면 둘 다 그리다 멈춘다.
+    Reflect.deleteProperty(window, 'escapeHtml');
+    void call('patchOrderDetailAttachments', 7, 3, 5);
+    await reply(2, FILES);
   });
 });
 

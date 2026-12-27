@@ -1,26 +1,27 @@
 /** 고객명으로 견적서를 찾아 이 주문과 매칭한다. */
+import { html, type Html, setHtml } from '../../shell/html';
+import { htmlAsWritten } from '../shared/html-as-written';
 import { ORDER_ID } from '../shared/order-id';
-import { escapeHtml } from '../shared/words';
 import type { Estimate } from './matched-estimate-card';
 import { loadMatchedEstimates } from './matched-estimates';
 import { formatNumber } from './matched-payment';
 
 interface Reply { success: boolean; message?: string }
 
-function resultRow({ id, customer_name: customer, created_at: created, estimate_data: data }: Estimate): string {
-  return `
+function resultRow({ id, customer_name: customer, created_at: created, estimate_data: data }: Estimate): Html {
+  return htmlAsWritten`
                     <div class="list-group-item">
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
-                                <h6 class="mb-1">${escapeHtml(customer)}</h6>
-                                <small class="text-muted">생성일: ${created}</small>
+                                <h6 class="mb-1">${customer}</h6>
+                                <small class="text-muted">생성일: ${String(created)}</small>
                                 <div class="mt-2">
                                     <strong>총 견적: ${formatNumber(data.totalPrice || 0)}원</strong>
                                 </div>
                             </div>
                             <div>
                                 <button class="btn btn-sm btn-success match-estimate-to-order-btn" 
-                                        data-estimate-id="${id}">
+                                        data-estimate-id="${String(id)}">
                                     <i class="fas fa-link"></i> 매칭
                                 </button>
                             </div>
@@ -53,9 +54,9 @@ function showResults(estimates: Estimate[]): void {
   const list = document.getElementById('matchEstimatesList');
   const results = document.getElementById('matchEstimatesResults');
   if (!list || !results) return;
-  list.innerHTML = estimates.length
-    ? `<div class="list-group">${estimates.map(resultRow).join('')}</div>`
-    : '<p class="text-muted">검색 결과가 없습니다.</p>';
+  setHtml(list, estimates.length
+    ? html`<div class="list-group">${estimates.map(resultRow)}</div>`
+    : html`<p class="text-muted">검색 결과가 없습니다.</p>`);
   results.style.display = 'block';
   document.querySelectorAll<HTMLElement>('.match-estimate-to-order-btn').forEach((button) => {
     button.addEventListener('click', () => void match(parseInt(button.dataset.estimateId ?? '', 10)));

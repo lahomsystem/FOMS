@@ -430,7 +430,7 @@ const ROUNDS = [
 ];
 const PHOTOS = [
   { id: 1, file_type: 'image', filename: '사진"1".png', mid_url: '/m/1', view_url: '/v/1', download_url: '/d/1', as_kind: 'reception', category: 'as' },
-  { id: 2, file_type: 'image', filename: '사진2.png', thumbnail_view_url: '/t/2', category: 'as' },
+  { id: 2, file_type: 'image', filename: '사진2.png', thumbnail_view_url: '/t/2', category: 'as', can_delete: true },
   { id: 3, file_type: 'image', filename: '사진3.png', view_url: '/v/3', category: 'as' },
   { id: 4, file_type: 'video', filename: '영상.mp4', category: 'as' },
   { id: 5, file_type: 'file', filename: '', category: 'as' },

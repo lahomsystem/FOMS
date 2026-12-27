@@ -90,6 +90,9 @@ async function same(html: string, step: Step, orderId = 7) {
   return { ...after, text: JSON.stringify(after) };
 }
 
+/** 새 코드는 HTML 조각을 묶음으로 주고 옛 스크립트는 글로 준다. 글끼리 견준다. */
+const plain = (made: unknown): unknown => (made && typeof made === 'object' && 'text' in made ? made.text : made);
+
 const el = <T extends HTMLElement = HTMLElement>(selector: string): T => {
   const found = document.querySelector<T>(selector);
   if (!found) throw new Error(`${selector} 이 없다`);
@@ -201,7 +204,7 @@ describe('첨부 목록', () => {
       return [api.erpGetAttachmentById('5')?.filename, api.erpGetAttachmentById(99), api.erpCountCurrentAttachments(FILES),
         ['', null, undefined, 'x', 1.5, -1, 0, '3'].map((one) => api.erpParseAttachmentItemIndex(one)),
         [FILES[0], FILES[3], FILES[8], 'drawing', 'as', null].map((one) => api.erpAttachmentSupportsItemLink(one)),
-        ['1', null, 5].map((one) => api.erpBuildAttachmentItemOptions(one))];
+        ['1', null, 5].map((one) => plain(api.erpBuildAttachmentItemOptions(one)))];
     });
     expect(result).toEqual(expect.arrayContaining(['최종2.png', null, 13]));
   });
@@ -253,11 +256,11 @@ describe('첨부 칸', () => {
         api.erpBuildAttachmentTile(one), api.erpBuildAttachmentTile(one, { showItemBadge: true }),
         api.erpSupersededBadgeHtml(one), api.erpDrawingFinalBadgeHtml(one), api.erpAsKindBadgeHtml(one),
         api.erpProductionOldName(one, '이름'),
-      ]));
+      ].map(plain)));
       expect(text).toContain('직접 업로드');
     }
     await same(pc(), (api) => [api.erpSupersededBadgeHtml(null), api.erpDrawingFinalBadgeHtml(null),
-      api.erpAsKindBadgeHtml(null), api.erpProductionOldName(null, '이름')]);
+      api.erpAsKindBadgeHtml(null), api.erpProductionOldName(null, '이름')].map(plain));
   });
 });
 

@@ -80,6 +80,30 @@ _LITERAL = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`$\\\n]|\\.)*`)"
 _SINK_ALLOWED = {
     ("frontend/my_tasks/actions/customer.ts", "String((source as { html?: string } | null)?.html ?? '')"):
         "서버가 화면 틀로 그려 준 창을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/order_detail/mobile/timeline.ts", "html"):
+        "서버가 화면 틀로 그려 준 이력 조각을 넣는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/order_detail/panel/needed.ts", "text)"):
+        "주문 고치기 구역이 html 로 값을 바꿔 만든 조각을 글로 받아 그대로 쓴다",
+    ("frontend/order_edit/estimate/mobile-preview.ts", "originalHTML"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/estimate/send.ts", "originalHtml"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/estimate/send.ts", "originalHTML"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/shared/as-receive-send.ts", "origHtml"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/shared/channel-push.ts", "before"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/shared/save.ts", "btn.dataset.erpOriginalHtml"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/shared/attachment-list.ts", "made)"):
+        "같은 구역의 지난 AS 회차 화면이 html 로 값을 바꿔 만든 조각을 글로 받아 그대로 쓴다",
+    ("frontend/order_edit/shared/attachment-pending.ts", "where, made.text)"):
+        "html 로 값을 바꿔 만든 조각이다. 끼워 넣는 자리를 옛 화면과 같게 하려고 글로 넣는다",
+    ("frontend/order_edit/shared/measure-days.ts", "text)"):
+        "화면에 이미 그려 둔 제 조각을 읽어 그대로 옮긴다",
+    ("frontend/order_list/page/column-width.ts", "html"):
+        "화면에 이미 그려진 고객명 칸을 너비를 재려고 그대로 옮긴다",
 }
 
 

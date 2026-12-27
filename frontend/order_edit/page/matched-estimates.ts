@@ -1,4 +1,5 @@
 /** 계산기 탭을 열면 이 주문과 매칭된 견적서를 보여 주고, 고치러 가거나 매칭을 푼다. */
+import { html, type Html, setHtml } from '../../shell/html';
 import { ORDER_ID } from '../shared/order-id';
 import { estimateCard, type Estimate } from './matched-estimate-card';
 import { resolvePayment } from './matched-payment';
@@ -11,12 +12,12 @@ interface EstimatesReply {
   order_payment_label?: string;
 }
 
-const NONE = '<p class="text-muted">매칭된 견적이 없습니다.</p>';
-const FAILED = '<p class="text-danger">견적을 불러오는 중 오류가 발생했습니다.</p>';
+const NONE = html`<p class="text-muted">매칭된 견적이 없습니다.</p>`;
+const FAILED = html`<p class="text-danger">견적을 불러오는 중 오류가 발생했습니다.</p>`;
 
-function showInList(html: string): void {
+function showInList(content: Html): void {
   const list = document.getElementById('matchedEstimatesList');
-  if (list) list.innerHTML = html;
+  if (list) setHtml(list, content);
 }
 
 /** 단추에 적힌 견적 번호를 읽는다. 없으면 알리고 빈 글을 돌려준다. */
@@ -67,7 +68,7 @@ function showEstimates(estimates: Estimate[], payment: unknown): void {
     return;
   }
   const paid = resolvePayment(payment);
-  showInList(estimates.map((estimate) => estimateCard(estimate, paid)).join(''));
+  showInList(html`${estimates.map((estimate) => estimateCard(estimate, paid))}`);
   document.querySelectorAll('.edit-estimate-from-order-btn').forEach((button) => button.addEventListener('click', goToEdit));
   document.querySelectorAll('.unmatch-estimate-from-order-btn').forEach((button) => button.addEventListener('click', (event) => void unmatch(event)));
 }

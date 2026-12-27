@@ -1,9 +1,10 @@
 /** 고칠 도면을 고르는 카드. */
+import { html, NOTHING, setHtml, type Html } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { drawingCurrentFilesByOrder } from './attachment-list';
-import { escapeHtml } from './core';
 import { currentRevisionOrderId } from './drawing';
 import { gatewaySmallUrl } from './gateway';
+import { htmlAsWritten } from './html-as-written';
 import type { DrawingFile, ImageViewer, OrderId } from './types';
 
 export function getDrawingCurrentFiles(orderId: OrderId): DrawingFile[] {
@@ -27,7 +28,7 @@ function isDrawingImageFile(f: DrawingFile): boolean {
   return /\.(jpg|jpeg|png|gif|webp|bmp|svg|heic|heif)(\?|$)/.test(probe);
 }
 
-const storageKeyAttribute = (key: string): string => (key ? ` data-storage-key="${escapeHtml(key)}"` : '');
+const storageKeyAttribute = (key: string): Html => (key ? html` data-storage-key="${key}"` : NOTHING);
 
 /** 그림 주소를 저장소에서 바로 받는 주소로 바꿔 빨리 뜨게 한다. */
 function loadPicturesFast(box: Element): void {
@@ -39,10 +40,10 @@ function showPreviewOn(stage: Element, f: DrawingFile, filename: string): void {
   if (!viewUrl) {
     stage.innerHTML = '<div class="text-muted small py-4 text-center">미리보기를 사용할 수 없습니다.</div>';
   } else if (isDrawingImageFile(f)) {
-    stage.innerHTML = `<img src="${escapeHtml(viewUrl)}" alt="${escapeHtml(filename)}"${storageKeyAttribute(keyOf(f))}>`;
+    setHtml(stage, html`<img src="${viewUrl}" alt="${filename}"${storageKeyAttribute(keyOf(f))}>`);
     loadPicturesFast(stage);
   } else {
-    stage.innerHTML = `<div class="text-center py-4"><i class="fas fa-file-alt fa-3x text-secondary mb-2"></i><div class="small text-muted">${escapeHtml(filename)}</div><a class="btn btn-sm btn-outline-primary mt-2" href="${escapeHtml(viewUrl)}" target="_blank" rel="noopener">파일 열기</a></div>`;
+    setHtml(stage, html`<div class="text-center py-4"><i class="fas fa-file-alt fa-3x text-secondary mb-2"></i><div class="small text-muted">${filename}</div><a class="btn btn-sm btn-outline-primary mt-2" href="${viewUrl}" target="_blank" rel="noopener">파일 열기</a></div>`);
   }
 }
 
@@ -87,32 +88,32 @@ export function openDrawingRevisionViewer(orderId: OrderId, focusKey: string): v
 }
 
 /** 카드에는 중간 크기 그림을 쓴다. 그런 그림이 없으면 원래 그림을 쓰고, 불러오다 실패해도 원래 그림으로 한 번 되돌린다. */
-function thumbHtml(f: DrawingFile, filename: string): string {
-  if (!isDrawingImageFile(f)) return `<i class="fas fa-file-alt text-secondary"></i>`;
+function thumbHtml(f: DrawingFile, filename: string): Html {
+  if (!isDrawingImageFile(f)) return html`<i class="fas fa-file-alt text-secondary"></i>`;
   const viewUrl = viewUrlOf(f);
   const midUrl = gatewaySmallUrl(keyOf(f), 640);
-  return `<img src="${escapeHtml(midUrl || viewUrl)}" data-full-src="${escapeHtml(viewUrl)}" alt="${escapeHtml(filename)}"${storageKeyAttribute(keyOf(f))} onerror="this.onerror=null;if(this.dataset.fullSrc)this.src=this.dataset.fullSrc;">`;
+  return html`<img src="${midUrl || viewUrl}" data-full-src="${viewUrl}" alt="${filename}"${storageKeyAttribute(keyOf(f))} onerror="this.onerror=null;if(this.dataset.fullSrc)this.src=this.dataset.fullSrc;">`;
 }
 
-function buildDrawingTargetCards(orderId: OrderId, selected: string, role: string): string {
-  return getDrawingCurrentFiles(orderId).map((f, idx) => {
+function buildDrawingTargetCards(orderId: OrderId, selected: string, role: string): Html {
+  return html`${getDrawingCurrentFiles(orderId).map((f, idx) => {
     const key = keyOf(f);
     const filename = nameOf(f, idx);
     const activeCls = key === selected ? 'is-active' : '';
-    const selectedBadge = key === selected ? '<span class="drawing-target-selected-pill">선택됨</span>' : '';
-    return `
+    const selectedBadge = key === selected ? html`<span class="drawing-target-selected-pill">선택됨</span>` : NOTHING;
+    return htmlAsWritten`
               <button type="button"
                 class="drawing-target-card ${activeCls}"
-                data-role="${escapeHtml(role)}"
+                data-role="${role}"
                 data-key="${encodeURIComponent(key)}">
                 <div class="drawing-target-card-thumb">${selectedBadge}${thumbHtml(f, filename)}</div>
                 <div class="drawing-target-card-meta">
                   <span class="num">${idx + 1}번</span><br />
-                  <span title="${escapeHtml(filename)}">${escapeHtml(filename)}</span>
+                  <span title="${filename}">${filename}</span>
                 </div>
               </button>
             `;
-  }).join('');
+  })}`;
 }
 
 function syncDrawingTargetCardSelection(role: string, selectedKey: string): void {
@@ -136,9 +137,9 @@ function helpText(count: number): string {
   return count === 1 ? '현재 1장입니다. 자동 선택되었습니다.' : '현재 전달된 도면이 없습니다.';
 }
 
-function optionsHtml(files: DrawingFile[]): string {
-  const options = files.map((f, idx) => `<option value="${escapeHtml(keyOf(f))}">${idx + 1}번 · ${escapeHtml(nameOf(f, idx))}</option>`);
-  return ['<option value="">도면 선택</option>', ...options].join('');
+function optionsHtml(files: DrawingFile[]): Html {
+  const options = files.map((f, idx) => html`<option value="${keyOf(f)}">${idx + 1}번 · ${nameOf(f, idx)}</option>`);
+  return html`<option value="">도면 선택</option>${options}`;
 }
 
 /** 도면 수정 요청 창에 전달된 도면을 카드로 늘어놓는다. 한 장뿐이면 미리 골라 둔다. */
@@ -148,9 +149,9 @@ export function renderRevisionTargetSelector(orderId: OrderId): void {
   const helpEl = document.getElementById('drawing-revision-target-help');
   if (!selectEl || !cardsEl) return;
   const files = getDrawingCurrentFiles(orderId);
-  selectEl.innerHTML = optionsHtml(files);
+  setHtml(selectEl, optionsHtml(files));
   if (files.length === 1) selectEl.value = keyOf(files[0] ?? null);
-  cardsEl.innerHTML = buildDrawingTargetCards(orderId, selectEl.value, 'revision');
+  setHtml(cardsEl, buildDrawingTargetCards(orderId, selectEl.value, 'revision'));
   loadPicturesFast(cardsEl);
   const showPicked = (): void => {
     syncDrawingTargetCardSelection('revision', selectEl.value);

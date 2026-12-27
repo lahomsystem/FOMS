@@ -1,4 +1,5 @@
 /** 품목 줄에서 규격과 값과 상태를 읽는다. */
+import { html, type Html } from '../../shell/html';
 import { erpFormatMoneyKRW } from '../shared/amount-text';
 
 export function rowSpecText(row: Element | null) {
@@ -39,24 +40,17 @@ export function rowIsEmpty(row: Element | null) {
   return !price;
 }
 
-export function emptyStateHtml() {
-  return (
-    '<div class="item-rail__empty" role="presentation">' +
-    '<div class="item-rail__empty-icon" aria-hidden="true"><i class="fas fa-couch"></i></div>' +
-    '<p class="item-rail__empty-title">첫 항목을 입력하세요</p>' +
-    '<p class="item-rail__empty-hint">오른쪽에서 제품명·규격을 입력하거나<br>상단 <strong>+ 항목</strong>으로 추가합니다</p>' +
-    '</div>'
-  );
+export function emptyStateHtml(): Html {
+  return html`
+    <div class="item-rail__empty" role="presentation">
+    <div class="item-rail__empty-icon" aria-hidden="true"><i class="fas fa-couch"></i></div>
+    <p class="item-rail__empty-title">첫 항목을 입력하세요</p>
+    <p class="item-rail__empty-hint">오른쪽에서 제품명·규격을 입력하거나<br>상단 <strong>+ 항목</strong>으로 추가합니다</p>
+    </div>`;
 }
 
 export function pipClass(status: string) {
   if (status === 'done') return 'status-pip--done';
   if (status === 'partial') return 'status-pip--partial';
   return 'status-pip--empty';
-}
-
-export function escapeHtml(text: unknown) {
-  const div = document.createElement('div');
-  div.textContent = text == null ? '' : String(text);
-  return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }

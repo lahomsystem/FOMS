@@ -50,5 +50,9 @@
   "static/js/foms/foms-order-timeline-sheet.js:openSheet": {
     "why": "서랍 도구를 형을 달아 읽는 함수를 거쳐 연다.",
     "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "static/js/foms/mobile-detail-attachments.js:escapeHtml": {
+    "why": "값을 글자로만 넣는 일은 공용 html 에 맡겨 따로 둔 함수를 없앴다. 그려지는 HTML 은 같다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts::뷰어가 없으면 창으로 열고, 도움 함수가 없어도 같다"
   }
 }

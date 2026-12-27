@@ -1,14 +1,14 @@
 /** 품목 줄과 규격 줄이 옛 스크립트와 똑같이 도는지 견준다. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { OrderItem } from '../../../frontend/order_edit/shared/types';
-import { add, BOTH, desk, el, MOBILE, paste, PC, same, type } from './e3-3-both';
+import { add, BOTH, desk, el, loadNew, MOBILE, paste, PC, run, same, type } from './e3-3-both';
 import { answer, asked, reset } from './old-shared';
 
 beforeEach(reset);
 afterEach(() => { vi.useRealTimers(); });
 
 const full = {
-  uid: 'u-1', product_name: '붙박이장 <b>"가"</b> & 나', no_drawing: true, price: 1234567, internal: ' 화이트 ', color: '오크 (SK) (SK)',
+  uid: 'u-1', product_name: '붙박이장 "가" & 나', no_drawing: true, price: 1234567, internal: ' 화이트 ', color: '오크 (SK) (SK)',
   option_detail: '<i>서랍</i>', handle: '푸시', misc: '거실', measurement_date: ' 2026-03-05,2026-03-06 ', construction_date: '2026-04-01',
   extra_input: '첫 줄\n둘째 "줄"', spec_rows: [{ spec_width: '5700(2402+1864)', spec_depth: 600, spec_height: '2300' }, { w: 1, d: '2', h: '<3>' }],
 } as OrderItem;
@@ -26,6 +26,18 @@ it('새 품목 줄을 PC 와 모바일에서 글자까지 똑같이 그린다', 
       const { shots } = await same(html, (api, shot) => { add(api, item); shot(); });
       expect(shots).toHaveLength(2);
     }
+  }
+});
+
+it('제품명에 태그 모양의 글이 있어도 글자로만 보여 준다', async () => {
+  const name = '붙박이장 <b>"가"</b> & 나';
+  for (const html of BOTH) {
+    const { result } = await run(html, (api) => {
+      const row = add(api, { product_name: name });
+      const drawn = [row.querySelectorAll('b').length, el('.erp-item-attachment-hint').textContent?.includes(name)];
+      return [...drawn, el('[data-erp="product_name"]').value];
+    }, await loadNew());
+    expect(result).toEqual([0, true, name]);
   }
 });
 

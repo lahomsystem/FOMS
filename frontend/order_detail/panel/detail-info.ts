@@ -1,6 +1,8 @@
 /** 상세의 위쪽 카드. 손님 정보와 일정, 특이사항을 보여 준다. */
-import { escapeHtml, formatScheduleDateTimeDisplay } from './core';
+import { html, NOTHING, type Html } from '../../shell/html';
+import { formatScheduleDateTimeDisplay } from './core';
 import type { Manager, OrderData } from './detail-types';
+import { htmlAsWritten } from './html-as-written';
 
 /** 담당자 이름들. 대표로 정한 사람이 맨 앞에 온다. 서버가 이름을 읽는 규칙과 같다. */
 export function managerNames(manager: Manager | undefined): string[] {
@@ -21,13 +23,13 @@ function addressOf(site: OrderData['site']): string {
   return site?.address_full || joined || rest || '-';
 }
 
-const line = (label: string, value: string): string =>
-  `<div class="mb-3"><strong class="erp-detail-label">${label}:</strong> <span class="erp-detail-value">${escapeHtml(value)}</span></div>`;
+const line = (label: string, value: string): Html =>
+  html`<div class="mb-3"><strong class="erp-detail-label">${label}:</strong> <span class="erp-detail-value">${value}</span></div>`;
 
 /** 휴대폰에서는 접힌 줄에 이미 보이는 내용이라 그리지 않는다. */
-function basicInfoHtml(sd: OrderData): string {
+function basicInfoHtml(sd: OrderData): Html {
   const { customer, orderer } = sd.parties || {};
-  return `
+  return htmlAsWritten`
             <div class="col-md-6">
               <div class="card">
                 <div class="card-body">
@@ -43,25 +45,25 @@ function basicInfoHtml(sd: OrderData): string {
             </div>`;
 }
 
-function notesHtml(notes: OrderData['notes']): string {
+function notesHtml(notes: OrderData['notes']): Html {
   const written: [string, string | null | undefined][] = [
     ['연락특이', notes?.phone_note],
     ['주소특이', notes?.address_note],
     ['실측특이', notes?.measurement_note],
   ];
-  return written.map(([label, note]) => {
+  return html`${written.map(([label, note]) => {
     const text = (note || '').trim();
-    return text && line(label, text);
-  }).join('');
+    return text ? line(label, text) : NOTHING;
+  })}`;
 }
 
-function daysHtml(schedule: OrderData['schedule']): string {
+function daysHtml(schedule: OrderData['schedule']): Html {
   const { measurement, construction } = schedule || {};
-  return `${line('실측일', formatScheduleDateTimeDisplay(measurement?.date || '', measurement?.time || ''))}
+  return htmlAsWritten`${line('실측일', formatScheduleDateTimeDisplay(measurement?.date || '', measurement?.time || ''))}
                     ${line('시공일', formatScheduleDateTimeDisplay(construction?.date || '', construction?.time || ''))}`;
 }
 
-const scheduleHtml = (sd: OrderData, isMobile: boolean): string => `
+const scheduleHtml = (sd: OrderData, isMobile: boolean): Html => htmlAsWritten`
             <div class="${isMobile ? 'col-12' : 'col-md-6'}">
               <div class="card">
                 <div class="card-body">
@@ -74,8 +76,8 @@ const scheduleHtml = (sd: OrderData, isMobile: boolean): string => `
               </div>
             </div>`;
 
-export function infoCardsHtml(sd: OrderData): string {
+export function infoCardsHtml(sd: OrderData): Html {
   const isMobile = window.innerWidth <= 992;
-  return `${isMobile ? '' : basicInfoHtml(sd)}
+  return htmlAsWritten`${isMobile ? '' : basicInfoHtml(sd)}
             ${scheduleHtml(sd, isMobile)}`;
 }

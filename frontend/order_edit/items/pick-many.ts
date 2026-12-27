@@ -1,4 +1,5 @@
 /** 여러 개를 고르는 규격 창. */
+import { html, setHtml } from '../../shell/html';
 import { offer } from '../../shell/hub';
 import { closeSingle, openSingle } from './pick-one';
 import { isMobile } from './picker-place';
@@ -143,10 +144,10 @@ function renderMultiGroups(groups: PickEntryGroup[]) {
     const header = document.createElement('button');
     header.type = 'button';
     header.className = 'wd-madd-group__head';
-    header.innerHTML =
-      '<span class="wd-madd-group__name"></span>' +
-      '<span class="wd-madd-group__meta"><span class="wd-madd-group__count"></span>' +
-      '<span class="wd-madd-group__chev">\u25be</span></span>';
+    setHtml(header, html`
+      <span class="wd-madd-group__name"></span>
+      <span class="wd-madd-group__meta"><span class="wd-madd-group__count"></span>
+      <span class="wd-madd-group__chev">▾</span></span>`);
     header.querySelector('.wd-madd-group__name')!.textContent = g.label || '';
     header.querySelector('.wd-madd-group__count')!.textContent = (g.items || []).length + '개';
     const list = document.createElement('div');

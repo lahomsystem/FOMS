@@ -54,5 +54,13 @@
   "erpSendTraceRender": {
     "why": "for 문을 forEach 로 바꾸고 형을 붙였다",
     "test": "tests/frontend/order_edit/e6w.test.ts::화면에 그리기와 펼치기가 같다"
+  },
+  "static/js/orders/erp-send-trace.js:ICONS": {
+    "why": "그림마다 선만 적어 두고, 겉의 svg 는 icon 이 그릴 때 두른다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e6w.test.ts::화면에 그리기와 펼치기가 같다"
+  },
+  "static/js/orders/erp-send-trace.js:SVG_OPEN": {
+    "why": "겉의 svg 를 두르는 일을 icon 함수로 옮겼다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e6w.test.ts::화면에 그리기와 펼치기가 같다"
   }
 }

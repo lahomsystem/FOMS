@@ -35,15 +35,17 @@ export function erpBoolConfirmed(v: FlagValue): boolean {
     return false;
 }
 
+function ownEscapeHtml(text: string | null | undefined): string {
+    if (!text) return "";
+    const div = document.createElement("div");
+    div.textContent = String(text);
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+const page: Window & { escapeHtml?: (text: string) => string } = window;
+
 /** 알림 창 스크립트도 같은 이름을 건다. 그쪽이 먼저 걸었으면 그것을 쓴다. */
-export const escapeHtml =
-    (window as Window & { escapeHtml?: (text: string) => string }).escapeHtml ||
-    function escapeHtml(text: string | null | undefined): string {
-        if (!text) return "";
-        const div = document.createElement("div");
-        div.textContent = String(text);
-        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    };
+export const escapeHtml = page.escapeHtml || ownEscapeHtml;
 
 export function formatPhoneAuto(value: string | null | undefined): string {
     const digits = String(value || "").replace(/[^0-9]/g, "");

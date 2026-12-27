@@ -27,6 +27,13 @@ const seen: unknown[] = [];
 export const note = (...words: unknown[]): void => { seen.push(words); };
 
 const LOOKED = ['__orderDetailLoadGen', '__attachmentsCache', '__attachmentsCacheAt', '__orderDetailImageGroups', '__drawingGatewayImageGroups', '__FOMS_MAIN_ATTACH_STRIP_BOUND'];
+/** HTML 글은 브라우저가 읽은 모양으로 적는다. 작은따옴표를 적는 법(&#039; · &#39;)만 다르고 화면은 같다. */
+const asDrawn = (value: unknown): unknown => {
+  if (typeof value !== 'string' || !value.startsWith('<')) return structuredClone(value);
+  const box = document.createElement('template');
+  box.innerHTML = value;
+  return box.innerHTML;
+};
 const hung = (name: string): unknown => Reflect.get(window, name);
 
 function clean(): void {
@@ -93,7 +100,7 @@ async function run(kind: 'old' | 'new', world: World, step: (desk: Desk) => unkn
     call: (name, ...given) => {
       try {
         const value = (hung(name) as Call)(...given);
-        if (!(value instanceof Promise)) note(name, structuredClone(value));
+        if (!(value instanceof Promise)) note(name, asDrawn(value));
         return value;
       } catch (error) {
         note(name, '오류', String(error));

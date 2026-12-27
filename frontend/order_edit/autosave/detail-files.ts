@@ -44,8 +44,6 @@ export function needed<K extends keyof OldPage>(name: K): NonNullable<OldPage[K]
   return found;
 }
 
-export const escaped = (text: unknown): string => needed('escapeHtml')(text);
-
 export function parseAttachmentsPayload(attachments: FilesAnswer): DetailFile[] {
   if (!attachments) return [];
   if (Array.isArray(attachments)) return attachments;

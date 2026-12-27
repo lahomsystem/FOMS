@@ -1,4 +1,5 @@
 /** AS 접수 창을 열고 새 접수인지, 고치는 접수인지, 재접수인지에 맞춰 칸을 보이고 숨긴다. */
+import { html, setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { showModal } from '../../shell/shared-scripts';
 import { asReceivePreviewBox } from './as-receive-files';
@@ -196,25 +197,25 @@ function startEmpty(isReintake: boolean): void {
 
 /** 창 제목과 보내기 단추의 글. 몇 번째인지는 두 번째 AS 부터 붙인다. */
 function showModeWords({ mode, cycleNo }: ModeInfo): void {
-    const badge = cycleNo >= 2 ? ` <span class="foms-as-cycle-badge">${cycleNo}번째 AS</span>` : '';
+    const badge = cycleNo >= 2 ? html` <span class="foms-as-cycle-badge">${cycleNo}번째 AS</span>` : '';
     const words = {
         reintake: {
-            title: `<i class="fas fa-redo text-primary"></i> ${cycleNo}번째 AS 접수${badge}`,
-            button: `<i class="fas fa-redo"></i> ${cycleNo}번째 AS 접수하기`,
+            title: html`<i class="fas fa-redo text-primary"></i> ${cycleNo}번째 AS 접수${badge}`,
+            button: html`<i class="fas fa-redo"></i> ${cycleNo}번째 AS 접수하기`,
         },
         edit: {
-            title: `<i class="fas fa-exclamation-circle text-warning"></i> AS 접수 수정${badge}`,
-            button: '<i class="fas fa-check"></i> 수정 내용 저장',
+            title: html`<i class="fas fa-exclamation-circle text-warning"></i> AS 접수 수정${badge}`,
+            button: html`<i class="fas fa-check"></i> 수정 내용 저장`,
         },
         new: {
-            title: '<i class="fas fa-exclamation-circle text-warning"></i> AS 접수',
-            button: '<i class="fas fa-check"></i> AS 접수 확인',
+            title: html`<i class="fas fa-exclamation-circle text-warning"></i> AS 접수`,
+            button: html`<i class="fas fa-check"></i> AS 접수 확인`,
         },
     }[mode];
     const titleEl = document.getElementById('asReceiveModalLabel');
-    if (titleEl) titleEl.innerHTML = words.title;
+    if (titleEl) setHtml(titleEl, words.title);
     const submitBtn = document.getElementById('as-receive-submit-btn');
-    if (submitBtn) submitBtn.innerHTML = words.button;
+    if (submitBtn) setHtml(submitBtn, words.button);
 }
 
 /** 상차일 칸은 지방 주문에서만 보인다. */

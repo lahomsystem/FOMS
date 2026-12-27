@@ -102,5 +102,25 @@
   "_isLahomOrderer": {
     "why": "회사 이름을 코드에 적지 않고 화면이 준 기본 발주사 이름으로 견준다",
     "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-items-master-detail.js:emptyStateHtml": {
+    "why": "적어 둔 안내 글을 html 틀로 적었다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e5a.test.ts::목록을 그리고 고르고 거른다"
+  },
+  "static/js/orders/erp-items-master-detail.js:escapeHtml": {
+    "why": "글자를 바꾸는 일을 html 틀이 맡아 따로 둔 함수를 지웠다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e5a.test.ts::목록을 그리고 고르고 거른다"
+  },
+  "static/js/orders/erp-spec-picker.js:openSingle": {
+    "why": "묶음 머리를 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e5a.test.ts::고르고 닫고 다시 잡는다"
+  },
+  "static/js/orders/erp-spec-picker.js:renderMultiGroups": {
+    "why": "묶음 머리를 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e5a.test.ts::고르고 찾고 적용한다"
+  },
+  "static/js/orders/erp-items-master-detail.js:renderRail": {
+    "why": "목록 줄을 값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_edit/e5a.test.ts::목록을 그리고 고르고 거른다"
   }
 }

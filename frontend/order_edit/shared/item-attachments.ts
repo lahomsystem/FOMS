@@ -1,4 +1,5 @@
 /** 품목에 딸린 첨부를 올리고 보여 준다. */
+import { html, type Html, setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { addPendingTiles, openUploadBar, sendFiles } from './attachment-pending';
 import { erpCanDeleteAttachment } from './attachment-rights';
@@ -12,16 +13,16 @@ import {
   erpNormalizeAttachmentCategory,
   erpParseAttachmentItemIndex,
 } from './attachments';
+import { htmlAsWritten } from './html-as-written';
 import { erpIsMobileFormContext, erpItemAttachmentEmptyText } from './item-row-parts';
 import { erpGetItemRows } from './item-rows';
 import { ERP_ORDER_ENABLED, ORDER_ID, erpRequireOrderIdOrWarn } from './order-id';
-import { escapeHtml } from './words';
 
 interface CollapseKit {
     Collapse?: { getOrCreateInstance(element: Element, options: { toggle: boolean }): { show(): void } };
 }
 
-const pendingCard = (id: string, name: string, picture: string): string => `
+const pendingCard = (id: string, name: string, picture: string): Html => htmlAsWritten`
 <div id="${id}" class="border rounded bg-light p-1 d-flex align-items-center gap-1 opacity-75" style="max-width: 200px;">
 <div class="position-relative">
     <img src="${picture}" class="rounded" style="width:40px;height:40px;object-fit:cover;filter:grayscale(100%);">
@@ -113,19 +114,19 @@ function erpItemAttachmentLinksForRow(measurementItems: Attachment[], idx: numbe
 }
 
 /** PC 품목 줄의 작은 그림. 누르면 원본을 크게 보여 준다. */
-function rowPicture(a: Attachment, name: string): string {
+function rowPicture(a: Attachment, name: string): Html {
     if (a.file_type === 'image') {
-        return `<img src="${a.small_url || a.thumbnail_view_url || a.view_url || ''}" alt="${name}" style="width:40px;height:40px;object-fit:cover;border-radius:4px;cursor:zoom-in;"
-    onclick="erpOpenAttachmentPreview('${a.id}')">`;
+        return htmlAsWritten`<img src="${a.small_url || a.thumbnail_view_url || a.view_url || ''}" alt="${name}" style="width:40px;height:40px;object-fit:cover;border-radius:4px;cursor:zoom-in;"
+    onclick="erpOpenAttachmentPreview('${String(a.id)}')">`;
     }
     const icon = a.file_type === 'video' ? 'fa-video' : 'fa-file-alt';
-    return `<button type="button" class="btn btn-light border p-0" style="width:40px;height:40px;"
-    title="${name}" onclick="erpOpenAttachmentPreview('${a.id}')"><i class="fas ${icon}"></i></button>`;
+    return htmlAsWritten`<button type="button" class="btn btn-light border p-0" style="width:40px;height:40px;"
+    title="${name}" onclick="erpOpenAttachmentPreview('${String(a.id)}')"><i class="fas ${icon}"></i></button>`;
 }
 
-function rowCard(a: Attachment): string {
-    const name = escapeHtml(a.filename || '');
-    return `
+function rowCard(a: Attachment): Html {
+    const name = a.filename || '';
+    return htmlAsWritten`
 <div class="border rounded bg-white p-1 d-flex align-items-center gap-1" style="max-width: 200px;">
 ${rowPicture(a, name)}
 <div class="small text-truncate flex-grow-1" style="max-width: 80px;" title="${name}">${name}</div>
@@ -134,7 +135,7 @@ ${rowPicture(a, name)}
         onclick="erpLinkAttachmentToItem('${a.id}', '')">
         <i class="fas fa-unlink"></i>
     </button>
-    ${erpCanDeleteAttachment(a) ? `
+    ${erpCanDeleteAttachment(a) ? htmlAsWritten`
     <button type="button" class="btn btn-sm btn-outline-danger" title="삭제(공통 첨부에서도 제거)"
         onclick="erpDeleteAttachment('${a.id}')">
         <i class="fas fa-trash"></i>
@@ -153,11 +154,10 @@ export function erpRenderItemAttachmentPanels(): void {
         wrap.classList.toggle('erp-attachment-tile-grid', isMobileLayout);
         const linked = erpItemAttachmentLinksForRow(measurementItems, idx, rows.length);
         if (!linked.length) {
-            wrap.innerHTML = `<div class="small text-muted${isMobileLayout ? ' erp-attachment-empty' : ''}">${erpItemAttachmentEmptyText()}</div>`;
+            setHtml(wrap, html`<div class="small text-muted${isMobileLayout ? ' erp-attachment-empty' : ''}">${erpItemAttachmentEmptyText()}</div>`);
             return;
         }
-        wrap.innerHTML = linked
-            .map((a) => (isMobileLayout ? erpBuildAttachmentTile(a, { showItemBadge: false }) : rowCard(a)))
-            .join('');
+        setHtml(wrap, html`${linked
+            .map((a) => (isMobileLayout ? erpBuildAttachmentTile(a, { showItemBadge: false }) : rowCard(a)))}`);
     });
 }

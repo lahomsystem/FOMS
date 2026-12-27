@@ -1,5 +1,6 @@
 /** 주소 찾기 창에서 고른 주소를 주문서에 넣는다. */
-import { escapeHtml } from './words';
+import { html, setHtml } from '../../shell/html';
+import { htmlAsWritten } from './html-as-written';
 
 interface Address {
     road_address_name?: string;
@@ -28,8 +29,8 @@ function addressRow(found: Address, list: HTMLElement, pick: (address: string) =
     const base = found.road_address_name || found.address_name || '-';
     const main = found.building_name ? `${base}, ${found.building_name}` : base;
     const sub = [found.building_name, found.region_3depth_name].filter(Boolean).join(' · ');
-    row.innerHTML = `<div class="fw-semibold">${escapeHtml(main)}</div>${sub ? `<div class="small text-muted">
-${escapeHtml(sub)}</div>` : ''}`;
+    setHtml(row, html`<div class="fw-semibold">${main}</div>${sub ? htmlAsWritten`<div class="small text-muted">
+${sub}</div>` : ''}`);
     row.addEventListener('click', () => {
         pick(main);
         list.querySelectorAll('.list-group-item').forEach((one) => one.classList.remove('active'));

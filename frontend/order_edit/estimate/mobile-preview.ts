@@ -1,4 +1,5 @@
 /** 견적서를 그림으로 떠서 휴대폰 화면과 큰 창에 보인다. */
+import { html, NOTHING, setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { captureEstimateDataUrl, waitForPreviewImageReady } from './capture';
 import type { CompanyInfo, PaymentInfo } from './sheet';
@@ -161,8 +162,8 @@ export function refreshMobilePreview(view: EstimateView): Promise<void> {
 
 function showImage(modalEl: HTMLElement, body: HTMLElement, dataUrl: string, { hint, filename }: PreviewOptions): void {
   if (!dataUrl) return;
-  body.innerHTML = (hint ? `<p class="text-muted small text-center mb-2">${hint}</p>` : '')
-    + `<img src="${dataUrl}" alt="견적서" class="img-fluid rounded erp-attachment-preview-img" draggable="false">`;
+  setHtml(body, html`${hint ? html`<p class="text-muted small text-center mb-2">${hint}</p>` : NOTHING}
+    <img src="${dataUrl}" alt="견적서" class="img-fluid rounded erp-attachment-preview-img" draggable="false">`);
   ask<BindImageZoom>('fomsBindAttachmentPreviewImageZoom')?.(body, { ensureModalReset: ensureEstimatePreviewModalZoomReset });
   ensureEstimatePreviewModalZoomReset();
   setupPhotoSaveButton(dataUrl, filename);

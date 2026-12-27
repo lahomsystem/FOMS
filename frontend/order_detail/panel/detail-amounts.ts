@@ -1,8 +1,10 @@
 /** 상세의 출고가 · 예약금 · 잔금. 제품마다 되풀이하지 않고 주문에 한 번만 보인다. */
+import type { Html } from '../../shell/html';
 import type { Money, OrderData, OrderItem } from './detail-types';
 import type { OrderId } from './types';
+import { htmlAsWritten } from './html-as-written';
 
-export const amountHtml = (orderId: OrderId): string => `
+export const amountHtml = (orderId: OrderId): Html => htmlAsWritten`
                   <div class="d-flex flex-column align-items-end gap-2 mt-3 erp-amount-block">
                     <div class="d-flex justify-content-between justify-content-md-end align-items-center gap-2 w-100 od-amount-row">
                       <span class="fw-bold text-nowrap">출고가</span>

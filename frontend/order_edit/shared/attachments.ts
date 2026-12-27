@@ -1,10 +1,10 @@
 /** 첨부 목록을 받아 두고 분류와 품목 연결을 맡는다. */
+import { html, type Html } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { erpRenderAttachments } from './attachment-list';
 import { erpExpandMobileAttachmentSections } from './item-attachments';
 import { erpGetItemRows } from './item-rows';
 import { ERP_ORDER_ENABLED, ORDER_ID } from './order-id';
-import { escapeHtml } from './words';
 
 /** 첨부 하나. 서버가 주는 칸 가운데 이 화면이 읽는 것만 적는다. */
 export interface Attachment {
@@ -95,16 +95,16 @@ export function erpParseAttachmentItemIndex(rawValue: ItemIndex): number | null 
     return n;
 }
 
-export function erpBuildAttachmentItemOptions(selectedIndex: ItemIndex): string {
+export function erpBuildAttachmentItemOptions(selectedIndex: ItemIndex): Html {
     const rows = erpGetItemRows();
     const selected = erpParseAttachmentItemIndex(selectedIndex);
-    const options = [`<option value="" ${selected === null ? 'selected' : ''}>공통(제품 미연결)</option>`];
+    const options = [html`<option value="" ${selected === null ? 'selected' : ''}>공통(제품 미연결)</option>`];
     rows.forEach((row, idx) => {
         const name = String(row.querySelector<HTMLInputElement>('[data-erp="product_name"]')?.value || '').trim();
         const label = name ? `항목 ${idx + 1} - ${name}` : `항목 ${idx + 1}`;
-        options.push(`<option value="${idx}" ${selected === idx ? 'selected' : ''}>${escapeHtml(label)}</option>`);
+        options.push(html`<option value="${idx}" ${selected === idx ? 'selected' : ''}>${label}</option>`);
     });
-    return options.join('');
+    return html`${options}`;
 }
 
 export function erpGetAttachmentById(attachmentId: number | string): Attachment | null {

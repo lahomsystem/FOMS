@@ -1,4 +1,5 @@
 /** 휴대폰 주문 상세의 사진과 파일. */
+import { html, setHtml } from '../../shell/html';
 import { ask, offer } from '../../shell/hub';
 
 interface Preview {
@@ -11,13 +12,6 @@ type Gallery = HTMLElement & { _fomsAttachmentPreviewBound?: boolean };
 
 let listening = false;
 
-function escapeHtml(text: string): string {
-  if (!text) return "";
-  const div = document.createElement("div");
-  div.textContent = String(text);
-  return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
 function ensureModalLifecycle(modalEl: Element | null): void {
   const bind = ask<(modal: Element, bodyId: string, options: object) => void>("fomsBindAttachmentPreviewModalZoomReset");
   if (!modalEl || typeof bind !== "function") return;
@@ -25,15 +19,8 @@ function ensureModalLifecycle(modalEl: Element | null): void {
 }
 
 function fillPreview(body: HTMLElement, viewUrl: string, label: string): void {
-  body.innerHTML =
-    '<img src="' +
-    escapeHtml(viewUrl) +
-    '" alt="' +
-    escapeHtml(label) +
-    '" class="img-fluid rounded erp-attachment-preview-img" draggable="false">' +
-    '<div class="small text-muted mt-2 erp-attachment-preview-caption">' +
-    escapeHtml(label) +
-    "</div>";
+  setHtml(body, html`<img src="${viewUrl}" alt="${label}" class="img-fluid rounded erp-attachment-preview-img" draggable="false">
+    <div class="small text-muted mt-2 erp-attachment-preview-caption">${label}</div>`);
 }
 
 /** 휴대폰에서는 사진 보기 전용 창(흐린 바탕 · 부드러운 확대)으로 연다. 열었으면 true. */

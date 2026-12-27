@@ -202,5 +202,9 @@
   "init": {
     "why": "한 함수에 있던 것을 desk · remote-draft · register · step-buttons · product-events 로 나눔. 차례는 그대로임",
     "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "static/js/foms/wizard.js:sumRow": {
+    "why": "값을 글자로만 넣는 html 틀로 그린다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_new/n4a.test.ts::다 채운 화면"
   }
 }

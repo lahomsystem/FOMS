@@ -1,4 +1,5 @@
 /** 손님에게 보낸 안내가 갔는지 보여 준다. */
+import { html, type Html, NOTHING, setHtml } from '../../shell/html';
 import { offer } from '../../shell/hub';
 import '../shared/types';
 import { type Chip, type SendModel, buildModel, shortWhen } from './send-trace-model';
@@ -11,17 +12,25 @@ interface ChipFace {
     resent: boolean;
 }
 
-const SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-    + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
-const ICONS: Record<'alim' | 'push' | 'sms' | 'fail' | 'resend' | 'up' | 'down', string> & { none?: undefined } = {
-    alim: SVG_OPEN + '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.6 9.6 0 0 1-3.6-.7L3 21l1.6-4.4A8 8 0 0 1 3 11.5 8.6 8.6 0 0 1 12 3a8.6 8.6 0 0 1 9 8.5z"></path></svg>',
-    push: SVG_OPEN + '<path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4 20-7z"></path></svg>',
-    sms: SVG_OPEN + '<rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>',
-    fail: SVG_OPEN + '<circle cx="12" cy="12" r="10"></circle><path d="M12 7v6"></path><path d="M12 17h.01"></path></svg>',
-    resend: SVG_OPEN + '<path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 3v6h-6"></path></svg>',
-    up: SVG_OPEN + '<path d="m6 15 6-6 6 6"></path></svg>',
-    down: SVG_OPEN + '<path d="m6 9 6 6 6-6"></path></svg>',
+/** 줄 그림 하나. `look` 은 그림에 붙일 class 다. */
+const icon = (lines: Html, look = NOTHING): Html => html`<svg ${look}viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${lines}</svg>`;
+const ICONS: Record<'alim' | 'push' | 'sms' | 'fail' | 'resend' | 'up' | 'down', Html> & { none?: undefined } = {
+    alim: html`<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.6 9.6 0 0 1-3.6-.7L3 21l1.6-4.4A8 8 0 0 1 3 11.5 8.6 8.6 0 0 1 12 3a8.6 8.6 0 0 1 9 8.5z"></path>`,
+    push: html`<path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4 20-7z"></path>`,
+    sms: html`<rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M11 18h2"></path>`,
+    fail: html`<circle cx="12" cy="12" r="10"></circle><path d="M12 7v6"></path><path d="M12 17h.01"></path>`,
+    resend: html`<path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 3v6h-6"></path>`,
+    up: html`<path d="m6 15 6-6 6 6"></path>`,
+    down: html`<path d="m6 9 6 6 6-6"></path>`,
 };
+
+/** 그림을 맨 뒤에 붙인다. */
+function addIcon(node: Element, lines: Html, look = NOTHING): void {
+    const made = document.createElement('template');
+    setHtml(made, icon(lines, look));
+    node.append(made.content);
+}
 
 // 모바일에서 펼쳤는지. 다시 그려도(발송 직후 등) 펼친 채로 둔다.
 let _foldOpen = false;
@@ -36,14 +45,14 @@ function _chip(chip: ChipFace, clickable: boolean): HTMLElement {
     }
     node.className = 'erp-send-chip erp-send-chip--' + chip.kind;
     node.setAttribute('data-foms-no-autodismiss', '1');
-    const icon = ICONS[chip.kind];
-    if (icon) node.insertAdjacentHTML('beforeend', icon);
+    const lines = ICONS[chip.kind];
+    if (lines) addIcon(node, lines);
     const label = document.createElement('span');
     label.className = 'erp-send-chip__label';
     label.textContent = chip.label;
     node.appendChild(label);
     if (chip.resent) {
-        node.insertAdjacentHTML('beforeend', ICONS.resend.replace('<svg ', '<svg class="erp-send-chip__re" '));
+        addIcon(node, ICONS.resend, html`class="erp-send-chip__re" `);
         node.setAttribute('aria-label', chip.label + ' 다시 보냄 ' + chip.meta);
     }
     if (chip.meta) {
@@ -74,7 +83,7 @@ function _renderWide(slot: HTMLElement, model: SendModel, clickable: boolean): v
 function _failBadge(count: number): HTMLSpanElement {
     const bad = document.createElement('span');
     bad.className = 'erp-send-chip erp-send-chip--fail erp-send-trace__fail';
-    bad.insertAdjacentHTML('beforeend', ICONS.fail);
+    addIcon(bad, ICONS.fail);
     const text = document.createElement('span');
     text.className = 'erp-send-chip__label';
     text.textContent = '실패 ' + count;
@@ -102,8 +111,7 @@ function _summary(chips: Chip[]): HTMLButtonElement {
     recent.className = 'erp-send-trace__recent';
     recent.textContent = latest ? '최근 ' + latest.label + ' · ' + latest.meta : '';
     summary.appendChild(recent);
-    summary.insertAdjacentHTML('beforeend', (_foldOpen ? ICONS.down : ICONS.up)
-        .replace('<svg ', '<svg class="erp-send-trace__chev" '));
+    addIcon(summary, _foldOpen ? ICONS.down : ICONS.up, html`class="erp-send-trace__chev" `);
     return summary;
 }
 

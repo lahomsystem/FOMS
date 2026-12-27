@@ -1,7 +1,8 @@
 /** AS 접수 창에 붙일 파일을 고르고 미리 보여 준다. */
+import { html, type Html, setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { erpAttachmentsSetStatus } from './attachments';
-import { escapeHtml } from './words';
+import { htmlAsWritten } from './html-as-written';
 
 /** 끌어서 차례를 바꾸는 미리 보기 목록(as-attachment-order.js). */
 interface FileOrder {
@@ -56,34 +57,34 @@ function erpRemoveAsReceiveFile(idx: number): void {
     erpRenderAsReceiveFilePreview(files);
 }
 
-function iconThumb(background: string, icon: string): string {
-    return `<div class="d-flex align-items-center justify-content-center ${background} rounded as-attach-order-fallback-box">
+function iconThumb(background: string, icon: string): Html {
+    return htmlAsWritten`<div class="d-flex align-items-center justify-content-center ${background} rounded as-attach-order-fallback-box">
                 <i class="fas ${icon}"></i></div>`;
 }
 
-function thumbHtml(file: File, urls: string[]): string {
+function thumbHtml(file: File, urls: string[]): Html {
     if (file.type.startsWith('video/')) return iconThumb('bg-dark', 'fa-video text-white');
     if (!file.type.startsWith('image/')) return iconThumb('bg-light', 'fa-file text-secondary');
     const url = URL.createObjectURL(file);
     urls.push(url);
-    return `<img src="${url}" class="img-fluid rounded as-attach-order-fallback-img" alt="">`;
+    return html`<img src="${url}" class="img-fluid rounded as-attach-order-fallback-img" alt="">`;
 }
 
 function fileCard(file: File, idx: number, urls: string[]): HTMLElement {
     const isBigVideo = file.type.startsWith('video/') && file.size > VIDEO_WARN_BYTES;
     const col = document.createElement('div');
     col.className = 'col-6 col-sm-4 col-md-3';
-    col.innerHTML = `<div class="card h-100">
+    setHtml(col, htmlAsWritten`<div class="card h-100">
             <div class="card-body p-2">
                 ${thumbHtml(file, urls)}
-                ${isBigVideo ? '<div class="small text-warning mt-1">10MB 초과 - 지연 가능</div>' : ''}
+                ${isBigVideo ? html`<div class="small text-warning mt-1">10MB 초과 - 지연 가능</div>` : ''}
                 <div class="d-flex justify-content-between align-items-center mt-1">
-                    <div class="small text-truncate" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
+                    <div class="small text-truncate" title="${file.name}">${file.name}</div>
                     <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1" data-idx="${idx}" title="삭제">
                         <i class="fas fa-trash"></i>
                     </button>
                 </div>
-            </div></div>`;
+            </div></div>`);
     col.querySelector('[data-idx]')?.addEventListener('click', () => erpRemoveAsReceiveFile(idx));
     return col;
 }
