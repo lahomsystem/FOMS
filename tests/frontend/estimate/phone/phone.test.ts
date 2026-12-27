@@ -17,6 +17,15 @@ it('넓은 화면에서는 그대로 두고, 좁아지면 갈아입고, 다시 �
   await both(pair, narrow);
 });
 
+it('처음부터 좁은 화면으로 열어도 같다', async () => {
+  resize({ window } as Page, 390, 844);
+  const pair = await openPair();
+  await both(pair, () => {});
+  expect(pair.fresh.document.querySelector('[data-esec-badge="base"]')?.textContent).toBe('0개');
+  await both(pair, (page) => type(page, '.base-product-select', closet));
+  await both(pair, (page) => type(page, '.base-width-input', '2400'));
+});
+
 it('구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다', async () => {
   const pair = await openPair();
   await both(pair, narrow);

@@ -35,6 +35,10 @@ function startCalculator(root: HTMLElement): void {
   startAmountInputs();
   startCategoryPicker();
   startMultiAdd();
+  // 태블릿 · 휴대폰 옷은 첫 줄이 생기기 전에 입힌다. 처음 보이는 개수가 이 차례로 정해진다.
+  startTablet();
+  if (root.classList.contains('wdcalculator-container--embedded')) startEmbedded();
+  else startPhone();
   startUnsavedGuard();
   startLayoutSync();
   startBaseRows();
@@ -49,9 +53,6 @@ function startCalculator(root: HTMLElement): void {
   startFromUrl();
   ensureBaseRows();
   startUnitPriceSwitch();
-  startTablet();
-  if (root.classList.contains('wdcalculator-container--embedded')) startEmbedded();
-  else startPhone();
 }
 
 startScreen('.wdcalculator-container', '', startCalculator);

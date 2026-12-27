@@ -106,6 +106,8 @@ export async function openOldPage(setup: PageSetup = {}): Promise<OldPage> {
   const { Window } = await import(HAPPY_DOM);
   const inner = new Window({
     url: `https://foms.test/wdcalculator${setup.search ?? ''}`,
+    width: window.innerWidth,
+    height: window.innerHeight,
     settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
   });
   // 기다리는 일은 시험의 시계를 따라가야 옛것과 새것을 나란히 돌린다.
@@ -126,8 +128,9 @@ export async function openOldPage(setup: PageSetup = {}): Promise<OldPage> {
   const run = (code: string, filename: string) => runInContext(code.replace(/\r\n/g, '\n'), context, { filename });
   const runFile = (name: string) => run(readFileSync(`static/js/wdcalculator/${name}.js`, 'utf8'), `${name}.js`);
   CHUNKS.forEach(runFile);
-  if (!setup.still) run(/<script>([\s\S]*)<\/script>/.exec(readFileSync(BOOT, 'utf8'))![1]!, BOOT);
+  // 본문 스크립트는 문서를 다 읽은 뒤에 시작한다. 뒤에 실린 태블릿 · 휴대폰 스크립트가 먼저 돈다.
   setup.after?.forEach(runFile);
+  if (!setup.still) run(/<script>([\s\S]*)<\/script>/.exec(readFileSync(BOOT, 'utf8'))![1]!, BOOT);
   const page = inner as unknown as Page['window'];
   await settle();
   return { window: page, document: page.document, sent, said, names: inner as unknown as Record<string, any> };
