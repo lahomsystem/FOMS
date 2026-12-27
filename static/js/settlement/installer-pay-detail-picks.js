@@ -41,8 +41,9 @@
     return names.length ? names : [p.worker];
   }
 
+  /** 줄 안의 되돌리기는 [⋯] 에 모여 무엇을 되돌리는지 적는다. 지운 품목 줄은 단추가 하나뿐이라 짧게 쓴다. */
   function undoButton(ctx, p, day, entryId, kind) {
-    var b = el('button', 's-ipp-addbtn s-ipp-undo', '되돌리기');
+    var b = el('button', 's-ipp-addbtn s-ipp-undo', kind === 'cleared' ? '되돌리기' : WHAT[kind].title);
     b.type = 'button';
     b.setAttribute('aria-label', WHAT[kind].title);
     b.addEventListener('click', function () {

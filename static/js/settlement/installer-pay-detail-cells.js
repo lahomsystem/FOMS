@@ -45,7 +45,7 @@
   }
 
   function undoButton(ctx, p, day, entryId, what) {
-    var b = el('button', 's-ipp-addbtn s-ipp-undo', '자동으로 되돌리기');
+    var b = el('button', 's-ipp-addbtn s-ipp-undo', what + ' 자동으로 되돌리기');
     b.type = 'button';
     b.addEventListener('click', function () {
       P.askReason(ctx, {
