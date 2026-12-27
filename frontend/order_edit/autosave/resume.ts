@@ -1,6 +1,7 @@
 /** 이어쓸지 묻는 안내 띠의 [이어쓰기]와 [버리기]가 하는 일. */
 import { erpSetOrderId } from '../shared/order-id';
 import { type LoadedPage, erpLoadStructured } from '../shared/load';
+import { freeStartHidden } from '../shared/start-hidden';
 import type { OrderDocument } from '../shared/types';
 import { isEditPayloadDirty } from './baseline';
 import { collectPayload, draftToken, hasMeaningfulContent } from './collect';
@@ -47,6 +48,7 @@ export function showRestoreBanner(source: 'server' | 'local' | 'local-edit', inf
   if (!banner) return;
   const timeEl = document.getElementById('erp-restore-time');
   if (timeEl && info.timeText) timeEl.textContent = info.timeText;
+  freeStartHidden(banner);
   banner.style.display = '';
 
   const resumeBtn = document.getElementById('erp-restore-resume');

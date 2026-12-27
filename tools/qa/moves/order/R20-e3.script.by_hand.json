@@ -136,7 +136,7 @@
     "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::초안을 만드는 주소와 표를 준다"
   },
   "erpSetDraftBanner": {
-    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 빈 catch 에는 까닭을 적었다.",
+    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 빈 catch 에는 까닭을 적었다. 처음에 숨기던 스타일이 클래스로 바뀌어, 켤 때 그 클래스도 뗀다.",
     "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::번호가 정해지면 안내 줄을 보이고 고른 파일을 비운다"
   },
   "erpSetOrderId": {
@@ -212,7 +212,7 @@
     "test": "tests/frontend/order_edit/e3-2.test.ts::품목 금액을 더해 합계와 잔금을 적고 금액 줄을 보이거나 숨긴다"
   },
   "erpRecalcItemsTotal": {
-    "why": "합계를 적는 줄을 showItemsTotal 로 빼고, 네 줄을 숨기거나 보이는 일을 되풀이로 줄였다. 하는 일은 같다.",
+    "why": "합계를 적는 줄을 showItemsTotal 로 빼고, 네 줄을 숨기거나 보이는 일을 되풀이로 줄였다. 하는 일은 같다. 처음에 숨기던 스타일이 클래스로 바뀌어, 켤 때 그 클래스도 뗀다.",
     "test": "tests/frontend/order_edit/e3-2.test.ts::품목 금액을 더해 합계와 잔금을 적고 금액 줄을 보이거나 숨긴다"
   },
   "erpCalculateRemaining": {

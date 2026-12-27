@@ -5,6 +5,7 @@
 @import './autosave/foms-inline-edit.css';
 @import './page/erp-edit-embedded.css';
 @import './page/edit-order-body.css';
+@import './page/order-tab.css';
 @import './page/matched-estimates.css';
 @import './estimate/estimate-frame.css';
 @import './estimate/estimate-sheet.css';

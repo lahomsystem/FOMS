@@ -90,7 +90,10 @@ describe('주문서 시작 파일이 두 번 돌 때', () => {
     // 도면 탭의 단추는 옛 화면에서 태그의 onclick 이 이었다. 주문을 갈아 끼울 때마다 새 탭에 다시 잇는다.
     expect(newFirst.filter((name) => name === SWAPPED)).toHaveLength(oldFirst.filter((name) => name === SWAPPED).length + 1);
     const last = newFirst.lastIndexOf(SWAPPED);
-    expect(newFirst.filter((name, at) => name !== 'document:error' && at !== last)).toEqual(oldFirst);
+    // 결제 확인 단추도 옛 화면에서 태그의 onclick 이 이었다. 문서에 한 번 걸어 두면 주문을 갈아 끼워도 눌린다.
+    const click = newFirst.indexOf('document:click');
+    expect(click).toBeGreaterThan(-1);
+    expect(newFirst.filter((name, at) => name !== 'document:error' && at !== last && at !== click)).toEqual(oldFirst);
     // 옛것은 견적서의 창 너비 듣기를 돌 때마다 하나씩 더 걸어 그림을 여러 번 떴다. 새것은 하나만 둔다.
     expect(oldSecond).toEqual(['window:resize']);
     // 같은 함수를 다시 거는 것이라 겹치지 않고, 이미 다 실린 문서에서는 불리지 않는다.

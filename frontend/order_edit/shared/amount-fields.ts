@@ -2,6 +2,7 @@
 import { ask } from '../../shell/hub';
 import { erpFormatDepositDisplay, erpFormatMoneyKRW, erpParseDepositValue, erpParseDiscountValue } from './amount-text';
 import { erpBuildTotals, erpCoerceAmount, erpParseFreeInputAmount } from './amounts';
+import { freeStartHidden } from './start-hidden';
 
 type Input = HTMLInputElement;
 
@@ -116,7 +117,9 @@ export function erpRecalcItemsTotal(): void {
     const showAmountRows = sum > 0 && Number.isFinite(sum);
     ['erp-discount-section', 'erp-remaining-section', 'erp-free-input-section', 'erp-cash-receipt-section'].forEach(function (id) {
         const section = document.getElementById(id);
-        if (section) section.style.display = showAmountRows ? '' : 'none';
+        if (!section) return;
+        freeStartHidden(section);
+        section.style.display = showAmountRows ? '' : 'none';
     });
     const balanceNoteToggleRow = document.getElementById('erp-balance-note-toggle-row');
     if (balanceNoteToggleRow) balanceNoteToggleRow.hidden = !showAmountRows;

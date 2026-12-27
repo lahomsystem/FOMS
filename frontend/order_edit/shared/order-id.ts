@@ -1,6 +1,7 @@
 /** 지금 주문서의 번호와 초안 여부를 맡는다. */
 import { ask } from '../../shell/hub';
 import { erpSetStatus } from './notice';
+import { freeStartHidden } from './start-hidden';
 import { erpBoolConfirmed } from './words';
 
 interface DraftAnswer {
@@ -46,9 +47,13 @@ export function erpSetDraftBanner(orderId: number): void {
     if (idEl) idEl.textContent = String(orderId || "-");
     if (link && orderId) {
         link.href = "/edit/" + orderId;
+        freeStartHidden(link);
         link.style.display = "";
     }
-    if (banner) banner.style.display = orderId ? "" : "none";
+    if (banner) {
+        freeStartHidden(banner);
+        banner.style.display = orderId ? "" : "none";
+    }
 }
 
 export function erpSetOrderId(newId: number | string | null | undefined): void {

@@ -1,6 +1,6 @@
 /** AS 접수 창을 옛 스크립트와 새 코드로 같은 화면에서 돌려 견주는 도우미. */
 import { expect, vi } from 'vitest';
-import template from '../../../templates/order_edit/erp_order_tab.html?raw';
+import template from '../../../templates/order_edit/order_tab/as_receive_modal.html?raw';
 import oldScript from '../../../static/js/orders/erp-order-shared.js?raw';
 import { nextTurn } from '../support/turn';
 import { alerts, asked, clean, loadOld } from './old-shared';

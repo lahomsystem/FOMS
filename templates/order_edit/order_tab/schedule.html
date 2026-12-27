@@ -1,0 +1,95 @@
+{# 실측 일정 현황과 실측 · 시공 날짜. #}
+<div class="row g-3">
+    <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm h-100 mb-3">
+            <div class="card-header bg-white py-1 px-2 fw-bold small">
+                <i class="fas fa-calendar-day"></i> 실측 일정 현황
+            </div>
+            <div class="card-body p-1">
+                <div id="erp-order-measurement-panel" class="measurement-panel-list">
+                    <div class="text-center py-3 text-muted small">
+                        <i class="fas fa-spinner fa-spin"></i> 로딩 중...
+                    </div>
+                </div>
+                <div class="small text-muted mt-1 px-1">향후 14일 · 30초 갱신 · <span class="badge erp-scheduler-count--total px-1">전체</span> <span class="badge erp-scheduler-count--regional px-1">지방</span> <span class="badge erp-scheduler-count--metro px-1">수도권</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-8">
+        <div class="row g-2">
+            <div class="col-md-6">
+                <label class="form-label mb-1">실측일</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" class="form-control form-control-sm" id="erp-measurement-date"
+                        placeholder="여러 날짜 선택 가능 (예: 2026-03-13, 2026-03-14)" autocomplete="off"
+                        title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
+                    <button type="button" class="btn btn-outline-secondary" id="erp-measurement-date-open" title="달력에서 선택" aria-label="달력 열기"><i class="fas fa-calendar-alt"></i></button>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label mb-1">시공일</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" class="form-control form-control-sm" id="erp-construction-date"
+                        placeholder="여러 날짜 선택 가능 (예: 2026-03-13, 2026-03-14)" autocomplete="off"
+                        title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
+                    <button type="button" class="btn btn-outline-secondary" id="erp-construction-date-open" title="달력에서 선택" aria-label="달력 열기"><i class="fas fa-calendar-alt"></i></button>
+                </div>
+                {% include "order_edit/panels/erp_partner_requested_construction.html" %}
+            </div>
+            <div class="col-md-6">
+                <button class="btn btn-sm btn-link p-0 mt-1 text-secondary" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#erp-collapse-measure-note"
+                    aria-expanded="false" aria-controls="erp-collapse-measure-note">
+                    <i class="fas fa-chevron-down small"></i> 실측 특이사항
+                </button>
+                <div class="collapse mt-2" id="erp-collapse-measure-note">
+                    <div class="mt-1">
+                        <label class="form-label mb-1">실측 특이사항</label>
+                        <input type="text" class="form-control form-control-sm" id="erp-measurement-note"
+                            placeholder="예: 시간 변경 가능/현장 특이사항/준비물 등" autocomplete="off" lang="ko">
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <button class="btn btn-sm btn-link p-0 mt-1 text-secondary" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#erp-collapse-construction-note"
+                    aria-expanded="false" aria-controls="erp-collapse-construction-note">
+                    <i class="fas fa-chevron-down small"></i> 시공 특이사항
+                </button>
+                <div class="collapse mt-2" id="erp-collapse-construction-note">
+                    <div class="mt-1">
+                        <label class="form-label mb-1" for="erp-construction-note">시공 특이사항</label>
+                        <input type="text" class="form-control form-control-sm" id="erp-construction-note"
+                            placeholder="예: 시공 시 주의사항/현장 요청사항 등" autocomplete="off" lang="ko">
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label mb-1">실측시간</label>
+                <select class="form-select form-select-sm" id="erp-measurement-time-select"
+                    autocomplete="off">
+                    <option value="">시간 선택</option>
+                    <option value="오전">오전</option>
+                    <option value="오후">오후</option>
+                    <option value="종일">종일</option>
+                    <option value="__direct__">직접 입력</option>
+                </select>
+                <input type="text" class="form-control form-control-sm mt-2 d-none" id="erp-measurement-time"
+                    placeholder="예: 10:30 / 오전 / 오후 / 종일" autocomplete="off" lang="ko">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label mb-1">시공시간</label>
+                <select class="form-select form-select-sm" id="erp-construction-time-select"
+                    autocomplete="off">
+                    <option value="">시간 선택</option>
+                    <option value="오전">오전</option>
+                    <option value="오후">오후</option>
+                    <option value="종일">종일</option>
+                    <option value="__direct__">직접 입력</option>
+                </select>
+                <input type="text" class="form-control form-control-sm mt-2 d-none" id="erp-construction-time"
+                    placeholder="예: 10:30 / 오전 / 오후 / 종일" autocomplete="off" lang="ko">
+            </div>
+        </div>
+    </div>
+</div>

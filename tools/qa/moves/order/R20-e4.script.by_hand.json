@@ -132,7 +132,7 @@
     "test": "tests/frontend/order_edit/e4a.test.ts::올라간 버전 번호를 쓰던 작업본과 기다리는 작업본에 옮긴다"
   },
   "showRestoreBanner": {
-    "why": "띠를 감추는 한 줄을 안에 바로 적고, 이어쓰기와 버리기를 resume · discard 로 나눴다. 단추마다 하는 일과 차례는 같다.",
+    "why": "띠를 감추는 한 줄을 안에 바로 적고, 이어쓰기와 버리기를 resume · discard 로 나눴다. 단추마다 하는 일과 차례는 같다. 처음에 숨기던 스타일이 클래스로 바뀌어, 켤 때 그 클래스도 뗀다.",
     "test": "tests/frontend/order_edit/e4a.test.ts::버릴지 물을 때 아니라고 하면 그대로 둔다"
   },
   "setTypedAside": {

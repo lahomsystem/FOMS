@@ -41,8 +41,10 @@ STYLES = {
     "order-blueprint-drop": "border-style: dashed !important; cursor: pointer; background-color: #f8f9fa;",
     "order-blueprint-picture": "max-height: 500px; cursor: pointer; border: 1px solid #ddd;",
 }
+#: 본문이 부르는 PC 주문서의 클래스. 제 시험(test_same_e3h_a.py)이 옛 스타일과 견준다.
+TAB_CLASS = re.compile(r"order-tab-.+")
 #: 화면에 새로 적은 표지와 값.
-ADDED = re.compile(r"data-(pay-icon-.+|spec-picker-enabled|my-role|blueprint-.+|default-orderer|factory2-label)")
+ADDED = re.compile(r"data-(payment-toggle|pay-icon-.+|spec-picker-enabled|my-role|blueprint-.+|default-orderer|factory2-label)")
 
 Event = tuple[Any, ...]
 
@@ -87,8 +89,8 @@ def _as_old(event: Event) -> Event:
     """새 화면의 클래스 · 표지를 옛 화면의 인라인 스타일로 되돌려 놓는다."""
     if event[0] != "열기":
         return event
-    values = {name: value for name, value in event[2].items() if not ADDED.fullmatch(name)}
-    classes = [name for name in values.get("class", "").split() if name != "order-sheet-page"]
+    values = {name: value for name, value in event[2].items() if not ADDED.fullmatch(name) and "erpTogglePayment" not in value}
+    classes = [name for name in values.get("class", "").split() if name != "order-sheet-page" and not TAB_CLASS.fullmatch(name)]
     if styles := [STYLES[name] for name in classes if name in STYLES]:
         values["style"] = " ".join(styles)
     values["class"] = " ".join(name for name in classes if name not in STYLES)
@@ -97,14 +99,21 @@ def _as_old(event: Event) -> Event:
     return event[0], event[1], values
 
 
+def _without_tab_style(old: Event, new: Event) -> Event:
+    """PC 주문서에서 클래스로 바꾼 자리와 금액 줄의 스타일은 옛것에서 빼고 본다."""
+    if old[0] != "열기" or not any(TAB_CLASS.fullmatch(name) for name in new[2].get("class", "").split()):
+        return old
+    return old[0], old[1], {name: value for name, value in old[2].items() if name != "style"}
+
+
 def _without_handlers(event: Event) -> Event:
-    """단추 동작은 blueprint-tab.ts 로 옮겨 옛 화면에서도 빼고 본다. 견적서 인감의 onerror 도 같다."""
+    """단추 동작은 blueprint-tab.ts 와 payment-buttons.ts 로 옮겨 옛 화면에서도 빼고 본다. 견적서 인감의 onerror 도 같다."""
     if event[0] != "열기":
         return event
     moved = {"onclick", "ondrop", "ondragover", "ondragleave", "onchange", "onerror"}
     keep = {
         name: value for name, value in event[2].items()
-        if name not in moved or not re.search(r"[bB]lueprint|backgroundColor|erp-est-hidden", value)
+        if name not in moved or not re.search(r"[bB]lueprint|backgroundColor|erp-est-hidden|erpTogglePayment", value)
     }
     if not keep.get("class", "x"):
         del keep["class"]
@@ -156,7 +165,7 @@ def test_page_draws_the_same(app: Any, order: int, boss: int, names: tuple[str, 
     before, after = [_without_handlers(event) for event in old.events], [_as_old(event) for event in new.events]
     assert len(before) > 200
     for number, (left, right) in enumerate(zip(before, after, strict=False)):
-        assert right == left, number
+        assert right == _without_tab_style(left, new.events[number]), number
     assert len(after) == len(before)
 
 

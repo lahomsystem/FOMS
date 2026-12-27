@@ -54,5 +54,41 @@
   "static/css/orders/erp-name-chips.css": {
     "why": "원래 입력칸을 숨기는 줄의 우선 표시를 뺐다. 빼기 전후를 브라우저에서 견줘 보니 화면이 같았다",
     "test": "tests/areas/order_edit/test_same_e6c.py"
+  },
+  "templates/orders/partials/erp_order_tab.html": {
+    "why": "300줄을 넘어 자리마다 조각으로 나눴다. 적어 둔 스타일은 frontend/order_edit/page/order-tab.css 로 꺼냈고, 견적서와 창은 새 조각을 부른다. 그려진 글과 태그 차례는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:42-80": {
+    "why": "안내 띠를 숨기던 스타일을 클래스로 바꿨다. 나머지는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:103-162": {
+    "why": "지방주문 도움말의 상담팀 이름을 회사 값에서 읽는다. 그려진 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:163-229": {
+    "why": "자사 공장과 상담팀 이름을 회사 값에서 읽는다. 그려진 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:306-399": {
+    "why": "부르는 조각의 자리만 새 폴더로 바꿨다. 그 조각은 옛것과 글자까지 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:455-522": {
+    "why": "스타일을 클래스로 바꾸고, 결제 확인 단추의 동작은 frontend/order_edit/page/payment-buttons.ts 로 옮겼다. 금액 줄 셋에 적혀 있던 display: none 은 부트스트랩의 d-flex 에 져서 먹지 않던 것이라 뺐다. 보이는 모양은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:580-617": {
+    "why": "첨부 상자의 스타일을 클래스로 바꿨다. 나머지는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:635-668": {
+    "why": "맨 위에 이 조각이 무엇인지 알리는 설명 한 줄을 더했다. 나머지는 글자까지 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:671-828": {
+    "why": "맨 위에 이 조각이 무엇인지 알리는 설명 한 줄을 더했다. 나머지는 글자까지 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
   }
 }

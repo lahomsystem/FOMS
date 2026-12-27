@@ -20,6 +20,7 @@ import { startItemsMaster } from './items/master';
 import { startSpecPicker } from './items/pick-many';
 import { startWdcSplit } from './items/wdc-split';
 import { startBlueprintTab } from './page/blueprint-tab';
+import { startPaymentButtons } from './page/payment-buttons';
 import { startPlainOrder } from './page/plain-order';
 import { startMatchedEstimates } from './page/matched-estimates';
 import { startEstimateSearch } from './page/estimate-search';
@@ -77,5 +78,6 @@ if (!again) {
   offer(MOUNT, mountOrderSheet);
   startEstimateStamp();
   startBlueprintTab();
+  startPaymentButtons();
 }
 (again ?? mountOrderSheet)();

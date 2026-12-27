@@ -1,0 +1,67 @@
+{# 고객과 연락처, 발주사, 담당자, 시공 담당자. #}
+<div class="col-md-6">
+    <label class="form-label mb-1">고객명</label>
+    <input type="text" class="form-control form-control-sm" id="erp-customer-name"
+        autocomplete="off" lang="ko">
+</div>
+<div class="col-md-6">
+    <label class="form-label mb-1">연락처</label>
+    <input type="tel" class="form-control form-control-sm" id="erp-customer-phone"
+        autocomplete="tel" lang="ko">
+    <div class="form-check mt-1">
+        <input class="form-check-input" type="checkbox" id="erp-manual-phone-input"
+            autocomplete="off">
+        <label class="form-check-label" for="erp-manual-phone-input">수동입력</label>
+    </div>
+    <button class="btn btn-sm btn-link p-0 mt-1 text-secondary" type="button"
+        data-bs-toggle="collapse" data-bs-target="#erp-collapse-phone-note"
+        aria-expanded="false" aria-controls="erp-collapse-phone-note">
+        <i class="fas fa-chevron-down small"></i> 연락처 특이사항
+    </button>
+    <div class="collapse mt-1" id="erp-collapse-phone-note">
+        <input type="text" class="form-control form-control-sm" id="erp-phone-note"
+            placeholder="예: 부재중/문자 요청/통화 가능 시간 등" autocomplete="off" lang="ko">
+    </div>
+</div>
+<div class="col-md-4">
+    <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+        <label class="form-label mb-0">발주사</label>
+        <label class="form-check form-check-inline mb-0 small">
+            <input type="checkbox" class="form-check-input" id="erp-orderer-direct" autocomplete="off">
+            <span class="form-check-label">직접입력</span>
+        </label>
+        {# 지방주문과 같은 까닭으로 잠가만 둔다. #}
+        <label class="form-check form-check-inline mb-0 small"{% if not can_toggle_factory2_flag %} title="{{ current_company().factory2_label }}은 {{ current_company().cs_team_short }}·영업팀·관리자만 변경할 수 있습니다."{% endif %}>
+            <input type="checkbox" class="form-check-input" id="erp-factory2" autocomplete="off"{% if not can_toggle_factory2_flag %} disabled{% endif %}>
+            <span class="form-check-label">{{ current_company().factory2_label }}</span>
+        </label>
+    </div>
+    <select class="form-select form-select-sm" id="erp-orderer-select">
+        {# 출고 설정의 발주사 목록이다. 개인 영업을 하는 프리랜서 이름도 함께 나온다. #}
+        {% set orderer_opts = foms_orderer_select_options() %}
+        {% for o_name in orderer_opts %}<option value="{{ o_name }}">{{ o_name }}</option>{% endfor %}
+    </select>
+    <input type="text" class="form-control form-control-sm mt-1 d-none" id="erp-orderer" autocomplete="off" lang="ko" placeholder="발주사 직접 입력">
+</div>
+<div class="col-md-4">
+    <label class="form-label mb-1" for="erp-manager">담당자</label>
+    {# 여러 명을 적을 수 있고 맨 앞이 대표다. #}
+    <input type="text" class="form-control form-control-sm" id="erp-manager" list="manager_name_options" autocomplete="off" lang="ko" placeholder="목록에서 고르거나 직접 입력" data-name-chips data-name-chips-primary>
+    <datalist id="manager_name_options">
+        {% for name in foms_manager_name_options() %}
+        <option value="{{ name }}"></option>
+        {% endfor %}
+    </datalist>
+</div>
+{% set erp_as_owners = foms_order_as_owner_view(order.structured_data) if order is defined and order else {'has_as': false} %}
+<div class="col-md-4"{% if erp_as_owners.has_as %} data-erp-as-owners{% endif %}>
+    {% if erp_as_owners.has_as %}
+    {# AS 를 받은 주문은 본 시공자를 따로 보이고, 아래 칸에는 AS 기사를 적는다. #}
+    <div class="erp-as-owners__main"><span class="erp-as-owners__label">본 시공자</span> <span data-erp-as-main-names>{{ erp_as_owners.main_names | join(', ') or '미정' }}</span></div>
+    {% endif %}
+    <label class="form-label mb-1" for="erp-construction-workers">{{ 'AS 기사' if erp_as_owners.has_as else '시공 담당자' }}</label>
+    <input type="text" class="form-control form-control-sm" id="erp-construction-workers" autocomplete="off" lang="ko" placeholder="{{ '미정 — 이름 입력 후 Enter' if erp_as_owners.has_as else '이름 입력 후 Enter' }}" data-name-chips data-name-chips-sep="newline">
+    {% if erp_as_owners.history_line %}
+    <div class="erp-as-owners__history" data-erp-as-history><span class="erp-as-owners__label">시공자 이력</span> {{ erp_as_owners.history_line }}</div>
+    {% endif %}
+</div>
