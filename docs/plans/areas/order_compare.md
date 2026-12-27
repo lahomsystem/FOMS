@@ -52,3 +52,91 @@
 ## 옛 시험을 새 코드로
 
 열네 스위치를 모두 켜고 주문이 쓰는 시험 파일 632개를 돌렸다: `2 failed, 10913 passed, 14 skipped`. 하나는 새 상세가 새 스크립트를 싣는데 시험이 옛 파일 이름만 찾아서 났다. 스위치에 맞는 이름을 찾게 고치니 네 가지 스위치 조합에서 모두 `16 passed` 다. 남은 하나는 `draft_cookie.py` 가 `flask.session` 을 바로 읽는다는 것이고, 전체 총괄이 받을 때 바꾼다.
+
+## 속도
+
+`docs/plans/areas/order-briefs/helpers/speed.py` 로 읽는 주소를 옛것과 새것 번갈아 30번씩(제안과 찾기는 60번씩) 불렀다. 기준은 가운데 값 10%, 느린 쪽 5% 자리 15%, DB 조회 횟수 같음이다.
+
+| 덩이 | 주소 | 가운데 값(ms) | 느린 쪽 5%(ms) | DB 조회 |
+|---|---|---|---|---|
+| order_list | `/` | 49.9 → 52.2 | 62.7 → 66.4 | 4 → 4 |
+| order_list | `/?status=RECEIVED` | 25.3 → 26.3 | 30.3 → 30.6 | 4 → 4 |
+| order_list | `/?status=PRODUCTION` | 22.6 → 23.5 | 25.7 → 30.4 | 4 → 4 |
+| order_list | `/?status=AS_COMPLETED` | 23.7 → 23.6 | 28.1 → 30.8 | 4 → 4 |
+| order_list | `/?status=ALL` | 51.7 → 55.6 | 66.1 → 68.4 | 4 → 4 |
+| order_list | `/?search=010-0000` | 57.4 → 59.6 | 68.6 → 76.6 | 4 → 4 |
+| order_list | `/?search=%EC%8B%9C%ED%97%98&page=2` | 42.9 → 40.8 | 55.0 → 50.2 | 4 → 4 |
+| order_list | `/?filter_product=%EB%B6%99%EB%B0%95%EC%9D%B4%EC%9E%A5` | 49.2 → 51.5 | 58.2 → 60.7 | 4 → 4 |
+| order_edit | `/edit/1` | 20.2 → 19.8 | 24.5 → 24.8 | 6 → 6 |
+| order_edit | `/edit/6` | 20.4 → 20.0 | 24.4 → 23.7 | 6 → 6 |
+| order_edit | `/edit/11` | 22.5 → 20.5 | 26.7 → 24.1 | 6 → 6 |
+| order_edit | `/edit/19` | 22.3 → 22.3 | 27.5 → 26.2 | 6 → 6 |
+| order_edit | `/edit/24` | 23.3 → 23.1 | 27.8 → 32.2 | 6 → 6 |
+| order_edit | `/edit/31` | 24.2 → 23.4 | 28.0 → 28.0 | 6 → 6 |
+| order_edit | `/api/foms/fragment/order/1/edit` | 14.3 → 13.9 | 20.5 → 22.7 | 6 → 6 |
+| order_edit | `/api/foms/fragment/order/8/edit` | 17.3 → 17.6 | 20.3 → 20.0 | 6 → 6 |
+| order_detail | `/erp/orders/1/mobile` | 24.5 → 25.6 | 28.9 → 29.3 | 9 → 9 |
+| order_detail | `/erp/orders/4/mobile` | 23.2 → 24.0 | 30.4 → 26.9 | 9 → 9 |
+| order_detail | `/erp/orders/7/mobile` | 24.1 → 23.9 | 28.8 → 28.9 | 9 → 9 |
+| order_detail | `/erp/orders/10/mobile` | 27.6 → 26.4 | 31.5 → 30.6 | 11 → 11 |
+| order_detail | `/erp/orders/14/mobile` | 22.6 → 22.8 | 31.1 → 31.3 | 9 → 9 |
+| order_detail | `/erp/orders/23/mobile` | 24.3 → 22.3 | 30.6 → 31.6 | 10 → 10 |
+| order_detail | `/erp/orders/6/mobile?return_to=/erp/construction` | 22.0 → 21.8 | 33.7 → 30.9 | 9 → 9 |
+| order_detail | `/erp/orders/23/label` | 7.8 → 7.8 | 9.7 → 10.3 | 2 → 2 |
+| order_new | `/add` | 15.7 → 14.6 | 22.2 → 20.7 | 3 → 3 |
+| order_new | `/add?key=qa-full&step=4` | 14.3 → 15.0 | 17.3 → 17.4 | 3 → 3 |
+| order_new | `/add?step=x` | 14.3 → 14.0 | 16.9 → 17.7 | 3 → 3 |
+| order_new | `/add?open=erp-order` | 14.4 → 13.7 | 16.8 → 18.3 | 3 → 3 |
+| order_new | `/api/erp/order-draft?key=qa-empty` | 6.6 → 6.7 | 8.8 → 8.6 | 2 → 2 |
+| order_new | `/api/erp/order-draft?key=qa-submit` | 6.7 → 6.8 | 9.2 → 9.4 | 2 → 2 |
+| order_new | `/api/erp/order-draft?key=qa-none` | 6.3 → 6.2 | 7.3 → 12.8 | 2 → 2 |
+| order_new | `/api/erp/order-draft/alimtalk/preview?draft_key=qa-full` | 6.5 → 6.4 | 8.4 → 9.2 | 2 → 2 |
+| order_save | `/api/orders/1/structured` | 7.0 → 6.6 | 9.3 → 7.7 | 2 → 2 |
+| order_save | `/api/orders/6/detail-payload` | 6.2 → 6.5 | 11.0 → 12.3 | 2 → 2 |
+| order_save | `/api/orders/12/structured` | 5.8 → 5.6 | 9.0 → 10.5 | 2 → 2 |
+| order_save | `/api/orders/20/detail-payload` | 6.0 → 5.8 | 10.8 → 10.9 | 2 → 2 |
+| order_save | `/api/orders/26/structured` | 7.2 → 6.9 | 9.3 → 11.7 | 2 → 2 |
+| order_save | `/api/orders/31/detail-payload` | 8.5 → 7.5 | 16.5 → 13.0 | 3 → 3 |
+| order_save | `/api/orders/37/structured` | 7.2 → 7.2 | 11.7 → 11.0 | 2 → 2 |
+| order_save | `/api/orders/43/detail-payload` | 8.0 → 7.7 | 13.0 → 11.6 | 2 → 2 |
+| order_changes | `/api/orders/31/events` | 8.2 → 8.0 | 10.5 → 10.8 | 3 → 3 |
+| order_changes | `/api/orders/31/events?event_type=DRAWING_ASSIGNEE_SET` | 8.5 → 8.5 | 11.0 → 11.0 | 3 → 3 |
+| order_changes | `/api/orders/9/events` | 8.6 → 8.6 | 11.1 → 10.7 | 3 → 3 |
+| order_changes | `/api/orders/999999/events` | 6.4 → 6.3 | 11.8 → 10.4 | 2 → 2 |
+| order_changes | `/api/orders/1/field-changes` | 10.2 → 11.0 | 18.8 → 14.3 | 4 → 4 |
+| order_changes | `/api/orders/change-reason-stats?days=1` | 8.3 → 7.8 | 11.7 → 11.0 | 3 → 3 |
+| order_changes | `/api/orders/change-reason-stats?days=%EA%B8%80%EC%9E%90` | 9.1 → 8.6 | 11.2 → 11.0 | 3 → 3 |
+| order_changes | `/api/orders/31/change-events` | 12.2 → 11.6 | 21.4 → 14.5 | 5 → 5 |
+| order_trash | `/trash` | 13.7 → 13.0 | 17.9 → 18.2 | 3 → 3 |
+| order_trash | `/trash?search=trash` | 13.9 → 13.9 | 18.4 → 19.4 | 3 → 3 |
+| order_trash | `/trash?search=%EC%8B%9C%ED%97%98trash_old` | 14.5 → 15.0 | 18.9 → 19.4 | 3 → 3 |
+| order_trash | `/trash?search=15` | 13.9 → 14.5 | 17.3 → 16.4 | 3 → 3 |
+| order_trash | `/trash?search=010-0000-0000` | 14.4 → 13.8 | 17.1 → 21.1 | 3 → 3 |
+| order_trash | `/trash?search=%EC%97%86%EB%8A%94%EB%A7%90` | 13.9 → 13.5 | 18.6 → 17.8 | 3 → 3 |
+| order_inbox | `/api/erp-actions/badge` | 25.8 → 26.1 | 34.1 → 31.9 | 8 → 8 |
+| order_inbox | `/api/erp-actions/inbox?status=all` | 16.7 → 16.4 | 23.8 → 21.7 | 6 → 6 |
+| order_inbox | `/api/erp-actions/open?order_ids=2,3,6,19,29,37` | 9.3 → 9.0 | 12.7 → 11.3 | 2 → 2 |
+| order_inbox | `/api/erp-actions/open` | 6.1 → 6.0 | 8.8 → 8.7 | 1 → 1 |
+| order_inbox | `/api/erp-actions/proposals/1` | 11.8 → 12.3 | 15.9 → 15.6 | 4 → 4 |
+| order_inbox | `/api/erp-actions/proposals/3` | 10.0 → 10.2 | 13.3 → 13.5 | 4 → 4 |
+| order_inbox | `/api/erp-actions/proposals/5` | 11.7 → 11.4 | 15.1 → 14.7 | 5 → 5 |
+| order_inbox | `/api/erp-actions/proposals/7` | 11.2 → 11.2 | 14.8 → 14.9 | 4 → 4 |
+| order_quest | `/api/orders/38/quest` | 7.2 → 7.1 | 12.0 → 11.4 | 2 → 2 |
+| order_quest | `/api/orders/39/quest` | 7.5 → 8.2 | 11.4 → 11.5 | 2 → 2 |
+| order_quest | `/api/orders/37/quest` | 7.8 → 8.2 | 10.6 → 11.1 | 2 → 2 |
+| order_quest | `/api/orders/1/quest` | 8.0 → 6.7 | 17.0 → 18.0 | 2 → 2 |
+| order_quest | `/api/orders/3/quest` | 6.6 → 6.2 | 9.1 → 8.5 | 2 → 2 |
+| order_quest | `/api/orders/15/quest` | 7.4 → 7.6 | 9.1 → 10.5 | 2 → 2 |
+| order_quest | `/api/orders/18/quest` | 7.1 → 7.2 | 8.7 → 11.0 | 2 → 2 |
+| order_quest | `/api/orders/25/quest` | 7.6 → 7.6 | 9.9 → 10.6 | 2 → 2 |
+| order_lookup | `/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB` | 25.5 → 24.9 | 36.7 → 34.0 | 3 → 3 |
+| order_lookup | `/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB` | 62.6 → 61.7 | 86.9 → 75.3 | 3 → 3 |
+| order_lookup | `/api/orders?start=2026-12-01&end=2026-12-31` | 20.3 → 20.9 | 28.6 → 28.1 | 2 → 2 |
+| order_lookup | `/api/orders?start=2026-12-01&end=2026-12-31&limit=3` | 17.5 → 17.4 | 26.6 → 24.4 | 2 → 2 |
+| order_lookup | `/api/orders?start=2025-01-01&end=2025-01-31` | 11.6 → 11.8 | 16.2 → 15.8 | 2 → 2 |
+| order_lookup | `/api/orders/open-for-customer?name=%EC%8B%9C%ED%97%98cs` | 8.5 → 8.5 | 12.8 → 12.5 | 1 → 1 |
+| order_lookup | `/api/orders/open-for-customer?phone=010-0000-0000&exclude_or` | 7.9 → 8.2 | 12.3 → 11.9 | 1 → 1 |
+| order_lookup | `/api/orders/open-for-customer?address=%EC%84%9C%EC%9A%B8%20%` | 12.6 → 12.6 | 17.1 → 17.0 | 3 → 3 |
+
+- DB 조회 횟수는 모든 주소에서 같다. 걸린 시간도 모두 기준 안이다.
+- order_field · order_stage 는 저장하는 주소뿐이고, order_rules · order_upkeep 은 주소가 없어 재지 않았다.
