@@ -80,9 +80,8 @@ def phone_changed(tab: Tab) -> None:
     """주문이 바뀐 뒤 휴대폰에서 확인한다."""
     desk = Desk(tab)
     desk.open(17)
-    desk.edit_order(17, first_item={"spec": "1800 x 600 x 2200"})
+    desk.edit_order(17, first_item={"spec": "2400 x 600 x 2300", "color": "흰색"})
     desk.open(17, "주문이 바뀐 뒤")
-    desk.click(ROW, 0, name="첫 도면", ms=2500)
     if tab.visible("[data-dw-order-change-focus]").count():
         desk.click("[data-dw-order-change-focus]", name="바뀐 곳으로")
     desk.click("[data-dw-order-change-ack]", name="바뀐 것 확인", ms=3500)

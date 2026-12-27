@@ -63,12 +63,11 @@ STEADY = r"""(() => {
   const watch = () => new MutationObserver(all => all.forEach(one => one.addedNodes.forEach(node =>
     keep(node.nodeType === 1 ? node : node.parentElement?.closest(SAID) || node)))).observe(document.body, {childList: true, subtree: true});
   window.addEventListener('load', watch);
-  const go = XMLHttpRequest.prototype.send, open = XMLHttpRequest.prototype.open; let turn = Promise.resolve();
-  XMLHttpRequest.prototype.open = function (way, road, ...rest) { this.qaFile = /\/attachments$/.test(road); return open.call(this, way, road, ...rest); };
-  XMLHttpRequest.prototype.send = function (body) { if (!this.qaFile) return go.call(this, body);
+  const go = XMLHttpRequest.prototype.send, ask = window.fetch.bind(window); let turn = Promise.resolve();
+  const carries = body => body instanceof FormData && [...body.values()].some(one => one instanceof File);
+  XMLHttpRequest.prototype.send = function (body) { if (!carries(body)) return go.call(this, body);
     turn = turn.then(() => new Promise(done => { this.addEventListener('loadend', done); go.call(this, body); })); };
-  const ask = window.fetch.bind(window);
-  window.fetch = (road, how) => { if (!(how?.body instanceof FormData && [...how.body.values()].some(one => one instanceof File))) return ask(road, how);
+  window.fetch = (road, how) => { if (!carries(how?.body)) return ask(road, how);
     const said = turn.then(() => ask(road, how)); turn = said.catch(() => undefined); return said; };
 })();"""
 SAID = "() => { const said = JSON.parse(sessionStorage.getItem('qaSaid') || '[]'); sessionStorage.removeItem('qaSaid'); return said; }"
