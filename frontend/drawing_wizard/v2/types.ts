@@ -1,5 +1,6 @@
 /** 새 화면(v2)의 여러 파일이 함께 쓰는 타입. 칸을 묶은 것 · 배치에 넣는 값 · 재 본 틀 · 화면이 주고받는 것. */
-import type { Box, ImageObject, PartLabel, Sheet, SheetObject, Size, TextObject } from '../core/types';
+import type { RawObject } from '../core/raw-types';
+import type { Box, ImageObject, MeasurePhoto, PartLabel, Point, Product, Sheet, SheetObject, Size, TextObject, ToolMode, WizardState } from '../core/types';
 import type { LayoutPicture } from '../part/layout-groups';
 import type { Area, Member } from '../part/pack';
 
@@ -13,6 +14,9 @@ export type SlotKey = PicSlot | 'bom' | 'notes' | 'stamp';
 
 /** 위 띠형과 왼쪽 기둥형. */
 export type Template = 'band' | 'column';
+
+/** 주 그림을 크게 놓는지, 고르게 놓는지. */
+export type Style = 'hero' | 'even';
 
 /** 제품 종류. */
 export type Kind = 'closet' | 'kitchen' | 'fridge' | 'other';
@@ -138,17 +142,20 @@ export interface Draft {
 /** 주 그림 크기 막대. */
 export interface HeroSize { min: number; max: number; pct: number; manual: boolean }
 
-/** 고르지 않은 크기 스타일로 놓으면 어떤 모습인지. */
-export interface Preview {
-  style: 'hero' | 'even';
-  slots: SlotBox[];
+/** 주 그림을 키운 모습이 나은지 견줄 때 보는 것. */
+export interface Look {
   mainPct: number | null;
-  minPct?: number | null;
-  minText?: number | null;
-  score?: number;
-  photoH?: number;
-  smallMax?: number;
+  minPct: number | null;
+  minText: number | null;
+  score: number;
+  /** 가장 낮은 실측 사진의 높이. 사진이 없으면 Infinity 다. */
+  photoH: number;
+  /** 상세와 평면 가운데 가장 큰 비율. */
+  smallMax: number;
 }
+
+/** 고르지 않은 크기 스타일로 놓으면 어떤 모습인지. */
+export type Preview = { style: 'even'; slots: SlotBox[]; mainPct: number | null } | ({ style: 'hero'; slots: SlotBox[] } & Look);
 
 /** 점수를 매긴 틀. 크기는 모두 기준에 견준 비율(1 = 100%)이다. */
 export interface Scored extends Draft {
@@ -219,7 +226,7 @@ export interface Plan {
   /** 지금 놓여 있는 틀. */
   template: string;
   pick: Template | '';
-  style: 'hero' | 'even';
+  style: Style;
   items: Record<string, LayoutPicture>;
   /** 배치가 비켜 가는 그림 밖 글자 · 도형 · 펜의 수. */
   stay: number;
@@ -242,9 +249,17 @@ export interface CoreEvent {
   fromUpload?: boolean;
 }
 
-/** `core/core.ts` 가 내놓는 창구 가운데 셈과 배치가 쓰는 것. */
+/** `core/core.ts` 가 내놓는 창구 가운데 새 화면이 쓰는 것. */
 export interface V2Core {
+  ui: 'v1' | 'v2';
+  state(): Pick<WizardState, 'sheets'>;
   sheet(): Sheet | null;
+  products(): Product[];
+  photos(): MeasurePhoto[];
+  /** 지금 시트에서 보일 실측 사진인지. */
+  photoVisible(photo: MeasurePhoto): boolean;
+  customer(): string;
+  productText(): string;
   canSave(): boolean;
   recordUndo(): void;
   markDirty(): void;
@@ -253,7 +268,38 @@ export interface V2Core {
   dragging(): boolean;
   viewUrl(key: string): string;
   on(name: string, listener: (event?: CoreEvent) => void): void;
+  undo(): void;
+  select(ids: string[]): void;
+  setTool(mode: ToolMode): void;
+  setPartLabel(id: string, label: PartLabel): void;
+  /** 칸보다 긴 글의 글씨를 줄인다. */
+  fitCell(cell: HTMLElement): void;
+  addFiles(files: FileList): void;
+  pickFiles(): void;
+  /** 실측 사진을 종이에 올린다. 올렸는지를 준다. */
+  importPhoto(photo: MeasurePhoto, at: Point | null): Promise<boolean>;
+  /** 불러온 그림. 아직 뜨지 않았으면 비어 있다. */
+  image(id: string): unknown;
+  /** 그림에 빗금이 얼마나 있는지. 재지 못했으면 숫자가 아니다. */
+  hatch(o: ImageObject): number | null | undefined;
+  /** AI 짐작을 믿는 가장 낮은 확신. */
+  threshold(): number;
+  items: PlanContext['items'];
+  baseline: PlanContext['baseline'];
+  /** 그림 묶음마다 새 시트를 만들어 옮기고, 만든 시트를 준다. */
+  split(groups: string[][], place: (sheet: Sheet) => void): Sheet[];
+  /** 자재표의 빈칸을 넣고 id 를 준다. */
+  addPresets(): string[];
+  rid(prefix: string): string;
+  normalize(o: RawObject): SheetObject;
+  toast(message: string): void;
+  zoom(): number;
+  setZoom(zoom: number): void;
+  fitZoom(): void;
 }
+
+/** 저절로 놓기와 손으로 놓기. */
+export type Mode = 'auto' | 'free';
 
 /** 배치를 다시 할 때 고르는 것. */
 export interface ArrangeOptions {
@@ -266,15 +312,52 @@ export interface ArrangeOptions {
   freed?: number;
 }
 
-/** 새 화면의 조각들이 `v2/shell.ts` 에서 받는 것 가운데 셈과 배치가 쓰는 것. */
+/** 새 화면의 조각들이 `v2/shell.ts` 에서 받는 것. */
 export interface V2Api {
   core: V2Core;
   arrange(reason: string, options: ArrangeOptions): unknown;
   settings(): V2Settings;
-  mode(): 'auto' | 'free';
+  setSetting(name: keyof V2Settings, on: boolean): void;
+  mode(): Mode;
+  /** 앱바 단추를 눌러 바꾸면 `fromUser` 가 참이다. */
+  setMode(mode: Mode, fromUser?: boolean): void;
+  /** 화면을 잠시 뒤 한 번 다시 그린다. */
+  refresh(): void;
+  /** 마지막으로 그린 계획. */
+  plan(): Plan | null;
   relabel(id: string, label: PartLabel): void;
   selectIds(ids: string[]): void;
+  /** 시트를 2장으로 나눈다. */
+  split(): void;
+  /** 빈 글자를 주면 고른 틀을 풀고 추천 틀로 돌아간다. */
+  pickTemplate(template: Template | ''): void;
+  /** 고정을 모두 풀고 다시 놓는다. */
+  unpinAll(): void;
 }
 
 /** 다시 그릴 때 받는 지금 시트와 계획. */
 export interface CheckView { sheet: Sheet | null; plan: Plan | null }
+
+/** 화면을 그릴 때 조각마다 받는 것. */
+export interface View extends CheckView {
+  pct: Percents;
+  /** 가장 작게 줄어든 그림. 사진과 종류를 고르기 전 그림은 치지 않는다. */
+  minId: string | null;
+  minPct: number | null;
+  /** 저절로 고른 실측 사진. */
+  autoPhoto: IdSet;
+  /** 시트의 수. */
+  sheets: number;
+  mode: Mode;
+  settings: V2Settings;
+  /** 마지막으로 배치한 시트의 id. 아직 없으면 빈 글자다. */
+  arrangedOn: string;
+  /** 종이에 함께 찍히는 자리. */
+  layer: HTMLElement | null;
+  /** 화면에만 보이는 자리. */
+  badges: HTMLElement | null;
+  pageTotal: HTMLElement | null;
+}
+
+/** 시트를 열어 계획까지 세운 화면. */
+export interface ReadyView extends View { sheet: Sheet; plan: Plan }

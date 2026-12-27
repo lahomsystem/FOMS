@@ -138,8 +138,8 @@ def shell_to_order(tab: Tab) -> None:
     """현황판을 열고 셸로 작업실에 들어와 주문 하나로 간다. 작업실을 바로 열었을 때와 문서에 남는 CSS 가 다르다."""
     _open(tab, OTHER)
     _through_shell(tab, BENCH, "작업실로")
-    tab.click('a[href*="view=list"]', 0, name="목록으로", ms=4000)
-    tab.click(ROW, 0, name="줄 누르기", ms=7000)
+    tab.click("[data-o4]", 0, name="첫 카드")
+    tab.click("a.act[data-a]", 0, name="주문으로", ms=7000)
 
 
 def board_leave_and_return(tab: Tab) -> None:

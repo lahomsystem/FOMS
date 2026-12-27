@@ -1,5 +1,13 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
-/** 도면 마법사 새 틀 — v2-hero. */
+/**
+ * 큰 그림 칸에서 원본 넓이가 두드러지게 큰 묶음(주 그림) 하나를 크게 놓고, 나머지는 남은 자리에 같은 배율로 놓는 셈. 화면은 건드리지 않는다.
+ * - 저절로 키울 때는 치수 글자가 읽히고 나머지가 지금보다 너무 작아지지 않는 만큼만 키운다. 조금 커지려고 칸 모양을 바꾸지는 않는다.
+ * - 사람이 막대로 정한 크기에는 그 기준을 쓰지 않는다. 100% 는 고르게 놓았을 때의 높이다.
+ * - 고른 틀 하나만 키우면 칸 모양이 주 그림과 맞지 않아 옆이 통째로 빌 수 있다. 그래서 다른 틀에서도 키워 보고 나은 것을 고른다.
+ */
+import { place } from './fill';
+import { CROWD_PCT, MIN_TEXT, picsOf } from './layout-base';
+import { block, GAP, HEAD, search, shelves, tCap, unitH, type Block, type Shelves } from './pack';
+import type { Draft, Group, HeroKit, HeroSize, Inputs, LayoutOptions, Look, Move, Scored, SlotBox, SlotKey, Unit } from './types';
 
 export const LEAD = 1.3;
 export const RATIO = 0.5;
@@ -7,182 +15,275 @@ export const GAIN = 1.15;
 export const RMIN = 0.2;
 const PER = 5;
 const DROP = 0.1;
-const PHOTO_H = 200; // PHOTO_H = v2-fill 사진 벌점 기준과 같다
+const PHOTO_H = 200; // 사진이 이보다 낮아지면 손해로 친다. `fill.ts` 의 사진 벌점과 같은 값이다
 
-function pk() { return window.FomsV2Pack; }
+interface PackOptions {
+  /** 나머지가 주 그림에 견주어 얼마까지 작아져도 되는지. */
+  ratio?: number;
+  /** 그림마다 지켜야 하는 높이. */
+  minH?: Record<string, number>;
+  /** 두드러지지 않아도 가장 큰 묶음을 키운다. */
+  free?: boolean;
+  /** 주 그림을 이 높이까지만 키운다. */
+  goal?: number;
+}
 
-function areaOf(u) { return u.members.reduce(function (s, m) { return s + m.nw * m.nh; }, 0); }
+/** 주 그림을 키워 놓은 칸. */
+interface HeroPack { placed: Move[]; slots: SlotBox[]; w: number; h: number; t: number; hero: string[] }
 
-export function pack(groups, W, H, same, opts) {
-  const o = opts || {}, P = pk(), GAP = P.GAP, HEAD = P.HEAD, list = (groups || []).filter(function (g) { return g.units && g.units.length; }), all = [];
-  list.forEach(function (g) { g.units.forEach(function (u) { all.push({ g: g, u: u }); }); });
-  if (all.length < 2) { return null; }
-  const ranked = all.slice().sort(function (a, b) { return areaOf(b.u) - areaOf(a.u); }), hero = ranked[0];
-  if (!o.free && areaOf(hero.u) < LEAD * areaOf(ranked[1].u)) { return null; }
-  const single = list.length === 1;
+/** 키울 묶음과 나머지. `single` 은 칸이 하나뿐이라 머리도 하나라는 뜻이다. */
+interface Choice { key: SlotKey; unit: Unit; rest: Group[]; single: boolean }
+
+/** 주 그림과 나머지를 놓은 모습. 나머지는 (rx, ry)부터다. */
+interface Split { b: Block; r: Shelves; rx: number; ry: number }
+
+function areaOf(u: Unit): number { return u.members.reduce(function (s, m) { return s + m.nw * m.nh; }, 0); }
+
+/** 키울 묶음을 고른다. 두드러진 것이 없거나 제 칸에 혼자가 아니면 null. */
+function chooseHero(list: Group[], free: boolean): Choice | null {
+  const ranked = list.flatMap(function (g) { return g.units.map(function (u) { return { g: g, u: u, area: areaOf(u) }; }); })
+    .sort(function (a, b) { return b.area - a.area; });
+  const [hero, next] = ranked, single = list.length === 1;
+  if (!hero || !next || (!free && hero.area < LEAD * next.area)) { return null; }
   if (!single && hero.g.units.length > 1) { return null; }
   const rest = single ? [{ key: hero.g.key, units: hero.g.units.filter(function (u) { return u !== hero.u; }) }]
     : list.filter(function (g) { return g !== hero.g; });
-  const minH = o.minH || {}, ratio = o.ratio > 0 ? o.ratio : RATIO, top = single ? HEAD : 0, heroHead = single ? 0 : HEAD, Hc = H - top;
-  function fit(r, t) {
-    return !!r && r.t >= ratio * t && r.placed.every(function (p) { return !(minH[p.id] > p.h); });
+  return { key: hero.g.key, unit: hero.u, rest: rest, single: single };
+}
+
+/** 값 t 로 놓아 보는 두 가지 방법. 들어가지 않으면 null 을 준다. */
+function waysOf({ unit, rest, single }: Choice, W: number, H: number, same: boolean, o: PackOptions): ((t: number) => Split | null)[] {
+  const minH = o.minH || {}, ratio = o.ratio && o.ratio > 0 ? o.ratio : RATIO, head = single ? 0 : HEAD, Hc = single ? H - HEAD : H;
+  function others(w: number, h: number, t: number): Shelves | null {
+    const r = shelves(rest, w, h, same, single, o.goal ? t : 0);
+    return r && r.t >= ratio * t && r.placed.every(function (p) { return !((minH[p.id] ?? 0) > p.h); }) ? r : null;
   }
-  const ways = [
+  return [
     function (t) {   // 주 그림 왼쪽 · 나머지 오른쪽
-      const b = P.block(hero.u, t, same);
-      if (heroHead + b.h > Hc || b.w + GAP >= W) { return null; }
-      const r = P.shelves(rest, W - b.w - GAP, Hc, same, single, o.goal ? t : 0);
-      return fit(r, t) ? { b: b, r: r, rx: b.w + GAP, ry: 0 } : null;
+      const b = block(unit, t, same);
+      if (head + b.h > Hc || b.w + GAP >= W) { return null; }
+      const r = others(W - b.w - GAP, Hc, t);
+      return r && { b: b, r: r, rx: b.w + GAP, ry: 0 };
     },
     function (t) {   // 주 그림 위 · 나머지 아래
-      const b = P.block(hero.u, t, same), hh = heroHead + b.h;
+      const b = block(unit, t, same), hh = head + b.h;
       if (b.w > W || hh + GAP >= Hc) { return null; }
-      const r = P.shelves(rest, W, Hc - hh - GAP, same, single, o.goal ? t : 0);
-      return fit(r, t) ? { b: b, r: r, rx: 0, ry: hh + GAP } : null;
+      const r = others(W, Hc - hh - GAP, t);
+      return r && { b: b, r: r, rx: 0, ry: hh + GAP };
     }
   ];
-  let cap = P.tCap([hero.u], same), bestT = 0, pick = null;
-  if (o.goal > 0) { cap = Math.min(cap, same ? o.goal / P.unitH(hero.u) : o.goal); }
-  ways.forEach(function (way) {   // 막대 값에 둘 다 닿으면 나머지가 더 크게 나오는 쪽
-    const t = P.search(cap, function (v) { return !!way(v); }), got = t > 0 ? way(t) : null;
-    if (t > bestT || (o.goal && got && pick && t === bestT && got.r.t > pick.r.t)) { bestT = t; pick = got; }
-  });
+}
+
+/** 주 그림이 더 크게 나오는 방법. 막대로 정한 크기에 둘 다 닿으면 나머지가 더 크게 나오는 쪽이다. */
+function largest(ways: ReturnType<typeof waysOf>, cap: number, goal: number): { t: number; at: Split } | null {
+  let top: { t: number; at: Split } | null = null;
+  for (const way of ways) {
+    const t = search(cap, function (v) { return !!way(v); }), at = t > 0 ? way(t) : null;
+    if (at && (!top || t > top.t || (goal && t === top.t && at.r.t > top.at.r.t))) { top = { t: t, at: at }; }
+  }
+  return top;
+}
+
+/** 칸 W × H 안에 주 그림을 키워 놓는다. 키울 것이 없거나 들어가지 않으면 null. */
+export function pack(groups: Group[], W: number, H: number, same: boolean, opts?: PackOptions): HeroPack | null {
+  const o = opts || {}, goal = o.goal || 0, choice = chooseHero(groups.filter(function (g) { return g.units.length; }), !!o.free);
+  if (!choice) { return null; }
+  const { key, unit, single } = choice, all = tCap([unit], same), wanted = same ? goal / unitH(unit) : goal;
+  const pick = largest(waysOf(choice, W, H, same, o), goal > 0 ? Math.min(all, wanted) : all, goal);
   if (!pick) { return null; }
-  let out = [], b = pick.b, hy = top + heroHead, w = 0, h = 0;
-  for (let k = 0, mx = 0; k < hero.u.members.length; mx += b.ws[k] + GAP, k++) {
-    out.push({ id: hero.u.members[k].id, x: mx, y: hy + b.h - b.hs[k], w: b.ws[k], h: b.hs[k] });
-  }
-  pick.r.placed.forEach(function (p) { out.push({ id: p.id, x: p.x + pick.rx, y: p.y + top + pick.ry, w: p.w, h: p.h }); });
-  out.forEach(function (p) { w = Math.max(w, p.x + p.w); h = Math.max(h, p.y + p.h); });
-  const slots = single ? [{ key: hero.g.key, x: 0, y: 0, w: w, h: h }]
-    : [{ key: hero.g.key, x: 0, y: 0, w: b.w, h: heroHead + b.h }].concat(pick.r.slots.map(function (s) {
-      return { key: s.key, x: s.x + pick.rx, y: s.y + pick.ry, w: s.w, h: s.h };
+  const { b, r, rx, ry } = pick.at, top = single ? HEAD : 0, head = single ? 0 : HEAD;
+  let x = 0, w = 0, h = 0;
+  const placed = unit.members.map(function (m, k): Move {
+    const one = { id: m.id, x: x, y: HEAD + b.h - b.hs[k]!, w: b.ws[k]!, h: b.hs[k]! };
+    x += one.w + GAP;
+    return one;
+  }).concat(r.placed.map(function (p) { return { id: p.id, x: p.x + rx, y: p.y + top + ry, w: p.w, h: p.h }; }));
+  placed.forEach(function (p) { w = Math.max(w, p.x + p.w); h = Math.max(h, p.y + p.h); });
+  const slots = single ? [{ key: key, x: 0, y: 0, w: w, h: h }]
+    : [{ key: key, x: 0, y: 0, w: b.w, h: head + b.h }].concat(r.slots.map(function (s) {
+      return { key: s.key, x: s.x + rx, y: s.y + ry, w: s.w, h: s.h };
     }));
-  return { placed: out, slots: slots, w: w, h: h, t: bestT, hero: hero.u.members.map(function (m) { return m.id; }) };
+  return { placed: placed, slots: slots, w: w, h: h, t: pick.t, hero: unit.members.map(function (m) { return m.id; }) };
 }
 
-/** 묶음 id 들 가운데 가장 큰 높이 — list = [{ id, h }] 또는 { id: { h } }. */
-function tall(ids, list) {
-  const arr = Array.isArray(list) ? list : Object.keys(list).map(function (k) { return list[k]; });
-  return arr.reduce(function (h, p) { return ids.indexOf(p.id) >= 0 ? Math.max(h, p.h) : h; }, 0);
+/** ids 의 그림 가운데 가장 큰 높이. */
+function tall(ids: string[], list: Move[]): number {
+  return list.reduce(function (h, p) { return ids.indexOf(p.id) >= 0 ? Math.max(h, p.h) : h; }, 0);
 }
 
-/** 빈자리를 채운 틀(v2-fill)에서 옮긴 칸(평면 · 상세)을 뺀 모습 — 주 그림을 키운 뒤 남은 빈자리에 다시 옮겨 넣는다. */
-function strip(res, inp) {
-  const gone = {}, keys = {};
-  res.fillKeys.forEach(function (k) { keys[k] = true; (inp[k] || []).forEach(function (it) { gone[it.id] = true; }); });
-  return Object.assign({}, res, { moves: res.moves.filter(function (m) { return !gone[m.id]; }),
-    slots: res.slots.filter(function (s) { return !keys[s.key]; }) });
+/** 빈자리를 채운 틀에서 옮겨 넣은 칸(평면 · 상세)을 뺀 모습. 주 그림을 키운 뒤 남은 빈자리에 다시 넣는다. */
+function strip(res: Scored, inp: Inputs): Pick<Draft, 'moves' | 'slots'> {
+  const keys = new Set<SlotKey>(res.fillKeys), gone = new Set((res.fillKeys || []).flatMap(function (k) { return picsOf(inp, k); }).map(function (it) { return it.id; }));
+  return { moves: res.moves.filter(function (m) { return !gone.has(m.id); }), slots: res.slots.filter(function (s) { return !keys.has(s.key); }) };
 }
 
-export function refine(res, inp, o, kit, ref) {
-  const L = window.FomsV2Layout, B = res && res.big, base = inp.base || {}, hasBase = Object.keys(base).length > 0;
-  if (!B) { return res; }
-  const mv = res.fillKeys && res.fillKeys.length ? res.fillKeys : null, work = mv ? strip(res, inp) : res;
-  let lim = o.minText > 0 ? o.minText : L.MIN_TEXT, ids = {}, cur = {}, minH = {}, keys = {}, gain = Infinity, same = o.sameScale !== false;
-  kit.groups.forEach(function (g) {
-    keys[g.key] = true;
-    g.units.forEach(function (u) { u.members.forEach(function (m) { ids[m.id] = true; }); });
+/** 큰 그림들이 지켜야 하는 높이. 치수 글자가 읽히고 기준보다 너무 작아지지 않는 높이인데, 이미 그보다 작으면 지금 높이다. */
+function floors(cur: Move[], inp: Inputs, lim: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  cur.forEach(function (m) {
+    const it = inp.byId[m.id], base = inp.base[m.id], text = it && it.tx > 0 && it.nh > 0 ? lim * it.nh / it.tx : 0;
+    out[m.id] = Math.min(base && base.h > 0 ? Math.max(text, CROWD_PCT * base.h) : text, m.h);
   });
-  work.moves.forEach(function (m) { if (ids[m.id]) { cur[m.id] = m; } });
-  Object.keys(cur).forEach(function (id) {
-    let it = inp.byId[id], floor = 0;
-    if (it && it.tx > 0 && it.nh > 0) { floor = lim * it.nh / it.tx; }
-    if (hasBase && base[id] && base[id].h > 0) { floor = Math.max(floor, L.CROWD_PCT * base[id].h); }
-    minH[id] = Math.min(floor, cur[id].h);
-  });
-  const top = o.quick ? null : pack(kit.groups, B.w, B.h, same, { ratio: RMIN, free: true });   // 막대 끝 — 숫자 기준 없이 가장 크게
-  const even = top ? tall(top.hero, ref ? ref.moves : cur) || tall(top.hero, cur) : 0;   // 막대 100% = 고르게로 놓일 틀(ref — 빈자리 채우기)의 주 그림
-  const max = even > 0 ? Math.floor(100 * tall(top.hero, top.placed) / even) : 0;
-  const want = max > 100 && o.heroSize > 0 ? Math.min(max, Math.max(100, Math.round(o.heroSize))) : 0;
-  res.size = max > 100 ? { min: 100, max: max, pct: 100, manual: want > 0 } : null;
-  const bt = want ? pack(kit.groups, B.w, B.h, same, { ratio: RMIN, free: true, goal: even * want / 100 })
-    : pack(kit.groups, B.w, B.h, same, { minH: minH });
-  if (!bt) { return res; }
-  bt.placed.forEach(function (p) { if (bt.hero.indexOf(p.id) >= 0 && cur[p.id]) { gain = Math.min(gain, p.h / cur[p.id].h); } });
-  if (gain === Infinity || !(want || gain >= GAIN)) { return res; }   // 막대 값은 조금 커져도 따른다
-  const grown = { hero: bt.hero, moves: work.moves.filter(function (m) { return !ids[m.id]; }).concat(bt.placed.map(function (p) {
-    return { id: p.id, x: Math.round(B.x + p.x), y: Math.round(B.y + p.y), w: p.w, h: p.h };
-  })), slots: work.slots.filter(function (s) { return !keys[s.key]; }).concat(bt.slots.map(function (s) {
-    return { key: s.key, x: Math.round(B.x + s.x), y: Math.round(B.y + s.y), w: Math.round(s.w), h: Math.round(s.h) };
-  })) };
-  if (mv && !window.FomsV2Fill.place(grown, inp, mv, res.fillRoom || B, same, kit.groups)) { return res; }   // 옮긴 칸이 들어갈 빈자리가 없으면 안 키운다
-  if (o.hero === false) {   // 고르게 — 키운 모습은 미리보기로만(숫자는 heroPick 이 틀을 견줄 때)
-    const look = kit.score(Object.assign({}, res, grown));
-    res.alt = { style: 'hero', slots: look.slots, mainPct: look.mainPct, minPct: look.minPct, minText: look.minText, score: look.score,
-      photoH: photoOf(look, inp), smallMax: smallOf(look, inp) };
-    return res;
-  }
-  res.alt = { style: 'even', slots: res.slots, mainPct: res.mainPct };
-  const size = res.size && Object.assign({}, res.size, { pct: Math.round(100 * tall(bt.hero, bt.placed) / even) }), out = kit.score(Object.assign(res, grown));
-  out.size = size;
   return out;
 }
 
-function photoOf(r, inp) {
-  return r.moves.reduce(function (h, m) { const it = inp.byId[m.id]; return it && it.slot === 'photo' ? Math.min(h, m.h) : h; }, Infinity);
+/** 틀 하나를 키워 보는 동안의 것. */
+interface Work {
+  inp: Inputs;
+  o: LayoutOptions;
+  kit: HeroKit;
+  /** 큰 그림들의 지금 자리. 다른 칸의 것은 `rest` 다. */
+  cur: Move[];
+  rest: Pick<Draft, 'moves' | 'slots'>;
 }
 
-function smallOf(r, inp) {   // 상세 · 평면 가운데 가장 크게 놓인 % — 주 그림 % 보다 크면 비율이 이상하다
-  return Object.keys(r.pct || {}).reduce(function (v, id) {
-    const it = inp.byId[id];
-    return it && (it.slot === 'detail' || it.slot === 'plan') ? Math.max(v, r.pct[id]) : v;
+function workOf(res: Scored, inp: Inputs, o: LayoutOptions, kit: HeroKit): Work {
+  const keys = new Set(kit.groups.map(function (g) { return g.key; })), { moves, slots } = res.fillKeys && res.fillKeys.length ? strip(res, inp) : res;
+  const ids = new Set(kit.groups.flatMap(function (g) { return g.units; }).flatMap(function (u) { return u.members; }).map(function (m) { return m.id; }));
+  return { inp: inp, o: o, kit: kit, cur: moves.filter(function (m) { return ids.has(m.id); }),
+    rest: { moves: moves.filter(function (m) { return !ids.has(m.id); }), slots: slots.filter(function (s) { return !keys.has(s.key); }) } };
+}
+
+/** 막대의 범위. `even` 은 고르게 놓았을 때(100%)의 주 그림 높이, `want` 는 사람이 정한 크기(%)이고 0 이면 저절로 정한다. */
+interface Range { even: number; max: number; want: number }
+
+/** 막대로 어디까지 키울 수 있는지 잰다. 끝은 글자 크기를 따지지 않고 가장 크게 놓은 것이다. */
+function rangeOf({ o, kit, cur }: Work, w: number, h: number, same: boolean, ref: Draft | null): Range {
+  const top = o.quick ? null : pack(kit.groups, w, h, same, { ratio: RMIN, free: true });
+  const even = top ? tall(top.hero, ref ? ref.moves : cur) || tall(top.hero, cur) : 0;
+  const max = top && even > 0 ? Math.floor(100 * tall(top.hero, top.placed) / even) : 0;
+  return { even: even, max: max, want: max > 100 && o.heroSize && o.heroSize > 0 ? Math.min(max, Math.max(100, Math.round(o.heroSize))) : 0 };
+}
+
+/** 주 그림이 몇 배로 커졌는지. */
+function gainOf(bt: HeroPack, cur: Move[]): number {
+  return bt.placed.reduce(function (gain, p) {
+    const was = bt.hero.indexOf(p.id) >= 0 ? cur.find(function (m) { return m.id === p.id; }) : undefined;
+    return was ? Math.min(gain, p.h / was.h) : gain;
+  }, Infinity);
+}
+
+/** 큰 그림 칸을 비우고 키운 것을 넣은 틀. 옮겨 넣은 칸이 들어갈 빈자리가 없으면 null. */
+function grownOf(res: Scored, { inp, kit, rest }: Work, bt: HeroPack, same: boolean): Draft | null {
+  const { x, y } = res.big!, keys = res.fillKeys;
+  const grown: Draft = { template: res.template, hero: bt.hero,
+    moves: rest.moves.concat(bt.placed.map(function (p) { return { id: p.id, x: Math.round(x + p.x), y: Math.round(y + p.y), w: p.w, h: p.h }; })),
+    slots: rest.slots.concat(bt.slots.map(function (s) { return { key: s.key, x: Math.round(x + s.x), y: Math.round(y + s.y), w: Math.round(s.w), h: Math.round(s.h) }; })) };
+  return keys && keys.length && !place(grown, inp, keys, res.fillRoom || res.big!, same, kit.groups) ? null : grown;
+}
+
+function sizeOf({ even, max, want }: Range, tallest: number | null): HeroSize | null {
+  return max > 100 ? { min: 100, max: max, pct: tallest === null ? 100 : Math.round(100 * tallest / even), manual: want > 0 } : null;
+}
+
+/**
+ * 틀의 큰 그림 칸을 주 그림이 크게 보이도록 다시 놓는다. 받은 틀에 바로 적는다.
+ * '고르게' 스타일이면 틀은 그대로 두고 키운 모습만 `alt` 에 적는다. 키웠으면 고르게 놓은 모습을 `alt` 에 적는다. 오른쪽 칸이 미리보기로 쓴다.
+ */
+export function refine(res: Scored, inp: Inputs, o: LayoutOptions, kit: HeroKit, ref: Draft | null = null): Scored {
+  const big = res.big, same = o.sameScale !== false;
+  if (!big) { return res; }
+  const work = workOf(res, inp, o, kit), range = rangeOf(work, big.w, big.h, same, ref), { want } = range;
+  res.size = sizeOf(range, null);
+  const bt = pack(kit.groups, big.w, big.h, same, want ? { ratio: RMIN, free: true, goal: range.even * want / 100 }
+    : { minH: floors(work.cur, inp, o.minText && o.minText > 0 ? o.minText : MIN_TEXT) });
+  const gain = bt ? gainOf(bt, work.cur) : Infinity;
+  if (!bt || gain === Infinity || !(want || gain >= GAIN)) { return res; }   // 막대로 정했으면 조금만 커져도 따른다
+  const grown = grownOf(res, work, bt, same);
+  if (!grown) { return res; }
+  if (o.hero === false) {
+    const look = kit.score({ ...res, ...grown });
+    res.alt = { style: 'hero', slots: look.slots, ...measured(look, inp) };
+    return res;
+  }
+  res.alt = { style: 'even', slots: res.slots, mainPct: res.mainPct };
+  return Object.assign(kit.score(Object.assign(res, grown)), { size: sizeOf(range, tall(bt.hero, bt.placed)) });
+}
+
+function photoOf(r: Draft, inp: Inputs): number {
+  return r.moves.reduce(function (h, m) { return inp.byId[m.id]?.slot === 'photo' ? Math.min(h, m.h) : h; }, Infinity);
+}
+
+/** 상세 · 평면 가운데 가장 크게 놓인 비율. 주 그림의 비율보다 크면 이상해 보인다. */
+function smallOf(r: Scored, inp: Inputs): number {
+  return Object.entries(r.pct).reduce(function (v, [id, p]) {
+    const slot = inp.byId[id]?.slot;
+    return slot === 'detail' || slot === 'plan' ? Math.max(v, p) : v;
   }, 0);
 }
 
-/** 키운 모습 — 주 그림 크게면 결과 자체, 고르게면 미리보기(res.alt). */
-function lookOf(r, inp) {
-  if (r && r.hero) { r.photoH = photoOf(r, inp); r.smallMax = smallOf(r, inp); return r; }
-  return r && r.alt && r.alt.style === 'hero' ? r.alt : null;
+function measured(r: Scored, inp: Inputs): Look {
+  return { mainPct: r.mainPct, minPct: r.minPct, minText: r.minText, score: r.score, photoH: photoOf(r, inp), smallMax: smallOf(r, inp) };
 }
 
-function dupe(r) { return Object.assign({}, r, { moves: r.moves.slice(), slots: r.slots.slice() }); }
+/** 주 그림을 키운 모습. '고르게' 스타일이면 미리보기에 적어 둔 것이다. 키우지 못했으면 null. */
+function lookOf(r: Scored, inp: Inputs): Look | null {
+  if (!r.hero) { return r.alt && r.alt.style === 'hero' ? r.alt : null; }
+  const look = measured(r, inp);
+  r.photoH = look.photoH;
+  r.smallMax = look.smallMax;
+  return look;
+}
 
-function readable(x) { return !(x.minText != null && x.minText < window.FomsV2Layout.MIN_TEXT); }
+function dupe(r: Scored): Scored { return { ...r, moves: r.moves.slice(), slots: r.slots.slice() }; }
 
-/** 키운 모습 l 이 tl 보다 나은가 — 치수 글자 8px 를 지키는 쪽이 먼저(둘 다 못 지키면 더 읽히는 쪽). 그다음은 사진(PHOTO_H 까지) ·
-    가장 작은 그림을 DROP 넘게 줄이지 않고 상세 · 평면을 주 그림보다 크게 놓지 않으면서 점수(빈자리 · 사진 벌점 포함)가 높은 쪽. */
-function better(l, tl) {
-  const okL = readable(l), okT = readable(tl), dMin = (l.minPct || 0) - (tl.minPct || 0);
-  if (okL !== okT) { return okL; }
-  if (!okL) { return l.minText > tl.minText + 0.5 && dMin >= -0.02; }
+function readable(x: Pick<Look, 'minText'>): boolean { return !(x.minText != null && x.minText < MIN_TEXT); }
+
+/**
+ * 키운 모습 l 이 tl 보다 나은가. 치수 글자를 읽을 수 있는 쪽이 먼저이고, 둘 다 못 읽으면 글자가 더 큰 쪽이다.
+ * 그다음은 사진과 가장 작은 그림을 너무 줄이지 않고 상세 · 평면을 주 그림보다 크게 놓지 않으면서 점수가 높은 쪽이다.
+ */
+function better(l: Look, tl: Look): boolean {
+  const okL = readable(l), dMin = (l.minPct || 0) - (tl.minPct || 0);
+  if (okL !== readable(tl)) { return okL; }
+  if (!okL) { return (l.minText ?? 0) > (tl.minText ?? 0) + 0.5 && dMin >= -0.02; }
   if (l.photoH < Math.min(tl.photoH, PHOTO_H) - 2 || dMin < -DROP) { return false; }
-  if (l.smallMax > Math.max(l.mainPct, tl.smallMax) + 0.01) { return false; }
+  if (l.smallMax > Math.max(l.mainPct ?? 0, tl.smallMax) + 0.01) { return false; }
   return l.score > tl.score + 0.02;
 }
 
-/** 고른 틀(plain)과 옮긴 칸 묶음마다 점수 높은 틀 PER 개에서 키워 보고 나은 모습(better). 고른 틀에서 못 키우거나 막대로 정했으면
-    그대로. 키운 모습이 치수 글자 8px 를 못 지키는데 고르게는 지키면 안 키운다(막대 범위는 남긴다). 고르게 스타일은 틀을 그대로 두고
-    미리보기 · 막대만 이긴 틀에서 — 두 스타일이 같은 모습을 본다. */
-function heroPick(plain, inp, o, kit, ref) {
-  let top = refine(dupe(plain), inp, o, kit, ref), tl = lookOf(top, inp), win = plain, q = Object.assign({}, o, { quick: true }), seen = {};
-  if (!tl || o.heroSize > 0) { return top; }
-  ((kit.cands || {})[plain.template] || []).filter(Boolean).sort(function (a, b) { return b.score - a.score; }).forEach(function (c) {
-    const k = (c.fillKeys || []).join('+');   // 묶음마다 PER 개 — 평면을 옮긴 틀만 몰려 상세를 옮긴 틀을 못 봤다
-    seen[k] = (seen[k] || 0) + 1;
-    if (c === plain || seen[k] > PER) { return; }
-    const l = lookOf(refine(dupe(c), inp, q, kit, ref), inp);
-    if (l && better(l, tl)) { win = c; tl = l; }
+function isScored(r: Draft | null): r is Scored { return !!r && 'score' in r; }
+
+/** 점수가 높은 틀부터 키워 보고, 고른 틀을 키운 모습보다 나은 것을 찾는다. 없으면 고른 틀 그대로다. */
+function bestToGrow(plain: Scored, first: Look, grow: (r: Scored) => Look | null, cands: (Draft | null)[]): { win: Scored; look: Look } {
+  const seen: Record<string, number> = {};
+  let win = plain, look = first;
+  cands.filter(isScored).sort(function (a, b) { return b.score - a.score; }).forEach(function (c) {
+    const k = (c.fillKeys || []).join('+'), nth = (seen[k] || 0) + 1;   // 옮긴 칸이 같은 틀끼리 센다. 한데 세면 평면을 옮긴 틀만 몰린다
+    seen[k] = nth;
+    const l = c === plain || nth > PER ? null : grow(dupe(c));
+    if (l && better(l, look)) { win = c; look = l; }
   });
-  if (win !== plain) { top = refine(dupe(win), inp, o, kit, ref); }   // 이긴 틀만 막대 범위까지 다시
-  const keep = !readable(tl) && readable(ref || plain);
-  if (!keep && (o.hero !== false || win === plain)) { return top; }
-  const r = dupe(plain);
-  r.alt = keep ? null : top.alt;
-  r.size = top.size;
-  return r;
+  return { win: win, look: look };
 }
 
-/** 틀 고르기 끝(v2-layout compute): 주 그림을 키우면 원래 틀(plain), 안 키우는 시트(고르게 · 두드러진 그림 없음)는 여백을 덜 남기는 틀(filled —
-    상세 두 줄 · 빈자리 채우기 v2-fill). 미리보기(alt)는 두 스타일이 실제로 놓일 모습, 막대(size) 100% 는 고르게로 놓일 주 그림 높이. */
-export function choose(plain, filled, inp, o, kit) {
-  const ref = filled && filled !== plain ? filled : null, r = plain ? heroPick(plain, inp, o, kit, ref) : null;
-  if (r && r.hero && ref) { r.alt = { style: 'even', slots: ref.slots, mainPct: ref.mainPct }; }
-  if (r && (r.hero || !filled || filled === plain)) { return r; }
-  const f = filled ? (filled.fillKeys ? filled : refine(filled, inp, o, kit)) : null;   // 빈자리 채운 틀은 heroPick 이 이미 견줬다
-  if (!f || !r) { return f || r; }
-  if (f.hero) { return r; }
-  f.alt = r.alt;
-  f.size = r.size;
-  return f;
+/**
+ * 고른 틀(plain)과 다른 틀에서 주 그림을 키워 보고 나은 것을 준다. 고른 틀에서 못 키우거나 막대로 정했으면 고른 틀이다.
+ * 키우면 치수 글자가 안 읽히는데 고르게 놓으면 읽히면 키우지 않는다. '고르게' 스타일은 틀을 그대로 두고 미리보기와 막대만 이긴 틀에서 가져온다.
+ */
+function heroPick(plain: Scored, inp: Inputs, o: LayoutOptions, kit: HeroKit, ref: Scored | null): Scored {
+  const first = refine(dupe(plain), inp, o, kit, ref), look = lookOf(first, inp), quick = { ...o, quick: true };
+  if (!look || (o.heroSize && o.heroSize > 0)) { return first; }
+  const best = bestToGrow(plain, look, function (r) { return lookOf(refine(r, inp, quick, kit, ref), inp); }, kit.cands[plain.template]);
+  const moved = best.win !== plain, top = moved ? refine(dupe(best.win), inp, o, kit, ref) : first;   // 이긴 틀만 막대의 범위까지 다시 잰다
+  const keep = !readable(best.look) && readable(ref || plain);
+  if (!keep && (o.hero !== false || !moved)) { return top; }
+  return { ...dupe(plain), alt: keep ? null : top.alt, size: top.size };
 }
+
+/**
+ * 놓을 틀을 정한다. 주 그림을 키우면 원래 틀(plain)이고, 키우지 않으면 빈자리를 덜 남기는 틀(filled)이다.
+ * 미리보기(`alt`)는 두 스타일로 실제로 놓일 모습이고, 막대(`size`)의 100% 는 고르게 놓일 주 그림의 높이다.
+ */
+export function choose(plain: Scored | null, filled: Scored | null, inp: Inputs, o: LayoutOptions, kit: HeroKit): Scored | null {
+  const ref = filled !== plain ? filled : null;
+  if (!plain) { return ref && evenOut(ref, inp, o, kit); }
+  const r = heroPick(plain, inp, o, kit, ref);
+  if (!ref) { return r; }
+  if (r.hero) { r.alt = { style: 'even', slots: ref.slots, mainPct: ref.mainPct }; return r; }
+  const f = evenOut(ref, inp, o, kit);
+  return f.hero ? r : Object.assign(f, { alt: r.alt, size: r.size });
+}
+
+/** 빈자리를 채운 틀은 이미 견주었으니 그대로 쓰고, 상세를 두 줄로 접은 틀은 한 번 키워 본다. */
+function evenOut(filled: Scored, inp: Inputs, o: LayoutOptions, kit: HeroKit): Scored { return filled.fillKeys ? filled : refine(filled, inp, o, kit); }

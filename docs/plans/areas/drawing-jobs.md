@@ -71,6 +71,12 @@
 ## w10a: 자재 셈
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/bom/{calc,form,panel,results,rules-dialog,rules}.ts` 와 `review/{card,memo}.ts`. 셈은 자료를 많이 만들어 숫자까지, 규칙 저장 요청은 본문의 키 차례까지 옛것과 견준다.
 
+## 일꾼 메모 w10b
+
+시작
+읽기 끝. 창구는 init…(core) 로 받기로 함(core.ts 에 core 객체가 아직 없음)
+save/ 씀. 다음 frame/ · crop
+
 ## w10b: 저장 상태 · 틀 · 자르기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/save/{send,status}.ts`, `frame/{alert-bridge,appbar,as,chrome,factory,toast,ui-switch}.ts`, `image/crop.ts`. 저장 줄 세우기 · 다시 보내기 · 떠날 때 묻기 · 띠의 차례와 시간은 가짜 시계로 옛것과 견준다. 저장 요청 본문은 키 차례까지 같아야 한다.
 - (w5g 가 넘김) `save/send.ts` 가 읽히자마자 `#dws-root` · `#dws-savesend` 를 찾는다. `core/save.ts` 가 이 파일을 import 하므로 시작 함수로 미룬다(옛것과 듣기 차례가 같게). 다른 파일도 읽히자마자 도는 줄은 `init…()` 으로 내놓는다.
@@ -116,6 +122,7 @@ w8a/w5g wrong_copies 가 주 폴더 node_modules 를 씀: 06:41:36~38 결과는 
 읽기 끝. 여섯 파일 타입 달고 고쳐 쓰는 중(selection·align·mini-toolbar·object-actions·clipboard·menus). 다음: tsc·measure(/tmp/r19-w9b-measure.mjs)·시험 core-select/core-edit.test.ts·틀린 사본·build·by_hand
 여섯 파일 타입·나누기 됨(tsc 0, measure 0, clean 0). both-wizards 에 파일 다섯 더함. 시험 core-select.test.ts · core-edit.test.ts 쓰는 중
 시험 둘 씀. 다음: 틀린 사본 /tmp/r19-w5c-wrong.json → 결과 /tmp/r19-w5c-wrong.txt, build, by_hand, 보고
+틀린 사본 둘째 판 /tmp/r19-w5c-wrong2.txt 도는 중(첫 판에서 놓친 것 시험 더함)
 
 ## w5c: 고르기와 고치기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -173,6 +180,13 @@ plan size text check 도 씀. 다음: 시험 tests/frontend/drawing_wizard/v2-*.
 
 ## w8a: 새 종이(v2) — 셈과 배치
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{layout,pack,plan,slots,size,text,fill,check}.ts`(옛 `static/js/drawing/v2-*.js`). 몸통은 `core/core.ts` 의 `core` 로만 부른다. 다른 v2 파일(w8b 몫)의 이름은 import 만 한다. 타입은 `core/types.ts` 를 읽어 쓰고, 없는 것은 `v2/types.ts` 를 새로 만들어 두고 w8b 에게 줄 것으로 보고한다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.
+
+## 일꾼 메모 w8b
+
+06:52 시작
+06:56 다 읽음. 함께 쓰는 것은 v2/parts.ts, 타입은 types.ts 에 더함. 쓰는 차례: types parts hero notes paper chrome left right shell → 시험
+06:58 types parts hero notes paper chrome left 씀. 남음 right shell, tsc
+07:00 일곱 파일 모두 씀. tsc 고치는 중 → 시험
 
 ## w8b: 새 종이(v2) — 그리는 화면
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{chrome,hero,left,right,notes,paper,shell}.ts`(옛 `static/js/drawing/v2-*.js`). 앞일은 w8a(셈과 배치, `v2/types.ts`)다. 만든 요소는 옛것과 태그 · 속성 · 글 · 차례까지 같은지 견준다. `shell.ts` 의 바로 도는 줄은 `init…()` 으로 내놓는다.

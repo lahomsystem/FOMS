@@ -42,6 +42,7 @@ test('무엇을 고르든 미니 막대의 단추와 글이 옛것과 같다', a
       ...IDS.map((id) => () => { hands.call('selectById', id); return box(); }),
       ...parts.map((part) => () => { hands.call('syncImageToolbar', { ...ITEMS[2], flipX: undefined, flipY: true, part }); return box(); }),
       () => { hands.call('selectById', 'g'); hands.call('syncImageToolbar'); return box(); },
+      () => { document.getElementById('dws-minitoolbar')!.style.left = '1px'; hands.call('syncImageToolbar'); },
       () => { hands.call('deselect'); hands.call('syncImageToolbar'); return box(); },
       () => { hands.call('showMiniToolbar', null); },
       () => { const node = hands.get<Record<string, unknown>>('nodeById').r; hands.state.sheets[0]!.objects.length = 0; hands.call('showMiniToolbar', node); },
@@ -58,7 +59,7 @@ test('비율 지키기를 켜고 끄면 옛것처럼 그림의 틀에만 먹는�
     };
     const keep = (): unknown => [hands.get('imageRatioLock'), hands.get<Konva.Transformer>('transformer').keepRatio()];
     return watch(hands, [() => { hands.call('selectById', 'g'); press(); return keep(); }, () => { press(); return keep(); },
-      () => { hands.call('selectById', 'r'); press(); return keep(); }, () => { hands.call('selectById', 'h'); return keep(); }, () => { hands.call('deselect'); press(); return keep(); }]);
+      () => { hands.call('selectById', 'r'); press(); return keep(); }, () => { press(); return keep(); }, () => { hands.call('selectById', 'h'); return keep(); }, () => { hands.call('deselect'); press(); return keep(); }]);
   });
 });
 
@@ -84,8 +85,8 @@ test('층을 어떻게 옮겨도 옛것과 같은 차례가 된다', async () =>
   }));
 });
 
-test('색을 가져오는 일이 옛것과 같다', async () => {
-  await sameInBoth(drawing(ITEMS), (hands) => [...IDS, '없음'].flatMap((target) => ['t', 'u', 'g', 'r', '없음'].flatMap((source) => watch(hands, [
+test.each([true, false])('색을 가져오는 일이 옛것과 같다(고칠 수 있음: %s)', async (can) => {
+  await sameInBoth(ways(can), (hands) => [...IDS, '없음'].flatMap((target) => ['t', 'u', 'g', 'r', '없음'].flatMap((source) => watch(hands, [
     () => { choose(hands, [target]); hands.call('armEyedrop'); return hands.get('eyedropArmed'); },
     () => { hands.call('pickEyedropColor', source); return hands.get('eyedropArmed'); },
     () => { hands.call('armEyedrop'); hands.call('cancelEyedrop'); hands.call('cancelEyedrop'); return hands.get('eyedropArmed'); },
@@ -117,14 +118,15 @@ function clipboard(deaf = false): DataTransfer & { kept: Record<string, string> 
   return { kept, setData: (type: string, value: string) => { kept[type] = value; }, getData: (type: string) => { only(type); return kept[type] ?? ''; } } as unknown as DataTransfer & { kept: Record<string, string> };
 }
 
-test('복사해 붙여넣은 것과 클립보드에 남는 글이 옛것과 같다', async () => {
-  await sameInBoth(drawing(ITEMS), (hands) => SETS.flatMap((ids) => {
+test.each([true, false])('복사해 붙여넣은 것과 클립보드에 남는 글이 옛것과 같다(고칠 수 있음: %s)', async (can) => {
+  await sameInBoth(ways(can), (hands) => SETS.flatMap((ids) => {
     const cd = clipboard(), deaf = clipboard(true), other = clipboard();
     other.setData('text/plain', '밖에서 온 글');
     return watch(hands, [
       () => [hands.call('isOwnClip', cd), (choose(hands, ids.slice()), hands.call('copySelectedToClip', cd)), cd.kept],
       () => { Object.assign(deaf.kept, cd.kept); return [cd, deaf, other, clipboard()].map((one) => hands.call('isOwnClip', one)); },
-      () => { hands.call('pasteClipObjects'); }, () => { hands.call('pasteClipObjects'); }, () => { hands.call('undo'); },
+      () => { const again = clipboard(); hands.call('copySelectedToClip', again); return [cd, again].map((one) => hands.call('isOwnClip', one)); },   // 먼저 복사한 것은 글이 같아도 옛것이다
+      () => { hands.call('pasteClipObjects'); }, () => { hands.call('pasteClipObjects'); }, () => { if (can) hands.call('undo'); },
     ]);
   }));
 });

@@ -1,7 +1,8 @@
 /** 고르고 줄을 맞추고 배율을 바꾸는 일이 옛것과 같은지 본다. */
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { drawing, everything, miniBar, sameInBoth, shown, type Hands } from './both-wizards';
 import { exact, mixer } from './mixed-values';
+import { runNew } from './new-wizard';
 import { openWizard } from './old-wizard';
 
 const RUNS = [{ t: '가', c: '#e03131', b: false }, { t: '나', c: '#000000', b: true }];
@@ -34,7 +35,8 @@ test('하나 · 여럿 · 없는 것을 고르고 더하고 빼도 옛것과 같
     () => { choose(hands, ['없음', 'g', '없음2', 'r']); },
     () => { document.getElementById('dws-logo-popup')!.hidden = false; hands.call('selectSingle', '없음'); },
     () => { choose(hands, ['t']); document.getElementById('dws-logo-popup')!.hidden = false; hands.call('deselect'); },
-    () => { hands.call('selectAllOnSheet'); return hands.call('isMultiSelect'); },
+    () => { document.getElementById('dws-logo-popup')!.hidden = false; choose(hands, []); },
+    () => { hands.call('selectAllOnSheet'); return [hands.call('isMultiSelect'), hands.call('partDigitBlocked', new KeyboardEvent('keydown', { key: '1' }))]; },
     () => { hands.call('reselect', ['r', '없음', 't']); },
     () => { hands.state.sheets[0]!.objects.splice(0, 1); hands.call('rebuildAnno'); },
     () => { hands.state.sheets[0]!.objects.length = 0; hands.call('rebuildAnno'); },
@@ -66,6 +68,22 @@ test.each([{}, { shiftKey: true }, { ctrlKey: true }, { metaKey: true }])('빈 �
       () => { window.dispatchEvent(mouse('mousemove', 0, 0)); window.dispatchEvent(mouse('mouseup', 0, 0)); },
     ]);
   }));
+});
+
+test('조금만 움직였으면 옛것처럼 고른 것을 풀고 밑의 양식 칸으로 넘긴다', async () => {
+  const seen = await sameInBoth(drawing(ITEMS), (hands) => {
+    const cell = document.querySelector('#dws-form [data-dws-form-key="customer_name"]')!;
+    Object.assign(document, { elementFromPoint: () => cell });
+    return [100, 103, 104].map((toX) => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      choose(hands, ['r']);
+      hands.call('startMarqueeSelect', { evt: mouse('mousedown', 100, 100) });
+      window.dispatchEvent(mouse('mousemove', toX, 100));
+      window.dispatchEvent(mouse('mouseup', toX, 100));
+      return [document.activeElement === cell, hands.get('selectedIds')];
+    });
+  });
+  expect(seen).toEqual(['[true,[]]', '[true,[]]', '[false,[]]']);
 });
 
 const KINDS = ['left', 'hcenter', 'right', 'top', 'vcenter', 'bottom', 'hdistribute', 'vdistribute', '모름', null];
@@ -128,6 +146,19 @@ test('뒤를 막는 창이 열렸을 때만 단축키를 막고, 가릴 수 없�
     () => undefined, () => { add(() => false); }, () => { add(() => { throw new Error('모르는 선택자'); }); },
   ].map((step) => { step(); return hands.call('modalDialogOpen'); }));
   expect(seen).toEqual(['false', 'false', 'true']);
+});
+
+test('다시 그릴 때마다 자재표 계산 칸과 종류 딱지를 맞춘다', async () => {
+  await openWizard(drawing(ITEMS));
+  const told: string[] = [];
+  const put = (name: string) => () => { told.push(name); };
+  vi.doMock('../../../frontend/drawing_wizard/bom/panel', async (actual) => ({ ...await actual<object>(), sync: put('계산 칸') }));
+  vi.doMock('../../../frontend/drawing_wizard/part/badges', async (actual) => ({ ...await actual<object>(), refresh: put('딱지') }));
+  onTestFinished(() => { vi.doUnmock('../../../frontend/drawing_wizard/bom/panel'); vi.doUnmock('../../../frontend/drawing_wizard/part/badges'); });
+  await runNew();
+  told.length = 0;
+  (await import('../../../frontend/drawing_wizard/core/selection')).rebuildAnno();
+  expect(told).toEqual(['계산 칸', '딱지']);
 });
 
 test('그림 판을 만들기 전에는 다시 그리거나 골라도 멈추지 않는다', async () => {
