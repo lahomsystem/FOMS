@@ -530,5 +530,225 @@
  "static/js/drawing/wizard-ui-switch.js:init": {
   "why": "initUiSwitch 로 이름을 바꾸고 창구를 매개변수로 받는다",
   "test": "tests/frontend/drawing_wizard/frame-ui-switch.test.ts::%s 에서 다른 화면으로만 간다"
+ },
+ "static/js/drawing/bom-calc.js:sanitize": {
+  "why": "입력값을 정한 차례로 담는 일을 cleanInputs 로 나누었다. 칸 차례와 한도는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::저장하는 계산은 칸 차례까지 같고 서버의 한도를 넘지 않는다"
+ },
+ "static/js/drawing/bom-calc.js:add": {
+  "why": "모은 줄을 지역 변수로 받아 더한다. 모으는 이름과 차례가 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::자재표 셈은 줄 차례와 셈한 까닭까지 같다"
+ },
+ "static/js/drawing/bom-calc.js:calc": {
+  "why": "모듈 하나(addModule) · 위 SR(addTopFiller) · EP(addEndPanels) · 머리글과 줄(sectionLines)로 나누었다. 식과 줄 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::자재표 셈은 줄 차례와 셈한 까닭까지 같다"
+ },
+ "static/js/drawing/bom-calc.js:doorWidth": {
+  "why": "타입을 달고, 글자를 숫자로 바꾸는 + 를 Number 로, 규칙 이름을 잇는 글을 한 줄로 적었다. 값은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::자재표 셈은 줄 차례와 셈한 까닭까지 같다"
+ },
+ "static/js/drawing/bom-calc.js:parseSpec": {
+  "why": "타입을 달고, 글자를 숫자로 바꾸는 + 를 Number 로, 규칙 이름을 잇는 글을 한 줄로 적었다. 값은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::자재표 셈은 줄 차례와 셈한 까닭까지 같다"
+ },
+ "static/js/drawing/bom-calc.js:parseBom": {
+  "why": "머리글 읽기(readHead), 손잡이 줄(addHandles), 크기 줄(readRow)로 나누었다. 읽는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::사람이 친 자재표를 읽는다"
+ },
+ "static/js/drawing/bom-calc.js:nearMiss": {
+  "why": "어느 치수가 얼마나 다른지 재는 일을 offBy 로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::계산과 시트를 맞춰 보면 짝과 글이 같다"
+ },
+ "static/js/drawing/bom-calc.js:oneDim": {
+  "why": "어느 치수만 다른지 가리는 일을 changedSide 로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::계산과 시트를 맞춰 보면 짝과 글이 같다"
+ },
+ "static/js/drawing/bom-calc.js:compare": {
+  "why": "짝짓기(pairUp), 줄 판정(verdictOf), 손잡이 판정(handleVerdict)으로 나누었다. 짝짓는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::계산과 시트를 맞춰 보면 짝과 글이 같다"
+ },
+ "static/js/drawing/bom-form.js:f": {
+  "why": "타입을 달았다. 셈은 창구로 받지 않고 bom/calc 를 import 하고, 나눠 넣을 폭은 단추에 매달지 않고 refs.half 에 둔다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:button": {
+  "why": "타입을 달았다. 셈은 창구로 받지 않고 bom/calc 를 import 하고, 나눠 넣을 폭은 단추에 매달지 않고 refs.half 에 둔다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:numBox": {
+  "why": "타입을 달았다. 셈은 창구로 받지 않고 bom/calc 를 import 하고, 나눠 넣을 폭은 단추에 매달지 않고 refs.half 에 둔다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:fold": {
+  "why": "타입을 달았다. 셈은 창구로 받지 않고 bom/calc 를 import 하고, 나눠 넣을 폭은 단추에 매달지 않고 refs.half 에 둔다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:choice": {
+  "why": "고른 값을 적는 일을 부르는 쪽이 건네고, 쓰지 않는 돌려줌을 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:number": {
+  "why": "고른 값을 적는 일을 부르는 쪽이 건네고, 쓰지 않는 돌려줌을 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:basicsText": {
+  "why": "셈의 이름과 규격 읽기를 bom/calc 에서 바로 가져온다. 칸 차례와 글은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:renderBasics": {
+  "why": "셈의 이름과 규격 읽기를 bom/calc 에서 바로 가져온다. 칸 차례와 글은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:renderMods": {
+  "why": "모듈 칸(modCell), 모듈 줄(modRow), 남는 폭 줄(renderRest)로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:refresh": {
+  "why": "남는 폭 글(restText)과 옆벽 SR 나누기(halves)로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::남는 폭을 옆벽 SR 에 나눠 넣는다"
+ },
+ "static/js/drawing/bom-panel.js:els": {
+  "why": "타입을 달고, 켤 때 받은 자리를 매개변수로 건넨다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸 폭은 끌거나 글쇠로 바꾸고 이 브라우저에 기억한다"
+ },
+ "static/js/drawing/bom-panel.js:message": {
+  "why": "타입을 달고, 켤 때 받은 자리를 매개변수로 건넨다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸 폭은 끌거나 글쇠로 바꾸고 이 브라우저에 기억한다"
+ },
+ "static/js/drawing/bom-panel.js:setWidth": {
+  "why": "타입을 달고, 켤 때 받은 자리를 매개변수로 건넨다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸 폭은 끌거나 글쇠로 바꾸고 이 브라우저에 기억한다"
+ },
+ "static/js/drawing/bom-panel.js:initGrip": {
+  "why": "타입을 달고, 켤 때 받은 자리를 매개변수로 건넨다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸 폭은 끌거나 글쇠로 바꾸고 이 브라우저에 기억한다"
+ },
+ "static/js/drawing/bom-panel.js:edit": {
+  "why": "타입을 달고 켜기 전에 불린 때를 걸렀다. 시트에 남기는 차례와 알리는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-panel.js:setOpen": {
+  "why": "타입을 달고 켜기 전에 불린 때를 걸렀다. 시트에 남기는 차례와 알리는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-panel.js:sheetRows": {
+  "why": "글이 아닌 것은 빈 글로 읽어 거른다. 읽히는 줄은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-panel.js:refresh": {
+  "why": "치던 칸을 보이게 하는 일을 keepFocusVisible 로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-panel.js:render": {
+  "why": "시트가 있을 때 그리는 일을 renderSheet 로 나누었다. 그리는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::열어 보기만 해서는 시트가 바뀌지 않고, 처음 고칠 때 계산이 붙는다"
+ },
+ "static/js/drawing/bom-panel.js:renderRulesRow": {
+  "why": "시트가 있을 때 그리는 일을 renderSheet 로 나누었다. 그리는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::열어 보기만 해서는 시트가 바뀌지 않고, 처음 고칠 때 계산이 붙는다"
+ },
+ "static/js/drawing/bom-panel.js:init": {
+  "why": "제목 줄과 안내 글을 renderHead 로 나누고, 스크립트가 모두 실렸는지 묻던 줄은 import 라 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:summary": {
+  "why": "어느 색을 보일지 고르는 일을 toneOf 로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:renderTop": {
+  "why": "줄 그리기(resRows)와 더 보기 단추(moreButton)로 나누고, 맞춰 보기는 bom/compare 를 import 한다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:resRow": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:whyRow": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:renderWhy": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-rules.js:field": {
+  "why": "타입을 달고 설명글을 쉬운 말로 바꾸었다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 저장하면 보낸 본문이 같고, 새 규칙으로 다시 셈한다"
+ },
+ "static/js/drawing/bom-rules.js:request": {
+  "why": "받은 설정을 고치지 않고 새로 만들어 보낸다. 보내는 칸의 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 저장하면 보낸 본문이 같고, 새 규칙으로 다시 셈한다"
+ },
+ "static/js/drawing/bom-rules.js:renderEditor": {
+  "why": "칸 그리기(renderFields)와 저장(submit)으로 나누었다. 서버가 준 까닭은 reasonText 로 읽는다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 저장하지 못하면 까닭을 알리고, 남이 먼저 고쳤으면 새 값을 불러온다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:title": {
+  "why": "타입을 달고, 늘 있는 것을 다시 묻던 줄을 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:body": {
+  "why": "타입을 달고, 늘 있는 것을 다시 묻던 줄을 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:restoreFocus": {
+  "why": "타입을 달고, 늘 있는 것을 다시 묻던 줄을 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:build": {
+  "why": "규칙은 창구 대신 bom/rules 를 import 하고, 만든 창을 돌려받아 쓴다. 쓰는 곳이 없는 돌려줌은 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:fill": {
+  "why": "규칙은 창구 대신 bom/rules 를 import 하고, 만든 창을 돌려받아 쓴다. 쓰는 곳이 없는 돌려줌은 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:open": {
+  "why": "규칙은 창구 대신 bom/rules 를 import 하고, 만든 창을 돌려받아 쓴다. 쓰는 곳이 없는 돌려줌은 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/review-card.js:list": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:sub": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:button": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:item": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:render": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:show": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:build": {
+  "why": "만든 카드를 돌려주고 부르는 쪽이 넣는다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-memo.js:RULES": {
+  "why": "규칙마다 찾는 함수(findHead · findUnsorted · findDup · findOutside · findSmallText · findBom)와 글을 이름 붙여 나누었다. 메모 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::시트를 읽어 낸 메모와 그 글이 같다"
+ },
+ "static/js/drawing/review-memo.js:check": {
+  "why": "규칙을 이름으로 부르고, 겹친 그림은 Set 으로 거른다. 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::규칙 하나가 터져도 나머지 메모는 나온다"
+ },
+ "static/js/drawing/review-memo.js:sanitize": {
+  "why": "타입을 달고 목록을 flatMap 으로 이었다. 칸 차례는 off · seen 그대로다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::남기는 기록은 칸 차례까지 같고 오래된 것부터 버린다"
+ },
+ "static/js/drawing/review-memo.js:allKeys": {
+  "why": "타입을 달고 목록을 flatMap 으로 이었다. 칸 차례는 off · seen 그대로다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::남기는 기록은 칸 차례까지 같고 오래된 것부터 버린다"
  }
 }

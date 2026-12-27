@@ -68,6 +68,17 @@
 - `routes/list_page.py` 가 새 템플릿을 부르게 바꾼다. `on…=` 7곳 · `style=` 4곳은 모두 이 몫이다.
 - `workbench_mobile_queue` · `drawing_mobile_controls` · `tablet_gallery_body` · `handover-badge` 는 r3f 가 만든다. 새 이름으로 부르기만 하고, 확인할 때는 제 사본에 옛 파일을 임시로 복사해 쓰되 보고 전에 지운다(`entries.json` 과 자리표는 제 줄만 더한다).
 
+## 일꾼 메모 w10a
+
+07:31 시작, 글 읽음
+07:31 코드 다 읽음, 옛것 · 시험 본 살피는 중
+07:36 calc.ts 고침(e1.py). 다음 rules·results·form·panel·dialog·review → 시험
+07:38 코드 여덟 + saved-shape 단언 걷음. 시험 셋(bom-calc · bom-panel · review-memo) 씀
+07:39 시험 17/19, 시험 쪽 두 곳 고치는 중. 다음 틀린 사본 · by_hand · table
+07:41 calc→compare.ts 나눔, clean 0. 틀린 사본 돌림(wrong.json)
+07:49 틀린 사본 70 가운데 놓침 18(같은 뜻 5) → 시험 더함, 다시 볼 것만 --only
+07:51 틀린 사본 끝. by_hand 다듬고 build · 관련 vitest · 보고
+
 ## w10a: 자재 셈
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/bom/{calc,form,panel,results,rules-dialog,rules}.ts` 와 `review/{card,memo}.ts`. 셈은 자료를 많이 만들어 숫자까지, 규칙 저장 요청은 본문의 키 차례까지 옛것과 견준다.
 
@@ -175,6 +186,7 @@ by_hand·build·clean 됨. 남은 것 보고
 | e 그림 종류 · 자동 배치 · 왼쪽 목록 | part-label 150 · part-memory 125 · part-pick 200 · part-arrange 187 · part-split 125 · calc-panel 57 · side-lists 251 | finishPartBatch(15/11) · partProgress(17/18) · part-label 119줄 안쪽(15/15) · latePartName(13/12) · part-arrange 71줄 안쪽(9/13) · autoArrangeImages(16/13) · onBomPanelOpenChange(22/13) |
 - (w5c 가 넘김) `core/part-label.ts` 의 `partHint` 를 아무도 안 부르면 지운다.
 - (w8b 가 넘김) `core/part-arrange.ts` 186줄: `import { MOVE_TOL } from '../v2/slots'` 뒤 `tol = UI === 'v2' ? MOVE_TOL : 1`.
+- (w10a 가 넘김) `core/calc-panel.ts`: `import { init, roomPlan } from '../bom/panel'`, `host && init({…})` 그대로. 시작은 `initBomPanel` 이 부른다.
 
 ## w5f: 시트와 저장 상태
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -182,6 +194,7 @@ by_hand·build·clean 됨. 남은 것 보고
 - (w5g 가 넘김) `toast.ts` · `save-status.ts` · `pending.ts` 의 `window.FomsSaveStatus` / `FomsWizardToast` 를 import 로 바꾼다. 그 뒤 시험 도우미 `save-kit.ts` 의 `nameNewFiles` 를 지우고, `toast` 의 둘째 인자는 선택으로 해서 `, undefined` 를 뗀다. 서버 답 타입은 `core/answer.ts`, 창 여닫기는 `core/dialog.ts`.
 - (w5c 가 넘김) `emitCore` 의 둘째 값도 선택으로 하고 `, undefined` 를 뺀다. `both-wizards.ts` 가 싣는 옛 `wizard-toast.js` 줄도 지운다.
 - (w10b 가 넘김) import 로 바꿀 자리: `core/pending.ts`(89-92, 135, 154), `core/save-status.ts`(32, 36), `core/toast.ts`(15, 16, 32), `core/tabs.ts`(27)의 `window.FomsSaveStatus` · `FomsWizardToast` · `FomsWizardChrome`. `core/konva.d.ts` 의 `Stage` 에 `container(): HTMLElement;` 를 넣고 `image/crop.ts` `placeBar` 의 덧댄 타입을 지운다.
+- (w10a 가 넘김) `core/review.ts`: `bom: { parseBom, compare }` 는 `../bom/compare`, `check`·`note`·`off` 는 `../review/memo`, `show`·`hide` 는 `../review/card`, `toggle` 은 `../bom/panel`. 타입 `ReviewContext`·`ReviewMemo`·`ReviewGroup`.
 
 ## 일꾼 메모 w5g
 

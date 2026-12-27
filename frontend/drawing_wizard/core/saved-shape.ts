@@ -26,7 +26,7 @@ import {
 import { wiz } from './state';
 import { sanitizeRuns, syncTextFromRuns } from './text-runs';
 import type {
-  FormField, LineObject, Part, PartLabel, PenObject, PlacedBox, ReviewNotes, ShapeObject, Sheet, SheetCalc, SheetForm, SheetObject,
+  FormField, LineObject, Part, PartLabel, PenObject, PlacedBox, ShapeObject, Sheet, SheetForm, SheetObject,
   TextObject, WizardState,
 } from './types';
 
@@ -173,11 +173,11 @@ function serializeForm(f: RawForm | null | undefined): SheetForm {
 /** 자재표 계산과 검수 기록을 서버가 받는 모양으로 옮긴다. */
 function copyNotes(s: RawSheet, out: Sheet): void {
   if (s.calc && typeof s.calc === 'object') {
-    const calc = sanitizeCalc(s.calc) as SheetCalc | null;
+    const calc = sanitizeCalc(s.calc);
     if (calc) { out.calc = calc; }
   }
   if (s.review && typeof s.review === 'object') {
-    const review = sanitizeReview(s.review) as ReviewNotes | null;
+    const review = sanitizeReview(s.review);
     if (review) { out.review = review; }
   }
 }
