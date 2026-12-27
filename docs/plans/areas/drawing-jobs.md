@@ -80,6 +80,7 @@ save/ 씀. 다음 frame/ · crop
 - as · factory · ui-switch · alert-bridge 시험 씀
 - 상태 · 알림 · 막대 · 저장 창 · 자르기 시험 씀
 - by_hand · 표 몫 씀, 틀린 사본 도는 중(/tmp/r19-w10b-wrong.txt)
+- 전체 시험 · 빌드 끝, 보고만 남음
 
 ## w10b: 저장 상태 · 틀 · 자르기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/save/{send,status}.ts`, `frame/{alert-bridge,appbar,as,chrome,factory,toast,ui-switch}.ts`, `image/crop.ts`. 저장 줄 세우기 · 다시 보내기 · 떠날 때 묻기 · 띠의 차례와 시간은 가짜 시계로 옛것과 견준다. 저장 요청 본문은 키 차례까지 같아야 한다.
