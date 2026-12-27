@@ -91,6 +91,8 @@ config state rules els 고침(파이썬 치환), 남은 것 text-runs saved-shap
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | b 양식과 그림 판 | form 174 · logo 78 · form-layout 283 · new-sheet 132 · nodes 213 · stage 244 · node-size 92 | passthroughToForm(24/11) · commitDividerMove(22/12) · moveBomRowTop(23/11) · bomObjBox(12/15) · flippedImageSource(15/15) · wireNode 안쪽(8/11) · commitNode(60/14) |
 
+- `stage.ts` 를 가장 먼저 고친다: `konvaStage` · `konvaLayer` · `transformer` 를 `Konva.Stage | null` 꼴로 적는다(다른 조각의 Konva 오류가 거의 여기서 나온다). 끝나면 메모에 "stage 됨" 이라고 적는다.
+
 ## w5c: 고르기와 고치기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | c 고르기와 고치기 | selection 226 · align 144 · mini-toolbar 109 · object-actions 172 · clipboard 151 · menus 102 | applySelection(48/14) · startMarqueeSelect(57/3) · syncImageToolbar(22/14) · reorderSelected(29/17) |
@@ -111,9 +113,13 @@ config state rules els 고침(파이썬 치환), 남은 것 text-runs saved-shap
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | g 불러오기 · 저장 · 내보내기 | load 153 · save 255 · sheet-png 201 · export 102 · export-folder 162 · versions 119 · room-push 123 | load(86/2, 안쪽 82/20) · save(102/16, 안쪽 61/14) · tickAutosave(9/14) · saveAll(68/10, 안쪽 38/11) · restoreVersion 안쪽(24/12) · pushDrawingRoom(51/3) |
 
+- `load.ts` · `save.ts` 의 `window.FomsSheetIds` 는 `sheet/ids.ts` 의 `splitDupIds` 를 import 하는 것으로 바꾼다. `core/saved-shape.ts` 의 좁은 단언 세 곳도 타입이 달렸으면 뗀다.
+
 ## w5h: 이어 붙이기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | h 이어 붙이기 | autofill 141 · core 154 · wire-keys 153 · wire-paste 75 · wire-view 169 · wire-buttons 52 · start 37 | exposeCore(72/1) · onKeyDown(125/155) · onPaste(40/33) · onCopyCut(13/15) · wirePan(55/1) · wireTouchNav(76/2, 안의 onMove 21/11) · **wireStatic 은 새로 쓴다** |
+
+- `runNew()`(`tests/frontend/drawing_wizard/new-wizard.ts`)가 `main.ts` 를 부르게 바꾼다. 옛 `init` 차례: cacheDom → (Konva 없으면 알리고 끝) → createKonva → (v1 만) cacheLayoutEls · buildDividers → wireStatic → exposeCore → load → loadUserPresets → 자동 저장 타이머 → loadSavedDirHandle
 
 ## w8a: 새 종이(v2) — 셈과 배치
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{layout,pack,plan,slots,size,text,fill,check}.ts`(옛 `static/js/drawing/v2-*.js`). 몸통은 `core/core.ts` 의 `core` 로만 부른다. 다른 v2 파일(w8b 몫)의 이름은 import 만 한다. 타입은 `core/types.ts` 를 읽어 쓰고, 없는 것은 `v2/types.ts` 를 새로 만들어 두고 w8b 에게 줄 것으로 보고한다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.
@@ -146,3 +152,9 @@ config state rules els 고침(파이썬 치환), 남은 것 text-runs saved-shap
 틀린 사본(`tools/qa/wrong_copies.py`)은 저장 · 권한 · 날짜 · 차례가 걸린 함수에만 만들고, 놓친 것 가운데 뜻이 있는 자리만 시험을 더한다. 처음부터 다시 돌리지 않는다.
 
 끝 기준: 제 파일에 `@ts-nocheck` 0 · `npx tsc --noEmit` 깨끗 · `clean_area.py drawing_wizard` 에 제 파일 걸림 0 · 제 vitest 통과 · `npm run build`.
+
+w5a 가 끝나 가지에 있다(지금 사본에 들어 있다). 알아 둘 것:
+- 시험 도우미 `tests/frontend/drawing_wizard/{old-wizard,new-wizard}.ts` 맨 위 설명글을 읽고 그대로 쓴다: `openWizard({ui, config, loaded})` → `runOld(page)` → `old.call / get / set`, 새 코드는 `openWizard` 를 다시 부른 뒤 import. `mixed-values.ts` 로 섞인 자료를 만든다.
+- 서버에서 온 그대로인 값은 `core/raw-types.ts`, 다듬은 값은 `core/types.ts`. `SheetObject` 는 종류별 타입이라 `type` 을 먼저 묻는다. `konvaStage` · `konvaLayer` · `transformer` 는 null 일 수 있으니 쓰는 쪽에서 한 번 가린다(w5b 가 `stage.ts` 를 고치기 전에는 제 파일 안에서 좁힌다).
+- 남의 파일(다른 일꾼 몫)의 타입이 아직 없으면 그 자리만 좁은 단언으로 받고 보고에 적는다. 남의 파일은 고치지 않는다.
+- 함께 도는 일꾼이 있으니 도우미 · 타입 파일을 바꿔야 하면 더하기만 하고 보고에 적는다.

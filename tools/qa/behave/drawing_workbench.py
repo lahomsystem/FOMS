@@ -98,6 +98,7 @@ def list_mine(tab: Tab) -> None:
     """내 것만 켜면 목록이 아니라 날짜 판이 뜬다."""
     _open(tab, LIST)
     tab.click(".auto-submit-checkbox[name=mine]", name="내 것 켜기", ms=4000)
+    tab.back()
 
 
 def list_assign_one(tab: Tab) -> None:
