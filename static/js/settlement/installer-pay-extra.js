@@ -241,21 +241,23 @@
     });
   };
 
-  function smallButton(text, run) {
-    var b = el('button', 's-ipp-addbtn s-ipp-undo', text);
+  function smallButton(cls, text, run) {
+    var b = el('button', cls, text);
     b.type = 'button';
     b.addEventListener('click', run);
     return b;
   }
 
-  /** 내역 표 '추가' 칸의 한 줄 — 항목 · 금액 · 나눈 근거 · 메모 · [고치기] [빼기]. */
+  /** 내역 표 '추가' 칸의 한 줄 — 항목 · 금액(누르면 고치기) · 나눈 근거 · 메모. 빼기는 [⋯] 에 모인다(installer-pay-row-menu.js). */
   P.extraLine = function (ctx, p, day, x, target) {
-    var line = el('span', 's-ipp-xline', (x.label || '추가 금액') + (x.qty != null && x.qty !== '' ? ' ×' + Number(x.qty) : '') + (x.order_id && target && x.order_id !== target.order_id ? ' · 주문 #' + x.order_id : '') + ' · ' + won(x.amount));   // 다른 주문이면 번호
+    var name = x.label || '추가 금액', write = P.canWrite(ctx, day) && x.entry_id;
+    var line = el('span', 's-ipp-xline', name + (x.qty != null && x.qty !== '' ? ' ×' + Number(x.qty) : '') + (x.order_id && target && x.order_id !== target.order_id ? ' · 주문 #' + x.order_id : '') + ' · ');   // 다른 주문이면 번호
+    var amount = write ? smallButton('s-ipp-amtlink', won(x.amount), function () { P.openExtraFix(ctx, p, day, x, target); }) : el('span', '', won(x.amount));
+    if (write) amount.setAttribute('aria-label', name + ' ' + won(x.amount) + '원 고치기');
+    line.appendChild(amount);
     if (x.split && x.split.people > 1) add(line, ' ', el('span', 's-ipp-small s-ipp-split', won(x.split.total) + '원을 ' + x.split.people + '명이 나눔'));
     if (x.reason) add(line, ' ', el('span', 's-ipp-small', x.reason));
-    if (P.canWrite(ctx, day) && x.entry_id) {
-      add(line, ' ', smallButton('고치기', function () { P.openExtraFix(ctx, p, day, x, target); }), ' ', smallButton('빼기', function () { P.openExtraRemove(ctx, p, day, x); }));
-    }
+    if (write) add(line, ' ', smallButton('s-ipp-addbtn s-ipp-undo', name + ' 빼기', function () { P.openExtraRemove(ctx, p, day, x); }));
     return line;
   };
 

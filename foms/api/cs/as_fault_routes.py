@@ -36,8 +36,8 @@ POLICY_AS_FAULT = "STATE_AS_FAULT"
 
 logger = logging.getLogger(__name__)
 
-_TEXT_ON = "시공 잘못으로 표시함"
-_TEXT_OFF = "시공 잘못 표시를 풀었음"
+_TEXT_ON = "시공자 직접 처리로 표시함"
+_TEXT_OFF = "시공자 직접 처리 표시를 풀었음"
 
 
 def _fail(message: str, status: int):
@@ -83,7 +83,7 @@ def api_as_fault(order_id: int):
     user = getattr(g, "current_user", None)
     accounting = user is not None and is_accounting_or_admin(user) and getattr(user, "partner_org_id", None) is None
     if user is None or not (can_edit_erp(user) or accounting):
-        return _fail("시공 잘못 표시는 주문 수정 권한이 있거나 회계팀만 바꿀 수 있습니다.", 403)
+        return _fail("시공자 직접 처리 표시는 주문 수정 권한이 있거나 회계팀만 바꿀 수 있습니다.", 403)
     db = get_db()
     order, err = _load_active_order(db, order_id)
     if err:
@@ -94,7 +94,7 @@ def api_as_fault(order_id: int):
     if not cycle_id:
         return _fail("AS 건 번호가 없습니다.", 400)
     if value is None:
-        return _fail("시공 잘못 값은 켜기(true) 또는 끄기(false)여야 합니다.", 400)
+        return _fail("시공자 직접 처리 값은 켜기(true) 또는 끄기(false)여야 합니다.", 400)
     if _find_cycle(order.structured_data or {}, cycle_id) is None:
         return _fail("AS 건을 찾을 수 없습니다.", 404)
 

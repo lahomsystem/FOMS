@@ -70,17 +70,17 @@
 /* ── 단추(시안 69~74 · 297 .btn) ──────────────────────────────── */
 .foms-settle .s-ip-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--ip-line2); background: var(--ip-base);
-  font-family: inherit; font-weight: 700; font-size: calc(15px * var(--s-fs, 1)); color: var(--ip-text); cursor: pointer; white-space: nowrap;
+  min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; background: transparent;
+  font-family: inherit; font-weight: 600; font-size: calc(15px * var(--s-fs, 1)); color: var(--ip-b700); cursor: pointer; white-space: nowrap;
 }
-.foms-settle .s-ip-btn:hover { background: var(--ip-raised); }
-.foms-settle .s-ip-btn--pri { background: var(--ip-b500); border-color: var(--ip-b500); color: #fff; }
+.foms-settle .s-ip-btn:hover { background: var(--ip-b50); }
+.foms-settle .s-ip-btn--pri { background: var(--ip-b500); border-color: var(--ip-b500); color: #fff; font-weight: 700; }
 .foms-settle .s-ip-btn--pri:hover { background: var(--ip-b600); }
 .foms-settle .s-ip-btn--sm { min-height: 36px; padding: 0 12px; }
-.foms-settle .s-ip-btn--q[aria-pressed="true"] { background: var(--ip-b50); border-color: var(--ip-b500); color: var(--ip-b700); }
+.foms-settle .s-ip-btn--q[aria-pressed="true"] { background: var(--ip-b50); border-color: transparent; color: var(--ip-b700); }
 .foms-settle .s-ip-btn[disabled] { opacity: .45; cursor: not-allowed; }
 .foms-settle .s-ip-btn--pri[disabled]:hover { background: var(--ip-b500); }
-.foms-settle .s-ip-btn[disabled]:not(.s-ip-btn--pri):hover { background: var(--ip-base); }
+.foms-settle .s-ip-btn[disabled]:not(.s-ip-btn--pri):hover { background: transparent; }
 .foms-settle .s-ip-btn:focus-visible,
 .foms-settle .s-ip-seg button:focus-visible,
 .foms-settle .s-ip-sel:focus-visible,

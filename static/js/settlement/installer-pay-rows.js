@@ -51,7 +51,7 @@
   /** 표에 보이는 사람 — 고른 시공자 · 이름 찾기 · [확인 안 한 사람만](시안 823줄: 열려 있는 사람은 남긴다). */
   P.visiblePeople = function (ctx, list) {
     var st = ctx.state, q = String(st.query || '').trim(), closed = !!(st.data && st.data.closed);
-    return P.pickedPeople(ctx, list).filter(function (p) {
+    return P.workedPeople(ctx, P.pickedPeople(ctx, list)).filter(function (p) {
       if (q && nameOf(p).indexOf(q) < 0 && !hasCustomer(p, q)) return false;   // 시공자 이름 또는 그 사람이 간 고객 이름(12-15)
       if (st.mode !== 'year' && st.view === 'unchecked' && (closed || p.checked) && p.worker_key !== st.panelKey) return false;
       return true;
@@ -189,7 +189,7 @@
     var uh = ctx.els.grid && ctx.els.grid.querySelector('[data-settlement-ip-units-head]');
     if (uh) uh.textContent = unitsHead(all);
     rows.textContent = ''; foot.textContent = ''; st.order = [];
-    if (!list.length) { emptyRow(rows, all.length ? '조건에 맞는 시공자가 없습니다.' : '이 기간에는 시공 내역이 없습니다.', MONTH_COLS); return; }
+    if (!list.length) { emptyRow(rows, P.workedPeople(ctx, all).length ? '조건에 맞는 시공자가 없습니다.' : '이 기간에는 시공 내역이 없습니다.', MONTH_COLS); return; }
     var groups = (full && data.summary.groups) || {};
     GROUP_ORDER.forEach(function (key) {
       var g = list.filter(function (p) { return groupKey(p.tax_type) === key; })
