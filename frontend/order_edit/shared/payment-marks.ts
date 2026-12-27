@@ -8,6 +8,7 @@ import {
   erpResolveDiscountAmount,
   erpResolveFreeInputText,
 } from './amounts';
+import { defaultOrderer } from './company';
 import { getOrdererValue } from './orderer';
 import type { AmountValue, OrderDocument, OrderPayment, PaymentKind, SavedPayment } from './types';
 import { erpBoolConfirmed, erpToKstMinute } from './words';
@@ -36,14 +37,16 @@ export function erpPaymentIconSrc(type: PaymentKind, isConfirmed: boolean): stri
     return isConfirmed ? base + "pay-bill.png" : base + "pay-bill-gray.png";
 }
 
-/** 라홈 표준 예약금(이 금액들은 미확인 시 회색 동전 유지). */
+const ODD_DEPOSIT_CLASS = 'erp-custom-payment-lahom-hint'; // noqa: FOMS1 — 스타일 파일과 함께 쓰는 class 이름
+
+/** 우리 회사의 표준 예약금(이 금액들은 미확인 시 회색 동전 유지). */
 export const ERP_LAHOM_STANDARD_DEPOSIT_AMOUNTS: readonly number[] = Object.freeze([50000, 100000, 200000, 300000, 400000]);
 
 /**
- * 발주사 라홈 + 표준 제외 양의 예약금 → 황금 동전을 보일지 정한다. 보이는 그림만 바꾸고 입금 확인과는 상관없다.
+ * 발주사가 우리 회사 + 표준 제외 양의 예약금 → 황금 동전을 보일지 정한다. 보이는 그림만 바꾸고 입금 확인과는 상관없다.
  */
 export function erpShouldShowLahomDepositGold(amount: AmountValue): boolean {
-    if (getOrdererValue() !== "라홈") return false;
+    if (getOrdererValue() !== defaultOrderer()) return false;
     const n = erpCoerceAmount(amount);
     if (n <= 0) return false;
     return ERP_LAHOM_STANDARD_DEPOSIT_AMOUNTS.indexOf(n) === -1;
@@ -79,23 +82,23 @@ export function erpNormalizePaymentData(sd?: OrderDocument | null): OrderPayment
 function showConfirmed(type: PaymentKind, btn: HTMLElement, icon: HTMLImageElement, paymentData: ConfirmMarks): void {
     icon.classList.add("erp-custom-payment-confirmed");
     icon.classList.remove("erp-custom-payment-unconfirmed");
-    icon.classList.remove("erp-custom-payment-lahom-hint");
+    icon.classList.remove(ODD_DEPOSIT_CLASS);
     icon.src = erpPaymentIconSrc(type, true);
     const byName = type === "deposit" ? paymentData.deposit_confirmed_by : paymentData.balance_confirmed_by;
     const at = type === "deposit" ? paymentData.deposit_confirmed_at : paymentData.balance_confirmed_at;
     btn.title = "확인됨 (" + byName + " / " + (at ? erpToKstMinute(at) : "-") + ") - 클릭하여 취소";
 }
 
-/** 확인 전이라도 라홈의 예약금이 표준 금액이 아니면 황금 동전을 보인다. */
+/** 확인 전이라도 우리 회사의 예약금이 표준 금액이 아니면 황금 동전을 보인다. */
 function showWaiting(type: PaymentKind, btn: HTMLElement, icon: HTMLImageElement): void {
     icon.classList.add("erp-custom-payment-unconfirmed");
     icon.classList.remove("erp-custom-payment-confirmed");
     const amount = document.querySelector<HTMLInputElement>("#erp-deposit-amount")?.value ?? 0;
     const useGoldSrc = type === "deposit" && erpShouldShowLahomDepositGold(amount);
-    icon.classList.toggle("erp-custom-payment-lahom-hint", useGoldSrc);
+    icon.classList.toggle(ODD_DEPOSIT_CLASS, useGoldSrc);
     icon.src = erpPaymentIconSrc(type, useGoldSrc);
     btn.title = useGoldSrc
-        ? "라홈 비표준 예약금 - 미확인 (클릭하여 확인 완료 처리)"
+        ? defaultOrderer() + " 비표준 예약금 - 미확인 (클릭하여 확인 완료 처리)"
         : "미확인 - 클릭하여 확인 완료 처리";
 }
 

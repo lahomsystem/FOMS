@@ -24,6 +24,8 @@
                 data-pay-icon-balance-unconfirmed="{{ url_for('static', filename='images/pay-bill-gray.png') }}"
                 data-spec-picker-enabled="{{ 'true' if flag_spec_picker else 'false' }}"
                 data-my-role="{{ (current_user.role if current_user is defined and current_user else '') or '' }}"
+                data-default-orderer="{{ current_company().default_orderer }}"
+                data-factory2-label="{{ current_company().factory2_label }}"
                 data-foms-inline-enabled="{{ 'true' if flag_inline else 'false' }}"
                 data-erp-construction-only="{{ 'true' if erp_construction_only|default(false) else 'false' }}"{% if erp_construction_dates|default([]) %}
                 data-erp-construction-dates="{{ erp_construction_dates|tojson|forceescape }}"{% endif %}></div>

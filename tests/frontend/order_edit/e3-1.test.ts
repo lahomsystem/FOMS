@@ -1,4 +1,5 @@
 /** 주문서의 글 · 금액 · 이름 · 결제 표시가 옛 스크립트와 똑같이 도는지 견준다. */
+import './company-words';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { loadNew, clean, same, sameEach, PAY, ORDERER, reset, type Step } from './old-shared';
 

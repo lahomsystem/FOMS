@@ -1,4 +1,5 @@
 /** 제품과 옵션 목록을 받아 찾기 쉽게 묶는다. */
+import { defaultOrderer } from '../shared/company';
 
 /** 고르는 창이 주는 추가옵션 하나. */
 export interface OptionEntry {
@@ -72,7 +73,7 @@ function _currentOrdererName(): string {
 
 export function isLahomOrderer(structuredData?: OrdererData | null): boolean {
   const ordererName = structuredData ? _structuredOrdererName(structuredData) : _currentOrdererName();
-  return String(ordererName || '') === '라홈';
+  return String(ordererName || '') === defaultOrderer();
 }
 
 function _buildOptionIndex(cats: (OptionCategory | null)[]): void {

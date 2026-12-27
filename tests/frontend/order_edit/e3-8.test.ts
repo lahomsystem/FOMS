@@ -1,4 +1,5 @@
 /** 주문서 올리기 · 보낼 글 · 채널톡 전송 · 실측 일정이 옛 스크립트와 같은지 본다. */
+import './company-words';
 import { expect, it, vi } from 'vitest';
 import { asked } from './old-shared';
 import { calendarOf, el, oldParts, paper, press, put, same, tell, tick, type Desk, type World } from './e3-8-both';

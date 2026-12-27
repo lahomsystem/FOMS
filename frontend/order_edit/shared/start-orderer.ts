@@ -1,5 +1,6 @@
 /** 발주사 · 지방주문 · 시공 담당자 칸을 이벤트에 묶는다. */
 import { ask } from '../../shell/hub';
+import { factory2Label } from './company';
 import { erpNormalizeConstructionWorkers } from './names';
 import { isErpOrderDraftMode } from './order-id';
 import {
@@ -13,9 +14,9 @@ import { erpRefreshDepositCoinVisual } from './payment-marks';
 
 type FlagPage = Window & { __fomsOrderFlagConfirmBound?: boolean };
 
-const FLAG_NAMES: Record<string, string> = {
-    'erp-factory2': '라홈시스템',
-    'erp-regional-order': '지방주문',
+const FLAG_NAMES: Record<string, () => string> = {
+    'erp-factory2': factory2Label,
+    'erp-regional-order': () => '지방주문',
 };
 
 /** 코드로 값을 넣은 뒤 사람이 고친 것처럼 알린다. 자동 저장과 이름표 칸이 이 소식을 듣는다. */
@@ -46,7 +47,7 @@ export function bindOrderer(): void {
 function askFlag(event: Event): void {
     const box = event.target;
     if (!(box instanceof HTMLInputElement) || box.type !== 'checkbox') return;
-    const name = FLAG_NAMES[box.id];
+    const name = FLAG_NAMES[box.id]?.();
     if (!name) return;
     const on = box.checked;
     if (window.confirm(on ? `'${name}'을(를) 켤까요?` : `'${name}'을(를) 끌까요?`)) return;

@@ -42,7 +42,7 @@ STYLES = {
     "order-blueprint-picture": "max-height: 500px; cursor: pointer; border: 1px solid #ddd;",
 }
 #: 화면에 새로 적은 표지와 값.
-ADDED = re.compile(r"data-(pay-icon-.+|spec-picker-enabled|my-role|blueprint-.+)")
+ADDED = re.compile(r"data-(pay-icon-.+|spec-picker-enabled|my-role|blueprint-.+|default-orderer|factory2-label)")
 
 Event = tuple[Any, ...]
 

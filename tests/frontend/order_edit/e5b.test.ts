@@ -1,4 +1,5 @@
 /** 규격 계산 · 품목 목록 · 견적 계산 화면 나란히 열기가 옛 스크립트와 같게 움직이는지 본다. */
+import './company-words';
 import { describe, expect, it } from 'vitest';
 import { isLahomOrderer } from '../../../frontend/order_edit/items/catalog';
 import { ANSWERS, asked, later, opened, page, rowHtml, same } from './e5b-both';

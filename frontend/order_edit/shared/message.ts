@@ -3,6 +3,7 @@ import { erpSumItemsSubtotal } from './amount-fields';
 import { erpParseDepositValue, erpParseDiscountValue, erpParseFreeInputText } from './amount-text';
 import { erpBuildTotals, erpParseFreeInputAmount } from './amounts';
 import { erpBalanceConfirmedSuffix } from './balance-method';
+import { defaultOrderer } from './company';
 import { erpGetItemRows } from './item-rows';
 import {
   erpIsBalancePaymentConfirmed,
@@ -34,7 +35,7 @@ function headText(): string {
     text = line(text, '실측 특이사항', cellValue('erp-measurement-note'));
     if (text) text += '\n';
     text = line(text, '고객명', cellValue('erp-customer-name'));
-    text = line(text, '발주사', getOrdererValue() || '라홈');
+    text = line(text, '발주사', getOrdererValue() || defaultOrderer());
     text = line(text, '시공일', constructionDate ? erpFormatConversionDateToKorean(constructionDate) : '상담');
     // 서버가 만드는 글도 상차일을 시공일 바로 아래에 둔다.
     text = line(text, '상차일', erpFormatConversionDateToKorean(erpGetPartnerLoadDate()));

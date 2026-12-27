@@ -1,5 +1,6 @@
 /** 발주사 · 지방주문 · 실측일에 맞춰 단계와 칸을 바꾼다. */
 import { ask } from '../../shell/hub';
+import { defaultOrderer } from './company';
 import { erpIsDraftBackedOrder } from './order-id';
 import { erpRefreshDepositCoinVisual } from './payment-marks';
 
@@ -87,14 +88,14 @@ function erpSavedStagePastReceived(): boolean {
 }
 
 /**
- * 새 주문을 쓸 때 발주사가 라홈이 아니면 '본공정 단계'를 '실측'으로 맞춘다. 저장된 주문은 서버에 적힌 단계를 따른다.
+ * 새 주문을 쓸 때 발주사가 우리 회사가 아니면 '본공정 단계'를 '실측'으로 맞춘다. 저장된 주문은 서버에 적힌 단계를 따른다.
  * 사람이 발주사를 바꿨을 때만 부르고, 그때도 주문접수인 주문만 한 칸 올려 보여 준다.
  */
 export function syncWorkflowStageByOrderer(): void {
     erpRefreshSpecCalcForOrderer();
     erpRefreshDepositCoinVisual();
     const orderer = getOrdererValue().trim();
-    if (orderer === "라홈" || erpSavedStagePastReceived()) return;
+    if (orderer === defaultOrderer() || erpSavedStagePastReceived()) return;
     const stageEl = document.querySelector<Select>("#erp-workflow-stage");
     if (stageEl && stageEl.querySelector('option[value="MEASURE"]')) {
         stageEl.value = "MEASURE";
@@ -161,7 +162,7 @@ export function syncWorkflowStageByMeasurementDate(): void {
     const hasMeasurementDate = (measurementDateEl.value || "").trim() !== "";
     const current = String(stageEl.value || "").trim();
     const orderer = getOrdererValue().trim();
-    const isLahomLike = !orderer || orderer === "라홈";
+    const isLahomLike = !orderer || orderer === defaultOrderer();
     // 서버가 단계를 저절로 옮기는 규칙과 같다. 주문접수와 실측 사이만 오가고 도면부터는 그대로 둔다.
     if (hasMeasurementDate && (!current || current === "RECEIVED") &&
             stageEl.querySelector('option[value="MEASURE"]')) {

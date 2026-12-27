@@ -1,4 +1,5 @@
 /** 발주사 · 지방주문 · 단계 칸이 옛 스크립트와 똑같이 도는지 견준다. */
+import './company-words';
 import { beforeEach, expect, it } from 'vitest';
 import { asked, same, PAY, ORDERER, STAGE, reset } from './old-shared';
 
