@@ -4,3 +4,4 @@ css·템플릿·page.py 끝. 다음: test_same_e2h_a/e1b 고치기, e2h-b.test.t
 e2h-b.test.ts 80 통과, py 869 통과. 다음: 표(R20-e2.script), clean_area, 크로미움
 표 다 됨(ts/html/css 0). 다음: main 에 잠깐 넣고 build, 크로미움 견주기 → restore → 틀린 사본 → 보고
 main 에 잠깐 넣음(끝나면 restore), build 됨
+견주기: look.py old|new pc|phone, 그다음 look.py compare

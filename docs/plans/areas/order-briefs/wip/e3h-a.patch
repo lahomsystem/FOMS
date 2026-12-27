@@ -1227,7 +1227,7 @@ index 000000000..dd80fdc77
 +}
 diff --git a/frontend/order_edit/page/payment-buttons.ts b/frontend/order_edit/page/payment-buttons.ts
 new file mode 100644
-index 000000000..1fa5a2e19
+index 000000000..c52b97ca6
 --- /dev/null
 +++ b/frontend/order_edit/page/payment-buttons.ts
 @@ -0,0 +1,13 @@
@@ -1237,7 +1237,7 @@ index 000000000..1fa5a2e19
 +function onPress(event: Event): void {
 +  const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-payment-toggle]') : null;
 +  if (!button) return;
-+  void erpTogglePayment(button, button.dataset.paymentToggle !== 'balance' ? 'balance' : 'deposit');
++  void erpTogglePayment(button, button.dataset.paymentToggle === 'balance' ? 'balance' : 'deposit');
 +}
 +
 +/** 주문서를 갈아 끼워도 문서는 그대로라 한 번만 부른다. 두 번 걸면 한 번 눌러도 두 번 바뀐다. */
