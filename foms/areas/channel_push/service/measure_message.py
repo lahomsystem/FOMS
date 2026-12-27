@@ -13,29 +13,28 @@ from foms.services.orders.drawing_confirm_partial import drop_cancelled
 from foms.services.orders.manager_names import order_manager_label
 
 __all__ = ["build_measure_push_text", "slice_for_channel_push"]
-_DEFAULT_ORDERER = "라홈"
+_DEFAULT_ORDERER = "라홈"  # noqa: FOMS1 — 발주사를 적지 않은 주문이 방에 나가는 글이다. 글자까지 옛것과 같아야 한다
 _NO_CONSTRUCTION_DATE = "상담"
 _FREE_INPUT_SUFFIX = "(총견적 포함)"
 _TRAILING_NEWLINES_RE = re.compile(r"\n+$")
 
-#: 영발 · 발주 PUSH 에서 빼는 줄(PC ``erpSliceConversionTextForChannelPush`` 와 같은 규칙).
+#: 영발방과 발주방에 보낼 때 빼는 줄. 주문 화면의 ``erpSliceConversionTextForChannelPush`` 와 같은 규칙이다.
 _STARS_LINE_RE = re.compile(r"^\s*★★\s*$")
 _MEASURE_ONLY_LINE_RE = re.compile(r"^\s*(실측일\s*:|시\s*간\s*:|(실측|주소|연락처) 특이사항\s*:)")
 _FREE_INPUT_LABEL_RE = re.compile(r"^(.+?)[:：]\s*(.+)$")
 _TRUTHY_STRINGS = frozenset({"true", "1", "yes", "on"})
 
-#: PC 가 노트를 담는 dict 키. sd['notes'] 는 마법사·구주문에서 **문자열**일 수 있으므로
-#: (project memory: structured_data notes 는 문자열이 canonical) 형 검사 후에만 읽는다.
+#: 주문 화면이 특이사항을 적는 칸. 폰에서 등록한 주문과 옛 주문은 ``notes`` 가 글자 하나일 수 있어 dict 일 때만 읽는다.
 _NOTE_KEYS = ("measurement_note", "construction_note", "address_note", "phone_note")
 
 
 def _text(value: Any) -> str:
-    """표시값을 문자열로 정규화한다(None → 빈 문자열, 앞뒤 공백 제거)."""
+    """값을 앞뒤 빈칸 없는 글자로 바꾼다. None 은 빈 글이다."""
     return str(value or "").strip()
 
 
 def _bool_flag(value: Any) -> bool:
-    """체크박스 계열 값을 bool 로 읽는다(``_erpBoolConfirmed`` 미러)."""
+    """체크 칸의 값을 참 · 거짓으로 읽는다. 주문 화면의 ``_erpBoolConfirmed`` 와 같은 규칙이다."""
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)):
@@ -46,15 +45,15 @@ def _bool_flag(value: Any) -> bool:
 
 
 def _coerce_amount(value: Any) -> int:
-    """금액 값을 원 단위 정수로 만든다(``erpCoerceAmount`` 미러).
+    """금액을 원 단위 정수로 바꾼다. 주문 화면의 ``erpCoerceAmount`` 와 같은 규칙이다.
 
-    문자열은 숫자만 추려 읽는다(``1,200,000원`` → ``1200000``). 음수·비유한 수는 0.
+    글자는 숫자만 골라 읽는다(``1,200,000원`` → ``1200000``).
 
     Args:
-        value: 숫자·숫자 문자열·``{'amount': ...}`` 형태의 금액 값.
+        value: 숫자, 숫자가 든 글자, 또는 ``{'amount': ...}``.
 
     Returns:
-        0 이상의 정수 금액.
+        0 이상의 금액. 음수면 0.
     """
     if value is None:
         return 0
@@ -69,18 +68,18 @@ def _coerce_amount(value: Any) -> int:
 
 
 def _format_money(amount: int) -> str:
-    """``1200000`` → ``1,200,000원`` (``erpFormatMoneyKRW`` 미러)."""
+    """금액에 쉼표와 ``원`` 을 붙인다(``1,200,000원``)."""
     return f"{amount:,}원"
 
 
 def _notes_map(sd: dict) -> dict[str, str]:
-    """``sd['notes']`` 에서 특이사항 4종을 읽는다(문자열 notes 는 빈 dict).
+    """특이사항 넷을 읽는다.
 
     Args:
         sd: 주문 structured_data.
 
     Returns:
-        ``{'measurement_note': ..., ...}`` — 없는 키는 빈 문자열.
+        ``_NOTE_KEYS`` 마다 적힌 글. 적지 않은 것은 빈 글이다.
     """
     notes = sd.get("notes")
     if not isinstance(notes, dict):
@@ -89,18 +88,16 @@ def _notes_map(sd: dict) -> dict[str, str]:
 
 
 def _append_money_line(text: str, label: str, amount: Any, suffix: str = "") -> str:
-    """``label : 1,200,000원`` 한 줄을 덧붙인다(0원 이하면 줄 자체를 생략).
-
-    ``erpAppendConversionMoneyLine`` 의 서버 미러다.
+    """``label : 1,200,000원`` 한 줄을 덧붙인다. 0원이면 줄을 만들지 않는다.
 
     Args:
-        text: 지금까지 조립된 본문.
-        label: 줄 라벨(예: ``출고가``).
-        amount: 금액 값(문자열·숫자 모두 허용).
-        suffix: 금액 뒤에 붙일 꼬리표(예: ``(결제 완)``).
+        text: 지금까지 지은 글.
+        label: 줄 앞에 붙는 이름(예: ``출고가``).
+        amount: 금액. 숫자도 글자도 된다.
+        suffix: 금액 뒤에 붙일 말(예: ``(결제 완)``).
 
     Returns:
-        줄이 덧붙은 본문.
+        한 줄을 덧붙인 글.
     """
     value = _coerce_amount(amount)
     if value <= 0:
@@ -109,17 +106,14 @@ def _append_money_line(text: str, label: str, amount: Any, suffix: str = "") -> 
 
 
 def _append_extra_input_line(text: str, value: Any) -> str:
-    """품목 추가 입력 블록(``추가 입력 : ...``)을 덧붙인다.
-
-    ``erpAppendConversionExtraInputLine`` 의 서버 미러 — 첫 줄에만 라벨을 달고
-    나머지 줄은 라벨 없이 이어 붙인다.
+    """품목의 추가 입력을 덧붙인다. 여러 줄이면 첫 줄에만 이름을 붙인다.
 
     Args:
-        text: 지금까지 조립된 품목 블록.
-        value: 추가 입력 원문(여러 줄 허용).
+        text: 지금까지 지은 품목 글.
+        value: 직원이 적은 추가 입력.
 
     Returns:
-        블록이 덧붙은 본문.
+        추가 입력을 덧붙인 글.
     """
     raw = _text(value)
     if not raw:
@@ -137,16 +131,15 @@ def _append_extra_input_line(text: str, value: Any) -> str:
 
 
 def _format_free_input_line(line: str) -> str:
-    """자유입력 한 줄을 표시용으로 정규화한다(``erpFormatFreeInputForConversionLine`` 미러).
+    """자유 입력 한 줄을 보기 좋게 다듬는다(``배송비:50000`` → ``배송비 : 50,000원``).
 
-    ``배송비:50000`` → ``배송비 : 50,000원``. 금액으로 읽히지 않으면 원문을 지키는데,
-    사용자가 적은 자유 문구(예: ``현장 협의``)를 숫자 추출로 뭉개지 않기 위해서다.
+    금액으로 읽히지 않는 줄은 적힌 그대로 둔다. ``현장 협의`` 같은 말에서 숫자만 골라내면 뜻이 사라진다.
 
     Args:
-        line: 자유입력 한 줄.
+        line: 자유 입력 한 줄.
 
     Returns:
-        정규화된 한 줄(빈 줄이면 빈 문자열).
+        다듬은 줄. 빈 줄이면 빈 글.
     """
     trimmed = line.strip()
     if not trimmed:
@@ -166,16 +159,14 @@ def _format_free_input_line(line: str) -> str:
 
 
 def _append_free_input_block(text: str, value: Any) -> str:
-    """자유입력 블록을 덧붙인다(각 줄 끝에 ``(총견적 포함)``).
-
-    ``erpAppendConversionFreeInputBlock`` 의 서버 미러.
+    """자유 입력을 덧붙인다. 줄마다 끝에 ``(총견적 포함)`` 을 붙인다.
 
     Args:
-        text: 지금까지 조립된 본문.
-        value: ``payment.free_input`` 원문(여러 줄 허용).
+        text: 지금까지 지은 글.
+        value: 직원이 적은 자유 입력.
 
     Returns:
-        블록이 덧붙은 본문(자유입력이 없으면 원본 그대로).
+        자유 입력을 덧붙인 글. 적은 것이 없으면 받은 글 그대로다.
     """
     raw = _text(value).replace("\r\n", "\n").replace("\r", "\n")
     if not raw:
@@ -188,14 +179,14 @@ def _append_free_input_block(text: str, value: Any) -> str:
 
 
 def _header_block(sd: dict, load_date: Any = "") -> str:
-    """실측 블록 + 고객/현장 블록을 조립한다(PC 헤더와 동일 순서).
+    """실측 정보와 고객 · 현장 정보를 짓는다. 줄의 차례는 주문 화면이 짓는 글과 같다.
 
     Args:
         sd: 주문 structured_data.
-        load_date: 협력사 지방주문의 상차일(``YYYY-MM-DD``). 비면 줄을 뺀다.
+        load_date: 협력사 지방 주문의 상차일(``YYYY-MM-DD``). 비면 줄을 뺀다.
 
     Returns:
-        헤더 본문(비어 있으면 빈 문자열).
+        품목 앞에 오는 글.
     """
     notes = _notes_map(sd)
     measure = dict_at(sd, "schedule", "measurement")
@@ -215,7 +206,6 @@ def _header_block(sd: dict, load_date: Any = "") -> str:
     )
     construction_date = format_schedule_date_korean(construction.get("date")) or _NO_CONSTRUCTION_DATE
     text = _append_line(text, "시공일", construction_date)
-    # 협력사 지방주문 상차일 — 시공일 바로 아래(2026-12-18 사장님 지시)
     text = _append_line(text, "상차일", format_schedule_date_korean(_text(load_date)))
     text = _append_line(text, "시공 특이사항", notes["construction_note"])
     text = _append_line(text, "시공시간", _text(construction.get("time")))
@@ -231,17 +221,16 @@ def _header_block(sd: dict, load_date: Any = "") -> str:
 
 
 def _spec_label(item: dict) -> str:
-    """품목 규격 표시값을 만든다.
+    """품목의 규격을 한 줄로 만든다.
 
-    저장된 ``spec`` 문자열을 우선한다(사용자가 직접 적은 규격을 spec_rows 로 덮지
-    않기 위해서 — PC 의 ``rawSpec || specParts`` 와 같은 우선순위). 없으면
-    ``spec_rows[]`` 를 ``w*d*h`` 로 조립해 ``, `` 로 잇는다(빈 축은 제외).
+    직원이 적은 ``spec`` 이 있으면 그것을 쓴다. 없으면 가로 · 깊이 · 높이를 ``2400*600*2400`` 처럼
+    잇고, 규격이 여럿이면 쉼표로 나눈다. 적지 않은 치수는 건너뛴다.
 
     Args:
-        item: structured_data.items 의 한 항목.
+        item: 품목 하나.
 
     Returns:
-        ``2400*600*2400, 900*600*2400`` 형태의 표시값(없으면 빈 문자열).
+        규격. 없으면 빈 글.
     """
     raw_spec = _text(item.get("spec"))
     if raw_spec:
@@ -265,13 +254,13 @@ def _spec_label(item: dict) -> str:
 
 
 def _item_block(item: dict) -> str:
-    """품목 1건 블록을 조립한다(값 없는 줄은 생략, 전부 비면 빈 문자열).
+    """품목 하나의 글을 짓는다. 적지 않은 것은 줄을 만들지 않는다.
 
     Args:
-        item: structured_data.items 의 한 항목.
+        item: 품목 하나.
 
     Returns:
-        품목 블록(끝에 개행 1개 포함) 또는 빈 문자열.
+        품목 글(끝에 줄 바꿈 하나). 적은 것이 하나도 없으면 빈 글.
     """
     block = ""
     block = _append_line(block, "제품명", _text(item.get("product_name")))
@@ -286,19 +275,18 @@ def _item_block(item: dict) -> str:
 
 
 def _items_block(text: str, sd: dict) -> str:
-    """품목 블록들을 덧붙인다(품목이 2건 이상이면 ``1.``/``2.`` 번호 줄).
+    """품목을 차례로 덧붙인다. 품목이 둘 이상이면 앞에 ``1.`` · ``2.`` 를 붙인다.
 
-    번호 판정 모수는 **전체 품목 수**다 — 빈 품목이 섞여 있어도 PC 와 같은 기준을
-    쓰기 위해서(``rows.length``), 실제 출력 순번만 보이는 품목으로 센다.
+    번호를 붙일지는 빈 품목까지 센 수로 정하고, 번호는 글이 나오는 품목만 센다. 주문 화면도 그렇게 한다.
 
     Args:
-        text: 지금까지 조립된 본문.
+        text: 지금까지 지은 글.
         sd: 주문 structured_data.
 
     Returns:
-        품목 블록이 덧붙은 본문.
+        품목을 덧붙인 글.
     """
-    items = drop_cancelled(sd.get("items"))  # 취소 품목은 고객 안내에서 뺀다
+    items = drop_cancelled(sd.get("items"))  # 취소한 품목은 뺀다
     if not items:
         return text
     item_count = len(items)
@@ -315,7 +303,7 @@ def _items_block(text: str, sd: dict) -> str:
 
 
 def _shipping_price(sd: dict, totals: dict) -> int:
-    """출고가(품목합 + 자유입력 − 할인). ``totals.shipping_price`` 를 우선한다."""
+    """출고가. 저장된 ``totals.shipping_price`` 가 없으면 품목과 자유 입력을 더하고 할인을 빼서 셈한다."""
     direct = _coerce_amount(totals.get("shipping_price"))
     if direct > 0:
         return direct
@@ -324,7 +312,7 @@ def _shipping_price(sd: dict, totals: dict) -> int:
 
 
 def _deposit_amount(sd: dict, totals: dict) -> int:
-    """예약금(선금). ``totals.deposit_amount`` 를 우선하고 ``payment.deposit`` 로 폴백."""
+    """예약금. ``totals.deposit_amount`` 가 없으면 ``payment.deposit`` 을 읽는다."""
     direct = _coerce_amount(totals.get("deposit_amount"))
     if direct > 0:
         return direct
@@ -333,7 +321,7 @@ def _deposit_amount(sd: dict, totals: dict) -> int:
 
 
 def _final_amount(totals: dict, shipping: int, deposit: int) -> int:
-    """잔금. 저장된 ``final_amount``/``balance_amount`` 를 우선하고 없으면 파생한다."""
+    """잔금. 저장된 값이 없으면 출고가에서 예약금을 뺀다."""
     for key in ("final_amount", "balance_amount"):
         if key in totals:
             return _coerce_amount(totals.get(key))
@@ -341,14 +329,14 @@ def _final_amount(totals: dict, shipping: int, deposit: int) -> int:
 
 
 def _footer_block(text: str, sd: dict) -> str:
-    """담당자 + 금액 푸터를 덧붙인다(PC 푸터와 동일 순서·조건).
+    """담당자와 금액을 덧붙인다. 줄의 차례와 조건은 주문 화면이 짓는 글과 같다.
 
     Args:
-        text: 헤더·품목까지 조립된 본문.
+        text: 품목까지 지은 글.
         sd: 주문 structured_data.
 
     Returns:
-        푸터가 덧붙은 본문.
+        끝까지 지은 글.
     """
     payment = dict_at(sd, "payment")
     totals = dict_at(sd, "totals")
@@ -357,7 +345,7 @@ def _footer_block(text: str, sd: dict) -> str:
     final_amount = _final_amount(totals, shipping, deposit)
 
     footer_start = len(text)
-    text = _append_line(text, "담당자", order_manager_label(sd))  # MULTI-MGR-01: 담당자 전체
+    text = _append_line(text, "담당자", order_manager_label(sd))  # 담당자가 여럿이면 모두 적는다
     if len(text) > footer_start:
         text += "\n"
     text = _append_money_line(text, "출고가", shipping)
@@ -373,30 +361,24 @@ def _footer_block(text: str, sd: dict) -> str:
 
 
 def _free_input_text(sd: dict) -> str:
-    """자유입력 원문을 읽는다(``payment.free_input`` / 구주문 ``payments`` 폴백)."""
-    # estimate_service 는 모델 계층을 끌고 오므로 함수 지역에서 import 한다
-    # (erp_display 가 같은 이유로 쓰는 패턴 — 모듈 로드 시 순환 import 방지).
-
+    """자유 입력으로 적은 글을 읽는다. 옛 주문은 ``payments`` 에 들어 있다."""
     return _extract_free_input_text(sd)
 
 
 def build_measure_push_text(sd: dict, *, load_date: Any = "") -> str:
-    """실측방 채널톡 PUSH 본문을 sd 로 조립한다(PC ``erpGenerateConversionText`` 서버 미러).
+    """실측방에 보낼 글을 짓는다.
 
-    초안(주문 등록 전) 발송도 **본문이 PC 와 완전히 같아야 한다**(사용자 결정 2026-09-02).
-    초안임을 알리는 머리말은 붙이지 않는다 — 실측방이 받는 글의 모양이 어디서 보냈느냐에
-    따라 달라지면 읽는 쪽이 두 벌을 익혀야 한다.
+    주문 화면이 짓는 글(``erpGenerateConversionText``)과 글자까지 같아야 한다. 쓰다 만 주문을 보낼 때도
+    그렇다고 따로 적지 않는다. 어디서 보냈는지에 따라 글이 다르면 받는 사람이 헷갈린다.
 
     Args:
-        sd: 주문 structured_data(초안이면 ``_draft_payload_to_structured`` 결과).
-        load_date: 협력사 지방주문의 상차일(``Order.shipping_scheduled_date`` — 지방 대시보드와
-            같은 칸, :func:`foms.services.orders.construction_type.partner_load_date`). sd 밖의
-            평면 컬럼이라 호출자가 넘긴다. 비면 ``상차일`` 줄을 뺀다.
+        sd: 주문 structured_data. 쓰다 만 주문이면 같은 모양으로 바꾼 것.
+        load_date: 협력사 지방 주문의 상차일. 주문 문서 밖의 칸(``Order.shipping_scheduled_date``)이라
+            부르는 쪽이 넘긴다. 비면 ``상차일`` 줄을 뺀다.
 
     Returns:
-        전송 본문. 빈 sd 라도 기본값 두 줄(``발주사 : 라홈``·``시공일 : 상담``)은 남는다 —
-        PC 변환 텍스트가 빈 폼에서 내는 결과와 같다(호출자는 "값 없음"을 이 본문이 아니라
-        일정·연락처 같은 자격 조건으로 판정해야 한다).
+        방에 보낼 글. 아무것도 적지 않은 주문이라도 발주사와 시공일 두 줄은 기본값으로 나온다. 그래서
+        보낼 만큼 적었는지는 부르는 쪽이 일정이나 연락처를 보고 따로 정해야 한다.
     """
     data = sd if isinstance(sd, dict) else {}
     text = _header_block(data, load_date)
@@ -406,10 +388,10 @@ def build_measure_push_text(sd: dict, *, load_date: Any = "") -> str:
 
 
 def slice_for_channel_push(text: str) -> str:
-    """영발 · 발주 PUSH 용으로 실측 전용 줄을 뺀다(PC ``erpSliceConversionTextForChannelPush`` 서버 미러).
+    """영발방과 발주방에 보낼 글에서 실측할 때만 쓰는 줄을 뺀다.
 
-    실측일 · 시간 · 실측/주소/연락처 특이사항은 시공에 필요 없는 실측용 정보다. 라홈시스템(★★) 표시는 맨 위에 남긴다.
-    실측방 PUSH 는 이 함수를 거치지 않는다.
+    실측일 · 시간과 실측 · 주소 · 연락처 특이사항은 시공하는 사람에게 필요 없다. ``★★`` 표시는 맨 위에 남긴다.
+    주문 화면의 ``erpSliceConversionTextForChannelPush`` 와 같은 규칙이고, 실측방에 보낼 때는 부르지 않는다.
     """
     raw = str(text or "").strip()
     if not raw:

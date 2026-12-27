@@ -15,34 +15,29 @@ __all__ = [
     "resolve_manager_room",
 ]
 
-# 사용자가 붙여 넣는 채널톡 방 주소. 예:
-# https://channel.works/haud/team-chat/groups/567922
+# 직원이 붙여 넣는 채널톡 방 주소에서 방 번호가 적힌 자리(…/team-chat/groups/000000).
 _GROUP_URL_RE = re.compile(r"/groups/(\d+)")
 _DIGITS_RE = re.compile(r"^\d+$")
 
-# 담당자 칸의 여러 이름 구분자(쉼표·빗금)와 이름 뒤 메모 괄호(``(1번)``·``(라운즈)``).
+# 담당자 칸에는 이름을 쉼표나 빗금으로 여럿 적고, 이름 뒤 괄호에 ``(1번)`` 같은 메모를 달기도 한다.
 _NAME_SPLIT_RE = re.compile(r"[,/]")
 _NAME_NOTE_RE = re.compile(r"\([^)]*\)")
 
 
 class ManagerRoomLookup:
-    """담당자 개인방 해석 결과.
+    """담당자 개인방을 찾은 결과.
 
-    속성:
-        group_id: 보낼 개인방 그룹 id. 없으면 ``None``.
-        manager_name: 판정에 쓴 담당자 이름(빈 담당자면 ``""``).
-        group_ids: 보낼 개인방 전부(담당자 여럿이면 여럿, 중복 없음). ``group_id`` 는
-            그 첫 번째다.
-        reason: 못 보내는 담당자가 있을 때의 사유 코드 —
-            ``dormant``(아무도 개인방을 등록하지 않음 = 기능 미사용) /
-            ``no_manager``(담당자 미입력) / ``no_user``(같은 이름 계정 없음) /
-            ``not_registered``(계정은 있으나 방 미등록) /
-            ``ambiguous``(같은 이름 계정들이 서로 다른 방을 가리킴) /
-            ``partial``(담당자 여럿 중 일부만 방을 찾음).
-            모두 찾았으면 ``None``.
-        message: 화면에 그대로 띄울 한글 안내(모두 찾았으면 ``None``).
-        missing_users: 계정을 못 찾은 담당자 이름들 — 도면팀이 담당자 칸만 고치면
-            풀리는 문제라 보내기 전에 확인받는 근거다.
+    Attributes:
+        group_id: 보낼 개인방 번호. 여럿이면 그 첫 번째이고, 없으면 ``None``.
+        group_ids: 보낼 개인방 모두. 담당자가 여럿이면 여럿이고, 같은 방은 한 번만 든다.
+        manager_name: 찾는 데 쓴 담당자 이름. 담당자가 비어 있으면 빈 글.
+        reason: 보내지 못하는 담당자가 있을 때의 까닭. 모두 찾았으면 ``None``.
+            ``dormant`` 는 개인방을 등록한 사람이 하나도 없어 이 기능을 쓰지 않는 것,
+            ``no_manager`` 는 담당자를 적지 않은 것, ``no_user`` 는 그 이름의 계정이 없는 것,
+            ``not_registered`` 는 계정은 있는데 방을 등록하지 않은 것, ``ambiguous`` 는 이름이 같은
+            계정들의 방이 서로 다른 것, ``partial`` 은 여럿 가운데 일부만 찾은 것이다.
+        message: 화면에 그대로 보여 줄 말. 모두 찾았거나 ``dormant`` 면 ``None``.
+        missing_users: 계정을 찾지 못한 담당자 이름들. 담당자 칸만 고치면 풀리는 일이라 보내기 전에 물어본다.
     """
 
     __slots__ = ("group_id", "group_ids", "manager_name", "reason", "message", "missing_users")
@@ -72,15 +67,16 @@ class ManagerRoomLookup:
 
 
 def normalize_channel_group_id(raw: Any) -> str:
-    """사용자 입력을 채널톡 그룹 id 숫자 문자열로 정규화한다.
+    """직원이 적은 값에서 채널톡 방 번호만 꺼낸다. 방 주소를 통째로 붙여 넣어도 된다.
 
-    방 주소를 통째로 붙여 넣는 편이 자연스러워서 URL 과 숫자를 모두 받는다.
+    Args:
+        raw: 방 번호나 방 주소. 비어 있어도 된다.
 
-    파라미터:
-        raw: 입력값. 숫자 문자열, 방 URL, ``None`` 중 무엇이든 받는다.
-    반환: 숫자만 남긴 그룹 id. 비었거나 해석할 수 없으면 빈 문자열.
-    예외:
-        ValueError: 형식은 맞으나 폐기된 그룹 id 일 때(등록을 막는다).
+    Returns:
+        숫자로만 된 방 번호. 비었거나 알아볼 수 없으면 빈 글.
+
+    Raises:
+        ValueError: 더는 글을 보내지 않기로 한 방이다.
     """
     text = str(raw or "").strip()
     if not text:
@@ -100,18 +96,19 @@ def normalize_channel_group_id(raw: Any) -> str:
 def resolve_manager_room(db, order: Any) -> ManagerRoomLookup:
     """주문 담당자의 개인 도면방을 찾는다.
 
-    파라미터:
-        db: 요청 스코프 세션.
-        order: 담당자 이름(``manager_name``)을 가진 주문.
-    반환: :class:`ManagerRoomLookup`. 못 찾은 사유는 화면 안내 문구까지 담는다.
+    Args:
+        db: 지금 요청의 세션.
+        order: 담당자가 적힌 주문.
+
+    Returns:
+        찾은 방, 또는 찾지 못한 까닭과 화면에 보여 줄 말.
     """
 
     manager_name = str(getattr(order, "manager_name", None) or "").strip()
     users = db.query(User).filter(User.name.isnot(None)).all()
 
-    # 아무도 개인방을 등록하지 않았으면 기능을 안 쓰는 상태다. 그때는 "미등록" 을
-    # 매번 알리지 않는다 — 공용 도면방만 보내던 예전 화면 그대로다. 한 명이라도
-    # 등록하는 순간 아래 사유 안내가 스스로 살아난다.
+    # 개인방을 등록한 사람이 하나도 없으면 이 기능을 쓰지 않는 것이다. 그때는 보낼 때마다
+    # '미등록'이라고 알리지 않는다. 한 사람이라도 등록하면 아래의 안내가 나온다.
     feature_in_use = any(str(u.channel_drawing_group_id or "").strip() for u in users)
     if not feature_in_use:
         return ManagerRoomLookup(None, manager_name, "dormant", None)
@@ -121,8 +118,8 @@ def resolve_manager_room(db, order: Any) -> ManagerRoomLookup:
             None, "", "no_manager", "주문에 담당자가 없어 담당자 개인방은 보내지 않았습니다."
         )
 
-    # MULTI-MGR-01: 뱃지로 여러 명을 저장한 주문은 ``manager_name`` 칸에 대표 1명만 있다.
-    # 명단(``parties.manager.names``)이 있으면 그 사람들 모두의 방을 찾는다.
+    # 담당자가 여럿인 주문도 ``manager_name`` 칸에는 대표 한 사람만 있다.
+    # 명단(``parties.manager.names``)이 있으면 그 사람들의 방을 모두 찾는다.
     listed = _listed_manager_names(order, manager_name)
     if len(listed) > 1:
         return _resolve_several(users, listed, MANAGER_NAMES_SEPARATOR.join(listed))
@@ -135,7 +132,7 @@ def resolve_manager_room(db, order: Any) -> ManagerRoomLookup:
 
 
 def _listed_manager_names(order: Any, manager_name: str) -> list[str]:
-    """새 저장 꼴(``parties.manager.names``)의 담당자 명단. 명단이 없으면 빈 목록."""
+    """주문 문서에 적힌 담당자 명단(``parties.manager.names``). 명단이 없으면 빈 목록."""
     sd = getattr(order, "structured_data", None)
     parties = sd.get("parties") if isinstance(sd, dict) else None
     manager = parties.get("manager") if isinstance(parties, dict) else None
@@ -145,7 +142,7 @@ def _listed_manager_names(order: Any, manager_name: str) -> list[str]:
 
 
 def _split_manager_names(manager_name: str) -> list[str]:
-    """담당자 칸을 사람 이름 목록으로 나눈다 — 괄호 메모를 지우고 쉼표·빗금으로 자른다."""
+    """담당자 칸을 사람 이름으로 나눈다. 괄호에 적은 메모를 지우고 쉼표와 빗금에서 자른다."""
     names: list[str] = []
     for part in _NAME_SPLIT_RE.split(_NAME_NOTE_RE.sub("", manager_name)):
         name = part.strip()
@@ -155,7 +152,7 @@ def _split_manager_names(manager_name: str) -> list[str]:
 
 
 def _room_of(users: list, name: str) -> tuple[str | None, str | None]:
-    """이름 하나의 개인방을 찾는다. 반환 ``(group_id, 실패 사유)`` — 둘 중 하나만 채워진다."""
+    """이름 하나의 개인방을 찾는다. ``(방 번호, 찾지 못한 까닭)`` 을 주고, 둘 가운데 하나만 채운다."""
     candidates = [user for user in users if str(user.name or "").strip() == name]
     if not candidates:
         return None, "no_user"
@@ -167,13 +164,13 @@ def _room_of(users: list, name: str) -> tuple[str | None, str | None]:
     if not registered:
         return None, "not_registered"
     if len(registered) > 1:
-        # 겸직이면 같은 방을 가리킨다. 서로 다르면 어느 쪽인지 우리가 정할 일이 아니다.
+        # 한 사람이 계정을 여럿 쓰면 방이 같다. 방이 다르면 다른 사람일 수 있어 아무 데로도 보내지 않는다.
         return None, "ambiguous"
     return registered.pop(), None
 
 
 def _resolve_single(users: list, name: str, manager_name: str) -> ManagerRoomLookup:
-    """담당자 한 명 — 사유별 안내 문구를 그대로 돌려준다."""
+    """담당자가 한 사람일 때 그 사람의 방을 찾는다. 찾지 못하면 까닭마다 다른 말을 준다."""
     group_id, reason = _room_of(users, name)
     if group_id:
         return ManagerRoomLookup(group_id, manager_name)
@@ -211,7 +208,7 @@ _SEVERAL_REASON_TEXT = {
 
 
 def _resolve_several(users: list, names: list[str], manager_name: str) -> ManagerRoomLookup:
-    """담당자 여럿 — 찾은 사람 방은 모두 보내고, 못 찾은 사람은 이름별로 알린다."""
+    """담당자가 여럿일 때 찾은 방을 모두 모으고, 찾지 못한 사람은 이름마다 까닭을 적는다."""
     group_ids: list[str] = []
     failures: list[tuple[str, str]] = []
     for name in names:

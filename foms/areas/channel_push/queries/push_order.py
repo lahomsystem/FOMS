@@ -7,12 +7,22 @@ from typing import Any
 from foms.services.drawing_confirm_cleanup import exclude_superseded_drawing_rows
 from models import Order, OrderAttachment
 
-__all__ = ["active_order", "attachments_to_choose"]
+__all__ = ["active_order", "attachments_of", "attachments_to_choose"]
 
 
 def active_order(db: Any, order_id: int) -> Order | None:
     """지우지 않은 주문. 없으면 None."""
     return db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
+
+
+def attachments_of(db, order_id: int, category: str) -> list[OrderAttachment]:
+    """그 주문의 첨부 가운데 한 갈래(``as`` · ``drawing`` …)를 올린 차례대로 읽는다."""
+    return (
+        db.query(OrderAttachment)
+        .filter(OrderAttachment.order_id == order_id, OrderAttachment.category == category)
+        .order_by(OrderAttachment.id.asc())
+        .all()
+    )
 
 
 def attachments_to_choose(db: Any, order_id: int, category: str, saved: dict[str, Any]) -> list[OrderAttachment]:

@@ -15,7 +15,7 @@ __all__ = [
 
 
 def _attachment_id(attachment: Any) -> int:
-    """첨부 id 를 int 로 읽는다(없거나 비정상이면 0)."""
+    """첨부 번호. 없거나 숫자가 아니면 0."""
     try:
         return int(getattr(attachment, "id", 0) or 0)
     except (TypeError, ValueError):
@@ -23,16 +23,15 @@ def _attachment_id(attachment: Any) -> int:
 
 
 def last_pushed_max_attachment_id(prev_push: Any) -> int:
-    """직전 AS PUSH 에 실린 첨부 id 최대값. 이력이 없으면 0.
+    """지난번에 AS 방으로 보낸 첨부 번호 가운데 가장 큰 것.
 
-    ``max_attachment_id`` 가 정본이고, 그 값이 없는 구이력에서는 ``attachment_ids`` 로
-    폴백한다(둘 다 AS-FRESH-01 T9 부터 기록된다).
+    ``max_attachment_id`` 를 먼저 보고, 없으면 ``attachment_ids`` 에서 가장 큰 것을 찾는다.
 
     Args:
-        prev_push: ``structured_data['channeltalk_push_as']`` (dict 가 아니면 무시).
+        prev_push: 지난번에 보낸 기록(``structured_data['channeltalk_push_as']``).
 
     Returns:
-        첨부 id 최대값(없으면 0).
+        가장 큰 첨부 번호. 보낸 기록이 없으면 0.
     """
     if not isinstance(prev_push, dict):
         return 0
@@ -48,7 +47,7 @@ def last_pushed_max_attachment_id(prev_push: Any) -> int:
 
 
 def _round_by_log_id(sd: Any) -> dict[str, int]:
-    """as_log 항목 id → 소속 회차. 삭제 항목은 제외하고, round 없는 구항목은 1회차."""
+    """AS 기록 번호마다 몇 회차인지 적은 표. 지운 기록은 빼고, 회차가 없는 옛 기록은 1회차로 본다."""
     entries = ((sd or {}).get("shipment") or {}).get("as_log")
     out: dict[str, int] = {}
     if not isinstance(entries, list):
@@ -71,17 +70,19 @@ def select_as_push_attachments(
     *,
     limit: int = MAX_MANUAL_ATTACHMENTS,
 ) -> list[Any]:
-    """AS PUSH 로 보낼 첨부를 고른다(모듈 docstring 의 3단 규칙).
+    """AS 방으로 보낼 첨부를 고른다.
+
+    이번 회차의 기록에 붙은 것을 고른다. 하나도 없으면 지난번에 보낸 뒤로 올린 것을 고르고,
+    그것도 없으면 모두 고른다.
 
     Args:
         sd: 주문 structured_data.
-        attachments: 그 주문의 ``category='as'`` 첨부(순서 무관).
-        prev_push: ``structured_data['channeltalk_push_as']`` 직전 이력.
-        limit: 전송 상한(기본 = 채널톡 수동 push 정책 상한).
+        attachments: 그 주문의 AS 첨부. 차례는 아무래도 좋다.
+        prev_push: 지난번에 보낸 기록(``structured_data['channeltalk_push_as']``).
+        limit: 몇 개까지 고를지.
 
     Returns:
-        선정된 첨부를 **sort_order 오름차순**(NULL 은 id 폴백)으로. 상한 초과 시
-        남는 쪽은 **시퀀스 끝**(큰 sort_order / 큰 id)이다.
+        화면에 늘어놓은 차례대로다. ``limit`` 을 넘으면 뒤쪽 것을 남긴다.
     """
     items = [a for a in attachments if getattr(a, "storage_key", None)]
     if not items:
@@ -99,7 +100,6 @@ def select_as_push_attachments(
     if not picked:
         picked = list(items)
 
-    # 시퀀스 끝(큰 sort_order / 큰 id)을 남긴 뒤 정방향으로 되돌린다 — 절단이
-    # 방금 올린/맨 뒤 사진을 버리지 않게(AS-FRESH-01). explicit ids 경로는 이 함수를 안 탄다.
+    # 뒤쪽부터 세어 남기고 차례를 되돌린다. 앞에서부터 세면 방금 올린 사진이 잘려 나간다.
     picked.sort(key=attachment_sort_key, reverse=True)
     return sorted(picked[: max(0, limit)], key=attachment_sort_key)

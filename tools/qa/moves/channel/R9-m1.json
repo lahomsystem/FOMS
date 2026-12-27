@@ -113,13 +113,18 @@
     "foms/api/channel/channel_integration.py:api_channel_push_preview"
    ]
   },
-  "foms/areas/channel_push/routes/quote_image.py": {
-   "about": "견적 그림을 방으로 보내는 주소.",
+  "foms/areas/channel_push/service/quote_image.py": {
+   "about": "견적 그림을 견적서 방으로 보낸다.",
    "from": [
     "foms/api/channel/channel_integration.py:_ESTIMATE_PUSH_HISTORY_KEY",
     "foms/api/channel/channel_integration.py:_MAX_ESTIMATE_IMAGE_BYTES",
     "foms/api/channel/channel_integration.py:_PNG_MAGIC",
-    "foms/api/channel/channel_integration.py:_safe_delete_estimate_upload",
+    "foms/api/channel/channel_integration.py:_safe_delete_estimate_upload"
+   ]
+  },
+  "foms/areas/channel_push/routes/quote_image.py": {
+   "about": "견적 그림을 방으로 보내는 주소.",
+   "from": [
     "foms/api/channel/channel_integration.py:api_channel_push_estimate"
    ]
   },

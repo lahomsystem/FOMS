@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import html
 import logging
-import os
 from typing import Any, Dict, List
 
+from foms.core.settings import env_text
 from foms.platform.base_url import get_base_url
 
 logger = logging.getLogger("foms.services.channel_policy")
@@ -23,19 +23,19 @@ DEDUPE_WINDOWS = {
     "manual": 0,
 }
 
-# Group 554075 was explicitly retired from outbound FOMS push on 2026-07-06.
+# 더는 글을 보내지 않기로 한 방.
 RETIRED_CHANNEL_GROUP_IDS = frozenset({"554075"})
 
-# ChannelTalk 1메시지당 최대 첨부 수. 채널톡이 10→20으로 상향(2026-06).
+# 채널톡 메시지 하나에 붙일 수 있는 파일 수.
 MAX_MANUAL_ATTACHMENTS = 20
 
 
 class ChannelGroupBlockedError(RuntimeError):
-    """채널톡 방으로 보낼 수 없을 때의 공통 부모(닫은 방 · 방 번호 미설정). 부르는 쪽은 '안 보냄 + 기록'으로 받는다."""
+    """채널톡 방으로 보낼 수 없다. 닫은 방이거나 방 번호를 정해 두지 않았다. 부르는 쪽은 보내지 않고 기록만 남긴다."""
 
 
 class ChannelGroupRetiredError(ChannelGroupBlockedError):
-    """Raised when a ChannelTalk push targets a retired team-chat group."""
+    """보내려는 방이 닫은 방이다."""
 
     def __init__(self, group_id: str) -> None:
         self.group_id = group_id
@@ -43,7 +43,7 @@ class ChannelGroupRetiredError(ChannelGroupBlockedError):
 
 
 class ChannelGroupUnconfiguredError(ChannelGroupBlockedError):
-    """방 번호 환경변수가 없거나 비어 있다. 코드에 기본 방 번호를 두지 않는다(서비스마다 env 가 다르다)."""
+    """방 번호를 적은 환경변수가 없거나 비어 있다. 서버마다 방이 달라서 코드에는 방 번호를 적어 두지 않는다."""
 
     def __init__(self, env_name: str) -> None:
         self.env_name = env_name
@@ -52,20 +52,24 @@ class ChannelGroupUnconfiguredError(ChannelGroupBlockedError):
 
 
 def _group_from_env(env_name: str) -> str:
-    """방 번호 환경변수를 읽는다. 없거나 비어 있으면 :class:`ChannelGroupUnconfiguredError`."""
-    value = (os.environ.get(env_name) or "").strip()
+    """환경변수에 적어 둔 방 번호를 읽는다.
+
+    Raises:
+        ChannelGroupUnconfiguredError: 없거나 비어 있다.
+    """
+    value = env_text(env_name)
     if not value:
         raise ChannelGroupUnconfiguredError(env_name)
     return value
 
 
 def is_retired_channel_group_id(group_id: Any) -> bool:
-    """Return whether outbound push to ``group_id`` has been retired."""
+    """더는 글을 보내지 않기로 한 방인지 본다."""
     return str(group_id or "").strip() in RETIRED_CHANNEL_GROUP_IDS
 
 
 def _build_order_detail_link(order_id: Any) -> str | None:
-    """주문 보기 주소. 서버 주소(FOMS_BASE_URL)가 없으면 ``None`` — 링크 줄을 빼고 보낸다."""
+    """주문 보기 주소를 만든다. 서버 주소(FOMS_BASE_URL)를 모르면 ``None`` 이고, 부르는 쪽은 링크 줄을 뺀다."""
     erp_url = get_base_url()
     if not erp_url:
         logger.warning("[채널톡] FOMS_BASE_URL 없음 — 주문 보기 링크를 뺀다 order=%s", order_id)
@@ -77,28 +81,24 @@ def _build_order_detail_link(order_id: Any) -> str | None:
         return fallback
 
 
-# ChannelTalk가 빈/공백-only block value를 렌더 시 collapse(HTML 공백 접힘)하므로,
-# 섹션 구분용 빈 줄은 non-breaking space로 보내야 실제 빈 줄로 그려진다.
+# 채널톡은 비었거나 빈칸뿐인 줄을 그리지 않는다. 줄을 띄우려면 접히지 않는 빈칸(nbsp)을 보내야 한다.
 _BLANK_LINE_VALUE = "\u00a0"
 
 
 def _text_block(value: str) -> dict[str, str]:
-    """ChannelTalk text blocks are plain text; do not HTML-escape body content."""
+    """채널톡 글 한 줄. 채널톡이 글자 그대로 보여 주므로 ``&lt;`` 같은 꼴로 바꾸지 않는다."""
     return {"type": "text", "value": value}
 
 
 def _manual_push_body_lines(user_message: str, change_note: str | None = None) -> list[str]:
-    """Build the single-line list for a manual push (resend header + conversion body).
-
-    Each element is one visual line. Multi-line inputs (note/body) are pre-split so the
-    caller can map one line to one ChannelTalk block.
+    """보낼 글을 줄 단위로 나눈다. 다시 보내는 글이면 맨 위에 바뀐 내용을 붙인다.
 
     Args:
-        user_message: ERP conversion text (고객명 ~).
-        change_note: Re-push note; when set, prepends ``[수정]`` and the note lines.
+        user_message: 보낼 글.
+        change_note: 무엇이 바뀌었는지 적은 글. 있으면 ``[수정]`` 줄 아래에 붙인다.
 
     Returns:
-        Flat line list consumed by ``_paragraph_blocks``.
+        한 줄에 하나씩 든 목록.
     """
     text = str(user_message or "").strip()
     note = str(change_note or "").strip()
@@ -106,8 +106,7 @@ def _manual_push_body_lines(user_message: str, change_note: str | None = None) -
     if note:
         lines.append("[수정]")
         lines.extend(note.splitlines())
-        # Blank line: separates the [수정] header from the body — a paragraph break for the
-        # plainText fallback and a real empty line in the block builder (rendered via nbsp).
+        # 바뀐 내용과 본문 사이를 한 줄 띄운다.
         lines.append("")
     if text:
         lines.extend(text.splitlines())
@@ -115,23 +114,20 @@ def _manual_push_body_lines(user_message: str, change_note: str | None = None) -
 
 
 def _neutralize_markup(line: str) -> str:
+    """꺾쇠를 모양이 비슷한 전각 글자로 바꾼다.
+
+    채널톡은 줄의 글을 태그로 읽는다. ``W<1500`` 처럼 꺾쇠가 그대로 있으면 422 로 메시지 전체를 거절한다.
+    ``&lt;`` 로 바꾸면 제대로 보이는지 확인되지 않았고, ``&`` 는 그대로 보내도 된다.
+    """
     return line.replace("<", "＜").replace(">", "＞")
 
 
 def _paragraph_blocks(lines: List[str]) -> list[dict[str, str]]:
-    """Map each line to its own ChannelTalk text block, preserving blank lines.
+    """한 줄을 채널톡 글 덩어리 하나로 바꾼다.
 
-    ChannelTalk renders every block on its own line but interprets the block ``value`` as
-    HTML, so a raw ``\\n`` inside a single block collapses (HTML whitespace folding) instead
-    of breaking. Line breaks must therefore be structural: one block per line.
-
-    Blank lines (섹션 구분용 줄 띄움) would vanish for the same reason — an empty or
-    whitespace-only value renders as zero-height HTML. They are emitted as a non-breaking
-    space so ChannelTalk draws a real empty line, reproducing the ERP conversion text 그대로.
+    채널톡은 덩어리 안의 줄 바꿈을 빈칸으로 접는다. 그래서 줄마다 덩어리를 따로 만들고,
+    빈 줄은 접히지 않는 빈칸으로 바꿔 띄어 놓은 모양을 지킨다.
     """
-    # ChannelTalk parses block values as markup: a bare "<" (e.g. "W<1500") makes the whole
-    # push fail with 422 "block value not parsable". Swap angle brackets for fullwidth look-alikes
-    # (entities like &lt; are not proven to render; raw "&" already works and is kept).
     return [
         _text_block(_neutralize_markup(line) if line.strip() else _BLANK_LINE_VALUE)
         for line in lines
@@ -139,7 +135,11 @@ def _paragraph_blocks(lines: List[str]) -> list[dict[str, str]]:
 
 
 def build_message_blocks(event_type: str, data: Dict[str, Any]) -> list[dict[str, str]]:
-    """Render ChannelTalk rich blocks for manual ERP push."""
+    """방에 보일 글을 채널톡 덩어리로 만든다. 서버 주소를 알면 맨 아래에 주문 보기 링크를 붙인다.
+
+    Raises:
+        ValueError: ``event_type`` 이 ``manual`` 이 아니다.
+    """
     if event_type != "manual":
         raise ValueError(f"Unsupported ChannelTalk event_type for blocks: {event_type}")
 
@@ -160,30 +160,20 @@ def build_message_blocks(event_type: str, data: Dict[str, Any]) -> list[dict[str
 
 
 def get_routing_group_id(event_type: str, order_info: Dict[str, Any] = None) -> str:
-    """Return the ChannelTalk group id for a manual ERP push.
+    """보내기 종류(``push_kind``)에 맞는 방 번호를 준다.
 
-    Routing branches on ``push_kind``:
-        - ``drawing`` (발주 PUSH): 도면 그룹(``CHANNEL_GROUP_DRAWING``).
-        - ``estimate`` (견적서 PUSH): 견적서 그룹(``CHANNEL_GROUP_ESTIMATE``).
-        - ``as`` (AS PUSH): AS 그룹(``CHANNEL_GROUP_AS``).
-        - ``measure_room`` (실측 PUSH): 실측 그룹(``CHANNEL_GROUP_MEASURE_ROOM``).
-        - ``drawing_room`` (도면방 PUSH): 도면방 그룹(``CHANNEL_GROUP_DRAWING_ROOM``).
-        - ``urgent_measure`` (당일 실측 긴급 자동 알림): 긴급방(``CHANNEL_GROUP_URGENT_MEASURE``,
-          없거나 비면 빈 문자열 = 채널톡 길 끔).
-        - 그 외(영발 PUSH, 기본): 영발 그룹(``CHANNEL_GROUP_MEASUREMENT``).
+    방 번호는 환경변수에서만 읽는다. 모르는 종류거나 종류를 적지 않았으면 영발방이다.
 
     Args:
-        event_type: 항상 ``manual``.
-        order_info: ``push_kind`` 키를 포함할 수 있는 dispatch payload.
+        event_type: 늘 ``manual`` 이다.
+        order_info: 보낼 내용. ``push_kind`` 만 본다.
 
     Returns:
-        ChannelTalk 그룹 id 문자열.
-
-    각 방 번호는 환경변수에서만 읽는다(코드에 기본값 없음).
+        방 번호. 긴급방(``urgent_measure``)은 정해 두지 않았으면 빈 글이다.
 
     Raises:
-        ChannelGroupUnconfiguredError: 방 번호 환경변수가 없거나 비었다(긴급방 제외).
-        ChannelGroupRetiredError: resolved group id is explicitly retired.
+        ChannelGroupUnconfiguredError: 긴급방이 아닌데 방 번호를 정해 두지 않았다.
+        ChannelGroupRetiredError: 닫은 방이다.
     """
     _ = event_type
     push_kind = (order_info or {}).get("push_kind", "measurement")
@@ -198,8 +188,8 @@ def get_routing_group_id(event_type: str, order_info: Dict[str, Any] = None) -> 
     elif push_kind == "drawing_room":
         group_id = _group_from_env("CHANNEL_GROUP_DRAWING_ROOM")
     elif push_kind == "urgent_measure":
-        # 긴급방만 '비워 두면 채널톡 길 끔'(부르는 쪽이 빈 값을 보고 건너뜀)이라 오류 대신 빈 문자열을 돌려준다.
-        group_id = (os.environ.get("CHANNEL_GROUP_URGENT_MEASURE") or "").strip()
+        # 긴급방은 비워 두면 채널톡으로 보내지 않겠다는 뜻이다. 부르는 쪽이 빈 글을 보고 건너뛴다.
+        group_id = env_text("CHANNEL_GROUP_URGENT_MEASURE")
     else:
         group_id = _group_from_env("CHANNEL_GROUP_MEASUREMENT")
 
@@ -209,7 +199,13 @@ def get_routing_group_id(event_type: str, order_info: Dict[str, Any] = None) -> 
 
 
 def build_message_template(event_type: str, data: Dict[str, Any]) -> str:
-    """Render plain-text body for manual ERP push."""
+    """같은 글을 덩어리로 나누지 않고 글자로만 만든다.
+
+    빈 줄이 여러 번 이어져도 하나로 줄이고, 서버 주소를 알면 맨 아래에 주문 주소를 붙인다.
+
+    Raises:
+        ValueError: ``event_type`` 이 ``manual`` 이 아니다.
+    """
     if event_type != "manual":
         raise ValueError(f"Unsupported ChannelTalk event_type for template: {event_type}")
 
@@ -235,5 +231,5 @@ def build_message_template(event_type: str, data: Dict[str, Any]) -> str:
 
 
 def apply_attachment_policy(files: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Apply a simple attachment cap for manual push."""
+    """채널톡이 받는 개수까지만 파일을 남긴다."""
     return files[:MAX_MANUAL_ATTACHMENTS]

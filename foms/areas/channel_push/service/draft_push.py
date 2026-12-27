@@ -20,33 +20,32 @@ from foms.core.files import get_storage
 logger = logging.getLogger("foms.services.channel_draft_push")
 __all__ = ["collect_draft_measure_files", "push_measure_room_for_draft"]
 
-#: 실측방 라우팅 키(PC ``_PUSH_KIND_CONFIG['measure_room']`` 과 같은 값).
+#: 실측방을 가리키는 이름. 주문 화면의 보내기(``_PUSH_KIND_CONFIG``)와 같은 이름이다.
 PUSH_KIND_MEASURE_ROOM = "measure_room"
 
-#: 채널톡 dto.files 의 MIME. PC 경로(``channel_integration``)도 이 표와 :func:`_infer_mime` 을 가져다 쓴다
-#: (스토리지의 ``_get_content_type`` 은 문서 확장자까지 다루고 기본값이
-#: ``application/octet-stream`` 이라 이미지/동영상 전용인 이 경로에는 맞지 않는다).
+#: 확장자마다 채널톡에 알려 줄 파일 종류. 주문 화면의 보내기도 이 표를 쓴다. 파일 보관함의 표는 모르는 확장자를
+#: ``application/octet-stream`` 으로 답해서, 사진과 동영상만 보내는 여기에는 맞지 않는다.
 _MIME_MAP = {
     "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",
     "gif": "image/gif", "webp": "image/webp",
     "mp4": "video/mp4", "mov": "video/quicktime", "avi": "video/avi",
     "mkv": "video/x-matroska", "webm": "video/webm",
-    "pdf": "application/pdf",  # 도면팀이 올린 AS 도면(as_drawing_files)
+    "pdf": "application/pdf",  # 도면팀이 올린 AS 도면
 }
 
-#: 서명 URL 유효기간(초). PC 수동 푸쉬와 같은 값.
+#: 파일 주소가 살아 있는 시간(초). 주문 화면의 보내기와 같다.
 _SIGNED_URL_TTL_SECONDS = 3600
 
 
 def _infer_mime(filename: str, file_type: str) -> str:
-    """첨부 MIME 추론(PC ``channel_integration`` 도 이 함수를 쓴다).
+    """파일 이름의 확장자로 채널톡에 알려 줄 파일 종류를 정한다.
 
     Args:
-        filename: 확장자를 포함한 파일명.
+        filename: 확장자까지 적힌 파일 이름.
         file_type: ``image`` 또는 ``video``.
 
     Returns:
-        MIME 문자열. 확장자를 모르면 종류 기본값.
+        ``image/jpeg`` 같은 글. 모르는 확장자면 동영상은 ``video/mp4``, 나머지는 ``image/jpeg``.
     """
     if filename and "." in filename:
         ext = filename.rsplit(".", 1)[-1].lower()
@@ -56,14 +55,13 @@ def _infer_mime(filename: str, file_type: str) -> str:
 
 
 def _draft_items(payload: dict[str, Any] | None) -> list[dict[str, Any]]:
-    """draft_v1 봉투 또는 그 ``data`` 객체에서 품목 목록을 꺼낸다.
+    """쓰다 만 주문에서 품목 목록을 꺼낸다.
 
-    호출부가 ``OrderDraft.payload``(봉투)를 넘기든 이미 벗긴 ``data`` 를 넘기든 같은
-    결과를 내야 한다 — 초안 sd 변환기(``_draft_payload_to_structured``)는 ``data`` 를
-    받고, 라우트가 들고 있는 행 값은 봉투이기 때문이다.
+    저장된 값(``{schema_version, step, data}``)을 통째로 넘기는 곳도 있고 그 안의 ``data`` 만
+    넘기는 곳도 있어서 둘 다 받는다.
 
     Args:
-        payload: draft_v1 봉투(``{schema_version, step, data}``) 또는 그 ``data``.
+        payload: 쓰다 만 주문의 저장된 값, 또는 그 안의 ``data``.
 
     Returns:
         dict 인 품목만 남긴 목록. 모양이 다르면 빈 목록.
@@ -78,20 +76,17 @@ def _draft_items(payload: dict[str, Any] | None) -> list[dict[str, Any]]:
 
 
 def collect_draft_measure_files(payload: dict[str, Any] | None) -> list[dict[str, str]]:
-    """초안 첨부(``tmp_key``)를 채널톡 전송용 서명 URL 목록으로 만든다.
+    """쓰다 만 주문에 올려 둔 사진과 동영상을 채널톡이 받아 갈 수 있는 주소로 바꾼다.
 
-    승격 경로(``order_draft_attachments.promote_draft_attachments``)와 **같은 판정**을
-    쓴다: ``tmp_key``·``filename`` 이 모두 있고, 스토리지에 실제 객체가 있으며
-    (``storage.object_exists``), 확장자가 이미지/동영상인 것만 보낸다. 그 함수는 이
-    작업의 수정 금지 범위라 판정을 추출하지 않고 여기서 최소로 재현한다 — 두 경로가
-    갈리면 "PUSH 로는 갔는데 등록 후 첨부에는 없는" 파일이 생긴다.
+    이름과 자리가 적혀 있고, 보관함에 파일이 정말 있고, 사진이나 동영상인 것만 고른다.
+    주문을 등록할 때 첨부로 옮기는 ``promote_draft_attachments`` 와 고르는 기준이 같아야 한다.
+    다르면 방에는 갔는데 등록한 주문에는 없는 파일이 생긴다.
 
     Args:
-        payload: draft_v1 봉투 또는 그 ``data`` 객체.
+        payload: 쓰다 만 주문의 저장된 값, 또는 그 안의 ``data``.
 
     Returns:
-        ``[{'filename', 'url', 'type'}]`` — 품목 순서 그대로, 최대
-        :data:`~foms.services.channel_policy.MAX_MANUAL_ATTACHMENTS` 개.
+        ``[{'filename', 'url', 'type'}]``. 품목 차례 그대로이고 ``MAX_MANUAL_ATTACHMENTS`` 개까지다.
     """
     storage = get_storage()
     files: list[dict[str, str]] = []
@@ -122,11 +117,11 @@ def collect_draft_measure_files(payload: dict[str, Any] | None) -> list[dict[str
 
 
 def _resolve_group_id() -> tuple[str | None, str | None]:
-    """실측방 그룹 id 를 결정한다(PC 수동 푸쉬와 같은 라우팅·같은 실패 분기).
+    """실측방 번호를 찾는다. 주문 화면의 보내기와 같은 방을 고른다.
 
     Returns:
-        ``(group_id, error)`` — 성공이면 error 가 None.
-        ``group_retired`` 는 삭제된 방(PC 는 410), ``group_missing`` 은 환경변수 미설정.
+        ``(방 번호, 까닭)``. 찾았으면 까닭이 None 이다. 닫은 방이면 ``group_retired``,
+        방 번호를 정해 두지 않았으면 ``group_missing``.
     """
     try:
         group_id = get_routing_group_id("manual", {"push_kind": PUSH_KIND_MEASURE_ROOM})
@@ -142,10 +137,10 @@ def _resolve_group_id() -> tuple[str | None, str | None]:
 
 
 def _draft_dto_files(files: list[dict[str, str]] | None) -> list[dict[str, str]]:
-    """서명 URL 목록을 채널톡 ``dto.files`` 모양으로 바꾼다(상한 20장).
+    """파일 목록을 채널톡이 받는 모양으로 바꾼다. ``MAX_MANUAL_ATTACHMENTS`` 개까지만 남긴다.
 
     Args:
-        files: :func:`collect_draft_measure_files` 결과.
+        files: :func:`collect_draft_measure_files` 가 준 목록.
 
     Returns:
         ``[{'fileName', 'url', 'mime'}]``.
@@ -163,44 +158,20 @@ def _draft_dto_files(files: list[dict[str, str]] | None) -> list[dict[str, str]]
     return dto[:MAX_MANUAL_ATTACHMENTS]
 
 
-def push_measure_room_for_draft(
-    *,
-    sd: dict,
-    files: list[dict[str, str]],
-    user_id: int | None,
-    user_name: str | None = None,
-    change_note: str | None = None,
-    load_date: str = "",
-) -> dict[str, Any]:
-    """실측방 그룹으로 초안 본문 + 첨부를 전송한다.
+def _not_sent(error: str, group_id: str | None = None) -> dict[str, Any]:
+    """보내지 못했을 때의 답."""
+    return {"sent": False, "error": error, "files_count": 0, "message_id": None, "group_id": group_id}
 
-    Args:
-        sd: 초안 payload 를 변환한 structured_data(본문 조립 SSOT).
-        files: :func:`collect_draft_measure_files` 결과.
-        user_id: 발송자 user id(로그·추적용).
-        user_name: 발송자 표시명 — 채널톡 botName(``FOMS{이름}``)에 쓴다. PC 경로가
-            ``pushed_by_name`` 으로 넘기는 값과 같다.
-        change_note: 재전송 변경 메모. 있으면 PC 와 같이 ``[수정]`` 머리말로 붙는다.
-        load_date: 협력사 지방주문의 상차일(``YYYY-MM-DD``). 비면 ``상차일`` 줄을 뺀다.
+
+def _send(
+    group_id: str, lines: list[str], dto_files: list[dict[str, str]], user_id: int | None, user_name: str | None,
+) -> tuple[dict[str, Any], str | None]:
+    """채널톡으로 보낸다.
 
     Returns:
-        ``{'sent', 'error', 'files_count', 'message_id', 'group_id'}``. 실패는 예외 대신
-        오류 코드로 분류한다(``not_configured``·``group_retired``·``group_missing``·
-        ``send_failed``·``not_sent``).
+        ``(채널톡의 답, 까닭)``. 보냈으면 까닭이 None 이다. 오류가 났으면 ``send_failed``,
+        오류 없이 보내지 않았다고 답했으면 ``not_sent``.
     """
-    if not is_configured():
-        return {"sent": False, "error": "not_configured", "files_count": 0,
-                "message_id": None, "group_id": None}
-
-    group_id, group_error = _resolve_group_id()
-    if group_error is not None:
-        return {"sent": False, "error": group_error, "files_count": 0,
-                "message_id": None, "group_id": None}
-
-    text = build_measure_push_text(sd, load_date=load_date)
-    lines = _manual_push_body_lines(text, (change_note or "").strip() or None)
-    dto_files = _draft_dto_files(files)
-
     try:
         result = send_group_message(
             group_id=group_id,
@@ -210,29 +181,57 @@ def push_measure_room_for_draft(
             bot_name=build_channel_bot_name(user_name),
             raise_on_error=True,
         )
-    except Exception as exc:  # 벤더 예외는 삼키지 않고 코드로 분류해 호출자에게 넘긴다
-        logger.error(
-            "초안 실측 PUSH 실패 (user_id=%s, group_id=%s): %s", user_id, group_id, exc,
-            exc_info=True,
-        )
-        return {"sent": False, "error": "send_failed", "files_count": 0,
-                "message_id": None, "group_id": group_id}
-
+    except Exception as exc:  # noqa: BLE001 — 무엇 때문에 실패했든 예외를 내지 않고 까닭으로 바꿔 돌려준다
+        logger.error("초안 실측 PUSH 실패 (user_id=%s, group_id=%s): %s", user_id, group_id, exc, exc_info=True)
+        return {}, "send_failed"
     if not (isinstance(result, dict) and result.get("success")):
-        # 채널톡이 예외 없이 "안 보냈다"를 돌려주는 경로(CH-LATENT-01). 성공으로 읽으면
-        # 보낸 적 없는 발송 이력이 남는다.
+        # 채널톡이 예외 없이 '안 보냈다'고 답할 때가 있다. 보낸 것으로 치면 보낸 적 없는 기록이 남는다.
         logger.error("초안 실측 PUSH 미전송 (group_id=%s, result=%s)", group_id, result)
-        return {"sent": False, "error": "not_sent", "files_count": 0,
-                "message_id": None, "group_id": group_id}
+        return {}, "not_sent"
+    return result, None
 
+
+def push_measure_room_for_draft(
+    *,
+    sd: dict,
+    files: list[dict[str, str]],
+    user_id: int | None,
+    user_name: str | None = None,
+    change_note: str | None = None,
+    load_date: str = "",
+) -> dict[str, Any]:
+    """쓰다 만 주문의 글과 파일을 실측방으로 보낸다.
+
+    Args:
+        sd: 쓰다 만 주문을 주문 문서 모양으로 바꾼 것. 글은 이것으로 짓는다.
+        files: :func:`collect_draft_measure_files` 가 준 목록.
+        user_id: 보낸 직원의 번호. 로그에만 적는다.
+        user_name: 보낸 직원의 이름. 채널톡에 ``FOMS{이름}`` 으로 보인다.
+        change_note: 다시 보낼 때 무엇이 바뀌었는지 적은 글. 있으면 맨 위에 ``[수정]`` 과 함께 붙는다.
+        load_date: 협력사 지방 주문의 상차일(``YYYY-MM-DD``). 비면 ``상차일`` 줄을 뺀다.
+
+    Returns:
+        ``{'sent', 'error', 'files_count', 'message_id', 'group_id'}``. 실패해도 예외를 내지 않고 ``error`` 에
+        ``not_configured`` · ``group_retired`` · ``group_missing`` · ``send_failed`` · ``not_sent`` 가운데 하나를 적는다.
+    """
+    if not is_configured():
+        return _not_sent("not_configured")
+
+    group_id, group_error = _resolve_group_id()
+    if group_error is not None:
+        return _not_sent(group_error)
+
+    text = build_measure_push_text(sd, load_date=load_date)
+    lines = _manual_push_body_lines(text, (change_note or "").strip() or None)
+    dto_files = _draft_dto_files(files)
+
+    result, send_error = _send(group_id, lines, dto_files, user_id, user_name)
+    if send_error is not None:
+        return _not_sent(send_error, group_id)
+
+    message_id = result.get("message_id")
     logger.info(
         "초안 실측 PUSH 성공 (user_id=%s, group_id=%s, files=%s, message_id=%s)",
-        user_id, group_id, len(dto_files), result.get("message_id"),
+        user_id, group_id, len(dto_files), message_id,
     )
-    return {
-        "sent": True,
-        "error": None,
-        "files_count": len(dto_files),
-        "message_id": result.get("message_id"),
-        "group_id": group_id,
-    }
+    return {"sent": True, "error": None, "files_count": len(dto_files), "message_id": message_id, "group_id": group_id}

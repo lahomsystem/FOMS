@@ -6,5 +6,53 @@
   "foms/api/channel/channel_integration.py:_record_push_metadata": {
     "why": "주문 줄을 잠근 뒤에 적는 일을 _PushNote 로, 겹친 결과를 가리는 번호를 _send_ref 로 밖에 뺐다. 이력 칸의 차례 · 주문 기록 · 영수 기록 · 바깥일 장부가 같다.",
     "test": "tests/areas/channel_push/test_manual_push_same.py::test_record_of_one_send"
+  },
+  "foms/services/channel_as_message.py:_current_round_block": {
+    "why": "길어서 이번 회차 기록 고르기와 글자 수에 맞춰 자르기를 따로 떼었다. 고르는 조건과 자르는 자리가 같다.",
+    "test": "tests/areas/channel_push/test_room_texts_same.py::test_글자_한도에_딱_맞거나_하나_넘을_때도_같다"
+  },
+  "foms/services/channel_as_message.py:build_as_push_text": {
+    "why": "길어서 고객 정보 줄과 AS 내용 고르기를 따로 떼었다. 글의 차례와 빈 줄이 같다.",
+    "test": "tests/areas/channel_push/test_room_texts_same.py::test_아무렇게나_섞은_주문_이천_건의_AS_글이_같다"
+  },
+  "foms/services/channel_as_message.py:_DEFAULT_ORDERER": {
+    "why": "발주사가 비었을 때 쓰는 이름을 회사 설정(current_company().default_orderer)에서 읽는다. 값이 같다.",
+    "test": "tests/areas/channel_push/test_room_texts_same.py::test_빈칸이_많은_주문도_주문_표의_칸으로_채운_글이_같다"
+  },
+  "foms/services/channel_policy.py:_group_from_env": {
+    "why": "환경변수를 env_text 로 읽는다. 앞뒤 빈칸을 떼는 것과 비었을 때 나는 오류가 같다.",
+    "test": "tests/areas/channel_push/test_room_texts_same.py::test_방_번호를_똑같이_고른다"
+  },
+  "foms/services/channel_policy.py:get_routing_group_id": {
+    "why": "긴급 실측방 번호를 env_text 로 읽는다. 고르는 방이 같다.",
+    "test": "tests/areas/channel_push/test_room_texts_same.py::test_방_번호를_똑같이_고른다"
+  },
+  "foms/services/channel_draft_push.py:push_measure_room_for_draft": {
+    "why": "길어서 채널톡으로 보내는 일과 보내지 못했을 때의 답을 따로 떼었다. 보낸 글 · 답 · 로그가 같다.",
+    "test": "tests/areas/channel_push/test_draft_push_same.py::test_보내지_못한_까닭과_로그가_같다"
+  },
+  "foms/services/channel_delivery.py:__all__": {
+    "why": "보낸 기록을 읽는 recent_delivery_logs 가 늘었다. 있던 이름은 그대로다.",
+    "test": "tests/areas/channel_push/test_health_same.py::test_보낸_기록을_새것부터_같은_수만큼_준다"
+  },
+  "foms/services/channel_delivery.py:get_delivery_metrics": {
+    "why": "되풀이되던 세기와 퍼센트 셈을 하나씩으로 모았다. 세는 조건과 한 건도 없을 때의 값이 같다.",
+    "test": "tests/areas/channel_push/test_health_same.py::test_센_수가_같다"
+  },
+  "foms/api/channel/channel_integration.py:api_channel_push_preview": {
+    "why": "주문과 첨부 읽기를 queries 로, AS 파일 고르기를 service 로 옮겼다. 글 · 파일 차례 · 상태 번호가 같다.",
+    "test": "tests/areas/channel_push/test_preview_same.py::test_아무렇게나_섞은_AS_첨부의_차례가_같다"
+  },
+  "foms/api/channel/channel_integration.py:api_channel_push_estimate": {
+    "why": "그림을 살피고 넣고 보내고 적는 일을 service/quote_image.py 로 옮겨 나눴다. 하는 차례와 실패마다 나가는 답이 같다.",
+    "test": "tests/areas/channel_push/test_quote_image_same.py::test_보내지_못하면_넣은_그림을_지우고_같은_번호로_답한다"
+  },
+  "foms/api/channel/channel_integration.py:_evaluate_channel_readiness": {
+    "why": "길고 갈래가 많아 판정과 답 만들기를 나눴다. 보는 차례와 답이 같다.",
+    "test": "tests/areas/channel_push/test_health_same.py::test_켜고_끄는_기능_예순네_가지_조합의_답이_같다"
+  },
+  "foms/api/channel/channel_integration.py:api_channel_admin_delivery_status": {
+    "why": "보낸 기록 읽기를 queries 로 옮겼다. 답이 같다.",
+    "test": "tests/areas/channel_push/test_health_same.py::test_보낸_기록을_새것부터_같은_수만큼_준다"
   }
 }

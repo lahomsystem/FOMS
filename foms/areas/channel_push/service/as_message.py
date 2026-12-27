@@ -5,37 +5,36 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from foms.core.company import current_company
 from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.orders.as_log import current_as_round, current_reception_entry, decorate_entry
 
 __all__ = ["build_as_push_text", "format_schedule_date_korean"]
 _ISO_DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
-_DEFAULT_ORDERER = "라홈"
 _NO_CONSTRUCTION_DATE = "상담"
 
-# 현재 회차 기록 블록 상한. as_log 는 항목당 10,000자 append-only 라 상한이 없으면
-# 오래된 AS 한 건이 채널톡 메시지 하나를 통째로 삼킨다.
+# 이번 회차 기록에 싣는 양의 한도. 기록 한 건이 10,000자까지 되고 지워지지 않고 쌓이기만 해서,
+# 한도가 없으면 오래된 AS 한 건이 채널톡 메시지 하나를 다 차지한다.
 _ROUND_RECORD_LIMIT = 10
 _ROUND_RECORD_CHARS = 1000
 _ROUND_RECORD_LINE_MAX = 200
 
-# 회차 기록 블록에서 제외하는 유형. reception 은 위 `내용 :` 줄이 이미 담고(중복),
-# system·verdict 는 상태 카드·판정 표면 소관이라 발주처에 보낼 정보가 아니다.
+# 회차 기록에 싣지 않는 종류. 접수(reception)는 위의 `내용 :` 줄에 이미 있고,
+# 시스템 기록(system)과 판정(verdict)은 우리끼리 보는 것이라 발주처에 보낼 내용이 아니다.
 _ROUND_EXCLUDED_TYPES = frozenset({"reception", "system", "verdict"})
 
 
 def format_schedule_date_korean(value: Any) -> str:
-    """ISO 날짜를 변환 텍스트와 같은 한글 표기로 바꾼다.
+    """날짜를 ``8월 14일`` 처럼 한글로 바꾼다.
 
-    콤마로 이어진 다중 일정도 각 항목을 개별 변환한다(예: ``2026-08-14,2026-08-15``
-    → ``8월 14일, 8월 15일``). ISO 형태가 아니면 원문을 그대로 돌려준다 —
-    사용자가 직접 적은 자유 문구(예: ``미정``)를 지우지 않기 위해서다.
+    쉼표로 이어 적은 날짜는 하나씩 바꾼다(``8월 14일, 8월 15일``). 날짜 꼴이 아니면
+    적힌 그대로 돌려준다. 직원이 손으로 적은 ``미정`` 같은 말을 지우지 않으려는 것이다.
 
     Args:
-        value: ``YYYY-MM-DD`` 또는 콤마로 이어진 날짜 문자열.
+        value: ``YYYY-MM-DD`` 하나, 또는 쉼표로 이은 여러 개.
 
     Returns:
-        ``8월 14일`` 형태의 표시 문자열(빈 입력이면 빈 문자열).
+        한글로 바꾼 날짜. 빈 값이면 빈 글.
     """
     raw = str(value or "").strip()
     if not raw:
@@ -51,18 +50,18 @@ def format_schedule_date_korean(value: Any) -> str:
 
 
 def _append_line(text: str, label: str, value: Any) -> str:
-    """``label : value`` 한 줄을 덧붙인다(값이 비면 줄 자체를 생략).
+    """``label : value`` 한 줄을 덧붙인다. 값이 비면 줄을 만들지 않는다.
 
-    여러 줄 값은 첫 줄만 라벨을 달고 나머지는 이어 붙인다 — ERP 변환 텍스트
-    (``erpAppendConversionTextLine``)와 같은 규칙이라 두 경로의 표기가 어긋나지 않는다.
+    값이 여러 줄이면 첫 줄에만 이름을 붙인다. 주문 화면이 글을 짓는 규칙
+    (``erpAppendConversionTextLine``)과 같아야 어느 쪽에서 보내도 글이 같다.
 
     Args:
-        text: 지금까지 조립된 본문.
-        label: 줄 라벨(예: ``고객명``).
-        value: 표시 값.
+        text: 지금까지 지은 글.
+        label: 줄 앞에 붙는 이름(예: ``고객명``).
+        value: 보여 줄 값.
 
     Returns:
-        줄이 덧붙은 본문.
+        한 줄을 덧붙인 글.
     """
     normalized = str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()
     if not normalized:
@@ -77,7 +76,7 @@ def _append_line(text: str, label: str, value: Any) -> str:
 
 
 def dict_at(container: Any, *keys: str) -> dict:
-    """중첩 dict 를 안전하게 따라간다(중간이 dict 가 아니면 빈 dict)."""
+    """겹겹이 든 dict 를 따라 들어간다. 가는 길에 dict 가 아닌 것이 나오면 빈 dict 를 준다."""
     node = container if isinstance(container, dict) else {}
     for key in keys:
         node = node.get(key) if isinstance(node, dict) else None
@@ -87,16 +86,15 @@ def dict_at(container: Any, *keys: str) -> dict:
 
 
 def _construction_worker_label(sd: dict) -> str:
-    """``sd['shipment']['construction_workers']`` → ``문정현`` / ``문정현, 김철수``.
+    """시공자 이름을 ``홍길동, 김철수`` 처럼 잇는다.
 
-    저장 형태가 리스트로 정규화돼 있지만(:func:`_normalize_construction_workers`),
-    구주문·부분 저장에서 문자열이나 dict 항목이 남아 있을 수 있어 관대하게 읽는다.
+    지금은 목록으로 저장하지만, 옛 주문에는 글자 하나나 dict 로 남아 있을 수 있어 모두 읽는다.
 
     Args:
         sd: 주문 structured_data.
 
     Returns:
-        쉼표로 이은 시공자 표시명(없으면 빈 문자열).
+        쉼표로 이은 시공자 이름. 없으면 빈 글.
     """
     raw = (sd.get("shipment") or {}).get("construction_workers")
     if isinstance(raw, str):
@@ -118,16 +116,16 @@ def _construction_worker_label(sd: dict) -> str:
 
 
 def _record_line(entry: dict) -> str:
-    """as_log 항목 1건 → ``- 8/13 방안: 본문`` 한 줄(개행 접음, 길이 절단).
+    """AS 기록 한 건을 ``- 8/13 방안: 본문`` 한 줄로 줄인다.
 
-    본문은 저장 시점 sanitize 를 통과한 HTML 이라 평문화해서 넣는다 — 채널톡은
-    plain text 라 태그가 그대로 보이면 읽을 수 없다.
+    본문은 HTML 로 저장돼 있다. 채널톡은 태그를 글자로 보여 주므로 태그를 걷어 내고,
+    줄 바꿈은 빈칸으로 바꾸고, 길면 자른다.
 
     Args:
-        entry: ``decorate_entry`` 를 거친 as_log 항목.
+        entry: ``decorate_entry`` 를 거친 AS 기록.
 
     Returns:
-        한 줄 문자열.
+        한 줄로 줄인 글.
     """
     body = as_content_html_to_text(entry.get("text"), already_sanitized=True)
     body = " ".join(body.split())
@@ -142,25 +140,10 @@ def _record_line(entry: dict) -> str:
     return f"- {stamp}{label}: {body}" if body else f"- {stamp}{label}"
 
 
-def _current_round_block(sd: dict) -> str:
-    """현재 회차 기록 블록(``[N차 기록]`` + 항목 줄들). 기록이 없으면 빈 문자열.
-
-    접수 이후 타임라인에 쌓인 방안·통화·자재·메모가 PUSH 에 실리지 않아 "화면은 최신,
-    메시지는 접수 시점"으로 갈리던 문제의 수정이다. **현재 회차만** 담는다 — 지난 회차는
-    이미 종결된 건이라 발주처가 다시 볼 이유가 없다.
-
-    Args:
-        sd: 주문 structured_data.
-
-    Returns:
-        블록 문자열(맨 끝 개행 없음) 또는 빈 문자열.
-    """
-    entries = (sd.get("shipment") or {}).get("as_log")
-    if not isinstance(entries, list) or not entries:
-        return ""
-    round_no = current_as_round(sd)
-    picked: list[tuple[str, int, dict]] = []
-    for idx, entry in enumerate(entries):
+def _records_of_round(entries: list, round_no: int) -> list[dict]:
+    """그 회차의 기록 가운데 방에 실을 것만 오래된 것부터 준다. 시각이 같으면 적은 차례를 따른다."""
+    picked: list[dict] = []
+    for entry in entries:
         if not isinstance(entry, dict):
             continue
         if entry.get("deleted") is True or entry.get("legacy") is True:
@@ -169,27 +152,50 @@ def _current_round_block(sd: dict) -> str:
             continue
         raw_round = entry.get("round")
         entry_round = raw_round if isinstance(raw_round, int) and raw_round >= 1 else 1
-        if entry_round != round_no:
-            continue
-        picked.append((str(entry.get("ts") or ""), idx, entry))
-    if not picked:
-        return ""
-    # ts 동률은 삽입 순서로 tie-break(as_log 전역 규칙과 동일).
-    picked.sort(key=lambda item: (item[0], item[1]))
+        if entry_round == round_no:
+            picked.append(entry)
+    return sorted(picked, key=lambda entry: str(entry.get("ts") or ""))
 
-    # 최신 우선으로 채우고 마지막에 되돌린다 — 앞에서부터 채우면 글자 상한에 걸릴 때
-    # 잘려 나가는 쪽이 **최신 기록**이 된다(첨부 절단과 같은 함정).
+
+def _newest_lines(records: list[dict]) -> list[str]:
+    """한도 안에 드는 만큼 기록을 줄로 바꾼다.
+
+    새 기록부터 채우고 마지막에 차례를 되돌린다. 오래된 것부터 채우면 글자 한도에 걸릴 때
+    가장 새 기록이 잘려 나간다.
+    """
     lines: list[str] = []
     used = 0
-    for _ts, _idx, entry in reversed(picked[-_ROUND_RECORD_LIMIT:]):
+    for entry in reversed(records[-_ROUND_RECORD_LIMIT:]):
         line = _record_line(decorate_entry(entry))
         if lines and used + len(line) + 1 > _ROUND_RECORD_CHARS:
             break
         lines.append(line)
         used += len(line) + 1
     lines.reverse()
+    return lines
 
-    omitted = len(picked) - len(lines)
+
+def _current_round_block(sd: dict) -> str:
+    """이번 회차의 기록을 ``[N차 기록]`` 아래에 모은다.
+
+    접수한 뒤에 쌓인 방안 · 통화 · 자재 · 메모까지 실어야 방에서 보는 글이 화면과 같다.
+    지난 회차는 이미 끝난 일이라 싣지 않는다.
+
+    Args:
+        sd: 주문 structured_data.
+
+    Returns:
+        기록을 모은 글(맨 끝에 줄 바꿈 없음). 기록이 없으면 빈 글.
+    """
+    entries = (sd.get("shipment") or {}).get("as_log")
+    if not isinstance(entries, list) or not entries:
+        return ""
+    round_no = current_as_round(sd)
+    records = _records_of_round(entries, round_no)
+    if not records:
+        return ""
+    lines = _newest_lines(records)
+    omitted = len(records) - len(lines)
     head = f"[{round_no}차 기록]"
     if omitted > 0:
         return "\n".join([head, f"- 외 {omitted}건", *lines])
@@ -197,10 +203,7 @@ def _current_round_block(sd: dict) -> str:
 
 
 def _paid_billing_label(sd: dict) -> str:
-    """AS 비용 판정이 유상이면 표기 문구(금액 있으면 함께), 아니면 빈 문자열.
-
-    무상·미정은 줄 자체를 생략한다(사용자 요청: 유상일 때만 표기).
-    """
+    """돈을 받는 AS 면 ``유상`` 과 금액을 준다. 무상이거나 아직 정하지 않았으면 빈 글이라 줄이 생기지 않는다."""
     billing = dict_at(sd, "shipment").get("as_billing")
     if not isinstance(billing, dict) or billing.get("type") != "paid":
         return ""
@@ -210,64 +213,61 @@ def _paid_billing_label(sd: dict) -> str:
     return "유상"
 
 
-def build_as_push_text(order: Any) -> str:
-    """저장된 주문으로 AS PUSH 본문을 조립한다.
-
-    값은 ``structured_data`` 를 우선하고, 비어 있으면 평면 컬럼(Order.customer_name 등)
-    으로 폴백한다 — 구버전/부분 저장 주문에서도 식별 정보가 비지 않게 하기 위해서다.
-    본문의 핵심인 AS 접수 내용은 현재 건 접수 원문(reception), 없으면 ``shipment.as_content`` 를 본다
-    (append-only ``as_log`` 는 이력 화면 소관이며, PUSH 는 최신 접수 내용만 보낸다).
-
-    Args:
-        order: 대상 ``Order`` (structured_data 포함).
-
-    Returns:
-        전송 본문. **AS 접수 내용이 없으면 빈 문자열** — 호출자는 이를 전송 거부
-        신호로 쓴다(내용 없는 AS 알림은 받는 쪽에 무의미하므로).
-    """
-    sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
-
-    # 현재 건 접수 원문이 정본 — 기록을 고치면 as_content 가 낡아 있어도 PUSH 는 고친 문구를 보낸다.
+def _as_content_text(sd: dict) -> str:
+    """이번 AS 건의 접수 내용. 직원이 접수 기록을 고치면 ``as_content`` 는 옛 글로 남으므로 기록을 먼저 본다."""
     reception = current_reception_entry(sd)
     as_content = as_content_html_to_text(reception.get("text"), already_sanitized=True).strip() if reception else ""
-    as_content = as_content or str(dict_at(sd, "shipment").get("as_content") or "").strip()
-    if not as_content:
-        return ""
+    return as_content or str(dict_at(sd, "shipment").get("as_content") or "").strip()
 
-    parties = dict_at(sd, "parties")
-    customer = parties.get("customer") if isinstance(parties.get("customer"), dict) else {}
-    orderer = parties.get("orderer") if isinstance(parties.get("orderer"), dict) else {}
+
+def _customer_lines(order: Any, sd: dict) -> str:
+    """고객명부터 연락처까지 다섯 줄. 주문 문서에 없으면 주문 표의 칸에서 읽는다."""
+    customer = dict_at(sd, "parties", "customer")
     site = dict_at(sd, "site")
-    construction = dict_at(sd, "schedule", "construction")
 
     customer_name = str(customer.get("name") or "").strip() or (getattr(order, "customer_name", "") or "")
-    orderer_name = str(orderer.get("name") or "").strip() or _DEFAULT_ORDERER
+    orderer_name = str(dict_at(sd, "parties", "orderer").get("name") or "").strip() or current_company().default_orderer
     phone = str(customer.get("phone") or "").strip() or (getattr(order, "phone", "") or "")
     address = (
         str(site.get("address_full") or site.get("address_main") or "").strip()
         or (getattr(order, "address", "") or "")
     )
     construction_date = (
-        str(construction.get("date") or "").strip()
+        str(dict_at(sd, "schedule", "construction").get("date") or "").strip()
         or str(getattr(order, "erp_construction_date", "") or "").strip()
     )
     construction_label = format_schedule_date_korean(construction_date) or _NO_CONSTRUCTION_DATE
 
-    text = ""
-    text = _append_line(text, "고객명", customer_name)
+    text = _append_line("", "고객명", customer_name)
     text = _append_line(text, "발주사", orderer_name)
     text = _append_line(text, "시공일", construction_label)
     text = _append_line(text, "주  소", address)
-    text = _append_line(text, "연락처", phone)
-    # 시공자는 고객정보와 AS 내용 사이의 독립 블록이다(사용자 확정 서식) — `라벨 : 값`
-    # 5줄과 구분되도록 하이픈 표기이며, 앞뒤 빈 줄이 채널톡에서 문단 경계로 살아난다.
+    return _append_line(text, "연락처", phone)
+
+
+def build_as_push_text(order: Any) -> str:
+    """저장된 주문으로 AS 방에 보낼 글을 짓는다.
+
+    주문 화면과 AS 화면이 함께 쓴다. 화면마다 따로 지으면 같은 주문이 다른 글로 나가므로 서버에서만 짓는다.
+    기록은 이번 회차 것만 싣는다.
+
+    Args:
+        order: 보낼 주문.
+
+    Returns:
+        방에 보낼 글. AS 접수 내용이 없으면 빈 글이다. 부르는 쪽은 빈 글을 받으면 보내지 않는다.
+    """
+    sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
+    as_content = _as_content_text(sd)
+    if not as_content:
+        return ""
+
+    text = _customer_lines(order, sd)
+    # 시공자는 위의 다섯 줄과 다른 덩어리다. 앞뒤로 한 줄을 비우고 쌍점 대신 붙임표를 쓴다.
     worker_label = _construction_worker_label(sd)
     if worker_label:
-        if text:
-            text += "\n"
-        text += f"시공자 - {worker_label}\n"
-    if text:
-        text += "\n"
+        text += f"\n시공자 - {worker_label}\n"
+    text += "\n"
     text = _append_line(text, "비용", _paid_billing_label(sd))
     text = _append_line(text, "내용", as_content)
     round_block = _current_round_block(sd)
