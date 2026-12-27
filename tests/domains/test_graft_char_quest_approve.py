@@ -22,7 +22,6 @@ from models import OrderAssignment
 from tests.support import graft_char as gc
 from tests.support.confirm_seed import confirmed_drawing_sd
 from tests.support import order_quest_paths
-from tests.support import order_rules_paths
 
 SD = ("workflow.stage", "blueprint", "workflow.history")
 FLAT = ("status", "erp_stage_code", "erp_stage_updated_at", "structured_updated_at", "measurement_completed")
@@ -486,13 +485,13 @@ def test_대조군_감사_줄을_빼면_견주기가_빨개진다(client, out, m
 
 
 def test_대조군_다음_단계_퀘스트를_안_만들면_견주기가_빨개진다(client, out, monkeypatch):
-    monkeypatch.setattr(*order_rules_paths.patch_target("append_next_stage_quest"), lambda *a, **k: None)
+    monkeypatch.setattr(*order_quest_paths.patch_target("append_next_stage_quest"), lambda *a, **k: None)
     cs, _, _, d, _ = _received_run(client)
     assert d != _received_expected(cs.id) and len(d["sd"]["quests"][1]) == 1
 
 
 def test_대조군_줄_세운_바깥_일을_빼면_견주기가_빨개진다(client, out, monkeypatch):
-    monkeypatch.setattr(*order_rules_paths.patch_target("enqueue_side_effect"),
+    monkeypatch.setattr(*order_quest_paths.patch_target("enqueue_side_effect"),
                         lambda *a, **k: type("Row", (), {"id": None})())
     cs, _, _, d, _ = _received_run(client)
     assert d != _received_expected(cs.id) and "outbox" not in d

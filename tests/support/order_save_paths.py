@@ -22,6 +22,8 @@ _TABLE = AreaPaths("order_save", {
     "finalize_draft_state": ("foms.api.erp_orders_structured:_finalize_draft_state", f"{_NEW}.service.put_save:finalize_draft_state"),
     "shipment_server_owned_keys": ("foms.api.erp_orders_structured:_SHIPMENT_SERVER_OWNED_KEYS", f"{_NEW}.service.preserve:_SHIPMENT_SERVER_OWNED_KEYS"),
     "is_split": ("foms.api.erp_orders_structured:is_split", f"{_NEW}.service.preserve:is_split"),
+    # 아래는 주문 규칙(order_rules)의 새 자리다. 이 덩이의 새 코드가 바로 부르므로 이 덩이의 스위치를 따른다.
+    "build_change_rows": ("foms.services.orders.order_field_change_writer:build_change_rows", "foms.areas.order_rules.service.field_change_writer:build_change_rows"),
 }, {})
 
 patch_target = _TABLE.patch_target

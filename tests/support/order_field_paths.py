@@ -18,6 +18,8 @@ _TABLE = AreaPaths("order_field", {
     "apply_production_change_alert": ("foms.services.notifications.production_change:apply_production_change_alert", f"{_NEW}.service.field_effects:apply_production_change_alert"),
     "status_clock": ("foms.api.orders.field_update:now_utc_naive", f"{_NEW}.service.field_status:now_utc_naive"),
     "writer_clock": ("foms.api.orders.field_update:now_utc_naive", f"{_NEW}.service.field_writers:now_utc_naive"),
+    # 아래는 주문 규칙(order_rules)의 새 자리다. 이 덩이의 새 코드가 바로 부르므로 이 덩이의 스위치를 따른다.
+    "transition_clock": ("foms.services.orders.order_transition_service:now_utc_naive", "foms.areas.order_rules.service.transition:now_utc_naive"),
 }, {})
 
 patch_target = _TABLE.patch_target

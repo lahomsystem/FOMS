@@ -12,6 +12,11 @@ _TABLE = AreaPaths("order_stage", {
 }, {
     "complete_order_as_cs": ("foms.api.orders.status:complete_order_as_cs", f"{_NEW}.service.status:complete_order_as_cs"),
     "get_today_kst": ("foms.api.orders:get_today_kst", f"{_NEW}.routes.status:get_today_kst"),
+    # 아래는 주문 규칙(order_rules)의 새 자리다. 이 덩이의 새 코드가 바로 부르므로 이 덩이의 스위치를 따른다.
+    "transition_clock": ("foms.services.orders.order_transition_service:now_utc_naive", "foms.areas.order_rules.service.transition:now_utc_naive"),
+    "override_clock": ("foms.services.orders.stage_override:now_utc_naive", "foms.areas.order_rules.service.stage_override:now_utc_naive"),
+    "cs_transition_order": ("foms.services.orders.cs_complete_service:transition_order", "foms.areas.order_rules.service.cs_complete:transition_order"),
+    "close_logistics_on_complete": ("foms.services.orders.cs_complete_service:_close_logistics_on_complete", "foms.areas.order_rules.service.cs_complete:close_logistics_on_complete"),
 }, {})
 
 patch_target = _TABLE.patch_target
