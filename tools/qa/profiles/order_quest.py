@@ -11,6 +11,7 @@ PROFILE = AreaProfile(
     root=".erp-dashboard-orders",
     fixture="orders",
     tests="order_quest.txt",
+    new_mark=None,
     away="/erp/completion",
     api=(
         ApiRun("read", "order_quest_read.txt", NEW_YEAR),

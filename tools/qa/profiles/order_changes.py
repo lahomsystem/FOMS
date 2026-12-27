@@ -12,6 +12,7 @@ PROFILE = AreaProfile(
     root="#erpEditShell",
     fixture="orders",
     tests="order_changes.txt",
+    new_mark=None,
     away="/erp/completion",
     presses=(click("#change-history-tab"), click(".foms-change-set button"), click('[data-role="restore-form"] .btn-primary'),
              click('[data-role="restore-form"] .btn-outline-secondary')),
