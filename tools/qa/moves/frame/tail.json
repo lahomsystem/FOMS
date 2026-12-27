@@ -1,0 +1,52 @@
+{
+  "moves": {
+    "frontend/frame/tail/drag-zoom.ts": {
+      "about": "도면을 마우스로 키우고 옮기기.",
+      "from": [
+        "templates/partials/shared/layout_scripts.html#2:blueprintZoom",
+        "templates/partials/shared/layout_scripts.html#2:updateBlueprintTransform",
+        "templates/partials/shared/layout_scripts.html#2:resetBlueprintZoom"
+      ]
+    },
+    "frontend/frame/tail/blueprint.ts": {
+      "about": "도면 보기 창.",
+      "from": [
+        "templates/partials/shared/layout_scripts.html#2:currentBlueprintUrl",
+        "templates/partials/shared/layout_scripts.html#2:currentBlueprintOrderId",
+        "templates/partials/shared/layout_scripts.html#2:downloadBlueprint"
+      ]
+    },
+    "frontend/frame/tail/reload-on-return.ts": {
+      "about": "고친 뒤 목록으로 돌아오면 새로 읽기.",
+      "from": [
+        "templates/partials/shared/layout_scripts.html#2:reloadKey",
+        "templates/partials/shared/layout_scripts.html#2:scrollKey",
+        "templates/partials/shared/layout_scripts.html#2:sameOrderListUrl"
+      ]
+    },
+    "frontend/frame/tail/bell-count.ts": {
+      "about": "읽지 않은 알림 수.",
+      "from": [
+        "templates/partials/shared/layout_scripts.html#4:renderGlobalNotificationBadge"
+      ]
+    },
+    "frontend/frame/tail/old-names.ts": {
+      "about": "아직 옛 코드로 도는 화면이 부르는 이름.",
+      "from": [
+        "templates/partials/shared/layout_scripts.html#4:loadGlobalNotificationBadge",
+        "templates/partials/shared/layout_scripts.html#4:openSharedNotificationCenter as loadGlobalNotifications",
+        "templates/partials/shared/layout_scripts.html#4:toggleGlobalMineOnly",
+        "templates/partials/shared/layout_scripts.html#4:escapeHtml"
+      ]
+    },
+    "frontend/frame/tail/toast.ts": {
+      "about": "화면 아래에 잠깐 떴다 사라지는 안내 글.",
+      "from": [
+        "static/js/foms/alpine-store.js:fomsConsumeFlashToast"
+      ]
+    }
+  },
+  "screens": [
+    "templates/frame/scripts.html"
+  ]
+}

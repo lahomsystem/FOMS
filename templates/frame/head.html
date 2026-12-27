@@ -21,5 +21,7 @@
 {% include 'frame/head/css_retry.html' %}
 {% include 'frame/head/identity.html' %}
 {% include 'frame/head/styles.html' %}
+{# 사진 창 · 도면 창 · 알림 수. 본문의 스크립트가 바로 쓰므로 본문보다 먼저 싣는다. #}
+<script type="module" src="{{ asset_url('dist/frame-tail.js') }}"></script>
 {% include 'frame/head/live.html' %}
 {{ mark('shell_head') }}

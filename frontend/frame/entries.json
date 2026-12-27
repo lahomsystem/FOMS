@@ -3,7 +3,10 @@
     "frame-release-watch": "runtime/release-watch.ts",
     "frame-common-form": "runtime/common-form.ts",
     "frame-socket": "head/socket.ts",
-    "frame-view-settings": "head/view-settings.ts"
+    "frame-view-settings": "head/view-settings.ts",
+    "frame-tail": "tail/main.ts",
+    "frame-toast": "tail/toast_main.ts",
+    "frame-htmx": "tail/htmx-settings.ts"
   },
   "screens": {
     "frame-wide-surface": "runtime/wide-surface.ts"
