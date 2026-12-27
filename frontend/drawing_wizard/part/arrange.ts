@@ -5,10 +5,10 @@ const PAD = 8;
 const TOP_BAND = 200; // 자리표가 머리 바로 아래 이만큼 안에 있으면 자재표 자리는 머리 아래부터
 
 /** 첫 줄이 '[SR]' 처럼 대괄호 머리글로 시작하는 글자(자재표 자리표·자재표). */
-function isBomText(text) { return /^\s*\[[^\]\n]{1,12}\]/.test(String(text || '')); }
+export function isBomText(text) { return /^\s*\[[^\]\n]{1,12}\]/.test(String(text || '')); }
 
 /** rects: 자재표 글자 상자 [{x,y,w,h,line}] (line = 줄 높이) → 비워 둘 사각형 {x,y,w,h} 또는 null. */
-function bomZone(rects, area) {
+export function bomZone(rects, area) {
   if (!rects || !rects.length || !area) { return null; }
   let minX = Infinity, minY = Infinity, bottom = -Infinity, line = 0;
   rects.forEach(function (r) {
@@ -24,7 +24,7 @@ function bomZone(rects, area) {
 
 /** 놓는 순서: images(지금 객체 순서) → { id: 순번 }. seq[id] = [묶음 번호, 고른 순서] 인 그림끼리는
     그 묶음이 차지한 자리 안에서 고른 순서대로 바꿔 앉힌다(안정 정렬). */
-function order(images, seq) {
+export function order(images, seq) {
   const out = {}, slots = {}, map = seq || {};
   images.forEach(function (o, i) {
     out[o.id] = i;
@@ -42,14 +42,14 @@ function order(images, seq) {
 }
 
 /** 그림 자리 지문 — 배치 뒤 사람이 그림을 옮기거나 지우거나 더했는지 가린다. */
-function signature(objects) {
+export function signature(objects) {
   return (objects || []).filter(function (o) { return o && o.type === 'image'; }).map(function (o) {
     return [o.id, o.x, o.y, o.w, o.h, o.rotation || 0, o.flipX ? 1 : 0, o.flipY ? 1 : 0, o.locked ? 1 : 0].join(',');
   }).join(';');
 }
 
 /** 놓은 그림은 놓은 순서로 제자리끼리 바꿔 앉히고, 그 그림들보다 아래 깔린 글자는 맨 위로 올린 새 배열. */
-function reorder(objects, placedIds) {
+export function reorder(objects, placedIds) {
   const rank = {}, slots = [], imgs = [];
   placedIds.forEach(function (id, i) { rank[id] = i; });
   objects.forEach(function (o, i) { if (rank[o.id] != null) { slots.push(i); imgs.push(o); } });
@@ -66,13 +66,13 @@ const KIND_WORDS = [['front', '모듈', '개'], ['iso', '입체 그림', '장'],
   ['photo', '사진', '장'], ['other', '미분류', '장']];
 
 /** 옮길 그림 종류 글 — '모듈 1개 · 입체 그림 5장 · 평면 2장'(모듈 = 정면 묶음 수, 나머지는 장수). */
-function kindsText(c) {
+export function kindsText(c) {
   return KIND_WORDS.filter(function (k) { return c[k[0]] > 0; }).map(function (k) { return k[1] + ' ' + c[k[0]] + k[2]; }).join(' · ');
 }
 
 /** '너무 작음' 선택 창 글. minText(px|null) · split(part-split.js 계획|null) · opts { room: 더 만들 수 있는 시트 수, min: 지킬 글자,
     skipped: 돌리거나 잠가 그대로 둘 그림 수, photo: 글자는 되고 현장 사진만 작아질 때 그 높이(px), photoMin: 사진 높이 하한 }. */
-function crowdedLines(minText, split, opts) {
+export function crowdedLines(minText, split, opts) {
   const o = opts || {}, min = o.min || 8, n = split ? split.sheets.length : 0, moved = { n: 0 }, photo = o.photo != null;
   const stay = o.skipped > 0 ? '돌리거나 잠근 그림 ' + o.skipped + '장은 그대로 둬요.' : '';   // 실화면 V3: 창에 말이 없었다
   const lines = [photo ? '이 시트에 다 넣으면 현장 사진이 높이 ' + Math.max(1, Math.floor(o.photo)) + 'px 로 작아져요.'
@@ -95,7 +95,7 @@ function crowdedLines(minText, split, opts) {
 }
 
 /** '그래도 이 시트에' 로 놓은 뒤 알림 — 글자를 못 지켰으면 가장 작은 글자, 글자는 되고 사진만 작으면 사진 높이(layout why). */
-function keptText(res) {
+export function keptText(res) {
   const r = res || {}, tail = ' (되돌리기 Ctrl+Z)';
   if (!r.crowded) { return '종류에 맞춰 배치했습니다' + tail; }
   if (r.why === 'photo' && r.photo != null) { return '현장 사진을 작게 놓았어요 — 높이 ' + r.photo + 'px' + tail; }
@@ -103,7 +103,7 @@ function keptText(res) {
 }
 
 /** 새 시트 자리표(seedPresetObjects 결과) → 글자 상자 어림 [{x,y,w,h,line}] — 나누기 계획의 새 시트 자재표 자리용. */
-function seedRects(objs, size) {
+export function seedRects(objs, size) {
   const line = (size > 0 ? size : 20) * 1.25;
   return (objs || []).map(function (o) {
     const rows = String(o.text || '').split('\n');
@@ -113,7 +113,7 @@ function seedRects(objs, size) {
 }
 
 /** 배치에서 뺀 그림 안내 — n = 돌리거나 잠가서 그대로 둔 그림 수, out = 그중 테두리 밖에 있는 수(골라 둔다). */
-function skippedNote(n, out) {
+export function skippedNote(n, out) {
   if (!(n > 0)) { return ''; }
   return ' · 돌리거나 잠근 그림 ' + n + '장은 그대로 두었어요' + (out > 0 ? ' — 테두리 밖 ' + out + '장을 골라 두었어요' : '');
 }
@@ -122,7 +122,7 @@ const GUESS_KEYS = { '정면·내부': ['내부', 1], '정면·도어': ['도어
 
 /** 부품·서랍으로 짐작했지만 크기가 같아 짝 자리에 놓은 그림(layout guess) 안내 — 맞으면 숫자키로 굳히게 이끈다.
     guesses = [짝 이름표, …](사람이 정한 그림은 뺀 것). */
-function guessNote(guesses) {
+export function guessNote(guesses) {
   const g = guesses || [], k = GUESS_KEYS[g[0]];
   if (!g.length || !k) { return ''; }
   const same = g.every(function (x) { return x === g[0]; });
@@ -141,7 +141,7 @@ function el(tag, cls, text) {
     → Promise<고른 id | null(닫기·Esc)>. 창이 떠 있는 동안 마법사 단축키는 막는다.
     buttons 는 가로 줄 순서(덜 중요한 것 → 주 단추)로 받고, 세로로 쌓을 때는 뒤집어 주 단추를 맨 위·'나중에'를 맨 아래에 둔다
     (wizard.css .dws-arrange-dialog — 실화면 V3: 셋이 한 줄에 안 들어가 주 단추만 둘째 줄로 떨어졌다). 읽는 순서·Tab 순서도 같다. */
-function ask(opts) {
+export function ask(opts) {
   const o = opts || {};
   return new Promise(function (resolve) {
     const dlg = el('dialog', 'dws-dialog dws-arrange-dialog dws-ui');
@@ -178,5 +178,3 @@ function ask(opts) {
     if (first) { first.focus(); }
   });
 }
-
-export {};

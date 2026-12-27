@@ -5,7 +5,7 @@ const COOKIE = 'dws_ui';
 const MAX_AGE = 60 * 60 * 24 * 365;
 const PATH = '/erp/drawing-workbench';
 
-function current() {
+export function current() {
   const root = document.getElementById('dws-root');
   return (root && root.getAttribute('data-ui')) === 'v2' ? 'v2' : 'v1';
 }
@@ -14,7 +14,7 @@ function remember(ui) {
   document.cookie = COOKIE + '=' + ui + '; Max-Age=' + MAX_AGE + '; Path=' + PATH + '; SameSite=Lax';
 }
 
-function go(ui) {
+export function go(ui) {
   if ((ui !== 'v1' && ui !== 'v2') || ui === current()) { return; }
   let core = window.FomsWizardCore, wait = Promise.resolve(true);
   if (core && core.canSave() && core.hydrated() && core.isDirty()) {
@@ -35,5 +35,3 @@ function init() {
     btn.addEventListener('click', function () { go(btn.getAttribute('data-dws-ui-switch')); });
   });
 }
-
-export {};

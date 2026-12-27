@@ -26,7 +26,7 @@ const FIELDS = [
 ];
 
 /** 판 이름 → 화면 글: 'd1' → '기본 규칙', 's2' → '규칙 2판'(개발 말 '판 s2' 를 보이지 않는다). */
-function labelName(label) {
+export function labelName(label) {
   const m = /^s(\d+)$/.exec(String(label || ''));
   if (m) { return '규칙 ' + m[1] + '판'; }
   return /^d\d+$/.test(String(label || '')) ? '기본 규칙' : String(label || '');
@@ -56,7 +56,7 @@ function request(opts) {
 }
 
 /** 현재 규칙. 못 받으면 null(계산 칸이 안내 글을 보여 준다). */
-function load() {
+export function load() {
   return request({ headers: { 'Accept': 'application/json' } }).then(function (r) {
     return (r.status === 200 && r.data.success && r.data.data) ? r.data.data : null;
   }).catch(function () { return null; });
@@ -105,13 +105,13 @@ function field(grid, f, info) {
 }
 
 /** '마지막 고침: 홍길동 · 2026-10-25 14:03' — 서버가 감사 기록에서 읽어 준다(아직 아무도 안 고쳤으면 ''). */
-function lastChange(info) {
+export function lastChange(info) {
   if (!info || !info.changed_at) { return ''; }
   return '마지막 고침: ' + (info.changed_by ? info.changed_by + ' · ' : '') + info.changed_at;
 }
 
 /** 규칙 편집 칸을 host 에 그리고 단추 줄을 돌려준다(규칙 창이 [닫기]를 덧붙인다). */
-function renderEditor(host, info, onSaved, toast) {
+export function renderEditor(host, info, onSaved, toast) {
   host.textContent = '';
   const last = lastChange(info);   // 도면팀 전체에 바로 적용되는 숫자라 누가 언제 바꿨는지 보인다(보고서 보통-4)
   if (last) { host.appendChild(el('p', 'dws-calc-rules-meta', last)); }
@@ -171,5 +171,3 @@ function renderEditor(host, info, onSaved, toast) {
   });
   return row;
 }
-
-export {};

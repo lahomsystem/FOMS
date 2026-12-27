@@ -7,7 +7,7 @@ const UNSURE = '미분류';
 const MIN_GAP = 0.05;
 const MAX_SIDE = 1600; // 큰 그림은 줄여서 센다(두 장을 같은 식으로 세므로 순서는 거의 그대로)
 
-function isKitchen(text) {
+export function isKitchen(text) {
   const t = String(text || '');
   if (/냉장고/.test(t)) { return false; }
   return /부엌|주방|싱크|아일랜드|하부장|상부장|홈카페|홈바/.test(t);
@@ -23,7 +23,7 @@ function baseLabel(it, threshold) {
   return (typeof it.conf === 'number' && it.conf >= threshold) ? it.ai : UNSURE;
 }
 
-function pairLabels(items, threshold) {
+export function pairLabels(items, threshold) {
   const th = typeof threshold === 'number' ? threshold : 0.5;
   const groups = {};
   const out = (items || []).map(function (it) {
@@ -47,14 +47,14 @@ function pairLabels(items, threshold) {
 }
 
 /** 짝 규칙이 정한 이름인가 — AI 이름표인데 모델 짐작 그대로(확신이 문턱 아래면 미분류)와 다르다. */
-function pairChanged(part, threshold) {
+export function pairChanged(part, threshold) {
   if (!part || part.src !== 'ai' || !viewOf(part.ai)) { return false; }
   return part.label !== baseLabel(part, typeof threshold === 'number' ? threshold : 0.5);
 }
 
 /** 짝이 풀려 규칙이 붙였던 이름이 모델 짐작으로 되돌아간 그림이 있으면 안내 글, 없으면 ''.
     items = pairLabels 에 넣은 것(label = 바꾸기 전 이름), next = pairLabels 결과. */
-function releaseNote(items, next, threshold) {
+export function releaseNote(items, next, threshold) {
   const th = typeof threshold === 'number' ? threshold : 0.5;
   let after = {}, counts = {}, hit = null;
   (next || []).forEach(function (n) { after[n.id] = n.label; });
@@ -76,7 +76,7 @@ function releaseNote(items, next, threshold) {
   return '주방 짝이 맞지 않아 짝 규칙을 풀었어요 — 종류를 확인해 주세요';
 }
 
-function hatchFromPixels(rgba, w, h) {
+export function hatchFromPixels(rgba, w, h) {
   let ink = 0, mid = 0, n = w * h;
   for (let i = 0; i < n; i++) {
     const k = i * 4;
@@ -88,7 +88,7 @@ function hatchFromPixels(rgba, w, h) {
 }
 
 /** 불러온 그림(같은 출처) → 빗금 세기. 흰 바탕에 그려 투명 부분은 흰색으로 센다. 실패하면 null. */
-function hatchFromImage(img) {
+export function hatchFromImage(img) {
   try {
     const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
     if (!nw || !nh) { return null; }
@@ -105,5 +105,3 @@ function hatchFromImage(img) {
     return null;
   }
 }
-
-export {};

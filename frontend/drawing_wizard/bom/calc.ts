@@ -1,10 +1,10 @@
 // @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 도면 마법사 자재 셈 — bom-calc. */
 
-const LINES = ['mold', 'nomold', 'slide', 'other'];
-const LINE_NAMES = { mold: '몰딩 여닫이', nomold: '무몰딩 여닫이', slide: '슬라이딩', other: '냉장고장·그 밖' };
-const HANDLES = ['phoenix', 'other'];
-const NOMOLD = ['ceiling', 'std'];
+export const LINES = ['mold', 'nomold', 'slide', 'other'];
+export const LINE_NAMES = { mold: '몰딩 여닫이', nomold: '무몰딩 여닫이', slide: '슬라이딩', other: '냉장고장·그 밖' };
+export const HANDLES = ['phoenix', 'other'];
+export const NOMOLD = ['ceiling', 'std'];
 const NUMBERS = { W: 20000, D: 2000, H: 5000, zone: 3000, door_h: 5000, ep: 4, sr_l: 1000, sr_r: 1000 };
 const MOD_NUMBERS = { w: 5000, doors: 4, drawers: 6, rods: 3 };
 const MAX_MODS = 24;
@@ -25,7 +25,7 @@ function bytes(o) {
 }
 
 /** 저장 직전 정리 — 서버 검증을 늘 통과하는 꼴로만 돌려준다(아니면 null). */
-function sanitize(c) {
+export function sanitize(c) {
   if (!c || typeof c !== 'object') { return null; }
   const src = (c.in && typeof c.in === 'object') ? c.in : {};
   const inp = {
@@ -45,12 +45,12 @@ function sanitize(c) {
 }
 
 /** 제품 규격 'W×D×H' 글자에서 폭·깊이·높이. 못 읽으면 null. */
-function parseSpec(spec) {
+export function parseSpec(spec) {
   const m = /(\d{3,5})\s*[×xX*]\s*(\d{2,4})\s*[×xX*]\s*(\d{3,4})/.exec(String(spec || ''));
   return m ? { W: +m[1], D: +m[2], H: +m[3] } : null;
 }
 
-function guessLine(name) {
+export function guessLine(name) {
   const n = String(name || '');
   if (/슬라이딩/.test(n)) { return 'slide'; }
   if (/무몰딩/.test(n)) { return 'nomold'; }
@@ -59,10 +59,10 @@ function guessLine(name) {
   return 'mold';
 }
 
-function guessHandle(name) { return /피닉스/.test(String(name || '')) ? 'phoenix' : 'other'; }
+export function guessHandle(name) { return /피닉스/.test(String(name || '')) ? 'phoenix' : 'other'; }
 
 /** 제품(이름·규격)으로 미리 채운 입력값. 모듈은 비워 둔다. */
-function emptyInputs(rules, product) {
+export function emptyInputs(rules, product) {
   const p = product || {};
   const wdh = parseSpec(p.spec) || { W: 0, D: 0, H: 0 };
   return {
@@ -108,7 +108,7 @@ function add(map, a, b, qty, why) {
 }
 
 /** 입력값 + 규칙 숫자 → 줄 목록 [{head}] · [{sec, text, a, b, q, why, ea?}]. */
-function calc(s, r) {
+export function calc(s, r) {
   if (!s || !r) { return []; }
   const hasH = s.H > 0 || s.door_h > 0;
   const dh = hasH ? doorHeight(s, r) : null;
@@ -159,7 +159,7 @@ function calc(s, r) {
   return out;
 }
 
-function toText(lines) {
+export function toText(lines) {
   const t = [];
   (lines || []).forEach(function (l) {
     if (l.head) { t.push('[' + l.head + ']'); return; }
@@ -174,7 +174,7 @@ const ALIAS = { SR: 'SR', '스라': 'SR', EP: 'EP', DOOR: 'DOOR', '도어': 'DOO
 
 /** 글자 객체 하나씩 → [{sec, a, b, q, ea?, bojo?, text}]. 머리글 없이 친 크기 줄은 버리고
     그 수를 rows.orphans 에 둔다(계산 칸이 '머리글과 한 상자에 써 달라'고 알린다). */
-function parseBom(texts) {
+export function parseBom(texts) {
   const rows = [];
   rows.orphans = 0;
   (texts || []).forEach(function (text) {
@@ -249,7 +249,7 @@ function oneDim(r, l) {
     차례를 나눠야 더 나은 짝을 덜 맞는 짝이 먼저 가져가지 않는다(실화면 QA 2026-10-25: 수량을 안 보는 ±20 짝이
     높이만 다른 같은 문 '483*2160=6 ↔ 시트 483*2260=6'을 갈라 놓았다). 같은 차례 안에서는 계산 줄 차례가 아니라
     차이가 작은 짝부터 정한다. 시트에서 그 칸을 한 줄도 안 쳤으면 빨강 '시트에 없음' 대신 회색 '아직 안 침'. */
-function compare(lines, rows) {
+export function compare(lines, rows) {
   const calcLines = (lines || []).filter(function (l) { return !l.head; });
   const used = rows.map(function () { return false; });
   const hit = calcLines.map(function () { return null; });
@@ -286,5 +286,3 @@ function compare(lines, rows) {
   });
   return res;
 }
-
-export {};

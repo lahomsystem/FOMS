@@ -79,7 +79,7 @@ function buildOverlay(o, layer) {
   return { wrap: wrap, group: group, box: box, tr: tr, shades: shades, W: W, H: H };
 }
 
-function start() {
+export function start() {
   if (!core || crop || busy || !core.canSave()) { return; }
   const id = core.selectedId(), o = id ? core.find(id) : null;
   if (!o || o.type !== 'image' || !o.key) { core.toast('자를 그림 하나를 먼저 고르세요.'); return; }
@@ -105,7 +105,7 @@ function close() {
   bar.hidden = true;
 }
 
-function cancel() {
+export function cancel() {
   if (!crop) { return; }
   const id = crop.id;
   close();
@@ -183,5 +183,3 @@ function init() {
   core.on('sheet', close);   // 다른 시트로 가면 틀을 걷는다
   core.on('render', function () { if (crop && !core.find(crop.id)) { close(); } });   // 그림이 사라졌으면 걷는다
 }
-
-export {};

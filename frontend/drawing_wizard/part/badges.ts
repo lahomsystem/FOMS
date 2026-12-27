@@ -23,7 +23,7 @@ function pairChanged(part, th) {
 
 /** 딱지 글과 모양. kind = ai(점선) | user(초록) | unsure(주황) | wait(알아보는 중 — 딱지 없음).
     text = pre + label — 좁은 자리에서는 앞 글(pre: 'AI 72% · ' 등)을 빼고 종류 이름(label)만 보인다. */
-function badgeInfo(part, th, waiting) {
+export function badgeInfo(part, th, waiting) {
   const unsure = { kind: 'unsure', text: '? ' + UNSURE, pre: '', label: '? ' + UNSURE };
   if (!part || !part.label) { return waiting ? { kind: 'wait', text: '', pre: '', label: '' } : unsure; }
   if (part.label === UNSURE) { return unsure; }
@@ -37,7 +37,7 @@ function badgeInfo(part, th, waiting) {
 }
 
 /** 미니 막대 종류 칸 옆 짧은 글(note)·풍선 말(title)·[맞음] 단추 보임(ok). */
-function partHint(part, th) {
+export function partHint(part, th) {
   if (!part || !part.label) {
     return { kind: 'none', note: '', ok: false, title: '그림 종류 — 숫자키 1~9로 고르고 0은 미분류' };
   }
@@ -59,7 +59,7 @@ function partHint(part, th) {
 }
 
 /** 받침에 맞춘 '로/으로' (ㄹ 받침은 '로'). */
-function withRo(word) {
+export function withRo(word) {
   const s = String(word || ''), c = s.charCodeAt(s.length - 1) - 0xAC00;
   if (!(c >= 0 && c <= 11171)) { return s + '(으)로'; }
   const fin = c % 28;
@@ -67,7 +67,7 @@ function withRo(word) {
 }
 
 /** 여러 장 숫자키 — 고른 객체 중 그림만, 이미 사람이 같은 이름으로 정한 그림은 빼고 바꾼다. */
-function multiLabelPlan(objs, label) {
+export function multiLabelPlan(objs, label) {
   const imgs = (objs || []).filter(function (x) { return x && x.type === 'image'; });
   const change = imgs.filter(function (x) {
     return !(x.part && x.part.src === 'user' && x.part.label === label);
@@ -213,7 +213,7 @@ function render() {
 }
 
 /** 앱바 딱지 단추 — 딱지를 모두 숨기거나 다시 보인다(이 브라우저에 기억, 저장 못 하면 이 창에서만). */
-function toggleOff() {
+export function toggleOff() {
   off = !off;
   try { window.localStorage.setItem(OFF_KEY, off ? '1' : '0'); } catch (e) { /* 사생활 보호 모드 등 */ }
   if (layer) { layer.className = 'dws-pbadges dws-ui' + (off ? ' dws-pbadges-off' : ''); }
@@ -232,7 +232,7 @@ function reveal(node, St) {
 }
 
 /** '미분류 N장 ›' 칩 — 읽는 순서로 다음 미분류 그림을 고르고 화면에 보이게(part-status.js nextUnsorted). */
-function goNext() {
+export function goNext() {
   const St = window.FomsPartStatus;
   if (!active() || !St) { return; }
   const th = threshold(), wait = waiting(), items = [];
@@ -251,7 +251,7 @@ function goNext() {
  *       getSheet() · nodeFor(id) · threshold() · canSave() · select(id) · selectedId() ·
  *       zoom() · soloId()(하나만 고른 id) · zones()(딱지가 덮지 않을 양식 칸, 스테이지 좌표)
  */
-function init(opts) {
+export function init(opts) {
   if (opt) { return true; }
   if (!opts || !opts.host || typeof opts.getSheet !== 'function' || typeof opts.nodeFor !== 'function') { return false; }
   opt = opts;
@@ -272,9 +272,7 @@ function init(opts) {
 }
 
 /** 분류 진행 칩(part-status.js) — done >= total 이면 숨긴다(너무 빨리 끝나면 잠깐 'N/N'). opts.loading = 모델을 받는 중. */
-function progress(done, total, opts) {
+export function progress(done, total, opts) {
   const St = window.FomsPartStatus;
   if (St && St.progress(done, total, opts)) { schedule(true); }
 }
-
-export {};

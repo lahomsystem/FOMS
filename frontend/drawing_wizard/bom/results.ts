@@ -13,7 +13,7 @@ function el(tag, cls, text) {
 }
 
 /** 맞춰 본 결과 → 요약 { text, tone: ok|warn|bad|todo, counts }. hasRows=false 면 시트에 친 자재표가 없다. */
-function summary(res, hasRows) {
+export function summary(res, hasRows) {
   const c = { ok: 0, warn: 0, bad: 0, todo: 0, extra: 0 };
   (res || []).forEach(function (r) { c[r.kind] = (c[r.kind] || 0) + 1; });
   const n = (res || []).length - c.extra;
@@ -37,7 +37,7 @@ function resRow(list, r, label) {
 }
 
 /** 칸 맨 위 '계산 결과'. rows = C.parseBom(시트 글자). refocus 는 '더 보기'·'접기'를 눌러 다시 그릴 때만. */
-function renderTop(host, lines, rows, C, refocus) {
+export function renderTop(host, lines, rows, C, refocus) {
   const keep = host.scrollTop || 0;
   host.textContent = '';
   const head = host.appendChild(el('div', 'dws-calc-top-head'));
@@ -94,7 +94,7 @@ function whyRow(host, text, why) {
 }
 
 /** 접힌 묶음 '계산식 보기' — 줄마다 어떻게 셈했는지(규칙 이름이 붙은 숫자). */
-function renderWhy(host, lines) {
+export function renderWhy(host, lines) {
   host.textContent = '';
   if (!lines.length) { host.appendChild(el('p', 'dws-calc-empty', '계산이 나오면 줄마다 계산식을 보여 줍니다.')); return; }
   lines.forEach(function (l) {
@@ -103,5 +103,3 @@ function renderWhy(host, lines) {
     if (l.ea) { whyRow(host, 'ㄴ피닉스바 ' + l.ea + 'EA', '문 ' + l.q + '짝 ÷ 2 올림'); }
   });
 }
-
-export {};

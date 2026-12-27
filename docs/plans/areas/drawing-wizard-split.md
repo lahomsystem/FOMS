@@ -151,3 +151,6 @@ save('pending.ts', read('pending.ts').replace(/^import /m, "import { sheetIndexB
     }
     return false;
 ```
+
+## 내놓은 이름
+옛 전역 객체에 `{이름: 함수}` 로 적혀 있던 것은 새 파일에서 모두 `export` 했다. 이름이 다른 것은 넷이다: `FomsPartAI.fv` = `FEAT_VERSION` · `FomsPartBadges.next` = `goNext` · `FomsPartBadges.eye` = `toggleOff` · `FomsPartStatus.count` = `num`. 객체 안에 바로 적은 함수(`FomsZoomSharp.attach` 따위)는 그 파일을 맡은 일꾼이 함수로 꺼내 내놓는다.

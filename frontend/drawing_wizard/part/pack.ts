@@ -3,12 +3,12 @@
 
 const MIN_FREE = 8; // 이보다 얇은 빈 칸은 버린다
 
-function hit(a, b) {
+export function hit(a, b) {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
 /** 가로 띠 [y, y+h] 에서 장애물을 뺀 빈 구간 [[x0, x1], …] (왼쪽부터). */
-function segments(area, y, h, obstacles) {
+export function segments(area, y, h, obstacles) {
   let segs = [[area.x0, area.x1]];
   obstacles.forEach(function (o) {
     if (!(o.y < y + h && y < o.y + o.h)) { return; }
@@ -52,7 +52,7 @@ function compact(bands, obstacles, gap) {
  * 반환 { placed: [{id,x,y,w,h}], rowH, bottom, bands: 줄마다 그림이 차지한 띠 [{x,y,w,h}], rest: [] } 또는 null(칸 아래로 넘침).
  * spill 이면 넘치는 묶음부터 끝까지를 rest 로 돌려준다(남은 빈 칸에 같은 배율로 놓으라고) — 하나도 못 놓으면 null.
  */
-function shelves(units, s, area, obstacles, y0, gap, spill) {
+export function shelves(units, s, area, obstacles, y0, gap, spill) {
   let rowH = 0;
   units.forEach(function (u) {
     u.members.forEach(function (m) { rowH = Math.max(rowH, Math.max(1, Math.round(m.nh * s))); });
@@ -95,7 +95,7 @@ function shelves(units, s, area, obstacles, y0, gap, spill) {
 }
 
 /** 묶음이 모두 줄에 들어가는 가장 큰 배율(hi 이하, 이분 탐색). 묶음이 없으면 hi, 하나도 안 되면 0. */
-function maxScale(units, area, obstacles, y0, gap, hi) {
+export function maxScale(units, area, obstacles, y0, gap, hi) {
   const fits = function (s) { return !!shelves(units, s, area, obstacles, y0, gap); };
   if (!units.length || fits(hi)) { return hi; }
   let lo = 0.004;
@@ -105,7 +105,7 @@ function maxScale(units, area, obstacles, y0, gap, hi) {
 }
 
 /** 빈 사각형 목록에서 r 을 뺀다(최대 빈 사각형 방식). 얇은 칸·다른 칸 안에 든 칸은 버린다. */
-function cut(free, r) {
+export function cut(free, r) {
   let out = [];
   free.forEach(function (f) {
     if (!hit(f, r)) { out.push(f); return; }
@@ -127,7 +127,7 @@ function cut(free, r) {
 }
 
 /** 칸 전체에서 장애물·놓인 그림(pad 만큼 띄움)을 뺀 빈 사각형 목록. */
-function freeRects(area, blocks, pad) {
+export function freeRects(area, blocks, pad) {
   const p = pad || 0;
   let free = [{ x: area.x0, y: area.y0, w: area.x1 - area.x0, h: area.y1 - area.y0 }];
   blocks.forEach(function (b) { free = cut(free, { x: b.x - p, y: b.y - p, w: b.w + 2 * p, h: b.h + 2 * p }); });
@@ -138,7 +138,7 @@ function freeRects(area, blocks, pad) {
  * ww×hh 가 들어가는 빈 칸 하나를 고른다. 없으면 null.
  * mode 'left' = 가장 왼쪽(사진을 한쪽에 모음), 'fit' = 가장 꼭 맞는 칸(입체·평면), 'top' = 가장 위(작은 그림끼리).
  */
-function pick(free, ww, hh, mode) {
+export function pick(free, ww, hh, mode) {
   let best = null, key = null;
   free.forEach(function (f) {
     if (f.w < ww || f.h < hh) { return; }
@@ -151,5 +151,3 @@ function pick(free, ww, hh, mode) {
   });
   return best ? { x: best.x, y: best.y, w: ww, h: hh } : null;
 }
-
-export {};

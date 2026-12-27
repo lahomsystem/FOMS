@@ -20,7 +20,7 @@ function apply(api, value) {   // value = % · 0 = 자동
   api.arrange('size', {});
 }
 
-function render(box, res, api, style) {
+export function render(box, res, api, style) {
   if (!box) { return; }
   const s = res && res.size, even = style === 'even', can = api.core.canSave();
   box.textContent = '';
@@ -55,5 +55,3 @@ function render(box, res, api, style) {
   box.appendChild(el('p', 'dws-v2-size-note', even ? '지금은 고르게예요 · 끌면 주 그림 크게로 바뀌어요'
     : (s.manual ? '직접 정한 크기예요 · 나머지는 남은 자리에 맞춰 줄어요' : '자동으로 정한 크기예요 · 끌어서 바꿔요')));
 }
-
-export {};

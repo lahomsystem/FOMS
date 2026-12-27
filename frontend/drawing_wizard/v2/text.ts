@@ -1,7 +1,7 @@
 // @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 도면 마법사 새 틀 — v2-text. */
 
-const WAIT = 450;
+export const WAIT = 450;
 let api = null;
 let seen = { sheet: '', sig: '' };
 let timer = 0;
@@ -16,12 +16,12 @@ function heads(sheet) {
 function laid(sh) { return !!(sh && sh.form && sh.form.v2_layout); }
 
 /** 칸 머리 위 글자 크기 지문 — id · 폭 · 높이(자리는 빼서 배치가 옮겨도 그대로, 글이 바뀌면 달라진다). */
-function sig(sheet) {
+export function sig(sheet) {
   return heads(sheet).map(function (o) { const b = S().textBox(o); return o.id + ':' + Math.round(b.w) + 'x' + Math.round(b.h); }).sort().join(' ');
 }
 
 /** 자재표 열을 왼쪽부터 — 앞 열들 끝 + COLGAP 보다 붙은 열만 오른쪽으로 민다(잠긴 열은 그대로 두고 그 뒤를 민다). */
-function respace(bom) {
+export function respace(bom) {
   let gap = window.FomsV2Layout.COLGAP, cols = (bom || []).slice().sort(function (a, b) { return a.x - b.x; }), n = 0, end = -Infinity;
   cols.forEach(function (c) {
     const min = Math.round(end + gap);
@@ -33,7 +33,7 @@ function respace(bom) {
 }
 
 /** 손으로 옮긴 칸 머리 위 글자를 고정(form.v2_pin) — 자재표는 줄 전체. → 새로 고정한 수 */
-function pin(sheet, ids) {
+export function pin(sheet, ids) {
   let all = heads(sheet), list = all.filter(function (o) { return (ids || []).indexOf(o.id) >= 0; }), map = S().parsePins(sheet.form.v2_pin), n = 0;
   if (list.some(function (o) { return S().role(o) === 'bom'; })) { list = list.concat(all.filter(function (o) { return S().role(o) === 'bom'; })); }
   list.forEach(function (o) { if (!map[o.id]) { map[o.id] = true; n += 1; } });
@@ -85,10 +85,8 @@ function moved(d) {
   api.arrange('pin', {});   // 이미 고정된 글자를 또 옮겨도 — 그림이 새 자리를 비켜 간다
 }
 
-function init(a) {
+export function init(a) {
   api = a;
   api.core.on('render', check);
   api.core.on('moved', moved);
 }
-
-export {};

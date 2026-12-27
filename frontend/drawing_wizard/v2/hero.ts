@@ -1,10 +1,10 @@
 // @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 도면 마법사 새 틀 — v2-hero. */
 
-const LEAD = 1.3;
-const RATIO = 0.5;
-const GAIN = 1.15;
-const RMIN = 0.2;
+export const LEAD = 1.3;
+export const RATIO = 0.5;
+export const GAIN = 1.15;
+export const RMIN = 0.2;
 const PER = 5;
 const DROP = 0.1;
 const PHOTO_H = 200; // PHOTO_H = v2-fill 사진 벌점 기준과 같다
@@ -13,7 +13,7 @@ function pk() { return window.FomsV2Pack; }
 
 function areaOf(u) { return u.members.reduce(function (s, m) { return s + m.nw * m.nh; }, 0); }
 
-function pack(groups, W, H, same, opts) {
+export function pack(groups, W, H, same, opts) {
   const o = opts || {}, P = pk(), GAP = P.GAP, HEAD = P.HEAD, list = (groups || []).filter(function (g) { return g.units && g.units.length; }), all = [];
   list.forEach(function (g) { g.units.forEach(function (u) { all.push({ g: g, u: u }); }); });
   if (all.length < 2) { return null; }
@@ -75,7 +75,7 @@ function strip(res, inp) {
     slots: res.slots.filter(function (s) { return !keys[s.key]; }) });
 }
 
-function refine(res, inp, o, kit, ref) {
+export function refine(res, inp, o, kit, ref) {
   const L = window.FomsV2Layout, B = res && res.big, base = inp.base || {}, hasBase = Object.keys(base).length > 0;
   if (!B) { return res; }
   const mv = res.fillKeys && res.fillKeys.length ? res.fillKeys : null, work = mv ? strip(res, inp) : res;
@@ -175,7 +175,7 @@ function heroPick(plain, inp, o, kit, ref) {
 
 /** 틀 고르기 끝(v2-layout compute): 주 그림을 키우면 원래 틀(plain), 안 키우는 시트(고르게 · 두드러진 그림 없음)는 여백을 덜 남기는 틀(filled —
     상세 두 줄 · 빈자리 채우기 v2-fill). 미리보기(alt)는 두 스타일이 실제로 놓일 모습, 막대(size) 100% 는 고르게로 놓일 주 그림 높이. */
-function choose(plain, filled, inp, o, kit) {
+export function choose(plain, filled, inp, o, kit) {
   const ref = filled && filled !== plain ? filled : null, r = plain ? heroPick(plain, inp, o, kit, ref) : null;
   if (r && r.hero && ref) { r.alt = { style: 'even', slots: ref.slots, mainPct: ref.mainPct }; }
   if (r && (r.hero || !filled || filled === plain)) { return r; }
@@ -186,5 +186,3 @@ function choose(plain, filled, inp, o, kit) {
   f.size = r.size;
   return f;
 }
-
-export {};

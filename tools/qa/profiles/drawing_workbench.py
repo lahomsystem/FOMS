@@ -4,7 +4,7 @@
 """
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, Get, ScreenRun, Shot
+from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
 from tools.qa.page_steps import go
 
 BENCH = "/erp/drawing-workbench"
@@ -36,6 +36,10 @@ PROFILE = AreaProfile(
     screens=(
         ScreenRun("panel", "drawing_workbench_screens.txt", ("pc", "tablet")),
         ScreenRun("hand", "drawing_workbench_screens_phone.txt", ("phone",))),
+    behave=(
+        BehaveRun("board", "drawing_workbench", ("board_*", "drawer")),
+        BehaveRun("list", "drawing_workbench", ("list_*",)),
+        BehaveRun("hand", "drawing_workbench", ("gallery_*", "phone_*"))),
     shots=SHOTS,
     phone_shots=SHOTS,
     presses=(LIST, ASKED, CLOSED, SOON, FOCUS),

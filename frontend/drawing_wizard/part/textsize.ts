@@ -1,7 +1,7 @@
 // @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 도면 마법사 그림 조각 — part-textsize. */
 
-const MAX_SIDE = 800;
+export const MAX_SIDE = 800;
 const DARK = 140; // 줄이면 가는 획이 옅어진다 — 원본 기준 110 보다 조금 너그럽게
 
 function isInk(r, g, b, a) {
@@ -10,7 +10,7 @@ function isInk(r, g, b, a) {
 }
 
 /** 줄인 그림 픽셀 → 원본 픽셀 단위 글자 높이(모르면 0). 4방향 연결 덩어리만 센다. */
-function fromPixels(px, w, h, scale) {
+export function fromPixels(px, w, h, scale) {
   const f = (scale > 0 && scale <= 1) ? scale : 1;
   const n = w * h;
   if (!px || !(n > 0) || px.length < n * 4) { return 0; }
@@ -46,7 +46,7 @@ function fromPixels(px, w, h, scale) {
 }
 
 /** 불러온 그림(<img>·canvas) 한 장 → 글자 높이(원본 픽셀, 모르면 0). 흰 바탕에 그려 투명 PNG 도 같게 읽는다. */
-function fromImage(img) {
+export function fromImage(img) {
   try {
     const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
     if (!nw || !nh) { return 0; }
@@ -65,5 +65,3 @@ function fromImage(img) {
     return 0;   // 다른 출처 그림 등 읽지 못하면 모름
   }
 }
-
-export {};

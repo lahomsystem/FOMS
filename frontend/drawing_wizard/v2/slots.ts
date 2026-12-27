@@ -6,10 +6,10 @@ const ISO = { '입체·내부': 1, '입체·도어': 1 };
 const DETAIL = { '서랍 단면': 1, '부품 상세': 1 };
 // AI 칸 짐작 글자 — f 정면 · i 입체 · d 상세. 짐작 칸에 놓을 때 AI 첫 짐작이 다른 칸이면 대표 이름표로 놓는다.
 const FAM = { f: '정면·내부', i: '입체·내부', d: '부품 상세' };
-const FAM_OF = { '정면·내부': 'f', '정면·도어': 'f', '입체·내부': 'i', '입체·도어': 'i', '서랍 단면': 'd', '부품 상세': 'd' };
+export const FAM_OF = { '정면·내부': 'f', '정면·도어': 'f', '입체·내부': 'i', '입체·도어': 'i', '서랍 단면': 'd', '부품 상세': 'd' };
 const GUESS_MAX = 500; // 폼 한 칸 글자 한도(서버 _MAX_FORM_VALUE_LEN)
-const MOVE_TOL = 6; // 이만큼(px)까지 어긋난 것은 옮긴 것으로 치지 않는다(끌기 시작 3px + 손떨림)
-const KINDS = [
+export const MOVE_TOL = 6; // 이만큼(px)까지 어긋난 것은 옮긴 것으로 치지 않는다(끌기 시작 3px + 손떨림)
+export const KINDS = [
   { key: 'closet', name: '붙박이장류' },
   { key: 'kitchen', name: '주방' },
   { key: 'fridge', name: '냉장고장' },
@@ -17,10 +17,10 @@ const KINDS = [
 ];
 const KITCHEN_WORDS = /부엌|주방|싱크|아일랜드|하부장|상부장|홈카페|홈바/;
 
-function isBom(o) { return !!o && o.type === 'text' && /^\s*\[[^\]\n]{1,12}\]/.test(String(o.text || '')); }
+export function isBom(o) { return !!o && o.type === 'text' && /^\s*\[[^\]\n]{1,12}\]/.test(String(o.text || '')); }
 
 /** 객체 역할 — 'image' · 'bom' · 'note' · 'stamp' · 'free'(그 밖 글자 · 도형 · 펜). */
-function role(o) {
+export function role(o) {
   if (!o) { return 'free'; }
   if (o.type === 'image') { return 'image'; }
   if (o.type !== 'text') { return 'free'; }
@@ -31,7 +31,7 @@ function role(o) {
 }
 
 /** 특이 사항 종류 — 'make'(실선 · 제작) · 'site'(점선 · 현장/고객). */
-function noteKind(o) { return /^nc-/.test(String((o && o.id) || '')) ? 'site' : 'make'; }
+export function noteKind(o) { return /^nc-/.test(String((o && o.id) || '')) ? 'site' : 'make'; }
 
 /** 그려 보기 전 글자 폭 어림 — 한글·한자는 크기의 0.95, 그 밖은 0.58(새 시트 자리표는 폭이 1 로 저장돼 있다). */
 function estWidth(text, size) {
@@ -45,7 +45,7 @@ function estWidth(text, size) {
 }
 
 /** 글자 상자(스테이지 좌표) — 마법사 글자 노드와 같은 셈: 폭 = 그린 자연폭 w(없으면 어림), 높이 = 줄 수 × 크기 × 1.25. */
-function textBox(o) {
+export function textBox(o) {
   const size = o.size > 0 ? o.size : 20;
   const lines = String(o.text || '').split('\n').length;
   const w = o.w > 1 ? o.w : estWidth(o.text, size);
@@ -55,20 +55,20 @@ function textBox(o) {
 function rotated(o) { const r = Math.round(o.rotation || 0) % 360; return r !== 0; }
 
 /** 자동 배치가 놓은 자리(part.arr)에서 사람이 옮기거나 크기를 바꿨나(MOVE_TOL 넘게). arr 가 없으면 false. */
-function moved(o) {
+export function moved(o) {
   const a = o && o.part && o.part.arr, t = MOVE_TOL;
   if (!a || a.length !== 4) { return false; }
   return Math.abs(a[0] - o.x) > t || Math.abs(a[1] - o.y) > t || Math.abs(a[2] - o.w) > t || Math.abs(a[3] - o.h) > t;
 }
 
-function isFixed(o, opts) {
+export function isFixed(o, opts) {
   const p = opts || {};
   return !!o.locked || rotated(o) || (p.lockMoved !== false && moved(o));
 }
 
 function overlap(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
 
-function clashes(objects, opts, keep) {
+export function clashes(objects, opts, keep) {
   const k = keep || [], imgs = (objects || []).filter(function (o) { return o.type === 'image' && isFixed(o, opts); }), won = [], out = [];
   const free = imgs.filter(function (o) { const stay = o.locked || rotated(o) || k.indexOf(o.id) >= 0; if (stay) { won.push(o); } return !stay; });
   free.sort(function (a, b) { return b.w * b.h - a.w * a.h; }).forEach(function (o) {
@@ -77,7 +77,7 @@ function clashes(objects, opts, keep) {
   return out;
 }
 
-function release(objects, ids) {
+export function release(objects, ids) {
   (objects || []).forEach(function (o) { if ((ids || []).indexOf(o.id) >= 0 && o.part) { o.part.arr = [o.x, o.y, o.w, o.h]; } });
 }
 
@@ -90,7 +90,7 @@ function labelOf(o, opts) {
   return label;
 }
 
-function slotOf(label, kitchen) {
+export function slotOf(label, kitchen) {
   if (label === '사진') { return 'photo'; }
   if (FRONT[label]) { return 'main'; }
   if (ISO[label]) { return kitchen ? 'iso' : 'main'; }
@@ -100,7 +100,7 @@ function slotOf(label, kitchen) {
 }
 
 /** form.v2_ai 글자 → { id: { fam: 'f'|'i'|'d', conf: 0~1 } }. 'o-ab12=f68 o-cd34=d55' 꼴(V2 만 쓰고, 서버는 폼 글자로만 본다). */
-function parseGuess(text) {
+export function parseGuess(text) {
   const out = {};
   String(text || '').split(' ').forEach(function (part) {
     const m = /^([^\s=]{1,48})=([fid])(\d{1,3})$/.exec(part);
@@ -110,7 +110,7 @@ function parseGuess(text) {
 }
 
 /** { id: {fam, conf} } → 폼 글자. 시트에 없는 그림은 빼고 폼 한 칸 한도 안에서 끊는다. */
-function formatGuess(map, objects) {
+export function formatGuess(map, objects) {
   let have = {}, out = '';
   (objects || []).forEach(function (o) { if (o && o.type === 'image') { have[o.id] = true; } });
   Object.keys(map || {}).forEach(function (id) {
@@ -121,7 +121,7 @@ function formatGuess(map, objects) {
 }
 
 /** objects → 칸 묶음. opts: { lowToUnsorted (기본 true), lockMoved (기본 true), kitchen, guess (parseGuess 결과), pins (parsePins 결과) } */
-function group(objects, opts) {
+export function group(objects, opts) {
   const o2 = opts || {}, guess = o2.guess || {}, pins = o2.pins || {};
   const g = { photo: [], main: [], iso: [], detail: [], plan: [], unsorted: [], bom: [], notes: [], stamp: null,
     free: [], fixed: {}, stay: {}, pins: {}, labels: {}, lay: {}, guess: {} };
@@ -151,13 +151,13 @@ function group(objects, opts) {
 }
 
 /** form.v2_pin 글자 ↔ { id: true } — 손으로 옮겨 고정한 칸 머리 위 글자(v2-text.js). 시트에 없는 글자는 빼고 폼 한 칸 한도 안에서 끊는다. */
-function parsePins(text) {
+export function parsePins(text) {
   const out = {};
   String(text || '').split(' ').forEach(function (id) { if (/^[\w-]{1,48}$/.test(id)) { out[id] = true; } });
   return out;
 }
 
-function formatPins(map, objects) {
+export function formatPins(map, objects) {
   let have = {}, out = '';
   (objects || []).forEach(function (o) { if (o && o.type === 'text') { have[o.id] = true; } });
   Object.keys(map || {}).forEach(function (id) { if (have[id] && out.length + id.length + 1 <= GUESS_MAX) { out += (out ? ' ' : '') + id; } });
@@ -165,7 +165,7 @@ function formatPins(map, objects) {
 }
 
 /** 칸 이름 — 칸에 든 그림 종류로 짓는다. 큰 그림 = 정면 · 입체, 상세 = 서랍 단면 · 부품 상세. 빈 칸은 기본 이름. */
-function title(key, g, kitchen) {
+export function title(key, g, kitchen) {
   const have = {};
   (g[key] || []).forEach(function (o) {
     const l = (g.lay && g.lay[o.id]) || g.labels[o.id], f = FAM_OF[l];
@@ -180,7 +180,7 @@ function title(key, g, kitchen) {
 }
 
 /** 제품 이름 · 시트 이름 → 제품 종류 키(주방 짝 규칙과 같은 말 — 냉장고는 주방이 아니다). */
-function detectKind(text) {
+export function detectKind(text) {
   const t = String(text || '');
   if (/냉장고/.test(t)) { return 'fridge'; }
   if (KITCHEN_WORDS.test(t)) { return 'kitchen'; }
@@ -189,7 +189,7 @@ function detectKind(text) {
 
 /** 칸 상자(스테이지 좌표) — 고정 그림을 뺀 객체들의 테두리(다 고정이면 전부). 종이 위 칸 머리 자리(v2-paper.js)와 같은 셈.
     고정 그림은 칸 밖에 있을 수 있다 — 넣으면 머리가 다른 칸 위로 길게 뻗었다. 빈 칸은 null. */
-function slotBox(g, key) {
+export function slotBox(g, key) {
   const list = g[key] || [], loose = list.filter(function (o) { return !g.fixed[o.id]; });
   let use = loose.length ? loose : list, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   if (!use.length) { return null; }
@@ -212,7 +212,7 @@ function cut(items, p, s) {
 
 /** 읽는 순서 — 위아래로 틈이 있으면 위 무리부터, 없으면(위아래가 겹치면 같은 줄) 좌우 틈에서 왼쪽 무리부터 다시 읽는다.
     한 줄 안 기둥(왼쪽 기둥형의 상세 · 평면)은 그 기둥 안에서 위부터. 못 자르면 위 → 왼쪽 순. items = [{ key, box }] → key 배열 */
-function readOrder(items) {
+export function readOrder(items) {
   const parts = items.length > 1 ? (cut(items, 'y', 'h') || cut(items, 'x', 'w')) : null;
   if (parts) { return readOrder(parts[0]).concat(readOrder(parts[1])); }
   return items.slice().sort(function (a, b) { return a.box.y - b.box.y || a.box.x - b.box.x; }).map(function (it) { return it.key; });
@@ -222,12 +222,10 @@ function readOrder(items) {
     정리 전 시트(laid 아님): 큰 그림 A, (주방) 입체 B, 상세 · 평면 · 기타 그림은 다음 글자(예전 그대로).
     칸으로 정리한 시트(laid): 칸 상자(slotBox — 칸 머리 자리)를 종이 왼쪽 위부터 읽는 순서(readOrder)로 붙인다.
     기타 그림은 글자를 받지 않는다 — 머리가 화면에만 '종류 확인'(v2-paper.js)이라 전달 도면 글자가 비지 않게. */
-function letters(g, kitchen, laid) {
+export function letters(g, kitchen, laid) {
   let out = {}, abc = 'ABCDEFG', keys = ['main'].concat(kitchen ? ['iso'] : [], ['detail', 'plan'], laid ? [] : ['unsorted']);
   keys = keys.filter(function (k) { return g[k] && g[k].length; });
   if (laid) { keys = readOrder(keys.map(function (k) { return { key: k, box: slotBox(g, k) }; })); }
   keys.forEach(function (k, i) { out[k] = abc.charAt(i); });
   return out;
 }
-
-export {};

@@ -3,10 +3,10 @@
 
 const GAP = 16;
 const MAX_UP = 1.25;
-const MIN_TEXT = 8;
+export const MIN_TEXT = 8;
 const FALLBACK_H = 150; // 글자 크기를 하나도 모를 때만: 큰 그림 줄이 이보다 낮으면 '너무 작음'
 const GOOD_TEXT = 9.5; // 남은 칸 그림은 먼저 치수 글자가 이만큼 되게 놓아 본다(실화면 V3: 평면·입체가 8.2px 까지 내려갔다)
-const PHOTO_MIN = 120; // 현장 사진 높이 하한(실화면 V3: 그림 15장 시트에서 63×84 우표만 해졌다)
+export const PHOTO_MIN = 120; // 현장 사진 높이 하한(실화면 V3: 그림 15장 시트에서 63×84 우표만 해졌다)
 const STEPS = 8; // 줄에 다 들어가는 가장 큰 배율에서 0.93배씩 줄여 보는 횟수
 const MAX_TRY = 22; // 한 후보 틀에서 재 보는 배율 수 상한
 const WIDTHS = [1, 0.72, 0.55]; // 큰 그림 줄을 칸 폭의 이만큼까지만 — 좁히면 줄이 늘고 오른쪽에 평면·입체 자리가 생긴다
@@ -63,7 +63,7 @@ function pairUp(main, guess) {
 }
 
 /** 종류별 무리: units(정면·입체·미분류 묶음) · plan · small(서랍·부품) · photo(사진·그림 아님) · guess. */
-function groups(items) {
+export function groups(items) {
   const list = (items || []).filter(function (it) { return it && it.nw > 0 && it.nh > 0; }).map(function (it, i) {
     return { id: it.id, nw: it.nw, nh: it.nh, label: String(it.label || '미분류'), seq: i,
       order: isFinite(it.order) ? it.order : i, tx: it.tx > 0 ? it.tx : 0 };
@@ -255,7 +255,7 @@ function grid(ctx) {
   return { placed: placed, scale: 0, mainH: ch, minText: minText === Infinity ? null : Math.round(minText * 10) / 10 };
 }
 
-function arrange(items, area, obstacles, opts) {
+export function arrange(items, area, obstacles, opts) {
   const P = window.FomsPartPack, o = opts || {};
   const minText = o.minText > 0 ? o.minText : MIN_TEXT;
   const none = { placed: [], scale: 0, mainH: 0, minText: null, crowded: false, guess: {}, why: '', photo: null };
@@ -275,5 +275,3 @@ function arrange(items, area, obstacles, opts) {
   return { placed: best.placed, scale: Math.round(best.scale * 10000) / 10000, mainH: best.mainH, minText: best.minText,
     crowded: crowded, guess: g.guess, why: why, photo: photo === Infinity ? null : photo };
 }
-
-export {};

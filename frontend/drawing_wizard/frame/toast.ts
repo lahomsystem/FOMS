@@ -1,20 +1,20 @@
 // @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 도면 마법사 머리 줄과 알림 — wizard-toast. */
 
-const MAX = 3; // 한 번에 보이는 알림 수
+export const MAX = 3; // 한 번에 보이는 알림 수
 const FADE_MS = 240; // .dws-toast 사라짐 전환(wizard.css)
 const live = []; // 떠 있는 알림 { el, textEl, text, key, error, retry, n, seq, timer }
 let seq = 0;
 let homeHost = null; // 원래 알림 자리(#dws-toast-host) — add 가 받는다
 
 /** 알림 글 — 같은 글이 여러 번 왔으면 뒤에 '(n)'. */
-function label(text, n) {
+export function label(text, n) {
   return n > 1 ? text + ' (' + n + ')' : text;
 }
 
 /** 고쳐 쓸 알림의 자리 — key 가 있으면 같은 key, 없으면 같은 글·같은 종류(일반/오류, 다시 시도 단추 유무)이고
     key 가 없는 알림. 없으면 -1. */
-function findIndex(list, text, opts) {
+export function findIndex(list, text, opts) {
   const o = opts || {};
   const key = o.key ? String(o.key) : '';
   const retry = typeof o.retry === 'function';
@@ -30,7 +30,7 @@ function findIndex(list, text, opts) {
 }
 
 /** 알림 하나를 더 띄울 때 닫을 것 — 상한을 넘는 만큼, 마지막으로 고친 때가 이른 일반 알림부터, 모자라면 오류 알림. */
-function evictList(list, max) {
+export function evictList(list, max) {
   const over = list.length + 1 - max;
   if (over <= 0) { return []; }
   function bySeq(a, b) { return a.seq - b.seq; }
@@ -100,7 +100,7 @@ function arm(e, ms) {
 }
 
 /** 같은 key·같은 글 알림이 떠 있으면 그것을 고쳐 쓰고 true. 일반 알림 자리에 오류가 오면 옛 것을 닫고 false(새로 띄운다). */
-function reuse(msg, opts, ms) {
+export function reuse(msg, opts, ms) {
   const o = opts || {};
   const text = textOf(msg);
   const i = findIndex(live, text, o);
@@ -118,7 +118,7 @@ function reuse(msg, opts, ms) {
 
 /** 새 알림(el, 마법사가 만든 .dws-toast)을 띄운다 — 상한 넘는 몫을 닫고, 모달 창이 열려 있으면 그 창 위 자리로.
     home 은 #dws-toast-host. 오류 알림이면 opts.error, 글 칸이 따로 있으면 .dws-toast-text 를 고쳐 쓴다. */
-function add(home, el, msg, opts, ms) {
+export function add(home, el, msg, opts, ms) {
   const o = opts || {};
   evictList(live, MAX).forEach(function (x) { close(x, true); });
   const e = {
@@ -140,7 +140,7 @@ function add(home, el, msg, opts, ms) {
 }
 
 /** 알림 하나를 닫는다(오류 알림의 ×·다시 시도). */
-function remove(el) {
+export function remove(el) {
   for (let i = 0; i < live.length; i++) {
     if (live[i].el === el) { close(live[i], false); return true; }
   }
@@ -148,9 +148,7 @@ function remove(el) {
 }
 
 /** key 알림을 닫는다(일괄 작업이 끝나 마무리 알림이 뜨기 직전 — 진행 알림이 남지 않게). */
-function drop(key) {
+export function drop(key) {
   const k = String(key || '');
   live.filter(function (e) { return k && e.key === k; }).forEach(function (e) { close(e, false); });
 }
-
-export {};

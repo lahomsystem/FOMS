@@ -1,8 +1,8 @@
 // @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 도면 마법사 검토 — review-memo. */
 
-const KEY_RE = /^[0-9A-Za-z가-힣:_.-]{1,40}$/; // 서버 계약(foms/api/drawing/wizard.py _validate_review)과 같다
-const MAX_KEYS = 40;
+export const KEY_RE = /^[0-9A-Za-z가-힣:_.-]{1,40}$/; // 서버 계약(foms/api/drawing/wizard.py _validate_review)과 같다
+export const MAX_KEYS = 40;
 const EDGE = 2; // 테두리에 딱 붙인 그림은 밖이 아니다(px)
 const BOM_SHOW = 3; // 자재표 다른 줄은 3줄까지 적고 나머지는 '외 N줄'
 const HEAD = [['customer_name', '고객명'], ['phone', '연락처'], ['address', '주소'], ['sales_manager', '영업 담당']];
@@ -17,7 +17,7 @@ function idOf(o) { return o.id; }
 function keys(v) { return Array.isArray(v) ? v.filter(function (k) { return typeof k === 'string' && KEY_RE.test(k); }) : []; }
 
 /** 자재표 칸 이름(SR · 문 폭 …) → key 조각. 쓸 수 없는 글자는 빼고 빈칸은 '_'. */
-function keyOf(text) {
+export function keyOf(text) {
   return String(text == null ? '' : text).trim().replace(/\s+/g, '_').replace(/[^0-9A-Za-z가-힣_.-]/g, '').slice(0, 30) || 'x';
 }
 
@@ -106,7 +106,7 @@ const RULES = [
 ];
 
 /** 시트 하나를 읽어 메모 목록을 낸다. [끄기] 한 key 는 뺀다. */
-function check(sheet, ctx) {
+export function check(sheet, ctx) {
   const c = ctx || {}, off = {}, memos = [];
   keys(sheet && sheet.review && sheet.review.off).forEach(function (k) { off[k] = true; });
   RULES.forEach(function (R) {
@@ -123,7 +123,7 @@ function check(sheet, ctx) {
   return memos;
 }
 
-function sanitize(review) {
+export function sanitize(review) {
   if (!review || typeof review !== 'object') { return null; }
   const off = merge(review.off, []), seen = merge(review.seen, []), out = {};
   if (off.length) { out.off = off; }
@@ -138,15 +138,13 @@ function allKeys(memos) {
 }
 
 /** 이번에 보인 메모 key 를 sheet.review.seen 에 더한 새 기록(시트는 안 바꾼다 — 부르는 쪽이 대입). */
-function note(sheet, memos) {
+export function note(sheet, memos) {
   const r = sanitize(sheet && sheet.review) || {};
   return sanitize({ off: r.off, seen: merge(r.seen, allKeys(memos)) });
 }
 
 /** [끄기] — 그 메모의 key 를 off · seen 에 더한 새 기록. */
-function off(sheet, memo) {
+export function off(sheet, memo) {
   const r = sanitize(sheet && sheet.review) || {}, k = allKeys([memo]);
   return sanitize({ off: merge(r.off, k), seen: merge(r.seen, k) });
 }
-
-export {};

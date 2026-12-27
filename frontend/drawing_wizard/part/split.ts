@@ -33,7 +33,7 @@ function count(list) {
   return c;
 }
 
-function plan(items, first, next, opts) {
+export function plan(items, first, next, opts) {
   const o = opts || {}, max = Math.max(1, Math.floor(o.maxSheets || 10)), minText = o.minText;
   let rest = pieces(items), sheets = [], ok = true;
   while (rest.length) {
@@ -66,5 +66,3 @@ function plan(items, first, next, opts) {
     counts: sheets.map(count)
   };
 }
-
-export {};

@@ -9,14 +9,14 @@ const MODEL_URL = 'https://huggingface.co/onnx-community/dinov2-small/resolve/' 
   '8b1f705a3a7f6f062f6bdd21986c1583d3ef105d/onnx/model_quantized.onnx';
 const CACHE_NAME = 'foms-part-ai-v1';
 // 특징 판 — 모델 커밋 · 전처리(흰 정사각 → 224 → CLS + 패치 평균 → L2)가 바뀌면 올린다. 그림 종류 기억이 판이 다른 특징을 섞지 않는다.
-const FEAT_VERSION = 'f1-dv2s-8b1f';
+export const FEAT_VERSION = 'f1-dv2s-8b1f';
 const SIZE = 224;
 const MEAN = [0.485, 0.456, 0.406];
 const STD = [0.229, 0.224, 0.225];
-const LABELS = ['정면·내부', '정면·도어', '입체·내부', '입체·도어', '평면·상판', '서랍 단면', '부품 상세', '사진', '그림 아님'];
-const UNSURE = '미분류';
+export const LABELS = ['정면·내부', '정면·도어', '입체·내부', '입체·도어', '평면·상판', '서랍 단면', '부품 상세', '사진', '그림 아님'];
+export const UNSURE = '미분류';
 // 숫자키 1~9 = LABELS 순서, 0 = 미분류
-const KEY_LABELS = LABELS.concat([UNSURE]);
+export const KEY_LABELS = LABELS.concat([UNSURE]);
 
 const me = document.currentScript;
 const HEAD_URL = (me && me.getAttribute('data-head-url')) || '/static/js/drawing/part-head.json';
@@ -73,7 +73,7 @@ function fetchHead() {
 }
 
 /** 모델·실행기·분류기를 한 번만 준비한다(실패하면 다음 호출에서 다시 시도). */
-function warm() {
+export function warm() {
   if (readyPromise) { return readyPromise; }
   readyPromise = Promise.all([loadScript(ORT_SRC), fetchModel(), fetchHead()]).then(function (r) {
     const ort = window.ort;
@@ -150,7 +150,7 @@ const GROUP = { '정면·내부': 'big', '정면·도어': 'big', '입체·내�
   '평면·상판': 'plan', '탑뷰': 'plan', '사이드뷰': 'big', '사진': 'photo', '그림 아님': 'none' };
 
 /** 칸 짐작 — 묶음 확률 합이 가장 큰 묶음과 그 합. 큰 그림 묶음은 정면 · 입체 중 큰 쪽으로 돌려준다. */
-function family(labels, probs) {
+export function family(labels, probs) {
   let sum = { big: 0, detail: 0, plan: 0, photo: 0, none: 0 }, front = 0, iso = 0, best = 'none';
   labels.forEach(function (l, i) {
     const p = probs[i] || 0, k = GROUP[l] || 'none';
@@ -162,7 +162,7 @@ function family(labels, probs) {
 }
 
 /** 모델이 이 브라우저(Cache Storage)에 이미 있나 — 진행 칩이 '모델 받는 중'을 띄울지 고른다(사용성 재평가 QA1·QA3). */
-function cached() {
+export function cached() {
   if (typeof window.caches === 'undefined') { return Promise.resolve(false); }
   return window.caches.open(CACHE_NAME)
     .then(function (c) { return c.match(MODEL_URL); })
@@ -186,7 +186,7 @@ function breathe() {
 }
 
 /** 불러온 <img>(같은 출처) 한 장의 종류. 실패하면 null. 앞서 맡긴 그림이 다 끝난 뒤 차례로 돈다. */
-function classify(img) {
+export function classify(img) {
   // 모델 준비는 함께 맡긴 그림들이 같이 기다린다 — 실패하면 같이 null(장마다 다시 받으려 하지 않고, 다음에 올린 그림 때 다시)
   const ready = warm();
   ready.catch(function () { /* 아래 차례에서 받는다 */ });
@@ -210,5 +210,3 @@ function classify(img) {
   turn = job;   // 실패해도 null 로 끝나므로 다음 장이 막히지 않는다
   return job;
 }
-
-export {};

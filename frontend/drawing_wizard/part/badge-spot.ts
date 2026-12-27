@@ -24,7 +24,7 @@ function overlap(a0, a1, b0, b1) { return Math.max(0, Math.min(a1, b1) - Math.ma
 
 /** 그림 한 장 안으로 자른 칸 [x0,x1]×[y0,y1] 의 잉크 넓이(칸마다 진하기 × 겹친 넓이). key = 'v'(잉크, 기본) | 't'(글자 —
     글자 지도가 없는 잉크 지도는 잉크 전부를 글자로 본다). 잉크 지도가 없으면 잉크는 넓이 그대로, 글자는 넓이의 UNKNOWN_T. */
-function inkCover(pic, x0, y0, x1, y1, key) {
+export function inkCover(pic, x0, y0, x1, y1, key) {
   const g = pic.ink, r = pic.r, vv = g && (g[key || 'v'] || g.v);
   if (!vv || !(r.w > 0) || !(r.h > 0)) {
     return Math.max(0, x1 - x0) * Math.max(0, y1 - y0) * (key === 't' ? UNKNOWN_T : 1);
@@ -79,7 +79,7 @@ function near(list, r, dx, dy) {
   });
 }
 
-function place(pics, items, blocks, bounds) {
+export function place(pics, items, blocks, bounds) {
   const byId = {}, placed = [], out = {};
   const allPics = pics || [], allBlocks = blocks || [], bnd = bounds || { w: 1e9, h: 1e9 };
   allPics.forEach(function (p) { byId[p.id] = p; });
@@ -120,7 +120,7 @@ function markRuns(d, line, len, cnt, at) {
 
 /** 줄인 그림 RGBA → 잉크 지도 { w, h, v, t } — CELL×CELL 칸마다 가장 진한 점(밝기 170 이하 = 1, 투명 = 바탕).
     t = 글자 같은 잉크: 가로·세로로 길게 이어진 잉크(치수선·외곽선·빗금 판)를 뺀 나머지의 가장 진한 점. */
-function inkFromPixels(px, w, h) {
+export function inkFromPixels(px, w, h) {
   if (!px || !(w > 0) || !(h > 0) || px.length < w * h * 4) { return null; }
   let gw = Math.ceil(w / CELL), gh = Math.ceil(h / CELL), v = [], t = [], d = [], line = [], n = w * h, k;
   for (k = 0; k < gw * gh; k++) { v.push(0); t.push(0); }
@@ -145,7 +145,7 @@ function inkFromPixels(px, w, h) {
 }
 
 /** 불러온 그림(<img>·뒤집은 canvas) → 잉크 지도(그림에 붙여 한 번만). 아직 안 불러왔으면 null(다음에 다시 잰다). */
-function inkGrid(src) {
+export function inkGrid(src) {
   if (!src) { return null; }
   if (src._dwsInk !== undefined) { return src._dwsInk || null; }
   const nw = src.naturalWidth || src.width, nh = src.naturalHeight || src.height;
@@ -171,6 +171,4 @@ function inkGrid(src) {
 }
 
 /** 딱지의 화면 크기 배율 — 줌 100% 이상은 1(늘 12px), 아래에서는 줌을 따라 줄되 MIN_SCALE 까지(wizard.css .dws-pbadge 와 같은 식). */
-function badgeScale(zoom) { return (zoom > 0 && zoom < 1) ? Math.max(MIN_SCALE, zoom) : 1; }
-
-export {};
+export function badgeScale(zoom) { return (zoom > 0 && zoom < 1) ? Math.max(MIN_SCALE, zoom) : 1; }

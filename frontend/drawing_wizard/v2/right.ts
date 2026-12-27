@@ -23,7 +23,7 @@ function el(tag, cls, text) {
 
 function pct(v) { return v == null ? '—' : Math.round(v * 100) + '%'; }
 
-function init(a) {
+export function init(a) {
   api = a;
   els.summary = $('dws-v2-summary');
   els.templates = $('dws-v2-templates');
@@ -256,7 +256,7 @@ function renderToggles(view) {
   });
 }
 
-function render(view) {
+export function render(view) {
   if (!els.summary) { return; }
   last = view;
   const has = !!(view.sheet && view.plan), can = api.core.canSave();
@@ -276,5 +276,3 @@ function render(view) {
   renderStyles(view);
   if (detailOpen()) { renderSeen(view); }   // 접혀 있으면 펼 때 그린다(작은 그림 10장을 매번 다시 만들지 않게)
 }
-
-export {};

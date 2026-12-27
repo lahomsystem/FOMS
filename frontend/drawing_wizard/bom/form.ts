@@ -24,7 +24,7 @@ function intOf(v) { const n = Math.round(Number(v)); return isFinite(n) && n > 0
 function button(cls, text) { const b = el('button', cls, text); b.type = 'button'; return b; }
 
 /** 접는 묶음 — [▸/▾ 제목] 단추 + 덧붙일 단추 + 몸통. open 을 안 주면 사람이 마지막에 둔 상태. */
-function fold(host, key, open, extra) {
+export function fold(host, key, open, extra) {
   const box = host.appendChild(el('section', 'dws-calc-fold'));
   const head = box.appendChild(el('div', 'dws-calc-fold-head'));
   const btn = head.appendChild(button('dws-calc-fold-btn'));
@@ -189,7 +189,7 @@ function modsTitle(n, sum, rest) {
 
 /** 입력이 바뀔 때마다 — 묶음 제목(모듈 폭 합·남는 폭, 제품·치수 요약)과 옆벽 SR 나눔 제안을 고친다.
     모듈이 아직 없으면 남는 폭 안내·나눔 제안을 하지 않는다(전체 폭을 통째로 SR 로 채우라는 말이 된다). */
-function refresh() {
+export function refresh() {
   if (!f || !refs.modsLabel) { return; }
   const inp = f.inp, n = inp.mods.length;
   const sum = inp.mods.reduce(function (t, m) { return t + (m.w || 0); }, 0);
@@ -208,7 +208,7 @@ function refresh() {
 }
 
 /** 스크롤 구역에 모듈 · 제품·치수 묶음을 그린다. */
-function build(host, fctx) {
+export function build(host, fctx) {
   f = fctx;
   refs = {};
   const mods = fold(host, 'mods', opened.mods !== false, addButton());
@@ -220,5 +220,3 @@ function build(host, fctx) {
   renderBasics(basics.body);
   refresh();
 }
-
-export {};

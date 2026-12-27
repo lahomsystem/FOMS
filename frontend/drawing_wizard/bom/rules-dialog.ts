@@ -85,7 +85,7 @@ function fill(info, onSaved, toast) {
 }
 
 /** 규칙 창 열기 — info 는 계산 칸이 받아 둔 규칙(GET bom-rules). */
-function open(info, onSaved, toast, refocus) {
+export function open(info, onSaved, toast, refocus) {
   if (!info || !window.FomsBomRules) { return false; }
   if (!dlg) { build(); }
   returnFocus = document.activeElement;
@@ -94,5 +94,3 @@ function open(info, onSaved, toast, refocus) {
   if (dlg.showModal) { try { dlg.showModal(); } catch (_) { dlg.setAttribute('open', ''); } } else { dlg.setAttribute('open', ''); }
   return true;
 }
-
-export {};

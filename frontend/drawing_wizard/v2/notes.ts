@@ -42,7 +42,7 @@ function textObj(api, prefix, text, size) {
     color: RED, bold: true, align: 'left', rotation: 0 });
 }
 
-function add(api, text, kind) {
+export function add(api, text, kind) {
   const core = api.core, sh = core.sheet(), t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX);
   if (!sh || !t || !core.canSave()) { return; }
   core.recordUndo();
@@ -77,7 +77,7 @@ function remove(api, id) {
 function clean(text) { return String(text || '').replace(/\s+/g, ' ').trim().slice(0, STAMP_MAX); }
 
 /** 내 문구 단추 — 이 컴퓨터에만 남는다(사생활 보호 모드면 이번 창에서만 · 못 읽으면 없음). */
-function mine() {
+export function mine() {
   try {
     const list = JSON.parse(window.localStorage.getItem(MINE_KEY) || '[]');
     return Array.isArray(list) ? list.map(clean).filter(function (t, i, a) { return t && a.indexOf(t) === i; }).slice(0, MINE_MAX) : [];
@@ -88,14 +88,14 @@ function saveMine(list) {
   try { window.localStorage.setItem(MINE_KEY, JSON.stringify(list.slice(0, MINE_MAX))); } catch (e) { /* 저장 막힘 — 이번 화면만 */ }
 }
 
-function remember(text) {
+export function remember(text) {
   const t = clean(text), list = mine();
   if (t && QUICK.indexOf(t) < 0 && list.indexOf(t) < 0) { saveMine([t].concat(list)); }
 }
 
-function forget(text) { saveMine(mine().filter(function (x) { return x !== text; })); }
+export function forget(text) { saveMine(mine().filter(function (x) { return x !== text; })); }
 
-function setStamp(api, text) {
+export function setStamp(api, text) {
   const core = api.core, sh = core.sheet(), t = clean(text);
   if (!sh || !core.canSave()) { return; }
   const o = (sh.objects || []).filter(function (x) { return x.type === 'text' && /^st-/.test(x.id); })[0] || null;
@@ -132,7 +132,7 @@ function noteRow(o, api, editable) {
   return row;
 }
 
-function card(view, api) {
+export function card(view, api) {
   const g = view.plan.g, editable = api.core.canSave(), c = el('div', 'dws-v2-card dws-v2-card-notes');
   c.setAttribute('data-slot', 'notes');
   const h = el('div', 'dws-v2-card-head');
@@ -186,5 +186,3 @@ function stampRow(st, api, editable) {
   srow.appendChild(add);
   return srow;
 }
-
-export {};

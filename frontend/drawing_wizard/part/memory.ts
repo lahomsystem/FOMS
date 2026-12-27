@@ -41,7 +41,7 @@ function half(v) {
 }
 
 /** 특징(Float32Array) → float16 little-endian 바이트 → base64(768개면 2,048자). */
-function f16b64(feat) {
+export function f16b64(feat) {
   let bytes = new Uint8Array(feat.length * 2), s = '';
   for (let i = 0; i < feat.length; i++) { const h = half(feat[i]); bytes[2 * i] = h & 0xff; bytes[2 * i + 1] = h >> 8; }
   for (let j = 0; j < bytes.length; j += 0x2000) { s += String.fromCharCode.apply(null, bytes.subarray(j, j + 0x2000)); }
@@ -85,7 +85,7 @@ function push(item) {
 }
 
 /** 분류 직후 — 특징과 지금 이름표를 남긴다(o.part 는 follow · 짝 규칙을 거친 최종 이름표). */
-function remember(o, res) {
+export function remember(o, res) {
   if (!on('store') || !o || !keyOk(o.key) || !res || !res.feat || !res.fv) { return; }
   const p = o.part || {}, src = p.src === 'user' ? 'user' : 'ai', label = p.label || res.label;
   const item = { key: o.key, f: f16b64(res.feat), fv: res.fv, label: label, src: src };
@@ -97,7 +97,7 @@ function remember(o, res) {
 }
 
 /** 이 주문 그림 키 → {label, src}. 같은 그림이 여러 시트에 있으면 사람 이름표가 이기고, 그다음은 나중 것. */
-function labelMap(sheets) {
+export function labelMap(sheets) {
   const map = {};
   (sheets || []).forEach(function (s) {
     ((s && s.objects) || []).forEach(function (o) {
@@ -119,7 +119,7 @@ function syncNow() {
   flush();
 }
 
-function labelsChanged() {
+export function labelsChanged() {
   if (!on('store')) { return; }
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, SYNC_DELAY_MS);
@@ -145,7 +145,7 @@ function backfill(missing) {
 }
 
 /** 새 그림이 따를 사람 종류 — {label, sim, n, scope} 또는 null(꺼짐 · 없음 · 갈림 · 1.5초 넘음). */
-function follow(o, res) {
+export function follow(o, res) {
   if (!on('follow') || !o || !res || !res.feat || !res.fv) { return Promise.resolve(null); }
   const id = String(o.id);
   const ask = post('/drawing-wizard/part-memory/match', { mode: 'follow', items: [{
@@ -160,7 +160,7 @@ function follow(o, res) {
 }
 
 /** 내부/도어로 고친 그림의 주방 짝 — 같은 보기(정면 · 입체) 그림이 딱 하나 더 있으면 그 id. */
-function partnerOf(sheet, o, label) {
+export function partnerOf(sheet, o, label) {
   const v = VIEW[label];
   if (!v || !sheet) { return null; }
   const same = (sheet.objects || []).filter(function (x) {
@@ -170,7 +170,7 @@ function partnerOf(sheet, o, label) {
 }
 
 /** 사람이 o 를 label 로 고쳤다 — 같은 시트의 닮은 AI 이름표 그림 [{id, sim}]. 사람 이름표 · 잠금 · 짝은 뺀다. */
-function spread(sheet, o, label) {
+export function spread(sheet, o, label) {
   if (!on('spread') || !sheet || !o || !keyOk(o.key)) { return Promise.resolve([]); }
   const partner = partnerOf(sheet, o, label), items = [];
   (sheet.objects || []).forEach(function (x) {
@@ -185,12 +185,10 @@ function spread(sheet, o, label) {
   }).then(function (d) { return (d && d.enabled && d.ids) ? d.ids : []; }, function () { return []; });
 }
 
-function isMem(part) { return !!part && part.src !== 'user' && /\.m$/.test(String(part.head || '')); }
+export function isMem(part) { return !!part && part.src !== 'user' && /\.m$/.test(String(part.head || '')); }
 
 /** 기억을 따른 이름표의 판 표시 — 'h1' → 'h1.m'(서버 head 규칙 16자 안). */
-function memHead(head) {
+export function memHead(head) {
   const h = String(head || 'h0').replace(/\.m$/, '');
   return (h.length > 14 ? h.slice(0, 14) : h) + '.m';
 }
-
-export {};

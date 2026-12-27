@@ -2,13 +2,13 @@
 /** 도면 마법사 그림 다듬기 — image-smooth. */
 
 const UA = (window.navigator && window.navigator.userAgent) || '';
-const enabled = /(Chrome|Chromium|Edg)\//.test(UA) && !/(CriOS|EdgiOS|FxiOS)\//.test(UA);
-const STEP = 2; // 원본이 그릴 크기의 이 배 넘게 크면 사다리에서 고른다
+export const enabled = /(Chrome|Chromium|Edg)\//.test(UA) && !/(CriOS|EdgiOS|FxiOS)\//.test(UA);
+export const STEP = 2; // 원본이 그릴 크기의 이 배 넘게 크면 사다리에서 고른다
 
 function sizeOf(src) { return { w: src.naturalWidth || src.width || 0, h: src.naturalHeight || src.height || 0 }; }
 
 /** 그릴 기기 픽셀 폭 needW 이상인 사다리 칸 가운데 가장 작은 것(필요한 칸만 그때 만든다). 첫 칸 = 원본. */
-function levelFor(src, needW) {
+export function levelFor(src, needW) {
   let s = sizeOf(src), lad = src._dwsLadder || (src._dwsLadder = [{ c: src, w: s.w, h: s.h }]), top = lad[lad.length - 1];
   while (top.w / 2 >= needW && top.w >= 4 && top.h >= 4) {
     const cv = document.createElement('canvas'), w = Math.round(top.w / 2), h = Math.round(top.h / 2);
@@ -22,7 +22,7 @@ function levelFor(src, needW) {
   return lad[0];
 }
 
-function sceneFunc(ctx, shape) {
+export function sceneFunc(ctx, shape) {
   let raw = ctx ? ctx._context : null, src = shape && shape.attrs ? shape.attrs.image : null, prev = raw ? raw.imageSmoothingQuality : null, lv = null;
   if (raw && src) {
     const t = raw.getTransform ? raw.getTransform() : null, s = sizeOf(src);
@@ -39,5 +39,3 @@ function sceneFunc(ctx, shape) {
     if (raw && enabled) { raw.imageSmoothingQuality = prev; }
   }
 }
-
-export {};

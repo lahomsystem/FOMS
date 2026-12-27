@@ -97,7 +97,7 @@ function applyLocks() {
 }
 
 /** wizard.js 단추 클릭이 부른다. 창을 열었으면 true(아니면 wizard.js 가 예전처럼 바로 저장한다). */
-function open(which) {
+export function open(which) {
   const c = core();
   if (!c || !c.canSave() || !c.hydrated() || busy) { return false; }
   if (!pop.hidden && kind === which) { close(); return true; }
@@ -115,7 +115,7 @@ function open(which) {
   return true;
 }
 
-function close() { pop.hidden = true; }
+export function close() { pop.hidden = true; }
 
 function postJson(url, body) {
   return fetch(url, {
@@ -249,5 +249,3 @@ function go(c, send, push) {
     console.warn('[dws] save-send', err);
   }).then(function () { busy = false; });
 }
-
-export {};

@@ -23,7 +23,7 @@ function button(text, cls, title) {
 
 function live() { return groups.filter(function (g) { return g.memos.length > 0; }); }
 
-function count() { return live().reduce(function (n, g) { return n + g.memos.length; }, 0); }
+export function count() { return live().reduce(function (n, g) { return n + g.memos.length; }, 0); }
 
 /** [보기]로 보여 줄 것이 있는 메모만 단추를 단다. */
 function canLook(m) { return (m.ids && m.ids.length > 0) || !!m.field || m.rule === 'bom'; }
@@ -84,7 +84,7 @@ function render() {
   });
 }
 
-function show(next, handlers) {
+export function show(next, handlers) {
   groups = (next || []).map(function (g) { return { sheetId: g.sheetId, sheetName: g.sheetName, memos: (g.memos || []).slice() }; });
   on = handlers || {};
   if (!count()) { hide(); return; }
@@ -93,11 +93,9 @@ function show(next, handlers) {
   card.hidden = false;
 }
 
-function hide() {
+export function hide() {
   groups = [];
   if (card) { card.hidden = true; }
 }
 
-function isOpen() { return !!card && !card.hidden; }
-
-export {};
+export function isOpen() { return !!card && !card.hidden; }

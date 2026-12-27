@@ -16,7 +16,7 @@ function el(tag, cls, text) {
   return n;
 }
 
-function setTab(t) {
+export function setTab(t) {
   Array.prototype.forEach.call(document.querySelectorAll('[data-v2-tab]'), function (b) {
     const on = b.getAttribute('data-v2-tab') === t;
     b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -25,7 +25,7 @@ function setTab(t) {
   Array.prototype.forEach.call(document.querySelectorAll('[data-v2-pane]'), function (p) { p.hidden = p.getAttribute('data-v2-pane') !== t; });
 }
 
-function init(a) {
+export function init(a) {
   api = a;
   els.cards = $('dws-v2-cards');
   els.kind = $('dws-v2-kind');
@@ -236,7 +236,7 @@ function renderKind(view) {
   if (els.kindAuto) { els.kindAuto.hidden = !!(view.sheet.form && view.sheet.form.v2_kind); }
 }
 
-function render(view) {
+export function render(view) {
   const core = api.core, check = window.FomsV2Check;
   const setCount = function (k, v) { const n = document.querySelector('[data-v2-count="' + k + '"]'); if (n) { n.textContent = String(v); } };
   setCount('products', (core.products() || []).length);
@@ -263,5 +263,3 @@ function render(view) {
   if (check) { check.render(view); }
   if (refocus) { const add = els.cards.querySelector('.dws-v2-note-add .dws-v2-note-input'); if (add) { add.focus(); } }
 }
-
-export {};

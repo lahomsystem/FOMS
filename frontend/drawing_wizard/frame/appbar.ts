@@ -17,13 +17,13 @@ function menuToggle(menu) {
 }
 
 /** fixed 메뉴의 왼쪽 자리 — 단추 왼쪽에 맞추고, 화면 밖으로 나갈 때만 오른쪽 끝(8px 안)으로 당긴다. */
-function menuLeft(btnLeft, menuW, vw) {
+export function menuLeft(btnLeft, menuW, vw) {
   return Math.round(Math.max(EDGE, Math.min(btnLeft, vw - menuW - EDGE)));
 }
 
 /** 열린 메뉴를 그 단추 아래에 놓는다(fixed 일 때만 — 넓은 화면의 absolute 메뉴는 CSS 그대로).
     닫히거나 넓은 화면으로 바뀌면 손댄 자리를 지운다. */
-function placeMenu(menu) {
+export function placeMenu(menu) {
   if (!menu || !menu.style) { return; }
   menu.style.left = '';
   menu.style.right = '';
@@ -39,7 +39,7 @@ function isTyping(el) {
 
 /** Esc — 열린 메뉴를 닫고 초점을 그 단추로 돌린다. 마법사의 Esc(그림 선택 풀기)까지 가지 않게 여기서 멈춘다.
     글 편집 중(편집 막대의 프리셋 메뉴)이면 초점은 편집 칸에 그대로 둔다. 메뉴를 닫았으면 true. */
-function closeMenuByEsc(e, menus, closeMenus) {
+export function closeMenuByEsc(e, menus, closeMenus) {
   if (!e || (e.key !== 'Escape' && e.key !== 'Esc')) { return false; }
   let open = null;
   menus.forEach(function (m) { if (!open && m && !m.hidden) { open = m; } });
@@ -95,7 +95,7 @@ function appbarFits(bar, margin) {
 /** 제목 칸 상한 — [나가기] + 틈 + 주문 번호·고객명 중 긴 글 폭을 앱바 --dws-left-w 로 남긴다(wizard.css 앱바 격자의
     왼쪽 열 상한). 자리가 넉넉해도 제목 칸은 글 폭까지만 넓어지고 남는 자리는 도구 묶음 뒤로 가서, 오른쪽 묶음 폭이
     바뀌어도 가운데 도구 묶음이 따라 움직이지 않는다. 잰 폭(px)을 돌려준다(못 재면 0 — 속성을 건드리지 않는다). */
-function fitLeft(bar) {
+export function fitLeft(bar) {
   const left = bar && bar.querySelector('.dws-appbar-left');
   const wrap = bar && bar.querySelector('.dws-appbar-titlewrap');
   if (!left || !wrap || !bar.style || typeof bar.style.setProperty !== 'function') { return 0; }
@@ -108,7 +108,7 @@ function fitLeft(bar) {
 /** 도구 이름을 보일 만큼만 — 다 → '선택'·'텍스트'만 → 그림만 순서로 대 보고 처음 맞는 것을 앱바 data-seg-names 로
     남긴다. 지금보다 이름을 더 펴는 단계는 HYST 만큼 더 남아야 고른다(접는 쪽은 바로 — 단추가 화면 밖으로 밀리면 안 된다).
     옆으로 미는 줄(좁은 폭, grid 아님)은 그림만이라 속성을 지운다(CSS 폭 단계가 숨긴다). 고른 단계를 돌려준다. */
-function fitSegNames(bar) {
+export function fitSegNames(bar) {
   if (!bar) { return ''; }
   if (window.getComputedStyle(bar).display !== 'grid') {
     bar.removeAttribute('data-seg-names');
@@ -127,7 +127,7 @@ function fitSegNames(bar) {
 let ready = false;
 
 /** 앱바 연결 — 메뉴 Esc 닫기·fixed 메뉴 자리·도구 이름 맞춤. opts: { closeMenus() }(마법사의 메뉴 닫기). 한 번만 건다. */
-function init(opts) {
+export function init(opts) {
   if (ready || typeof document.addEventListener !== 'function') { return false; }
   ready = true;
   const closeMenus = opts && typeof opts.closeMenus === 'function' ? opts.closeMenus : function () {};
@@ -161,5 +161,3 @@ function init(opts) {
   }
   return true;
 }
-
-export {};

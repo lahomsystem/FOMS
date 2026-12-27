@@ -1,7 +1,7 @@
 // @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 도면 마법사 새 틀 — v2-paper. */
 
-const HEAD = 24;
+export const HEAD = 24;
 const HEAD_MIN_W = 132;
 const NOTES_HEAD_W = 300;
 const NOTE_PAD_X = 7;
@@ -34,7 +34,7 @@ function boxOf(o) {
   return o.type === 'text' ? window.FomsV2Slots.textBox(o) : { x: o.x, y: o.y, w: o.w, h: o.h };
 }
 
-function bbox(list) {
+export function bbox(list) {
   if (!list.length) { return null; }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   list.forEach(function (o) {
@@ -142,7 +142,7 @@ function drawPins(badges, sheet, g) {
 /** 문제 그림 — { id: ['그림 겹침', '글자 작음 6px'] }.
     겹침 = 돌린 모양을 감싼 상자(v2-plan stayBox)끼리 가로 · 세로 모두 2px 넘게 겹침(사진도 센다).
     작은 글자 = 치수 글자(원본 px × 지금 높이 ÷ 원본 높이)가 8px 밑 — 자동 배치 · 검수 메모와 같은 잣대. 사진 · 종류 모르는 그림은 뺀다. */
-function problems(sheet, plan) {
+export function problems(sheet, plan) {
   const imgs = ((sheet && sheet.objects) || []).filter(function (o) { return o.type === 'image'; }), out = {}, skip = {};
   const boxes = imgs.map(function (o) { return window.FomsV2Plan.stayBox(o); }), items = (plan && plan.items) || {};
   function add(id, text) { (out[id] = out[id] || []).push(text); }
@@ -169,7 +169,7 @@ function drawWarns(badges, sheet, plan) {
   });
 }
 
-function render(view) {
+export function render(view) {
   const layer = view.layer, badges = view.badges, sheet = view.sheet, plan = view.plan;
   if (!layer) { return; }
   layer.textContent = '';
@@ -189,5 +189,3 @@ function render(view) {
   });
   if (badges && view.mode === 'auto') { drawPins(badges, sheet, g); drawWarns(badges, sheet, plan); }
 }
-
-export {};

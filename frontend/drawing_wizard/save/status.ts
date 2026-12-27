@@ -8,7 +8,7 @@ function two(n) { return (n < 10 ? '0' : '') + n; }
 function hhmm(d) { return two(d.getHours()) + ':' + two(d.getMinutes()); }
 
 /** 전달 대기함 시각('YYYY-MM-DD HH:MM', 서버 한국 시각) → 오늘이면 'HH:MM', 아니면 'M/D'. 못 읽으면 ''. */
-function atText(at, now) {
+export function atText(at, now) {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(at || ''));
   if (!m) { return ''; }
   const d = (now instanceof Date) ? now : new Date();
@@ -24,7 +24,7 @@ function atText(at, now) {
  *   onServer(지금 시트 작업 내용이 이미 서버에 있다 — 막 불러와 안 고침. 저장 시각이 없어도 '전달본 없음'을 보인다) }
  * @returns {{label:string, kind:string, title:string}} label 이 '' 이면 칩을 숨긴다.
  */
-function chip(st) {
+export function chip(st) {
   st = st || {};
   const hide = { label: '', kind: '', title: '' };
   if (!st.canSave) { return hide; }
@@ -58,7 +58,7 @@ function chip(st) {
 }
 
 /** 받침 따라 '을'/'를'. 끝의 따옴표·괄호·점은 건너뛴다. 숫자·영문은 읽는 소리로, 모르면 '을(를)'. */
-function objJosa(word) {
+export function objJosa(word) {
   const s = String(word == null ? '' : word).replace(/[\s'"‘’“”()[\]{}<>.,!?~·…-]+$/, '');
   if (!s) { return '을(를)'; }
   const ch = s.charAt(s.length - 1);
@@ -90,7 +90,7 @@ let canon = null;
 
 /** wizard.js 가 직렬화 함수(serializeSheet)를 넘긴다 — 지문은 서버에 저장되는 모양으로 잰다. 새로 만든 시트와
     다시 불러온 시트는 화면 안 칸(기본값·글자 꼴)이 조금 달라도 저장되는 모양은 같다(2026-10-26 스테이징 실측). */
-function setCanon(fn) { canon = (typeof fn === 'function') ? fn : null; }
+export function setCanon(fn) { canon = (typeof fn === 'function') ? fn : null; }
 
 /** 칸 이름 순으로 다시 담는다 — 서버(JSONB)는 칸 순서를 바꿔 돌려주므로 순서가 지문에 들어가면 안 된다. */
 function sortKeys(v) {
@@ -101,7 +101,7 @@ function sortKeys(v) {
   return o;
 }
 
-function sheetSig(sheet) {
+export function sheetSig(sheet) {
   try {
     const src = (canon && sheet) ? canon(sheet) : sheet;
     return digest(JSON.stringify(sortKeys(src || null), function (k, v) {
@@ -113,7 +113,7 @@ function sheetSig(sheet) {
 }
 
 /** 시트들의 그림 지문 { 시트 id: 지문 } — 불러온 직후 한 번 잰다(다시 연 창의 기준). */
-function sheetSigs(sheets) {
+export function sheetSigs(sheets) {
   const out = {};
   (sheets || []).forEach(function (s) { if (s && s.id) { out[s.id] = sheetSig(s); } });
   return out;
@@ -122,7 +122,7 @@ function sheetSigs(sheets) {
 /** 다시 연 창이 받은 첫 전달 대기함 목록: 이 창에서 넣지 않은 전달본(ids 중 queued 에 지문 없음)은
     불러온 그대로의 지문(loaded)을 기준으로 적는다 — 그 뒤 고치면 '전달본 예전 것'. 이 창에서 넣은 것은 그대로 둔다.
     ids 는 배열·Set 모두 된다. queued 를 고쳐 돌려준다. */
-function seedQueuedSigs(queued, loaded, ids) {
+export function seedQueuedSigs(queued, loaded, ids) {
   const out = queued || {};
   if (!loaded || !ids || typeof ids.forEach !== 'function') { return out; }
   ids.forEach(function (id) {
@@ -134,11 +134,11 @@ function seedQueuedSigs(queued, loaded, ids) {
 /** 서버에 남기는 지문은 판 표시를 붙인다 — 지문 계산을 바꾸면 v2 로 올려 예전 것과 섞이지 않게(설계서 2026-10-26 §2.2). */
 const SIG_VER = 'v2'; // v1 = 칸 순서가 들어간 지문(스테이징에서만 잠깐, 2026-10-26) — 섞이지 않게 올렸다
 
-function tagSig(sig) { return sig ? SIG_VER + ':' + sig : ''; }
+export function tagSig(sig) { return sig ? SIG_VER + ':' + sig : ''; }
 
 /** 전달 대기함 목록의 지문(sig)을 기준으로 적는다 — 다시 연 창도 '넣은 뒤 고쳤나'를 정확히 안다.
     판이 다르거나 없는 항목은 건드리지 않는다(예전 규칙: 이 창에서 넣을 때 · 불러온 그대로). queued 를 고쳐 돌려준다. */
-function applyServerSigs(queued, list) {
+export function applyServerSigs(queued, list) {
   const out = queued || {};
   const head = SIG_VER + ':';
   (list || []).forEach(function (it) {
@@ -154,20 +154,20 @@ function quoted(name) {
 }
 
 /** [저장] 알림 — 어느 시트를 넣었는지 이름으로 말한다. */
-function queuedToast(name) { return quoted(name) + ' 전달 대기함에 넣었어요'; }
+export function queuedToast(name) { return quoted(name) + ' 전달 대기함에 넣었어요'; }
 
 /** 작업 내용 저장은 됐는데 그림(PNG)을 못 넣었을 때. */
-function queueFailToast(name) { return '작업 내용은 저장했지만 ' + quoted(name) + ' 전달 대기함에 넣지 못했어요'; }
+export function queueFailToast(name) { return '작업 내용은 저장했지만 ' + quoted(name) + ' 전달 대기함에 넣지 못했어요'; }
 
 /** [일괄 저장] 마무리 알림. */
-function allQueuedToast(ok, total, failNames) {
+export function allQueuedToast(ok, total, failNames) {
   const fails = (failNames || []).filter(Boolean);
   if (!fails.length) { return '시트 ' + total + '장을 모두 전달 대기함에 넣었어요'; }
   return '시트 ' + total + '장 중 ' + ok + '장을 넣었어요 · 못 넣은 시트: ' + fails.join(', ');
 }
 
 /** 가운데 빈 화면 안내(시트 0개). 제품이 없는 주문에서 '좌측에서 제품을 선택'은 할 수 없는 일이라 빈 시트로 이끈다. */
-function emptyCopy(nProducts, canSave) {
+export function emptyCopy(nProducts, canSave) {
   if (!canSave) {
     return { title: '아직 만든 도면이 없어요', sub: '열람 전용이에요. 도면 담당자·도면팀 또는 관리자만 도면을 만들 수 있어요.' };
   }
@@ -176,5 +176,3 @@ function emptyCopy(nProducts, canSave) {
   }
   return { title: '좌측에서 제품을 선택해 도면을 시작하세요', sub: '제품을 클릭하면 해당 제품의 도면 시트가 자동으로 만들어집니다.' };
 }
-
-export {};

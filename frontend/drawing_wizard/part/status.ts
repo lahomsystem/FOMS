@@ -21,7 +21,7 @@ function count(v) { return (typeof v === 'number' && isFinite(v)) ? Math.max(0, 
 /** 진행 칩 글 — 넓은 글 · 좁은 앱바용 짧은 글 · 장수('3/8') · 풍선 말. 다 알아봤으면 null(keep = 끝난 뒤 잠깐 'N/N').
     loading = true(모델 받는 중) | false(알아보는 중) | null(모델이 이 브라우저에 있는지 아직 모름 — 글 없이 장수만:
     V1 첫 올림에서 '그림 종류 알아보는 중 0/2' 가 0.1초 뒤 '모델 받는 중 0/5' 로 바뀌며 깜빡였다). */
-function progressParts(done, total, loading, keep) {
+export function progressParts(done, total, loading, keep) {
   if (!(total > 0) || (done >= total && !keep)) { return null; }
   const n = Math.min(done, total) + '/' + total;
   if (loading === null) { return { text: '', short: '', count: n, title: '그림 종류 ' + n }; }
@@ -30,17 +30,17 @@ function progressParts(done, total, loading, keep) {
     title: text + ' ' + n + (loading ? ' — 처음 한 번만 받아요' : '') };
 }
 
-function progressText(done, total, loading) {
+export function progressText(done, total, loading) {
   const p = progressParts(done, total, loading, false);
   return p ? p.text + ' ' + p.count : '';
 }
 
-function unsureText(n) { return n > 0 ? '미분류 ' + n + '장 ›' : ''; }
+export function unsureText(n) { return n > 0 ? '미분류 ' + n + '장 ›' : ''; }
 
-function num(v) { return (typeof v === 'number' && isFinite(v)) ? v : 0; }
+export function num(v) { return (typeof v === 'number' && isFinite(v)) ? v : 0; }
 
 /** '미분류' 칩 — 다음에 볼 미분류 그림 id: 읽는 순서(위 줄부터, 줄 안에서는 왼쪽부터)로 지금 그림 다음, 끝이면 처음으로. */
-function nextUnsorted(items, currentId) {
+export function nextUnsorted(items, currentId) {
   const list = (items || []).slice().sort(function (a, b) {
     const ra = Math.round(num(a.y) / ROW), rb = Math.round(num(b.y) / ROW);
     return (ra - rb) || (num(a.x) - num(b.x)) || (num(a.y) - num(b.y));
@@ -55,17 +55,17 @@ function nextUnsorted(items, currentId) {
 }
 
 /** 화면 칸 [lo, hi] 안에 [a, b] 가 들어오게 옮길 거리 — 이미 보이면 0, 칸보다 크면 앞쪽 끝을 맞춘다. */
-function scrollShift(a, b, lo, hi) {
+export function scrollShift(a, b, lo, hi) {
   if (a >= lo && b <= hi) { return 0; }
   if (a < lo || b - a > hi - lo) { return a - lo; }
   return b - hi;
 }
 
 /** 알아보는 중인가(이름표 없는 그림을 '미분류'로 세지 않고 딱지 없이 둔다). */
-function waiting() { return busy.total > 0 && busy.done < busy.total; }
+export function waiting() { return busy.total > 0 && busy.done < busy.total; }
 
 /** 진행 상태를 바꾼다 — done >= total 이면 숨기되, 뜬 지 0.8초가 안 됐으면 'N/N' 으로 남은 시간만 더 둔다. 바뀌면 true. */
-function progress(done, total, opts) {
+export function progress(done, total, opts) {
   const d = count(done), t = count(total), now = Date.now();
   if (t > 0 && d < t) {
     clearTimeout(timer);
@@ -104,7 +104,7 @@ function tagIcon() {
 }
 
 /** 칩 묶음을 만든다(템플릿에 없으면 anchor 바로 앞에). on 은 매번 바꿀 수 있다. */
-function init(anchor, handlers) {
+export function init(anchor, handlers) {
   on = handlers || {};
   if (chips) { return chips; }
   let box = document.getElementById('dws-part-status');
@@ -164,7 +164,7 @@ function fit() {
 }
 
 /** 칩을 그린다 — unsure: 미분류 장수 · badges: 지금 보이는(숨기기 전) 딱지 수(0 이면 숨기기 단추도 숨김) · off: 딱지를 숨겼나. */
-function paint(unsureN, badges, off) {
+export function paint(unsureN, badges, off) {
   const c = chips;
   if (!c) { return; }
   const u = unsureText(unsureN), p = progressParts(busy.done, busy.total, busy.loading, busy.keep);
@@ -184,5 +184,3 @@ function paint(unsureN, badges, off) {
   if (!p.text) { set(c.text, ''); set(c.count, p.count); return; }
   fit();   // 좁은 칩에서 글이 잘리면('그림 종…') 짧은 글로 — 칩이 보이게 한 뒤에 잰다
 }
-
-export {};

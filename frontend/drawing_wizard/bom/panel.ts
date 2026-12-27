@@ -154,7 +154,7 @@ function setOpen(on) {
   if (ctx.onOpenChange) { ctx.onOpenChange(on); }   // 칸이 보인 뒤 — 마법사가 roomPlan 으로 폭 맞춤·제품 목록 접기(큼-2)
 }
 
-function toggle() { setOpen(!isOpen); }
+export function toggle() { setOpen(!isOpen); }
 
 /* 칸을 연 뒤 시트를 보이게 할 일(보고서 큼-2 · 실화면 QA 2026-10-25) — 화면 폭(1600)이 아니라 '시트 오른쪽이
    칸에 가리는가'로 정한다(1920 배율 100% 에서도 [마이다]가 '[마'로 잘렸다). 폭 맞춤만으로 배율이 FOLD_BELOW
@@ -163,21 +163,21 @@ function toggle() { setOpen(!isOpen); }
    o: { zoom, avail(캔버스 폭 − 좌우 여백), stageW, productsOpen } → null(가리지 않음) | { zoom(맞춤만 했을 때), fold } */
 const FOLD_BELOW = 0.8;
 
-function roomPlan(o) {
+export function roomPlan(o) {
   if (!o || !(o.avail > 0) || !(o.stageW > 0) || o.stageW * o.zoom <= o.avail + 1) { return null; }
   const fit = Math.min(1, o.avail / o.stageW);
   return { zoom: fit, fold: !!o.productsOpen && fit < FOLD_BELOW };
 }
 
 /** 마법사가 시트를 다시 그릴 때마다 부른다 — 시트·calc 가 바뀌었으면 새로 그리고, 아니면 맞춰 보기만 갱신. */
-function sync() {
+export function sync() {
   if (!isOpen || !ctx) { return; }
   const s = ctx.getSheet();
   if (!s || s.id !== lastSheetId || s.calc !== lastCalc) { render(); return; }
   refresh();
 }
 
-function init(opts) {
+export function init(opts) {
   C = window.FomsBomCalc;
   R = window.FomsBomRules;
   F = window.FomsBomForm;
@@ -214,5 +214,3 @@ function init(opts) {
   if (ctx.button) { ctx.button.addEventListener('click', toggle); }
   return true;
 }
-
-export {};

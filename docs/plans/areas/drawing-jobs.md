@@ -59,6 +59,34 @@
 `root` 가 없을 때(`#dws-root` 없음) 옛 코드는 바로 끝났다. 새 코드도 오류 없이 끝나야 한다: `config.ts` 는 멈추지 않고, 시작하지 않는 것은 `main.ts` 가 정한다.
 `els.ts` 의 `cacheDom` 은 82줄이라 나눈다. 저장 모양 함수는 이 파일 안에서만 나누고 칸 차례와 빼는 조건을 바꾸지 않는다.
 
+## w5b: 양식과 그림 판
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
+| b 양식과 그림 판 | form 174 · logo 78 · form-layout 283 · new-sheet 132 · nodes 213 · stage 244 · node-size 92 | passthroughToForm(24/11) · commitDividerMove(22/12) · moveBomRowTop(23/11) · bomObjBox(12/15) · flippedImageSource(15/15) · wireNode 안쪽(8/11) · commitNode(60/14) |
+
+## w5c: 고르기와 고치기
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
+| c 고르기와 고치기 | selection 226 · align 144 · mini-toolbar 109 · object-actions 172 · clipboard 151 · menus 102 | applySelection(48/14) · startMarqueeSelect(57/3) · syncImageToolbar(22/14) · reorderSelected(29/17) |
+
+## w5d: 그리기 · 글 · 그림 넣기
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
+| d 그리기 · 글 · 그림 넣기 | tool-mode 105 · pointer 75 · shape-draw 111 · pen-draw 171 · text-edit 222 · edit-toolbar 106 · preset-menu 130 · image-add 199 · image-trim 84 | onStageMouseDown(45/23) · onStagePointerDown(17/17) · startPenStroke(60/5) · startEditText(110/12, 안의 commit 39/11) · bindCanvasDnd(55/2) · applyImageCrop(21/11) · image-trim 55줄 안쪽(25/18) |
+
+## w5e: 그림 종류 · 자동 배치 · 왼쪽 목록
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
+| e 그림 종류 · 자동 배치 · 왼쪽 목록 | part-label 150 · part-memory 125 · part-pick 200 · part-arrange 187 · part-split 125 · calc-panel 57 · side-lists 251 | finishPartBatch(15/11) · partProgress(17/18) · part-label 119줄 안쪽(15/15) · latePartName(13/12) · part-arrange 71줄 안쪽(9/13) · autoArrangeImages(16/13) · onBomPanelOpenChange(22/13) |
+
+## w5f: 시트와 저장 상태
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
+| f 시트와 저장 상태 | tabs 217 · tab-delete 106 · pending 180 · toast 74 · save-status 73 · server 60 · backup 100 · core-events 18 · review 81 | renderPending(55/8) · deletePending 안쪽(16/11) · reviewLook(17/14) |
+
+## w5g: 불러오기 · 저장 · 내보내기
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
+| g 불러오기 · 저장 · 내보내기 | load 153 · save 255 · sheet-png 201 · export 102 · export-folder 162 · versions 119 · room-push 123 | load(86/2, 안쪽 82/20) · save(102/16, 안쪽 61/14) · tickAutosave(9/14) · saveAll(68/10, 안쪽 38/11) · restoreVersion 안쪽(24/12) · pushDrawingRoom(51/3) |
+
+## w5h: 이어 붙이기
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
+| h 이어 붙이기 | autofill 141 · core 154 · wire-keys 153 · wire-paste 75 · wire-view 169 · wire-buttons 52 · start 37 | exposeCore(72/1) · onKeyDown(125/155) · onPaste(40/33) · onCopyCut(13/15) · wirePan(55/1) · wireTouchNav(76/2, 안의 onMove 21/11) · **wireStatic 은 새로 쓴다** |
+
 ## 마법사 스크립트에 타입을 달고 나누기 (w5a~h · w8 · w9 · w10 이 함께 보는 글)
 
 `docs/plans/areas/drawing-wizard-split.md` 를 먼저 읽는다(맨 아래 '옮길 때 쓰는 코드'는 이미 끝났으니 건너뛴다). 코드는 `frontend/drawing_wizard/` 에 옮겨 두었고, 파일마다 맨 위에 `// @ts-nocheck` 가 있다. 제 몫의 파일에서만 이 줄을 떼고 다음을 한다. 남의 파일은 고치지 않고, 고칠 것이 보이면 보고에 적는다.

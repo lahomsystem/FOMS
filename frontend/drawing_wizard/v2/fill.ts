@@ -1,11 +1,11 @@
 // @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 도면 마법사 새 틀 — v2-fill. */
 
-const BLANK_W = 1;
-const PHOTO_H = 200;
+export const BLANK_W = 1;
+export const PHOTO_H = 200;
 const PHOTO_W = 0.5;
 
-function subsets(keys) {
+export function subsets(keys) {
   let out = [[]];
   (keys || []).forEach(function (k) { out = out.concat(out.map(function (s) { return s.concat([k]); })); });
   return out;
@@ -24,7 +24,7 @@ function blocks(res, inp, room, headW) {
 
 function areaOf(list) { return list.reduce(function (s, it) { return s + it.nw * it.nh; }, 0); }
 
-function place(res, inp, keys, room, same, groups) {
+export function place(res, inp, keys, room, same, groups) {
   let P = window.FomsV2Pack, PP = window.FomsPartPack, headW = window.FomsV2Layout.HEAD_MIN_W, big = {}, hi = same ? Infinity : 0;
   if (!keys || !keys.length) { return true; }
   if (!PP || !room) { return false; }
@@ -60,7 +60,7 @@ function place(res, inp, keys, room, same, groups) {
 
 /** 가장 큰 빈 사각형 넓이 ÷ 종이 칸 넓이(0~1) — 틀 점수 벌점(v2-layout score). 그림 · 글자 · 칸 머리 · 장애물(고정 그림 · 남는 메모)을
     GAP 절반씩 띄워 뺀다. */
-function blank(res, area, obstacles) {
+export function blank(res, area, obstacles) {
   let PP = window.FomsPartPack, P = window.FomsV2Pack, used = res.moves.concat(obstacles || []), top = 0;
   if (!PP) { return 0; }
   res.slots.forEach(function (s) { used.push({ x: s.x, y: s.y, w: s.w, h: P.HEAD }); });
@@ -70,11 +70,9 @@ function blank(res, area, obstacles) {
 
 /** 틀 점수 벌점(v2-layout score — 고르게 쪽 틀만): 가장 큰 빈 사각형(res.blank) × BLANK_W + 사진이 PHOTO_H 보다 낮으면 모자란 만큼 ×
     PHOTO_W. 사진은 '가장 작은 그림'에서 빠져 빈자리 채우기가 기둥을 좁히며 사진을 160px 폭까지 줄였다. */
-function penalty(res, inp) {
+export function penalty(res, inp) {
   let photoH = Infinity;
   res.moves.forEach(function (m) { const it = inp.byId[m.id]; if (it && it.slot === 'photo') { photoH = Math.min(photoH, m.h); } });
   res.blank = blank(res, inp.full, inp.obstacles);
   return BLANK_W * res.blank + (photoH < PHOTO_H ? PHOTO_W * (1 - photoH / PHOTO_H) : 0);
 }
-
-export {};

@@ -26,7 +26,7 @@ function nice(label) { return String(label).replace('·', ' · '); }
 function isWaiting() { const St = window.FomsPartStatus; return !!(St && St.waiting && St.waiting()); }
 
 /** 확인할 그림(종이 읽는 순서) — 이름표가 미분류, 또는 이름표가 없고 알아보는 중이 아닌 그림. */
-function pending(sheet, waiting) {
+export function pending(sheet, waiting) {
   return ((sheet && sheet.objects) || []).filter(function (o) {
     const p = (o && o.part) || {};
     return !!o && o.type === 'image' && (p.label ? p.label === '미분류' : !waiting);
@@ -36,7 +36,7 @@ function pending(sheet, waiting) {
 }
 
 /** 종류 단추 — { quick: 2~4개(AI 첫 짐작 → 칸 식구 → 큰 그림 넷), rest: 나머지('그 밖 ▾') }. 주방이면 짐작 칸의 둘만 더한다. */
-function choices(o, g, kitchen) {
+export function choices(o, g, kitchen) {
   const p = (o && o.part) || {}, gs = g && g.guess ? g.guess[o.id] : null, out = [];
   const famOf = (window.FomsV2Slots && window.FomsV2Slots.FAM_OF) || {}, fam = gs ? gs.fam : famOf[p.ai];
   function add(l) { if (ALL.indexOf(l) >= 0 && out.indexOf(l) < 0) { out.push(l); } }
@@ -58,7 +58,7 @@ function findImage(id) {
 }
 
 /** 종이에서 그 그림을 파란 테로 짚는다(id 없음 = 걷기). 스테이지 안 층이라 줌을 따라가고, .dws-ui 라 내보내기 때 숨는다. */
-function point(id) {
+export function point(id) {
   const o = findImage(id), host = document.getElementById('dws-stage');
   pointed = o && host ? id : null;
   if (!pointed) { if (els.point) { els.point.hidden = true; } return; }
@@ -150,7 +150,7 @@ function draw(items, plan) {
   items.forEach(function (o, i) { box.appendChild(row(o, i + 1, plan)); });
 }
 
-function render(view) {
+export function render(view) {
   const box = els.box;
   if (!box) { return; }
   const plan = view && view.sheet ? view.plan : null;
@@ -170,7 +170,7 @@ function render(view) {
 }
 
 /** 이 상자로 데려온다(칩 · 카드 '?' 딱지). id 없음 = 지난번 다음 그림(칩을 거듭 누르면 차례로). */
-function show(id) {
+export function show(id) {
   const ids = els.ids;
   if (!els.box || !ids.length) { return; }
   if (window.FomsV2Left && window.FomsV2Left.setTab) { window.FomsV2Left.setTab('slots'); }
@@ -190,7 +190,7 @@ function onChip(e) {
   show(null);
 }
 
-function init(a) {
+export function init(a) {
   api = a;
   els.box = document.getElementById('dws-v2-unsorted');
   if (!els.box) { return; }
@@ -199,5 +199,3 @@ function init(a) {
   });
   document.addEventListener('click', onChip, true);
 }
-
-export {};
