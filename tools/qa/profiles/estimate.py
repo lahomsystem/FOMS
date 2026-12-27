@@ -9,7 +9,7 @@ FADING = (".alert:not([data-foms-no-autodismiss])",)
 #: 옛 화면에만 있고 늘 숨어 있는 '더 보기'와 '접기' 자리.
 NEVER_SHOWN = ("#savedEstimatesMoreWrap", "#savedEstimatesCollapseBar")
 SAVED_TWO = Shot("six", "견적 여섯 개", (go("/wdcalculator?estimate_id=2"),))
-OPTIONS = Shot("options", "옵션 더하기 창", (click("#addOptionBtn"),))
+OPTIONS = Shot("options", "옵션 더하기 창", (click("#addOptionBtn, [data-add=opt]"),))
 
 PROFILE = AreaProfile(
     page="/wdcalculator",
@@ -37,5 +37,5 @@ PROFILE = AreaProfile(
         SAVED_TWO,
         Shot("editor", "견적 고치는 칸", (click("[data-wd-new]"),)),
         Shot("saved", "저장된 견적", (go("/wdcalculator"), click("[data-wd-saved]")))),
-    presses=(click("#addOptionBtn"), click(".wd-madd-panel__close")),
+    presses=(click("#addOptionBtn, [data-add=opt]"), click(".wd-madd-panel__close")),
     phone_presses=(click("[data-wd-saved]"), click("[data-wd-close]")))

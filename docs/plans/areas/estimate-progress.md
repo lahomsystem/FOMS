@@ -2,17 +2,20 @@
 
 구역 총괄이 적는다. 창이 요약되면 `docs/guides/AREA_MOVE_GUIDE.md` 와 이 글을 다시 읽고 이어서 한다. 가지는 `clean/estimate` 하나다.
 
-**order_estimate 덩이 끝**(12-27). `area_gate.py order_estimate --skip smoke` → `통과 12 · 실패 0 · 도구 없음 0`. `compare_area.py order_estimate . all` → `갈래 2 · 같음 2 · 다름 0 · 못 돎 0`. 다른 두 스위치의 새 코드에 기대지 않는다.
+**order_estimate 덩이 끝 · estimate 덩이 끝 · estimate_catalog 덩이 끝**(12-27)
 
-**지금 하는 것**(12-27): 계산기와 제품 설정 화면도 진짜 브라우저로 옛 화면과 견주는 일을 마쳤다. 두 스위치의 `area_gate.py` 를 돌리고 있다.
+- `area_gate.py order_estimate --skip smoke` → `통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2`. `estimate` 도 같다. `estimate_catalog` 는 `npm_test` 를 앞에서 통째로 돌려 빼고 `통과 11 · 실패 0 · 도구 없음 0 · 건너뜀 3`.
+- `smoke_select.py --since-ref 503bbcb53 --run` → `3 failed, 41541 passed, 394 skipped`. 둘(`test_settlement_channel_export_scope.py` · `test_outbound_watch.py`)은 바탕 `503bbcb53` 에서도 이 컴퓨터에서 똑같이 실패한다. 하나(`test_audit_coverage_inventory.py`)는 비고 묶음 저장이 기록을 남기지 않는 것으로, 옛 코드도 그래서 까닭을 적어 올리고 다시 돌려 통과했다.
+- `compare_area.py order_estimate . all` → `갈래 2 · 같음 2 · 다름 0 · 못 돎 0`.
+- 계산기(`estimate`): 누르기 15묶음(PC 11 · 휴대폰 2 · 태블릿 2)과 저장 갈래 둘(80건씩)이 모두 같다. 화면 57장은 'CSS 규칙만' 다르다고 나오는데, 잰 모양은 모두 같다는 뜻이다. 서버가 준 화면 10건은 두 곳이 달라 '화면 HTML' 로 나온다. 한 번도 보이지 않던 빈 상자(`#savedEstimatesMoreWrap`)를 없앴고, 두 번 바꿔 적던 따옴표(`data-categories`)를 한 번만 바꾼다. 보이는 것과 하는 일은 같다.
+- 제품 설정(`estimate_catalog`): `갈래 11 · 같음 8 · 다름 3 · 못 돎 0`. 다른 셋은 화면 갈래이고 모두 'CSS 규칙만'이다.
+- `feature_match.py … --seen` → `모두 557줄 · 채워진 것 557`.
+- `switch_moment.py`: 제품 설정은 PC 에서 `비교 4 · 다름 0`. 계산기는 PC · 휴대폰에서 다녀온 탭은 같고, 그 자리에 있던 탭은 5초 뒤 저절로 사라지는 '선택된 제품 정보' 상자만 다르다(스위치를 바꾸는 동안 5초가 지난다). 두 화면은 옮겨 갈 때마다 통째로 다시 읽혀 옛 스크립트와 새 스크립트가 한 탭에 함께 있지 않는다.
+- `side_by_side.py`: 제품 설정은 7장 모두 같다. 계산기는 PC · 태블릿 6장이 같고, 휴대폰 4장은 머리글 글자가 1px 아래에 그려진다. 태그 · CSS · 상자 크기는 모두 같고, 브라우저가 글꼴 높이를 다시 재게 하면 옛 화면과 같은 자리로 온다. 진짜 휴대폰에서 한 번 봐 두면 좋다.
 
-- 계산기(`estimate`): 누르기 14묶음(PC 11 · 휴대폰 2 · 태블릿 1), 저장 160건, 화면 57장이 모두 옛것과 같다(화면은 'CSS 규칙만' 다르다고 나온다. 잰 모양은 같다는 뜻이다). 서버가 준 HTML 10건은 두 곳이 달라 '화면 HTML' 로 나온다. 한 번도 보이지 않던 빈 상자(`#savedEstimatesMoreWrap`)를 없앴고, 두 번 바꿔 적던 따옴표(`data-categories`)를 한 번만 바꾼다. 보이는 것과 하는 일은 같다.
-- 제품 설정(`estimate_catalog`): 갈래 11개 가운데 8개 같음, 나머지 화면 셋은 'CSS 규칙만'.
+끝난 덩이끼리 기대는 것: 계산기는 단가표를 `estimate_catalog/service/for_screens.py` 로 읽는다. 계산기만 먼저 켜도 되지만 단가표 서버 폴더는 함께 올려야 한다.
 
-**다음에 할 것**
-
-1. `area_gate.py estimate` 와 `estimate_catalog`, 시작 커밋부터의 smoke.
-2. 스위치를 바꾸는 순간 열려 있던 탭 · 나란히 붙인 그림 · 기능 목록의 빈칸 채우기(z1).
+**다음에 할 것**: 이 구역에는 남은 일이 없다. 전체 총괄이 받아 넓은 검토를 하고 스테이징에서 본다. 배포 전에 열어 둔 탭(`open_tabs.py`)은 운영 커밋이 정해지면 본다.
 
 ## 작업마다 상태
 
@@ -30,7 +33,7 @@
 | R13-j1-py 서버 셈 | 됨 | `foms/areas/estimate/service/pricing.py`. t1 이 함께 견준다 |
 | R13-j1 ~ j6 계산기 화면 | 됨 | 옛 화면을 통째로 켜서 견준다(`tests/frontend/estimate`: 금액 56 · 입력 칸 31 · 저장 28 · 고르기 창 24 · 목록 23 · 휴대폰 8 · 화면 7 · 태블릿 6 passed). |
 | R13-e1 계산기 템플릿과 갈림 줄 | 됨 | 새 템플릿을 옛 주소에 물렸고 CSS 를 모두 옮겼다. 옛 선언이 하나도 빠지지 않았는지 `test_styles_kept.py` 가 본다 |
-| R13-z1 전체 견주기와 일부러 틀리기 | 하는 중 | 전체 견주기와 일부러 틀리기는 마쳤다. 탭 · 그림 · 기능 목록이 남았다 |
+| R13-z1 전체 견주기와 일부러 틀리기 | 됨 | 결과는 맨 위에 적었다 |
 
 ## 정한 것과 까닭
 
@@ -50,5 +53,5 @@
 
 ## 남은 것
 
-위 표에서 '아직'과 '하는 중'인 것 모두.
+없다.
 
