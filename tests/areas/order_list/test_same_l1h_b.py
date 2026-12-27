@@ -16,6 +16,8 @@ from tests.areas.order_list.test_same_l1h_a import _order
 
 ROOT = Path(__file__).resolve().parents[3]
 PIECES = ROOT / "templates/order_list"
+TOOLS = ROOT / "frontend/order_list/page/tools.ts"
+ROLLDOWN = ROOT / "node_modules/rolldown/bin/cli.mjs"
 CONFIRM = ROOT / "frontend/order_list/page/trash-confirm.ts"
 OPTIONS: dict[str, Any] = {
     "없음": None,
@@ -87,8 +89,35 @@ def test_the_pieces_hold_no_look_or_script_of_their_own() -> None:
         assert not any(word in text for word in (" style=", " onclick=", "<script", "<style", "라홈"))
 
 
+def _list_script(folder: Path) -> str:
+    """새 화면의 표 기능을 브라우저가 읽을 파일 하나로 묶는다."""
+    start = folder / "start.ts"
+    start.write_text(f"import {{ startListTools }} from {json.dumps(str(TOOLS))};\nstartListTools();\n", encoding="utf-8")
+    made = subprocess.run(["node", str(ROLLDOWN), str(start), "--format", "iife", "--file", str(folder / "list.js")],
+                          cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    assert made.returncode == 0, made.stderr
+    return (folder / "list.js").read_text(encoding="utf-8")
+
+
+def _drag_columns(page: Any, keep: look.Keep) -> None:
+    """머리 줄의 손잡이를 마우스로 끌어 열을 넓히고 좁힌다."""
+    for column in ("th.th-id", "th.th-customer-name"):
+        handle = page.locator(f"{column} .resize-handle").first
+        if not handle.is_visible():
+            continue
+        handle.scroll_into_view_if_needed()
+        box = handle.bounding_box()
+        page.mouse.move(box["x"] + 1, box["y"] + 5)
+        page.mouse.down()
+        for by in (70, -400):
+            page.mouse.move(box["x"] + 1 + by, box["y"] + 5)
+            keep(f"{column} 끄는 중 {by}")
+        page.mouse.up()
+        keep(f"{column} 놓음")
+
+
 def _press_everything(page: Any, keep: look.Keep) -> None:
-    """화면에 적힌 스크립트를 그대로 돌려 단추를 차례로 누르고, 누를 때마다 모양을 적는다."""
+    """옛 화면은 적힌 스크립트로, 새 화면은 묶은 스크립트로 돌리며 단추를 차례로 누르고, 누를 때마다 모양을 적는다."""
     keep("처음")
     for turn in ("펼침", "접음"):
         for button in ("tbody .toggle-options", "tbody .toggle-notes", "#toggle-all-options", "#toggle-all-notes"):
@@ -100,10 +129,11 @@ def _press_everything(page: Any, keep: look.Keep) -> None:
         keep(scene)
     page.locator("tbody tr").nth(1).locator("td.th-address").evaluate("cell => cell.click()")
     keep("모두 펼친 채 줄을 고름")
+    _drag_columns(page, keep)
 
 
 @pytest.mark.parametrize("width", [1440, 390])
-def test_pressing_the_buttons_looks_the_same_in_a_browser(width: int) -> None:
+def test_pressing_the_buttons_looks_the_same_in_a_browser(width: int, tmp_path: Path) -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
     chosen = ["옵션 안쪽 제품명", "옵션 온라인 여러 줄", "옵션 여러 줄 글", "이름에 브랜드가 든 곳", "비고와 해피콜", "옵션 없음"]
     orders = [_order(number, **{"notes": "비고 글 " * 9, **SHAPES[name]}) for number, name in enumerate(chosen, 1)]
@@ -113,10 +143,11 @@ def test_pressing_the_buttons_looks_the_same_in_a_browser(width: int) -> None:
         except sync_api.Error:
             pytest.skip("크로미움이 없다")
         old, new = (look._looks(browser, look._draw(template, "orders/layout.html", orders), width, "no-preference",
-                                with_old_global=True, walk=_press_everything)
-                    for template in ("orders/index.html", "order_list/index.html"))
+                                with_old_global=True, own_script=script, walk=_press_everything)
+                    for template, script in (("orders/index.html", ""), ("order_list/index.html", _list_script(tmp_path))))
     assert old["모두 접음"] != old["모두 펼침"] != old["모두 펼친 채 줄을 고름"]
     assert old["tbody .toggle-options 펼침"] != old["처음"]
+    assert width == 390 or old["th.th-id 끄는 중 70"] != old["th.th-id 놓음"] != old["모두 펼친 채 줄을 고름"]
     for scene, before in old.items():
         different = [(a, b) for a, b in zip(before, new[scene], strict=True) if a != b]
         assert not different, (scene, look._first(different[0]))

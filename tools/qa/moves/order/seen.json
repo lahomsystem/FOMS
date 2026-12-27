@@ -2469,7 +2469,7 @@
     "foms/areas/order_list/queries/chosen_orders.py": "b4e6a7874f3f993f",
     "foms/areas/order_list/routes/bulk.py": "c38e1a5d82f7c03c",
     "foms/areas/order_list/routes/copy.py": "279ff0a1294da94f",
-    "foms/areas/order_list/routes/page.py": "bb6c2c45099b5087",
+    "foms/areas/order_list/routes/page.py": "9205084eae51ca29",
     "foms/areas/order_list/service/bulk.py": "17f5ab3ff887a68e",
     "foms/areas/order_list/service/copy.py": "4ed04b27a50dec3d",
     "foms/areas/order_list/service/copy_request.py": "40033fa949e16439",
@@ -2516,6 +2516,39 @@
    "rest": {},
    "text": "e3e641c8d94d6a9f"
   },
+  "R20-l1h-c.script": {
+   "pairs": {
+    "templates/orders/index.html#1:@1139 → frontend/order_list/page/tools.ts:startListTools": {"old": "4193e91b8168e7d0", "new": "9e02cf34ad1696cc", "verdict": "다름"},
+    "templates/orders/index.html#1:@1187 → frontend/order_list/page/row-select.ts:selectEvery": {"old": "ea783bfa771b635e", "new": "c91e80369aaa22c0", "verdict": "다름"},
+    "templates/orders/index.html#1:@1200 → frontend/order_list/page/bulk-action.ts:maySend": {"old": "3ec6aeca85f5f28f", "new": "bc90e75aea9a6302", "verdict": "다름", "calls": {"bulkActionForm.querySelector → missingIn": ""}},
+    "templates/orders/index.html#1:@1241 → frontend/order_list/page/bulk-action.ts:showFieldFor": {"old": "471bb13f0a21eedc", "new": "aa56299822051686", "verdict": "다름"},
+    "templates/orders/index.html#1:@1279 → frontend/order_list/page/long-text.ts:toggleOne": {"old": "d4b72e1495148422", "new": "a7706f06a8798de7", "verdict": "다름"},
+    "templates/orders/index.html#1:@1335 → frontend/order_list/page/long-text.ts:toggleAll": {"old": "938753d84b532a1b", "new": "e6267a50c9014b23", "verdict": "다름"},
+    "templates/orders/index.html#1:@1481 → frontend/order_list/page/column-filter.ts:applyFilters": {"old": "7d46cc18b03c988e", "new": "b7141f2c54a5aba4", "verdict": "다름"},
+    "templates/orders/index.html#1:@1512 → frontend/order_list/page/column-filter.ts:startColumnFilter": {"old": "8b825505fcc920cd", "new": "52b269efd0ad22a4", "verdict": "다름"},
+    "templates/orders/index.html#1:@1712 → frontend/order_list/page/row-select.ts:listenForCheckboxes": {"old": "bb2dc6b8d503c03c", "new": "317f970a00d46f50", "verdict": "다름"},
+    "templates/orders/index.html#1:autoFitColumnWidth → frontend/order_list/page/column-width.ts:fitColumn": {"old": "625a3956c8ab4265", "new": "f2c01eafd2b7d4b3", "verdict": "다름"},
+    "templates/orders/index.html#1:formatKoreanPhoneNumber → frontend/order_list/page/phone.ts:formatPhone": {"old": "05d12f12d57fa955", "new": "0f431d7fc08d0de1", "verdict": "다름"},
+    "templates/orders/index.html#1:isElVisible → frontend/order_list/page/long-text.ts:isShown": {"old": "50becfa293d718a0", "new": "a593e9b0a9f157be", "verdict": "다름"},
+    "templates/orders/index.html#1:jqToggleDisplay → frontend/order_list/page/long-text.ts:toggleDisplay": {"old": "6ef29c55000a6d4e", "new": "95f85230d080944c", "verdict": "다름"},
+    "templates/orders/index.html#1:setupColumnResizing → frontend/order_list/page/column-width.ts:startResizing": {"old": "995fd0a215d8d184", "new": "ebab48caa75ef5de", "verdict": "다름"},
+    "templates/orders/index.html#1:setupRowClickToSelect → frontend/order_list/page/row-select.ts:startRowSelect": {"old": "f2cc6f6a764064a5", "new": "edaa7b06dd4c2756", "verdict": "다름"},
+    "templates/orders/index.html#1:updateSelectAllCheckbox → frontend/order_list/page/row-select.ts:updateSelectAll": {"old": "ef574ce46bd67ee3", "new": "ee76630cd2a6a52c", "verdict": "다름"},
+    "templates/orders/index.html#1:updateToggleAllOptionsButtonState → frontend/order_list/page/long-text.ts:updateAllButton": {"old": "2b992903f5f9b1a4", "new": "93375c86cd560434", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/order_list/page/bulk-action.ts": "9244d330ee380bac",
+    "frontend/order_list/page/column-filter.ts": "5b91e4787b2f038f",
+    "frontend/order_list/page/column-width.ts": "9acaa6a9b6e2ee47",
+    "frontend/order_list/page/long-text.ts": "c7dc4039fd960142",
+    "frontend/order_list/page/phone.ts": "7949afcf1b23e3e1",
+    "frontend/order_list/page/row-select.ts": "c3c681ecbd17e9bb",
+    "frontend/order_list/page/tools.ts": "62374295c0694252",
+    "templates/orders/index.html": "c6e4d17d2bc7cc89"
+   },
+   "rest": {},
+   "text": "7c58daa113ab4760"
+  },
   "R20-look-order_detail": {
    "pairs": {},
    "reads": {},
@@ -2532,7 +2565,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "39ad56a1c2b35389"
+   "text": "16cc0762582e0663"
   },
   "R20-look-order_new": {
    "pairs": {},

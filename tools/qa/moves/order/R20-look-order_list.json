@@ -1,7 +1,7 @@
 {
   "moves": {
     "templates/order_list/index.html": {
-      "about": "주문 목록 화면의 틀과 아직 옮기지 않은 스크립트.",
+      "about": "주문 목록 화면의 틀.",
       "from": [
         "templates/orders/index.html"
       ]

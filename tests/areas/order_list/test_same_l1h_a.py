@@ -19,6 +19,7 @@ from app import app
 ROOT = Path(__file__).resolve().parents[3]
 PAGE = ROOT / "frontend/order_list/page"
 PIECES = ["toolbar.css", "table.css", "columns.css", "long-text.css"]
+OLD_SCRIPT = "__FOMS_ORDERS_INDEX_BOUND"
 OLD_GLOBAL = "08-order-list-page.css"
 STATUS = {"RECEIVED": "접수", "ON_HOLD": "보류", "AS_RECEIVED": "AS 접수", "REGIONAL_MEASURED": "지방 실측",
           "COMPLETED": "완료"}
@@ -107,10 +108,17 @@ def _is_moved_place(tag: str, attrs: dict[str, str]) -> bool:
     return True
 
 
+def _without_old_script(events: list[Event]) -> list[Event]:
+    """옛 화면에 적혀 있던 스크립트 한 덩이를 뺀다. 새 화면에서는 frontend/order_list/page 가 그 일을 한다."""
+    [at] = [at for at, (kind, text, _) in enumerate(events) if kind == "글" and OLD_SCRIPT in text]
+    assert (events[at - 1], events[at + 1]) == (("열기", "script", ()), ("닫기", "script", ()))
+    return events[:at - 1] + events[at + 2:]
+
+
 def moved(events: list[Event]) -> list[Event]:
     """옛 화면의 태그를 새 화면에 있어야 할 꼴로 바꾼다. 속성의 순서는 보지 않는다."""
     answer: list[Event] = []
-    for kind, name, attrs in events:
+    for kind, name, attrs in _without_old_script(events):
         if kind == "열기" and _is_moved_place(name, dict(attrs)):
             attrs = tuple(new for old in attrs if (new := MOVED.get((name, *old), old)) is not None)
         answer.append((kind, name, tuple(sorted(attrs))))
@@ -216,7 +224,7 @@ def _walk(page: Any, keep: Keep) -> None:
             keep(f"마우스를 올림 {spot}")
 
 
-def _looks(browser: Any, html: str, width: int, motion: str, *, with_old_global: bool,
+def _looks(browser: Any, html: str, width: int, motion: str, *, with_old_global: bool, own_script: str = "",
            walk: Callable[[Any, Keep], None] = _walk) -> dict[str, list[str]]:
     shelf = Path(os.environ.get("FOMS_CDN_SHELF") or "/nowhere")
     own_css = "\n".join((PAGE / name).read_text(encoding="utf-8") for name in PIECES)
@@ -228,6 +236,8 @@ def _looks(browser: Any, html: str, width: int, motion: str, *, with_old_global:
             route.fulfill(body=html, content_type="text/html; charset=utf-8")
         elif url.path.endswith("dist/order-list.css"):
             route.fulfill(body=own_css, content_type="text/css; charset=utf-8")
+        elif own_script and url.path.endswith("dist/order-list.js"):
+            route.fulfill(body=own_script, content_type="text/javascript; charset=utf-8")
         elif file.name == OLD_GLOBAL and not with_old_global:
             route.fulfill(body="", content_type="text/css")
         elif file.suffix != ".js" and file.is_file():
