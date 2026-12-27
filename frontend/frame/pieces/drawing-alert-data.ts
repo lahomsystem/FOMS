@@ -1,7 +1,5 @@
 /** 도면 알림이 받는 값과, 그 값에서 글과 주소를 뽑는 법. */
 
-import { html } from '../../shell/html';
-
 export const MEASURE_KIND = 'measure_same_day';
 
 export interface AlertData {
@@ -26,8 +24,6 @@ export interface AlertData {
   added_by?: string;
   added_at?: string;
 }
-
-export const esc = (value: unknown): string => html`${value == null ? '' : String(value)}`.text;
 
 /** 같은 곳의 ERP 주소만 받는다. `javascript:` 와 바깥 주소를 막는다. */
 export function safeOrderUrl(value: unknown): string {

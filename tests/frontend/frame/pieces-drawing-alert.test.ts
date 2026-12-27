@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import oldText from '../../../static/js/foms/foms-drawing-alert.js?raw';
 import { both, clean, click, put, settle, win } from './pieces_pair';
-import { fresh, page } from './pieces_d_pair';
+import { fresh, page as wholePage } from './pieces_d_pair';
 
 const load = () => import('../../../frontend/frame/pieces/drawing-alert');
+
+/** 옛 코드는 태그 사이에 들여쓰기 빈칸을 넣는다. 그 자리는 모두 블록이거나 flex 안이라 화면에 나오지 않으므로 빼고 견준다. */
+const page = (): string => wholePage().replace(/>\s+</g, '><');
 
 let log: unknown[] = [];
 

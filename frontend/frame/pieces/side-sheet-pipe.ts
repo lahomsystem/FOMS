@@ -1,5 +1,7 @@
 /** 옆 서랍 위쪽의 진행 단계 줄. 단계 이름과 차례는 서버가 `data-foms-stage-catalog` 에 적어 준다. */
 
+import { html, setHtml, type Html } from '../../shell/html';
+
 interface Stage {
   code?: string;
   label?: string;
@@ -24,12 +26,12 @@ function stageCatalog(): Stage[] | null {
   return null;
 }
 
-function step(index: number, now: number): string {
+function step(index: number, now: number): Html {
   let classes = 'foms-tablet-pipe__step';
   if (index < now) classes += ' is-done';
   else if (index === now) classes += ' is-now';
   const marker = index < now ? '✓' : String(index + 1);
-  return `<li class="${classes}"><span class="foms-tablet-pipe__marker">${marker}</span><span class="foms-tablet-pipe__label"></span></li>`;
+  return html`<li class="${classes}"><span class="foms-tablet-pipe__marker">${marker}</span><span class="foms-tablet-pipe__label"></span></li>`;
 }
 
 export function clearPipe(pipe: HTMLElement): void {
@@ -46,7 +48,7 @@ export function renderPipe(pipe: HTMLElement, row: Element | null): void {
     clearPipe(pipe);
     return;
   }
-  pipe.innerHTML = `<ol class="foms-tablet-pipe">${catalog.map((_, index) => step(index, now)).join('')}</ol>`;
+  setHtml(pipe, html`<ol class="foms-tablet-pipe">${catalog.map((_, index) => step(index, now))}</ol>`);
   pipe.querySelectorAll('.foms-tablet-pipe__label').forEach((label, index) => {
     label.textContent = catalog[index]?.label || '';
   });

@@ -5,7 +5,7 @@
  * 터치는 touchend 를, 마우스와 펜은 mousedown 을 막는다. iOS 사파리는 `<select>` 에 초점이 가면 자체 고르기 창을 띄우기 때문이다.
  */
 
-export {}; // 따로 묶이는 모듈이어서 이름이 바깥에 새지 않게 한다
+import { html, setHtml } from '../../shell/html';
 
 interface Panel {
   sheet: HTMLElement;
@@ -18,10 +18,10 @@ const small = window.matchMedia('(max-width: 991.98px), (pointer: coarse)');
 const coarse = window.matchMedia('(pointer: coarse)');
 const TAP_SLOP_PX = 10; // 이보다 많이 움직였으면 화면을 밀려던 것으로 본다
 const SKIP_MOUSE_MS = 700; // 터치로 연 뒤에 브라우저가 흉내 내는 mousedown 이 오는 동안
-const MARKUP = '<div class="foms-msel-sheet__grip"></div>'
-  + '<div class="foms-msel-sheet__head"><span class="foms-msel-sheet__title"></span>'
-  + '<button type="button" class="foms-msel-sheet__close" aria-label="닫기">✕</button></div>'
-  + '<div class="foms-msel-sheet__body" role="listbox"></div>';
+const MARKUP = html`<div class="foms-msel-sheet__grip"></div>
+  <div class="foms-msel-sheet__head"><span class="foms-msel-sheet__title"></span>
+  <button type="button" class="foms-msel-sheet__close" aria-label="닫기">✕</button></div>
+  <div class="foms-msel-sheet__body" role="listbox"></div>`;
 
 let panel: Panel | null = null;
 let current: HTMLSelectElement | null = null;
@@ -51,7 +51,7 @@ function ensurePanel(): Panel {
   const sheet = document.createElement('div');
   sheet.className = 'foms-msel-sheet';
   sheet.hidden = true;
-  sheet.innerHTML = MARKUP;
+  setHtml(sheet, MARKUP);
   document.body.appendChild(backdrop);
   document.body.appendChild(sheet);
   const title = sheet.querySelector<HTMLElement>('.foms-msel-sheet__title')!;

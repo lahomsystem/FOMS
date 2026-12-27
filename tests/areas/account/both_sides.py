@@ -104,12 +104,18 @@ class BothSides:
     def __init__(self, app: Any, monkeypatch: Any) -> None:
         self._app, self._monkeypatch = app, monkeypatch
 
-    def __call__(self, seed: Callable[[], Any], act: Callable[[Visitor, Any], None]) -> list[Seen]:
-        """옛 코드와 새 코드가 같은지 보고, 새 코드가 준 것들을 돌려준다."""
+    def __call__(self, seed: Callable[[], Any], act: Callable[[Visitor, Any], None],
+                 new_log: str | None = None) -> list[Seen]:
+        """옛 코드와 새 코드가 같은지 보고, 새 코드가 준 것들을 돌려준다.
+
+        new_log: 옛 코드는 조용히 넘기고 새 코드만 남기는 서버 기록. 정확히 한 번 남았는지 보고 나머지를 견준다.
+        """
         _, old, old_sides = self._run("", seed, act)
         seen, new, new_sides = self._run("account", seed, act)
         assert old_sides == {False}
         assert new_sides == {True}
+        if new_log:
+            new = _without_one_log(new, new_log)
         gaps = first_differences(old, new)
         assert not gaps, gaps
         return seen
@@ -139,6 +145,15 @@ class BothSides:
             patch.setattr(security, "gen_salt", lambda length: "s" * length)
             patch.setattr(session_guard, "new_session_id", _numbered_ids())
             return *run_once(self._monkeypatch, seed, visit), sides
+
+
+def _without_one_log(trace: str, message: str) -> str:
+    """서버 기록 한 줄을 뺀 나머지. 그 줄이 하나가 아니면 넘어진다."""
+    lines = trace.split("\n")
+    found = [line for line in lines if line.startswith("('log', ") and message in line]
+    assert len(found) == 1, found
+    lines.remove(found[0])
+    return "\n".join(lines)
 
 
 def _numbered_ids() -> Callable[[], str]:

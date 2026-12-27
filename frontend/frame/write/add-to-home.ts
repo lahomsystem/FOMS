@@ -1,5 +1,6 @@
 /** 서비스 워커를 등록하고, 폰 화면에서는 홈 화면에 추가하라는 안내 줄을 띄운다. */
 
+import { html, setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 
 interface InstallPrompt extends Event {
@@ -32,10 +33,10 @@ function dismissed(): boolean {
 function buildBar(): HTMLDivElement {
   const bar = document.createElement('div');
   bar.className = 'foms-a2hs-bar';
-  bar.innerHTML =
-    '<span>FOMS를 홈 화면에 추가하세요</span>' +
-    '<button type="button" class="foms-btn foms-btn--primary foms-btn--sm" data-a2hs-install>설치</button>' +
-    '<button type="button" class="foms-btn foms-btn--ghost foms-btn--sm" data-a2hs-dismiss>나중에</button>';
+  setHtml(bar, html`
+    <span>FOMS를 홈 화면에 추가하세요</span>
+    <button type="button" class="foms-btn foms-btn--primary foms-btn--sm" data-a2hs-install>설치</button>
+    <button type="button" class="foms-btn foms-btn--ghost foms-btn--sm" data-a2hs-dismiss>나중에</button>`);
   return bar;
 }
 

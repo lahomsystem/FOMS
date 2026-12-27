@@ -1,21 +1,21 @@
 /** 가운데 뜨는 확인 창. 확인을 눌러야 닫힌다. */
 
-import { type AlertData, deepLink, esc, MEASURE_KIND, safeOrderUrl, shortTime } from './drawing-alert-data';
+import { html, setHtml } from '../../shell/html';
+import { type AlertData, deepLink, MEASURE_KIND, safeOrderUrl, shortTime } from './drawing-alert-data';
 
 export const ROOT_ID = 'foms-drawing-alert';
 
-const MARKUP = [
-  '<div class="foms-drawing-alert__card">',
-  '  <p class="foms-drawing-alert__kicker" data-role="kicker">도면 수정 요청</p>',
-  `  <h2 class="foms-drawing-alert__title" id="${ROOT_ID}-title" data-role="title"></h2>`,
-  '  <p class="foms-drawing-alert__body" data-role="message"></p>',
-  '  <p class="foms-drawing-alert__meta" data-role="meta"></p>',
-  '  <div class="foms-drawing-alert__acts">',
-  '    <button type="button" class="foms-drawing-alert__btn foms-drawing-alert__btn--primary" data-role="ack">확인했습니다</button>',
-  '    <a class="foms-drawing-alert__btn" data-role="open" href="#">작업실에서 열기</a>',
-  '  </div>',
-  '</div>',
-].join('');
+const MARKUP = html`
+  <div class="foms-drawing-alert__card">
+    <p class="foms-drawing-alert__kicker" data-role="kicker">도면 수정 요청</p>
+    <h2 class="foms-drawing-alert__title" id="${ROOT_ID}-title" data-role="title"></h2>
+    <p class="foms-drawing-alert__body" data-role="message"></p>
+    <p class="foms-drawing-alert__meta" data-role="meta"></p>
+    <div class="foms-drawing-alert__acts">
+      <button type="button" class="foms-drawing-alert__btn foms-drawing-alert__btn--primary" data-role="ack">확인했습니다</button>
+      <a class="foms-drawing-alert__btn" data-role="open" href="#">작업실에서 열기</a>
+    </div>
+  </div>`;
 
 const part = <T extends Element = HTMLElement>(root: Element, role: string): T => root.querySelector<T>(`[data-role="${role}"]`)!;
 
@@ -29,7 +29,7 @@ export function ensureRoot(acknowledge: (root: HTMLElement, close: boolean) => v
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-labelledby', `${ROOT_ID}-title`);
   root.hidden = true;
-  root.innerHTML = MARKUP;
+  setHtml(root, MARKUP);
   document.body.appendChild(root);
 
   part(root, 'ack').addEventListener('click', () => { acknowledge(root, true); });
@@ -56,7 +56,8 @@ function fillDrawing(root: HTMLElement, data: AlertData): string {
   const customer = String(data.customer_name || '').trim();
   const label = orderId ? `주문 #${orderId}${customer ? ` (${customer})` : ''} ` : '';
   part(root, 'title').textContent = `${label}도면을 고쳐야 합니다`;
-  part(root, 'message').innerHTML = esc(data.message || '').replace(/\n/g, '<br>');
+  const lines = String(data.message || '').split('\n');
+  setHtml(part(root, 'message'), html`${lines.map((line, i) => (i ? html`<br>${line}` : html`${line}`))}`);
   const who = data.created_by_name || data.actor_name || '';
   part(root, 'meta').textContent = who ? `${who} 요청` : '';
   part(root, 'open').textContent = '작업실에서 열기';

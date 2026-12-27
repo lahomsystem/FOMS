@@ -9,6 +9,7 @@ from werkzeug.wrappers import Response
 
 from foms.areas.account import service
 from foms.core.auth import current_user, get_user_by_id, log_access, login_required
+from foms.services.error_logging import log_handled_exception
 from foms.services.post_auth_navigation import (
     authenticated_home_url,
     is_production_home_user,
@@ -54,6 +55,7 @@ def _is_active_user(user_id: int) -> bool:
     try:
         user = get_user_by_id(user_id)
     except Exception:  # noqa: BLE001 — 누구인지 읽지 못하면 다시 로그인하게 한다.
+        log_handled_exception("auth login signed-in user")
         return False
     return bool(user and user.is_active)
 

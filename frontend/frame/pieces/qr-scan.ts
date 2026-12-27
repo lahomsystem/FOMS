@@ -3,6 +3,7 @@
  * 인식기가 없는 브라우저에서는 단추를 숨긴 채 둔다.
  */
 
+import { html, setHtml } from '../../shell/html';
 import { once } from './once';
 
 interface Detector {
@@ -13,12 +14,13 @@ type DetectorClass = new (options?: { formats: string[] }) => Detector;
 
 const OVERLAY_ID = 'foms-qr-scan-overlay';
 const DEFAULT_HINT = 'QR 코드를 사각형 안에 맞춰 주세요.';
-const MARKUP = '<div class="foms-qr-scan__frame">'
-  + '<video class="foms-qr-scan__video" playsinline muted></video>'
-  + '<div class="foms-qr-scan__reticle" aria-hidden="true"></div>'
-  + '<p class="foms-qr-scan__hint" data-foms-qr-scan-hint></p>'
-  + '<button type="button" class="foms-qr-scan__close" data-foms-qr-scan-close aria-label="닫기">닫기</button>'
-  + '</div>';
+const MARKUP = html`
+  <div class="foms-qr-scan__frame">
+    <video class="foms-qr-scan__video" playsinline muted></video>
+    <div class="foms-qr-scan__reticle" aria-hidden="true"></div>
+    <p class="foms-qr-scan__hint" data-foms-qr-scan-hint></p>
+    <button type="button" class="foms-qr-scan__close" data-foms-qr-scan-close aria-label="닫기">닫기</button>
+  </div>`;
 
 let stream: MediaStream | null = null;
 let rafId = 0;
@@ -38,7 +40,7 @@ function buildOverlay(): HTMLElement {
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-label', 'QR 스캔');
   overlay.hidden = true;
-  overlay.innerHTML = MARKUP;
+  setHtml(overlay, MARKUP);
   document.body.appendChild(overlay);
   return overlay;
 }

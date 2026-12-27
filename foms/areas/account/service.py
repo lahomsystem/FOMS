@@ -173,6 +173,7 @@ def update_last_login(user_id: int) -> None:
             db.commit()
     except Exception:  # noqa: BLE001 — 시각을 못 적었다고 로그인을 막지 않는다.
         db.rollback()
+        log_handled_exception("auth update_last_login")
 
 
 def end_sessions(user_ids: set[int], session_id: str | None) -> None:

@@ -1,5 +1,6 @@
 /** 태블릿 옆 서랍. 줄이나 카드를 누르면 오른쪽에 주문 내용을 연다. */
 
+import { html, setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { clearPipe, renderPipe } from './side-sheet-pipe';
 
@@ -21,12 +22,13 @@ const HEADLESS_SHEET_CLASS = 'foms-tablet-sheet--headless';
 const ACTIVE_ROW_CLASS = 'foms-tablet-sheet-active';
 const SLIDE_OUT_MS = 360;
 
-const MARKUP = '<div class="foms-tablet-sheet__head">' +
-  '<span class="foms-tablet-sheet__title"></span>' +
-  '<button type="button" class="foms-tablet-sheet__close" aria-label="닫기">✕</button>' +
-  '</div>' +
-  '<div class="foms-tablet-sheet__pipe" hidden></div>' +
-  '<div class="foms-tablet-sheet__body"></div>';
+const MARKUP = html`
+  <div class="foms-tablet-sheet__head">
+    <span class="foms-tablet-sheet__title"></span>
+    <button type="button" class="foms-tablet-sheet__close" aria-label="닫기">✕</button>
+  </div>
+  <div class="foms-tablet-sheet__pipe" hidden></div>
+  <div class="foms-tablet-sheet__body"></div>`;
 
 let sheet: Sheet | null = null;
 let lastFocus: HTMLElement | null = null;
@@ -57,7 +59,7 @@ export function ensureSheet(): Sheet {
   root.setAttribute('aria-label', '주문 상세');
   root.tabIndex = -1;
   root.hidden = true;
-  root.innerHTML = MARKUP;
+  setHtml(root, MARKUP);
   document.body.appendChild(root);
   const part = (name: string): HTMLElement => root.querySelector<HTMLElement>(`.foms-tablet-sheet__${name}`) as HTMLElement;
   sheet = { root, title: part('title'), pipe: part('pipe'), body: part('body') };

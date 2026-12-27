@@ -155,7 +155,7 @@ def test_last_login_not_saved(both: BothSides) -> None:
         with breaking(User, "before_update"):
             browser.sign_in("hong")
 
-    assert both(_team, act)[0].status == 302
+    assert both(_team, act, new_log="auth update_last_login")[0].status == 302
     db_session.remove()
     assert db_session.query(User).filter_by(username="hong").one().last_login is None
 
@@ -174,7 +174,7 @@ def test_session_of_someone_gone(both: BothSides, monkeypatch: Any, found: str |
         browser.put_session(user_id=ids["hong"], username="hong", role="STAFF")
         browser.get("/login?next=/erp/dashboard")
 
-    page = both(_team, act)[0]
+    page = both(_team, act, new_log="auth login signed-in user" if found == "error" else None)[0]
     assert page.status == 200
     assert "기존 로그인 세션이 만료되어 다시 로그인해주세요." in page.text
     assert "user_id" not in page.login
