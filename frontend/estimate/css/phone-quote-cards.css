@@ -177,6 +177,9 @@
   }
 
   body.wd-calc-mobile #totalEstimatesSummary #totalAllFinalPrice {
+    font-size: var(--foms-font-size-xl);
+    font-weight: var(--foms-font-weight-bold);
+    color: var(--foms-color-brand-700);
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
   }

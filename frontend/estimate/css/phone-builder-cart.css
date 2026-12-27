@@ -241,6 +241,7 @@
     padding: 5px 8px;
     border-radius: 9px;
     background: var(--foms-surface-base);
+    color: var(--foms-color-brand-700);
     font-size: calc(12px * var(--foms-fs, 1)) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
     line-height: 1.25;
     font-weight: 700;

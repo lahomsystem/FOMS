@@ -271,6 +271,7 @@
 
   body.wd-builder .wd-esec .additional-option-item [data-toggle-direct-input] {
     min-width: 44px;
+    min-height: 44px;
     border-radius: 10px;
   }
 }

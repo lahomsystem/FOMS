@@ -187,10 +187,6 @@
     "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
     "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
   },
-  "api_wdcalculator_get_spec_field_presets": {
-    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
-    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
-  },
   "api_wdcalculator_save_spec_field_preset": {
     "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
     "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"

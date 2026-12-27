@@ -115,11 +115,11 @@
     margin-bottom: var(--foms-space-3);
   }
 
-  body.wd-calc-mobile .base-component-row .wd-bc-mode-seg {
+  body.wd-calc-mobile .wd-bc-mode-seg {
     flex: 1;
     min-width: 0;
     display: flex;
-    width: auto;
+    width: auto !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
     margin: 0;
   }
 
@@ -213,6 +213,7 @@
     order: 1;
     align-self: center;
     font-size: var(--foms-font-size-base) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    font-weight: var(--foms-font-weight-bold);
     color: var(--foms-text-primary);
   }
 
