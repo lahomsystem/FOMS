@@ -11,7 +11,8 @@ PAGE = "/trash"
 WINDOW, TOAST = ".foms-mdel-layer", ".foms-mdel-toast"
 LOOK = Look(page=PAGE, screen=Screen(
     whole=(".container:has([name='search'])", WINDOW, TOAST),
-    texts=(".container:has([name='search'])", ".alert", WINDOW, TOAST), history=True, styled=True))
+    texts=(".container:has([name='search'])", ".alert", WINDOW, TOAST),
+    unseen=("class", "style", "hidden", "onclick", "data-otrash-confirm"), history=True, styled=True))
 EVERY, RESTORE = "#select-all-trash", '[name="action"][value="restore"]'
 MORE, DELETE, HOLD = "[data-foms-more-open]", "[data-mdel-open-confirm]", "[data-mdel-hold]"
 UNDO = f"{TOAST} button"
