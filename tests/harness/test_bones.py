@@ -41,3 +41,11 @@ def test_anything_else_that_differs_is_seen(old: str, new: str):
 def test_text_after_a_stray_end_tag_is_still_read():
     """짝 없는 닫는 태그가 있어도 그 뒤의 글을 빠뜨리지 않는다."""
     assert bones("</script></style><p>글</p>") == ["<p>", "글", "</p>"]
+
+
+def test_the_address_of_a_file_to_load_later_is_left_out():
+    old = '<button data-pen-ink="/static/js/ink.js?v=1" data-pen="/static/js/pen.js?v=1" data-ref="7">펜</button>'
+    new = '<button data-pen="/static/dist/pen.js?v=" data-ref="7">펜</button>'
+    assert bones(old) == bones(new) == ['<button data-ref="7">', "펜", "</button>"]
+    assert bones(old) != bones(new.replace('data-ref="7"', 'data-ref="8"'))
+    assert bones('<a href="/static/files/a.pdf">') != bones('<a href="/static/files/b.pdf">')

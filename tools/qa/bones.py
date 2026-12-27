@@ -14,6 +14,8 @@ LOADED = {"script", "link", "style", "meta", "noscript"}
 HOLD_TEXT = LOADED - {"link", "meta"}
 #: 옛 스크립트가 차례로 실을 파일의 주소만 적어 둔 빈 요소.
 CHAIN = "foms-chain-"
+#: 단추를 누를 때 실을 파일의 주소. 새 코드는 묶은 파일 이름이라 개수도 이름도 다르다.
+FILE = re.compile(r"/static/\S+\.(?:js|css)(?:\?\S*)?")
 NO_END = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
 
@@ -33,7 +35,8 @@ class Bones(HTMLParser):
         if (dict(attrs).get("id") or "").startswith(CHAIN):
             self.in_chain = True
             return
-        kept = sorted((name, " ".join((value or "").split())) for name, value in attrs if name not in LOOKS)
+        said = ((name, " ".join((value or "").split())) for name, value in attrs if name not in LOOKS)
+        kept = sorted((name, value) for name, value in said if not FILE.fullmatch(value))
         self.rows.append("<" + " ".join([tag, *(f'{name}="{value}"' for name, value in kept)]) + ">")
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
