@@ -15,6 +15,8 @@ from pathlib import Path
 
 from tests.domains.test_production_pc_sheet import TABLET, _login, _order, _seed_five, cohort  # noqa: F401
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
+from tests.support.production_floor_assets import with_old_tags
+from tests.support.production_floor_paths import swap
 from tests.support.production_open_home import HOME
 from tests.support.production_open_sheet import press_edit
 from tests.support.production_orders import worker
@@ -29,17 +31,17 @@ def test_창_틀_스크립트는_PC_날짜_찾기만_쓰기는_고치기_켬만(
     order = fresh(_seed_five().id)
     admin = _login(client, worker(None, name="관리", role="ADMIN", team="CS"))
     for url in (HOME + f"?day={order.erp_construction_date}", HOME + "?tab=all"):
-        html = client.get(url).get_data(as_text=True)
+        html = with_old_tags(client.get(url).get_data(as_text=True))
         assert html.count("data-foms-pc-sheet-box") == 1 and 'data-edit="0"' in html, url
         assert "foms-production-pc-sheet.js?v=" in html and "foms-production-sheet-parts.js?v=" in html, url
         assert "foms-reason-sheet.css?v=" in html, url
         assert "foms-production-pc-sheet-write.js" not in html and "data-foms-sheet-confirm" not in html, url
     for url in (HOME + "?tab=steps", HOME + "?tab=changes"):
-        html = client.get(url).get_data(as_text=True)
+        html = with_old_tags(client.get(url).get_data(as_text=True))
         assert "data-foms-pc-sheet-box" not in html and "foms-production-pc-sheet" not in html, url
     _login(client, admin)
     press_edit(client)
-    html = client.get(HOME + f"?day={order.erp_construction_date}").get_data(as_text=True)
+    html = with_old_tags(client.get(HOME + f"?day={order.erp_construction_date}").get_data(as_text=True))
     assert 'data-edit="1"' in html and "foms-production-pc-sheet-write.js?v=" in html
     assert html.count("data-foms-sheet-confirm hidden") == 1  # [모두 체크] 확인 창 = 작업 시트와 같은 조각
     assert html.index("foms-production-sheet-parts.js") < html.index("foms-production-pc-sheet.js") < html.index("pc-sheet-write.js")
@@ -50,22 +52,21 @@ def test_도면_카드_읽기를_못_하는_사람은_PC_공정_칸이_글만(cl
 
     음성 대조: 같은 화면 · 같은 계정에서 플래그만 참이면 칸 셋이 창을 연다(엣지는 보기만 — 2026-12-10).
     """
-    import foms.services.production.pc_view as pc_view
     from foms.services.production.part_access import VIEW_NONE
 
     order = fresh(_seed_five().id)
     url = HOME + f"?day={order.erp_construction_date}"
     _login(client, worker(None, name="관리", role="ADMIN", team="CS"))
-    on = client.get(url).get_data(as_text=True)
+    on = with_old_tags(client.get(url).get_data(as_text=True))
     assert on.count('data-foms-pc-sheet="') >= 3 and "data-foms-pc-sheet-box" in on
-    monkeypatch.setattr(pc_view, "part_view_mode", lambda user: VIEW_NONE)
-    off = client.get(url).get_data(as_text=True)
+    swap(monkeypatch, "pc_part_view_mode", lambda user: VIEW_NONE)
+    off = with_old_tags(client.get(url).get_data(as_text=True))
     assert 'data-foms-pc-sheet="' not in off and "data-foms-pc-sheet-box" not in off
     assert 'aria-label="공정"' in off  # 칸 글은 그대로
 
 
 def _sheet(client, oid: int) -> str:
-    return client.get(f"/erp/production/sheet/{oid}").get_data(as_text=True)
+    return with_old_tags(client.get(f"/erp/production/sheet/{oid}").get_data(as_text=True))
 
 
 def test_PC_로_연_작업_시트_공정_칸은_같은_창_태블릿은_그대로(client, cohort) -> None:

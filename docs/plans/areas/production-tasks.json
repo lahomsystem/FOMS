@@ -6,8 +6,7 @@
   "remake",
   "production_marks",
   "production_steps",
-  "production_floor",
-  "production_screen"
+  "production_floor"
  ],
  "tasks": [
   {
@@ -25,7 +24,6 @@
     "foms/areas/production_marks/__init__.py",
     "foms/areas/production_steps/__init__.py",
     "foms/areas/production_floor/__init__.py",
-    "foms/areas/production_screen/__init__.py",
     "tools/qa/profiles/production_base.py",
     "tools/qa/profiles/production_materials.py",
     "tools/qa/profiles/packing.py",
@@ -33,9 +31,8 @@
     "tools/qa/profiles/production_marks.py",
     "tools/qa/profiles/production_steps.py",
     "tools/qa/profiles/production_floor.py",
-    "tools/qa/profiles/production_screen.py",
-    "tools/qa/areas.py(맨 앞에 줄 여덟)",
-    "foms/platform/new_areas.py(줄 일곱)"
+    "tools/qa/areas.py(맨 앞에 줄 일곱)",
+    "foms/platform/new_areas.py(줄 여섯)"
    ],
    "worker": "fixer",
    "model": "sonnet",
@@ -47,7 +44,6 @@
    ],
    "watch": [
     "tools/qa/areas.py 와 foms/platform/new_areas.py 는 모든 구역이 함께 고친다. 총괄이 한 번에 모아 넣는다.",
-    "production_floor 를 먼저, production_screen 을 그 뒤에 단다(뒤에 단 것이 먼저 묻는다).",
     "foms/areas/production/ 이라는 폴더는 만들지 않는다."
    ]
   },
@@ -242,7 +238,6 @@
    ],
    "new_files": [
     "foms/areas/production_base/service/floor_alarm.py",
-    "foms/areas/production_base/queries/floor_alarm.py",
     "foms/areas/production_base/schemas/floor_alarm_reads.py",
     "foms/areas/production_base/service/floor_alarm_reads.py",
     "foms/areas/production_base/queries/floor_alarm_reads.py",
@@ -1496,8 +1491,8 @@
     "static/js/production/foms-production-parts-fresh.js"
    ],
    "new_files": [
-    "frontend/production_screen/",
-    "templates/production_screen/"
+    "frontend/production_floor/",
+    "templates/production_floor/"
    ],
    "worker": "general-purpose",
    "model": "opus",
@@ -1505,7 +1500,7 @@
    "done": [
     "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
     "npm run build 초록 · npm run check 초록",
-    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/clean_area.py production_floor 종료 0",
     "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
    ],
    "watch": [
@@ -1513,7 +1508,7 @@
     "한글 글은 한국 사람이 평소 쓰는 말로 쓴다(지침서 맨 위 줄을 그대로 따른다).",
     "스크립트 표는 일꾼이 함수 목록을 뽑아 만든다(move_script.mjs 에 미리 보기가 없어 계획 단계에서는 못 만들었다). 이름 없는 함수는 '@줄 as 이름'으로 적는다.",
     "화면 글은 한 글자도 바꾸지 않는다.",
-    "FomsPartsBoard · FomsPartsCards · FomsPartsZoom 은 도면 구역의 펜 스크립트가 전역 이름으로 부른다. 새 코드가 켜진 화면에서도 그 이름이 있어야 한다(펜 스크립트는 19번 구역 것).",
+    "FomsPartsBoard · FomsPartsCards · FomsPartsZoom 은 펜 스크립트가 부른다. 펜 스크립트도 이 구역이 옮긴다.",
     "30초 받아 오기와 실시간 방(join_production_floor · production_drawing_changed)의 이름 · 주기를 바꾸지 않는다."
    ]
   },
@@ -1535,8 +1530,8 @@
     "static/js/production/foms-production-inspect-upload.js"
    ],
    "new_files": [
-    "frontend/production_screen/",
-    "templates/production_screen/"
+    "frontend/production_floor/",
+    "templates/production_floor/"
    ],
    "worker": "general-purpose",
    "model": "opus",
@@ -1544,7 +1539,7 @@
    "done": [
     "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
     "npm run build 초록 · npm run check 초록",
-    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/clean_area.py production_floor 종료 0",
     "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
    ],
    "watch": [
@@ -1580,8 +1575,8 @@
     "static/js/production/foms-production-rq-image.js"
    ],
    "new_files": [
-    "frontend/production_screen/",
-    "templates/production_screen/"
+    "frontend/production_floor/",
+    "templates/production_floor/"
    ],
    "worker": "general-purpose",
    "model": "opus",
@@ -1589,7 +1584,7 @@
    "done": [
     "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
     "npm run build 초록 · npm run check 초록",
-    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/clean_area.py production_floor 종료 0",
     "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
    ],
    "watch": [
@@ -1599,7 +1594,7 @@
     "화면 글은 한 글자도 바꾸지 않는다.",
     "home.js 는 파일 전체를 한 함수가 감싼다(285줄). 안의 함수를 밖으로 꺼내 나눈다.",
     "FomsProdLang 은 남의 스크립트가 전역 이름으로 읽는다. 그 이름을 남긴다.",
-    "펜 스크립트는 19번 도면 구역 것이다. 싣는 차례만 그대로 둔다."
+    "펜 스크립트도 이 구역이 `frontend/production_floor/pen/` 으로 옮긴다. 도면 최종 펜 화면이 싣는 옛 파일은 남긴다."
    ]
   },
   {
@@ -1628,9 +1623,9 @@
     "static/js/production/foms-production-pc-sheet-write.js"
    ],
    "new_files": [
-    "frontend/production_screen/",
-    "templates/production_screen/",
-    "foms/areas/production_screen/routes/(옛 답에 새 템플릿만 입히는 얇은 주소 함수)"
+    "frontend/production_floor/",
+    "templates/production_floor/",
+    "foms/areas/production_floor/routes/(옛 답에 새 템플릿만 입히는 얇은 주소 함수)"
    ],
    "worker": "general-purpose",
    "model": "opus",
@@ -1638,7 +1633,7 @@
    "done": [
     "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
     "npm run build 초록 · npm run check 초록",
-    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/clean_area.py production_floor 종료 0",
     "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
    ],
    "watch": [
@@ -1697,9 +1692,9 @@
     "templates/production/partials/write_omitted_marker.html"
    ],
    "new_files": [
-    "frontend/production_screen/",
-    "templates/production_screen/",
-    "foms/areas/production_screen/routes/(옛 답에 새 템플릿만 입히는 얇은 주소 함수)"
+    "frontend/production_floor/",
+    "templates/production_floor/",
+    "foms/areas/production_floor/routes/(옛 답에 새 템플릿만 입히는 얇은 주소 함수)"
    ],
    "worker": "general-purpose",
    "model": "opus",
@@ -1707,7 +1702,7 @@
    "done": [
     "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
     "npm run build 초록 · npm run check 초록",
-    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/clean_area.py production_floor 종료 0",
     "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
    ],
    "watch": [
@@ -1740,8 +1735,8 @@
     "templates/partials/shared/css_bundles/sheet-factory.html"
    ],
    "new_files": [
-    "frontend/production_screen/",
-    "templates/production_screen/"
+    "frontend/production_floor/",
+    "templates/production_floor/"
    ],
    "worker": "general-purpose",
    "model": "opus",
@@ -1749,7 +1744,7 @@
    "done": [
     "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
     "npm run build 초록 · npm run check 초록",
-    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/clean_area.py production_floor 종료 0",
     "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
    ],
    "watch": [
@@ -1970,18 +1965,18 @@
    "by_hand": 0,
    "old_files": [],
    "new_files": [
-    "docs/plans/areas/production_screen.md(견준 결과)"
+    "docs/plans/areas/production_floor.md(견준 결과)"
    ],
    "worker": "reviewer",
    "model": "opus",
    "effort": "high",
    "done": [
-    "python -X utf8 tools/qa/compare_area.py production_screen 종료 0",
-    "python -X utf8 tools/qa/area_tests.py production_screen 종료 0",
-    "python -X utf8 tools/qa/switch_moment.py production_screen 종료 0 · open_tabs.py production_screen 종료 0",
-    "python -X utf8 tools/qa/feature_seen.py production_screen · feature_match.py production_screen 종료 0(docs/plans/areas/production.md 의 빈칸 0)",
-    "python -X utf8 tools/qa/wrong_copies.py production_screen 가 틀리게 한 것을 모두 잡는다",
-    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0 · production_base 종료 0"
+    "python -X utf8 tools/qa/compare_area.py production_floor 종료 0",
+    "python -X utf8 tools/qa/area_tests.py production_floor 종료 0",
+    "python -X utf8 tools/qa/switch_moment.py production_floor 종료 0 · open_tabs.py production_floor 종료 0",
+    "python -X utf8 tools/qa/feature_seen.py production_floor · feature_match.py production_floor 종료 0(docs/plans/areas/production.md 의 빈칸 0)",
+    "python -X utf8 tools/qa/wrong_copies.py production_floor 가 틀리게 한 것을 모두 잡는다",
+    "python -X utf8 tools/qa/clean_area.py production_floor 종료 0 · production_base 종료 0"
    ],
    "watch": [
     "고치지 않고 찾기만 한다. 다른 것은 작업 번호를 붙여 돌려보낸다.",

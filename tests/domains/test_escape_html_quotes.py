@@ -78,6 +78,12 @@ _SINK = re.compile(
 _LITERAL = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`$\\\n]|\\.)*`)"""
 # (파일, 넣는 값) -> 바꾸지 않고 넣어도 되는 까닭
 _SINK_ALLOWED = {
+    ("frontend/production_floor/board/inspect-photos-card.ts", "inspectUpload().CAM"): "코드에 적어 둔 카메라 그림이다(바깥 값이 없다)",
+    ("frontend/production_floor/board/inspect-upload-cells.ts", "icon"): "코드에 적어 둔 카메라 · 앨범 그림이다(바깥 값이 없다)",
+    ("frontend/production_floor/flow/flow-reload.ts", "html"): "서버가 화면 틀로 그려 준 첫 화면을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/production_floor/home/days-pane.ts", "html"): "서버가 화면 틀로 그려 준 하루치 목록을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/production_floor/home/step-pane-view.ts", "html"): "서버가 화면 틀로 그려 준 공정 판을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/production_floor/pc/sheet-draw.ts", "html"): "서버가 화면 틀로 그려 준 목록 줄을 template 에 담는다(값은 틀이 바꿔 넣었다)",
     ("frontend/naver_desk/act/seek.ts", "html"): "서버가 화면 틀로 그려 준 찾은 주문 목록이다(값은 틀이 바꿔 넣었다)",
     ("frontend/naver_desk/pane/load.ts", "html"): "서버가 화면 틀로 그려 준 네이버 원본과 옆 창이다(값은 틀이 바꿔 넣었다)",
     ("frontend/my_tasks/actions/customer.ts", "String((source as { html?: string } | null)?.html ?? '')"):

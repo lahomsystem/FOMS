@@ -1,0 +1,42 @@
+{
+  "static/js/production/foms-production-parts-fresh.js:forget": {
+    "why": "셸은 shell() 로 찾고, 탭마다 도는 것을 for 문으로 적었다. 셸이나 그 함수가 없으면 아무것도 안 하는 것은 같다.",
+    "test": "tests/frontend/production_floor/fresh.test.ts::지금 주소와 위 탭의 주소를 모두 버린다"
+  },
+  "static/js/production/foms-production-parts-fresh.js:some": {
+    "why": "화살표 함수로 적고 `!!v` 를 Boolean(value) 로 바꿨다.",
+    "test": "tests/frontend/production_floor/fresh.test.ts::주문이 그대로거나 [남은 공정] 탭이 없으면 받지 않는다"
+  },
+  "static/js/production/foms-production-parts-fresh.js:orderLevel": {
+    "why": "네 이름을 하나씩 살피던 것을 ORDER_CHANGES 표로 모아 some 으로 살핀다. 저장한 답이 없어도 되도록 사건에 실린 것을 통째로 받는다.",
+    "test": "tests/frontend/production_floor/fresh.test.ts::주문이 그대로거나 [남은 공정] 탭이 없으면 받지 않는다"
+  },
+  "static/js/production/foms-production-parts-fresh.js:tabs": {
+    "why": "toArr 대신 펼침 글로 배열을 만들고 화살표 함수로 적었다.",
+    "test": "tests/frontend/production_floor/fresh.test.ts::지금 주소와 위 탭의 주소를 모두 버린다"
+  },
+  "static/js/production/foms-production-parts-fresh.js:tabOf": {
+    "why": "쓰지 않는 오류 이름을 빼고 인자 이름을 link 로 바꿨다.",
+    "test": "tests/frontend/production_floor/fresh.test.ts::바뀐 것이 있으면 빨간 점을 단다"
+  },
+  "static/js/production/foms-production-parts-fresh.js:setCount": {
+    "why": "숫자가 아니면 탭을 돌기 전에 바로 돌아간다. 옛것은 탭마다 살폈지만 결과는 같다.",
+    "test": "tests/frontend/production_floor/fresh.test.ts::바뀐 것이 있으면 빨간 점을 단다"
+  },
+  "static/js/production/foms-production-parts-fresh.js:recount": {
+    "why": "then 으로 잇던 것을 async 함수로 적었다. 보내는 요청과, 못 받으면 숫자를 그대로 두는 것은 같다.",
+    "test": "tests/frontend/production_floor/fresh.test.ts::바뀐 것이 있으면 빨간 점을 단다"
+  },
+  "static/js/production/foms-production-parts-fresh.js:FINISHED": {
+    "why": "정규식을 이름 셋의 배열로 바꿨다.",
+    "test": "tests/frontend/production_floor/fresh.test.ts::첫 카드를 끝내면 다음 카드로 옮기고, 한 장만 남으면 지운다"
+  },
+  "static/js/production/foms-production-parts-fresh.js:place": {
+    "why": "겹친 갈림을 rankOf 로 나눠 차례로 돌려준다. 만들어지는 글은 같다.",
+    "test": "tests/frontend/production_floor/fresh.test.ts::작업 중이 되거나 막혀 처음 자리를 떠난 카드는 빼고, 돌아오면 다시 센다"
+  },
+  "static/js/production/foms-production-parts-fresh.js:recolor": {
+    "why": "묶기는 runsOf, 남은 장 고르기는 isLeft, 적기는 writeRun 으로 나눴다. 처음 자리는 카드에 붙이던 __ppPlace 대신 WeakMap 에 적는다.",
+    "test": "tests/frontend/production_floor/fresh.test.ts::작업 중이 되거나 막혀 처음 자리를 떠난 카드는 빼고, 돌아오면 다시 센다"
+  }
+}

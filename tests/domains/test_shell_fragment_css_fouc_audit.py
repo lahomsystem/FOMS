@@ -20,6 +20,7 @@ from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATH
 
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support import board_paths, history_paths
+from tests.support.packing_paths import PATHS as PACKING
 from tests.support.ship_board_paths import mobile_css
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -220,7 +221,7 @@ def test_shipment_dashboard_fragment_runtime_css(client, monkeypatch):
         "/erp/shipment?view=fragment",
         headers={"X-FOMS-ERP-SHELL": "1"},
     ).get_data(as_text=True)
-    assert hashed_asset_ref("css/components/foms-packing.css") in frag
+    assert hashed_asset_ref(PACKING.get("list_style")) in frag
     assert hashed_asset_ref(mobile_css) in frag
 
 

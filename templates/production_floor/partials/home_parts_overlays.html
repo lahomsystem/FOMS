@@ -1,0 +1,160 @@
+{# 도면 카드의 확인 창과 크게 보기.
+#}{# 화면에 하나씩만 둔다. 설정은 스크립트가 읽을 값으로 붙인다. 확인 창은 쓸 수 있는 사람에게만 넣는다. #}
+{% filter tr_html %}{% set pen_w = flag_pen_record and part_config and part_config.pen and part_config.pen.can_write %}<div class="pp-overlays" data-foms-parts-config="{{ part_config | tojson | forceescape }}" data-pp-since="{{ part_since or '' }}" hidden></div>
+{% if part_board.writable %}
+<div id="foms-part-confirm-modal" class="foms-prod-change-modal pp-modal" data-pp-modal role="dialog" aria-modal="true" aria-labelledby="foms-part-confirm-title" hidden>
+  <div class="foms-prod-change-modal__dialog">
+    <div class="foms-prod-change-modal__head">
+      <h2 class="foms-prod-change-modal__title" id="foms-part-confirm-title" data-pp-modal-title>확인</h2>
+      <span class="foms-prod-change-modal__count" data-pp-modal-count></span>
+    </div>
+    <p class="pp-mnote" data-pp-modal-note hidden></p>
+    <ul class="foms-prod-change-modal__list" data-pp-modal-list></ul>
+    {#- 검수 사진 칸. [검수 완료] 창에서만 스크립트가 채운다. -#}
+    <div class="pp-insw" data-pp-insw hidden></div>
+    <p class="pp-mbody" data-pp-modal-body hidden></p>
+    <p class="pp-merr" data-pp-modal-err role="alert" aria-live="assertive" hidden></p>
+    <div class="pp-mchoices" data-pp-modal-choices role="group" aria-label="고르기" hidden></div>
+    <div class="foms-prod-change-modal__foot">
+      <button type="button" class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-modal-close>닫기</button>
+      <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo" data-pp-modal-run>확인</button>
+      {#- 마지막 장의 [검수 완료] 창에서만 보이는 둘째 단추. 검수 완료를 저장한 뒤 이어서 제작 완료까지 한다. 스크립트가 첫 단추를 실행 단추로 보므로 그 뒤에 둔다. -#}
+      <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--done" data-pp-modal-run data-pp-finish hidden>제작 완료도 같이</button>
+    </div>
+    {% if part_board.mode in ('admin', 'sub') %}{#- 이미 끝난 작업을 바로 완료하는 글. 반장 · 관리자가 시작을 누른 창에서만 보인다. -#}
+    <button type="button" class="pp-mdirect" data-pp-direct hidden>이미 끝난 작업이면 바로 완료</button>
+    {% endif %}
+  </div>
+</div>
+{#- 검수 사진 올리기 창과 관리자의 사진 지우기 창. 속은 스크립트가 그린다. -#}
+<div class="foms-prod-change-modal pp-modal" data-pp-insp-up role="dialog" aria-modal="true" aria-labelledby="foms-insp-up-title" hidden>
+  <div class="foms-prod-change-modal__dialog">
+    <div class="foms-prod-change-modal__head"><h2 class="foms-prod-change-modal__title" id="foms-insp-up-title">최종 검수 사진</h2></div>
+    <ul class="foms-prod-change-modal__list" data-pp-insp-item></ul>
+    <div class="pp-insw" data-pp-insw></div>
+    <p class="pp-merr" data-pp-insp-err role="alert" aria-live="assertive" hidden></p>
+    <div class="foms-prod-change-modal__foot">
+      <button type="button" class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-insp-close>닫기</button>
+      <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--need" data-pp-insp-save aria-disabled="true">저장</button>
+    </div>
+  </div>
+</div>
+{% if part_board.mode == 'admin' %}
+<div class="foms-prod-change-modal pp-modal pp-insdel" data-pp-insp-del role="dialog" aria-modal="true" aria-labelledby="foms-insp-del-title" hidden>
+  <div class="foms-prod-change-modal__dialog">
+    <div class="foms-prod-change-modal__head"><h2 class="foms-prod-change-modal__title" id="foms-insp-del-title">이 사진을 지울까요?</h2></div>
+    <div class="pp-insw"><p class="pp-insw__h">지우면 시공기사의 출고 · 시공 탭에서도 사라집니다.</p></div>
+    <p class="pp-merr" data-pp-insp-err role="alert" aria-live="assertive" hidden></p>
+    <div class="foms-prod-change-modal__foot">
+      <button type="button" class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-insp-close>닫기</button>
+      <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--del" data-pp-insp-delok>사진 지우기</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% if part_board.can_request %}
+{#- [도면 수정 요청] 창. 보기 전용에게는 넣지 않는다. 속은 스크립트가 그린다. 사진은 앨범에서도 고를 수 있다. -#}
+<div id="foms-part-request-modal" class="foms-prod-change-modal pp-modal pp-rq" data-pp-rq role="dialog" aria-modal="true" aria-labelledby="foms-part-request-title" hidden>
+  <div class="foms-prod-change-modal__dialog">
+    <div class="foms-prod-change-modal__head">
+      <h2 class="foms-prod-change-modal__title" id="foms-part-request-title">도면 수정 요청</h2>
+      <span class="foms-prod-change-modal__count" data-pp-rq-who{{ no_tr() }}></span>
+    </div>
+    <div class="pp-rq__body">
+      <p class="pp-rq__label" id="pp-rq-pick-label">어느 도면인가요?</p>
+      <div class="pp-rq__picks" role="group" aria-labelledby="pp-rq-pick-label" data-pp-rq-picks></div>
+      <div class="pp-rq__big" data-pp-rq-big hidden><img alt="" data-pp-rq-big-img></div>
+      <label class="pp-rq__label" for="pp-rq-note">사유 <span class="pp-rq__must">꼭 적어 주세요</span></label>
+      <textarea class="pp-rq__note" id="pp-rq-note" rows="3" data-pp-rq-note></textarea>
+      {% if flag_pen_record %}{#- 내 펜 기록 줄. 고른 도면에 내 기록이 있을 때만 보인다. -#}
+      <div class="pp-rq__pen" data-pp-rq-pen hidden>
+        <span class="pp-rq__pen-cap" data-pp-rq-pen-cap{{ no_tr() }}></span>
+      </div>{% endif %}
+      <div class="pp-rq__photo">
+        <span class="pp-rq__label" id="pp-rq-photo-label">사진 (있으면 올려 주세요 · 3장까지)</span>
+        <button type="button" class="foms-prod-home__btn pp-rq__add" data-pp-rq-add aria-describedby="pp-rq-photo-label">사진 올리기</button>
+        <input type="file" accept="image/*" multiple hidden data-foms-no-capture data-pp-rq-file>
+      </div>
+      <div class="pp-rq__thumbs" data-pp-rq-thumbs></div>
+    </div>
+    <p class="pp-merr" data-pp-rq-err role="alert" aria-live="assertive" hidden></p>
+    <div class="foms-prod-change-modal__foot">
+      <button type="button" class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-rq-close>닫기</button>
+      <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--need" data-pp-rq-send>요청 보내기</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+<div class="pp-view{% if flag_pen_record %} pp-view--pen{% endif %}" data-pp-viewer role="dialog" aria-modal="true" aria-labelledby="foms-part-view-title" hidden>
+  {% if flag_pen_record -%}
+  {#- 펜 기록 머리 줄. 보는 줄 · 쓰는 줄 · 묻는 줄이 같은 자리를 바꿔 쓴다. -#}
+  <header class="pp-pbar" data-pp-pbar>
+    <div class="pp-pset" data-pp-pview>
+      <button type="button" class="pp-pb pp-pb--plain" data-pp-v-close>‹ 닫기</button>
+      <h2 class="pp-pttl" id="foms-part-view-title" data-pp-v-title>도면</h2>
+      <span class="pp-psub" data-pp-v-sub></span>
+      <span class="pp-seg pp-psheets" role="group" aria-label="도면" data-pp-sheets></span>
+      <span class="pp-psp"></span>
+      <span class="pp-pmeta" data-pp-pmeta hidden></span>
+      <span class="pp-seg" role="group" aria-label="누구 기록" data-pp-pshow hidden><button type="button" data-pp-show="orig" aria-pressed="true">원본</button></span>
+      {% if part_board.can_request %}<button type="button" class="pp-pb" data-pp-note-req hidden>도면팀에 수정 요청</button>{% endif %}
+      {% if pen_w %}<button type="button" class="pp-pb pp-pb--pri" data-pp-pen-open data-pp-pen-js="{{ asset_url('dist/production-floor-pen.js') }}" data-pp-pen-native="{{ asset_url('dist/production-floor-pen-native.js') }}" hidden>내 기록 쓰기</button>{% endif %}
+    </div>
+    {% if pen_w %}
+    <div class="pp-pset" data-pp-pedit hidden>
+      <button type="button" class="pp-pb pp-pb--plain" data-pp-pen="cancel">{% if prod_lang() == 'en' %}{{ T('쓰기 취소') }}{% else %}취소{% endif %}</button>
+      <span class="pp-pttl" data-pp-pen-title></span>
+      <span class="pp-psp"></span>
+      <span class="pp-seg" role="group" data-pp-tools><button type="button" data-pp-tool="pen" aria-pressed="true">펜</button><button type="button" data-pp-tool="marker" aria-pressed="false">형광펜</button><button type="button" data-pp-tool="text" aria-pressed="false">텍스트</button><button type="button" data-pp-tool="arrow" aria-pressed="false">화살표</button><button type="button" data-pp-tool="erase" aria-pressed="false">지우개</button><button type="button" data-pp-tool="white" aria-pressed="false">화이트</button></span>
+      <button type="button" class="pp-pb pp-mag-tog" data-pp-mag-toggle aria-pressed="false">돋보기</button>
+      <button type="button" class="pp-pb pp-pb--icon" data-pp-pen="undo" aria-label="되돌리기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button>
+      <button type="button" class="pp-pb pp-pb--icon" data-pp-pen="redo" aria-label="다시 하기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/></svg></button>
+      <span class="pp-pkit" data-pp-colors><button type="button" class="pp-sw pp-sw--red" data-pp-color="#e11d1d" aria-label="빨강" aria-pressed="true"></button><button type="button" class="pp-sw pp-sw--blue" data-pp-color="#1c62d6" aria-label="파랑" aria-pressed="false"></button><button type="button" class="pp-sw pp-sw--black" data-pp-color="#000000" aria-label="검정" aria-pressed="false"></button><button type="button" class="pp-sw pp-sw--hl-yellow" data-pp-color="#ffd400" aria-label="노랑" aria-pressed="false" hidden></button><button type="button" class="pp-sw pp-sw--hl-green" data-pp-color="#22e06b" aria-label="초록" aria-pressed="false" hidden></button><button type="button" class="pp-sw pp-sw--hl-pink" data-pp-color="#ff5fb4" aria-label="분홍" aria-pressed="false" hidden></button></span>
+      <span class="pp-pkit pp-wkit" data-pp-widths><span class="pp-wsl" data-pp-width-slider><input type="range" class="pp-wr" data-pp-width-range min="1" max="9" step="0.5" value="5" aria-label="펜 굵기"><svg class="pp-wdot" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5" data-pp-width-dot></circle></svg></span><span class="pp-seg" role="group" aria-label="지우개 크기" data-pp-eraser-sizes hidden><button type="button" data-pp-eraser="small" aria-pressed="false">작게</button><button type="button" data-pp-eraser="normal" aria-pressed="true">보통</button><button type="button" data-pp-eraser="large" aria-pressed="false">크게</button></span><span class="pp-seg" role="group" aria-label="화이트" data-pp-white-modes hidden><button type="button" data-pp-wmode="brush" aria-pressed="true">붓</button><button type="button" data-pp-wmode="rect" aria-pressed="false">네모</button></span></span>
+      <span class="pp-psp"></span>
+      <button type="button" class="pp-pb" data-pp-pen="fit">100%</button>
+      <button type="button" class="pp-pb pp-pb--pri" data-pp-pen="save" disabled>저장</button>
+    </div>
+    <div class="pp-pset pp-pask" data-pp-pask hidden>
+      <b class="pp-pttl">쓴 것을 버릴까요?</b>
+      <span class="pp-psub">저장하지 않은 기록이 사라져요.</span>
+      <span class="pp-psp"></span>
+      <button type="button" class="pp-pb" data-pp-pen="keep">계속 쓰기</button>
+      <button type="button" class="pp-pb pp-pb--danger" data-pp-pen="drop">버리기</button>
+    </div>
+    {% endif %}
+  </header>
+  {%- else -%}
+  <header class="foms-prod-home__bar pp-vtop">
+    <h2 class="foms-prod-home__title" id="foms-part-view-title" data-pp-v-title>도면</h2>
+    <span class="foms-prod-home__date" data-pp-v-sub></span>
+  </header>
+  {%- endif %}
+  <button type="button" class="pp-vimg" data-pp-v-zoom aria-label="손가락으로 크게 보기"><img data-pp-v-img alt=""></button>
+  {#- 옆으로 넘겨 고객이 바뀔 때 잠깐 뜨는 이름표. -#}
+  <div class="pp-vflash" data-pp-v-flash aria-live="polite"{{ no_tr() }}></div>
+  <div class="pp-vbot">
+    <button type="button" class="foms-prod-home__btn pp-nav" data-pp-v-step="-1" aria-label="앞 장">◀</button>
+    <b class="pp-page" data-pp-v-page>1 / 1</b>
+    <button type="button" class="foms-prod-home__btn pp-nav" data-pp-v-step="1" aria-label="다음 장">▶</button>
+    <span class="fph-dr__by pp-by" data-pp-v-by></span>
+    {#- 아래 줄 단추. [크게]는 장갑 낀 손으로도 확대하게 두었고, 그림이 아닌 장에는 없다. [도면 수정 요청]은 창이 있는 사람에게만 보인다. #}
+    <button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>
+    {% if part_board.can_request %}<button type="button" class="foms-prod-home__btn pp-vreq" data-pp-v-req hidden>도면 수정 요청</button>
+    {% endif %}<span class="pp-vsp"></span>
+    <button type="button" class="foms-prod-home__btn pp-close" data-pp-v-close>닫기</button>
+    <span class="pp-vact" data-pp-v-act></span>
+  </div>
+{% if pen_w %}  <input type="text" class="pp-ptext" maxlength="40" aria-label="텍스트" data-pp-ptext hidden>
+  <p class="pp-ptoast" data-pp-ptoast role="status" aria-live="polite" hidden></p>
+  {#- 돋보기 쓰기 칸(12-16 시안 tablet-pen-magnifier.html 2안 201~210줄) — 화면을 열 때마다 꺼진 채로, 켜면 오른쪽 512px(foms-production-pen-mag.js) #}
+  <section class="pp-mag" data-pp-mag aria-label="돋보기 쓰기 칸" hidden>
+    <div class="pp-mag-box" data-pp-mag-box><svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" data-pp-mag-svg></svg></div>
+    <div class="pp-mag-ctl">
+      <button type="button" class="pp-pb" data-pp-mag-next>다음 칸 →</button>
+      <button type="button" class="pp-pb" data-pp-mag-line>줄 바꿈 ↵</button>
+      <span class="pp-seg" role="group" aria-label="배율" data-pp-mag-zooms><button type="button" data-pp-mag-zoom="2" aria-pressed="false">2배</button><button type="button" data-pp-mag-zoom="3" aria-pressed="true">3배</button><button type="button" data-pp-mag-zoom="4" aria-pressed="false">4배</button></span>
+    </div>
+  </section>
+{% endif %}</div>{% endfilter %}

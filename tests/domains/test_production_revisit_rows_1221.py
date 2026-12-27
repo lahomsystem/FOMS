@@ -10,6 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from foms.areas.production_floor.service import revisit_rows as new_rr
+from foms.core.area import one_job
 from foms.services.production import revisit_rows as rr
 from foms.services.production.lang import EN
 from foms.services.production.lang_date import localize_date
@@ -360,3 +362,64 @@ def test_day_counts_equal_shipment_tab(revisit_env):
         side[key] = side.get(key, 0) + 1
     assert ship == agg["construction_counts"] and visit == agg["as_visit_counts"]
     assert sum(ship.values()) >= 4 and sum(visit.values()) >= 3, "견줄 줄이 있어야 시험이다"
+
+
+# --------------------------------------------------------------------------- #
+# 새 구역 코드 — 같은 주문이면 옛 코드와 같은 줄을 같은 차례로 낸다
+# --------------------------------------------------------------------------- #
+def _nodate_as(oid: int, construction=()) -> Order:
+    """방문일 없이 AS 도면만 보낸 열린 AS('날짜 미정' 줄)."""
+    order = _order(oid, status="AS_RECEIVED", stage="COMPLETED", construction=construction)
+    order.structured_data.update({
+        "as_drawing": {"rounds": [{"round_id": "r1", "no": 1, "status": "TRANSFERRED", "cycle_id": "c1", "history": [],
+                                   "files": [{"key": f"orders/x/{oid}.png", "filename": "0.png"}]}], "current_round_id": "r1"},
+        "as_drawing_status": "TRANSFERRED",
+        "as_lifecycle": {"current_cycle_id": "c1", "cycles": [{"cycle_id": "c1", "transitions": [{"from": "NONE", "to": "RECEIVED"}]}]}})
+    return order
+
+
+def _every_kind() -> list[Order]:
+    """줄이 갈리는 꼴을 모두 담은 주문. 번호 · 날을 일부러 뒤섞었다."""
+    past, later, far = "2026-12-17", "2026-12-23", "2027-03-02"
+    many = {"visits": [far, KEY, KEY, past, "2026-10-01"], "remake": _remake_sd()}
+    return [
+        _order(30, status="ORDER_RECEIVED", stage="COMPLETED", **many),
+        _order(12, status="ORDER_RECEIVED", stage="COMPLETED", visits=[KEY], remake=_remake_sd("drawing", "줄 하나\n입금 10만원\n줄 둘", "DRAWING_FIX")),
+        _order(25, status="AS_RECEIVED", stage="COMPLETED", construction=[later, KEY, past, far, "2026-10-01"]),
+        _order(14, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY], as_visits=[KEY, later, past], **many),
+        _order(16, status="AS_RECEIVED", stage="COMPLETED", construction=[KEY], installers=False, visits=[later], remake=_remake_sd()),
+        _order(18, status="AS_COMPLETED", stage="AS_COMPLETED", construction=[KEY], as_visits=[later], installers=False),
+        _order(20, status="AS_RECEIVED", stage="PRODUCTION", construction=[KEY], visits=[KEY, later], remake=_remake_sd()),
+        _nodate_as(40), _nodate_as(44), _nodate_as(46, [KEY])]  # 46 은 시공일 줄로 서서 '날짜 미정'이 아니다
+
+
+@pytest.mark.parametrize("remake_on", ["1", "0"])
+@pytest.mark.parametrize("lang", ["ko", "en"])
+@pytest.mark.parametrize("sep_map", [None, {}, {"고동일": "partner"}])
+def test_new_code_makes_the_same_rows(monkeypatch, remake_on, lang, sep_map):
+    monkeypatch.setenv("FOMS_REMAKE_ENABLED", remake_on)
+    reads = {rr: [], new_rr: []}
+    for module, seen in reads.items():
+        monkeypatch.setattr(module, "current_sep_map", lambda seen=seen: seen.append(1) or {"고동일": "outsource"})
+    orders = _every_kind()
+    old = rr.build_revisit_rows(iter(orders), TODAY, sep_map=sep_map, lang=lang)
+    with one_job():
+        assert new_rr.build_revisit_rows(iter(orders), TODAY, sep_map=sep_map, lang=lang) == old
+        assert new_rr.build_revisit_rows([orders[0]], TODAY, lang=lang) == rr.build_revisit_rows([orders[0]], TODAY, lang=lang)
+    assert len(reads[rr]) == len(reads[new_rr]) == (sep_map is None)  # 설정은 필요할 때 한 번만 읽는다
+    assert {r["home_view"] for r in old} == ({"remake", "asvisit"} if remake_on == "1" else {"asvisit"})
+    assert [r["id"] for r in old if r.get("as_nodate")] == [44, 40]
+    assert any(r.get("as_visit") for r in old) and any("sep_count" in r for r in old)
+    assert any(r.get("sep_count") for r in old) is (sep_map != {})
+
+
+@pytest.mark.parametrize("status", ["RECEIVED", "DRAWING_FIX", "TO_FACTORY", "MAKING", "MADE", "CLOSED"])
+def test_new_code_makes_the_same_remake_row(revisit_env, status):
+    for route in ("", "factory", "fix"):
+        order = _order(9, status="ORDER_RECEIVED", stage="COMPLETED", visits=[KEY], remake=_remake_sd(note="첫 줄\n둘째 줄", status=status))
+        order.structured_data["remake"]["cycles"][0]["route"] = route
+        for lang in ("ko", "en"):
+            with one_job():
+                new = new_rr._remake_row(order, DAY, TODAY, lang)
+            assert new == rr._remake_row(order, DAY, TODAY, lang)
+            assert bool(new["why"]) is (status != "CLOSED")  # 닫힌 건은 사유를 안 적는다

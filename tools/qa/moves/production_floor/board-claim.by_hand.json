@@ -1,0 +1,130 @@
+{
+  "static/js/production/foms-production-parts-claim.js:dayNum": {
+    "why": "한 줄에 몰아 쓴 것을 두 줄로 풀고, 하루의 밀리초 864e5 에 DAY_MS 라는 이름을 붙였다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::언제부터 맡았는지와 누구에게서 넘어왔는지를 옛것처럼 적는다"
+  },
+  "static/js/production/foms-production-parts-claim.js:kst": {
+    "why": "아홉 시간을 KST_MS 로 이름 붙였다. 빈 글은 Date.parse 가 그대로 NaN 을 주므로 `|| ''` 를 뺐다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::언제부터 맡았는지와 누구에게서 넘어왔는지를 옛것처럼 적는다"
+  },
+  "static/js/production/foms-production-parts-claim.js:md": {
+    "why": "글자 더하기를 템플릿 글로 바꾸고 화살표 함수로 적었다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::언제부터 맡았는지와 누구에게서 넘어왔는지를 옛것처럼 적는다"
+  },
+  "static/js/production/foms-production-parts-claim.js:hm": {
+    "why": "앞에 0 을 붙이고 자르던 것을 padStart 를 쓰는 twoDigits 로 바꿨다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::언제부터 맡았는지와 누구에게서 넘어왔는지를 옛것처럼 적는다"
+  },
+  "static/js/production/foms-production-parts-claim.js:sinceText": {
+    "why": "오늘보다 앞인지 보는 일을 oldMine 과 함께 쓰는 isBeforeToday 로 꺼내고, 달과 날은 정규식을 다시 돌리지 않고 `-` 로 나눠 얻는다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::언제부터 맡았는지와 누구에게서 넘어왔는지를 옛것처럼 적는다"
+  },
+  "static/js/production/foms-production-parts-claim.js:handedText": {
+    "why": "세 갈래가 이어진 조건식을 이른 return 으로 풀었다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::언제부터 맡았는지와 누구에게서 넘어왔는지를 옛것처럼 적는다"
+  },
+  "static/js/production/foms-production-parts-claim.js:sinceAt": {
+    "why": "글자 더하기를 템플릿 글로 바꿨다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::같이 작업하는 사람 칸에 빌려주는 날짜 글이 옛것과 같다"
+  },
+  "static/js/production/foms-production-parts-claim.js:heldNote": {
+    "why": "attr 를 lib/dom 에서 가져다 쓴다. 하는 일은 같다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::이름과 언제부터인지를 옛것처럼 적고, 서버에서 받은 표시를 카드에 옮긴다"
+  },
+  "static/js/production/foms-production-parts-claim.js:josa": {
+    "why": "인자 이름 a · b 를 open · closed 로 바꿔 어느 쪽이 받침 없는 말인지 드러냈다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::앞 파트가 끝날 때마다 막힌 까닭이 옛것처럼 바뀌고, 모두 끝나면 열린다"
+  },
+  "static/js/production/foms-production-parts-claim.js:preLeft": {
+    "why": "끝났는지 보는 일을 isFinished 로 꺼내고, 파트는 처음 받아 둔 cfg 가 아니라 부를 때마다 판 설정(partNow)에서 읽는다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::앞 파트가 끝날 때마다 막힌 까닭이 옛것처럼 바뀌고, 모두 끝나면 열린다"
+  },
+  "static/js/production/foms-production-parts-claim.js:block": {
+    "why": "세 번 읽던 data-pp-block 을 한 번만 읽고, 비어 있던 `all` 을 false 로 채워 돌려준다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::앞 파트가 끝날 때마다 막힌 까닭이 옛것처럼 바뀌고, 모두 끝나면 열린다"
+  },
+  "static/js/production/foms-production-parts-claim.js:chip": {
+    "why": "단추 만들기는 lib/dom 의 button 을 쓰고, 한 곳에서만 부르던 whyId 를 안에 적었다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::시작 취소와 완료 단추를 옛것처럼 그리고, 막힌 주문이면 막힌 단추로 바꾼다"
+  },
+  "static/js/production/foms-production-parts-claim.js:blockChip": {
+    "why": "한 줄에 있던 세 문장을 세 줄로 풀었다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::시작 취소와 완료 단추를 옛것처럼 그리고, 막힌 주문이면 막힌 단추로 바꾼다"
+  },
+  "static/js/production/foms-production-parts-claim.js:held": {
+    "why": "data-pp-act 까지 붙여 주는 button 을 쓰고, 이름 칸과 화살표를 append 한 번으로 넣는다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::이름과 언제부터인지를 옛것처럼 적고, 서버에서 받은 표시를 카드에 옮긴다"
+  },
+  "static/js/production/foms-production-parts-claim.js:special": {
+    "why": "칸 고르기를 cellOf · needCell, 칸 만들기를 doneOnSheet · myButtons 로 나누고, 여기서는 고른 칸을 넣고 넣었는지만 돌려준다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::시작 취소와 완료 단추를 옛것처럼 그리고, 막힌 주문이면 막힌 단추로 바꾼다"
+  },
+  "static/js/production/foms-production-parts-claim.js:renderTag": {
+    "why": "꼬리 만들기를 tagOf 로 꺼내고, 전역 FomsPartsCrew 대신 links 의 crew() 로 같이 작업하는 사람을 묻는다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::언제부터 맡았는지와 누구에게서 넘어왔는지를 옛것처럼 적는다"
+  },
+  "static/js/production/foms-production-parts-claim.js:setMarkAttrs": {
+    "why": "담당 번호가 비었는지 가르던 조건식을 `??` 로 줄였다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::이름과 언제부터인지를 옛것처럼 적고, 서버에서 받은 표시를 카드에 옮긴다"
+  },
+  "static/js/production/foms-production-parts-claim.js:recheck": {
+    "why": "전역 FomsPartsCards 대신 links 의 cards() 를 부르고, 파트는 partNow 로 그때그때 읽는다.",
+    "test": "tests/frontend/production_floor/claim-cells.test.ts::앞 파트가 끝날 때마다 막힌 까닭이 옛것처럼 바뀌고, 모두 끝나면 열린다"
+  },
+  "static/js/production/foms-production-parts-claim.js:show": {
+    "why": "말풍선에서 글을 되읽지 않고 받은 글이 비었는지 바로 보고 먼저 끝낸다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::막힌 칸을 누르면 옛것처럼 까닭이 열리고, 다시 누르거나 6초가 지나면 닫힌다"
+  },
+  "static/js/production/foms-production-parts-claim.js:notice": {
+    "why": "말풍선을 만들어 붙이는 일을 addNotice 로 꺼냈다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::남이 먼저 시작했다는 안내는 옛것처럼 그림 위에 뜨고, 눌러도 도면이 열리지 않는다"
+  },
+  "static/js/production/foms-production-parts-claim.js:showWhy": {
+    "why": "열린 말풍선이면 닫고 끝내던 이른 return 을 if · else 로 바꾸고, 까닭은 attr 로 읽는다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::막힌 칸을 누르면 옛것처럼 까닭이 열리고, 다시 누르거나 6초가 지나면 닫힌다"
+  },
+  "static/js/production/foms-production-parts-claim.js:setChip": {
+    "why": "단추와 창을 찾는 일을 closePopup 과 함께 쓰는 chip() · popup() 으로 꺼냈다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::누르면 옛것처럼 작은 창이 열리고 닫히며, Esc 로 닫으면 단추로 돌아온다"
+  },
+  "static/js/production/foms-production-parts-claim.js:focusCards": {
+    "why": "첫 카드를 `first` 로 한 번만 꺼내 쓰고, 배열 흉내 호출([].forEach.call)을 NodeList 의 forEach 로 바꿨다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::다른 날에서 [보기]로 오면 옛것처럼 접힌 묶음을 펼치고 그 카드로 간다"
+  },
+  "static/js/production/foms-production-parts-claim.js:shownPane": {
+    "why": "걸러서 첫째를 고르던 것을 find 로 바꾸고, 어느 브라우저에나 있는 getClientRects 가 있는지 보던 것을 뺐다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::보이는 장이 없으면 옛것처럼 아무 데도 가지 않는다"
+  },
+  "static/js/production/foms-production-parts-claim.js:oldMine": {
+    "why": "날을 세어 견주던 것을 sinceText 와 함께 쓰는 isBeforeToday 로 바꿨다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::보고 있는 날을 가리키는 [보기]는 옛것처럼 다시 읽지 않고 어제 맡은 카드에 테두리를 두른다"
+  },
+  "static/js/production/foms-production-parts-claim.js:gotoMine": {
+    "why": "주소의 물음표 뒤만 꺼내 쓰고, 파트는 partNow 로 그때그때 읽는다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::보고 있는 날을 가리키는 [보기]는 옛것처럼 다시 읽지 않고 어제 맡은 카드에 테두리를 두른다"
+  },
+  "static/js/production/foms-production-parts-claim.js:arrive": {
+    "why": "곧바로 도는 함수였던 것을 startClaim 이 부르는 함수로 바꾸고, 늘 있는 window.location 을 확인하던 것을 뺐다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::다른 날에서 [보기]로 오면 옛것처럼 접힌 묶음을 펼치고 그 카드로 간다"
+  },
+  "static/js/production/foms-production-parts-claim.js:@255": {
+    "why": "아침 단추에 얽힌 세 갈래를 claim-mine 의 clickedChip 으로 옮기고, 누른 것이 Element 인지로 거른다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::하나를 열면 다른 것이 닫히고, 밖을 누르거나 Esc 를 눌러도 옛것처럼 닫힌다"
+  },
+  "static/js/production/foms-production-parts-claim.js:@266": {
+    "why": "작은 창을 닫고 단추로 돌아가는 일을 claim-mine 의 closePopup 으로 옮겼다.",
+    "test": "tests/frontend/production_floor/claim-why.test.ts::누르면 옛것처럼 작은 창이 열리고 닫히며, Esc 로 닫으면 단추로 돌아온다"
+  },
+  "static/js/production/foms-production-parts-give.js:plan": {
+    "why": "자리를 내줄 사람을 filter 두 번 대신 find 로 찾고, 같이 작업하는 사람은 전역 대신 links 의 crew() 로 묻는다.",
+    "test": "tests/frontend/production_floor/give.test.ts::같이 작업하는 사람이 여럿이면 옛것처럼 고른 자리를 내준다"
+  },
+  "static/js/production/foms-production-parts-give.js:render": {
+    "why": "사람 단추 하나를 만드는 일을 personButton 으로 꺼내고, 영어 화면의 이름 표시는 lib/words 의 raw 에 맡긴다.",
+    "test": "tests/frontend/production_floor/give.test.ts::내 단추가 처음부터 눌려 있고, 다른 사람을 고르면 옛것처럼 그 사람이 시작한다"
+  },
+  "static/js/production/foms-production-parts-give.js:load": {
+    "why": "주소 만들기를 urlFor, 읽기를 read 로 꺼내고, 실패 글은 settle 한 곳에서 채운다. 파트는 부를 때 판 설정에서 읽는다.",
+    "test": "tests/frontend/production_floor/give.test.ts::받을 사람을 옛것처럼 물어보고, 고른 사람에게 넘긴다"
+  }
+}

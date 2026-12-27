@@ -1,0 +1,22 @@
+{
+ "moves": {
+  "frontend/production_floor/css/pen.css": {
+   "from": [
+    "static/css/contexts/production/pen-record.css"
+   ]
+  }
+ },
+ "loads": {
+  "old": [
+   "static/css/contexts/production/pen-record.css"
+  ],
+  "new": [
+   "frontend/production_floor/css/pen.css"
+  ]
+ },
+ "screens": [
+  "templates/production_floor/**/*.html",
+  "frontend/production_floor/**/*.ts",
+  "templates/production_base/**/*.html"
+ ]
+}

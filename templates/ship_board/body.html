@@ -137,7 +137,7 @@
   {% endif %}
   <script data-foms-run-once src="{{ asset_url('js/runtime/save-image.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/tablet-domain-sheets.js') }}" defer></script>
-  <script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>
+  {% if area_is_new('packing') %}<script data-foms-run-once src="{{ asset_url('dist/packing.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>{% endif %}
 </div>
 
 {% if erp_mobile_v2_enabled %}

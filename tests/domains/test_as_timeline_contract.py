@@ -328,6 +328,7 @@ _AS_LOG_WRITE_CALL_SITES = {
     # 생산 탭 [AS 생산 완료] · [취소](2026-12-22) — 본문은 서버 고정 문구('생산 완료' · '생산 완료 취소')를
     # append_production_log 가 escape 해 넣는다(사용자 입력 없음).
     ("foms/services/production/as_production_done.py", "append_production_log"),
+    ("foms/areas/production_base/service/as_production_done.py", "append_production_log"),
 }
 
 

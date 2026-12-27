@@ -1,0 +1,66 @@
+{
+  "foms/services/production/floor_alarm.py:_badge_hook": {
+    "why": "앱이 켜질 때 꽂아 주던 종 숫자 비우는 함수를 새 코드는 foms.core.notify 에서 바로 불러 쓰므로, 꽂아 둘 자리가 필요 없다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_empties_the_same_badge_cache_without_a_hook"
+  },
+  "foms/services/production/floor_alarm.py:set_badge_hook": {
+    "why": "종 숫자 비우는 함수를 바로 불러 쓰므로 꽂아 주는 함수가 필요 없다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_empties_the_same_badge_cache_without_a_hook"
+  },
+  "foms/services/production/floor_alarm.py:deliver": {
+    "why": "꽂힌 함수가 있는지 보지 않고 종 숫자 비우는 함수를 바로 부른다. 받는 사람과 보내는 차례는 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_makes_and_sends_the_same_alarms"
+  },
+  "foms/services/production/floor_alarm.py:_merge_target": {
+    "why": "읽기만 하는 함수라 floor_alarm_reads.py 로 옮겼고, 다른 파일이 불러 쓰게 밑줄을 떼어 merge_target 이 되었다. 하는 일은 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_makes_and_sends_the_same_alarms"
+  },
+  "foms/services/production/floor_alarm_rules.py:_tell": {
+    "why": "몫 이름을 가져오는 글 파일에서 WORKER · DONE · LEAD 를 이름마다 한 줄로 나눠 적었을 뿐이고, 이 함수의 글자는 그대로다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_makes_and_sends_the_same_alarms"
+  },
+  "foms/services/production/floor_alarm_text.py:_DRAWING": {
+    "why": "몫 이름 WORKER · DONE · LEAD 를 한 줄에 묶어 정하던 것을 이름마다 한 줄로 나눠 적었다. 몫 이름의 값과 나가는 글은 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_writes_the_same_stop_words"
+  },
+  "foms/services/production/floor_alarm_text.py:_REVISING": {
+    "why": "몫 이름 WORKER · DONE · LEAD 를 한 줄에 묶어 정하던 것을 이름마다 한 줄로 나눠 적었다. 몫 이름의 값과 나가는 글은 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_writes_the_same_stop_words"
+  },
+  "foms/services/production/floor_alarm_text.py:_HOLD": {
+    "why": "몫 이름 WORKER · DONE · LEAD 를 한 줄에 묶어 정하던 것을 이름마다 한 줄로 나눠 적었다. 몫 이름의 값과 나가는 글은 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_writes_the_same_stop_words"
+  },
+  "foms/services/production/floor_alarm_text.py:_CANCELLED": {
+    "why": "몫 이름 WORKER · DONE · LEAD 를 한 줄에 묶어 정하던 것을 이름마다 한 줄로 나눠 적었다. 몫 이름의 값과 나가는 글은 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_writes_the_same_stop_words"
+  },
+  "foms/services/production/floor_alarm_text.py:stop_drawing": {
+    "why": "몫 이름 WORKER · DONE · LEAD 를 한 줄에 묶어 정하던 것을 이름마다 한 줄로 나눠 적었다. 몫 이름의 값과 나가는 글은 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_writes_the_same_stop_words"
+  },
+  "foms/services/production/floor_alarm_text.py:stop_revising": {
+    "why": "몫 이름 WORKER · DONE · LEAD 를 한 줄에 묶어 정하던 것을 이름마다 한 줄로 나눠 적었다. 몫 이름의 값과 나가는 글은 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_writes_the_same_stop_words"
+  },
+  "foms/services/production/floor_alarm_text.py:stop_hold": {
+    "why": "몫 이름 WORKER · DONE · LEAD 를 한 줄에 묶어 정하던 것을 이름마다 한 줄로 나눠 적었다. 몫 이름의 값과 나가는 글은 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_writes_the_same_stop_words"
+  },
+  "foms/services/production/floor_alarm_text.py:stop_cancelled": {
+    "why": "몫 이름 WORKER · DONE · LEAD 를 한 줄에 묶어 정하던 것을 이름마다 한 줄로 나눠 적었다. 몫 이름의 값과 나가는 글은 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_writes_the_same_stop_words"
+  },
+  "foms/services/production/floor_alarm_text.py:stop_factory": {
+    "why": "몫 이름 WORKER · DONE · LEAD 를 한 줄에 묶어 정하던 것을 이름마다 한 줄로 나눠 적었다. 몫 이름의 값과 나가는 글은 같다.",
+    "test": "tests/domains/test_production_floor_alarm_stops.py::test_new_code_writes_the_same_stop_words"
+  },
+  "foms/services/production/home_step_panel.py:_LABELS": {
+    "why": "공정 이름 사전을 dict() 대신 사전을 만드는 식으로 적었다. 값은 같다.",
+    "test": "tests/domains/test_production_home_step_panel.py::test_new_code_makes_the_same_panel"
+  },
+  "foms/services/production/home_step_panel.py:production_home_step_panel": {
+    "why": "시공일 글과 출고 표를 담는 네 칸을 첫 화면과 함께 쓰는 row_day_cells 로 만든다. 판에 담기는 값은 같다.",
+    "test": "tests/domains/test_production_home_step_panel.py::test_new_code_makes_the_same_panel"
+  }
+}

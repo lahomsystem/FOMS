@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_materials/queries/materials_label.py": {
-   "about": "materials_label.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "입력 창 도면 목록에 보일 설명 글을 만든다. 도면만 봐서는 어느 품목인지 알 수 없어서 품목 이름과 폭을 붙인다.",
    "from": [
     "foms/services/production/materials_label.py:_width",
     "foms/services/production/materials_label.py:_one",
@@ -9,14 +9,14 @@
    ]
   },
   "foms/areas/production_materials/schemas/materials_stats.py": {
-   "about": "materials_stats.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "자재 통계를 읽을 때 쓰는 이름.",
    "from": [
     "foms/services/production/materials_stats.py:DONE_EVENT",
     "foms/services/production/materials_stats.py:U"
    ]
   },
   "foms/areas/production_materials/service/materials_stats.py": {
-   "about": "materials_stats.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "자재 통계를 셈한다. 기간과 공장을 고르면 자재별 합계, 제품별 1개당 사용량, 많이 쓴 주문, 모델 번호별 사용량을 낸다.",
    "from": [
     "foms/services/production/materials_stats.py:OVER_RATIO",
     "foms/services/production/materials_stats.py:OVER_MIN_SHEETS",
@@ -48,19 +48,19 @@
    ]
   },
   "foms/areas/production_materials/queries/materials_stats.py": {
-   "about": "materials_stats.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "자재 통계에 쓸 자료를 읽는다. 지운 주문과 시험 주문은 뺀다.",
    "from": [
     "foms/services/production/materials_stats.py:_real_orders",
     "foms/services/production/materials_stats.py:_uses_in",
-    "foms/services/production/materials_stats.py:_materials_with_prev",
-    "foms/services/production/materials_stats.py:_period_rows",
+    "foms/services/production/materials_stats.py:_materials_with_prev as materials_with_prev",
+    "foms/services/production/materials_stats.py:_period_rows as period_rows",
     "foms/services/production/materials_stats.py:_done_ids",
-    "foms/services/production/materials_stats.py:_orders",
-    "foms/services/production/materials_stats.py:_entered"
+    "foms/services/production/materials_stats.py:_orders as orders_in_period",
+    "foms/services/production/materials_stats.py:_entered as entered_pairs"
    ]
   },
   "foms/areas/production_materials/service/materials_write.py": {
-   "about": "materials_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 한 장에 쓴 자재를 저장한다. 고친 줄만 바꾸지 않고 그 장의 기록을 통째로 새로 쓴다.",
    "from": [
     "foms/services/production/materials_write.py:SAVED_EVENT",
     "foms/services/production/materials_write.py:MAX_LINES",
@@ -73,18 +73,18 @@
    ]
   },
   "foms/areas/production_materials/queries/materials_write.py": {
-   "about": "materials_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문 하나의 도면마다 적은 자재를 읽고, 저장할 때 견줄 자재 목록을 찾는다.",
    "from": [
-    "foms/services/production/materials_write.py:_readable_order",
+    "foms/services/production/materials_write.py:_readable_order as readable_order",
     "foms/services/production/materials_write.py:_use_view",
     "foms/services/production/materials_write.py:use_totals",
     "foms/services/production/materials_write.py:order_sheets",
-    "foms/services/production/materials_write.py:_name_key",
-    "foms/services/production/materials_write.py:_catalog"
+    "foms/services/production/materials_write.py:_name_key as name_key",
+    "foms/services/production/materials_write.py:_catalog as catalog_rows"
    ]
   },
   "foms/areas/production_materials/service/product_family.py": {
-   "about": "product_family.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "품목 이름을 보고 제품 갈래를 정한다. 차례표에서 먼저 맞는 갈래가 이긴다.",
    "from": [
     "foms/services/production/product_family.py:FAMILY_OTHER",
     "foms/services/production/product_family.py:FAMILY_UNKNOWN",
@@ -95,13 +95,13 @@
    ]
   },
   "foms/areas/production_materials/schemas/materials.py": {
-   "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "자재 저장에서 함께 쓰는 글.",
    "from": [
-    "foms/api/production/materials.py:_SAVE_FAILED"
+    "foms/api/production/materials.py:_SAVE_FAILED as SAVE_FAILED"
    ]
   },
   "foms/areas/production_materials/routes/materials.py": {
-   "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "자재 목록 · 통계 · 도면별 자재를 주고받는 주소.",
    "from": [
     "foms/api/production/materials.py:_READ_FAILED",
     "foms/api/production/materials.py:_body",
@@ -117,18 +117,18 @@
     "foms/api/production/materials.py:api_order_materials_save"
    ]
   },
-  "foms/areas/production_materials/queries/materials.py": {
-   "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+  "foms/areas/production_materials/routes/material_answers.py": {
+   "about": "자재 주소가 함께 쓰는 답 꼴과 저장 순서. 거절이나 오류가 나면 저장하던 것을 모두 되돌린다.",
    "from": [
-    "foms/api/production/materials.py:_ok",
-    "foms/api/production/materials.py:_fail",
-    "foms/api/production/materials.py:_fail_plain",
-    "foms/api/production/materials.py:_user",
-    "foms/api/production/materials.py:_write"
+    "foms/api/production/materials.py:_ok as ok_answer",
+    "foms/api/production/materials.py:_fail as fail_answer",
+    "foms/api/production/materials.py:_fail_plain as fail_answer_plain",
+    "foms/api/production/materials.py:_user as signed_in_user",
+    "foms/api/production/materials.py:_write as write_answer"
    ]
   },
   "foms/areas/production_materials/routes/materials_page.py": {
-   "about": "materials_page.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "자재 목록 관리 화면과 자재 통계 화면.",
    "from": [
     "foms/web/production/materials_page.py:erp_production_materials",
     "foms/web/production/materials_page.py:erp_production_materials_stats"
@@ -138,9 +138,9 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.services.production_dashboard_display:_whd_text": "foms.areas.production_base.service.production_dashboard_display:_whd_text",
-  "foms.services.production_dashboard_display:_spec_rows_whd": "foms.areas.production_base.service.production_dashboard_display:_spec_rows_whd",
-  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:_production_product_label",
+  "foms.services.production_dashboard_display:_whd_text": "foms.areas.production_base.service.production_dashboard_display:whd_text",
+  "foms.services.production_dashboard_display:_spec_rows_whd": "foms.areas.production_base.service.production_dashboard_display:spec_rows_whd",
+  "foms.services.production_dashboard_display:_production_product_label": "foms.areas.production_base.service.production_dashboard_display:production_product_label",
   "foms.services.production.materials:MaterialRefusal": "foms.areas.production_base.service.materials:MaterialRefusal",
   "foms.services.production.part_color:linked_items": "foms.areas.production_base.service.part_color:linked_items",
   "foms.services.production.materials:day_progress": "foms.areas.production_base.service.materials:day_progress",
@@ -162,7 +162,25 @@
   "foms.services.production.materials:free_names": "foms.areas.production_base.service.materials:free_names",
   "foms.services.production.materials:promote_free_name": "foms.areas.production_base.service.materials:promote_free_name",
   "foms.services.production.materials:CATEGORIES": "foms.areas.production_base.service.materials:CATEGORIES",
-  "foms.services.production.materials:UNITS": "foms.areas.production_base.service.materials:UNITS"
+  "foms.services.production.materials:UNITS": "foms.areas.production_base.service.materials:UNITS",
+  "foms.services.datetime_kst:format_datetime_kst": "foms.core.clock:format_datetime_kst",
+  "foms.services.datetime_kst:parse_datetime_utc": "foms.core.clock:parse_datetime_utc",
+  "foms.services.datetime_kst:get_today_kst": "foms.core.clock:get_today_kst",
+  "foms.services.datetime_kst:now_kst": "foms.core.clock:now_kst",
+  "foms.services.datetime_kst:to_utc_naive": "foms.core.clock:to_utc_naive",
+  "foms.services.datetime_kst:parse_iso_as_utc": "foms.core.clock:parse_iso_as_utc",
+  "foms.services.datetime_kst:now_utc_naive": "foms.core.clock:now_utc_naive",
+  "foms.services.erp_display:_ensure_dict": "foms.core.order_doc:read_doc",
+  "foms.services.datetime_kst:md_hm": "foms.core.clock:md_hm",
+  "foms.services.orders.revision:RevisionError": "foms.core.order_doc:RevisionError",
+  "foms.services.orders.revision:execute_order_mutation": "foms.core.order_doc:execute_order_mutation",
+  "foms.services.orders.revision:lock_order_row": "foms.core.order_doc:lock_order_row",
+  "foms.services.datetime_kst:coerce_date": "foms.core.clock:coerce_date",
+  "foms.services.notifications.badge_cache:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+  "foms.services.common.dashboard_cache:invalidate_order_dashboard_families": "foms.core.cache:invalidate_order_dashboard_families",
+  "foms.services.common.dashboard_cache:ATTACHMENT_DASHBOARD_FAMILIES": "foms.core.cache:ATTACHMENT_DASHBOARD_FAMILIES",
+  "foms.services.common.dashboard_cache:invalidate_dashboard_families": "foms.core.cache:invalidate_dashboard_families",
+  "foms.services.common.dashboard_cache:DASHBOARD_FAMILY_PRODUCTION": "foms.core.cache:DASHBOARD_FAMILY_PRODUCTION"
  },
  "lift_imports": true,
  "drop_decorators": [

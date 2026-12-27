@@ -1,0 +1,115 @@
+{
+  "moves": {
+    "frontend/packing/lib/words.ts": {
+      "from": [
+        "static/js/shipment/foms-packing.js:raw",
+        "static/js/shipment/foms-packing.js:en as isEnglish",
+        "static/js/shipment/foms-packing.js:fmtDepartWhen as whenText"
+      ]
+    },
+    "frontend/packing/list/requests.ts": {
+      "from": [
+        "static/js/shipment/foms-packing.js:state",
+        "static/js/shipment/foms-packing.js:apiUrl",
+        "static/js/shipment/foms-packing.js:request"
+      ]
+    },
+    "frontend/packing/list/parts.ts": {
+      "from": [
+        "static/js/shipment/foms-packing.js:sheetEl",
+        "static/js/shipment/foms-packing.js:q",
+        "static/js/shipment/foms-packing.js:getSheetInstance",
+        "static/js/shipment/foms-packing.js:setError",
+        "static/js/shipment/foms-packing.js:renderPackingSkeleton",
+        "static/js/shipment/foms-packing.js:setLoading",
+        "static/js/shipment/foms-packing.js:updateBadge",
+        "static/js/shipment/foms-packing.js:renderSummary"
+      ]
+    },
+    "frontend/packing/list/depart.ts": {
+      "from": [
+        "static/js/shipment/foms-packing.js:DEPART_ARM_MS",
+        "static/js/shipment/foms-packing.js:DEPART_LABEL",
+        "static/js/shipment/foms-packing.js:departTimer",
+        "static/js/shipment/foms-packing.js:setDepartLabel",
+        "static/js/shipment/foms-packing.js:resetDepartArm",
+        "static/js/shipment/foms-packing.js:renderDepart",
+        "static/js/shipment/foms-packing.js:armDepart"
+      ]
+    },
+    "frontend/packing/list/rows.ts": {
+      "from": [
+        "static/js/shipment/foms-packing.js:ISSUE_LABELS",
+        "static/js/shipment/foms-packing.js:rowMeta",
+        "static/js/shipment/foms-packing.js:issueTemplateContent",
+        "static/js/shipment/foms-packing.js:renderRows"
+      ]
+    },
+    "frontend/packing/list/sheet.ts": {
+      "from": [
+        "static/js/shipment/foms-packing.js:setCanCheck",
+        "static/js/shipment/foms-packing.js:applyData",
+        "static/js/shipment/foms-packing.js:loadPacking",
+        "static/js/shipment/foms-packing.js:postPacking",
+        "static/js/shipment/foms-packing.js:submitDepart",
+        "static/js/shipment/foms-packing.js:openSheet"
+      ]
+    },
+    "frontend/packing/main.ts": {
+      "from": [
+        "static/js/shipment/foms-packing.js:@357 as onClick",
+        "static/js/shipment/foms-packing.js:@395 as onChange",
+        "static/js/shipment/foms-packing.js:@408 as onSubmit"
+      ]
+    },
+    "frontend/packing/factory/requests.ts": {
+      "from": [
+        "static/js/shipment/foms-packing-factory.js:st as state",
+        "static/js/shipment/foms-packing-factory.js:call"
+      ]
+    },
+    "frontend/packing/factory/nodes.ts": {
+      "from": [
+        "static/js/shipment/foms-packing-factory-view.js:el",
+        "static/js/shipment/foms-packing-factory-view.js:attr",
+        "static/js/shipment/foms-packing-factory-view.js:facText",
+        "static/js/shipment/foms-packing-factory-view.js:hm"
+      ]
+    },
+    "frontend/packing/factory/draw.ts": {
+      "from": [
+        "static/js/shipment/foms-packing-factory-view.js:issueBox",
+        "static/js/shipment/foms-packing-factory-view.js:row",
+        "static/js/shipment/foms-packing-factory-view.js:group",
+        "static/js/shipment/foms-packing-factory-view.js:addForm"
+      ]
+    },
+    "frontend/packing/factory/load.ts": {
+      "from": [
+        "static/js/shipment/foms-packing-factory.js:ARM_MS",
+        "static/js/shipment/foms-packing-factory-view.js:actions",
+        "static/js/shipment/foms-packing-factory.js:disarm",
+        "static/js/shipment/foms-packing-factory.js:arm"
+      ]
+    },
+    "frontend/packing/factory/sheet.ts": {
+      "from": [
+        "static/js/shipment/foms-packing-factory.js:root as rootOf",
+        "static/js/shipment/foms-packing-factory.js:leave",
+        "static/js/shipment/foms-packing-factory.js:showError",
+        "static/js/shipment/foms-packing-factory.js:addDraft as readDraft",
+        "static/js/shipment/foms-packing-factory.js:post",
+        "static/js/shipment/foms-packing-factory.js:badge",
+        "static/js/shipment/foms-packing-factory.js:render",
+        "static/js/shipment/foms-packing-factory.js:open"
+      ]
+    },
+    "frontend/packing/factory/main.ts": {
+      "from": [
+        "static/js/shipment/foms-packing-factory.js:@214 as onClick",
+        "static/js/shipment/foms-packing-factory.js:@242 as onChange",
+        "static/js/shipment/foms-packing-factory.js:@251 as onSubmit"
+      ]
+    }
+  }
+}

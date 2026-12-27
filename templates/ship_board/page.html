@@ -2,7 +2,7 @@
 
 {% block styles %}
 {% if erp_mobile_v2_enabled %}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">
+{% if area_is_new('packing') %}<link rel="stylesheet" href="{{ asset_url('dist/packing.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">{% endif %}
 {% endif %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-timeline.css') }}">
 {% endblock %}
