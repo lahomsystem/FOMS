@@ -70,8 +70,9 @@ def test_side_menu_for_a_freelancer(app: Any, monkeypatch: pytest.MonkeyPatch, p
             assert len(split_view.build_split_side_items(user, active_id=active, here=path)) == 3
     with app.test_request_context(path):
         assert split_view.build_tablet_rail_items(user, path, here=path) == old.build_tablet_rail_items(user, path)
-        monkeypatch.setattr(split_view, "could_be_freelancer", lambda user: False)
-        assert len(split_view.build_split_side_items(user, here=path)) > 3
+        with monkeypatch.context() as staff:
+            staff.setattr(split_view, "could_be_freelancer", lambda user: False)
+            assert len(split_view.build_split_side_items(user, here=path)) > 3
     # 요청 밖에서는 프리랜서 설정을 읽지 않고 직원 메뉴를 만든다.
     with app.app_context():
         assert split_view.build_split_side_items(user) == old.build_split_side_items(user)
