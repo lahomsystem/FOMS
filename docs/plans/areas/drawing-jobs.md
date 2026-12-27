@@ -162,6 +162,7 @@ by_hand·build·clean 됨. 남은 것 보고
 | f 시트와 저장 상태 | tabs 217 · tab-delete 106 · pending 180 · toast 74 · save-status 73 · server 60 · backup 100 · core-events 18 · review 81 | renderPending(55/8) · deletePending 안쪽(16/11) · reviewLook(17/14) |
 - (w5g 가 넘김) `toast.ts` · `save-status.ts` · `pending.ts` 의 `window.FomsSaveStatus` / `FomsWizardToast` 를 import 로 바꾼다. 그 뒤 시험 도우미 `save-kit.ts` 의 `nameNewFiles` 를 지우고, `toast` 의 둘째 인자는 선택으로 해서 `, undefined` 를 뗀다. 서버 답 타입은 `core/answer.ts`, 창 여닫기는 `core/dialog.ts`.
 - (w5c 가 넘김) `emitCore` 의 둘째 값도 선택으로 하고 `, undefined` 를 뺀다. `both-wizards.ts` 가 싣는 옛 `wizard-toast.js` 줄도 지운다.
+- (w10b 가 넘김) import 로 바꿀 자리: `core/pending.ts`(89-92, 135, 154), `core/save-status.ts`(32, 36), `core/toast.ts`(15, 16, 32), `core/tabs.ts`(27)의 `window.FomsSaveStatus` · `FomsWizardToast` · `FomsWizardChrome`. `core/konva.d.ts` 의 `Stage` 에 `container(): HTMLElement;` 를 넣고 `image/crop.ts` `placeBar` 의 덧댄 타입을 지운다.
 
 ## 일꾼 메모 w5g
 
@@ -188,6 +189,8 @@ save-kit · save-load · save-save 시험 통과(20). 다음 save-export · save
 w5b 가 알린 것: `watchShift()` 를 `init` 보다 먼저 → `createKonva()` → v1 만 `cacheLayoutEls()` · `buildDividers()`. 단추 잇기: Alt 글쇠와 창 blur 는 `syncAltCopyCursor`, 글자 크기 단추는 `bumpCellFont(-1)` · `bumpCellFont(1)`, 표 되돌리기는 `resetTableLayout`. 임시로 적은 줄(다른 조각에 타입이 달리면 지울 것): `toast(글, undefined)`(stage · form · form-layout · new-sheet), `emitCore('render', undefined)`(nodes), `startEditText(…, undefined)`(nodes · new-sheet), `nodeById` · `logoOptions` · `defaults` 의 타입을 다시 적은 줄(stage · new-sheet · logo). 시험 도우미 both-wizards.ts 의 `wizard-chrome.js` 줄도 본다. 스포이트를 켜는 단추까지 옛것과 견준다.
 - (w5g 가 넘김) 시작할 때 옛 차례대로 `load()`, `setInterval(tickAutosave, AUTOSAVE_INTERVAL_MS)`, `loadSavedDirHandle()`(이미 `start.ts` 가 부름). 저장 단추는 `openSaveSend('one' | 'all')` 이 거짓일 때 `save()` / `saveAll()`. 나머지 단추: `exportPng` · `exportAll` · `changeExportDir` · `openVersionDialog` · `closeVersionDialog`. 도면방 단추는 `() => { pushDrawingRoom(); }` 로 감싼다.
 - (w8a 가 넘김) 새 종이의 시작 차례: `check.init(api)` 는 `left.init` 끝에서, `text.init(api)` 는 shell 에서 chrome → left → right 다음. `core/part-arrange.ts` 의 `window.FomsV2Slots ? MOVE_TOL : 1` 은 화면이 v2 인지로 가른다. `init` 이 받는 `api.core` 에 실제 몸통을 내놓는다.
+- (w10b 가 넘김) main.ts 시작 차례: ① 마법사 `init`(그 안 `wireStatic` 에서 `initToolsMenu({ toggleMenu, closeMenus })` → appbar 의 `init({ closeMenus })`, 그 뒤 `watchLayout(…)`) ② `initAs(core)` ③ `initFactory(core)` ④ `initSaveSend(core)`(빼먹으면 저장 창이 안 뜬다) ⑤ `initCrop(core)` ⑥ `initUiSwitch(core)` ⑦ V2 틀(V2 화면일 때) ⑧ `connect()`(`frame/alert-bridge`). 각 init 은 한 번만. 옛것은 스크립트가 따로라 하나가 멈춰도 다음 것이 돌았으니, 새것도 하나가 던지면 콘솔에 남기고 다음을 부른다.
+- `drawing_base/fix/hotfix-factory-pick.ts` 가 `ask('FomsWizardCore')` · `ask('FomsBlankSheet')` 로 찾으니 둘 다 `offer` 한다.
 
 ## 일꾼 메모 w8a
 

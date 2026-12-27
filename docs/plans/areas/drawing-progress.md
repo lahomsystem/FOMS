@@ -28,6 +28,20 @@
 - 검토(Opus): 켜는 것을 막을 다름 없음. 시험의 빈틈 둘은 메웠다.
 - 전체 smoke 는 도면 덩이를 모두 끝낸 뒤 한 번 더 돌린다.
 
+### 덩이 drawing_workbench 끝
+
+- 눌러 보는 장면 `behave/drawing_workbench.py`(보드 · 목록 · 요청 서랍 · 태블릿 · 휴대폰)와 화면 30장(PC · 태블릿 · 휴대폰 열 장씩)이 옛것과 같다. 화면에서 다른 것은 CSS 를 싣는 파일뿐이고, 요소의 모양 값은 모두 같다. API 답이 다른 줄은 모두 화면 HTML 이고, 그 HTML 은 `test_same_r3e_html.py` · `test_same_r3f_html.py` · `test_same_tablet_sheet.py` 가 일부러 바꾼 태그만 걷어 내고 한 글자씩 견준다.
+- 견주다 고친 것 셋: ① 현황판에 다녀오면 단계 칸 여백이 줄던 것(옛 `!important` 일곱 개를 되살림) ② 작업실 주소를 바로 연 뒤 주문을 누르면 상세의 카드 오른쪽 여백이 8px 로 줄던 것(옛것은 20px). 바로 열 때만 싣는 `after-first-open.css` 를 두었다. 셸로 들어온 작업실에서는 옛것도 남지 않는다. ③ 목록 CSS 를 본문에 실어 셸이 한 번 더 받고 기다리던 것. 옛것처럼 바로 열 때는 문서 머리에, 셸로 올 때는 조각에 싣는다.
+- `area_gate.py drawing_workbench`: GATE
+- 먼저 받을 때 함께 받을 새 코드(모두 나누기와 견주기가 끝난 서버 파일이고, 안 끝난 화면 코드에는 기대지 않는다):
+  - `drawing_base` 폴더 통째(서버 · 화면).
+  - `drawing_as`: `queries/{__init__,order,records}` · `service/{__init__,drawing,drawing_drafts,drawing_notify,drawing_run,drawing_sent,drawing_sheets,drawing_steps,drawing_views}`
+  - `drawing_fix`: `queries/{__init__,people,records,transfer}` · `service/{__init__,marks,progress,requests,transfer}`
+  - `drawing_confirm`: `service/{__init__,customer_send,handover_view,revision_files,revision_source}`
+  - `drawing_wizard`: `queries/{__init__,common}` · `service/{__init__,common,defaults,pending_versions}`
+  - `drawing_handoff`: `service/{__init__,transfer_plan}`
+- 켜는 날 미리 데울 템플릿은 `drawing_workbench/workbench_dashboard_body.html`(`foms/services/common/template_warm.py`).
+
 나머지 덩이는 아직이다. 켜는 차례는 `drawing_agent · drawing_pen · drawing_as · drawing_fix · drawing_wizard · drawing_handoff · drawing_confirm · drawing_workbench · drawing_detail` 이고, `drawing_base` 는 스위치가 없는 바탕이다.
 
 ## 작업마다 상태
@@ -168,6 +182,13 @@
 - 주문 문서의 꼴이 깨져 있으면 상세 화면이 500 을 낸다(`parties` · `assignments` 나 `target_drawing_number` 가 글자일 때, `by_user_id` 가 `²` 같은 위첨자 숫자일 때).
 - 그림 판 저장에 큰 글을 양식 칸으로 보내면 413 대신 500 이 난다.
 - 태블릿 갤러리: 생산으로 넘어간 주문의 [시트 전달]을 두 번 누르면 두 번 묻고 두 번 보낸다. 길게 누르는 사이 태블릿을 세로로 돌려도 고르기가 켜진다. 전달 답이 오기 전에 다른 화면으로 가면 그 화면이 새로 읽혀 적던 글이 사라질 수 있다.
+- 마법사 새 종이: 자재표 · 특이 사항을 고치고 0.45초 안에 다른 시트로 옮기면, 고친 시트가 아니라 새로 연 시트가 다시 배치된다.
+- 마법사: 자동 저장이 멈춘 뒤 [일괄 저장]이 성공해도 자동 저장이 다시 켜지지 않는다. [저장]만 다시 켠다.
+- 마법사: [일괄 저장]은 이름표를 그림 종류 기억에 맞추지 않는다. [저장]은 맞춘다.
+- 마법사: 폴더를 쓰지 않는 일괄 내려받기는 실패한 시트의 이름을 알리지 않고 개수만 보인다.
+- 마법사 [저장] 창의 바뀐 도면 미리 보기는 늦게 온 앞 답이 새 답을 덮을 수 있다. 발송 없이 저장만 할 때 저장이 예외로 끝나면 아무 말이 없다.
+- 마법사: 시트가 없을 때 `recordUndo()` 가 넘어진다. 양식 템플릿에 없는 `data-dws-check` 칸을 찾는 코드가 남아 있다.
+- 작업실을 바로 열었을 때와 셸로 들어왔을 때, 이어서 연 상세 화면의 카드 오른쪽 여백이 다르다(20px · 8px). 작업실의 넓은 CSS 규칙이 문서에 남기 때문이다. 새 코드도 똑같다.
 
 ## 전체 총괄에게 부탁
 
@@ -187,6 +208,8 @@
 - AS 카드도 서버의 까닭이 묶음으로 오면 `[object Object]` 대신 그 안의 글을 보여 준다.
 
 - 태블릿 갤러리: 서버가 까닭을 `{code, message}` 묶음으로 주면 옛것은 `[object Object]` 를 보였고 새것은 그 글을 보인다.
+- 마법사에서 전달 · 자르기 올리기가 막힌 까닭이 `{code, message}` 묶음으로 오면, 옛것은 "[object Object]" 를 보였고 새것은 그 안의 글을 보인다(까닭 글은 `reasonText` 로 읽는 저장소 규칙).
+- 도면 전달에서 파일 올리기가 넘어지면 새 코드는 서버 기록에 한 줄을 더 남긴다. 화면과 답은 같다.
 
 ## 확인 결과
 

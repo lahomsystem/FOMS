@@ -178,30 +178,6 @@
     "static/js/drawing/bom-rules.js:renderEditor"
    ]
   },
-  "frontend/drawing_wizard/image/crop.ts": {
-   "about": "도면 마법사 그림 다듬기 — image-crop.",
-   "from": [
-    "static/js/drawing/image-crop.js:MIN",
-    "static/js/drawing/image-crop.js:crop",
-    "static/js/drawing/image-crop.js:core",
-    "static/js/drawing/image-crop.js:bar",
-    "static/js/drawing/image-crop.js:applyBtn",
-    "static/js/drawing/image-crop.js:busy",
-    "static/js/drawing/image-crop.js:clamp",
-    "static/js/drawing/image-crop.js:layoutShades",
-    "static/js/drawing/image-crop.js:normalizeBox",
-    "static/js/drawing/image-crop.js:onDrag",
-    "static/js/drawing/image-crop.js:placeBar",
-    "static/js/drawing/image-crop.js:buildOverlay",
-    "static/js/drawing/image-crop.js:start",
-    "static/js/drawing/image-crop.js:close",
-    "static/js/drawing/image-crop.js:cancel",
-    "static/js/drawing/image-crop.js:cutCanvas",
-    "static/js/drawing/image-crop.js:apply",
-    "static/js/drawing/image-crop.js:onKey",
-    "static/js/drawing/image-crop.js:init"
-   ]
-  },
   "frontend/drawing_wizard/image/smooth.ts": {
    "about": "줄인 그림 곱게 그리기",
    "from": [
@@ -258,8 +234,55 @@
     "static/js/drawing/review-memo.js:off"
    ]
   },
+  "frontend/drawing_wizard/sheet/ids.ts": {
+   "about": "겹친 id 가르기",
+   "from": [
+    "static/js/drawing/sheet-ids.js:splitDupIds"
+   ]
+  },
+  "frontend/drawing_wizard/image/zoom-sharp.ts": {
+   "about": "배율에 맞춘 해상도",
+   "from": [
+    "static/js/drawing/zoom-sharp.js:CAP",
+    "static/js/drawing/zoom-sharp.js:WAIT",
+    "static/js/drawing/zoom-sharp.js:STEP",
+    "static/js/drawing/zoom-sharp.js:target",
+    "static/js/drawing/zoom-sharp.js:watchDpr",
+    "static/js/drawing/zoom-sharp.js:attach"
+   ]
+  },
+  "frontend/drawing_wizard/el.ts": {
+   "about": "화면 조각 하나 만들기",
+   "from": [
+    "static/js/drawing/part-arrange.js:el"
+   ]
+  },
+  "frontend/drawing_wizard/image/crop.ts": {
+   "about": "올린 그림 자르기",
+   "from": [
+    "static/js/drawing/image-crop.js:MIN",
+    "static/js/drawing/image-crop.js:crop",
+    "static/js/drawing/image-crop.js:core",
+    "static/js/drawing/image-crop.js:bar",
+    "static/js/drawing/image-crop.js:applyBtn",
+    "static/js/drawing/image-crop.js:busy",
+    "static/js/drawing/image-crop.js:clamp",
+    "static/js/drawing/image-crop.js:layoutShades",
+    "static/js/drawing/image-crop.js:normalizeBox",
+    "static/js/drawing/image-crop.js:onDrag",
+    "static/js/drawing/image-crop.js:placeBar",
+    "static/js/drawing/image-crop.js:buildOverlay",
+    "static/js/drawing/image-crop.js:start",
+    "static/js/drawing/image-crop.js:close",
+    "static/js/drawing/image-crop.js:cancel",
+    "static/js/drawing/image-crop.js:cutCanvas",
+    "static/js/drawing/image-crop.js:apply",
+    "static/js/drawing/image-crop.js:onKey",
+    "static/js/drawing/image-crop.js:init"
+   ]
+  },
   "frontend/drawing_wizard/save/send.ts": {
-   "about": "도면 마법사 저장과 보내기 — save-send.",
+   "about": "[저장] 을 누르면 뜨는 창",
    "from": [
     "static/js/drawing/save-send.js:root",
     "static/js/drawing/save-send.js:pop",
@@ -298,15 +321,13 @@
     "static/js/drawing/save-send.js:applyLocks",
     "static/js/drawing/save-send.js:open",
     "static/js/drawing/save-send.js:close",
-    "static/js/drawing/save-send.js:postJson",
-    "static/js/drawing/save-send.js:planIds",
     "static/js/drawing/save-send.js:transfer",
     "static/js/drawing/save-send.js:run",
     "static/js/drawing/save-send.js:go"
    ]
   },
   "frontend/drawing_wizard/save/status.ts": {
-   "about": "도면 마법사 저장과 보내기 — save-status.",
+   "about": "저장 상태를 알리는 글과 그림 지문",
    "from": [
     "static/js/drawing/save-status.js:NOT_IN_BOX",
     "static/js/drawing/save-status.js:two",
@@ -331,14 +352,8 @@
     "static/js/drawing/save-status.js:emptyCopy"
    ]
   },
-  "frontend/drawing_wizard/sheet/ids.ts": {
-   "about": "겹친 id 가르기",
-   "from": [
-    "static/js/drawing/sheet-ids.js:splitDupIds"
-   ]
-  },
   "frontend/drawing_wizard/frame/alert-bridge.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-alert-bridge.",
+   "about": "수정 요청 창과 긴급 알림 창에 소켓 잇기",
    "from": [
     "static/js/drawing/wizard-alert-bridge.js:RETRY_MS",
     "static/js/drawing/wizard-alert-bridge.js:MAX_TRIES",
@@ -347,7 +362,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/appbar.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-appbar.",
+   "about": "머리 줄의 메뉴 자리와 도구 이름 접기",
    "from": [
     "static/js/drawing/wizard-appbar.js:EDGE",
     "static/js/drawing/wizard-appbar.js:BAR_MENUS",
@@ -372,7 +387,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/as.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-as.",
+   "about": "완료 주문의 AS 도면",
    "from": [
     "static/js/drawing/wizard-as.js:cfg",
     "static/js/drawing/wizard-as.js:asd",
@@ -395,7 +410,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/chrome.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-chrome.",
+   "about": "떠 있는 막대의 자리와 '도구' 메뉴",
    "from": [
     "static/js/drawing/wizard-chrome.js:EDGE",
     "static/js/drawing/wizard-chrome.js:MIN_BAR_W",
@@ -414,7 +429,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/factory.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-factory.",
+   "about": "도면 장의 공장 표시와 고르기",
    "from": [
     "static/js/drawing/wizard-factory.js:cfg",
     "static/js/drawing/wizard-factory.js:fac",
@@ -439,7 +454,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/toast.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-toast.",
+   "about": "알림 쌓기",
    "from": [
     "static/js/drawing/wizard-toast.js:MAX",
     "static/js/drawing/wizard-toast.js:FADE_MS",
@@ -465,7 +480,7 @@
    ]
   },
   "frontend/drawing_wizard/frame/ui-switch.ts": {
-   "about": "도면 마법사 머리 줄과 알림 — wizard-ui-switch.",
+   "about": "예전 화면과 새 화면 갈아타기",
    "from": [
     "static/js/drawing/wizard-ui-switch.js:COOKIE",
     "static/js/drawing/wizard-ui-switch.js:MAX_AGE",
@@ -476,21 +491,16 @@
     "static/js/drawing/wizard-ui-switch.js:init"
    ]
   },
-  "frontend/drawing_wizard/image/zoom-sharp.ts": {
-   "about": "배율에 맞춘 해상도",
+  "frontend/drawing_wizard/save/send-plan.ts": {
+   "about": "함께 보낼 시트와 다시 그릴 시트 고르기",
    "from": [
-    "static/js/drawing/zoom-sharp.js:CAP",
-    "static/js/drawing/zoom-sharp.js:WAIT",
-    "static/js/drawing/zoom-sharp.js:STEP",
-    "static/js/drawing/zoom-sharp.js:target",
-    "static/js/drawing/zoom-sharp.js:watchDpr",
-    "static/js/drawing/zoom-sharp.js:attach"
+    "static/js/drawing/save-send.js:planIds"
    ]
   },
-  "frontend/drawing_wizard/el.ts": {
-   "about": "화면 조각 하나 만들기",
+  "frontend/drawing_wizard/save/transfer.ts": {
+   "about": "영업에게 전달하는 요청과 전달하지 못한 까닭의 글",
    "from": [
-    "static/js/drawing/part-arrange.js:el"
+    "static/js/drawing/save-send.js:postJson"
    ]
   }
  }
