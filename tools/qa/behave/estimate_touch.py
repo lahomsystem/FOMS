@@ -52,6 +52,26 @@ def tablet_find(tab: Tab) -> None:
     tab.click("[data-reset]", name="새 견적", ms=1300)
 
 
+def tablet_by_hand(tab: Tab) -> None:
+    """태블릿에서 구성품에 추가금을 붙이고, 목록에 없는 것을 손으로 적어 넣는다."""
+    start(tab)
+    tab.click(".wdc2-addfee__btn", name="추가금 줄")
+    write(tab, ".wdc2-subfee__nm", "사다리차")
+    write(tab, ".wdc2-subfee__amt", "120000")
+    tab.snap("추가금 적기")
+    tab.click(".wdc2-subfee__x", name="추가금 빼기")
+    tab.click(".wdc2-prodbtn", name="제품 고르는 판")
+    tab.click(f"{SHEET} .wdc2-psheet__tab", 2, name="직접입력 탭")
+    tab.click(f"{SHEET} .wdc2-psheet__tab", 0, name="선택 탭")
+    tab.click(f"{SHEET} .wdc2-psheet__tab", 2, name="다시 직접입력 탭")
+    write(tab, f"{SHEET} .wdc2-psheet__in", "사다리차 이용")
+    write(tab, f"{SHEET} .wdc2-psheet__in", "70000", 1)
+    tab.click(f"{SHEET} .wdc2-psheet__addbtn", name="직접 적은 것 더하기")
+    tab.click("[data-add=base]", name="구성 줄 더하기")
+    tab.click(".wdc2-prodbtn >> nth=-1", name="둘째 줄 고르는 판")
+    tab.click(f"{SHEET} .wdc2-psheet__tab", 1, name="CUSTOM 탭")
+
+
 def tap(tab: Tab, target: str, nth: int = 0, *, name: str) -> None:
     """견적 고치는 칸을 여닫는 단추를 누르고, 맨 위로 올려 적는다.
 
@@ -96,4 +116,4 @@ def phone_find(tab: Tab) -> None:
     save(tab, "[data-wd-save]", "다시 저장")
 
 
-RUNS = [Run("sales", "tablet", tablet_estimate), Run("sales", "phone", phone_estimate), Run("sales", "phone", phone_find)]
+RUNS = [Run("sales", "tablet", tablet_estimate), Run("sales", "tablet", tablet_by_hand), Run("sales", "phone", phone_estimate), Run("sales", "phone", phone_find)]

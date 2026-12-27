@@ -29,7 +29,7 @@ PROFILE = AreaProfile(
         BehaveRun("link", "estimate", ("link_orders", "leaving")),
         BehaveRun("address", "estimate", ("by_address",)),
         BehaveRun("embedded", "estimate", ("embedded",)),
-        BehaveRun("tablet", "estimate_touch", ("tablet_estimate",)),
+        BehaveRun("tablet", "estimate_touch", ("tablet_estimate", "tablet_by_hand")),
         BehaveRun("phone", "estimate_touch", ("phone_estimate", "phone_find"))),
     shots=(FIRST, SAVED_TWO, OPTIONS),
     phone_shots=(
