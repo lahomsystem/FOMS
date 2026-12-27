@@ -138,7 +138,6 @@
     "tests/domains/test_tablet_shell_t0_contract.py",
     "tests/domains/test_tablet_t2_contract.py",
     "tests/domains/test_user_delete.py",
-    "tests/domains/test_wdcalculator_product_settings.py",
     "tests/domains/test_wizard_draft_send_history.py",
     "tests/harness/test_ci_watch.py",
     "tests/harness/test_session_worktree.py",

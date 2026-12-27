@@ -1,0 +1,214 @@
+{
+  "static/js/wdcalculator/product-settings.js:safeParseJson": {
+    "why": "목록은 처음 부를 때 한 번 읽는다. 자료가 깨졌으면 옛 코드는 알림을 띄우다 멈췄고 새 코드는 알림을 띄우고 빈 목록으로 간다.",
+    "test": "tests/frontend/estimate_catalog/products.test.ts::자료가 하나도 없는 회사와 모두 있는 회사의 첫 화면이 같다"
+  },
+  "static/js/wdcalculator/product-settings.js:stripComma": {
+    "why": "글만 받는다. 콤마를 빼는 것은 같다.",
+    "test": "tests/frontend/estimate_catalog/products.test.ts::금액 칸"
+  },
+  "static/js/wdcalculator/product-settings.js:fmtComma": {
+    "why": "이름만 바꿨고 숫자만 남겨 콤마를 넣는 것은 같다.",
+    "test": "tests/frontend/estimate_catalog/products.test.ts::금액 칸"
+  },
+  "static/js/wdcalculator/product-settings.js:showToast": {
+    "why": "알림 상자나 bootstrap 이 없으면 멈추지 않고 지나간다. 보이는 색과 글은 같다.",
+    "test": "tests/frontend/estimate_catalog/products.test.ts::저장이 실패하면(%s) 같은 글로 알리고 새로 고치지 않는다"
+  },
+  "static/js/wdcalculator/product-settings.js:syncQuoteMin": {
+    "why": "보였다 숨기는 일만 맡는다. 값을 채우는 일은 fillProductForm 이 한다.",
+    "test": "tests/frontend/estimate_catalog/products.test.ts::규칙을 바꾸면 최소 길이 칸이 보였다 숨는다"
+  },
+  "static/js/wdcalculator/product-settings.js:refreshNotesCategoriesList": {
+    "why": "async 로 바꾸고 진행 기록을 남기지 않는다. 알리는 글은 같다.",
+    "test": "tests/frontend/estimate_catalog/notes.test.ts::지운 뒤 목록을 받지 못하면(%s) 같은 글로 알린다"
+  },
+  "static/js/wdcalculator/product-settings.js:renderNotesCategoriesList": {
+    "why": "표를 숨겼다 보이지 않고 빈 글이나 표로 통째로 바꾼다. 칸 너비는 style 대신 클래스로 준다.",
+    "test": "tests/frontend/estimate_catalog/notes.test.ts::한 번 묻고 한 번 보낸 뒤 표를 다시 그린다. 새 줄도 고치고 지울 수 있다"
+  },
+  "static/js/wdcalculator/product-settings.js:attachNotesCategoryEventListeners": {
+    "why": "줄마다 다시 걸지 않고 목록 상자에서 한 번만 듣는다.",
+    "test": "tests/frontend/estimate_catalog/notes.test.ts::한 번 묻고 한 번 보낸 뒤 표를 다시 그린다. 새 줄도 고치고 지울 수 있다"
+  },
+  "static/js/wdcalculator/product-settings.js:handleEditNotesOption": {
+    "why": "분류와 옵션을 찾는 일을 findPlace · findToEdit 로 나눴다. 찾는 차례와 알리는 글은 같다.",
+    "test": "tests/frontend/estimate_catalog/notes.test.ts::%i번째 줄을 고르고 이름만 고친다"
+  },
+  "static/js/wdcalculator/product-settings.js:handleDeleteNotesOption": {
+    "why": "findPlace · findToDelete 로 나눴다. 찾는 차례와 알리는 글은 같다.",
+    "test": "tests/frontend/estimate_catalog/notes.test.ts::번호가 0이거나 없는 %i번째 줄을 지우면 %i번으로 보내고 %i번째 단추가 잠긴다"
+  },
+  "static/js/wdcalculator/product-settings.js:deleteOptionWithId": {
+    "why": "잠그고 보내고 되돌리는 일은 send 의 sendDelete 가 한다.",
+    "test": "tests/frontend/estimate_catalog/notes.test.ts::실패하면(%s) 알리고 단추를 되돌린다"
+  },
+  "static/js/wdcalculator/product-settings.js:escapeHtml": {
+    "why": "html 틀이 끼워 넣는 값을 저절로 바꾸므로 따로 두지 않는다.",
+    "test": "tests/frontend/estimate_catalog/notes.test.ts::한 번 묻고 한 번 보낸 뒤 표를 다시 그린다. 새 줄도 고치고 지울 수 있다"
+  },
+  "static/js/wdcalculator/product-settings.js:updateAdditionalOption": {
+    "why": "보내고 알리고 새로 고치는 일은 send 의 saveThenReload 가 한다.",
+    "test": "tests/frontend/estimate_catalog/options.test.ts::분류 이름도 바꾸면 분류를 먼저 보낸다"
+  },
+  "static/js/wdcalculator/product-settings.js:updateNotesOption": {
+    "why": "더하기와 함께 쓰는 save 로 보내고, 저장 뒤 목록 받기는 reloadWithSaved 가 한다.",
+    "test": "tests/frontend/estimate_catalog/notes.test.ts::저장은 됐는데 목록을 받지 못해도(%s) 새로 고칠지가 같다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:onReady": {
+    "why": "main.ts 가 화면이 준비된 뒤에 startPhone 을 부르므로 따로 기다리지 않는다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::큰 화면으로 열었다가 줄이면 그때 휴대폰 모양이 되고, 다시 넓혀도 그대로다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:parseData": {
+    "why": "자료가 깨졌으면 콘솔에 적고 빈 목록을 주는 것만 다르다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::자료가 하나도 없는 회사"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:fmt": {
+    "why": "이름만 바꿨고 같은 글을 만든다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 카드의 연필은 제 줄의 값을 채우고, 휴지통은 제 줄을 지운다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:esc": {
+    "why": "html 틀이 끼워 넣는 값을 저절로 바꾸므로 따로 두지 않는다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 카드의 연필은 제 줄의 값을 채우고, 휴지통은 제 줄을 지운다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:clickHost": {
+    "why": "이름만 바꿨고 표의 단추를 눌러 주는 것은 같다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 카드의 연필은 제 줄의 값을 채우고, 휴지통은 제 줄을 지운다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:buildHeader": {
+    "why": "이미 있는지 살피지 않고 build 가 한 번만 부른다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::큰 화면으로 열었다가 줄이면 그때 휴대폰 모양이 되고, 다시 넓혀도 그대로다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:buildShell": {
+    "why": "탭 단추를 틀 글 안에서 한 번에 만든다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::탭을 바꾸고, 다시 열면 보던 탭이 뜬다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:setTab": {
+    "why": "기억하는 일을 remember 로 뗐고 탭 목록에서 더하기 글을 찾는다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::탭을 바꾸고, 다시 열면 보던 탭이 뜬다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:setCount": {
+    "why": "숫자를 글로 바꿔 넣는 것만 다르다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::탭을 바꾸고, 다시 열면 보던 탭이 뜬다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:panelEl": {
+    "why": "건수 쓰기와 빈 글까지 한 함수가 한다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::탭을 바꾸고, 다시 열면 보던 탭이 뜬다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:emptyEl": {
+    "why": "panel 이 빈 글을 바로 넣는다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::자료가 하나도 없는 회사"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:renderAll": {
+    "why": "build 가 세 판을 붙이고 기억한 탭을 연다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::탭을 바꾸고, 다시 열면 보던 탭이 뜬다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:renderProductPanel": {
+    "why": "판 만들기는 panel 에 맡긴다. 건수와 빈 글은 같다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::자료가 하나도 없는 회사"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:productCard": {
+    "why": "쿠폰 글과 가격 조각을 couponText · priceChips 로 나눴다. 보이는 글은 같다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 카드의 연필은 제 줄의 값을 채우고, 휴지통은 제 줄을 지운다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:renderOptionPanel": {
+    "why": "비고 판과 한 함수로 합치고 다른 점은 KINDS 에 적었다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 카드의 연필은 제 줄의 값을 채우고, 휴지통은 제 줄을 지운다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:optionGroup": {
+    "why": "비고 묶음과 한 함수로 합치고 줄은 listRow 가 만든다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 카드의 연필은 제 줄의 값을 채우고, 휴지통은 제 줄을 지운다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:renderNotePanel": {
+    "why": "listPanel 이 옵션 판과 함께 그린다. 이름 있는 비고만 보이고 원래 차례 번호를 지닌다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 카드의 연필은 제 줄의 값을 채우고, 휴지통은 제 줄을 지운다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:noteGroup": {
+    "why": "groupCard 가 옵션 묶음과 함께 만든다. 표의 줄을 고르는 규칙은 sameInTable 에 있다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 카드의 연필은 제 줄의 값을 채우고, 휴지통은 제 줄을 지운다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:relocateForm": {
+    "why": "창 이름은 FORMS 표에서 읽는다. 이미 옮겼는지는 살피지 않는다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 탭에서 더하기를 누르면 빈 입력 창이 열리고, 바깥과 닫기로 닫힌다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:buildSheets": {
+    "why": "세 입력 칸을 차례로 옮기는 것은 같다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 탭에서 더하기를 누르면 빈 입력 창이 열리고, 바깥과 닫기로 닫힌다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:openSheet": {
+    "why": "창과 바탕을 열고 첫 칸에 초점을 주는 것은 같다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 탭에서 더하기를 누르면 빈 입력 창이 열리고, 바깥과 닫기로 닫힌다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:closeSheet": {
+    "why": "창과 바탕을 감추는 것은 같다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 탭에서 더하기를 누르면 빈 입력 창이 열리고, 바깥과 닫기로 닫힌다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:openAdd": {
+    "why": "단추와 제목을 FORMS 표에서 읽는다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::%s 탭에서 더하기를 누르면 빈 입력 창이 열리고, 바깥과 닫기로 닫힌다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:enable": {
+    "why": "body 표시로 한 번만 입히는 차례는 같다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::큰 화면으로 열었다가 줄이면 그때 휴대폰 모양이 되고, 다시 넓혀도 그대로다"
+  },
+  "static/js/wdcalculator/product-settings-mobile.js:onChange": {
+    "why": "startPhone 이 좁아질 때 build 를 부른다. 옛 브라우저용 addListener 갈래는 없다.",
+    "test": "tests/frontend/estimate_catalog/phone.test.ts::큰 화면으로 열었다가 줄이면 그때 휴대폰 모양이 되고, 다시 넓혀도 그대로다"
+  },
+  "static/js/wdcalculator/spec-presets-settings.js:ready": {
+    "why": "main.ts 가 화면이 준비된 뒤에 startSpecPresets 를 부르므로 따로 기다리지 않는다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::더하면 받은 목록으로 다시 그리고 칸을 비운다"
+  },
+  "static/js/wdcalculator/spec-presets-settings.js:escapeHtml": {
+    "why": "html 틀이 끼워 넣는 값을 저절로 바꾸므로 따로 두지 않는다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::더하면 받은 목록으로 다시 그리고 칸을 비운다"
+  },
+  "static/js/wdcalculator/spec-presets-settings.js:showToast": {
+    "why": "제품 쪽과 함께 쓰는 toast 의 showToast 하나로 합쳤다. 상자가 없으면 실패 글만 콘솔에 남기는 것은 같다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::더하면 받은 목록으로 다시 그리고 칸을 비운다"
+  },
+  "static/js/wdcalculator/spec-presets-settings.js:parseInitial": {
+    "why": "자료가 깨졌으면 콘솔에 적고 빈 값을 주는 것은 같다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::더하면 받은 목록으로 다시 그리고 칸을 비운다"
+  },
+  "static/js/wdcalculator/spec-presets-settings.js:chipHtml": {
+    "why": "조각 크기는 style 대신 클래스로 준다. 글과 단추는 같다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::더하면 받은 목록으로 다시 그리고 칸을 비운다"
+  },
+  "static/js/wdcalculator/spec-presets-settings.js:renderChips": {
+    "why": "배열인지 따로 살피지 않고 길이로 본다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::지우면 조각이 사라지고, 마지막이면 없다는 글이 나온다"
+  },
+  "static/js/wdcalculator/spec-presets-settings.js:renderAll": {
+    "why": "startSpecPresets 가 묶음을 돌며 바로 그린다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::더하면 받은 목록으로 다시 그리고 칸을 비운다"
+  },
+  "static/js/wdcalculator/spec-presets-settings.js:addPreset": {
+    "why": "async 로 바꿨고 보내는 몸과 알리는 글은 같다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::더하면 받은 목록으로 다시 그리고 칸을 비운다"
+  },
+  "static/js/wdcalculator/spec-presets-settings.js:deletePreset": {
+    "why": "지우는 중 흐리게 보이는 것은 style 대신 클래스로 한다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::지우면 조각이 사라지고, 마지막이면 없다는 글이 나온다"
+  },
+  "static/js/wdcalculator/spec-presets-settings.js:bind": {
+    "why": "누름과 글쇠 처리를 onClick · onKeydown 으로 뗐다. 두 번 걸리지 않게 하던 표시는 없다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::엔터로도 더하고, 다른 글쇠와 빈칸은 보내지 않는다"
+  },
+  "static/js/wdcalculator/product-missing.js:cell": {
+    "why": "drawRow 의 html 틀이 칸을 바로 만든다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::목록을 그리고, 누르면 고치던 제품을 비운 뒤 이름을 채운다"
+  },
+  "static/js/wdcalculator/product-missing.js:fillName": {
+    "why": "칸이 있는지 살피지 않는 것만 다르다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::목록을 그리고, 누르면 고치던 제품을 비운 뒤 이름을 채운다"
+  },
+  "static/js/wdcalculator/product-missing.js:row": {
+    "why": "조각 대신 html 틀로 만들고 단추 누름은 목록 상자에서 한 번에 듣는다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::목록을 그리고, 누르면 고치던 제품을 비운 뒤 이름을 채운다"
+  },
+  "static/js/wdcalculator/product-missing.js:load": {
+    "why": "읽지 못하면 숨긴 채 두는 것은 같고 콘솔에 까닭을 남긴다.",
+    "test": "tests/frontend/estimate_catalog/side-lists.test.ts::목록을 그리고, 누르면 고치던 제품을 비운 뒤 이름을 채운다"
+  }
+}

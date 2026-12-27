@@ -1,0 +1,7 @@
+# 제품 설정(단가표) 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_wdc_auth.py
+tests/domains/test_wdc_spec_field_presets.py
+tests/domains/test_wdc_spec_presets_settings_ui.py
+tests/domains/test_wdcalculator_display_order.py
+tests/domains/test_wdcalculator_product_settings.py
+tests/security/test_freelancer_screen_wdcalculator.py

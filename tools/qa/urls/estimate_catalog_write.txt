@@ -1,0 +1,116 @@
+# 제품 설정의 저장과 지우기. 앞의 `@` 는 로그인할 사람이고 없으면 관리자다.
+# 첫 줄에서 guest 계정을 꺼 로그인을 푼다. `=> 번호` 가 없으면 200번대다. 거절도 대개 200 에 success:false 로 답한다.
+POST /admin/partners/users/6/toggle form {} => 302
+
+# 제품
+POST /api/wdcalculator/products {}
+POST /api/wdcalculator/products form {"name": "제품"}
+POST /api/wdcalculator/products {"name": "새 30cm 제품", "category": "붙박이장", "pricing_type": "30cm", "price_30cm": 90000, "price_1cm": 3000, "additional_options": [], "coupon_type": "percentage", "coupon_value": 0}
+@sales POST /api/wdcalculator/products {"name": "새 1m 제품", "category": "", "pricing_type": "1m", "price_1m": 550000, "coupon_type": "fixed", "coupon_value": 5000, "brand": "하우드", "quote_rule": "min", "quote_min_mm": 1500}
+POST /api/wdcalculator/products {"id": 2, "name": "몰딩(푸쉬) 고침", "category": "붙박이장", "pricing_type": "30cm", "price_30cm": 85000, "price_1cm": 2900}
+POST /api/wdcalculator/products {"id": "4", "name": "번호가 글", "pricing_type": "30cm", "price_30cm": 1, "price_1cm": 1}
+POST /api/wdcalculator/products {"id": 999, "name": "없는 번호", "pricing_type": "1m", "price_1m": 1}
+POST /api/wdcalculator/products {"name": "<b>이름</b> '따옴표'", "pricing_type": "1m", "price_1m": 1.5}
+@freelancer POST /api/wdcalculator/products {"name": "프리랜서 제품", "pricing_type": "1m", "price_1m": 1} => 403
+@partner POST /api/wdcalculator/products {"name": "제품"} => 403
+@guest POST /api/wdcalculator/products {"name": "제품"} => 403
+DELETE /api/wdcalculator/products/2
+DELETE /api/wdcalculator/products/2
+DELETE /api/wdcalculator/products/999
+DELETE /api/wdcalculator/products/abc => 404
+@partner DELETE /api/wdcalculator/products/4 => 403
+@guest DELETE /api/wdcalculator/products/4 => 403
+/api/wdcalculator/products
+
+# 옵션 묶음
+POST /api/wdcalculator/additional-options/categories {}
+POST /api/wdcalculator/additional-options/categories {"name": ""}
+POST /api/wdcalculator/additional-options/categories {"name": "새 묶음"}
+POST /api/wdcalculator/additional-options/categories {"name": "새 묶음"}
+POST /api/wdcalculator/additional-options/categories {"name": "옵션까지 든 묶음", "options": [{"name": "하나", "price": 1000}]}
+POST /api/wdcalculator/additional-options/categories {"id": 1, "name": "이름 고침"}
+POST /api/wdcalculator/additional-options/categories {"id": 999, "name": "없는 묶음"}
+@sales POST /api/wdcalculator/additional-options/categories {"name": "영업이 만든 묶음"}
+@partner POST /api/wdcalculator/additional-options/categories {"name": "묶음"} => 403
+@guest POST /api/wdcalculator/additional-options/categories {"name": "묶음"} => 403
+POST /api/wdcalculator/additional-options/categories/2/options {}
+POST /api/wdcalculator/additional-options/categories/2/options {"name": "", "price": 1}
+POST /api/wdcalculator/additional-options/categories/2/options {"name": "새 옵션", "price": 12000}
+POST /api/wdcalculator/additional-options/categories/2/options {"name": "새 옵션", "price": 12000}
+POST /api/wdcalculator/additional-options/categories/2/options {"id": 3, "name": "고친 옵션", "price": 99}
+POST /api/wdcalculator/additional-options/categories/2/options {"id": 9999, "name": "없는 옵션", "price": 1}
+POST /api/wdcalculator/additional-options/categories/999/options {"name": "옵션", "price": 1}
+@partner POST /api/wdcalculator/additional-options/categories/2/options {"name": "옵션", "price": 1} => 403
+POST /api/wdcalculator/additional-options/categories/2/options {"name": "값이 없는 옵션"}
+POST /api/wdcalculator/additional-options/categories/2/options {"name": "0원 옵션", "price": 0}
+POST /api/wdcalculator/additional-options/categories/2/options {"name": "글로 쓴 값", "price": "1,000"}
+POST /api/wdcalculator/additional-options/categories/2/options {"name": "글로 쓴 값", "price": "글자"}
+DELETE /api/wdcalculator/additional-options/categories/2/options/3
+DELETE /api/wdcalculator/additional-options/categories/2/options/3
+DELETE /api/wdcalculator/additional-options/categories/2/options/9999
+DELETE /api/wdcalculator/additional-options/categories/2/options/0
+DELETE /api/wdcalculator/additional-options/categories/999/options/1
+DELETE /api/wdcalculator/additional-options/categories/2
+DELETE /api/wdcalculator/additional-options/categories/2
+DELETE /api/wdcalculator/additional-options/categories/abc => 404
+@partner DELETE /api/wdcalculator/additional-options/categories/1 => 403
+@guest DELETE /api/wdcalculator/additional-options/categories/1 => 403
+/api/wdcalculator/additional-options/categories
+
+# 비고 묶음
+POST /api/wdcalculator/notes/categories {}
+POST /api/wdcalculator/notes/categories {"name": ""}
+POST /api/wdcalculator/notes/categories {"name": "새 묶음"}
+POST /api/wdcalculator/notes/categories {"name": "새 묶음"}
+POST /api/wdcalculator/notes/categories {"name": "옵션까지 든 묶음", "options": [{"name": "하나"}]}
+POST /api/wdcalculator/notes/categories {"id": 1, "name": "이름 고침"}
+POST /api/wdcalculator/notes/categories {"id": 999, "name": "없는 묶음"}
+@sales POST /api/wdcalculator/notes/categories {"name": "영업이 만든 묶음"}
+@partner POST /api/wdcalculator/notes/categories {"name": "묶음"} => 403
+@guest POST /api/wdcalculator/notes/categories {"name": "묶음"} => 403
+POST /api/wdcalculator/notes/categories/5/options {}
+POST /api/wdcalculator/notes/categories/5/options {"name": ""}
+POST /api/wdcalculator/notes/categories/5/options {"name": "새 옵션"}
+POST /api/wdcalculator/notes/categories/5/options {"name": "새 옵션"}
+POST /api/wdcalculator/notes/categories/5/options {"id": 1400, "name": "고친 옵션"}
+POST /api/wdcalculator/notes/categories/5/options {"id": 9999, "name": "없는 옵션"}
+POST /api/wdcalculator/notes/categories/999/options {"name": "옵션"}
+@partner POST /api/wdcalculator/notes/categories/5/options {"name": "옵션"} => 403
+DELETE /api/wdcalculator/notes/categories/5/options/1400
+DELETE /api/wdcalculator/notes/categories/5/options/1400
+DELETE /api/wdcalculator/notes/categories/5/options/9999
+DELETE /api/wdcalculator/notes/categories/5/options/0
+DELETE /api/wdcalculator/notes/categories/999/options/1
+DELETE /api/wdcalculator/notes/categories/5
+DELETE /api/wdcalculator/notes/categories/5
+DELETE /api/wdcalculator/notes/categories/abc => 404
+@partner DELETE /api/wdcalculator/notes/categories/1 => 403
+@guest DELETE /api/wdcalculator/notes/categories/1 => 403
+/api/wdcalculator/notes/categories
+
+# 규격 값
+POST /api/wdcalculator/spec-field-presets {}
+POST /api/wdcalculator/spec-field-presets {"field": "width", "name": "없는 칸"}
+POST /api/wdcalculator/spec-field-presets {"field": "color", "name": ""}
+POST /api/wdcalculator/spec-field-presets {"field": "color", "name": "베이지"}
+POST /api/wdcalculator/spec-field-presets {"field": "color", "name": "베이지"}
+POST /api/wdcalculator/spec-field-presets {"field": "handle", "id": 1, "name": "고친 손잡이"}
+POST /api/wdcalculator/spec-field-presets {"field": "handle", "id": 999, "name": "없는 번호"}
+POST /api/wdcalculator/spec-field-presets {"field": "misc", "values": ["하나", "둘", "둘", "", " 셋 "]}
+POST /api/wdcalculator/spec-field-presets {"field": "misc", "values": [{"id": 1, "name": "주방"}, {"name": "새 값"}]}
+POST /api/wdcalculator/spec-field-presets {"field": "misc", "values": "글"}
+POST /api/wdcalculator/spec-field-presets {"field": "internal", "values": []}
+@sales POST /api/wdcalculator/spec-field-presets {"field": "color", "name": "영업이 넣은 색"}
+@partner POST /api/wdcalculator/spec-field-presets {"field": "color", "name": "색"} => 403
+@guest POST /api/wdcalculator/spec-field-presets {"field": "color", "name": "색"} => 403
+DELETE /api/wdcalculator/spec-field-presets/color/1
+DELETE /api/wdcalculator/spec-field-presets/color/1
+DELETE /api/wdcalculator/spec-field-presets/width/1
+DELETE /api/wdcalculator/spec-field-presets/color/abc => 404
+@partner DELETE /api/wdcalculator/spec-field-presets/color/2 => 403
+@guest DELETE /api/wdcalculator/spec-field-presets/color/2 => 403
+/api/wdcalculator/spec-field-presets
+
+# 단가 칸이 없는 제품(위에서 빈 본문으로 저장한 것)이 하나라도 있으면 제품 설정 화면이 열리지 않는다
+/wdcalculator/product-settings => 500
+/wdcalculator

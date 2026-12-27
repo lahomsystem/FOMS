@@ -1,253 +1,143 @@
 {
   "moves": {
-    "frontend/estimate/wiring/layout-sync-wiring.ts": {
-      "about": "창 크기가 바뀌면 화면 높이를 다시 맞춘다.",
+    "frontend/estimate/page/layout.ts": {
+      "about": "화면 높이 맞추기 · 저장 안 한 채 나가기 막기.",
       "from": [
-        "static/js/wdcalculator/layout-sync-wiring.js:WdCalculatorLayoutSyncWiring",
-        "static/js/wdcalculator/layout-sync-wiring.js:configure",
-        "static/js/wdcalculator/layout-sync-wiring.js:initLayoutSyncWiring"
+        "static/js/wdcalculator/layout-sync-wiring.js:WdCalculatorLayoutSyncWiring as 없앰_WdCalculatorLayoutSyncWiring",
+        "static/js/wdcalculator/layout-sync-wiring.js:configure as 없앰_configure",
+        "static/js/wdcalculator/layout-sync-wiring.js:initLayoutSyncWiring as startLayoutSync",
+        "static/js/wdcalculator/unsaved-exit-guard.js:WdCalculatorUnsavedExitGuard as 없앰_WdCalculatorUnsavedExitGuard",
+        "static/js/wdcalculator/unsaved-exit-guard.js:getEstimates as 없앰_getEstimates",
+        "static/js/wdcalculator/unsaved-exit-guard.js:configure as 없앰_configure_guard",
+        "static/js/wdcalculator/unsaved-exit-guard.js:handleBeforeUnload as holdUnsaved",
+        "static/js/wdcalculator/unsaved-exit-guard.js:initUnsavedExitGuard as startUnsavedGuard"
       ]
     },
-    "frontend/estimate/wiring/unsaved-exit-guard.ts": {
-      "about": "저장하지 않고 나가려 하면 묻는다.",
+    "frontend/estimate/page/embedded.ts": {
+      "about": "끼운 화면의 저장된 견적 목록.",
       "from": [
-        "static/js/wdcalculator/unsaved-exit-guard.js:WdCalculatorUnsavedExitGuard",
-        "static/js/wdcalculator/unsaved-exit-guard.js:getEstimates",
-        "static/js/wdcalculator/unsaved-exit-guard.js:configure",
-        "static/js/wdcalculator/unsaved-exit-guard.js:handleBeforeUnload",
-        "static/js/wdcalculator/unsaved-exit-guard.js:initUnsavedExitGuard"
-      ]
-    },
-    "frontend/estimate/wiring/embedded-shell.ts": {
-      "about": "주문 화면 안에 들어갔을 때 저장한 견적 서랍을 여닫는다.",
-      "from": [
-        "static/js/wdcalculator/embedded-shell.js:ready",
+        "static/js/wdcalculator/embedded-shell.js:ready as 없앰_ready",
         "static/js/wdcalculator/embedded-shell.js:setOpen"
       ]
     },
-    "frontend/estimate/wiring/early-bootstrap.ts": {
-      "about": "옛 조각 early-bootstrap.js.",
+    "frontend/estimate/main.ts": {
+      "about": "켜는 차례.",
       "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorEarlyBootstrap",
-        "static/js/wdcalculator/composition.js:getEstimates",
-        "static/js/wdcalculator/composition.js:@19 as requestLayoutSync",
-        "static/js/wdcalculator/composition.js:@21 as configure",
-        "static/js/wdcalculator/composition.js:initEarlyBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/sidebar-bootstrap.ts": {
-      "about": "옛 조각 sidebar-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorSidebarBootstrap",
-        "static/js/wdcalculator/composition.js:@75 as initSidebarEstimates",
-        "static/js/wdcalculator/composition.js:@76 as loadEstimateToForm",
-        "static/js/wdcalculator/composition.js:@84 as configure",
-        "static/js/wdcalculator/composition.js:initSidebarBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/primary-ui-bootstrap.ts": {
-      "about": "옛 조각 primary-ui-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorPrimaryUiBootstrap",
-        "static/js/wdcalculator/composition.js:@152 as configure",
-        "static/js/wdcalculator/composition.js:@177 as requireMethod",
-        "static/js/wdcalculator/composition.js:@184 as requireFunction",
-        "static/js/wdcalculator/composition.js:initPrimaryUiBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/catalog-buttons-bootstrap.ts": {
-      "about": "옛 조각 catalog-buttons-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorCatalogButtonsBootstrap",
-        "static/js/wdcalculator/composition.js:@308 as configure",
-        "static/js/wdcalculator/composition.js:@345 as requireMethod",
-        "static/js/wdcalculator/composition.js:initCatalogButtonsBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/catalog-buttons-host-bootstrap.ts": {
-      "about": "옛 조각 catalog-buttons-host-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorCatalogButtonsHostBootstrap",
-        "static/js/wdcalculator/composition.js:@411 as configure",
-        "static/js/wdcalculator/composition.js:@451 as requireMethod",
-        "static/js/wdcalculator/composition.js:initCatalogButtonsHostBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/coupon-search-render-bootstrap.ts": {
-      "about": "옛 조각 coupon-search-render-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorCouponSearchRenderBootstrap",
-        "static/js/wdcalculator/composition.js:@512 as getProducts",
-        "static/js/wdcalculator/composition.js:@516 as configure",
-        "static/js/wdcalculator/composition.js:@562 as requireMethod",
-        "static/js/wdcalculator/composition.js:initCouponSearchRenderBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/coupon-search-render-host-bootstrap.ts": {
-      "about": "옛 조각 coupon-search-render-host-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorCouponSearchRenderHostBootstrap",
-        "static/js/wdcalculator/composition.js:@636 as configure",
-        "static/js/wdcalculator/composition.js:@685 as requireMethod",
-        "static/js/wdcalculator/composition.js:initCouponSearchRenderHostBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/late-bootstrap.ts": {
-      "about": "옛 조각 late-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorLateBootstrap",
-        "static/js/wdcalculator/composition.js:@738 as initSidebarEstimates",
-        "static/js/wdcalculator/composition.js:@739 as loadEstimateToForm",
-        "static/js/wdcalculator/composition.js:formatNumber",
-        "static/js/wdcalculator/composition.js:setEstimates",
-        "static/js/wdcalculator/composition.js:resetInputFormKeepCustomerName",
-        "static/js/wdcalculator/composition.js:resetInputFormToNewEstimate",
-        "static/js/wdcalculator/composition.js:renderEstimatesList",
-        "static/js/wdcalculator/composition.js:@747 as getProducts",
-        "static/js/wdcalculator/composition.js:@757 as configure",
-        "static/js/wdcalculator/composition.js:initLateBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/startup-init.ts": {
-      "about": "옛 조각 startup-init.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorStartupInit",
-        "static/js/wdcalculator/composition.js:categories",
-        "static/js/wdcalculator/composition.js:consoleRef",
-        "static/js/wdcalculator/composition.js:bindProductSelect",
-        "static/js/wdcalculator/composition.js:initBaseComponentsLiveInteractions",
-        "static/js/wdcalculator/composition.js:initAddOptionButton",
-        "static/js/wdcalculator/composition.js:initCalculateButton",
-        "static/js/wdcalculator/composition.js:initSearchResultsLoadBridge",
-        "static/js/wdcalculator/composition.js:bindOrderMatchButtons",
-        "static/js/wdcalculator/composition.js:initCouponShippingWiring",
-        "static/js/wdcalculator/composition.js:@876 as configure",
-        "static/js/wdcalculator/composition.js:warnIfCategoriesEmpty",
-        "static/js/wdcalculator/composition.js:initStartupInteractions"
-      ]
-    },
-    "frontend/estimate/wiring/terminal-init.ts": {
-      "about": "옛 조각 terminal-init.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorTerminalInit",
-        "static/js/wdcalculator/composition.js:loadProducts",
-        "static/js/wdcalculator/composition.js:ensureBaseComponentsUI",
-        "static/js/wdcalculator/composition.js:@943 as configure",
-        "static/js/wdcalculator/composition.js:loadInitialProducts",
-        "static/js/wdcalculator/composition.js:renderInitialBaseComponentsUi"
-      ]
-    },
-    "frontend/estimate/wiring/totals-startup-terminal-bootstrap.ts": {
-      "about": "옛 조각 totals-startup-terminal-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorTotalsStartupTerminalBootstrap",
-        "static/js/wdcalculator/composition.js:@1000 as configure",
-        "static/js/wdcalculator/composition.js:@1076 as requireMethod",
-        "static/js/wdcalculator/composition.js:initTotalsStartupTerminalBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/totals-startup-terminal-host-bootstrap.ts": {
-      "about": "옛 조각 totals-startup-terminal-host-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorTotalsStartupTerminalHostBootstrap",
-        "static/js/wdcalculator/composition.js:@1175 as configure",
-        "static/js/wdcalculator/composition.js:@1254 as requireMethod",
-        "static/js/wdcalculator/composition.js:initTotalsStartupTerminalHostBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/notes-ui-bootstrap.ts": {
-      "about": "옛 조각 notes-ui-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorNotesUiBootstrap",
-        "static/js/wdcalculator/composition.js:@1316 as configure",
-        "static/js/wdcalculator/composition.js:@1323 as requireMethod",
-        "static/js/wdcalculator/composition.js:initNotesUiBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/notes-ui-host-bootstrap.ts": {
-      "about": "옛 조각 notes-ui-host-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorNotesUiHostBootstrap",
-        "static/js/wdcalculator/composition.js:@1355 as configure",
-        "static/js/wdcalculator/composition.js:@1365 as requireMethod",
-        "static/js/wdcalculator/composition.js:initNotesUiHostBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/post-mutation-ui-bootstrap.ts": {
-      "about": "옛 조각 post-mutation-ui-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorPostMutationUiBootstrap",
-        "static/js/wdcalculator/composition.js:@1419 as configure",
-        "static/js/wdcalculator/composition.js:@1471 as requireMethod",
-        "static/js/wdcalculator/composition.js:@1478 as requireFunction",
-        "static/js/wdcalculator/composition.js:initPostMutationUiBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/post-mutation-ui-host-bootstrap.ts": {
-      "about": "옛 조각 post-mutation-ui-host-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorPostMutationUiHostBootstrap",
-        "static/js/wdcalculator/composition.js:@1554 as configure",
-        "static/js/wdcalculator/composition.js:@1609 as requireMethod",
-        "static/js/wdcalculator/composition.js:initPostMutationUiHostBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/loading-database-bootstrap.ts": {
-      "about": "옛 조각 loading-database-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorLoadingDatabaseBootstrap",
-        "static/js/wdcalculator/composition.js:@1667 as configure",
-        "static/js/wdcalculator/composition.js:@1688 as requireMethod",
-        "static/js/wdcalculator/composition.js:initLoadingDatabaseBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/loading-database-host-bootstrap.ts": {
-      "about": "옛 조각 loading-database-host-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorLoadingDatabaseHostBootstrap",
-        "static/js/wdcalculator/composition.js:@1733 as configure",
-        "static/js/wdcalculator/composition.js:@1757 as requireMethod",
-        "static/js/wdcalculator/composition.js:initLoadingDatabaseHostBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/products-editing-bootstrap.ts": {
-      "about": "옛 조각 products-editing-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorProductsEditingBootstrap",
-        "static/js/wdcalculator/composition.js:normalizeInitialProducts",
-        "static/js/wdcalculator/composition.js:@1806 as configure",
-        "static/js/wdcalculator/composition.js:@1822 as requireMethod",
-        "static/js/wdcalculator/composition.js:initProductsEditingBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/products-editing-host-bootstrap.ts": {
-      "about": "옛 조각 products-editing-host-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorProductsEditingHostBootstrap",
-        "static/js/wdcalculator/composition.js:@1867 as configure",
-        "static/js/wdcalculator/composition.js:@1886 as requireMethod",
-        "static/js/wdcalculator/composition.js:initProductsEditingHostBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/estimates-early-bootstrap.ts": {
-      "about": "옛 조각 estimates-early-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorEstimatesEarlyBootstrap",
-        "static/js/wdcalculator/composition.js:@1933 as requestLayoutSync",
-        "static/js/wdcalculator/composition.js:normalizeInitialEstimates",
-        "static/js/wdcalculator/composition.js:@1939 as configure",
-        "static/js/wdcalculator/composition.js:@1967 as requireMethod",
-        "static/js/wdcalculator/composition.js:resolveGetEstimates",
-        "static/js/wdcalculator/composition.js:initEstimatesEarlyBootstrap"
-      ]
-    },
-    "frontend/estimate/wiring/estimates-early-host-bootstrap.ts": {
-      "about": "옛 조각 estimates-early-host-bootstrap.js.",
-      "from": [
-        "static/js/wdcalculator/composition.js:WdCalculatorEstimatesEarlyHostBootstrap",
-        "static/js/wdcalculator/composition.js:@2037 as configure",
-        "static/js/wdcalculator/composition.js:@2068 as requireMethod",
-        "static/js/wdcalculator/composition.js:initEstimatesEarlyHostBootstrap"
+        "static/js/wdcalculator/composition.js:WdCalculatorEarlyBootstrap as 없앰_WdCalculatorEarlyBootstrap_10",
+        "static/js/wdcalculator/composition.js:getEstimates@15 as 없앰_getEstimates_11",
+        "static/js/wdcalculator/composition.js:@19 as 없앰_requestLayoutSync_12",
+        "static/js/wdcalculator/composition.js:@21 as 없앰_configure_13",
+        "static/js/wdcalculator/composition.js:initEarlyBootstrap as 없앰_initEarlyBootstrap_14",
+        "static/js/wdcalculator/composition.js:WdCalculatorSidebarBootstrap as 없앰_WdCalculatorSidebarBootstrap_15",
+        "static/js/wdcalculator/composition.js:@75 as 없앰_initSidebarEstimates_16",
+        "static/js/wdcalculator/composition.js:@76 as 없앰_loadEstimateToForm_17",
+        "static/js/wdcalculator/composition.js:@84 as 없앰_configure_18",
+        "static/js/wdcalculator/composition.js:initSidebarBootstrap as 없앰_initSidebarBootstrap_19",
+        "static/js/wdcalculator/composition.js:WdCalculatorPrimaryUiBootstrap as 없앰_WdCalculatorPrimaryUiBootstrap_20",
+        "static/js/wdcalculator/composition.js:@152 as 없앰_configure_21",
+        "static/js/wdcalculator/composition.js:@177 as 없앰_requireMethod_22",
+        "static/js/wdcalculator/composition.js:@184 as 없앰_requireFunction_23",
+        "static/js/wdcalculator/composition.js:initPrimaryUiBootstrap as 없앰_initPrimaryUiBootstrap_24",
+        "static/js/wdcalculator/composition.js:WdCalculatorCatalogButtonsBootstrap as 없앰_WdCalculatorCatalogButtonsBootstrap_25",
+        "static/js/wdcalculator/composition.js:@308 as 없앰_configure_26",
+        "static/js/wdcalculator/composition.js:@345 as 없앰_requireMethod_27",
+        "static/js/wdcalculator/composition.js:initCatalogButtonsBootstrap as 없앰_initCatalogButtonsBootstrap_28",
+        "static/js/wdcalculator/composition.js:WdCalculatorCatalogButtonsHostBootstrap as 없앰_WdCalculatorCatalogButtonsHostBootstrap_29",
+        "static/js/wdcalculator/composition.js:@411 as 없앰_configure_30",
+        "static/js/wdcalculator/composition.js:@451 as 없앰_requireMethod_31",
+        "static/js/wdcalculator/composition.js:initCatalogButtonsHostBootstrap as 없앰_initCatalogButtonsHostBootstrap_32",
+        "static/js/wdcalculator/composition.js:WdCalculatorCouponSearchRenderBootstrap as 없앰_WdCalculatorCouponSearchRenderBootstrap_33",
+        "static/js/wdcalculator/composition.js:@512 as 없앰_getProducts_34",
+        "static/js/wdcalculator/composition.js:@516 as 없앰_configure_35",
+        "static/js/wdcalculator/composition.js:@562 as 없앰_requireMethod_36",
+        "static/js/wdcalculator/composition.js:initCouponSearchRenderBootstrap as 없앰_initCouponSearchRenderBootstrap_37",
+        "static/js/wdcalculator/composition.js:WdCalculatorCouponSearchRenderHostBootstrap as 없앰_WdCalculatorCouponSearchRenderHostBootstrap_38",
+        "static/js/wdcalculator/composition.js:@636 as 없앰_configure_39",
+        "static/js/wdcalculator/composition.js:@685 as 없앰_requireMethod_40",
+        "static/js/wdcalculator/composition.js:initCouponSearchRenderHostBootstrap as 없앰_initCouponSearchRenderHostBootstrap_41",
+        "static/js/wdcalculator/composition.js:WdCalculatorLateBootstrap as 없앰_WdCalculatorLateBootstrap_42",
+        "static/js/wdcalculator/composition.js:@738 as 없앰_initSidebarEstimates_43",
+        "static/js/wdcalculator/composition.js:@739 as 없앰_loadEstimateToForm_44",
+        "static/js/wdcalculator/composition.js:formatNumber@740 as 없앰_formatNumber_45",
+        "static/js/wdcalculator/composition.js:setEstimates@743 as 없앰_setEstimates_46",
+        "static/js/wdcalculator/composition.js:resetInputFormKeepCustomerName@744 as 없앰_resetInputFormKeepCustomerName_47",
+        "static/js/wdcalculator/composition.js:resetInputFormToNewEstimate@745 as 없앰_resetInputFormToNewEstimate_48",
+        "static/js/wdcalculator/composition.js:renderEstimatesList@746 as 없앰_renderEstimatesList_49",
+        "static/js/wdcalculator/composition.js:@747 as 없앰_getProducts_50",
+        "static/js/wdcalculator/composition.js:@757 as 없앰_configure_51",
+        "static/js/wdcalculator/composition.js:initLateBootstrap as 없앰_initLateBootstrap_52",
+        "static/js/wdcalculator/composition.js:WdCalculatorStartupInit as 없앰_WdCalculatorStartupInit_53",
+        "static/js/wdcalculator/composition.js:categories@866 as 없앰_categories_54",
+        "static/js/wdcalculator/composition.js:consoleRef@867 as 없앰_consoleRef_55",
+        "static/js/wdcalculator/composition.js:bindProductSelect@868 as 없앰_bindProductSelect_56",
+        "static/js/wdcalculator/composition.js:initBaseComponentsLiveInteractions@869 as 없앰_initBaseComponentsLiveInteractions_57",
+        "static/js/wdcalculator/composition.js:initAddOptionButton@870 as 없앰_initAddOptionButton_58",
+        "static/js/wdcalculator/composition.js:initCalculateButton@871 as 없앰_initCalculateButton_59",
+        "static/js/wdcalculator/composition.js:initSearchResultsLoadBridge@872 as 없앰_initSearchResultsLoadBridge_60",
+        "static/js/wdcalculator/composition.js:bindOrderMatchButtons@873 as 없앰_bindOrderMatchButtons_61",
+        "static/js/wdcalculator/composition.js:initCouponShippingWiring@874 as 없앰_initCouponShippingWiring_62",
+        "static/js/wdcalculator/composition.js:@876 as 없앰_configure_63",
+        "static/js/wdcalculator/composition.js:warnIfCategoriesEmpty as 없앰_warnIfCategoriesEmpty_64",
+        "static/js/wdcalculator/composition.js:initStartupInteractions as startCalculator",
+        "static/js/wdcalculator/composition.js:WdCalculatorTerminalInit as 없앰_WdCalculatorTerminalInit_66",
+        "static/js/wdcalculator/composition.js:loadProducts@940 as 없앰_loadProducts_67",
+        "static/js/wdcalculator/composition.js:ensureBaseComponentsUI@941 as 없앰_ensureBaseComponentsUI_68",
+        "static/js/wdcalculator/composition.js:@943 as 없앰_configure_69",
+        "static/js/wdcalculator/composition.js:loadInitialProducts as 없앰_loadInitialProducts_70",
+        "static/js/wdcalculator/composition.js:renderInitialBaseComponentsUi@957 as 없앰_renderInitialBaseComponentsUi_71",
+        "static/js/wdcalculator/composition.js:WdCalculatorTotalsStartupTerminalBootstrap as 없앰_WdCalculatorTotalsStartupTerminalBootstrap_72",
+        "static/js/wdcalculator/composition.js:@1000 as 없앰_configure_73",
+        "static/js/wdcalculator/composition.js:@1076 as 없앰_requireMethod_74",
+        "static/js/wdcalculator/composition.js:initTotalsStartupTerminalBootstrap as 없앰_initTotalsStartupTerminalBootstrap_75",
+        "static/js/wdcalculator/composition.js:WdCalculatorTotalsStartupTerminalHostBootstrap as 없앰_WdCalculatorTotalsStartupTerminalHostBootstrap_76",
+        "static/js/wdcalculator/composition.js:@1175 as 없앰_configure_77",
+        "static/js/wdcalculator/composition.js:@1254 as 없앰_requireMethod_78",
+        "static/js/wdcalculator/composition.js:initTotalsStartupTerminalHostBootstrap as 없앰_initTotalsStartupTerminalHostBootstrap_79",
+        "static/js/wdcalculator/composition.js:WdCalculatorNotesUiBootstrap as 없앰_WdCalculatorNotesUiBootstrap_80",
+        "static/js/wdcalculator/composition.js:@1316 as 없앰_configure_81",
+        "static/js/wdcalculator/composition.js:@1323 as 없앰_requireMethod_82",
+        "static/js/wdcalculator/composition.js:initNotesUiBootstrap as 없앰_initNotesUiBootstrap_83",
+        "static/js/wdcalculator/composition.js:WdCalculatorNotesUiHostBootstrap as 없앰_WdCalculatorNotesUiHostBootstrap_84",
+        "static/js/wdcalculator/composition.js:@1355 as 없앰_configure_85",
+        "static/js/wdcalculator/composition.js:@1365 as 없앰_requireMethod_86",
+        "static/js/wdcalculator/composition.js:initNotesUiHostBootstrap as 없앰_initNotesUiHostBootstrap_87",
+        "static/js/wdcalculator/composition.js:WdCalculatorPostMutationUiBootstrap as 없앰_WdCalculatorPostMutationUiBootstrap_88",
+        "static/js/wdcalculator/composition.js:@1419 as 없앰_configure_89",
+        "static/js/wdcalculator/composition.js:@1471 as 없앰_requireMethod_90",
+        "static/js/wdcalculator/composition.js:@1478 as 없앰_requireFunction_91",
+        "static/js/wdcalculator/composition.js:initPostMutationUiBootstrap as 없앰_initPostMutationUiBootstrap_92",
+        "static/js/wdcalculator/composition.js:WdCalculatorPostMutationUiHostBootstrap as 없앰_WdCalculatorPostMutationUiHostBootstrap_93",
+        "static/js/wdcalculator/composition.js:@1554 as 없앰_configure_94",
+        "static/js/wdcalculator/composition.js:@1609 as 없앰_requireMethod_95",
+        "static/js/wdcalculator/composition.js:initPostMutationUiHostBootstrap as 없앰_initPostMutationUiHostBootstrap_96",
+        "static/js/wdcalculator/composition.js:WdCalculatorLoadingDatabaseBootstrap as 없앰_WdCalculatorLoadingDatabaseBootstrap_97",
+        "static/js/wdcalculator/composition.js:@1667 as 없앰_configure_98",
+        "static/js/wdcalculator/composition.js:@1688 as 없앰_requireMethod_99",
+        "static/js/wdcalculator/composition.js:initLoadingDatabaseBootstrap as 없앰_initLoadingDatabaseBootstrap_100",
+        "static/js/wdcalculator/composition.js:WdCalculatorLoadingDatabaseHostBootstrap as 없앰_WdCalculatorLoadingDatabaseHostBootstrap_101",
+        "static/js/wdcalculator/composition.js:@1733 as 없앰_configure_102",
+        "static/js/wdcalculator/composition.js:@1757 as 없앰_requireMethod_103",
+        "static/js/wdcalculator/composition.js:initLoadingDatabaseHostBootstrap as 없앰_initLoadingDatabaseHostBootstrap_104",
+        "static/js/wdcalculator/composition.js:WdCalculatorProductsEditingBootstrap as 없앰_WdCalculatorProductsEditingBootstrap_105",
+        "static/js/wdcalculator/composition.js:normalizeInitialProducts as 없앰_normalizeInitialProducts_106",
+        "static/js/wdcalculator/composition.js:@1806 as 없앰_configure_107",
+        "static/js/wdcalculator/composition.js:@1822 as 없앰_requireMethod_108",
+        "static/js/wdcalculator/composition.js:initProductsEditingBootstrap as 없앰_initProductsEditingBootstrap_109",
+        "static/js/wdcalculator/composition.js:WdCalculatorProductsEditingHostBootstrap as 없앰_WdCalculatorProductsEditingHostBootstrap_110",
+        "static/js/wdcalculator/composition.js:@1867 as 없앰_configure_111",
+        "static/js/wdcalculator/composition.js:@1886 as 없앰_requireMethod_112",
+        "static/js/wdcalculator/composition.js:initProductsEditingHostBootstrap as 없앰_initProductsEditingHostBootstrap_113",
+        "static/js/wdcalculator/composition.js:WdCalculatorEstimatesEarlyBootstrap as 없앰_WdCalculatorEstimatesEarlyBootstrap_114",
+        "static/js/wdcalculator/composition.js:@1933 as 없앰_requestLayoutSync_115",
+        "static/js/wdcalculator/composition.js:normalizeInitialEstimates as 없앰_normalizeInitialEstimates_116",
+        "static/js/wdcalculator/composition.js:@1939 as 없앰_configure_117",
+        "static/js/wdcalculator/composition.js:@1967 as 없앰_requireMethod_118",
+        "static/js/wdcalculator/composition.js:resolveGetEstimates as 없앰_resolveGetEstimates_119",
+        "static/js/wdcalculator/composition.js:initEstimatesEarlyBootstrap as 없앰_initEstimatesEarlyBootstrap_120",
+        "static/js/wdcalculator/composition.js:WdCalculatorEstimatesEarlyHostBootstrap as 없앰_WdCalculatorEstimatesEarlyHostBootstrap_121",
+        "static/js/wdcalculator/composition.js:@2037 as 없앰_configure_122",
+        "static/js/wdcalculator/composition.js:@2068 as 없앰_requireMethod_123",
+        "static/js/wdcalculator/composition.js:initEstimatesEarlyHostBootstrap as 없앰_initEstimatesEarlyHostBootstrap_124"
       ]
     }
   }

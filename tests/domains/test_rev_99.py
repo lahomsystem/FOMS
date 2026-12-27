@@ -71,7 +71,9 @@ _H = "a" * 64  # sha256-hex placeholder for scope/request hashes
 #: ``foms/areas/production_steps/service/rework.py`` 로 떼어 내면서 드러났다. 버전을 올리게 고치면 하나 뺀다.
 #: 2026-12-25: 주문 구역의 사본 열둘을 더해 48 → 60. 아홉은 옛 자리도 EXTERNAL 이고, 셋(초안 자동 저장 ·
 #: 칸 하나 고치기 · 입금 확인)은 옛 파일이 통째로 명단에 올라 가려져 있던 자리다. 옛 파일을 지울 때 도로 뺀다.
-_EXTERNAL_BASELINE = 60
+#: 2026-12-27: 견적 계산기 구역을 새 폴더로 옮긴 사본 한 자리(foms/areas/estimate/service/order_link.py)를 더해 60 → 61. 이은 견적을
+#: 끊을 때 주문 문서의 견적 번호를 지우는 옛 자리와 같은 동작이고, 옛 파일을 지울 때 도로 뺀다.
+_EXTERNAL_BASELINE = 61
 
 
 def _load_scanner():

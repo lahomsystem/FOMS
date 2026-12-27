@@ -23,7 +23,7 @@
         "foms/api/wdcalculator/blueprint.py:_build_estimate_multi_field_filter"
       ]
     },
-    "foms/areas/estimate/queries/order_link.py": {
+    "foms/areas/estimate/service/order_link.py": {
       "about": "주문 문서에 적힌 견적 번호를 지운다.",
       "from": [
         "foms/api/wdcalculator/blueprint.py:_clear_wdc_estimate_meta_link"
