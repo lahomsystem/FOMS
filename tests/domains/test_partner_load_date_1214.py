@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.channel_measure_message import build_measure_push_text, slice_for_channel_push
+from tests.support.channel_push_paths import build_measure_push_text, slice_for_channel_push
 from foms.services.orders.construction_type import partner_load_date
 from models import Order
 from tests.support.audit_gap_orders import create_order as _create_order

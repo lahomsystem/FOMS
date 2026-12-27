@@ -15,7 +15,7 @@ import itertools
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.api.channel.channel_integration as channel_api
+from tests.support.channel_push_paths import patch_target as push_patch_target
 from tests.support.alimtalk_paths import patch_target
 import foms.services.order_draft_attachments as draft_attachments
 from db import db_session
@@ -133,7 +133,7 @@ def senders(monkeypatch):
                         lambda order_id, **k: calls["alimtalk"].append(order_id) or {"sent": True, "error": None})
     monkeypatch.setattr(*patch_target("route_confirm_channel"),
                         lambda order_id: calls["confirm"].append(order_id) or {"error": "too_early", "checked": False})
-    monkeypatch.setattr(channel_api, "run_manual_push",
+    monkeypatch.setattr(*push_patch_target("run_manual_push_route"),
                         lambda db, payload, actor, **k: calls["push"].append(dict(payload)) or ({"success": True}, 200))
     return calls
 

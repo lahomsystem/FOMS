@@ -15,7 +15,7 @@ from foms.api import erp_orders_structured, share
 from foms.areas.as_board.routes.page import brand_marks
 from foms.core import company
 from foms.platform import new_areas
-from foms.services import channel_as_message, channel_measure_message, kakao_alimtalk, order_draft_blank
+from foms.services import channel_as_message, kakao_alimtalk, order_draft_blank
 from foms.services.brain import display as brain_display
 from foms.services.cs_agent import (
     brain_prompt,
@@ -30,6 +30,7 @@ from foms.services.cs_agent import (
 from foms.services.integrations.naver_commerce import constants as naver_constants
 from foms.services.orders import estimate_defaults, initial_workflow_stage
 from tests.support.as_board_paths import source as as_source
+from tests.support.channel_push_paths import measure_message
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -109,7 +110,7 @@ def test_ai_brand_is_one_of_the_brands_and_matches_the_old_names():
     order_draft_blank._DEFAULT_ORDERER,
     kakao_alimtalk._DEFAULT_ORDERER,
     channel_as_message._DEFAULT_ORDERER,
-    channel_measure_message._DEFAULT_ORDERER,
+    measure_message._DEFAULT_ORDERER,
 ], ids=["naver", "draft", "alimtalk", "as_message", "measure_message"])
 def test_default_orderer_matches_the_old_constants(old_name):
     assert company.current_company().default_orderer == old_name

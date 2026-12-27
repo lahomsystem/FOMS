@@ -19,7 +19,7 @@ import io
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.channel.channel_integration as channel_integration
+from tests.support.channel_push_paths import _record_push_metadata, patch_push
 from db import db_session
 from models import (
     DomainSideEffectOutbox,
@@ -117,10 +117,10 @@ def test_push_manual_records_version_receipt_event_and_outbox(client, app, monke
     """수동 push 성공 → mutation_version++ · receipt 1 · OrderEvent 1 · outbox 1 · metadata 정확."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-1")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
-    monkeypatch.setattr(
-        channel_integration, "dispatch_order_event", _fake_dispatch_factory("msg-m-1")
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
+    patch_push(
+        monkeypatch, "dispatch_order_event", _fake_dispatch_factory("msg-m-1")
     )
 
     oid = _make_order()
@@ -172,10 +172,10 @@ def test_push_estimate_records_version_receipt_event_and_outbox(client, app, mon
     """견적서 push 성공 → 별도 이력 키 + version++ · receipt 1 · OrderEvent 1 · outbox 1."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_ESTIMATE", "group-estimate")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeEstimateStorage())
-    monkeypatch.setattr(
-        channel_integration, "dispatch_order_event", _fake_dispatch_factory("msg-est-1")
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeEstimateStorage())
+    patch_push(
+        monkeypatch, "dispatch_order_event", _fake_dispatch_factory("msg-est-1")
     )
 
     oid = _make_order()
@@ -230,7 +230,7 @@ def test_recording_retry_same_send_dedupes_to_one(app, history_key, push_kind, g
 
     def _record():
         order = db_session.query(Order).filter_by(id=oid).first()
-        return channel_integration._record_push_metadata(
+        return _record_push_metadata(
             db_session,
             order=order,
             history_key=history_key,
@@ -273,12 +273,12 @@ def test_transport_provider_contract_unchanged(client, app, monkeypatch):
     """dispatch_order_event 전송 계약(event_type='manual', raise_on_error=True) 무변경 + 단일 호출."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-1")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
 
     captured, counter = {}, []
-    monkeypatch.setattr(
-        channel_integration,
+    patch_push(
+        monkeypatch,
         "dispatch_order_event",
         _fake_dispatch_factory("msg-x", captured=captured, counter=counter),
     )
@@ -309,19 +309,19 @@ def test_genuine_resend_creates_distinct_event_and_appends_change_log(client, ap
     """별개 send(다른 message_id, is_resend)는 event 2개 · change_log 누적 — 과도 dedupe 아님."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-1")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
 
     oid = _make_order()
 
-    monkeypatch.setattr(
-        channel_integration, "dispatch_order_event", _fake_dispatch_factory("msg-A")
+    patch_push(
+        monkeypatch, "dispatch_order_event", _fake_dispatch_factory("msg-A")
     )
     r1 = client.post("/api/channel/push-manual", json={"order_id": oid, "text": "1차"})
     assert r1.status_code == 200, r1.get_data(as_text=True)
 
-    monkeypatch.setattr(
-        channel_integration, "dispatch_order_event", _fake_dispatch_factory("msg-B")
+    patch_push(
+        monkeypatch, "dispatch_order_event", _fake_dispatch_factory("msg-B")
     )
     r2 = client.post(
         "/api/channel/push-manual",

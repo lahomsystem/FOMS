@@ -73,7 +73,7 @@ def test_unedited_reintake_same_legacy_text_stays_round_one(client):
 def test_as_push_text_uses_edited_reception():
     from types import SimpleNamespace
 
-    from foms.services.channel_as_message import build_as_push_text
+    from tests.support.channel_push_paths import build_as_push_text
 
     sd = {
         "as_lifecycle": {"current_cycle_id": "c1", "cycles": [

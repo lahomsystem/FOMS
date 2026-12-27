@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from foms.services.channel_as_push_cycle import compose_as_push, judge_as_push
+from tests.support.channel_push_paths import compose_as_push, judge_as_push
 
 C1 = {"cycle_id": "c1", "opened_at": "2026-09-01T00:00:00", "transitions": []}
 C2 = {"cycle_id": "c2", "opened_at": "2026-11-10T00:00:00", "transitions": []}

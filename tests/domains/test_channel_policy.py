@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import foms.services.channel_policy as channel_policy
+from tests.support.channel_push_paths import policy as channel_policy
 
 
 def test_apply_attachment_policy_caps_to_twenty_items() -> None:

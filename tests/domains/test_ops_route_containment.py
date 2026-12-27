@@ -63,10 +63,10 @@ def test_channel_health_public_metric_differential_zero(client, monkeypatch) -> 
     monkeypatch.setenv("FOMS_BASE_URL", "https://example.com")
     monkeypatch.setenv("CHANNEL_PUSH_ENABLED", "true")
     monkeypatch.setenv("CHANNEL_APP_SECRET", "s" * 40)
-    import foms.api.channel.channel_integration as ci
+    from tests.support.channel_push_paths import patch_push
 
-    monkeypatch.setattr(
-        ci, "get_rq_runtime_status", lambda: {"state": "reachable", "worker_count": 7}
+    patch_push(
+        monkeypatch, "get_rq_runtime_status", lambda: {"state": "reachable", "worker_count": 7}
     )
     resp = client.get("/api/channel/health")
     data = resp.get_json()

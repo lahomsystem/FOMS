@@ -9,7 +9,7 @@ DB 픽스처가 필요 없는 순수 함수 테스트다.
 """
 import copy
 
-from foms.services.channel_measure_message import build_measure_push_text
+from tests.support.channel_push_paths import build_measure_push_text
 
 # 마법사 초안 sd(= _draft_payload_to_structured 결과)와 같은 모양의 대표 표본.
 _SINGLE_SD = {

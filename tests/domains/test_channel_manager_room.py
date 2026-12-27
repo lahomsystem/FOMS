@@ -13,8 +13,9 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.channel_manager_room import (
+from tests.support.channel_push_paths import (
     normalize_channel_group_id,
+    patch_target,
     resolve_manager_room,
 )
 
@@ -73,7 +74,7 @@ def test_normalize_accepts_number_and_room_url(raw, expected) -> None:
 def test_normalize_rejects_retired_group(monkeypatch) -> None:
     """폐기된 그룹은 등록 단계에서 막는다 — 보낼 때 터지면 늦다."""
     monkeypatch.setattr(
-        "foms.services.channel_manager_room.is_retired_channel_group_id",
+        *patch_target("is_retired_channel_group_id"),
         lambda gid: str(gid) == "111111",
     )
     with pytest.raises(ValueError):

@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-import foms.api.channel.channel_integration as channel_integration
+from tests.support.channel_push_paths import patch_push
 from tests.contracts.wdcalculator._node_runner import run_wdcalculator_node_check
 from tests.domains.test_channel_writer import (
     _fake_dispatch_factory, _FakeEstimateStorage, _FakeStorage, _fresh, _login_admin, _make_order, _png_upload,
@@ -23,9 +23,9 @@ def test_push_answers_with_the_version_before_and_after(client, monkeypatch, pat
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-1")
     monkeypatch.setenv("CHANNEL_GROUP_ESTIMATE", "group-2")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", storage)
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch_factory("msg-version"))
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", storage)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch_factory("msg-version"))
     oid = _make_order()
     before = _fresh(oid).mutation_version
     if path.endswith("estimate"):

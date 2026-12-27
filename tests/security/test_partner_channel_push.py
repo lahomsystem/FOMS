@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 import foms.api.channel.channel_integration as channel_integration
+from tests.support.channel_push_paths import patch_push
 from db import db_session
 from models import Order, OrderAttachment, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
@@ -180,7 +181,10 @@ def test_approve_still_succeeds_when_channel_push_fails(app, world, channel, mon
     assert resp.status_code == 502 and "환경변수" not in resp.get_json()["error"]
 
 
-def test_erp_order_push_also_skips_partner_draft(app, world, channel):
+def test_erp_order_push_also_skips_partner_draft(app, world, channel, monkeypatch):
+    # 이 시험만 본사 주소를 부른다. 그 주소는 채널톡 보내기 구역이라 fixture 가 끼운 가짜를 새 자리에도 끼운다.
+    for name in ("is_configured", "get_storage", "dispatch_order_event"):
+        patch_push(monkeypatch, name, getattr(channel_integration, name))
     order_id = _order(app, world)
     _attach(order_id, "partner_draft", "drawing", "draft.jpg")
     _attach(order_id, "drawing", "drawing", "final.jpg")

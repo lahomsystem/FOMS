@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-import foms.services.channel_policy as channel_policy
+from tests.support.channel_push_paths import policy as channel_policy
 from foms.platform.base_url import get_base_url
 
 _KINDS = {

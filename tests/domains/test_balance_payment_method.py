@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from foms.services.channel_measure_message import build_measure_push_text
+from tests.support.channel_push_paths import build_measure_push_text
 from foms.services.orders.balance_payment_method import (
     balance_confirmed_suffix,
     normalize_balance_method,
