@@ -6,7 +6,7 @@
 
 .wdcalculator-embedded-layout > .container-fluid {
   min-height: calc(100vh / var(--foms-ui-zoom, 1));
-  overflow: hidden;
+  overflow: hidden !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .wdcalculator-container--embedded .wdcalculator-shell {
@@ -78,7 +78,7 @@
 }
 
 .wdcalculator-container--embedded .saved-estimates-sidebar {
-  display: none;
+  display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .wdcalculator-container--embedded.is-saved-estimates-open .saved-estimates-sidebar {
@@ -86,11 +86,11 @@
   top: 1rem;
   left: 1rem;
   z-index: 1060;
-  display: flex;
+  display: flex !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   width: min(360px, calc(calc(100vw / var(--foms-ui-zoom, 1)) - 2rem));
   height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 2rem);
   max-width: calc(calc(100vw / var(--foms-ui-zoom, 1)) - 2rem);
-  margin: 0;
+  margin: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .wdcalculator-container--embedded.is-saved-estimates-open .saved-estimates-card {
@@ -109,7 +109,7 @@
 
 .wdcalculator-container--embedded:not(.is-saved-estimates-open) .wd-embedded-saved-backdrop,
 .wd-embedded-saved-backdrop[hidden] {
-  display: none;
+  display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .wdcalculator-embedded-layout .estimate-card-actions {

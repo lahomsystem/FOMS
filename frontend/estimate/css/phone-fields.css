@@ -1,18 +1,18 @@
 /* 휴대폰의 입력 칸과 고르기 서랍. */
 @media (max-width: 991.98px) {
   body.wd-calc-mobile .border-left-primary {
-    border: none;
+    border: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
     box-shadow: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
-    background: transparent;
+    background: transparent !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .border-left-primary > .card-header.header-primary {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .border-left-primary > .card-body {
-    padding: 0;
-    background: transparent;
+    padding: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    background: transparent !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .border-left-primary > .card-body > .mb-3 {
@@ -20,7 +20,7 @@
     border: 1px solid var(--foms-border-subtle);
     border-radius: var(--foms-radius-lg);
     padding: var(--foms-space-3);
-    margin-bottom: var(--foms-space-3);
+    margin-bottom: var(--foms-space-3) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .border-left-primary > .card-body > .mb-3 > .form-label:first-child {
@@ -35,11 +35,11 @@
   }
 
   body.wd-calc-mobile .base-component-row.wd-bc-enh > .card-body {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .base-component-row.wd-bc-enh.wd-open > .card-body {
-    display: block;
+    display: block !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
     border-top: 1px solid var(--foms-border-subtle);
   }
 
@@ -162,7 +162,7 @@
 
   body.wd-calc-mobile .base-component-row .btn-group .btn {
     border: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
-    border-radius: calc(var(--foms-radius-md) - 3px);
+    border-radius: calc(var(--foms-radius-md) - 3px) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile #calculateBtn,
@@ -172,7 +172,7 @@
   }
 
   body.wd-calc-mobile .final-summary-card {
-    border: none;
+    border: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
     background: var(--foms-color-brand-50) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
@@ -212,7 +212,7 @@
   }
 
   body.wd-calc-mobile .wd-seg-src {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .border-left-success .d-flex.justify-content-between.flex-wrap {
@@ -227,7 +227,7 @@
   }
 
   body.wd-calc-mobile #currentQuoteUnitPriceMeta:empty {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile #totalBasePrice {

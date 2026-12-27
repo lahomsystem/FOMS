@@ -36,12 +36,12 @@
 }
 
 #baseComponentsContainer .base-component-row .base-mode-select {
-  color: #212529;
+  color: #212529 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   background-color: #fff !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   font-size: 0.9375rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
-  line-height: 1.45;
-  height: 38px;
-  min-height: 38px;
+  line-height: 1.45 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  height: 38px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  min-height: 38px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   padding: 0.4rem 2rem 0.4rem 0.5rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   vertical-align: middle;
   box-sizing: border-box;
@@ -62,14 +62,14 @@
   min-width: 0;
 }
 
-#baseComponentsContainer .base-component-row select.base-product-select,
-#baseComponentsContainer .base-component-row select.base-manual-pricing-type {
-  color: #212529;
+#baseComponentsContainer .base-product-select,
+#baseComponentsContainer .base-manual-pricing-type {
+  color: #212529 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   background-color: #fff !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   font-size: 0.9375rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
-  line-height: 1.45;
-  height: 38px;
-  min-height: 38px;
+  line-height: 1.45 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  height: 38px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  min-height: 38px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   padding: 0.4rem 0.5rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   vertical-align: middle;
   box-sizing: border-box;

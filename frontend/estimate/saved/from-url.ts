@@ -48,6 +48,7 @@ async function openById(estimateId: string): Promise<void> {
     if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     const answer = await response.json() as Answer & { estimate?: SavedEstimate };
     if (!answer.success || !answer.estimate) {
+      console.error('견적 로드 실패:', answer);
       alert(failed + (answer.message || '알 수 없는 오류'));
       return;
     }

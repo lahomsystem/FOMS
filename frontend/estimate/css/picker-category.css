@@ -1,17 +1,17 @@
 /* 분류를 먼저 고르는 창. 큰 화면은 펼침 목록, 휴대폰은 아래 서랍. */
 select.wd-cat-src {
-  position: absolute;
+  position: absolute !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   width: 1px !important; /* noqa: FOMS1 — 이 줄 모양이 어떤 것보다 세야 원래 선택 칸이 감춰진다 */
-  height: 1px;
+  height: 1px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   padding: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
-  margin: -1px;
+  margin: -1px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   border: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-  white-space: nowrap;
+  overflow: hidden !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  opacity: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  pointer-events: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  white-space: nowrap !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .wd-cat-trigger {
@@ -233,11 +233,11 @@ select.wd-cat-src {
   }
 
   .wd-cat-panel--sheet {
-    left: 0;
-    right: 0;
+    left: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    right: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
     bottom: 0;
-    top: auto;
-    width: auto;
+    top: auto !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    width: auto !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
     max-height: calc(80vh / var(--foms-ui-zoom, 1));
     border-radius: 16px 16px 0 0;
   }

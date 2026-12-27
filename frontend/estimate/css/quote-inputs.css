@@ -18,7 +18,7 @@
 }
 
 .estimate-card {
-  background-color: rgba(13, 202, 240, 0.03);
+  background-color: rgba(13, 202, 240, 0.03) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   border-left: 3px solid #0dcaf0;
 }
 
@@ -33,49 +33,49 @@
 .additional-option-item select.form-select-sm,
 .additional-option-item input.form-control-sm,
 .additional-option-item button.btn-sm {
-  height: 38px;
-  min-height: 38px;
-  max-height: 38px;
+  height: 38px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  min-height: 38px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  max-height: 38px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   padding: 0.375rem 0.5rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   font-size: 0.95rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
-  line-height: 1.25;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  vertical-align: middle;
+  line-height: 1.25 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  box-sizing: border-box !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  display: inline-flex !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  align-items: center !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  justify-content: flex-start !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  vertical-align: middle !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .additional-option-item [data-toggle-direct-input] {
-  margin: 0;
+  margin: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .additional-option-item .remove-option-btn {
-  justify-content: center;
-  white-space: nowrap;
+  justify-content: center !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  white-space: nowrap !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .additional-option-item .row {
-  align-items: center;
+  align-items: center !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   margin-left: 0;
   margin-right: 0;
 }
 
 .additional-option-item .d-flex.gap-2 {
-  align-items: center;
-  margin-top: 0;
-  margin-bottom: 0;
+  align-items: center !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  margin-top: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  margin-bottom: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .additional-option-item .option-name-input {
-  height: 38px;
-  min-height: 38px;
-  max-height: 38px;
-  padding: 0.375rem 0.5rem;
-  font-size: 0.95rem;
-  line-height: 1.25;
-  box-sizing: border-box;
-  vertical-align: middle;
+  height: 38px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  min-height: 38px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  max-height: 38px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  padding: 0.375rem 0.5rem !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  font-size: 0.95rem !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  line-height: 1.25 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  box-sizing: border-box !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  vertical-align: middle !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .additional-option-item .form-label.small {
@@ -86,13 +86,13 @@
 }
 
 .additional-option-item .price-col {
-  flex: 0 0 20%;
-  max-width: 20%;
+  flex: 0 0 20% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  max-width: 20% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .additional-option-item .quantity-col {
-  flex: 0 0 13%;
-  max-width: 13%;
+  flex: 0 0 13% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  max-width: 13% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .price-display {
@@ -102,44 +102,44 @@
 }
 
 .final-price-display {
-  font-size: 2.4rem;
-  font-weight: 900;
-  color: #0d6efd;
-  line-height: 1.1;
-  letter-spacing: -0.5px;
+  font-size: 2.4rem !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  font-weight: 900 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  color: #0d6efd !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  line-height: 1.1 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  letter-spacing: -0.5px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .coupon-discount {
-  color: #dc3545;
-  font-weight: 700;
-  font-size: 0.95rem;
+  color: #dc3545 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  font-weight: 700 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  font-size: 0.95rem !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .final-summary-card h6 {
-  font-weight: 800;
-  font-size: 1.1rem;
+  font-weight: 800 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  font-size: 1.1rem !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .final-summary-card .final-price-display {
-  font-size: 2.6rem;
-  font-weight: 900;
-  color: #0d6efd;
+  font-size: 2.6rem !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  font-weight: 900 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  color: #0d6efd !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .final-summary-card small {
   display: block;
   margin-top: 6px;
-  font-size: 0.9rem;
+  font-size: 0.9rem !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 #finalPrice,
 #totalAllFinalPrice {
-  font-size: 2.4rem;
-  font-weight: 900;
-  color: #0d6efd;
+  font-size: 2.4rem !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  font-weight: 900 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  color: #0d6efd !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 #couponInfo,
 #totalAllCouponInfo {
-  font-size: 0.95rem;
+  font-size: 0.95rem !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }

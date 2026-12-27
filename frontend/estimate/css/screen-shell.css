@@ -6,7 +6,7 @@
 body > .container-fluid,
 body > .container-fluid > .container-fluid,
 .wdcalculator-container {
-  overflow: visible;
+  overflow: visible !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 @media (min-width: 992px) {
@@ -23,7 +23,7 @@ body > .container-fluid > .container-fluid,
   .saved-estimates-sidebar,
   .wdcalculator-main-column {
     height: 100%;
-    margin-bottom: 0;
+    margin-bottom: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   .saved-estimates-sidebar {

@@ -65,22 +65,22 @@
   }
 
   body.wd-calc-mobile .wdcalculator-shell {
-    display: block;
-    margin: 0;
+    display: block !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    margin: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .wdcalculator-main-column {
-    width: 100%;
-    max-width: 100%;
-    flex: 0 0 100%;
-    padding: 0;
+    width: 100% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    max-width: 100% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    flex: 0 0 100% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    padding: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .wdcalculator-main-scroll {
-    height: auto;
-    min-height: 0;
-    max-height: none;
-    overflow: visible;
+    height: auto !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    min-height: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    max-height: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    overflow: visible !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .wdcalculator-main-column .row {
@@ -88,11 +88,11 @@
   }
 
   body.wd-calc-mobile .wdcalculator-main-column .row > [class*="col-"] {
-    width: 100%;
-    max-width: 100%;
-    flex: 0 0 100%;
-    padding: 0;
-    margin-bottom: var(--foms-space-3);
+    width: 100% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    max-width: 100% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    flex: 0 0 100% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    padding: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    margin-bottom: var(--foms-space-3) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .wdcalculator-main-scroll > .d-flex.justify-content-between.align-items-center {
@@ -101,7 +101,7 @@
 
   body.wd-calc-mobile .card {
     border: 1px solid var(--foms-border-subtle) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
-    border-radius: var(--foms-radius-lg);
+    border-radius: var(--foms-radius-lg) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
     box-shadow: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     border-left-width: 1px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     margin-bottom: var(--foms-space-3);
@@ -111,12 +111,12 @@
     background: var(--foms-surface-base) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     color: var(--foms-text-primary) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     border-bottom: 1px solid var(--foms-border-subtle) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
-    padding: var(--foms-space-3);
+    padding: var(--foms-space-3) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .card-header h5,
   body.wd-calc-mobile .card-header h6 {
-    font-size: var(--foms-font-size-base);
+    font-size: var(--foms-font-size-base) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
     font-weight: var(--foms-font-weight-semibold) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
@@ -127,9 +127,9 @@
   body.wd-calc-mobile .form-control,
   body.wd-calc-mobile .form-select {
     min-height: 44px;
-    font-size: max(16px, var(--foms-font-size-base));
-    border-radius: var(--foms-radius-md);
-    border-color: var(--foms-border-default);
+    font-size: max(16px, var(--foms-font-size-base)) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    border-radius: var(--foms-radius-md) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    border-color: var(--foms-border-default) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .form-control-sm,
@@ -157,14 +157,14 @@
   }
 
   body.wd-calc-mobile .base-component-row {
-    border: 1px solid var(--foms-border-default);
-    border-radius: var(--foms-radius-md);
-    background: var(--foms-surface-base);
-    margin-bottom: var(--foms-space-2);
+    border: 1px solid var(--foms-border-default) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    border-radius: var(--foms-radius-md) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    background: var(--foms-surface-base) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    margin-bottom: var(--foms-space-2) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .base-component-row[data-mode="manual"] {
-    border-color: var(--foms-color-warning-500);
+    border-color: var(--foms-color-warning-500) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wd-calc-mobile .base-component-row .btn-group {
@@ -246,9 +246,9 @@
 
   .wd-msheet__body .saved-estimates-card {
     max-height: none !important; /* noqa: FOMS1 — 화면 코드가 style 로 넣은 값을 이겨야 한다 */
-    height: auto;
-    box-shadow: none;
-    border: none;
+    height: auto !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    box-shadow: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    border: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   .wd-msheet__body .saved-estimates-card .card-header {
@@ -256,11 +256,11 @@
   }
 
   .wd-msheet__body .saved-estimates-list .saved-estimate-item--hidden-mobile {
-    display: block;
+    display: block !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   .wd-msheet__body #savedEstimatesMoreWrap,
   .wd-msheet__body #savedEstimatesCollapseBar {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 }

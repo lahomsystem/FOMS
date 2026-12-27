@@ -20,9 +20,9 @@
   #baseComponentsContainer .base-component-row .card-body > .row > .base-details-area,
   #baseComponentsContainer .base-component-row .card-body > .row > .base-width-col,
   #baseComponentsContainer .base-component-row .card-body > .row > .col-6.col-md-1 {
-    flex: 0 0 100%;
-    width: 100%;
-    max-width: 100%;
+    flex: 0 0 100% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    width: 100% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    max-width: 100% !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   #baseComponentsContainer .base-component-row .base-mode-select,

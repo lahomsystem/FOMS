@@ -15,7 +15,7 @@
 .card-body .wd-estimate-unit-meta:not(.text-muted),
 .saved-estimate-unit-meta:not(.text-muted),
 #currentQuoteUnitPriceMeta:not(.text-muted) {
-  color: #dc3545;
+  color: #dc3545 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
 }
 
 .card-body .wd-estimate-unit-meta .wd-unit-price-chip,
@@ -29,7 +29,7 @@
   border-radius: 0.35rem;
   background: rgba(220, 53, 69, 0.1);
   border: 1px solid rgba(220, 53, 69, 0.35);
-  color: #dc3545;
+  color: #dc3545 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   white-space: nowrap;
 }
 

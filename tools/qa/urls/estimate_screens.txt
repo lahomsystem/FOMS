@@ -1,0 +1,21 @@
+# 견적 계산기에서 누르는 장면. tools/qa/fixtures/estimate.py 자료와 함께 쓴다. 저장 · 잇기 · 지우기는 누르지 않는다.
+# 크기마다 화면이 달라 그 크기에 없는 단추도 있다. 양쪽 모두 못 누르면 견주지 못한 장면이 되므로, 크기마다 다른 단추는 behave 가 누른다.
+/wdcalculator
+/wdcalculator?embedded=1
+/wdcalculator?estimate_id=1
+/wdcalculator?estimate_id=2
+/wdcalculator?estimate_id=3
+/wdcalculator?estimate_id=5
+/wdcalculator?estimate_id=6
+/wdcalculator?estimate_id=7
+/wdcalculator?estimate_id=8
+/wdcalculator?estimate_id=9
+/wdcalculator?estimate_id=10
+/wdcalculator?estimate_id=11
+/wdcalculator?estimate_id=999
+/wdcalculator?estimate_id=2&embedded=1
+/wdcalculator?order_id=1
+/wdcalculator?order_id=2&customer_name=%EA%B9%80%EC%B2%A0%EC%88%98&embedded=1
+@freelancer /wdcalculator
+@freelancer /wdcalculator?estimate_id=12
+@sales /wdcalculator

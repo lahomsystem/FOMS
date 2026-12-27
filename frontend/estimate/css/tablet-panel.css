@@ -275,7 +275,7 @@
   }
 
   body.wdc-tablet-v2 .wdc2-panel #estimatesListContainer {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
   }
 
   body.wdc-tablet-v2 .wdc2-qcards {
