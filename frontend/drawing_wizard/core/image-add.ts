@@ -69,7 +69,7 @@ export function placeImageFromKey(key: string, pos?: Point | null, cascade?: num
   if (!canSave || !key || !currentSheet()) { finishPartBatch(batch, null); return; }
   const img = new Image();
   img.onload = function () { putImage(img, key, placedSize(naturalSize(img), maxLong), pos, Math.max(0, num(cascade, 0)), batch); };
-  img.onerror = function () { toast('이미지를 불러오지 못했습니다.', undefined); finishPartBatch(batch, null); };
+  img.onerror = function () { toast('이미지를 불러오지 못했습니다.'); finishPartBatch(batch, null); };
   img.src = viewUrl(key);
 }
 
@@ -98,9 +98,9 @@ function putImage(img: HTMLImageElement, key: string, size: Size, pos: Point | n
 
 /** 올려도 되는 파일인지. 너무 크면 서버가 까닭도 없이 연결을 끊어 버려, 올리기 전에 막고 알린다. */
 function canUpload(file: File): boolean {
-  if (!currentSheet()) { toast('제품을 선택해 도면을 먼저 시작하세요.', undefined); return false; }
+  if (!currentSheet()) { toast('제품을 선택해 도면을 먼저 시작하세요.'); return false; }
   if (file.size && file.size > MAX_ASSET_BYTES) {
-    toast('이미지 용량이 너무 큽니다(최대 10MB): ' + (file.name || '이미지'), undefined);
+    toast('이미지 용량이 너무 큽니다(최대 10MB): ' + (file.name || '이미지'));
     return false;
   }
   return true;
@@ -130,7 +130,7 @@ export function addImagesFromFiles(files: ArrayLike<File> | null | undefined, ba
   const batch = images.length >= 2 ? newPartBatch(images.length) : null;
   if (batch) { partProgress(images.length, 0, true); }   // 진행 표시가 처음부터 모두 몇 장인지 알게 한다
   images.forEach(function (file, idx) { addImageFromFile(file, base || null, idx, batch); });
-  if (images.length === 0 && given.length > 0) { toast('이미지 파일만 캔버스에 추가할 수 있습니다.', undefined); }
+  if (images.length === 0 && given.length > 0) { toast('이미지 파일만 캔버스에 추가할 수 있습니다.'); }
   return images.length;
 }
 

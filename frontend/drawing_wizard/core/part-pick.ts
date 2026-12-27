@@ -107,7 +107,7 @@ function showPartLearnTip(): void {
     if (window.localStorage.getItem(PART_TIP_KEY) === '1') { return; }
     window.localStorage.setItem(PART_TIP_KEY, '1');
   } catch (e) { /* 사생활 보호 모드 따위. 이 창에서만 한 번 알린다 */ }
-  toast('고친 종류는 다음 AI 학습에 쓰여요', undefined);
+  toast('고친 종류는 다음 AI 학습에 쓰여요');
 }
 
 /** 사람이 종류를 고르거나 고친다. AI 짐작은 다시 가르칠 때 쓰려고 남긴다. */
@@ -141,7 +141,7 @@ export function setPartLabelMany(ids: string[], label: PartLabel): number {
     emitCore('labels', { ids: plan.change.slice(), by: 'user' });
     memoryLabelsChanged();
   }
-  toast(plan.text + (plan.change.length ? ' (되돌리기 Ctrl+Z)' : ''), undefined);
+  toast(plan.text + (plan.change.length ? ' (되돌리기 Ctrl+Z)' : ''));
   showPartLearnTip();
   return plan.count;
 }
@@ -178,7 +178,7 @@ export function partDigitBlocked(e: KeyboardEvent): boolean {
   e.preventDefault();
   if (partAllWarned !== partAllSig) {
     partAllWarned = partAllSig;
-    toast('전체 선택(Ctrl+A)으로는 종류를 한꺼번에 바꾸지 않아요 — 바꿀 그림만 골라 주세요 (Shift+클릭·끌어서 고르기)', undefined);
+    toast('전체 선택(Ctrl+A)으로는 종류를 한꺼번에 바꾸지 않아요 — 바꿀 그림만 골라 주세요 (Shift+클릭·끌어서 고르기)');
   }
   return true;
 }
@@ -188,12 +188,12 @@ export function confirmPartLabel(id: string): void {
   const o = findObj(id);
   if (!canSave || !o || o.type !== 'image') { return; }
   const p = o.part;
-  if (!p || p.label === PART_LABELS[PART_LABELS.length - 1]) { toast('종류를 숫자키 1~9로 골라 주세요', undefined); return; }
-  if (p.src === 'user') { toast('이미 확인한 종류예요 — 바꾸려면 숫자키 1~9', undefined); return; }
+  if (!p || p.label === PART_LABELS[PART_LABELS.length - 1]) { toast('종류를 숫자키 1~9로 골라 주세요'); return; }
+  if (p.src === 'user') { toast('이미 확인한 종류예요 — 바꾸려면 숫자키 1~9'); return; }
   recordUndo();
   o.part = sanitizePart(partWith(p, { src: 'user' }))!;
   markDirty();
   syncImageToolbar(o);
   refreshPartBadges();
-  toast('확인했어요 — 다음 학습에 씁니다', undefined);
+  toast('확인했어요 — 다음 학습에 씁니다');
 }

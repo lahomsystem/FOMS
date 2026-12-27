@@ -82,7 +82,7 @@ function arrangeBatch(batch: PartBatch): void {
   if (batch.ids.length < 2) { return; }
   const s = currentSheet();
   if (!s || s.id !== batch.sheetId) { return; }
-  if (batch.hadImages) { toast('여러 장을 올렸습니다 — 위의 [자동 배치]로 종류에 맞춰 정리할 수 있습니다.', undefined); return; }
+  if (batch.hadImages) { toast('여러 장을 올렸습니다 — 위의 [자동 배치]로 종류에 맞춰 정리할 수 있습니다.'); return; }
   autoArrangeImages(true, batch);
 }
 
@@ -183,6 +183,6 @@ function arrangeLate(batch: PartBatch): void {
   if (signature(s.objects) === ref) {
     autoArrangeImages(true, batch, batch.arranged ? '종류가 늦게 와서 다시 배치했어요 · 되돌리기 Ctrl+Z' : '');
   } else {
-    toast('종류가 늦게 왔어요 — 위의 [자동 배치]로 다시 정리할 수 있어요', undefined);
+    toast('종류가 늦게 왔어요 — 위의 [자동 배치]로 다시 정리할 수 있어요');
   }
 }

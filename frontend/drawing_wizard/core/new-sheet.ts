@@ -151,7 +151,7 @@ export function insertPresetText(text: string, bold: boolean, quiet?: boolean): 
   if (quiet) { return o; }
   selectById(o.id);
   const nodes: Record<string, AnnoNode> = nodeById;
-  startEditText(nodes[o.id], true, undefined);
+  startEditText(nodes[o.id], true);
   return o;
 }
 

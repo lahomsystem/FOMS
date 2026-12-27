@@ -71,15 +71,15 @@ export function trimSelectedImage(): void {
   }).catch(function (err: unknown) {
     done();
     console.warn('[dws] trim image', err);
-    toast('여백 자르기 오류', undefined);
+    toast('여백 자르기 오류');
   });
 }
 
 /** 여백을 자른 그림으로 바꾼다. 놓인 자리와 폭은 그대로 두고 높이만 새 비율에 맞춘다. */
 function applyTrim(id: string, r: Reply<Answer<UploadedAsset>>): void {
   const data = r.data.data;
-  if (r.status !== 200 || !r.data.success || !data) { toast(r.data.message || '여백 자르기에 실패했습니다.', undefined); return; }
-  if (!data.trimmed) { toast('잘라낼 여백이 없습니다.', undefined); return; }
+  if (r.status !== 200 || !r.data.success || !data) { toast(r.data.message || '여백 자르기에 실패했습니다.'); return; }
+  if (!data.trimmed) { toast('잘라낼 여백이 없습니다.'); return; }
   const cur = findObj(id);
   if (!cur || cur.type !== 'image') { return; }
   recordUndo();
@@ -92,6 +92,6 @@ function applyTrim(id: string, r: Reply<Answer<UploadedAsset>>): void {
   markDirty();
   rebuildAnno();
   selectById(cur.id);
-  toast('여백을 잘랐습니다.', undefined);
+  toast('여백을 잘랐습니다.');
   emitCore('trimmed', { id: cur.id });
 }

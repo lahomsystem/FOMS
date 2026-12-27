@@ -224,6 +224,7 @@ tsc·재기·clean·build 깨끗. 틀린 사본 결과만 기다린 뒤 전체 �
 by_hand 씀. 틀린 사본 71개 도는 중(/tmp/r19-w5f-wrong.txt)
 틀린 사본 끝, 놓친 것 살피는 중
 틀린 사본 다시: 9/9 잡음(남은 8곳은 결과가 같은 자리). 남음: clean_area, tsc, build, 구역 시험 전체, 보고
+끝. 보고만 남음
 
 ## w5f: 시트와 저장 상태
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -263,6 +264,7 @@ w5b 가 알린 것: `watchShift()` 를 `init` 보다 먼저 → `createKonva()` 
 - (w8b 가 넘김) `main.ts`: `import { init as initV2 } from './v2/shell'`, core 준비 뒤 `if (UI === 'v2') initV2(core);` 를 화면을 열 때 한 번만 부른다(옛 `window.FomsV2` 있으면 멈추던 막음은 새 init 에 없다). `core/core.ts` 의 `exposeCore()` 가 다는 객체를 `V2Core`(`v2/core-types.ts`) 타입으로 내놓는다.
 - (w5d 가 넘김) 시작 때 이을 것: `setPenMode` · `setPenColor` · `setPenWidth` · `setHiColor` · `setHiWidth` · `applyEditColor` · `renderPresetMenu` · `renderEditPresetMenu` · `trimSelectedImage`, 그리고 `bindCanvasDnd` 를 한 번. `image-add.ts` 의 `partUploadSeq` · `photoDragMap` 단언은 w5e 가 끝났으니 걷는다.
 - (w5e 가 넘김) `wireStatic` 에 옛 차례대로(괄호는 옛 wizard.js 줄): [자동 배치] → `autoArrangeImages(false)`(6400) · `initBomPanel()`(6401) · `els.productToggle` → `toggleProducts`(6421) · `els.panelBtn` → `toggleDrawer`(6423) · `els.productsBackdrop` → `closeDrawer`(6424) · `els.photosToggle` → `togglePhotos`(6426) · `initPartSelect()`(6570, 글쇠 듣기보다 앞. 딱지와 기억도 여기서 켜진다). `core.ts` 의 `v2SplitSheet` 는 `part-split.ts` 의 `splitForm(s)` · `linkSplit(snap, moved, made)` 를 쓰고, 남은 `window.FomsPart*` 묻기는 import 로 바꾼다. 시험 도우미 `side-kit.ts` 의 `giveBom` 은 필요 없어졌으면 지운다.
+- (w5f 가 넘김) 단추에 이을 것: `exitWizard` · `addSheet` · `restoreBackup` · `discardBackup` · `togglePending`, 전달본 지우기는 `confirmDeleteQueued(이름)` 이 참이면 `deletePending(cs.id)`. 화면을 떠날 때 묻는 조건은 `wiz.dirty && !leaving`. `ready` 사건은 듣는 곳이 없다. 창구 객체를 넘기는 줄은 `CoreNews` 에 맞지 않으니 정리한다.
 
 ## 일꾼 메모 w8a
 

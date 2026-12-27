@@ -76,7 +76,7 @@ function spreadLabel(hits: Lookalike[], label: PartLabel): void {
   markDirty();
   refreshPartBadges();
   if (wiz.selected) { const so = findObj(wiz.selected); if (so && so.type === 'image') { syncImageToolbar(so); } }
-  toast('비슷한 그림 ' + changed.length + '장도 같이 바꿨어요 — ' + label + ' · 되돌리기 Ctrl+Z', undefined);
+  toast('비슷한 그림 ' + changed.length + '장도 같이 바꿨어요 — ' + label + ' · 되돌리기 Ctrl+Z');
   // 칸이 바뀌는 일이라, v2 가 사람이 고른 것처럼 고정을 풀고 다시 놓게 한다
   emitCore('labels', { ids: changed.map(function (x) { return x.id; }), by: 'user' });
   memoryLabelsChanged();
@@ -139,6 +139,6 @@ export function applyKitchenPairs(fresh: ImageObject, img: Picture): void {
       if (wiz.selected === o.id) { syncImageToolbar(o); }
     }
   });
-  if (note) { toast(note, undefined); }
+  if (note) { toast(note); }
   refreshPartBadges();
 }

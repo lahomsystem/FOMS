@@ -65,7 +65,7 @@ function buildText(o: TextObject): AnnoNode {
     const natural = Math.max(1, Math.round(node.width()));
     if (o.w !== natural) { o.w = natural; }
   }
-  node.on('dblclick', function (e) { e.cancelBubble = true; if (canSave && !isLockedNode(node)) { startEditText(node, false, undefined); } });
+  node.on('dblclick', function (e) { e.cancelBubble = true; if (canSave && !isLockedNode(node)) { startEditText(node, false); } });
   return node;
 }
 
@@ -99,7 +99,7 @@ function buildRichText(o: TextObject, runs: TextRun[]): AnnoNode {
   group.setAttr('richWidth', Math.round(groupWidth));
   if (o.w !== Math.round(groupWidth)) { o.w = Math.round(groupWidth); }   // 글자 상자의 폭도 그린 폭으로 맞춘다. 자재표의 간격이 이 폭을 쓴다
   tagNode(group, o);
-  group.on('dblclick', function (e) { e.cancelBubble = true; if (canSave && !isLockedNode(group)) { startEditText(group, false, undefined); } });
+  group.on('dblclick', function (e) { e.cancelBubble = true; if (canSave && !isLockedNode(group)) { startEditText(group, false); } });
   return group;
 }
 

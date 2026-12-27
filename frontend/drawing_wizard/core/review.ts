@@ -20,7 +20,7 @@ import type { Sheet } from './types';
     저장된 값으로 잰다. 돌린 그림은 저장된 값만으로 테두리를 알 수 없어 재지 않는다. */
 function reviewCtx(live: boolean): ReviewContext {
   return { unsure: PART_LABELS[PART_LABELS.length - 1], border: PART_BORDER, minText: 8, bom: { parseBom, compare },
-    textOf: function (o) { return partTextOf(o, undefined); },
+    textOf: function (o) { return partTextOf(o); },
     rectOf: function (o) {
       if (live) { return partObjRect(o); }
       return normalizeRotation(o.rotation) ? null : { x: o.x, y: o.y, w: o.w, h: o.h };

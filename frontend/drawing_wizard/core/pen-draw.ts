@@ -61,7 +61,7 @@ function commitPenObject(points: number[]): PenObject | null {
   if (!cs) { return null; }
   const pts = normalizePenPoints(points);
   if (pts.length < 4) { return null; }
-  if (cs.objects.length >= 200) { toast('한 시트의 객체가 200개를 넘어 더 그릴 수 없습니다.', undefined); return null; }
+  if (cs.objects.length >= 200) { toast('한 시트의 객체가 200개를 넘어 더 그릴 수 없습니다.'); return null; }
   const o: PenObject = { id: rid('o-'), type: 'pen', points: pts, ...penStroke(), rotation: 0 };
   if (penMode === 'hi') { o.opacity = HI_OPACITY; }
   cs.objects.push(o);

@@ -141,12 +141,12 @@ export function autoArrangeImages(fromUpload: boolean, batch?: PartBatch | null,
   if (!canSave || !s) { return; }
   const plan = partArrangePlan(s);
   if (plan.items.length) { arrangeOrAsk(s, plan, batch, lateMsg); }
-  else if (!fromUpload) { toast('배치할 그림이 없습니다.', undefined); }
+  else if (!fromUpload) { toast('배치할 그림이 없습니다.'); }
 }
 
 function arrangeOrAsk(s: Sheet, plan: ArrangePlan, batch: PartBatch | null | undefined, lateMsg: string | undefined): void {
   const res = arrange(plan.items, plan.area, plan.obstacles, { reserve: plan.reserve });
-  if (!res.placed.length) { toast('그림을 놓을 빈자리가 없습니다 — 글자나 도형을 옮겨 자리를 만들어 주세요.', undefined); return; }
+  if (!res.placed.length) { toast('그림을 놓을 빈자리가 없습니다 — 글자나 도형을 옮겨 자리를 만들어 주세요.'); return; }
   if (res.crowded) { waitOrAsk(s, res, batch, plan); return; }
   applyPartArrangement(s, res, batch, lateMsg || partArrangedText(batch), plan);
 }
@@ -155,7 +155,7 @@ function arrangeOrAsk(s: Sheet, plan: ArrangePlan, batch: PartBatch | null | und
 function waitOrAsk(s: Sheet, res: Arranged, batch: PartBatch | null | undefined, plan: ArrangePlan): void {
   if (batch && batch.late > 0) {
     batch.waiting = signature(s.objects);
-    toast('그림 종류를 아직 알아보는 중이에요 — 다 알아보면 배치할게요', undefined);
+    toast('그림 종류를 아직 알아보는 중이에요 — 다 알아보면 배치할게요');
     return;
   }
   askCrowdedArrange(s, res, batch, plan);
@@ -172,7 +172,7 @@ function askCrowdedArrange(s: Sheet, res: Arranged, batch: PartBatch | null | un
   ask({ title: isPhoto ? '그림이 많아 사진이 작아져요' : '그림이 많아 글자가 작아져요', lines: lines, buttons: buttons }).then(function (choice) {
     if (currentSheet() !== s) { return; }
     if (choice === 'split') { splitPartSheets(s, batch); return; }
-    if (choice !== 'keep') { toast('겹친 채 두었어요 — 위의 [자동 배치]로 언제든 다시 정리할 수 있어요', undefined); return; }
+    if (choice !== 'keep') { toast('겹친 채 두었어요 — 위의 [자동 배치]로 언제든 다시 정리할 수 있어요'); return; }
     const again = partArrangePlan(s);   // 묻는 사이 늦게 온 이름까지 넣어 다시 계산한다
     const r2 = arrange(again.items, again.area, again.obstacles, { reserve: again.reserve });
     if (r2.placed.length) { applyPartArrangement(s, r2, batch, keptText(r2), again); }
@@ -189,7 +189,7 @@ function applyPartArrangement(s: Sheet, res: Arranged, batch: PartBatch | null |
   rebuildAnno();
   refresh();
   const out = selectOutside(plan);
-  toast(msg + skippedNote(plan.skipped, out) + guessNote(guessedLabels(res.guess, findObj)), undefined);
+  toast(msg + skippedNote(plan.skipped, out) + guessNote(guessedLabels(res.guess, findObj)));
 }
 
 /** 그대로 둔 그림 가운데 테두리 밖에 있는 것을 고르고 그 수를 준다. */

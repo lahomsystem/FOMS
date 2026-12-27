@@ -73,16 +73,16 @@ export function syncProductActive(): void {
 /** 고른 제품의 시트로 간다. 없으면 그 제품의 기본값을 받아 새로 만든다. */
 function onProductClick(idx: number): void {
   closeDrawer();
-  if (!canSave) { toast(VIEW_ONLY, undefined); return; }
+  if (!canSave) { toast(VIEW_ONLY); return; }
   const cs = currentSheet();
   if (cs && cs.product_index === idx) { return; }
   const at = wiz.state.sheets.findIndex(function (s) { return s.product_index === idx; });
   if (at >= 0) { switchSheet(at); return; }
-  if (wiz.state.sheets.length >= 10) { toast('시트는 최대 10장까지 만들 수 있습니다.', undefined); return; }
+  if (wiz.state.sheets.length >= 10) { toast('시트는 최대 10장까지 만들 수 있습니다.'); return; }
   const prod = products[idx], name = String((prod && prod.name) || ('제품 ' + (idx + 1))).slice(0, 50);
   jsonFetch(API_BASE + '/drawing-wizard?item=' + idx, { headers: { 'Accept': 'application/json' } }).then(
     function (r: Reply<Answer<{ defaults?: RawForm }>>) { addProductSheet(idx, name, dataOf(r)?.defaults || defaults); },
-    function (err: unknown) { console.warn('[dws] product defaults', err); toast('제품 기본값을 불러오지 못했습니다.', undefined); });
+    function (err: unknown) { console.warn('[dws] product defaults', err); toast('제품 기본값을 불러오지 못했습니다.'); });
 }
 
 /** 제품 시트를 맨 뒤에 만들고 그리로 간다. 이름은 이때 정해야 기본값을 받는 동안 생긴 시트와도 겹치지 않는다. */
@@ -195,8 +195,8 @@ function isTouchOnly(): boolean {
 
 /** 누르거나 끌어 놓은 실측 사진을 도면에 넣는다. `pos` 는 놓은 자리다. 넣는 동안 그 사진은 다시 눌리지 않는다. */
 export function onPhotoClick(photo: MeasurePhoto, cell: HTMLElement, pos?: Point | null): void {
-  if (!canSave) { toast(VIEW_ONLY, undefined); return; }
-  if (!currentSheet()) { toast('제품을 선택해 도면을 먼저 시작하세요.', undefined); return; }
+  if (!canSave) { toast(VIEW_ONLY); return; }
+  if (!currentSheet()) { toast('제품을 선택해 도면을 먼저 시작하세요.'); return; }
   if (!photo || !photo.key || cell.classList.contains('dws-photo-loading')) { return; }
   cell.classList.add('dws-photo-loading');
   importMeasurePhoto(photo, pos, function () { onPhotoClick(photo, cell); }).then(function () {

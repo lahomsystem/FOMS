@@ -95,17 +95,17 @@ function persistUserPresets(list: UserPreset[], okMsg: string): void {
     userPresets = got.presets || [];
     presetsVersion = got.version ?? presetsVersion;
     renderPresetMenu();
-    toast(okMsg, undefined);
+    toast(okMsg);
   });
 }
 
 function tellNotSaved(r: Reply<PresetAnswer>): void {
   if (r.data.code === 'REVISION_CONFLICT') {
     loadUserPresets();
-    toast('다른 사용자가 먼저 프리셋을 수정했습니다. 목록을 새로고침했으니 다시 시도해주세요.', undefined);
+    toast('다른 사용자가 먼저 프리셋을 수정했습니다. 목록을 새로고침했으니 다시 시도해주세요.');
     return;
   }
-  toast(serverErrorText(r, '프리셋 저장에 실패했습니다.'), undefined);
+  toast(serverErrorText(r, '프리셋 저장에 실패했습니다.'));
 }
 
 /* ---- 저장하고 지우기 ---- */
