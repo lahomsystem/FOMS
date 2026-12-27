@@ -130,10 +130,15 @@ _RAW_UPLOAD_ALLOWED = {
     "static/js/shipment/orderer-logos.js",  # 발주처 로고
     "static/js/production/foms-production-inspect-upload.js",  # 최종 검수 사진(하자 다툼 때 볼 사진이라 원본 그대로, 2026-12-23)
     "frontend/drawing_detail/cards/as-files.ts",  # AS 도면 파일(위 workbench-as-files.js 를 옮긴 것)
+    "frontend/drawing_wizard/core/sheet-png.ts",  # 도면 마법사가 그린 시트(위 wizard.js 를 옮긴 것)
     "frontend/partner_admin/price-list/import.ts",  # 협력사 단가표 파일
 }
-# 받은 파일을 그대로 싣는 조각 -> 줄여서 넘겨야 하는 부르는 쪽
-_SHRUNK_BY_CALLER = {"frontend/my_tasks/actions/call.ts": "frontend/my_tasks/actions/upload.ts"}
+# 줄이기 글자가 제 파일에 없는 조각 -> 줄이기를 맡은 파일(부르는 쪽이거나 함께 쓰는 조각)
+_SHRUNK_BY_CALLER = {
+    "frontend/my_tasks/actions/call.ts": "frontend/my_tasks/actions/upload.ts",
+    "frontend/drawing_detail/screen/upload-drawings.ts": "frontend/drawing_detail/screen/upload.ts",
+    "frontend/drawing_detail/screen/upload-references.ts": "frontend/drawing_detail/screen/upload.ts",
+}
 _SHRINK_TOKENS = ("compressImageFile", "PartnerShrink", "fomsPrepareUploadFiles", "fomsUploadOrderAttachmentsBatch",
                   "shrinkFile(", "shrinkForm(")
 
@@ -164,6 +169,8 @@ _OWN_CANVAS_NO_SHRINK = {
     "static/js/construction/foms-complete-gate.js",  # 서명 그림을 흰 바탕에 그대로 옮김
     "static/js/drawing/image-crop.js",  # 도면을 같은 크기로 잘라 냄
     "static/js/drawing/wizard.js",  # 도면 내보내기(사진 아님)
+    "frontend/drawing_wizard/core/sheet-png.ts",  # 위 wizard.js 의 내보내기를 옮긴 것
+    "frontend/drawing_wizard/image/crop.ts",  # 위 image-crop.js 를 옮긴 것
 }
 
 

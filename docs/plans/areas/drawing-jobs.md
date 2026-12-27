@@ -55,8 +55,6 @@ d3a 끝. 화면 코드 24개(screen/), 시험 3개 + 도우미, 표 R19-d3a(.by_
 - d3c 의 초록 결과는 옛 글자 대역을 두고 잰 것이다. 네 것이 들어온 뒤 `tests/areas/drawing_detail` 전부와 d3c 가 고친 `tests/domains` 시험을 두 갈래로 한 번씩 다시 돌려 원문을 보고한다. 폭 390 에서 상세를 눌러 볼 때 `erp/measurement` 요청 수가 옛것과 같은지도 한 번 본다.
 
 ## 일꾼 메모 d3c
-
-# 일꾼 메모 d3c
 글 다 읽음. 다음: templates/drawing_detail/ 만들기(본문을 조각으로), CSS(frontend/drawing_detail/css/), 표 R19-d3c.json, 시험.
 정함: 옛 <style> 은 본문 같은 자리의 <link>. 셸이 link 를 머리에 남기므로(옛 style 은 나가면 사라짐) 넓은 규칙은 이 화면에만 먹게 가둔다.
 작은 템플릿 8개는 만들 동안 옛 이름, 끝낼 때 새 이름으로 바꾼다.
