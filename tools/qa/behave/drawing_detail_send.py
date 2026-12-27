@@ -147,13 +147,13 @@ def send_cancel(tab: Tab) -> None:
 
 
 def send_cancel_told(tab: Tab) -> None:
-    """고객에게 이미 보낸 도면의 전달을 거둔다. 묻는 글이 달라진다."""
+    """고객에게 이미 보낸 도면의 전달을 거두려 하면 뜨는 창. 닫았다가 다시 열어 거둔다."""
     desk = Desk(tab)
     desk.open(45)
-    desk.refuse()
-    desk.click("#btn-cancel-transfer", name="전달 취소 거절")
-    desk.note_asked()
-    desk.click("#btn-cancel-transfer", name="전달 취소", ms=4000)
+    desk.click("#btn-cancel-transfer", name="전달 취소", ms=1200)
+    desk.click("#dwCancelWarnModal .btn-secondary", name="닫기", ms=1000)
+    desk.click("#btn-cancel-transfer", name="다시 전달 취소", ms=1200)
+    desk.click("[data-cancel-transfer-confirm]", name="그래도 취소", ms=4000)
 
 
 def send_partner_options(tab: Tab) -> None:

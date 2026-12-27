@@ -23,9 +23,9 @@ from tools.qa.page_text import Screen
 BENCH = "/erp/drawing-workbench"
 #: 파일을 실어 보내는 길. 도구가 본문을 글자로 적으면 그림이 깨진 글자로 남으므로, 여기서 칸마다 크기와 지문으로 적는다.
 FILE_ROADS = ("/attachments", "/drawing-gateway-upload", "/drawing/as/files", "/final-pen", "/upload")
-#: 두 화면이 단추에 일을 거는 방법. 옛 화면은 태그에 적은 `onclick` · `onchange`, 새 화면은 `data-dw-act` 다. 눈에 보이지 않는다.
+#: 두 화면이 단추에 일을 거는 방법. 옛 화면은 태그에 적은 `onclick` · `onchange`, 새 화면은 `data-dw-act` 와 그 일이 볼 칸의 이름이다. 눈에 보이지 않는다.
 #: class · style 은 새 화면이 이름을 바꿔 달기도 해서 글자로는 견주지 않고, 요소마다 계산된 모양(`styled`)으로 견준다.
-UNSEEN = ("class", "style", "hidden", "onclick", "onchange", "data-dw-act")
+UNSEEN = ("class", "style", "hidden", "onclick", "onchange", "data-dw-act", "data-dw-input", "data-dw-preview")
 LOOK = Look(
     page=BENCH,
     screen=Screen(
