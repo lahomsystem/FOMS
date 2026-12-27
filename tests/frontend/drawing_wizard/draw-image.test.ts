@@ -11,11 +11,6 @@ const PART = { label: '정면·도어', src: 'ai', ai: '정면·도어', conf: 0
 const PICTURE = { id: 'g', type: 'image', key: 'a/b.png', x: 500, y: 300, w: 100, h: 80, natural_w: 200, natural_h: 160 };
 const v2 = (objects: object[], can = true): Parameters<typeof sameInBoth>[0] => ({ ui: 'v2', loaded: { ...drawing(objects).loaded, can_save: can } });
 
-/** 아직 window 에서 찾는 조각은 옛것과 새것에 똑같이 비워 둔다. 종류 가리기는 이 시험이 볼 일이 아니다. */
-function withoutParts(): void {
-  ['FomsPartAI', 'FomsPartMemory', 'FomsPartBadges', 'FomsPartPair', 'FomsPartTextSize', 'FomsPartArrange'].forEach((name) => { Reflect.deleteProperty(window, name); });
-}
-
 const append = FormData.prototype.append as (...given: unknown[]) => void;
 
 /** 올린 파일을 글로 적어 두고 차례대로 답한다. 마지막 답은 되풀이한다. */
@@ -42,7 +37,6 @@ test('그림의 크기와 놓을 데가 무엇이든 옛것과 같은 자리에 
   const sizes = [[400, 300], [3000, 900], [900, 3000], [2, 4000], [0, 0], [4000, 1]] as const;
   const places = [undefined, null, { x: 10, y: 10 }, { x: 1470, y: 1035 }, { x: 700.5, y: 500.5 }, { x: NaN, y: 3 }];
   await sameInBoth(v2([]), (hands) => {
-    withoutParts();
     return watch(hands, sizes.flatMap(([width, height]) => places.flatMap((pos) => [[], [0, 480], [3], [-2, 480], [60]].map((rest) => async () => {
       hands.page.brush.sizeOf = () => ({ width, height });
       hands.state.sheets[0]!.objects.length = 0;
@@ -55,7 +49,6 @@ test('그림의 크기와 놓을 데가 무엇이든 옛것과 같은 자리에 
 
 test('놓지 못할 때도 옛것과 같은 알림만 남는다', async () => {
   const seen = await sameInBoth(v2([]), (hands) => {
-    withoutParts();
     const place = async (key: string, during: () => void = () => undefined): Promise<void> => { hands.call('placeImageFromKey', key); during(); await answered(); };
     return watch(hands, [
       () => place(''), async () => { hands.page.brush.broken = () => true; await place('깨짐'); hands.page.brush.broken = () => false; },
@@ -69,7 +62,6 @@ test('놓지 못할 때도 옛것과 같은 알림만 남는다', async () => {
 test('여러 장을 올리면 옛것과 같은 차례 · 되돌리기 한 번 · 끝난 알림이 남는다', async () => {
   const lists = [[], ['a.png'], ['a.png', '글.txt', 'b.png'], ['글.txt'], ['', 'c.png', 'd.png', 'e.png']];
   await sameInBoth(v2([PICTURE]), async (hands) => {
-    withoutParts();
     made = 0;
     const sent = answerUploads(hands, uploaded(), uploaded(), () => json({ success: false, message: '너무 큼' }, 413), uploaded());
     return watch(hands, lists.flatMap((names) => [undefined, { x: 300, y: 300 }].map((base) => async () => {
@@ -83,7 +75,6 @@ test('여러 장을 올리면 옛것과 같은 차례 · 되돌리기 한 번 ·
 test('올리지 못하면 옛것처럼 까닭을 알리고, 다시 시도하면 이어서 놓는다', async () => {
   const refusals: Reply[] = [() => json({ success: false, message: '거절' }, 400), () => json({ success: true, data: null }), () => json({ success: true, data: { key: 'k' } }, 500), () => webPage(502), () => cut];
   const seen = await sameInBoth(v2([]), (hands) => {
-    withoutParts();
     made = 0;
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const steps = refusals.map((reply) => async () => {
@@ -107,7 +98,6 @@ test('올리지 못하면 옛것처럼 까닭을 알리고, 다시 시도하면 
 test('여러 장 가운데 하나를 놓지 못해도 옛것처럼 묶음을 끝내고, 다시 시도한 것은 제 차례 자리에 따로 놓는다', async () => {
   const seconds: Reply[] = [() => json({ success: false, message: '거절' }, 400), () => json({ success: true, data: { key: '' } }), () => json({ success: true, data: { key: '깨짐' } })];
   const seen = await sameInBoth(v2([]), (hands) => {
-    withoutParts();
     made = 0;
     hands.page.brush.broken = (src: string) => decodeURIComponent(src).includes('깨짐');
     return watch(hands, seconds.map((second) => async () => {
@@ -127,7 +117,6 @@ test('여러 장 가운데 하나를 놓지 못해도 옛것처럼 묶음을 끝
 
 test('그림이 있는 시트에 여러 장을 올리면 옛것처럼 자동 배치를 권하기만 하고, 여백을 자르지 말라는 표시도 보낸다', async () => {
   await sameInBoth(drawing([PICTURE]), (hands) => {
-    withoutParts();
     made = 0;
     vi.setSystemTime(new Date('2026-03-11T03:00:00Z'));
     const sent = answerUploads(hands, uploaded());
@@ -150,15 +139,10 @@ test('끌어다 놓는 동안의 모습과 놓은 뒤의 일이 옛것과 같다
   const photos = [{ key: '사진', filename: '사진.jpg', item_index: null, thumb_url: '/t' }];
   const kinds = [['Files'], [PHOTO], ['Files', PHOTO], ['text/plain'], [], null];
   await sameInBoth({ ui: 'v2', loaded: { ...drawing([]).loaded, measure_photos: photos } }, async (hands) => {
-    withoutParts();
     made = 0;
     answerUploads(hands, uploaded());
     hands.page.server.on(`POST ${API}/import-attachment`, () => json({ success: true, data: { key: '옮긴 사진.jpg' } }));
     const anno = document.getElementById('dws-anno')!, zone = document.getElementById('dws-canvas')!;
-    // 옛것은 화면을 열 때 이미 이어 두었다. 새것은 여는 조각이 아직 없어 여기서 잇는다.
-    zone.dispatchEvent(drag('dragenter', ['Files']));
-    if (zone.className.includes('dws-dropzone-active')) zone.dispatchEvent(drag('dragleave', ['Files']));
-    else hands.call('bindCanvasDnd');
     const put = async (evt: MouseEvent): Promise<unknown> => {
       zone.dispatchEvent(evt);
       await answered(); await answered();
@@ -188,7 +172,6 @@ test.each([true, false])('자른 그림을 옛것과 같은 자리에 놓는다(
     { ...PICTURE, part: { ...PART, arr: [498, 300, 100, 80] } }, { ...PICTURE, locked: true }, { id: 'g', type: 'rect', x: 1, y: 300, w: 10, h: 10 },
   ];
   const seen = await sameInBoth(v2([], can), (hands) => {
-    withoutParts();
     (new Function(readFileSync('static/js/drawing/v2-slots.js', 'utf8')) as () => void)();   // 화면은 늘 싣지만 runOld 는 wizard.js 까지만 싣는다
     return watch(hands, pictures.flatMap((picture) => FRESH.flatMap((data) => BOXES.map((box) => () => {
       hands.state.sheets[0]!.objects = [{ rotation: 0, ...structuredClone(picture) }] as never;
@@ -207,7 +190,6 @@ test('여백을 자르는 동안과 자른 뒤가 옛것과 같다', async () =>
     [uploaded(asset), () => () => new Response(new Blob(['그림']))], [() => json({ success: true, data: asset }, 201)],
   ];
   await sameInBoth(v2([]), (hands) => {
-    withoutParts();
     made = 0;
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const trimBtn = document.getElementById('dws-mt-trim') as HTMLButtonElement;

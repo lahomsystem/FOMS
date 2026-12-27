@@ -41,7 +41,7 @@ const bodyText = (body: unknown): unknown => (body instanceof FormData ? packed.
 function reason(value: unknown): unknown { return value instanceof Error ? `${value.name}: ${value.message}` : value; }
 
 /** 화면 밖으로 나가는 길마다 적는 사람을 세운다. */
-function watch(page: Page, diary: string[], confirms: boolean[]): void {
+export function watch(page: Page, diary: string[], confirms: boolean[]): void {
   const note = (...what: unknown[]): void => { diary.push(exact(what)); };
   watchForms();
   const send = window.fetch;
@@ -119,8 +119,7 @@ export async function sameSaving(options: Options, act: SaveAct, prepare: Prepar
     page.server.on(PNG, () => json({ success: true, data: { ok: true } }));
     prepare(page, diary);
     if (isNew) await runNew();
-    const code = isNew ? await newCode() : await runOld(page);
-    if (isNew) code.call('loadSavedDirHandle');
+    const code = isNew ? await newCode() : await runOld(page, { rest: true });
     await settle();
     watchMemory(diary);
     if (isNew) vi.spyOn(await import('../../../frontend/drawing_wizard/part/memory'), 'labelsChanged').mockImplementation(() => { diary.push('이름표 맞춤'); });

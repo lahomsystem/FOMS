@@ -14,7 +14,6 @@ import { toast } from './toast';
 import type { LoadedWizard, Sheet } from './types';
 
 type FillMode = 'empty' | 'all';
-type Texts = Record<string, string | null | undefined>;
 /** 바꿀 칸과 넣을 글. */
 interface Change { k: string; v: string }
 interface SheetChanges { index: number; changes: Change[] }
@@ -26,7 +25,7 @@ const textOf = (value: unknown): string => (value == null ? '' : String(value));
 /** 시트 하나에서 바뀔 칸들. `empty` 면 빈 칸('' · '-')만 보고, 빈 글로는 채우지 않는다. */
 function autofillChanges(sheet: Sheet | null | undefined, d: RawForm | null | undefined, mode: FillMode): Change[] {
   if (!sheet || !sheet.form || !d) { return []; }
-  const form = sheet.form as unknown as Texts;
+  const form: Record<string, unknown> = { ...sheet.form };
   return Object.entries(d)
     .filter(function ([k]) { return !AUTOFILL_SKIP.includes(k); })
     .map(function ([k, value]): Change { return { k: k, v: textOf(value) }; })
@@ -116,7 +115,7 @@ function applyAutofill(): void {
     const sheet = wiz.state.sheets[p.index];
     if (!sheet) { return; }
     keepBefore(sheet, p.index);
-    p.changes.forEach(function (c) { (sheet.form as unknown as Texts)[c.k] = c.v; total++; });
+    p.changes.forEach(function (c) { Object.assign(sheet.form, { [c.k]: c.v }); total++; });
   });
   closeAutofillDialog();
   renderForm();

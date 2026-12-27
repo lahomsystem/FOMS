@@ -31,9 +31,6 @@ export async function watchAll(hands: Hands, steps: (() => unknown)[], log: unkn
   return seen;
 }
 
-/** 새 코드인가. 옛것은 화면을 열 때 종류 칸을 이미 채워 두었다. */
-const isNew = (): boolean => !(document.getElementById('dws-mt-part') as HTMLSelectElement).options.length;
-
 type Fakes = Record<string, (...given: never[]) => unknown>;
 interface Waiting<T> { done(value: T): void; fail(): void }
 
@@ -51,14 +48,14 @@ export interface Minds {
 }
 
 let minds: Minds;
-let fakes: { FomsPartAI: Fakes; FomsPartMemory: Fakes };
 
-/** `sameInBoth` 의 `prepare` 로 준다. 옛 스크립트가 `window` 에 거는 AI 와 기억을 그 자리에서 가짜로 바꾼다. */
-export function beforeMinds(): void {
+/** 종류를 알아보는 AI 와 기억을 흉내 낸다. 셈은 따로 견주었으므로 여기서는 언제 무엇을 묻는지만 본다.
+    `sameInBoth` 의 `prepare` 로 준다. 옛 스크립트가 `window` 에 거는 것과 새 코드가 불러 쓰는 것을 모두 그 자리에서 바꾼다. */
+export async function beforeMinds(): Promise<void> {
   minds = { asked: [], warmed: [], cached: [], verdict: () => null, alike: () => [], setup: null, log: [] };
   const mine = minds;
   const wait = <T>(list: Waiting<T>[]) => (): Promise<T> => new Promise((done, fail) => { list.push({ done, fail: () => { fail(new Error('실패')); } }); });
-  fakes = {
+  const fakes: { FomsPartAI: Fakes; FomsPartMemory: Fakes } = {
     FomsPartAI: { classify: () => new Promise((done) => { mine.asked.push(done); }), warm: wait(mine.warmed), cached: wait(mine.cached) },
     FomsPartMemory: {
       init: (setup: MemorySetup) => { mine.setup = setup; },
@@ -77,37 +74,17 @@ export function beforeMinds(): void {
     let real: object | undefined;
     Object.defineProperty(window, name, { configurable: true, enumerable: true, get: () => real, set: (made: object) => { real = Object.assign(made, given); } });
   });
-}
-
-/** 종류를 알아보는 AI 와 기억을 흉내 낸다. 셈은 따로 견주었으므로 여기서는 언제 무엇을 묻는지만 본다. 새것이면 단추도 잇는다. */
-export async function openMinds(hands: Hands): Promise<Minds> {
-  hands.set('autosaveSuspended', true);   // 자동 저장은 화면을 여는 조각이 켜서 새것에는 아직 없다
-  if (!isNew()) return minds;
   const files = { FomsPartAI: await import('../../../frontend/drawing_wizard/part/ai'), FomsPartMemory: await import('../../../frontend/drawing_wizard/part/memory') };
   Object.entries(fakes).forEach(([name, given]) => {
     const file = files[name as keyof typeof files] as unknown as Record<string, () => unknown>;
     Object.entries(given).forEach(([key, fake]) => { vi.spyOn(file, key).mockImplementation(fake as () => unknown); });
   });
-  wire(hands);
-  hands.call('refreshPartBadges');   // 옛것은 도면을 그리며 이미 불렀다
+}
+
+/** 흉내 낸 것들을 꺼낸다. 그동안 자동 저장은 돌지 않게 한다. */
+export function openMinds(hands: Hands): Minds {
+  hands.set('autosaveSuspended', true);
   return minds;
-}
-
-/** 단추에 거는 일을 옛 `init` 의 차례대로 한다. 새것에서만 부른다. */
-function wire(hands: Hands): void {
-  const on = (id: string, act: () => unknown): void => { document.getElementById(id)?.addEventListener('click', () => { act(); }); };
-  giveBom();
-  hands.call('initBomPanel');
-  on('dws-products-toggle', () => hands.call('toggleProducts'));
-  on('dws-btn-panel', () => hands.call('toggleDrawer'));
-  on('dws-products-backdrop', () => hands.call('closeDrawer'));
-  on('dws-photos-toggle', () => hands.call('togglePhotos'));
-  hands.call('initPartSelect');
-}
-
-/** 계산 칸 조각(bom/panel.ts)이 아직 `window` 에서 찾는 것을 걸어 둔다. import 로 바뀌면 지운다. */
-function giveBom(): void {
-  ['calc', 'rules', 'rules-dialog', 'results', 'form'].forEach((name) => { (new Function(readFileSync(`static/js/drawing/bom-${name}.js`, 'utf8')) as () => void)(); });
 }
 
 export const click = (id: string): void => { document.getElementById(id)!.click(); };

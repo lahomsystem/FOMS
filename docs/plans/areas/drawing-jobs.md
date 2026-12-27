@@ -42,6 +42,20 @@ d3a 끝. 화면 코드 24개(screen/), 시험 3개 + 도우미, 표 R19-d3a(.by_
 - 시험은 옛 템플릿에서 스크립트 글자를 떼어 실제로 돌려 새것과 견준다(남은 HTML · 보낸 요청 · 확인 창과 안내 글 · 저장한 값 · 옮겨 간 주소). 성공 · 거절(글자 · 묶음) · 인터넷 끊김 · 두 번 누름 · 파일이 너무 많음 · 확인 창에서 그만두기 · 저장하는 사이 다른 화면으로 갔다 오기.
 - 끝 기준: `npx tsc --noEmit` · 제 vitest · `clean_area.py drawing_detail` · `npm run build` 초록. 틀린 사본은 전달 · 수정 요청 · 취소 · 올리기 함수에만 40곳 안쪽, 뜻있게 놓친 것만 시험을 더한다.
 
+## d3c: 상세 화면의 본문 템플릿
+몫: `templates/drawing/workbench_detail.html` · `workbench_detail_fragment.html` · `partials/workbench_detail_body.html`(3,565줄. 스크립트 1,299줄은 이미 옮겼고, `<style>` 889줄은 이 일에서 CSS 로 뺀다) → `templates/drawing_detail/`. **`<style>` 만 네 몫이고** 작은 템플릿 9개(`sheet_factory_macros` · `workbench_{as_card,confirm_result,final_pen,fix_progress,fix_requests,mobile_handoff,remake_card}` 등)와 CSS 파일 둘은 d3b 가 같은 이름으로 `templates/drawing_detail/` 에 만든다. d3b 가 만들기 전에는 없는 이름이니, 네 사본에서 돌려 볼 때만 옛 이름을 부르고 끝낼 때 새 이름을 적는다(보고에 적는다).
+- 먼저 볼 글: `jobs/r3-tpl.md` 의 '정한 것'과 '끝 기준'(작업실에 쓴 약속. 이름만 `drawing_detail` 로 바꿔 그대로 지킨다. 단 CSS 싣는 자리는 아래가 먼저다), `docs/plans/areas/tool-templates.md` 앞 60줄, `jobs/d3a-memo.md` 와 아래 표. 끝난 본보기: `templates/drawing_workbench/` · `tests/areas/drawing_workbench/`(moved_html.py · test_same_*_html.py) · `docs/plans/areas/drawing-progress.md` 의 '화면을 켤 때 바꿀 자리'.
+- 본문은 뜻대로 나눈다(한 파일 500줄 안쪽. 보기: 머리와 담당 · 제품 카드 · 도면 묶음 · 확인과 확정 · 전달 창 · 수정 요청 창 · 이력 · 설정 JSON). 매크로는 매크로 파일로. 나눠도 나오는 HTML 은 빈칸까지 같게(빈칸만 달라지면 견주는 시험에서 걷어 내지 말고 먼저 맞춘다).
+- `on…=` 을 아래 표시로 바꾼다(줄은 옛 본문 기준). `#erp-drawing-workbench-config` JSON · `.dw-legacy-detail` · `#dwTransferModal` · `#dwRevisionModal` 와 모든 `data-*` 는 그대로. 표시를 단 요소를 이 세 뿌리 밖으로 빼지 않는다.
+  9 · 87 · 1176 · 1362 · 1437 `open-picture` / 1035 · 1080 `open-assign` / 1927 `toggle-all-pending` / 2006 `choose-mode` / 2033 `toggle-target` / 2051 `toggle-all-targets` / 2101 `choose-transfer-files` / 2158 `toggle-revision-target` / 2176 `toggle-all-revision-targets` / 2195 `choose-revision-files` — 모두 `data-dw-act="…"`.
+- 스크립트 태그: 2245~3543 의 `<script>` 자리에 `<script src="{{ asset_url('dist/drawing-detail.js') }}" defer></script>`(order-change-banner 보다 앞). 나머지 옛 스크립트는 진행 글의 '화면을 켤 때 바꿀 자리'와 `frontend/{drawing_detail,drawing_base}/entries.json` 을 보고 새 묶음으로 바꾼다. `shared` 는 `type="module"`, `screens` 는 `defer`. 차례는 옛것 그대로. 새 묶음이 없는 것(주문 · 계산기 등 다른 구역)은 옛것 그대로 부른다.
+- CSS 싣는 자리: 옛 화면이 싣던 자리에 싣는다. 옛것이 본문에서 싣던 것(`<style>` 포함)은 본문의 같은 자리에, 머리에서 싣던 것은 바로 열 때 머리에 · 셸로 열 때 조각 맨 위에. 규칙의 차례가 곧 우선순위다. `<style>` 안에 Jinja 값이 섞였으면 `data-*` 나 클래스로 넘긴다. `!important` 는 다녀온 화면의 CSS 와 겨루는 것이 많으니 확실하지 않으면 `/* noqa: FOMS1 — 까닭 */` 으로 남긴다. 선언이 겹치면(‘같은 코드’) 선택자를 묶는다(본보기 `frontend/drawing_wizard/css/` 와 `tests/areas/drawing_wizard/test_same_css.py`).
+- `style="…"` 18곳은 클래스나 `hidden` 으로. 스크립트가 그 요소의 `style.display` 를 만지면 함께 본다.
+- 새 서버 `foms/areas/drawing_detail/routes/` 의 상세 화면 함수가 새 템플릿을 부르게 바꾼다. 스위치가 꺼진 옛 함수는 그대로.
+- 시험: 앱으로 옛 view 와 새 view 의 HTML 을 여러 주문(준비물의 단계 · 확인 · 확정 · 취소 제품 · 공장 둘 · AS · 수정 요청 · 재시공이 있는 것)과 계정(도면 · 영업 · 생산 · 관리자 · 보기만)과 틀(PC · 휴대폰 · 태블릿 · 조각)로 그려, 일부러 바꾼 태그만 걷고 글자까지 견주는 `tests/areas/drawing_detail/test_same_detail_html.py`. 옛 템플릿을 글자로 읽는 시험은 `tests/support/drawing_detail_paths.py` 를 거쳐 새 갈래에서 새 파일을 읽게 한다(확인을 빼지 않는다).
+- 표 `R19-d3c.json` · 까닭 `R19-d3c.by_hand.json`.
+- 끝 기준: 위 시험 · `same_template.py` · `same_css.py` 에 까닭 없는 다름 0 · `clean_area.py drawing_detail` · `npm run build` · 닿는 pytest 두 갈래(새 갈래 `FOMS_NEW_AREAS=drawing_detail FOMS_NEW_AREAS_PARTIAL=1`) · 크로미움에서 옛 · 새를 띄워 요소마다 계산된 모양이 같은지(폭 셋).
+
 ## 작업실 목록의 템플릿 · CSS (r3e · r3f 가 함께 보는 글)
 
 옛 화면: `foms/web/drawing/workbench.py`(목록) · `tablet_sheet.py`. 새 서버(`foms/areas/drawing_workbench/routes/{list_page,tablet_sheet}.py`)와 스크립트(`frontend/drawing_workbench/`)는 끝났고 옛 템플릿을 부르고 있다. 스위치를 켜면 view 가 통째로 새것으로 가므로 옛 템플릿에 갈림 줄은 넣지 않는다.
@@ -276,6 +290,12 @@ save-kit · save-load · save-save 시험 통과(20). 다음 save-export · save
 
 시작: 글 세 개 읽음, 옛 wireStatic · 새 이름 파악함. 다음: core/* 7파일 다시 쓰기 → main.ts → entries → 시험 wire-*.test.ts → 크로미움
 코드 다 씀: autofill core wire-keys wire-paste wire-view wire-buttons wire-minibar(새) start main(새) entries. 남은 일: 시험(wire-*.test.ts, runNew→main), 크로미움, by_hand/table json
+runNew 를 main 으로 바꾸니 37개 빨강(고치는 중), tests listeners.ts wire-listeners.test.ts wire-kit.ts 씀
+듣기 수 시험 통과(8). sameInBoth/save-kit 의 runOld 는 rest:true 로. 남은 빨강 5파일(core-stage draw-image save-export side-lists side-names) 고치는 중; 가짜를 새 코드에서 다시 켜던 줄이 까닭
+빨간 다섯 파일 다 고침(가짜는 main 전에 끼움). 다음: wire-listeners hotfix 갈래 · CNT 지우기 → 견주기 시험 → 크로미움 → json
+wire-keys.test.ts 씀(12 중 11 초록). wire-kit: sameWork/watcher/reset. 다음 wire-work.test.ts(단추 · 붙이기 · 끌기 · 자동채움 · 창구), wire-start.test.ts
+wire-buttons.test.ts 10 초록. 쓰는 중: wire-paste-view.test.ts, wire-core.test.ts, wire-start.test.ts. (전체 시험은 내가 멈춤 → 끝에 다시)
+wire-paste/view/core/start 시험 다 초록. 전체 시험 도는 중(/tmp/r19-w5h-full.txt). 다음: 크로미움(/tmp/r19-w5h-browser.mjs), measure, 틀린 사본, json 둘
 
 ## w5h: 이어 붙이기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -352,6 +372,15 @@ layout-kit.ts part-layout.test.ts 씀. 남음: part-arrange, textsize+sheet, ima
 
 ## w9b: 그림 종류 — 자동 배치 · 나누기 · 글자 크기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/part/{arrange,layout,pack,split,textsize}.ts` 와 `sheet/{blank,ids}.ts` · `image/{smooth,zoom-sharp}.ts`(옛 `static/js/drawing/part-*.js` 따위). 몸통(`core/*`)은 부르지 않는다. 나머지는 w9a 와 같다: 타입은 `core/types.ts` 를 읽어 쓰고 고치지 않는다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.
+
+## 일꾼 메모 wbehave
+
+# wbehave 메모
+- 돌리기: bash /tmp/wz-run.sh <묶음> '<장면,*>' ; 짧게 보기: bash /tmp/wz-look.sh <묶음>
+- 파일: tools/qa/behave/drawing_wizard{,_desk,_board,_sheets,_pictures,_saving,_slots,_people}.py (모두 씀, ruff 깨끗)
+- 됨(옛것끼리 못 누름 0 · 다름 0): draw_shapes v1/v2, write_text v1/v2, pen_and_eraser v1/v2, copy_and_paste v1/v2, pick_and_move_v1, presets_v1
+- 확인 중(sheets1): pick_*, write_text_v2, fill_*, table_look, add_*, zoom_*, bom_*
+- 아직 안 돌림: pictures, slots, saving, people
 
 ## wbehave: 마법사를 눌러 보는 장면 `tools/qa/behave/drawing_wizard.py`
 옛 마법사와 새 마법사를 같은 차례로 누르고 화면 · 요청 · 저장된 값을 견주는 장면을 쓴다. 새 템플릿은 아직 없으니 **지금은 옛것끼리**(옛 = 새) 돌려 `못 누름 0 · 다름 0` 이 되는지, 즉 장면이 정말 눌리고 늘 같은 답이 나오는지까지 한다. 새것과 견주는 것은 총괄이 뒤에 한다.

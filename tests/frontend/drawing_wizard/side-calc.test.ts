@@ -33,9 +33,9 @@ test('계산 칸이 없으면 옛것처럼 단추를 숨기고, 단추가 없어
   await sameInBoth(drawing([]), async (hands) => {
     await openMinds(hands);
     return watchAll(hands, [() => document.getElementById(CALC)!.hidden]);
-  }, () => { beforeMinds(); document.getElementById('dws-calc')!.remove(); });
+  }, async () => { await beforeMinds(); document.getElementById('dws-calc')!.remove(); });
   await sameInBoth(drawing([]), async (hands) => {
     await openMinds(hands);
     return watchAll(hands, [() => document.getElementById('dws-calc')!.hidden]);
-  }, () => { beforeMinds(); document.getElementById(CALC)!.remove(); });
+  }, async () => { await beforeMinds(); document.getElementById(CALC)!.remove(); });
 });

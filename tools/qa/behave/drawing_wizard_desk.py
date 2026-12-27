@@ -17,22 +17,36 @@ from urllib.parse import unquote
 
 from tools.qa.behave.tab import MISSED, Tab
 
-#: 준비물의 주문 번호(심는 차례). 27~30 은 완료한 주문의 AS 도면이다.
-AS_ASKED, AS_DONE, OLD_FORM, NEW_FORM, DRAFTS, SENT, IN_FACTORY = 27, 30, 31, 32, 33, 34, 43
-BOARD, SAVE_BOX = "#dws-anno", "#dws-savesend"
+#: 준비물의 주문 번호(심는 차례). 10 은 도면을 아직 안 그린 주문, 27~30 은 완료한 주문의 AS 도면이다.
+NEVER_DRAWN, AS_ASKED, AS_DONE, OLD_FORM, NEW_FORM, DRAFTS, SENT, IN_FACTORY = 10, 27, 30, 31, 32, 33, 34, 43
 #: 자동 저장이 도는 간격. 화면 코드가 이 간격으로 걸어 둔 일만 붙잡아 두었다가 장면이 시킬 때 한다.
 AUTOSAVE_MS = 45_000
 
-#: 문서가 뜨기 전에 넣는 글. 무작위 번호는 늘 같은 차례로 나오게 하고, 자동 저장은 장면이 시킬 때 하게 하고, 탭으로 내려받는 파일 이름을 적는다.
+#: 문서가 뜨기 전에 넣는 글. 시간에 기대어 달라지던 것을 멈춘다. 무작위 번호는 늘 같은 차례로 나오고(느린 화면을 재는 표본은 뽑히지
+#: 않게 한다), 자동 저장은 장면이 시킬 때 하고, 비상 백업은 고치자마자 하고, 떠 있는 알림은 그 장면을 적은 뒤에 지고(시트를 되살리는
+#: 띠는 그대로 둔다), 폴더를 고르는 창이 없는 브라우저로 만들어 내보낸 파일을 내려받게 한다.
 STEADY = """(() => {
   let seed = 20261216;
-  Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  Math.random = () => { if (/rum-/.test(new Error().stack)) return 0.99;
+    seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const every = window.setInterval.bind(window);
   window.qaTicks = [];
   window.setInterval = (work, ms, ...rest) => { if (ms !== AUTOSAVE_MS) return every(work, ms, ...rest); window.qaTicks.push(work); return -window.qaTicks.length; };
+  const soon = window.setTimeout.bind(window), drop = window.clearTimeout.bind(window), late = new Map();
+  window.setTimeout = (work, ms, ...rest) => {
+    if (ms === 2000) return soon(work, 50, ...rest);
+    if (!(ms >= 4000 && ms <= 12000) || ms === 6000) return soon(work, ms, ...rest);
+    const id = -1 - ++window.qaLateCount; late.set(id, [work, ms]); return id;
+  };
+  window.qaLateCount = 0;
+  window.clearTimeout = id => (late.delete(id) ? undefined : drop(id));
+  window.qaLate = () => { for (const [id, [work, ms]] of [...late]) if (ms < 10000) { late.delete(id); work(); } };
   delete window.showDirectoryPicker;
 })();""".replace("AUTOSAVE_MS", str(AUTOSAVE_MS))
+
+#: 적은 장면에 떠 있던 알림을 지운다.
+LATE = "() => window.qaLate && window.qaLate()"
 
 #: 그림판에 든 것. 시트는 화면이 들고 있는 값을 칸의 차례까지 그대로 글로 바꾼다.
 HELD = """() => {
@@ -140,6 +154,7 @@ class Desk:
         """화면과 그림판을 함께 적는다."""
         self.tab.snap(name, ms)
         self.note_board()
+        self.page.evaluate(LATE)
 
     def _note_roads(self) -> None:
         """모아 둔 저장 요청과 받은 그림을 적는다. 같은 그림은 한 번만 적는다."""
@@ -183,6 +198,7 @@ class Desk:
         done = self.tab.click(target, nth, name=name, ms=ms)
         if done:
             self.note_board()
+            self.page.evaluate(LATE)
         return done
 
     def press(self, target: str, nth: int = 0, ms: int = 200) -> bool:
@@ -190,11 +206,20 @@ class Desk:
         self.later()
         return self.tab.press(target, nth, ms=ms)
 
+    def menu(self, button: str, name: str = "", ms: int = 900) -> None:
+        """앱바의 단추를 누르고 적는다. 새 화면은 같은 일을 하는 단추가 ⋯ 메뉴 안에 있다."""
+        if self.tab.visible(f"#{button}").count():
+            self.click(f"#{button}", name=name, ms=ms)
+            return
+        self.press("#dws-v2-more")
+        self.click(f'#dws-v2-more-menu [data-v2-for="{button}"]', name=name, ms=ms)
+
     def pick(self, target: str, option: str | int, name: str = "", ms: int = 900) -> None:
         """펼침 목록에서 고르고 적는다."""
         self.later()
         if self.tab.pick(target, option, name, ms):
             self.note_board()
+            self.page.evaluate(LATE)
 
     def keys(self, *keys: str, name: str = "", ms: int = 500) -> None:
         """글쇠를 차례로 누르고 적는다."""
@@ -240,6 +265,12 @@ class Desk:
         if hold:
             self.page.keyboard.up(hold)
         self.snap(name, ms)
+
+    def middle(self, kind: str, nth: int = 0) -> tuple[float, float]:
+        """지금 시트에 놓인 것 가운데 `kind` 의 몇째(끝에서부터는 음수)가 있는 자리의 한가운데."""
+        held = self.page.evaluate("""kind => { const core = window.FomsWizardCore;
+          return core.state().sheets[core.index()].objects.filter(one => one.type === kind).map(one => [one.x + (one.w || 0) / 2, one.y + (one.h || 20) / 2]); }""", kind)
+        return tuple(held[nth])
 
     # 글 · 그림
 

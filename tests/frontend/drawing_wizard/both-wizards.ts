@@ -37,6 +37,7 @@ const newFiles = (): Promise<Names[]> => Promise.all([
   import('../../../frontend/drawing_wizard/core/part-memory'), import('../../../frontend/drawing_wizard/core/part-arrange'),
   import('../../../frontend/drawing_wizard/core/part-split'), import('../../../frontend/drawing_wizard/core/calc-panel'),
   import('../../../frontend/drawing_wizard/core/side-lists'), import('../../../frontend/drawing_wizard/core/tabs'),
+  import('../../../frontend/drawing_wizard/core/load'), import('../../../frontend/drawing_wizard/core/save'),
 ]);
 
 async function newHands(page: Page): Promise<Hands> {
@@ -56,14 +57,14 @@ async function newHands(page: Page): Promise<Hands> {
 }
 
 /** `act` 가 돌려준 것을 견주고, 시험이 더 볼 수 있게 옛것의 것을 돌려준다. `prepare` 는 스크립트가 돌기 전에 화면을 손본다. */
-export async function sameInBoth(options: Options, act: Act, prepare: () => void = () => undefined): Promise<unknown[]> {
+export async function sameInBoth(options: Options, act: Act, prepare: () => void | Promise<void> = () => undefined): Promise<unknown[]> {
   const page = await openWizard(options);
-  prepare();
-  const old = await runOld(page);
+  await prepare();
+  const old = await runOld(page, { rest: true });
   const before = (await act({ page, get state() { return old.get<WizardState>('state'); }, get: old.get, set: old.set, call: old.call })).map(exact);
   dropDrags();
   const again = await openWizard(options);
-  prepare();
+  await prepare();
   await runNew();
   const after = (await act(await newHands(again))).map(exact);
   dropDrags();

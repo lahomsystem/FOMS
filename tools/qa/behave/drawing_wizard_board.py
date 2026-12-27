@@ -7,8 +7,9 @@ from __future__ import annotations
 from tools.qa.behave.drawing_wizard_desk import NEW_FORM, OLD_FORM, Desk
 from tools.qa.behave.tab import Tab
 
-#: 준비물 첫 장에 놓인 것을 짚을 자리와, 아무것도 없는 자리. [EP] 글은 화면이 열리면서 자재 줄(오른쪽 위)로 옮겨 놓는다.
-PHOTO, WORD, BOX, ARROW, PEN, EMPTY = (270, 250), (998, 65), (740, 201), (700, 420), (720, 518), (300, 700)
+#: 준비물 첫 장에 놓인 것을 짚을 자리와, 아무것도 없는 자리. [EP] 글은 예전 화면만 열면서 자재 줄(오른쪽 위)로 옮긴다.
+PHOTO, BOX, ARROW, PEN, EMPTY = (270, 250), (740, 201), (700, 420), (720, 518), (300, 700)
+WORD = {"v1": (998, 65), "v2": (640, 65)}
 
 
 def _free(tab: Tab, ui: str, order: int = NEW_FORM) -> Desk:
@@ -58,7 +59,7 @@ def write_text(tab: Tab, ui: str) -> None:
     desk.touch(310, 710, name="방금 쓴 글 고르기")
     desk.pick("#dws-mt-size", "28", name="글자 크기 28")
     desk.click("#dws-mt-align", name="정렬 바꾸기")
-    desk.touch(*WORD, twice=True, name="있던 글 두 번 누르기")
+    desk.touch(*WORD[ui], twice=True, name="있던 글 두 번 누르기")
     desk.keys("Control+End", name="글 끝으로")
     desk.page.keyboard.insert_text(" 덧붙임")
     desk.keys("Enter", name="Enter 로 끝내기")
@@ -94,6 +95,7 @@ def pick_and_move(tab: Tab, ui: str) -> None:
     desk.touch(*PHOTO, name="그림 고르기")
     desk.drag(PHOTO, (330, 420), name="그림 끌기")
     desk.keys("ArrowRight", "ArrowRight", "Shift+ArrowDown", name="글쇠로 옮기기")
+    desk.keys("Escape", name="Esc 로 풀기")
     desk.touch(*BOX, name="상자 고르기")
     desk.drag((840, 320), (900, 380), name="상자 모서리 끌기")
     desk.drag((770, 176), (840, 230), name="상자 돌리기")
@@ -102,7 +104,7 @@ def pick_and_move(tab: Tab, ui: str) -> None:
     desk.keys("Control+l", name="글쇠로 풀기")
     desk.touch(*ARROW, name="잠긴 화살표 고르기")
     desk.keys("Control+Shift+l", name="이 시트 모두 풀기")
-    desk.touch(*WORD, name="글 고르기")
+    desk.touch(*WORD[ui], name="글 고르기")
     desk.click("#dws-mt-eyedrop-text", name="스포이트")
     desk.touch(*PEN, name="획의 색 가져오기")
     desk.keys("Control+[", "Control+Shift+[", "Control+]", "Control+Shift+]", name="앞뒤 차례 바꾸기")
@@ -112,10 +114,10 @@ def pick_and_move(tab: Tab, ui: str) -> None:
 def pick_many(tab: Tab, ui: str) -> None:
     """여럿을 골라 줄 맞추고, 함께 옮기고, 한꺼번에 지운다."""
     desk = _free(tab, ui)
-    desk.touch(*BOX, name="상자 고르기")
-    desk.touch(*WORD, hold="Shift", name="글 더 고르기")
-    desk.touch(*PEN, hold="Shift", name="획 더 고르기")
     for kind in ("left", "hcenter", "right", "top", "vcenter", "bottom", "hdistribute", "vdistribute"):
+        desk.touch(*BOX, name="상자 고르기")
+        desk.touch(*PHOTO, hold="Shift", name="그림 더 고르기")
+        desk.touch(*PEN, hold="Shift", name="획 더 고르기")
         desk.click(f'[data-align="{kind}"]', name=f"줄 맞추기 {kind}")
         desk.keys("Control+z", name=f"{kind} 되돌리기")
     desk.drag((560, 170), (900, 620), name="끌어서 여럿 고르기")
@@ -134,7 +136,7 @@ def copy_and_paste(tab: Tab, ui: str) -> None:
     desk.keys("Control+v", name="한 번 더 붙이기")
     desk.keys("Control+j", name="제자리에 베끼기")
     desk.keys("Delete", name="지우기")
-    desk.drag(WORD, (800, 720), hold="Alt", name="Alt 로 끌어 베끼기")
+    desk.drag(WORD[ui], (800, 720), hold="Alt", name="Alt 로 끌어 베끼기")
     desk.keys("Control+x", name="잘라 내기")
     desk.click(".dws-tab", 1, name="둘째 시트", ms=1500)
     desk.keys("Control+v", name="둘째 시트에 붙이기")
@@ -143,12 +145,9 @@ def copy_and_paste(tab: Tab, ui: str) -> None:
     desk.keys("Control+z", "Control+z", name="두 번 되돌리기")
 
 
-def presets(tab: Tab, ui: str) -> None:
-    """프리셋을 넣고, 고른 글을 프리셋으로 남기고, 지운다. 옛 틀에서 한다."""
-    desk = _free(tab, ui, OLD_FORM)
-    if ui == "v2":
-        tab.note("프리셋", "단추가 숨어 있음" if not tab.visible("#dws-btn-preset").count() else "단추가 보임")
-        return
+def presets_v1(tab: Tab) -> None:
+    """프리셋을 넣고, 고른 글을 프리셋으로 남기고, 지운다. 옛 틀에서 한다. 새 화면에는 이 단추가 없다."""
+    desk = _free(tab, "v1", OLD_FORM)
     for nth in range(5):
         desk.press("#dws-btn-preset")
         desk.click("#dws-preset-menu .dws-menu-item", nth, name=f"프리셋 {nth}")

@@ -1,9 +1,7 @@
 /** 그림 판에서 고르고 끌고 돌리는 일이 옛것과 같은지 본다. */
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { Point } from '../../../frontend/drawing_wizard/core/types';
 import { drawing, everything, sameInBoth, type Hands } from './both-wizards';
-import { runNew } from './new-wizard';
-import { openWizard } from './old-wizard';
 
 type Keys = Record<string, unknown>;
 type Fired = Konva.Node & { fire(name: string, event: object, bubble?: boolean): void; dragBoundFunc(): (at: Point) => Point; isDragging(): boolean; startDrag(): void };
@@ -72,17 +70,13 @@ test('그리는 중이면 누르거나 끌어도 옛것처럼 고른 것이 바�
 });
 
 test('스포이트를 켠 채 누르면 색만 가져오고, 고른 것과 자리표는 그대로다', async () => {
-  await openWizard(drawing(ITEMS));
-  const picked: unknown[] = [];
-  vi.doMock('../../../frontend/drawing_wizard/core/object-actions', async (actual) => ({ ...await actual<object>(), eyedropArmed: true, pickEyedropColor: (id: unknown) => { picked.push(id); } }));
-  onTestFinished(() => { vi.doUnmock('../../../frontend/drawing_wizard/core/object-actions'); });
-  await runNew();
-  const { nodeById } = await import('../../../frontend/drawing_wizard/core/selection');
-  const { wiz } = await import('../../../frontend/drawing_wizard/core/state');
-  const placeholder = (nodeById as Record<string, unknown>).p as Fired;
-  fire(placeholder, 'mousedown', {});
-  fire(placeholder, 'click', {});
-  expect([picked, wiz.selectedIds, document.querySelectorAll('[contenteditable="true"]').length]).toEqual([['p'], [], 0]);
+  const seen = await sameInBoth(drawing(ITEMS), (hands) => watch(hands, [
+    () => { choose(hands, ['r']); hands.call('armEyedrop'); },
+    () => { fire(node(hands, 'p'), 'mousedown', {}); },
+    () => { fire(node(hands, 'p'), 'click', {}); },
+    () => [hands.get('selectedIds'), document.querySelectorAll('[contenteditable="true"]').length],
+  ]));
+  expect(seen.length).toBe(4);
 });
 
 test.each([['하나', ['t']], ['그림', ['g']], ['도형', ['r']], ['화살표', ['l']], ['여럿', ['t', 'g', 'r']], ['도형 여럿', ['r', 'l']]] as const)('%s 를 끌고 늘린 결과가 옛것과 같다', async (_name, ids) => {
