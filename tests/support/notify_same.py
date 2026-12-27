@@ -21,6 +21,8 @@ from models import (
 from tests.support.users import create_user
 
 NOW = dt.datetime(2026, 3, 2, 1, 0, 0)
+#: 시간대까지 적은 같은 시각. 시간대가 없으면 컴퓨터마다 다른 시각으로 읽는 함수에 넘긴다.
+NOW_UTC = NOW.replace(tzinfo=dt.timezone.utc)
 _TIME = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?")
 
 person = partial(create_user, password="x", hash_password=False, commit=False, role="STAFF")

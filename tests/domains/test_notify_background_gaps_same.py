@@ -18,7 +18,7 @@ from foms.services.notifications import (
     regional_missing_alert, shipment_load_change as old_load,
 )
 from models import Notification
-from tests.support.notify_same import NOW, notice, order, person, receiver, same
+from tests.support.notify_same import NOW, NOW_UTC, notice, order, person, receiver, same
 
 pytestmark = pytest.mark.usefixtures("in_app")
 OUTSIDE = logging.getLogger("outside")
@@ -120,7 +120,7 @@ def test_regional_preview(monkeypatch, found):
         monkeypatch.setattr(module, "find_missing_regional_orders",
                             lambda _db, now: types.SimpleNamespace(orders=found, unknown_registration=3))
     after = _pair(monkeypatch, lambda: person("cs", name="홍길동", team="CS"), regional_missing_alert, regional_missing,
-                  lambda module, _made: module.preview_regional_missing_alerts(db_session, now=NOW))
+                  lambda module, _made: module.preview_regional_missing_alerts(db_session, now=NOW_UTC))
     assert after["answer"] == {"missing": len(found), "unknown_registration": 3, "eligible_recipients": int(bool(found))}
     assert db_session.query(Notification).count() == 0
 

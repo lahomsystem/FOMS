@@ -31,7 +31,8 @@ def _url(name: str, **values: Any) -> str:
     return f"/{name}?" + "&".join(f"{key}={value}" for key, value in values.items() if value is not None)
 
 
-PAGES.globals.update(url_for=_url, asset_url=lambda path: f"/static/{path}")
+# 다른 구역의 갈림 줄은 옛 쪽으로 그린다.
+PAGES.globals.update(url_for=_url, asset_url=lambda path: f"/static/{path}", area_is_new=lambda area: False)
 
 
 def draw(name: str, values: dict[str, Any]) -> str:

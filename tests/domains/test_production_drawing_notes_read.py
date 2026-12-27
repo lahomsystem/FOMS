@@ -306,7 +306,9 @@ def test_new_code_makes_the_same_sheet(app, monkeypatch, case):
         change(sd)
         order.structured_data = sd
     if case == "바뀐 것이 있는 주문":
-        db_session.add(OrderEvent(order_id=order.id, event_type="CONSTRUCTION_DATE_CHANGED", payload={"from": _DAYS[0], "to": _DAYS[1]}, created_by_user_id=boss.id))
+        # 때를 적지 않으면 이 컴퓨터의 시간대로 적혀 '앞날의 일'이 된다.
+        db_session.add(OrderEvent(order_id=order.id, event_type="CONSTRUCTION_DATE_CHANGED", payload={"from": _DAYS[0], "to": _DAYS[1]}, created_by_user_id=boss.id,
+                                  created_at=now_utc_naive()))
     if case == "두루 채운 주문":
         put_mark(seed, 1, "cut", "DONE")
     db_session.commit()

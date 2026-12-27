@@ -18,7 +18,7 @@ from foms.services.notifications import (
 )
 from foms.services.notifications import shipment_change as old_shipment
 from models import OrderEvent
-from tests.support.notify_same import NOW, notice, order, person, same
+from tests.support.notify_same import NOW, NOW_UTC, notice, order, person, same
 
 pytestmark = pytest.mark.usefixtures("app")
 OUTSIDE = logging.getLogger("outside")
@@ -112,9 +112,9 @@ def test_regional_missing(monkeypatch, off, missing):
 
     def call(module):
         def sweep(_seeded):
-            counts, alerts = module.sweep_regional_missing_alerts(db_session, now=NOW)
+            counts, alerts = module.sweep_regional_missing_alerts(db_session, now=NOW_UTC)
             db_session.flush()
-            again = module.sweep_regional_missing_alerts(db_session, now=NOW)[0]
+            again = module.sweep_regional_missing_alerts(db_session, now=NOW_UTC)[0]
             return counts, [alert.socket_payload() for alert in alerts], again
         return sweep
 

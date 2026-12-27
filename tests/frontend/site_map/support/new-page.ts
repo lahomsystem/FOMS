@@ -1,9 +1,10 @@
-/** 새 지도 템플릿의 본문. 옛 화면과 견줄 수 있게 숨김 표시를 한 가지로 맞춘다. */
+/** 새 지도 템플릿의 본문. 옛 화면과 견줄 수 있게 숨김 표시를 한 가지로 맞추고, 다른 구역의 갈림 줄은 옛 쪽을 고른다. */
 
 import { readFileSync } from 'node:fs';
 
 const read = (name: string): string => readFileSync(`templates/${name}`, 'utf8')
   .replace(/{#[\s\S]*?#}/g, '')
+  .replace(/{% if area_is_new\([^)]*\) %}[\s\S]*?{% else %}([\s\S]*?){% endif %}/g, '$1')
   .replace(/{% include "([^"]+)" %}/g, (_whole, inner: string) => (inner.startsWith('site_map/') ? read(inner) : ''));
 
 const PAGE = read('site_map/page.html');
