@@ -30,9 +30,10 @@ test('예전 시트의 자재표를 옮길지와 옮긴 자리가 옛것과 같�
 });
 
 test('옮길 자리에 다른 것이 딱 붙거나 1px 걸릴 때 옛것과 같게 가린다', async () => {
-  const seen = await sameInBoth(drawing([]), (hands) => ['rect', 'ellipse', 'line', 'text'].flatMap((type) => Array.from({ length: 80 }, (_, index) => {
-    const [x, y] = index < 40 ? [980 + index, 60] : [1000, index - 40 + (index % 2 ? 55 : 10)];
-    const other = type === 'line' ? { points: [x, y, x + 20, y + 20] } : { x, y, w: 20, h: 20, text: '가', size: 14 };
+  const seen = await sameInBoth(drawing([]), (hands) => ['rect', 'ellipse', 'line', 'moved', 'text'].flatMap((kind) => Array.from({ length: 180 }, (_, index) => {
+    const type = kind === 'moved' ? 'line' : kind;
+    const [x, y] = index < 90 ? [970 + index, 60] : [1000, index - 80];
+    const other = kind === 'moved' ? { x: 300, y: 40, points: [x - 300, y - 40, x - 280, y - 20] } : type === 'line' ? { points: [x, y, x + 20, y + 20] } : { x, y, w: 20, h: 20, text: '가', size: 14 };
     return hands.call('moveBomRowTop', { id: 's', form: {}, objects: [{ id: 'b', type: 'text', text: '[SR]', size: 20, x: 5, y: 400 }, { id: 'o', type, rotation: 0, ...other }] });
   })));
   expect(new Set(seen).size).toBe(2);

@@ -32,7 +32,9 @@ test('줄마다 멀리 · 조금 · 섞어서 옮겨도 옛것과 같은 데서 
     layout: mix.pick([null, {}, undefined, { cols: [100, 200, 300, 400, 700, 800, 1200, 1300], addr: 70, rows: [900, 940, 970] }, 'keep', 'keep', 'keep', 'keep']),
     at: mix.pick(Array.from({ length: 13 }, (_, index) => index)), x: mix.pick([-999, 41, 90.4, 120, 333.3, 860, 1300.5, 9999]), y: mix.pick([-999, 119, 121.6, 700, 905, 930.5, 960, 9999]),
   }));
-  await sameInBoth(drawing([]), (hands) => moves.map(({ layout, at, x, y }) => {
+  // 주소 칸 이름이 둘째 줄보다 오른쪽이면 셋째 줄은 그 이름 앞에서 멈춘다.
+  const pastAddress = Array.from({ length: 13 }, (_, at) => ({ layout: { cols: [100, 200, 300, 400, 700, 800, 1200, 1300], addr: 250, rows: [900, 940, 970] }, at, x: -999, y: -999 }));
+  await sameInBoth(drawing([]), (hands) => [...moves, ...pastAddress].map(({ layout, at, x, y }) => {
     const { form } = hands.state.sheets[0]!;
     if (layout !== 'keep') form.layout = structuredClone(layout) as SheetForm['layout'];
     hands.call('commitDividerMove', hands.get<{ divEls: { meta: Divider }[] }>('els').divEls[at]!.meta, { x, y });

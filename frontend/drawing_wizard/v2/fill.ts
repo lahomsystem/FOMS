@@ -5,7 +5,7 @@
  */
 import type { Box } from '../core/types';
 import { freeRects, hit, type Area } from '../part/pack';
-import { HEAD_MIN_W, picsOf } from './layout';
+import { HEAD_MIN_W, picsOf } from './layout-base';
 import { GAP, HEAD, shelves, type Shelves } from './pack';
 import type { Draft, Group, Inputs, Obstacle, Pic, PicSlot } from './types';
 

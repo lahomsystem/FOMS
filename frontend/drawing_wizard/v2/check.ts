@@ -83,14 +83,20 @@ export function point(id: string | null): void {
   const o = findImage(id), host = document.getElementById('dws-stage');
   pointed = o && host ? id : null;
   if (!o || !host) { if (els.point) { els.point.hidden = true; } return; }
-  const ring = ringIn(host), s = ring.style;
+  const ring = ringIn(host);
+  cover(ring, o);
+  ring.hidden = false;
+}
+
+/** 테를 그림의 자리와 각도에 맞춘다. */
+function cover(ring: HTMLElement, o: ImageObject): void {
+  const s = ring.style;
   s.left = Math.round((o.x || 0) - PAD) + 'px';
   s.top = Math.round((o.y || 0) - PAD) + 'px';
   s.width = Math.round((o.w || 0) + PAD * 2) + 'px';
   s.height = Math.round((o.h || 0) + PAD * 2) + 'px';
   s.transformOrigin = PAD + 'px ' + PAD + 'px';   // 그림판의 그림은 왼쪽 위를 축으로 돈다
   s.transform = o.rotation ? 'rotate(' + o.rotation + 'deg)' : '';
-  ring.hidden = false;
 }
 
 function rowOf(node: Element | null): Element | null { return node ? node.closest('.dws-v2-check-row') : null; }

@@ -59,7 +59,10 @@ test('창을 띄우거나 닫는 기능이 없거나 막혀도 옛것처럼 속�
 });
 
 test('고른 버전이 새 시트로 되살아나고 되돌리기까지 옛것과 같다', async () => {
-  const seen = await sameSaving(sheets({}, { name: '시트 1 (v4 복원)' }), async (hands) => {
+  const options = sheets({}, { name: '시트 1 (v4 복원)' });
+  options.loaded!.state!.sheets![0]!.product_index = 0;
+  options.loaded!.products = [{ index: 0, name: '붙박이장', spec: '', price: null }];   // 되살린 시트로 옮기면 제품 표시가 꺼진다
+  const seen = await sameSaving(options, async (hands) => {
     hands.on(LIST, list(VERSIONS));
     hands.call('recordUndo');   // 앞 시트의 되돌리기가 새 시트로 넘어가면 안 된다
     const looks = [];

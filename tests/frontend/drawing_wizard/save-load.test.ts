@@ -1,5 +1,5 @@
 /** 도면을 불러와 펼치는 일이 옛것과 같은지 본다. */
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { LoadedWizard } from '../../../frontend/drawing_wizard/core/types';
 import { cut, delayed, json, page as htmlPage, type Reply } from '../support/server';
 import { mixer, type Mixer } from './mixed-values';
@@ -89,6 +89,28 @@ test('이 브라우저에 남긴 것과 전달본이 있을 때도 옛것과 같
     localStorage.setItem('dws-backup:1', JSON.stringify({ ts: Date.now(), sheets: [{ id: 's1', name: '적다 만 것', objects: [] }] }));
     page.server.on(`GET ${API}/pending`, () => json({ success: true, data: { pending } }));
   });
+});
+
+test('다시 불러오면 지운 시트의 되돌리기가 사라지고, 전달본과 견줄 지문을 새로 잰다', async () => {
+  const pending = [{ sheet_id: 's1', key: 'k1', sheet_name: '시트 1', at: '2026-03-10 10:00' }];
+  const seen = await sameSaving(sheets({}, {}), async (hands) => {
+    const looks = [];
+    hands.get<Record<string, unknown[]>>('coreHandlers').loaded = [(data: unknown) => { hands.diary.push(`다 불러옴 ${String(data)}`); }];
+    hands.call('deleteSheet', 1);
+    await settle();
+    looks.push(look(hands));
+    looks.push(await done(hands, 'load'));
+    vi.advanceTimersByTime(300);
+    looks.push(look(hands));
+    Object.assign(hands.state.sheets[0]!, { 저장하지_않는_칸: 1 });   // 지문은 저장되는 모양으로만 잰다
+    looks.push(await done(hands, 'save'));
+    looks.push(await done(hands, 'load'));
+    hands.state.sheets[0]!.form.page_no = '7';
+    hands.call('markDirty');
+    hands.call('syncSheetSaveUi');
+    return [...looks, look(hands)];
+  }, (page) => { page.server.on(`GET ${API}/pending`, () => json({ success: true, data: { pending } })); });
+  expect(String(seen[1])).toContain('다 불러옴 undefined');
 });
 
 const exact = (value: unknown): string => JSON.stringify(value);

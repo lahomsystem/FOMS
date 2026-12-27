@@ -1,5 +1,5 @@
 /** 시트의 것이 그림 판에 그려지는 모양과, 바꾼 결과를 시트에 적는 값이 옛것과 같은지 본다. */
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import type { AnnoNode } from '../../../frontend/drawing_wizard/core/types';
 import { drawing, everything, sameInBoth, type Hands } from './both-wizards';
 import { exact, mixer, type Mixer } from './mixed-values';
@@ -55,12 +55,16 @@ test('그림 여럿이 이어서 떠도 옛것처럼 마지막 것이 뜬 뒤 �
     const told: number[] = [];
     hands.get<Record<string, (() => void)[]>>('coreHandlers').render = [() => { told.push(Date.now()); }];
     const looks: unknown[] = [];
+    const redrawn = vi.spyOn(hands.get<Konva.Layer>('konvaLayer'), 'batchDraw');
+    const asked = vi.spyOn(HTMLImageElement.prototype, 'src', 'set');
+    onTestFinished(() => { asked.mockRestore(); });
     for (const [at, wait] of [[0, 100], [1, 149], [2, 150], [3, 400]] as const) {
       hands.state.sheets[0]!.objects.push({ id: `g${at}`, type: 'image', key: `k${at}`, x: 0, y: 0, w: 40, h: 30 } as never, { id: `h${at}`, type: 'image', key: `k${at}`, x: 0, y: 0, w: 40, h: 30, flipX: true } as never);
       hands.call('rebuildAnno');
+      redrawn.mockClear();
       await answered();
       vi.advanceTimersByTime(wait);
-      looks.push([told.slice(), pictures(hands)]);
+      looks.push([told.slice(), pictures(hands), redrawn.mock.calls.length, asked.mock.calls.length]);
     }
     return looks;
   });

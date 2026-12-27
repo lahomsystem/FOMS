@@ -1,6 +1,6 @@
 /** 그림 판에서 고르고 끌고 돌리는 일이 옛것과 같은지 본다. */
 import { expect, onTestFinished, test, vi } from 'vitest';
-import type { AnnoNode, Point } from '../../../frontend/drawing_wizard/core/types';
+import type { Point } from '../../../frontend/drawing_wizard/core/types';
 import { drawing, everything, sameInBoth, type Hands } from './both-wizards';
 import { runNew } from './new-wizard';
 import { openWizard } from './old-wizard';
@@ -17,7 +17,7 @@ const ITEMS = [
   { id: 'z', type: 'rect', x: 900, y: 300, w: 60, h: 40, locked: true },
 ];
 
-const node = (hands: Hands, id: string): Fired => hands.get<Record<string, AnnoNode>>('nodeById')[id] as unknown as Fired;
+const node = (hands: Hands, id: string): Fired => hands.get<Record<string, Fired>>('nodeById')[id]!;
 const frame = (hands: Hands): Fired & Konva.Transformer => hands.get('transformer');
 const board = (hands: Hands): Fired => hands.get('konvaStage');
 const choose = (hands: Hands, ids: string[]): void => { hands.set('selectedIds', ids); hands.call('applySelection'); };
@@ -34,11 +34,14 @@ function listen(hands: Hands): unknown[] {
 /** 막대가 떠 있는 자리. 안에 든 단추는 다른 시험이 본다. */
 const bar = (id: string): unknown => { const el = document.getElementById(id)!; return [el.hidden, el.className, el.style.cssText]; };
 
+/** 고른 것을 두른 틀의 손잡이 자리. */
+const corners = (hands: Hands): unknown => ['.top-left', '.bottom-right', '.rotater'].map((name) => { const one = frame(hands).findOne(name); return one && [one.x(), one.y()]; });
+
 /** 할 일을 하나씩 하며 그때마다 모두 적는다. */
 const watch = (hands: Hands, steps: (() => void)[]): unknown[] => {
   const told = listen(hands);
   document.getElementById('dws-canvas')!.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1478, bottom: 1040, width: 1478, height: 1040 }) as DOMRect;
-  return steps.map((step) => { step(); return [everything(hands), told.slice(), document.querySelectorAll('[contenteditable="true"]').length, bar('dws-minitoolbar'), bar('dws-aligntoolbar')]; });
+  return steps.map((step) => { step(); return [everything(hands), told.slice(), document.querySelectorAll('[contenteditable="true"]').length, bar('dws-minitoolbar'), bar('dws-aligntoolbar'), corners(hands)]; });
 };
 
 test.each([{}, { shiftKey: true }, { ctrlKey: true }, { metaKey: true }, { altKey: true }, undefined])('누르면(%o) 옛것과 같은 것을 고르고 자리표를 연다', async (evt) => {
@@ -167,7 +170,7 @@ test('Shift 를 누르는 동안에만 옛것처럼 15도씩 돈다', async () =
 test('Alt 를 누른 채 올려놓은 곳에 따라 옛것처럼 복사 커서를 보인다', async () => {
   const run = (canSave: boolean): Promise<unknown[]> => sameInBoth({ loaded: { ...drawing([...ITEMS, { id: 'w', type: 'text', text: '가나', x: 5, y: 5, runs: [{ t: '가', c: '#ff0000', b: true }, { t: '나', c: '#000000', b: false }] }]).loaded, can_save: canSave } }, (hands) => {
     choose(hands, ['t', 'g']);
-    const group = node(hands, 'w') as unknown as Konva.Group;
+    const group = hands.get<Record<string, Konva.Group>>('nodeById').w!;
     const spots: Fired[] = [node(hands, 't'), board(hands), group.findOne('Text') as Fired, frame(hands).findOne('.back') as Fired, frame(hands).findOne('.top-left') as Fired, node(hands, 'g')];
     const has = (): boolean => document.getElementById('dws-anno')!.classList.contains('dws-alt-copy');
     const seen = spots.flatMap((target) => [true, false].map((altKey) => {

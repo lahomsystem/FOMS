@@ -16,7 +16,7 @@ const PREVIEWS: Reply[] = [
 ];
 const RESULTS: Reply[] = [
   SENT, () => json({ success: true, files_count: 2, message: '도면방에만 보냈습니다.' }), () => json({ success: true }), () => json({ success: true, files_count: 1, manager_room_sent: true, message: '글' }),
-  () => json({ success: true, error: 'manager_room_unresolved' }), () => json({ success: true, message: '재전송 시 변경 내용' }), () => json({ success: false, message: '막혔습니다.' }, 403), () => json({ error: 'manager_room_unresolved' }), () => json({ success: false }, 500), () => htmlPage(502), () => json(null), () => cut,
+  () => json({ success: true, error: 'manager_room_unresolved' }), () => json({ success: 1, files_count: 2 }), () => json({ success: true, message: '재전송 시 변경 내용' }), () => json({ success: false, message: '막혔습니다.' }, 403), () => json({ error: 'manager_room_unresolved' }), () => json({ success: false }, 500), () => htmlPage(502), () => json(null), () => cut,
 ];
 
 /** 부를 때마다 다음 답을 준다. 다 쓰면 마지막 답을 되풀이한다. */

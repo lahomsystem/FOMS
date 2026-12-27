@@ -5,7 +5,8 @@
  */
 import type { Box, ImageObject, Point, Sheet, SheetForm, SheetObject, TextObject } from '../core/types';
 import { groups, type LayoutPicture } from '../part/layout-groups';
-import { AREA, compute } from './layout';
+import { compute } from './layout';
+import { AREA } from './layout-base';
 import { detectKind, group, letters, moved, parseGuess, parsePins, role, textBox } from './slots';
 import type { BaseSizes, BigUnit, Draft, Grouped, LayoutInput, LayoutOptions, Layouts, Move, NamedSize, Obstacle, Percents, Pic, Plan, PlanContext,
   Template, V2Settings } from './types';
@@ -20,7 +21,7 @@ function layout(input: LayoutInput, opts: LayoutOptions): Layouts {
   return memo.out;
 }
 
-export function settingsOf(s: Partial<V2Settings>): V2Settings {
+function settingsOf(s: Partial<V2Settings>): V2Settings {
   return { lowToUnsorted: s.lowToUnsorted !== false, photoFirst: s.photoFirst !== false,
     sameScale: s.sameScale !== false, lockMoved: s.lockMoved !== false };
 }
@@ -52,6 +53,18 @@ function picturesOf(g: Grouped, items: Plan['items'], kitchen: boolean): Pick<La
     plan: free(g.plan).map(bare), unsorted: free(g.unsorted).map(bare), units: units };
 }
 
+/** 배치할 칸 머리 위 글자. */
+function textsOf(g: Grouped): Pick<LayoutInput, 'bom' | 'notes' | 'stamp'> {
+  const isLoose = function (o: TextObject): boolean { return !g.stay[o.id]; };
+  return { bom: g.bom.filter(isLoose).map(boxed), notes: g.notes.filter(isLoose).map(boxed), stamp: g.stamp && isLoose(g.stamp) ? boxed(g.stamp) : null };
+}
+
+/** 고정되어 그 자리에 남는 그림과 칸 머리 위 글자. */
+function keptOf(g: Grouped, imgs: ImageObject[]): SheetObject[] {
+  const texts = g.bom.concat(g.notes, g.stamp ? [g.stamp] : []);
+  return [...imgs.filter(function (o) { return g.fixed[o.id]; }), ...texts.filter(function (o) { return g.stay[o.id]; })];
+}
+
 function picked(value: string | undefined): Template | '' { return value === 'band' || value === 'column' ? value : ''; }
 
 /** 시트의 배치 계획을 세운다. 시트는 고치지 않는다. */
@@ -60,17 +73,10 @@ export function build(sheet: Sheet, ctx: PlanContext): Plan {
   const kind = form.v2_kind || kindAuto, kitchen = kind === 'kitchen', g = groupOf(sheet.objects, form, set, kitchen);
   const imgs = [g.photo, g.main, g.iso, g.detail, g.plan, g.unsorted].flat(), items: Plan['items'] = {};
   if (imgs.length) { ctx.items(imgs).forEach(function (it) { items[it.id] = it; }); }
-  const texts = g.bom.concat(g.notes, g.stamp ? [g.stamp] : []), stay = staying(g, imgs);
-  const isLoose = function (o: TextObject): boolean { return !g.stay[o.id]; };
-  const base: BaseSizes = imgs.length ? ctx.baseline(imgs) : {};
+  const base: BaseSizes = imgs.length ? ctx.baseline(imgs) : {}, stay = staying(g, imgs);
   const input: LayoutInput = {
-    ...picturesOf(g, items, kitchen),
-    bom: g.bom.filter(isLoose).map(boxed),
-    notes: g.notes.filter(isLoose).map(boxed),
-    stamp: g.stamp && isLoose(g.stamp) ? boxed(g.stamp) : null,
-    base: base,
-    obstacles: [...imgs.filter(function (o) { return g.fixed[o.id]; }), ...texts.filter(function (o) { return g.stay[o.id]; }), ...stay].map(stayBox)
-      .concat(form.order_list_on === '1' ? [ORDER_BOX] : [])
+    ...picturesOf(g, items, kitchen), ...textsOf(g), base: base,
+    obstacles: [...keptOf(g, imgs), ...stay].map(stayBox).concat(form.order_list_on === '1' ? [ORDER_BOX] : [])
   };
   const pick = picked(form.v2_pick), style = form.v2_style === 'even' ? 'even' : 'hero', laid = picked(form.v2_layout) !== '';
   const out = layout(input, { sameScale: set.sameScale, photoFirst: set.photoFirst, hero: style === 'hero',

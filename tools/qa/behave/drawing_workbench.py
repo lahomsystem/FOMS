@@ -77,7 +77,7 @@ def list_picks(tab: Tab) -> None:
     tab.click("#select-all", name="모두 고르기 한 번 더")
     tab.click(".order-checkbox", 1)
     tab.click("text=선택 해제")
-    tab.click(ROW, 0, name="줄 누르기", ms=4000)
+    tab.click(ROW, 0, name="줄 누르기", ms=7000)
     tab.back("뒤로 가기", 2600)
 
 
@@ -91,7 +91,7 @@ def list_filters(tab: Tab) -> None:
     tab.page.fill("form.erp-pro-filter-form input[name=q]", "CLAUDE")
     tab.click("form.erp-pro-filter-form button[type=submit]", name="찾기", ms=3000)
     tab.click('thead a[href*="sort="]', 1, name="상태 차례", ms=3000)
-    tab.back()
+    tab.back("뒤로 가기", 2600)
 
 
 def list_mine(tab: Tab) -> None:
@@ -159,7 +159,7 @@ def drawer(tab: Tab) -> None:
     tab.click("[data-dwrd-dismiss]", 0, name="봤다고 하기", ms=2000)
     tab.click("[data-dwrd-close]")
     tab.click("[data-dwrd-tab]", name="다시 열기", ms=1500)
-    tab.click("[data-dwrd-open]", 0, name="첫 요청", ms=4000)
+    tab.click("[data-dwrd-open]", 0, name="첫 요청", ms=7000)
 
 
 # 태블릿 갤러리
@@ -224,7 +224,7 @@ def phone_queue(tab: Tab) -> None:
     tab.key("Enter", name="찾기", ms=1500, on="#erp-drawing-mobile-q")
     _open(tab, BENCH, "다시 처음")
     tab.click(QUEUE, 1, name="카드 누르기", ms=4000)
-    tab.back()
+    tab.back("뒤로 가기", 2600)
 
 
 def phone_assign(tab: Tab) -> None:

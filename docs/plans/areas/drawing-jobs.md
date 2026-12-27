@@ -99,6 +99,8 @@ stage 됨 (konvaStage · konvaLayer · transformer 는 | null, 새로 내놓은 
 시험 both-wizards · core-form · logo · table · new-sheet · nodes 씀. 남은 것 core-stage.test.ts
 시험 여섯 초록. 틀린 사본 목록 /tmp/r19-w5b-wrong.json → 결과 /tmp/r19-w5b-wrong.txt, 다음 build · by_hand
 by_hand 씀. 남은 것: 틀린 사본 결과 · 전체 시험 · build · 보고
+틀린 사본 끝(남은 놓침은 결과가 같은 것뿐). 남은 것: 전체 시험 · build · 보고
+모두 끝, 보고만 남음
 
 ## w5b: 양식과 그림 판
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -109,10 +111,12 @@ by_hand 씀. 남은 것: 틀린 사본 결과 · 전체 시험 · build · 보�
 ## w5c: 고르기와 고치기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | c 고르기와 고치기 | selection 226 · align 144 · mini-toolbar 109 · object-actions 172 · clipboard 151 · menus 102 | applySelection(48/14) · startMarqueeSelect(57/3) · syncImageToolbar(22/14) · reorderSelected(29/17) |
+- `armEyedrop` 을 내보낸다. 시험 도우미 `tests/frontend/drawing_wizard/both-wizards.ts`(옛것과 새것을 함께 띄움)를 쓴다. 바닥 판 · 노드 · 양식(`stage` `nodes` `form` `form-layout` `node-size`)은 타입이 달렸다.
 
 ## w5d: 그리기 · 글 · 그림 넣기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | d 그리기 · 글 · 그림 넣기 | tool-mode 105 · pointer 75 · shape-draw 111 · pen-draw 171 · text-edit 222 · edit-toolbar 106 · preset-menu 130 · image-add 199 · image-trim 84 | onStageMouseDown(45/23) · onStagePointerDown(17/17) · startPenStroke(60/5) · startEditText(110/12, 안의 commit 39/11) · bindCanvasDnd(55/2) · applyImageCrop(21/11) · image-trim 55줄 안쪽(25/18) |
+- `armEyedrop` 을 내보낸다. 시험 도우미 `tests/frontend/drawing_wizard/both-wizards.ts`(옛것과 새것을 함께 띄움)를 쓴다. 바닥 판 · 노드 · 양식(`stage` `nodes` `form` `form-layout` `node-size`)은 타입이 달렸다.
 
 ## w5e: 그림 종류 · 자동 배치 · 왼쪽 목록
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -143,6 +147,8 @@ save-kit · save-load · save-save 시험 통과(20). 다음 save-export · save
 - `runNew()`(`tests/frontend/drawing_wizard/new-wizard.ts`)가 `main.ts` 를 부르게 바꾼다. 옛 `init` 차례: cacheDom → (Konva 없으면 알리고 끝) → createKonva → (v1 만) cacheLayoutEls · buildDividers → wireStatic → exposeCore → load → loadUserPresets → 자동 저장 타이머 → loadSavedDirHandle
 
 - 바깥이 찾는 이름을 내놓는다: `FomsBlankSheet`(`sheet/blank.ts`, `frontend/drawing_base/fix/hotfix-factory-pick.ts` 가 `ask` 로 `keep` 을 묻는다. 옛 상세 화면 스크립트가 읽는지도 본다).
+
+w5b 가 알린 것: `watchShift()` 를 `init` 보다 먼저 → `createKonva()` → v1 만 `cacheLayoutEls()` · `buildDividers()`. 단추 잇기: Alt 글쇠와 창 blur 는 `syncAltCopyCursor`, 글자 크기 단추는 `bumpCellFont(-1)` · `bumpCellFont(1)`, 표 되돌리기는 `resetTableLayout`. 임시로 적은 줄(다른 조각에 타입이 달리면 지울 것): `toast(글, undefined)`(stage · form · form-layout · new-sheet), `emitCore('render', undefined)`(nodes), `startEditText(…, undefined)`(nodes · new-sheet), `nodeById` · `logoOptions` · `defaults` 의 타입을 다시 적은 줄(stage · new-sheet · logo). 시험 도우미 both-wizards.ts 의 `wizard-chrome.js` 줄도 본다. 스포이트를 켜는 단추까지 옛것과 견준다.
 
 ## 일꾼 메모 w8a
 

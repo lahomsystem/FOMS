@@ -45,6 +45,15 @@ test('양식이 없는 시트와 시트가 없는 도면에서도 옛것과 같�
   }, addBoxes);
 });
 
+test('발주 리스트를 켰다고 보는 값이 옛것과 같다', async () => {
+  const seen = await sameInBoth(drawing([]), (hands) => ['1', '0', '', undefined, 1].map((value) => {
+    (hands.state.sheets[0]!.form as { order_list_on?: unknown }).order_list_on = value;
+    hands.call('renderForm');
+    return (document.getElementById('dws-orderlist-on') as HTMLInputElement).checked;
+  }));
+  expect(seen).toEqual(['true', 'false', 'false', 'false', 'false']);
+});
+
 function write(hands: Hands): unknown[] {
   const seen: unknown[] = [];
   const type = (key: string, words: string): void => { cell(key).textContent = words; send(cell(key), 'input'); seen.push(everything(hands)); };

@@ -75,7 +75,8 @@ const newFiles = (): Promise<Names[]> => Promise.all([
   import('../../../frontend/drawing_wizard/core/save-status'), import('../../../frontend/drawing_wizard/core/tool-mode'),
   import('../../../frontend/drawing_wizard/core/text-edit'), import('../../../frontend/drawing_wizard/core/shape-draw'),
   import('../../../frontend/drawing_wizard/core/pen-draw'), import('../../../frontend/drawing_wizard/core/menus'),
-  import('../../../frontend/drawing_wizard/core/els'),
+  import('../../../frontend/drawing_wizard/core/els'), import('../../../frontend/drawing_wizard/core/core-events'),
+  import('../../../frontend/drawing_wizard/core/tab-delete'), import('../../../frontend/drawing_wizard/core/pending'),
 ]);
 
 /** 아직 `window` 로 서로를 찾는 조각이 있어 새 조각을 그 이름으로도 놓는다. 모두 import 로 바뀌면 지운다. */

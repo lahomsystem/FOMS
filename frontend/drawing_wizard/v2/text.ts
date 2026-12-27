@@ -4,7 +4,7 @@
  * - 손으로 옮기면 그 글자를 고정한다(양식의 `v2_pin`). 그러지 않으면 다음 배치가 벌려 둔 간격을 되돌린다. 자재표는 한 열만 옮겨도 줄 전체를 고정한다.
  */
 import type { Sheet, SheetObject, TextObject } from '../core/types';
-import { COLGAP } from './layout';
+import { COLGAP } from './layout-base';
 import { formatPins, MOVE_TOL, parsePins, role, textBox } from './slots';
 import type { CoreEvent, V2Api } from './types';
 
@@ -21,7 +21,8 @@ function heads(sheet: Sheet): TextObject[] {
   return sheet.objects.filter(function (o): o is TextObject { return o.type === 'text' && role(o) !== 'free'; });
 }
 
-function laid(sh: Sheet): boolean { return !!sh.form.v2_layout; }
+/** 자동 배치로 정리한 시트인가. 자유 배치에서는 손대지 않는다. */
+function isArranged(sh: Sheet): boolean { return api.mode() === 'auto' && !!sh.form.v2_layout; }
 
 /** 칸 머리 위 글자 크기 지문 — id · 폭 · 높이(자리는 빼서 배치가 옮겨도 그대로, 글이 바뀌면 달라진다). */
 export function sig(sheet: Sheet): string {
@@ -60,7 +61,7 @@ function spread(sh: Sheet): void {
 function run(): void {
   timer = 0;
   const core = api.core, sh = core.sheet();
-  if (!sh || sh.id !== seen.sheet || api.mode() !== 'auto' || !laid(sh)) { return; }
+  if (!sh || sh.id !== seen.sheet || !isArranged(sh)) { return; }
   if (core.editing() || core.dragging()) { timer = window.setTimeout(run, WAIT); return; }
   const pins = parsePins(sh.form.v2_pin);
   const pinned = api.settings().lockMoved !== false && sh.objects.some(function (o) { return isBomText(o) && pins[o.id]; });
@@ -78,7 +79,7 @@ function check(): void {
   if (seen.sheet !== sh.id) { seen = { sheet: sh.id, sig: s }; return; }   // 시트를 열거나 바꿨다 — 지문만
   if (s === seen.sig) { return; }
   seen.sig = s;
-  if (api.mode() !== 'auto' || !laid(sh) || !core.canSave()) { return; }
+  if (!isArranged(sh) || !core.canSave()) { return; }
   if (timer) { window.clearTimeout(timer); }
   timer = window.setTimeout(run, WAIT);
 }
@@ -92,7 +93,7 @@ function isDragged(o: TextObject): boolean {
 /** 끌기 · 크기 바꾸기를 마쳤다 — 칸 머리 위 글자를 옮겼으면 고정하고, 그림이 겹치면 비켜 다시 놓는다. */
 function moved(event?: CoreEvent): void {
   const core = api.core, sh = core.sheet(), ids = (event && event.ids) || [];
-  if (!sh || api.mode() !== 'auto' || api.settings().lockMoved === false || !laid(sh) || !core.canSave()) { return; }
+  if (!sh || !isArranged(sh) || api.settings().lockMoved === false || !core.canSave()) { return; }
   const mine = heads(sh).filter(function (o) { return ids.indexOf(o.id) >= 0 && isDragged(o); });
   if (!mine.length) { return; }
   pin(sh, mine.map(function (o) { return o.id; }));

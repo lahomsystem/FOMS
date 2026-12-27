@@ -180,7 +180,6 @@
     "static/js/drawing/wizard.js:applyFormLayout",
     "static/js/drawing/wizard.js:positionDividers",
     "static/js/drawing/wizard.js:dividerLogical",
-    "static/js/drawing/wizard.js:commitDividerMove",
     "static/js/drawing/wizard.js:resetDivider",
     "static/js/drawing/wizard.js:wireDivider",
     "static/js/drawing/wizard.js:buildDividers",
@@ -882,6 +881,12 @@
    "from": [
     "static/js/drawing/wizard.js:autosaveTimer",
     "static/js/drawing/wizard.js:init"
+   ]
+  },
+  "frontend/drawing_wizard/core/divider-move.ts": {
+   "about": "표의 선을 끌어 옮긴 셈",
+   "from": [
+    "static/js/drawing/wizard.js:commitDividerMove"
    ]
   }
  }
