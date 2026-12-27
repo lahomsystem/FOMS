@@ -96,6 +96,16 @@ describe('새 기록', () => {
     expect(screens[0]).toContain(`타임라인 ${count + 1}`);
   });
 
+  it('이미 칠한 기록은 새 기록을 넣을 때 다시 칠하지 않는다', async () => {
+    const searched = screen().replace('data-search-query-compact=""', 'data-search-query-compact="전화"');
+    const { screens } = await expectSame({ html: searched, answers: { [LOG]: added } }, async ({ put, send }) => {
+      await put(text, '다시 전화함');
+      await send('.as-timeline__quick-add', submit());
+    });
+    expect(screens[0]).toContain('<mark');
+    expect(screens[0]).not.toMatch(/<mark[^>]*><mark/);
+  });
+
   it('빈 글은 보내지 않는다', async () => {
     const { log } = await expectSame({ html: screen() }, async ({ put, send }) => {
       await put(text, '   ');

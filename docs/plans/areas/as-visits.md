@@ -12,10 +12,10 @@
 | POST /api/orders/<int:order_id>/cs/complete | foms/api/cs/complete.py:50 | 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_construction_attempts, order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | 뺌: 주문 단계를 완료로 넘기는 일이라 주문 구역(20번) 몫 | 계획서 1절 · 9절 · 경계 표(as-visits-boundary.tsv) |
 | POST /api/orders/<int:order_id>/as/register | foms/api/cs/as_orders.py:566 | 대기열 as_drawing_push, push_for_notification, side_effect · 바깥 channel_client.py, storage.py · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_attachments, order_construction_attempts, order_events, order_field_changes, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users | foms/areas/as_visits/routes/register.py (api_as_register) | 누르기 as_board_all |
 | GET /api/orders/<int:order_id>/as/finish-ask | foms/api/cs/as_orders.py:633 | 표 orders, users | foms/areas/as_visits/routes/register.py (api_as_finish_ask) | 누르기 as_board_all |
-| POST /api/orders/<int:order_id>/as/schedule | foms/api/cs/as_orders.py:1051 | 저장 · 표 order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/visit.py (api_as_schedule) |  |
-| POST /api/orders/<int:order_id>/as/start | foms/api/cs/as_orders.py:1105 | 저장 · 표 order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/visit.py (api_as_start) |  |
-| POST /api/orders/<int:order_id>/as/complete | foms/api/cs/as_orders.py:1132 | 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/visit.py (api_as_complete) |  |
-| POST /api/orders/<int:order_id>/as/reopen | foms/api/cs/as_orders.py:1159 | 저장 · 표 order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/visit.py (api_as_reopen) |  |
+| POST /api/orders/<int:order_id>/as/schedule | foms/api/cs/as_orders.py:1051 | 저장 · 표 order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/visit.py (api_as_schedule) | 답 as_visits_write, 시험 tests/areas/as_visits/test_visit_same.py |
+| POST /api/orders/<int:order_id>/as/start | foms/api/cs/as_orders.py:1105 | 저장 · 표 order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/visit.py (api_as_start) | 답 as_visits_write, 시험 tests/areas/as_visits/test_visit_same.py |
+| POST /api/orders/<int:order_id>/as/complete | foms/api/cs/as_orders.py:1132 | 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/visit.py (api_as_complete) | 답 as_visits_write, 시험 tests/areas/as_visits/test_visit_same.py |
+| POST /api/orders/<int:order_id>/as/reopen | foms/api/cs/as_orders.py:1159 | 저장 · 표 order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/visit.py (api_as_reopen) | 답 as_visits_write, 시험 tests/areas/as_visits/test_visit_same.py |
 | POST /api/orders/<int:order_id>/as/cancel | foms/api/cs/as_orders.py:1187 | 저장 · 표 order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/visit.py (api_as_cancel) | 누르기 as_board_all |
 | POST /api/orders/<int:order_id>/as/billing | foms/api/cs/as_orders.py:1294 | 저장 · 표 order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/billing.py (api_as_billing) | 누르기 as_board_all |
 | POST /api/orders/<int:order_id>/as/upload-anchor | foms/api/cs/as_orders.py:1354 | 저장 · 표 order_attachments, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/as_visits/routes/log.py (api_as_upload_anchor) | 누르기 as_board_all |
@@ -450,7 +450,7 @@
 | as-dashboard.js <input> class=erp-pro-input erp-as-avail-pop__note | static/js/cs/as-dashboard.js:642 | type=text | frontend/as_board/availability.ts | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js <button> data-act=clear 초기화 | static/js/cs/as-dashboard.js:645 | type=button | frontend/as_board/availability.ts | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js <button> data-act=save 저장 | static/js/cs/as-dashboard.js:646 | type=button | frontend/as_board/availability.ts | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as-dashboard.js <button> class=btn btn-sm btn-link p-0 align-baseline as-card-lazy-retry 재시도 | static/js/cs/as-dashboard.js:1199 | type=button | frontend/as_board/card-lazy.ts |  |
+| as-dashboard.js <button> class=btn btn-sm btn-link p-0 align-baseline as-card-lazy-retry 재시도 | static/js/cs/as-dashboard.js:1199 | type=button | frontend/as_board/card-lazy.ts | 시험 tests/frontend/as_board/lists.test.ts |
 | as-dashboard.js <select> aria-label=비용 판정 ' + ' | static/js/cs/as-dashboard.js:1720 |  | frontend/as_board/billing.ts, templates/as_board/round_chart.html 등 3곳 | 누르기 as_board_all |
 | as-dashboard.js <input> aria-label=유상 금액 ' + ' | static/js/cs/as-dashboard.js:1723 | type=number | frontend/as_board/billing.ts | 누르기 as_board_all |
 | as-dashboard.js <input> aria-label=판정 사유 ' + ' | static/js/cs/as-dashboard.js:1724 | type=text | frontend/as_board/billing.ts | 누르기 as_board_all |
@@ -460,34 +460,34 @@
 | as-dashboard.js <button> class=btn btn-sm btn-link as-tl-item__edit-cancel 취소 | static/js/cs/as-dashboard.js:1753 | type=button | frontend/as_board/log-edit.ts | 화면 as_board_screens_pc, 누르기 as_board_all |
 | as-dashboard.js <button> data-as-kind 사진 | static/js/cs/as-dashboard.js:2015 | type=button | frontend/as_board/row-stage.ts, templates/as_board/modals.html 등 3곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js <button> data-as-kind=drawing 도면 | static/js/cs/as-dashboard.js:2015 | type=button | frontend/as_board/row-stage.ts, templates/as_board/modals.html 등 3곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as-dashboard.js <button> class=btn btn-sm btn-outline-secondary as-rchart-row__stage-pick ' + ' | static/js/cs/as-dashboard.js:2017 | type=button | frontend/as_board/row-stage.ts |  |
-| as-dashboard.js <button> class=btn btn-sm btn-primary as-rchart-row__stage-send 올리기 | static/js/cs/as-dashboard.js:2020 | type=button | frontend/as_board/row-stage.ts |  |
-| as-dashboard.js <button> class=btn btn-sm btn-link as-rchart-row__stage-cancel 취소 | static/js/cs/as-dashboard.js:2021 | type=button | frontend/as_board/row-stage.ts |  |
+| as-dashboard.js <button> class=btn btn-sm btn-outline-secondary as-rchart-row__stage-pick ' + ' | static/js/cs/as-dashboard.js:2017 | type=button | frontend/as_board/row-stage.ts | 시험 tests/frontend/as_board/chart-photos.test.ts |
+| as-dashboard.js <button> class=btn btn-sm btn-primary as-rchart-row__stage-send 올리기 | static/js/cs/as-dashboard.js:2020 | type=button | frontend/as_board/row-stage.ts | 시험 tests/frontend/as_board/chart-photos.test.ts |
+| as-dashboard.js <button> class=btn btn-sm btn-link as-rchart-row__stage-cancel 취소 | static/js/cs/as-dashboard.js:2021 | type=button | frontend/as_board/row-stage.ts | 시험 tests/frontend/as_board/chart-photos.test.ts |
 | as-dashboard.js <button> data-lat=${itemLat} | static/js/cs/as-dashboard.js:2538 | type=button | frontend/as_board/search-results.ts, templates/as_board/pc_table.html 등 6곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js <button> data-ref-order-id=${esc(item.id)} | static/js/cs/as-dashboard.js:2549 | type=button | frontend/as_board/sales-delivery-list.ts, frontend/as_board/search-results.ts | 화면 as_board_screens_pc, 누르기 as_board_all |
 | as-dashboard.js <a> href=/edit/... 라 stopPropagation+preventDefault가 첫 줄이어야 | static/js/cs/as-dashboard.js:2729 |  | 뺌: 주석이라 요소가 아님 | 옛 파일의 그 줄을 읽어 확인 |
 | as-dashboard.js <button> class=btn btn-sm ' + activeCls + ' + ' | static/js/cs/as-dashboard.js:2871 | type=button onclick=window.selectAttachmentCategoryAs && window.selectAttachmentCategoryAs(\'' + key + '\') | frontend/as_board/attachments.ts, frontend/as_board/billing.ts 등 14곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js <img> class=img-fluid rounded '; } else { mediaHtml = ' | static/js/cs/as-dashboard.js:2899 | onclick=window.openAttachmentFromCategoryAs && window.openAttachmentFromCategoryAs(\'' + cat + '\', ' + index + ') | frontend/as_board/attachments.ts | 화면 as_board_screens_pc, 누르기 as_board_all |
 | as-dashboard.js <button> class=btn btn-outline-secondary ' + ' | static/js/cs/as-dashboard.js:2913 | type=button onclick=window.openAttachmentFromCategoryAs && window.openAttachmentFromCategoryAs(\'' + cat + '\', ' + index + ') | frontend/as_board/attachments.ts, frontend/as_board/drawing-request-window.ts 등 9곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as-dashboard.js <a> href= + escapeHtml(downloadUrl) + 다운로드 | static/js/cs/as-dashboard.js:2915 |  | frontend/as_board/attachments.ts |  |
+| as-dashboard.js <a> href= + escapeHtml(downloadUrl) + 다운로드 | static/js/cs/as-dashboard.js:2915 |  | frontend/as_board/attachments.ts | 시험 tests/frontend/as_board/photo-window.test.ts |
 | as-dashboard.js <button> class=btn btn-outline-danger ' + ' | static/js/cs/as-dashboard.js:2917 | type=button onclick=window.deleteAttachmentFromCategoryAs && window.deleteAttachmentFromCategoryAs(\'' + cat + '\', ' + index + ', \'' + escapeHtml(attachmentId) + '\') | frontend/as_board/attachments.ts, frontend/as_board/installers.ts 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js <button> data-as-clear-choice=reopen ', ' | static/js/cs/as-dashboard.js:3398 | type=button | frontend/as_board/clear-dialog.ts | 누르기 as_board_all |
 | as-dashboard.js <button> data-as-clear-choice=new ', ' | static/js/cs/as-dashboard.js:3404 | type=button | frontend/as_board/clear-dialog.ts | 누르기 as_board_all |
 | as-dashboard.js <button> data-as-clear-choice=cancel 취소 | static/js/cs/as-dashboard.js:3413, static/js/cs/as-dashboard.js:3425 | type=button | frontend/as_board/clear-dialog.ts | 누르기 as_board_all |
-| as-dashboard.js <button> data-as-clear-choice=clear 확인 — 날짜만 지우기 | static/js/cs/as-dashboard.js:3426 | type=button | frontend/as_board/clear-dialog.ts |  |
+| as-dashboard.js <button> data-as-clear-choice=clear 확인 — 날짜만 지우기 | static/js/cs/as-dashboard.js:3426 | type=button | frontend/as_board/clear-dialog.ts | 시험 tests/frontend/as_board/dates.test.ts |
 | as-dashboard.js <button> data-ref-order-id= + sdEscape(item.id) + ' + '이 일정에 태우기 | static/js/cs/as-dashboard.js:3847 | type=button | frontend/as_board/sales-delivery-list.ts, frontend/as_board/search-results.ts | 화면 as_board_screens_pc, 누르기 as_board_all |
 | as-dashboard.js <button> class=as-construction-worker-menu__item | static/js/cs/as-dashboard.js:359 |  | frontend/as_board/installer-menu.ts | 누르기 as_board_all |
 | as-dashboard.js <button> class=erp-as-mobile-card__action erp-as-mobile-card__action--pending erp-as-pending-btn as-pending-btn | static/js/cs/as-dashboard.js:765 |  | frontend/as_board/marks.ts, templates/as_board/phone_card.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js <button> class=erp-as-pending-btn as-pending-btn 미결 | static/js/cs/as-dashboard.js:797 |  | frontend/as_board/marks.ts, templates/as_board/pc_table.html 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js <form> data-foms-erp-no-shell | static/js/cs/as-dashboard.js:1717, static/js/cs/as-dashboard.js:1748 |  | frontend/as_board/billing.ts, frontend/as_board/log-edit.ts 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as-dashboard.js <input> class= | static/js/cs/as-dashboard.js:2059 |  | frontend/as_board/row-stage.ts (picker.type) |  |
+| as-dashboard.js <input> class= | static/js/cs/as-dashboard.js:2059 |  | frontend/as_board/row-stage.ts (picker.type) | 시험 tests/frontend/as_board/chart-photos.test.ts |
 | as-dashboard.js <a> class=list-group-item list-group-item-action p-3 | static/js/cs/as-dashboard.js:2516 |  | frontend/as_board/search-results.ts | 누르기 as_board_all |
 | as-dashboard.js <a> class=erp-as-move__go 미완료 탭에서 보러가기 ▸ | static/js/cs/as-dashboard.js:3558 |  | frontend/as_board/move-notice.ts | 누르기 as_board_all |
 | as-dashboard.js <button> class=erp-as-move__x 닫기 | static/js/cs/as-dashboard.js:3562 |  | frontend/as_board/move-notice.ts | 누르기 as_board_all |
 | as-finish-ask.js <dialog> class= 이고 부트스트랩 창 안(host)에 붙인다 — 밖에 붙이면 그 창이 초점 | static/js/cs/as-finish-ask.js:7 |  | 뺌: 주석이라 요소가 아님 | 옛 파일의 그 줄을 읽어 확인 |
-| as-finish-ask.js <dialog> class=foms-as-finish | static/js/cs/as-finish-ask.js:38 |  | frontend/as_board/finish-ask.ts |  |
-| as-finish-ask.js <button> class=foms-as-finish__btn foms-as-finish__btn--yes 네, 시공 끝났어요 | static/js/cs/as-finish-ask.js:47 |  | frontend/as_board/finish-ask.ts |  |
-| as-finish-ask.js <button> class=foms-as-finish__btn 아니요, 아직이에요 | static/js/cs/as-finish-ask.js:48 |  | frontend/as_board/finish-ask.ts |  |
+| as-finish-ask.js <dialog> class=foms-as-finish | static/js/cs/as-finish-ask.js:38 |  | frontend/as_board/finish-ask.ts | 시험 tests/frontend/as_board/confirm-finish.test.ts, 시험 tests/frontend/as_board/reintake-sheet.test.ts |
+| as-finish-ask.js <button> class=foms-as-finish__btn foms-as-finish__btn--yes 네, 시공 끝났어요 | static/js/cs/as-finish-ask.js:47 |  | frontend/as_board/finish-ask.ts | 시험 tests/frontend/as_board/confirm-finish.test.ts, 시험 tests/frontend/as_board/reintake-sheet.test.ts |
+| as-finish-ask.js <button> class=foms-as-finish__btn 아니요, 아직이에요 | static/js/cs/as-finish-ask.js:48 |  | frontend/as_board/finish-ask.ts | 시험 tests/frontend/as_board/confirm-finish.test.ts, 시험 tests/frontend/as_board/reintake-sheet.test.ts |
 | as-push-confirm.js <input> id ' + media + ' | static/js/cs/as-push-confirm.js:53 | type=checkbox | frontend/as_board/push-files.ts (as-push-confirm__file) | 누르기 as_board_all |
 | as-push-confirm.js <button> data-dir=-1 ▲ | static/js/cs/as-push-confirm.js:58 | type=button | frontend/as_board/push-files.ts, frontend/as_board/attachment-order.ts 등 3곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-push-confirm.js <button> data-dir=1 ▼ | static/js/cs/as-push-confirm.js:59 | type=button | frontend/as_board/push-files.ts, frontend/as_board/attachment-order.ts 등 3곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
@@ -511,12 +511,12 @@
 | as_card_macros.html <button> data-type=memo 재방문 필요 | templates/cs/partials/as_card_macros.html:119 | type=button | templates/as_visits/macros_history.html, templates/as_board/round_chart.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_card_macros.html <button> data-type=material 자재 필요 | templates/cs/partials/as_card_macros.html:120 | type=button | templates/as_visits/macros_history.html, templates/as_board/round_chart.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_card_macros.html <form> data-order-id={{ order_id }} | templates/cs/partials/as_card_macros.html:127 |  | templates/as_board/phone_card.html, templates/as_board/phone_card_plain.html 등 11곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_card_macros.html <select> aria-label=유형 유형 | templates/cs/partials/as_card_macros.html:131 |  | templates/as_visits/macros_history.html, templates/as_board/round_chart.html |  |
+| as_card_macros.html <select> aria-label=유형 유형 | templates/cs/partials/as_card_macros.html:131 |  | templates/as_visits/macros_history.html, templates/as_board/round_chart.html | 시험 tests/areas/as_board/test_screens_same.py |
 | as_card_macros.html <textarea> aria-label=기록 내용 기록 내용 | templates/cs/partials/as_card_macros.html:138 |  | templates/as_visits/macros_history.html, frontend/as_board/log-edit.ts 등 3곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_card_macros.html <button> class=btn btn-sm btn-primary as-timeline__submit 기록 추가 | templates/cs/partials/as_card_macros.html:139 | type=submit | templates/as_visits/macros_history.html, templates/as_board/round_chart.html 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_card_macros.html <button> class=btn btn-sm btn-link as-timeline__more 이전 기록 더보기 ({{ v.stream_total - v.stream¦ | templates/cs/partials/as_card_macros.html:150 | type=button | templates/as_visits/macros_history.html |  |
+| as_card_macros.html <button> class=btn btn-sm btn-link as-timeline__more 이전 기록 더보기 ({{ v.stream_total - v.stream¦ | templates/cs/partials/as_card_macros.html:150 | type=button | templates/as_visits/macros_history.html | 시험 tests/areas/as_board/test_screens_same.py |
 | as_card_macros.html <button> class=as-tl-cell__expand 타임라인 {{ v.count }} | templates/cs/partials/as_card_macros.html:202 | type=button | templates/as_visits/macros_history.html, frontend/as_board/timeline-cell.ts | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_card_macros.html <button> class=as-tl-cell__empty text-muted small 기록 없음 · 클릭해 첫 기록 | templates/cs/partials/as_card_macros.html:205 | type=button | templates/as_visits/macros_history.html |  |
+| as_card_macros.html <button> class=as-tl-cell__empty text-muted small 기록 없음 · 클릭해 첫 기록 | templates/cs/partials/as_card_macros.html:205 | type=button | templates/as_visits/macros_history.html | 시험 tests/areas/as_board/test_screens_same.py |
 | as_card_macros.html <button> data-as-order-id={{ order_id }} {{ label }} | templates/cs/partials/as_card_macros.html:234 | type=button | templates/as_visits/macros_cells.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_card_macros.html <input> data-field={{ field }} AS {{ label }}일 | templates/cs/partials/as_card_macros.html:277 | type=date | templates/as_board/phone_card_plain.html, templates/as_visits/macros_cells.html 등 5곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_card_macros.html <a> href=#{{ anchor_prefix }}{{ chip.order_id }} 목록에서 이 AS 건으로 이동 | templates/cs/partials/as_card_macros.html:296 |  | templates/as_board/card_detail.html, templates/as_board/phone_card.html 등 34곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
@@ -532,9 +532,9 @@
 | as_card_macros.html <button> aria-label=전달 완료 전달 완료 | templates/cs/partials/as_card_macros.html:435 | type=button | templates/as_visits/macros_cells.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_card_macros.html <button> class=erp-as-sd-mini js-as-sd-ack 그대로 유지 | templates/cs/partials/as_card_macros.html:447 | type=button | templates/as_visits/macros_cells.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_card_macros.html <button> data-address={{ r.address or '' }} 다른 일정으로 | templates/cs/partials/as_card_macros.html:449 | type=button | templates/as_board/phone_card.html, templates/as_board/phone_card_plain.html 등 6곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_dashboard_body.html <a> href={{ url_for('erp_as_page.erp_as_dashboard', tab=as_tab, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_key=key, sort_dir=_next_dir, mine='1' if erp_mine_only else '') }} {{ label }} | templates/cs/partials/as_dashboard_body.html:6 |  | templates/as_board/body.html (sort_key=key) |  |
+| as_dashboard_body.html <a> href={{ url_for('erp_as_page.erp_as_dashboard', tab=as_tab, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_key=key, sort_dir=_next_dir, mine='1' if erp_mine_only else '') }} {{ label }} | templates/cs/partials/as_dashboard_body.html:6 |  | templates/as_board/body.html (sort_key=key) | 시험 tests/areas/as_board/test_screens_same.py |
 | as_dashboard_body.html <a> href={{ url_for('order_pages.add_order', open='erp-order', wizard=1) }} aria-label=주문 생성 주문 생성 | templates/cs/partials/as_dashboard_body.html:36 |  | templates/as_board/body.html, templates/as_board/tablet_compare.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_dashboard_body.html <a> href={{ url_for('erp_dashboard.erp_dashboard') }} | templates/cs/partials/as_dashboard_body.html:49 |  | templates/as_board/body.html (erp_dashboard.erp_dashboard) |  |
+| as_dashboard_body.html <a> href={{ url_for('erp_dashboard.erp_dashboard') }} | templates/cs/partials/as_dashboard_body.html:49 |  | templates/as_board/body.html (erp_dashboard.erp_dashboard) | 시험 tests/areas/as_board/test_screens_same.py |
 | as_dashboard_body.html <button> aria-label=안내 닫기 &times; | templates/cs/partials/as_dashboard_body.html:64 | type=button | templates/as_board/body.html (as-timeline-hint__dismiss) | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as_dashboard_body.html <a> data-as-tab-key=sales_delivery 영업/택배 | templates/cs/partials/as_dashboard_body.html:99 |  | templates/as_board/filters.html, templates/as_board/phone_controls.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <a> data-as-tab-key=incomplete 완료 안된 건 | templates/cs/partials/as_dashboard_body.html:110 |  | templates/as_board/filters.html, templates/as_board/phone_controls.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
@@ -547,7 +547,7 @@
 | as_dashboard_body.html <select> name=billing | templates/cs/partials/as_dashboard_body.html:150 |  | templates/as_board/filters.html, templates/as_board/phone_controls.html 등 3곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <input> name=q | templates/cs/partials/as_dashboard_body.html:159 | type=text | templates/as_board/filters.html, templates/as_board/phone_controls.html 등 3곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <button> class=erp-pro-btn erp-pro-btn--primary | templates/cs/partials/as_dashboard_body.html:162 | type=submit | frontend/as_board/availability.ts, frontend/as_board/drawing-request-window.ts 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_dashboard_body.html <a> href={{ url_for('erp_as_page.erp_as_dashboard', tab=as_tab, bucket=as_bucket or none, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_dir=sort_dir, mine='1' if erp_mine_only else '', open_map='1') }} | templates/cs/partials/as_dashboard_body.html:167 |  | templates/as_board/filters.html (open_map) |  |
+| as_dashboard_body.html <a> href={{ url_for('erp_as_page.erp_as_dashboard', tab=as_tab, bucket=as_bucket or none, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_dir=sort_dir, mine='1' if erp_mine_only else '', open_map='1') }} | templates/cs/partials/as_dashboard_body.html:167 |  | templates/as_board/filters.html (open_map) | 시험 tests/areas/as_board/test_screens_same.py |
 | as_dashboard_body.html <button> id=as-btn-reset-column-widths 컬럼 너비를 기본값으로 되돌립니다 | templates/cs/partials/as_dashboard_body.html:174 | type=button | templates/as_board/filters.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <a> data-as-incomplete-summary={{ b.key }} | templates/cs/partials/as_dashboard_body.html:194 |  | templates/as_board/body.html, templates/as_board/phone_controls.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <button> aria-label=주문 열 너비 조절 주문 열 너비 조절 | templates/cs/partials/as_dashboard_body.html:277 | type=button | templates/as_board/pc_table.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
@@ -569,12 +569,12 @@
 | as_dashboard_body.html <button> data-erp-as-close-no-visit 방문 없이 종료 | templates/cs/partials/as_dashboard_body.html:375 | type=button | templates/as_board/pc_table.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <button> data-address={{ r.address }} 주변 일정 찾기 | templates/cs/partials/as_dashboard_body.html:398 | type=button | frontend/as_board/search-results.ts, templates/as_board/pc_table.html 등 6곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <button> class=btn btn-sm p-1 as-photos-btn {{ 'btn-outline-primary' if r.has_as_photos else 'as-photos-btn--no-photos' }} AS 사진 보기 | templates/cs/partials/as_dashboard_body.html:412 | type=button | templates/as_board/pc_table.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_dashboard_body.html <input> aria-label=주문 #{{ r.id }} AS도면 여부 주문 #{{ r.id }} AS도면 여부 | templates/cs/partials/as_dashboard_body.html:422 | type=checkbox | frontend/as_board/clear-dialog.ts, frontend/as_board/reintake-sheet.ts 등 5곳 |  |
+| as_dashboard_body.html <input> aria-label=주문 #{{ r.id }} AS도면 여부 주문 #{{ r.id }} AS도면 여부 | templates/cs/partials/as_dashboard_body.html:422 | type=checkbox | frontend/as_board/clear-dialog.ts, frontend/as_board/reintake-sheet.ts 등 5곳 | 시험 tests/areas/as_board/test_screens_same.py |
 | as_dashboard_body.html <a> href=/edit/{{ r.id }} {{ r.as_drawing_state.title }} | templates/cs/partials/as_dashboard_body.html:424 |  | frontend/as_board/drawing-request-send.ts, frontend/as_board/search-results.ts 등 3곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <button> data-as-drawing-request 도면팀에 정확한 도면 부탁 | templates/cs/partials/as_dashboard_body.html:427 | type=button | templates/as_board/pc_table.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <a> href={{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order&amp;as_reintake=1 ↺ 재접수 | templates/cs/partials/as_dashboard_body.html:451 |  | templates/as_board/pc_table.html (erp-as-reintake-btn) | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as_dashboard_body.html <a> href={{ url_for('erp_as_page.erp_as_dashboard', page=page-1, tab=as_tab, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_key=sort_key¦default('received'), sort_dir=sort_dir, mine='1' if erp_mine_only else '') }} aria-label=Previous Previous | templates/cs/partials/as_dashboard_body.html:526 |  | templates/as_board/body.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_dashboard_body.html <a> href={{ url_for('erp_as_page.erp_as_dashboard', page=p, tab=as_tab, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_key=sort_key¦default('received'), sort_dir=sort_dir, mine='1' if erp_mine_only else '') }} {{ p }} | templates/cs/partials/as_dashboard_body.html:545 |  | templates/as_board/body.html (page=p) |  |
+| as_dashboard_body.html <a> href={{ url_for('erp_as_page.erp_as_dashboard', page=p, tab=as_tab, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_key=sort_key¦default('received'), sort_dir=sort_dir, mine='1' if erp_mine_only else '') }} {{ p }} | templates/cs/partials/as_dashboard_body.html:545 |  | templates/as_board/body.html (page=p) | 시험 tests/areas/as_board/test_screens_same.py |
 | as_dashboard_body.html <a> href={{ url_for('erp_as_page.erp_as_dashboard', page=page+1, tab=as_tab, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_key=sort_key¦default('received'), sort_dir=sort_dir, mine='1' if erp_mine_only else '') }} aria-label=Next Next | templates/cs/partials/as_dashboard_body.html:550 |  | templates/as_board/body.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <button> data-bs-dismiss=toast Close | templates/cs/partials/as_dashboard_body.html:574 | type=button | templates/as_board/modals.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_dashboard_body.html <button> data-bs-dismiss=modal Close | templates/cs/partials/as_dashboard_body.html:586, templates/cs/partials/as_dashboard_body.html:628, templates/cs/partials/as_dashboard_body.html:689 | type=button | templates/as_board/modals.html, templates/as_board/push_confirm.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
@@ -617,13 +617,13 @@
 | as_mobile_controls.html <select> id=erp-as-mobile-status | templates/cs/partials/as_mobile_controls.html:129 |  | templates/as_board/phone_controls.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_mobile_controls.html <select> id=erp-as-mobile-billing | templates/cs/partials/as_mobile_controls.html:138 |  | templates/as_board/phone_controls.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_mobile_controls.html <input> id=erp-as-mobile-search-drawer | templates/cs/partials/as_mobile_controls.html:148 | type=text | templates/as_board/phone_controls.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_mobile_controls.html <a> href={{ url_for('erp_as_page.erp_as_dashboard', tab=as_tab or 'incomplete', sort_dir=sort_dir or 'desc') }} 초기화 | templates/cs/partials/as_mobile_controls.html:158 |  | templates/as_board/phone_controls.html (초기화) |  |
+| as_mobile_controls.html <a> href={{ url_for('erp_as_page.erp_as_dashboard', tab=as_tab or 'incomplete', sort_dir=sort_dir or 'desc') }} 초기화 | templates/cs/partials/as_mobile_controls.html:158 |  | templates/as_board/phone_controls.html (초기화) | 시험 tests/areas/as_board/test_screens_same.py |
 | as_mobile_controls.html <button> class=erp-pro-btn erp-pro-btn--primary 적용 | templates/cs/partials/as_mobile_controls.html:159 | type=submit | templates/as_board/phone_controls.html, frontend/as_board/availability.ts 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_mobile_order_card.html <a> href={{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order #{{ r.id }} | templates/cs/partials/as_mobile_order_card.html:63, templates/cs/partials/as_mobile_order_card.html:264 |  | templates/as_board/phone_card.html (erp-as-mobile-card__id), templates/as_board/phone_card_plain.html (erp-pro-order-card__id) | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as_mobile_order_card.html <a> href=tel:{{ safe_phone }} {{ r.phone¦format_phone }} | templates/cs/partials/as_mobile_order_card.html:75 |  | templates/as_board/phone_card.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_mobile_order_card.html <button> data-avail-days={{ r.as_availability.days if r.as_availability else '' }} 방문 가능시간 | templates/cs/partials/as_mobile_order_card.html:122 | type=button | templates/as_board/phone_card.html, frontend/as_board/availability.ts 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_mobile_order_card.html <button> data-address={{ r.address }} 주변 일정 찾기 | templates/cs/partials/as_mobile_order_card.html:159, templates/cs/partials/as_mobile_order_card.html:329 | type=button | templates/as_board/phone_card.html, templates/as_board/phone_card_plain.html 등 6곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_mobile_order_card.html <button> class=erp-as-mobile-card__action as-photos-btn as-photos-btn--no-photos AS 사진 보기 | templates/cs/partials/as_mobile_order_card.html:182 | type=button | templates/as_board/phone_card.html |  |
+| as_mobile_order_card.html <button> class=erp-as-mobile-card__action as-photos-btn as-photos-btn--no-photos AS 사진 보기 | templates/cs/partials/as_mobile_order_card.html:182 | type=button | templates/as_board/phone_card.html | 시험 tests/areas/as_board/test_screens_same.py |
 | as_mobile_order_card.html <button> data-as-pending=10 미결 표시 해제미결 표시 | templates/cs/partials/as_mobile_order_card.html:190 | type=button | templates/as_board/phone_card.html (erp-as-mobile-card__action--pending) | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as_mobile_order_card.html <a> href=tel:{{ safe_phone }} | templates/cs/partials/as_mobile_order_card.html:199 |  | templates/as_board/phone_card.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_mobile_order_card.html <a> href={{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order | templates/cs/partials/as_mobile_order_card.html:205 |  | templates/as_board/phone_card.html (erp-as-mobile-card__action--primary) | 누르기 as_board_all, 화면 as_board_screens_pc |
@@ -633,7 +633,7 @@
 | as_mobile_order_card.html <button> data-as-pending=10 미결 해제미결 | templates/cs/partials/as_mobile_order_card.html:314 | type=button | templates/as_board/phone_card_plain.html (as-pending-btn) | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as_mobile_order_card.html <input> data-field=as_completed_date | templates/cs/partials/as_mobile_order_card.html:321 | type=date | templates/as_board/phone_card_plain.html, templates/as_board/pc_table.html 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_mobile_order_card.html <button> class=btn btn-sm as-photos-btn {{ 'btn-outline-primary' if r.has_as_photos else 'as-photos-btn--no-photos' }} AS 사진 보기 | templates/cs/partials/as_mobile_order_card.html:343 | type=button | templates/as_board/phone_card_plain.html, templates/as_board/pc_table.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as_mobile_order_card.html <input> aria-label=주문 #{{ r.id }} AS도면 여부 주문 #{{ r.id }} AS도면 여부 | templates/cs/partials/as_mobile_order_card.html:358 | type=checkbox | templates/as_board/phone_card_plain.html, frontend/as_board/clear-dialog.ts 등 5곳 |  |
+| as_mobile_order_card.html <input> aria-label=주문 #{{ r.id }} AS도면 여부 주문 #{{ r.id }} AS도면 여부 | templates/cs/partials/as_mobile_order_card.html:358 | type=checkbox | templates/as_board/phone_card_plain.html, frontend/as_board/clear-dialog.ts 등 5곳 | 시험 tests/areas/as_board/test_screens_same.py |
 | as_mobile_v2_camera_bar.html <button> data-foms-as-camera-open | templates/cs/partials/as_mobile_v2_camera_bar.html:8 | type=button | templates/as_board/phone_camera_bar.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_mobile_v2_camera_bar.html <button> data-foms-as-camera-close ✕ | templates/cs/partials/as_mobile_v2_camera_bar.html:22 | type=button | templates/as_board/phone_camera_bar.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as_mobile_v2_camera_bar.html <button> data-action=camera 📷 카메라로 촬영 | templates/cs/partials/as_mobile_v2_camera_bar.html:26 | type=button | templates/as_board/phone_camera_bar.html | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
@@ -722,7 +722,7 @@
 | as-dashboard-columns.js pointerup | static/js/cs/as-dashboard-columns.js:140 |  | frontend/as_board/columns.ts | 누르기 as_board_all |
 | as-dashboard-columns.js pointercancel | static/js/cs/as-dashboard-columns.js:141 |  | frontend/as_board/columns.ts | 누르기 as_board_all |
 | as-dashboard-columns.js pointerdown | static/js/cs/as-dashboard-columns.js:149 |  | frontend/as_board/columns.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard-columns.js DOMContentLoaded | static/js/cs/as-dashboard-columns.js:163 |  | frontend/as_board/columns.ts (listenColumns) |  |
+| as-dashboard-columns.js DOMContentLoaded | static/js/cs/as-dashboard-columns.js:163 |  | frontend/as_board/columns.ts (listenColumns) | 시험 tests/frontend/as_board/columns.test.ts |
 | as-dashboard-columns.js foms:erp-shell-fragment-swapped | static/js/cs/as-dashboard-columns.js:172 |  | frontend/as_board/columns.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard-columns.js foms:as-pc-table-loaded | static/js/cs/as-dashboard-columns.js:173 |  | frontend/as_board/columns.ts, frontend/as_board/pc-table.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard-columns.js click | static/js/cs/as-dashboard-columns.js:175 |  | frontend/as_board/columns.ts, frontend/as_board/as-end.ts 등 14곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
@@ -737,10 +737,10 @@
 | as-dashboard.js dragstart | static/js/cs/as-dashboard.js:2200 |  | frontend/as_board/attachment-order.ts, frontend/as_board/events.ts 등 3곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js dragend | static/js/cs/as-dashboard.js:2229 |  | frontend/as_board/attachment-order.ts, frontend/as_board/events.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js submit | static/js/cs/as-dashboard.js:2252 |  | frontend/as_board/billing.ts, frontend/as_board/events.ts 등 3곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard.js DOMContentLoaded | static/js/cs/as-dashboard.js:4050 |  | frontend/as_board/main.ts (startScreen) |  |
+| as-dashboard.js DOMContentLoaded | static/js/cs/as-dashboard.js:4050 |  | frontend/as_board/main.ts (startScreen) | 시험 tests/frontend/as_board/start.test.ts |
 | as-finish-ask.js click | static/js/cs/as-finish-ask.js:58, static/js/cs/as-finish-ask.js:59 |  | frontend/as_board/finish-ask.ts, frontend/as_board/as-end.ts 등 14곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-finish-ask.js keydown | static/js/cs/as-finish-ask.js:61 |  | frontend/as_board/finish-ask.ts, frontend/as_board/availability.ts 등 5곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-finish-ask.js close | static/js/cs/as-finish-ask.js:62 |  | frontend/as_board/finish-ask.ts, frontend/as_board/drawing-request-window.ts 등 3곳 |  |
+| as-finish-ask.js close | static/js/cs/as-finish-ask.js:62 |  | frontend/as_board/finish-ask.ts, frontend/as_board/drawing-request-window.ts 등 3곳 | 시험 tests/frontend/as_board/confirm-finish.test.ts, 시험 tests/frontend/as_board/reintake-sheet.test.ts |
 | as-push-confirm.js change | static/js/cs/as-push-confirm.js:139 |  | frontend/as_board/push-confirm.ts, frontend/as_board/billing.ts 등 9곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-push-confirm.js dragstart | static/js/cs/as-push-confirm.js:164 |  | frontend/as_board/push-confirm.ts, frontend/as_board/attachment-order.ts 등 3곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-push-confirm.js dragover | static/js/cs/as-push-confirm.js:170 |  | frontend/as_board/push-confirm.ts, frontend/as_board/attachment-order.ts 등 4곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
@@ -750,7 +750,7 @@
 | as-reintake-sheet.js click | static/js/cs/as-reintake-sheet.js:296 |  | frontend/as_board/reintake-sheet.ts, frontend/as_board/as-end.ts 등 14곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-reintake-sheet.js change | static/js/cs/as-reintake-sheet.js:335 |  | frontend/as_board/reintake-sheet.ts, frontend/as_board/billing.ts 등 9곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-camera-bar.js click | static/js/foms/as-camera-bar.js:16, static/js/foms/as-camera-bar.js:22 |  | frontend/as_board/camera-bar.ts, frontend/as_board/as-end.ts 등 14곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-camera-bar.js DOMContentLoaded | static/js/foms/as-camera-bar.js:34 |  | frontend/as_board/camera-bar.ts (wireCameraBar) |  |
+| as-camera-bar.js DOMContentLoaded | static/js/foms/as-camera-bar.js:34 |  | frontend/as_board/camera-bar.ts (wireCameraBar) | 시험 tests/frontend/as_board/camera-bar.test.ts |
 | as-kind-toggle.js click | static/js/foms/as-kind-toggle.js:36 |  | frontend/as_board/as-end.ts, frontend/as_board/attachment-order.ts 등 14곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-kind-toggle.js change | static/js/foms/as-kind-toggle.js:44 |  | frontend/as_board/billing.ts, frontend/as_board/date-inputs.ts 등 9곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-kind-toggle.js focusin | static/js/foms/as-kind-toggle.js:47 |  | 뺌: 모든 화면에 실리는 스크립트라 공용 틀(21번) 몫 | 계획서 1절 · 경계 표(as-visits-boundary.tsv) |
@@ -758,9 +758,9 @@
 | tablet-as-compare.js click | static/js/foms/tablet-as-compare.js:138 |  | frontend/as_board/tablet-compare.ts, frontend/as_board/as-end.ts 등 14곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | tablet-as-compare.js change | static/js/foms/tablet-as-compare.js:154 |  | frontend/as_board/tablet-compare.ts, frontend/as_board/billing.ts 등 9곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-drift-banner.js click | static/js/orders/as-drift-banner.js:93 |  | frontend/as_board/as-end.ts, frontend/as_board/attachment-order.ts 등 14곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-receive-draft.js input | static/js/orders/as-receive-draft.js:179 |  | frontend/as_board/drawing-request-window.ts, frontend/as_board/row-stage.ts |  |
-| as-receive-draft.js change | static/js/orders/as-receive-draft.js:180 |  | frontend/as_board/billing.ts, frontend/as_board/date-inputs.ts 등 9곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-receive-draft.js hidden.bs.modal | static/js/orders/as-receive-draft.js:181 |  | frontend/as_board/as-end.ts, frontend/as_board/push-confirm.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
+| as-receive-draft.js input | static/js/orders/as-receive-draft.js:179 |  | 뺌: 주문 고치기 화면의 것이라 주문 구역(20번) 몫 | 계획서 1절 · 경계 표(as-visits-boundary.tsv) |
+| as-receive-draft.js change | static/js/orders/as-receive-draft.js:180 |  | 뺌: 주문 고치기 화면의 것이라 주문 구역(20번) 몫 | 계획서 1절 · 경계 표(as-visits-boundary.tsv) |
+| as-receive-draft.js hidden.bs.modal | static/js/orders/as-receive-draft.js:181 |  | 뺌: 주문 고치기 화면의 것이라 주문 구역(20번) 몫 | 계획서 1절 · 경계 표(as-visits-boundary.tsv) |
 | as-receive-draft.js pagehide | static/js/orders/as-receive-draft.js:185 |  | 뺌: 주문 고치기 화면의 것이라 주문 구역(20번) 몫 | 계획서 1절 · 경계 표(as-visits-boundary.tsv) |
 | as-receive-draft.js DOMContentLoaded | static/js/orders/as-receive-draft.js:196 |  | 뺌: 주문 고치기 화면의 것이라 주문 구역(20번) 몫 | 계획서 1절 · 경계 표(as-visits-boundary.tsv) |
 | erp-as-cancel.js hidden.bs.modal | static/js/orders/erp-as-cancel.js:48 |  | frontend/as_board/as-end.ts, frontend/as_board/push-confirm.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
@@ -777,7 +777,7 @@
 | as-attachment-order.js .as-attach-order__remove | static/js/cs/as-attachment-order.js:84 |  | frontend/as_board/attachment-order.ts | 누르기 as_board_all |
 | as-attachment-order.js .as-attach-order__nudge | static/js/cs/as-attachment-order.js:92 |  | frontend/as_board/attachment-order.ts | 누르기 as_board_all |
 | as-dashboard-columns.js th[data-col-key] | static/js/cs/as-dashboard-columns.js:108 |  | frontend/as_board/columns.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard-columns.js # | static/js/cs/as-dashboard-columns.js:176 |  | frontend/as_board/columns.ts (RESET_BTN_ID) |  |
+| as-dashboard-columns.js # | static/js/cs/as-dashboard-columns.js:176 |  | frontend/as_board/columns.ts (RESET_BTN_ID) | 시험 tests/frontend/as_board/columns.test.ts |
 | as-dashboard.js [data-order-id] | static/js/cs/as-dashboard.js:144 |  | frontend/as_board/apply-response.ts, frontend/as_board/cancel.ts 등 10곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-construction-worker-list | static/js/cs/as-dashboard.js:191, static/js/cs/as-dashboard.js:3275, static/js/cs/as-dashboard.js:3284 |  | frontend/as_board/date-inputs.ts, frontend/as_board/installer-menu.ts 등 3곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-construction-worker-row | static/js/cs/as-dashboard.js:366, static/js/cs/as-dashboard.js:3202, static/js/cs/as-dashboard.js:3209, static/js/cs/as-dashboard.js:3230, static/js/cs/as-dashboard.js:3268 |  | frontend/as_board/installer-menu.ts, frontend/as_board/installers.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
@@ -790,13 +790,13 @@
 | as-dashboard.js td | static/js/cs/as-dashboard.js:912 |  | frontend/as_board/date-tiles.ts (erp-as-visit-cell--set) | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .erp-pro-order-card__row | static/js/cs/as-dashboard.js:913 |  | frontend/as_board/apply-response.ts, frontend/as_board/date-tiles.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js details.erp-as-mobile-card__detail | static/js/cs/as-dashboard.js:1209 |  | frontend/as_board/card-lazy.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard.js .as-card-lazy-retry | static/js/cs/as-dashboard.js:1216 |  | frontend/as_board/card-lazy.ts |  |
+| as-dashboard.js .as-card-lazy-retry | static/js/cs/as-dashboard.js:1216 |  | frontend/as_board/card-lazy.ts | 시험 tests/frontend/as_board/lists.test.ts |
 | as-dashboard.js [data-as-card-lazy] | static/js/cs/as-dashboard.js:1218 |  | frontend/as_board/card-lazy.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .erp-as-billing-badge[data-billing-filter] | static/js/cs/as-dashboard.js:1246, static/js/cs/as-dashboard.js:1253 |  | frontend/as_board/billing.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-tl-cell | static/js/cs/as-dashboard.js:1266 |  | frontend/as_board/timeline-cell.ts, frontend/as_board/timeline.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard.js a, input, select, textarea | static/js/cs/as-dashboard.js:1268 |  | frontend/as_board/timeline.ts (a, input, select, textarea) |  |
-| as-dashboard.js button | static/js/cs/as-dashboard.js:1269 |  | frontend/as_board/timeline.ts (.as-tl-cell__expand, .as-tl-cell__empty) |  |
-| as-dashboard.js .as-tl-cell__expand, .as-tl-cell__empty | static/js/cs/as-dashboard.js:1270 |  | frontend/as_board/timeline-cell.ts, frontend/as_board/timeline.ts |  |
+| as-dashboard.js a, input, select, textarea | static/js/cs/as-dashboard.js:1268 |  | frontend/as_board/timeline.ts (a, input, select, textarea) | 시험 tests/frontend/as_board/timeline.test.ts |
+| as-dashboard.js button | static/js/cs/as-dashboard.js:1269 |  | frontend/as_board/timeline.ts (.as-tl-cell__expand, .as-tl-cell__empty) | 시험 tests/frontend/as_board/timeline.test.ts |
+| as-dashboard.js .as-tl-cell__expand, .as-tl-cell__empty | static/js/cs/as-dashboard.js:1270 |  | frontend/as_board/timeline-cell.ts, frontend/as_board/timeline.ts | 시험 tests/frontend/as_board/timeline.test.ts |
 | as-dashboard.js tr[data-order-id] | static/js/cs/as-dashboard.js:1272 |  | frontend/as_board/apply-response.ts, frontend/as_board/cancel.ts 등 10곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .erp-pro-table-wrapper | static/js/cs/as-dashboard.js:1287 |  | frontend/as_board/timeline.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-rchart-seg__btn | static/js/cs/as-dashboard.js:1439 |  | frontend/as_board/round-chart.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
@@ -804,12 +804,12 @@
 | as-dashboard.js .as-rchart-verdict-btn | static/js/cs/as-dashboard.js:1454 |  | frontend/as_board/round-chart.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-tl-item__delete | static/js/cs/as-dashboard.js:1483 |  | frontend/as_board/log-edit.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-tl-item | static/js/cs/as-dashboard.js:1485, static/js/cs/as-dashboard.js:1574, static/js/cs/as-dashboard.js:1745, static/js/cs/as-dashboard.js:1772, static/js/cs/as-dashboard.js:1915, static/js/cs/as-dashboard.js:1957, static/js/cs/as-dashboard.js:2073, static/js/cs/as-dashboard.js:2084, static/js/cs/as-dashboard.js:2092, static/js/cs/as-dashboard.js:2115 |  | frontend/as_board/chart-dock.ts, frontend/as_board/chart-files.ts 등 4곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard.js .as-timeline, .as-rchart | static/js/cs/as-dashboard.js:1486, static/js/cs/as-dashboard.js:1575, static/js/cs/as-dashboard.js:1631, static/js/cs/as-dashboard.js:1712 |  | frontend/as_board/billing-decision.ts, frontend/as_board/billing.ts 등 5곳 |  |
-| as-dashboard.js .as-timeline__stream | static/js/cs/as-dashboard.js:1600 |  | frontend/as_board/billing-decision.ts, frontend/as_board/log-edit.ts 등 3곳 |  |
-| as-dashboard.js .as-timeline__anchor | static/js/cs/as-dashboard.js:1601 |  | frontend/as_board/log-edit.ts |  |
+| as-dashboard.js .as-timeline, .as-rchart | static/js/cs/as-dashboard.js:1486, static/js/cs/as-dashboard.js:1575, static/js/cs/as-dashboard.js:1631, static/js/cs/as-dashboard.js:1712 |  | frontend/as_board/billing-decision.ts, frontend/as_board/billing.ts 등 5곳 | 시험 tests/frontend/as_board/billing.test.ts |
+| as-dashboard.js .as-timeline__stream | static/js/cs/as-dashboard.js:1600 |  | frontend/as_board/billing-decision.ts, frontend/as_board/log-edit.ts 등 3곳 | 시험 tests/frontend/as_board/timeline.test.ts |
+| as-dashboard.js .as-timeline__anchor | static/js/cs/as-dashboard.js:1601 |  | frontend/as_board/log-edit.ts | 시험 tests/frontend/as_board/timeline.test.ts |
 | as-dashboard.js .as-fault-toggle | static/js/cs/as-dashboard.js:1683 |  | frontend/as_board/round-chart.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-billing-edit | static/js/cs/as-dashboard.js:1710 |  | frontend/as_board/billing.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard.js .as-timeline__header, .as-rchart-head | static/js/cs/as-dashboard.js:1713 |  | frontend/as_board/billing.ts |  |
+| as-dashboard.js .as-timeline__header, .as-rchart-head | static/js/cs/as-dashboard.js:1713 |  | frontend/as_board/billing.ts | 시험 tests/frontend/as_board/billing.test.ts |
 | as-dashboard.js .as-billing-cancel | static/js/cs/as-dashboard.js:1737 |  | frontend/as_board/billing.ts | 누르기 as_board_all |
 | as-dashboard.js .as-billing-form | static/js/cs/as-dashboard.js:1738, static/js/cs/as-dashboard.js:2257 |  | frontend/as_board/billing.ts, frontend/as_board/quick-add.ts | 누르기 as_board_all |
 | as-dashboard.js .as-tl-item__edit | static/js/cs/as-dashboard.js:1743 |  | frontend/as_board/log-edit.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
@@ -817,23 +817,23 @@
 | as-dashboard.js .as-rchart-dock__pick | static/js/cs/as-dashboard.js:1864 |  | frontend/as_board/chart-dock.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-timeline__quick-add | static/js/cs/as-dashboard.js:1866, static/js/cs/as-dashboard.js:1999, static/js/cs/as-dashboard.js:2253, static/js/cs/as-dashboard.js:2267 |  | frontend/as_board/chart-dock.ts, frontend/as_board/quick-add.ts 등 3곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-rchart-dock | static/js/cs/as-dashboard.js:1912 |  | frontend/as_board/chart-dock.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard.js .as-rchart-row__stage | static/js/cs/as-dashboard.js:1914 |  | frontend/as_board/chart-dock.ts, frontend/as_board/row-stage.ts |  |
+| as-dashboard.js .as-rchart-row__stage | static/js/cs/as-dashboard.js:1914 |  | frontend/as_board/chart-dock.ts, frontend/as_board/row-stage.ts | 시험 tests/frontend/as_board/chart-photos.test.ts |
 | as-dashboard.js .as-rchart-dock__file | static/js/cs/as-dashboard.js:1997 |  | frontend/as_board/chart-dock.ts, frontend/as_board/quick-add.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-tl-item__attach | static/js/cs/as-dashboard.js:2071 |  | frontend/as_board/row-stage.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard.js .as-rchart-row__stage-pick | static/js/cs/as-dashboard.js:2082 |  | frontend/as_board/row-stage.ts |  |
-| as-dashboard.js .as-rchart-row__stage-send | static/js/cs/as-dashboard.js:2089 |  | frontend/as_board/row-stage.ts |  |
-| as-dashboard.js .as-rchart-row__stage-cancel | static/js/cs/as-dashboard.js:2090 |  | frontend/as_board/row-stage.ts |  |
+| as-dashboard.js .as-rchart-row__stage-pick | static/js/cs/as-dashboard.js:2082 |  | frontend/as_board/row-stage.ts | 시험 tests/frontend/as_board/chart-photos.test.ts |
+| as-dashboard.js .as-rchart-row__stage-send | static/js/cs/as-dashboard.js:2089 |  | frontend/as_board/row-stage.ts | 시험 tests/frontend/as_board/chart-photos.test.ts |
+| as-dashboard.js .as-rchart-row__stage-cancel | static/js/cs/as-dashboard.js:2090 |  | frontend/as_board/row-stage.ts | 시험 tests/frontend/as_board/chart-photos.test.ts |
 | as-dashboard.js .as-kind-flip | static/js/cs/as-dashboard.js:2146 |  | frontend/as_board/chart-files.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-rchart-file-wrap | static/js/cs/as-dashboard.js:2149, static/js/cs/as-dashboard.js:2188, static/js/cs/as-dashboard.js:2213 |  | frontend/as_board/chart-files.ts, frontend/as_board/row-stage.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-attach-nudge | static/js/cs/as-dashboard.js:2185 |  | frontend/as_board/chart-files.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-rchart-row__files | static/js/cs/as-dashboard.js:2189, static/js/cs/as-dashboard.js:2208, static/js/cs/as-dashboard.js:2214, static/js/cs/as-dashboard.js:2235 |  | frontend/as_board/chart-files.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard.js .as-rchart-file-wrap[draggable="true"] | static/js/cs/as-dashboard.js:2201 |  | frontend/as_board/chart-files.ts ([draggable="true"]) |  |
+| as-dashboard.js .as-rchart-file-wrap[draggable="true"] | static/js/cs/as-dashboard.js:2201 |  | frontend/as_board/chart-files.ts ([draggable="true"]) | 시험 tests/frontend/as_board/chart-files.test.ts |
 | as-dashboard.js .as-rchart-file | static/js/cs/as-dashboard.js:2233 |  | frontend/as_board/chart-files.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-tl-item__edit-form | static/js/cs/as-dashboard.js:2255, static/js/cs/as-dashboard.js:2269 |  | frontend/as_board/log-edit.ts, frontend/as_board/quick-add.ts 등 3곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .as-timeline__text | static/js/cs/as-dashboard.js:2263 |  | frontend/as_board/log-edit.ts, frontend/as_board/quick-add.ts 등 4곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-dashboard.js .as-tl-preset | static/js/cs/as-dashboard.js:2277 |  | frontend/as_board/quick-add.ts |  |
-| as-dashboard.js .as-timeline | static/js/cs/as-dashboard.js:2279, static/js/cs/as-dashboard.js:2301 |  | frontend/as_board/billing-decision.ts, frontend/as_board/billing.ts 등 5곳 |  |
-| as-dashboard.js .as-timeline__more | static/js/cs/as-dashboard.js:2298 |  | frontend/as_board/timeline.ts |  |
+| as-dashboard.js .as-tl-preset | static/js/cs/as-dashboard.js:2277 |  | frontend/as_board/quick-add.ts | 시험 tests/frontend/as_board/timeline.test.ts |
+| as-dashboard.js .as-timeline | static/js/cs/as-dashboard.js:2279, static/js/cs/as-dashboard.js:2301 |  | frontend/as_board/billing-decision.ts, frontend/as_board/billing.ts 등 5곳 | 시험 tests/frontend/as_board/timeline.test.ts |
+| as-dashboard.js .as-timeline__more | static/js/cs/as-dashboard.js:2298 |  | frontend/as_board/timeline.ts | 시험 tests/frontend/as_board/timeline.test.ts |
 | as-dashboard.js .as-tl-expand-body | static/js/cs/as-dashboard.js:2302 |  | frontend/as_board/timeline.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-dashboard.js .erp-as-mobile-card__content | static/js/cs/as-dashboard.js:2303 |  | frontend/as_board/timeline.ts | 누르기 as_board_all, 화면 as_board_screens_phone |
 | as-dashboard.js .as-sales-delivery-btn | static/js/cs/as-dashboard.js:2330 |  | frontend/as_board/marks.ts, frontend/as_board/sales-delivery.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
@@ -871,7 +871,7 @@
 | as-push-confirm.js .as-push-confirm__nudge | static/js/cs/as-push-confirm.js:183 |  | frontend/as_board/push-files.ts | 누르기 as_board_all |
 | as-push-confirm.js #as-push-confirm-send | static/js/cs/as-push-confirm.js:196 |  | frontend/as_board/push-confirm.ts (#as-push-confirm-send) | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-reintake-sheet.js [data-as-reintake-open] | static/js/cs/as-reintake-sheet.js:300 |  | frontend/as_board/reintake-sheet.ts | 누르기 as_board_all, 화면 as_board_screens_phone |
-| as-reintake-sheet.js # | static/js/cs/as-reintake-sheet.js:306 |  | frontend/as_board/reintake-sheet.ts (SHEET_ID) |  |
+| as-reintake-sheet.js # | static/js/cs/as-reintake-sheet.js:306 |  | frontend/as_board/reintake-sheet.ts (SHEET_ID) | 시험 tests/frontend/as_board/reintake-sheet.test.ts |
 | as-reintake-sheet.js [data-as-reintake-billing] | static/js/cs/as-reintake-sheet.js:308 |  | frontend/as_board/reintake-sheet.ts, frontend/as_board/reintake-submit.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-reintake-sheet.js [data-as-reintake-photo] | static/js/cs/as-reintake-sheet.js:322 |  | frontend/as_board/reintake-sheet.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-reintake-sheet.js [data-as-reintake-submit] | static/js/cs/as-reintake-sheet.js:329 |  | frontend/as_board/reintake-sheet.ts, frontend/as_board/reintake-submit.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
@@ -895,7 +895,7 @@
 | as-dashboard-columns.js data-as-resize-bound | static/js/cs/as-dashboard-columns.js:147 |  | frontend/as_board/columns.ts | 화면 as_board_screens_pc, 누르기 as_board_all |
 | as-dashboard.js data-foms-erp-no-shell | static/js/cs/as-dashboard.js:1719, static/js/cs/as-dashboard.js:1750 |  | frontend/as_board/billing.ts, frontend/as_board/log-edit.ts 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js data-saved-value | static/js/cs/as-dashboard.js:259, static/js/cs/as-dashboard.js:3680 |  | frontend/as_board/date-inputs.ts, frontend/as_board/installers.ts 등 3곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
-| as-dashboard.js data-highlight-applied | static/js/cs/as-dashboard.js:544 |  | frontend/as_board/highlight.ts |  |
+| as-dashboard.js data-highlight-applied | static/js/cs/as-dashboard.js:544 |  | frontend/as_board/highlight.ts | 시험 tests/frontend/as_board/timeline.test.ts |
 | as-dashboard.js data-avail-days | static/js/cs/as-dashboard.js:603 |  | frontend/as_board/availability.ts, templates/as_board/pc_table.html 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js data-avail-time | static/js/cs/as-dashboard.js:604 |  | frontend/as_board/availability.ts, templates/as_board/pc_table.html 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
 | as-dashboard.js data-avail-note | static/js/cs/as-dashboard.js:605 |  | frontend/as_board/availability.ts, templates/as_board/pc_table.html 등 4곳 | 화면 as_board_screens_pc, 화면 as_board_screens_phone |
@@ -934,7 +934,7 @@
 | as-dashboard.js /edit/... | static/js/cs/as-dashboard.js:2729 |  | 뺌: 주석이라 요소가 아님 | 옛 파일의 그 줄을 읽어 확인 |
 | as-dashboard.js /api/orders/nearby? | static/js/cs/as-dashboard.js:3882 |  | frontend/as_board/sales-delivery-window.ts, frontend/as_board/search.ts 등 3곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-finish-ask.js /api/orders/ | static/js/cs/as-finish-ask.js:26 |  | frontend/as_board/finish-ask.ts, frontend/as_board/as-end.ts 등 16곳 | 누르기 as_board_all, 화면 as_board_screens_pc |
-| as-push-confirm.js /api/channel/push-manual | static/js/cs/as-push-confirm.js:130 |  | frontend/as_board/push-confirm.ts |  |
+| as-push-confirm.js /api/channel/push-manual | static/js/cs/as-push-confirm.js:130 |  | frontend/as_board/push-confirm.ts | 시험 tests/frontend/as_board/confirm-push.test.ts |
 | as-push-confirm.js /api/channel/push-preview?order_id= | static/js/cs/as-push-confirm.js:254 |  | frontend/as_board/push-confirm.ts | 누르기 as_board_all |
 | as-reintake-sheet.js /api/erp/shipment-settings | static/js/cs/as-reintake-sheet.js:131 |  | frontend/as_board/reintake-sheet.ts, frontend/as_board/installers.ts | 누르기 as_board_all, 화면 as_board_screens_pc |
 | as-reintake-sheet.js /erp/as? | static/js/cs/as-reintake-sheet.js:199 |  | frontend/as_board/reintake-submit.ts, frontend/as_board/config.ts | 누르기 as_board_all, 답 as_board_read |
@@ -949,13 +949,13 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| as-dashboard.js foms:as-pc-table-loaded | static/js/cs/as-dashboard.js:1148 |  | frontend/as_board/pc-table.ts (foms:as-pc-table-loaded) |  |
+| as-dashboard.js foms:as-pc-table-loaded | static/js/cs/as-dashboard.js:1148 |  | frontend/as_board/pc-table.ts (foms:as-pc-table-loaded) | 시험 tests/frontend/as_board/lists.test.ts |
 
 ## JS 기억해 두는 값 (1)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| as-dashboard.js fomsAsRchartType | static/js/cs/as-dashboard.js:1402, static/js/cs/as-dashboard.js:1447 |  | frontend/as_board/round-chart.ts (fomsAsRchartType) |  |
+| as-dashboard.js fomsAsRchartType | static/js/cs/as-dashboard.js:1402, static/js/cs/as-dashboard.js:1447 |  | frontend/as_board/round-chart.ts (fomsAsRchartType) | 시험 tests/frontend/as_board/round-chart.test.ts |
 
 ## 화면이 넘기는 주소 (2)
 
@@ -968,27 +968,27 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| FOMS_V3_AS_THUMB_ENABLED | foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/photos.py (FOMS_V3_AS_THUMB_ENABLED) |  |
+| FOMS_V3_AS_THUMB_ENABLED | foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/photos.py (FOMS_V3_AS_THUMB_ENABLED) | 시험 tests/areas/as_board/test_list_queries_same.py |
 
 ## DB 칸 (61)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | orders.id | foms/api/cs/as_orders.py, foms/services/as_dashboard_display.py, foms/services/orders/as_cycle_service.py, foms/services/orders/audit_as_axis_drift.py, foms/services/orders/cs_complete_service.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/linked_orders.py, foms/areas/as_board/queries/page_orders.py 등 4곳 | 답 as_board_read, 누르기 as_board_all |
-| orders.received_date | foms/api/cs/as_orders.py, foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/routes/register_run.py, foms/areas/as_visits/service/cycle_register.py 등 3곳 |  |
+| orders.received_date | foms/api/cs/as_orders.py, foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/routes/register_run.py, foms/areas/as_visits/service/cycle_register.py 등 3곳 | 시험 tests/areas/as_visits/test_cycle_same.py, 시험 tests/areas/as_visits/test_register_same.py |
 | orders.status | foms/api/cs/as_orders.py, foms/api/cs/complete.py, foms/services/as_dashboard_display.py, foms/services/orders/as_cycle_service.py, foms/services/orders/audit_as_axis_drift.py, foms/services/orders/cs_complete_service.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/linked_orders.py | 답 as_board_read, 누르기 as_board_all |
 | orders.deleted_at | foms/api/cs/as_orders.py, foms/api/cs/complete.py, foms/services/as_dashboard_display.py, foms/services/orders/audit_as_axis_drift.py, foms/services/orders/cs_complete_service.py |  | foms/areas/as_board/queries/linked_orders.py | 답 as_board_read, 누르기 as_board_all |
 | orders.scheduled_date | foms/api/cs/as_orders.py, foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/linked_orders.py | 답 as_board_read, 누르기 as_board_all |
 | orders.as_received_date | foms/api/cs/as_orders.py, foms/services/orders/as_cycle_cancel.py, foms/services/orders/as_cycle_service.py, foms/services/orders/audit_as_axis_drift.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/page_orders.py | 답 as_board_read, 누르기 as_board_all |
 | orders.as_completed_date | foms/api/cs/as_orders.py, foms/services/as_dashboard_helpers.py, foms/services/orders/as_cycle_cancel.py, foms/services/orders/as_cycle_service.py, foms/services/orders/audit_as_axis_drift.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/expr.py, foms/areas/as_board/queries/page_orders.py | 답 as_board_read, 누르기 as_board_all |
-| orders.shipping_scheduled_date | foms/api/cs/as_orders.py, foms/services/orders/as_cycle_cancel.py, foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/routes/register_run.py, foms/areas/as_visits/service/cycle_cancel.py 등 4곳 |  |
+| orders.shipping_scheduled_date | foms/api/cs/as_orders.py, foms/services/orders/as_cycle_cancel.py, foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/routes/register_run.py, foms/areas/as_visits/service/cycle_cancel.py 등 4곳 | 시험 tests/areas/as_visits/test_cycle_same.py, 시험 tests/areas/as_visits/test_register_same.py |
 | orders.structured_data | foms/api/cs/as_orders.py, foms/services/as_dashboard_display.py, foms/services/as_dashboard_helpers.py, foms/services/orders/as_cycle_service.py, foms/services/orders/cs_complete_service.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/expr.py, foms/areas/as_board/queries/page_orders.py | 답 as_board_read, 누르기 as_board_all |
-| orders.mutation_version | foms/api/cs/as_orders.py |  | foms/areas/as_visits/routes/register.py |  |
+| orders.mutation_version | foms/api/cs/as_orders.py |  | foms/areas/as_visits/routes/register.py | 답 as_visits_write |
 | orders.erp_construction_date | foms/api/cs/as_orders.py, foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/linked_orders.py | 답 as_board_read, 누르기 as_board_all |
 | orders.customer_name | foms/services/as_dashboard_display.py, foms/services/as_dashboard_helpers.py |  | foms/areas/as_board/queries/expr.py, foms/areas/as_board/queries/linked_orders.py | 답 as_board_read, 누르기 as_board_all |
-| orders.created_at | foms/services/as_dashboard_display.py, foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py |  |
+| orders.created_at | foms/services/as_dashboard_display.py, foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py | 답 as_visits_write |
 | orders.partner_org_id | foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/linked_orders.py | 답 as_board_read, 누르기 as_board_all |
-| order_attachments.id | foms/services/as_dashboard_display.py, foms/services/orders/as_upload_anchor.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_visits/service/upload_anchor.py |  |
+| order_attachments.id | foms/services/as_dashboard_display.py, foms/services/orders/as_upload_anchor.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_visits/service/upload_anchor.py | 시험 tests/areas/as_visits/test_upload_anchor_same.py |
 | order_attachments.order_id | foms/services/as_dashboard_display.py, foms/services/orders/as_upload_anchor.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/attachments.py, foms/areas/as_board/queries/photos.py 등 3곳 | 답 as_board_read, 누르기 as_board_all |
 | order_attachments.filename | foms/services/as_dashboard_display.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/attachments.py, foms/areas/as_board/queries/photos.py | 답 as_board_read, 누르기 as_board_all |
 | order_attachments.file_type | foms/services/as_dashboard_display.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/attachments.py, foms/areas/as_board/queries/photos.py | 답 as_board_read, 누르기 as_board_all |
@@ -996,7 +996,7 @@
 | order_attachments.storage_key | foms/services/as_dashboard_display.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/attachments.py, foms/areas/as_board/queries/photos.py | 답 as_board_read, 누르기 as_board_all |
 | order_attachments.thumbnail_key | foms/services/as_dashboard_display.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/attachments.py, foms/areas/as_board/queries/photos.py | 답 as_board_read, 누르기 as_board_all |
 | order_attachments.created_at | foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/photos.py | 답 as_board_read, 누르기 as_board_all |
-| order_attachments.deleted_at | foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/photos.py (OrderAttachment) |  |
+| order_attachments.deleted_at | foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/photos.py (OrderAttachment) | 시험 tests/areas/as_board/test_list_queries_same.py |
 | order_schedule_dates.id | foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/linked_orders.py | 답 as_board_read, 누르기 as_board_all |
 | order_schedule_dates.order_id | foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/linked_orders.py | 답 as_board_read, 누르기 as_board_all |
 | order_schedule_dates.kind | foms/services/as_dashboard_display.py |  | foms/areas/as_board/queries/linked_orders.py | 답 as_board_read, 누르기 as_board_all |
@@ -1005,23 +1005,23 @@
 | orders.address | foms/services/as_dashboard_helpers.py |  | foms/areas/as_board/queries/expr.py | 답 as_board_read, 누르기 as_board_all |
 | orders.manager_name | foms/services/as_dashboard_helpers.py |  | foms/areas/as_board/queries/expr.py | 답 as_board_read, 누르기 as_board_all |
 | orders.as_axis_status | foms/services/as_dashboard_helpers.py, foms/services/orders/as_cycle_service.py, foms/services/orders/audit_as_axis_drift.py |  | foms/areas/as_board/queries/expr.py | 답 as_board_read, 누르기 as_board_all |
-| order_events.id | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py |  |
-| order_events.order_id | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py |  |
-| order_events.event_type | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py |  |
-| order_events.payload | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py |  |
-| order_events.created_by_user_id | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py |  |
-| order_events.created_at | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py |  |
+| order_events.id | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py | 답 as_visits_write |
+| order_events.order_id | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py | 답 as_visits_write |
+| order_events.event_type | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py | 답 as_visits_write |
+| order_events.payload | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py | 답 as_visits_write |
+| order_events.created_by_user_id | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py | 답 as_visits_write |
+| order_events.created_at | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_run.py | 답 as_visits_write |
 | users.id | foms/services/orders/as_cycle_service.py |  | foms/core/access.py, foms/services/erp_display.py 등 7곳 | 답 as_board_read, 누르기 as_board_all |
-| users.created_at | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_steps.py (User) |  |
+| users.created_at | foms/services/orders/as_cycle_service.py |  | foms/areas/as_visits/service/cycle_steps.py (User) | 답 as_visits_write |
 | order_attachments.as_log_id | foms/services/orders/as_upload_anchor.py, foms/web/cs/as_dashboard.py |  | foms/areas/as_board/queries/attachments.py, foms/areas/as_visits/service/upload_anchor.py | 답 as_board_read, 누르기 as_board_all |
-| order_attachments.sort_order | foms/services/orders/as_upload_anchor.py |  | foms/areas/as_visits/service/upload_anchor.py |  |
-| order_attachments.user_id | foms/services/orders/as_upload_anchor.py |  | foms/areas/as_visits/service/upload_anchor.py |  |
+| order_attachments.sort_order | foms/services/orders/as_upload_anchor.py |  | foms/areas/as_visits/service/upload_anchor.py | 시험 tests/areas/as_visits/test_upload_anchor_same.py |
+| order_attachments.user_id | foms/services/orders/as_upload_anchor.py |  | foms/areas/as_visits/service/upload_anchor.py | 시험 tests/areas/as_visits/test_upload_anchor_same.py |
 | order_construction_attempts.id | foms/services/orders/cs_complete_service.py |  | 뺌: 주문 단계를 완료로 넘기는 일이라 주문 구역(20번) 몫 | 계획서 1절 · 9절 · 경계 표(as-visits-boundary.tsv) |
-| order_construction_attempts.order_id | foms/services/orders/cs_complete_service.py |  | foms/services/construction/undo.py |  |
+| order_construction_attempts.order_id | foms/services/orders/cs_complete_service.py |  | foms/services/construction/undo.py | 시험 tests/domains/test_construction_undo_1222.py |
 | order_construction_attempts.status | foms/services/orders/cs_complete_service.py |  | 뺌: 주문 단계를 완료로 넘기는 일이라 주문 구역(20번) 몫 | 계획서 1절 · 9절 · 경계 표(as-visits-boundary.tsv) |
 | order_construction_attempts.completed_at | foms/services/orders/cs_complete_service.py |  | 뺌: 주문 단계를 완료로 넘기는 일이라 주문 구역(20번) 몫 | 계획서 1절 · 9절 · 경계 표(as-visits-boundary.tsv) |
 | order_construction_attempts.completed_by | foms/services/orders/cs_complete_service.py |  | 뺌: 주문 단계를 완료로 넘기는 일이라 주문 구역(20번) 몫 | 계획서 1절 · 9절 · 경계 표(as-visits-boundary.tsv) |
-| order_construction_attempts.is_current | foms/services/orders/cs_complete_service.py |  | foms/services/construction/undo.py |  |
+| order_construction_attempts.is_current | foms/services/orders/cs_complete_service.py |  | foms/services/construction/undo.py | 시험 tests/domains/test_construction_undo_1222.py |
 | order_mutation_receipts.id | foms/services/orders/cs_complete_service.py |  | foms/services/orders/revision.py | 답 as_board_read, 누르기 as_board_all |
 | order_mutation_receipts.read_receipt_id | foms/services/orders/cs_complete_service.py |  | foms/services/orders/revision.py | 답 as_board_read, 누르기 as_board_all |
 | order_mutation_receipts.actor_user_id | foms/services/orders/cs_complete_service.py |  | foms/services/orders/revision.py | 답 as_board_read, 누르기 as_board_all |

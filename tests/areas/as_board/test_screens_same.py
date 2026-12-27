@@ -201,6 +201,26 @@ def test_board_screen_same(client, both, monkeypatch, device, phone_screen, quer
     _check(both, both[0][0])
 
 
+@pytest.mark.parametrize("phone_screen", [True, False])
+@pytest.mark.parametrize("page, total", [(1, 2), (1, 12), (6, 12), (12, 12)])
+def test_page_numbers_same(app, client, monkeypatch, phone_screen, page, total):
+    """쪽 번호 줄은 주문이 백 건을 넘어야 나온다. 받은 값에서 쪽만 바꿔 앞 · 가운데 · 끝을 그려 견준다."""
+    monkeypatch.delenv("FOMS_NEW_AREAS", raising=False)
+    _open(client, monkeypatch, "처음 여는 기기", phone_screen)
+    drawn: list = []
+
+    def redraw(_sender, template, context, **_more) -> None:
+        if template.name == "cs/as_dashboard.html":
+            values = {**context, "page": page, "total_pages": total}
+            drawn.append((template.render(values), render_template(NEW_NAMES[template.name], **values, brands=brand_marks())))
+
+    with template_rendered.connected_to(redraw, app):
+        assert client.get("/erp/as?tab=incomplete", follow_redirects=True).status_code == 200
+    [(old, new)] = drawn
+    assert f"({page}/{total}페이지)" in old and "page-link" in old
+    assert _shape(new) == _shape(old)
+
+
 @pytest.mark.parametrize("address", ["erp_as_card_detail", "erp_as_timeline"])
 @pytest.mark.parametrize("readonly", ["0", "1"])
 def test_pieces_same(app, client, both, monkeypatch, address, readonly):
