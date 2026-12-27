@@ -8,7 +8,7 @@
 {{ asset_url('js/runtime/column-resizer.js') }}
 {{ asset_url('js/measurement/dashboard-columns.js') }}
 {{ asset_url('js/measurement/manual-rows.js') }}
-{{ asset_url('js/runtime/save-image.js') }}
+{% if area_is_new('frame') %}{{ asset_url('dist/frame-save-image.js') }}{% else %}{{ asset_url('js/runtime/save-image.js') }}{% endif %}
 {{ asset_url('js/measurement/image-save-sheet.js') }}
 {{ asset_url('js/measurement/image-export-table.js') }}
 {{ asset_url('js/measurement/image-export.js') }}

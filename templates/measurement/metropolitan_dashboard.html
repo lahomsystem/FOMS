@@ -1449,7 +1449,7 @@ function toggleCompletedOrders() {
 {# 관리자 강제 진행 재시도(ADMIN-OVERRIDE-01 C8): 시트 include 와 두 스크립트는 반드시 세트다.
    하나라도 빠지면 재시도가 무음으로 실패한다. #}
 {% include 'partials/shared/foms_reason_sheet.html' %}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
-<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
 {% endblock %}

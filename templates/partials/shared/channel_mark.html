@@ -9,25 +9,25 @@
     라홈 로고). 인라인 style 속성은 쓰지 않는다.
     크기는 감싸는 글자를 따라간다(em 기준). 간격은 감싸는 줄의 gap 이 만든다 -
     이 매크로는 margin 을 만들지 않는다. -#}
-{% macro channel_mark(channel_source) -%}
+{% macro channel_mark(channel_source) -%}{% if area_is_new('frame') %}{% from 'frame/pieces/channel_mark.html' import channel_mark as new_one %}{{ new_one(channel_source) }}{% else -%}
 {%- if channel_source == 'NAVER' -%}
 <span class="foms-channel-mark foms-channel-mark--naver" role="img" aria-label="네이버 스마트스토어 주문" title="네이버 스마트스토어 주문"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false" aria-hidden="true"><rect x="0.5" y="0.5" width="23" height="23" rx="4.75" fill="#03C75A" stroke="#02A34A" stroke-width="1"></rect><path d="M6.5 6 H11.2 L14.6 11.6 V6 H17.5 V18 H12.8 L9.4 12.4 V18 H6.5 Z" fill="#FFFFFF"></path></svg></span>
 {%- endif -%}
-{%- endmacro %}
+{%- endif %}{%- endmacro %}
 
 {#- PARTNER-02: 외부 협력사 주문 표식 — 네이버 마크 바로 뒤. 판정은 서버(partner_mark_name)가 하고
     여기서는 이름이 있을 때만 그린다. 네이버 마크와 클래스를 나눈다(--naver 개수를 세는 계약 테스트). -#}
-{% macro partner_mark(partner_name) -%}
+{% macro partner_mark(partner_name) -%}{% if area_is_new('frame') %}{% from 'frame/pieces/channel_mark.html' import partner_mark as new_one %}{{ new_one(partner_name) }}{% else -%}
 {%- if partner_name -%}
 <span class="foms-partner-mark" title="외부 협력사 주문">협력사 · {{ partner_name }}</span>
 {%- endif -%}
-{%- endmacro %}
+{%- endif %}{%- endmacro %}
 
 {#- 협력사 주문 칸의 영발·발주 PUSH. 이름 줄 다음, 결제 앞. 보낸 것만.
     보냄=체크. 두 번째부터 라벨이 "영발 2번째". 도면이 바뀐 발주는 붉은 칸.
     시각은 title. 같은 줄 끝에 협력사 실측 예정일(실측 예정 단계만, 2026-11-01)과
     협력사 희망 시공일(우리 시공일이 정해지기 전만). 다 없으면 빈 문자열. -#}
-{% macro partner_push_marks(structured_data) -%}
+{% macro partner_push_marks(structured_data) -%}{% if area_is_new('frame') %}{% from 'frame/pieces/channel_mark.html' import partner_push_marks as new_one %}{{ new_one(structured_data) }}{% else -%}
 {%- set slots = partner_channel_push_marks(structured_data) -%}
 {%- set wish = partner_requested_construction_mark(structured_data) -%}
 {%- set measure = partner_measure_pending_mark(structured_data) -%}
@@ -38,4 +38,4 @@
 {%- if wish -%}<span class="foms-partner-push__item foms-partner-push__item--wish" role="img" title="{{ wish.title }}" aria-label="{{ wish.aria }}"><span aria-hidden="true">{{ wish.label }}</span></span>{%- endif -%}
 </span>
 {%- endif -%}
-{%- endmacro %}
+{%- endif %}{%- endmacro %}

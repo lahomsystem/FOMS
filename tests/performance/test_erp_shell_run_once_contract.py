@@ -55,6 +55,12 @@ EXPECTED_SHELL_SCRIPTS = {
     # 공용 틀 스위치를 켜면 옛 파일 대신 싣는 새 묶음.
     "dist/frame-toast.js",
     "dist/frame-htmx.js",
+    "dist/frame-bottom-nav.js",
+    "dist/frame-haptic.js",
+    "dist/frame-lightbox.js",
+    "dist/frame-preview-open.js",
+    "dist/frame-preview-zoom.js",
+    "dist/frame-voice-input.js",
 }
 
 # 셸 조각 DOM(스왑마다 새로 들어옴)에 직접 붙는 스크립트는 다시 실행되지 않으므로 스왑 이벤트에서

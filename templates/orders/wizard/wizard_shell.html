@@ -78,18 +78,18 @@
 </script>
 {% include 'partials/shared/alpine_layout.html' %}
 {% include 'partials/shared/foms_alpine_toast.html' %}
-<script src="{{ asset_url('js/foms/haptic.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/voice-input.js') }}" defer></script>
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-haptic.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/haptic.js') }}" defer></script>{% endif %}
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-voice-input.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/voice-input.js') }}" defer></script>{% endif %}
 {% if flag_offline_sw %}
-<script src="{{ asset_url('js/foms/sync.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/offline-queue.js') }}" defer></script>
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-sync.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/sync.js') }}" defer></script>{% endif %}
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-offline-queue.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/offline-queue.js') }}" defer></script>{% endif %}
 {% endif %}
 <script src="{{ asset_url('js/foms/draft.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/draft-device.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/photo-capture.js') }}" defer></script>
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-photo-capture.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/photo-capture.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/foms/product-item.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/erp-attachment-preview-open.js') }}" defer></script>
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-preview-zoom.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>{% endif %}
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-preview-open.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/erp-attachment-preview-open.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/foms/wizard-attachments.js') }}" defer></script>
 <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
 <script src="{{ asset_url('js/wdcalculator/spec-width-eval.js') }}" defer></script>

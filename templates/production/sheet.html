@@ -7,7 +7,7 @@
 
 {% block styles %}
 <link rel="stylesheet" href="{{ asset_url('css/contexts/production/sheet.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% if pc_view %}
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}{% if pc_view %}
 {# PC(마우스) — 보기 전용 표 · [고치기] · 주황 띠 · 시공일 D-n(설계서 2026-11-21-production-pc-viewer §5 · §6-3 · §7) #}
 <link rel="stylesheet" href="{{ asset_url('css/contexts/production/pc.css') }}">{% endif %}{% if order.factory_sheet %}{# 공장 칩(섞인 주문만 — 1공장뿐인 시트는 바이트 그대로) #}<link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">{% endif %}{% if flag_pen_record and order.drawing_files | selectattr('note') | list %}{# 펜 기록 딱지(설계서 2026-11-28-production-pen-record §2-2 · §6-4 — 기록 있는 장이 있을 때만, 꺼짐이면 바이트 그대로) #}<link rel="stylesheet" href="{{ asset_url('css/contexts/production/pen-record.css') }}">{% endif %}{% if can_act and flag_defect_extra %}{# 불량 알리기 창(설계서 2026-12-01 불량 모아 보기 §2-2 — 스위치 FOMS_PRODUCTION_DEFECT_EXTRA, 꺼짐이면 바이트 그대로) #}<link rel="stylesheet" href="{{ asset_url('css/contexts/production/defect-report.css') }}">{% endif %}
 {% endblock %}
@@ -267,7 +267,7 @@
   {# 단추 배선 세트(도메인 시트 JS · 사유 시트 · 관리자 재시도 — 하나라도 빠지면 재시도가 무음으로 실패). 첫 화면 · 출고 목록(js_chains/shipment-entry.html)과 같은 주소다. #}
   {% if can_act or (can_ack and order.has_changes) %}<script src="{{ asset_url('js/foms/tablet-domain-sheets.js') }}" defer></script>{% endif %}
   {% if can_act %}{% include 'partials/shared/foms_reason_sheet.html' %}{% include 'production/partials/sheet_step_confirm.html' %}{% if flag_defect_extra %}{% include 'production/partials/defect_report_sheet.html' %}{% endif %}
-  <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
   <script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}{% if write_omitted %}{# 쿠키 없는 첫 요청이라 단추 줄을 뺐다 — 터치 기기면 다시 받는다 #}{% include 'production/partials/write_omitted_marker.html' %}{% endif %}
 </div>
 {% endblock %}

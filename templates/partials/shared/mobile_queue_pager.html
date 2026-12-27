@@ -15,7 +15,7 @@
 {{- params|urlencode -}}
 {%- endmacro %}
 
-{% macro render_mobile_pager(base_url, query_prefix, page, total_pages) %}
+{% macro render_mobile_pager(base_url, query_prefix, page, total_pages) %}{% if area_is_new('frame') %}{% from 'frame/pieces/queue_pager.html' import render_mobile_pager as new_one %}{{ new_one(base_url, query_prefix, page, total_pages) }}{% else %}
 {% if total_pages and total_pages > 1 %}
 {% set _qp = (query_prefix ~ '&') if query_prefix else '' %}
 {% set _start = [1, page - 2] | max %}
@@ -41,9 +41,9 @@
      {% if page >= total_pages %}aria-disabled="true" tabindex="-1"{% endif %} aria-label="다음 페이지">›</a>
 </nav>
 {% endif %}
-{% endmacro %}
+{% endif %}{% endmacro %}
 
-{% macro render_mobile_pager_relative(page, total_pages) %}
+{% macro render_mobile_pager_relative(page, total_pages) %}{% if area_is_new('frame') %}{% from 'frame/pieces/queue_pager.html' import render_mobile_pager_relative as new_one %}{{ new_one(page, total_pages) }}{% else %}
 {% if total_pages and total_pages > 1 %}
 {% set _start = [1, page - 2] | max %}
 {% set _end = [total_pages, page + 2] | min %}
@@ -68,4 +68,4 @@
      {% if page >= total_pages %}aria-disabled="true" tabindex="-1"{% endif %} aria-label="다음 페이지">›</a>
 </nav>
 {% endif %}
-{% endmacro %}
+{% endif %}{% endmacro %}

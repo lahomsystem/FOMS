@@ -9,6 +9,8 @@ from tools.qa.page_steps import click, key
 
 #: 날짜 고르기 창은 body 끝에 늦게 붙어, 바쁠 때는 찍힌 자리가 다르다.
 LATE = (".flatpickr-calendar",)
+#: 새 틀이 로그인한 사람을 스크립트에 건네는 숨은 자리. 옛 틀에는 없고 눈에 보이지 않는다.
+HIDDEN = ("#frame-user",)
 
 PROFILE = AreaProfile(
     page="/erp/dashboard",
@@ -20,10 +22,10 @@ PROFILE = AreaProfile(
     away="/erp/history/",
     api=(ApiRun("pages", "frame_pages.txt"), ApiRun("pages-phone", "frame_pages.txt", phone=True)),
     screens=(
-        ScreenRun("layouts", "frame_layouts.txt", without=LATE),
-        ScreenRun("desk", "frame_menu_pc.txt", ("pc", "tablet")),
-        ScreenRun("open", "frame_menu_open.txt", ("pc",)),
-        ScreenRun("hand", "frame_menu_phone.txt", ("phone",))),
+        ScreenRun("layouts", "frame_layouts.txt", without=LATE + HIDDEN),
+        ScreenRun("desk", "frame_menu_pc.txt", ("pc", "tablet"), without=HIDDEN),
+        ScreenRun("open", "frame_menu_open.txt", ("pc",), without=HIDDEN),
+        ScreenRun("hand", "frame_menu_phone.txt", ("phone",), without=HIDDEN)),
     behave=(
         BehaveRun("menu", "frame", ("user_menu", "mine_only", "phone_menu")),
         BehaveRun("looks", "frame", ("text_size", "screen_size", "phone_text_size")),

@@ -2,6 +2,6 @@
 <link rel="stylesheet" href="{{ asset_url('css/contexts/construction/dashboard.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-order-items-md.css') }}">
 {# 날짜 버튼 띠 · 사람 색 모양(출고 탭과 공용 — 설계서 §13 P13-1, 코호트 문지기 안에서만 걸린다). #}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-tablet-day-strip.css') }}">
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-day-strip.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-tablet-day-strip.css') }}">{% endif %}
 {# 태블릿 가로 시공 첫 화면 · 상세 왼쪽 머리 모양(설계서 §13 P13-3 · P13-4, 코호트 문지기 안에서만 보인다). #}
 <link rel="stylesheet" href="{{ asset_url('css/contexts/construction/tablet-first.css') }}">

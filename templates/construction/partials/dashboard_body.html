@@ -187,7 +187,7 @@
     {% include 'construction/partials/complete_gate_sheet.html' %}
   {% endif %}
   {% include 'construction/partials/modals.html' %}
-  <script src="{{ asset_url('js/foms/attachment-preview-modal-bridge.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script src="{{ asset_url('dist/frame-preview-bridge.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/attachment-preview-modal-bridge.js') }}" defer></script>{% endif %}
   <script src="{{ asset_url('js/orders/order-detail-fragment.js') }}" defer></script>
   {# 태블릿 시공 첫 화면 날짜 버튼 띠 넘기기(설계서 §13 P13-1) — 출고 탭과 같은 파일 · 같은 주소. 문서 위임 싱글턴이라
      셸 조각이 바뀌어 다시 실행돼도 곧바로 돌아가고, 출고 탭을 거쳐 이미 묶였으면 다시 묶지 않는다. #}
@@ -198,8 +198,8 @@
      폰 모바일 큐 파샬이 한 벌씩 내 폰에 두 벌이 들어갔다(같은 id 두 개 · 스왑마다 두 번 실행, 2026-11-19 한 벌로).
      자리는 scripts.html(dashboard.js) 바로 뒤 — 예전 scripts.html 끝과 같은 실행 순서. #}
   {% include 'partials/shared/foms_reason_sheet.html' %}
-  <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
-  <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  {% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}
+  {% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
   <script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
   {# 시공 완료 게이트(사진 2장 + 서명) · 태블릿 작업 모드(카드 → 패널 전환) · 출발 전 자재 확인(출고 패킹 시트 재사용).
      예전엔 온전한 페이지(dashboard.html scripts 블록)만 실어 다른 탭에서 셸 스왑으로 들어오면 셋 다 죽었다
@@ -225,8 +225,8 @@
   {# 폰 · 태블릿 · PC 의 처리 취소 단추(시공 시작 취소 · 시공 완료 취소 …) — 문서 위임 싱글턴(__FOMS_CONS_UNDO_BOUND). #}
   <script data-foms-run-once src="{{ asset_url('js/construction/foms-cons-undo.js') }}" defer></script>
   {# 폰 카드 · 현장 상세의 공장 검수 사진 크게 보기(설계서 2026-12-23) — 출고 탭과 같은 파일. #}
-  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
-  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script data-foms-run-once src="{{ asset_url('dist/frame-inspect-viewer.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>{% endif %}
+  {% if area_is_new('frame') %}<script type="module" data-foms-run-once src="{{ asset_url('dist/frame-inspect-open.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>{% endif %}
   <script data-foms-run-once src="{{ asset_url('js/foms/tablet-construction-workmode.js') }}" defer></script>
   {% if area_is_new('packing') %}<script data-foms-run-once src="{{ asset_url('dist/packing.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>{% endif %}
 </div>

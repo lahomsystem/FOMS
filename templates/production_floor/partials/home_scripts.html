@@ -1,6 +1,6 @@
 {# 생산 첫 화면이 싣는 스크립트. 셸이 화면을 갈아 끼울 때마다 다시 돈다. 뒤의 것이 앞의 것을 쓰므로 차례를 바꾸지 않는다. #}
 <script src="{{ asset_url('dist/production-floor-home.js') }}" defer></script>
-{% if part_board %}<script src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
+{% if part_board %}{% if area_is_new('frame') %}<script src="{{ asset_url('dist/frame-inspect-viewer.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('dist/production-floor-board.js') }}" defer></script>
 {% if flow %}<script src="{{ asset_url('dist/production-floor-flow.js') }}" defer></script>
 {% endif %}{% if part_board.can_request %}<script src="{{ asset_url('dist/production-floor-request.js') }}" defer></script>

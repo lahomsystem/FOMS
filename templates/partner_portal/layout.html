@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tokens.css') }}">
     {% include 'partials/shared/css_bundles/erp-pro.html' %}
     {% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}
-    <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+    {% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}
     {% block styles %}{% endblock %}{% if false %}{% block mobile_back %}{% endblock %}{% endif %}
     <link rel="stylesheet" href="{{ asset_url('dist/partner-portal.css') }}">
 </head>
