@@ -9,9 +9,12 @@ import pytest
 from db import db_session
 from models import Order, User
 from tests.support import alimtalk_paths
+from tests.support import order_edit_paths as edit_paths
+from tests.support import order_new_screen_paths as new_paths
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
 from tests.support import board_paths
 from tests.support.frame_paths import with_old_tags
+from tests.support.as_board_paths import source as as_source
 
 
 @pytest.fixture
@@ -51,35 +54,41 @@ def _create_erp_order() -> Order:
     return order
 
 
-def _assert_shared_form_script_contract(body: str) -> None:
-    payment_urls_idx = body.index("window.__ERP_PAYMENT_ICON_URLS")
-    channel_push_confirm_idx = body.index("js/orders/erp-channel-push-confirm.js")
-    as_push_confirm_idx = body.index("js/cs/as-push-confirm.js")
-    erp_order_shared_idx = body.index("js/orders/erp-order-shared.js")
-    stage_override_idx = body.index("js/orders/erp-stage-override.js")
-    estimate_preview_idx = body.index("js/orders/estimate-preview.js")
-    estimate_columns_idx = body.index("js/orders/estimate-table-columns.js")
-    column_resizer_idx = body.index("js/runtime/column-resizer.js")
+def _assert_in_order(body: str, needles: tuple[str, ...]) -> None:
+    positions = [body.index(needle) for needle in needles]
+    assert all(first < second for first, second in zip(positions, positions[1:])), list(zip(needles, positions))
 
-    assert (
-        payment_urls_idx
-        < channel_push_confirm_idx
-        < as_push_confirm_idx
-        < erp_order_shared_idx
-        < stage_override_idx
-        < column_resizer_idx
-        < estimate_preview_idx
-        < estimate_columns_idx
-    )
+
+def _read_all(*paths: str) -> str:
+    root = Path(__file__).resolve().parents[2]
+    return "\n".join((root / path).read_text(encoding="utf-8") for path in paths)
+
+
+def _assert_open_tab(body: str, place: tuple[str, str, tuple[str, ...]]) -> None:
+    """?open= 탭 열기 글을 옛 화면은 화면에서, 새 화면은 묶음에 든 파일에서 찾는다."""
+    bundle, source, needles = place
+    if bundle:
+        assert hashed_asset_ref(bundle) in body
+    text = _read_all(source) if source else body
+    for needle in needles:
+        assert needle in text, needle
+
+
+def _assert_shared_form_script_contract(body: str, screen) -> None:
+    _assert_in_order(body, edit_paths.form_order(screen))
+    if screen.MAIN_CALLS:
+        _assert_in_order(_read_all("frontend/order_edit/main.ts").split("mountOrderSheet", 1)[1], screen.MAIN_CALLS)
+    assert screen.PAY_ICONS in body
     assert "html2canvas.min.js" not in body
     # 2026-09-29 asset_url 시범: erp_order_js.html 의 자산은 손 날짜 핀 대신 파일 내용 해시
     # URL(?v=<sha256 12자리>)이다 — 파일을 고치면 값이 저절로 바뀌므로 "핀을 올렸나" 대신
     # "지금 파일 내용과 맞는 URL 이 렌더됐나" 를 본다(기대값은 tests/support/asset_urls.py).
-    assert hashed_asset_ref("js/orders/erp-channel-push-confirm.js") in body
-    assert hashed_asset_ref("js/cs/as-push-confirm.js") in body
-    # ADMIN-OVERRIDE-01: 퀘스트 승인 거부에 공통 재시도를 배선한 공용 폼 스크립트.
-    assert hashed_asset_ref("js/orders/erp-order-shared.js") in body
-    assert hashed_asset_ref("js/cs/as-attachment-order.js") in body
+    # ADMIN-OVERRIDE-01: 퀘스트 승인 거부에 공통 재시도를 배선한 공용 폼 스크립트가 있어야 한다.
+    # ADMIN-OVERRIDE-01 C8: 관리자 강제 진행 재시도는 사유 시트가 있어야 동작한다.
+    # 시트 include 와 두 스크립트는 세트여야 하고, 하나라도 빠지면 무음 실패다.
+    for asset in (*screen.FORM_ASSETS, edit_paths.stage_script(screen, "STAGE_JS"),
+                  edit_paths.stage_script(screen, "ADMIN_OVERRIDE_JS")):
+        assert hashed_asset_ref(asset) in body, asset
     send_script = alimtalk_paths.send_script
     # 빌드 결과(dist)는 저장소에 없으므로 이름만 본다.
     assert (send_script if send_script.startswith("dist/") else hashed_asset_ref(send_script)) in body
@@ -90,45 +99,22 @@ def _assert_shared_form_script_contract(body: str) -> None:
     # 2026-09-23: 주문 화면 칩은 알림톡·PUSH 를 합친 발송 기록 자리 하나가 그린다.
     assert "data-erp-send-trace" in body
     assert 'id="erpAlimtalkTraceModal"' in body
-    assert hashed_asset_ref("js/orders/erp-share.js") in body
-    assert hashed_asset_ref("css/orders/erp-share.css") in body
-    assert hashed_asset_ref("js/orders/erp-stage-override.js") in body
-    # ADMIN-OVERRIDE-01 C8: 관리자 강제 진행 재시도는 사유 시트가 있어야 동작한다.
-    # 시트 include 와 두 스크립트는 세트여야 하고, 하나라도 빠지면 무음 실패다.
     assert "data-foms-reason-sheet" in body
-    assert hashed_asset_ref("js/foms/foms-reason-sheet.js") in body
-    assert hashed_asset_ref("js/foms/foms-admin-override.js") in body
     assert "erp_stage_override_modal.html" not in body  # include renders modal markup, not path
     assert 'id="erpStageOverrideModal"' in body
     assert 'id="asPushConfirmModal"' in body
     assert "(8자 이상)" not in body
-    assert hashed_asset_ref("css/orders/erp-channel-push.css") in body
-    assert hashed_asset_ref("css/orders/erp-items-master-detail.css") in body
-    assert hashed_asset_ref("js/orders/erp-items-master-detail.js") in body
     assert "erp-items-master-detail-shell" in body
     assert 'id="erp-md-rail-list"' in body
-    assert hashed_asset_ref("js/orders/estimate-preview.js") in body
 
-    estimate_preview_js = (
-        Path(__file__).resolve().parents[2]
-        / "static"
-        / "js"
-        / "orders"
-        / "estimate-preview.js"
-    ).read_text(encoding="utf-8")
-    assert "html2canvas.min.js" in estimate_preview_js
-    assert "document.createElement('script')" in estimate_preview_js
-
+    estimate_preview_js = _read_all(*screen.ESTIMATE_SOURCES)
     # iPhone 사진 저장(2026-09-11): iOS 는 data: URL 이미지를 길게 눌러도 사진 앱에 저장하지
     # 못한다 — 공유 시트를 거쳐야 사진 보관함에 들어간다. 저장 버튼이 그 새 사용자 제스처다
     # (비동기 캡처 뒤의 share() 는 활성화를 잃어 시트가 안 열린다).
-    assert "navigator.share({ files: [file], title: filename })" in estimate_preview_js
-    assert "navigator.canShare({ files: [file] })" in estimate_preview_js
-    assert "function _estimateImageToFile(" in estimate_preview_js
-    # 사용자가 시트를 닫은 것은 실패가 아니다 — 오류창을 띄우면 안 된다.
-    assert "err.name === 'AbortError'" in estimate_preview_js
+    # 사용자가 시트를 닫은 것(AbortError)은 실패가 아니다 — 오류창을 띄우면 안 된다.
     # 모달이 열릴 때 버튼을 이번 이미지에 맞춰 걸어 둔다(탭 시점에 활성화 보존).
-    assert "_setupEstimatePreviewSaveBtn(dataUrl, opts.filename)" in estimate_preview_js
+    for needle in screen.ESTIMATE_NEEDLES:
+        assert needle in estimate_preview_js, needle
     assert 'id="btn-est-preview-save"' in body
 
     # 아이폰에서 '사진에 저장'·'닫기' 가 글자 중간에서 줄바꿈되던 것(실기기 2026-09-11).
@@ -170,14 +156,10 @@ def test_add_order_page_renders_thin_erp_order_partial_contract(erp_editor_clien
     assert response.status_code == 200
     body = with_old_tags(response.get_data(as_text=True))
 
-    payment_urls_idx = body.index("window.__ERP_PAYMENT_ICON_URLS")
-    erp_order_shared_tag_idx = body.index("js/orders/erp-order-shared.js")
-    config_idx = body.index('id="erp-order-config"')
-    order_enabled_idx = body.index("var ERP_ORDER_ENABLED = _aoCfg ? safeJsonParse(_aoCfg.getAttribute('data-erp-order-enabled'), false) : false;")
-    draft_mode_idx = body.index("window.__ERP_ORDER_DRAFT_MODE = true;")
-
-    assert payment_urls_idx < erp_order_shared_tag_idx < config_idx < order_enabled_idx < draft_mode_idx
-    _assert_shared_form_script_contract(body)
+    _assert_in_order(body, new_paths.ADD_PAGE_ORDER)
+    for source, needle in new_paths.SHEET_SOURCE_NEEDLES:
+        assert needle in _read_all(source), needle
+    _assert_shared_form_script_contract(body, new_paths)
     assert 'data-erp-order-draft-mode="true"' in body
 
 
@@ -186,7 +168,7 @@ def test_add_order_page_uses_canonical_open_erp_order_deep_link_only(erp_editor_
     response = erp_editor_client.get("/add?open=erp-order")
     assert response.status_code == 200
     body = response.get_data(as_text=True)
-    assert "openTarget === 'erp-order'" in body
+    _assert_open_tab(body, new_paths.OPEN_ORDER_TAB)
     assert "erp-beta" not in body
 
 
@@ -197,8 +179,9 @@ def test_edit_order_page_uses_canonical_open_erp_order_deep_link_only(erp_editor
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert 'id="erp-order-tab"' in body  # 주소에 적힌 탭 — CSS 파일 이름에도 erp-order 가 있어 탭 id 로 본다
-    assert "openTarget !== 'erp-order'" in body
-    assert "bootstrap.Tab.getOrCreateInstance(btn).show()" in body
+    if edit_paths.OPEN_ORDER_TAB[0]:  # 새 탭 열기 묶음은 이 표시가 있는 화면에서만 움직인다
+        assert 'id="edit-order-page"' in body
+    _assert_open_tab(body, edit_paths.OPEN_ORDER_TAB)
     assert "erp-beta" not in body
 
 
@@ -213,7 +196,7 @@ def test_edit_order_supports_open_erp_estimate_and_embedded_chrome(erp_editor_cl
     assert "erp-estimate" in body
     assert 'id="erp-estimate-tab"' in body
     assert "foms-edit-embedded" in body
-    assert "openTarget === 'erp-estimate'" in body or "openTarget == 'erp-estimate'" in body
+    _assert_open_tab(body, edit_paths.OPEN_ESTIMATE_TAB)
 
 
 def test_estimate_preview_forces_pc_view_when_embedded() -> None:
@@ -236,8 +219,8 @@ def test_erp_order_edit_renders_pc_wdc_split_contract(erp_editor_client) -> None
     assert 'id="erpWdcSplitFrame"' in body
     assert "embedded=1" in body
     assert f"order_id={order.id}" in body
-    assert hashed_asset_ref("js/orders/erp-wdc-split.js") in body
-    assert "css/orders/erp-wdc-split.css" in body
+    assert hashed_asset_ref(edit_paths.WDC_SPLIT_JS) in body
+    assert edit_paths.WDC_SPLIT_CSS in body
     assert "js/wdcalculator/pricing-core.js" not in body
 
 
@@ -848,7 +831,7 @@ def test_as_push_is_not_pre_asked_for_resend_note() -> None:
     assert block.count("erpPromptChannelPushResendNote(pushKind)") == 1
     # 같은 AS 건 다시 보내기는 전송 확인 창이 서버 400 을 받아 바뀐 내용을 묻고 한 번 다시 보낸다
     # (주문 화면도 같은 확인 창을 쓴다 — 미리 넣은 메모가 없을 때만).
-    confirm = (root / "static/js/cs/as-push-confirm.js").read_text(encoding="utf-8")
+    confirm = as_source("static/js/cs/as-push-confirm.js")
     assert "msg.indexOf('재전송 시 변경 내용') >= 0 && !presetChangeNote" in confirm
     assert "data = await postPush(activeOrderId, attachmentIds, note);" in confirm
 
@@ -1678,13 +1661,10 @@ def test_edit_order_page_renders_thin_erp_order_partial_contract(erp_editor_clie
     assert response.status_code == 200
     body = with_old_tags(response.get_data(as_text=True))
 
-    payment_urls_idx = body.index("window.__ERP_PAYMENT_ICON_URLS")
-    erp_order_shared_tag_idx = body.index("js/orders/erp-order-shared.js")
-    config_idx = body.index('id="erp-order-config"')
-    draft_mode_idx = body.index("window.__ERP_ORDER_DRAFT_MODE = false;")
-
-    assert config_idx < payment_urls_idx < erp_order_shared_tag_idx < draft_mode_idx
-    _assert_shared_form_script_contract(body)
+    _assert_in_order(body, edit_paths.EDIT_PAGE_ORDER)
+    source, needle = edit_paths.PAGE_VALUES_NEEDLE
+    assert needle in _read_all(source)
+    _assert_shared_form_script_contract(body, edit_paths)
     assert f'data-order-id="{order.id}"' in body
     assert 'data-erp-order-enabled="true"' in body
     assert 'data-erp-surface="1" data-erp-ready="1"' in body

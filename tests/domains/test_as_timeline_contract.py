@@ -218,10 +218,7 @@ def test_search_expressions_concatenate_on_postgres():
     from sqlalchemy.dialects import postgresql
     from sqlalchemy.sql.sqltypes import NullType
 
-    from foms.services.as_dashboard_helpers import (
-        _combined_as_content_expr,
-        _display_address_expr,
-    )
+    from tests.support.as_board_paths import _combined_as_content_expr, _display_address_expr
 
     exprs = {
         "combined_as_content": _combined_as_content_expr(
@@ -279,6 +276,10 @@ _XSS_PAYLOAD = '<img src=x onerror="alert(1)">본문'
 # already_sanitized=True)` 가 "저장된 text 는 이미 sanitize 됐다"를 전제하므로,
 # 새 쓰기 경로가 생기면 이 목록이 어긋나 red 되어야 한다.
 _AS_LOG_WRITE_CALL_SITES = {
+    # 새 주문 구역 코드(옛 field_update.py · erp_actions/runners.py 를 옮긴 것 — 글도 같은 고정 머리말 + 검사한 날짜)
+    ("foms/areas/order_field/service/field_effects.py", "append_system_log"),
+    ("foms/areas/order_field/service/field_update.py", "append_system_log"),
+    ("foms/areas/order_inbox/service/runners.py", "append_system_log"),
     ("foms/api/cs/as_orders.py", "append_client_log"),  # register(접수 원문) · POST /as/log
     # T14 시스템 이벤트. 본문은 사용자 입력 조립본이라 append_system_log 가 생성 지점에서
     # escape + AS_LOG_TEXT_MAX 절단한다(별도 sanitize 불필요).
@@ -292,6 +293,11 @@ _AS_LOG_WRITE_CALL_SITES = {
     # 기사님 폰 [완결] / [미결](ASINST-01) — 글은 sanitize_as_content_html 를 지난 뒤 넘기고, 비면 고정 리터럴.
     ("foms/api/cs/as_installer_verdict.py", "append_completion_log"),
     ("foms/api/cs/as_installer_verdict.py", "append_verdict_log"),
+    # 위 두 파일을 옮긴 새 자리. 넘기는 글과 거르는 차례가 같다.
+    ("foms/areas/as_installer/service/done_changes.py", "append_completion_log"),
+    ("foms/areas/as_installer/service/done_changes.py", "append_system_log"),
+    ("foms/areas/as_installer/service/verdict.py", "append_completion_log"),
+    ("foms/areas/as_installer/service/verdict.py", "append_verdict_log"),
     ("foms/api/orders/field_update.py", "append_system_log"),  # 방문일·완료일 정본 쓰기 경로
     ("foms/services/erp_actions/runners.py", "append_system_log"),  # 접목판 AS 방문 옮기기 실행기 — AS 방문일 길과 같은 고정 머리말 + 검사한 날짜
     # 협력사 AS 접수 · 수정은 2026-11-13 부터 위 register(as_orders.py) 를 그대로 탄다(PARTNER-AS-02) — 따로 쓰는 곳이 없다.
@@ -329,6 +335,25 @@ _AS_LOG_WRITE_CALL_SITES = {
     # append_production_log 가 escape 해 넣는다(사용자 입력 없음).
     ("foms/services/production/as_production_done.py", "append_production_log"),
     ("foms/areas/production_base/service/as_production_done.py", "append_production_log"),
+    # 새 AS 구역(as_board · as_visits) — 위 옛 자리들을 글자 그대로 옮긴 사본이라 거르는 자리도 같다.
+    ("foms/areas/as_board/service/round_entries.py", "legacy_entries_from_content"),
+    ("foms/areas/as_visits/routes/fault.py", "append_system_log"),
+    ("foms/areas/as_visits/routes/log.py", "append_client_log"),
+    ("foms/areas/as_visits/service/log_change.py", "append_verdict_log"),
+    ("foms/areas/as_visits/service/register_records.py", "append_client_log"),
+    ("foms/areas/as_visits/service/register_records.py", "append_system_log"),
+    ("foms/areas/as_visits/service/sales_delivery.py", "append_system_log"),
+    ("foms/areas/as_visits/routes/schedule_link_plan.py", "append_system_log"),
+    ("foms/areas/as_visits/routes/visit.py", "append_system_log"),
+    ("foms/areas/as_visits/service/billing.py", "append_system_log"),
+    ("foms/areas/as_visits/service/close_no_visit.py", "append_system_log"),
+    ("foms/areas/as_visits/service/cycle_cancel.py", "append_system_log"),
+    ("foms/areas/as_visits/service/cycle_run.py", "append_system_log"),
+    ("foms/areas/as_visits/service/log.py", "legacy_entries_from_content"),
+    ("foms/areas/as_visits/service/log.py", 'as_log"].append'),
+    ("foms/areas/as_visits/service/log.py", "build_as_log_entry"),
+    ("foms/areas/as_visits/service/log_view.py", "legacy_entries_from_content"),
+    ("foms/areas/as_visits/service/upload_anchor.py", "append_client_log"),
 }
 
 
@@ -341,7 +366,7 @@ def test_as_log_write_call_sites_are_the_known_set():
     pattern = re.compile(
         r"(?<!def )\b(append_client_log|append_system_log|append_verdict_log|append_completion_log"
         r"|append_production_log|build_as_log_entry"
-        r"|_legacy_entries_from_content"
+        r"|_?legacy_entries_from_content"  # 새 구역은 다른 파일이 부르는 이름의 밑줄을 뗐다
         r"|as_log[\"']\]\s*\.append)\s*\("  # 헬퍼 우회 원시 append 도 red
     )
     found = {
@@ -397,7 +422,7 @@ def test_as_log_write_paths_all_sanitize(client):
 
 def test_append_system_log_escapes_text():
     """system 문구는 사용자 입력 조립본이라 생성 지점에서 escape 한다(렌더는 |safe)."""
-    from foms.services.orders.as_log import append_system_log
+    from tests.support.as_visits_paths import append_system_log
 
     sd = {"shipment": {}}
     entry = append_system_log(sd, text=_XSS_PAYLOAD + " <b>굵게</b>")

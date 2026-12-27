@@ -26,5 +26,5 @@ export function clearedRow(tab: Tab, person: Person, line: ClearedLine, columns:
     chip('시공비에서 뺌', 'org', '시공자를 지워 이 품목은 시공비 · 운임에 넣지 않습니다.'),
     make('span', 's-ipp-cleared-what', text),
     editedNote([{ record, what: '품목 뺌' }]),
-    canWrite(tab) && !!entryId && undoButton(tab, person, day, entryId, 'cleared'))));
+    canWrite(tab, day) && !!entryId && undoButton(tab, person, day, entryId, 'cleared'))));
 }

@@ -6,11 +6,11 @@ monkeypatch 한다(`test_orders_boundary_contract.py` 방식).
 """
 
 
-import foms.api.orders.nearby as nearby_module
 from db import db_session
 from models import Order, OrderScheduleDate
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support import order_lookup_paths
 
 REF_DATE = "2026-05-10"
 BASE_KEYS = {
@@ -70,8 +70,7 @@ def _patch_measurement_compute(monkeypatch) -> dict:
     captured: dict = {}
 
     monkeypatch.setattr(
-        nearby_module,
-        "resolve_nearby_start_coordinates",
+        *order_lookup_paths.patch_target("resolve_nearby_start_coordinates"),
         lambda *args, **kwargs: (37.5, 127.0),
     )
 
@@ -89,7 +88,9 @@ def _patch_measurement_compute(monkeypatch) -> dict:
             "ref_lng": kwargs["start_lng"],
         }
 
-    monkeypatch.setattr(nearby_module, "compute_nearby_success_payload", fake_compute)
+    monkeypatch.setattr(
+        *order_lookup_paths.patch_target("compute_nearby_success_payload"),
+        fake_compute)
     return captured
 
 
@@ -212,8 +213,7 @@ def test_default_kind_still_uses_construction_path(client, monkeypatch) -> None:
     calls: dict = {}
 
     monkeypatch.setattr(
-        nearby_module,
-        "resolve_nearby_start_coordinates",
+        *order_lookup_paths.patch_target("resolve_nearby_start_coordinates"),
         lambda *args, **kwargs: (37.5, 127.0),
     )
 
@@ -221,7 +221,8 @@ def test_default_kind_still_uses_construction_path(client, monkeypatch) -> None:
         raise AssertionError("기본 경로에서 실측 로더를 부르면 안 된다")
 
     monkeypatch.setattr(
-        nearby_module, "load_measurement_nearby_valid_items", fail_measurement_loader
+        *order_lookup_paths.patch_target("load_measurement_nearby_valid_items"),
+        fail_measurement_loader
     )
 
     def construction_loader(*args, **kwargs):
@@ -229,7 +230,8 @@ def test_default_kind_still_uses_construction_path(client, monkeypatch) -> None:
         return []
 
     monkeypatch.setattr(
-        nearby_module, "load_construction_nearby_valid_items", construction_loader
+        *order_lookup_paths.patch_target("load_construction_nearby_valid_items"),
+        construction_loader
     )
 
     def fake_construction_compute(**kwargs):
@@ -246,8 +248,7 @@ def test_default_kind_still_uses_construction_path(client, monkeypatch) -> None:
         }
 
     monkeypatch.setattr(
-        nearby_module,
-        "compute_construction_nearby_success_payload",
+        *order_lookup_paths.patch_target("compute_construction_nearby_success_payload"),
         fake_construction_compute,
     )
 
@@ -269,16 +270,15 @@ def test_explicit_construction_kind_matches_default(client, monkeypatch) -> None
     _login_as_admin(client, "nearby-measure-explicit-construction")
 
     monkeypatch.setattr(
-        nearby_module,
-        "resolve_nearby_start_coordinates",
+        *order_lookup_paths.patch_target("resolve_nearby_start_coordinates"),
         lambda *args, **kwargs: (37.5, 127.0),
     )
     monkeypatch.setattr(
-        nearby_module, "load_construction_nearby_valid_items", lambda *a, **k: []
+        *order_lookup_paths.patch_target("load_construction_nearby_valid_items"),
+        lambda *a, **k: []
     )
     monkeypatch.setattr(
-        nearby_module,
-        "compute_construction_nearby_success_payload",
+        *order_lookup_paths.patch_target("compute_construction_nearby_success_payload"),
         lambda **kwargs: {
             "success": True,
             "by_distance": [],

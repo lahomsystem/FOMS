@@ -86,6 +86,26 @@ _SINK_ALLOWED = {
     ("frontend/production_floor/pc/sheet-draw.ts", "html"): "서버가 화면 틀로 그려 준 목록 줄을 template 에 담는다(값은 틀이 바꿔 넣었다)",
     ("frontend/naver_desk/act/seek.ts", "html"): "서버가 화면 틀로 그려 준 찾은 주문 목록이다(값은 틀이 바꿔 넣었다)",
     ("frontend/naver_desk/pane/load.ts", "html"): "서버가 화면 틀로 그려 준 네이버 원본과 옆 창이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/availability.ts", "popHtml(state)"): "코드에 적어 둔 창이다. 고른 요일 · 시간은 견주기만 하고 메모는 글로 넣는다",
+    ("frontend/as_board/billing-decision.ts", "'afterbegin', html)"): "서버가 화면 틀로 그려 준 기록 한 줄이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/billing.ts", "'beforeend', html)"): "서버가 화면 틀로 그려 준 비용 배지다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/billing.ts", "FORM_HTML"): "코드에 적어 둔 비용 양식이다(바깥 값이 없다)",
+    ("frontend/as_board/card-lazy.ts", "await res.text()"): "서버가 화면 틀로 그려 준 카드 상세다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/card-lazy.ts", "FAILED"): "코드에 적어 둔 실패 안내다(바깥 값이 없다)",
+    ("frontend/as_board/clear-dialog.ts", "AS_CLEAR_DIALOG_HTML[kind]"): "코드에 적어 둔 창 둘 가운데 하나다(손님 이름은 글로 넣는다)",
+    ("frontend/as_board/installers.ts", "WORKER_ROW"): "코드에 적어 둔 시공자 칸이다(이름은 글과 속성으로 넣는다)",
+    ("frontend/as_board/log-edit.ts", "html"): "서버가 화면 틀로 그려 준 고친 기록 한 줄이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/log-edit.ts", "EDIT_FORM"): "코드에 적어 둔 고치기 양식이다(바깥 값이 없다)",
+    ("frontend/as_board/move-notice.ts", "NOTICE"): "코드에 적어 둔 알림 줄이다(주문 번호와 손님 이름은 글로 넣는다)",
+    ("frontend/as_board/pc-table.ts", "await res.text()"): "서버가 화면 틀로 그려 준 화면을 template 에 담아 표만 꺼낸다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/push-confirm.ts", "originalHtml"): "보내는 동안 바꿔 둔 단추 글을 처음 것으로 되돌린다",
+    ("frontend/as_board/quick-add.ts", "'afterbegin', html)"): "서버가 화면 틀로 그려 준 새 기록 한 줄이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/round-chart.ts", "await fetchTimelineHtml(orderId)"): "서버가 화면 틀로 그려 준 회차 차트다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/timeline-cell.ts", "html"): "서버가 화면 틀로 그려 준 기록 한 줄과 내용 칸이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/timeline.ts", "EXPAND_ROW"): "코드에 적어 둔 펼친 줄이다(바깥 값이 없다)",
+    ("frontend/as_board/timeline.ts", "await fetchTimelineHtml(orderId)"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/timeline.ts", "await fetchTimelineHtml(orderId, '?full=1')"): "서버가 화면 틀로 그려 준 AS 기록 전부다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/upload-cards.ts", "'afterbegin', waitingCard(file, id))"): "html 도우미가 파일 이름을 바꿔 넣은 카드다",
     ("frontend/my_tasks/actions/customer.ts", "String((source as { html?: string } | null)?.html ?? '')"):
         "서버가 화면 틀로 그려 준 창을 template 에 담는다(값은 틀이 바꿔 넣었다)",
     ("frontend/site_map/page/load-map.ts", "answer.map_html))"): "서버가 다 그려 준 지도다(값은 서버가 바꿔 넣었다)",
@@ -106,6 +126,40 @@ _SINK_ALLOWED = {
     ("frontend/ship_board/side-sheet/for-pc.ts", "log))"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
     ("frontend/ship_board/side-sheet/load.ts", "sheet))"): "서버가 화면 틀로 그려 준 세부다(값은 틀이 바꿔 넣었다)",
     ("frontend/ship_board/tablet/row-drawer.ts", "await response.text())"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_installer/detail.ts", "await response.text())"): "서버가 화면 틀로 그려 준 상세다(값은 틀이 바꿔 넣었다)",
+    ("frontend/construction_home/pc/detail-parts.ts", "html`${plain(orDash(value))}`.text.replace(/\\n/g, '<br>'))"):
+        "값은 html 도우미가 먼저 바꾸고, 그 뒤에 줄바꿈만 태그로 바꾼다",
+    ("frontend/construction_home/pc/detail-parts.ts", "frame.nav(index, items.length))}"): "공용 제품 고르기 틀이 숫자만으로 만든 단추다",
+    ("frontend/construction_home/pc/detail-parts.ts",
+     "frame.render(items, items.map((item, index) => itemCard(item, head(item, index)).text)))"):
+        "카드는 html 도우미가 만들고, 틀이 넣는 제품 이름은 틀이 바꿔 넣는다",
+    ("frontend/construction_home/pc/shared-parts.ts",
+     "shared<(orderId: number, list: readonly Attachment[]) => string>('buildMainAttachThumbsHtml')(orderId, list))"):
+        "공용 첨부 스크립트가 값을 바꿔 넣어 만든 그림 줄이다",
+    ("frontend/order_detail/mobile/timeline.ts", "html"):
+        "서버가 화면 틀로 그려 준 이력 조각을 넣는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/order_detail/panel/needed.ts", "text)"):
+        "주문 고치기 구역이 html 로 값을 바꿔 만든 조각을 글로 받아 그대로 쓴다",
+    ("frontend/order_edit/estimate/mobile-preview.ts", "originalHTML"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/estimate/send.ts", "originalHtml"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/estimate/send.ts", "originalHTML"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/shared/as-receive-send.ts", "origHtml"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/shared/channel-push.ts", "before"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/shared/save.ts", "btn.dataset.erpOriginalHtml"):
+        "누르기 전에 읽어 둔 단추 글을 되돌린다",
+    ("frontend/order_edit/shared/attachment-list.ts", "made)"):
+        "같은 구역의 지난 AS 회차 화면이 html 로 값을 바꿔 만든 조각을 글로 받아 그대로 쓴다",
+    ("frontend/order_edit/shared/attachment-pending.ts", "where, made.text)"):
+        "html 로 값을 바꿔 만든 조각이다. 끼워 넣는 자리를 옛 화면과 같게 하려고 글로 넣는다",
+    ("frontend/order_edit/shared/measure-days.ts", "text)"):
+        "화면에 이미 그려 둔 제 조각을 읽어 그대로 옮긴다",
+    ("frontend/order_list/page/column-width.ts", "html"):
+        "화면에 이미 그려진 고객명 칸을 너비를 재려고 그대로 옮긴다",
 }
 
 

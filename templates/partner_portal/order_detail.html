@@ -84,6 +84,6 @@
 {% endif %}
 {% if (option_review and option_catalog is none) or (view.items_editable and (product_names or option_catalog is not none)) %}<script src="{{ asset_url('js/orders/erp-spec-picker.js') }}" defer></script>{% endif %}
 {% if view.items_editable or view.request_editable %}{% include "partner_portal/partials/flatpickr_scripts.html" %}{% endif %}
-<script src="{{ asset_url('js/foms/lightbox.js') }}" defer></script>
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-lightbox.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/lightbox.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('dist/partner-portal-order.js') }}" defer></script>
 {% endblock %}

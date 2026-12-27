@@ -1,5 +1,5 @@
 {# 휴대폰 화면의 틀: 머리 줄, 아래 탭, 메뉴 서랍, 통합 검색과 여기에 쓰는 스크립트. #}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-order-timeline.css') }}">
+{% if area_is_new('order_detail') %}<link rel="stylesheet" href="{{ asset_url('dist/order-detail.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-order-timeline.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ asset_url('dist/frame-badges.css') }}">
 <div
   class="foms-app-shell erp-mobile-shell-chrome"
@@ -18,7 +18,7 @@
   <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower-colors.js') }}" defer></script>{% endif %}
   <script data-foms-run-once type="module" src="{{ asset_url('dist/frame-phone-shell.js') }}"></script>
-  <script data-foms-run-once src="{{ asset_url('js/foms/foms-order-timeline-sheet.js') }}" defer></script>
+  {% if area_is_new('order_detail') %}<script data-foms-run-once src="{{ asset_url('dist/order-detail-timeline.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/foms-order-timeline-sheet.js') }}" defer></script>{% endif %}
   {# 저장 요청을 보내고, 아직 못 보낸 수를 머리 줄에 보여 준다. #}
   <script data-foms-run-once type="module" src="{{ asset_url('dist/frame-write.js') }}"></script>
   {# QR 을 읽을 수 있는 기기에서만 단추가 보이고, 카메라는 누를 때 켠다. #}
@@ -38,4 +38,4 @@
 {% include 'frame/nav/phone_drawer.html' %}
 {% if area_is_new('search') %}{% include 'search/overlay.html' %}{% else %}{% include 'partials/shared/foms_search_overlay.html' %}{% endif %}
 {# 알림 창은 PC 화면과 함께 쓰므로 여기 두지 않는다. #}
-{% include 'partials/shared/erp_mobile_order_timeline_sheet.html' %}
+{% if area_is_new('order_detail') %}{% include 'order_detail/erp_mobile_order_timeline_sheet.html' %}{% else %}{% include 'partials/shared/erp_mobile_order_timeline_sheet.html' %}{% endif %}

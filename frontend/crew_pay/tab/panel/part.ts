@@ -13,6 +13,7 @@ import { CLOSE, panelHead, STEP } from './head';
 import { drawInquiries } from './inquiry';
 import { drawManualLines } from './manual';
 import { keepPlace, placeTop } from './place';
+import { gatherButtons, listenToMenus } from './row-menu';
 import { addTickColumn } from './ticks';
 
 /** 여기를 누르면 창을 닫지 않는다. 그 밖의 빈 곳을 누르면 닫는다. */
@@ -34,7 +35,7 @@ function checkList(tab: Tab, { checks = [] }: Person): HTMLElement[] {
 
 function panelBody(tab: Tab, person: Person): HTMLDivElement {
   return add(make('div', 's-ipp-panelbody'),
-    canWrite(tab) && help('시공비 · 운임 금액이나 [5자까지] 표시를 누르면 고치는 창이 열립니다. 고치거나 추가하면 이 기사님의 확인 끝이 풀립니다.'),
+    canWrite(tab) && help('밑줄 그은 금액이나 [5자까지] 표시를 누르면 고치는 창이 열리고, 시공자 바꾸기 · 빼기 · 되돌리기는 [⋯] 안에 있습니다. 고치거나 추가하면 이 기사님의 확인 끝이 풀립니다.'),
     ...panelNotices(tab, person),
     ...checkList(tab, person),
     dayTable(tab, person) ?? help(tab.state.day ? '고른 날에는 시공 내역이 없습니다.' : '이 달에는 시공 내역이 없습니다.'),
@@ -51,6 +52,7 @@ function fillPanel(tab: Tab, person: Person): HTMLDivElement {
   drawInquiries(tab, person, body);
   drawAdvances(tab, person, body);
   drawManualLines(tab, person, body);
+  gatherButtons(body);
   addTickColumn(tab, person);
   return body;
 }
@@ -129,6 +131,7 @@ function listen(tab: Tab): void {
 }
 
 export function detailPart(tab: Tab): Parts['detail'] {
+  listenToMenus(tab);
   listen(tab);
   keepPlace(tab);
   return {

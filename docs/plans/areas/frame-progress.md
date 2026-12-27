@@ -2,8 +2,8 @@
 
 가지 `clean/frame` · 시작 커밋 `4fdf29deb7` · 계획서 `docs/plans/2026-12-25-r21-frame-plan.md` · 작업표 `frame-tasks.json`
 
-- **지금 하는 것**: `account` 화면 견주기와 두 구역의 마지막 점검(`area_gate.py` · `wrong_copies.py`)
-- **다음에 할 것**: 도면 창 · 종 · 마이크를 켠 화면에서 눌러 보기 → 마무리 보고
+- **지금 하는 것**: `clean/base-1228` 을 받은 뒤 화면 갈래와 들어가기 갈래를 다시 견주기
+- **다음에 할 것**: 결과를 여기에 적고 마무리 보고
 
 ## 덩이 f0 끝 (2026-12-27)
 
@@ -17,16 +17,32 @@
 
 | 덩이 | 작업 | 상태 |
 |---|---|---|
-| `frame` | f0 준비 | 끝 |
-| `frame` | f1 머리 · f3 실행 도구 | 코드와 시험 끝(진짜 브라우저 확인은 f11 뒤) |
-| `frame` | f2 꼬리 | 코드와 시험 끝(진짜 브라우저 확인은 f11 뒤) |
-| `frame` | f4 셸 | 코드와 시험 끝(진짜 브라우저 확인은 f11 뒤) |
-| `frame` | f4b 둘로 나눈 화면 · f5 메뉴 | 코드와 시험 끝(진짜 브라우저 확인은 f11 뒤) |
-| `frame` | f6 쓰기와 끊김 | 코드와 시험 끝(진짜 브라우저 확인은 f11 뒤) |
-| `frame` | f7 작은 부품 | 코드와 시험 끝(진짜 브라우저 확인은 f11 뒤) |
-| `frame` | f8 · f9 · f10 CSS | 코드와 시험 끝(그림 견주기는 f11 뒤) |
-| `frame` | f11 옛 틀의 갈림 줄 | 갈림 줄은 모두 넣음. 켠 화면 견주기 끝, 마지막 점검 하는 중 |
-| `account` | k0 준비 · k1 서버 · k2 화면 | 코드와 시험 끝. 화면 견주기 하는 중 |
+| `frame` | f0 준비 ~ f11 옛 틀의 갈림 줄(f4b 포함) | 끝 |
+| `account` | k0 준비 · k1 서버 · k2 화면 | 끝 |
+
+## 덩이 frame 끝 · 덩이 account 끝 (커밋 `84999311b0`)
+
+| 확인 | 결과 |
+|---|---|
+| `area_gate.py account --skip smoke` | `통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2` |
+| `area_gate.py frame --skip smoke` | `통과 11 · 실패 1 · 도구 없음 0 · 건너뜀 2`. 넘어진 것은 `test_offline_draft_trouble_real_browser.py` 의 `[25-sent0]` 하나이고 옛 코드 쪽에서 넘어졌다(새 코드 `7951 passed, 1 skipped`). 전부터 가끔 넘어지는 시험이라 계획서 8절에 적었다 |
+| `compare_area.py account . all` | `갈래 4 · 같음 4 · 다름 0 · 못 돎 0` |
+| `compare_area.py frame . all` | `갈래 15 · 같음 5 · 다름 10 · 못 돎 0`. 까닭은 앞의 확인과 같다: 일부러 바꾼 셋(내 할 일만 보기 단추 · 도면 내려받기 단추 · 숨은 `#frame-user`), 그려지지 않는 나눈 화면 왼쪽 줄, CSS 규칙이 적힌 꼴. 앞에서 의심스러웠던 휴대폰 `/edit/121` 은 이번에 요소 0개 다름. 새로 나온 것은 "화면 크게" 장면의 목록 줄 너비 53.4375 와 53.4091(0.03픽셀)이고, 아래에서 다시 재 본다 |
+| `smoke_select.py --since-ref 4fdf29deb7 --run`(커밋 `84999311b0` 보다 앞) | `10 failed, 43991 passed, 339 skipped`. 둘은 시작 커밋에서도 넘어지고, 다섯(`tests/postgres`)은 따로 돌리면 통과하고, 셋은 이 구역 몫이라 고쳤다 |
+
+옛 로그인 코드와 일부러 다르게 한 곳: 안 쓰이던 `_build_next_param` 을 없앴다. 마지막 로그인 시각을 적는 함수는 DB 여는 줄을 `try` 밖에 둔다.
+계정 바꾸기에서 이미 앞에서 확인한 `not actor` 를 다시 묻지 않는다. 로그인 화면의 주석뿐인 `<script>` 를 뺐다. 조용히 넘어가던 두 자리에 서버 기록을 한 줄씩 남긴다.
+
+## 새 바탕 `clean/base-1228` 을 받은 일
+
+부딪힌 28개를 풀었다. 다른 구역의 장부는 새 바탕 것을 고른 뒤, 옛 파일의 차이가 틀의 갈림 줄뿐인 것을 확인하고 다시 적었다.
+
+1. **구역 스위치 표시**: 새 셸(`frontend/frame/shell/` 의 `fetch.ts` · `cache.ts` · `rows.ts` · `navigate.ts`)과 `runtime/release-watch.ts` 에 넣었다. 받아 둔 화면에도 어느 스위치로 그렸는지 함께 적는다.
+2. **갈림 줄**: 새 틀 템플릿에 주문 구역의 줄을 넣었다. 거꾸로 다른 구역의 새 템플릿이 옛 틀 파일을 부르던 곳에는 틀의 줄을 넣었다(아래 목록). `split_lines.py` 는 빠진 곳이 없다고 답한다. 메뉴 없이 뜨는 화면을 위해 `frontend/frame/styles/bare.css` 를 `base.css` 에서 떼어 냈다.
+3. **먼저 묻는 단추**: 넣은 곳이 없다. 옛 틀의 로그아웃 · 관리자로 돌아가기 · 계정 바꾸기는 묻지 않고 바로 보내고, 새 틀도 똑같이 둔다. 카드의 승인 단추는 처음부터 `type="button"` 이라 스크립트 없이는 보내지 않는다. 로그아웃도 묻게 하려면 따로 정해야 한다.
+4. **못 받은 실행 파일**: 새 머리(`templates/frame/head.html`)의 첫 인라인 스크립트와 새 셸에 넣었다.
+
+NEWBASE
 
 ## 확인한 결과
 
@@ -69,7 +85,7 @@
 
 `tests/areas/frame/test_old_names_lead_here.py` 가 켠 때와 끈 때를 확인한다. 옛 시험 가운데 `test_menu_choice` ·
 `test_menu_choice_day_one` · `test_split_side_items` · `test_tablet_rail_contract` · `test_production_nav_home_only_1127` 의 14개는
-`menu_choice` 안의 이름을 바꿔 끼우므로 켠 채로는 넘어진다. 켠 뒤 옛 자리를 정리할 때 새 모듈을 바꿔 끼우게 고친다.
+`menu_choice` 안의 이름을 바꿔 끼운다. 켠 채로 돌리면 새 모듈의 이름을 바꿔 끼우도록 고쳐, 켜도 꺼도 통과한다.
 
 템플릿은 `{% if area_is_new('frame') %}` 로 가른다.
 
@@ -82,6 +98,12 @@
 
 `perf_scan.py --guard` 는 고친 파일을 통째로 보므로 deploy 에 합칠 때 `production/partials/home_scripts.html` · `production_floor/partials/home_scripts.html` 의
 "다중 script" 를 다시 알린다. 태그 수는 전부터 많았고, 켠 채로 나가는 태그 수는 늘지 않았다. 합치는 쪽이 정한다.
+
+## 고친 다른 구역 파일
+
+- 새 바탕을 받으면서 틀의 갈림 줄을 넣은 새 템플릿: `as_board/body` · `assistant/send` · `board/styles` · `construction_home/{body,head_styles,styles}` · `order_detail/{mobile_order_detail,order_detail_mobile_v2}` · `order_edit/erp_order_js` · `order_new/wizard/wizard_shell` · `partner_portal/{home,layout,order_detail}` · `partner_portal/partials/flatpickr_head` · `share/{bundle,drawing}`
+- 시험 도움 파일: `tests/support/` 의 `asset_urls` · `production_open_home` · `production_open_sheet` · `production_home_step_panel_seed` · `v3_shell_cohort`
+- 옛 주소만 보던 시험은 켠 때의 새 주소도 알아보게 했다. 고친 시험은 `git diff --stat 4fdf29deb7 -- tests` 로 모두 나온다. `test_switch_opens_whole_page.py` 는 환경변수로 켜 둔 구역을 끄고 시작하게 하고, 새 틀을 켠 때를 보는 시험을 더했다.
 
 ## 지우지 못하는 옛 파일
 

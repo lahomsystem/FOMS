@@ -1,0 +1,42 @@
+{
+  "_read_edit_form_values": {
+    "why": "폼을 읽는 줄만 routes 에 남기고, 칸 읽기 · 상태 정하기 · 옵션 글 만들기를 service 의 함수로 나눴다. 읽는 차례는 그대로다",
+    "test": "tests/areas/order_edit/test_same_e1a.py::test_read_one_field"
+  },
+  "_collect_edit_changes": {
+    "why": "폼과 지금 사람을 넘기는 줄만 routes 에 남기고, 칸마다 되풀이하던 줄은 칸 이름 목록으로, 시공 구분과 결제금액은 함수로 나눴다. 바뀐 칸의 차례는 그대로다",
+    "test": "tests/areas/order_edit/test_same_e1a.py::test_collect_every_field_in_order"
+  },
+  "_parse_order_options": {
+    "why": "영어 이름과 한글 이름을 표 하나로 모으고, 옵션 여덟 칸을 채우는 줄을 함수로 나눴다",
+    "test": "tests/areas/order_edit/test_same_e1a.py::test_parse_options"
+  },
+  "_apply_edit_to_structured_data": {
+    "why": "일정 적기와 고객 적기를 함수로 나누고, ERP 주문이 아닌 경우를 먼저 끝낸다",
+    "test": "tests/areas/order_edit/test_same_e1a.py::test_apply_to_document"
+  },
+  "_describe_order_changes": {
+    "why": "칸 하나의 글과 옵션의 글 만들기를 함수로 나눴다. 적히는 글은 그대로다",
+    "test": "tests/areas/order_edit/test_same_e1a.py::test_describe_options"
+  },
+  "edit_order": {
+    "why": "폼을 읽고 답하는 줄만 routes 에 남기고, 주문에 적고 저장하는 줄은 service 로, 주문 찾기는 queries 로 나눴다. 저장이 실패하면 기록에 한 줄 남긴다. 답과 저장하는 차례는 그대로다",
+    "test": "tests/areas/order_edit/test_same_e1b.py::test_save"
+  },
+  "build_order_edit_get_context": {
+    "why": "옵션 글을 푸는 줄이 저장할 때 쓰는 것과 같아서 그 함수를 함께 부르고, 품목 취소에 쓰는 값은 함수로 나눴다. 화면에 넘기는 값은 그대로다",
+    "test": "tests/areas/order_edit/test_same_e1b.py::test_context_options"
+  },
+  "_build_erp_order_bootstrap": {
+    "why": "첨부 파일을 지우고 고칠 수 있는지 정하는 줄을 함수로 나눴다. 화면에 싣는 값은 그대로다",
+    "test": "tests/areas/order_edit/test_same_e1b.py::test_bootstrap"
+  },
+  "_order_edit_fragment_response": {
+    "why": "같은 조각을 새 템플릿으로 그린다. 템플릿 이름 말고는 그대로다",
+    "test": "tests/areas/order_edit/test_same_e1h.py::test_page_draws_the_same"
+  },
+  "_render_edit_order_get": {
+    "why": "그리는 템플릿 이름이 새 자리로 바뀌었다. 넘기는 값이 옛것과 같은지 견줬다.",
+    "test": "tests/areas/order_edit/test_same_e1b.py"
+  }
+}

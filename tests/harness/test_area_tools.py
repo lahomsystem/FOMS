@@ -23,7 +23,7 @@ from tools.qa.behave.tab import merged_reads, request_line, request_lines
 from tools.qa.compare_area import chosen, jobs, judge, run_here
 from tools.qa.compare_server import SQL_HEADER, SWITCH_KEY, SqlCounter
 from tools.qa.fixture_browser import AreaSwitch, chosen_mode, shows_new_code
-from tools.qa.leaving import GO, go_by_shell, leaving_scenes
+from tools.qa.leaving import GO, entering_scenes, go_by_shell, leaving_scenes, through_scenes
 from tools.qa.page_steps import click, fill, go, key, narrow
 from tools.qa.page_text import rounded
 from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
@@ -127,10 +127,51 @@ def test_leaving_goes_to_every_other_tab_and_through_the_screen():
     assert leaving_scenes("/erp/history") and not leaving_scenes("/erp/settlement")
 
 
+@pytest.mark.parametrize("size", ["pc", "tablet", "phone"])
+def test_a_screen_the_shell_swaps_is_also_watched_after_entering(size):
+    """다른 탭의 CSS 가 남은 채로 들어온 구역 화면도 표에 적지 않아도 본다. 떠난 뒤와 같은 것을 빼고 본다."""
+    work = jobs("made_up", replace(MADE_UP, page="/erp/history/", left_behind=("#old-window",)))
+    leave, enter = (work[f"screens-{way}-{size}"] for way in ("leave", "enter"))
+    assert enter.command == leave.command.replace("--leave /erp/history/", "--enter /erp/history/") != leave.command
+    assert enter.env == leave.env and enter.name != leave.name
+    assert not [name for name in jobs("settlement", profile_of("settlement")) if "enter" in name]
+
+
+def test_entering_comes_from_every_other_tab_and_back_again():
+    scenes = entering_scenes("/erp/completion?week=1")
+    others = len(ERP_FRAGMENT_READY_PATHS) - 1
+    first, back = scenes[:others], scenes[others:]
+    assert len(set(first)) == len(set(back)) == others
+    assert all(one.startswith("/erp/") and one.endswith(" >> 가기:/erp/completion?week=1") and one.count(" >> ") == 1 for one in first)
+    assert all(one.startswith("/erp/completion?week=1 >> 가기:") and one.endswith(" >> 가기:/erp/completion?week=1") for one in back)
+    assert not [one for one in first if one.startswith("/erp/completion")]
+    assert entering_scenes("/erp/history") and not entering_scenes("/erp/settlement")
+
+
+def test_what_must_be_pressed_is_pressed_after_passing_every_other_tab():
+    """창이나 펼친 상세에 걸린 CSS 는 들어온 모습만 보아서는 드러나지 않는다."""
+    listed = ["/erp/completion", "/erp/completion?week=1 >> .row >> #tab-photo", "@sales /erp/completion >> .row",
+              "/erp/completion >> .row >> 가기:/erp/as", "/erp/settlement >> .row"]
+    others = [path for path in ERP_FRAGMENT_READY_PATHS if path != "/erp/completion"]
+    way = " >> ".join([others[0], *(f"가기:{path}" for path in others[1:])])
+    assert through_scenes(listed) == [f"{way} >> 가기:/erp/completion?week=1 >> .row >> #tab-photo"]
+
+
+def test_only_screens_with_something_to_press_get_the_pressing_lanes():
+    work = jobs("completion", profile_of("completion"))
+    through = {name: job for name, job in work.items() if name.startswith("screens-through-")}
+    assert through and all("--through tools/qa/urls/completion_screens" in job.command for job in through.values())
+    assert all("FOMS_FIXTURE_WHOLE_RECORDS=1" in job.env and job.name.startswith("completion-screens-through-") for job in through.values())
+    assert not [name for name in jobs("settlement", profile_of("settlement")) if "through" in name]
+    pages_only = replace(MADE_UP, page="/erp/history/", screens=(ScreenRun("one", "measure_screens.txt"),))
+    assert not [name for name in jobs("made_up", pages_only) if "through" in name]
+
+
 def test_going_by_the_shell_is_read_from_the_list():
     scene = Scene.parse("@shipper /erp/dashboard >> #open >> 가기:/erp/measurement", "admin", "pc", 1)
     assert (scene.who, scene.clicks, scene.leaves) == ("shipper", ("#open", GO + "/erp/measurement"), True)
-    assert not Scene.parse("/erp/dashboard >> 가기:/erp/measurement >> #open", "admin", "pc", 1).leaves
+    assert Scene.parse("/erp/dashboard >> 가기:/erp/measurement >> #open", "admin", "pc", 1).leaves
+    assert not Scene.parse("/erp/dashboard >> #open", "admin", "pc", 1).leaves
 
 
 class _Opened:

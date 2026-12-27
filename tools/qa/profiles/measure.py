@@ -8,6 +8,8 @@ ROW = click(".measurement-chevron")
 UNDATED = click("#btn-undated-measurement")
 GLANCE = click("[data-meas-glance-row]")
 CLOSE = key("Escape")
+#: 스크립트를 부르던 숨은 표시. 새 화면은 번들 하나로 부르므로 없다.
+OLD_CHAIN = ("#foms-chain-measurement-entry",)
 
 PROFILE = AreaProfile(
     page="/erp/measurement",
@@ -21,7 +23,11 @@ PROFILE = AreaProfile(
         ApiRun("read-phone", "measure_read.txt", phone=True),
         ApiRun("write", "measure_write.txt"),
         ApiRun("write-pg", "measure_write.txt", pg=True)),
-    screens=(ScreenRun("main", "measure_screens.txt", without=("#foms-chain-measurement-entry",)),),
+    screens=(
+        ScreenRun("main", "measure_screens.txt", without=OLD_CHAIN),
+        ScreenRun("press", "measure_press_pc.txt", ("pc",), without=OLD_CHAIN),
+        ScreenRun("press", "measure_press_tablet.txt", ("tablet",), without=OLD_CHAIN),
+        ScreenRun("press", "measure_press_phone.txt", ("phone",), without=OLD_CHAIN)),
     behave=(
         BehaveRun("look", "measure", ("rows", "search", "undated", "glance", "sheet", "tablet_list", "leave_and_return")),
         BehaveRun("save", "measure", ("managers", "visits", "deliveries"))),

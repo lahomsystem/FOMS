@@ -23,8 +23,6 @@ from werkzeug.security import generate_password_hash
 import foms.api.cs.dashboard as cs_dashboard
 import foms.services.erp_permissions as ep
 import foms.services.production_read_model as production_read_model
-import foms.web.construction.dashboard as construction_dashboard
-import foms.web.cs.as_dashboard as as_dashboard
 from db import db_session, get_db
 from foms.services.erp_permissions import (
     build_mine_sql_filter,
@@ -33,6 +31,8 @@ from foms.services.erp_permissions import (
 )
 from models import Order, User
 from tests.support import board_paths as tower
+from tests.support.as_board_paths import mine_filter_module as as_board_page
+from tests.support.construction_home_paths import PAGE_SCOPE_MODULE as construction_scope
 
 
 class _U:
@@ -91,8 +91,8 @@ _SITES = [
     (tower._apply_mine_only, "base.whereclause"),
     (tower.ORDERS_QUERY_MODULE, r"\w+.whereclause"),
     (production_read_model.build_production_orders_query, "_q.whereclause"),
-    (construction_dashboard, "query.whereclause"),
-    (as_dashboard, "base_query.whereclause"),
+    (construction_scope, "query.whereclause"),
+    (as_board_page, "base_query.whereclause"),
 ]
 
 

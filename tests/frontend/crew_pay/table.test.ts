@@ -6,7 +6,7 @@ import { groupByTax } from '../../../frontend/crew_pay/tab/table/people';
 import { manualSum } from '../../../frontend/crew_pay/tab/sums';
 import { need, textsOf } from '../support/screen';
 import { fixToday, loadOld, monthData, openBoth } from './support';
-import { PEOPLE, SUMMARY, expectSame, monthReply, person, rowTexts, yearReply } from './table-support';
+import { PEOPLE, SUMMARY, day, expectSame, monthReply, person, rowTexts, yearReply } from './table-support';
 
 fixToday();
 
@@ -45,6 +45,29 @@ describe('달 표', () => {
   });
   it('사람이 없을 때', async () => {
     for (const people of [[], null]) await expectSame(() => ({ replies: monthReply({ people, summary: SUMMARY }) }));
+  });
+});
+
+describe('일 보기에서 그날 시공이 없는 사람', () => {
+  const DAY = '2026-11-05';
+  const search = `?ip_mode=day&ip_month=2026-11&ip_day=${DAY}`;
+  const idle = [person('나루', { days: [] }), person('바다', { days: undefined })];
+  const shownIn = (html: string[]): string[] => ['하늘', '가람', '나루', '바다'].filter((name) => html.some((tag) => tag.includes(`data-settlement-ip-row="key-${name}"`)));
+
+  it('표와 사람 수에서 뺀다. 그날 품목을 모두 뺀 사람은 되돌릴 수 있게 남긴다', async () => {
+    const cleared = [{ day: DAY, item_name: '협탁', workers: ['가람'], entry_id: 93 }];
+    const people = [person('하늘', { days: [day(DAY)] }), person('가람', { days: [], cleared }), ...idle];
+    const { html } = await expectSame(() => ({ search, replies: monthReply({ people }) }));
+    expect(shownIn(html)).toEqual(['하늘', '가람']);
+    expect(html.join('')).toContain('전체 (2명)');
+  });
+  it('아무도 시공하지 않은 날이면 없다고 알린다', async () => {
+    const { html } = await expectSame(() => ({ search, replies: monthReply({ people: idle }) }));
+    expect(html.join('')).toContain('이 기간에는 시공 내역이 없습니다.');
+  });
+  it('달로 보면 그대로 둔다', async () => {
+    const { html } = await expectSame(() => ({ replies: monthReply({ people: idle }) }));
+    expect(shownIn(html)).toEqual(['나루', '바다']);
   });
 });
 

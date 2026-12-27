@@ -1,0 +1,69 @@
+{# 접수인 · 접수 시각과 긴급 · 자가실측 · 지방주문 표시. #}
+<section class="erp-form-section erp-mobile-pre-sticky-footer" id="erp-mobile-sec-received" aria-label="접수 정보">
+    <button class="erp-mobile-collapse-toggle" type="button" id="erp-mobile-collapse-received-toggle"
+        data-bs-toggle="collapse" data-bs-target="#erp-mobile-collapse-received-body"
+        aria-expanded="false" aria-controls="erp-mobile-collapse-received-body">
+        <span aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+        <strong><i class="fas fa-clipboard-list erp-sec-ico" aria-hidden="true"></i>접수</strong>
+        <span class="erp-mobile-collapse-hint" aria-hidden="true"></span>
+    </button>
+    <div class="collapse" id="erp-mobile-collapse-received-body">
+    {# 접수 세 칸은 한 줄을 셋으로 나눈다. #}
+    <div class="erp-received-trio">
+        <div class="field erp-received-trio__cell">
+            <span class="field__label" id="erp-received-by-label">접수인</span>
+            {% include "order_edit/erp_received_by.html" %}
+        </div>
+        <div class="field erp-received-trio__cell">
+            <label class="field__label" for="erp-received-date">접수일</label>
+            <input type="date" class="foms-input foms-tabular" id="erp-received-date" autocomplete="off">
+        </div>
+        <div class="field erp-received-trio__cell">
+            <label class="field__label" for="erp-received-time-select">접수시간</label>
+            <div class="erp-mobile-time-inline" id="erp-received-time-control">
+                <select class="foms-select foms-tabular" id="erp-received-time-select" autocomplete="off">
+                    <option value="">선택</option>
+                    <option value="오전">오전</option>
+                    <option value="오후">오후</option>
+                    <option value="__direct__">직접 입력</option>
+                </select>
+                <textarea class="foms-textarea foms-tabular erp-autosize-textarea erp-flex-textarea d-none" id="erp-received-time" rows="1" data-erp-min-height="40"
+                    placeholder="직접 입력" autocomplete="off" lang="ko"></textarea>
+            </div>
+        </div>
+    </div>
+    <div class="erp-mobile-toggle-row">
+        <label class="erp-mobile-check" for="erp-urgent-flag">
+            <input class="form-check-input" type="checkbox" id="erp-urgent-flag" autocomplete="off">
+            <span>긴급</span>
+        </label>
+        <label class="erp-mobile-check" for="erp-self-measurement">
+            <input class="form-check-input" type="checkbox" id="erp-self-measurement" autocomplete="off">
+            <span>자가실측</span>
+        </label>
+        {# 바꿀 권한이 없어도 칸을 빼지 않고 잠가만 둔다. 칸이 없으면 저장할 때 꺼진 것으로 보내진다. #}
+        <label class="erp-mobile-check" for="erp-regional-order"{% if not can_toggle_order_flags %} title="지방주문은 {{ current_company().cs_team_short }}·관리자만 변경할 수 있습니다."{% endif %}>
+            <input class="form-check-input" type="checkbox" id="erp-regional-order" autocomplete="off"{% if not can_toggle_order_flags %} disabled{% endif %}>
+            <span>지방주문</span>
+        </label>
+    </div>
+    <div class="field erp-mobile-inline d-none" id="erp-urgent-reason-field">
+        <label class="field__label" for="erp-urgent-reason">긴급 사유</label>
+        <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-urgent-reason" rows="1" data-erp-min-height="40"
+            placeholder="시공일 임박/현장 변경/자재 이슈" autocomplete="off" lang="ko"></textarea>
+    </div>
+    <div class="field erp-mobile-inline d-none" id="erp-regional-construction-type-field">
+        <label class="field__label" for="erp-regional-construction-type">지방주문 구분</label>
+        <select class="foms-input" id="erp-regional-construction-type" autocomplete="off" disabled>
+            <option value="">하우드/협력사 선택</option>
+            <option value="하우드 시공">하우드</option>
+            <option value="협력사 시공">협력사</option>
+        </select>
+    </div>
+    {# 협력사가 시공하는 지방주문만 적는다. 지방 대시보드의 상차 예정일과 같은 값이다. #}
+    <div class="field erp-mobile-inline d-none" id="erp-partner-load-date-field">
+        <label class="field__label" for="erp-partner-load-date">상차일</label>
+        <input type="date" class="foms-input" id="erp-partner-load-date" autocomplete="off">
+    </div>
+    </div>
+</section>

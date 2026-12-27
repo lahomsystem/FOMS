@@ -1,0 +1,38 @@
+{# 공통 첨부를 올리는 상자와 올린 파일들, AS 도면. #}
+<div class="fw-bold mb-2"><i class="fas fa-paperclip"></i> 공통 첨부(사진/동영상)</div>
+<div class="border rounded p-3 order-tab-attach-box"
+    data-erp-attachment-paste-zone="common" tabindex="0"
+    aria-label="공통 첨부 파일 업로드 영역. 이미지를 붙여넣으면 바로 업로드됩니다.">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <select id="erp-attachments-category" class="form-select form-select-sm order-tab-attach-kind">
+            <option value="measurement">실측</option>
+            <option value="drawing">도면</option>
+            <option value="construction">시공</option>
+            <option value="as">AS</option>
+            {# 생산 도면에 펜으로 쓴 그림이 들어가는 분류다. 기능을 끄면 나오지 않는다. #}
+            {% if flag_pen_record %}<option value="production">생산</option>{% endif %}
+        </select>
+        <div class="foms-as-kind" role="group" aria-label="올리는 것" data-as-kind-category-select="erp-attachments-category" hidden><button type="button" data-as-kind="" aria-pressed="true">사진</button><button type="button" data-as-kind="drawing" aria-pressed="false">도면</button></div>
+        <input type="file" id="erp-attachments-input" accept="image/*,video/*" multiple data-foms-no-capture
+            class="form-control form-control-sm order-tab-attach-file">
+        <button class="btn btn-sm btn-outline-primary" type="button"
+            id="erp-attachments-upload-btn">
+            <i class="fas fa-upload"></i> 업로드
+        </button>
+        <small class="text-muted">여러 개 선택 가능 · 캡처 이미지는 이 박스를 클릭 후 Ctrl+V로 바로 업로드</small>
+    </div>
+    <div class="small text-muted mt-2" id="erp-attachments-status"></div>
+    <div id="erp-attachments-progress" class="mt-2 d-none">
+        <div class="progress order-tab-attach-progress">
+            <div class="progress-bar progress-bar-striped progress-bar-animated order-tab-attach-bar" id="erp-attachments-progress-bar" role="progressbar">0%</div>
+        </div>
+    </div>
+    <div class="small text-muted mt-1">
+        공통 첨부는 아래 갤러리에서 제품 항목으로 연결/해제할 수 있습니다.
+    </div>
+</div>
+{# 원래 도면과 따로 보인다. AS 도면이 없으면 감춘 채 둔다. #}
+{% if order is defined and order and order.id %}
+<section class="dw-as-card d-none" id="erp-as-drawing-panel" data-order-id="{{ order.id }}" aria-label="AS 도면"></section>
+{% endif %}
+<div class="row g-2 mt-2" id="erp-attachments-gallery" data-can-remove-drawing-file="{{ '1' if can_remove_drawing_file|default(false) else '' }}"></div>

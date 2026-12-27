@@ -216,7 +216,7 @@ def test_two_affected_orders_render_two_chips(client):
 
 def test_chip_list_is_capped_and_says_so(client):
     """상한(5)을 넘으면 칩은 5건까지만, 나머지는 '외 N건'으로 명시한다(조용한 절단 금지)."""
-    from foms.services.as_dashboard_display import _DRIFT_BANNER_CHIP_LIMIT
+    from tests.support.as_board_paths import _DRIFT_BANNER_CHIP_LIMIT
 
     _login_as_admin(client)
     ref_id = _create_ref_order(construction_date="2026-08-12")

@@ -8,6 +8,7 @@ import { buildKey, buildTable, placeText } from '../lib/row';
 import { dayLeft, dayText, kindWord } from '../lib/text';
 import { nowText, track } from '../lib/track';
 import type { Build, MyTasks, ScheduleKind, ScheduleRow, UndatedRow } from '../lib/types';
+import { visitRows } from '../lib/visits';
 import { callLink, section } from './row';
 import { confirmBody } from './todo';
 
@@ -71,9 +72,9 @@ function undatedRow(row: UndatedRow): Html {
   </div>`;
 }
 
-function visitSection({ today, schedule, undated }: MyTasks): Html {
-  const rows = [...schedule.map((row) => visitRow(row, today)), ...undated.map(undatedRow)];
-  return rows.length ? section(`실측 · AS ${rows.length}건`, '날짜 빠른 순', NOTHING, rows) : NOTHING;
+function visitSection(kind: ScheduleKind, data: MyTasks): Html {
+  const rows = visitRows(kind, data, { dated: visitRow, undated: undatedRow });
+  return rows.length ? section(`${kindWord(kind)} ${rows.length}건`, '날짜 빠른 순', NOTHING, rows) : NOTHING;
 }
 
 function buildSection({ today, builds, counts }: MyTasks): Html {
@@ -87,7 +88,8 @@ export function scheduleList(data: MyTasks, opened: ReadonlySet<string>): Html {
   const all = html`${unownedBox(unowned, today, opened, 'phone')}
     ${buildSection(data)}
     ${unbuilt.length ? section(`시공일 미정 ${unbuilt.length}건`, '', NOTHING, [buildTableOf(unbuilt, today)]) : NOTHING}
-    ${visitSection(data)}
+    ${visitSection('measurement', data)}
+    ${visitSection('as', data)}
     ${lateBox(overdue, opened, 'phone')}
     ${unpaidBox(unpaid, opened, 'phone')}
     ${unplannedBox(unplanned, opened, 'phone')}`;

@@ -2,18 +2,18 @@
 
 import { add, chip, make, orderLink } from '../dom';
 import { openExtra } from '../entries/extra';
+import { openExtraFix, openExtraRemove } from '../entries/extra-fix';
 import type { ExtraTarget } from '../entries/extra-form';
 import type { ExtraLine } from '../entries/types';
 import type { DayLine } from '../line-types';
 import { canWrite } from '../state';
 import type { Tab } from '../state';
 import type { Day, Person } from '../types';
-import { shortDay, units, unitsExact, won } from '../words';
+import { units, unitsExact, won } from '../words';
 import { chipRow } from './as-cell';
 import { pickMarks } from './picks';
 import { remakeMarks } from './remake';
 import { dateCell, smallText, textButton } from './small-table';
-import { askToUndo } from './undo';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -70,29 +70,33 @@ export function unitsCell(line: DayLine): HTMLTableCellElement {
     smallText(`${label || priceText}${isHalf ? ' · 재시공이라 절반' : ''}`));
 }
 
+const nameOfExtra = ({ label }: ExtraLine): string => label || '추가 금액';
+
 /** 줄의 주문이 아닌 다른 주문에 넣은 금액이면 주문 번호도 적는다. */
-function extraText({ label, qty, order_id: orderId, amount }: ExtraLine, target: ExtraTarget): string {
+function extraText(extra: ExtraLine, target: ExtraTarget): string {
+  const { qty, order_id: orderId } = extra;
   const count = qty === null || qty === undefined || qty === '' ? '' : ` ×${Number(qty)}`;
   const order = orderId && orderId !== target.order_id ? ` · 주문 #${orderId}` : '';
-  return `${label || '추가 금액'}${count}${order} · ${won(amount)}`;
+  return `${nameOfExtra(extra)}${count}${order} · `;
 }
 
 function extraRow(tab: Tab, person: Person, day: string, extra: ExtraLine, target: ExtraTarget): HTMLSpanElement {
-  const { amount, entry_id: entryId, reason } = extra;
-  const row = make('span', 's-ipp-xline', extraText(extra, target));
+  const { amount, split, reason } = extra;
+  const name = nameOfExtra(extra);
+  const isOpen = canWrite(tab, day) && !!extra.entry_id;
+  const money = isOpen ? textButton('s-ipp-amtlink', won(amount), () => openExtraFix(tab, person, day, extra, target)) : make('span', '', won(amount));
+  if (isOpen) money.setAttribute('aria-label', `${name} ${won(amount)}원 고치기`);
+  const row = add(make('span', 's-ipp-xline', extraText(extra, target)), money);
+  if (Number(split?.people) > 1) add(row, ' ', make('span', 's-ipp-small s-ipp-split', `${won(split?.total)}원을 ${split?.people}명이 나눔`));
   if (reason) add(row, ' ', smallText(reason));
-  if (!canWrite(tab) || !entryId) return row;
-  return add(row, ' ', textButton('s-ipp-addbtn s-ipp-undo', '빼기', () => askToUndo(tab, entryId, {
-    title: '추가 금액 빼기',
-    context: [`${person.worker} · ${shortDay(day)} · ${won(amount)}원`],
-    okText: '빼기',
-  })));
+  if (isOpen) add(row, ' ', textButton('s-ipp-addbtn s-ipp-undo', `${name} 빼기`, () => openExtraRemove(tab, person, day, extra)));
+  return row;
 }
 
 export function extraCell(tab: Tab, person: Person, day: string, extras: readonly ExtraLine[], target: ExtraTarget): HTMLTableCellElement {
   return add(make('td'),
     ...extras.map((extra) => extraRow(tab, person, day, extra, target)),
-    canWrite(tab) && textButton('s-ipp-addbtn', '+ 추가', () => { void openExtra(tab, person, day, target); }));
+    canWrite(tab, day) && textButton('s-ipp-addbtn', '+ 추가', () => { void openExtra(tab, person, day, target); }));
 }
 
 /** 줄 합계. 줄에 합계가 없으면 첫 줄에 하루 합계를 보인다. */

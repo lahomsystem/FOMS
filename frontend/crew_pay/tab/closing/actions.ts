@@ -14,6 +14,7 @@ import { toast } from '../toast';
 import type { Closing, MonthSummary, Person } from '../types';
 import { monthLabel, netPay, won } from '../words';
 import { ACT, CHECK, KEY } from './buttons';
+import { closeDay, reopenDay } from './day-close';
 import { downloadExcel } from './excel';
 import { blockText } from './notices';
 import { unpaidPeople } from './paid';
@@ -178,6 +179,8 @@ const forPerson = (run: (tab: Tab, person: Person) => void): Act => (tab, button
 const ACTS: Readonly<Record<string, Act>> = {
   close: (tab, button) => { void closeMonth(tab, button); },
   reopen: askReopen,
+  'close-day': (tab, button) => { void closeDay(tab, button); },
+  'reopen-day': (tab, button) => { void reopenDay(tab, button); },
   'paid-all': askPaidAll,
   paid: forPerson(askPaid),
   'paid-undo': forPerson(askPaidUndo),

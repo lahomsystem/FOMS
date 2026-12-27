@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.support.asset_urls import asset_calls, asset_url_call
+from tests.support.asset_urls import asset_calls, asset_url_call, in_use
 from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,7 +37,7 @@ def test_helper_files_exist_and_expose_api() -> None:
 def test_every_surface_loads_helper_js_and_css() -> None:
     # 도우미 JS 는 /erp/ 공통 레이아웃에서 페이지당 한 번 — 조각(fragment)에 두면 탭 전환마다
     # 다시 읽혀 성능 가드(fragment-multi-script)에 걸린다. 세 대시보드 모두 /erp/ 아래다.
-    layout = _read("templates/partials/shared/layout_scripts.html")
+    layout = in_use(_read("templates/partials/shared/layout_scripts.html"))
     erp_block = layout[layout.index("{% if request.path.startswith('/erp/') %}"):]
     assert asset_url_call("js/foms/order-items-md.js") in erp_block.split("{% endif %}", 1)[0]
     for rel in (

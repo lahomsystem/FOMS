@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import io
 from pathlib import Path
-
 import pytest
 from werkzeug.security import generate_password_hash
+from tests.support import order_new_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -684,7 +684,7 @@ def test_order_draft_attachment_upload(client, app, wizard_enabled, monkeypatch)
         def object_exists(self, key):
             return True
 
-    monkeypatch.setattr("foms.api.erp_order_draft.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*order_new_paths.patch_target("upload_storage"), lambda: DummyStorage())
 
     response = client.post(
         "/api/erp/order-draft/attachments",
@@ -717,8 +717,8 @@ def test_order_draft_submit_promotes_attachments(client, app, wizard_enabled, mo
         def get_file_type(self, filename):
             return "image"
 
-    monkeypatch.setattr("foms.api.erp_order_draft.get_storage", lambda: DummyStorage())
-    monkeypatch.setattr("foms.services.order_draft_attachments.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*order_new_paths.patch_target("upload_storage"), lambda: DummyStorage())
+    monkeypatch.setattr(*order_new_paths.patch_target("promote_storage"), lambda: DummyStorage())
 
     key = "new.test-attach-submit"
     with app.app_context():

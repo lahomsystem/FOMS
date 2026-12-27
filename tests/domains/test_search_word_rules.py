@@ -107,7 +107,7 @@ def test_four_digit_rule_history_tail_unified_wide(client, app) -> None:
 
 def test_construction_search_words_in_any_order(app) -> None:
     """시공 화면: 공백만 지운 한 덩어리("%용인시수지구%")는 늘 0건이었다."""
-    from foms.services.construction_read_model import apply_construction_search_filter
+    from tests.support.construction_home_paths import apply_construction_search_filter
 
     target = _seed("시공어순", "010-1212-3434")
     order = db_session.get(Order, target)

@@ -10,6 +10,6 @@
 from __future__ import annotations
 
 from foms.platform.area_job import one_job
-from foms.platform.area_switch import uses_new
+from foms.platform.area_switch import new_areas_mark, uses_new
 
-__all__ = ["one_job", "uses_new"]
+__all__ = ["new_areas_mark", "one_job", "uses_new"]

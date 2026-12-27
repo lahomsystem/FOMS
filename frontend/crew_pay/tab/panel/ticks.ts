@@ -1,6 +1,6 @@
 /** 내역 표의 품목 줄마다 회계팀이 다는 체크. 누가 언제 체크했는지 그 사람의 색으로 보인다. */
 
-import { add, make } from '../dom';
+import { add, chip, make } from '../dom';
 import type { DayLine, StaleTick, Tick } from '../line-types';
 import { reload } from '../load';
 import { request } from '../server';
@@ -80,7 +80,7 @@ function tickCell(tab: Tab, worker: string, item: ItemLine): HTMLTableCellElemen
   const box = make('input', 's-ipt-box');
   box.type = 'checkbox';
   box.checked = !!tick;
-  box.disabled = !canWrite(tab);
+  box.disabled = !canWrite(tab, item.day);
   box.setAttribute('aria-label', tick ? '체크 풀기' : '체크하기');
   box.addEventListener('change', () => { void send(tab, worker, item, box); });
   const note = tick ? badge(tick) : stale && staleNote(stale);
@@ -93,6 +93,21 @@ export function tickCount({ days = [] }: Person): HTMLSpanElement | null {
   const ticked = lines.filter((line) => line.tick).length;
   if (!lines.length) return null;
   return make('span', `s-ipp-meta s-ipt-count${ticked === lines.length ? ' is-all' : ''}`, `체크 ${ticked}/${lines.length}줄`);
+}
+
+/** 표의 이름 옆에 다는 알약. 다 체크했으면 체크한 사람을 그 사람의 색으로 적고, 아니면 체크한 줄 수를 적는다. */
+export function tickBadge({ days = [] }: Person): HTMLSpanElement | null {
+  const lines = days.flatMap((day) => day.lines ?? []);
+  const ticks = lines.flatMap(({ tick }) => tick ?? []);
+  const last = ticks[ticks.length - 1];
+  if (!lines.length) return null;
+  if (!last || ticks.length < lines.length) {
+    return chip(`체크 ${ticks.length}/${lines.length}`, 'warn', `품목 ${lines.length}줄 가운데 ${ticks.length}줄을 체크했습니다.`);
+  }
+  const names = [...new Set(ticks.map(({ by }) => by).filter(Boolean))];
+  const node = make('span', `s-ipt-badge s-ip-tickall s-ipt-b${colorOf(last)}`, `✓ ${names.join(' · ') || '체크함'}`);
+  node.title = `품목 ${lines.length}줄을 모두 체크했습니다.`;
+  return node;
 }
 
 function addTickCell(tab: Tab, worker: string, row: HTMLTableRowElement, columnCount: number): void {

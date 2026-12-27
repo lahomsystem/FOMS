@@ -18,5 +18,29 @@
   "templates/orders/partials/erp_alimtalk_trace_modal.html": {
     "why": "맨 위 주석만 고쳤다. 화면에 나오는 것은 같다.",
     "test": "tests/frontend/alimtalk/trace.test.ts::칩을 누르거나 옛 이름으로 불러도 열린다"
+  },
+  "static/js/orders/erp-alimtalk-trace.js:_orderId": {
+    "why": "주문 화면이 창에 내놓은 이름을 window 대신 orderPage 로 읽는다. 같은 창이고, 타입만 이 구역 안에 적었다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::주문 번호가 없으면 묻지 않고, 칩 자리에 적힌 번호는 쓴다"
+  },
+  "static/js/orders/erp-alimtalk-trace.js:_record": {
+    "why": "주문 화면이 창에 내놓은 이름을 window 대신 orderPage 로 읽는다. 같은 창이고, 타입만 이 구역 안에 적었다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::주문 내용이 없거나 이상해도 안 보낸 것으로 그린다"
+  },
+  "static/js/orders/erp-alimtalk-trace.js:_shareRecord": {
+    "why": "주문 화면이 창에 내놓은 이름을 window 대신 orderPage 로 읽는다. 같은 창이고, 타입만 이 구역 안에 적었다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::공유 링크를 안 보냈으면 공유 칩이 없다"
+  },
+  "static/js/orders/erp-alimtalk-trace.js:_storeShareRecord": {
+    "why": "주문 화면이 창에 내놓은 이름을 window 대신 orderPage 로 읽는다. 같은 창이고, 타입만 이 구역 안에 적었다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::빈 기록이 오면 지우고, 주문 내용이 없던 화면에는 새로 담는다"
+  },
+  "static/js/orders/erp-alimtalk-trace.js:_storeRecord": {
+    "why": "주문 화면이 창에 내놓은 이름을 window 대신 orderPage 로 읽는다. 같은 창이고, 타입만 이 구역 안에 적었다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::빈 기록이 오면 지우고, 주문 내용이 없던 화면에는 새로 담는다"
+  },
+  "static/js/orders/erp-alimtalk-trace.js:_withSnapshotPushes": {
+    "why": "주문 화면이 창에 내놓은 이름을 window 대신 orderPage 로 읽는다. 같은 창이고, 타입만 이 구역 안에 적었다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::이력에 없는 PUSH 를 주문에 남은 기록으로 채우고 새것부터 늘어놓는다"
   }
 }

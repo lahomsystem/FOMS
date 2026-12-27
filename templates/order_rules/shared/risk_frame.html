@@ -1,0 +1,12 @@
+{# 위험 주문 목록 맨 위의 머리글.
+   받는 값: risk_frame {key, tone, icon, title, count, defect, cta, back_href}. #}
+<section class="foms-risk-frame foms-risk-frame--{{ risk_frame.tone }}" data-risk-frame data-risk-key="{{ risk_frame.key }}">
+  <a class="foms-risk-frame__back" href="{{ risk_frame.back_href }}">← 위험 주문</a>
+  <div class="foms-risk-frame__head">
+    <span class="foms-risk-frame__icon" aria-hidden="true">{{ risk_frame.icon }}</span>
+    <h1 class="foms-risk-frame__title">{{ risk_frame.title }}</h1>
+    <span class="foms-risk-frame__count">{{ risk_frame.count }}<span>건</span></span>
+  </div>
+  <p class="foms-risk-frame__defect">{{ risk_frame.defect }}</p>
+  <p class="foms-risk-frame__cta">권장 행동 · {{ risk_frame.cta }}</p>
+</section>

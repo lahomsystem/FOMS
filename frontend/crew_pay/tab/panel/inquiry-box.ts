@@ -89,10 +89,14 @@ async function send(tab: Tab, inquiry: Inquiry, form: ReplyForm, redraw: () => v
   }
 }
 
+function whyLocked(tab: Tab, isFound: boolean): string {
+  if (!canWrite(tab, null)) return '마감한 달은 고칠 수 없습니다.';
+  return isFound ? '일 마감한 날은 고칠 수 없습니다. 일 마감을 먼저 풀어 주세요.' : '이 문의의 시공 줄을 표에서 찾지 못했습니다.';
+}
+
 function fixButton(tab: Tab, person: Person, inquiry: Inquiry): HTMLButtonElement {
   const found = findLine(person, inquiry.line_ref ?? {});
-  const isOpen = canWrite(tab);
-  if (found && isOpen) {
+  if (found && canWrite(tab, found.day)) {
     const { day, line } = found;
     return textButton('s-ipq-btn', '자수 고치기', () => openFix(tab, {
       target: 'ITEM', person, day, line, auto: line.auto_amount, current: line.amount, entryId: line.override_entry_id, mode: line.override_mode,
@@ -100,7 +104,7 @@ function fixButton(tab: Tab, person: Person, inquiry: Inquiry): HTMLButtonElemen
   }
   const button = textButton('s-ipq-btn', '자수 고치기', () => undefined);
   button.disabled = true;
-  button.title = isOpen ? '이 문의의 시공 줄을 표에서 찾지 못했습니다.' : '마감한 달은 고칠 수 없습니다.';
+  button.title = whyLocked(tab, !!found);
   return button;
 }
 

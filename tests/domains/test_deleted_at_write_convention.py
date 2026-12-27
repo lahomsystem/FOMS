@@ -80,6 +80,10 @@ _FORBIDDEN = ("now_kst(", "datetime.now(", ".isoformat()")
 
 _EXPECTED_WRITERS = {
     "foms/api/erp_orders_structured.py",
+    # 새 주문 구역 코드(옛 코드와 나란히 둔 동안 같은 쓰기가 두 벌이다)
+    "foms/areas/order_list/service/bulk.py",
+    "foms/areas/order_save/routes/draft.py",
+    "foms/areas/order_trash/service/soft_delete.py",
     "foms/services/orders/soft_delete.py",
     "foms/web/orders/listing.py",
     "tools/cron/cleanup_order_drafts.py",
@@ -142,8 +146,8 @@ def _collect_deleted_at_writes() -> dict[str, list[str]]:
 class TestDeletedAtWriteInventory:
     """쓰는 자리 전수 게이트(줄 번호 무관)."""
 
-    def test_writer_file_set_is_exactly_four(self) -> None:
-        """주문 deleted_at 에 값을 쓰는 파일이 정확히 4개다(새 파일이 늘면 red)."""
+    def test_writer_file_set_is_pinned(self) -> None:
+        """주문 deleted_at 에 값을 쓰는 파일이 적어 둔 것과 똑같다(새 파일이 늘면 red)."""
         found = _collect_deleted_at_writes()
         writers = {
             rel for rel in found if not rel.startswith(_BACKFILL_TOOL_PREFIX)

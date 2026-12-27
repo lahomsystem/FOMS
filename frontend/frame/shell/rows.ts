@@ -7,6 +7,8 @@ export interface CacheRow {
   /** 받거나 서버가 그대로라고 알려 준 때. */
   ts: number;
   etag: string | null;
+  /** 이 조각을 그린 버전과 구역 스위치. 서버가 알려 주지 않았으면 비어 있다. */
+  release: string;
 }
 
 const rows = new Map<string, CacheRow>();

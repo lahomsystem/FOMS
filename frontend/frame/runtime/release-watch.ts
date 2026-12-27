@@ -64,6 +64,9 @@ class ReleaseWatch {
     this.schedule(0);
   };
 
+  /** 그 답을 그린 구역 스위치가 이 문서와 같은지. 버전만 달라졌거나 값이 없으면 같다고 본다. */
+  readonly sameSwitches = (release: unknown): boolean => !release || switchesOf(String(release)) === switchesOf(this.page);
+
   readonly check = (): void => {
     if (this.asking || navigator.onLine === false) return;
     this.asking = true;
@@ -125,6 +128,9 @@ function servedFromCache(): boolean {
   return !!visit && (visit.type === 'back_forward' || (visit.transferSize === 0 && visit.decodedBodySize > 0));
 }
 
+/** 버전 뒤에 붙은 구역 스위치 표식. 새 코드로 가는 구역이 없으면 붙지 않는다. */
+const switchesOf = (release: string): string => /\.areas-[0-9a-f]+$/.exec(release)?.[0] ?? '';
+
 function start(page: string): void {
   const watch = new ReleaseWatch(page);
   watchWork();
@@ -132,7 +138,7 @@ function start(page: string): void {
   window.addEventListener('pageshow', ({ persisted }) => { if (persisted) watch.check(); });
   window.addEventListener('online', watch.check);
   window.setInterval(watch.checkIfStale, MINUTE);
-  offer('FOMS_RELEASE_WATCH', { page, observe: watch.observe, check: watch.check, why: unsafeReason }, { forOldScripts: true });
+  offer('FOMS_RELEASE_WATCH', { page, observe: watch.observe, check: watch.check, why: unsafeReason, sameSwitches: watch.sameSwitches }, { forOldScripts: true });
   if (servedFromCache()) watch.checkOldDocument();
 }
 

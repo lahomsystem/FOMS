@@ -1,5 +1,6 @@
 /** 보낸 기록 창. 칩을 누르면 이 주문에서 지금까지 보낸 것을 서버에서 받아 보여 준다. */
 import '../shell/shared-scripts';
+import { orderPage } from './order_page';
 import { shownOrderId } from './trace';
 import { formatWhen, parseWhen, SHARE_KIND_LABELS, shownReason } from './trace_chip';
 
@@ -130,7 +131,7 @@ const PUSH_HISTORY_KEYS: Record<string, string> = {
  * 옛날 PUSH 는 이력이 따로 남지 않아, 채우지 않으면 칩에는 있는데 이 창에는 없다.
  */
 function withSnapshotPushes(events: SentEvent[]): SentEvent[] {
-  const sd = window.__erpLastStructuredData;
+  const sd = orderPage.__erpLastStructuredData;
   if (!sd || typeof sd !== 'object') return events;
   const seen: Record<string, boolean> = {};
   events.forEach(function (ev) {

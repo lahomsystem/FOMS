@@ -21,13 +21,13 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
-import foms.api.erp_order_draft_send as send_api
 import foms.services.channel_draft_push as draft_push
 import foms.services.kakao_alimtalk as ka
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
 from models import OrderDraft, SecurityLog, User
 from tests.support.solapi_fixtures import solapi_env  # noqa: F401
+from tests.support import order_new_paths
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _ALIMTALK_SEND = "/api/erp/order-draft/alimtalk/send"
@@ -68,7 +68,8 @@ def stub_channel(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
         return {"success": True, "message_id": "CH-1"}
 
     monkeypatch.setattr(draft_push, "is_configured", lambda: True)
-    monkeypatch.setattr(send_api, "channel_is_configured", lambda: True)
+    monkeypatch.setattr(*order_new_paths.patch_target("channel_is_configured"), lambda: True)
+    monkeypatch.setattr(*order_new_paths.patch_target("channel_status_is_configured"), lambda: True)
     monkeypatch.setattr(draft_push, "send_group_message", _fake)
     return calls
 
@@ -380,7 +381,8 @@ def test_channel_push_failure_leaves_no_history(client, app, wizard_enabled, mon
     draft_id = _make_draft(uid, "new.push-fail")
 
     monkeypatch.setattr(draft_push, "is_configured", lambda: True)
-    monkeypatch.setattr(send_api, "channel_is_configured", lambda: True)
+    monkeypatch.setattr(*order_new_paths.patch_target("channel_is_configured"), lambda: True)
+    monkeypatch.setattr(*order_new_paths.patch_target("channel_status_is_configured"), lambda: True)
     monkeypatch.setattr(draft_push, "send_group_message",
                         lambda **kwargs: {"success": False, "message_id": None})
 

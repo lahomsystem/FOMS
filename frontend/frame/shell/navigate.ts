@@ -1,7 +1,7 @@
 /** 문서를 새로 열지 않고 본문만 바꿔 다른 화면으로 옮겨 간다. */
 import { getCacheKey, isShellFragmentSwapUrl, shellUrl } from './addresses';
 import { cacheGet, cacheRow } from './cache';
-import { fetchFragment } from './fetch';
+import { drawnWithOtherSwitches, fetchFragment } from './fetch';
 import { setShellFragmentLoading } from './loading';
 import { preloadFragmentStylesheets } from './stylesheets';
 import { applyFragmentToMain, lastRenderedKey } from './swap';
@@ -40,6 +40,15 @@ const isCurrent = (trip: Trip): boolean => trip.generation === navGeneration;
 function openDocument({ pathname, search, hash }: URL): void {
   window.location.href = pathname + search + hash;
 }
+
+/** 조각을 끼우면 안 되는 화면을 통째로 연다. 뒤로 가기는 주소가 이미 그곳이라, 주소를 다시 넣지 않고 새로 읽는다. */
+function openWholePage(url: URL): void {
+  if (url.href === window.location.href) window.location.reload();
+  else openDocument(url);
+}
+
+/** 못 받은 모듈이 있는지. 브라우저는 그 파일을 이 문서에서 다시 받지 않는다. 표시는 `templates/frame/head.html` 이 남긴다. */
+const lostModule = (): boolean => !!(window as unknown as { FOMS_LOST_MODULE?: boolean }).FOMS_LOST_MODULE;
 
 /** 같은 곳으로 가는 중에 또 눌렀으면 가던 것을 함께 기다린다. 뒤로 가기와 다시 받기는 새로 시작한다. */
 function sameTrip(key: string, options: NavigateOptions): Promise<void> | null {
@@ -94,8 +103,12 @@ async function swapFromCache(trip: Trip, html: string): Promise<void> {
 
 /** 옮겼거나 더 나중에 누른 화면이 있으면 true. */
 async function receiveAndSwap(trip: Trip, navSignal: AbortSignal): Promise<boolean> {
-  const { html, finalUrl, etag } = await fetchFragment(trip.url, { navSignal });
+  const { html, finalUrl, etag, release } = await fetchFragment(trip.url, { navSignal });
   if (!isCurrent(trip)) return true;
+  if (drawnWithOtherSwitches(release)) {
+    openWholePage(finalUrl);
+    return true;
+  }
   await preloadFragmentStylesheets(html);
   return !isCurrent(trip) || swap(trip, html, finalUrl, { etag });
 }
@@ -109,6 +122,15 @@ async function swapFromNetwork(trip: Trip, navSignal: AbortSignal): Promise<void
   if (!done) openDocument(trip.url);
 }
 
+function openPage(trip: Trip, navSignal: AbortSignal): Promise<void> {
+  const cached = trip.options.bypassCache ? null : cacheGet(trip.key);
+  if (lostModule() || (cached && drawnWithOtherSwitches(cacheRow(trip.key)!.release))) {
+    openWholePage(trip.url);
+    return Promise.resolve();
+  }
+  return cached ? swapFromCache(trip, cached) : swapFromNetwork(trip, navSignal);
+}
+
 /** 앞서 가던 것을 끊고 새로 시작한다. */
 function depart(url: URL, key: string, options: NavigateOptions): Promise<void> {
   noteUserNav(key);
@@ -116,9 +138,7 @@ function depart(url: URL, key: string, options: NavigateOptions): Promise<void> 
   navAbortController?.abort();
   navAbortController = new AbortController();
   if (!options.fromPopState) scrollMemory.set(getCacheKey(window.location.href), window.scrollY);
-  const trip: Trip = { url, key, generation: navGeneration, options };
-  const cached = options.bypassCache ? null : cacheGet(key);
-  return cached ? swapFromCache(trip, cached) : swapFromNetwork(trip, navAbortController.signal);
+  return openPage({ url, key, generation: navGeneration, options }, navAbortController.signal);
 }
 
 function trackPending(key: string, promise: Promise<void>): void {

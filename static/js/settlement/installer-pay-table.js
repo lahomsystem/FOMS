@@ -14,7 +14,7 @@
 
   var ROOT_SELECTOR = '[data-foms-settlement-installer-pay]';
   var TAB_KEY = 'installer-pay';
-  var OPTIONAL = ['settingsExtra', 'footbar', 'statementImg'];   // 있으면 기다리고, 늦으면 없이 뜬다
+  var OPTIONAL = ['settingsExtra', 'footbar', 'dayClose', 'statementImg'];   // 있으면 기다리고, 늦으면 없이 뜬다
   var GRACE_MS = 2500;
   var mounts = P.mounts = P.mounts || [];
 

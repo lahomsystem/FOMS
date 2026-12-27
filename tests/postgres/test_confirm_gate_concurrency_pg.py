@@ -26,13 +26,13 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
-import foms.api.quest as quest_api
 from models import Order, ProductionRun, User
 from tests.support.confirm_seed import confirmed_drawing_sd
 from tests.support.production_steps_paths import patch_lock_order_row
 from tests.support.quest_seed import confirm_quest_open
 from tests.support.pg_app_fixture import pg_app  # noqa: F401
 from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
+from tests.support import order_quest_paths
 
 _SEQ = [0]
 
@@ -139,7 +139,7 @@ def test_confirm_approve_waits_for_concurrent_revision_request(pg_engine, pg_app
     oid, drawing_actor = _seed(pg_engine, stage="CONFIRM", user_team="DRAWING",
                                extra_sd={"quests": [confirm_quest_open()]})
     if mode == "plain":
-        monkeypatch.setattr(quest_api, "lock_order_row", _plain_fetch)
+        monkeypatch.setattr(*order_quest_paths.patch_target("lock_order_row"), _plain_fetch)
 
     out = _race(pg_engine, pg_app, oid, drawing_actor, f"/api/orders/{oid}/quest/approve")
 

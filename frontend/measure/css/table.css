@@ -3,7 +3,8 @@
   border-bottom: 1px solid #e9ecef;
 }
 
-:where(.erp-measurement-dashboard) .table-responsive {
+/* 실측일 미정 창은 실측 화면 상자 바깥에 있어서 이름을 따로 적는다. */
+:where(.erp-measurement-dashboard, #undatedMeasurementModal) .table-responsive {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }

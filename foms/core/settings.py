@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,7 @@ __all__ = [
     "new_job_record",
     "read_setting",
     "saved_setting",
+    "saved_settings",
     "write_setting",
 ]
 
@@ -90,6 +92,16 @@ def saved_setting(db: Session | scoped_session, key: str, *, fresh: bool = False
             `locked_setting` 을 쓴다. 이 줄을 고치기 전에 읽는다. 고쳐 놓고 아직 DB 에 내려보내지 않은 것은 사라진다.
     """
     return _saved(db.get(SystemSetting, key, populate_existing=fresh))
+
+
+def saved_settings(db: Session | scoped_session, keys: Iterable[str]) -> dict[str, SavedSetting]:
+    """이름을 여럿 주면 저장된 줄만 골라 한 번에 읽는다. 날마다 한 줄씩 쌓이는 기록을 한 달 치 읽을 때 쓴다.
+
+    Returns:
+        이름 → 값과 판 번호. 줄이 없는 이름은 들어 있지 않다.
+    """
+    rows = db.query(SystemSetting).filter(SystemSetting.setting_key.in_(list(keys))).all()
+    return {row.setting_key: _saved(row) for row in rows}
 
 
 def read_setting(db: Session | scoped_session, key: str) -> dict[str, Any]:

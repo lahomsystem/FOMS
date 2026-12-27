@@ -171,7 +171,7 @@ function openButton(tab: Tab, person: Person): HTMLButtonElement {
     draftOf(tab, person).isOpen = true;
     drawBox(tab, person);
   });
-  if (!canWrite(tab)) {
+  if (!canWrite(tab, null)) { // 가불은 일 마감과 상관없다.
     button.disabled = true;
     button.title = '마감한 달에는 가불을 적을 수 없습니다.';
   }
@@ -186,7 +186,7 @@ function drawBox(tab: Tab, person: Person): void {
   if (!body) return;
   for (const node of panel.querySelectorAll('.s-ipa-box, .s-ipa-open')) node.remove();
   panel.querySelector('.s-ipp-ph3 .s-ipp-push')?.prepend(openButton(tab, person));
-  if (!draft.isOpen || !canWrite(tab)) return;
+  if (!draft.isOpen || !canWrite(tab, null)) return;
   const box = new AdvanceBox(tab, person, draft);
   body.prepend(box.root);
   box.amount.focus();
@@ -211,7 +211,7 @@ function advanceRow(tab: Tab, advance: Advance): HTMLTableRowElement {
   const what = add(make('td', 's-ipa-what'), chip('가불', 'warn'), advance.memo && ` ${advance.memo}`);
   what.colSpan = 4;
   const end = make('td', 's-ipa-end');
-  if (canWrite(tab)) {
+  if (canWrite(tab, null)) {
     const button = textButton('s-ipa-btn s-ipa-btn--sm', '지우기', () => { void dropAdvance(tab, advance, button); });
     end.append(button);
   }

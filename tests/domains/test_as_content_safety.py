@@ -2,7 +2,7 @@
 
 import pytest
 
-from foms.services.as_content_safety import (
+from tests.support.as_visits_paths import (
     as_content_html_to_text,
     combined_as_content_text,
     load_structured_data_dict_or_raise,
@@ -116,7 +116,7 @@ def test_sanitize_memoized_and_oversized_input_bypasses_cache() -> None:
     sanitize 는 순수 함수라 캐시가 안전하다는 전제를 계약으로 고정한다. 캐시 경로
     (<=8KB)와 우회 경로(>8KB)가 동일 규칙으로 정리돼야 한다.
     """
-    from foms.services.as_content_safety import _SANITIZE_CACHE_MAX_INPUT
+    from tests.support.as_visits_paths import _SANITIZE_CACHE_MAX_INPUT
 
     small = '<div>메모<script>alert(1)</script></div>'
     first = sanitize_as_content_html(small)

@@ -31,7 +31,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from foms.services.attachment_visibility import include_deleted
-from foms.services.construction_read_model import fetch_construction_attachment_counts
+from tests.support.construction_home_paths import fetch_construction_attachment_counts
 from foms.services.production_read_model import fetch_production_attachment_counts
 from models import Order, OrderAttachment
 from tests.postgres._helpers import ddl_conn  # noqa: F401

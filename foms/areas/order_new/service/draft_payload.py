@@ -1,0 +1,355 @@
+"""쓰다 만 주문을 주문 문서 모양으로 바꾼다."""
+
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from foms.areas.order_new.service.draft_attachments import draft_attachment_folder, iter_item_attachments
+from foms.areas.order_new.service.drafts import (
+    SEND_KIND_ALIMTALK,
+    SEND_KIND_CHANNEL_MEASURE,
+    format_updated_at,
+    get_draft_send_history,
+)
+from foms.areas.order_rules.service.construction_type import normalize_regional_construction_type
+from foms.areas.order_rules.service.initial_stage import resolve_initial_workflow_stage
+from foms.core.clock import format_datetime_kst, now_utc_naive
+from foms.services.estimate_service import _parse_money_amount
+from foms.services.sidefx_outbox import enqueue_side_effect
+from models import OrderDraft
+
+
+def _items_total_from_draft_items(items: list[dict[str, Any]]) -> int:
+    """초안 품목의 금액을 더한다."""
+    total = 0
+    for raw in items:
+        if isinstance(raw, dict):
+            total += _parse_money_amount(raw.get("price"))
+    return total
+
+
+def draft_flags(data: dict[str, Any]) -> dict[str, Any]:
+    """draft_v1.data.flags 를 정규화한다(주문 구분: 지방주문·두 번째 공장·긴급).
+
+    Args:
+        data: 초안 ``payload.data``.
+
+    Returns:
+        {"regional_order": bool, "regional_construction_type": str,
+         "factory2": bool, "urgent": bool, "urgent_reason": str}
+        — 지방주문이 아니면 구분은 빈 문자열, 긴급이 아니면 사유는 빈 문자열.
+    """
+    raw = data.get("flags") if isinstance(data.get("flags"), dict) else {}
+    regional = bool(raw.get("regional_order"))
+    urgent = bool(raw.get("urgent"))
+    return {
+        "regional_order": regional,
+        "regional_construction_type": (
+            normalize_regional_construction_type(raw.get("regional_construction_type")) or ""
+        )
+        if regional
+        else "",
+        "factory2": bool(raw.get("factory2")),
+        "urgent": urgent,
+        "urgent_reason": str(raw.get("urgent_reason") or "").strip() if urgent else "",
+    }
+
+
+def draft_load_date(data: dict[str, Any], flags: dict[str, Any]) -> str:
+    """지방주문 상차일(YYYY-MM-DD)을 뽑는다.
+
+    Args:
+        data: 초안 ``payload.data``.
+        flags: :func:`draft_flags` 결과.
+
+    Returns:
+        지방주문이고 값이 있으면 상차일 문자열, 아니면 빈 문자열.
+    """
+    if not flags.get("regional_order"):
+        return ""
+    schedule = data.get("schedule") if isinstance(data.get("schedule"), dict) else {}
+    return str(schedule.get("load_date") or "").strip()
+
+
+def _text(value: Any) -> str:
+    """빈 값은 빈 문자열로 바꾸고 앞뒤 빈칸을 없앤 글자."""
+    return str(value or "").strip()
+
+
+_SPEC_FIELDS = ("spec_width", "spec_depth", "spec_height")
+_ITEM_HEAD_FIELDS = ("internal", "color", "option_detail", "handle", "misc", "price")
+_ITEM_TAIL_FIELDS = ("measurement_date", "construction_date", "extra_input")
+
+
+def _draft_spec_rows(raw: dict[str, Any]) -> list[dict[str, str]]:
+    """초안 품목의 규격 줄을 가로·깊이·높이 글자로 맞춘다."""
+    spec_rows = raw.get("spec_rows") if isinstance(raw.get("spec_rows"), list) else []
+    return [
+        {field: _text(spec.get(field)) for field in _SPEC_FIELDS}
+        for spec in spec_rows
+        if isinstance(spec, dict)
+    ]
+
+
+def _draft_item(raw: dict[str, Any]) -> dict[str, Any]:
+    """초안 품목 하나를 주문 문서의 품목으로 바꾼다. 칸 차례가 저장 결과에 그대로 남는다."""
+    return {
+        "product_name": _text(raw.get("product_name")),
+        "spec_rows": _draft_spec_rows(raw),
+        **{field: _text(raw.get(field)) for field in _ITEM_HEAD_FIELDS},
+        **{field: _text(raw.get(field)) for field in _ITEM_TAIL_FIELDS},
+        "attachments": raw.get("attachments") if isinstance(raw.get("attachments"), list) else [],
+    }
+
+
+def _apply_draft_dates(
+    schedule: dict[str, Any], schedule_in: dict[str, Any], data: dict[str, Any]
+) -> None:
+    """실측·시공·상차 날짜와 시각을 주문 문서의 schedule 에 적는다."""
+    for kind in ("measurement", "construction"):
+        date = _text(schedule_in.get(f"{kind}_date"))
+        if not date:
+            continue
+        schedule[kind] = {"date": date}
+        if schedule_in.get(f"{kind}_time"):
+            schedule[kind]["time"] = _text(schedule_in.get(f"{kind}_time"))
+    # 상차일은 지방주문 전용 — 비지방 주문에 남은 값이 흘러들지 않게 여기서 잘라낸다.
+    load_date = (
+        _text(schedule_in.get("load_date"))
+        if bool((data.get("flags") or {}).get("regional_order"))
+        else ""
+    )
+    if load_date:
+        schedule["load"] = {"date": load_date}
+
+
+def _apply_draft_managers_and_notes(structured: dict[str, Any], schedule_in: dict[str, Any]) -> None:
+    """영업·시공 담당자와 메모를 적는다. 값이 없으면 칸을 만들지 않는다."""
+    sales_mgr = _text(schedule_in.get("sales_manager"))
+    if sales_mgr:
+        # parties.manager.name → sync_erp_flat_columns가 order.manager_name으로 동기화.
+        structured.setdefault("parties", {}).setdefault("manager", {})["name"] = sales_mgr
+    cons_mgr = _text(schedule_in.get("construction_manager"))
+    if cons_mgr:
+        structured.setdefault("assignments", {})["construction_manager"] = cons_mgr
+    notes = _text(schedule_in.get("notes"))
+    if notes:
+        structured["notes"] = notes
+
+
+def _apply_draft_flags_and_money(
+    structured: dict[str, Any], data: dict[str, Any], items: list[dict[str, Any]]
+) -> None:
+    """긴급·공장 표시와 예약금·합계를 적는다."""
+    # flags.urgent 는 sync_erp_flat_columns 가 order.erp_urgent 로, factory2 는
+    # 대시보드의 두 번째 공장 배지가 읽는 자리다. 지방주문은 주문 칸이라 여기 없다.
+    flags = draft_flags(data)
+    structured["flags"] = {
+        "urgent": flags["urgent"],
+        "urgent_reason": flags["urgent_reason"],
+        "factory2": flags["factory2"],
+    }
+
+    deposit_amount = _parse_money_amount(data.get("deposit"))
+    items_total = _items_total_from_draft_items(items)
+    # 제품 가격 미입력(items_total=0) 단계에서 clamp 하면 예약금이 0으로 증발한다.
+    if items_total > 0:
+        deposit_amount = min(deposit_amount, items_total)
+    balance_amount = max(0, items_total - deposit_amount)
+    structured["payment"] = {"deposit": deposit_amount}
+    structured["totals"] = {
+        "items_total": items_total,
+        "deposit_amount": deposit_amount,
+        "discount_amount": 0,
+        "balance_amount": balance_amount,
+        "final_amount": balance_amount,
+    }
+
+
+def draft_payload_to_structured(data: dict[str, Any]) -> dict[str, Any]:
+    """초안의 ``data`` 를 주문 문서로 바꾼다."""
+    items_in = data.get("items") if isinstance(data.get("items"), list) else []
+    items = [_draft_item(raw) for raw in items_in if isinstance(raw, dict)]
+
+    schedule_in = data.get("schedule") if isinstance(data.get("schedule"), dict) else {}
+    orderer = _text(data.get("orderer"))
+    initial_stage = resolve_initial_workflow_stage(
+        orderer=orderer,
+        schedule=schedule_in,
+        items=items_in,
+    )
+    structured: dict[str, Any] = {
+        "parties": {
+            "customer": {
+                "name": _text(data.get("customer_name")),
+                "phone": _text(data.get("phone")),
+            }
+        },
+        "site": {
+            "address_full": _text(data.get("address")),
+        },
+        "items": items,
+        "workflow": {
+            "stage": initial_stage,
+            "stage_updated_at": now_utc_naive().isoformat(),
+        },
+        "schedule": {},
+        "meta": {"wizard_v1": True},
+    }
+    if orderer:
+        # 발주사는 {"name": …} 꼴로 담는다. 주문 표시와 목록이 name 을 읽는다.
+        structured.setdefault("parties", {})["orderer"] = {"name": orderer}
+    _apply_draft_dates(structured["schedule"], schedule_in, data)
+    _apply_draft_managers_and_notes(structured, schedule_in)
+    _apply_draft_flags_and_money(structured, data, items)
+    return structured
+
+
+def first_product_name(structured_data: dict[str, Any]) -> str:
+    items = structured_data.get("items") or []
+    if not isinstance(items, list):
+        return ""
+    for item in items:
+        if isinstance(item, dict):
+            name = (item.get("product_name") or "").strip()
+            if name:
+                return name
+    return ""
+
+
+def draft_list_row(row: OrderDraft) -> dict[str, Any]:
+    """초안 1건을 목록 카드 한 줄로 줄인다.
+
+    고객명 · 주소는 등록할 때와 **같은 함수**(:func:`draft_payload_to_structured`)로 뽑는다. 서로 다르면 목록에 보이는 이름과 등록되는 이름이 달라진다.
+    어느 칸이든 비어 있을 수 있으므로(초안이다) 없으면 ``None`` 이다.
+
+    ``files_count`` 는 **payload 에 적힌** 첨부 수다 — 저장소에 파일이 정말 있는지는 보지 않는다
+    (목록을 한 번 열 때마다 수십 번 물어야 한다). 카드에 보일 참고 숫자이고, 보내거나 주문으로 옮길 때는
+    ``collect_draft_measure_files`` · ``promote_draft_attachments`` 가 다시 확인한다.
+    """
+    payload = row.payload if isinstance(row.payload, dict) else {}
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+    structured = draft_payload_to_structured(data)
+    customer = ((structured.get("parties") or {}).get("customer") or {})
+    name = (customer.get("name") or "").strip()
+    address = ((structured.get("site") or {}).get("address_full") or "").strip()
+    items = structured.get("items") if isinstance(structured.get("items"), list) else []
+
+    files_count = 0
+    raw_items = data.get("items") if isinstance(data.get("items"), list) else []
+    for item in raw_items:
+        if isinstance(item, dict) and isinstance(item.get("attachments"), list):
+            files_count += len(item["attachments"])
+
+    history = row.send_history if isinstance(row.send_history, dict) else {}
+    # 시각 표시는 **서버가 KST 로 만들어 보낸다**. DB 값은 naive UTC 라 클라이언트가
+    # Date 로 파싱하면 9시간이 밀리고, "만료까지 n일"이 하루씩 어긋난다.
+    expires_in_days = None
+    if row.expires_at is not None:
+        expires_in_days = max(0, (row.expires_at - now_utc_naive()).days)
+    return {
+        "draft_key": row.draft_key,
+        "step": row.step,
+        "updated_at": format_updated_at(row.updated_at),
+        "updated_label": format_datetime_kst(row.updated_at, "%m-%d %H:%M"),
+        "expires_at": format_updated_at(row.expires_at),
+        "expires_in_days": expires_in_days,
+        "customer_name": name or None,
+        "address": address or None,
+        "items_count": len(items),
+        "files_count": files_count,
+        # 발송은 했는데 등록을 안 한 초안. 이 목록이 생긴 이유 그 자체라 카드에 배지로 세운다.
+        "has_send_history": any(
+            isinstance(entry, dict) and entry.get("pushed") or entry.get("sent")
+            for entry in history.values()
+        ),
+    }
+
+
+def _draft_attachment_tmp_keys(payload: Any, folder_prefix: str) -> list[str]:
+    """이 초안이 올린 첨부의 저장소 이름을 모은다.
+
+    초안을 버릴 때 다른 초안이나 등록을 마친 주문의 파일을 지우지 않게, 이 초안의 폴더 아래 것만 준다.
+
+    :param payload: 초안에 저장된 값(``{"data": {"items": [...]}}``).
+    :param folder_prefix: 이 초안의 저장소 폴더. 끝에 빗금이 붙는다.
+    :return: 저장소 이름 목록. 없으면 빈 목록.
+    """
+    data = payload.get("data") if isinstance(payload, dict) else None
+    items = data.get("items") if isinstance(data, dict) else None
+    keys: list[str] = []
+    if not isinstance(items, list):
+        return keys
+    for _, raw in iter_item_attachments(items):
+        tmp_key = str(raw.get("tmp_key") or "").strip()
+        if tmp_key and tmp_key.startswith(folder_prefix):
+            keys.append(tmp_key)
+    return keys
+
+
+def enqueue_draft_attachment_cleanup(db: Any, uid: int, draft_key: str, row: Any) -> int:
+    """버리는 초안의 첨부마다 저장소에서 지우라는 예약(STORAGE_DELETE)을 한 줄씩 넣는다.
+
+    실제 삭제는 뒷일을 맡은 서버(SIDEFX)가 한다. 여기서는 예약만 한다.
+
+    Args:
+        db: 부르는 쪽의 DB 세션. 커밋도 부르는 쪽이 한다.
+        uid: 초안 주인 번호(첨부 폴더 범위).
+        draft_key: 초안 키(첨부 폴더 범위).
+        row: 버리는 초안 줄.
+
+    Returns:
+        넣은 예약 수.
+    """
+    folder_prefix = draft_attachment_folder(uid, draft_key) + "/"
+    keys = _draft_attachment_tmp_keys(row.payload, folder_prefix)
+    for index, object_key in enumerate(keys):
+        enqueue_side_effect(
+            db,
+            source_domain="WIZARD_PENDING",
+            source_id=row.id,
+            effect_type="STORAGE_DELETE",
+            payload={"object_key": object_key, "order_id": row.order_id},
+            dedupe_key=f"order_draft:{row.id}:{index}",
+            provider_idempotency_key=f"order_draft:{row.id}:{index}",
+        )
+    return len(keys)
+
+
+def inherit_draft_send_history(
+    db: Session, *, draft_key: str, user_id: int, structured_data: dict[str, Any]
+) -> dict[str, Any]:
+    """초안에서 보낸 기록을 새 주문 문서에 옮겨 담은 새 dict 를 돌려준다.
+
+    초안은 등록이 끝나면 지워진다. 여기서 옮기지 않으면 "등록 전에 보낸 안내" 기록이 사라져, 화면의 보냄
+    표시와 두 번 보내기 막기가 모두 어긋난다.
+
+    주문 객체는 만지지 않고 ``create_order`` 를 부르기 전에 dict 로만 합친다. 주문을 만든 뒤 문서를 다시
+    고치면 주문을 고치는 자리가 하나 더 생긴다. ``create_order`` 는 받은 문서에 더하기만 하므로 여기서
+    넣은 칸은 그대로 남는다.
+
+    성공 · 실패를 가리지 않고 **그대로** 옮긴다. 두 번 보내기는 기록의 ``draft_schedule`` 값으로 막는다
+    (:func:`kakao_alimtalk._already_sent`).
+
+    Args:
+        db: DB 세션(읽기만 한다).
+        draft_key: 초안 키.
+        user_id: 초안 주인.
+        structured_data: ``create_order`` 에 넘길 새 주문 문서.
+
+    Returns:
+        보낸 기록이 더해진 문서. 옮길 것이 없으면 받은 것을 그대로 돌려준다.
+    """
+    history = get_draft_send_history(db, draft_key=draft_key, user_id=user_id)
+    if not history:
+        return structured_data
+
+    merged = copy.deepcopy(structured_data)
+    for kind in (SEND_KIND_ALIMTALK, SEND_KIND_CHANNEL_MEASURE):
+        entry = history.get(kind)
+        if isinstance(entry, dict):
+            merged[kind] = copy.deepcopy(entry)
+    return merged

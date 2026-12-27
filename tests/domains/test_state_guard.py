@@ -41,7 +41,8 @@ _ALLOWLIST_PATH = _REPO_ROOT / "docs" / "harness" / "foms_state_writer_allowlist
 #: 19 에서 22 로 올린 까닭: 수정 제작이 단계를 쓰는 세 자리가 새 코드
 #: ``production_steps/service/rework.py`` 에도 있다. 옛 ``foms/api/production/orders.py`` 를
 #: 지우면 다시 19 로 내린다.
-_EXTERNAL_BASELINE = 22
+#: 22 → 41 (2026-12-27): 새 주문 구역이 옛 코드와 나란히 있어 같은 쓰기 19건이 두 벌이다. 옛 코드를 지우면 열아홉을 도로 뺀다.
+_EXTERNAL_BASELINE = 41
 
 
 def _load_scanner():

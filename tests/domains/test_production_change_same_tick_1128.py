@@ -35,6 +35,8 @@ from models import Order, OrderEvent
 from tests.domains.test_drawing_fix_stage_exit import _fixing_order
 from tests.support.drawing_fix_workbench_seed import login, people
 from tests.support.production_steps_seed import mark_order_inspected
+from tests.support import order_field_paths
+from tests.support import order_stage_paths
 
 T = datetime.datetime(2026, 11, 28, 1, 0, 0, 123456)
 LINE = "도면 수정 취소"
@@ -57,6 +59,9 @@ def clock(monkeypatch):
     held = _Clock()
     for module in (order_transition_service, stage_override, field_update):
         monkeypatch.setattr(module, "now_utc_naive", lambda: held.at)
+    for table, name in ((order_stage_paths, "transition_clock"), (order_stage_paths, "override_clock"),
+                        (order_field_paths, "transition_clock"), (order_field_paths, "status_clock"), (order_field_paths, "writer_clock")):
+        monkeypatch.setattr(*table.patch_target(name), lambda: held.at)
 
     def _stamp(_mapper, _connection, target) -> None:
         if target.created_at is None:

@@ -32,7 +32,7 @@ function open({ mine = 'R1', answers = [release('R2')], html = '', more }: Setup
   };
 }
 
-const watch = (): { page: string; observe(value: unknown): void; check(): void; why(): string } => page.FOMS_RELEASE_WATCH;
+const watch = (): { page: string; observe(value: unknown): void; check(): void; why(): string; sameSwitches(value: unknown): boolean } => page.FOMS_RELEASE_WATCH;
 const why = (player: Player): void => player.note('까닭', watch().why());
 const reasons = (log: unknown[][]): unknown[] => log.filter((line) => line[1] === '까닭').map((line) => line[2]);
 const reloads = (log: unknown[][]): unknown[] => log.filter((line) => line[1] === '새로 읽음').map((line) => Math.round(Number(line[0])));
@@ -71,7 +71,7 @@ test('한 문서에서 한 번만 돌고, 옛 스크립트가 부르는 이름�
   });
   expect(log[0]!.slice(1)).toEqual(['내놓음', 'undefined']);
   const names = await sameLog(watchPair, open(), (player) => { player.note('이름', Object.keys(watch()), watch().page); });
-  expect(names[0]!.slice(1)).toEqual(['이름', ['page', 'observe', 'check', 'why'], 'R1']);
+  expect(names[0]!.slice(1)).toEqual(['이름', ['page', 'observe', 'check', 'why', 'sameSwitches'], 'R1']);
 });
 
 test('기다리는 동안 원래 버전으로 돌아오면 새로 읽지 않는다', async () => {
@@ -298,4 +298,14 @@ test('창이 열렸다는 class 는 html 과 body 에서 본다', async () => {
     }
   });
   expect(reasons(log)).toEqual(['overlay', 'overlay', 'overlay', 'overlay', 'overlay', 'overlay', '', '', '', '', '', '', '', 'busy']);
+});
+
+const NEW = 'R1.areas-0a1b2c3d';
+test.each([
+  ['R1', 'R1', true], ['R1', 'R2', true], ['R1', NEW, false], [NEW, 'R1', false], [NEW, 'R2.areas-0a1b2c3d', true],
+  [NEW, 'R1.areas-99887766', false], [NEW, '', true], [NEW, null, true], [NEW, undefined, true], ['R1', 'R1.areas-', true],
+  ['R1', 'R1.areas-0a1b2c3d.x', true],
+])('%s 로 그린 문서에 %s 조각을 끼워도 되는지: %s', async (mine, given, expected) => {
+  const log = await sameLog(watchPair, open({ mine }), (player) => { player.note('같음', watch().sameSwitches(given)); });
+  expect(log[0]!.slice(1)).toEqual(['같음', expected]);
 });

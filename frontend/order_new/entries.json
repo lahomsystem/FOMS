@@ -1,0 +1,4 @@
+{
+  "screens": { "order-new": "main.ts", "order-new-resume": "resume-main.ts", "order-new-product-rows": "product-rows-main.ts", "order-new-add": "add-main.ts" },
+  "styles": { "order-new.css": "main.css", "order-new-resume.css": "draft/foms-draft-resume.css", "order-new-add.css": "add/page.css" }
+}

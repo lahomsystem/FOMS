@@ -22,8 +22,8 @@
 {% if not area_is_new('measure_form') %}<script src="{{ asset_url('js/foms/tablet-measure-form.js') }}" defer></script>{% endif %}
 {# 알림톡 보낸 표시는 주문 화면과 태블릿 실측 폼이 함께 쓴다. #}
 {% if area_is_new('alimtalk') %}<script type="module" src="{{ asset_url('dist/alimtalk-trace.js') }}"></script>{% else %}<script src="{{ asset_url('js/orders/erp-alimtalk-trace.js') }}" defer></script>{% endif %}
-<script src="{{ asset_url('js/orders/order-change-reason.js') }}" defer></script>
-<script src="{{ asset_url('js/orders/order-delete-reason.js') }}" defer></script>
+{% if area_is_new('order_changes') %}<script src="{{ asset_url('dist/order-changes-reason.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-change-reason.js') }}" defer></script>{% endif %}
+{% if area_is_new('order_trash') %}<script src="{{ asset_url('dist/order-trash-delete-reason.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-delete-reason.js') }}" defer></script>{% endif %}
 {% if not area_is_new('measure_form') %}<script src="{{ asset_url('js/foms/tablet-measurement.js') }}" defer></script>{% endif %}
 {% if flag_rum_baseline %}
 <script type="module" src="{{ asset_url('dist/frame-speed.js') }}"></script>

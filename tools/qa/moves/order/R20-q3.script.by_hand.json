@@ -1,0 +1,18 @@
+{
+  "announceRestore": {
+    "why": "window 에 바로 적던 __fomsQuestApproveRestore 를 offer(…, forOldScripts) 로 내놓는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_quest/q3.test.ts::보던 자리"
+  },
+  "toast": {
+    "why": "window.fomsFlashToast 를 부를 때마다 ask 로 찾는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_quest/q3.test.ts::승인 단추"
+  },
+  "invalidateShellCache": {
+    "why": "window.FOMS_ERP_SHELL 을 직접 읽지 않고 셸 다리로 받는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_quest/q3.test.ts::승인 단추"
+  },
+  "approve": {
+    "why": "길이 때문에 관리자 다시 보내기와 요청 보내기를 따로 함수로 나눴다. 하는 일은 같다.",
+    "test": "tests/frontend/order_quest/q3.test.ts::승인 단추"
+  }
+}

@@ -13,6 +13,8 @@ export interface Fragment {
   /** 서버가 마지막에 내준 주소. 다른 화면으로 돌려보냈으면 부탁한 주소와 다르다. */
   finalUrl: URL;
   etag: string | null;
+  /** 그 조각을 그린 버전과 구역 스위치. */
+  release: string;
 }
 
 interface Caller {
@@ -22,7 +24,8 @@ interface Caller {
   background?: boolean;
 }
 
-type Known = Pick<Fragment, 'html' | 'etag'>;
+/** 저장소에 남긴 조각에는 `release` 가 없다. */
+type Known = Pick<Fragment, 'html' | 'etag'> & Partial<Pick<Fragment, 'release'>>;
 
 const inflight = new Map<string, Promise<Fragment>>();
 
@@ -37,6 +40,15 @@ export function noteServerRelease(response: Response): void {
   if (typeof watch?.observe === 'function') watch.observe(response.headers.get('X-Foms-Release'));
 }
 
+/**
+ * 이 문서와 다른 구역 스위치로 그린 조각인지. 그런 조각을 끼우면 문서에 남은 스크립트가 다른 쪽 화면의 단추를 가로채,
+ * 눌러도 움직이지 않는다.
+ */
+export function drawnWithOtherSwitches(release: string): boolean {
+  const watch = ask<{ sameSwitches?: (release: string) => boolean }>('FOMS_RELEASE_WATCH');
+  return typeof watch?.sameSwitches === 'function' && !watch.sameSwitches(release);
+}
+
 function requestFragment(canonical: URL, known: Known | null, signal?: AbortSignal): Promise<Response> {
   const url = new URL(canonical.href);
   url.searchParams.set(SHELL_FRAGMENT_PARAM, 'fragment');
@@ -48,21 +60,22 @@ function requestFragment(canonical: URL, known: Known | null, signal?: AbortSign
 /** `known` 은 부탁할 때 들고 있던 조각이다. 받는 사이에 버려져도 304 답에 그대로 쓸 수 있다. */
 async function readFragment(response: Response, canonical: URL, known: Known | null): Promise<Fragment> {
   noteServerRelease(response);
+  const release = response.headers.get('X-Foms-Release') || '';
   if (response.status === 304) {
     if (!known) throw new Error('304 without cached fragment');
-    return { html: known.html, finalUrl: canonical, etag: known.etag };
+    return { html: known.html, finalUrl: canonical, etag: known.etag, release: release || known.release || '' };
   }
   if (!response.ok) throw new Error('fragment fetch failed');
   if (response.headers.get('X-FOMS-ERP-FRAGMENT') !== '1') throw new Error('not fragment');
   const finalUrl = canonicalFromFetchResponse(response.headers.get('X-FOMS-Canonical-URL') || response.url);
   if (!finalUrl) throw new Error('unsafe redirected fragment url');
   const etag = response.headers.get('etag');
-  return { html: await response.text(), finalUrl, etag };
+  return { html: await response.text(), finalUrl, etag, release };
 }
 
-function keepFragment(key: string, { html, finalUrl, etag }: Fragment): void {
+function keepFragment(key: string, { html, finalUrl, etag, release }: Fragment): void {
   const finalKey = getCacheKey(finalUrl.href);
-  cachePut(finalKey, html, etag);
+  cachePut(finalKey, html, etag, release);
   if (finalKey !== key) dropCacheRow(key);
   noteRenderedStillCurrent(finalKey, etag);
 }

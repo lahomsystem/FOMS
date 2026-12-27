@@ -12,7 +12,8 @@ import pytest
 from sqlalchemy import event
 
 from db import db_session, engine
-from foms.services.construction import phone_home as ph
+from tests.support import construction_home_paths as home_code
+from tests.support.construction_home_paths import patch_target
 from models import Order, OrderScheduleDate
 from tests.domains.test_auth_finance import _make_user
 
@@ -52,7 +53,7 @@ def _admin():
 
 
 def _home(user=None, **kw):
-    return ph.build_phone_home(db_session, user=user or _admin(), mine_only=False, today=TODAY, **kw)
+    return home_code.build_phone_home(db_session, user=user or _admin(), mine_only=False, today=TODAY, **kw)
 
 
 def _count_queries(fn):
@@ -189,7 +190,7 @@ def test_busy_day_compact_and_row_cap(db, monkeypatch) -> None:
         _order(f"집{i}", days=[_d(0)], time=f"{9 + i}:00")
     result = _home()
     assert result["count"] == 8 and result["compact"] is True and result["more"] is False
-    monkeypatch.setattr(ph, "DAY_ROWS_LIMIT", 5)
+    monkeypatch.setattr(*patch_target("DAY_ROWS_LIMIT"), 5)
     capped = _home()
     assert len(capped["cards"]) == 5 and capped["more"] is True and capped["hidden"] == 3
     assert capped["ring"]["total"] == 8  # 줄을 다 못 읽었으면 고리는 SQL 수로

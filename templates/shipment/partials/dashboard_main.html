@@ -930,7 +930,7 @@
      싱글턴이라 data-foms-run-once 로 문서당 한 번만 실행한다(dashboard_scripts.html 은 entry 1개 자리 — perf_scan). #}
   {% include 'partials/shared/foms_reason_sheet.html' %}
   {% if area_is_new('frame') %}<script type="module" data-foms-run-once src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
-  <script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+  {% if area_is_new('order_stage') %}<script data-foms-run-once src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
   {% if _dayoff_admin %}{# 시공팀 휴무 신청 — 머리 단추 · 폰 노란 줄 · 신청 목록 · 안 됨 창(시안 ③ ④). 문서 위임 + 싱글턴 가드라 문서당 한 번만 싣는다. #}
   {% if area_is_new('dayoff') %}
   <script data-foms-run-once type="module" src="{{ asset_url('dist/dayoff-admin.js') }}"></script>

@@ -132,6 +132,16 @@ def listed(profile: AreaProfile) -> list[str]:
     return list(dict.fromkeys(visit.path for visit in visits if visit.method == "GET" and not visit.who and not visit.status))
 
 
+def ask_each(stage: Stage, paths: list[str]) -> dict[str, Reply]:
+    """주소마다 처음 쿠키로 묻는다. '내 담당만' 을 기억하는 쿠키가 섞이면 다음 주소의 목록이 통째로 달라 보인다."""
+    start, replies = dict(stage.cookies), {}
+    for path in paths:
+        stage.cookies = dict(start)
+        replies[path] = stage.ask(path)
+    stage.cookies = start
+    return replies
+
+
 def compare_api(stage: Stage, turn: Turn, profile: AreaProfile, folder: Path) -> int:
     """같은 주소를 세 번 읽고, 새 코드의 답이 앞뒤 옛 코드의 답 어느 것과도 다른 주소를 센다."""
     turn("old")
@@ -139,7 +149,7 @@ def compare_api(stage: Stage, turn: Turn, profile: AreaProfile, folder: Path) ->
     answers = []
     for mode in ("old", "all", "old"):
         turn(mode)
-        answers.append({path: stage.ask(path) for path in paths})
+        answers.append(ask_each(stage, paths))
     old, new, again = answers
     unlike = [path for path in paths if new[path] not in (old[path], again[path])]
     wrong = [path for path in unlike if not only_looks(new[path], old[path], again[path])]

@@ -15,6 +15,7 @@ from datetime import date
 from pathlib import Path
 
 
+from tests.support import order_edit_paths as edit_paths
 from tests.support.asset_urls import asset_url_call
 from db import db_session
 from models import Order
@@ -26,7 +27,7 @@ _TODAY = date.today().strftime("%Y-%m-%d")
 
 _BANNER_ASSETS = (
     "css/components/foms-as-drift-banner.css",
-    "js/orders/as-drift-banner.js",
+    edit_paths.DRIFT_BANNER_JS,
 )
 
 
@@ -144,7 +145,7 @@ def test_matched_order_shows_quiet_banner_without_actions(client):
     assert "조치 불필요" in body
     assert "foms-as-drift-banner--ref_moved" not in body
     assert "js-as-banner-drift-relink" not in body
-    assert "js/orders/as-drift-banner.js" not in body
+    assert edit_paths.DRIFT_BANNER_JS not in body
 
 
 def test_mobile_detail_shows_same_banner(client):
@@ -188,7 +189,7 @@ def test_banner_script_tag_is_deferred():
 
 def test_banner_partial_loads_each_asset_once():
     """배너 조각이 전용 CSS · JS 를 ``asset_url`` 로 한 번씩 싣는다(주소 버전은 파일 내용에서 나온다)."""
-    tpl = (_ROOT / "templates/orders/partials/as_drift_banner.html").read_text(encoding="utf-8")
+    tpl = (_ROOT / edit_paths.DRIFT_BANNER_PARTIAL).read_text(encoding="utf-8")
 
     for asset in _BANNER_ASSETS:
         assert tpl.count(asset_url_call(asset)) == 1, asset

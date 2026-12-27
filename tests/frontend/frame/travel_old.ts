@@ -96,7 +96,7 @@ function fakeServer(note: Note): void {
 function watchPage(note: Note): void {
   const real = window.location;
   const watched = new Proxy(real, {
-    get: (_, name) => Reflect.get(real, name),
+    get: (_, name) => (name === 'reload' ? () => note('새로 읽음') : Reflect.get(real, name)),
     set: (_, name, value) => { note('문서 열기', name, value); return true; },
   });
   put(window, 'location', () => watched);
@@ -114,7 +114,7 @@ function watchPage(note: Note): void {
 const pair: Pair = {
   old: takeOld,
   now: takeNew,
-  names: ['__old', 'FOMS_ERP_SHELL', 'FOMS_RELEASE_WATCH', 'fetch', 'requestIdleCallback'],
+  names: ['__old', 'FOMS_ERP_SHELL', 'FOMS_RELEASE_WATCH', 'FOMS_LOST_MODULE', 'fetch', 'requestIdleCallback'],
   prepare: (note) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance', 'requestAnimationFrame'], now: new Date('2026-12-01T00:00:00Z') });
     Object.assign((window as unknown as { happyDOM: { settings: object } }).happyDOM.settings,

@@ -9,7 +9,7 @@
   "foms/api/admin/__init__.py": ["e76be53b145a4732", "7b3adf4a5eaeb339"],
   "foms/api/erp_map.py": ["baedbbe298dca1dc", "f767b58d699ad051"],
   "foms/api/files/routes.py": ["79dd2b11e96185de", "0756d4edd0eec129"],
-  "foms/api/health.py": ["df661a168f9c89ad", "91ad4111e369a86d"],
+  "foms/api/health.py": ["19a1cb35f738aa77", "91ad4111e369a86d"],
   "foms/api/notifications/__init__.py": ["19bbdd466aae17b2", "ee8946c229ba0a9e", "resolve_notification_recipient_user_ids"],
   "foms/persistence/__init__.py": ["e7a49e418ca81a15", "e3b0c44298fc1c14"],
   "foms/persistence/brain/models.py": ["475498f55402ad67", "1b7336e7ffec13da"],
@@ -22,7 +22,7 @@
   "foms/platform/app_factory.py": ["641318a01e0c176e", "a01aa963f9528428"],
   "foms/platform/area_job.py": ["5e1f7fbcfb007ba1", "5b54875fe52bb6bc"],
   "foms/platform/area_rehearsal.py": ["da846fa6f7295091", "c33c406b98a4755f"],
-  "foms/platform/area_switch.py": ["62d0541c2da4330f", "82039118468fbc27"],
+  "foms/platform/area_switch.py": ["cf65829ba54d71f4", "1ee386f5fb357144"],
   "foms/platform/base_url.py": ["fa2007290ddb4351", "3b736a2f2c6d0aac"],
   "foms/platform/blueprints.py": ["b39ef494a099f72c", "7365b87c5dbe056b"],
   "foms/platform/client_ip_trust.py": ["b69e1704e47e7fdb", "e06eaa33ac8cc719"],
@@ -40,7 +40,7 @@
   "foms/services/app_init.py": ["6111749350f6614e", "a602f9d5178a693c"],
   "foms/services/asset_urls.py": ["7792f226247eb9be", "9103c326f894d18b"],
   "foms/services/attachment_visibility.py": ["08b18dcfddce76e6", "1db1350ccb6707c8"],
-  "foms/services/audit_message_display.py": ["d59608a69ca022a9", "", "*"],
+  "foms/services/audit_message_display.py": ["1b51a337f930443b", "", "*"],
   "foms/services/audit_writer.py": ["c80693d5e45d0c4b", "", "*"],
   "foms/services/auth/__init__.py": ["acda71cb2b47f47d", "e3b0c44298fc1c14"],
   "foms/services/auth/freelancer_designation.py": ["eee6c82301c62460", "", "*"],
@@ -80,7 +80,7 @@
   "foms/services/common/jsonb_projection.py": ["f85c13f95afc3d14", "", "*"],
   "foms/services/common/menu_choice.py": ["11cb5ca66e52e87a", "913ba60cd9f2b2ae", "CONFLICT_MESSAGE", "FIRST_TEAM_HIDDEN", "MENU_IDS", "MENU_LABELS", "MENU_PC_LABELS", "MenuChoice", "NO_TEAM", "SETTINGS_KEY", "TEAM_KEYS", "_ALL_TEAM_KEYS", "_CONDITIONAL_IDS", "_CONSTRUCTION_LOCKED", "_G_MEMO", "_MENU_ID_SET", "_TTL_SEC", "_VALUE_VERSION", "_WROTE_KEY", "_choice_signature", "_clean_hidden", "_compute_visible", "_is_defaults_row", "_known", "_mark_written", "_on_row_written", "_on_session_commit", "_on_session_rollback", "_on_value_changed", "_ordered", "_parse_defaults", "_read_state", "_row", "_state", "allowed_menu_ids", "clear_cache", "countable_menu_ids", "first_default_ids", "normalize_choice", "read_choice", "save_team_defaults", "team_default_ids", "team_defaults_fingerprint", "team_defaults_snapshot", "team_key_of", "version_matches", "visible_menu_ids", "visible_menu_ids_for_current_user"],
   "foms/services/common/partner_order_filter.py": ["e3f4e4d359d072ce", "d2c8598603b40538"],
-  "foms/services/common/release_watch.py": ["989752c1a1ab05cd", "2b1a377c04f4f942"],
+  "foms/services/common/release_watch.py": ["11c407cd106e8944", "80b0d8389922c0b1"],
   "foms/services/common/request_phase_profile.py": ["de4d59fe628b597c", "", "*"],
   "foms/services/common/table_version_counter.py": ["ce3fdf3f4cc335e2", "", "*"],
   "foms/services/common/template_warm.py": ["c9b2edf0d82b5c66", "9e76cac47531bd87"],
@@ -287,7 +287,7 @@
   "templates/partials/shared/erp_mobile_shell_header.html": ["3734d059c31eb5fd", "505b01eb0c4208c6"],
   "templates/partials/shared/erp_sub_nav.html": ["3b27904071080b1a", "7002cb1d41785d65"],
   "templates/partials/shared/foms_alpine_toast.html": ["5c8167d108b74c66", "d17cb10c0907d7df"],
-  "templates/partials/shared/foms_app_shell.html": ["74ba6d5d6f213c17", "0d44c2c0c684107b"],
+  "templates/partials/shared/foms_app_shell.html": ["ca6c0d37d90c4696", "845f97148f95c5b4"],
   "templates/partials/shared/foms_attachment_preview_modal.html": ["531dce5a026c3d2e", "3c472ae8358ba715"],
   "templates/partials/shared/foms_density_toggle.html": ["7a4b70b8bdadddb7", "a76a113ccb776b05"],
   "templates/partials/shared/foms_font_scale_control.html": ["e10b99e0e7b68d98", "910b566408b9264f"],
@@ -301,11 +301,11 @@
   "templates/partials/shared/foms_theme_toggle.html": ["f22804b64359fa87", "418c63e78b376723"],
   "templates/partials/shared/foms_ui_zoom_control.html": ["ecffc8c26b5883ba", "877278eb88580589"],
   "templates/partials/shared/htmx_layout.html": ["e9fdc401856dc6c5", "d93f8266f2af2da5"],
-  "templates/partials/shared/js_chains/erp-dashboard-entry.html": ["4e7f94391a8403d8", "f0f3c45e434ac951"],
+  "templates/partials/shared/js_chains/erp-dashboard-entry.html": ["3a53c460622396e8", "11190782af3ed775"],
   "templates/partials/shared/layout_flash.html": ["00cef0eca5c0e43c", "a9a5ce8e8925aba4"],
-  "templates/partials/shared/layout_head.html": ["49e24b3512182661", "c4812145b98d7c02"],
+  "templates/partials/shared/layout_head.html": ["8ff257801be0dd12", "0b801e09ca8e956c"],
   "templates/partials/shared/layout_nav.html": ["453ce4700dbd5989", "06494408ae42fb98"],
-  "templates/partials/shared/layout_scripts.html": ["7c66b7502924cc9e", "8d65b646a9e2635e"],
+  "templates/partials/shared/layout_scripts.html": ["49440ce9a573e82c", "86a4b6e10fdaa916"],
   "templates/partials/shared/mobile_queue_pager.html": ["dd146030c7944493", "f0f5367d31bff428"],
   "templates/partials/shared/mobile_surface_omitted_marker.html": ["f302c6de5214baca", "5476a6efeb4fc8fc"],
   "templates/partials/shared/wide_surface_omitted_marker.html": ["ea7728c9703bb8af", "bed993fb56c18476"],
@@ -389,8 +389,8 @@
    "reads": {
     "foms/areas/frame/__init__.py": "185eca90a55e7265",
     "foms/areas/frame/filters.py": "2af9e6e4b967293c",
-    "foms/core/area.py": "c88d5cccbaa7d62d",
-    "foms/platform/area_switch.py": "62d0541c2da4330f",
+    "foms/core/area.py": "33459ff8e039d30a",
+    "foms/platform/area_switch.py": "cf65829ba54d71f4",
     "foms/services/erp_mobile_order_display.py": "e0a86d4188a74b85",
     "foms/services/erp_template_filters.py": "94a6909021687842",
     "foms/services/files/list_thumb.py": "2fac4c7cef9192c7",
@@ -447,8 +447,8 @@
     "static/js/foms/ui-zoom.js:render → frontend/frame/head/ui-zoom.ts:render": {"old": "e6f469dc344f8ac9", "new": "2905ba4edc36d94a", "verdict": "다름"},
     "static/js/foms/ui-zoom.js:root → frontend/frame/head/ui-zoom.ts:root": {"old": "8803cd4df753445d", "new": "8803cd4df753445d", "verdict": "선언만 다름"},
     "static/js/foms/visual-viewport.js:syncKeyboardInset → frontend/frame/head/visual-viewport.ts:startKeyboardInset": {"old": "bdb7f72e97512bcb", "new": "692d85fd64ee3585", "verdict": "다름"},
-    "templates/partials/shared/layout_head.html#9:@720 → frontend/frame/head/socket.ts:makeOptions": {"old": "51c2750228905414", "new": "423c8f6dbb3e7a78", "verdict": "다름"},
-    "templates/partials/shared/layout_head.html#9:@738 → frontend/frame/head/socket.ts:openSocket": {"old": "5b6d036350e418d7", "new": "f474d84cade42931", "verdict": "다름", "calls": {"io → page.io (frontend/frame/head/page)": "", "getAppSocketOptions → page.getAppSocketOptions (frontend/frame/head/page)": ""}},
+    "templates/partials/shared/layout_head.html#9:@727 → frontend/frame/head/socket.ts:makeOptions": {"old": "51c2750228905414", "new": "423c8f6dbb3e7a78", "verdict": "다름"},
+    "templates/partials/shared/layout_head.html#9:@745 → frontend/frame/head/socket.ts:openSocket": {"old": "5b6d036350e418d7", "new": "f474d84cade42931", "verdict": "다름", "calls": {"io → page.io (frontend/frame/head/page)": "", "getAppSocketOptions → page.getAppSocketOptions (frontend/frame/head/page)": ""}},
     "templates/partials/shared/layout_head.html#9:clearSocketAndScheduleReconnect → frontend/frame/head/socket-events.ts:clearSocketAndScheduleReconnect": {"old": "f635071fe6d87e4b", "new": "1d65d5dc39ec536c", "verdict": "다름"},
     "templates/partials/shared/layout_head.html#9:initGlobalSocketIO → frontend/frame/head/socket.ts:initGlobalSocketIO": {"old": "3ff6c4c20bf67c33", "new": "8cf2fc8d00201e57", "verdict": "다름", "calls": {"document.getElementById → readConfig": ""}},
     "templates/partials/shared/layout_head.html#9:onConnect → frontend/frame/head/socket-events.ts:onConnect": {"old": "44ef3811671efd86", "new": "a463924c92d75946", "verdict": "다름", "calls": {"FOMSAlertSync.resync → page.FOMSAlertSync.resync (frontend/frame/head/page)": ""}},
@@ -476,7 +476,7 @@
     "templates/frame/head/font_scale.html": "57ccfadacf5bf39d",
     "templates/frame/head/theme_toggle.html": "0b52f416777e96a8",
     "templates/frame/head/ui_zoom.html": "22c548ce6a6cdc50",
-    "templates/partials/shared/layout_head.html": "49e24b3512182661"
+    "templates/partials/shared/layout_head.html": "8ff257801be0dd12"
    },
    "rest": {
     "static/js/foms/font-scale.js": "1467d948dc616cb0",
@@ -485,7 +485,7 @@
     "static/js/foms/ui-zoom.js": "3b30a5778e1699d5",
     "static/js/foms/visual-viewport.js": "ccca6c9ffbc3a54a"
    },
-   "text": "89ff89002459682c"
+   "text": "7f70331f1bfb90fb"
   },
   "macros": {
    "pairs": {},
@@ -571,18 +571,18 @@
     "foms/areas/frame/menu.py": "02c4c64cdd296eba",
     "foms/areas/frame/menu_items.py": "bfc8eed6fa86ddc5",
     "foms/areas/frame/nav_rules.py": "5bcf19dfe0a6be4b",
-    "foms/core/area.py": "c88d5cccbaa7d62d",
+    "foms/core/area.py": "33459ff8e039d30a",
     "foms/core/auth.py": "aea96e5020a6cde4",
     "foms/core/memo.py": "b055ea4533f88cf3",
-    "foms/core/settings.py": "8f291c6a429da9c7",
+    "foms/core/settings.py": "4559e5679684024c",
     "foms/persistence/main/db.py": "8f2489a5e1443687",
-    "foms/platform/area_switch.py": "62d0541c2da4330f",
+    "foms/platform/area_switch.py": "cf65829ba54d71f4",
     "foms/services/common/__init__.py": "49da2695dbdaae15",
     "foms/services/common/erp_navigation_contract.py": "af095e2f0e379b27",
     "foms/services/common/menu_choice.py": "11cb5ca66e52e87a",
     "foms/services/construction/as_tab_access.py": "7b26a9efc3d718dc",
     "foms/services/gnav_contract.py": "2bdceb4068bbcb8a",
-    "foms/services/orders/order_mutation_policy.py": "10dabbaf032e3aa4",
+    "foms/services/orders/order_mutation_policy.py": "2b40b0763374b00a",
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
@@ -1137,11 +1137,13 @@
     "static/js/runtime/foms-release-watch.js:overlayOpen → frontend/frame/runtime/safe-to-reload.ts:hasOpenWindow": {"old": "0100ec2df324b9ae", "new": "20195d2448e1f545", "verdict": "다름"},
     "static/js/runtime/foms-release-watch.js:printing → frontend/frame/runtime/safe-to-reload.ts:printing": {"old": "c9b9f29978c9380f", "new": "c9b9f29978c9380f", "verdict": "선언만 다름"},
     "static/js/runtime/foms-release-watch.js:readGuard → frontend/frame/runtime/release-watch.ts:lastReload": {"old": "dc86ffdd4fe569e9", "new": "a7b00200b36faa64", "verdict": "다름"},
-    "static/js/runtime/foms-release-watch.js:schedule → frontend/frame/runtime/release-watch.ts:ReleaseWatch": {"old": "351660f319f1c57e", "new": "e6b37b0b977d6bb0", "verdict": "다름"},
+    "static/js/runtime/foms-release-watch.js:sameSwitches → frontend/frame/runtime/release-watch.ts:sameSwitches": {"old": "788d7f0209b9de11", "new": "c1e7654d0960dafe", "verdict": "다름"},
+    "static/js/runtime/foms-release-watch.js:schedule → frontend/frame/runtime/release-watch.ts:ReleaseWatch": {"old": "351660f319f1c57e", "new": "df430ddcca138a01", "verdict": "다름"},
     "static/js/runtime/foms-release-watch.js:selectChanged → frontend/frame/runtime/edited-fields.ts:selectChanged": {"old": "50b9a002d7b2b3cf", "new": "84109b49f18056e5", "verdict": "다름"},
     "static/js/runtime/foms-release-watch.js:servedFromCache → frontend/frame/runtime/release-watch.ts:servedFromCache": {"old": "2e5d2af8a2695c52", "new": "405451c34167119e", "verdict": "다름"},
     "static/js/runtime/foms-release-watch.js:shown → frontend/frame/runtime/safe-to-reload.ts:isShown": {"old": "63fa3dee9c023888", "new": "35b2fea59d1d16e8", "verdict": "다름"},
     "static/js/runtime/foms-release-watch.js:stillChanged → frontend/frame/runtime/edited-fields.ts:stillChanged": {"old": "fe8ebd292e5c04a0", "new": "1b276d83d005f87f", "verdict": "다름"},
+    "static/js/runtime/foms-release-watch.js:switchesOf → frontend/frame/runtime/release-watch.ts:switchesOf": {"old": "da21adfc0bfa5393", "new": "3774656c0bd5bf13", "verdict": "다름"},
     "static/js/runtime/foms-release-watch.js:trackWrites → frontend/frame/runtime/write-counter.ts:countWrites": {"old": "5582a18e19cb7840", "new": "1dcb76ce4f8e2213", "verdict": "다름"},
     "static/js/runtime/foms-release-watch.js:unsafeReason → frontend/frame/runtime/safe-to-reload.ts:unsafeReason": {"old": "9080c571455c48d4", "new": "c0d355ba7499795f", "verdict": "다름"},
     "static/js/runtime/foms-release-watch.js:writes → frontend/frame/runtime/write-counter.ts:writing": {"old": "ecc160080e687897", "new": "8bccaa33066493fe", "verdict": "선언만 다름"},
@@ -1159,22 +1161,22 @@
    "reads": {
     "frontend/frame/runtime/common-form.ts": "cb3d33575126246c",
     "frontend/frame/runtime/edited-fields.ts": "d56ad3e7790788f1",
-    "frontend/frame/runtime/release-watch.ts": "420e4a7a8e42e509",
+    "frontend/frame/runtime/release-watch.ts": "ae99b18e3bde9165",
     "frontend/frame/runtime/reload-once.ts": "187082e767c67538",
     "frontend/frame/runtime/safe-to-reload.ts": "689b1b413e596771",
     "frontend/frame/runtime/session-note.ts": "0be1fc5855f1cbeb",
     "frontend/frame/runtime/wide-surface.ts": "2cb055cbf2541fbd",
     "frontend/frame/runtime/write-counter.ts": "bb0d723e23119954",
-    "static/js/runtime/foms-release-watch.js": "b5a8c2a84fbd5c11",
+    "static/js/runtime/foms-release-watch.js": "f0f5b5f71cc38272",
     "static/js/runtime/foms-wide-surface-recover.js": "09f61a41d9fce29d",
     "static/js/runtime/script.js": "ef794ca517805b4b"
    },
    "rest": {
-    "static/js/runtime/foms-release-watch.js": "6376537e94ca3900",
+    "static/js/runtime/foms-release-watch.js": "b226e06abbea10be",
     "static/js/runtime/foms-wide-surface-recover.js": "96859c02356d32ce",
     "static/js/runtime/script.js": "9744f73ba2f1e6fb"
    },
-   "text": "aac7a49703b0edce"
+   "text": "66a2160cb894df01"
   },
   "shell-a": {
    "pairs": {
@@ -1206,7 +1208,7 @@
     "static/js/runtime/erp-shell.js:backgroundWaitMs → frontend/frame/shell/traffic.ts:backgroundWaitMs": {"old": "85639a8377c1e452", "new": "f9f371cb2a3a9cd3", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:beginShellNavigationPending → frontend/frame/shell/loading.ts:beginShellNavigationPending": {"old": "96863bed26c574da", "new": "1d11fb7510ebe313", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:cacheGet → frontend/frame/shell/cache.ts:cacheGet": {"old": "6556af8358920f38", "new": "1cc6b4a3417d33e7", "verdict": "다름"},
-    "static/js/runtime/erp-shell.js:cachePut → frontend/frame/shell/cache.ts:cachePut": {"old": "f5d5cb7b369b70a2", "new": "916cf693a4e7cf6a", "verdict": "다름"},
+    "static/js/runtime/erp-shell.js:cachePut → frontend/frame/shell/cache.ts:cachePut": {"old": "76b8dc8e33f2f9f2", "new": "7dbe0dadf102131c", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:cacheTtlForKey → frontend/frame/shell/cache.ts:cacheTtlForKey": {"old": "94c2e990aebfb6b9", "new": "1d5f9622f4ea25f1", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:canonicalFromFetchResponse → frontend/frame/shell/addresses.ts:canonicalFromFetchResponse": {"old": "b57fa127b37aeb57", "new": "c55c56d17787a1e6", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:ensureShellMainWrap → frontend/frame/shell/loading.ts:ensureShellMainWrap": {"old": "2f47fecd1d844ed8", "new": "bd44ec7c2700c008", "verdict": "다름"},
@@ -1244,15 +1246,15 @@
    },
    "reads": {
     "frontend/frame/shell/addresses.ts": "c9b363dd1b45b4fb",
-    "frontend/frame/shell/cache.ts": "71245ebe408a2977",
+    "frontend/frame/shell/cache.ts": "6fd90b1460344069",
     "frontend/frame/shell/idle.ts": "8d5f4697ceb4890c",
     "frontend/frame/shell/loading.ts": "1c53aaedeeb06273",
-    "frontend/frame/shell/rows.ts": "7224f5da38dc75e7",
+    "frontend/frame/shell/rows.ts": "194acaee0ee63c3b",
     "frontend/frame/shell/seed-store.ts": "557018670528915c",
     "frontend/frame/shell/seeds.ts": "fae488a85931822c",
     "frontend/frame/shell/traffic.ts": "46abcb09358790c3",
     "frontend/frame/shell/who.ts": "aecc451c05e285e8",
-    "static/js/runtime/erp-shell.js": "91b833660b0a0024"
+    "static/js/runtime/erp-shell.js": "e74d6170512837ff"
    },
    "rest": {
     "static/js/runtime/erp-shell.js": "97ecc159a698bc5f"
@@ -1301,7 +1303,7 @@
     "frontend/frame/shell/scripts.ts": "30d83b4c4338a991",
     "frontend/frame/shell/stylesheets.ts": "773020c49d577681",
     "frontend/frame/shell/swap.ts": "9f3e828d8a8f3c8e",
-    "static/js/runtime/erp-shell.js": "91b833660b0a0024"
+    "static/js/runtime/erp-shell.js": "e74d6170512837ff"
    },
    "rest": {
     "static/js/runtime/erp-shell.js": "97ecc159a698bc5f"
@@ -1318,15 +1320,17 @@
     "static/js/runtime/erp-shell.js:PREWARM_STEP_MS → frontend/frame/shell/prefetch.ts:PREWARM_STEP_MS": {"old": "9466ddcc63b640d0", "new": "9466ddcc63b640d0", "verdict": "선언만 다름"},
     "static/js/runtime/erp-shell.js:REPEAT_TAP_WINDOW_MS → frontend/frame/shell/navigate.ts:REPEAT_TAP_WINDOW_MS": {"old": "2bcebb59e12ebeb4", "new": "74f66e5a7fc443f5", "verdict": "선언만 다름"},
     "static/js/runtime/erp-shell.js:drawerShellTargets → frontend/frame/shell/prefetch.ts:drawerShellTargets": {"old": "2ed982a1bbf95258", "new": "406aa958f7165c30", "verdict": "다름"},
-    "static/js/runtime/erp-shell.js:fetchFragment → frontend/frame/shell/fetch.ts:fetchFragment": {"old": "54204f2b40b7defd", "new": "d8b9e316a7c2a1b2", "verdict": "다름"},
+    "static/js/runtime/erp-shell.js:drawnWithOtherSwitches → frontend/frame/shell/fetch.ts:drawnWithOtherSwitches": {"old": "878d36c888ad9e88", "new": "cc5e9c7b85ed4dce", "verdict": "다름"},
+    "static/js/runtime/erp-shell.js:fetchFragment → frontend/frame/shell/fetch.ts:fetchFragment": {"old": "262e787b801c5d16", "new": "d8b9e316a7c2a1b2", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:hoverTimer → frontend/frame/shell/anchors.ts:hoverTimer": {"old": "6241b1949fb3d0bb", "new": "6a42ae79cc30655a", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:inflightFetches → frontend/frame/shell/fetch.ts:inflight": {"old": "575a3ee67c39e42e", "new": "5b71b09667f9c9a5", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:navAbortController → frontend/frame/shell/navigate.ts:navAbortController": {"old": "c2512760bb89da9d", "new": "c2512760bb89da9d", "verdict": "선언만 다름"},
     "static/js/runtime/erp-shell.js:navGeneration → frontend/frame/shell/navigate.ts:navGeneration": {"old": "c103f0bc896645cb", "new": "c103f0bc896645cb", "verdict": "선언만 다름"},
-    "static/js/runtime/erp-shell.js:navigateByShell → frontend/frame/shell/navigate.ts:navigateByShell": {"old": "db77e2dbf199586e", "new": "0f5a174d5e662068", "verdict": "다름", "calls": {"getCacheKey → sameTrip": ""}},
+    "static/js/runtime/erp-shell.js:navigateByShell → frontend/frame/shell/navigate.ts:navigateByShell": {"old": "611103bb6aba80fb", "new": "0f5a174d5e662068", "verdict": "다름", "calls": {"getCacheKey → sameTrip": ""}},
     "static/js/runtime/erp-shell.js:noteServerRelease → frontend/frame/shell/fetch.ts:noteServerRelease": {"old": "b7c836154c81849f", "new": "d06eb25a6c35fac6", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:onAnchorHoverFocus → frontend/frame/shell/anchors.ts:onAnchorHoverFocus": {"old": "02aa6d9a8a117443", "new": "ac60bd4451f8ab14", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:onAnchorPressPrefetch → frontend/frame/shell/anchors.ts:onAnchorPressPrefetch": {"old": "08f6d256e209a247", "new": "bd183990569d95a9", "verdict": "다름"},
+    "static/js/runtime/erp-shell.js:openWholePage → frontend/frame/shell/navigate.ts:openWholePage": {"old": "27b9cdb5a9fe2f91", "new": "326f29ce2ca88a30", "verdict": "다름"},
     "static/js/runtime/erp-shell.js:prefetchShellFragment → frontend/frame/shell/prefetch.ts:prefetchShellFragment": {"old": "0bbcec9f29d2854a", "new": "f13573a966121df5", "verdict": "다름", "calls": {"shellUrl → shellUrl (frontend/frame/shell/addresses)": "", "isShellFragmentSwapUrl → isShellFragmentSwapUrl (frontend/frame/shell/addresses)": ""}},
     "static/js/runtime/erp-shell.js:prewarmDrawerOnOpen → frontend/frame/shell/prefetch.ts:prewarmDrawerOnOpen": {"old": "f7ebffc0d4b4c830", "new": "e1bbe7108091f4c0", "verdict": "다름", "calls": {"afterNextPaint → afterNextPaint (frontend/frame/shell/idle)": ""}},
     "static/js/runtime/erp-shell.js:scheduleIdlePrimaryPrefetch → frontend/frame/shell/prefetch.ts:scheduleIdlePrimaryPrefetch": {"old": "5a3926a501db48a7", "new": "bee45b8f01cb1f7a", "verdict": "다름", "calls": {"loadSeedIndex → loadSeedIndex (frontend/frame/shell/seeds)": "", "pathOnly → pathOnly (frontend/frame/shell/addresses)": ""}},
@@ -1337,15 +1341,15 @@
    },
    "reads": {
     "frontend/frame/shell/anchors.ts": "49593a821966c366",
-    "frontend/frame/shell/fetch.ts": "f517dc2763364b6f",
-    "frontend/frame/shell/navigate.ts": "e2e972273292dce9",
+    "frontend/frame/shell/fetch.ts": "48a90d9054dc41c4",
+    "frontend/frame/shell/navigate.ts": "18bb66751a90fa6b",
     "frontend/frame/shell/prefetch.ts": "ac842d8cdc444264",
-    "static/js/runtime/erp-shell.js": "91b833660b0a0024"
+    "static/js/runtime/erp-shell.js": "e74d6170512837ff"
    },
    "rest": {
     "static/js/runtime/erp-shell.js": "97ecc159a698bc5f"
    },
-   "text": "377273a150cd405a"
+   "text": "a0ca6e2ac355a542"
   },
   "shell-d": {
    "pairs": {
@@ -1394,7 +1398,7 @@
     "frontend/frame/shell/phone-shell.ts": "41ab0b9104e78791",
     "static/js/foms/fragment-loader.js": "d9a156582ad68edc",
     "static/js/runtime/erp-mobile-shell.js": "2eb1ef05ec9c953d",
-    "static/js/runtime/erp-shell.js": "91b833660b0a0024"
+    "static/js/runtime/erp-shell.js": "e74d6170512837ff"
    },
    "rest": {
     "static/js/foms/fragment-loader.js": "19345873b27b2596",
@@ -1433,8 +1437,8 @@
     "foms/areas/frame/menu_items.py": "bfc8eed6fa86ddc5",
     "foms/areas/frame/nav_rules.py": "5bcf19dfe0a6be4b",
     "foms/areas/frame/split_view.py": "e823b40ea07622e6",
-    "foms/core/area.py": "c88d5cccbaa7d62d",
-    "foms/platform/area_switch.py": "62d0541c2da4330f",
+    "foms/core/area.py": "33459ff8e039d30a",
+    "foms/platform/area_switch.py": "cf65829ba54d71f4",
     "foms/services/auth/freelancer_menu.py": "8e5261e366cd3b6e",
     "foms/services/auth/freelancer_scope.py": "b8939b86a0b679ed",
     "foms/services/common/erp_navigation_contract.py": "af095e2f0e379b27",
@@ -1479,8 +1483,8 @@
     "frontend/frame/tail/reload-on-return.ts": "09d48d7ee61f11f5",
     "frontend/frame/tail/toast.ts": "6c4b21f138afd0fb",
     "static/js/foms/alpine-store.js": "7e7f3172e6347d88",
-    "templates/frame/scripts.html": "55e46f0aff7effef",
-    "templates/partials/shared/layout_scripts.html": "7c66b7502924cc9e"
+    "templates/frame/scripts.html": "70bbcd415955a421",
+    "templates/partials/shared/layout_scripts.html": "49440ce9a573e82c"
    },
    "rest": {
     "static/js/foms/alpine-store.js": "7cfa6eadd2a23d1c"
@@ -1538,7 +1542,7 @@
     "frontend/frame/viewer/thumbnails.ts": "fbe8da3c024a9207",
     "frontend/frame/viewer/touch.ts": "bf4c18595c7e8673",
     "templates/frame/scripts/image_viewer.html": "cc89d01c5d26c5f4",
-    "templates/partials/shared/layout_scripts.html": "7c66b7502924cc9e"
+    "templates/partials/shared/layout_scripts.html": "49440ce9a573e82c"
    },
    "rest": {},
    "text": "ee2bf9509ea77652"

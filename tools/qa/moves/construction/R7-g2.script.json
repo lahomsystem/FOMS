@@ -1,0 +1,80 @@
+{
+  "moves": {
+    "frontend/construction_home/gate/state.ts": {
+      "about": "사진 몇 장 · 서명을 기억하고 단추와 안내 글에 보인다.",
+      "from": [
+        "static/js/construction/foms-complete-gate.js:SHEET_SEL as SHEET",
+        "static/js/construction/foms-complete-gate.js:BASE_LABEL",
+        "static/js/construction/foms-complete-gate.js:refreshLabel as refreshGate",
+        "static/js/construction/foms-complete-gate.js:gateMessage",
+        "static/js/construction/foms-complete-gate.js:paintGate as paintProgress",
+        "static/js/construction/foms-complete-gate.js:getSheet as findSheet",
+        "static/js/construction/foms-complete-gate.js:setError as showError",
+        "static/js/construction/foms-complete-gate.js:setCount as showCount",
+        "static/js/construction/foms-complete-gate.js:updateGate as setProgress",
+        "static/js/construction/foms-complete-gate.js:applyEvidence"
+      ]
+    },
+    "frontend/construction_home/gate/sheet.ts": {
+      "about": "완료 확인 창을 열고 닫는다.",
+      "from": [
+        "static/js/construction/foms-complete-gate.js:resetSheet",
+        "static/js/construction/foms-complete-gate.js:openSheet as openCompleteGate",
+        "static/js/construction/foms-complete-gate.js:closeSheet",
+        "static/js/construction/foms-complete-gate.js:@558 as onClick",
+        "static/js/construction/foms-complete-gate.js:@602 as onKey"
+      ]
+    },
+    "frontend/construction_home/gate/drag.ts": {
+      "about": "창을 아래로 쓸어내려 닫는다.",
+      "from": [
+        "static/js/construction/foms-complete-gate.js:SWIPE_CLOSE_PX as CLOSE_PX",
+        "static/js/construction/foms-complete-gate.js:swipe as drag",
+        "static/js/construction/foms-complete-gate.js:swipePanel as panelAt",
+        "static/js/construction/foms-complete-gate.js:@249 as startDrag",
+        "static/js/construction/foms-complete-gate.js:onSwipeMove as moveDrag",
+        "static/js/construction/foms-complete-gate.js:endSwipe as endDrag"
+      ]
+    },
+    "frontend/construction_home/gate/save.ts": {
+      "about": "서버에 보내는 저장과 실패했을 때의 글.",
+      "from": [
+        "static/js/construction/foms-complete-gate.js:mutationFetch as failureText",
+        "static/js/construction/foms-complete-gate.js:registerEvidence"
+      ]
+    },
+    "frontend/construction_home/gate/photos.ts": {
+      "about": "사진을 올리고 증빙에 넣는다.",
+      "from": [
+        "static/js/construction/foms-complete-gate.js:ALBUM_ACCEPT",
+        "static/js/construction/foms-complete-gate.js:isVideo",
+        "static/js/construction/foms-complete-gate.js:directUploadOn",
+        "static/js/construction/foms-complete-gate.js:handlePhotoUpload as addPhotos",
+        "static/js/construction/foms-complete-gate.js:@587 as onPhotoPicked"
+      ]
+    },
+    "frontend/construction_home/gate/signature.ts": {
+      "about": "고객 서명을 그리고 저장한다.",
+      "from": [
+        "static/js/construction/foms-complete-gate.js:clearCanvas as clearSignature",
+        "static/js/construction/foms-complete-gate.js:uploadAttachment as uploadSignature",
+        "static/js/construction/foms-complete-gate.js:saveSignature",
+        "static/js/construction/foms-complete-gate.js:activeCanvas as drawing",
+        "static/js/construction/foms-complete-gate.js:canvasPoint",
+        "static/js/construction/foms-complete-gate.js:@518 as startStroke",
+        "static/js/construction/foms-complete-gate.js:@541 as continueStroke",
+        "static/js/construction/foms-complete-gate.js:endStroke"
+      ]
+    },
+    "frontend/construction_home/gate/complete.ts": {
+      "about": "시공 완료를 보낸다.",
+      "from": [
+        "static/js/construction/foms-complete-gate.js:mountVisitItems as showVisitItems",
+        "static/js/construction/foms-complete-gate.js:submitComplete"
+      ]
+    }
+  },
+  "screens": [
+    "templates/construction_home/gate/sheet.html"
+  ]
+}

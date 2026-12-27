@@ -1,0 +1,70 @@
+{
+  "formatKoreanPhoneNumber": {
+    "why": "길이마다 갈라지던 것을 자릿수 묶음 표로 바꿨다. 나오는 글은 같다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "setupRowClickToSelect": {
+    "why": "줄을 눌렀을 때 하는 일을 onRowClick 으로 떼고, 맨 위 네모 듣기와 처음 고른 줄 칠하기도 여기서 건다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "updateSelectAllCheckbox": {
+    "why": "고른 수를 세어 한 번에 정한다. 켜짐 · 꺼짐 · 일부만 켜짐은 같다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "@1187": {
+    "why": "this 대신 맨 위 네모의 값을 받는다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "@1712": {
+    "why": "탭에서 한 번만 거는 것은 부르는 쪽의 listenOnce 가 맡는다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "@1200": {
+    "why": "작업마다 되풀이하던 확인을 표로 모으고 missingIn 으로 뗐다. 알림 글과 막는 차례는 같다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "@1241": {
+    "why": "작업마다 갈라지던 것을 표로 바꿨다. 보이고 숨는 칸은 같다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "@1481": {
+    "why": "숨은 칸을 만드는 줄이 세 번 되풀이돼 addHidden 으로 뗐다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "@1512": {
+    "why": "거르기 단추 듣기도 함께 건다. Enter 로 하는 일은 같다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "jqToggleDisplay": {
+    "why": "칸의 이름을 보고 정하던 display 를 종류마다 적어 둔 값으로 받는다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "isElVisible": {
+    "why": "화살표 함수로 바꿨다. 칸이 없으면 보이지 않는 것으로 친다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "updateToggleAllOptionsButtonState": {
+    "why": "옵션과 비고가 같은 일을 해서 하나로 합쳤다. 비고 쪽 짝 함수도 종류만 바꿔 이 함수가 함께 한다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "@1279": {
+    "why": "옵션과 비고가 같은 일을 해서 하나로 합쳤다. 비고 쪽 짝 함수도 종류만 바꿔 이 함수가 함께 한다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "@1335": {
+    "why": "옵션과 비고가 같은 일을 해서 하나로 합치고 칸 하나의 일은 setCell 로 뗐다. 비고 쪽 짝 함수도 종류만 바꿔 이 함수가 함께 한다. 단추에 aria-expanded 를 적는 것이 옵션뿐인 것도 그대로다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  },
+  "autoFitColumnWidth": {
+    "why": "너비 재는 일을 Ruler · partWidth · cellWidth 로 나눴다. 진짜 브라우저에서 잰 너비가 같다.",
+    "test": "tests/areas/order_list/test_same_l1h_b.py"
+  },
+  "setupColumnResizing": {
+    "why": "붙잡은 열과 처음 자리를 한 값으로 모았다. 끌고 놓는 일은 같다.",
+    "test": "tests/areas/order_list/test_same_l1h_b.py"
+  },
+  "@1139": {
+    "why": "한 덩이로 돌던 것을 기능마다 파일로 나누고 옛 차례대로 부른다. 화면을 갈아 끼울 때마다 부르고, 문서 듣기는 처음에만 건다.",
+    "test": "tests/frontend/order_list/l1h-c.test.ts"
+  }
+}

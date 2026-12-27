@@ -1,0 +1,8 @@
+/* 시공 화면의 모양 가운데 페이지 머리에서 싣는 것: 휴대폰 화면과 완료 확인 창. */
+@import './css/mobile-card.css';
+@import './css/gate.css';
+@import './css/gate-phone.css';
+@import './css/phone-home.css';
+@import './css/phone-card.css';
+@import './css/phone-detail.css';
+@import './css/phone-as-done.css';

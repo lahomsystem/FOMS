@@ -1,0 +1,75 @@
+{% extends "orders/layout.html" %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ asset_url('dist/order-edit.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/order-new-add.css') }}">
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">새 주문 추가</h5>
+            </div>
+            <div class="card-body">
+                <!-- Tabs: 기존 주문 / ERP Order -->
+                <ul class="nav nav-tabs mb-3" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="tab-legacy" data-bs-toggle="tab"
+                            data-bs-target="#pane-legacy" type="button" role="tab">
+                            <i class="fas fa-file-alt"></i> 기존 주문
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="erp-order-tab" data-bs-toggle="tab" data-bs-target="#erp-order"
+                            type="button" role="tab">
+                            <i class="fas fa-layer-group"></i> ERP Order
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- 기존 주문 -->
+                    <div class="tab-pane fade show active" id="pane-legacy" role="tabpanel">
+                        <form method="post" action="{{ url_for('order_pages.add_order') }}" class="foms-page-form" id="addOrderForm">
+                            <input type="hidden" name="create_mode" value="LEGACY">
+                            {% include 'order_new/add/plain_basic.html' %}
+                            {% include 'order_new/add/plain_options.html' %}
+                            {% include 'order_new/add/plain_schedule.html' %}
+                            {% include 'order_new/add/plain_regional.html' %}
+                            <footer class="foms-sticky-action-bar" role="group" aria-label="주문 저장">
+                                <a href="{{ url_for('order_pages.index') }}" class="btn btn-secondary">취소</a>
+                                <button type="submit" class="btn btn-primary">기존 주문 추가</button>
+                            </footer>
+                        </form>
+                    </div>
+
+                    <!-- ERP Order (새 주문 시 단계 기본값: 주문 접수) -->
+                    {% set erp_order_default_stage_received = true %}
+                    {% include "order_edit/erp_order_tab.html" %}
+                    {% include 'partials/shared/foms_attachment_preview_modal.html' %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+{# 주문서 묶음이 읽을 값을 두는 스크립트라 주문서 묶음보다 앞에 싣는다. #}
+<script src="{{ asset_url('dist/order-new-add.js') }}" defer></script>
+{% include "order_edit/erp_order_js.html" %}
+<div id="erp-order-config" class="d-none"
+     data-order-id="0"
+     data-current-user-id="{{ current_user.id if current_user else '' }}"
+     data-erp-order-enabled="true"
+     data-use-direct-upload="{{ use_direct_upload|tojson|e }}"
+     data-erp-order-draft-mode="true"
+     data-pay-icon-deposit-confirmed="{{ url_for('static', filename='images/pay-coin.png') }}"
+     data-pay-icon-deposit-unconfirmed="{{ url_for('static', filename='images/pay-coin-gray.png') }}"
+     data-pay-icon-balance-confirmed="{{ url_for('static', filename='images/pay-bill.png') }}"
+     data-pay-icon-balance-unconfirmed="{{ url_for('static', filename='images/pay-bill-gray.png') }}"
+     data-spec-picker-enabled="{{ 'true' if flag_spec_picker else 'false' }}"
+     data-my-role="{{ (current_user.role if current_user is defined and current_user else '') or '' }}"
+     data-default-orderer="{{ current_company().default_orderer }}"
+     data-factory2-label="{{ current_company().factory2_label }}"></div>
+{% endblock %}

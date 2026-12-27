@@ -50,7 +50,9 @@
    "from": [
     "static/js/runtime/foms-release-watch.js:readGuard as lastReload",
     "static/js/runtime/foms-release-watch.js:schedule as ReleaseWatch",
-    "static/js/runtime/foms-release-watch.js:servedFromCache"
+    "static/js/runtime/foms-release-watch.js:servedFromCache",
+    "static/js/runtime/foms-release-watch.js:switchesOf",
+    "static/js/runtime/foms-release-watch.js:sameSwitches"
    ]
   },
   "frontend/frame/runtime/wide-surface.ts": {

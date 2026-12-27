@@ -15,16 +15,16 @@ import inspect
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.erp_orders_structured as structured_api
 from db import db_session
 from models import Order, User
+from tests.support import order_save_paths
 
 _HISTORY = [{"action": "TRANSFER", "at": "2026-09-20 01:00:00", "files": []},
             {"action": "REQUEST_REVISION", "at": "2026-09-21 01:00:00", "note": "폭", "source": "customer"}]
 
 
 def test_first_order_read_is_row_lock_in_source():
-    src = inspect.getsource(structured_api.api_patch_order_structured_fields)
+    src = inspect.getsource(order_save_paths.patch_fields_source)
     assert "lock_order_row(" in src
     first_sd_read = src.index("order.structured_data")
     assert src.index("lock_order_row(") < first_sd_read
@@ -53,13 +53,14 @@ def seeded(client, monkeypatch):
 
 def test_phone_patch_locks_row_and_keeps_drawing_history(client, seeded, monkeypatch):
     calls = []
-    real_lock = structured_api.lock_order_row
+    target = order_save_paths.patch_target("lock_order_row")
+    real_lock = getattr(*target)
 
     def _lock(session, order_id):
         calls.append(order_id)
         return real_lock(session, order_id)
 
-    monkeypatch.setattr(structured_api, "lock_order_row", _lock)
+    monkeypatch.setattr(*target, _lock)
     res = client.patch(f"/api/orders/{seeded}/structured/fields",
                        json={"field": "parties.customer.phone", "value": "010-3333-4444"})
     assert res.status_code == 200, res.get_json()

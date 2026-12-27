@@ -10,6 +10,7 @@
 | `BLUEPRINTS` (같은 파일) | 옛 주소가 없는 새 주소 | `NEW_VIEWS` 도 있는 구역이면 새 코드가 켜진 사람에게만 답하고, 아니면 404 다. **`BLUEPRINTS` 만 있는 구역에는 스위치가 없어서, 바탕에 합치면 바로 모두에게 열린다.** 감출 것이 있으면 구역 코드가 스스로 막는다. 옛 주소가 이미 받는 길을 가로채거나 모든 화면에 걸리는 고리(`before_app_request` 따위)를 달면 그 구역이 통째로 안 달린다 |
 | `area_is_new("<스위치>")` | 옛 템플릿 · 셸에서 새것과 옛것을 가를 때 | 이름이 틀려도 오류가 나지 않고 늘 거짓이다 |
 | `uses_new_offline("<스위치>", db)` (`foms/platform/area_switch.py`) | 워커 · 밤 작업 | '모두'일 때만 참이다. '관리자만'은 옛 코드다 |
+| `foms/core/area.py` 의 `new_areas_mark()` | 열어 둔 탭에 스위치가 바뀐 것을 알리는 릴리스 값 | 그 사람에게 켜진 구역이 없으면 빈 글자다. 구역 코드에서 부를 일은 없다 |
 | `foms/core/area.py` 의 `uses_new("<스위치>")` | 옛 함수 맨 위에 두 줄로 거는 문. 돈 셈 · 저장처럼 함수 단위로 갈아 끼울 때 | `if uses_new("<스위치>"): return 새함수(…)` 로 적는다. 한 작업은 끝까지 한쪽으로만 간다. 요청 밖에서는 '모두'일 때만 참이다. 워커의 일감이나 요청 없이 돌리는 시험은 같은 파일의 `with one_job():` 으로 감싼다. 소켓 처리기(`foms/services/notifications/realtime_notifications.py`)와 `run_cpu` · `run_cpu_dedicated` 에 맡긴 함수 안에서는 부르지 않는다. 소켓은 연결이 끊길 때까지 처음 정한 쪽에 머물고, 맡긴 함수는 맡긴 쪽과 다른 코드로 갈 수 있다 |
 
 - 스위치는 `foms/areas/<스위치>/__init__.py` 가 있는 폴더마다 하나 생긴다. 내놓을 주소가 없어 `routes` 를 두지 않은 폴더도 마찬가지다. 새 주소(`BLUEPRINTS`)만 있는 폴더에는 생기지 않는다. 화면만 있고 서버 코드가 없는 덩이도 이 폴더는 있어야 한다.
@@ -24,6 +25,7 @@
 | `auth` 의 `operator_required` · `is_platform_operator` · `OPERATOR_ROLES` | 백업 · 서버 상태 · 운영 승인처럼 회사 일이 아니라 프로그램 자체를 돌보는 화면 막기 | 지금은 관리자와 같은 사람이다. 여러 회사가 쓰게 되면 여기서 회사 관리자와 가른다. 막힌 사람에게 하는 일(안내 글 · 돌려보내기 · 보안 기록)은 `role_required` 와 같다 |
 | `auth.log_access` | 보안 기록 남기기 | **부르면 그때까지 쓴 것이 모두 커밋되고 설정 잠금도 풀린다.** 그래서 저장을 마친 뒤에 부른다. 함께 저장하거나 함께 되돌려야 하면 `auto_commit=False` 로 부른다. 세션을 인자로 받은 함수에서는 그 세션을 `db=` 로 함께 넘긴다 |
 | `settings` 의 `saved_setting` · `read_setting` · `locked_setting` · `write_setting` | 저장해 둔 설정(`SystemSetting`) | `saved_setting` · `locked_setting` 은 `.value` 와 `.version` 을 함께 준다(줄이 없으면 None 과 0). 화면에 판 번호를 내줄 때는 `saved_setting`, 고쳐 쓸 때는 `locked_setting` 으로 읽는다. 목록처럼 dict 가 아닌 설정은 `saved_setting(…).value` 로 읽는다. `read_setting` 은 dict 에만 쓰고, 다른 모양이면 `TypeError` 가 난다. 커밋과 되돌리기는 부르는 쪽이 한다 |
+| `saved_settings(db, 이름들)` | 날마다 한 줄씩 쌓인 기록을 한 달 치 읽을 때 | 이름마다 값과 판 번호를 준다. 줄이 없는 이름은 빠진다 |
 | `saved_setting(db, 이름, fresh=True)` | 옛 코드가 읽을 때마다 DB 에서 새로 읽던 자리 | 잠그지는 않는다. 그 줄을 고치기 전에 부른다. 고쳐 놓고 아직 DB 로 내려보내지 않은 것은 사라진다 |
 | `write_setting(db, 이름, 값, expected_version=…, description=…)` | 설정 저장 | 화면이 보낸 판 번호는 숫자로 바꿔 넘긴다. 번호가 다르거나 None 이면 `SettingConflictError`(409). 옛 코드가 428 을 주던 자리는 구역 코드가 먼저 막는다. 화면 없이 도는 뒷일만 `expected_version` 을 아예 적지 않는다. `description` 은 새 줄에만 적힌다 |
 | `settings` 의 `job_record` · `locked_job_record` · `new_job_record` | 밤 작업 같은 뒷일이 어디까지 했는지 적어 두는 줄 | 사람이 화면에서 고치는 설정에는 쓰지 않는다. 판 번호를 견주지도 올리지도 않는다. 줄이 아직 없으면 잠기지 않으니, 처음 만드는 일이 겹칠 수 있으면 부르는 쪽이 따로 막는다 |
@@ -33,6 +35,7 @@
 | `clock` 의 `now_kst` · `get_today_kst` · `now_utc_naive` · `to_utc_naive` · `format_datetime_kst` · `server_now` | 지금 시각, DB 에 넣을 시각, 화면에 보일 시각 | `server_now` 만 빼고 옛 `foms.services.datetime_kst` 와 같은 함수다. 옮길 표에는 `"foms.services.datetime_kst": "foms.core.clock"` 한 줄로 적는다. `parse_iso_date` 만 문에 없으니, 그것도 쓰는 파일은 이름마다 적는다. `server_now` 는 운영에서는 UTC, 개발 PC 에서는 한국 시각이라, 이미 그 시각으로 저장해 둔 자료와 맞출 때만 쓴다 |
 | `auth.event_actor_and_source` | 주문 이력에 누가 어느 길로 했는지 남길 때 | 옮길 표의 `keep_calling` 에 `"foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"` 를 적는다 |
 | `auth.signed_in_value` | 저장하는 도중에 누가 했는지 알아낼 때 | 세션에 적힌 그대로라 숫자가 아닐 수도 있다. 사람까지 찾으려면 `current_user` 를 쓴다 |
+| `browser` 의 `recall` · `remember` | 로그인한 브라우저가 작은 값을 기억해야 할 때(지금 쓰는 초안 번호 따위) | 세션 쿠키에 담기므로 번호 몇 개만 넣는다. `remember` 에 빈 값을 주면 지우고, 적힌 것과 같으면 쿠키를 다시 보내지 않는다. 요청을 처리하는 동안에만 부른다 |
 | `realtime` 의 `live_socket` · `has_app_context` | 열려 있는 화면에 바로 신호를 보낼 때 | 알림을 보내려는 구역은 이 문이 아니라 `foms/areas/notify/service/shared.py` 의 함수를 부른다. 앱을 띄우지 않는 워커에서도 도는 코드는 먼저 `has_app_context` 로 묻는다 |
 | `ai` | 클로드와 Voyage 를 부를 때 | `from foms.core import ai` 로 가져와 `ai.new_client()` 처럼 부른다. 이름만 따로 가져오면 시험의 가짜가 먹지 않는다. 오류의 원인이 `ai.NEVER_SENT` 이면 한 글자도 안 나간 것이라 다시 불러도 돈이 두 번 들지 않는다. `EmbedUnavailable` 은 부르는 함수가 있는 자리의 것을 잡는다 |
 | `threads` 의 `Lock` · `Event` · `as_completed` 따위 | 옛 코드가 스레드를 쓰던 자리를 그대로 옮길 때 | 새로 짜는 코드는 대기열(`jobs`)에 맡긴다 |

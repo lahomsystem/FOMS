@@ -1,5 +1,5 @@
 {# 주문 표가 쓰는 CSS.
 #}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-order-items-md.css') }}">
+{% if area_is_new('order_edit') %}<link rel="stylesheet" href="{{ asset_url('dist/order-edit-items-md.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-order-items-md.css') }}">{% endif %}
 {# 고객 이름 뒤에 붙는 판매처 표시. #}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-channel-mark.css') }}">
+{% if not area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-channel-mark.css') }}">{% endif %}

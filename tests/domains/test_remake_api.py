@@ -27,6 +27,7 @@ from foms.areas.remake.service import remake_state as new_rs
 from foms.services.notifications import remake_notice as old_notice
 from foms.services.orders import remake_service as old_svc
 from foms.services.orders import remake_state as rs
+from tests.support.construction_work_paths import patch_target as construction_target
 from foms.services.production import remake_rows as old_rows
 from foms.services.shipment import remake_board as old_board
 from models import Notification, Order, OrderAttachment, OrderConstructionAttempt, OrderEvent, User
@@ -211,12 +212,11 @@ def test_construction_complete_is_blocked_while_open(client) -> None:
 def test_construction_complete_waits_for_revisit_day(client, monkeypatch) -> None:
     """재방문 날짜 · 기사님을 잡아도 그 날 전에는 완료로 닫지 못한다(2026-12-16 사장님 답)."""
     import datetime as _dt
-    import foms.api.construction.orders as co
     _login(client)
     oid = _order()
     _register(client, oid)
     assert _post(client, oid, "/visit", {"date": "2026-12-20", "workers": ["가짜재방문"]}).status_code == 200
-    monkeypatch.setattr(co, "get_today_kst", lambda: _dt.date(2026, 12, 19))
+    monkeypatch.setattr(*construction_target("complete_today"), lambda: _dt.date(2026, 12, 19))
     resp = client.post(f"/api/orders/{oid}/construction/complete", json={})
     body = resp.get_data(as_text=True)
     assert resp.status_code == 409 and rs.REMAKE_GATE_CODE in body and "12/20" in body

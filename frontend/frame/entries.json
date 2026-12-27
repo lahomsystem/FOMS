@@ -49,6 +49,7 @@
   },
   "styles": {
     "frame-base.css": "styles/base.css",
+    "frame-bare.css": "styles/bare.css",
     "frame-erp.css": "styles/erp.css",
     "frame-phone-cards.css": "styles/phone-cards.css",
     "frame-phone-nav.css": "styles/components/bottom-nav.css",

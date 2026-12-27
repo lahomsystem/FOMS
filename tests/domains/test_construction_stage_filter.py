@@ -20,7 +20,7 @@ from __future__ import annotations
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.construction_read_model import apply_construction_stage_sql_filter
+from tests.support.construction_home_paths import apply_construction_stage_sql_filter
 from models import Order, User
 
 # 전환 전 JSONB 필터가 매칭하던 원값(JSON 따옴표 제거) — 스코프 SSOT.

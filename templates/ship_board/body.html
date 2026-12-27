@@ -126,7 +126,7 @@
   {% endif %}
   {% include 'partials/shared/foms_reason_sheet.html' %}
   {% if area_is_new('frame') %}<script type="module" data-foms-run-once src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
-  <script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+  {% if area_is_new('order_stage') %}<script data-foms-run-once src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
   {% if _dayoff_admin %}
   {% if area_is_new('dayoff') %}
   <script data-foms-run-once type="module" src="{{ asset_url('dist/dayoff-admin.js') }}"></script>

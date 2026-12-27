@@ -16,7 +16,7 @@ const DRAWN_BY_PARTS = ['[data-settlement-ip-filters]', '[data-settlement-ip-vie
 const OLD_ORDER = [
   'num', 'core', 'settings-rules', 'settings', 'settings-regions', 'settings-extra', 'settings-phone', 'extra', 'override',
   'issues-fix', 'issues-fix2', 'issues-region', 'issues', 'detail-edited', 'detail-picks', 'detail-as', 'detail-pending',
-  'detail-cells', 'detail-check', 'inquiry', 'advance', 'detail-manual', 'detail', 'close', 'footbar', 'statement-img', 'adjust',
+  'detail-cells', 'detail-check', 'inquiry', 'advance', 'detail-manual', 'detail', 'close', 'footbar', 'day-close', 'row-menu', 'statement-img', 'adjust',
   'charts', 'filters', 'kpis', 'rows', 'detail-remake', 'url', 'table',
 ];
 const OLD_SCRIPTS = OLD_ORDER.map((name) => readFileSync(`static/js/settlement/installer-pay-${name}.js`, 'utf8'));

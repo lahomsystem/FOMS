@@ -131,9 +131,10 @@ def _run(client: Any, monkeypatch: Any, story: Callable[[Any], list[Call]], is_n
     turn, asked = [0], set()
 
     def choose(area: str) -> bool:
-        chosen = area in SWITCHES and is_new(turn[0])
-        if area in SWITCHES:  # 공용 틀처럼 함께 묻는 남의 스위치는 세지 않는다
-            asked.add((turn[0], chosen))
+        if area not in SWITCHES:  # 다른 구역의 갈림 줄은 옛 코드로 두고 세지 않는다
+            return False
+        chosen = is_new(turn[0])
+        asked.add((turn[0], chosen))
         return chosen
 
     def act(planted: tuple) -> list[tuple]:

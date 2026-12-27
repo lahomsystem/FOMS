@@ -7,6 +7,7 @@ import { buildKey, buildTable, placeText } from '../lib/row';
 import { dayAndLeft, kindWord, sentHow } from '../lib/text';
 import { nowText, track } from '../lib/track';
 import type { Build, MyTasks, ScheduleKind, ScheduleRow, Tag, UndatedRow } from '../lib/types';
+import { visitRows } from '../lib/visits';
 import { dotted, item, who } from './item';
 import { confirmTools, orderLink } from './todo';
 
@@ -48,6 +49,11 @@ function section(head: string, rows: readonly Html[]): Html {
   return rows.length ? html`<div class="dwrd-sec mytask-day">${head}</div>${rows}` : NOTHING;
 }
 
+function visitSection(kind: ScheduleKind, data: MyTasks): Html {
+  const rows = visitRows(kind, data, { dated: visitRow, undated: undatedRow });
+  return section(`${kindWord(kind)} ${rows.length}`, rows);
+}
+
 function buildSection(head: string, builds: readonly Build[], today: string, opened: ReadonlySet<string>): Html {
   const rows = builds.map((build) => {
     const key = buildKey(build);
@@ -57,14 +63,14 @@ function buildSection(head: string, builds: readonly Build[], today: string, ope
 }
 
 export function scheduleBody(data: MyTasks, opened: ReadonlySet<string>): Html {
-  const { today, counts, unowned, builds, unbuilt, schedule, undated, overdue, unpaid_after: unpaid, unplanned } = data;
+  const { today, counts, unowned, builds, unbuilt, overdue, unpaid_after: unpaid, unplanned } = data;
   const late = counts.risky ? ` · 늦음 ${counts.risky}` : '';
-  const visits = [...schedule.map((row) => visitRow(row, today)), ...undated.map(undatedRow)];
   const folds = html`${lateBox(overdue, opened, 'desk')}${unpaidBox(unpaid, opened, 'desk')}${unplannedBox(unplanned, opened, 'desk')}`;
   const all = html`${unownedBox(unowned, today, opened, 'desk')}
     ${buildSection(`시공 ${builds.length} · 시공일 빠른 순${late}`, builds, today, opened)}
     ${buildSection(`시공일 미정 ${unbuilt.length}`, unbuilt, today, opened)}
-    ${section(`실측 · AS ${visits.length}`, visits)}
+    ${visitSection('measurement', data)}
+    ${visitSection('as', data)}
     ${folds.text ? html`<div class="mytask-folds">${folds}</div>` : NOTHING}`;
   return all.text.trim() ? all : html`<div class="dwrd-empty">잡힌 일정이 없습니다.</div>`;
 }

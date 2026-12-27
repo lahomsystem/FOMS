@@ -19,7 +19,6 @@ from db import db_session
 from foms.areas.production_base.service import as_production_done as new_as_done
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import as_log
-from foms.services.orders.as_log import append_verdict_log, coerce_client_log_type
 from foms.services.production import as_production_done as old_as_done
 from foms.services.production.as_production_done import as_production_state, set_as_production_done, with_production_done
 from models import Order, OrderScheduleDate
@@ -27,6 +26,7 @@ from tests.support.production_factory_seed import PC, TABLET, factory_user, set_
 from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import fresh, login, make_order, make_user
+from tests.support.as_visits_paths import append_verdict_log, coerce_client_log_type
 from tests.support.production_steps_read import answer_and_rows
 
 BTN = 'class="fph-asdone"'

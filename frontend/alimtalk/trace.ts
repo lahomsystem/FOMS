@@ -1,17 +1,7 @@
 /** 화면이 들고 있는 마지막 보낸 기록으로 칩을 그리고, 카톡으로 갔는지 문자로 갔는지 아직 모르면 1분 뒤에 한 번 묻는다. */
+import { orderPage } from './order_page';
 import { buildChip, buildShareChip, parseWhen } from './trace_chip';
 import type { SentRecord } from './trace_chip';
-
-/** 주문 화면이 열릴 때 받아 둔 주문 내용. 여기 적은 것만 본다. */
-interface OrderData {
-  alimtalk_measurement?: SentRecord | null;
-  alimtalk_share?: SentRecord | null;
-  [key: string]: unknown;
-}
-
-declare global {
-  interface Window { __erpLastStructuredData?: OrderData | null }
-}
 
 interface ChannelAnswer {
   success?: boolean;
@@ -26,7 +16,7 @@ let isProbing = false;
 
 /** 지금 주문 번호. 태블릿 실측 화면에는 ORDER_ID 가 없어 칩 자리에 적힌 번호를 읽는다. 아직 저장 전이면 0 이다. */
 export function shownOrderId(): number {
-  const global = parseInt(String(window.ORDER_ID || '0'), 10) || 0;
+  const global = parseInt(String(orderPage.ORDER_ID || '0'), 10) || 0;
   if (global) return global;
   const slot = document.querySelector('[data-erp-alimtalk-trace-order]');
   const owned = slot ? slot.getAttribute('data-erp-alimtalk-trace-order') : '';
@@ -35,7 +25,7 @@ export function shownOrderId(): number {
 
 /** 마지막으로 보낸 실측 예약 안내. */
 function sentRecord(): SentRecord | null {
-  const sd = window.__erpLastStructuredData;
+  const sd = orderPage.__erpLastStructuredData;
   if (!sd || typeof sd !== 'object') return null;
   const record = sd.alimtalk_measurement;
   return record && typeof record === 'object' ? record : null;
@@ -43,7 +33,7 @@ function sentRecord(): SentRecord | null {
 
 /** 마지막으로 보낸 공유 링크. */
 function shareRecord(): SentRecord | null {
-  const sd = window.__erpLastStructuredData;
+  const sd = orderPage.__erpLastStructuredData;
   if (!sd || typeof sd !== 'object') return null;
   const record = sd.alimtalk_share;
   return record && typeof record === 'object' ? record : null;
@@ -51,25 +41,25 @@ function shareRecord(): SentRecord | null {
 
 /** 공유 링크 기록을 갈아 넣는다. null 이면 지운다. */
 function storeShareRecord(record: SentRecord | null | undefined): void {
-  if (!window.__erpLastStructuredData || typeof window.__erpLastStructuredData !== 'object') {
-    window.__erpLastStructuredData = {}; // noqa: FOMS1 — 주문 화면의 다른 스크립트와 함께 보는 자리
+  if (!orderPage.__erpLastStructuredData || typeof orderPage.__erpLastStructuredData !== 'object') {
+    orderPage.__erpLastStructuredData = {}; // 주문 화면의 다른 스크립트와 함께 보는 자리
   }
   if (record && typeof record === 'object') {
-    window.__erpLastStructuredData.alimtalk_share = record;
+    orderPage.__erpLastStructuredData.alimtalk_share = record;
   } else {
-    delete window.__erpLastStructuredData.alimtalk_share;
+    delete orderPage.__erpLastStructuredData.alimtalk_share;
   }
 }
 
 /** 예약 안내 기록을 갈아 넣는다. null 이면 지운다. 태블릿은 한 화면에서 주문을 바꾸므로, 안 지우면 앞 주문의 기록이 남는다. */
 function storeRecord(record: SentRecord | null | undefined): void {
-  if (!window.__erpLastStructuredData || typeof window.__erpLastStructuredData !== 'object') {
-    window.__erpLastStructuredData = {}; // noqa: FOMS1 — 주문 화면의 다른 스크립트와 함께 보는 자리
+  if (!orderPage.__erpLastStructuredData || typeof orderPage.__erpLastStructuredData !== 'object') {
+    orderPage.__erpLastStructuredData = {}; // 주문 화면의 다른 스크립트와 함께 보는 자리
   }
   if (record && typeof record === 'object') {
-    window.__erpLastStructuredData.alimtalk_measurement = record;
+    orderPage.__erpLastStructuredData.alimtalk_measurement = record;
   } else {
-    delete window.__erpLastStructuredData.alimtalk_measurement;
+    delete orderPage.__erpLastStructuredData.alimtalk_measurement;
   }
 }
 

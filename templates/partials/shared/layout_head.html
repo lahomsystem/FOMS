@@ -6,6 +6,13 @@
         if (typeof window.FOMS_OFFLINE_SW_ENABLED === 'undefined') {
             window.FOMS_OFFLINE_SW_ENABLED = {{ 'true' if flag_offline_sw else 'false' }};
         }
+        // 못 받은 모듈 파일은 이 문서가 끝날 때까지 다시 받을 수 없다. 표시해 두면 erp-shell.js 가 다음 화면을 통째로 연다.
+        document.addEventListener('error', function (event) {
+            var el = event.target;
+            if (el && el.tagName === 'SCRIPT' && el.type === 'module') {
+                window.FOMS_LOST_MODULE = true;
+            }
+        }, true);
     </script>
 
     <meta charset="UTF-8">

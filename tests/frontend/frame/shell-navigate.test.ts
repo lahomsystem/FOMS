@@ -1,5 +1,7 @@
 /** 셸로 화면을 옮겨 가는 일이 옛 셸과 같은지 본다. */
 import { expect, test } from 'vitest';
+import newHead from '../../../templates/frame/head.html?raw';
+import oldHead from '../../../templates/partials/shared/layout_head.html?raw';
 import { page } from './head_old_and_new';
 import { count, later, sameTrip, scroll, settle } from './travel_old';
 
@@ -197,16 +199,18 @@ test('오래된 조각은 바뀌었는지만 묻고, 받는 사이에 버려져�
   expect(count(log, SWAP)).toBe(1);
 });
 
+const leaveSeed = (): void => {
+  document.body.insertAdjacentHTML('beforeend', '<i id="foms-sw-config" data-foms-subject="7"></i>');
+  sessionStorage.setItem('foms_shell_seed_index', JSON.stringify({ s: '7', k: [{ k: HOME, n: 1, e: 'old' }] }));
+  sessionStorage.setItem(`foms_shell_seed:${HOME}`, JSON.stringify({ e: 'old', h: '남긴 홈' }));
+};
+
 test('문서를 새로 연 뒤에는 저장소에 남긴 조각으로 묻는다', async () => {
   const log = await sameTrip(async ({ shell, requests, look }) => {
     shell.navigateByShell(HOME);
     await requests[0]!.reply({ status: 304 });
     look('홈');
-  }, () => {
-    document.body.insertAdjacentHTML('beforeend', '<i id="foms-sw-config" data-foms-subject="7"></i>');
-    sessionStorage.setItem('foms_shell_seed_index', JSON.stringify({ s: '7', k: [{ k: HOME, n: 1, e: 'old' }] }));
-    sessionStorage.setItem(`foms_shell_seed:${HOME}`, JSON.stringify({ e: 'old', h: '남긴 홈' }));
-  });
+  }, leaveSeed);
   expect(log.find(([what]) => what === '요청')![3]).toHaveProperty('If-None-Match', 'old');
 });
 
@@ -257,4 +261,97 @@ test('보고 있는 화면이 그대로라는 답이 오면 확인한 때를 새
     await to(HOME).reply({ status: 304 });
   });
   expect(count(log, 'foms:shell-fragment-checked')).toBe(1);
+});
+
+/** 이 문서는 `mine` 스위치로 그렸다. */
+const drawnBy = (mine: string): void => { page.FOMS_RELEASE_WATCH = { observe: () => undefined, sameSwitches: (release: string) => !release || release === mine }; };
+
+test('다른 스위치로 그린 조각이 오면 끼우지 않고, 서버가 마지막에 내준 주소를 통째로 연다', async () => {
+  const log = await sameTrip(async ({ shell, to, look }) => {
+    drawnBy('old');
+    const going = shell.navigateByShell(`${HOME}?m=3#x`);
+    await to(`${HOME}?m=3`).reply({ html: '<link rel="stylesheet" href="/late.css">출고', canonical: `${SHIP}?tab=day`, release: 'new' });
+    await going;
+    look('뒤');
+  });
+  expect(log).toContainEqual(['문서 열기', 'href', `${SHIP}?tab=day`]);
+  expect(count(log, SWAP) + count(log, 'pushState')).toBe(0);
+});
+
+test('같은 스위치이거나 서버가 값을 주지 않으면 그대로 끼운다', async () => {
+  const log = await sameTrip(async ({ shell, requests, look }) => {
+    drawnBy('old');
+    for (const [url, release] of [[HOME, 'old'], [SHIP, undefined]] as const) {
+      shell.navigateByShell(url);
+      await requests.slice(-1)[0]!.reply({ html: url, release });
+      look(url);
+    }
+  });
+  expect(count(log, SWAP)).toBe(2);
+});
+
+test.each([['new', undefined, 0], ['old', 'new', 0], ['old', undefined, 1], ['new', 'old', 1]])(
+  '%s 로 받아 둔 조각에 바뀌지 않았다는 답(%s)이 온 뒤 누른다', async (first, second, swaps) => {
+    const log = await sameTrip(async ({ shell, to, note, look }) => {
+      drawnBy('old');
+      shell.prefetchShellFragment(HOME);
+      await to(HOME).reply({ html: '홈', etag: 'h1', release: first });
+      later(61_000);
+      shell.prefetchShellFragment(HOME, { force: true });
+      await to(HOME).reply({ status: 304, release: second });
+      note(shell.cacheRow(HOME));
+      await shell.navigateByShell(`${HOME}#row`);
+      look('누름');
+    });
+    expect(count(log, '요청')).toBe(2);
+    expect(count(log, SWAP)).toBe(swaps);
+    expect(count(log, '문서 열기')).toBe(1 - swaps);
+  });
+
+test('저장소에 남긴 조각은 그린 스위치를 몰라, 서버도 말하지 않으면 그대로 끼운다', async () => {
+  const log = await sameTrip(async ({ shell, to, note }) => {
+    drawnBy('old');
+    shell.navigateByShell(HOME);
+    await to(HOME).reply({ status: 304 });
+    note(shell.cacheRow(HOME));
+  }, leaveSeed);
+  expect(count(log, SWAP)).toBe(1);
+});
+
+test('뒤로 가기로 온 주소는 새로 읽는다', async () => {
+  const log = await sameTrip(async ({ shell, to }) => {
+    drawnBy('old');
+    window.history.replaceState(null, '', `${SHIP}#row-3`);
+    shell.navigateByShell(`${SHIP}#row-3`, { fromPopState: true });
+    await to(SHIP).reply({ html: '출고', release: 'new' });
+  });
+  expect(count(log, '새로 읽음')).toBe(1);
+  expect(count(log, '문서 열기') + count(log, SWAP)).toBe(0);
+});
+
+test('못 받은 모듈이 있으면 받아 둔 조각이 있어도 묻지 않고 통째로 연다', async () => {
+  const log = await sameTrip(async ({ shell, look }) => {
+    shell.cachePut(HOME, '홈', 'h1');
+    page.FOMS_LOST_MODULE = true;
+    for (const [url, options] of [[`${HOME}#a`, {}], [SHIP, {}], [AS, { fromPopState: true }]] as const) await shell.navigateByShell(url, options);
+    look('뒤');
+  });
+  expect(count(log, '요청') + count(log, SWAP)).toBe(0);
+  expect(count(log, '문서 열기')).toBe(2);
+  expect(count(log, '새로 읽음')).toBe(1);
+});
+
+test.each([
+  ['모듈', { tagName: 'SCRIPT', type: 'module' }, true], ['보통 스크립트', { tagName: 'SCRIPT', type: '' }, false],
+  ['그림', { tagName: 'IMG' }, false], ['없음', null, false],
+])('문서 머리는 못 받은 것이 모듈일 때만 표시한다: %s', (_, target, marked) => {
+  for (const head of [oldHead, newHead]) {
+    const code = /<script>([^]*?)<\/script>/.exec(head)![1]!.replace(/\{#[^]*?#\}/g, '').replace(/\{\{[^}]*\}\}/g, 'false');
+    const seen: { FOMS_LOST_MODULE?: boolean } = {};
+    let hear: (event: object) => void = () => { throw new Error('듣지 않는다'); };
+    const document = { addEventListener: (name: string, told: typeof hear, capture: boolean) => { if (name === 'error' && capture) hear = told; } };
+    new Function('window', 'document', code)(seen, document);
+    hear({ target });
+    expect(seen.FOMS_LOST_MODULE === true).toBe(marked);
+  }
 });

@@ -9,9 +9,9 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 /** 다른 직원이 자주 바꾸는 화면. 때맞춰 받기가 50초마다 돌아 이보다 먼저 새로 받는다. */
 const FRESH_TTL_MS = 60 * 1000;
 
-/** `etag` 는 다음에 받을 때 바뀌었는지만 물어보는 데 쓴다. */
-export function cachePut(key: string, html: string, etag?: string | null): void {
-  putRow(key, { html, ts: Date.now(), etag: etag || null });
+/** `etag` 는 다음에 받을 때 바뀌었는지만 물어보는 데, `release` 는 끼워도 되는지 보는 데 쓴다. */
+export function cachePut(key: string, html: string, etag?: string | null, release = ''): void {
+  putRow(key, { html, ts: Date.now(), etag: etag || null, release });
   if (etag) scheduleSeedPersist();
 }
 

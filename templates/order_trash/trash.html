@@ -1,0 +1,138 @@
+{% extends parent_template|default("orders/layout.html") %}
+
+{% block head %}
+<title>휴지통 - 가구 주문 관리 시스템</title>
+<link rel="stylesheet" href="{{ asset_url('dist/order-trash.css') }}">
+{% endblock %}
+
+{% block content %}
+<script defer src="{{ asset_url('dist/order-trash.js') }}"></script>
+<div class="container mt-4 otrash-page">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>휴지통</h2>
+        <div class="d-flex align-items-center gap-2">
+            {# 탭마다 글자 크기를 따로 정한다. #}
+            {% include 'partials/shared/foms_font_scale_control.html' %}
+            <a href="{{ url_for('order_pages.index') }}" class="btn btn-secondary">돌아가기</a>
+        </div>
+    </div>
+    
+    <form method="get" class="mb-3">
+        <div class="input-group">
+            <input type="text" name="search" class="form-control" placeholder="휴지통 내 검색..." value="{{ search_term }}">
+            <button type="submit" class="btn btn-primary">검색</button>
+        </div>
+    </form>
+
+    {% if orders %}
+    <form action="" method="post" id="trash-action-form">
+        <div class="mb-3">
+            {# 스크립트가 실려야 보내는 단추가 된다. 그 전에는 눌러도 묻지 않고 보내는 일이 없다. #}
+            <button type="button" name="action" value="restore" formaction="{{ url_for('order_trash.restore_orders') }}" class="btn btn-success me-2" data-ask-first="선택한 주문을 복원하시겠습니까?">선택 복원</button>
+            {# 영구 삭제 단추는 두지 않는다. 완전히 지우는 일은 보관 기간 규칙에 따라 따로 승인받아 한다.
+               휴지통에서는 복원만 할 수 있다. #}
+        </div>
+        
+        <div class="table-responsive table-fixed-header">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th class="otrash-col-check"><input type="checkbox" id="select-all-trash"></th>
+                        <th>번호</th>
+                        <th>접수일</th>
+                        <th>고객명</th>
+                        <th>전화번호</th>
+                        <th>주소</th>
+                        <th>제품</th>
+                        <th>옵션</th>
+                        <th>비고</th>
+                        <th>원래 상태</th>
+                        <th>삭제된 날짜</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        {# 작성 중인 임시 주문은 복원하지 않는다(서버도 거절한다). 이름 없는 비활성 칸이라
+                           전체 고르기에도 폼 제출에도 실리지 않는다. #}
+                        {% if order.is_unrestorable_draft %}
+                        <td><input type="checkbox" disabled title="{{ draft_not_restorable_label }}" aria-label="{{ draft_not_restorable_label }}"></td>
+                        {% else %}
+                        <td><input type="checkbox" name="selected_order" value="{{ order.id }}" class="trash-order-checkbox"></td>
+                        {% endif %}
+                        <td>{{ order.id }}</td>
+                        <td>{{ order.received_date }}</td>
+                        <td>{{ order.customer_name }}</td>
+                        <td>{{ order.phone }}</td>
+                        <td title="{{ order.address }}">{{ order.address }}</td>
+                        <td title="{{ order.product }}">{{ order.product }}</td>
+                        <td class="options-cell">
+                            {% if order.options %}
+                                {% set options_str = order.options %}
+                                {% set options_json = parse_json_string(options_str) %}
+                                {% if options_json and options_json is mapping %}
+                                    <div class="options-summary">
+                                        {{ options_json.product_name | default(options_json.get('color', '')[:20] + '...', true) if options_json.product_name else (options_json.get('색상', '') + ' / ' + options_json.get('규격', ''))[:30] + '...' }}
+                                        <button type="button" class="btn btn-sm btn-primary toggle-options otrash-toggle">+</button> <!-- 기본 숨김, 필요시 JS로 표시 -->
+                                    </div>
+                                    <div class="options-full">
+                                        {% for key, value in options_json.items() %}
+                                            {% if value %}
+                                                <strong>{{ 
+                                                    {
+                                                        "product_name": "제품명",
+                                                        "standard": "규격",
+                                                        "internal": "내부",
+                                                        "color": "색상",
+                                                        "option_detail": "상세옵션",
+                                                        "handle": "손잡이",
+                                                        "misc": "기타",
+                                                        "quote": "견적내용"
+                                                    }.get(key, key | replace("_", " ") | title) 
+                                                }}:</strong> {{ value }}<br>
+                                            {% endif %}
+                                        {% endfor %}
+                                        <button type="button" class="btn btn-sm btn-primary toggle-options otrash-toggle">-</button> <!-- 기본 숨김 -->
+                                    </div>
+                                {% else %}
+                                    {% if options_str | length > 30 %}
+                                        <div class="options-summary">
+                                            {{ options_str[:30] }}...
+                                            <button type="button" class="btn btn-sm btn-primary toggle-options otrash-toggle">+</button>
+                                        </div>
+                                        <div class="options-full">
+                                            {{ options_str }}
+                                            <button type="button" class="btn btn-sm btn-primary toggle-options otrash-toggle">-</button>
+                                        </div>
+                                    {% else %}
+                                        {{ options_str }}
+                                    {% endif %}
+                                {% endif %}
+                            {% else %}
+                                ''
+                            {% endif %}
+                        </td>
+                        <td>{{ order.notes or '' }}</td>
+                        {% if order.is_unrestorable_draft %}
+                        <td><span class="badge bg-secondary">{{ draft_not_restorable_label }}</span></td>
+                        {% else %}
+                        <td>{{ ALL_STATUS[order.original_status] if order.original_status in ALL_STATUS else (order.original_status or '알 수 없음') }}</td>
+                        {% endif %}
+                        {# 저장된 시각은 세계 표준시라 그대로 찍으면 9시간 앞선 시각이 보인다. 한국 시각으로 바꿔 찍는다. #}
+                        <td>{{ order.deleted_at|format_datetime_kst('%Y-%m-%d %H:%M') or '' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </form>
+    {% else %}
+    <p class="text-center">휴지통이 비어 있습니다.</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{# 이 표시는 화면을 통째로 열 때만 나온다. 그때만 전체 고르기와 옵션 펼치기를 묶는다. #}
+<template data-otrash-full-load></template>
+{% endblock %} 

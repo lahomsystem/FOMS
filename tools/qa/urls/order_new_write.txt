@@ -1,0 +1,82 @@
+# 초안 저장. 새 것 · 같은 내용 다시 · 고친 것 · 빈 것 · 틀린 모양
+PUT /api/erp/order-draft {"draft_key":"new.qa1","step":2,"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}}
+PUT /api/erp/order-draft {"draft_key":"new.qa1","step":2,"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}}
+PUT /api/erp/order-draft {"draft_key":"new.qa1","step":3,"payload":{"schema_version":1,"step":3,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 6","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}}
+PUT /api/erp/order-draft?header.X-If-Match=2026-12-16T05:03:00 {"draft_key":"new.qa1","step":3,"payload":{"schema_version":1,"step":3,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 7","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}}
+PUT /api/erp/order-draft?header.X-If-Match=2020-01-01T00:00:00 {"draft_key":"new.qa1","step":3,"payload":{"schema_version":1,"step":3,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 8","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}} => 409
+PUT /api/erp/order-draft?header.X-If-Match=2020-01-01T00:00:00 {"draft_key":"qa-full","step":3,"payload":{"schema_version":1,"step":3,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 9","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}} => 409
+PUT /api/erp/order-draft?header.X-If-Match=2026-12-16T05:00:00&header.X-Foms-Late=1 {"draft_key":"new.gone","step":2,"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}} => 410
+PUT /api/erp/order-draft?header.X-Foms-Late=1 {"draft_key":"new.late","step":2,"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}}
+PUT /api/erp/order-draft {"draft_key":"new.blank","step":2,"payload":{"schema_version":1,"step":2,"data":{}}}
+PUT /api/erp/order-draft {"draft_key":"edit.4","step":2,"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}},"order_id":4}
+PUT /api/erp/order-draft {"draft_key":"edit.x","step":2,"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}},"order_id":"글자"}
+PUT /api/erp/order-draft {"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}} => 400
+PUT /api/erp/order-draft {"draft_key":"new.bad","payload":{"step":1}} => 400
+PUT /api/erp/order-draft {"draft_key":"new.bad","payload":{"schema_version":1,"step":7,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}} => 400
+PUT /api/erp/order-draft {"draft_key":"new.bad","payload":{"schema_version":1,"step":1,"data":[]}} => 400
+PUT /api/erp/order-draft {"draft_key":"new.bad","step":"글자","payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}} => 400
+@sales PUT /api/erp/order-draft {"draft_key":"new.sales","step":2,"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}}
+@viewer PUT /api/erp/order-draft {"draft_key":"new.viewer","step":2,"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}} => 403
+@partner PUT /api/erp/order-draft {"draft_key":"new.partner","step":2,"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}} => 403
+/api/erp/order-draft/list
+/api/erp/order-draft?key=new.qa1
+@sales /api/erp/order-draft/list
+# 초안에 파일 붙이기 · 초안 버리기
+POST /api/erp/order-draft/attachments form {"draft_key":"new.qa1","file":"@png"}
+POST /api/erp/order-draft/attachments form {"draft_key":"new.qa1"} => 400
+POST /api/erp/order-draft/attachments form {"file":"@png"} => 400
+@viewer POST /api/erp/order-draft/attachments form {"draft_key":"new.qa1","file":"@png"} => 403
+DELETE /api/erp/order-draft?key=qa-empty
+DELETE /api/erp/order-draft?key=qa-none
+DELETE /api/erp/order-draft => 400
+DELETE /api/erp/order-draft?key=qa-other
+@viewer DELETE /api/erp/order-draft?key=qa-full => 403
+@sales /api/erp/order-draft?key=qa-other
+# 초안을 주문으로 올리기. 두 번 · 빠진 칸 · 지방 구분 없음 · 없는 초안
+POST /api/erp/order-draft/submit {"draft_key":"qa-submit"}
+POST /api/erp/order-draft/submit {"draft_key":"qa-submit"} => 400
+POST /api/erp/order-draft/submit {"draft_key":"qa-submit","payload":{"data":{"customer_name":"시험등록","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}}
+POST /api/erp/order-draft/submit {"draft_key":"qa-regional"} => 400
+POST /api/erp/order-draft/submit {"draft_key":"new.reg","payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험지방","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"},"flags":{"regional_order":true,"regional_construction_type":"협력사"}}}}
+POST /api/erp/order-draft/submit {"draft_key":"new.miss","payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험빠짐"}}} => 400
+POST /api/erp/order-draft/submit {"draft_key":"qa-none"} => 400
+POST /api/erp/order-draft/submit {} => 400
+POST /api/erp/order-draft/submit {"draft_key":"new.qa1","payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"},"flags":{"urgent":true,"urgent_reason":"급함"},"received_date":"2026-12-15"}}}
+@sales POST /api/erp/order-draft/submit {"draft_key":"qa-other"}
+@viewer POST /api/erp/order-draft/submit {"draft_key":"qa-full"} => 403
+@partner POST /api/erp/order-draft/submit {"draft_key":"qa-full"} => 403
+/api/erp/order-draft/list
+/
+# 알림톡 · 실측방 글 보내기. 바깥 서비스 열쇠가 없을 때
+POST /api/erp/order-draft/alimtalk/send {"draft_key":"qa-full"}
+@viewer POST /api/erp/order-draft/alimtalk/send {"draft_key":"qa-full"} => 403
+POST /api/erp/order-draft/channel-push/send {"draft_key":"qa-full"} => 502
+@viewer POST /api/erp/order-draft/channel-push/send {"draft_key":"qa-full"} => 403
+# 폼으로 새 주문 넣기
+POST /add form {"create_mode":"ERP_ORDER","structured_data_json":"{\"parties\":{\"customer\":{\"name\":\"시험이알피\",\"phone\":\"010-0000-0002\"}},\"site\":{\"address_full\":\"서울 어딘가 10\"},\"items\":[{\"product_name\":\"싱크대\",\"price\":\"300000\"}]}","sales_owner_id":"5"} => 302
+POST /add form {"create_mode":"ERP_ORDER","structured_data_json":"{\"parties\":{\"customer\":{\"name\":\"시험이알피\",\"phone\":\"010-0000-0002\"}},\"site\":{\"address_full\":\"서울 어딘가 10\"},\"items\":[{\"product_name\":\"싱크대\",\"price\":\"300000\"}]}","sales_owner_id":"5","erp_stage":"MEASURE","erp_owner_team":"SALES","erp_urgent":"1","erp_urgent_reason":"급함","erp_measurement_date":"2026-12-20","erp_construction_date":"2026-12-28","raw_order_text":"받은 글","notes":"비고","received_date":"2026-12-15","received_time":"09:30"} => 302
+POST /add form {"create_mode":"ERP_ORDER","erp_customer_name":"시험칸","erp_customer_phone":"010-0000-0004","erp_address":"서울 어딘가 12","erp_product":"신발장","sales_owner_id":"5"} => 302
+POST /add form {"create_mode":"ERP_ORDER","structured_data_json":"{틀린","sales_owner_id":"5"} => 302
+POST /add form {"create_mode":"ERP_ORDER"} => 302
+POST /add form {"create_mode":"ERP_ORDER","structured_data_json":"{\"parties\":{\"customer\":{\"name\":\"시험이알피\",\"phone\":\"010-0000-0002\"}},\"site\":{\"address_full\":\"서울 어딘가 10\"},\"items\":[{\"product_name\":\"싱크대\",\"price\":\"300000\"}]}","sales_owner_id":""} => 302
+POST /add form {"create_mode":"ERP_ORDER","structured_data_json":"{\"parties\":{\"customer\":{\"name\":\"시험이알피\",\"phone\":\"010-0000-0002\"}},\"site\":{\"address_full\":\"서울 어딘가 10\"},\"items\":[{\"product_name\":\"싱크대\",\"price\":\"300000\"}]}","sales_owner_id":"글자"} => 302
+POST /add form {"create_mode":"ERP_ORDER","structured_data_json":"{\"parties\":{\"customer\":{\"name\":\"시험이알피\",\"phone\":\"010-0000-0002\"}},\"site\":{\"address_full\":\"서울 어딘가 10\"},\"items\":[{\"product_name\":\"싱크대\",\"price\":\"300000\"}]}","sales_owner_id":"12"} => 302
+POST /add form {"create_mode":"ERP_ORDER","structured_data_json":"{\"parties\":{\"customer\":{\"name\":\"시험이알피\",\"phone\":\"010-0000-0002\"}},\"site\":{\"address_full\":\"서울 어딘가 10\"},\"items\":[{\"product_name\":\"싱크대\",\"price\":\"300000\"}]}","sales_owner_id":"3"} => 302
+POST /add form {"create_mode":"ERP_ORDER","structured_data_json":"{\"parties\":{\"customer\":{\"name\":\"시험이알피\",\"phone\":\"010-0000-0002\"}},\"site\":{\"address_full\":\"서울 어딘가 10\"},\"items\":[{\"product_name\":\"싱크대\",\"price\":\"300000\"}]}","sales_owner_id":"999"} => 302
+POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5"} => 302
+POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5","option_type":"direct","payment_amount":"1,200,000"} => 302
+POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5","option_type":"online","payment_amount":"많이"}
+POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5","is_regional":"on","construction_type":"협력사","status":"MEASURED","received_date":"2026-12-10","measurement_date":"2026-12-18","scheduled_date":"2026-12-28"} => 302
+POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5","is_cabinet":"on","is_self_measurement":"on"} => 302
+POST /add form {"phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5"} => 302
+POST /add form {"customer_name":"시험옛방식","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5"} => 302
+POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","product":"싱크대","sales_owner_id":"5"} => 302
+POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","sales_owner_id":"5"} => 302
+POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":""} => 302
+@sales POST /add form {"create_mode":"ERP_ORDER","structured_data_json":"{\"parties\":{\"customer\":{\"name\":\"시험이알피\",\"phone\":\"010-0000-0002\"}},\"site\":{\"address_full\":\"서울 어딘가 10\"},\"items\":[{\"product_name\":\"싱크대\",\"price\":\"300000\"}]}"} => 302
+@sales POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대"} => 302
+@cs_manager POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5"} => 302
+@viewer POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5"} => 302
+@production POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5"} => 302
+@partner POST /add form {"customer_name":"시험옛방식","phone":"010-0000-0003","address":"서울 어딘가 11","product":"싱크대","sales_owner_id":"5"} => 403
+/

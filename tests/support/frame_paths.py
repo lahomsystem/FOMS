@@ -18,6 +18,13 @@ _FOMS, _RUNTIME, _COMMON = "js/foms/", "js/runtime/", "js/common/"
 _PARTS, _BASE = "css/components/", "css/foundation/"
 _ERP = f"{_BASE}erp-pro/"
 
+#: 메뉴 없이 뜨는 화면의 바탕.
+_BARE = (
+    f"{_BASE}foms-tokens.css",
+    *(f"{_ERP}{name}.css" for name in (
+        "01-intro-tokens", "02-base-layout", "03-card-pipeline", "04-filter-table-badges-buttons", "05-date-through-toast",
+        "06-mobile-print-utilities", "07-forms-responsive-filters")),
+)
 #: 새 묶음 → 옛 파일(옛 화면이 싣던 차례).
 OLD_FILES: dict[str, tuple[str, ...]] = {
     "add-to-home.js": (f"{_FOMS}a2hs-prompt.js",),
@@ -62,12 +69,8 @@ OLD_FILES: dict[str, tuple[str, ...]] = {
     "wide-surface.js": (f"{_RUNTIME}foms-wide-surface-recover.js",),
     "write.js": (f"{_FOMS}foms-write.js",),
     "badges.css": (f"{_PARTS}foms-sync-badge.css", f"{_PARTS}foms-qr-scan.css"),
-    "base.css": (
-        f"{_BASE}style-pro-max.css", f"{_PARTS}foms-theme-toggle.css", f"{_PARTS}foms-ui-zoom.css", f"{_BASE}foms-tokens.css",
-        *(f"{_ERP}{name}.css" for name in (
-            "01-intro-tokens", "02-base-layout", "03-card-pipeline", "04-filter-table-badges-buttons", "05-date-through-toast",
-            "06-mobile-print-utilities", "07-forms-responsive-filters")),
-    ),
+    "bare.css": _BARE,
+    "base.css": (f"{_BASE}style-pro-max.css", f"{_PARTS}foms-theme-toggle.css", f"{_PARTS}foms-ui-zoom.css", *_BARE),
     "date-picker.css": (f"{_PARTS}foms-flatpickr-theme.css",),
     "day-strip.css": (f"{_PARTS}foms-tablet-day-strip.css",),
     "drawing-alert.css": (f"{_PARTS}foms-drawing-alert.css",),

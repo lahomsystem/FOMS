@@ -81,7 +81,7 @@
         "static/js/settlement/installer-pay-detail-cells.js:orderCell",
         "static/js/settlement/installer-pay-detail-cells.js:prodCell as itemCell",
         "static/js/settlement/installer-pay-detail-cells.js:unitsCell",
-        "static/js/settlement/installer-pay-detail-cells.js:removeButton as extraRow",
+        "static/js/settlement/installer-pay-extra.js:P.extraLine as extraRow",
         "static/js/settlement/installer-pay-detail-cells.js:extraCell",
         "static/js/settlement/installer-pay-detail-cells.js:totalCell"
       ]

@@ -1,12 +1,12 @@
 {# erp-dashboard-entry.js 가 차례대로 싣는 파일 목록. 위에서 아래가 도는 차례다. #}
 <span hidden id="foms-chain-erp-dashboard-entry" data-urls="
-{{ asset_url('js/orders/order-detail-fragment.js') }}
-{{ asset_url('js/orders/dashboard/erp-dashboard-core.js') }}
+{% if area_is_new('order_edit') %}{{ asset_url('dist/order-edit-detail.js') }}{% else %}{{ asset_url('js/orders/order-detail-fragment.js') }}{% endif %}
+{% if area_is_new('order_detail') %}{{ asset_url('dist/order-detail-dashboard.js') }}{% else %}{{ asset_url('js/orders/dashboard/erp-dashboard-core.js') }}
 {{ asset_url('js/orders/dashboard/erp-dashboard-gateway.js') }}
 {{ asset_url('js/orders/dashboard/erp-dashboard-attachments.js') }}
 {{ asset_url('js/orders/dashboard/erp-dashboard-drawing.js') }}
 {{ asset_url('js/orders/dashboard/erp-dashboard-quest.js') }}
-{{ asset_url('js/orders/dashboard/erp-dashboard-detail-dom.js') }}
+{{ asset_url('js/orders/dashboard/erp-dashboard-detail-dom.js') }}{% endif %}
 {% if area_is_new('alerts') %}{{ asset_url('dist/alerts-pc-bell.js') }}{% else %}{{ asset_url('js/orders/dashboard-notifications.js') }}{% endif %}
 {% if not area_is_new('board') %}{{ asset_url('js/foms/tablet-bulk-select.js') }}{% endif %}
 "></span>

@@ -15,10 +15,14 @@
     <meta name="apple-mobile-web-app-title" content="협력사 주문">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-GLhlTQ8iRABdZLl6O3oVMWSktQOp6b7In1Zl3/Jr59b6EGGoI1aFkw7cmDA6j6gD" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
-    <link rel="stylesheet" href="{{ asset_url('css/foundation/style-pro-max.css') }}">
+    {% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-base.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/contexts/orders/erp-order-measurement-panel.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/foundation/erp-pro/08-order-list-page.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('dist/frame-erp.css') }}">
+    {% include 'frame/head/phone_styles.html' %}{% else %}<link rel="stylesheet" href="{{ asset_url('css/foundation/style-pro-max.css') }}">
     <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tokens.css') }}">
     {% include 'partials/shared/css_bundles/erp-pro.html' %}
-    {% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}
+    {% include 'partials/shared/css_bundles/foms-mobile-surfaces.html' %}{% endif %}
     {% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}
     {% block styles %}{% endblock %}{% if false %}{% block mobile_back %}{% endblock %}{% endif %}
     <link rel="stylesheet" href="{{ asset_url('dist/partner-portal.css') }}">

@@ -5,6 +5,7 @@ import { closeRow, openRow, toggleRow } from '../lib/open-row';
 import { isCovered } from '../lib/overlays';
 import type { Tab, View } from './history';
 import { List } from './list';
+import { closeByPull } from './pull';
 
 /** 뒤 화면을 멈추고, 창을 보는 동안 새 배포로 화면이 새로 열리지 않게 하는 이름. */
 const OPEN_CLASS = 'mytask-sheet-open';
@@ -49,7 +50,7 @@ export class Sheet {
   private wantedTop = 0;
   private stopped: Element[] = [];
 
-  /** @param onClose 창 안의 닫기 · 바깥 누름 · Esc. @param onChange 보고 있는 것이 달라졌거나 다른 화면으로 떠난다. */
+  /** @param onClose 창 안의 닫기 · 바깥 누름 · 쓸어내리기 · Esc. @param onChange 보고 있는 것이 달라졌거나 다른 화면으로 떠난다. */
   constructor(private readonly root: HTMLElement, private readonly onClose: () => void, private readonly onChange: () => void) {
     watchBoard(() => this.draw());
     // 위에 뜬 창이 먼저 닫히고 나면 덮인 것이 없어 보인다. 그래서 그 창보다 먼저 받는다.
@@ -81,7 +82,9 @@ export class Sheet {
     if (row) toggleRow(row);
     this.root.append(element);
     this.element = element;
-    this.list = new List(element.querySelector<HTMLElement>('#mytask-list') ?? element);
+    const box = element.querySelector<HTMLElement>('#mytask-list') ?? element;
+    this.list = new List(box);
+    closeByPull(element.querySelector<HTMLElement>('.foms-tower__sheet-panel') ?? element, box, () => this.onClose());
     element.addEventListener('click', (event) => this.press(event));
     document.documentElement.classList.add(OPEN_CLASS);
     this.stopBehind();

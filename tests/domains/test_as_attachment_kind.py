@@ -11,9 +11,9 @@ import io
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.construction.as_installer_detail import build_installer_detail
 from models import OrderAttachment
 from tests.domains.test_as_log_attachments import _as_order, _login_user
+from tests.support.as_installer_paths import build_installer_detail
 from tests.support.attachments_paths import parse_as_kind
 
 

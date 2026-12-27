@@ -12,6 +12,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderFieldChange, User
+from tests.support import order_changes_paths as change_paths
 from tests.support.asset_urls import asset_url_call
 from tests.support.session_login import login_user as _login
 
@@ -145,7 +146,7 @@ def test_tab_renders_empty_shell_without_data(client):
 
     assert 'id="change-history-tab"' in body
     assert 'id="change-history"' in body
-    assert "order-change-history.js" in body
+    assert change_paths.HISTORY_JS in body
     # 서버 렌더 HTML 에 원장 값이 실려 있으면 지연 로딩이 아니다.
     assert "2026-08-14" not in body
 

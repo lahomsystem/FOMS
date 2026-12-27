@@ -18,7 +18,7 @@ from foms.api.shipment import packing as old
 from foms.areas.packing.routes import api as new
 from foms.areas.packing.service.packing_request import PackingRequest
 from foms.areas.packing.service.packing_save import send_once
-from foms.services.construction.tablet_first import _packing_fields
+from tests.support.construction_home_paths import _packing_fields
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.shipment import packing_factory as pf
 from models import Order, OrderEvent

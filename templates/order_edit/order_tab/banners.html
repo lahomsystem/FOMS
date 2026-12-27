@@ -1,0 +1,39 @@
+{# 주문서 맨 위의 안내 띠. 새 주문의 번호, 쓰던 내용 이어쓰기, 같은 고객의 진행 중인 주문을 알린다. #}
+<div class="alert alert-info py-2 order-tab-start-hidden" id="erp-draft-banner" data-foms-no-autodismiss>
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <i class="fas fa-bolt"></i>
+            새 ERP Order 주문이 자동 생성되었습니다. (주문번호: <span class="fw-bold" id="erp-draft-order-id">-</span>)
+        </div>
+        <a class="btn btn-sm btn-outline-primary order-tab-start-hidden" id="erp-draft-edit-link" href="#">
+            <i class="fas fa-external-link-alt"></i> 편집 화면 열기
+        </a>
+    </div>
+</div>
+
+<div class="alert alert-warning py-2 erp-restore-banner order-tab-start-hidden" id="erp-restore-banner" data-foms-no-autodismiss role="status">
+    <div class="erp-restore-inner">
+        <div class="erp-restore-msg">
+            <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+            <span class="erp-restore-text">저장하지 않은 작성 내용이 있습니다.</span>
+            <span class="text-muted erp-restore-time" id="erp-restore-time"></span>
+        </div>
+        <div class="erp-restore-actions">
+            <button type="button" class="btn btn-sm btn-warning erp-restore-btn" id="erp-restore-resume">
+                <i class="fas fa-rotate-left" aria-hidden="true"></i> 이어쓰기
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary erp-restore-btn" id="erp-restore-discard">
+                버리기
+            </button>
+        </div>
+    </div>
+</div>
+
+{# 채우는 것은 스크립트이고 저장은 막지 않는다. 복사해 만든 주문은 처음 열 때 한 번 묻도록 연락처와 주소를 실어 둔다.
+   비었을 때도 d-none 을 쓰지 않는다. 화면 낭독기가 알림 자리를 미리 알아야 첫 안내를 읽는다. #}
+{% set _sc_meta = order.structured_data.get('meta') if order is defined and order and order.structured_data is mapping else none %}
+{% set _sc_copied = _sc_meta is mapping and _sc_meta.get('created_via') == 'ORDER_COPY' and (order.erp_stage_code or 'RECEIVED') == 'RECEIVED' %}
+<div class="alert alert-warning py-2 visually-hidden" id="erp-same-customer-notice" role="status" aria-live="polite" data-foms-no-autodismiss
+    data-lookup-url="{{ url_for('orders.api_open_orders_for_customer') }}"
+    {% if order is defined and order %}data-order-id="{{ order.id }}"{% endif %}
+    {% if _sc_copied %}data-copy-arrival="true" data-copy-phone="{{ order.phone or '' }}" data-copy-address="{{ order.address or '' }}"{% endif %}></div>

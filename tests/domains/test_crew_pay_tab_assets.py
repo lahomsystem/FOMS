@@ -9,7 +9,7 @@ import pytest
 from foms.platform import area_switch
 from tests.domains.test_settlement_commission_render import _login_allowed
 
-OLD_FILES = 34 + 7   # 스크립트와 CSS
+OLD_FILES = 36 + 7   # 스크립트와 CSS
 NEW_FILES = ["dist/crew-pay.css", "dist/crew-pay.js"]
 
 

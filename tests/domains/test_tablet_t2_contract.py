@@ -26,6 +26,7 @@ import pytest
 
 from tests.support.asset_urls import asset_url_call, css_bundle
 from tests.support import board_paths, history_paths
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,7 +42,7 @@ CORE_MEDIA_QUERY = (
 
 def _read(rel: str) -> str:
     """Return the UTF-8 text of a repo-relative file."""
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return as_source(rel)
 
 
 def _norm(text: str) -> str:

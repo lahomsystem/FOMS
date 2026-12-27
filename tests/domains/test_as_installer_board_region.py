@@ -9,7 +9,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from foms.services.construction.as_board import (
+from foms.services.construction.as_installer import (
+    account_as_installer,
+    as_installer_for_team,
+    team_can_be_as_installer,
+)
+from tests.support.as_installer_paths import (
     REGION_OTHER,
     address_city,
     address_dong,
@@ -17,11 +22,6 @@ from foms.services.construction.as_board import (
     is_my_as,
     round_verdict,
     week_range,
-)
-from foms.services.construction.as_installer import (
-    account_as_installer,
-    as_installer_for_team,
-    team_can_be_as_installer,
 )
 
 

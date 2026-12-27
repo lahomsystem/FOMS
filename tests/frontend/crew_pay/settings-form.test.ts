@@ -146,8 +146,8 @@ describe('분류 규칙', () => {
 
 describe('기사님 폰에 보일 범위', () => {
   it('범위와 전화번호', async () => {
-    for (const at of [0, 1, 2]) await saveWith((screen) => { tick(screen, '[data-ip-phone-vis]', true, at); write(screen, '[data-ip-phone]', at ? ' 031-000-0000 ' : ''); });
-    const { sent } = await saveWith((screen) => { tick(screen, '[data-ip-phone-vis]', true, 2); write(screen, '[data-ip-phone]', ''); });
+    for (const at of [0, 1, 2, 3]) await saveWith((screen) => { tick(screen, '[data-ip-phone-vis]', true, at); write(screen, '[data-ip-phone]', at ? ' 031-000-0000 ' : ''); });
+    const { sent } = await saveWith((screen) => { tick(screen, '[data-ip-phone-vis]', true, 3); write(screen, '[data-ip-phone]', ''); });
     expect(sent).toMatchObject({ phone_level: 'all', office_phone: '' });
   });
   it('돈 드리는 날', async () => {
