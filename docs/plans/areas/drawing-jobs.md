@@ -105,6 +105,7 @@ save/ 씀. 다음 frame/ · crop
 - 화면 글 · data-* · id · class · 태그 차례는 한 글자도 바꾸지 않는다.
 - 끝 기준에 더해: v1 · v2 · AS 도면 · 재시공 · 읽기만 되는 사람 · 공장 켬과 끔의 HTML 을 옛 view 와 글자까지 견주는 시험 `tests/areas/drawing_wizard/test_same_w11_html.py`. 크로미움으로 새 마법사를 열어 콘솔 오류 0, 그리기 하나 · 글 하나 · 저장까지 옛것과 같은 요청을 보내는지 본다.
 - 스타일은 옛 화면이 싣던 자리에 싣는다: 옛것이 머리에서 싣던 것은 바로 열 때 머리 블록, 셸 조각이면 조각 맨 위. 옛것이 본문에서 싣던 것은 본문.
+- (w11b 가 넘김) `templates/drawing/wizard.html` 머리에서 싣는 CSS(옛 차례 그대로): ① `dist/drawing-wizard.css` ② v2 면 `dist/drawing-wizard-v2.css` ③ `wizard_config.as_drawing` 이면 `dist/drawing-wizard-as.css` ④ `wizard_config.factory` 면 `css/components/foms-factory-chip.css` 다음 `dist/drawing-base-sheet-factory.css` ⑤ `save_send.hotfix_stage` 면 `dist/drawing-base-workbench-fix.css` ⑥ 그리고 `can_set_factory` 면 ④를 안 실었을 때 ④의 두 줄 먼저, 그다음 `dist/drawing-base-hotfix-factory-pick.css` ⑦ `foms-drawing-alert.css` · `foms-urgent-alert.css` 는 그대로. 옛 링크 글자를 보는 시험: `test_drawing_review_memo.py`, `test_drawing_wizard_v2_{paper_ux,right_ux,size,ui}.py`.
 
 ## 일꾼 메모 w11b
 

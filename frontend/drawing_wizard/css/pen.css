@@ -189,6 +189,17 @@
   }
 }
 
+/* 어두운 반투명 막대: 하나 고를 때와 여럿 고를 때. */
+.dws-minitoolbar,
+.dws-aligntoolbar {
+  background: rgba(30, 30, 32, 0.85);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4);
+  animation: dws-pop 140ms ease-out;
+}
 .dws-minitoolbar {
   position: fixed;
   /* z-index 95: 텍스트 편집 오버레이(z90) 위 — 편집 중 프리셋 드롭다운이 오버레이에
@@ -200,13 +211,6 @@
   /* 폭 상한 — 스크립트(frame/chrome.ts placeFloating)가 '보이는 캔버스' 폭으로 다시 건다. 모자라면 두 줄로
      접힌다(눌린 막대에서 '비/율/고/정'처럼 한 글자씩 꺾이지 않게). */
   max-width: calc(100vw - 16px);
-  background: rgba(30, 30, 32, 0.85);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 0.5px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4);
-  animation: dws-pop 140ms ease-out;
 }
 .dws-minitoolbar[hidden] { display: none; }
 .dws-mt-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }

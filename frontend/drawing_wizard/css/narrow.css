@@ -26,24 +26,27 @@
 - 앱바 격자 → 옆으로 미는 한 줄(줄바꿈 없음). 도구는 그림만.
 - 넓은 화면의 모양과 동작은 바꾸지 않는다(좁은 화면에만 더하는 규칙).
 ============================================================================ */
-@media (max-width: 900px) {
-  /* --- 앱바: grid → 가로 스크롤 flex 스트립 --- */
+/* 한 줄에 다 못 담는 폭에서는 앱바를 옆으로 밀어 보는 한 줄로 만든다. 흐림 효과가 남아 있으면 화면에
+   붙박은 메뉴가 앱바 안에 갇혀 세로로 잘리므로 뗀다. */
+@media (max-width: 900px), (min-width: 901px) and (max-width: 1179px), (min-width: 901px) and (max-width: 1279px) and (pointer: coarse) {
   .dws-appbar {
     display: flex;
     flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.98);
+  }
+}
+@media (max-width: 900px) {
+  /* --- 앱바: grid → 가로 스크롤 flex 스트립 --- */
+  .dws-appbar {
     align-items: center;
     gap: 6px;
     height: 50px;
     padding: 0 8px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    /* backdrop-filter 제거: 이게 남아 있으면 fixed 드롭다운 메뉴의 containing block 이
-       앱바가 되어 스크롤 컨테이너(overflow-x)에 세로로 잘린다. 제거하면 메뉴 fixed 가
-       뷰포트 기준으로 탈출해 앱바 아래에 정상 노출된다. 좁은 화면은 글래스 블러 불필요. */
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: rgba(255, 255, 255, 0.98);
   }
   .dws-appbar::-webkit-scrollbar { height: 0; }   /* 스와이프 스크롤 — 스크롤바 숨김 */
 

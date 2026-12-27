@@ -136,16 +136,21 @@
 }
 
 /* ---- 실측 사진 사이드 참조(클릭 삽입) ----------------------------------- */
-.dws-photos {
+/* 왼쪽 목록 아래에 붙는 칸: 사진 · 저장된 도면. */
+.dws-photos,
+.dws-pending {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  max-height: 46%;
   border-top: 1px solid rgba(0, 0, 0, 0.08);
   overflow: hidden;
 }
+.dws-photos {
+  max-height: 46%;
+}
 .dws-products-collapsed .dws-photos { display: none; }
-.dws-photos-head {
+.dws-photos-head,
+.dws-pending-head {
   flex: 0 0 auto;
   display: flex;
   align-items: center;

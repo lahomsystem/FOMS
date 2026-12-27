@@ -151,15 +151,6 @@
 .dws-review-close {
   position: relative;
   flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.05);
-  color: #1d1d1f;
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
 }
 .dws-review-close::before { content: ""; position: absolute; inset: -5px; }   /* 펜슬·손가락 누름 자리 42px */
 .dws-review-close:hover { background: rgba(0, 0, 0, 0.1); }
