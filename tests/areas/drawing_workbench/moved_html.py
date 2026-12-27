@@ -8,8 +8,8 @@ _LINK = r'<link rel="stylesheet" href="[^"]*/(?:css/contexts/drawing/%s|dist/dra
 #: 새 구역으로 옮긴 CSS. 자리는 그대로 두고 이름만 같게 적는다.
 _SHEETS = ("workbench-board-b4|workbench-board-b4", "workbench-remake|workbench-remake", "handover-badge|handover-badge",
            "workbench-fix|workbench-fix", "workbench-request-drawer|workbench-request-drawer")
-#: 옛것은 머리에, 새것은 본문에 싣는 목록의 모양.
-_LIST_STYLE = re.compile(r'<style>\s*/\* 테이블: 컬럼이.*?</style>|<link rel="stylesheet" href="[^"]*/dist/drawing-workbench-dashboard\.css[^"]*">', re.S)
+#: 옛것은 태그 안에 적고, 새것은 파일로 싣는 목록의 모양.
+_LIST_STYLE = re.compile(r'<style>\s*/\* 테이블: 컬럼이.*?</style>|<link rel="stylesheet" href="[^"]*/dist/drawing-workbench-(?:dashboard|after-first-open)\.css[^"]*">', re.S)
 _SCRIPT = re.compile(r'<script[^>]*src="[^"]*/(?:js/(?:drawing|foms)|dist)/(?P<name>[^"?]+)\.js[^"]*"[^>]*></script>')
 #: 여러 스크립트가 한 묶음이 된 것. 묶음의 마지막 것만 남긴다.
 _FOLDED = {"workbench-board-data", "workbench-board-render", "workbench-board-actions", "workbench-request-drawer-as",
