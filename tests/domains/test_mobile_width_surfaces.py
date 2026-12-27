@@ -32,6 +32,7 @@ from foms.services import feature_flags
 from tests.support.measure_paths import patch_target
 from tests.support.v3_shell_cohort import login_cohort_admin as _login_v2_cohort
 from tests.support import board_paths
+from tests.support.asset_urls import in_use
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -185,8 +186,7 @@ def test_dashboard_template_gates_surface_and_leaves_marker(_path, tpl, _markers
 
 def test_marker_partial_emits_inert_marker() -> None:
     text = (ROOT / "templates" / MARKER_PARTIAL).read_text(encoding="utf-8")
-    code = re.sub(r"\{#.*?#\}", "", text, flags=re.S).strip()
-    assert code == f"<template {MARKER_ATTR}></template>"
+    assert in_use(text).strip() == f"<template {MARKER_ATTR}></template>"
 
 
 # --- 3. ETag · 프래그먼트 버전 키 ------------------------------------------------

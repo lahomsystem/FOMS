@@ -26,6 +26,11 @@ MOVED = {
     "js/foms/erp-mine-only.js": "dist/frame-mine-only.js",
     "js/components/foms-mobile-select.js": "dist/frame-mobile-select.js",
     "js/global-nav-runtime.js": "dist/frame-nav.js",
+    "js/foms/a2hs-prompt.js": "dist/frame-add-to-home.js",
+    "js/foms/rum-baseline.js": "dist/frame-speed.js",
+    "js/foms/scroll-stuck-probe.js": "dist/frame-scroll-stuck.js",
+    "js/foms/foms-nav-triage-badge.js": "dist/frame-triage-badge.js",
+    "js/erp-sub-nav-sticky.js": "dist/frame-sub-nav-sticky.js",
     "js/runtime/script.js": "dist/frame-common-form.js",
     "js/runtime/foms-release-watch.js": "dist/frame-release-watch.js",
 }

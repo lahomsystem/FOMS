@@ -8,6 +8,7 @@ from pathlib import Path
 from tests.support.asset_urls import CSS_BUNDLE_DIR, asset_calls, asset_url_call, css_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
+NEW_FRAME_STYLES = ROOT / "templates/frame/head/styles.html"
 
 
 def test_split_shell_templates() -> None:
@@ -54,7 +55,7 @@ def test_token_alias_bridge() -> None:
 
     users = 0
     for path in sorted((ROOT / "templates").rglob("*.html")):
-        if path == CSS_BUNDLE_DIR / "erp-pro.html":
+        if path in (CSS_BUNDLE_DIR / "erp-pro.html", NEW_FRAME_STYLES):
             continue
         source = path.read_text(encoding="utf-8")
         direct = [c for c in asset_calls(source) if c == "css/foundation/erp-pro.css" or c.startswith("css/foundation/erp-pro/")]
@@ -72,6 +73,10 @@ def test_token_alias_bridge() -> None:
             f"{rel}: foms-tokens.css 가 erp-pro.css 바로 앞 stylesheet 가 아니다 — 캐스케이드 순서 변경"
         )
         assert asset_url_call("css/foundation/foms-tokens.css") in links[tok_idx[0]], f"{rel}: foms-tokens.css 를 asset_url 로 싣지 않는다"
+    # 새 공용 틀은 토큰과 erp-pro 를 제 묶음으로 싣는다. 주문 목록 CSS 는 토큰이 든 묶음 뒤에 온다.
+    order = asset_calls(NEW_FRAME_STYLES.read_text(encoding="utf-8"))
+    at = [order.index(name) for name in ("dist/frame-base.css", "css/foundation/erp-pro/08-order-list-page.css", "dist/frame-erp.css")]
+    assert at == sorted(at), "새 공용 틀이 토큰보다 erp-pro 를 먼저 싣는다"
     assert users >= 2, "erp-pro.css 를 싣는 템플릿(layout_head·WAM)을 못 찾았다 — 정규식 확인"
     assert "css/foundation/erp-pro.css" in css_bundle("erp-pro")
 

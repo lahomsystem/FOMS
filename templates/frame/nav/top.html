@@ -217,9 +217,9 @@
         {% endif %}
 
         {# 태블릿 왼쪽 메뉴는 /erp 와 /wdcalculator 화면에만 넣는다. 보이고 숨는 것은 foms-tablet-rail.css 가 정한다.
-           tablet-rail-nav.js 는 본문만 바뀐 뒤에 지금 화면의 칸을 다시 표시한다. #}
+           frame-tablet-rail.js 는 본문만 바뀐 뒤에 지금 화면의 칸을 다시 표시한다. #}
         {% if erp_mobile_v2_enabled and (request.path.startswith('/erp') or request.path.startswith('/wdcalculator')) %}
         {% include 'frame/nav/tablet_rail.html' %}
-        <script src="{{ asset_url('js/foms/tablet-rail-nav.js') }}" defer></script>
+        <script type="module" src="{{ asset_url('dist/frame-tablet-rail.js') }}"></script>
         {% endif %}
 {{ mark('shell_nav') }}

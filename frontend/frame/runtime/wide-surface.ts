@@ -94,18 +94,18 @@ function start(): void {
   wide.addEventListener('change', onWideChange);
   coarse.addEventListener('change', recoverAfterCookie);
   anyCoarse.addEventListener('change', recoverAfterCookie);
-  document.addEventListener('foms:erp-shell-fragment-swapped', () => {
+  document.addEventListener('foms:erp-shell-fragment-swapped', () => { // perf-ok: 아래 표시로 문서마다 한 번만 건다
     awaitingSwap = false;
     recover();
   });
-  window.addEventListener('pageshow', ({ persisted }) => { if (persisted) recover(); });
+  window.addEventListener('pageshow', ({ persisted }) => { if (persisted) recover(); }); // perf-ok: 문서마다 한 번만 건다
   if (document.readyState === 'complete') {
     recover();
     return;
   }
   // 셸 스크립트는 이 파일보다 뒤에 실리므로 다 실린 뒤에 본다.
-  document.addEventListener('DOMContentLoaded', recover);
-  window.addEventListener('load', recover);
+  document.addEventListener('DOMContentLoaded', recover, { once: true });
+  window.addEventListener('load', recover, { once: true });
 }
 
 const page = window as Page;

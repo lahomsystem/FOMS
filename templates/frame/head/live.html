@@ -9,7 +9,7 @@
 <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
 {% endif %}
-<script src="{{ asset_url('js/erp-sub-nav-sticky.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/frame-sub-nav-sticky.js') }}"></script>
 {% set _admin_page = request.endpoint and (request.endpoint == 'admin' or request.endpoint.startswith('admin_')) %}
 {% if not _admin_page and config.get('SOCKETIO_AVAILABLE') %}
 <script id="global-socketio-loader" src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>

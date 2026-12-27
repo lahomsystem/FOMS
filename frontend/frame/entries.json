@@ -18,11 +18,22 @@
     "frame-voice-input": "pieces/voice-input.ts",
     "frame-haptic": "pieces/haptic.ts",
     "frame-kv-copy": "pieces/kv-copy.ts",
-    "frame-mobile-select": "pieces/mobile-select.ts"
+    "frame-mobile-select": "pieces/mobile-select.ts",
+    "frame-speed": "write/speed.ts",
+    "frame-scroll-stuck": "write/scroll-stuck.ts",
+    "frame-add-to-home": "write/add-to-home.ts",
+    "frame-bottom-nav": "nav/bottom-nav.ts",
+    "frame-tablet-rail": "nav/tablet-rail.ts",
+    "frame-triage-badge": "nav/triage-badge.ts",
+    "frame-sub-nav-sticky": "nav/sub-nav-sticky.ts",
+    "frame-lightbox": "pieces/lightbox.ts",
+    "frame-preview-zoom": "pieces/preview-zoom.ts",
+    "frame-preview-open": "pieces/preview-open.ts"
   },
   "screens": {
     "frame-wide-surface": "runtime/wide-surface.ts",
-    "frame-split": "split/main.ts"
+    "frame-split": "split/main.ts",
+    "frame-preview-bridge": "pieces/preview-bridge.ts"
   },
   "styles": {
     "frame-base.css": "styles/base.css",

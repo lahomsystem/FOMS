@@ -15,7 +15,7 @@
 <script type="module" src="{{ asset_url('dist/frame-sync.js') }}"></script>
 <script type="module" src="{{ asset_url('dist/frame-offline-queue.js') }}"></script>
 {% include 'frame/scripts/alerts.html' %}
-<script src="{{ asset_url('js/foms/a2hs-prompt.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/frame-add-to-home.js') }}"></script>
 <script type="module" src="{{ asset_url('dist/frame-mobile-select.js') }}"></script>
 <script src="{{ asset_url('js/foms/fragment-loader.js') }}" defer></script>
 <script type="module" src="{{ asset_url('dist/frame-side-sheet.js') }}"></script>
@@ -26,8 +26,8 @@
 <script src="{{ asset_url('js/orders/order-delete-reason.js') }}" defer></script>
 {% if not area_is_new('measure_form') %}<script src="{{ asset_url('js/foms/tablet-measurement.js') }}" defer></script>{% endif %}
 {% if flag_rum_baseline %}
-<script src="{{ asset_url('js/foms/rum-baseline.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/scroll-stuck-probe.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/frame-speed.js') }}"></script>
+<script type="module" src="{{ asset_url('dist/frame-scroll-stuck.js') }}"></script>
 {% endif %}
 <script type="module" src="{{ asset_url('dist/frame-common-form.js') }}"></script>
 <script src="{{ asset_url('js/runtime/upload-progress.js') }}" defer></script>
@@ -39,7 +39,7 @@
 <script type="module" src="{{ asset_url('dist/frame-release-watch.js') }}" data-foms-release="{{ foms_release_id() }}"></script>
 <script src="{{ asset_url('js/foms/partner-order-filter.js') }}" defer></script>
 <script type="module" src="{{ asset_url('dist/frame-nav.js') }}"></script>
-<script src="{{ asset_url('js/foms/foms-nav-triage-badge.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/frame-triage-badge.js') }}"></script>
 {% if graft_cells_any() %}
 <script src="{{ asset_url('js/foms/graft-cells.js') }}" defer></script>
 {% endif %}
