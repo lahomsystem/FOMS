@@ -208,7 +208,7 @@ describe('파일마다 바꿀 도면', () => {
       await upload(screen, A, B);
       await screen.press(chip(1, 1));
       // 같은 시트의 칸이 하나 더 있고, 그것은 고르지 않았다.
-      document.body.append(need(document, sheetBox('s2')).cloneNode());
+      need(document, '#dw-transfer-pending-cards').append(need(document, sheetBox('s2')).cloneNode());
       tick(sheetBox('s2'));
       tick(sheetBox('s9'));
       screen.replies.push(planned({ sheet_taken: ['k/d2.png', 'k/d3.pdf'] }));

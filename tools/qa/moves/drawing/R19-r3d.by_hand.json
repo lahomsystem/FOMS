@@ -1,0 +1,142 @@
+{
+ "static/js/foms/tablet-drawing-review.js:markReturned": {
+  "why": "맨 앞에 넣는 일을 prepend 로 적었다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::카드에 표시를 남기고 다음 도면으로 간다. %s"
+ },
+ "static/js/foms/tablet-drawing-review.js:button": {
+  "why": "막대의 단추만 만들게 하고 html 조각으로 적었다. 까닭 단추는 barHtml 에 적었다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::%s: 할 수 있는 단추만 보인다"
+ },
+ "static/js/foms/tablet-drawing-review.js:counterText": {
+  "why": "글을 템플릿 글자로 적었다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::확정 대기가 아닌 카드에서는 남은 수만 적는다. 그림이 없는 카드는 세지 않는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:notify": {
+  "why": "막대의 글 자리를 그때그때 찾는다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::토스트를 띄우는 스크립트가 없으면 막대에만 적는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:showPanel": {
+  "why": "막대의 자리를 그때그때 찾는다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::돌려보내는 칸을 열고 닫아도 적은 글은 남는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:openViewer": {
+  "why": "큰 그림 창을 허브에서 찾고, 늘 맞는 차례만 오므로 차례를 다시 다듬지 않는다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::누른 그림부터 띄우고, 판정 막대는 붙이지 않는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:openCard": {
+  "why": "누른 그림에서 카드와 도면을 함께 찾는다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::누르면 첫 도면을 띄우고 주문 줄과 판정 막대를 붙인다. 상세 화면으로는 가지 않는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:goNext": {
+  "why": "창을 닫는 일을 closeViewer 로 나눴다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::뒤의 확정 대기 카드로 넘어가고, 뒤에 없으면 앞에서 찾고, 하나도 없으면 창을 닫고 알린다"
+ },
+ "static/js/foms/tablet-drawing-review.js:MQ": {
+  "why": "이름을 LANDSCAPE_TOUCH 로 바꿨다. 글은 같다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::태블릿이 아니면 링크가 눌리고, 가로로 돌리면 그때부터 뜬다"
+ },
+ "static/js/foms/tablet-drawing-review.js:cohortActive": {
+  "why": "한 줄짜리라 부르는 두 곳에 풀어 적었다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::태블릿이 아니면 링크가 눌리고, 가로로 돌리면 그때부터 뜬다"
+ },
+ "static/js/foms/tablet-drawing-review.js:VIEWER_SELECTOR": {
+  "why": "이름을 MARKER 로 바꿨다. 글은 같다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::그림이 아닌 곳을 누르면 상세 화면으로 가는 링크가 눌린다"
+ },
+ "static/js/foms/tablet-drawing-review.js:STRIP_SELECTOR": {
+  "why": "한 번만 써서 stripOf 에 바로 적었다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::누른 그림부터 띄우고, 판정 막대는 붙이지 않는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:GALLERY_SELECTOR": {
+  "why": "카드 고르기 쪽의 gallery 를 함께 쓴다. 글은 같다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-swap.test.ts::%s 붙지 않는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:CARD_SELECTOR": {
+  "why": "카드 고르기 쪽의 CARD 를 함께 쓴다. 글은 같다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-swap.test.ts::%s 붙지 않는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:galleryFiles": {
+  "why": "이름을 filesOf 로 바꿨다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::도면 글이 %s 이면 띄우지 않고 링크도 막는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:stripFiles": {
+  "why": "이름을 stripOf 로 바꾸고 주소가 있는 그림만 거른 뒤 몇째인지 센다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::주소가 빈 그림을 누르면 첫 그림부터 띄운다"
+ },
+ "static/js/foms/tablet-drawing-review.js:transferredCards": {
+  "why": "이름을 waitingCards 로 바꿨다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::확정 대기가 아닌 카드에서는 남은 수만 적는다. 그림이 없는 카드는 세지 않는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:nextTransferred": {
+  "why": "이름을 nextWaiting 으로 바꾸고 도는 일을 find 로 적었다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::확정 대기가 아닌 카드에서도 뒤의 카드로, 뒤에 없으면 맨 앞의 카드로 간다"
+ },
+ "static/js/foms/tablet-drawing-review.js:EXTRA_SELECTOR": {
+  "why": "한 번만 써서 removeExtras 에 바로 적었다. 막대를 누른 일은 그림을 누른 것이 아니라서 따로 거르지 않아도 지나간다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::다른 카드를 열면 앞의 줄과 막대를 새것으로 바꾼다"
+ },
+ "static/js/foms/tablet-drawing-review.js:REASON_CHIPS": {
+  "why": "이름을 REASONS 로 바꿨다. 글은 같다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::돌려보내는 칸을 열고 닫아도 적은 글은 남는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:els": {
+  "why": "막대 하나만 기억하고 그 안의 자리는 partOf 로 찾는다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::다른 도면을 열었을 때 안 된 까닭은 새 막대에 적힌다"
+ },
+ "static/js/foms/tablet-drawing-review.js:teardown": {
+  "why": "이름을 removeExtras 로 바꿨다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::띄울 그림이 없으면 막대만 떼고 보던 것을 둔다"
+ },
+ "static/js/foms/tablet-drawing-review.js:buildContext": {
+  "why": "이름을 makeOrderLine 으로 바꾸고 글은 html 조각으로 적었다. 값은 글자로만 들어간다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::주문이 바뀐 카드는 알리고, 빈 칸은 건너뛰고, 손님 이름은 글자 그대로 보인다"
+ },
+ "static/js/foms/tablet-drawing-review.js:buildActions": {
+  "why": "할 수 있는 일을 가리는 makeBar 와 글을 만드는 barHtml 로 나눴다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::%s: 할 수 있는 단추만 보인다"
+ },
+ "static/js/foms/tablet-drawing-review.js:setBusy": {
+  "why": "이름을 lockBar 로 바꿨다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::보내는 사이에는 단추가 모두 잠겨 두 번 눌러도 한 번만 보낸다"
+ },
+ "static/js/foms/tablet-drawing-review.js:appendNote": {
+  "why": "이름을 addReason 으로 바꿨다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-open.test.ts::까닭 단추를 누르면 적던 글 뒤에 잇고, 같은 까닭은 한 번만 넣는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:session": {
+  "why": "카드는 막대가 알고 있으므로 도면만 shownFiles 에 둔다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::도면을 넘겨 보다가 돌려보내면 보고 있는 도면을 적는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:currentKey": {
+  "why": "이름을 shownKey 로 바꿨다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::도면을 넘겨 보다가 돌려보내면 보고 있는 도면을 적는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:postJson": {
+  "why": "보내고 답을 가리는 postJudgment 로 바꿨다. 주소 · 머리글 · 본문은 같다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::카드를 빼고 다음 도면으로 간다. %s"
+ },
+ "static/js/foms/tablet-drawing-review.js:errorText": {
+  "why": "이름을 refusalText 로 바꾸고 까닭이 묶음으로 오면 그 안의 글을 꺼낸다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::거절당하면 카드를 두고 막대에 적는다. %s"
+ },
+ "static/js/foms/tablet-drawing-review.js:submitConfirm": {
+  "why": "두 판정이 함께 쓰는 judge 와 confirmCard 로 나눴다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::마지막 도면이면 창을 닫고, 다 봤다고 알린 다음 적었다고 알린다"
+ },
+ "static/js/foms/tablet-drawing-review.js:submitRevision": {
+  "why": "두 판정이 함께 쓰는 judge 와 returnCard 로 나눴다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::보내기를 두 번 눌러도 한 번만 보내고, 마지막 도면이면 창을 닫는다"
+ },
+ "static/js/foms/tablet-drawing-review.js:onAction": {
+  "why": "단추마다 할 일을 ACTS 에 적고 이름을 onPress 로 바꿨다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-judge.test.ts::창이 멈추면 알리고 까닭을 남긴다"
+ },
+ "static/js/foms/tablet-drawing-review.js:HINT_KEY": {
+  "why": "이름을 SEEN_KEY 로 바꿨다. 글은 같다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-swap.test.ts::처음 온 기기에서 카드 모음 바로 앞에 붙고, 닫으면 기억한다"
+ },
+ "static/js/foms/tablet-drawing-review.js:mountLongpressHint": {
+  "why": "이름을 showHint 로 바꾸고 저장소를 읽고 쓰는 일을 나눴다",
+  "test": "tests/frontend/drawing_workbench/tablet-review-swap.test.ts::처음 온 기기에서 카드 모음 바로 앞에 붙고, 닫으면 기억한다"
+ }
+}
