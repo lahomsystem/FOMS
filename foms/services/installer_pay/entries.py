@@ -44,15 +44,7 @@ from foms.services.installer_pay.settings import MONEY_MAX, load_settings_locked
 from foms.services.installer_pay.statements import is_month_closed
 from models import InstallerPayDistance, InstallerPayEntry, Order
 
-__all__ = [
-    "EntryError",
-    "KINDS",
-    "create_entry",
-    "entry_dict",
-    "is_month_closed",
-    "set_manual_distance",
-    "void_entry",
-]
+__all__ = ["EntryError", "KINDS", "create_entry", "entry_dict", "is_month_closed", "set_manual_distance", "void_entry"]
 
 KINDS = ("EXTRA", "OVERRIDE", "DISMISS", "AS_VISIT", "WORKER", "CATEGORY", "ADVANCE")
 WORKERS_MAX = 6
