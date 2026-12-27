@@ -19,6 +19,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _user,
     world,
 )
+from tests.support import order_edit_paths as edit_paths
 from tests.support.partner_portal_paths import recent_partner_schedule_changes, shipment_pending_requests
 
 
@@ -181,7 +182,7 @@ def test_shipment_team_opens_order_screen_in_construction_only_mode(app, world):
     page = shipment.get(f"/edit/{order_id}?open=erp-order")
     assert page.status_code == 200
     body = page.get_data(as_text=True)
-    assert 'data-erp-construction-only="true"' in body and "erp-construction-only.js" in body
+    assert 'data-erp-construction-only="true"' in body and edit_paths.CONSTRUCTION_ONLY_JS in body
     # 폼 POST(옛 편집 저장)는 출고팀이 못 한다
     assert shipment.post(f"/edit/{order_id}", data={"customer_name": "바꿈"}).status_code == 302
     db_session.expire_all()

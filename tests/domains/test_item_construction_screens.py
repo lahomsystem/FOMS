@@ -23,6 +23,7 @@ from flask import render_template
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
+from tests.support import order_edit_paths as edit_paths
 from tests.support.asset_urls import asset_url_call
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
@@ -368,7 +369,7 @@ def test_order_screen_items_carry_done_records_only_for_split(client, monkeypatc
     assert m, "제품 줄 자료가 없다"
     cfg = json.loads(m.group(1).replace("&#34;", '"'))
     assert cfg["order_id"] == split and cfg["can_undo"] is True and cfg["records"][0]["uid"] == UID_A
-    assert "erp-item-construction-done.js" in html
+    assert edit_paths.CONSTRUCTION_DONE_JS in html
     assert '<div id="erp-items"></div>' in client.get(f"/edit/{plain}").get_data(as_text=True)  # 대조군 그대로
     monkeypatch.setenv(FLAG, "0")
     assert "data-item-construction-done" not in client.get(f"/edit/{split}").get_data(as_text=True)

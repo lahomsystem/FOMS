@@ -10,6 +10,7 @@ from models import Order
 from foms.services.common import erp_navigation_contract as enc
 from foms.services.common import erp_shell_http as esh
 from functools import partial
+from tests.support import order_edit_paths as edit_paths
 from tests.support.session_login import login_admin_user
 from tests.support.dashboard_runtime_reset import reset_dashboard_cache_runtime as _reset_dashboard_cache_runtime  # noqa: F401
 
@@ -391,7 +392,7 @@ def test_ept_b5_edit_order_shell_fragment_contract(client, monkeypatch):
     data = response.data
     assert b"<!DOCTYPE" in data[:200] or data.strip().startswith(b"<!")
     assert b"erp-order-config" in data
-    assert b"js/orders/erp-order-shared.js" in data
+    assert edit_paths.SHARED_JS.encode() in data
 
 
 @pytest.mark.parametrize("view_mode", ["critical", "heavy"])

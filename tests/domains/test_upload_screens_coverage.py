@@ -43,6 +43,7 @@ EXEMPT = {
     "frontend/partner_admin/price-list/import.ts": "협력사 단가표 HTML 파일만 받는다(accept .html)",
     "frontend/partner_portal/upload/shrink.ts": "협력사 새 화면의 줄이기 조각 자신이다(부르는 곳은 SHRUNK_NOT_DRIVEN 에 있다)",
     "frontend/shell/bridges/photos.ts": "공용 올리기 스크립트로 넘기는 다리라 줄이기는 그 스크립트가 한다",
+    "frontend/order_edit/estimate/send.ts": "견적서 화면을 갈무리한 PNG 한 장이다(서버도 image/png 만 받는다)",
 }
 
 # 화면째 모는 시험이 없는 화면이 있다. 대신 줄이기를 맡긴 글자를 (파일, 글자 모양)으로 붙든다.
@@ -56,6 +57,34 @@ SHRUNK_NOT_DRIVEN = {
     "frontend/partner_portal/order/forms.ts": ("frontend/partner_portal/order/forms.ts", r"await shrinkForm\(form\)"),
     "frontend/partner_portal/upload/send.ts": ("frontend/partner_portal/upload/send.ts", r"await shrinkFile\(original,"),
 }
+
+# 화면 시험이 vitest 에 있는 새 화면: 파일 → (줄이기를 맡기는 파일, 글자 모양, 그 파일을 모는 vitest 파일, 싣는 글)
+_EDIT, _NEW = "tests/frontend/order_edit/", "tests/frontend/order_new/"
+_BLUEPRINT = ("frontend/order_edit/page/blueprint.ts", r"ask<Shrink>\('compressImageFile'\)\?\.\(file,",
+              _EDIT + "e2h-b.test.ts", "order_edit/page/blueprint'")
+VITEST_DRIVEN = {
+    "frontend/order_detail/panel/drawing-upload.ts": (
+        "frontend/order_detail/panel/drawing-upload.ts", r"await prepare\(files\)",
+        "tests/frontend/order_detail/d3b-drawing.test.ts", "drawing-gateway-upload"),
+    "frontend/order_edit/page/blueprint.ts": _BLUEPRINT,
+    "frontend/order_edit/page/blueprint-send.ts": _BLUEPRINT,  # 부르는 blueprint.ts 가 줄여서 넘긴다
+    "frontend/order_edit/shared/as-receive-upload.ts": (
+        "frontend/order_edit/shared/as-receive-upload.ts", r"await shrink\(file, \{ quality: 0\.8",
+        _EDIT + "e3-5-both.ts", "order_edit/shared/as-receive'"),
+    "frontend/order_edit/shared/attachment-pending.ts": (
+        "frontend/order_edit/shared/attachment-pending.ts", r"ask<UploadScript>\('fomsUploadOrderAttachmentsBatch'\)",
+        _EDIT + "e3-7-both.ts", "order_edit/shared/attachment-upload'"),
+    "frontend/order_new/send/attachments.ts": (
+        "frontend/order_new/send/attachments.ts", r"compress\(raw, \{ quality: 0\.8",
+        _NEW + "n5b-run.ts", "order_new/send/attachments'"),
+}
+SHRUNK_NOT_DRIVEN.update({name: row[:2] for name, row in VITEST_DRIVEN.items()})
+
+
+@pytest.mark.parametrize("name", sorted(VITEST_DRIVEN))
+def test_vitest_driven_screen_keeps_its_test(name: str) -> None:
+    test_file, loads = VITEST_DRIVEN[name][2:]
+    assert loads in (ROOT / test_file).read_text(encoding="utf-8"), f"{name}: 이 파일을 몰던 vitest 시험이 없어졌다 — {test_file}"
 
 
 def _upload_texts():
