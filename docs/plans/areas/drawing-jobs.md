@@ -502,6 +502,22 @@ w9a(그림 종류)가 끝나 가지에 있다. `partHint` · `multiLabelPlan` �
 
 - `frontend/drawing_wizard/el.ts` 의 `el(tag, cls?, text?)` 이 있다. 제 파일에 같은 것이 있으면 이것을 쓴다(모양이 다르면 그대로 둔다).
 
+## 조각 words: 새 서버 코드의 설명글을 쉬운 우리말로
+
+사본: `/tmp/r19-words`. 고치는 것은 **docstring 과 주석뿐**이다. 코드 · 이름 · 사용자에게 보이는 글 · 로그 글 · 기록에 남는 값은 한 글자도 바꾸지 않는다.
+
+볼 파일(모두 `foms/areas/` 아래):
+- `drawing_detail/`: `routes/blueprint.py` · `service/blueprint.py` · `service/blueprint_backfill.py` · `queries/blueprint.py` · `queries/blueprint_backfill.py`
+- `drawing_base/service/`: `order_change_text.py` · `order_change_alert.py` · `order_change_diff.py` · `transfer.py` · `confirm_cleanup.py` · `confirm_drawing_gate.py` · `confirm_partial.py`
+- `drawing_base/queries/order_change_alert.py`
+- `drawing_as/routes/drawing.py` · `drawing_as/service/drawing.py`
+
+고칠 말: 영어로 된 설명, `projection` · `canonical` · `backfill` · `legacy` · `scalar` · `merge` · `debounce` · `materialize` · `outbox` · `소비처` · `무회귀` · `SSOT` · `매니페스트` 처럼 만든 사람만 아는 말. 뜻을 코드에서 읽고 한국 사람이 평소에 쓰는 말로 다시 적는다. 번역 투와 토막 난 말을 쓰지 않는다. 한자 글자와 새로 지어낸 낱말도 쓰지 않는다. 코드 이름은 ``이름`` 으로 그대로 둔다. 이미 쉬운 글은 그대로 둔다. 날짜 · 사람 · 작업 번호를 넣지 않는다.
+
+끝내기 전에:
+1. 고친 파일마다 `ast.parse` 한 뒤 docstring 을 뺀 나무가 `git show HEAD:<파일>` 것과 같은지 짧은 파이썬으로 확인한다.
+2. `ruff check --line-length 120 <고친 파일>` 과 `python tools/qa/clean_area.py drawing_detail drawing_base drawing_as`(인자는 `--help` 로 확인).
+
 ## 일꾼 메모 wwhy
 
 w8 slots 14 + shell 12 담음

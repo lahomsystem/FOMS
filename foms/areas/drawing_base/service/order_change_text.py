@@ -10,7 +10,7 @@ NOTE_MAX_LEN = 200
 
 
 def norm_scalar(value: Any) -> str:
-    """비교용 스칼라 정규화(구조체 금지 — 구조는 format_value_for_display)."""
+    """견주기 좋게 값 하나를 글자로 맞춘다(dict · list 는 ``format_value_for_display`` 가 맡는다)."""
     if value is None:
         return ""
     if isinstance(value, bool):
@@ -53,7 +53,7 @@ def format_spec_rows_display(val: Any) -> str:
 
 
 def norm_scalar_plain(value: Any) -> str:
-    """재귀 없는 스칼라 문자열(format_value_for_display 내부용)."""
+    """값 하나를 글자로 바꾼다. 속으로 더 파고들지 않는다(``format_value_for_display`` 안에서 쓴다)."""
     if value is None:
         return ""
     if isinstance(value, bool):
@@ -122,7 +122,7 @@ def _display_dict(value: Dict[Any, Any]) -> str:
 
 
 def format_value_for_display(val: Any) -> str:
-    """변경 이력 from/to 표기를 정하는 한 곳. JSON 이나 dict · list 를 그대로 보여 주지 않는다."""
+    """변경 전후 값을 어떻게 적을지 정하는 한 곳. JSON 이나 dict · list 를 그대로 보여 주지 않는다."""
     if isinstance(val, str):
         return _display_text(val.strip())
     if isinstance(val, list):
@@ -137,7 +137,7 @@ def format_value_for_display(val: Any) -> str:
 
 
 def humanize_change_display_value(label: Any, path: Any, value: Any) -> str:
-    """변경 from/to 표시값 — 모든 경로에서 JSON 금지."""
+    """변경 전후에 보여 줄 값을 만든다. 어느 길로 오든 JSON 은 보이지 않는다."""
     if value is None:
         return "(없음)"
     text = str(value)
@@ -146,24 +146,24 @@ def humanize_change_display_value(label: Any, path: Any, value: Any) -> str:
     if text == "(없음)":
         return text
     formatted = format_value_for_display(text)
-    # format 후에도 JSON 잔존 시 안전 폴백
+    # 바꾼 뒤에도 JSON 꼴이 남으면 대신 보여 줄 안전한 말을 쓴다.
     stripped = (formatted or "").lstrip()
     if stripped.startswith("{") or stripped.startswith("["):
         return "(구조 변경)"
     return formatted if formatted else text
 
 
-# ERP 폼 미입력 표시값 — 저장 시 placeholder 가 채워지는 자리.
-# '(없음)'·'상담' 에서 첫 값이 들어온 줄은 "수정"이 아니라 최초 입력이라 도면팀이 볼 이유가 없다.
+# ERP 폼에서 아직 안 적은 칸에 저장 때 채워 넣는 값이다.
+# '(없음)' · '상담' 에서 첫 값이 들어온 줄은 "수정"이 아니라 처음 적은 것이라 도면팀이 볼 까닭이 없다.
 _UNSET_DISPLAY_TOKENS = frozenset({"", "-", "--", "(없음)", "없음", "미정", "상담"})
 
-# items.<n> (필드 접미 없음) = 항목 추가/삭제 줄. 품목 수 변화는 최초 입력이어도 도면팀에 남긴다.
+# items.<n> (뒤에 칸 이름이 없음) = 품목을 더하거나 뺀 줄. 품목 수가 바뀌면 처음 적은 것이어도 도면팀에 남긴다.
 ITEM_ROOT_PATH_RE = re.compile(r"^items\.\d+$")
 
-#: 같은 치수를 여러 칸에 나눠 담는 키들. ERP 폼이 스펙 문자열을 ``spec`` 과 ``width`` 양쪽에
+#: 같은 치수를 여러 칸에 나눠 담는 칸 이름들. ERP 폼이 스펙 글을 ``spec`` 과 ``width`` 양쪽에
 #: 넣어서 ``항목1 스펙 2400 → 2450*700*2400`` 과 ``항목1 W(가로) 2400 → 2450*700*2400`` 이
-#: 나란히 뜬다(운영 전수: 남은 43줄 중 5줄). 값이 **완전히 같을 때만** 한 줄로
-#: 접는다 — 가로만 바뀐 저장(``스펙 …x570x2300`` / ``W 4450``)은 둘 다 봐야 한다.
+#: 나란히 뜬다. 값이 **완전히 같을 때만** 한 줄로
+#: 접는다. 가로만 바뀐 저장(``스펙 …x570x2300`` / ``W 4450``)은 둘 다 봐야 한다.
 _DIMENSION_KEYS = (
     "spec", "spec_rows", "spec_width", "spec_depth", "spec_height",
     "width", "depth", "height", "w", "d", "h",
@@ -172,23 +172,23 @@ _DIMENSION_PATH_RE = re.compile(r"^items\.\d+\.(" + "|".join(_DIMENSION_KEYS) + 
 
 
 def _dimension_item_key(path: str) -> Optional[str]:
-    """치수 계열 경로면 ``items.<idx>`` 를, 아니면 ``None`` 을 낸다(중복 판정 단위)."""
+    """치수에 딸린 경로면 ``items.<idx>`` 를, 아니면 ``None`` 을 돌려준다(겹침을 보는 묶음)."""
     if not _DIMENSION_PATH_RE.match(path or ""):
         return None
     return path.rsplit(".", 1)[0]
 
 
 def dedupe_dimension_rows(rows: Sequence[Dict[str, str]]) -> List[Dict[str, str]]:
-    """같은 품목에서 치수 계열 줄이 **완전히 같은 값**을 말하면 한 줄만 남긴다.
+    """같은 품목의 치수 줄들이 **완전히 같은 값**이면 한 줄만 남긴다.
 
-    ``spec`` 이 먼저 오도록 정렬된 목록을 전제한다(살아남는 줄 = ``항목N 스펙``).
-    값이 다르면 둘 다 남긴다 — 가로만 바뀐 변경을 감추면 안 된다.
+    ``spec`` 이 먼저 오게 늘어선 목록이라고 본다(남는 줄은 ``항목N 스펙``).
+    값이 다르면 둘 다 남긴다. 가로만 바뀐 것을 감추면 안 된다.
 
     Args:
         rows: 변경 줄 목록.
 
     Returns:
-        중복이 걷힌 새 목록.
+        겹친 줄을 걷어 낸 새 목록.
     """
     seen: set = set()
     deduped: List[Dict[str, str]] = []
@@ -204,30 +204,29 @@ def dedupe_dimension_rows(rows: Sequence[Dict[str, str]]) -> List[Dict[str, str]
 
 
 def is_unset_display_value(value: Any) -> bool:
-    """표시값이 "값 없음"(빈칸·(없음)·폼 placeholder '상담' 등)인지 판정한다.
+    """보여 줄 값이 "값 없음"(빈칸 · (없음) · 폼이 채우는 '상담' 등)인지 가린다.
 
     Args:
-        value: 사람 표기로 옮긴 뒤의 from/to 값.
+        value: 사람이 읽는 꼴로 바꾼 전이나 후의 값.
 
     Returns:
-        미입력과 같은 뜻이면 ``True``.
+        안 적은 것과 같은 뜻이면 ``True``.
     """
     return str(value or "").strip() in _UNSET_DISPLAY_TOKENS
 
 
 def is_first_fill_change(path: Any, from_value: Any) -> bool:
-    """"최초 입력" 줄(빈값·placeholder → 첫 값)인지 판정한다.
+    """처음 적은 줄(빈값 · '상담' 같은 자리 채움에서 첫 값)인지 가린다.
 
-    도면팀 피드는 *최초 입력 이후 바뀐 값*만 보여야 한다. 접수 직후 저장 한 번이면
-    빈칸·'상담' 이 실제 값으로 전부 채워져 진짜 수정 한 줄이 소음 열몇 줄에 묻힌다
-    (운영 실측: 17줄 중 진짜 수정 2줄).
+    도면팀 목록에는 *처음 적은 뒤에 바뀐 값*만 보여야 한다. 접수하고 바로 한 번 저장하면
+    빈칸 · '상담' 이 모두 실제 값으로 채워져, 진짜 고친 한 줄이 쓸데없는 열몇 줄에 묻힌다.
 
     Args:
-        path: 변경 경로(``items.2`` 같은 항목 추가/삭제 줄은 제외 대상이 아니다).
-        from_value: 사람 표기 이전값.
+        path: 변경 경로(``items.2`` 같은 품목을 더하거나 뺀 줄은 여기서 숨기지 않는다).
+        from_value: 사람이 읽는 꼴의 이전 값.
 
     Returns:
-        최초 입력이라 숨겨야 하면 ``True``.
+        처음 적은 것이라 숨겨야 하면 ``True``.
     """
     if ITEM_ROOT_PATH_RE.match(str(path or "").strip()):
         return False
@@ -239,14 +238,14 @@ def humanize_order_change_changes(
     *,
     keep_item_add_rows: bool = True,
 ) -> List[Dict[str, str]]:
-    """history.changes 표시용 복사본(원본 JSON from/to 를 사람 표기로).
+    """``history.changes`` 를 화면에 보여 줄 사본으로 만든다(전후의 JSON 을 사람이 읽는 꼴로 바꾼다).
 
     Args:
-        changes: history.changes 원본.
-        keep_item_add_rows: ``False`` 면 ``항목N 추가``(빈값→첫 품목) 줄도 최초 입력으로 보고
-            걷어낸다. 도면 착수 **전** 저장에 쓴다 — 그 시점 품목 추가는 접수 내용을 채운
-            것이지 도면을 틀어지게 한 변경이 아니다. 품목 **삭제**는 from 에 값이 있어
-            이 옵션과 무관하게 남는다.
+        changes: ``history.changes`` 원본.
+        keep_item_add_rows: ``False`` 면 ``항목N 추가``(빈값에서 첫 품목) 줄도 처음 적은 것으로 보고
+            걷어 낸다. 도면을 시작하기 **전** 저장에 쓴다. 그때 품목을 더하는 것은 접수 내용을 채우는
+            것이지 도면을 틀어지게 하는 변경이 아니다. 품목을 **뺀** 줄은 이전 값이 있으므로
+            이 선택과 상관없이 남는다.
     """
     out: List[Dict[str, str]] = []
     for raw in changes or []:
@@ -262,7 +261,7 @@ def humanize_order_change_changes(
                 raw.get("label"), raw.get("path"), raw.get("to")
             ),
         }
-        # 읽기 시점 교정 — 이미 쌓인 과거 이력의 최초 입력 줄도 함께 걷어낸다.
+        # 읽을 때 바로잡는다. 이미 쌓인 옛 이력의 처음 적은 줄도 함께 걷어 낸다.
         if is_first_fill_change(row["path"], row["from"]):
             continue
         if (
@@ -270,16 +269,16 @@ def humanize_order_change_changes(
             and ITEM_ROOT_PATH_RE.match(row["path"])
             and is_unset_display_value(row["from"])
         ):
-            continue  # 도면 착수 전 품목 추가 = 접수 내용 채우기
-        # 옛 결제 자리표시 줄(`결제/금액 이전→변경됨`)은 정보가 0이다 — 과거 이력에서도 뺀다.
+            continue  # 도면 시작 전에 품목을 더한 것은 접수 내용을 채운 것이다
+        # 옛 결제 자리 채움 줄(`결제/금액 이전→변경됨`)은 알려 주는 것이 없으므로 옛 이력에서도 뺀다.
         if row["path"] == "payment" and row["to"] == "변경됨":
             continue
         out.append(row)
-    # 같은 치수를 여러 칸에 담아 생긴 중복은 과거 이력에서도 한 줄로 접는다.
+    # 같은 치수를 여러 칸에 담아 생긴 겹친 줄은 옛 이력에서도 한 줄로 접는다.
     return dedupe_dimension_rows(out)
 
 
-# forward ref: ITEM_FIELD_LABELS used above — defined immediately below
+# ITEM_FIELD_LABELS 는 위에서 먼저 쓰지만 바로 아래에서 정한다
 ITEM_FIELD_LABELS: Dict[str, str] = {
     "product_name": "제품명",
     "width": "W(가로)",
@@ -306,7 +305,7 @@ ITEM_FIELD_LABELS: Dict[str, str] = {
 
 
 def party_name(sd: dict, *keys: str) -> str:
-    """parties 중첩에서 name 추출. keys 예: ('manager',) 또는 ('customer',)."""
+    """``parties`` 안에서 이름을 꺼낸다. ``keys`` 예: ``('manager',)`` 나 ``('customer',)``."""
     parties = (sd or {}).get("parties") if isinstance((sd or {}).get("parties"), dict) else {}
     cur: Any = parties
     for key in keys:
@@ -319,14 +318,14 @@ def party_name(sd: dict, *keys: str) -> str:
 
 
 def party_phone(sd: dict, key: str) -> str:
-    """parties.<key>.phone."""
+    """``parties.<key>.phone`` 을 꺼낸다."""
     parties = (sd or {}).get("parties") if isinstance((sd or {}).get("parties"), dict) else {}
     node = parties.get(key) if isinstance(parties.get(key), dict) else {}
     return norm_scalar(node.get("phone"))
 
 
 def shipment_workers(sd: dict) -> str:
-    """시공 담당자 (shipment.construction_workers 또는 parties)."""
+    """시공 담당자(``shipment.construction_workers`` 나 ``parties``)를 꺼낸다."""
     shipment = (sd or {}).get("shipment") if isinstance((sd or {}).get("shipment"), dict) else {}
     val = shipment.get("construction_workers")
     if isinstance(val, list):
@@ -337,7 +336,7 @@ def shipment_workers(sd: dict) -> str:
 
 
 def flags_fingerprint(sd: dict) -> str:
-    """flags 전체(특이사항 텍스트 포함) 비교용."""
+    """``flags`` 전체(특이사항 글 포함)를 견주기 위한 값."""
     flags = (sd or {}).get("flags")
     if not isinstance(flags, dict):
         return ""
@@ -345,7 +344,7 @@ def flags_fingerprint(sd: dict) -> str:
 
 
 def notes_object_fingerprint(sd: dict) -> str:
-    """notes 객체(연락처/주소/실측 비고) 비교용."""
+    """``notes`` 묶음(연락처 · 주소 · 실측 비고)을 견주기 위한 값."""
     notes = (sd or {}).get("notes")
     if isinstance(notes, dict):
         return json.dumps(notes, ensure_ascii=False, sort_keys=True, default=str)
@@ -357,13 +356,13 @@ def change_parts(
     *,
     keep_item_add_rows: bool = True,
 ) -> List[str]:
-    """변경 항목별 ``라벨 before→after`` 조각 목록 (요약과 전문이 함께 쓰는 조립 자리).
+    """바뀐 것마다 ``이름표 전→후`` 조각을 만든다(요약과 전문이 함께 쓰는 곳).
 
     Args:
-        changes: history.changes 원본(또는 이미 humanize 된 사본).
+        changes: ``history.changes`` 원본(이미 읽기 좋게 바꾼 사본도 된다).
 
     Returns:
-        절단·조인 전 조각 문자열 리스트.
+        자르거나 잇기 전의 글 조각 목록.
     """
     parts: List[str] = []
     for ch in humanize_order_change_changes(changes, keep_item_add_rows=keep_item_add_rows):
@@ -379,13 +378,13 @@ def join_changes_text(
     *,
     keep_item_add_rows: bool = True,
 ) -> str:
-    """절단 없는 변경 전문 (목록 tooltip 등). summarize_changes 와 동일 포맷.
+    """자르지 않은 변경 전문(목록의 말풍선 도움말 등). ``summarize_changes`` 와 같은 꼴이다.
 
     Args:
-        changes: history.changes 원본.
+        changes: ``history.changes`` 원본.
 
     Returns:
-        ``라벨 before→after`` 를 ``  ·  `` 로 이은 전체 문자열 (비면 빈 문자열).
+        ``이름표 전→후`` 를 ``  ·  `` 로 이은 글 전체(없으면 빈 글자).
     """
     return " · ".join(change_parts(changes, keep_item_add_rows=keep_item_add_rows))
 
@@ -396,7 +395,7 @@ def summarize_changes(
     max_len: int = NOTE_MAX_LEN,
     keep_item_add_rows: bool = True,
 ) -> str:
-    """타임라인/알림용 한글 요약 (항상 before→after, JSON 금지)."""
+    """타임라인과 알림에 쓸 한글 요약(늘 전→후로 적고 JSON 은 넣지 않는다)."""
     if not changes:
         return ""
     parts = change_parts(changes, keep_item_add_rows=keep_item_add_rows)

@@ -20,7 +20,7 @@ def find_mergeable_notification(
     actor_user_id: Optional[int],
     now: _dt.datetime,
 ) -> Optional[Notification]:
-    """동일 order·actor·60초 내 최근 ERP_ORDER_CHANGED 알림."""
+    """같은 주문을 같은 사람이 고쳐 최근 60초 안에 만든 ``ERP_ORDER_CHANGED`` 알림을 찾는다."""
     q = (
         db.query(Notification)
         .filter(

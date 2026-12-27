@@ -28,7 +28,7 @@ __all__ = [
     "preserve_item_cancel_state",
 ]
 
-#: 취소 사유 — 고객 변심 · 기타(메모 필수). .
+#: 취소 사유. 고객 변심 · 기타(메모를 꼭 적는다).
 CANCEL_REASONS = ("customer_change", "other")
 CANCEL_NOTE_MAX = 200
 CANCEL_SOURCE_DRAWING_CONFIRM = "drawing_confirm"
@@ -38,7 +38,7 @@ EXCLUDE_REASON_NOT_SELECTED = "not_selected"
 
 
 class PartialConfirmError(ValueError):
-    """부분 확정 입력이 계약을 어겼다. ``code`` 는 API 응답 코드, 메시지는 사용자 문구."""
+    """제품별 확정에 넣은 값이 규칙에 어긋났다. ``code`` 는 API 응답 코드, 메시지는 사용자에게 보일 글이다."""
 
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -47,7 +47,7 @@ class PartialConfirmError(ValueError):
 
 @dataclass
 class PartialConfirmPlan:
-    """검증을 통과한 부분 확정 계획."""
+    """확인을 통과한 제품별 확정 계획."""
 
     final_keys: list[str]
     excluded: list[dict[str, Any]] = field(default_factory=list)
@@ -64,7 +64,7 @@ def is_item_cancelled(item: Any) -> bool:
 
 
 def drop_cancelled(items: Any) -> list[Any]:
-    """품목 목록에서 취소 품목만 뺀다(순서·나머지 항목 그대로). 목록이 아니면 빈 목록."""
+    """품목 목록에서 취소한 품목만 뺀다(차례와 나머지는 그대로). 목록이 아니면 빈 목록."""
     if isinstance(items, dict):
         items = [items]
     if not isinstance(items, list):
@@ -73,9 +73,9 @@ def drop_cancelled(items: Any) -> list[Any]:
 
 
 def active_items(structured_data: Any) -> list[dict[str, Any]]:
-    """취소되지 않은 품목 목록(생산·출고·일정·안내 대상). 형식이 아니면 빈 목록.
+    """취소하지 않은 품목 목록(생산 · 출고 · 일정 · 안내 대상). 꼴이 틀리면 빈 목록.
 
-    ``items`` 가 비면 옛 별칭(``products``·``product_items``)을 본다 — 생산 표시와 같은 규칙.
+    ``items`` 가 비면 옛 다른 이름(``products`` · ``product_items``)을 본다. 생산 표시와 같은 규칙이다.
     """
     sd = structured_data if isinstance(structured_data, dict) else {}
     items = sd.get("items") or sd.get("products") or sd.get("product_items") or []
@@ -86,14 +86,14 @@ def file_key(entry: Any) -> str:
     return str(entry.get("key") or "").strip() if isinstance(entry, dict) else ""
 
 
-#: uid 가 아직 없는 옛 품목을 가리키는 임시 참조 접두사(``idx:<배열 위치>``). uid 는 ERP 폼
-#: 저장 때만 발급돼, 마법사로 만든 주문·진행 중 주문의 품목엔 없다.
-#: 취소를 적용하는 순간 그 품목에 uid 를 새로 발급한다.
+#: ``uid`` 가 아직 없는 옛 품목을 임시로 가리키는 앞머리(``idx:<배열 위치>``). ``uid`` 는 ERP 폼을
+#: 저장할 때만 붙어서, 마법사로 만든 주문이나 진행 중이던 주문의 품목에는 없다.
+#: 취소를 적용할 때 그 품목에 ``uid`` 를 새로 매긴다.
 _IDX_PREFIX = "idx:"
 
 
 def item_ref(items: list[Any], index: int) -> str:
-    """품목 참조 — uid 가 있으면 uid, 없으면 ``idx:<위치>``."""
+    """품목을 가리키는 값. ``uid`` 가 있으면 ``uid``, 없으면 ``idx:<위치>``."""
     item = items[index] if 0 <= index < len(items) else None
     return item_uid_of(item) or f"{_IDX_PREFIX}{index}"
 
@@ -111,11 +111,11 @@ def _explicit_item_uids(entry: dict[str, Any]) -> list[str]:
 
 
 def _wizard_sheet_item_uid(sd: dict[str, Any], sheet_id: Any) -> str | None:
-    """마법사 시트(``drawing_wizard.sheets[].id``)의 ``product_index`` → 그 품목 uid.
+    """마법사 시트(``drawing_wizard.sheets[].id``)의 ``product_index`` 에서 그 품목의 ``uid`` 를 찾는다.
 
-    마법사는 제품 칸에서 시트를 만들 때 ``product_index`` 를 시트에 저장한다(wizard.js
-    ``currentSheet().product_index``). 품목이 그 뒤 재배열되면 어긋날 수 있어, 인덱스가
-    범위 밖이거나 uid 가 없으면 연결하지 않는다(모름 = 자동 제외 안 함 — 안전한 쪽).
+    마법사는 제품 칸에서 시트를 만들 때 ``product_index`` 를 시트에 저장한다(wizard.js 의
+    ``currentSheet().product_index``). 그 뒤 품목 차례가 바뀌면 어긋날 수 있어, 번호가 범위 밖이거나
+    ``uid`` 가 없으면 잇지 않는다(모르면 저절로 빼지 않는 것이 안전하다).
     """
     sid = str(sheet_id or "").strip()
     wizard = sd.get("drawing_wizard") if isinstance(sd.get("drawing_wizard"), dict) else {}
@@ -133,7 +133,7 @@ def _wizard_sheet_item_uid(sd: dict[str, Any], sheet_id: Any) -> str | None:
 
 
 def file_item_uids(sd: dict[str, Any], entry: dict[str, Any]) -> list[str]:
-    """도면 항목이 묶인 품목 uid 목록 — 명시값(``item_uids``) 우선, 없으면 마법사 시트에서 유도."""
+    """도면 항목에 묶인 품목 ``uid`` 목록. 적어 둔 값(``item_uids``)이 먼저고, 없으면 마법사 시트에서 찾는다."""
     explicit = _explicit_item_uids(entry)
     if explicit:
         return explicit
@@ -224,18 +224,18 @@ def plan_partial_confirm(
     final_drawing_keys: Any,
     cancel_items: Any,
 ) -> PartialConfirmPlan | None:
-    """부분 확정 입력을 검증해 계획을 만든다. 아무것도 바꾸지 않는다.
+    """제품별 확정에 넣은 값을 확인하고 계획을 만든다. 아무것도 바꾸지 않는다.
 
     Args:
         structured_data: 주문 ``structured_data``(읽기만).
-        final_drawing_keys: 최종 생산 도면 key 목록. ``None`` 이면 전체 도면.
-        cancel_items: ``[{uid, reason, note?}]``. ``None``/빈 목록이면 취소 없음.
+        final_drawing_keys: 최종 생산 도면 key 목록. ``None`` 이면 도면 모두.
+        cancel_items: ``[{uid, reason, note?}]``. ``None`` 이나 빈 목록이면 취소 없음.
 
     Returns:
-        두 입력이 모두 비어 있으면 ``None``(기존 확정과 똑같이 동작). 아니면 계획.
+        두 값이 모두 비었으면 ``None``(원래 확정과 똑같이 움직인다). 아니면 계획.
 
     Raises:
-        PartialConfirmError: 계약 위반(사용자 문구 포함).
+        PartialConfirmError: 규칙에 어긋남(사용자에게 보일 글이 담긴다).
     """
     cancels = _parse_cancel_items(cancel_items)
     if final_drawing_keys is None and not cancels:
@@ -296,7 +296,7 @@ def apply_partial_confirm(
     at_iso: str,
     source: str = CANCEL_SOURCE_DRAWING_CONFIRM,
 ) -> dict[str, Any]:
-    """계획을 ``structured_data`` 에 제자리 적용한다(부르는 쪽이 deepcopy 한 dict).
+    """계획을 ``structured_data`` 에 그 자리에서 적용한다(부르는 쪽이 깊은 복사한 dict).
 
     Returns:
         확정 이력 항목에 붙일 요약 ``{final_drawing_keys, excluded_drawings,
@@ -327,12 +327,12 @@ def apply_partial_confirm(
 
 
 def preserve_item_cancel_state(old_sd: Any, new_sd: Any) -> int:
-    """폼 저장이 지운 서버 소유 취소 상태를 되살린다(제자리).
+    """폼 저장 때 지워진, 서버만 쓰는 취소 상태를 되살린다(그 자리에서).
 
-    ERP 폼은 품목·``flags`` 를 통째로 보내므로 ``items[].cancel`` 과
-    ``flags.estimate_needs_update`` 를 모른다. ``ensure_item_uids`` **뒤에** 불러 uid 로
-    짝짓는다 — 위치로 짝지으면 품목 하나 끼울 때 취소 표시가 옆 품목으로 옮겨 간다.
-    클라이언트가 보낸 ``cancel`` 은 믿지 않는다(취소는 전용 API 만 쓴다).
+    ERP 폼은 품목과 ``flags`` 를 통째로 보내므로 ``items[].cancel`` 과
+    ``flags.estimate_needs_update`` 를 모른다. ``ensure_item_uids`` **뒤에** 불러 ``uid`` 로
+    짝을 맞춘다. 위치로 맞추면 품목 하나를 끼울 때 취소 표시가 옆 품목으로 옮겨 간다.
+    화면이 보낸 ``cancel`` 은 믿지 않는다(취소는 전용 API 만 쓴다).
 
     Returns:
         되살린 품목 취소 수.
@@ -367,7 +367,7 @@ def preserve_item_cancel_state(old_sd: Any, new_sd: Any) -> int:
 
 
 def cancel_event_payload(plan: PartialConfirmPlan, summary: dict[str, Any]) -> dict[str, Any]:
-    """``ITEM_CANCELLED_AT_CONFIRM`` OrderEvent payload."""
+    """``ITEM_CANCELLED_AT_CONFIRM`` 주문 이력에 담을 내용."""
     return {
         "domain": "SALES_DOMAIN",
         "cancels": [dict(c) for c in plan.cancels],
@@ -383,14 +383,14 @@ EXCLUDE_REASON_ITEM_CANCELLED_AFTER = "item_cancelled_after_confirm"
 def plan_after_confirm_cancel(
     structured_data: dict[str, Any], uid: str, reason: Any, note: Any, exclude_drawing_keys: Any = None,
 ) -> PartialConfirmPlan:
-    """확정 뒤 품목 하나 취소 계획. 그 품목에만 묶인 최종 도면은 제외 대상.
+    """확정한 뒤 품목 하나를 취소하는 계획. 그 품목에만 묶인 최종 도면은 뺄 대상이 된다.
 
-    ``exclude_drawing_keys`` 로 같이 뺄 최종 도면을 직접 고른다 — 직접 올린 도면은 품목 연결이
-    없어 자동으로 안 빠지기 때문이다(예: 화장대를 취소해도 화장대 도면이
-    공장 도면에 남았다). ``None`` 이면 연결된 도면만 자동 제외.
+    ``exclude_drawing_keys`` 로 함께 뺄 최종 도면을 직접 고른다. 직접 올린 도면은 품목 연결이 없어
+    저절로 빠지지 않기 때문이다(예: 화장대를 취소해도 화장대 도면이 공장 도면에 남았다).
+    ``None`` 이면 연결된 도면만 저절로 뺀다.
 
     Raises:
-        PartialConfirmError: 확정 전·없는 품목·이미 취소·생산 품목 0개·도면 0장·사유 오류.
+        PartialConfirmError: 확정 전, 없는 품목, 이미 취소함, 생산할 품목 0개, 도면 0장, 사유 오류.
     """
     sd = structured_data if isinstance(structured_data, dict) else {}
     if sd.get("drawing_status") != "CONFIRMED":

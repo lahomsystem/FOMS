@@ -40,12 +40,12 @@ HISTORY_ACTION = "ERP_ORDER_CHANGED"
 
 
 def _now_str() -> str:
-    """타임라인 at 필드용 naive UTC 시각 문자열(프로젝트 naive=UTC 규약)."""
+    """타임라인 ``at`` 칸에 쓰는, 시간대 표시 없는 UTC 시각 글자(프로젝트는 시간대 없는 값을 UTC 로 본다)."""
     return now_utc_naive().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def _parse_history_at(raw: Any) -> Optional[_dt.datetime]:
-    """history.at 파싱. 실패 시 None."""
+    """``history.at`` 을 시각으로 읽는다. 못 읽으면 None."""
     text = str(raw or "").strip()
     if not text:
         return None
@@ -62,7 +62,7 @@ def _parse_history_at(raw: Any) -> Optional[_dt.datetime]:
 
 
 def should_alert_drawing_team(order: Order, sd: dict) -> bool:
-    """도면팀 알림 게이트. 미충족이면 history/Notification/목록 배지 전부 생략."""
+    """도면팀에 알릴 때인지 본다. 아니면 이력 · 알림 · 목록 표시를 모두 만들지 않는다."""
     if drawing_status(sd) in ACTIVE_DRAWING_STATUSES:
         return True
     try:
@@ -103,7 +103,7 @@ def _changed_field_words(changes: Sequence[Dict[str, str]]) -> List[str]:
         elif path == "spec_rows":
             found.add("치수")
         elif ITEM_ROOT_PATH_RE.match(path):
-            found.add("품목")  # 항목 추가 · 삭제
+            found.add("품목")  # 품목 더하기 · 빼기
         else:
             word = _FIELD_WORD_BY_KEY.get(path.rsplit(".", 1)[-1]) if path.startswith("items.") else None
             if word:
@@ -121,7 +121,7 @@ def _alert_facts(changes: Sequence[Dict[str, str]]) -> Optional[dict]:
 
 
 def is_order_change_pending(sd: dict) -> bool:
-    """목록/상세 배지용 pending 플래그."""
+    """목록과 상세의 표시에 쓰는, 아직 확인하지 않았는지 여부."""
     drawing = (sd or {}).get("drawing") if isinstance((sd or {}).get("drawing"), dict) else {}
     if bool(drawing.get("order_change_pending")):
         return True
@@ -132,20 +132,20 @@ def is_order_change_pending(sd: dict) -> bool:
         if entry.get("action") != HISTORY_ACTION:
             continue
         if bool(entry.get("acked")):
-            # 확인은 미확인 항목을 한꺼번에 닫는다(ack_drawing_order_change) — 여기서 끝.
+            # 확인하면 남은 항목이 한꺼번에 닫히므로(``ack_drawing_order_change``) 여기서 끝낸다.
             return False
         changes = entry.get("changes")
         if not isinstance(changes, list) or not changes:
-            # changes 를 안 담던 옛 항목은 판정 근거가 없다 — 종전대로 pending.
+            # ``changes`` 를 담지 않던 옛 항목은 가릴 근거가 없으므로 예전처럼 미확인으로 본다.
             return True
         if drawing_impacting_changes(changes):
             return True
-        # 도면과 무관한 변경(결제·시공일 등)은 배지 근거가 아니다 — 앞 항목을 더 본다.
+        # 도면과 상관없는 변경(결제 · 시공일 등)은 표시할 까닭이 아니므로 앞 항목을 더 본다.
     return False
 
 
 def _set_pending_flag(sd: dict, pending: bool) -> None:
-    """structured_data.drawing.order_change_pending 설정."""
+    """``structured_data.drawing.order_change_pending`` 을 정한다."""
     drawing = sd.get("drawing")
     if not isinstance(drawing, dict):
         drawing = {}
@@ -157,7 +157,7 @@ def _merge_change_lists(
     existing: Sequence[Dict[str, str]],
     incoming: Sequence[Dict[str, str]],
 ) -> List[Dict[str, str]]:
-    """path 기준 최신 to로 merge (from은 최초 유지)."""
+    """같은 ``path`` 끼리 합친다. 이후 값은 새것으로 바꾸고 이전 값은 처음 것을 둔다."""
     by_path: Dict[str, Dict[str, str]] = {}
     for ch in list(existing) + list(incoming):
         if not isinstance(ch, dict):
@@ -183,7 +183,7 @@ def _find_mergeable_history(
     actor_user_id: Optional[int],
     now: _dt.datetime,
 ) -> Optional[int]:
-    """60초 debounce merge 대상 history 인덱스. 없으면 None."""
+    """60초 안이라 이번 변경을 합쳐 적을 이력 줄의 자리를 돌려준다. 없으면 None."""
     if not history:
         return None
     idx = len(history) - 1
@@ -218,7 +218,7 @@ def _record_change(
     Returns:
         (적은 이력 한 줄, 앞 줄에 합쳤는지).
     """
-    # Form PUT may send a stale drawing_transfer_history snapshot — always base on DB old_sd.
+    # 폼 저장은 낡은 ``drawing_transfer_history`` 를 보낼 수 있으므로 늘 DB 의 ``old_sd`` 를 바탕으로 한다.
     history = list(copy.deepcopy((old_sd or {}).get("drawing_transfer_history") or []))
     merge_idx = _find_mergeable_history(history, actor_user_id=actor_user_id, now=now)
     merged = merge_idx is not None
@@ -251,14 +251,14 @@ def apply_drawing_order_change_alert(
     old_is_regional: Any = None, new_is_regional: Any = None,
     old_construction_type: Any = None, new_construction_type: Any = None,
 ) -> Tuple[Optional[Notification], bool]:
-    """diff·게이트 후 history/pending/Notification 반영.
+    """바뀐 것을 가려 보고, 알릴 것이면 이력 · 미확인 표시 · 알림을 남긴다.
 
-    ``new_sd`` 를 in-place 수정한다. 부르는 쪽이 commit 후
-    ``finalize_drawing_order_change_alert`` 를 호출해야 한다.
+    ``new_sd`` 를 그 자리에서 고친다. 부르는 쪽은 커밋한 뒤
+    ``finalize_drawing_order_change_alert`` 를 불러야 한다.
 
     Returns:
-        (notification_or_None, created_new_bool)
-        created_new_bool=False 이면 debounce merge(푸시 재발송 생략 권장).
+        ``(notification_or_None, created_new_bool)``.
+        ``created_new_bool=False`` 면 앞 알림에 합친 것이라 폰 알림은 다시 보내지 않는 것이 좋다.
     """
     if not isinstance(new_sd, dict):
         return None, False
@@ -274,10 +274,10 @@ def apply_drawing_order_change_alert(
     now = now_utc_naive()
     entry, merged = _record_change(
         old_sd, new_sd, changes, actor_user_id=actor_user_id, actor_name=actor_name, now=now)
-    # 합쳤으면 누적분으로 판정한다 — 앞선 변경에 도면 항목이 있었으면 배지·알림을 유지한다.
+    # 합쳤으면 쌓인 것 전체로 가린다. 앞선 변경에 도면 항목이 있었으면 표시와 알림을 그대로 둔다.
     if not drawing_impacting_changes(entry["changes"]):
-        # 도면과 무관한 변경 — 작업실 타임라인에만 남기고 알림·배지는 만들지 않는다.
-        # 기존 플래그는 건드리지 않는다(앞선 미확인 도면 변경이 지워지면 안 된다).
+        # 도면과 상관없는 변경은 작업실 타임라인에만 남기고 알림과 표시는 만들지 않는다.
+        # 이미 켜진 표시는 건드리지 않는다(앞선 미확인 도면 변경이 지워지면 안 된다).
         return None, False
     _set_pending_flag(new_sd, True)
 
@@ -319,10 +319,10 @@ def finalize_drawing_order_change_alert(
     *,
     created_new: bool,
 ) -> None:
-    """commit 이후 push enqueue + realtime emit.
+    """커밋한 뒤 폰 알림을 보낼 줄에 세우고 화면에 바로 알린다.
 
-    debounce merge(created_new=False)는 OS push만 생략하고, 배지 invalidate +
-    realtime은 유지해 인박스가 즉시 갱신되게 한다.
+    앞 알림에 합친 경우(``created_new=False``)에는 폰 알림만 빼고, 알림 수를 다시 읽게 하는 것과
+    실시간 신호는 그대로 보내 알림함이 바로 새로워지게 한다.
     """
     if notification is None:
         return
@@ -350,10 +350,10 @@ def finalize_drawing_order_change_alert(
 
 
 def order_change_ack_needed(sd: object) -> bool:
-    """확인(ack)하면 바뀌는 것이 있는가 — pending 플래그가 켜졌거나 미확인 변경 이력이 있다.
+    """확인을 누르면 바뀌는 것이 있는지 본다. 미확인 표시가 켜졌거나 확인 안 한 변경 이력이 있으면 그렇다.
 
-    라우트가 행 잠금 뒤 이것으로 먼저 가려, 바꿀 것이 없으면 버전을 올리지 않는다.
-    :func:`ack_drawing_order_change` 의 쓰기 조건과 같다.
+    주소 쪽에서 줄을 잠근 뒤 먼저 이것으로 가려, 바꿀 것이 없으면 버전을 올리지 않는다.
+    :func:`ack_drawing_order_change` 가 쓰는 조건과 같다.
     """
     if not isinstance(sd, dict):
         return False
@@ -374,10 +374,10 @@ def ack_drawing_order_change(
     actor_user_id: Optional[int] = None,
     actor_name: str = "",
 ) -> bool:
-    """목록/상세 '확인' — pending 해제 + history acked.
+    """목록과 상세의 '확인'. 미확인 표시를 끄고 이력에 확인했다고 적는다.
 
     Returns:
-        True if structured_data mutated.
+        ``structured_data`` 를 고쳤으면 True.
     """
     sd_raw = order.structured_data
     if not isinstance(sd_raw, dict):

@@ -37,7 +37,7 @@ from foms.services.orders.as_log import append_client_log
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from models import Order
 
-#: 도면팀(시작 · 보내기 · 그만두기) — 매니페스트 가드와 같은 정책.
+#: 도면팀(시작 · 보내기 · 그만두기). 주소별 권한 목록의 검사와 같은 정책이다.
 DRAWING_POLICY_ID = "DRAWING_TEAM"
 
 #: 영업 · CS(확인 · 고쳐 달라기) — AS 담당과 영업 담당 중 한 명이면 끝.
@@ -52,7 +52,7 @@ def fail_answer(message: str, status: int, code: str | None = None):
 
 
 def guard_command(policy_id: str):
-    """로그인 · 정책 판정. 통과면 ``(user, None)``, 아니면 ``(None, 응답)``."""
+    """로그인과 권한을 본다. 통과하면 ``(user, None)``, 아니면 ``(None, 응답)``."""
     user = getattr(g, "current_user", None)
     if user is None:
         return None, fail_answer("로그인이 필요해요.", 401, "AUTH_REQUIRED")
@@ -69,7 +69,7 @@ def load_order(db, order_id: int):
             or not getattr(order, "is_erp_order", False)):
         return None, fail_answer("주문을 찾을 수 없어요.", 404, "NOT_FOUND")
     if getattr(order, "partner_org_id", None):
-        # 협력사 주문은 담당 · 명세서 흐름이 따로 있어 1차 범위 밖이다.
+        # 협력사 주문은 담당과 명세서 흐름이 따로 있어 첫 범위에 넣지 않는다.
         return None, fail_answer("협력사 주문은 아직 AS 도면을 쓸 수 없어요.", 409, "PARTNER_ORDER")
     return order, None
 
@@ -111,7 +111,7 @@ def api_as_drawing_get(order_id: int):
             # 저장된 URL 은 믿지 않는다 — key 로만 같은 출처 주소를 만든다(작업실 갤러리와 같은 규칙).
             for f in out["files"]:
                 f["view_url"] = "/api/files/view/" + str(f.get("key") or "")
-                # 96x68 칸 <img src> 전용 320px 작은 그림. 링크(크게 보기)는 view_url(원본).
+                # 96x68 칸의 <img src> 에만 쓰는 320px 작은 그림. 크게 보기 링크는 view_url(원본)이다.
                 f["small_url"] = list_thumb_url(f.get("key"))
         return out
 
@@ -160,9 +160,9 @@ def _register_and_start(order_id: int, user: Any, payload: dict, memo: str):
 def api_as_drawing_start(order_id: int):
     """도면팀이 AS 도면을 시작한다.
 
-    열린 AS 접수가 있으면 거기에 묶는다. 없으면 ``as_register.content`` 로 AS 접수를 함께 한다 —
-    지금 AS 접수 본체(``register_as_from_payload``)를 그대로 불러 같은 mutation 안에서 차수를 연다.
-    채널톡 접수(AS PUSH)는 화면이 이 응답 뒤에 따로 부른다.
+    열린 AS 접수가 있으면 거기에 묶는다. 없으면 ``as_register.content`` 로 AS 접수를 함께 한다.
+    지금 AS 접수를 맡은 함수(``register_as_from_payload``)를 그대로 불러, 같은 저장 안에서 차수를 연다.
+    채널톡 접수(AS PUSH)는 화면이 이 응답을 받은 뒤 따로 부른다.
     """
     user, err = guard_command(DRAWING_POLICY_ID)
     if err:
@@ -200,30 +200,30 @@ def _add_request(user: Any, memo: str, sess, locked_order: Order, locked_sd: dic
     """잠근 주문에 부탁 차수와 AS 기록 한 줄을 더하고 도면 담당에게 알린다."""
     actor_id, actor_name = actor_of(user)
     cycle_id = open_as_cycle_id(locked_sd)
-    if cycle_id is None:  # 잠그기 전 사이에 AS 가 닫혔다
+    if cycle_id is None:  # 잠그기 전 그사이에 AS 가 닫혔다
         raise ASDrawingError("AS_NOT_OPEN", "AS 접수부터 해 주세요.")
     rnd = open_round(locked_sd, source=SOURCE_AS_REQUEST, status=STATUS_WAITING, memo=memo,
                      actor_id=actor_id, actor_name=actor_name, now_iso=now_text(), cycle_id=cycle_id)
     no = round_no(locked_sd, rnd)
-    # AS 기록 한 줄 — AS 화면 회차 기록 · 주문 화면 AS 기록에 부탁이 남고, 사진 · 동영상이 이 줄에 묶인다.
+    # AS 기록 한 줄. AS 화면의 회차 기록과 주문 화면의 AS 기록에 부탁이 남고, 사진 · 동영상이 이 줄에 묶인다.
     head = f"도면팀에 도면 부탁 (AS 도면 {no}차)"
     entry = append_client_log(locked_sd, log_type="memo", text=head + ("\n" + memo if memo else ""),
                               by=actor_name, by_id=actor_id)
     rnd["request_log_id"] = entry["id"]
-    locked_order.structured_data = locked_sd  # 알림 본문이 최신 값을 읽게
+    locked_order.structured_data = locked_sd  # 알림 본문이 최신 값을 읽게 한다
     notices = notify_as_drawing(sess, locked_order, "request", round_no=no, actor=user, text=memo)
     return {"round": round_view(locked_sd, rnd), "state": as_drawing_status_view(locked_sd),
             "request_log_id": entry["id"], "_notices": notices}
 
 
 def api_as_drawing_request(order_id: int):
-    """AS 화면 'AS도면' 칸 [도면팀 부탁] — 열린 AS 접수에 AS 도면 부탁만 붙인다.
+    """AS 화면 'AS도면' 칸의 [도면팀 부탁]. 열린 AS 접수에 AS 도면 부탁만 붙인다.
 
-    접수 창 체크(흐름 1)와 같은 차수(``AS_REQUEST`` · ``WAITING``) · 같은 알림 · 같은 폰 알림을 쓰지만
-    AS 접수는 다시 저장하지 않는다(접수 기록 · 접수일 · 사진 그대로). 권한은 확인 단추와 같은 영업 · CS.
-    2판: 같은 저장 안에서 AS 기록 한 줄("도면팀에 도면 부탁")을 더하고 그 id 를 차수 ``request_log_id`` 로
-    남긴다. 화면은 사진 · 동영상을 지금 AS 기록 첨부와 같은 길(``category='as'`` + ``as_log_id``)로 그 줄에 묶는다.
-    응답 ``state``(``{title, words}``)로 칸 글자를, ``request_log_id`` 로 첨부 묶음을 정한다.
+    접수 창에서 체크한 것(흐름 1)과 같은 차수(``AS_REQUEST`` · ``WAITING``), 같은 알림, 같은 폰 알림을 쓰지만
+    AS 접수는 다시 저장하지 않는다(접수 기록 · 접수일 · 사진 그대로). 권한은 확인 단추와 같은 영업 · CS 다.
+    2판부터는 같은 저장 안에서 AS 기록 한 줄("도면팀에 도면 부탁")을 더하고 그 id 를 차수의 ``request_log_id`` 로
+    남긴다. 화면은 사진 · 동영상을 지금 AS 기록에 첨부하는 것과 같은 방법(``category='as'`` + ``as_log_id``)으로
+    그 줄에 묶는다. 응답의 ``state``(``{title, words}``)로 칸 글자를, ``request_log_id`` 로 첨부 묶음을 정한다.
     """
     user, err = guard_command(CONFIRM_POLICY_ID)
     if err:
@@ -236,7 +236,7 @@ def api_as_drawing_request(order_id: int):
         return fail_answer("시공이 끝난 주문에서만 부탁할 수 있어요.", 409, "NOT_AS_STAGE")
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     if current_round(sd) is not None:
-        # 다른 사람이 먼저 부탁했거나 도면팀이 시작했다 — 화면이 칸 글자를 지금 상태로 맞추게 state 를 싣는다.
+        # 다른 사람이 먼저 부탁했거나 도면팀이 시작했다. 화면이 칸 글자를 지금 상태로 맞추도록 state 를 싣는다.
         return jsonify({"success": False, "error": "도면팀이 이미 그리고 있어요.", "code": "AS_DRAWING_OPEN",
                         "data": {"state": as_drawing_status_view(sd)}}), 409
     if open_as_cycle_id(sd) is None:
@@ -278,7 +278,7 @@ def api_as_drawing_transfer(order_id: int):
 
 
 def api_as_drawing_confirm(order_id: int):
-    """영업 담당 · AS 담당 중 한 명이 확인하면 끝난다."""
+    """영업 담당과 AS 담당 가운데 한 명이 확인하면 끝난다."""
     user, err = guard_command(CONFIRM_POLICY_ID)
     if err:
         return err

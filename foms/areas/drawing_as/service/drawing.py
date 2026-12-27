@@ -18,10 +18,10 @@ from foms.services.orders.state_axes import read_as_status, read_main_stage
 
 AS_DRAWING_KEY = "as_drawing"
 
-#: 목록 SQL 이 단순 같음 비교로 읽는 평평한 키(현재·마지막 차수 상태).
+#: 목록 SQL 이 같은지만 견줘 읽는, 중첩 없는 칸(지금 차수와 마지막 차수의 상태).
 AS_DRAWING_STATUS_KEY = "as_drawing_status"
 
-#: AS 도면을 그리는 main stage — 시공이 끝난 뒤.
+#: AS 도면을 그리는 큰 단계. 시공이 끝난 뒤다.
 AS_DRAWING_STAGES = frozenset({"CS", "COMPLETED"})
 STATUS_WAITING = "WAITING"
 STATUS_IN_PROGRESS = "IN_PROGRESS"
@@ -47,7 +47,7 @@ class ASDrawingError(ValueError):
 
 
 def is_as_drawing_stage(order: Any) -> bool:
-    """AS 도면을 그리는 주문인가 — 시공이 끝난 main stage, 또는 main stage 가 AS 표기로만 남은 옛 주문."""
+    """AS 도면을 그리는 주문인지 본다. 시공이 끝난 큰 단계이거나, 큰 단계가 AS 표기로만 남은 옛 주문이다."""
     stage = read_main_stage(order)
     if stage in AS_DRAWING_STAGES:
         return True
@@ -130,7 +130,7 @@ def clean_text(value: Any, limit: int) -> str:
 
 
 def open_as_cycle_id(sd: Mapping) -> Optional[str]:
-    """열린(접수·진행) AS cycle id. 없으면 None."""
+    """열린(접수 · 진행) AS 접수의 ``cycle id``. 없으면 None."""
     cycle = current_cycle(sd if isinstance(sd, dict) else {})
     if cycle is None or cycle_status(cycle) in (AS_NONE, AS_COMPLETED):
         return None
@@ -220,23 +220,23 @@ def as_sheet_ids(sd: Mapping) -> set[str]:
 def apply_sheet_lock(order: Any, sd: dict, saved_sheets: Any, incoming_sheets: Any,
                      *, actor_id: Optional[int] = None, actor_name: str = "",
                      now_iso: str = "") -> tuple[list, dict]:
-    """AS 단계 마법사 저장에서 원래 시트·지난 차수 시트를 저장된 그대로 지킨다.
+    """AS 단계에서 마법사를 저장할 때 원래 시트와 지난 차수 시트를 저장된 그대로 지킨다.
 
     AS 단계가 아니면 ``incoming_sheets`` 를 그대로 돌려준다(지금 동작 그대로).
 
-    AS 단계면:
+    AS 단계면 이렇게 한다.
 
     - 잠긴 시트(열린 차수 표시가 없는 저장된 시트)는 저장된 사본으로 되돌리고, 빠졌으면 다시 넣는다.
-    - 열린 차수가 있으면 새 시트와 그 차수 시트를 받아들이고 차수 표시를 서버가 붙인다.
-      부탁(WAITING) 차수에 첫 AS 시트가 생기면 작업중(IN_PROGRESS)으로 바꾼다.
+    - 열린 차수가 있으면 새 시트와 그 차수의 시트를 받아들이고 차수 표시는 서버가 붙인다.
+      부탁(WAITING) 차수에 첫 AS 시트가 생기면 작업 중(IN_PROGRESS)으로 바꾼다.
     - 열린 차수가 없으면 새 시트는 버린다.
-    - 순서: 잠긴 시트(저장된 순서) 다음에 AS 시트(보낸 순서). 원래 도면 번호가 밀리지 않는다.
+    - 차례는 잠긴 시트(저장된 차례) 다음에 AS 시트(보낸 차례)다. 원래 도면 번호가 밀리지 않는다.
 
     Args:
-        order: 대상 주문(단계 판정).
-        sd: 잠근 행의 structured_data 사본(차수 상태가 바뀔 수 있다).
+        order: 대상 주문(단계를 본다).
+        sd: 잠근 줄의 ``structured_data`` 사본(차수 상태가 바뀔 수 있다).
         saved_sheets: 저장돼 있던 시트 목록.
-        incoming_sheets: 화면이 보낸 시트 목록(검증 통과).
+        incoming_sheets: 화면이 보낸 시트 목록(확인을 통과한 것).
 
     Returns:
         ``(저장할 시트 목록, 보고)``. 보고는 ``{"kept": [...], "dropped": [...], "tagged": [...]}``.
@@ -280,10 +280,10 @@ def sheet_png_block_reason(order: Any, sd: Mapping, sheet_id: str) -> Optional[s
 
 
 def drawing_starter_may_upload_as_photo(user: Any, sd: Mapping, as_log_id: Any) -> bool:
-    """도면팀이 AS 사진을 올려도 되는 단 한 경우 — AS 도면 시작 창에서 올릴 때뿐이다.
+    """도면팀이 AS 사진을 올려도 되는 딱 한 가지 경우, 곧 AS 도면 시작 창에서 올릴 때만 참이다.
 
-    본인이 [AS 도면 시작] 창에서 AS 접수까지 하고 연 차수가 아직 작업중이고, 업로드가 그 접수 기록
-    (``as_log_id``)에 묶일 때만 참이다. 그 밖의 AS 사진 권한(``upload_authz`` ``CONSTRUCTION_EDIT``)은 그대로다.
+    본인이 [AS 도면 시작] 창에서 AS 접수까지 하고 연 차수가 아직 작업 중이고, 올리는 파일이 그 접수 기록
+    (``as_log_id``)에 묶일 때만 그렇다. 그 밖의 AS 사진 권한(``upload_authz`` 의 ``CONSTRUCTION_EDIT``)은 그대로다.
     """
     if user is None or (getattr(user, "team", None) or "").strip() != "DRAWING":
         return False
@@ -331,11 +331,11 @@ def _pending_sheet_items(sd: Mapping, sheet_order: list[str], now_iso: str) -> l
 
 def transfer_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso: str,
                    note: str = "") -> dict:
-    """이번 차수 시트의 대기함 그림과 올린 파일(``drafts``)을 차수 파일로 옮긴다(작업중·수정 요청됨·확정 대기에서).
+    """이번 차수 시트의 대기함 그림과 올린 파일(``drafts``)을 차수 파일로 옮긴다(작업 중 · 수정 요청됨 · 확정 대기에서).
 
-    같은 시트의 옛 판은 그 자리에서 바꾸고, 다른 시트는 남긴다. 올린 파일은 이름이 같은 올린 파일만 바꾼다
-    (:func:`foms.services.orders.as_drawing_drafts.merge_uploads`). 옮긴 대기함 항목 · ``drafts`` 는 지운다
-    (그 key 는 이제 차수 파일이 쓴다). 원래 최종 도면 키는 건드리지 않는다.
+    같은 시트의 옛 판은 그 자리에서 바꾸고 다른 시트는 남긴다. 올린 파일은 이름이 같은 올린 파일만 바꾼다
+    (:func:`foms.services.orders.as_drawing_drafts.merge_uploads`). 옮긴 대기함 항목과 ``drafts`` 는 지운다
+    (그 key 는 이제 차수 파일이 쓴다). 원래 최종 도면의 key 는 건드리지 않는다.
 
     Returns:
         ``{"round": 차수, "files": 이번에 보낸 파일, "replaced": 바뀐 시트 id · 올린 파일 id}``.
@@ -362,7 +362,7 @@ def transfer_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_is
         else:
             files.append(item)
     replaced += merge_uploads(files, uploads)
-    # 마법사 시트 순서로 줄 세운다(도면 장 번호 = 시트 순서). 올린 파일은 그 뒤에 올린 순서로 남는다.
+    # 마법사 시트 차례로 줄 세운다(도면 장 번호 = 시트 차례). 올린 파일은 그 뒤에 올린 차례로 남는다.
     rank = {sid: i for i, sid in enumerate(sheet_order)}
     files.sort(key=lambda f: rank.get(f.get("sheet_id"), len(rank)))
     cur["files"] = files
@@ -378,7 +378,7 @@ def transfer_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_is
 
 
 def confirm_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso: str) -> dict:
-    """확정 대기 → 확인함. 영업 담당·AS 담당 중 한 명이면 끝."""
+    """확정 대기에서 확인함으로 바꾼다. 영업 담당과 AS 담당 가운데 한 명이면 된다."""
     cur = _require_open(sd, (STATUS_TRANSFERRED,), "확인할 AS 도면이 아직 오지 않았어요.")
     cur["status"] = STATUS_CONFIRMED
     cur["confirmed_at"] = now_iso
@@ -393,7 +393,7 @@ def confirm_round(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso
 
 def request_revision(sd: dict, *, actor_id: Optional[int], actor_name: str, now_iso: str,
                      reason: str) -> dict:
-    """확정 대기 → 수정 요청됨. 사유는 꼭 받는다."""
+    """확정 대기에서 수정 요청됨으로 바꾼다. 사유는 꼭 받는다."""
     text = clean_text(reason, _MAX_NOTE)
     if not text:
         raise ASDrawingError("REASON_REQUIRED", "무엇을 고쳐야 하는지 적어 주세요.", 400)

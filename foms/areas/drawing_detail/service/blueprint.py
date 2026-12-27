@@ -16,8 +16,8 @@ from foms.services.files.upload_authz import validate_upload_key
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import Order, OrderAttachment
 
-BLUEPRINT_KEY = "blueprint"          # structured_data 최상위(고객 컨펌 상태와 공유·preserve list)
-CURRENT_SUBKEY = "current"           # blueprint 이미지 현재 projection sub-key
+BLUEPRINT_KEY = "blueprint"          # structured_data 맨 위 칸(고객 컨펌 상태도 같이 쓰며, 폼 저장 때 보존하는 칸이다)
+CURRENT_SUBKEY = "current"           # 그 안에서 지금 도면 기록을 담는 칸
 VIEW_URL_PREFIX = "/api/files/view/"
 EVENT_SET = "BLUEPRINT_SET"
 EVENT_REPLACED = "BLUEPRINT_REPLACED"
@@ -28,16 +28,16 @@ STORAGE_DELETE = "STORAGE_DELETE"
 
 
 # --------------------------------------------------------------------------- #
-# read helpers
+# 읽기 함수
 # --------------------------------------------------------------------------- #
 def get_current_blueprint(order: Order) -> Optional[dict]:
-    """``structured_data['blueprint']['current']`` projection 을 반환(없으면 None).
+    """``structured_data['blueprint']['current']`` 에 적힌 지금 도면 기록을 돌려준다(없으면 None).
 
     Args:
         order: 대상 :class:`~models.Order`.
 
     Returns:
-        현재 blueprint projection dict, 또는 미설정 시 ``None``.
+        지금 도면 기록 dict. 아직 없으면 ``None``.
     """
     sd = order.structured_data or {}
     bp = sd.get(BLUEPRINT_KEY)
@@ -48,24 +48,23 @@ def get_current_blueprint(order: Order) -> Optional[dict]:
 
 
 def _view_url(object_key: str) -> str:
-    """object key → canonical view URL(file_view_url 와 동일 규칙, lazy import)."""
+    """저장 key 로 파일 보기 주소를 만든다(``file_view_url`` 과 같은 규칙, 쓸 때 불러온다)."""
 
     return file_view_url(object_key)
 
 
 def derive_object_key(view_url: Any, order_id: int) -> Optional[str]:
-    """canonical ``/api/files/view/<key>`` URL 에서만 object_key 를 유도한다(exact-only).
+    """정해진 꼴(``/api/files/view/<key>``)의 주소에서만 저장 key 를 뽑는다.
 
-    URL prefix 가 canonical 이고 그 key 가 대상 order 기준 :func:`validate_upload_key` 를
-    통과할 때만 key 를 돌려준다. 외부/비정규 URL 은 **자동 추정하지 않고**(ambiguous
-    auto-map 금지) ``None`` 을 돌려준다.
+    앞부분이 정해진 꼴과 같고 그 key 가 이 주문 것으로 :func:`validate_upload_key` 를 통과할 때만
+    key 를 돌려준다. 바깥 주소나 꼴이 다른 주소는 어느 파일인지 짐작하지 않고 ``None`` 을 돌려준다.
 
     Args:
-        view_url: scalar 에 저장된 URL 원문.
-        order_id: 대상 주문 id(key order segment 대조).
+        view_url: 옛 주소 칸에 저장된 원문.
+        order_id: 대상 주문 id(key 에 든 주문 번호와 견준다).
 
     Returns:
-        유도된 canonical object key, 또는 ambiguous 이면 ``None``.
+        뽑아낸 저장 key. 어느 파일인지 뚜렷하지 않으면 ``None``.
     """
     if not isinstance(view_url, str) or not view_url.startswith(VIEW_URL_PREFIX):
         return None
@@ -75,12 +74,12 @@ def derive_object_key(view_url: Any, order_id: int) -> Optional[str]:
 
 
 # --------------------------------------------------------------------------- #
-# projection write helpers (deepcopy + flag_modified)
+# 지금 도면 기록을 쓰는 함수(deepcopy 뒤 flag_modified)
 # --------------------------------------------------------------------------- #
 def write_current(order: Order, current: Optional[dict]) -> None:
-    """``structured_data['blueprint']['current']`` 을 설정/삭제하고 flag_modified 한다.
+    """``structured_data['blueprint']['current']`` 을 새로 쓰거나 지우고 ``flag_modified`` 를 부른다.
 
-    다른 ``blueprint`` sub-key(고객 컨펌 등)는 보존한다. ``current=None`` 이면 sub-key 제거.
+    ``blueprint`` 안의 다른 칸(고객 컨펌 등)은 그대로 둔다. ``current=None`` 이면 그 칸을 없앤다.
     """
     sd = copy.deepcopy(order.structured_data or {})
     bp = sd.get(BLUEPRINT_KEY)
@@ -98,7 +97,7 @@ def write_current(order: Order, current: Optional[dict]) -> None:
 def _enqueue_storage_delete(
     session: Session, order_id: int, event_id: int, object_key: str
 ) -> None:
-    """이전 blueprint R2 object 삭제를 STORAGE_DELETE outbox 로 예약한다(동기 삭제 금지)."""
+    """예전 도면 파일을 저장소에서 지우는 일(``STORAGE_DELETE``)을 예약한다. 여기서 바로 지우지 않는다."""
     enqueue_side_effect(
         session, source_domain="ORDER_EVENT", source_id=event_id,
         effect_type=STORAGE_DELETE,
@@ -108,28 +107,28 @@ def _enqueue_storage_delete(
 
 
 # --------------------------------------------------------------------------- #
-# mutations (호출자가 version bump·commit 소유)
+# 고치는 함수(버전 올리기와 커밋은 부르는 쪽이 한다)
 # --------------------------------------------------------------------------- #
 def set_current_blueprint(
     session: Session, order: Order, *, attachment: OrderAttachment,
     actor_user_id: Optional[int], now: Optional[datetime.datetime] = None,
 ) -> dict:
-    """완료된 ticket 첨부를 현재 blueprint projection 으로 설정한다(교체 시 이전 정리).
+    """올리기를 마친 첨부를 지금 도면으로 삼는다. 바꾸는 것이면 예전 것을 정리한다.
 
-    projection(structured_data)·파생 scalar 를 갱신하고 SET/REPLACED event 를 남긴다. 교체면
-    이전 object 를 STORAGE_DELETE outbox 로 예약하고 이전 첨부 row 를 제거한다(동기 R2 삭제
-    금지). **version bump 는 호출자(complete_ticket)가 소유** 하므로 여기서 bump 하지
-    않는다 — scalar 갱신은 그 version tx 안에서 일어나는 파생 projection 이다.
+    ``structured_data`` 의 지금 도면 기록과 옛 주소 칸을 함께 고치고, 주문 이력에 SET 이나 REPLACED 를
+    남긴다. 바꾸는 것이면 예전 파일을 지우는 일을 예약하고 예전 첨부 줄을 없앤다(저장소에서 바로 지우지
+    않는다). **버전은 부르는 쪽(``complete_ticket``)이 올리므로** 여기서는 올리지 않는다. 옛 주소 칸은 그
+    버전을 올리는 저장 안에서 함께 고쳐진다.
 
     Args:
-        session: business tx 세션(호출자 소유·commit 미수행).
-        order: 대상 주문(호출자가 FOR UPDATE 로 잠갔다고 가정).
-        attachment: complete_ticket 이 만든 :class:`~models.OrderAttachment`.
-        actor_user_id: 저장 actor(event provenance).
-        now: 기준 시각(테스트 주입).
+        session: DB 세션(부르는 쪽 것이며 여기서 커밋하지 않는다).
+        order: 대상 주문(부르는 쪽이 FOR UPDATE 로 잠갔다고 본다).
+        attachment: ``complete_ticket`` 이 만든 :class:`~models.OrderAttachment`.
+        actor_user_id: 저장한 사람(주문 이력에 남는다).
+        now: 기준 시각(시험에서 정해 준다).
 
     Returns:
-        새 current projection dict.
+        새로 적은 지금 도면 기록 dict.
     """
     now = now or now_utc_naive()
     prev = get_current_blueprint(order)
@@ -147,7 +146,7 @@ def set_current_blueprint(
         "provenance": PROVENANCE_TICKET,
     }
     write_current(order, current)
-    order.blueprint_image_url = view  # 파생 projection(version tx 내부·direct write 아님)
+    order.blueprint_image_url = view  # 옛 주소 칸도 함께 맞춘다(버전을 올리는 저장 안이며, 따로 쓰는 것이 아니다)
 
     event = new_event(
         session, order.id, EVENT_REPLACED if replacing else EVENT_SET,
@@ -165,26 +164,26 @@ def clear_current_blueprint(
     session: Session, order: Order, *,
     actor_user_id: Optional[int], now: Optional[datetime.datetime] = None,
 ) -> Optional[dict]:
-    """현재 blueprint projection 을 삭제하고 이전 object 를 STORAGE_DELETE outbox 로 예약한다.
+    """지금 도면 기록을 지우고, 예전 파일을 저장소에서 지우는 일(``STORAGE_DELETE``)을 예약한다.
 
-    projection·scalar 를 비우고 DELETED event 를 남긴다. 이전 object 의 R2 blob 은 동기
-    삭제하지 않고 outbox 로 예약한다. version bump 는 호출자가 소유한다.
+    지금 도면 기록과 옛 주소 칸을 비우고 주문 이력에 DELETED 를 남긴다. 저장소의 파일은 바로 지우지 않고
+    예약만 한다. 버전은 부르는 쪽이 올린다.
 
     Args:
-        session: business tx 세션(호출자 소유·commit 미수행).
-        order: 대상 주문(호출자가 FOR UPDATE 로 잠갔다고 가정).
-        actor_user_id: 삭제 actor(event provenance).
-        now: 기준 시각(테스트 주입).
+        session: DB 세션(부르는 쪽 것이며 여기서 커밋하지 않는다).
+        order: 대상 주문(부르는 쪽이 FOR UPDATE 로 잠갔다고 본다).
+        actor_user_id: 지운 사람(주문 이력에 남는다).
+        now: 기준 시각(시험에서 정해 준다).
 
     Returns:
-        제거된 이전 projection dict, 또는 처음부터 없었으면 ``None``.
+        지운 예전 기록 dict. 처음부터 없었으면 ``None``.
     """
     now = now or now_utc_naive()
     prev = get_current_blueprint(order)
     if prev is None:
         return None
     write_current(order, None)
-    order.blueprint_image_url = None  # 파생 projection(version tx 내부·direct write 아님)
+    order.blueprint_image_url = None  # 옛 주소 칸도 함께 비운다(버전을 올리는 저장 안이며, 따로 쓰는 것이 아니다)
 
     obj = prev.get("object_key")
     event = new_event(

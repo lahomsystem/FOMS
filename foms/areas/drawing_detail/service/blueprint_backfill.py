@@ -20,15 +20,15 @@ from foms.services.datetime_kst import now_utc_naive
 
 @dataclass(frozen=True)
 class BlueprintBackfillResult:
-    """scalar → projection safe backfill 결과.
+    """옛 주소 칸을 지금 도면 기록으로 옮겨 적은 결과.
 
     Attributes:
-        total: blueprint_image_url 이 비어있지 않은 order 수.
-        exact: object_key 를 canonical 로 유도한(또는 유도될) order 수.
-        ambiguous: object_key 를 자동 추정하지 않고 URL 만 보존한 order 수.
-        projected: 이번 run 에서 새로 current projection 을 쓴(또는 쓸) order 수.
-        already_present: 이미 current projection 이 있어 건드리지 않은 order 수.
-        applied: True=실제 쓰기, False=dry-run(무쓰기).
+        total: ``blueprint_image_url`` 이 비어 있지 않은 주문 수.
+        exact: 저장 key 를 뚜렷하게 뽑아낸(뽑아낼) 주문 수.
+        ambiguous: 저장 key 를 짐작하지 않고 주소만 남긴 주문 수.
+        projected: 이번에 지금 도면 기록을 새로 쓴(쓸) 주문 수.
+        already_present: 기록이 이미 있어 건드리지 않은 주문 수.
+        applied: True 면 실제로 썼고, False 면 세기만 했다.
     """
 
     total: int
@@ -40,16 +40,16 @@ class BlueprintBackfillResult:
 
 
 def classify_blueprint_scalar(order_id: int, url: str, now_iso: str) -> Tuple[str, dict]:
-    """legacy scalar URL 을 exact/ambiguous 로 분류하고 projection dict 를 만든다.
+    """옛 주소를 어느 파일인지 뚜렷한 것과 아닌 것으로 가르고, 적을 기록 dict 를 만든다.
 
     Args:
         order_id: 대상 주문 id.
-        url: scalar 원문 URL(무손실로 ``view_url`` 에 보존).
-        now_iso: backfill 시각 ISO 문자열.
+        url: 옛 주소 원문(``view_url`` 에 글자 그대로 남긴다).
+        now_iso: 옮겨 적는 시각(ISO 글자).
 
     Returns:
-        ``("exact"|"ambiguous", projection_dict)``. ambiguous 는 ``object_key=None`` +
-        ``ambiguous=True`` 로 자동 매핑을 하지 않는다.
+        ``("exact"|"ambiguous", 기록 dict)``. ambiguous 면 ``object_key=None`` 과
+        ``ambiguous=True`` 를 적고 어느 파일과도 잇지 않는다.
     """
     key = derive_object_key(url, order_id)
     current = {
@@ -106,16 +106,16 @@ def apply_blueprint_backfill(
 
 
 def remove_backfill_projection(session: Session) -> int:
-    """migration downgrade 용: provenance=migration_backfill 인 current projection 만 제거한다.
+    """마이그레이션을 되돌릴 때 쓴다. 옮겨 적으며 만든 기록(``provenance=migration_backfill``)만 지운다.
 
-    ticket 으로 저장된 projection(provenance=ticket)이나 다른 blueprint sub-key 는 보존한다.
-    scalar 는 backfill 이 건드리지 않았으므로 그대로 둔다.
+    올리기 표로 저장한 기록(``provenance=ticket``)과 ``blueprint`` 안의 다른 칸은 그대로 둔다.
+    옛 주소 칸은 옮겨 적을 때 건드리지 않았으므로 그대로 둔다.
 
     Args:
         session: DB 세션.
 
     Returns:
-        제거한 projection 수.
+        지운 기록 수.
     """
     removed = 0
     for order in legacy_orders(session):
@@ -129,12 +129,12 @@ def remove_backfill_projection(session: Session) -> int:
 
 @dataclass(frozen=True)
 class BlueprintCoverageReport:
-    """coverage 검증 결과(exact + ambiguous-preserved = 100%).
+    """빠짐없이 옮겨졌는지 확인한 결과. 주소만 남긴 것까지 쳐서 모두 옮겨져야 한다.
 
     Attributes:
-        total: scalar 를 가진 order 수.
-        projected: current projection 을 가진 order 수.
-        missing: scalar 는 있으나 projection 이 없는 order 수(0 이어야 완료).
+        total: 옛 주소 칸에 값이 있는 주문 수.
+        projected: 지금 도면 기록이 있는 주문 수.
+        missing: 옛 주소는 있는데 기록이 없는 주문 수(0 이어야 끝난 것이다).
         coverage_complete: ``missing == 0`` 이면 True.
     """
 
@@ -145,13 +145,13 @@ class BlueprintCoverageReport:
 
 
 def verify_blueprint_coverage(session: Session) -> BlueprintCoverageReport:
-    """scalar 를 가진 모든 order 가 current projection 을 갖는지(coverage 100%) 검증한다.
+    """옛 주소가 있는 주문마다 지금 도면 기록이 있는지 확인한다.
 
     Args:
         session: DB 세션.
 
     Returns:
-        :class:`BlueprintCoverageReport` (``missing==0`` 이면 완료).
+        :class:`BlueprintCoverageReport` (``missing==0`` 이면 끝난 것이다).
     """
     total = projected = 0
     for order in legacy_orders(session):

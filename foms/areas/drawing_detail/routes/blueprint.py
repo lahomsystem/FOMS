@@ -26,28 +26,28 @@ from foms.services.orders.upload_ticket import UploadTicketError, UploadTicketFo
 
 logger = logging.getLogger(__name__)
 
-# blueprint 업로드는 도면 파일이지만 서버 category 열거(measurement/drawing/construction/as)에
-# 'blueprint' 가 없고 blueprint 폴더는 resolve_attachment_category 가 이미 measurement 로
-# 매핑한다(공유 category 체계 무변경). all-STAFF 권한(STAFF_MUTATION)과도 일치하므로 ticket
-# category 는 measurement 로 발급하고, blueprint 정체성은 typed projection·event 가 담는다.
+# 여기서 올리는 것도 도면 파일이지만 서버가 아는 파일 종류(measurement · drawing · construction · as)에는
+# 'blueprint' 가 없고, ``resolve_attachment_category`` 는 blueprint 폴더를 이미 measurement 로 본다
+# (파일 종류 체계는 그대로 둔다). 직원 누구나 할 수 있는 권한(``STAFF_MUTATION``)과도 맞으므로 올리기 표는
+# measurement 로 끊고, 주문에 붙은 도면이라는 사실은 지금 도면 기록과 주문 이력에 남긴다.
 _TICKET_CATEGORY = "measurement"
 _POLICY = POLICY_REGISTRY["STAFF_MUTATION"]
 _GENERIC_ERROR = "요청을 처리하는 중 오류가 발생했습니다."
 
 
 def _current_user() -> Any:
-    """세션 user_id 로 현재 사용자 로드(권한 판정용)."""
+    """세션 ``user_id`` 로 지금 사용자를 읽는다(권한 판정용)."""
     uid = session.get("user_id")
     return get_user_by_id(uid) if uid else None
 
 
 def _err(message: str, status: int):
-    """{success,data,error} 실패 응답."""
+    """``{success,data,error}`` 꼴의 실패 응답을 만든다."""
     return jsonify({"success": False, "data": None, "error": message}), status
 
 
 def _require_policy() -> Tuple[Optional[Any], Optional[Any]]:
-    """in-handler exact order policy(STAFF_MUTATION) 재검사. (user, error_response) 반환."""
+    """이 주소에서도 주문 고치기 권한(``STAFF_MUTATION``)을 다시 본다. ``(user, error_response)`` 를 돌려준다."""
     user = _current_user()
     decision = evaluate_policy(_POLICY, user)
     if not decision.allowed:
@@ -63,7 +63,7 @@ def _ticket_refused(db: Any, refused: UploadTicketError) -> Any:
 
 @login_required
 def api_upload_blueprint(order_id):
-    """ORDER_BLUEPRINT 업로드 ticket 발급(server-derived key + presigned PUT)."""
+    """주문 도면을 올릴 표를 끊어 준다. 저장 key 는 서버가 정하고, 바로 올릴 수 있는 서명된 PUT 주소를 함께 준다."""
     db = get_db()
     user, denied = _require_policy()
     if denied:
@@ -102,7 +102,7 @@ def api_upload_blueprint(order_id):
 
 @login_required
 def api_blueprint_complete(order_id):
-    """업로드 ticket 을 확정(exact key)하고 current blueprint projection 으로 설정한다."""
+    """올리기 표를 확정하고(저장 key 가 정확히 같아야 한다) 그 파일을 지금 도면으로 삼는다."""
     db = get_db()
     user, denied = _require_policy()
     if denied:
@@ -119,7 +119,7 @@ def api_blueprint_complete(order_id):
 
         ticket, attachment = complete_ticket(
             db, ticket_id=ticket_id, object_key=key, user=user)
-        if ticket.order_id != order_id:  # exact order: ticket 이 이 주문 소속이어야 한다.
+        if ticket.order_id != order_id:  # 올리기 표가 바로 이 주문의 것이어야 한다.
             db.rollback()
             return _err("대상 주문과 일치하지 않는 ticket입니다.", 400)
 
@@ -152,7 +152,7 @@ def api_blueprint_complete(order_id):
 
 @login_required
 def api_get_blueprint(order_id):
-    """current blueprint 이미지 URL 조회(projection 우선·scalar 폴백)."""
+    """지금 도면의 그림 주소를 읽는다. 지금 도면 기록이 있으면 그것을, 없으면 옛 주소 칸을 쓴다."""
     try:
         db = get_db()
         order = find_order(db, order_id)
@@ -168,7 +168,7 @@ def api_get_blueprint(order_id):
 
 @login_required
 def api_delete_blueprint(order_id):
-    """current blueprint projection 삭제 + 이전 object STORAGE_DELETE 를 예약한다."""
+    """지금 도면 기록을 지우고, 예전 파일을 저장소에서 지우는 일(``STORAGE_DELETE``)을 예약한다."""
     db = get_db()
     user, denied = _require_policy()
     if denied:
@@ -212,7 +212,7 @@ def api_delete_blueprint(order_id):
 
 
 def _content_type(filename: str) -> str:
-    """확장자 → 이미지 Content-Type(presigned PUT 서명용, 미상은 octet-stream)."""
+    """확장자에 맞는 그림 Content-Type 을 돌려준다(PUT 주소 서명용, 모르면 octet-stream)."""
     ext = filename.rsplit(".", 1)[1].lower() if "." in filename else ""
     return {
         "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",

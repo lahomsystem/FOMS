@@ -19,7 +19,7 @@ def new_event(
     session: Session, order_id: int, event_type: str, payload: dict,
     actor_user_id: Optional[int], now: datetime.datetime,
 ) -> OrderEvent:
-    """OrderEvent 를 추가·flush 해 id 를 확보한다(STORAGE_DELETE FK source)."""
+    """``OrderEvent`` 를 넣고 flush 해서 id 를 받는다(``STORAGE_DELETE`` 예약이 이 id 를 가리킨다)."""
     event = OrderEvent(
         order_id=order_id, event_type=event_type, payload=payload,
         created_by_user_id=actor_user_id, created_at=now,
@@ -32,7 +32,7 @@ def new_event(
 def remove_attachment(
     session: Session, order_id: int, attachment_id: Optional[int], object_key: Optional[str]
 ) -> None:
-    """교체/삭제된 blueprint 의 OrderAttachment row 를 제거한다(R2 blob 은 outbox 소관)."""
+    """바꾸거나 지운 도면의 ``OrderAttachment`` 줄을 없앤다(저장소 파일은 예약해 둔 일이 지운다)."""
     q = session.query(OrderAttachment).filter(OrderAttachment.order_id == order_id)
     if attachment_id is not None:
         q = q.filter(OrderAttachment.id == attachment_id)
@@ -40,5 +40,5 @@ def remove_attachment(
         q = q.filter(OrderAttachment.storage_key == object_key)
     else:
         return
-    for att in q.all():  # ORM delete(session-sync) — stale identity-map row 방지.
+    for att in q.all():  # ORM 으로 하나씩 지워 세션에 낡은 객체가 남지 않게 한다.
         session.delete(att)

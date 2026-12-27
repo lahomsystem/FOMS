@@ -1,4 +1,4 @@
-"""도면 확정 문의 규칙."""
+"""도면 때문에 다음 단계를 막을지 가리는 규칙."""
 
 from __future__ import annotations
 
@@ -28,13 +28,13 @@ __all__ = [
     "targeted_revision_request",
 ]
 
-#: 영업 수정 요청이 대상 도면만 막는 단계(고객컨펌 단계 요청은 지금처럼 통째).
+#: 영업의 수정 요청이 가리킨 도면만 막는 단계(고객 컨펌 단계의 요청은 지금처럼 통째로 막는다).
 PER_DRAWING_STAGES: tuple[str, ...] = ("PRODUCTION", "CONSTRUCTION")
 
-#: 게이트 오류 코드(``admin_override.GATE_DRAWING_STATUS`` 와 같은 글자).
+#: 막았을 때의 오류 코드(``admin_override.GATE_DRAWING_STATUS`` 와 같은 글자).
 DRAWING_STATUS_CODE = "DRAWING_STATUS"
 
-#: 전이 엔진이 잠금 아래에서 도면 게이트를 다시 보는 command(방어선).
+#: 단계를 옮기는 처리가 줄을 잠근 채로 도면을 한 번 더 확인하는 명령(한 겹 더 막는 것).
 DRAWING_GATED_COMMANDS: frozenset[str] = frozenset({"CUSTOMER_CONFIRM", "PRODUCTION_START"})
 _REVISION_IN_FLIGHT = ("RETURNED", "TRANSFERRED")
 
@@ -59,7 +59,7 @@ _PRODUCTION_AND_AFTER = ("PRODUCTION", "CONSTRUCTION", "CS", "COMPLETED")
 
 
 class GateBlock(NamedTuple):
-    """막힌 판정 — 코드·영업용 사유·그 순간의 도면 상태."""
+    """막힌 판정. 코드, 영업에게 보일 까닭, 그때의 도면 상태를 담는다."""
 
     code: str
     reason: str
@@ -67,7 +67,7 @@ class GateBlock(NamedTuple):
 
 
 def normalize_stage_code(raw: Any) -> str:
-    """단계값(영문 코드·한글 이름)을 영문 코드로. 운영에 '고객컨펌' 같은 한글 값이 실재한다."""
+    """단계 값(영문 코드 · 한글 이름)을 영문 코드로 맞춘다. 운영 자료에는 '고객컨펌' 같은 한글 값도 있다."""
     text = str(raw or "").strip()
     return STAGE_NAME_TO_CODE.get(text, text)
 
@@ -93,7 +93,7 @@ def effective_drawing_status(sd: Any, default: str = "NONE") -> str:
 
 
 def confirm_exit_block(sd: Any) -> Optional[GateBlock]:
-    """고객컨펌 → 생산 허용 목록 판정(M3). CONFIRMED 면 None, 아니면 막힌 이유."""
+    """고객 컨펌에서 생산으로 넘겨도 되는 상태인지 본다. CONFIRMED 면 None, 아니면 막힌 까닭."""
     status = effective_drawing_status(sd)
     if status == "CONFIRMED":
         return None
@@ -118,7 +118,7 @@ def last_revision_request(sd: Any) -> Optional[dict[str, Any]]:
 
 
 def revision_request_target_keys(request: Any) -> tuple[str, ...]:
-    """요청 줄이 가리킨 도면 저장 key(``target_drawing_keys`` · 옛 단일 ``target_drawing_key``) — 순서 유지 · 빈 값 버림."""
+    """요청 줄이 가리킨 도면 저장 key(``target_drawing_keys`` · 옛 한 칸 ``target_drawing_key``). 차례를 지키고 빈 값은 버린다."""
     if not isinstance(request, dict):
         return ()
     raw = request.get("target_drawing_keys")
@@ -127,11 +127,12 @@ def revision_request_target_keys(request: Any) -> tuple[str, ...]:
 
 
 def targeted_revision_request(sd: Any) -> Optional[dict[str, Any]]:
-    """생산 · 시공 단계 RETURNED 의 영업 요청이 지금 도면 **일부**를 가리키면 그 요청 줄(도면별 막힘), 아니면 None(통째).
+    """생산 · 시공 단계의 RETURNED 에서 영업 요청이 지금 도면 **일부**만 가리키면 그 요청 줄(도면별로 막는다), 아니면 None(통째로 막는다).
 
-    통째로 남는 것("도면을 안 고른 요청은 지금처럼 전체"): 고객컨펌 등 다른 단계 · 요청 줄 없음 · 대상 없음
-    대상 key 가 지금 도면에 없음(못 풂) · 대상이 지금 도면 전부(도면 1장 주문은 서버가 그 장을 저절로 고르고, 협력사 요청은 늘 전부다 —
-    '안 고른 요청'). 판정은 key 로만 한다(요청 ~ 수정본 사이에는 지금 도면 목록이 바뀌지 않는다).
+    통째로 막는 것은 이렇다("도면을 안 고른 요청은 지금처럼 전체"). 고객 컨펌 등 다른 단계, 요청 줄 없음, 대상 없음,
+    대상 key 가 지금 도면에 없음(어느 도면인지 못 가림), 대상이 지금 도면 전부(도면이 1장인 주문은 서버가 그 장을 저절로
+    고르고, 협력사 요청은 늘 전부이므로 '안 고른 요청'으로 본다). 판정은 key 로만 한다(요청부터 수정본까지 지금 도면
+    목록은 바뀌지 않는다).
     """
     if effective_drawing_status(sd) != "RETURNED" or not per_drawing_stage(sd):
         return None
@@ -145,10 +146,10 @@ def targeted_revision_request(sd: Any) -> Optional[dict[str, Any]]:
 
 
 def revision_status_block(sd: Any) -> Optional[GateBlock]:
-    """도면 상태가 수정 중(RETURNED) · 수령 전(TRANSFERRED)인가 — 대상이 몇 장이든(도면별 · 통째를 가르지 않음).
+    """도면 상태가 수정 중(RETURNED)이거나 수령 전(TRANSFERRED)인지 본다. 대상이 몇 장이든 따지지 않는다.
 
-    ERP 보드 단계 칸 "도면 수정 중 · 도면 작업실 열기"(``board_state_display``)는 영업 요청이 걸려 있는 동안 지금처럼 보인다
-    (통째 판정을 좁힌 것이 그 화면을 바꾸지 않게). 생산 쪽 막는 문은 :func:`revision_in_flight_block`.
+    ERP 보드 단계 칸의 "도면 수정 중 · 도면 작업실 열기"(``board_state_display``)는 영업 요청이 걸려 있는 동안 지금처럼
+    보인다(통째 판정을 좁힌 것 때문에 그 화면이 바뀌지 않게 한다). 생산 쪽을 막는 것은 :func:`revision_in_flight_block` 이다.
     """
     status = effective_drawing_status(sd)
     if status not in _REVISION_IN_FLIGHT:
@@ -157,10 +158,10 @@ def revision_status_block(sd: Any) -> Optional[GateBlock]:
 
 
 def revision_in_flight_block(sd: Any) -> Optional[GateBlock]:
-    """도면 수정이 진행 중인가(RETURNED·TRANSFERRED 만 막는다) — **주문 통째**. 생산 단계 run 시작·배지용.
+    """도면을 고치는 중인지 본다(RETURNED · TRANSFERRED 만 막는다). **주문 통째**의 판정이며 생산 단계의 제작 시작과 표시에 쓴다.
 
-    생산 · 시공 단계에서 영업 요청이 도면 일부만 가리키면(:func:`targeted_revision_request`) 통째가 아니다(None) — 그 도면만 막는
-    판정은 ``foms.services.orders.drawing_fix`` 가 한다.
+    생산 · 시공 단계에서 영업 요청이 도면 일부만 가리키면(:func:`targeted_revision_request`) 통째가 아니므로 None 이다.
+    그 도면만 막는 판정은 ``foms.services.orders.drawing_fix`` 가 한다.
     """
     block = revision_status_block(sd)
     if block is not None and block.drawing_status == "RETURNED" and targeted_revision_request(sd) is not None:
@@ -169,12 +170,12 @@ def revision_in_flight_block(sd: Any) -> Optional[GateBlock]:
 
 
 def drawing_revision_in_progress(sd: Any) -> bool:
-    """주문 **통째** "도면 고치는 중"인가 — 제작 시작 (a) 게이트 · 생산 보드 배지와 같은 판정(도면별 막힘은 ``drawing_fix``)."""
+    """주문 **통째**가 "도면 고치는 중"인지 본다. 제작 시작 (a) 와 생산 보드 표시가 쓰는 판정이다(도면별은 ``drawing_fix``)."""
     return revision_in_flight_block(sd) is not None
 
 
 def production_drawing_badge(sd: Any) -> Optional[dict[str, str]]:
-    """생산 화면(PC 보드·모바일) 카드 배지 — 없으면 None. 판정은 :func:`revision_in_flight_block`."""
+    """생산 화면(PC 보드 · 모바일) 카드 표시. 없으면 None. 판정은 :func:`revision_in_flight_block` 이다."""
     block = revision_in_flight_block(sd)
     if block is None:
         return None
@@ -187,10 +188,10 @@ def production_drawing_badge(sd: Any) -> Optional[dict[str, str]]:
 
 
 def production_start_block(stage_raw: Any, sd: Any) -> Optional[GateBlock]:
-    """[제작 시작] 이 도면 게이트에 막히는가 — 제작 시작 라우트와 같은 단계 분기(화면 == 서버).
+    """[제작 시작] 이 도면 때문에 막히는지 본다. 제작 시작 주소와 같이 단계로 갈라 화면과 서버가 같은 답을 낸다.
 
-    생산 단계(진행 중 run 없음 = 제작 대기)는 (a) :func:`revision_in_flight_block`, 고객컨펌
-    호환 경로는 (b) :func:`confirm_exit_block`(허용 목록). 그 밖의 단계는 막지 않는다.
+    생산 단계(돌고 있는 작업이 없는 제작 대기)는 (a) :func:`revision_in_flight_block`, 옛 고객 컨펌
+    길은 (b) :func:`confirm_exit_block`(허락하는 상태만 통과). 그 밖의 단계는 막지 않는다.
     """
     stage = normalize_stage_code(stage_raw)
     if stage == "PRODUCTION":
@@ -201,7 +202,7 @@ def production_start_block(stage_raw: Any, sd: Any) -> Optional[GateBlock]:
 
 
 def production_block_reason(block: GateBlock, sales_names: Iterable[str] = ()) -> str:
-    """생산팀용 막힘 문구(제작 시작 (a)·(b) 공통). 이름이 없으면 "영업 담당"만 남긴다."""
+    """생산팀에게 보일 막힘 문구(제작 시작 (a) · (b) 가 함께 쓴다). 이름이 없으면 "영업 담당"만 남긴다."""
     names = ", ".join(n for n in (str(x or "").strip() for x in sales_names) if n)
     template = _PRODUCTION_REASONS.get(block.drawing_status, _PRODUCTION_REASON_DEFAULT)
     text = template.format(names=names)
@@ -209,7 +210,7 @@ def production_block_reason(block: GateBlock, sales_names: Iterable[str] = ()) -
 
 
 def stage_override_drawing_warning(sd: Any, to_stage: Any) -> Optional[str]:
-    """단계 강제 변경 경고 — 목표가 생산 이후인데 도면이 CONFIRMED 가 아니면 한 줄."""
+    """단계를 억지로 바꿀 때의 경고. 옮길 단계가 생산 뒤인데 도면이 CONFIRMED 가 아니면 한 줄을 준다."""
     if normalize_stage_code(to_stage) not in _PRODUCTION_AND_AFTER:
         return None
     status = effective_drawing_status(sd)
