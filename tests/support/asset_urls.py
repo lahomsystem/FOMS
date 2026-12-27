@@ -34,6 +34,9 @@ ASSET_HASH_LENGTH = 12
 JS_CHAIN_DIR = TEMPLATE_ROOT / "partials" / "shared" / "js_chains"
 CSS_BUNDLE_DIR = TEMPLATE_ROOT / "partials" / "shared" / "css_bundles"
 
+#: 회사 값에 적힌 브랜드 로고. 이름이 변수로 적혀 템플릿이 ``asset_url`` 로 부른다.
+BRAND_LOGOS = ("images/lahom-logo.png", "images/haud-logo.png")
+
 _JINJA_COMMENT_RE = re.compile(r"\{#.*?#\}", re.S)
 _ASSET_CALL_RE = re.compile(r"asset_url\(\s*['\"]([^'\"]+)['\"]\s*\)")
 
@@ -62,6 +65,13 @@ def expected_asset_version(rel_path: str) -> str:
 def hashed_asset_ref(rel_path: str) -> str:
     """렌더된 HTML 에 나와야 하는 ``<rel_path>?v=<내용 해시>`` 조각."""
     return f"{rel_path}?v={expected_asset_version(rel_path)}"
+
+
+def with_logo_hashes(html: str) -> str:
+    """옛 화면의 로고 주소에 내용 번호를 붙인다. 새 화면은 로고를 ``asset_url`` 로 부른다."""
+    for logo in BRAND_LOGOS:
+        html = html.replace(f'/static/{logo}"', f'/static/{hashed_asset_ref(logo)}"')
+    return html
 
 
 def asset_url_call(rel_path: str) -> str:

@@ -1,5 +1,5 @@
 {# C01: FOMS app shell — single mobile chrome entry (mockup shell-header + bottom nav) #}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-order-timeline.css') }}">
+{% if area_is_new('order_detail') %}<link rel="stylesheet" href="{{ asset_url('dist/order-detail.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-order-timeline.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-sync-badge.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-qr-scan.css') }}">
 <div
@@ -19,7 +19,7 @@
   <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/mobile-tower-colors.js') }}" defer></script>{% endif %}
   <script data-foms-run-once src="{{ asset_url('js/runtime/erp-mobile-shell.js') }}" defer></script>
-  <script data-foms-run-once src="{{ asset_url('js/foms/foms-order-timeline-sheet.js') }}" defer></script>
+  {% if area_is_new('order_detail') %}<script data-foms-run-once src="{{ asset_url('dist/order-detail-timeline.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/foms-order-timeline-sheet.js') }}" defer></script>{% endif %}
   {# B7: 공용 쓰기 래퍼 + sync 배지 컨트롤러(fomsWriteFetch / fomsSyncPendingCount). #}
   <script data-foms-run-once src="{{ asset_url('js/foms/foms-write.js') }}" defer></script>
   {# B4: QR 스캔 진입(BarcodeDetector 지원 시 버튼 노출, 카메라는 클릭 시 lazy 시작). #}
@@ -40,4 +40,4 @@
 {% include 'partials/shared/erp_mobile_menu_drawer.html' %}
 {% if area_is_new('search') %}{% include 'search/overlay.html' %}{% else %}{% include 'partials/shared/foms_search_overlay.html' %}{% endif %}
 {# 알림 센터 패널/JS 는 layout_scripts.html 로 승격(PC topnav·모바일·태블릿 단일 센터). #}
-{% include 'partials/shared/erp_mobile_order_timeline_sheet.html' %}
+{% if area_is_new('order_detail') %}{% include 'order_detail/erp_mobile_order_timeline_sheet.html' %}{% else %}{% include 'partials/shared/erp_mobile_order_timeline_sheet.html' %}{% endif %}

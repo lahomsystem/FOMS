@@ -230,7 +230,7 @@
   {% if can_act or (can_ack and order.has_changes) %}<script src="{{ asset_url('js/foms/tablet-domain-sheets.js') }}" defer></script>{% endif %}
   {% if can_act %}{% include 'partials/shared/foms_reason_sheet.html' %}{% include 'production_floor/partials/sheet_step_confirm.html' %}{% if flag_defect_extra %}{% include 'production_floor/partials/defect_report_sheet.html' %}{% endif %}
   <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
-  <script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}{% if write_omitted %}{# 기기를 아직 모르는 첫 요청이라 단추 줄을 뺐다. 터치 기기면 화면을 다시 받는다. #}{% include 'production_floor/partials/write_omitted_marker.html' %}{% endif %}
+  {% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}{% endif %}{% if write_omitted %}{# 기기를 아직 모르는 첫 요청이라 단추 줄을 뺐다. 터치 기기면 화면을 다시 받는다. #}{% include 'production_floor/partials/write_omitted_marker.html' %}{% endif %}
 </div>
 {% endblock %}
 

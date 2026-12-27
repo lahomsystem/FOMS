@@ -16,13 +16,14 @@ from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.api import erp_orders_structured
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from tests.support.ship_assign_paths import ALLOWED_SETTINGS_KEYS, apply_shipment_settings
 from models import Order, OrderScheduleDate, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
+from tests.support import order_list_paths
+from tests.support import order_save_paths
 
 _seq = itertools.count(1)
 UID_OUR = "00000000-0000-4000-8000-0000000000a1"
@@ -131,9 +132,9 @@ def _form_put(client, oid: int, stale_shipment: dict):
 
 
 def _quiet_form_side_effects(monkeypatch) -> None:
-    monkeypatch.setattr(erp_orders_structured, "_record_structured_events", lambda *a, **k: None)
-    monkeypatch.setattr(erp_orders_structured, "_apply_structured_side_effects", lambda *a, **k: None)
-    monkeypatch.setattr(erp_orders_structured, "_finalize_draft_state", lambda *a, **k: False)
+    monkeypatch.setattr(*order_save_paths.patch_target("record_structured_events"), lambda *a, **k: None)
+    monkeypatch.setattr(*order_save_paths.patch_target("apply_structured_side_effects"), lambda *a, **k: None)
+    monkeypatch.setattr(*order_save_paths.patch_target("finalize_draft_state"), lambda *a, **k: False)
 
 
 def test_form_save_with_stale_shipment_copy_keeps_marks(app, client, monkeypatch) -> None:
@@ -156,8 +157,8 @@ def test_form_save_would_revert_marks_without_server_owned_key(app, client, monk
     _quiet_form_side_effects(monkeypatch)
     _login(client, role="ADMIN")
     stale = {**db_session.get(Order, oid).structured_data["shipment"], "separate_items": []}
-    owned = tuple(k for k in erp_orders_structured._SHIPMENT_SERVER_OWNED_KEYS if k != "separate_items")
-    monkeypatch.setattr(erp_orders_structured, "_SHIPMENT_SERVER_OWNED_KEYS", owned)
+    owned = tuple(k for k in order_save_paths.shipment_server_owned_keys if k != "separate_items")
+    monkeypatch.setattr(*order_save_paths.patch_target("shipment_server_owned_keys"), owned)
     assert _form_put(client, oid, stale).status_code == 200
     assert _marks(oid) == []
 
@@ -166,12 +167,11 @@ def test_other_writers_do_not_carry_shipment_block() -> None:
     """같은 사고가 날 다른 길 — 주문 복사는 shipment 를 옮기지 않는다(허용 목록), 초안 자동 저장은 초안에만 쓴다."""
     import inspect
 
-    from foms.services import order_copy
 
-    src = inspect.getsource(order_copy)
+    src = inspect.getsource(order_list_paths.copy)
     assert "_COPY_KEYS" in src and "shipment" not in src
-    put_src = inspect.getsource(erp_orders_structured._force_preserve_as_server_state)
-    assert "_SHIPMENT_SERVER_OWNED_KEYS" in put_src and "separate_items" in erp_orders_structured._SHIPMENT_SERVER_OWNED_KEYS
+    put_src = inspect.getsource(order_save_paths.force_preserve_server_state)
+    assert "_SHIPMENT_SERVER_OWNED_KEYS" in put_src and "separate_items" in order_save_paths.shipment_server_owned_keys
 
 
 # ── 표시가 남은 주문의 출고 화면 셈 ───────────────────────────────────────────────

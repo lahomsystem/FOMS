@@ -6,30 +6,30 @@
         "foms/services/orders/delete_retention.py:OPERATION_ID",
         "foms/services/orders/delete_retention.py:PACKET_ID",
         "foms/services/orders/delete_retention.py:DEFAULT_PHASE",
-        "foms/services/orders/delete_retention.py:_DELETED_AT_FORMAT",
+        "foms/services/orders/delete_retention.py:_DELETED_AT_FORMAT as DELETED_AT_FORMAT",
         "foms/services/orders/delete_retention.py:DEFAULT_RETENTION_DAYS",
         "foms/services/orders/delete_retention.py:DEFAULT_BATCH_SIZE",
-        "foms/services/orders/delete_retention.py:_ADVISORY_LOCK_KEY",
+        "foms/services/orders/delete_retention.py:_ADVISORY_LOCK_KEY as ADVISORY_LOCK_KEY",
         "foms/services/orders/delete_retention.py:_DELETE_CHILD_REFERRERS",
         "foms/services/orders/delete_retention.py:DeleteRetentionError",
         "foms/services/orders/delete_retention.py:DeleteRetentionDriftError",
         "foms/services/orders/delete_retention.py:DeleteRetentionFKError",
         "foms/services/orders/delete_retention.py:DeleteRetentionResult",
-        "foms/services/orders/delete_retention.py:_canonical_bytes",
-        "foms/services/orders/delete_retention.py:_sha256_hex",
-        "foms/services/orders/delete_retention.py:_classify_referrers",
-        "foms/services/orders/delete_retention.py:_assert_fk_coverage",
-        "foms/services/orders/delete_retention.py:_parse_deleted_at",
+        "foms/services/orders/delete_retention.py:_canonical_bytes as canonical_bytes",
+        "foms/services/orders/delete_retention.py:_sha256_hex as sha256_hex",
+        "foms/services/orders/delete_retention.py:_classify_referrers as classify_referrers",
+        "foms/services/orders/delete_retention.py:_assert_fk_coverage as assert_fk_coverage",
+        "foms/services/orders/delete_retention.py:_parse_deleted_at as parse_deleted_at",
         "foms/services/orders/delete_retention.py:select_retention_targets",
         "foms/services/orders/delete_retention.py:_attachment_ref_sha256",
-        "foms/services/orders/delete_retention.py:_order_snapshot"
+        "foms/services/orders/delete_retention.py:_order_snapshot as order_snapshot"
       ]
     },
     "foms/areas/order_upkeep/queries/retention_plan.py": {
       "about": "오래된 휴지통 주문 가운데 아주 지울 것을 고르고 계획을 세운다 — DB 를 읽고 쓰는 곳.",
       "from": [
         "foms/services/orders/delete_retention.py:_referring_fks",
-        "foms/services/orders/delete_retention.py:_dependency_totals"
+        "foms/services/orders/delete_retention.py:_dependency_totals as dependency_totals"
       ]
     },
     "foms/areas/order_upkeep/service/retention_apply.py": {
@@ -105,28 +105,21 @@
         "foms/services/orders/erp_flat_audit.py:ambiguous_csv",
         "foms/services/orders/erp_flat_audit.py:parse_safe_csv"
       ]
-    },
-    "foms/areas/order_upkeep/queries/blueprint_backfill.py": {
-      "about": "옛 주문의 도면 한 장을 새 자리에 채운다 — DB 를 읽고 쓰는 곳.",
-      "from": [
-        "foms/services/orders/blueprint_projection.py:BlueprintBackfillResult",
-        "foms/services/orders/blueprint_projection.py:classify_blueprint_scalar",
-        "foms/services/orders/blueprint_projection.py:_legacy_orders",
-        "foms/services/orders/blueprint_projection.py:apply_blueprint_backfill",
-        "foms/services/orders/blueprint_projection.py:remove_backfill_projection"
-      ]
-    },
-    "foms/areas/order_upkeep/service/blueprint_backfill.py": {
-      "about": "옛 주문의 도면 한 장을 새 자리에 채운다.",
-      "from": [
-        "foms/services/orders/blueprint_projection.py:BlueprintCoverageReport",
-        "foms/services/orders/blueprint_projection.py:verify_blueprint_coverage"
-      ]
     }
   },
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required"
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
+    "foms.services.orders.json_default:json_default": "foms.areas.order_rules.service.json_default:json_default",
+    "foms.services.erp_order_flags:is_erp_order_record": "foms.areas.order_rules.service.order_flags:is_erp_order_record",
+    "foms.services.erp_sync_columns:sync_erp_flat_columns": "foms.areas.order_rules.service.sync_columns:sync_erp_flat_columns",
+    "foms.services.erp_sync_columns:sync_identity_phone_column": "foms.areas.order_rules.service.sync_columns:sync_identity_phone_column"
   },
   "lift_imports": true,
   "drop_decorators": [

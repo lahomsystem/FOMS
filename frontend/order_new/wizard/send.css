@@ -1,0 +1,223 @@
+/* 등록 전에 보내는 알림톡과 확인 시트. */
+
+/* 카카오가 정한 색이라 밝은 화면과 어두운 화면에서 똑같이 쓴다. */
+:root {
+  --foms-brand-kakao-bg: #fee500;
+  --foms-brand-kakao-bg-hover: #f2d900;
+  --foms-brand-kakao-fg: #191600;
+}
+
+.foms-wizard__send {
+  margin-top: var(--foms-space-4, 16px);
+}
+
+.foms-wizard__send-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--foms-space-2, 8px);
+}
+
+/* PUSH 없이 주문만 등록하는 단추. 평소엔 숨어 있고, 큰 단추와 겨루지 않게 글자 링크로 둔다. */
+.foms-wizard__register-only {
+  display: block;
+  width: 100%;
+  margin-top: var(--foms-space-2, 8px);
+  padding: var(--foms-space-2, 8px) 0;
+  border: 0;
+  background: none;
+  color: var(--foms-color-danger-600, #c62828);
+  font-size: var(--foms-font-size-sm, 14px);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.foms-wizard__register-only[hidden] {
+  display: none;
+}
+
+/* 좁은 화면(320px)에서도 글자가 세로로 깨지지 않게 한 줄로 둔다.
+   요약 카드 위에서 바로 눈에 들어와야 하는 단추라 회색이 아니라 보내는 곳의 색을 쓴다. */
+.foms-wizard__send-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 var(--foms-space-2, 8px);
+  border: 0;
+  border-radius: var(--foms-radius-md, 10px);
+  font-size: var(--foms-font-size-sm, 14px);
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.foms-wizard__send-btn-icon {
+  flex: 0 0 auto;
+  font-size: calc(15px * var(--foms-fs, 1));
+  line-height: 1;
+}
+
+/* 알림톡은 카카오 노랑 바탕에 카카오 갈색 글자 */
+.foms-wizard__send-btn--alimtalk {
+  background: var(--foms-brand-kakao-bg);
+  color: var(--foms-brand-kakao-fg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.foms-wizard__send-btn--alimtalk:hover:not(:disabled),
+.foms-wizard__send-btn--alimtalk:focus-visible {
+  background: var(--foms-brand-kakao-bg-hover);
+  color: var(--foms-brand-kakao-fg);
+}
+
+/* 보내는 동안에도 어디로 보내는지 읽히게 색은 남기고 흐리게만 한다. */
+.foms-wizard__send-btn:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.foms-wizard__send-btn-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.foms-wizard__send-status {
+  margin: var(--foms-space-2, 8px) 0 0;
+  font-size: var(--foms-font-size-xs, 12px);
+  color: var(--foms-text-secondary, #4b5563);
+  min-height: 1em;
+}
+
+.foms-wizard__send-status.is-error {
+  color: var(--foms-color-danger-600, #dc2626);
+}
+
+/* 알림톡은 보냈지만 아직 등록하지 않았을 때 등록 단추를 눈에 띄게 한다. 보내기는 주문을 만들지 않는데
+   "발송 완료" 만 보고 나가면 주문이 남지 않는다. 글만으로는 놓치기 쉬워 움직임도 함께 준다. */
+.foms-btn.is-pending-submit {
+  box-shadow: 0 0 0 3px var(--foms-color-warning-500, #f59e0b);
+  animation: foms-wizard-pending-submit 1.4s ease-in-out 3;
+}
+
+@keyframes foms-wizard-pending-submit {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foms-btn.is-pending-submit {
+    animation: none;
+  }
+}
+
+.foms-wizard__send-trace {
+  margin: 2px 0 0;
+  font-size: var(--foms-font-size-xs, 12px);
+  color: var(--foms-text-tertiary, #6b7280);
+}
+
+.foms-wizard__send-trace[hidden] {
+  display: none;
+}
+
+.foms-wizard__sheet {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 100;
+}
+
+.foms-wizard__sheet.is-open {
+  display: flex;
+}
+
+.foms-wizard__sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.foms-wizard__sheet-panel {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(85dvh / var(--foms-ui-zoom, 1));
+  overflow-y: auto;
+  display: grid;
+  gap: var(--foms-space-3, 12px);
+  padding: var(--foms-space-4, 16px);
+  padding-bottom: calc(var(--foms-space-4, 16px) + env(safe-area-inset-bottom, 0));
+  background: var(--foms-surface-base, #fff);
+  border-radius: var(--foms-radius-lg, 12px) var(--foms-radius-lg, 12px) 0 0;
+  box-shadow: 0 -4px 12px rgba(15, 17, 21, 0.06);
+}
+
+.foms-wizard__sheet-title {
+  margin: 0;
+  font-size: var(--foms-font-size-lg, 18px);
+  font-weight: 700;
+  color: var(--foms-text-primary, #111);
+}
+
+.foms-wizard__sheet-notice {
+  margin: 0;
+  font-size: var(--foms-font-size-sm, 14px);
+  color: var(--foms-color-danger-600, #dc2626);
+}
+
+.foms-wizard__sheet-notice[hidden],
+.foms-wizard__sheet-meta[hidden],
+.foms-wizard__sheet-note[hidden] {
+  display: none;
+}
+
+.foms-wizard__sheet-preview {
+  margin: 0;
+  max-height: 44dvh;
+  overflow: auto;
+  padding: var(--foms-space-3, 12px);
+  background: var(--foms-surface-raised, #f9fafb);
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--foms-radius-md, 8px);
+  font-family: var(--foms-font-sans);
+  font-size: var(--foms-font-size-sm, 14px);
+  line-height: 1.5;
+  color: var(--foms-text-primary, #111);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.foms-wizard__sheet-meta {
+  margin: 0;
+  font-size: var(--foms-font-size-xs, 12px);
+  color: var(--foms-text-tertiary, #6b7280);
+}
+
+.foms-wizard__sheet-note {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.foms-wizard__sheet-note-label {
+  font-size: var(--foms-font-size-xs, 12px);
+  color: var(--foms-text-tertiary, #6b7280);
+}
+
+.foms-wizard__sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--foms-space-2, 8px);
+}

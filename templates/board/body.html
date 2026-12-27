@@ -3,7 +3,7 @@
 {# board.css 는 여기 본문에만 싣는다. 머리에 두면 다른 탭으로 갈아 끼운 뒤에도 남아 그 화면의 글자 크기가 바뀐다.
    아래 되돌리기 알림의 스타일은 page.html 머리에도 같은 주소로 싣는다. #}
 <link rel="stylesheet" href="{{ asset_url('dist/board.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">
+{% if area_is_new('order_trash') %}<link rel="stylesheet" href="{{ asset_url('dist/order-trash.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">{% endif %}
 <div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-orders"
   data-user-id="{{ current_user.id }}"
   data-user-team="{{ current_user.team | default('', true) | e }}"
@@ -187,15 +187,15 @@
 
   {# 다른 탭에서 넘어와도 쓸 수 있게 화면 스크립트와 창을 여기에 둔다. 문서마다 한 번만 돈다. #}
   {% include "orders/partials/erp_stage_override_modal.html" %}
-  <script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-log.js') }}"></script>
-  <script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-filter.js') }}"></script>
-  <script data-foms-run-once defer src="{{ asset_url('js/orders/erp-stage-override.js') }}"></script>
+  {% if area_is_new('order_detail') %}<script data-foms-run-once defer src="{{ asset_url('dist/order-detail-calls.js') }}"></script>{% else %}<script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-log.js') }}"></script>
+  <script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-filter.js') }}"></script>{% endif %}
+  {% if area_is_new('order_stage') %}<script data-foms-run-once defer src="{{ asset_url('dist/order-stage.js') }}"></script>{% else %}<script data-foms-run-once defer src="{{ asset_url('js/orders/erp-stage-override.js') }}"></script>{% endif %}
   {# 관리자가 까닭을 적고 단계를 억지로 넘기는 창. 창과 두 스크립트는 반드시 함께 있어야 한다.
      하나라도 빠지면 눌러도 아무 일이 없고 알림도 뜨지 않는다. #}
   {% include 'partials/shared/foms_reason_sheet.html' %}
   <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
   <script data-foms-run-once src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
-  <script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+  {% if area_is_new('order_stage') %}<script data-foms-run-once src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
   {# 주문 상세에서 지우고 목록으로 돌아오면 5초 동안 되돌리기 알림을 띄운다. #}
   <script data-foms-run-once defer src="{{ asset_url('js/foms/mobile-detail-delete.js') }}"></script>
   <script src="{{ asset_url('dist/board.js') }}" defer></script>

@@ -1,0 +1,93 @@
+{# 실측 · 시공 날짜와 시간. #}
+<section class="erp-form-section" id="erp-mobile-sec-schedule" aria-label="일정">
+    <button class="erp-mobile-collapse-toggle collapsed" type="button" id="erp-mobile-collapse-schedule-toggle"
+        data-bs-toggle="collapse" data-bs-target="#erp-mobile-collapse-schedule-body"
+        aria-expanded="false" aria-controls="erp-mobile-collapse-schedule-body">
+        <span aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+        <strong><i class="fas fa-calendar-alt erp-sec-ico" aria-hidden="true"></i>일정</strong>
+        <span class="erp-mobile-collapse-hint" aria-hidden="true"></span>
+    </button>
+    <div class="collapse" id="erp-mobile-collapse-schedule-body">
+    <!-- 실측: 날짜 + 시간 한 행 -->
+    <div class="field-grid-2 erp-mobile-keep-2col">
+        <div class="field">
+            <label class="field__label" for="erp-measurement-date">실측일</label>
+            <div class="erp-mobile-date-field">
+                <input type="text" class="foms-input foms-tabular" id="erp-measurement-date"
+                    placeholder="2026-03-13" autocomplete="off"
+                    title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
+                <button type="button" class="foms-btn foms-btn--secondary" id="erp-measurement-date-open" title="달력에서 선택" aria-label="달력 열기">
+                    <i class="fas fa-calendar-alt"></i>
+                </button>
+            </div>
+        </div>
+        <div class="field">
+            <label class="field__label" for="erp-measurement-time-select">실측시간</label>
+            <div class="erp-mobile-time-inline" id="erp-measurement-time-control">
+                <select class="foms-select" id="erp-measurement-time-select" autocomplete="off">
+                    <option value="">시간 선택</option>
+                    <option value="오전">오전</option>
+                    <option value="오후">오후</option>
+                    <option value="종일">종일</option>
+                    <option value="__direct__">직접 입력</option>
+                </select>
+                <textarea class="foms-textarea foms-tabular erp-autosize-textarea erp-flex-textarea d-none" id="erp-measurement-time" rows="1" data-erp-min-height="40"
+                    placeholder="직접 입력" autocomplete="off" lang="ko"></textarea>
+            </div>
+        </div>
+    </div>
+    <!-- 시공: 날짜 + 시간 한 행 -->
+    <div class="field-grid-2 erp-mobile-keep-2col">
+        <div class="field">
+            <label class="field__label" for="erp-construction-date">시공일</label>
+            <div class="erp-mobile-date-field">
+                <input type="text" class="foms-input foms-tabular" id="erp-construction-date"
+                    placeholder="2026-03-13" autocomplete="off"
+                    title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
+                <button type="button" class="foms-btn foms-btn--secondary" id="erp-construction-date-open" title="달력에서 선택" aria-label="달력 열기">
+                    <i class="fas fa-calendar-alt"></i>
+                </button>
+            </div>
+            {% include "order_edit/panels/erp_partner_requested_construction.html" %}
+        </div>
+        <div class="field">
+            <label class="field__label" for="erp-construction-time-select">시공시간</label>
+            <div class="erp-mobile-time-inline" id="erp-construction-time-control">
+                <select class="foms-select" id="erp-construction-time-select" autocomplete="off">
+                    <option value="">시간 선택</option>
+                    <option value="오전">오전</option>
+                    <option value="오후">오후</option>
+                    <option value="종일">종일</option>
+                    <option value="__direct__">직접 입력</option>
+                </select>
+                <textarea class="foms-textarea foms-tabular erp-autosize-textarea erp-flex-textarea d-none" id="erp-construction-time" rows="1" data-erp-min-height="40"
+                    placeholder="직접 입력" autocomplete="off" lang="ko"></textarea>
+            </div>
+        </div>
+    </div>
+    <button class="foms-btn foms-btn--ghost foms-btn--sm" type="button"
+        data-bs-toggle="collapse" data-bs-target="#erp-collapse-measure-note"
+        aria-expanded="false" aria-controls="erp-collapse-measure-note">
+        <i class="fas fa-chevron-down"></i> 실측 특이사항
+    </button>
+    <div class="collapse" id="erp-collapse-measure-note">
+        <div class="field">
+            <label class="field__label" for="erp-measurement-note">실측 특이사항</label>
+            <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-measurement-note" rows="1" data-erp-min-height="40"
+                placeholder="시간 변경 가능/현장 특이사항/준비물" autocomplete="off" lang="ko"></textarea>
+        </div>
+    </div>
+    <button class="foms-btn foms-btn--ghost foms-btn--sm" type="button"
+        data-bs-toggle="collapse" data-bs-target="#erp-collapse-construction-note"
+        aria-expanded="false" aria-controls="erp-collapse-construction-note">
+        <i class="fas fa-chevron-down"></i> 시공 특이사항
+    </button>
+    <div class="collapse" id="erp-collapse-construction-note">
+        <div class="field">
+            <label class="field__label" for="erp-construction-note">시공 특이사항</label>
+            <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-construction-note" rows="1" data-erp-min-height="40"
+                placeholder="예: 시공 시 주의사항/현장 요청사항 등" autocomplete="off" lang="ko"></textarea>
+        </div>
+    </div>
+    </div>
+</section>

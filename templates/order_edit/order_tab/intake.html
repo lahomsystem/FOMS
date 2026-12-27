@@ -1,0 +1,56 @@
+{# 접수인 · 접수 시각과 긴급 · 자가실측 · 지방주문 표시. #}
+{# 접수 세 칸은 한 줄을 셋으로 나눈다. 화면이 1200px 보다 좁으면 날짜가 잘리므로 긴급 칸을 아랫줄로 내린다. #}
+<div class="col-xl-8">
+    <div class="erp-received-trio">
+        <div class="erp-received-trio__cell">
+            <span class="form-label mb-1 d-block" id="erp-received-by-label">접수인</span>
+            {% include "order_edit/erp_received_by.html" %}
+        </div>
+        <div class="erp-received-trio__cell">
+            <label class="form-label mb-1" for="erp-received-date">접수일</label>
+            <input type="date" class="form-control form-control-sm" id="erp-received-date"
+                autocomplete="off">
+        </div>
+        <div class="erp-received-trio__cell">
+            <label class="form-label mb-1" for="erp-received-time">접수시간</label>
+            <input type="time" class="form-control form-control-sm" id="erp-received-time"
+                autocomplete="off">
+        </div>
+    </div>
+</div>
+<div class="col-xl-4 erp-urgent-col">
+    {# 체크 세 개는 한 줄에 있어야 한다. 줄이 바뀌면 긴급 사유 칸이 왼쪽 접수 칸과 어긋난다. #}
+    <div class="erp-urgent-head">
+        <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="erp-urgent-flag"
+                autocomplete="off">
+            <label class="form-check-label" for="erp-urgent-flag">긴급</label>
+        </div>
+        <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="erp-self-measurement"
+                autocomplete="off">
+            <label class="form-check-label" for="erp-self-measurement">자가실측</label>
+        </div>
+        {# 바꿀 권한이 없어도 칸을 빼지 않고 잠가만 둔다. 칸이 없으면 저장할 때 꺼진 것으로 보내져 값이 지워진다. #}
+        <div class="form-check mb-0"{% if not can_toggle_order_flags %} title="지방주문은 {{ current_company().cs_team_short }}·관리자만 변경할 수 있습니다."{% endif %}>
+            <input class="form-check-input" type="checkbox" id="erp-regional-order"
+                autocomplete="off"{% if not can_toggle_order_flags %} disabled{% endif %}>
+            <label class="form-check-label" for="erp-regional-order">지방주문</label>
+        </div>
+    </div>
+    <input type="text" class="form-control form-control-sm" id="erp-urgent-reason"
+        placeholder="긴급 사유 (예: 시공일 임박/현장 변경/자재 이슈 등)" autocomplete="off" lang="ko">
+    <div class="mt-2 d-none" id="erp-regional-construction-type-field">
+        <label class="form-label mb-1" for="erp-regional-construction-type">지방주문 구분</label>
+        <select class="form-select form-select-sm" id="erp-regional-construction-type" autocomplete="off" disabled>
+            <option value="">하우드/협력사 선택</option>
+            <option value="하우드 시공">하우드</option>
+            <option value="협력사 시공">협력사</option>
+        </select>
+        {# 협력사가 시공하는 지방주문만 적는다. 지방 대시보드의 상차 예정일과 같은 값이고 PUSH 글에도 들어간다. #}
+        <div class="mt-2 d-none" id="erp-partner-load-date-field">
+            <label class="form-label mb-1" for="erp-partner-load-date">상차일</label>
+            <input type="date" class="form-control form-control-sm" id="erp-partner-load-date" autocomplete="off">
+        </div>
+    </div>
+</div>

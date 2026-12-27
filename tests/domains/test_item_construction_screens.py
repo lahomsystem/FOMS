@@ -5,10 +5,8 @@
 - 시공 표시 단계: [오늘 시공 끝]으로 방문이 닫히면 "시공대기"(다음 방문은 [시공 시작]부터).
 - PC · 폰 시공 목록에 나눠 시공 생산 단계 주문(남은 제품 · 오늘 이후 시공일)이 "생산 · 부분 시공"으로 든다(쿼리 +1 이하).
 - 태블릿 상세: 나눠 시공 생산 단계 집에 [시공 시작] 단추 + "생산 중 — 먼저 시공하는 제품만 기록해요".
-- 태블릿 첫 화면 줄: 끝난 제품 이름 뒤 " · 끝".
-- 주문 화면 제품 줄 자료(#erp-items[data-item-construction-done]) · [되돌리기] 권한.
-- 새 JS 두 파일이 300줄 래칫 아래이고 화면에 실린다.
-대조군은 같은 자료 안에서 고른다(나눠 시공 아님 · 스위치 끔). 이름 · 주소는 지어낸 것.
+- 태블릿 첫 화면 줄: 끝난 제품 이름 뒤 " · 끝". 주문 화면 제품 줄 자료(#erp-items[data-item-construction-done]) · [되돌리기] 권한.
+- 새 JS 두 파일이 300줄 래칫 아래이고 화면에 실린다. 대조군은 같은 자료 안에서 고른다(나눠 시공 아님 · 스위치 끔). 이름 · 주소는 지어낸 것.
 """
 from __future__ import annotations
 
@@ -23,6 +21,7 @@ from flask import render_template
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
+from tests.support import order_edit_paths as edit_paths
 from tests.support.asset_urls import asset_url_call
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
@@ -368,7 +367,7 @@ def test_order_screen_items_carry_done_records_only_for_split(client, monkeypatc
     assert m, "제품 줄 자료가 없다"
     cfg = json.loads(m.group(1).replace("&#34;", '"'))
     assert cfg["order_id"] == split and cfg["can_undo"] is True and cfg["records"][0]["uid"] == UID_A
-    assert "erp-item-construction-done.js" in html
+    assert edit_paths.CONSTRUCTION_DONE_JS in html
     assert '<div id="erp-items"></div>' in client.get(f"/edit/{plain}").get_data(as_text=True)  # 대조군 그대로
     monkeypatch.setenv(FLAG, "0")
     assert "data-item-construction-done" not in client.get(f"/edit/{split}").get_data(as_text=True)

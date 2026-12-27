@@ -1,0 +1,5 @@
+작업	옛것과 다른 점	어디	어떻게 했나
+s2a	통째 저장에 딸린 단계 옮기기가 요청의 되풀이 막는 열쇠를 넘기지 않아, 같은 요청이 다시 오면 단계 옮기기만 한 번 더 될 수 있었다	foms/areas/order_save/service/put_after.py	고치고 시험을 붙였다(test_repeated_key_also_covers_the_stage_move)
+s1 · s2 · g1 · f1 등	운영 기록에 남는 기록자 이름이 새 모듈 이름으로 바뀌어 있었다(16곳)	foms/areas/order_*	옛 이름으로 맞췄다
+s2a	이벤트를 적은 사람을 찾지 못했을 때 남는 자세한 기록 한 줄의 기록자 이름이 다르다	foms/core/auth.py	바탕 파일이라 두었다. 화면과 자료에는 차이가 없다
+나머지 전부	줄마다 견줘 다른 점을 찾지 못했다	foms/areas/order_*	-

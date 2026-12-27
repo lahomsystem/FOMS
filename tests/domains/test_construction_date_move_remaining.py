@@ -11,7 +11,6 @@ import datetime
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.services.notifications.production_change as production_change
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_sync_columns import sync_erp_flat_columns
@@ -22,6 +21,7 @@ from foms.services.orders.construction_schedule import (
     visit_order_date,
 )
 from models import Order, User
+from tests.support import order_field_paths
 
 
 @pytest.fixture(autouse=True)
@@ -75,8 +75,9 @@ def _day(offset: int) -> str:
 
 def test_대시보드_칸_날이_그대로면_생산팀_알림이_없다(client, monkeypatch):
     calls: list = []
-    real = production_change.apply_production_change_alert
-    monkeypatch.setattr(production_change, "apply_production_change_alert",
+    target = order_field_paths.patch_target("apply_production_change_alert")
+    real = getattr(*target)
+    monkeypatch.setattr(*target,
                         lambda *a, **k: (calls.append(a[3] if len(a) > 3 else k), real(*a, **k))[1])
     user = User(username="mvr_field", password=generate_password_hash("pw"), role="ADMIN", name="합성 관리자",
                 is_active=True)

@@ -14,13 +14,13 @@
 {% block scripts %}
 {% include "orders/partials/erp_stage_override_modal.html" %}
 <script src="{{ asset_url('js/runtime/common_utils.js') }}" defer></script>
-<script src="{{ asset_url('js/orders/erp-stage-override.js') }}" defer></script>
+{% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/erp-stage-override.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/runtime/save-image.js') }}" defer></script>
 {% from 'regional/share.html' import regional_share_modal %}{{ regional_share_modal() }}
 {# 관리자가 막힌 일을 까닭을 적고 다시 진행하는 창. 아래 넷은 늘 함께 싣는다. 하나라도 빠지면 아무 안내 없이 다시 진행되지 않는다. #}
 {% include 'partials/shared/foms_reason_sheet.html' %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
 <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+{% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('dist/regional.js') }}" defer></script>
 {% endblock %}

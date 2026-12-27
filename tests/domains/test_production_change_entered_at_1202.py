@@ -40,6 +40,8 @@ from models import Order, OrderAttachment, OrderEvent, User
 
 from tests.support import production_words_factory as factory_words
 from tests.support.production_steps_paths import patch_clock
+from tests.support import order_field_paths
+from tests.support import order_stage_paths
 
 T0 = datetime.datetime(2026, 11, 30, 0, 0, 0)
 _H = "c" * 64
@@ -60,6 +62,12 @@ class _Clock:
     at = T0
 
 
+def _new_clocks() -> list:
+    """스위치를 켜면 새 코드가 시각을 읽는 자리. 끄면 위의 옛 모듈을 다시 가리킨다."""
+    return [order_stage_paths.patch_target("transition_clock"), order_stage_paths.patch_target("override_clock"),
+            order_field_paths.patch_target("transition_clock"), order_field_paths.patch_target("status_clock"), order_field_paths.patch_target("writer_clock")]
+
+
 @pytest.fixture
 def clock(monkeypatch):
     """단계 쓰기 · 도면 이력 · 이벤트가 읽는 시계를 한 시각에 세운다(``clock.at`` 을 바꾸면 그때부터 그 시각).
@@ -72,6 +80,8 @@ def clock(monkeypatch):
                    drawing_routes, revision_api):
         monkeypatch.setattr(module, "now_utc_naive", lambda: held.at)
     patch_clock(monkeypatch, lambda: held.at)
+    for target in _new_clocks():
+        monkeypatch.setattr(*target, lambda: held.at)
 
     def _stamp(_mapper, _connection, target) -> None:
         if target.created_at is None:

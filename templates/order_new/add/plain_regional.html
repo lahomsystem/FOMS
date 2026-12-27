@@ -1,0 +1,106 @@
+{# 지방 주문 · 자가실측 · 수납장 표시와, 지방 주문일 때만 펼치는 관리 칸. #}
+<!-- 지방 주문 설정 -->
+<div class="mb-3">
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="is_regional" name="is_regional"
+            value="1">
+        <label class="form-check-label" for="is_regional">
+            <i class="fas fa-map-marker-alt text-warning"></i> 지방 주문으로 설정
+        </label>
+        <small class="form-text text-muted d-block">지방 주문으로 설정하면 추가 관리 절차가 적용됩니다.</small>
+    </div>
+    <div class="form-check mt-2">
+        <input class="form-check-input" type="checkbox" id="is_self_measurement"
+            name="is_self_measurement" value="1">
+        <label class="form-check-label" for="is_self_measurement">
+            <i class="fas fa-ruler-combined text-info"></i> 자가실측
+        </label>
+        <small class="form-text text-muted d-block">자가실측으로 설정하면 별도 대시보드에서 관리됩니다.</small>
+    </div>
+    <div class="form-check mt-2">
+        <input class="form-check-input" type="checkbox" id="is_cabinet" name="is_cabinet"
+            value="1">
+        <label class="form-check-label" for="is_cabinet">
+            <i class="fas fa-box-archive text-secondary"></i> 수납장
+        </label>
+        <small class="form-text text-muted d-block">수납장으로 설정하면 수납장 대시보드에서 관리됩니다.</small>
+    </div>
+</div>
+
+<!-- 지방 주문 추가 필드들 (조건부 표시) -->
+<div id="regional_fields" class="mb-3 d-none">
+    <div class="card">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="fas fa-cogs text-warning"></i> 지방 주문 관리</h6>
+        </div>
+        <div class="card-body">
+            <!-- 시공 구분 -->
+            <div class="mb-3">
+                <label for="construction_type" class="form-label">시공 구분</label>
+                <select class="form-select" id="construction_type" name="construction_type">
+                    <option value="">-- 선택 --</option>
+                    <option value="하우드 시공">하우드 시공</option>
+                    <option value="협력사 시공">협력사 시공</option>
+                    <option value="기타">기타</option>
+                </select>
+            </div>
+
+            <!-- 기본 체크리스트 -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox"
+                            name="measurement_completed" id="measurement_completed"
+                            value="1">
+                        <label class="form-check-label" for="measurement_completed">
+                            실측완료
+                        </label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox"
+                            name="regional_sales_order_upload"
+                            id="regional_sales_order_upload" value="1">
+                        <label class="form-check-label" for="regional_sales_order_upload">
+                            영업발주 업로드
+                        </label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox"
+                            name="regional_blueprint_sent" id="regional_blueprint_sent"
+                            value="1">
+                        <label class="form-check-label" for="regional_blueprint_sent">
+                            도면 발송
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox"
+                            name="regional_order_upload" id="regional_order_upload"
+                            value="1">
+                        <label class="form-check-label" for="regional_order_upload">
+                            발주 업로드
+                        </label>
+                    </div>
+                    <!-- 협력사 시공 시에만 표시되는 항목들 -->
+                    <div class="form-check mb-2 d-none" id="cargo-sent-div">
+                        <input class="form-check-input" type="checkbox"
+                            name="regional_cargo_sent" id="regional_cargo_sent" value="1">
+                        <label class="form-check-label" for="regional_cargo_sent">
+                            화물 발송
+                        </label>
+                    </div>
+                    <div class="form-check mb-2 d-none" id="construction-info-div">
+                        <input class="form-check-input" type="checkbox"
+                            name="regional_construction_info_sent"
+                            id="regional_construction_info_sent" value="1">
+                        <label class="form-check-label"
+                            for="regional_construction_info_sent">
+                            시공정보 발송
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

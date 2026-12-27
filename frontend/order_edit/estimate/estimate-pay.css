@@ -1,0 +1,154 @@
+/* 견적서 아래쪽: 결제정보, 합계, 작성 일자. */
+/* 결제정보 + 합계 하단 */
+.erp-est-pay-box {
+    margin: 10px 28px 0;
+    display: grid;
+    grid-template-columns: 55fr 45fr;
+    gap: 10px;
+}
+.erp-est-pay-left {
+    position: relative;
+    padding: 10px 14px 12px 18px;
+}
+.erp-est-pay-right {
+    position: relative;
+    padding: 10px 14px 12px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+/* 갈색 bar: padding 제외한 content 높이에만 */
+.erp-est-pay-left::before,
+.erp-est-pay-right::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 12px;
+    width: 6px;
+    background: #ede8de;
+    border-radius: 1px;
+}
+.erp-est-pay-title {
+    font-weight: 700;
+    font-size: calc(12px * var(--foms-fs, 1));
+    color: #111;
+    margin-bottom: 6px;
+}
+.erp-est-bank-line {
+    font-size: calc(11px * var(--foms-fs, 1));
+    color: #333;
+    margin-top: 2px;
+}
+.erp-est-bank-line .fw-bold {
+    font-weight: 700;
+}
+.erp-est-pay-account-block + .erp-est-pay-account-block {
+    margin-top: 8px;
+}
+.erp-est-pay-holder {
+    font-size: calc(10.5px * var(--foms-fs, 1));
+    color: #444;
+    margin-top: 3px;
+}
+.erp-est-pay-warn {
+    font-size: calc(10px * var(--foms-fs, 1));
+    color: #c62828;
+    margin-top: 6px;
+    font-weight: 500;
+}
+.erp-est-sep {
+    margin: 0 6px;
+    color: #999;
+}
+.erp-est-sum-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 4px 0;
+    font-size: calc(12.5px * var(--foms-fs, 1));
+}
+.erp-est-sum-label {
+    color: #333;
+    font-weight: 600;
+}
+.erp-est-sum-value {
+    font-weight: 700;
+    font-size: calc(14px * var(--foms-fs, 1));
+    color: #111;
+}
+.erp-est-sum-deposit {
+    color: #888;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+.erp-est-sum-free-input {
+    color: #555;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+.erp-est-sum-free-input-val {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: #333;
+    font-weight: 700;
+}
+.erp-est-sum-deposit-val {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: #888;
+}
+.erp-est-sum-discount {
+    color: #888;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+.erp-est-sum-discount-val {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: #c0392b;
+    font-weight: 700;
+}
+.erp-est-sum-balance {
+    border-top: 1px solid #ccc;
+    margin-top: 8px;
+    padding-top: 8px;
+}
+.erp-est-sum-balance .erp-est-sum-value {
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+}
+.erp-est-sum-balance-val {
+    color: #111;
+}
+
+/* 하단 푸터 */
+.erp-est-footer {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 28px 16px 18px;
+    font-size: calc(11px * var(--foms-fs, 1));
+    color: #555;
+    margin-top: 14px;
+    margin-left: 28px;
+    margin-right: 28px;
+}
+.erp-est-footer::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 16px;
+    width: 6px;
+    background: #ede8de;
+    border-radius: 1px;
+}
+.erp-est-footer-date {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.erp-est-footer-date .erp-est-lbl {
+    font-weight: 600;
+    color: #444;
+}
+.erp-est-footer-legal {
+    font-size: calc(10px * var(--foms-fs, 1));
+    color: #888;
+}

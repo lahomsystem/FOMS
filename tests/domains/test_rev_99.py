@@ -69,7 +69,9 @@ _H = "a" * 64  # sha256-hex placeholder for scope/request hashes
 #: 2026-12-25: 생산 구역에서 한 자리를 더해 47 → 48. 수정 제작 시작은 예전부터 행만 잠그고 버전은 올리지 않았는데, 파일 전체가
 #: CANONICAL 인 ``foms/api/production/orders.py`` 안에 있어 세지 않았다. 새 코드가 이 동작을 그대로 옮겨
 #: ``foms/areas/production_steps/service/rework.py`` 로 떼어 내면서 드러났다. 버전을 올리게 고치면 하나 뺀다.
-_EXTERNAL_BASELINE = 48
+#: 2026-12-25: 주문 구역의 사본 열둘을 더해 48 → 60. 아홉은 옛 자리도 EXTERNAL 이고, 셋(초안 자동 저장 ·
+#: 칸 하나 고치기 · 입금 확인)은 옛 파일이 통째로 명단에 올라 가려져 있던 자리다. 옛 파일을 지울 때 도로 뺀다.
+_EXTERNAL_BASELINE = 60
 
 
 def _load_scanner():

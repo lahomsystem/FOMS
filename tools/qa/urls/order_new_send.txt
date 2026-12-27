@@ -1,0 +1,28 @@
+# 초안에서 알림톡 · 실측방 글 보내기(보낸 척한 답으로). 처음 · 두 번째 · 바꾼 까닭 · 못 보내는 초안
+PUT /api/erp/order-draft {"draft_key":"new.send","step":2,"payload":{"schema_version":1,"step":2,"data":{"customer_name":"시험새손님","phone":"010-0000-0001","address":"서울 어딘가 5","orderer":"하우드","items":[{"product_name":"붙박이장","price":"500000"}],"deposit":"100000","schedule":{"measurement_date":"2026-12-20","measurement_time":"10:00","sales_manager":"시험영업"}}}}
+/api/erp/order-draft/alimtalk/preview?draft_key=new.send
+POST /api/erp/order-draft/alimtalk/send {"draft_key":"new.send"}
+POST /api/erp/order-draft/alimtalk/send {"draft_key":"new.send"}
+POST /api/erp/order-draft/alimtalk/send {"draft_key":"qa-empty"}
+POST /api/erp/order-draft/alimtalk/send {"draft_key":"qa-none"} => 404
+POST /api/erp/order-draft/alimtalk/send {"draft_key":"qa-just"} => 409
+POST /api/erp/order-draft/alimtalk/send {} => 404
+@sales POST /api/erp/order-draft/alimtalk/send {"draft_key":"qa-full"} => 404
+@sales POST /api/erp/order-draft/alimtalk/send {"draft_key":"qa-other"}
+/api/erp/order-draft/alimtalk/preview?draft_key=new.send
+/api/erp/order-draft/channel-push/preview?draft_key=new.send
+POST /api/erp/order-draft/channel-push/send {"draft_key":"new.send"}
+POST /api/erp/order-draft/channel-push/send {"draft_key":"new.send"} => 400
+POST /api/erp/order-draft/channel-push/send {"draft_key":"new.send","change_note":"날짜가 바뀜"}
+POST /api/erp/order-draft/channel-push/send {"draft_key":"new.send","change_note":"가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"} => 400
+POST /api/erp/order-draft/channel-push/send {"draft_key":"qa-empty"}
+POST /api/erp/order-draft/channel-push/send {"draft_key":"qa-none"} => 404
+POST /api/erp/order-draft/channel-push/send {"draft_key":"qa-just"} => 409
+POST /api/erp/order-draft/channel-push/send {} => 404
+@sales POST /api/erp/order-draft/channel-push/send {"draft_key":"qa-full"} => 404
+@sales POST /api/erp/order-draft/channel-push/send {"draft_key":"qa-other"}
+/api/erp/order-draft/channel-push/preview?draft_key=new.send
+# 보낸 기록이 주문으로 넘어가는지
+POST /api/erp/order-draft/submit {"draft_key":"new.send"}
+/api/erp/order-draft/list
+/

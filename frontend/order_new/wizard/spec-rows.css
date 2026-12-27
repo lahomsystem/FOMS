@@ -1,0 +1,106 @@
+/* 제품 카드의 규격 줄: 가로, 깊이, 높이 칸과 줄을 더하고 지우는 단추. */
+
+/* 규격 행: 가로(W)는 복합 표기(예: 5700(2402+1864+1638))를 담아야 하므로 한 줄을 통째로 쓰고,
+   깊이(D)·높이(H)·삭제는 아랫줄에 둔다. 휴대폰 주문 고치기 화면과 같은 규칙이다. */
+.foms-wizard__spec-rows {
+  display: grid;
+  gap: var(--foms-space-3, 12px);
+}
+
+.foms-wizard__spec-row {
+  display: grid;
+  /* 열은 깊이와 높이 둘만 적는다. 삭제 단추는 저절로 생기는 셋째 열에 놓아,
+     단추를 감추면 열도 함께 없어지고 오른쪽에 빈틈이 남지 않는다. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-columns: var(--foms-touch-target-min, 48px);
+  grid-auto-flow: row;
+  gap: var(--foms-space-2, 8px);
+  align-items: end;
+}
+/* 첫줄: 가로(W)가 행 전체를 차지한다. */
+.foms-wizard__spec-row > .foms-wizard__spec-cell--w {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+/* 몇째 줄인지 꼭 적는다. `1 / -1` 은 적어 둔 두 열까지만 덮어서, 삭제 단추로 생긴 셋째 열이
+   첫 줄에 빈칸으로 남는다. 줄을 적지 않으면 깊이 칸이 그 좁은 자리로 들어가 눌린다. */
+.foms-wizard__spec-row > .foms-wizard__spec-cell:not(.foms-wizard__spec-cell--w) {
+  grid-row: 2;
+}
+/* 둘째줄: 삭제 버튼은 D·H 오른쪽 끝. */
+.foms-wizard__spec-row > .foms-wizard__spec-del {
+  grid-column: 3;
+  grid-row: 2;
+}
+/* 2행 이상일 때만 행 경계를 그어 두 줄짜리 행이 섞여 보이지 않게 한다. */
+.foms-wizard__spec-row + .foms-wizard__spec-row {
+  padding-top: var(--foms-space-3, 12px);
+  border-top: 1px solid var(--foms-border-default, #dee2e6);
+}
+.foms-wizard__spec-cell {
+  display: grid;
+  gap: var(--foms-space-1, 4px);
+  min-width: 0;
+}
+.foms-wizard__spec-lbl {
+  margin: 0;
+  font-size: var(--foms-font-size-xs, 12px);
+  color: var(--foms-text-tertiary, #6b7280);
+}
+.foms-wizard__spec-w {
+  min-height: var(--foms-touch-target-min, 48px);
+}
+/* 가로 합계 미리보기·입력 힌트 */
+.foms-wizard__spec-w-preview:empty {
+  display: none;
+}
+.foms-wizard__spec-w-preview {
+  font-size: var(--foms-font-size-xs, 12px);
+  color: var(--foms-text-tertiary, #6b7280);
+}
+.foms-wizard__spec-w-preview.is-invalid {
+  color: var(--foms-color-danger-500, #ef4444);
+}
+.foms-wizard__spec-hint {
+  margin: var(--foms-space-1, 4px) 0 0;
+  font-size: var(--foms-font-size-xs, 12px);
+  color: var(--foms-text-tertiary, #6b7280);
+}
+/* 터치 타겟 48px(--foms-touch-target-min). H 입력칸과 아랫변이 맞는다. */
+.foms-wizard__spec-del {
+  width: var(--foms-touch-target-min, 48px);
+  min-width: var(--foms-touch-target-min, 48px);
+  height: var(--foms-touch-target-min, 48px);
+  min-height: var(--foms-touch-target-min, 48px);
+  padding: 0;
+  border: 1px solid var(--foms-border-default, #dee2e6);
+  background: var(--foms-surface-base, #fff);
+  color: var(--foms-color-danger-500, #ef4444);
+  border-radius: var(--foms-radius-md, 8px);
+  font-size: calc(18px * var(--foms-fs, 1));
+  line-height: 1;
+  cursor: pointer;
+}
+.foms-wizard__spec-del:active {
+  background: var(--foms-interactive-secondary, #f3f4f6);
+}
+.foms-wizard__spec-del[hidden] {
+  display: none;
+}
+.foms-wizard__spec-add {
+  margin-top: var(--foms-space-1, 4px);
+  color: var(--foms-color-brand-600, #2563eb);
+}
+/* 아주 좁은 단말에서는 삭제 버튼을 아랫줄로 내려 D·H 칸 폭을 되돌린다. */
+@media (max-width: 360px) {
+  .foms-wizard__spec-row > .foms-wizard__spec-del {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+.foms-wizard__autosize {
+  resize: none;
+  overflow: hidden;
+  min-height: 44px;
+  line-height: 1.4;
+}

@@ -110,8 +110,8 @@
    셸 변형에 따라 페이지 스크립트 블록이 통째로 빠지는 경로가 있어 전역 1곳에서 싣는다. #}
 {% if area_is_new('alimtalk') %}<script type="module" src="{{ asset_url('dist/alimtalk-trace.js') }}"></script>{% else %}<script src="{{ asset_url('js/orders/erp-alimtalk-trace.js') }}" defer></script>{% endif %}
 {# ORDER-REASON-00: 저장 경로는 전 셸 공통이라 사유 표면도 전역이다(ERP 번들에도 실리지만 모듈이 이중 실행을 막는다). #}
-<script src="{{ asset_url('js/orders/order-change-reason.js') }}" defer></script>
-<script src="{{ asset_url('js/orders/order-delete-reason.js') }}" defer></script>
+{% if area_is_new('order_changes') %}<script src="{{ asset_url('dist/order-changes-reason.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-change-reason.js') }}" defer></script>{% endif %}
+{% if area_is_new('order_trash') %}<script src="{{ asset_url('dist/order-trash-delete-reason.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-delete-reason.js') }}" defer></script>{% endif %}
 {% if not area_is_new('measure_form') %}<script src="{{ asset_url('js/foms/tablet-measurement.js') }}" defer></script>{% endif %}
 {% if flag_rum_baseline %}
 <script src="{{ asset_url('js/foms/rum-baseline.js') }}" defer></script>
@@ -1683,11 +1683,11 @@
 {% set _foms_production_work_attr = ' data-foms-production-work="1"'|safe if (current_user and production_work_user()) else '' %}
 {% if request.path.startswith('/erp/') %}
     <script src="{{ asset_url('js/foms/erp-mine-only.js') }}" defer></script>
-    <script src="{{ asset_url('js/foms/erp-quest-approve.js') }}" defer></script>
+    {% if area_is_new('order_quest') %}<script src="{{ asset_url('dist/order-quest.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/erp-quest-approve.js') }}" defer></script>{% endif %}
     <script src="{{ asset_url('js/runtime/erp-shell.js') }}"{{ _foms_prefetch_allow_attr }}{{ _foms_production_work_attr }} defer></script>
-    {% include 'partials/shared/js_chains/erp-dashboard-entry.html' %}<script src="{{ asset_url('js/orders/erp-dashboard-entry.js') }}" defer></script>
+    {% include 'partials/shared/js_chains/erp-dashboard-entry.html' %}{% if area_is_new('order_detail') %}<script src="{{ asset_url('dist/order-detail-entry.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/erp-dashboard-entry.js') }}" defer></script>{% endif %}
     {# 주문·생산·시공 상세 펼침의 제품 여러 건 목록+상세 공용 도우미. 조각(fragment)에 두면 탭 전환마다 다시 읽혀 여기서 한 번만 싣는다. #}
-    <script src="{{ asset_url('js/foms/order-items-md.js') }}" defer></script>
-    <script src="{{ asset_url('js/foms/draft_resume.js') }}" defer></script>
+    {% if area_is_new('order_edit') %}<script src="{{ asset_url('dist/order-edit-items-view.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/order-items-md.js') }}" defer></script>{% endif %}
+    {% if area_is_new('order_new') %}<script src="{{ asset_url('dist/order-new-resume.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/draft_resume.js') }}" defer></script>{% endif %}
     {% endif %}
 {{ mark('shell_scripts') }}

@@ -1,13 +1,13 @@
 {#- static/js/orders/erp-dashboard-entry.js 가 차례대로 싣는 파일 목록(정본). 위에서 아래가 실행 차례다.
     파일을 더하거나 빼려면 이 목록만 고친다. 주소의 버전은 asset_url 이 파일 내용에서 만든다. -#}
 <span hidden id="foms-chain-erp-dashboard-entry" data-urls="
-{{ asset_url('js/orders/order-detail-fragment.js') }}
-{{ asset_url('js/orders/dashboard/erp-dashboard-core.js') }}
+{% if area_is_new('order_edit') %}{{ asset_url('dist/order-edit-detail.js') }}{% else %}{{ asset_url('js/orders/order-detail-fragment.js') }}{% endif %}
+{% if area_is_new('order_detail') %}{{ asset_url('dist/order-detail-dashboard.js') }}{% else %}{{ asset_url('js/orders/dashboard/erp-dashboard-core.js') }}
 {{ asset_url('js/orders/dashboard/erp-dashboard-gateway.js') }}
 {{ asset_url('js/orders/dashboard/erp-dashboard-attachments.js') }}
 {{ asset_url('js/orders/dashboard/erp-dashboard-drawing.js') }}
 {{ asset_url('js/orders/dashboard/erp-dashboard-quest.js') }}
-{{ asset_url('js/orders/dashboard/erp-dashboard-detail-dom.js') }}
+{{ asset_url('js/orders/dashboard/erp-dashboard-detail-dom.js') }}{% endif %}
 {% if area_is_new('alerts') %}{{ asset_url('dist/alerts-pc-bell.js') }}{% else %}{{ asset_url('js/orders/dashboard-notifications.js') }}{% endif %}
 {# 태블릿 벌크 선택(프레임 12) — long-press 선택 모드 + contextual bar. 코호트(coarse landscape)에서만 활성(파일 내부 게이트), 비-태블릿은 리스너 early-return. 동적 주입 = 렌더 비차단(async=false, perf G1). 싱글턴 가드로 스왑 재kick 흡수. #}
 {% if not area_is_new('board') %}{{ asset_url('js/foms/tablet-bulk-select.js') }}{% endif %}

@@ -1,0 +1,34 @@
+# 주문 고치기 장면. tools/qa/fixtures/orders.py 자료와 함께 돌린다.
+# 저장하는 단추는 누르지 않는다. 그것은 tools/qa/behave/order_edit.py 에서 누른다.
+
+# 단계마다: 접수 · 실측 · 도면 · 고객확인 · 생산 · 시공 · CS · 완료 · AS 접수 · AS 완료
+/edit/1
+/edit/2
+/edit/3
+/edit/4
+/edit/5
+/edit/6
+/edit/7
+/edit/8
+/edit/9
+/edit/10
+
+# 남다른 주문: 돈이 없음 · 남은 돈 · AS 두 번 · 지방 · 예전 주문서 · 긴 옵션 · 바뀐 내역 · 사진
+/edit/12
+/edit/14
+/edit/21
+/edit/23
+/edit/25
+/edit/26
+/edit/31
+/edit/36
+/edit/51
+/edit/55
+
+# 다른 화면에서 넘어온 주문 고치기
+/edit/4?open=erp-order&return_to=/erp/dashboard
+
+# 여러 사람
+@sales /edit/4
+@accounting /edit/14
+@freelancer /edit/22

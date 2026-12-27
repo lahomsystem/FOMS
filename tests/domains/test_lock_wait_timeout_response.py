@@ -15,6 +15,7 @@ from foms.platform.db_lock_timeout import (
     SAVE_FAILED_MESSAGE,
     is_lock_wait_timeout,
 )
+from tests.support import order_save_paths
 
 _CONTAINED_MESSAGE = "요청을 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
 _RAW = "SECRET raw english failure text"
@@ -71,9 +72,7 @@ _DRAFT_ROUTES = [
 
 @pytest.mark.parametrize(("url", "body"), _DRAFT_ROUTES)
 def test_draft_routes_lock_timeout_is_503_korean(auth_client, monkeypatch, url, body) -> None:
-    monkeypatch.setattr(
-        "foms.api.erp_orders_structured._lock_draft_token_if_supported", _raise(_dbapi("57014"))
-    )
+    monkeypatch.setattr(*order_save_paths.patch_target("lock_draft_token"), _raise(_dbapi("57014")))
     res = auth_client.post(url, json=body)
     assert res.status_code == 503
     data = res.get_json()
@@ -84,9 +83,7 @@ def test_draft_routes_lock_timeout_is_503_korean(auth_client, monkeypatch, url, 
 
 @pytest.mark.parametrize(("url", "body"), _DRAFT_ROUTES)
 def test_draft_routes_other_failure_hides_raw_text(auth_client, monkeypatch, caplog, url, body) -> None:
-    monkeypatch.setattr(
-        "foms.api.erp_orders_structured._lock_draft_token_if_supported", _raise(RuntimeError(_RAW))
-    )
+    monkeypatch.setattr(*order_save_paths.patch_target("lock_draft_token"), _raise(RuntimeError(_RAW)))
     with caplog.at_level(logging.WARNING):
         res = auth_client.post(url, json=body)
     assert res.status_code == 500

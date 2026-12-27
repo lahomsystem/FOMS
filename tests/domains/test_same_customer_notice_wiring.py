@@ -17,6 +17,7 @@ from db import db_session
 from models import Order, User
 from tests.domains.test_erp_order_draft_wizard import _login as _wizard_login
 from tests.domains.test_erp_order_draft_wizard import wizard_enabled  # noqa: F401 — fixture
+from tests.support import order_new_screen_paths as new_paths
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -107,7 +108,7 @@ def test_new_order_page_renders_slot_without_copy_markers(staff_client):
     slot = _slot(html, "erp-same-customer-notice")
     assert LOOKUP_URL in slot
     assert "data-copy-arrival" not in slot and "data-order-id" not in slot
-    assert "erp-same-customer-notice.js" in html
+    assert new_paths.SAME_CUSTOMER_JS in html
 
 
 def test_copied_order_edit_page_asks_once_on_arrival(staff_client):
@@ -175,7 +176,7 @@ def test_wizard_page_renders_the_slot(client, app, wizard_enabled):  # noqa: F81
 
     slot = _slot(html, "foms-wizard-same-customer")
     assert LOOKUP_URL in slot
-    assert hashed_asset_ref("js/foms/wizard-same-customer.js") in html
+    assert hashed_asset_ref(new_paths.WIZARD_SAME_CUSTOMER_JS) in html
 
 
 # --------------------------------------------------------------------------- #

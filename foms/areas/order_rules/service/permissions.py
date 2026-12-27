@@ -1,0 +1,195 @@
+"""주문 한 건을 누가 고칠 수 있는지 팀과 담당으로 가린다."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import Any, List, Optional
+
+from foms.areas.order_rules.service.policy import team_has_capability
+from foms.areas.order_rules.service.policy_constants import DEFAULT_OWNER_TEAM_BY_STAGE
+
+
+def _int_ids(values: Iterable[Any]) -> List[int]:
+    """숫자로 읽히는 번호만 차례대로 남긴다."""
+    out = []
+    for value in values:
+        try:
+            out.append(int(value))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def get_assignee_ids(order, domain: str) -> List[int]:
+    """주문의 특정 도메인에 대한 담당자 user_id 목록을 반환한다."""
+    if not order or not order.structured_data:
+        return []
+
+    assignments = order.structured_data.get("assignments") or {}
+    if domain == "SALES_DOMAIN":
+        return _int_ids(assignments.get("sales_assignee_user_ids") or [])
+    if domain != "DRAWING_DOMAIN":
+        return []
+    ids = _int_ids(assignments.get("drawing_assignee_user_ids") or [])
+    if ids:
+        return ids
+    # 번호 칸이 생기기 전 주문은 담당자 묶음에 번호가 들어 있다.
+    legacy = assignments.get("drawing_assignees") or order.structured_data.get("drawing_assignees") or []
+    return _int_ids(person.get("user_id", person.get("id")) for person in legacy if isinstance(person, dict))
+
+
+def can_modify_domain(
+    user,
+    order,
+    domain: str,
+    emergency_override: bool = False,
+    override_reason: Optional[str] = None,
+) -> bool:
+    """사용자가 주문의 특정 도메인을 수정할 수 있는지 검사한다."""
+    if not user:
+        return False
+    if user.role == "ADMIN":
+        return True
+    if domain in ("SALES_DOMAIN", "DRAWING_DOMAIN"):
+        allowed_ids = get_assignee_ids(order, domain)
+        if user.id in allowed_ids:
+            return True
+        if domain == "SALES_DOMAIN" and is_partner_order_cs_staff(user, order):
+            return True
+        if user.role == "MANAGER" and emergency_override and override_reason:
+            return True
+        return False
+    return can_modify_by_team_policy(user, order, domain, emergency_override, override_reason)
+
+
+def is_partner_order_cs_staff(user, order) -> bool:
+    """협력사 주문이고, 이 사람이 CS 일을 할 수 있는 우리 직원인지.
+
+    협력사 주문의 담당은 협력사 직원이라, 영업 담당이 할 일(도면 수정 요청 · 도면 받음 확인 등)을 CS 팀이 대신
+    한다. 협력사 계정은 ``partner_org_id`` 가 있어 여기에 들지 않는다.
+    """
+    if not user or not order or getattr(order, "partner_org_id", None) is None:
+        return False
+    if getattr(user, "partner_org_id", None) is not None:
+        return False
+    if (getattr(user, "role", None) or "").upper() not in ("STAFF", "MANAGER"):
+        return False
+    return team_has_capability(getattr(user, "team", None), ("CS",))
+
+
+def can_modify_by_team_policy(
+    user,
+    order,
+    domain: str,
+    emergency_override: bool = False,
+    override_reason: Optional[str] = None,
+) -> bool:
+    """팀 기반 권한 검사 (PRODUCTION, CONSTRUCTION, CS, AS 등)."""
+    if not user or not order:
+        return False
+    if user.role == "MANAGER" and emergency_override and override_reason:
+        return True
+    if not order.structured_data or not order.structured_data.get("workflow"):
+        return False
+
+    current_stage = order.structured_data["workflow"].get("stage")
+    if not current_stage:
+        return False
+    owner_team = DEFAULT_OWNER_TEAM_BY_STAGE.get(current_stage)
+    if not owner_team:
+        return False
+    return user.team == owner_team
+
+
+def is_drawing_workbench_participant(user, order) -> bool:
+    """도면 담당자(지정), 도면팀(DRAWING) 소속, 또는 관리자."""
+    if not user or not order:
+        return False
+    if user.role == "ADMIN":
+        return True
+    try:
+        uid = int(user.id)
+    except (TypeError, ValueError):
+        return False
+    if uid in get_assignee_ids(order, "DRAWING_DOMAIN"):
+        return True
+    if (getattr(user, "team", None) or "").strip() == "DRAWING":
+        return True
+    return False
+
+
+def can_transfer_drawing(user, order) -> bool:
+    """도면을 넘길 수 있는지(첫 전달 · 수정본 · 마법사에서 기다리는 전달). 화면과 서버가 함께 쓴다.
+
+    ADMIN 이거나 이 주문의 도면 담당이면 된다. 도면팀이기만 해서는 안 된다. 도면 담당이 없으면 아무도 안 된다
+    (서버는 400 으로 답한다). MANAGER 가 까닭을 적고 급히 넘기는 것은 서버의 ``perform_drawing_transfer`` 에만 있고
+    화면 단추는 켜지 않는다.
+    """
+    if not user or not order:
+        return False
+    assignee_ids = get_assignee_ids(order, "DRAWING_DOMAIN")
+    if not assignee_ids:
+        return False
+    if getattr(user, "role", None) == "ADMIN":
+        return True
+    try:
+        uid = int(user.id)
+    except (TypeError, ValueError):
+        return False
+    return uid in assignee_ids
+
+
+def _is_active_internal(user) -> bool:
+    """활성이고 협력사 소속이 아닌 사내 사용자인지."""
+    if not user or getattr(user, "is_active", None) is False:
+        return False
+    return getattr(user, "partner_org_id", None) is None
+
+
+def is_drawing_team_member(user) -> bool:
+    """도면팀 사람인지 — 관리자는 제외한다.
+
+    도면 능력이 있는 팀(겸직 팀 포함)의 STAFF · MANAGER 만 True. 관리자 · 영업 · 생산 · 협력사 · 비활성은 False.
+    관리자까지 넣어야 하는 곳은 이 함수 결과에 ``role == 'ADMIN'`` 을 따로 더한다.
+
+    Args:
+        user: 사용자 객체(None 허용). ``role`` · ``team`` · ``is_active`` · ``partner_org_id`` 를 읽는다.
+
+    Returns:
+        활성 · 협력사 아님이고 STAFF · MANAGER 이면서 도면 능력 팀이면 True.
+    """
+    if not _is_active_internal(user):
+        return False
+    role = str(getattr(user, "role", None) or "").strip().upper()
+    return role in ("STAFF", "MANAGER") and team_has_capability(getattr(user, "team", None), ("DRAWING",))
+
+
+def can_set_sheet_factory(user) -> bool:
+    """도면 장의 공장(1공장 · 2공장) 지정 권한 — 도면팀 누구나 + 관리자. 주문을 받지 않는다.
+
+    그 주문 도면 담당이 아니어도, 담당이 없는 주문도 된다(전달 권한 :func:`can_transfer_drawing` 은 넓히지 않는다).
+    앞문 정책 ``DRAWING_TEAM`` 은 MANAGER 를 팀과 상관없이 지나보내므로(정책 엔진 3단계) 생산팀 MANAGER 는 이 술어가 막는다.
+
+    Args:
+        user: 사용자 객체(None 허용). ``role`` · ``team`` · ``is_active`` · ``partner_org_id`` 를 읽는다.
+
+    Returns:
+        활성 · 협력사 아님이고, ``role == 'ADMIN'`` 이거나 :func:`is_drawing_team_member` 이면 True. VIEWER · 다른 팀은 False.
+    """
+    if not _is_active_internal(user):
+        return False
+    role = str(getattr(user, "role", None) or "").strip().upper()
+    return role == "ADMIN" or is_drawing_team_member(user)
+
+
+def has_pending_unchecked_drawing_revision_requests(structured_data: object) -> bool:
+    """REQUEST_REVISION 이벤트 중 review_check.checked가 아직 False인 항목이 있으면 True."""
+    if not isinstance(structured_data, dict):
+        return False
+    for h in structured_data.get("drawing_transfer_history") or []:
+        if not isinstance(h, dict) or h.get("action") != "REQUEST_REVISION":
+            continue
+        review = h.get("review_check") if isinstance(h.get("review_check"), dict) else {}
+        if not bool(review.get("checked")):
+            return True
+    return False

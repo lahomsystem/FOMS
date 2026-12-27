@@ -1,0 +1,58 @@
+{
+  "foms/services/orders/order_create.py:CREATED_EVENT": {
+    "why": "값은 그대로 queries/draft_payload.py 로 옮기고 service/create.py 는 거기서 불러온다(아래 층이 위 층을 부르지 않게)",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_resubmit_lookup_uses_same_event_name"
+  },
+  "_prepare_structured": {
+    "why": "할 일 만들기를 주문 규칙 구역의 새 함수로 부르고 설명글의 날짜 · 계획서 번호를 지움",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_create_order"
+  },
+  "create_order": {
+    "why": "주문 줄 만들기 · 담당 배정과 이벤트 · 좌표 예약을 함수로 꺼내고 규칙 · 바탕의 새 이름을 부름",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_create_order"
+  },
+  "promote_draft_attachments": {
+    "why": "첨부 훑기 · 로컬 파일 크기 · 첨부 줄 만들기를 함수로 꺼내고 저장소를 foms.core.files 에서 얻음",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_promote_attachments"
+  },
+  "_draft_payload_to_structured": {
+    "why": "품목 · 날짜 · 담당과 메모 · 표시와 금액을 함수로 꺼내고 규칙 · 바탕의 새 이름을 부름",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_payload_to_structured"
+  },
+  "_draft_attachment_tmp_keys": {
+    "why": "첨부 훑기를 첨부 옮기기와 함께 쓰는 iter_item_attachments 로 바꿈",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_attachment_keys_and_cleanup"
+  },
+  "foms/services/order_draft_service.py:OrderDraftConflictError": {
+    "why": "옛 주소와 새 주소가 같은 예외를 잡도록 새로 만들지 않고 옛 모듈의 것을 불러 씀",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_draft_errors_are_the_old_classes"
+  },
+  "foms/services/order_draft_service.py:OrderDraftUnchanged": {
+    "why": "옛 주소와 새 주소가 같은 예외를 잡도록 새로 만들지 않고 옛 모듈의 것을 불러 씀",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_draft_errors_are_the_old_classes"
+  },
+  "foms/services/order_draft_service.py:OrderDraftNotFoundError": {
+    "why": "옛 주소와 새 주소가 같은 예외를 잡도록 새로 만들지 않고 옛 모듈의 것을 불러 씀",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_draft_errors_are_the_old_classes"
+  },
+  "upsert_draft": {
+    "why": "고칠 행이 없을 때의 갈래를 _create_missing_draft 로 꺼내고 설명글의 날짜 · 문서 길을 지움",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_upsert_draft"
+  },
+  "_DEFAULT_ORDERER": {
+    "why": "글자 상수를 없애고 쓰는 자리에서 current_company().default_orderer 를 읽음",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_blank_draft_default_orderer"
+  },
+  "_default_orderer": {
+    "why": "목록이 비면 회사 기본 발주사를 그때그때 읽음",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_blank_default_is_read_every_time"
+  },
+  "OrderCreateError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_one_create_error_class"
+  },
+  "OwnerPolicyError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_one_create_error_class"
+  }
+}

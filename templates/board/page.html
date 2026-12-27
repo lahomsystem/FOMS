@@ -3,7 +3,7 @@
 
 {% block styles %}
 {# 지운 뒤 목록으로 돌아왔을 때 뜨는 되돌리기 알림. #}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">
+{% if area_is_new('order_trash') %}<link rel="stylesheet" href="{{ asset_url('dist/order-trash.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">{% endif %}
 {% endblock %}
 
 {% block content %}

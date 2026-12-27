@@ -25,7 +25,7 @@
 {% include 'partials/shared/foms_reason_sheet.html' %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
 <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+{% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
 {% endblock %}
 
 {# 알림 상자가 bootstrap 을 쓰므로 틀이 bootstrap 을 실은 뒤에 싣는다. #}

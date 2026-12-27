@@ -1,0 +1,108 @@
+{# 지방 주문의 준비 상태와 시공 구분. #}
+                            <!-- 지방 주문 관리 섹션 -->
+                            <div class="card mt-4" id="regional-management-section">
+                                <div class="card-header bg-warning text-dark">
+                                    <h5 class="mb-0"><i class="fas fa-map-marker-alt"></i> 지방 주문 관리</h5>
+                                    <small class="text-muted">이 주문은 지방 지역 주문으로 분류되어 추가 관리가 필요합니다.</small>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <h6 class="mb-3">진행 단계 체크리스트</h6>
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="form-check mb-2">
+                                                        <input class="form-check-input regional-checkbox"
+                                                            type="checkbox" name="measurement_completed"
+                                                            id="measurement_completed" value="1" {{ 'checked' if
+                                                            order.measurement_completed else '' }}>
+                                                        <label class="form-check-label" for="measurement_completed">
+                                                            <i class="fas fa-ruler-combined text-primary"></i> 0. 실측완료
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check mb-2">
+                                                        <input class="form-check-input regional-checkbox"
+                                                            type="checkbox" name="regional_sales_order_upload"
+                                                            id="regional_sales_order_upload" value="1" {{ 'checked' if
+                                                            order.regional_sales_order_upload else '' }}>
+                                                        <label class="form-check-label"
+                                                            for="regional_sales_order_upload">
+                                                            <i class="fas fa-file-invoice text-info"></i> 1. 영업발주 업로드
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check mb-2">
+                                                        <input class="form-check-input regional-checkbox"
+                                                            type="checkbox" name="regional_blueprint_sent"
+                                                            id="regional_blueprint_sent" value="1" {{ 'checked' if
+                                                            order.regional_blueprint_sent else '' }}>
+                                                        <label class="form-check-label" for="regional_blueprint_sent">
+                                                            <i class="fas fa-drafting-compass text-warning"></i> 2. 도면
+                                                            발송
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="form-check mb-2">
+                                                        <input class="form-check-input regional-checkbox"
+                                                            type="checkbox" name="regional_order_upload"
+                                                            id="regional_order_upload" value="1" {{ 'checked' if
+                                                            order.regional_order_upload else '' }}>
+                                                        <label class="form-check-label" for="regional_order_upload">
+                                                            <i class="fas fa-clipboard-check text-danger"></i> 3. 발주 업로드
+                                                        </label>
+                                                    </div>
+                                                    <!-- 협력사 시공인 경우만 표시 -->
+                                                    <div class="form-check mb-2{% if order.construction_type != '협력사 시공' %} d-none{% endif %}"
+                                                        id="cargo-sent-div">
+                                                        <input
+                                                            class="form-check-input regional-checkbox additional-checkbox"
+                                                            type="checkbox" name="regional_cargo_sent"
+                                                            id="regional_cargo_sent" value="1" {{ 'checked' if
+                                                            order.regional_cargo_sent else '' }}>
+                                                        <label class="form-check-label" for="regional_cargo_sent">
+                                                            <i class="fas fa-truck text-success"></i> 4. 화물 발송
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check mb-2{% if order.construction_type != '협력사 시공' %} d-none{% endif %}"
+                                                        id="construction-info-div">
+                                                        <input
+                                                            class="form-check-input regional-checkbox additional-checkbox"
+                                                            type="checkbox" name="regional_construction_info_sent"
+                                                            id="regional_construction_info_sent" value="1" {{ 'checked'
+                                                            if order.regional_construction_info_sent else '' }}>
+                                                        <label class="form-check-label"
+                                                            for="regional_construction_info_sent">
+                                                            <i class="fas fa-tools text-danger"></i> 5. 시공정보 발송
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- 진행률 표시 -->
+                                            <div class="mt-3">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="small text-muted">진행률</span>
+                                                    <span class="small text-muted" id="progress-text">0/3 완료</span>
+                                                </div>
+                                                <div class="progress order-regional-progress">
+                                                    <div class="progress-bar bg-success order-sheet-bar-empty" role="progressbar"
+                                                        id="progress-bar" aria-valuenow="0"
+                                                        aria-valuemin="0" aria-valuemax="100">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-12 mt-3">
+                                            <h6 class="mb-3">시공 구분</h6>
+                                            <select class="form-select" id="construction_type" name="construction_type">
+                                                <option value="" {% if not order.construction_type %}selected{% endif
+                                                    %}>-- 선택 --</option>
+                                                <option value="하우드 시공" {% if order.construction_type=='하우드 시공'
+                                                    %}selected{% endif %}>하우드 시공</option>
+                                                <option value="협력사 시공" {% if order.construction_type=='협력사 시공'
+                                                    %}selected{% endif %}>협력사 시공</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>

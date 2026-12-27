@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-call-log.css') }}">
 {# MOBILE-DELETE-01: 삭제 후 목록 복귀 시 되돌리기 토스트 스타일(셸 변형 무관). #}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-draft-resume.css') }}">
+{% if area_is_new('order_new') %}<link rel="stylesheet" href="{{ asset_url('dist/order-new-resume.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-draft-resume.css') }}">{% endif %}
 {% endblock %}
 
 {% block content %}

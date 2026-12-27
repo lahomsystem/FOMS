@@ -1,0 +1,12 @@
+# 새 주문 화면. tools/qa/fixtures/orders.py 자료와 함께 돌린다. PC · 태블릿은 한 장짜리, 휴대폰은 네 단계 마법사다.
+# 열쇠 없이 휴대폰으로 /add 를 열면 초안 번호가 그때그때 달라진다. 그래서 열쇠를 적은 주소를 본다.
+/add?key=qa-empty
+/add?key=qa-full
+/add?key=qa-full&step=2
+/add?key=qa-full&step=3
+/add?key=qa-full&step=4
+/add?key=qa-regional&step=3
+/add?key=qa-just&step=4
+/add?key=qa-empty&open=erp-order
+@sales /add?key=qa-other
+@freelancer /add?key=qa-empty

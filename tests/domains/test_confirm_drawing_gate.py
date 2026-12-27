@@ -322,6 +322,23 @@ _MAIN_RAW_WRITER_FILES = {
     "foms/services/orders/trash_mirror.py",
     "foms/web/orders/listing.py",
     "foms/web/orders/trash.py",
+    # 새 주문 구역 코드(위 옛 파일들을 나눠 옮긴 것이라 도면 게이트도 같은 자리에서 본다)
+    "foms/areas/order_field/service/field_status.py",
+    "foms/areas/order_list/service/bulk.py",
+    "foms/areas/order_new/service/create.py",
+    "foms/areas/order_new/service/page_form.py",
+    "foms/areas/order_rules/service/hold_release.py",
+    "foms/areas/order_rules/service/stage_override.py",
+    "foms/areas/order_rules/service/sync_columns.py",
+    "foms/areas/order_rules/service/transition.py",
+    "foms/areas/order_rules/service/transition_commands.py",
+    "foms/areas/order_save/queries/preserve.py",
+    "foms/areas/order_save/routes/draft.py",
+    "foms/areas/order_save/service/draft_session.py",
+    "foms/areas/order_save/service/save_events.py",
+    "foms/areas/order_stage/service/status.py",
+    "foms/areas/order_trash/service/trash_mirror.py",
+    "foms/areas/order_trash/service/trash_rows.py",
 }
 
 

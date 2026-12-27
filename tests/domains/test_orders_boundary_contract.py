@@ -3,10 +3,11 @@
 
 import foms.api.orders as orders_api
 from db import db_session
-from foms.api.orders import field_update as field_update_module
 from models import Order
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support import order_field_paths
+from tests.support import order_lookup_paths
 
 
 # Create an admin user and attach it to the test client session.
@@ -65,13 +66,10 @@ def test_api_orders_nearby_requires_address(client) -> None:
 
 def test_api_orders_nearby_success_contract_keys(client, monkeypatch) -> None:
     """Success path must expose by_distance/by_date/by_combined + radius/ref coords (no Kakao)."""
-    import foms.api.orders.nearby as nearby_module
-
     _login_as_admin(client, "orders-contract-nearby-success")
 
     monkeypatch.setattr(
-        nearby_module,
-        "resolve_nearby_start_coordinates",
+        *order_lookup_paths.patch_target("resolve_nearby_start_coordinates"),
         lambda *args, **kwargs: (37.5, 127.0),
     )
     fixed = {
@@ -84,13 +82,11 @@ def test_api_orders_nearby_success_contract_keys(client, monkeypatch) -> None:
         "ref_lng": 127.0,
     }
     monkeypatch.setattr(
-        nearby_module,
-        "compute_construction_nearby_success_payload",
+        *order_lookup_paths.patch_target("compute_construction_nearby_success_payload"),
         lambda **kwargs: fixed.copy(),
     )
     monkeypatch.setattr(
-        nearby_module,
-        "load_construction_nearby_valid_items",
+        *order_lookup_paths.patch_target("load_construction_nearby_valid_items"),
         lambda *args, **kwargs: [],
     )
 
@@ -409,6 +405,6 @@ def test_legacy_edit_dates_sync_erp_flat_columns(client) -> None:
 
 def test_field_update_structured_sync_fields_match_reachable_contract() -> None:
     """Structured sync hints must not advertise unreachable legacy fields."""
-    assert field_update_module.STRUCTURED_SYNC_FIELDS <= set(
-        field_update_module.ORDER_UPDATE_ALLOWED_FIELDS
+    assert order_field_paths.field_constants.STRUCTURED_SYNC_FIELDS <= set(
+        order_field_paths.field_constants.ORDER_UPDATE_ALLOWED_FIELDS
     )

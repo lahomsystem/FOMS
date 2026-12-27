@@ -1,0 +1,10 @@
+# 휴대폰 주문 상세의 ⋯ 메뉴와 삭제 창. tools/qa/fixtures/orders.py 자료와 함께 phone 크기로 돌린다.
+/erp/orders/32/mobile >> [data-foms-more-open]
+/erp/orders/32/mobile >> [data-foms-more-open] >> .foms-mdel-cancel
+/erp/orders/32/mobile >> [data-foms-more-open] >> [data-mdel-open-confirm]
+/erp/orders/32/mobile >> [data-foms-more-open] >> [data-mdel-open-confirm] >> [data-mdel-reason="customer_request"]
+/erp/orders/32/mobile >> [data-foms-more-open] >> [data-mdel-open-confirm] >> [data-mdel-reason="other"]
+/erp/orders/32/mobile >> [data-foms-more-open] >> [data-mdel-open-confirm] >> .foms-mdel-cancel
+/erp/orders/6/mobile >> [data-foms-more-open] >> [data-mdel-open-confirm]
+/erp/orders/8/mobile >> [data-foms-more-open]
+@sales /erp/orders/6/mobile >> [data-foms-more-open]

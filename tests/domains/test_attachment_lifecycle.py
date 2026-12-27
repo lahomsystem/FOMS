@@ -49,6 +49,7 @@ RAW_ORDER_ATTACHMENT_ALLOWLIST = frozenset(
         # 위 시공 조회를 옮긴 새 자리. 삭제한 첨부를 똑같이 뺀다.
         "foms/areas/construction_home/queries/orders.py",
         "foms/services/orders/delete_retention.py",
+        "foms/areas/order_upkeep/queries/retention_plan.py",  # 새 주문 구역의 delete_retention
     }
 )
 

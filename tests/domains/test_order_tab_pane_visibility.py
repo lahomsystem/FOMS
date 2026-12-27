@@ -19,6 +19,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support import order_edit_paths as edit_paths
 from tests.support.asset_urls import hashed_asset_ref
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -101,4 +102,4 @@ def test_edit_page_loads_the_embedded_stylesheet(client, monkeypatch: pytest.Mon
 
     body = client.get(f"/edit/{order_id}").get_data(as_text=True)
 
-    assert hashed_asset_ref("css/orders/erp-edit-embedded.css") in body
+    assert hashed_asset_ref(edit_paths.EDIT_EMBEDDED_CSS) in body
