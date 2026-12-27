@@ -25,6 +25,11 @@
 - 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2d.by_hand.json`, indent 1), 틀린 사본(저장 · 요청이 걸린 함수에만, 40곳 안쪽, 고친 파일에 맞는 시험 파일만 돌려 가볍게. 시험이나 코드를 고쳤으면 그 파일 몫은 다시 돌린다).
 - `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2d-memo.md` 에 한 것과 남은 것을 그때그때 적는다(20분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.
 
+## 일꾼 메모 d3a
+
+d3a 끝. 화면 코드 24개(screen/), 시험 3개 + 도우미, 표 R19-d3a(.by_hand).json. tsc · vitest · clean_area · build 초록, moved_same 모자란 것 0, 틀린 사본 40곳 모두 잡음.
+표시 이름과 옛 결함은 총괄 보고에 있다.
+
 ## d3a: 주문 하나의 도면 화면(상세) 템플릿 안에 적힌 스크립트
 몫: `templates/drawing/partials/workbench_detail_body.html` 의 `<script>` 1,299줄(2245~3543)과 그 위 설정 JSON(2243). 새 자리 `frontend/drawing_detail/screen/`(시작 파일 `screen/detail-main.ts`), `entries.json` 에 줄을 더한다. 화면 글이 있는 HTML(템플릿)은 고치지 않는다(d3c 몫). d3c 가 새 템플릿에서 바꿀 줄을 보고와 메모에 자리까지 적는다.
 - 뜻대로 나눈다(파일 300줄 · 함수 50줄 · 갈래 10 · 깊이 3 안쪽). 보기: 큰 그림 열기 · 카드 고르기 · 파일 고르기와 미리보기 · 끌어 놓기와 붙여넣기 · 안내 글과 복사 · 올리기 · 전달 · 수정 요청 · 전달 취소 · 도면방 보내기 · 확인 표시 · 도면 담당 지정 창.

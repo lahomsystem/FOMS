@@ -9,3 +9,8 @@ export function startOnce(mark: string, start: () => void): void {
   marks[mark] = true;
   start();
 }
+
+/** 그 표시를 쓰는 스크립트가 이 문서에서 시작했는지 본다. */
+export function hasStarted(mark: string): boolean {
+  return Boolean((window as unknown as Record<string, unknown>)[mark]);
+}

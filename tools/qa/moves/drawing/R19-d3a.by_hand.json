@@ -1,0 +1,162 @@
+{
+ "templates/drawing/partials/workbench_detail_body.html#1:_cfg": {
+  "why": "설정 읽기를 한 함수로 모으고 타입을 붙였다. 읽는 칸은 같다",
+  "test": "tests/frontend/drawing_detail/detail-send.test.ts::대기 도면을 보내고 화면을 다시 연다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:openDrawingGatewayImageViewer": {
+  "why": "짧은 꼴로 적었다. 묶음을 모으는 차례와 뷰어에 넘기는 값은 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::제품을 고르고 큰 그림을 연다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:dwIsDrawingImageFilename": {
+  "why": "식 하나로 적었다. 보는 확장자는 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::고르는 대로 바뀌고, 누르면 크게 열린다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:openDwRevisionDrawingViewer": {
+  "why": "짧은 꼴로 적었다. 그림만 모아 누른 것부터 여는 것도 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::고르는 대로 바뀌고, 누르면 크게 열린다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:window.toggleDrawingTargetCard": {
+  "why": "고르고 푸는 일을 setChosen 으로 모았다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::바꿀 도면을 하나씩, 한꺼번에 고른다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:window.selectAllTargetCards": {
+  "why": "모두 고르기를 toggleAll 로 모았다. 다 골랐으면 푸는 것도 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::바꿀 도면을 하나씩, 한꺼번에 고른다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:window.toggleAllPendingCards": {
+  "why": "고르고 단추 글을 바꾸는 일을 setPending 으로 모았다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::전달 대기 도면은 창을 열 때마다 모두 골라진다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:window.toggleRevisionTargetCard": {
+  "why": "고르고 푸는 일을 setChosen 으로 모았다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::고르는 대로 바뀌고, 누르면 크게 열린다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:window.selectAllRevisionCards": {
+  "why": "모두 고르기를 toggleAll 로 모았다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::고르는 대로 바뀌고, 누르면 크게 열린다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:window.toggleTransferTargetCards": {
+  "why": "짧은 꼴로 적었다. 모드마다 보이는 칸은 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::한 장뿐이면 미리 고르고, 기존 유지면 파일 칸을 감춘다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:previewRevisionTargetCard": {
+  "why": "그림과 파일 줄 만들기를 나눴다. 남는 HTML 은 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::고르는 대로 바뀌고, 누르면 크게 열린다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:initDwRevisionPreview": {
+  "why": "첫 그림 보이기와 누르면 크게 보기를 한데 모았다. 누르기를 한 번만 거는 것도 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::고르는 대로 바뀌고, 누르면 크게 열린다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:previewFirstSelectedRevisionCard": {
+  "why": "짧은 꼴로 적었다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::도면이 없으면 안내 글이 그대로 있다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:window.handleTransferFilesChange": {
+  "why": "짧은 꼴로 적었다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::목록으로 보이고 하나씩 뺀다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:window.handleRevisionFilesChange": {
+  "why": "짧은 꼴로 적었다. 스무 개를 넘으면 알리는 것도 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::참고 파일이 스무 개를 넘으면 알린다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:renderFilePreview": {
+  "why": "글자를 안전하게 바꾸는 일은 공용 html 이 한다. 남는 HTML 은 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::목록으로 보이고 하나씩 뺀다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:window.removeFileFromPreview": {
+  "why": "짧은 꼴로 적었다. 못 빼면 알리는 것도 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::다른 스크립트가 이름으로 불러 뺀다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:buildClipboardFileName": {
+  "why": "확장자 표를 밖으로 뺐다. 붙이는 이름은 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::%s 칸에 파일을 더한다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:getDropzoneClipboardFiles": {
+  "why": "이름 붙이기를 나눴다. 고르는 파일은 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::%s 칸에 파일을 더한다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:setDropzoneInputFiles": {
+  "why": "짧은 꼴로 적었다. 넣지 못하면 거짓인 것도 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::파일을 넣지 못하는 브라우저에서는 알린다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:appendFilesToDropzoneInput": {
+  "why": "짧은 꼴로 적었다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::%s 칸에 파일을 더한다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:setDropzoneActive": {
+  "why": "클래스를 한꺼번에 바꾼다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::%s 칸에 파일을 더한다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:setupDropzone": {
+  "why": "끌어 놓기 · 붙여넣기 · 누르기를 나눴다. 막는 움직임도 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::%s 칸에 파일을 더한다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:showWorkbenchToast": {
+  "why": "색을 표에서 고른다. 남는 HTML 과 사라지는 때는 같다",
+  "test": "tests/frontend/drawing_detail/detail-ask.test.ts::보내고 어디로 갔는지 알린다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:copyTextWithFallback": {
+  "why": "클립보드로 복사하는 일을 copyText 로 나눴다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::클립보드가 없으면 손으로 복사한다(되는지 %s)"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:setupReadonlyValueCopy": {
+  "why": "칸 하나의 일을 copyField 로 나눴다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::값을 누르면 복사한다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:uploadToDrawingCategory": {
+  "why": "바로 올리기와 서버를 거치기를 나눴다. 보내는 요청과 막대의 값은 같다",
+  "test": "tests/frontend/drawing_detail/detail-send.test.ts::서버를 거쳐 여럿을 올리고, 답에 없는 값은 채운다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:uploadRevisionGatewayFiles": {
+  "why": "바로 올리기와 서버를 거치기를 나눴다. 올리지 못한 파일을 빼는 것도 같다",
+  "test": "tests/frontend/drawing_detail/detail-ask.test.ts::참고 파일을 서버를 거쳐 올리고, 올리지 못한 것은 뺀다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:leftoverNotice": {
+  "why": "도면 목록을 받아 쓰고 짧은 꼴로 적었다. 글은 같다",
+  "test": "tests/frontend/drawing_detail/detail-send.test.ts::남는 도면이 많으면 둘만 적고, 마법사 도면과 자리가 없는 도면은 세지 않는다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:submitTransfer": {
+  "why": "살피기 · 묻기 · 올리기 · 보내기를 나눴다. 차례와 보내는 글은 같다",
+  "test": "tests/frontend/drawing_detail/detail-send.test.ts::대기 도면을 보내고 화면을 다시 연다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:submitRevision": {
+  "why": "살피기와 알리기를 나눴다. 보내는 글은 같다",
+  "test": "tests/frontend/drawing_detail/detail-ask.test.ts::메모와 대상 도면을 살피고 묻는다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:cancelRevisionRequest": {
+  "why": "보내고 알리는 일을 saveAndReopen 으로 모았다",
+  "test": "tests/frontend/drawing_detail/detail-ask.test.ts::%s"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:toggleRevisionCheck": {
+  "why": "보내고 알리는 일을 saveAndReopen 으로 모았다",
+  "test": "tests/frontend/drawing_detail/detail-ask.test.ts::%s"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:cancelTransfer": {
+  "why": "경고 창 열기를 나눴다. 묻는 글을 고르는 차례는 같다",
+  "test": "tests/frontend/drawing_detail/detail-ask.test.ts::고객에게 보낸 도면이면 경고 창을 먼저 연다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:sendDrawingRoomPush": {
+  "why": "담당자 없이 보낸다는 표시를 인자로 받는다. 보내는 글은 같다",
+  "test": "tests/frontend/drawing_detail/detail-ask.test.ts::담당자 방이 없거나 다시 보내는 것이면 묻는다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:pushDrawingRoom": {
+  "why": "되묻기와 알리기를 나눴다. 묻는 차례는 같다",
+  "test": "tests/frontend/drawing_detail/detail-ask.test.ts::담당자 방이 없거나 다시 보내는 것이면 묻는다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:renderDetailDraftsmanCheckboxList": {
+  "why": "한 줄씩 요소로 만든다. 남는 HTML 은 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::고르고 저장한 뒤 새로 읽는다. 다시 열 때 또 받지 않는다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:window.openDetailAssignModal": {
+  "why": "명단 받기를 나눴다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::고르고 저장한 뒤 새로 읽는다. 다시 열 때 또 받지 않는다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:initDwItemsMasterDetail": {
+  "why": "짧은 꼴로 적었다. 고른 표시와 보이는 카드는 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::제품을 고르고 큰 그림을 연다"
+ },
+ "templates/drawing/partials/workbench_detail_body.html#1:warnIfSheetJsMissing": {
+  "why": "단추와 표시의 짝을 표로 적었다. 알리는 글은 같다",
+  "test": "tests/frontend/drawing_detail/detail-look.test.ts::창의 단추를 맡은 스크립트가 없으면 새로고침하라고 알린다"
+ }
+}
