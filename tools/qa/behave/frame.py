@@ -11,9 +11,10 @@ HOME = "/erp/dashboard"
 MEASURE = "/erp/measurement"
 SHIP = "/erp/shipment"
 TEXT_SIZE_PAGE = "/admin"
+#: 나눈 화면 왼쪽 줄은 PC 와 휴대폰 폭에서 그려지지 않아 뺀다. 모양은 same_styles 가 그 폭에서 견준다.
 LOOK = Look(page=HOME, screen=Screen(
-    whole=("header", "nav", ".offcanvas", ".toast", ".foms-tablet-rail", ".erp-mobile-shell-header"), texts=("main",),
-    unseen=("class",), styled=True, history=True, storage="foms|erp"), quiet=("favicon",))
+    whole=("header", "nav:not(.foms-split-side-tab)", ".offcanvas", ".toast", ".foms-tablet-rail", ".erp-mobile-shell-header"), texts=("main",),
+    unseen=("class", "style", "onclick", "data-foms-mine-only"), styled=True, history=True, storage="foms|erp"), quiet=("favicon",))
 #: 화면을 덮는 확인창은 알림 구역 것이라 가리고, 도는 표시는 찍을 때마다 각도가 달라 멈춘다.
 STILL = """addEventListener('DOMContentLoaded', () => {
   const still = new CSSStyleSheet();

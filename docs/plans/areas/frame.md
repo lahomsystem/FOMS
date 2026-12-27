@@ -25,7 +25,7 @@
 | GET /api/orders/<int:order_id>/events | foms/api/events.py:112 | 표 order_events, users |  |  |
 | GET /api/orders/<int:order_id>/field-changes | foms/api/events.py:169 | 표 order_change_reasons, order_field_changes, orders, users |  |  |
 | GET /api/orders/change-reason-stats | foms/api/events.py:301 | 저장 · 표 order_change_reasons, security_logs, users |  |  |
-| GET /api/orders/change-reason-codes | foms/api/events.py:321 | |  |  |
+| GET /api/orders/change-reason-codes | foms/api/events.py:321 |  |  |  |
 | POST /api/orders/<int:order_id>/change-reason | foms/api/events.py:337 | 저장 · 표 order_change_reasons, order_field_changes, orders, security_logs, users |  |  |
 | GET /api/orders/<int:order_id>/change-events | foms/api/events.py:407 | 표 order_events, orders, users |  |  |
 | GET /api/me/change-events | foms/api/events.py:479 | 표 order_events, orders, users |  |  |
@@ -33,11 +33,11 @@
 | POST /api/orders/<int:order_id>/field-changes/<int:change_id>/restore | foms/api/events.py:761 | 저장 · 표 order_events, order_field_changes, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users |  |  |
 | GET /api/foms/fragment/order/<int:order_id>/edit | foms/api/fragment.py:104 | 저장 · 표 external_order_links, order_assignments, order_attachments, order_events, order_freelancer_links, orders, production_runs, security_logs, system_settings, users |  |  |
 | GET /api/foms/fragment/order/<int:order_id>/timeline | foms/api/fragment.py:132 | 표 order_events, orders, users |  |  |
-| GET /healthz | foms/api/health.py:26 | |  |  |
-| GET /healthz/cpu | foms/api/health.py:50 | |  |  |
-| GET /api/foms/release | foms/api/health.py:72 | |  |  |
-| GET /favicon.ico | foms/platform/http.py:454 | |  |  |
-| GET /__build | foms/platform/http.py:459 | |  |  |
+| GET /healthz | foms/api/health.py:26 |  |  |  |
+| GET /healthz/cpu | foms/api/health.py:50 |  |  |  |
+| GET /api/foms/release | foms/api/health.py:72 |  |  |  |
+| GET /favicon.ico | foms/platform/http.py:454 |  |  |  |
+| GET /__build | foms/platform/http.py:459 |  |  |  |
 
 ## 뒤에서 도는 일 (40)
 

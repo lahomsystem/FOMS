@@ -153,13 +153,14 @@ describe('기기에 넣고 지우기', () => {
 /** 서비스 워커를 흉내 낸다. */
 class FakeWorkers extends EventTarget {
   controller: { postMessage: (message: unknown) => void } | null;
-  constructor(private readonly note: Note, public trouble: '' | 'register' | 'update') {
+  constructor(private readonly note: Note, public trouble: '' | 'register' | 'update' | 'blocked') {
     super();
     this.controller = { postMessage: (message) => note('message', message) };
   }
   async register(url: string, options: object): Promise<unknown> {
     this.note('register', url, options);
     if (this.trouble === 'register') throw new Error('막힘');
+    if (this.trouble === 'blocked') return undefined;
     return { update: async () => { this.note('update'); if (this.trouble === 'update') throw new Error('못 봄'); } };
   }
 }
@@ -201,6 +202,13 @@ describe('서비스 워커', () => {
       note(typeof await page.fomsRegisterServiceWorker());
     });
     expect(log.map(([what]) => what)).toEqual(['register', 'warn', null, 'register', 'update', 'object']);
+  });
+
+  it('서비스 워커를 막은 브라우저가 빈 값을 줘도 경고하지 않는다', async () => {
+    const log = await same(withWorkers('blocked').pair, async ({ note }) => {
+      note(Boolean(await page.fomsRegisterServiceWorker()));
+    });
+    expect(log.map(([what]) => what)).toEqual(['register', false]);
   });
 
   it('모바일 셸이고 켜져 있을 때만 저절로 등록한다', async () => {

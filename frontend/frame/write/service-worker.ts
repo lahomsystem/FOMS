@@ -4,7 +4,9 @@ import { page } from './device-types';
 
 async function register(): Promise<ServiceWorkerRegistration | null> {
   try {
-    const registration = await navigator.serviceWorker.register('/static/sw.js', { scope: '/' });
+    // 서비스 워커를 막아 둔 브라우저는 등록이 됐다고 하면서 빈 값을 준다.
+    const registration = await navigator.serviceWorker.register('/static/sw.js', { scope: '/' }) as ServiceWorkerRegistration | undefined;
+    if (!registration) return null;
     // 이미 등록돼 있으면 옛 서비스 워커가 한동안 남으므로 새 파일이 있는지 바로 보게 한다.
     registration.update().catch(() => {
       // 새 파일을 못 봐도 등록은 그대로 쓴다.
