@@ -1,4 +1,4 @@
-            <!-- Flash messages -->
+{% if area_is_new('frame') %}{% include 'frame/flash.html' %}{% else %}            <!-- Flash messages -->
             <div class="layout-flash" aria-live="polite" aria-atomic="true">
                 {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
@@ -11,4 +11,4 @@
                 {% endfor %}
                 {% endif %}
                 {% endwith %}
-            </div>
+            </div>{% endif %}
