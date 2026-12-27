@@ -1,1 +1,769 @@
 # base 5fb4a691d8f40da6d7030bb335bc919f3e5cb62f
+diff --git a/frontend/order_edit/items/erp-items-master-detail.css b/frontend/order_edit/items/erp-items-master-detail.css
+index c2cc43a40..f7d98ed43 100644
+--- a/frontend/order_edit/items/erp-items-master-detail.css
++++ b/frontend/order_edit/items/erp-items-master-detail.css
+@@ -1,7 +1,4 @@
+-/**
+- * ERP Order — 제품 항목 Master-Detail (PC 데스크톱 erp_order_tab.html 전용).
+- * 목업: docs/design/mockups/pc-erp-items-master-detail-foms.html
+- */
++/* 주문서 제품 항목의 틀과 왼쪽 목록. 오른쪽 상세는 erp-items-detail.css 에 있다. */
+ 
+ .erp-items-master-detail-shell {
+   position: relative;
+@@ -21,10 +18,10 @@
+ }
+ 
+ .erp-items-master-detail-shell #erp-items .erp-item-row.erp-item-row--md-hidden {
+-  display: none !important;
++  display: none;
+ }
+ 
+-/* ── MASTER: item rail ── */
++/* ── 왼쪽 목록 ── */
+ .erp-items-master-detail-shell .item-rail {
+   width: var(--foms-shell-master-list-w);
+   flex-shrink: 0;
+@@ -216,7 +213,7 @@
+   color: var(--erp-text-white);
+ }
+ 
+-/* 직원 화면 순번 11→12px(디자인 점검 2026-11-06). 22px 동그라미 안에 두 자리까지 들어간다. 협력사 화면은 그대로 둔다. */
++/* 직원 화면만 순번 글자를 키운다. 22px 동그라미 안에 두 자리까지 들어간다. 협력사 화면은 그대로 둔다. */
+ body:not(.pp-body) .erp-items-master-detail-shell .rail-item__index {
+   font-size: 0.75rem;
+ }
+@@ -318,213 +315,3 @@ body:not(.pp-body) .erp-items-master-detail-shell .rail-item__index {
+ .erp-items-master-detail-shell .erp-pro-btn--full {
+   width: 100%;
+ }
+-
+-/* ── DETAIL pane ── */
+-.erp-items-master-detail-shell .item-detail {
+-  flex: 1;
+-  display: flex;
+-  flex-direction: column;
+-  align-self: stretch;
+-  min-width: 0;
+-  min-height: 0;
+-  overflow: visible;
+-  background: var(--erp-bg-card);
+-}
+-
+-.erp-items-master-detail-shell .item-detail.foms-page-form {
+-  padding: 0;
+-}
+-
+-.erp-items-master-detail-shell .item-detail__scroll {
+-  flex: 1 1 auto;
+-  overflow: visible;
+-  padding: var(--erp-space-md);
+-  min-height: unset;
+-}
+-
+-/* ── Fiori compact: 제품 속성 property sheet (ERP form-label / form-control-sm 톤) ── */
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-field-label {
+-  margin-bottom: 0.25rem;
+-  font-size: var(--erp-font-size-sm);
+-  font-weight: var(--foms-font-weight-semibold);
+-  color: var(--erp-text-primary);
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-sheet {
+-  border: 1px solid var(--erp-border-light);
+-  border-radius: var(--erp-radius);
+-  background: var(--erp-bg-card);
+-  overflow: hidden;
+-  min-width: 0;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-sheet__head {
+-  padding: 0.5rem 0.875rem;
+-  font-size: var(--erp-font-size-sm);
+-  font-weight: var(--foms-font-weight-semibold);
+-  letter-spacing: 0;
+-  text-transform: none;
+-  color: var(--erp-text-primary);
+-  background: var(--foms-surface-subtle, #f8f9fb);
+-  border-bottom: 1px solid var(--erp-border-light);
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-sheet__body {
+-  display: flex;
+-  flex-direction: column;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row {
+-  display: grid;
+-  grid-template-columns: minmax(5.75rem, 7rem) minmax(9rem, 1fr);
+-  gap: 0.5rem;
+-  align-items: start;
+-  padding: 0.375rem 0.625rem 0.375rem 0.75rem;
+-  min-height: 2.5rem;
+-  border-bottom: 1px solid var(--erp-border-light);
+-  transition: background var(--erp-transition-fast);
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row:last-child {
+-  border-bottom: none;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row:focus-within {
+-  background: rgba(37, 99, 235, 0.04);
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__label {
+-  margin: 0;
+-  padding-top: 0.35rem;
+-  font-size: var(--erp-font-size-sm);
+-  font-weight: var(--foms-font-weight-semibold);
+-  color: var(--erp-text-primary);
+-  white-space: nowrap;
+-  line-height: 1.35;
+-}
+-
+-/* 2026-11-05 점검 A13: 값 칸이 전역 .form-control(12px 여백 !important)이라 위 padding-top 맞춤이
+-   어긋나 이름이 칸 가운데보다 8px 위에 떴다. 직원 화면만 칸 세로 가운데에 맞춘다.
+-   협력사 화면(body.pp-body)도 이 파일을 쓰지만 손대지 않는다. */
+-body:not(.pp-body) .erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__label {
+-  align-self: center;
+-  padding-top: 0;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value {
+-  min-width: 0;
+-  width: 100%;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-field {
+-  position: relative;
+-  display: block;
+-  min-width: 0;
+-  width: 100%;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-field .form-control,
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value > .form-control {
+-  border: none;
+-  background: transparent;
+-  box-shadow: none;
+-  padding: 0.35rem 0.2rem;
+-  font-size: var(--erp-font-size-sm);
+-  line-height: 1.4;
+-  color: var(--erp-text-primary);
+-  border-radius: 0;
+-  width: 100%;
+-  min-width: 0;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-has-trigger {
+-  padding-right: 2.4rem;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-flex-textarea {
+-  min-height: 2rem;
+-  max-height: none;
+-  overflow: hidden;
+-  resize: none;
+-  overflow-wrap: anywhere;
+-  word-break: break-word;
+-  white-space: pre-wrap;
+-  field-sizing: content;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-trigger {
+-  top: 0;
+-  bottom: 0;
+-  height: auto;
+-  min-height: 2.25rem;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .form-control:focus {
+-  box-shadow: none;
+-  background: transparent;
+-}
+-
+-.erp-items-master-detail-shell .item-detail #erp-items .small.text-muted {
+-  font-size: var(--erp-font-size-sm);
+-  color: var(--erp-text-secondary);
+-  line-height: 1.45;
+-}
+-
+-.erp-items-master-detail-shell .item-detail__foot {
+-  flex-shrink: 0;
+-  display: flex;
+-  align-items: center;
+-  justify-content: space-between;
+-  padding: var(--erp-space-md) var(--erp-space-lg);
+-  background: var(--erp-bg-card);
+-  border-top: 1px solid var(--erp-border-light);
+-  gap: var(--erp-space-md);
+-}
+-
+-.erp-items-master-detail-shell .item-detail__kbd {
+-  display: flex;
+-  flex-wrap: wrap;
+-  align-items: center;
+-  gap: 0.375rem 0.5rem;
+-  font-size: var(--erp-font-size-sm);
+-  color: var(--erp-text-secondary);
+-  line-height: 1.4;
+-}
+-
+-.erp-items-master-detail-shell .item-detail__kbd-hint {
+-  display: inline-flex;
+-  flex-wrap: wrap;
+-  align-items: center;
+-  gap: 0.2rem;
+-  color: var(--erp-text-primary);
+-  font-weight: var(--foms-font-weight-medium);
+-}
+-
+-.erp-items-master-detail-shell .item-detail__kbd-pos {
+-  font-weight: var(--foms-font-weight-semibold);
+-  color: var(--erp-text-primary);
+-  font-variant-numeric: tabular-nums;
+-}
+-
+-.erp-items-master-detail-shell .item-detail__kbd kbd {
+-  display: inline-block;
+-  padding: 2px 6px;
+-  border-radius: var(--erp-radius-sm);
+-  border: 1px solid var(--erp-border);
+-  background: var(--erp-bg-hover);
+-  color: var(--erp-text-primary);
+-  font-size: var(--erp-font-size-xs);
+-  font-weight: var(--foms-font-weight-semibold);
+-  font-family: var(--foms-font-mono);
+-  line-height: 1.3;
+-}
+-
+-.erp-items-master-detail-shell .item-detail__actions {
+-  display: flex;
+-  gap: var(--erp-space-sm);
+-}
+-
+-/* "◀ 이전 · 다음 항목 ▶"이 태블릿 폭(768px)에서 "이 / 전"으로 꺾이던 것(사용자 11-04 정렬 전수 점검). */
+-.erp-items-master-detail-shell .item-detail__actions .btn {
+-  white-space: nowrap;
+-}
+diff --git a/frontend/order_edit/items/erp-spec-calc.css b/frontend/order_edit/items/erp-spec-calc.css
+index 37d2ad8e3..07012f104 100644
+--- a/frontend/order_edit/items/erp-spec-calc.css
++++ b/frontend/order_edit/items/erp-spec-calc.css
+@@ -1,13 +1,11 @@
+ /*
+- * ERP 현장 스펙 피커 — 강화 컨트롤 스타일.
++ * 주문서의 규격 칸에 붙는 ▾ 단추와 고르기 창 모양.
+  *
+- * 이 클래스들은 플래그 on + erp-spec-calc.js가 DOM을 강화할 때만 존재한다.
+- * 기존 폼 요소의 선택자를 건드리지 않으므로 데스크톱/레거시 회귀가 구조적으로 불가능하다.
+- * 실측/영업 담당자 persona: 현장에서 한 손 조작 → 큰 터치 타깃, 큰 글씨, 즉시 피드백.
++ * 여기 class 는 기능이 켜져 스크립트가 칸을 손볼 때만 생긴다. 원래 입력 칸의 선택자는 건드리지 않아
++ * 기존 화면 모양은 달라지지 않는다. 현장에서 한 손으로 쓰기 좋게 누를 자리와 글자를 키웠다.
+  *
+- * UX 핵심: "기본 1칸 + ▾ 트리거". 각 스펙 칸은 기존 입력 컨트롤(직접입력·autosize 유지)을
+- * 그대로 두고 우상단에 ▾ 트리거를 붙인다. 트리거 → 검증된 피커(ErpSpecPicker, wd-cat-, wd-madd- 계열)
+- * 가 열린다. native <datalist>(모바일 미동작)는 폐기.
++ * 각 규격 칸은 직접 입력과 칸 높이 자동 맞춤을 그대로 두고 오른쪽 위에 ▾ 단추를 붙인다.
++ * 단추를 누르면 고르기 창이 열린다. 브라우저의 datalist 는 휴대폰에서 동작하지 않아 쓰지 않는다.
+  */
+ 
+ /* ── ▾ 트리거: 입력칸을 감싸는 래퍼 + 우상단 버튼 ── */
+diff --git a/frontend/order_edit/items/erp-wdc-split.css b/frontend/order_edit/items/erp-wdc-split.css
+index 4367b5f74..cc14ffc8f 100644
+--- a/frontend/order_edit/items/erp-wdc-split.css
++++ b/frontend/order_edit/items/erp-wdc-split.css
+@@ -1,10 +1,10 @@
+-/* PC ERP Order + WDCalculator split view. Mobile keeps the existing tab flow. */
++/* PC 주문서와 견적 계산기를 나란히 보는 모양. 휴대폰은 탭을 그대로 쓴다. */
+ @media (min-width: 992px) {
+-  /* 2026-11-05 점검 A3: 편집 칸이 col-md-8(66%)이라 1440 화면에서 카드 936px · 제품 상세 510px 로
+-     안이 비좁았다(좌우 252px 빈 바탕). 1200px 까지 넓히고 좁은 창 · 태블릿 분할 조각에서는 칸을 다 쓴다.
+-     계산기 같이 보기(50%) · 네이버 도크는 아래 더 센 선택자가 그대로 덮는다.
+-     2026-11-09 사용자: PC 80% 배율(CSS 폭 2400px)에서 1200px 상한이 옛 col-md-8(1600px)보다 좁아
+-     "기존주문 변환" 단추가 두 줄로 꺾였다 — 넓은 화면에서는 옛 66.67% 폭을 되살린다(둘 중 큰 쪽). */
++  /* 편집 칸이 col-md-8(66%)이면 1440 화면에서 카드 936px · 제품 상세 510px 로 안이 비좁다.
++     1200px 까지 넓히고, 좁은 창과 태블릿 분할 조각에서는 칸을 다 쓴다.
++     계산기 같이 보기(50%)와 네이버 도크는 아래의 더 센 선택자가 덮는다.
++     PC 80% 배율(CSS 너비 2400px)처럼 넓은 화면에서는 1200px 가 col-md-8(1600px)보다 좁아
++     "기존주문 변환" 단추가 두 줄로 꺾이므로 66.67% 너비를 쓴다(둘 중 큰 쪽). */
+   .erp-edit-shell > .erp-edit-col {
+     flex: 0 0 auto;
+     width: min(100%, max(1200px, 66.6667%));
+@@ -22,8 +22,8 @@
+     flex: 0 0 50%;
+     max-width: 50%;
+     width: 50%;
+-    margin-left: 0 !important;
+-    margin-right: 0 !important;
++    margin-left: 0 !important; /* noqa: FOMS1 — Bootstrap .mx-auto */
++    margin-right: 0 !important; /* noqa: FOMS1 — Bootstrap .mx-auto */
+   }
+ 
+   .erp-edit-shell--erp-order.is-wdc-split-open .erp-edit-col--split-ready > .card,
+@@ -95,20 +95,16 @@
+ @media (max-width: 991.98px) {
+   .erp-wdc-split-pane,
+   .erp-wdc-split-toggle {
+-    display: none !important;
++    display: none;
+   }
+ }
+ 
+-/* 태블릿 가로(하이브리드 밴드) "계산기 같이 보기" — coarse landscape arm (프레임 13, 2026-07-13).
+-   토글/pane 은 이미 ≥992 게이트로 진짜 터치 태블릿 가로에서도 표시·동작한다(데스크톱 전용
+-   아님): 토글은 마크업의 `d-lg-inline-flex`(≥992 표시), split 레이아웃은 위 `@media
+-   (min-width:992px)` 블록, JS(erp-wdc-split.js)는 matchMedia 게이트 없이 요소 존재만으로 배선.
+-   이 arm 은 (1) coarse landscape 에서 그 지원을 명시적으로 못박고(base 게이트 축소 회귀 방지),
+-   (2) 토글·닫기 버튼을 44px 터치 타깃으로 보정한다. split pane 로직·postMessage 는 무변경.
+-   foms 토큰 소비(미로드 시 44px 폴백). */
++/* 가로로 놓은 터치 태블릿에서도 "계산기 같이 보기"를 쓴다. 단추는 992px 이상에서 보이고(d-lg-inline-flex),
++   나란히 보기 모양은 위의 @media (min-width: 992px) 묶음이 맡으며, 스크립트는 화면 너비를 따지지 않는다.
++   여기서는 단추 표시를 못 박고, 여는 단추와 닫는 단추를 손가락으로 누르기 쉬운 44px 높이로 만든다. */
+ @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+   .erp-wdc-split-toggle {
+-    display: inline-flex !important; /* coarse landscape 에서 토글 표시를 명시 유지(게이트 arm) */
++    display: inline-flex;
+     align-items: center;
+     min-height: var(--foms-touch-target-comfortable, 44px);
+   }
+@@ -117,15 +113,15 @@
+   }
+ }
+ 
+-/* Embedded WDCalculator: PC calculator is fixed even when iframe width is below Bootstrap lg. */
++/* 주문서 안에 끼워 넣은 견적 계산기: 끼운 창이 Bootstrap lg 보다 좁아도 PC 모양을 지킨다. */
+ .wdcalculator-container--embedded {
+   --wdcalculator-shell-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 1.5rem);
+-  padding: 0.75rem !important;
++  padding: 0.75rem !important; /* noqa: FOMS1 — Bootstrap .py-4 */
+ }
+ 
+ .wdcalculator-embedded-layout > .container-fluid {
+   min-height: calc(100vh / var(--foms-ui-zoom, 1));
+-  overflow: hidden !important;
++  overflow: hidden !important; /* noqa: FOMS1 — 계산기 화면의 overflow: visible !important */
+ }
+ 
+ .wdcalculator-container--embedded .wdcalculator-shell {
+@@ -160,7 +156,7 @@
+ }
+ 
+ .wdcalculator-container--embedded .wdcalculator-main-scroll > .d-flex:first-child {
+-  margin-bottom: 0.75rem !important;
++  margin-bottom: 0.75rem !important; /* noqa: FOMS1 — Bootstrap .mb-4 */
+ }
+ 
+ .wdcalculator-container--embedded .wdcalculator-main-scroll > .d-flex:first-child h1 {
+@@ -193,11 +189,11 @@
+ }
+ 
+ .wdcalculator-container--embedded .card {
+-  box-shadow: none !important;
++  box-shadow: none !important; /* noqa: FOMS1 — Bootstrap .shadow · .shadow-sm */
+ }
+ 
+ .wdcalculator-container--embedded .saved-estimates-sidebar {
+-  display: none !important;
++  display: none;
+ }
+ 
+ .wdcalculator-container--embedded.is-saved-estimates-open .saved-estimates-sidebar {
+@@ -205,18 +201,18 @@
+   top: 1rem;
+   left: 1rem;
+   z-index: 1060;
+-  display: flex !important;
++  display: flex;
+   width: min(360px, calc(calc(100vw / var(--foms-ui-zoom, 1)) - 2rem));
+   height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 2rem);
+   max-width: calc(calc(100vw / var(--foms-ui-zoom, 1)) - 2rem);
+-  margin: 0 !important;
++  margin: 0 !important; /* noqa: FOMS1 — Bootstrap .mb-4 · .mb-lg-0 */
+ }
+ 
+ .wdcalculator-container--embedded.is-saved-estimates-open .saved-estimates-card {
+   width: 100%;
+-  max-height: none !important;
++  max-height: none !important; /* noqa: FOMS1 — 카드에 style= 로 적힌 max-height */
+   border: 0;
+-  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.28) !important;
++  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.28) !important; /* noqa: FOMS1 — Bootstrap .shadow-sm */
+ }
+ 
+ .wd-embedded-saved-backdrop {
+@@ -228,10 +224,10 @@
+ 
+ .wdcalculator-container--embedded:not(.is-saved-estimates-open) .wd-embedded-saved-backdrop,
+ .wd-embedded-saved-backdrop[hidden] {
+-  display: none !important;
++  display: none;
+ }
+ 
+-/* 진행 중인 견적 카드 — 아이콘 4개(이름·수정·복사·삭제) 2x2 정렬 */
++/* 진행 중인 견적 카드의 단추 네 개(이름 · 수정 · 복사 · 삭제)를 두 줄로 놓는다. */
+ .estimate-card-actions {
+     display: grid;
+     grid-template-columns: repeat(2, 30px);
+diff --git a/frontend/order_edit/items/foms-order-items-md.css b/frontend/order_edit/items/foms-order-items-md.css
+index ecd084624..f01805008 100644
+--- a/frontend/order_edit/items/foms-order-items-md.css
++++ b/frontend/order_edit/items/foms-order-items-md.css
+@@ -1,4 +1,4 @@
+-/* 주문 상세 펼침 — 제품 여러 건 목록+상세(erporder 와 같은 모양).
++/* 주문 상세 펼침 — 제품 여러 건 목록+상세(주문서와 같은 모양).
+    주문·생산·시공 대시보드 공용. 마크업은 static/js/foms/order-items-md.js 가 그린다. */
+ .erp-order-detail .dw-items-md {
+   display: grid;
+@@ -201,5 +201,5 @@
+ }
+ /* 생산·시공 글자 카드: 이름 칸 70px 에 "추가 입력:" 이 안 들어가 값과 겹쳤다 */
+ .erp-order-detail .erp-product-items-row {
+-  grid-template-columns: 92px minmax(0, 1fr) !important;
++  grid-template-columns: 92px minmax(0, 1fr) !important; /* noqa: FOMS1 — 대시보드 · 시공 화면의 70px !important */
+ }
+diff --git a/tools/qa/moves/order/R20-look-order_edit.by_hand.json b/tools/qa/moves/order/R20-look-order_edit.by_hand.json
+index 4af2bc637..39350c39e 100644
+--- a/tools/qa/moves/order/R20-look-order_edit.by_hand.json
++++ b/tools/qa/moves/order/R20-look-order_edit.by_hand.json
+@@ -2,5 +2,13 @@
+   "templates/orders/partials/estimate_pane.html": {
+     "why": "화면에 적어 둔 스타일을 frontend/order_edit/estimate/estimate-*.css 네 파일로 꺼냈다. 인감의 onerror 는 estimate/stamp.ts 로 옮겼고, 로고 주소 둘과 로고 설명글은 회사 값에서 읽는다. 보이는 글과 태그 차례는 같다",
+     "test": "tests/areas/order_edit/test_same_e7h.py"
++  },
++  "static/css/orders/erp-items-master-detail.css:1-321": {
++    "why": "감춘 항목 규칙의 !important 를 뺐다. 선택자가 더 세서 보이는 모양은 같고, 크로미움에서 옛것과 견줬다.",
++    "test": "tests/areas/order_edit/test_same_e5c.py::test_rules_keep_their_order_and_values"
++  },
++  "static/css/orders/erp-wdc-split.css": {
++    "why": "선택자만으로 이기는 자리 다섯 곳의 !important 를 뺐다. 크로미움에서 PC 와 휴대폰 너비로 옛것과 견줬다.",
++    "test": "tests/areas/order_edit/test_same_e5c.py::test_rules_keep_their_order_and_values"
+   }
+ }
+diff --git a/tools/qa/moves/order/R20-look-order_edit.json b/tools/qa/moves/order/R20-look-order_edit.json
+index 7686d8ad4..ec92c73e3 100644
+--- a/tools/qa/moves/order/R20-look-order_edit.json
++++ b/tools/qa/moves/order/R20-look-order_edit.json
+@@ -115,9 +115,15 @@
+       ]
+     },
+     "frontend/order_edit/items/erp-items-master-detail.css": {
+-      "about": "erp-items-master-detail 화면 모양.",
++      "about": "제품 항목의 틀과 왼쪽 목록 모양.",
+       "from": [
+-        "static/css/orders/erp-items-master-detail.css"
++        "static/css/orders/erp-items-master-detail.css:1-321"
++      ]
++    },
++    "frontend/order_edit/items/erp-items-detail.css": {
++      "about": "제품 항목의 오른쪽 상세 모양.",
++      "from": [
++        "static/css/orders/erp-items-master-detail.css:322-530"
+       ]
+     },
+     "frontend/order_edit/items/erp-spec-calc.css": {
+diff --git a/frontend/order_edit/items/erp-items-detail.css b/frontend/order_edit/items/erp-items-detail.css
+new file mode 100644
+index 000000000..5473f34e3
+--- /dev/null
++++ b/frontend/order_edit/items/erp-items-detail.css
+@@ -0,0 +1,209 @@
++/* 주문서 제품 항목의 오른쪽 상세. */
++.erp-items-master-detail-shell .item-detail {
++  flex: 1;
++  display: flex;
++  flex-direction: column;
++  align-self: stretch;
++  min-width: 0;
++  min-height: 0;
++  overflow: visible;
++  background: var(--erp-bg-card);
++}
++
++.erp-items-master-detail-shell .item-detail.foms-page-form {
++  padding: 0;
++}
++
++.erp-items-master-detail-shell .item-detail__scroll {
++  flex: 1 1 auto;
++  overflow: visible;
++  padding: var(--erp-space-md);
++  min-height: unset;
++}
++
++/* ── 제품 속성 표(작은 입력 칸) ── */
++.erp-items-master-detail-shell .item-detail #erp-items .erp-field-label {
++  margin-bottom: 0.25rem;
++  font-size: var(--erp-font-size-sm);
++  font-weight: var(--foms-font-weight-semibold);
++  color: var(--erp-text-primary);
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-sheet {
++  border: 1px solid var(--erp-border-light);
++  border-radius: var(--erp-radius);
++  background: var(--erp-bg-card);
++  overflow: hidden;
++  min-width: 0;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-sheet__head {
++  padding: 0.5rem 0.875rem;
++  font-size: var(--erp-font-size-sm);
++  font-weight: var(--foms-font-weight-semibold);
++  letter-spacing: 0;
++  text-transform: none;
++  color: var(--erp-text-primary);
++  background: var(--foms-surface-subtle, #f8f9fb);
++  border-bottom: 1px solid var(--erp-border-light);
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-sheet__body {
++  display: flex;
++  flex-direction: column;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row {
++  display: grid;
++  grid-template-columns: minmax(5.75rem, 7rem) minmax(9rem, 1fr);
++  gap: 0.5rem;
++  align-items: start;
++  padding: 0.375rem 0.625rem 0.375rem 0.75rem;
++  min-height: 2.5rem;
++  border-bottom: 1px solid var(--erp-border-light);
++  transition: background var(--erp-transition-fast);
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row:last-child {
++  border-bottom: none;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row:focus-within {
++  background: rgba(37, 99, 235, 0.04);
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__label {
++  margin: 0;
++  padding-top: 0.35rem;
++  font-size: var(--erp-font-size-sm);
++  font-weight: var(--foms-font-weight-semibold);
++  color: var(--erp-text-primary);
++  white-space: nowrap;
++  line-height: 1.35;
++}
++
++/* 값 칸은 전역 .form-control 의 12px 여백 때문에 위 padding-top 맞춤이 어긋나, 이름이 칸 가운데보다
++   8px 위에 뜬다. 직원 화면만 칸 세로 가운데에 맞춘다.
++   협력사 화면(body.pp-body)도 같은 모양을 쓰지만 손대지 않는다. */
++body:not(.pp-body) .erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__label {
++  align-self: center;
++  padding-top: 0;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value {
++  min-width: 0;
++  width: 100%;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-field {
++  position: relative;
++  display: block;
++  min-width: 0;
++  width: 100%;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-field .form-control,
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value > .form-control {
++  border: none;
++  background: transparent;
++  box-shadow: none;
++  padding: 0.35rem 0.2rem;
++  font-size: var(--erp-font-size-sm);
++  line-height: 1.4;
++  color: var(--erp-text-primary);
++  border-radius: 0;
++  width: 100%;
++  min-width: 0;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-has-trigger {
++  padding-right: 2.4rem;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-flex-textarea {
++  min-height: 2rem;
++  max-height: none;
++  overflow: hidden;
++  resize: none;
++  overflow-wrap: anywhere;
++  word-break: break-word;
++  white-space: pre-wrap;
++  field-sizing: content;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-trigger {
++  top: 0;
++  bottom: 0;
++  height: auto;
++  min-height: 2.25rem;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .form-control:focus {
++  box-shadow: none;
++  background: transparent;
++}
++
++.erp-items-master-detail-shell .item-detail #erp-items .small.text-muted {
++  font-size: var(--erp-font-size-sm);
++  color: var(--erp-text-secondary);
++  line-height: 1.45;
++}
++
++.erp-items-master-detail-shell .item-detail__foot {
++  flex-shrink: 0;
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  padding: var(--erp-space-md) var(--erp-space-lg);
++  background: var(--erp-bg-card);
++  border-top: 1px solid var(--erp-border-light);
++  gap: var(--erp-space-md);
++}
++
++.erp-items-master-detail-shell .item-detail__kbd {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 0.375rem 0.5rem;
++  font-size: var(--erp-font-size-sm);
++  color: var(--erp-text-secondary);
++  line-height: 1.4;
++}
++
++.erp-items-master-detail-shell .item-detail__kbd-hint {
++  display: inline-flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 0.2rem;
++  color: var(--erp-text-primary);
++  font-weight: var(--foms-font-weight-medium);
++}
++
++.erp-items-master-detail-shell .item-detail__kbd-pos {
++  font-weight: var(--foms-font-weight-semibold);
++  color: var(--erp-text-primary);
++  font-variant-numeric: tabular-nums;
++}
++
++.erp-items-master-detail-shell .item-detail__kbd kbd {
++  display: inline-block;
++  padding: 2px 6px;
++  border-radius: var(--erp-radius-sm);
++  border: 1px solid var(--erp-border);
++  background: var(--erp-bg-hover);
++  color: var(--erp-text-primary);
++  font-size: var(--erp-font-size-xs);
++  font-weight: var(--foms-font-weight-semibold);
++  font-family: var(--foms-font-mono);
++  line-height: 1.3;
++}
++
++.erp-items-master-detail-shell .item-detail__actions {
++  display: flex;
++  gap: var(--erp-space-sm);
++}
++
++/* "◀ 이전 · 다음 항목 ▶" 글이 태블릿 너비(768px)에서 "이 / 전"으로 꺾이지 않게 한다. */
++.erp-items-master-detail-shell .item-detail__actions .btn {
++  white-space: nowrap;
++}
+diff --git a/tests/areas/order_edit/test_same_e5c.py b/tests/areas/order_edit/test_same_e5c.py
+new file mode 100644
+index 000000000..6d0e480a1
+--- /dev/null
++++ b/tests/areas/order_edit/test_same_e5c.py
+@@ -0,0 +1,82 @@
++"""주문서 제품 항목 · 가견적 나눠 보기의 스타일이 옛것과 같은지 본다."""
++
++from __future__ import annotations
++
++import re
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parents[3]
++OLD = ROOT / "static/css/orders"
++NEW = ROOT / "frontend/order_edit/items"
++
++#: (옛 파일, 새 파일들 — 싣는 차례대로)
++SHEETS = {
++    "erp-items-master-detail.css": ("erp-items-master-detail.css", "erp-items-detail.css"),
++    "erp-wdc-split.css": ("erp-wdc-split.css",),
++    "erp-spec-calc.css": ("erp-spec-calc.css",),
++    "../components/foms-order-items-md.css": ("foms-order-items-md.css",),
++}
++
++#: !important 를 뺀 자리: (파일, 선택자 끝, 선언). 크로미움에서 옛것과 견줘 같음을 본 것만 적는다.
++DROPPED = (
++    ("erp-items-master-detail.css", ".erp-item-row--md-hidden", "display:none"),
++    ("erp-wdc-split.css", ".erp-wdc-split-pane,.erp-wdc-split-toggle", "display:none"),
++    ("erp-wdc-split.css", ".erp-wdc-split-toggle", "display:inline-flex"),
++    ("erp-wdc-split.css", ".wdcalculator-container--embedded .saved-estimates-sidebar", "display:none"),
++    ("erp-wdc-split.css", ".is-saved-estimates-open .saved-estimates-sidebar", "display:flex"),
++    ("erp-wdc-split.css", ":not(.is-saved-estimates-open) .wd-embedded-saved-backdrop,.wd-embedded-saved-backdrop[hidden]", "display:none"),
++)
++
++Rule = tuple[tuple[str, ...], str, tuple[str, ...]]
++
++
++def _squeeze(text: str) -> str:
++    return " ".join(text.split())
++
++
++def _rules(css: str) -> list[Rule]:
++    """설명글을 빼고 (바깥 @ 규칙, 선택자, 선언들)을 적힌 차례대로 늘어놓는다."""
++    rules: list[Rule] = []
++    outer: list[str] = []
++    head = ""
++    for piece in re.split(r"([{}])", re.sub(r"/\*.*?\*/", "", css, flags=re.S)):
++        if piece == "{":
++            outer.append(head)
++            head = ""
++        elif piece == "}":
++            selector = outer.pop()
++            if head.strip():
++                declarations = tuple(re.sub(r"\s*:\s*", ":", _squeeze(one), count=1) for one in head.split(";") if one.strip())
++                rules.append((tuple(outer), re.sub(r"\s*,\s*", ",", selector), declarations))
++            head = ""
++        else:
++            head = _squeeze(piece)
++    assert not outer
++    return rules
++
++
++def _without_dropped(name: str, rules: list[Rule]) -> list[Rule]:
++    """옛 규칙에서 뺀 !important 만 지운다. 적어 둔 자리마다 꼭 한 번 만나야 한다."""
++    used: list[tuple[str, str, str]] = []
++    out: list[Rule] = []
++    for outer, selector, declarations in rules:
++        kept = list(declarations)
++        for entry in DROPPED:
++            file, ending, declaration = entry
++            important = f"{declaration} !important"
++            if file == name and selector.endswith(ending) and important in kept:
++                kept[kept.index(important)] = declaration
++                used.append(entry)
++        out.append((outer, selector, tuple(kept)))
++    assert sorted(used) == sorted(entry for entry in DROPPED if entry[0] == name)
++    return out
++
++
++@pytest.mark.parametrize("name", sorted(SHEETS))
++def test_rules_keep_their_order_and_values(name: str) -> None:
++    old = _rules((OLD / name).read_text(encoding="utf-8"))
++    new = [rule for part in SHEETS[name] for rule in _rules((NEW / part).read_text(encoding="utf-8"))]
++    assert old
++    assert new == _without_dropped(name, old)
