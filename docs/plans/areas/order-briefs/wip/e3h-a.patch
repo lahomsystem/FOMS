@@ -1,6 +1,107 @@
 # base ee8155e5638ec0fc1cd5455af98d938ad0c1dbbb
+diff --git a/frontend/order_edit/autosave/resume.ts b/frontend/order_edit/autosave/resume.ts
+index bfbb90056..284aaf712 100644
+--- a/frontend/order_edit/autosave/resume.ts
++++ b/frontend/order_edit/autosave/resume.ts
+@@ -1,6 +1,7 @@
+ /** 이어쓸지 묻는 안내 띠의 [이어쓰기]와 [버리기]가 하는 일. */
+ import { erpSetOrderId } from '../shared/order-id';
+ import { type LoadedPage, erpLoadStructured } from '../shared/load';
++import { freeStartHidden } from '../shared/start-hidden';
+ import type { OrderDocument } from '../shared/types';
+ import { isEditPayloadDirty } from './baseline';
+ import { collectPayload, draftToken, hasMeaningfulContent } from './collect';
+@@ -47,6 +48,7 @@ export function showRestoreBanner(source: 'server' | 'local' | 'local-edit', inf
+   if (!banner) return;
+   const timeEl = document.getElementById('erp-restore-time');
+   if (timeEl && info.timeText) timeEl.textContent = info.timeText;
++  freeStartHidden(banner);
+   banner.style.display = '';
+ 
+   const resumeBtn = document.getElementById('erp-restore-resume');
+diff --git a/frontend/order_edit/main.css b/frontend/order_edit/main.css
+index 1ea736922..e7f111455 100644
+--- a/frontend/order_edit/main.css
++++ b/frontend/order_edit/main.css
+@@ -1,6 +1,7 @@
+ /* 주문서의 스타일을 모은다. */
+ @import './page/erp-edit-embedded.css';
+ @import './page/edit-order-body.css';
++@import './page/order-tab.css';
+ @import './estimate/estimate-frame.css';
+ @import './estimate/estimate-sheet.css';
+ @import './estimate/estimate-items.css';
+diff --git a/frontend/order_edit/main.ts b/frontend/order_edit/main.ts
+index 43cbd05e8..a1c3bde86 100644
+--- a/frontend/order_edit/main.ts
++++ b/frontend/order_edit/main.ts
+@@ -20,6 +20,7 @@ import { startItemsMaster } from './items/master';
+ import { startSpecPicker } from './items/pick-many';
+ import { startWdcSplit } from './items/wdc-split';
+ import { startBlueprintTab } from './page/blueprint-tab';
++import { startPaymentButtons } from './page/payment-buttons';
+ import { startPlainOrder } from './page/plain-order';
+ import { startAsDrawing } from './panels/as-drawing';
+ import { startAsReceiveDraft } from './panels/as-receive-draft';
+@@ -69,5 +70,6 @@ if (!again) {
+   offer(MOUNT, mountOrderSheet);
+   startEstimateStamp();
+   startBlueprintTab();
++  startPaymentButtons();
+ }
+ (again ?? mountOrderSheet)();
+diff --git a/frontend/order_edit/shared/amount-fields.ts b/frontend/order_edit/shared/amount-fields.ts
+index e51a818a7..5d9c09cea 100644
+--- a/frontend/order_edit/shared/amount-fields.ts
++++ b/frontend/order_edit/shared/amount-fields.ts
+@@ -2,6 +2,7 @@
+ import { ask } from '../../shell/hub';
+ import { erpFormatDepositDisplay, erpFormatMoneyKRW, erpParseDepositValue, erpParseDiscountValue } from './amount-text';
+ import { erpBuildTotals, erpCoerceAmount, erpParseFreeInputAmount } from './amounts';
++import { freeStartHidden } from './start-hidden';
+ 
+ type Input = HTMLInputElement;
+ 
+@@ -116,7 +117,9 @@ export function erpRecalcItemsTotal(): void {
+     const showAmountRows = sum > 0 && Number.isFinite(sum);
+     ['erp-discount-section', 'erp-remaining-section', 'erp-free-input-section', 'erp-cash-receipt-section'].forEach(function (id) {
+         const section = document.getElementById(id);
+-        if (section) section.style.display = showAmountRows ? '' : 'none';
++        if (!section) return;
++        freeStartHidden(section);
++        section.style.display = showAmountRows ? '' : 'none';
+     });
+     const balanceNoteToggleRow = document.getElementById('erp-balance-note-toggle-row');
+     if (balanceNoteToggleRow) balanceNoteToggleRow.hidden = !showAmountRows;
+diff --git a/frontend/order_edit/shared/order-id.ts b/frontend/order_edit/shared/order-id.ts
+index ff017b044..68d64b075 100644
+--- a/frontend/order_edit/shared/order-id.ts
++++ b/frontend/order_edit/shared/order-id.ts
+@@ -1,6 +1,7 @@
+ /** 지금 주문서의 번호와 초안 여부를 맡는다. */
+ import { ask } from '../../shell/hub';
+ import { erpSetStatus } from './notice';
++import { freeStartHidden } from './start-hidden';
+ import { erpBoolConfirmed } from './words';
+ 
+ interface DraftAnswer {
+@@ -46,9 +47,13 @@ export function erpSetDraftBanner(orderId: number): void {
+     if (idEl) idEl.textContent = String(orderId || "-");
+     if (link && orderId) {
+         link.href = "/edit/" + orderId;
++        freeStartHidden(link);
+         link.style.display = "";
+     }
+-    if (banner) banner.style.display = orderId ? "" : "none";
++    if (banner) {
++        freeStartHidden(banner);
++        banner.style.display = orderId ? "" : "none";
++    }
+ }
+ 
+ export function erpSetOrderId(newId: number | string | null | undefined): void {
 diff --git a/templates/order_edit/erp_order_tab.html b/templates/order_edit/erp_order_tab.html
-index fb3c34cb6..1a478ee0e 100644
+index fb3c34cb6..98c30c9c2 100644
 --- a/templates/order_edit/erp_order_tab.html
 +++ b/templates/order_edit/erp_order_tab.html
 @@ -1,23 +1,11 @@
@@ -30,7 +131,7 @@ index fb3c34cb6..1a478ee0e 100644
  {% set erp_is_naver_intake = order is defined and order and (order.structured_data or {}).get('source') == 'NAVER_SMARTSTORE' %}
  <div class="tab-pane fade{% if erp_order_active %} show active{% endif %}" id="erp-order" role="tabpanel" lang="ko" data-erp-surface="1"{% if erp_order_active %} data-erp-ready="1"{% endif %}>
      <div class="card border-secondary" data-erp-order-id="{{ order.id if order is defined and order else 0 }}">
-@@ -39,47 +27,7 @@ ERP Order Tab Pane (shared between add_order and edit_order)
+@@ -39,48 +27,9 @@ ERP Order Tab Pane (shared between add_order and edit_order)
              </div>
          </div>
          <div class="card-body foms-page-form">
@@ -63,7 +164,8 @@ index fb3c34cb6..1a478ee0e 100644
 -                    </div>
 -                </div>
 -            </div>
--
++            {% include 'order_edit/order_tab/banners.html' %}
+ 
 -            {# 같은 고객의 진행 중 주문 안내(설계서 2026-11-20 6.2) — erp-same-customer-notice.js 가 채운다. 저장은 막지 않는다.
 -               복사로 만든 주문(접수 단계)은 도착했을 때 한 번 묻도록 그 주문의 연락처 · 주소를 실어 둔다.
 -               비었을 때 d-none 이 아니라 visually-hidden 인 까닭: 화면 낭독기가 채워지기 전부터 알림 자리를 알아야 첫 안내를 읽는다. #}
@@ -75,14 +177,19 @@ index fb3c34cb6..1a478ee0e 100644
 -                {% if _sc_copied %}data-copy-arrival="true" data-copy-phone="{{ order.phone or '' }}" data-copy-address="{{ order.address or '' }}"{% endif %}></div>
 -
 -            {# edit 화면은 견적서를 계산기 우측 outer 탭으로 올린다(erp_estimate_in_outer_tab=true).
-+            {% include 'order_edit/order_tab/banners.html' %}
-                add_order 등 단독 포함 화면은 inner pill '계약서'를 그대로 유지한다. #}
+-               add_order 등 단독 포함 화면은 inner pill '계약서'를 그대로 유지한다. #}
++            {# 주문 고치기 화면은 계약서를 바깥 탭에 두므로 여기서는 뺀다. #}
              {% if not erp_estimate_in_outer_tab %}
              <ul class="nav nav-pills mb-3 erp-order-tabs-nav" id="erpOrderTabs" role="tablist">
-@@ -104,521 +52,28 @@ ERP Order Tab Pane (shared between add_order and edit_order)
-                            1200px 미만은 1/3 칸에 날짜가 잘려서 한 줄 전체를 쓰고 긴급 칸은 아랫줄로 간다. #}
-                         <div class="col-xl-8">
-                             <div class="erp-received-trio">
+                 <li class="nav-item" role="presentation">
+@@ -100,525 +49,29 @@ ERP Order Tab Pane (shared between add_order and edit_order)
+             <div class="tab-content">
+                 <div class="tab-pane fade show active" id="erp-form" role="tabpanel">
+                     <div class="row g-2">
+-                        {# 접수 3칸(접수인 | 접수일 | 접수시간)은 예전 접수일+접수시간 자리(8/12)를 3등분한다.
+-                           1200px 미만은 1/3 칸에 날짜가 잘려서 한 줄 전체를 쓰고 긴급 칸은 아랫줄로 간다. #}
+-                        <div class="col-xl-8">
+-                            <div class="erp-received-trio">
 -                                <div class="erp-received-trio__cell">
 -                                    <span class="form-label mb-1 d-block" id="erp-received-by-label">접수인</span>
 -                                    {% include "orders/partials/erp_received_by.html" %}
@@ -279,9 +386,12 @@ index fb3c34cb6..1a478ee0e 100644
 -                                    placeholder="예: 주차/출입/엘리베이터/경비실 등" autocomplete="off" lang="ko">
 -                            </div>
 -                        </div>
--                    </div>
--
--                    <hr class="my-3">
++                        {% include 'order_edit/order_tab/intake.html' %}
++                        {% include 'order_edit/order_tab/people.html' %}
++                        {% include 'order_edit/order_tab/stage_address.html' %}
+                     </div>
+ 
+                     <hr class="my-3">
 -                    <div class="row g-3">
 -                        <div class="col-12 col-md-4">
 -                            <div class="card border-0 shadow-sm h-100 mb-3">
@@ -313,12 +423,9 @@ index fb3c34cb6..1a478ee0e 100644
 -                                    <label class="form-label mb-1">시공일</label>
 -                                    <div class="input-group input-group-sm">
 -                                        <input type="text" class="form-control form-control-sm" id="erp-construction-date"
-+                                {% include 'order_edit/order_tab/intake.html' %}
-+                            {% include 'order_edit/order_tab/people.html' %}
-+                                {% include 'order_edit/order_tab/stage_address.html' %}
-                                             placeholder="여러 날짜 선택 가능 (예: 2026-03-13, 2026-03-14)" autocomplete="off"
-                                             title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
-                                         <button type="button" class="btn btn-outline-secondary" id="erp-construction-date-open" title="달력에서 선택" aria-label="달력 열기"><i class="fas fa-calendar-alt"></i></button>
+-                                            placeholder="여러 날짜 선택 가능 (예: 2026-03-13, 2026-03-14)" autocomplete="off"
+-                                            title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
+-                                        <button type="button" class="btn btn-outline-secondary" id="erp-construction-date-open" title="달력에서 선택" aria-label="달력 열기"><i class="fas fa-calendar-alt"></i></button>
 -                                    </div>
 -                                    {% include "orders/partials/erp_partner_requested_construction.html" %}
 -                                </div>
@@ -379,8 +486,8 @@ index fb3c34cb6..1a478ee0e 100644
 -                            </div>
 -                        </div>
 -                    </div>
--
-+                                    {% include 'order_edit/order_tab/schedule.html' %}
++                    {% include 'order_edit/order_tab/schedule.html' %}
+ 
                      <hr class="my-3">
 -                    <div class="d-flex justify-content-between align-items-center mb-2">
 -                        <div class="fw-bold"><i class="fas fa-box"></i> 제품 항목(1..n)</div>
@@ -610,7 +717,7 @@ index fb3c34cb6..1a478ee0e 100644
                  {% endif %}
  
              </div>
-@@ -626,203 +81,13 @@ ERP Order Tab Pane (shared between add_order and edit_order)
+@@ -626,203 +79,13 @@ ERP Order Tab Pane (shared between add_order and edit_order)
      </div>
  </div>
  
@@ -621,7 +728,7 @@ index fb3c34cb6..1a478ee0e 100644
  {% include 'orders/partials/erp_share_modal.html' %}
  
  <!-- ERP 주소 검색 모달 -->
- <div class="modal fade" id="erpAddressSearchModal" tabindex="-1" aria-hidden="true">
+-<div class="modal fade" id="erpAddressSearchModal" tabindex="-1" aria-hidden="true">
 -    <div class="modal-dialog modal-lg modal-dialog-scrollable">
 -        <div class="modal-content">
 -            <div class="modal-header">
@@ -655,12 +762,12 @@ index fb3c34cb6..1a478ee0e 100644
 -        </div>
 -    </div>
 -</div>
--
--<!-- AS 접수 모달 (ERP Order: 진행단계 AS접수 선택 시) -->
++{% include 'order_edit/order_tab/address_search_modal.html' %}
+ 
+ <!-- AS 접수 모달 (ERP Order: 진행단계 AS접수 선택 시) -->
 -<div class="modal fade" id="asReceiveModal" tabindex="-1" aria-labelledby="asReceiveModalLabel" aria-hidden="true">
 -    <div class="modal-dialog">
-+    {% include 'order_edit/order_tab/address_search_modal.html' %}
-         <div class="modal-content">
+-        <div class="modal-content">
 -            <div class="modal-header">
 -                <h5 class="modal-title" id="asReceiveModalLabel"><i class="fas fa-exclamation-circle text-warning"></i> AS 접수</h5>
 -                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -816,9 +923,178 @@ index fb3c34cb6..1a478ee0e 100644
 -        </div>
 -    </div>
 -</div>
-+            {% include 'order_edit/order_tab/as_receive_modal.html' %}
++{% include 'order_edit/order_tab/as_receive_modal.html' %}
+diff --git a/tests/areas/order_edit/test_same_e1h.py b/tests/areas/order_edit/test_same_e1h.py
+index 8e07ecdf3..c1403f58c 100644
+--- a/tests/areas/order_edit/test_same_e1h.py
++++ b/tests/areas/order_edit/test_same_e1h.py
+@@ -41,8 +41,10 @@ STYLES = {
+     "order-blueprint-drop": "border-style: dashed !important; cursor: pointer; background-color: #f8f9fa;",
+     "order-blueprint-picture": "max-height: 500px; cursor: pointer; border: 1px solid #ddd;",
+ }
++#: 본문이 부르는 PC 주문서의 클래스. 제 시험(test_same_e3h_a.py)이 옛 스타일과 견준다.
++TAB_CLASS = re.compile(r"order-tab-.+")
+ #: 화면에 새로 적은 표지와 값.
+-ADDED = re.compile(r"data-(pay-icon-.+|spec-picker-enabled|my-role|blueprint-.+|default-orderer|factory2-label)")
++ADDED = re.compile(r"data-(payment-toggle|pay-icon-.+|spec-picker-enabled|my-role|blueprint-.+|default-orderer|factory2-label)")
+ 
+ Event = tuple[Any, ...]
+ 
+@@ -87,8 +89,8 @@ def _as_old(event: Event) -> Event:
+     """새 화면의 클래스 · 표지를 옛 화면의 인라인 스타일로 되돌려 놓는다."""
+     if event[0] != "열기":
+         return event
+-    values = {name: value for name, value in event[2].items() if not ADDED.fullmatch(name)}
+-    classes = [name for name in values.get("class", "").split() if name != "order-sheet-page"]
++    values = {name: value for name, value in event[2].items() if not ADDED.fullmatch(name) and "erpTogglePayment" not in value}
++    classes = [name for name in values.get("class", "").split() if name != "order-sheet-page" and not TAB_CLASS.fullmatch(name)]
+     if styles := [STYLES[name] for name in classes if name in STYLES]:
+         values["style"] = " ".join(styles)
+     values["class"] = " ".join(name for name in classes if name not in STYLES)
+@@ -97,14 +99,21 @@ def _as_old(event: Event) -> Event:
+     return event[0], event[1], values
+ 
+ 
++def _without_tab_style(old: Event, new: Event) -> Event:
++    """PC 주문서에서 클래스로 바꾼 자리와 금액 줄의 스타일은 옛것에서 빼고 본다."""
++    if old[0] != "열기" or not any(TAB_CLASS.fullmatch(name) for name in new[2].get("class", "").split()):
++        return old
++    return old[0], old[1], {name: value for name, value in old[2].items() if name != "style"}
++
++
+ def _without_handlers(event: Event) -> Event:
+-    """단추 동작은 blueprint-tab.ts 로 옮겨 옛 화면에서도 빼고 본다. 견적서 인감의 onerror 도 같다."""
++    """단추 동작은 blueprint-tab.ts 와 payment-buttons.ts 로 옮겨 옛 화면에서도 빼고 본다. 견적서 인감의 onerror 도 같다."""
+     if event[0] != "열기":
+         return event
+     moved = {"onclick", "ondrop", "ondragover", "ondragleave", "onchange", "onerror"}
+     keep = {
+         name: value for name, value in event[2].items()
+-        if name not in moved or not re.search(r"[bB]lueprint|backgroundColor|erp-est-hidden", value)
++        if name not in moved or not re.search(r"[bB]lueprint|backgroundColor|erp-est-hidden|erpTogglePayment", value)
+     }
+     if not keep.get("class", "x"):
+         del keep["class"]
+@@ -156,7 +165,7 @@ def test_page_draws_the_same(app: Any, order: int, boss: int, names: tuple[str,
+     before, after = [_without_handlers(event) for event in old.events], [_as_old(event) for event in new.events]
+     assert len(before) > 200
+     for number, (left, right) in enumerate(zip(before, after, strict=False)):
+-        assert right == left, number
++        assert right == _without_tab_style(left, new.events[number]), number
+     assert len(after) == len(before)
+ 
+ 
+diff --git a/tests/frontend/order_edit/again.test.ts b/tests/frontend/order_edit/again.test.ts
+index 33a4f2887..5837329b8 100644
+--- a/tests/frontend/order_edit/again.test.ts
++++ b/tests/frontend/order_edit/again.test.ts
+@@ -90,7 +90,10 @@ describe('주문서 시작 파일이 두 번 돌 때', () => {
+     // 도면 탭의 단추는 옛 화면에서 태그의 onclick 이 이었다. 주문을 갈아 끼울 때마다 새 탭에 다시 잇는다.
+     expect(newFirst.filter((name) => name === SWAPPED)).toHaveLength(oldFirst.filter((name) => name === SWAPPED).length + 1);
+     const last = newFirst.lastIndexOf(SWAPPED);
+-    expect(newFirst.filter((name, at) => name !== 'document:error' && at !== last)).toEqual(oldFirst);
++    // 결제 확인 단추도 옛 화면에서 태그의 onclick 이 이었다. 문서에 한 번 걸어 두면 주문을 갈아 끼워도 눌린다.
++    const click = newFirst.indexOf('document:click');
++    expect(click).toBeGreaterThan(-1);
++    expect(newFirst.filter((name, at) => name !== 'document:error' && at !== last && at !== click)).toEqual(oldFirst);
+     // 옛것은 견적서의 창 너비 듣기를 돌 때마다 하나씩 더 걸어 그림을 여러 번 떴다. 새것은 하나만 둔다.
+     expect(oldSecond).toEqual(['window:resize']);
+     // 같은 함수를 다시 거는 것이라 겹치지 않고, 이미 다 실린 문서에서는 불리지 않는다.
+diff --git a/tests/frontend/order_edit/e3-5-both.ts b/tests/frontend/order_edit/e3-5-both.ts
+index 1e16207e8..845d3f785 100644
+--- a/tests/frontend/order_edit/e3-5-both.ts
++++ b/tests/frontend/order_edit/e3-5-both.ts
+@@ -1,6 +1,6 @@
+ /** AS 접수 창을 옛 스크립트와 새 코드로 같은 화면에서 돌려 견주는 도우미. */
+ import { expect, vi } from 'vitest';
+-import template from '../../../templates/order_edit/erp_order_tab.html?raw';
++import template from '../../../templates/order_edit/order_tab/as_receive_modal.html?raw';
+ import oldScript from '../../../static/js/orders/erp-order-shared.js?raw';
+ import { nextTurn } from '../support/turn';
+ import { alerts, asked, clean, loadOld } from './old-shared';
+diff --git a/tools/qa/moves/order/R20-e3.script.by_hand.json b/tools/qa/moves/order/R20-e3.script.by_hand.json
+index 902a2e926..3ef7bce5b 100644
+--- a/tools/qa/moves/order/R20-e3.script.by_hand.json
++++ b/tools/qa/moves/order/R20-e3.script.by_hand.json
+@@ -136,7 +136,7 @@
+     "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::초안을 만드는 주소와 표를 준다"
+   },
+   "erpSetDraftBanner": {
+-    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 빈 catch 에는 까닭을 적었다.",
++    "why": "요소를 입력 칸 · 고르기 칸으로 받아 읽는다. 빈 catch 에는 까닭을 적었다. 처음에 숨기던 스타일이 클래스로 바뀌어, 켤 때 그 클래스도 뗀다.",
+     "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::번호가 정해지면 안내 줄을 보이고 고른 파일을 비운다"
+   },
+   "erpSetOrderId": {
+@@ -212,7 +212,7 @@
+     "test": "tests/frontend/order_edit/e3-2.test.ts::품목 금액을 더해 합계와 잔금을 적고 금액 줄을 보이거나 숨긴다"
+   },
+   "erpRecalcItemsTotal": {
+-    "why": "합계를 적는 줄을 showItemsTotal 로 빼고, 네 줄을 숨기거나 보이는 일을 되풀이로 줄였다. 하는 일은 같다.",
++    "why": "합계를 적는 줄을 showItemsTotal 로 빼고, 네 줄을 숨기거나 보이는 일을 되풀이로 줄였다. 하는 일은 같다. 처음에 숨기던 스타일이 클래스로 바뀌어, 켤 때 그 클래스도 뗀다.",
+     "test": "tests/frontend/order_edit/e3-2.test.ts::품목 금액을 더해 합계와 잔금을 적고 금액 줄을 보이거나 숨긴다"
+   },
+   "erpCalculateRemaining": {
+diff --git a/tools/qa/moves/order/R20-e4.script.by_hand.json b/tools/qa/moves/order/R20-e4.script.by_hand.json
+index 9db6c53b2..86838d7d0 100644
+--- a/tools/qa/moves/order/R20-e4.script.by_hand.json
++++ b/tools/qa/moves/order/R20-e4.script.by_hand.json
+@@ -132,7 +132,7 @@
+     "test": "tests/frontend/order_edit/e4a.test.ts::올라간 버전 번호를 쓰던 작업본과 기다리는 작업본에 옮긴다"
+   },
+   "showRestoreBanner": {
+-    "why": "띠를 감추는 한 줄을 안에 바로 적고, 이어쓰기와 버리기를 resume · discard 로 나눴다. 단추마다 하는 일과 차례는 같다.",
++    "why": "띠를 감추는 한 줄을 안에 바로 적고, 이어쓰기와 버리기를 resume · discard 로 나눴다. 단추마다 하는 일과 차례는 같다. 처음에 숨기던 스타일이 클래스로 바뀌어, 켤 때 그 클래스도 뗀다.",
+     "test": "tests/frontend/order_edit/e4a.test.ts::버릴지 물을 때 아니라고 하면 그대로 둔다"
+   },
+   "setTypedAside": {
+diff --git a/tools/qa/moves/order/R20-look-order_edit.by_hand.json b/tools/qa/moves/order/R20-look-order_edit.by_hand.json
+index c742148cd..95f42db15 100644
+--- a/tools/qa/moves/order/R20-look-order_edit.by_hand.json
++++ b/tools/qa/moves/order/R20-look-order_edit.by_hand.json
+@@ -46,5 +46,41 @@
+   "templates/orders/edit_order.html": {
+     "why": "첫 스크립트의 앞 절반을 frontend/order_edit/page/ 의 다섯 파일로 옮기고, 저장된 실측시간은 #edit-order-page 의 data-measurement-time 으로 넘긴다. 바로 올리기 값은 #erp-order-config 에서, escapeHtml 과 adjustTextareaHeight 는 shared 에서 내놓는다. 나머지 줄은 같다",
+     "test": "tests/areas/order_edit/test_same_e2h_a.py"
++  },
++  "templates/orders/partials/erp_order_tab.html": {
++    "why": "300줄을 넘어 자리마다 조각으로 나눴다. 적어 둔 스타일은 frontend/order_edit/page/order-tab.css 로 꺼냈고, 견적서와 창은 새 조각을 부른다. 그려진 글과 태그 차례는 같다",
++    "test": "tests/areas/order_edit/test_same_e3h_a.py"
++  },
++  "templates/orders/partials/erp_order_tab.html:42-80": {
++    "why": "안내 띠를 숨기던 스타일을 클래스로 바꿨다. 나머지는 같다",
++    "test": "tests/areas/order_edit/test_same_e3h_a.py"
++  },
++  "templates/orders/partials/erp_order_tab.html:103-162": {
++    "why": "지방주문 도움말의 상담팀 이름을 회사 값에서 읽는다. 그려진 글은 같다",
++    "test": "tests/areas/order_edit/test_same_e3h_a.py"
++  },
++  "templates/orders/partials/erp_order_tab.html:163-229": {
++    "why": "자사 공장과 상담팀 이름을 회사 값에서 읽는다. 그려진 글은 같다",
++    "test": "tests/areas/order_edit/test_same_e3h_a.py"
++  },
++  "templates/orders/partials/erp_order_tab.html:306-399": {
++    "why": "부르는 조각의 자리만 새 폴더로 바꿨다. 그 조각은 옛것과 글자까지 같다",
++    "test": "tests/areas/order_edit/test_same_e3h_a.py"
++  },
++  "templates/orders/partials/erp_order_tab.html:455-522": {
++    "why": "스타일을 클래스로 바꾸고, 결제 확인 단추의 동작은 frontend/order_edit/page/payment-buttons.ts 로 옮겼다. 금액 줄 셋에 적혀 있던 display: none 은 부트스트랩의 d-flex 에 져서 먹지 않던 것이라 뺐다. 보이는 모양은 같다",
++    "test": "tests/areas/order_edit/test_same_e3h_a.py"
++  },
++  "templates/orders/partials/erp_order_tab.html:580-617": {
++    "why": "첨부 상자의 스타일을 클래스로 바꿨다. 나머지는 같다",
++    "test": "tests/areas/order_edit/test_same_e3h_a.py"
++  },
++  "templates/orders/partials/erp_order_tab.html:635-668": {
++    "why": "맨 위에 이 조각이 무엇인지 알리는 설명 한 줄을 더했다. 나머지는 글자까지 같다",
++    "test": "tests/areas/order_edit/test_same_e3h_a.py"
++  },
++  "templates/orders/partials/erp_order_tab.html:671-828": {
++    "why": "맨 위에 이 조각이 무엇인지 알리는 설명 한 줄을 더했다. 나머지는 글자까지 같다",
++    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+   }
+ }
 diff --git a/tools/qa/moves/order/R20-look-order_edit.json b/tools/qa/moves/order/R20-look-order_edit.json
-index 4c57dae7a..6b332fb44 100644
+index 4c57dae7a..4f09da2c8 100644
 --- a/tools/qa/moves/order/R20-look-order_edit.json
 +++ b/tools/qa/moves/order/R20-look-order_edit.json
 @@ -43,11 +43,77 @@
@@ -834,31 +1110,31 @@ index 4c57dae7a..6b332fb44 100644
 +    "templates/order_edit/order_tab/banners.html": {
 +      "about": "주문서 맨 위의 안내 띠. 새 주문의 번호, 쓰던 내용 이어쓰기, 같은 고객의 진행 중인 주문을 알린다.",
 +      "from": [
-+        "templates/orders/partials/erp_order_tab.html:42-82"
++        "templates/orders/partials/erp_order_tab.html:42-80"
 +      ]
 +    },
 +    "templates/order_edit/order_tab/intake.html": {
 +      "about": "접수인 · 접수 시각과 긴급 · 자가실측 · 지방주문 표시.",
 +      "from": [
-+        "templates/orders/partials/erp_order_tab.html:107-163"
++        "templates/orders/partials/erp_order_tab.html:103-162"
 +      ]
 +    },
 +    "templates/order_edit/order_tab/people.html": {
 +      "about": "고객과 연락처, 발주사, 담당자, 시공 담당자.",
 +      "from": [
-+        "templates/orders/partials/erp_order_tab.html:164-235"
++        "templates/orders/partials/erp_order_tab.html:163-229"
 +      ]
 +    },
 +    "templates/order_edit/order_tab/stage_address.html": {
 +      "about": "본공정 단계와 AS 단추, 비고, 주소.",
 +      "from": [
-+        "templates/orders/partials/erp_order_tab.html:236-336"
++        "templates/orders/partials/erp_order_tab.html:230-302"
 +      ]
 +    },
 +    "templates/order_edit/order_tab/schedule.html": {
 +      "about": "실측 일정 현황과 실측 · 시공 날짜.",
 +      "from": [
-+        "templates/orders/partials/erp_order_tab.html:340-400"
++        "templates/orders/partials/erp_order_tab.html:306-399"
 +      ]
 +    },
 +    "templates/order_edit/order_tab/items.html": {
@@ -888,25 +1164,106 @@ index 4c57dae7a..6b332fb44 100644
 +    "templates/order_edit/order_tab/address_search_modal.html": {
 +      "about": "주소를 찾아 넣는 창.",
 +      "from": [
-+        "templates/orders/partials/erp_order_tab.html:636-672"
++        "templates/orders/partials/erp_order_tab.html:635-668"
 +      ]
 +    },
 +    "templates/order_edit/order_tab/as_receive_modal.html": {
 +      "about": "AS 를 접수하거나 접수한 내용을 고치는 창.",
 +      "from": [
-+        "templates/orders/partials/erp_order_tab.html:674-828"
++        "templates/orders/partials/erp_order_tab.html:671-828"
 +      ]
 +    },
      "templates/order_edit/erp_order_tab_mobile.html": {
        "about": "erp_order_tab_mobile 화면 조각.",
        "from": [
+diff --git a/frontend/order_edit/page/order-tab.css b/frontend/order_edit/page/order-tab.css
+new file mode 100644
+index 000000000..dd80fdc77
+--- /dev/null
++++ b/frontend/order_edit/page/order-tab.css
+@@ -0,0 +1,43 @@
++/* PC 주문서 안쪽의 모양. 부트스트랩의 단추 모양을 이기려고 주문서 뿌리의 id 로 좁힌다. */
++
++/* 처음에는 숨겨 두고, 쓸 때 스크립트가 이 클래스를 떼어 켠다. */
++#erp-order .order-tab-start-hidden {
++  display: none;
++}
++
++#erp-order .order-tab-amount-row {
++  max-width: 16rem;
++}
++
++#erp-order .order-tab-coin-btn {
++  padding: 0.1rem;
++  border: 0;
++  background: none;
++  cursor: pointer;
++}
++
++#erp-order .order-tab-coin-btn[aria-disabled="true"] {
++  cursor: default;
++}
++
++#erp-order .order-tab-attach-box {
++  border-style: dashed !important; /* noqa: FOMS1 — Bootstrap 의 border 가 important 다 */
++  background-color: #f8f9fa;
++}
++
++#erp-order .order-tab-attach-kind {
++  max-width: 140px;
++}
++
++#erp-order .order-tab-attach-file {
++  max-width: 420px;
++}
++
++#erp-order .order-tab-attach-progress {
++  height: 18px;
++}
++
++/* 올리는 동안 스크립트가 style.width 로 늘린다. */
++#erp-order .order-tab-attach-bar {
++  width: 0;
++}
+diff --git a/frontend/order_edit/page/payment-buttons.ts b/frontend/order_edit/page/payment-buttons.ts
+new file mode 100644
+index 000000000..1fa5a2e19
+--- /dev/null
++++ b/frontend/order_edit/page/payment-buttons.ts
+@@ -0,0 +1,13 @@
++/** 예약금과 잔금의 확인 단추를 누르면 확인 상태를 바꾼다. 바꿀 권한이 없는 사람의 단추에는 표지가 없어 아무 일도 없다. */
++import { erpTogglePayment } from '../shared/payment-toggle';
++
++function onPress(event: Event): void {
++  const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-payment-toggle]') : null;
++  if (!button) return;
++  void erpTogglePayment(button, button.dataset.paymentToggle !== 'balance' ? 'balance' : 'deposit');
++}
++
++/** 주문서를 갈아 끼워도 문서는 그대로라 한 번만 부른다. 두 번 걸면 한 번 눌러도 두 번 바뀐다. */
++export function startPaymentButtons(): void {
++  document.addEventListener('click', onPress);
++}
+diff --git a/frontend/order_edit/shared/start-hidden.ts b/frontend/order_edit/shared/start-hidden.ts
+new file mode 100644
+index 000000000..fc313e0d7
+--- /dev/null
++++ b/frontend/order_edit/shared/start-hidden.ts
+@@ -0,0 +1,6 @@
++/** 처음에 숨겨 둔 자리를 켤 수 있게 한다. 켜고 끄는 것은 부르는 쪽이 style.display 로 한다. */
++const START_HIDDEN = 'order-tab-start-hidden';
++
++export function freeStartHidden(el: Element): void {
++  if (el.classList.contains(START_HIDDEN)) el.classList.remove(START_HIDDEN);
++}
 diff --git a/templates/order_edit/order_tab/address_search_modal.html b/templates/order_edit/order_tab/address_search_modal.html
 new file mode 100644
-index 000000000..cdb7f6f65
+index 000000000..bf8a7235d
 --- /dev/null
 +++ b/templates/order_edit/order_tab/address_search_modal.html
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,35 @@
 +{# 주소를 찾아 넣는 창. #}
++<div class="modal fade" id="erpAddressSearchModal" tabindex="-1" aria-hidden="true">
 +    <div class="modal-dialog modal-lg modal-dialog-scrollable">
 +        <div class="modal-content">
 +            <div class="modal-header">
@@ -940,13 +1297,9 @@ index 000000000..cdb7f6f65
 +        </div>
 +    </div>
 +</div>
-+
-+<!-- AS 접수 모달 (ERP Order: 진행단계 AS접수 선택 시) -->
-+<div class="modal fade" id="asReceiveModal" tabindex="-1" aria-labelledby="asReceiveModalLabel" aria-hidden="true">
-+    <div class="modal-dialog">
 diff --git a/templates/order_edit/order_tab/amounts.html b/templates/order_edit/order_tab/amounts.html
 new file mode 100644
-index 000000000..fd856f5bb
+index 000000000..657ba8c9a
 --- /dev/null
 +++ b/templates/order_edit/order_tab/amounts.html
 @@ -0,0 +1,69 @@
@@ -958,7 +1311,7 @@ index 000000000..fd856f5bb
 +    </div>
 +    <div id="erp-deposit-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row">
 +        <div class="d-flex align-items-center gap-1">
-+            <button type="button" class="erp-payment-confirm-btn order-tab-coin-btn{% if not policy_can('FINANCE_MUTATION') %} order-tab-coin-btn--locked{% endif %}" data-payment-type="deposit" data-confirmed="0"{% if policy_can('FINANCE_MUTATION') %} data-payment-toggle="deposit" title="미확인 - 클릭하여 확인 완료 처리"{% else %} title="예약금 확인 상태(변경 권한 없음)" aria-disabled="true"{% endif %}>
++            <button type="button" class="erp-payment-confirm-btn order-tab-coin-btn" data-payment-type="deposit" data-confirmed="0"{% if policy_can('FINANCE_MUTATION') %} data-payment-toggle="deposit" title="미확인 - 클릭하여 확인 완료 처리"{% else %} title="예약금 확인 상태(변경 권한 없음)" aria-disabled="true"{% endif %}>
 +                <img src="{{ url_for('static', filename='images/pay-coin-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" alt="예약금">
 +            </button>
 +            <button type="button" id="erp-coupon-icon" class="erp-coupon-icon-btn" aria-expanded="false" aria-controls="erp-coupon-box" title="쿠폰 내역 보기" aria-label="쿠폰 내역 보기" hidden></button>
@@ -970,7 +1323,7 @@ index 000000000..fd856f5bb
 +    <div id="erp-coupon-line" class="erp-coupon-line" hidden></div>
 +    <div id="erp-coupon-box" class="erp-coupon-box" hidden></div>
 +    {% if deposit_last_change %}<div class="erp-deposit-who">{{ deposit_last_change.by }} {{ deposit_last_change.at }} 고침</div>{% endif %}
-+    <div id="erp-free-input-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row order-tab-start-hidden">
++    <div id="erp-free-input-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row">
 +        <input type="text" id="erp-free-input-text" maxlength="128" placeholder="항목명" class="erp-amount-value erp-amount-value--free-input-text text-end" title="항목명 등 자유 텍스트">
 +        <input type="text" id="erp-free-input-amount" inputmode="numeric" maxlength="24" placeholder="0원" class="erp-amount-value erp-amount-value--free-input text-end" title="금액. 총 견적·잔금에 합산됩니다.">
 +    </div>
@@ -984,9 +1337,9 @@ index 000000000..fd856f5bb
 +        <div id="erp-discount-list" class="erp-discount-list"></div>
 +        <input type="hidden" id="erp-discount-amount" value="">
 +    </div>
-+    <div id="erp-remaining-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row order-tab-start-hidden">
++    <div id="erp-remaining-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row">
 +        <div class="d-flex align-items-center gap-1">
-+            <button type="button" class="erp-payment-confirm-btn order-tab-coin-btn{% if not policy_can('FINANCE_MUTATION') %} order-tab-coin-btn--locked{% endif %}" data-payment-type="balance" data-confirmed="0"{% if policy_can('FINANCE_MUTATION') %} data-payment-toggle="balance" title="미확인 - 클릭하여 확인 완료 처리"{% else %} title="잔금 확인 상태(변경 권한 없음)" aria-disabled="true"{% endif %}>
++            <button type="button" class="erp-payment-confirm-btn order-tab-coin-btn" data-payment-type="balance" data-confirmed="0"{% if policy_can('FINANCE_MUTATION') %} data-payment-toggle="balance" title="미확인 - 클릭하여 확인 완료 처리"{% else %} title="잔금 확인 상태(변경 권한 없음)" aria-disabled="true"{% endif %}>
 +                <img src="{{ url_for('static', filename='images/pay-bill-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" alt="잔금">
 +            </button>
 +            <label class="form-label mb-0 fw-bold text-nowrap">잔금</label>
@@ -1014,18 +1367,21 @@ index 000000000..fd856f5bb
 +    <div id="erp-balance-note-section" class="d-flex justify-content-end align-items-center gap-2 w-100 erp-balance-note-section order-tab-amount-row" hidden>
 +        <input type="text" id="erp-balance-note" inputmode="text" placeholder="잔금 메모" maxlength="512" class="erp-amount-value erp-amount-value--balance-note text-end" title="잔금 관련 메모. 비어 있으면 PUSH·변환 텍스트에 표시되지 않습니다.">
 +    </div>
-+    <div id="erp-cash-receipt-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row order-tab-start-hidden">
++    <div id="erp-cash-receipt-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row">
 +        <label for="erp-cash-receipt" class="form-label mb-0 fw-bold text-nowrap">현금영수증</label>
 +        <input type="text" id="erp-cash-receipt" inputmode="text" placeholder="연락처 입력" maxlength="512" class="erp-amount-value erp-amount-value--cash-receipt text-end" title="현금영수증 발급 연락처(휴대폰 등). 비어 있으면 PUSH·변환 텍스트에 표시되지 않습니다.">
 +    </div>
 +</div>
 diff --git a/templates/order_edit/order_tab/as_receive_modal.html b/templates/order_edit/order_tab/as_receive_modal.html
 new file mode 100644
-index 000000000..c28380da5
+index 000000000..9f5ff1362
 --- /dev/null
 +++ b/templates/order_edit/order_tab/as_receive_modal.html
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,151 @@
 +{# AS 를 접수하거나 접수한 내용을 고치는 창. #}
++<div class="modal fade" id="asReceiveModal" tabindex="-1" aria-labelledby="asReceiveModalLabel" aria-hidden="true">
++    <div class="modal-dialog">
++        <div class="modal-content">
 +            <div class="modal-header">
 +                <h5 class="modal-title" id="asReceiveModalLabel"><i class="fas fa-exclamation-circle text-warning"></i> AS 접수</h5>
 +                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -1219,10 +1575,10 @@ index 000000000..991ea6b4e
 +<div class="row g-2 mt-2" id="erp-attachments-gallery" data-can-remove-drawing-file="{{ '1' if can_remove_drawing_file|default(false) else '' }}"></div>
 diff --git a/templates/order_edit/order_tab/banners.html b/templates/order_edit/order_tab/banners.html
 new file mode 100644
-index 000000000..48f3132e7
+index 000000000..f7a638145
 --- /dev/null
 +++ b/templates/order_edit/order_tab/banners.html
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,39 @@
 +{# 주문서 맨 위의 안내 띠. 새 주문의 번호, 쓰던 내용 이어쓰기, 같은 고객의 진행 중인 주문을 알린다. #}
 +<div class="alert alert-info py-2 order-tab-start-hidden" id="erp-draft-banner" data-foms-no-autodismiss>
 +    <div class="d-flex justify-content-between align-items-center">
@@ -1262,15 +1618,16 @@ index 000000000..48f3132e7
 +    data-lookup-url="{{ url_for('orders.api_open_orders_for_customer') }}"
 +    {% if order is defined and order %}data-order-id="{{ order.id }}"{% endif %}
 +    {% if _sc_copied %}data-copy-arrival="true" data-copy-phone="{{ order.phone or '' }}" data-copy-address="{{ order.address or '' }}"{% endif %}></div>
-+
-+{# edit 화면은 견적서를 계산기 우측 outer 탭으로 올린다(erp_estimate_in_outer_tab=true).
 diff --git a/templates/order_edit/order_tab/intake.html b/templates/order_edit/order_tab/intake.html
 new file mode 100644
-index 000000000..6a6c29139
+index 000000000..237cd9583
 --- /dev/null
 +++ b/templates/order_edit/order_tab/intake.html
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,56 @@
 +{# 접수인 · 접수 시각과 긴급 · 자가실측 · 지방주문 표시. #}
++{# 접수 세 칸은 한 줄을 셋으로 나눈다. 화면이 1200px 보다 좁으면 날짜가 잘리므로 긴급 칸을 아랫줄로 내린다. #}
++<div class="col-xl-8">
++    <div class="erp-received-trio">
 +        <div class="erp-received-trio__cell">
 +            <span class="form-label mb-1 d-block" id="erp-received-by-label">접수인</span>
 +            {% include "order_edit/erp_received_by.html" %}
@@ -1323,7 +1680,6 @@ index 000000000..6a6c29139
 +        </div>
 +    </div>
 +</div>
-+<div class="col-md-6">
 diff --git a/templates/order_edit/order_tab/items.html b/templates/order_edit/order_tab/items.html
 new file mode 100644
 index 000000000..2a2fa69f6
@@ -1385,11 +1741,12 @@ index 000000000..2a2fa69f6
 +</div>
 diff --git a/templates/order_edit/order_tab/people.html b/templates/order_edit/order_tab/people.html
 new file mode 100644
-index 000000000..886429c9b
+index 000000000..128a6e2b9
 --- /dev/null
 +++ b/templates/order_edit/order_tab/people.html
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,67 @@
 +{# 고객과 연락처, 발주사, 담당자, 시공 담당자. #}
++<div class="col-md-6">
 +    <label class="form-label mb-1">고객명</label>
 +    <input type="text" class="form-control form-control-sm" id="erp-customer-name"
 +        autocomplete="off" lang="ko">
@@ -1455,19 +1812,47 @@ index 000000000..886429c9b
 +    <div class="erp-as-owners__history" data-erp-as-history><span class="erp-as-owners__label">시공자 이력</span> {{ erp_as_owners.history_line }}</div>
 +    {% endif %}
 +</div>
-+<div class="col-md-4">
-+    <div class="d-flex align-items-center gap-2 mb-1">
-+        <label class="form-label mb-0" for="erp-workflow-stage">본공정 단계</label>
-+        {% if erp_as_status_label %}
-+        <span class="badge text-bg-info" data-erp-as-status="{{ order.status }}">AS: {{ erp_as_status_label }}</span>
-+        {% endif %}
 diff --git a/templates/order_edit/order_tab/schedule.html b/templates/order_edit/order_tab/schedule.html
 new file mode 100644
-index 000000000..322a30b99
+index 000000000..1cf4f74e3
 --- /dev/null
 +++ b/templates/order_edit/order_tab/schedule.html
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,95 @@
 +{# 실측 일정 현황과 실측 · 시공 날짜. #}
++<div class="row g-3">
++    <div class="col-12 col-md-4">
++        <div class="card border-0 shadow-sm h-100 mb-3">
++            <div class="card-header bg-white py-1 px-2 fw-bold small">
++                <i class="fas fa-calendar-day"></i> 실측 일정 현황
++            </div>
++            <div class="card-body p-1">
++                <div id="erp-order-measurement-panel" class="measurement-panel-list">
++                    <div class="text-center py-3 text-muted small">
++                        <i class="fas fa-spinner fa-spin"></i> 로딩 중...
++                    </div>
++                </div>
++                <div class="small text-muted mt-1 px-1">향후 14일 · 30초 갱신 · <span class="badge erp-scheduler-count--total px-1">전체</span> <span class="badge erp-scheduler-count--regional px-1">지방</span> <span class="badge erp-scheduler-count--metro px-1">수도권</span></div>
++            </div>
++        </div>
++    </div>
++    <div class="col-12 col-md-8">
++        <div class="row g-2">
++            <div class="col-md-6">
++                <label class="form-label mb-1">실측일</label>
++                <div class="input-group input-group-sm">
++                    <input type="text" class="form-control form-control-sm" id="erp-measurement-date"
++                        placeholder="여러 날짜 선택 가능 (예: 2026-03-13, 2026-03-14)" autocomplete="off"
++                        title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
++                    <button type="button" class="btn btn-outline-secondary" id="erp-measurement-date-open" title="달력에서 선택" aria-label="달력 열기"><i class="fas fa-calendar-alt"></i></button>
++                </div>
++            </div>
++            <div class="col-md-6">
++                <label class="form-label mb-1">시공일</label>
++                <div class="input-group input-group-sm">
++                    <input type="text" class="form-control form-control-sm" id="erp-construction-date"
++                        placeholder="여러 날짜 선택 가능 (예: 2026-03-13, 2026-03-14)" autocomplete="off"
++                        title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
++                    <button type="button" class="btn btn-outline-secondary" id="erp-construction-date-open" title="달력에서 선택" aria-label="달력 열기"><i class="fas fa-calendar-alt"></i></button>
 +                </div>
 +                {% include "order_edit/panels/erp_partner_requested_construction.html" %}
 +            </div>
@@ -1528,7 +1913,6 @@ index 000000000..322a30b99
 +        </div>
 +    </div>
 +</div>
-+
 diff --git a/templates/order_edit/order_tab/send_card.html b/templates/order_edit/order_tab/send_card.html
 new file mode 100644
 index 000000000..64547aaed
@@ -1590,108 +1974,343 @@ index 000000000..64547aaed
 +</div>
 diff --git a/templates/order_edit/order_tab/stage_address.html b/templates/order_edit/order_tab/stage_address.html
 new file mode 100644
-index 000000000..e5c8a0ba6
+index 000000000..22a8ba70e
 --- /dev/null
 +++ b/templates/order_edit/order_tab/stage_address.html
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,73 @@
 +{# 본공정 단계와 AS 단추, 비고, 주소. #}
-+            {% if erp_as_can_reregister %}
-+            <button type="button" class="btn btn-sm btn-outline-info py-0"
-+                data-erp-as-reregister-open data-order-id="{{ order.id }}">AS 접수 수정</button>
-+            {% elif erp_as_can_receive %}
-+            <button type="button" class="btn btn-sm btn-outline-info py-0"
-+                data-erp-as-receive-open data-order-id="{{ order.id }}">AS 접수</button>
-+            {% endif %}
-+        </div>
-+        <div class="d-flex gap-1 align-items-start">
-+            <select class="form-select form-select-sm" id="erp-workflow-stage"
-+                data-erp-as-active="{{ '1' if erp_as_status_label else '' }}"
-+                data-erp-as-label="{{ erp_as_status_label or '' }}">
-+                <option value="">-</option>
-+                <option value="RECEIVED"{% if erp_order_default_stage_received %} selected{% endif %}>주문접수</option>
-+                <option value="MEASURE">실측</option>
-+                <option value="DRAWING">도면</option>
-+                <option value="CONFIRM">고객컨펌</option>
-+                <option value="PRODUCTION">생산</option>
-+                <option value="CONSTRUCTION">시공</option>
-+                <option value="CS">CS</option>
-+                <option value="COMPLETED">완료</option>
-+            </select>
-+            {% if current_user is defined and current_user and current_user.role in ['ADMIN', 'MANAGER'] %}
-+            <button type="button" class="btn btn-outline-warning btn-sm text-nowrap"
-+                data-erp-stage-override-open
-+                data-order-id="{{ order.id if order is defined and order else 0 }}"
-+                data-drawing-status="{{ (order.structured_data if order is defined and order else none) | effective_drawing_status }}"
-+                title="역행·건너뛰기는 사유 확인 후 강제 변경">
-+                <i class="fas fa-exchange-alt"></i> 강제
-+            </button>
-+            {% endif %}
-+        </div>
++<div class="col-md-4">
++    <div class="d-flex align-items-center gap-2 mb-1">
++        <label class="form-label mb-0" for="erp-workflow-stage">본공정 단계</label>
++        {% if erp_as_status_label %}
++        <span class="badge text-bg-info" data-erp-as-status="{{ order.status }}">AS: {{ erp_as_status_label }}</span>
++        {% endif %}
++        {% if erp_as_can_reregister %}
++        <button type="button" class="btn btn-sm btn-outline-info py-0"
++            data-erp-as-reregister-open data-order-id="{{ order.id }}">AS 접수 수정</button>
++        {% elif erp_as_can_receive %}
++        <button type="button" class="btn btn-sm btn-outline-info py-0"
++            data-erp-as-receive-open data-order-id="{{ order.id }}">AS 접수</button>
++        {% endif %}
 +    </div>
-+    <div class="col-md-8">
-+        <label class="form-label mb-1">비고</label>
-+        {# 해피콜 상태는 비고와 따로 저장한다. 실측 · 출고 화면에는 비고에 직접 쓴 글만 보인다. #}
-+        <div class="input-group input-group-sm">
-+            <select class="form-select form-select-sm flex-grow-0 w-auto" id="erp-happy-call" autocomplete="off" aria-label="해피콜 상태">
-+                <option value="">직접입력</option>
-+                <option value="부재">부재</option>
-+                <option value="콜백">콜백</option>
-+            </select>
-+            <input type="text" class="form-control form-control-sm" id="erp-notes" placeholder="주문 비고 (대시보드·주문편집과 동일)" autocomplete="off" lang="ko">
-+        </div>
-+    </div>
-+    <div class="col-12">
-+        <div class="d-flex align-items-center gap-2 mb-1">
-+            <label class="form-label mb-0">주소</label>
-+            <button class="btn btn-outline-primary btn-sm" type="button"
-+                id="erp-address-search-btn">
-+                <i class="fas fa-search"></i> 찾기
-+            </button>
-+        </div>
-+        <input type="text" class="form-control form-control-sm" id="erp-address"
-+            placeholder="주소를 입력하거나 찾기 버튼을 클릭하세요" autocomplete="off" lang="ko">
-+        <button class="btn btn-sm btn-link p-0 mt-1 text-secondary text-decoration-none collapsed"
-+            id="erp-collapse-address-note-btn" type="button"
-+            data-bs-toggle="collapse" data-bs-target="#erp-collapse-address-note"
-+            aria-expanded="false" aria-controls="erp-collapse-address-note">
-+            <i class="fas fa-chevron-down small"></i> 주소 특이사항
++    <div class="d-flex gap-1 align-items-start">
++        <select class="form-select form-select-sm" id="erp-workflow-stage"
++            data-erp-as-active="{{ '1' if erp_as_status_label else '' }}"
++            data-erp-as-label="{{ erp_as_status_label or '' }}">
++            <option value="">-</option>
++            <option value="RECEIVED"{% if erp_order_default_stage_received %} selected{% endif %}>주문접수</option>
++            <option value="MEASURE">실측</option>
++            <option value="DRAWING">도면</option>
++            <option value="CONFIRM">고객컨펌</option>
++            <option value="PRODUCTION">생산</option>
++            <option value="CONSTRUCTION">시공</option>
++            <option value="CS">CS</option>
++            <option value="COMPLETED">완료</option>
++        </select>
++        {% if current_user is defined and current_user and current_user.role in ['ADMIN', 'MANAGER'] %}
++        <button type="button" class="btn btn-outline-warning btn-sm text-nowrap"
++            data-erp-stage-override-open
++            data-order-id="{{ order.id if order is defined and order else 0 }}"
++            data-drawing-status="{{ (order.structured_data if order is defined and order else none) | effective_drawing_status }}"
++            title="역행·건너뛰기는 사유 확인 후 강제 변경">
++            <i class="fas fa-exchange-alt"></i> 강제
 +        </button>
-+        <div class="collapse mt-1" id="erp-collapse-address-note">
-+            <input type="text" class="form-control form-control-sm" id="erp-address-note"
-+                placeholder="예: 주차/출입/엘리베이터/경비실 등" autocomplete="off" lang="ko">
-+        </div>
++        {% endif %}
 +    </div>
 +</div>
-+
-+<hr class="my-3">
-+<div class="row g-3">
-+    <div class="col-12 col-md-4">
-+        <div class="card border-0 shadow-sm h-100 mb-3">
-+            <div class="card-header bg-white py-1 px-2 fw-bold small">
-+                <i class="fas fa-calendar-day"></i> 실측 일정 현황
-+            </div>
-+            <div class="card-body p-1">
-+                <div id="erp-order-measurement-panel" class="measurement-panel-list">
-+                    <div class="text-center py-3 text-muted small">
-+                        <i class="fas fa-spinner fa-spin"></i> 로딩 중...
-+                    </div>
-+                </div>
-+                <div class="small text-muted mt-1 px-1">향후 14일 · 30초 갱신 · <span class="badge erp-scheduler-count--total px-1">전체</span> <span class="badge erp-scheduler-count--regional px-1">지방</span> <span class="badge erp-scheduler-count--metro px-1">수도권</span></div>
-+            </div>
-+        </div>
++<div class="col-md-8">
++    <label class="form-label mb-1">비고</label>
++    {# 해피콜 상태는 비고와 따로 저장한다. 실측 · 출고 화면에는 비고에 직접 쓴 글만 보인다. #}
++    <div class="input-group input-group-sm">
++        <select class="form-select form-select-sm flex-grow-0 w-auto" id="erp-happy-call" autocomplete="off" aria-label="해피콜 상태">
++            <option value="">직접입력</option>
++            <option value="부재">부재</option>
++            <option value="콜백">콜백</option>
++        </select>
++        <input type="text" class="form-control form-control-sm" id="erp-notes" placeholder="주문 비고 (대시보드·주문편집과 동일)" autocomplete="off" lang="ko">
 +    </div>
-+    <div class="col-12 col-md-8">
-+        <div class="row g-2">
-+            <div class="col-md-6">
-+                <label class="form-label mb-1">실측일</label>
-+                <div class="input-group input-group-sm">
-+                    <input type="text" class="form-control form-control-sm" id="erp-measurement-date"
-+                        placeholder="여러 날짜 선택 가능 (예: 2026-03-13, 2026-03-14)" autocomplete="off"
-+                        title="클릭하거나 달력 아이콘을 누르면 날짜 선택">
-+                    <button type="button" class="btn btn-outline-secondary" id="erp-measurement-date-open" title="달력에서 선택" aria-label="달력 열기"><i class="fas fa-calendar-alt"></i></button>
-+                </div>
-+            </div>
-+            <div class="col-md-6">
-+                <label class="form-label mb-1">시공일</label>
-+                <div class="input-group input-group-sm">
-+                    <input type="text" class="form-control form-control-sm" id="erp-construction-date"
++</div>
++<div class="col-12">
++    <div class="d-flex align-items-center gap-2 mb-1">
++        <label class="form-label mb-0">주소</label>
++        <button class="btn btn-outline-primary btn-sm" type="button"
++            id="erp-address-search-btn">
++            <i class="fas fa-search"></i> 찾기
++        </button>
++    </div>
++    <input type="text" class="form-control form-control-sm" id="erp-address"
++        placeholder="주소를 입력하거나 찾기 버튼을 클릭하세요" autocomplete="off" lang="ko">
++    <button class="btn btn-sm btn-link p-0 mt-1 text-secondary text-decoration-none collapsed"
++        id="erp-collapse-address-note-btn" type="button"
++        data-bs-toggle="collapse" data-bs-target="#erp-collapse-address-note"
++        aria-expanded="false" aria-controls="erp-collapse-address-note">
++        <i class="fas fa-chevron-down small"></i> 주소 특이사항
++    </button>
++    <div class="collapse mt-1" id="erp-collapse-address-note">
++        <input type="text" class="form-control form-control-sm" id="erp-address-note"
++            placeholder="예: 주차/출입/엘리베이터/경비실 등" autocomplete="off" lang="ko">
++    </div>
++</div>
+diff --git a/tests/areas/order_edit/test_same_e3h_a.py b/tests/areas/order_edit/test_same_e3h_a.py
+new file mode 100644
+index 000000000..5e5e3dcf1
+--- /dev/null
++++ b/tests/areas/order_edit/test_same_e3h_a.py
+@@ -0,0 +1,180 @@
++"""PC 주문서가 옛것과 같은지 본다. 같은 주문을 옛 템플릿과 새 템플릿으로 그려 태그 · 속성 · 글을 차례대로 견준다."""
++
++from __future__ import annotations
++
++import re
++from html.parser import HTMLParser
++from pathlib import Path
++from typing import Any
++
++import pytest
++from flask import render_template, session
++
++from db import db_session
++from models import Order, User
++
++ROOT = Path(__file__).resolve().parents[3]
++OLD, NEW = "orders/partials/erp_order_tab.html", "order_edit/erp_order_tab.html"
++
++#: 클래스로 바꾼 옛 인라인 스타일.
++STYLES = {
++    "order-tab-start-hidden": "display: none",
++    "order-tab-amount-row": "max-width: 16rem",
++    "order-tab-coin-btn": "background: none; border: 0; padding: 0.1rem; cursor: pointer",
++    "order-tab-attach-box": "border-style: dashed !important; background-color: #f8f9fa",
++    "order-tab-attach-kind": "max-width: 140px",
++    "order-tab-attach-file": "max-width: 420px",
++    "order-tab-attach-progress": "height: 18px",
++    "order-tab-attach-bar": "width: 0%",
++}
++#: 결제 확인 단추의 옛 onclick 과 새 표지.
++PRESS = re.compile(r"window\.erpTogglePayment\(this, '(\w+)'\)")
++#: 견적서는 제 시험(test_same_e7h.py)이 있어, 여기서는 그 안에서 바뀐 동작 하나만 뺀다.
++STAMP = "erp-est-hidden"
++
++Event = tuple[Any, ...]
++
++
++class _Page(HTMLParser):
++    def __init__(self) -> None:
++        super().__init__()
++        self.events: list[Event] = []
++        self.quiet = False
++
++    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
++        self.quiet = tag in ("script", "style")
++        if not self.quiet and tag != "link":
++            self.events.append(("열기", tag, {name: " ".join((value or "").split()) for name, value in attrs}))
++
++    def handle_endtag(self, tag: str) -> None:
++        self.quiet = False
++        if tag not in ("script", "style"):
++            self.events.append(("닫기", tag))
++
++    def handle_data(self, data: str) -> None:
++        text = " ".join(data.split())
++        if text and not self.quiet:
++            self.events.append(("글", text))
++
++
++def _lines(style: str) -> dict[str, str]:
++    """스타일 글을 줄마다 나눈다. 같은 것을 두 번 적었으면 뒤엣것이 남는다."""
++    pairs = [line.split(":", 1) for line in style.split(";") if line.strip()]
++    return {name.strip(): " ".join(value.split()) for name, value in pairs}
++
++
++def _from_old(event: Event) -> Event:
++    if event[0] != "열기":
++        return event
++    values = dict(event[2])
++    if press := PRESS.fullmatch(values.get("onclick", "")):
++        del values["onclick"]
++        values["data-payment-toggle"] = press[1]
++    if STAMP in values.get("onerror", ""):
++        del values["onerror"]
++    style = _lines(values.pop("style", ""))
++    if "d-flex" in values.get("class", "").split():
++        style.pop("display", None)  # 부트스트랩의 d-flex 가 important 라 옛 화면에서도 숨겨지지 않는다
++    return event[0], event[1], values, style
++
++
++def _from_new(event: Event) -> Event:
++    if event[0] != "열기":
++        return event
++    values = dict(event[2])
++    style = _lines(values.pop("style", ""))
++    classes = values.get("class", "").split()
++    for name in classes:
++        style.update(_lines(STYLES.get(name, "")))
++    if "order-tab-coin-btn" in classes and values.get("aria-disabled") == "true":
++        style["cursor"] = "default"
++    if "class" in values:
++        values["class"] = " ".join(name for name in classes if name not in STYLES)
++    return event[0], event[1], values, style
++
++
++KINDS = {
++    "ERP 주문": {"is_erp_order": True},
++    "지방 주문": {"is_erp_order": True, "is_regional": True},
++    "AS 받은 주문": {"is_erp_order": True, "status": "AS_RECEIVED"},
++    "네이버 주문": {"is_erp_order": True, "structured_data": {"source": "NAVER_SMARTSTORE", "workflow": {"stage": "RECEIVED"}}},
++}
++
++
++def _order(kind: str) -> int | None:
++    if kind == "새 주문":
++        return None
++    values: dict[str, Any] = {
++        "received_date": "2026-08-11", "customer_name": "홍길동", "phone": "010-0000-0000", "address": "서울 어딘가 1",
++        "product": "붙박이장", "status": "RECEIVED",
++        "structured_data": {"workflow": {"stage": "RECEIVED"}, "items": [{"product_name": "붙박이장"}]},
++    }
++    made = Order(**{**values, **KINDS[kind]})
++    db_session.add(made)
++    db_session.commit()
++    return made.id
++
++
++def _person(role: str) -> int:
++    user = User(username=f"e3h-a-{role}", password="x", role=role, team="CS" if role == "ADMIN" else "SALES", name="김철수", is_active=True)
++    db_session.add(user)
++    db_session.commit()
++    return user.id
++
++
++def _draw(app: Any, name: str, order_id: int | None, user_id: int, **more: Any) -> str:
++    from foms.areas.order_edit.service.view_context import build_order_edit_get_context
++
++    with app.test_request_context(f"/edit/{order_id}" if order_id else "/add"):
++        session["user_id"] = user_id
++        user = db_session.get(User, user_id)
++        if order_id:
++            values = {**build_order_edit_get_context(db_session.get(Order, order_id), user=user), "preserved_args": {}}
++        else:
++            values = {"erp_order_default_stage_received": True, "erp_order_active": True}
++        return render_template(name, **{**values, "current_user": user, **more})
++
++
++def _events(html: str) -> list[Event]:
++    page = _Page()
++    page.feed(html)
++    return page.events
++
++
++def _same(app: Any, order_id: int | None, user_id: int, **more: Any) -> str:
++    old, new = (_draw(app, name, order_id, user_id, **more) for name in (OLD, NEW))
++    before, after = [_from_old(event) for event in _events(old)], [_from_new(event) for event in _events(new)]
++    assert len(before) > 500
++    for number, (left, right) in enumerate(zip(before, after, strict=False)):
++        assert right == left, number
++    assert len(after) == len(before)
++    return new
++
++
++@pytest.mark.parametrize("role", ["ADMIN", "VIEWER"], ids=["관리자", "보기만 하는 사람"])
++@pytest.mark.parametrize("kind", [*KINDS, "새 주문"])
++def test_order_sheet_draws_the_same(app: Any, kind: str, role: str) -> None:
++    new = _same(app, _order(kind), _person(role))
++    assert new.count("data-payment-toggle=") == (2 if role == "ADMIN" else 0)
++    assert new.count('aria-disabled="true"') >= (0 if role == "ADMIN" else 2)
++    assert "onclick=" not in new
++    assert ('id="erpOrderTabs"' in new) == (kind == "새 주문" or "erp-estimate-tab" in new)
++
++
++@pytest.mark.parametrize("more", [
++    {"erp_estimate_in_outer_tab": True},
++    {"can_toggle_order_flags": False, "can_toggle_factory2_flag": False},
++    {"can_toggle_order_flags": True, "can_toggle_factory2_flag": True},
++    {"deposit_last_change": {"by": "이영희", "at": "08-11 10:00"}},
++    {"flag_pen_record": True, "can_remove_drawing_file": True},
++], ids=["견적서는 바깥 탭", "표시를 못 바꿈", "표시를 바꿈", "예약금 고친 사람", "펜 그림과 도면 지우기"])
++def test_every_choice_draws_the_same(app: Any, more: dict[str, Any]) -> None:
++    _same(app, _order("ERP 주문"), _person("ADMIN"), **more)
++
++
++def test_class_gives_what_the_inline_style_gave() -> None:
++    css = (ROOT / "frontend/order_edit/page/order-tab.css").read_text(encoding="utf-8")
++    rules = {pick.strip(): _lines(body) for pick, body in re.findall(r"([^{}]+)\{([^}]*)\}", re.sub(r"/\*.*?\*/", "", css, flags=re.S))}
++    wanted = {f"#erp-order .{name}": _lines(style.replace("0%", "0")) for name, style in STYLES.items()}
++    wanted['#erp-order .order-tab-coin-btn[aria-disabled="true"]'] = {"cursor": "default"}
++    assert rules == wanted
+diff --git a/tests/frontend/order_edit/e3h-a.test.ts b/tests/frontend/order_edit/e3h-a.test.ts
+new file mode 100644
+index 000000000..7903a818b
+--- /dev/null
++++ b/tests/frontend/order_edit/e3h-a.test.ts
+@@ -0,0 +1,71 @@
++/** PC 주문서: 결제 확인 단추를 누르는 일과, 숨겨 둔 줄을 스크립트가 켜는 일. */
++
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import { showRestoreBanner } from '../../../frontend/order_edit/autosave/resume';
++import { erpRecalcItemsTotal } from '../../../frontend/order_edit/shared/amount-fields';
++import { erpSetDraftBanner } from '../../../frontend/order_edit/shared/order-id';
++
++const toggle = vi.hoisted(() => vi.fn());
++vi.mock('../../../frontend/order_edit/shared/payment-toggle', async (load) => ({ ...await load<object>(), erpTogglePayment: toggle }));
++
++const HIDDEN = 'order-tab-start-hidden';
++const byId = (id: string): HTMLElement => document.getElementById(id)!;
++const seen = (id: string): boolean => !byId(id).classList.contains(HIDDEN) && byId(id).style.display !== 'none';
++
++beforeEach(() => toggle.mockClear());
++afterEach(() => { document.body.innerHTML = ''; });
++
++describe('결제 확인 단추', () => {
++  it('누른 단추와 종류를 넘기고, 묶음이 다시 돌아도 한 번만 바꾼다', async () => {
++    const load = async (): Promise<void> => {
++      vi.resetModules();
++      await import('../../../frontend/order_edit/main');
++    };
++    vi.stubGlobal('fetch', async () => new Response('{}'));
++    await load();
++    await load();
++    document.body.innerHTML = `
++      <button id="deposit" data-payment-type="deposit" data-payment-toggle="deposit"><img id="coin"></button>
++      <button id="balance" data-payment-type="balance" data-payment-toggle="balance"></button>
++      <button id="locked" data-payment-type="deposit" aria-disabled="true"></button>`;
++    byId('coin').click();
++    expect(toggle.mock.calls).toEqual([[byId('deposit'), 'deposit']]);
++    byId('balance').click();
++    byId('locked').click();
++    expect(toggle.mock.calls).toEqual([[byId('deposit'), 'deposit'], [byId('balance'), 'balance']]);
++    vi.unstubAllGlobals();
++  });
++});
++
++describe('숨겨 둔 줄 켜기', () => {
++  it('새 주문의 번호가 정해지면 안내 띠와 단추를 켜고, 번호가 없으면 띠를 끈다', () => {
++    document.body.innerHTML = `<div id="erp-draft-banner" class="${HIDDEN}"><b id="erp-draft-order-id"></b><a id="erp-draft-edit-link" class="${HIDDEN}"></a></div>`;
++    erpSetDraftBanner(0);
++    expect([seen('erp-draft-banner'), seen('erp-draft-edit-link')]).toEqual([false, false]);
++    erpSetDraftBanner(7);
++    expect([seen('erp-draft-banner'), seen('erp-draft-edit-link')]).toEqual([true, true]);
++    erpSetDraftBanner(0);
++    expect(seen('erp-draft-banner')).toBe(false);
++  });
++
++  it('쓰던 내용이 있으면 이어쓰기 띠를 켠다', () => {
++    document.body.innerHTML = `<div id="erp-restore-banner" class="${HIDDEN}"></div>`;
++    showRestoreBanner('local', { timeText: '방금' } as Parameters<typeof showRestoreBanner>[1]);
++    expect(seen('erp-restore-banner')).toBe(true);
++  });
++
++  it('품목 금액이 있을 때만 할인 상자를 켠다', () => {
++    const price = (value: string): void => {
++      byId('erp-items').innerHTML = `<input data-erp="price" value="${value}">`;
++    };
++    document.body.innerHTML = `<div id="erp-items"></div><b id="erp-items-total"></b><div id="erp-discount-section" class="${HIDDEN}"></div>`;
++    erpRecalcItemsTotal();
++    expect(seen('erp-discount-section')).toBe(false);
++    price('1,000');
++    erpRecalcItemsTotal();
++    expect(seen('erp-discount-section')).toBe(true);
++    byId('erp-items').innerHTML = '';
++    erpRecalcItemsTotal();
++    expect(seen('erp-discount-section')).toBe(false);
++  });
++});
