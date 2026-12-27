@@ -221,6 +221,17 @@ describe('부탁 보내기', () => {
     expect(screens[0]).toContain('href="/edit/7"');
   });
 
+  it('보냈다는 알림은 2초 뒤에 닫힌다', async () => {
+    const { log } = await expectSame(setup(), async (stage) => {
+      await fill(stage);
+      await stage.press(act('send'));
+      await stage.pass(1999);
+      expect(text(stage.log())).not.toContain('알림 닫기');
+      await stage.pass(1);
+    });
+    expect(text(log)).toContain('알림 닫기');
+  });
+
   it.each([['모두 올림', uploading(2)], ['하나 실패', uploading(1)], ['던짐', async () => { throw new Error('실패'); }], ['개수 없는 답', async () => ({})], ['도구 없음', null]])(
     '파일을 올리는 일이 %s', async (_name, upload) => {
       await expectSame(setup({ upload }), async (stage) => {

@@ -167,6 +167,17 @@ describe('다시 접수 보내기', () => {
     expect(text(log)).toContain('"amount":50000');
   });
 
+  it('접수했다는 알림은 2초 뒤에 닫힌다', async () => {
+    const { log } = await expectSame(setup(), async (stage) => {
+      await write(stage);
+      await stage.press(SUBMIT);
+      await stage.pass(1999);
+      expect(text(stage.log())).not.toContain('알림 닫기');
+      await stage.pass(1);
+    });
+    expect(text(log)).toContain('알림 닫기');
+  });
+
   it.each([['유상인데 금액이 0', 'paid', '0'], ['유상인데 금액이 빈칸', 'paid', ''], ['무상인데 금액을 적음', 'free', '100']])('%s', async (_name, kind, amount) => {
     const { log } = await expectSame(setup(), async (stage) => {
       await write(stage);

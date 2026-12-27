@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { board, row, table } from './pieces';
-import { cut, expectSame, json } from './support';
+import { cut, expectSame, json, type Stage } from './support';
 
 const HINT = '<div id="as-timeline-hint">안내 <button type="button" class="as-timeline-hint__dismiss">×</button></div>';
 
@@ -63,5 +63,41 @@ describe('화면을 열 때', () => {
   ])('%s에 닫았다고 적혀 있으면 안내를 지운다', async (_where, before) => {
     const { screens } = await expectSame({ html: board(HINT), before });
     expect(screens[0]).not.toContain('안내');
+  });
+});
+
+describe('저장 알림 띠', () => {
+  const answers = { 'POST /api/update_order_field': json({ success: true }) };
+  const names = (log: unknown[]) => log.map((one) => (one as unknown[])[0]);
+  const saveAndWait = async ({ put, pass, log }: Stage): Promise<void> => {
+    await put('tr [data-field="as_visit_date"]', '2026-12-20', 'change');
+    await pass(1999);
+    expect(names(log())).toContain('알림');
+    expect(names(log())).not.toContain('알림 닫기');
+    await pass(1);
+    expect(names(log())).toContain('알림 닫기');
+  };
+
+  it('2초 떠 있다가 닫힌다', async () => {
+    await expectSame({ html: board(table(row())), answers }, saveAndWait);
+  });
+
+  it('부트스트랩이 이 스크립트보다 늦게 실려도 문서를 다 읽으면 쓸 수 있다', async () => {
+    let arrive = (): void => undefined;
+    const before = (): void => {
+      const late: unknown = Reflect.get(globalThis, 'bootstrap');
+      vi.stubGlobal('bootstrap', undefined);
+      const reading = vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive');
+      arrive = () => {
+        vi.stubGlobal('bootstrap', late);
+        reading.mockReturnValue('complete');
+        document.dispatchEvent(new Event('DOMContentLoaded'));
+      };
+    };
+    await expectSame({ html: board(table(row())), answers, before }, async (stage) => {
+      arrive();
+      await stage.settle();
+      await saveAndWait(stage);
+    });
   });
 });

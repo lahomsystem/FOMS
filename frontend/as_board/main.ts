@@ -18,9 +18,11 @@ import { stops } from './listen';
 import { watchPcTable } from './pc-table';
 import { offerPushConfirm } from './push-confirm';
 import { listenReintakeSheet } from './reintake-sheet';
+import { readyFeedback } from './state';
 import { listenTabletCompare } from './tablet-compare';
 
 startScreen('.erp-as-dashboard', '__fomsAsDashboardAbortController', (root) => {
+  readyFeedback();
   scrollToFocusedOrder();
   wireTimelineHint();
   highlightTimelineStatic(document);

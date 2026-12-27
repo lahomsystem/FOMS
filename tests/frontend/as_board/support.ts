@@ -44,6 +44,8 @@ export interface Options {
   tools?: (note: (what: string, detail?: unknown) => void) => Record<string, unknown>;
   /** 참이면 태그 옆의 빈칸은 견주지 않는다. 줄바꿈으로 낸 틈과 빈칸으로 낸 틈이 섞인 화면에 쓰고, 틈은 글로 따로 견준다. */
   looseGaps?: boolean;
+  /** 화면을 떠난 뒤에도 새 스크립트가 듣고 있어야 하는 이벤트. 다른 화면에 남은 창을 닫는 듣기처럼 옛것도 남기는 것만 적는다. */
+  leftOver?: string[];
   /** 스크립트를 켜기 전에 할 일. */
   before?: () => void;
 }
@@ -51,6 +53,8 @@ export interface Options {
 export interface Stage {
   /** 지금 화면을 적어 둔다. */
   keep(): void;
+  /** 지금까지 일어난 일. */
+  log(): unknown[];
   settle(): Promise<void>;
   /** 시계를 돌린다. */
   pass(ms: number): Promise<void>;
@@ -155,19 +159,54 @@ function fakeServer(answers: Answers, log: unknown[], missing: string[]): void {
   });
 }
 
-/** 알림이 뜰 때의 글과 색, 열린 창을 적는다. */
+interface Piece {
+  dispose?(): void;
+}
+
+/**
+ * 알림이 뜰 때의 글과 색, 열린 창을 적는다. 알림은 떠 있던 시간이 지나 스스로 닫힐 때도 적는다.
+ * 부트스트랩처럼 요소마다 처음 만든 하나를 이어 쓰고, 버린 것은 띄우면 멈춘다.
+ */
 function fakeBootstrap(log: unknown[]): object {
-  const shown = (kind: string) => class {
-    static getInstance(): null { return null; }
-    static getOrCreateInstance(element: Element): object { return new this(element); }
-    constructor(private readonly element: Element, private readonly options?: object) {}
-    show(): void {
-      const text = kind === '알림' ? this.element.textContent?.replace(/\s+/g, ' ').trim() : '';
-      log.push([kind, this.element.id, text, this.element.className, this.options ?? null]);
-    }
-    hide(): void { log.push([`${kind} 닫기`, this.element.id]); }
+  const shown = (kind: string) => {
+    const made = new Map<Element, Piece>();
+    return class {
+      static getInstance(element: Element): object | null { return made.get(element) ?? null; }
+      static getOrCreateInstance(element: Element, options?: object): object { return made.get(element) ?? new this(element, options); }
+      private element: Element | null;
+      private timer: ReturnType<typeof setTimeout> | undefined;
+      constructor(element: Element, private readonly options?: { delay?: number }) {
+        this.element = element;
+        if (!made.has(element)) made.set(element, this);
+      }
+      show(): void {
+        if (!this.element) throw new TypeError(DISPOSED);
+        const text = kind === '알림' ? this.element.textContent?.replace(/\s+/g, ' ').trim() : '';
+        log.push([kind, this.element.id, text, this.element.className, this.options ?? null]);
+        if (kind !== '알림') return;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => { this.hide(); }, this.options?.delay ?? 5000);
+      }
+      hide(): void { log.push([`${kind} 닫기`, this.element?.id]); }
+      dispose(): void {
+        clearTimeout(this.timer);
+        if (this.element) made.delete(this.element);
+        this.element = null;
+      }
+    };
   };
   return { Toast: shown('알림'), Modal: shown('창') };
+}
+
+/** 셸은 본문을 갈아 끼우기 전에 그 안의 창과 알림 띠를 버린다(`disposeBootstrapInstances`). */
+function disposeIn(nodes: ChildNode[]): void {
+  const kinds = Object.values(Reflect.get(globalThis, 'bootstrap') as Record<string, { getInstance?(element: Element): Piece | null }>);
+  for (const node of nodes) {
+    if (!(node instanceof Element)) continue;
+    for (const element of [node, ...node.querySelectorAll('.modal, .toast')]) {
+      for (const kind of kinds) kind.getInstance?.(element)?.dispose?.();
+    }
+  }
 }
 
 function fakeBrowser({ confirms = [], wide = true, hidden = false, reason = '', tools }: Options, log: unknown[]): void {
@@ -208,6 +247,7 @@ function swapper(start: () => Promise<void>): (html: string) => Promise<void> {
     const next = document.createElement('template');
     next.innerHTML = html;
     const nodes = [...next.content.childNodes];
+    disposeIn(main);
     main.forEach((node) => { node.remove(); });
     document.body.prepend(...nodes);
     main = nodes;
@@ -217,7 +257,7 @@ function swapper(start: () => Promise<void>): (html: string) => Promise<void> {
   };
 }
 
-function stageOf(screens: string[], swap: Stage['swap']): Stage {
+function stageOf(log: unknown[], screens: string[], swap: Stage['swap']): Stage {
   const send = async (selector: string, event: Event): Promise<boolean> => {
     const passed = found(selector).dispatchEvent(event);
     await settle();
@@ -227,6 +267,7 @@ function stageOf(screens: string[], swap: Stage['swap']): Stage {
     settle,
     send,
     swap,
+    log: () => log,
     keep: () => { screens.push(snapshot()); },
     pass: async (ms) => { await vi.advanceTimersByTimeAsync(ms); await settle(); },
     press: async (selector) => { found(selector).click(); await settle(); },
@@ -277,6 +318,34 @@ async function leave(listeners: ReturnType<typeof watchListeners>): Promise<stri
   return left;
 }
 
+type StopListener = (reason: unknown, promise: Promise<unknown>) => void;
+interface StopWatcher {
+  listeners(name: 'unhandledRejection'): StopListener[];
+  on(name: 'unhandledRejection', listener: StopListener): void;
+  off(name: 'unhandledRejection', listener: StopListener): void;
+}
+
+const DISPOSED = '버린 것을 띄웠습니다';
+
+/**
+ * 떠난 뒤에 끝난 저장은 옛 화면에서도 버린 알림 띠를 띄우다 멈춘다. 그 멈춤을 일어난 일로 적어 옛것과 견준다.
+ * 다른 까닭으로 멈춘 것은 시험 도구에 그대로 넘겨 빨갛게 한다.
+ */
+function noteStops(log: unknown[]): () => void {
+  const node = Reflect.get(globalThis, 'process') as StopWatcher;
+  const before = [...node.listeners('unhandledRejection')];
+  const note: StopListener = (reason, promise) => {
+    if (reason instanceof TypeError && reason.message === DISPOSED) log.push(['멈춤', DISPOSED]);
+    else before.forEach((listener) => { listener(reason, promise); });
+  };
+  before.forEach((listener) => { node.off('unhandledRejection', listener); });
+  node.on('unhandledRejection', note);
+  return () => {
+    node.off('unhandledRejection', note);
+    before.forEach((listener) => { node.on('unhandledRejection', listener); });
+  };
+}
+
 type Act = (stage: Stage) => Promise<void> | void;
 
 async function play(start: () => Promise<void>, act: Act, options: Options): Promise<Seen & { left: string[] }> {
@@ -288,17 +357,19 @@ async function play(start: () => Promise<void>, act: Act, options: Options): Pro
   window.history.replaceState(null, '', `/erp/as${options.query ?? ''}`);
   document.body.innerHTML = options.html;
   const listeners = watchListeners();
+  const heardAll = noteStops(log);
   fakeServer(options.answers ?? {}, log, missing);
   fakeBrowser(options, log);
   options.before?.();
   const swap = swapper(start);
   await start();
   await settle();
-  const stage = stageOf(screens, swap);
+  const stage = stageOf(log, screens, swap);
   await act(stage);
   await settle();
   stage.keep();
   const left = await leave(listeners);
+  heardAll();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -306,14 +377,14 @@ async function play(start: () => Promise<void>, act: Act, options: Options): Pro
   return { log, screens, left };
 }
 
-/** 옛것과 새것에 같은 일을 시켜 화면과 일어난 일이 같은지 본다. 새것이 남긴 이벤트가 있어도 안 된다. */
+/** 옛것과 새것에 같은 일을 시켜 화면과 일어난 일이 같은지 본다. 새것이 남긴 이벤트는 `leftOver` 와 같아야 한다. */
 export async function expectSame(options: Options, act: Act = () => undefined): Promise<Seen> {
   const old = await play(oldStarter(options.scripts), act, options);
   const fresh = await play(startNew, act, options);
   expect(fresh.log).toEqual(old.log);
   const shown = (screens: string[]): string[] => (options.looseGaps ? screens.map((one) => one.replace(/\s*(<[^>]*>)\s*/g, '$1\n')) : screens);
   expect(shown(fresh.screens)).toEqual(shown(old.screens));
-  expect(fresh.left, '화면을 떠난 뒤 남은 이벤트').toEqual([]);
+  expect(fresh.left, '화면을 떠난 뒤 남은 이벤트').toEqual(options.leftOver ?? []);
   return { log: old.log, screens: old.screens };
 }
 

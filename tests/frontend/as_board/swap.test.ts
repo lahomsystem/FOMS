@@ -55,6 +55,31 @@ describe('저장이 끝나기 전에 화면을 옮기면', () => {
   });
 });
 
+describe('완료일을 저장하는 중에 다른 화면으로 옮기면', () => {
+  const SALES = board(table(row()) + card(), { tab: 'sales_delivery' });
+
+  it.each<[string, string, string, string]>([
+    ['영업/택배 탭의 표에서 넣기', SALES, DONE, '2026-12-15'],
+    ['영업/택배 탭의 카드에서 넣기', SALES, 'article [data-field="as_completed_date"]', '2026-12-15'],
+    ['완료 탭의 카드에서 비우기', board(card({ done: '2026-12-10' }), { tab: 'completed' }), 'article [data-field="as_completed_date"]', ''],
+  ])('%s: 옮겨 간 화면에 그대로 있다', async (_name, html, field, value) => {
+    const act = (leaves: boolean) => async ({ put, press, swap, pass }: Stage): Promise<void> => {
+      await put(field, value, 'change');
+      const choose = document.querySelector(`${DIALOG} [data-as-clear-choice="reopen"]`);
+      if (choose) await press(`${DIALOG} [data-as-clear-choice="reopen"]`);
+      if (leaves) await swap(ELSEWHERE);
+      await pass(500);
+    };
+    const answers = { [SAVE]: late(500, saved()) };
+    const stayed = await expectSame({ html, answers }, act(false));
+    expect(kinds(stayed.log)).toContain('주소 옮김');
+    const left = await expectSame({ html, answers }, act(true));
+    expect(kinds(left.log)).toContain(SAVE);
+    expect(kinds(left.log)).not.toContain('주소 옮김');
+    expect(kinds(left.log)).not.toContain('알림');
+  });
+});
+
 describe('가능시간 창이 떠 있을 때 화면을 옮기면', () => {
   const answers = { [SAVE]: saved({ normalized_value: { days: 'weekend', time: 'any', note: '전화 먼저' } }) };
   const openAndWrite = async ({ press, put }: Stage): Promise<void> => {
@@ -62,8 +87,11 @@ describe('가능시간 창이 떠 있을 때 화면을 옮기면', () => {
     await put(`${POP}__note`, '전화 먼저', 'input');
   };
 
+  /** 떠난 화면의 알림 띠를 띄우다 멈춰, 창은 저장한 뒤에도 남는다. 옛 화면도 그렇다. */
+  const staysOpen = { html: AS, answers, leftOver: ['click', 'keydown'] };
+
   it('창과 적던 글이 남고, 다른 화면에서도 저장된다', async () => {
-    const { log, screens } = await expectSame({ html: AS, answers }, async (stage) => {
+    const { log, screens } = await expectSame(staysOpen, async (stage) => {
       await openAndWrite(stage);
       await stage.swap(ELSEWHERE);
       stage.keep();
@@ -73,7 +101,8 @@ describe('가능시간 창이 떠 있을 때 화면을 옮기면', () => {
     });
     expect(screens[0]).toContain('전화 먼저');
     expect(kinds(log)).toContain(SAVE);
-    expect(has(screens[2], POP)).toBe(false);
+    expect(kinds(log)).toContain('멈춤');
+    expect(has(screens[2], POP)).toBe(true);
   });
 
   it.each<[string, (stage: Stage) => Promise<unknown>]>([
@@ -107,7 +136,7 @@ describe('가능시간 창이 떠 있을 때 화면을 옮기면', () => {
   });
 
   it('돌아와 저장하면 새 화면의 단추가 바뀐다', async () => {
-    const { screens } = await expectSame({ html: AS, answers }, async (stage) => {
+    const { screens } = await expectSame(staysOpen, async (stage) => {
       await openAndWrite(stage);
       await stage.swap(AS);
       await stage.press(`${POP} [data-act="save"]`);

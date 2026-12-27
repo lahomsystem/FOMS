@@ -93,12 +93,14 @@ export function newModal(element: Element): Shown {
   return new (bootstrap().Modal)(element);
 }
 
-export function newToast(element: Element, delay: number): Shown {
-  return new (bootstrap().Toast)(element, { delay });
+/** 부트스트랩이 아직 실리지 않았으면 null 이다. */
+export function newToast(element: Element, delay: number): Shown | null {
+  const maker = ask<Bootstrap>('bootstrap')?.Toast;
+  return maker ? new maker(element, { delay }) : null;
 }
 
 function bootstrap(): Bootstrap {
   const found = ask<Bootstrap>('bootstrap');
-  if (!found) throw new Error('창과 알림을 띄우는 공용 스크립트가 아직 없습니다.');
+  if (!found) throw new Error('창을 띄우는 공용 스크립트가 아직 없습니다.');
   return found;
 }
