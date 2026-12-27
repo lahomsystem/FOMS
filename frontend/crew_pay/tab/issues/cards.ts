@@ -93,7 +93,7 @@ export function issueCard(tab: Tab, kind: IssueKind, issue: Issue, mark: Mark | 
   const why = reasonOf(kind, issue);
   const side = make('div', 's-ipi-side');
   label(card, kind, issue);
-  if (!fixed && canWrite(tab)) fillFixCell({ tab, kind, issue, side, done }, why);
+  if (!fixed && canWrite(tab, issue.day || null)) fillFixCell({ tab, kind, issue, side, done }, why);
   if (mark) add(side, chip(mark.text, 'ok'));
   const what = add(make('div', 's-ipi-what'), make('b', '', issue.item_name || issue.worker || '하루 전체'),
     orderAndPlace(tab, issue), make('div', 's-ipi-why', why));

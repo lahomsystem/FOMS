@@ -82,7 +82,7 @@ function extraRow(tab: Tab, person: Person, day: string, extra: ExtraLine, targe
   const row = make('span', 's-ipp-xline', extraText(extra, target));
   if (Number(split?.people) > 1) add(row, ' ', make('span', 's-ipp-small s-ipp-split', `${won(split?.total)}원을 ${split?.people}명이 나눔`));
   if (reason) add(row, ' ', smallText(reason));
-  if (!canWrite(tab) || !extra.entry_id) return row;
+  if (!canWrite(tab, day) || !extra.entry_id) return row;
   return add(row,
     ' ', textButton('s-ipp-addbtn s-ipp-undo', '고치기', () => openExtraFix(tab, person, day, extra, target)),
     ' ', textButton('s-ipp-addbtn s-ipp-undo', '빼기', () => openExtraRemove(tab, person, day, extra)));
@@ -91,7 +91,7 @@ function extraRow(tab: Tab, person: Person, day: string, extra: ExtraLine, targe
 export function extraCell(tab: Tab, person: Person, day: string, extras: readonly ExtraLine[], target: ExtraTarget): HTMLTableCellElement {
   return add(make('td'),
     ...extras.map((extra) => extraRow(tab, person, day, extra, target)),
-    canWrite(tab) && textButton('s-ipp-addbtn', '+ 추가', () => { void openExtra(tab, person, day, target); }));
+    canWrite(tab, day) && textButton('s-ipp-addbtn', '+ 추가', () => { void openExtra(tab, person, day, target); }));
 }
 
 /** 줄 합계. 줄에 합계가 없으면 첫 줄에 하루 합계를 보인다. */

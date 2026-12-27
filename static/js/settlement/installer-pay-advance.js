@@ -141,7 +141,7 @@
     what.colSpan = 4;
     add(date, el('b', '', P.shortDay(a.date)), el('span', 's-ipp-small', '(' + P.weekday(a.date) + ')'));
     add(what, P.chip('가불', 'warn'), a.memo ? ' ' + a.memo : '');
-    if (P.canWrite(ctx)) {
+    if (P.canWrite(ctx, null)) {
       var b = el('button', 's-ipa-btn s-ipa-btn--sm', '지우기');
       b.type = 'button';
       b.addEventListener('click', function () { drop(ctx, a, b); });
@@ -194,7 +194,7 @@
       var open = el('button', 's-ipp-btn s-ipa-open');
       open.type = 'button';
       add(open, icon('fas fa-hand-holding-dollar'), ' 가불 적기');
-      if (P.canWrite(ctx)) {
+      if (P.canWrite(ctx, null)) {   // 가불은 일 마감과 상관없다
         open.addEventListener('click', function () { s.open = true; paint(ctx, p); });
       } else {
         open.disabled = true;
@@ -202,7 +202,7 @@
       }
       push.insertBefore(open, push.firstChild);
     }
-    if (s.open && P.canWrite(ctx)) {
+    if (s.open && P.canWrite(ctx, null)) {
       var box = buildBox(ctx, p, s);
       body.insertBefore(box, body.firstChild);
       var first = box.querySelector('.s-ipa-in--amt');

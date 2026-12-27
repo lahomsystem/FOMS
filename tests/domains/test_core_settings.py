@@ -50,6 +50,17 @@ def test_saved_setting_gives_the_value_as_it_is_with_its_version(db, stored):
     assert settings.saved_setting(db, "없는 이름") == settings.locked_setting(db, "없는 이름") == settings.SavedSetting(None, 0)
 
 
+def test_saved_settings_reads_only_the_rows_that_exist(db):
+    settings.write_setting(db, KEY, {"state": "하나"})
+    settings.write_setting(db, KEY + ":둘", [2])
+    db.commit()
+    found = settings.saved_settings(db, [KEY, KEY + ":둘", "없는 이름"])
+    assert found == {KEY: settings.SavedSetting({"state": "하나"}, 1), KEY + ":둘": settings.SavedSetting([2], 1)}
+    assert settings.saved_settings(db, []) == {}
+    found[KEY].value["state"] = "바꿈"
+    assert settings.saved_setting(db, KEY).value == {"state": "하나"}
+
+
 @pytest.mark.parametrize("read", [settings.saved_setting, settings.locked_setting])
 def test_changing_what_was_read_does_not_change_the_row(db, read):
     row = SystemSetting(setting_key=KEY, setting_value={"목록": [1]})

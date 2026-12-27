@@ -18,6 +18,7 @@ from foms.areas.crew_pay.service.closing import (
     set_check,
     undo_paid,
 )
+from foms.areas.crew_pay.service.day_closing import close_day, reopen_day
 from foms.core.db import get_db
 from foms.areas.crew_pay.service import live_cache
 from models import SecurityLog
@@ -108,6 +109,27 @@ def api_reopen_month(month: str):
                 message=lambda d: f"설치 시공비 마감 풀기: {d['month']} {d['people']}명")
 
 
+def api_close_day():
+    """하루 마감 — 그날 줄에 체크가 모두 있어야 한다. 마감하면 기사님 폰에 그날 내역이 보인다."""
+    actor, denied = accounting_user()
+    if denied:
+        return denied
+    day = request_body().get("day")
+    return _run(actor, lambda db: close_day(db, day, actor_user_id=int(actor.id)),
+                action="INSTALLER_PAY_DAY_CLOSED", target_id=None, status=201,
+                message=lambda d: f"설치 시공비 일 마감: {d['day']} {d['people']}명 합계 {d['total']:,}원")
+
+
+def api_reopen_day(day: str):
+    """일 마감 풀기 — 회계팀 누구나. 기사님 폰에서도 그날이 사라진다."""
+    actor, denied = accounting_user()
+    if denied:
+        return denied
+    return _run(actor, lambda db: reopen_day(db, day, actor_user_id=int(actor.id)),
+                action="INSTALLER_PAY_DAY_REOPENED", target_id=None,
+                message=lambda d: f"설치 시공비 일 마감 풀기: {d['day']} {d['people']}명")
+
+
 def api_mark_paid(statement_id: int):
     """'돈 드림' 표시(회계 · 관리자)."""
     actor, denied = accounting_user()
@@ -137,6 +159,8 @@ NEW_VIEWS = {
     "installer_pay_api.closing_preview": api_closing_preview,
     "installer_pay_api.close_month": api_close_month,
     "installer_pay_api.reopen_month": api_reopen_month,
+    "installer_pay_api.close_day": api_close_day,
+    "installer_pay_api.reopen_day": api_reopen_day,
     "installer_pay_api.mark_paid": api_mark_paid,
     "installer_pay_api.undo_paid": api_undo_paid,
 }

@@ -8,7 +8,7 @@ from typing import Any, Mapping, Optional
 from foms.areas.crew_pay.service.entries import (
     EntryError,
     NAME_MAX,
-    _CLOSED_MSG,
+    _refuse_closed,
     ready_values,
     _money,
     _order_id,
@@ -20,7 +20,6 @@ from foms.areas.crew_pay.service.entry_guards import DOUBLE_TAP_SECONDS
 from foms.areas.crew_pay.service.manual_lines import KIND_MANUAL
 from foms.areas.crew_pay.service.month_extras import order_info
 from foms.areas.crew_pay.service.settings import load_settings_locked
-from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.services.datetime_kst import now_utc_naive
 from models import InstallerPayEntry, Order
 
@@ -52,8 +51,7 @@ def _live_row(db, entry_id: Any) -> InstallerPayEntry:
            .with_for_update().first())
     if row is None or row.kind != KIND_MANUAL:
         raise EntryError(_NOT_FOUND, 404)
-    if is_month_closed(db, row.work_date.strftime("%Y-%m")):
-        raise EntryError(_CLOSED_MSG, 409)
+    _refuse_closed(db, row.work_date)
     if row.voided_at is not None:
         raise EntryError(_ALREADY_OFF, 409)
     return row

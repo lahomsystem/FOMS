@@ -283,7 +283,7 @@ def test_my_addresses_same(app, quiet, monkeypatch):
         out["마감 뒤 홈"] = [answer(service("home_card").home_pay_card, db_session, db_session.get(User, who)) for who in (me, other)]
         out["마감 뒤 문의"] = [mine("/my/inquiries", {**send, "line_ref": {**line, "item_name": "하프장", "item_ref": "idx:1"}}),
                             answer(service("inquiry_lines").assert_my_line, db_session, user_id=loose, name="없는분", month=M, ref=line)]
-        save_settings(service, workers=crew, phone_level="hidden")
+        save_settings(service, workers=crew, phone_level="off")
         out["막은 뒤"] = [same_assets(mine("/my-installer-pay", base="/erp")), mine("/my/inquiries"), mine("/my/inquiries", send),
                        answer(service("home_card").home_pay_card, db_session, db_session.get(User, me)),
                        answer(service("home_card").linked_worker_name, db_session, me)]

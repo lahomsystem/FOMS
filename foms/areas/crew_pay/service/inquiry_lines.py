@@ -5,7 +5,9 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from foms.areas.crew_pay.service.inquiries import InquiryError, MSG_BAD_LINE, OPEN
+from foms.areas.crew_pay.service.phone_daily import daily_person
 from foms.areas.crew_pay.service.phone_view_lines import _day_lines, _ref_key, is_month_wide
+from foms.areas.crew_pay.service.settings_phone import PHONE_DAILY, phone_level_of
 from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.areas.crew_pay.service import phone_view
 from models import InstallerPayInquiry
@@ -22,7 +24,9 @@ def _key(ref: Mapping[str, Any]) -> tuple:
 def _my_line_keys(db: Any, user_id: int, name: str, month: str) -> set[tuple]:
     keys = phone_view.linked_keys(db, name)
     row = phone_view.my_statement(db, user_id, month, keys)
-    if row is not None:
+    if phone_level_of(phone_view.settings_value(db)) == PHONE_DAILY:   # 폰에 보이는 줄 = 일 마감한 줄
+        person = daily_person(db, month, keys)
+    elif row is not None:
         person = phone_view._closed_person(row)
     elif is_month_closed(db, month):
         person = None

@@ -65,7 +65,7 @@
   }
 
   /** AS 줄 제품 칸 하나(td). */
-  P.asProdCell = function (ctx, a) {
+  P.asProdCell = function (ctx, a, day) {
     var c = el('td', '');
     add(c, chipRow([P.chip('AS 방문', 'asv'), stateChip(a)].concat(billingChips(a))));
     var checks = checkChips(a);
@@ -75,7 +75,7 @@
     if (P.editedNote) add(c, P.editedNote([{ rec: a.record, what: a.absent ? '안 갔음 확정' : 'AS 확정' }]));   // 확정한 사람 · 시각
     var row = el('div', 's-ipp-pickrow');
     if (a.installer_fault && !a.fault_own) row.appendChild(P.chip('시공 잘못 건', 'bad', '시공 잘못으로 표시된 AS 건입니다. 다른 기사님이 대신 갔으면 시공비를 드립니다.'));
-    if (a.cycle_id && P.canWrite(ctx)) row.appendChild(faultButton(ctx, a));
+    if (a.cycle_id && P.canWrite(ctx, day)) row.appendChild(faultButton(ctx, a));
     if (row.childNodes.length) c.appendChild(row);
     return c;
   };

@@ -24,6 +24,7 @@
 | `auth` 의 `operator_required` · `is_platform_operator` · `OPERATOR_ROLES` | 백업 · 서버 상태 · 운영 승인처럼 회사 일이 아니라 프로그램 자체를 돌보는 화면 막기 | 지금은 관리자와 같은 사람이다. 여러 회사가 쓰게 되면 여기서 회사 관리자와 가른다. 막힌 사람에게 하는 일(안내 글 · 돌려보내기 · 보안 기록)은 `role_required` 와 같다 |
 | `auth.log_access` | 보안 기록 남기기 | **부르면 그때까지 쓴 것이 모두 커밋되고 설정 잠금도 풀린다.** 그래서 저장을 마친 뒤에 부른다. 함께 저장하거나 함께 되돌려야 하면 `auto_commit=False` 로 부른다. 세션을 인자로 받은 함수에서는 그 세션을 `db=` 로 함께 넘긴다 |
 | `settings` 의 `saved_setting` · `read_setting` · `locked_setting` · `write_setting` | 저장해 둔 설정(`SystemSetting`) | `saved_setting` · `locked_setting` 은 `.value` 와 `.version` 을 함께 준다(줄이 없으면 None 과 0). 화면에 판 번호를 내줄 때는 `saved_setting`, 고쳐 쓸 때는 `locked_setting` 으로 읽는다. 목록처럼 dict 가 아닌 설정은 `saved_setting(…).value` 로 읽는다. `read_setting` 은 dict 에만 쓰고, 다른 모양이면 `TypeError` 가 난다. 커밋과 되돌리기는 부르는 쪽이 한다 |
+| `saved_settings(db, 이름들)` | 날마다 한 줄씩 쌓인 기록을 한 달 치 읽을 때 | 이름마다 값과 판 번호를 준다. 줄이 없는 이름은 빠진다 |
 | `saved_setting(db, 이름, fresh=True)` | 옛 코드가 읽을 때마다 DB 에서 새로 읽던 자리 | 잠그지는 않는다. 그 줄을 고치기 전에 부른다. 고쳐 놓고 아직 DB 로 내려보내지 않은 것은 사라진다 |
 | `write_setting(db, 이름, 값, expected_version=…, description=…)` | 설정 저장 | 화면이 보낸 판 번호는 숫자로 바꿔 넘긴다. 번호가 다르거나 None 이면 `SettingConflictError`(409). 옛 코드가 428 을 주던 자리는 구역 코드가 먼저 막는다. 화면 없이 도는 뒷일만 `expected_version` 을 아예 적지 않는다. `description` 은 새 줄에만 적힌다 |
 | `settings` 의 `job_record` · `locked_job_record` · `new_job_record` | 밤 작업 같은 뒷일이 어디까지 했는지 적어 두는 줄 | 사람이 화면에서 고치는 설정에는 쓰지 않는다. 판 번호를 견주지도 올리지도 않는다. 줄이 아직 없으면 잠기지 않으니, 처음 만드는 일이 겹칠 수 있으면 부르는 쪽이 따로 막는다 |

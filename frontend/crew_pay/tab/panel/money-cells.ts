@@ -35,14 +35,14 @@ function dress(button: HTMLButtonElement, className: string, text: string, label
 }
 
 /** 고칠 수 있으면 눌러서 고치는 밑줄 글로, 아니면 그냥 글로 보인다. */
-export function moneyText(tab: Tab, amount: Amount, label: string, fixButton: () => HTMLButtonElement): HTMLElement {
-  if (!canWrite(tab)) return make('span', 's-ipp-amt', won(amount));
+export function moneyText(tab: Tab, day: string, amount: Amount, label: string, fixButton: () => HTMLButtonElement): HTMLElement {
+  if (!canWrite(tab, day)) return make('span', 's-ipp-amt', won(amount));
   return dress(fixButton(), 's-ipp-amtlink', won(amount), label);
 }
 
 /** 채움과 보류를 알리는 노란 알약. 고칠 수 있으면 눌러서 고친다. */
-export function moneyChip(tab: Tab, text: string, tip: string, fixButton: () => HTMLButtonElement): HTMLElement {
-  if (!canWrite(tab)) return chip(text, 'warn', tip);
+export function moneyChip(tab: Tab, day: string, text: string, tip: string, fixButton: () => HTMLButtonElement): HTMLElement {
+  if (!canWrite(tab, day)) return chip(text, 'warn', tip);
   const button = dress(fixButton(), 's-ip-chip s-ip-chip--warn s-ipp-chipbtn', text, `${text} 고치기`);
   button.title = tip;
   return button;
@@ -56,7 +56,7 @@ export function overriddenBox(tab: Tab, person: Person, day: string, { auto, ent
     add(smallText(''), make('s', '', won(auto)), ' 원래 금액'),
     add(make('span', 's-ipp-ovrrow'), chip('직접 고침', 'edit', tip)),
     editedNote([{ record, what: verb }]),
-    canWrite(tab) && !!entryId && textButton('s-ipp-addbtn s-ipp-undo', '자동으로 되돌리기', () => askToUndo(tab, entryId, {
+    canWrite(tab, day) && !!entryId && textButton('s-ipp-addbtn s-ipp-undo', '자동으로 되돌리기', () => askToUndo(tab, entryId, {
       title: `${what} 자동으로 되돌리기`,
       context: [`${person.worker} · ${shortDay(day)}`],
       okText: '되돌리기',
@@ -78,16 +78,16 @@ function fillBox(tab: Tab, person: Person, day: Day): HTMLDivElement | null {
   const fixButton = () => dayFixButton(tab, person, day, 'FILL');
   if (held) {
     const reason = typeof held === 'string' ? `${held} ` : '';
-    return add(box, moneyChip(tab, `${minimum} 채움 보류`, `${reason}금액을 모르는 줄이 있어 채움을 미뤘습니다.`, fixButton));
+    return add(box, moneyChip(tab, day.day, `${minimum} 채움 보류`, `${reason}금액을 모르는 줄이 있어 채움을 미뤘습니다.`, fixButton));
   }
   return add(box,
-    moneyChip(tab, `${minimum}까지 +${missingUnits(day)}자`, `눌러서 ${minimum} 채움 금액을 고칩니다`, fixButton),
+    moneyChip(tab, day.day, `${minimum}까지 +${missingUnits(day)}자`, `눌러서 ${minimum} 채움 금액을 고칩니다`, fixButton),
     smallText(`+ ${won(fill)}원${isFixed ? '' : ' · 그날 평균 단가'}`),
     isFixed && overriddenBox(tab, person, day.day, { auto, entryId, what: `${minimum} 채움`, record, verb: `${minimum} 채움 고침` }));
 }
 
 function asMoney(tab: Tab, day: string, line: AsLine): HTMLElement {
-  return moneyText(tab, line.amount, 'AS 줄 확인', () => textButton('', '', () => tab.parts.issues.confirmVisit({
+  return moneyText(tab, day, line.amount, 'AS 줄 확인', () => textButton('', '', () => tab.parts.issues.confirmVisit({
     day, orderId: line.order_id as number, slot: line.slot_worker || '', worker: line.worker ?? undefined, entryId: line.entry_id ?? undefined,
   })));
 }
@@ -95,7 +95,7 @@ function asMoney(tab: Tab, day: string, line: AsLine): HTMLElement {
 function itemMoney(tab: Tab, person: Person, day: string, line: DayLine): (HTMLElement | null | false)[] {
   const { amount, auto_amount: auto, overridden: isFixed, override_entry_id: entryId, override_record: record } = line;
   return [
-    moneyText(tab, amount, '시공비 직접 고치기', () => lineFixButton(tab, person, day, line)),
+    moneyText(tab, day, amount, '시공비 직접 고치기', () => lineFixButton(tab, person, day, line)),
     !!isFixed && overriddenBox(tab, person, day, { auto, entryId, what: '이 줄 시공비', record, verb: lineEditVerb(line) }),
     firstPayNote(person, day, line),
   ];
@@ -104,7 +104,7 @@ function itemMoney(tab: Tab, person: Person, day: string, line: DayLine): (HTMLE
 function rowMoney(tab: Tab, person: Person, day: string, row: TableRow): (HTMLElement | null | false)[] {
   if (row.kind === 'line') return itemMoney(tab, person, day, row.line);
   if (row.kind === 'as') return [asMoney(tab, day, row.line)];
-  return row.kind === 'remake' ? [remakeMoney(tab, row.line)] : [];
+  return row.kind === 'remake' ? [remakeMoney(tab, day, row.line)] : [];
 }
 
 /** 하루의 첫 줄에는 채움을 함께 보인다. */

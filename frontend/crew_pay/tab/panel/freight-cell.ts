@@ -60,8 +60,8 @@ function distanceNote(tab: Tab, day: Day): HTMLSpanElement {
 function freightMoney(tab: Tab, person: Person, day: Day): HTMLElement {
   const fixButton = () => dayFixButton(tab, person, day, 'FREIGHT');
   const { freight, freight_held: held } = day;
-  if (!held) return moneyText(tab, freight, '운임 직접 고치기', fixButton);
-  return moneyChip(tab, '운임 보류', `${typeof held === 'string' ? `${held} ` : ''}눌러서 운임을 직접 넣습니다.`, fixButton);
+  if (!held) return moneyText(tab, day.day, freight, '운임 직접 고치기', fixButton);
+  return moneyChip(tab, day.day, '운임 보류', `${typeof held === 'string' ? `${held} ` : ''}눌러서 운임을 직접 넣습니다.`, fixButton);
 }
 
 export function freightCell(tab: Tab, person: Person, day: Day): HTMLTableCellElement {

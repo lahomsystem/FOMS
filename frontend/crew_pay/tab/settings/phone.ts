@@ -18,9 +18,15 @@ interface Level {
 
 const LEVELS: readonly Level[] = [
   {
-    value: 'hidden',
+    value: 'off',
     title: '안 보임',
     shown: ["기사님 폰에서 '내 시공비' 화면과 홈의 금액 칸이 사라집니다", '문의와 문의 답 알림도 멈춥니다', '이 정산 화면은 그대로입니다'],
+  },
+  {
+    value: 'daily',
+    title: '일 마감한 날만',
+    shown: ['회계팀이 일 마감한 날의 한 일과 금액만 보입니다', '일 마감을 풀면 그날은 다시 사라집니다'],
+    missing: ['마감하지 않은 날', '1자 단가 · 세금 줄 · 가불'],
   },
   {
     value: 'basic',
@@ -87,13 +93,13 @@ function payDayLine(day: number | null | undefined): HTMLDivElement {
 export function phoneBox({ phone_level: level, office_phone: office, pay_day: day }: Settings): HTMLElement {
   const box = settingBox(
     '⑥ 기사님 폰에 보일 범위',
-    "기사님이 폰 '내 시공비'에서 볼 수 있는 범위입니다. '안 보임'이 아니면 마감 전에도 숫자가 보입니다. 모든 기사님에게 똑같이 적용됩니다.",
+    "기사님이 폰 '내 시공비'에서 볼 수 있는 범위입니다. '한 일 · 금액만'과 '전부'는 마감 전에도 숫자가 보입니다. 모든 기사님에게 똑같이 적용됩니다.",
     's-ip-set-box--wide s-ip-ph',
   );
   box.setAttribute('data-ip-phone-box', '1');
   return add(
     box,
-    levelChoices(level === 'basic' || level === 'all' ? level : 'hidden'),
+    levelChoices(LEVELS.find(({ value }) => value === level)?.value ?? 'daily'),
     officeLine(office || ''),
     payDayLine(day),
     add(make('div', 's-ip-ph-foot'), button('저장', 'data-ip-save', { tone: 'pri' }), note('저장하면 기사님 폰에 바로 반영됩니다.')),
@@ -111,7 +117,7 @@ function payDayOf(text: string): number | null {
 export function collectPhone(form: ParentNode): Pick<Settings, 'phone_level' | 'office_phone' | 'pay_day'> {
   const picked = form.querySelector<HTMLInputElement>('[data-ip-phone-vis]:checked');
   return {
-    phone_level: (picked?.value ?? 'hidden') as PhoneLevel,
+    phone_level: (picked?.value ?? 'daily') as PhoneLevel,
     office_phone: valueOf(form, 'data-ip-phone'),
     pay_day: payDayOf(valueOf(form, 'data-ip-payday')),
   };

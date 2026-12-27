@@ -229,6 +229,6 @@ def test_accounting_people_can_open(app, crew):
 
 def test_hidden_phone_shows_nothing(app, crew):
     """설정에서 폰을 막으면 자기 것도 보이지 않는다."""
-    save_settings(new, workers=[_w(user_id=crew["김일"])], phone_level="hidden")
+    save_settings(new, workers=[_w(user_id=crew["김일"])], phone_level="off")
     assert not seen(page(app, crew["김일"]))
     assert web(app, crew["김일"])(f"/my/inquiries?month={M}")[0] == 403

@@ -92,7 +92,7 @@ def test_phone_live_month_same(quiet, monkeypatch):
                 asked(me, reason="MISSING_DAY"), asked(me, line_ref={**ref, "order_id": ""}), asked(other, line_ref=ref),
                 asked(me, line_ref={"day": "2027-01-28", "kind": "item"}, reason="UNITS")]
         out = {}
-        for level, extra in (("all", {"office_phone": "02-000-0000", "pay_day": 10}), ("basic", {}), ("hidden", {})):
+        for level, extra in (("all", {"office_phone": "02-000-0000", "pay_day": 10}), ("basic", {}), ("off", {}), ("daily", {})):
             save_settings(service, workers=crew, phone_level=level, **extra)
             for label, one in (*PEOPLE.items(), ("다시", PEOPLE["3.3%"])):   # 끝에 남는 것은 줄이 있는 사람
                 for home in (old, new):
@@ -271,7 +271,7 @@ def test_inquiries_same(quiet, monkeypatch):
                 db_session, SimpleNamespace(id=1, user_id=me)),
             notice.notify_inquiry_created(db_session, SimpleNamespace(id=5, user_id=None, worker_key="떠난분", line_ref={}, reason="없음",
                                                                       message="", month="2027-01"))]
-        save_settings(service, workers=crew, phone_level="hidden")
+        save_settings(service, workers=crew, phone_level="off")
         out["막은 뒤"] = notice.notify_inquiry_answered(db_session, rows[0], desk)
         db_session.query(User).filter(User.id.in_([desk, 2])).update({"is_active": False})
         db_session.commit()

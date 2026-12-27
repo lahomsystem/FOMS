@@ -22,11 +22,11 @@ export function pendingProductCell(line: PendingLine): HTMLTableCellElement {
 }
 
 /** 자수 칸. 마감 전이면 확인 필요에서 그 품목 카드를 여는 단추를 둔다. */
-export function pendingUnitsCell(tab: Tab, { order_id: orderId, item_ref: itemRef }: PendingLine): HTMLTableCellElement {
+export function pendingUnitsCell(tab: Tab, day: string, { order_id: orderId, item_ref: itemRef }: PendingLine): HTMLTableCellElement {
   return add(make('td', 's-ipp-num'),
     make('span', 's-ipp-pend-units', '자수를 못 읽음'),
     make('span', 's-ipp-pend-note', '가로에 숫자가 없습니다 · 확인 필요에서 자수를 넣어 주세요'),
-    canWrite(tab) && textButton('s-ipp-addbtn s-ipp-pend-go', '자수 넣기', () => {
+    canWrite(tab, day) && textButton('s-ipp-addbtn s-ipp-pend-go', '자수 넣기', () => {
       tab.parts.detail.close();
       tab.parts.issues.show({ orderId, itemRef });
     }));

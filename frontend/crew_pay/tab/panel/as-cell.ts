@@ -60,14 +60,14 @@ function faultButton(tab: Tab, { order_id: orderId, cycle_id: cycleId, installer
 }
 
 /** 시공 잘못으로 표시한 건인지와 그 표시를 바꾸는 단추. 둘 다 없으면 null 이다. */
-function faultRow(tab: Tab, line: AsLine): HTMLElement | null {
+function faultRow(tab: Tab, day: string, line: AsLine): HTMLElement | null {
   const mark = line.installer_fault && !line.fault_own
     ? chip('시공 잘못 건', 'bad', '시공 잘못으로 표시된 AS 건입니다. 다른 기사님이 대신 갔으면 시공비를 드립니다.') : null;
-  const button = line.cycle_id && canWrite(tab) ? faultButton(tab, line) : null;
+  const button = line.cycle_id && canWrite(tab, day) ? faultButton(tab, line) : null;
   return mark || button ? add(make('div', 's-ipp-pickrow'), mark, button) : null;
 }
 
-export function asProductCell(tab: Tab, line: AsLine): HTMLTableCellElement {
+export function asProductCell(tab: Tab, day: string, line: AsLine): HTMLTableCellElement {
   const { absent, as_content: content, checks = [], record, salaried, slot_worker: slot } = line;
   return add(make('td'),
     chipRow([chip('AS 방문', 'asv'), stateChip(line), ...billingChips(line)]),
@@ -75,5 +75,5 @@ export function asProductCell(tab: Tab, line: AsLine): HTMLTableCellElement {
     content ? make('div', 's-ipp-small s-ipp-ascontent', `AS 내용 ${content}`) : null,
     slot ? smallText(`슬롯 담당 ${slot}`) : null,
     editedNote([{ record, what: absent ? '안 갔음 확정' : 'AS 확정' }]),
-    faultRow(tab, line));
+    faultRow(tab, day, line));
 }

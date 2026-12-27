@@ -23,10 +23,10 @@ const asLine = (extra: object = {}): object => ({ order_id: 31, cycle_id: 'c-1',
 
 const asDrawing: Drawing = {
   old: (functions, tab, who, _panel, body) => {
-    for (const line of oldDays(who).flatMap((one) => one.as_lines)) body.append(functions.asProdCell?.(tab, line) as Node);
+    for (const one of oldDays(who)) for (const line of one.as_lines) body.append(functions.asProdCell?.(tab, line, one.day) as Node);
   },
   now: (tab, who, body) => {
-    for (const line of (who.days ?? []).flatMap((one) => one.as_lines ?? []) as AsLine[]) body.append(asProductCell(tab, line));
+    for (const one of who.days ?? []) for (const line of (one.as_lines ?? []) as AsLine[]) body.append(asProductCell(tab, one.day, line));
   },
 };
 
@@ -119,7 +119,7 @@ describe('자수를 못 읽은 줄', () => {
         const rows = withPending(one, (one.as_lines ?? []).map((line): DetailRow => ({ kind: 'as', line })));
         for (const { kind, line } of rows) {
           add(body, `${kind} ${line.order_id}`);
-          if (kind === 'pending') add(body, pendingProductCell(line as PendingLine), pendingUnitsCell(tab, line as PendingLine));
+          if (kind === 'pending') add(body, pendingProductCell(line as PendingLine), pendingUnitsCell(tab, one.day, line as PendingLine));
         }
       }
     },

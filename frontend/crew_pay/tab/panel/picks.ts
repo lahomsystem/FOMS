@@ -46,7 +46,7 @@ function workerMarks(tab: Tab, person: Person, day: string, line: DayLine): (HTM
   if (!isPicked || !entryId) return [];
   const names = namesWith(tab, person, (other) => !!other.workers_picked && other.worker_pick_entry_id === entryId);
   return [
-    pickedRow(`시공자 정함: ${names.join(' · ')}`, canWrite(tab) && undoButton(tab, person, day, entryId, 'worker')),
+    pickedRow(`시공자 정함: ${names.join(' · ')}`, canWrite(tab, day) && undoButton(tab, person, day, entryId, 'worker')),
     editedNote([{ record, what: '시공자 바꿈' }]),
   ];
 }
@@ -55,7 +55,7 @@ function categoryMarks(tab: Tab, person: Person, day: string, line: DayLine): (H
   const { category, category_picked: isPicked, category_pick_entry_id: entryId, category_pick_record: record } = line;
   if (!isPicked || !entryId) return [];
   return [
-    pickedRow(`분류 정함: ${category || '—'}`, canWrite(tab) && undoButton(tab, person, day, entryId, 'category')),
+    pickedRow(`분류 정함: ${category || '—'}`, canWrite(tab, day) && undoButton(tab, person, day, entryId, 'category')),
     editedNote([{ record, what: '분류 정함' }]),
   ];
 }
@@ -63,7 +63,7 @@ function categoryMarks(tab: Tab, person: Person, day: string, line: DayLine): (H
 /** 자수를 아는 품목 줄에만 단다. */
 function itemButtons(tab: Tab, person: Person, day: string, line: DayLine): HTMLDivElement | null {
   const { item_name: name, item_ref: ref, item_units: itemUnits } = line;
-  if (!canWrite(tab) || !ref || itemUnits === null || itemUnits === undefined || !name) return null;
+  if (!canWrite(tab, day) || !ref || itemUnits === null || itemUnits === undefined || !name) return null;
   const label = `${name} · ${shortDay(day)}`;
   return add(make('div', 's-ipp-pickrow s-ipp-lineact'),
     smallButton('시공자 바꾸기', `${label} 시공자 바꾸기`, () => { void changeWorkers(tab, person, day, line); }),

@@ -15,6 +15,7 @@ from foms.areas.crew_pay.service.classify import match_key
 from foms.areas.crew_pay.service.days import DEFAULT_MIN_DAY_UNITS
 from foms.areas.crew_pay.service.inquiries import OPEN, list_mine
 from foms.areas.crew_pay.service.names import aliases_from_settings
+from foms.areas.crew_pay.service.phone_daily import MSG_NO_DAY, daily_cells, daily_person
 from foms.areas.crew_pay.service.phone_view_lines import (
     build_days,
     digits,
@@ -32,6 +33,7 @@ from foms.areas.crew_pay.service.phone_view_lines import (
 from foms.areas.crew_pay.service.settings import load_settings
 from foms.areas.crew_pay.service.settings_phone import (
     MSG_PHONE_HIDDEN,
+    PHONE_DAILY,
     clean_office_phone,
     clean_pay_day,
     clean_phone_level,
@@ -45,6 +47,7 @@ RECENT_MONTHS = 6
 INQUIRY_API = "/api/installer-pay/my/inquiries"
 STATE_LIVE, STATE_CLOSED, STATE_EMPTY, STATE_UNLINKED = "live", "closed", "empty", "unlinked"
 STATE_HIDDEN = "hidden"   # 설정에서 기사님 폰을 막아 둔 때
+STATE_DAILY = "daily"   # 일 마감한 날만 보이는 때
 TAX_WITHHOLD, TAX_VAT, TAX_NONE = "WITHHOLD_3_3", "VAT_10", "NONE"
 _TAX_LABELS = {TAX_WITHHOLD: "3.3% 떼고 지급", TAX_VAT: "세금계산서", TAX_NONE: "세금 없음"}
 _STEPS = (("셈하는 중", "매일 바뀜"), ("사무실 확인", "금액 맞춤"), ("마감", "숫자 굳음"))
@@ -286,7 +289,7 @@ def _blank_view(*, level: str, office_phone: str, month: str, this_month: str, m
         "office_phone": office_phone, "inquiry_api": INQUIRY_API, "focus_ask": None, "month_asks": [], "month_waiting": False,
         "reasons": [{"code": c, "label": t} for c, t in REASON_CHIPS.items()],
         "hero": None, "steps": [], "stats": None, "hold": {"count": 0, "text": ""}, "summary": None, "days": [],
-        "adjustments": [], "past": _past(months, month, link),
+        "adjustments": [], "past": _past(months, month, link), "notice": "",
     }
 
 
@@ -319,12 +322,17 @@ def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, 
           link: Callable[[str], str], unlinked: bool = False) -> dict[str, Any]:
     """폰 화면 자료 한 벌. 칸 목록은 모듈 머리글에 있다."""
     level, office_phone, pay_day = _phone_settings(db)
-    show_all = level == "all"
+    show_all, daily = level == "all", level == PHONE_DAILY
     view = _blank_view(level=level, office_phone=office_phone, month=month, this_month=this_month, months=months, link=link)
-    if unlinked:
+    if daily:
+        view.update(past=[], notice=MSG_NO_DAY)
+    if unlinked or (daily and not keys):
         view.update(prev_url="", next_url="")
         return view
-    person, state = _month_person(db, row, month, keys, month_closed)
+    if daily:
+        person, state = daily_person(db, month, keys), STATE_DAILY
+    else:
+        person, state = _month_person(db, row, month, keys, month_closed)
     inquiries = list_mine(db, user_id=user_id, month=month)
     # 달 전체 문의는 줄이 없으니 날짜 줄에 못 붙는다 — 내역이 없는 달이어도 달 화면 아래에 따로 보인다
     month_wide = [q for q in inquiries if is_month_wide(q.get("line_ref") or {})]
@@ -335,6 +343,9 @@ def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, 
         return view
     days, tally = build_days(person, show_all=show_all, inquiries=inquiries, reasons=REASON_CHIPS, today=today,
                              focus_day=focus["day"] if focus else None)
+    if daily:
+        view.update(days=days, **daily_cells(month, days, tally))
+        return view
     kind, now = _progress(person, state)
     summary = _summary(person, tally, show_all=show_all)
     past = state == STATE_LIVE and month < today.strftime("%Y-%m")   # 마감 전인데 달이 이미 지났다
