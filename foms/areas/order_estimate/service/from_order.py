@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from foms.core.company import current_company
 from foms.services.estimate_service import (
     _balance_after_payments,
     _extract_deposit_amount,
@@ -16,7 +17,7 @@ from models import Order
 
 
 def _format_spec_rows(item: dict) -> str:
-    """Build a multiline spec string from ``spec_rows`` when present."""
+    """규격이 여러 줄이면 줄마다 `가로x깊이x높이` 로 적는다."""
     spec_rows = item.get("spec_rows") or []
     if not spec_rows:
         return item.get("spec") or ""
@@ -120,44 +121,42 @@ def _merge_estimate_manual_rows(estimate_items: list[dict], manual_rows: list[di
 
 
 def is_factory2_order(structured_data: dict) -> bool:
-    """structured_data.flags.factory2 — 라홈시스템 계약 전용 결제계좌 사용 여부."""
+    """제2공장 계약이라 결제 계좌와 공급자를 따로 쓰는 주문인지."""
     flags = structured_data.get("flags") or {}
     if not isinstance(flags, dict):
         return False
     return _coerce_bool(flags.get("factory2"))
 
 
-def extract_estimate_data_from_order(order: Order) -> dict:
-    """Extract estimate-friendly data from an order's structured data."""
-    sd = order.structured_data or {}
-    parties = sd.get("parties", {})
+def _people(order: Order, structured_data: dict) -> dict:
+    """견적서 머리에 싣는 손님 · 담당 · 시공일. 문서에 없으면 주문 칸의 값을 쓴다."""
+    parties = structured_data.get("parties", {})
     customer = parties.get("customer", {})
     manager = parties.get("manager", {})
-    site = sd.get("site", {})
-    schedule = sd.get("schedule", {})
-
-    customer_name = customer.get("name") or order.customer_name or ""
-    customer_phone = customer.get("phone") or order.phone or ""
-    site_address = site.get("address_full") or order.address or ""
-    construction_date = (schedule.get("construction") or {}).get("date")
     manager_name = manager.get("name") or order.manager_name or ""
-    manager_phone = str(manager.get("phone") or "").strip()
-    resolved_phone = resolve_manager_phone_from_measurement_settings(manager_name)
-    if resolved_phone:
-        manager_phone = resolved_phone
+    # 실측 설정에 적힌 전화가 주문에 적힌 것보다 먼저다.
+    manager_phone = resolve_manager_phone_from_measurement_settings(manager_name) or str(manager.get("phone") or "").strip()
+    orderer_name = str(parties.get("orderer", {}).get("name") or "")
+    return {
+        "customer_name": customer.get("name") or order.customer_name or "",
+        "customer_phone": customer.get("phone") or order.phone or "",
+        "site_address": structured_data.get("site", {}).get("address_full") or order.address or "",
+        "construction_date": (structured_data.get("schedule", {}).get("construction") or {}).get("date"),
+        "manager_name": manager_name,
+        "manager_phone": manager_phone,
+        "is_lahom": current_company().brand_keyword in orderer_name,
+    }
 
-    orderer = parties.get("orderer", {})
-    orderer_name = str(orderer.get("name") or "")
-    is_lahom = "라홈" in orderer_name
 
-    raw_items = sd.get("items") or []
-    estimate_items = []
-    for item in raw_items:
+def _order_items(structured_data: dict) -> list[dict]:
+    """주문 품목을 견적 줄로 바꾼다."""
+    rows = []
+    for item in structured_data.get("items") or []:
         if not isinstance(item, dict):
             continue
         quantity = int(item.get("quantity") or 1)
         unit_price = int(item.get("price") or 0)
-        estimate_items.append(
+        rows.append(
             {
                 "product_name": item.get("product_name") or "",
                 "spec": _format_spec_rows(item),
@@ -168,57 +167,54 @@ def extract_estimate_data_from_order(order: Order) -> dict:
                 "amount": unit_price * quantity,
             }
         )
+    return rows
 
-    manual_rows = _extract_estimate_manual_rows(sd, len(estimate_items))
-    manual_total = sum(
-        int(row.get("amount_value") or 0)
-        for row in manual_rows
-        if row.get("affects_total")
-    )
-    merged_items = _merge_estimate_manual_rows(estimate_items, manual_rows)
 
-    items_subtotal = sum(item["amount"] for item in estimate_items) + manual_total
-    free_input_text = _extract_free_input_text(sd)
-    free_input_lines = _parse_free_input_lines(free_input_text)
-    free_input_amount = _extract_free_input_amount(sd)
-    lines_amount = sum(int(row.get("amount") or 0) for row in free_input_lines)
-    if free_input_amount <= 0 and lines_amount > 0:
-        free_input_amount = lines_amount
-    elif free_input_amount > 0 and not free_input_lines:
-        free_input_lines = [{"label": "추가", "amount": int(free_input_amount)}]
-    elif free_input_amount > lines_amount > 0:
-        free_input_lines.append(
-            {
-                "label": "추가",
-                "amount": int(free_input_amount - lines_amount),
-            }
-        )
+def _free_input(structured_data: dict) -> tuple[list[dict], int]:
+    """자유 입력 줄과 그 합. 줄의 합보다 큰 금액이 적혀 있으면 모자란 만큼을 '추가' 한 줄로 채운다."""
+    lines = _parse_free_input_lines(_extract_free_input_text(structured_data))
+    amount = _extract_free_input_amount(structured_data)
+    lines_amount = sum(int(row.get("amount") or 0) for row in lines)
+    if amount <= 0 and lines_amount > 0:
+        amount = lines_amount
+    elif amount > 0 and not lines:
+        lines = [{"label": "추가", "amount": int(amount)}]
+    elif amount > lines_amount > 0:
+        lines.append({"label": "추가", "amount": int(amount - lines_amount)})
+    return lines, amount
+
+
+def _totals(structured_data: dict, items_subtotal: int, free_input_amount: int) -> dict:
+    """출고가는 할인만 빼고, 잔금은 예약금까지 뺀다."""
     total_amount = items_subtotal + free_input_amount
-    deposit_amount = _extract_deposit_amount(sd)
-    discount_amount = _extract_discount_amount(sd)
+    deposit_amount = _extract_deposit_amount(structured_data)
+    discount_amount = _extract_discount_amount(structured_data)
     balance_amount = _balance_after_payments(total_amount, deposit_amount, discount_amount)
-    # 출고가(grand total): 품목합 + 자유입력(배송 등) - 할인. 예약금은 빼지 않는다.
-    # total_amount == items_subtotal + free_input_amount 이므로 아래는 SPEC 공식과 동일.
-    shipping_price = max(0, total_amount - int(discount_amount or 0))
-
     return {
-        "customer_name": customer_name,
-        "customer_phone": customer_phone,
-        "site_address": site_address,
-        "construction_date": construction_date,
-        "manager_name": manager_name,
-        "manager_phone": manager_phone,
-        "is_lahom": is_lahom,
-        "items": merged_items,
-        "estimate_preview": {"manual_rows": manual_rows},
-        "items_subtotal": items_subtotal,
-        "free_input_lines": free_input_lines,
-        "free_input_amount": int(free_input_amount or 0),
         "total_amount": total_amount,
-        "shipping_price": shipping_price,
+        "shipping_price": max(0, total_amount - int(discount_amount or 0)),
         "deposit_amount": int(deposit_amount or 0),
         "discount_amount": int(discount_amount or 0),
         "balance_amount": balance_amount,
         "final_amount": balance_amount,
-        "factory2": is_factory2_order(sd),
+    }
+
+
+def extract_estimate_data_from_order(order: Order) -> dict:
+    """주문 하나로 견적서 한 장에 실을 값을 만든다."""
+    structured_data = order.structured_data or {}
+    items = _order_items(structured_data)
+    manual_rows = _extract_estimate_manual_rows(structured_data, len(items))
+    manual_total = sum(int(row.get("amount_value") or 0) for row in manual_rows if row.get("affects_total"))
+    items_subtotal = sum(item["amount"] for item in items) + manual_total
+    free_input_lines, free_input_amount = _free_input(structured_data)
+    return {
+        **_people(order, structured_data),
+        "items": _merge_estimate_manual_rows(items, manual_rows),
+        "estimate_preview": {"manual_rows": manual_rows},
+        "items_subtotal": items_subtotal,
+        "free_input_lines": free_input_lines,
+        "free_input_amount": int(free_input_amount or 0),
+        **_totals(structured_data, items_subtotal, free_input_amount),
+        "factory2": is_factory2_order(structured_data),
     }
