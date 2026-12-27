@@ -77,7 +77,7 @@ function watchScreen(): void {
 export function startLang(): void {
   if (words()?.tree) return;
   offer<Words>('FomsProdLang', { t: translate, text: translateText, on: isEnglish, raw: keepAsWritten, name: nameLine, tree: translateTree }, { forOldScripts: true });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchScreen);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchScreen); // perf-ok: 문서에 한 번만 묶는다
   else watchScreen();
-  document.addEventListener('foms:erp-shell-fragment-swapped', watchScreen);
+  document.addEventListener('foms:erp-shell-fragment-swapped', watchScreen); // perf-ok: 문서에 한 번만 묶는다
 }

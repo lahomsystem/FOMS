@@ -63,12 +63,12 @@ const shared = window as SharedWindow;
 if (!shared.__FOMS_SHIP_REMAKE_BOUND) {
   // noqa: FOMS1 — 옛 스크립트와 새 스크립트가 함께 실려도 한쪽만 묶이게 하는 표시
   shared.__FOMS_SHIP_REMAKE_BOUND = true;
-  document.addEventListener('click', onClick);
-  document.addEventListener('change', (event) => {
+  document.addEventListener('click', onClick); // perf-ok: 문서에 한 번만 묶는다
+  document.addEventListener('change', (event) => { // perf-ok: 문서에 한 번만 묶는다
     const target = event.target as Element;
     if (target.matches('[data-ship-rmk] [data-rmk-date]')) target.classList.remove('is-bad');
   });
-  document.addEventListener('keydown', (event) => {
+  document.addEventListener('keydown', (event) => { // perf-ok: 문서에 한 번만 묶는다
     if (event.key === 'Escape') closeWorkers();
   });
 }

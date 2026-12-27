@@ -86,6 +86,7 @@ def packing_save(order_id: int) -> Answer:
         outcome, data = save_packing(db, order, user, wanted, expected_versions=expected_versions, once=once)
         db.commit()
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌린 뒤 화면이 읽을 수 있는 답으로 바꾼다.
+        # failopen: intentional: 뜻밖의 오류는 _failed 가 기록한다
         db.rollback()
         return _failed(exc)
     if outcome.replayed:

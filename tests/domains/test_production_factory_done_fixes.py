@@ -224,6 +224,6 @@ def test_new_block_answers_are_the_same(app):
     with app.test_request_context("/"):
         for name, args, more in calls:
             old = plain(getattr(helpers_mod, name)(*args, **more))
-            assert plain(getattr(new_helpers_mod, name)(*args, **more)) == old, (name, args)
+            assert plain(getattr(new_helpers_mod, name.removeprefix("_"))(*args, **more)) == old, (name, args)
             seen.setdefault(name, set()).add(json.dumps(old, ensure_ascii=False, sort_keys=True))
     assert all(len(answers) >= 3 for answers in seen.values()), seen  # 막는 까닭마다 둘 이상(통째와 도면별 · 승인 없음과 덜 끝남 …)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Callable
 
 from flask import Response, jsonify, request, session
@@ -18,6 +19,8 @@ from foms.services.orders.admin_override import (
 from foms.core.order_doc import lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from models import Order
+
+logger = logging.getLogger(__name__)
 
 
 def answer_order_request(
@@ -60,4 +63,5 @@ def answer_order_request(
         return jsonify(refusal.body), refusal.status
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
         db.rollback()
+        logger.warning("제작 단계 요청을 처리하다 오류가 났다", exc_info=True)
         return jsonify({"success": False, "message": str(exc)}), 500

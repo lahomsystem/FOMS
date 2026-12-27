@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from flask import Response, jsonify
 
 from foms.areas.production_base.service.part_mark_gates import GateRefusal
 from foms.core.order_doc import RevisionError
+
+logger = logging.getLogger(__name__)
 
 Answer = tuple[Response, int]
 
@@ -43,4 +46,5 @@ def write_failed(exc: Exception) -> Answer:
         return jsonify({"success": False, "error": str(exc), "code": exc.error_code}), exc.status_code
     if isinstance(exc, GateRefusal):
         return jsonify(exc.gate.body()), exc.gate.status
+    logger.warning("제작 단계를 저장하다 오류가 났다", exc_info=exc)
     return refused(500, str(exc))

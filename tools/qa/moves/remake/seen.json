@@ -351,7 +351,7 @@
     "static/js/shipment/shipment-remake.js:syncWorkerButton → frontend/remake/visit/workers.ts:toggleWorker": {"old": "a55c88a73258b9c2", "new": "4e0a31a0076528ef", "verdict": "다름"}
    },
    "reads": {
-    "frontend/remake/cancel/main.ts": "33a1c1154f25793b",
+    "frontend/remake/cancel/main.ts": "a0f9e49b30e3671e",
     "frontend/remake/factory/main.ts": "d1de2aee90fa8329",
     "frontend/remake/factory/words.ts": "b2fb04ea5ab9b6b8",
     "frontend/remake/lib/server.ts": "4aafa58633c7865c",
@@ -359,7 +359,7 @@
     "frontend/remake/report/photos.ts": "cdb0109d221027ea",
     "frontend/remake/report/sheet.ts": "6672e049603e6d5d",
     "frontend/remake/report/state.ts": "afd97c738c405227",
-    "frontend/remake/visit/main.ts": "038c2f5eef5e7378",
+    "frontend/remake/visit/main.ts": "34ac61a1eb7f747d",
     "frontend/remake/visit/workers.ts": "e45b96d1edb50f6e",
     "static/js/construction/foms-remake-cancel.js": "77e543636d3c2c18",
     "static/js/construction/foms-remake-report.js": "4b7818ecf3f17929",

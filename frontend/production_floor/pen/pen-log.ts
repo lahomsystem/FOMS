@@ -18,5 +18,5 @@ async function report(): Promise<void> {
 }
 
 export function startLog(): void {
-  if (touch.LOG) setInterval(() => { void report(); }, EVERY_MS);
+  if (touch.LOG) setInterval(() => { void report(); }, EVERY_MS); // perf-ok: 문서에 한 번만 묶는다
 }

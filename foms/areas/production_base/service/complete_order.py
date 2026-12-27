@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import datetime
+import logging
 from typing import Any, Callable, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
@@ -77,6 +78,8 @@ from foms.services.orders.order_transition_service import (
 from foms.core.order_doc import RevisionError, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from models import Order
+
+logger = logging.getLogger(__name__)
 
 #: 감사 한 줄을 쓰는 함수 ``(order, action, user_id, *, note=None, extra=None)``. 주소 쪽에서 넘겨받는다.
 AuditFn = Callable[..., None]
@@ -240,6 +243,7 @@ def complete_production(db: Any, order_id: int, user: Any, user_id: Any, body: d
         return {"success": True, "message": "제작이 완료됐어요. (시공 대기로 바뀜)", "new_status": "CONSTRUCTION"}
     except Exception as exc:  # noqa: BLE001 — 뜻밖의 오류도 되감고 정해진 답을 주려고 모두 잡는다(단계 이동 오류는 위에서 따로 받는다)
         db.rollback()
+        logger.warning("제작 완료를 저장하다 오류가 났다", exc_info=True)
         return {"success": False, "message": str(exc)}, 500
 
 

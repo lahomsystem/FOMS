@@ -63,6 +63,7 @@ def api_production_defect(order_id: int):
         defect_notice.announce(db, notice, invalidate_badge_cache_for_user_ids)
         return ok(saved)
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
+        # failopen: intentional: 뜻밖의 오류는 write_failed 가 기록한다
         db.rollback()
         return write_failed(exc)
 

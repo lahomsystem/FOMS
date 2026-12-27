@@ -34,8 +34,8 @@ function bindCells(heads: Record<string, string>): void {
     if (head) heads[oid] = head;
     void sheet.open(oid, head || heads[oid], cell.getAttribute('data-foms-mat-day'));
   };
-  document.addEventListener('click', onHit, true);
-  document.addEventListener('keydown', (ev) => {
+  document.addEventListener('click', onHit, true); // perf-ok: 문서에 한 번만 묶는다
+  document.addEventListener('keydown', (ev) => { // perf-ok: 문서에 한 번만 묶는다
     if (ev.key === 'Enter' || ev.key === ' ') onHit(ev);
   }, true);
 }

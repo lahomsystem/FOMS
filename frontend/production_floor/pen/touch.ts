@@ -126,9 +126,9 @@ function onMenu(event: Event): void {
 /** 문서에 한 번만 부른다. */
 export function startTouch(): void {
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-    document.addEventListener(type, onPointer, true);
+    document.addEventListener(type, onPointer, true); // perf-ok: 문서에 한 번만 묶는다
   }
-  document.addEventListener('contextmenu', onMenu, true);
+  document.addEventListener('contextmenu', onMenu, true); // perf-ok: 문서에 한 번만 묶는다
   startStrip();
   offer<PenTouch>('FomsPenTouch', gates);
 }

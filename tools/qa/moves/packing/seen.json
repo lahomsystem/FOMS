@@ -376,7 +376,7 @@
    "reads": {
     "frontend/packing/factory/draw.ts": "890ad16026ed519f",
     "frontend/packing/factory/load.ts": "4b12cbf5970f904f",
-    "frontend/packing/factory/main.ts": "e5762f0e8e4e5ed6",
+    "frontend/packing/factory/main.ts": "60f09d5ab01e0e82",
     "frontend/packing/factory/nodes.ts": "d62e1eef6627e005",
     "frontend/packing/factory/requests.ts": "279280995d17f615",
     "frontend/packing/factory/sheet.ts": "3100cffcfac5a348",
@@ -386,7 +386,7 @@
     "frontend/packing/list/requests.ts": "7d094a4fb72c7447",
     "frontend/packing/list/rows.ts": "9bae160266ae5278",
     "frontend/packing/list/sheet.ts": "9469faf2d24f752f",
-    "frontend/packing/main.ts": "50296d15d3bc81c6",
+    "frontend/packing/main.ts": "1692f98eba0b647e",
     "static/js/shipment/foms-packing-factory-view.js": "752231cf7d43b162",
     "static/js/shipment/foms-packing-factory.js": "3c0c0d03bd8c5484",
     "static/js/shipment/foms-packing.js": "22ec28d7ed0fe78c"

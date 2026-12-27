@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from flask import jsonify, request, session
@@ -28,6 +29,8 @@ from foms.areas.production_steps.service.steps import toggle_step
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.core.order_doc import RevisionError
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -59,6 +62,7 @@ def api_production_steps(order_id: int):
         return jsonify(blocked.gate.body()), blocked.gate.status
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
         db.rollback()
+        logger.warning("공정 체크를 저장하다 오류가 났다", exc_info=True)
         return refused(500, str(exc))
 
 

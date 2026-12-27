@@ -42,6 +42,8 @@ EXEMPT = {
     "static/js/partner/partner-upload-shrink.js": "협력사 화면의 줄이기 스크립트 자신이다(협력사 화면 시험에 함께 싣는다)",
     "frontend/partner_admin/price-list/import.ts": "협력사 단가표 HTML 파일만 받는다(accept .html)",
     "frontend/partner_portal/upload/shrink.ts": "협력사 새 화면의 줄이기 조각 자신이다(부르는 곳은 SHRUNK_NOT_DRIVEN 에 있다)",
+    "frontend/production_floor/board/inspect-upload.ts": "최종 검수 사진은 하자 다툼 때 보는 증거라 줄이지 않고 원본을 보낸다(설계서 2026-12-23)",
+    "frontend/production_floor/board/inspect-upload-cells.ts": "최종 검수 사진 칸을 그리기만 한다(보내는 일은 inspect-upload.ts 가 한다)",
     "frontend/shell/bridges/photos.ts": "공용 올리기 스크립트로 넘기는 다리라 줄이기는 그 스크립트가 한다",
 }
 
@@ -54,6 +56,9 @@ SHRUNK_NOT_DRIVEN = {
     "frontend/my_tasks/actions/upload.ts": ("frontend/my_tasks/actions/upload.ts", r"const shrink = window\.fomsPrepareUploadFiles;"),
     "frontend/partner_portal/order/as-receive-send.ts": ("frontend/partner_portal/order/as-receive-send.ts", r"await shrinkFile\(file\)"),
     "frontend/partner_portal/order/forms.ts": ("frontend/partner_portal/order/forms.ts", r"await shrinkForm\(form\)"),
+    "frontend/production_floor/actions/defect-report-send.ts": ("frontend/production_floor/actions/defect-report-send.ts", r"await uploadPhotos\(\{"),
+    "frontend/production_floor/pen/request-photos.ts": ("frontend/production_floor/pen/request-photos.ts", r"const file = await shrink\(original\);"),
+    "frontend/remake/report/photos.ts": ("frontend/remake/report/photos.ts", r"await uploadPhotos\(\{"),
     "frontend/partner_portal/upload/send.ts": ("frontend/partner_portal/upload/send.ts", r"await shrinkFile\(original,"),
 }
 

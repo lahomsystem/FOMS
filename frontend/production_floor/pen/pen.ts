@@ -223,7 +223,7 @@ export function startPen(): void {
   offer('FomsPenStat', { line: statLine });
   startTouch();
   startMag();
-  window.addEventListener('resize', () => current?.ink.fit());
+  window.addEventListener('resize', () => current?.ink.fit()); // perf-ok: 문서에 한 번만 묶는다
   startLog();
   offer<Pen>('FomsPen', {
     start, cancel,

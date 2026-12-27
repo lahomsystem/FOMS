@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from flask import jsonify, request, session
 
 from foms.areas.production_base.service.order_write_helpers import (
@@ -19,6 +21,8 @@ from foms.core.db import get_db
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.order_transition_service import TransitionError
 from foms.core.order_doc import RevisionError
+
+logger = logging.getLogger(__name__)
 
 __all__ = ["NEW_VIEWS"]
 
@@ -52,6 +56,7 @@ def api_set_logistics_status(order_id: int):
         return ok({"logistics_status": target})
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
         db.rollback()
+        logger.warning("출고 상태를 저장하다 오류가 났다", exc_info=True)
         return refused(500, str(exc))
 
 

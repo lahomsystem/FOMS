@@ -80,6 +80,18 @@ _LITERAL = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`$\\\n]|\\.)*`)"
 _SINK_ALLOWED = {
     ("frontend/my_tasks/actions/customer.ts", "String((source as { html?: string } | null)?.html ?? '')"):
         "서버가 화면 틀로 그려 준 창을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/production_floor/board/inspect-photos-card.ts", "inspectUpload().CAM"):
+        "inspect-upload-cells.ts 에 적어 둔 그림 글자 그대로다",
+    ("frontend/production_floor/board/inspect-upload-cells.ts", "icon"):
+        "같은 파일에 적어 둔 그림 둘(CAM · PIC) 가운데 하나다",
+    ("frontend/production_floor/flow/flow-reload.ts", "html"):
+        "서버가 화면 틀로 그려 준 조각을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/production_floor/home/days-pane.ts", "html"):
+        "서버가 화면 틀로 그려 준 조각을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/production_floor/home/step-pane-view.ts", "html"):
+        "서버가 화면 틀로 그려 준 조각을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/production_floor/pc/sheet-draw.ts", "html"):
+        "서버가 화면 틀로 그려 준 조각을 template 에 담는다(값은 틀이 바꿔 넣었다)",
 }
 
 

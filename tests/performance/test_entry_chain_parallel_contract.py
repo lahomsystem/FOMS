@@ -198,14 +198,15 @@ def _chain_name(name: str) -> str:
 
 
 def _chain_urls(name: str) -> list[str]:
-    """엔트리가 실제로 넣어야 하는 주소를 목록 순서대로 돌려준다."""
-    return ["/static/" + hashed_asset_ref(rel) for rel in entry_chain(_chain_name(name))]
+    """엔트리가 실제로 넣어야 하는 주소를 목록 순서대로 돌려준다. 새 코드가 켜졌을 때만 싣는 묶음(dist/)은 뺀다."""
+    return ["/static/" + hashed_asset_ref(rel) for rel in entry_chain(_chain_name(name)) if not rel.startswith("dist/")]
 
 
 def _holder(name: str) -> dict[str, str]:
     """목록 조각을 그려서 화면에 놓일 요소의 id 와 data-urls 를 꺼낸다."""
     env = Environment()
     env.globals["asset_url"] = lambda rel: "/static/" + hashed_asset_ref(rel)
+    env.globals["area_is_new"] = lambda area: False  # 새 코드가 꺼져 있을 때의 옛 목록을 본다
     html = env.from_string((JS_CHAIN_DIR / f"{_chain_name(name)}.html").read_text(encoding="utf-8")).render()
     tag = re.fullmatch(r'\s*<span hidden id="([^"]+)" data-urls="([^"]*)"></span>\s*', html)
     assert tag, f"{name}: 목록 조각의 모양이 바뀌었다 — 이 시험을 맞춰라\n{html[:200]}"

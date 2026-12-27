@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from flask import jsonify, request, session
 
 from foms.areas.production_steps.routes.answers import refused_with_message
@@ -13,6 +15,8 @@ from foms.areas.production_steps.service.change_ack import acknowledge_change
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from models import Order
+
+logger = logging.getLogger(__name__)
 
 __all__ = ["NEW_VIEWS"]
 
@@ -33,6 +37,7 @@ def api_production_change_ack(order_id: int):
         return jsonify(answer)
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
         db.rollback()
+        logger.warning("변경 확인을 저장하다 오류가 났다", exc_info=True)
         return refused_with_message(500, str(exc))
 
 

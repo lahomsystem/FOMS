@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from flask import request, session
 
 from foms.areas.production_base.service import floor_alarm
@@ -24,6 +26,8 @@ from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.orders.order_transition_service import TransitionError
 from foms.core.order_doc import RevisionError
+
+logger = logging.getLogger(__name__)
 
 __all__ = ["NEW_VIEWS"]
 
@@ -58,6 +62,7 @@ def api_production_hold(order_id: int):
         return ok({"hold": hold})
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면이 읽을 수 있는 답으로 바꾼다.
         db.rollback()
+        logger.warning("보류를 저장하다 오류가 났다", exc_info=True)
         return refused(500, str(exc))
 
 

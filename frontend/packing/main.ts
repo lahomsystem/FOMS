@@ -92,7 +92,7 @@ const shared = window as SharedWindow;
 if (!shared.__FOMS_PACKING_BOUND) {
   // noqa: FOMS1 — 옛 스크립트와 새 스크립트가 함께 실려도 한쪽만 묶이게 하는 표시
   shared.__FOMS_PACKING_BOUND = true;
-  document.addEventListener('click', onClick);
-  document.addEventListener('change', onChange);
-  document.addEventListener('submit', onSubmit);
+  document.addEventListener('click', onClick); // perf-ok: 문서에 한 번만 묶는다
+  document.addEventListener('change', onChange); // perf-ok: 문서에 한 번만 묶는다
+  document.addEventListener('submit', onSubmit); // perf-ok: 문서에 한 번만 묶는다
 }

@@ -52,7 +52,7 @@ async function cancel(button: HTMLButtonElement): Promise<void> {
 if (!shared.__FOMS_REMAKE_CANCEL_BOUND) {
   // noqa: FOMS1 — 옛 스크립트와 새 스크립트가 함께 실려도 한쪽만 묶이게 하는 표시
   shared.__FOMS_REMAKE_CANCEL_BOUND = true;
-  document.addEventListener('click', (event) => {
+  document.addEventListener('click', (event) => { // perf-ok: 문서에 한 번만 묶는다
     const button = (event.target as Element).closest<HTMLButtonElement>('[data-remake-cancel]');
     if (!button) return;
     event.preventDefault();

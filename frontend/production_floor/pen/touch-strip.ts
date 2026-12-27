@@ -136,8 +136,8 @@ function show(): void {
 export function startStrip(): void {
   if (!DEBUG) return;
   for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) {
-    document.addEventListener(type, (event) => { if (editing()) note(event); }, { capture: true, passive: true });
+    document.addEventListener(type, (event) => { if (editing()) note(event); }, { capture: true, passive: true }); // perf-ok: 문서에 한 번만 묶는다
   }
-  window.setInterval(show, 400);
+  window.setInterval(show, 400); // perf-ok: 문서에 한 번만 묶는다
   show();
 }
