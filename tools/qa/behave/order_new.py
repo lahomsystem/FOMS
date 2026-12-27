@@ -7,13 +7,14 @@ PC 는 한 장짜리(기존 주문 · ERP 주문 두 탭), 휴대폰은 네 단�
 from __future__ import annotations
 
 from tools.qa.behave.partner_steps import STEADY_RANDOM
+from tools.qa.behave.order_edit import HANDED_OVER
 from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
 ROOT = ("#pane-legacy", "#erp-order", "#foms-wizard-root", ".modal.show", ".offcanvas.show", ".flatpickr-calendar.open")
 LOOK = Look(page="/add?key=qa-empty", quiet=("notif", "/api/notices", "favicon", "pending-", "/api/erp-actions/badge"), rest=900,
             screen=Screen(whole=ROOT, texts=(*ROOT, ".toast.show", ".alert"), history=True, styled=True,
-                          unseen=("class", "style", "hidden", "onclick", "onchange"), storage="foms:erp-add-autosave"))
+                          unseen=("class", "style", "hidden", "onclick", "onchange", *HANDED_OVER), storage="foms:erp-add-autosave"))
 NEXT, PREV, RECOVER = "#foms-wizard-next", "#foms-wizard-prev", "#foms-wizard-recover-btn"
 DRAFT_URL, SAVE_URL = "**/api/erp/order-draft*", "**/api/orders/erp/draft/autosave"
 #: 저절로 저장하고 답을 받기까지 넉넉한 시간.

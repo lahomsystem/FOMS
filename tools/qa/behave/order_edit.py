@@ -11,6 +11,7 @@ from tools.qa.page_text import Screen
 
 #: 스크립트에 넘길 값을 템플릿이 글자로 적지 않고 속성으로 두면서 새로 생긴 것과, 속성에서 스크립트로 옮긴 것.
 HANDED_OVER = ("data-default-orderer", "data-factory2-label", "data-my-role", "data-spec-picker-enabled", "data-payment-toggle", "onerror",
+               "data-blueprint-drop", "data-blueprint-view", "data-blueprint-delete", "ondragover", "ondragleave", "ondrop",
                *(f"data-pay-icon-{kind}-{state}" for kind in ("deposit", "balance") for state in ("confirmed", "unconfirmed")))
 ROOT, WINDOW, CALENDAR = "#erpEditShell", ".modal.show", ".flatpickr-calendar.open"
 LOOK = Look(page="/edit/31", quiet=("notif", "/api/notices", "favicon", "pending-", "/api/erp-actions/badge"), rest=900, screen=Screen(

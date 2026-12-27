@@ -10,7 +10,7 @@
 }
 
 :where(.erp-edit-shell) .order-sheet-bar-empty {
-  width: 0;
+  width: 0%;
 }
 
 .progress.order-regional-progress {
