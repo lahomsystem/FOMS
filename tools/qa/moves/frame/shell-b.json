@@ -1,0 +1,62 @@
+{
+ "moves": {
+  "frontend/frame/shell/scripts.ts": {
+   "about": "갈아 끼운 화면에 든 스크립트를 돌린다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:RUN_ONCE_ATTR",
+    "static/js/runtime/erp-shell.js:executedScriptKeys",
+    "static/js/runtime/erp-shell.js:runOnceScriptKey",
+    "static/js/runtime/erp-shell.js:ensureExecutedScriptRegistry",
+    "static/js/runtime/erp-shell.js:activateScripts"
+   ]
+  },
+  "frontend/frame/shell/overlays.ts": {
+   "about": "화면을 갈아 끼우기 전에 열린 창과 화면 잠금을 치운다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:teardownOpenOverlays",
+    "static/js/runtime/erp-shell.js:PAGE_LOCK_CLASS_RE as PAGE_LOCK_CLASS",
+    "static/js/runtime/erp-shell.js:openOverlayOutside",
+    "static/js/runtime/erp-shell.js:clearOrphanPageLocks"
+   ]
+  },
+  "frontend/frame/shell/bootstrap-cleanup.ts": {
+   "about": "Bootstrap 이 화면 요소에 붙여 둔 것을 치운다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:clearBodyOverlayState",
+    "static/js/runtime/erp-shell.js:OVERLAY_DISPOSE_FALLBACK_MS",
+    "static/js/runtime/erp-shell.js:overlayTransitioning",
+    "static/js/runtime/erp-shell.js:disposeOverlaySafely",
+    "static/js/runtime/erp-shell.js:BOOTSTRAP_DISPOSE_SELECTOR as DISPOSE_SELECTOR",
+    "static/js/runtime/erp-shell.js:BOOTSTRAP_DISPOSE_COMPONENTS as PLAIN_NAMES",
+    "static/js/runtime/erp-shell.js:disposeBootstrapInstances"
+   ]
+  },
+  "frontend/frame/shell/swap.ts": {
+   "about": "받은 조각을 본문에 끼운다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:finishErpShellFragmentSwap as announceSwap",
+    "static/js/runtime/erp-shell.js:processHtmxIn",
+    "static/js/runtime/erp-shell.js:lastRenderedKey as renderedKey",
+    "static/js/runtime/erp-shell.js:renderedFragment",
+    "static/js/runtime/erp-shell.js:FRAGMENT_CHECKED_ATTR",
+    "static/js/runtime/erp-shell.js:noteRenderedStillCurrent",
+    "static/js/runtime/erp-shell.js:syncRenderedUrl",
+    "static/js/runtime/erp-shell.js:shouldKeepOnPop",
+    "static/js/runtime/erp-shell.js:applyFragmentToMain"
+   ]
+  },
+  "frontend/frame/shell/stylesheets.ts": {
+   "about": "화면 조각이 쓰는 CSS 를 미리 받는다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:STYLE_PRELOAD_TIMEOUT_MS",
+    "static/js/runtime/erp-shell.js:LINK_TAG_RE as LINK_TAG",
+    "static/js/runtime/erp-shell.js:extractStylesheetHrefs",
+    "static/js/runtime/erp-shell.js:headHasStylesheetHref",
+    "static/js/runtime/erp-shell.js:preloadStylesheetHref",
+    "static/js/runtime/erp-shell.js:preloadFragmentStylesheets",
+    "static/js/runtime/erp-shell.js:warmedStyleHrefs",
+    "static/js/runtime/erp-shell.js:warmFragmentStylesheets"
+   ]
+  }
+ }
+}
