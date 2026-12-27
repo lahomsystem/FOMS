@@ -1,0 +1,20 @@
+/* 태블릿 가로 화면이 새 모양을 갖추기 전에 옛 모양이 번쩍이지 않게 한다. */
+.wdc2-topbar,
+.wdc2-sheet,
+.wdc2-abar,
+.wdc2-panel,
+.wdc2-saved-overlay,
+.wdc2-saved-backdrop,
+.wdc2-sheetpicker,
+.wdc2-sheetpicker-backdrop {
+  display: none;
+}
+
+html.wdc-tablet-pending .wdcalculator-container {
+  visibility: hidden;
+  animation: wdc2-failopen 0s 3s forwards;
+}
+
+@keyframes wdc2-failopen {
+  to { visibility: visible; }
+}

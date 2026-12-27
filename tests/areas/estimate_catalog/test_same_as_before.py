@@ -164,6 +164,6 @@ def test_failed_save_is_told_and_not_recorded(wdcalculator_settings_env, login, 
 def test_each_part_of_the_page_uses_the_new_template(wdcalculator_settings_env, login, modes) -> None:
     modes["estimate_catalog"] = "all"
     page = login.get(PAGE[1]).get_data(as_text=True)
-    assert "dist/product-settings" in page and "js/wdcalculator/" not in page
+    assert "dist/estimate-catalog" in page and "js/wdcalculator/" not in page
     for name in ("initial-products", "initial-categories", "initial-notes-categories", "initial-spec-presets"):
         assert json.loads(page.split(f'id="{name}">')[1].split("</script>")[0]) is not None

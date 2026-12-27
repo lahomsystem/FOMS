@@ -1,0 +1,268 @@
+/* 태블릿 가로 화면의 아래 줄, 저장된 견적 창, 제품 고르기 창. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.wdc-tablet-v2 .wdc2-sheetpicker-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(24, 25, 28, 0.34);
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker-backdrop[hidden] {
+    display: none;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: min(720px, calc(96vw / var(--foms-ui-zoom, 1)));
+    max-height: 72vh;
+    z-index: 2001;
+    background: var(--wdc2-surface);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.16);
+    padding-bottom: 14px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker[hidden] {
+    display: none;
+  }
+
+  body.wdc-tablet-v2:has(.foms-tablet-rail) .wdc2-sheetpicker {
+    left: calc(50% + 36px);
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker__grip {
+    width: 44px;
+    height: 5px;
+    border-radius: 3px;
+    background: #DDDACF;
+    margin: 10px auto 4px;
+    flex: none;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker__hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 22px 12px;
+    border-bottom: 1px solid #F0EEE8;
+    flex: none;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker__title {
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker__close {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: var(--wdc2-subtle);
+    border: 1px solid var(--wdc2-line);
+    color: #54595F;
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    padding: 14px 22px 6px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker__opt {
+    min-height: 64px;
+    border: 1.5px solid var(--wdc2-line);
+    border-radius: 11px;
+    background: var(--wdc2-surface);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 0 15px;
+    gap: 2px;
+    text-align: left;
+    font-size: calc(14.5px * var(--foms-fs, 1));
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--wdc2-ink);
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker__optnm {
+    font-size: calc(14.5px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker__optmeta {
+    font-size: calc(11.5px * var(--foms-fs, 1));
+    color: var(--wdc2-muted);
+    font-weight: 600;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker__opt.is-selected {
+    border-color: var(--wdc2-accent);
+    background: var(--wdc2-accent-tint);
+    box-shadow: 0 0 0 3px rgba(15, 123, 82, 0.10);
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker__opt.is-selected .wdc2-sheetpicker__optmeta {
+    color: var(--wdc2-accent-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheetpicker--product .wdc2-sheetpicker__body {
+    display: block;
+  }
+
+  body.wdc-tablet-v2 .wdc2-psheet__tabs {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-psheet__tab {
+    flex: 1 1 0;
+    height: 42px;
+    border: 1.5px solid var(--wdc2-line);
+    border-radius: 10px;
+    background: var(--wdc2-surface);
+    font-size: calc(13.5px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-sub);
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-psheet__tab.is-active {
+    border-color: var(--wdc2-accent);
+    background: var(--wdc2-accent-tint);
+    color: var(--wdc2-accent-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-psheet__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-psheet__grid[hidden],
+  body.wdc-tablet-v2 .wdc2-psheet__direct[hidden] {
+    display: none;
+  }
+
+  body.wdc-tablet-v2 .wdc2-psheet__direct {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-psheet__in {
+    height: 48px;
+    border: 1.5px solid var(--wdc2-border-strong);
+    border-radius: 11px;
+    background: var(--wdc2-surface);
+    padding: 0 15px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--wdc2-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-psheet__addbtn {
+    height: 48px;
+    border: none;
+    border-radius: 11px;
+    background: var(--wdc2-accent);
+    color: #fff;
+    font-size: calc(14.5px * var(--foms-fs, 1));
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-saved-overlay {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--wdc2-overlay-w);
+    max-width: calc(82vw / var(--foms-ui-zoom, 1));
+    z-index: 1050;
+    background: var(--wdc2-surface);
+    border-left: 1px solid var(--wdc2-line);
+    box-shadow: -14px 0 44px rgba(0, 0, 0, 0.12);
+    transform: translateX(100%);
+    transition: transform 0.22s ease;
+  }
+
+  body.wdc-tablet-v2 .wdcalculator-shell.wdc2-saved-open .wdc2-saved-overlay {
+    transform: translateX(0);
+  }
+
+  body.wdc-tablet-v2 .wdc2-saved-overlay__hd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 18px 12px;
+    flex: none;
+  }
+
+  body.wdc-tablet-v2 .wdc2-saved-overlay__hd b {
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-saved-overlay__close {
+    margin-left: auto;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: var(--wdc2-subtle);
+    border: 1px solid var(--wdc2-line);
+    color: #54595F;
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-saved-overlay__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    padding: 0 14px 14px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-saved-overlay__body .saved-estimates-card {
+    flex: 1 1 auto;
+    height: 100%;
+    max-height: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  body.wdc-tablet-v2 .wdc2-saved-overlay__body .card-header {
+    border: 0;
+    padding-top: 0;
+  }
+
+  body.wdc-tablet-v2 .wdc2-saved-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1040;
+    background: rgba(24, 25, 28, 0.34);
+  }
+
+  body.wdc-tablet-v2 .wdc2-saved-backdrop[hidden] {
+    display: none;
+  }
+}

@@ -1,0 +1,192 @@
+/* 휴대폰의 견적 카드와 총 합계. */
+@media (max-width: 991.98px) {
+  body.wd-calc-mobile #estimatesListContainer .row {
+    margin: 0;
+    row-gap: var(--foms-space-3);
+  }
+
+  body.wd-calc-mobile #estimatesListContainer [class*="col-"] {
+    width: 100%;
+    max-width: 100%;
+    flex: 0 0 100%;
+    padding: 0;
+    margin-top: 0;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .w-100.d-none {
+    display: none;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] {
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-lg);
+    box-shadow: none;
+    height: auto;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] > .card-header {
+    background: var(--foms-surface-base);
+    border-bottom: 1px solid var(--foms-border-subtle);
+    padding: var(--foms-space-2) var(--foms-space-3);
+    gap: 4px;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] > .card-header strong {
+    font-size: var(--foms-font-size-sm);
+    white-space: nowrap;
+    color: var(--foms-text-tertiary);
+    font-weight: var(--foms-font-weight-semibold);
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] > .card-header .text-muted {
+    white-space: nowrap;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] > .card-header > .d-flex:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] > .card-header > div:last-child {
+    flex-shrink: 0;
+    display: flex;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .estimate-display-name {
+    font-size: var(--foms-font-size-sm);
+    max-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] > .card-header .btn {
+    min-height: 32px;
+    padding: 4px 8px;
+    border-radius: var(--foms-radius-sm);
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .edit-estimate-name-btn {
+    min-height: 0;
+    padding: 0 2px;
+    font-size: var(--foms-font-size-xs);
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] > .card-body {
+    padding: var(--foms-space-3);
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .estimate-card-item {
+    margin-bottom: var(--foms-space-2);
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .estimate-header-base,
+  body.wd-calc-mobile #estimatesListContainer .estimate-header-options {
+    font-size: var(--foms-font-size-sm);
+    color: var(--foms-text-secondary);
+    font-weight: var(--foms-font-weight-medium);
+    margin: 0;
+    display: inline;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .estimate-price {
+    font-size: var(--foms-font-size-base);
+    font-weight: var(--foms-font-weight-semibold);
+    color: var(--foms-text-primary);
+    font-variant-numeric: tabular-nums;
+    margin: 0 0 0 auto;
+    order: 2;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .estimate-detail-base,
+  body.wd-calc-mobile #estimatesListContainer .estimate-detail-options {
+    font-size: var(--foms-font-size-xs);
+    color: var(--foms-text-tertiary);
+    flex-basis: 100%;
+    order: 3;
+    margin: 0;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .wd-estimate-unit-meta {
+    font-size: var(--foms-font-size-xs);
+    color: var(--foms-text-tertiary);
+    flex-basis: 100%;
+    order: 4;
+    margin-top: 2px;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer hr {
+    margin: var(--foms-space-2) 0;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] .card-body > .mt-3 {
+    margin-top: var(--foms-space-2);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] .card-body > .mt-3 > small {
+    font-size: var(--foms-font-size-sm);
+    color: var(--foms-text-secondary);
+    margin: 0;
+  }
+
+  body.wd-calc-mobile #estimatesListContainer .estimate-total-price {
+    font-size: var(--foms-font-size-lg);
+    font-weight: var(--foms-font-weight-bold);
+    color: var(--foms-color-brand-700);
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+  }
+
+  body.wd-calc-mobile #totalEstimatesSummary .card {
+    border: 1px solid var(--foms-color-brand-500);
+    border-radius: var(--foms-radius-lg);
+    box-shadow: none;
+  }
+
+  body.wd-calc-mobile #totalEstimatesSummary > .card > .card-header {
+    background: var(--foms-color-brand-600);
+    padding: var(--foms-space-2) var(--foms-space-3);
+  }
+
+  body.wd-calc-mobile #totalEstimatesSummary > .card > .card-header h5 {
+    font-size: var(--foms-font-size-base);
+  }
+
+  body.wd-calc-mobile #totalEstimatesSummary > .card > .card-body {
+    padding: var(--foms-space-3);
+  }
+
+  body.wd-calc-mobile #totalEstimatesSummary .row > [class*="col-"] {
+    margin-bottom: var(--foms-space-2);
+  }
+
+  body.wd-calc-mobile #totalEstimatesSummary .final-summary-card {
+    border: none;
+    background: var(--foms-color-brand-50);
+  }
+
+  body.wd-calc-mobile #totalEstimatesSummary #totalAllFinalPrice {
+    font-size: var(--foms-font-size-xl);
+    font-weight: var(--foms-font-weight-bold);
+    color: var(--foms-color-brand-700);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  body.wd-calc-mobile #totalEstimatesSummary #totalAllBasePrice,
+  body.wd-calc-mobile #totalEstimatesSummary #totalAllAdditionalPrice,
+  body.wd-calc-mobile #totalEstimatesSummary #totalAllPrice {
+    font-variant-numeric: tabular-nums;
+  }
+}

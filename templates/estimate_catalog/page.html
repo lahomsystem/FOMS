@@ -4,7 +4,7 @@
 {% block title %}제품 설정 - 가구 견적 계산기{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ asset_url('dist/product-settings.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/estimate-catalog.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -67,5 +67,5 @@
 <script type="application/json" id="initial-notes-categories">{{ (notes_categories|default([]))|tojson }}</script>
 <script type="application/json" id="initial-spec-presets">{{ (spec_field_presets|default({}))|tojson }}</script>
 
-<script src="{{ asset_url('dist/product-settings.js') }}" defer></script>
+<script src="{{ asset_url('dist/estimate-catalog.js') }}" defer></script>
 {% endblock %}

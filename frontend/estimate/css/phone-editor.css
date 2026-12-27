@@ -1,0 +1,294 @@
+/* 휴대폰에서 한 줄로 쌓는 입력 편집기. */
+@media (max-width: 991.98px) {
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-area.wd-field-stack,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-details-area,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-area > .row {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-area > .mb-2,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-area > .row > [class*="col-"],
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-30cm-col,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-1cm-col,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-1m-col,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .card-body > .row > .base-width-col {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0 0 8px 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-name,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-pricing-type,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-price30,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-price1,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-price1m,
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-width-input,
+  body.wd-calc-mobile .base-component-row .base-additional-fee-name,
+  body.wd-calc-mobile .base-component-row .base-additional-fee-amount {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    height: auto;
+    font-size: calc(18px * var(--foms-fs, 1));
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+  }
+
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] .base-manual-price30,
+  body.wd-calc-mobile .base-component-row .base-additional-fee-amount {
+    font-size: calc(20px * var(--foms-fs, 1));
+    font-weight: var(--foms-font-weight-semibold);
+  }
+
+  body.wd-calc-mobile .base-component-row .base-additional-fee-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  body.wd-calc-mobile .base-component-row .base-additional-fee-item > [class*="col-"] {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  body.wd-calc-mobile .base-component-row .base-additional-fee-item .base-remove-fee-btn {
+    align-self: flex-end;
+    min-height: 44px;
+    width: 44px;
+  }
+
+  body.wd-calc-mobile .additional-option-item .row > .price-col {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    margin-bottom: 8px;
+  }
+
+  body.wd-calc-mobile .additional-option-item .row > .quantity-col {
+    flex: 0 0 38%;
+    width: 38%;
+    max-width: 38%;
+    min-width: 0;
+    margin-bottom: 8px;
+  }
+
+  body.wd-calc-mobile .wd-bc-mode-select-hidden,
+  body.wd-calc-mobile .base-component-row .base-mode-select.wd-bc-mode-select-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  body.wd-calc-mobile .wd-bc-toolbar .base-mode-select:not(.wd-bc-mode-select-hidden) {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  body.wd-calc-mobile .wd-bc-toolbar {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: var(--foms-space-3);
+  }
+
+  body.wd-calc-mobile .wd-bc-mode-seg {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    width: auto;
+    margin: 0;
+  }
+
+  body.wd-calc-mobile .wd-bc-mode-seg .base-mode-btn {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    font-size: calc(13px * var(--foms-fs, 1));
+    padding: 0 4px;
+  }
+
+  body.wd-calc-mobile .wd-bc-toolbar .base-remove-btn {
+    flex-shrink: 0;
+    width: 44px;
+    min-height: 44px;
+    margin-left: 4px;
+  }
+
+  body.wd-calc-mobile .base-mode-btn-hooks {
+    display: none;
+  }
+
+  body.wd-calc-mobile .base-component-row .base-mode-btn {
+    background: transparent;
+    color: var(--foms-text-secondary);
+    box-shadow: none;
+    border: none;
+    font-weight: var(--foms-font-weight-medium);
+  }
+
+  body.wd-calc-mobile .base-component-row .base-mode-btn.btn-info,
+  body.wd-calc-mobile .base-component-row .base-mode-btn.btn-warning,
+  body.wd-calc-mobile .base-component-row .base-mode-btn.btn-secondary {
+    background: var(--foms-surface-base);
+    box-shadow: var(--foms-shadow-sm);
+    font-weight: var(--foms-font-weight-semibold);
+  }
+
+  body.wd-calc-mobile .base-component-row .base-mode-btn.btn-info {
+    color: var(--foms-color-brand-700);
+  }
+
+  body.wd-calc-mobile .base-component-row .base-mode-btn.btn-warning {
+    color: var(--foms-color-warning-600);
+  }
+
+  body.wd-calc-mobile .base-component-row .base-mode-btn.btn-secondary {
+    color: var(--foms-text-primary);
+  }
+
+  body.wd-calc-mobile .wd-bc-orphan-col {
+    display: none;
+  }
+
+  .wd-bc-toolbar .base-remove-btn {
+    border: none;
+    background: transparent;
+    color: var(--foms-color-danger-500);
+    padding: 0;
+    border-radius: var(--foms-radius-md);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .wd-bc-toolbar .base-remove-btn:active {
+    background: rgba(220, 53, 69, 0.1);
+  }
+
+  body.wd-calc-mobile .final-summary-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    margin: 0;
+  }
+
+  body.wd-calc-mobile .final-summary-card > .card-body {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 8px;
+    flex-wrap: wrap;
+    padding: var(--foms-space-2) 0 0;
+    margin-top: var(--foms-space-2);
+    border-top: 2px solid var(--foms-border-default);
+  }
+
+  body.wd-calc-mobile .final-summary-card .card-title {
+    margin: 0;
+    order: 1;
+    align-self: center;
+    font-size: var(--foms-font-size-base);
+    font-weight: var(--foms-font-weight-bold);
+    color: var(--foms-text-primary);
+  }
+
+  body.wd-calc-mobile .final-summary-card .final-price-display {
+    margin: 0;
+    order: 2;
+    line-height: 1.1;
+    font-size: var(--foms-font-size-xl);
+    color: var(--foms-color-brand-700);
+  }
+
+  body.wd-calc-mobile .final-summary-card #couponInfo {
+    order: 3;
+    flex-basis: 100%;
+    text-align: right;
+    margin: 2px 0 0;
+  }
+
+  .wd-bc-summary.wd-bc-empty .wd-bc-name {
+    color: var(--foms-text-tertiary);
+    font-weight: var(--foms-font-weight-medium);
+  }
+
+  .wd-bc-summary.wd-bc-empty .wd-bc-spec {
+    display: none;
+  }
+
+  .wd-bc-summary.wd-bc-empty .wd-bc-price {
+    display: none;
+  }
+
+  .wd-bc-summary.wd-bc-empty .wd-bc-idx {
+    background: var(--foms-text-tertiary);
+  }
+
+  .wd-sec-badge {
+    margin-left: 8px;
+    font-size: var(--foms-font-size-xs);
+    font-weight: var(--foms-font-weight-medium);
+    color: var(--foms-text-secondary);
+    background: var(--foms-color-neutral-100);
+    border-radius: var(--foms-radius-full);
+    padding: 1px 9px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .wd-sec-badge:empty {
+    display: none;
+  }
+
+  body.wd-calc-mobile .border-left-success .card-body > .mb-3 > hr,
+  body.wd-calc-mobile .border-left-success .card-body > .mb-3 > .d-flex:has(#totalPrice) {
+    display: none;
+  }
+}
+
+@media (min-width: 992px) {
+  .wd-mhead,
+  .wd-msheet,
+  .wd-msheet-backdrop,
+  .wd-selsheet,
+  .wd-selsheet-backdrop,
+  .wd-sec-badge {
+    display: none;
+  }
+
+  .wd-bc-summary,
+  .wd-bc-chip,
+  .wd-bc-sub,
+  .wd-seg {
+    display: none;
+  }
+
+  .wd-seg-src {
+    display: inline-flex;
+  }
+}

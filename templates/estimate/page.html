@@ -4,7 +4,7 @@
 {% block title %}가구 견적 계산기{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ asset_url('dist/calculator.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/estimate.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -62,5 +62,5 @@
 <div id="wdcalculator-config" class="d-none"
      data-categories="{{ (categories|default([]))|tojson|forceescape }}"
      data-notes-categories="{{ (notes_categories|default([]))|tojson|forceescape }}"></div>
-<script src="{{ asset_url('dist/calculator.js') }}" defer></script>
+<script src="{{ asset_url('dist/estimate.js') }}" defer></script>
 {% endblock %}

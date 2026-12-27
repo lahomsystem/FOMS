@@ -1,0 +1,145 @@
+/* 입력 카드의 머리 색, 추가 옵션 줄, 금액 글자. */
+.header-info {
+  background: linear-gradient(135deg, #0dcaf0 0%, #0aa2c0 100%);
+  color: white;
+}
+
+.header-warning {
+  background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+  color: #212529;
+}
+
+.border-left-info {
+  border-left: 4px solid #0dcaf0;
+}
+
+.border-left-warning {
+  border-left: 4px solid #ffc107;
+}
+
+.estimate-card {
+  background-color: rgba(13, 202, 240, 0.03);
+  border-left: 3px solid #0dcaf0;
+}
+
+.additional-option-item {
+  background-color: #f8f9fa;
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #dee2e6;
+}
+
+.additional-option-item select.form-select-sm,
+.additional-option-item input.form-control-sm,
+.additional-option-item button.btn-sm {
+  height: 38px;
+  min-height: 38px;
+  max-height: 38px;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  vertical-align: middle;
+}
+
+.additional-option-item [data-toggle-direct-input] {
+  margin: 0;
+}
+
+.additional-option-item .remove-option-btn {
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.additional-option-item .row {
+  align-items: center;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.additional-option-item .d-flex.gap-2 {
+  align-items: center;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.additional-option-item .option-name-input {
+  height: 38px;
+  min-height: 38px;
+  max-height: 38px;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.additional-option-item .form-label.small {
+  height: 20px;
+  line-height: 20px;
+  margin-bottom: 0.25rem;
+  display: block;
+}
+
+.additional-option-item .price-col {
+  flex: 0 0 20%;
+  max-width: 20%;
+}
+
+.additional-option-item .quantity-col {
+  flex: 0 0 13%;
+  max-width: 13%;
+}
+
+.price-display {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #198754;
+}
+
+.final-price-display {
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: #0d6efd;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+}
+
+.coupon-discount {
+  color: #dc3545;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.final-summary-card h6 {
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.final-summary-card .final-price-display {
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: #0d6efd;
+}
+
+.final-summary-card small {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+#finalPrice,
+#totalAllFinalPrice {
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: #0d6efd;
+}
+
+#couponInfo,
+#totalAllCouponInfo {
+  font-size: 0.95rem;
+}

@@ -1,0 +1,266 @@
+/* 휴대폰 화면의 틀, 머리줄, 저장된 견적 서랍. */
+@media (max-width: 991.98px) {
+  body.wd-calc-mobile .layout-header,
+  body.wd-calc-mobile .layout-global-nav {
+    display: none;
+  }
+
+  body.wd-calc-mobile {
+    background: var(--foms-surface-overlay, #f5f6f7);
+    padding-top: 56px;
+    padding-bottom: 84px;
+  }
+
+  .wd-mhead {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    z-index: 1040;
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    align-items: center;
+    padding: 0 var(--foms-space-2);
+    background: var(--foms-surface-base);
+    border-bottom: 1px solid var(--foms-border-subtle);
+  }
+
+  .wd-mhead__title {
+    text-align: center;
+    font-size: var(--foms-font-size-lg);
+    font-weight: var(--foms-font-weight-semibold);
+  }
+
+  .wd-mhead__actions {
+    display: flex;
+  }
+
+  .wd-mhead__btn {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    border-radius: var(--foms-radius-md);
+    color: var(--foms-text-primary);
+    font-size: calc(18px * var(--foms-fs, 1));
+    text-decoration: none;
+    position: relative;
+  }
+
+  .wd-mhead__btn:active {
+    background: var(--foms-interactive-secondary);
+  }
+
+  .wd-mhead__dot:empty {
+    display: none;
+  }
+
+  body.wd-calc-mobile .wdcalculator-container {
+    padding: var(--foms-space-3);
+  }
+
+  body.wd-calc-mobile .wdcalculator-shell {
+    display: block;
+    margin: 0;
+  }
+
+  body.wd-calc-mobile .wdcalculator-main-column {
+    width: 100%;
+    max-width: 100%;
+    flex: 0 0 100%;
+    padding: 0;
+  }
+
+  body.wd-calc-mobile .wdcalculator-main-scroll {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  body.wd-calc-mobile .wdcalculator-main-column .row {
+    margin: 0;
+  }
+
+  body.wd-calc-mobile .wdcalculator-main-column .row > [class*="col-"] {
+    width: 100%;
+    max-width: 100%;
+    flex: 0 0 100%;
+    padding: 0;
+    margin-bottom: var(--foms-space-3);
+  }
+
+  body.wd-calc-mobile .wdcalculator-main-scroll > .d-flex.justify-content-between.align-items-center {
+    display: none;
+  }
+
+  body.wd-calc-mobile .card {
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-lg);
+    box-shadow: none;
+    border-left-width: 1px;
+    margin-bottom: var(--foms-space-3);
+  }
+
+  body.wd-calc-mobile .card-header {
+    background: var(--foms-surface-base);
+    color: var(--foms-text-primary);
+    border-bottom: 1px solid var(--foms-border-subtle);
+    padding: var(--foms-space-3);
+  }
+
+  body.wd-calc-mobile .card-header h5,
+  body.wd-calc-mobile .card-header h6 {
+    font-size: var(--foms-font-size-base);
+    font-weight: var(--foms-font-weight-semibold);
+  }
+
+  body.wd-calc-mobile .card-body {
+    padding: var(--foms-space-3);
+  }
+
+  body.wd-calc-mobile .form-control,
+  body.wd-calc-mobile .form-select {
+    min-height: 44px;
+    font-size: max(16px, var(--foms-font-size-base));
+    border-radius: var(--foms-radius-md);
+    border-color: var(--foms-border-default);
+  }
+
+  body.wd-calc-mobile .form-control-sm,
+  body.wd-calc-mobile .form-select-sm {
+    min-height: 40px;
+  }
+
+  body.wd-calc-mobile .form-label {
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-medium);
+    color: var(--foms-text-secondary);
+    margin-bottom: 4px;
+  }
+
+  body.wd-calc-mobile .btn {
+    min-height: 40px;
+    border-radius: var(--foms-radius-md);
+    font-weight: var(--foms-font-weight-semibold);
+  }
+
+  body.wd-calc-mobile .btn-success.w-100,
+  body.wd-calc-mobile .btn-primary.w-100,
+  body.wd-calc-mobile .btn-info.w-100 {
+    min-height: 46px;
+  }
+
+  body.wd-calc-mobile .base-component-row {
+    border: 1px solid var(--foms-border-default);
+    border-radius: var(--foms-radius-md);
+    background: var(--foms-surface-base);
+    margin-bottom: var(--foms-space-2);
+  }
+
+  body.wd-calc-mobile .base-component-row[data-mode="manual"] {
+    border-color: var(--foms-color-warning-500);
+  }
+
+  body.wd-calc-mobile .base-component-row .btn-group {
+    width: 100%;
+  }
+
+  body.wd-calc-mobile .base-component-row .btn-group .btn {
+    flex: 1;
+    min-height: 40px;
+  }
+
+  body.wd-calc-mobile .base-component-row .row > [class*="col-"] {
+    margin-bottom: 8px;
+  }
+
+  body.wd-calc-mobile .additional-option-item,
+  body.wd-calc-mobile .note-item {
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-md);
+    padding: var(--foms-space-2) var(--foms-space-3);
+    margin-bottom: 8px;
+  }
+
+  body.wd-calc-mobile .saved-estimates-sidebar {
+    margin: 0;
+  }
+
+  .wd-msheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 17, 21, 0.45);
+    z-index: 1050;
+  }
+
+  .wd-msheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 82%;
+    z-index: 1051;
+    background: var(--foms-surface-base);
+    border-radius: 20px 20px 0 0;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--foms-shadow-xl);
+  }
+
+  .wd-msheet[hidden],
+  .wd-msheet-backdrop[hidden] {
+    display: none;
+  }
+
+  .wd-msheet__grip {
+    width: 40px;
+    height: 4px;
+    background: var(--foms-border-default);
+    border-radius: var(--foms-radius-full);
+    margin: 10px auto 6px;
+  }
+
+  .wd-msheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--foms-space-4) var(--foms-space-2);
+  }
+
+  .wd-msheet__title {
+    font-size: var(--foms-font-size-lg);
+    font-weight: var(--foms-font-weight-bold);
+  }
+
+  .wd-msheet__body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 var(--foms-space-3) var(--foms-space-4);
+  }
+
+  .wd-msheet__body .saved-estimates-card {
+    max-height: none;
+    height: auto;
+    box-shadow: none;
+    border: none;
+  }
+
+  .wd-msheet__body .saved-estimates-card .card-header {
+    display: none;
+  }
+
+  .wd-msheet__body .saved-estimates-list .saved-estimate-item--hidden-mobile {
+    display: block;
+  }
+
+  .wd-msheet__body #savedEstimatesMoreWrap,
+  .wd-msheet__body #savedEstimatesCollapseBar {
+    display: none;
+  }
+}
