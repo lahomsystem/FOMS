@@ -13,7 +13,7 @@ OPTIONS = Shot("options", "옵션 더하기 창", (click("#addOptionBtn"),))
 
 PROFILE = AreaProfile(
     page="/wdcalculator",
-    root="#main-content, .wd-mhead, .wd-master, .wd-msheet, .wd-fab, .wdc2-sheetpicker",
+    root=".wdcalculator-container, .wd-mhead, .wd-master, .wd-msheet, .wd-fab, .wdc2-sheetpicker",
     windows=".modal.show, .wd-cat-panel.is-open, .wd-madd-panel.is-open, .wd-name-modal, .wd-selsheet:not([hidden])",
     fixture="estimate",
     tests="estimate.txt",

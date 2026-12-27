@@ -6,7 +6,7 @@ from tools.qa.page_steps import click
 
 PROFILE = AreaProfile(
     page="/wdcalculator/product-settings",
-    root="#main-content, .wdps-head, .wdps-shell, .wdps-sheet",
+    root=".container-fluid:has(#missingProductsCard), .wdps-head, .wdps-shell, .wdps-sheet",
     fixture="estimate",
     tests="estimate_catalog.txt",
     api=(
