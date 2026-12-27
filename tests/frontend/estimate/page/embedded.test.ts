@@ -50,18 +50,19 @@ it('목록을 여닫는 단추 · 닫기 · 어두운 바탕 · Esc 가 옛것�
   expect(loads.fresh).toBe(4);
 });
 
-it('견적을 고르면 0.12초 뒤에 목록이 닫힌다', async () => {
+it('목록에서 견적을 불러와도 목록은 열린 채로 있다', async () => {
   const [old, fresh] = await both(true);
   vi.useFakeTimers();
   for (const page of [old, fresh]) {
     page.document.querySelector('#savedEstimatesList')!.innerHTML = '<button class="load-estimate-btn"><i class="pick"></i></button>';
+    // 불러오기 단추는 누른 일을 위로 올려 보내지 않는다.
+    page.document.querySelector('.load-estimate-btn')!.addEventListener('click', (event) => event.stopPropagation());
     click(page, '#wdEmbeddedSavedToggle');
     click(page, '.pick');
   }
-  vi.advanceTimersByTime(119);
+  vi.advanceTimersByTime(1000);
   expect(look(fresh)[0]).toContain('is-saved-estimates-open');
-  vi.advanceTimersByTime(1);
-  expect(look(fresh)[0]).not.toContain('is-saved-estimates-open');
+  expect(look(fresh)).toEqual(look(old));
 });
 
 it('따로 연 계산기에서는 아무것도 하지 않는다', async () => {

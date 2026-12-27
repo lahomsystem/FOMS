@@ -57,6 +57,8 @@ export interface EstimateItem {
   /** 아주 오래된 견적이 쓰던 칸 이름. */
   product_id?: Id | null;
   productName?: string;
+  /** 아주 오래된 견적은 제품을 통째로 담았다. */
+  product?: { name?: string } | null;
   displayName?: string;
   widthMm?: Amount;
   basePrice?: Amount;
@@ -82,5 +84,7 @@ export interface EstimateData {
 
 export interface SavedEstimate {
   id?: Id;
+  customer_name?: string | null;
+  created_at?: string | null;
   estimate_data?: EstimateData | null;
 }

@@ -2,8 +2,6 @@
 import { loadSidebarEstimates } from '../saved/sidebar';
 
 const OPEN = 'is-saved-estimates-open';
-/** 고른 견적이 입력 칸에 옮겨지는 것이 보인 뒤에 목록을 닫는다. */
-const CLOSE_AFTER_PICK_MS = 120;
 
 export function startEmbedded(): void {
   const root = document.querySelector<HTMLElement>('.wdcalculator-container--embedded');
@@ -24,9 +22,6 @@ export function startEmbedded(): void {
   toggle?.addEventListener('click', () => setOpen(!root.classList.contains(OPEN)));
   document.getElementById('wdEmbeddedSavedClose')?.addEventListener('click', close);
   backdrop?.addEventListener('click', close);
-  root.addEventListener('click', (event) => {
-    if ((event.target as Element | null)?.closest('.load-estimate-btn')) setTimeout(close, CLOSE_AFTER_PICK_MS);
-  });
   // 초점이 어디에 있든 닫혀야 해서 문서에 단다. 계산기는 늘 문서째 새로 열려 겹쳐 쌓이지 않는다.
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && root.classList.contains(OPEN)) close();
