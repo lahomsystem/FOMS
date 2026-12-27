@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -20,6 +22,16 @@ folder, side = pathlib.Path(sys.argv[1]), sys.argv[2]
 (folder / "plan.json").write_text(json.dumps({"visits": [["관리자", "/a"], ["관리자", "/b"]]}), encoding="utf-8")
 (folder / f"{side}_0.json").write_text(json.dumps({"code": 200, "body": "", "to": "", "wrote": False}), encoding="utf-8")
 time.sleep(600)
+"""
+DOORS = """
+import socket
+from tools.cron import compare_areas_child as child
+child.lock_the_doors()
+for name in ("db.invalid", "elsewhere.invalid"):
+    try:
+        socket.getaddrinfo(name, 5432)
+    except socket.gaierror:
+        print(name, sum(child._stopped.values()))
 """
 
 
@@ -124,6 +136,26 @@ def test_a_broken_child_fails_the_step(capsys, child) -> None:
     child("import pathlib, sys\npathlib.Path(sys.argv[1], 'old.error').write_text('KeyError x.py:3')\nraise SystemExit(1)")
     assert compare_areas.main() == 1
     assert "미리 견주기 completion: 견주지 못함 (KeyError x.py:3)\n" in capsys.readouterr().out
+
+
+def test_only_the_database_name_can_be_looked_up() -> None:
+    """서버의 DB 는 다른 컴퓨터에 있다. 그 이름까지 막으면 앱이 뜨지 못한다."""
+    env = {name: value for name, value in os.environ.items() if not name.startswith("PG")}
+    env["DATABASE_URL"] = "postgresql://reader@db.invalid:5432/orders"
+    said = subprocess.run([sys.executable, "-c", DOORS], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60, check=True)
+    assert said.stdout == "db.invalid 0\nelsewhere.invalid 1\n"
+
+
+def test_a_failure_is_traced_back_to_its_first_cause() -> None:
+    try:
+        try:
+            int("홍길동")
+        except ValueError as cause:
+            raise LookupError("손님 이름") from cause
+    except LookupError as error:
+        told = compare_areas_child.reasons(error)
+    assert re.fullmatch(r"LookupError test_night_compare\.py:\d+ <- ValueError test_night_compare\.py:\d+", told)
+    assert compare_areas_child.reasons(KeyError("손님 이름")) == "KeyError"
 
 
 def test_stops_opening_when_time_is_up(tmp_path, monkeypatch) -> None:
