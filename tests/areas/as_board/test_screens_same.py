@@ -11,11 +11,12 @@ from functools import partial
 
 import pytest
 from bs4 import BeautifulSoup, Comment
-from flask import render_template, template_rendered, url_for
+from flask import render_template, render_template_string, template_rendered, url_for
 
 from db import db_session
 from foms.areas.as_board.routes.page import brand_marks
 from foms.api.cs import as_orders
+from foms.services.orders import as_log
 from models import Order, OrderAttachment
 from tests.support.session_login import login_admin_user
 
@@ -227,3 +228,19 @@ def test_saved_pieces_same(app, both, kind):
     assert both and any(old for _name, old, _new in both)
     for _name, old, new in both:
         assert new == old
+
+
+@pytest.mark.parametrize("show_more, words", [("true", "이전 기록 더보기 (2)"), ("false", "이전 기록 2건은")])
+def test_long_history_same(app, show_more, words):
+    """기록이 많아 줄여 그린 목록. 나머지를 부르는 단추와, 단추 대신 내는 안내 글이 옛것과 같다."""
+    view = as_log.build_as_timeline_view(
+        {"shipment": {"as_log": [_entry(str(number), "memo") for number in range(5)]}}, recent_limit=3)
+    assert view["has_more"] is True
+    with app.test_request_context():
+        old, new = (
+            render_template_string(
+                f"{{% from '{name}' import render_as_timeline %}}"
+                f"{{{{ render_as_timeline(7, view, true, show_more={show_more}) }}}}", view=view)
+            for name in (f"{PARTS}/as_card_macros.html", "as_visits/macros_history.html"))
+    assert words in old
+    assert _shape(new) == _shape(old)

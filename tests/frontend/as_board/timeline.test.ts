@@ -37,6 +37,12 @@ describe('기록 펼치기', () => {
     expect(log).toHaveLength(1);
   });
 
+  it('칸 안의 다른 단추를 누르면 펼치지 않는다', async () => {
+    const other = listed().replace('<a href="#as-link">링크</a>', '<button type="button" class="other">다른 일</button>');
+    const { log } = await expectSame({ html: other }, ({ press }) => press('.as-tl-cell .other'));
+    expect(log).toHaveLength(1);
+  });
+
   it.each([['오류', page(500)], ['끊김', cut]])('%s이면 못 불러왔다고 적는다', async (_name, answer) => {
     const { screens } = await expectSame({ html: listed(), answers: { [OPEN]: answer } }, ({ press }) => press('.as-tl-cell'));
     expect(screens[0]).toContain('타임라인을 불러오지 못했습니다.');
