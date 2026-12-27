@@ -21,7 +21,6 @@ _ROUTES = "foms.areas.as_visits.routes"
 
 #: 밑줄만 떼면 그 파일의 다른 이름과 겹쳐서 따로 지은 이름.
 _NEW_NAMES = {
-    "_as_billing_state_text": "billing_state_answer",
     "_idempotency_key": "read_idempotency_key",
     "_request_hash": "hash_request",
     "_scope_hash": "hash_scope",

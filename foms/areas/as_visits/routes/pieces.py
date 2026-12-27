@@ -5,7 +5,6 @@ from flask import render_template
 from foms.areas.as_visits.service.billing_text import (
     apply_timeline_cell_text,
     as_billing_badge_kind,
-    as_billing_state_text,
 )
 from foms.areas.as_visits.service.log_view import build_as_timeline_view, decorate_entry
 
@@ -16,12 +15,6 @@ def render_as_billing_badge(billing: dict) -> str:
     return render_template(
         "as_visits/billing_badge.html", kind=as_billing_badge_kind(billing)
     ).strip()
-
-
-def billing_state_answer(billing: dict) -> str:
-    """타임라인 헤더의 현재 판정 표기(서버 렌더와 같은 SSOT를 응답으로 되돌려준다)."""
-
-    return as_billing_state_text(billing)
 
 
 def render_as_log_entry(entry: dict) -> str:

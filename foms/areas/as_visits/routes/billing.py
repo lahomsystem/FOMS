@@ -6,9 +6,10 @@ from flask import jsonify, request, session
 
 from foms.areas.as_visits.routes.answers import load_active_order
 from foms.areas.as_visits.routes.log_save import refuse, save_document
-from foms.areas.as_visits.routes.pieces import billing_state_answer, render_as_billing_badge, render_as_log_entry
+from foms.areas.as_visits.routes.pieces import render_as_billing_badge, render_as_log_entry
 from foms.areas.as_visits.schemas.policies import POLICY_AS_BILLING
 from foms.areas.as_visits.service.billing import apply_billing_decision, read_billing_decision
+from foms.areas.as_visits.service.billing_text import as_billing_state_text
 from foms.areas.as_visits.service.save import audit_as, invalidate_shipment_asrec_caches
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
@@ -53,5 +54,5 @@ def api_as_billing(order_id: int):
         "billing": billing,
         "html": entry_html,          # 타임라인 낙관적 삽입용(없으면 빈 문자열)
         "badge_html": render_as_billing_badge(billing),  # 상태 셀 배지 교체용
-        "state_text": billing_state_answer(billing),    # 헤더 현재 판정 표기
+        "state_text": as_billing_state_text(billing),   # 헤더 현재 판정 표기
     })

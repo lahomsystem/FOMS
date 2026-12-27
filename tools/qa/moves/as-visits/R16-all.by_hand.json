@@ -71,6 +71,10 @@
     "why": "그리는 템플릿이 새 구역의 것으로 바뀌었다. 그린 글은 전과 같다.",
     "test": "tests/areas/as_board/test_screens_same.py::test_saved_pieces_same"
   },
+  "_as_billing_state_text": {
+    "why": "service/billing_text.py 의 as_billing_state_text 를 부르기만 하던 함수라, 부르는 쪽이 그것을 바로 부른다.",
+    "test": "tests/areas/as_visits/test_billing_fault_same.py::test_billing"
+  },
   "_render_as_log_entry": {
     "why": "그리는 템플릿이 새 구역의 것으로 바뀌었다. 그린 글은 전과 같다.",
     "test": "tests/areas/as_board/test_screens_same.py::test_saved_pieces_same"
@@ -180,7 +184,7 @@
     "test": "tests/areas/as_visits/test_log_same.py::test_hiding_every_reception_empties_the_symptom"
   },
   "_apply_sales_delivery": {
-    "why": "갈래가 많아 배정 · 바꿔 배정 · 확인 · 배달 · 담당 · 택배를 액션별 함수로 나누고 표로 고른다. service/sales_delivery.py 로 옮겼다.",
+    "why": "갈래가 많아 배정 · 바꿔 배정 · 확인 · 배달 · 담당 · 택배를 액션별 함수로 나누고 표로 고른다. service/sales_delivery.py 로 옮겼다. 돌려주던 값은 쓰는 곳이 없어 없앴다.",
     "test": "tests/areas/as_visits/test_sales_delivery_same.py::test_change_itself"
   },
   "api_as_sales_delivery": {

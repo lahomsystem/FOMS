@@ -519,7 +519,7 @@
       "about": "저장 뒤 화면에 끼울 조각(비용 표시 · 기록 한 줄 · 기록 칸)을 그린다.",
       "from": [
         "foms/api/cs/as_orders.py:_render_as_billing_badge as render_as_billing_badge",
-        "foms/api/cs/as_orders.py:_as_billing_state_text as billing_state_answer",
+        "foms/api/cs/as_orders.py:_as_billing_state_text",
         "foms/api/cs/as_orders.py:_render_as_log_entry as render_as_log_entry",
         "foms/api/cs/as_orders.py:_render_as_timeline_cell as render_as_timeline_cell"
       ]

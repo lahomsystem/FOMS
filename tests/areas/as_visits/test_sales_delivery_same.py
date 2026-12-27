@@ -173,11 +173,12 @@ def test_change_itself(monkeypatch, shipment, action, filled):
     results = []
     for change in (as_orders._apply_sales_delivery, service.apply_sales_delivery):
         document = {"shipment": copy.deepcopy(shipment)}
+        refused = None
         try:
-            answer = change(document, action=action, **values)
+            change(document, action=action, **values)
         except ValueError as err:
-            answer = str(err)
-        results.append((answer, document))
+            refused = str(err)
+        results.append((refused, document))
     assert results[0] == results[1]
 
 

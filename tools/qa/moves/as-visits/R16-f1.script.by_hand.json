@@ -1,11 +1,11 @@
 {
   "static/js/cs/as-dashboard.js:toast": {
-    "why": "스크립트가 실릴 때 만들던 알림 창을 처음 쓸 때 만든다. 띠는 화면을 켤 때 것을 붙들어, 떠난 화면의 저장이 새 화면에 글을 적지 않는 것은 옛 화면과 같다.",
-    "test": "tests/frontend/as_board/swap.test.ts::탭을 바꾼 뒤 끝난 저장은 새 탭의 알림 띠에 글을 적지 않는다"
+    "why": "화면을 켤 때 알림 띠를 띄우는 도구를 만들고 셸이 떠날 때 버리는 것은 옛것과 같다. 옛것은 문서를 다 읽은 뒤에 켜지지만 새것은 부트스트랩보다 먼저 켜질 수 있어, 그때만 문서를 다 읽은 뒤에 만든다.",
+    "test": "tests/frontend/as_board/start.test.ts::부트스트랩이 이 스크립트보다 늦게 실려도 문서를 다 읽으면 쓸 수 있다"
   },
   "static/js/cs/as-dashboard.js:showFeedback": {
-    "why": "스크립트가 실릴 때 만들던 알림 창을 처음 쓸 때 만든다. 띠는 화면을 켤 때 것을 붙들어, 떠난 화면의 저장이 새 화면에 글을 적지 않는 것은 옛 화면과 같다.",
-    "test": "tests/frontend/as_board/swap.test.ts::탭을 바꾼 뒤 끝난 저장은 새 탭의 알림 띠에 글을 적지 않는다"
+    "why": "띠나 글 자리가 없는 화면에서는 멈추지 않고 넘어간다. 띠가 있으면 글과 색, 떠 있는 시간, 떠난 화면의 저장이 띄우다 멈추는 것까지 옛것과 같다.",
+    "test": "tests/frontend/as_board/swap.test.ts::%s: 옮겨 간 화면에 그대로 있다"
   },
   "static/js/cs/as-dashboard.js:currentAsTab": {
     "why": "화면 설정을 읽는 곳을 settings() 하나로 모았다. 읽는 값과 비었을 때의 값은 같다.",
@@ -60,7 +60,7 @@
     "test": "tests/frontend/as_board/lists.test.ts::찾는 말이 있으면 받은 글에서 칠한다"
   },
   "static/js/cs/as-dashboard.js:normalizeAsConstructionWorkers": {
-    "why": "이 화면은 이름을 글로만 다루므로 묶음 꼴을 풀던 갈래를 뺐다. 다듬는 법과 견주는 법은 같다.",
+    "why": "이름이 묶음 꼴로 올 때 읽는 줄을 나눠 적고 꼴을 밝혔다. 읽는 차례와 다듬는 법은 같다.",
     "test": "tests/frontend/as_board/installers.test.ts::그대로 두고 나가면 보내지 않는다"
   },
   "static/js/cs/as-dashboard.js:constructionWorkersEqual": {
@@ -260,11 +260,11 @@
     "test": "tests/frontend/as_board/round-chart.test.ts::저장이 끝나기 전에 돌아오면 돌아온 차트가 새것으로 바뀐다"
   },
   "static/js/cs/as-dashboard.js:@1453": {
-    "why": "보내는 일을 함께 쓰는 postJson 으로 모았다. 묻는 글과 보내는 값은 같다.",
+    "why": "보내고 답을 읽어 화면에 옮기는 부분을 saveVerdict 로, 누르는 동안 단추를 막는 부분을 whileBusy 로 뗐다. 묻는 글과 보내는 값은 같다.",
     "test": "tests/frontend/as_board/round-chart.test.ts::저장하는 동안에는 다시 눌러도 묻지 않는다"
   },
   "static/js/cs/as-dashboard.js:@1682": {
-    "why": "보내는 일을 함께 쓰는 postJson 으로 모았다. 뒤집는 값과 알리는 글은 같다.",
+    "why": "보내고 답을 읽어 화면에 옮기는 부분을 saveFault 로, 누르는 동안 단추를 막는 부분을 whileBusy 로 뗐다. 뒤집는 값과 알리는 글은 같다.",
     "test": "tests/frontend/as_board/round-chart.test.ts::을 뒤집어 저장한다"
   },
   "static/js/cs/as-dashboard.js:@1482": {
@@ -520,23 +520,23 @@
     "test": "tests/frontend/as_board/sales-delivery.test.ts::줄 안의 단추"
   },
   "static/js/cs/as-dashboard.js:toastEl": {
-    "why": "실릴 때 붙들던 알림 요소를 띄울 때 찾는다. 찾는 요소는 같다.",
-    "test": "tests/frontend/as_board/photo-window.test.ts::보여 주는 창이 없으면 알린다"
+    "why": "이름을 box 로 바꾸고 스크립트가 실릴 때 한 번 찾는다. 화면을 갈아 끼우면 다시 찾는 것은 옛것과 같다.",
+    "test": "tests/frontend/as_board/swap.test.ts::탭을 바꾼 뒤 끝난 저장은 새 탭의 알림 띠에 글을 적지 않는다"
   },
   "static/js/cs/as-dashboard.js:toastMsg": {
-    "why": "실릴 때 붙들던 알림 요소를 띄울 때 찾는다. 찾는 요소는 같다.",
-    "test": "tests/frontend/as_board/photo-window.test.ts::보여 주는 창이 없으면 알린다"
+    "why": "이름을 text 로 바꾸고 스크립트가 실릴 때 한 번 찾는다. 화면을 갈아 끼우면 다시 찾는 것은 옛것과 같다.",
+    "test": "tests/frontend/as_board/swap.test.ts::탭을 바꾼 뒤 끝난 저장은 새 탭의 알림 띠에 글을 적지 않는다"
   },
   "static/js/cs/as-dashboard.js:_asCfgEl": {
     "why": "화면 설정 요소를 읽는 일을 함수로 만들었다. 읽는 요소는 같다.",
     "test": "tests/frontend/as_board/marks.test.ts::일 때"
   },
   "static/js/cs/as-dashboard.js:addAsDashboardListener": {
-    "why": "듣기를 떼는 신호 대신 떼는 함수를 모아 화면이 바뀔 때 뗀다. 떼는 때는 같다.",
+    "why": "떼는 신호 대신 떼는 함수를 stops 에 모은다. 옛것은 AS 화면을 다시 열 때 떼고 새것은 떠날 때 뗀다. 이 듣기가 찾는 단추와 칸은 AS 화면에만 있어, 그 사이 다른 화면에서 하는 일은 없다.",
     "test": "tests/frontend/as_board/swap.test.ts::탭을 바꾼 뒤 끝난 저장은 새 탭의 알림 띠에 글을 적지 않는다"
   },
   "static/js/cs/as-dashboard.js:escapeAsConstructionWorkerHtml": {
-    "why": "HTML 을 만들 때 공용 html 이 글자를 바꿔 주므로 따로 두지 않는다.",
+    "why": "이름 줄의 값과 속성을 글자로 이어 붙이지 않고 요소에 바로 넣어, 바꿔 줄 글자가 없다.",
     "test": "tests/frontend/as_board/installers.test.ts::저장된 이름을 불러와 고른다"
   },
   "static/js/cs/as-dashboard.js:esc": {
