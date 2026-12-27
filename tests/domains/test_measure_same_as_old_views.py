@@ -55,7 +55,7 @@ TEMPLATES = {
     "measure/fragment.html": "measurement/partials/dashboard_fragment.html",
 }
 #: 부를 때마다 달라지는 머리글.
-CHANGING = ("x-request-id", "x-foms-req-diag", "server-timing", "set-cookie")
+CHANGING = ("date", "x-request-id", "x-foms-req-diag", "server-timing", "set-cookie")
 
 
 @pytest.fixture(autouse=True)

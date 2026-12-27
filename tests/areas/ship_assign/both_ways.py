@@ -26,7 +26,7 @@ from models import Base
 from tests.conftest import _reset_database_to_fresh, _reset_db_derived_process_caches
 
 #: 요청마다 다를 수밖에 없는 머리글(걸린 시간과 요청 번호).
-_PER_REQUEST = {"Server-Timing", "X-FOMS-REQ-DIAG", "X-Request-ID"}
+_PER_REQUEST = {"Date", "Server-Timing", "X-FOMS-REQ-DIAG", "X-Request-ID"}
 NOW = datetime(2026, 12, 16, 5, 0, 0)
 
 Trace = list[Any]

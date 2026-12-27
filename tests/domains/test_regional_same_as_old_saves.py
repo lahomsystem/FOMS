@@ -96,7 +96,7 @@ def _left_behind(order_id: int) -> dict:
 
 
 #: 부를 때마다 달라지는 머리글(시간 · 요청 번호 · 영수증 번호).
-_CHANGING = ("x-request-id", "x-foms-req-diag", "server-timing")
+_CHANGING = ("date", "x-request-id", "x-foms-req-diag", "server-timing")
 
 
 def _answer(response, order_id: int) -> tuple:

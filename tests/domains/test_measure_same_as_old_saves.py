@@ -53,7 +53,7 @@ _NUMBERS = itertools.count(700001)
 #: 견줄 때는 주문 번호를 모두 이것으로 바꾼다.
 SAME = "600000"
 #: 부를 때마다 달라지는 머리글.
-_CHANGING = ("x-request-id", "x-foms-req-diag", "server-timing", "set-cookie")
+_CHANGING = ("date", "x-request-id", "x-foms-req-diag", "server-timing", "set-cookie")
 
 
 def _sheet(**more) -> dict:

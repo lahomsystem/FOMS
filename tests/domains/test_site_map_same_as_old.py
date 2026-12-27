@@ -37,7 +37,7 @@ ENDPOINTS = {"/map_view": "erp_map.map_view", "/api/map_data": "erp_map.api_map_
              "/api/calculate_route": "erp_map.api_calculate_route", "/api/generate_map": "erp_map.api_generate_map"}
 URL_LISTS = Path(sample.__file__).parents[1] / "urls"
 #: 부를 때마다 달라지는 머리글.
-_CHANGING = ("x-request-id", "x-foms-req-diag", "server-timing", "set-cookie")
+_CHANGING = ("date", "x-request-id", "x-foms-req-diag", "server-timing", "set-cookie")
 
 
 @pytest.fixture(autouse=True)
