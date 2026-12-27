@@ -32,7 +32,7 @@
     "test": "tests/frontend/order_edit/e7a.test.ts"
   },
   "static/js/orders/estimate-preview.js:_captureEstimateDataUrl": {
-    "why": "설정 고치기는 ask 로 묻고, 바깥 라이브러리 싣기는 새 파일의 ensureHtml2canvas 를 부른다.",
+    "why": "설정 고치기는 ask 로 묻고, 바깥 라이브러리 싣기는 새 파일의 ensureHtml2canvas 를 부른다. 창에 생기는 html2canvas 를 이 파일 안에서만 형을 단 이름(page)으로 읽는다. 공유 링크 화면의 형 선언과 부딪히지 않게 한 것이고, 하는 일은 같다.",
     "test": "tests/frontend/order_edit/e7a.test.ts"
   },
   "static/js/orders/estimate-preview.js:_setMobilePreviewUrl": {
@@ -186,5 +186,9 @@
   "static/js/orders/estimate-preview.js:_applyEstimateLogo": {
     "why": "class 이름을 상수로 빼고 지역 변수 이름만 바꿨다. 읽는 속성과 붙이고 떼는 class 는 같다.",
     "test": "tests/frontend/order_edit/e7b.test.ts"
+  },
+  "static/js/orders/estimate-preview.js:_ensureHtml2canvas": {
+    "why": "창에 생기는 html2canvas 를 이 파일 안에서만 형을 단 이름(page)으로 읽는다. 공유 링크 화면의 형 선언과 부딪히지 않게 한 것이고, 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e7a.test.ts"
   }
 }

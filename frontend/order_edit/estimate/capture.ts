@@ -1,6 +1,6 @@
 /** 견적서를 그림으로 뜬다. */
 import { ask } from '../../shell/hub';
-import { type Html2canvasOptions, ensureHtml2canvas } from './html2canvas';
+import { type Html2canvasOptions, ensureHtml2canvas, page } from './html2canvas';
 import { isIosLike, isMobileEstimateView } from './words';
 
 type SetExportMode = (on: boolean) => void;
@@ -265,7 +265,7 @@ export function captureEstimateDataUrl(options?: { preferBlobUrl?: boolean }): P
                 const adjust = ask<NonNullable<Window['fomsH2cOptions']>>('fomsH2cOptions');
                 if (typeof adjust === 'function') h2cOpts = adjust(h2cOpts);
                 // 바로 앞에서 라이브러리를 실었다.
-                return _withTimeout(window.html2canvas!(exportEl, h2cOpts), _HTML2CANVAS_RENDER_TIMEOUT_MS, 'html2canvas render timed out');
+                return _withTimeout(page.html2canvas!(exportEl, h2cOpts), _HTML2CANVAS_RENDER_TIMEOUT_MS, 'html2canvas render timed out');
             }).then(function (canvas) {
                 return _canvasToImageUrl(canvas, preferBlobUrl);
             });

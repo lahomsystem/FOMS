@@ -13,11 +13,10 @@ export interface Html2canvasOptions {
     windowHeight: number;
 }
 
-declare global {
-    interface Window {
-        html2canvas?: (element: HTMLElement, options: Html2canvasOptions) => Promise<HTMLCanvasElement>;
-    }
-}
+/** 라이브러리가 실린 뒤 창에 생기는 함수. 공유 링크 화면도 같은 이름을 쓰므로 타입은 이 파일 안에만 적는다. */
+export const page = window as unknown as {
+    html2canvas?: (element: HTMLElement, options: Html2canvasOptions) => Promise<HTMLCanvasElement>;
+};
 
 // 견적서를 내보낼 때만 필요하므로 처음 쓸 때 한 번 싣는다. 화면을 여는 일을 막지 않는다.
 const _HTML2CANVAS_LOAD_TIMEOUT_MS = 10000;
@@ -25,7 +24,7 @@ const _HTML2CANVAS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4
 let _html2canvasPromise: Promise<void> | null = null;
 
 export function ensureHtml2canvas(): Promise<void> {
-    if (typeof window.html2canvas === 'function') return Promise.resolve();
+    if (typeof page.html2canvas === 'function') return Promise.resolve();
     if (_html2canvasPromise) return _html2canvasPromise;
     _html2canvasPromise = new Promise<void>(function (resolve, reject) {
         let settled = false;
@@ -52,7 +51,7 @@ export function ensureHtml2canvas(): Promise<void> {
         s.crossOrigin = 'anonymous';
         s.async = true;
         s.onload = function () {
-            if (typeof window.html2canvas === 'function') {
+            if (typeof page.html2canvas === 'function') {
                 finish(true);
             } else {
                 finish(false, new Error('html2canvas loaded but global missing'));
