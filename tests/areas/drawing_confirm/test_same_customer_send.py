@@ -134,7 +134,7 @@ def test_sales_buttons() -> None:
 
 ITEMS: list[Any] = [
     {"uid": "a", "product_name": " 붙박이장 ", "width": 1200, "spec_depth": "600", "quantity": 2},
-    {"name": "책상", "height": "720"}, "글", {},
+    {"name": "책상", "height": "720", "quantity": " 3 "}, "글", {},
     {"uid": "b", "product_name": "선반", "cancel": {"reason": "customer_change"}},
     {"uid": "c", "name": "서랍", "cancel": {"reason": "other", "note": " 색 바꿈 "}},
     {"uid": "d", "cancel": {"reason": "x"}}, {"uid": "e", "cancel": {}}]

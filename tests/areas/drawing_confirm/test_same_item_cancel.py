@@ -293,3 +293,12 @@ def test_event_of_someone_else_stays(both: WriteSides, staff: Any) -> None:
     db_session.commit()
     seen = both.cancel(staff.sales.id, oid, SECOND, ASKED)
     assert [line["event_type"] for line in seen["tables"]["order_events"]][:2] == ["CLAUDE_TEST", "ITEM_CANCELLED_AFTER_CONFIRM"]
+
+
+def test_order_without_document(both: WriteSides, staff: Any) -> None:
+    """주문 문서가 비어 있거나 글자뿐이면 옛것과 같은 답으로 거절하고 아무것도 남기지 않는다."""
+    for empty in (None, "글"):
+        oid = confirmed_order()
+        change_order(oid, structured_data=empty)
+        seen = both.cancel(staff.sales.id, oid, SECOND, ASKED)
+        assert status(seen) == 400 and "commit" not in seen["trace"]
