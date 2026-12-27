@@ -39,8 +39,6 @@ _FILES = {
     "PEN_SCRIPT": ("js/drawing/foms-drawing-final-pen.js", ""),
     "ZOOM_SCRIPT": ("js/drawing/foms-drawing-final-pen-zoom.js", ""),
     "NOTE_SCRIPT": ("js/drawing/foms-drawing-final-pen-note.js", ""),
-    # templates 아래 경로
-    "PEN_TEMPLATE": ("drawing/partials/workbench_final_pen.html", ""),
 }
 
 _TABLE = AreaPaths("drawing_pen", _CODE, _PATCHES, _FILES)
