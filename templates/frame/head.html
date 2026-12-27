@@ -1,0 +1,25 @@
+{# 모든 화면의 <head>. 적힌 차례대로 돌아야 한다. 첫 그림 전에 도는 것이 먼저, CSS 가 그다음, 실시간 연결이 마지막이다. #}
+{{ mark('shell_head') }}
+<script>{# noqa: FOMS1 — 뒤에 오는 모든 스크립트가 이 두 값을 읽는다 #}
+    if (typeof window.FOMS_DEBUG === 'undefined') {
+        window.FOMS_DEBUG = false;
+    }
+    if (typeof window.FOMS_OFFLINE_SW_ENABLED === 'undefined') {
+        window.FOMS_OFFLINE_SW_ENABLED = {{ 'true' if flag_offline_sw else 'false' }};
+    }
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+
+{% include 'frame/head/csrf.html' %}
+{% include 'frame/head/early_look.html' %}
+{% include 'frame/head/early_size.html' %}
+{% include 'frame/head/device_hints.html' %}
+{% include 'frame/head/css_retry.html' %}
+{% include 'frame/head/identity.html' %}
+{% include 'frame/head/styles.html' %}
+{% include 'frame/head/live.html' %}
+{{ mark('shell_head') }}

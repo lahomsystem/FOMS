@@ -1,0 +1,18 @@
+{# 휴대폰 셸이 쓰는 CSS. 위에서 아래 차례가 이기는 차례라 바꾸지 않는다. frame-* 사이에 낀 줄은 다른 구역의 것이다. #}
+<link rel="stylesheet" href="{{ asset_url('dist/frame-phone-cards.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-detail-hero.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-detail-extras.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/frame-phone-nav.css') }}">
+{% if area_is_new('search') %}<link rel="stylesheet" href="{{ asset_url('dist/search.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-search-overlay.css') }}">{% endif %}
+<link rel="stylesheet" href="{{ asset_url('dist/frame-phone-split.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-attach-tabs.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/frame-phone-actions.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-shipment-mobile.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/frame-phone-drawing.css') }}">
+{% if area_is_new('board') %}<link rel="stylesheet" href="{{ asset_url('dist/board-phone.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-control-tower.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-tower-weather.css') }}">{% endif %}
+<link rel="stylesheet" href="{{ asset_url('dist/frame-phone-camera.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">
+{% if area_is_new('packing') %}{% include 'packing/factory_styles.html' %}{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing-factory.css') }}">{% endif %}

@@ -20,6 +20,8 @@
     "frame-reason-sheet.css": "styles/components/reason-sheet.css",
     "frame-inspect-viewer.css": "styles/components/inspect-viewer.css",
     "frame-day-strip.css": "styles/components/tablet-day-strip.css",
-    "frame-heroes.css": "styles/components/heroes.css"
+    "frame-heroes.css": "styles/components/heroes.css",
+    "frame-header.css": "styles/header.css",
+    "frame-phone-first.css": "styles/phone-first.css"
   }
 }
