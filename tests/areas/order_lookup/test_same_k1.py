@@ -73,6 +73,10 @@ class Converter:
         return {"status": "success", "distance": 1.5, "duration": 7, "timeout": timeout}
 
 
+#: 옛 코드가 말없이 삼키던 오류를 새 코드가 적는 글. 견줄 때는 새 코드에서 이 줄만 뺀다.
+NO_ZONE = "한국 시간대를 읽지 못해 UTC 로 내일 날짜를 셌다"
+
+
 @pytest.fixture
 def same(app: Flask, pg_engine: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> Callable[..., Any]:
     """같은 요청을 옛 코드와 새 코드에 보내 답 · SQL · 기록 · 예외가 같은지 보고 새 코드의 것을 돌려준다."""
@@ -104,8 +108,8 @@ def same(app: Flask, pg_engine: Any, monkeypatch: pytest.MonkeyPatch, caplog: py
                 session.close()
             logs = [f"{r.levelname} {r.getMessage()} {bool(r.exc_info)}" for r in caplog.records]
             seen.append((answer, sql, logs))
-        assert seen[1] == seen[0]
-        answer, _, logs = seen[1]
+        answer, sql, logs = seen[1]
+        assert (answer, sql, [line for line in logs if NO_ZONE not in line]) == seen[0]
         if isinstance(answer[1], int):
             return app.json.loads(answer[0]), answer[1], logs
         return answer, answer[1], logs
@@ -215,8 +219,8 @@ def test_nearby_without_time_zone(db: Any, same: Callable[..., Any], monkeypatch
     nearby_seed(db)
     monkeypatch.setattr(zoneinfo, "ZoneInfo", broken)
     monkeypatch.setattr(new_nearby, "ZoneInfo", broken)
-    _, status, _ = same("/api/orders/nearby", address="서울 팔달로")
-    assert status == 200
+    _, status, logs = same("/api/orders/nearby", address="서울 팔달로")
+    assert status == 200 and any(NO_ZONE in line for line in logs)
 
 
 @pytest.mark.parametrize("query", [

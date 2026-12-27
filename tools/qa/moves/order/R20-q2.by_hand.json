@@ -4,7 +4,7 @@
     "test": "tests/areas/order_quest/test_same_q2a.py::test_address_reads_body_header_and_login"
   },
   "approve_quest_from_payload": {
-    "why": "긴 함수를 확인 · 승인 적기 · 단계 옮기기 · 저장 뒤 알림으로 나누고, 응답 대신 (본문, 상태 번호)를 준다",
+    "why": "긴 함수를 확인 · 승인 적기 · 단계 옮기기 · 저장 뒤 알림으로 나누고, 응답 대신 (본문, 상태 번호)를 준다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_quest/test_same_q2a.py::test_one_of_two_teams_then_the_last"
   },
   "_already_transitioned_into": {
@@ -40,11 +40,11 @@
     "test": "tests/areas/order_quest/test_same_q2b.py::test_read"
   },
   "api_order_quest_create": {
-    "why": "규칙과 저장을 create_stage_quest 로 꺼내고, 깨졌을 때는 undo_after_crash 를 함께 쓴다",
+    "why": "규칙과 저장을 create_stage_quest 로 꺼내고, 깨졌을 때는 undo_after_crash 를 함께 쓴다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_quest/test_same_q2b.py::test_create"
   },
   "api_order_quest_update_status": {
-    "why": "규칙과 저장을 change_quest_status 로 꺼내고, 깨졌을 때는 undo_after_crash 를 함께 쓴다",
+    "why": "규칙과 저장을 change_quest_status 로 꺼내고, 깨졌을 때는 undo_after_crash 를 함께 쓴다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_quest/test_same_q2b.py::test_change_status"
   }
 }

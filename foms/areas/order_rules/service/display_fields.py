@@ -1,5 +1,6 @@
 """주문 한 줄에 보일 금액 · 단계 · 알림 표시를 붙인다."""
 
+import logging
 from foms.areas.order_rules.service.construction_dates import pick_nearest_date, split_date_text
 from foms.areas.order_rules.service.display_names import (
     normalize_date_to_yyyymmdd,
@@ -13,8 +14,11 @@ from foms.areas.order_rules.service.permissions import can_modify_domain, get_as
 from foms.areas.order_rules.service.policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.services.common.business_calendar import business_days_until
 from foms.services.datetime_kst import get_today_kst, now_utc_naive, to_utc_naive
+from foms.services.error_logging import log_handled_exception
 from foms.services.estimate_service import _extract_discount_amount, _extract_free_input_amount
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
+
+logger = logging.getLogger(__name__)
 
 
 def _erp_coerce_item_price_krw(item: dict) -> int:
@@ -247,6 +251,7 @@ def _erp_get_urgent_flag(structured_data):
     try:
         return bool((structured_data or {}).get('flags', {}).get('urgent'))
     except Exception:  # noqa: BLE001 — 깨진 표시 칸은 긴급이 아닌 것으로 본다
+        logger.info("긴급 표시 칸을 읽지 못해 긴급이 아닌 것으로 본다", exc_info=True)  # flags 칸이 빈 값인 옛 주문은 목록 줄마다 올 수 있어 info 로만 적는다
         return False
 
 
@@ -293,6 +298,7 @@ def erp_alerts(order, structured_data, attachments_count: int):
     try:
         stage = ((structured_data or {}).get('workflow') or {}).get('stage')
     except Exception:  # noqa: BLE001 — 깨진 진행 칸은 단계 없음으로 본다
+        log_handled_exception("주문의 진행 단계 칸을 읽다가 실패했다")
         stage = None
     production_d2 = cons_d is not None and 0 <= cons_d <= 2 and stage not in ('CONSTRUCTION',)
     drawing_overdue = False
@@ -306,6 +312,7 @@ def erp_alerts(order, structured_data, attachments_count: int):
                 delta = now_utc_naive() - ts
                 drawing_overdue = delta.total_seconds() >= (48 * 3600)
     except Exception:  # noqa: BLE001 — 깨진 시각 값은 늦지 않은 것으로 본다
+        log_handled_exception("도면 단계가 늦었는지 따지다가 실패했다")
         drawing_overdue = False
     return {
         'urgent': urgent,
@@ -325,6 +332,7 @@ def _sales_domain_fallback_match(user, order, structured_data) -> bool:
     try:
         sales_assignee_ids = get_assignee_ids(order, 'SALES_DOMAIN')
     except Exception:  # noqa: BLE001 — 담당 칸을 못 읽으면 지정 담당이 없는 것으로 본다
+        log_handled_exception("주문의 영업 담당 칸을 읽다가 실패했다")
         sales_assignee_ids = []
     if sales_assignee_ids:
         return False

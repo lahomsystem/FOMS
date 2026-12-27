@@ -114,5 +114,13 @@
   "_template_policy_can": {
     "why": "옛 함수 맨 위의 갈림 줄을 뺐다",
     "test": "tests/areas/order_rules/test_same_r2.py::test_the_screen_hides_the_same_buttons"
+  },
+  "_safe_read_json": {
+    "why": "오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_reading_the_files"
+  },
+  "get_stage": {
+    "why": "오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_auto_tasks"
   }
 }

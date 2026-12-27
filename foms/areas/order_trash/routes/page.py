@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from flask import flash, make_response, redirect, render_template, request, session, url_for
 from flask.typing import ResponseReturnValue
 
@@ -19,6 +21,7 @@ from foms.areas.order_trash.service.trash_rows import (
 from foms.areas.order_trash.service.web_delete import send_to_trash
 from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
+from foms.services.error_logging import log_handled_exception
 from foms.services.gnav_contract import gnav_orders_layout_parent, wants_gnav_fragment
 from foms.services.request_utils import get_preserved_filter_args
 
@@ -39,6 +42,7 @@ def delete_order(order_id: int) -> ResponseReturnValue:
             return redirect(url_for("order_pages.index"))
         flash("주문이 휴지통으로 이동되었습니다.", "success")
     except Exception as exc:  # noqa: BLE001 — 무엇이 나든 되감고 그 글을 화면에 알린다
+        log_handled_exception("주문을 휴지통으로 보내다가 실패했다")
         db.rollback()
         flash(f"주문 삭제 중 오류가 발생했습니다: {str(exc)}", "error")
 
@@ -87,6 +91,9 @@ def restore_orders() -> ResponseReturnValue:
     db = get_db()
     try:
         order_ids = [int(order_id) for order_id in selected_ids]
+    except ValueError as exc:  # 번호가 아닌 값을 보낸 요청은 거절이라 고장으로 적지 않는다
+        return _restore_failed(db, exc)
+    try:
         orders = find_trashed_orders(db, order_ids)
         actor_user_id = session.get("user_id")
         rejected_draft_ids = sorted(int(o.id) for o in orders if is_unrestorable_trashed_draft(o))
@@ -112,6 +119,13 @@ def restore_orders() -> ResponseReturnValue:
         invalidate_dashboard_caches_after_delete("order_restore")
         _flash_restore_result(len(restored_ids), rejected_draft_ids)
     except Exception as exc:  # noqa: BLE001 — 무엇이 나든 되감고 그 글을 화면에 알린다
-        db.rollback()
-        flash(f"주문 복원 중 오류가 발생했습니다: {str(exc)}", "error")
+        log_handled_exception("휴지통의 주문을 되살리다가 실패했다")
+        return _restore_failed(db, exc)
+    return redirect(url_for("order_trash.trash"))
+
+
+def _restore_failed(db: Any, error: Exception) -> ResponseReturnValue:
+    """되살리기를 되감고 까닭을 휴지통 화면에 띄운다."""
+    db.rollback()
+    flash(f"주문 복원 중 오류가 발생했습니다: {str(error)}", "error")
     return redirect(url_for("order_trash.trash"))

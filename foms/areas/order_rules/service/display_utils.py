@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
+
+from foms.services.error_logging import log_handled_exception
+
+logger = logging.getLogger(__name__)
 
 
 def ensure_dict(data: Any) -> dict[str, Any]:
@@ -14,6 +19,7 @@ def ensure_dict(data: Any) -> dict[str, Any]:
         try:
             return json.loads(data)
         except Exception:  # noqa: BLE001 — 못 읽는 글은 빈 값으로 본다
+            logger.info("주문 문서 글을 풀지 못해 빈 문서로 본다", exc_info=True)  # 깨진 문서는 목록 줄마다 올 수 있다
             return {}
     return {}
 
@@ -70,4 +76,5 @@ def format_options_for_display(options_json_str: Any) -> str:
     except json.JSONDecodeError:
         return options_json_str if options_json_str else "옵션 정보 없음"
     except Exception:  # noqa: BLE001 — 옵션을 못 읽어도 화면은 연다
+        log_handled_exception("옵션을 화면 글로 바꾸다가 실패했다")
         return options_json_str if options_json_str else "옵션 처리 오류"

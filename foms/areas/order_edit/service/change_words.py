@@ -1,10 +1,13 @@
 """바뀐 칸을 사람이 읽는 글로 쓴다."""
 
+import logging
 import json
 from typing import Any
 
 from foms.areas.order_rules.service.status_constants import STATUS
 from foms.services.audit_message_display import FIELD_LABELS
+
+logger = logging.getLogger(__name__)
 
 Shown = tuple[str, str]
 NOTHING = '없음'
@@ -57,6 +60,7 @@ def _field_words(field: str, old: Any, new: Any) -> Shown | None:
         try:
             return _options_words(old, new)
         except Exception:  # noqa: BLE001 — 옛 주문의 옵션은 JSON 이 아니거나 모양이 제각각이라, 못 풀면 적힌 글을 그대로 보인다
+            logger.info("옵션 글을 풀지 못해 적힌 글을 그대로 보인다", exc_info=True)  # 옛 주문의 옵션은 JSON 이 아닌 글이 흔해 info 로만 적는다
             return None if old.strip() == new.strip() else (old, new)
     was, now = str(old).strip(), str(new).strip()
     if was == now:

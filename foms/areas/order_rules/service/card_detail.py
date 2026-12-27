@@ -18,6 +18,7 @@ from foms.areas.order_rules.service.display_fields import (
     erp_shipping_price_from_structured,
 )
 from foms.services.drawing_confirm_cleanup import load_structured_data_by_order
+from foms.services.error_logging import log_handled_exception
 from foms.services.estimate_service import (
     _balance_after_payments,
     _extract_deposit_amount,
@@ -270,6 +271,7 @@ def mobile_attachment_items(
     try:
         rows = detail_attachments(db, order_id, structured_data, limit)
     except Exception:  # noqa: BLE001 — 첨부를 못 읽어도 상세 화면은 연다
+        log_handled_exception("상세 화면의 첨부를 읽다가 실패했다")
         return []
 
     return [mobile_attachment_item_dict(att) for att in rows]

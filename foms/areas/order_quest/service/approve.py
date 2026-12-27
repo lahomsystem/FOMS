@@ -83,17 +83,18 @@ def approve_quest_from_payload(
     try:
         return _approve(order_id, payload, user_id, username, idempotency_header)
     except Exception as error:  # noqa: BLE001 — 무엇이 깨지든 되돌리고 화면이 읽을 수 있는 500 으로 답한다
-        return undo_after_crash(error)
+        answer = undo_after_crash(error)
+        log_handled_exception()
+        return answer
 
 
 def undo_after_crash(error: Exception) -> Answer:
-    """처리하다 깨졌을 때 쓰던 것을 되돌리고 기록한 뒤 500 답을 만든다. ``except`` 안에서만 부른다."""
+    """처리하다 깨졌을 때 쓰던 것을 되돌리고 500 답을 만든다. 처음 오류는 부른 쪽이 ``except`` 안에서 기록한다."""
     db = get_db()
     try:
         db.rollback()
     except Exception:  # noqa: BLE001 — 되돌리기까지 깨져도 처음 오류를 답해야 한다
         log_handled_exception("quest rollback")
-    log_handled_exception()
     return {'success': False, 'message': str(error)}, 500
 
 

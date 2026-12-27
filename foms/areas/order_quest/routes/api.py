@@ -32,6 +32,7 @@ def api_order_quest_create(order_id: int) -> Any:
             order_id, _read_payload, session.get('user_id'), session.get('username'))
     except Exception as error:  # noqa: BLE001 — 무엇이 깨지든 되돌리고 화면이 읽을 수 있는 500 으로 답한다
         body, status = undo_after_crash(error)
+        log_handled_exception()
     return jsonify(body), status
 
 
@@ -57,6 +58,7 @@ def api_order_quest_update_status(order_id: int) -> Any:
         body, status = change_quest_status(order_id, _read_payload, session.get('user_id'))
     except Exception as error:  # noqa: BLE001 — 무엇이 깨지든 되돌리고 화면이 읽을 수 있는 500 으로 답한다
         body, status = undo_after_crash(error)
+        log_handled_exception()
     return jsonify(body), status
 
 

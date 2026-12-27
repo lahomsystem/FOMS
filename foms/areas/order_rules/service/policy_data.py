@@ -13,6 +13,7 @@ from foms.areas.order_rules.service.policy_constants import (
     QUEST_TEMPLATES_PATH,
     TEMPLATES_PATH,
 )
+from foms.services.error_logging import log_handled_exception
 
 _CACHE: Dict[str, Any] = {
     "policy_mtime": None,
@@ -31,6 +32,7 @@ def _safe_read_json(path: str) -> Optional[Dict[str, Any]]:
         with open(path, "r", encoding="utf-8") as file:
             return json.load(file) or {}
     except Exception:  # noqa: BLE001 — 정책 파일이 깨져도 기본값으로 화면을 연다
+        log_handled_exception("정책 파일을 읽다가 실패했다")
         return None
 
 
@@ -107,6 +109,7 @@ def get_stage(sd: Dict[str, Any]) -> Optional[str]:
     try:
         return ((sd or {}).get("workflow") or {}).get("stage")
     except Exception:  # noqa: BLE001 — 주문 자료의 모양이 어긋나도 단계 없음으로 본다
+        log_handled_exception("주문의 진행 단계 칸을 읽다가 실패했다")
         return None
 
 

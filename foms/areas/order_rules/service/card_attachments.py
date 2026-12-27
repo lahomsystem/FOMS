@@ -8,6 +8,7 @@ from typing import Any
 from foms.core.files import file_download_url, file_view_url
 from foms.areas.order_rules.queries.card_files import preview_attachments, recent_events
 from foms.services.drawing_confirm_cleanup import drop_superseded_drawing_rows
+from foms.services.error_logging import log_handled_exception
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.order_event_display import format_timeline_meta, translate_event_type_to_korean
 
@@ -56,6 +57,7 @@ def mobile_timeline_events(db, order_id: int, *, limit: int = 12) -> list[dict[s
     try:
         rows = recent_events(db, order_id, limit)
     except Exception:  # noqa: BLE001 — 지나온 일을 못 읽어도 상세 화면은 연다
+        log_handled_exception("상세 화면의 지나온 일을 읽다가 실패했다")
         return []
 
     return [mobile_timeline_event_dict(ev) for ev in rows]
@@ -151,6 +153,7 @@ def batch_resolve_queue_attachment_preview_items(
     try:
         rows = preview_attachments(db, order_ids, categories)
     except Exception:  # noqa: BLE001 — 첨부를 못 읽어도 카드 목록은 그린다
+        log_handled_exception("카드 미리보기 첨부를 읽다가 실패했다")
         return {}
     rows = drop_superseded_drawing_rows(
         db, rows, structured_data_by_order=structured_data_by_order

@@ -10,7 +10,9 @@ from foms.areas.order_new.service.page_form import save_order_form, staff_choice
 from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst, now_kst
+from foms.services.error_logging import log_handled_exception
 from foms.services.feature_flags import should_render_new_order_wizard
+from foms.services.orders.order_create import OrderCreateError
 from foms.services.request_utils import redirect_if_legacy_open_erp_beta
 
 
@@ -45,11 +47,19 @@ def _save_posted_form() -> Any:
         if result.show_form:
             return render_template('order_new/add_order.html', **_now_for_page())
         return redirect(url_for('order_pages.index' if result.saved else 'order_pages.add_order'))
+    except OrderCreateError as e:  # 담당자 지정 거절은 고장이 아니라 기록하지 않는다
+        return _undo_and_show(db, e)
     except Exception as e:  # noqa: BLE001 — 무엇이 잘못돼도 저장을 되감고 까닭을 등록 화면에 띄운다
-        if db is not None:
-            db.rollback()
-        flash(f'오류가 발생했습니다: {str(e)}', 'error')
-        return redirect(url_for('order_pages.add_order'))
+        log_handled_exception("주문 등록 화면에서 저장하다가 실패했다")
+        return _undo_and_show(db, e)
+
+
+def _undo_and_show(db: Any, error: Exception) -> Any:
+    """저장을 되감고 까닭을 등록 화면에 띄운다."""
+    if db is not None:
+        db.rollback()
+    flash(f'오류가 발생했습니다: {str(error)}', 'error')
+    return redirect(url_for('order_pages.add_order'))
 
 
 def _wizard_page(now: dict[str, str]) -> str:
@@ -74,4 +84,5 @@ def _staff_for_wizard() -> tuple[list[str], list[str]]:
     try:
         return staff_choices(active_staff(get_db()))
     except Exception:  # noqa: BLE001 — 담당자 목록을 못 읽어도 빈 목록으로 등록 화면은 연다
+        log_handled_exception("등록 화면의 담당자 목록을 읽다가 실패했다")
         return [], []

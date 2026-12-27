@@ -41,6 +41,7 @@ from foms.areas.order_rules.service.quest_display import (
     resolve_order_role_assignees,
 )
 from foms.services.drawing_confirm_cleanup import drop_superseded_drawing_rows
+from foms.services.error_logging import log_handled_exception
 from foms.services.estimate_service import build_measurement_manager_phone_map
 
 
@@ -83,6 +84,7 @@ def _batch_attachment_counts(
     try:
         rows = attachment_counts(db, order_ids, categories, structured_data_by_order or {})
     except Exception:  # noqa: BLE001 — 첨부를 못 세어도 카드 목록은 그린다
+        log_handled_exception("카드 목록의 첨부 개수를 세다가 실패했다")
         return counts
     for oid, cnt in rows:
         counts[int(oid)] = int(cnt or 0)
@@ -125,6 +127,7 @@ def _batch_mobile_attachment_items(
     try:
         rows = preview_attachments(db, order_ids, None)
     except Exception:  # noqa: BLE001 — 첨부를 못 읽어도 카드 목록은 그린다
+        log_handled_exception("카드 목록의 첨부를 읽다가 실패했다")
         return out
     rows = drop_superseded_drawing_rows(
         db, rows, structured_data_by_order=structured_data_by_order
@@ -147,6 +150,7 @@ def _batch_mobile_timeline_events(
     try:
         rows = events_of_orders(db, order_ids)
     except Exception:  # noqa: BLE001 — 지나온 일을 못 읽어도 카드 목록은 그린다
+        log_handled_exception("카드 목록의 지나온 일을 읽다가 실패했다")
         return out
     for ev in rows:
         bucket = out.get(int(ev.order_id))

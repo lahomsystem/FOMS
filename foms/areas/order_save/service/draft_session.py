@@ -30,6 +30,7 @@ from foms.areas.order_save.service.draft_cookie import (
 )
 from foms.areas.order_save.service.save_events import emit_draft_created_event, event_actor_user_id
 from foms.services.datetime_kst import now_kst, now_utc_naive
+from foms.services.error_logging import log_handled_exception
 from foms.services.order_draft_service import format_updated_at
 from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.orders.estimate_defaults import ERP_DRAFT_PLACEHOLDER_PHONE
@@ -448,6 +449,7 @@ def _epoch_ms(updated: Optional[datetime.datetime]) -> Optional[int]:
     try:
         return int(updated.timestamp() * 1000)
     except Exception:  # noqa: BLE001 — 시각 하나를 못 바꿔도 복원 안내는 띄운다
+        log_handled_exception("임시 저장 시각을 바꾸다가 실패했다")
         return None
 
 

@@ -1,10 +1,10 @@
 {
   "_extract_name_candidate": {
-    "why": "함수 안 import 를 맨 위로 올렸다",
+    "why": "함수 안 import 를 맨 위로 올렸다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r8.py::test_manager_names"
   },
   "_lookup_user_name_from_candidate": {
-    "why": "사람 찾기를 바탕의 문에 맡긴다",
+    "why": "사람 찾기를 바탕의 문에 맡긴다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r8.py::test_manager_names"
   },
   "_normalize_date_to_yyyymmdd": {
@@ -28,7 +28,7 @@
     "test": "tests/areas/order_rules/test_same_r8.py::test_stage_alerts_and_sales"
   },
   "_sales_domain_fallback_match": {
-    "why": "몸은 같고, 맡은 사람 읽기를 새 구역의 같은 함수에 묻는다",
+    "why": "몸은 같고, 맡은 사람 읽기를 새 구역의 같은 함수에 묻는다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r8.py::test_stage_alerts_and_sales"
   },
   "_can_modify_sales_domain": {
@@ -38,5 +38,17 @@
   "apply_field_patch": {
     "why": "이름과 전화의 같은 대목을 하나로 모았다",
     "test": "tests/areas/order_rules/test_same_r8.py::test_field_patch"
+  },
+  "foms/services/erp_display.py:_ensure_dict": {
+    "why": "오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_dates_and_documents"
+  },
+  "_erp_get_urgent_flag": {
+    "why": "오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_stage_alerts_and_sales"
+  },
+  "_erp_alerts": {
+    "why": "오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_stage_alerts_and_sales"
   }
 }

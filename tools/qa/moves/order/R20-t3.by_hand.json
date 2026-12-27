@@ -1,6 +1,6 @@
 {
   "api_cs_complete": {
-    "why": "판 번호 읽기 · 뚫기 판정 · 커밋 뒤 답 만들기를 함수로 꺼냈고, 완료 규칙은 새 order_rules 것을 불러 (본문, 상태 번호)를 여기서 응답으로 바꾼다. 주소 달기 줄은 빠졌다",
+    "why": "판 번호 읽기 · 뚫기 판정 · 커밋 뒤 답 만들기를 함수로 꺼냈고, 완료 규칙은 새 order_rules 것을 불러 (본문, 상태 번호)를 여기서 응답으로 바꾼다. 주소 달기 줄은 빠졌다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_stage/test_same_t3.py::test_cs_complete"
   },
   "api_order_item_construction_done_undo": {

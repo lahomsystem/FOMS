@@ -165,6 +165,7 @@ def _attachment_count(db, order_id: int) -> int:
     try:
         return int(count_attachments(db, order_id) or 0)
     except Exception:  # noqa: BLE001 — 개수를 못 읽으면 0 으로 보인다
+        log_handled_exception("주문 첨부 개수를 세다가 실패했다")
         return 0
 
 

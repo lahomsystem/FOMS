@@ -1,6 +1,6 @@
 {
   "index": {
-    "why": "거를 값 읽기 · 찾기 · 한 줄 만들기 · 그리기를 저마다의 함수로 나눴다. 찾는 글과 화면에 넘기는 값은 옛것과 같다",
+    "why": "거를 값 읽기 · 찾기 · 한 줄 만들기 · 그리기를 저마다의 함수로 나눴다. 찾는 글과 화면에 넘기는 값은 옛것과 같다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_list/test_same_l1a.py::test_each_filter"
   },
   "bulk_action": {
@@ -38,5 +38,9 @@
   "OrderCopyError": {
     "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
     "test": "tests/areas/order_list/test_same_l1b.py::test_one_error_class"
+  },
+  "_extract_orderer_from_options": {
+    "why": "오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
+    "test": "tests/areas/order_list/test_same_l1a.py::test_values_of_a_row"
   }
 }

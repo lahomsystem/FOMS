@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import datetime
+import logging
 from zoneinfo import ZoneInfo
 
 from foms.core.db import get_db
 from foms.services.common.address_converter import FOMSAddressConverter
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.error_logging import log_handled_exception
 from foms.services.schedule_recommendations import (
     compute_construction_nearby_fallback_payload,
     compute_construction_nearby_success_payload,
@@ -16,6 +18,8 @@ from foms.services.schedule_recommendations import (
     load_measurement_nearby_valid_items,
     resolve_nearby_start_coordinates,
 )
+
+app_logger = logging.getLogger("app")  # 운영 기록에 남는 이름을 옛것(current_app.logger)과 같게 둔다
 
 #: 후보 종류. 기본은 시공이고, 실측은 영업에 넘길 사람을 정할 때 쓴다.
 NEARBY_KINDS = ("construction", "measurement")
@@ -45,6 +49,7 @@ def _kst_tomorrow() -> str:
             datetime.datetime.now(ZoneInfo("Asia/Seoul")) + datetime.timedelta(days=1)
         ).strftime("%Y-%m-%d")
     except Exception:  # noqa: BLE001 — 시간대를 못 읽으면 UTC 에 아홉 시간을 더해 쓴다
+        log_handled_exception("한국 시간대를 읽지 못해 UTC 로 내일 날짜를 셌다")
         return (
             now_utc_naive() + datetime.timedelta(hours=9, days=1)
         ).strftime("%Y-%m-%d")
@@ -122,7 +127,7 @@ def nearby_orders_response(args, *, log_warning, encode):
         payload["parcel_suggested"] = bool(is_measurement and _kind_is_empty(payload))
         return encode(payload), 200
     except Exception as error:  # noqa: BLE001 — 거리 계산이 어떻게 실패해도 대신 답을 준다
-        log_warning("[NEARBY] 카카오 API 오류, fallback 사용: %s", error, exc_info=True)
+        app_logger.warning("[NEARBY] 카카오 API 오류, fallback 사용: %s", error, exc_info=True)
 
     fallback = compute_construction_nearby_fallback_payload(valid_items, target_address)
     fallback["parcel_suggested"] = bool(is_measurement and _kind_is_empty(fallback))

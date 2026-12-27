@@ -55,6 +55,10 @@ def index():
         flash('데이터베이스 연결 중 인코딩 문제가 발생했습니다. 관리자에게 문의하세요.', 'error')
         return _list_page(empty_list_values(), None)
     except Exception as e:  # noqa: BLE001 — 무엇이 잘못되든 오류 화면 대신 로그인 화면으로 보낸다
+        try:
+            current_app.logger.exception("Index 페이지 로딩 실패: %s", e)
+        except Exception:  # noqa: BLE001, S110 — 기록을 남기지 못해도 로그인 화면으로는 보낸다
+            pass  # failopen: intentional: 바로 아래에서 화면 출력으로도 남기고, 로그인 화면으로 보내는 것이 먼저다
         return _back_to_login(e)
 
 
@@ -78,12 +82,8 @@ def _list_page(values: dict[str, Any], user: Any) -> Response:
 
 
 def _back_to_login(error: Exception) -> Any:
-    """까닭을 기록에 남기고 로그인 화면으로 보낸다."""
+    """까닭을 화면 출력에 남기고 로그인 화면으로 보낸다."""
     print(f"Index 페이지 로딩 중 오류: {str(error)}")
-    try:
-        current_app.logger.exception("Index 페이지 로딩 실패: %s", error)
-    except Exception:  # noqa: BLE001, S110 — 기록을 남기지 못해도 로그인 화면으로는 보낸다(위에서 이미 찍었다)
-        pass  # failopen: intentional: 위에서 이미 찍었고, 로그인 화면으로 보내는 것이 먼저다
     if 'user_id' in session:
         # 로그인이 남아 있으면 첫 화면과 로그인 화면을 끝없이 오간다
         session.clear()

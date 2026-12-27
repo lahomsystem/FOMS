@@ -32,7 +32,7 @@
     "test": "tests/areas/order_trash/test_same_x1a.py::test_emptying_kept_data"
   },
   "delete_order": {
-    "why": "지우고 기록하는 일을 서비스로 옮기고, 이유 읽는 길을 넘긴다.",
+    "why": "지우고 기록하는 일을 서비스로 옮기고, 이유 읽는 길을 넘긴다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_trash/test_same_x1b.py::test_delete_from_the_list"
   },
   "trash": {
@@ -40,7 +40,7 @@
     "test": "tests/areas/order_trash/test_same_x1b.py::test_trash_page"
   },
   "restore_orders": {
-    "why": "주문 찾기를 queries 로 옮겼다.",
+    "why": "주문 찾기를 queries 로 옮겼다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_trash/test_same_x1b.py::test_restore_chosen"
   },
   "_invalidate_dashboard_caches_after_delete": {

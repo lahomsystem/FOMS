@@ -1,10 +1,14 @@
 """담당 이름과 날짜 글을 화면에 보일 꼴로 다듬는다."""
 
+import logging
 import ast
 import datetime
 import unicodedata
 
 from foms.areas.order_rules.queries.user_names import find_user
+from foms.services.error_logging import log_handled_exception
+
+logger = logging.getLogger(__name__)
 
 
 def _normalize_for_search(s):
@@ -49,6 +53,7 @@ def _extract_name_candidate(value):
                 parsed = ast.literal_eval(s)
                 return _extract_name_candidate(parsed)
             except Exception:  # noqa: BLE001 — dict 꼴이 아닌 이름 글은 그대로 보인다
+                logger.info("이름 글을 풀지 못해 그대로 보인다", exc_info=True)  # 깨진 채 저장된 이름 글은 목록 줄마다 올 수 있어 info 로만 적는다
                 return s
         return s
     return str(value).strip()
@@ -78,6 +83,7 @@ def _lookup_user_name_from_candidate(candidate_text):
         if user and getattr(user, 'name', None):
             return str(user.name).strip()
     except Exception:  # noqa: BLE001 — 직원을 못 찾아도 화면은 떠야 한다
+        log_handled_exception("담당자 번호로 직원 이름을 찾다가 실패했다")
         return ''
     return ''
 

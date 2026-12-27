@@ -1,18 +1,18 @@
 {
   "mobile_timeline_events": {
-    "why": "DB 읽기를 queries 로 옮겼다",
+    "why": "DB 읽기를 queries 로 옮겼다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r7a.py::test_attachment_reads"
   },
   "batch_resolve_queue_attachment_preview_items": {
-    "why": "DB 읽기를 queries 로 옮겼다",
+    "why": "DB 읽기를 queries 로 옮겼다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r7a.py::test_attachment_reads"
   },
   "mobile_attachment_items": {
-    "why": "DB 읽기를 queries 로 옮겼다",
+    "why": "DB 읽기를 queries 로 옮겼다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r7a.py::test_attachment_reads"
   },
   "_attachment_count": {
-    "why": "DB 읽기를 queries 로 옮겼다",
+    "why": "DB 읽기를 queries 로 옮겼다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r7a.py::test_attachment_reads"
   },
   "mobile_product_items": {
@@ -36,15 +36,15 @@
     "test": "tests/areas/order_rules/test_same_r7a.py::test_badges_and_phone"
   },
   "_batch_attachment_counts": {
-    "why": "DB 읽기를 queries 로 옮겼다",
+    "why": "DB 읽기를 queries 로 옮겼다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r7b.py::test_batch_parts"
   },
   "_batch_mobile_attachment_items": {
-    "why": "DB 읽기를 queries 로 옮겼다",
+    "why": "DB 읽기를 queries 로 옮겼다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r7b.py::test_batch_parts"
   },
   "_batch_mobile_timeline_events": {
-    "why": "DB 읽기를 queries 로 옮겼다",
+    "why": "DB 읽기를 queries 로 옮겼다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r7b.py::test_batch_parts"
   },
   "build_mobile_queue_order_row": {
@@ -56,7 +56,11 @@
     "test": "tests/areas/order_rules/test_same_r7b.py::test_build_timeline"
   },
   "format_options_for_display": {
-    "why": "옵션 종류마다 함수로 나눴다",
+    "why": "옵션 종류마다 함수로 나눴다. 오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
+    "test": "tests/areas/order_rules/test_same_r7b.py::test_display_utils"
+  },
+  "_ensure_dict": {
+    "why": "오류를 말없이 삼키던 자리를 기록하게 했다. 답은 그대로다",
     "test": "tests/areas/order_rules/test_same_r7b.py::test_display_utils"
   }
 }

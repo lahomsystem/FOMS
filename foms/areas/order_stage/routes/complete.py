@@ -18,6 +18,7 @@ from foms.areas.order_stage.service.status_common import idempotency_key_of
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_permissions import erp_edit_required
+from foms.services.error_logging import log_handled_exception
 from models import Order
 
 _POLICY_CS_COMPLETE = POLICY_CS_COMPLETE
@@ -103,6 +104,7 @@ def api_cs_complete(order_id):
 
         return _commit_completion(db, order, override, punched, from_stage)
     except Exception as e:  # noqa: BLE001 — 무엇이 나든 되감고 그 글을 500 으로 답한다
+        log_handled_exception("CS 완료 · 지방 주문 완료를 처리하다가 실패했다")
         db.rollback()
         return jsonify({"success": False, "message": str(e)}), 500
 

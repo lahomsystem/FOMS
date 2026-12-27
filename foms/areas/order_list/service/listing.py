@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import copy
 import json
 import re
@@ -20,6 +21,8 @@ from foms.areas.order_rules.service.display_utils import (
 from foms.services.auth.partner_scope import partner_mark_name
 from foms.services.integrations.naver_commerce.constants import SOURCE_MARKER
 from models import Order
+
+logger = logging.getLogger(__name__)
 
 #: 목록 비고칸에 해피콜 상태(부재·콜백) 배지를 보이는 단계. 실측(MEASURE)부터는 숨긴다.
 HAPPY_CALL_BADGE_STAGES = frozenset({'RECEIVED', 'HAPPYCALL'})
@@ -166,4 +169,5 @@ def _extract_orderer_from_options(options_str):
         m = re.search(r'발주사\s*:\s*(.+?)(?:\n|$)', summary, re.MULTILINE)
         return m.group(1).strip() if m else None
     except Exception:  # noqa: BLE001 — 옵션을 읽지 못한 주문은 발주사만 비우고 목록은 보인다
+        logger.info("옵션에서 발주사를 읽지 못해 비워 둔다", exc_info=True)  # 온라인 옵션은 보통 글이라 목록 줄마다 올 수 있어 info 로만 적는다
         return None
