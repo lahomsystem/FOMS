@@ -16,14 +16,13 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.api.erp_action_runners import RUNNERS
 from foms.persistence.graft.models import ErpActionProposal
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from foms.services.erp_actions import registry
 from foms.services.erp_actions.lifecycle import propose
 from foms.services.erp_actions.runners import RunOutcome
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from models import Order, User
+from tests.support import order_inbox_paths as paths
 from tests.support.graft_switches import switches  # noqa: F401
 from tests.support.api_envelope import private_envelope as _data
 
@@ -75,7 +74,7 @@ def world(app, switches):
 
 def _as_link(monkeypatch, name: str = "assign_draftsman") -> None:
     """판 1 끝에는 바로가기 할 일이 없다(D206 · T14) — 바로가기 꼴은 하나를 바꿔 끼워 본다."""
-    monkeypatch.setitem(registry.ACTIONS, name, dataclasses.replace(registry.ACTIONS[name], mode=registry.MODE_LINK))
+    monkeypatch.setitem(paths.registry.ACTIONS, name, dataclasses.replace(paths.registry.ACTIONS[name], mode=paths.registry.MODE_LINK))
 
 
 def test_badge_counts_labels_and_switch_state(world):
@@ -128,10 +127,8 @@ def test_detail_has_reason_changes_steps_rate_params(world):
 
 
 def test_detail_shows_notify_customer_only_when_the_notice_is_usable(world, monkeypatch):
-    from foms.services.erp_actions import views
-
     row = world["rows"][0]
-    monkeypatch.setattr(views, "param_shown", lambda action, name, order: True)  # 쓸 수 있는 상태(스위치 · 설정 · 서식)
+    monkeypatch.setattr(paths.views, "param_shown", lambda action, name, order: True)  # 쓸 수 있는 상태(스위치 · 설정 · 서식)
     data = _data(world["client"].get(f"{BASE}/proposals/{row['id']}"))["data"]
     flag = next(p for p in data["params"] if p["name"] == "notify_customer")
     assert flag["kind"] == "flag" and flag["required"] is False
@@ -139,7 +136,7 @@ def test_detail_shows_notify_customer_only_when_the_notice_is_usable(world, monk
 
 def test_approve_runs_once_then_409(world, monkeypatch):
     calls = []
-    monkeypatch.setitem(RUNNERS, "schedule_construction",
+    monkeypatch.setitem(paths.RUNNERS, "schedule_construction",
                         lambda session, req: (calls.append(req.actor_id), RunOutcome.executed("합성 실행"))[1])
     row = world["rows"][0]
     body = {"base_version": row["base_version"], "view_ms": 2000, "decided_by": 999}
@@ -153,7 +150,7 @@ def test_approve_runs_once_then_409(world, monkeypatch):
 
 
 def test_approve_base_changed_returns_new_card(world, monkeypatch):
-    monkeypatch.setitem(RUNNERS, "add_construction_note", lambda s, r: pytest.fail("실행하면 안 된다"))
+    monkeypatch.setitem(paths.RUNNERS, "add_construction_note", lambda s, r: pytest.fail("실행하면 안 된다"))
     order, row = db_session.get(Order, world["order_ids"][1]), world["rows"][1]
     order.structured_data = {**order.structured_data, "notes": {"construction_note": "새로 적힌 메모"}}
     db_session.commit()
@@ -164,7 +161,7 @@ def test_approve_base_changed_returns_new_card(world, monkeypatch):
 
 
 def test_approve_failed_and_shape_errors(world, monkeypatch):
-    monkeypatch.setitem(RUNNERS, "schedule_construction", lambda s, r: RunOutcome.failed(sent=False))
+    monkeypatch.setitem(paths.RUNNERS, "schedule_construction", lambda s, r: RunOutcome.failed(sent=False))
     row, link = world["rows"][0], world["rows"][2]
     failed = _data(world["client"].post(f"{BASE}/proposals/{row['id']}/approve",
                                         json={"base_version": row["base_version"]}))

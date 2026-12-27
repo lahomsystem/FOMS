@@ -11,7 +11,9 @@ PAGE = "/"
 WITH_OPTIONS = "/?filter_customer_name=options"
 #: 탭 그림은 브라우저가 알아서 부르는 것이라 순서가 그때그때 다르다.
 LOOK = Look(page=PAGE, quiet=("/favicon.ico",), screen=Screen(
-    whole=(".order-list-container",), texts=(".order-list-container", ".alert"), history=True, styled=True))
+    whole=(".order-list-container",), texts=(".order-list-container", ".alert"), history=True, styled=True,
+    # 인라인 스타일은 클래스로, onclick 은 data-list-confirm 으로 바꿨다. 보이는 모양은 styled 가 견준다.
+    unseen=("class", "style", "hidden", "onclick", "onchange", "onsubmit", "data-list-confirm")))
 ACTION, GO = "#bulk-action", "#bulk-action-btn"
 SEARCH, APPLY = "#order-search-input", "#apply-column-filters-btn"
 EVERY = "#select-all"
