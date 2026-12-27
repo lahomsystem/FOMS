@@ -37,7 +37,7 @@ PROFILE = AreaProfile(
         ScreenRun("panel", "drawing_workbench_screens.txt", ("pc", "tablet")),
         ScreenRun("hand", "drawing_workbench_screens_phone.txt", ("phone",))),
     behave=(
-        BehaveRun("board", "drawing_workbench", ("board_*", "drawer")),
+        BehaveRun("board", "drawing_workbench", ("board_*", "drawer", "shell_to_order")),
         BehaveRun("list", "drawing_workbench", ("list_*",)),
         BehaveRun("hand", "drawing_workbench", ("gallery_*", "phone_*"))),
     shots=SHOTS,

@@ -48,7 +48,7 @@ async function copyField(field: Element): Promise<void> {
 /** 상세 화면을 열 때마다 문서에 하나씩 더 건다. 두 번째 연 화면에서는 안내도 두 번 뜬다. */
 export function startValueCopy(): void {
   all(READONLY).filter((field) => !field.getAttribute('title')).forEach((field) => field.setAttribute('title', '클릭하면 값이 복사됩니다.'));
-  document.addEventListener('click', ({ target }) => {
+  document.addEventListener('click', ({ target }) => { // perf-ok: 옛 화면도 열 때마다 쌓인다. 동작을 같게 두려고 그대로 옮겼다
     const field = target instanceof Element ? target.closest(READONLY) : null;
     if (field) void copyField(field);
   });

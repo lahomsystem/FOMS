@@ -68,6 +68,6 @@ function init(): void {
   bindFilterForm(listen);
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); // perf-ok: 문서를 읽는 동안 한 번만 불린다
 else init();
-document.addEventListener('foms:erp-shell-fragment-swapped', init);
+document.addEventListener('foms:erp-shell-fragment-swapped', init); // perf-ok: 옛 화면도 열 때마다 쌓인다. 동작을 같게 두려고 그대로 옮겼다

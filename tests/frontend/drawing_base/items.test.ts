@@ -6,6 +6,13 @@ import { need, plainHtml, settled, textOf } from '../support/screen';
 import { cut, delayed, json, page as htmlPage, startServer } from '../support/server';
 import { choose, dialog, fill, isHidden, open, openPageWith, type Page, useBootstrap, write } from './customer-screen';
 
+/** 주문 화면이 전역에 두는 이름. */
+const orderPage = window as unknown as {
+  erpResolveCurrentOrderId?: () => number;
+  __erpLastStructuredData?: { drawing_status?: string; items?: unknown } | null;
+  __erpLastMutationVersion?: number;
+};
+
 const CANCEL_URL = 'POST /api/orders/7/items/item-a/cancel';
 const REMOVE_URL = 'POST /api/orders/7/drawing/files/remove';
 const KEY = '11111111-2222-4333-8444-555555555555';
@@ -165,7 +172,7 @@ describe.each([['옛', runOld], ['새', runNew]] as const)('%s 제품 취소 창
 });
 
 describe.each([['옛', runOld], ['새', runNew]] as const)('%s 제품 지우기 가로채기', (_, run) => {
-  type Order = Window['__erpLastStructuredData'];
+  type Order = typeof orderPage.__erpLastStructuredData;
   const ITEMS = [{ uid: 'item-a', product_name: ' 붙박이장 ' }, { uid: 'item-b', name: '책장' }, { uid: 'item-c' }, { uid: 'item-d', cancel: { reason: 'other' } }];
   const confirmed = (items: unknown = ITEMS): Order => ({ drawing_status: 'CONFIRMED', items });
 
@@ -174,8 +181,8 @@ describe.each([['옛', runOld], ['새', runNew]] as const)('%s 제품 지우기 
     const shown: unknown[] = [];
     const said: string[] = [];
     vi.stubGlobal('alert', (text: string) => { said.push(text); });
-    window.erpResolveCurrentOrderId = () => 7;
-    window.__erpLastStructuredData = order;
+    orderPage.erpResolveCurrentOrderId = () => 7;
+    orderPage.__erpLastStructuredData = order;
     Object.assign(window, { bootstrap: { Modal: { getOrCreateInstance: (root: Element) => ({ show: (by: Element) => { shown.push([root.id, by.id]); } }) } } });
     const row = need<HTMLElement>(document, '#row');
     if (uid !== null) row.dataset.itemUid = uid;
@@ -216,9 +223,9 @@ describe.each([['옛', runOld], ['새', runNew]] as const)('%s 제품 지우기 
 
   it('부트스트랩이나 주문 번호를 모르면 부탁할 곳을 알린다', async () => {
     const { call, said } = await tryRemove(confirmed());
-    delete window.erpResolveCurrentOrderId;
+    delete orderPage.erpResolveCurrentOrderId;
     expect(call()).toBe(true);
-    window.erpResolveCurrentOrderId = () => 7;
+    orderPage.erpResolveCurrentOrderId = () => 7;
     delete (window as { bootstrap?: unknown }).bootstrap;
     expect(call()).toBe(true);
     expect(said).toHaveLength(2);
@@ -226,7 +233,7 @@ describe.each([['옛', runOld], ['새', runNew]] as const)('%s 제품 지우기 
 
   it.each([['item-a', '붙박이장'], ['item-b', '책장'], ['item-c', '제품']])('%s: 취소 창을 연다', async (uid, name) => {
     const { call, shown, said, opener } = await tryRemove(confirmed(), uid);
-    window.__erpLastMutationVersion = 0;
+    orderPage.__erpLastMutationVersion = 0;
     expect([call(), shown, said]).toEqual([true, [['dwItemCancelModal', 'x']], []]);
     expect([opener.getAttribute('data-item-cancel-uid'), opener.getAttribute('data-item-cancel-name')]).toEqual([uid, name]);
     expect(dialog('dwItemCancelModal').getAttribute('data-mutation-version')).toBe('0');
@@ -295,7 +302,7 @@ describe.each([['옛', runOld], ['새', runNew]] as const)('%s 도면 한 장 �
     const headers = watchHeaders();
     server.on(REMOVE_URL, () => json({ success: true }));
     const { page, root } = await openRemove(values as Record<string, string>);
-    if (last !== undefined) window.__erpLastMutationVersion = last;
+    if (last !== undefined) orderPage.__erpLastMutationVersion = last;
     write(reasonOf(root), ' 중복 ');
     press(buttonOf(root));
     await settled();

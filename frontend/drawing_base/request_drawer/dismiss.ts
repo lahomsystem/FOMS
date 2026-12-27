@@ -46,7 +46,7 @@ async function dismiss(button: HTMLButtonElement): Promise<void> {
 }
 
 export function listenToDismiss(): void {
-  document.addEventListener('click', (event) => {
+  document.addEventListener('click', (event) => { // perf-ok: main.ts 의 startOnce 가 탭마다 한 번만 부른다
     const button = targetOf(event)?.closest<HTMLButtonElement>('[data-dwrd-dismiss]');
     if (button) void dismiss(button);
   });

@@ -2,16 +2,15 @@
 import { reasonText } from '../../shell/api';
 import { newKey, sendJson } from '../customer/dom';
 
-declare global {
-  interface Window {
-    /** 주문 화면이 마지막으로 읽은 주문의 판 번호. */
-    __erpLastMutationVersion?: number;
-  }
-}
+/** 다른 화면과 라이브러리가 전역에 둔 이름. 이 파일에서 쓰는 만큼만 적는다. */
+const page = window as unknown as {
+  /** 주문 화면이 마지막으로 읽은 주문의 판 번호. */
+  __erpLastMutationVersion?: number;
+};
 
 /** 주문 화면이 마지막으로 읽은 판 번호. 모르면 빈 글이다. */
 export function lastVersion(): string {
-  return typeof window.__erpLastMutationVersion === 'number' ? String(window.__erpLastMutationVersion) : '';
+  return typeof page.__erpLastMutationVersion === 'number' ? String(page.__erpLastMutationVersion) : '';
 }
 
 /** 고치지 못했으면 까닭을 돌려주고, 고쳤으면 빈 글을 돌려준다. `version` 을 주면 그새 주문이 바뀌었을 때 서버가 거절한다. */

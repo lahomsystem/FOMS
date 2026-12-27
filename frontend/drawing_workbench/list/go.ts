@@ -63,8 +63,8 @@ function moveOf(e: Event): (() => void) | null {
 }
 
 export function bindPipelineDelegation(): void {
-  document.addEventListener('click', (e) => { moveOf(e)?.(); });
-  document.addEventListener('keydown', (e) => {
+  document.addEventListener('click', (e) => { moveOf(e)?.(); }); // perf-ok: dashboard-main.ts 의 bindOnce 가 탭마다 한 번만 부른다
+  document.addEventListener('keydown', (e) => { // perf-ok: dashboard-main.ts 의 bindOnce 가 탭마다 한 번만 부른다
     const move = isPressKey(e) && moveOf(e);
     if (!move) return;
     e.preventDefault();

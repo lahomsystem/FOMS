@@ -42,8 +42,8 @@ function onKeydown(e: KeyboardEvent): void {
 }
 
 export function bindRowNavigation(): void {
-  document.addEventListener('click', onClick);
-  document.addEventListener('keydown', onKeydown);
+  document.addEventListener('click', onClick); // perf-ok: dashboard-main.ts 의 bindOnce 가 탭마다 한 번만 부른다
+  document.addEventListener('keydown', onKeydown); // perf-ok: dashboard-main.ts 의 bindOnce 가 탭마다 한 번만 부른다
 }
 
 /** 카드마다 따로 듣는다. 문서에서도 듣지만 같은 주소로 가므로 결과는 하나다. */

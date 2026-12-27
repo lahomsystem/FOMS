@@ -32,7 +32,7 @@ function onChange(e: Event): void {
 }
 
 export function bindTablePresses(): void {
-  document.addEventListener('click', onPressInRow, true);
-  document.addEventListener('click', onPress);
-  document.addEventListener('change', onChange);
+  document.addEventListener('click', onPressInRow, true); // perf-ok: dashboard-main.ts 의 bindOnce 가 탭마다 한 번만 부른다
+  document.addEventListener('click', onPress); // perf-ok: dashboard-main.ts 의 bindOnce 가 탭마다 한 번만 부른다
+  document.addEventListener('change', onChange); // perf-ok: dashboard-main.ts 의 bindOnce 가 탭마다 한 번만 부른다
 }

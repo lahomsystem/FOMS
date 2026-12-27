@@ -23,7 +23,7 @@ async function remove(orderId: number, sheetId: string): Promise<void> {
  */
 export function startPendingDelete(orderId: number): void {
   startOnce('__DW_PENDING_DEL_BOUND', () => {
-    document.addEventListener('click', (event) => {
+    document.addEventListener('click', (event) => { // perf-ok: 위 표시로 탭마다 한 번만 묶는다
       const button = event.target instanceof Element ? event.target.closest('.dw-pending-del') : null;
       if (!button) return;
       event.stopPropagation();

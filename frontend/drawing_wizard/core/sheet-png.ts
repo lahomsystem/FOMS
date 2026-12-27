@@ -18,12 +18,11 @@ import { commitActiveEdit } from './text-edit';
 import { toast } from './toast';
 import type { Sheet } from './types';
 
-declare global {
-  interface Window {
-    /** 화면을 그림으로 찍는 라이브러리. 처음 찍을 때 싣는다. */
-    html2canvas?: (el: HTMLElement, options: { scale: number; backgroundColor: string; useCORS: boolean; logging: boolean }) => Promise<HTMLCanvasElement>;
-  }
-}
+/** 다른 화면과 라이브러리가 전역에 둔 이름. 이 파일에서 쓰는 만큼만 적는다. */
+const page = window as unknown as {
+  /** 화면을 그림으로 찍는 라이브러리. 처음 찍을 때 싣는다. */
+  html2canvas?: (el: HTMLElement, options: { scale: number; backgroundColor: string; useCORS: boolean; logging: boolean }) => Promise<HTMLCanvasElement>;
+};
 
 /** 여러 시트를 구운 결과. `fail` 은 굽지 못한 시트의 이름이다. */
 export interface SheetsResult { ok: number; fail: string[]; total: number }
@@ -32,7 +31,7 @@ let _html2canvasPromise: Promise<void> | null = null;
 
 /** 그림 찍는 라이브러리를 처음 쓸 때 한 번만 싣는다. 싣지 못했으면 다음에 다시 해 본다. */
 function ensureHtml2canvas(): Promise<void> {
-  if (typeof window.html2canvas === 'function') { return Promise.resolve(); }
+  if (typeof page.html2canvas === 'function') { return Promise.resolve(); }
   if (_html2canvasPromise) { return _html2canvasPromise; }
   _html2canvasPromise = new Promise<void>(function (resolve, reject) {
     const s = document.createElement('script');
@@ -41,7 +40,7 @@ function ensureHtml2canvas(): Promise<void> {
     s.crossOrigin = 'anonymous';
     s.async = true;
     s.onload = function () {
-      if (typeof window.html2canvas === 'function') { resolve(); }
+      if (typeof page.html2canvas === 'function') { resolve(); }
       else { _html2canvasPromise = null; reject(new Error('html2canvas loaded but global missing')); }
     };
     s.onerror = function () { _html2canvasPromise = null; reject(new Error('html2canvas load failed')); };
@@ -184,7 +183,7 @@ export function withExportMode(): Promise<HTMLCanvasElement> {
     setZoom(prevZoom);
   }
   return ensureHtml2canvas().then(function () {
-    return window.html2canvas!(els.stage, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    return page.html2canvas!(els.stage, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
   }).then(function (formCanvas) {
     const out = document.createElement('canvas');
     out.width = STAGE_W * 2;

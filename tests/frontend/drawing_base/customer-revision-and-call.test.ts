@@ -5,6 +5,9 @@ import { need, press, textOf, textsOf } from '../support/screen';
 import { type Server, cut, json, startServer } from '../support/server';
 import { type Page, choose, close, dialog, fill, load, open, openPage, useBootstrap, write } from './customer-screen';
 
+/** 긴급 호출 창이 전역에 두는 이름. */
+const shared = window as unknown as { fomsUrgentCall?: { open: (call: Call) => void } };
+
 const EDIT = 'POST /api/orders/77/request-revision/edit';
 const CANCEL = 'POST /api/orders/77/cancel-transfer';
 const file = (index: number) => ({ key: `키-${index}`, filename: `${index}.png` });
@@ -137,7 +140,7 @@ async function callPage(): Promise<{ page: Page; calls: Call[]; warn: HTMLElemen
   const warn = dialog('dwCancelWarnModal');
   fill(warn, { 'data-order-id': '77' });
   fill(need(warn, '[data-dw-urgent-call]'), { 'data-order-id': '', 'data-urgent-message': '확인해 주세요' });
-  window.fomsUrgentCall = { open: (call) => { calls.push(call); } };
+  shared.fomsUrgentCall = { open: (call) => { calls.push(call); } };
   return { page, calls, warn, steps: useBootstrap() };
 }
 
@@ -159,7 +162,7 @@ test('화면의 긴급 호출 단추는 바로 열고, 공용 창이 없으면 �
   document.body.prepend(button);
   await press(document, 'button[data-order-id="88"]');
   expect(calls).toEqual([{ orderId: '88', team: 'DRAWING', message: '' }]);
-  delete window.fomsUrgentCall;
+  delete shared.fomsUrgentCall;
   await press(document, 'button[data-order-id="88"]');
   expect(page.toasts).toEqual(['긴급 호출 창을 열 수 없어요. 화면을 새로고침해 주세요.']);
 });

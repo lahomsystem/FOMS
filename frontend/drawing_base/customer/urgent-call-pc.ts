@@ -9,19 +9,23 @@ import { type Refusal, attr, q, show, startOnce, targetOf } from './dom';
 
 declare global {
   interface Window {
-    fomsUrgentCall?: { open?: (call: { orderId: string; team: string; message: string }) => void };
     fomsDrawingCancelWarn?: (cancelButton: Element | null) => boolean;
   }
 }
 
+/** 다른 화면과 라이브러리가 전역에 둔 이름. 이 파일에서 쓰는 만큼만 적는다. */
+const page = window as unknown as {
+  fomsUrgentCall?: { open?: (call: { orderId: string; team: string; message: string }) => void };
+};
+
 const WARN_ID = 'dwCancelWarnModal';
 
 function openUrgent(opener: Element): void {
-  if (typeof window.fomsUrgentCall?.open !== 'function') {
+  if (typeof page.fomsUrgentCall?.open !== 'function') {
     toast('긴급 호출 창을 열 수 없어요. 화면을 새로고침해 주세요.');
     return;
   }
-  window.fomsUrgentCall.open({
+  page.fomsUrgentCall.open({
     orderId: attr(opener, 'data-order-id') || attr(document.getElementById(WARN_ID), 'data-order-id'),
     team: attr(opener, 'data-urgent-team'),
     message: attr(opener, 'data-urgent-message'),

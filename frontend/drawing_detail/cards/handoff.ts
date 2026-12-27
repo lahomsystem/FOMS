@@ -110,5 +110,5 @@ function onClick(event: MouseEvent): void {
 
 /** 옛 스크립트는 문서에서 듣는다. 그보다 나중에 듣도록 창에 건다. */
 export function startHandoff(): void {
-  window.addEventListener('click', onClick);
+  window.addEventListener('click', onClick); // perf-ok: handoff-main.ts 의 startOnce 가 탭마다 한 번만 부른다
 }

@@ -14,13 +14,12 @@ interface OpenedBy {
   show(opener: Element): void;
 }
 
-declare global {
-  interface Window {
-    /** 주문 화면이 마지막으로 읽은 주문 문서. */
-    __erpLastStructuredData?: { drawing_status?: string; items?: unknown } | null;
-    erpResolveCurrentOrderId?: () => string | number | null | undefined;
-  }
-}
+/** 다른 화면과 라이브러리가 전역에 둔 이름. 이 파일에서 쓰는 만큼만 적는다. */
+const page = window as unknown as {
+  /** 주문 화면이 마지막으로 읽은 주문 문서. */
+  __erpLastStructuredData?: { drawing_status?: string; items?: unknown } | null;
+  erpResolveCurrentOrderId?: () => string | number | null | undefined;
+};
 
 const isRecord = (value: unknown): value is object => Boolean(value) && typeof value === 'object';
 
@@ -31,13 +30,13 @@ function aliveItems(items: unknown): Item[] {
 
 /** 도면 작업실이 같은 문서에 떠 있으면 창이 둘일 수 있어 이 주문의 창만 찾는다. */
 function modalOfThisOrder(): Element | null {
-  const orderId = typeof window.erpResolveCurrentOrderId === 'function' ? String(window.erpResolveCurrentOrderId() || '') : '';
+  const orderId = typeof page.erpResolveCurrentOrderId === 'function' ? String(page.erpResolveCurrentOrderId() || '') : '';
   return orderId ? document.querySelector(`#dwItemCancelModal[data-order-id="${orderId}"]`) : null;
 }
 
 /** 가로챘으면 참이다. 이번에 새로 넣은 줄과 이미 취소된 줄은 가로채지 않아 그냥 지워진다. */
 function intercept(row: HTMLElement | null, opener: Element): boolean {
-  const order = window.__erpLastStructuredData;
+  const order = page.__erpLastStructuredData;
   if (!order || order.drawing_status !== 'CONFIRMED' || !row) return false;
   const uid = row.dataset?.itemUid || '';
   const alive = aliveItems(order.items);

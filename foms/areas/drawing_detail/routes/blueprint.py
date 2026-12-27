@@ -55,13 +55,10 @@ def _require_policy() -> Tuple[Optional[Any], Optional[Any]]:
     return user, None
 
 
-def _upload_failed(db: Any, error: Exception) -> Any:
-    """올리기가 멈추면 되감고 답한다. 권한이 없으면 403, 올릴 수 없는 파일이면 400, 그 밖은 기록하고 500 이다."""
+def _ticket_refused(db: Any, refused: UploadTicketError) -> Any:
+    """올리기 표를 받아 주지 않을 때 되감고 답한다. 권한이 없으면 403, 올릴 수 없는 파일이면 400 이다."""
     db.rollback()
-    if isinstance(error, UploadTicketError):
-        return _err(str(error), 403 if isinstance(error, UploadTicketForbidden) else 400)
-    log_handled_exception()
-    return _err(_GENERIC_ERROR, 500)
+    return _err(str(refused), 403 if isinstance(refused, UploadTicketForbidden) else 400)
 
 
 @login_required
@@ -95,8 +92,12 @@ def api_upload_blueprint(order_id):
             "presigned_put_url": put_url,
             "expires_at": ticket.expires_at.isoformat() if ticket.expires_at else None,
         }})
-    except Exception as error:  # noqa: BLE001 — 무엇이 나도 되감고 까닭에 맞는 번호로 답한다
-        return _upload_failed(db, error)
+    except UploadTicketError as refused:
+        return _ticket_refused(db, refused)
+    except Exception:  # noqa: BLE001 — 무엇이 나도 되감고 기록한 뒤 답한다
+        db.rollback()
+        log_handled_exception()
+        return _err(_GENERIC_ERROR, 500)
 
 
 @login_required
@@ -141,8 +142,12 @@ def api_blueprint_complete(order_id):
         return jsonify({"success": True, "error": None, "url": current["view_url"], "data": {
             "url": current["view_url"], "attachment_id": attachment.id, "ticket_id": ticket.id,
         }})
-    except Exception as error:  # noqa: BLE001 — 무엇이 나도 되감고 까닭에 맞는 번호로 답한다
-        return _upload_failed(db, error)
+    except UploadTicketError as refused:
+        return _ticket_refused(db, refused)
+    except Exception:  # noqa: BLE001 — 무엇이 나도 되감고 기록한 뒤 답한다
+        db.rollback()
+        log_handled_exception()
+        return _err(_GENERIC_ERROR, 500)
 
 
 @login_required

@@ -13,14 +13,13 @@ interface AppSocket {
   __fomsDwrdBound?: boolean;
 }
 
-declare global {
-  interface Window {
-    /** 공용 머리가 만든 소켓. */
-    __appSocket?: AppSocket;
-    /** 공용 머리의 종. */
-    FOMSNotificationBadge?: { subscribe?: (name: string, listener: (count: number) => void) => void };
-  }
-}
+/** 다른 화면과 라이브러리가 전역에 둔 이름. 이 파일에서 쓰는 만큼만 적는다. */
+const page = window as unknown as {
+  /** 공용 머리가 만든 소켓. */
+  __appSocket?: AppSocket;
+  /** 공용 머리의 종. */
+  FOMSNotificationBadge?: { subscribe?: (name: string, listener: (count: number) => void) => void };
+};
 
 /** 도면을 고쳐 달라는 요청 알림. */
 const TYPES: Record<string, number> = { DRAWING_REVISION: 1, DRAWING_FACTORY_REQUEST: 1 };
@@ -80,7 +79,7 @@ function onNote(data?: { notification_type?: string }): void {
 
 /** 소켓에 붙는다. 붙었거나 이미 붙어 있으면 true 다. */
 function bind(): boolean {
-  const s = window.__appSocket;
+  const s = page.__appSocket;
   if (!s || s === bound || typeof s.on !== 'function') return !!bound;
   bound = s;
   if (s.__fomsDwrdBound) return true;
@@ -100,7 +99,7 @@ function bindSoon(): void {
 }
 
 function watchBadge(): void {
-  const B = window.FOMSNotificationBadge;
+  const B = page.FOMSNotificationBadge;
   if (!B || typeof B.subscribe !== 'function') return;
   B.subscribe('drawing-request-drawer', function (count) {
     const prev = badgeCount;
@@ -112,16 +111,16 @@ function watchBadge(): void {
 function start(): void { bindSoon(); watchBadge(); }
 
 export function followRequests(): void {
-  document.addEventListener('foms:dwrd-loaded', onLoaded);
-  document.addEventListener('visibilitychange', () => {
+  document.addEventListener('foms:dwrd-loaded', onLoaded); // perf-ok: main.ts 의 startOnce 가 탭마다 한 번만 부른다
+  document.addEventListener('visibilitychange', () => { // perf-ok: main.ts 의 startOnce 가 탭마다 한 번만 부른다
     if (document.visibilityState !== 'visible') return;
     bind();
     pull('visible');
   });
-  document.addEventListener('foms:erp-shell-fragment-swapped', () => {
+  document.addEventListener('foms:erp-shell-fragment-swapped', () => { // perf-ok: main.ts 의 startOnce 가 탭마다 한 번만 부른다
     tries = 0;
     bindSoon();
   });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); // perf-ok: main.ts 의 startOnce 가 탭마다 한 번만 부른다
   else start();
 }

@@ -235,15 +235,15 @@ function init(): void {
 
 export function boot(): void {
   startOnce('__FOMS_REQUEST_DRAWER_BOUND', () => {
-    document.addEventListener('click', onClick);
-    document.addEventListener('change', onChange);
-    document.addEventListener('foms:erp-shell-fragment-swapped', init);
+    document.addEventListener('click', onClick); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
+    document.addEventListener('change', onChange); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
+    document.addEventListener('foms:erp-shell-fragment-swapped', init); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
     // 화면을 돌려 폭이 넓어지면 못 받아 온 자료를 받아 온다.
     const mq = window.matchMedia?.(NARROW);
     mq?.addEventListener?.('change', () => {
       if (!mq.matches && rootEl()) reload('init');
     });
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); // perf-ok: 위 표시로 탭마다 한 번만 묶는다
     else init();
   });
 }

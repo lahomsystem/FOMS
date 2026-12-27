@@ -732,11 +732,11 @@
   "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
  },
  "foms/api/erp_orders_blueprint.py:api_upload_blueprint": {
-  "why": "멈췄을 때 답하는 줄을 _upload_failed 하나로 모으고 조회를 queries 로 옮겼다",
+  "why": "멈췄을 때 답하는 줄을 _ticket_refused 하나로 모으고 조회를 queries 로 옮겼다",
   "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_stops_in_the_middle_are_the_same"
  },
  "foms/api/erp_orders_blueprint.py:api_blueprint_complete": {
-  "why": "멈췄을 때 답하는 줄을 _upload_failed 하나로 모으고 조회를 queries 로 옮겼다",
+  "why": "멈췄을 때 답하는 줄을 _ticket_refused 하나로 모으고 조회를 queries 로 옮겼다",
   "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_stops_in_the_middle_are_the_same"
  },
  "foms/api/erp_orders_blueprint.py:api_get_blueprint": {
