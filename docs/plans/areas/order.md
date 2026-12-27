@@ -1357,7 +1357,7 @@
 | edit_order_body.html <input> id=regional_cargo_sent | templates/orders/partials/edit_order_body.html:413 | type=checkbox | templates/order_edit/regional_progress.html, templates/order_new/add/plain_regional.html | 화면 order_edit_screens, 화면 order_new_screens |
 | edit_order_body.html <input> id=regional_construction_info_sent | templates/orders/partials/edit_order_body.html:424 | type=checkbox | templates/order_edit/regional_progress.html, templates/order_new/add/plain_regional.html | 화면 order_edit_screens, 화면 order_new_screens |
 | edit_order_body.html <select> id=construction_type | templates/orders/partials/edit_order_body.html:453 |  | templates/order_edit/regional_progress.html, templates/order_new/add/plain_regional.html | 화면 order_edit_screens, 화면 order_new_screens |
-| edit_order_body.html <input> name={{ key }} | templates/orders/partials/edit_order_body.html:469 | type=hidden | templates/order_edit/plain_order_form.html |  |
+| edit_order_body.html <input> name={{ key }} | templates/orders/partials/edit_order_body.html:469 | type=hidden | templates/order_edit/plain_order_form.html | `tests/areas/order_edit/test_same_e1h_query.py` (test_query_values_become_the_same_hidden_boxes) |
 | edit_order_body.html <a> href={{ regional_missing_return or request.referrer or (url_for('order_pages.index', **preserved_args) if preserved_args else url_for('order_pages.index')) }} 취소 | templates/orders/partials/edit_order_body.html:474 |  | templates/order_edit/plain_order_form.html | tests/areas/order_edit/test_same_e1h.py (test_page_draws_the_same) |
 | edit_order_body.html <button> class=btn btn-primary 주문 수정 | templates/orders/partials/edit_order_body.html:476 | type=submit | templates/order_edit/plain_order_form.html, frontend/order_edit/panels/construction-only.ts 등 19곳 | 화면 order_edit_screens, 화면 order_inbox_screens |
 | edit_order_body.html <input> id=matchCustomerName | templates/orders/partials/edit_order_body.html:496 | type=text | templates/order_edit/edit_order_body.html | 화면 order_edit_screens, 누르기 order_changes_look |
@@ -1620,7 +1620,7 @@
 | order_detail_mobile_v2.html <button> data-copy-value={{ copy_summary¦e }} | templates/orders/partials/order_detail_mobile_v2.html:204 | type=button | templates/order_detail/order_detail_mobile_v2.html | 화면 order_detail_screens, 화면 order_trash_screens_phone |
 | order_detail_mobile_v2.html <header> data-foms-product-toggle | templates/orders/partials/order_detail_mobile_v2.html:257 |  | templates/order_detail/order_detail_mobile_v2.html, templates/order_new/wizard/step2_products.html | 화면 order_detail_screens, 화면 order_trash_screens_phone |
 | order_detail_mobile_v2.html <button> aria-label={{ '펼치기' if item.collapsed_default else '접기' }} {{ '⌄' if item.collapsed_default else '⌃ | templates/orders/partials/order_detail_mobile_v2.html:260 | type=button | templates/order_detail/order_detail_mobile_v2.html | tests/areas/order_detail/test_same_d1h.py (test_detail_body_draws_the_same) |
-| order_detail_mobile_v2.html <a> href={{ url_for(bs.link_endpoint, **bs.link_params) }} {{ bs.link_label }} | templates/orders/partials/order_detail_mobile_v2.html:306 |  | templates/order_detail/mobile_v2_quest.html |  |
+| order_detail_mobile_v2.html <a> href={{ url_for(bs.link_endpoint, **bs.link_params) }} {{ bs.link_label }} | templates/orders/partials/order_detail_mobile_v2.html:306 |  | templates/order_detail/mobile_v2_quest.html | `tests/areas/order_detail/test_same_d1h.py` (test_board_state_link_draws_the_same) |
 | order_detail_mobile_v2.html <button> data-order-id={{ order.id }} {{ order.current_quest.retransition_labe | templates/orders/partials/order_detail_mobile_v2.html:332 | type=button | templates/order_detail/mobile_v2_quest.html, templates/order_detail/order_detail_mobile_v2.html 등 21곳 | 화면 order_detail_screens, 화면 order_edit_screens |
 | order_detail_mobile_v2.html <button> data-order-id={{ order.id }} {{ quest_approve_label }} | templates/orders/partials/order_detail_mobile_v2.html:354, templates/orders/partials/order_detail_mobile_v2.html:378, templates/orders/partials/order_detail_mobile_v2.html:460 | type=button | templates/order_detail/mobile_v2_quest.html, templates/order_detail/order_detail_mobile_v2.html 등 21곳 | 화면 order_detail_screens, 화면 order_edit_screens |
 | order_detail_mobile_v2.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=order.id) }} 도면 창구 열기 | templates/orders/partials/order_detail_mobile_v2.html:402 |  | templates/order_detail/order_detail_mobile_v2.html | tests/areas/order_detail/test_same_d1h.py (test_detail_body_draws_the_same) |
@@ -1816,7 +1816,7 @@
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | FOMS_INLINE_EDIT_ENABLED | foms/api/erp_orders_structured.py |  | foms/areas/order_save/service/patch_fields.py (FOMS_INLINE_EDIT_ENABLED) | tests/areas/order_save/test_same_s2b.py (test_patch_refused) |
-| FOMS_ALIMTALK_AUTO_ENABLED | foms/services/erp_actions/preview.py |  | foms/areas/order_inbox/service/preview.py (FOMS_ALIMTALK_AUTO_ENABLED) |  |
+| FOMS_ALIMTALK_AUTO_ENABLED | foms/services/erp_actions/preview.py |  | foms/areas/order_inbox/service/preview.py (FOMS_ALIMTALK_AUTO_ENABLED) | `tests/areas/order_inbox/test_same_i3_alimtalk.py` (test_move_measurement_steps) |
 
 ## DB 칸 (196)
 
@@ -1937,15 +1937,15 @@
 | order_attachments.category | foms/services/erp_mobile_order_display.py, foms/services/erp_product_items.py |  | foms/areas/order_new/service/draft_attachments.py, foms/areas/order_rules/queries/card_files.py 등 3곳 | tests/areas/order_new/test_same_n1a.py (test_promote_attachments) |
 | order_attachments.created_at | foms/services/erp_mobile_order_display.py, foms/services/erp_product_items.py, foms/services/orders/blueprint_projection.py |  | foms/areas/order_rules/queries/card_files.py, foms/areas/order_rules/queries/product_items.py | 답 order_detail_read, 답 order_detail_write |
 | order_attachments.storage_key | foms/services/erp_product_items.py, foms/services/orders/blueprint_projection.py |  | foms/areas/order_new/service/draft_attachments.py | tests/areas/order_new/test_same_n1a.py (test_promote_attachments) |
-| notifications.id | foms/services/jobs/tasks.py |  | foms/areas/order_inbox/service/notify.py |  |
-| notifications.notification_type | foms/services/jobs/tasks.py |  | foms/areas/order_inbox/service/notify.py |  |
+| notifications.id | foms/services/jobs/tasks.py |  | foms/areas/order_inbox/service/notify.py | `tests/areas/order_inbox/test_same_i3_notify.py` (test_manager_who_can_settle_keeps_the_team_out 외) |
+| notifications.notification_type | foms/services/jobs/tasks.py |  | foms/areas/order_inbox/service/notify.py | `tests/areas/order_inbox/test_same_i3_notify.py` (test_manager_who_can_settle_keeps_the_team_out 외) |
 | order_attachments.thumbnail_key | foms/services/jobs/tasks.py |  | foms/areas/order_new/service/draft_attachments.py | tests/areas/order_new/test_same_n1a.py (test_promote_attachments) |
 | orders.is_cabinet | foms/services/order_copy.py, foms/web/orders/listing.py |  | foms/areas/order_edit/service/save_edit.py, foms/areas/order_list/service/copy.py | 답 order_edit_write, 답 order_list_write |
 | orders.regional_memo | foms/services/order_copy.py |  | foms/areas/order_lookup/queries/calendar.py | tests/areas/order_lookup/test_same_k1.py (test_calendar) |
 | orders.shipping_fee | foms/services/order_copy.py |  | foms/areas/order_list/service/copy.py | 답 order_list_write |
 | order_schedule_dates.source | foms/services/order_date_sync.py |  | foms/areas/order_rules/service/date_specs.py | tests/areas/order_rules/test_same_r4.py (test_random_orders) |
 | order_schedule_dates.item_index | foms/services/order_date_sync.py |  | foms/areas/order_rules/service/date_specs.py | tests/areas/order_rules/test_same_r4.py (test_random_orders) |
-| order_schedule_dates.item_id | foms/services/order_date_sync.py |  | foms/areas/order_rules/service/date_specs.py |  |
+| order_schedule_dates.item_id | foms/services/order_date_sync.py |  | foms/areas/order_rules/service/date_specs.py | `tests/areas/order_rules/test_same_r4_item_id.py` (test_item_rows_carry_the_same_ids) |
 | order_drafts.schema_version | foms/services/order_draft_service.py |  | foms/areas/order_new/service/drafts.py | 답 order_new_send, 답 order_new_write |
 | users.username | foms/services/order_edit_view_context.py |  | foms/areas/order_edit/queries/view_context.py | 답 order_edit_read, 답 order_edit_write |
 | order_assignments.assigned_at | foms/services/orders/assignment.py, foms/services/orders/order_create.py |  | foms/areas/order_new/service/create.py, foms/areas/order_rules/service/assignment.py | 답 order_list_write, 답 order_new_send |

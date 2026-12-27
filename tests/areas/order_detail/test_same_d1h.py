@@ -235,3 +235,23 @@ def test_removed_hero_rules_stay_in_extras():
     assert len(removed) == 3 and all(rule in extras for rule in removed)
     bundle = (ROOT / "templates/partials/shared/css_bundles/foms-mobile-surfaces.html").read_text(encoding="utf-8")
     assert bundle.index("foms-detail-hero.css") < bundle.index("foms-detail-extras.css")
+
+
+LINKS = {
+    "도면": ("erp_drawing_workbench.erp_drawing_workbench_detail", {"order_id": 7}, "/7"),
+    "생산": ("erp_production_page.erp_production_home", {"order": 7}, "order=7"),
+    "시공": ("erp_construction_page.erp_construction_dashboard", {"focus_order": 7}, "focus_order=7"),
+    "AS": ("erp_as_page.erp_as_dashboard", {"focus_order": 7}, "focus_order=7"),
+}
+
+
+@pytest.mark.parametrize("endpoint,params,tail", LINKS.values(), ids=LINKS.keys())
+def test_board_state_link_draws_the_same(app, endpoint, params, tail):
+    state = {"title": "", "label": "진행 중", "link_endpoint": endpoint, "link_params": params, "link_label": "화면 열기"}
+    values = _page(order=_order(board_state=state))
+    old = _render(app, "orders/partials/order_detail_mobile_v2.html", values)
+    new = _render(app, "order_detail/order_detail_mobile_v2.html", values)
+    assert _take_files(_tokens(new)) == _take_files(_tokens(old))
+    drawn = _tokens(new)
+    links = [dict(drawn[at - 1][2])["href"] for at, token in enumerate(drawn) if token == ("text", "화면 열기")]
+    assert len(links) == 1 and links[0].endswith(tail), links
