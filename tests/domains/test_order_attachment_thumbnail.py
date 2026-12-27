@@ -1,5 +1,5 @@
-import foms.services.order_attachment_thumbnail as order_attachment_thumbnail
 import foms.services.jobs.queue as job_queue
+from tests.support.attachments_paths import attachment_thumbnail as order_attachment_thumbnail
 
 
 class _FakeExecutor:

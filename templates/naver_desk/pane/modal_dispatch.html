@@ -1,0 +1,77 @@
+{# 발송하기 전에 묻는 창.
+#}{% if can_dispatch %}
+<div class="modal fade" id="wb-modal-dispatch" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    발송처리를 보내기 전에 확인하세요
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                {# 정말 보낼 건수 #}
+                <p class="fw-semibold mb-2">
+                    {{ selected.naver.recipient_name }}님의 상품주문
+                    {{ dispatch_pending_count }}건을 네이버에 발송처리로 보냅니다.
+                </p>
+                {# 이미 발송한 상품주문은 뺀다. 우리가 보낸 것과 네이버에 발송 기록이 있는 것을 함께 본다. #}
+                {% if dispatch_claim_excluded %}
+                <p class="small mb-2">
+                    {# 손님이 취소 · 반품을 낸 상품주문은 보내지 않는다. 서버가 보내기 바로 앞에서 다시 확인한다. #}
+                    클레임이 걸린 <b>{{ dispatch_claim_excluded }}건</b>은 빼고 보냅니다.
+                </p>
+                {% endif %}
+                {% if dispatch_already_sent %}
+                <p class="small mb-2">
+                    {# 우리가 보낸 것과 판매자센터에서 보낸 것을 함께 센다. #}
+                    이미 발송처리된 <b>{{ dispatch_already_sent }}건</b>은 다시 보내지 않습니다.
+                </p>
+                {% endif %}
+                {# 되돌릴 수 없다는 것. 추가 결제면 정말 추가 결제인지, 새 주문이나 다시 결제한 주문이면 물건이 정말 나갔는지 묻는다. #}
+                <div class="alert alert-danger py-2 mb-2" data-foms-no-autodismiss>
+                    네이버로 나가는 호출이라 되돌릴 수 없습니다. 구매자에게 <b>배송 시작</b>으로
+                    보이고 구매확정·정산 시계가 돌기 시작합니다.
+                    {% if not close_now %}
+                    <div class="mt-1">
+                        {% if relation == 'REPAY' %}
+                        이 주문은 <b>재결제</b>입니다 — 원 주문의 물건이 <b>나중에 한 번</b> 나갑니다.
+                        {% elif rel_label %}
+                        이 주문에는 <b>신규 상품주문이 섞여</b> 있습니다.
+                        {% else %}
+                        이 주문은 <b>신규 주문</b>입니다.
+                        {% endif %}
+                        <b>실제 출고·시공 시점</b>에만 누르세요. 아직 물건이 나가지 않았다면
+                        지금 누르면 안 됩니다.
+                    </div>
+                    {% endif %}
+                </div>
+                {% if close_now %}
+                <div class="alert alert-secondary py-2 mb-2" data-foms-no-autodismiss>
+                    {{ rel_label }}는 물건이 <b>따로 나가지 않습니다</b>.
+                    {% if place_pending %}
+                    <div class="mt-1">
+                        이 주문은 <b>발주확인 전</b>입니다. 발송처리를 보내면 네이버가 발주확인까지
+                        함께 처리합니다. 네이버가 거절하면 사유가 화면 위 실패 목록에 남습니다.
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {# 보낸 뒤에 할 수 있는 것 #}
+                <p class="small text-muted mb-0">
+                    보낸 뒤에는 이 주문이 <b>발송처리 완료</b>로 바뀝니다. 배송방법은 자사
+                    <b>직접 전달</b>(택배사·송장 없음)로 나갑니다. 실패하면 화면 위 실패 목록에
+                    사유가 남습니다.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">그만두기</button>
+                <button type="button" class="btn btn-primary" id="wb-dispatch-confirm"
+                        data-link-id="{{ target_id }}">
+                    발송처리 보내기
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}

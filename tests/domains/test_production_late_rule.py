@@ -8,12 +8,15 @@
 from __future__ import annotations
 
 import datetime
+import itertools
 
 import pytest
 
+from foms.areas.production_base.service import late_rule as new_late_rule
 from foms.services.common.business_calendar import business_days_between
 from foms.services.production.late_rule import LATE_THRESHOLDS, late_spot, production_late_level, production_late_view
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS, PRODUCTION_PART_LABELS
+from foms.services.production.ship_dates import SHIP_BUILD, SHIP_LOAD, SHIP_WISH
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
 from tests.support import production_words_complete as complete_words, production_words_home as home_words
 from tests.support.production_roles import label
@@ -182,3 +185,18 @@ def test_KST_자정_경계_UTC_서버에서도_KST_오늘(monkeypatch) -> None:
     row = _row(f"{BUILD} 중", _d(23), turn="assemble")
     assert production_late_level(row, today) == "late"
     assert production_late_level(row, datetime.date(2026, 11, 22)) == "tight"
+
+
+def test_새_코드의_늦음_표는_옛_코드와_같다() -> None:
+    stages = [("컨펌 기다림", "wait"), (home_words.STAGE_DRAWING, "wait"), (home_words.STAGE_WAITING, "prod"), ("보류", "prod"),
+              (f"{CUT} 중", "prod"), (f"{BUILD} 중", "prod"), (PRODUCTION_FINISHED_STAGE, "prod"), ("제작 완료", "done"), ("", "prod")]
+    days = [None] + [(MON + datetime.timedelta(days=n)).isoformat() for n in range(-5, 40)]
+    seen = set()
+    for (stage, view), turn, run, day in itertools.product(stages, (*_KEYS, None), (False, True), days):
+        row = {**_row(stage, day, turn=turn, run=run, view=view), "ship_kind": (SHIP_BUILD, SHIP_LOAD, SHIP_WISH)[len(seen) % 3]}
+        for due, code in itertools.product((None, _d(25)), ("ko", "en")):
+            old = production_late_view(row, MON, due=due, lang=code)
+            assert new_late_rule.production_late_view(row, MON, due=due, lang=code) == old, (row, due, code)
+            assert new_late_rule.production_late_level(row, MON, due=due) == production_late_level(row, MON, due=due), (row, due)
+            seen.add((old["level"], old["line"]))
+    assert {level for level, _line in seen} == {"late", "tight", None} and len(seen) > 30

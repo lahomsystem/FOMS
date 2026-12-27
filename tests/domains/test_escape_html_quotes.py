@@ -78,8 +78,31 @@ _SINK = re.compile(
 _LITERAL = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`$\\\n]|\\.)*`)"""
 # (파일, 넣는 값) -> 바꾸지 않고 넣어도 되는 까닭
 _SINK_ALLOWED = {
+    ("frontend/production_floor/board/inspect-photos-card.ts", "inspectUpload().CAM"): "코드에 적어 둔 카메라 그림이다(바깥 값이 없다)",
+    ("frontend/production_floor/board/inspect-upload-cells.ts", "icon"): "코드에 적어 둔 카메라 · 앨범 그림이다(바깥 값이 없다)",
+    ("frontend/production_floor/flow/flow-reload.ts", "html"): "서버가 화면 틀로 그려 준 첫 화면을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/production_floor/home/days-pane.ts", "html"): "서버가 화면 틀로 그려 준 하루치 목록을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/production_floor/home/step-pane-view.ts", "html"): "서버가 화면 틀로 그려 준 공정 판을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/production_floor/pc/sheet-draw.ts", "html"): "서버가 화면 틀로 그려 준 목록 줄을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/naver_desk/act/seek.ts", "html"): "서버가 화면 틀로 그려 준 찾은 주문 목록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/naver_desk/pane/load.ts", "html"): "서버가 화면 틀로 그려 준 네이버 원본과 옆 창이다(값은 틀이 바꿔 넣었다)",
     ("frontend/my_tasks/actions/customer.ts", "String((source as { html?: string } | null)?.html ?? '')"):
         "서버가 화면 틀로 그려 준 창을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/site_map/page/load-map.ts", "answer.map_html))"): "서버가 다 그려 준 지도다(값은 서버가 바꿔 넣었다)",
+    ("frontend/site_map/page/order-detail.ts", "await response.text()"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/board/phone/calendar.ts", "data.html"): "서버가 화면 틀로 그려 준 한 달 달력이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/board/phone/day-sheet.ts", "data.html"): "서버가 화면 틀로 그려 준 그날의 일 목록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/board/queue/more-cards.ts", "html.trim()"): "서버가 화면 틀로 그려 준 다음 쪽을 화면 밖 칸에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/board/queue/more-cards.ts", "'beforeend', chunk.innerHTML)"): "서버가 화면 틀로 그려 준 다음 쪽의 카드다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/image-export/export.ts", "originalText"): "그림을 만드는 동안 바꿔 둔 단추 글을 처음 것으로 되돌린다",
+    ("frontend/ship_board/image-export/late-table.ts", "html"): "서버가 화면 틀로 그려 준 표를 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/item-workers/fold.ts", "first"): "제품마다 펼친 칸을 접을 때 펼치기 전 모습으로 되돌린다",
+    ("frontend/ship_board/phone/drawer.ts", "await response.text())"): "서버가 화면 틀로 그려 준 세부다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/recommend/cards.ts", "found.as_timeline_html || '<div class=\"text-muted small\">기록 없음</div>'"):
+        "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/side-sheet/for-pc.ts", "log))"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/side-sheet/load.ts", "sheet))"): "서버가 화면 틀로 그려 준 세부다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/tablet/row-drawer.ts", "await response.text())"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
 }
 
 

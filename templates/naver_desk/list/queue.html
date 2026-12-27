@@ -1,0 +1,109 @@
+{# 처리할 집의 목록.
+#}        <section class="card shadow-sm">
+            <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
+                <span class="small fw-semibold">처리할 주문</span>
+                {# 지금 보이는 줄 수다. 칩으로 거르면 줄어든다. 처리할 수 있는 집 수와 헷갈리지 않게 다른 말로 적는다. #}
+                {# 찾는 말을 치면 화면이 이 수를 찾은 수로 바꾼다. 폰은 앞말을 뺀다. #}
+                <span class="small text-muted"><span class="wb-dk">한 주문이 한 줄 · </span><span id="wb-visible">보이는 {{ work_groups|length }}줄</span></span>
+                {# '전부 선택'은 지금 보이는 줄 가운데 고를 수 있는 것만 고른다. 폰은 그 수를 이름에 적고, 찾으면 다시 센다. #}
+                {% set pickable_n = work_groups | selectattr('can_pick') | list | length %}
+                <label class="small text-muted mb-0 ms-auto d-flex align-items-center gap-1 wb-pickall{{ ' wb-pickall--none' if not pickable_n else '' }}">
+                    <input type="checkbox" id="wb-pick-all"> <span class="wb-dk">전부 선택</span><span class="wb-ph"><span id="wb-pick-all-n">{{ pickable_n }}</span>주문 모두 고르기</span>
+                </label>
+            </div>
+
+            {# 목록이 잘렸으면 그렇다고 알린다. #}
+            {% if work_truncated %}
+            {# 보이는 줄 수를 적으면 위 탭의 수와 어긋나 보여서, 한도까지만 보인다고 적는다. #}
+            <div class="wb-note" data-foms-no-autodismiss>
+                목록이 상한에 닿아 <b>일부 주문이 안 보입니다</b> — 먼저 처리하면 나머지가 올라옵니다.
+            </div>
+            {% endif %}
+
+            <div class="wb-queue" id="wb-queue">
+                {{ mark('work_rows') }}
+                {% for group in work_groups %}
+                {# 진행 배지, 취소 · 반품 배지, 색 띠와 글자를 함께 둔다. 색만으로는 알아보지 못하는 사람이 있다. #}
+                {# 고를 수 있는지와 줄의 갈래는 서버가 정한다(`_attach_row_flags` · `_row_view`). 화면에서 다시 따지면 상세 화면과 말이 달라진다. #}
+                {% set row_locked = group.locked %}
+                {% set row_kind = group.row_kind %}
+                {# 아직 발주 확인을 안 했고 처리할 수 있는 집만 고를 수 있다. #}
+                {% set can_pick = group.can_pick %}
+                {# 체크 상자를 줄 링크 밖에 둔다. 링크 안에 있으면 상자를 누르다 상세가 열린다. 고를 수 없는 줄은 PC 에서 흐리게 보이고 폰에서는 상자를 그리지 않는다. `--pick` 은 폰에서 상자 칸을 연다. #}
+                <div class="wb-rowbox{{ ' wb-rowbox--pick' if can_pick else '' }}">
+                {# 집마다 하나씩 고른다. data-count 는 확인 창에 적을 상품주문 수다. 집 전체에서 발주 확인이 남은 건수(`fulfillment.is_place_pending`)를 써야 정말 보낼 수와 같다. #}
+                <label class="wb-pickbox{{ '' if can_pick else ' wb-pickbox--off' }}">
+                    <input type="checkbox" class="wb-pick"
+                           data-group-id="{{ group.id }}"
+                           data-name="{{ group.customer_name }}"
+                           data-count="{{ group.household_place_pending or group.household_count or group.count }}"
+                           {% if not can_pick %}disabled
+                           title="{% if group.claim_blocking %}취소·반품 주문은 고를 수 없습니다{% elif group.canceled %}취소한 주문은 고를 수 없습니다{% else %}이미 발주확인이 끝났습니다{% endif %}"
+                           {% else %}title="여러 주문을 한 번에 발주확인"{% endif %}
+                           aria-label="{{ group.customer_name }} 선택">
+                </label>
+                {# 찾을 글을 줄이 들고 있는다. 주문번호는 줄에 보이지 않아 여기에만 있다. #}
+                <a class="wb-row wb-row--pick wb-row--{{ row_kind }}{{ ' wb-row--locked' if row_locked else '' }}"
+                   data-find="{{ (group.customer_name ~ ' ' ~ (group.external_order_no or '') ~ ' ' ~ (group.product or '') ~ ' ' ~ ('주문 ' ~ group.order_id if group.order_id else ''))|lower }}"
+                   data-group-id="{{ group.id }}" data-link-id="{{ group.id }}"
+                   {# 화면이 줄을 새 값으로 바꿀 때 지울 옛 클래스 이름이다. #}
+                   data-row-kind="{{ row_kind }}"
+                   {# 열려 있는 집인지는 연결 줄이 그 집에 들어 있는지로 본다. 대표 번호는 목록과 상세가 다를 수 있다. 어긋나면 표시가 안 되고 뒤로 가기가 화면 전체를 다시 읽는다. #}
+                   {% if selected_group and (selected_group.id in group.link_ids
+                                             or group.id in selected_group.link_ids) %}aria-current="true"{% endif %}
+                   {# 늘어놓는 차례(`s`)를 주소에 남긴다. 빠지면 새로고침할 때 차례가 바뀌어 이전 · 다음이 달라진다. 처음 차례(접수순)는 싣지 않는다. #}
+                   href="{{ url_for('admin.naver_ingest_triage', tab='work', f=active_filter, s=(active_sort if active_sort and active_sort != 'new' else None), link_id=group.id) }}">
+                    <span class="wb-row__bar"></span>
+                    {# 체크 상자가 놓일 빈칸. #}
+                    <span class="wb-row__pickslot" aria-hidden="true"></span>
+                    <span class="wb-row__body">
+                        <span class="wb-row__line1">
+                            <span class="wb-row__name">{{ group.customer_name }}</span>
+                            {# 접수 시각은 여기에 둔다. 배지 줄에 두면 배지가 아래로 밀려 줄이 높아진다. #}
+                            <span class="wb-row__when">{{ group.created_at }}</span>
+                        </span>
+                        {# 제품명은 한 줄로 자르고 전체는 title 에 둔다. #}
+                        <span class="wb-row__line2"
+                              title="{{ group.product }}{% if group.extra_count %} 외 {{ group.extra_count }}건{% endif %}">
+                            {{ group.product }}{% if group.extra_count %} 외 {{ group.extra_count }}건{% endif %}
+                        </span>
+                        <span class="wb-row__line3">
+                            {# 배지의 차례 · 글 · 색은 서버의 `_row_badges` 가 정한다. 여기서 다시 따지면 줄을 누른 뒤 글과 배지가 어긋난다. #}
+                            {% for badge in group.row_badges %}
+                            <span class="badge {{ badge.cls }}">{{ badge.text }}</span>
+                            {% endfor %}
+                            {# 글은 서버의 `_row_view` 가 정한다. #}
+                            <span class="wb-can wb-can--{{ row_kind }}">{{ group.row_can }}</span>
+                        </span>
+                    </span>
+                </a>
+                </div>
+                {% else %}
+                {# 목록이 비면 할 일이 없다고 먼저 알리고 이력으로 가는 길을 준다. 이력을 볼 수 없는 사람에게는 링크를 그리지 않는다. #}
+                {% if active_filter == 'all' %}
+                <div class="wb-empty wb-empty--done">
+                    <p class="wb-empty__title">지금 처리할 주문이 없어요</p>
+                    <p class="wb-empty__sub">새 주문이 들어오면 여기에 바로 보여요.</p>
+                    {% if can_view_history %}
+                    <a class="wb-empty__go" href="{{ url_for('admin.naver_ingest_triage', tab='all') }}">이력 보기</a>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="wb-empty">이 필터에 해당하는 주문이 없습니다.</div>
+                {% endif %}
+                {% endfor %}
+                {{ mark('work_rows') }}
+            </div>
+            {# 폰은 머리줄의 다시 읽기 그림을 숨기고 목록 끝에 무엇을 하는지 적은 단추를 둔다. 누르면 머리줄의 단추(#wb-refresh-all)를 대신 누른다. 그 단추가 없으면 이 줄도 없다. #}
+            {% if refresh_all and refresh_all.count and not (refresh_running and refresh_running.running) %}
+            <div class="wb-reread">
+                <button type="button" class="wb-reread__btn" id="wb-refresh-all-phone"
+                        aria-describedby="wb-reread-note">네이버에서 목록 전체 다시 읽기 · {{ refresh_all.count }}주문</button>
+                <p class="wb-reread__note" id="wb-reread-note">{{ refresh_all.eta }} 걸려요 · 네이버에는 아무것도 보내지 않아요 · 처음 보는 취소·반품은 알림이 가요</p>
+            </div>
+            {% endif %}
+            {# 폰에서 목록을 많이 내리면 보이는 '맨 위로'. #}
+            <button type="button" class="wb-totop" id="wb-totop" aria-label="목록 맨 위로" hidden>
+                <i class="fas fa-arrow-up" aria-hidden="true"></i>
+            </button>
+        </section>

@@ -1,0 +1,108 @@
+{# 네이버에서 취소되고 우리 쪽에만 남은 주문.
+#}    {% if ghosts and ghosts.count %}
+    <details class="wb-ghost" data-foms-no-autodismiss>
+        <summary class="wb-ghost__head">
+            <span class="wb-ghost__badge">{{ ghosts.count }}건</span>
+            <b>네이버 결제가 전부 취소된 주문</b>
+            <span class="wb-ghost__sub">네이버가 아직 확정하지 않은 취소 요청도 함께 보입니다.</span>
+        </summary>
+        <div class="wb-scroll">{# 폰에서만 가로로 민다. 표가 화면을 넘지 않게 한다. #}
+        <table class="wb-ghost__list">
+            <thead>
+                <tr><th>주문</th><th>네이버 주문</th><th>진행</th><th>재결제 짝</th><th class="text-end">할 일</th></tr>
+            </thead>
+            <tbody>
+                {% for row in ghosts.rows %}
+                <tr data-ghost-order-id="{{ row.order_id }}">
+                    <td>
+                        <a href="{{ url_for('order_edit.edit_order', order_id=row.order_id, open='erp-order') }}"
+                           target="_blank" rel="noopener">#{{ row.order_id }}</a>
+                        {{ row.customer_name }}
+                        <div class="wb-ghost__owner">
+                            <span class="wb-ghost__owner-label">영업</span>
+                            <span>{{ row.sales_assignee_name or '미지정' }}</span>
+                        </div>
+                        <div class="wb-ghost__dim">{{ '{:,}'.format(row.naver_amount_total) }}원</div>
+                    </td>
+                    <td>
+                        {# 글은 서버가 만든다(`claim_text`). 여기서 '완료'를 덧붙이면 확정되지 않은 취소를 끝난 것으로 읽는다. #}
+                        <span class="wb-ghost__claim{% if row.claim_phase != 'done' %} wb-ghost__claim--pending{% endif %}">{{ row.claim_text }}</span>
+                        <div class="wb-ghost__dim">{{ row.naver_link_count }}건 전부</div>
+                    </td>
+                    <td>
+                        {# 단계는 한글로 보인다. 이름은 STAGE_LABELS 에 있다. #}
+                        {{ row.status_label }}
+                        {# 실측하기 전에 취소됐는지 뒤에 취소됐는지. 글은 서버의 `judge_measure_progress` 가 만든다. #}
+                        <div class="wb-ghost__meas wb-ghost__meas--{{ row.measure.code }}">{{ row.measure.text }}</div>
+                        {% if row.measure.basis_text %}
+                        <div class="wb-ghost__dim">{{ row.measure.basis_text }}</div>
+                        {% endif %}
+                        {% if not row.can_discard %}
+                        <div class="wb-ghost__dim">{{ row.discard_block }}</div>
+                        {% endif %}
+                    </td>
+                    {# `data-label` 은 표 머리가 없는 폰 카드에서 이 칸의 이름표로 보인다. #}
+                    <td data-label="재결제 연결">
+                        {% if row.repay_candidates %}
+                        {% for cand in row.repay_candidates[:2] %}
+                        <div><a href="{{ url_for('admin.naver_ingest_triage', tab='work', link_id=cand.link_id) }}">{{ cand.external_order_no }}</a></div>
+                        {% endfor %}
+                        <div class="wb-ghost__dim"><span class="wb-dk">처리 대기</span><span class="wb-ph">처리 목록에 있어요</span></div>
+                        {% else %}
+                        <span class="wb-ghost__dim">없음</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {# 이 단추는 줄마다 있어서 id 대신 클래스와 data-order-id 로 찾는다. id 가 겹치면 화면 읽기 프로그램이 첫 줄만 가리킨다. #}
+                        {% if row.repay_expected %}
+                        {# 표시가 있으면 휴지통에 보낼 수 없다. 표시는 이 화면을 쓰는 사람 누구나 풀 수 있다. #}
+                        <span class="wb-ghost__repay">재결제 기다림</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary wb-ghost-repay-expected"
+                                data-order-id="{{ row.order_id }}"
+                                data-customer="{{ row.customer_name }}"
+                                data-expected="0">표시 풀기</button>
+                        {# 계좌 입금처럼 네이버에 나타나지 않는 결제는 사람이 끝낸다. #}
+                        <button type="button" class="btn btn-sm btn-outline-primary wb-ghost-repay-settled"
+                                data-order-id="{{ row.order_id }}"
+                                data-customer="{{ row.customer_name }}"
+                                data-settled="1">받음 처리</button>
+                        <div class="wb-ghost__dim">{{ row.repay_expected.at }}{% if row.repay_expected.by_name %} · {{ row.repay_expected.by_name }}{% endif %}</div>
+                        {% if row.repay_expected.note %}<div class="wb-ghost__dim">{{ row.repay_expected.note }}</div>{% endif %}
+                        {% elif row.can_discard %}
+                        {# 접수를 지난 주문은 관리자가 사유를 적어야 한다. `data-needs-reason` 이 있으면 화면이 사유를 묻고, 서버도 같은 조건으로 막는다. #}
+                        <button type="button" class="btn btn-sm btn-outline-danger wb-ghost-discard"
+                                data-order-id="{{ row.order_id }}"
+                                data-customer="{{ row.customer_name }}"
+                                data-stage="{{ row.status_label }}"
+                                {% if row.discard_needs_reason %}data-needs-reason="1"{% endif %}>휴지통으로 보내기</button>
+                        {% if row.discard_needs_reason %}
+                        <div class="wb-ghost__dim">{{ row.status_label }} 단계 — 관리자가 사유를 적어야 접힙니다</div>
+                        {% else %}
+                        <div class="wb-ghost__dim">복구 가능</div>
+                        {% endif %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary wb-ghost-repay-expected"
+                                data-order-id="{{ row.order_id }}"
+                                data-customer="{{ row.customer_name }}"
+                                data-expected="1">재결제 예정</button>
+                        {% elif row.claim_phase != 'done' and row.lead_link_id %}
+                        {# 네이버가 확정하지 않은 취소는 상세 화면에서 승인한다. 여기에 환불 확정 단추를 두면 바로 옆의 휴지통 단추와 헷갈리고, 판단할 상품주문과 금액도 없다. #}
+                        <a class="btn btn-sm btn-outline-secondary"
+                           href="{{ url_for('admin.naver_ingest_triage', tab='work', link_id=row.lead_link_id) }}">
+                            열어서 승인하기
+                        </a>
+                        {# 확정되기 전에도 다시 결제하기로 했다는 표시를 켤 수 있다. 상세 화면과 조건이 같다. #}
+                        <button type="button" class="btn btn-sm btn-outline-secondary wb-ghost-repay-expected"
+                                data-order-id="{{ row.order_id }}"
+                                data-customer="{{ row.customer_name }}"
+                                data-expected="1">재결제 예정</button>
+                        {% else %}
+                        <span class="wb-ghost__dim">휴지통 잠김</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </details>
+    {% endif %}

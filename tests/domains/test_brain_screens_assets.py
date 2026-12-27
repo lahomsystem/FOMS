@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 from foms.services.brain.display import LINK_DISPLAY, TYPE_DISPLAY
+from tests.support.asset_urls import in_use
 
 ROOT = Path(__file__).resolve().parents[2]
 VENDOR = {
@@ -103,7 +104,7 @@ def test_one_colour_per_type_in_css_matches_the_display_table():
 
 def test_templates_have_no_inline_style_or_script_and_pin_assets():
     for path in TEMPLATES:
-        html = _text(path)
+        html = in_use(_text(path))
         assert 'style="' not in html and "onclick" not in html and "<script>" not in html, path.name
         for tag in re.findall(r"<script[^>]*>", html):
             if tag == _SOCKET_CDN_TAG and path.as_posix().endswith("templates/brain/ds/layout.html"):

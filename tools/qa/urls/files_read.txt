@@ -1,0 +1,68 @@
+# 파일 보기 · 작은 그림 · 내려받기. 앞의 `@` 는 로그인할 사람이고 없으면 관리자다. 두 번째 줄에서 guest 계정을 꺼 로그인을 푼다.
+# 운영처럼 서명한 주소로 보내는(302) 저장소를 본다. 서버가 바로 내주는 꼴은 files_local.txt 가 본다.
+POST /admin/partners/users/10/toggle form {} => 302
+@guest /api/files/view/orders/1/drawing/d1.png => 302
+@guest /api/files/download/orders/1/drawing/d1.png => 302
+@guest /api/files/thumb/orders/1/attachments/m1.png => 302
+
+# 주문 첨부를 사람마다
+/api/files/view/orders/1/drawing/d1.png => 302
+@manager /api/files/view/orders/1/drawing/d1.png => 302
+@sales /api/files/view/orders/1/drawing/d1.png => 302
+@installer /api/files/view/orders/1/drawing/d1.png => 302
+@freelancer /api/files/view/orders/2/attachments/f1.png => 302
+@freelancer /api/files/view/orders/1/drawing/d1.png => 403
+@a1 /api/files/view/orders/5/drawing/d1.png => 302
+@a1 /api/files/view/orders/1/drawing/d1.png => 403
+@b1 /api/files/view/orders/5/drawing/d1.png => 403
+/api/files/download/orders/1/drawing/d1.png => 302
+@manager /api/files/download/orders/1/drawing/memo.pdf => 302
+@freelancer /api/files/download/orders/2/attachments/f1.png => 302
+@freelancer /api/files/download/orders/1/drawing/d1.png => 403
+@a1 /api/files/download/orders/5/drawing/d1.png => 302
+@a1 /api/files/download/orders/1/drawing/d1.png => 403
+
+# 지운 주문 · 지운 첨부 · 같은 파일을 쓰는 다른 줄 · 지운 검수 사진
+/api/files/view/orders/6/drawing/d1.png => 302
+@sales /api/files/view/orders/6/drawing/d1.png => 302
+/api/files/view/orders/1/attachments/bin1.png => 404
+/api/files/download/orders/1/attachments/bin1.png => 404
+/api/files/thumb/orders/1/attachments/bin1.png => 404
+/api/files/view/orders/1/attachments/m2.png => 302
+/api/files/view/orders/1/production/check1.png => 302
+/api/files/thumb/orders/1/production/check1.png?w=320
+/api/files/view/orders/1/production/check2.png => 404
+/api/files/download/orders/1/production/check2.png => 404
+/api/files/thumb/orders/1/production/check2.png => 404
+
+# 쓰다 만 주문의 임시 파일: 내 것과 남의 것
+@sales /api/files/view/order-drafts/3/mine.png => 302
+@sales /api/files/download/order-drafts/3/mine.png => 302
+@sales /api/files/view/order-drafts/2/other.png => 403
+@sales /api/files/thumb/order-drafts/2/other.png => 403
+@manager /api/files/view/order-drafts/3/mine.png => 302
+
+# 첨부 줄이 없는 열쇠 · 옛 꼴의 열쇠 · 저장소에 없는 파일 · 이상한 열쇠
+/api/files/view/orders/1/drawing/loose.png => 302
+/api/files/view/stray/none.png => 403
+/api/files/download/stray/none.png => 403
+/api/files/view/legacy/2/photo.png => 302
+@freelancer /api/files/view/legacy/2/photo.png => 302
+/api/files/view/orders/3/drawing/gone.png => 302
+/api/files/download/orders/3/drawing/gone.png => 302
+/api/files/view/orders/99/drawing/d1.png => 302
+@freelancer /api/files/view/orders/99/drawing/d1.png => 403
+@installer /api/files/view/orders/99/drawing/d1.png => 302
+/api/files/view/orders/1/..%2F2/drawing/d1.png => 400
+/api/files/download/orders/1/..%2F2/drawing/d1.png => 400
+
+# 작은 그림: 있는 것 · 없는 그림 · PDF · 너비
+/api/files/thumb/orders/1/attachments/m1.png?w=320
+/api/files/thumb/orders/1/attachments/m1.png?w=640
+/api/files/thumb/orders/1/attachments/m1.png?w=500 => 400
+/api/files/thumb/orders/1/attachments/m2.png?w=320 => 302
+@freelancer /api/files/thumb/orders/2/attachments/f1.png?w=640 => 302
+@freelancer /api/files/thumb/orders/1/attachments/m1.png => 403
+@a1 /api/files/thumb/orders/5/drawing/d1.png => 302
+@a1 /api/files/thumb/orders/1/attachments/m1.png => 403
+/api/files/thumb/orders/1/drawing/memo.pdf => 404

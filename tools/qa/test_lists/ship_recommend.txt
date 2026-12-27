@@ -1,0 +1,23 @@
+# AS 일정 추천 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_as_recommendation_link_cancel.py
+tests/domains/test_as_schedule_link_apply_api.py
+tests/domains/test_audit_gap_other_surfaces.py
+tests/domains/test_dashboard_cache_invalidation_scope.py
+tests/domains/test_erp_mobile_layout_and_shipment.py
+tests/domains/test_installer_notices.py
+tests/domains/test_nearby_measurement_kind.py
+tests/domains/test_phone_viewport_surfaces.py
+tests/domains/test_separate_install_calendars_1203.py
+tests/domains/test_shipment_as_recommendations.py
+tests/domains/test_shipment_asrec_prewarm_perf.py
+tests/domains/test_shipment_asrec_timeline.py
+tests/domains/test_shipment_edit_permission.py
+tests/domains/test_shipment_linked_as_workers_sync.py
+tests/domains/test_shipment_main_row_workers_save.py
+tests/domains/test_shipment_phone_mine.py
+tests/domains/test_shipment_phone_schedule.py
+tests/domains/test_shipment_tablet_columns_contract.py
+tests/domains/test_shipment_tablet_date_buttons.py
+tests/domains/test_shipment_tablet_drawer.py
+tests/postgres/test_shipment_writer.py
+tests/security/test_freelancer_screen_shipment.py

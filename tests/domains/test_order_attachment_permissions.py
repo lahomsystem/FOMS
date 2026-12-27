@@ -2,19 +2,23 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.attachment_visibility import include_deleted
-from foms.services.order_attachment_permissions import (
+from models import Order, OrderAttachment, User
+from tests.support.attachments_paths import (
     can_delete_order_attachment,
     can_manage_order_attachments,
     can_modify_order_attachment,
     can_reorder_order_attachments,
+    patch_target,
     user_may_reorder_attachments,
 )
-from models import Order, OrderAttachment, User
 from tests.support.session_login import login_user as _login
+
+pytestmark = pytest.mark.usefixtures("app")
 
 
 def _sales_order(*, manager_name: str = "영업담당", assignee_ids: list[int] | None = None) -> Order:
@@ -53,6 +57,13 @@ def _attachment(order: Order, *, user_id: int | None, uploader_id: int = 99) -> 
     db_session.add(att)
     db_session.commit()
     return att
+
+
+@pytest.fixture
+def app_context(app):
+    """담당자 이름을 DB 에서 찾는 갈래는 앱 안에서만 돈다."""
+    with app.app_context():
+        yield
 
 
 def test_can_manage_order_attachments_for_admin_and_sales_assignee() -> None:
@@ -114,6 +125,7 @@ def test_can_delete_order_attachment_manager_deletes_legacy_null_uploader() -> N
     assert can_delete_order_attachment(manager, order, legacy_att)
 
 
+@pytest.mark.usefixtures("app_context")
 def test_can_delete_order_attachment_uploader_without_manager_role() -> None:
     uploader = SimpleNamespace(id=77, role="STAFF", name="실측팀", username="measure1", team="MEASURE")
     order = SimpleNamespace(
@@ -156,7 +168,7 @@ def test_attachment_delete_api_allows_order_manager_for_others_upload(client, mo
         def delete_file(self, key):
             return True
 
-    monkeypatch.setattr("foms.api.files.order_routes.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: DummyStorage())
 
     _login(client, manager)
     response = client.delete(f"/api/orders/{order.id}/attachments/{attachment_id}")
@@ -261,7 +273,7 @@ def test_attachment_delete_api_allows_admin(client, monkeypatch) -> None:
         def delete_file(self, key):
             return True
 
-    monkeypatch.setattr("foms.api.files.order_routes.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: DummyStorage())
 
     _login(client, admin)
     response = client.delete(f"/api/orders/{order.id}/attachments/{attachment.id}")
@@ -304,6 +316,7 @@ def test_can_manage_order_attachments_db_name_lookup(app) -> None:
     assert can_manage_order_attachments(user, order)
 
 
+@pytest.mark.usefixtures("app_context")
 def test_can_manage_order_attachments_denies_drawing_assignee_only() -> None:
     drawing_user = SimpleNamespace(id=41, role="STAFF", name="도면담당", username="draw1", team="DRAWING")
     order = SimpleNamespace(
@@ -316,6 +329,7 @@ def test_can_manage_order_attachments_denies_drawing_assignee_only() -> None:
     assert not can_manage_order_attachments(drawing_user, order)
 
 
+@pytest.mark.usefixtures("app_context")
 def test_can_modify_order_attachment_matches_delete_policy() -> None:
     manager = SimpleNamespace(id=42, role="STAFF", name="영업담당", username="sales1", team="SALES")
     outsider = SimpleNamespace(id=99, role="STAFF", name="다른사람", username="other", team="SALES")
@@ -355,7 +369,7 @@ def test_attachment_delete_api_assignee_ids_without_name_match(client, monkeypat
         def delete_file(self, key):
             return True
 
-    monkeypatch.setattr("foms.api.files.order_routes.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: DummyStorage())
 
     _login(client, manager)
     response = client.delete(f"/api/orders/{order.id}/attachments/{attachment.id}")
@@ -383,7 +397,7 @@ def test_attachment_delete_api_uploader_self_delete(client, monkeypatch) -> None
         def delete_file(self, key):
             return True
 
-    monkeypatch.setattr("foms.api.files.order_routes.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: DummyStorage())
 
     _login(client, uploader)
     response = client.delete(f"/api/orders/{order.id}/attachments/{attachment.id}")

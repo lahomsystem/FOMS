@@ -1,4 +1,4 @@
-from foms.services.measurement_manager_colors import (
+from tests.support.measure_paths import (
     DEFAULT_MEASUREMENT_MANAGER_BG_COLOR,
     MEASUREMENT_MANAGER_PALETTE,
     build_measurement_manager_color_map,

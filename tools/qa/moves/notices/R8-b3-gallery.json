@@ -1,0 +1,55 @@
+{
+  "moves": {
+    "frontend/notice_board/gallery.ts": {
+      "about": "공지 사진. 작은 사진 줄을 그리고, 누른 사진을 화면 가운데에 크게 띄운다.",
+      "from": [
+        "static/js/foms/foms-notice-gallery.js:HIGHER",
+        "static/js/foms/foms-notice-gallery.js:NO_ZOOM",
+        "static/js/foms/foms-notice-gallery.js:shell",
+        "static/js/foms/foms-notice-gallery.js:parts",
+        "static/js/foms/foms-notice-gallery.js:items",
+        "static/js/foms/foms-notice-gallery.js:index",
+        "static/js/foms/foms-notice-gallery.js:trigger",
+        "static/js/foms/foms-notice-gallery.js:zoomer",
+        "static/js/foms/foms-notice-gallery.js:safeJsonParse",
+        "static/js/foms/foms-notice-gallery.js:sameSite",
+        "static/js/foms/foms-notice-gallery.js:clean",
+        "static/js/foms/foms-notice-gallery.js:el",
+        "static/js/foms/foms-notice-gallery.js:icon",
+        "static/js/foms/foms-notice-gallery.js:render",
+        "static/js/foms/foms-notice-gallery.js:photosOf",
+        "static/js/foms/foms-notice-gallery.js:build",
+        "static/js/foms/foms-notice-gallery.js:show",
+        "static/js/foms/foms-notice-gallery.js:isOpen",
+        "static/js/foms/foms-notice-gallery.js:higherOpen",
+        "static/js/foms/foms-notice-gallery.js:focusables",
+        "static/js/foms/foms-notice-gallery.js:open",
+        "static/js/foms/foms-notice-gallery.js:close",
+        "static/js/foms/foms-notice-gallery.js:onKeyDown",
+        "static/js/foms/foms-notice-gallery.js:onFocusIn",
+        "static/js/foms/foms-notice-gallery.js:@205 as onThumbClick"
+      ]
+    },
+    "frontend/notice_board/gallery_zoom.ts": {
+      "about": "공지 사진 창에서 사진을 확대하고 옮기고 넘기는 손짓.",
+      "from": [
+        "static/js/foms/foms-notice-gallery-zoom.js:TAP_SCALE",
+        "static/js/foms/foms-notice-gallery-zoom.js:SWIPE_MIN",
+        "static/js/foms/foms-notice-gallery-zoom.js:TAP_MS",
+        "static/js/foms/foms-notice-gallery-zoom.js:TAP_MOVE",
+        "static/js/foms/foms-notice-gallery-zoom.js:attach"
+      ]
+    },
+    "frontend/notice_board/photo_view.ts": {
+      "about": "크게 띄운 사진의 배율과 자리를 셈해 화면에 그린다.",
+      "from": [
+        "static/js/foms/foms-notice-gallery-zoom.js:MAX"
+      ]
+    },
+    "frontend/notice_board/notice_gallery.css": {
+      "about": "공지 사진 줄과 사진을 크게 보는 창.",
+      "from": ["static/css/components/foms-notice.css:345-613"]
+    }
+  },
+  "loads": {"old": ["static/css/components/foms-notice.css"], "new": ["frontend/notice_board/notice_gallery.css"]}
+}

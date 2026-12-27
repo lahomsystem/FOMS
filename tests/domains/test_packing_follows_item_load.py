@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from foms.services.construction.tablet_first import _ship_cell
 from foms.services.shipment import packing_factory as pf
-from foms.services.shipment.load_line import load_split_by_item
+from tests.support.ship_assign_paths import load_split_by_item
 from tests.domains.test_packing_factory_api import _sd
 
 

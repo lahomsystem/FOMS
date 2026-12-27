@@ -1,0 +1,57 @@
+{
+  "moves": {
+    "frontend/measure_form/css/list.css": {
+      "about": "손님 목록 · 검색 · 갈래 단추.",
+      "from": [
+        "static/css/foundation/foms-tablet-measurement.css:26-275"
+      ]
+    },
+    "frontend/measure_form/css/frame.css": {
+      "about": "주문 칸의 틀: 손님 이름 띠 · 가운데 · 아래 단추 줄.",
+      "from": [
+        "static/css/foundation/foms-tablet-measurement.css:277-408"
+      ]
+    },
+    "frontend/measure_form/css/form.css": {
+      "about": "입력 양식의 카드 · 칸 · 규격 · 사진 · 저장 상태.",
+      "from": [
+        "static/css/foundation/foms-tablet-measurement.css:410-668"
+      ]
+    },
+    "frontend/measure_form/css/tabs.css": {
+      "about": "위쪽 띠와 탭, 두 줄 칸, 금액 표.",
+      "from": [
+        "static/css/foundation/foms-tablet-measurement.css:670-869"
+      ]
+    },
+    "frontend/measure_form/css/fields.css": {
+      "about": "토글 칸 · 접는 묶음 · 항목 머리 · 사진 올리기 · 변환 글.",
+      "from": [
+        "static/css/foundation/foms-tablet-measurement.css:871-1082"
+      ]
+    },
+    "frontend/measure_form/css/touch.css": {
+      "about": "손가락으로 누르기 좋은 크기.",
+      "from": [
+        "static/css/foundation/foms-tablet-measurement.css:1084-1146"
+      ]
+    }
+  },
+  "leave": [
+    "static/css/foundation/foms-tablet-measurement.css:@567",
+    "static/css/foundation/foms-tablet-measurement.css:@805",
+    "static/css/foundation/foms-tablet-measurement.css:@1030"
+  ],
+  "loads": {
+    "old": [
+      "static/css/foundation/foms-tablet-measurement.css"
+    ],
+    "new": [
+      "frontend/measure_form/main.css"
+    ]
+  },
+  "screens": [
+    "templates/measure/tablet.html",
+    "frontend/measure_form/**/*.ts"
+  ]
+}

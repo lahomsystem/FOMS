@@ -307,6 +307,8 @@ _MAIN_RAW_WRITER_FILES = {
     "foms/api/orders/field_update.py",
     "foms/api/orders/status.py",
     "foms/api/production/orders.py",
+    # 위 파일의 수정 제작을 옮긴 새 자리. 도면 수정 중인지 보는 검사는 옛 자리와 같고, 옛 자리를 지울 때까지 둘이 함께 있다.
+    "foms/areas/production_steps/service/rework.py",
     "foms/services/erp_sync_columns.py",
     "foms/services/orders/as_cycle_service.py",
     # 보류를 풀며 진행하는 생산 길의 보류 축 풀기(2026-11-29) — 단계를 옮기지 않는다: 이미 정해진 축에서 옛 status 칸만 다시 계산

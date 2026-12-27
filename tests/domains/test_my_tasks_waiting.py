@@ -45,7 +45,9 @@ def _sent_back(*moments: str) -> dict[str, Any]:
 
 def test_처음_그리는_도면은_도면_단계가_된_날부터_센다(seller):
     number = put_order(seller, "DRAWING", stage_at="2026-12-21T09:00")
-    assert _rows(seller) == [{"id": number, "name": "가상손님", "days": 3, "just_now": False}]
+    assert _rows(seller) == [
+        {"id": number, "name": "가상손님", "days": 3, "just_now": False, "kind": "construction", "due": ""},
+    ]
 
 
 def test_고쳐_달라고_한_도면은_마지막으로_부탁한_날부터_센다(seller):
@@ -110,7 +112,34 @@ def test_원래_도면과_AS_도면을_함께_그리면_한_줄이고_먼저_시
     assert _days(seller) == {drawing_first: 6, as_first: 4}
 
 
-def test_오래된_것부터_서고_언제부터인지_모르는_것은_맨_위다(seller):
+def test_시공일이_빠른_것부터_서고_미정은_맨_뒤다(seller):
+    undated = put_order(seller, "DRAWING", stage_at="2026-12-01T09:00")
+    far = put_order(seller, "DRAWING", built="2027-01-20", stage_at="2026-12-10T09:00")
+    near = put_order(seller, "DRAWING", built="2026-12-28", stage_at="2026-12-23T09:00")
+    assert [(row["id"], row["due"]) for row in _rows(seller)] == [
+        (near, "2026-12-28"), (far, "2027-01-20"), (undated, ""),
+    ]
+
+
+@pytest.mark.parametrize(("built", "shown"), [
+    ("2026-12-23", []), ("2026-12-24", ["2026-12-24"]), ("2026-12-10,2026-12-29", ["2026-12-29"]),
+])
+def test_시공일이_지난_주문은_빼고_오늘이거나_또_갈_날이_있으면_둔다(seller, built, shown):
+    put_order(seller, "DRAWING", built=built)
+    assert [row["due"] for row in _rows(seller)] == shown
+
+
+@pytest.mark.parametrize(("visit", "shown"), [
+    ("2026-12-23", []), ("2026-12-26", [("as", "2026-12-26")]), ("", [("as", "")]),
+])
+def test_AS_도면은_시공일이_지났어도_방문일로_가른다(seller, visit, shown):
+    _put_as(seller, as_round("WAITING"), built="2026-11-30", schedule={
+        "construction": {"date": "2026-11-30"}, "as_visit": {"date": visit},
+    })
+    assert [(row["kind"], row["due"]) for row in _rows(seller)] == shown
+
+
+def test_날이_같으면_오래된_것부터_서고_언제부터인지_모르는_것은_맨_위다(seller):
     new = put_order(seller, "DRAWING", stage_at="2026-12-23T09:00")
     later = put_order(seller, "DRAWING", stage_at="2026-12-20T15:00")
     sooner = put_order(seller, "DRAWING", stage_at="2026-12-20T09:00")

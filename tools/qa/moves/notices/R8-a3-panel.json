@@ -1,0 +1,62 @@
+{
+  "moves": {
+    "templates/alerts/panel.html": {
+      "about": "알림 목록 창. 종을 누르면 화면 아래에서 올라온다.",
+      "from": [
+        "templates/partials/shared/erp_mobile_notification_panel.html"
+      ]
+    },
+    "frontend/alerts/write.ts": {
+      "about": "알림을 고치는 요청에 같은 사이트에서 보냈다는 표시를 붙인다. 서버는 이 표시가 없는 요청을 거절한다.",
+      "from": [
+        "static/js/foms/notification-write.js:HEADER",
+        "static/js/foms/notification-write.js:FOMSNotificationWrite.fetch as writeFetch"
+      ]
+    },
+    "frontend/alerts/panel_list.ts": {
+      "about": "알림 목록을 받아 창에 그린다.",
+      "from": [
+        "static/js/foms/mobile-notification.js:LIST_LIMIT",
+        "static/js/foms/mobile-notification.js:listLoading",
+        "static/js/foms/mobile-notification.js:formatTime",
+        "static/js/foms/mobile-notification.js:deepHref",
+        "static/js/foms/mobile-notification.js:CONSULT_LINK_TYPES",
+        "static/js/foms/mobile-notification.js:CONSULT_LINK_RE",
+        "static/js/foms/mobile-notification.js:messageHtml",
+        "static/js/foms/mobile-notification.js:itemHtml",
+        "static/js/foms/mobile-notification.js:renderList",
+        "static/js/foms/mobile-notification.js:renderListRows",
+        "static/js/foms/mobile-notification.js:loadList"
+      ]
+    },
+    "frontend/alerts/panel_actions.ts": {
+      "about": "알림 창 안에서 누른 일을 서버에 남기고 화면을 고친다.",
+      "from": [
+        "static/js/foms/mobile-notification.js:postWrite",
+        "static/js/foms/mobile-notification.js:onItemNav",
+        "static/js/foms/mobile-notification.js:onReadItem",
+        "static/js/foms/mobile-notification.js:onArchiveItem",
+        "static/js/foms/mobile-notification.js:onAck",
+        "static/js/foms/mobile-notification.js:onReadAll",
+        "static/js/foms/mobile-notification.js:onArchiveAll"
+      ]
+    },
+    "frontend/alerts/panel.ts": {
+      "about": "알림 창을 열고 닫고, 종마다 안 읽은 수를 보인다.",
+      "from": [
+        "static/js/foms/mobile-notification.js:SHEET_ID",
+        "static/js/foms/mobile-notification.js:renderBadge",
+        "static/js/foms/mobile-notification.js:currentBadgeCount",
+        "static/js/foms/mobile-notification.js:subscribeBadge",
+        "static/js/foms/mobile-notification.js:refreshBadge",
+        "static/js/foms/mobile-notification.js:getSheet",
+        "static/js/foms/mobile-notification.js:hasOffcanvas as offcanvasOf",
+        "static/js/foms/mobile-notification.js:setExpanded",
+        "static/js/foms/mobile-notification.js:openSheet",
+        "static/js/foms/mobile-notification.js:closeSheet",
+        "static/js/foms/mobile-notification.js:toggleSheet",
+        "static/js/foms/mobile-notification.js:FOMSNotificationCenter.refreshIfOpen as refreshIfOpen"
+      ]
+    }
+  }
+}

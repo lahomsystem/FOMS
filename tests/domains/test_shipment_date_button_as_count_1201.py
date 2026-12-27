@@ -18,7 +18,7 @@ from sqlalchemy.orm import load_only, selectinload
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
-from foms.services.shipment_read_model import (
+from tests.support.ship_board_paths import (
     compute_shipment_derived_template_payloads,
     compute_shipment_panel_aggregates,
 )

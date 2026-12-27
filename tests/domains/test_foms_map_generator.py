@@ -1,4 +1,4 @@
-from foms.services.common.map_generator import FOMSMapGenerator
+from tests.support.site_map_paths import FOMSMapGenerator
 
 
 def _render_map_html(order_data):
@@ -70,7 +70,7 @@ def test_unique_marker_keeps_status_color():
 
 def test_as_status_marker_colors_registered():
     """AS 3종 상태는 회색 fallback이 아닌 전용 색 — JS STATUS_COLORS와 동기 계약."""
-    from foms.services.common.map_generator import FOMSMapGenerator
+    from tests.support.site_map_paths import FOMSMapGenerator
 
     generator = FOMSMapGenerator()
     assert generator._get_status_color('AS_RECEIVED') == '#dc3545'
@@ -90,7 +90,7 @@ def test_measurement_marker_prefers_manager_color_theme():
                 "received_date": "2026-03-31",
                 "latitude": 37.4902,
                 "longitude": 127.0211,
-                "manager_name": "이성민(서서울)",
+                "manager_name": "홍길동(서서울)",
                 "manager_bg_color": "#FADADD",
                 "manager_bg_source": "palette",
                 "manager_text_color": "#000000",
@@ -100,7 +100,7 @@ def test_measurement_marker_prefers_manager_color_theme():
 
     assert "background: #FADADD" in html
     assert "담당자:" in html
-    assert "이성민(서서울)" in html
+    assert "홍길동(서서울)" in html
 
 
 def test_fallback_manager_color_does_not_override_status_theme():

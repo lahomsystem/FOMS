@@ -16,14 +16,14 @@
 <link rel="stylesheet" href="{{ asset_url('css/orders/erp-items-master-detail.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/orders/erp-channel-push.css') }}">
 {# 발송 흔적 칩: 태블릿 실측 폼과 공용이라 별도 파일(양쪽에서 링크). #}
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-alimtalk-trace.css') }}">
+{% if area_is_new('alimtalk') %}<link rel="stylesheet" href="{{ asset_url('dist/alimtalk-trace.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/orders/erp-alimtalk-trace.css') }}">{% endif %}
 <script src="{{ asset_url('js/orders/erp-channel-push-confirm.js') }}" defer></script>
 {# 발송 기록 칩: 알림톡·링크·PUSH 를 한 규칙으로(구조화 데이터만 읽는다 — 서버 왕복 0). #}
 <link rel="stylesheet" href="{{ asset_url('css/orders/erp-send-trace.css') }}">
 <script src="{{ asset_url('js/orders/erp-send-trace.js') }}" defer></script>
-<script src="{{ asset_url('js/orders/erp-alimtalk-send.js') }}" defer></script>
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-share.css') }}">
-<script src="{{ asset_url('js/orders/erp-share.js') }}" defer></script>
+{% if area_is_new('alimtalk') %}<script src="{{ asset_url('dist/alimtalk-send.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/erp-alimtalk-send.js') }}" defer></script>{% endif %}
+{% if area_is_new('share') %}<link rel="stylesheet" href="{{ asset_url('dist/share-send.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/orders/erp-share.css') }}">{% endif %}
+{% if area_is_new('share') %}<script src="{{ asset_url('dist/share-send.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/erp-share.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/foms/drawing-item-cancel.js') }}" defer></script>
 {# 컨펌 전 도면 한 장 [빼기] 창(2026-12-08) — 첨부 '도면' 칸 카드의 단추가 연다. #}
 <script src="{{ asset_url('js/foms/drawing-remove-one.js') }}" defer></script>
@@ -75,11 +75,11 @@
 <script src="{{ asset_url('js/orders/erp-order-autosave.js') }}" defer></script>
 <script src="{{ asset_url('js/orders/erp-wdc-split.js') }}" defer></script>
 {# 네이버 원본 도크(T14-B) — 수집 주문 편집 화면 전용. 폼 무참조 additive 부품. #}
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-naver-dock.css') }}">
+{% if area_is_new('naver_dock') %}{% include 'naver_dock/assets.html' %}{% else %}<link rel="stylesheet" href="{{ asset_url('css/orders/erp-naver-dock.css') }}">
 <script src="{{ asset_url('js/orders/erp-naver-dock.js') }}" defer></script>
 {# 네이버 쿠폰: 예약금 옆 쿠폰 그림 · 한 줄 · 눌렀을 때 내역 — 도크와 같은 #naver-origin-data 의 coupon_view 만 읽는다(서버 왕복 0). #}
 <link rel="stylesheet" href="{{ asset_url('css/orders/erp-naver-coupon.css') }}">
-<script src="{{ asset_url('js/orders/erp-naver-coupon.js') }}" defer></script>
+<script src="{{ asset_url('js/orders/erp-naver-coupon.js') }}" defer></script>{% endif %}
 {% if flag_spec_picker %}
 <link rel="stylesheet" href="{{ asset_url('css/wdcalculator/category-picker.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/wdcalculator/multi-add-picker.css') }}">

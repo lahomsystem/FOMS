@@ -1,4 +1,4 @@
-{#- 생산 작업 시트 [패킹] 칸(설계서 2026-11-23 '승인 때 고친 것' 6 ④ — 사장님 "패킹 체크는 생산, 시공, 관리자").
+{% if area_is_new('packing') %}{% include 'packing/production_button.html' %}{% else %}{#- 생산 작업 시트 [패킹] 칸(설계서 2026-11-23 '승인 때 고친 것' 6 ④ — 사장님 "패킹 체크는 생산, 시공, 관리자").
     끼울 자리: templates/production/sheet.html 단추 줄 .foms-prod-page__pair 안, [보류] 단추 뒤 한 줄 —
       {% include 'shipment/partials/packing_prod_entry.html' %}
     (그 줄은 이미 {% if can_act %} 안 — 쓰기 팀 · 태블릿/PC [고치기]). 이 조각이 스스로 판정한다: 패킹을 체크하는 사람(packing_access)이고
@@ -14,4 +14,4 @@
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">
 {%- include 'shipment/partials/packing_factory_assets.html' %}
 <script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>
-{%- endif -%}
+{%- endif -%}{% endif %}

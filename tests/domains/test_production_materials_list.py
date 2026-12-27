@@ -8,6 +8,7 @@ from __future__ import annotations
 import pytest  # noqa: F401
 
 from db import db_session
+from foms.areas.production_base.service.materials import material_progress_by_order as new_progress
 from foms.services.production.materials import material_progress_by_order
 from models import Order, ProductionMaterial, ProductionMaterialNone, ProductionMaterialUse
 from tests.domains.test_production_materials import (  # noqa: F401 — fixture 는 이름으로 불려 온다
@@ -265,3 +266,18 @@ def test_hard_delete_retention_covers_the_new_tables():
     assert ("production_material_uses", "order_id", "CASCADE") in referring
     assert ("production_material_none", "order_id", "CASCADE") in referring
     _assert_fk_coverage()
+
+
+def test_new_code_fills_the_card_the_same(client, switch_on):
+    """새 코드의 자재 칸은 주문을 객체로 넘기든 번호로 넘기든, 날짜를 나눴든 옛 코드와 값도 쿼리 수도 같다."""
+    _login(client, _person("김재단"))
+    full, empty = _seed_progress(client)
+    db_session.expire_all()
+    orders = [db_session.get(Order, full), db_session.get(Order, empty)]
+    keys = [f["key"] for f in orders[0].structured_data["drawing_current_files"]]
+    days = {full: {"2026-12-01": keys[:1], "2026-12-02": keys[1:]}}
+    for given, split in ((orders, None), (orders, days), ([full, empty], None), ([orders[1], full], days), ([], None)):
+        old, old_count = count_queries(lambda: material_progress_by_order(db_session, given, split))  # noqa: B023 — 그 자리에서 바로 부른다.
+        new, new_count = count_queries(lambda: new_progress(db_session, given, split))  # noqa: B023 — 그 자리에서 바로 부른다.
+        assert new == old and list(new) == list(old)
+        assert new_count == old_count

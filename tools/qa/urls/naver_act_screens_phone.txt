@@ -1,0 +1,8 @@
+# 네이버 작업대의 처리 창을 여는 장면(휴대폰). tools/qa/fixtures/naver_ingest.py 자료와 함께 phone 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py naver_act <새 코드 폴더> screens --only 'screens-phone-*'
+# 더 할 일 시트 안의 단추는 시각을 옮겨 가며 누르는 behave/naver_act.py 에서 본다.
+
+/admin/naver-ingest/triage?tab=work&link_id=1 >> #wb-layer-primary >> .modal.show [data-bs-dismiss=modal]
+/admin/naver-ingest/triage?tab=work&link_id=97 >> #wb-layer-primary >> .modal.show [data-bs-dismiss=modal]
+/admin/naver-ingest/triage?tab=work&link_id=1 >> .wb-attach[data-relation=ADDON] >> .wb-fork__pick[value=DISCARD] >> .wb-plan-close
+/admin/naver-ingest/triage?tab=work&link_id=1 >> .wb-attach[data-relation=REPAY] >> .wb-plan-close

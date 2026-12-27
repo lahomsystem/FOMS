@@ -25,9 +25,9 @@ from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from foms.services.shipment.separate_install import separate_map
-from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
-from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+from tests.support.ship_assign_paths import separate_map
+from tests.support.ship_board_paths import build_tablet_day_sheet
+from tests.support.ship_board_paths import compute_shipment_panel_aggregates
 from models import Order, OrderScheduleDate, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
@@ -337,7 +337,7 @@ def test_day_sheet_without_separate_flag_is_unchanged(app) -> None:
 # ── 쿼리 · 캐시 ────────────────────────────────────────────────────────────────
 
 def test_row_columns_carry_regional_fields() -> None:
-    from foms.web.shipment.dashboard import _SHIPMENT_ROW_COLUMNS
+    from tests.support.ship_board_paths import _SHIPMENT_ROW_COLUMNS
 
     keys = {c.key for c in _SHIPMENT_ROW_COLUMNS}
     assert {"is_regional", "shipping_scheduled_date"} <= keys
@@ -428,9 +428,9 @@ def test_worker_save_clears_shipment_cache_so_numbers_update_at_once(app, client
     after = _numbers(client.get(f"{URL}?date={_d(1)}").get_data(as_text=True), _d(1))["pc"]
     assert after == (3, 1, 4)
     # 대조군: 출고 묶음 비우기를 막으면 다음 저장 뒤에도 캐시의 옛 숫자(3 · 1 · 4)가 그대로다
-    import foms.api.shipment.settings as shipment_settings_api
+    import tests.support.ship_assign_paths as shipment_settings_api
 
-    monkeypatch.setattr(shipment_settings_api, "_invalidate_shipment_after_workers", lambda _order: None)
+    monkeypatch.setattr(*shipment_settings_api.patch_target("_invalidate_shipment_after_workers"), lambda _order: None)
     res = client.post(f"/api/erp/shipment/update/{ids['our_a']}", json={"construction_workers": ["가짜부산지사"]},
                       headers={"X-Requested-With": "XMLHttpRequest"})
     assert res.status_code == 200

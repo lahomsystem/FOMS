@@ -28,6 +28,7 @@ from foms.services import feature_flags
 from tests.support.asset_urls import entry_chain
 from tests.support.v3_shell_cohort import login_cohort_admin as _login
 from tests.support.v3_shell_cohort import fragment_body
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL_HEADERS = {"X-FOMS-ERP-SHELL": "1"}
@@ -39,7 +40,7 @@ TABLET_MQ = "(min-width: 992px) and (orientation: landscape) and (pointer: coars
 TABS = [
     (
         "/erp/dashboard",
-        "templates/orders/partials/dashboard_main.html",
+        f"templates/{board_paths.FRAGMENT_TEMPLATE}",
         '<div class="erp-dashboard-workqueue"',
         ('<div class="foms-tablet-workqueue-wrap"',),
         "static/css/foundation/foms-tablet-landscape.css",
@@ -241,7 +242,7 @@ def test_gate_matches_hiding_css_and_recovery_marker(_path, tpl, pc_mark, _table
     gate_at = code.index(GATE)
     nxt = code[gate_at:]
     first_tag = re.search(r"<div class=\"[^\"]+\"|\{% include '[^']+' %\}", nxt).group(0)
-    assert first_tag in (pc_mark.rstrip(">"), pc_mark) or "dashboard_grid.html" in first_tag, first_tag
+    assert first_tag in (pc_mark.rstrip(">"), pc_mark) or board_paths.GRID_TEMPLATE in first_tag, first_tag
     # 같은 템플릿에 되돌림 표식(모바일 표면 생략)이 짝으로 있다.
     assert "partials/shared/mobile_surface_omitted_marker.html" in code
     # 은닉 CSS 는 코호트 · 태블릿 가로 식 하나 아래에서 PC 큐를 끈다.

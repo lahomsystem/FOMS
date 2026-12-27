@@ -20,19 +20,20 @@
 from __future__ import annotations
 
 import ast
+import inspect
 import itertools
 from pathlib import Path
 
 import pytest
 from sqlalchemy import text
 
-import foms.api.files.order_routes as order_routes
-import foms.api.files.routes as file_routes
 from db import db_session
 from foms.services.attachment_visibility import INCLUDE_DELETED_OPTION, include_deleted
 from foms.services.order_event_display import translate_event_type_to_korean
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent, User
+from tests.support.attachments_paths import patch_target, upload_routes as order_routes
 from tests.support.client_helpers import client_for_user_or_anon as _client
+from tests.support.files_paths import file_routes
 
 _counter = itertools.count(1)
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -71,7 +72,7 @@ class FakeR2Storage:
 def r2_storage(monkeypatch):
     """파일 라우트의 storage 를 R2 stub 으로 교체한다."""
     monkeypatch.setattr(file_routes, "get_storage", lambda: FakeR2Storage())
-    monkeypatch.setattr(order_routes, "get_storage", lambda: FakeR2Storage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: FakeR2Storage())
     return FakeR2Storage()
 
 
@@ -535,8 +536,10 @@ def test_emit_helper_records_added_event(app):
     with app.app_context():
         order = _make_order()
         att = _make_attachment(order.id)
-        order_routes.emit_attachment_event(
-            db_session, att, order_routes.ATTACHMENT_ADDED)
+        emit = order_routes.emit_attachment_event
+        # 새 코드는 올린 사람의 번호를 값으로 받는다.
+        actor = {"actor_id": None} if "actor_id" in inspect.signature(emit).parameters else {}
+        emit(db_session, att, order_routes.ATTACHMENT_ADDED, **actor)
         db_session.commit()
 
         events = _events(order.id, "ATTACHMENT_ADDED")
@@ -546,21 +549,12 @@ def test_emit_helper_records_added_event(app):
 
 def test_upload_routes_emit_attachment_added(app):
     """업로드 라우트 2곳(멀티파트·direct complete) 모두 emit 배선이 있다."""
-    import foms.api.files.direct_upload as direct_upload
+    from tests.support import attachments_paths
 
-    for module, func_name in (
-        (order_routes, "api_order_attachments_upload"),
-        (direct_upload, "api_order_attachments_complete"),
-    ):
-        source = Path(module.__file__).read_text(encoding="utf-8")
-        tree = ast.parse(source)
-        target = next(
-            node for node in ast.walk(tree)
-            if isinstance(node, ast.FunctionDef) and node.name == func_name
-        )
-        body = ast.unparse(target)
+    for name in ("write_upload", "write_direct_upload"):
+        body = inspect.getsource(getattr(attachments_paths, name))
         assert "emit_attachment_event" in body and "ATTACHMENT_ADDED" in body, (
-            f"{func_name} 이 ATTACHMENT_ADDED 를 emit 하지 않는다")
+            f"{name} 이 ATTACHMENT_ADDED 를 emit 하지 않는다")
 
 
 # --------------------------------------------------------------------------

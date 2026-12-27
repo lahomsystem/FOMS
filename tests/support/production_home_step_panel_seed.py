@@ -10,6 +10,7 @@ from db import db_session
 from foms.api.production.orders import _PRODUCTION_STEP_DEFS
 from foms.services.datetime_kst import get_today_kst
 from models import Order, ProductionRun, User
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_part_claim_seed import HOME
 from tests.support.production_roles import FIRST_WORK
 
@@ -97,7 +98,7 @@ def panel_url(step: str, oid: int) -> str:
 def get_html(client, url, headers=None):
     resp = client.get(url, headers=headers or {})
     assert resp.status_code == 200, url
-    return resp.get_data(as_text=True)
+    return with_old_tags(resp.get_data(as_text=True))
 
 
 def queue_html(html: str, key: str) -> str:

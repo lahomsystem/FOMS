@@ -1,0 +1,45 @@
+{# 고른 날의 칸(PC).
+#}{# 태블릿과 같은 값을 같은 차례로 그리고 줄 꼴만 다르다. #}
+{% from 'production_floor/partials/home_pc_macros.html' import pc_row, pc_mini, pc_notice, pc_cancel, pc_revisit %}
+{% from 'production_floor/partials/home_date_macros.html' import fph_wait_head, fph_head %}
+{% filter tr_html %}<section class="fph-pane fpc-pane" data-foms-home-daypane="{{ d.key }}">
+  <h2 class="fph-pane__h">{{ d.title }} <small>{{ fph_head(d) }} · 만들 것 {{ d.make }}{% if d.cancel_rows %} · <span class="fph-cx">취소 {{ d.cancel_rows | length }}</span>{% endif %}{% if d.arrival %} · <span class="fph-dwst is-{{ d.arrival.state }}">{{ d.arrival.pane }}</span>{% endif %}{% if d.note %} · {{ d.note }}{% endif %}</small></h2>
+  {% if not d.total and not d.note %}
+  <p class="fph-pane__none">이 날은 출고가 없어요.</p>
+  {% endif %}
+  {% if d.wait_rows %}
+  <h3 class="fph-pane__g">도면·컨펌 기다림 {{ d.wait_rows | length }} <small>{{ fph_wait_head(d.wait_head) }}도면이 오면 아래로 내려가요</small></h3>
+  {% for r in d.wait_rows %}{{ pc_mini(r, deadline=d.show_day, cancel=True) }}{% endfor %}
+  {% endif %}
+  {% if d.make_rows %}{% set _as = d.make_rows | selectattr('is_as') | list %}{% set _ld = d.make_rows | rejectattr('is_as') | selectattr('ship_kind', 'equalto', '상차') | list %}{% set _mk = d.make_rows | rejectattr('is_as') | rejectattr('ship_kind', 'equalto', '상차') | list %}{# 지방 상차와 AS 줄은 만들 것 뒤의 작은 머리 아래에 둔다. #}
+  <h3 class="fph-pane__g">만들 것 {{ d.make }}</h3>
+  {% for r in _mk %}{{ pc_row(r, sheet=(parts_read is not defined or parts_read), rework=True) }}{% endfor %}
+  {% if _ld %}<h3 class="fph-pane__g is-load">지방 상차 <small>{{ _ld | length }}건</small></h3>
+  {% for r in _ld %}{{ pc_row(r, sheet=(parts_read is not defined or parts_read), rework=True) }}{% endfor %}{% endif %}{% if _as %}<h3 class="fph-pane__g is-asmake">AS 제작 <small>{{ _as | length }}건</small></h3>
+  {% for r in _as %}{{ pc_row(r, sheet=(parts_read is not defined or parts_read), rework=True) }}{% endfor %}{% endif %}
+  {% endif %}
+  {% if d.done_rows %}
+  <h3 class="fph-pane__g">제작 완료 {{ d.done_rows | length }} <small>시공 대기</small></h3>
+  {% for r in d.done_rows %}{{ pc_mini(r, cancel=True) }}{% endfor %}
+  {% endif %}
+  {% if d.remake_rows %}{# 그날 출고로 세는 재시공 방문. #}
+  <h3 class="fph-pane__g is-remake">재시공 {{ d.remake_rows | length }}</h3>
+  {% for r in d.remake_rows %}{{ pc_revisit(r) }}{% endfor %}
+  {% endif %}
+  {% if d.as_rows %}
+  <h3 class="fph-pane__g is-asvisit">AS {{ d.as_rows | length }}</h3>
+  {% for r in d.as_rows %}{{ pc_revisit(r, can_act) }}{% endfor %}
+  {% endif %}
+  {% if d.as_nodate_rows %}{# AS 도면은 왔는데 방문일이 아직 없는 주문. 날짜 장에만 보이고 숫자에는 넣지 않는다. #}
+  <h3 class="fph-pane__g is-asnodate">AS · 날짜 미정 {{ d.as_nodate_rows | length }} <small>방문일이 잡히면 그 날짜로 옮겨집니다</small></h3>
+  {% for r in d.as_nodate_rows %}{{ pc_revisit(r, can_act) }}{% endfor %}
+  {% endif %}
+  {% if d.notice_rows %}{# 상차일 장에 선 지방 주문을 시공일 장에서 알려 주는 줄. #}
+  <h3 class="fph-pane__g is-notice">시공만 {{ d.notice_rows | length }}</h3>
+  {% for r in d.notice_rows %}{{ pc_notice(r) }}{% endfor %}
+  {% endif %}
+  {% if d.cancel_rows %}{# 생산으로 넘어온 뒤 취소된 주문. #}
+  <h3 class="fph-pane__g is-cancel">취소 {{ d.cancel_rows | length }} <small>만들지 않아요</small></h3>
+  {% for r in d.cancel_rows %}{{ pc_cancel(r) }}{% endfor %}
+  {% endif %}
+</section>{% endfilter %}

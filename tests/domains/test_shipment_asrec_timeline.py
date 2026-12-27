@@ -12,12 +12,12 @@ from typing import Any
 
 from werkzeug.security import generate_password_hash
 
-import foms.api.shipment.recommendations as shipment_rec_api
+import tests.support.ship_recommend_paths as shipment_rec_api
 from db import db_session
 from foms.services.orders.as_log import build_as_log_entry
 from models import Order, OrderScheduleDate, User
 
-_TIMELINE_TEMPLATE = "shipment/partials/asrec_timeline_partial.html"
+_TIMELINE_TEMPLATE = shipment_rec_api.TIMELINE_TEMPLATE
 
 
 def _login_cs_staff(client, username: str) -> User:
@@ -91,15 +91,14 @@ def _make_as_order(shipment: dict[str, Any]) -> int:
 def _stub_pool(monkeypatch) -> None:
     """후보 풀·타깃 캐시를 무력화한다(지오코딩/경로 네트워크 차단 + 캐시 hit 오염 방지)."""
     monkeypatch.setattr(
-        shipment_rec_api,
-        "get_or_compute_candidate_pool",
+        *shipment_rec_api.patch_target("get_or_compute_candidate_pool"),
         lambda *a, **k: (
             {"candidates": [], "link_as_to_shipment": {}, "pool_version": "test-pool"},
             {"candidate_pool_hit": True, "candidate_count": 0},
         ),
     )
-    monkeypatch.setattr(shipment_rec_api, "get_cached_target", lambda _ck: None)
-    monkeypatch.setattr(shipment_rec_api, "set_cached_target", lambda _ck, _row: None)
+    monkeypatch.setattr(*shipment_rec_api.patch_target("get_cached_target"), lambda _ck: None)
+    monkeypatch.setattr(*shipment_rec_api.patch_target("set_cached_target"), lambda _ck, _row: None)
 
 
 def _stub_recommend(monkeypatch, as_order_id: int) -> None:
@@ -135,7 +134,7 @@ def _stub_recommend(monkeypatch, as_order_id: int) -> None:
         return {"targets": targets, "partial": False, "warnings": []}
 
     monkeypatch.setattr(
-        shipment_rec_api, "recommend_nearby_schedules_for_targets", fake_recommend
+        *shipment_rec_api.patch_target("recommend_nearby_schedules_for_targets"), fake_recommend
     )
 
 
@@ -148,7 +147,7 @@ def _spy_renders(monkeypatch) -> list[str]:
         calls.append(template_name)
         return real(template_name, **ctx)
 
-    monkeypatch.setattr(shipment_rec_api, "render_template", spy)
+    monkeypatch.setattr(*shipment_rec_api.patch_target("render_template"), spy)
     return calls
 
 

@@ -10,34 +10,27 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from itertools import count
+from copy import deepcopy
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.datetime_kst import get_today_kst
-from foms.services.orders.drawing_fix import fix_ident
-from foms.services.production import materials
-from foms.services.production.materials import MaterialRefusal, clean_qty
+from foms.areas.production_materials.service import materials_write as new_write
+from foms.services.production import materials_write as old_write
 from foms.services.production.screen_flags import production_template_flags
 from models import (
     Order,
-    OrderEvent,
-    PartnerOrg,
     ProductionMaterial,
     ProductionMaterialNone,
-    ProductionMaterialUse,
     SecurityLog,
-    User,
 )
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+from tests.support.production_materials_seed import (
+    LIST, SWITCH, _idents, _login, _material, _order, _person, _run_save, _saved, _twin, code, events, materials, put,
+    sheet_url, uses,
+)
 
-SWITCH = materials.SWITCH_ENV
-LIST = "/api/production/materials"
-_seq = count(1)
-
+MaterialRefusal, clean_qty = materials.MaterialRefusal, materials.clean_qty
 
 @pytest.fixture(autouse=True)
 def _switch_off_by_default(monkeypatch):
@@ -47,82 +40,6 @@ def _switch_off_by_default(monkeypatch):
 @pytest.fixture
 def switch_on(monkeypatch):
     monkeypatch.setenv(SWITCH, "on")
-
-
-@dataclass(frozen=True)
-class Person:
-    id: int
-    username: str
-    role: str
-    name: str
-
-
-def _person(name: str, *, team: str | None = "PRODUCTION", role: str = "STAFF", partner: bool = False) -> Person:
-    partner_org_id = None
-    if partner:
-        org = PartnerOrg(name=f"협력{next(_seq)}")
-        db_session.add(org)
-        db_session.commit()
-        partner_org_id, role, team = org.id, "PARTNER", None
-    user = User(username=f"mat_{next(_seq)}", password=generate_password_hash("x"), role=role, team=team, name=name,
-                is_active=True, partner_org_id=partner_org_id)
-    db_session.add(user)
-    db_session.commit()
-    return Person(user.id, user.username, user.role, name)
-
-
-def _login(client, person: Person) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"], sess["username"], sess["role"] = person.id, person.username, person.role
-
-
-def _order(sheets: int = 2) -> int:
-    files = [{"key": f"orders/mat{next(_seq)}/drawing/{i}.png", "filename": f"{i}.png", "sheet_id": f"sheet-{i}"}
-             for i in range(1, sheets + 1)]
-    sd = {"workflow": {"stage": "PRODUCTION"}, "parties": {"customer": {"name": "정하늘"}}, "drawing_current_files": files}
-    order = Order(received_date=get_today_kst().isoformat(), customer_name="정하늘", phone="010-0000-0000", address="가짜시",
-                  product="붙박이장", status="PRODUCTION", is_erp_order=True, erp_stage_code="PRODUCTION", structured_data=sd)
-    db_session.add(order)
-    db_session.commit()
-    return order.id
-
-
-def _idents(order_id: int) -> list[str]:
-    db_session.expire_all()
-    order = db_session.get(Order, order_id)
-    return [fix_ident(e) for e in order.structured_data["drawing_current_files"]]
-
-
-def _material(name: str = "18T MDF", *, unit: str = "장", category: str = "BOARD", active: bool = True, order: int = 10) -> int:
-    row = ProductionMaterial(name=name, category=category, unit=unit, models=[], pinned=True, active=active, sort_order=order)
-    db_session.add(row)
-    db_session.commit()
-    return row.id
-
-
-def sheet_url(order_id: int, ident: str) -> str:
-    return f"/api/orders/{order_id}/production/materials/{ident}"
-
-
-def put(client, order_id: int, ident: str, lines=None, none: bool = False):
-    return client.put(sheet_url(order_id, ident), json={"lines": lines or [], "none": none})
-
-
-def code(resp) -> str:
-    return ((resp.get_json() or {}).get("data") or {}).get("code")
-
-
-def uses(order_id: int, ident: str | None = None) -> list[ProductionMaterialUse]:
-    db_session.expire_all()
-    query = db_session.query(ProductionMaterialUse).filter_by(order_id=order_id)
-    if ident:
-        query = query.filter_by(drawing_ident=ident)
-    return query.order_by(ProductionMaterialUse.id).all()
-
-
-def events(order_id: int) -> list[OrderEvent]:
-    db_session.expire_all()
-    return db_session.query(OrderEvent).filter_by(order_id=order_id, event_type="PRODUCTION_MATERIAL_SAVED").order_by(OrderEvent.id).all()
 
 
 # --------------------------------------------------------------------------- #
@@ -138,8 +55,9 @@ def test_switch_is_read_in_one_place_only():
     from pathlib import Path
     root = Path(__file__).resolve().parents[2]
     literals = (f'"{SWITCH}"', f"'{SWITCH}'")
-    hits = [p for p in (root / "foms").rglob("*.py") if any(lit in p.read_text(encoding="utf-8") for lit in literals)]
-    assert [p.relative_to(root).as_posix() for p in hits] == ["foms/services/production/materials.py"]
+    hits = [p for p in sorted((root / "foms").rglob("*.py")) if any(lit in p.read_text(encoding="utf-8") for lit in literals)]
+    assert [p.relative_to(root).as_posix() for p in hits] == [
+        "foms/areas/production_base/service/materials.py", "foms/services/production/materials.py"]
 
 
 def test_template_flag_follows_the_switch(app, monkeypatch):
@@ -453,3 +371,74 @@ def test_changed_drawing_is_flagged_when_key_differs(client, switch_on):
     state = client.get(f"/api/orders/{order_id}/production/materials").get_json()["data"]
     assert state["sheets"][0]["ident"] == ident and state["sheets"][0]["changed"] is True
     assert state["sheets"][1]["changed"] is False
+
+
+# --------------------------------------------------------------------------- #
+# 옛 save_sheet 와 새 save_sheet 가 같은 답 · 같은 저장을 남기는가
+# --------------------------------------------------------------------------- #
+def test_old_and_new_save_sheet_answer_and_store_the_same(app, switch_on):
+    worker, mate, outsider = _person("김재단"), _person("박재단"), _person("이영업", team="SALES")
+    mdf, off = _material(), _material("단종 판", active=False)
+    old_id = _order()
+    new_id = _twin(old_id)
+    first, second = _idents(old_id)
+    assert _idents(new_id) == [first, second]
+    steps = [
+        (worker, first, [{"material_id": mdf, "qty": 2}, {"name": " 새  경첩 ", "unit": "개", "qty": "3", "model_no": "H-1"}], False),
+        (worker, first, [{"material_id": mdf, "qty": 2}, {"name": "새 경첩", "unit": "개", "qty": 3, "model_no": "H-1"}], False),
+        (worker, first, [{"material_id": mdf, "qty": 1}, {"material_id": mdf, "qty": 1.5}], None),
+        (worker, second, None, True),
+        (worker, second, None, True),
+        (worker, second, [{"material_id": mdf, "qty": 1}], True),
+        (worker, second, [{"material_id": mdf, "qty": 4}], False),
+        (worker, f" {second} ", [], False),
+        (worker, second, None, None),
+        (worker, first, [{"material_id": off, "qty": 1}], False),
+        (worker, first, [{"material_id": 987654, "qty": 1}], False),
+        (worker, first, [{"material_id": mdf, "qty": 0}], False),
+        (worker, first, [{"name": "", "unit": "장", "qty": 1}], False),
+        (worker, first, ["글"], False),
+        (worker, first, [{"name": f"자재 {n}", "unit": "장", "qty": 1} for n in range(200)], False),
+        (worker, first, {"material_id": mdf}, False),
+        (worker, first, [], "예"),
+        (worker, "", [], False),
+        (worker, None, [], False),
+        (worker, "sheet:없는 장", [], False),
+        # 목록 번호가 비었거나 숫자가 아닌 줄, 켜 둔 자재와 이름이 같은 줄, 크고 작은 글자만 다른 줄
+        (worker, second, [{"material_id": "", "name": "18t mdf", "unit": "개", "qty": 1}, {"material_id": mdf, "qty": 1}], False),
+        *((worker, second, [{"material_id": wrong, "qty": 1}], False) for wrong in (True, "글자", str(mdf), 1.0, [mdf])),
+        (worker, second, [{"name": "Hinge", "unit": "개", "qty": 1, "model_no": "a-1"}, {"name": "hinge", "unit": "개", "qty": 2, "model_no": "A-1"},
+                          {"name": "HINGE", "unit": "장", "qty": 1}, {"name": "단종 판", "unit": "장", "qty": 1}], False),
+        (worker, first, [{"material_id": mdf, "qty": 7, "model_no": " z-9 "}, {"material_id": mdf, "qty": 1, "model_no": "Z-9"}], False),
+        # 모델 번호만 바꾼 줄도 새로 저장하고, 다른 사람이 수량을 고쳐도 처음 넣은 사람은 그대로 둔다
+        (worker, first, [{"material_id": mdf, "qty": 8, "model_no": "z-8"}, {"name": "못", "unit": "개", "qty": 1}], False),
+        (mate, first, [{"material_id": mdf, "qty": 9, "model_no": "z-8"}, {"name": "못", "unit": "개", "qty": 2}], False),
+        (mate, first, [{"name": "18T MDF", "unit": "장", "qty": 9, "model_no": "z-7"}], False),
+        (outsider, first, [], False),
+    ]
+    seen = set()
+    for number, (person, ident, lines, none) in enumerate(steps):
+        old = _run_save(old_write, person, old_id, ident, deepcopy(lines), none)
+        new = _run_save(new_write, person, new_id, ident, deepcopy(lines), none)
+        assert new == old, number
+        assert _saved(new_id) == _saved(old_id), number
+        seen.add(old[-1] if old[0] == "저장" else old[1])
+    assert {True, False, "MATERIAL_OFF", "NOT_FOUND", "BAD_REQUEST", "TOO_MANY_LINES", "DRAWING_NOT_CURRENT", "FORBIDDEN"} <= seen
+    assert _run_save(new_write, worker, 987654, first, [], False) == _run_save(old_write, worker, 987654, first, [], False)
+    assert _saved(old_id)["events"] and _saved(old_id)["logs"]
+
+
+def test_new_save_keeps_when_a_line_was_first_written(app, switch_on):
+    """수량만 고친 줄은 처음 넣은 때가 그대로고, 고친 때만 새로 적힌다. 모델 번호가 다르면 새 줄이다."""
+    worker, mdf, order_id = _person("김재단"), _material(), _order()
+    ident = _idents(order_id)[0]
+
+    def saved(qty: int, model: str) -> tuple:
+        answer = _run_save(new_write, worker, order_id, ident, [{"material_id": mdf, "qty": qty, "model_no": model}], False)
+        assert answer[0] == "저장"
+        row = uses(order_id)[0]
+        return row.created_at, row.updated_at
+
+    first, again, other = saved(1, "z-1"), saved(2, "z-1"), saved(2, "z-2")
+    assert again[0] == first[0] and again[1] > first[1]
+    assert other[0] > first[0]

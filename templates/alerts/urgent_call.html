@@ -1,0 +1,47 @@
+{# 긴급 호출을 보내는 창. 맨 위 줄의 번개 단추와 도면 · 주문 화면의 단추가 모두 이 창 하나를 연다. 넓은 화면에서는 가운데에 뜨고, 좁은 화면에서는 아래에서 올라온다. frontend/alerts/call.ts 가 움직인다. #}
+<div class="modal fade foms-urgent-modal" id="fomsUrgentCallModal" tabindex="-1" aria-hidden="true"
+  aria-labelledby="fomsUrgentCallTitle" data-foms-urgent-modal>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title text-danger" id="fomsUrgentCallTitle"><i class="fas fa-bolt" aria-hidden="true"></i> 긴급 호출</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+      </div>
+      <div class="modal-body">
+        <div class="foms-urgent-order">
+          <div class="foms-urgent-order__picked d-none" data-foms-urgent-order-picked>
+            <i class="fas fa-file-alt" aria-hidden="true"></i>
+            <span class="foms-urgent-order__label" data-foms-urgent-order-label></span>
+            <button type="button" class="foms-urgent-order__clear" data-foms-urgent-order-clear aria-label="주문 빼기">
+              <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
+          </div>
+          <button type="button" class="foms-urgent-order__add" data-foms-urgent-order-add>
+            <i class="fas fa-plus" aria-hidden="true"></i> 주문 추가 <span class="foms-urgent-order__optional">(안 해도 돼요)</span>
+          </button>
+          <div class="foms-urgent-order__search d-none" data-foms-urgent-order-search>
+            <div class="input-group">
+              <span class="input-group-text"><i class="fas fa-search" aria-hidden="true"></i></span>
+              <input type="search" class="form-control" data-foms-urgent-order-q placeholder="이름, 전화, 주소 등 입력"
+                autocomplete="off" aria-label="주문 찾기">
+            </div>
+            <div class="list-group foms-urgent-order__results" data-foms-urgent-order-results aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="foms-urgent-teams" role="group" aria-label="팀" data-foms-urgent-teams></div>
+        <p class="small text-muted mb-1" data-foms-urgent-count aria-live="polite">여러 명을 선택할 수 있어요</p>
+        <div class="foms-urgent-people foms-urgent-selected mb-2" data-foms-urgent-selected role="group" aria-label="선택한 사람"></div>
+        <div class="foms-urgent-people" data-foms-urgent-people aria-live="polite"></div>
+        <button type="button" class="btn btn-sm btn-outline-secondary my-2" data-foms-urgent-sound-test>긴급 사이렌 소리 켜기·시험</button>
+        <p class="small text-muted" data-foms-urgent-sound-status role="status">이 화면을 사용하는 동안 소리를 받을 수 있어요. 기기 음량도 확인해 주세요.</p>
+        <label class="visually-hidden" for="foms-urgent-message">사유</label>
+        <textarea class="form-control" id="foms-urgent-message" rows="3" maxlength="500" placeholder="사유"
+          data-foms-urgent-message></textarea>
+        <div class="alert alert-danger py-2 small mt-2 mb-0 d-none" role="alert" data-foms-urgent-error data-foms-no-autodismiss></div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-secondary w-100 foms-urgent-send" data-foms-urgent-send disabled>받을 사람을 골라 주세요</button>
+      </div>
+    </div>
+  </div>
+</div>

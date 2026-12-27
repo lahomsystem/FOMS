@@ -11,16 +11,13 @@
 """
 from __future__ import annotations
 
-import inspect
 import re
 
 from sqlalchemy import or_
 from sqlalchemy.dialects import postgresql
 from werkzeug.security import generate_password_hash
 
-import foms.services.measurement_read_model as read_model
-import foms.services.measurement_undated as undated
-import foms.web.measurement.dashboard as meas_dashboard
+from tests.support.measure_paths import mine_sources
 from db import db_session, get_db
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from models import Order, User
@@ -44,10 +41,9 @@ def _user(name: str, team: str) -> User:
 
 
 def test_measurement_paths_use_membership_clause():
-    for mod in (meas_dashboard, read_model, undated):
-        src = inspect.getsource(mod)
-        assert not _OR_MINE_RE.search(src), f"{mod.__name__}: or_(*mine) 꼴이 남았다"
-        assert "mine_membership_clause(build_mine_sql_filter(" in src, mod.__name__
+    for name, src in mine_sources():
+        assert not _OR_MINE_RE.search(src), f"{name}: or_(*mine) 꼴이 남았다"
+        assert "mine_membership_clause(build_mine_sql_filter(" in src, name
 
 
 def test_membership_clause_shape_on_postgresql(app):

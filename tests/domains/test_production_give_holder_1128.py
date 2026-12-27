@@ -22,6 +22,7 @@ from foms.services.production.part_mark_decide import decide_mark
 from foms.services.production.part_mark_rules import MarkSnapshot
 from models import ProductionPartMark, SecurityLog, User
 from tests.support.production_part_claim_seed import HISTORY, code, events, login, make_order, make_user, mark, patch_sd, row
+from tests.support.production_steps_paths import patch_floor_alarm
 from tests.support.query_count import count_queries as _count
 
 RECEIVERS = "/api/production/part-marks/receivers"
@@ -306,8 +307,8 @@ def test_alarm_hooks_run_around_the_commit_and_cost_no_query(client, monkeypatch
         (_, n) = _count(lambda: real_flush(db))
         calls.append(("flush", n))
 
-    monkeypatch.setattr(floor_alarm, "note_mark", note_mark)
-    monkeypatch.setattr(floor_alarm, "flush", flush)
+    patch_floor_alarm(monkeypatch, "note_mark", note_mark)
+    patch_floor_alarm(monkeypatch, "flush", flush)
     login(client, lead)
     event.listen(engine, "commit", _commit)
     try:

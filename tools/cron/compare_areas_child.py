@@ -28,6 +28,8 @@ SIDE_RECORDS = ("security_logs",)
 FAR_FUTURE = 4_102_444_800
 #: 하룻밤에 목록에서 건너뛰는 주문 수. 주소를 고르는 쪽이 앞의 14건을 본다.
 ORDERS_A_NIGHT = 14
+#: 멈춘 까닭을 몇 번까지 거슬러 적을지.
+MOST_REASONS = 4
 
 _refused: list[str] = []
 _stopped: Counter[str] = Counter()
@@ -59,10 +61,17 @@ def lock_database() -> None:
     event.listen(Engine, "handle_error", refused)
 
 
-def lock_the_doors() -> None:
-    """DB 말고는 밖으로 나가지 못하게 하고, 다른 프로그램을 띄우지 못하게 한다."""
+def database_names() -> frozenset[str]:
+    """DB 서버의 이름. PostgreSQL 엔진은 접속 정보를 따로 들고 있어 `engine.url` 에는 이름이 없다."""
     import db
     import wdcalculator_db
+
+    urls = (str(url) for url in (db.DB_URL, wdcalculator_db.WD_CALCULATOR_DB_URL))
+    return frozenset(filter(None, (urlsplit(url).hostname for url in urls)))
+
+
+def lock_the_doors() -> None:
+    """DB 말고는 밖으로 나가지 못하게 하고, 다른 프로그램을 띄우지 못하게 한다."""
     from tools.qa.outbound_guard import block_outbound
 
     def on_try(kind: str, _target: str) -> str:
@@ -74,8 +83,7 @@ def lock_the_doors() -> None:
             _stopped["PROGRAM"] += 1
             raise PermissionError("새벽 견주기에서는 다른 프로그램을 띄우지 않는다")
 
-    urls = (str(engine.url) for engine in (db.engine, wdcalculator_db.wd_calculator_engine))
-    block_outbound(on_try, frozenset(filter(None, (urlsplit(url).hostname for url in urls))))
+    block_outbound(on_try, database_names())
     sys.addaudithook(no_program)
 
 
@@ -103,10 +111,13 @@ def pick_people() -> dict[str, dict[str, Any]]:
 
 
 def turned(body: str, by: int) -> str:
-    """JSON 의 목록들을 `by` 칸 돌린다. 주소를 고르는 쪽은 앞쪽 몇 건만 보므로, 밤마다 다른 주문을 보게 된다."""
-    found = json.loads(body)
-    if not isinstance(found, dict):
+    """JSON 의 목록들을 `by` 칸 돌린다. 주소를 고르는 쪽은 앞쪽 몇 건만 보므로, 밤마다 다른 주문을 보게 된다.
+
+    화면에서 번호를 찾는 구역도 있다. JSON 이 아닌 답은 그대로 둔다.
+    """
+    if not body.lstrip().startswith("{"):
         return body
+    found = json.loads(body)
     return json.dumps({key: value[by % len(value):] + value[:by % len(value)] if value and isinstance(value, list) else value
                        for key, value in found.items()}, ensure_ascii=False)
 
@@ -217,13 +228,22 @@ def visit_all(folder: Path, side: str, area: str, until: float, now: Callable[[]
     save(folder / f"{side}.stopped.json", sum(_stopped.values()))
 
 
+def reasons(error: BaseException | None) -> str:
+    """오류의 종류와 자리를, 그 오류를 부른 앞의 오류까지 거슬러 잇는다. 오류 글에는 손님 자료가 섞일 수 있어 적지 않는다."""
+    found: list[str] = []
+    while error and len(found) < MOST_REASONS:
+        places = [f" {Path(row.filename).name}:{row.lineno}" for row in traceback.extract_tb(error.__traceback__)[-1:]]
+        found.append(type(error).__name__ + "".join(places))
+        error = error.__cause__ or error.__context__
+    return " <- ".join(found)
+
+
 def main(argv: list[str]) -> int:
     folder, side, area, until = Path(argv[0]), argv[1], argv[2], float(argv[3])
     try:
         visit_all(folder, side, area, until)
     except Exception as error:  # noqa: BLE001 — 오류 글에 손님 자료가 섞일 수 있어, 종류와 자리만 남기고 끝낸다
-        last = traceback.extract_tb(error.__traceback__)[-1]
-        (folder / f"{side}.error").write_text(f"{type(error).__name__} {Path(last.filename).name}:{last.lineno}", encoding="utf-8")
+        (folder / f"{side}.error").write_text(reasons(error), encoding="utf-8")
         return 1
     return 0
 

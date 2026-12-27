@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from tests.support.asset_urls import asset_url_call
+from tests.support import search_paths
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -143,7 +144,7 @@ def test_layout_head_desktop_chrome_dark_rules_are_mobile_scoped():
 
 
 def test_search_overlay_closed_does_not_capture_pointer():
-    css = _read("static/css/components/foms-search-overlay.css")
+    css = _read(f"static/{search_paths.OVERLAY_CSS}")
     assert ".foms-search-overlay:not([open])" in css
     assert "pointer-events: none" in css
 

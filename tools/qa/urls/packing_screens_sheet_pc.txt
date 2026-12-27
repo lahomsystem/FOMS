@@ -1,0 +1,6 @@
+# 생산 작업 시트(PC). PC 시트에는 포장 단추가 없으므로 열어 보기만 한다.
+#   python -X utf8 tools/qa/compare_area.py packing <새 코드 폴더> screens --only 'screens-sheet-pc*'
+@lead /erp/production/home
+@lead /erp/production/sheet/20
+@cutter /erp/production/sheet/20
+@viewer /erp/production/sheet/20

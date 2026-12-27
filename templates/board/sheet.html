@@ -1,0 +1,111 @@
+{# 태블릿 옆 창.
+#}{# 태블릿 옆 창의 내용. tablet-side-sheet.js 가 줄에 적힌 주소(data-foms-sheet-url)로 받아 창에 넣는다.
+   위쪽의 여덟 단계 줄은 그 스크립트가 그리므로 여기에는 없다. 받는 값: o(주문 한 건), team_labels, can_edit_erp. #}
+{% from 'partials/shared/channel_mark.html' import channel_mark %}
+{% from 'partials/shared/channel_mark.html' import partner_mark %}
+{% set q = o.current_quest %}
+{% set bs = o.board_state %}
+{% set phone_digits = (o.phone or '')|replace('-', '')|replace(' ', '')|replace('.', '') %}
+<div class="foms-tsheet">
+
+  {# 고객 이름 · 단계 · 주문 번호 #}
+  <div class="foms-tsheet-head">
+    <div class="foms-tsheet-head__main">
+      <span class="foms-tsheet-head__name">{{ o.customer_name or '-' }}</span>
+      {{ channel_mark(o.channel_source) }} {{ partner_mark(o.partner_name|default(none, true)) }}
+      <span class="foms-stage-badge foms-stage-badge{{ o.stage_badge_modifier|default('--received', true) }} foms-tsheet-head__stage">{{ o.stage_badge_label or o.stage or '-' }}</span>
+    </div>
+    <span class="foms-tsheet-head__count">#{{ o.id }}</span>
+  </div>
+
+  {# 현재 작업 — 〈제목〉 (팀) #}
+  {% if bs %}
+  <div class="foms-tsheet-quest">
+    <span class="foms-tsheet-quest__label">현재 작업 —</span>
+    <span class="foms-tsheet-quest__title">{{ bs.title or bs.label }}</span>
+  </div>
+  {% elif q %}
+  <div class="foms-tsheet-quest">
+    <span class="foms-tsheet-quest__label">현재 작업 —</span>
+    <span class="foms-tsheet-quest__title">{{ q.title or '-' }}</span>
+    {% if q.owner_team %}
+    <span class="foms-tsheet-quest__team">({{ team_labels.get(q.owner_team, q.owner_team) }})</span>
+    {% endif %}
+  </div>
+  {% endif %}
+  {#- AI 제안 상자. 태블릿 스위치가 켜진 사람이고 이 주문에 살펴볼 제안이 있을 때만 보인다. #}
+  {%- if graft_proposal %}
+  {% include 'board/sheet_ai_proposal.html' %}
+  {%- endif %}
+
+  {# 요약: 연락처 · 현장 주소 · 제품 · 실측일과 시공일 #}
+  <div class="foms-tsheet-card">
+    <div class="foms-tsheet-card__title">요약</div>
+    <dl class="foms-tsheet-kv">
+      <dt>연락처</dt><dd>{{ o.phone or '-' }}</dd>
+      <dt>현장 주소</dt><dd>{{ o.address or '-' }}</dd>
+      <dt>제품</dt><dd>{{ o.product_subtitle or '-' }}</dd>
+      <dt>실측 일정</dt><dd>{{ o.measurement_date or '-' }}</dd>
+      <dt>시공 일정</dt><dd>{{ o.construction_date or '-' }}</dd>
+    </dl>
+  </div>
+
+  {# 첨부. 작은 사진을 누르면 크게 보는 창이 뜨고, 더하기 칸은 첨부를 고치는 화면으로 간다. 둘을 따로 두어 누름이 겹치지 않는다. #}
+  <div class="foms-tsheet-card">
+    <div class="foms-tsheet-card__title">첨부 {{ o.attachments_count or 0 }}</div>
+    <div class="foms-tsheet-attach-strip">
+      {% if o.attachment_preview_items %}
+      <span class="foms-tsheet-attach-thumbs erp-btn-attachments-preview" data-order-id="{{ o.id }}"
+        role="button" tabindex="0" title="첨부 파일 미리보기">
+        {% for it in o.attachment_preview_items %}
+        <img class="foms-tsheet-attach-thumb" src="{{ it.thumb }}" alt="{{ it.label or '첨부' }}" loading="lazy">
+        {% endfor %}
+      </span>
+      {% endif %}
+      <a class="foms-tsheet-attach-add" href="{{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order"
+        title="첨부 추가" aria-label="첨부 추가"><i class="fas fa-plus" aria-hidden="true"></i></a>
+    </div>
+  </div>
+
+  {# 고객컨펌 승인이 막힌 까닭. 서버가 거절할 때와 같은 글이다. 태블릿에서는 마우스를 올리면 뜨는 글이 안 보여 한 줄로 적는다.
+     관리자에게는 까닭을 적고 넘기는 단추가 보인다. #}
+  {% if q and q.approve_blocked %}
+  <p class="foms-gate-blocked-reason" data-quest-approve-blocked>{{ q.approve_blocked_reason }}</p>
+  {% endif %}
+  {# 맨 아래 단추: 전화 · ERP 편집 · 현재 작업 #}
+  <div class="foms-tsheet-foot">
+    {# 전화는 그림만 있다. 너비는 전화 1 · 편집 1.4 · 현재 작업 1.6 으로 나눈다. #}
+    {% if phone_digits and phone_digits != '-' %}
+    <a class="foms-tsheet-foot__btn foms-tsheet-foot__btn--phone" href="tel:{{ phone_digits }}" aria-label="전화"><i class="fas fa-phone" aria-hidden="true"></i></a>
+    {% else %}
+    <span class="foms-tsheet-foot__btn foms-tsheet-foot__btn--phone is-disabled" aria-disabled="true" aria-label="전화"><i class="fas fa-phone" aria-hidden="true"></i></span>
+    {% endif %}
+
+    <a class="foms-tsheet-foot__btn foms-tsheet-foot__btn--edit"
+      href="{{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order"><i class="fas fa-pen"></i> ERP 편집</a>
+
+    {% if bs and bs.link_endpoint %}
+    <a class="foms-tsheet-foot__btn foms-tsheet-foot__btn--pri" href="{{ url_for(bs.link_endpoint, **bs.link_params) }}">{{ bs.link_label }}</a>
+    {% elif bs %}
+    <button type="button" class="foms-tsheet-foot__btn foms-tsheet-foot__btn--pri" disabled><i class="fas fa-check-circle"></i> {{ bs.label }}</button>
+    {% elif q and q.all_approved %}
+    <button type="button" class="foms-tsheet-foot__btn foms-tsheet-foot__btn--pri" disabled>
+      <i class="fas fa-check-circle"></i> {{ q.done_label or '완료' }}
+    </button>
+    {% elif q and q.approval_mode == 'assignee' %}
+      {% if q.can_assignee_approve %}
+      <button type="button" class="foms-tsheet-foot__btn foms-tsheet-foot__btn--pri erp-btn-approve-assignee{% if q.approve_blocked %} foms-tsheet-foot__btn--warn{% endif %}"
+        data-order-id="{{ o.id }}"><i class="fas fa-check"></i> {{ q.approve_label or '확인' }}</button>
+      {% else %}
+      <button type="button" class="foms-tsheet-foot__btn foms-tsheet-foot__btn--pri" disabled
+        title="{% if q.approve_blocked %}{{ q.approve_blocked_reason }}{% else %}담당자만 누를 수 있어요.{% endif %}">{{ q.approve_label or '확인' }}</button>
+      {% endif %}
+    {% elif q and (q.approvable_teams or []) %}
+    <button type="button" class="foms-tsheet-foot__btn foms-tsheet-foot__btn--pri erp-btn-approve-team{% if q.approve_blocked %} foms-tsheet-foot__btn--warn{% endif %}"
+      data-order-id="{{ o.id }}" data-team="{{ q.approvable_teams[0] }}"><i class="fas fa-check"></i> {{ q.approve_label or '확인' }}</button>
+    {% else %}
+    <button type="button" class="foms-tsheet-foot__btn foms-tsheet-foot__btn--pri" disabled
+      title="{% if not q %}현재 작업이 없습니다.{% elif q.approve_blocked %}{{ q.approve_blocked_reason }}{% else %}담당자만 누를 수 있어요.{% endif %}">{{ (q.approve_label if q else '') or '확인' }}</button>
+    {% endif %}
+  </div>
+</div>

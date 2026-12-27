@@ -8,11 +8,12 @@ import pytest
 
 from db import db_session
 from foms.services import kakao_alimtalk as ka
-from foms.services.orders import regional_auto_share as ras
-from foms.services.orders import regional_auto_share_worker as ras_worker
-from foms.services.orders import share_bundle_send as bundle
 from models import DomainSideEffectOutbox, Order, OrderEvent, OrderShareToken
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.share_paths import CaughtSnapshotTooLargeError, patch_target
+from tests.support.share_paths import regional_auto_share as ras
+from tests.support.share_paths import regional_auto_share_worker as ras_worker
+from tests.support.share_paths import share_bundle_send as bundle
 
 _SD = {
     'parties': {'customer': {'name': '임다슬', 'phone': '010-2473-6730'}},
@@ -42,7 +43,7 @@ def _mk_order(**kwargs) -> Order:
 @pytest.fixture(autouse=True)
 def _current_marker_m1(monkeypatch):
     """시험 주문엔 넘김 이력이 없다 — 지금 넘기기 표지를 예약 기본값 'm1' 로 맞춘다(바뀜 시험은 따로 덮어쓴다)."""
-    monkeypatch.setattr(ras, 'current_transfer_marker', lambda o: 'm1')
+    monkeypatch.setattr(*patch_target('worker_current_transfer_marker'), lambda o: 'm1')
 
 
 @pytest.fixture
@@ -165,8 +166,8 @@ def test_worker_handler_sends_and_notifies_on_failure(db, ata_stub, monkeypatch)
 
     # 실패(번호 없음)면 관리자 알림 함수가 오류 코드와 함께 불린다 — 재시도용 예외는 올리지 않는다.
     seen = []
-    monkeypatch.setattr(ras, 'notify_admin_send_failed', lambda s, o, code: seen.append((o.id, code)))
-    monkeypatch.setattr(ras, 'is_enabled', lambda s: True)
+    monkeypatch.setattr(*patch_target('worker_notify_admin_send_failed'), lambda s, o, code: seen.append((o.id, code)))
+    monkeypatch.setattr(*patch_target('worker_is_enabled'), lambda s: True)
     no_phone = _mk_order(structured_data={'parties': {'customer': {'name': '무번호'}}}, phone='',
                          is_regional=True)
     bundle.enqueue_auto_bundle_send(db_session, no_phone, round=1, transfer_count=1,
@@ -202,7 +203,7 @@ def _book(order, marker='m1', trigger='drawing_transfer'):
 @pytest.fixture
 def notified(monkeypatch):
     seen = []
-    monkeypatch.setattr(ras, 'notify_admin_send_failed', lambda s, o, code: seen.append(code))
+    monkeypatch.setattr(*patch_target('worker_notify_admin_send_failed'), lambda s, o, code: seen.append(code))
     return seen
 
 
@@ -250,7 +251,7 @@ def test_worker_skips_when_transfer_marker_changed(db, ata_stub, notified, monke
     _switch_on()
     order = _mk_order(is_regional=True)
     row = _book(order, marker='old')
-    monkeypatch.setattr(ras, 'current_transfer_marker', lambda o: 'new', raising=False)
+    monkeypatch.setattr(*patch_target('worker_current_transfer_marker'), lambda o: 'new', raising=False)
     ras_worker.handle_regional_auto_share(row)
     assert ata_stub == [] and notified == [] and _events(order.id) == []
     row2 = _book(order, marker='new')
@@ -323,12 +324,10 @@ def test_send_commits_once_before_vendor_call(db, ata_stub, monkeypatch):
 
 
 def test_snapshot_too_large_leaves_failed_event_for_auto_only(db, ata_stub, monkeypatch):
-    from foms.services import order_share as share_service
-
     def _big(*a, **k):
-        raise share_service.SnapshotTooLargeError('too big')
+        raise CaughtSnapshotTooLargeError('too big')
 
-    monkeypatch.setattr(share_service, 'build_estimate_snapshot', _big)
+    monkeypatch.setattr(*patch_target('bundle_build_estimate_snapshot'), _big)
     auto = _mk_order(is_regional=True)
     res = bundle.send_bundle_alimtalk(auto.id, actor_user_id=None, trigger='admin_ask')
     assert res['error'] == 'snapshot_too_large' and res['event_id']

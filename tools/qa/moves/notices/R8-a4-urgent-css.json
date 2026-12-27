@@ -1,0 +1,10 @@
+{
+  "moves": {
+    "frontend/alerts/urgent.css": {
+      "about": "화면을 가득 덮는 급한 알림 창.",
+      "from": ["static/css/components/foms-urgent-alert.css"]
+    }
+  },
+  "assets": {"css/components/foms-urgent-alert.css": "dist/alerts-urgent.css"},
+  "loads": {"old": ["static/css/components/foms-urgent-alert.css"], "new": ["frontend/alerts/urgent.css"]}
+}

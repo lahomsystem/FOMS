@@ -29,7 +29,7 @@ from foms.services.orders.schedule_row_kind import (
     construction_line_clause,
     remake_visit_line_clause,
 )
-from models import Order, OrderAssignment
+from models import Order, OrderAssignment, ProductionRun
 
 __all__ = ["BEFORE_DRAWING_STAGES", "MineOrder", "my_orders", "unbuilt_orders"]
 
@@ -64,6 +64,7 @@ class MineOrder(NamedTuple):
         install_line: 시공일을 시공 일정으로 그리는 주문인지.
         remake_line: 재시공 재방문일을 시공 일정으로 그리는 주문인지.
         maybe_unmeasured: 실측일이 비었는지 확인해 볼 주문인지.
+        making: 생산 단계에서 공장이 [제작 시작]을 누른 주문인지.
         self_measured: 자가실측 네 가지를 마쳐 실측하러 갈 일이 없는 주문인지.
     """
 
@@ -78,6 +79,7 @@ class MineOrder(NamedTuple):
     install_line: bool
     remake_line: bool
     maybe_unmeasured: bool
+    making: bool
     self_measured: bool
 
     @property
@@ -130,6 +132,14 @@ def _text_when(condition: Any, value: Any) -> Any:
     return func.coalesce(case((condition, value)), "")
 
 
+def _making() -> Any:
+    """공장이 만들기 시작한 주문. 생산 화면이 '제작 대기'를 가르는 조건과 같다."""
+    started = select(ProductionRun.id).where(
+        ProductionRun.order_id == Order.id, ProductionRun.is_current.is_(True)
+    )
+    return and_(Order.erp_stage_code.in_(PRODUCTION_TAB_STAGE_CODES), started.exists())
+
+
 def my_orders(db: Session | scoped_session, user: Any, only: int | None = None) -> list[MineOrder]:
     """내 주문 전부. 조회는 한 번이다.
 
@@ -162,6 +172,7 @@ def _read(db: Session | scoped_session, *conditions: Any) -> list[MineOrder]:
             _flag(or_(Order.erp_stage_code.in_(_BEFORE_PRODUCTION), construction_line_clause(Order))),
             _flag(remake_visit_line_clause(Order)),
             _flag(measurement_undated_clause()),
+            _flag(_making()),
             Order.is_self_measurement,
             Order.measurement_completed,
             Order.regional_sales_order_upload,
@@ -174,7 +185,7 @@ def _read(db: Session | scoped_session, *conditions: Any) -> list[MineOrder]:
     )
     return [
         MineOrder(
-            row[0], row[1], row[2], bool(row[3]), bool(row[4]), *row[5:8], *map(bool, row[8:11]),
+            row[0], row[1], row[2], bool(row[3]), bool(row[4]), *row[5:8], *map(bool, row[8:12]),
             self_measurement_four_checks_done(row),
         )
         for row in rows

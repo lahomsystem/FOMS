@@ -1,0 +1,16 @@
+# 이미지 맡기기. 위에서 아래로 차례대로 돌려야 한다. 준비물이 폼에 든 그림만 꺼내 넘기고, 맡긴 열쇠는 차례대로 짓는다.
+POST /admin/partners/users/10/toggle form {} => 302
+@guest /api/files/image-handoff/short/qa.png => 401
+@guest POST /api/files/image-handoff?name=qa.png form {"file": "@png"} => 401
+POST /api/files/image-handoff?name=qa.png form {"file": "@png"}
+@manager POST /api/files/image-handoff?name=drawing.png form {"file": "@png"}
+@sales POST /api/files/image-handoff form {"file": "@png"}
+@a1 POST /api/files/image-handoff?name=a.png form {"file": "@png"} => 403
+POST /api/files/image-handoff?name=qa.png {"file": "그림이 아님"} => 400
+/api/files/image-handoff/qa-made-001xxxxxxxxxxxxxxxxxxxxx/qa.png
+@guest /api/files/image-handoff/qa-made-001xxxxxxxxxxxxxxxxxxxxx/qa.png => 401
+@freelancer /api/files/image-handoff/qa-made-001xxxxxxxxxxxxxxxxxxxxx/qa.png => 403
+@manager /api/files/image-handoff/qa-made-002xxxxxxxxxxxxxxxxxxxxx/drawing.png
+@sales /api/files/image-handoff/qa-made-002xxxxxxxxxxxxxxxxxxxxx/drawing.png => 404
+/api/files/image-handoff/qa-made-099xxxxxxxxxxxxxxxxxxxxx/qa.png => 404
+/api/files/image-handoff/short/qa.png => 404

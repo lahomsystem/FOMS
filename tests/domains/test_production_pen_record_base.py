@@ -116,7 +116,8 @@ def test_sees_note_first_is_its_own_box(monkeypatch):
 def test_switch_is_read_in_one_place_only():
     literals = (f'"{SWITCH}"', f"'{SWITCH}'")  # 설명 글의 이름은 세지 않는다 — 읽는 글자(문자열)만
     hits = [p for p in (ROOT / "foms").rglob("*.py") if any(lit in p.read_text(encoding="utf-8") for lit in literals)]
-    assert [p.relative_to(ROOT).as_posix() for p in hits] == ["foms/services/production/pen_record.py"]
+    assert sorted(p.relative_to(ROOT).as_posix() for p in hits) == [  # 새 코드와 옛 코드에 한 자리씩
+        "foms/areas/production_base/service/pen_record.py", "foms/services/production/pen_record.py"]
 
 
 def test_template_flag_follows_the_switch(app, monkeypatch):

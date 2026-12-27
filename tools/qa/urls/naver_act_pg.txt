@@ -1,0 +1,6 @@
+# 담당이 있는 주문의 담당을 바꾼다. SQLite 에는 '지금 담당만 한 명' 이라는 규칙이 없어서 PostgreSQL 로만 돌린다.
+# tools/qa/fixtures/naver_ingest.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다.
+@sales POST /admin/naver-ingest/3/assignee {"user_id": 4}
+POST /admin/naver-ingest/3/assignee {"user_id": 5}
+POST /admin/naver-ingest/7/assignee {"user_id": 4}
+/admin/naver-ingest/triage?tab=all

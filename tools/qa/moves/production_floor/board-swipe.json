@@ -1,0 +1,34 @@
+{
+  "moves": {
+    "frontend/production_floor/board/swipe-list.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-swipe.js:listOf",
+        "static/js/production/foms-production-parts-swipe.js:sheetsOf",
+        "static/js/production/foms-production-parts-swipe.js:leaveTo"
+      ]
+    },
+    "frontend/production_floor/board/swipe-picture.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-swipe.js:moved",
+        "static/js/production/foms-production-parts-swipe.js:near as receiveNeighbors",
+        "static/js/production/foms-production-parts-swipe.js:kept"
+      ]
+    },
+    "frontend/production_floor/board/swipe.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-swipe.js:TURN_PX",
+        "static/js/production/foms-production-parts-swipe.js:SLIDE_MS",
+        "static/js/production/foms-production-parts-swipe.js:EASE",
+        "static/js/production/foms-production-parts-swipe.js:drag",
+        "static/js/production/foms-production-parts-swipe.js:turning",
+        "static/js/production/foms-production-parts-swipe.js:swallow",
+        "static/js/production/foms-production-parts-swipe.js:big as isBig",
+        "static/js/production/foms-production-parts-swipe.js:idle as isIdle",
+        "static/js/production/foms-production-parts-swipe.js:free as isFree",
+        "static/js/production/foms-production-parts-swipe.js:slide",
+        "static/js/production/foms-production-parts-swipe.js:rest",
+        "static/js/production/foms-production-parts-swipe.js:step"
+      ]
+    }
+  }
+}

@@ -14,8 +14,8 @@
     "foms/services/integrations/naver_commerce/ghost_orders.py:REPAY_EXPECTED_BLOCK_TEXT",
     "foms/services/integrations/naver_commerce/ghost_orders.py:REPAY_SETTLED_SD_KEY",
     "foms/services/integrations/naver_commerce/ghost_orders.py:GHOST_PROJECTION_BLOCK_KEYS",
-    "foms/services/integrations/naver_commerce/ghost_orders.py:_ghost_snapshot_projection",
-    "foms/services/integrations/naver_commerce/ghost_orders.py:_claim_of",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_ghost_snapshot_projection as ghost_snapshot_projection",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_claim_of as claim_of",
     "foms/services/integrations/naver_commerce/ghost_orders.py:stage_label",
     "foms/services/integrations/naver_commerce/ghost_orders.py:read_repay_expected",
     "foms/services/integrations/naver_commerce/ghost_orders.py:set_repay_expected",
@@ -28,9 +28,9 @@
   "foms/areas/naver/service/ghost_orders.py": {
    "about": "네이버에서는 취소됐는데 우리 쪽에 남은 주문을 찾는다.",
    "from": [
-    "foms/services/integrations/naver_commerce/ghost_orders.py:_new_bucket",
-    "foms/services/integrations/naver_commerce/ghost_orders.py:_fold_link",
-    "foms/services/integrations/naver_commerce/ghost_orders.py:_discard_verdict",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_new_bucket as new_bucket",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_fold_link as fold_link",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_discard_verdict as discard_verdict",
     "foms/services/integrations/naver_commerce/ghost_orders.py:find_ghost_orders",
     "foms/services/integrations/naver_commerce/ghost_orders.py:_mirror_link_rows",
     "foms/services/integrations/naver_commerce/ghost_orders.py:find_partial_claim_orders"
@@ -69,10 +69,15 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json"
  ]
 }

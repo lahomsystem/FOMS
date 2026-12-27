@@ -1,0 +1,55 @@
+{
+ "moves": {
+  "templates/remake/report_sheet.html": {
+   "from": [
+    "templates/construction/partials/remake_report_sheet.html"
+   ]
+  },
+  "templates/remake/visit_board.html": {
+   "from": [
+    "templates/shipment/partials/remake_board.html"
+   ]
+  },
+  "templates/remake/factory_cards.html": {
+   "from": [
+    "templates/production/partials/home_remake.html"
+   ]
+  },
+  "frontend/remake/css/report.css": {
+   "from": [
+    "static/css/components/foms-remake-phone.css"
+   ]
+  },
+  "frontend/remake/css/visit.css": {
+   "from": [
+    "static/css/contexts/shipment/remake-board.css"
+   ]
+  },
+  "frontend/remake/css/factory.css": {
+   "from": [
+    "static/css/contexts/production/remake.css"
+   ]
+  }
+ },
+ "assets": {
+  "css/components/foms-remake-phone.css": "dist/remake-report.css",
+  "css/contexts/shipment/remake-board.css": "dist/remake-visit.css",
+  "css/contexts/production/remake.css": "dist/remake-factory.css",
+  "js/construction/foms-remake-report.js": "dist/remake-report.js",
+  "js/construction/foms-remake-cancel.js": "dist/remake-cancel.js",
+  "js/shipment/shipment-remake.js": "dist/remake-visit.js",
+  "js/production/foms-production-remake.js": "dist/remake-factory.js"
+ },
+ "loads": {
+  "old": [
+   "static/css/components/foms-remake-phone.css",
+   "static/css/contexts/shipment/remake-board.css",
+   "static/css/contexts/production/remake.css"
+  ],
+  "new": [
+   "frontend/remake/css/report.css",
+   "frontend/remake/css/visit.css",
+   "frontend/remake/css/factory.css"
+  ]
+ }
+}

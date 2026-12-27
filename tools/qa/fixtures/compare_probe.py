@@ -2,7 +2,7 @@
 
 `/qa-probe/...` 주소를 몇 개 달고, 환경변수 `QA_PROBE_PLANT` 에 적힌 오류를 심는다(쉼표로 여럿).
 저장 save · 폼 form · 안내 글 flash · 시각 clock · PostgreSQL pg · 대기열 queue · 바깥 요청 outbound · 눌러야 나오는 글 click · 화면에 하나 더 있는 글 extra · 클래스 이름만 다른 요소 renamed ·
-화면이 한 번 더 부르는 SQL sql.
+화면이 한 번 더 부르는 SQL sql · 평소에는 보이지 않는 모양이 빠진 것 motion · print · size · dark.
 """
 from __future__ import annotations
 
@@ -15,6 +15,15 @@ from tools.qa.fixtures import serve
 PLANT_ENV = "QA_PROBE_PLANT"
 PAGE = """<!doctype html><meta charset="utf-8"><title>비교 점검</title>
 <button id="open">열기</button><div id="box"></div><script src="/qa-probe/app.js"></script>"""
+#: 평소 화면에서는 티가 나지 않는 모양. 요소 하나에 하나씩 건다.
+HIDDEN_LOOKS = {
+    "motion": "#motion { transition: color 0.2s }",
+    "print": "@media print { #print { color: rgb(1, 2, 3) } }",
+    "size": "[data-foms-ui-zoom='0.8'] #size { font-size: calc(10px * var(--foms-fs)) }",
+    "dark": "@media (prefers-color-scheme: dark) { #dark { color: rgb(4, 5, 6) } }",
+}
+#: 화면을 멈춰 둔 CSS 를 이기고 도는 transition. 끝난 뒤의 값을 읽지 않으면 크기 바꿈이 늘 같게 나온다.
+SLOW = "#size { transition: font-size 60s !important }"
 SCRIPT = """document.getElementById('open').addEventListener('click', () => {
   const p = document.createElement('p'); p.id = 'late'; p.textContent = '%s'; document.getElementById('box').append(p); });"""
 
@@ -74,6 +83,8 @@ def seed(ctx: Any) -> None:
         if "sql" in planted:
             db.execute(select(1))
         page = PAGE.replace('id="box"', 'id="box" class="renamed"') if "renamed" in planted else PAGE
+        looks = "".join(rule for name, rule in HIDDEN_LOOKS.items() if name not in planted)
+        page += f"<style>{SLOW}{looks}</style>" + "".join(f"<p id='{name}'>{name}</p>" for name in HIDDEN_LOOKS)
         return page + ('<p id="extra">하나 더 있는 글</p>' if "extra" in planted else "")
 
     def script() -> Any:

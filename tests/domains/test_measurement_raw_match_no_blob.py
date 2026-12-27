@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from sqlalchemy.dialects import postgresql
 
-from foms.services.measurement_read_model import _build_measurement_raw_match_filter
+from tests.support.measure_paths import _build_measurement_raw_match_filter
 
 
 def _sql(expr) -> str:

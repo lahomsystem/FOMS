@@ -9,7 +9,7 @@
 """
 from __future__ import annotations
 
-from foms.services.shipment.separate_install import judge_order, separate_map
+from tests.support.ship_assign_paths import judge_order, separate_map
 from tests.support.item_workers_seed import D, D2, SETTINGS, day_numbers, day_sheet, item, order, uid
 
 SEP = separate_map(SETTINGS)

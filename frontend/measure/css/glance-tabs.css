@@ -1,0 +1,324 @@
+/* 한눈 목록의 담당자 탭과 접는 묶음. */
+
+/* 탭 줄과 담당자 띠가 화면 위에 붙으려면 넘치는 것을 숨기지 않아야 한다. */
+.foms-meas-glance--unified {
+  --foms-meas-top: calc(var(--foms-shell-header-h, 48px) + var(--foms-safe-area-top, 0px));
+  --foms-meas-tabs-h: 70px;
+  /* 화면 폭이 탭 줄 길이만큼 늘어나지 않게 막는다. */
+  min-width: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.foms-meas-glance--unified > .foms-meas-glance__head {
+  padding: 12px 2px 8px;
+}
+
+/* 담당자 탭 줄. 위에 붙고 옆으로 밀린다. */
+.foms-meas-glance__tabs {
+  position: sticky;
+  top: var(--foms-meas-top);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--foms-meas-tabs-h);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 2px;
+  scrollbar-width: none;
+  background: var(--foms-color-neutral-50);
+  border-bottom: 1px solid var(--foms-color-neutral-200);
+}
+.foms-meas-glance__tabs::-webkit-scrollbar {
+  display: none;
+}
+.foms-meas-glance__tabs::after {
+  content: "";
+  flex: 0 0 4px;
+}
+.foms-meas-glance__tab {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 8px;
+  width: 106px;
+  min-height: 54px;
+  padding: 8px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--foms-color-neutral-700);
+  background: var(--foms-surface-base, #fff);
+  border: 1px solid var(--foms-color-neutral-300);
+  border-radius: 10px;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.foms-meas-glance__tab--all {
+  width: 92px;
+}
+.foms-meas-glance__tab-n {
+  overflow: hidden;
+  font-size: calc(13.5px * var(--foms-fs, 1));
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foms-meas-glance__tab-c {
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--foms-color-neutral-600);
+  font-variant-numeric: tabular-nums;
+}
+.foms-meas-glance__tab .foms-meas-glance__tab-prog {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  height: 5px;
+}
+.foms-meas-glance__tab[aria-selected="true"] {
+  padding: 7px 9px;
+  color: var(--foms-color-brand-800);
+  background: var(--foms-color-brand-50);
+  border: 2px solid var(--foms-color-brand-500);
+}
+.foms-meas-glance__tab[aria-selected="true"] .foms-meas-glance__tab-c {
+  color: var(--foms-color-brand-700);
+}
+.foms-meas-glance__tab.is-full .foms-meas-glance__tab-c,
+.foms-meas-glance__gcount.is-full {
+  color: var(--foms-color-success-700, #047857);
+}
+
+/* 목록. 옆으로 밀면 옆 담당자로 간다. */
+.foms-meas-glance__panel {
+  padding: 0 0 16px;
+  touch-action: pan-y;
+}
+.foms-meas-glance__panel.is-slide-l {
+  animation: foms-meas-slide-l 0.22s ease-out;
+}
+.foms-meas-glance__panel.is-slide-r {
+  animation: foms-meas-slide-r 0.22s ease-out;
+}
+@keyframes foms-meas-slide-l {
+  from { transform: translateX(28px); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes foms-meas-slide-r {
+  from { transform: translateX(-28px); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foms-meas-glance__panel.is-slide-l,
+  .foms-meas-glance__panel.is-slide-r {
+    animation: none;
+  }
+}
+
+/* 모두 펼치기 줄. 전체 탭에만 있다. */
+.foms-meas-glance__ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 10px 0 0;
+  padding: 0 4px 0 12px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--foms-color-neutral-600);
+  background: var(--foms-surface-base, #fff);
+  border: 1px solid var(--foms-color-neutral-200);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.foms-meas-glance__ctl b {
+  font-weight: 800;
+  color: var(--foms-color-neutral-900);
+}
+.foms-meas-glance__ctl[hidden] {
+  display: none;
+}
+.foms-meas-glance__ctl-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--foms-color-brand-700);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+/* 담당자 묶음. 접고 펼 수 있다. */
+.foms-meas-glance--unified .foms-meas-glance__grp {
+  margin: 8px 0 0;
+  background: var(--foms-surface-base, #fff);
+  border: 1px solid var(--foms-color-neutral-200);
+  border-radius: var(--foms-radius-lg, 12px);
+}
+.foms-meas-glance--unified .foms-meas-glance__grp[hidden] {
+  display: none;
+}
+.foms-meas-glance--unified .foms-meas-glance__gname {
+  position: sticky;
+  top: calc(var(--foms-meas-top) + var(--foms-meas-tabs-h));
+  z-index: 3;
+  gap: 4px;
+  min-height: 52px;
+  padding: 0 4px 0 14px;
+  border-bottom: 1px solid var(--foms-color-brand-200);
+  border-radius: var(--foms-radius-lg, 12px) var(--foms-radius-lg, 12px) 0 0;
+}
+.foms-meas-glance--unified.is-mine .foms-meas-glance__gname {
+  top: var(--foms-meas-top);
+}
+.foms-meas-glance--unified .foms-meas-glance__grp.is-closed .foms-meas-glance__gname {
+  position: static;
+  background: var(--foms-surface-base, #fff);
+  border-bottom: 0;
+  border-radius: var(--foms-radius-lg, 12px);
+}
+.foms-meas-glance--unified .foms-meas-glance__grp.is-closed.is-solo .foms-meas-glance__gname {
+  position: sticky;
+  background: var(--foms-color-brand-50);
+  border-bottom: 1px solid var(--foms-color-brand-200);
+  border-radius: var(--foms-radius-lg, 12px) var(--foms-radius-lg, 12px) 0 0;
+}
+/* 좁은 화면에서 글자를 키우면 한 줄에 다 들어가지 않는다. 그때는 뒤 칸을 다음 줄로 내려 화면이 옆으로 밀리지 않게 한다. */
+.foms-meas-glance__gtog {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 6px 0 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+span.foms-meas-glance__gtog,
+.foms-meas-glance__grp.is-solo .foms-meas-glance__gtog {
+  cursor: default;
+}
+.foms-meas-glance__me {
+  flex: none;
+  padding: 1px 6px;
+  font-size: calc(11px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: #fff;
+  background: var(--foms-color-brand-600, #4a55b8);
+  border-radius: 99px;
+}
+.foms-meas-glance__gchev {
+  flex: none;
+  width: 18px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  text-align: center;
+  color: var(--foms-color-brand-700);
+  transition: transform 0.15s;
+}
+.foms-meas-glance__grp.is-closed .foms-meas-glance__gchev {
+  transform: rotate(-90deg);
+}
+.foms-meas-glance__grp.is-solo .foms-meas-glance__gchev {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .foms-meas-glance__gchev {
+    transition: none;
+  }
+}
+.foms-meas-glance__grp.is-closed .foms-meas-glance__rows {
+  display: none;
+}
+.foms-meas-glance__grp.is-closed.is-solo .foms-meas-glance__rows {
+  display: block;
+}
+.foms-meas-glance--unified .foms-meas-glance__call {
+  width: 44px;
+  height: 44px;
+}
+.foms-meas-glance__rows > .foms-meas-glance__row:first-child {
+  border-top: 0;
+}
+
+/* 누르면 주문 창이 열리는 줄. 오른쪽에 사진 수와 실측 완료 표시가 있다. */
+.foms-meas-glance--unified .foms-meas-glance__row {
+  min-height: 64px;
+}
+.foms-meas-glance--unified .foms-meas-glance__go {
+  position: relative;
+  min-height: 56px;
+  padding-right: 18px;
+  cursor: pointer;
+}
+.foms-meas-glance__go.is-open {
+  background: var(--foms-color-brand-50);
+}
+.foms-meas-glance__go.has-pc > .foms-meas-glance__time {
+  grid-row: 1 / span 2;
+}
+.foms-meas-glance__go > .foms-meas-glance__pc {
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: var(--foms-color-neutral-600);
+  font-variant-numeric: tabular-nums;
+}
+.foms-meas-glance__go > .foms-meas-glance__chev {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  font-size: calc(12px * var(--foms-fs, 1));
+  color: var(--foms-color-neutral-400);
+  transform: translateY(-50%);
+}
+.foms-meas-glance__handed {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 1px 7px;
+  font-size: calc(11.5px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: var(--foms-color-brand-700);
+  background: var(--foms-color-brand-100);
+  border-radius: 99px;
+  vertical-align: 2px;
+  text-decoration: none;
+}
+.foms-meas-glance__row.is-glance-flash {
+  animation: foms-meas-glance-flash 1.8s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .foms-meas-glance__row.is-glance-flash {
+    animation: none;
+    outline: 2px solid var(--foms-color-brand-400);
+  }
+}
+
+/* 주문 카드는 여기 숨어 있다가 주문 창이 열릴 때만 옮겨 간다. */
+.erp-measurement-mobile-list[data-meas-card-origin][hidden] {
+  display: none !important; /* noqa: FOMS1 — 카드에 붙은 표시 규칙이 hidden 을 이기지 못하게 한다 */
+}

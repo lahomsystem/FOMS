@@ -1,0 +1,46 @@
+{# AS 일정 추천 창과 거리 재는 지도 창. 화면이 열리면 스크립트가 둘 다 body 아래로 옮긴다. #}
+<div class="modal fade" id="shipmentAsRecommendModal" tabindex="-1" aria-labelledby="shipmentAsRecommendModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-fullscreen-sm-down modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="shipmentAsRecommendModalLabel">AS 일정 추천</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="shipment-as-rec-status" class="small text-muted mb-2" role="status"></div>
+        <div id="shipment-as-rec-progress" class="progress mb-3 d-none">
+          <div class="progress-bar" role="progressbar"></div>
+        </div>
+        <div id="shipment-as-rec-empty" class="alert alert-light border d-none" data-foms-no-autodismiss>표시할 일반 출고/시공 행이 없습니다. (AS 행은 기준에서 제외됩니다.)</div>
+        <div id="shipment-as-rec-linked" class="mb-3 d-none">
+          <h6 class="fw-bold">추가된 AS 일정</h6>
+          <div id="shipment-as-rec-linked-body" class="small"></div>
+        </div>
+        <div id="shipment-as-rec-groups"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="scheduleMapModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-fullscreen-md-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-route"></i> 기준 ↔ AS 거리 측정
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div id="scheduleMapContainer" class="schedule-map-container" data-kakao-js-key="{{ kakao_js_key or '' }}"></div>
+        <div id="scheduleMapRouteInfo" class="p-3">
+          <div class="text-center text-muted py-3">
+            <div class="spinner-border spinner-border-sm me-2" role="status"></div>경로 계산 중...
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

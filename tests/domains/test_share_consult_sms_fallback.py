@@ -11,9 +11,7 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.api import share_sms_fallback as fb
 from foms.services import kakao_alimtalk as ka
-from foms.services import share_consult as sc
 from foms.services.orders import drawing_customer_send_view as view_mod
 from models import OrderEvent, OrderShareToken
 from tests.domains.test_share_consult_first import (  # noqa: F401 — ata_stub·db 는 fixture
@@ -23,6 +21,8 @@ from tests.domains.test_share_consult_first import (  # noqa: F401 — ata_stub�
     ata_stub,
     db,
 )
+from tests.support.share_paths import share_consult as sc
+from tests.support.share_paths import share_sms_fallback as fb
 
 NOW = datetime.datetime(2026, 10, 21, 7, 0, 0)
 

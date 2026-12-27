@@ -1,0 +1,26 @@
+{
+  "templates/measurement/regional_dashboard.html": {
+    "why": "화면에 박혀 있던 스타일과 스크립트를 떼고 dist/regional.js 를 싣는다. 이 화면만 쓰던 옛 스크립트 넷은 그 안에 들어 있어 뺐고, 값을 읽는 common_utils.js 를 그보다 먼저 싣는다.",
+    "test": "tests/domains/test_regional_page_same_as_old.py::test_full_page_has_the_same_bones"
+  },
+  "templates/measurement/regional_dashboard.html:513-662": {
+    "why": "도면 단추의 onclick 은 data-regional-blueprint 로, 메모 · 주소 · 제품 · 단계 · 날짜 칸에 박힌 모양은 클래스로 바꿨다.",
+    "test": "tests/domains/test_regional_page_same_as_old.py::test_full_page_has_the_same_bones"
+  },
+  "templates/measurement/regional_dashboard.html:672-889": {
+    "why": "실측 · 시공 구분 단추의 onclick 은 data-regional-filter 와 data-choice 로, 칸에 박힌 모양은 상차 예정과 같은 클래스로 바꿨다.",
+    "test": "tests/domains/test_regional_page_same_as_old.py::test_full_page_has_the_same_bones"
+  },
+  "templates/measurement/regional_dashboard.html:891-958": {
+    "why": "칸 너비와 주소 · 제품 칸에 박힌 모양을 클래스로 바꿨다.",
+    "test": "tests/domains/test_regional_page_same_as_old.py::test_full_page_has_the_same_bones"
+  },
+  "templates/measurement/regional_dashboard.html:960-1138": {
+    "why": "시공 구분 단추의 onclick 은 data-regional-filter 와 data-choice 로, 칸에 박힌 모양은 클래스로 바꿨다. '전체' 단추도 다른 묶음처럼 all 을 보낸다. 메모 칸은 저장을 다는 regional-memo 가 원래 없어 모양만 주는 regional-memo-look 을 붙였다.",
+    "test": "tests/domains/test_regional_page_same_as_old.py::test_full_page_has_the_same_bones"
+  },
+  "templates/measurement/regional_dashboard.html:1140-1287": {
+    "why": "시공 구분 단추의 onclick 은 data-regional-filter 와 data-choice 로, 접기 단추는 data-regional-fold 로, 칸에 박힌 모양은 클래스로 바꿨다. 접는 칸은 원래 펴져 있어 display: block 을 뗐다.",
+    "test": "tests/domains/test_regional_page_same_as_old.py::test_full_page_has_the_same_bones"
+  }
+}

@@ -1,0 +1,161 @@
+/* 좁은 화면에서 달라지는 모양. */
+
+/* 지도와 목록을 위아래로 놓는다. 목록은 phone.css 가 아래 창으로 띄우므로 높이를 못 박지 않는다. */
+@media (max-width: 991.98px) {
+    .map-container {
+        flex-direction: column;
+    }
+
+    .map-right-panel {
+        width: 100%;
+        border-left: none;
+    }
+}
+
+/* 머리를 한 줄로 줄인다. */
+@media (max-width: 890px) {
+    .header-bar {
+        min-height: auto;
+        height: auto;
+        padding: 6px 8px;
+    }
+
+    .header-content {
+        flex-direction: row;
+        align-items: center;
+        gap: 4px;
+        min-height: 0;
+    }
+
+    /* 날짜 칸이 날짜를 보여 주므로 긴 제목은 숨긴다. */
+    .header-title {
+        display: none;
+    }
+
+    .header-controls {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 4px;
+        max-width: none;
+        width: 100%;
+    }
+
+    /* 거르기 두 줄을 한 줄로 합친다. */
+    .filters-row,
+    .filters-row-search {
+        display: contents;
+    }
+
+    .filters-row .filter-group {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+    }
+
+    .filters-row .filter-group.filter-group-manager {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .filters-row .filter-label,
+    .filters-row-search .filter-label {
+        display: none;
+    }
+
+    .form-select-sm {
+        padding: 3px 6px;
+        font-size: 0.78rem;
+    }
+
+    #date-filter {
+        width: 7.75rem;
+        min-width: 7.75rem;
+        flex: 0 0 auto;
+    }
+
+    #status-filter {
+        width: 56px;
+    }
+
+    .manager-actions {
+        width: 100%;
+        gap: 4px;
+    }
+
+    .manager-actions #manager-filter {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    #map-search-input {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .btn-header-icon {
+        min-width: 26px;
+        height: 26px;
+        padding: 2px 4px;
+        font-size: 0.7rem;
+        flex-shrink: 0;
+    }
+
+    .btn-header {
+        min-width: 0;
+        padding: 3px 6px;
+        font-size: 0.78rem;
+    }
+
+    .map-manager-edit__input {
+        height: 22px;
+        padding: 1px 5px;
+        font-size: 0.72rem;
+    }
+
+    .map-manager-edit__button {
+        width: 16px;
+        height: 16px;
+        font-size: 0.52rem;
+    }
+
+    .order-info-row--manager .order-info-label {
+        min-width: 52px;
+    }
+}
+
+@media (max-width: 615px) {
+    .header-bar {
+        padding: 4px 6px;
+    }
+
+    #date-filter {
+        width: 7.25rem;
+        min-width: 7.25rem;
+    }
+
+    .form-select-sm {
+        padding: 2px 4px;
+        font-size: 0.72rem;
+    }
+
+    .btn-header-icon {
+        min-width: 24px;
+        height: 24px;
+    }
+}
+
+@media (max-width: 380px) {
+    #date-filter {
+        width: 6.75rem;
+        min-width: 6.75rem;
+    }
+
+    .btn-header-icon {
+        min-width: 22px;
+        height: 22px;
+    }
+}

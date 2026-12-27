@@ -1,0 +1,433 @@
+{
+ "moves": {
+  "frontend/naver_desk/lib/net.ts": {
+   "about": "서버에 묻고 보낸다. 답을 못 받거나 거절당해도 늘 같은 모양으로 돌려준다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:BASE",
+    "static/js/admin/naver-workbench.js:postJson",
+    "static/js/admin/naver-workbench.js:getJson"
+   ]
+  },
+  "frontend/naver_desk/lib/dom.ts": {
+   "about": "화면 조각을 찾고 글을 넣는 작은 도구.",
+   "from": [
+    "static/js/admin/naver-workbench.js:PHONE_QUERY",
+    "static/js/admin/naver-workbench.js:isPhone",
+    "static/js/admin/naver-workbench.js:focusQuietly",
+    "static/js/admin/naver-workbench.js:safeId",
+    "static/js/admin/naver-workbench.js:setText"
+   ]
+  },
+  "frontend/naver_desk/lib/address.ts": {
+   "about": "주소의 물음표 뒤에 고른 줄과 찾는 말을 적고 읽는다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:urlHasSelection",
+    "static/js/admin/naver-workbench.js:withFindParam",
+    "static/js/admin/naver-workbench.js:findParamHref",
+    "static/js/admin/naver-workbench.js:urlWithoutSelection",
+    "static/js/admin/naver-workbench.js:paneState",
+    "static/js/admin/naver-workbench.js:pushPaneState",
+    "static/js/admin/naver-workbench.js:replacePaneState"
+   ]
+  },
+  "frontend/naver_desk/lib/modals.ts": {
+   "about": "부트스트랩 창을 닫고 남은 흔적을 치운다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:teardownModals",
+    "static/js/admin/naver-workbench.js:clearModalArtifacts",
+    "static/js/admin/naver-workbench.js:modalInstance",
+    "static/js/admin/naver-workbench.js:hideModal",
+    "static/js/admin/naver-workbench.js:onModalShow"
+   ]
+  },
+  "frontend/naver_desk/chrome/head_offset.ts": {
+   "about": "위쪽 메뉴의 높이를 재어 붙박이 머리가 가리지 않게 한다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:navOffsetTimer",
+    "static/js/admin/naver-workbench.js:syncNavOffset",
+    "static/js/admin/naver-workbench.js:syncStickyHead",
+    "static/js/admin/naver-workbench.js:observeNav",
+    "static/js/admin/naver-workbench.js:scheduleNavOffset"
+   ]
+  },
+  "frontend/naver_desk/chrome/look.ts": {
+   "about": "글자 크기 · 알림 띠 · 접어 둔 번호 · 휴대폰에서만 다른 안내 글.",
+   "from": [
+    "static/js/admin/naver-workbench.js:FONT_STEPS",
+    "static/js/admin/naver-workbench.js:FONT_KEY",
+    "static/js/admin/naver-workbench.js:readFontScale",
+    "static/js/admin/naver-workbench.js:applyFontScale",
+    "static/js/admin/naver-workbench.js:stepFontScale",
+    "static/js/admin/naver-workbench.js:toggleAlerts",
+    "static/js/admin/naver-workbench.js:openAlertStrips",
+    "static/js/admin/naver-workbench.js:readAlertsOpen",
+    "static/js/admin/naver-workbench.js:applyAlertsOpen",
+    "static/js/admin/naver-workbench.js:foldMemberNos",
+    "static/js/admin/naver-workbench.js:clickOriginal",
+    "static/js/admin/naver-workbench.js:applyPhonePlaceholders"
+   ]
+  },
+  "frontend/naver_desk/chrome/chips.ts": {
+   "about": "휴대폰의 거르는 칩 줄과 메뉴 자리, 맨 위로 가는 단추.",
+   "from": [
+    "static/js/admin/naver-workbench.js:syncChipsEnd",
+    "static/js/admin/naver-workbench.js:chipsAtEnd",
+    "static/js/admin/naver-workbench.js:onChipsScroll",
+    "static/js/admin/naver-workbench.js:syncMenuTop",
+    "static/js/admin/naver-workbench.js:closeMenuFromBackdrop",
+    "static/js/admin/naver-workbench.js:toTopQueued",
+    "static/js/admin/naver-workbench.js:onToTopScroll",
+    "static/js/admin/naver-workbench.js:toTopVisible"
+   ]
+  },
+  "frontend/naver_desk/phone/layer.ts": {
+   "about": "휴대폰에서 고른 집을 화면 가득 여는 겹.",
+   "from": [
+    "static/js/admin/naver-workbench.js:revealPaneOnPhone",
+    "static/js/admin/naver-workbench.js:backToList",
+    "static/js/admin/naver-workbench.js:layerOpen",
+    "static/js/admin/naver-workbench.js:paneSelected",
+    "static/js/admin/naver-workbench.js:openLayer",
+    "static/js/admin/naver-workbench.js:leaveLayer",
+    "static/js/admin/naver-workbench.js:setBackgroundInert",
+    "static/js/admin/naver-workbench.js:afterRefreshLayer",
+    "static/js/admin/naver-workbench.js:syncLayer",
+    "static/js/admin/naver-workbench.js:layerMeta",
+    "static/js/admin/naver-workbench.js:layerPopAction",
+    "static/js/admin/naver-workbench.js:initLayerOnPhone",
+    "static/js/admin/naver-workbench.js:setLayerBusy"
+   ]
+  },
+  "frontend/naver_desk/phone/steps.ts": {
+   "about": "겹을 닫지 않고 앞뒤 집으로 넘어간다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:syncLayerNav",
+    "static/js/admin/naver-workbench.js:layerStep",
+    "static/js/admin/naver-workbench.js:paintStep",
+    "static/js/admin/naver-workbench.js:stepLayer"
+   ]
+  },
+  "frontend/naver_desk/phone/primary.ts": {
+   "about": "휴대폰 아래 막대에 지금 할 일 하나를 옮겨 둔다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:ACTIONS",
+    "static/js/admin/naver-workbench.js:PRIMARY_ORDER",
+    "static/js/admin/naver-workbench.js:proxyReturn",
+    "static/js/admin/naver-workbench.js:pickPrimaryId",
+    "static/js/admin/naver-workbench.js:paneActionButton",
+    "static/js/admin/naver-workbench.js:buttonLabel",
+    "static/js/admin/naver-workbench.js:paintPrimary",
+    "static/js/admin/naver-workbench.js:proxyClick",
+    "static/js/admin/naver-workbench.js:onProxyModalHidden"
+   ]
+  },
+  "frontend/naver_desk/phone/ask.ts": {
+   "about": "네이버로 보내기 전에 휴대폰에서 한 번 더 묻는 시트.",
+   "from": [
+    "static/js/admin/naver-workbench.js:ASK_ARM_MS",
+    "static/js/admin/naver-workbench.js:askPending",
+    "static/js/admin/naver-workbench.js:askBack",
+    "static/js/admin/naver-workbench.js:NAVER_SEND_IDS",
+    "static/js/admin/naver-workbench.js:ASK_COPY",
+    "static/js/admin/naver-workbench.js:askForPaneAction",
+    "static/js/admin/naver-workbench.js:openAsk",
+    "static/js/admin/naver-workbench.js:runAsk",
+    "static/js/admin/naver-workbench.js:inAdminSheet",
+    "static/js/admin/naver-workbench.js:askRunNow",
+    "static/js/admin/naver-workbench.js:askBackfill",
+    "static/js/admin/naver-workbench.js:rangeDays"
+   ]
+  },
+  "frontend/naver_desk/phone/sheets.ts": {
+   "about": "아래에서 올라오는 시트를 열고 닫는다. 막 열린 시트는 잠깐 누름을 받지 않는다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:SHEETS",
+    "static/js/admin/naver-workbench.js:SHEET_ARM_MS",
+    "static/js/admin/naver-workbench.js:sheetShownAt",
+    "static/js/admin/naver-workbench.js:sheetArmed",
+    "static/js/admin/naver-workbench.js:sheetTapTooSoon",
+    "static/js/admin/naver-workbench.js:backdropHit",
+    "static/js/admin/naver-workbench.js:showSheet",
+    "static/js/admin/naver-workbench.js:closeSheet",
+    "static/js/admin/naver-workbench.js:onSheetClose",
+    "static/js/admin/naver-workbench.js:openAdminSheet",
+    "static/js/admin/naver-workbench.js:homeIngestCard",
+    "static/js/admin/naver-workbench.js:histSheetOpener",
+    "static/js/admin/naver-workbench.js:openHistSheet",
+    "static/js/admin/naver-workbench.js:closeHistSheet",
+    "static/js/admin/naver-workbench.js:onHistSheetClose"
+   ]
+  },
+  "frontend/naver_desk/phone/more.ts": {
+   "about": "그 밖의 일을 모아 둔 더 보기 시트.",
+   "from": [
+    "static/js/admin/naver-workbench.js:MORE_FX_SEND",
+    "static/js/admin/naver-workbench.js:MORE_FX_QUIET",
+    "static/js/admin/naver-workbench.js:openMoreSheet",
+    "static/js/admin/naver-workbench.js:fillMoreSheet",
+    "static/js/admin/naver-workbench.js:isDangerButton",
+    "static/js/admin/naver-workbench.js:moreOrder",
+    "static/js/admin/naver-workbench.js:moreItem",
+    "static/js/admin/naver-workbench.js:moreWhy"
+   ]
+  },
+  "frontend/naver_desk/list/events.ts": {
+   "about": "목록과 창에서 일어난 누름 · 고침 · 글쇠를 맡은 곳으로 보낸다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:onClick",
+    "static/js/admin/naver-workbench.js:onChange",
+    "static/js/admin/naver-workbench.js:onInput",
+    "static/js/admin/naver-workbench.js:onKeydown",
+    "static/js/admin/naver-workbench.js:init"
+   ]
+  },
+  "frontend/naver_desk/list/find.ts": {
+   "about": "목록에서 찾는다. 새로 그려도 찾던 말을 지킨다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:isHistoryTab",
+    "static/js/admin/naver-workbench.js:applyFind",
+    "static/js/admin/naver-workbench.js:clearHiddenPicks",
+    "static/js/admin/naver-workbench.js:captureFind",
+    "static/js/admin/naver-workbench.js:restoreFind",
+    "static/js/admin/naver-workbench.js:restoreFindFromUrl"
+   ]
+  },
+  "frontend/naver_desk/list/rows.ts": {
+   "about": "줄을 눌러 옆 창을 열고, 창에서 바뀐 것을 줄에도 옮긴다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:onPickClick",
+    "static/js/admin/naver-workbench.js:onRowClick",
+    "static/js/admin/naver-workbench.js:onPopState",
+    "static/js/admin/naver-workbench.js:readRowView",
+    "static/js/admin/naver-workbench.js:safeBadgeList",
+    "static/js/admin/naver-workbench.js:pickRowForView",
+    "static/js/admin/naver-workbench.js:applyRowView",
+    "static/js/admin/naver-workbench.js:applyRowBadges",
+    "static/js/admin/naver-workbench.js:syncRowFromPane",
+    "static/js/admin/naver-workbench.js:markCurrent"
+   ]
+  },
+  "frontend/naver_desk/list/picks.ts": {
+   "about": "여러 집을 고르고 한꺼번에 보낼 수를 센다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:pickBoxes",
+    "static/js/admin/naver-workbench.js:chosenBoxes",
+    "static/js/admin/naver-workbench.js:syncBulk",
+    "static/js/admin/naver-workbench.js:visiblePickBoxes",
+    "static/js/admin/naver-workbench.js:togglePickAll",
+    "static/js/admin/naver-workbench.js:clearPicks"
+   ]
+  },
+  "frontend/naver_desk/pane/load.ts": {
+   "about": "옆 창과 이력의 원본을 받아 갈아 끼운다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:PANE_URL",
+    "static/js/admin/naver-workbench.js:DETAIL_URL",
+    "static/js/admin/naver-workbench.js:paneToken",
+    "static/js/admin/naver-workbench.js:detailToken",
+    "static/js/admin/naver-workbench.js:openHistoryDetail",
+    "static/js/admin/naver-workbench.js:loadPane",
+    "static/js/admin/naver-workbench.js:swapPane",
+    "static/js/admin/naver-workbench.js:paneLeadId"
+   ]
+  },
+  "frontend/naver_desk/pane/offlist.ts": {
+   "about": "목록에 없는 집을 열었을 때의 표시.",
+   "from": [
+    "static/js/admin/naver-workbench.js:paneOfflist",
+    "static/js/admin/naver-workbench.js:readOfflistFlag",
+    "static/js/admin/naver-workbench.js:applyOfflistFlag"
+   ]
+  },
+  "frontend/naver_desk/pane/refresh.ts": {
+   "about": "보낸 일이 끝나면 목록과 창을 새로 받는다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:POST_REFRESH_TIMEOUT_MS",
+    "static/js/admin/naver-workbench.js:softRefresh",
+    "static/js/admin/naver-workbench.js:lockPaneActions"
+   ]
+  },
+  "frontend/naver_desk/pane/watch.ts": {
+   "about": "보낸 일이 끝났는지 몇 초마다 묻는다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:STATE_URL",
+    "static/js/admin/naver-workbench.js:POLL_INTERVAL_MS",
+    "static/js/admin/naver-workbench.js:POLL_TIMEOUT_MS",
+    "static/js/admin/naver-workbench.js:pollToken",
+    "static/js/admin/naver-workbench.js:pollTimer",
+    "static/js/admin/naver-workbench.js:stopWatch",
+    "static/js/admin/naver-workbench.js:watchFulfillment",
+    "static/js/admin/naver-workbench.js:readFulfillmentState",
+    "static/js/admin/naver-workbench.js:markOriginActQueued",
+    "static/js/admin/naver-workbench.js:setPaneAck"
+   ]
+  },
+  "frontend/naver_desk/act/claim_plan.ts": {
+   "about": "취소 · 반품 창에서 고른 상품에 따라 달라지는 안내를 받아 그린다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:planToken",
+    "static/js/admin/naver-workbench.js:scopeSelection",
+    "static/js/admin/naver-workbench.js:refreshClaimPlan",
+    "static/js/admin/naver-workbench.js:renderClaimPlan"
+   ]
+  },
+  "frontend/naver_desk/act/bulk.ts": {
+   "about": "고른 집들을 한꺼번에 보내고 끝나기를 기다린다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:BULK_REFRESH_MS",
+    "static/js/admin/naver-workbench.js:PROGRESS_URL",
+    "static/js/admin/naver-workbench.js:BULK_POLL_INTERVAL_MS",
+    "static/js/admin/naver-workbench.js:BULK_POLL_TIMEOUT_MS",
+    "static/js/admin/naver-workbench.js:bulkToken",
+    "static/js/admin/naver-workbench.js:bulkTimer",
+    "static/js/admin/naver-workbench.js:submitBulk",
+    "static/js/admin/naver-workbench.js:watchBulk",
+    "static/js/admin/naver-workbench.js:stopBulkWatch",
+    "static/js/admin/naver-workbench.js:readBulkProgress",
+    "static/js/admin/naver-workbench.js:setBulkNote"
+   ]
+  },
+  "frontend/naver_desk/act/send.ts": {
+   "about": "한 집의 발주 확인 · 발송 · 주문 만들기 · 다시 읽기를 보낸다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:submitConfirm",
+    "static/js/admin/naver-workbench.js:submitRefresh",
+    "static/js/admin/naver-workbench.js:submitDispatch",
+    "static/js/admin/naver-workbench.js:submitCreateOrder",
+    "static/js/admin/naver-workbench.js:submitReviewDone",
+    "static/js/admin/naver-workbench.js:submitAck",
+    "static/js/admin/naver-workbench.js:submitRetry",
+    "static/js/admin/naver-workbench.js:submitDetach"
+   ]
+  },
+  "frontend/naver_desk/act/claims.ts": {
+   "about": "취소와 반품을 보내고, 들어온 것을 승인한다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:submitCancel",
+    "static/js/admin/naver-workbench.js:submitReturn",
+    "static/js/admin/naver-workbench.js:submitCancelApprove",
+    "static/js/admin/naver-workbench.js:submitReturnApprove",
+    "static/js/admin/naver-workbench.js:submitClaimApprove",
+    "static/js/admin/naver-workbench.js:submitPlanClaimApprove"
+   ]
+  },
+  "frontend/naver_desk/act/return_reject.ts": {
+   "about": "반품을 거부하고, 자주 쓰는 까닭을 저장해 둔다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:fillRejectReason",
+    "static/js/admin/naver-workbench.js:syncRejectEcho",
+    "static/js/admin/naver-workbench.js:readRejectTemplates",
+    "static/js/admin/naver-workbench.js:renderRejectTemplates",
+    "static/js/admin/naver-workbench.js:postRejectTemplates",
+    "static/js/admin/naver-workbench.js:saveRejectTemplate",
+    "static/js/admin/naver-workbench.js:dropRejectTemplate",
+    "static/js/admin/naver-workbench.js:submitReturnReject"
+   ]
+  },
+  "frontend/naver_desk/act/origin.ts": {
+   "about": "다시 결제한 옛 주문의 원본을 열어 취소하거나 반품한다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:openOrigin",
+    "static/js/admin/naver-workbench.js:openOriginAct",
+    "static/js/admin/naver-workbench.js:resetOriginActForm",
+    "static/js/admin/naver-workbench.js:submitOriginCancel",
+    "static/js/admin/naver-workbench.js:submitOriginReturn",
+    "static/js/admin/naver-workbench.js:watchOriginAct"
+   ]
+  },
+  "frontend/naver_desk/act/reconcile.ts": {
+   "about": "있던 주문에 붙일지 정하는 카드.",
+   "from": [
+    "static/js/admin/naver-workbench.js:openReconcilePlan",
+    "static/js/admin/naver-workbench.js:applyPlanRelation",
+    "static/js/admin/naver-workbench.js:planFork",
+    "static/js/admin/naver-workbench.js:applyPlanFork",
+    "static/js/admin/naver-workbench.js:closeAllPlans",
+    "static/js/admin/naver-workbench.js:closePlan",
+    "static/js/admin/naver-workbench.js:submitReconcile"
+   ]
+  },
+  "frontend/naver_desk/act/plan_result.ts": {
+   "about": "붙인 결과와 남은 돈을 보여 준다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:originAliveText",
+    "static/js/admin/naver-workbench.js:planMoneyLine",
+    "static/js/admin/naver-workbench.js:showPlanResult"
+   ]
+  },
+  "frontend/naver_desk/act/seek.ts": {
+   "about": "붙일 주문을 찾는다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:seekToken",
+    "static/js/admin/naver-workbench.js:submitSeek",
+    "static/js/admin/naver-workbench.js:submitSeekAttach",
+    "static/js/admin/naver-workbench.js:showSeekResult"
+   ]
+  },
+  "frontend/naver_desk/act/ghost.ts": {
+   "about": "네이버에서 취소된 주문을 정리한다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:submitGhostDiscard",
+    "static/js/admin/naver-workbench.js:submitPaneGhostDiscard",
+    "static/js/admin/naver-workbench.js:submitGhostRepayExpected",
+    "static/js/admin/naver-workbench.js:submitGhostRepaySettled"
+   ]
+  },
+  "frontend/naver_desk/manage/refresh_all.ts": {
+   "about": "네이버 주문을 모두 다시 읽고 얼마나 됐는지 보여 준다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:REFRESH_PROGRESS_URL",
+    "static/js/admin/naver-workbench.js:REFRESH_RUNNING_URL",
+    "static/js/admin/naver-workbench.js:REFRESH_POLL_INTERVAL_MS",
+    "static/js/admin/naver-workbench.js:REFRESH_POLL_TIMEOUT_MS",
+    "static/js/admin/naver-workbench.js:refreshAllToken",
+    "static/js/admin/naver-workbench.js:refreshAllTimer",
+    "static/js/admin/naver-workbench.js:refreshRunningToken",
+    "static/js/admin/naver-workbench.js:refreshRunningTimer",
+    "static/js/admin/naver-workbench.js:submitRefreshAll",
+    "static/js/admin/naver-workbench.js:skipNote",
+    "static/js/admin/naver-workbench.js:watchRefreshAll",
+    "static/js/admin/naver-workbench.js:syncRefreshRunning",
+    "static/js/admin/naver-workbench.js:paintRefreshProgress",
+    "static/js/admin/naver-workbench.js:readRefreshRunning",
+    "static/js/admin/naver-workbench.js:stopRefreshRunningWatch",
+    "static/js/admin/naver-workbench.js:stopRefreshAllWatch",
+    "static/js/admin/naver-workbench.js:readRefreshProgress",
+    "static/js/admin/naver-workbench.js:submitOriginRefreshAll"
+   ]
+  },
+  "frontend/naver_desk/manage/run_now.ts": {
+   "about": "지금 바로 수집을 시키고 끝나기를 기다린다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:RUN_STATE_URL",
+    "static/js/admin/naver-workbench.js:RUN_POLL_INTERVAL_MS",
+    "static/js/admin/naver-workbench.js:RUN_POLL_TIMEOUT_MS",
+    "static/js/admin/naver-workbench.js:runToken",
+    "static/js/admin/naver-workbench.js:runTimer",
+    "static/js/admin/naver-workbench.js:submitRunNow",
+    "static/js/admin/naver-workbench.js:watchRun",
+    "static/js/admin/naver-workbench.js:stopRunWatch",
+    "static/js/admin/naver-workbench.js:readRunState",
+    "static/js/admin/naver-workbench.js:setRunNote",
+    "static/js/admin/naver-workbench.js:enableRunNow"
+   ]
+  },
+  "frontend/naver_desk/manage/backfill.ts": {
+   "about": "지난 기간의 주문을 받아오고, 네이버 연결 만료일을 적는다.",
+   "from": [
+    "static/js/admin/naver-workbench.js:BACKFILL_URL",
+    "static/js/admin/naver-workbench.js:BACKFILL_STATE_URL",
+    "static/js/admin/naver-workbench.js:BACKFILL_POLL_INTERVAL_MS",
+    "static/js/admin/naver-workbench.js:BACKFILL_POLL_TIMEOUT_MS",
+    "static/js/admin/naver-workbench.js:submitBackfill",
+    "static/js/admin/naver-workbench.js:watchBackfill",
+    "static/js/admin/naver-workbench.js:readBackfillState",
+    "static/js/admin/naver-workbench.js:setBackfillNote",
+    "static/js/admin/naver-workbench.js:enableBackfill",
+    "static/js/admin/naver-workbench.js:toggleExpiryEdit",
+    "static/js/admin/naver-workbench.js:submitExpiry",
+    "static/js/admin/naver-workbench.js:setExpiryNote"
+   ]
+  }
+ }
+}

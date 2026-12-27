@@ -1,0 +1,142 @@
+{
+  "foms/services/upload_cleanup.py:_UPLOAD_EXPIRY_LOCK_KEY": {
+    "why": "잠금을 쥐는 일을 core 의 hold_lock 에 맡겼다. 이름 앞의 foms: 는 거기서 붙이므로 옛 서버와 같은 잠금을 쥔다.",
+    "test": "tests/domains/test_attachments_new_cleanup.py::test_scan_steps_back_while_another_server_is_scanning"
+  },
+  "foms/services/upload_cleanup.py:run_upload_expiry_scan_once": {
+    "why": "잠금은 core 의 hold_lock 이 쥐고, 한 번 치우는 일은 _expire_all 로 나눴다. 고르는 줄 · 줄 세우는 일 · 돌려주는 값은 같다.",
+    "test": "tests/domains/test_attachments_new_cleanup.py::test_scan_expires_the_same_rows"
+  },
+  "foms/services/order_storage_cleanup.py:storage_targets_for_orders": {
+    "why": "표에서 모으기 · 도면에서 모으기 · 주문에서 모으기를 세 함수로 나눴다. 고른 파일 목록은 글자 그대로 같다.",
+    "test": "tests/domains/test_attachments_new_cleanup.py::test_the_same_files_are_picked_for_deletion"
+  },
+  "issue_ticket": {
+    "why": "품목 찾기와 저장 열쇠 짓기를 작은 함수로 나눴다. 확인하는 차례와 오류 글은 전과 같다.",
+    "test": "tests/domains/test_attachments_new_upload_ticket.py::test_issue_gives_the_same_ticket_or_error"
+  },
+  "complete_ticket": {
+    "why": "끝난 표의 첨부 찾기, 기한 확인, 주문과 품목 잠그기, 첨부 만들기를 작은 함수로 나눴다. 잠그고 확인하고 끝내는 차례는 전과 같다.",
+    "test": "tests/domains/test_attachments_new_upload_ticket.py::test_complete_gives_the_same_answer_rows_and_locks"
+  },
+  "convert_order_attachment_heic": {
+    "why": "읽어서 바꾸기, 첨부 잠그기, 갈아 끼우기, 기록 남기기, 되돌리기를 작은 함수로 나눴다. 저장하는 차례와 실패할 때 치우는 파일은 전과 같다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_converting_leaves_the_same_things"
+  },
+  "_generate_order_attachment_thumbnail_background": {
+    "why": "첨부에 열쇠를 적는 일을 작은 함수로 뺐다. 이미 작은 그림이 있으면 덮어쓰지 않는 것도 전과 같다. 실패하면 화면에 찍던 것을 오류 기록으로 남긴다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_small_picture_key_is_written_once"
+  },
+  "schedule_order_attachment_thumbnail_generation": {
+    "why": "함수 안에 있던 import 를 파일 맨 위로 올리고 공통 대기열 함수를 부른다. 대기열이 안 될 때 이 서버에서 돌리는 것은 전과 같다. 맡기지 못하면 화면에 찍던 것을 오류 기록으로 남긴다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_small_picture_goes_to_the_queue_then_to_the_server"
+  },
+  "_executor": {
+    "why": "옛 코드가 이미 만든 일꾼 줄을 함께 쓴다. 따로 만들면 동시에 도는 수가 두 배가 된다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_old_and_new_share_the_same_worker_lines"
+  },
+  "_thumb_workers_raw": {
+    "why": "옛 코드의 일꾼 줄을 함께 써서, 일꾼 수를 읽는 일도 옛 코드에만 둔다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_old_and_new_share_the_same_worker_lines"
+  },
+  "_thumb_workers": {
+    "why": "옛 코드의 일꾼 줄을 함께 써서, 일꾼 수를 정하는 일도 옛 코드에만 둔다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_old_and_new_share_the_same_worker_lines"
+  },
+  "_thumbnail_executor": {
+    "why": "옛 코드가 이미 만든 일꾼 줄을 함께 쓴다. 따로 만들면 동시에 도는 수가 두 배가 된다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_old_and_new_share_the_same_worker_lines"
+  },
+  "foms/services/order_attachment_permissions.py:_manager_name_db_lookup_matches": {
+    "why": "앱 밖에서 불렸는지 묻던 줄을 뺐다. 새 구역에서는 요청 안에서만 부른다. 나머지는 같다.",
+    "test": "tests/domains/test_attachments_new_remove.py::test_manager_is_recognized_by_name_or_number_the_same"
+  },
+  "foms/api/files/order_routes.py:_current_user": {
+    "why": "routes/common.py 의 signed_in_user 로 옮겼다. 로그인한 사람을 찾는 법은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_every_kind_of_person_gets_the_same_list"
+  },
+  "foms/api/files/order_routes.py:_actor_user_id": {
+    "why": "routes/common.py 의 signed_in_user_id 로 옮기고, 번호를 부르는 쪽이 넘긴다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_edits_leave_the_same_rows"
+  },
+  "foms/api/files/order_routes.py:emit_attachment_event": {
+    "why": "로그인한 사람의 번호를 안에서 찾지 않고 actor_id 로 받는다. 남기는 기록은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_edits_leave_the_same_rows"
+  },
+  "foms/api/files/order_routes.py:_audit_attachment_event": {
+    "why": "로그인한 사람의 번호를 안에서 찾지 않고 actor_id 로 받는다. 남기는 기록은 같다.",
+    "test": "tests/domains/test_attachments_new_remove.py::test_deleted_file_waits_before_it_leaves_the_storage"
+  },
+  "foms/api/files/order_routes.py:_invalidate_attachment_caches": {
+    "why": "다른 파일이 부르므로 이름 앞의 밑줄을 뗐다(invalidate_attachment_caches). 비우는 캐시와 차례는 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_edits_leave_the_same_rows"
+  },
+  "foms/api/files/order_routes.py:_annotate_drawing_final_rank": {
+    "why": "service/listing.py 로 옮겼다. 매기는 순번은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_list_marks_what_the_screen_needs"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_list": {
+    "why": "거를 것 읽기와 목록 만들기를 따로 나눴다. 확인하는 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_list_filters_match"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_patch": {
+    "why": "바꿀 값 읽기, 권한 확인, 고치기를 따로 나눴다. 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_edits_leave_the_same_rows"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_reorder": {
+    "why": "받은 값 읽기와 차례 저장을 따로 나눴다. 확인하는 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_wrong_orders_are_refused_the_same"
+  },
+  "foms/api/files/search.py:api_search_attachments": {
+    "why": "찾는 말 읽기와 찾기를 따로 나눴다. 찾는 조건과 답은 같다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_search_finds_the_same_files"
+  },
+  "foms/api/files/search.py:__all__": {
+    "why": "부르는 곳이 없어 뺐다. 새 주소는 NEW_VIEWS 로 잇는다.",
+    "test": "tests/domains/test_attachments_new_routes.py::test_search_finds_the_same_files"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_delete": {
+    "why": "지금 도면인지 보기와 지우기를 따로 나눴다. 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_remove.py::test_every_kind_of_person_deletes_the_same"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_restore": {
+    "why": "파일이 남았는지 보기와 되살리기를 따로 나눴다. 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_remove.py::test_restore_depends_on_whether_the_file_is_left"
+  },
+  "foms/api/files/order_routes.py:_discard_uploaded_files": {
+    "why": "service/upload.py 의 _discard_file 로 옮겼다. 적지 못한 첨부의 파일을 지우는 일은 같다.",
+    "test": "tests/domains/test_attachments_new_upload.py::test_failed_save_is_undone_and_the_file_removed"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_upload": {
+    "why": "확인하기 · 저장소에 올리기 · 첨부로 적기를 service/upload.py 로 나눴다. 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_upload.py::test_every_kind_of_person_uploads_the_same"
+  },
+  "foms/api/files/direct_upload.py:_current_user": {
+    "why": "routes/common.py 의 signed_in_user 를 함께 쓴다. 읽는 값은 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_every_kind_of_person_gets_the_same_place"
+  },
+  "foms/api/files/direct_upload.py:_drawing_folder_for": {
+    "why": "schemas/upload_request.py 의 drawing_folder_for 로 옮겼다. 고르는 폴더는 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_drawings_are_moved_to_the_drawing_folder"
+  },
+  "foms/api/files/direct_upload.py:_drawing_final_block_for_session": {
+    "why": "service/direct_upload.py 의 _checked_folder 에 합쳤다. 막는 때와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_final_drawing_must_be_acknowledged_before_uploading"
+  },
+  "foms/api/files/direct_upload.py:api_upload_session": {
+    "why": "요청을 읽는 일만 남기고 표를 만드는 일은 service/direct_upload.py 로 옮겼다. 답은 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_odd_places_get_the_same_answer"
+  },
+  "foms/api/files/direct_upload.py:api_upload_session_batch": {
+    "why": "요청을 읽는 일만 남기고 여러 표를 만드는 일은 service/direct_upload.py 로 옮겼다. 답은 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_many_places_leave_out_wrong_files"
+  },
+  "foms/api/files/direct_upload.py:api_order_attachments_complete": {
+    "why": "첨부로 적는 일을 서버를 거쳐 올리기와 함께 쓴다(service/upload.py 의 save_attachment). 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_every_kind_of_person_completes_the_same"
+  },
+  "foms/api/files/direct_upload.py:__all__": {
+    "why": "부르는 곳이 없어 뺐다. 새 주소는 NEW_VIEWS 로 잇는다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_every_kind_of_person_gets_the_same_place"
+  }
+}

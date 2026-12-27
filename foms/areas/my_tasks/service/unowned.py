@@ -13,7 +13,7 @@ from foms.areas.my_tasks.queries.mine import MineOrder, unbuilt_orders
 from foms.areas.my_tasks.queries.owners import OwnerMarks, active_users, owner_marks
 from foms.areas.my_tasks.schemas import Unowned
 from foms.areas.my_tasks.service.access import is_admin, shown_to
-from foms.areas.my_tasks.service.days import last_day, next_day, order_days
+from foms.areas.my_tasks.service.days import near_day, order_days
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.erp_permissions import ADMIN_EXTRA_MINE_MANAGER_NAME
 
@@ -85,5 +85,5 @@ def _due_days(
     for one in orders:
         days = order_days(one, rows.get(one.id, ()), None, (), today=today, remake=False).construction
         if days or one.as_open or not one.had_as:
-            found[one.id] = next_day(days, today) or last_day(days, today)
+            found[one.id] = near_day(days, today)
     return found
