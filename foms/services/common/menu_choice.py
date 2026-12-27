@@ -27,6 +27,8 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import object_session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.frame import menu as new_menu
+from foms.areas.frame import menu_items as new_menu_items
 from foms.core.area import uses_new
 from foms.persistence.main.db import db_session
 from foms.services.common.erp_navigation_contract import ERP_TAB_IDS
@@ -157,8 +159,7 @@ def team_key_of(user: Any) -> str:
     여기서만 빈칸을 떼면 같은 사람이 화면마다 다른 팀이 된다.
     """
     if uses_new("frame"):
-        from foms.areas.frame import menu_items
-        return menu_items.team_key_of(user)
+        return new_menu_items.team_key_of(user)
     team = str(getattr(user, "team", None) or "")
     return team if team in TEAM_KEYS else NO_TEAM
 
@@ -166,16 +167,14 @@ def team_key_of(user: Any) -> str:
 def countable_menu_ids(team_key: str, ids: Iterable[str]) -> frozenset[str]:
     """"보이는 메뉴가 하나 이상" 검사에서 세는 줄 — 때에 따라 보이는 줄(시공팀 AS)은 뺀다."""
     if uses_new("frame"):
-        from foms.areas.frame import menu_items
-        return menu_items.countable_menu_ids(team_key, ids)
+        return new_menu_items.countable_menu_ids(team_key, ids)
     return frozenset(ids) - _CONDITIONAL_IDS.get(team_key, frozenset())
 
 
 def first_default_ids(team_key: str) -> tuple[str, ...]:
     """그 팀의 처음 기본값(열한 줄 − 처음에 안 보이는 줄), 정본 차례."""
     if uses_new("frame"):
-        from foms.areas.frame import menu_items
-        return menu_items.first_default_ids(team_key)
+        return new_menu_items.first_default_ids(team_key)
     hidden = set(FIRST_TEAM_HIDDEN.get(team_key, ()))
     return tuple(menu_id for menu_id in MENU_IDS if menu_id not in hidden)
 
@@ -228,24 +227,21 @@ def clear_cache() -> None:
     """들고 있는 팀 기본값을 비운다(저장 · 시험용)."""
     global _STATE
     if uses_new("frame"):
-        from foms.areas.frame import menu
-        menu.clear_cache()
+        new_menu.clear_cache()
     _STATE = None
 
 
 def team_defaults_fingerprint() -> str:
     """팀 기본값이 바뀌면 달라지는 짧은 글(저장 줄 version, 줄이 없으면 ``"0"``) — 조각 캐시 열쇠에 넣는 재료."""
     if uses_new("frame"):
-        from foms.areas.frame import menu
-        return menu.team_defaults_fingerprint()
+        return new_menu.team_defaults_fingerprint()
     return str(_state()[2])
 
 
 def team_default_ids(team_key: str) -> tuple[str, ...]:
     """그 팀의 지금 기본값(열한 줄 − 안 보이는 줄), 정본 차례. 저장 값이 없으면 처음 기본값."""
     if uses_new("frame"):
-        from foms.areas.frame import menu
-        return menu.team_default_ids(team_key)
+        return new_menu.team_default_ids(team_key)
     stored = _state()[1].get(team_key)
     if stored is None:
         return first_default_ids(team_key)
@@ -255,8 +251,7 @@ def team_default_ids(team_key: str) -> tuple[str, ...]:
 def team_defaults_snapshot() -> tuple[int, dict[str, tuple[str, ...]]]:
     """``(저장 줄 version, {팀 열쇠: 안 보이는 줄})`` — 팀 여덟 곳 모두, 저장이 없는 팀은 처음 기본값. 화면이 읽는다."""
     if uses_new("frame"):
-        from foms.areas.frame import menu
-        return menu.team_defaults_snapshot()
+        return new_menu.team_defaults_snapshot()
     _until, stored, version = _state()
     hidden = {team: _ordered(stored[team]) if team in stored else _ordered(FIRST_TEAM_HIDDEN.get(team, ()))
               for team in _ALL_TEAM_KEYS}
@@ -316,8 +311,7 @@ event.listen(db_session, "after_soft_rollback", _on_session_rollback)
 def read_choice(user: Any) -> MenuChoice:
     """이 사람이 따로 고른 줄 — 칸이 비었거나 꼴이 이상하면 둘 다 빈 집합, 모르는 id 는 버린다."""
     if uses_new("frame"):
-        from foms.areas.frame import menu_items
-        return menu_items.read_choice(user)
+        return new_menu_items.read_choice(user)
     raw = getattr(user, "menu_choice", None)
     if not isinstance(raw, dict):
         return MenuChoice(frozenset(), frozenset())
@@ -332,8 +326,7 @@ def normalize_choice(add: Iterable[Any], remove: Iterable[Any], *,
     줄을 빼는 것은 차이가 아니다. 같은 id 가 더함 · 뺌에 함께 있으면 뺌이 이긴다(판정식과 같다).
     """
     if uses_new("frame"):
-        from foms.areas.frame import menu_items
-        return menu_items.normalize_choice(add, remove, team_hidden=team_hidden)
+        return new_menu_items.normalize_choice(add, remove, team_hidden=team_hidden)
     added, removed = _known(list(add or ())), _known(list(remove or ()))
     added -= removed
     if team_hidden is not None:
@@ -355,8 +348,7 @@ def allowed_menu_ids(user: Any) -> frozenset[str]:
     * 시공팀은 서버가 막는 여섯 줄(:data:`_CONSTRUCTION_LOCKED`)을 못 고르고, AS 는 :func:`account_sees_as_tab` 이 참일 때만.
     """
     if uses_new("frame"):
-        from foms.areas.frame import menu
-        return menu.allowed_menu_ids(user)
+        return new_menu.allowed_menu_ids(user)
     allowed = set(MENU_IDS)
     if team_key_of(user) == "CONSTRUCTION":
         allowed -= _CONSTRUCTION_LOCKED
@@ -398,8 +390,7 @@ def visible_menu_ids(user: Any) -> Optional[tuple[str, ...]]:
     사용자 줄에 있어 쿼리가 늘지 않고, 팀 기본값은 30초 기억이다.
     """
     if uses_new("frame"):
-        from foms.areas.frame import menu
-        return menu.visible_menu_ids(user)
+        return new_menu.visible_menu_ids(user)
     if user is None or getattr(user, "partner_org_id", None) is not None:
         return None
     team_key = team_key_of(user)
@@ -417,8 +408,7 @@ def visible_menu_ids(user: Any) -> Optional[tuple[str, ...]]:
 def visible_menu_ids_for_current_user() -> Optional[tuple[str, ...]]:
     """템플릿용 — 지금 로그인한 사람(``g.current_user``)의 :func:`visible_menu_ids`."""
     if uses_new("frame"):
-        from foms.areas.frame import menu
-        return menu.visible_menu_ids_for_current_user()
+        return new_menu.visible_menu_ids_for_current_user()
     return visible_menu_ids(getattr(g, "current_user", None))
 
 
@@ -454,8 +444,7 @@ CONFLICT_MESSAGE = "그사이 다른 사람이 팀 기본 메뉴를 저장했습
 def version_matches(base_version: Any, current: int) -> bool:
     """화면이 읽을 때 본 version 이 지금 저장 줄의 version 과 같은지(숫자가 아니거나 참거짓 값이면 다르다)."""
     if uses_new("frame"):
-        from foms.areas.frame import menu
-        return menu.version_matches(base_version, current)
+        return new_menu.version_matches(base_version, current)
     if isinstance(base_version, bool):
         return False
     try:
@@ -472,8 +461,7 @@ def save_team_defaults(db: Any, hidden_by_team: Mapping[str, Iterable[str]], *,
     없던 때는 0). 줄을 ``FOR UPDATE`` 로 잡고 지금 version 과 다르면 409 를 던진다(``installer_pay.settings`` 와 같은 틀).
     """
     if uses_new("frame"):
-        from foms.areas.frame import menu
-        return menu.save_team_defaults(db, hidden_by_team, base_version=base_version)
+        return new_menu.save_team_defaults(db, hidden_by_team, base_version=base_version)
     cleaned = _clean_hidden(hidden_by_team)
     row = _row(db, lock=True)
     current = int(row.version or 1) if row is not None else 0

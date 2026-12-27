@@ -28,7 +28,7 @@ from foms.core.auth import current_user
 from foms.core.memo import once_per_request
 from foms.core.settings import SettingConflictError, locked_setting, saved_setting, write_setting
 from foms.persistence.main.db import db_session
-from foms.services.common.menu_choice import MenuChoiceError  # 옛 화면이 잡는 그 오류여야 해서 옛 것을 쓴다
+from foms.services.common import menu_choice as old_menu  # 서로 부르므로 모듈째 가져온다
 from foms.services.construction.as_tab_access import account_sees_as_tab
 from foms.services.orders.order_mutation_policy import user_can
 
@@ -223,17 +223,17 @@ def visible_menu_ids_for_current_user() -> Optional[tuple[str, ...]]:
 def _clean_hidden(hidden_by_team: Mapping[str, Iterable[str]]) -> dict[str, list[str]]:
     """저장하려는 ``{팀: 안 보이는 줄}`` 을 검사하고 메뉴 차례로 정리한다. 모르는 팀이나 줄은 거절한다."""
     if not isinstance(hidden_by_team, Mapping):
-        raise MenuChoiceError("팀 기본 메뉴 모양이 맞지 않아요.")
+        raise old_menu.MenuChoiceError("팀 기본 메뉴 모양이 맞지 않아요.")
     out: dict[str, list[str]] = {}
     for team, hidden in hidden_by_team.items():
         if team not in _ALL_TEAM_KEYS:
-            raise MenuChoiceError(f"알 수 없는 팀입니다: {team}")
+            raise old_menu.MenuChoiceError(f"알 수 없는 팀입니다: {team}")
         if isinstance(hidden, (str, bytes)) or not isinstance(hidden, Iterable):
-            raise MenuChoiceError("팀 기본 메뉴 모양이 맞지 않아요.")
+            raise old_menu.MenuChoiceError("팀 기본 메뉴 모양이 맞지 않아요.")
         items = list(hidden)
         unknown = [item for item in items if item not in _MENU_ID_SET]
         if unknown:
-            raise MenuChoiceError(f"알 수 없는 메뉴입니다: {unknown[0]}")
+            raise old_menu.MenuChoiceError(f"알 수 없는 메뉴입니다: {unknown[0]}")
         out[team] = list(_ordered(items))
     return out
 
@@ -262,7 +262,7 @@ def save_team_defaults(db: Any, hidden_by_team: Mapping[str, Iterable[str]], *,
     saved = locked_setting(db, SETTINGS_KEY)
     current = saved.version
     if not version_matches(base_version, current):
-        raise MenuChoiceError(CONFLICT_MESSAGE, 409)
+        raise old_menu.MenuChoiceError(CONFLICT_MESSAGE, 409)
     teams = {team: {"hidden": list(_ordered(hidden))} for team, hidden in _parse_defaults(saved.value).items()}
     teams.update({team: {"hidden": hidden} for team, hidden in cleaned.items()})
     value: dict[str, Any] = {"v": _VALUE_VERSION, "teams": teams}
@@ -272,6 +272,6 @@ def save_team_defaults(db: Any, hidden_by_team: Mapping[str, Iterable[str]], *,
         # 처음 저장을 둘이 함께 하면 늦은 쪽은 version 이 어긋난 것과 같다.
         db.rollback()
         clear_cache()
-        raise MenuChoiceError(CONFLICT_MESSAGE, 409) from exc
+        raise old_menu.MenuChoiceError(CONFLICT_MESSAGE, 409) from exc
     clear_cache()
     return current + 1, value

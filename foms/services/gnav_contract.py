@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from flask import request
 
+from foms.areas.frame import gnav as new_gnav
 from foms.core.area import uses_new
 
 __all__ = [
@@ -18,8 +19,7 @@ _ORDERS_LAYOUT = "orders/layout.html"
 def wants_gnav_fragment() -> bool:
     """Return True when the client requests the nav fragment (not a full document)."""
     if uses_new("frame"):
-        from foms.areas.frame import gnav
-        return gnav.wants_gnav_fragment(request.headers.get("X-FOMS-GNAV"), request.args.get("view"))
+        return new_gnav.wants_gnav_fragment(request.headers.get("X-FOMS-GNAV"), request.args.get("view"))
     if (request.headers.get("X-FOMS-GNAV") or "").strip() == "1":
         return True
     return (request.args.get("view") or "").strip() == "nav-fragment"
@@ -28,6 +28,5 @@ def wants_gnav_fragment() -> bool:
 def gnav_orders_layout_parent() -> str:
     """Parent template for orders index/trash: full layout or fragment shell only."""
     if uses_new("frame"):
-        from foms.areas.frame import gnav
-        return gnav.gnav_orders_layout_parent(wants_gnav_fragment())
+        return new_gnav.gnav_orders_layout_parent(wants_gnav_fragment())
     return _GNAV_SWAP_SHELL if wants_gnav_fragment() else _ORDERS_LAYOUT
