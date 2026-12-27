@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from foms.areas.construction_work.queries.attempts import receipt_exists
 from foms.areas.construction_work.schemas.policy import POLICY_COMPLETE
-from foms.areas.construction_work.service.complete import evidence_refusal, stage_refusal
+from foms.areas.construction_work.service.complete import evidence_refusal, finish_refusal, stage_refusal
 from foms.areas.construction_work.service.requests import Reply, WorkRequest, is_gone
 from foms.areas.construction_work.service.visit_finish import full_complete
 from foms.areas.construction_work.service.visit_parts import (
@@ -22,7 +22,6 @@ from foms.areas.construction_work.service.visit_partial import partial_visit
 from foms.core.clock import get_today_kst
 from foms.core.order_doc import lock_order_row, read_doc
 from foms.services.measurement.visit_check import normalize_visit_date
-from foms.services.orders.construction_finish_service import FINISH_GATE_MESSAGES, finish_gate_code
 from foms.services.orders.gate_helpers import punch_or_return
 from foms.services.orders.item_construction_done import apply_done_marks, remaining_lines
 from models import Order
@@ -121,9 +120,4 @@ def _work_refusal(order: Order, visit: Visit, full: bool) -> Optional[Reply]:
         refusal = punch_or_return(stage_refusal(order), "INVALID_STAGE", override, punched)
     if refusal is not None or not full:
         return refusal
-    code = finish_gate_code(order)  # 마지막 방문은 주문을 완료하므로 보류와 열린 AS 도 본다.
-    if code is None:
-        return None
-    message = FINISH_GATE_MESSAGES[code]
-    return punch_or_return(({"success": False, "code": code, "message": message, "error": message}, 409),
-                           code, override, punched)
+    return finish_refusal(order, visit.work, punched)  # 마지막 방문은 주문을 완료하므로 보류와 열린 AS 도 본다.

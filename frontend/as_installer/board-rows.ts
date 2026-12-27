@@ -1,5 +1,5 @@
 /** AS 기사 목록의 줄과 묶음 그리기. */
-import { parseDay, weekdayOf } from '../shell/dates';
+import { weekdayOf } from '../shell/dates';
 import { html, NOTHING } from '../shell/html';
 import type { Html } from '../shell/html';
 import { isLate } from './board-state';
@@ -13,10 +13,11 @@ function monthDay(iso: string): string {
   return `${iso.slice(5, 7)}/${iso.slice(8, 10)}`;
 }
 
-/** "12월 14일 (월)". */
+/** "12월 14일 (월)". 예전에 적은 방문일에는 "2025-4-1" 처럼 0 이 빠진 것도 있어 숫자로 나눠 읽는다. */
 function dayHead(iso: string): string {
-  const day = parseDay(iso);
-  return day ? `${day.getMonth() + 1}월 ${day.getDate()}일 (${weekdayOf(day)})` : '';
+  const [year = NaN, month = NaN, date = NaN] = iso.split('-').map(Number);
+  const day = new Date(year, month - 1, date);
+  return Number.isNaN(day.getTime()) ? '' : `${day.getMonth() + 1}월 ${day.getDate()}일 (${weekdayOf(day)})`;
 }
 
 function whenHtml(row: AsRow, today: string, mode: ListMode): Html {

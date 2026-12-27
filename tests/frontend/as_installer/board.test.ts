@@ -37,7 +37,7 @@ function randomRows(roll: (count: number) => number): AsRow[] {
   return Array.from({ length: roll(9) }, (_, i) => row({
     order_id: i + 1,
     customer_name: pick('홍길동', '이영희', '', null, '<김철수>'),
-    visit_date: pick('2026-12-13', '2026-12-16', '2026-12-19', '2026-12-20', '2026-12-05', '2026-11-30', '', null),
+    visit_date: pick('2026-12-13', '2026-12-16', '2026-12-19', '2026-12-20', '2026-12-05', '2026-11-30', '2025-4-1', '', null),
     visit_time: pick('09:00', '10:30', '오후', '', null),
     completed_date: pick(null, '', '2026-12-16'),
     round: pick(0, 1, 2, 5, null),
@@ -78,6 +78,11 @@ describe('그리기', () => {
     expect(textsOf(root, '[data-asi-days] .asi-mday')).toEqual(['날짜 미정1건', '12월 8일 (화) · 지남2건']);
     expect(textsOf(root, '[data-asi-days] .mt')).toEqual(['미정', '09:00', '14:00']);
     expect(root.querySelector('[data-asi-days] .m2 b')).toBeNull();
+  });
+
+  it('방문일에 0 이 빠져 있어도 날짜를 읽어 보인다', async () => {
+    const { root } = await both(boardOf([row({ visit_date: '2025-4-1' })]), (screen) => screen.press('[data-asi-nodate]'));
+    expect(textsOf(root, '[data-asi-days] .asi-mday')).toEqual(['4월 1일 (화) · 지남1건']);
   });
 
   it('지역을 고르면 그 지역만 날짜와 함께 보인다', async () => {

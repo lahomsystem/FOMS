@@ -17,7 +17,7 @@ from sqlalchemy import event
 
 from db import db_session, engine
 from foms.areas.construction_home.service import counts as new_counts
-from foms.services.common import dashboard_cache
+from foms.services.common import dashboard_cache, menu_choice
 from foms.services.common import erp_navigation_contract as contract
 from foms.services.common.partner_order_filter import PARTNER_FILTER_COOKIE
 from foms.web.construction import dashboard as old_page
@@ -171,6 +171,7 @@ def _open(client: Any, query: str, module: Any) -> Seen:
             seen.template, seen.values = template.name, context
 
     dashboard_cache.reset_dashboard_cache_runtime_for_tests()
+    menu_choice.clear_cache()  # 30초마다 다시 읽는다. 두 코드를 여는 사이에 30초가 지나면 한쪽만 쿼리가 하나 는다
     client.delete_cookie(PARTNER_FILTER_COOKIE)  # 협력사만 보는 주소를 열면 남아 다음 주소까지 거른다
     db_session.remove()
     vars(g).clear()  # 시험 도구가 앱 맥락을 이어 쓴다. 진짜 요청처럼 새 그릇에서 시작한다.

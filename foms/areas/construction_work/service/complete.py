@@ -80,6 +80,11 @@ def _refusal(db: Any, order: Order, work: WorkRequest, punched: list[str]) -> Op
     refusal = punch_or_return(stage_refusal(order), "INVALID_STAGE", work.override, punched)
     if refusal is not None:
         return refusal
+    return finish_refusal(order, work, punched)
+
+
+def finish_refusal(order: Order, work: WorkRequest, punched: list[str]) -> Optional[Reply]:
+    """보류 중이거나 AS 가 열려 있으면 완료를 거절하는 답. 관리자가 건너뛰면 `punched` 에 적고 넘긴다."""
     code = finish_gate_code(order)
     if code is None:
         return None
