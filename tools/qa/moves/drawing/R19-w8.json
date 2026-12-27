@@ -437,17 +437,17 @@
   "frontend/drawing_wizard/v2/parts.ts": {
    "about": "새 화면의 조각들이 함께 쓰는 도구와 화면 타입",
    "from": [
-    "static/js/drawing/v2-chrome.js:TPL",
-    "static/js/drawing/v2-chrome.js:$",
-    "static/js/drawing/v2-chrome.js:btn",
-    "static/js/drawing/v2-chrome.js:imageCount",
-    "static/js/drawing/v2-left.js:$",
+    "static/js/drawing/v2-chrome.js:TPL as templateName",
+    "static/js/drawing/v2-chrome.js:$ as byId",
+    "static/js/drawing/v2-chrome.js:btn as button",
+    "static/js/drawing/v2-chrome.js:imageCount as pictureCount",
+    "static/js/drawing/v2-left.js:$ as byIdLeft",
     "static/js/drawing/v2-left.js:linkBtn",
-    "static/js/drawing/v2-notes.js:button",
-    "static/js/drawing/v2-notes.js:commitOnEnter",
-    "static/js/drawing/v2-paper.js:pctText",
-    "static/js/drawing/v2-right.js:TPL",
-    "static/js/drawing/v2-right.js:$"
+    "static/js/drawing/v2-notes.js:button as buttonNotes",
+    "static/js/drawing/v2-notes.js:commitOnEnter as onEnter",
+    "static/js/drawing/v2-paper.js:pctText as percent",
+    "static/js/drawing/v2-right.js:TPL as TPL_RIGHT",
+    "static/js/drawing/v2-right.js:$ as byIdRight"
    ]
   }
  }
