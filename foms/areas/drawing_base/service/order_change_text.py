@@ -271,7 +271,7 @@ def humanize_order_change_changes(
             and is_unset_display_value(row["from"])
         ):
             continue  # 도면 착수 전 품목 추가 = 접수 내용 채우기
-        # 구(舊) 결제 자리표시 줄(`결제/금액 이전→변경됨`)은 정보가 0이다 — 과거 이력에서도 뺀다.
+        # 옛 결제 자리표시 줄(`결제/금액 이전→변경됨`)은 정보가 0이다 — 과거 이력에서도 뺀다.
         if row["path"] == "payment" and row["to"] == "변경됨":
             continue
         out.append(row)

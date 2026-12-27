@@ -44,7 +44,7 @@ def _press(both: BothSides, who: int | None, oid: int, *bodies: Any, headers: di
     ("PRODUCTION", "MANAGER", 403), ("SALES", "STAFF", 403)])
 def test_who_may_choose(both: BothSides, team_code: str | None, role: str | None, status: int) -> None:
     """사람마다 되고 안 되는 것이 같고, 막힌 사람은 거절 기록 한 줄만 남긴다."""
-    who = make_user("오가람", team=team_code, role=role).id if role else None
+    who = make_user("이영희", team=team_code, role=role).id if role else None
     seen = _press(both, who, _order(), {"items": S1_TO_2})
     assert seen["answer"][0][0] == status
     assert len(seen["tables"]["order_events"]) == (status == 200)
@@ -97,7 +97,7 @@ def test_seen_version(both: BothSides, team: Any, version: str) -> None:
 
 @pytest.mark.parametrize("where", ["body", "header", "both", "long"])
 def test_sent_twice(both: BothSides, team: Any, where: str) -> None:
-    """같은 멱등 key 로 다시 보내면 한 번만 쓰고, 다른 것을 실어 보내면 막는다."""
+    """같은 중복 막이 번호로 다시 보내면 한 번만 쓰고, 다른 것을 실어 보내면 막는다."""
     idem = {"body": "k1", "both": "k1", "long": "k" * 90}.get(where)
     headers = {"header": {"Idempotency-Key": " h1 "}, "both": {"Idempotency-Key": "h1"}}.get(where)
     body = {"items": S1_TO_2, **({"idempotency_key": idem} if idem else {})}

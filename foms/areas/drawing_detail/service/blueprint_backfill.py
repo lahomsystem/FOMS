@@ -70,16 +70,15 @@ def classify_blueprint_scalar(order_id: int, url: str, now_iso: str) -> Tuple[st
 def apply_blueprint_backfill(
     session: Session, *, apply: bool = False, now: Optional[datetime.datetime] = None
 ) -> BlueprintBackfillResult:
-    """legacy scalar 를 typed current projection 으로 무손실 backfill 한다(dry-run 기본·멱등).
+    """한 칸짜리 옛 도면 주소를 지금 쓰는 기록 꼴로 옮겨 적는다. 여러 번 돌려도 결과가 같다.
 
-    이미 ``current`` projection 이 있는 order 는 건드리지 않는다(멱등·resume). scalar 는
-    수정하지 않는다(read 소비처 무회귀 — projection 병행). ambiguous URL 은 object_key 를
-    자동 추정하지 않는다. 커밋은 호출자 몫.
+    이미 ``current`` 기록이 있는 주문은 건드리지 않으므로 멈췄다가 이어서 돌려도 된다. 옛 칸은 읽는 곳이
+    있어 그대로 둔다. 어느 파일인지 뚜렷하지 않은 주소는 저장소 key 를 짐작해 적지 않는다. 커밋은 부르는 쪽이 한다.
 
     Args:
         session: DB 세션.
-        apply: False(기본)=dry-run(무쓰기·계획만), True=실제 projection 쓰기.
-        now: 기준 시각(테스트 주입).
+        apply: False 면 무엇을 쓸지만 세고, True 면 실제로 쓴다.
+        now: 기준 시각. 시험에서 정해 준다.
 
     Returns:
         :class:`BlueprintBackfillResult`.
