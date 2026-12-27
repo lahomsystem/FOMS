@@ -103,6 +103,9 @@ FRAGMENT_REPLAYED_GLOBAL_LISTENER_BASELINE: dict[str, int] = {
     # 리스너 수를 문서화해 향후 무가드 리스너 추가를 눈에 띄게 한다.
     "js/foms/tablet-drawing-review.js": 1,
     "js/runtime/erp-mobile-shell.js": 2,
+    # 옛 템플릿 안에 있던 htmx 설정을 파일로 뺀 것. 처음 열 때 한 번 오는 DOMContentLoaded 만 듣고,
+    # data-foms-run-once 라 화면을 옮겨 다녀도 다시 돌지 않는다.
+    "dist/frame-htmx.js": 1,
 }
 
 
