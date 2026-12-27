@@ -6,6 +6,8 @@
 - ``POST /closings`` ``{month}`` → ``{month, people, total, pay, settings_version, notices}``. 막히면 409 ·
   ``data.closing`` 에 막힌 까닭.
 - ``POST /closings/<month>/reopen`` ``{reason}`` → ``{month, people, total, pay, reason}``. **관리자만**(회계 403).
+- ``POST /day-closings`` ``{day}`` → ``{day, people, lines, total}`` · ``POST /day-closings/<day>/reopen`` → ``{day, people}``.
+  체크가 남았으면 409 · ``data.day_close`` 에 까닭(:mod:`foms.services.installer_pay.day_closing`).
 - ``POST /statements/<id>/paid`` → ``{statement_id, month, worker, worker_key, status, paid, paid_at, paid_by_user_id,
   pay}`` (회계 · 관리자).
 - ``POST /statements/<id>/paid/undo`` ``{reason}`` → 위와 같은 꼴. **관리자만**.
@@ -32,6 +34,7 @@ from foms.services.installer_pay.closing import (
     set_check,
     undo_paid,
 )
+from foms.services.installer_pay.day_closing import close_day, reopen_day
 from models import SecurityLog
 
 logger = logging.getLogger(__name__)
@@ -129,6 +132,29 @@ def api_reopen_month(month: str):
     return _run(actor, lambda db: reopen_month(db, month, reason=reason, actor_user_id=int(actor.id)),
                 action="INSTALLER_PAY_REOPENED", target_id=None,
                 message=lambda d: f"설치 시공비 마감 풀기: {d['month']} {d['people']}명")
+
+
+@installer_pay_api_bp.route("/day-closings", methods=["POST"], endpoint="close_day")
+def api_close_day():
+    """하루 마감 — 그날 줄에 체크가 모두 있어야 한다. 마감하면 기사님 폰에 그날 내역이 보인다."""
+    actor, denied = accounting_user()
+    if denied:
+        return denied
+    day = _body().get("day")
+    return _run(actor, lambda db: close_day(db, day, actor_user_id=int(actor.id)),
+                action="INSTALLER_PAY_DAY_CLOSED", target_id=None, status=201,
+                message=lambda d: f"설치 시공비 일 마감: {d['day']} {d['people']}명 합계 {d['total']:,}원")
+
+
+@installer_pay_api_bp.route("/day-closings/<day>/reopen", methods=["POST"], endpoint="reopen_day")
+def api_reopen_day(day: str):
+    """일 마감 풀기 — 회계팀 누구나. 기사님 폰에서도 그날이 사라진다."""
+    actor, denied = accounting_user()
+    if denied:
+        return denied
+    return _run(actor, lambda db: reopen_day(db, day, actor_user_id=int(actor.id)),
+                action="INSTALLER_PAY_DAY_REOPENED", target_id=None,
+                message=lambda d: f"설치 시공비 일 마감 풀기: {d['day']} {d['people']}명")
 
 
 @installer_pay_api_bp.route("/statements/<int:statement_id>/paid", methods=["POST"], endpoint="mark_paid")

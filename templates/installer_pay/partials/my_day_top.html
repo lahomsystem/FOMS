@@ -1,0 +1,11 @@
+{#- 일 마감한 날만 보이는 폰의 맨 위 — 큰 숫자와 확인 중 안내. 세금 · 가불 · 단계 줄은 달 마감 뒤 일이라 두지 않는다. -#}
+{% set h = view.hero %}
+<section class="foms-ip__hero" aria-label="일 마감한 시공비">
+  <div class="foms-ip__hero-lab"><span>{{ h.label }}</span>
+    <span class="foms-ip__badge is-{{ h.badge.kind }}"><i class="fas fa-lock" aria-hidden="true"></i>{{ h.badge.text }}</span></div>
+  <div class="foms-ip__big">{{ h.net }}<small>원</small></div>
+  <div class="foms-ip__hero-sub">{{ h.sub }}</div>
+</section>
+{% if view.hold.count %}
+<div class="foms-ip__notice is-hold"><b><i class="fas fa-hourglass-half" aria-hidden="true"></i> 확인 중 {{ view.hold.count }}건</b><br>{{ view.hold.text }}</div>
+{% endif %}

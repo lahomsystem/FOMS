@@ -1009,6 +1009,10 @@
       "mode": "guard",
       "rule": "/api/installer-pay/inquiries/<int:inquiry_id>"
     },
+    "installer_pay_api.close_day": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/day-closings"
+    },
     "installer_pay_api.close_month": {
       "mode": "guard",
       "rule": "/api/installer-pay/closings"
@@ -1040,6 +1044,10 @@
     "installer_pay_api.reopen_month": {
       "mode": "guard",
       "rule": "/api/installer-pay/closings/<month>/reopen"
+    },
+    "installer_pay_api.reopen_day": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/day-closings/<day>/reopen"
     },
     "installer_pay_api.save_settings": {
       "mode": "guard",

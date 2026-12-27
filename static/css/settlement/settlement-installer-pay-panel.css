@@ -220,6 +220,8 @@
   display: block; margin-top: 2px; padding: 2px 7px; border: 1px solid transparent; border-radius: 8px;
   font-size: calc(13px * var(--s-fs, 1)); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere;
 }
+/* 시공자별 표의 이름 옆 — 다 체크한 기사님 */
+.foms-settle .s-ip-name .s-ip-tickall { display: inline-block; margin-top: 0; vertical-align: middle; }
 .foms-settle .s-ipt-stale { background: #ffe6c4; border-color: #f5c07a; color: #92400e; }
 .foms-settle .s-ipt-count { font-weight: 700; }
 .foms-settle .s-ipt-count.is-all { color: #166534; }

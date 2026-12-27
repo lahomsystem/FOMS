@@ -234,7 +234,7 @@
     var order = add(el('td'), m.order_id ? P.orderLink(m.order_id, 's-ipp-oid') : null, small(m.customer_name || '—'), small(m.address || '—'));
     var prod = add(el('td'), el('div', '', m.item_name || '(이름 없음)'), add(el('div', 's-ipp-chiprow'), P.chip('직접 넣은 줄', 'manual')),
       P.editedNote ? P.editedNote([{ rec: m.record, what: '넣음' }]) : null);
-    if (P.canWrite(ctx) && m.id != null) {
+    if (P.canWrite(ctx, d.day) && m.id != null) {
       add(act, add(el('div', 's-ipm-btns'),
         button('s-ipa-btn s-ipa-btn--sm', '고치기', function () {
           st.edit = draft(d.day, m);
@@ -256,7 +256,7 @@
     if (!list.length && !write) return;
     var tbody = (P.detTable(body) || P.ownDetTable(body)).querySelector('tbody');
     list.forEach(function (x) {
-      if (write && st.edit && st.edit.id === x.m.id) {
+      if (write && P.canWrite(ctx, x.d.day) && st.edit && st.edit.id === x.m.id) {
         editing = true;
         formRows(ctx, p, st.edit, function () { st.edit = null; P.renderPanel(ctx); }).forEach(function (tr) { P.placeRow(tbody, tr, x.d.day); });
       } else {
