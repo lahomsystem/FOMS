@@ -1,0 +1,10 @@
+{
+ "item_spec_w300_display": {
+  "why": "두 함수에 겹친 폭 더하기를 _spec_rows_width 로 모았다.",
+  "test": "tests/areas/frame/test_filters_same.py::test_item_widths"
+ },
+ "item_spec_w300_value": {
+  "why": "두 함수에 겹친 폭 더하기를 _spec_rows_width 로 모았다.",
+  "test": "tests/areas/frame/test_filters_same.py::test_item_widths"
+ }
+}

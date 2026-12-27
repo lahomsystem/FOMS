@@ -1,0 +1,48 @@
+{
+ "moves": {
+  "frontend/frame/shell/fetch.ts": {
+   "about": "화면 조각을 서버에서 받는다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:inflightFetches as inflight",
+    "static/js/runtime/erp-shell.js:noteServerRelease",
+    "static/js/runtime/erp-shell.js:fetchFragment"
+   ]
+  },
+  "frontend/frame/shell/navigate.ts": {
+   "about": "문서를 새로 열지 않고 다른 화면으로 옮겨 간다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:REPEAT_TAP_WINDOW_MS",
+    "static/js/runtime/erp-shell.js:scrollMemory",
+    "static/js/runtime/erp-shell.js:navGeneration",
+    "static/js/runtime/erp-shell.js:navAbortController",
+    "static/js/runtime/erp-shell.js:navigateByShell"
+   ]
+  },
+  "frontend/frame/shell/prefetch.ts": {
+   "about": "직원이 곧 열 화면을 미리 받는다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:IDLE_PREFETCH_MAX",
+    "static/js/runtime/erp-shell.js:NAV_PREWARM_MAX",
+    "static/js/runtime/erp-shell.js:PREWARM_STEP_MS",
+    "static/js/runtime/erp-shell.js:DRAWER_PREWARM_MAX",
+    "static/js/runtime/erp-shell.js:PREWARM_MAX_RETRIES",
+    "static/js/runtime/erp-shell.js:prefetchShellFragment",
+    "static/js/runtime/erp-shell.js:settlePrefetch",
+    "static/js/runtime/erp-shell.js:visibleBottomNavTargets",
+    "static/js/runtime/erp-shell.js:drawerShellTargets",
+    "static/js/runtime/erp-shell.js:prewarmDrawerOnOpen",
+    "static/js/runtime/erp-shell.js:scheduleIdlePrimaryPrefetch"
+   ]
+  },
+  "frontend/frame/shell/anchors.ts": {
+   "about": "링크 · 폼 · 뒤로 가기를 셸로 옮겨 가게 묶는다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:HOVER_DEBOUNCE_MS",
+    "static/js/runtime/erp-shell.js:hoverTimer",
+    "static/js/runtime/erp-shell.js:onAnchorHoverFocus",
+    "static/js/runtime/erp-shell.js:onAnchorPressPrefetch",
+    "static/js/runtime/erp-shell.js:shellNavigateFromAnchor as onAnchorClick"
+   ]
+  }
+ }
+}

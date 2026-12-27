@@ -1,0 +1,18 @@
+{
+ "_is_active_freelancer": {
+  "why": "지금 주소를 요청에서 읽지 않고 here 로 받는다.",
+  "test": "tests/areas/frame/test_split_and_nav_same.py::test_side_menu_for_a_freelancer"
+ },
+ "_freelancer_item_active": {
+  "why": "지금 주소를 요청에서 읽지 않고 here 로 받는다.",
+  "test": "tests/areas/frame/test_split_and_nav_same.py::test_side_menu_for_a_freelancer"
+ },
+ "build_split_side_items": {
+  "why": "지금 주소를 요청에서 읽지 않고 here 로 받는다.",
+  "test": "tests/areas/frame/test_split_and_nav_same.py::test_side_menu_for_a_freelancer"
+ },
+ "build_tablet_rail_items": {
+  "why": "지금 주소를 요청에서 읽지 않고 here 로 받는다.",
+  "test": "tests/areas/frame/test_split_and_nav_same.py::test_side_menu_for_every_user"
+ }
+}

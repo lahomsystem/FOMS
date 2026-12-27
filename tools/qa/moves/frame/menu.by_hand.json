@@ -1,0 +1,62 @@
+{
+ "_G_MEMO": {
+  "why": "요청 안 기억을 core 의 once_per_request 에 맡겨 이름을 새로 지었다.",
+  "test": "tests/areas/frame/test_menu_same.py::test_current_user_and_answer_kept_within_one_request"
+ },
+ "_read_state": {
+  "why": "설정 줄을 core 의 saved_setting 으로 읽는다. 읽는 쿼리는 전처럼 한 번이다.",
+  "test": "tests/areas/frame/test_menu_same.py::test_no_more_queries_than_before"
+ },
+ "_state": {
+  "why": "들고 있는 값을 모듈 변수 대신 _Remembered 에 둔다.",
+  "test": "tests/areas/frame/test_menu_save.py::test_a_save_by_either_code_is_seen_at_once_by_both"
+ },
+ "clear_cache": {
+  "why": "들고 있는 값을 모듈 변수 대신 _Remembered 에 둔다.",
+  "test": "tests/areas/frame/test_menu_save.py::test_a_save_by_either_code_is_seen_at_once_by_both"
+ },
+ "_WROTE_KEY": {
+  "why": "옛 코드와 함께 도는 동안 표시가 섞이지 않게 열쇠 이름을 새로 지었다.",
+  "test": "tests/areas/frame/test_menu_save.py::test_rolled_back_save_is_forgotten"
+ },
+ "_mark_written": {
+  "why": "모델과 칸에 거는 알림 대신 세션이 내려보낸 뒤 한 곳(_on_flush)에서 표시한다.",
+  "test": "tests/areas/frame/test_menu_save.py::test_a_row_written_directly_is_seen_at_once"
+ },
+ "_on_row_written": {
+  "why": "_on_flush 로 모았다.",
+  "test": "tests/areas/frame/test_menu_save.py::test_a_row_written_directly_is_seen_at_once"
+ },
+ "_on_value_changed": {
+  "why": "_on_flush 로 모았다. 내려보내기 전에 값만 바꾼 동안은 비우지 않는다.",
+  "test": "tests/areas/frame/test_menu_save.py::test_saving_is_the_same"
+ },
+ "_on_session_commit": {
+  "why": "새 줄은 저장점 안에서 넣으므로 저장점이 끝날 때는 표시를 남긴다.",
+  "test": "tests/areas/frame/test_menu_save.py::test_a_save_by_either_code_is_seen_at_once_by_both"
+ },
+ "_row": {
+  "why": "줄 읽기와 잠그기를 core 의 saved_setting · locked_setting 에 맡겼다.",
+  "test": "tests/areas/frame/test_menu_save.py::test_saving_is_the_same"
+ },
+ "save_team_defaults": {
+  "why": "설정 줄 잠금 · 판 번호 · 저장을 core 의 locked_setting · write_setting 에 맡겼다. 남는 줄과 거절하는 말은 전과 같다.",
+  "test": "tests/areas/frame/test_menu_save.py::test_saving_is_the_same"
+ },
+ "visible_menu_ids": {
+  "why": "요청 안 기억을 core 의 once_per_request 에 맡겼다. 답은 전과 같다.",
+  "test": "tests/areas/frame/test_menu_same.py::test_every_user_sees_the_same_lines"
+ },
+ "wants_gnav_fragment": {
+  "why": "요청에서 읽은 값을 부르는 쪽이 넘긴다.",
+  "test": "tests/areas/frame/test_split_and_nav_same.py::test_which_frame_the_order_list_takes"
+ },
+ "gnav_orders_layout_parent": {
+  "why": "요청에서 읽은 값을 부르는 쪽이 넘긴다.",
+  "test": "tests/areas/frame/test_split_and_nav_same.py::test_which_frame_the_order_list_takes"
+ },
+ "visible_menu_ids_for_current_user": {
+  "why": "로그인한 사람을 core 의 current_user 로 읽는다.",
+  "test": "tests/areas/frame/test_menu_same.py::test_current_user_and_answer_kept_within_one_request"
+ }
+}

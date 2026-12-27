@@ -9,7 +9,8 @@
     "frame-htmx": "tail/htmx-settings.ts"
   },
   "screens": {
-    "frame-wide-surface": "runtime/wide-surface.ts"
+    "frame-wide-surface": "runtime/wide-surface.ts",
+    "frame-split": "split/main.ts"
   },
   "styles": {
     "frame-base.css": "styles/base.css",
