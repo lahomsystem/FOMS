@@ -17,6 +17,7 @@ from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_edit_detail import detail_on
 from tests.domains.test_cs_send import posted, ready, switches, user  # noqa: F401 — ready 는 fixture
 from tests.support.cs_agent_fakes import keys  # noqa: F401 — fixture
+from tests.support.frame_paths import with_old_tags
 
 AREA_ENV = "FOMS_NEW_AREAS"
 OLD, NEW = "cs/cs_agent_send.html", "assistant/send.html"
@@ -51,7 +52,11 @@ CASES: dict[str, dict[str, Any]] = {
 
 
 def without_script(html: str, template: str) -> str:
-    """스크립트 자리가 꼭 하나인지 보고 같은 글로 바꾼다. 요청마다 새로 만드는 열쇠도 지운다."""
+    """스크립트 자리가 꼭 하나인지 보고 같은 글로 바꾼다. 요청마다 새로 만드는 열쇠도 지운다.
+
+    새 공용 틀을 켜면 바탕 CSS 를 묶어 싣는다. 묶음은 대신하는 옛 파일 줄로 펼쳐 차례까지 견주고, 그 줄의 들여쓰기만 보지 않는다.
+    """
+    html = re.sub(r'(?m)^ +(?=<link rel="stylesheet")', "", with_old_tags(html))
     html, count = re.subn(SCRIPTS[template], "<스크립트>", html)
     assert count == 1, template
     return re.sub(r'(name="csrf-token" content="|nonce="|data-token=")[^"]*"', r'\1"', html)
