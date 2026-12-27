@@ -1,4 +1,4 @@
-/** 휴대폰 주문 상세 · 통화 메모 · 급한 연락의 주문 고르기. 옛 스크립트와 새 모듈을 같은 화면에서 눌러 보고 견준다. */
+/** 휴대폰 주문 상세 · 통화 메모. 옛 스크립트와 새 모듈을 같은 화면에서 눌러 보고 견준다. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import oldAttach from '../../../static/js/foms/mobile-detail-attachments.js?raw';
@@ -7,7 +7,6 @@ import oldQuest from '../../../static/js/foms/mobile-detail-quest.js?raw';
 import oldLog from '../../../static/js/orders/foms-call-log.js?raw';
 import oldFilter from '../../../static/js/orders/foms-call-filter.js?raw';
 import oldTimeline from '../../../static/js/foms/foms-order-timeline-sheet.js?raw';
-import oldUrgent from '../../../static/js/foms/urgent-call-order.js?raw';
 import { nextTurn } from '../support/turn';
 import { json, page, cut } from '../support/server';
 
@@ -28,11 +27,10 @@ const SCREENS = {
   log: { old: oldLog, start: async () => (await import('../../../frontend/order_detail/mobile/call-log')).startCallLog() },
   filter: { old: oldFilter, start: async () => (await import('../../../frontend/order_detail/mobile/call-filter')).startCallFilter() },
   timeline: { old: oldTimeline, start: async () => (await import('../../../frontend/order_detail/mobile/timeline')).startTimelineSheet() },
-  urgent: { old: oldUrgent, start: async () => (await import('../../../frontend/order_detail/mobile/urgent-call')).startUrgentCall() },
 };
 
 const GLOBALS = [
-  '__FOMS_CALL_LOG_BOUND', '__FOMS_CALL_FILTER_BOUND', '__FOMS_TL_SHEET_BOUND', 'fomsUrgentOrder',
+  '__FOMS_CALL_LOG_BOUND', '__FOMS_CALL_FILTER_BOUND', '__FOMS_TL_SHEET_BOUND',
   'fomsMountMobileDetailAttachmentPreview', 'fomsHub', 'bootstrap', 'GlobalImageViewer', 'fomsIsMobileImageViewer',
   'fomsBindAttachmentPreviewModalZoomReset', 'fomsBindAttachmentPreviewImageZoom', 'fomsWriteFetch',
   'SpeechRecognition', 'webkitSpeechRecognition',
@@ -500,99 +498,5 @@ describe('묶음이 다시 돌아 모듈이 새로 생겨도', () => {
         ctx.note('누름');
       }, offcanvas);
     }
-  });
-
-  it('붙여 둔 주문이 남는다', async () => {
-    await same('urgent', '', async (ctx) => {
-      api().set({ id: 7, label: '#7 홍길동' });
-      vi.resetModules();
-      await ctx.start();
-      trace.push(api().get());
-    });
-  });
-});
-
-const URGENT = `
-<div id="MODAL">
-  <div data-foms-urgent-order-picked class="d-none"><span data-foms-urgent-order-label></span></div>
-  <button data-foms-urgent-order-add>주문 붙이기</button>
-  <div data-foms-urgent-order-search class="d-none"><input data-foms-urgent-order-q><div data-foms-urgent-order-results></div></div>
-</div>`;
-
-const hits = {
-  success: true,
-  data: {
-    customer: [{ order_id: 7, title: '#7 · 홍길동', phone: '지어낸 번호', address: '어느 곳', stage_label: '실측' }, { order_id: null }],
-    order: [{ order_id: 7, title: '겹침' }, { order_id: 8, title: '' }],
-    drawing: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((order_id) => ({ order_id, title: '김철수' })),
-  },
-};
-
-const api = (): any => win.fomsUrgentOrder;
-const input = (value: string): void => {
-  const el = q<HTMLInputElement>('[data-foms-urgent-order-q]');
-  el.value = value;
-  api().onInput(el);
-};
-
-describe('급한 연락에 붙일 주문', () => {
-  const html = URGENT.replace('MODAL', /const MODAL_ID = '([^']+)'/.exec(oldUrgent.replace(/var MODAL_ID/, 'const MODAL_ID'))?.[1] ?? 'fomsUrgentCallModal');
-
-  it('고르기 · 지우기 · 이름 채우기가 같다', async () => {
-    for (const reply of [json(hits), json({ success: true }), page(500), cut]) {
-      await same('urgent', html, async (ctx) => {
-        answer = reply;
-        trace.push(Object.keys(api()));
-        for (const order of [null, {}, { id: 'abc' }, { id: 7, label: '#7 홍길동' }, { id: 7 }, { id: '99' }]) {
-          api().set(order);
-          trace.push(api().get());
-          ctx.note('정함');
-          await settle();
-          trace.push(api().get());
-          ctx.note('채움');
-        }
-        api().clear();
-        trace.push(api().get());
-      });
-    }
-  });
-
-  it('찾기 · 늦은 답 · 실패 글 · 고르기가 같다', async () => {
-    for (const reply of [json(hits), json({ success: false }), json(hits, 500), json(null), page(200), cut, json({ success: true, data: {} })]) {
-      await same('urgent', html, async (ctx) => {
-        answer = reply;
-        api().openSearch();
-        trace.push(document.activeElement?.tagName);
-        input('홍');
-        input('홍길');
-        vi.advanceTimersByTime(100);
-        input('  홍길동 ');
-        vi.advanceTimersByTime(249);
-        ctx.note('아직');
-        vi.advanceTimersByTime(1000);
-        await settle();
-        ctx.note('답');
-        const hit = document.querySelector('[data-foms-urgent-order-hit]');
-        if (hit) { api().pick(hit); trace.push(api().get()); ctx.note('고름'); }
-        api().openSearch();
-        input('홍길동');
-        vi.advanceTimersByTime(1000);
-        input('');
-        await settle();
-        ctx.note('지운 뒤 늦은 답');
-      });
-    }
-  });
-
-  it('화면을 갈아 끼워도 고른 주문이 남고, 창이 없어도 탈이 없다', async () => {
-    await same('urgent', html, async (ctx) => {
-      api().set({ id: 7, label: '#7 홍길동' });
-      document.body.innerHTML = html;
-      await ctx.start();
-      trace.push(api().get());
-      document.body.innerHTML = '';
-      api().openSearch();
-      api().clear();
-    });
   });
 });

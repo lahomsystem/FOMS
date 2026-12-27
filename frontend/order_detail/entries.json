@@ -5,7 +5,6 @@
     "order-detail-entry": "entry-main.ts",
     "order-detail-calls": "calls-main.ts",
     "order-detail-timeline": "timeline-main.ts",
-    "order-detail-urgent-call": "urgent-call-main.ts",
     "order-detail-label": "label-main.ts"
   },
   "styles": {

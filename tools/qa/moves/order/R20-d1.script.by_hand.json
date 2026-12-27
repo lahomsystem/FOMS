@@ -50,17 +50,5 @@
   "static/js/foms/foms-order-timeline-sheet.js:openSheet": {
     "why": "서랍 도구를 형을 달아 읽는 함수를 거쳐 연다.",
     "test": "tests/frontend/order_detail/d1w.test.ts"
-  },
-  "q": {
-    "why": "찾는 요소의 형을 받을 수 있게 했다. 찾는 방법은 같다.",
-    "test": "tests/frontend/order_detail/d1w.test.ts"
-  },
-  "collectHits": {
-    "why": "빈 배열에 형을 달려고 이름을 붙였다. 모으는 순서는 같다.",
-    "test": "tests/frontend/order_detail/d1w.test.ts"
-  },
-  "resolveLabel": {
-    "why": "번호로 도는 반복을 배열을 차례로 도는 반복으로 바꿨다. 먼저 맞는 것을 쓰는 것은 같다.",
-    "test": "tests/frontend/order_detail/d1w.test.ts"
   }
 }

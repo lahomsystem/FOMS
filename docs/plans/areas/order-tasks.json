@@ -1088,7 +1088,6 @@
     "static/js/orders/foms-call-log.js",
     "static/js/foms/foms-order-timeline-sheet.js",
     "static/js/orders/foms-call-filter.js",
-    "static/js/foms/urgent-call-order.js",
     "static/css/components/foms-detail-hero.css",
     "static/css/components/foms-detail-extras.css",
     "static/css/components/foms-order-timeline.css",

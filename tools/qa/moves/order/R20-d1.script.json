@@ -74,34 +74,6 @@
         "static/js/foms/foms-order-timeline-sheet.js:openSheet",
         "static/js/foms/foms-order-timeline-sheet.js:loadTimeline"
       ]
-    },
-    "frontend/order_detail/mobile/urgent-call.ts": {
-      "about": "급한 전화에 붙일 주문을 찾는다.",
-      "from": [
-        "static/js/foms/urgent-call-order.js:MODAL_ID",
-        "static/js/foms/urgent-call-order.js:SEARCH_MIN",
-        "static/js/foms/urgent-call-order.js:SEARCH_DEBOUNCE_MS",
-        "static/js/foms/urgent-call-order.js:SEARCH_LIMIT",
-        "static/js/foms/urgent-call-order.js:current",
-        "static/js/foms/urgent-call-order.js:searchSeq",
-        "static/js/foms/urgent-call-order.js:searchTimer",
-        "static/js/foms/urgent-call-order.js:q",
-        "static/js/foms/urgent-call-order.js:toggle",
-        "static/js/foms/urgent-call-order.js:orderLabel",
-        "static/js/foms/urgent-call-order.js:render",
-        "static/js/foms/urgent-call-order.js:collectHits",
-        "static/js/foms/urgent-call-order.js:searchUrl",
-        "static/js/foms/urgent-call-order.js:resolveLabel",
-        "static/js/foms/urgent-call-order.js:renderResults",
-        "static/js/foms/urgent-call-order.js:showSearchError",
-        "static/js/foms/urgent-call-order.js:runSearch",
-        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.set",
-        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.get",
-        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.clear",
-        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.openSearch",
-        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.onInput",
-        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.pick"
-      ]
     }
   }
 }

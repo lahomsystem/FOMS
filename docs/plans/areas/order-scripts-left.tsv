@@ -1,7 +1,6 @@
 이름	새 파일	부르는 파일
 FomsChangeReason	frontend/order_changes/history/reason.ts	frontend/order_edit/shared/save-once.ts frontend/order_trash/page/delete-reason.ts static/js/foms/tablet-measure-form.js
 escapeHtml	frontend/order_detail/mobile/attachments.ts frontend/order_detail/panel/core.ts frontend/order_edit/shared/words.ts frontend/order_edit/items/row-words.ts	frontend/order_detail/panel/attachment-list.ts frontend/order_detail/panel/detail.ts frontend/order_detail/panel/drawing-targets.ts frontend/order_edit/autosave/detail.ts static/js/cs/as-push-confirm.js static/js/runtime/layout-scripts-chat.js(씀) static/js/wdcalculator/estimate-lifecycle.js static/js/wdcalculator/primary-form.js static/js/wdcalculator/shared.js static/js/wdcalculator/shared.js(씀) templates/wdcalculator/partials/wdcalculator_scripts.html
-fomsUrgentOrder	frontend/order_detail/mobile/urgent-call.ts	static/js/foms/urgent-call.js
 __attachmentsCache	frontend/order_detail/panel/attachment-list.ts	frontend/order_edit/autosave/detail.ts
 __attachmentsCacheAt	frontend/order_detail/panel/attachment-list.ts	frontend/order_edit/autosave/detail.ts
 __orderDetailLoadGen	frontend/order_detail/panel/attachment-list.ts	frontend/order_edit/autosave/detail.ts

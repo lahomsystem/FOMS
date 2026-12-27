@@ -1173,7 +1173,7 @@
 | order-items-md.js <button> data-od-nav=-1 이전 제품 | static/js/foms/order-items-md.js:50 | type=button | frontend/order_edit/items/view.ts |  |
 | order-items-md.js <button> data-od-nav=1 다음 제품 | static/js/foms/order-items-md.js:52 | type=button | frontend/order_edit/items/view.ts |  |
 | order-items-md.js <button> data-od-rail-index= + idx + ' + ' | static/js/foms/order-items-md.js:64 | type=button | frontend/order_edit/items/view.ts |  |
-| urgent-call-order.js <button> data-foms-urgent-order-hit | static/js/foms/urgent-call-order.js:90 |  | frontend/order_detail/mobile/urgent-call.ts |  |
+| urgent-call-order.js <button> data-foms-urgent-order-hit | static/js/foms/urgent-call-order.js:90 |  | frontend/alerts/call_order.ts (알림 구역이 옮겼다) |  |
 | erp-date-multi.js <button> class=erp-fp-clear-btn 지우기 | static/js/orders/erp-date-multi.js:46 |  | frontend/order_edit/fields/date-multi.ts |  |
 | erp-date-multi.js <button> class=erp-fp-done-btn | static/js/orders/erp-date-multi.js:54 |  | frontend/order_edit/fields/date-multi.ts |  |
 | erp-date-multi.js <div> class= | static/js/orders/erp-date-multi.js:103 |  | frontend/order_edit/fields/date-multi-view.ts (buildView) |  |
@@ -1756,7 +1756,7 @@
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | foms-order-timeline-sheet.js /api/foms/fragment/order/ | static/js/foms/foms-order-timeline-sheet.js:74 |  | templates/order_detail/erp_mobile_order_timeline_sheet.html, frontend/order_detail/mobile/timeline.ts |  |
-| urgent-call-order.js /api/foms/search?group=all&q= | static/js/foms/urgent-call-order.js:58 |  | frontend/order_detail/mobile/urgent-call.ts |  |
+| urgent-call-order.js /api/foms/search?group=all&q= | static/js/foms/urgent-call-order.js:58 |  | frontend/alerts/call_order.ts (알림 구역이 옮겼다) |  |
 | erp-order-autosave.js /api/orders/erp/draft/autosave | static/js/orders/erp-order-autosave.js:22 |  | frontend/order_edit/autosave/save.ts |  |
 | erp-order-autosave.js /api/orders/erp/draft | static/js/orders/erp-order-autosave.js:23 |  | frontend/order_edit/autosave/resume.ts, frontend/order_edit/autosave/save.ts 등 4곳 |  |
 | erp-order-autosave.js /api/orders/erp/draft/discard | static/js/orders/erp-order-autosave.js:24 |  | frontend/order_edit/autosave/resume.ts |  |
@@ -1777,8 +1777,8 @@
 |---|---|---|---|---|
 | foms-order-timeline-sheet.js data-foms-tl-sheet-loading | static/js/foms/foms-order-timeline-sheet.js:31 |  | templates/order_detail/erp_mobile_order_timeline_sheet.html, frontend/order_detail/mobile/timeline.ts |  |
 | order-items-md.js data-od-current | static/js/foms/order-items-md.js:88 |  | frontend/order_edit/items/view.ts |  |
-| urgent-call-order.js data-foms-urgent-order-hit | static/js/foms/urgent-call-order.js:93 |  | frontend/order_detail/mobile/urgent-call.ts |  |
-| urgent-call-order.js data-order-label | static/js/foms/urgent-call-order.js:94 |  | frontend/order_detail/mobile/urgent-call.ts |  |
+| urgent-call-order.js data-foms-urgent-order-hit | static/js/foms/urgent-call-order.js:93 |  | frontend/alerts/call_order.ts (알림 구역이 옮겼다) |  |
+| urgent-call-order.js data-order-label | static/js/foms/urgent-call-order.js:94 |  | frontend/alerts/call_order.ts (알림 구역이 옮겼다) |  |
 | erp-discount-items.js data-erp-discount-bound | static/js/orders/erp-discount-items.js:192 |  | frontend/order_edit/fields/discounts.ts |  |
 | erp-items-master-detail.js data-item-index | static/js/orders/erp-items-master-detail.js:169 |  | frontend/order_edit/items/master.ts, frontend/order_edit/shared/item-rows.ts 등 4곳 |  |
 | erp-items-master-detail.js data-erp-md-controls-bound | static/js/orders/erp-items-master-detail.js:253 |  | frontend/order_edit/items/master.ts |  |
