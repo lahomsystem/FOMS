@@ -33,6 +33,7 @@
 | `clock` 의 `now_kst` · `get_today_kst` · `now_utc_naive` · `to_utc_naive` · `format_datetime_kst` · `server_now` | 지금 시각, DB 에 넣을 시각, 화면에 보일 시각 | `server_now` 만 빼고 옛 `foms.services.datetime_kst` 와 같은 함수다. 옮길 표에는 `"foms.services.datetime_kst": "foms.core.clock"` 한 줄로 적는다. `parse_iso_date` 만 문에 없으니, 그것도 쓰는 파일은 이름마다 적는다. `server_now` 는 운영에서는 UTC, 개발 PC 에서는 한국 시각이라, 이미 그 시각으로 저장해 둔 자료와 맞출 때만 쓴다 |
 | `auth.event_actor_and_source` | 주문 이력에 누가 어느 길로 했는지 남길 때 | 옮길 표의 `keep_calling` 에 `"foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"` 를 적는다 |
 | `auth.signed_in_value` | 저장하는 도중에 누가 했는지 알아낼 때 | 세션에 적힌 그대로라 숫자가 아닐 수도 있다. 사람까지 찾으려면 `current_user` 를 쓴다 |
+| `browser` 의 `recall` · `remember` | 로그인한 브라우저가 작은 값을 기억해야 할 때(지금 쓰는 초안 번호 따위) | 세션 쿠키에 담기므로 번호 몇 개만 넣는다. `remember` 에 빈 값을 주면 지우고, 적힌 것과 같으면 쿠키를 다시 보내지 않는다. 요청을 처리하는 동안에만 부른다 |
 | `realtime` 의 `live_socket` · `has_app_context` | 열려 있는 화면에 바로 신호를 보낼 때 | 알림을 보내려는 구역은 이 문이 아니라 `foms/areas/notify/service/shared.py` 의 함수를 부른다. 앱을 띄우지 않는 워커에서도 도는 코드는 먼저 `has_app_context` 로 묻는다 |
 | `ai` | 클로드와 Voyage 를 부를 때 | `from foms.core import ai` 로 가져와 `ai.new_client()` 처럼 부른다. 이름만 따로 가져오면 시험의 가짜가 먹지 않는다. 오류의 원인이 `ai.NEVER_SENT` 이면 한 글자도 안 나간 것이라 다시 불러도 돈이 두 번 들지 않는다. `EmbedUnavailable` 은 부르는 함수가 있는 자리의 것을 잡는다 |
 | `threads` 의 `Lock` · `Event` · `as_completed` 따위 | 옛 코드가 스레드를 쓰던 자리를 그대로 옮길 때 | 새로 짜는 코드는 대기열(`jobs`)에 맡긴다 |
