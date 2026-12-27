@@ -32,6 +32,7 @@ QUIET = ("notif", "/api/notices", "/api/foms/")
 #: 셸이 실리는 화면이면 셸이 준비될 때까지 기다린다. 관리 화면처럼 셸이 없는 곳은 여느 링크처럼 통째로 옮겨 간다.
 READY = "() => !document.querySelector('script[src*=\"runtime/erp-shell\"]') || !!(window.FOMS_ERP_SHELL && window.FOMS_ERP_SHELL.navigateByShell)"
 LEAVE = "to => { if (window.FOMS_ERP_SHELL) window.FOMS_ERP_SHELL.navigateByShell(to); else location.href = to; }"
+WHOLE = "to => { location.href = to; }"
 ARRIVED = "([path, root, inside]) => document.readyState === 'complete' && location.pathname === path && !!document.querySelector(root) === inside"
 
 
@@ -47,17 +48,18 @@ class Bench:
     size: str
 
     def open(self, mode: str) -> Tab:
-        """스위치를 그쪽으로 돌리고 화면을 연다."""
+        """스위치를 그쪽으로 돌리고 화면을 연다. 화면이 처음 열릴 때 심는 쿠키(기기 종류)까지 갖춘 탭에서 시작하려고 두 번 연다."""
         self.switch.turn(mode)
         look = Look(page=self.profile.page, screen=self.profile.screen(), quiet=QUIET, rest=900)
         tab = Tab(open_context(self.pw, self.server, self.who, self.size), self.server.base_url, DAY, look)
-        tab.new_page(self.profile.page, ms=1800)
+        for _ in range(2):
+            tab.new_page(self.profile.page, ms=1800)
         return tab
 
-    def hop(self, tab: Tab, to: str) -> str:
+    def hop(self, tab: Tab, to: str, how: str = LEAVE) -> str:
         """차림표를 누른 것처럼 옮기고, 셸이 본문만 갈아 끼웠는지 화면을 통째로 읽었는지 돌려준다."""
         tab.page.wait_for_function(READY, timeout=LOAD_LIMIT_MS)
-        tab.page.evaluate(LEAVE, to)
+        tab.page.evaluate(how, to)
         tab.page.wait_for_function(ARRIVED, arg=[to, self.profile.root, to == self.profile.page], timeout=LOAD_LIMIT_MS)
         tab.page.wait_for_timeout(3000)
         return "본문만 바뀜" if tab.page.evaluate("window.__same === 1") else "통째로 읽음"
@@ -81,14 +83,14 @@ class Bench:
         self.turn_beside(tab, first, then)
         return self.finish(tab)
 
-    def came_back(self, first: str, then: str) -> tuple[Record, str]:
-        """누르다가 다른 화면에 간 사이 스위치를 바꾸고, 돌아와서 다시 누른다. (기록, 돌아온 길)"""
+    def came_back(self, first: str, then: str, how: str = LEAVE) -> tuple[Record, str]:
+        """누르다가 다른 화면에 간 사이 스위치를 바꾸고, `how` 로 돌아와서 다시 누른다. (기록, 돌아온 길)"""
         tab = self.open(first)
         self.press_all(tab)
         tab.page.evaluate("window.__same = 1")  # 화면을 통째로 다시 읽으면 사라지는 표시
         self.hop(tab, self.profile.away)
         self.turn_beside(tab, first, then)
-        way = self.hop(tab, self.profile.page)
+        way = self.hop(tab, self.profile.page, how)
         return self.finish(tab), way
 
     def turn_beside(self, tab: Tab, first: str, then: str) -> None:
@@ -104,8 +106,8 @@ def compare(bench: Bench, show: int) -> int:
     for first, then in turns:
         got, way = bench.came_back(first, then)
         want, usual_way = usual[then]
-        if way != usual_way:  # 새로 읽은 탭에는 앞에서 누른 것이 남지 않으므로 처음 연 탭과 견준다
-            want = bench.finish(bench.open(then))
+        if way != usual_way:  # 통째로 읽었으면, 스위치를 바꾸지 않고 통째로 읽어 돌아온 탭과 견준다(쿠키와 저장해 둔 값은 남아 있다)
+            want, _ = bench.came_back(then, then, WHOLE)
         bad += judge(f"다른 화면에 갔다 옴 · {KOREAN[first]} → {KOREAN[then]} · {way}", [(want, got)], show)
     still = {mode: bench.stayed(mode, mode) for mode in (OLD, NEW)}
     for first, then in turns:
