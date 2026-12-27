@@ -273,7 +273,7 @@ def test_migration_file_has_no_price_numbers_text():
 # 기사님 폰 칸 두 개 · 달 결과 기억
 # --------------------------------------------------------------------------- #
 def test_phone_fields_default_save_and_reread(app):
-    assert ips.default_settings()["phone_level"] == "hidden" and ips.default_settings()["office_phone"] == ""
+    assert ips.default_settings()["phone_level"] == "daily" and ips.default_settings()["office_phone"] == ""
     uid = _make_user()
     ips.save_settings(db_session, _payload(phone_level="basic", office_phone=" 02-123-4567 "),
                       base_version=0, actor_user_id=uid)
@@ -287,10 +287,10 @@ def test_phone_fields_default_save_and_reread(app):
     assert value["phone_level"] == "basic" and value["office_phone"] == "02-123-4567"
 
 
-@pytest.mark.parametrize("raw", ["", "모두", "엉뚱", None, 5, "전부"])
-def test_phone_level_unknown_value_is_hidden(app, raw):
+@pytest.mark.parametrize("raw", ["", "모두", "엉뚱", None, 5, "전부", "hidden"])
+def test_phone_level_unknown_value_is_daily(app, raw):
     saved = ips.normalize_settings(db_session, _payload(phone_level=raw))
-    assert saved["phone_level"] == "hidden"
+    assert saved["phone_level"] == "daily"
 
 
 @pytest.mark.parametrize("bad", ["02-abc", "0" * 21, "010)1234", "+82 10"])

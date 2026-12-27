@@ -62,6 +62,13 @@ function makeEl(opts) {
     },
     getAttribute: function (n) { return Object.prototype.hasOwnProperty.call(attrs, n) ? attrs[n] : null; },
     setAttribute: function (n, v) { attrs[n] = String(v); },
+    removeAttribute: function (n) { delete attrs[n]; },
+    dispatchEvent: function (ev) {
+      Object.defineProperty(ev, 'target', { value: el, configurable: true });
+      (el._listeners[ev.type] || []).slice().forEach(function (fn) { fn(ev); });
+      if (ev.bubbles) (docListeners[ev.type] || []).slice().forEach(function (fn) { fn(ev); });
+      return !ev.defaultPrevented;
+    },
     hasAttribute: function (n) { return Object.prototype.hasOwnProperty.call(attrs, n); },
     querySelector: function (s) { return el._sel[s] || null; },
     querySelectorAll: function (s) { return el._all[s] || []; },

@@ -1,7 +1,8 @@
 """생산 첫 화면 날짜 탭 'AS · 날짜 미정' 묶음에 설 주문 고르기(설계서 ``docs/specs/2026-12-24-as-request-drawer-flow_SPEC.md`` 5절 · 시안 ④).
 
 도면팀이 AS 도면을 보냈는데 방문일이 아직 없는 주문은 어느 날짜 장에도 안 서서 공장이 볼 수 없었다. 날짜별 장의 AS 묶음 아래에 따로 세우고,
-방문일이 잡히면 그 날짜의 AS 줄로 옮긴다. 줄 만들기는 ``revisit_rows`` 가 AS 줄과 같은 함수로 하고, 여기는 판정만 한다(쿼리 0).
+방문일이 잡히면 그 날짜의 AS 줄로 옮긴다. [AS 생산 완료]를 누른 주문은 누른 그날까지 남겨 잘못 눌렀을 때 [취소]할 수 있게 한다.
+줄 만들기는 ``revisit_rows`` 가 AS 줄과 같은 함수로 하고, 여기는 판정만 한다(쿼리 0).
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from typing import Any, Collection
 
 from sqlalchemy import and_
 
+from foms.services.datetime_kst import format_datetime_kst
 from foms.services.orders.as_axis_read import AS_OPEN_VALUES, LEGACY_AS_STATUS_TO_AXIS, open_as_status_text
 from foms.services.orders.as_drawing import AS_DRAWING_STATUS_KEY, STATUS_CANCELLED, open_as_cycle_id
 from foms.services.orders.as_drawing_sent import SENT_STATUSES, latest_round
@@ -61,6 +63,12 @@ def _has_visit(order: Any, today: datetime.date) -> bool:
     return False
 
 
+def _done_and_gone(sd: dict, today: datetime.date) -> bool:
+    """[AS 생산 완료]를 누른 날이 지났는가. 누른 그날은 False 라 줄이 '생산 완료 · [취소]'로 남는다. 누른 때가 없으면 True."""
+    done = as_production_state(sd)
+    return done is not None and format_datetime_kst(done["ts"] or None, "%Y-%m-%d") != today.isoformat()
+
+
 def is_nodate_as(order: Any, today: datetime.date, as_days: Collection[datetime.date] = ()) -> bool:
     """'AS · 날짜 미정' 묶음에 설 주문인가.
 
@@ -70,7 +78,7 @@ def is_nodate_as(order: Any, today: datetime.date, as_days: Collection[datetime.
         as_days: 이 주문이 이미 AS 줄로 선 날(오늘 · 앞날이 있으면 방문이 잡힌 것이다).
 
     Returns:
-        AS 가 열려 있고, 잡힌 방문일이 없고, 최신 차수 도면을 보냈고, [AS 생산 완료] 전이면 True.
+        AS 가 열려 있고, 잡힌 방문일이 없고, 최신 차수 도면을 보냈고, [AS 생산 완료] 전이거나 오늘 누른 것이면 True.
         영업/택배 전달 주문은 AS 줄과 같은 규칙으로 뺀다.
     """
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
@@ -78,4 +86,4 @@ def is_nodate_as(order: Any, today: datetime.date, as_days: Collection[datetime.
         return False
     if any(day >= today for day in as_days) or _has_visit(order, today):
         return False
-    return as_production_state(sd) is None
+    return not _done_and_gone(sd, today)

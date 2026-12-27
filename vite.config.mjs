@@ -9,6 +9,7 @@ const OUT_DIR = 'static/dist';
 // 어느 화면에서나 문서마다 한 번만 도는 스크립트. <script type="module"> 로 싣는다.
 const SHARED_SCRIPTS = {
   'overlay-fab': 'frontend/shell/overlay-fab.ts',
+  'my-tasks': 'frontend/my_tasks/main.ts',
 };
 
 // 화면 조각에 들어 있어 화면을 열 때마다 다시 도는 스크립트. <script defer> 로 싣는다.
@@ -21,6 +22,7 @@ const SCREEN_SCRIPTS = {
 };
 
 const STYLES = {
+  'my-tasks.css': 'frontend/my_tasks/main.css',
   'settlement.css': 'frontend/settlement/main.css',
   'settlement-channel.css': 'frontend/settlement/channel.css',
   'completion.css': 'frontend/completion/main.css',

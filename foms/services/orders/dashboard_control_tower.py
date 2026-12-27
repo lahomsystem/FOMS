@@ -25,7 +25,6 @@ from foms.services.orders.erp_policy_constants import STAGE_LABELS, STAGE_NAME_T
 from foms.services.erp_display import (
     _ensure_dict,
     _erp_get_stage,
-    erp_payment_amount_from_structured,
     erp_shipping_price_from_structured,
     get_today_kst,
     manager_display_name,
@@ -33,6 +32,7 @@ from foms.services.erp_display import (
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.common.business_calendar import business_days_until, get_holidays_kr
 from foms.services.auth.freelancer_lists import is_list_freelancer
+from foms.services.orders.balance_due import balance_due
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from foms.services.measurement_time import measurement_glance_time_key
 from foms.services.orders.calendar_company_load import company_load
@@ -49,6 +49,7 @@ from foms.services.partners.schedule_request import (
 )
 from foms.services.integrations.kma.seoul_daily_weather import load_days as load_weather_days
 from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition
+from foms.services.orders.glance_rules import INSTALL_READY_CODES, business_window_dates, items_label, man_label
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.settlement_source import ARRAY_ITEMS, fetch_settlement_rows
 
@@ -63,8 +64,6 @@ __all__ = [
 ]
 
 DOW_KR = ["월", "화", "수", "목", "금", "토", "일"]
-# 시공 단계 이후(=출고/설치 완료로 간주)면 '시공 준비'가 끝난 것으로 본다.
-_INSTALL_READY_CODES = ("CONSTRUCTION", "COMPLETED", "AS", "AS_RECEIVED", "AS_COMPLETED")
 _DONE_CODES = ("COMPLETED", "AS_COMPLETED")
 # 'AS 출고' = AS 상태 주문의 as_visit 일정. 출고 대시보드(foms.web.shipment.dashboard)와
 # 동일 술어(:func:`shipment_as_visit_condition` — AS 상태 + as_visit, 영업/택배 전달 건 뺌)를 써서 두 화면 카운트를 정합시킨다.
@@ -120,39 +119,6 @@ def _measure_on(dates: list[str]):
 
 # ───────── 작은 순수 헬퍼 ─────────
 
-def _to_int(value: Any) -> int | None:
-    """'1,410,000원' 같은 문자열/숫자를 int로. 실패 시 None."""
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    try:
-        return int(float(str(value).replace(",", "").replace("원", "").strip()))
-    except (TypeError, ValueError):
-        return None
-
-
-def _balance_remaining(sd: dict) -> int | None:
-    """잔금(원). pricing/totals.balance 우선, 없으면 품목합-계약금."""
-    pricing = sd.get("pricing") if isinstance(sd.get("pricing"), dict) else {}
-    totals = sd.get("totals") if isinstance(sd.get("totals"), dict) else {}
-    for raw in (totals.get("final_amount"), totals.get("balance_amount"), pricing.get("balance"), totals.get("balance"), sd.get("balance")):
-        n = _to_int(raw)
-        if n is not None:
-            return n
-    items_total = erp_payment_amount_from_structured(sd)
-    deposit = _to_int(totals.get("deposit_amount") or totals.get("deposit") or pricing.get("deposit"))
-    if items_total is not None and deposit is not None:
-        from foms.services.estimate_service import _extract_discount_amount, _extract_free_input_amount
-
-        free_input = _extract_free_input_amount(sd)
-        discount = _extract_discount_amount(sd)
-        return max(0, items_total + free_input - deposit - discount)
-    return None
-
-
 def _measure_assigned(order: Any, sd: dict) -> bool:
     """실측 담당이 배정됐는지 (영업 배정 user_ids 또는 담당자명)."""
     assignments = sd.get("assignments") or {}
@@ -188,34 +154,19 @@ def _construction_readiness(order: Any, sd: dict, *, day_offset: int = 0) -> tup
         order: Order.
         sd: structured_data.
         day_offset: 시공일 − 오늘(일). 지난 날(<0)은 칩 없음. 출고 전 단계(설치 단계 미도달)는
-            오늘·내일(0·1)만 '출고 전'(위험) — 먼 날짜의 출고 전은 정상 진행이다.
+            오늘·내일(0·1)만 '출고 전'(위험) — 먼 날짜의 출고 전은 정상 진행이다. [잔금 확인]한 주문에는 잔금 칩을 붙이지 않는다.
 
     Returns:
         (상태, 라벨). 출고된 주문에 잔금이 남았으면 ('warn', '잔금 48만'). 할 일 없으면 ('ok', '').
     """
     if day_offset < 0:
         return ("ok", "")
-    if _stage_code_of(order, sd) not in _INSTALL_READY_CODES:
+    if _stage_code_of(order, sd) not in INSTALL_READY_CODES:
         return ("risk", "출고 전") if day_offset <= 1 else ("ok", "")
-    balance = _balance_remaining(sd) or 0
+    balance = balance_due(sd)
     if balance > 0:
-        return ("warn", f"잔금 {_man_label(balance)}")
+        return ("warn", f"잔금 {man_label(balance)}")
     return ("ok", "")
-
-
-def _business_window_dates(today: datetime.date, *, max_business_days: int, window_days: int) -> list[str]:
-    """오늘부터 window_days 안에서 영업일 기준 D-max 이하인 날짜 iso 목록.
-
-    규칙 출처(SSOT)는 business_days_until(=대시보드 alert 엔진). foms.web.orders.dashboard의
-    _business_alert_date_values와 동일 규칙을 의도적으로 따른다(타워/큐 카운트 정합).
-    """
-    out: list[str] = []
-    for offset in range(window_days + 1):
-        day = today + datetime.timedelta(days=offset)
-        bd = business_days_until(day.isoformat(), today=today)
-        if bd is not None and 0 <= bd <= max_business_days:
-            out.append(day.isoformat())
-    return out
 
 
 # ───────── 섹션 빌더 ─────────
@@ -278,7 +229,7 @@ def _unshipped_construction_by(base: Any, date_strs: list[str]) -> dict:
         .filter(
             OrderScheduleDate.kind == 'construction',
             OrderScheduleDate.date.in_(date_strs),
-            or_(Order.erp_stage_code.is_(None), Order.erp_stage_code.notin_(_INSTALL_READY_CODES)),
+            or_(Order.erp_stage_code.is_(None), Order.erp_stage_code.notin_(INSTALL_READY_CODES)),
         )
         .with_entities(OrderScheduleDate.date, func.count(distinct(Order.id)))
         .group_by(OrderScheduleDate.date)
@@ -440,24 +391,11 @@ def _construction_amount_parts(
     return by_date, sum(by_date.values()), pushed_by, drawing_total
 
 
-def _man_label(won: int | None) -> str:
-    """원 → '3,470만' / '1억 2,300만'(만 원 반올림). 0·None 은 빈 문자열."""
-    if not won or won <= 0:
-        return ""
-    man = int(round(won / 10000))
-    if man <= 0:
-        return f"{won:,}원"
-    eok, rest = divmod(man, 10000)
-    if not eok:
-        return f"{man:,}만"
-    return f"{eok}억 {rest:,}만" if rest else f"{eok}억"
-
-
 def _pill_label(won: int | None) -> str:
     """달력 칸 출고가 알약용 짧은 글 — 1억 이상은 '1.23억'(폭 40px 폰 칸에서 '1억 2,300만' 이 넘친다)."""
     if won and won >= 100_000_000:
         return f"{won / 100_000_000:.2f}".rstrip("0").rstrip(".") + "억"
-    return _man_label(won)
+    return man_label(won)
 
 
 _CAL_DOW = ["일", "월", "화", "수", "목", "금", "토"]
@@ -527,7 +465,7 @@ def _month_calendar(
             as_count = int(as_by.get(iso, 0) or 0) if in_month else 0
             unshipped = int(unshipped_by.get(iso, 0) or 0) if in_month else 0
             amount_won = int(amount_by.get(iso, 0) or 0) if in_month else 0
-            amount_label = _man_label(amount_won)
+            amount_label = man_label(amount_won)
             aria = f"{day.month}월 {day.day}일 {_CAL_DOW[col]}요일, 실측 {measure}건, 시공 {construction}건, AS {as_count}건"
             if amount_label:
                 aria += f", 출고가 {amount_label}원"
@@ -602,9 +540,9 @@ def _month_calendar(
         "measure_total": sum(int(v or 0) for v in meas_by.values()),
         "construction_total": sum(int(v or 0) for v in cons_by.values()),
         "as_total": sum(int(v or 0) for v in as_by.values()),
-        "amount_label": _man_label(month_amount) or "0원",
+        "amount_label": man_label(month_amount) or "0원",
         # 오늘 시트 '출고가 합계' 는 그날 목록(전체 시공). 위 합계는 발주 PUSH 주문 출고가. 칸은 영발·발주 몫.
-        "today_all_amount_label": _man_label(int(all_by.get(today.isoformat(), 0) or 0)),
+        "today_all_amount_label": man_label(int(all_by.get(today.isoformat(), 0) or 0)),
         "colors": colors,
         "company": company is not None,
         "photo": month_photo(first.month),
@@ -612,8 +550,8 @@ def _month_calendar(
         "wx_used": sorted({c["wx"] for c in month_cells}),
         # 범례: 이 달 띠에 실제로 그려지는 날씨만(6시간 칸 종류 포함), 순서는 맑음 → 함박눈
         "wx_legend": _weather_legend(month_cells),
-        "yellow_label": _man_label((colors.get("yellow_from") or 0) * 10000),
-        "pink_label": _man_label((colors.get("pink_from") or 0) * 10000),
+        "yellow_label": man_label((colors.get("yellow_from") or 0) * 10000),
+        "pink_label": man_label((colors.get("pink_from") or 0) * 10000),
     }
 
 
@@ -772,11 +710,11 @@ def _field_ops_for_date(
             "addr": site.get("address_full") or site.get("address_main") or "-",
             "manager": manager_label_from_parties(parties) or getattr(order, "manager_name", None) or "-",
             "phone": str((parties.get("customer") or {}).get("phone") or "").strip(),
-            "items_label": "" if (not is_cons and not is_as_only_visit) else _items_label(sd),
+            "items_label": "" if (not is_cons and not is_as_only_visit) else items_label(sd),
             "amount": amount,
-            "amount_label": _man_label(amount),
+            "amount_label": man_label(amount),
             # 여러 날 시공이면 '2일 나눔 · 전체 1,000만' (그날 몫만 합계에 들어간다)
-            "amount_split_label": (f"{len(cons_dates)}일 나눔 · 전체 {_man_label(amount_total)}"
+            "amount_split_label": (f"{len(cons_dates)}일 나눔 · 전체 {man_label(amount_total)}"
                                    if amount and len(cons_dates) > 1 else ""),
             "readiness_state": state,
             "readiness_label": label,
@@ -806,19 +744,6 @@ def _time_group(time_text: str | None) -> str:
     return {1: "오후", 2: "종일"}.get(bucket, "시간 미정")
 
 
-def _items_label(sd: dict) -> str:
-    """품목 요약: 첫 품목명 + ' 외 N'. 품목명이 없으면 빈 문자열."""
-    names = [
-        str(item.get("product_name") or "").strip()
-        for item in (sd.get("items") or [])
-        if isinstance(item, dict)
-    ]
-    names = [name for name in names if name]
-    if not names:
-        return ""
-    return names[0] if len(names) == 1 else f"{names[0]} 외 {len(names) - 1}"
-
-
 def _field_sections(rows: list[dict[str, Any]], day_offset: int) -> list[dict[str, Any]]:
     """정렬된 행 → 종류 묶음(시공·실측·AS) × 시간 묶음. 시공 묶음은 출고가 합·출고 전 띠를 싣는다."""
     sections: list[dict[str, Any]] = []
@@ -841,7 +766,7 @@ def _field_sections(rows: list[dict[str, Any]], day_offset: int) -> list[dict[st
             section["groups"].append({"label": row["time_group"], "rows": []})
         section["groups"][-1]["rows"].append(row)
     for section in sections:
-        section["amount_label"] = _man_label(section.pop("amount"))
+        section["amount_label"] = man_label(section.pop("amount"))
         section["unshipped_when"] = "오늘" if day_offset == 0 else ("내일" if day_offset == 1 else "")
     return sections
 
@@ -888,7 +813,7 @@ def _samples_balance(orders: list) -> str:
     parts = []
     for order in orders:
         sd = _ensure_dict(getattr(order, "structured_data", None))
-        parts.append(f"{_cust_name(order, sd)} 잔금 {(_balance_remaining(sd) or 0):,}원")
+        parts.append(f"{_cust_name(order, sd)} 잔금 {balance_due(sd):,}원")
     return " / ".join(parts)
 
 
@@ -905,7 +830,7 @@ def _ids_construction_unready(base: Any, cons_dates: list[str]) -> list[int]:
     """시공 임박(D-3)인데 설치단계 미도달인 order id (순수 SQL, 복수 시공일 포함)."""
     rows = base.filter(
         _sched_any('construction', cons_dates),
-        or_(Order.erp_stage_code.is_(None), Order.erp_stage_code.notin_(_INSTALL_READY_CODES)),
+        or_(Order.erp_stage_code.is_(None), Order.erp_stage_code.notin_(INSTALL_READY_CODES)),
     ).with_entities(Order.id).all()
     return [int(r[0]) for r in rows]
 
@@ -928,9 +853,9 @@ def _ids_measure_unassigned(base: Any, meas_dates: list[str]) -> list[int]:
 
 
 def _ids_balance_due(base: Any, cons_dates: list[str]) -> list[int]:
-    """잔금 미수 + 시공 임박 order id (JSONB는 후보 200캡 메모리 필터, 복수 시공일 포함)."""
+    """잔금 미수 + 시공 임박 order id (JSONB는 후보 200캡 메모리 필터, 복수 시공일 포함). [잔금 확인]한 주문은 뺀다."""
     cand = base.filter(_sched_any('construction', cons_dates)).limit(_RISK_CAND_LIMIT).all()
-    return [o.id for o in cand if (_balance_remaining(_ensure_dict(getattr(o, "structured_data", None))) or 0) > 0]
+    return [o.id for o in cand if balance_due(_ensure_dict(getattr(o, "structured_data", None))) > 0]
 
 
 def _risk_construction_unready(base: Any, today: datetime.date, cons_dates: list[str]) -> dict[str, Any] | None:
@@ -975,8 +900,8 @@ def _risk_balance_due(base: Any, cons_dates: list[str]) -> dict[str, Any] | None
 
 def _risk_radar(base: Any, today: datetime.date) -> list[dict[str, Any]]:
     """돈/신뢰를 잃는 시퀀스 위반 예외만. 건수 0 그룹 제외. 각 탭→큐는 카운트 집합의 상위집합/정확."""
-    cons_dates = _business_window_dates(today, max_business_days=3, window_days=10)
-    meas_dates = _business_window_dates(today, max_business_days=4, window_days=12)
+    cons_dates = business_window_dates(today, max_business_days=3, window_days=10)
+    meas_dates = business_window_dates(today, max_business_days=4, window_days=12)
     candidates = [
         _risk_construction_unready(base, today, cons_dates),
         _risk_drawing_stalled(base),
@@ -1011,8 +936,8 @@ def build_risk_order_ids(db: Any, current_user: Any, key: str, *, today: datetim
         return []
     today = today or get_today_kst()
     base = _tower_base_query(db, current_user)
-    cons_dates = _business_window_dates(today, max_business_days=3, window_days=10)
-    meas_dates = _business_window_dates(today, max_business_days=4, window_days=12)
+    cons_dates = business_window_dates(today, max_business_days=3, window_days=10)
+    meas_dates = business_window_dates(today, max_business_days=4, window_days=12)
     if key == "construction_unready":
         return _ids_construction_unready(base, cons_dates)
     if key == "drawing_stalled":
@@ -1141,7 +1066,7 @@ def build_field_ops_for_day(
         "measure_count": measure_count,
         "construction_count": construction_count,
         "as_count": as_count,
-        "amount_label": _man_label(construction_amount) or "0원",
+        "amount_label": man_label(construction_amount) or "0원",
         "label": _day_label(date_iso, today),
         "iso": date_iso,
         "is_today": day_offset == 0,

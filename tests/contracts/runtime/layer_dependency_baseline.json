@@ -394,7 +394,6 @@
     "foms/services/orders/audit_estimate_order_links.py::foms.services.security.backfill.manifest",
     "foms/services/orders/backfill_estimate_order_links.py::foms.services.security.cutover.wdc_link_fence",
     "foms/services/orders/blueprint_projection.py::foms.api.files",
-    "foms/services/orders/dashboard_control_tower.py::foms.services.estimate_service",
     "foms/services/orders/dashboard_read_model.py::foms.services.erp_permissions",
     "foms/services/orders/dashboard_read_model.py::foms.services.integrations.naver_commerce.constants",
     "foms/services/orders/erp_flat_audit.py::foms.services.security.backfill.manifest",

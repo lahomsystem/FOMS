@@ -4,8 +4,9 @@
 
 * ``POST /api/erp/shipment/partner-requests/<order_id>/confirm`` ``{date, time}`` — 확정 대기 협력사 주문의 첫 시공일.
 * ``POST /api/erp/shipment/partner-requests/<order_id>/revert`` — 정한 시공일을 지워 확정 대기로 돌린다.
-* ``POST /api/orders/<order_id>/construction-schedule`` ``{date, time, from_date?}`` — 시공일 · 시공시간을 정하거나
-  바꾼다. ``from_date`` 는 시공일이 여럿인 주문에서 옮길 날(설계서 ``2026-11-21-item-construction-done`` 8절).
+* ``POST /api/orders/<order_id>/construction-schedule`` ``{date, time?, from_date?}`` — 시공일 · 시공시간을 정하거나
+  바꾼다. ``time`` 칸을 빼면 적혀 있던 시간을 그대로 둔다. ``from_date`` 는 시공일이 여럿인 주문에서 옮길 날(설계서
+  ``2026-11-21-item-construction-done`` 8절).
 
 권한은 §2.1 ``CONSTRUCTION_SCHEDULE_EDIT``(ERP 편집 팀 + 출고팀)를 handler 안에서 다시 본다 — before_request 가드가
 꺼진 컨텍스트에서도 우회되지 않게. 협력사 "시공일 안내" 푸시 · 일정 줄 · 캐시 비우기는 전역 훅이 한다.
@@ -76,7 +77,9 @@ def _save(order_id: int, source: str, *, partner_only: bool, revert: bool = Fals
         else:
             date, time = validate_schedule_input(body.get("date"), body.get("time"))
             # from_date: 시공일이 둘 이상인 주문에서 화면이 고른 옮길 날(스위치가 꺼져 있으면 무시된다).
+            # 날짜만 보낸 화면(영업 '내 할 일')이 적어 둔 시공시간을 지우지 않게, time 칸이 없으면 그대로 둔다.
             result = write_construction_schedule(db, order, user, date=date, time=time,
+                                                 keep_existing_time="time" not in body,
                                                  from_date=body.get("from_date"))
         hope = ((order.structured_data or {}).get("partner_intake") or {}).get("requested_construction") or {}
         context = order_audit_context(order)

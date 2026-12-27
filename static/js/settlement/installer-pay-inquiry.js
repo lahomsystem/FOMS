@@ -119,9 +119,9 @@
   function fixButton(ctx, p, q) {
     var b = el('button', 's-ipq-btn', '자수 고치기'), hit = findLine(p, q.line_ref || {});
     b.type = 'button';
-    if (!hit || !P.openFix || !P.canWrite(ctx)) {
+    if (!hit || !P.openFix || !P.canWrite(ctx, hit.day)) {
       b.disabled = true;
-      b.title = !P.canWrite(ctx) ? '마감한 달은 고칠 수 없습니다.' : '이 문의의 시공 줄을 표에서 찾지 못했습니다.';
+      b.title = !P.canWrite(ctx, null) ? '마감한 달은 고칠 수 없습니다.' : hit ? '일 마감한 날은 고칠 수 없습니다. 일 마감을 먼저 풀어 주세요.' : '이 문의의 시공 줄을 표에서 찾지 못했습니다.';
       return b;
     }
     b.addEventListener('click', function () {

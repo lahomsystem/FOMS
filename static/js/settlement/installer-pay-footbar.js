@@ -176,6 +176,7 @@
       renderBadge(ctx, data, c);
       renderFoot(ctx, data, c);
     }
+    if (P.renderDayClose) P.renderDayClose(ctx);   // 날짜로 볼 때는 일 마감(installer-pay-day-close.js)
     var m = ctx.state.closeMsg;
     P.closeSay(ctx, m ? m.text : '', m && m.bad);
     if (typeof P.renderCharts === 'function') P.renderCharts(ctx);

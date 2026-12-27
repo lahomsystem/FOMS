@@ -1,9 +1,9 @@
 """도면 고객컨펌 완료 권한 판정 한 곳(순수 판정, 쓰기 없음).
 
-라우트 파일이 500줄 래칫을 넘지 않도록 떼어 냈다. 판정 순서와 결과는 옮기기 전과 같다 —
-도메인 권한 → SALES 배정 행(id 대조) → 배정이 하나도 없을 때만 담당자 이름 대조.
-services 계층만 읽으므로 라우트 파일이 지고 있던 계층 의존은 늘지 않는다.
+고객컨펌 완료 라우트와 다른 구역이 함께 쓰도록 services 에 둔다. 판정 순서는
+도면팀 → 도메인 권한 → SALES 배정 행(id 대조) → 배정이 하나도 없을 때만 담당자 이름 대조다.
 """
+from collections.abc import Collection
 from typing import Any
 
 from foms.services.erp_display import manager_display_name
@@ -43,6 +43,7 @@ def is_drawing_team_user(user: Any) -> bool:
 def can_confirm_drawing_receipt(
     db: Any, order: Any, user: Any, s_data: Any, *,
     emergency_override: Any = False, override_reason: Any = '',
+    sales_assignee_ids: Collection[int] | None = None,
 ) -> bool:
     """이 사용자가 이 주문의 도면 고객컨펌 완료를 할 수 있는지 판정한다.
 
@@ -53,11 +54,12 @@ def can_confirm_drawing_receipt(
         s_data: 주문 structured_data(읽기만 한다).
         emergency_override: 권한 소유 축 override 원값(MANAGER 의 도메인 넘기).
         override_reason: 그 사유.
+        sales_assignee_ids: 미리 읽어 둔 SALES 배정 사용자 번호. 주면 배정 행을 조회하지 않는다.
 
     Returns:
         확정할 수 있으면 True.
     """
-    # 도면팀은 담당이 아니어도 모든 주문의 고객컨펌 완료를 할 수 있다(2026-12-21 사장님).
+    # 도면팀은 담당이 아니어도 모든 주문의 고객컨펌 완료를 할 수 있다.
     if is_drawing_team_user(user):
         return True
     if can_modify_domain(user, order, 'SALES_DOMAIN', emergency_override, override_reason):
@@ -65,7 +67,9 @@ def can_confirm_drawing_receipt(
 
     # 주문 생성 시 owner 는 OrderAssignment(SALES) 행에만 남는다(ORDER-CREATE-01)
     # — 이름 대조보다 id 대조가 먼저다(F9: owner STAFF 가 403 받던 것).
-    if user.id in active_assignee_ids(db, order.id, 'SALES'):
+    if sales_assignee_ids is None:
+        sales_assignee_ids = active_assignee_ids(db, order.id, 'SALES')
+    if user.id in sales_assignee_ids:
         return True
 
     # 배정 행이 하나도 없을 때만 이름 대조로 물러선다.

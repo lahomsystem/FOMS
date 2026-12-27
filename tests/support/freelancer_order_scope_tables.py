@@ -81,3 +81,6 @@ NO_ORDER_ID |= {f"wdcalculator.api_wdcalculator_{n}" for n in ("search_estimates
 # 아니다. 회사 영업과 같게 남의 집도 '내 담당만'을 끄거나 원본 보기로 본다(다른 아이디 추가 결제 찾기). 시험:
 # tests/security/test_freelancer_screen_naver_history.py
 NO_ORDER_ID |= {"admin.naver_ingest_triage", "admin.naver_ingest_triage_detail"}
+
+# 영업 '내 할 일' 목록 — 아무 번호도 받지 않는다. 조회가 본인 담당 주문만 고른다.
+NO_ORDER_ID |= {"my_tasks.my_tasks_list"}

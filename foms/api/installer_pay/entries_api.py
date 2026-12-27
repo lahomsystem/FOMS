@@ -2,8 +2,8 @@
 
 - ``POST /entries`` ``{kind, work_date, ..., replaces?, together?}`` → ``{entry, voided, together}``. ``replaces`` 가 있으면 앞 행
   무효와 새 행 넣기가 한 트랜잭션이다(새 행이 거절되면 앞 행은 그대로 산다). ``together`` 는 같이 시공한 품목 줄 고치기
-  (:mod:`foms.services.installer_pay.co_install`) — 같이 넣은 다른 분 것은 ``together`` 칸에 ``{entry, voided}`` 로 싣는다.
-- ``POST /entries/<id>/void`` ``{reason}`` → ``{entry}``. 까닭 필수.
+  (:mod:`foms.services.installer_pay.co_install`)와 추가 금액 나눠 넣기(:mod:`~foms.services.installer_pay.extra_split`) — 같이 넣은 다른 분 것은 ``together`` 칸에 ``{entry, voided}`` 로 싣는다.
+- ``POST /entries/<id>/void`` ``{reason, together?}`` → ``{entry, together}``. 까닭 필수. ``together: true`` 면 같이 나눈 추가 금액도 뺀다.
 - ``POST /distances/manual`` ``{order_id, km, reason}`` → ``{order_id, km, previous_km}``. 까닭 필수, 앞 값은 남긴다.
 
 잠금 · 마감 확인 · 모양 검사는 :mod:`foms.services.installer_pay.entries` 가 한다. 여기서는 권한 · 커밋 · 감사 기록만 맡는다.
@@ -18,13 +18,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
 from foms.services.installer_pay import live_cache
-from foms.services.installer_pay.co_install import create_entries
 from foms.services.installer_pay.entries import (
     EntryError,
     entry_dict,
     set_manual_distance,
     void_entry,
 )
+from foms.services.installer_pay.extra_split import create_lines, void_extra_group
 from models import SecurityLog
 
 logger = logging.getLogger(__name__)
@@ -67,7 +67,7 @@ def api_create_entry():
     body = _body()
     db = get_db()
     try:
-        pairs = create_entries(db, body, actor_user_id=int(actor.id))
+        pairs = create_lines(db, body, actor_user_id=int(actor.id))
         for entry, old in pairs:
             _log(db, actor, "INSTALLER_PAY_ENTRY_CREATED", entry.id,
                  f"설치 시공비 줄 입력: {entry.kind} {entry.work_date.isoformat()}",
@@ -90,21 +90,28 @@ def api_create_entry():
                             for e, o in rest]}, 201)
 
 
+def _void_one(db, entry_id: int, *, reason, actor_user_id: int) -> list:
+    return [void_entry(db, entry_id, reason=reason, actor_user_id=actor_user_id)]
+
+
 @installer_pay_api_bp.route("/entries/<int:entry_id>/void", methods=["POST"], endpoint="void_entry")
 def api_void_entry(entry_id: int):
-    """줄 입력을 무효로 돌린다([자동으로 되돌리기]). 까닭 필수."""
+    """줄 입력을 무효로 돌린다([자동으로 되돌리기]). 까닭 필수. ``together`` 가 참이면 같이 나눈 추가 금액을 모두 뺀다."""
     actor, denied = accounting_user()
     if denied:
         return denied
-    reason = _body().get("reason")
+    body = _body()
+    reason = body.get("reason")
     db = get_db()
     try:
-        entry = void_entry(db, entry_id, reason=reason, actor_user_id=int(actor.id))
-        _log(db, actor, "INSTALLER_PAY_ENTRY_VOIDED", entry.id,
-             f"설치 시공비 줄 입력 무효: {entry.kind} {entry.work_date.isoformat()}",
-             {"kind": entry.kind, "work_date": entry.work_date.isoformat(), "worker": entry.worker_name,
-              "order_id": entry.order_id, "item_ref": entry.item_ref, "reason": str(reason).strip(),
-              **_picked(entry)})
+        void = void_extra_group if body.get("together") is True else _void_one
+        entries = void(db, entry_id, reason=reason, actor_user_id=int(actor.id))
+        for entry in entries:
+            _log(db, actor, "INSTALLER_PAY_ENTRY_VOIDED", entry.id,
+                 f"설치 시공비 줄 입력 무효: {entry.kind} {entry.work_date.isoformat()}",
+                 {"kind": entry.kind, "work_date": entry.work_date.isoformat(), "worker": entry.worker_name,
+                  "order_id": entry.order_id, "item_ref": entry.item_ref, "reason": str(reason).strip(),
+                  **_picked(entry)})
         db.commit()
         _drop()
     except EntryError as exc:
@@ -114,7 +121,7 @@ def api_void_entry(entry_id: int):
         db.rollback()
         logger.exception("[INSTALLER_PAY] 줄 입력 무효 실패")
         return fail(500, _SAVE_FAILED)
-    return ok({"entry": entry_dict(entry)})
+    return ok({"entry": entry_dict(entries[0]), "together": [entry_dict(e) for e in entries[1:]]})
 
 
 @installer_pay_api_bp.route("/distances/manual", methods=["POST"], endpoint="manual_distance")

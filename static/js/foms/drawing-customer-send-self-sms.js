@@ -8,6 +8,8 @@
  */
 (function () {
   'use strict';
+  if (window.__FOMS_DRAWING_CUSTOMER_SELF_SMS_BOUND) return;
+  window.__FOMS_DRAWING_CUSTOMER_SELF_SMS_BOUND = true;
 
   var MODAL_ID = 'dwCustomerSendModal';
   var WIDE = '(min-width: 992px)';
@@ -16,11 +18,11 @@
   function wide() { return !!(window.matchMedia && window.matchMedia(WIDE).matches); }
 
   document.addEventListener('foms:self-sms', function (e) {
-    var root = modal();
+    var d = e.detail || {};
+    var root = d.modal || modal(); // 문자를 만든 그 창에 적는다
     var box = root && root.querySelector('[data-self-sms-box]');
     if (!box || !wide()) return; // 휴대폰 — 본체가 문자 앱을 연다
     e.preventDefault();
-    var d = e.detail || {};
     var to = root.querySelector('[data-self-sms-to]');
     var text = root.querySelector('#dw-self-sms-text');
     var open = root.querySelector('[data-self-sms-open]');
