@@ -322,7 +322,7 @@ _AS_LOG_WRITE_CALL_SITES = {
     # append_production_log 가 escape 해 넣는다(사용자 입력 없음).
     ("foms/services/production/as_production_done.py", "append_production_log"),
     # 새 AS 구역(as_board · as_visits) — 위 옛 자리들을 글자 그대로 옮긴 사본이라 거르는 자리도 같다.
-    ("foms/areas/as_board/service/round_entries.py", "_legacy_entries_from_content"),
+    ("foms/areas/as_board/service/round_entries.py", "legacy_entries_from_content"),
     ("foms/areas/as_visits/routes/fault.py", "append_system_log"),
     ("foms/areas/as_visits/routes/log.py", "append_client_log"),
     ("foms/areas/as_visits/service/log_change.py", "append_verdict_log"),
@@ -335,10 +335,10 @@ _AS_LOG_WRITE_CALL_SITES = {
     ("foms/areas/as_visits/service/close_no_visit.py", "append_system_log"),
     ("foms/areas/as_visits/service/cycle_cancel.py", "append_system_log"),
     ("foms/areas/as_visits/service/cycle_run.py", "append_system_log"),
-    ("foms/areas/as_visits/service/log.py", "_legacy_entries_from_content"),
+    ("foms/areas/as_visits/service/log.py", "legacy_entries_from_content"),
     ("foms/areas/as_visits/service/log.py", 'as_log"].append'),
     ("foms/areas/as_visits/service/log.py", "build_as_log_entry"),
-    ("foms/areas/as_visits/service/log_view.py", "_legacy_entries_from_content"),
+    ("foms/areas/as_visits/service/log_view.py", "legacy_entries_from_content"),
     ("foms/areas/as_visits/service/upload_anchor.py", "append_client_log"),
 }
 
@@ -352,7 +352,7 @@ def test_as_log_write_call_sites_are_the_known_set():
     pattern = re.compile(
         r"(?<!def )\b(append_client_log|append_system_log|append_verdict_log|append_completion_log"
         r"|append_production_log|build_as_log_entry"
-        r"|_legacy_entries_from_content"
+        r"|_?legacy_entries_from_content"  # 새 구역은 다른 파일이 부르는 이름의 밑줄을 뗐다
         r"|as_log[\"']\]\s*\.append)\s*\("  # 헬퍼 우회 원시 append 도 red
     )
     found = {

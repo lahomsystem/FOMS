@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from pathlib import Path
 
@@ -42,7 +43,6 @@ def _css(rel_path: str) -> str:
     퇴역 선택자 이름은 "왜 지웠는지" 주석에도 남는다 — 주석까지 세면 삭제 계약이
     자기 문서화 때문에 실패한다. 규칙 본문만 남겨서 단언한다.
     """
-    import re
 
     return re.sub(r"/\*.*?\*/", "", as_source(rel_path), flags=re.S)
 
@@ -1239,7 +1239,7 @@ def test_delete_is_soft_and_hidden_in_one_place():
     assert ".remove(" not in route and "del " not in route
     # 상태축을 안 건드리므로 cycle 전이가 아니라 sd mutation 으로 감싼다
     assert "policy_id=POLICY_AS_LOG_DELETE" in route
-    assert "_run_sd_mutation(" in route
+    assert "run_sd_mutation(" in route  # 새 구역에서는 앞 밑줄이 없다
     # POST 라우트(DELETE 메서드 아님). 주소는 새 코드를 켜도 옛 자리에서 등록한다.
     addresses = (_ROOT / "foms/api/cs/as_orders.py").read_text(encoding="utf-8")
     assert 'methods=["POST"]' in addresses.split('as/log/<log_id>/delete"', 1)[1][:80]
@@ -1248,11 +1248,13 @@ def test_delete_is_soft_and_hidden_in_one_place():
 def test_delete_and_patch_share_one_permission_guard():
     """수정·삭제 권한 매트릭스는 한 함수가 소유한다(각자 판정하면 갈린다)."""
     api = as_source("foms/api/cs/as_orders.py")
-    assert "def _resolve_as_log_entry(" in api
+    # 새 구역에서는 앞 밑줄이 없다. 정의는 어느 쪽이든 꼭 하나다.
+    owners = re.split(r"\ndef _?resolve_as_log_entry\(", api)
+    assert len(owners) == 2
     for route in ("api_as_log_patch", "api_as_log_delete"):
         body = api.split("def %s(" % route, 1)[1].split("\ndef ", 1)[0]
-        assert "_resolve_as_log_entry(log, log_id, user" in body, route
-    guard = api.split("def _resolve_as_log_entry(", 1)[1].split("\ndef ", 1)[0]
+        assert "resolve_as_log_entry(log, log_id, user" in body, route
+    guard = owners[1].split("\ndef ", 1)[0]
     assert '"항목을 찾을 수 없습니다.", 404' in guard
     assert "400" in guard and "403" in guard
 

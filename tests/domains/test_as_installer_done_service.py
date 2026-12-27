@@ -11,7 +11,7 @@ from foms.services.orders.as_installer_done import (
     installer_done_entry,
     mark_installer_done,
 )
-from tests.support.as_visits_paths import as_log, current_cycle, patch_target, reopen_as_cycle
+from tests.support.as_visits_paths import as_log, current_cycle, name_in, patch_target, reopen_as_cycle
 
 _TODAY = get_today_kst().strftime("%Y-%m-%d")
 _YESTERDAY = (get_today_kst() - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
@@ -49,7 +49,7 @@ def test_append_completion_log_stamps_like_client_log():
     assert entry["cycle_id"] == "c1" and entry["round"] == 1 and entry["by_id"] == 7
     assert entry["id"].startswith("al_") and entry["ts"]
     assert sd["shipment"]["as_log"][-1] is entry
-    assert as_log._TYPE_LABELS["completion"] == "AS 완료"
+    assert getattr(as_log, name_in(as_log, "_TYPE_LABELS"))["completion"] == "AS 완료"
 
 
 def test_completion_is_not_a_client_type():
