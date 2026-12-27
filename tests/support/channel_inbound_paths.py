@@ -26,7 +26,10 @@ _QUICK = f"{_NEW}.service.quick_actions"
 CODE = {
     # 서명과 열쇠
     "signing": (_SECURITY, _SIGNING),
+    "accept": (_SECURITY, _ACCEPT),
     "startup": (_SECURITY, _STARTUP),
+    "require_channel_signature": (f"{_SECURITY}:require_channel_signature",
+                                  f"{_NEW}.routes.signature:require_channel_signature"),
     "verify_channel_signature": (f"{_SECURITY}:verify_channel_signature", f"{_SIGNING}:verify_channel_signature"),
     "verify_channel_webhook_token": (f"{_SECURITY}:verify_channel_webhook_token", f"{_SIGNING}:verify_channel_webhook_token"),
     "validate_webhook_config": (f"{_SECURITY}:validate_webhook_config", f"{_STARTUP}:validate_webhook_config"),
@@ -45,11 +48,14 @@ CODE = {
     "WORKER_PROCESSING_STALE_MINUTES": (f"{_INBOUND}:WORKER_PROCESSING_STALE_MINUTES",
                                         f"{_LOGS}:WORKER_PROCESSING_STALE_MINUTES"),
     # 명령
+    "functions": (_FUNCTIONS, f"{_NEW}.routes.functions"),
+    "function_keys": (_FUNCTIONS, _KEYS),
     "handle_function": (f"{_FUNCTIONS}:handle_function", f"{_NEW}.routes.functions:handle_function"),
     "REGISTERED_FUNCTION_METHODS": (f"{_FUNCTIONS}:REGISTERED_FUNCTION_METHODS",
                                     f"{_NEW}.routes.functions:REGISTERED_FUNCTION_METHODS"),
     "validate_function_config": (f"{_FUNCTIONS}:validate_function_config", f"{_KEYS}:validate_function_config"),
     "verify_function_signature": (f"{_FUNCTIONS}:verify_function_signature", f"{_KEYS}:verify_function_signature"),
+    "parse_foms_command": (f"{_COMMANDS}:parse_foms_command", f"{_QUICK}:parse_foms_command"),
     "process_foms_command": (f"{_COMMANDS}:process_foms_command", f"{_QUICK}:process_foms_command"),
     # 짧은 링크
     "verify_wam_short_link_token": (f"{_SECURITY}:verify_wam_short_link_token", f"{_TOKENS}:verify_wam_short_link_token"),
@@ -60,6 +66,8 @@ PATCHES = {
     "enqueue": (f"{_INBOUND}:enqueue_channeltalk_inbound", f"{_RECEIVE}:enqueue_channeltalk_inbound"),
     "receive_webhook": (f"{_INBOUND}:receive_webhook", f"{_NEW}.routes.webhooks:receive_webhook"),
     "handle_user_chat_message": (f"{_INBOUND}:handle_user_chat_message", f"{_JOB}:handle_user_chat_message"),
+    "send_group_message": ("foms.services.channel_client:send_group_message", f"{_JOB}:send_group_message"),
+    "is_configured": ("foms.services.channel_client:is_configured", f"{_JOB}:is_configured"),
     "alert_after_user_chat": (f"{_INBOUND}:alert_after_user_chat", f"{_JOB}:alert_after_user_chat"),
     "process_foms_command": (f"{_COMMANDS}:process_foms_command", f"{_NEW}.routes.functions:process_foms_command"),
     "get_user_by_manager_id": (f"{_COMMANDS}:get_user_by_manager_id", f"{_QUICK}:get_user_by_manager_id"),
@@ -74,6 +82,12 @@ _TABLE = AreaPaths("channel_inbound", CODE, PATCHES, {})
 def patch_target(name: str) -> tuple[ModuleType, str]:
     """``monkeypatch.setattr(*patch_target(이름), 가짜)`` 에 넣을 것."""
     return _TABLE.patch_target(name)
+
+
+def set_signing_key(monkeypatch: Any, name: str, value: str) -> None:
+    """켜질 때 읽어 둔 웹훅 열쇠를 바꾼다. 옛 문은 새 코드를 켜도 주소 앞에 남아 있어 두 곳을 함께 바꾼다."""
+    for module in (_SECURITY, _SIGNING):
+        monkeypatch.setattr(f"{module}.{name}", value)
 
 
 def __getattr__(name: str) -> Any:

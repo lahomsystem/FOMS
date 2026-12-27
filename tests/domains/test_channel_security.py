@@ -5,11 +5,11 @@ import time
 from flask import Flask
 import pytest
 
-import foms.services.channel_security as channel_security
+from tests.support import channel_inbound_paths as channel_security
 from tests.support.wam_tokens import (
     make_short_link_token,
 )
-from foms.services.channel_security import (
+from tests.support.channel_inbound_paths import (
     verify_channel_signature,
     require_channel_signature,
     verify_wam_short_link_token,
@@ -30,7 +30,7 @@ def test_app():
 
 def test_verify_channel_signature_success(monkeypatch):
     monkeypatch.setenv('CHANNEL_SIGNING_KEY', 'test-secret')
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY', 'test-secret')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY', 'test-secret')
     
     payload = b'{"hello":"world"}'
     
@@ -45,7 +45,7 @@ def test_verify_channel_signature_success(monkeypatch):
 
 def test_verify_channel_signature_failure(monkeypatch):
     monkeypatch.setenv('CHANNEL_SIGNING_KEY', 'test-secret')
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY', 'test-secret')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY', 'test-secret')
     
     payload = b'{"hello":"world"}'
     invalid_signature = 'invalid1234'
@@ -54,7 +54,7 @@ def test_verify_channel_signature_failure(monkeypatch):
 
 def test_require_channel_signature_middleware_success(test_app, monkeypatch):
     monkeypatch.setenv('CHANNEL_SIGNING_KEY', 'test-secret')
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY', 'test-secret')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY', 'test-secret')
     
     client = test_app.test_client()
     payload = b'{"hello":"world"}'
@@ -70,7 +70,7 @@ def test_require_channel_signature_middleware_success(test_app, monkeypatch):
 
 def test_require_channel_signature_middleware_missing_header(test_app, monkeypatch):
     monkeypatch.setenv('CHANNEL_SIGNING_KEY', 'test-secret')
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY', 'test-secret')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY', 'test-secret')
     
     client = test_app.test_client()
     response = client.post('/test-webhook', data=b'{}')
@@ -79,7 +79,7 @@ def test_require_channel_signature_middleware_missing_header(test_app, monkeypat
 
 def test_require_channel_signature_middleware_invalid_signature(test_app, monkeypatch):
     monkeypatch.setenv('CHANNEL_SIGNING_KEY', 'test-secret')
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY', 'test-secret')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY', 'test-secret')
     
     client = test_app.test_client()
     response = client.post('/test-webhook', data=b'{}', headers={'x-signature': 'bad'})
@@ -88,7 +88,7 @@ def test_require_channel_signature_middleware_invalid_signature(test_app, monkey
 
 def test_replay_attack_prevention(test_app, monkeypatch):
     monkeypatch.setenv('CHANNEL_SIGNING_KEY', 'test-secret')
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY', 'test-secret')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY', 'test-secret')
     
     # Create payload with timestamp 10 minutes ago
     old_time_ms = (time.time() - 600) * 1000
@@ -153,9 +153,9 @@ def test_wam_short_link_expiration():
 
 def test_verify_channel_signature_accepts_lahom_channel_key(monkeypatch):
     """라홈 채널 웹훅은 서명 키가 따로다 — 두 키 중 하나만 맞아도 통과, 둘 다 아니면 거절."""
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY', '')
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY_HAUD', 'haud-secret')
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY_LAHOM', 'lahom-secret')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY', '')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY_HAUD', 'haud-secret')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY_LAHOM', 'lahom-secret')
     payload = b'{"hello":"world"}'
 
     def sign(key):
@@ -168,9 +168,9 @@ def test_verify_channel_signature_accepts_lahom_channel_key(monkeypatch):
 
 def test_webhook_query_token_accepted_and_wrong_token_rejected(test_app, monkeypatch):
     """채널 설정 웹훅은 x-signature 없이 ?token= 만 붙여 보낸다(2026-10-20 스테이징 실측)."""
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY', '')
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY_HAUD', 'haud-token')
-    monkeypatch.setattr(channel_security, 'CHANNEL_SIGNING_KEY_LAHOM', 'lahom-token')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY', '')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY_HAUD', 'haud-token')
+    channel_security.set_signing_key(monkeypatch, 'CHANNEL_SIGNING_KEY_LAHOM', 'lahom-token')
     client = test_app.test_client()
     body = b'{"hello":"world"}'
 

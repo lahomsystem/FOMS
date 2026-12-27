@@ -34,7 +34,7 @@ import pytest
 from db import db_session
 from models import ChannelManagerLink, Order, User
 
-import foms.api.channel.channel_functions as cf
+from tests.support import channel_inbound_paths as cf
 from tests.support.subprocess_helpers import import_app_returncode as _import_app_returncode
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -136,7 +136,7 @@ def test_disabled_returns_404_and_never_calls_provider(app, client, monkeypatch)
     monkeypatch.setenv("CHANNEL_FUNCTION_ENABLED", "false")
     calls = []
     monkeypatch.setattr(
-        "foms.services.channel_quick_actions.process_foms_command",
+        *cf.patch_target("process_foms_command"),
         lambda *a, **k: calls.append((a, k)) or {"result": {}},
     )
     for method in ("PUT", "POST", "GET"):
@@ -321,7 +321,8 @@ def test_verify_helper_does_not_reuse_webhook_scheme(monkeypatch):
 def test_signature_module_does_not_bind_webhook_helper():
     """CHANNEL-FUNCTION-CONTRACT-01: Webhook helper 재사용 금지, 전용 helper 소유."""
     assert hasattr(cf, "verify_function_signature")
-    assert not hasattr(cf, "require_channel_signature")
+    for module in (cf.functions, cf.function_keys):
+        assert not hasattr(module, "require_channel_signature")
 
 
 # --------------------------------------------------------------------------

@@ -24,7 +24,7 @@ import json
 
 from db import db_session
 from models import ChannelManagerLink, Order, User
-from foms.services.channel_quick_actions import process_foms_command
+from tests.support.channel_inbound_paths import patch_target, process_foms_command
 
 ORDER_CMD = "주문"      # 주문
 SCHEDULE_CMD = "일정"   # 일정
@@ -153,7 +153,7 @@ def test_db_fault_on_resolve_denies(app, monkeypatch):
     with app.app_context():
         order = _make_order()
         monkeypatch.setattr(
-            "foms.services.channel_identity.db_session", lambda: _RaisingSession()
+            *patch_target("identity_session"), lambda: _RaisingSession()
         )
         res = process_foms_command(f"{ORDER_CMD} {order.id}", manager_id="mgr-any")
         _assert_no_pii(res, order.id)
@@ -170,7 +170,7 @@ def test_db_fault_on_order_load_denies(app, monkeypatch):
         def _boom():
             raise RuntimeError("boom-load")
 
-        monkeypatch.setattr("foms.services.channel_quick_actions.get_db", _boom)
+        monkeypatch.setattr(*patch_target("command_session"), _boom)
         res = process_foms_command(f"{ORDER_CMD} {order.id}", manager_id="mgr-dbfault")
         _assert_no_pii(res, order.id)
         assert "boom-load" not in _dump(res)
@@ -183,7 +183,7 @@ def test_resolved_user_without_read_scope_denies(app, monkeypatch):
         user = _make_user()
         _link("mgr-noscope", user)
         monkeypatch.setattr(
-            "foms.services.channel_quick_actions.user_can_read_order",
+            *patch_target("user_can_read_order"),
             lambda u, o=None: False,
         )
         res = process_foms_command(f"{ORDER_CMD} {order.id}", manager_id="mgr-noscope")

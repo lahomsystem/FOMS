@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from foms.services.channel_security import _wam_serializer
+from tests.support.channel_inbound_paths import _wam_serializer
 
 
 def make_short_link_token(order_id: int, manager_id: str = "wam_viewer") -> str:

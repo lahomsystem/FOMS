@@ -11,10 +11,9 @@
 
 import logging
 
-import foms.services.channel_client as channel_client
-import foms.services.channel_inbound as channel_inbound
 from db import db_session
 from models import ChannelInboundEventLog
+from tests.support import channel_inbound_paths as channel_inbound
 
 
 class _FakeLog:
@@ -33,8 +32,8 @@ def _capture_sends(monkeypatch):
         sent.append({"group_id": group_id, "plain_text": plain_text, "bot_name": bot_name})
         return {"success": True, "message_id": "notice-1"}
 
-    monkeypatch.setattr(channel_client, "send_group_message", _fake_send)
-    monkeypatch.setattr(channel_client, "is_configured", lambda: True)
+    monkeypatch.setattr(*channel_inbound.patch_target("send_group_message"), _fake_send)
+    monkeypatch.setattr(*channel_inbound.patch_target("is_configured"), lambda: True)
     return sent
 
 
@@ -72,7 +71,7 @@ def test_missing_chat_id_sends_nothing(monkeypatch):
 
 def test_unconfigured_channel_skips_notice_without_raising(monkeypatch):
     sent = _capture_sends(monkeypatch)
-    monkeypatch.setattr(channel_client, "is_configured", lambda: False)
+    monkeypatch.setattr(*channel_inbound.patch_target("is_configured"), lambda: False)
 
     channel_inbound._notify_parse_failure(
         _FakeLog(chat_type="group", source_chat_id="209990"), ["phone"]

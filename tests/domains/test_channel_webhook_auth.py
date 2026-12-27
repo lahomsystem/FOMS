@@ -23,6 +23,7 @@ import hashlib
 import hmac
 import json
 import logging
+import sys
 import uuid
 from datetime import timedelta
 from pathlib import Path
@@ -40,7 +41,8 @@ from models import (
     ChannelWebhookReceipt,
     Order,
 )
-import foms.services.channel_security as cs
+from foms.core.clock import now_utc_naive
+from tests.support import channel_inbound_paths as cs
 from tests.support.subprocess_helpers import import_app_returncode as _import_app_returncode
 from tests.support.scratch_db_session import session_for
 
@@ -83,7 +85,7 @@ def _post(client, payload: dict, *, sign: bool = True, key: str = _TOKEN_KEY,
 def token_env(monkeypatch):
     """provider token key + envelope key 를 설정(module const 도 갱신)."""
     monkeypatch.setenv("CHANNEL_SIGNING_KEY", _TOKEN_KEY)
-    monkeypatch.setattr(cs, "CHANNEL_SIGNING_KEY", _TOKEN_KEY)
+    cs.set_signing_key(monkeypatch, "CHANNEL_SIGNING_KEY", _TOKEN_KEY)
     monkeypatch.setenv("CHANNEL_WEBHOOK_ENVELOPE_KEY", _ENVELOPE_KEY_HEX)
     monkeypatch.delenv("CHANNEL_INBOUND_ENABLED", raising=False)  # 기본 enabled(unset)
     yield
@@ -122,7 +124,7 @@ def test_disabled_returns_404_and_never_calls_provider(app, client, monkeypatch)
     monkeypatch.setenv("CHANNEL_INBOUND_ENABLED", "false")
     calls = []
     monkeypatch.setattr(
-        "foms.services.channel_inbound.receive_webhook",
+        *cs.patch_target("receive_webhook"),
         lambda *a, **k: calls.append((a, k)) or (200, {}),
     )
     resp = _post(client, _payload())
@@ -147,7 +149,7 @@ def test_wrong_key_token_is_401(app, client, token_env):
 
 def test_valid_token_accepts_2xx_creates_receipt_no_order(app, client, token_env, monkeypatch):
     monkeypatch.setattr(
-        "foms.services.channel_inbound.enqueue_channeltalk_inbound", lambda *a, **k: True
+        *cs.patch_target("enqueue"), lambda *a, **k: True
     )
     from db import db_session
 
@@ -220,7 +222,7 @@ def test_resend_within_window_dedups_masked_only(session, envelope_key):
 def test_resend_after_30d_window_is_fresh_acceptance(session, envelope_key):
     payload = _payload()
     raw = json.dumps(payload).encode("utf-8")
-    old = cs.now_utc_naive() - timedelta(days=31)
+    old = now_utc_naive() - timedelta(days=31)
     accept(session, payload, raw, dispatch=_ok_dispatch(), now=old)
     # 31일 뒤 재전송 → window 밖이라 새 acceptance.
     accept(session, payload, raw, dispatch=_ok_dispatch())
@@ -310,7 +312,7 @@ def test_validate_config_noop_when_unset_or_false(monkeypatch):
 
 def _railway_web(monkeypatch, *, web=True):
     monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
-    monkeypatch.setattr(cs.sys, "argv", ["/usr/local/bin/gunicorn" if web else "worker.py"])
+    monkeypatch.setattr(sys, "argv", ["/usr/local/bin/gunicorn" if web else "worker.py"])
     monkeypatch.delenv("CHANNEL_INBOUND_ENABLED", raising=False)
 
 
@@ -318,9 +320,9 @@ def test_default_on_railway_web_without_keys_logs_error(monkeypatch, caplog):
     """스위치를 비운(기본 켬) Railway 웹에서 열쇠가 빠지면 기동은 막지 않고 error 로 크게 알린다."""
     _railway_web(monkeypatch)
     for name in ("CHANNEL_SIGNING_KEY", "CHANNEL_SIGNING_KEY_HAUD", "CHANNEL_SIGNING_KEY_LAHOM"):
-        monkeypatch.setattr(cs, name, "")
+        cs.set_signing_key(monkeypatch, name, "")
     monkeypatch.delenv("CHANNEL_WEBHOOK_ENVELOPE_KEY", raising=False)
-    with caplog.at_level(logging.ERROR, logger=cs.logger.name):
+    with caplog.at_level(logging.ERROR, logger="foms.services.channel_security"):
         cs.validate_webhook_config()
     msgs = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
     assert any("CHANNEL_SIGNING_KEY" in m for m in msgs), msgs
@@ -329,9 +331,9 @@ def test_default_on_railway_web_without_keys_logs_error(monkeypatch, caplog):
 
 def test_default_on_railway_web_with_keys_is_quiet(monkeypatch, caplog):
     _railway_web(monkeypatch)
-    monkeypatch.setattr(cs, "CHANNEL_SIGNING_KEY", _TOKEN_KEY)
+    cs.set_signing_key(monkeypatch, "CHANNEL_SIGNING_KEY", _TOKEN_KEY)
     monkeypatch.setenv("CHANNEL_WEBHOOK_ENVELOPE_KEY", _ENVELOPE_KEY_HEX)
-    with caplog.at_level(logging.ERROR, logger=cs.logger.name):
+    with caplog.at_level(logging.ERROR, logger="foms.services.channel_security"):
         cs.validate_webhook_config()
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
@@ -346,9 +348,9 @@ def test_default_on_warning_skips_non_web_local_and_off(monkeypatch, caplog, web
     if flag is not None:
         monkeypatch.setenv("CHANNEL_INBOUND_ENABLED", flag)
     for name in ("CHANNEL_SIGNING_KEY", "CHANNEL_SIGNING_KEY_HAUD", "CHANNEL_SIGNING_KEY_LAHOM"):
-        monkeypatch.setattr(cs, name, "")
+        cs.set_signing_key(monkeypatch, name, "")
     monkeypatch.delenv("CHANNEL_WEBHOOK_ENVELOPE_KEY", raising=False)
-    with caplog.at_level(logging.ERROR, logger=cs.logger.name):
+    with caplog.at_level(logging.ERROR, logger="foms.services.channel_security"):
         cs.validate_webhook_config()
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
@@ -387,8 +389,8 @@ def test_app_starts_when_enabled_with_keys():
 
 # accept_webhook 이 Webhook 전용(Function 서명 재사용 금지)임을 고정.
 def test_webhook_owns_dedicated_acceptance_not_function_signature():
-    assert hasattr(cs, "accept_webhook")
-    assert not hasattr(cs, "verify_function_signature")
+    assert hasattr(cs.accept, "accept_webhook")
+    assert not hasattr(cs.accept, "verify_function_signature")
 
 
 def accept(session, payload, raw, **kw):

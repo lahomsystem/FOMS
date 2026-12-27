@@ -1,0 +1,16 @@
+# 채널톡 받기 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_channel_webhook_auth.py
+tests/domains/test_channel_webhooks.py
+tests/domains/test_channel_security.py
+tests/domains/test_channel_inbound_*.py
+tests/domains/test_channel_function_contract.py
+tests/domains/test_channel_quick_actions.py
+tests/domains/test_channel_auth.py
+tests/domains/test_channel_shortlink.py
+tests/domains/test_signing_runtime.py
+tests/domains/test_cs_wam_draft.py
+tests/domains/test_cs_wam_send.py
+tests/domains/test_haud_consult_alert.py
+tests/domains/test_share_consult_first.py
+tests/domains/test_write_guard.py
+tests/domains/test_response_headers.py

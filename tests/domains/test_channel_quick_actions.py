@@ -1,6 +1,7 @@
 from db import db_session
 from models import ChannelManagerLink, Order, User
-from foms.services.channel_quick_actions import (
+from tests.support.channel_inbound_paths import (
+    patch_target,
     parse_foms_command,
     process_foms_command,
 )
@@ -90,7 +91,7 @@ def test_process_foms_command_gates_on_canonical_identity_resolve(monkeypatch, a
     """
     with app.app_context():
         monkeypatch.setattr(
-            "foms.services.channel_quick_actions.get_user_by_manager_id",
+            *patch_target("get_user_by_manager_id"),
             lambda manager_id: None,
         )
 

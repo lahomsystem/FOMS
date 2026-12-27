@@ -13,9 +13,10 @@ from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from db import db_session
-from foms.services.channel_inbound import (
+from tests.support.channel_inbound_paths import (  # 옛 · 새 자리에서 고른다
     WORKER_PROCESSING_STALE_MINUTES,
     process_inbound_job,
+    patch_target,
     receive_webhook,
 )
 from models import ChannelInboundEventLog
@@ -51,7 +52,7 @@ def _status(log_id):
     return db_session.get(ChannelInboundEventLog, log_id).status
 
 
-@patch("foms.services.channel_inbound.enqueue_channeltalk_inbound")
+@patch.object(*patch_target("enqueue"))
 def test_stale_processing_is_requeued_on_redelivery(mock_enqueue, app):
     mock_enqueue.return_value = True
     with app.app_context():
@@ -64,7 +65,7 @@ def test_stale_processing_is_requeued_on_redelivery(mock_enqueue, app):
         assert _status(log_id) == "received"
 
 
-@patch("foms.services.channel_inbound.enqueue_channeltalk_inbound")
+@patch.object(*patch_target("enqueue"))
 def test_recent_processing_is_still_ignored(mock_enqueue, app):
     with app.app_context():
         log_id = _seed("fresh-1", status="worker_processing", received_ago=_UNDER, processed_ago=_UNDER)
@@ -76,7 +77,7 @@ def test_recent_processing_is_still_ignored(mock_enqueue, app):
         assert _status(log_id) == "worker_processing"
 
 
-@patch("foms.services.channel_inbound.enqueue_channeltalk_inbound")
+@patch.object(*patch_target("enqueue"))
 def test_old_row_without_processed_at_uses_received_at(mock_enqueue, app):
     """시작 시각이 없는 옛 행은 받은 시각으로 재서, 오래 묵었으면 되살린다."""
     mock_enqueue.return_value = True
@@ -89,7 +90,7 @@ def test_old_row_without_processed_at_uses_received_at(mock_enqueue, app):
         assert _status(log_id) == "received"
 
 
-@patch("foms.services.channel_inbound.enqueue_channeltalk_inbound")
+@patch.object(*patch_target("enqueue"))
 def test_queue_wait_does_not_count_as_stuck(mock_enqueue, app):
     """받은 지 오래여도 처리를 막 시작했으면(시작 시각이 최근) 되살리지 않는다."""
     with app.app_context():
@@ -102,7 +103,7 @@ def test_queue_wait_does_not_count_as_stuck(mock_enqueue, app):
         assert _status(log_id) == "worker_processing"
 
 
-@patch("foms.services.channel_inbound.enqueue_channeltalk_inbound")
+@patch.object(*patch_target("enqueue"))
 def test_other_terminal_statuses_stay_ignored_even_when_old(mock_enqueue, app):
     with app.app_context():
         ids = {
@@ -118,7 +119,7 @@ def test_other_terminal_statuses_stay_ignored_even_when_old(mock_enqueue, app):
         mock_enqueue.assert_not_called()
 
 
-@patch("foms.services.channel_inbound.enqueue_channeltalk_inbound")
+@patch.object(*patch_target("enqueue"))
 def test_stale_processing_with_queue_down_returns_503_and_keeps_retryable(mock_enqueue, app):
     """큐가 죽어 있으면 503 으로 돌려 채널톡이 다시 보내게 한다. 되살린 행은 다음 재수신 때 다시 시도된다."""
     mock_enqueue.return_value = False
@@ -134,7 +135,7 @@ def test_stale_processing_with_queue_down_returns_503_and_keeps_retryable(mock_e
         assert (code, body["status"]) == (200, "re_enqueued")
 
 
-@patch("foms.services.channel_inbound.enqueue_channeltalk_inbound")
+@patch.object(*patch_target("enqueue"))
 def test_process_inbound_job_stamps_start_time(mock_enqueue, app, monkeypatch):
     """처리를 시작할 때 시작 시각이 적힌다 — 끝나면 끝난 시각으로 덮인다."""
     monkeypatch.setenv("CHANNEL_INBOUND_CREATE_ENABLED", "false")
