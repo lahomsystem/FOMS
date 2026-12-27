@@ -1,0 +1,398 @@
+/* 종 모양과 옛 알림 줄, 사진 크게 보기, 도면 보기 창. 머리의 CSS 보다 뒤에 실려야 이긴다. */
+@keyframes bell-shake {
+    0% {
+        transform: rotate(0);
+    }
+
+    15% {
+        transform: rotate(15deg);
+    }
+
+    30% {
+        transform: rotate(-15deg);
+    }
+
+    45% {
+        transform: rotate(10deg);
+    }
+
+    60% {
+        transform: rotate(-10deg);
+    }
+
+    75% {
+        transform: rotate(5deg);
+    }
+
+    85% {
+        transform: rotate(-5deg);
+    }
+
+    100% {
+        transform: rotate(0);
+    }
+}
+
+/* 종은 안 읽은 알림이 있는 동안 계속 흔든다. 몇 번만 흔들면 눈에 띄지 않는다. */
+.bell-active {
+    animation: bell-shake 2.5s infinite;
+    color: #ffc107 !important; /* noqa: FOMS1 — 스크립트가 종 색을 style 로 적는다 */
+    text-shadow: 0 0 10px rgba(255, 193, 7, 0.4);
+}
+
+.notification-item {
+    transition: background-color 0.2s;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+}
+
+.notification-item:hover {
+    background-color: #f8f9fa;
+}
+
+.notification-item.unread {
+    background-color: #f0f7ff;
+    border-left-color: #0d6efd;
+}
+
+.notification-time {
+    font-size: 0.75rem;
+    color: #adb5bd;
+}
+
+/* 사진 크게 보기 */
+#global-image-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 10600;
+    /* 부트스트랩 창(1055)보다 위 */
+    display: none;
+}
+
+#global-image-viewer.d-flex {
+    display: flex !important; /* noqa: FOMS1 — 기기와 장 수에 따라 꼭 이겨야 한다 */
+}
+
+#global-viewer-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.22);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+
+#global-viewer-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    /* 손가락으로 옮기고 키우는 일은 이 창이 직접 한다. 브라우저의 확대와 스크롤이 끼어들지 않게 막는다. */
+    touch-action: none;
+}
+
+#global-viewer-image {
+    max-width: calc(95vw / var(--foms-ui-zoom, 1));
+    max-height: calc(90vh / var(--foms-ui-zoom, 1));
+    transform-origin: center center;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+    transition: transform 0.1s linear;
+}
+
+.global-viewer-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 56px;
+    height: 56px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    font-size: calc(24px * var(--foms-fs, 1));
+}
+
+#global-viewer-prev {
+    left: 24px;
+}
+
+#global-viewer-next {
+    right: 24px;
+}
+
+#global-image-viewer.nav-visible .global-viewer-nav {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#global-image-viewer.single-file .global-viewer-nav {
+    display: none !important; /* noqa: FOMS1 — 기기와 장 수에 따라 꼭 이겨야 한다 */
+}
+
+/* 첫 장과 마지막 장에서는 더 갈 수 없는 쪽 화살표를 흐리게 한다. */
+#global-image-viewer.nav-visible .global-viewer-nav.at-edge {
+    opacity: 0.25;
+    pointer-events: none;
+}
+
+/* 터치 기기에서는 누른 단추에 hover 모양이 남으므로 마우스가 있는 기기에만 건다. */
+@media (hover: hover) {
+    .global-viewer-nav:hover {
+        background: rgba(255, 255, 255, 0.25);
+        transform: translateY(-50%) scale(1.1);
+    }
+
+    #global-image-viewer:hover .global-viewer-nav {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    #global-image-viewer:hover .global-viewer-nav.at-edge {
+        opacity: 0.25;
+        pointer-events: none;
+    }
+}
+
+/* 여러 장일 때 몇 번째인지 보여 주는 표시 */
+#global-viewer-counter {
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: calc(13px * var(--foms-fs, 1));
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+#global-viewer-counter:empty,
+#global-image-viewer.single-file #global-viewer-counter {
+    display: none;
+}
+
+/* 휴대폰과 터치 태블릿은 밀어서 넘기지만 작은 화살표도 늘 보여 준다. 조건은 fomsIsMobileImageViewer 와 같아야 한다. */
+@media (max-width: 768px), (pointer: coarse) {
+    .global-viewer-nav {
+        opacity: 1;
+        pointer-events: auto;
+        width: 40px;
+        height: 40px;
+        font-size: calc(18px * var(--foms-fs, 1));
+        background: rgba(15, 23, 42, 0.35);
+    }
+
+    .global-viewer-nav.at-edge {
+        opacity: 0.25 !important; /* noqa: FOMS1 — 기기와 장 수에 따라 꼭 이겨야 한다 */
+        pointer-events: none !important; /* noqa: FOMS1 — 기기와 장 수에 따라 꼭 이겨야 한다 */
+    }
+
+    #global-viewer-prev {
+        left: 8px !important; /* noqa: FOMS1 — 스크립트가 단추 자리를 style 로 적는다 */
+        right: auto !important; /* noqa: FOMS1 — 스크립트가 단추 자리를 style 로 적는다 */
+    }
+
+    #global-viewer-next {
+        right: 8px !important; /* noqa: FOMS1 — 스크립트가 단추 자리를 style 로 적는다 */
+        left: auto !important; /* noqa: FOMS1 — 스크립트가 단추 자리를 style 로 적는다 */
+    }
+}
+
+#global-viewer-download {
+    position: absolute;
+    right: 84px;
+    top: 24px;
+    width: 48px;
+    height: 48px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.3);
+    color: #fff;
+    z-index: 3;
+    font-size: calc(20px * var(--foms-fs, 1));
+    display: none;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+@media (hover: hover) {
+    #global-viewer-download:hover {
+        background: rgba(255, 255, 255, 0.22);
+        color: #fff;
+    }
+}
+
+#global-viewer-close {
+    position: absolute;
+    right: 24px;
+    top: 24px;
+    width: 48px;
+    height: 48px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.3);
+    color: #fff;
+    z-index: 3;
+    font-size: calc(24px * var(--foms-fs, 1));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+@media (hover: hover) {
+    #global-viewer-close:hover {
+        background: rgba(255, 59, 48, 0.8);
+        transform: rotate(90deg);
+    }
+}
+
+#global-viewer-footer {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 24px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    border-radius: 999px;
+    padding: 10px 20px;
+    font-size: calc(14px * var(--foms-fs, 1));
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    z-index: 2;
+    max-width: calc(90vw / var(--foms-ui-zoom, 1));
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* CS 완료 확인 글이 들어올 때만 보인다. */
+#global-viewer-footer:empty {
+    display: none;
+}
+
+/* 휴대폰에서는 알림 목록을 화면 가득 펼친다. */
+@media (max-width: 768px) {
+    .global-notification-panel {
+        position: fixed !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        left: 0 !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        right: 0 !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        top: 52px !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        width: calc(100vw / var(--foms-ui-zoom, 1)) !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        max-width: calc(100vw / var(--foms-ui-zoom, 1)) !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 52px) !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 52px) !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        border-radius: 12px 12px 0 0 !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+        display: flex !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        flex-direction: column !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        overflow: hidden !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+    }
+
+    .global-notification-panel[style*="display: none"] {
+        display: none !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+    }
+
+    .global-notification-panel .p-3.border-bottom {
+        padding: 0.75rem 1rem !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        flex-shrink: 0;
+    }
+
+    .global-notification-panel #global-notification-list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .global-notification-panel .notification-item {
+        padding: 0.85rem 1rem !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        min-height: 52px;
+    }
+
+    .global-notification-panel .notification-item strong {
+        max-width: none !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        white-space: normal !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        overflow: visible !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+    }
+
+    .global-notification-panel .notification-time {
+        font-size: 0.75rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .global-notification-panel {
+        top: 48px !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 48px) !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+        max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 48px) !important; /* noqa: FOMS1 — 펼친 창에 적힌 style 을 이겨야 한다 */
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bell-active {
+        animation: none !important; /* noqa: FOMS1 — 움직임 줄이기 설정이 다른 규칙보다 먼저다 */
+    }
+
+    .notification-item,
+    #global-viewer-image,
+    .global-viewer-nav,
+    #global-viewer-close {
+        transition: none !important; /* noqa: FOMS1 — 움직임 줄이기 설정이 다른 규칙보다 먼저다 */
+    }
+}
+    </style>
+
+#global-viewer-download,
+#global-viewer-image,
+#global-viewer-video {
+    display: none;
+}
+
+#global-viewer-video {
+    max-width: 100%;
+    max-height: calc(100vh / var(--foms-ui-zoom, 1));
+}
+
+/* 도면 보기 창 */
+#blueprint-viewer-body {
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+}
+
+#blueprint-viewer-img {
+    max-width: 100%;
+    max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 200px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.1s;
+}
+
+#blueprint-download-btn {
+    display: none;
+}

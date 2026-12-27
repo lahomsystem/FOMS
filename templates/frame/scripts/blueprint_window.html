@@ -1,0 +1,25 @@
+{# 도면 보기 창. openBlueprintViewer 가 연다. #}
+<div class="modal fade" id="blueprintViewerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content bg-dark">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-white">
+                    <i class="fas fa-drafting-compass"></i> 도면 보기
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3" id="blueprint-viewer-body">
+                <img id="blueprint-viewer-img" src="" alt="도면">
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" id="blueprint-download-btn">
+                    <i class="fas fa-download"></i> 다운로드
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> 닫기
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

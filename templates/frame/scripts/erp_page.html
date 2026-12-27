@@ -1,0 +1,11 @@
+{# 탭을 새로 고치지 않고 갈아 끼우는 화면(/erp/)에서만 싣는다.
+   프리랜서는 미리 받아 둘 화면을 자기 메뉴로 좁히고, 생산팀과 관리자는 생산 첫 화면을 일하는 화면으로 본다. #}
+{% set _prefetch_allow = (freelancer_nav_items()|map(attribute='href')|join(' ')) if (current_user and is_sales_freelancer()) else '' %}
+<script src="{{ asset_url('js/foms/erp-mine-only.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/erp-quest-approve.js') }}" defer></script>
+<script src="{{ asset_url('js/runtime/erp-shell.js') }}"{% if _prefetch_allow %} data-foms-prefetch-allow="{{ _prefetch_allow }}"{% endif %}{% if current_user and production_work_user() %} data-foms-production-work="1"{% endif %} defer></script>
+{% include 'frame/scripts/dashboard_files.html' %}
+<script src="{{ asset_url('js/orders/erp-dashboard-entry.js') }}" defer></script>
+{# 주문 · 생산 · 시공 상세의 제품 목록을 함께 그린다. 탭을 바꿀 때마다 다시 읽지 않게 여기서 한 번만 싣는다. #}
+<script src="{{ asset_url('js/foms/order-items-md.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/draft_resume.js') }}" defer></script>

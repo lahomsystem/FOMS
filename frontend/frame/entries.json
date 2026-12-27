@@ -22,6 +22,7 @@
     "frame-day-strip.css": "styles/components/tablet-day-strip.css",
     "frame-heroes.css": "styles/components/heroes.css",
     "frame-header.css": "styles/header.css",
-    "frame-phone-first.css": "styles/phone-first.css"
+    "frame-phone-first.css": "styles/phone-first.css",
+    "frame-image-viewer.css": "styles/image-viewer.css"
   }
 }
