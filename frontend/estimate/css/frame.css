@@ -1,5 +1,5 @@
 /* 계산기와 제품 설정 화면의 바깥 틀. */
-body.wd-page {
+body {
   width: 100%;
   max-width: 100%;
   margin: 0;

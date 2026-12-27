@@ -7,7 +7,7 @@
 {% block styles %}{% endblock %}
 </head>
 
-<body class="wd-page{% if erp_mobile_v2_enabled and request.path.startswith('/erp') %} erp-mobile-v2-layout{% endif %}{% if embedded %} wdcalculator-embedded-layout{% endif %}">
+<body class="{% if erp_mobile_v2_enabled and request.path.startswith('/erp') %}erp-mobile-v2-layout{% endif %}{% if embedded %} wdcalculator-embedded-layout{% endif %}">
 {% if not embedded %}
 {% include 'partials/shared/layout_nav.html' %}
 {% endif %}
