@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import copy
+import re
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -20,7 +21,8 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_actions.lifecycle import propose
 from foms.services.jobs import queue
 from models import Base, Order, User
-from tests.areas.order_quest.conftest import _empty_tables, plain
+from tests.areas.order_quest.conftest import _empty_tables
+from tests.areas.order_quest.conftest import plain as without_dates
 from tests.support.graft_switches import switches  # noqa: F401
 from tests.support.session_login import login_user
 
@@ -34,6 +36,11 @@ WAYS: dict[str, Callable[[int], bool]] = {
     "새것 다음 옛것": lambda turn: turn % 2 == 0,
     "옛것 다음 새것": lambda turn: turn % 2 == 1,
 }
+
+
+def plain(value: Any) -> str:
+    """날짜와 임의 번호에 더해, 분이 바뀌는 순간 달라지는 '시:분' 칸도 가린 글자."""
+    return re.sub(r"'\d\d:\d\d'", "'<시:분>'", without_dates(value))
 
 
 def doc(**changed: Any) -> dict[str, Any]:
@@ -84,7 +91,7 @@ class Life:
 
     def rows(self) -> dict[str, list[str]]:
         db_session.remove()
-        same = {"request_hash": "<본문의 때로 바뀌는 값>", "received_time": "<시:분>"}
+        same = {"request_hash": "<본문의 때로 바뀌는 값>"}
         with engine.connect() as conn:
             found = {table.name: [plain({**row._mapping, **{k: v for k, v in same.items() if row._mapping.get(k)}}) for row in conn.execute(table.select())]
                      for table in Base.metadata.sorted_tables if table is not User.__table__}

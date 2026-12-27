@@ -17,6 +17,9 @@ LOOK = Look(page="/add?key=qa-empty", quiet=("notif", "/api/notices", "favicon",
                           unseen=("class", "style", "hidden", "onclick", "onchange", *HANDED_OVER), storage="foms:erp-add-autosave"))
 NEXT, PREV, RECOVER = "#foms-wizard-next", "#foms-wizard-prev", "#foms-wizard-recover-btn"
 DRAFT_URL, SAVE_URL = "**/api/erp/order-draft*", "**/api/orders/erp/draft/autosave"
+#: '자동저장됨' 글은 서서히 사라진다. 사라지는 도중에 재면 투명도가 볼 때마다 다르므로 단숨에 사라지게 한다.
+NO_FADE = """addEventListener('DOMContentLoaded', () => { const css = document.createElement('style');
+css.textContent = '#foms-wizard-autosave { transition: none !important; }'; document.head.append(css); });"""
 #: 저절로 저장하고 답을 받기까지 넉넉한 시간.
 LONG = 3500
 
@@ -24,6 +27,7 @@ LONG = 3500
 def start(tab: Tab, path: str, name: str = "처음") -> None:
     """무작위 번호를 늘 같게 한 뒤 연다. 초안 번호가 열 때마다 달라 견줄 수 없기 때문이다."""
     tab.page.add_init_script(STEADY_RANDOM)
+    tab.page.add_init_script(NO_FADE)
     tab.go(path, name)
 
 
@@ -152,5 +156,5 @@ def sending(tab: Tab) -> None:
 
 
 RUNS = [
-    *(Run("admin", "pc", do) for do in (old_form, sheet, come_back)), Run("sales", "pc", sheet), Run("admin", "tablet", sheet),
+    *(Run("admin", "pc", do) for do in (old_form, sheet, come_back)), Run("sales", "pc", sheet), Run("admin", "tablet", steps),
     *(Run("admin", "phone", do) for do in (steps, blanks, products, plans, sending))]
