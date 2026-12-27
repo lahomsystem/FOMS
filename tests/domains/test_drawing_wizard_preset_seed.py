@@ -4,10 +4,11 @@
 라벨만 있는 자리표는 클릭 한 번에 아랫줄 입력, 손대지 않은 자리표는 Delete·삭제 버튼으로 지운다.
 """
 from pathlib import Path
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = (ROOT / 'static/js/drawing/wizard.js').read_text(encoding='utf-8')
-CSS = (ROOT / 'static/css/contexts/drawing/wizard.css').read_text(encoding='utf-8')
+CSS = css_text("wizard.css")
 
 
 def test_default_presets_include_maida():

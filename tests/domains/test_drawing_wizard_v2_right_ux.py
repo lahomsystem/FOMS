@@ -23,12 +23,13 @@ from db import db_session
 from models import Order, User
 from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
 TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
 RIGHT = (ROOT / "templates/drawing/partials/wizard_v2_right.html").read_text(encoding="utf-8")
-CSS = (ROOT / "static/css/contexts/drawing/wizard-v2.css").read_text(encoding="utf-8")
+CSS = css_text("wizard-v2.css")
 
 # ---- 순수 계산(배치 계획) ----------------------------------------------------------------------------
 PLAN = r"""

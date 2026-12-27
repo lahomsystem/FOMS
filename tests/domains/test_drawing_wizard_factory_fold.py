@@ -17,11 +17,12 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_PATH = ROOT / "static/js/drawing/wizard-factory.js"
 JS = JS_PATH.read_text(encoding="utf-8")
-CSS = (ROOT / "static/css/contexts/drawing/sheet-factory.css").read_text(encoding="utf-8")
+CSS = css_text("sheet-factory.css")
 RUNNER = ROOT / "tests/domains/wizard_factory_fold_runner.js"
 NODE = shutil.which("node")
 

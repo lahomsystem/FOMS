@@ -14,10 +14,11 @@ import subprocess
 from pathlib import Path
 from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-CSS = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+CSS = css_text("wizard.css")
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 CHROME = ROOT / "static/js/drawing/wizard-chrome.js"
 CSS_CODE = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)   # 주석 뺀 CSS(옛 값을 주석에 적어 둔 것은 세지 않는다)

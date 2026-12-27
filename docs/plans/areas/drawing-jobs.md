@@ -106,6 +106,11 @@ save/ 씀. 다음 frame/ · crop
 - 끝 기준에 더해: v1 · v2 · AS 도면 · 재시공 · 읽기만 되는 사람 · 공장 켬과 끔의 HTML 을 옛 view 와 글자까지 견주는 시험 `tests/areas/drawing_wizard/test_same_w11_html.py`. 크로미움으로 새 마법사를 열어 콘솔 오류 0, 그리기 하나 · 글 하나 · 저장까지 옛것과 같은 요청을 보내는지 본다.
 - 스타일은 옛 화면이 싣던 자리에 싣는다: 옛것이 머리에서 싣던 것은 바로 열 때 머리 블록, 셸 조각이면 조각 맨 위. 옛것이 본문에서 싣던 것은 본문.
 
+## 일꾼 메모 w11b
+
+w11b: 표·분할·CSS 생성 끝(R19-w11.json, scratchpad/w11b_table.py). 다음: 설명글 다듬기(w11b_dump.py → edit), !important noqa, entries.json, same_css, clean_area, 빌드, 크로미움, 시험
+시험 연결 끝(281 passed 옛/새). 남은 일: 보고
+
 ## w11b: 마법사 CSS
 몫(옛 → 새): `static/css/contexts/drawing/{wizard(3,020줄),wizard-v2(870),wizard-as(143),sheet-factory(165)}.css` → `frontend/drawing_wizard/css/`. 옮기는 도구 `tools/qa/move_css.py` · 견주는 도구 `same_css.py`(쓰는 법 `docs/plans/areas/tool-templates.md` 와 도구 맨 위 글). 표 `tools/qa/moves/drawing/R19-w11.json`(w11a 도 함께 쓰는 표라 `css` 몫만 적는다), 까닭 `R19-w11.by_hand.json`. 끝난 본보기: 표 `R19-x2.json`, `frontend/drawing_base/css/workbench-fix.css`(@import 로 나눈 것).
 - 파일 하나 300줄 안쪽으로 뜻대로 나눠 `css/wizard.css` 가 @import 로 옛 차례 그대로 부른다. **규칙의 차례 · 선택자 · 선언을 바꾸지 않는다**(차례가 곧 우선순위다). 화면이 넓은 규칙과 좁은 규칙(@media)이 섞여 있으면 옛 자리에 그대로 둔다. 파일 이름은 하는 일로(`appbar.css` · `tabs.css` · `stage.css` …). `wizard-v2.css` · `wizard-as.css` · `sheet-factory.css` 도 각각 한 묶음(`drawing-wizard-v2.css` · `drawing-wizard-as.css` · `drawing-wizard-sheet-factory.css`)이고 기본은 `drawing-wizard.css` 다.

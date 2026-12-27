@@ -1,0 +1,154 @@
+{
+ "moves": {
+  "frontend/drawing_wizard/css/appbar.css": {
+   "about": "바탕 값과 앱바의 틀.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1-160"
+   ]
+  },
+  "frontend/drawing_wizard/css/buttons.css": {
+   "about": "도구 묶음과 단추.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:161-288"
+   ]
+  },
+  "frontend/drawing_wizard/css/menus.css": {
+   "about": "내려 펼치는 메뉴와 배율 단추.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:289-428"
+   ]
+  },
+  "frontend/drawing_wizard/css/narrow.css": {
+   "about": "좁은 화면의 앱바와 왼쪽 서랍.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:429-571"
+   ]
+  },
+  "frontend/drawing_wizard/css/tabs.css": {
+   "about": "알림 띠와 시트 탭 줄.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:572-713"
+   ]
+  },
+  "frontend/drawing_wizard/css/left-panel.css": {
+   "about": "몸통과 왼쪽 제품 · 실측 사진 칸.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:714-934"
+   ]
+  },
+  "frontend/drawing_wizard/css/saved.css": {
+   "about": "저장된 도면 미리보기와 크게 보기.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:935-1081"
+   ]
+  },
+  "frontend/drawing_wizard/css/canvas.css": {
+   "about": "그리는 자리와 종이 틀.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1082-1231"
+   ]
+  },
+  "frontend/drawing_wizard/css/sheet-paper.css": {
+   "about": "종이의 테두리와 아래 표.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1232-1476"
+   ]
+  },
+  "frontend/drawing_wizard/css/pen.css": {
+   "about": "글자 고치기 · 펜 · 지우개.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1477-1711"
+   ]
+  },
+  "frontend/drawing_wizard/css/object-tools.css": {
+   "about": "고른 것 곁에 뜨는 도구 막대.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1712-1844"
+   ]
+  },
+  "frontend/drawing_wizard/css/dialogs.css": {
+   "about": "묻는 창과 알림.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1845-2013"
+   ]
+  },
+  "frontend/drawing_wizard/css/export.css": {
+   "about": "표 손보기 · 내보내기 · 도움말.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2014-2219"
+   ]
+  },
+  "frontend/drawing_wizard/css/save-status.css": {
+   "about": "저장 상태 칩과 앱바의 자리 나누기.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2220-2453"
+   ]
+  },
+  "frontend/drawing_wizard/css/calc.css": {
+   "about": "오른쪽 자재표 계산 칸.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2454-2663"
+   ]
+  },
+  "frontend/drawing_wizard/css/calc-form.css": {
+   "about": "계산 칸의 모듈 폭 열과 규칙 창.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2664-2794"
+   ]
+  },
+  "frontend/drawing_wizard/css/parts.css": {
+   "about": "그림 종류 딱지와 검수 메모.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2795-2975"
+   ]
+  },
+  "frontend/drawing_wizard/css/save-send.css": {
+   "about": "저장하며 같이 할 일 고르기 창.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2976-3020"
+   ]
+  },
+  "frontend/drawing_wizard/css/v2-frame.css": {
+   "about": "새 화면의 앱바와 세 칸 틀.",
+   "from": [
+    "static/css/contexts/drawing/wizard-v2.css:1-120"
+   ]
+  },
+  "frontend/drawing_wizard/css/v2-left.css": {
+   "about": "새 화면의 왼쪽 칸.",
+   "from": [
+    "static/css/contexts/drawing/wizard-v2.css:121-404"
+   ]
+  },
+  "frontend/drawing_wizard/css/v2-paper.css": {
+   "about": "새 화면의 탭 줄과 종이.",
+   "from": [
+    "static/css/contexts/drawing/wizard-v2.css:405-687"
+   ]
+  },
+  "frontend/drawing_wizard/css/v2-right.css": {
+   "about": "새 화면의 오른쪽 '배치 확인' 칸.",
+   "from": [
+    "static/css/contexts/drawing/wizard-v2.css:688-870"
+   ]
+  },
+  "frontend/drawing_wizard/css/wizard-as.css": {
+   "about": "AS 도면 마법사의 덧칠.",
+   "from": [
+    "static/css/contexts/drawing/wizard-as.css"
+   ]
+  }
+ },
+ "loads": {
+  "old": [
+   "static/css/contexts/drawing/wizard.css",
+   "static/css/contexts/drawing/wizard-v2.css",
+   "static/css/contexts/drawing/wizard-as.css"
+  ],
+  "new": [
+   "frontend/drawing_wizard/css/wizard.css",
+   "frontend/drawing_wizard/css/wizard-v2.css",
+   "frontend/drawing_wizard/css/wizard-as.css"
+  ]
+ }
+}

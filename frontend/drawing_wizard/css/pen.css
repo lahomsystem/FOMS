@@ -1,0 +1,236 @@
+/* 글자 고치기 · 펜 · 지우개. */
+/* ============================================================================
+   자유 객체 레이어 (텍스트/이미지)
+   ============================================================================ */
+.dws-anno {
+  position: absolute;
+  inset: 0;
+  z-index: 10;                       /* Konva Stage 캔버스가 이벤트 수신 → 빈 영역은 JS passthrough */
+  touch-action: none;                /* 펜슬 필기 중 브라우저 스크롤/줌 개입 차단(팜 리젝션 정합) */
+}
+.dws-anno canvas { touch-action: none; }
+/* 그리기 모드 커서 */
+.dws-anno.dws-drawing { cursor: crosshair; }
+.dws-anno.dws-drawing canvas { cursor: crosshair; }
+/* 지우개 모드: 굵은 셀 포인터로 "문질러 지움" 표현(crosshair 대신 cell) */
+.dws-anno.dws-erasing,
+.dws-anno.dws-erasing canvas { cursor: cell; }
+/* Alt+드래그 복제(포토샵 방식): Alt 누른 채 객체 위 = 복사 커서 */
+.dws-anno.dws-alt-copy,
+.dws-anno.dws-alt-copy canvas { cursor: copy; }
+
+/* Konva 텍스트 인라인 편집 오버레이 — contenteditable div (위치/폰트/색은 JS 인라인 지정).
+   리치 편집: 글자 단위 span 색/굵기 유지. wrap 미지원(명시 개행만) → white-space: pre. */
+.dws-text-overlay {
+  position: fixed;
+  z-index: 90;
+  margin: 0;
+  border: 1px solid #1c62d6;
+  padding: 2px 3px;
+  background: #ffffff;
+  color: #111418;
+  outline: none;
+  overflow: visible;
+  box-sizing: border-box;
+  min-width: 40px;
+  min-height: 1.25em;
+  line-height: 1.25;
+  white-space: pre;
+  cursor: text;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+/* ============================================================================
+   미니 툴바 / 팝업 / 다이얼로그 / 토스트 / 모바일
+   ============================================================================ */
+/* ---- 고른 도구 안내(캔버스 위 가운데에 뜨는 어두운 알약 모양 띠) -------- */
+.dws-mode-hint {
+  position: fixed;
+  top: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 82;
+  padding: 7px 16px;
+  background: rgba(30, 30, 32, 0.85);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: #f5f5f7;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 980px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+.dws-mode-hint.dws-mode-hint-show { opacity: 1; }
+
+/* ---- 펜 팔레트(색·굵기, 펜 모드 시 노출, 힌트 아래 다크 캡슐) --------------
+   터치 타깃을 크게(44px) 잡아 태블릿에서 손가락으로도 조작 가능. */
+.dws-pen-palette {
+  position: fixed;
+  top: 150px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 83;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(30, 30, 32, 0.9);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 980px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.34);
+}
+.dws-pen-palette[hidden] { display: none; }
+.dws-pen-group { display: inline-flex; align-items: center; gap: 6px; }
+.dws-pen-sep { width: 1px; height: 26px; background: rgba(255, 255, 255, 0.18); }
+
+.dws-pen-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.dws-pen-red   { background: #e11d1d; }
+.dws-pen-blue  { background: #1c62d6; }
+.dws-pen-black { background: #000000; }
+.dws-pen-yellow { background: #ffd43b; }
+.dws-pen-white  { background: #ffffff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.dws-pen-swatch.dws-active {
+  box-shadow: 0 0 0 2px rgba(30, 30, 32, 0.9), 0 0 0 4px #ffffff;
+}
+
+.dws-pen-width {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.dws-pen-width.dws-active { background: #0071e3; border-color: #0071e3; }
+.dws-pen-dot { display: block; border-radius: 50%; background: #f5f5f7; }
+.dws-pen-dot-s { width: 4px; height: 4px; }
+.dws-pen-dot-m { width: 8px; height: 8px; }
+.dws-pen-dot-l { width: 13px; height: 13px; }
+.dws-pen-dot-xl { width: 17px; height: 17px; }
+
+/* 펜/형광펜 서브모드 토글(팔레트 좌측) */
+.dws-pen-mode {
+  height: 30px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: #f5f5f7;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+.dws-pen-mode.dws-active { background: #0071e3; border-color: #0071e3; color: #ffffff; }
+
+/* 형광펜 색 스와치 */
+.dws-pen-hl-yellow { background: #ffd400; }
+.dws-pen-hl-green  { background: #a3e635; }
+.dws-pen-hl-pink   { background: #f9a8d4; }
+
+/* penMode 에 따른 일반/형광 컨트롤 전환(JS 가 .dws-pen-hi 토글) */
+.dws-pen-palette .dws-hi-only { display: none; }
+.dws-pen-palette.dws-pen-hi .dws-pen-only { display: none; }
+.dws-pen-palette.dws-pen-hi .dws-hi-only { display: inline-flex; }
+
+/* ============================================================================
+   터치(coarse) 반응형 — 반드시 기본 .dws-pen-palette(top:150px, 위) '뒤'에 온다.
+   기본값보다 앞(≤900 미디어)에 두면 동일 특이도에서 소스 순서상 기본 top:150px 가
+   이겨, bottom 과 겹쳐 팔레트가 세로로 늘어나는 과제약 버그가 난다(구 ≤900 결함의
+   근본원인). 여기서 재정의해 폰·태블릿 모두 실제로 하단 고정되게 한다.
+   ---------------------------------------------------------------------------
+   [A] 펜 팔레트 하단 고정 — 폰(≤900, 포인터 무관) + 가로 태블릿(>900, coarse) 공통.
+       PC/데스크톱(fine)·좁은 fine 창은 아래 조건에 매칭 안 됨 → 기본 top:150 캡슐 유지.
+   ============================================================================ */
+@media (max-width: 900px), (min-width: 901px) and (pointer: coarse) {
+  .dws-pen-palette {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    max-width: calc(100vw - 16px);
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+  }
+}
+
+/* [B] 가로 태블릿(>900, coarse)만: 도구 세그 40px 터치 타깃 + 아이콘 중앙 정렬.
+   좌측 제품 패널은 데스크톱 도킹(기본)을 유지한다 — 여기서 드로어를 강제하지 않는다
+   (넓은 화면이라 도킹이 적합). 폰(≤900)은 위 3단계 블록에서 이미 40px 처리 → 중복 배제.
+   coarse 게이트로 fine-pointer 노트북(1024px 등)은 데스크톱 크기 그대로(무회귀). */
+@media (min-width: 901px) and (pointer: coarse) {
+  .dws-seg-btn {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+    padding: 6px;
+  }
+}
+
+.dws-minitoolbar {
+  position: fixed;
+  /* z-index 95: 텍스트 편집 오버레이(z90) 위 — 편집 중 프리셋 드롭다운이 오버레이에
+     가리지 않게 한다(미니바는 오버레이와 공간이 겹치지 않아 시각 충돌 없음). */
+  z-index: 95;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  /* 폭 상한 — 스크립트(frame/chrome.ts placeFloating)가 '보이는 캔버스' 폭으로 다시 건다. 모자라면 두 줄로
+     접힌다(눌린 막대에서 '비/율/고/정'처럼 한 글자씩 꺾이지 않게). */
+  max-width: calc(100vw - 16px);
+  background: rgba(30, 30, 32, 0.85);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4);
+  animation: dws-pop 140ms ease-out;
+}
+.dws-minitoolbar[hidden] { display: none; }
+.dws-mt-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.dws-mt-group[hidden] { display: none; }
+/* 편집 중 미니바: 삭제 버튼 숨김(입력 중 오삭제 방지 — 색/굵기/크기/정렬만 노출) */
+.dws-minitoolbar.dws-mt-editing #dws-mt-del-text { display: none; }
+/* 예외: 손대지 않은 프리셋 자리표 편집 중엔 삭제 노출(필요 없는 프리셋 바로 지우기) */
+.dws-minitoolbar.dws-mt-editing.dws-mt-placeholder #dws-mt-del-text { display: inline-flex; }
+
+/* 프리셋 삽입 드롭다운: 텍스트 편집 중(.dws-mt-editing)에만 노출 — 선택 모드에선 숨김.
+   메뉴는 아래로 열리며 어두운 미니바 위 라이트 팝오버(.dws-menu 재사용). */
+.dws-mt-preset { display: none; }
+.dws-minitoolbar.dws-mt-editing .dws-mt-preset { display: inline-flex; }
+.dws-mt-preset-menu { min-width: 120px; max-height: 260px; overflow-y: auto; }
+
+.dws-mt-select {
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 5px 6px;
+  cursor: pointer;
+}
+.dws-mt-select option { color: #1d1d1f; }

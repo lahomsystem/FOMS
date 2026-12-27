@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 from tests.support.node_bin import node_path as _node
 from tests.support.drawing_part_pairs import pairs as _pairs
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = {
@@ -393,7 +394,7 @@ def test_crowded_dialog_stacks_buttons_with_primary_first():
     assert [o[0] for o in order] == ["시트 3장으로 나누기", "그래도 이 시트에", "나중에 (겹친 채 두기)"]
     assert order[0][1] == "dws-btn dws-btn-primary" and order[0][2] is True
     assert json.loads(second) == {"picked": "keep"}                            # 단추 자리가 바뀌어도 고른 값은 그 단추 것
-    css = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+    css = css_text("wizard.css")
     rule = re.search(r"\.dws-arrange-dialog \.dws-dialog-actions \{([^}]*)\}", css).group(1)
     assert "flex-direction: column" in rule and "align-items: stretch" in rule
 

@@ -5,6 +5,7 @@ import json
 
 from tests.support.drawing_wizard_seed import make_wizard_erp_order as _erp_order
 from tests.support.drawing_wizard_seed import login_drawing_admin
+from tests.support.drawing_wizard_paths import css_text
 
 
 def _login_admin(client, username="wizard-page-admin"):
@@ -104,5 +105,5 @@ def test_wizard_alt_drag_duplicates_in_place():
     assert js.count("altDupArmed = false;") >= 3  # 선언 1 + 노드·transformer dragend 해제
     # Alt 누른 채 객체 위 = 복사 커서(앵커 제외), CSS 는 wizard.css 에만(인라인 금지).
     assert "function syncAltCopyCursor(altDown)" in js
-    css = Path("static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+    css = css_text("wizard.css")
     assert ".dws-anno.dws-alt-copy canvas { cursor: copy; }" in css

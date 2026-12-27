@@ -1,10 +1,11 @@
 """도면 마법사 — 단축키 도움말 · 줌(Ctrl+휠·단축키·400%) · 터치 영역 문자열 계약."""
 from pathlib import Path
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 HTML = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-CSS = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+CSS = css_text("wizard.css")
 
 
 def test_help_modal_markup_and_button():
@@ -101,7 +102,7 @@ def test_dialogs_and_help_overlay_are_not_nested():
 
 
 def test_appbar_title_space_rules_desktop_only():
-    css = Path("static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+    css = css_text("wizard.css")
     tpl = Path("templates/drawing/wizard.html").read_text(encoding="utf-8")
     assert '<span class="dws-appbar-title-prefix">도면 마법사 · </span>' in tpl
     # 줌 막대 숨김(데스크톱 폭만) — 1600 → 1920(2026-10-25 실화면 확인 V1: 상태 칩 자리를 늘 잡아 두는 몫)

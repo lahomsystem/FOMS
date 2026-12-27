@@ -1,0 +1,142 @@
+/* 알림 띠와 시트 탭 줄. */
+/* ---- 읽기 전용 배너 (애플풍 앰버) --------------------------------------- */
+.dws-readonly-banner {
+  flex: 0 0 auto;
+  background: #fff4dc;
+  color: #8a6d1a;
+  font-size: 13px;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(138, 109, 26, 0.18);
+}
+.dws-readonly-banner[hidden] { display: none; }
+
+/* 자동 저장 중단 경고 — 토스트와 달리 사라지지 않는다(사용자가 모른 채 그리는 것을 막는다). */
+.dws-autosave-banner {
+  padding: 8px 12px;
+  background: #fdecea;
+  border: 1px solid #f5c6cb;
+  border-radius: 6px;
+  color: #842029;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dws-autosave-banner[hidden] { display: none; }
+
+/* ---- 시트 탭 바 (pill 탭) ------------------------------------------------ */
+.dws-tabbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 14px;
+  background: #f5f5f7;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  overflow-x: auto;
+}
+
+.dws-tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: #6e6e73;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 60px 6px 14px;   /* 오른쪽 = ⧉·× 단추(각 24px) 자리 */
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out;
+}
+.dws-tab:hover { background: rgba(0, 0, 0, 0.04); }
+.dws-tab-active,
+.dws-tab-active:hover {
+  background: #ffffff;
+  color: #1d1d1f;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* 탭 ×·⧉ — 누르는 곳 24px. 글자색 #6e6e73(#86868b 는 대비가 3.6 이라 낮다). */
+.dws-tab-x {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 15px;
+  color: #6e6e73;
+}
+.dws-tab-x:hover { background: rgba(0, 0, 0, 0.08); color: #1d1d1f; }
+
+/* 시트 복제 버튼 — × 왼쪽. 탭이 좁으므로 hover(또는 활성 탭)일 때만 표시. */
+.dws-tab-dup {
+  position: absolute;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 13px;
+  color: #6e6e73;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out, background 120ms ease-out, color 120ms ease-out;
+}
+.dws-tab:hover .dws-tab-dup,
+.dws-tab-active .dws-tab-dup { opacity: 1; pointer-events: auto; }
+.dws-tab-dup:hover { background: rgba(0, 0, 0, 0.08); color: #1d1d1f; }
+
+.dws-tab-add {
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 13px;
+  border-radius: 980px;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-left: 4px;
+  transition: background 120ms ease-out;
+}
+.dws-tab-add:hover { background: #f5f5f7; }
+
+/* 탭 줄 묶음 — 왼쪽 탭(가로 스크롤) · 오른쪽 끝 자리([새 화면 V2 써 보기] · 새 화면의 저장 상태 칩) */
+.dws-tabrow {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: #f5f5f7;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+.dws-tabrow .dws-tabbar { flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+.dws-tabrow-side { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 8px; }
+.dws-tabrow-side:empty { display: none; }
+.dws-ui-switch-btn {
+  border: 1px solid #b9cff2;
+  background: #eef3fd;
+  color: #0b3a75;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 980px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dws-ui-switch-btn:hover { background: #e1ebfb; }
+.dws-ui-switch-btn:focus-visible { outline: 2px solid #0a59c9; outline-offset: 2px; }

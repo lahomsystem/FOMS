@@ -1,0 +1,180 @@
+/* 그림 종류 딱지와 검수 메모. */
+/* ---- 그림 종류 이름 딱지 · 앱바 상태 칩 (part/badges.ts)
+- 딱지 층은 줌 배율이 걸린 종이(.dws-stage) 안에 두고 딱지만 배율을 되돌린다: 100% 이상은 늘 12px,
+  100% 아래에서는 배율을 따라 80%(9.6px)까지 준다(12px 그대로면 1366 맞춤 74% 에서 딱지가 그림보다 커
+  보여 치수를 덮는다. part/badge-spot.ts badgeScale 과 같은 식). 누름은 통과(pointer-events: none).
+- .dws-ui 라 내보내기 · 저장 그림(.dws-exporting)에는 찍히지 않는다.
+- AI 짐작 = 점선 흰 바탕, 사람 확인 = 초록 '✓ 종류'(조금 비친다 — 밑의 선이 아주 안 보이지 않게),
+  미분류 = 주황 채움 (글자 대비 4.5 이상 — 초록은 흰 바탕 위에서 5.0).
+- 자리는 part/badge-spot.ts 가 고른다(그림 틀 위 바깥 · 틀에 걸침 · 안쪽 위아래 중 글자를 덜 가리는 곳).
+  좁으면 앞 글('AI 72% · ')을 빼고(-short), 마우스를 올린 그림 · 하나만 고른 그림 위에 걸치면
+  흐리게(-dim), 하나만 고른 그림의 제 딱지는 숨김(-sel). */
+.dws-pbadges {
+  position: absolute;
+  inset: 0;
+  z-index: 12;                       /* 주석 캔버스(10)·표 경계선 히트존(11) 위 */
+  pointer-events: none;
+  overflow: hidden;
+}
+.dws-pbadges.dws-pbadges-off { display: none; }   /* 앱바 딱지 단추로 모두 숨김 */
+.dws-pbadge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: scale(calc(clamp(0.8, var(--dws-zoom, 1), 1) / var(--dws-zoom, 1)));
+  transform-origin: 0 0;
+  padding: 1px 6px;
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  transition: opacity 0.12s ease;
+}
+.dws-pbadge-ai { background: #ffffff; color: #1d1d1f; border: 1.5px dashed #6e6e73; }
+.dws-pbadge-user { background: rgba(20, 108, 49, 0.88); color: #ffffff; border-color: transparent; }
+.dws-pbadge-unsure { background: #a54a00; color: #ffffff; border-color: #a54a00; }
+.dws-pbadge-short .dws-pbadge-pre { display: none; }   /* 그림 폭보다 길거나 가릴 때 — 종류 이름만 */
+.dws-pbadge-dim { opacity: 0.25; }                     /* 마우스를 올린 그림·하나만 고른 그림 위에 걸친 딱지 — 밑의 치수를 읽게 */
+.dws-pbadge-sel { visibility: hidden; }                /* 하나만 고른 그림 — 미니 막대가 같은 글, 회전 손잡이를 안 가리게 */
+
+/* 미니 막대 종류 칸 옆 짧은 글('AI 72%' · '확인' · '골라 주세요')과 [맞음](= Enter) 단추 */
+.dws-pbadge-hint { font-size: 12px; font-weight: 600; color: #f5f5f7; white-space: nowrap; padding: 0 2px; }
+.dws-pbadge-hint[data-kind="user"] { color: #7ee2a0; }
+.dws-pbadge-hint[data-kind="unsure"] { color: #ffb067; }
+.dws-pbadge-hint[hidden],
+.dws-pbadge-ok[hidden] { display: none; }
+.dws-mt-btn.dws-pbadge-ok { white-space: nowrap; border-color: rgba(52, 199, 89, 0.7); background: rgba(52, 199, 89, 0.2); }
+.dws-mt-btn.dws-pbadge-ok:hover { background: rgba(52, 199, 89, 0.34); }
+
+/* 앱바 칩 묶음(#dws-part-status, 저장 상태 칩 앞) — '그림 종류 알아보는 중 3/8' · '미분류 N장 ›' */
+.dws-part-status { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.dws-part-status[hidden] { display: none; }
+.dws-part-status-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 980px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.dws-part-status-chip[hidden] { display: none; }
+.dws-part-status-busy { background: #eef4ff; color: #0a59c9; }
+/* 모델이 이 브라우저에 있는지 답이 오기 전(0.1초쯤)은 글 없이 장수만 — 글이 바뀌며 깜빡이지 않게
+   (part/status.ts loading null) */
+.dws-part-status-busy-text[hidden] { display: none; }
+.dws-part-status-busy-text[hidden] + .dws-part-status-busy-count { margin-left: 0; }
+.dws-part-status-unsure {
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  border-color: rgba(165, 74, 0, 0.45);
+  background: #fff4e5;
+  color: #a54a00;
+  cursor: pointer;
+}
+.dws-part-status-unsure::before { content: ""; position: absolute; inset: -8px -2px; }   /* 펜슬·손가락 누름 자리 42px */
+.dws-part-status-unsure:hover { background: #ffe8cc; }
+.dws-part-status-unsure:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+/* 딱지 숨기기 단추(딱지 모양 26px — 숨긴 동안은 눌린 모양에 빗금). 딱지가 붙은 그림이 있을 때만 보인다. */
+.dws-part-status-eye {
+  position: relative;
+  justify-content: center;
+  width: 26px;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border-color: #d2d2d7;
+  background: #ffffff;
+  color: #424245;
+  cursor: pointer;
+}
+.dws-part-status-eye::before { content: ""; position: absolute; inset: -8px -4px; }   /* 펜슬·손가락 누름 자리 42px */
+.dws-part-status-eye:hover { background: #f5f5f7; color: #1d1d1f; }
+.dws-part-status-eye:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.dws-part-status-eye[aria-pressed="true"] { background: #e8e8ed; border-color: #86868b; color: #1d1d1f; }
+.dws-part-status-eye .dws-part-eye-slash { display: none; }
+.dws-part-status-eye[aria-pressed="true"] .dws-part-eye-slash { display: inline; }
+
+/* ---- AI 도면팀원 검수 메모 카드(review/card.ts) — 오른쪽 아래. 알림(가운데 아래 32px, z 130) 아래 층,
+   계산 칸(120)·도움말(125) 위. 좁은 화면에서는 가운데 아래 알림 줄과 겹치지 않게 위로 올린다. */
+.dws-review-card {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 128;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(60vh, 420px);
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  word-break: keep-all;             /* 낱말 가운데서 끊기지 않게 */
+  overflow-wrap: break-word;
+}
+.dws-review-card[hidden] { display: none; }
+.dws-review-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 10px 14px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.dws-review-avatar {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8f1fd;
+  color: #0059b3;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dws-review-title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dws-review-name { font-size: 14px; font-weight: 700; }
+.dws-review-sub { font-size: 12px; color: #6e6e73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dws-review-close {
+  position: relative;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.05);
+  color: #1d1d1f;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dws-review-close::before { content: ""; position: absolute; inset: -5px; }   /* 펜슬·손가락 누름 자리 42px */
+.dws-review-close:hover { background: rgba(0, 0, 0, 0.1); }
+.dws-review-close:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.dws-review-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; }
+.dws-review-sheet { padding: 8px 14px 2px; font-size: 12px; font-weight: 600; color: #6e6e73; }
+.dws-review-item { display: flex; align-items: flex-start; gap: 8px; padding: 9px 14px; font-size: 13px; line-height: 1.45; }
+.dws-review-item + .dws-review-item { border-top: 1px solid rgba(0, 0, 0, 0.05); }
+.dws-review-text { flex: 1 1 auto; min-width: 0; }
+.dws-review-acts { flex: 0 0 auto; display: inline-flex; gap: 6px; }
+.dws-review-acts .dws-btn { position: relative; padding: 6px 11px; font-size: 12px; }
+.dws-review-acts .dws-btn::before { content: ""; position: absolute; inset: -9px -3px; }   /* 누름 자리 42px */
+.dws-review-acts .dws-btn:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.dws-review-off { color: #6e6e73; }
+.dws-review-foot { margin: 0; padding: 8px 14px 12px; font-size: 12px; color: #86868b; border-top: 1px solid rgba(0, 0, 0, 0.06); }
+@media (max-width: 760px) {
+  .dws-review-card { bottom: 88px; }
+}

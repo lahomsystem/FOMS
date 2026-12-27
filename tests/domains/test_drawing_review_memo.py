@@ -20,6 +20,7 @@ from foms.api.drawing import wizard as wizard_api
 from models import User
 from tests.support.node_bin import node_path as _node
 from tests.support.drawing_memo_order import make_drawing_order_id as _order_id
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 MEMO = ROOT / "static/js/drawing/review-memo.js"
@@ -28,7 +29,6 @@ BOM = ROOT / "static/js/drawing/bom-calc.js"
 SAVE_STATUS = ROOT / "static/js/drawing/save-status.js"
 WIZ = ROOT / "static/js/drawing/wizard.js"
 TPL = ROOT / "templates/drawing/wizard.html"
-CSS = ROOT / "static/css/contexts/drawing/wizard.css"
 _SEQ = [0]
 
 
@@ -241,7 +241,7 @@ def test_template_loads_review_scripts_before_wizard_and_css():
     assert memo < card < tpl.index("js/drawing/wizard.js') }}")
     assert "css/contexts/drawing/wizard.css') }}" in tpl
     assert "js/drawing/save-status.js') }}" in tpl
-    css = CSS.read_text(encoding="utf-8")
+    css = css_text("wizard.css")
     block = css[css.index(".dws-review-card {"):]
     assert "position: fixed;" in block[:400] and "z-index: 128;" in block[:400]   # 알림(130) 아래 · 계산 칸(120) 위
     assert ".dws-review-card[hidden] { display: none; }" in css

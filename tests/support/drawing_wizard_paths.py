@@ -1,10 +1,11 @@
 """도면 마법사 구역 시험이 부르거나 바꿔 끼우는 이름마다 옛 자리와 새 자리를 적은 표."""
 from __future__ import annotations
 
+import re
 from types import ModuleType
 from typing import Any
 
-from tests.support.area_paths import AreaPaths
+from tests.support.area_paths import ROOT, AreaPaths
 
 _OLD = "foms.services.drawing_wizard"
 _NEW = "foms.areas.drawing_wizard"
@@ -63,7 +64,16 @@ _PATCHES = {
        for name in ("assets", "pending", "presets", "state")},
 }
 
-_TABLE = AreaPaths("drawing_wizard", _CODE, _PATCHES, {})
+_OLD_CSS = "static/css/contexts/drawing"
+_NEW_CSS = "frontend/drawing_wizard/css"
+_FILES = {
+    "wizard.css": (f"{_OLD_CSS}/wizard.css", f"{_NEW_CSS}/wizard.css"),
+    "wizard-v2.css": (f"{_OLD_CSS}/wizard-v2.css", f"{_NEW_CSS}/wizard-v2.css"),
+    # 상세 화면도 함께 쓰는 모양이라 새 자리는 바탕 구역에 있다.
+    "sheet-factory.css": (f"{_OLD_CSS}/sheet-factory.css", "frontend/drawing_base/css/sheet-factory.css"),
+}
+
+_TABLE = AreaPaths("drawing_wizard", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:
@@ -73,6 +83,17 @@ def __getattr__(name: str) -> Any:
 def patch_target(name: str) -> tuple[ModuleType, str]:
     """바꿔치기할 (모듈, 속성 이름)을 준다."""
     return _TABLE.patch_target(name)
+
+
+def css_text(name: str) -> str:
+    """CSS 파일의 글자를 준다. 새 파일이 ``@import`` 로 부르는 파일은 적힌 차례대로 펼친다."""
+    path = ROOT / _TABLE.get(name)
+    return re.sub(
+        r"^@import ['\"](.+?)['\"];\n",
+        lambda found: (path.parent / found.group(1)).read_text(encoding="utf-8"),
+        path.read_text(encoding="utf-8"),
+        flags=re.M,
+    )
 
 
 def patch_storage(patch: Any, get_storage: Any) -> None:

@@ -11,11 +11,12 @@ from tests.domains.test_drawing_wizard_api import (
     _login_participant_admin,
     _put_state,
 )
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 HTML = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-CSS = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+CSS = css_text("wizard.css")
 
 
 # ---- 프런트 문자열 계약 -----------------------------------------------------

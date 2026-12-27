@@ -16,12 +16,13 @@ from tests.domains.test_drawing_wizard_v2_layout import ARRANGE, INPUT
 from tests.domains.test_drawing_wizard_v2_layout import _run as _run_layout
 from tests.domains.test_drawing_wizard_v2_right_ux import UI
 from tests.domains.test_drawing_wizard_v2_right_ux import _run as _run_ui
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
 TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
 RIGHT_TPL = (ROOT / "templates/drawing/partials/wizard_v2_right.html").read_text(encoding="utf-8")
-CSS = (ROOT / "static/css/contexts/drawing/wizard-v2.css").read_text(encoding="utf-8")
+CSS = css_text("wizard-v2.css")
 
 
 def test_node_check_v2_size():

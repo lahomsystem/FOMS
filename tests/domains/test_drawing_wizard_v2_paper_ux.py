@@ -17,6 +17,7 @@ import re
 import subprocess
 from pathlib import Path
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
@@ -257,9 +258,9 @@ def test_screen_layer_hides_on_export_and_assets_are_loaded():
     form = (ROOT / "templates/drawing/partials/wizard_v2_form.html").read_text(encoding="utf-8")
     assert '<div class="dws-v2-badges dws-ui" id="dws-v2-badges"' in TPL          # 화면 층 = .dws-ui
     assert '<div class="dws-v2-slots" id="dws-v2-slots"' in form                   # PNG 층 = .dws-ui 아님
-    wizard_css = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+    wizard_css = css_text("wizard.css")
     assert ".dws-exporting .dws-ui { display: none !important; }" in wizard_css
-    css = (ROOT / "static/css/contexts/drawing/wizard-v2.css").read_text(encoding="utf-8")
+    css = css_text("wizard-v2.css")
     for rule in (".dws-v2-head-check {", ".dws-v2-warn {", ".dws-v2-warn-tag {"):
         assert rule in css, rule
     paper = (JS_DIR / "v2-paper.js").read_text(encoding="utf-8")

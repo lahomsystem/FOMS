@@ -1,0 +1,9 @@
+{
+ "same_css": "R19-w11.json: 옛 CSS 23개(3489줄) 가운데 같음 23. 다름/없어짐/차례만 다름 0 이라 R19-w11.by_hand.json 에 적을 규칙 없음",
+ "comments": "걸린 설명글 75곳을 다시 씀(날짜 · 작업 번호 · 사람 · 어려운 말). 규칙 · 선언은 그대로",
+ "important": {
+  "export.css .dws-exporting .dws-ui": "남김. .dws-calc-rules-dialog[open] 이 무게가 같고 뒤에 있어, 떼면 내보내는 동안 창이 안 숨는다",
+  "v2-frame.css #dws-btn-export · #dws-btn-preset, v2-right.css .dws-pbadges": "남김. 지금 이기는 다른 규칙은 없지만 옛 선언을 그대로 둠"
+ },
+ "sheet-factory": "사본을 만들지 않고 drawing-base-sheet-factory.css 를 함께 씀(상세 화면도 쓰는 모양)"
+}

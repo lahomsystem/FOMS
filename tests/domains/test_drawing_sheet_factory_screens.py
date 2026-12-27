@@ -36,11 +36,12 @@ from tests.support.drawing_wizard_paths import _save_send_config, patch_target
 from models import Order, ProductionPartMark, SecurityLog, User
 from tests.support.asset_urls import css_bundle
 from tests.support.production_part_claim_seed import fresh, login, make_order, make_user
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = {name: (ROOT / f"static/js/drawing/{name}").read_text(encoding="utf-8")
       for name in ("sheet-factory.js", "wizard-factory.js", "workbench-sheet-factory.js")}
-CSS = (ROOT / "static/css/contexts/drawing/sheet-factory.css").read_text(encoding="utf-8")
+CSS = css_text("sheet-factory.css")
 MACROS = (ROOT / "templates/drawing/partials/sheet_factory_macros.html").read_text(encoding="utf-8")
 
 

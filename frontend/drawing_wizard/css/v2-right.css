@@ -1,0 +1,184 @@
+/* 새 화면의 오른쪽 '배치 확인' 칸. */
+/* ---- 오른쪽 칸 '배치 확인' ----------------------------------------------------- */
+.dws-v2-right-title { margin: 0; font-size: 14px; font-weight: 800; }
+.dws-v2-summary { padding: 12px; border-radius: 12px; background: #f5f5f7; display: flex; flex-direction: column; gap: 6px; }
+.dws-v2-sum-top { display: flex; justify-content: space-between; gap: 8px; }
+.dws-v2-sum-label,
+.dws-v2-sum-name { font-size: 12px; color: #6e6e73; }
+.dws-v2-sum-name { font-size: 11px; text-align: right; }
+.dws-v2-sum-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.dws-v2-sum-big { font-size: 34px; font-weight: 800; line-height: 1; }
+.dws-v2-sum-state { font-size: 12px; font-weight: 700; color: #1a7f37; }
+.dws-v2-sum-warn { color: #9a5a00; }
+.dws-v2-sum-note { font-size: 10.5px; color: #6e6e73; }
+.dws-v2-split {
+  align-self: flex-start;
+  border: 0;
+  background: #0071e3;
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dws-v2-section { display: flex; flex-direction: column; gap: 6px; }
+.dws-v2-section-title { margin: 0; font-size: 12px; font-weight: 700; }
+.dws-v2-templates { display: flex; flex-direction: column; gap: 6px; }
+.dws-v2-tpl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid #e5e5ea;
+  border-radius: 10px;
+  background: #ffffff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dws-v2-tpl:disabled { cursor: default; opacity: 0.55; }
+.dws-v2-tpl.dws-v2-tpl-on { border: 2px solid #0071e3; padding: 5px 7px; }
+.dws-v2-mini { position: relative; width: 72px; height: 53px; flex: none; background: #ffffff; border: 1px solid #c7c7cc; }
+.dws-v2-mini-slot {
+  position: absolute;
+  box-sizing: border-box;
+  background: #e8f0fc;
+  border: 1px solid #9bbcf0;
+  color: #3a6fc4;
+  font-size: 7px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.dws-v2-mini-photo { background: #e9f7ee; border-color: #9fd6b0; color: #1a7f37; }
+.dws-v2-tpl-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dws-v2-tpl-name { font-size: 12px; font-weight: 700; color: #1d1d1f; }
+.dws-v2-tpl-meta { font-size: 11px; color: #6e6e73; }
+.dws-v2-tpl-state { font-size: 10px; font-weight: 700; color: #0062c4; }
+.dws-v2-tpl-back { margin-left: 2px; }   /* [추천 틀로 돌아가기] — 고른 틀이 추천과 다를 때만(v2/right.ts) */
+/* 주 그림 크기 막대 — 고르게 때 크기 100% ~ 칸이 허락하는 만큼(v2/size.ts) */
+.dws-v2-size { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid #e5e5ea; border-radius: 10px; background: #ffffff; }
+.dws-v2-size[hidden] { display: none; }
+.dws-v2-size-head { display: flex; align-items: center; gap: 8px; }
+.dws-v2-size-name { font-size: 12px; font-weight: 700; color: #1d1d1f; }
+.dws-v2-size-val { margin-left: auto; font-size: 12px; font-weight: 700; color: #0062c4; font-variant-numeric: tabular-nums; }
+.dws-v2-size-auto {
+  border: 1px solid #c7c7cc;
+  border-radius: 6px;
+  background: #f5f5f7;
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1d1d1f;
+  cursor: pointer;
+}
+.dws-v2-size-auto:disabled, .dws-v2-size-range:disabled { cursor: default; opacity: 0.55; }
+.dws-v2-size-range { width: 100%; margin: 2px 0; accent-color: #0071e3; cursor: pointer; }
+.dws-v2-size-ends { display: flex; justify-content: space-between; font-size: 10px; color: #6e6e73; }
+.dws-v2-size-note { margin: 0; font-size: 11px; color: #6e6e73; }
+/* 자세히 ▸ — '컴퓨터가 본 것' · 켜고 끄기를 접어 둔다(처음엔 접힘 · 이 브라우저에 기억, v2/right.ts) */
+.dws-v2-detail-toggle {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0062c4;
+  cursor: pointer;
+}
+.dws-v2-detail-toggle:hover { text-decoration: underline; }
+.dws-v2-detail-toggle:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; border-radius: 4px; }
+.dws-v2-detail { display: flex; flex-direction: column; gap: 14px; }
+.dws-v2-detail[hidden] { display: none; }
+.dws-v2-seen { display: flex; flex-direction: column; gap: 6px; }
+.dws-v2-seen-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dws-v2-seen-row:hover { background: #f5f5f7; }
+.dws-v2-seen-img { width: 34px; height: 28px; object-fit: contain; background: #f5f5f7; border-radius: 4px; flex: none; }
+.dws-v2-seen-text { display: flex; flex-direction: column; line-height: 15px; min-width: 0; }
+.dws-v2-seen-label { font-size: 11.5px; font-weight: 800; color: #1d1d1f; }
+.dws-v2-seen-why { font-size: 10.5px; color: #6e6e73; }
+.dws-v2-seen-empty { font-size: 11px; color: #6e6e73; }
+.dws-v2-toggles { gap: 1px; }
+.dws-v2-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: #1d1d1f;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.dws-v2-switch { position: relative; width: 32px; height: 19px; border-radius: 10px; background: #c7c7cc; flex: none; }
+.dws-v2-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: left 120ms ease-out;
+}
+.dws-v2-switch-on { background: #34c759; }
+.dws-v2-switch-on::after { left: 15px; }
+.dws-v2-toggle:focus-visible .dws-v2-switch { outline: 2px solid #0071e3; outline-offset: 2px; }
+.dws-v2-right-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid #e5e5ea;
+  background: #ffffff;
+}
+.dws-v2-relayout {
+  height: 38px;
+  border-radius: 9px;
+  border: 0;
+  background: #0071e3;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+}
+.dws-v2-relayout:hover { background: #0062c4; }
+.dws-v2-relayout:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.dws-v2-relayout:disabled { opacity: 0.5; cursor: default; background: #0071e3; }
+
+/* ---- 좁은 창: 오른쪽 칸을 접고(1280 밑) 왼쪽 칸을 좁힌다 ------------------------------ */
+@media (max-width: 1279px) {
+  .dws-v2-right { display: none; }
+}
+@media (max-width: 1100px) {
+  .dws-v2-left { flex-basis: 260px; width: 260px; }
+}
+
+/* 칸으로 정리한 시트(자동 배치 모드)는 그림 이름 딱지를 숨긴다 — 칸 머리와 겹치고, 같은 글이 왼쪽 칸
+   카드에 있다. 자유 배치 모드에서는 그대로 보인다(그림을 골라 숫자키로 고칠 때 쓴다). */
+.dws-v2.dws-v2-auto.dws-v2-laid .dws-pbadges { display: none !important; } /* noqa: FOMS1 — 지금은 이 규칙을 이기는 다른 규칙이 없지만, 옛 선언을 그대로 둔다 */

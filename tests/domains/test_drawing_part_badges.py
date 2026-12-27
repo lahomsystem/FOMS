@@ -15,6 +15,7 @@ from pathlib import Path
 from foms.api.drawing import wizard as wizard_api
 from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 BADGES_JS = ROOT / "static/js/drawing/part-badges.js"
@@ -23,7 +24,6 @@ SPOT_JS = ROOT / "static/js/drawing/part-badge-spot.js"
 PAIR_JS = ROOT / "static/js/drawing/part-pair.js"
 WIZARD_JS = ROOT / "static/js/drawing/wizard.js"
 TEMPLATE = ROOT / "templates/drawing/wizard.html"
-CSS = ROOT / "static/css/contexts/drawing/wizard.css"
 
 
 def test_part_badges_node_check_and_size():
@@ -268,7 +268,7 @@ def test_help_lists_part_number_keys_first_in_label_order():
 
 
 def test_part_badges_css_screen_only_and_click_through():
-    css = CSS.read_text(encoding="utf-8")
+    css = css_text("wizard.css")
     src = BADGES_JS.read_text(encoding="utf-8")
     assert "'dws-pbadges dws-ui'" in src                               # 내보내기·저장 그림에서 숨는 층
     assert ".dws-exporting .dws-ui { display: none !important; }" in css
@@ -357,7 +357,7 @@ def test_busy_chip_counts_short_text_and_min_show():
     assert res[6]["hidden"] is True
     assert res[7]["parts"] == [[text, "분류 중", False], [count, " 3/8", False]]
     assert res[7]["title"] == "그림 종류 알아보는 중 3/8"                 # 풍선 말은 전체 글
-    css = CSS.read_text(encoding="utf-8")
+    css = css_text("wizard.css")
     label = css.split(".dws-part-status-busy-text {", 1)[1].split("}", 1)[0]
     assert "min-width: 0" in label and "text-overflow: ellipsis" in label   # 줄어드는 쪽은 글 칸
     assert "flex: 0 0 auto" in css.split(".dws-part-status-busy-count {", 1)[1].split("}", 1)[0]   # 장수는 안 줄어든다

@@ -1,0 +1,150 @@
+/* 그리는 자리와 종이 틀. */
+/* ---- 캔버스(스크롤) ------------------------------------------------------ */
+.dws-canvas {
+  position: relative;                /* 빈 상태 오버레이(#dws-empty) 절대배치 기준 */
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  padding: 32px 24px;
+  background: #f5f5f7;
+  touch-action: none;                /* 손가락 팬/핀치는 JS로 구현(네이티브 스크롤·페이지 줌 가로채기 방지) */
+}
+
+/* Alt+드래그 캔버스 팬(hand tool) 커서 피드백 — 인라인 style 없이 클래스 토글로.
+   .dws-panning 을 뒤에 두어 팬 진행 중(grabbing)이 pan-ready(grab)보다 우선. */
+.dws-canvas.dws-pan-ready { cursor: grab; }
+.dws-canvas.dws-panning { cursor: grabbing; }
+
+/* 이미지 파일 드래그앤드롭 대상 하이라이트(HTML5 DnD; drop 지점에 이미지 배치).
+   inset box-shadow 는 스크롤 콘텐츠와 무관하게 뷰포트 테두리에 고정된다. */
+.dws-canvas.dws-dropzone-active {
+  box-shadow: inset 0 0 0 3px #2f6bff;
+  background: #eef3ff;
+}
+
+/* ---- 빈 상태 안내 오버레이(시트 0개) ------------------------------------
+   z-index 50: 스테이지(transform 스택 컨텍스트, z auto)·디바이더(z11)·주석(z10)
+   위를 확실히 덮는다. 시트 ≥1 이면 JS 가 [hidden] 으로 숨김. */
+.dws-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(245, 245, 247, 0.86);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.dws-empty[hidden] { display: none; }
+.dws-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 420px;
+  padding: 34px 40px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+  /* 한글은 띄어쓰기 자리에서만 줄을 바꾼다(제목·설명이 물려받는다). 낱말 가운데서 끊기지 않게 하고,
+     띄어쓰기 없이 아주 긴 글만 칸 끝에서 끊어 넘치지 않게 한다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.dws-empty-ico { color: #86868b; margin-bottom: 14px; }
+.dws-empty-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1d1d1f;
+  letter-spacing: -0.01em;
+}
+.dws-empty-sub {
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6e6e73;   /* #86868b(흰 바탕 대비 3.6) → 5.07, 기준 4.5 이상 */
+}
+
+.dws-stage-wrap {
+  position: relative;
+  width: 1478px;
+  height: 1040px;
+  margin: 0 auto;
+}
+
+/* 현재 시트의 전달본(전달 대기함에 넣은 그림) 지우기 — 그리는 자리 오른쪽 위의 작은 ×(종이 위에
+   겹친다). 빨간 동그라미는 저장 직후 오류처럼 보여 흰 바탕 · 회색 ×로 두고, 마우스를 올릴 때만
+   빨강으로 한다. 뜻은 풍선 말(title '이 시트의 전달본 지우기')과 누를 때 확인 창이 말한다. */
+.dws-del-saved {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 60;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  line-height: 28px;
+  text-align: center;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  border-radius: 50%;
+  font-size: 18px;
+  color: #6e6e73;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+}
+.dws-del-saved:hover { background: #fff3f2; color: #c0261b; border-color: rgba(192, 38, 27, 0.35); }
+.dws-del-saved:focus-visible { outline: 2px solid #0a59c9; outline-offset: 2px; }
+.dws-del-saved[hidden] { display: none; }
+
+/* 시트 이름 바꾸기 — 탭을 두 번 누르면 탭 자리에 뜨는 입력 칸(core/tabs.ts renameSheet). 고치는 동안 탭은 숨긴다. */
+button.dws-sheet-renaming { display: none; }
+.dws-sheet-rename {
+  flex: 0 0 auto;
+  height: 30px;
+  min-width: 120px;
+  max-width: 220px;
+  padding: 0 10px;
+  border: 1px solid #0a59c9;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 0 0 3px rgba(10, 89, 201, 0.15);
+  outline: none;
+}
+
+/* 스테이지: 논리 1478x1040 고정, 줌은 CSS 변수 scale */
+.dws-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1478px;
+  height: 1040px;
+  background: #ffffff;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+  transform: scale(var(--dws-zoom, 1));
+  transform-origin: top left;
+  overflow: hidden;
+}
+
+/* ============================================================================
+   양식 층 (종이 위 절대 좌표)
+   ============================================================================ */
+.dws-form {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;             /* 빈 영역 클릭은 스테이지로 전달 */
+  font-family: "Malgun Gothic", "맑은 고딕", "Dotum", "돋움", sans-serif;
+  color: #111418;
+}
+/* 편집 가능한 요소만 포인터 이벤트 회복 */
+.dws-form [data-dws-form-key],
+.dws-form .dws-c-cd-logo { pointer-events: auto; }

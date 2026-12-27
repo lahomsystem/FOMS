@@ -15,12 +15,13 @@ import subprocess
 from pathlib import Path
 from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
 JS_DIR = ROOT / "static/js/drawing"
 LEFT_TPL = (ROOT / "templates/drawing/partials/wizard_v2_left.html").read_text(encoding="utf-8")
-CSS = (ROOT / "static/css/contexts/drawing/wizard-v2.css").read_text(encoding="utf-8")
+CSS = css_text("wizard-v2.css")
 ENGINE = (JS_DIR / "wizard.js").read_text(encoding="utf-8")
 LABELS = ["정면·내부", "정면·도어", "입체·내부", "입체·도어", "평면·상판", "서랍 단면", "부품 상세", "사진", "그림 아님", "탑뷰", "사이드뷰"]   # 탑뷰 · 사이드뷰 2026-10-28
 
@@ -124,7 +125,7 @@ def test_check_box_relabels_moves_focus_points_on_paper_and_takes_the_chip():
     assert "focusRow(w, null, true);" in render
     assert "'dws-v2-point dws-ui'" in chk and "document.getElementById('dws-stage')" in chk   # 종이 위 짚기는 화면에만
     assert re.search(r"\.dws-v2-point \{[^}]*pointer-events: none;", CSS)
-    wiz_css = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-8")
+    wiz_css = css_text("wizard.css")
     assert ".dws-exporting .dws-ui { display: none !important; }" in wiz_css                 # PNG · 저장 그림에서 숨는 규칙
     assert "document.addEventListener('click', onChip, true);" in chk                        # 앱바 칩은 캡처 단계에서 받는다
     chip = chk[chk.index("  function onChip("):chk.index("  function init(")]
