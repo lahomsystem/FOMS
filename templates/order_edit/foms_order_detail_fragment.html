@@ -1,8 +1,6 @@
 {# 태블릿에서 주문 목록 옆 칸에 띄우는 주문서. 머리글이 없어 모양 파일을 함께 싣는다. #}
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-wdc-split.css') }}">
 {% if flag_inline %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-inline-edit.css') }}">
 {% endif %}
 <div class="foms-order-detail-fragment" data-foms-order-fragment="{{ order.id }}">
   {% set order_sheet_in_pane = true %}{% include 'order_edit/edit_order_body.html' %}

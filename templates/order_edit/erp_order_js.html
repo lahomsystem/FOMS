@@ -3,12 +3,8 @@
 {% include "cs/partials/as_push_confirm_modal.html" %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-attachment-order.css') }}">
 <script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-autosave.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-items-master-detail.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-channel-push.css') }}">
 {# 알림톡을 보낸 흔적의 모양. 태블릿 실측 화면도 같은 파일을 쓴다. #}
 <link rel="stylesheet" href="{{ asset_url('css/orders/erp-alimtalk-trace.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-send-trace.css') }}">
 <script src="{{ asset_url('js/orders/erp-alimtalk-send.js') }}" defer></script>
 <link rel="stylesheet" href="{{ asset_url('css/orders/erp-share.css') }}">
 <script src="{{ asset_url('js/orders/erp-share.js') }}" defer></script>
@@ -17,10 +13,6 @@
 <script src="{{ asset_url('js/foms/drawing-remove-one.js') }}" defer></script>
 <script src="{{ asset_url('js/cs/as-attachment-order.js') }}" defer></script>
 <script src="{{ asset_url('js/cs/as-push-confirm.js') }}" defer></script>
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-cycle-badge.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-discount-items.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-name-chips.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-date-multi.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-images.css') }}">
 {# AS 를 접수하기 전에 시공 완료로 처리할지 묻는 창. #}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-finish-ask.css') }}">
@@ -46,7 +38,6 @@
 {% if flag_spec_picker %}
 <link rel="stylesheet" href="{{ asset_url('css/wdcalculator/category-picker.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/wdcalculator/multi-add-picker.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-spec-calc.css') }}">
 {% endif %}
 {% if flag_inline %}
 {% if flag_offline_sw %}

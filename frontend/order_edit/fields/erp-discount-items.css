@@ -1,7 +1,7 @@
 /*
- * ERP 주문 편집 금액 블록 — 할인 항목 줄(erp-discount-items.js) + 자유입력 칸 폭.
+ * ERP 주문서 금액 칸 — 할인 항목 줄(discounts.ts)과 자유입력 칸 너비.
  *
- * 설계: 다른 금액 줄(예약금·잔금)과 같은 높이·같은 금액 칸을 쓴다. 상자·배경 없음.
+ * 다른 금액 줄(예약금·잔금)과 같은 높이·같은 금액 칸을 쓴다. 상자·배경 없음.
  *   머리 줄  : [할인] (합계, 2줄 이상일 때만) [+ 추가]   ← 다른 줄처럼 오른쪽 정렬
  *   항목 줄  : [×] [이름 ─────────] [금액 칩]        ← 금액 칩이 다른 줄 금액과 같은 세로선
  * 줄이 없으면 머리 줄 한 줄만 남는다 — 예약금 줄과 같은 높이.
@@ -80,9 +80,9 @@
   background: var(--erp-surface, #ffffff);
 }
 
-/* 전역 .erp-amount-value 가 width: 9rem !important — 줄 칸 너비에 맞춘다. */
+/* 전역 .erp-amount-value 가 너비를 9rem 으로 못 박으므로 여기서 줄 칸 너비에 맞춘다. */
 .erp-discount-row .erp-discount-row__amount {
-  width: 100% !important;
+  width: 100% !important; /* noqa: FOMS1 — 전역 .erp-amount-value 의 !important 너비를 이긴다 */
   min-width: 0;
   text-align: right;
 }
@@ -136,9 +136,9 @@
 
 .erp-discount-box--mobile .erp-discount-row__label,
 .erp-discount-box--mobile .erp-discount-row .erp-discount-row__amount {
-  height: 2.5rem !important;
-  line-height: 2.5rem !important;
-  font-size: calc(16px * var(--foms-fs, 1)) !important; /* 아이폰 확대 방지 */
+  height: 2.5rem !important; /* noqa: FOMS1 — 전역 .erp-amount-value 의 !important 높이를 이긴다 */
+  line-height: 2.5rem !important; /* noqa: FOMS1 — 전역 .erp-amount-value 의 !important 줄 높이를 이긴다 */
+  font-size: calc(16px * var(--foms-fs, 1)) !important; /* noqa: FOMS1 — 전역 .erp-amount-value 의 !important 글자 크기를 이긴다. 16px 은 아이폰 확대를 막는다 */
 }
 
 .erp-discount-box--mobile .erp-discount-row__remove {
@@ -150,14 +150,14 @@
 /* ── 자유입력: 항목명 칸이 좁아 글자가 안 보이던 것 ─────────── */
 /* PC: 항목명 6rem → 줄 폭을 넓히고 항목명이 남는 폭을 다 쓴다. */
 #erp-free-input-section:not(.erp-mobile-amount-row--free-input) {
-  max-width: 20rem !important;
+  max-width: 20rem !important; /* noqa: FOMS1 — 칸에 적힌 style= 의 max-width 를 이긴다 */
 }
 
 #erp-free-input-section:not(.erp-mobile-amount-row--free-input) .erp-amount-value--free-input-text {
   flex: 1 1 auto;
-  width: auto !important;
+  width: auto !important; /* noqa: FOMS1 — 전역 .erp-amount-value 의 !important 너비를 이긴다 */
   min-width: 0;
-  text-align: left !important;
+  text-align: left !important; /* noqa: FOMS1 — 칸에 붙은 Bootstrap .text-end 를 이긴다 */
 }
 
 /* 모바일: "자유입력" 이름을 위 줄로 올리고, 아래 줄 전체를 [항목명 넓게][금액] 로 쓴다. */

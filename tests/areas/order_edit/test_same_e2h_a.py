@@ -18,7 +18,8 @@ NEW = "order_edit/edit_order.html"
 MOVED = re.compile(r"<script>\s*var USE_DIRECT_UPLOAD.*?</script>\n\n<script>\n    // ERP 대시보드/알림/통합검색: \?open=erp-order.*?</script>", re.S)
 LEFT = re.compile(r'(?:\{#[^\n]*#\}\n)?<div id="edit-order-page"[^\n]*</div>')
 #: 새 묶음(dist/order-edit.css)이 이미 담고 있어 뺀 스타일.
-BUNDLED = "<link rel=\"stylesheet\" href=\"{{ asset_url('css/orders/erp-edit-embedded.css') }}\">\n"
+SHEETS = ("wdc-split", "edit-embedded", "construction-only", "inline-edit")
+BUNDLED = re.compile(rf"<link rel=\"stylesheet\" href=\"\{{\{{ asset_url\('css/\w+/(?:erp|foms)-(?:{'|'.join(SHEETS)})\.css'\) \}}\}}\">\n")
 #: 우리말로 다시 적은 설명.
 SHELL_NOTE = (
     re.compile(r"\{# Mobile v2 cohort:.*?#\}", re.S),
@@ -42,8 +43,9 @@ def _scripts(name: str, time: str | None) -> str:
 def test_only_the_scripts_left_the_template() -> None:
     old, taken = MOVED.subn("<자리>", _source(OLD))
     new, put = LEFT.subn("<자리>", _source(NEW))
-    assert (taken, put, old.count(BUNDLED), new.count(BUNDLED)) == (1, 1, 1, 0)
-    old, old_note = SHELL_NOTE[0].subn("<설명>", old.replace(BUNDLED, ""))
+    old, dropped = BUNDLED.subn("", old)
+    assert (taken, put, dropped, len(BUNDLED.findall(new))) == (1, 1, len(SHEETS), 0)
+    old, old_note = SHELL_NOTE[0].subn("<설명>", old)
     new, new_note = SHELL_NOTE[1].subn("<설명>", new)
     assert (old_note, new_note) == (1, 1)
     assert new.replace("order_edit/", "orders/partials/") == old
@@ -52,7 +54,7 @@ def test_only_the_scripts_left_the_template() -> None:
 def test_dropped_style_comes_with_the_body() -> None:
     assert "dist/order-edit.css" in _source("order_edit/edit_order_body.html")
     main = (TEMPLATES.parent / "frontend/order_edit/main.css").read_text(encoding="utf-8")
-    assert "@import './page/erp-edit-embedded.css';" in main
+    assert all(f"-{sheet}.css';" in main for sheet in SHEETS)
 
 
 def test_template_keeps_no_script_or_inline_style() -> None:

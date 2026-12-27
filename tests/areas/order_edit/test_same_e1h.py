@@ -177,7 +177,11 @@ def test_scripts_keep_their_order(app: Any, order: int, boss: int, names: tuple[
 @pytest.mark.parametrize("on", [True, False])
 def test_styles_are_still_loaded(app: Any, order: int, boss: int, on: bool) -> None:
     old, new = (_read(_draw(app, name, order, boss, **dict.fromkeys(FLAGS, on))) for name in TAIL)
-    assert [name for name in new.files if name.endswith(".css")] == [name for name in old.files if name.endswith(".css")]
+    in_bundle = set(re.findall(r"([\w-]+\.css)'", (ROOT / "frontend/order_edit/main.css").read_text(encoding="utf-8")))
+    styles = [name for name in old.files if name.endswith(".css")]
+    left = [name for name in styles if name.rsplit("/", 1)[-1] not in in_bundle]
+    assert 0 < len(left) < len(styles)
+    assert [name for name in new.files if name.endswith(".css")] == left
 
 
 def _config(html: str) -> dict[str, str]:

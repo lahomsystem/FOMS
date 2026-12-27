@@ -1,11 +1,8 @@
 {% extends "orders/layout.html" %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-wdc-split.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-construction-only.css') }}">
 {% if flag_inline %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-inline-edit.css') }}">
 {% endif %}
 {% endblock %}
 {% block content %}

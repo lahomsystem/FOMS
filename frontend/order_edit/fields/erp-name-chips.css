@@ -1,10 +1,10 @@
 /*
- * 이름 뱃지 입력 칸(erp-name-chips.js) — 담당자·시공 담당자 여러 명.
+ * 이름 뱃지 입력 칸(name-chips.ts) — 담당자·시공 담당자 여러 명.
  * 상자는 원래 칸의 클래스(form-control-sm / foms-input)를 물려받아 같은 높이·테두리로 보인다.
  * 숨은 값 보관 칸(.foms-name-chips__source)은 화면에서 빠진다.
  */
 .foms-name-chips__source {
-  display: none !important;
+  display: none;
 }
 
 .foms-name-chips {

@@ -247,7 +247,7 @@ def test_mobile_detail_row_shows_in_production_label(app):
         captured: list[dict] = []
 
         def _capture(sender, template, context, **extra):
-            if template.name == "orders/mobile_order_detail.html":
+            if template.name in ("orders/mobile_order_detail.html", "order_detail/mobile_order_detail.html"):
                 captured.append(context["order"])
 
         template_rendered.connect(_capture, app)
