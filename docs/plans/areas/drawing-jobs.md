@@ -164,9 +164,7 @@ save/ 씀. 다음 frame/ · crop
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/save/{send,status}.ts`, `frame/{alert-bridge,appbar,as,chrome,factory,toast,ui-switch}.ts`, `image/crop.ts`. 저장 줄 세우기 · 다시 보내기 · 떠날 때 묻기 · 띠의 차례와 시간은 가짜 시계로 옛것과 견준다. 저장 요청 본문은 키 차례까지 같아야 한다.
 - (w5g 가 넘김) `save/send.ts` 가 읽히자마자 `#dws-root` · `#dws-savesend` 를 찾는다. `core/save.ts` 가 이 파일을 import 하므로 시작 함수로 미룬다(옛것과 듣기 차례가 같게). 다른 파일도 읽히자마자 도는 줄은 `init…()` 으로 내놓는다.
 
-## 일꾼 메모 w11a
-
-시작: 글 다 읽음(common, w11a, r3-tpl, 옛 wizard.html). 다음: 표 쓰고 move_template → 다듬기 → page.py → 시험 → 크로미움
+#시작: 글 다 읽음(common, w11a, r3-tpl, 옛 wizard.html). 다음: 표 쓰고 move_template → 다듬기 → page.py → 시험 → 크로미움
 표에 템플릿 줄 넣고 새 템플릿 19개 만듦. 다음: 다듬기(주석 → Jinja, 스크립트), page.py
 템플릿 주석 다듬음, page.py 바꿈. 다음: main.ts connect 를 DOMContentLoaded 뒤로(옛 차례와 같게), 시험(moved_html, test_same_w11_html, tests/domains 32파일 paths)
 main.ts 고침+vitest 시험. 다음: tests/support/drawing_wizard_paths.py 에 page_text/asset 도우미 → tests/domains 갈아 끼우기
