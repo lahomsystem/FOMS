@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime
-from typing import Any
+
+from sqlalchemy.orm import Session, scoped_session
 
 from foms.areas.channel_inbound.service.order_text import parse_order_text
-from foms.areas.channel_inbound.service.receive import _is_user_chat_message
+from foms.areas.channel_inbound.service.receive import is_user_chat_message
 from foms.core.channeltalk import is_configured, send_group_message
 from foms.core.db import db_session
+from foms.core.settings import env_text
 from foms.persistence.main.models import ChannelInboundEventLog
 from foms.services.notifications.haud_consult_alert import alert_after_user_chat
 from foms.services.share_consult import handle_user_chat_message
@@ -18,23 +19,10 @@ from foms.services.share_consult import handle_user_chat_message
 logger = logging.getLogger("foms.services.channel_inbound")
 
 
-def _notify_parse_failure(log: Any, missing: list) -> None:
-    """
-    Surface an inbound parse failure to the sender and to the operator log.
+def _notify_parse_failure(log: ChannelInboundEventLog, missing: list[str]) -> None:
+    """글에서 주문을 읽어 내지 못했다고 기록하고, 직원방이면 그 방에도 알려 준다.
 
-    지금까지 파싱 실패는 ``parse_failed`` 행 하나만 남기고 끝났다 — 보낸 사람은 접수된 줄
-    알고, 운영자에게는 볼 표면이 없었다(CH-LATENT-02). 최소한 로그에는 남기고, 그룹 채팅이면
-    같은 방으로 실패 사유를 회신한다.
-
-    **그룹 채팅에만 회신한다.** 고객 1:1 대화(userChat)에 자동 실패 안내가 나가면 안 되고,
-    ``channel_client`` 도 그룹 메시지 전송만 지원한다.
-
-    안내 전송 실패가 수신 처리를 깨뜨려선 안 되므로 ``send_group_message`` 의 fail-open
-    (내부 로깅 후 ``success=False`` 반환)을 그대로 쓴다.
-
-    Args:
-        log: ``ChannelInboundEventLog`` 행. ``chat_type``·``source_chat_id`` 를 읽는다.
-        missing: 빠진 필수 항목 이름 목록.
+    손님과 하는 상담에는 답하지 않는다. 보내지 못해도 접수 처리는 그대로 끝난다.
     """
     chat_type = str(getattr(log, "chat_type", "") or "").strip().lower()
     chat_id = str(getattr(log, "source_chat_id", "") or "").strip()
@@ -65,10 +53,8 @@ def _notify_parse_failure(log: Any, missing: list) -> None:
     )
 
 
-def process_inbound_job(log_id: int):
-    """
-    Worker에서 실행되는 실제 처리 로직 (CT-E-03)
-    """
+def process_inbound_job(log_id: int) -> None:
+    """접수 한 건을 처리하고 끝난 상태를 적는다. 이미 처리했거나 처리하는 중이면 아무것도 하지 않는다."""
     db = db_session
     log = db.get(ChannelInboundEventLog, log_id)
     if not log:
@@ -79,73 +65,59 @@ def process_inbound_job(log_id: int):
         logger.warning(f"[Inbound] Log {log_id} is already in terminal state: {log.status}")
         return
 
-    log.status = "worker_processing"
-    log.processed_at = datetime.now()  # '처리 중'이 된 시각 — 멈춘 접수 판정용(끝나면 끝난 시각으로 덮인다)
-    db.commit()
-
+    _close(db, log, "worker_processing")  # 이때 적는 시각으로 처리하다 멈춘 접수를 가려낸다
     try:
-        payload = log.raw_payload or {}
-        # UserChat / Message 텍스트 추출 (채널톡 웹훅 스키마에 따라 변동 가능)
-        entity = payload.get("entity", {})
-
-        # 고객 상담(userChat) 메시지는 주문 접수 파싱에 절대 넣지 않는다 — 고객이 쓴 글로
-        # 주문이 만들어지면 안 된다. '상담 먼저' 알림톡의 [문서 받기] 전달만 처리한다(설계서 2026-10-20).
-        if _is_user_chat_message(entity):
-            outcome = handle_user_chat_message(db, payload)
-            # 하우드 지방 주문 고객의 일반 상담 글이면 ERP 알림 — 위 처리가 끝난 뒤라 실패해도 아래 결과는 그대로다.
-            alert_after_user_chat(db, payload)
-            log.status = "user_chat_handled"
-            log.error_reason = outcome
-            log.processed_at = datetime.now()
-            db.commit()
-            return
-
-        text = entity.get("plainText") or entity.get("message") or ""
-
-        if not text:
-            # 텍스트가 없는 이벤트는 무시
-            log.status = "ignored_duplicate"  # 의미상 ignored
-            log.error_reason = "No text content to parse."
-            log.processed_at = datetime.now()
-            db.commit()
-            return
-
-        # 1. 파싱
-        success, parsed_data, missing, masked_data = parse_order_text(text)
-        log.parsed_result = masked_data
-
-        if not success:
-            log.status = "parse_failed"
-            log.error_reason = f"Missing fields: {', '.join(missing)}"
-            log.processed_at = datetime.now()
-            db.commit()
-
-            _notify_parse_failure(log, missing)
-            return
-
-        # 2. 생성 모드 판단
-        create_enabled = os.environ.get("CHANNEL_INBOUND_CREATE_ENABLED", "false").lower() == "true"
-
-        if not create_enabled or not log.creation_key:
-            log.status = "dry_run_completed"
-            log.processed_at = datetime.now()
-            db.commit()
-            return
-
-        # 3. Handoff to the dedicated create worker (CHANNEL-INBOUND-ORDER-01).
-        #    레거시 raw ``Order(...)`` 인라인 생성(2 commit)을 제거한다. 파싱에 성공한 receipt 를
-        #    ACCEPTED 로 표시만 하고, 실제 주문 생성은 canonical ``create_order`` 를 쓰는 dedicated
-        #    worker 가 전역 create flag·활성 SALES owner 정책·멱등(receipt 1개=주문 1개) 하에서
-        #    수행한다(two commit 0·exact conservation·owner 부재 시 pause).
-        log.receipt_state = "ACCEPTED"
-        log.status = "accepted"
-        log.processed_at = datetime.now()
-        db.commit()
-
-    except Exception as e:
+        _process(db, log)
+    except Exception as e:  # noqa: BLE001 — 무엇이 잘못됐든 접수에 실패라고 적어야 '처리 중'으로 남지 않는다
         db.rollback()
         logger.error(f"[Inbound] Error processing log {log_id}: {e}", exc_info=True)
-        log.status = "worker_processing_failed"
         log.error_reason = str(e)
-        log.processed_at = datetime.now()
-        db.commit()
+        _close(db, log, "worker_processing_failed")
+
+
+def _close(db: Session | scoped_session, log: ChannelInboundEventLog, status: str) -> None:
+    """접수의 상태와 시각을 적고 저장한다."""
+    log.status = status
+    log.processed_at = datetime.now()
+    db.commit()
+
+
+def _process(db: Session | scoped_session, log: ChannelInboundEventLog) -> None:
+    """손님 상담 글은 상담 쪽에 넘기고, 직원방 글은 주문으로 읽어 본다."""
+    payload = log.raw_payload or {}
+    entity = payload.get("entity", {})
+
+    # 손님이 쓴 글로 주문이 만들어지면 안 되므로 주문 읽기보다 먼저 가른다
+    if is_user_chat_message(entity):
+        outcome = handle_user_chat_message(db, payload)
+        alert_after_user_chat(db, payload)
+        log.error_reason = outcome
+        _close(db, log, "user_chat_handled")
+        return
+
+    text = entity.get("plainText") or entity.get("message") or ""
+    if not text:
+        log.error_reason = "No text content to parse."
+        _close(db, log, "ignored_duplicate")
+        return
+
+    _read_order(db, log, text)
+
+
+def _read_order(db: Session | scoped_session, log: ChannelInboundEventLog, text: str) -> None:
+    """글을 주문으로 읽어, 주문을 만들어도 되면 받아들였다고 표시한다. 주문은 다른 워커가 만든다."""
+    success, _, missing, masked_data = parse_order_text(text)
+    log.parsed_result = masked_data
+    if not success:
+        log.error_reason = f"Missing fields: {', '.join(missing)}"
+        _close(db, log, "parse_failed")
+        _notify_parse_failure(log, missing)
+        return
+
+    create_enabled = env_text("CHANNEL_INBOUND_CREATE_ENABLED").lower() == "true"
+    if not create_enabled or not log.creation_key:
+        _close(db, log, "dry_run_completed")
+        return
+
+    log.receipt_state = "ACCEPTED"
+    _close(db, log, "accepted")

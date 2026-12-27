@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, Tuple
+from typing import Any
 
 
-def parse_order_text(text: str) -> Tuple[bool, Dict[str, Any], list[str], Dict[str, Any]]:
-    """
-    텍스트 파싱 로직 (CT-E-02)
-    반환: (성공여부, 파싱된데이터, 누락된필드목록)
+def parse_order_text(text: str) -> tuple[bool, dict[str, Any], list[str], dict[str, Any]]:
+    """글에서 고객명 · 연락처 · 주소 · 수주제품을 읽는다.
+
+    Returns:
+        (다 있는지, 읽은 값, 빠진 칸의 이름, 이름과 전화를 가린 값). 접수 기록에는 가린 값만 남긴다.
     """
     data = {}
     missing = []
 
-    # 정규식 패턴 (고객명, 연락처, 주소, 수주제품)
     name_match = re.search(r"고객명\s*[:\-]?\s*(.+)", text)
     phone_match = re.search(r"연락처\s*[:\-]?\s*([0-9\-\.]+)", text)
     addr_match = re.search(r"주소\s*[:\-]?\s*(.+)", text)
@@ -38,7 +38,6 @@ def parse_order_text(text: str) -> Tuple[bool, Dict[str, Any], list[str], Dict[s
     if product_match:
         data["product"] = product_match.group(1).strip()
 
-    # PII 마스킹 (저장용)
     masked_data = {}
     for k, v in data.items():
         if k == "customer_name" and len(v) >= 2:

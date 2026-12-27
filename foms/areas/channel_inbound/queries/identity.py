@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from foms.core.db import db_session
 from models import ChannelManagerLink, User
@@ -14,15 +13,8 @@ __all__ = [
 logger = logging.getLogger("foms.services.channel_identity")
 
 
-def get_user_by_manager_id(manager_id: str) -> Optional[User]:
-    """
-    ChannelTalk manager_id로 매핑된 **canonical active** FOMS User를 조회한다.
-
-    매핑 부재(unmapped)·비활성 매핑(inactive mapping)·비활성 User(inactive user)·DB
-    오류는 모두 ``None``(deny)을 반환한다. active mapping 만으로 통과시키지 않으며(비활성
-    계정이 canonical User 로 resolve 되는 것을 막는다 — CHANNEL-AUTH-01), 실패는 삼키지
-    않고 서버 로그에만 남긴다(호출자에게 raw exception 미노출).
-    """
+def get_user_by_manager_id(manager_id: str) -> User | None:
+    """채널톡 매니저 번호에 이어 둔 직원을 준다. 이어 두지 않았거나, 끊었거나, 그만둔 직원이거나, 읽지 못했으면 None 이다."""
     if not manager_id:
         return None
 

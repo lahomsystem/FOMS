@@ -11,6 +11,7 @@ from typing import Any
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from foms.core.settings import env_text
 from foms.services.security.backfill.crypto import lp
 
 WEBHOOK_SOURCE = "channeltalk"
@@ -20,50 +21,39 @@ _WEBHOOK_ENVELOPE_VERSION = 1
 _WEBHOOK_ENVELOPE_ALG = "AES-256-GCM"
 _WEBHOOK_ENVELOPE_AAD_PREFIX = b"FOMS_CHANNEL_WEBHOOK_ENVELOPE_V1\0"
 _WEBHOOK_ENVELOPE_MIN_KEY_BYTES = 32  # AES-256
-_WEBHOOK_ENVELOPE_NONCE_BYTES = 12  # GCM standard nonce
+_WEBHOOK_ENVELOPE_NONCE_BYTES = 12
 
 
 def _b64url(raw: bytes) -> str:
-    """padding 없는 base64url 인코딩."""
+    """끝의 = 를 뗀 base64url 글자로 바꾼다."""
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 
 def _b64url_decode(text_value: str) -> bytes:
-    """padding 없는 base64url 을 raw bytes 로 decode."""
+    """끝의 = 를 뗀 base64url 글자를 되돌린다."""
     pad = "=" * (-len(text_value) % 4)
     return base64.urlsafe_b64decode(text_value + pad)
 
 
 def webhook_canonical_bytes(payload: Any) -> bytes:
-    """payload 의 JCS-style canonical JSON bytes(dedup·hash 안정화용).
-
-    key 정렬 + 구분자 최소화 + UTF-8 로 결정적 직렬화한다. 서로 다른 key 순서/whitespace
-    가 같은 논리 payload 를 다른 hash 로 만들지 않게 한다.
-
-    :param payload: JSON 직렬화 가능한 webhook payload(dict 기대).
-    :returns: canonical JSON 의 UTF-8 bytes.
-
-    ponytail: 완전한 RFC 8785(숫자 재정규화)는 아니다. provider payload 는 스키마가
-    안정적이라 sort_keys + compact separators 로 충분하다. 숫자 표현이 흔들리면
-    canonicaljson 라이브러리로 승급.
-    """
+    """칸의 차례나 빈칸이 달라도 내용이 같으면 늘 같은 글자가 나오게 적는다."""
     return json.dumps(
         payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8")
 
 
 def webhook_content_hash(payload: Any) -> str:
-    """canonical payload 의 sha256 hex(30d dedup key + envelope AAD 바인딩)."""
+    """내용의 지문. 같은 글이 또 왔는지 가리고, 봉투를 이 글에 묶는 데 쓴다."""
     return hashlib.sha256(webhook_canonical_bytes(payload)).hexdigest()
 
 
-def _webhook_envelope_key() -> bytes:
-    """Webhook envelope 대칭 key 를 hex-decode 한다(≥32 byte 강제, raw UTF-8 금지).
+def webhook_envelope_key() -> bytes:
+    """봉투를 잠그는 열쇠를 읽는다.
 
-    :returns: decode 된 32+ byte key.
-    :raises RuntimeError: key 미설정·hex 아님·32 byte 미만(fail-closed, 조용한 우회 금지).
+    Raises:
+        RuntimeError: 열쇠가 없거나 16진수가 아니거나 32바이트보다 짧을 때.
     """
-    raw = os.environ.get(_WEBHOOK_ENVELOPE_KEY_ENV, "").strip()
+    raw = env_text(_WEBHOOK_ENVELOPE_KEY_ENV)
     if not raw:
         raise RuntimeError(
             f"{_WEBHOOK_ENVELOPE_KEY_ENV} is required to encrypt webhook payload envelopes"
@@ -80,20 +70,17 @@ def _webhook_envelope_key() -> bytes:
 
 
 def _webhook_envelope_aad(source: str, content_hash: str) -> bytes:
-    """envelope AAD = prefix + LP(source, content_hash) — payload 를 논리 위치에 바인딩."""
+    """봉투를 보낸 곳과 글의 지문에 묶는 값. 다른 글의 봉투와 바꿔치기하면 풀리지 않는다."""
     return _WEBHOOK_ENVELOPE_AAD_PREFIX + lp(source, content_hash)
 
 
 def encrypt_webhook_payload(raw_body: bytes, *, content_hash: str, source: str) -> dict:
-    """raw payload 를 AES-256-GCM 으로 암호화해 versioned envelope dict 반환(평문 미저장).
+    """받은 본문을 암호 봉투에 넣는다. 읽을 수 있는 원문은 어디에도 남기지 않는다.
 
-    :param raw_body: webhook 요청 원본 body bytes.
-    :param content_hash: JCS canonical hash(AAD 바인딩).
-    :param source: provider 식별자(AAD 바인딩).
-    :returns: version/alg/nonce/aad_sha256/ciphertext 를 담은 envelope dict.
-    :raises RuntimeError: envelope key 미설정/형식 오류(fail-closed).
+    Raises:
+        RuntimeError: 봉투 열쇠를 쓸 수 없을 때.
     """
-    key = _webhook_envelope_key()
+    key = webhook_envelope_key()
     aad = _webhook_envelope_aad(source, content_hash)
     nonce = os.urandom(_WEBHOOK_ENVELOPE_NONCE_BYTES)
     ciphertext = AESGCM(key).encrypt(nonce, raw_body, aad)
@@ -107,16 +94,17 @@ def encrypt_webhook_payload(raw_body: bytes, *, content_hash: str, source: str) 
 
 
 def decrypt_webhook_payload(envelope: dict, *, content_hash: str, source: str) -> bytes:
-    """versioned envelope 를 복호화한다(AAD 불일치/GCM 인증 실패는 fail-closed).
+    """암호 봉투를 풀어 받은 본문을 돌려준다.
 
-    :raises RuntimeError: version/alg mismatch, AAD 불일치, GCM 인증 실패.
+    Raises:
+        RuntimeError: 봉투의 모양이 다르거나, 다른 글의 봉투이거나, 고친 흔적이 있을 때.
     """
     if not isinstance(envelope, dict):
         raise RuntimeError("webhook envelope must be a JSON object")
     if (envelope.get("version") != _WEBHOOK_ENVELOPE_VERSION
             or envelope.get("alg") != _WEBHOOK_ENVELOPE_ALG):
         raise RuntimeError("unsupported webhook envelope version/alg")
-    key = _webhook_envelope_key()
+    key = webhook_envelope_key()
     aad = _webhook_envelope_aad(source, content_hash)
     if hashlib.sha256(aad).hexdigest() != envelope.get("aad_sha256"):
         raise RuntimeError("webhook envelope AAD mismatch")

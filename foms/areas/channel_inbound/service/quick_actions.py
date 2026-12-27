@@ -33,7 +33,7 @@ __all__ = [
 
 
 def parse_foms_command(text: str) -> tuple[str, str]:
-    """Parse a quick action command such as '주문 1234'."""
+    """'주문 1234' 같은 명령을 (무엇을, 번호)로 나눈다. 낱말이 모자라면 둘 다 빈 글자다."""
     parts = str(text).strip().split()
     if len(parts) >= 2:
         cmd_type = parts[0]
@@ -42,7 +42,7 @@ def parse_foms_command(text: str) -> tuple[str, str]:
     return "", ""
 
 
-#: 사용 가능한 quick action 명령어(주문/일정/담당). 그 외는 사용법 안내.
+#: 받아 주는 명령. 그 밖에는 쓰는 법을 알려 준다.
 _ORDER_COMMANDS = ("주문", "일정", "담당")
 
 _USAGE_TEXT = (
@@ -52,35 +52,28 @@ _USAGE_TEXT = (
     "- /foms 담당 {번호}"
 )
 
-#: 모든 deny/nonexistent 를 구분 없이 덮는 단일 no-data 문구.
-#: 권한 거부·미매핑·비활성·DB 오류·미존재 주문을 서로 구별하지 않는다(존재 여부 미노출).
-#: PII·raw exception·order id 를 절대 담지 않는다.
+#: 볼 수 없을 때 보내는 글. 주문이 없는지 권한이 없는지 가리지 않는다.
 _NO_DATA_TEXT = "요청하신 정보를 조회할 수 없습니다. FOMS 계정 연동과 주문 조회 권한을 확인해주세요."
 
 
 def _text_result(text: str) -> dict[str, Any]:
-    """Channel Function domain result 봉투(``{"result": {"type":"text",...}}``)."""
+    """채널톡이 알아듣는 글 답의 모양."""
     return {"result": {"type": "text", "text": text}}
 
 
 def _no_data_result() -> dict[str, Any]:
-    """존재 여부·PII 를 노출하지 않는 단일 no-data 도메인 결과(모든 deny 공통)."""
+    """보여 줄 수 없을 때의 답. 까닭이 무엇이든 똑같다."""
     return _text_result(_NO_DATA_TEXT)
 
 
 def _load_readable_order(user: Any, order_num: str) -> Order | None:
-    """resolve 된 User 가 canonical read scope 로 조회 가능한 active Order 를 로드한다.
-
-    ``user`` 가 없거나(미인증/미매핑/비활성/DB 오류로 resolve 실패) read scope 가 없거나
-    주문이 없으면 ``None``(deny) 을 반환한다. read scope 는 PII 를 만지기 **전에** 적용하며,
-    DB fault 는 삼키지 않고 서버 로그에만 남긴다(호출자에게 raw exception 미노출).
-    """
+    """그 직원이 볼 수 있는 주문이면 준다. 볼 수 없거나, 없거나, 읽지 못했으면 None 이다."""
     if user is None:
         return None
     try:
         db = get_db()
         order = db.query(Order).filter(Order.id == int(order_num), Order.active_filter()).first()
-    except Exception as e:  # DB fault → deny(존재 여부·raw exception 미노출)
+    except Exception as e:  # noqa: BLE001 — 무엇이 잘못됐든 볼 수 없다고만 답하고 까닭은 기록에 남긴다
         logger.error("[QuickAction] readable-order load failed: %s", e)
         return None
     if order is None or not user_can_read_order(user, order):
@@ -89,6 +82,7 @@ def _load_readable_order(user: Any, order_num: str) -> Order | None:
 
 
 def _format_order_summary(order: Order) -> str:
+    """주문 요약 글."""
     status_kr = STATUS_MAP.get(order.status, order.status)
     return (
         f"📦 주문 #{order.id} 요약\n"
@@ -101,6 +95,7 @@ def _format_order_summary(order: Order) -> str:
 
 
 def _format_order_schedule(order: Order) -> str:
+    """접수일 · 실측일 · 시공일 글."""
     sd = order.structured_data or {}
     sched = sd.get("schedule", {})
     recv = order.received_date or "-"
@@ -115,6 +110,7 @@ def _format_order_schedule(order: Order) -> str:
 
 
 def _format_order_manager(order: Order) -> str:
+    """담당 매니저 · 도면 · 시공 담당자 글."""
     sd = order.structured_data or {}
     shipment = sd.get("shipment", {})
     draw_managers = shipment.get("drawing_managers", [])
@@ -137,29 +133,17 @@ _COMMAND_FORMATTERS = {
 
 
 def process_foms_command(text: str, manager_id: str | None = None) -> dict[str, Any]:
-    """ChannelTalk ``/foms`` quick action 명령을 처리한다(read-only).
-
-    PII(customer/phone/address/schedule/assignee) 를 만지기 전에 (1) manager id 를
-    canonical active User 로 resolve 하고 (2) 일반 Order detail 과 동일한 read scope 를
-    적용한다. manager id 누락은 allow 가 아니다(fail-open 제거). deny·미매핑·비활성·DB
-    오류·미존재 주문은 모두 동일한 no-data 결과(PII 0, 존재 여부 미노출)를 반환하며, Order
-    row/version/receipt 를 변경하지 않는다. 명령 형식 오류만 PII 없는 사용법 안내를 준다.
+    """채널톡의 ``/foms`` 명령에 답한다. 주문은 읽기만 한다.
 
     Args:
-        text: quick action 명령 문자열(예: ``"주문 1234"``).
-        manager_id: ChannelTalk caller manager id(transport adapter 제공). ``None``/
-            unmapped/비활성은 deny.
-
-    Returns:
-        Channel Function domain result(``{"result": {"type": "text", "text": ...}}``).
+        text: 명령 글(예: ``"주문 1234"``).
+        manager_id: 명령을 친 채널톡 매니저의 번호. 없거나 우리 직원과 이어지지 않으면 주문을 보여 주지 않는다.
     """
     cmd_type, order_num = parse_foms_command(text)
 
-    # 명령 형식 오류(PII·주문 데이터 없음) → 사용법 안내(pre-auth 허용).
     if cmd_type not in _ORDER_COMMANDS or not order_num.isdigit():
         return _text_result(_USAGE_TEXT)
 
-    # 권한: manager id → canonical active User + Order read scope(PII 조회 전 적용).
     user = get_user_by_manager_id(manager_id) if manager_id else None
     order = _load_readable_order(user, order_num)
     if order is None:
