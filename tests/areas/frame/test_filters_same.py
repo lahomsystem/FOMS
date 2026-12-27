@@ -21,7 +21,7 @@ PHONES: list[Any] = [None, "", "-", "01000001234", "010-0000-1234", "0100000123"
 TIMES: list[Any] = [None, " ", " 10시 ", "종일 10시", "ALL DAY 3시", "오전 11:59", "12:00", "11:59", "am 12시", "아침 12시", "새벽 12:30", " 오전 12시", "오후 12시",
                     "", "-", "미정", "종일", "All Day", "10~2시", "오전 12시", "12시", "1시", "7시", "13:30", "09:00",
                     "오전", "아침", "새벽", "AM", "amx", "오후", "낮", "저녁", "밤", "PM", "오후 2시", "오전 10시", 9]
-ORDERERS: list[Any] = [None, "", "라홈", " 라홈 ", "다른곳"]
+ORDERERS: list[Any] = [None, "", "라홈", " 라홈 ", "다른곳", 5]
 AMOUNTS: list[Any] = [None, "", 1, 1.0, 0.4, 0.6, 50000, 100000, 200000, 400000, " 70,000 ", False, "0", "²", {}, {"amount": 300000},
                       {"amount": 0, "raw": "70,000"}, {"raw": 80000}, {"amount": {"raw": 5}}, [], (1,), 0, 300000, 500000, 123456, "300,000원", "500000", "-1", -7, 3.5, "abc", True]
 
@@ -61,6 +61,8 @@ def test_item_widths() -> None:
     for spec_rows, width in product(rows, TEXTS[:12]):
         items.append({"spec_rows": spec_rows, "spec": width, "spec_width": width})
         items.append({"spec_rows": spec_rows, "spec_w": width, "w": width})
+    for width in ["3600", "90000", "상담", "2352+2100+2860", ""]:  # 폭이 커야 나누는 수가 하나 어긋난 것도 드러난다
+        items += [{"spec_width": width}, {"spec": width}, {"spec_width": width, "spec": "777"}, {"spec_rows": [{"w": width}]}]
     for item in items:
         for name in ("item_spec_w300_display", "item_spec_w300_value"):
             assert _answer(getattr(new, name), item) == _answer(getattr(old, name), item), (name, item)
@@ -80,6 +82,7 @@ def test_coin_next_to_deposit() -> None:
     assert new.LAHOM_STANDARD_DEPOSIT_AMOUNTS == old.LAHOM_STANDARD_DEPOSIT_AMOUNTS
     for orderer, amount in product(ORDERERS, AMOUNTS):
         assert new.lahom_deposit_gold(orderer, amount) == old.lahom_deposit_gold(orderer, amount), (orderer, amount)
+    assert new.lahom_deposit_gold("라홈") is old.lahom_deposit_gold("라홈") is False
 
 
 def test_card_schedule() -> None:
@@ -89,6 +92,9 @@ def test_card_schedule() -> None:
             {"stage": "시공", "stage_code": "CONSTRUCTION", "measurement_date": "2030-01-02", "construction_date": "2030-02-03"},
             {"stage": "실측", "measurement_date": "2030-01-02"}, {"stage": "시공", "construction_date": "2030-02-03"},
             {"stage_code": "CONSTRUCTION", "construction_date": "2030-02-03"}, {"stage_code": "MEASURE", "measurement_date": "2030-01-02"}]
+    days = {"measurement_date": "2030-01-02", "construction_date": "2030-02-03"}
+    rows += [{"stage": stage, **days} for stage in ("실측", "시공", "시공대기", "생산", "출고", "도면", "완료", "AS", "접수")]
+    rows += [{"stage_code": code, **days} for code in ("RECEIVED", "MEASURE", "DRAWING", "PRODUCTION", "CONSTRUCTION", "COMPLETED", "AS")]
     for target in (order, None, object(), *rows, *(type("Order", (), row)() for row in rows)):
         assert _answer(new.queue_card_schedule_filter, target) == _answer(old.queue_card_schedule_filter, target)
 

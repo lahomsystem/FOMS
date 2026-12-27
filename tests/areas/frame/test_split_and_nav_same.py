@@ -80,8 +80,13 @@ def test_list_cards() -> None:
         {"id": "7", "customer_name": "김철수", "stage": "실측", "stage_code": "MEASURE", "measurement_date": "2030-01-02",
          "phone": "010-0000-1234", "address": "가상 주소", "manager_name": "이영희", "product_subtitle": "붙박이장"},
         {"id": 8, "stage_badge_label": "시공 중", "stage": "시공", "construction_date": "2030-02-03"},
+        # 숫자가 섞여 와도 글로 바꿔 보이고, 두 날짜가 다 있으면 단계가 고른다.
+        {"id": 5, "customer_name": 1, "product_subtitle": 2, "phone": 3, "address": 4, "manager_name": 5, "stage": 6},
+        {"id": 6, "stage": "시공", "measurement_date": "2030-01-02", "construction_date": "2030-02-03"},
+        {"id": 4, "stage_code": "CONSTRUCTION", "measurement_date": "2030-01-02", "construction_date": "2030-02-03"},
         *({"id": n} for n in range(9, 50)),
     ]
+    assert split_view.build_split_master_cards(rows) == old.build_split_master_cards(rows)
     for active, can_open in product([None, 7, 8], [True, False]):
         assert split_view.build_split_master_cards(rows, active_order_id=active, can_open=can_open) == \
             old.build_split_master_cards(rows, active_order_id=active, can_open=can_open)
