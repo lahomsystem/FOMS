@@ -54,7 +54,7 @@ def test_render_green_block_only_when_installer_done(app):
 def test_dashboard_row_done_by_name_and_control():
     sd, _ = _done_sd()
     row = SimpleNamespace(structured_data=sd)
-    from foms.services.orders.as_installer_done import installer_done_entry
+    from tests.support.as_installer_paths import installer_done_entry
     assert (installer_done_entry(row.structured_data) or {}).get("by") == "송기사"
     sd2 = _sd()
     assert (installer_done_entry(sd2) or {}).get("by") is None

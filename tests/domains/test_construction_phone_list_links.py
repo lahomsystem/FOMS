@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from tests.support.construction_home_paths import patch_target
 import re
 
 from tests.domains.test_construction_dashboard_mobile import (
@@ -19,7 +20,7 @@ _CHIP_HREF = re.compile(r'<a class="chip foms-chip[^"]*" href="([^"]+)"')
 
 def _small_pages(monkeypatch) -> None:
     # 주문 두 건으로도 2쪽이 생기게 쪽 크기를 1로 줄인다.
-    monkeypatch.setattr("foms.web.construction.dashboard.CONSTRUCTION_DASHBOARD_PAGE_SIZE", 1)
+    monkeypatch.setattr(*patch_target("CONSTRUCTION_DASHBOARD_PAGE_SIZE"), 1)
 
 
 def _get(client, query: str) -> str:

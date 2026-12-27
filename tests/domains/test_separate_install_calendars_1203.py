@@ -24,7 +24,7 @@ from sqlalchemy import event
 import tests.support.ship_recommend_paths as shipment_rec_api
 from tests.support import board_paths as orders_dashboard_web
 from db import db_session, engine
-from foms.services.construction.tablet_first import count_houses_by_date, scope_conditions
+from tests.support.construction_home_paths import count_houses_by_date, scope_conditions
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from tests.support import board_paths as tower

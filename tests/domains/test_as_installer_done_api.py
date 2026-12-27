@@ -16,10 +16,11 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.erp_display import get_today_kst
-from foms.services.orders.as_installer_done import INSTALLER_DONE_KEY
 from models import User
 from tests.domains.test_as_cancel import _login, _order, _register, _reload
-from tests.support.as_visits_paths import cycle_status, patch_target
+from tests.support.as_installer_paths import INSTALLER_DONE_KEY, patch_target
+from tests.support.as_visits_paths import cycle_status
+from tests.support.as_visits_paths import patch_target as register_patch_target
 
 NOTE = "가짜 경첩을 갈아 끼움"
 URL = "/api/orders/{}/as/installer-done"
@@ -313,8 +314,8 @@ def test_construction_reregister_on_open_as_is_409_and_changes_nothing(client) -
     oid = _open_as(client)
     _login(client, role="STAFF", team="CONSTRUCTION")
     before = _snapshot(oid)
-    with mock.patch.object(*patch_target("push_as_room_after_register")) as pushed, \
-            mock.patch.object(*patch_target("close_before_as_register")) as closer:
+    with mock.patch.object(*register_patch_target("push_as_room_after_register")) as pushed, \
+            mock.patch.object(*register_patch_target("close_before_as_register")) as closer:
         resp = client.post(f"/api/orders/{oid}/as/register", json={"as_content": "또 접수 시도"})
     body = resp.get_json()
     assert resp.status_code == 409 and body["success"] is False and body["error"] == body["message"]
@@ -334,7 +335,7 @@ def test_office_reregister_on_open_as_still_overwrites(client) -> None:
 
 def test_construction_new_registration_after_completion_still_opens_new_case(client) -> None:
     oid, _user = _installer_done(client)  # 지금 시공팀 로그인, 첫 건은 완료
-    with mock.patch.object(*patch_target("push_as_room_after_register"), return_value={}):
+    with mock.patch.object(*register_patch_target("push_as_room_after_register"), return_value={}):
         resp = client.post(f"/api/orders/{oid}/as/register", json={"as_content": "둘째 가짜 증상"})
     assert resp.status_code == 200, resp.get_data(as_text=True)
     cycles = _sd(oid)["as_lifecycle"]["cycles"]
@@ -345,12 +346,11 @@ def test_construction_new_registration_after_completion_still_opens_new_case(cli
 
 def test_lock_recheck_blocks_when_the_day_passed_after_the_first_look(client) -> None:
     """첫 판정을 통과한 뒤 날이 넘어간 경우 — 잠근 sd 로 다시 보고 403 으로 막고 아무것도 안 바꾼다."""
-    from foms.api.cs import as_installer_done as mod
-
     oid, _user = _installer_done(client)
     _set_completed_date(oid, "2000-01-01")
     before = _snapshot(oid)
-    real = mod._deny_message
+    place = patch_target("_deny_message")
+    real = getattr(*place)
     seen = {"n": 0}
 
     def _first_pass_then_real(*a, **k):
@@ -358,13 +358,13 @@ def test_lock_recheck_blocks_when_the_day_passed_after_the_first_look(client) ->
         seen["n"] += 1
         return "" if seen["n"] == 1 else real(*a, **k)
 
-    with mock.patch.object(mod, "_deny_message", side_effect=_first_pass_then_real):
+    with mock.patch.object(*place, side_effect=_first_pass_then_real):
         resp = _patch(client, oid)
     assert seen["n"] >= 2, "잠근 뒤 다시 판정하지 않았다"
     assert resp.status_code == 403 and "날이 지나" in resp.get_json()["error"]
     assert _snapshot(oid) == before
     seen["n"] = 0
-    with mock.patch.object(mod, "_deny_message", side_effect=_first_pass_then_real):
+    with mock.patch.object(*place, side_effect=_first_pass_then_real):
         resp = _cancel(client, oid)
     assert seen["n"] >= 2, "잠근 뒤 다시 판정하지 않았다"
     assert resp.status_code == 403 and "날이 지나" in resp.get_json()["error"]
@@ -373,12 +373,10 @@ def test_lock_recheck_blocks_when_the_day_passed_after_the_first_look(client) ->
 
 def test_completion_replay_with_same_key_returns_success_and_audits_once(client) -> None:
     """같은 멱등 열쇠로 완료를 두 번 보내도 둘 다 성공이고, 완료 글 · 감사 기록은 한 번만 남는다."""
-    from foms.api.cs import as_installer_done as mod
-
     oid = _open_as(client)
     _login_assigned(client, oid)
     headers = {"Idempotency-Key": "fake-key-0001"}
-    with mock.patch.object(mod, "_audit_as") as audit:
+    with mock.patch.object(*patch_target("_audit_as")) as audit:
         first = client.post(URL.format(oid), json={"note": NOTE}, headers=headers)
         second = client.post(URL.format(oid), json={"note": NOTE}, headers=headers)
     assert first.status_code == 200, first.get_data(as_text=True)

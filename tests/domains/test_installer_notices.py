@@ -389,7 +389,12 @@ def test_완료_알림은_기사님_시공_완료_두_길에서만_부른다() -
         and p.as_posix() not in ("foms/services/notifications/installer_notices.py",
                                  "foms/areas/notify/service/installer_notices.py")
     )
-    assert callers == ["foms/api/construction/item_done.py", "foms/api/construction/orders.py"]
+    assert callers == [
+        "foms/api/construction/item_done.py", "foms/api/construction/orders.py",
+        # 위 두 길을 옮긴 새 자리
+        "foms/areas/construction_work/service/complete.py",
+        "foms/areas/construction_work/service/visit_finish.py",
+    ]
 
 
 def test_AS_재방문_배정_푸시는_지난_처음_시공일이_아니라_이번_방문날() -> None:

@@ -1,0 +1,26 @@
+/* 옛 모양 휴대폰 목록의 주문 카드: 단계 배지와 도면 · 실측의 작은 사진. */
+
+.foms-stage-badge--construction {
+  background: #f59e0b;
+}
+
+.foms-stage-badge--completed {
+  background: #22c55e;
+}
+
+/* 휴대폰에서 화면 밖 카드의 배치와 그리기를 미룬다. 카드 50장을 한꺼번에 그리면 화면을 바꿀 때 느리다.
+   카드 안에는 카드 밖으로 튀어나오는 것(펼침 메뉴 · 말풍선 · 위치 고정)이 없어 가두어도 잘리지 않는다.
+   328px 은 실제 카드의 평균 높이 354px 에서 안쪽 여백 24px 과 테두리 2px 을 뺀 값이다. 이 값이 실제와 다르면 문서 높이가
+   틀려져 뒤로 갈 때 굴림 자리가 어긋난다. 한 번 그린 카드는 실제 크기를 기억한다(auto). */
+@media (max-width: 991.98px) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .erp-construction-mobile-v2 .foms-mobile-queue-list > .foms-queue-card-v2 {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 328px;
+  }
+
+  /* 첫 화면에 들어오는 앞 4장은 미루지 않는다(출고 · AS · 생산 홈 선례). 크롬은 화면 안 판정이 나기 전까지 화면 안 첫 카드도
+     임시 크기로 배치해, 실제 카드가 그와 다르면 판정 뒤 카드 속 줄들과 아래 단추가 뛴다(AS 7~28px 사고). */
+  body.erp-mobile-v2-layout .erp-construction-mobile-v2 .foms-mobile-queue-list > .foms-queue-card-v2:nth-of-type(-n+4) {
+    content-visibility: visible;
+  }
+}

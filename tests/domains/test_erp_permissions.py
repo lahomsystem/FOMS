@@ -14,6 +14,7 @@ from db import db_session
 from models import Order, User
 from tests.support import board_paths, history_paths
 from tests.support.as_board_paths import source as as_source
+from tests.support.construction_home_paths import PAGE_SCOPE_SOURCE
 
 
 def test_can_edit_erp_allows_admin_and_sales_teams() -> None:
@@ -606,7 +607,7 @@ def test_all_erp_dashboard_mine_paths_use_shared_role_scope_contract() -> None:
         "drawing": root / "foms/web/drawing/workbench.py",
         "production": root / "foms/services/production_home_read_model.py",
         "shipment": root / "foms/web/shipment/dashboard.py",
-        "construction": root / "foms/web/construction/dashboard.py",
+        "construction": root / PAGE_SCOPE_SOURCE,
         "history": root / history_paths.ROUTE_SOURCE,
         "completion": root / "foms/api/cs/dashboard.py",
         "measurement_api": root / "foms/api/measurement/routes.py",

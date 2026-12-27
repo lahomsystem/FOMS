@@ -9,13 +9,13 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.orders.as_open_label import as_view_flags
 from models import Order
 from tests.domains._upload_screen_harness import TPL, _UP, _cfg, _check, _run_screen, browser, photos  # noqa: F401
 from tests.domains.test_audit_gap_as_content import _login as _office_login
 from tests.domains.test_construction_done_photos_1222 import _att, _done_order
 from tests.domains.test_packing_factory_screens import _login
 from tests.support.as_visits_paths import mark_reception_photos
+from tests.support.construction_home_paths import as_view_flags
 
 _ROWS = [{"id": 11, "can_delete": True, "is_as_reception": True}, {"id": 12, "can_delete": True, "is_as_reception": False},
          {"id": 13, "can_delete": False, "is_as_reception": True}, {"id": 14, "can_delete": True, "is_signature": True}]

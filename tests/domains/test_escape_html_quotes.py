@@ -123,6 +123,16 @@ _SINK_ALLOWED = {
     ("frontend/ship_board/side-sheet/for-pc.ts", "log))"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
     ("frontend/ship_board/side-sheet/load.ts", "sheet))"): "서버가 화면 틀로 그려 준 세부다(값은 틀이 바꿔 넣었다)",
     ("frontend/ship_board/tablet/row-drawer.ts", "await response.text())"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_installer/detail.ts", "await response.text())"): "서버가 화면 틀로 그려 준 상세다(값은 틀이 바꿔 넣었다)",
+    ("frontend/construction_home/pc/detail-parts.ts", "html`${plain(orDash(value))}`.text.replace(/\\n/g, '<br>'))"):
+        "값은 html 도우미가 먼저 바꾸고, 그 뒤에 줄바꿈만 태그로 바꾼다",
+    ("frontend/construction_home/pc/detail-parts.ts", "frame.nav(index, items.length))}"): "공용 제품 고르기 틀이 숫자만으로 만든 단추다",
+    ("frontend/construction_home/pc/detail-parts.ts",
+     "frame.render(items, items.map((item, index) => itemCard(item, head(item, index)).text)))"):
+        "카드는 html 도우미가 만들고, 틀이 넣는 제품 이름은 틀이 바꿔 넣는다",
+    ("frontend/construction_home/pc/shared-parts.ts",
+     "shared<(orderId: number, list: readonly Attachment[]) => string>('buildMainAttachThumbsHtml')(orderId, list))"):
+        "공용 첨부 스크립트가 값을 바꿔 넣어 만든 그림 줄이다",
 }
 
 

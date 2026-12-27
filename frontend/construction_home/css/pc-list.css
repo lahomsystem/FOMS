@@ -1,0 +1,230 @@
+/* 창 폭이 992px 이하일 때: 표의 한 줄을 주문 카드 하나로 바꿔 보여 준다. */
+@media (max-width: 992px) {
+  /* 목록 자리. */
+  .erp-construction-dashboard .erp-dashboard-workqueue {
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .erp-construction-dashboard .erp-dashboard-workqueue .card {
+    width: 100%;
+    margin: 0;
+  }
+
+  .erp-construction-dashboard .erp-dashboard-workqueue .card-body {
+    width: 100%;
+    padding: 1rem;
+    font-size: 0.8rem;
+  }
+
+  /* 단추와 입력칸을 줄인다. */
+  .erp-construction-dashboard .btn,
+  .erp-construction-dashboard .btn i,
+  #erp-filters-form .btn,
+  #erp-grid .btn {
+    font-size: 0.78rem;
+  }
+
+  .erp-construction-dashboard .form-select,
+  .erp-construction-dashboard .form-control {
+    font-size: 0.78rem !important; /* noqa: FOMS1 — 공통 입력칸 모양이 글자 크기를 !important 로 정한다 */
+  }
+
+  #erp-filters-form .btn-primary,
+  #erp-filters-form .btn-outline-secondary {
+    width: fit-content;
+    min-width: auto;
+    max-width: none;
+    padding: 0.4em 0.7em !important; /* noqa: FOMS1 — 공통 단추 모양이 안쪽 여백을 !important 로 정한다 */
+    font-size: 1rem;
+  }
+
+  .erp-construction-dashboard .badge.fs-6 {
+    padding: 0.2rem 0.35rem !important; /* noqa: FOMS1 — 부트스트랩의 .px-3 · .py-2 가 !important 다 */
+    font-size: 0.6rem !important; /* noqa: FOMS1 — 부트스트랩의 .fs-6 이 !important 다 */
+  }
+
+  /* 표를 풀어 위아래로 쌓는다. */
+  #erp-grid,
+  #erp-grid tbody,
+  #erp-grid tr,
+  #erp-grid td {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  #erp-grid {
+    min-width: 0;
+  }
+
+  #erp-grid thead {
+    display: none;
+  }
+
+  #erp-grid tr:not(.erp-main-row) td {
+    padding: 0;
+  }
+
+  /* 주문 한 건이 카드 하나다. */
+  #erp-grid tr.erp-main-row {
+    --foms-cons-bold: 700;
+
+    box-sizing: border-box;
+    margin-bottom: 1rem;
+    padding: 0.5rem;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  /* 칸마다 왼쪽 80px 에 이름, 오른쪽에 값을 둔다. */
+  #erp-grid tr.erp-main-row td {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+    padding: 0.5rem 0;
+    border: none;
+    border-bottom: 1px solid #f0f0f0;
+    color: #212529;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: normal;
+  }
+
+  #erp-grid tr.erp-main-row td:last-child {
+    border-bottom: none;
+  }
+
+  #erp-grid tr.erp-main-row td::before {
+    content: attr(data-label);
+    grid-column: 1;
+    align-self: start;
+    overflow: hidden;
+    box-sizing: border-box;
+    width: 80px;
+    min-width: 80px;
+    max-width: 80px;
+    min-height: 1.5em;
+    padding-right: 8px;
+    color: #0d6efd;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  #erp-grid tr.erp-main-row td > * {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+    margin-left: 0;
+    padding-left: 0;
+  }
+
+  #erp-grid tr.erp-main-row td[data-label="첨부"],
+  #erp-grid tr.erp-main-row td[data-label="상세"],
+  #erp-grid tr.erp-main-row td[data-label="열기"] {
+    align-items: center;
+  }
+
+  /* 값의 글자는 모두 굵고 진하다. */
+  #erp-grid tr.erp-main-row td.fw-semibold,
+  #erp-grid tr.erp-main-row .btn {
+    font-weight: 700 !important; /* noqa: FOMS1 — 부트스트랩의 .fw-semibold 와 공통 단추 모양이 굵기를 !important 로 정한다 */
+  }
+
+  #erp-grid tr.erp-main-row .text-muted {
+    --bs-secondary-color: #212529;
+  }
+
+  /* 배지와 단추는 값의 왼쪽 줄에 맞춘다. */
+  #erp-grid tr.erp-main-row .badge {
+    padding-left: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  #erp-grid tr.erp-main-row .erp-c-alert-badge {
+    flex-shrink: 0;
+    font-size: 0.85rem;
+  }
+
+  #erp-grid tr.erp-main-row .erp-c-stage-badge {
+    display: inline-block;
+    margin-right: 4px;
+  }
+
+  #erp-grid .erp-quest-cell .badge {
+    flex-shrink: 0;
+  }
+
+  #erp-grid tr.erp-main-row .btn {
+    flex-shrink: 0;
+    width: auto;
+    padding-left: 0 !important; /* noqa: FOMS1 — 공통 단추 모양이 안쪽 여백을 !important 로 정한다 */
+    font-size: 0.72rem;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* 첨부 · 상세를 여는 배지는 누르기 쉽게 크게 둔다. */
+  #erp-grid tr.erp-main-row td > .erp-c-openbadge {
+    flex-shrink: 0;
+    width: fit-content;
+    min-width: auto;
+    max-width: none;
+    padding: 0.4em 0.7em;
+    font-size: 1rem;
+  }
+
+  #erp-grid tr.erp-main-row td[data-label="상세"] > .erp-c-openbadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5em;
+    min-width: 2.5em;
+    max-width: 2.5em;
+    height: 2.5em;
+  }
+
+  #erp-grid tr.erp-main-row .erp-c-openbadge i {
+    display: inline-block;
+    flex-shrink: 0;
+    width: fit-content;
+    min-width: auto;
+    max-width: none;
+    font-size: 0.85rem;
+  }
+
+  /* 펼치는 단추. 이름 없이 값 자리에 둔다. */
+  #erp-grid tr.erp-main-row td[data-label="열기"] {
+    justify-content: center;
+  }
+
+  #erp-grid tr.erp-main-row td[data-label="열기"]::before {
+    display: none;
+  }
+
+  #erp-grid tr.erp-main-row .erp-open-btn-icon,
+  #erp-grid tr.erp-main-row .erp-open-btn-icon i {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: fit-content;
+    min-width: auto;
+    max-width: none;
+    font-size: 1rem;
+  }
+
+  #erp-grid tr.erp-main-row .erp-open-btn-icon {
+    margin: 0 auto 0 0;
+  }
+
+  #erp-grid .erp-product-items-label,
+  #erp-grid .erp-product-items-value {
+    font-size: 0.8rem;
+  }
+}

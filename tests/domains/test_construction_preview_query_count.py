@@ -12,7 +12,7 @@ import datetime
 from functools import partial
 
 from db import db_session
-from foms.services.construction_dashboard_display import (
+from tests.support.construction_home_paths import (
     _collect_preview_items,
     build_construction_preview_attachments_map,
     build_construction_row_dtos,

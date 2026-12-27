@@ -13,8 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services.construction import phone_home as ph
-from foms.services.construction import tablet_first as tf
+from tests.support import construction_home_paths as home_code
 from models import Order, OrderScheduleDate, PartnerOrg
 from tests.domains.test_auth_finance import _make_user
 
@@ -86,11 +85,11 @@ def _plain_order(name: str, *, day: str, stage: str) -> int:
 
 
 def _home(user=None, **kw):
-    return ph.build_phone_home(db_session, user=user or _admin(), mine_only=False, today=TODAY, **kw)
+    return home_code.build_phone_home(db_session, user=user or _admin(), mine_only=False, today=TODAY, **kw)
 
 
 def _tablet(**kw):
-    return tf.build_tablet_first(db_session, user=_admin(), mine_only=False, worker_settings=WORKERS, today=TODAY, **kw)
+    return home_code.build_tablet_first(db_session, user=_admin(), mine_only=False, worker_settings=WORKERS, today=TODAY, **kw)
 
 
 def _tablet_rows(result) -> dict[int, dict]:
@@ -161,11 +160,11 @@ def test_find_next_day_catches_wish_day(db) -> None:
     _plain_order("먼시공", day=_d(20), stage="CONSTRUCTION")
     wish = _wish_order("가까운희망", wish=_d(12))
     _wish_order("같은날희망", wish=_d(12))
-    conds = tf.scope_conditions(user=_admin(), mine_only=False, partner_org="", worker="")
-    (day, count), seen = _count_queries(lambda: ph.find_next_day(db_session, conds, _d(5)))
+    conds = home_code.scope_conditions(user=_admin(), mine_only=False, partner_org="", worker="")
+    (day, count), seen = _count_queries(lambda: home_code.find_next_day(db_session, conds, _d(5)))
     assert (day, count) == (_d(12), 2) and len(seen) == 1, seen
     assert wish  # 대조군: 희망일 뒤 날은 먼 시공일이 잡는다
-    assert ph.find_next_day(db_session, conds, _d(12)) == (_d(20), 1)
+    assert home_code.find_next_day(db_session, conds, _d(12)) == (_d(20), 1)
     assert _home(selected=_d(4))["next"]["date"] == _d(12)
 
 
@@ -185,7 +184,7 @@ def test_dated_house_before_production_shows_as_drawing_wait_on_phone_and_tablet
 
 def test_phone_site_detail_shows_wish_pill_and_time(db) -> None:
     """희망일 카드를 눌러 들어간 현장 상세에도 '협력사 희망' 알약과 희망 시간이 나온다. 대조군: 시공일 줄이 있는 집은 없다."""
-    from foms.web.construction.dashboard import _phone_site
+    from tests.support.construction_home_paths import _phone_site
 
     wish = db.get(Order, _wish_order("희망상세", wish=_d(1), time="오후"))
     site = _phone_site(db, wish, _d(1))
@@ -220,7 +219,7 @@ def test_phone_site_detail_template_renders_wish_pill(app, db) -> None:
     """현장 상세 틀을 실제로 그리면 희망 줄에만 '협력사 희망' 알약이 붙고 '(예정)' 은 빠진다. 대조군: 시공일 줄 집."""
     from flask import render_template
 
-    from foms.web.construction.dashboard import _phone_site
+    from tests.support.construction_home_paths import _phone_site
 
     wish = db.get(Order, _wish_order("희망그림", wish=_d(1), time="오후"))
     plain = db.get(Order, _plain_order("시공그림", day=_d(1), stage="PRODUCTION"))

@@ -8,7 +8,7 @@ from __future__ import annotations
 import datetime
 
 from db import db_session
-from foms.services.construction_read_model import list_sort_for_stage
+from tests.support.construction_home_paths import list_sort_for_stage
 from models import Order
 from tests.domains.test_construction_dashboard_mobile import _login_plain_admin
 

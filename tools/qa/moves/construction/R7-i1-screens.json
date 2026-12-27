@@ -1,0 +1,28 @@
+{
+  "moves": {
+    "templates/as_installer/page.html": {
+      "about": "AS 기사 휴대폰 화면 전체. 주소로 바로 들어왔을 때 쓴다.",
+      "from": [
+        "templates/cs/as_installer.html"
+      ]
+    },
+    "templates/as_installer/body.html": {
+      "about": "AS 기사 휴대폰 화면의 본문. 목록 줄은 스크립트가 그리고, 상세는 detail.html 조각을 받아 끼운다.",
+      "from": [
+        "templates/cs/partials/as_installer_body.html"
+      ]
+    },
+    "templates/as_installer/detail.html": {
+      "about": "AS 한 건의 상세 조각.",
+      "from": [
+        "templates/cs/partials/as_installer_detail.html"
+      ]
+    }
+  },
+  "assets": {
+    "css/components/foms-as-installer.css": "dist/as-installer.css",
+    "js/cs/as-installer-board.js": "dist/as-installer.js",
+    "js/cs/as-installer-detail.js": "dist/as-installer.js",
+    "js/cs/as-installer-verdict.js": "dist/as-installer.js"
+  }
+}

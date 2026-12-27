@@ -32,7 +32,7 @@ from werkzeug.security import generate_password_hash
 import foms.api.drawing.erp_orders_drawing as drawing_routes
 import foms.services.storage as storage_module
 from db import db_session
-from foms.services.construction_dashboard_display import _collect_preview_items
+from tests.support.construction_home_paths import _collect_preview_items
 from models import Order, OrderAttachment, User
 from tests.support.attachments_paths import attachment_thumbnail, upload_routes as order_routes
 

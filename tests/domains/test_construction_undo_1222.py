@@ -11,10 +11,8 @@ from datetime import timedelta
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.api.construction.undo as undo_api
 import foms.api.cs.as_construction_push as push_module
 from db import db_session
-from foms.services.construction.undo import undo_view
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.state_axes import read_as_status, read_logistics, read_main_stage
@@ -22,6 +20,7 @@ from models import InstallerPayStatement, Order, OrderEvent, SecurityLog, User
 from tests.domains.test_as_installer_done_api import _assign
 from tests.domains.test_item_construction_done_api import (  # noqa: F401 - visit_history 는 픽스처
     UID_A, _attempts, _complete, _fresh, _login, _make_order, _seed_evidence, _start, visit_history)
+from tests.support.construction_work_paths import patch_target, undo_view
 from tests.support.partner_portal_paths import event_lines as _event_lines
 
 pytestmark = pytest.mark.usefixtures("visit_history")
@@ -44,10 +43,10 @@ def told(monkeypatch):
         return {"success": True}, 200
 
     monkeypatch.setattr(push_module, "run_manual_push", register_push)
-    monkeypatch.setattr(push_module, "dispatch_order_event",
+    monkeypatch.setattr(*patch_target("as_room_send"),
                         lambda kind, data, **_kw: calls["as_room"].append(data) or {"success": True})
-    monkeypatch.setattr(undo_api, "notify_construction_undone", lambda db, o, who, **_kw: calls["done"].append(o.id))
-    monkeypatch.setattr(undo_api, "notify_partner_construction_undone", lambda db, o: calls["partner"].append(o.id))
+    monkeypatch.setattr(*patch_target("undo_notify_done"), lambda db, o, who, **_kw: calls["done"].append(o.id))
+    monkeypatch.setattr(*patch_target("undo_notify_partner"), lambda db, o: calls["partner"].append(o.id))
     return calls
 
 
