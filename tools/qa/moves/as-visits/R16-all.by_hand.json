@@ -160,7 +160,7 @@
     "test": "tests/areas/as_visits/test_billing_fault_same.py::test_fault"
   },
   "api_as_cancel": {
-    "why": "실패 답을 만드는 줄이 되풀이돼 _cancel_fail 과 _cancel_error 로 모았다. 문구와 상태 번호는 전과 같다.",
+    "why": "실패 답을 만드는 줄이 되풀이돼 _cancel_fail 로 모았고, 오류를 답으로 바꾸는 줄은 run_command 를 쓴다. 문구와 상태 번호는 전과 같다.",
     "test": "tests/areas/as_visits/test_visit_same.py::test_failure_is_rolled_back"
   },
   "api_as_log_append": {
@@ -214,5 +214,21 @@
   "_schedule_unlink": {
     "why": "주문을 읽는 줄을 구역의 find_order 로 바꿨다.",
     "test": "tests/areas/as_visits/test_schedule_link_same.py::test_unlink_restores_the_visit"
+  },
+  "api_as_start": {
+    "why": "실행하고 오류를 답으로 바꾸는 줄이 주소마다 되풀이돼 run_command 로 모았다. 거절은 전처럼 409, 그 밖의 오류는 기록하고 500 이다.",
+    "test": "tests/areas/as_visits/test_visit_same.py::test_failure_is_rolled_back"
+  },
+  "api_as_complete": {
+    "why": "실행하고 오류를 답으로 바꾸는 줄이 주소마다 되풀이돼 run_command 로 모았다. 거절은 전처럼 409, 그 밖의 오류는 기록하고 500 이다.",
+    "test": "tests/areas/as_visits/test_visit_same.py::test_failure_is_rolled_back"
+  },
+  "api_as_reopen": {
+    "why": "실행하고 오류를 답으로 바꾸는 줄이 주소마다 되풀이돼 run_command 로 모았다. 거절은 전처럼 409, 그 밖의 오류는 기록하고 500 이다.",
+    "test": "tests/areas/as_visits/test_visit_same.py::test_failure_is_rolled_back"
+  },
+  "api_as_schedule": {
+    "why": "방문일을 정하거나 비우는 부분을 _move_visit 로 뗐고, 오류를 답으로 바꾸는 줄은 run_command 로 모았다. 답과 감사 글은 전과 같다.",
+    "test": "tests/areas/as_visits/test_visit_same.py::test_failure_is_rolled_back"
   }
 }
