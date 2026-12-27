@@ -365,7 +365,7 @@ def test_주문_화면_전체_저장도_새로_넣은_기사님에게만(app, cl
 
 
 def test_AS_추천_넣기도_AS_에_새로_들어간_기사님에게만(app, phone) -> None:
-    from foms.services.shipment import as_recommendation_commit as commit_mod
+    from tests.support import ship_recommend_paths as commit_mod
 
     _user(OLD, "CONSTRUCTION")
     new_id = _user(NEW, "CONSTRUCTION").id

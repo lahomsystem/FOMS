@@ -1,0 +1,50 @@
+{
+  "household_key": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_f1.py::test_집_열쇠를_만든다"
+  },
+  "_links_of_group": {
+    "why": "줄 읽기를 queries/household_links.py 로, 같은 집 모으기를 links_of_house 로 나눴다",
+    "test": "tests/areas/naver/test_twin_f1.py::test_같은_집만_묶는다"
+  },
+  "_split_result": {
+    "why": "답의 모양을 가르는 일을 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_f1.py::test_네이버_답을_가른다"
+  },
+  "dispatch_order": {
+    "why": "막기 · 보내기 · 적기를 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_f1b.py::test_네이버가_한_답대로_적는다"
+  },
+  "record_task_failure": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_f1b.py::test_일꾼이_멈춘_까닭을_집_전체에_적는다"
+  },
+  "_naver_dispatched_at": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_f1.py::test_줄마다_남은_일과_부를_차례가_같다"
+  },
+  "household_exchange_in_flight": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_f1.py::test_진행_중인_교환이_있는지"
+  },
+  "_claim_guard": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_f1.py::test_클레임이_걸린_줄이_있으면_막는다"
+  },
+  "return_sendable": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_f1.py::test_클레임과_처리_상태로_할_수_있는_일을_가른다"
+  },
+  "cancel_sendable": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_f1.py::test_클레임과_처리_상태로_할_수_있는_일을_가른다"
+  },
+  "claim_blocked_rows": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_f1.py::test_클레임과_처리_상태로_할_수_있는_일을_가른다"
+  },
+  "addon_return_covered": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_twin_f1.py::test_클레임과_처리_상태로_할_수_있는_일을_가른다"
+  }
+}

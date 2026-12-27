@@ -4,7 +4,6 @@
 .mytask-chip { flex-shrink: 0; margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: calc(11px * var(--foms-fs, 1)); font-weight: 700; white-space: nowrap; }
 .mytask-chip--risk { background: var(--foms-color-danger-50, #fef2f2); color: var(--foms-color-danger-600, #dc2626); }
 .mytask-chip--warn { background: var(--foms-color-warning-50, #fffbeb); color: var(--foms-color-warning-700, #b45309); }
-.mytask-chip--ok { background: var(--foms-color-success-50, #ecfdf5); color: var(--foms-color-success-600, #059669); }
 
 /* 창을 받는 동안 누른 단추 */
 [data-mytask-act][aria-busy='true'] { opacity: .5; cursor: progress; }
@@ -26,3 +25,19 @@ body.erp-mobile-v2-layout .mytask-stale button[data-mytask-retry] { flex: none; 
 .mytask-fold li { display: flex; align-items: baseline; gap: 6px; padding: 6px 0; border-top: 1px solid var(--foms-border-subtle, #e2e8f0); }
 .mytask-fold li a { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0 6px; min-height: 36px; color: inherit; text-decoration: none; }
 .mytask-fold-end { margin-left: auto; font-weight: 700; white-space: nowrap; }
+
+/* 진행 단계 */
+.mytask-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1 0 100%; width: 100%; margin-top: 8px; }
+.mytask-step { position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 0; text-align: center; }
+.mytask-step::before { content: ''; position: absolute; top: 9px; right: calc(50% + 12px); left: calc(-50% + 12px); height: 3px; border-radius: 2px; background: #c7d2fe; }
+.mytask-step:first-child::before { display: none; }
+.mytask-step.is-done::before, .mytask-step.is-now::before, .mytask-step.is-late::before { background: #34d399; }
+.mytask-step i { display: grid; place-items: center; width: 21px; height: 21px; border: 2px solid #a5b4fc; border-radius: 50%; background: #fff; font-size: 12px; font-style: normal; font-weight: 800; line-height: 1; color: #fff; }
+.mytask-step.is-done i { border-color: #10b981; background: #10b981; }
+.mytask-step.is-now i { border-color: #4c51bf; background: #4c51bf; box-shadow: 0 0 0 4px #e0e7ff; }
+.mytask-step.is-late i { border-color: #dc2626; background: #dc2626; box-shadow: 0 0 0 4px #fee2e2; }
+.mytask-step b { margin-top: 3px; font-size: calc(12.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-secondary, #475569); white-space: nowrap; }
+.mytask-step small { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 600; color: var(--foms-text-secondary, #64748b); white-space: nowrap; }
+.mytask-step.is-done b, .mytask-step.is-done small { color: #047857; }
+.mytask-step.is-now b, .mytask-step.is-now small { color: #3730a3; font-weight: 800; }
+.mytask-step.is-late b, .mytask-step.is-late small { color: #b91c1c; font-weight: 800; }

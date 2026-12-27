@@ -5,10 +5,12 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime
 from typing import Any
 
 from tools.qa.fixtures import people
+from tools.qa.leaving import WHOLE_RECORDS_ENV
 
 INSTALLER = people.LOGINS["installer"]["name"]
 ENGINEER, SALES = people.LOGINS["as_installer"]["name"], people.LOGINS["sales"]["name"]
@@ -147,8 +149,9 @@ def seed_old_records(desk: Any) -> None:
     old("시험손님기록깨짐", "글", "글")
     old("시험손님에이영업", [_entry(41, "verdict", "2026-12-08T02:00:00", verdict="resolved", by=HELPER)],
         parties={"customer": {}, "manager": {"name": SALES}}, workers=())
+    broken = "글" if os.environ.get(WHOLE_RECORDS_ENV) else "글<![a>"  # 글로 바꾸다 오류가 나는 기록
     old("시험손님에이시공", [_entry(51, "verdict", "2026-12-08T03:00:00", verdict="resolved", by=INSTALLER,
-                                    text="글<![a>")], workers=(INSTALLER,), stage="AS_COMPLETED")  # 글로 바꾸다 오류가 나는 기록
+                                    text=broken)], workers=(INSTALLER,), stage="AS_COMPLETED")
 
 
 def _photo_owners(desk: Any, number: int) -> None:

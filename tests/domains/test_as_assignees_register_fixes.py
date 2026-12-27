@@ -12,7 +12,7 @@ import pytest
 from flask import render_template
 
 from foms.services.orders.as_assignees import build_history_line, note_assign_on_change
-from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY
+from tests.support.ship_assign_paths import MAIN_INSTALLERS_KEY
 from tests.domains import test_construction_finish_completed as crew
 from tests.domains.test_as_assignees_on_change import _as_tab
 from tests.domains.test_as_cancel import _cancel, _login, _order, _reload

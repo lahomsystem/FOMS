@@ -5,6 +5,8 @@ from foms.services.request_utils import get_search_query_arg
 from models import Order
 from sqlalchemy.orm.attributes import flag_modified
 
+from tests.support import board_paths, history_paths
+
 
 def _add_erp_order(customer_name: str) -> Order:
     order = Order(
@@ -213,8 +215,8 @@ def test_erp_dashboard_search_excludes_manager_name_only_match(login):
 
 def test_erp_search_placeholders_use_whole_search_label():
     template_paths = [
-        "templates/orders/partials/dashboard_filters.html",
-        "templates/orders/partials/history_dashboard_body.html",
+        f"templates/{board_paths.FILTERS_TEMPLATE}",
+        f"templates/{history_paths.PC_HEAD_TEMPLATE}",
         "templates/construction/partials/filters.html",
         "templates/construction/partials/mobile_filters.html",
         "templates/measurement/partials/dashboard_main.html",
@@ -238,7 +240,7 @@ def test_order_extra_text_fields_includes_buyer() -> None:
     """
     from types import SimpleNamespace
 
-    from foms.services.foms_unified_search import _order_extra_text_fields
+    from tests.support.search_paths import _order_extra_text_fields
 
     order = SimpleNamespace(structured_data={
         "parties": {"orderer": {"name": "라홈"},

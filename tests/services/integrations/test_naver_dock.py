@@ -34,6 +34,7 @@ from foms.services.integrations.naver_commerce.dock import (
 )
 from foms.services.orders.order_create import create_order
 from models import ExternalOrderLink, Order, SecurityLog, User
+from tests.support import naver_dock_paths
 from tests.support.asset_urls import asset_url_call
 from tests.support.services_helpers import workbench_on  # noqa: F401
 
@@ -588,7 +589,7 @@ def test_edit_page_bootstrap_carries_naver_origin(app, client):
     # 도크는 자기 데이터 태그가 반드시 따로 있어야 한다(스테이징 실사고 2026-08-14).
     assert 'id="naver-origin-data"' in html
     assert 'id="erpNaverDockPane"' in html
-    assert "erp-naver-dock.js" in html
+    assert naver_dock_paths.DOCK_JS in html
 
 
 def test_edit_page_without_naver_source_has_no_dock(app, client):

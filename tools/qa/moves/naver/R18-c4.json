@@ -13,18 +13,18 @@
     "foms/services/integrations/naver_commerce/claim_watch.py:_compose",
     "foms/services/integrations/naver_commerce/claim_watch.py:OUR_CLAIM_MARKERS",
     "foms/services/integrations/naver_commerce/claim_watch.py:_is_our_claim",
-    "foms/services/integrations/naver_commerce/claim_watch.py:_pending_groups",
-    "foms/services/integrations/naver_commerce/claim_watch.py:_notify",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_pending_groups as pending_groups",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_notify as notify_claim",
     "foms/services/integrations/naver_commerce/claim_watch.py:_HISTORY_MAX",
     "foms/services/integrations/naver_commerce/claim_watch.py:_append_history",
-    "foms/services/integrations/naver_commerce/claim_watch.py:_refresh_link"
+    "foms/services/integrations/naver_commerce/claim_watch.py:_refresh_link as refresh_link"
    ]
   },
   "foms/areas/naver/service/claim_refresh.py": {
    "about": "한 집의 네이버 상태를 다시 읽어 온다.",
    "from": [
     "foms/services/integrations/naver_commerce/claim_watch.py:refresh_claims",
-    "foms/services/integrations/naver_commerce/claim_watch.py:_is_recent_refresh",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_is_recent_refresh as is_recent_refresh",
     "foms/services/integrations/naver_commerce/claim_watch.py:refresh_household"
    ]
   },
@@ -52,10 +52,16 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json",
+  "R18-f1.json"
  ]
 }

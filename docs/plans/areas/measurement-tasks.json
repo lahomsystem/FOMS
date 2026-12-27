@@ -178,7 +178,8 @@
     "foms/services/measurement_time.py",
     "foms/services/measurement/visit_check.py",
     "foms/api/measurement/routes.py(지역 묶기 11개)",
-    "foms/services/measurement_dashboard_filters.py · measurement_dates.py · measurement_manager_colors.py · measurement/manager_color.py · same_day_mark.py · site_memo.py"
+    "foms/services/measurement_dashboard_filters.py · measurement_dates.py · measurement_manager_colors.py · measurement/manager_color.py · same_day_mark.py · site_memo.py",
+    "foms/services/measurement/drawing_transfer_cta.py"
    ],
    "new_files": [
     "foms/areas/measure/schemas/(filters · visit_time · dates · region · visit_marks · color_slots).py",
@@ -254,7 +255,7 @@
   },
   {
    "id": "R14-r1",
-   "title": "regional 을 표대로 옮기고 손본다(지방 · 자가실측 · 체크 칸 · 메모 · 공유). routes/metro.py 는 건드리지 않는다",
+   "title": "regional 을 표대로 옮기고 손본다(지방 · 자가실측 · 체크 칸 · 메모 · 공유)",
    "depends": [
     "R14-p1",
     "R14-p2",
@@ -287,7 +288,7 @@
     "체크 칸 · 메모 · 공유를 저장한 뒤 주문 자료 · 기록 · outbox 줄이 옛것과 같다",
     "python -X utf8 tools/qa/before_after.py regional 에서 다른 것 0(SQL 횟수가 늘어도 다름)",
     "코드를 일부러 틀리게 고쳐 시험이 빨개지는 것을 본 뒤 되돌린다",
-    "clean_area 에 걸리는 것이 routes/metro.py 것뿐이다"
+    "clean_area 가 종료 0"
    ],
    "watch": [
     "저장은 deepcopy → 고치기 → 다시 넣기 → flag_modified 차례를 지킨다",
@@ -312,7 +313,9 @@
    "old_files": [
     "foms/api/erp_map.py",
     "foms/api/measurement/map.py",
-    "foms/services/map_snapshot.py(실측 몫)"
+    "foms/services/map_snapshot.py(실측 몫)",
+    "foms/api/cs/as_map.py",
+    "foms/api/shipment/ship_map.py"
    ],
    "new_files": [
     "foms/areas/site_map/schemas/map_filters.py",
@@ -396,7 +399,15 @@
     "templates/measurement/partials/dashboard_scripts.html · tablet_split_body.html · sales_delivery_cards.html · dashboard_fragment.html",
     "static/js/measurement/dashboard.js",
     "static/js/measurement/manager-rows.js · dashboard-columns.js · manual-rows.js · mobile.js · measurement-sales-delivery.js · measurement-entry.js",
-    "static/css/contexts/measurement/measurement-sales-delivery.css"
+    "static/css/contexts/measurement/measurement-sales-delivery.css",
+    "templates/measurement/dashboard.html",
+    "templates/measurement/layout.html",
+    "templates/measurement/partials/scheduler_count_badges.html",
+    "templates/partials/shared/js_chains/measurement-entry.html",
+    "static/js/measurement/drawing-transfer-btn.js",
+    "static/js/measurement/complete-order-btn.js",
+    "static/css/measurement/complete-order-btn.css",
+    "static/js/runtime/common_utils.js"
    ],
    "new_files": [
     "templates/measure/(page · fragment · filters · table · tablet · sales_delivery …).html",
@@ -512,7 +523,8 @@
     "templates/measurement/regional_dashboard.html",
     "templates/measurement/partials/regional_missing_orders.html · regional_share_status.html",
     "static/js/measurement/regional-jumpbar.js · regional-mobile-cards.js · regional-share-status.js",
-    "static/css/measurement/regional-dashboard-mobile.css · regional-missing-orders.css"
+    "static/css/measurement/regional-dashboard-mobile.css · regional-missing-orders.css",
+    "static/js/measurement/regional-shipping-export.js"
    ],
    "new_files": [
     "templates/regional/(regional · filters · table · missing · share_status …).html",
@@ -535,7 +547,7 @@
     "옛 화면이 시안이다. 나란히 찍어 맞춘다",
     "style= 83곳 · on= 17곳을 CSS 와 TS 로 옮기되 모양과 동작은 그대로",
     "받아쓰지 않는다. 안쪽 스크립트도 도구로 옮긴다",
-    "complete-order-btn.js/css 는 옮기지 않고 옛 파일을 그대로 싣는다",
+    "complete-order-btn.js/css 는 measure 가 새로 만든다(owners.md). 그것이 나올 때까지만 옛 파일을 싣는다",
     "12-10 뒤 이 템플릿이 10번 고쳐졌다. 시작할 때와 올리기 직전에 옛 템플릿의 git log 를 본다",
     "공유 보내기는 스테이징에서 누르지 않는다",
     "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
@@ -573,44 +585,6 @@
     "옛 화면이 시안이다",
     "style= 69곳 · on= 5곳",
     "지방 주문판(R14-r2)과 같은 CSS 를 두 벌 만들지 않는다. 겹치는 것은 r2 가 만든 파일을 쓴다(r2 의 파일은 고치지 않고 알린다)",
-    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
-    "안쪽 스크립트에 지방 주문판과 이름이 같은 함수가 있다(updateOrderStatus · toggleCompletedOrders 등). 몸이 글자까지 같으면 R14-r2 가 만든 파일을 가져다 쓰고, 다르면 이름을 달리 붙여 그대로 옮긴다. 하나로 합쳐 고쳐 쓰지 않는다",
-    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
-   ]
-  },
-  {
-   "id": "R14-r4",
-   "title": "수도권 주문판(서버 손보기 + 화면). 사장님 답에 따라 뺀다",
-   "depends": [
-    "R14-r1"
-   ],
-   "old_lines": 1650,
-   "by_hand": 448,
-   "old_files": [
-    "templates/measurement/metropolitan_dashboard.html",
-    "foms/web/measurement/dashboard.py:metropolitan_dashboard"
-   ],
-   "new_files": [
-    "foms/areas/regional/routes/metro.py",
-    "foms/areas/regional/service/metro.py",
-    "templates/regional/(metro · metro_table …).html",
-    "frontend/regional/metro-board.ts",
-    "frontend/regional/css/metro.css"
-   ],
-   "worker": "fixer",
-   "model": "sonnet",
-   "effort": "high",
-   "done": [
-    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
-    "python -X utf8 tools/qa/clean_area.py regional 종료 0",
-    "python -X utf8 tools/qa/same_code.py tools/qa/moves/measurement/R14-r1.json 에서 다름이 계획서 3절의 손볼 것뿐",
-    "옛 템플릿으로 그린 HTML 이 글자 그대로 같다",
-    "npm run build 와 npm test 초록",
-    "python -X utf8 tools/qa/side_by_side.py regional 에서 다른 것 0(PC)"
-   ],
-   "watch": [
-    "30일 동안 한 번도 안 열렸고 메뉴에서 가는 길이 없다. 사장님 답이 오기 전에는 시작하지 않는다",
-    "빼기로 하면 표 R14-r1 에서 metro.py 줄을 지우고 NEW_VIEWS 에 넣지 않는다(옛 주소는 옛 코드로 계속 열린다)",
     "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
     "안쪽 스크립트에 지방 주문판과 이름이 같은 함수가 있다(updateOrderStatus · toggleCompletedOrders 등). 몸이 글자까지 같으면 R14-r2 가 만든 파일을 가져다 쓰고, 다르면 이름을 달리 붙여 그대로 옮긴다. 하나로 합쳐 고쳐 쓰지 않는다",
     "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"

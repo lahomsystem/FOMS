@@ -1,0 +1,156 @@
+{# 네이버에서 받은 것의 전체 내역. #}
+    <section class="card shadow-sm">
+        <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-semibold">전체 이력</span>
+        </div>
+
+        {# 이력 표를 거르는 칩. 거르는 조건은 넷(status · place · dispatch · rel)이고, 칩 · 폰 시트 · 쪽 링크가 모두 넷을 다 들고 다녀야 한다. 하나라도 빠지면 누르는 순간 그 조건이 풀린다. 칩과 폰 시트는 아래 목록 `hist_filters` 하나로 그린다. 처리 탭의 칩과 갈라 보려고 data-filter 를 달지 않는다. #}
+        {% set h_status = history.status or None %}
+        {% set h_place = 'PENDING' if history.place_pending else None %}
+        {% set h_dispatch = 'PENDING' if history.dispatch_pending else None %}
+        {% set h_rel = 'ADDON_REPAY' if history.relation_filter else None %}
+        {% set h_q = history.find or None %}
+        {# '내 담당만'은 처음 값과 다를 때만 `mine` 을 주소에 싣는다. 처음 값이 사람마다 달라서, 빠뜨리면 다른 칩을 누를 때 되돌아간다. 거르는 조건이 아니라 보는 범위라서 h_any 에 넣지 않는다. #}
+        {% set h_mine = none if history.mine == history.mine_default else ('1' if history.mine else '0') %}
+        {% set h_any = h_status or h_place or h_dispatch or h_rel or h_q %}
+        {% set hist_filters = [] %}
+        {# 걸러 보는 중이면 history.total 은 걸러진 수라서 '전체'에 적지 않는다. #}
+        {% set _ = hist_filters.append({
+            'group': 'stage', 'label': '전체', 'on': not h_any,
+            'n': none if h_any else history.total,
+            'href': url_for('admin.naver_ingest_triage', tab='all', q=h_q, mine=h_mine)}) %}
+        {# 칩 이름은 줄의 배지와 같은 낱말로 시작한다. '주문'은 뒤에 붙는 'N주문'과 헷갈려서 쓰지 않는다. #}
+        {% for key, label in history.status_chips %}
+        {% set _ = hist_filters.append({
+            'group': 'stage', 'label': label, 'on': history.status == key,
+            'n': history.counts.get(key, 0),
+            'href': url_for('admin.naver_ingest_triage', tab='all', status=key,
+                            place=h_place, dispatch=h_dispatch, rel=h_rel, q=h_q, mine=h_mine)}) %}
+        {% endfor %}
+        {# 처리 탭의 '발주확인 할 차례'와 달리 취소된 집도 센다. 수가 달라 보이므로 무엇을 셌는지 이름에 적는다. #}
+        {% set _ = hist_filters.append({
+            'group': 'naver', 'label': '발주확인 남음 · 취소 포함', 'on': history.place_pending,
+            'n': history.place_pending_count,
+            'href': url_for('admin.naver_ingest_triage', tab='all', status=h_status,
+                            place=None if history.place_pending else 'PENDING',
+                            dispatch=h_dispatch, rel=h_rel, q=h_q, mine=h_mine)}) %}
+        {# 옆 칩처럼 취소된 집도 센다. 같은 꼬리말을 붙인다. #}
+        {% set _ = hist_filters.append({
+            'group': 'naver', 'label': '발송처리 남음 · 취소 포함', 'on': history.dispatch_pending,
+            'n': history.dispatch_pending_count,
+            'href': url_for('admin.naver_ingest_triage', tab='all', status=h_status, place=h_place,
+                            dispatch=None if history.dispatch_pending else 'PENDING', rel=h_rel, q=h_q,
+                            mine=h_mine)}) %}
+        {# 처리 탭의 '추가결제·재결제' 칩과 같은 꼴로 적는다. #}
+        {% set _ = hist_filters.append({
+            'group': 'naver', 'label': '추가결제·재결제', 'on': history.relation_filter,
+            'n': history.relation_count,
+            'href': url_for('admin.naver_ingest_triage', tab='all', status=h_status, place=h_place,
+                            dispatch=h_dispatch, rel=None if history.relation_filter else 'ADDON_REPAY',
+                            q=h_q, mine=h_mine)}) %}
+        {# '내 담당만'은 담당이 있을 수 있는 사람(관리자 · 영업팀)에게만 보인다. 수는 적지 않는다. #}
+        {% if history.mine_available %}
+        {% set _ = hist_filters.append({
+            'group': 'mine', 'label': '내 담당만', 'on': history.mine, 'n': none,
+            'href': url_for('admin.naver_ingest_triage', tab='all', status=h_status, place=h_place,
+                            dispatch=h_dispatch, rel=h_rel, q=h_q,
+                            mine=none if (not history.mine) == history.mine_default
+                                 else ('0' if history.mine else '1'))}) %}
+        {% endif %}
+
+        {# 폰에서는 칩 여덟 개 대신 지금 고른 것을 적은 단추 하나를 보인다. 누르면 아래에서 시트가 올라온다. 시트의 줄은 칩과 주소가 같은 링크다. 단추의 수는 지금 목록의 수이고, 찾는 말이 있으면 비운다. #}
+        {% set h_on = hist_filters | selectattr('on') | rejectattr('label', 'equalto', '전체') | map(attribute='label') | list %}
+        <button type="button" class="wb-hsheet-open" id="wb-hsheet-open"
+                aria-haspopup="dialog" aria-expanded="false" aria-controls="wb-hsheet">
+            <span class="wb-hsheet-open__k">상태:</span>
+            <span class="wb-hsheet-open__v">{{ h_on | join(' + ') if h_on else '전체' }}</span>
+            {% if not h_q %}<b class="wb-hsheet-open__n">{{ history.total }}</b>{% endif %}
+            <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
+        <dialog class="wb-hsheet" id="wb-hsheet" aria-labelledby="wb-hsheet-title" aria-modal="true">
+            <div class="wb-hsheet__in">
+                <span class="wb-hsheet__grip" aria-hidden="true"></span>
+                <div class="wb-hsheet__head">
+                    <h2 class="wb-hsheet__title" id="wb-hsheet-title" tabindex="-1">상태로 거르기</h2>
+                    <button type="button" class="wb-hsheet__close" id="wb-hsheet-close" aria-label="닫기">
+                        <i class="fas fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+                {% for group_key, group_label in [('stage', '받은 뒤 단계'), ('naver', '네이버에 남은 일')] + ([('mine', '담당')] if history.mine_available else []) %}
+                <section class="wb-hsheet__group" aria-labelledby="wb-hsheet-g-{{ group_key }}">
+                    <h3 class="wb-hsheet__legend" id="wb-hsheet-g-{{ group_key }}">{{ group_label }}</h3>
+                    <ul class="wb-hsheet__list">
+                        {% for f in hist_filters if f.group == group_key %}
+                        <li><a class="wb-hsheet__opt" href="{{ f.href }}"{% if f.on %} aria-current="true"{% endif %}>
+                            <span class="wb-hsheet__dot" aria-hidden="true"></span>
+                            <span class="wb-hsheet__label">{{ f.label }}</span>
+                            {% if f.n is not none %}<span class="wb-hsheet__n">{{ f.n }}</span>{% endif %}
+                        </a></li>
+                        {% endfor %}
+                    </ul>
+                </section>
+                {% endfor %}
+            </div>
+        </dialog>
+
+        {# `.wb-filters` 안에는 `<div>` 를 두지 않는다. 시험이 첫 `</div>` 까지를 칩 줄로 본다. #}
+        <div class="wb-filters">
+            {% for f in hist_filters %}
+            <a class="wb-chip" aria-pressed="{{ 'true' if f.on else 'false' }}"
+               href="{{ f.href }}">{{ f.label }} {{ (f.n ~ '주문') if f.n is not none else '' }}</a>
+            {% endfor %}
+            {# 찾기는 서버가 한다. 화면에서 거르면 지금 쪽에 있는 것만 찾는다. 제품명은 찾을 수 없어서 안내 글에 적지 않는다. 칩과 같은 줄에 두고 `<div>` 로 감싸지 않는다. #}
+            <form class="wb-find" method="get" role="search"
+                  action="{{ url_for('admin.naver_ingest_triage') }}">
+                {# 찾을 때도 거르는 조건 넷을 그대로 싣는다. 쪽 번호는 싣지 않아 첫 쪽부터 보인다. #}
+                <input type="hidden" name="tab" value="all">
+                {% if h_status %}<input type="hidden" name="status" value="{{ h_status }}">{% endif %}
+                {% if h_place %}<input type="hidden" name="place" value="{{ h_place }}">{% endif %}
+                {% if h_dispatch %}<input type="hidden" name="dispatch" value="{{ h_dispatch }}">{% endif %}
+                {% if h_rel %}<input type="hidden" name="rel" value="{{ h_rel }}">{% endif %}
+                {% if h_mine %}<input type="hidden" name="mine" value="{{ h_mine }}">{% endif %}
+                <label class="wb-find__label" for="wb-find">찾기</label>
+                <input type="search" id="wb-find" name="q" class="wb-find__input" autocomplete="off"
+                       value="{{ history.find }}" enterkeyhint="search"
+                       placeholder="이력 전체에서 · 고객명 · 주문번호 · 전화"
+                       data-phone-placeholder="이름·주문번호·전화"
+                       aria-label="이력 전체에서 찾기">
+                {# 찾는 말이 있으면 지우는 링크를 둔다. 거르는 조건은 그대로 남는다. #}
+                {% if history.find %}
+                <a class="wb-find__clear" aria-label="찾기 지우기"
+                   href="{{ url_for('admin.naver_ingest_triage', tab='all', status=h_status, place=h_place, dispatch=h_dispatch, rel=h_rel, mine=h_mine) }}"><span aria-hidden="true">×</span></a>
+                {% endif %}
+            </form>
+            {# 찾기는 전체를 본다. 그래서 0이면 정말 없는 것이다. #}
+            <span class="wb-find__note" id="wb-find-note" role="status" aria-live="polite">
+                {%- if history.find -%}
+                {{ '찾은 주문 없음' if not history.total else (history.total ~ '주문 — 이력 전체에서 찾음') }}
+                {%- endif -%}
+            </span>
+        </div>
+
+        {% include 'naver_desk/list/history_rows.html' %}
+
+        {# 쪽 링크도 탭과 거르는 조건을 그대로 싣는다. #}
+        {% if history.pages > 1 %}
+        {# 조건 넷을 모두 싣는다. 하나라도 빠지면 쪽을 넘길 때 풀린다. #}
+        {% set p_status = history.status or None %}
+        {% set p_place = 'PENDING' if history.place_pending else None %}
+        {% set p_dispatch = 'PENDING' if history.dispatch_pending else None %}
+        {% set p_rel = 'ADDON_REPAY' if history.relation_filter else None %}
+        {# 찾는 말도 싣는다. 빠지면 다음 쪽에서 전체 목록으로 돌아간다. #}
+        {% set p_q = history.find or None %}
+        {% set p_mine = none if history.mine == history.mine_default else ('1' if history.mine else '0') %}
+        <div class="wb-pager">
+            {% if history.page > 1 %}
+            <a href="{{ url_for('admin.naver_ingest_triage', tab='all', status=p_status, place=p_place,
+                                dispatch=p_dispatch, rel=p_rel, q=p_q, mine=p_mine, page=history.page - 1) }}">이전</a>
+            {% endif %}
+            <span class="wb-pager__cur">{{ history.page }} / {{ history.pages }}</span>
+            {% if history.page < history.pages %}
+            <a href="{{ url_for('admin.naver_ingest_triage', tab='all', status=p_status, place=p_place,
+                                dispatch=p_dispatch, rel=p_rel, q=p_q, mine=p_mine, page=history.page + 1) }}">다음</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>

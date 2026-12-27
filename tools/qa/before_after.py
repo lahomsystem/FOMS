@@ -55,6 +55,8 @@ NOISE = [
     (re.compile(r'(csrf[-_]?token"?\s*(?:content|value)?\s*[=:]\s*")[^"]*'), r"\1"),
     (re.compile(r'("request_id"\s*:\s*")[^"]*'), r"\1"),
     (re.compile(r'(data-foms-release=")[^"]*'), r"\1"),
+    # 그림 주소에 판 번호가 붙고 안 붙고는 같은 그림이다. 스크립트와 CSS 는 번호가 있는지까지 견준다.
+    (re.compile(r"(/static/[^\s\"'|?)]+\.(?:png|webp|svg|jpe?g|gif|ico))\?v=[\w.\-]+"), r"\1"),
     (re.compile(r"([?&](?:amp;)?v=)[\w.\-]+"), r"\1"),
     (re.compile(r"\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b"), "UUID"),
     (re.compile(r"(?<![0-9a-zA-Z])(?:[0-9a-f]{32}|[0-9a-f]{40})(?![0-9a-zA-Z])"), "HEX"),  # 무작위 번호와 그 지문

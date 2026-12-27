@@ -16,6 +16,7 @@ from db import db_session
 from foms.services.erp_display import get_today_kst
 from models import Order
 from functools import partial
+from tests.support.regional_paths import BOARD_SOURCES
 from tests.support.session_login import login_admin_user
 
 
@@ -365,10 +366,9 @@ def test_shipping_date_change_records_status_via_board_js() -> None:
 
 def test_regional_dashboard_read_path_has_no_direct_status_write() -> None:
     """지방 대시보드 라우트는 렌더 중 order.status 를 직접 쓰지 않는다."""
-    src = (ROOT / "foms/web/measurement/dashboard.py").read_text(encoding="utf-8")
-    start = src.index("def regional_dashboard()")
-    end = src.index("def metropolitan_dashboard()")
-    body = src[start:end]
+    src = "\n".join((ROOT / path).read_text(encoding="utf-8") for path in BOARD_SOURCES)
+    # 옛 파일에는 수도권 주문판도 함께 있어 그 앞까지만 본다. 새 파일에는 없어 끝까지 본다.
+    body = src[src.index("def regional_dashboard()"):].partition("def metropolitan_dashboard()")[0]
     # 대입만 잡는다 — 비교(``order.status == "SCHEDULED"``)는 정상 분류 로직이다.
     writes = re.findall(r"^\s*\w+\.status\s*=(?!=)", body, re.M)
     assert writes == [], f"read 경로 status 직접 쓰기: {writes}"

@@ -75,11 +75,17 @@ export function confirmBadge({ state, days, just_now }: Confirm): string {
   return state === 'sent' ? `보낸 지 ${days}일` : `링크 만든 지 ${days}일`;
 }
 
-/** 도면팀이 며칠째 그리고 있는가: "방금 요청" · "오늘" · "4일". 모르면 빈 글자. */
+/** 도면팀이 그리는 도면을 언제 쓰는가: "시공 12/31(목)" · "AS 방문일 미정". */
+export function waitingDue({ kind, due }: Waiting): string {
+  if (kind === 'as') return due ? `AS ${dayText(due)}` : 'AS 방문일 미정';
+  return due ? `시공 ${dayText(due)}` : '시공일 미정';
+}
+
+/** 도면팀이 며칠째 그리고 있는가: "방금 요청" · "오늘 요청" · "4일째". 모르면 빈 글자. */
 export function waitingText({ days, just_now }: Waiting): string {
   if (just_now) return '방금 요청';
   if (days === null) return '';
-  return days ? `${days}일` : '오늘';
+  return days ? `${days}일째` : '오늘 요청';
 }
 
 /** '2차 도면'. 몇 차인지 모르면 '도면'. */

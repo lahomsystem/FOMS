@@ -1,0 +1,70 @@
+{
+  "static/js/measurement/map-mobile-sheet.js:panel": {
+    "why": "파일을 읽을 때 찾던 것을 시작할 때 findParts 가 찾는다. 하나라도 없으면 옛것처럼 아래 창을 켜지 않는다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::조각이 없는 화면에서도 상세는 열리고 닫힌다: %s"
+  },
+  "static/js/measurement/map-mobile-sheet.js:header": {
+    "why": "파일을 읽을 때 찾던 것을 시작할 때 findParts 가 찾는다. 하나라도 없으면 옛것처럼 아래 창을 켜지 않는다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::조각이 없는 화면에서도 상세는 열리고 닫힌다: %s"
+  },
+  "static/js/measurement/map-mobile-sheet.js:listContent": {
+    "why": "파일을 읽을 때 찾던 것을 시작할 때 findParts 가 찾는다. 하나라도 없으면 옛것처럼 아래 창을 켜지 않는다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::조각이 없는 화면에서도 상세는 열리고 닫힌다: %s"
+  },
+  "static/js/measurement/map-mobile-sheet.js:detailPanel": {
+    "why": "파일을 읽을 때 찾던 것을 시작할 때 findParts 가 찾는다. 하나라도 없으면 옛것처럼 아래 창을 켜지 않는다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::조각이 없는 화면에서도 상세는 열리고 닫힌다: %s"
+  },
+  "static/js/measurement/map-mobile-sheet.js:mapLeft": {
+    "why": "파일을 읽을 때 찾던 것을 시작할 때 findParts 가 찾는다. 하나라도 없으면 옛것처럼 아래 창을 켜지 않는다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::조각이 없는 화면에서도 상세는 열리고 닫힌다: %s"
+  },
+  "static/js/measurement/map-mobile-sheet.js:nearestSnap": {
+    "why": "번호로 돌던 for 를 for-of 로 바꾸고, 처음 값을 SNAPS[0] 대신 peek 으로 적었다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::천천히 끌면 가까운 높이에 멈춘다: %s"
+  },
+  "static/js/measurement/map-mobile-sheet.js:setSnap": {
+    "why": "높이 이름인지는 isSnap 이 보고, 번호로 돌던 for 를 for-of 로 바꿨다. persist 는 처음 값을 true 로 적었다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::저장된 높이로 시작한다: %s"
+  },
+  "static/js/measurement/map-mobile-sheet.js:storedSnap": {
+    "why": "높이 이름인지는 isSnap 이 본다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::저장된 높이로 시작한다: %s"
+  },
+  "static/js/measurement/map-mobile-sheet.js:dragEnd": {
+    "why": "문서의 이벤트만 부르므로 이벤트가 없을 때를 보지 않는다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::다른 손가락과 마우스 오른쪽 단추는 보지 않고, 끌다가 끊겨도 멈춘다"
+  },
+  "static/js/measurement/map-mobile-sheet.js:ensureBackdrop": {
+    "why": "window 의 closeOrderDetail 대신 이 파일의 closeOrderDetail 을 부른다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::여러 길로 닫는다: %s"
+  },
+  "static/js/measurement/map-mobile-sheet.js:origLoadDetail": {
+    "why": "window 에서 읽던 본문의 함수를 시작할 때 startPhoneSheet 가 넘겨받는다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::열면 화면 전체로 올리고 닫으면 제자리로 돌린다"
+  },
+  "static/js/measurement/map-mobile-sheet.js:window.loadOrderDetail": {
+    "why": "window 의 함수를 바꿔치기하지 않고 내보낸다. 본문은 이것을 불러 쓴다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::열면 화면 전체로 올리고 닫으면 제자리로 돌린다"
+  },
+  "static/js/measurement/map-mobile-sheet.js:origCloseDetail": {
+    "why": "window 에서 읽던 본문의 함수를 시작할 때 startPhoneSheet 가 넘겨받는다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::열면 화면 전체로 올리고 닫으면 제자리로 돌린다"
+  },
+  "static/js/measurement/map-mobile-sheet.js:window.closeOrderDetail": {
+    "why": "window 의 함수를 바꿔치기하지 않고 내보낸다. 본문의 함수가 돌려주는 값이 없어 넘기지 않는다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::열면 화면 전체로 올리고 닫으면 제자리로 돌린다"
+  },
+  "static/js/measurement/map-mobile-sheet.js:syncGate": {
+    "why": "다른 파일의 mobileOn · historyPushed 는 그 파일의 setMobileOn · forgetHistory 로 바꾼다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::너비가 바뀌면 켜고 끄며, 열린 상세도 따라간다"
+  },
+  "static/js/measurement/map-mobile-sheet.js:window.FomsMapMobileSheet.openDetail": {
+    "why": "window 의 selectOrder 대신 시작할 때 넘겨받은 것을 부른다. 같은 묶음의 isMobile 과 확인용 _debug 는 부르는 곳이 없어 옮기지 않았다.",
+    "test": "tests/frontend/site_map/phone-sheet.test.ts::지도 핀에서 열면 휴대폰일 때만 창을 끝까지 올린다 (휴대폰: %s)"
+  },
+  "static/js/measurement/map-urgent-bridge.js:connect": {
+    "why": "두 번 열지 않으려고 window 에 걸던 __mapUrgentSocket 은 읽는 곳이 없어 이 파일의 변수로 바꿨다. 떠날 때 멈추려고 기다림의 번호를 적어 둔다.",
+    "test": "tests/frontend/site_map/urgent-bridge.test.ts::소켓을 여는 때와 값이 같다: %s"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "moves": {
+    "frontend/ship_board/tablet/expand.ts": {
+      "about": "태블릿에서 접힌 제품명을 누르면 품목 줄로 펼치고, 다시 누르면 접는다.",
+      "from": [
+        "static/js/shipment/tablet-ship-expand.js:personOf",
+        "static/js/shipment/tablet-ship-expand.js:collapse",
+        "static/js/shipment/tablet-ship-expand.js:onExpand",
+        "static/js/shipment/tablet-ship-expand.js:@38 as startExpand"
+      ]
+    },
+    "frontend/ship_board/tablet/name-people.ts": {
+      "about": "이름판에 적힌 사람들. 누구를 보일지 고르고, 저장할 때마다 건수와 자수를 고친다.",
+      "from": [
+        "static/js/shipment/tablet-ship-assign.js:people",
+        "static/js/shipment/tablet-ship-assign.js:safeJsonParse as listIn",
+        "static/js/shipment/tablet-ship-assign.js:cellNames",
+        "static/js/shipment/tablet-ship-assign.js:ensurePerson",
+        "static/js/shipment/tablet-ship-assign.js:shownPeople",
+        "static/js/shipment/tablet-ship-assign.js:applyCounts",
+        "static/js/shipment/tablet-ship-assign-sep.js:nameOf",
+        "static/js/shipment/tablet-ship-assign-sep.js:isSep",
+        "static/js/shipment/tablet-ship-assign-sep.js:inMain"
+      ]
+    },
+    "frontend/ship_board/tablet/name-buttons.ts": {
+      "about": "이름판의 이름 단추와 시공자 칸을 그린다.",
+      "from": [
+        "static/js/shipment/tablet-ship-assign.js:personLine",
+        "static/js/shipment/tablet-ship-assign.js:renderGrid as drawNames",
+        "static/js/shipment/tablet-ship-assign.js:renderCell as drawCell",
+        "static/js/shipment/tablet-ship-assign-sep.js:KIND_LABELS as KIND",
+        "static/js/shipment/tablet-ship-assign-sep.js:esc",
+        "static/js/shipment/tablet-ship-assign-sep.js:groupHtml as separateGroup",
+        "static/js/shipment/tablet-ship-assign-sep.js:ourHeadHtml as ourHead",
+        "static/js/shipment/tablet-ship-assign-sep.js:render as drawSeparate"
+      ]
+    },
+    "frontend/ship_board/tablet/name-panel.ts": {
+      "about": "이름판을 띄우고 닫는다.",
+      "from": [
+        "static/js/shipment/tablet-ship-assign.js:pop as board",
+        "static/js/shipment/tablet-ship-assign.js:cell",
+        "static/js/shipment/tablet-ship-assign.js:busy",
+        "static/js/shipment/tablet-ship-assign.js:changed",
+        "static/js/shipment/tablet-ship-assign.js:setMsg as say",
+        "static/js/shipment/tablet-ship-assign.js:setBusy",
+        "static/js/shipment/tablet-ship-assign.js:place as placeBoard",
+        "static/js/shipment/tablet-ship-assign.js:refreshDay",
+        "static/js/shipment/tablet-ship-assign.js:close as closeBoard"
+      ]
+    },
+    "frontend/ship_board/tablet/name-save.ts": {
+      "about": "이름판에서 고른 시공자를 저장한다.",
+      "from": [
+        "static/js/shipment/tablet-ship-assign.js:newKey",
+        "static/js/shipment/tablet-ship-assign.js:post",
+        "static/js/shipment/tablet-ship-assign.js:save"
+      ]
+    },
+    "frontend/ship_board/tablet/name-board.ts": {
+      "about": "시공자 칸을 누르면 이름판을 연다.",
+      "from": [
+        "static/js/shipment/tablet-ship-assign.js:MAX_WORKERS as MAX",
+        "static/js/shipment/tablet-ship-assign.js:I",
+        "static/js/shipment/tablet-ship-assign.js:esc",
+        "static/js/shipment/tablet-ship-assign.js:ctx as forItems",
+        "static/js/shipment/tablet-ship-assign.js:toggle",
+        "static/js/shipment/tablet-ship-assign.js:open",
+        "static/js/shipment/tablet-ship-assign.js:onPopClick as pressPanel",
+        "static/js/shipment/tablet-ship-assign.js:@250 as onClick",
+        "static/js/shipment/tablet-ship-assign.js:@274 as onKey",
+        "static/js/shipment/tablet-ship-assign.js:@285 as onScroll",
+        "static/js/shipment/tablet-ship-assign.js:@291 as onSwapped"
+      ]
+    }
+  }
+}

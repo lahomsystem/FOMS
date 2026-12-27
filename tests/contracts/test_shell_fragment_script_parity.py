@@ -27,6 +27,7 @@ import pytest
 
 from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS
 from tests.support.asset_urls import asset_calls, entry_chain
+from tests.support import board_paths, history_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "templates"
@@ -36,7 +37,7 @@ ERP_SHELL_JS = STATIC / "js" / "runtime" / "erp-shell.js"
 #: 셸 경로 → (온전한 페이지 템플릿, 셸 조각 템플릿, 둘을 고르는 라우트 소스). 셸이 스왑하는 경로는
 #: FRAGMENT_READY 9개 + erp-shell.js isSubordinateShellFragmentPath 의 하위 경로.
 SHELL_SCREENS: dict[str, tuple[str, str, str]] = {
-    "/erp/dashboard": ("orders/dashboard.html", "orders/partials/dashboard_main.html", "foms/web/orders/dashboard.py"),
+    "/erp/dashboard": (board_paths.PAGE_TEMPLATE, board_paths.FRAGMENT_TEMPLATE, board_paths.PAGE_ROUTE_SOURCE),
     "/erp/measurement": ("measurement/dashboard.html", "measurement/partials/dashboard_fragment.html",
                          "foms/web/measurement/dashboard.py"),
     "/erp/drawing-workbench": ("drawing/workbench_dashboard.html", "drawing/partials/workbench_dashboard_fragment.html",
@@ -54,8 +55,8 @@ SHELL_SCREENS: dict[str, tuple[str, str, str]] = {
                                     "foms/web/construction/dashboard.py"),
     "/erp/completion": ("cs/completion_dashboard.html", "cs/partials/completion_dashboard_fragment.html",
                         "foms/web/cs/completion_dashboard.py"),
-    "/erp/history/": ("orders/history_dashboard.html", "orders/partials/history_dashboard_fragment.html",
-                      "foms/web/orders/history.py"),
+    "/erp/history/": (history_paths.PAGE_TEMPLATE, history_paths.FRAGMENT_TEMPLATE,
+                      history_paths.ROUTE_SOURCE),
 }
 
 #: 의도된 예외 — {셸 경로: {static 기준 스크립트 경로: 이유}}. 이유 없는 등재는 금지.
@@ -223,6 +224,6 @@ def test_audit_sees_the_real_fixed_scripts_on_the_fragment_path():
     for name in ("js/construction/foms-complete-gate.js", "js/foms/tablet-construction-workmode.js",
                  "js/shipment/foms-packing.js"):
         assert name in cons, name
-    home = collect_scripts("orders/partials/dashboard_main.html")
+    home = collect_scripts(board_paths.FRAGMENT_TEMPLATE)
     for name in ("js/orders/foms-call-filter.js", "js/orders/erp-stage-override.js", "js/foms/foms-admin-override.js"):
         assert name in home, name

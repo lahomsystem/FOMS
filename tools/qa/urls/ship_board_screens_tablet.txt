@@ -1,0 +1,28 @@
+# 일정판에서 누르는 장면(태블릿 가로). tools/qa/fixtures/shipment.py 자료와 함께 tablet 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py ship_board <새 코드 폴더> screens --only 'screens-tablet-*'
+# 저장하는 단추는 누르지 않는다. 그 장면은 behave/ship_board*.py 에 있다.
+
+# 화면 열기
+/erp/shipment
+@shipper /erp/shipment
+@installer /erp/shipment
+@freelancer /erp/shipment
+/erp/shipment?date=2026-12-17
+/erp/shipment?date=2026-12-27
+/erp/shipment?date=2026-12-28
+/erp/shipment?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%84%9E%EC%9E%84
+
+# 이름판 · 줄 펼치기 · 옆 창 · 희망일 판 · 추천 창 · 더 보기
+/erp/shipment >> .foms-tablet-shipgrid-wrap [data-ship-worker-cell]
+@shipper /erp/shipment >> .foms-tablet-shipgrid-wrap [data-ship-worker-cell]
+/erp/shipment >> [data-ship-expand]
+/erp/shipment >> #shipment-tgrid-row-1 .foms-tablet-shipgrid__agency
+/erp/shipment >> [data-prb-drop-toggle]
+/erp/shipment >> [data-ship-search-toggle]
+/erp/shipment >> [data-shipment-as-recommend-open]
+/erp/shipment >> [data-ship-more-toggle]
+
+# 날짜 막대
+/erp/shipment >> [data-ship-days-nav]
+/erp/shipment >> [data-ship-day="2026-12-17"]
+@installer /erp/shipment >> [data-ship-day="2026-12-17"]

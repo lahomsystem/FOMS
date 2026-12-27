@@ -1,0 +1,197 @@
+/* 주문 창 안의 카드와 그날 급히 넣은 주문 표시. */
+/* 그날 급히 넣은 주문의 표시. 하루 내내 붙어 있고, 실측을 마치면 회색이 된다. */
+.foms-meas-sameday {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 2px 6px;
+  font-size: calc(11px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+  background: var(--foms-color-warning-700);
+  border-radius: 6px;
+  vertical-align: 2px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.foms-meas-glance__row.is-same-day:not(.is-done) .foms-meas-glance__time {
+  color: var(--foms-color-warning-700);
+  background: var(--foms-color-warning-50);
+  border-color: var(--foms-color-warning-500);
+}
+.foms-meas-glance__row.is-done .foms-meas-sameday {
+  color: var(--foms-color-neutral-500);
+  background: var(--foms-color-neutral-100);
+}
+.foms-meas-sameday-why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  line-height: 1.4;
+  color: var(--foms-color-neutral-700);
+  background: var(--foms-color-warning-50);
+  border: 1px solid var(--foms-color-warning-500);
+  border-radius: 10px;
+}
+.foms-meas-sameday-why > i,
+.foms-meas-sameday-why > b {
+  color: var(--foms-color-warning-700);
+}
+
+/* 여기부터는 주문 창 안의 카드. 옛 아이폰은 :has() 를 모르므로 스크립트가 달아 둔 data-meas-sheet-* 표시를 보고 고른다. */
+/* 창을 위에 붙이고 높이는 내용만큼만 쓴다. 앞에서 못 박은 높이를 덮는다. dvh 를 모르는 브라우저는 앞 줄의 vh 를 쓴다. */
+.foms-meas-sheet {
+  justify-content: flex-start;
+  padding: max(12vh, calc(var(--foms-shell-header-h, 48px) + var(--foms-safe-area-top, 0px) + 8px)) 8px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: max(12dvh, calc(var(--foms-shell-header-h, 48px) + var(--foms-safe-area-top, 0px) + 8px)) 8px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.foms-meas-sheet .foms-meas-sheet__panel {
+  height: auto;
+  max-height: 100%;
+  padding-bottom: 0;
+  border-radius: 20px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+}
+.foms-meas-sheet .foms-meas-sheet__body {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 10px 16px 12px;
+}
+/* 위에 붙은 창은 끌어 내릴 수 없으므로 손잡이를 숨긴다. */
+.foms-meas-sheet .foms-meas-sheet__grab {
+  display: none;
+}
+.foms-meas-sheet .foms-meas-sheet__bar {
+  flex: none;
+  padding-top: 8px;
+}
+/* 창의 머리에 이미 있는 실측 단계 · 날짜 · 담당자는 숨긴다. */
+.foms-meas-sheet .foms-meas-sheet__slot .foms-queue-card-v2__head > [data-meas-sheet-badge="stage"],
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="date"],
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="mgr"] {
+  display: none;
+}
+/* 진행 기록 단추. 40px 로 보이고 누를 수 있는 넓이는 44px 다. */
+.foms-meas-sheet .foms-meas-sheet__slot .foms-queue-card-v2__head .foms-tl-trigger {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 10px;
+}
+.foms-meas-sheet .foms-meas-sheet__slot .foms-queue-card-v2__head .foms-tl-trigger::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+/* 실측 완료를 누르는 줄 */
+.foms-meas-sheet .foms-meas-sheet__vcheck {
+  min-height: 48px;
+  margin: 8px 0 2px;
+  font-size: calc(14.5px * var(--foms-fs, 1));
+}
+.foms-meas-sheet .foms-meas-sheet__vbox {
+  width: 24px;
+  height: 24px;
+}
+/* 주소와 연락처를 한 줄씩 놓는다. 줄 어디를 눌러도 지도나 전화가 열린다. */
+/* 모든 카드에 쓰는 두 칸 규칙을 이기려고 .foms-queue-card-v2__meta 를 함께 적는다. 빼면 전화번호가 세 줄로 꺾인다. */
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta,
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta.foms-queue-card-v2__meta {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="addr"],
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="phone"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 40px 6px 0;
+  border-bottom: 1px solid var(--foms-color-neutral-100);
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="addr"] > dt,
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="phone"] > dt {
+  flex: none;
+  width: 40px;
+  white-space: nowrap; /* 연락처가 두 줄로 꺾이지 않게 한다 */
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="addr"] > dd,
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="phone"] > dd {
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  font-size: calc(15px * var(--foms-fs, 1));
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row] > dd > a {
+  display: inline;
+  min-height: 0;
+  color: var(--foms-color-neutral-900);
+  text-decoration: none;
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="addr"] > dd > a::before,
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="phone"] > dd > a::before {
+  content: "";
+  position: absolute;
+  inset: 0; /* 줄 전체를 누를 수 있게 하려고 dd 와 a 에는 position 을 적지 않는다 */
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="addr"]::after,
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="phone"]::after {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
+  font-family: "Font Awesome 6 Free";
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 900;
+  color: var(--foms-color-brand-700);
+  background: var(--foms-color-brand-50, #eff6ff);
+  border-radius: 99px;
+  pointer-events: none;
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="addr"]::after {
+  content: "\f3c5";
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__meta > [data-meas-sheet-row="phone"]::after {
+  content: "\f095";
+}
+/* 사진 제목의 여백 */
+.foms-meas-sheet .foms-meas-sheet__ph-h {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 0;
+}
+/* 단추를 한 줄에 놓고 실측 완료를 넓게 둔다. 실측을 마친 주문은 두 줄이 될 수 있다. */
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__action {
+  flex-wrap: nowrap;
+  margin-top: 6px;
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__action > .foms-btn.foms-btn--sm {
+  flex: 1 1 0;
+  min-height: 48px;
+  padding-inline: 8px;
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__action > .foms-btn.erp-queue-card__quest-approve {
+  order: 1;
+  flex-grow: 1.7;
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__action[data-meas-sheet-foot="handed"] {
+  flex-wrap: wrap;
+}
+.foms-meas-sheet .foms-meas-sheet__slot .queue-card__action[data-meas-sheet-foot="handed"] > .foms-measure-done {
+  order: 2; /* 완료 표시는 늘 맨 아래 줄에 둔다 */
+}

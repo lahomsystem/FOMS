@@ -101,6 +101,18 @@ function asRow(row: AsDrawing, today: string): Html {
   });
 }
 
+/** 내 일정에서 고객 컨펌을 기다리는 줄을 펼쳤을 때의 도면과 단추. */
+export function confirmBody(row: Confirm): Html {
+  const drawing = drawingName(row.round);
+  return html`${picture('zoom', row.id, `${row.name} ${drawing}`, row.files)}
+    <p class="mytask-fact"><b>${drawing}</b> · ${confirmSub(row)}</p>
+    ${confirmActions(row)}`;
+}
+
+function confirmActions(row: Confirm): Html {
+  return actions(row.id, pick(isSentOnce(row) ? SENT_BUTTONS : UNSENT_BUTTONS, row.can), NOT_MINE);
+}
+
 function confirmRow(row: Confirm, today: string): Html {
   const drawing = drawingName(row.round);
   return todoRow({
@@ -110,7 +122,7 @@ function confirmRow(row: Confirm, today: string): Html {
     sub: confirmSub(row),
     body: () => html`${picture('zoom', row.id, `${row.name} ${drawing}`, row.files)}
       <p class="mytask-fact"><b>${drawing}</b> · ${row.due ? `시공 ${dayAndLeft(row.due, today)}` : '시공일 미정'}</p>
-      ${actions(row.id, pick(isSentOnce(row) ? SENT_BUTTONS : UNSENT_BUTTONS, row.can), NOT_MINE)}`,
+      ${confirmActions(row)}`,
   });
 }
 
@@ -133,13 +145,13 @@ function paymentRow({ id, name, phone, amount, due, item }: Payment, today: stri
 function confirmSection(rows: readonly Confirm[], today: string): Html {
   const late = rows.filter((row) => row.late).length;
   const alert = late ? html`<b>늦음 ${late}건</b> — 이틀 넘게 컨펌이 안 끝났습니다` : NOTHING;
-  return section(`고객 컨펌 ${rows.length}건`, '보낸 지 오래된 순', alert, rows.map((row) => confirmRow(row, today)));
+  return section(`고객 컨펌 ${rows.length}건`, '시공일 빠른 순', alert, rows.map((row) => confirmRow(row, today)));
 }
 
 export function todoList({ today, as_drawings: drawings, confirms, payments, waiting }: MyTasks, opened: ReadonlySet<string>): Html {
   const isDone = !drawings.length && !confirms.length && !payments.length;
   return html`${drawings.length
-    ? section(`AS 도면 확인 ${drawings.length}건`, '도면 온 시각', NOTHING, drawings.map((row) => asRow(row, today))) : NOTHING}
+    ? section(`AS 도면 확인 ${drawings.length}건`, '방문일 빠른 순', NOTHING, drawings.map((row) => asRow(row, today))) : NOTHING}
     ${confirms.length ? confirmSection(confirms, today) : NOTHING}
     ${payments.length
       ? section(`잔금 미수 · 시공 임박 ${payments.length}건`, '', NOTHING, payments.map((row) => paymentRow(row, today))) : NOTHING}

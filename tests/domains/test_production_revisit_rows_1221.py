@@ -339,7 +339,7 @@ def test_as_worker_line_shows_name_or_unset(app, revisit_env):
 
 def test_day_counts_equal_shipment_tab(revisit_env):
     """날마다 출고 탭 집계(날짜 단추 숫자)와 생산 재시공 · AS 줄 수가 같다 — "생산 출고 탭 건수가 차이가 나"."""
-    from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+    from tests.support.ship_board_paths import compute_shipment_panel_aggregates
 
     d = [(TODAY + datetime.timedelta(days=i)).isoformat() for i in range(6)]
     orders = [

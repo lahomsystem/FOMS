@@ -13,7 +13,7 @@ from foms.services.shipment_dashboard_helpers import is_sales_delivery_order
 from foms.services.shipment_read_model import as_row_days
 from models import Order, OrderScheduleDate
 
-__all__ = ["OrderDays", "last_day", "next_day", "order_days", "real_days", "visit_day"]
+__all__ = ["OrderDays", "by_day", "last_day", "near_day", "next_day", "order_days", "real_days", "visit_day"]
 
 
 class OrderDays(NamedTuple):
@@ -53,6 +53,16 @@ def next_day(days: Sequence[str], today: str) -> str:
 def last_day(days: Sequence[str], today: str) -> str:
     """마지막으로 지난 날. 없으면 빈 글이다."""
     return next((day for day in reversed(days) if day < today), "")
+
+
+def near_day(days: Sequence[str], today: str) -> str:
+    """오늘 이후 가장 가까운 날. 없으면 마지막으로 지난 날이고, 날이 하나도 없으면 빈 글이다."""
+    return next_day(days, today) or last_day(days, today)
+
+
+def by_day(day: str) -> tuple[bool, str]:
+    """이른 날부터 세울 때 쓰는 값. 아직 안 정한 날은 맨 뒤다."""
+    return (not day, day)
 
 
 def visit_day(days: OrderDays, today: datetime.date) -> str:

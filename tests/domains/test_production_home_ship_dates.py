@@ -35,7 +35,7 @@ from foms.services.production.ship_dates import (
 )
 from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home, production_home_counts, production_home_groups
-from foms.services.shipment_dashboard_helpers import extract_all_construction_dates
+from tests.support.ship_assign_paths import extract_all_construction_dates
 from models import Order, PartnerOrg, ProductionPartMark
 from tests.support import production_words_home as home_words
 from tests.support.partner_portal_paths import pending_request_ids_by_date

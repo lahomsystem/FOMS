@@ -63,7 +63,9 @@ _H = "a" * 64  # sha256-hex placeholder for scope/request hashes
 #: 도구가 자동으로 다시 만들어 새 EXTERNAL 이 그대로 기준이 됐다(9월 11일 24 → 11월 30일 34).
 #: 2026-12-25: 협력사 구역을 새 폴더로 옮긴 사본 여섯 자리(foms/areas/partner_*)를 더해 34 → 40. 새 쓰기가 아니라
 #: 옛 자리와 같은 코드이고, 옛 파일을 지울 때 여섯을 도로 뺀다.
-_EXTERNAL_BASELINE = 39
+#: 2026-12-25: 네이버 구역을 새 폴더로 옮긴 사본 다섯 자리(foms/areas/naver/service 의 extra_payments 셋 · repay_marks 둘)를
+#: 더해 39 → 44. 옛 자리와 같은 코드이고, 옛 파일을 지울 때 다섯을 도로 뺀다.
+_EXTERNAL_BASELINE = 44
 
 
 def _load_scanner():

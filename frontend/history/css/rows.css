@@ -1,0 +1,93 @@
+/* PC 표의 줄과, 화살표를 누르면 줄 아래로 펼쳐지는 제품 정보. */
+.history-row td[data-col-key="address"] {
+  max-width: 200px;
+}
+
+.history-row td[data-col-key="product"] {
+  max-width: 150px;
+}
+
+.history-chevron {
+  cursor: pointer;
+  opacity: 0.7;
+  user-select: none;
+  transition: transform 0.2s;
+}
+
+.history-chevron:hover {
+  opacity: 1;
+}
+
+.history-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.history-detail-row td {
+  padding: 12px;
+  background-color: #f8fbff;
+  border-bottom: 1px solid #e0e0e0;
+  vertical-align: top;
+}
+
+.history-detail-row .dw-product-main-card {
+  border: 1px solid #dfe7f3;
+  border-radius: 10px;
+  background: #fff;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.history-detail-row .dw-product-main-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.history-detail-row .dw-product-main-name {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #0f2a52;
+}
+
+.history-detail-row .dw-product-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.history-detail-row .dw-attach-panel {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  padding: 10px;
+}
+
+.history-detail-row .dw-attach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 8px;
+}
+
+.history-detail-row .dw-attach-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+}
+
+.history-detail-row .dw-attach-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 768px) {
+  .history-detail-row .dw-product-split {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "moves": {
+    "templates/ship_board/row_change.html": {
+      "about": "시공일이 바뀐 주문을 알리는 배지와 위쪽 띠.",
+      "from": [
+        "templates/shipment/partials/shipment_change_macros.html"
+      ]
+    },
+    "templates/ship_board/row_load.html": {
+      "about": "상차지를 고르는 단추와 읽기만 하는 칩.",
+      "from": [
+        "templates/shipment/partials/item_load_cells.html"
+      ]
+    },
+    "templates/ship_board/row_workers.html": {
+      "about": "시공자 칸을 품목마다 나눈 단추.",
+      "from": [
+        "templates/shipment/partials/item_worker_cells.html"
+      ]
+    },
+    "templates/ship_board/row_paid.html": {
+      "about": "잔금 완료 표시.",
+      "from": [
+        "templates/shipment/partials/balance_marks.html"
+      ]
+    },
+    "templates/ship_board/row_ready.html": {
+      "about": "출고 준비 배지와 세부 창의 준비 칸.",
+      "from": [
+        "templates/shipment/partials/ready_marks.html"
+      ]
+    },
+    "templates/ship_board/row_separate.html": {
+      "about": "별도 시공 표시.",
+      "from": [
+        "templates/shipment/partials/separate_marks.html"
+      ]
+    },
+    "templates/ship_board/pc_table.html": {
+      "about": "PC 출고 일정판의 표.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:416-895"
+      ]
+    },
+    "templates/ship_board/pc_head.html": {
+      "about": "PC 표의 칸 너비와 제목 줄.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:435-464"
+      ]
+    },
+    "templates/ship_board/pc_row_group.html": {
+      "about": "시공자가 바뀌는 자리에 넣는 묶음 머리 줄.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:571-601"
+      ]
+    },
+    "templates/ship_board/pc_row_customer.html": {
+      "about": "PC 표 한 줄의 상세 칸과 고객 칸.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:622-661"
+      ]
+    },
+    "templates/ship_board/pc_row_items.html": {
+      "about": "PC 표 한 줄의 제품 · 규격 · 상차 칸.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:665-711"
+      ]
+    },
+    "templates/ship_board/pc_row_address.html": {
+      "about": "PC 표 한 줄의 현장주소 칸.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:712-773"
+      ]
+    },
+    "templates/ship_board/pc_row_schedule.html": {
+      "about": "PC 표 한 줄의 시공시간 · 준비 · 도면담당자 칸.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:774-825"
+      ]
+    },
+    "templates/ship_board/pc_row_workers.html": {
+      "about": "PC 표 한 줄의 시공자 칸.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:826-882"
+      ]
+    }
+  },
+  "assets": {
+    "css/contexts/shipment/dashboard-table-extras.css": "dist/ship-board-table.css"
+  }
+}

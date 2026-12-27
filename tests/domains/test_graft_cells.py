@@ -30,14 +30,15 @@ from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.graft_flags import FLAGS
 from models import Order, User
 from tests.domains.test_brain_fix_inbox_js import HARNESS
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 CELLS_JS = ROOT / "static/js/foms/graft-cells.js"
 TEMPLATES = ("partials/shared/layout_nav.html", "partials/shared/layout_head.html", "partials/shared/layout_scripts.html",
              "partials/shared/foms_tablet_rail.html", "partials/shared/erp_mobile_queue_card_v2.html",
-             "orders/partials/dashboard_grid.html", "orders/partials/tablet_workqueue_grid.html",
-             "orders/partials/tablet_dashboard_sheet.html", "orders/partials/dashboard_mobile_tower.html")
+             board_paths.GRID_TEMPLATE, board_paths.TABLET_GRID_TEMPLATE,
+             board_paths.TABLET_SHEET_TEMPLATE, board_paths.PHONE_HOME_TEMPLATE)
 #: 접목판 칸 한 덩이 — 앞 줄바꿈 · (머리 주석) · {%- if 접목판 %} … {%- endif %}. 떼면 고치기 전 템플릿과 같은 글이 된다.
 BLOCK = re.compile(r"\n[ \t]*(?:\{#-(?:(?!#\}).)*#\}\n[ \t]*)?\{%- if (?:graft_cell_slot\('\w+'\)|graft_cells_any\(\)|"
                    r"graft_proposal) %\}.*?\{%-? endif %\}", re.S)
@@ -193,7 +194,7 @@ def test_tablet_sheet_box_for_the_switched_on_person(world, monkeypatch):
 
 
 def test_sheet_box_template_has_no_inline_style_and_no_crew_words():
-    for rel in ("templates/orders/partials/tablet_sheet_ai_proposal.html", "static/js/foms/graft-cells.js",
+    for rel in (f"templates/{board_paths.TABLET_AI_PROPOSAL_TEMPLATE}", "static/js/foms/graft-cells.js",
                 "static/css/components/foms-graft-cells.css"):
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert 'style="' not in text and "innerHTML" not in text, rel
@@ -464,7 +465,7 @@ def test_chip_never_widens_its_column_or_breaks_the_stage_badge():
     tablet = css[css.index("body.erp-mobile-v2-layout .foms-tqcell-quest .foms-graft-chip {"):]
     tablet = tablet[:tablet.index("}")]
     assert "white-space" not in tablet and "width" not in tablet  # 칸 안 한 줄 · 폭은 자리 상자가 정한다
-    for name in ("orders/partials/dashboard_grid.html", "orders/partials/tablet_workqueue_grid.html"):
+    for name in (board_paths.GRID_TEMPLATE, board_paths.TABLET_GRID_TEMPLATE):
         source = (ROOT / "templates" / name).read_text(encoding="utf-8")
         slots = re.findall(r'<span class="foms-graft-chip-slot"><a class="foms-graft-chip" data-graft-slot="\{\{ o.id \}\}" '
                            r'data-graft-cell="(pc|tablet)" hidden></a></span>', source)

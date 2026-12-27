@@ -15,6 +15,7 @@ from flask import render_template
 
 from foms.services import order_event_display, order_timeline_v3
 from tests.support.asset_urls import ASSET_URL_PILOT_TEMPLATE, asset_url_call
+from tests.support import board_paths
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MODAL_TEMPLATE = "orders/partials/erp_stage_override_modal.html"
@@ -26,7 +27,7 @@ STAGE_OVERRIDE_JS = REPO_ROOT / "static" / "js" / "orders" / "erp-stage-override
 
 # 재시도를 배선한 화면은 시트 include 와 두 스크립트가 반드시 세트여야 한다.
 RETRY_WIRED_TEMPLATES = [
-    "templates/orders/partials/dashboard_main.html",
+    f"templates/{board_paths.FRAGMENT_TEMPLATE}",
     "templates/orders/partials/erp_order_js.html",
     "templates/measurement/metropolitan_dashboard.html",
     "templates/measurement/regional_dashboard.html",

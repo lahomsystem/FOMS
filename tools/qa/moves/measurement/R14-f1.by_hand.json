@@ -1,0 +1,362 @@
+{
+  "static/js/foms/tablet-measure-form.js:ordererSelectOptions": {
+    "why": "서버가 준 발주사 목록이 비거나 깨졌을 때 코드에 적어 둔 회사 이름을 넣지 않고 빈 보기를 준다. 목록이 비면 서버가 기본 이름을 채워 보내므로 실제 화면에 나오는 보기는 같다.",
+    "test": "tests/frontend/measure_form/values.test.ts::발주사 목록을 못 읽으면 보기가 비고, 회사 이름을 지어 넣지 않는다"
+  },
+  "static/js/foms/tablet-measure-form.js:ORDERER_DEFAULT_NAMES": {
+    "why": "회사 이름은 코드에 적지 않는다. 목록이 비면 서버가 기본 이름을 채워 보내므로 화면에는 이 값이 쓰이지 않았다.",
+    "test": "tests/frontend/measure_form/values.test.ts::발주사 목록을 못 읽으면 보기가 비고, 회사 이름을 지어 넣지 않는다"
+  },
+  "static/js/foms/tablet-measure-form.js:resolveCashReceipt": {
+    "why": "갈래가 많아, 자유 입력과 똑같이 읽는 부분을 함수 하나로 모았다.",
+    "test": "tests/frontend/measure_form/values.test.ts::현금영수증과 자유 입력은 새 칸이 비어 있어도 그 값을 쓰고, 칸이 없을 때만 예전 글을 쓴다"
+  },
+  "static/js/foms/tablet-measure-form.js:resolveFreeInputText": {
+    "why": "갈래가 많아, 현금영수증과 똑같이 읽는 부분을 함수 하나로 모았다.",
+    "test": "tests/frontend/measure_form/values.test.ts::현금영수증과 자유 입력은 새 칸이 비어 있어도 그 값을 쓰고, 칸이 없을 때만 예전 글을 쓴다"
+  },
+  "static/js/foms/tablet-measure-form.js:recomputeTotals": {
+    "why": "돈을 받았다고 확인한 기록을 옮겨 적는 부분을 따로 떼어, 불러올 때와 함께 쓴다.",
+    "test": "tests/frontend/measure_form/values.test.ts::돈을 받았다고 확인한 기록은 합계를 다시 내도 남는다"
+  },
+  "static/js/foms/tablet-measure-form.js:normalizeItemsForSave": {
+    "why": "함수가 길어 제품 하나 다듬기와 규격 줄 읽기로 나눴다.",
+    "test": "tests/frontend/measure_form/values.test.ts::저장하기 전에 다듬은 제품이 칸 차례까지 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:load": {
+    "why": "함수가 길어 옮겨도 되는지 묻기, 화면 비우기, 받은 주문 읽기로 나눴다.",
+    "test": "tests/frontend/measure_form/load.test.ts::연 주문의 모든 칸과 화면이 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:textField": {
+    "why": "칸을 여는 태그와 이름표를 만드는 똑같은 줄을 fieldOpening 하나로 모았다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::칸 하나씩 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:textAreaField": {
+    "why": "칸을 여는 태그와 이름표를 만드는 똑같은 줄을 fieldOpening 하나로 모았다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::칸 하나씩 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:selectField": {
+    "why": "칸을 여는 태그와 이름표를 만드는 똑같은 줄을 fieldOpening 하나로 모았다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::칸 하나씩 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:amountField": {
+    "why": "칸을 여는 태그와 이름표를 만드는 똑같은 줄을 fieldOpening 하나로 모았다. 나오는 글자는 같다. 0 보다 큰지 볼 때 글자로 온 금액을 Number 로 바꿔 견준다. 자바스크립트가 저절로 하던 것과 답이 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::칸 하나씩 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:ORDER_FLAG_LABELS": {
+    "why": "회사마다 다른 제2공장 이름을 코드에 적지 않고 화면이 data-factory2-label 로 넘긴 값을 읽는다. 물을 때 읽으려고 이름을 주는 함수로 바꿨다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::표시를 바꿀 때 옛것과 같이 묻고, 그만두면 체크를 되돌린다"
+  },
+  "static/js/foms/tablet-measure-form.js:orderFlagLock": {
+    "why": "회사마다 다른 상담팀 이름을 화면이 data-cs-team-short 로 넘긴 값에서 읽는다. 보이는 글은 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::표시를 바꿀 수 없는 사람에게 옛것과 같은 까닭을 보여 준다"
+  },
+  "static/js/foms/tablet-measure-form.js:confirmOrderFlagToggle": {
+    "why": "표시 이름을 함수로 꺼내 묻는다. 묻는 글과 되돌리는 일은 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::표시를 바꿀 때 옛것과 같이 묻고, 그만두면 체크를 되돌린다"
+  },
+  "static/js/foms/tablet-measure-form.js:refreshBadges": {
+    "why": "앞의 있는지 묻는 글을 ?. 로 줄이고, 자리가 없으면 그대로 넘어가는 것은 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::특이사항을 고치면 두 배지를 옛것과 같이 다시 그린다"
+  },
+  "static/js/foms/tablet-measure-form.js:refreshNotesBadge": {
+    "why": "앞의 있는지 묻는 글을 ?. 로 줄이고, 자리가 없으면 그대로 넘어가는 것은 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::특이사항을 고치면 두 배지를 옛것과 같이 다시 그린다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderItemBody": {
+    "why": "긴 함수를 제품 머리(renderItemHead) · 제품명(renderItemName) · 나머지 칸(renderItemDetails)으로 나눴다. 잇는 차례와 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderOrderInfoCard": {
+    "why": "긴 함수를 표시(renderOrderFlags) · 발주사(renderOrderer) · 시공 담당자(renderConstructionWorkers)로 나누고, 제2공장 이름은 화면이 넘긴 값에서 읽는다. 잇는 차례와 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:convFormatDateToKorean": {
+    "why": "월과 일을 숫자로 바꾸는 방법만 다르다(parseInt → Number). 앞에서 숫자 두 자리인지 이미 확인하므로 값은 같다.",
+    "test": "tests/frontend/measure_form/conversion.test.ts::어떤 값이 와도 같은 줄이 된다"
+  },
+  "static/js/foms/tablet-measure-form.js:convAppendLine": {
+    "why": "둘째 줄부터 도는 반복문을 번호 없이 돌게 바꿨다. 나오는 글은 같다.",
+    "test": "tests/frontend/measure_form/conversion.test.ts::어떤 값이 와도 같은 줄이 된다"
+  },
+  "static/js/foms/tablet-measure-form.js:convAppendExtraInputLine": {
+    "why": "둘째 줄부터 도는 반복문을 번호 없이 돌게 바꿨다. 나오는 글은 같다.",
+    "test": "tests/frontend/measure_form/conversion.test.ts::어떤 값이 와도 같은 줄이 된다"
+  },
+  "static/js/foms/tablet-measure-form.js:convFormatFreeInputLine": {
+    "why": "늘 글자만 받으므로 빈 값을 글자로 바꾸던 줄을 뺐다.",
+    "test": "tests/frontend/measure_form/conversion.test.ts::어떤 값이 와도 같은 줄이 된다"
+  },
+  "static/js/foms/tablet-measure-form.js:convAppendMoneyLine": {
+    "why": "꼬리말을 안 주면 빈 글자가 되게 해서 따로 바꾸던 줄을 뺐다.",
+    "test": "tests/frontend/measure_form/conversion.test.ts::어떤 값이 와도 같은 줄이 된다"
+  },
+  "static/js/foms/tablet-measure-form.js:sliceConversionTextForChannelPush": {
+    "why": "늘 글자만 받으므로 빈 값을 바꾸던 부분을 빼고, 줄을 가려내는 조건을 하나로 묶었다. 남는 줄과 차례는 같다.",
+    "test": "tests/frontend/measure_form/conversion.test.ts::채널톡 글에서 실측일과 특이사항을 빼고 ★★ 는 맨 위에 둔다"
+  },
+  "static/js/foms/tablet-measure-form.js:buildConversionText": {
+    "why": "길어서 실측 · 손님 · 제품 · 금액 넷으로 나눴다. 발주사 기본값은 코드에 박지 않고 화면의 data-default-orderer 에서 읽는다. 나오는 글은 글자까지 같다.",
+    "test": "tests/frontend/measure_form/conversion.test.ts::다 적은 주문은 옛 글과 글자까지 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:legacyCopy": {
+    "why": "칸을 골라 복사하는 부분을 따로 떼어, 실패하면 빈 catch 로 넘기지 않고 실패라고 돌려준다. 안내 글은 같다.",
+    "test": "tests/frontend/measure_form/conversion.test.ts::클립보드에 넣고, 막히면 칸을 골라 복사하고, 그것도 안 되면 알린다"
+  },
+  "static/js/foms/tablet-measure-form.js:pushManual": {
+    "why": "요청을 보내고 답을 확인하는 부분은 askServer 로, 다시 보낼 때 묻는 부분은 resendWithNote 로 나눴다. 요청과 안내 글은 같다.",
+    "test": "tests/frontend/measure_form/send.test.ts::이미 보낸 주문이면 바뀐 내용을 한 번 묻고 다시 보낸다"
+  },
+  "static/js/foms/tablet-measure-form.js:alimtalkReason": {
+    "why": "코드를 글자로 바꿔서 찾는다. 찾는 이름과 나오는 글은 같다.",
+    "test": "tests/frontend/measure_form/send.test.ts::까닭 글을 옛 이름으로 내놓되, 먼저 건 것이 있으면 그대로 둔다"
+  },
+  "static/js/foms/tablet-measure-form.js:sendAlimtalk": {
+    "why": "요청을 보내고 답을 확인하는 부분을 askServer 로 나눴다. 요청과 안내 글은 같다.",
+    "test": "tests/frontend/measure_form/send.test.ts::보낼 글을 보여 주고 물은 뒤 보내고 기록을 알린다"
+  },
+  "static/js/foms/tablet-measure-form.js:_requestAlimtalkSaved": {
+    "why": "요청은 askServer 로, 보낼 글을 보여 주고 묻는 부분은 confirmAlimtalk 으로 나눴다. 요청과 물음은 같다.",
+    "test": "tests/frontend/measure_form/send.test.ts::알림톡 답이 잘못되거나 그사이 주문이 바뀌어도 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:requestPush": {
+    "why": "다른 주문으로 바뀌었는지 보는 조건을 isOpen 으로 묶었다. 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/send.test.ts::실측 글과 발주 글을 옛 요청 그대로 보내고 번호를 맞춘다"
+  },
+  "static/js/foms/tablet-measure-form.js:shareReason": {
+    "why": "코드를 글자로 바꿔서 찾는다. 찾는 이름과 나오는 글은 같다.",
+    "test": "tests/frontend/measure_form/send.test.ts::공유 답이 잘못되거나 그사이 주문이 바뀌어도 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:sendShareSms": {
+    "why": "요청을 보내고 답을 확인하는 부분을 askServer 로 나눴다. 요청과 안내 글은 같다.",
+    "test": "tests/frontend/measure_form/send.test.ts::주소를 만들어 복사하고 문자로 보낸다"
+  },
+  "static/js/foms/tablet-measure-form.js:_requestShareSaved": {
+    "why": "요청을 보내고 답을 확인하는 부분을 askServer 로 나눴다. 요청과 물음은 같다.",
+    "test": "tests/frontend/measure_form/send.test.ts::주소를 만들어 복사하고 문자로 보낸다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderActiveTab": {
+    "why": "알림톡 기록을 다시 그리는 함수를 전역에서 바로 읽지 않고 이름으로 찾는다. 있을 때만 부르는 것은 같다.",
+    "test": "tests/frontend/measure_form/tabs.test.ts::다른 탭을 누를 때만 다시 그리고, 그때마다 알림톡 기록을 다시 그리게 한다"
+  },
+  "static/js/foms/tablet-measure-form.js:refreshItemBody": {
+    "why": "화면을 여러 번 찾던 것을 한 번 찾아 쓴다. 다시 그리는 자리와 제품 수 글은 같다.",
+    "test": "tests/frontend/measure_form/tabs.test.ts::제품 · 규격 · 자수 · 금액만 다시 그린 화면이 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:refreshSpecPanel": {
+    "why": "화면을 여러 번 찾던 것을 한 번 찾아 쓴다. 다시 그리는 자리는 같다.",
+    "test": "tests/frontend/measure_form/tabs.test.ts::제품 · 규격 · 자수 · 금액만 다시 그린 화면이 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderPhotos": {
+    "why": "사진 놓을 자리를 찾는 일과 사진 단추 하나를 만드는 일을 따로 나눴다. 그린 화면은 같다.",
+    "test": "tests/frontend/measure_form/photos.test.ts::사진과 동영상 칸이 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:openPhoto": {
+    "why": "크게 보는 창을 이름으로 찾고, 넘길 사진 값을 만드는 일을 따로 나눴다. 넘기는 값은 같다.",
+    "test": "tests/frontend/measure_form/photos.test.ts::크게 보는 창에 같은 사진을 넘기고, 창이 없으면 새 탭에 연다"
+  },
+  "static/js/foms/tablet-measure-form.js:uploadFiles": {
+    "why": "자기를 다시 부르며 한 장씩 올리던 것을 차례로 도는 반복문으로 바꾸고, 줄이기 · 보내기 · 되묻기를 나눴다. 보내는 값과 차례는 같다.",
+    "test": "tests/frontend/measure_form/photos.test.ts::고른 차례대로 한 장씩, 종류와 제품 번호를 붙여 올린다"
+  },
+  "static/js/foms/tablet-measure-form.js:buildPayload": {
+    "why": "지방 주문 여부와 시공 구분을 짝으로 넣는 일을 따로 나눴다. 보내는 값은 같다.",
+    "test": "tests/frontend/measure_form/save.test.ts::문서 밖의 칸은 바뀐 것만 보내고, 지방 여부와 시공 구분은 짝으로 보낸다"
+  },
+  "static/js/foms/tablet-measure-form.js:scheduleAutosave": {
+    "why": "예약을 없애는 한 줄에 이름을 붙여 함께 쓴다. 예약하는 때는 같다.",
+    "test": "tests/frontend/measure_form/save.test.ts::마지막으로 고치고 1.5초 뒤에 한 번 저장한다"
+  },
+  "static/js/foms/tablet-measure-form.js:refreshBaseline": {
+    "why": "문서 밖의 칸을 꺼내는 일은 주문을 열 때 쓰는 함수를 함께 쓴다. 꺼낸 값은 같다.",
+    "test": "tests/frontend/measure_form/save.test.ts::새 번호로 맞춰 다음 저장에 싣고, 서버가 다듬은 값을 처음 값으로 삼는다"
+  },
+  "static/js/foms/tablet-measure-form.js:showConflictBanner": {
+    "why": "예약을 없애는 한 줄에 이름을 붙여 함께 쓴다. 띠를 보이고 저장을 멈추는 것은 같다.",
+    "test": "tests/frontend/measure_form/save.test.ts::%s 뒤의 글 · 띠 · 다음 저장이 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:saveNow": {
+    "why": "긴 함수를 막을 때 · 저장한 뒤 · 저장하지 못한 뒤 · 끝낼 때로 나눴다. 요청과 안내 글, 하는 차례는 같다.",
+    "test": "tests/frontend/measure_form/save.test.ts::또 고치면 끝난 뒤 새 번호로 한 번 더 저장한다"
+  },
+  "static/js/foms/tablet-measurement.js:populateContext": {
+    "why": "긴 함수를 단계 표시(showStage) · 전화와 길 찾기 링크(showLink) · 감춰 둔 것 보이기(reveal)로 나눴다. 채우는 글과 감추는 조건은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::손님을 누르면 이름 · 단계 · 전화 · 길 찾기를 채우고 없는 것은 감춘다"
+  },
+  "static/js/foms/tablet-measurement.js:formApi": {
+    "why": "옛 양식을 window 에서 찾던 함수다. 이제 양식의 함수를 바로 불러 오므로 필요 없다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:triggerSave": {
+    "why": "옛 양식을 window 에서 찾아 부르던 함수다. 이제 양식의 함수를 바로 불러 와 단추 표에 적었다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:triggerComplete": {
+    "why": "옛 양식을 window 에서 찾아 부르던 함수다. 이제 양식의 함수를 바로 불러 와 단추 표에 적었다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:triggerDraft": {
+    "why": "옛 양식을 window 에서 찾아 부르던 함수다. 이제 양식의 함수를 바로 불러 와 단추 표에 적었다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:triggerChannel": {
+    "why": "옛 양식을 window 에서 찾아 부르던 함수다. 이제 양식의 함수를 바로 불러 와 단추 표에 적었다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:triggerTab": {
+    "why": "옛 양식을 window 에서 찾아 부르던 함수다. 이제 양식의 함수를 바로 불러 와 단추 표에 적었다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:markActive": {
+    "why": "늘 카드를 받으므로 카드가 있는지 묻던 부분을 뺐다. 고른 카드에만 표시가 남는 것은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::손님을 누르면 이름 · 단계 · 전화 · 길 찾기를 채우고 없는 것은 감춘다"
+  },
+  "static/js/foms/tablet-measurement.js:selectCard": {
+    "why": "양식이 실렸는지 묻던 부분을 뺐다. 이제 양식을 바로 불러 온다. 주문을 여는 값은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::손님을 누르면 이름 · 단계 · 전화 · 길 찾기를 채우고 없는 것은 감춘다"
+  },
+  "static/js/foms/tablet-measure-form.js:withinForm": {
+    "why": "받은 것이 화면 요소인지 instanceof 로 확인한다. 답은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::모르는 칸과 양식 밖의 칸은 건드리지 않는다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyOrdererEdit": {
+    "why": "칸을 찾는 차례만 바꾸고 이름 정하는 식을 짧게 적었다. 넣는 값과 보이는 칸은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::체크하는 %s 칸이 옛것과 같이 들어간다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyFieldEdit": {
+    "why": "갈래가 많아 칸 이름마다 할 일을 적은 표 FIELD_EDITS 로 나눴다. 넣는 값과 화면은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::%s 칸에 적은 글이 옛것과 같이 들어간다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyTimeSelect": {
+    "why": "시공 원문 칸을 채우는 줄을 fillConstructionRaw 로 나누고 두 갈래를 하나로 합쳤다. 넣는 값과 보이는 칸은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::고르는 %s 칸이 옛것과 같이 들어간다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyRegionalToggle": {
+    "why": "켠 때는 먼저 돌아가게 해 깊이를 줄였다. 넣는 값과 화면은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::체크하는 %s 칸이 옛것과 같이 들어간다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyUrgentToggle": {
+    "why": "켠 때는 먼저 돌아가게 해 깊이를 줄였다. 넣는 값과 화면은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::체크하는 %s 칸이 옛것과 같이 들어간다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyItemFieldEdit": {
+    "why": "금액과 다른 칸에 똑같이 있던 넣는 줄을 하나로 합쳤다. 넣는 값과 셈은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::제품 칸이 옛것과 같이 들어간다(%j)"
+  },
+  "static/js/foms/tablet-measure-form.js:applySpecEdit": {
+    "why": "줄 찾기를 specRowAt, 규격 글 만들기를 writeSpecText 로 나눴다. 넣는 값은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::규격 칸이 옛것과 같이 들어간다(%j)"
+  },
+  "static/js/foms/tablet-measure-form.js:detailEl": {
+    "why": "다른 화면으로 옮긴 뒤에 온 답이 새로 연 화면을 고치지 않게, 제 화면 안에서만 자리를 찾는다.",
+    "test": "tests/frontend/measure_form/leave.test.ts::부딪혔다는 답은 새 화면에 띠를 띄우지 않는다"
+  },
+  "static/js/foms/tablet-measure-form.js:injectEl": {
+    "why": "다른 화면으로 옮긴 뒤에 온 답이 새로 연 화면을 고치지 않게, 제 화면 안에서만 자리를 찾는다.",
+    "test": "tests/frontend/measure_form/leave.test.ts::늦게 온 주문은 새 화면에 그리지 않고 알림톡 기록도 알리지 않는다"
+  },
+  "static/js/foms/tablet-measure-form.js:markCardCompleted": {
+    "why": "떠난 뒤에 온 완료 답이 새 화면의 손님을 완료로 바꾸지 않게, 제 화면 안에서만 카드를 찾는다.",
+    "test": "tests/frontend/measure_form/leave.test.ts::실측 완료의 답은 새 화면의 손님을 완료로 바꾸거나 앞 주문을 다시 열지 않는다"
+  },
+  "static/js/foms/tablet-measure-form.js:approveMeasureQuest": {
+    "why": "떠난 뒤에 온 완료 답이 앞 주문을 새 화면에 다시 열지 않게 한다.",
+    "test": "tests/frontend/measure_form/leave.test.ts::실측 완료의 답은 새 화면의 손님을 완료로 바꾸거나 앞 주문을 다시 열지 않는다"
+  },
+  "static/js/foms/tablet-measure-form.js:requestAlimtalk": {
+    "why": "먼저 하는 저장을 기다리는 동안 다른 손님이나 다른 화면으로 갔으면 보내기를 이어 가지 않는다.",
+    "test": "tests/frontend/measure_form/leave.test.ts::보내기 전 저장을 하는 동안 떠나면 %s 보내기를 이어 가지 않는다"
+  },
+  "static/js/foms/tablet-measure-form.js:requestShare": {
+    "why": "먼저 하는 저장을 기다리는 동안 다른 손님이나 다른 화면으로 갔으면 보내기를 이어 가지 않는다.",
+    "test": "tests/frontend/measure_form/leave.test.ts::보내기 전 저장을 하는 동안 떠나면 %s 보내기를 이어 가지 않는다"
+  },
+  "static/js/foms/tablet-measure-form.js:checkboxField": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::칸 하나씩 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:timeControlGroup": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderBadges": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderContextCard": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderItemChips": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderSpecRow": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderItemSpec": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:itemFieldRow": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:itemPriceRow": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderItemUpload": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderItemsCard": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderPhotosCard": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderNotesBadge": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderNotesCard": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderScheduleCard": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderAmountsCard": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderConversionCard": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderNotice": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/tabs.test.ts::탭 셋의 화면과 단추가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderOrderTab": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/tabs.test.ts::탭 셋의 화면과 단추가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderCalcTab": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/tabs.test.ts::탭 셋의 화면과 단추가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderEstimateTab": {
+    "why": "넣는 값을 하나씩 바꾸던 것을 shell 의 html 틀에 맡겼다. 나오는 글자는 같다.",
+    "test": "tests/frontend/measure_form/tabs.test.ts::탭 셋의 화면과 단추가 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:escapeHtml": {
+    "why": "shell 의 html 틀이 넣는 값을 막아 주어 없앴다.",
+    "test": "tests/frontend/measure_form/cards.test.ts::%s 가 그린 글자가 옛것과 같다"
+  }
+}

@@ -39,6 +39,12 @@
       "reason": "AS 추천 반영을 REV-00 execute_order_mutation 경유로 structured_data 에 원자 기록한다."
     },
     {
+      "path": "foms/areas/ship_recommend/service/as_link.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "foms/services/shipment/as_recommendation.py 를 새 구역 폴더로 옮긴 사본 — REV-00 execute_order_mutation 콜백 안에서만 쓰는 것까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
       "path": "foms/api/erp_orders_structured.py",
       "classification": "CANONICAL",
       "owner": "DATA-01",
@@ -75,6 +81,12 @@
       "reason": "실측 저장을 REV-00 execute_order_mutation 경유로 수행한다."
     },
     {
+      "path": "foms/areas/measure/service/field_update.py",
+      "classification": "CANONICAL",
+      "owner": "DATA-MEASUREMENT-01",
+      "reason": "실측 저장을 REV-00 execute_order_mutation 경유로 수행한다(새 자리)."
+    },
+    {
       "path": "foms/api/orders/call_log.py",
       "classification": "CANONICAL",
       "owner": "CALL-LOG-01",
@@ -85,6 +97,12 @@
       "classification": "CANONICAL",
       "owner": "MEASUREMENT-VISIT-01",
       "reason": "실측 방문 체크를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다."
+    },
+    {
+      "path": "foms/areas/measure/service/visits.py",
+      "classification": "CANONICAL",
+      "owner": "MEASUREMENT-VISIT-01",
+      "reason": "실측 방문 체크를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다(새 자리)."
     },
     {
       "path": "foms/api/orders/item_construction_done.py",
@@ -103,6 +121,12 @@
       "classification": "CANONICAL",
       "owner": "SHIPMENT-REFERENCE-01",
       "reason": "출고 설정 반영을 REV-00 execute_order_mutation 경유로 수행한다."
+    },
+    {
+      "path": "foms/areas/ship_assign/service/save_order.py",
+      "classification": "CANONICAL",
+      "owner": "SHIPMENT-REFERENCE-01",
+      "reason": "foms/api/shipment/settings.py 를 새 구역 폴더로 옮긴 사본 — REV-00 execute_order_mutation 콜백 안에서만 쓰는 것까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
     },
     {
       "path": "foms/api/cs/as_orders.py",

@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from tests.support.asset_urls import asset_calls, asset_url_call
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -46,7 +47,7 @@ def test_every_surface_loads_helper_js_and_css() -> None:
 
     css_tag = asset_url_call("css/components/foms-order-items-md.css")
     for rel in (
-        "templates/orders/partials/dashboard_styles.html",
+        f"templates/{board_paths.STYLES_TEMPLATE}",
         "templates/construction/partials/styles.html",
     ):
         assert css_tag in _read(rel), f"{rel} 에 목록+상세 CSS 링크가 없다"

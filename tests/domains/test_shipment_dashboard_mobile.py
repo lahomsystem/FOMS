@@ -171,7 +171,7 @@ def _partner_ship_order(today: str) -> Order:
 
 def test_shipment_phone_sheet_shows_partner_unpaid(client, monkeypatch) -> None:
     """협력사 주문 "입금 대기"는 휴대폰 세부 창에도 보인다(PC 표 · 태블릿과 같은 값). 대조군: 다 받은 주문은 없음."""
-    import foms.web.shipment.phone_sheet as phone_sheet
+    import tests.support.ship_board_paths as phone_sheet
 
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     user = _login_admin(client)
@@ -185,11 +185,11 @@ def test_shipment_phone_sheet_shows_partner_unpaid(client, monkeypatch) -> None:
         seen.append(list(ids))
         return {order_id}
 
-    monkeypatch.setattr(phone_sheet, "unpaid_order_ids", unpaid)
+    monkeypatch.setattr(*phone_sheet.patch_target("unpaid_order_ids"), unpaid)
     body = client.get(url).get_data(as_text=True)
     assert seen and order_id in seen[0]
     assert "data-shipment-partner-unpaid" in body and "입금 대기</p>" in body
 
-    monkeypatch.setattr(phone_sheet, "unpaid_order_ids", lambda _db, _ids: set())
+    monkeypatch.setattr(*phone_sheet.patch_target("unpaid_order_ids"), lambda _db, _ids: set())
     paid = client.get(url).get_data(as_text=True)
     assert "입금 대기 고객" in paid and "data-shipment-partner-unpaid" not in paid

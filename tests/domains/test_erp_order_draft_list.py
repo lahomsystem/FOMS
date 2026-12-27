@@ -18,6 +18,7 @@ import pytest
 from tests.support.asset_urls import asset_url_call
 from tests.support.users import seed_admin as _user
 from tests.support.session_login import login_form as _login
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 LIST_URL = "/api/erp/order-draft/list"
@@ -194,11 +195,12 @@ def test_dashboard_registers_assets():
     탭을 옮겨 돌아온 화면에서는 아예 돌지 않는다. ``erp-dashboard-entry.js`` 와 같은
     ``/erp/`` 게이트에 함께 둔다.
     """
-    css = asset_url_call("css/components/foms-draft-resume.css")
-    page = (ROOT / "templates/orders/dashboard.html").read_text(encoding="utf-8")
-    assert css in page
+    css = asset_url_call(board_paths.PAGE_CSS_LINK)
+    page = (ROOT / f"templates/{board_paths.PAGE_TEMPLATE}").read_text(encoding="utf-8")
+    # 새 현황판은 구역 묶음을 본문에만 싣는다. 머리에 두면 다른 탭으로 갈아 끼운 뒤에도 남는다.
+    assert (css in page) is not board_paths.PAGE_CSS_LINK.startswith("dist/")
     assert "draft_resume.js" not in page, "조각 교체 경로에서 안 도는 자리에 실렸다"
-    assert css in (ROOT / "templates/orders/partials/dashboard_main.html").read_text(encoding="utf-8")
+    assert css in (ROOT / f"templates/{board_paths.FRAGMENT_TEMPLATE}").read_text(encoding="utf-8")
 
     scripts = (ROOT / "templates/partials/shared/layout_scripts.html").read_text(encoding="utf-8")
     script_line = next(line for line in scripts.splitlines() if asset_url_call("js/foms/draft_resume.js") in line)
@@ -212,10 +214,10 @@ def test_placeholder_is_hidden_by_default(app) -> None:
 
     2026-11-16 폰 실측: 목록 API 뒤에 띠를 벗기면 위에서 끼어들어 달력 · 카드를 손가락 밑에서 밀었다.
     """
-    bar = (ROOT / "templates/orders/partials/draft_resume_bar.html").read_text(encoding="utf-8")
+    bar = (ROOT / f"templates/{board_paths.DRAFT_BAR_TEMPLATE}").read_text(encoding="utf-8")
     assert 'id="foms-draft-resume-bar"' in bar
     assert 'id="foms-draft-resume-sheet"' in bar
-    tpl = app.jinja_env.get_template("orders/partials/draft_resume_bar.html")
+    tpl = app.jinja_env.get_template(board_paths.DRAFT_BAR_TEMPLATE)
     with app.test_request_context("/"):
         zero = tpl.render()
         two = tpl.render(draft_resume_count=2)
@@ -269,10 +271,10 @@ def test_both_mobile_v2_surfaces_include_the_bar() -> None:
     배너가 아예 뜨지 않았다 — 템플릿 파일에 마크업이 있다는 계약만으로는 못 잡힌 결함이라
     두 분기를 이름으로 못박는다.
     """
-    include = "orders/partials/draft_resume_bar.html"
+    include = board_paths.DRAFT_BAR_TEMPLATE
     for rel in (
-        "templates/orders/partials/dashboard_mobile_tower.html",
-        "templates/orders/partials/dashboard_mobile_v2_body.html",
+        f"templates/{board_paths.PHONE_HOME_TEMPLATE}",
+        f"templates/{board_paths.PHONE_BODY_TEMPLATE}",
     ):
         surface = (ROOT / rel).read_text(encoding="utf-8")
         assert include in surface, f"{rel} 에 초안 되찾기 줄이 없다"
@@ -309,7 +311,7 @@ def test_resume_js_is_safe_and_silent() -> None:
 
 
 def test_resume_css_has_touch_target() -> None:
-    css = (ROOT / "static/css/components/foms-draft-resume.css").read_text(encoding="utf-8")
+    css = (ROOT / "static" / board_paths.DRAFT_CSS).read_text(encoding="utf-8")
     assert ".foms-draft-resume__bar" in css
     assert css.count("min-height: 44px") >= 2, "터치 영역 기준(44px)이 빠졌다"
     assert ".foms-draft-resume__delete" in css, "지우기 버튼 스타일이 CSS 파일에 없다"

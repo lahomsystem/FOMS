@@ -19,7 +19,7 @@ from foms.services.drawing_confirm_cleanup import (
     discount_superseded_drawing_rows,
     superseded_drawing_row_counts,
 )
-from foms.services.orders.dashboard_read_model import compute_orders_attachment_assignee_maps
+from tests.support.board_paths import compute_orders_attachment_assignee_maps
 from models import Order, OrderAttachment
 from functools import partial
 from tests.support.session_login import login_admin_user

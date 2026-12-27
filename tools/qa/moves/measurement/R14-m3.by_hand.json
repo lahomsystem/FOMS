@@ -1,0 +1,6 @@
+{
+  "static/js/measurement/dashboard.js:initMeasurementDashboard": {
+    "why": "674줄 함수 하나를 하는 일대로 나눴다: 여는 차례는 dashboard.ts, 칸 고치기는 cell-edit.ts, 저장은 cell-save.ts, 담당자 이름은 managers.ts, 고르는 목록은 manager-picker.ts, 실측일 미정 창은 undated.ts",
+    "test": "tests/frontend/measure/dashboard.test.ts::고쳐 Enter 로 저장한다"
+  }
+}

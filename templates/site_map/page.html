@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>주문 위치 지도 - FOMS</title>
+
+    {# 함께 쓰는 틀을 쓰지 않는 화면이라 저장 요청에 붙일 확인 값을 여기서 직접 싣는다. 빠지면 주소와 담당자를 저장하지 못한다. #}
+    {% include "partials/shared/csrf_bootstrap.html" %}
+
+    {# 지도 서버에 미리 이어 두어 첫 지도가 빨리 뜨게 한다. #}
+    <link rel="preconnect" href="https://dapi.kakao.com" crossorigin>
+    <link rel="preconnect" href="https://mts.daumcdn.net" crossorigin>
+    <link rel="preconnect" href="https://t1.daumcdn.net" crossorigin>
+    {% include "site_map/early_boot.html" %}
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS" crossorigin="anonymous">
+    <link rel="stylesheet" href="{{ asset_url('dist/site-map.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-timeline.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-chart.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">
+</head>
+
+<body class="site-map-page">
+    {% include "site_map/header.html" %}
+
+    <div class="map-container">
+        <div class="map-left">
+            <div id="loading-overlay" class="loading-overlay">
+                <div class="loading-content">
+                    <div class="loading-spinner">
+                        <i class="fas fa-spinner fa-spin fa-3x"></i>
+                    </div>
+                    <div>
+                        <h5>지도를 로딩중입니다...</h5>
+                        <p>주소를 좌표로 변환하고 있습니다.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="geocode-poll-banner" class="alert alert-info alert-dismissible fade show small py-2 mb-2 map-hidden map-notice"
+                role="alert" data-foms-no-autodismiss>
+                <i class="fas fa-sync-alt fa-spin me-1"></i>
+                <span id="geocode-poll-text">주소 변환 중... 잠시 후 자동 갱신됩니다.</span>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="닫기"
+                    data-map-action="stop-poll"></button>
+            </div>
+
+            <div id="map-truncate-banner" class="alert alert-warning small py-2 mb-2 map-hidden map-notice" role="alert" data-foms-no-autodismiss>
+                <i class="fas fa-exclamation-triangle me-1"></i>
+                표시 상한을 초과해 일부 주문이 지도에서 잘렸습니다. 분류/검색으로 좁혀서 확인하세요.
+            </div>
+
+            <div class="map-hidden" id="map-content" data-kakao-js-key="{{ kakao_js_key }}">
+                {# 스크립트가 지도를 그린다. #}
+            </div>
+        </div>
+
+        <div class="map-right-panel">
+            <div class="order-list-header">
+                <i class="fas fa-list"></i> 주문 목록
+                <span id="order-count-badge" class="badge bg-primary ms-2">0</span>
+                {# 가능시간으로 걸러서 빠진 주문 수. #}
+                <span id="as-avail-unknown-note" class="badge bg-warning text-dark ms-1 map-hidden"></span>
+            </div>
+            <div class="order-list-content" id="order-list-content">
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-spinner fa-spin"></i> 로딩 중...
+                </div>
+            </div>
+            <div class="order-detail-panel map-hidden" id="order-detail-panel">
+                <div class="order-detail-header">
+                    <span><i class="fas fa-info-circle"></i> 세부 실측 정보</span>
+                    <button class="btn btn-sm btn-outline-secondary" data-map-action="close-detail">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="order-detail-content" id="order-detail-content">
+                    {# 스크립트가 주문 상세를 채운다. #}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include "site_map/address_modal.html" %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" defer integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous"></script>
+    <script src="{{ asset_url('js/runtime/common_utils.js') }}" defer></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>
+    <script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
+    <script src="{{ asset_url('dist/site-map.js') }}" defer></script>
+</body>
+
+</html>

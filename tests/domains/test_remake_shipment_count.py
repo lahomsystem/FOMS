@@ -12,7 +12,7 @@ import pytest
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import remake_state as rs
-from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+from tests.support.ship_board_paths import compute_shipment_panel_aggregates
 from models import OrderScheduleDate
 from tests.domains.test_schedule_row_kind_surfaces import (  # noqa: F401 — _reset_cache 는 fixture
     _d,

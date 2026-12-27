@@ -46,6 +46,11 @@ DROPPED = ("REDIS_URL", "SENTRY_DSN", "FOMS_DB_STATEMENT_TIMEOUT_MS", "FOMS_DB_I
 WEB_PREFIX = "WEB__"
 #: 웹 서버에서 받는 것은 기능 스위치뿐이다. 주소 · 비밀번호 · 열쇠는 이 꼴에 들지 않아 이 프로세스의 것을 덮지 못한다.
 SWITCH = re.compile(r"(?!.*(?:SECRET|TOKEN|KEY|URL|PASSWORD))(?:(?:FOMS|ERP|REV|USE)_\w+|CHANNEL_\w+_ENABLED)", re.ASCII)
+#: 없으면 앱이 뜨지 않는 값들. 채널톡 넷은 웹 서버에서 받은 스위치가 켜져 있을 때 있어야 한다.
+NEEDED_TO_START = ("SECRET_KEY", "CHANNEL_FUNCTION_SIGNING_KEY", "CHANNEL_FUNCTION_CHANNEL_ID", "CHANNEL_SIGNING_KEY",
+                   "CHANNEL_WEBHOOK_ENVELOPE_KEY")
+#: 진짜 열쇠 대신 넣는 값. 견주는 프로세스는 바깥과 주고받지 못하므로, 이 값으로 열리는 것은 없다.
+SPARE_KEY = secrets.token_hex(32)
 
 
 class Broken(RuntimeError):
@@ -75,9 +80,8 @@ def web_switches() -> dict[str, str]:
 def child_env() -> dict[str, str]:
     """자식이 쓸 환경. SQLAlchemy 를 거치지 않는 연결까지 읽기 전용이 되게 PGOPTIONS 도 준다."""
     own = {name: value for name, value in os.environ.items() if name not in DROPPED and not name.startswith(WEB_PREFIX)}
-    env = {**own, **web_switches()}
-    env.setdefault("SECRET_KEY", secrets.token_hex(32))
-    return {**env, "PGOPTIONS": "-c default_transaction_read_only=on -c statement_timeout=60000",
+    return {**dict.fromkeys(NEEDED_TO_START, SPARE_KEY), **own, **web_switches(),
+            "PGOPTIONS": "-c default_transaction_read_only=on -c statement_timeout=60000",
             "FOMS_SKIP_TEMPLATE_WARM": "1", "PYTHONUTF8": "1"}
 
 

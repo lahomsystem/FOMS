@@ -1,0 +1,147 @@
+{# 온 화면과 갈아 끼우는 조각이 함께 쓰는 출고 일정판의 몸. 모양과 스크립트를 모두 여기서 실어, 다른 탭에서 넘어와도 빠지는 것이 없다. #}
+{% from 'ship_board/row_change.html' import render_shipment_change_banner %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-tablet-day-strip.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/ship-board.css') }}">
+{% if rows|selectattr('shipment_load_text')|first is defined %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/ship-board-load.css') }}">
+{% endif %}
+{% if ship_ready_col|default(false) or ship_phone|default(none) %}
+<link rel="stylesheet" href="{{ asset_url('dist/ship-board-ready.css') }}">
+{% endif %}
+{% if ship_phone|default(none) %}
+<link rel="stylesheet" href="{{ asset_url('dist/ship-board-phone.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">
+{% endif %}
+{#- 시공팀 휴무 신청을 받는 사람(관리자 · 매니저 · 출고팀)에게만 단추를 보인다. 휴대폰 화면도 이 값을 읽는다. -#}
+{%- set _dayoff_admin = (current_user is defined and current_user and not is_construction_team|default(false) and not shipment_freelancer_view|default(false)
+    and ((current_user.role or '')|upper in ['ADMIN', 'MANAGER'] or ((current_user.role or '')|upper == 'STAFF' and (current_user.team or '')|upper == 'SHIPMENT'))) -%}
+{% if _dayoff_admin or ship_off_names|default({}) %}<link rel="stylesheet" href="{{ asset_url('dist/dayoff-admin.css' if area_is_new('dayoff') else 'css/components/foms-dayoff.css') }}">{% endif %}
+<div class="erp-pro erp-mobile-shell erp-dashboard-shipment" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  {% include 'ship_board/head_pc.html' %}
+
+  {# 넓은 화면의 PC 에는 휴대폰 화면 대신 표식만 남긴다. 창이 좁아지면 셸이 표식을 보고 화면을 다시 받는다. #}
+  {% if erp_mobile_v2_enabled and mobile_width_surfaces %}{% if ship_phone|default(none) %}{% include 'ship_board/phone.html' %}{% endif %}
+  {% elif erp_mobile_v2_enabled %}
+    {% include 'partials/shared/mobile_surface_omitted_marker.html' %}
+  {% endif %}
+  {# 휴대폰에는 태블릿 줄 대신 표식만 남기고, 마우스를 쓰는 PC 에는 아무것도 그리지 않는다. #}
+  {% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}{% include 'partials/shared/wide_surface_omitted_marker.html' %}{% endif %}{% if coarse_pointer_surfaces and (wide_viewport_surfaces or not erp_mobile_v2_enabled) %}{% include 'ship_board/head_tablet.html' %}{% endif %}
+  <div class="erp-pro-card erp-shipment-desktop-shell">
+    {% if not ship_omit_pc_table|default(false) %}
+    <div class="erp-pro-card__header erp-pro-card__header--filter{% if erp_mobile_v2_enabled %} erp-shipment-desktop-filter d-none d-md-block{% endif %}">
+      <form class="erp-pro-filter-form erp-pro-filter-form--inline-mobile" method="get">
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">검색</label>
+          <input type="text" class="erp-pro-input" name="q" value="{{ search_q }}" placeholder="전체 검색...">
+        </div>
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">기준 날짜</label>
+          <input type="date" class="erp-pro-input" name="date" value="{{ selected_date }}" placeholder="전체">
+        </div>
+        <div class="erp-pro-filter-actions">
+          <button class="erp-pro-btn erp-pro-btn--primary" type="submit">
+            <i class="fas fa-search"></i>
+            <span>조회</span>
+          </button>
+          {% if selected_date %}
+          <button type="button" class="erp-pro-btn erp-pro-btn--secondary ms-2" data-ship-map-open data-date="{{ selected_date }}"><i class="fas fa-map-marked-alt"></i><span>지도</span></button>
+          {% endif %}
+          {% if can_edit_shipment and not shipment_freelancer_view and selected_date %}
+          <button type="button" class="erp-pro-btn erp-pro-btn--secondary ms-2" data-as-seq-fast data-date="{{ selected_date }}" title="AS 를 시공 시간 빠른 순으로"><i class="far fa-clock"></i><span>AS 빠른 순</span></button>
+          {% endif %}
+          {% if can_edit_shipment and not shipment_freelancer_view %}
+          <button type="button" id="shipment-as-recommend-btn" class="erp-pro-btn erp-pro-btn--secondary ms-2" title="현재 표시된 출고 건 기준 인근 AS 일정 추천">
+            <i class="fas fa-magic"></i>
+            <span>AS일정 추천</span>
+          </button>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+    {% endif %}
+    {% if can_edit_shipment and not shipment_freelancer_view %}
+    {% include 'ship_board/as_modal.html' %}
+    {% endif %}
+    {# 휴대폰에는 표 대신 빈 자리만 둔다. [이미지 저장]을 누르면 그 자리에 적힌 주소로 표를 받아 끼우고,
+       [AS 추천]은 표 대신 여기 적힌 주문 목록을 읽는다. #}
+    {% if ship_omit_pc_table|default(false) %}
+    <div class="erp-shipment-pc-table-deferred" data-ship-pc-table-deferred data-ship-pc-table-src="{{ ship_pc_table_src|default('') }}"{% if ship_as_rec_rows %} data-ship-as-rec-rows='{{ ship_as_rec_rows|tojson }}'{% endif %}></div>
+    {% else %}
+    <div class="card-body">
+      {% include 'shipment/partials/remake_board.html' %}
+      {{ render_shipment_change_banner(shipment_change_banner) }}
+      {% include 'ship_board/partner_board.html' %}
+      {% if not erp_mobile_v2_enabled %}
+      <div class="erp-shipment-mobile-summary d-lg-none" aria-label="출고 작업 요약">
+        <span class="erp-shipment-mobile-summary__eyebrow">작업 목록</span>
+        <div class="erp-shipment-mobile-summary__title-row">
+          <h2 class="erp-shipment-mobile-summary__title">출고 작업</h2>
+          <span class="erp-shipment-mobile-summary__count">{{ rows|length }}건</span>
+        </div>
+        <div class="erp-shipment-mobile-summary__chips">
+          <span class="erp-shipment-mobile-summary__chip">
+            {% if use_date_range %}{{ date_from }} ~ {{ date_to }}{% else %}{{ selected_date }}{% endif %}
+          </span>
+          {% if search_q %}
+          <span class="erp-shipment-mobile-summary__chip">검색 {{ search_q }}</span>
+          {% endif %}
+          <a class="erp-shipment-mobile-summary__action" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }}">
+            <i class="fas fa-calendar-day"></i>
+            <span>오늘</span>
+          </a>
+          <button type="button" class="erp-shipment-mobile-summary__action erp-shipment-mobile-summary__action--secondary js-shipment-export-trigger">
+            <i class="fas fa-file-image"></i>
+            <span>이미지 저장</span>
+          </button>
+        </div>
+      </div>
+      {% endif %}
+      <div class="row g-3">
+        {% include 'ship_board/days_left.html' %}
+        {% if coarse_pointer_surfaces and not shipment_freelancer_view %}{% include 'ship_board/spare_strip.html' %}{% endif %}
+        <div class="col-12 col-lg erp-shipment-table-col">
+          {% if coarse_pointer_surfaces and (wide_viewport_surfaces or not erp_mobile_v2_enabled) %}{% include 'ship_board/tablet_grid.html' %}{% endif %}
+          {% include 'ship_board/pc_table.html' %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# 전에 적은 값을 골라 넣는 목록. 스크립트가 채운다. #}
+  <datalist id="datalist-construction-time"></datalist>
+  <datalist id="datalist-drawing-manager"></datalist>
+  <datalist id="datalist-construction-workers"></datalist>
+
+  <div id="shipment-dashboard-config" class="d-none" data-can-edit="{{ 'true' if can_edit_shipment and not shipment_freelancer_view else 'false' }}" data-selected-date="{{ selected_date|default('', true)|e }}"></div>
+  <script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer></script>
+  {# 여러 화면이 함께 쓰는 스크립트는 문서마다 한 번만 돌린다. 사유 창과 아래 두 스크립트는 셋이 함께 있어야 한다. #}
+  {% if ship_phone|default(none) %}
+  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
+  {% endif %}
+  {% include 'partials/shared/foms_reason_sheet.html' %}
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+  {% if _dayoff_admin %}
+  {% if area_is_new('dayoff') %}
+  <script data-foms-run-once type="module" src="{{ asset_url('dist/dayoff-admin.js') }}"></script>
+  {% else %}
+  <script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin-views.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin.js') }}" defer></script>
+  {% endif %}
+  {% endif %}
+  <script data-foms-run-once src="{{ asset_url('js/runtime/save-image.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/tablet-domain-sheets.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>
+</div>
+
+{% if erp_mobile_v2_enabled %}
+  {% include 'partials/shared/foms_attachment_preview_modal.html' %}
+{% endif %}
+{# 화면이 바뀔 때마다 다시 돌아야 하므로 한 번만 돌리는 표시를 붙이지 않는다. #}
+<script src="{{ asset_url('dist/ship-board.js') }}" defer></script>

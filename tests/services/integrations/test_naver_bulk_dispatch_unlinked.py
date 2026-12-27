@@ -360,7 +360,7 @@ def test_matching_reuses_the_candidate_key_extractor():
     from foms.services.integrations.naver_commerce import bulk_dispatch
 
     source = inspect.getsource(bulk_dispatch.find_unlinked_matches)
-    assert "_snapshot_keys" in source
+    assert "snapshot_keys" in source
     assert "normalize_phone_digits" in source
 
 

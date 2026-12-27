@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from foms.services.orders.as_assignees import append_assignee, build_history_line, seal_assignees
 from foms.services.orders.as_cycle_view import as_cycle_detail_payload
-from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY
+from tests.support.ship_assign_paths import MAIN_INSTALLERS_KEY
 from tests.domains.test_as_cancel import _cancel, _login, _order, _register, _reload
 
 

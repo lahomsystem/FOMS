@@ -13,6 +13,7 @@ from tests.domains.test_item_construction_screens import (  # noqa: F401 — _en
     _env,
     _login,
 )
+from tests.support import dayoff_paths
 
 
 def _home(client, monkeypatch, team: str, role: str = "STAFF") -> str:
@@ -29,8 +30,8 @@ def test_기사님_폰에_메뉴_줄_첫_화면_단추_신청_창_스크립트�
     html = _home(client, monkeypatch, "CONSTRUCTION")
     assert html.count("data-foms-dayoff-open") == 2  # 메뉴 한 줄 + 첫 화면 단추
     assert "fld-listlink--dayoff" in html and "휴무 신청<span class=\"fdo-home-cnt\" data-foms-dayoff-wait hidden>" in html
-    assert "js/construction/dayoff-sheet.js" in html and "js/construction/dayoff-mine.js" in html
-    assert "css/components/foms-dayoff.css" in html
+    assert dayoff_paths.SHEET_SCRIPT in html and dayoff_paths.MINE_SCRIPT in html
+    assert dayoff_paths.WORKER_CSS in html
 
 
 def test_시공팀이_아니면_휴무_신청_길이_없다(client, monkeypatch) -> None:

@@ -1,0 +1,6 @@
+{# 태블릿 위 줄의 [협력사 희망] 단추. 누르면 협력사 희망 시공일 판이 위에서 내려온다.
+   판이 그려질 때만 나온다. 프리랜서 화면에는 판이 없으니 단추도 없다. #}
+{% set _prb = partner_request_board %}
+{% if _prb and (_prb.count or _prb.history) and not shipment_freelancer_view %}
+<button type="button" class="foms-ship-pcbar__prb" data-prb-drop-toggle aria-expanded="false" aria-controls="foms-prb-drop">협력사 희망 {{ _prb.count }}{% if _prb.earliest and _prb.earliest.is_tomorrow %}<small class="foms-ship-pcbar__prb-soon">내일 {{ _prb.earliest['items']|length }}</small>{% endif %}</button>
+{% endif %}

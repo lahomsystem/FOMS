@@ -234,7 +234,7 @@ def _fake_row(oid, workers, units=0.0, status="RECEIVED", as_text=""):
 def _render(app, rows, can_edit=True, freelancer=False):
     from flask import render_template
 
-    from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
+    from tests.support.ship_board_paths import build_tablet_day_sheet
 
     settings = [{"name": "김팀", "capacity": 10, "off_dates": []}, {"name": "박팀", "capacity": 10, "off_dates": []}]
     sheet = build_tablet_day_sheet(rows, settings, "2026-11-13")

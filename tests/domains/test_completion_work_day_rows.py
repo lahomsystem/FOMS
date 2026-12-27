@@ -431,13 +431,13 @@ def test_visit_row_viewer_has_no_upload_button_but_order_viewer_does(vid) -> Non
     """다녀온 날 줄에서 올린 사진은 그 줄에 안 붙으므로 단추를 감춘다. 시공 완료 줄의 창에는 단추가 그대로 있다."""
     p, browser, page, errors = _open("field")
     try:
-        page.wait_for_selector("[data-cmp-tabs] [data-tab='done']")
+        page.wait_for_function("id => window.FomsCompletion?.findVisit(id)", arg=vid)
         page.evaluate("""id => { const c = window.FomsCompletion; c.state.canUpload = true;
           const v = c.findVisit(id); c.openViewer(c.visitAsOrder(v), v.kind ? 'construction' : 'as', 0); }""", vid)
         page.wait_for_selector(".foms-cmp-viewer")
         assert page.locator("[data-viewer-upload]").count() == 0
         page.reload()
-        page.wait_for_selector("[data-cmp-tabs] [data-tab='done']")
+        page.wait_for_function("() => window.FomsCompletion?.findOrder('7001')")
         page.evaluate("() => { const c = window.FomsCompletion; c.state.canUpload = true; c.openViewer(c.findOrder('7001'), 'construction', 0); }")
         page.wait_for_selector(".foms-cmp-viewer")
         assert page.locator("[data-viewer-upload]").count() >= 1

@@ -1,0 +1,75 @@
+"""구역 화면을 떠난 뒤의 다른 탭을 견줄 장면을 만들고, 화면 안에서 셸로 다른 탭에 간다.
+
+셸은 화면을 갈아 끼울 때 앞 화면의 `<head>` 를 그대로 둔다. 새 화면이 `<head>` 에 실은 CSS 는 떠난 뒤에도 남아서
+다음 탭의 모양을 바꾼다. 구역 화면만 열어 보면 이것이 보이지 않아, 다른 탭으로 간 뒤를 따로 본다.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS  # noqa: E402
+
+#: 주소 목록에서 셸로 가라는 말. 뒤에 주소를 붙인다.
+GO = "가기:"
+#: 켜면 준비물이 일부러 깨뜨린 기록을 온전하게 심는다. 그 기록 하나로 다른 탭이 오류 화면이 되면 모양을 볼 수 없다.
+WHOLE_RECORDS_ENV = "FOMS_FIXTURE_WHOLE_RECORDS"
+#: 셸이 화면을 갈아 끼우거나 새 문서가 다 뜨기를 기다리는 시간.
+ARRIVE_LIMIT_MS = 90_000
+
+PRESS_LINK = """path => {
+  const plain = url => new URL(url, location.href).pathname.replace(/\\/+$/, "");
+  window.fomsLeaving = {swapped: false};
+  document.addEventListener("foms:erp-shell-fragment-swapped", event => {
+    if (window.fomsLeaving && plain(event.detail.url) === plain(path)) window.fomsLeaving.swapped = true;
+  });
+  const link = document.createElement("a");
+  link.href = path;
+  document.body.append(link);
+  link.click();
+  link.remove();
+}"""
+
+# 새 문서에는 앞 문서의 window 에 적어 둔 것이 없다
+ARRIVED = """() => window.fomsLeaving ? window.fomsLeaving.swapped && "셸" : document.readyState === "complete" && "새 문서" """
+
+
+def _plain(path: str) -> str:
+    return path.split("?", 1)[0].rstrip("/")
+
+
+def leaving_scenes(page: str) -> list[str]:
+    """구역 화면을 떠난 뒤를 볼 장면들. 셸로 갈아 끼우지 않는 화면이면 빈 목록.
+
+    앞의 것은 구역 화면을 주소로 연 뒤 다른 탭마다 가 보고, 뒤의 둘은 다른 탭에서 셸로 들어왔다가 또 다른 탭으로 나간다.
+    """
+    others = [path for path in ERP_FRAGMENT_READY_PATHS if _plain(path) != _plain(page)]
+    if len(others) == len(ERP_FRAGMENT_READY_PATHS):
+        return []
+    first, second = others[:2]
+    return [*(f"{page} >> {GO}{other}" for other in others),
+            *(f"{start} >> {GO}{page} >> {GO}{end}" for start, end in ((first, second), (second, first)))]
+
+
+def go_by_shell(page: Any, path: str) -> tuple[str, bool]:
+    """화면 안에 링크를 만들어 눌러 그 주소로 간다. (못 간 까닭, 새 문서로 열렸는가)를 돌려준다. 갔으면 까닭은 빈 글."""
+    from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+    codes: list[int] = []
+    page.on("response", lambda answer: codes.append(answer.status) if answer.request.is_navigation_request() else None)
+    page.evaluate(PRESS_LINK, path)
+    try:
+        how = page.wait_for_function(ARRIVED, timeout=ARRIVE_LIMIT_MS).json_value()
+    except PlaywrightTimeoutError:
+        return f"{GO}{path} 가지 않음", False
+    if how == "셸":
+        return "", False
+    # 오류 화면끼리는 늘 똑같다. 본 것으로 치면 보지 못한 탭이 '같음'으로 나온다
+    arrived = _plain(urlsplit(page.url).path)
+    if codes[-1:] != [200] or arrived != _plain(path):
+        return f"{GO}{path} 열리지 않음({codes[-1] if codes else '답 없음'} {arrived})", True
+    return "", True
