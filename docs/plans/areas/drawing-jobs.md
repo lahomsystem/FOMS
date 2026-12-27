@@ -135,6 +135,7 @@ css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중)
 사본 /tmp/r19-miss1. 새 시험 파일 네 개 계획: test_same_requests.py, test_same_requests_view.py, test_same_words.py(factory_view·progress·marks), test_same_transfer.py(+hotfix·read plan 오류).
 test_same_requests/_view/words + same_call.py 끝(325 통과). 남은 것: test_same_transfer.py, sheet_factory 96(커밋 뒤 주문 사라짐), hotfix 81-84, read 52
 안 지나간 줄 0. ruff·clean_area 깨끗. 남은 것: wrong_copies(목록 scratch 아래 miss1-*.json), 스위치 없이 전체 한 번
+test_same_request_writes.py 더함(놓침 메움). wrong_copies 결과 /tmp/r19-miss1-wrong1.txt, wrong2.txt 도는 중(task bx539shk2)
 
 ## 조각 miss1: 구역 시험이 지나가지 않은 줄을 옛것과 견주는 시험으로 메우기
 

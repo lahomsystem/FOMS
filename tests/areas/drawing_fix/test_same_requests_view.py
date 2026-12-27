@@ -57,6 +57,7 @@ def test_status_line(state: Any, checked: Any, via: Any) -> None:
 
 FILES = [
     drawing("s1"), drawing("s1", filename=None), drawing("s1", filename="이름.없는.PNG"), drawing("s1", filename="글.pdf"), drawing("s1", filename="점없음"),
+    drawing("s1", filename="사진.jpg"), drawing("s1", filename="사진.gif"),
     drawing("s1", key="orders/8/drawing/남의 것.png"), drawing("s1", key="바깥.png"), drawing("s1", key=f"orders/{ORDER_ID}/drawing/s1.heic", filename=""),
 ]
 
