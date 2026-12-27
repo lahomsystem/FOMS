@@ -111,10 +111,13 @@ def pick_people() -> dict[str, dict[str, Any]]:
 
 
 def turned(body: str, by: int) -> str:
-    """JSON 의 목록들을 `by` 칸 돌린다. 주소를 고르는 쪽은 앞쪽 몇 건만 보므로, 밤마다 다른 주문을 보게 된다."""
-    found = json.loads(body)
-    if not isinstance(found, dict):
+    """JSON 의 목록들을 `by` 칸 돌린다. 주소를 고르는 쪽은 앞쪽 몇 건만 보므로, 밤마다 다른 주문을 보게 된다.
+
+    화면에서 번호를 찾는 구역도 있다. JSON 이 아닌 답은 그대로 둔다.
+    """
+    if not body.lstrip().startswith("{"):
         return body
+    found = json.loads(body)
     return json.dumps({key: value[by % len(value):] + value[:by % len(value)] if value and isinstance(value, list) else value
                        for key, value in found.items()}, ensure_ascii=False)
 

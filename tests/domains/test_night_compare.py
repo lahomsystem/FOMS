@@ -210,6 +210,7 @@ def test_every_address_comes_first_within_four_nights() -> None:
 def test_other_orders_come_first_each_night() -> None:
     body = json.dumps({"success": True, "orders": [1, 2, 3, 4, 5], "empty": []})
     assert json.loads(compare_areas_child.turned(body, 7)) == {"success": True, "orders": [3, 4, 5, 1, 2], "empty": []}
+    assert compare_areas_child.turned("<p>주문 1", 7) == "<p>주문 1"
 
 
 def test_only_what_people_see_is_compared() -> None:
