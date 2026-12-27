@@ -1,6 +1,11 @@
 """AS 화면 장면들이 함께 쓰는 선택자와 걸음. 묶음은 `as_board.py` 의 RUNS 에 있다. 옛 코드를 지울 때 `as_board*.py` 를 함께 지운다."""
 from __future__ import annotations
 
+import time
+from typing import Any
+
+from playwright.sync_api import TimeoutError as TooLate
+
 from tools.qa.behave.tab import Tab
 
 LIST = "/erp/as"
@@ -11,8 +16,15 @@ OPEN_CARD = ".erp-as-mobile-card__detail-toggle"
 #: 파일을 붙일 때 쓰는 아주 작은 그림(점 하나).
 DOT = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
                     "0000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082")
-#: 저장한 뒤 그 주문을 찾아 목록을 다시 여는 단추는 이만큼 기다린다. 찾은 줄을 칠했다가 지우기까지 3초쯤 걸린다.
-REOPEN_MS = 5000
+#: 저장한 뒤 목록이 다시 열리면 그 주문의 줄을 잠깐 칠한다. 칠하기 시작할 때까지, 칠이 지워질 때까지 기다리는 시간.
+PAINT_MS = 9000
+PAINTED = "() => document.querySelector('.table-info') !== null"
+#: 목록이 한 번 더 다시 그려지면 칠도 다시 한다. 칠이 없는 채로 이만큼 지나야 끝난 것이다.
+FADED = """() => {
+    if (document.querySelector('.table-info')) window.qaFadedAt = 0;
+    else window.qaFadedAt = window.qaFadedAt || performance.now();
+    return window.qaFadedAt > 0 && performance.now() - window.qaFadedAt > 2000;
+}"""
 #: 화면이 뽑는 무작위 수를 차례가 정해진 수로 바꾼다. 올리는 파일마다 붙이는 이름표가 옛것과 새것에서 같게 나온다.
 STEADY_RANDOM = """Math.random = () => {
     const turn = Number(sessionStorage.getItem('qa-random') || 0) + 1;
@@ -28,6 +40,33 @@ SET_VALUE = """(box, value) => {
 def steady_random(tab: Tab) -> None:
     """파일을 올리는 묶음 맨 앞에서 부른다."""
     tab.page.add_init_script(STEADY_RANDOM)
+
+
+def after_paint(tab: Tab, name: str) -> None:
+    """저장한 뒤 다시 열린 목록에서 찾은 줄의 칠이 지워지기를 기다렸다가 적는다. 칠하는 때는 돌릴 때마다 조금씩 다르다."""
+    tab.page.evaluate("() => { window.qaFadedAt = 0; }")
+    for wait in (PAINTED, FADED):
+        try:
+            tab.page.wait_for_function(wait, timeout=PAINT_MS)
+        except TooLate:
+            break  # 목록을 다시 열지 않는 저장이다
+    tab.snap(name, 300)
+
+
+def reopens(tab: Tab, target: str, name: str = "") -> None:
+    """누르면 저장하고 목록을 다시 여는 단추를 누른다."""
+    if tab.press(target, ms=0):
+        after_paint(tab, name or f"누름 {target}")
+
+
+def one_by_one(tab: Tab, later: str) -> None:
+    """이름이 `later` 인 파일을 조금 늦게 보낸다. 함께 보낸 파일은 닿는 차례가 돌릴 때마다 달라 번호가 뒤바뀐다."""
+    def send(route: Any) -> None:
+        if later.encode() in (route.request.post_data_buffer or b""):
+            time.sleep(0.6)
+        route.continue_()
+
+    tab.page.route("**/api/orders/*/attachments", send)
 
 
 def row(number: int) -> str:
@@ -61,14 +100,17 @@ def write(tab: Tab, target: str, text: str) -> None:
     box.first.fill(text)
 
 
-def set_value(tab: Tab, target: str, value: str, name: str, ms: int = 1200) -> None:
-    """날짜 칸처럼 달력이 뜨는 칸의 값을 바꾸고, 값이 바뀐 신호를 준다."""
+def set_value(tab: Tab, target: str, value: str, name: str, ms: int = 1200, reopen: bool = False) -> None:
+    """날짜 칸처럼 달력이 뜨는 칸의 값을 바꾸고, 값이 바뀐 신호를 준다. `reopen` 은 저장하면 목록이 다시 열리는 칸이다."""
     box = tab.page.locator(target)
     if not box.count():
         tab.note("바꿀 칸 없음", target)
         return
     box.first.evaluate(SET_VALUE, value)
-    tab.snap(name, ms)
+    if reopen:
+        after_paint(tab, name)
+    else:
+        tab.snap(name, ms)
 
 
 def attach(tab: Tab, target: str, name: str, *files: str) -> None:

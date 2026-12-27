@@ -96,10 +96,18 @@ def _list_values(board: PageList) -> dict[str, Any]:
 def _viewer_values(user: Any) -> dict[str, Any]:
     """보는 사람에 따라 달라지는 값. AS 사진은 시공팀에게 보이지 않는다."""
     return {
-        'brands': current_company().brands,
+        'brands': brand_marks(),
         'can_edit_erp': can_edit_erp(user),
         'can_view_as_photos': not (user and (user.team or '').strip() == 'CONSTRUCTION'),
     }
+
+
+def brand_marks() -> list[dict[str, str]]:
+    """발주사 칸에 이름 대신 로고를 보일 우리 브랜드. 로고는 주소로 바꿔 둔다."""
+    return [
+        {'code': brand.code, 'label': brand.label, 'logo_url': url_for('static', filename=brand.logo)}
+        for brand in current_company().brands
+    ]
 
 
 def _pc_table_values() -> dict[str, Any]:

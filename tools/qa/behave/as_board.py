@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from tools.qa.behave import as_board_hand, as_board_moves, as_board_windows
-from tools.qa.behave.as_board_steps import CHART, LIST, REOPEN_MS, SUBMIT, TEXT, attach, only, opened, row, set_value, steady_random, write
+from tools.qa.behave.as_board_steps import CHART, LIST, SUBMIT, TEXT, attach, one_by_one, only, opened, row, reopens, set_value, steady_random, write
 from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
@@ -65,17 +65,21 @@ def pc_record_add(tab: Tab) -> None:
 def pc_record_edit(tab: Tab) -> None:
     """기록을 고치고 지운다. 새로 더한 기록은 번호가 돌릴 때마다 달라 준비물에 있던 것을 고친다."""
     opened(tab, "홍길동기록", 19)
-    tab.click(f"{CHART} .as-tl-item__edit")
+    tab.click(f"{CHART} .as-rchart-round--closed > summary", name="지난 차수 펼침")
+    seeded = f"{CHART} .as-tl-item:has-text('memo 기록입니다')"
+    tab.click(f"{seeded} .as-tl-item__edit", name="고치기")
     tab.click(f"{CHART} .as-tl-item__edit-cancel")
-    tab.click(f"{CHART} .as-tl-item__edit", name="다시 고치기")
+    tab.click(f"{seeded} .as-tl-item__edit", name="다시 고치기")
     write(tab, f"{CHART} .as-tl-item__edit-form textarea", "고친 글")
     tab.click(f"{CHART} .as-tl-item__edit-form .btn-primary", name="고침 저장", ms=1500)
-    tab.click(f"{CHART} .as-tl-item__delete", ms=1500)
+    tab.click(f"{CHART} .as-rchart-round--closed:not([open]) > summary", name="고친 뒤 다시 펼침")
+    tab.click(f"{CHART} .as-tl-item:has-text('고친 글') .as-tl-item__delete", name="지움", ms=1500)
 
 
 def pc_record_files(tab: Tab) -> None:
     """기록에 사진을 붙이고, 차례를 바꾸고, 크게 본다."""
     steady_random(tab)
+    one_by_one(tab, "나.png")
     opened(tab, "홍길동기록", 19)
     tab.click(f"{CHART} .as-rchart-file", ms=1200)
     tab.key("Escape")
@@ -109,7 +113,7 @@ def pc_dates(tab: Tab) -> None:
     set_value(tab, visit, "", "방문 날짜 비움", 1500)
     tab.click_each(".erp-as-clear-dialog button", 1, ms=1500)
     only(tab, "홍길동대기")
-    set_value(tab, '.erp-as-dashboard .editable-date-as[data-field="as_completed_date"]', "2026-12-16", "끝난 날짜 넣음", REOPEN_MS)
+    set_value(tab, '.erp-as-dashboard .editable-date-as[data-field="as_completed_date"]', "2026-12-16", "끝난 날짜 넣음", reopen=True)
 
 
 def pc_marks(tab: Tab) -> None:
@@ -150,7 +154,7 @@ def pc_drift(tab: Tab) -> None:
     """묶은 일정이 바뀐 건에서 무시 · 다시 맞춤 · 끊기."""
     for name, does in (("바뀜", "ack"), ("둘다", "relink"), ("지워짐", "unlink")):
         only(tab, f"홍길동묶음{name}")
-        tab.click(f".js-as-drift-{does}", ms=REOPEN_MS)
+        reopens(tab, f".js-as-drift-{does}")
 
 
 ACTS = (pc_list, pc_columns, pc_record_add, pc_record_files, pc_record_edit, pc_verdict, pc_dates, pc_marks, pc_people, pc_drift,

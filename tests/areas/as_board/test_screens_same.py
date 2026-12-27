@@ -14,8 +14,8 @@ from bs4 import BeautifulSoup, Comment
 from flask import render_template, template_rendered, url_for
 
 from db import db_session
+from foms.areas.as_board.routes.page import brand_marks
 from foms.api.cs import as_orders
-from foms.core.company import current_company
 from models import Order, OrderAttachment
 from tests.support.session_login import login_admin_user
 
@@ -166,7 +166,7 @@ def both(app, monkeypatch):
     def redraw(_sender, template, context, **_more) -> None:
         if template.name not in NEW_NAMES:
             return
-        values = {**context, "brands": current_company().brands}
+        values = {**context, "brands": brand_marks()}
         old = template.render(context)
         drawn.append((template.name, _shape(old), _shape(render_template(NEW_NAMES[template.name], **values))))
 

@@ -1,7 +1,7 @@
 """AS 화면: 휴대폰과 태블릿에서 누르는 장면. 묶음은 `as_board.py` 가 부른다."""
 from __future__ import annotations
 
-from tools.qa.behave.as_board_steps import LIST, OPEN_CARD, REOPEN_MS, SUBMIT, TEXT, attach, card, only, set_value, steady_random, write
+from tools.qa.behave.as_board_steps import LIST, OPEN_CARD, SUBMIT, TEXT, attach, card, only, reopens, set_value, steady_random, write
 from tools.qa.behave.tab import Tab
 
 SHEET = "#erp-as-reintake-sheet"
@@ -55,7 +55,7 @@ def phone_drift(tab: Tab) -> None:
     """묶은 일정을 끊는다."""
     only(tab, "홍길동묶음그대로")
     tab.click(OPEN_CARD, ms=1800)
-    tab.click(".js-as-drift-unlink", ms=REOPEN_MS)
+    reopens(tab, ".js-as-drift-unlink")
 
 
 def phone_reintake(tab: Tab) -> None:
@@ -71,7 +71,7 @@ def phone_reintake(tab: Tab) -> None:
     tab.click(f'{SHEET} [data-as-reintake-billing="paid"]')
     write(tab, f"{SHEET} [data-as-reintake-amount]", "50000")
     attach(tab, f"{SHEET} [data-as-reintake-files]", "사진 고름", "다시.png")
-    tab.click(f"{SHEET} [data-as-reintake-submit]", name="다시 접수", ms=REOPEN_MS)
+    reopens(tab, f"{SHEET} [data-as-reintake-submit]", name="다시 접수")
 
 
 def tablet_cards(tab: Tab) -> None:
@@ -85,7 +85,7 @@ def tablet_cards(tab: Tab) -> None:
     tab.click("#asErpAttachmentsCategoryModal .modal-footer [data-bs-dismiss]", ms=1000)
     tab.click(".find-schedule-btn", ms=2500)
     tab.click("#scheduleSearchModal .btn-close", ms=1000)
-    tab.click(".foms-as-compare-complete", ms=REOPEN_MS)
+    reopens(tab, ".foms-as-compare-complete")
     tab.go(LIST + "?q=김철수시공팀", "끝낸 뒤")
 
 

@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 import pytest
 from flask import render_template, template_rendered
 
-from foms.core.company import current_company
+from foms.areas.as_board.routes.page import brand_marks
 from tests.areas.as_board.test_screens_same import NEW_NAMES, _open
 from tools.qa.cdn_shelf import ENV, shelved
 
@@ -127,7 +127,7 @@ def pages(app, monkeypatch):
     def redraw(_sender, template, context, **_more) -> None:
         if template.name in NEW_NAMES:
             drawn["/old"] = template.render(context)
-            drawn["/new"] = render_template(NEW_NAMES[template.name], **context, brands=current_company().brands)
+            drawn["/new"] = render_template(NEW_NAMES[template.name], **context, brands=brand_marks())
 
     with template_rendered.connected_to(redraw, app):
         yield drawn
