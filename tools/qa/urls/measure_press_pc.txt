@@ -1,0 +1,8 @@
+# 실측 현황(PC)에서 눌러야 나오는 것: 펼친 줄, 영업사원 전달분의 줄, 실측일 미정 창, 담당자를 고치는 칸
+/erp/measurement >> .measurement-chevron
+/erp/measurement >> :nth-match(.measurement-chevron, 2)
+/erp/measurement >> :nth-match(.measurement-chevron, 3)
+/erp/measurement >> tr:has(.meas-sd-badge) .measurement-chevron
+/erp/measurement >> #btn-undated-measurement
+/erp/measurement >> td.manager-cell
+/erp/measurement?date=2026-12-17 >> .measurement-chevron
