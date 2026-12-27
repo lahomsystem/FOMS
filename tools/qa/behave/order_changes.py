@@ -8,7 +8,9 @@ from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
 ROOT = ("[data-role='container']", "#change-reason-stats")
-LOOK = Look(page="/edit/31", quiet=("notif", "/api/notices", "favicon", "pending-", "/api/erp-actions/badge"), rest=900, screen=Screen(
+#: 주문서가 처음 열릴 때 한꺼번에 부르는 것들은 앞뒤가 돌 때마다 바뀐다. 주문 고치기 견주기에서 본다.
+PAGE_LOADS = ("/structured", "/attachments", "/api/wdcalculator/")
+LOOK = Look(page="/edit/31", quiet=("notif", "/api/notices", "favicon", "pending-", "/api/erp-actions/badge", *PAGE_LOADS), rest=900, screen=Screen(
     whole=ROOT, texts=(*ROOT, ".toast.show", ".alert"), history=True, styled=True, unseen=("class", "style", "hidden")))
 HISTORY_TAB, RESTORE = "#change-history-tab", ".foms-change-set button"
 LIST_URL, STATS_URL, RESTORE_URL = "**/api/orders/*/field-changes*", "**/change-reason-stats*", "**/restore*"
