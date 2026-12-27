@@ -31,6 +31,13 @@ MOVED = {
     "js/foms/scroll-stuck-probe.js": "dist/frame-scroll-stuck.js",
     "js/foms/foms-nav-triage-badge.js": "dist/frame-triage-badge.js",
     "js/erp-sub-nav-sticky.js": "dist/frame-sub-nav-sticky.js",
+    "js/runtime/erp-shell.js": "dist/frame-shell.js",
+    "js/foms/fragment-loader.js": "dist/frame-fragment-loader.js",
+    "js/foms/photo-capture.js": "dist/frame-photo-capture.js",
+    "js/foms/as-kind-toggle.js": "dist/frame-as-kind-toggle.js",
+    "js/foms/partner-order-filter.js": "dist/frame-partner-filter.js",
+    "js/foms/graft-cells.js": "dist/frame-graft-cells.js",
+    "js/foms/foms-drawing-alert.js": "dist/frame-drawing-alert.js",
     "js/runtime/script.js": "dist/frame-common-form.js",
     "js/runtime/foms-release-watch.js": "dist/frame-release-watch.js",
 }

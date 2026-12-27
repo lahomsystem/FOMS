@@ -6,7 +6,7 @@
 {% include 'frame/scripts/blueprint_window.html' %}
 {% include 'frame/scripts/image_viewer.html' %}
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js" defer integrity="sha384-w76AqPfDkMBDXo30jS1Sgez6pr3x5MlQ1ZAGC+nuZB+EYdgRZgiwxhTBTkF7CXvN" crossorigin="anonymous"></script>
-<script src="{{ asset_url('js/foms/photo-capture.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/frame-photo-capture.js') }}"></script>
 {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-write.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>{% endif %}
 <script type="module" src="{{ asset_url('dist/frame-view-settings.js') }}"></script>
 {# 서비스 워커에 지금 로그인한 사람을 알린다. 사람이 바뀌면 이 기기에 남은 앞사람의 자료를 지운다. #}
@@ -17,7 +17,7 @@
 {% include 'frame/scripts/alerts.html' %}
 <script type="module" src="{{ asset_url('dist/frame-add-to-home.js') }}"></script>
 <script type="module" src="{{ asset_url('dist/frame-mobile-select.js') }}"></script>
-<script src="{{ asset_url('js/foms/fragment-loader.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/frame-fragment-loader.js') }}"></script>
 <script type="module" src="{{ asset_url('dist/frame-side-sheet.js') }}"></script>
 {% if not area_is_new('measure_form') %}<script src="{{ asset_url('js/foms/tablet-measure-form.js') }}" defer></script>{% endif %}
 {# 알림톡 보낸 표시는 주문 화면과 태블릿 실측 폼이 함께 쓴다. #}
@@ -31,17 +31,17 @@
 {% endif %}
 <script type="module" src="{{ asset_url('dist/frame-common-form.js') }}"></script>
 <script src="{{ asset_url('js/runtime/upload-progress.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/as-kind-toggle.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/frame-as-kind-toggle.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/ko.js" defer integrity="sha384-GyzlITcjwPgjvsKMq6Pws/ETSXr/1Za1ieVBHZnkws6Pkyn7rc13MTLI8gFJvjuY" crossorigin="anonymous"></script>
 {% if current_user %}
 {# 이 문서를 그린 버전. 서버가 새 버전으로 바뀌면 열어 둔 탭도 한가할 때 한 번 새로 읽는다. #}
 <script type="module" src="{{ asset_url('dist/frame-release-watch.js') }}" data-foms-release="{{ foms_release_id() }}"></script>
-<script src="{{ asset_url('js/foms/partner-order-filter.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/frame-partner-filter.js') }}"></script>
 <script type="module" src="{{ asset_url('dist/frame-nav.js') }}"></script>
 <script type="module" src="{{ asset_url('dist/frame-triage-badge.js') }}"></script>
 {% if graft_cells_any() %}
-<script src="{{ asset_url('js/foms/graft-cells.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/frame-graft-cells.js') }}"></script>
 {% endif %}
 {% endif %}
 {% if request.path.startswith('/erp/') %}

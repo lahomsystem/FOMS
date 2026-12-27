@@ -28,12 +28,24 @@
     "frame-sub-nav-sticky": "nav/sub-nav-sticky.ts",
     "frame-lightbox": "pieces/lightbox.ts",
     "frame-preview-zoom": "pieces/preview-zoom.ts",
-    "frame-preview-open": "pieces/preview-open.ts"
+    "frame-preview-open": "pieces/preview-open.ts",
+    "frame-shell": "shell/main.ts",
+    "frame-phone-shell": "shell/phone-shell.ts",
+    "frame-fragment-loader": "shell/fragment-loader.ts",
+    "frame-drawing-alert": "pieces/drawing-alert.ts",
+    "frame-graft-cells": "pieces/graft-cells.ts",
+    "frame-photo-capture": "pieces/photo-capture.ts",
+    "frame-as-kind-toggle": "pieces/as-kind-toggle.ts",
+    "frame-partner-filter": "pieces/partner-filter.ts",
+    "frame-inspect-open": "files/inspect-open.ts"
   },
   "screens": {
     "frame-wide-surface": "runtime/wide-surface.ts",
     "frame-split": "split/main.ts",
-    "frame-preview-bridge": "pieces/preview-bridge.ts"
+    "frame-preview-bridge": "pieces/preview-bridge.ts",
+    "frame-schedule-map": "files/schedule-map.ts",
+    "frame-inspect-viewer": "files/inspect-viewer.ts",
+    "frame-save-image": "files/save-image.ts"
   },
   "styles": {
     "frame-base.css": "styles/base.css",

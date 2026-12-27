@@ -14,7 +14,7 @@
 {% endif %}
 {# 도면 수정 요청은 종 표시만으로는 놓치기 쉬워 확인 창으로 알린다. #}
 <link rel="stylesheet" href="{{ asset_url('dist/frame-drawing-alert.css') }}">
-<script src="{{ asset_url('js/foms/foms-drawing-alert.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/frame-drawing-alert.js') }}"></script>
 {% if area_is_new('notice_board') %}{% include 'notice_board/popup.html' %}{% else %}{% include 'partials/shared/notice_popup.html' %}{% endif %}
 <script type="module" src="{{ asset_url('dist/overlay-fab.js') }}"></script>
 {% if flag_my_tasks %}{% include 'my_tasks/shell.html' %}{% endif %}

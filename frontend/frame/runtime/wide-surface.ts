@@ -7,7 +7,7 @@
  */
 import { shell } from '../../shell/bridges/shell';
 import { ask } from '../../shell/hub';
-import { sessionNote } from './session-note';
+import { reloadOnce } from './reload-once';
 
 type Page = Window & { __FOMS_WIDE_SURFACE_RECOVER_BOUND?: boolean };
 
@@ -15,12 +15,15 @@ type Page = Window & { __FOMS_WIDE_SURFACE_RECOVER_BOUND?: boolean };
 const WIDE = '(min-width: 992px)';
 const WIDE_OMITTED = '[data-foms-wide-surface-omitted]';
 const WRITE_OMITTED = '[data-foms-write-omitted]';
-const RELOAD_AGAIN_AFTER_MS = 60 * 1000;
 
 const wide = window.matchMedia(WIDE);
 const coarse = window.matchMedia('(pointer: coarse)');
 const anyCoarse = window.matchMedia('(any-pointer: coarse)');
-const note = sessionNote('foms_wide_surface_reload', '[foms-wide-surface-recover] sessionStorage 사용 불가 — 새로고침 되돌림을 하지 않는다:');
+const reloader = reloadOnce(
+  'foms_wide_surface_reload',
+  '[foms-wide-surface-recover] sessionStorage 사용 불가 — 새로고침 되돌림을 하지 않는다:',
+  '[foms-wide-surface-recover] 새로고침 뒤에도 넓은 창 표면이 빠져 있다(쿠키 저장 실패?) — 되풀이하지 않는다:',
+);
 
 /** 셸로 이미 다시 받아 본 주소. */
 let refetched: string | null = null;
@@ -37,12 +40,6 @@ function needsOmitted(): boolean {
   return (wide.matches && !!document.querySelector(WIDE_OMITTED)) || (isTouchDevice() && !!document.querySelector(WRITE_OMITTED));
 }
 
-function reloadedRecently(text: string | null, key: string): boolean {
-  if (!text) return false;
-  const cut = text.lastIndexOf('|');
-  return text.slice(0, cut) === key && Date.now() - Number(text.slice(cut + 1)) < RELOAD_AGAIN_AFTER_MS;
-}
-
 /** 셸로 다시 받기 시작했으면 true. 셸이 없는 화면이거나 이미 해 본 주소면 false. */
 function refetchByShell(here: string, key: string): boolean {
   const api = shell();
@@ -54,28 +51,18 @@ function refetchByShell(here: string, key: string): boolean {
   return true;
 }
 
-function reloadOnce(key: string): void {
-  const last = note.read();
-  if (last === undefined) return;
-  if (reloadedRecently(last, key)) {
-    console.warn('[foms-wide-surface-recover] 새로고침 뒤에도 넓은 창 표면이 빠져 있다(쿠키 저장 실패?) — 되풀이하지 않는다:', key);
-    return;
-  }
-  if (note.write(`${key}|${Date.now()}`)) window.location.reload();
-}
-
 function recover(): void {
   if (awaitingSwap) return;
   if (!needsOmitted()) {
     refetched = null;
-    if (note.read()) note.clear();
+    reloader.forget();
     return;
   }
   // 창 여러 개가 쿠키 하나를 함께 쓰므로, 다시 받기 직전에 이 창의 폭으로 맞춘다.
   ask<() => void>('__fomsViewportHintSync')?.();
   const here = window.location.href;
   const key = shell()?.getCacheKey(here) ?? here;
-  if (!refetchByShell(here, key)) reloadOnce(key);
+  if (!refetchByShell(here, key)) reloader.reload(key);
 }
 
 /** 쿠키를 고치는 머리 스크립트가 같은 이벤트를 먼저 듣는다. 그 일이 끝난 뒤에 본다. */

@@ -36,7 +36,8 @@ function copySource(script: HTMLScriptElement, old: HTMLScriptElement): void {
   if (old.integrity) script.integrity = old.integrity;
 }
 
-function copyScript(old: HTMLScriptElement, runOnceKey: string): HTMLScriptElement {
+/** 브라우저가 돌릴 수 있게 같은 script 를 새로 만든다. */
+export function copyScript(old: HTMLScriptElement, runOnceKey = ''): HTMLScriptElement {
   const script = document.createElement('script');
   if (runOnceKey) rememberRunOnce(script, old, runOnceKey);
   if (old.id) script.id = old.id;

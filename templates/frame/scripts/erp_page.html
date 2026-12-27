@@ -3,7 +3,7 @@
 {% set _prefetch_allow = (freelancer_nav_items()|map(attribute='href')|join(' ')) if (current_user and is_sales_freelancer()) else '' %}
 <script type="module" src="{{ asset_url('dist/frame-mine-only.js') }}"></script>
 <script src="{{ asset_url('js/foms/erp-quest-approve.js') }}" defer></script>
-<script src="{{ asset_url('js/runtime/erp-shell.js') }}"{% if _prefetch_allow %} data-foms-prefetch-allow="{{ _prefetch_allow }}"{% endif %}{% if current_user and production_work_user() %} data-foms-production-work="1"{% endif %} defer></script>
+<script type="module" src="{{ asset_url('dist/frame-shell.js') }}"{% if _prefetch_allow %} data-foms-prefetch-allow="{{ _prefetch_allow }}"{% endif %}{% if current_user and production_work_user() %} data-foms-production-work="1"{% endif %}></script>
 {% include 'frame/scripts/dashboard_files.html' %}
 <script src="{{ asset_url('js/orders/erp-dashboard-entry.js') }}" defer></script>
 {# 주문 · 생산 · 시공 상세의 제품 목록을 함께 그린다. 탭을 바꿀 때마다 다시 읽지 않게 여기서 한 번만 싣는다. #}

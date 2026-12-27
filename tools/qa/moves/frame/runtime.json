@@ -58,12 +58,17 @@
    "from": [
     "static/js/runtime/foms-wide-surface-recover.js:refetchKey as refetched",
     "static/js/runtime/foms-wide-surface-recover.js:awaitingSwap",
-    "static/js/runtime/foms-wide-surface-recover.js:reloadedRecently",
     "static/js/runtime/foms-wide-surface-recover.js:touchDevice as isTouchDevice",
     "static/js/runtime/foms-wide-surface-recover.js:omittedNow as needsOmitted",
     "static/js/runtime/foms-wide-surface-recover.js:recover",
     "static/js/runtime/foms-wide-surface-recover.js:onWideChange",
     "static/js/runtime/foms-wide-surface-recover.js:onPointerChange as recoverAfterCookie"
+   ]
+  },
+  "frontend/frame/runtime/reload-once.ts": {
+   "about": "화면을 한 번만 새로 읽기.",
+   "from": [
+    "static/js/runtime/foms-wide-surface-recover.js:reloadedRecently"
    ]
   }
  }
