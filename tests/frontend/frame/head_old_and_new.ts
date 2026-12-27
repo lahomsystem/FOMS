@@ -35,7 +35,7 @@ export function put(target: object, name: string, get: () => unknown): void {
 }
 
 /** 스크립트가 건 듣기를 모아 두었다가 뗀다. 떼지 않으면 옛것이 새것의 차례에도 듣는다. */
-function trackListeners(target: Document | Window): void {
+export function trackListeners(target: Document | Window): void {
   const original = target.addEventListener;
   target.addEventListener = ((type: string, listener: EventListener, options?: AddEventListenerOptions) => {
     original.call(target, type, listener, options);
@@ -44,7 +44,7 @@ function trackListeners(target: Document | Window): void {
   undo.push(() => { target.addEventListener = original as typeof target.addEventListener; });
 }
 
-function clear(names: string[]): void {
+export function clear(names: string[]): void {
   undo.reverse().forEach((act) => act());
   undo = [];
   [...names, 'fomsHub', 'FOMS_DEBUG'].forEach((name) => { delete page[name]; });
