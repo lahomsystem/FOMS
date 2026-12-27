@@ -133,9 +133,10 @@ test('끌어다 놓는 동안의 모습과 놓은 뒤의 일이 옛것과 같다
     answerUploads(hands, uploaded());
     hands.page.server.on(`POST ${API}/import-attachment`, () => json({ success: true, data: { key: '옮긴 사진.jpg' } }));
     const anno = document.getElementById('dws-anno')!, zone = document.getElementById('dws-canvas')!;
-    let bound = true;
-    try { hands.get('bindCanvasDnd'); } catch { bound = false; }
-    if (!('__도면에끌기' in zone) && bound && !hands.page.root.dataset.old) hands.call('bindCanvasDnd');
+    // 옛것은 화면을 열 때 이미 이어 두었다. 새것은 여는 조각이 아직 없어 여기서 잇는다.
+    zone.dispatchEvent(drag('dragenter', ['Files']));
+    if (zone.className.includes('dws-dropzone-active')) zone.dispatchEvent(drag('dragleave', ['Files']));
+    else hands.call('bindCanvasDnd');
     const put = async (evt: MouseEvent): Promise<unknown> => {
       zone.dispatchEvent(evt);
       await answered(); await answered();

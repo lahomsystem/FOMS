@@ -122,7 +122,7 @@ function giveWidths(room: { now: number }): void {
   const at = (el: Element, rect: () => DOMRect): void => { vi.spyOn(el, 'getBoundingClientRect').mockImplementation(rect); };
   at(bar, () => new DOMRect(0, 0, room.now, 40));
   at(right, () => new DOMRect(Math.max(tools(), room.now - 200 - spare() / 2), 0, 200 + spare() / 2, 40));
-  [...right.children].forEach((kid, index) => { at(kid, () => new DOMRect(room.now - 200 + index, 0, index ? 30 : 0, 30)); });
+  [...right.children].forEach((kid, index) => { at(kid, () => new DOMRect(right.getBoundingClientRect().left + index * 2, 0, index ? 30 : 0, 30)); });
   Object.defineProperty(wrap, 'clientWidth', { configurable: true, get: () => Math.min(150, Math.max(20, room.now - tools() - 180)) });
   vi.spyOn(Range.prototype, 'getBoundingClientRect').mockImplementation(function (this: Range) { return new DOMRect(0, 0, (this.startContainer as Element).className.includes('sub') ? 130.4 : 61.2, 20); });
 }

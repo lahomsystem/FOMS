@@ -68,6 +68,7 @@ test('틀은 그림 밖으로 나가지 않고, 막대는 틀을 따라다닌다
     for (const [x, y] of [[-20, -20], [900, 900], [30, 5]] as const) { box().position({ x, y }); fire(box(), 'dragmove'); steps.push(look()); }
     desk.zoom = 0.5; window.dispatchEvent(new Event('resize')); steps.push(look());
     desk.zoom = 3; window.dispatchEvent(new Event('scroll')); steps.push(look());
+    place(document.querySelector('.konvajs-content')!.parentElement!, 30, -140, 1478, 1040); window.dispatchEvent(new Event('scroll')); steps.push(look());   // 틀 위에 자리가 없다
     fire(group()!, 'click'); fire(box(), 'click');
     press('#dws-mt-crop'); press('#dws-crop-cancel'); press('#dws-crop-cancel');
     window.dispatchEvent(new Event('resize'));

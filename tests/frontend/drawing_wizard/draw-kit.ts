@@ -21,7 +21,7 @@ export async function watch(hands: Hands, steps: (() => unknown)[]): Promise<unk
     const answer = await step();
     const cursor = window.getSelection();
     seen.push([
-      answer, everything(hands), miniBar(), TOOLS.map((id) => document.getElementById(id)!).map((one) => (one.id === 'dws-anno' ? one.className : look(one))),
+      answer, everything(hands), look(new DOMParser().parseFromString(miniBar(), 'text/html').body), TOOLS.map((id) => document.getElementById(id)!).map((one) => (one.id === 'dws-anno' ? one.className : look(one))),
       [...document.querySelectorAll('.dws-text-overlay')].map(look), document.activeElement?.className,
       [cursor?.rangeCount, cursor?.isCollapsed, cursor?.anchorNode?.nodeName, cursor?.anchorOffset, String(cursor ?? '')],
       ['shapeDrawActive', 'isDrawingPen', 'lastPointerType', 'annoMode', 'editCtx'].map((name) => (name === 'editCtx' ? { ...hands.get<object | null>(name), area: 0 } : hands.get(name))),

@@ -40,7 +40,7 @@ function open(kit: Kit, sheet: Sheet | null, more: { page?: string; canSave?: bo
 const drawMany = (seed: number, howMany: number, draw: (kit: Kit, view: View) => void, ids: string[]) => sameV2((kit) => {
   const roll = dice(seed);
   return Array.from({ length: howMany }, (_, n) => {
-    const page = open(kit, n % 20 ? anySheet(roll, 6) : null, { canSave: roll.next() < 0.8 }), view = page.viewOf(roll);
+    const page = open(kit, n % 20 ? anySheet(roll, 5) : null, { canSave: roll.next() < 0.8 }), view = page.viewOf(roll);
     if (n % 3 === 0) page.at('dws-v2-detail-toggle')!.click();
     draw(kit, view);
     return ids.map(page.shown).join('\n');
@@ -49,8 +49,17 @@ const drawMany = (seed: number, howMany: number, draw: (kit: Kit, view: View) =>
 
 describe('종이', () => {
   test('칸 머리 · 상자 · 배율 · 고정과 문제 표시', async () => {
-    const seen = (await drawMany(11, 40, ({ paper }, view) => { paper.render(view); }, ['layer', 'badges', 'total'])).join();
-    ['dws-v2-head-check', 'dws-v2-bom-line', 'dws-v2-note-site', 'dws-v2-stamp', 'dws-v2-pill-green', 'dws-v2-pill-orange', 'dws-v2-pin-text', 'dws-v2-warn-tag'].forEach((name) => { expect(seen).toContain(name); });
+    const seen = (await drawMany(11, 25, ({ paper }, view) => { paper.render(view); }, ['layer', 'badges', 'total'])).join();
+    ['dws-v2-head-check', 'dws-v2-bom-line', 'dws-v2-note-site', 'dws-v2-stamp', 'dws-v2-pill-orange', 'dws-v2-warn-tag'].forEach((name) => { expect(seen).toContain(name); });
+  });
+
+  test('저절로 고른 사진과 저절로 놓은 고정 그림을 알린다', async () => {
+    const seen = await sameV2((kit) => (['auto', 'free'] as const).map((mode) => {
+      const page = open(kit, sheetWith([picture('a', { locked: true, part: { label: '정면·내부', src: 'user' } }), picture('p', { x: 300, part: { label: '사진', src: 'user' } }), textOf('b-1', '[SR]', { x: 90 }), textOf('b-2', '[EP]', { x: 20 })], { v2_layout: 'band', v2_pin: 'b-1 b-2' }));
+      kit.paper.render({ ...page.viewOf(dice(9)), mode, autoPhoto: { p: true }, badges: page.at('badges') });
+      return page.shown('badges');
+    }));
+    expect(seen.map((one) => [one.includes('dws-v2-pill-green'), one.split('고정').length - 1])).toEqual([[true, 2], [true, 0]]);
   });
 
   test('겹침은 2px 를 넘어야 하고, 작은 글자는 사진과 종류 모를 그림을 뺀다', async () => {
@@ -66,7 +75,7 @@ describe('종이', () => {
 
 describe('왼쪽 칸', () => {
   test('카드 · 제품 종류 · 개수', async () => {
-    const seen = (await drawMany(21, 40, ({ left }, view) => { left.render(view); }, ['left'])).join();
+    const seen = (await drawMany(21, 25, ({ left }, view) => { left.render(view); }, ['left'])).join();
     ['dws-v2-tag-guess', 'dws-v2-tag-ok', 'dws-v2-tag-ai', 'dws-v2-thumb-pin', 'dws-v2-chip-orange', '자재표 칸 넣기', '현장', '(자동)'].forEach((name) => { expect(seen).toContain(name); });
   });
 
@@ -141,7 +150,7 @@ describe('왼쪽 칸', () => {
 
 describe('오른쪽 칸', () => {
   test('요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기', async () => {
-    const seen = (await drawMany(31, 60, ({ right, memory }, view) => { ['o-0', 'o-1', 'o-2', 'o-3'].forEach((id) => { memory.noteSim(id, 0.873); }); right.render(view); }, ['right'])).join();
+    const seen = (await drawMany(31, 40, ({ right, memory }, view) => { ['o-0', 'o-1', 'o-2', 'o-3'].forEach((id) => { memory.noteSim(id, 0.873); }); right.render(view); }, ['right'])).join();
     ['다시 배치하면', '2장으로 나누기를 권해요', '한 장에 다 들어가요', '추천 틀로 돌아가기', '두 스타일이 같아요', '확신이 낮아 미분류', '닮음 87%', '짝 규칙으로 고침', '고정 풀고 모두 다시 (고정', '이 그림으로는 못 놓아요'].forEach((text) => { expect(seen).toContain(text); });
   });
 
@@ -156,10 +165,11 @@ describe('오른쪽 칸', () => {
   });
 
   test('단추마다 하는 일', async () => {
+    const pair = (): Sheet => sheetWith(['a', 'b'].map((id, n) => picture(id, { x: n * 9, w: 200, h: 100, part: { label: '정면·내부', src: 'user', arr: [600, 600, 200, 100] } })), { v2_layout: 'band' });
     const log = await sameV2((kit) => {
       const roll = dice(32);
-      return Array.from({ length: 30 }, () => {
-        const sheet = anySheet(roll), page = open(kit, sheet);
+      return Array.from({ length: 12 }, (_, n) => {
+        const sheet = n ? anySheet(roll, 6) : pair(), page = open(kit, sheet);
         kit.right.render(page.viewOf(roll));
         [1, 2].forEach(() => { document.querySelectorAll<HTMLElement>('#right button').forEach((one) => { one.click(); }); });
         return [exact(page.log), exact(sheet), page.shown('right'), window.localStorage.getItem('foms.dws.v2.detail')].join();

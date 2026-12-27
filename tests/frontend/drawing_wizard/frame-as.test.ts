@@ -77,7 +77,8 @@ test('시트가 꽉 찼으면 만들지 않고, 이미 AS 로 시작하는 이�
   await sameFrame(as({ locked_sheet_ids: Array.from({ length: 10 }, (_, index) => `s${index}`) }, ({ desk }) => {
     desk.sheets = Array.from({ length: 10 }, (_, index) => sheet(`s${index}`, `시트 ${index}`));
   }), (scene) => { press('[data-as-make]'); return names(scene); });
-  await sameFrame(as({}, ({ desk }) => { desk.sheets[0]!.name = 'AS2 장'; desk.sheets[1]!.name = '가'.repeat(60); }), (scene) => { press('[data-as-make]'); return names(scene); });
+  await sameFrame(as({}, ({ desk }) => { desk.sheets[0]!.name = 'AS2 장'; }), (scene) => { press('[data-as-make]'); return names(scene); });
+  await sameFrame(as({}, ({ desk }) => { desk.sheets[0]!.name = '가'.repeat(60); }), (scene) => { press('[data-as-make]'); return names(scene); });
 });
 
 test('볼 수만 있거나 아직 불러오지 않았으면 만들기 창을 띄우지 않는다', async () => {

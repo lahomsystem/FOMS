@@ -38,6 +38,14 @@ test.each([
   }), pressAll);
 });
 
+test('저장하지 못했어도 그사이 고친 것이 없어졌으면 묻지 않는다', async () => {
+  const seen = await sameFrame(screen('v1', ({ desk, note }) => {
+    Object.assign(desk, { isDirty: true, save: () => { desk.isDirty = false; return Promise.resolve(false); } });
+    vi.stubGlobal('confirm', (text: string) => { note('물음', text); return true; });
+  }), pressAll);
+  expect(seen.join()).not.toContain('물음');
+});
+
 test.each([{ canSave: false }, { hydrated: false }])('저장할 수 없으면(%j) 그냥 바꾼다', async (state) => {
   const seen = await sameFrame(screen('v1', ({ desk }) => { Object.assign(desk, { isDirty: true }, state); }), pressAll);
   expect(seen.join()).not.toContain('저장');

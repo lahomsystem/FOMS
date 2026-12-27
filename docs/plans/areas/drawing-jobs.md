@@ -141,6 +141,8 @@ by_hand·build·clean 됨. 남은 것 보고
 07:11 아홉 파일 다시 씀 + clipboard·sheet-png 단언 걷음. 다음 tsc·measure·시험(core-draw/core-text/core-image .test.ts)
 07:12 tsc·measure·clean 0. 시험 쓰는 중: both-wizards 에 파일 더함
 07:13 draw-kit.ts·draw-shape.test.ts 씀(16/17). 다음 draw-text, draw-image
+글·그림 시험 다 씀(draw- 37개 통과). 다음 틀린 사본 1회
+까닭 · 표 만듦. 틀린 사본 돌리는 중(shape→text→image)
 
 ## w5d: 그리기 · 글 · 그림 넣기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -205,6 +207,7 @@ plan size text check 도 씀. 다음: 시험 tests/frontend/drawing_wizard/v2-*.
 07:00 일곱 파일 모두 씀. tsc 고치는 중 → 시험
 07:06 구현 끝(tsc·재기 깨끗, 파일 나눔 core-types/guess/reasons/parts). 시험 쓰는 중
 07:14 시험 5벌 씀(v2-shell/hero/panels/notes/chrome). 남음 틀린 사본·build·표·까닭
+07:27 틀린 사본 파일별로 도는 중. 끝나면 build · 전체 v2 시험 · 보고
 
 ## w8b: 새 종이(v2) — 그리는 화면
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{chrome,hero,left,right,notes,paper,shell}.ts`(옛 `static/js/drawing/v2-*.js`). 앞일은 w8a(셈과 배치, `v2/types.ts`)다. 만든 요소는 옛것과 태그 · 속성 · 글 · 차례까지 같은지 견준다. `shell.ts` 의 바로 도는 줄은 `init…()` 으로 내놓는다.

@@ -68,8 +68,8 @@ test('그림 지문은 찍히는 것이 같으면 같다', async () => {
 test('전달본의 지문은 이 창에서 넣은 것과 서버가 준 것을 먼저 쓴다', async () => {
   await both((status) => {
     const queued = { a: '지금' };
-    const seeded = status.seedQueuedSigs(queued, { a: '옛', b: '불러옴', d: '' }, new Set(['a', 'b', 'c', 'd']));
+    const seeded = status.seedQueuedSigs(queued, { a: '옛', b: '불러옴', d: '' }, new Set(['a', 'b', 'c', 'd'])), before = exact(seeded);
     const served = status.applyServerSigs(queued, [{ sheet_id: 'a', sig: 'v2:서버' }, { sheet_id: 'b', sig: 'v1:옛판' }, { sheet_id: 'c', sig: 'v2:' }, { sheet_id: 'e', sig: null }, { sig: 'v2:주인 없음' }, null]);
-    return [seeded, served, seeded === queued, served === queued, status.seedQueuedSigs(null, { a: '1' }, ['a']), status.seedQueuedSigs(queued, null, ['a']), status.seedQueuedSigs(queued, {}, null), status.applyServerSigs(null, null), status.tagSig('x'), status.tagSig('')];
+    return [before, seeded, served, seeded === queued, served === queued, status.seedQueuedSigs(null, { a: '1' }, ['a']), status.seedQueuedSigs(queued, null, ['a']), status.seedQueuedSigs(queued, {}, null), status.applyServerSigs(null, null), status.tagSig('x'), status.tagSig('')];
   });
 });

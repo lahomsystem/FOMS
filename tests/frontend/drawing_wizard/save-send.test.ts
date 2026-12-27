@@ -172,7 +172,7 @@ test.each<[string, (scene: Scene) => void]>([
 test.each<[string, unknown]>([
   ['모두 넣음', { ok: 2, total: 2, fail: [] }], ['못 넣은 것 있음', { ok: 1, total: 2, fail: ['둘째'] }], ['넣을 것 없음', { ok: 0, total: 0, fail: [] }], ['저장 못 함', null], ['까닭 칸 없음', { ok: 1, total: 1 }],
 ])('일괄 저장하고 보낸다: %s', async (_name, result) => {
-  await sameFrame(send({}, ({ core, desk }) => { desk.sheets.push(sheet('s3', '빈 것', [])); core.saveAll = () => Promise.resolve(result); }), async () => {
+  await sameFrame(send({}, ({ core, desk }) => { desk.sheets.push(sheet('s3', '빈 것', [])); desk.at = 2; core.saveAll = () => Promise.resolve(result); }), async () => {
     const sent = await go('all', { push: true });
     popup().open('all'); box('[data-savesend="send"]').click(); press('[data-savesend-go]'); await answered();
     return [sent, look()];

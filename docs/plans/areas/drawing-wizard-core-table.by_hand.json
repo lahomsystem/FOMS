@@ -506,5 +506,209 @@
  "static/js/drawing/wizard.js:insertStyledRuns": {
   "why": "글을 태그로 읽히지 않게 바꾸는 일을 shell/html 에 맡기고 조각 하나를 runHtml 로 뺐다. 넣는 말은 글자까지 같다",
   "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:syncSegActive": {
+  "why": "도구에 맞는 단추를 고르는 일을 함수로 뺐다. 눌린 단추는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:setAnnoMode": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:setPenMode": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:setPenColor": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:setPenWidth": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:setHiColor": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:setHiWidth": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:syncPenPalette": {
+  "why": "같은 되풀이 다섯을 한 함수로 모았다. 눌린 모습은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:updateModeHint": {
+  "why": "도구마다 띄울 말을 고르는 일을 함수로 뺐다. 말은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:onStageMouseDown": {
+  "why": "한 번 누른 것이 두 번 온 것 가리기 · 고치던 글 마치기 · 도구마다 할 일을 함수로 나눴다. 가르는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:onStageDblClick": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:updateSelectedShape": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:startDrawShape": {
+  "why": "도형마다 끄는 동안의 모습을 함수로 나누고, 누른 일과 도형을 따로 받는다. 보이는 것과 넣는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:constrainShapeEnd": {
+  "why": "타입을 달고 네모 · 원을 가리는 조건을 함수로 뺐다. 셈은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:finishDrawShape": {
+  "why": "너무 작은지 보는 일과 시트에 넣을 것을 만드는 일을 나눴다. 넣는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:onStagePointerDown": {
+  "why": "손가락 가리기를 함수로 뺐다. 가르는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:commitPenObject": {
+  "why": "펜과 형광펜의 색 · 굵기를 고르는 일을 함수로 뺐다. 넣는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:startPenStroke": {
+  "why": "펜과 지우개가 함께 쓰는 따라가기, 긋는 동안의 모습, 긴 획 나눠 넣기를 함수로 나눴다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:annoNodeFromHit": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:startEraseStroke": {
+  "why": "따라가기는 펜과 함께 쓰고 닿은 것 찾기를 함수로 뺐다. 지우는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:updateSelectedText": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:createTextAt": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:fillOverlay": {
+  "why": "줄마다 넣는 일이 두 번 적혀 있어 한 함수로 모았다. 칸에 들어가는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:caretToEnd": {
+  "why": "고른 자리를 바꾸는 일을 함수로 모았다. 커서 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:selectAllIn": {
+  "why": "고른 자리를 바꾸는 일을 함수로 모았다. 고르는 데는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:selectionInside": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:startEditText": {
+  "why": "칸 만들기 · 글쇠 듣기 · 마치고 적기를 함수로 나눴다. 두 번 마치지 않게 막는 값은 지금 고치는 글과 견주는 것으로 바꿨다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:applyEditStyle": {
+  "why": "브라우저에 넘기는 참 값을 글자로 적었다. 브라우저가 어차피 글자로 바꾸므로 결과는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:applyEditColor": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:applyEditBold": {
+  "why": "쓰이지 않는 빈 값을 넘기지 않는다. 브라우저가 굵게에서는 이 값을 보지 않는다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:setEditFontSize": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:setEditAlign": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:showEditToolbar": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:hideEditToolbar": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:positionEditToolbar": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:syncEditToolbar": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:insertPresetIntoEdit": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderEditPresetMenu": {
+  "why": "단추 만드는 일을 위쪽 메뉴와 함께 쓴다. 단추의 속성을 적는 차례만 다르고 모습과 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderPresetMenu": {
+  "why": "늘 있는 문구와 저장한 문구의 줄을 함수로 나눴다. 메뉴의 모습과 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:loadUserPresets": {
+  "why": "서버의 답을 읽는 일을 다른 파일과 함께 쓰는 함수로 바꿨다. 받아 적는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:persistUserPresets": {
+  "why": "저장하지 못했을 때 알리는 일을 함수로 뺐다. 보내는 글과 알림은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:saveCurrentAsPreset": {
+  "why": "저장할 글을 고르는 일을 함수로 뺐다. 묻는 말과 보내는 글은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:deleteUserPreset": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-text.test.ts"
+ },
+ "static/js/drawing/wizard.js:uploadAsset": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-image.test.ts"
+ },
+ "static/js/drawing/wizard.js:placeImageFromKey": {
+  "why": "크기 · 자리 셈과 시트에 넣는 일을 함수로 나눴다. 셈과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-image.test.ts"
+ },
+ "static/js/drawing/wizard.js:addImageFromFile": {
+  "why": "올려도 되는지 보는 일과 실패를 알리는 일을 함수로 뺐다. 알림과 다시 시도는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-image.test.ts"
+ },
+ "static/js/drawing/wizard.js:addImagesFromFiles": {
+  "why": "그림만 추려 내는 일을 먼저 한다. 올리는 차례와 돌려주는 장수는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-image.test.ts"
+ },
+ "static/js/drawing/wizard.js:dropLogicalPos": {
+  "why": "타입을 달고 여러 파일이 함께 쓰는 값을 import 로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-image.test.ts"
+ },
+ "static/js/drawing/wizard.js:bindCanvasDnd": {
+  "why": "받을 것 가리기와 실측 사진 놓기를 함수로 뺐다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-image.test.ts"
+ },
+ "static/js/drawing/wizard.js:applyImageCrop": {
+  "why": "자를 수 있는지 보기 · 그림 바꾸기 · 자리 적기를 함수로 나눴다. 셈은 같다",
+  "test": "tests/frontend/drawing_wizard/draw-image.test.ts"
+ },
+ "static/js/drawing/wizard.js:trimSelectedImage": {
+  "why": "자른 뒤에 바꾸는 일을 함수로 뺐다. 알림과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/draw-image.test.ts"
  }
 }

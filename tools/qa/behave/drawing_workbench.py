@@ -142,7 +142,10 @@ def shell_to_order(tab: Tab) -> None:
     _open(tab, OTHER)
     _through_shell(tab, BENCH, "작업실로")
     tab.click("[data-b4-strip] [data-day=later]", name="그 뒤")
-    tab.click("[data-o4]", 0, name="첫 카드")
+    for nth in range(tab.page.locator("[data-o4]").count()):
+        tab.press("[data-o4]", nth, ms=200)
+        if tab.page.locator("a.act[data-a]").count():
+            break
     tab.click("a.act[data-a]", 0, name="주문으로", ms=7000)
 
 

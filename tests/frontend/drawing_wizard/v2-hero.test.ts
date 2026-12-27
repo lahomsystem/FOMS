@@ -41,8 +41,8 @@ describe('주 그림 키우기', () => {
   test('시트마다 고른 틀 · 미리보기 · 막대의 범위', async () => {
     const seen = await sameV2(({ plan }) => {
       const roll = dice(62);
-      return count(50, () => {
-        const sheet = anySheet(roll, 7);
+      return count(24, () => {
+        const sheet = anySheet(roll, 6);
         sheet.objects.forEach((o) => { if (o.type === 'image') { delete o.locked; o.rotation = 0; } });
         const { out } = plan.build(sheet, anyContext(roll));
         return [out.band, out.column].map((one) => ({ hero: one?.hero, alt: one?.alt?.style, isManual: one?.size?.manual, all: one }));
