@@ -1,0 +1,84 @@
+{
+  "moves": {
+    "templates/alimtalk/trace_modal.html": {
+      "about": "이 주문에서 알림톡 · 공유 링크 · PUSH 를 보낸 기록을 모두 보여 주는 창. frontend/alimtalk/trace_history.ts 가 채운다.",
+      "from": [
+        "templates/orders/partials/erp_alimtalk_trace_modal.html"
+      ]
+    },
+    "frontend/alimtalk/trace_chip.ts": {
+      "about": "보낸 기록 칩을 그린다. 이력 창과 함께 쓰는 시각 글과 이름표도 여기 있다.",
+      "from": [
+        "static/js/orders/erp-alimtalk-trace.js:TEXT_CHANNELS",
+        "static/js/orders/erp-alimtalk-trace.js:_hasPanel as hasPanel",
+        "static/js/orders/erp-alimtalk-trace.js:_isTextChannel as isTextChannel",
+        "static/js/orders/erp-alimtalk-trace.js:_reasonLabel as shownReason",
+        "static/js/orders/erp-alimtalk-trace.js:_parseWhen as parseWhen",
+        "static/js/orders/erp-alimtalk-trace.js:_formatWhen as formatWhen",
+        "static/js/orders/erp-alimtalk-trace.js:_state as chipState",
+        "static/js/orders/erp-alimtalk-trace.js:_appendPart as appendPart",
+        "static/js/orders/erp-alimtalk-trace.js:_buildChip as buildChip",
+        "static/js/orders/erp-alimtalk-trace.js:SHARE_KIND_LABELS",
+        "static/js/orders/erp-alimtalk-trace.js:_buildShareChip as buildShareChip"
+      ]
+    },
+    "frontend/alimtalk/trace.ts": {
+      "about": "화면이 들고 있는 마지막 보낸 기록으로 칩을 그리고, 카톡으로 갔는지 문자로 갔는지 아직 모르면 1분 뒤에 한 번 묻는다.",
+      "from": [
+        "static/js/orders/erp-alimtalk-trace.js:PROBE_DELAY_MS",
+        "static/js/orders/erp-alimtalk-trace.js:_probeTimer as probeTimer",
+        "static/js/orders/erp-alimtalk-trace.js:_probing as isProbing",
+        "static/js/orders/erp-alimtalk-trace.js:_orderId as shownOrderId",
+        "static/js/orders/erp-alimtalk-trace.js:_record as sentRecord",
+        "static/js/orders/erp-alimtalk-trace.js:_shareRecord as shareRecord",
+        "static/js/orders/erp-alimtalk-trace.js:_storeShareRecord as storeShareRecord",
+        "static/js/orders/erp-alimtalk-trace.js:_storeRecord as storeRecord",
+        "static/js/orders/erp-alimtalk-trace.js:_elapsedMs as elapsedMs",
+        "static/js/orders/erp-alimtalk-trace.js:erpAlimtalkTraceRender as renderChips",
+        "static/js/orders/erp-alimtalk-trace.js:_needsProbe as needsProbe",
+        "static/js/orders/erp-alimtalk-trace.js:_probe as probe",
+        "static/js/orders/erp-alimtalk-trace.js:erpAlimtalkTraceScheduleProbe as scheduleProbe",
+        "static/js/orders/erp-alimtalk-trace.js:@570 as onTraceUpdate",
+        "static/js/orders/erp-alimtalk-trace.js:@578 as onShareUpdate",
+        "static/js/orders/erp-alimtalk-trace.js:@584 as onDataLoaded"
+      ]
+    },
+    "frontend/alimtalk/trace_history.ts": {
+      "about": "보낸 기록 창. 칩을 누르면 이 주문에서 지금까지 보낸 것을 서버에서 받아 보여 준다.",
+      "from": [
+        "static/js/orders/erp-alimtalk-trace.js:HISTORY_EVENT_TYPES",
+        "static/js/orders/erp-alimtalk-trace.js:PUSH_KIND_LABELS",
+        "static/js/orders/erp-alimtalk-trace.js:SHARE_EVENT_TYPES",
+        "static/js/orders/erp-alimtalk-trace.js:_describeEvent as describeEvent",
+        "static/js/orders/erp-alimtalk-trace.js:_buildLogItem as buildLogItem",
+        "static/js/orders/erp-alimtalk-trace.js:PUSH_HISTORY_KEYS",
+        "static/js/orders/erp-alimtalk-trace.js:_withSnapshotPushes as withSnapshotPushes",
+        "static/js/orders/erp-alimtalk-trace.js:_loadHistory as loadHistory",
+        "static/js/orders/erp-alimtalk-trace.js:erpOpenAlimtalkTracePanel as openHistory",
+        "static/js/orders/erp-alimtalk-trace.js:@561 as onOpenClick"
+      ]
+    },
+    "frontend/alimtalk/trace.css": {
+      "about": "보낸 기록 칩과 이력 창. 주문 화면과 실측 화면이 함께 싣는다.",
+      "from": [
+        "static/css/orders/erp-alimtalk-trace.css"
+      ]
+    }
+  },
+  "assets": {
+    "css/orders/erp-alimtalk-trace.css": "dist/alimtalk-trace.css",
+    "js/orders/erp-alimtalk-trace.js": "dist/alimtalk-trace.js"
+  },
+  "loads": {
+    "old": [
+      "static/css/orders/erp-alimtalk-trace.css"
+    ],
+    "new": [
+      "frontend/alimtalk/trace.css"
+    ]
+  },
+  "screens": [
+    "templates/alimtalk/*.html",
+    "frontend/alimtalk/*.ts"
+  ]
+}

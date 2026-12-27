@@ -1,0 +1,88 @@
+{
+  "after": [
+    "R8-b2-list.json"
+  ],
+  "moves": {
+    "templates/notice_board/admin_form.html": {
+      "about": "공지 쓰기 · 고치기 화면.",
+      "from": [
+        "templates/admin/notices/form.html"
+      ]
+    },
+    "frontend/notice_board/admin/audience.ts": {
+      "about": "공지를 받는 쪽 고르기. 본사와 협력사를 함께 고를 수 있다.",
+      "from": [
+        "static/js/admin/notices-form.js:chip as drawChip",
+        "static/js/admin/notices-form.js:renderOptions as Audience.addOptions",
+        "static/js/admin/notices-form.js:isPressed as Audience.draw",
+        "static/js/admin/notices-form.js:onChip as Audience.toggle",
+        "static/js/admin/notices-form.js:sumOf as countOf",
+        "static/js/admin/notices-form.js:sides as Audience.side",
+        "static/js/admin/notices-form.js:renderCount as Audience.countText"
+      ]
+    },
+    "frontend/notice_board/admin/preview.ts": {
+      "about": "쓰는 글이 휴대폰에서 어떻게 보일지 그린다.",
+      "from": [
+        "static/js/admin/notices-form.js:renderPreview as drawPreview"
+      ]
+    },
+    "frontend/notice_board/admin/notice.ts": {
+      "about": "쓰기 화면이 data-notice 로 받는 공지.",
+      "from": [
+        "static/js/admin/notices-form.js:safeJsonParse as readNotice"
+      ]
+    },
+    "frontend/notice_board/admin/form.ts": {
+      "about": "공지 쓰기 · 고치기 화면. 칸을 미리 채우고 저장한다.",
+      "from": [
+        "static/js/admin/notices-form.js:message as FormScreen.tell",
+        "static/js/admin/notices-form.js:displayMode as FormScreen.mode",
+        "static/js/admin/notices-form.js:refresh as FormScreen.refresh",
+        "static/js/admin/notices-form.js:prefill as FormScreen.fill",
+        "static/js/admin/notices-form.js:payload as FormScreen.values",
+        "static/js/admin/notices-form.js:problem as FormScreen.problem",
+        "static/js/admin/notices-form.js:onSubmit as FormScreen.submit",
+        "static/js/admin/notices-form.js:loadOptions as FormScreen.loadOptions"
+      ]
+    },
+    "frontend/notice_board/admin/images.ts": {
+      "about": "공지에 붙일 사진 칸.",
+      "from": [
+        "static/js/admin/notices-images.js:MAX_BYTES",
+        "static/js/admin/notices-images.js:OK_EXT",
+        "static/js/admin/notices-images.js:say as Photos.say",
+        "static/js/admin/notices-images.js:saved as Photos.saved",
+        "static/js/admin/notices-images.js:galleryItems as Photos.forGallery",
+        "static/js/admin/notices-images.js:iconButton",
+        "static/js/admin/notices-images.js:renderList as Photos.draw",
+        "static/js/admin/notices-images.js:renderPreview as Photos.drawPreview",
+        "static/js/admin/notices-images.js:uploadOne as Photos.upload",
+        "static/js/admin/notices-images.js:addFiles as Photos.add",
+        "static/js/admin/notices-images.js:onAction as Photos.change"
+      ]
+    },
+    "frontend/notice_board/admin/draft.ts": {
+      "about": "쓰다 만 공지를 이 탭에 잠깐 맡아 둔다.",
+      "from": [
+        "static/js/admin/notices-draft.js:TTL_MS",
+        "static/js/admin/notices-draft.js:read as Draft.read",
+        "static/js/admin/notices-draft.js:save as Draft.save"
+      ]
+    },
+    "frontend/notice_board/admin/form.css": {
+      "about": "공지 쓰기 · 고치기 화면의 모양.",
+      "from": [
+        "static/css/contexts/admin/notices.css:95-114",
+        "static/css/contexts/admin/notices.css:117-271",
+        "static/css/contexts/admin/notices.css:373-443"
+      ]
+    }
+  },
+  "assets": {
+    "css/contexts/admin/notices.css": "dist/notice-board-admin.css",
+    "js/admin/notices-draft.js": "dist/notice-board-admin.js",
+    "js/admin/notices-images.js": "",
+    "js/admin/notices-form.js": ""
+  }
+}

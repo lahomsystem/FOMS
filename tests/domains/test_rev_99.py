@@ -65,7 +65,8 @@ _H = "a" * 64  # sha256-hex placeholder for scope/request hashes
 #: 옛 자리와 같은 코드이고, 옛 파일을 지울 때 여섯을 도로 뺀다.
 #: 2026-12-25: 네이버 구역을 새 폴더로 옮긴 사본 다섯 자리(foms/areas/naver/service 의 extra_payments 셋 · repay_marks 둘)를
 #: 더해 39 → 44. 옛 자리와 같은 코드이고, 옛 파일을 지울 때 다섯을 도로 뺀다.
-_EXTERNAL_BASELINE = 44
+#: 2026-12-26: 알림 구역을 새 폴더로 옮긴 사본 세 자리를 더해 44 → 47. 옛 자리와 같은 코드이고, 옛 파일을 지울 때 도로 뺀다.
+_EXTERNAL_BASELINE = 47
 
 
 def _load_scanner():

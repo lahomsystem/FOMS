@@ -1,0 +1,38 @@
+{
+  "static/js/foms/urgent-call.js:open": {
+    "why": "창을 비우고 채우는 줄을 fillWindow 로 떼고, 창을 띄우는 일은 셸의 showModal 에 맡겼다.",
+    "test": "tests/frontend/alerts/call.test.ts::다시 열면 앞서 고르고 적은 것을 비운다"
+  },
+  "static/js/foms/urgent-call.js:send": {
+    "why": "답을 읽는 일은 readAnswer, 창을 닫고 알리는 일은 showSent, 단추를 잠그는 일은 setSending 으로 뗐다. 창은 셸의 hideModal 로 닫는다.",
+    "test": "tests/frontend/alerts/call.test.ts::주문이 있으면 번호를 맨 뒤에 붙이고, 사유는 500자까지만 보낸다"
+  },
+  "static/js/foms/urgent-call.js:@239": {
+    "why": "주문 고르기를 window 이름이 아니라 import 로 바로 부른다.",
+    "test": "tests/frontend/alerts/call.test.ts::창 밖을 누르거나 적으면 아무 일도 하지 않는다"
+  },
+  "static/js/foms/urgent-call.js:@246": {
+    "why": "늘어선 if 를 단추 표(OPENERS, BUTTONS) 둘로 바꿨다. 보는 차례는 같다. 사람을 고르고 빼는 일은 call_people.ts 의 togglePerson 으로 뗐다.",
+    "test": "tests/frontend/alerts/call.test.ts::여러 팀에서 고르고, 다시 누르거나 위의 이름을 눌러 뺀다"
+  },
+  "static/js/foms/urgent-call-order.js:render": {
+    "why": "옛 두 파일이 같은 일을 하는 도우미를 따로 갖고 있어 call_window.ts 의 find 하나로 합쳤다. 부르는 이름만 다르다.",
+    "test": "tests/frontend/alerts/call_order.test.ts::빼고 다시 찾으면 앞서 적은 글과 줄이 비어 있다"
+  },
+  "static/js/foms/urgent-call-order.js:renderResults": {
+    "why": "한 줄을 만드는 일은 buildHit, 안내 한 줄을 보이는 일은 showNote 로 뗐다.",
+    "test": "tests/frontend/alerts/call_order.test.ts::세 묶음을 합쳐 같은 주문은 한 번만, 여덟 줄까지 보인다"
+  },
+  "static/js/foms/urgent-call-order.js:showSearchError": {
+    "why": "찾은 것이 없을 때와 같은 틀이라 showNote 하나로 합쳤다.",
+    "test": "tests/frontend/alerts/call_order.test.ts::줄이 없을 때: %s"
+  },
+  "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.openSearch": {
+    "why": "옛 두 파일이 같은 일을 하는 도우미를 따로 갖고 있어 call_window.ts 의 find 하나로 합쳤다. 부르는 이름만 다르다. focus 는 입력 칸에 늘 있어 있는지 보던 조건을 뺐다.",
+    "test": "tests/frontend/alerts/call_order.test.ts::빼고 다시 찾으면 앞서 적은 글과 줄이 비어 있다"
+  },
+  "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.onInput": {
+    "why": "옛 두 파일이 같은 일을 하는 도우미를 따로 갖고 있어 call_window.ts 의 find 하나로 합쳤다. 부르는 이름만 다르다.",
+    "test": "tests/frontend/alerts/call_order.test.ts::두 글자부터, 200ms 쉬었을 때 한 번만 찾는다"
+  }
+}

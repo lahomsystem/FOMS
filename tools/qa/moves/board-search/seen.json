@@ -29,7 +29,7 @@
   "templates/orders/partials/dashboard_filters.html": ["7038723e7e72edf4", "80f102da0acee802"],
   "templates/orders/partials/dashboard_grid.html": ["b08974d283569d1a", "815d22e851a417d2"],
   "templates/orders/partials/dashboard_history_more.html": ["e165b1ed8002f4a3", "59e59523a18fa085"],
-  "templates/orders/partials/dashboard_main.html": ["b46c210a42083de9", "ebe4f09c6e15a602"],
+  "templates/orders/partials/dashboard_main.html": ["41c245d1d8053540", "d336234e613f0cee"],
   "templates/orders/partials/dashboard_mobile_filter_sheet.html": ["d0393650f86dc0a0", "4233c5cad3dc3301"],
   "templates/orders/partials/dashboard_mobile_queue_sections.html": ["000c680c23549684", "0050303fa08a0206"],
   "templates/orders/partials/dashboard_mobile_tower.html": ["1e688f37e6d5e7ad", "06e64f176d369ebe"],

@@ -14,6 +14,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import User
+from tests.support import alerts_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -157,7 +158,7 @@ def test_cohort_dashboard_renders_notification_bell_and_sheet(
         'id="erp-mobile-notification-sheet"',
         "data-foms-notif-badge",
         "data-foms-notif-list",
-        "js/foms/mobile-notification.js",
+        alerts_paths.panel_script,
     ):
         assert token in html, token
     # 벨이 홈 링크로 회귀하지 않았는지.

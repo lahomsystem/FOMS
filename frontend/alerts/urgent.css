@@ -1,0 +1,254 @@
+/* 화면을 가득 덮는 급한 알림 창.
+ *
+ * 도면 확인 창(105500)과 모든 창보다 위(106000)에 뜨고, 확인 단추로만 닫힌다.
+ * 부트스트랩과 아이콘 글꼴을 싣지 않는 화면(도면 마법사 · 실측 지도)에서도 모양이 같아야 하니
+ * 바깥 클래스나 아이콘 글꼴을 쓰지 않는다.
+ */
+
+.foms-urgent-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 106000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background-color: rgba(220, 53, 69, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fff;
+  text-align: center;
+  font-family: inherit;
+}
+
+.foms-urgent-alert__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 960px;
+  margin: auto;
+}
+
+.foms-urgent-alert__icon {
+  position: relative;
+  width: min(76vw, 420px);
+  height: clamp(104px, 18vh, 150px);
+  margin-bottom: 24px;
+  isolation: isolate;
+}
+.foms-urgent-alert__icon::before {
+  content: '';
+  position: absolute;
+  inset: -30% -12%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 20% 50%, rgba(255,30,60,.55), transparent 52%),
+    radial-gradient(ellipse at 80% 50%, rgba(30,110,255,.65), transparent 52%);
+  animation: foms-urgent-alert-sweep 1.6s ease-in-out infinite alternate;
+}
+.foms-urgent-alert__beacon {
+  position: absolute;
+  inset: 28% 0 22%;
+  border: 3px solid #b8c3d4;
+  border-bottom: 9px solid #182333;
+  border-radius: 14px 14px 7px 7px;
+  background: linear-gradient(#e2e8f0, #64748b 10%, #111827 12%, #1e293b 86%, #020617);
+  box-shadow: 0 9px 0 -4px #64748b, 0 18px 20px rgba(0,0,0,.45), inset 0 1px 2px #fff;
+}
+.foms-urgent-alert__beacon::before,
+.foms-urgent-alert__beacon::after {
+  content: '';
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  width: 44%;
+  border: 1px solid rgba(255,255,255,.65);
+  border-radius: 7px;
+  background: repeating-linear-gradient(90deg, transparent 0 13%, rgba(0,0,0,.5) 14% 16%),
+    repeating-linear-gradient(0deg, transparent 0 28%, rgba(255,255,255,.35) 30% 34%),
+    linear-gradient(#fff 0%, currentColor 25% 75%, #fff 100%);
+  box-shadow: 0 0 12px currentColor, 0 0 32px currentColor, inset 0 0 6px #fff;
+  animation: foms-urgent-alert-beacon 1.6s steps(1, end) infinite;
+}
+.foms-urgent-alert__beacon::before {
+  left: 2%;
+  color: #ff2444;
+}
+.foms-urgent-alert__beacon::after {
+  right: 2%;
+  color: #2785ff;
+  animation-delay: -.8s;
+}
+
+.foms-urgent-alert__count {
+  margin-bottom: 8px;
+  padding: 4px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.foms-urgent-alert__title {
+  margin: 0 0 12px;
+  max-width: 90%;
+  color: #fff;
+  font-size: clamp(1.75rem, 5vw, 3rem);
+  font-weight: 800;
+  line-height: 1.25;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.foms-urgent-alert__message {
+  margin: 0;
+  max-width: 80%;
+  color: #fff;
+  font-size: clamp(1.1rem, 2.6vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.foms-urgent-alert__sender {
+  margin: 16px 0 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.foms-urgent-alert__error {
+  margin: 16px 0 0;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.foms-urgent-alert__count[hidden],
+.foms-urgent-alert__sender[hidden],
+.foms-urgent-alert__error[hidden] {
+  display: none;
+}
+
+.foms-urgent-alert__btn {
+  margin-top: 36px;
+  min-width: 200px;
+  min-height: 56px;
+  padding: 14px 48px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.2s;
+}
+
+.foms-urgent-alert__btn:hover,
+.foms-urgent-alert__btn:focus-visible {
+  background: rgba(0, 0, 0, 0.5);
+  transform: scale(1.05);
+}
+
+.foms-urgent-alert__btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+.foms-urgent-alert__btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+  transform: none;
+}
+
+.foms-urgent-alert__btn.foms-urgent-alert__open {
+  margin-top: 16px;
+}
+.foms-urgent-alert__open[hidden] {
+  display: none;
+}
+
+.foms-urgent-alert__sound {
+  margin-top: 20px;
+  padding: 8px 16px;
+  min-height: 44px;
+  border: 1px solid #fff;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.foms-urgent-alert__sound:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+.foms-urgent-alert__sound-status {
+  margin: 8px 0 0;
+  font-size: .875rem;
+  color: #fff;
+}
+
+@keyframes foms-urgent-alert-sweep {
+  from { opacity: .5; transform: translateX(-5%); }
+  to { opacity: .85; transform: translateX(5%); }
+}
+@keyframes foms-urgent-alert-beacon {
+  0%, 25% { opacity: 1; }
+  12.5%, 37.5%, 50%, 100% { opacity: .24; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foms-urgent-alert__icon::before,
+  .foms-urgent-alert__beacon::before,
+  .foms-urgent-alert__beacon::after { animation: none; }
+  .foms-urgent-alert__btn { transition: none; }
+}
+
+/* 생산 현장 알람. 창의 data-ntype 에 알림 종류 이름이 붙는다.
+ * 멈춤은 빨강, 새 일과 담당 변경(받은 사람과 원래 담당 모두)은 진한 파랑이다.
+ * 경광등 그림과 작은 사이렌 단추는 숨긴다. 창 아무 데나 누르면 소리가 켜지기 때문이다.
+ * 확인 단추는 장갑 낀 손으로도 누를 수 있게 크게 둔다.
+ * 다른 급한 알림은 위 모습 그대로다. */
+.foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_"] {
+  background-color: #b81f1f;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_NEW"],
+.foms-urgent-alert[data-ntype="PRODUCTION_FLOOR_STOP_TAKEN"] {
+  background-color: #1546b0;
+}
+.foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_"] .foms-urgent-alert__icon,
+.foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_"] .foms-urgent-alert__sound,
+.foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_"] .foms-urgent-alert__sound-status {
+  display: none;
+}
+.foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_"] .foms-urgent-alert__btn {
+  min-width: 320px;
+  max-width: 100%;
+  min-height: 96px;
+  padding: 16px 56px;
+  border: 3px solid #fff;
+  border-radius: 16px;
+  background: #fff;
+  color: #18212f;
+  font-size: calc(28px * var(--foms-fs, 1));
+  font-weight: 800;
+}
+.foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_"] .foms-urgent-alert__btn:hover,
+.foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_"] .foms-urgent-alert__btn:focus-visible {
+  background: #fff4d6;
+  color: #18212f;
+}

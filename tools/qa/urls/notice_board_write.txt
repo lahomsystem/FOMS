@@ -1,0 +1,67 @@
+# 공지를 만들고 고치고 지우고, 받은 사람이 읽고 확인하는 주소. tools/qa/fixtures/alerts.py 자료와 함께 위에서 아래로 돌린다.
+
+# 관리자와 관리 직급이 아니면 쓸 수 없다
+@sales POST /api/admin/notices {"title": "안내", "body": "글", "audience": {"staff_all": true}} => 403
+@sales PUT /api/admin/notices/1 {"title": "안내", "body": "글", "audience": {"staff_all": true}} => 403
+@sales DELETE /api/admin/notices/1 => 403
+@sales POST /api/admin/notices/images form {"image": "@png"} => 403
+@partner POST /api/admin/notices {"title": "안내", "body": "글", "audience": {"staff_all": true}} => 403
+@partner DELETE /api/admin/notices/1 => 403
+
+# 틀린 값
+POST /api/admin/notices {"title": "", "body": "글", "audience": {"staff_all": true}} => 400
+POST /api/admin/notices {"title": "받는 쪽 없음", "body": "글", "audience": {}} => 400
+POST /api/admin/notices {"title": "없는 팀", "body": "글", "audience": {"staff_teams": ["NOWHERE"]}} => 400
+POST /api/admin/notices {"title": "없는 협력사", "body": "글", "audience": {"partner_org_ids": [999]}} => 400
+POST /api/admin/notices {"title": "거꾸로 된 기간", "body": "글", "audience": {"staff_all": true}, "starts_at": "2026-12-20T09:00", "ends_at": "2026-12-19T09:00"} => 400
+POST /api/admin/notices {"title": "틀린 날짜", "body": "글", "audience": {"staff_all": true}, "starts_at": "내일"} => 400
+POST /api/admin/notices {"title": "틀린 띄우기", "body": "글", "audience": {"staff_all": true}, "display_mode": "OTHER"} => 400
+POST /api/admin/notices {"title": "없는 사진", "body": "글", "audience": {"staff_all": true}, "images": [{"key": "other/1.png"}]} => 400
+POST /api/admin/notices => 400
+
+# 만들기: 바로 띄움 · 팀 · 협력사 · 나중에 시작, 사진 올리기. 새 공지는 10번부터다
+POST /api/admin/notices/images form {"image": "@png"}
+POST /api/admin/notices/images form {"image": "글"} => 400
+POST /api/admin/notices {"title": "새 공지", "body": "첫 줄\n둘째 줄", "audience": {"staff_all": true}, "display_mode": "POPUP", "pinned": true}
+@cs_manager POST /api/admin/notices {"title": "두 팀 공지", "body": "글", "audience": {"staff_teams": ["SALES", "DRAWING"]}, "display_mode": "LIST"}
+POST /api/admin/notices {"title": "협력사 공지", "body": "글", "audience": {"partner_org_ids": [1]}, "display_mode": "POPUP"}
+POST /api/admin/notices {"title": "나중 공지", "body": "글", "audience": {"staff_all": true, "partner_all": true}, "display_mode": "LIST", "starts_at": "2026-12-17T09:00", "ends_at": "2026-12-20T18:00"}
+POST /api/admin/notices {"title": "사진을 다시 쓴 공지", "body": "글", "audience": {"staff_all": true}, "display_mode": "POPUP", "images": [{"key": "notices/images/202612/00000000000000000000000000000001.png", "thumb_key": "notices/images/202612/00000000000000000000000000000001_thumb.png", "name": "시험사진1.png", "width": 640, "height": 440, "size": 1000}]}
+
+# 고치기 · 지우기, 지운 것과 없는 것
+PUT /api/admin/notices/10 {"title": "고친 공지", "body": "고친 글", "audience": {"staff_teams": ["CS"]}, "display_mode": "LIST"}
+PUT /api/admin/notices/1 {"title": "", "body": "글", "audience": {"staff_all": true}} => 400
+PUT /api/admin/notices/8 {"title": "지운 것", "body": "글", "audience": {"staff_all": true}} => 404
+PUT /api/admin/notices/999 {"title": "없는 것", "body": "글", "audience": {"staff_all": true}} => 404
+DELETE /api/admin/notices/11
+DELETE /api/admin/notices/11 => 404
+DELETE /api/admin/notices/999 => 404
+
+# 받은 사람의 읽음 · 확인: 처음, 또 한 번, 받는 사람이 아님, 아직 시작 전, 지운 것
+@sales POST /api/notices/9/read
+@sales POST /api/notices/9/read
+@sales POST /api/notices/9/ack
+@sales POST /api/notices/9/ack
+@drawing POST /api/notices/1/ack
+@viewer POST /api/notices/1/ack
+@sales POST /api/notices/3/ack => 404
+@sales POST /api/notices/7/ack => 404
+@sales POST /api/notices/8/read => 404
+@sales POST /api/notices/999/ack => 404
+@partner POST /api/notices/1/ack => 404
+@partner POST /api/notices/4/ack
+@partner POST /api/partner/notices/18/ack
+@partner POST /api/partner/notices/18/ack
+@partner POST /api/partner/notices/4/ack => 404
+@partner POST /api/partner/notices/1/ack => 404
+@sales POST /api/partner/notices/4/ack => 403
+
+# 바뀐 뒤의 목록과 확인한 사람
+/api/admin/notices
+/api/admin/notices/9/status
+/api/admin/notices/4/status
+@sales /api/notices
+@sales /api/notices?view=popup
+@partner /api/notices
+@sales /erp/api/notifications
+@partner /api/notices?view=popup

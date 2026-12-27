@@ -157,7 +157,14 @@
     "foms/services/notifications/push_text.py",
     "foms/services/notifications/regional_missing_alert.py",
     "foms/services/notifications/type_catalog.py",
-    "foms/services/notifications/viewer_text.py"
+    "foms/services/notifications/viewer_text.py",
+    "foms/services/notifications/brain_ask_push.py",
+    "foms/services/notifications/brain_change_notice.py",
+    "foms/services/notifications/drawing_factory_request_push.py",
+    "foms/services/notifications/link_target_shipment.py",
+    "foms/services/notifications/partner_push.py",
+    "foms/services/notifications/measure_same_day_payload.py",
+    "foms/services/notifications/shipment_change_items.py"
    ],
    "new_files": [
     "foms/areas/notify/queries/choices.py",
@@ -295,7 +302,8 @@
     "foms/services/notifications/draft_send_reminder.py",
     "foms/services/notifications/escalation.py",
     "foms/services/notifications/haud_consult_alert.py",
-    "foms/services/notifications/regional_missing_alert.py"
+    "foms/services/notifications/regional_missing_alert.py",
+    "foms/services/notifications/drawing_handoff_due.py"
    ],
    "new_files": [
     "foms/areas/notify/queries/draft_reminder.py",
@@ -373,7 +381,10 @@
    "old_files": [
     "foms/services/notifications/drawing_deadline_alert.py",
     "foms/services/notifications/drawing_deadline_plan.py",
-    "foms/services/notifications/measure_same_day_delivery.py"
+    "foms/services/notifications/measure_same_day_delivery.py",
+    "foms/services/notifications/measure_same_day.py",
+    "foms/services/notifications/shipment_change.py",
+    "foms/services/notifications/shipment_load_change.py"
    ],
    "new_files": [
     "foms/areas/notify/service/drawing_deadline.py",
@@ -410,7 +421,6 @@
    "old_lines": 1530,
    "by_hand": 9,
    "old_files": [
-    "foms/api/share_sms_fallback.py",
     "foms/services/alimtalk_delivery_handler.py",
     "foms/services/kakao_alimtalk.py"
    ],
@@ -663,7 +673,12 @@
     "templates/admin/notifications_send.html",
     "static/js/admin/push-subscription-status.js",
     "static/js/orders/dashboard-notifications.js",
-    "static/css/contexts/orders/dashboard-gateway-notifications.css"
+    "static/css/contexts/orders/dashboard-gateway-notifications.css",
+    "static/js/foms/foms-urgent-keytrap.js",
+    "static/js/foms/urgent-call.js",
+    "static/js/foms/urgent-call-order.js",
+    "static/js/foms/urgent-sound.js",
+    "templates/partials/shared/urgent_call.html"
    ],
    "new_files": [
     "frontend/alerts/urgent.ts",

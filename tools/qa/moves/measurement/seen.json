@@ -40,11 +40,11 @@
   "static/css/measurement/self-measurement-dashboard-mobile.css": ["513d6beeaad612c8", "47179a78e0c9e4da"],
   "static/js/measurement/measurement-entry.js": ["7422725f782770a9", "0a6d2aa1920b0b12"],
   "static/js/runtime/common_utils.js": ["a83adb5c8539a039", "66bc350a0bd1f3ab"],
-  "templates/measurement/dashboard.html": ["5530f5959e90834e", "be9ec9ce4fdf0169"],
+  "templates/measurement/dashboard.html": ["5179d4699adcb893", "3b36fdc7e34caf16"],
   "templates/measurement/layout.html": ["f264e27790c8ffbc", "8de2f8d3c64b7afe"],
-  "templates/measurement/map_view.html": ["420f3523260cf849", "236ed7cc9486be9b"],
+  "templates/measurement/map_view.html": ["9772582a7a62c4d6", "75d8a022e8a3bc3d"],
   "templates/measurement/metropolitan_dashboard.html": ["1f277809307f93a5", "9dd4bdd8dc6a397d"],
-  "templates/measurement/partials/dashboard_fragment.html": ["4b06d8bc81846ad4", "5d632a7738c87ed7"],
+  "templates/measurement/partials/dashboard_fragment.html": ["b4a38809108ad99e", "eb3c917f4be69c8a"],
   "templates/measurement/partials/dashboard_main.html": ["79a19d5c07888633", "9b4af973817e4429"],
   "templates/measurement/partials/dashboard_scripts.html": ["0d31160a51837b10", "b04b9ce81671e5e3"],
   "templates/measurement/partials/mobile_dates.html": ["9dcdafe89064658f", "c7c10747e1c26690"],
@@ -670,7 +670,7 @@
     "frontend/site_map/page/order-detail.ts": "0edafd7fb815172c",
     "frontend/site_map/page/order-list.ts": "e7959966b5a99dcb",
     "frontend/site_map/page/state.ts": "1e36cf799ba47c6d",
-    "templates/measurement/map_view.html": "420f3523260cf849"
+    "templates/measurement/map_view.html": "9772582a7a62c4d6"
    },
    "rest": {},
    "text": "089012edf2fb2034"

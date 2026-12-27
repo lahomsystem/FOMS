@@ -1,0 +1,76 @@
+{
+  "moves": {
+    "templates/alerts/urgent_call.html": {
+      "about": "긴급 호출을 보내는 창. 맨 위 줄의 번개 단추와 도면 · 주문 화면의 단추가 모두 이 창 하나를 연다. 넓은 화면에서는 가운데에 뜨고, 좁은 화면에서는 아래에서 올라온다. frontend/alerts/call.ts 가 움직인다.",
+      "from": [
+        "templates/partials/shared/urgent_call.html"
+      ]
+    },
+    "frontend/alerts/call_window.ts": {
+      "about": "긴급 호출 창과 그 안의 자리를 찾는다. 창이 없는 화면에서는 모두 null 이다.",
+      "from": [
+        "static/js/foms/urgent-call.js:MODAL_ID",
+        "static/js/foms/urgent-call.js:root as callWindow",
+        "static/js/foms/urgent-call.js:q as find",
+        "static/js/foms/urgent-call.js:toggle"
+      ]
+    },
+    "frontend/alerts/call_order.ts": {
+      "about": "긴급 호출에 붙일 주문. 골라 둔 주문을 보이거나, 이름 · 전화 · 주소 · 주문번호로 찾아 고른다.",
+      "from": [
+        "static/js/foms/urgent-call-order.js:SEARCH_MIN",
+        "static/js/foms/urgent-call-order.js:SEARCH_DEBOUNCE_MS",
+        "static/js/foms/urgent-call-order.js:SEARCH_LIMIT",
+        "static/js/foms/urgent-call-order.js:current",
+        "static/js/foms/urgent-call-order.js:searchSeq",
+        "static/js/foms/urgent-call-order.js:searchTimer",
+        "static/js/foms/urgent-call-order.js:orderLabel",
+        "static/js/foms/urgent-call-order.js:render",
+        "static/js/foms/urgent-call-order.js:collectHits",
+        "static/js/foms/urgent-call-order.js:searchUrl",
+        "static/js/foms/urgent-call-order.js:resolveLabel",
+        "static/js/foms/urgent-call-order.js:renderResults",
+        "static/js/foms/urgent-call-order.js:showSearchError",
+        "static/js/foms/urgent-call-order.js:runSearch",
+        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.set as setOrder",
+        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.get as getOrder",
+        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.clear as clearOrder",
+        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.openSearch as openSearch",
+        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.onInput as onSearchInput",
+        "static/js/foms/urgent-call-order.js:fomsUrgentOrder.pick as pickOrder"
+      ]
+    },
+    "frontend/alerts/call_people.ts": {
+      "about": "긴급 호출을 받을 사람. 팀으로 묶어 보이고, 여러 팀에서 여러 명을 고른다.",
+      "from": [
+        "static/js/foms/urgent-call.js:TEAM_SHORT",
+        "static/js/foms/urgent-call.js:state",
+        "static/js/foms/urgent-call.js:teamKey",
+        "static/js/foms/urgent-call.js:teamText",
+        "static/js/foms/urgent-call.js:targetLabel",
+        "static/js/foms/urgent-call.js:renderSelected",
+        "static/js/foms/urgent-call.js:groups",
+        "static/js/foms/urgent-call.js:renderTeams",
+        "static/js/foms/urgent-call.js:loadTargets"
+      ]
+    },
+    "frontend/alerts/call.ts": {
+      "about": "긴급 호출 창을 열고 보낸다. 주문은 붙이지 않아도 된다.",
+      "from": [
+        "static/js/foms/urgent-call.js:MAX_MESSAGE",
+        "static/js/foms/urgent-call.js:showError",
+        "static/js/foms/urgent-call.js:messageText",
+        "static/js/foms/urgent-call.js:syncSend",
+        "static/js/foms/urgent-call.js:contextOrder",
+        "static/js/foms/urgent-call.js:open as openCall",
+        "static/js/foms/urgent-call.js:send as sendCall",
+        "static/js/foms/urgent-call.js:@239 as onInput",
+        "static/js/foms/urgent-call.js:@246 as onClick"
+      ]
+    }
+  },
+  "assets": {
+    "js/foms/urgent-call-order.js": "",
+    "js/foms/urgent-call.js": "dist/alerts-urgent-call.js"
+  }
+}

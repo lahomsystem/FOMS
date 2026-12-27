@@ -1,0 +1,10 @@
+{
+  "foms/web/admin/routes.py:admin_notifications": {
+    "why": "여는 템플릿만 새 자리(templates/alerts/send.html)로 바뀌었다.",
+    "test": "tests/domains/test_alerts_bell_same.py::test_opening_and_admin_pages_same"
+  },
+  "foms/web/admin/routes.py:admin_api_users": {
+    "why": "오류가 나면 서버 기록에도 남긴다. 답은 전과 같다.",
+    "test": "tests/domains/test_alerts_gaps_same.py::test_lookup_breaks"
+  }
+}

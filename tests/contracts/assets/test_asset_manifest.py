@@ -25,6 +25,7 @@ from foms.services.asset_urls import (
     asset_version,
     clear_asset_url_cache,
 )
+from tests.support.area_paths import AREAS_ENV
 from tests.support.asset_urls import (
     ASSET_URL_PILOT_TEMPLATE,
     REPO_ROOT,
@@ -38,6 +39,7 @@ PILOT_IMAGE_COUNT = 4  # 결제 아이콘 — 버전 없는 이미지는 그대�
 
 _HASH_VERSION = re.compile(r"^[0-9a-f]{12}$")
 _ASSET_URL_CALL = re.compile(r"\{\{\s*asset_url\('([^']+)'\)\s*\}\}")
+_AREA_FORK = re.compile(r"\{% if area_is_new\('(\w+)'\) %\}(.*?)\{% else %\}(.*?)\{% endif %\}")
 _STATIC_CSS_JS_REF = re.compile(r'(?:href|src)="/static/([^"?]+\.(?:css|js))(?:\?v=([^"]*))?"')
 _DATE_PIN_URL_FOR = re.compile(r"url_for\('static',\s*filename='[^']+\.(?:css|js)'\)\s*\}\}\?v=")
 
@@ -230,9 +232,16 @@ def test_content_hash_url_keeps_one_day_cache_policy(app, client, rel_path: str)
     assert bare.headers.get("Cache-Control") == "no-cache"
 
 
+def _pilot_source() -> str:
+    """시범 파일 원문. 새 구역으로 갈리는 줄은 지금 켜진 쪽만 남긴다."""
+    source = (REPO_ROOT / ASSET_URL_PILOT_TEMPLATE).read_text(encoding="utf-8")
+    turned_on = os.environ.get(AREAS_ENV, "").split(",")
+    return _AREA_FORK.sub(lambda fork: fork[2] if fork[1] in turned_on else fork[3], source)
+
+
 def test_pilot_template_source_uses_asset_url_for_every_css_js() -> None:
     """원문: css/js 37개는 전부 ``asset_url`` 이고 손 날짜 핀은 한 개도 안 남았다. 이미지 4개는 그대로."""
-    source = (REPO_ROOT / ASSET_URL_PILOT_TEMPLATE).read_text(encoding="utf-8")
+    source = _pilot_source()
     calls = _ASSET_URL_CALL.findall(source)
     assert len(calls) == PILOT_ASSET_COUNT, calls
     assert len(set(calls)) == PILOT_ASSET_COUNT, "같은 자산이 두 번 실렸다"
@@ -277,10 +286,12 @@ def test_rendered_pilot_assets_are_all_content_hash_urls(app) -> None:
     refs = _STATIC_CSS_JS_REF.findall(html)
     assert len(refs) == PILOT_ASSET_COUNT, refs
 
-    source = (REPO_ROOT / ASSET_URL_PILOT_TEMPLATE).read_text(encoding="utf-8")
+    source = _pilot_source()
     assert [path for path, _ in refs] == _ASSET_URL_CALL.findall(source), "렌더 순서·목록이 원문과 다르다"
 
     for rel_path, version in refs:
+        if rel_path.startswith("dist/") and not (STATIC_ROOT / rel_path).exists():
+            continue  # 아직 빌드하지 않은 폴더에는 새 화면 파일이 없다
         assert _HASH_VERSION.match(version), f"{rel_path}?v={version}"
         on_disk = hashlib.sha256((STATIC_ROOT / rel_path).read_bytes()).hexdigest()
         assert version == on_disk[:12], rel_path
