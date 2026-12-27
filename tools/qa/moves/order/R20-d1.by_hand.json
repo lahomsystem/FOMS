@@ -22,5 +22,13 @@
   "erp_order_label": {
     "why": "문서를 dict 로 읽는 함수를 주문 규칙의 화면 도구에 있는 것으로 부른다",
     "test": "tests/areas/order_detail/test_same_d1a.py::test_label"
+  },
+  "erp_order_mobile_detail": {
+    "why": "그리는 템플릿 이름이 새 자리로 바뀌었다. 같은 값을 넣어 옛 화면과 견줬다.",
+    "test": "tests/areas/order_detail/test_same_d1h.py"
+  },
+  "order_timeline_fragment": {
+    "why": "그리는 템플릿 이름이 새 자리로 바뀌었다. 같은 값을 넣어 옛 창과 견줬다.",
+    "test": "tests/areas/order_detail/test_same_d1h.py"
   }
 }

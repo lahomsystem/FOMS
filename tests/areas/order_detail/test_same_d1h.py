@@ -1,7 +1,7 @@
 """주문 상세 화면: 옛 템플릿과 새 템플릿에 같은 값을 넣으면 같은 화면이 나온다.
 
 달라도 되는 것은 아래 셋뿐이다.
-1. 타임라인 단계 색: ``style=`` 이 class(``…--sc-<단계>``)로 바뀌었다.
+1. 타임라인 단계 색: ``style=`` 이 class(``…--sc-<단계>``)로 바뀌었다. 여러 화면이 여는 창의 것은 옛것 그대로다.
 2. 화면 전체와 라벨 장에서 부르는 CSS · 스크립트 파일이 새 묶음(``dist/…``)으로 바뀌었다.
 3. 라벨 장의 ``<script>`` 안 코드가 파일로 나갔다.
 """
@@ -19,7 +19,7 @@ from flask import render_template
 from foms.services.order_timeline_v3 import STAGE_SEQUENCE
 
 ROOT = Path(__file__).resolve().parents[3]
-STAGE_STYLE = {"--foms-sc:var(--foms-st-": "foms-tl-item--sc-", "--sc:var(--st-": "fos-tl-item--sc-"}
+STAGE_STYLE = {"--foms-sc:var(--foms-st-": "foms-tl-item--sc-"}
 
 
 class _Tokens(HTMLParser):
@@ -181,7 +181,7 @@ def test_timelines_draw_the_same(app, current):
     for name in ("order_detail_timeline_stages.html", "order_timeline_sheet_body.html"):
         old = _render(app, "orders/partials/" + name, values)
         new = _render(app, "order_detail/" + name, values)
-        assert "style=" not in new
+        assert ("style=" in new) == (name == "order_timeline_sheet_body.html")
         assert _tokens(new) == _tokens(old)
 
 
@@ -215,14 +215,11 @@ def test_label_sheet_changes_only_the_files_it_loads(app):
     assert new_files == [swapped.get(f, f) for f in old_files]
 
 
-@pytest.mark.parametrize("name", ["stages", "sheet"])
-def test_every_stage_has_a_color_rule(name):
+def test_every_stage_has_a_color_rule():
     css = (ROOT / "frontend/order_detail/mobile/foms-order-timeline.css").read_text(encoding="utf-8")
     for _code, _label, sc in STAGE_SEQUENCE:
-        rule = (rf"\.foms-tl-item--sc-{sc} \{{ --foms-sc: var\(--foms-st-{sc}\); \}}" if name == "stages"
-                else rf"\.foms-tl-sheet \.fos-tl-item--sc-{sc} \{{ --sc: var\(--st-{sc}\); \}}")
-        assert re.search(rule, css), sc
-        assert f"--foms-st-{sc}:" in css if name == "stages" else f"--st-{sc}:" in css
+        assert f".foms-tl-item--sc-{sc} {{ --foms-sc: var(--foms-st-{sc}); }}" in css, sc
+        assert f"--foms-st-{sc}:" in css and f"--st-{sc}:" in css, sc
 
 
 def test_removed_hero_rules_stay_in_extras():

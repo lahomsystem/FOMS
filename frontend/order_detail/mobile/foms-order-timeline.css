@@ -85,14 +85,6 @@
   --st-cs: #BE185D; --st-completed: #047857;
   color: var(--fos-tx0);
 }
-.foms-tl-sheet .fos-tl-item--sc-received { --sc: var(--st-received); }
-.foms-tl-sheet .fos-tl-item--sc-measure { --sc: var(--st-measure); }
-.foms-tl-sheet .fos-tl-item--sc-drawing { --sc: var(--st-drawing); }
-.foms-tl-sheet .fos-tl-item--sc-confirm { --sc: var(--st-confirm); }
-.foms-tl-sheet .fos-tl-item--sc-production { --sc: var(--st-production); }
-.foms-tl-sheet .fos-tl-item--sc-construction { --sc: var(--st-construction); }
-.foms-tl-sheet .fos-tl-item--sc-cs { --sc: var(--st-cs); }
-.foms-tl-sheet .fos-tl-item--sc-completed { --sc: var(--st-completed); }
 .foms-tl-sheet .fos-tl-wrap { display: flex; flex-direction: column; gap: 12px; }
 .foms-tl-sheet .fos-tl-head-row { display: flex; flex-direction: column; gap: 4px; }
 .foms-tl-sheet .fos-tl-cur { font-size: calc(13px * var(--foms-fs, 1)); color: var(--fos-tx1); font-weight: 700; }

@@ -1,7 +1,7 @@
 {# 휴대폰에서 아래에서 올라오는 창에 넣는 주문 8단계 타임라인(보기만 한다).
    timeline 값은 order_id, customer_name, current_code, current_label, stages[]{code,label,sc,state,when,who,note} 이다.
    접기 · 펼치기는 창 쪽 스크립트가 data-tl-toggle 을 보고 한다. 모양은 .foms-tl-sheet 아래의 .fos-* 규칙이다.
-   지금 단계만 펼친 채 내려가고, 단계 색은 class 의 fos-tl-item--sc-<단계> 로 정한다. #}
+   지금 단계만 펼친 채 내려가고, 단계 색은 줄마다 --sc 값으로 넘긴다. #}
 {%- set _t = timeline or {} -%}
 {%- set _stages = _t.stages or [] -%}
 <div class="fos-tl-wrap" data-fos-order360="{{ _t.order_id }}">
@@ -12,7 +12,7 @@
   {% if _stages %}
   <div class="fos-timeline">
     {% for s in _stages %}
-    <div class="fos-tl-item{% if s.state == 'done' %} is-done{% elif s.state == 'current' %} is-current{% endif %} fos-tl-item--sc-{{ s.sc }}">
+    <div class="fos-tl-item{% if s.state == 'done' %} is-done{% elif s.state == 'current' %} is-current{% endif %}" style="--sc:var(--st-{{ s.sc }})">{# noqa: FOMS1 — 이 창은 여러 화면이 함께 열어 새 CSS 가 없는 화면에서도 단계 색이 나와야 한다 #}
       <span class="fos-tl-dot"></span>
       <div class="fos-tl-card{% if s.state == 'current' %} is-open{% endif %}">
         <button type="button" class="fos-tl-head" data-tl-toggle
