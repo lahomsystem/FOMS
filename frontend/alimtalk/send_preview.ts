@@ -1,12 +1,6 @@
 /** 보내기 창에 본문과 지난 기록을 채우고, 되는 일과 안 되는 까닭을 알린다. */
 import '../shell/shared-scripts';
-
-declare global {
-  interface Window {
-    fomsErpAutosave?: { isDirty?: () => boolean };
-    erpToastVisibleHere?: () => boolean;
-  }
-}
+import { orderPage } from './order_page';
 
 /** 이 주문에 마지막으로 보낸 기록. */
 export interface LastSend {
@@ -47,7 +41,7 @@ export function reasonLabel(code: string | null | undefined): string {
 
 /** 저장하지 않은 내용이 남아 있는지 본다. */
 export function isDirty(): boolean {
-  const autosave = window.fomsErpAutosave;
+  const autosave = orderPage.fomsErpAutosave;
   return !!(autosave && typeof autosave.isDirty === 'function' && autosave.isDirty());
 }
 
@@ -58,8 +52,8 @@ function isShown(el: Element | null): boolean {
 
 /** 상태 줄이 없는 휴대폰에서 알린다. 토스트 자리가 있어도 감춘 영역이면 안 보이므로, 그때는 확인 창을 띄운다. */
 function notifyVisible(text: string): void {
-  const toastVisible = typeof window.erpToastVisibleHere === 'function'
-    ? window.erpToastVisibleHere()
+  const toastVisible = typeof orderPage.erpToastVisibleHere === 'function'
+    ? orderPage.erpToastVisibleHere()
     : false;
   if (toastVisible) {
     window.fomsShowToast!(text);

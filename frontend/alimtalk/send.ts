@@ -1,14 +1,7 @@
 /** 저장 안 된 내용을 먼저 저장한 뒤 본문을 보여 주고, 확인을 받아 알림톡을 보낸다. */
+import { orderPage } from './order_page';
 import { fillModal, isDirty, reasonLabel, sendModal, setNotice, setStatus } from './send_preview';
 import type { LastSend, Level, Preview } from './send_preview';
-
-declare global {
-  interface Window {
-    ORDER_ID?: number | string | null;
-    erpIsDraftBackedOrder?: () => boolean;
-    erpSaveStructured?: (options: { redirect: boolean }) => Promise<{ success?: boolean } | null | undefined>;
-  }
-}
 
 interface Reply<T> {
   success?: boolean;
@@ -28,14 +21,14 @@ let isBusy = false;
 
 /** 지금 주문 번호. 아직 저장하지 않은 주문이면 0 이다. */
 function savedOrderId(): number {
-  return parseInt(String(window.ORDER_ID || '0'), 10) || 0;
+  return parseInt(String(orderPage.ORDER_ID || '0'), 10) || 0;
 }
 
 /** 저장본이 없어 서버가 보낼 수 있는지 가릴 수 없는 주문인지 본다. 새 주문이거나 임시 저장만 된 주문이다. */
 function needsFirstSave(): boolean {
   return !savedOrderId()
-    || (typeof window.erpIsDraftBackedOrder === 'function'
-      && window.erpIsDraftBackedOrder());
+    || (typeof orderPage.erpIsDraftBackedOrder === 'function'
+      && orderPage.erpIsDraftBackedOrder());
 }
 
 /**
@@ -48,7 +41,7 @@ export async function ensureSaved(showStatus?: ShowStatus): Promise<boolean> {
   const dirty = isDirty();
   const needsPersist = needsFirstSave();
   if (!dirty && !needsPersist) return true;
-  if (typeof window.erpSaveStructured !== 'function') {
+  if (typeof orderPage.erpSaveStructured !== 'function') {
     say('저장되지 않은 변경이 있습니다. 저장 후 발송해주세요.', 'error');
     return false;
   }
@@ -56,7 +49,7 @@ export async function ensureSaved(showStatus?: ShowStatus): Promise<boolean> {
   say(dirty ? '저장 중…' : '발송 전 주문을 저장합니다…');
   let result = null;
   try {
-    result = await window.erpSaveStructured({ redirect: false });
+    result = await orderPage.erpSaveStructured({ redirect: false });
   } catch (e) {
     result = null;
   }
