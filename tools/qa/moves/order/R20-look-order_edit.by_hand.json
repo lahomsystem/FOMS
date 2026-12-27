@@ -90,5 +90,37 @@
   "templates/orders/partials/erp_order_tab.html:671-828": {
     "why": "맨 위에 이 조각이 무엇인지 알리는 설명 한 줄을 더했다. 나머지는 글자까지 같다",
     "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html": {
+    "why": "300줄을 넘어 자리마다 조각으로 나눴다. PUSH 창 둘은 새 조각을 부른다. 그려진 글과 태그 차례는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:31-61": {
+    "why": "안내 띠를 숨기던 스타일을 클래스로 바꿨다. 나머지는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:218-308": {
+    "why": "금액 줄을 숨기던 스타일과 결제 확인 단추의 스타일을 클래스로 바꾸고, 단추의 동작은 frontend/order_edit/page/payment-buttons.ts 로 옮겼다. 보이는 모양은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:310-361": {
+    "why": "첨부 진행 막대의 스타일을 클래스로 바꿨다. 나머지는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:363-473": {
+    "why": "자사 공장과 상담팀 이름을 회사 값에서 읽는다. 그려진 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:475-542": {
+    "why": "지방주문 도움말의 상담팀 이름을 회사 값에서 읽고, 접수인 칸은 새 조각을 부른다. 그려진 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:594-628": {
+    "why": "HTML 주석을 이 조각이 무엇인지 알리는 설명 한 줄로 바꿨다. 나머지는 글자까지 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:630-787": {
+    "why": "HTML 주석을 이 조각이 무엇인지 알리는 설명 한 줄로 바꾸고 설명글을 다시 썼다. 태그와 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
   }
 }
