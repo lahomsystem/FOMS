@@ -30,7 +30,7 @@ _NAME_MAX = 40
 @installer_pay_api_bp.route("/month", methods=["GET"], endpoint="month")
 def api_month():
     """그 달 전부 — 숫자 칸 · 기사님 표 · 사람마다 줄 · 확인 필요 · 마감 상태."""
-    _actor, denied = accounting_user()
+    actor, denied = accounting_user()
     if denied:
         return denied
     month = (request.args.get("month") or "").strip() or get_today_kst().strftime("%Y-%m")
@@ -48,7 +48,7 @@ def api_month():
         data = month_view(db, month, worker=worker, day=day, status=status)
         settings = load_settings(db)[1]
         attach_phones(db, data.get("people"), settings)   # 회계 화면의 [기사님께 전화] — 폰 쪽 자료에는 넣지 않는다
-        attach_ticks(db, month, data.get("people"), settings)   # 회계 체크 — 셈 · 지문 · 사본이 끝난 뒤에 붙여 돈에 닿지 않는다
+        attach_ticks(db, month, data.get("people"), settings, viewer_id=int(actor.id))   # 회계 체크 — 셈 · 지문 · 사본이 끝난 뒤에 붙여 돈에 닿지 않는다
         attach_day_closes(db, month, data, day, whole=worker is None and status == "all")
     except SQLAlchemyError:
         db.rollback()

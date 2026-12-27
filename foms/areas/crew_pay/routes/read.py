@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 
-from flask import request
+from flask import g, request
 from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.crew_pay.routes.access import accounting_month, fail, ok
@@ -39,7 +39,7 @@ def api_month():
         data = month_view(db, month, worker=worker, day=day, status=status)
         settings = load_settings(db)[1]
         attach_phones(db, data.get("people"), settings)   # 회계 화면의 [기사님께 전화] — 폰 쪽 자료에는 넣지 않는다
-        attach_ticks(db, month, data.get("people"), settings)   # 회계 체크 — 셈 · 지문 · 사본이 끝난 뒤에 붙여 돈에 닿지 않는다
+        attach_ticks(db, month, data.get("people"), settings, viewer_id=int(g.current_user.id))   # 회계 체크 — 셈 · 지문 · 사본이 끝난 뒤에 붙여 돈에 닿지 않는다
         attach_day_closes(db, month, data, day, whole=worker is None and status == "all")
     except SQLAlchemyError:
         db.rollback()

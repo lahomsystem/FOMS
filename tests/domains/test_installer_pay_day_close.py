@@ -1,6 +1,6 @@
 """설치 시공비 — 일 마감(사장님 12-27 "더블체크 완료 되야 당일 마감 · 일 마감 후 시공자들에게 당일 마감 정산 보이게").
 
-- 그날 품목 줄에 회계 체크가 모두 있고 확인 필요가 없어야 마감한다. 아니면 409 와 까닭.
+- 그날 품목 줄마다 회계 체크가 두 분씩 있고 확인 필요가 없어야 마감한다. 아니면 409 와 까닭.
 - 마감한 날은 줄 입력 · 체크를 고칠 수 없다(가불만 된다). 풀면 다시 고칠 수 있다.
 - 기사님 폰의 처음 값은 '일 마감한 날만' — 마감하기 전에는 금액이 하나도 없고, 마감하면 그날만 보이고, 풀면 사라진다.
 - 마감한 뒤 주문이 바뀌면 회계 화면이 알려 주고, 폰은 마감한 때 금액 그대로다.
@@ -71,11 +71,18 @@ def _view(client, day=DAY, **params):
 
 
 def _tick_all(client, day=DAY) -> list[int]:
+    """두 사람이 그날 줄을 모두 체크한다."""
+    second, _user = _client(client.application, "STAFF", "ACCOUNTING")
+    _tick_once(client, day)
+    return _tick_once(second, day)
+
+
+def _tick_once(client, day=DAY) -> list[int]:
     ids = []
     for p in _view(client, day)["people"]:
         for d in p["days"]:
             for ln in d["lines"]:
-                if ln["tick"]:
+                if ln["tick"] and (ln["tick"]["done"] or ln["tick"]["mine"]):
                     continue
                 resp = client.post(f"{URL}/ticks", json={
                     "work_date": d["day"], "worker_name": p["worker"], "order_id": ln["order_id"], "item_ref": ln["item_ref"],
@@ -119,6 +126,8 @@ def test_체크가_모두_끝나야_일_마감한다(ctx) -> None:
     assert denied.status_code == 409 and "체크하지 않은 줄이 1줄" in denied.get_json()["error"]
     assert denied.get_json()["data"]["day_close"]["blocked"]
 
+    _tick_once(ctx.desk)   # 한 사람만 체크해서는 마감하지 못한다
+    assert (_view(ctx.desk)["day_close"]["ticked"], _close_day(ctx.desk).status_code) == (0, 409)
     _tick_all(ctx.desk)
     assert _view(ctx.desk)["day_close"]["can_close"] is True
     closed = _close_day(ctx.desk)
@@ -175,7 +184,10 @@ def test_마감한_날은_고칠_수_없고_풀면_고칠_수_있다(ctx) -> Non
     assert advance.status_code == 201, advance.get_json()   # 가불은 일 마감과 상관없다
 
     assert _reopen_day(ctx.desk).status_code == 200
-    assert _view(ctx.desk)["day_closes"] == {} and _extra(ctx.desk).status_code == 201
+    assert _view(ctx.desk)["day_closes"] == {}
+    assert _extra(ctx.desk).status_code == 409   # 마감을 풀어도 확인 완료한 줄은 잠겨 있다
+    assert ctx.desk.post(f"{URL}/ticks/{ticks[0]}/void", json={}).status_code == 200
+    assert _extra(ctx.desk).status_code == 201
     assert _reopen_day(ctx.desk).status_code == 409
     assert db_session.query(SecurityLog).filter_by(action="INSTALLER_PAY_DAY_REOPENED").count() == 1
 

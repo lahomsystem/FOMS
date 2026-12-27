@@ -28,7 +28,7 @@ def api_create_tick():
     def work(db):
         tick, old = create_tick(db, body, actor_user_id=int(actor.id))
         _log(db, actor, "INSTALLER_PAY_TICK_CREATED", tick, f"설치 시공비 줄 체크: {tick.work_date.isoformat()}",
-             replaces=old.id if old is not None else None)
+             replaces=old.id if old is not None else None, second_by=tick_dict(tick)["second_by_user_id"])
         return tick, old
 
     saved, refused = save_or_refuse(logger, "[INSTALLER_PAY] 줄 체크 저장 실패", work)
@@ -47,7 +47,7 @@ def api_void_tick(tick_id: int):
     def work(db):
         tick = void_tick(db, tick_id, actor_user_id=int(actor.id))
         _log(db, actor, "INSTALLER_PAY_TICK_VOIDED", tick, f"설치 시공비 줄 체크 풀기: {tick.work_date.isoformat()}",
-             ticked_by=tick.created_by_user_id)
+             ticked_by=tick.created_by_user_id, second_by=tick_dict(tick)["second_by_user_id"])
         return tick
 
     tick, refused = save_or_refuse(logger, f"[INSTALLER_PAY] 줄 체크 풀기 실패 id={tick_id}", work)

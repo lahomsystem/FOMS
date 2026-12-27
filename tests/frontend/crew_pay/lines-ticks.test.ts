@@ -50,7 +50,9 @@ const drawing: Drawing = {
 };
 
 const item = (extra: object = {}): object => ({ order_id: 31, item_ref: 'a', item_name: '붙박이장', units: '3.5', amount: 105000, tick: null, ...extra });
-const tick = (extra: object = {}): object => ({ id: 9, by: '나래', at: '2026-11-22 14:38', color: 2, ...extra });
+/** 보는 사람이 혼자 체크했다. */
+const tick = (extra: object = {}): object => ({ id: 9, by: '나래', at: '2026-11-22 14:38', color: 2, mine: true, second: null, done: false, ...extra });
+const both = (extra: object = {}): object => tick({ done: true, second: { by: '하늘', at: '2026-11-22 15:00', color: 3 }, ...extra });
 
 interface Case { line?: object; others?: object[]; closed?: boolean; body?: string; reply?: () => Reply; route?: string }
 
@@ -82,7 +84,6 @@ describe('체크 칸 모양', () => {
 
   it.each<[unknown, number]>([[0, 0], [8, 8], [9, 8], [-1, 8], [2.7, 2], ['3', 3], ['빨강', 8], [undefined, 8], [null, 0]])('색 번호 %s 은 %s 번 색이다', async (color, shown) => {
     const text = textOfScreen(await draw({ line: { tick: tick({ color }) } }));
-    expect(text).toContain(`s-ipt-row s-ipt-c${shown}`);
     expect(text).toContain(`s-ipt-badge s-ipt-b${shown}`);
   });
 
@@ -110,10 +111,45 @@ describe('체크 칸 모양', () => {
   });
 
   it('머리에 체크한 줄 수를 적는다', async () => {
-    expect(textOfScreen(await draw({ others: [item({ tick: tick() })] }))).toContain('"체크 1/2줄"');
-    expect(textOfScreen(await draw({ line: { tick: tick() } }))).toContain('is-all');
+    expect(textOfScreen(await draw({ others: [item({ tick: both() })] }))).toContain('"체크 1/2줄"');
+    expect(textOfScreen(await draw({ line: { tick: tick() } }))).toContain('"체크 0/1줄"');
+    expect(textOfScreen(await draw({ line: { tick: both() } }))).toContain('is-all');
     const none = await seenSame(drawing, () => ({ data: monthOf(person('가람', { days: [day('2026-11-05')] })) }));
     expect(textOfScreen(none)).not.toContain('체크 0');
+  });
+});
+
+describe('두 사람이 체크하면 잠긴다', () => {
+  const BUTTONS = '<tr class="item"><td>11/05</td><td><span class="s-ipp-menu"><button>⋯</button></span><button class="s-ipp-amtlink">1,000</button>'
+    + '<button class="s-ip-chip s-ip-chip--warn s-ipp-chipbtn">운임 보류</button><button class="s-ipp-addbtn">+ 추가</button></td></tr>';
+  const locked = { line: { tick: both() }, body: table(HEAD, BUTTONS), route: `${TICKS_API}/9/void` };
+
+  it('한 사람만 체크했으면 단추가 그대로 있다', async () => {
+    const text = textOfScreen(await draw({ ...locked, line: { tick: tick() } }));
+    expect(text).toContain('"1/2 체크"');
+    expect(text).toContain('"+ 추가"');
+  });
+
+  it('고치는 단추는 없어지고 금액과 알약은 글로 남는다', async () => {
+    const text = textOfScreen(await draw(locked));
+    for (const word of ['"확인 완료"', '"나래 · 11/22 14:38"', '"하늘 · 11/22 15:00"', '"1,000"', '"운임 보류"', '"확인 풀기"', 's-ipt-locked']) expect(text).toContain(word);
+    for (const word of ['"+ 추가"', '"⋯"', 's-ipp-amtlink', 's-ipp-chipbtn']) expect(text).not.toContain(word);
+  });
+
+  it('마감했으면 풀 수도 없다', async () => {
+    expect(textOfScreen(await draw({ ...locked, closed: true }))).not.toContain('확인 풀기');
+  });
+
+  it.each<[string, () => Reply, number]>([['된다', () => () => good({}), 2], ['막힌다', () => () => bad(403, '권한이 없습니다.'), 1], ['남이 먼저 풀었다', () => () => bad(409, '이미 풀린 체크입니다.'), 2]])('확인 풀기: %s', async (_name, reply, count) => {
+    const seen = await draw({ ...locked, reply }, ({ press }) => press('.s-ipt-cell button'));
+    expect(postsOf(seen)).toEqual([{ method: 'POST', path: `${TICKS_API}/9/void`, body: {} }]);
+    expect(seen.requests).toHaveLength(count);
+  });
+
+  it('남이 먼저 체크한 줄은 상자가 비어 있고, 누르면 두 번째 체크로 보낸다', async () => {
+    const seen = await draw({ line: { tick: tick({ mine: false }) } }, pressBox([]));
+    expect(textOfScreen(seen)).toContain('aria-label=두 번째로 체크하기');
+    expect(postsOf(seen)).toMatchObject([{ path: TICKS_API, body: { order_id: 31, replaces: null } }]);
   });
 });
 

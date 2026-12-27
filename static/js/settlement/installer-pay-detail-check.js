@@ -3,9 +3,11 @@
  * 누르면 누가 체크했는지 알 수 있게 · 각 회계팀마다 다른 색 · 파스텔 예쁜색").
  *
  * - 표 맨 앞(날짜 앞)에 체크 칸을 하나 더 둔다. 품목 줄에만 체크 상자가 있고 AS · 가불 · 자수 못 읽은 줄 · 재시공 줄은 빈 칸이다.
- * - 체크한 줄은 누른 사람 색으로 옅게 물들고 같은 색 표 '이름 · 12/22 14:38' 이 뜬다(색 번호는 서버가 준다 — s-ipt-c0 ~ c8).
+ * - 체크하면 누른 사람 색 표 '이름 · 12/22 14:38' 이 뜬다(색 번호는 서버가 준다 — s-ipt-b0 ~ b8).
  * - 체크한 뒤 그 줄이 고쳐지면 서버가 체크를 풀어 보내고(tick_stale) 여기서 '체크 뒤 고침 · 고친 사람 · 12/22 14:40' 을 띄운다.
  *   다시 체크하면 앞 체크 번호를 replaces 로 보내 한 번에 바꾼다.
+ * - 한 줄은 두 분이 체크해야 확인 완료다(사장님 12-28). 한 분이면 '1/2', 두 분이면 '확인 완료'가 뜨고 그 줄의 고치는 단추가
+ *   모두 사라진다(서버도 막는다). 고치려면 [확인 풀기]로 두 체크를 함께 푼다. 같은 분은 두 번 체크하지 못한다.
  * - 회계팀 누구나(관리자 포함) 풀 수 있다. 마감한 달은 보기만 한다. [확인 끝]과는 따로다 — 머리 줄에는 '체크 N/M줄'만.
  *
  * 쓰는 곳: installer-pay-detail.js 가 내역 창을 다 그린 뒤 P.tickPanel(ctx, p, panel), 머리 줄에 P.tickCount(p).
@@ -63,29 +65,65 @@
     return note;
   }
 
+  function badgeOf(mark) {
+    var badge = el('span', 's-ipt-badge s-ipt-b' + colorOf(mark), [mark.by, when(mark.at)].filter(Boolean).join(' · ') || '체크함');
+    badge.title = (mark.by || '') + ' 님이 체크했습니다';
+    return badge;
+  }
+
+  /** 확인 완료한 줄의 두 체크를 함께 푼다. */
+  function releaseButton(ctx, l) {
+    var b = el('button', 's-ipp-addbtn', '확인 풀기');
+    b.type = 'button';
+    b.addEventListener('click', async function () {
+      b.disabled = true;
+      try {
+        await P.request('POST', url(ctx) + '/' + encodeURIComponent(l.tick.id) + '/void', {});
+      } catch (err) {
+        b.disabled = false;
+        tell(ctx, err.message);
+        if (err.status !== 409) return;
+      }
+      try { await ctx.reload(); } catch (err2) { tell(ctx, err2.message); }
+    });
+    return b;
+  }
+
+  /** 확인 완료한 줄 — 누르면 고치던 금액 · 알약은 글로 남기고 나머지 단추는 뺀다. */
+  function lockRow(tr) {
+    [].slice.call(tr.querySelectorAll('.s-ipp-menu')).forEach(function (m) { m.remove(); });
+    [].slice.call(tr.querySelectorAll('button')).forEach(function (b) {
+      var money = b.classList.contains('s-ipp-amtlink'), chip = b.classList.contains('s-ipp-chipbtn');
+      if (money || chip) b.parentNode.insertBefore(el('span', money ? 's-ipp-amt' : 's-ip-chip s-ip-chip--warn', b.textContent), b);
+      b.remove();
+    });
+  }
+
   function tickCell(ctx, p, d, l, tr) {
     var cell = el('td', 's-ipt-cell'), tick = l.tick, label = el('label', 's-ipt-lab'), box = el('input', 's-ipt-box');
     box.type = 'checkbox';
-    box.checked = !!tick;
-    box.disabled = !P.canWrite(ctx, d.day);
-    box.setAttribute('aria-label', tick ? '체크 풀기' : '체크하기');
+    var open = P.canWrite(ctx, d.day), done = !!tick && !!tick.done;
+    box.checked = done || !!tick && (!!tick.mine || !open);   // 다른 분만 체크한 줄은 비워 둔다 — 누르면 두 번째 체크
+    box.disabled = done || !open;
+    box.setAttribute('aria-label', done ? '확인 완료' : box.checked ? '체크 풀기' : tick ? '두 번째로 체크하기' : '체크하기');
     box.addEventListener('change', function () { send(ctx, p, d, l, box); });
     add(cell, add(label, box));
     if (tick) {
-      var c = colorOf(tick), badge = el('span', 's-ipt-badge s-ipt-b' + c, [tick.by, when(tick.at)].filter(Boolean).join(' · ') || '체크함');
-      badge.title = (tick.by || '') + ' 님이 체크했습니다';
-      tr.classList.add('s-ipt-row', 's-ipt-c' + c);
-      cell.appendChild(badge);
+      add(cell, el('span', 's-ipt-state' + (done ? ' is-done' : ''), done ? '확인 완료' : '1/2 체크'), badgeOf(tick), tick.second && badgeOf(tick.second));
+      if (!done) return cell;
+      lockRow(tr);
+      tr.classList.add('s-ipt-row', 's-ipt-locked');
+      if (open) cell.appendChild(releaseButton(ctx, l));
     } else if (l.tick_stale) {
       cell.appendChild(staleNote(l.tick_stale));
     }
     return cell;
   }
 
-  /** 머리 줄 '체크 N/M줄' — 품목 줄만 센다. 품목 줄이 없으면 null. */
+  /** 머리 줄 '체크 N/M줄' — 두 분이 모두 체크한 품목 줄만 센다. 품목 줄이 없으면 null. */
   P.tickCount = function (p) {
     var all = 0, on = 0;
-    (p.days || []).forEach(function (d) { (d.lines || []).forEach(function (l) { all += 1; if (l.tick) on += 1; }); });
+    (p.days || []).forEach(function (d) { (d.lines || []).forEach(function (l) { all += 1; if (l.tick && l.tick.done) on += 1; }); });
     return all ? el('span', 's-ipp-meta s-ipt-count' + (on === all ? ' is-all' : ''), '체크 ' + on + '/' + all + '줄') : null;
   };
 
@@ -95,15 +133,15 @@
     (p.days || []).forEach(function (d) {
       (d.lines || []).forEach(function (l) {
         all += 1;
-        if (!l.tick) return;
+        if (!l.tick || !l.tick.done) return;
         on += 1; last = l.tick;
-        if (l.tick.by && names.indexOf(l.tick.by) < 0) names.push(l.tick.by);
+        [l.tick, l.tick.second].forEach(function (m) { if (m && m.by && names.indexOf(m.by) < 0) names.push(m.by); });
       });
     });
     if (!all) return null;
-    if (on < all) return P.chip('체크 ' + on + '/' + all, 'warn', '품목 ' + all + '줄 가운데 ' + on + '줄을 체크했습니다.');
+    if (on < all) return P.chip('체크 ' + on + '/' + all, 'warn', '품목 ' + all + '줄 가운데 ' + on + '줄을 두 분이 모두 체크했습니다.');
     var badge = el('span', 's-ipt-badge s-ip-tickall s-ipt-b' + colorOf(last), '✓ ' + (names.join(' · ') || '체크함'));
-    badge.title = '품목 ' + all + '줄을 모두 체크했습니다.';
+    badge.title = '품목 ' + all + '줄을 두 분이 모두 체크했습니다.';
     return badge;
   };
 

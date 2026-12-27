@@ -19,7 +19,7 @@ const REOPEN = '[data-settlement-ip-act="reopen-day"]';
 const at = (name: string): string => `[data-settlement-ip-${name}]`;
 const line = (ref: string, by = '', color: number | null = 1): object => ({
   order_id: 31, item_ref: ref, item_name: '붙박이장', units: 4, item_units: 4, amount: 1000, unit_price: 250, checks: [],
-  tick: by ? { id: 9, by, at: '2026-11-06 10:00', color } : null, tick_stale: null,
+  tick: by ? { id: 9, by, at: '2026-11-06 10:00', color, done: true, second: { by: '박회계', at: '2026-11-06 11:00', color: 2 } } : null, tick_stale: null,
 });
 const PEOPLE = [person('하늘', { days: [day(DAY, { lines: [line('a', '김회계'), line('b')], extras: [{ entry_id: 5, order_id: 31, item_ref: 'a', amount: 10, label: '기타' }] })] })];
 const READY = { lines: 2, ticked: 2, can_close: true, blocked: [], changed: [] };

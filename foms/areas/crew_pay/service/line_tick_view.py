@@ -8,11 +8,11 @@ from typing import Any, Iterable, Mapping, Optional
 from sqlalchemy import and_, or_
 
 from foms.areas.crew_pay.schemas.line_types import Roster
-from foms.areas.crew_pay.service.line_ticks import KIND_TICK, snapshot_of
 from foms.areas.crew_pay.service.month_extras import _extra_target
 from foms.areas.crew_pay.service.month_view import month_bounds
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.names import aliases_from_settings
+from foms.areas.crew_pay.service.tick_marks import KIND_TICK, second_of, snapshot_of
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.settlement_channel_access import ACCOUNTING_TEAM, is_accounting_or_admin
@@ -108,12 +108,43 @@ def _stale(tick: InstallerPayEntry, related: list, ln: Mapping[str, Any],
         at, who, what = max(events, key=lambda x: x[0])
         return {"id": tick.id, "by": names.get(who, ""), "at": _at(at), "what": what}
     saved = tick.snapshot if isinstance(tick.snapshot, dict) else None
-    if saved is not None and snapshot_of(saved) != snapshot_of(ln):
+    if saved and "item_name" in saved and snapshot_of(saved) != snapshot_of(ln):
         return {"id": tick.id, "by": "", "at": "", "what": _ORDER_CHANGED}
     return None
 
 
-def attach_ticks(db: Any, month: str, people: Optional[list], settings: Optional[Mapping[str, Any]]) -> None:
+def lines_of_entry(people: Optional[list], entry: Any,
+                   settings: Optional[Mapping[str, Any]]) -> list[tuple[Mapping[str, Any], Mapping[str, Any]]]:
+    """줄 입력 하나가 걸리는 품목 줄 → ``[(사람, 줄)]``."""
+    idx = _Index([entry], Roster(aliases=aliases_from_settings(settings or {})).canon)
+    return [(p, ln) for p in people or [] for d in p.get("days") or [] for ln in d.get("lines") or []
+            if _related(idx, d, p.get("worker_key"), ln)]
+
+
+def _user_ids(entries: Iterable[InstallerPayEntry]) -> set[int]:
+    ids = {int(e.created_by_user_id) for e in entries}
+    ids |= {int(e.voided_by_user_id) for e in entries if e.voided_by_user_id is not None}
+    return ids | {second[0] for e in entries if e.kind == KIND_TICK and (second := second_of(e))}
+
+
+class _Viewer:
+    """체크를 화면에 보일 꼴로 바꾼다. ``viewer_id`` 는 지금 보는 사람."""
+
+    def __init__(self, names: Mapping[int, str], colors: Mapping[int, int], viewer_id: Optional[int]) -> None:
+        self.names, self.colors, self.viewer_id = names, colors, viewer_id
+
+    def _mark(self, user_id: int, at: datetime) -> dict[str, Any]:
+        return {"by": self.names.get(user_id, ""), "at": _at(at), "color": self.colors.get(user_id, ADMIN_COLOR),
+                "mine": user_id == self.viewer_id}
+
+    def shown(self, tick: InstallerPayEntry) -> dict[str, Any]:
+        second = second_of(tick)
+        return {"id": tick.id, **self._mark(int(tick.created_by_user_id), tick.created_at),
+                "second": self._mark(*second) if second else None, "done": second is not None}
+
+
+def attach_ticks(db: Any, month: str, people: Optional[list], settings: Optional[Mapping[str, Any]],
+                 viewer_id: Optional[int] = None) -> None:
     """사람 사전들의 품목 줄마다 ``tick`` · ``tick_stale`` 을 붙인다(제자리 고침, 쓰기 없음)."""
     people = people or []
     first, last = month_bounds(month)
@@ -125,12 +156,12 @@ def attach_ticks(db: Any, month: str, people: Optional[list], settings: Optional
     names: dict[int, str] = {}
     colors: dict[int, int] = {}
     if has_tick:
-        ids = {int(e.created_by_user_id) for e in entries} | {int(e.voided_by_user_id) for e in entries
-                                                              if e.voided_by_user_id is not None}
+        ids = _user_ids(entries)
         users = db.query(User).filter(or_(User.id.in_(ids),
                                           and_(User.is_active.is_(True), User.team.isnot(None)))).all()
         names = {int(u.id): str(u.name or "") for u in users}
         colors = color_numbers([u for u in users if u.is_active])
+    viewer = _Viewer(names, colors, viewer_id)
     idx = _Index(entries, Roster(aliases=aliases_from_settings(settings or {})).canon)
     for p in people:
         wk = p.get("worker_key")
@@ -138,7 +169,5 @@ def attach_ticks(db: Any, month: str, people: Optional[list], settings: Optional
             for ln in d.get("lines") or []:
                 tick = idx.ticks.get((str(d.get("day")), wk, ln.get("order_id"), str(ln.get("item_ref"))))
                 stale = _stale(tick, _related(idx, d, wk, ln), ln, names) if tick is not None else None
-                ln["tick"] = None if tick is None or stale else {
-                    "id": tick.id, "by": names.get(int(tick.created_by_user_id), ""), "at": _at(tick.created_at),
-                    "color": colors.get(int(tick.created_by_user_id), ADMIN_COLOR)}
+                ln["tick"] = None if tick is None or stale else viewer.shown(tick)
                 ln["tick_stale"] = stale

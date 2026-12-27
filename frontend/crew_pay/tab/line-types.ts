@@ -93,13 +93,23 @@ export interface DayEdits {
   freight_region?: string | null;
 }
 
-/** 회계팀이 줄을 보고 남긴 체크. */
-export interface Tick {
-  id: number;
+/** 한 사람이 한 체크. */
+export interface TickMark {
   by?: string | null;
   at?: string | null;
   /** 체크한 사람의 색 번호. */
   color?: number | null;
+  /** 지금 보는 사람이 체크했다. */
+  mine?: boolean;
+}
+
+/** 회계팀이 줄을 보고 남긴 체크. 처음 체크한 사람의 것이다. */
+export interface Tick extends TickMark {
+  id: number;
+  /** 두 번째로 체크한 사람. */
+  second?: TickMark | null;
+  /** 두 사람이 모두 체크해 줄이 잠겼다. */
+  done?: boolean;
 }
 
 /** 체크한 뒤 줄이 고쳐져 저절로 풀린 체크. 고친 사람과 시각, 고친 것이 적혀 있다. */

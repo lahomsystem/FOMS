@@ -254,15 +254,10 @@
 .foms-settle .s-ipt-b6 { background: #fbefb5; border-color: #ecd56b; color: #854d0e; }
 .foms-settle .s-ipt-b7 { background: #dcdefa; border-color: #aeb2f0; color: #3730a3; }
 .foms-settle .s-ipt-b8 { background: #f3d6f9; border-color: #e0a6ec; color: #86198f; }
-.foms-settle .s-ipt-row.s-ipt-c0:not(.is-warn):not(.s-ipq-hl) td { background: #fdf0f6; }
-.foms-settle .s-ipt-row.s-ipt-c1:not(.is-warn):not(.s-ipq-hl) td { background: #eef7fe; }
-.foms-settle .s-ipt-row.s-ipt-c2:not(.is-warn):not(.s-ipq-hl) td { background: #effaf1; }
-.foms-settle .s-ipt-row.s-ipt-c3:not(.is-warn):not(.s-ipq-hl) td { background: #f5f0fe; }
-.foms-settle .s-ipt-row.s-ipt-c4:not(.is-warn):not(.s-ipq-hl) td { background: #fff3ea; }
-.foms-settle .s-ipt-row.s-ipt-c5:not(.is-warn):not(.s-ipq-hl) td { background: #ecfaf6; }
-.foms-settle .s-ipt-row.s-ipt-c6:not(.is-warn):not(.s-ipq-hl) td { background: #fefae8; }
-.foms-settle .s-ipt-row.s-ipt-c7:not(.is-warn):not(.s-ipq-hl) td { background: #f1f2fe; }
-.foms-settle .s-ipt-row.s-ipt-c8:not(.is-warn):not(.s-ipq-hl) td { background: #fbeffd; }
+/* 두 사람이 체크해 잠긴 줄 */
+.foms-settle .s-ipt-row.s-ipt-locked:not(.is-warn):not(.s-ipq-hl) td { background: #eefaf1; }
+.foms-settle .s-ipt-state { display: block; font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; color: #92400e; }
+.foms-settle .s-ipt-state.is-done { color: #166534; }
 
 /* ── 직접 넣는 줄 — 저장된 줄 · 고치는 줄 · 표 맨 아래 입력 줄 ───────── */
 .foms-settle .s-ip-chip--manual { background: #d6f0fb; color: #0b4f71; border-color: #8cc9e6; }

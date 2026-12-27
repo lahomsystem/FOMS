@@ -36,6 +36,7 @@ from foms.services.installer_pay.distance import origin_from_settings
 from foms.services.installer_pay.entry_guards import (canon_values, check_as_slot, check_extra_double, check_pick,
                                                       check_zero_units_amount)
 from foms.services.installer_pay.issues import reason_for_issue_kind
+from foms.services.installer_pay.line_locks import locked_message
 from foms.services.installer_pay.line_types import REASON_NO_WORKER, REASON_ZERO_UNITS
 from foms.services.installer_pay.names import norm_name
 from foms.services.installer_pay.settings import MONEY_MAX, load_settings_locked
@@ -43,15 +44,7 @@ from foms.services.installer_pay.settings import MONEY_MAX, load_settings_locked
 from foms.services.installer_pay.statements import is_month_closed
 from models import InstallerPayDistance, InstallerPayEntry, Order
 
-__all__ = [
-    "EntryError",
-    "KINDS",
-    "create_entry",
-    "entry_dict",
-    "is_month_closed",
-    "set_manual_distance",
-    "void_entry",
-]
+__all__ = ["EntryError", "KINDS", "create_entry", "entry_dict", "is_month_closed", "set_manual_distance", "void_entry"]
 
 KINDS = ("EXTRA", "OVERRIDE", "DISMISS", "AS_VISIT", "WORKER", "CATEGORY", "ADVANCE")
 WORKERS_MAX = 6
@@ -333,6 +326,11 @@ def _lock_then_check_month(db, work_date: date, kind: str = "") -> dict[str, Any
     return settings
 
 
+def _refuse_locked(db, change: Any, settings: Any) -> None:
+    if message := locked_message(db, change, settings):
+        raise EntryError(message, 409)
+
+
 def _check_order_exists(db, order_id: Optional[int]) -> None:
     if order_id is not None and db.get(Order, order_id) is None:
         raise EntryError("그 주문을 찾을 수 없습니다.", 404)
@@ -376,10 +374,12 @@ def create_entry(db, payload: Any, *, actor_user_id: int,
     zero = check_pick(values, settings, canon) or check_zero_units_amount(db, values)
     if zero:
         raise EntryError(zero)
+    _refuse_locked(db, values, settings)
     now = now_utc_naive()
     old = None
     if payload.get("replaces") not in (None, ""):
         old = _replaced_row(db, payload.get("replaces"), values)
+        _refuse_locked(db, old, settings)
         old.voided_by_user_id, old.voided_at = int(actor_user_id), now
         db.flush()  # 앞 행이 먼저 비어야 같은 자리의 새 행이 유일 색인에 걸리지 않는다
     clash = check_as_slot(db, values, canon) or check_extra_double(db, values, actor_user_id=actor_user_id, now=now)
@@ -397,7 +397,7 @@ def create_entry(db, payload: Any, *, actor_user_id: int,
 def void_entry(db, entry_id: int, *, reason: Any, actor_user_id: int) -> InstallerPayEntry:
     """줄 입력을 무효로 돌린다(까닭 필수). 이미 무효면 409, 마감된 달이면 409. 커밋은 부르는 쪽."""
     _text(reason, "무효로 돌리는 까닭", max_len=REASON_MAX, required=True)  # 까닭은 감사 기록(부르는 쪽)에 남는다
-    load_settings_locked(db)
+    _version, settings = load_settings_locked(db)
     entry = db.query(InstallerPayEntry).filter(InstallerPayEntry.id == int(entry_id)).with_for_update().first()
     if entry is None:
         raise EntryError("그 입력을 찾을 수 없습니다.", 404)
@@ -406,6 +406,7 @@ def void_entry(db, entry_id: int, *, reason: Any, actor_user_id: int) -> Install
         raise EntryError("이미 무효로 돌린 입력입니다.", 409)
     if entry.kind == "ADVANCE" and (block := advance_block(db, entry.work_date)):
         raise EntryError(*block)
+    _refuse_locked(db, entry, settings)
     entry.voided_by_user_id, entry.voided_at = int(actor_user_id), now_utc_naive()
     db.flush()
     return entry

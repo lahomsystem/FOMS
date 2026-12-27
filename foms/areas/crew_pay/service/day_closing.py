@@ -68,7 +68,7 @@ def _blocked(day: str, today: date, people: int, left: int, checks: int) -> list
         return ["이 날은 시공 내역이 없습니다."]
     out = []
     if left:
-        out.append(f"체크하지 않은 줄이 {left}줄 남아 있습니다.")
+        out.append(f"두 분이 모두 체크하지 않은 줄이 {left}줄 남아 있습니다.")
     if checks:
         out.append(f"확인 필요가 {checks}건 남아 있습니다.")
     return out
@@ -78,7 +78,7 @@ def day_status(data: Mapping[str, Any], day: str, saved: Optional[Mapping[str, A
     """그날 체크가 얼마나 됐는지 · 마감했는지 · 마감할 수 있는지. ``data`` 는 체크까지 붙인 달 화면 자료다."""
     rows = _people_of_day(data.get("people"), day)
     lines = [ln for _p, d in rows.values() for ln in d.get("lines") or []]
-    ticked = sum(1 for ln in lines if ln.get("tick"))
+    ticked = sum(1 for ln in lines if (ln.get("tick") or {}).get("done"))
     checks = sum(1 for c in data.get("checks") or [] if c.get("day") == day)
     blocked = _blocked(day, today, len(rows), len(lines) - ticked, checks)
     out = {"day": day, "closed": saved is not None, "at": "", "by": "", "people": len(rows), "lines": len(lines),
