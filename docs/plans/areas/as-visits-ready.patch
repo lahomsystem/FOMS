@@ -1,0 +1,58 @@
+diff --git a/tools/qa/same_script/ready.mjs b/tools/qa/same_script/ready.mjs
+index bac4ca2cc..f696bdfd3 100644
+--- a/tools/qa/same_script/ready.mjs
++++ b/tools/qa/same_script/ready.mjs
+@@ -43,8 +43,32 @@ function isOnlyCalled(program, fn) {
+   return others === 1;
+ }
+ 
++/** `document.readyState` 를 'complete' 와 견주어도 [기다려야 할 때, 다 읽었을 때] 로 나눈다. */
++function startBranches({ test, consequent, alternate }) {
++  if (test.right?.value !== 'complete') return branchesOf({ test, consequent, alternate });
++  const [loaded, loading] = branchesOf({ test: { ...test, right: { value: 'loading' } }, consequent, alternate });
++  return [loading, loaded];
++}
++
++/** 이름 붙은 시작 함수를 문서를 읽는 중이면 다 읽은 뒤에, 아니면 그 자리에서 꼭 한 번 부르는 문장이면 그 함수를 준다. */
++function namedStart(program, statement, visible) {
++  if (statement?.type !== 'IfStatement') return null;
++  const [loading, loaded] = startBranches(statement);
++  const call = onlyCall(loaded);
++  const heard = heardWhenReady(onlyCall(loading));
++  if (call?.callee.type !== 'Identifier' || call.arguments.length || heard?.type !== 'Identifier' || heard.name !== call.callee.name) return null;
++  const fn = visible.find((node) => node.type === 'FunctionDeclaration' && node.id?.name === heard.name);
++  let uses = 0;
++  walk(program, (node) => {
++    if (node.type === 'Identifier' && node.name === heard.name) uses += 1;
++  });
++  return fn && !fn.params.length && uses === 3 ? fn : null;
++}
++
+ /** 문서를 다 읽은 뒤에 도는 문장이면 그 함수를 준다. `visible` 은 그 자리에서 보이는 문장들이다. */
+ export function readyFunction(program, statement, visible) {
++  const named = namedStart(program, statement, visible);
++  if (named) return named;
+   const call = callIn(statement);
+   const heard = heardWhenReady(call);
+   if (isFunction(heard)) return heard;
+diff --git a/tools/qa/same_script/wrappers.mjs b/tools/qa/same_script/wrappers.mjs
+index 079cd5f46..ef7c54515 100644
+--- a/tools/qa/same_script/wrappers.mjs
++++ b/tools/qa/same_script/wrappers.mjs
+@@ -59,6 +59,7 @@ export function findWrappers(program) {
+     const call = ready ? { fn: ready, given: [], isReady: true } : calledHere(statement);
+     if (!call || mayRunAgain(call.fn) || ((around || ready) && call.fn.async)) return;
+     const wrapper = {
++      at: statement,
+       given: call.given,
+       isReady: call.isReady || Boolean(around?.isReady),
+       stopsAt: around || ready ? firstReturn(call.fn) : Infinity,
+@@ -72,6 +73,8 @@ export function findWrappers(program) {
+ 
+ /** 문장이 부르거나 넘기는 껍데기. 없으면 null. */
+ export function wrapperAt(statement, wrappers) {
++  const started = statement.type === 'IfStatement' && [...wrappers].find(([, one]) => one.at === statement);
++  if (started) return { fn: started[0], wrapper: started[1] };
+   const call = statement.type === 'ExpressionStatement' && statement.expression.type === 'CallExpression' ? statement.expression : null;
+   const fn = [calledAtOnce(statement), ...(call?.arguments ?? [])].find((one) => wrappers.has(one));
+   return fn ? { fn, wrapper: wrappers.get(fn) } : null;
