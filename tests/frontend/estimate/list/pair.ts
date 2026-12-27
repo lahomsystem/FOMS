@@ -64,7 +64,7 @@ interface Shape {
 /** 숨기기와 줄 바꿈 막기는 옛 화면이 `style`, 새 화면이 클래스로 적는다. 카드의 모양은 새 화면에서 CSS 가 준다. */
 function attributesOf({ attributes }: Shape, inCard: boolean): string[] {
   return attributes.flatMap((written) => {
-    const text = written.replace(/ (wd-cat-src|invisible|text-nowrap)(?= |$)/g, '').replace(/^data-option-id=.*/, 'data-option-id=')
+    const text = written.replace(/ (wd-cat-src|invisible|text-nowrap|quote-redrawn)(?= |$)/g, '').replace(/^data-option-id=.*/, 'data-option-id=')
       .replace(/^style=display: ?none;?$/, 'style=숨김').replace(/^style=(visibility: ?hidden|white-space: ?nowrap);?$/, 'style=');
     return text === 'style=' || text.startsWith('data-wd-cat-') || (inCard && text.startsWith('style=')) ? [] : [text];
   });

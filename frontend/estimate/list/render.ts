@@ -16,6 +16,7 @@ export function refreshEstimateCard(id: Id): void {
   const body = Array.from(cards).find((card) => card.dataset.estimateId === String(id))?.querySelector('.card-body');
   if (!estimate || !body) return;
   setHtml(body, cardBodyHtml(estimate));
+  body.classList.add('quote-redrawn');
   calculateTotalEstimates();
 }
 

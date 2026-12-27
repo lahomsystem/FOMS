@@ -42,7 +42,7 @@ function look(page: Page): string[] {
   // 옛 화면의 '더 보기 · 접기' 자리는 늘 숨어 있어 누를 수 없다. 새 화면에는 없다.
   page.document.querySelectorAll('#savedEstimatesCollapseBar, #savedEstimatesMoreWrap').forEach((node) => node.remove());
   const text = JSON.stringify(shape(page.document.body), null, 1)
-    .replace(/data-option-id=[^"]+/g, 'data-option-id=').replace(/est_\d+_\w+/g, 'est_새것').replace(/ (invisible|text-nowrap)/g, '')
+    .replace(/data-option-id=[^"]+/g, 'data-option-id=').replace(/est_\d+_\w+/g, 'est_새것').replace(/ (invisible|text-nowrap|quote-redrawn)/g, '')
     .replace(/"style=[^"]*?display: ?none[^"]*"/g, '"숨김"').replace(/"data-started=true"/g, '"style="');
   return [...text.split('\n').filter((line) => !/^ *("style=.*|"attributes": \[|"attributes": \[\],?|\],?|"data-(categories|notes-categories)=.*)$/.test(line)).map((line) => line.replace(/,$/, '')), ...page.said];
 }

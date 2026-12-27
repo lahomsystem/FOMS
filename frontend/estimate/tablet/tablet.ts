@@ -36,7 +36,8 @@ function listenToButtons(shell: HTMLElement): void {
   on('[data-save]', () => {
     if (byId('saveEstimateBtn').style.display !== 'none') byId('saveEstimateBtn').click();
   });
-  on('[data-reset]', () => byId('resetEstimateBtn').click());
+  // 저장된 견적을 연 적이 없으면 원래 화면에 '새 견적' 단추가 없다.
+  on('[data-reset]', () => document.getElementById('resetEstimateBtn')?.click());
 }
 
 /** 저장된 견적 서랍. */

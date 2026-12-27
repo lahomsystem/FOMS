@@ -73,13 +73,17 @@ it('단가를 보이지 않기로 한 브라우저에서는 단가 줄이 없다
 it('카드 한 장만 다시 그린다', async () => {
   const pair = await openPair();
   await pair.open(STORED);
-  const { refreshEstimateCard } = await import('../../../../frontend/estimate/list/render');
+  const { refreshEstimateCard, renderEstimatesList } = await import('../../../../frontend/estimate/list/render');
   const others = document.querySelector('[data-estimate-id="12"]');
   for (const list of [pair.old.names.WdCalculatorEstimatesState.getEstimates(), pair.state.getEstimates()]) Object.assign(list[0], { basePrice: 7, totalPrice: 7, notes: '새 비고' });
   await pair.both((page) => (page === pair.old ? pair.old.names.WdCalculatorRenderEstimatesList : { refreshEstimateCard }).refreshEstimateCard('11'));
   await pair.both((page) => (page === pair.old ? pair.old.names.WdCalculatorRenderEstimatesList : { refreshEstimateCard }).refreshEstimateCard('없는 번호'));
   expect(document.querySelector('[data-estimate-id="11"] .estimate-total-price')!.textContent).toBe('7원');
   expect(document.querySelector('[data-estimate-id="12"]')).toBe(others);
+  const marked = () => Array.from(document.querySelectorAll('.quote-redrawn'), (body) => body.closest<HTMLElement>('.card')!.dataset.estimateId);
+  expect(marked()).toEqual(['11']);
+  await pair.both((page) => (page === pair.old ? pair.old.names.WdCalculatorRenderEstimatesList.renderEstimatesList() : renderEstimatesList()));
+  expect(marked()).toEqual([]);
 });
 
 it.each([[0], [2]])('입력 칸을 비운다. 담긴 견적 %i개', async (count) => {

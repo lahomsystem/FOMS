@@ -451,15 +451,15 @@
     "static/js/wdcalculator/estimate-lifecycle.js:initWdCalculatorSidebarEstimates → frontend/estimate/saved/sidebar.ts:startSidebar": {"old": "9de1d34ce33ba33e", "new": "138750f9b0662ae0", "verdict": "다름"},
     "static/js/wdcalculator/estimate-lifecycle.js:onRenderComplete → frontend/estimate/list/render.ts:없앰_onRenderComplete": {"old": "50b79bd1e31c5027", "new": "", "verdict": "없어짐"},
     "static/js/wdcalculator/estimate-lifecycle.js:readCustomerName → frontend/estimate/list/reset-form.ts:없앰_readCustomerName": {"old": "327b46f475a35219", "new": "", "verdict": "없어짐"},
-    "static/js/wdcalculator/estimate-lifecycle.js:refreshEstimateCard → frontend/estimate/list/render.ts:refreshEstimateCard": {"old": "cb48cc93fe2722fc", "new": "652a67f53a211d47", "verdict": "다름"},
+    "static/js/wdcalculator/estimate-lifecycle.js:refreshEstimateCard → frontend/estimate/list/render.ts:refreshEstimateCard": {"old": "cb48cc93fe2722fc", "new": "2975899b050b57b0", "verdict": "다름"},
     "static/js/wdcalculator/estimate-lifecycle.js:restoreCustomerName → frontend/estimate/list/reset-form.ts:없앰_restoreCustomerName": {"old": "4fcc3631a7bc1650", "new": "", "verdict": "없어짐"},
     "static/js/wdcalculator/estimate-lifecycle.js:watchProductsOnce → frontend/estimate/list/render.ts:watchProductsOnce": {"old": "3ba461f5f57192d5", "new": "1ffc204ec250d93f", "verdict": "다름"}
    },
    "reads": {
     "frontend/estimate/form/notes.ts": "7cad54244437f6cf",
     "frontend/estimate/list/card.ts": "0596483d8f6ce47c",
-    "frontend/estimate/list/load-to-form.ts": "a33fcf37caefd09f",
-    "frontend/estimate/list/render.ts": "fcb975a116dae4f6",
+    "frontend/estimate/list/load-to-form.ts": "d65e76ebd965d20e",
+    "frontend/estimate/list/render.ts": "cfb55162c0030587",
     "frontend/estimate/list/reset-form.ts": "6b77017000e5ed0e",
     "frontend/estimate/saved/open.ts": "0f5be53cdfec10c9",
     "frontend/estimate/saved/sidebar.ts": "ac4eed7507f4c4ef",
@@ -918,7 +918,7 @@
     "frontend/estimate/tablet/parts.ts": "a82546bdc738eb26",
     "frontend/estimate/tablet/picker.ts": "7c0218da58c77465",
     "frontend/estimate/tablet/product-sheet.ts": "fd65ca6a4c975e17",
-    "frontend/estimate/tablet/tablet.ts": "a3f27687f5126bf3",
+    "frontend/estimate/tablet/tablet.ts": "82edb6ce4e57e030",
     "static/js/wdcalculator/mobile-enhance.js": "20128ab98df9b70e",
     "static/js/wdcalculator/tablet-skin.js": "1106404ac0870bae"
    },

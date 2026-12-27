@@ -46,12 +46,15 @@ function load(id: unknown): void {
   if (editingId && find(editingId) && !confirm(LEAVE_EDITING)) return;
   const wanted = normalizeId(id);
   if (!wanted) {
+    console.error('Invalid estimate ID');
     alert('잘못된 견적 ID입니다.');
     return;
   }
   const estimate = find(wanted);
   if (!estimate) {
-    console.error('견적을 찾을 수 없습니다:', wanted);
+    console.error('견적을 찾을 수 없습니다.');
+    console.error('Requested ID:', wanted);
+    console.error('Available IDs:', getEstimates().map((one) => one.id));
     alert(`견적을 찾을 수 없습니다. (ID: ${wanted})`);
     return;
   }

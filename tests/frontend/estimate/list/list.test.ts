@@ -156,12 +156,15 @@ describe('견적 고치기', () => {
   it('없는 번호나 빈 번호를 열면 알린다', async () => {
     const pair = await openPair();
     const { loadEstimateToInputForm } = await import('../../../../frontend/estimate/list/load-to-form');
+    const logged = vi.spyOn(console, 'error').mockReturnValue();
     for (const id of ['없음', '', null]) {
       pair.old.names.WdCalculatorLoadEstimateToInputForm.loadEstimateToInputForm(id);
       loadEstimateToInputForm(id);
       pair.same();
     }
     expect(pair.fresh.said).toEqual(['알림: 견적을 찾을 수 없습니다. (ID: 없음)', '알림: 잘못된 견적 ID입니다.', '알림: 잘못된 견적 ID입니다.']);
+    const lines = [['견적을 찾을 수 없습니다.'], ['Requested ID:', '없음'], ['Available IDs:', []]];
+    expect(logged.mock.calls).toEqual([...lines, ...lines, ...Array.from({ length: 4 }, () => ['Invalid estimate ID'])]);
   });
 
   it('입력 칸으로 화면을 옮긴다. 휴대폰 화면에서는 옮기지 않는다', async () => {

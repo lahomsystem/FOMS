@@ -156,6 +156,7 @@ it('할인과 배송비를 적고, 견적을 담고 고치고 저장한다', asy
 it('저장된 견적 서랍을 열어 불러오고, 새 견적으로 되돌린다', async () => {
   const pair = await openTablet();
   const { tap } = hand(pair);
+  await tap('[data-reset]');
   await tap('.wdc2-topbar__search');
   await tap('.wdc2-topbar__search');
   await tap('.wdc2-topbar__search');
