@@ -127,6 +127,20 @@ config state rules els 고침(파이썬 치환), 남은 것 text-runs saved-shap
 ## w8b: 새 종이(v2) — 그리는 화면
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{chrome,hero,left,right,notes,paper,shell}.ts`(옛 `static/js/drawing/v2-*.js`). 앞일은 w8a(셈과 배치, `v2/types.ts`)다. 만든 요소는 옛것과 태그 · 속성 · 글 · 차례까지 같은지 견준다. `shell.ts` 의 바로 도는 줄은 `init…()` 으로 내놓는다.
 
+## 일꾼 메모 w9a
+
+시작: 글 읽음
+types/raw-types/konva.d 는 w5a 것 복사(돌려주지 않음). 계획: 흰 바탕에 줄여 그리기 도우미 part/pixels.ts 새로(네 곳이 같이 씀, textsize 도 쓰라고 보고), window.FomsPart* → import, data-head-url 은 문서에서 읽음, 붙여 둔 값(_dwsInk·_dwsPb·_fw)은 WeakMap/객체로
+ai pair pixels 고침
+badge-spot memory 고침
+badges status 고침(파이썬 치환 w9a/edit*.py 은 다시 돌리지 말 것)
+badge-text.ts 로 글 부분을 떼어 냄(300줄 기준). 다음: 견주기 시험 kinds-*.test.ts
+part-kit.ts · part-words · part-spot 시험 통과. 남음 part-ai · part-memory · part-badges 시험, 틀린 사본, by_hand
+part-badges.test.ts · part-outside.ts 씀
+시험 51 통과, clean_area 걸림 0. 지금: 틀린 사본 /tmp/r19-w9a-wrong.json
+by_hand=/tmp/r19-w9a-by_hand.json, 표=/tmp/r19-w9a-table.json 만듦
+끝: 보고만 남음
+
 ## w9a: 그림 종류 — AI · 딱지 · 기억
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/part/{ai,badges,badge-spot,memory,pair,status}.ts`(옛 `static/js/drawing/part-*.js`). 몸통(`core/*`)은 부르지 않는다.
 - `core/types.ts` 는 w5a 가 쓰는 중이다(`/tmp/r19-w5a/frontend/drawing_wizard/core/types.ts` 를 읽어 쓴다. 고치지 않고, 필요한 칸은 보고에 적는다). 네 사본에 복사해 두고 쓰되 돌려줄 파일은 아니다.

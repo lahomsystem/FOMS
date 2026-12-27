@@ -1,106 +1,92 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
-/** 도면 마법사 그림 조각 — part-badges. */
+/**
+ * 그림마다 붙는 종류 딱지를 그린다. 딱지 층은 줌이 걸린 스테이지 안에 있어 도면 좌표를 그대로 쓴다.
+ */
+import type { AnnoNode, Box, ImageObject, Sheet, SheetObject, Size } from '../core/types';
+import { badgeScale, hasInk, inkGrid, place, type BadgeItem, type BadgeSpot, type Ink, type SeenPicture } from './badge-spot';
+import { badgeInfo, type BadgeInfo, type BadgeKind } from './badge-text';
+import type { Picture } from './pixels';
+import { init as initStatus, nextUnsorted, paint, progress as setProgress, scrollShift, waiting, type ProgressOptions } from './status';
 
-const UNSURE = '미분류';
+export interface BadgeOptions {
+  /** 줌 배율이 걸린 스테이지. */
+  host: HTMLElement;
+  /** 캔버스를 스크롤하는 칸. */
+  scroller?: HTMLElement | null;
+  /** 이 요소 바로 앞에 칩을 둔다. */
+  anchor?: HTMLElement | null;
+  getSheet(): Sheet | null;
+  nodeFor(id: string): AnnoNode | null;
+  threshold?(): number;
+  canSave?(): boolean;
+  select?(id: string): void;
+  selectedId?(): string | null;
+  zoom?(): number;
+  /** 하나만 골랐을 때 그 그림. */
+  soloId?(): string | null;
+  /** 딱지가 덮지 않을 양식 칸. */
+  zones?(): Box[];
+}
+
+/** 화면에 붙인 딱지 하나. */
+interface Badge {
+  el: HTMLElement;
+  pre: HTMLElement;
+  label: HTMLElement;
+  text: string;
+  kind: BadgeKind;
+  /** 긴 글의 폭. 0 이면 아직 재지 않았다. */
+  fullW: number;
+  shortW: number;
+  h: number;
+  spot: BadgeSpot | null;
+  /** 이 그림 하나만 골랐다. */
+  picked: boolean;
+}
+
+/** 딱지를 붙이는 판. */
+interface Board { opt: BadgeOptions; layer: HTMLElement; size: Size | null }
+
+/** 그림을 읽어 나가는 형편. 처음 보는 그림은 `left` 장까지만 재고, 남으면 `more` 가 참이다. */
+interface Reading { left: number; more: boolean }
+
 const OFF_KEY = 'foms.drawingWizard.partBadgesOff';
 const EVENTS = ['x', 'y', 'width', 'height', 'rotation', 'scaleX', 'scaleY', 'image']
   .map(function (a) { return a + 'Change.dwspb'; }).join(' ');
 
-let opt = null; // init 옵션
-let layer = null; // 딱지 층(스테이지 안)
-const badges = {}; // 그림 id → 딱지 요소(_pre · _label · 잰 폭 _fw/_sw/_bh · 놓은 자리 _r)
-let hover = null; // 마우스가 올라간 그림 id
+let board: Board | null = null; // 화면에 이어 붙이기 전에는 없다
+const badges: Record<string, Badge> = {}; // 그림 id → 딱지
+const watched = new WeakSet<AnnoNode>(); // 움직임을 이미 듣고 있는 노드
+let hover: string | null = null; // 마우스가 올라간 그림 id
 let off = false; // 앱바 단추로 딱지를 모두 숨겼나
-let size = null; // 스테이지 크기(한 번만 잰다)
 const queued = { all: false, raf: false };
 
-function pct(conf) { return (typeof conf === 'number' && isFinite(conf)) ? Math.round(conf * 100) + '%' : ''; }
+function threshold(opt: BadgeOptions): number { return opt.threshold ? opt.threshold() : 0.5; }
 
-function pairChanged(part, th) {
-  const P = window.FomsPartPair;
-  return !!(P && P.pairChanged && P.pairChanged(part, th));
-}
+/** 딱지를 보이는 화면이면 그 판. 저장할 수 없는 사람에게는 보이지 않는다. */
+function activeBoard(): Board | null { return board && (!board.opt.canSave || board.opt.canSave()) ? board : null; }
 
-/** 딱지 글과 모양. kind = ai(점선) | user(초록) | unsure(주황) | wait(알아보는 중 — 딱지 없음).
-    text = pre + label — 좁은 자리에서는 앞 글(pre: 'AI 72% · ' 등)을 빼고 종류 이름(label)만 보인다. */
-export function badgeInfo(part, th, waiting) {
-  const unsure = { kind: 'unsure', text: '? ' + UNSURE, pre: '', label: '? ' + UNSURE };
-  if (!part || !part.label) { return waiting ? { kind: 'wait', text: '', pre: '', label: '' } : unsure; }
-  if (part.label === UNSURE) { return unsure; }
-  let out = { kind: 'ai', pre: '' };
-  if (part.src === 'user') { out = { kind: 'user', pre: '✓ ' }; }
-  else if (pairChanged(part, th)) { out = { kind: 'ai', pre: 'AI 짝 규칙 · ', pair: true }; }
-  else { out.pre = 'AI ' + (pct(part.conf) ? pct(part.conf) + ' · ' : '· '); }
-  out.label = part.label;
-  out.text = out.pre + part.label;
-  return out;
-}
+function objects(opt: BadgeOptions): SheetObject[] { const s = opt.getSheet(); return ((s && s.objects) || []).filter(Boolean); }
 
-/** 미니 막대 종류 칸 옆 짧은 글(note)·풍선 말(title)·[맞음] 단추 보임(ok). */
-export function partHint(part, th) {
-  if (!part || !part.label) {
-    return { kind: 'none', note: '', ok: false, title: '그림 종류 — 숫자키 1~9로 고르고 0은 미분류' };
-  }
-  const p = pct(part.conf);
-  if (part.label === UNSURE) {
-    const why = (part.src === 'ai' && p) ? 'AI가 잘 모르는 그림(확신 ' + p + ')' : '미분류';
-    return { kind: 'unsure', note: '골라 주세요', ok: false, title: why + ' — 숫자키 1~9로 골라 주세요' };
-  }
-  if (part.src === 'user') {
-    return { kind: 'user', note: '확인', ok: false, title: '사람이 확인한 종류 — 다음 AI 학습에 씁니다 · 바꾸려면 숫자키 1~9' };
-  }
-  const memo = '사람이 고른 비슷한 그림을 따랐어요 — 틀리면 숫자키 1~9, 맞으면 Enter';   // 그림 종류 기억(head '.m')
-  if (/\.m$/.test(String(part.head || ''))) { return { kind: 'ai', note: 'AI 기억', ok: true, title: memo }; }
-  const pair = pairChanged(part, th);
-  let title = 'AI 짐작' + (pair && part.ai ? ' ' + part.ai : '') + (p ? '(확신 ' + p + ')' : '') +
-    ' — 틀리면 숫자키 1~9, 맞으면 Enter';
-  if (pair) { title += ' · 주방 짝 규칙: 빗금 많은 쪽 = 내부'; }
-  return { kind: 'ai', note: pair ? 'AI 짝 규칙' : ('AI ' + p).trim(), ok: true, title: title };
-}
+function images(opt: BadgeOptions): ImageObject[] { return objects(opt).filter(function (x) { return x.type === 'image'; }); }
 
-/** 받침에 맞춘 '로/으로' (ㄹ 받침은 '로'). */
-export function withRo(word) {
-  const s = String(word || ''), c = s.charCodeAt(s.length - 1) - 0xAC00;
-  if (!(c >= 0 && c <= 11171)) { return s + '(으)로'; }
-  const fin = c % 28;
-  return s + (fin === 0 || fin === 8 ? '로' : '으로');
-}
+function zoomOf(opt: BadgeOptions): number { return (opt.zoom && opt.zoom()) || 1; }
 
-/** 여러 장 숫자키 — 고른 객체 중 그림만, 이미 사람이 같은 이름으로 정한 그림은 빼고 바꾼다. */
-export function multiLabelPlan(objs, label) {
-  const imgs = (objs || []).filter(function (x) { return x && x.type === 'image'; });
-  const change = imgs.filter(function (x) {
-    return !(x.part && x.part.src === 'user' && x.part.label === label);
-  }).map(function (x) { return x.id; });
-  return { count: imgs.length, change: change,
-    text: imgs.length ? '고른 그림 ' + imgs.length + '장을 ' + withRo(label) + ' 정했어요' : '' };
-}
+function soloOf(opt: BadgeOptions): string | null { return opt.soloId ? opt.soloId() : null; }
 
-/* ---- 화면 ---------------------------------------------------------------- */
-function threshold() { return (opt && opt.threshold) ? opt.threshold() : 0.5; }
-
-function active() { return !!(opt && layer && (!opt.canSave || opt.canSave())); }
-
-function waiting() { const St = window.FomsPartStatus; return !!(St && St.waiting()); }
-
-function objects() { const s = opt.getSheet(); return ((s && s.objects) || []).filter(Boolean); }
-
-function images() { return objects().filter(function (x) { return x.type === 'image'; }); }
-
-function rectOf(node) {
+function rectOf(node: AnnoNode): Konva.ClientRect | null {
   try { return node.getClientRect({ skipShadow: true, skipStroke: true }); } catch (e) { return null; }
 }
 
-function box(r) { return { x: r.x, y: r.y, w: r.width, h: r.height }; }
+function box(r: Konva.ClientRect): Box { return { x: r.x, y: r.y, w: r.width, h: r.height }; }
 
-function hit(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+function hit(a: Box, b: Box): boolean { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
 
 /** 다음 그림 틀에 한 번만 다시 그린다(all = 글까지, 아니면 자리만). */
-function schedule(all) {
+function schedule(all: boolean): void {
   if (all) { queued.all = true; }
   if (queued.raf) { return; }
   queued.raf = true;
-  const raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+  const raf = window.requestAnimationFrame || function (f: () => void) { return setTimeout(f, 16); };
   raf(function () {
     const full = queued.all;
     queued.raf = false;
@@ -109,170 +95,201 @@ function schedule(all) {
   });
 }
 
-/** 딱지 자리 고르기 — 그림(잉크)·양식 칸·글자 객체·먼저 놓은 딱지를 덜 가리는 곳(part-badge-spot.js). 없으면 그림 안 왼쪽 위. */
-function placeAll() {
-  if (!active() || off) { return; }
-  const S = window.FomsPartBadgeSpot, z = (opt.zoom && opt.zoom()) || 1, pics = [], items = [], byId = {};
-  const k = (S && S.badgeScale ? S.badgeScale(z) : 1) / z;   // 딱지 화면 px → 스테이지 좌표(100% 아래에서는 딱지도 80% 까지 준다)
-  const blocks = ((opt.zones && opt.zones()) || []).slice();
-  const todo = Object.keys(badges).filter(function (id) { return !badges[id]._fw; });   // 글이 바뀐(아직 못 잰) 딱지만
-  todo.forEach(function (id) { badges[id].className = 'dws-pbadge dws-pbadge-' + badges[id]._kind; });   // 긴 글 모양으로
-  todo.forEach(function (id) {   // 읽기를 한데 모아 화면 다시 계산은 한 번
-    const el = badges[id];
-    el._fw = el.offsetWidth || 0;
-    el._sw = el._fw - (el._pre.offsetWidth || 0);
-    el._bh = el.offsetHeight || 0;
+/** 글이 바뀐 딱지만 폭과 높이를 잰다. 읽기를 한데 모아 브라우저가 화면을 한 번만 다시 계산하게 한다. */
+function measureNew(): void {
+  const todo = Object.values(badges).filter(function (b) { return !b.fullW; });
+  todo.forEach(function (b) { b.el.className = 'dws-pbadge dws-pbadge-' + b.kind; });   // 긴 글 모양으로
+  todo.forEach(function (b) {
+    b.fullW = b.el.offsetWidth || 0;
+    b.shortW = b.fullW - (b.pre.offsetWidth || 0);
+    b.h = b.el.offsetHeight || 0;
   });
-  let budget = 8, more = false;   // 처음 보는 그림의 잉크는 한 그림 틀에 8장까지만 잰다(큰 시트에서 화면이 굳지 않게)
-  objects().forEach(function (o) {
-    const node = opt.nodeFor(o.id), r = node ? rectOf(node) : null;
-    if (!r) { return; }
-    if (o.type === 'text') { blocks.push(box(r)); return; }
-    if (o.type !== 'image') { return; }
-    let src = (S && node.image && !(node.rotation && node.rotation() % 360)) ? node.image() : null, ink = null;
-    if (src && (src._dwsInk !== undefined || budget-- > 0)) { ink = S.inkGrid(src); } else if (src) { more = true; }
-    byId[o.id] = { id: o.id, r: box(r), ink: ink };
-    pics.push(byId[o.id]);
-    const el = badges[o.id], photo = !!(o.part && o.part.label === '사진');   // 사진 딱지는 제 사진 위에 앉아도 된다(치수 없음)
-    if (el && el._fw) { items.push({ id: o.id, fw: el._fw * k, sw: el._sw * k, bh: el._bh * k, g: 6 * k, photo: photo }); }
-  });
-  items.sort(function (a, b) {   // 읽는 순서(위 줄부터, 줄 안에서는 왼쪽부터)로 놓는다 — 먼저 놓은 딱지가 좋은 자리를 갖는다
-    const ra = byId[a.id].r, rb = byId[b.id].r;
-    return (Math.round(ra.y / 40) - Math.round(rb.y / 40)) || (ra.x - rb.x);
-  });
-  if (!size) { size = { w: layer.offsetWidth || 1478, h: layer.offsetHeight || 1040 }; }
-  const spots = S ? S.place(pics, items, blocks, size) : {}, solo = opt.soloId ? opt.soloId() : null;
-  items.forEach(function (it) {
-    const el = badges[it.id], r = byId[it.id].r;
-    const s = spots[it.id] || { x: Math.round(r.x + it.g), y: Math.round(r.y + it.g), w: it.fw, h: it.bh, short: false };
-    el.style.left = s.x + 'px';
-    el.style.top = s.y + 'px';
-    el._r = s;
-    el._sel = it.id === solo;
-  });
-  dim();
-  if (more) { schedule(false); }   // 못 잰 잉크는 다음 그림 틀에
 }
 
-/** 딱지 모양 줄 — 짧은 글 · 고른 그림 하나(숨김) · 마우스를 올린 그림·하나만 고른 그림(손가락·펜슬) 위에 걸친 딱지(흐림). */
-function dim() {
-  const focus = [hover, opt.soloId ? opt.soloId() : null].map(function (id) { return id && opt.nodeFor(id); })
-    .map(function (n) { return n && rectOf(n); }).filter(Boolean).map(box);
-  Object.keys(badges).forEach(function (id) {
-    const el = badges[id], r = el._r, over = !!r && focus.some(function (h) { return hit(r, h); });
-    const cls = 'dws-pbadge dws-pbadge-' + el._kind + (r && r.short ? ' dws-pbadge-short' : '') +
-      (el._sel ? ' dws-pbadge-sel' : '') + (over ? ' dws-pbadge-dim' : '');
-    if (el.className !== cls) { el.className = cls; }
+/** 그림의 잉크 지도. 돌린 그림과 이번에 다 못 잰 그림은 null 이다. */
+function inkOf(node: AnnoNode, reading: Reading): Ink | null {
+  // 이 스테이지의 그림 노드에는 불러온 그림이나 뒤집어 그린 canvas 만 들어간다
+  const src = 'image' in node && !(node.rotation() % 360) ? node.image() as Picture | undefined : null;
+  if (!src) { return null; }
+  if (hasInk(src)) { return inkGrid(src); }
+  if (reading.left <= 0) { reading.more = true; return null; }
+  reading.left -= 1;
+  return inkGrid(src);
+}
+
+/** 도면 좌표로 잰 딱지 크기. k 는 화면 1px 의 도면 길이다. */
+function itemOf(o: ImageObject, badge: Badge, k: number): BadgeItem {
+  return { id: o.id, fw: badge.fullW * k, sw: badge.shortW * k, bh: badge.h * k, g: 6 * k, photo: !!(o.part && o.part.label === '사진') };
+}
+
+/** 읽는 순서(위 줄부터, 줄 안에서는 왼쪽부터). 먼저 놓은 딱지가 좋은 자리를 갖는다. */
+function byReading(a: Box, b: Box): number { return (Math.round(a.y / 40) - Math.round(b.y / 40)) || (a.x - b.x); }
+
+/** 정한 자리에 딱지를 둔다. 자리를 찾지 못했으면 그림 안 왼쪽 위에 둔다. */
+function putBadge(badge: Badge, it: BadgeItem, r: Box, found: BadgeSpot | undefined): void {
+  const g = it.g || 0, s = found || { x: Math.round(r.x + g), y: Math.round(r.y + g), w: it.fw, h: it.bh, short: false };
+  badge.el.style.left = s.x + 'px';
+  badge.el.style.top = s.y + 'px';
+  badge.spot = s;
+}
+
+/** 딱지마다 자리를 다시 고른다. */
+function placeAll(): void {
+  const now = activeBoard();
+  if (!now || off) { return; }
+  const { opt, layer } = now, z = zoomOf(opt), k = badgeScale(z) / z;
+  const pics: SeenPicture[] = [], items: BadgeItem[] = [], byId: Record<string, SeenPicture> = {};
+  const blocks = ((opt.zones && opt.zones()) || []).slice(), reading: Reading = { left: 8, more: false };
+  measureNew();
+  objects(opt).forEach(function (o) {
+    const node = opt.nodeFor(o.id), r = node ? rectOf(node) : null;
+    if (!node || !r) { return; }
+    if (o.type === 'text') { blocks.push(box(r)); return; }
+    if (o.type !== 'image') { return; }
+    const pic = byId[o.id] = { id: o.id, r: box(r), ink: inkOf(node, reading) }, badge = badges[o.id];
+    pics.push(pic);
+    if (badge && badge.fullW) { items.push(itemOf(o, badge, k)); }
+  });
+  items.sort(function (a, b) { return byReading(byId[a.id]!.r, byId[b.id]!.r); });
+  const size = now.size = now.size || { w: layer.offsetWidth || 1478, h: layer.offsetHeight || 1040 };
+  const spots = place(pics, items, blocks, size), solo = soloOf(opt);
+  items.forEach(function (it) {
+    const badge = badges[it.id]!;
+    putBadge(badge, it, byId[it.id]!.r, spots[it.id]);
+    badge.picked = it.id === solo;
+  });
+  dim();
+  if (reading.more) { schedule(false); }   // 못 잰 잉크는 다음 그림 틀에
+}
+
+/** 딱지 모양을 다시 정한다. 마우스를 올린 그림이나 하나만 고른 그림에 걸친 딱지는 흐려지고, 고른 그림의 딱지는 숨는다. */
+function dim(): void {
+  if (!board) { return; }
+  const { opt } = board, focus: Box[] = [];
+  [hover, soloOf(opt)].forEach(function (id) {
+    const node = id && opt.nodeFor(id), r = node && rectOf(node);
+    if (r) { focus.push(box(r)); }
+  });
+  Object.values(badges).forEach(function (b) {
+    const r = b.spot, over = !!r && focus.some(function (h) { return hit(r, h); });
+    const cls = 'dws-pbadge dws-pbadge-' + b.kind + (r && r.short ? ' dws-pbadge-short' : '') +
+      (b.picked ? ' dws-pbadge-sel' : '') + (over ? ' dws-pbadge-dim' : '');
+    if (b.el.className !== cls) { b.el.className = cls; }
   });
 }
 
 /** 노드가 움직이거나(끌기·변형·화살표) 그림을 다 불러오면 자리를 다시, 마우스가 오르내리면 흐림만 다시. */
-function watch(node, id) {
-  if (node._dwsPb === true) { return; }
-  node._dwsPb = true;
+function watch(node: AnnoNode, id: string): void {
+  if (watched.has(node)) { return; }
+  watched.add(node);
   node.on(EVENTS, function () { schedule(false); });
   node.on('mouseenter.dwspb', function () { hover = id; dim(); });
   node.on('mouseleave.dwspb', function () { if (hover === id) { hover = null; dim(); } });
 }
 
-function makeBadge() {
+function makeBadge(layer: HTMLElement): Badge {
   const el = layer.appendChild(document.createElement('span'));
-  el._pre = el.appendChild(document.createElement('span'));
-  el._pre.className = 'dws-pbadge-pre';
-  el._label = el.appendChild(document.createElement('span'));
-  return el;
+  const pre = el.appendChild(document.createElement('span'));
+  pre.className = 'dws-pbadge-pre';
+  const label = el.appendChild(document.createElement('span'));
+  return { el, pre, label, text: '', kind: 'wait', fullW: 0, shortW: 0, h: 0, spot: null, picked: false };
 }
 
-function render() {
-  if (!opt || !layer) { return; }
-  let show = active(), list = show ? images() : [], th = threshold(), wait = waiting(), keep = {}, n = 0, shown = 0;
+/** 딱지에 글을 적는다. 글이 바뀌면 크기를 다시 재게 한다. */
+function writeBadge(badge: Badge, info: BadgeInfo): void {
+  if (badge.text === info.text && badge.kind === info.kind) { return; }
+  badge.pre.textContent = info.pre;
+  badge.label.textContent = info.label;
+  badge.text = info.text;
+  badge.kind = info.kind;
+  badge.fullW = 0;
+}
+
+/** 딱지와 칩을 지금 시트에 맞춘다. */
+function render(): void {
+  if (!board) { return; }
+  const { opt, layer } = board, list = activeBoard() ? images(opt) : [], th = threshold(opt), wait = waiting(), keep: Record<string, boolean> = {};
+  let n = 0, shown = 0;
   list.forEach(function (obj) {
     const info = badgeInfo(obj.part, th, wait);
     if (info.kind === 'unsure') { n += 1; }
     const node = opt.nodeFor(obj.id);
     if (!node || info.kind === 'wait') { return; }
-    const el = badges[obj.id] || (badges[obj.id] = makeBadge());
-    if (el._text !== info.text || el._kind !== info.kind) {   // 글이 바뀌면 다시 잰다(placeAll)
-      el._pre.textContent = info.pre;
-      el._label.textContent = info.label;
-      el._text = info.text;
-      el._kind = info.kind;
-      el._fw = 0;
-    }
+    writeBadge(badges[obj.id] || (badges[obj.id] = makeBadge(layer)), info);
     watch(node, obj.id);
     keep[obj.id] = true;
     shown += 1;
   });
-  Object.keys(badges).forEach(function (id) {
+  Object.entries(badges).forEach(function ([id, badge]) {
     if (keep[id]) { return; }
-    if (badges[id].parentNode) { badges[id].parentNode.removeChild(badges[id]); }
+    badge.el.remove();
     delete badges[id];
   });
-  if (window.FomsPartStatus) { window.FomsPartStatus.paint(n, shown, off); }
+  paint(n, shown, off);
   placeAll();
 }
 
-/** 앱바 딱지 단추 — 딱지를 모두 숨기거나 다시 보인다(이 브라우저에 기억, 저장 못 하면 이 창에서만). */
-export function toggleOff() {
+function layerClass(): string { return 'dws-pbadges dws-ui' + (off ? ' dws-pbadges-off' : ''); }
+
+/** 앱바 딱지 단추. 딱지를 모두 숨기거나 다시 보이고, 이 브라우저에 기억해 둔다. */
+function toggleOff(): void {
   off = !off;
   try { window.localStorage.setItem(OFF_KEY, off ? '1' : '0'); } catch (e) { /* 사생활 보호 모드 등 */ }
-  if (layer) { layer.className = 'dws-pbadges dws-ui' + (off ? ' dws-pbadges-off' : ''); }
+  if (board) { board.layer.className = layerClass(); }
   schedule(true);
 }
 
 /** 그림이 캔버스 칸 안에 보이게 스크롤한다(위쪽은 미니 막대 자리를 남긴다). */
-function reveal(node, St) {
+function reveal(opt: BadgeOptions, node: AnnoNode): void {
   const sc = opt.scroller, r = rectOf(node);
   if (!sc || !r) { return; }
   const hr = opt.host.getBoundingClientRect(), cr = sc.getBoundingClientRect();   // 딱지 층은 숨겨져 있을 수 있다
   const z = (opt.zoom && opt.zoom()) || (hr.width / (opt.host.offsetWidth || 1)) || 1;
   const x0 = hr.left + r.x * z, y0 = hr.top + r.y * z;
-  sc.scrollLeft += St.scrollShift(x0, x0 + r.width * z, cr.left + 24, cr.right - 24);
-  sc.scrollTop += St.scrollShift(y0, y0 + r.height * z, cr.top + 64, cr.bottom - 24);
+  sc.scrollLeft += scrollShift(x0, x0 + r.width * z, cr.left + 24, cr.right - 24);
+  sc.scrollTop += scrollShift(y0, y0 + r.height * z, cr.top + 64, cr.bottom - 24);
 }
 
-/** '미분류 N장 ›' 칩 — 읽는 순서로 다음 미분류 그림을 고르고 화면에 보이게(part-status.js nextUnsorted). */
-export function goNext() {
-  const St = window.FomsPartStatus;
-  if (!active() || !St) { return; }
-  const th = threshold(), wait = waiting(), items = [];
-  images().forEach(function (obj) {
+/** '미분류 N장 ›' 칩을 누르면 읽는 순서로 다음 미분류 그림을 고르고 화면에 보이게 한다. */
+function goNext(): void {
+  const now = activeBoard();
+  if (!now) { return; }
+  const { opt } = now, th = threshold(opt), wait = waiting(), items: { id: string; x: number; y: number; node: AnnoNode; unsure: boolean }[] = [];
+  images(opt).forEach(function (obj) {
     const node = opt.nodeFor(obj.id), r = node ? rectOf(node) : null;
-    if (r) { items.push({ id: obj.id, x: r.x, y: r.y, node: node, unsure: badgeInfo(obj.part, th, wait).kind === 'unsure' }); }
+    if (node && r) { items.push({ id: obj.id, x: r.x, y: r.y, node: node, unsure: badgeInfo(obj.part, th, wait).kind === 'unsure' }); }
   });
-  const id = St.nextUnsorted(items, opt.selectedId ? opt.selectedId() : null);
+  const id = nextUnsorted(items, opt.selectedId ? opt.selectedId() : null);
   if (!id) { schedule(true); return; }
-  items.forEach(function (it) { if (it.id === id) { reveal(it.node, St); } });
+  items.forEach(function (it) { if (it.id === id) { reveal(opt, it.node); } });
   if (opt.select) { opt.select(id); }
 }
 
-/**
- * opts: host(줌 배율이 걸린 스테이지) · scroller(캔버스 스크롤 칸) · anchor(칩 묶음을 앞에 둘 요소) ·
- *       getSheet() · nodeFor(id) · threshold() · canSave() · select(id) · selectedId() ·
- *       zoom() · soloId()(하나만 고른 id) · zones()(딱지가 덮지 않을 양식 칸, 스테이지 좌표)
- */
-export function init(opts) {
-  if (opt) { return true; }
-  if (!opts || !opts.host || typeof opts.getSheet !== 'function' || typeof opts.nodeFor !== 'function') { return false; }
-  opt = opts;
-  try { off = window.localStorage.getItem(OFF_KEY) === '1'; } catch (e) { off = false; }
-  layer = document.createElement('div');
-  layer.className = 'dws-pbadges dws-ui' + (off ? ' dws-pbadges-off' : '');
-  layer.setAttribute('aria-hidden', 'true');
-  opts.host.appendChild(layer);
-  if (window.FomsPartStatus) {
-    window.FomsPartStatus.init(opts.anchor || document.getElementById('dws-save-status'),
-      { next: goNext, eye: toggleOff, changed: function () { schedule(true); } });
-  }
-  if (window.ResizeObserver && opts.host.parentNode) {   // 줌이 바뀌면(스테이지 감싼 칸 크기) 딱지의 스테이지 좌표 크기도 바뀐다
-    new window.ResizeObserver(function () { schedule(false); }).observe(opts.host.parentNode);
-  }
-  schedule(true);
-  return true;
+/** 다음 그림 틀에 딱지와 칩을 다시 그린다. */
+export function refresh(): void { schedule(true); }
+
+/** 지난번에 딱지를 숨겨 두었나. */
+function wasOff(): boolean {
+  try { return window.localStorage.getItem(OFF_KEY) === '1'; } catch (e) { return false; }
 }
 
-/** 분류 진행 칩(part-status.js) — done >= total 이면 숨긴다(너무 빨리 끝나면 잠깐 'N/N'). opts.loading = 모델을 받는 중. */
-export function progress(done, total, opts) {
-  const St = window.FomsPartStatus;
-  if (St && St.progress(done, total, opts)) { schedule(true); }
+/** 딱지 층과 칩을 화면에 이어 붙인다. 두 번 부르면 처음 것이 그대로 남는다. */
+export function init(opts: BadgeOptions): void {
+  if (board) { return; }
+  off = wasOff();
+  const layer = document.createElement('div');
+  layer.className = layerClass();
+  layer.setAttribute('aria-hidden', 'true');
+  opts.host.appendChild(layer);
+  board = { opt: opts, layer: layer, size: null };
+  initStatus(opts.anchor || document.getElementById('dws-save-status'), { next: goNext, eye: toggleOff, changed: refresh });
+  if (window.ResizeObserver && opts.host.parentElement) {   // 줌이 바뀌면 딱지가 도면에서 차지하는 크기도 바뀐다
+    new window.ResizeObserver(function () { schedule(false); }).observe(opts.host.parentElement);
+  }
+  schedule(true);
+}
+
+/** 몇 장까지 알아봤는지 칩에 알린다. 다 알아봤으면 칩을 숨긴다. */
+export function progress(done: number, total: number, opts?: ProgressOptions): void {
+  if (setProgress(done, total, opts)) { schedule(true); }
 }
