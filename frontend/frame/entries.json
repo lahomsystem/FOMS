@@ -1,4 +1,11 @@
 {
+  "shared": {
+    "frame-release-watch": "runtime/release-watch.ts",
+    "frame-common-form": "runtime/common-form.ts"
+  },
+  "screens": {
+    "frame-wide-surface": "runtime/wide-surface.ts"
+  },
   "styles": {
     "frame-base.css": "styles/base.css",
     "frame-erp.css": "styles/erp.css",

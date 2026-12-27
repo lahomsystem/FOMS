@@ -1,0 +1,70 @@
+{
+ "moves": {
+  "frontend/frame/runtime/common-form.ts": {
+   "about": "알림 상자 닫기 · 메뉴 표시 · 전화번호 칸 · 상태 고르기 칸.",
+   "from": [
+    "static/js/runtime/script.js:applyConditionalPhoneFormatting as withHyphens",
+    "static/js/runtime/script.js:applyStatusColor as colorStatus"
+   ]
+  },
+  "frontend/frame/runtime/edited-fields.ts": {
+   "about": "직원이 고치고 아직 저장하지 않은 칸.",
+   "from": [
+    "static/js/runtime/foms-release-watch.js:edited",
+    "static/js/runtime/foms-release-watch.js:inputType as typeOf",
+    "static/js/runtime/foms-release-watch.js:isTextEntry",
+    "static/js/runtime/foms-release-watch.js:countsAsEdit",
+    "static/js/runtime/foms-release-watch.js:selectChanged",
+    "static/js/runtime/foms-release-watch.js:stillChanged",
+    "static/js/runtime/foms-release-watch.js:hasUnsavedEdits",
+    "static/js/runtime/foms-release-watch.js:onEdit as remember"
+   ]
+  },
+  "frontend/frame/runtime/write-counter.ts": {
+   "about": "아직 끝나지 않은 저장과 올리기 세기.",
+   "from": [
+    "static/js/runtime/foms-release-watch.js:writes as writing",
+    "static/js/runtime/foms-release-watch.js:isWrite",
+    "static/js/runtime/foms-release-watch.js:trackWrites as countWrites"
+   ]
+  },
+  "frontend/frame/runtime/safe-to-reload.ts": {
+   "about": "지금 새로 읽어도 되는지.",
+   "from": [
+    "static/js/runtime/foms-release-watch.js:QUIET_MS",
+    "static/js/runtime/foms-release-watch.js:printing",
+    "static/js/runtime/foms-release-watch.js:OPEN_CLASS_RE as OPEN_CLASS",
+    "static/js/runtime/foms-release-watch.js:shown as isShown",
+    "static/js/runtime/foms-release-watch.js:overlayOpen as hasOpenWindow",
+    "static/js/runtime/foms-release-watch.js:unsafeReason"
+   ]
+  },
+  "frontend/frame/runtime/session-note.ts": {
+   "about": "새로 읽기를 되풀이하지 않으려고 남기는 표식.",
+   "from": [
+    "static/js/runtime/foms-release-watch.js:guard as sessionNote"
+   ]
+  },
+  "frontend/frame/runtime/release-watch.ts": {
+   "about": "새 버전이 나가면 한가할 때 화면을 새로 읽기.",
+   "from": [
+    "static/js/runtime/foms-release-watch.js:readGuard as lastReload",
+    "static/js/runtime/foms-release-watch.js:schedule as ReleaseWatch",
+    "static/js/runtime/foms-release-watch.js:servedFromCache"
+   ]
+  },
+  "frontend/frame/runtime/wide-surface.ts": {
+   "about": "빼고 보낸 화면이 필요해지면 다시 받기.",
+   "from": [
+    "static/js/runtime/foms-wide-surface-recover.js:refetchKey as refetched",
+    "static/js/runtime/foms-wide-surface-recover.js:awaitingSwap",
+    "static/js/runtime/foms-wide-surface-recover.js:reloadedRecently",
+    "static/js/runtime/foms-wide-surface-recover.js:touchDevice as isTouchDevice",
+    "static/js/runtime/foms-wide-surface-recover.js:omittedNow as needsOmitted",
+    "static/js/runtime/foms-wide-surface-recover.js:recover",
+    "static/js/runtime/foms-wide-surface-recover.js:onWideChange",
+    "static/js/runtime/foms-wide-surface-recover.js:onPointerChange as recoverAfterCookie"
+   ]
+  }
+ }
+}
