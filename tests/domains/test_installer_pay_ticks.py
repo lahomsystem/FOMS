@@ -1,7 +1,8 @@
 """설치 시공비 — 기사님 세부 창 품목 줄 회계 체크(``TICK``, 사장님 12-22).
 
 - 체크하면 줄에 누른 사람 · 때 · 색 번호가 붙는다. 회계팀 두 사람은 색이 다르고, 회계팀이 아닌 관리자는 따로 정한 색이다.
-- 다른 회계팀 사람이 풀 수 있고, 행은 남아 누가 체크했고 누가 풀었는지 보인다. 같은 줄 두 번 체크는 409.
+- 다른 회계팀 사람이 풀 수 있고, 행은 남아 누가 체크했고 누가 풀었는지 보인다. 같은 사람이 두 번 체크하면 409.
+- 두 사람이 체크하면 확인 완료다. 그 줄에 걸린 고치기는 모두 409 이고, 체크를 풀거나 주문이 바뀌면 다시 고칠 수 있다(12-28).
 - 체크한 뒤 그 줄이 고쳐지면(품목 고침 · 추가 금액 · 단가 바뀜) 체크가 풀리고 '체크 뒤 고침'이 뜬다. 다시 체크하면 사라진다.
 - 마감한 달은 넣기 · 풀기 모두 409. 회계 · 관리자가 아니면 403.
 - 체크는 금액 · 합계 · 확인 끝 지문에 닿지 않는다.
@@ -157,6 +158,100 @@ def test_bad_payload_is_400_and_unknown_tick_is_404(ctx):
     assert _tick(ctx.client, line, order_id="abc").status_code == 400
     assert _tick(ctx.client, line, item_ref="").status_code == 400
     assert _untick(ctx.client, 999_999).status_code == 404
+
+
+# --------------------------------------------------------------------------- #
+# 두 사람이 체크하면 확인 완료 · 잠금
+# --------------------------------------------------------------------------- #
+def _entry(line, **kw):
+    return {"work_date": DAY, "worker_name": "가가", "order_id": line["order_id"], "item_ref": line["item_ref"], "reason": "현장 협의",
+            "snapshot": {"item_name": line["item_name"], "item_units": str(line["item_units"])}, **kw}
+
+
+def _changes(line):
+    """그날 첫 줄에 걸리는 고치기 전부."""
+    day = {"work_date": DAY, "worker_name": "가가", "reason": "현장 협의", "kind": "OVERRIDE", "override_mode": "AMOUNT", "amount": 5}
+    return {"시공비": _entry(line, kind="OVERRIDE", override_target="ITEM", override_mode="AMOUNT", amount=7_777),
+            "시공자": _entry(line, kind="WORKER", workers=["가가"]), "시공자 지우기": _entry(line, kind="WORKER", cleared=True),
+            "분류": _entry(line, kind="CATEGORY", category="붙박이장"), "추가": _entry(line, kind="EXTRA", amount=500),
+            "하루 추가": {"kind": "EXTRA", "work_date": DAY, "worker_name": "가가", "amount": 500},
+            "운임": {**day, "override_target": "FREIGHT"}, "채움": {**day, "override_target": "FILL"}}
+
+
+def _two_ticks(ctx, line):
+    other, other_user = _client(ctx.app)
+    first = _tick(ctx.client, line)
+    second = _tick(other, line)
+    assert (first.status_code, second.status_code) == (201, 201), second.get_json()
+    return first.get_json()["data"]["tick"]["id"], other, other_user
+
+
+def test_second_person_completes_the_line(ctx):
+    line = _lines(ctx.client)[0]
+    _tick(ctx.client, line)
+    half = _lines(ctx.client)[0]["tick"]
+    assert (half["done"], half["second"], half["mine"]) == (False, None, True)
+    assert _tick(ctx.client, line).status_code == 409   # 같은 사람은 두 번째가 될 수 없다
+
+    other, other_user = _client(ctx.app)
+    assert _lines(other)[0]["tick"]["mine"] is False
+    saved = _tick(other, line).get_json()["data"]["tick"]
+    assert (saved["id"], saved["second_by_user_id"]) == (half["id"], other_user.id)
+    done = _lines(other)[0]["tick"]
+    assert done["done"] is True and done["by"] == ctx.user.name and done["mine"] is False
+    assert done["second"]["by"] == other_user.name and done["second"]["mine"] is True and len(done["second"]["at"]) == 16
+    assert done["second"]["color"] != done["color"]
+    third, _ = _client(ctx.app)
+    assert _tick(third, line).status_code == 409
+
+
+@pytest.mark.parametrize("name", ["시공비", "시공자", "시공자 지우기", "분류", "추가", "하루 추가", "운임", "채움"])
+def test_completed_line_refuses_every_change_until_released(ctx, name):
+    line = _lines(ctx.client)[0]
+    tick_id, other, _ = _two_ticks(ctx, line)
+    body = _changes(line)[name]
+    denied = ctx.client.post(f"{URL}/entries", json=body)
+    assert denied.status_code == 409 and "확인 완료한 줄" in denied.get_json()["error"], denied.get_json()
+    assert _lines(ctx.client)[0]["tick"]["done"] is True
+
+    assert _untick(other, tick_id).status_code == 200
+    assert _lines(ctx.client)[0]["tick"] is None   # 두 체크가 함께 풀린다
+    allowed = ctx.client.post(f"{URL}/entries", json=body)
+    assert allowed.status_code == 201, allowed.get_json()
+
+
+def test_other_lines_and_half_ticked_line_stay_open(ctx):
+    first, second = _lines(ctx.client)[:2]
+    _two_ticks(ctx, first)
+    assert _tick(ctx.client, second).status_code == 201
+    assert ctx.client.post(f"{URL}/entries", json=_changes(second)["시공비"]).status_code == 201
+    assert ctx.client.post(f"{URL}/entries", json=_changes(second)["추가"]).status_code == 201
+    assert _lines(ctx.client)[0]["tick"]["done"] is True
+
+
+def test_completed_line_keeps_its_entries(ctx):
+    line = _lines(ctx.client)[0]
+    entry = ctx.client.post(f"{URL}/entries", json=_changes(line)["추가"]).get_json()["data"]["entry"]["id"]
+    _two_ticks(ctx, line)
+    denied = ctx.client.post(f"{URL}/entries/{entry}/void", json={"reason": "잘못 넣음"})
+    assert denied.status_code == 409 and _row(entry).voided_at is None
+
+
+def test_order_change_opens_a_completed_line(ctx):
+    line = _lines(ctx.client)[0]
+    _two_ticks(ctx, line)
+    ctx.client.put(f"{URL}/settings", json={"base_version": 1, "settings": _settings(rate=2_000)})
+    now = _lines(ctx.client)[0]
+    assert now["tick"] is None and now["tick_stale"]["what"] == "내용 바뀜"
+    assert ctx.client.post(f"{URL}/entries", json=_changes(now)["시공비"]).status_code == 201
+
+
+def test_second_tick_on_changed_line_is_refused(ctx):
+    line = _lines(ctx.client)[0]
+    _tick(ctx.client, line)
+    other, _ = _client(ctx.app)
+    seen = {**line, "amount": line["amount"] + 1}
+    assert _tick(other, seen).status_code == 409
 
 
 # --------------------------------------------------------------------------- #
