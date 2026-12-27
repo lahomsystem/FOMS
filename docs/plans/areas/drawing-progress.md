@@ -43,6 +43,18 @@
   - `drawing_handoff`: `service/{__init__,transfer_plan}`
 - 미리 데울 템플릿은 따로 등록하지 않는다. 앱이 켠 구역의 `templates/<스위치>/` 를 저절로 미리 읽는다.
 
+### 덩이 drawing_wizard (막바지: 관문과 기능 목록이 남음)
+
+- 눌러 보는 장면은 예전 화면 · 새 화면 · AS 화면에서 그리기 · 장 넘기기 · 사람 · 저장 · 사진과 AI 판정 · 칸 정리까지 모두 옛것과 같다. AI 판정 장면이 다르게 나오던 것은 사진을 한꺼번에 올려 판정이 끝나는 차례만 갈린 도구 탓이었고, 한 장씩 차례로 올리게 하니 다름 0 이다.
+- API 답은 모두 같다. 다른 줄은 화면 HTML 24개와 쿼리 수가 달라진 2개뿐이고 까닭을 안다. 화면 12장은 요소 다름 0. 두 갈래 시험은 1,788개씩 통과.
+- 먼저 받을 때 함께 받을 새 코드(화면 코드는 `drawing_base` 와 셸에만 기댄다):
+  - `drawing_base` 폴더 통째(서버 · 화면).
+  - `drawing_as`: `queries/{__init__,order,records}` · `service/{__init__,drawing,drawing_drafts,drawing_notify,drawing_run,drawing_sheets,drawing_steps,drawing_views}`
+  - `drawing_confirm`: `service/{__init__,remove_one}`
+  - `drawing_fix`: `queries/{__init__,orders,records,transfer}` · `service/{__init__,factory_view,hotfix_factory,progress,sheet_factory,transfer}`
+  - `drawing_handoff`: `queries/{__init__,draftsman,transfer}` · `service/{__init__,assignee_write,transfer,transfer_after,transfer_check,transfer_hotfix,transfer_job,transfer_marks,transfer_notice,transfer_plan}`
+  - `drawing_pen`: `service/{__init__,final_pen_save}`
+
 나머지 덩이는 아직이다. 켜는 차례는 `drawing_agent · drawing_pen · drawing_as · drawing_fix · drawing_wizard · drawing_handoff · drawing_confirm · drawing_workbench · drawing_detail` 이고, `drawing_base` 는 스위치가 없는 바탕이다.
 
 ## 작업마다 상태
@@ -211,7 +223,7 @@
 ## 전체 총괄에게 부탁
 
 - 스테이징과 미리 합쳐 본 가드 네 가지(12-27)를 고쳤다. 화면을 열 때마다 쌓이는 듣기는 줄마다 까닭을 적었다. 두 줄(`screen/copy-value.ts` · `list/dashboard-main.ts` 의 화면 바뀜 듣기)은 옛 화면에서도 정말로 쌓여, 옛것과 같게 두려고 떼지 않았다. `shell_to_order` 는 작업실 표에 넣었다. 다른 구역이 만든 전역 이름은 모두 그 파일 안의 `page` 로 읽는다.
-- 다른 구역 검토에서 나온 셋(12-27)도 봤다. ① 부트스트랩 창과 알림은 옛 코드도 누를 때 만들고 새 코드도 같은 때 만든다(봤고 같다). 저장하는 중에 떠나는 장면은 작업실 `list_leave_while_saving` · 마법사 `leave_while_saving` 으로 더했고, 상세는 쓰는 중이다. ② 팀 메뉴 설정을 30초마다 다시 읽는 것은 화면을 여는 도면 시험 폴더에서 멈췄다(`tests/support/menu_clock.py`). ③ 이름이 긴 시험에는 짧은 이름을 붙였다(`tests/support/short_ids.py`).
+- 다른 구역 검토에서 나온 셋(12-27)도 봤다. ① 부트스트랩 창과 알림은 옛 코드도 누를 때 만들고 새 코드도 같은 때 만든다(봤고 같다). 저장하는 중에 떠나는 장면은 작업실 `list_leave_while_saving` · 마법사 `leave_while_saving` 으로 더했고 둘 다 옛것과 같다(다름 0). 상세는 쓰는 중이다. ② 팀 메뉴 설정을 30초마다 다시 읽는 것은 화면을 여는 도면 시험 폴더에서 멈췄다(`tests/support/menu_clock.py`). ③ 이름이 긴 시험에는 짧은 이름을 붙였다(`tests/support/short_ids.py`).
 
 - **지금 운영에도 있는 결함이다.** 작업실 목록에서 담당을 저장할 때 앞서 창을 열어 본 다른 주문의 담당까지 바뀔 수 있다(위 '옛 코드에서 본 것' 끝의 굵은 줄). 전체 총괄이 코드에서 확인했고, 옛 코드를 고칠지 사장님께 여쭙는 중이다. 답이 올 때까지 새 코드도 옛것과 같게 둔다.
   - 고칠 자리(스크립트가 문서마다 한 번만 듣게 하는 곳): 옛 코드는 `static/js/drawing/workbench-dashboard.js` 의 시작 줄, 새 코드는 `frontend/drawing_workbench/list/dashboard-main.ts` 의 시작 줄과 `frontend/drawing_workbench/list/press.ts` 의 문서 듣기.
