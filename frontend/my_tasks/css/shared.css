@@ -37,7 +37,7 @@ body.erp-mobile-v2-layout .mytask-stale button[data-mytask-retry] { flex: none; 
 .mytask-step.is-now i { border-color: #4c51bf; background: #4c51bf; box-shadow: 0 0 0 4px #e0e7ff; }
 .mytask-step.is-late i { border-color: #dc2626; background: #dc2626; box-shadow: 0 0 0 4px #fee2e2; }
 .mytask-step b { margin-top: 3px; font-size: calc(12.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-secondary, #475569); white-space: nowrap; }
-.mytask-step small { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 600; color: var(--foms-text-secondary, #64748b); white-space: nowrap; }
+.mytask-step small { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 600; color: var(--foms-text-secondary, #64748b); padding: 0 3px; word-break: keep-all; }
 .mytask-step.is-done b, .mytask-step.is-done small { color: #047857; }
 .mytask-step.is-now b, .mytask-step.is-now small { color: #3730a3; font-weight: 800; }
 .mytask-step.is-late b, .mytask-step.is-late small { color: #b91c1c; font-weight: 800; }

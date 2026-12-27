@@ -74,7 +74,7 @@ def _drawing(got: Gathered, one: MineOrder) -> str:
 def _confirming(asked: Confirm) -> str:
     days, state = asked["days"], asked["state"]
     if state == "unsure":
-        return "고객에게 보냈는지 확인되지 않았습니다."
+        return "보냈는지 확인되지 않았습니다. 고객에게 먼저 확인해 주세요."
     if state == "append":
         return "추가로 온 도면을 고객에게 아직 안 보냈습니다."
     if state == "sent":
