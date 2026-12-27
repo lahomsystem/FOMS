@@ -14,7 +14,9 @@ HANDED_OVER = ("data-default-orderer", "data-factory2-label", "data-my-role", "d
                "data-blueprint-drop", "data-blueprint-view", "data-blueprint-delete", "ondragover", "ondragleave", "ondrop",
                *(f"data-pay-icon-{kind}-{state}" for kind in ("deposit", "balance") for state in ("confirmed", "unconfirmed")))
 ROOT, WINDOW, CALENDAR = "#erpEditShell", ".modal.show", ".flatpickr-calendar.open"
-LOOK = Look(page="/edit/31", quiet=("notif", "/api/notices", "favicon", "pending-", "/api/erp-actions/badge"), rest=900, screen=Screen(
+#: 화면이 뜬 뒤 느긋하게 받는 목록. 앞 장면에 잡힐 때도, 뒷장면에 잡힐 때도 있어 차례를 견주지 않는다.
+LATE_LISTS = ("/api/wdcalculator/products", "/api/wdcalculator/spec-field-presets", "/api/wdcalculator/additional-options/categories")
+LOOK = Look(page="/edit/31", quiet=("notif", "/api/notices", "favicon", "pending-", "/api/erp-actions/badge", *LATE_LISTS), rest=900, screen=Screen(
     whole=(ROOT, WINDOW, CALENDAR), texts=(ROOT, WINDOW, CALENDAR, ".toast.show", ".alert"), history=True, styled=True,
     unseen=("class", "style", "hidden", "onclick", "onchange", *HANDED_OVER), storage="foms:erp-add-autosave"))
 SAVE = "#erp-save-btn"
