@@ -176,9 +176,9 @@
     table-layout: fixed;
   }
 
-  /* 열 기본 폭 SSOT. 사용자 조정분만 as-dashboard-columns.js 가 인라인으로 덮는다
+  /* 열 기본 폭 SSOT. 사용자 조정분만 columns.ts 가 인라인으로 덮는다
      (초기화 = 인라인 제거 → 이 값 복귀). 드래그 하한은 <col> 에 min-width 가 먹지
-     않아 JS MIN_WIDTHS 가 소유한다 — 두 값의 역할이 다르니 중복이 아니다. */
+     않아 그 파일의 MIN_WIDTHS 가 소유한다 — 두 값의 역할이 다르니 중복이 아니다. */
   #as-dashboard-table col[data-col-key="order"] { width: 76px; }
   /* 접수일은 14px 글자에서 76px 이고 칸 좌우 여백이 32px 이라, 108px 보다 좁으면 두 줄로 꺾인다. */
   #as-dashboard-table col[data-col-key="received"] { width: 112px; }

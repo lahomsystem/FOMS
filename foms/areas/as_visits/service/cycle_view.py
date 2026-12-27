@@ -129,7 +129,7 @@ def cycle_symptom_text(cycle: Optional[Dict[str, Any]]) -> str:
 def cycle_max_round(sd: Optional[Dict[str, Any]], cycle_id: Optional[str]) -> int:
     """그 건에 속한 as_log 항목의 **최대 회차**(스탬프가 없으면 0).
 
-    회차는 저장 카운터가 아니라 as_log 파생값이고(as_log.current_as_round), 항목은 소속
+    회차는 저장 카운터가 아니라 as_log 파생값이고(``log.current_as_round``), 항목은 소속
     건이 정해질 때만 ``cycle_id`` 로 스탬프된다. 건 표식이 생기기 전 기록에는 스탬프가
     없으므로 0 을 돌려준다 — 화면은 그 줄을 통째로 숨겨야 한다(추정 금지).
 
@@ -203,7 +203,7 @@ def last_closed_cycle_summary(sd: Optional[Dict[str, Any]]) -> Optional[Dict[str
     ``previous_cycle_summary`` 는 '현재 건의 하나 앞'이라 **완료 직후에는 한 칸 어긋난다**:
     1번째 건이 완료된 주문은 ``current_cycle_id`` 가 그 건을 계속 가리키므로 직전 건이
     없어(None) 지난 건 요약이 통째로 사라진다 — 완료 뒤 재접수의 가장 흔한 경우다
-    (``current_cycle_id`` 는 완료 시 비워지지 않는다, as_cycle_service:274·422).
+    (``current_cycle_id`` 는 완료 시 비워지지 않는다).
     그래서 현재 건이 COMPLETED 면 **그 건 자신**이 지난 건이다.
 
     Args:

@@ -121,7 +121,7 @@
     font-size: 0.75rem;
   }
 
-  /* 상태 셀 비용 배지. 무상 확정은 렌더되지 않는다(무배지) — 서버 _as_billing_badge 소관. */
+  /* 상태 셀 비용 배지. 무상 확정은 렌더되지 않는다(무배지) — 서버의 render_as_billing_badge 가 정한다. */
   .erp-as-billing-badge {
     display: inline-block;
     margin-top: 3px;

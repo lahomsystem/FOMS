@@ -170,7 +170,7 @@
     min-width: 0;
   }
 
-  /* AS 타임라인 모바일 밀도 — PC 기본값(as-dashboard-body.css)을 12px 계열로 압축한다.
+  /* AS 타임라인 모바일 밀도 — PC 기본값(timeline.css)을 12px 계열로 압축한다.
      구 contenteditable 입력부 규칙은 타임라인 전환으로 소비자가 0이라 삭제. */
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .as-tl-item {
     padding: 0.25rem 0;
@@ -200,7 +200,7 @@
   }
 
   /* ── AS 재접수 / 건(cycle) 표식 (목업 2-A~2-D) ──────────────────────────────
-     PC 표(as-dashboard-body.css)와 **같은 클래스 이름**을 쓰되 밀도만 모바일로 맞춘다.
+     PC 표(cycles.css)와 **같은 클래스 이름**을 쓰되 밀도만 모바일로 맞춘다.
      보라 = 'AS 건', 빨강 = '재발', 회색 = '이력 시작 전' — 세 표식의 의미는 전 표면 공통.
      팔레트에 보라 계열 토큰이 --foms-stage-drawing 하나뿐이라 로컬 별칭으로 받아 쓴다
      (다크 모드에서도 함께 밝아진다). 이 화면에는 도면 배지가 없어 의미 충돌이 없다. */

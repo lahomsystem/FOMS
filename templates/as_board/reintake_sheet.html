@@ -66,7 +66,7 @@
        화면에 남으면 고객이 금액 약속으로 받아들여 분쟁이 된다.
        노출 권한 근거 = ERP 편집 권한(can_edit_erp: ADMIN·라홈팀·하우드팀·영업팀,
        foms/services/erp_permissions.py) = '사무실'. 서버는 새 건 접수에서 직전 건 billing 이
-       봉인돼 있을 때만 이 값을 재시드한다(foms/api/cs/as_orders.py `reseed_billing`)
+       봉인돼 있을 때만 이 값을 재시드한다(register_records.py `reseed_billing`)
        — 그래서 새 건에서만 의미가 있다.
        ⚠ 아래 잠금 안내(else 갈래)는 지금 이 화면에서는 도달 불가다: 시공팀은
        _erp_construction_team_restrict(foms/platform/http.py) 때문에 /erp/as 를 못 열고,

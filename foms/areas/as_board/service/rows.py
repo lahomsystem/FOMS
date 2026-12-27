@@ -198,7 +198,7 @@ def apply_as_dashboard_row_display_fields(rows, db, *, mobile_v2_active, viewer=
 
     structured_data 정규화 + ERP 표시 필드 + AS 사진 보유/대기/도면/영업택배 플래그 +
     시공자 목록 + AS 내용 HTML(+notes 폴백) + 썸네일 + 단계 배지 + 기준 일정 드리프트 +
-    AS 건(cycle) 표식 5키(as_cycle_view 투영)를 채운다. 캐시 아님.
+    AS 건(cycle) 표식 5키(``cycle_view.project_as_cycle_row``)를 채운다. 캐시 아님.
 
     Args:
         rows: 현재 페이지 Order 객체 리스트.

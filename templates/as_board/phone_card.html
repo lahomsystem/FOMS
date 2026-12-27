@@ -6,16 +6,16 @@
 {# v2 compact: 현장 담당자가 스크롤 최소로 건 스캔·방문일·사진·미결 처리 #}
 {% set safe_phone = (r.phone or '')|replace('-', '')|replace(' ', '') %}
 {% set has_phone = safe_phone and safe_phone != '-' %}
-{# AS 건(cycle) 표식·재접수 게이트. 투영 SSOT = foms/services/orders/as_cycle_view.py
+{# AS 건(cycle) 표식·재접수 게이트. 투영 SSOT = foms/areas/as_visits/service/cycle_view.py
    (project_as_cycle_row) — 표면마다 따로 세면 PC 표·모바일 카드·차트의 건 번호가 어긋난다. #}
 {% set as_cycle_status = r.as_cycle_status|default('NONE') %}
 {% set as_prev_cycle = r.as_prev_cycle|default(none) %}
 {# 재접수는 '닫힌 건'에서만 낸다. 열린 건(RECEIVED/IN_PROGRESS)에서 다시 접수하면 서버는
-   새 건이 아니라 접수 기록만 갱신하는데(foms/api/cs/as_orders.py 재접수 분기) 화면에는
+   새 건이 아니라 접수 기록만 갱신하는데(register_records.write_again) 화면에는
    그 차이가 안 보인다 → 진행 중 카드에는 버튼을 내지 않는다(목업 2-C).
    cycle 이 아예 없는 옛 주문은 order.status 로만 완료를 판정한다. #}
 {% set as_reintake_ready = as_cycle_status == 'COMPLETED' or (as_cycle_status == 'NONE' and r.status == 'AS_COMPLETED') %}
-{# 권한 근거: 서버 게이트 @erp_construction_edit_required(foms/api/cs/as_orders.py)
+{# 권한 근거: 서버 게이트 @erp_construction_edit_required(foms/areas/as_visits/routes/register.py)
    = can_edit_erp(ADMIN·라홈·하우드·영업) **또는** 시공팀(can_edit_erp_construction,
    foms/services/erp_permissions.py). 화면 게이트를 서버와 같은 술어로 둔다 — 좁히면 목업의
    주 페르소나인 현장 기사에게 버튼이 사라진다. 최종 판정은 언제나 서버가 한다(클라=노출용).
@@ -30,7 +30,7 @@
   class="erp-pro-order-card erp-as-mobile-card erp-as-mobile-card--v2{% if r.as_pending %} is-pending{% endif %}"
   data-order-id="{{ r.id }}">
   {# 건 표식 줄(목업 2-A②/2-C/2-D). 순서 고정 = [N번째 AS] [재발]. 1번째 건은 배지를 붙이지
-     않는다(소음 방지 규약, as_cycle_view.project_as_cycle_row docstring).
+     않는다(소음 방지 규약, cycle_view.project_as_cycle_row 설명글).
      이력 불명(LEGACY_BRIDGE) 건은 순번을 셀 수 없으므로 보라 배지 대신 회색 '이력 시작 전'
      하나만 낸다(둘 다 렌더 금지 — 모르는 걸 아는 척하지 않는다). #}
   {% if r.as_history_unknown or (r.as_cycle_no|default(0)) > 1 or r.as_recurrence %}
@@ -246,7 +246,7 @@
   </footer>
 
   {# D1c: content-tabs(에디터 2패널·시공자)를 eager 렌더하지 않고 열릴 때 fetch 주입한다.
-     (100행 × 2패널 폼 = fragment 비만의 잔여 최대 덩어리). 주입/재배선은 as-dashboard.js. #}
+     (100행 × 2패널 폼 = fragment 비만의 잔여 최대 덩어리). 받아 넣고 다시 묶는 일은 card-lazy.ts. #}
   <details class="erp-as-mobile-card__detail">
     <summary class="erp-as-mobile-card__detail-toggle">시공·AS 내용</summary>
     <div class="erp-as-mobile-card__detail-body" data-as-card-lazy>

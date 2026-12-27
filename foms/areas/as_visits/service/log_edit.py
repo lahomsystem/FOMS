@@ -55,7 +55,7 @@ def resolve_as_log_entry(
     각 라우트가 따로 판정하면 한쪽만 손봤을 때 권한 매트릭스가 갈린다 — system/legacy/
     verdict 불가와 "작성자 본인 · 관리자 · CS팀 · 회계팀"은 수정·삭제가 같아야 한다. verb 만 문구로 주입한다.
 
-    잠금 **전** 사본으로 미리 거른다(_run_sd_mutation 을 헛돌리지 않기 위해). 잠근 뒤
+    잠금 **전** 사본으로 미리 거른다(``run_sd_mutation`` 을 헛돌리지 않기 위해). 잠근 뒤
     항목이 사라지는 경쟁은 apply 안에서 다시 확인한다(patch·delete 공통 계약).
 
     Args:

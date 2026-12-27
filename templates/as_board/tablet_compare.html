@@ -22,17 +22,17 @@
        (신규 라우트·JS 없음 — erp_as_page.erp_as_dashboard 가 기존 q 체인 그대로 처리).
      - 카드 방문 블록: 방문일(재조정 date input)+D-day + 시각·시공팀·원 주문 링크(목업 방문 정보).
      - 카드 foot: 주변 일정 · 사진 관리 · 일정 변경 · AS 완료 · 주문 편집.
-       일정 변경/AS 완료 배선 = tablet-as-compare.js(as_dashboard_body 에서 defer 로드).
+       일정 변경/AS 완료 배선 = tablet-compare.ts.
        AS 완료 = as_completed_date=오늘 저장(field_update SSOT → AS_COMPLETED 전이), 방문일
-       입력은 기존 as-dashboard.js editable-date-as change 배선이 저장(중복 없음).
+       입력은 date-inputs.ts 의 editable-date-as change 배선이 저장(중복 없음).
 
-   데이터: 서버 무변경 재소비(rows). 서비스(as_dashboard_display)가 전/후 사진
+   데이터: 서버 무변경 재소비(rows). 서비스(as_board/service/rows.py)가 전/후 사진
    (as_before_photos / as_after_photos)·방문 D-day(as_visit_dday)·방문 시각(as_visit_time)을
    배치/재소비로 보강한다(N+1 없음). AS 사진엔 전/후 구분 스키마가 없어 created_at vs
    as_completed_date 로 매핑(근거: 서비스 docstring).
 
    표시/은닉·배타(대조 표시 + 기존 데스크톱 테이블 은닉)는 foms-tablet-as-compare.css 소유
-   (코호트 @media). 이 파샬은 as_dashboard_body 안에서 erp_mobile_v2_enabled 게이트로만
+   (코호트 @media). 이 조각은 body.html 안에서 erp_mobile_v2_enabled 게이트로만
    포함되며, 코호트 밖에선 base 규칙(display:none)으로 완전 무동작.
 
    이미지 탭 → 기존 GlobalImageViewer 재사용: lightbox.js 가 [data-foms-lightbox-gallery] +
@@ -130,8 +130,8 @@
               {% if can_edit_erp|default(false) %}
               {# 오버레이 date 패턴(iPad 정합): 스타일드 표시 텍스트 + 실제 date input(opacity:0,
                  ≥44px 히트영역)을 겹쳐, CSS 로 벗길 수 없는 네이티브 보더/캘린더 아이콘을 숨기고
-                 탭 시 네이티브 피커를 연다. 저장은 as-dashboard.js 의 .editable-date-as change
-                 계약(data-field=as_visit_date) 무변경. 표시 텍스트 갱신 = tablet-as-compare.js.
+                 탭 시 네이티브 피커를 연다. 저장은 date-inputs.ts 의 .editable-date-as change
+                 계약(data-field=as_visit_date) 무변경. 표시 텍스트 갱신 = tablet-compare.ts.
                  오버레이 표시/은닉은 코호트 CSS 소유(base=텍스트 숨김·입력 정상 렌더). #}
               <span class="foms-as-compare-visit__datewrap">
                 <span class="foms-as-compare-visit__datetext" aria-hidden="true">

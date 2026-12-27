@@ -20,7 +20,7 @@ def prior_cycle_billing_sealed(sd: dict) -> bool:
     """현재(방금 발급된) 건 **직전** cycle 에 그 시점 비용 판정이 봉인돼 있는가.
 
     새 건 접수의 비용 재시드는 "지난 건 판정이 다른 곳에 남아 있다"가 전제다
-    (cycle.billing_snapshot — as_cycle_service._seal_billing_snapshot 이 새 cycle 발급·
+    (cycle.billing_snapshot — ``cycle_run.seal_billing_snapshot`` 이 새 cycle 발급·
     완료 시 봉인). 레거시 AS 주문(as_lifecycle 없이 status 만 AS_*)은 직전 건이 cycle 로
     존재하지 않아 봉인분도 없다 — 그런 주문에서 덮으면 확정된 유상 판정이 흔적 없이
     사라진다(test_register_preserves_existing_confirmed_billing 이 핀하는 회귀).

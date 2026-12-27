@@ -352,7 +352,7 @@
   color: #075985;
 }
 
-/* 기사님 AS 완료 내역 — 증상 줄 뒤 · 회차 앞의 초록 블록(시안 AsTabPc 줄 80-94) */
+/* 기사님 AS 완료 내역 — 증상 줄 뒤 · 회차 앞의 초록 블록 */
 .as-rchart-done {
   background: #f0fdf4;
   border-bottom: 1px solid #dcfce7;
@@ -378,7 +378,7 @@
 /* ── AS 건(cycle) 구분 — 헤더 배지 · 지난 건 구분선 · 예전 기록 블록 ────────────
    건(cycle) = "N번째 AS"(보라), 처리 회차 = "N차"(회색 .as-rchart-round__num).
    둘이 같은 헤더에 나란히 서므로 **생김새를 확실히 다르게** 잡는다: 건은 꽉 찬 보라
-   알약, 회차는 회색 네모. 색은 목업 as-reintake-workbench.html §3 확정값. */
+   알약, 회차는 회색 네모. 색은 시안에서 정한 값이다. */
 .as-rchart-cycle-badge {
   display: inline-block;
   background: #f1ebfd;

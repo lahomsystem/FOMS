@@ -154,7 +154,7 @@ def clears_workers_on_register(order: Any, shipment: Any, *, keep: bool = False)
     시공이 아직 남은 주문(만들기 전 도면 · 고객컨펌, 생산 · 시공 진행 중 접수 —
     :data:`WORKERS_KEPT_ON_REGISTER_STAGE_CODES`)은 남은 시공일의 시공자를 지우면 안 되므로 건드리지 않는다.
     이미 빈 칸도 건드리지 않는다(되돌릴 것이 없다). 접수 API · AS 도면 시작 · 협력사 접수 · AI 동작 · 강제 단계 변경이
-    모두 :func:`register_as_cycle` 로 여기에 오고, 접수 원장 투영(``as_orders._register_ledger_after``)도 이 함수를 쓴다.
+    모두 :func:`register_as_cycle` 로 여기에 오고, 접수 원장 투영(``register_ledger``)도 :func:`register_workers_plan` 을 거쳐 이 함수를 쓴다.
 
     Args:
         order: ``erp_stage_code`` 를 가진 주문.

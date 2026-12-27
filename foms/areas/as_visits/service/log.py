@@ -72,7 +72,7 @@ def coerce_client_log_type(raw: Any) -> str:
 def current_as_cycle_id(sd: dict | None) -> str | None:
     """현재 AS 접수 건(cycle)의 id. 건이 없으면 None.
 
-    ``as_cycle_service`` 를 import 하면 순환(as_cycle_service → as_log)이므로 read-only
+    건을 다루는 ``cycle_run`` 이 이 파일을 부르므로 그것을 import 하면 순환이다. 그래서 read-only
     로 ``as_lifecycle.current_cycle_id`` 한 필드만 직접 읽는다. 새 항목의 소속 건 스탬프
     전용이며, 과거 항목을 소급 스탬프하는 데는 쓰지 않는다(append-only).
 
@@ -182,7 +182,7 @@ def current_reception_entry(sd: dict | None) -> dict | None:
     ``shipment.as_content`` 는 접수 시점 문구라 기록 수정 전 주문에서는 낡아 있을 수 있다 —
     증상 줄·AS PUSH 처럼 "지금 접수 내용"을 보여 주는 곳은 이 항목을 먼저 읽는다.
 
-    같은 건 재접수(``_apply_reregistration``)는 cycle 을 새로 열지 않고 접수 항목을 하나 더
+    같은 건 재접수(``register_records.write_again``)는 cycle 을 새로 열지 않고 접수 항목을 하나 더
     쌓는다 — 그래서 **마지막** 접수가 지금 내용이다. 첫 항목을 고르면 재접수로 고친
     문구가 PUSH 에 실리지 않는다.
     """
@@ -317,8 +317,8 @@ def sync_as_pending_with_verdict(sd: dict, verdict: str) -> bool:
     """판정에 맞춰 '미결' 표시를 같이 바꾼다 — 미결이면 켜고 완결이면 끈다.
 
     PC 목록의 미결 배지 · 거르기는 ``shipment.as_pending``(현재 건 분류의 읽기 사본)을 본다. 그래서 현재 건
-    분류 ``classification.as_pending`` 과 사본을 함께 고친다(``as_cycle_service._apply_classification_projection``
-    과 같은 두 곳 — 그 모듈을 부르면 순환이라 lifecycle 을 직접 읽는다). 사무실의 손 토글(분류 API)은 그대로이고
+    분류 ``classification.as_pending`` 과 사본을 함께 고친다(``cycle_rules.apply_classification_projection``
+    과 같은 두 곳). 사무실의 손 토글(분류 API)은 그대로이고
     마지막에 누른 쪽이 이긴다. 폰 판정 경로와 PC 판정 API 가 같이 부른다.
 
     Args:

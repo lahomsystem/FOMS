@@ -109,10 +109,10 @@ def plan_schedule_link(db: Session, order: Order, data: Dict[str, Any]):
 def apply_schedule_link(
     sd: Dict[str, Any], *, action: str, ref_date: Optional[str], unlink_log: str = "기준 일정 매칭 해제",
 ) -> Dict[str, Any]:
-    """잠긴 sd 에 링크 액션(``relink``/``ack``/링크만 해제)을 적용한다(``_run_sd_mutation`` 의 apply 본체).
+    """잠긴 sd 에 링크 액션(``relink``/``ack``/링크만 해제)을 적용한다(``run_sd_mutation`` 의 ``apply`` 가 부른다).
 
     ``link``(매칭)는 여기를 타지 않는다 — 출고 [넣기]와 같은 서비스
-    (:func:`apply_as_recommendation_and_commit`)로 간다. ``unlink`` 만 AS 타임라인에 system 항목을
+    (``as_recommendation_commit``)로 간다. ``unlink`` 만 AS 타임라인에 system 항목을
     남긴다 — ``relink``/``ack`` 은 날짜 자체를 바꾸지 않고(방문일 쓰기는 update_order_field 소관)
     노이즈만 늘린다.
 

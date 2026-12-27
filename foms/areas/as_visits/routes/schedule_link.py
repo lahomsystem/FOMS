@@ -168,7 +168,7 @@ def api_as_schedule_link(order_id: int):
     기준일(D0)은 서버가 기준 주문에서 다시 읽는다 — 클라이언트 ``ref_date`` 는 참고도
     하지 않는다. 화면을 열어 둔 사이 바뀌었을 수 있다.
 
-    * ``link``: 출고 탭 [넣기]와 같은 길(:func:`apply_as_recommendation_and_commit`) — 기준 시공일을
+    * ``link``: 출고 탭 [넣기]와 같은 길(``as_recommendation_commit``) — 기준 시공일을
       방문일로, 기준 주문의 시공자를 담당으로 쓰고 출고 쪽에 추천 기록을 남긴다. 기존 방문일이 다르면
       409 ``AS_VISIT_CONFLICT``, ``force=true`` 로 덮는다.
     * ``unlink``: 출고 [넣기]로 만든 연결이면 [취소]와 같은 길로 방문일 · 담당을 되돌린다. 수동 변경이

@@ -1,9 +1,9 @@
 {# 회차 차트. 상태 줄 · 회차 묶음 · 적는 칸.
 #}{# AS 회차 차트(ver7) — [A] 상태 카드 + 증상 줄 + [B] 회차 아코디언 + [C] 세그먼트 입력.
-   view 는 foms/services/orders/as_round_chart.build_as_round_chart_view() 결과.
+   view 는 foms/areas/as_board/service/round_chart.py 의 build_as_round_chart_view() 결과.
    AS 대시보드 타임라인 대체 표면과 지도 카드 인라인 확장이 이 부품 하나를 공유한다(SSOT).
 
-   기존 as-dashboard.js 위임 배선을 그대로 받도록 계약 클래스를 유지한다:
+   frontend/as_board 의 스크립트가 찾는 클래스라 이름을 바꾸지 않는다:
    - 기록 행 = .as-tl-item[data-log-id] + .as-tl-item__body (+ __edit/__delete 버튼)
    - quick-add = form.as-timeline__quick-add + .as-timeline__type(select, 숨김) + .as-timeline__text
      (세그먼트 버튼이 select 값을 세팅한다 — submit 핸들러는 무변경으로 동작)
@@ -15,7 +15,7 @@
 {% macro render_as_round_chart(order_id, view, can_edit=true, billing_state='', billing_type='free', is_sales_delivery=false, notes='', can_cancel=false) -%}
 {% set v = view or {} %}
 {% set sc = v.state_card or {} %}
-{# 건(cycle) 투영은 as_cycle_view SSOT 가 만든 요약을 그대로 쓴다 — 화면이 다시 세지 않는다.
+{# 건(cycle) 투영은 cycle_view.cycle_summary 가 만든 요약을 그대로 쓴다 — 화면이 다시 세지 않는다.
    cycle_groups 는 [현재 건, 종결 건 최신순]. 건 기록이 없는 옛 주문이면 통째로 비어 있다. #}
 {% set cyc = (v.cycle_groups[0].summary if v.cycle_groups else none) %}
 {% set prev_cyc = (v.cycle_groups[1].summary if v.cycle_groups and v.cycle_groups | length > 1 else none) %}
@@ -50,7 +50,7 @@
       data-sales-delivery-active="{{ '1' if is_sales_delivery else '0' }}"
       title="영업/전달 분류 토글 후 탭 이동">{{ '☑' if is_sales_delivery else '☐' }} 영업/전달</button>
     {# 잘못 접수한 AS 걷어 내기 — 현재 건이 접수 상태이고 관리자 · CS 능력일 때만(호출자가 as_cancel_allowed 로 정한다).
-       누름은 static/js/orders/erp-as-cancel.js 가 문서 위임으로 받는다. #}
+       누름은 frontend/as_board/cancel.ts 가 문서 위임으로 받는다. #}
     {% if can_cancel %}
     <button type="button" class="btn btn-sm btn-outline-danger" data-erp-as-cancel data-order-id="{{ order_id }}"
       title="잘못 접수한 AS 를 취소합니다">AS 접수 취소</button>
@@ -72,9 +72,9 @@
     <details class="as-rchart-field as-rchart-field--avail">
       <summary>
         <span class="as-rchart-field__k">가능시간
-          {# 편집 칩 — 목록 방문일 셀과 같은 클래스라 as-dashboard.js 팝오버 위임(요일/시간
+          {# 편집 칩 — 목록 방문일 셀과 같은 클래스라 availability.ts 팝오버(요일/시간
              세그먼트+메모)이 그대로 받는다. 칩 클릭은 stopPropagation 이라 details 토글과
-             안 겹친다. 저장 성공 시 applyChipState + 차트 재조회(window.__fomsRefreshRoundChart). #}
+             안 겹친다. 저장 성공 시 applyChipState + 차트 재조회(refreshRoundChart). #}
           {% if can_edit %}
           <button type="button" class="erp-as-avail-chip as-rchart-avail-edit{% if sc.availability and sc.availability.days %} erp-as-avail-chip--set{% endif %}"
             data-avail-days="{{ sc.availability.days if sc.availability else '' }}"
@@ -199,7 +199,7 @@
   {% endif %}
 
   {# [C] 세그먼트 입력 — 유형 4종(방안·통화·자재·메모), select 는 숨김 SSOT(기존 submit 핸들러 계약).
-     마지막 선택 기억·세그먼트 토글·판정 확인은 as-dashboard.js 배선. #}
+     마지막 선택 기억·세그먼트 토글·판정 확인은 round-chart.ts. #}
   {% if can_edit %}
   <form class="as-timeline__quick-add as-rchart-dock" data-order-id="{{ order_id }}" data-foms-erp-no-shell>
     <div class="as-rchart-seg" role="group" aria-label="기록 유형">

@@ -92,7 +92,7 @@
   outline-offset: 2px;
 }
 
-/* 완료일 비우기 확인 팝업 — as-dashboard.js 가 body 에 부착(.alert 미사용:
+/* 완료일 비우기 확인 팝업 — clear-dialog.ts 가 body 에 부착(.alert 미사용:
    전역 5초 자동 닫힘이 확인 대화를 삼킨다). 모달 스택 위(1080)로 올린다. */
 .erp-as-clear-dialog {
   position: fixed;

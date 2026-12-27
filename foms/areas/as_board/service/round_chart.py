@@ -90,7 +90,7 @@ def _build_cycle_groups(
     """건(cycle) 단위 묶음 조립. 반환 ``(cycle_groups, rounds, unassigned_rounds)``.
 
     현재 건이 맨 앞이고 그다음이 종결 건 최신순이다. 건 요약은 투영 SSOT
-    (``as_cycle_view.cycle_summary``)를 그대로 실어 ``history_unknown``(이력 시작 전)
+    (``cycle_view.cycle_summary``)를 그대로 실어 ``history_unknown``(이력 시작 전)
     까지 템플릿이 그릴 수 있게 한다.
     """
 

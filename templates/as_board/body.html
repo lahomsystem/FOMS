@@ -61,7 +61,7 @@
      빨간 배지를 손으로 찾아야 했다(실사용 피드백).
      톤은 행 배지(.erp-as-drift-badge--ref_moved)·주문 상세 배너(.foms-as-drift-banner)와
      같은 --erp-danger-dark 단색 채움. erp-pro-card 를 쓰지 않는 이유: 모바일 v2 코호트에서
-     foms-as-mobile-card.css 가 .erp-pro-card 를 background:transparent 로 덮어(더 높은
+     phone-controls.css 가 .erp-pro-card 를 background:transparent 로 덮어(더 높은
      명시도 + 늦은 로드) 흰 글자만 남는다. #}
   {% if drift_banner and drift_banner.count %}
   <div class="as-schedule-drift-banner mb-3" id="as-schedule-drift-banner" role="alert">
@@ -108,7 +108,7 @@
       </div>
       {% endif %}
       {# 영업/택배 탭 요약 pill 4개(미배정/배정/전달완료/택배). 숫자는 **렌더된 행에서
-         파이썬이 집계**한 값이다(as_dashboard_display.apply_sales_delivery_display_fields
+         파이썬이 집계**한 값이다(sales_delivery_view.apply_sales_delivery_display_fields
          → drift_banner.sales_delivery_summary). 탭 카운트 SQL·탭 마크업은 손대지 않는다 —
          그쪽은 test_erp_as_dashboard_tabs.py 의 정규식 계약이 고정한다. 필터 링크가 아닌
          이유: 서버에 배정 상태 술어가 없다(JSONB 무인덱스 스캔 금지, 스펙 §9). #}

@@ -32,8 +32,8 @@ def invalidate_shipment_asrec_caches(
       order.status 투영(AS↔CS↔AS_RECEIVED)과 AS 방문일이 바뀌어 출고 패널(AS 상태+방문일
       소속)·이력 단계 필터·시공 탭 사이 이동이 일어나므로 전체 무효화를 유지한다.
     * 기록(분류·비용·타임라인·판정·기준일정 링크·전달 링크, ``record_only=True``) —
-      대시보드 캐시를 손으로 비우지 않는다. 모두 ``_run_sd_mutation``/as_cycle_service →
-      ``execute_order_mutation`` 이라 저장을 지켜보는 리스너가 커밋 직후 orders + 현재 단계
+      대시보드 캐시를 손으로 비우지 않는다. 모두 ``run_sd_mutation`` 이나 ``cycle_run.run_as_command`` 을 거쳐
+      ``execute_order_mutation`` 으로 저장하므로 저장을 지켜보는 리스너가 커밋 직후 orders + 현재 단계
       family 를 비운다. 바뀌는 값(as_log·as_billing·cycle 분류·링크)은 7 family 캐시 DTO
       어디에도 없다. ``shipment=True``(분류·전달)는 ``shipment.*`` 투영을 바꾸므로 출고
       family 를 더 비운다(field_update 의 sales_delivery 선례).
