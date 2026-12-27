@@ -9,7 +9,7 @@ export const closet = String(products.find((one) => one.name === '시험 옷방'
 export const perMeter = String(products.find((one) => one.pricing_type === '1m')!.id);
 const SAVED = [{ id: 11, customer_name: '홍길동', created_at: '2026-12-01T03:00:00', estimate_data: { estimates: [{ id: 'est_1', productId: Number(closet), productName: '시험 옷방', widthMm: 2400, basePrice: 100, totalPrice: 100, options: [] }], totalPrice: 100 } }];
 const NOTES = [{ name: '설치', options: [{ name: '엘리베이터 없음' }] }];
-const OPTIONS = [{ name: '화장대', options: [{ name: '화장대A', price: 150000 }] }];
+const OPTIONS = [{ name: '화장대', options: [{ name: '화장대A', price: 150000 }, { name: '화장대B', price: 87000 }] }];
 
 export async function wait(ms: number): Promise<void> {
   for (let left = ms; left > 0; left -= 50) {

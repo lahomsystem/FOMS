@@ -36,6 +36,7 @@ it('눕히면 갈아입고, 세우면 모두 제자리로 돌아온다', async (
   await both(pair, (page) => type(page, '.wdc2-win', '1200'));
   await both(pair, stand);
   expect(pair.fresh.document.body.classList.contains('wdc-tablet-v2')).toBe(false);
+  await both(pair, (page) => click(page, '#addBaseComponentBtn'));
   await both(pair, (page) => resize(page, 1280, 800));
 });
 
@@ -101,7 +102,7 @@ it('옵션과 비고 줄', async () => {
   await tap('.wd-madd-opt__cb');
   await tap('.wd-madd-btn--primary');
   await tap('.wdc2-orow .wdc2-optbtn');
-  await tap('.wdc2-sheetpicker__opt');
+  await tap('.wdc2-sheetpicker__opt', 1);
   await write('.wdc2-oamt', '99000');
   await tap('.wdc2-orow .wdc2-obadge');
   await write('.wdc2-orow .wdc2-optname', '조명 & 거울');
