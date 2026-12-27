@@ -23,6 +23,31 @@ SAVE = "#erp-save-btn"
 FIELD_URL, SAVE_URL = "**/api/update_order_field", "**/api/orders/*/structured"
 #: 저절로 저장하고 답을 받기까지 넉넉한 시간.
 LONG = 3500
+#: 제품 목록은 옆 칸이 가장 길었던 때의 높이로 굳는다. 첨부가 먼저 오느냐에 따라 달라지니 다 뜬 뒤 다시 재게 한다.
+MEASURE_AGAIN = """() => {
+    const rail = document.querySelector('.item-rail');
+    if (!rail) return;
+    rail.style.minHeight = '';
+    window.ErpItemsMasterDetail?.syncRailHeight();
+}"""
+
+
+def opened(tab: Tab, path: str, name: str = "처음") -> None:
+    """주문 화면을 열고, 다 뜬 뒤의 높이로 적는다."""
+    tab.page.goto(tab.base + path, wait_until="load")
+    snap_when_still(tab, name)
+
+
+def reopened(tab: Tab) -> None:
+    """새로고침하고, 다 뜬 뒤의 높이로 적는다."""
+    tab.page.reload(wait_until="load")
+    snap_when_still(tab, "새로고침")
+
+
+def snap_when_still(tab: Tab, name: str) -> None:
+    tab.page.wait_for_timeout(1300)
+    tab.page.evaluate(MEASURE_AGAIN)
+    tab.snap(name, 300)
 
 
 def write(tab: Tab, target: str, text: str, ms: int = LONG) -> None:
@@ -35,7 +60,7 @@ def write(tab: Tab, target: str, text: str, ms: int = LONG) -> None:
 
 def tabs(tab: Tab) -> None:
     """탭 넷을 옮겨 다니고 계산기를 나란히 편다."""
-    tab.go("/edit/31")
+    opened(tab, "/edit/31")
     for one in ("#calculator-tab", "#erp-estimate-tab", "#change-history-tab", "#erp-order-tab"):
         tab.click(one, ms=2500)
     if not tab.visible("#erpWdcSplitToggle").count():
@@ -46,7 +71,7 @@ def tabs(tab: Tab) -> None:
 
 def switches(tab: Tab) -> None:
     """펴고 접는 칸과 직접 적기로 바꾸는 네모."""
-    tab.go("/edit/2")
+    opened(tab, "/edit/2")
     for part in ("phone", "measure", "construction"):
         tab.click(f'[data-bs-target="#erp-collapse-{part}-note"]', name=f"특이사항 펴기 {part}")
     for box in ("#erp-orderer-direct", "#erp-orderer-direct", "#erp-manual-phone-input", "#erp-urgent-flag", "#erp-self-measurement"):
@@ -57,7 +82,7 @@ def switches(tab: Tab) -> None:
 
 def calendars(tab: Tab) -> None:
     """실측일과 시공일 달력을 열고 하루를 고른다."""
-    tab.go("/edit/3")
+    opened(tab, "/edit/3")
     for which in ("measurement", "construction"):
         tab.click(f"#erp-{which}-date-open", name=f"달력 열기 {which}", ms=1500)
         tab.click(f"{CALENDAR} .flatpickr-day:not(.flatpickr-disabled):not(.prevMonthDay)", 21, "하루 고르기", LONG)
@@ -66,7 +91,7 @@ def calendars(tab: Tab) -> None:
 
 def typing(tab: Tab) -> None:
     """고객 · 비고 · 담당자를 고친다."""
-    tab.go("/edit/4")
+    opened(tab, "/edit/4")
     write(tab, "#erp-customer-name", "김철수")
     write(tab, "#erp-customer-phone", "01000000009")
     write(tab, "#erp-notes", "벨을 누르지 마세요 <b>")
@@ -74,12 +99,12 @@ def typing(tab: Tab) -> None:
     tab.visible("#erp-manager-entry").first.fill("이영희")
     tab.key("Enter", "담당자 더하기", LONG, on="#erp-manager-entry")
     tab.click(".foms-name-chips__remove", name="담당자 빼기", ms=LONG)
-    tab.reload()
+    reopened(tab)
 
 
 def items(tab: Tab) -> None:
     """제품을 더하고 고치고 지운다."""
-    tab.go("/edit/5")
+    opened(tab, "/edit/5")
     tab.click("#erp-md-rail-add-item", name="제품 더하기", ms=LONG)
     tab.click(".foms-product-item__expand", name="더한 제품 펼치기")
     write(tab, '[data-erp="product_name"]', "신발장")
@@ -99,7 +124,7 @@ def items(tab: Tab) -> None:
 
 def money(tab: Tab) -> None:
     """예약금 · 자유 입력 · 입금 확인 · 저장."""
-    tab.go("/edit/14")
+    opened(tab, "/edit/14")
     write(tab, "#erp-deposit-amount", "300000")
     write(tab, "#erp-free-input-text", "추가 운반")
     write(tab, "#erp-free-input-amount", "50000")
@@ -111,7 +136,7 @@ def money(tab: Tab) -> None:
 
 def words(tab: Tab) -> None:
     """주문 글로 바꾸고 베낀다. 손님께 보낸 자취를 본다."""
-    tab.go("/edit/6")
+    opened(tab, "/edit/6")
     tab.click("#erp-gen-text-btn", name="변환", ms=1500)
     tab.click("#erp-copy-text-btn", name="복사", ms=1500)
     tab.click("[data-erp-alimtalk-trace-open]", name="보낸 자취", ms=2000)
@@ -124,7 +149,7 @@ def words(tab: Tab) -> None:
 
 def windows(tab: Tab) -> None:
     """단계 바꾸기 창과 AS 접수 창을 열고 닫는다."""
-    tab.go("/edit/8")
+    opened(tab, "/edit/8")
     tab.pick("#erp-workflow-stage", 2, "단계를 바로 고름", 2500)
     tab.key("Escape", "단계 창 닫기", 1500)
     tab.click("[data-erp-stage-override-open]", name="강제로 바꾸기", ms=2000)
@@ -137,7 +162,7 @@ def refused(tab: Tab) -> None:
     """저장이 막혔을 때: 고장 · 화면 글 · 끊김 · 먼저 바뀜."""
     for status, body in ((500, '{"success": false, "error": "저장하지 못함"}'), (200, "<html>"), (0, ""),
                          (409, '{"success": false, "error": "먼저 바뀜", "code": "CONFLICT"}')):
-        tab.go("/edit/7", f"답이 {status or '끊김'}")
+        opened(tab, "/edit/7", f"답이 {status or '끊김'}")
         for url in (FIELD_URL, SAVE_URL):
             tab.answer(url, status, body)
         write(tab, "#erp-notes", f"막힌 글 {status}")
@@ -148,7 +173,7 @@ def refused(tab: Tab) -> None:
 
 def plain(tab: Tab) -> None:
     """예전 주문서: 옵션 적는 법 · 실측시간 · 지방 주문."""
-    tab.go("/edit/25")
+    opened(tab, "/edit/25")
     tab.pick("#option_type", "online", "온라인 글로")
     tab.pick("#option_type", "direct", "칸마다 직접")
     tab.pick("#measurement_time_select", 1, "실측시간 고르기")
@@ -160,19 +185,19 @@ def plain(tab: Tab) -> None:
 
 def phone_sheet(tab: Tab) -> None:
     """휴대폰 주문서: 접힌 칸을 펴고 적는다."""
-    tab.go("/edit/4")
+    opened(tab, "/edit/4")
     for part in ("schedule", "attachments", "order", "received"):
         tab.click(f"#erp-mobile-collapse-{part}-toggle", name=f"접힌 칸 {part}", ms=1500)
     write(tab, "#erp-customer-name", "김철수")
     write(tab, "#erp-customer-phone", "01000000009")
     write(tab, "#erp-address", "서울 어딘가 77")
     tab.click("#erp-address-search-btn", name="주소 찾기", ms=2000)
-    tab.reload()
+    reopened(tab)
 
 
 def phone_items(tab: Tab) -> None:
     """휴대폰 주문서: 제품을 더하고 고치고 지운다."""
-    tab.go("/edit/5")
+    opened(tab, "/edit/5")
     tab.click("#erp-add-item-btn", name="제품 더하기", ms=LONG)
     write(tab, '[data-erp="product_name"]', "신발장")
     write(tab, '[data-erp="spec_width"]', "1200")
@@ -185,7 +210,7 @@ def phone_items(tab: Tab) -> None:
 
 def phone_money(tab: Tab) -> None:
     """휴대폰 주문서: 예약금 · 잔금 받는 법 · 입금 확인 · 저장."""
-    tab.go("/edit/14")
+    opened(tab, "/edit/14")
     write(tab, "#erp-deposit-amount", "300000")
     tab.click('[data-balance-method="카드"]', name="잔금은 카드로", ms=LONG)
     tab.click('[data-balance-method="custom"]', name="잔금 받는 법 직접 적기", ms=LONG)
@@ -195,7 +220,7 @@ def phone_money(tab: Tab) -> None:
 
 def phone_send(tab: Tab) -> None:
     """휴대폰 주문서: 보내기 고르는 창을 열고 닫는다."""
-    tab.go("/edit/6")
+    opened(tab, "/edit/6")
     for button in ("channeltalk-push-picker", "alimtalk-picker"):
         tab.click(f"#erp-{button}-btn", name=f"창 열기 {button}", ms=2000)
         tab.key("Escape", "창 닫기", 1500)
