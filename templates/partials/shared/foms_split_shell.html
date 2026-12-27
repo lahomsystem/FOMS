@@ -1,4 +1,4 @@
-{# P1-05 tablet split-view wrapper #}
+{% if area_is_new('frame') %}{% include 'frame/split/shell.html' %}{% else %}{# P1-05 tablet split-view wrapper #}
 <div class="foms-split-enabled">
   <div class="foms-split-shell" data-foms-split-shell>
     {% include 'partials/shared/foms_side_tab.html' %}
@@ -23,4 +23,4 @@
     </div>
   </div>
 </div>
-<script src="{{ asset_url('js/foms/split-shell.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/split-shell.js') }}" defer></script>{% endif %}

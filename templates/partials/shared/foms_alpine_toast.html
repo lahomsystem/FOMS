@@ -1,4 +1,4 @@
-{# P2-02 Alpine toast host (new surfaces) #}
+{% if area_is_new('frame') %}{% include 'frame/toast.html' %}{% else %}{# P2-02 Alpine toast host (new surfaces) #}
 <div
   id="foms-alpine-toast-root"
   x-data
@@ -13,4 +13,4 @@
     x-text="$store.fomsToast.message"
     role="status"
   ></div>
-</div>
+</div>{% endif %}

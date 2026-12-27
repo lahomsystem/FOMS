@@ -1,4 +1,4 @@
-<div
+{% if area_is_new('frame') %}{% include 'frame/nav/phone_drawer.html' %}{% else %}<div
   class="offcanvas offcanvas-bottom erp-mobile-menu-drawer"
   tabindex="-1"
   id="erp-mobile-menu-drawer"
@@ -97,4 +97,4 @@
         {% include 'partials/shared/foms_ui_zoom_control.html' %}
         {% include 'partials/shared/foms_theme_toggle.html' %}
     </div>
-</div>
+</div>{% endif %}

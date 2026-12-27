@@ -1,4 +1,4 @@
-    {# WRITE-GUARD-01: 세션 바인딩 CSRF 토큰(단일 choke point).
+{% if area_is_new('frame') %}{% include 'frame/head/csrf.html' %}{% else %}    {# WRITE-GUARD-01: 세션 바인딩 CSRF 토큰(단일 choke point).
 
        이 값을 모든 same-origin mutation(fetch/XHR/form/sendBeacon)에 자동으로 실어
        정상 사용자 403 회귀를 막는다. route 별 ad hoc 토큰 주입은 여전히 금지 —
@@ -82,4 +82,4 @@
         form.appendChild(input);
       }, true);
     })();
-    </script>
+    </script>{% endif %}

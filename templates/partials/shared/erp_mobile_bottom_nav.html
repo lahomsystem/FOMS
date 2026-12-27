@@ -1,4 +1,4 @@
-<nav class="erp-mobile-bottom-nav" aria-label="ERP 주요 메뉴">
+{% if area_is_new('frame') %}{% include 'frame/nav/phone_tabs.html' %}{% else %}<nav class="erp-mobile-bottom-nav" aria-label="ERP 주요 메뉴">
   {% for item in _primary_items %}
     <a
       class="erp-mobile-bottom-nav__item {% if _active == item.id %}is-active{% endif %}"
@@ -29,4 +29,4 @@
     <span>더보기</span>
   </button>
   {% endif %}
-</nav>
+</nav>{% endif %}
