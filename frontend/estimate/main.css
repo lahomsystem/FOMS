@@ -1,4 +1,5 @@
 /* 견적 계산기 화면. 차례가 바뀌면 이기는 규칙이 달라진다. */
+@import './css/frame.css';
 @import './css/page.css';
 @import './css/screen-shell.css';
 @import './css/quote-inputs.css';

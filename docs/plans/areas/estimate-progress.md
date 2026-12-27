@@ -19,7 +19,7 @@
 | R13-t1 시험 목록 | 됨 | 옛 셈과 새 셈에 같은 값을 넣어 견준다. 화면 셈 4,583건 · 화면 합계 3,000건 · 서버 셈 4,391건 · 서버 합계 3,000건에서 다름 0. 일부러 틀린 42곳이 모두 빨개졌다 |
 | R13-c0 바탕 문 | 됨 | 계산기 DB 문 `get_estimate_db` 가 `foms/core/db.py` 에 이미 있다 |
 | R13-s1 단가표 서버 | 됨 | 옛것과 새것에 같은 요청을 보내 답 · 저장된 줄 · 기록을 견준다(`tests/areas/estimate_catalog`, 31 passed). 화면(k1)이 남아 덩이는 아직 안 끝났다 |
-| R13-k1 단가표 화면 | 하는 중 | 템플릿은 옛 화면과 태그 · 속성 · 글자가 같다(`tests/areas/estimate_catalog` 가 견준다). 휴대폰 쪽 스크립트와 CSS 는 썼으나 아직 견주지 않았다. 컴퓨터 화면 쪽 스크립트는 서브에이전트가 한다 |
+| R13-k1 단가표 화면 | 하는 중 | 템플릿은 옛 화면과 태그 · 속성 · 글자가 같다(`tests/areas/estimate_catalog`, 32 passed). 스크립트는 옛 화면을 통째로 켜서 견준다(`tests/frontend/estimate_catalog`, 200 passed). 진짜 브라우저로는 아직 안 봤다 |
 | R13-s3 주문 견적서 미리 보기 | 됨 | 주소 하나를 옮겨 달았다. 주문 4,000가지로 옛것과 새것의 견적서가 같은지 견준다(`tests/areas/order_estimate`, 9 passed). 돈 읽기 함수 일곱과 실측 담당 전화는 옛 자리에서 부르며, `borrowed.json` 에 아직 안 적었다 |
 | R13-s2 계산기 서버 | 됨 | 관리자와 프리랜서로 같은 요청을 보내 답 · 저장된 줄 · 이력 · 주문 문서 · 기록을 견준다(`tests/areas/estimate`, 44 passed). 주문 문서를 고치는 자리 하나를 `test_rev_99.py` 기준에 더했다(48 → 49) |
 | R13-j1-py 서버 셈 | 됨 | `foms/areas/estimate/service/pricing.py`. t1 이 함께 견준다 |
