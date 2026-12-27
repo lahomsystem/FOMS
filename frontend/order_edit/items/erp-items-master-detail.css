@@ -1,7 +1,4 @@
-/**
- * ERP Order — 제품 항목 Master-Detail (PC 데스크톱 erp_order_tab.html 전용).
- * 목업: docs/design/mockups/pc-erp-items-master-detail-foms.html
- */
+/* 주문서 제품 항목의 틀과 왼쪽 목록. 오른쪽 상세는 erp-items-detail.css 에 있다. */
 
 .erp-items-master-detail-shell {
   position: relative;
@@ -21,10 +18,10 @@
 }
 
 .erp-items-master-detail-shell #erp-items .erp-item-row.erp-item-row--md-hidden {
-  display: none !important;
+  display: none;
 }
 
-/* ── MASTER: item rail ── */
+/* ── 왼쪽 목록 ── */
 .erp-items-master-detail-shell .item-rail {
   width: var(--foms-shell-master-list-w);
   flex-shrink: 0;
@@ -216,7 +213,7 @@
   color: var(--erp-text-white);
 }
 
-/* 직원 화면 순번 11→12px(디자인 점검 2026-11-06). 22px 동그라미 안에 두 자리까지 들어간다. 협력사 화면은 그대로 둔다. */
+/* 직원 화면만 순번 글자를 키운다. 22px 동그라미 안에 두 자리까지 들어간다. 협력사 화면은 그대로 둔다. */
 body:not(.pp-body) .erp-items-master-detail-shell .rail-item__index {
   font-size: 0.75rem;
 }
@@ -317,214 +314,4 @@ body:not(.pp-body) .erp-items-master-detail-shell .rail-item__index {
 
 .erp-items-master-detail-shell .erp-pro-btn--full {
   width: 100%;
-}
-
-/* ── DETAIL pane ── */
-.erp-items-master-detail-shell .item-detail {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-  min-width: 0;
-  min-height: 0;
-  overflow: visible;
-  background: var(--erp-bg-card);
-}
-
-.erp-items-master-detail-shell .item-detail.foms-page-form {
-  padding: 0;
-}
-
-.erp-items-master-detail-shell .item-detail__scroll {
-  flex: 1 1 auto;
-  overflow: visible;
-  padding: var(--erp-space-md);
-  min-height: unset;
-}
-
-/* ── Fiori compact: 제품 속성 property sheet (ERP form-label / form-control-sm 톤) ── */
-.erp-items-master-detail-shell .item-detail #erp-items .erp-field-label {
-  margin-bottom: 0.25rem;
-  font-size: var(--erp-font-size-sm);
-  font-weight: var(--foms-font-weight-semibold);
-  color: var(--erp-text-primary);
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-sheet {
-  border: 1px solid var(--erp-border-light);
-  border-radius: var(--erp-radius);
-  background: var(--erp-bg-card);
-  overflow: hidden;
-  min-width: 0;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-sheet__head {
-  padding: 0.5rem 0.875rem;
-  font-size: var(--erp-font-size-sm);
-  font-weight: var(--foms-font-weight-semibold);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--erp-text-primary);
-  background: var(--foms-surface-subtle, #f8f9fb);
-  border-bottom: 1px solid var(--erp-border-light);
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-sheet__body {
-  display: flex;
-  flex-direction: column;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row {
-  display: grid;
-  grid-template-columns: minmax(5.75rem, 7rem) minmax(9rem, 1fr);
-  gap: 0.5rem;
-  align-items: start;
-  padding: 0.375rem 0.625rem 0.375rem 0.75rem;
-  min-height: 2.5rem;
-  border-bottom: 1px solid var(--erp-border-light);
-  transition: background var(--erp-transition-fast);
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row:last-child {
-  border-bottom: none;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row:focus-within {
-  background: rgba(37, 99, 235, 0.04);
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__label {
-  margin: 0;
-  padding-top: 0.35rem;
-  font-size: var(--erp-font-size-sm);
-  font-weight: var(--foms-font-weight-semibold);
-  color: var(--erp-text-primary);
-  white-space: nowrap;
-  line-height: 1.35;
-}
-
-/* 2026-11-05 점검 A13: 값 칸이 전역 .form-control(12px 여백 !important)이라 위 padding-top 맞춤이
-   어긋나 이름이 칸 가운데보다 8px 위에 떴다. 직원 화면만 칸 세로 가운데에 맞춘다.
-   협력사 화면(body.pp-body)도 이 파일을 쓰지만 손대지 않는다. */
-body:not(.pp-body) .erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__label {
-  align-self: center;
-  padding-top: 0;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value {
-  min-width: 0;
-  width: 100%;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-field {
-  position: relative;
-  display: block;
-  min-width: 0;
-  width: 100%;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-field .form-control,
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value > .form-control {
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  padding: 0.35rem 0.2rem;
-  font-size: var(--erp-font-size-sm);
-  line-height: 1.4;
-  color: var(--erp-text-primary);
-  border-radius: 0;
-  width: 100%;
-  min-width: 0;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-has-trigger {
-  padding-right: 2.4rem;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-flex-textarea {
-  min-height: 2rem;
-  max-height: none;
-  overflow: hidden;
-  resize: none;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  white-space: pre-wrap;
-  field-sizing: content;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .erp-calc-trigger {
-  top: 0;
-  bottom: 0;
-  height: auto;
-  min-height: 2.25rem;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .erp-preset-row__value .form-control:focus {
-  box-shadow: none;
-  background: transparent;
-}
-
-.erp-items-master-detail-shell .item-detail #erp-items .small.text-muted {
-  font-size: var(--erp-font-size-sm);
-  color: var(--erp-text-secondary);
-  line-height: 1.45;
-}
-
-.erp-items-master-detail-shell .item-detail__foot {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--erp-space-md) var(--erp-space-lg);
-  background: var(--erp-bg-card);
-  border-top: 1px solid var(--erp-border-light);
-  gap: var(--erp-space-md);
-}
-
-.erp-items-master-detail-shell .item-detail__kbd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem 0.5rem;
-  font-size: var(--erp-font-size-sm);
-  color: var(--erp-text-secondary);
-  line-height: 1.4;
-}
-
-.erp-items-master-detail-shell .item-detail__kbd-hint {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.2rem;
-  color: var(--erp-text-primary);
-  font-weight: var(--foms-font-weight-medium);
-}
-
-.erp-items-master-detail-shell .item-detail__kbd-pos {
-  font-weight: var(--foms-font-weight-semibold);
-  color: var(--erp-text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.erp-items-master-detail-shell .item-detail__kbd kbd {
-  display: inline-block;
-  padding: 2px 6px;
-  border-radius: var(--erp-radius-sm);
-  border: 1px solid var(--erp-border);
-  background: var(--erp-bg-hover);
-  color: var(--erp-text-primary);
-  font-size: var(--erp-font-size-xs);
-  font-weight: var(--foms-font-weight-semibold);
-  font-family: var(--foms-font-mono);
-  line-height: 1.3;
-}
-
-.erp-items-master-detail-shell .item-detail__actions {
-  display: flex;
-  gap: var(--erp-space-sm);
-}
-
-/* "◀ 이전 · 다음 항목 ▶"이 태블릿 폭(768px)에서 "이 / 전"으로 꺾이던 것(사용자 11-04 정렬 전수 점검). */
-.erp-items-master-detail-shell .item-detail__actions .btn {
-  white-space: nowrap;
 }

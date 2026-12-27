@@ -1,4 +1,4 @@
-/* 주문 상세 펼침 — 제품 여러 건 목록+상세(erporder 와 같은 모양).
+/* 주문 상세 펼침 — 제품 여러 건 목록+상세(주문서와 같은 모양).
    주문·생산·시공 대시보드 공용. 마크업은 static/js/foms/order-items-md.js 가 그린다. */
 .erp-order-detail .dw-items-md {
   display: grid;
@@ -201,5 +201,5 @@
 }
 /* 생산·시공 글자 카드: 이름 칸 70px 에 "추가 입력:" 이 안 들어가 값과 겹쳤다 */
 .erp-order-detail .erp-product-items-row {
-  grid-template-columns: 92px minmax(0, 1fr) !important;
+  grid-template-columns: 92px minmax(0, 1fr) !important; /* noqa: FOMS1 — 대시보드 · 시공 화면의 70px !important */
 }

@@ -34,5 +34,13 @@
   "static/css/orders/erp-edit-embedded.css": {
     "why": "묶음의 CSS 는 다른 화면에도 실리므로 주문 고치기 화면 안으로 좁혔다. important 는 선택자의 힘으로 바꾸고, 바깥의 important 를 이겨야 하는 네 곳만 남겼다. 먹는 값은 같다",
     "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "static/css/orders/erp-items-master-detail.css:1-321": {
+    "why": "감춘 항목 규칙의 !important 를 뺐다. 선택자가 더 세서 보이는 모양은 같고, 크로미움에서 옛것과 견줬다.",
+    "test": "tests/areas/order_edit/test_same_e5c.py::test_rules_keep_their_order_and_values"
+  },
+  "static/css/orders/erp-wdc-split.css": {
+    "why": "선택자만으로 이기는 자리 다섯 곳의 !important 를 뺐다. 크로미움에서 PC 와 휴대폰 너비로 옛것과 견줬다.",
+    "test": "tests/areas/order_edit/test_same_e5c.py::test_rules_keep_their_order_and_values"
   }
 }

@@ -139,9 +139,15 @@
       ]
     },
     "frontend/order_edit/items/erp-items-master-detail.css": {
-      "about": "erp-items-master-detail 화면 모양.",
+      "about": "제품 항목의 틀과 왼쪽 목록 모양.",
       "from": [
-        "static/css/orders/erp-items-master-detail.css"
+        "static/css/orders/erp-items-master-detail.css:1-321"
+      ]
+    },
+    "frontend/order_edit/items/erp-items-detail.css": {
+      "about": "제품 항목의 오른쪽 상세 모양.",
+      "from": [
+        "static/css/orders/erp-items-master-detail.css:322-530"
       ]
     },
     "frontend/order_edit/items/erp-spec-calc.css": {
