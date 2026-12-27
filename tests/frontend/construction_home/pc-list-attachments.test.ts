@@ -210,3 +210,87 @@ describe('첨부 지우기', () => {
     expect(urls(did)).toEqual(['/api/orders/7/detail-payload', FILES, `${FILES}/1`, FILES, FILES]);
   });
 });
+
+// 창을 `document` 에서 찾던 옛 화면은, 답이 왔을 때 화면에 있는 창만 띄웠다. 떼어 낸 창을 띄우면 다음 화면이 어두워지고 스크롤이 잠긴다.
+describe('답을 기다리는 사이 화면을 옮기면', () => {
+  const files = [file(1, 'as'), file(2, 'drawing')];
+  const ONE = `DELETE ${FILES}/1`;
+
+  /** 첨부 목록이나 지우기의 답을 붙들어 둔다. 옛 화면과 새 화면이 차례로 하나씩 쓴다. */
+  const held = (route: string) => {
+    let gate = delayed();
+    return {
+      setting: { without: ['badge' as const], before: () => { gate = delayed(); }, replies: { [`GET ${FILES}`]: always(answer(...files)), [route]: () => gate.reply } },
+      send: async (sent: Parameters<ReturnType<typeof delayed>["send"]>[0]): Promise<void> => { gate.send(sent); await answered(); },
+    };
+  };
+
+  it('첨부를 읽는 중에 떠나면 창을 띄우지 않는다', async () => {
+    const { setting, send } = held(`GET ${FILES}`);
+    const did = await same(setting, async ({ press, leave }) => {
+      await press(BUTTON);
+      leave();
+      await send(answer(...files));
+    });
+    expect(only(did, '창')).toEqual([]);
+    expect(alerts(did)).toEqual([]);
+  });
+
+  it('떠난 뒤에도 첨부가 없다는 알림은 뜬다', async () => {
+    const { setting, send } = held(`GET ${FILES}`);
+    const did = await same(setting, async ({ press, leave }) => {
+      await press(BUTTON);
+      leave();
+      await send(answer());
+    });
+    expect(alerts(did)).toEqual(['첨부 파일이 없습니다.']);
+  });
+
+  it('첨부를 지우는 중에 떠나면 지운 뒤에 창을 다시 띄우지 않는다', async () => {
+    const { setting, send } = held(ONE);
+    const did = await same(setting, async ({ press, leave }) => {
+      await press(BUTTON);
+      await press(tab(3));
+      await press(bin(0));
+      leave();
+      await send(json({ success: true }));
+    });
+    expect(urls(did)).toEqual([FILES, `${FILES}/1`, FILES]);
+    expect(only(did, '창')).toHaveLength(1);
+  });
+
+  it('떠났다가 돌아오면 새로 들어온 화면의 창에 그려 띄운다', async () => {
+    const { setting, send } = held(`GET ${FILES}`);
+    const did = await same(setting, async ({ press, comeBack, look }) => {
+      await press(BUTTON);
+      await comeBack();
+      await send(answer(...files));
+      look('돌아온 뒤');
+      await press(eye(0));
+      await press(tab(3));
+      look('탭');
+      await press(bin(0));
+      await press(BUTTON);
+      await press(tab(3));
+      await press(bin(0));
+    });
+    expect(only(did, '창')).toHaveLength(2);
+    expect(only(did, '미리보기')).toHaveLength(1);
+    expect(String(only(did, '모양')[0]?.[1])).toContain('/m/2');
+    expect(urls(did)).toEqual([FILES, `${FILES}/1`]);
+  });
+
+  it('지우는 중에 떠났다가 돌아오면 지운 뒤의 첨부를 새 화면의 창에 띄운다', async () => {
+    const { setting, send } = held(ONE);
+    const did = await same(setting, async ({ press, comeBack }) => {
+      await press(BUTTON);
+      await press(tab(3));
+      await press(bin(0));
+      await comeBack();
+      await press(BUTTON);
+      await send(json({ success: true }));
+    });
+    expect(urls(did)).toEqual([FILES, `${FILES}/1`, FILES, FILES]);
+    expect(only(did, '창')).toHaveLength(3);
+  });
+});

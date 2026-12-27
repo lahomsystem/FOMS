@@ -1,14 +1,16 @@
 /** 목록의 첨부 단추가 여는 창. 분류별로 보고, 크게 보고, 지운다. */
 import { setHtml } from '../../shell/html';
 import { openBigPhotos, showModal } from '../../shell/shared-scripts';
+import { kept } from '../lib/kept';
 import { cardsHtml, categoryOf, groupFiles, tabsHtml } from './attachment-cards';
 import type { Category, Groups } from './attachment-cards';
 import type { Store } from './detail-data';
 import { forgetDetail, recordOpener } from './shared-parts';
 import type { Attachment } from './shared-parts';
 
-/** 창이 지금 보여 주는 것. */
+/** 창이 지금 보여 주는 것과, 이 화면이 읽어 둔 것. */
 interface Shown {
+  store: Store;
   orderId: number;
   groups: Groups;
   active: Category;
@@ -37,44 +39,53 @@ function openLarge(list: readonly Attachment[], index: number): void {
   }
 }
 
-async function readFiles(store: Store, orderId: number): Promise<Attachment[]> {
-  const kept = store.attachments[orderId];
-  if (kept) return kept;
+async function readFiles(shown: Shown, orderId: number): Promise<Attachment[]> {
+  const known = shown.store.attachments[orderId];
+  if (known) return known;
   const response = await fetch(`/api/orders/${orderId}/attachments`);
   const answer = await response.json() as { attachments?: Attachment[] } | null;
   const list = answer?.attachments || [];
-  store.attachments[orderId] = list;
+  shown.store.attachments[orderId] = list;
   return list;
 }
 
 export class AttachmentWindow {
-  private shown: Shown = { orderId: 0, groups: groupFiles([]), active: 'measurement' };
+  private readonly shown: Shown;
 
-  constructor(private readonly root: HTMLElement, private readonly store: Store) {
+  constructor(private readonly root: HTMLElement, store: Store) {
+    // 답을 기다리는 사이 화면을 떠났다가 돌아오면 늦게 온 답을 새 화면의 창이 이어받는다. 그래서 값을 한곳에 두고 화면을 열 때마다 비운다.
+    const empty: Shown = { store, orderId: 0, groups: groupFiles([]), active: 'measurement' };
+    this.shown = Object.assign(kept('constructionHomeAttachments', empty), empty);
     // 창 안의 단추는 그릴 때마다 새로 생기므로 바깥 두 칸에서 듣는다.
     this.tabs?.addEventListener('click', (event) => this.pressTab(event));
     this.gallery?.addEventListener('click', (event) => this.pressCard(event));
   }
 
+  /** 화면을 떠났으면 창이 없는 것으로 보고, 돌아왔으면 새로 들어온 시공 화면에서 찾는다. */
+  private find(selector: string): HTMLElement | null {
+    const screen = this.root.isConnected ? this.root : document.querySelector('.erp-construction-dashboard');
+    return screen?.querySelector<HTMLElement>(selector) ?? null;
+  }
+
   private get tabs(): HTMLElement | null {
-    return this.root.querySelector('#erp-attachments-category-tabs');
+    return this.find('#erp-attachments-category-tabs');
   }
 
   private get gallery(): HTMLElement | null {
-    return this.root.querySelector('#erp-attachments-category-gallery');
+    return this.find('#erp-attachments-category-gallery');
   }
 
   async open(orderId: number, wanted: Category = 'measurement'): Promise<void> {
     try {
       this.shown.orderId = orderId;
-      const list = await readFiles(this.store, orderId);
+      const list = await readFiles(this.shown, orderId);
       if (!list.length) {
         window.alert('첨부 파일이 없습니다.');
         return;
       }
       this.shown.groups = groupFiles(list);
       this.show(firstFilled(this.shown.groups, wanted));
-      const modal = this.root.querySelector('#erpAttachmentsCategoryModal');
+      const modal = this.find('#erpAttachmentsCategoryModal');
       if (modal) showModal(modal);
     } catch (error) {
       console.error('첨부 파일을 불러오지 못했습니다:', error);
@@ -112,7 +123,7 @@ export class AttachmentWindow {
         window.alert(answer?.message || '첨부 파일 삭제에 실패했습니다.');
         return;
       }
-      forgetDetail(orderId, { cache: this.store.attachments, loadGen: this.store.turns, containerPrefix: 'order-detail-content-' });
+      forgetDetail(orderId, { cache: this.shown.store.attachments, loadGen: this.shown.store.turns, containerPrefix: 'order-detail-content-' });
       await this.open(orderId, active);
     } catch (error) {
       console.error('첨부 파일을 지우지 못했습니다:', error);

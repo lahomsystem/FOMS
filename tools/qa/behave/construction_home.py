@@ -30,6 +30,7 @@ def pc_rows(tab: Tab) -> None:
     tab.click(EXPAND, ms=900)
     tab.click(EXPAND, 1, ms=1500)
     tab.go(f"{PAGE}?q=시공손님오전", "사진 있는 집")
+    # SQLite 는 `= ANY(...)` 를 못 세어 첨부 단추가 나오지 않는다. 그때는 pc-list-attachments.test.ts 가 이 자리를 대신 본다.
     if tab.visible(PREVIEW).count():
         tab.click(PREVIEW, ms=1500)
         tab.click(CLOSE_MODAL, ms=900)
