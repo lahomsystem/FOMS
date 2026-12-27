@@ -16,7 +16,7 @@
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
   },
   "static/css/contexts/construction/dashboard.css:1076-1138": {
-    "why": "화면 전체의 .card-body 와 공정 단계 · 종 단추에 걸리던 규칙을 화면 뿌리 안으로 좁혔다. 종 숫자는 옛 스크립트가 켜고 끄던 것을 is-counted 로 옮겼다. 화면을 갈아 끼운 뒤 다음 수를 받을 때 보이는 것까지 같다",
+    "why": "화면 전체의 .card-body 와 공정 단계 · 종 단추에 걸리던 규칙을 화면 뿌리 안으로 좁혔다. 종 숫자는 옛 스크립트가 켜고 끄던 것을 is-counted 로 옮겼다. 화면을 갈아 끼운 뒤 다음 수를 받을 때 보이는 것까지 같다. 하나는 일부러 다르다: 옛 화면은 AS 탭에서 시공을 거쳐 다른 탭으로 가면 이 규칙이 남아 그 탭의 .card-body 글자가 15.2px 로 줄었다. 새 화면은 그 탭을 바로 열었을 때와 같은 16px 이다",
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
   },
   "static/css/contexts/construction/dashboard.css:117-162": {
