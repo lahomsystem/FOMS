@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from db import db_session
+from foms.areas.account import service
 from foms.core.auth import TEAMS as NEW_TEAMS
 from foms.web.auth.routes import TEAMS as OLD_TEAMS
 from models import Notification, PasswordResetRequest, SecurityLog, User
@@ -88,6 +89,30 @@ def test_wrong_form(both: BothSides, wrong: dict[str, str], text: str) -> None:
     assert page.status == 200
     assert text in page.text
     assert _count(User) == 1
+
+
+@pytest.mark.parametrize("username", ["kk", "k" * 64])
+def test_shortest_and_longest_username(both: BothSides, username: str) -> None:
+    both(_boss, lambda browser, _seed: browser.post("/register", **{**FORM, "username": username}))
+    assert db_session.query(User).filter_by(username=username).one().approval_status == "PENDING"
+
+
+@pytest.mark.parametrize("missing", list(FORM))
+def test_box_not_sent(both: BothSides, missing: str) -> None:
+    form = {key: value for key, value in FORM.items() if key != missing}
+    page = both(_boss, lambda browser, _seed: browser.post("/register", **form))[0]
+    assert page.status == (302 if missing == "team" else 200)
+
+
+def test_database_still_works_after_a_failed_save(app: Any) -> None:
+    """저장이 틀어진 뒤에도 같은 요청 안에서 자료를 읽을 수 있다."""
+    with app.test_request_context("/register"):
+        with breaking(User, "before_insert"), pytest.raises(service.Refusal):
+            service.join(db_session, FORM, is_first=True)
+        assert db_session.query(User).count() == 0
+        with breaking(PasswordResetRequest, "before_insert"):
+            service.ask_password_reset(db_session, "boss", None)
+        assert db_session.query(PasswordResetRequest).count() == 0
 
 
 @pytest.mark.parametrize("seed", [_nobody, _boss])

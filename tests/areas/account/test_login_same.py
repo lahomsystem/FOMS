@@ -197,6 +197,18 @@ def test_logout(both: BothSides) -> None:
     assert _logs()[-1][2] == f"로그아웃: 사용자 maker (ID: {people['maker'].id})"
 
 
+def test_logout_after_the_account_is_gone(both: BothSides) -> None:
+    """로그인해 있는 사이에 계정이 지워져도 로그아웃된다."""
+    def act(browser: Visitor, ids: Any) -> None:
+        browser.sign_in("hong")
+        db_session.query(SecurityLog).delete()
+        db_session.query(User).filter_by(id=ids["hong"]).delete()
+        db_session.commit()
+        browser.post("/logout")
+
+    assert "user_id" not in both(_team, act)[-1].login
+
+
 @pytest.mark.parametrize("has_mark", [True, False])
 def test_logout_while_seeing_as_someone(both: BothSides, has_mark: bool) -> None:
     def seed() -> dict[str, int]:
