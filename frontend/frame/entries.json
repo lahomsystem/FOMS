@@ -9,7 +9,9 @@
     "frame-htmx": "tail/htmx-settings.ts",
     "frame-write": "write/write.ts",
     "frame-sync": "write/sync.ts",
-    "frame-offline-queue": "write/offline-queue.ts"
+    "frame-offline-queue": "write/offline-queue.ts",
+    "frame-side-sheet": "pieces/side-sheet.ts",
+    "frame-mine-only": "pieces/mine-only.ts"
   },
   "screens": {
     "frame-wide-surface": "runtime/wide-surface.ts",

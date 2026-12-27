@@ -6,5 +6,61 @@
  "item_spec_w300_value": {
   "why": "두 함수에 겹친 폭 더하기를 _spec_rows_width 로 모았다.",
   "test": "tests/areas/frame/test_filters_same.py::test_item_widths"
+ },
+ "split_count_filter": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "split_list_filter": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "strip_product_w_filter": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "eval_spec_width_mm": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "spec_w300_filter": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "format_phone_filter": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "format_phone_no_prefix": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "spec_w300_value": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "schedule_datetime_display": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "payment_confirmed_bool": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "coerce_deposit_amount": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "lahom_deposit_gold": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "queue_card_schedule_filter": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "meas_daypart": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
  }
 }

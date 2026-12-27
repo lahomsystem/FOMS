@@ -23,9 +23,9 @@
 | `frame` | f4 셸 | 하는 중(받아 둔 조각 · 갈아 끼우기 · 옮겨 가기 끝) |
 | `frame` | f4b 둘로 나눈 화면 · f5 메뉴 | 하는 중(나눠 보기와 서버 규칙 끝) |
 | `frame` | f6 쓰기와 끊김 | 저장·끊김 줄 끝. 설치 안내 · 휴대폰 아래 단추 · 측정은 아직 |
-| `frame` | f7 작은 부품 | 아직 |
+| `frame` | f7 작은 부품 | 하는 중(옆 서랍 · 내 것만 보기 끝) |
 | `frame` | f8 · f9 · f10 CSS | 코드와 시험 끝(그림 견주기는 f11 뒤) |
-| `frame` | f11 옛 틀의 갈림 줄 | 아직 |
+| `frame` | f11 옛 틀의 갈림 줄 | 하는 중(서버 함수 끝, 템플릿은 아직) |
 | `account` | k0 준비 · k1 서버 · k2 화면 | 아직 |
 
 ## 확인한 결과
@@ -40,7 +40,16 @@
 
 ## 갈림 줄을 넣은 옛 파일
 
-아직 없다.
+서버 함수 34개. 모두 함수 맨 위 세 줄이다(`if uses_new("frame"):` · 새 모듈 부르기 · 돌려주기).
+
+- `foms/services/gnav_contract.py` 2곳 → `foms/areas/frame/gnav.py`
+- `foms/services/foms_split_view.py` 4곳 → `split_view.py`
+- `foms/services/common/menu_choice.py` 14곳 → `menu_items.py` · `menu.py`. `clear_cache` 는 옛 기억도 함께 비운다.
+- `foms/services/erp_template_filters.py` 16곳 → `filters.py`
+
+`tests/areas/frame/test_old_names_lead_here.py` 가 켠 때와 끈 때를 확인한다. 옛 시험 가운데 `test_menu_choice` ·
+`test_menu_choice_day_one` · `test_split_side_items` · `test_tablet_rail_contract` · `test_production_nav_home_only_1127` 의 14개는
+`menu_choice` 안의 이름을 바꿔 끼우므로 켠 채로는 넘어진다. 켠 뒤 옛 자리를 정리할 때 새 모듈을 바꿔 끼우게 고친다.
 
 ## 알아 둘 것
 
