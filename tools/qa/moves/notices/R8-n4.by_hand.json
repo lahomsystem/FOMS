@@ -42,5 +42,9 @@
   "foms/services/notifications/haud_consult_alert.py:_linked_order": {
     "why": "주문의 브랜드를 알림톡 구역의 새 함수로 찾는다. 고르는 주문은 전과 같다.",
     "test": "tests/domains/test_notify_people_alerts_same.py::test_consult_alert"
+  },
+  "foms/services/notifications/regional_missing_alert.py:sweep_regional_missing_alerts": {
+    "why": "설정 한 줄을 읽고 잠그고 새로 만드는 일을 바탕의 문(foms.core.settings)으로 한다. 묻는 SQL 과 적는 값은 전과 같다.",
+    "test": "tests/domains/test_notify_people_alerts_same.py::test_regional_missing"
   }
 }

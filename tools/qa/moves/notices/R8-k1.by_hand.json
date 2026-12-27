@@ -38,5 +38,9 @@
   "foms/services/kakao_alimtalk.py:confirm_channel": {
     "why": "묻기 전 답과 저장을 따로 뽑았다.",
     "test": "tests/domains/test_alimtalk_channel_same.py::test_vendor_answers_same"
+  },
+  "foms/services/kakao_alimtalk.py:_session_factory": {
+    "why": "따로 커밋하는 세션을 바탕의 문(foms.core.db)에서 얻는다. 세션의 설정은 전과 같다.",
+    "test": "tests/domains/test_notify_core_doors_same.py::test_the_separate_session_is_set_up_like_the_old_one"
   }
 }

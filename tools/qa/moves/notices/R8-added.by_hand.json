@@ -14,5 +14,17 @@
   "foms/services/notifications/shipment_change.py:_recipient_user_ids": {
     "why": "받을 사람 찾기를 바탕의 foms.core.notify_people 로 부른다. 받는 사람과 차례는 전과 같다.",
     "test": "tests/domains/test_notify_people_alerts_same.py::test_shipment_change"
+  },
+  "foms/services/notifications/drawing_handoff_due.py:remind_confirm_orders_near_construction": {
+    "why": "설정 한 줄을 읽고 잠그고 새로 만드는 일을 바탕의 문(foms.core.settings)으로 한다. 묻는 SQL 과 적는 값은 전과 같다.",
+    "test": "tests/domains/test_notify_core_doors_same.py::test_orders_not_handed_over_are_told_once_a_day"
+  },
+  "foms/services/notifications/measure_same_day.py:_session_factory": {
+    "why": "따로 커밋하는 세션을 바탕의 문(foms.core.db)에서 얻는다. 세션의 설정은 전과 같다.",
+    "test": "tests/domains/test_notify_core_doors_same.py::test_the_separate_session_is_set_up_like_the_old_one"
+  },
+  "foms/services/notifications/shipment_change.py:_resolve_actor": {
+    "why": "세션에 적힌 사용자 번호를 바탕의 문(foms.core.auth)에서 읽는다. 요청 밖이거나 숫자가 아닐 때의 답도 전과 같다.",
+    "test": "tests/domains/test_notify_people_alerts_same.py::test_who_changed_it"
   }
 }

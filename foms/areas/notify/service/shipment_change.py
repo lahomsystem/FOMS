@@ -7,8 +7,6 @@ import logging
 from dataclasses import dataclass, replace
 from typing import Any, Optional
 
-from flask import has_app_context, has_request_context
-from flask import session as flask_session
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
@@ -28,7 +26,9 @@ from foms.areas.notify.service.shipment_change_text import (
     _shipment_facts,
     shipment_change_deep_link,
 )
+from foms.core.auth import signed_in_value
 from foms.core.notify_people import resolve_notification_recipient_user_ids
+from foms.core.realtime import has_app_context
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.order_date_sync import pending_construction_date_changes
 from foms.services.shipment_change_alerts import (
@@ -337,9 +337,7 @@ def _resolve_actor(db: Session) -> tuple[Optional[int], str]:
     Returns:
         ``(actor_user_id, actor_name)``.
     """
-    if not has_request_context():
-        return None, ""
-    raw_user_id = flask_session.get("user_id")
+    raw_user_id = signed_in_value()
     if not str(raw_user_id or "").strip().isdigit():
         return None, ""
     actor_id = int(raw_user_id)

@@ -13,12 +13,13 @@ from foms.areas.notify.queries.locks import wait_for_turn
 from foms.areas.notify.queries.recipients import broad_recipient_ids, team_condition
 from foms.areas.notify.schemas.regional_missing import NOTIFICATION_TYPE
 from foms.areas.notify.service.user_notices import save_user_notices
+from foms.core.settings import JobRecord, locked_job_record, new_job_record
 from foms.services.orders.order_flag_permissions import ORDER_FLAG_ALLOWED_ROLES
 from foms.services.orders.regional_missing_orders import (
     MISSING_ORDERS_URL,
     find_missing_regional_orders,
 )
-from models import Notification, SystemSetting, User
+from models import Notification, User
 
 STATE_KEY = "regional_missing_alert_state"
 TITLE = "지방 주문 누락"
@@ -40,10 +41,10 @@ class RegionalMissingAlert:
         }
 
 
-def _lock_state(db: Session) -> SystemSetting | None:
+def _lock_state(db: Session) -> JobRecord | None:
     """상태 행과 아직 행이 없는 첫 실행을 같은 트랜잭션에서 직렬화한다."""
     wait_for_turn(db, STATE_KEY)
-    return db.get(SystemSetting, STATE_KEY, populate_existing=True, with_for_update=True)
+    return locked_job_record(db, STATE_KEY)
 
 
 def eligible_recipient_ids(db: Session) -> set[int]:
@@ -96,8 +97,7 @@ def sweep_regional_missing_alerts(
     next_value = {oid: sorted(recorded | recipient_ids) for oid, recorded in sent.items()}
     if next_value != previously_sent:
         if state is None:
-            state = SystemSetting(setting_key=STATE_KEY, description="지방 주문 누락 알림 수신 기록")
-            db.add(state)
+            state = new_job_record(db, STATE_KEY, "지방 주문 누락 알림 수신 기록")
         state.setting_value = next_value
     return {
         "missing": len(missing_ids), "unknown_registration": result.unknown_registration,

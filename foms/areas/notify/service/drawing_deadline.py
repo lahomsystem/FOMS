@@ -32,17 +32,16 @@ from foms.areas.notify.service.drawing_deadline_plan import (
 )
 from foms.areas.notify.service.recipients import fan_out_new_notification
 from foms.core.memo import TimedMemo
-from foms.core.settings import env_text
+from foms.core.settings import JobRecord, env_text, job_record, locked_job_record, new_job_record
 from foms.services.common.business_calendar import is_business_day
 from foms.services.datetime_kst import now_kst, to_utc_naive
 from foms.services.feature_flags import env_bool, env_id_list
 from foms.services.production.drawing_arrival import day_md
-from models import Notification, SystemSetting
+from models import Notification
 
 _LOGGER = logging.getLogger("drawing_deadline_alert")
 ENABLED_ENV = "FOMS_DRAWING_DEADLINE_ALERT_ENABLED"
 ONLY_USERS_ENV = "FOMS_DRAWING_DEADLINE_ALERT_ONLY_USERS"
-#: foms.core.settings 로 쓰면 판 번호가 오르고 이름 잠금이 하나 더 걸려 전과 달라지므로 SystemSetting 을 바로 쓴다.
 STATE_KEY = "drawing_deadline_alert_state"
 
 #: 보낸 열쇠를 남겨 두는 날 수(지난 열쇠는 지운다).
@@ -85,7 +84,7 @@ def _empty_result(enabled: bool) -> Dict[str, Any]:
             "title": GENERIC_TITLE}
 
 
-def _sent_map(row: Optional[SystemSetting]) -> Dict[str, Any]:
+def _sent_map(row: Optional[JobRecord]) -> Dict[str, Any]:
     value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
     sent = value.get("sent")
     return dict(sent) if isinstance(sent, dict) else {}
@@ -93,7 +92,7 @@ def _sent_map(row: Optional[SystemSetting]) -> Dict[str, Any]:
 
 def read_sent(db: Any) -> Dict[str, Any]:
     """보낸 기록(잠그지 않음, PK 읽기 1개) — 미리 보기 · 작업 시트 · 놓침 확인이 쓴다."""
-    return _sent_map(db.get(SystemSetting, STATE_KEY))
+    return _sent_map(job_record(db, STATE_KEY))
 
 
 def _memory(day: str) -> _DayMemory:
@@ -173,12 +172,12 @@ def run_drawing_deadline_alerts(db: Any, *, now: Optional[datetime.datetime] = N
     return result
 
 
-def _lock_state_row(db: Any) -> Optional[SystemSetting]:
+def _lock_state_row(db: Any) -> Optional[JobRecord]:
     """기록 줄을 ``FOR UPDATE`` 로 잠가 새로 읽는다(다른 WORKER 가 커밋할 때까지 기다린다 — 그 뒤 그쪽 기록이 보인다)."""
-    return db.get(SystemSetting, STATE_KEY, populate_existing=True, with_for_update=True)
+    return locked_job_record(db, STATE_KEY)
 
 
-def _send(db: Any, pending: List[DueAlert], now_k: datetime.datetime, row: Optional[SystemSetting],
+def _send(db: Any, pending: List[DueAlert], now_k: datetime.datetime, row: Optional[JobRecord],
           sent: Dict[str, Any], result: Dict[str, Any]) -> None:
     """잠근 같은 트랜잭션에서 사람마다 알림 한 줄 + 주문마다 기록. 허용 목록은 줄을 만들기 **전에** 거른다."""
     allow = only_user_ids()
@@ -223,13 +222,12 @@ def _add_notes(db: Any, by_person: Dict[int, List[DueAlert]], now_k: datetime.da
     result["title"] = titles.pop() if len(titles) == 1 else GENERIC_TITLE
 
 
-def _write_state(db: Any, row: Optional[SystemSetting], sent: Dict[str, Any], today: datetime.date) -> None:
+def _write_state(db: Any, row: Optional[JobRecord], sent: Dict[str, Any], today: datetime.date) -> None:
     """기록 줄에 쓴다 — :data:`KEEP_DAYS` 일 지난 열쇠는 지운다(``at`` 의 날 기준)."""
     floor = (today - datetime.timedelta(days=KEEP_DAYS)).isoformat()
     kept = {k: v for k, v in sent.items() if isinstance(v, dict) and str(v.get("at") or "")[:10] >= floor}
     if row is None:
-        row = SystemSetting(setting_key=STATE_KEY, description="도면 마감 알림 — 보낸 열쇠 · 때 · 받은 사람", version=1)
-        db.add(row)
+        row = new_job_record(db, STATE_KEY, "도면 마감 알림 — 보낸 열쇠 · 때 · 받은 사람")
     value = copy.deepcopy(row.setting_value) if isinstance(row.setting_value, dict) else {}
     value["sent"] = kept
     row.setting_value = value

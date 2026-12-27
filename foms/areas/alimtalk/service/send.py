@@ -6,7 +6,7 @@ import logging
 from typing import Any, Optional
 
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, sessionmaker  # noqa: FOMS1 — 요청 밖 워커도 쓰고 주문 저장과 따로 커밋해, 바탕의 요청 세션을 못 쓴다
+from sqlalchemy.orm import Session
 
 from foms.areas.alimtalk.schemas.template import (
     _korean_dates,
@@ -37,7 +37,7 @@ from foms.areas.alimtalk.service.provider import (
     resolve_brand,
     sender_phone,
 )
-from foms.core.db import engine
+from foms.core.db import new_session
 from foms.services.auth.partner_scope import is_partner_order, is_partner_sd
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import Order, OrderEvent
@@ -53,7 +53,8 @@ _SIDEFX_SOURCE_DOMAIN = "ORDER_EVENT"
 #: 협력사 주문 — 고객 연락은 협력사 몫이라 우리는 보내지 않는다. 재시도·이력 대상이
 #: 아니다(:data:`_RETRYABLE_SEND_ERRORS`·:data:`_RECORDED_SKIP_REASONS` 에 넣지 않는다).
 PARTNER_ORDER_REASON = "partner_order"
-_session_factory = sessionmaker(bind=engine)
+#: 요청 밖의 워커도 쓰고 주문 저장과 따로 커밋하므로 요청의 세션을 쓰지 않는다.
+_session_factory = new_session
 
 
 def _is_draft_order(order: Order, sd: dict) -> bool:

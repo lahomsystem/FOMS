@@ -5,10 +5,9 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from flask import has_app_context
 from sqlalchemy import event
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import ObjectDeletedError
 
@@ -22,7 +21,8 @@ from foms.areas.notify.service.measure_same_day_payload import (
     build_measure_same_day_payload,
 )
 from foms.areas.notify.service.recipients import fan_out_new_notification
-from foms.core.db import engine
+from foms.core.db import new_session
+from foms.core.realtime import has_app_context
 from foms.services import order_date_sync
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_order_flags import is_erp_order_draft
@@ -65,7 +65,7 @@ _RESERVING = "foms_meas_same_day_reserving"
 _LISTENERS_REGISTERED = False
 
 #: 커밋이 끝난 업무 세션과 섞이지 않게, 푸시를 넣을 때만 여는 새 세션.
-_session_factory = sessionmaker(bind=engine)
+_session_factory = new_session
 
 
 def build_dedupe_key(order_id: int, date_str: str) -> str:

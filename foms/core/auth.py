@@ -32,6 +32,7 @@ __all__ = [
     "login_required",
     "operator_required",
     "role_required",
+    "signed_in_value",
     "user_team",
 ]
 
@@ -51,6 +52,14 @@ _TEAM_CAPABLE_ROLES = ("MANAGER", "STAFF")
 def current_user() -> User | None:
     """지금 로그인한 사람. 로그인하지 않았으면 None 이다."""
     return getattr(g, "current_user", None)
+
+
+def signed_in_value() -> Any:
+    """로그인할 때 세션에 적어 둔 사용자 번호를 적힌 그대로 준다. 요청 밖이거나 로그인하지 않았으면 None 이다.
+
+    DB 를 읽지 않으니 저장하는 도중에도 부를 수 있다. 숫자인지는 부르는 쪽이 본다.
+    """
+    return session.get("user_id") if has_request_context() else None
 
 
 def event_actor_and_source(log_prefix: str = "[DateSync]", log: logging.Logger | None = None) -> tuple[int | None, str]:

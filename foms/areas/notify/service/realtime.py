@@ -5,12 +5,12 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from flask import current_app
 from sqlalchemy.exc import InvalidRequestError, SQLAlchemyError
 
 from foms.areas.notify.queries.choices import users_who_turned_off
 from foms.areas.notify.schemas.choices import item_key_for_type
 from foms.core.db import db_session
+from foms.core.realtime import live_socket
 from foms.services.notifications.realtime_notifications import (
     PRODUCTION_FLOOR_ROOM,
     USER_ROOM_PREFIX,
@@ -30,7 +30,7 @@ def emit_erp_notification_to_users(user_ids: Any, payload: Any = None) -> int:
     if not user_ids:
         return 0
 
-    socketio = current_app.config.get("_SOCKETIO_INSTANCE")
+    socketio = live_socket()
     if socketio is None:
         logger.warning(
             "[realtime] _SOCKETIO_INSTANCE is None. 실시간 알림 미전송. "
@@ -67,7 +67,7 @@ def emit_production_drawing_changed(order_id: Any) -> bool:
     """
     try:
         payload = {"order_id": int(order_id)}
-        socketio = current_app.config.get("_SOCKETIO_INSTANCE")
+        socketio = live_socket()
         if socketio is None:
             logger.info("[realtime] production_drawing_changed 미전송(소켓 없음) — 30초 받아 오기가 맞춘다 (order=%s)", order_id)
             return False

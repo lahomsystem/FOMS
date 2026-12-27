@@ -11,11 +11,11 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.notify.schemas.facts import make_facts
 from foms.areas.notify.service.recipients import fan_out_new_notification
+from foms.core.settings import locked_job_record, new_job_record
 from foms.services.datetime_kst import now_kst
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
-from models import Notification, Order, SystemSetting
+from models import Notification, Order
 
-#: foms.core.settings 로 쓰면 판 번호가 오르고 이름 잠금이 하나 더 걸려 전과 달라지므로 SystemSetting 을 바로 쓴다.
 STATE_KEY = "drawing_handoff_due_state"
 NOTIFICATION_TYPE = "DRAWING_HANDOFF_DUE"
 TITLE = "아직 생산으로 안 넘긴 주문"
@@ -103,7 +103,7 @@ def remind_confirm_orders_near_construction(db: Any, *, now: Optional[datetime.d
     if now.hour < SEND_HOUR:
         return result
     today = now.date()
-    row = db.get(SystemSetting, STATE_KEY, populate_existing=True, with_for_update=True)
+    row = locked_job_record(db, STATE_KEY)
     state = copy.deepcopy(row.setting_value) if row is not None and isinstance(row.setting_value, dict) else {}
     alerted = dict(state.get("alerted") or {})
     pairs = _candidates(db, today)
@@ -128,8 +128,7 @@ def remind_confirm_orders_near_construction(db: Any, *, now: Optional[datetime.d
     floor = (today - datetime.timedelta(days=KEEP_DAYS)).isoformat()
     state["alerted"] = {k: v for k, v in alerted.items() if str(v) >= floor}
     if row is None:
-        row = SystemSetting(setting_key=STATE_KEY, description="생산으로 안 넘긴 주문 알림 — 알린 주문 · 날짜", version=1)
-        db.add(row)
+        row = new_job_record(db, STATE_KEY, "생산으로 안 넘긴 주문 알림 — 알린 주문 · 날짜")
     row.setting_value = state
     flag_modified(row, "setting_value")
     db.flush()

@@ -7,7 +7,6 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from flask import has_app_context
 from sqlalchemy.orm import Session
 
 from foms.areas.alimtalk.service.provider import resolve_brand
@@ -17,6 +16,7 @@ from foms.areas.notify.service import push_queue
 from foms.areas.notify.service.realtime import emit_erp_notification_to_users
 from foms.areas.notify.service.regional_missing import eligible_recipient_ids
 from foms.areas.notify.service.user_notices import save_user_notices
+from foms.core.realtime import has_app_context
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.cs_agent.report import DESK_CHAT_URL
 from foms.services.datetime_kst import now_utc_naive
