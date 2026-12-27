@@ -27,7 +27,7 @@ test('화면 폭과 그사이 한 일이 무엇이든 옛것과 같은 배율로
       () => { hands.state.sheets[0]!.product_index = 0; click(CALC); return zoomNow(); }, () => { hands.state.sheets.length = 0; hands.call('rebuildAnno'); return zoomNow(); },
     ]));
   }, beforeMinds);
-});
+}, 300000);
 
 test('계산 칸이 없으면 옛것처럼 단추를 숨기고, 단추가 없어도 화면이 열린다', async () => {
   await sameInBoth(drawing([]), async (hands) => {

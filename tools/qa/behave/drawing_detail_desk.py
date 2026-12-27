@@ -25,7 +25,8 @@ BENCH = "/erp/drawing-workbench"
 FILE_ROADS = ("/attachments", "/drawing-gateway-upload", "/drawing/as/files", "/final-pen", "/upload")
 #: 두 화면이 단추에 일을 거는 방법. 옛 화면은 태그에 적은 `onclick` · `onchange`, 새 화면은 `data-dw-act` 와 그 일이 볼 칸의 이름이다. 눈에 보이지 않는다.
 #: class · style 은 새 화면이 이름을 바꿔 달기도 해서 글자로는 견주지 않고, 요소마다 계산된 모양(`styled`)으로 견준다.
-UNSEEN = ("class", "style", "hidden", "onclick", "onchange", "data-dw-act", "data-dw-input", "data-dw-preview")
+#: `data-js-zoom` · `data-js-note` 는 펜을 열 때 따로 받던 파일의 주소다. 새 화면은 그 일을 펜 묶음 안에 두어 따로 받지 않는다.
+UNSEEN = ("class", "style", "hidden", "onclick", "onchange", "data-dw-act", "data-dw-input", "data-dw-preview", "data-js-note", "data-js-zoom")
 LOOK = Look(
     page=BENCH,
     screen=Screen(
@@ -38,7 +39,8 @@ LOOK = Look(
 #: - 2~12초 뒤에 하기로 걸어 둔 일(떠 있는 알림이 지는 일 · 강조가 풀리는 일 · 되묻는 일)은 장면을 적은 뒤에 한다. 10초가 넘는 것은
 #:   답이 늦을 때 끊는 일이라 하지 않는다.
 #: - 무작위 수는 늘 같은 차례로 나온다. 저장 요청의 중복을 막는 번호에 쓰이므로 새로 뜬 화면에서도 앞의 차례를 이어 가고, 도면 코드가
-#:   뽑는 것과 다른 코드가 뽑는 것을 따로 센다. 브라우저가 지어 주는 고유 번호도 차례대로 준다(요청의 지문에 들어가 DB 에 남는다). 느린 화면을 재는 표본은 뽑히지 않는다.
+#:   뽑는 것과 다른 코드가 뽑는 것을 따로 센다. 브라우저가 지어 주는 고유 번호도 차례대로 준다(요청의 지문에 들어가 DB 에 남는다).
+#:   새 저장 길은 이 번호를 하나 더 뽑으므로, 뒤 화면이 밀리지 않게 새로 뜬 화면마다 새로 센다. 느린 화면을 재는 표본은 뽑히지 않는다.
 #: - 여러 파일을 한꺼번에 올리면 먼저 닿는 것이 그때그때 달라 파일 번호가 뒤바뀐다. 앞 파일이 다 올라간 뒤에 다음 것을 보낸다.
 #: - 저장하고 곧바로 새로 뜨는 화면은 알림이 떴다가 바로 사라진다. 떴던 글을 모아 두었다가 장면을 적을 때 함께 적는다.
 STEADY = r"""(() => {
@@ -47,7 +49,8 @@ STEADY = r"""(() => {
     const who = /drawing|\/dist\//.test(from) ? 'qaDiceDrawing' : 'qaDice', nth = Number(sessionStorage.getItem(who) || 0) + 1; sessionStorage.setItem(who, nth);
     let t = Math.imul(SEED * 7919 + nth * 0x6D2B79F5, 1) | 0; t = Math.imul(t ^ (t >>> 15), 1 | t);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  crypto.randomUUID = () => { const nth = Number(sessionStorage.getItem('qaKey') || 0) + 1; sessionStorage.setItem('qaKey', nth);
+  const page = Number(sessionStorage.getItem('qaPage') || 0) + 1; let made = 0; sessionStorage.setItem('qaPage', page);
+  crypto.randomUUID = () => { const nth = page * 256 + ++made;
     return `00000000-0000-4000-8000-${(SEED * 65536 + nth).toString(16).padStart(12, '0').slice(-12)}`; };
   const soon = window.setTimeout.bind(window), drop = window.clearTimeout.bind(window), late = new Map(); let count = 0;
   window.setTimeout = (work, ms, ...rest) => {

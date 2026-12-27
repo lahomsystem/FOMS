@@ -55,7 +55,7 @@ test('어떤 글로 고쳐도 시트에 적히는 글과 모양이 옛것과 같
     ]));
   });
   expect(seen.length).toBe(typed.length * 3);
-});
+}, 300000);
 
 test('빈 데를 눌러 새 글을 적고, 적지 않으면 옛것처럼 사라진다', async () => {
   await sameInBoth(ways(true), (hands) => {

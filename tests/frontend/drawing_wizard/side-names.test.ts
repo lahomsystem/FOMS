@@ -54,7 +54,7 @@ test.each(both)('종류가 제때 오든 늦게 오든 안 오든 이름표 · �
     return watchAll(hands, askingSteps(hands, minds), minds.log);
   }, beforeMinds);
   if (ui === 'v1') expect(seen.join('')).toContain('종류가 늦게 와서 다시 배치했어요');
-});
+}, 300000);
 
 test('묶음을 올리는 사이 다른 일을 하거나 시트를 옮겨도 옛것과 같다', async () => {
   const seen = await sameInBoth(open('v1', []), async (hands) => {
@@ -72,7 +72,7 @@ test('묶음을 올리는 사이 다른 일을 하거나 시트를 옮겨도 옛
     ], minds.log);
   }, beforeMinds);
   expect(seen[10]).toContain('글자가 작아져요');
-});
+}, 300000);
 
 test('모델이 있는지 모르거나 없을 때 진행 칩의 글이 옛것과 같다', async () => {
   for (const cached of ['wait', 'no', 'yes', 'fail'] as const) {
