@@ -44,6 +44,11 @@
   vertical-align: top;
 }
 
+/* 바탕과 같은 값이지만 적어 둔다. 주문 현황을 거쳐 오면 그 화면의 스타일이 이 칸을 위로 붙이기 때문이다. */
+#erp-grid tbody td:nth-child(2) {
+  vertical-align: middle;
+}
+
 @media (min-width: 993px) {
   #erp-grid {
     width: 100%;
@@ -62,10 +67,6 @@
   #erp-grid tbody td {
     padding: 0.75rem 0.5rem;
     border-right-color: #f0f0f0;
-  }
-
-  #erp-grid tbody td:nth-child(2) {
-    vertical-align: middle;
   }
 
   /* 칸마다의 폭. 머리줄과 줄에 함께 쓴다. 주문 현황을 거쳐 오면 그 화면의 표 스타일이 남아 있어, 선택자의 힘이 그보다 약하면 폭이 달라진다. */
