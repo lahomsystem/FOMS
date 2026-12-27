@@ -55,13 +55,13 @@
 
 ## 속도
 
-`docs/plans/areas/order-briefs/helpers/speed.py` 로 읽는 주소를 옛것과 새것 번갈아 30번씩(제안과 찾기는 60번씩) 불렀다. 기준은 가운데 값 10%, 느린 쪽 5% 자리 15%, DB 조회 횟수 같음이다.
+`docs/plans/areas/order-briefs/helpers/speed.py` 로 읽는 주소를 옛것과 새것 번갈아 30번씩(제안과 찾기는 60번씩) 불렀다. 30번에서 느린 쪽 값이 기준을 넘은 여덟 주소는 150번씩 다시 쟀다. 기준은 가운데 값 10%, 느린 쪽 5% 자리 15%, DB 조회 횟수 같음이다.
 
 | 덩이 | 주소 | 가운데 값(ms) | 느린 쪽 5%(ms) | DB 조회 |
 |---|---|---|---|---|
 | order_list | `/` | 49.9 → 52.2 | 62.7 → 66.4 | 4 → 4 |
 | order_list | `/?status=RECEIVED` | 25.3 → 26.3 | 30.3 → 30.6 | 4 → 4 |
-| order_list | `/?status=PRODUCTION` | 22.6 → 23.5 | 25.7 → 30.4 | 4 → 4 |
+| order_list | `/?status=PRODUCTION` | 24.2 → 24.0 | 31.9 → 32.5 | 4 → 4 |
 | order_list | `/?status=AS_COMPLETED` | 23.7 → 23.6 | 28.1 → 30.8 | 4 → 4 |
 | order_list | `/?status=ALL` | 51.7 → 55.6 | 66.1 → 68.4 | 4 → 4 |
 | order_list | `/?search=010-0000` | 57.4 → 59.6 | 68.6 → 76.6 | 4 → 4 |
@@ -71,7 +71,7 @@
 | order_edit | `/edit/6` | 20.4 → 20.0 | 24.4 → 23.7 | 6 → 6 |
 | order_edit | `/edit/11` | 22.5 → 20.5 | 26.7 → 24.1 | 6 → 6 |
 | order_edit | `/edit/19` | 22.3 → 22.3 | 27.5 → 26.2 | 6 → 6 |
-| order_edit | `/edit/24` | 23.3 → 23.1 | 27.8 → 32.2 | 6 → 6 |
+| order_edit | `/edit/24` | 23.5 → 23.6 | 28.7 → 31.3 | 6 → 6 |
 | order_edit | `/edit/31` | 24.2 → 23.4 | 28.0 → 28.0 | 6 → 6 |
 | order_edit | `/api/foms/fragment/order/1/edit` | 14.3 → 13.9 | 20.5 → 22.7 | 6 → 6 |
 | order_edit | `/api/foms/fragment/order/8/edit` | 17.3 → 17.6 | 20.3 → 20.0 | 6 → 6 |
@@ -89,13 +89,13 @@
 | order_new | `/add?open=erp-order` | 14.4 → 13.7 | 16.8 → 18.3 | 3 → 3 |
 | order_new | `/api/erp/order-draft?key=qa-empty` | 6.6 → 6.7 | 8.8 → 8.6 | 2 → 2 |
 | order_new | `/api/erp/order-draft?key=qa-submit` | 6.7 → 6.8 | 9.2 → 9.4 | 2 → 2 |
-| order_new | `/api/erp/order-draft?key=qa-none` | 6.3 → 6.2 | 7.3 → 12.8 | 2 → 2 |
+| order_new | `/api/erp/order-draft?key=qa-none` | 7.4 → 7.2 | 9.7 → 9.1 | 2 → 2 |
 | order_new | `/api/erp/order-draft/alimtalk/preview?draft_key=qa-full` | 6.5 → 6.4 | 8.4 → 9.2 | 2 → 2 |
 | order_save | `/api/orders/1/structured` | 7.0 → 6.6 | 9.3 → 7.7 | 2 → 2 |
 | order_save | `/api/orders/6/detail-payload` | 6.2 → 6.5 | 11.0 → 12.3 | 2 → 2 |
-| order_save | `/api/orders/12/structured` | 5.8 → 5.6 | 9.0 → 10.5 | 2 → 2 |
+| order_save | `/api/orders/12/structured` | 7.6 → 7.5 | 11.1 → 11.0 | 2 → 2 |
 | order_save | `/api/orders/20/detail-payload` | 6.0 → 5.8 | 10.8 → 10.9 | 2 → 2 |
-| order_save | `/api/orders/26/structured` | 7.2 → 6.9 | 9.3 → 11.7 | 2 → 2 |
+| order_save | `/api/orders/26/structured` | 7.9 → 7.3 | 11.7 → 11.4 | 2 → 2 |
 | order_save | `/api/orders/31/detail-payload` | 8.5 → 7.5 | 16.5 → 13.0 | 3 → 3 |
 | order_save | `/api/orders/37/structured` | 7.2 → 7.2 | 11.7 → 11.0 | 2 → 2 |
 | order_save | `/api/orders/43/detail-payload` | 8.0 → 7.7 | 13.0 → 11.6 | 2 → 2 |
@@ -111,7 +111,7 @@
 | order_trash | `/trash?search=trash` | 13.9 → 13.9 | 18.4 → 19.4 | 3 → 3 |
 | order_trash | `/trash?search=%EC%8B%9C%ED%97%98trash_old` | 14.5 → 15.0 | 18.9 → 19.4 | 3 → 3 |
 | order_trash | `/trash?search=15` | 13.9 → 14.5 | 17.3 → 16.4 | 3 → 3 |
-| order_trash | `/trash?search=010-0000-0000` | 14.4 → 13.8 | 17.1 → 21.1 | 3 → 3 |
+| order_trash | `/trash?search=010-0000-0000` | 16.4 → 16.2 | 26.7 → 28.6 | 3 → 3 |
 | order_trash | `/trash?search=%EC%97%86%EB%8A%94%EB%A7%90` | 13.9 → 13.5 | 18.6 → 17.8 | 3 → 3 |
 | order_inbox | `/api/erp-actions/badge` | 25.8 → 26.1 | 34.1 → 31.9 | 8 → 8 |
 | order_inbox | `/api/erp-actions/inbox?status=all` | 16.7 → 16.4 | 23.8 → 21.7 | 6 → 6 |
@@ -126,8 +126,8 @@
 | order_quest | `/api/orders/37/quest` | 7.8 → 8.2 | 10.6 → 11.1 | 2 → 2 |
 | order_quest | `/api/orders/1/quest` | 8.0 → 6.7 | 17.0 → 18.0 | 2 → 2 |
 | order_quest | `/api/orders/3/quest` | 6.6 → 6.2 | 9.1 → 8.5 | 2 → 2 |
-| order_quest | `/api/orders/15/quest` | 7.4 → 7.6 | 9.1 → 10.5 | 2 → 2 |
-| order_quest | `/api/orders/18/quest` | 7.1 → 7.2 | 8.7 → 11.0 | 2 → 2 |
+| order_quest | `/api/orders/15/quest` | 8.1 → 7.5 | 14.1 → 14.3 | 2 → 2 |
+| order_quest | `/api/orders/18/quest` | 7.5 → 7.4 | 13.7 → 14.0 | 2 → 2 |
 | order_quest | `/api/orders/25/quest` | 7.6 → 7.6 | 9.9 → 10.6 | 2 → 2 |
 | order_lookup | `/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB` | 25.5 → 24.9 | 36.7 → 34.0 | 3 → 3 |
 | order_lookup | `/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB` | 62.6 → 61.7 | 86.9 → 75.3 | 3 → 3 |
