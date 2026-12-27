@@ -13,7 +13,7 @@ import { toast } from './toast';
 import type { CheckKey, FormField, Sheet, SheetForm } from './types';
 
 /** 양식에서 글을 적는 칸. */
-interface FormCell extends HTMLElement {
+export interface FormCell extends HTMLElement {
   /** 이번에 칸에 들어온 뒤 되돌릴 사본을 이미 남겼는지. */
   _dwsPushed?: boolean;
 }

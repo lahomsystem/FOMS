@@ -1,5 +1,9 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 다른 조각이 마법사를 쓰는 창구. */
+import { offer } from '../../shell/hub';
+import { order } from '../part/arrange';
+import { arrange } from '../part/layout';
+import type { LayoutPicture } from '../part/layout-groups';
+import type { BaseSizes, CoreEvent } from '../v2/types';
 import { markDirty } from './backup';
 import { ORDER_ID, PRESETS, STAGE_H, STAGE_W, UI } from './config';
 import { coreHandlers, emitCore } from './core-events';
@@ -8,19 +12,19 @@ import { fitCellText, renderForm } from './form';
 import { currentSheet, findObj, recordUndo, undo, undoStack } from './history';
 import { addImagesFromFiles, uploadAsset } from './image-add';
 import { applyImageCrop } from './image-trim';
-import { canSave, customerName, defaults, hydrated, measurePhotos, products } from './load';
+import { canSave, customerName, hydrated, measurePhotos, products } from './load';
 import { fitZoom, setZoom, zoom } from './menus';
 import { insertPresetText, newSheet } from './new-sheet';
 import { partBasePlan, partItem } from './part-arrange';
 import { partUploadSeq } from './part-label';
 import { hatchOf, sheetProductText } from './part-memory';
 import { partThreshold, refreshPartBadges, setPartLabel } from './part-pick';
-import { partSheetSig, partSplitLinks } from './part-split';
+import { linkSplit, splitForm } from './part-split';
 import { refreshPending } from './pending';
 import { pushDrawingRoom } from './room-push';
 import { isFiniteNum, loadPreferredTextSize, rid } from './rules';
 import { queueSheets, save, saveAll } from './save';
-import { PART_LABELS, cloneForm, normalizeObj } from './saved-shape';
+import { PART_LABELS, normalizeObj } from './saved-shape';
 import { applySelection, deselect, isMultiSelect, nodeById, rebuildAnno } from './selection';
 import { viewUrl } from './server';
 import { importMeasurePhoto, photoVisibleFor } from './side-lists';
@@ -30,41 +34,43 @@ import { addSheet, duplicateSheet, renderTabs, switchSheet, uniqueSheetName } fr
 import { editCtx, editingTextarea } from './text-edit';
 import { toast } from './toast';
 import { setAnnoMode } from './tool-mode';
+import type { ImageObject, MeasurePhoto, Sheet, SheetObject } from './types';
 
-/** V2 배율 기준 — 같은 그림을 V1 자동 배치(빈 새 시트 칸)로 놓았을 때 크기 { id: {w, h} }. */
-function v1Baseline(imgs) {
-  const L = window.FomsPartLayout, A = window.FomsPartArrange, s = currentSheet(), out = {};
-  if (!L || !A || !s || !imgs || !imgs.length) { return out; }
-  const order = A.order(imgs, partUploadSeq), fresh = partBasePlan(s);
-  const res = L.arrange(imgs.map(function (o) { return partItem(o, order); }), fresh.area, fresh.obstacles, { reserve: fresh.reserve });
-  res.placed.forEach(function (p) { out[p.id] = { w: p.w, h: p.h }; });
+/** v2 가 그림의 % 를 잴 때 1 로 삼는 크기. 같은 그림을 예전 화면의 자동 배치로 빈 시트에 놓았을 때의 크기다. */
+function v1Baseline(imgs: ImageObject[]): BaseSizes {
+  const s = currentSheet(), out: BaseSizes = {};
+  if (!s || !imgs || !imgs.length) { return out; }
+  const fresh = partBasePlan(s);
+  arrange(itemsOf(imgs), fresh.area, fresh.obstacles, { reserve: fresh.reserve })
+    .placed.forEach(function (p) { out[p.id] = { w: p.w, h: p.h }; });
   return out;
 }
 
-/** V2 나누기 — groups(그림 id 묶음)마다 지금 시트 뒤에 새 시트를 만들어 옮긴다. place(sheet) = 새 시트를 칸에 놓는 V2 함수.
-    되돌리기는 V1 나누기와 같은 길(partSplitLinks): 이 시트에서 Ctrl+Z 한 번이면 새 시트와 옮긴 그림이 돌아온다. */
-function v2SplitSheet(groups, place) {
+/** 자동 배치에 넣을 꼴로 바꾼다. 치수 글자의 높이는 그림을 놓을 때 재 둔 값이다. */
+function itemsOf(imgs: ImageObject[]): LayoutPicture[] {
+  const places = order(imgs, partUploadSeq);
+  return imgs.map(function (o) { return partItem(o, places); });
+}
+
+/** 그림 묶음마다 지금 시트 뒤에 새 시트를 만들어 옮긴다. `place` 는 새 시트의 그림을 칸에 놓는 v2 의 함수다.
+    이 시트에서 Ctrl+Z 한 번이면 새 시트가 걷히고 옮긴 그림이 돌아온다. */
+function v2SplitSheet(groups: string[][] | null | undefined, place?: (sheet: Sheet) => void): Sheet[] {
   const s = currentSheet();
   const list = (groups || []).filter(function (ids) { return ids && ids.length; });
   if (!canSave || !s || !list.length || wiz.state.sheets.length + list.length > 10) { return []; }
-  let form = cloneForm(s.form), base = cloneForm(defaults), byId = {}, moved = [], made = [];
-  form.checks = base.checks;
-  form.page_no = base.page_no;
-  form.order_list_on = '';   // 발주 리스트는 나눈 새 시트로 옮기지 않는다(같은 발주를 두 번 적지 않게)
-  form.order_list = '';
+  const form = splitForm(s), byId: Record<string, SheetObject | undefined> = {}, moved = list.flat();
   (s.objects || []).forEach(function (o) { byId[o.id] = o; });
   recordUndo();
-  const snap = undoStack[undoStack.length - 1];
-  list.forEach(function (ids, k) {
+  const snap = undoStack[undoStack.length - 1]!;
+  const made = list.map(function (ids, k) {
     const sheet = newSheet(uniqueSheetName(s.name), form);
-    sheet.objects = sheet.objects.concat(ids.map(function (id) { return byId[id]; }).filter(Boolean));
+    sheet.objects = sheet.objects.concat(ids.map(function (id) { return byId[id]; }).filter(function (o) { return !!o; }));
     if (typeof place === 'function') { place(sheet); }
     wiz.state.sheets.splice(wiz.current + 1 + k, 0, sheet);
-    made.push(sheet);
-    moved = moved.concat(ids);
+    return sheet;
   });
   s.objects = s.objects.filter(function (o) { return moved.indexOf(o.id) < 0; });
-  partSplitLinks.push({ snap: snap, ids: moved, made: made.map(function (sh) { return { id: sh.id, sig: partSheetSig(sh) }; }) });
+  linkSplit(snap, moved, made);
   markDirty();
   deselect();
   renderTabs();
@@ -72,43 +78,80 @@ function v2SplitSheet(groups, place) {
   return made;
 }
 
-/** V2 [자재표 칸 넣기] — 자리표(PRESETS: [SR] [EP] [DOOR] [옷봉] [마이다])를 한꺼번에 넣는다(insertPresetText 그대로, quiet).
-    되돌리기 한 번 · 글 편집기를 열지 않는다 — 자리는 부른 쪽(V2 배치)이 자재 칸에 잡는다. 돌려주는 값 = 넣은 객체 id 목록. */
-function v2AddPresets(kinds) {
-  const list = (kinds && kinds.length ? kinds : Object.keys(PRESETS)).filter(function (k) { return !!PRESETS[k]; });
-  if (!canSave || !currentSheet() || !list.length) { return []; }
+/** 자재 자리표를 한꺼번에 넣고 id 를 준다. 되돌리기는 한 번이고, 자리는 부른 쪽이 잡는다. */
+function v2AddPresets(kinds?: string[] | null): string[] {
+  const texts = (kinds && kinds.length ? kinds : Object.keys(PRESETS)).map(function (k) { return PRESETS[k]; }).filter(function (text) { return !!text; });
+  if (!canSave || !currentSheet() || !texts.length) { return []; }
   recordUndo();
-  return list.map(function (k) { const o = insertPresetText(PRESETS[k] + '\n', false, true); return o ? o.id : ''; }).filter(Boolean);
+  return texts.map(function (text) { return insertPresetText(text + '\n', false, true)?.id ?? ''; }).filter(Boolean);
 }
 
-export function exposeCore() {
-  window.FomsWizardCore = {
-    ui: UI, stageW: STAGE_W, stageH: STAGE_H, orderId: ORDER_ID, partLabels: PART_LABELS.slice(),
-    on: function (name, fn) { (coreHandlers[name] = coreHandlers[name] || []).push(fn); },
-    state: function () { return wiz.state; },
-    sheet: currentSheet,
-    index: function () { return wiz.current; },
+function selectIds(ids: string[] | null | undefined): void {
+  wiz.selectedIds = (ids || []).filter(function (id) { return !!nodeById[id]; });
+  if (wiz.selectedIds.length) { applySelection(); } else { deselect(); }
+}
+
+function isPhotoVisible(p: MeasurePhoto): boolean {
+  const cs = currentSheet();
+  return photoVisibleFor(p, (cs && isFiniteNum(cs.product_index)) ? cs.product_index : -1);
+}
+
+/** 불러온 그림. 아직 뜨지 않았거나 그림이 아니면 null 이다. */
+function imageOf(id: string): CanvasImageSource | null {
+  const n = nodeById[id] as Partial<Konva.Image> | undefined;
+  return n && typeof n.image === 'function' ? n.image() ?? null : null;
+}
+
+/** 주문과 화면에서 읽는 값. */
+function orderParts() {
+  return {
+    ui: UI as 'v1' | 'v2', stageW: STAGE_W, stageH: STAGE_H, orderId: ORDER_ID, partLabels: PART_LABELS.slice(),
     canSave: function () { return !!canSave; },
     hydrated: function () { return !!hydrated; },
     isDirty: function () { return !!wiz.dirty; },
     products: function () { return products; },
     photos: function () { return measurePhotos; },
-    photoVisible: function (p) {
-      const cs = currentSheet();
-      return photoVisibleFor(p, (cs && isFiniteNum(cs.product_index)) ? cs.product_index : -1);
-    },
+    photoVisible: isPhotoVisible,
     customer: function () { return customerName; },
     productText: function () { return sheetProductText(currentSheet()); },
+    viewUrl: viewUrl,
+    rid: rid,
+    normalize: normalizeObj,
+    textSize: loadPreferredTextSize,
+    toast: toast,
+  };
+}
+
+/** 시트와 저장. */
+function sheetParts() {
+  return {
+    on: function (name: string, fn: (data?: CoreEvent) => void) { (coreHandlers[name] = coreHandlers[name] || []).push(fn); },
+    state: function () { return wiz.state; },
+    sheet: function () { return currentSheet() ?? null; },
+    index: function () { return wiz.current; },
     recordUndo: recordUndo,
     markDirty: markDirty,
     undo: undo,
+    duplicateSheet: duplicateSheet,
+    addSheet: addSheet,
+    switchSheet: switchSheet,
+    renderTabs: renderTabs,
+    tabbar: function () { return els.tabbar; },
+    save: save,
+    saveAll: saveAll,
+    queueSheets: queueSheets,
+    pushRoom: pushDrawingRoom as (opts?: { skipConfirm?: boolean } | null) => Promise<unknown>,   // AS 화면이 제 것으로 갈아 끼운다
+    refreshPending: refreshPending,
+  };
+}
+
+/** 그림 판과 자동 배치. */
+function drawParts() {
+  return {
     redraw: function () { rebuildAnno(); refreshPartBadges(); },
     renderForm: renderForm,
     fitCell: fitCellText,
-    select: function (ids) {
-      wiz.selectedIds = (ids || []).filter(function (id) { return !!nodeById[id]; });
-      if (wiz.selectedIds.length) { applySelection(); } else { deselect(); }
-    },
+    select: selectIds,
     setPartLabel: setPartLabel,
     addFiles: addImagesFromFiles,
     selectedId: function () { return isMultiSelect() ? '' : (wiz.selected || ''); },
@@ -119,37 +162,32 @@ export function exposeCore() {
     applyCrop: applyImageCrop,
     pickFiles: function () { if (canSave && els.fileInput) { els.fileInput.click(); } },
     importPhoto: importMeasurePhoto,
-    image: function (id) { const n = nodeById[id]; return (n && typeof n.image === 'function') ? n.image() : null; },
-    viewUrl: viewUrl,
-    hatch: function (o) { return (window.FomsPartPair && o && o.key) ? hatchOf(o) : null; },
+    image: imageOf,
+    hatch: function (o: ImageObject) { return o && o.key ? hatchOf(o) : null; },
     threshold: partThreshold,
     baseline: v1Baseline,
-    items: function (imgs) {   // 자동 배치 입력 [{id, nw, nh, tx, label, order}] — 치수 글자 높이 tx 는 한 번 재 둔 값
-      const order = window.FomsPartArrange ? window.FomsPartArrange.order(imgs, partUploadSeq) : {};
-      return imgs.map(function (o) { return partItem(o, order); });
-    },
+    items: itemsOf,
     split: v2SplitSheet,
     addPresets: v2AddPresets,
-    duplicateSheet: duplicateSheet,   // 완료 주문 AS 시트 만들기(wizard-as.js) — 탭 ⧉ 와 같은 복제
-    addSheet: addSheet,
-    switchSheet: switchSheet,
-    renderTabs: renderTabs,
-    tabbar: function () { return els.tabbar; },
-    rid: rid,
-    normalize: normalizeObj,
-    textSize: loadPreferredTextSize,
-    toast: toast,
     zoom: function () { return zoom; },
     setZoom: setZoom,
     fitZoom: fitZoom,
-    save: save,
-    saveAll: saveAll,
-    queueSheets: queueSheets,
-    pushRoom: pushDrawingRoom,
-    refreshPending: refreshPending,
     setTool: setAnnoMode,
     editing: function () { return !!(editingTextarea || editCtx); },
-    dragging: function () { return !!wiz.dragActive; }   // 끌기 · 크기 바꾸기 중 — V2 다시 배치가 끝날 때까지 기다린다
+    dragging: function () { return !!wiz.dragActive; },   // v2 는 끌기가 끝날 때까지 다시 배치하지 않는다
   };
-  emitCore('ready', window.FomsWizardCore);
+}
+
+function makeCore() { return { ...orderParts(), ...sheetParts(), ...drawParts() }; }
+
+export type WizardCore = ReturnType<typeof makeCore>;
+
+/** 창구. 열기 전에는 null 이다. */
+export let core: WizardCore | null = null;
+
+/** 창구를 열고 알린다. 공장 고르기처럼 따로 묶인 화면과 옛 스크립트도 이 이름으로 찾는다. */
+export function exposeCore(): void {
+  core = makeCore();
+  offer('FomsWizardCore', core, { forOldScripts: true });
+  emitCore('ready');
 }

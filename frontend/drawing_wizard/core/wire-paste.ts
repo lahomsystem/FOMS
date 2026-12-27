@@ -1,4 +1,3 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 붙여넣기 · 복사 · 잘라내기. */
 import {
   copySelectedToClip,
@@ -10,7 +9,7 @@ import {
   rememberStyledSelection,
   styledClip,
 } from './clipboard';
-import { syncEditable } from './form';
+import { syncEditable, type FormCell } from './form';
 import { recordUndo } from './history';
 import { addImagesFromFiles } from './image-add';
 import { canSave } from './load';
@@ -18,59 +17,55 @@ import { deleteSelected } from './object-actions';
 import { wiz } from './state';
 import { editCtx, selectionInside } from './text-edit';
 
-// 문서 레벨 붙여넣기: 폼 셀 편집 중이면 plain text, 텍스트 편집 중이면 기본, 아니면 클립보드 이미지 업로드
-function onPaste(e) {
-  if (!canSave) { return; }
-  const ae = document.activeElement;
-  if (ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT')) { return; }
-  const cd = e.clipboardData || window.clipboardData;
-  if (!cd) { return; }
-  if (ae && ae.isContentEditable) {
-    e.preventDefault();
-    const ptext = cd.getData('text/plain');
-    if (editCtx && ae === editCtx.area && styledClip && styledClip.text === ptext) {
-      insertStyledRuns(styledClip.runs);   // 편집 중 복사한 글자 = 고른 색·굵기 그대로
-    } else {
-      insertPlainText(ptext);
-    }
-    if (ae.getAttribute && ae.getAttribute('data-dws-form-key')) {
-      if (!ae._dwsPushed) { recordUndo(); ae._dwsPushed = true; }
-      syncEditable(ae);
-    }
-    return;
-  }
-  const items = cd.items || [];
-  const blobs = [];
-  for (let i = 0; i < items.length; i++) {
-    if (items[i].kind === 'file' && items[i].type && items[i].type.indexOf('image') === 0) {
-      const blob = items[i].getAsFile();
-      if (blob) { blobs.push(blob); }
-    }
-  }
-  /* 일부 브라우저는 items 대신 files 만 채운다(복사 원본에 따라) — 폴백. */
-  if (!blobs.length && cd.files && cd.files.length) {
-    for (let j = 0; j < cd.files.length; j++) {
-      const cf = cd.files[j];
-      if (cf && cf.type && cf.type.indexOf('image') === 0) { blobs.push(cf); }
-    }
-  }
-  if (isOwnClip(cd)) { e.preventDefault(); pasteClipObjects(); return; }
-  if (blobs.length) { e.preventDefault(); addImagesFromFiles(blobs); return; }
-  const ptxt = cd.getData('text/plain');
-  if (ptxt && ptxt.trim()) { e.preventDefault(); pastePlainTextAsObject(ptxt); }
+function isTextBox(el: Element | null): boolean { return !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT'); }
+
+/** 양식 칸이나 고치고 있는 글에 글자로 붙여 넣는다. 이 화면에서 복사한 글이면 고른 색과 굵기를 살린다. */
+function pasteIntoText(cell: FormCell, text: string): void {
+  if (editCtx && cell === editCtx.area && styledClip && styledClip.text === text) { insertStyledRuns(styledClip.runs); }
+  else { insertPlainText(text); }
+  if (!cell.getAttribute('data-dws-form-key')) { return; }
+  if (!cell._dwsPushed) { recordUndo(); cell._dwsPushed = true; }
+  syncEditable(cell);
 }
 
-// 캔버스 객체 복사/잘라내기 — 글자 편집 중이거나 화면 글자를 드래그 선택했으면 브라우저 기본.
-function onCopyCut(e, isCut) {
+/** 붙여 넣은 그림 파일들. 복사한 데에 따라 `items` 가 비고 `files` 만 차 있기도 하다. */
+function pastedImages(cd: DataTransfer): File[] {
+  const items = Array.from(cd.items || [])
+    .filter(function (one) { return one.kind === 'file' && !!one.type && one.type.indexOf('image') === 0; })
+    .map(function (one) { return one.getAsFile(); })
+    .filter(function (file) { return file !== null; });
+  return items.length ? items : Array.from(cd.files || []).filter(function (file) { return !!file && !!file.type && file.type.indexOf('image') === 0; });
+}
+
+/** 글을 적는 중이면 그 자리에, 아니면 도면에 붙여 넣는다. 도면에서는 이 화면에서 복사한 것 · 그림 · 글 차례로 본다. */
+export function onPaste(e: ClipboardEvent): void {
+  const ae = document.activeElement as FormCell | null, cd = e.clipboardData;
+  if (!canSave || isTextBox(ae) || !cd) { return; }
+  if (ae && ae.isContentEditable) {
+    e.preventDefault();
+    pasteIntoText(ae, cd.getData('text/plain'));
+    return;
+  }
+  const images = pastedImages(cd);
+  if (isOwnClip(cd)) { e.preventDefault(); pasteClipObjects(); return; }
+  if (images.length) { e.preventDefault(); addImagesFromFiles(images); return; }
+  const text = cd.getData('text/plain');
+  if (text && text.trim()) { e.preventDefault(); pastePlainTextAsObject(text); }
+}
+
+/** 화면의 글자를 끌어 골라 두었는지. */
+function hasPickedText(): boolean {
+  const sel = window.getSelection();
+  return !!sel && !sel.isCollapsed && !!String(sel).trim();
+}
+
+/** 고른 것을 복사하거나 잘라 낸다. 글을 적는 중이거나 화면의 글자를 골랐으면 브라우저가 하던 대로 둔다. */
+export function onCopyCut(e: ClipboardEvent, isCut: boolean): void {
   if (editCtx && selectionInside(editCtx.area)) { rememberStyledSelection(); return; }
-  if (!wiz.selectedIds.length) { return; }
-  const ae = document.activeElement;
-  if (ae && (ae.isContentEditable || ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT')) { return; }
-  const sel = window.getSelection && window.getSelection();
-  if (sel && !sel.isCollapsed && String(sel).trim()) { return; }
+  const ae = document.activeElement as HTMLElement | null;
+  if (!wiz.selectedIds.length || (ae && ae.isContentEditable) || isTextBox(ae) || hasPickedText()) { return; }
   const cd = e.clipboardData;
-  if (!cd) { return; }
-  if (!copySelectedToClip(cd)) { return; }
+  if (!cd || !copySelectedToClip(cd)) { return; }
   e.preventDefault();
   if (isCut) { deleteSelected(); }
 }

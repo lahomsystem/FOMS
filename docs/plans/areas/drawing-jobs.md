@@ -25,6 +25,18 @@
 - 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2d.by_hand.json`, indent 1), 틀린 사본(저장 · 요청이 걸린 함수에만, 40곳 안쪽, 고친 파일에 맞는 시험 파일만 돌려 가볍게. 시험이나 코드를 고쳤으면 그 파일 몫은 다시 돌린다).
 - `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2d-memo.md` 에 한 것과 남은 것을 그때그때 적는다(20분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.
 
+## d3a: 주문 하나의 도면 화면(상세) 템플릿 안에 적힌 스크립트
+몫: `templates/drawing/partials/workbench_detail_body.html` 의 `<script>` 1,299줄(2245~3543)과 그 위 설정 JSON(2243). 새 자리 `frontend/drawing_detail/screen/`(시작 파일 `screen/detail-main.ts`), `entries.json` 에 줄을 더한다. 화면 글이 있는 HTML(템플릿)은 고치지 않는다(d3c 몫). d3c 가 새 템플릿에서 바꿀 줄을 보고와 메모에 자리까지 적는다.
+- 뜻대로 나눈다(파일 300줄 · 함수 50줄 · 갈래 10 · 깊이 3 안쪽). 보기: 큰 그림 열기 · 카드 고르기 · 파일 고르기와 미리보기 · 끌어 놓기와 붙여넣기 · 안내 글과 복사 · 올리기 · 전달 · 수정 요청 · 전달 취소 · 도면방 보내기 · 확인 표시 · 도면 담당 지정 창.
+- **이 스크립트는 감싸지 않은 채 `<script>` 안에 있다.** 셸이 화면을 갈아 끼울 때 몇 번 도는지, `const` 가 다시 선언될 때 어떻게 되는지, `window.__DW_…_BOUND` 로 한 번만 묶는 것은 무엇인지 먼저 확인해 옛것과 같게 `shared` 인지 `screens` 인지 정한다. 옛 듣기가 붙들고 있는 값(첫 화면의 주문 번호 · 설정)이 어느 것인지까지 옛것과 같아야 한다(옛 결함이면 그대로 두고 적는다). 다시 도는 것은 `vi.resetModules()` 뒤 시작 파일을 다시 불러 견준다.
+- `on…=` 으로 불리는 전역(`openDrawingGatewayImageViewer` · `toggleDrawingTargetCard` · `selectAllTargetCards` · `toggleAllPendingCards` · `toggleRevisionTargetCard` · `selectAllRevisionCards` · `toggleTransferTargetCards` · `handleTransferFilesChange` · `handleRevisionFilesChange` · `removeFileFromPreview` · `openDetailAssignModal`)은 `data-dw-act="…"` 같은 표시와 듣기 하나로 바꾼다. 표시 이름을 정해 표로 적어 둔다(d3c 가 템플릿에 넣는다). 눌리는 차례(요소의 `onclick` 이 문서 듣기보다 먼저 돌던 것, 안쪽 단추가 바깥 카드까지 누르던 것)가 바뀌어 결과가 달라지는 곳이 없는지 하나씩 본다.
+- 옛 템플릿이 스위치를 켠 뒤에도 다른 스크립트(옛것이든 새것이든)가 부르는 전역 이름은 부르는 곳을 먼저 세고(`grep` 으로 static · templates · frontend), 있으면 `hub.offer`/`forOldScript` 로 내놓는다. 이미 새로 옮긴 `frontend/drawing_detail/cards/*` · `drawing_base/*` 가 `ask` 로 찾는 이름(`fomsDrawingUploadRevisionFiles` · `openDrawingGatewayImageViewer` · `fomsDrawingRevisionExtras` · `fomsDrawingCancelWarn` 등)과 맞춘다.
+- 저장 · 전달 · 올리기 요청은 주소 · 보내는 값 · 키 차례 · 머리글까지 같게. 올리기 줄 세우기(`fomsPrepareUploadFiles` · `fomsRunLimitedQueue` · `fomsGetUploadQueuePolicy`)는 `frontend/shell/` 에 이미 있는 다리가 있으면 그것을, 없으면 `ask` 로. 확인 창 · 안내 글은 글자까지 같게.
+- 본보기: 같은 폴더의 `cards/transfer-fix*.ts` · `cards/server.ts` · `cards/start-once.ts`, 시험 도우미 `tests/frontend/drawing_detail/transfer-screen.ts`.
+- 안의 스크립트는 옮길 표의 도구가 모를 수 있다. `tools/qa/same_script.mjs` 가 템플릿 안 스크립트를 읽는지 보고, 읽지 못하면 표를 만들지 말고 옛 이름 → 새 파일 대조표를 메모에 남긴다.
+- 시험은 옛 템플릿에서 스크립트 글자를 떼어 실제로 돌려 새것과 견준다(남은 HTML · 보낸 요청 · 확인 창과 안내 글 · 저장한 값 · 옮겨 간 주소). 성공 · 거절(글자 · 묶음) · 인터넷 끊김 · 두 번 누름 · 파일이 너무 많음 · 확인 창에서 그만두기 · 저장하는 사이 다른 화면으로 갔다 오기.
+- 끝 기준: `npx tsc --noEmit` · 제 vitest · `clean_area.py drawing_detail` · `npm run build` 초록. 틀린 사본은 전달 · 수정 요청 · 취소 · 올리기 함수에만 40곳 안쪽, 뜻있게 놓친 것만 시험을 더한다.
+
 ## 작업실 목록의 템플릿 · CSS (r3e · r3f 가 함께 보는 글)
 
 옛 화면: `foms/web/drawing/workbench.py`(목록) · `tablet_sheet.py`. 새 서버(`foms/areas/drawing_workbench/routes/{list_page,tablet_sheet}.py`)와 스크립트(`frontend/drawing_workbench/`)는 끝났고 옛 템플릿을 부르고 있다. 스위치를 켜면 view 가 통째로 새것으로 가므로 옛 템플릿에 갈림 줄은 넣지 않는다.
@@ -254,6 +266,11 @@ save-kit · save-load · save-save 시험 통과(20). 다음 save-export · save
 | g 불러오기 · 저장 · 내보내기 | load 153 · save 255 · sheet-png 201 · export 102 · export-folder 162 · versions 119 · room-push 123 | load(86/2, 안쪽 82/20) · save(102/16, 안쪽 61/14) · tickAutosave(9/14) · saveAll(68/10, 안쪽 38/11) · restoreVersion 안쪽(24/12) · pushDrawingRoom(51/3) |
 
 - `load.ts` · `save.ts` 의 `window.FomsSheetIds` 는 `sheet/ids.ts` 의 `splitDupIds` 를 import 하는 것으로 바꾼다. `core/saved-shape.ts` 의 좁은 단언 세 곳도 타입이 달렸으면 뗀다.
+
+## 일꾼 메모 w5h
+
+시작: 글 세 개 읽음, 옛 wireStatic · 새 이름 파악함. 다음: core/* 7파일 다시 쓰기 → main.ts → entries → 시험 wire-*.test.ts → 크로미움
+코드 다 씀: autofill core wire-keys wire-paste wire-view wire-buttons wire-minibar(새) start main(새) entries. 남은 일: 시험(wire-*.test.ts, runNew→main), 크로미움, by_hand/table json
 
 ## w5h: 이어 붙이기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.

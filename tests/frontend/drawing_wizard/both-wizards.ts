@@ -64,7 +64,6 @@ export async function sameInBoth(options: Options, act: Act, prepare: () => void
   dropDrags();
   const again = await openWizard(options);
   prepare();
-  (await import('../../../frontend/drawing_wizard/core/stage')).watchShift();
   await runNew();
   const after = (await act(await newHands(again))).map(exact);
   dropDrags();

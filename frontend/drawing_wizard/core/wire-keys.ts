@@ -1,5 +1,4 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
-/** 단축키. */
+/** 단축키. 앞의 것이 받으면 뒤는 보지 않으므로, 묻는 차례를 바꾸면 안 된다. */
 import { moveObjectBy, positionAlignToolbar } from './align';
 import { markDirty } from './backup';
 import { els } from './els';
@@ -24,131 +23,209 @@ import { transformer } from './stage';
 import { wiz } from './state';
 import { annoMode, setAnnoMode } from './tool-mode';
 
-let lastArrowUndoTs = 0;
+/** 글쇠를 받았으면 참이다. 참이면 나머지는 묻지 않는다. */
+type TakeKey = (e: KeyboardEvent) => boolean;
 
-// 키보드: 저장 / undo·redo / 삭제 / 화살표 이동 / Esc
-function onKeyDown(e) {
-  // 라이트박스 열림 시: ESC 로 닫고 다른 단축키는 모달 우선으로 무시.
-  if (els.lightbox && !els.lightbox.hidden) {
-    if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); }
-    return;
-  }
-  // 단축키 도움말 열림 시: Esc 로 닫고 다른 단축키는 무시.
-  if (isHelpOpen()) {
-    if (e.key === 'Escape') { e.preventDefault(); closeHelp(); }
-    return;
-  }
-  // 모달 창이 열려 있으면 뒤 캔버스 단축키는 받지 않는다 — Ctrl+S 저장만 통과(규칙 창은 자기가 막고 안내, 실화면 QA V1).
-  if (modalDialogOpen() && !((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S'))) { return; }
-  const ae = document.activeElement;
-  const editing = !!(ae && (ae.isContentEditable || ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT' || ae.tagName === 'SELECT'));
-  const meta = e.ctrlKey || e.metaKey;
-  if (meta && (e.key === 's' || e.key === 'S')) { e.preventDefault(); save(); return; }
-  if (editing) { return; }
-  // '?'(Shift+/) = 단축키 도움말
-  if (!meta && !e.altKey && (e.key === '?' || (e.shiftKey && e.code === 'Slash'))) {
-    e.preventDefault(); openHelp(); return;
-  }
-  /* 줌 단축키: Ctrl+0 화면 폭 맞춤 · Ctrl+1 100% · Ctrl+=/Ctrl+- 확대/축소(브라우저 페이지 줌 대신). */
-  if (meta && !e.altKey) {
-    if (e.key === '0' || e.code === 'Digit0' || e.code === 'Numpad0') { e.preventDefault(); fitZoom(); return; }
-    if (e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1') { e.preventDefault(); setZoom(1); return; }
-    if (e.key === '=' || e.key === '+' || e.code === 'Equal' || e.code === 'NumpadAdd') { e.preventDefault(); zoomByStep(0.1); return; }
-    if (e.key === '-' || e.key === '_' || e.code === 'Minus' || e.code === 'NumpadSubtract') { e.preventDefault(); zoomByStep(-0.1); return; }
-  }
+const hasMeta = (e: KeyboardEvent): boolean => e.ctrlKey || e.metaKey;
+
+/** 누른 글자. 한글 자판에서는 글자가 달라지므로 `Key…` 자리도 함께 본다. */
+function isLetter(e: KeyboardEvent, letter: string): boolean {
+  return e.key === letter || e.key === letter.toUpperCase() || e.code === 'Key' + letter.toUpperCase();
+}
+
+/** 저장(S)과 되돌리기(Z · Y)는 자리를 보지 않고 글자만 본다. */
+function isTyped(e: KeyboardEvent, letter: string): boolean { return e.key === letter || e.key === letter.toUpperCase(); }
+
+/** 글을 적는 칸에 커서가 있는지. */
+export function isTypingIn(ae: Element | null): boolean {
+  return !!ae && ((ae as HTMLElement).isContentEditable || ['TEXTAREA', 'INPUT', 'SELECT'].includes(ae.tagName));
+}
+
+/** 크게 보기나 도움말이 떠 있으면 Esc 로 닫기만 하고 다른 글쇠는 버린다. */
+function overlayKey(e: KeyboardEvent): boolean {
+  const isPhotoOpen = !!els.lightbox && !els.lightbox.hidden;
+  if (!isPhotoOpen && !isHelpOpen()) { return false; }
   if (e.key === 'Escape') {
-    if (eyedropArmed) { cancelEyedrop(); return; }   // 스포이트 대기 중이면 취소만
-    if (annoMode !== 'select') { setAnnoMode('select'); } else { deselect(); }
-    return;
-  }
-  // Ctrl/Cmd+L = 선택 잠금 토글, Ctrl/Cmd+Shift+L·Ctrl+Alt+L = 이 시트 전체 잠금 해제(한글 자판은 code 기준)
-  if (canSave && meta && (e.key === 'l' || e.key === 'L' || e.code === 'KeyL')) {
     e.preventDefault();
-    if (e.shiftKey || e.altKey) { unlockAllOnSheet(); } else { toggleLockSelected(); }
-    return;
+    if (isPhotoOpen) { closeLightbox(); } else { closeHelp(); }
   }
-  /* 'T' 단축키(수정자 없음, 한글 자판은 code 기준): 텍스트 모드 무장.
-     Ctrl+T는 Chrome 예약 단축키라 웹페이지가 가로챌 수 없어 무수정자 T로 대체. */
-  if (canSave && !meta && !e.altKey && (e.key === 't' || e.key === 'T' || e.code === 'KeyT')) {
+  return true;
+}
+
+/** Ctrl+S 는 창이 떠 있거나 글을 적는 중에도 받는다. 나머지는 그럴 때 도면에 닿지 않는다. */
+function saveKey(e: KeyboardEvent): boolean {
+  const isSave = hasMeta(e) && isTyped(e, 's');
+  if (modalDialogOpen() && !isSave) { return true; }
+  if (isSave) { e.preventDefault(); void save(); return true; }
+  return isTypingIn(document.activeElement);
+}
+
+function helpKey(e: KeyboardEvent): boolean {
+  if (hasMeta(e) || e.altKey || !(e.key === '?' || (e.shiftKey && e.code === 'Slash'))) { return false; }
+  e.preventDefault();
+  openHelp();
+  return true;
+}
+
+/** 브라우저의 페이지 배율 대신 도면의 배율을 바꾼다. */
+const ZOOM_KEYS: { names: string[]; run(): void }[] = [
+  { names: ['0', 'Digit0', 'Numpad0'], run: function () { fitZoom(); } },
+  { names: ['1', 'Digit1', 'Numpad1'], run: function () { setZoom(1); } },
+  { names: ['=', '+', 'Equal', 'NumpadAdd'], run: function () { zoomByStep(0.1); } },
+  { names: ['-', '_', 'Minus', 'NumpadSubtract'], run: function () { zoomByStep(-0.1); } },
+];
+
+function zoomKey(e: KeyboardEvent): boolean {
+  if (!hasMeta(e) || e.altKey) { return false; }
+  const hit = ZOOM_KEYS.find(function (one) { return one.names.includes(e.key) || one.names.includes(e.code); });
+  if (!hit) { return false; }
+  e.preventDefault();
+  hit.run();
+  return true;
+}
+
+/** Esc 는 한 번에 하나씩 물린다: 스포이트 → 그리기 도구 → 고른 것. */
+function escapeKey(e: KeyboardEvent): boolean {
+  if (e.key !== 'Escape') { return false; }
+  if (eyedropArmed) { cancelEyedrop(); }
+  else if (annoMode !== 'select') { setAnnoMode('select'); }
+  else { deselect(); }
+  return true;
+}
+
+/** Ctrl+L 은 고른 것을 잠그거나 풀고, Shift 나 Alt 를 함께 누르면 시트의 잠금을 모두 푼다. */
+function lockKey(e: KeyboardEvent): boolean {
+  if (!canSave || !hasMeta(e) || !isLetter(e, 'l')) { return false; }
+  e.preventDefault();
+  if (e.shiftKey || e.altKey) { unlockAllOnSheet(); } else { toggleLockSelected(); }
+  return true;
+}
+
+/** 글 넣기는 T 하나로 켠다. Ctrl+T 는 브라우저가 새 탭을 여느라 내주지 않는다. */
+function textKey(e: KeyboardEvent): boolean {
+  if (!canSave || hasMeta(e) || e.altKey || !isLetter(e, 't')) { return false; }
+  e.preventDefault();
+  setAnnoMode('text');
+  return true;
+}
+
+function historyKey(e: KeyboardEvent): boolean {
+  const isUndo = isTyped(e, 'z');
+  if (!hasMeta(e) || !(isUndo || isTyped(e, 'y'))) { return false; }
+  e.preventDefault();
+  if (isUndo && !e.shiftKey) { undo(); } else { redo(); }
+  return true;
+}
+
+/** Ctrl 과 함께 누르는 고르기 · 복제. 브라우저의 즐겨찾기(D)와 내려받기(J)는 뜨지 않게 막는다. */
+function selectionKey(e: KeyboardEvent): boolean {
+  if (!hasMeta(e) || e.altKey) { return false; }
+  let run: (() => void) | null = null;
+  if (isLetter(e, 'a')) { run = selectAllOnSheet; }
+  else if (isLetter(e, 'd')) { run = deselect; }
+  else if (isLetter(e, 'j')) { run = canSave ? duplicateSelectedInPlace : function () { /* 볼 수만 있는 사람 */ }; }
+  if (!run) { return false; }
+  e.preventDefault();
+  run();
+  return true;
+}
+
+/** Ctrl+] · [ 는 한 층 앞 · 뒤, Shift 를 함께 누르면 맨 앞 · 맨 뒤. */
+function layerKey(e: KeyboardEvent): boolean {
+  const isForward = e.code === 'BracketRight' || e.key === ']' || e.key === '}';
+  const isBack = e.code === 'BracketLeft' || e.key === '[' || e.key === '{';
+  if (!hasMeta(e) || e.altKey || !(isForward || isBack)) { return false; }
+  e.preventDefault();
+  if (!canSave) { return true; }
+  if (isForward) { reorderSelected(e.shiftKey ? 'front' : 'up'); } else { reorderSelected(e.shiftKey ? 'back' : 'down'); }
+  return true;
+}
+
+/** 고른 그림의 종류를 숫자로 정한다. 1~9 는 종류 목록의 차례, 0 은 미분류다. 여러 장이면 모두 같은 종류가 된다.
+    글을 치다 섞인 숫자와 모두 고르기 바로 뒤의 숫자는 `partDigitBlocked` 가 막는다. */
+function partKey(e: KeyboardEvent): boolean {
+  if (!canSave || hasMeta(e) || e.altKey || !wiz.selected || !/^(Digit|Numpad)[0-9]$/.test(e.code)) { return false; }
+  const digit = parseInt(e.code.slice(-1), 10);
+  const label = PART_LABELS[digit === 0 ? PART_LABELS.length - 1 : digit - 1]!;
+  const picked = findObj(wiz.selected);
+  if (partDigitBlocked(e)) { return true; }
+  if (wiz.selectedIds.length <= 1) {
+    if (!picked || picked.type !== 'image') { return false; }
     e.preventDefault();
-    setAnnoMode('text');
-    return;
+    setPartLabel(picked.id, label);
+    return true;
   }
-  if (meta && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (e.shiftKey) { redo(); } else { undo(); } return; }
-  if (meta && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
-  /* 포토샵식 단축키 A: Ctrl+A 전체 선택 · Ctrl+D 선택 해제 · Ctrl+J 제자리 복제 ·
-     Ctrl+]/[ 한 층 앞/뒤 · Ctrl+Shift+]/[ 맨 앞/맨 뒤. 한글 자판은 code 기준으로 함께 본다.
-     Ctrl+D(북마크)·Ctrl+J(다운로드) 브라우저 기본 동작은 막는다. */
-  if (meta && !e.altKey && (e.key === 'a' || e.key === 'A' || e.code === 'KeyA')) {
-    e.preventDefault(); selectAllOnSheet(); return;
-  }
-  if (meta && !e.altKey && (e.key === 'd' || e.key === 'D' || e.code === 'KeyD')) {
-    e.preventDefault(); deselect(); return;
-  }
-  if (meta && !e.altKey && (e.key === 'j' || e.key === 'J' || e.code === 'KeyJ')) {
-    e.preventDefault(); if (canSave) { duplicateSelectedInPlace(); } return;
-  }
-  if (meta && !e.altKey && (e.code === 'BracketRight' || e.code === 'BracketLeft' || e.key === ']' || e.key === '[' || e.key === '}' || e.key === '{')) {
-    e.preventDefault();
-    if (!canSave) { return; }
-    const fwd = (e.code === 'BracketRight' || e.key === ']' || e.key === '}');
-    reorderSelected(fwd ? (e.shiftKey ? 'front' : 'up') : (e.shiftKey ? 'back' : 'down'));
-    return;
-  }
-  /* 그림 종류 단축키(수정자 없음): 1~9 = 종류 목록 순서, 0 = 미분류.
-     여러 장을 골랐으면 고른 그림 전부에 같은 종류(되돌리기 한 번, 글자·도형은 건너뜀).
-     글자를 치다 섞인 숫자와 Ctrl+A 전체 선택 그대로의 숫자는 받지 않는다(partDigitBlocked — 사용성 재평가 QA3). */
-  if (canSave && !meta && !e.altKey && wiz.selected && /^(Digit|Numpad)[0-9]$/.test(e.code)) {
-    const digit = parseInt(e.code.slice(-1), 10);
-    const digitLabel = PART_LABELS[digit === 0 ? PART_LABELS.length - 1 : digit - 1];
-    const partObj = findObj(wiz.selected);
-    if (partDigitBlocked(e)) { return; }
-    if (wiz.selectedIds.length <= 1 && partObj && partObj.type === 'image') {
-      e.preventDefault();
-      setPartLabel(partObj.id, digitLabel);
-      return;
-    }
-    if (wiz.selectedIds.length > 1 && !e.repeat && setPartLabelMany(wiz.selectedIds.slice(), digitLabel)) { e.preventDefault(); return; }
-  }
-  /* Enter(그림 하나를 골랐을 때) = AI 짐작이 맞음 → 사람 확인으로 굳힌다(다음 AI 학습 자료).
-     글자 편집 중(위 editing)·단추나 링크에 초점이 있으면 원래 Enter 동작 그대로, 한글 조합 중·꾹 누름 반복은 건드리지 않는다. */
-  if (canSave && e.key === 'Enter' && !e.repeat && !meta && !e.altKey && !e.shiftKey && !e.isComposing && e.keyCode !== 229 &&
-      wiz.selected && wiz.selectedIds.length === 1 && !(ae && ae !== document.body && /^(BUTTON|A|SUMMARY)$/.test(ae.tagName)) &&
-      !partTyping()) {   // 글자를 치다 누른 Enter 는 '맞음'이 아니다(재평가 QA3)
-    const okObj = findObj(wiz.selected);
-    if (okObj && okObj.type === 'image') { e.preventDefault(); confirmPartLabel(okObj.id); return; }
-  }
-  /* 도구 단축키(수정자 없음): V 선택 · U 도형 · P 펜 · E 지우개 · I 이미지 추가.
-     버튼과 같은 동작이 되도록 버튼 click 을 그대로 부른다. */
-  if (canSave && !meta && !e.altKey) {
-    let toolBtnId = null;
-    if (e.key === 'v' || e.key === 'V' || e.code === 'KeyV') { toolBtnId = 'dws-btn-select'; }
-    else if (e.key === 'u' || e.key === 'U' || e.code === 'KeyU') { toolBtnId = 'dws-btn-shape'; }
-    else if (e.key === 'p' || e.key === 'P' || e.code === 'KeyP') { toolBtnId = 'dws-btn-pen'; }
-    else if (e.key === 'e' || e.key === 'E' || e.code === 'KeyE') { toolBtnId = 'dws-btn-eraser'; }
-    else if (e.key === 'i' || e.key === 'I' || e.code === 'KeyI') { toolBtnId = 'dws-file-input'; }
-    if (toolBtnId) {
-      const toolBtn = document.getElementById(toolBtnId);
-      if (toolBtn && !toolBtn.disabled) { e.preventDefault(); toolBtn.click(); }
-      return;
-    }
-  }
-  if (!wiz.selectedIds.length) { return; }
-  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); return; }
-  let step = e.shiftKey ? 10 : 1, dx = 0, dy = 0;
-  if (e.key === 'ArrowLeft') { dx = -step; }
-  else if (e.key === 'ArrowRight') { dx = step; }
-  else if (e.key === 'ArrowUp') { dy = -step; }
-  else if (e.key === 'ArrowDown') { dy = step; }
-  else { return; }
+  if (e.repeat || !setPartLabelMany(wiz.selectedIds.slice(), label)) { return false; }
+  e.preventDefault();
+  return true;
+}
+
+/** 다른 글쇠 없이 Enter 만 새로 눌렀는지. 한글을 짜 맞추는 중의 Enter(229)와 꾹 누른 것은 아니다. */
+function isPlainEnter(e: KeyboardEvent): boolean {
+  return e.key === 'Enter' && !e.repeat && !hasMeta(e) && !e.altKey && !e.shiftKey && !e.isComposing && e.keyCode !== 229;
+}
+
+/** 그림 하나를 골랐을 때의 Enter 는 AI 짐작이 맞다는 뜻이라 사람이 정한 것으로 굳힌다. 단추에 초점이 있거나 글을 치던 중이면 받지 않는다. */
+function confirmKey(e: KeyboardEvent): boolean {
+  if (!canSave || !isPlainEnter(e) || !wiz.selected || wiz.selectedIds.length !== 1) { return false; }
+  const ae = document.activeElement;
+  if (ae && ae !== document.body && /^(BUTTON|A|SUMMARY)$/.test(ae.tagName)) { return false; }
+  if (partTyping()) { return false; }
+  const o = findObj(wiz.selected);
+  if (!o || o.type !== 'image') { return false; }
+  e.preventDefault();
+  confirmPartLabel(o.id);
+  return true;
+}
+
+const TOOL_BUTTONS: [letter: string, button: string][] = [
+  ['v', 'dws-btn-select'], ['u', 'dws-btn-shape'], ['p', 'dws-btn-pen'], ['e', 'dws-btn-eraser'], ['i', 'dws-file-input'],
+];
+
+/** 도구 글쇠는 그 단추를 대신 누른다. */
+function toolKey(e: KeyboardEvent): boolean {
+  if (!canSave || hasMeta(e) || e.altKey) { return false; }
+  const hit = TOOL_BUTTONS.find(function ([letter]) { return isLetter(e, letter); });
+  if (!hit) { return false; }
+  const button = document.getElementById(hit[1]) as HTMLButtonElement | HTMLInputElement | null;
+  if (button && !button.disabled) { e.preventDefault(); button.click(); }
+  return true;
+}
+
+function deleteKey(e: KeyboardEvent): boolean {
+  if (!wiz.selectedIds.length) { return true; }   // 고른 것이 없으면 여기서 끝난다
+  if (e.key !== 'Delete' && e.key !== 'Backspace') { return false; }
+  e.preventDefault();
+  deleteSelected();
+  return true;
+}
+
+const ARROWS: Record<string, [dx: number, dy: number] | undefined> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+let lastArrowUndoTs = 0; // 화살표를 잇달아 누르면 되돌리기는 한 번만 남긴다
+
+/** 화살표로 고른 것을 모두 1칸(Shift 는 10칸) 옮긴다. 잠긴 것은 그대로 둔다. */
+function arrowKey(e: KeyboardEvent): boolean {
+  const way = ARROWS[e.key];
+  if (!way) { return false; }
+  const step = e.shiftKey ? 10 : 1;
   e.preventDefault();
   const now = Date.now();
   if (now - lastArrowUndoTs > 500) { recordUndo(); }
   lastArrowUndoTs = now;
-  // 단일·다중 공용: 선택 전체를 같은 델타로 이동.
-  wiz.selectedIds.forEach(function (id) { const o = findObj(id); if (o && !o.locked) { moveObjectBy(o, dx, dy); } });
+  wiz.selectedIds.forEach(function (id) {
+    const o = findObj(id);
+    if (o && !o.locked) { moveObjectBy(o, way[0] * step, way[1] * step); }
+  });
   markDirty();
   if (isMultiSelect() && transformer) { transformer.forceUpdate(); }
   positionMiniToolbar();
   positionAlignToolbar();
+  return true;
 }
+
+const TAKERS: TakeKey[] = [
+  overlayKey, saveKey, helpKey, zoomKey, escapeKey, lockKey, textKey, historyKey, selectionKey, layerKey,
+  partKey, confirmKey, toolKey, deleteKey, arrowKey,
+];
+
+export function onKeyDown(e: KeyboardEvent): void { TAKERS.some(function (take) { return take(e); }); }

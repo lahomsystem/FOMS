@@ -5,7 +5,7 @@ import type { ImageObject, Sheet } from '../core/types';
 type SheetObject = NonNullable<Sheet['objects']>[number];
 /** 자를 부분. 그림 틀 안의 자리다. */
 interface Cut { x: number; y: number; w: number; h: number }
-interface UploadAnswer { status: number; data?: { success?: boolean; message?: unknown; data?: { key?: string } } | null }
+interface UploadAnswer { status: number; data?: { success?: boolean; message?: unknown; data?: { key?: string } | null } | null }
 
 /** 마법사 창구(`core/core.ts`) 가운데 자르기가 쓰는 것. */
 export interface CropCore {

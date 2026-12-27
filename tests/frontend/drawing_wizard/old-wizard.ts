@@ -76,7 +76,7 @@ function clearPage(): void {
   document.body.innerHTML = '';
   window.localStorage.clear();
   window.sessionStorage.clear();
-  Object.keys(window).filter((name) => /^(Foms|__DWS)/.test(name) || name === INSIDE).forEach((name) => { Reflect.deleteProperty(window, name); });
+  Object.keys(window).filter((name) => /^(Foms|fomsHub$|__DWS)/.test(name) || name === INSIDE).forEach((name) => { Reflect.deleteProperty(window, name); });
 }
 
 /** 부를 때마다 달라지는 id 를 옛것과 새것이 똑같이 받게 한다. */

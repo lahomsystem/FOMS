@@ -21,7 +21,7 @@ import { rebuildAnno, selectById } from './selection';
 import { jsonFetch, viewUrl } from './server';
 import { onPhotoClick, photoDragMap } from './side-lists';
 import { failureText, toast } from './toast';
-import type { ImageObject, MeasurePhoto, Point, Size } from './types';
+import type { ImageObject, Point, Size } from './types';
 
 /** 그림 한 장의 크기 한도. 서버도 이보다 크면 받지 않는다. */
 const MAX_ASSET_BYTES = 10 * 1024 * 1024;
@@ -85,7 +85,7 @@ function putImage(img: HTMLImageElement, key: string, size: Size, pos: Point | n
     id: rid('o-'), type: 'image', x: at.x, y: at.y, w: size.w, h: size.h, key: key, natural_w: natural.w, natural_h: natural.h, rotation: 0
   };
   sheet.objects.push(o);
-  if (batch) { (partUploadSeq as Record<string, [number, number]>)[o.id] = [batch.no, order]; }   // 사람이 고른 차례. 저장하지 않는다
+  if (batch) { partUploadSeq[o.id] = [batch.no, order]; }   // 사람이 고른 차례. 저장하지 않는다
   partTextOf(o, img);   // 치수 글자의 크기를 재 둔다. 자동 배치가 글자를 읽을 수 있게 놓는 데 쓴다
   markDirty();
   rebuildAnno();
@@ -156,7 +156,7 @@ function isAcceptDrag(e: DragEvent): boolean { return carries(e, 'Files') || car
 function dropPhoto(e: DragEvent): void {
   let key = '';
   try { key = e.dataTransfer!.getData(PHOTO_DRAG_TYPE) || ''; } catch (_) { key = ''; }
-  const entry = (photoDragMap as Record<string, { photo: MeasurePhoto; cell: HTMLElement } | undefined>)[key];
+  const entry = photoDragMap[key];
   if (entry) { onPhotoClick(entry.photo, entry.cell, dropLogicalPos(e)); }
 }
 
