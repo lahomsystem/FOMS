@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import asset_url_call
-from tests.support.drawing_workbench_paths import LIST_SCRIPT, list_body_text, list_style_text
+from tests.support.drawing_workbench_paths import LIST_SCRIPT, STAYS_ON_LIST, list_body_text, list_style_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -345,7 +345,7 @@ def test_template_stacks_event_parts_and_folds_overflow() -> None:
     assert "{% elif r.latest_event_note %}" in body
     assert 'title="{{ r.latest_event_note_full }}"' in body
     # 행 클릭 내비게이션(문서 위임)이 summary 클릭을 가로채면 안 된다.
-    assert 'onclick="event.stopPropagation();"' in body.split('<details class="dw-event-more"')[1][:80]
+    assert STAYS_ON_LIST in body.split('<details class="dw-event-more"')[1][:80]
 
 
 def test_event_part_css_present() -> None:

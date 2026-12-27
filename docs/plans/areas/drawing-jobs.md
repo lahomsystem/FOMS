@@ -56,6 +56,9 @@
 13. 자리표 files · 옛 시험 17개 연결(scratchpad/r3e_wire.py 다시 돌리지 않음), import 넣고 두 갈래 확인 중
 14. 총괄 지시: /tmp/r19-r3f 것을 내 사본에 합친다(임시 복사본을 새것으로, 겹치는 파일 양쪽 줄, 담당 단추 하나로, t0:752 · t2:723 자리표). 뒤에 vitest · 작업실 pytest 두 갈래 → same_* · by_hand · clean_area · 크로미움 · wrong_copies → 보고
 15. r3f 합침 끝(press.ts 하나로, data-dw-assign-order). 확인 돌리는 중: r3e_m_{vt,o,n}.txt
+16. 합친 뒤 vitest 399 · 작업실 pytest 1331 통과. 새 갈래 pc_dashboard 2개 고치는 중. 다음 same_* · by_hand · clean_area · 크로미움 · wrong_copies
+17. by_hand 씀, clean_area 지킴. 크로미움(임시 tests/areas/drawing_workbench/test_tmp_dump.py 지울 것, scratchpad/r3e_px)
+18. 크로미움 앞쪽 13화면 computed 0 다름, 남은 화면 · 그림 다른 자리 확인 중. wrong 11/12, 놓친 1개(아무 칸이나 바뀌면) 시험 더하는 중(dashboard-pick.test.ts)
 
 ## r3e: PC 목록 · 보드 템플릿과 CSS
 `jobs/r3-tpl.md` 를 먼저 읽는다. 몫(옛 → 새): `workbench_dashboard.html`(7줄) · partials `workbench_dashboard_{body(484),fragment,macros,styles(425)}.html` · `workbench_board_b4.html`(59) · `static/css/contexts/drawing/workbench-board-b4.css`(212).
@@ -86,6 +89,11 @@ config state rules els 고침(파이썬 치환), 남은 것 text-runs saved-shap
 - `tests/frontend/drawing_wizard/old-wizard.ts`: 옛 `static/js/drawing/wizard.js` 를 글로 읽어, 감싼 함수가 끝나기 바로 앞에 '이름으로 안쪽 함수와 변수를 꺼내고 넣는' 한 줄을 끼워 돌리는 도우미. 옛 파일은 고치지 않는다. 화면 뼈대(`templates/drawing/wizard.html` 이 그리는 것에서 필요한 요소)와 Konva(진짜 `static/vendor/konva.min.js` 가 happy-dom 에서 도는지 먼저 보고, 안 되면 2d 붓만 가짜로)와 서버 답을 준비한다. 다른 일꾼 여덟이 모두 쓰니 **이것과 types.ts 를 먼저 끝내고 메모에 '도우미 · 타입 됨' 이라고 적는다.** 쓰는 법은 파일 맨 위에 다섯 줄로.
 `root` 가 없을 때(`#dws-root` 없음) 옛 코드는 바로 끝났다. 새 코드도 오류 없이 끝나야 한다: `config.ts` 는 멈추지 않고, 시작하지 않는 것은 `main.ts` 가 정한다.
 `els.ts` 의 `cacheDom` 은 82줄이라 나눈다. 저장 모양 함수는 이 파일 안에서만 나누고 칸 차례와 빼는 조건을 바꾸지 않는다.
+
+## 일꾼 메모 w5b
+
+stage 됨 (konvaStage · konvaLayer · transformer 는 | null, 새로 내놓은 것: watchShift · syncAltCopyCursor)
+일곱 파일 타입 · 나누기 됨, divider-move.ts 새로. 다음: 시험(core-form/logo/table/new-sheet/nodes/stage .test.ts) → 틀린 사본 → build → by_hand
 
 ## w5b: 양식과 그림 판
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -146,6 +154,10 @@ by_hand=/tmp/r19-w9a-by_hand.json, 표=/tmp/r19-w9a-table.json 만듦
 - `core/types.ts` 는 w5a 가 쓰는 중이다(`/tmp/r19-w5a/frontend/drawing_wizard/core/types.ts` 를 읽어 쓴다. 고치지 않고, 필요한 칸은 보고에 적는다). 네 사본에 복사해 두고 쓰되 돌려줄 파일은 아니다.
 - 바깥에서 모델 · 스크립트를 받는 자리(`ai.ts`)는 주소와 받는 때를 그대로 두고, 시험에서는 가짜로 막는다.
 - 옛 파일이 내놓던 이름은 이미 `export` 했다. 객체 안에 바로 적은 함수는 함수로 꺼내 내놓는다.
+
+## 일꾼 메모 w9b
+
+시작: 글 읽음
 
 ## w9b: 그림 종류 — 자동 배치 · 나누기 · 글자 크기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/part/{arrange,layout,pack,split,textsize}.ts` 와 `sheet/{blank,ids}.ts` · `image/{smooth,zoom-sharp}.ts`(옛 `static/js/drawing/part-*.js` 따위). 몸통(`core/*`)은 부르지 않는다. 나머지는 w9a 와 같다: 타입은 `core/types.ts` 를 읽어 쓰고 고치지 않는다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.

@@ -169,7 +169,7 @@
 }
 
 /* 거르거나 정렬해 내용이 바뀌어도 좁은 칸이 흔들리지 않게 너비를 정해 둔다.
-   table-layout: fixed 로 하면 긴 최근 이벤트 칸이 깨진다.
+   표 전체의 폭을 묶어 두면 긴 최근 이벤트 칸이 깨진다.
    칸 차례: 1 고르기 · 2 주문/고객 · 3 시공일 · 4 다음 액션 · 5 도면 담당 · 6 상태 · 7 대상 번호 · 8 최근 이벤트 · 9 SLA · 10 미확인 · 11 열기 */
 .erp-drawing-workbench-table-wrap th:nth-child(3),
 .erp-drawing-workbench-table-wrap td:nth-child(3) {

@@ -26,7 +26,7 @@ _ON_TAG = (
     ' onclick="event.stopPropagation();"', ' onchange="updateBatchBar()"',
     " data-dw-assign-picked", " data-dw-pick-none", " data-dw-pick-all", " data-dw-stay", " data-dw-pick",
 )
-_ASSIGN_ONE = re.compile(r' onclick="(?:event\.preventDefault\(\); )?event\.stopPropagation\(\); openSingleAssignModal\((\d+)\)"| data-dw-assign-order="(\d+)"')
+_ASSIGN_ONE = re.compile(r'\s+onclick="(?:event\.preventDefault\(\); )?event\.stopPropagation\(\); openSingleAssignModal\((\d+)\)"|\s+data-dw-assign-order="(\d+)"')
 
 
 def _script(found: re.Match[str]) -> str:
