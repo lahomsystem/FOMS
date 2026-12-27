@@ -475,6 +475,12 @@
       "classification": "CANONICAL",
       "owner": "DELETE-CORE-00",
       "reason": "foms/services/orders/soft_delete.py 를 글자 그대로 옮긴 새 자리. soft-delete/restore 를 REV-00 execute_order_mutation 경유로 수행(version bump + receipt)."
+    },
+    {
+      "path": "foms/areas/channel_push/service/push_record.py",
+      "classification": "CANONICAL",
+      "owner": "CHANNEL-WRITER-01",
+      "reason": "foms/api/channel/channel_integration.py 의 _record_push_metadata 를 옮긴 새 자리. 채널톡으로 보낸 이력을 REV-00 execute_order_mutation 한 transaction 으로 묶어 version bump 하며 적는다."
     }
   ]
 }
