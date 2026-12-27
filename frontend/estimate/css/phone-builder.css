@@ -2,7 +2,7 @@
 @media (max-width: 991.98px) {
   body.wd-builder .layout-header,
   body.wd-builder .layout-global-nav {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 부트스트랩의 .d-flex 가 !important 라서 */
   }
 
   body.wd-builder {
@@ -48,13 +48,13 @@
   body.wd-builder .wd-cust #customerName,
   body.wd-builder .wd-cust input {
     flex: 1;
-    border: none;
-    background: transparent;
-    box-shadow: none;
+    border: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    background: transparent !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    box-shadow: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     font-size: calc(16px * var(--foms-fs, 1));
     font-weight: 600;
     color: var(--foms-text-primary);
-    padding: 0;
+    padding: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     min-height: 0;
   }
 
@@ -235,7 +235,7 @@
   }
 
   .wd-esec--collapsible.wd-esec--collapsed > :not(.wd-esec__head) {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-builder .wd-esec > .mb-3 {
@@ -289,7 +289,7 @@
 
   body.wd-builder .wd-esheet-settings__body .card {
     border: none;
-    box-shadow: none;
+    box-shadow: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     margin: 0 0 10px;
   }
 
@@ -309,20 +309,20 @@
   body.wd-builder .wd-esec #addOptionBtn,
   body.wd-builder .wd-esec #btnAddNote {
     width: 100%;
-    border-style: dashed;
+    border-style: dashed !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     min-height: 44px;
     border-radius: 12px;
   }
 
   body.wd-builder .wd-esec .d-flex.gap-2.mt-2 {
-    display: block;
+    display: block !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-builder .wd-esec .form-control,
   body.wd-builder .wd-esec .form-select {
     min-height: 46px;
-    font-size: calc(16px * var(--foms-fs, 1));
-    border-radius: 12px;
+    font-size: calc(16px * var(--foms-fs, 1)) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    border-radius: 12px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-builder .wd-esec .wd-cat-trigger {

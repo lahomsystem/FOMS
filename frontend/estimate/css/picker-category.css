@@ -1,11 +1,11 @@
 /* 분류를 먼저 고르는 창. 큰 화면은 펼침 목록, 휴대폰은 아래 서랍. */
 select.wd-cat-src {
   position: absolute;
-  width: 1px;
+  width: 1px !important; /* noqa: FOMS1 — 이 줄 모양이 어떤 것보다 세야 원래 선택 칸이 감춰진다 */
   height: 1px;
-  padding: 0;
+  padding: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   margin: -1px;
-  border: 0;
+  border: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   overflow: hidden;
@@ -158,7 +158,8 @@ select.wd-cat-src {
   border-radius: 8px;
 }
 
-.wd-cat-group__head {
+.wd-cat-group__head,
+.wd-madd-group__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -169,9 +170,12 @@ select.wd-cat-src {
   border-radius: 8px;
   cursor: pointer;
   font-size: calc(14px * var(--foms-fs, 1));
-  font-weight: 600;
   color: #212529;
   min-height: 44px;
+}
+
+.wd-cat-group__head {
+  font-weight: 600;
 }
 
 .wd-cat-group__head:hover {

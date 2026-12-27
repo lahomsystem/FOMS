@@ -121,19 +121,7 @@
 }
 
 .wd-madd-group__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  border: none;
-  background: transparent;
-  padding: 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: calc(14px * var(--foms-fs, 1));
   font-weight: 700;
-  color: #212529;
-  min-height: 44px;
 }
 
 .wd-madd-group__head:hover {

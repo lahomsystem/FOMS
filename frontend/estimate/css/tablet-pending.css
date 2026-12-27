@@ -10,9 +10,12 @@
   display: none;
 }
 
-html.wdc-tablet-pending .wdcalculator-container {
-  visibility: hidden;
-  animation: wdc2-failopen 0s 3s forwards;
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* 새 모양이 끝내 안 붙어도 3초 뒤에는 보인다. */
+  body:not(.wdcalculator-embedded-layout):not(.wdc-tablet-v2):not(.wd-builder) .wdcalculator-container {
+    visibility: hidden;
+    animation: wdc2-failopen 0s 3s forwards;
+  }
 }
 
 @keyframes wdc2-failopen {

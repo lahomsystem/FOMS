@@ -1,15 +1,15 @@
 /* 휴대폰 편집 칸의 기본 구성 카드. */
 @media (max-width: 991.98px) {
   body.wd-builder .wd-esec .base-component-row {
-    border: 1px solid var(--foms-border-default);
-    border-radius: 14px;
+    border: 1px solid var(--foms-border-default) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    border-radius: 14px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     background: var(--foms-surface-base);
-    margin-bottom: 8px;
+    margin-bottom: 8px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     box-shadow: 0 1px 2px rgba(15,17,21,.04);
   }
 
   body.wd-builder .wd-esec .base-component-row[data-mode="manual"] {
-    border-color: var(--foms-color-warning-400, #fbbf61);
+    border-color: var(--foms-color-warning-400, #fbbf61) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-builder .wd-esec .wd-bc-summary {
@@ -57,26 +57,26 @@
     color: var(--foms-color-brand-700);
   }
 
-  body.wd-builder .wd-esec .base-component-row .card-body {
-    padding: 0 11px 11px;
+  body.wd-builder .wd-esec #baseComponentsContainer .base-component-row .card-body {
+    padding: 0 11px 11px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
-  body.wd-builder .wd-esec .base-component-row .form-label {
+  body.wd-builder .wd-esec #baseComponentsContainer .base-component-row .form-label {
     font-size: calc(12px * var(--foms-fs, 1));
     font-weight: 600;
     color: var(--foms-text-secondary);
-    margin-bottom: 4px;
+    margin-bottom: 4px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     white-space: nowrap;
   }
 
-  body.wd-builder .wd-esec .base-component-row .form-control,
+  body.wd-builder .wd-esec #baseComponentsContainer .base-component-row .form-control,
   body.wd-builder .wd-esec .base-component-row .form-select {
     min-height: 44px;
     height: 44px;
     font-size: calc(15px * var(--foms-fs, 1));
-    border-radius: 10px;
-    padding-left: 10px;
-    padding-right: 10px;
+    border-radius: 10px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    padding-left: 10px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    padding-right: 10px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-builder .wd-esec .wd-bc-chip {
@@ -95,7 +95,7 @@
     color: var(--foms-color-brand-700);
   }
 
-  body.wd-builder .wd-esec .base-component-row[data-mode="manual"] .card-body > .row {
+  body.wd-builder .wd-esec #baseComponentsContainer .base-component-row[data-mode="manual"] .card-body > .row {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -141,13 +141,13 @@
     width: 100%;
     min-width: 0;
     min-height: 44px;
-    padding: 0;
+    padding: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     border-radius: 10px;
   }
 
   body.wd-builder .wd-esec .base-component-row .btn-group .btn {
     min-height: 44px;
-    padding: 0 8px;
+    padding: 0 8px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-builder .wd-esec .base-component-row[data-mode="manual"] .base-manual-price30,
@@ -187,7 +187,7 @@
   }
 
   body.wd-builder .wd-esec .base-component-row .base-additional-fee-item {
-    margin: 0;
+    margin: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     display: flex;
     flex-direction: column;
     grid-template-columns: 1fr;
@@ -203,8 +203,8 @@
 
   body.wd-builder .wd-esec .base-component-row .base-add-fee-btn {
     min-height: 36px;
-    padding: 0 12px;
-    border-radius: 10px;
+    padding: 0 12px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    border-radius: 10px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-builder .wd-esec .base-component-row .card-body > .mt-2 > .mt-2 {
@@ -261,9 +261,9 @@
 
   body.wd-builder .wd-esec .additional-option-item .remove-option-btn {
     min-height: 44px;
-    width: 44px;
-    padding: 0;
-    border-radius: 10px;
+    width: 44px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    padding: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    border-radius: 10px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     font-size: 0;
     white-space: nowrap;
   }
@@ -275,7 +275,6 @@
 
   body.wd-builder .wd-esec .additional-option-item [data-toggle-direct-input] {
     min-width: 44px;
-    min-height: 44px;
     border-radius: 10px;
   }
 }

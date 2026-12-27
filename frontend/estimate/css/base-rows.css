@@ -27,7 +27,7 @@
 #baseComponentsContainer .base-component-row .btn,
 #baseComponentsContainer .base-component-row .input-group,
 #baseComponentsContainer .base-component-row .input-group > * {
-  margin-bottom: 0;
+  margin-bottom: 0 !important; /* noqa: FOMS1 — 감춘 선택 칸의 바깥 여백(-1px)을 이겨야 한다 */
 }
 
 #baseComponentsContainer .base-component-row .base-mode-col {
@@ -37,12 +37,12 @@
 
 #baseComponentsContainer .base-component-row .base-mode-select {
   color: #212529;
-  background-color: #fff;
-  font-size: 0.9375rem;
+  background-color: #fff !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+  font-size: 0.9375rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   line-height: 1.45;
   height: 38px;
   min-height: 38px;
-  padding: 0.4rem 2rem 0.4rem 0.5rem;
+  padding: 0.4rem 2rem 0.4rem 0.5rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   vertical-align: middle;
   box-sizing: border-box;
   overflow: visible;
@@ -62,15 +62,15 @@
   min-width: 0;
 }
 
-#baseComponentsContainer .base-product-select,
-#baseComponentsContainer .base-manual-pricing-type {
+#baseComponentsContainer .base-component-row select.base-product-select,
+#baseComponentsContainer .base-component-row select.base-manual-pricing-type {
   color: #212529;
-  background-color: #fff;
-  font-size: 0.9375rem;
+  background-color: #fff !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+  font-size: 0.9375rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   line-height: 1.45;
   height: 38px;
   min-height: 38px;
-  padding: 0.4rem 0.5rem;
+  padding: 0.4rem 0.5rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   vertical-align: middle;
   box-sizing: border-box;
 }
@@ -84,6 +84,6 @@
 
 @media (max-width: 576px) {
   #baseComponentsContainer .base-component-row .text-end {
-    text-align: left;
+    text-align: left !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 }

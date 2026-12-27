@@ -21,7 +21,7 @@
     max-width: 100%;
     flex: 0 0 100%;
     padding: 0;
-    margin: 0;
+    margin: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-builder #estimatesListContainer .w-100.d-none {
@@ -36,10 +36,10 @@
   }
 
   body.wd-builder #estimatesListContainer .card[data-estimate-id] {
-    border: 1px solid var(--foms-border-subtle);
-    border-radius: 16px;
+    border: 1px solid var(--foms-border-subtle) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    border-radius: 16px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     box-shadow: 0 1px 2px rgba(15,17,21,.04);
-    height: auto;
+    height: auto !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     cursor: pointer;
     overflow: hidden;
     position: relative;
@@ -50,7 +50,7 @@
   }
 
   body.wd-builder #estimatesListContainer .card[data-estimate-id].wd-card-editing {
-    border-color: var(--foms-color-brand-400);
+    border-color: var(--foms-color-brand-400) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     box-shadow: 0 0 0 2px var(--foms-color-brand-200);
   }
 
@@ -129,7 +129,7 @@
     right: 54px;
     min-height: 42px;
     min-width: 34px;
-    padding: 0 3px;
+    padding: 0 3px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-builder #estimatesListContainer .card[data-estimate-id] > .card-body {
@@ -143,7 +143,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
     gap: 5px 10px;
-    margin: 0;
+    margin: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     padding: 10px 11px;
     border: 1px solid var(--foms-border-subtle);
     border-radius: 12px;
@@ -169,7 +169,7 @@
   body.wd-builder #estimatesListContainer .estimate-price {
     grid-column: 2;
     grid-row: 1;
-    margin: 0;
+    margin: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     color: var(--foms-text-primary);
     font-size: calc(16px * var(--foms-fs, 1));
     line-height: 1.15;
@@ -237,11 +237,10 @@
     grid-column: 1 / -1;
     width: fit-content;
     max-width: 100%;
-    margin-top: 2px;
+    margin-top: 2px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     padding: 5px 8px;
     border-radius: 9px;
     background: var(--foms-surface-base);
-    color: var(--foms-color-brand-700);
     font-size: calc(12px * var(--foms-fs, 1));
     line-height: 1.25;
     font-weight: 700;
@@ -271,7 +270,7 @@
   }
 
   body.wd-builder #totalEstimatesSummary {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 화면 코드가 style 로 넣은 값을 이겨야 한다 */
   }
 
   .wd-cart-head {

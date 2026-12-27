@@ -26,7 +26,11 @@
   }
 
   #baseComponentsContainer .base-component-row .base-mode-select,
-  #baseComponentsContainer .base-component-row .base-product-select,
+  #baseComponentsContainer .base-component-row .base-product-select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
   #baseComponentsContainer .base-component-row .base-manual-name,
   #baseComponentsContainer .base-component-row .base-width-input {
     width: 100%;

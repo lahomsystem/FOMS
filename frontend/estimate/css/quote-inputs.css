@@ -36,8 +36,8 @@
   height: 38px;
   min-height: 38px;
   max-height: 38px;
-  padding: 0.375rem 0.5rem;
-  font-size: 0.95rem;
+  padding: 0.375rem 0.5rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+  font-size: 0.95rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   line-height: 1.25;
   box-sizing: border-box;
   display: inline-flex;

@@ -1,6 +1,6 @@
 /* 진행 중인 견적 카드의 글자와 칸 너비. */
 .card-body .estimate-card-item {
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.75rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   padding-left: 0;
 }
 

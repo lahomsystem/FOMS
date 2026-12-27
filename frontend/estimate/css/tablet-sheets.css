@@ -244,7 +244,7 @@
   body.wdc-tablet-v2 .wdc2-saved-overlay__body .saved-estimates-card {
     flex: 1 1 auto;
     height: 100%;
-    max-height: none;
+    max-height: none !important; /* noqa: FOMS1 — 화면 코드가 style 로 넣은 값을 이겨야 한다 */
     border: 0;
     box-shadow: none;
   }

@@ -50,7 +50,7 @@
   }
 
   body.wdc-tablet-v2 .wdcalculator-main-scroll > :not(.wdc2-topbar):not(.wdc2-sheet) {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wdc-tablet-v2 .wdc2-topbar {
@@ -88,7 +88,7 @@
   }
 
   body.wdc-tablet-v2 .wdc2-topbar__cust .mb-3 {
-    margin: 0;
+    margin: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     width: min(320px, 30vw);
   }
 
@@ -108,8 +108,8 @@
     padding: 0 2px;
   }
 
-  body.wdc-tablet-v2 .wdc2-topbar__search {
-    flex: none;
+  body.wdc-tablet-v2 .wdc2-topbar__search,
+  body.wdc-tablet-v2 .wdc2-topbar__settings .btn {
     height: 40px;
     padding: 0 14px;
     display: inline-flex;
@@ -122,24 +122,16 @@
     font-size: calc(13px * var(--foms-fs, 1));
     font-weight: 600;
     white-space: nowrap;
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar__search {
+    flex: none;
     cursor: pointer;
   }
 
   body.wdc-tablet-v2 .wdc2-topbar__settings .btn {
-    height: 40px;
     min-height: 40px;
     margin: 0;
-    padding: 0 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    border: 1px solid var(--wdc2-border-strong);
-    border-radius: 9px;
-    background: var(--wdc2-surface);
-    color: #3A3E45;
-    font-size: calc(13px * var(--foms-fs, 1));
-    font-weight: 600;
-    white-space: nowrap;
   }
 
   body.wdc-tablet-v2 .wdc2-sheet {

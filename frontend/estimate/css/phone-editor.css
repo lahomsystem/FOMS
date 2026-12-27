@@ -92,14 +92,14 @@
 
   body.wd-calc-mobile .wd-bc-mode-select-hidden,
   body.wd-calc-mobile .base-component-row .base-mode-select.wd-bc-mode-select-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    border: 0;
+    position: absolute !important; /* noqa: FOMS1 — 이 줄 모양이 어떤 것보다 세야 원래 선택 칸이 감춰진다 */
+    width: 1px !important; /* noqa: FOMS1 — 이 줄 모양이 어떤 것보다 세야 원래 선택 칸이 감춰진다 */
+    height: 1px !important; /* noqa: FOMS1 — 이 줄 모양이 어떤 것보다 세야 원래 선택 칸이 감춰진다 */
+    padding: 0 !important; /* noqa: FOMS1 — 이 줄 모양이 어떤 것보다 세야 원래 선택 칸이 감춰진다 */
+    margin: -1px !important; /* noqa: FOMS1 — 이 줄 모양이 어떤 것보다 세야 원래 선택 칸이 감춰진다 */
+    overflow: hidden !important; /* noqa: FOMS1 — 이 줄 모양이 어떤 것보다 세야 원래 선택 칸이 감춰진다 */
+    clip: rect(0, 0, 0, 0) !important; /* noqa: FOMS1 — 이 줄 모양이 어떤 것보다 세야 원래 선택 칸이 감춰진다 */
+    border: 0 !important; /* noqa: FOMS1 — 이 줄 모양이 어떤 것보다 세야 원래 선택 칸이 감춰진다 */
   }
 
   body.wd-calc-mobile .wd-bc-toolbar .base-mode-select:not(.wd-bc-mode-select-hidden) {
@@ -115,7 +115,7 @@
     margin-bottom: var(--foms-space-3);
   }
 
-  body.wd-calc-mobile .wd-bc-mode-seg {
+  body.wd-calc-mobile .base-component-row .btn-group.wd-bc-mode-seg {
     flex: 1;
     min-width: 0;
     display: flex;
@@ -142,12 +142,12 @@
     display: none;
   }
 
-  body.wd-calc-mobile .base-component-row .base-mode-btn {
-    background: transparent;
-    color: var(--foms-text-secondary);
+  body.wd-calc-mobile .base-component-row .btn.base-mode-btn {
+    background: transparent !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    color: var(--foms-text-secondary) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     box-shadow: none;
     border: none;
-    font-weight: var(--foms-font-weight-medium);
+    font-weight: var(--foms-font-weight-medium) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-calc-mobile .base-component-row .base-mode-btn.btn-info,
@@ -155,7 +155,7 @@
   body.wd-calc-mobile .base-component-row .base-mode-btn.btn-secondary {
     background: var(--foms-surface-base);
     box-shadow: var(--foms-shadow-sm);
-    font-weight: var(--foms-font-weight-semibold);
+    font-weight: var(--foms-font-weight-semibold) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-calc-mobile .base-component-row .base-mode-btn.btn-info {
@@ -174,7 +174,7 @@
     display: none;
   }
 
-  .wd-bc-toolbar .base-remove-btn {
+  .wd-bc-toolbar .btn.base-remove-btn {
     border: none;
     background: transparent;
     color: var(--foms-color-danger-500);
@@ -191,7 +191,7 @@
   }
 
   body.wd-calc-mobile .final-summary-card {
-    background: transparent;
+    background: transparent !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     border: none;
     box-shadow: none;
     margin: 0;
@@ -209,16 +209,15 @@
   }
 
   body.wd-calc-mobile .final-summary-card .card-title {
-    margin: 0;
+    margin: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     order: 1;
     align-self: center;
     font-size: var(--foms-font-size-base);
-    font-weight: var(--foms-font-weight-bold);
     color: var(--foms-text-primary);
   }
 
   body.wd-calc-mobile .final-summary-card .final-price-display {
-    margin: 0;
+    margin: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     order: 2;
     line-height: 1.1;
     font-size: var(--foms-font-size-xl);

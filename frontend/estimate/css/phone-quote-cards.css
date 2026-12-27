@@ -123,7 +123,7 @@
   }
 
   body.wd-calc-mobile #estimatesListContainer hr {
-    margin: var(--foms-space-2) 0;
+    margin: var(--foms-space-2) 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-calc-mobile #estimatesListContainer .card[data-estimate-id] .card-body > .mt-3 {
@@ -149,7 +149,7 @@
   }
 
   body.wd-calc-mobile #totalEstimatesSummary .card {
-    border: 1px solid var(--foms-color-brand-500);
+    border: 1px solid var(--foms-color-brand-500) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     border-radius: var(--foms-radius-lg);
     box-shadow: none;
   }
@@ -173,13 +173,10 @@
 
   body.wd-calc-mobile #totalEstimatesSummary .final-summary-card {
     border: none;
-    background: var(--foms-color-brand-50);
+    background: var(--foms-color-brand-50) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-calc-mobile #totalEstimatesSummary #totalAllFinalPrice {
-    font-size: var(--foms-font-size-xl);
-    font-weight: var(--foms-font-weight-bold);
-    color: var(--foms-color-brand-700);
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
   }

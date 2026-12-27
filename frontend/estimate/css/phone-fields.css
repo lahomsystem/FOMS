@@ -2,7 +2,7 @@
 @media (max-width: 991.98px) {
   body.wd-calc-mobile .border-left-primary {
     border: none;
-    box-shadow: none;
+    box-shadow: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     background: transparent;
   }
 
@@ -161,19 +161,19 @@
   }
 
   body.wd-calc-mobile .base-component-row .btn-group .btn {
-    border: none;
+    border: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
     border-radius: calc(var(--foms-radius-md) - 3px);
   }
 
   body.wd-calc-mobile #calculateBtn,
   body.wd-calc-mobile #addEstimateBtn,
   body.wd-calc-mobile #saveEstimateBtn {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 화면 코드가 style 로 넣은 값을 이겨야 한다 */
   }
 
   body.wd-calc-mobile .final-summary-card {
     border: none;
-    background: var(--foms-color-brand-50);
+    background: var(--foms-color-brand-50) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-calc-mobile .final-price-display {
@@ -216,7 +216,7 @@
   }
 
   body.wd-calc-mobile .border-left-success .d-flex.justify-content-between.flex-wrap {
-    flex-wrap: nowrap;
+    flex-wrap: nowrap !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
   }
 
   body.wd-calc-mobile .border-left-success .d-flex.justify-content-between > .d-flex.justify-content-end {

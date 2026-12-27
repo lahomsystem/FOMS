@@ -1,7 +1,7 @@
 /* 주문 화면 옆에 끼워 연 계산기. */
 .wdcalculator-container--embedded {
   --wdcalculator-shell-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 1.5rem);
-  padding: 0.75rem;
+  padding: 0.75rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
 }
 
 .wdcalculator-embedded-layout > .container-fluid {
@@ -41,7 +41,7 @@
 }
 
 .wdcalculator-container--embedded .wdcalculator-main-scroll > .d-flex:first-child {
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.75rem !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
 }
 
 .wdcalculator-container--embedded .wdcalculator-main-scroll > .d-flex:first-child h1 {
@@ -74,7 +74,7 @@
 }
 
 .wdcalculator-container--embedded .card {
-  box-shadow: none;
+  box-shadow: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
 }
 
 .wdcalculator-container--embedded .saved-estimates-sidebar {
@@ -95,9 +95,9 @@
 
 .wdcalculator-container--embedded.is-saved-estimates-open .saved-estimates-card {
   width: 100%;
-  max-height: none;
+  max-height: none !important; /* noqa: FOMS1 — 화면 코드가 style 로 넣은 값을 이겨야 한다 */
   border: 0;
-  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.28) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
 }
 
 .wd-embedded-saved-backdrop {

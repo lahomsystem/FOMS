@@ -1,0 +1,106 @@
+{
+ "moves": {
+  "frontend/estimate/css/line-rows.css": {
+   "about": "좁은 카드에서 기본 구성 줄을 위아래로 쌓는다.",
+   "from": [
+    "static/css/wdcalculator/wd-line.css"
+   ]
+  },
+  "frontend/estimate/css/phone-screen.css": {
+   "about": "휴대폰 화면의 틀, 머리줄, 저장된 견적 서랍.",
+   "from": [
+    "static/css/wdcalculator/mobile.css:1-112"
+   ]
+  },
+  "frontend/estimate/css/phone-fields.css": {
+   "about": "휴대폰의 입력 칸과 고르기 서랍.",
+   "from": [
+    "static/css/wdcalculator/mobile.css:113-225"
+   ]
+  },
+  "frontend/estimate/css/phone-quote-cards.css": {
+   "about": "휴대폰의 견적 카드와 총 합계.",
+   "from": [
+    "static/css/wdcalculator/mobile.css:226-311"
+   ]
+  },
+  "frontend/estimate/css/phone-editor.css": {
+   "about": "휴대폰에서 한 줄로 쌓는 입력 편집기.",
+   "from": [
+    "static/css/wdcalculator/mobile.css:312-519"
+   ]
+  },
+  "frontend/estimate/css/phone-builder.css": {
+   "about": "휴대폰 견적 작성 화면의 목록과 편집 칸.",
+   "from": [
+    "static/css/wdcalculator/builder.css:1-122"
+   ]
+  },
+  "frontend/estimate/css/phone-builder-rows.css": {
+   "about": "휴대폰 편집 칸의 기본 구성 카드.",
+   "from": [
+    "static/css/wdcalculator/builder.css:123-254"
+   ]
+  },
+  "frontend/estimate/css/phone-builder-cart.css": {
+   "about": "휴대폰의 담은 견적 목록과 아래 단추 줄.",
+   "from": [
+    "static/css/wdcalculator/builder.css:255-372"
+   ]
+  },
+  "frontend/estimate/css/name-dialog.css": {
+   "about": "견적 이름을 고치는 작은 창. 모든 화면 폭에서 쓴다.",
+   "from": [
+    "static/css/wdcalculator/builder.css:373-383"
+   ]
+  },
+  "frontend/estimate/css/picker-category.css": {
+   "about": "분류를 먼저 고르는 창. 큰 화면은 펼침 목록, 휴대폰은 아래 서랍.",
+   "from": [
+    "static/css/wdcalculator/category-picker.css"
+   ]
+  },
+  "frontend/estimate/css/picker-multi-add.css": {
+   "about": "옵션 · 비고를 여러 개 고르는 창.",
+   "from": [
+    "static/css/wdcalculator/multi-add-picker.css"
+   ]
+  },
+  "frontend/estimate/css/tablet-pending.css": {
+   "about": "태블릿 가로 화면이 새 모양을 갖추기 전에 옛 모양이 번쩍이지 않게 한다.",
+   "from": [
+    "static/css/wdcalculator/tablet-skin.css:1-32"
+   ]
+  },
+  "frontend/estimate/css/tablet-frame.css": {
+   "about": "태블릿 가로 화면의 틀과 윗줄.",
+   "from": [
+    "static/css/wdcalculator/tablet-skin.css:33-315"
+   ]
+  },
+  "frontend/estimate/css/tablet-grid.css": {
+   "about": "태블릿 가로 화면의 입력 표.",
+   "from": [
+    "static/css/wdcalculator/tablet-skin.css:316-613"
+   ]
+  },
+  "frontend/estimate/css/tablet-panel.css": {
+   "about": "태블릿 가로 화면의 할인 · 배송 띠와 진행 견적 칸.",
+   "from": [
+    "static/css/wdcalculator/tablet-skin.css:614-905"
+   ]
+  },
+  "frontend/estimate/css/tablet-sheets.css": {
+   "about": "태블릿 가로 화면의 아래 줄, 저장된 견적 창, 제품 고르기 창.",
+   "from": [
+    "static/css/wdcalculator/tablet-skin.css:906-1107"
+   ]
+  },
+  "frontend/estimate/css/embedded.css": {
+   "about": "주문 화면 옆에 끼워 연 계산기.",
+   "from": [
+    "static/css/orders/erp-wdc-split.css:126-252"
+   ]
+  }
+ }
+}

@@ -26,9 +26,8 @@
     font-weight: 700;
   }
 
-  body.wdc-tablet-v2 .wdc2-directcell__nm {
-    flex: 1 1 auto;
-    min-width: 0;
+  body.wdc-tablet-v2 .wdc2-directcell__nm,
+  body.wdc-tablet-v2 .wdc2-optname {
     height: 44px;
     border: 1.5px solid var(--wdc2-border-strong);
     border-radius: 10px;
@@ -37,6 +36,11 @@
     font-size: calc(14.5px * var(--foms-fs, 1));
     font-weight: 700;
     color: var(--wdc2-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-directcell__nm {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   body.wdc-tablet-v2 .wdc2-directcell__amt {
@@ -303,15 +307,7 @@
   }
 
   body.wdc-tablet-v2 .wdc2-optname {
-    height: 44px;
     width: 100%;
-    border: 1.5px solid var(--wdc2-border-strong);
-    border-radius: 10px;
-    background: var(--wdc2-surface);
-    padding: 0 13px;
-    font-size: calc(14.5px * var(--foms-fs, 1));
-    font-weight: 700;
-    color: var(--wdc2-ink);
   }
 
   body.wdc-tablet-v2 .wdc2-oamt {
