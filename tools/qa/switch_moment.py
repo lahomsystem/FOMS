@@ -4,6 +4,7 @@
 
 서버 하나를 띄우고 스위치만 바꾼다. 네 가지를 본다: 다른 화면에 갔다 온 탭과 그 자리에 있던 탭에서 저마다 옛 → 새, 새 → 옛.
 스위치를 바꾼 탭과 바꾸지 않은 탭에서 똑같이 눌러(`tools/qa/profiles/<구역>.py` 의 `presses`) 화면 · 모양 · 보낸 요청 · 오류를 견준다.
+그 자리에 있던 탭은 누르다가 화면을 새로 받기도 한다. 그래서 장면마다 옛 화면이나 새 화면 가운데 하나와 통째로 같은지 본다.
 종료 코드: 0 모두 같음 · 1 다른 것이 있음 · 2 서버가 못 뜨거나 스위치가 안 바뀜.
 """
 from __future__ import annotations
@@ -12,17 +13,18 @@ import argparse
 import sys
 import time
 from dataclasses import dataclass
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.qa.area_profiles import DAY, SIZES, AreaProfile, profile_of  # noqa: E402
-from tools.qa.behave.tab import Look, Tab  # noqa: E402
+from tools.qa.behave.tab import SCENE, Look, Tab  # noqa: E402
 from tools.qa.compare_server import CLOCK_ENV  # noqa: E402
 from tools.qa.fixture_browser import AreaSwitch, open_context, signed_in  # noqa: E402
 from tools.qa.fixtures import FixtureServer  # noqa: E402
-from tools.qa.same_actions import Record, judge  # noqa: E402
+from tools.qa.same_actions import Record, judge, scenes_of  # noqa: E402
 from tools.qa.same_styles import LOAD_LIMIT_MS  # noqa: E402
 
 OLD, NEW = "old", "all"
@@ -33,6 +35,7 @@ QUIET = ("notif", "/api/notices", "/api/foms/")
 READY = "() => !document.querySelector('script[src*=\"runtime/erp-shell\"]') || !!(window.FOMS_ERP_SHELL && window.FOMS_ERP_SHELL.navigateByShell)"
 LEAVE = "to => { if (window.FOMS_ERP_SHELL) window.FOMS_ERP_SHELL.navigateByShell(to); else location.href = to; }"
 WHOLE = "to => { location.href = to; }"
+TOUCH = "() => document.dispatchEvent(new Event('pointermove'))"
 ARRIVED = "([path, root, inside]) => document.readyState === 'complete' && location.pathname === path && !!document.querySelector(root) === inside"
 
 
@@ -78,8 +81,9 @@ class Bench:
             tab.do(step)
 
     def stayed(self, first: str, then: str) -> Record:
-        """화면을 열어 둔 채 스위치를 바꾸고 그 자리에서 누른다."""
+        """쓰고 있는 탭에서 스위치를 바꾸고 그 자리에서 누른다. 가만히 둔 탭은 스스로 새로 읽으므로 먼저 한 번 만진다."""
         tab = self.open(first)
+        tab.page.evaluate(TOUCH)
         self.turn_beside(tab, first, then)
         return self.finish(tab)
 
@@ -99,6 +103,13 @@ class Bench:
             self.switch.turn(then, rest=lambda seconds: tab.page.wait_for_timeout(seconds * 1000))
 
 
+def whole_scenes(got: Record, before: Record, after: Record) -> Record:
+    """장면마다 바꾼 뒤의 화면과 통째로 같으면 그것을, 아니면 바꾸기 전의 화면을 골라 견줄 기록을 만든다."""
+    sides = zip_longest(*(scenes_of(one.lines) for one in (got, before, after)), fillvalue=("없음", []))
+    (_, start), *scenes = [new if seen == new[1] else old for (_, seen), old, new in sides]
+    return Record([*start, *(line for name, rows in scenes for line in (SCENE + name, *rows))], before.saw_area)
+
+
 def compare(bench: Bench, show: int) -> int:
     """스위치를 바꾼 탭을 바꾸지 않은 탭과 견주고 다른 것의 수를 돌려준다."""
     turns, bad = ((OLD, NEW), (NEW, OLD)), 0
@@ -111,7 +122,8 @@ def compare(bench: Bench, show: int) -> int:
         bad += judge(f"다른 화면에 갔다 옴 · {KOREAN[first]} → {KOREAN[then]} · {way}", [(want, got)], show)
     still = {mode: bench.stayed(mode, mode) for mode in (OLD, NEW)}
     for first, then in turns:
-        bad += judge(f"그 자리에 있음 · {KOREAN[first]} → {KOREAN[then]}", [(still[first], bench.stayed(first, then))], show)
+        got = bench.stayed(first, then)
+        bad += judge(f"그 자리에 있음 · {KOREAN[first]} → {KOREAN[then]}", [(whole_scenes(got, still[first], still[then]), got)], show)
     return bad
 
 
