@@ -77,15 +77,15 @@ export function setLoadingEstimate(loading: boolean): void {
 
 /** 서버가 화면에 실어 둔 추가 옵션. */
 export function optionCategories(): ChoiceCategory[] {
-  return choicesFromPage('optionCategories');
+  return choicesFromPage('categories');
 }
 
 /** 서버가 화면에 실어 둔 비고. */
 export function noteCategories(): ChoiceCategory[] {
-  return choicesFromPage('noteCategories');
+  return choicesFromPage('notesCategories');
 }
 
-function choicesFromPage(name: 'optionCategories' | 'noteCategories'): ChoiceCategory[] {
-  const text = document.querySelector<HTMLElement>('.wdcalculator-container')?.dataset[name];
+function choicesFromPage(name: 'categories' | 'notesCategories'): ChoiceCategory[] {
+  const text = document.getElementById('wdcalculator-config')?.dataset[name];
   return text ? (JSON.parse(text) as ChoiceCategory[]) : [];
 }
