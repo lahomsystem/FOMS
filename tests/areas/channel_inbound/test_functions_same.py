@@ -77,6 +77,15 @@ def test_command_answers_same(app: Any, caplog: Any, name: str) -> None:
     assert new == old
 
 
+@pytest.mark.parametrize("sent, status", [(123, 200), ("123", 200), (None, 401), (0, 401)])
+def test_channel_number_same(app: Any, caplog: Any, monkeypatch: pytest.MonkeyPatch, sent: Any, status: int) -> None:
+    """채널 번호가 숫자로 와도 글자로 온 것과 똑같이 견준다."""
+    monkeypatch.setenv("CHANNEL_FUNCTION_CHANNEL_ID", "123")
+    method = "extension.core.function.getFunctions"
+    old, new = _both(app, caplog, _request(body_of(_command(method, channel={"id": sent}))))
+    assert new == old and old[0][1][0] == status
+
+
 @pytest.mark.parametrize("value", [None, "", "false", " TRUE ", "1"])
 def test_switch_same(app: Any, caplog: Any, monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
     if value is None:

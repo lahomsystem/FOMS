@@ -296,6 +296,17 @@ def test_as_drawing_goes_to_the_drawing_room(app: Flask, status: str) -> None:
     assert saved["channeltalk_push_as_drawing_room"]["attachment_ids"] == []
 
 
+def test_as_mark_counts_only_for_the_drawing_room(app: Flask) -> None:
+    """도면방으로 보낼 때가 아니면 ``as_drawing`` 이 와도 고른 종류의 방과 이력 칸을 그대로 쓴다."""
+    def story(desk: Desk) -> Any:
+        desk.order(1, {})
+        return desk.press(order_id=1, push_kind="measurement", text="글", as_drawing=True), desk.saved(1)
+
+    ((_, status), saved), desk, _ = both(app, story)
+    assert status == 200 and len(desk.sent) == 1
+    assert "channeltalk_push_as_drawing_room" not in saved
+
+
 # 보내기와 담당자 개인방
 
 
