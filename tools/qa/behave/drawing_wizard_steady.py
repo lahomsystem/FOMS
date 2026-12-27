@@ -14,8 +14,8 @@ AUTOSAVE_MS = 45_000
 #: - 시트를 그림으로 옮기는 일과 대기함에 넣기, 전달, 도면방 보내기는 앞의 요청과 대기함 그림을 다 받은 뒤에 한다. 그림으로 옮길 때 문서를
 #:   통째로 베끼며 대기함 그림을 다시 받는데, 그 사이에 옛 그림이 치워지면 없다고 나올 때도 있고 안 나올 때도 있다.
 #: - 폴더를 고르는 창이 없는 브라우저로 만들어, 내보낸 파일을 내려받게 한다.
-#: 새 화면이 칸 배치일 때 통째로 숨겨 두는 종류 딱지는 자리를 재지 않은 것으로 되돌린다. 숨기 전에 재었는지가 그때그때 다르고 화면에는
-#: 보이지 않는다. 보이는 딱지의 자리는 그대로 적는다.
+#: - 칸 배치에서 통째로 숨겨 둔 종류 딱지도 보일 때의 크기로 잰다. 숨기 전에 재었는지가 그때그때 달라, 뒤에 다시 보일 때의 자리까지
+#:   달라지기 때문이다.
 STEADY = r"""(() => {
   const seeds = {drawing: 20261216, measure: 20261216, other: 20261217};
   Math.random = () => { const road = new Error().stack, from = road.split('\n')[2] || ''; if (/rum-/.test(from)) return 0.99;
@@ -49,8 +49,16 @@ STEADY = r"""(() => {
     line = mine.catch(() => 0).then(() => new Promise(next => soon(next, 150)));
     return mine;
   };
-  every(() => document.querySelectorAll('.dws-v2-auto .dws-pbadge').forEach(one => { if (one.offsetParent) return;
-    one.removeAttribute('style'); one.classList.remove('dws-pbadge-sel', 'dws-pbadge-dim'); one._fw = 0; one._sel = false; one._r = null; }), 100);
+  for (const side of ['offsetWidth', 'offsetHeight']) {
+    const {get} = Object.getOwnPropertyDescriptor(HTMLElement.prototype, side);
+    Object.defineProperty(HTMLElement.prototype, side, {configurable: true, get() {
+      const box = this.offsetParent ? null : this.closest('.dws-pbadges');
+      if (!box) return get.call(this);
+      box.style.setProperty('display', 'block', 'important');
+      const size = get.call(this);
+      box.style.removeProperty('display');
+      return size; }});
+  }
   delete window.showDirectoryPicker;
 })();""".replace("AUTOSAVE_MS", str(AUTOSAVE_MS))
 

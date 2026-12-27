@@ -10,13 +10,38 @@ from tools.qa.behave.tab import Tab
 from tools.qa.fixtures.drawing_desk import sheet_png
 
 #: 그림 너비(서버가 흰 여백을 자른 뒤)마다 정해 둔 종류와 믿는 정도. 같은 그림이면 언제나 같은 답을 낸다.
+#: 바깥에서 받는 것(실행기 · 모델 · 분류기)만 가짜로 준다. 그림을 줄여 넣고 특징을 뽑아 점수를 매기는 일은 화면의 진짜 코드가 한다.
+#: 판정은 그림을 다 올린 뒤에 돈다. 올리는 사이에 돌면 기억을 몇 번에 나눠 보낼지가 그때그때 다르다.
+#: 실행기는 마지막으로 줄여 그린 그림의 너비를 보고, 분류기를 거치면 정해 둔 확률이 나오는 값을 내놓는다.
 KNOWS = """(() => {
   const LABELS = ['정면·내부', '정면·도어', '입체·내부', '입체·도어', '평면·상판', '서랍 단면', '부품 상세', '사진', '그림 아님'];
   const known = {670: ['정면·내부', 0.93], 678: ['정면·도어', 0.88], 586: ['입체·내부', 0.91], 752: ['평면·상판', 0.41], 536: ['사진', 0.97]};
-  window.FomsPartAI = {LABELS, KEY_LABELS: [...LABELS, '미분류'], UNSURE: '미분류', FEAT_VERSION: 'qa', threshold: () => 0.5,
-    warm: () => Promise.resolve({}), cached: () => Promise.resolve(true), family: () => ({fam: '', conf: 0}),
-    classify: img => { const [ai, conf] = known[img.naturalWidth] || ['부품 상세', 0.3];
-      return Promise.resolve({label: conf >= 0.5 ? ai : '미분류', ai, conf, head: 'qa', fam: '', famConf: 0, feat: null, fv: 'qa'}); }};
+  const kinds = LABELS.length, weight = 8, size = 384;
+  const head = {version: 'qa', labels: LABELS, threshold: 0.5, b: LABELS.map(() => 0),
+    W: LABELS.map((_, row) => Array.from({length: size * 2}, (_, at) => (at === row ? weight : 0)))};
+  let width = 0, going = 0, still = 0;
+  setInterval(() => { still = going ? 0 : still + 1; }, 100);
+  const uploaded = async () => { while (still < 8) await new Promise(next => setTimeout(next, 100)); };
+  const draw = CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage = function (picture, ...rest) {
+    if (this.canvas.width === 224 && this.canvas.height === 224) width = picture.naturalWidth || picture.width;
+    return draw.call(this, picture, ...rest); };
+  const run = async () => {
+    const [kind, sure] = known[width] || ['부품 상세', 0.3], data = new Float32Array(size * 2);
+    await uploaded();
+    const lean = Math.log((kinds - 1) * sure / (1 - sure)) / weight;
+    data[LABELS.indexOf(kind)] = lean; data[size] = Math.sqrt(1 - lean * lean);
+    return {last_hidden_state: {dims: [1, 2, size], data}}; };
+  window.ort = {env: {wasm: {}}, InferenceSession: {create: async () => ({inputNames: ['pixels'], run})},
+    Tensor: function (type, data, dims) { Object.assign(this, {type, data, dims}); }};
+  const send = window.fetch;
+  window.fetch = function (road, ...rest) {
+    const to = String(road && road.url || road);
+    if (/model_quantized\\.onnx/.test(to)) return Promise.resolve(new Response(new Uint8Array(8)));
+    if (/part-head\\.json/.test(to)) return Promise.resolve(new Response(JSON.stringify(head)));
+    const answer = send.call(this, road, ...rest);
+    if (/drawing-wizard\\/asset$/.test(to)) { going += 1; still = 0; answer.catch(() => 0).then(() => { going -= 1; }); }
+    return answer; };
 })();"""
 FRONT, DOOR, SOLID, PLAN, PHOTO = ((f"{name}.png", sheet_png(number, size)) for number, (name, size) in enumerate((
     ("front", (800, 600)), ("door", (810, 600)), ("solid", (700, 700)), ("plan", (900, 300)), ("photo", (640, 480))), 1))
