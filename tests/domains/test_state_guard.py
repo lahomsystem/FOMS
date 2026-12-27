@@ -38,7 +38,8 @@ _ALLOWLIST_PATH = _REPO_ROOT / "docs" / "harness" / "foms_state_writer_allowlist
 #: 그래도 EXTERNAL 로 둬야 하면 이 숫자를 **일부러** 올리고 까닭을 이 주석에 한 줄 남긴다.
 #: 2026-11-30: 커밋해 둔 인벤토리(JSON)와 `(경로, 줄 번호, 종류)` 로 견주던 것을 이 상수로 바꿨다 —
 #: 줄 번호가 밀릴 때마다 JSON 을 다시 커밋해야 했고, 자동 재생성이 새 EXTERNAL 을 기준으로 삼았다.
-_EXTERNAL_BASELINE = 19
+#: 19 → 38 (2026-12-27): 새 주문 구역이 옛 코드와 나란히 있어 같은 쓰기 19건이 두 벌이다. 옛 코드를 지우면 19 로 내린다.
+_EXTERNAL_BASELINE = 38
 
 
 def _load_scanner():

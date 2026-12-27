@@ -279,6 +279,10 @@ _XSS_PAYLOAD = '<img src=x onerror="alert(1)">본문'
 # already_sanitized=True)` 가 "저장된 text 는 이미 sanitize 됐다"를 전제하므로,
 # 새 쓰기 경로가 생기면 이 목록이 어긋나 red 되어야 한다.
 _AS_LOG_WRITE_CALL_SITES = {
+    # 새 주문 구역 코드(옛 field_update.py · erp_actions/runners.py 를 옮긴 것 — 글도 같은 고정 머리말 + 검사한 날짜)
+    ("foms/areas/order_field/service/field_effects.py", "append_system_log"),
+    ("foms/areas/order_field/service/field_update.py", "append_system_log"),
+    ("foms/areas/order_inbox/service/runners.py", "append_system_log"),
     ("foms/api/cs/as_orders.py", "append_client_log"),  # register(접수 원문) · POST /as/log
     # T14 시스템 이벤트. 본문은 사용자 입력 조립본이라 append_system_log 가 생성 지점에서
     # escape + AS_LOG_TEXT_MAX 절단한다(별도 sanitize 불필요).

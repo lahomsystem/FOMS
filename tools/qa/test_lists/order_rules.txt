@@ -279,3 +279,4 @@ tests/services/integrations/test_naver_triage.py
 tests/services/test_cancelled_items_excluded.py
 tests/areas/order_rules/test_who_can.py
 tests/areas/order_rules/test_shapes_stay.py
+tests/areas/order_rules/test_shapes_stay_outside.py

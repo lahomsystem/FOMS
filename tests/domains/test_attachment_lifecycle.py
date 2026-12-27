@@ -46,6 +46,7 @@ RAW_ORDER_ATTACHMENT_ALLOWLIST = frozenset(
         "foms/services/construction_read_model.py",
         "foms/services/production_read_model.py",
         "foms/services/orders/delete_retention.py",
+        "foms/areas/order_upkeep/queries/retention_plan.py",  # 새 주문 구역의 delete_retention
     }
 )
 

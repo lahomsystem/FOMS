@@ -73,6 +73,7 @@ _OLD_ENDPOINT_TEXT_OK = {
     "foms/services/production/order_write_helpers.py": '"source_screen": "erp_production_dashboard"',
     # 돌아가기 열쇠(옛 링크 · 즐겨찾기에 실려 올 수 있어 글자만 받고 첫 화면 endpoint 로 보낸다)
     "foms/services/erp_order_deeplink.py": '"erp_production_dashboard": PRODUCTION_HOME_ENDPOINT',
+    "foms/areas/order_rules/service/deeplink.py": '"erp_production_dashboard": PRODUCTION_HOME_ENDPOINT',
 }
 _CALLS_OLD_ENDPOINT = re.compile(r"url_for\([^)]*erp_production_dashboard|['\"]erp_production_dashboard['\"]")
 

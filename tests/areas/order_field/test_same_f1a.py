@@ -41,8 +41,7 @@ from tests.support.new_names import find, name_in
 
 FIRST_ORDER, FIRST_USER = 1_070_001, 970_001
 OVERRIDE = {"admin_override": True, "admin_override_reason": "급한 납기", "override_reason": "급한 납기"}
-#: AS 기록 줄에 붙는 임의 번호(만든 때 + 임의 글자).
-_LOG_ID = re.compile(r"al_\d+_[0-9a-f]+")
+_LOG_ID = re.compile(r"al_\d+_[0-9a-f]+")  # AS 기록 줄에 붙는 임의 번호(만든 때 + 임의 글자)
 #: 새 코드가 나뉘어 들어간 모듈. 맨 위에서 묶은 이름을 바꿔 끼울 때 모두 본다.
 NEW_HOMES = (new_effects, field_update, field_status, field_writers, field_record)
 Both = Callable[[Callable[["Desk"], Any]], tuple[Any, dict[str, list[str]], list[Any]]]

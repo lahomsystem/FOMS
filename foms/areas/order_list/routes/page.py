@@ -78,7 +78,7 @@ def _back_to_login(error: Exception) -> Any:
     try:
         current_app.logger.exception("Index 페이지 로딩 실패: %s", error)
     except Exception:  # noqa: BLE001, S110 — 기록을 남기지 못해도 로그인 화면으로는 보낸다(위에서 이미 찍었다)
-        pass
+        pass  # failopen: intentional: 위에서 이미 찍었고, 로그인 화면으로 보내는 것이 먼저다
     if 'user_id' in session:
         # 로그인이 남아 있으면 첫 화면과 로그인 화면을 끝없이 오간다
         session.clear()
