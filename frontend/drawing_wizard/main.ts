@@ -38,10 +38,16 @@ function startParts(): void {
   start(function () { initV2(given); });
 }
 
+/** 알림 창 스크립트는 마법사 뒤에 실린다. 모두 돈 다음에 이어야 첫 번에 붙는다. */
+function connectAfterScripts(): void {
+  if (document.readyState === 'complete') { start(connect); return; }
+  document.addEventListener('DOMContentLoaded', function () { start(connect); }, { once: true });
+}
+
 offer('FomsBlankSheet', { ...blankSheet }, { forOldScripts: true });
 if (root) {
   watchShift();
   start(init);
   startParts();
 }
-start(connect);
+connectAfterScripts();

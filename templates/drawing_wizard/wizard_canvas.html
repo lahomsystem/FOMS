@@ -1,0 +1,35 @@
+{# 그림을 그리는 가운데 종이와 빈 시트 안내.
+#}    <div class="dws-canvas" id="dws-canvas">
+      <div class="dws-stage-wrap" id="dws-stage-wrap">
+
+        {# 이 시트의 전달본(전달 대기함에 넣은 그림) 지우기. 전달본이 있고 고칠 수 있는 사람에게만 보인다. #}
+        <label class="dws-orderlist-toggle" id="dws-orderlist-toggle" hidden><input type="checkbox" id="dws-orderlist-on"> 발주 리스트</label>
+        <button type="button" class="dws-del-saved" id="dws-btn-delete-saved" title="이 시트의 전달본 지우기" aria-label="이 시트의 전달본 지우기" hidden>×</button>
+
+        <div class="dws-stage" id="dws-stage">
+
+          {% if wizard_ui == 'v2' %}{% include 'drawing_wizard/wizard_v2_form.html' %}{% else %}
+{% include 'drawing_wizard/wizard_form.html' %}
+          {% endif %}
+
+          {# 글자 · 도형 · 그림을 올리는 자리. konva 가 여기에 그린다. #}
+          <div class="dws-anno" id="dws-anno"></div>
+          {% if wizard_ui == 'v2' %}<div class="dws-v2-badges dws-ui" id="dws-v2-badges" aria-hidden="true"></div>{% endif %}
+
+          {# 표의 줄을 끌어 칸 크기를 바꾸는 자리. 내보낸 그림에는 나오지 않는다. #}
+          <div class="dws-dividers dws-ui" id="dws-dividers"></div>
+
+        </div>
+      </div>
+      {% if wizard_ui == 'v2' %}{% include 'drawing_wizard/wizard_v2_canvas.html' %}{% endif %}
+
+      {# 시트가 하나도 없을 때의 안내. 글은 제품 수와 권한을 보고 core/tabs.ts 가 고친다. #}
+      <div class="dws-empty dws-ui" id="dws-empty" hidden>
+        <div class="dws-empty-box">
+          <svg class="dws-empty-ico" viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+          <p class="dws-empty-title">좌측에서 제품을 선택해 도면을 시작하세요</p>
+          <p class="dws-empty-sub">제품을 클릭하면 해당 제품의 도면 시트가 자동으로 만들어집니다.</p>
+          <button type="button" class="dws-btn dws-edit-ctl" id="dws-empty-add">빈 시트 추가</button>
+        </div>
+      </div>
+    </div>

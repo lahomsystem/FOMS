@@ -58,7 +58,7 @@ def erp_drawing_workbench_wizard(order_id: int) -> Any:
                      # 2공장 도면이 없고 공장을 고를 수도 없으면 None 이다.
                      'factory': wizard_factory_view(sd, can_set=save_send['can_set_factory'], stage=read_main_stage(order))}
     return render_template(
-        'drawing/wizard.html',
+        'drawing_wizard/wizard.html',
         order=order,
         customer_name=customer_name,
         can_save=can_save,

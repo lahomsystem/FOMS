@@ -138,7 +138,9 @@ def test_split_order_screen_carries_items_and_days(client, team, quiet):
 def test_replace_target_picture_is_not_cropped():
     """전달 창 교체 대상 그림(사장님 12-24 "여기가 지금도 도면이 완전히 보이질 않아")."""
     html = detail_body_text()
-    cards = html[html.index('id="dw-transfer-target-cards"'):html.index('id="dw-transfer-files"')]
+    start = html.index('id="dw-transfer-target-cards"')
+    cards = html[start:html.index('class="btn btn-sm btn-outline-secondary"', start)]
+    assert cards.count("drawing-target-preview") == 1
     assert "style=" not in cards
     css = (ROOT / "static/css/contexts/drawing/drawing-item-link.css").read_text(encoding="utf-8")
     rule = css[css.index("#dw-transfer-target-cards .drawing-target-preview img"):]

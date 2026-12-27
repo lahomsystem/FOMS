@@ -26,3 +26,15 @@ def fixed_now() -> Iterator[None]:
     """지어낸 주문의 날짜를 세는 날에 시계를 멈춘다."""
     with time_machine.travel(NOW.replace(tzinfo=UTC), tick=False):
         yield
+
+
+@pytest.fixture(autouse=True)
+def fresh_request_count(app: Any) -> Iterator[None]:
+    """한 시간에 받는 요청 수를 시험마다 처음부터 센다. 여기서 연 화면이 다음 시험의 몫까지 쓰지 않는다."""
+    def forget() -> None:
+        for limiter in app.extensions.get("limiter", set()):
+            limiter.reset()
+
+    forget()
+    yield
+    forget()

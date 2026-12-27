@@ -22,16 +22,20 @@ NEVER_DRAWN, AS_ASKED, AS_DONE, OLD_FORM, NEW_FORM, DRAFTS, SENT, IN_FACTORY = 1
 #: 자동 저장이 도는 간격. 화면 코드가 이 간격으로 걸어 둔 일만 붙잡아 두었다가 장면이 시킬 때 한다.
 AUTOSAVE_MS = 45_000
 
-#: 문서가 뜨기 전에 넣는 글. 시간에 기대어 달라지던 것을 멈춘다. 무작위 번호는 늘 같은 차례로 나오고(도면 코드가 뽑는 차례는 다른
-#: 코드와 따로 세고, 느린 화면을 재는 표본은 뽑히지 않게 한다), 자동 저장은 장면이 시킬 때 하고, 비상 백업은 고치자마자 하고, 떠 있는
-#: 알림은 그 장면을 적은 뒤에 지고(시트를 되살리는 띠는 그대로 둔다), 한꺼번에 올린 그림은 한 장씩 차례로 올라가고(놓이는 차례가
-#: 먼저 온 답을 따르기 때문이다), 전달은 조금 늦게 보내고(대기함 그림을 받는 일과 전달하며 그 그림을 치우는 일이 겹치지 않게 한다), 폴더를
-#: 고르는 창이 없는 브라우저로 만들어 내보낸 파일을 내려받게 한다.
-#: 숨어 있는 종류 딱지의 자리는 지운다. 숨기 전에 자리를 재었는지는 그때그때 다르고 화면에는 보이지 않는다. 보일 때의 자리는 그대로 적는다.
+#: 문서가 뜨기 전에 넣는 글. 시간에 기대어 달라지던 것을 멈춘다.
+#: - 무작위 번호는 늘 같은 차례로 나온다. 도면 코드가 뽑는 것과 다른 코드가 뽑는 것, 다시 그릴 때마다 빈자리를 재느라 뽑는 것을 따로
+#:   센다. 느린 화면을 재는 표본은 뽑히지 않는다.
+#: - 자동 저장은 장면이 시킬 때 하고, 비상 백업은 고치자마자 한다.
+#: - 떠 있는 알림은 그 장면을 적은 뒤에 진다. 시트를 되살리는 띠는 그대로 둔다.
+#: - 한꺼번에 올린 그림은 한 장씩 차례로 올라간다. 놓이는 차례가 먼저 온 답을 따르기 때문이다.
+#: - 전달과 도면방 보내기는 앞의 요청과 대기함 그림을 다 받은 뒤에 보낸다. 전달하면 그 그림이 치워져 받던 그림이 없다고 나온다.
+#: - 폴더를 고르는 창이 없는 브라우저로 만들어, 내보낸 파일을 내려받게 한다.
+#: 새 화면이 칸 배치일 때 통째로 숨겨 두는 종류 딱지는 자리를 재지 않은 것으로 되돌린다. 숨기 전에 재었는지가 그때그때 다르고 화면에는
+#: 보이지 않는다. 보이는 딱지의 자리는 그대로 적는다.
 STEADY = r"""(() => {
-  const seeds = {drawing: 20261216, other: 20261217};
-  Math.random = () => { const from = new Error().stack.split('\n')[2] || ''; if (/rum-/.test(from)) return 0.99;
-    const who = /\/drawing\//.test(from) ? 'drawing' : 'other';
+  const seeds = {drawing: 20261216, measure: 20261216, other: 20261217};
+  Math.random = () => { const road = new Error().stack, from = road.split('\n')[2] || ''; if (/rum-/.test(from)) return 0.99;
+    const who = /partFreshPlan|partBasePlan/.test(road) ? 'measure' : /\/drawing\//.test(from) ? 'drawing' : 'other';
     const seed = seeds[who] = (seeds[who] + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const every = window.setInterval.bind(window);
@@ -47,16 +51,21 @@ STEADY = r"""(() => {
   window.clearTimeout = id => (late.delete(id) ? undefined : drop(id));
   window.qaLate = () => { for (const [id, [work, ms]] of [...late]) if (ms < 10000) { late.delete(id); work(); } };
   const send = window.fetch.bind(window);
-  let line = Promise.resolve();
+  let line = Promise.resolve(), busy = 0;
+  const count = going => { busy += 1; going.catch(() => 0).then(() => soon(() => { busy -= 1; }, 100)); return going; };
+  const calm = async () => { for (let nth = 0, still = 0; nth < 40 && still < 3; nth++) { await new Promise(next => soon(next, 150));
+    const seen = [...document.querySelectorAll('.dws-pending-thumb')]; seen.forEach(one => { one.loading = 'eager'; });
+    still = !busy && seen.every(one => one.complete) ? still + 1 : 0; } };
   window.fetch = (road, ...rest) => {
     const to = String(road && road.url || road);
-    if (/\/transfer-drawing$/.test(to)) return new Promise(next => soon(next, 600)).then(() => send(road, ...rest));
-    if (!/drawing-wizard\/(asset|import-attachment)$/.test(to)) return send(road, ...rest);
+    if (/\/(transfer-drawing|push-manual)$/.test(to)) return calm().then(() => count(send(road, ...rest)));
+    if (!/drawing-wizard\/(asset|import-attachment)$/.test(to)) return count(send(road, ...rest));
     const mine = line.then(() => send(road, ...rest));
     line = mine.catch(() => 0).then(() => new Promise(next => soon(next, 150)));
     return mine;
   };
-  every(() => document.querySelectorAll('.dws-pbadge[style]').forEach(one => { if (!one.offsetParent) one.removeAttribute('style'); }), 100);
+  every(() => document.querySelectorAll('.dws-v2-auto .dws-pbadge').forEach(one => { if (one.offsetParent) return;
+    one.removeAttribute('style'); one.classList.remove('dws-pbadge-sel', 'dws-pbadge-dim'); one._fw = 0; one._sel = false; one._r = null; }), 100);
   delete window.showDirectoryPicker;
 })();""".replace("AUTOSAVE_MS", str(AUTOSAVE_MS))
 

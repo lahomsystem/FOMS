@@ -1,0 +1,29 @@
+{# 왼쪽의 제품 · 실측 사진 · 저장된 도면.
+#}    <aside class="dws-products dws-ui" id="dws-products">
+      <div class="dws-products-head">
+        <span class="dws-products-title">제품</span>
+        <button type="button" class="dws-products-toggle" id="dws-products-toggle" title="제품 목록 접기" aria-label="제품 목록 접기">◂</button>
+      </div>
+      <div class="dws-product-list" id="dws-product-list"></div>
+
+      {# 누르면 종이에 들어가는 실측 사진. #}
+      <div class="dws-photos" id="dws-photos" hidden>
+        <div class="dws-photos-head">
+          <span class="dws-photos-title" id="dws-photos-title">실측 사진</span>
+          <button type="button" class="dws-photos-toggle" id="dws-photos-toggle" title="실측 사진 접기" aria-label="실측 사진 접기">▾</button>
+        </div>
+        <div class="dws-photo-grid" id="dws-photo-grid"></div>
+      </div>
+
+      {# 저장된 도면(전달 대기함). 누르면 크게 보여 준다. #}
+      <div class="dws-pending" id="dws-pending" hidden>
+        <div class="dws-pending-head">
+          <span class="dws-pending-title" id="dws-pending-title">저장된 도면</span>
+          <button type="button" class="dws-pending-toggle" id="dws-pending-toggle" title="저장된 도면 접기" aria-label="저장된 도면 접기">▾</button>
+        </div>
+        <div class="dws-pending-grid" id="dws-pending-grid"></div>
+      </div>
+    </aside>
+
+    {# 좁은 화면에서 제품 목록을 열었을 때 뒤를 가린다. #}
+    <div class="dws-products-backdrop" id="dws-products-backdrop" aria-hidden="true"></div>

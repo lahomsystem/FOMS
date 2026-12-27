@@ -52,6 +52,7 @@ d3a 끝. 화면 코드 24개(screen/), 시험 3개 + 도우미, 표 R19-d3a(.by_
 HTML 시험 초록(45개). 다음: css 시험, paths, by_hand, 크로미움
 css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중), 크로미움, 이름 바꾸기
 이름을 새 이름으로 바꿈. 확인하는 동안만 임시 조각을 /tmp/r19-d3c-dbg/standin.sh on 으로 두고 끝나면 off
+모양 견주기(부트스트랩 포함) 84화면 다름 0, 새지 않음 확인. 두 갈래 마지막 확인 중(two3). 끝나면 standin off · 보고
 
 ## d3c: 상세 화면의 본문 템플릿
 몫: `templates/drawing/workbench_detail.html` · `workbench_detail_fragment.html` · `partials/workbench_detail_body.html`(3,565줄. 스크립트 1,299줄은 이미 옮겼고, `<style>` 889줄은 이 일에서 CSS 로 뺀다) → `templates/drawing_detail/`. **`<style>` 만 네 몫이고** 작은 템플릿 9개(`sheet_factory_macros` · `workbench_{as_card,confirm_result,final_pen,fix_progress,fix_requests,mobile_handoff,remake_card}` 등)와 CSS 파일 둘은 d3b 가 같은 이름으로 `templates/drawing_detail/` 에 만든다. d3b 가 만들기 전에는 없는 이름이니, 네 사본에서 돌려 볼 때만 옛 이름을 부르고 끝낼 때 새 이름을 적는다(보고에 적는다).
@@ -146,6 +147,12 @@ save/ 씀. 다음 frame/ · crop
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/save/{send,status}.ts`, `frame/{alert-bridge,appbar,as,chrome,factory,toast,ui-switch}.ts`, `image/crop.ts`. 저장 줄 세우기 · 다시 보내기 · 떠날 때 묻기 · 띠의 차례와 시간은 가짜 시계로 옛것과 견준다. 저장 요청 본문은 키 차례까지 같아야 한다.
 - (w5g 가 넘김) `save/send.ts` 가 읽히자마자 `#dws-root` · `#dws-savesend` 를 찾는다. `core/save.ts` 가 이 파일을 import 하므로 시작 함수로 미룬다(옛것과 듣기 차례가 같게). 다른 파일도 읽히자마자 도는 줄은 `init…()` 으로 내놓는다.
 
+## 일꾼 메모 w11a
+
+시작: 글 다 읽음(common, w11a, r3-tpl, 옛 wizard.html). 다음: 표 쓰고 move_template → 다듬기 → page.py → 시험 → 크로미움
+표에 템플릿 줄 넣고 새 템플릿 19개 만듦. 다음: 다듬기(주석 → Jinja, 스크립트), page.py
+템플릿 주석 다듬음, page.py 바꿈. 다음: main.ts connect 를 DOMContentLoaded 뒤로(옛 차례와 같게), 시험(moved_html, test_same_w11_html, tests/domains 32파일 paths)
+
 ## w11a: 마법사 템플릿
 몫(옛 → 새): `templates/drawing/wizard.html`(813줄) · `templates/drawing/partials/wizard_v2_{left,canvas,right,form}.html` → `templates/drawing_wizard/`. 먼저 `jobs/r3-tpl.md` 의 '정한 것'과 '끝 기준'을 읽고 구역 이름만 바꿔 그대로 따른다. 표 `R19-w11.json` · 까닭 `R19-w11.by_hand.json`(w11b 가 CSS 몫을 이미 적었다).
 - 새 `wizard.html` 은 뜻대로 나눠 include 한다(머리 줄 · 왼쪽 · 가운데 종이 · 오른쪽 · 창들). 스크립트 61개는 `dist/drawing-wizard.js` 하나(`type=module`)로, 그 앞에 함께 싣던 남의 스크립트(konva · 알림 · AS 방 · fix-send …)는 옛 차례를 지킨다. 바꿀 자리는 진행 글 '화면을 켤 때 바꿀 자리'에 있다.
@@ -155,6 +162,8 @@ save/ 씀. 다음 frame/ · crop
 - 끝 기준에 더해: v1 · v2 · AS 도면 · 재시공 · 읽기만 되는 사람 · 공장 켬과 끔의 HTML 을 옛 view 와 글자까지 견주는 시험 `tests/areas/drawing_wizard/test_same_w11_html.py`. 크로미움으로 새 마법사를 열어 콘솔 오류 0, 그리기 하나 · 글 하나 · 저장까지 옛것과 같은 요청을 보내는지 본다.
 - 스타일은 옛 화면이 싣던 자리에 싣는다: 옛것이 머리에서 싣던 것은 바로 열 때 머리 블록, 셸 조각이면 조각 맨 위. 옛것이 본문에서 싣던 것은 본문.
 - (w11b 가 넘김) `templates/drawing/wizard.html` 머리에서 싣는 CSS(옛 차례 그대로): ① `dist/drawing-wizard.css` ② v2 면 `dist/drawing-wizard-v2.css` ③ `wizard_config.as_drawing` 이면 `dist/drawing-wizard-as.css` ④ `wizard_config.factory` 면 `css/components/foms-factory-chip.css` 다음 `dist/drawing-base-sheet-factory.css` ⑤ `save_send.hotfix_stage` 면 `dist/drawing-base-workbench-fix.css` ⑥ 그리고 `can_set_factory` 면 ④를 안 실었을 때 ④의 두 줄 먼저, 그다음 `dist/drawing-base-hotfix-factory-pick.css` ⑦ `foms-drawing-alert.css` · `foms-urgent-alert.css` 는 그대로. 옛 링크 글자를 보는 시험: `test_drawing_review_memo.py`, `test_drawing_wizard_v2_{paper_ux,right_ux,size,ui}.py`.
+- (w5h 가 넘김) 싣는 스크립트: ① `vendor/konva.min.js` 는 지금처럼 `defer` 로 먼저. ② `<script type="module">` 로 **`drawing-wizard` 보다 앞에**: `dist/drawing-base-as-room-push.js`(`as_drawing`) · `dist/drawing-base-sheet-factory.js`(`factory.can_set`) · `dist/drawing-base-fix-send.js`(`save_send.hotfix_stage`) · `dist/drawing-base-hotfix-factory-pick.js`(`hotfix_stage` 이고 `can_set_factory`. 뒤에 실으면 저장 창이 닫힐 수 있다). ③ `dist/drawing-wizard.js` 는 늘. 옛 `part-ai.js` 부터 `v2-shell.js` 까지와 `wizard-alert-bridge.js` 를 대신한다. socket.io 와 `js/foms/` 알림 스크립트는 그대로. ④ `data-head-url`(`part-head.json` 주소)은 새 스크립트 태그에 꼭 남긴다. 새 묶음이 옛 요소에서 이 값을 어떻게 찾는지(`frontend/drawing_wizard/part/ai.ts`) 보고 맞춘다.
+- v2 조각 템플릿이 v1 에서는 실리지 않는지, 스크립트가 찾는 id 가 새 템플릿에 모두 있는지 `frontend/drawing_wizard` 의 `byId`/`getElementById` 이름으로 한 번 센다.
 
 ## 일꾼 메모 w11b
 

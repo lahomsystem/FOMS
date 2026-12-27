@@ -51,7 +51,7 @@ _FILES = {
         ("HANDOFF_SCRIPT", "foms/drawing-handoff", "drawing-detail-handoff"),
         ("AS_SCRIPT", "drawing/workbench-as", "drawing-detail-as"),
         ("ORDER_CHANGE_SCRIPT", "drawing/order-change-banner", "drawing-detail-order-change"),
-        ("FIX_PICKS_SCRIPT", "foms/drawing-fix-picks", "drawing-base-fix-picks"),
+        ("FIX_PICKS_SCRIPT", "drawing/drawing-fix-picks", "drawing-base-fix-picks"),
         ("TRANSFER_FIX_SCRIPT", "drawing/workbench-transfer-fix", "drawing-detail-transfer-fix"),
         ("ITEM_LINK_SCRIPT", "drawing/drawing-item-link", "drawing-detail-item-link"),
         ("REMOVE_ONE_SCRIPT", "foms/drawing-remove-one", "drawing-base-items"),
@@ -78,8 +78,9 @@ _FILES["SHARED_SCRIPT_WAITS"] = ("defer", 'type="module"')
 _TABLE = AreaPaths("drawing_detail", _CODE, _PATCHES, _FILES)
 
 _ROOT = Path(__file__).resolve().parents[2]
-#: 본문에서 떼어 낸 조각을 부르는 줄. 옛 본문에는 한 파일에 들어 있다.
-_PIECE = re.compile(r"\{%-?\s*include\s+'(drawing_detail/[^']+)'[^%]*%\}")
+#: 본문에서 떼어 낸 조각을 부르는 줄. 옛 본문에는 한 파일에 들어 있다. 옛것도 따로 있던 작은 템플릿은 펼치지 않는다.
+_PIECE = re.compile(r"\{%-?\s*include\s+'(drawing_detail/workbench_(?:handover_card|order_head|order_change|pending_files|basic_info|items|amounts"
+                    r"|timeline|requests|compare|current_files|decision_bar|mobile_actions|transfer_modal|revision_modal|assign_modal)\.html)'\s*%\}")
 _MACROS = "templates/drawing_detail/file_macros.html"
 #: 옛 본문 안에 적혀 있던 화면 스크립트.
 _INLINE = re.compile(r"<script>\n  \(function \(\) \{.*?</script>\n", re.S)
