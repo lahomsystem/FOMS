@@ -7,6 +7,7 @@ import { buildKey, buildTable, placeText } from '../lib/row';
 import { dayAndLeft, kindWord, sentHow } from '../lib/text';
 import { nowText, track } from '../lib/track';
 import type { Build, MyTasks, ScheduleKind, ScheduleRow, Tag, UndatedRow } from '../lib/types';
+import { visitRows } from '../lib/visits';
 import { dotted, item, who } from './item';
 import { confirmTools, orderLink } from './todo';
 
@@ -48,12 +49,8 @@ function section(head: string, rows: readonly Html[]): Html {
   return rows.length ? html`<div class="dwrd-sec mytask-day">${head}</div>${rows}` : NOTHING;
 }
 
-/** 실측과 AS 는 따로 묶는다. AS 묶음 끝에는 방문일 미정이 온다. */
-function visitSection(kind: ScheduleKind, { today, schedule, undated }: MyTasks): Html {
-  const rows = [
-    ...schedule.filter((row) => row.kind === kind).map((row) => visitRow(row, today)),
-    ...undated.filter((row) => row.kind === kind).map(undatedRow),
-  ];
+function visitSection(kind: ScheduleKind, data: MyTasks): Html {
+  const rows = visitRows(kind, data, { dated: visitRow, undated: undatedRow });
   return section(`${kindWord(kind)} ${rows.length}`, rows);
 }
 

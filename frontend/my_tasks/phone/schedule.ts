@@ -8,6 +8,7 @@ import { buildKey, buildTable, placeText } from '../lib/row';
 import { dayLeft, dayText, kindWord } from '../lib/text';
 import { nowText, track } from '../lib/track';
 import type { Build, MyTasks, ScheduleKind, ScheduleRow, UndatedRow } from '../lib/types';
+import { visitRows } from '../lib/visits';
 import { callLink, section } from './row';
 import { confirmBody } from './todo';
 
@@ -71,12 +72,8 @@ function undatedRow(row: UndatedRow): Html {
   </div>`;
 }
 
-/** 실측과 AS 는 따로 묶는다. AS 묶음 끝에는 방문일 미정이 온다. */
-function visitSection(kind: ScheduleKind, { today, schedule, undated }: MyTasks): Html {
-  const rows = [
-    ...schedule.filter((row) => row.kind === kind).map((row) => visitRow(row, today)),
-    ...undated.filter((row) => row.kind === kind).map(undatedRow),
-  ];
+function visitSection(kind: ScheduleKind, data: MyTasks): Html {
+  const rows = visitRows(kind, data, { dated: visitRow, undated: undatedRow });
   return rows.length ? section(`${kindWord(kind)} ${rows.length}건`, '날짜 빠른 순', NOTHING, rows) : NOTHING;
 }
 
