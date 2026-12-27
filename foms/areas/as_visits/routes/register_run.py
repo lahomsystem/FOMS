@@ -11,9 +11,9 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.api.erp_orders_structured import _finalize_draft_state
 from foms.areas.as_visits.routes.answers import (
-    as_error_response,
     read_idempotency_key,
     load_active_order,
+    run_command,
     run_sd_mutation,
 )
 from foms.areas.as_visits.routes.register_answer import register_answer
@@ -121,10 +121,9 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         db=db, order=order, order_id=order_id, user=user, user_id=user_id, values=values, options=options,
         as_stage=as_stage, now=now, today=today, change_set_id=str(uuid.uuid4()), **_how_to_register(order, values, today))
     outcome = RegisterOutcome()
-    try:
-        _save(job, outcome, data)
-    except Exception as exc:  # noqa: BLE001 — 접수 규칙에 어긋나면 409, 그 밖은 500 으로 나눠 답한다
-        return as_error_response(db, exc)
+    failed = run_command(db, lambda: _save(job, outcome, data))
+    if failed:
+        return failed
     _finish(job, outcome, old_sd)
     return register_answer(job, outcome, draft_cleared=draft_cleared)
 

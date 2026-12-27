@@ -1,9 +1,9 @@
 """AS 저장 주소가 함께 쓰는 것(주문 찾기 · 오류 답 · 요청 열쇠 · 주문 문서 고치기)."""
 
 import logging
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from flask import jsonify, request
+from flask import Response, jsonify, request
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -22,6 +22,8 @@ from foms.services.orders.revision import RevisionError, execute_order_mutation
 from models import Order
 
 logger = logging.getLogger("foms.api.cs.as_orders")
+
+Answer = Tuple[Response, int]
 
 
 def read_idempotency_key(body: dict[str, Any]) -> Optional[str]:
@@ -50,6 +52,37 @@ def as_error_response(db, exc: Exception):
         return jsonify({"success": False, "message": str(exc)}), 409
     logger.error("AS command failed", exc_info=True)
     return jsonify({"success": False, "message": str(exc)}), 500
+
+
+def _refusal(message: str, status: int) -> Answer:
+    return jsonify({"success": False, "message": message}), status
+
+
+def run_command(
+    db: Session, work: Callable[[], Any], *,
+    answer: Callable[[str, int], Answer] = _refusal, failed: str = "AS command failed",
+) -> Optional[Answer]:
+    """AS 명령을 돌린다. 막히면 되돌리고, 규칙에 어긋난 것은 409 로, 그 밖의 오류는 기록한 뒤 500 으로 답한다.
+
+    Args:
+        db: 요청 세션.
+        work: 저장하는 일. 저장을 확정하는 일은 부른 쪽이 한다.
+        answer: 까닭과 상태 코드로 오류 답을 만드는 함수.
+        failed: 500 일 때 기록에 남길 글.
+
+    Returns:
+        막혔으면 오류 답, 잘 되면 None.
+    """
+    try:
+        work()
+    except (ValueError, RevisionError) as exc:
+        db.rollback()
+        return answer(str(exc), 409)
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 500 답으로 바꾼다
+        db.rollback()
+        logger.error(failed, exc_info=True)
+        return answer(str(exc), 500)
+    return None
 
 
 def run_sd_mutation(

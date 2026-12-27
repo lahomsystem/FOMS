@@ -20,6 +20,12 @@ function removeAsMoveNotice(orderId: string): void {
   document.querySelectorAll(`tr[data-as-moverow="${orderId}"]`).forEach((el) => el.remove());
 }
 
+const NOTICE =
+  '<div class="erp-as-move"><span class="erp-as-move__ico" aria-hidden="true">↗</span>' +
+  '<span class="erp-as-move__txt"><b></b> 완료를 되돌려서 «완료» 조건에서 빠졌어요. 없어진 게 아니에요.</span>' +
+  '<a class="erp-as-move__go">미완료 탭에서 보러가기 ▸</a>' +
+  '<button type="button" class="erp-as-move__x">닫기</button></div>';
+
 /** 알림 줄 하나를 만든다. 손님 이름은 글로만 넣는다. */
 function buildAsMoveNoticeRow(orderId: string, customerName: string, colSpan: number): HTMLTableRowElement {
   const tr = document.createElement('tr');
@@ -28,11 +34,7 @@ function buildAsMoveNoticeRow(orderId: string, customerName: string, colSpan: nu
   tr.dataset.fomsNoAutodismiss = '1';
   const td = document.createElement('td');
   td.colSpan = colSpan;
-  td.innerHTML =
-    '<div class="erp-as-move"><span class="erp-as-move__ico" aria-hidden="true">↗</span>' +
-    '<span class="erp-as-move__txt"><b></b> 완료를 되돌려서 «완료» 조건에서 빠졌어요. 없어진 게 아니에요.</span>' +
-    '<a class="erp-as-move__go">미완료 탭에서 보러가기 ▸</a>' +
-    '<button type="button" class="erp-as-move__x">닫기</button></div>';
+  td.innerHTML = NOTICE;
   const strong = td.querySelector('b');
   if (strong) strong.textContent = `#${orderId}${customerName ? ' ' + customerName : ''} — 미완료 탭으로 옮겼어요.`;
   td.querySelector('a')?.setAttribute(

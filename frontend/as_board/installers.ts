@@ -73,18 +73,20 @@ function getConstructionWorkerValuesFromList(list: Element): string[] {
   );
 }
 
+const WORKER_ROW =
+  '<span class="as-construction-worker-view"></span>' +
+  '<div class="as-construction-worker-edit">' +
+  '<input type="text" class="form-control form-control-sm as-construction-worker-input">' +
+  '<div class="as-construction-worker-action-stack">' +
+  '<button type="button" class="btn btn-sm btn-outline-secondary as-btn-load-saved-worker" title="저장된 값 불러오기"><i class="fas fa-list"></i></button>' +
+  '<button type="button" class="btn btn-sm btn-outline-danger as-btn-remove-construction-worker" title="삭제">&times;</button>' +
+  '</div></div>';
+
 export function buildAsConstructionWorkerRow(list: HTMLElement, value: string, editing = false): HTMLLIElement {
   const name = formatAsConstructionWorkers(value);
   const li = document.createElement('li');
   li.className = 'as-construction-worker-row' + (name && !editing ? ' has-value' : ' editing');
-  li.innerHTML =
-    '<span class="as-construction-worker-view"></span>' +
-    '<div class="as-construction-worker-edit">' +
-    '<input type="text" class="form-control form-control-sm as-construction-worker-input">' +
-    '<div class="as-construction-worker-action-stack">' +
-    '<button type="button" class="btn btn-sm btn-outline-secondary as-btn-load-saved-worker" title="저장된 값 불러오기"><i class="fas fa-list"></i></button>' +
-    '<button type="button" class="btn btn-sm btn-outline-danger as-btn-remove-construction-worker" title="삭제">&times;</button>' +
-    '</div></div>';
+  li.innerHTML = WORKER_ROW;
   const view = li.querySelector('.as-construction-worker-view');
   if (view) view.textContent = name;
   const input = li.querySelector('.as-construction-worker-input');

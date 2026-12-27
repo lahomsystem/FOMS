@@ -78,6 +78,26 @@ _SINK = re.compile(
 _LITERAL = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`$\\\n]|\\.)*`)"""
 # (파일, 넣는 값) -> 바꾸지 않고 넣어도 되는 까닭
 _SINK_ALLOWED = {
+    ("frontend/as_board/availability.ts", "popHtml(state)"): "코드에 적어 둔 창이다. 고른 요일 · 시간은 견주기만 하고 메모는 글로 넣는다",
+    ("frontend/as_board/billing-decision.ts", "'afterbegin', html)"): "서버가 화면 틀로 그려 준 기록 한 줄이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/billing.ts", "'beforeend', html)"): "서버가 화면 틀로 그려 준 비용 배지다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/billing.ts", "FORM_HTML"): "코드에 적어 둔 비용 양식이다(바깥 값이 없다)",
+    ("frontend/as_board/card-lazy.ts", "await res.text()"): "서버가 화면 틀로 그려 준 카드 상세다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/card-lazy.ts", "FAILED"): "코드에 적어 둔 실패 안내다(바깥 값이 없다)",
+    ("frontend/as_board/clear-dialog.ts", "AS_CLEAR_DIALOG_HTML[kind]"): "코드에 적어 둔 창 둘 가운데 하나다(손님 이름은 글로 넣는다)",
+    ("frontend/as_board/installers.ts", "WORKER_ROW"): "코드에 적어 둔 시공자 칸이다(이름은 글과 속성으로 넣는다)",
+    ("frontend/as_board/log-edit.ts", "html"): "서버가 화면 틀로 그려 준 고친 기록 한 줄이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/log-edit.ts", "EDIT_FORM"): "코드에 적어 둔 고치기 양식이다(바깥 값이 없다)",
+    ("frontend/as_board/move-notice.ts", "NOTICE"): "코드에 적어 둔 알림 줄이다(주문 번호와 손님 이름은 글로 넣는다)",
+    ("frontend/as_board/pc-table.ts", "await res.text()"): "서버가 화면 틀로 그려 준 화면을 template 에 담아 표만 꺼낸다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/push-confirm.ts", "originalHtml"): "보내는 동안 바꿔 둔 단추 글을 처음 것으로 되돌린다",
+    ("frontend/as_board/quick-add.ts", "'afterbegin', html)"): "서버가 화면 틀로 그려 준 새 기록 한 줄이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/round-chart.ts", "await fetchTimelineHtml(orderId)"): "서버가 화면 틀로 그려 준 회차 차트다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/timeline-cell.ts", "html"): "서버가 화면 틀로 그려 준 기록 한 줄과 내용 칸이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/timeline.ts", "EXPAND_ROW"): "코드에 적어 둔 펼친 줄이다(바깥 값이 없다)",
+    ("frontend/as_board/timeline.ts", "await fetchTimelineHtml(orderId)"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/timeline.ts", "await fetchTimelineHtml(orderId, '?full=1')"): "서버가 화면 틀로 그려 준 AS 기록 전부다(값은 틀이 바꿔 넣었다)",
+    ("frontend/as_board/upload-cards.ts", "'afterbegin', waitingCard(file, id))"): "html 도우미가 파일 이름을 바꿔 넣은 카드다",
     ("frontend/my_tasks/actions/customer.ts", "String((source as { html?: string } | null)?.html ?? '')"):
         "서버가 화면 틀로 그려 준 창을 template 에 담는다(값은 틀이 바꿔 넣었다)",
 }

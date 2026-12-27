@@ -66,9 +66,8 @@ def _may_mark_fault(user: Any) -> bool:
     return bool(can_edit_erp(user) or accounting)
 
 
-def _save_error(db: Session, exc: Exception, order_id: int, cycle_id: str):
-    """까닭을 로그에 남기고, 되돌린 뒤의 오류 답을 이 주소의 모양으로 바꾼다."""
-    logger.warning("api_as_fault 저장 실패 order=%s cycle=%s", order_id, cycle_id, exc_info=True)
+def _save_error(db: Session, exc: Exception):
+    """되돌린 뒤의 오류 답을 이 주소의 모양으로 바꾼다."""
     resp, status = as_error_response(db, exc)
     body = resp.get_json() or {}
     return _fail(str(body.get("message") or "저장하지 못했습니다."), status)
@@ -108,7 +107,8 @@ def api_as_fault(order_id: int):
                 changed=_apply_fault(sd, cycle_id=cycle_id, value=value, user_id=user_id, at=at), sd=sd),
         )
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
-        return _save_error(db, exc, order_id, cycle_id)
+        logger.warning("api_as_fault 저장 실패 order=%s cycle=%s", order_id, cycle_id, exc_info=True)
+        return _save_error(db, exc)
 
     if captured.get("changed"):
         audit_as(order, "AS_FAULT_MARKED", user_id, note=("on" if value else "off"),

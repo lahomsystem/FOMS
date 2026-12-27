@@ -1,12 +1,12 @@
 """방문일 잡기 · 출발 · 완료 · 다시 열기 · 접수 취소 주소."""
 
 import datetime
-import logging
+from typing import Any
 
 from flask import jsonify, request, session
 from sqlalchemy.orm import Session
 
-from foms.areas.as_visits.routes.answers import as_error_response, read_idempotency_key, load_active_order
+from foms.areas.as_visits.routes.answers import load_active_order, read_idempotency_key, run_command
 from foms.areas.as_visits.service.cancel_policy import CANCEL_FORBIDDEN_MESSAGE, user_may_cancel_as
 from foms.areas.as_visits.service.cycle_cancel import CANCEL_REASON_MAX, cancel_as_cycle
 from foms.areas.as_visits.service.cycle_steps import (
@@ -23,9 +23,28 @@ from foms.areas.as_visits.service.save import audit_as, invalidate_shipment_asre
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_permissions import erp_edit_required
-from foms.services.orders.revision import RevisionError
 
-logger = logging.getLogger("foms.api.cs.as_orders")
+
+def _move_visit(db: Session, order_id: int, user_id: Any, data: dict[str, Any], visit_date: str) -> None:
+    """방문일을 적는다. 날짜가 비었으면 잡아 둔 방문일을 지운다."""
+    if not visit_date:
+        unschedule_as_cycle(
+            db, order_id=order_id, actor_user_id=user_id,
+            reason=str(data.get("reason") or "방문일 취소"),
+            cycle_id=data.get("cycle_id"),
+            scope_hash=hash_scope("AS_UNSCHEDULE", order_id),
+            request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
+            legacy_bridge=True,
+        )
+        return
+    schedule_as_cycle(
+        db, order_id=order_id, actor_user_id=user_id, visit_date=visit_date,
+        visit_time=data.get("visit_time", ""), cycle_id=data.get("cycle_id"),
+        scope_hash=hash_scope("AS_SCHEDULE", order_id),
+        request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
+        sd_hook=lambda sd: append_system_log(sd, text=f"방문일 확정: {visit_date}"),
+        legacy_bridge=True,
+    )
 
 
 @login_required
@@ -38,7 +57,6 @@ def api_as_schedule(order_id):
         return err
     data = request.get_json() or {}
     visit_date = str(data.get("visit_date") or "").strip()
-    visit_time = data.get("visit_time", "")
     user_id = session.get("user_id")
 
     if visit_date:
@@ -50,35 +68,16 @@ def api_as_schedule(order_id):
             return jsonify({
                 "success": False, "message": "방문일 형식이 올바르지 않습니다. (YYYY-MM-DD)"}), 400
 
-    try:
-        if not visit_date:
-            unschedule_as_cycle(
-                db, order_id=order_id, actor_user_id=user_id,
-                reason=str(data.get("reason") or "방문일 취소"),
-                cycle_id=data.get("cycle_id"),
-                scope_hash=hash_scope("AS_UNSCHEDULE", order_id),
-                request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
-                legacy_bridge=True,
-            )
-            message, result_date = "AS 방문일이 취소되었습니다.", ""
-        else:
-            schedule_as_cycle(
-                db, order_id=order_id, actor_user_id=user_id, visit_date=visit_date,
-                visit_time=visit_time, cycle_id=data.get("cycle_id"),
-                scope_hash=hash_scope("AS_SCHEDULE", order_id),
-                request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
-                sd_hook=lambda sd: append_system_log(sd, text=f"방문일 확정: {visit_date}"),
-                legacy_bridge=True,
-            )
-            message, result_date = f"AS 방문일이 {visit_date}로 확정되었습니다.", visit_date
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
-        return as_error_response(db, exc)
+    failed = run_command(db, lambda: _move_visit(db, order_id, user_id, data, visit_date))
+    if failed:
+        return failed
+    message = f"AS 방문일이 {visit_date}로 확정되었습니다." if visit_date else "AS 방문일이 취소되었습니다."
 
-    audit_as(order, "AS_SCHEDULED" if result_date else "AS_SCHEDULE_CANCELED", user_id,
-              note=str(result_date or ""), extra={"visit_date": result_date})
+    audit_as(order, "AS_SCHEDULED" if visit_date else "AS_SCHEDULE_CANCELED", user_id,
+              note=visit_date, extra={"visit_date": visit_date})
     db.commit()
     invalidate_shipment_asrec_caches("api_as_schedule")
-    return jsonify({"success": True, "message": message, "visit_date": result_date})
+    return jsonify({"success": True, "message": message, "visit_date": visit_date})
 
 
 @login_required
@@ -91,15 +90,14 @@ def api_as_start(order_id):
         return err
     data = request.get_json() or {}
     user_id = session.get("user_id")
-    try:
-        start_as_cycle(
-            db, order_id=order_id, actor_user_id=user_id,
-            reason=str(data.get("reason") or ""), description=str(data.get("description") or ""),
-            cycle_id=data.get("cycle_id"), scope_hash=hash_scope("AS_START", order_id),
-            request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
-        )
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
-        return as_error_response(db, exc)
+    failed = run_command(db, lambda: start_as_cycle(
+        db, order_id=order_id, actor_user_id=user_id,
+        reason=str(data.get("reason") or ""), description=str(data.get("description") or ""),
+        cycle_id=data.get("cycle_id"), scope_hash=hash_scope("AS_START", order_id),
+        request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
+    ))
+    if failed:
+        return failed
     audit_as(order, "AS_STARTED", user_id, note=str(data.get("reason") or "") or None,
               extra={"reason": str(data.get("reason") or "") or None})
     db.commit()
@@ -117,16 +115,15 @@ def api_as_complete(order_id):
         return err
     data = request.get_json() or {}
     user_id = session.get("user_id")
-    try:
-        complete_as_cycle(
-            db, order_id=order_id, actor_user_id=user_id, note=str(data.get("note") or ""),
-            cycle_id=data.get("cycle_id"), scope_hash=hash_scope("AS_COMPLETE", order_id),
-            request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
-            sd_hook=lambda sd: append_system_log(sd, text="AS 완료"),
-            legacy_bridge=True,
-        )
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
-        return as_error_response(db, exc)
+    failed = run_command(db, lambda: complete_as_cycle(
+        db, order_id=order_id, actor_user_id=user_id, note=str(data.get("note") or ""),
+        cycle_id=data.get("cycle_id"), scope_hash=hash_scope("AS_COMPLETE", order_id),
+        request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
+        sd_hook=lambda sd: append_system_log(sd, text="AS 완료"),
+        legacy_bridge=True,
+    ))
+    if failed:
+        return failed
     audit_as(order, "AS_COMPLETED", user_id, note=str(data.get("note") or "") or None)
     db.commit()
     invalidate_shipment_asrec_caches("api_as_complete")
@@ -143,16 +140,15 @@ def api_as_reopen(order_id):
         return err
     data = request.get_json() or {}
     user_id = session.get("user_id")
-    try:
-        reopen_as_cycle(
-            db, order_id=order_id, actor_user_id=user_id,
-            reason=str(data.get("reason") or ""), cycle_id=data.get("cycle_id"),
-            scope_hash=hash_scope("AS_REOPEN", order_id),
-            request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
-            sd_hook=lambda sd: append_system_log(sd, text="AS 완료 취소"),
-        )
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
-        return as_error_response(db, exc)
+    failed = run_command(db, lambda: reopen_as_cycle(
+        db, order_id=order_id, actor_user_id=user_id,
+        reason=str(data.get("reason") or ""), cycle_id=data.get("cycle_id"),
+        scope_hash=hash_scope("AS_REOPEN", order_id),
+        request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
+        sd_hook=lambda sd: append_system_log(sd, text="AS 완료 취소"),
+    ))
+    if failed:
+        return failed
     audit_as(order, "AS_REOPENED", user_id, note=str(data.get("reason") or "") or None,
               extra={"reason": str(data.get("reason") or "") or None})
     db.commit()
@@ -163,15 +159,6 @@ def api_as_reopen(order_id):
 def _cancel_fail(message: str, status: int):
     """취소하지 못한 까닭을 알리는 답."""
     return jsonify({"success": False, "data": None, "error": message}), status
-
-
-def _cancel_error(db: Session, exc: Exception):
-    """되돌린 뒤의 오류 답. 계약 위반은 409, 그 밖은 500 이다(다른 AS 명령과 같은 갈래)."""
-    db.rollback()
-    if isinstance(exc, (ValueError, RevisionError)):
-        return _cancel_fail(str(exc), 409)
-    logger.error("AS cancel failed", exc_info=True)
-    return _cancel_fail(str(exc), 500)
 
 
 @login_required
@@ -203,15 +190,14 @@ def api_as_cancel(order_id: int):
         return _cancel_fail("취소 사유를 적어 주세요.", 400)
     if len(reason) > CANCEL_REASON_MAX:
         return _cancel_fail(f"취소 사유는 {CANCEL_REASON_MAX}자까지 적을 수 있어요.", 400)
-    try:
-        cancel_as_cycle(
-            db, order_id=order_id, actor_user_id=user_id, reason=reason,
-            actor_name=(getattr(user, "name", None) or getattr(user, "username", None) or ""),
-            cycle_id=data.get("cycle_id"), scope_hash=hash_scope("AS_CANCEL", order_id),
-            request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
-        )
-    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
-        return _cancel_error(db, exc)
+    failed = run_command(db, lambda: cancel_as_cycle(
+        db, order_id=order_id, actor_user_id=user_id, reason=reason,
+        actor_name=(getattr(user, "name", None) or getattr(user, "username", None) or ""),
+        cycle_id=data.get("cycle_id"), scope_hash=hash_scope("AS_CANCEL", order_id),
+        request_hash=hash_request(data), idempotency_key=read_idempotency_key(data),
+    ), answer=_cancel_fail, failed="AS cancel failed")
+    if failed:
+        return failed
     audit_as(order, "AS_CANCELLED", user_id, note=reason, extra={"reason": reason})
     db.commit()
     invalidate_shipment_asrec_caches("api_as_cancel")
