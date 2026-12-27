@@ -132,7 +132,10 @@ def plans(tab: Tab) -> None:
 
 
 def sending(tab: Tab) -> None:
-    """마법사 마지막 단계: 알림톡 창을 그만두고, 다시 열어 보내고, 등록한다."""
+    """마법사 마지막 단계: 알림톡 창을 그만두고, 다시 열어 보내고, 등록한다.
+
+    준비물 서버는 바깥으로 못 보낸다. 보낸 것으로 치려면 `FOMS_FIXTURE_SENDS=ok` 를 앞에 붙여 부른다.
+    """
     start(tab, "/add?key=qa-submit")
     tab.click(RECOVER, name="이어 쓰기", ms=1500)
     for stage in (2, 3, 4):
@@ -141,6 +144,8 @@ def sending(tab: Tab) -> None:
     tab.click("#foms-wizard-send-cancel", name="그만두기", ms=1200)
     tab.click("#foms-wizard-alimtalk-btn", name="다시 알림톡", ms=LONG)
     tab.click("#foms-wizard-send-confirm", name="보내기", ms=4000)
+    if tab.page.locator("#foms-wizard-send-cancel").is_visible():
+        tab.click("#foms-wizard-send-cancel", name="못 보낸 창 그만두기", ms=1200)
     tab.click(NEXT, name="등록 창", ms=2500)
     tab.click("#foms-wizard-send-confirm", name="등록하고 보내기", ms=6000)
 

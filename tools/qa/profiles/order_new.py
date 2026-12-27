@@ -19,7 +19,7 @@ PROFILE = AreaProfile(
     screens=(ScreenRun("add", "order_new_screens.txt"),),
     behave=(
         BehaveRun("look", "order_new", ("old_form", "come_back", "steps", "blanks", "products", "plans")),
-        BehaveRun("save", "order_new", ("sheet", "sending"), env=SENT)),
+        BehaveRun("save", "order_new", ("sheet", "sending"))),
     shots=(FIRST, Shot("sheet", "ERP 주문 탭", (SHEET,))),
     presses=(SHEET, fill("#erp-customer-name", "홍길동"), click("#erp-md-rail-add-item")),
     phone_presses=(fill("#wiz-customer-name", "홍길동"), click("#foms-wizard-next")))
