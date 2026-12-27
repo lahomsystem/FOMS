@@ -5,6 +5,8 @@ import datetime
 import hashlib
 import json
 import logging
+from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -18,16 +20,13 @@ from models import OrderEvent
 
 logger = logging.getLogger("foms.api.channel.channel_integration")
 
-# CHANNEL-WRITER-01: push 전송 결과 metadata 를 기록하는 typed command 상수.
-# 전송(transport provider: dispatch_order_event/channel_functions)은 무변경 — 아래 이름들은
-# 오직 metadata 기록 축(mutation_version/receipt/OrderEvent/side-effect outbox)에만 쓴다.
-# message_id 는 한 send 의 안정적 신원이므로 idempotency/dedupe 축으로 삼는다(같은 send
-# 결과를 두 번 기록해도 receipt replay + outbox dedupe 로 history/event 정확히 1).
-_PUSH_POLICY_ID = 'CHANNEL_PUSH'             # execute_order_mutation receipt policy_id
+# 보낸 결과를 적을 때만 쓰는 이름들. 글을 보내는 일과는 상관없다.
+# 채널톡이 돌려준 message_id 는 보내기 한 번마다 하나뿐이라, 같은 결과를 두 번 적어도 이것으로 가려 이력이 하나만 남는다.
+_PUSH_POLICY_ID = 'CHANNEL_PUSH'             # 영수 기록의 policy_id
 _PUSH_EVENT_TYPE = 'CHANNELTALK_PUSH'        # OrderEvent.event_type
-_PUSH_EFFECT_TYPE = 'CHANNEL_PUSH_RECORDED'  # side-effect outbox effect_type
-_PUSH_SIDEFX_DOMAIN = 'ORDER_EVENT'          # outbox one-of FK 매트릭스 도메인
-_PUSH_CHANGE_LOG_CAP = 20                    # structured_data 이력 change_log 보존 개수
+_PUSH_EFFECT_TYPE = 'CHANNEL_PUSH_RECORDED'  # 바깥일 장부의 effect_type
+_PUSH_SIDEFX_DOMAIN = 'ORDER_EVENT'          # 바깥일 장부의 source_domain
+_PUSH_CHANGE_LOG_CAP = 20                    # 주문 문서에 남길 다시 보낸 기록의 수
 
 # push_kind → (첨부 category, structured_data 이력 키, 그룹 환경변수명)
 _PUSH_KIND_CONFIG = {
@@ -95,6 +94,103 @@ def _push_mutation_hashes(
     return scope, hashlib.sha256(request_payload.encode()).hexdigest()
 
 
+@dataclass(frozen=True)
+class _PushNote:
+    """주문에 적을 보내기 한 번의 결과. ``write`` 는 주문 줄을 잠근 뒤에 불린다."""
+
+    history_key: str
+    push_kind: str
+    group_id: Any
+    message_id: Any
+    send_ref: str | None
+    sent_at: str
+    is_resend: bool
+    change_note: str
+    pushed_by_name: str | None
+    actor_user_id: int | None
+    attachment_ids: list | None
+    as_cycle_id: str | None
+
+    def write(self, sess: Any, orders: list) -> dict[int, list[str]]:
+        """이력 칸 · 주문 기록 · 바깥일 장부를 차례로 적고, 새로 읽어야 할 화면 이름을 돌려준다."""
+        order = orders[0]
+        saved = copy.deepcopy(order.structured_data or {})
+        saved[self.history_key] = self._history(saved.get(self.history_key) or {})
+        order.structured_data = saved
+        flag_modified(order, 'structured_data')
+
+        event = self._event(order.id)
+        sess.add(event)
+        sess.flush()  # 아래 장부가 이 기록의 번호를 가리킨다
+        if self.send_ref:
+            self._enqueue(sess, order.id, event.id)
+        return {order.id: [f"ORDER_DETAIL:{order.id}", "ORDERS_INDEX"]}
+
+    def _history(self, prev: dict) -> dict[str, Any]:
+        """이력 칸에 새로 적을 값. 다시 보낸 것이면 바뀐 내용을 앞의 것에 잇는다."""
+        history = {
+            'pushed': True,
+            'message_id': self.message_id,
+            'group_id': self.group_id,
+            'sent_at': self.sent_at,
+            'is_modified': self.is_resend,
+        }
+        if self.is_resend:
+            line = {'at': self.sent_at, 'by': self.pushed_by_name, 'note': self.change_note, 'message_id': self.message_id}
+            history['change_log'] = [*(prev.get('change_log') or []), line][-_PUSH_CHANGE_LOG_CAP:]
+        # 다음에 보낼 때 아직 안 보낸 첨부를 가리는 근거다. 번호 목록은 이번 것만 둔다. 쌓으면 주문 문서가 끝없이 커진다.
+        # 가장 큰 번호는 줄이지 않는다. 첨부 없이 다시 보냈다고 줄이면 이미 보낸 사진이 안 보낸 것으로 되살아난다.
+        if self.attachment_ids is not None:
+            ids = [int(i) for i in self.attachment_ids if isinstance(i, int)]
+            history['attachment_ids'] = ids
+            history['max_attachment_id'] = max([*ids, last_pushed_max_attachment_id(prev)])
+        if self.as_cycle_id:
+            history['as_cycle_id'] = self.as_cycle_id
+        return history
+
+    def _event(self, order_id: int) -> OrderEvent:
+        return OrderEvent(
+            order_id=order_id,
+            event_type=_PUSH_EVENT_TYPE,
+            payload={
+                'push_kind': self.push_kind,
+                'history_key': self.history_key,
+                'message_id': self.message_id,
+                'group_id': self.group_id,
+                'is_resend': self.is_resend,
+            },
+            created_by_user_id=self.actor_user_id,
+        )
+
+    def _enqueue(self, sess: Any, order_id: int, event_id: int) -> None:
+        enqueue_side_effect(
+            sess,
+            source_domain=_PUSH_SIDEFX_DOMAIN,
+            source_id=event_id,
+            effect_type=_PUSH_EFFECT_TYPE,
+            payload={'order_id': order_id, 'push_kind': self.push_kind, 'message_id': self.message_id},
+            dedupe_key=f"{_PUSH_EFFECT_TYPE}:{self.push_kind}:{order_id}:{self.send_ref}",
+            provider_idempotency_key=self.send_ref,
+        )
+
+
+def _send_ref(message_id: Any, push_kind: str, order_id: int) -> str | None:
+    """같은 결과를 두 번 적는지 가리는 데 쓸 번호.
+
+    번호가 없거나 칸(64자)보다 길면 None 이다. 그때는 겹친 것을 가리지 못할 뿐, 글은 이미 나갔으니 기록은 그대로 남긴다.
+    """
+    if not message_id:
+        return None
+    send_ref = str(message_id)
+    if len(send_ref) > 64:
+        logger.warning(
+            "[채널톡 %s푸쉬] message_id 길이 초과로 dedupe 생략 (order_id=%s, len=%s)",
+            push_kind, order_id, len(send_ref),
+        )
+        return None
+    return send_ref
+
+
 def _record_push_metadata(
     db,
     *,
@@ -110,131 +206,34 @@ def _record_push_metadata(
     attachment_ids=None,
     as_cycle_id=None,
 ):
-    """채널톡 push 전송 결과·metadata 를 typed command 로 원자 기록한다 (CHANNEL-WRITER-01).
+    """이미 보낸 글의 결과를 주문에 적고 커밋한다.
 
-    전송(dispatch_order_event)은 이 함수 밖에서 이미 끝났다(transport provider 무변경).
-    여기서는 그 결과를 REV-00 ``execute_order_mutation`` 한 transaction 으로 묶어
-    ``structured_data[history_key]`` 이력 + ``mutation_version`` bump + idempotency receipt +
-    ``OrderEvent`` 1 + side-effect outbox **dedupe** enqueue 를 원자화한다. 같은 send 결과를
-    두 번 기록(재시도)해도 receipt replay(같은 message_id) + outbox dedupe 로 history/event 는
-    **정확히 1**(중복 폭주 없음). structured_data 수정은 lock 아래에서 copy.deepcopy +
-    flag_modified 로 수행한다.
+    이력 칸 · 주문 판 번호 · 영수 기록 · 주문 기록 · 바깥일 장부가 한꺼번에 남거나 한꺼번에 없던 일이 된다.
+    같은 결과를 두 번 적어도 message_id 로 가려 하나만 남는다.
 
     Args:
-        db: business transaction 세션(호출자 소유; 이 함수가 commit).
-        order: 대상 Order(scope/order_ids 용, id 만 사용; 실제 write 는 lock 된 행에서).
-        history_key: structured_data 이력 키(channeltalk_push[_drawing|_estimate]).
-        push_kind: measurement/drawing/estimate.
-        group_id: 전송된 채널 그룹 id(metadata).
-        result: dispatch_order_event 반환 dict(``message_id`` 포함 가능).
-        is_resend: 재전송이면 change_log 를 누적한다.
-        change_note: 재전송 변경 메모(재전송이 아니면 '').
-        pushed_by_name: 전송자 표시명(change_log 기록).
-        actor_user_id: receipt/OrderEvent actor(로그인 사용자 id).
-        attachment_ids: 이번에 실제로 전송한 첨부 id 목록(AS-FRESH-01 provenance).
-        as_cycle_id: (AS) 이 PUSH 가 나간 AS 건 id — 다음 PUSH 가 같은 건 다시 보내기인지 가르는 축.
+        result: ``dispatch_order_event`` 가 돌려준 값.
+        attachment_ids: 이번에 실제로 보낸 첨부 번호. None 이면 이력에 첨부를 적지 않는다.
+        as_cycle_id: 이번에 보낸 AS 건. 다음에 보낼 때 같은 건을 다시 보내는 것인지 가린다.
 
     Returns:
-        MutationResult: ``replayed`` 여부 포함. 호출자는 성공 응답만 만들면 된다.
+        ``execute_order_mutation`` 의 결과.
     """
     msg_id = result.get('message_id')
     if not msg_id:
-        logger.warning(
-            "[채널톡 %s푸쉬] 전송 성공이나 message_id 미수신 (order_id=%s)", push_kind, order.id
-        )
+        logger.warning("[채널톡 %s푸쉬] 전송 성공이나 message_id 미수신 (order_id=%s)", push_kind, order.id)
     sent_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
-
-    # message_id 없는 degraded 경로는 dedupe 축이 없으므로 idempotency/dedupe 를 끈다
-    # (NULL 은 서로 distinct → 매번 새 receipt/outbox; 원본 동작과 동일하게 항상 기록).
-    send_ref = str(msg_id) if msg_id else None
-    # idempotency_key 는 String(64). ChannelTalk message id 는 짧지만 외부 입력이므로 64자
-    # 초과 시 dedupe 를 끄고 계속 기록한다(500 대신 graceful — 원본 동작과 동일).
-    if send_ref and len(send_ref) > 64:
-        logger.warning(
-            "[채널톡 %s푸쉬] message_id 길이 초과로 dedupe 생략 (order_id=%s, len=%s)",
-            push_kind, order.id, len(send_ref),
-        )
-        send_ref = None
-    idempotency_key = send_ref
-    dedupe_key = (
-        f"{_PUSH_EFFECT_TYPE}:{push_kind}:{order.id}:{send_ref}" if send_ref else None
+    send_ref = _send_ref(msg_id, push_kind, order.id)
+    scope_hash, request_hash = _push_mutation_hashes(order.id, push_kind, send_ref, is_resend, change_note, group_id)
+    note = _PushNote(
+        history_key=history_key, push_kind=push_kind, group_id=group_id, message_id=msg_id, send_ref=send_ref,
+        sent_at=sent_at, is_resend=is_resend, change_note=change_note, pushed_by_name=pushed_by_name,
+        actor_user_id=actor_user_id, attachment_ids=attachment_ids, as_cycle_id=as_cycle_id,
     )
-    scope_hash, request_hash = _push_mutation_hashes(
-        order.id, push_kind, send_ref, is_resend, change_note, group_id
-    )
-
-    def _mutate(sess, orders):
-        """row lock 아래에서 이력 write + OrderEvent 1 + side-effect dedupe enqueue."""
-        o = orders[0]
-        sd = copy.deepcopy(o.structured_data or {})
-        prev = sd.get(history_key) or {}
-        next_push = {
-            'pushed': True,
-            'message_id': msg_id,
-            'group_id': group_id,
-            'sent_at': sent_at,
-            'is_modified': is_resend,
-        }
-        if is_resend:
-            change_log = list(prev.get('change_log') or [])
-            change_log.append({
-                'at': sent_at,
-                'by': pushed_by_name,
-                'note': change_note,
-                'message_id': msg_id,
-            })
-            next_push['change_log'] = change_log[-_PUSH_CHANGE_LOG_CAP:]
-        # 발송 provenance(AS-FRESH-01 T9): 다음 PUSH 의 "미발송분" 판정 근거.
-        # attachment_ids 는 **최신 1회분만** 둔다(누적하면 append-only JSONB 가 부푼다).
-        # max_attachment_id 만 단조 유지 — 첨부를 0건 보낸 재전송이 기준선을 되돌리면
-        # 이미 보낸 파일이 "미발송"으로 되살아난다.
-        if attachment_ids is not None:
-            ids = [int(i) for i in attachment_ids if isinstance(i, int)]
-            next_push['attachment_ids'] = ids
-            next_push['max_attachment_id'] = max([*ids, last_pushed_max_attachment_id(prev)])
-        if as_cycle_id:
-            next_push['as_cycle_id'] = as_cycle_id
-        sd[history_key] = next_push
-        o.structured_data = sd
-        flag_modified(o, 'structured_data')
-
-        event = OrderEvent(
-            order_id=o.id,
-            event_type=_PUSH_EVENT_TYPE,
-            payload={
-                'push_kind': push_kind,
-                'history_key': history_key,
-                'message_id': msg_id,
-                'group_id': group_id,
-                'is_resend': is_resend,
-            },
-            created_by_user_id=actor_user_id,
-        )
-        sess.add(event)
-        sess.flush()  # event.id 확보(outbox one-of FK 참조)
-
-        if dedupe_key:
-            enqueue_side_effect(
-                sess,
-                source_domain=_PUSH_SIDEFX_DOMAIN,
-                source_id=event.id,
-                effect_type=_PUSH_EFFECT_TYPE,
-                payload={'order_id': o.id, 'push_kind': push_kind, 'message_id': msg_id},
-                dedupe_key=dedupe_key,
-                provider_idempotency_key=send_ref,
-            )
-        return {o.id: [f"ORDER_DETAIL:{o.id}", "ORDERS_INDEX"]}
-
     try:
         outcome = execute_order_mutation(
-            db,
-            actor_user_id=actor_user_id,
-            policy_id=_PUSH_POLICY_ID,
-            order_ids=[order.id],
-            scope_hash=scope_hash,
-            request_hash=request_hash,
-            mutation=_mutate,
-            idempotency_key=idempotency_key,
+            db, actor_user_id=actor_user_id, policy_id=_PUSH_POLICY_ID, order_ids=[order.id], scope_hash=scope_hash,
+            request_hash=request_hash, mutation=note.write, idempotency_key=send_ref,
         )
         db.commit()
     except Exception:

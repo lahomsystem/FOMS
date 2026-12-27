@@ -138,15 +138,25 @@
     "foms/api/channel/channel_integration.py:api_channel_admin_delivery_status"
    ]
   },
-  "foms/areas/channel_push/service/manual_push.py": {
-   "about": "직원이 누른 보내기 한 번을 처음부터 끝까지 한다.",
+  "foms/areas/channel_push/service/push_checks.py": {
+   "about": "보내기 한 번에 모은 값과, 보내기 전에 차례로 하는 검사.",
+   "from": [
+    "foms/api/channel/channel_integration.py:_manager_room_stop_message"
+   ]
+  },
+  "foms/areas/channel_push/service/push_files.py": {
+   "about": "보낼 첨부를 고르고 채널톡이 내려받을 주소를 붙인다.",
    "from": [
     "foms/api/channel/channel_integration.py:_FILENAME_FORBIDDEN",
     "foms/api/channel/channel_integration.py:_rename_drawing_room_files",
     "foms/api/channel/channel_integration.py:_attachment_disposition",
-    "foms/api/channel/channel_integration.py:_parse_attachment_ids",
+    "foms/api/channel/channel_integration.py:_parse_attachment_ids"
+   ]
+  },
+  "foms/areas/channel_push/service/manual_push.py": {
+   "about": "직원이 누른 보내기 한 번을 처음부터 끝까지 한다.",
+   "from": [
     "foms/api/channel/channel_integration.py:_ensure_dispatch_sent",
-    "foms/api/channel/channel_integration.py:_manager_room_stop_message",
     "foms/api/channel/channel_integration.py:run_manual_push"
    ]
   },

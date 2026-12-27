@@ -1,0 +1,10 @@
+{
+  "foms/api/channel/channel_integration.py:run_manual_push": {
+    "why": "검사는 push_checks.py, 첨부 고르기는 push_files.py, 주문과 첨부를 읽는 일은 queries/push_order.py 의 단계 함수로 나누고 여기서는 차례대로 부르기만 한다. 검사하는 차례 · 답 · 나가는 글 · 남는 줄이 같다.",
+    "test": "tests/areas/channel_push/test_manual_push_same.py::test_busy_slot_comes_before_text_and_resend"
+  },
+  "foms/api/channel/channel_integration.py:_record_push_metadata": {
+    "why": "주문 줄을 잠근 뒤에 적는 일을 _PushNote 로, 겹친 결과를 가리는 번호를 _send_ref 로 밖에 뺐다. 이력 칸의 차례 · 주문 기록 · 영수 기록 · 바깥일 장부가 같다.",
+    "test": "tests/areas/channel_push/test_manual_push_same.py::test_record_of_one_send"
+  }
+}
