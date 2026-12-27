@@ -102,5 +102,13 @@
  "static/js/drawing/workbench-request-drawer-live.js:pull": {
   "why": "전역을 읽는 api 에 타입을 붙였다. 하는 일은 같다",
   "test": "tests/frontend/drawing_base/request-drawer-live.test.ts::다른 알림이면 받아 오지 않는다"
+ },
+ "static/js/drawing/workbench-request-drawer-live.js:bind": {
+  "why": "다른 화면이 전역에 둔 이름을 타입 붙인 page 로 읽는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/request-drawer-live.test.ts::같은 소켓은 한 번만 듣고, 바뀐 소켓에는 새로 붙는다"
+ },
+ "static/js/drawing/workbench-request-drawer-live.js:watchBadge": {
+  "why": "다른 화면이 전역에 둔 이름을 타입 붙인 page 로 읽는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/request-drawer-live.test.ts::종의 숫자가 바뀌면 받아 오되, 소켓으로 받아 온 바로 뒤에는 건너뛴다"
  }
 }
