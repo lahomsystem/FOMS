@@ -257,18 +257,6 @@ class Desk:
         if self.click(f'a[href="{path}"]:not([target]), a[href^="{path}?"]:not([target])', name=name, ms=ms):
             self.tab.note("문서를 새로 읽었나", "아니오" if self.page.evaluate("() => !!window.qaSame") else "예")
 
-    def hold_answer(self, road: str) -> None:
-        """주소에 `road` 가 든 요청의 답을 `let_go` 때까지 화면에 넘기지 않는다. 서버는 그대로 저장한다."""
-        self.page.evaluate("""road => { const send = window.fetch.bind(window); const gate = new Promise(open => { window.qaLetGo = open; });
-          window.fetch = async (...given) => { const said = await send(...given);
-            if (String(given[0]?.url || given[0]).includes(road)) await gate; return said; }; }""", road)
-
-    def let_go(self, name: str, ms: int = 4000) -> None:
-        """잡아 둔 답을 넘기고, 그 뒤에 화면이 어떻게 되는지 적는다."""
-        self.page.evaluate("() => window.qaLetGo()")
-        self.snap(name, ms)
-        self.tab.note("문서를 새로 읽었나", "아니오" if self.page.evaluate("() => !!window.qaSame") else "예")
-
     # 묻는 창
 
     def refuse(self) -> None:

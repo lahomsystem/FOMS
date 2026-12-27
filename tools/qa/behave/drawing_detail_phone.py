@@ -34,6 +34,17 @@ def phone_sheets(tab: Tab) -> None:
     desk.click(".foms-drawing-turn__back", name="돌아가기", ms=3500)
 
 
+def phone_cancel_told(tab: Tab) -> None:
+    """고객에게 이미 보낸 도면의 전달을 거두려 하면 뜨는 창. 닫았다가 다시 열어 거둔다."""
+    desk = Desk(tab)
+    desk.open(45)
+    window = "#dwCancelWarnMobileModal"
+    _more(desk, f'[data-bs-target="{window}"]', "전달 취소")
+    desk.click(f"{window} [data-bs-dismiss=modal]", 0, name="닫기", ms=1000)
+    _more(desk, f'[data-bs-target="{window}"]', "다시 전달 취소")
+    desk.click("[data-dw-cancel-warn-confirm]", name="그래도 취소", ms=4000)
+
+
 def phone_send(tab: Tab) -> None:
     """휴대폰에서 도면을 보내고 거둔다."""
     desk = Desk(tab)
@@ -108,7 +119,7 @@ def tablet_look(tab: Tab) -> None:
 
 
 RUNS = [
-    *(Run("drawing", "phone", act) for act in (phone_sheets, phone_check, phone_cancelled_item, phone_send)),
+    *(Run("drawing", "phone", act) for act in (phone_sheets, phone_check, phone_cancelled_item, phone_cancel_told, phone_send)),
     *(Run("sales", "phone", act) for act in (phone_customer, phone_ask)),
     Run("admin", "phone", phone_changed),
     Run("drawing", "tablet", tablet_look),

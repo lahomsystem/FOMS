@@ -146,6 +146,26 @@ def send_cancel(tab: Tab) -> None:
     desk.click("#btn-cancel-transfer", name="전달 취소", ms=4000)
 
 
+def send_cancel_told(tab: Tab) -> None:
+    """고객에게 이미 보낸 도면의 전달을 거둔다. 묻는 글이 달라진다."""
+    desk = Desk(tab)
+    desk.open(45)
+    desk.refuse()
+    desk.click("#btn-cancel-transfer", name="전달 취소 거절")
+    desk.note_asked()
+    desk.click("#btn-cancel-transfer", name="전달 취소", ms=4000)
+
+
+def send_partner_options(tab: Tab) -> None:
+    """협력사가 고른 옵션을 고쳐 보낸다. 까닭 없이 눌러 보고, 까닭을 적어 보낸다."""
+    desk = _window(tab, 46)
+    desk.put(FILES, picture("option.png", 5))
+    desk.write("[data-po-review] .pp-optline--custom input", "선반 둘 더")
+    desk.click(GO, name="까닭 없이 전달하기", ms=1500)
+    desk.write("[data-po-review] .pp-opt-diff input", "고객이 바꿔 달라고 함")
+    desk.click(GO, name="전달하기", ms=5000)
+
+
 def send_remove_one(tab: Tab) -> None:
     """보낸 도면 한 장을 뺀다."""
     desk = Desk(tab)
@@ -220,5 +240,5 @@ def send_item_link(tab: Tab) -> None:
 
 #: 창을 살피기만 하는 장면을 주문을 바꾸는 장면보다 앞에 둔다. 같은 주문을 여러 장면이 차례로 쓴다.
 RUNS = [Run("drawing", "pc", act) for act in (
-    send_first, send_drop, send_more, send_cancel, send_room, send_replace, send_confirmed, send_changed, send_factory, waiting_pick, waiting_send,
+    send_first, send_drop, send_more, send_cancel, send_cancel_told, send_partner_options, send_room, send_replace, send_confirmed, send_changed, send_factory, waiting_pick, waiting_send,
     send_remove_one, send_factory_marks)] + [Run("admin", "pc", act) for act in (send_stray, send_item_link)]

@@ -5,13 +5,14 @@
 """
 from __future__ import annotations
 
-from tools.qa.behave.drawing_detail_ask import RUNS as ASK
 from tools.qa.behave.drawing_detail_as import RUNS as AS
+from tools.qa.behave.drawing_detail_ask import RUNS as ASK
 from tools.qa.behave.drawing_detail_customer import RUNS as CUSTOMER
 from tools.qa.behave.drawing_detail_desk import BENCH, LOOK, Desk
 from tools.qa.behave.drawing_detail_pen import RUNS as PEN
 from tools.qa.behave.drawing_detail_phone import RUNS as PHONE
 from tools.qa.behave.drawing_detail_send import RUNS as SEND
+from tools.qa.behave.drawing_late_answer import hold_answer, let_go
 from tools.qa.behave.tab import Run, Tab
 
 __all__ = ["LOOK", "RUNS"]
@@ -162,10 +163,10 @@ def shell_leave_saving(tab: Tab) -> None:
     """저장하는 중에 떠난다. 전달을 거두고 답이 오기 전에 현황판으로 옮긴 뒤, 늦게 온 답이 옮겨 간 화면을 건드리는지 본다."""
     desk = Desk(tab)
     desk.open(18)
-    desk.hold_answer("/cancel-transfer")
+    hold_answer(tab, "/cancel-transfer")
     desk.click("#btn-cancel-transfer", name="전달 취소를 누르고 답을 기다림", ms=1200)
     desk.shell_to("/erp/dashboard", "답이 오기 전에 현황판으로")
-    desk.let_go("답이 늦게 온 뒤")
+    let_go(tab, "답이 늦게 온 뒤")
 
 
 RUNS = [
