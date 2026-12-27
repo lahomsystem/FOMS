@@ -59,6 +59,15 @@ def test_wrong_request(app: Flask) -> None:
     assert messages(answers)[4][1] == "텍스트가 너무 깁니다 (최대 4000자)."
 
 
+def test_text_of_exactly_the_limit_is_sent(app: Flask) -> None:
+    def story(desk: Desk) -> Any:
+        desk.order()
+        return desk.press(order_id=ORDER, text=LONG[1:])
+
+    (_, status), desk, _ = both(app, story)
+    assert status == 200 and len(desk.sent) == 1
+
+
 def test_not_ready(app: Flask) -> None:
     def story(desk: Desk) -> Any:
         ask = {"order_id": ORDER, "text": "글"}
@@ -316,6 +325,21 @@ def test_manager_rooms_after_the_shared_room(app: Flask) -> None:
     assert "2곳" in answers[2][0]["message"]
     assert len(rows["order_events"]) == 5
     assert [line for line in desk.log if line.startswith("커밋")]
+
+
+def test_manager_room_that_was_quietly_skipped_is_told(app: Flask) -> None:
+    """오류 없이 '안 보냄'만 돌아와도 개인방에 보냈다고 적지 않는다."""
+    results = [{"success": True, "message_id": "msg-1"}, {"success": False, "message_id": None}]
+
+    def story(desk: Desk) -> Any:
+        desk.user("이영희", "2001")
+        desk.order(1, drawing_doc("a.png"), files("drawing", "a.png"), manager_name="이영희")
+        left = list(results)
+        desk.swap("dispatch_order_event", lambda **_: left.pop(0))
+        return desk.press(order_id=1, push_kind="drawing_room")
+
+    (body, status), _, _ = both(app, story)
+    assert (status, body["manager_room_sent"]) == (200, False) and "실패" in body["message"]
 
 
 def test_refused_send_is_answered_with_502_and_leaves_no_record(app: Flask) -> None:

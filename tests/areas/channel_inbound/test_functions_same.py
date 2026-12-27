@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import importlib
 from typing import Any
 
 import pytest
@@ -163,3 +164,31 @@ def test_database_trouble_same(app: Any, caplog: Any, monkeypatch: pytest.Monkey
         patch_both(monkeypatch, "get_user_by_manager_id", lambda manager_id: object())
     old, new = _both(app, caplog, _CASES["없는 주문"])
     assert new == old
+
+
+@pytest.mark.parametrize("asked, linked, working, found", [
+    ("mgr-7", True, True, True), ("mgr-7", False, True, False), ("mgr-7", True, False, False),
+    ("mgr-8", True, True, False), ("", True, True, False)])
+def test_only_the_linked_working_staff_is_found_same(two_sessions: Any, monkeypatch: pytest.MonkeyPatch, asked: str,
+                                                     linked: bool, working: bool, found: bool) -> None:
+    """이어 둔 번호의 일하는 직원만 찾는다. 모르는 번호에 다른 직원을 내주면 주문이 새어 나간다."""
+    session = two_sessions[0]
+    staff = User(username=f"channel-same-{asked}-{linked}-{working}", password="x", name="홍길동", role="STAFF", is_active=working)
+    session.add(staff)
+    session.flush()
+    link = ChannelManagerLink(channel_manager_id="mgr-7", user_id=staff.id, is_active=linked)
+    session.add(link)
+    session.commit()
+    staff_id, link_id = staff.id, link.id
+    closed: list[int] = []
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(session, "close", lambda: closed.append(1))
+            for place in ("foms.services.channel_identity", "foms.areas.channel_inbound.queries.identity"):
+                patch.setattr(f"{place}.db_session", lambda: session)
+                user = importlib.import_module(place).get_user_by_manager_id(asked)
+                assert (user.id if user else None) == (staff_id if found else None)
+        assert len(closed) == (2 if asked else 0)
+    finally:
+        session.query(ChannelManagerLink).filter_by(id=link_id).delete()
+        session.commit()
