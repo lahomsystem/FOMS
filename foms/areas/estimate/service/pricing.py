@@ -12,15 +12,15 @@ __all__ = [
     "aggregate_totals", "compute_estimate", "find_product", "js_number",
     "option_rows", "product_brand", "won",
 ]
-BRAND_LAHOM, BRAND_HAUD = "LAHOM", "HAUD"
+BRAND_LAHOM, BRAND_HAUD = "LAHOM", "HAUD"  # noqa: FOMS1 — 단가표에 저장된 브랜드 값이라 바꾸면 제품을 못 가른다
 
 #: 화면 계산이 아는 가격 방식 — 이 밖이면 화면도 0원이다(CS 는 사람에게).
 PRICING_TYPES: tuple[str, ...] = ("1m", "30cm")
 
-#: 제품 이름이 이 말로 시작하면 하우드(처음 채우기 파일엔 브랜드 칸이 없다 — 설계서 17.4 · V10-2).
+#: 제품 이름이 이 말로 시작하면 하우드(처음 채우기 파일엔 브랜드 칸이 없다).
 _HAUD_NAME = re.compile(r"^\s*하우드")
 
-#: JS 숫자 글 꼴(ASCII 숫자만 — 전각 · 아랍 숫자는 JS 에서 NaN 이다, 검수 R17-7).
+#: JS 숫자 글 꼴(ASCII 숫자만 — 전각 · 아랍 숫자는 JS 에서 NaN 이다).
 _JS_NUMBER = re.compile(r"[+-]?(\d+\.?\d*(e[+-]?\d+)?|\.\d+(e[+-]?\d+)?)", re.IGNORECASE | re.ASCII)
 
 _JS_RADIX = {"x": (16, re.compile(r"0x[0-9a-f]+", re.IGNORECASE | re.ASCII)),
@@ -183,7 +183,7 @@ def _check_width_inputs(components: Sequence[Any]) -> None:
 
 
 def _thirty(width: float, price_30: float, price_1: float) -> float:
-    """30cm 단가 + 나머지 1cm 단가(남는 mm 는 1cm 로 올린다 — 화면 그대로, 사장님 지시 11-01: 2,841mm → 2,850mm 값)."""
+    """30cm 단가 + 나머지 1cm 단가(남는 mm 는 1cm 로 올린다 — 2,841mm 는 2,850mm 값)."""
     return _floor(width / 300) * price_30 + _ceil(_mod(width, 300) / 10) * price_1
 
 
@@ -198,7 +198,7 @@ def _manual_price(comp: Mapping[str, Any], width: float) -> Optional[float]:
 
 
 def min_price_width_mm(product: Mapping[str, Any]) -> float:
-    """카테고리 최소 계산 가로(사장님 지시 12-11) — 카테고리에 '슬라이딩'이 있으면 2400, '붙박이'가 있으면 1500, 그 밖 0.
+    """카테고리 최소 계산 가로 — 카테고리에 '슬라이딩'이 있으면 2400, '붙박이'가 있으면 1500, 그 밖 0.
 
     화면 ``minPriceWidthMm`` 과 같다 — 더 짧게 넣어도 이 가로 값으로 셈한다.
     """
@@ -211,7 +211,7 @@ def min_price_width_mm(product: Mapping[str, Any]) -> float:
 
 
 def _select_price(product: Mapping[str, Any], width: float) -> float:
-    """고른 제품의 값 — 1m 단가 또는 30cm 단가 + 나머지 1cm 단가(V10-1). 모르는 가격 방식이면 0."""
+    """고른 제품의 값 — 1m 단가 또는 30cm 단가 + 나머지 1cm 단가. 모르는 가격 방식이면 0."""
     width = max(width, min_price_width_mm(product))
     if product.get("pricing_type") == "1m":
         return (width / 1000) * _operand(product.get("price_1m"))
@@ -321,7 +321,7 @@ def aggregate_totals(estimates: Iterable[Any], coupon_value: Any = 0, shipping_c
 def option_rows(refs: Iterable[tuple[str, Any]], categories: Sequence[Any]) -> list[dict[str, Any]]:
     """옵션 id(``카테고리id:옵션id``) · 수량 → 화면 옵션 줄(``카테고리 > 옵션`` · 서버 목록의 단가 · 수량).
 
-    객체가 아닌 카테고리 · 옵션 칸(깨진 설정)은 건너뛴다(검수 R17-7).
+    객체가 아닌 카테고리 · 옵션 칸(깨진 설정)은 건너뛴다.
 
     Raises:
         KeyError: 서버 목록에 없는 옵션 id.
