@@ -211,3 +211,25 @@ def test_queue_card(app: Any, monkeypatch: pytest.MonkeyPatch, graft: bool) -> N
                  "data-team=", "attach-more", "--gallery-only", "foms-lastcall-badge", "data-board-drawing-reason",
                  "data-quest-approve-blocked", "foms-channel-mark", "foms-partner-push", "risk-cta", ">전화</a>"):
         assert part in whole, part
+
+
+# 이름과 값 한 줄
+
+KV_ROWS: list[dict[str, Any]] = [
+    {"label": "이름", "value": "홍길동"},
+    {"label": "빈 값", "value": "", "muted": True},
+    {"label": "전화", "value": "010-1111 2222", "tel_value": "010-1111 2222", "copy_value": "010-1111-2222"},
+    {"label": "주소", "value": "서울\n1층", "map_query": "서울 1층", "pre_line": True, "tone": "warn"},
+    {"label": "메일", "value": "a@example.com", "mail_value": "a@example.com"},
+    {"label": "안쪽 링크", "value": "<b>", "href": "/a"},
+    {"label": "바깥 링크", "value": "글", "href": "https://example.com/a?b=1&c=2", "href_label": "보기"},
+]
+
+
+def test_name_and_value_rows(app: Any) -> None:
+    source = "{% from 'PATH' import foms_kv_row, foms_kv_list %}{{ foms_kv_list(rows) }}{{ foms_kv_row('가', '나') }}"
+    with app.test_request_context("/"):
+        drawn = _same(source, "macros/foms_kv.html", "frame/pieces/kv.html", rows=KV_ROWS)
+    for part in ('href="tel:01011112222"', 'href="mailto:a@example.com"', ">열기<", ">보기<", 'target="_blank"',
+                 'data-copy-value="010-1111-2222"', "정보 없음", "is-warn", "foms-kv-row__text--pre", "&lt;b&gt;"):
+        assert part in drawn, part
