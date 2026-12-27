@@ -7,9 +7,9 @@
 import type { MeasurePhoto } from '../core/types';
 import { el } from '../el';
 import { CROWD_PCT, MIN_TEXT } from './layout-base';
-import { button, byId, every, isReady, percent, pictureCount, shownLayout, templateName } from './parts';
+import { button, byId, every, isReady, percent, pictureCount, shownLayout, templateName, type ReadyView, type View } from './parts';
 import { afterPct, type diff } from './plan';
-import type { Mode, Plan, ReadyView, V2Api, View } from './types';
+import type { Mode, Plan, V2Api } from './types';
 
 /** `init` 이 넣는다. */
 let api!: V2Api;
@@ -131,8 +131,11 @@ export function arrangeText(reason: string, d: ReturnType<typeof diff> | null, p
   const quiet = quietText(reason, d.n, removed), kept = keptText(fixed, plan.stay, freed);
   if (quiet !== null) { return quiet; }
   if (reason === 'unpick') { return '추천 틀(' + templateName(plan.out.best) + ')로 ' + (d.any ? '다시 놓았어요' + UNDO : '이미 놓여 있어요') + kept; }
-  if (!d.any) { return '이미 칸에 맞게 놓여 있어요' + kept + (plan.pick ? ' · 고른 틀: ' + templateName(plan.pick) : ''); }
-  return (d.n ? '그림 ' + d.n + '장을 칸에 맞춰 ' + (reason === 'banner' ? '정리했어요' : '다시 놓았어요') : '칸에 맞춰 정리했어요') + UNDO + kept;
+  return d.any ? movedText(reason, d.n) + kept : '이미 칸에 맞게 놓여 있어요' + kept + (plan.pick ? ' · 고른 틀: ' + templateName(plan.pick) : '');
+}
+
+function movedText(reason: string, n: number): string {
+  return (n ? '그림 ' + n + '장을 칸에 맞춰 ' + (reason === 'banner' ? '정리했어요' : '다시 놓았어요') : '칸에 맞춰 정리했어요') + UNDO;
 }
 
 /** 알림 띠에 적을 것. `act` 는 단추의 글과 할 일이고, 도면을 고칠 수 있을 때만 보인다. */
@@ -140,15 +143,18 @@ interface Notice { tone: string; strong: string; rest: string; act?: [label: str
 
 /** 그림이나 글자가 작을 때의 알림. 작지 않으면 null. */
 function crowdedNotice(view: ReadyView): Notice | null {
-  const minText = shownLayout(view.plan)?.minText ?? Infinity, isTiny = minText < MIN_TEXT;
-  const low = view.minPct != null && view.minPct < CROWD_PCT ? view.minPct : null, after = low === null ? null : afterPct(view.plan, view.pct);
-  if (low === null && !isTiny) { return null; }
-  const strong = low === null ? '치수 글자가 ' + Math.floor(minText) + 'px 로 작아요' : '가장 작은 그림이 ' + percent(low) + '예요';
-  if (after !== null && after >= CROWD_PCT && !isTiny) {
-    return { tone: 'blue', strong: strong, rest: '다시 자동 배치하면 ' + percent(after) + '로 커져요 — 시트를 나누지 않아도 돼요',
-      act: ['다시 자동 배치', function () { api.arrange('button', { undo: true, photo: true }); }] };
-  }
-  return { tone: 'orange', strong: strong, rest: '시트 2장으로 나누면 그림이 커져요', act: ['시트 2장으로 나누기', function () { api.split(); }] };
+  const minText = shownLayout(view.plan)?.minText ?? Infinity, low = view.minPct ?? Infinity, isTiny = minText < MIN_TEXT, isSmall = low < CROWD_PCT;
+  if (!isSmall && !isTiny) { return null; }
+  const strong = isSmall ? '가장 작은 그림이 ' + percent(low) + '예요' : '치수 글자가 ' + Math.floor(minText) + 'px 로 작아요';
+  return (isTiny ? null : growNotice(view, strong)) ?? { tone: 'orange', strong: strong, rest: '시트 2장으로 나누면 그림이 커져요', act: ['시트 2장으로 나누기', function () { api.split(); }] };
+}
+
+/** 다시 배치하기만 해도 충분히 커질 때의 알림. 아니면 null. */
+function growNotice(view: ReadyView, strong: string): Notice | null {
+  const after = afterPct(view.plan, view.pct);
+  if (after === null || after < CROWD_PCT) { return null; }
+  return { tone: 'blue', strong: strong, rest: '다시 자동 배치하면 ' + percent(after) + '로 커져요 — 시트를 나누지 않아도 돼요',
+    act: ['다시 자동 배치', function () { api.arrange('button', { undo: true, photo: true }); }] };
 }
 
 function noticeOf(view: ReadyView, hasImage: boolean): Notice {

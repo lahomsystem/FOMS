@@ -5,14 +5,15 @@
  * - 배율은 머리 오른쪽 끝 위에 띄운다. 머리 가운데에 걸치면 좁은 칸에서 글을 가린다. 자재표 칸은 크기를 바꾸지 않아 배율이 없다.
  * - 서로 겹친 그림과 치수 글자를 읽기 어려운 그림에는 주황 테두리와 딱지를 붙인다. 사람이 눈으로 하나하나 찾지 않게 한다.
  */
-import type { Box, Sheet, SheetForm, TextObject } from '../core/types';
+import type { Box, Sheet, SheetForm, SheetObject, TextObject } from '../core/types';
 import { el } from '../el';
+import type { LayoutPicture } from '../part/layout-groups';
 import { COLGAP, HEAD_MIN_W, MIN_TEXT, NOTE_MIN_W, NOTE_PAD_X, NOTE_PAD_Y, STAMP_PAD } from './layout-base';
 import { HEAD } from './pack';
-import { isReady, letterOf, percent } from './parts';
+import { isReady, letterOf, lowestOf, type Pill, type ReadyView, type View } from './parts';
 import { stayBox } from './plan';
 import { boundsOf, noteKind, role, slotBox, textBox, title } from './slots';
-import type { Grouped, PicSlot, Plan, ReadyView, View } from './types';
+import type { Grouped, PicSlot, Plan } from './types';
 
 const PILL_UP = 18; // 배율 표시의 위끝. 높이가 22px 라 머리 글 윗선까지만 내려온다
 const OVER_TOL = 2; // 이만큼(px)까지 겹친 것은 겹쳤다고 하지 않는다
@@ -95,8 +96,6 @@ function drawFrames(layer: HTMLElement, g: Grouped): void {
   if (g.stamp) { layer.appendChild(around(el('div', 'dws-v2-stamp'), textBox(g.stamp), STAMP_PAD)); }
 }
 
-interface Pill { text: string; tone: string }
-
 function drawPill(badges: HTMLElement, head: Box, { text, tone }: Pill): void {
   badges.appendChild(place(el('span', 'dws-v2-pill dws-v2-pill-' + tone, text), head.x + head.w, head.y - PILL_UP));
 }
@@ -106,23 +105,35 @@ function pillOf(key: HeadKey, view: ReadyView): Pill | null {
   if (key === 'bom' || key === 'notes') { return null; }
   const list = view.plan.g[key];
   if (key === 'photo') { return list.some(function (o) { return view.autoPhoto[o.id]; }) ? { text: '사진 자동', tone: 'green' } : null; }
-  const ps = list.map(function (o) { return view.pct[o.id] ?? 0; }).filter(function (v) { return v > 0; });
-  if (!ps.length) { return null; }
-  const hasMin = list.some(function (o) { return o.id === view.minId; });
-  return { text: percent(Math.min.apply(null, ps)), tone: hasMin ? 'orange' : (key === 'main' || key === 'iso' ? 'blue' : 'gray') };
+  return lowestOf(key, view);
 }
 
-/** '고정' 표시. 자재표는 줄 전체가 고정되므로 맨 왼쪽 고정 열에만 단다. */
+/** 고정한 자재표 열 가운데 맨 왼쪽 것. */
+function firstPin(g: Grouped): TextObject | undefined {
+  return g.bom.filter(function (o) { return g.pins[o.id]; }).sort(function (a, b) { return a.x - b.x; })[0];
+}
+
+/** 고정한 그림이나 글자에 다는 '고정' 표시. 달지 않으면 null. */
+function pinFor(o: SheetObject, g: Grouped): HTMLElement | null {
+  if (o.type === 'image' && g.fixed[o.id]) { return place(el('span', 'dws-v2-pin', '고정'), (o.x || 0) + 4, (o.y || 0) + 4); }
+  if (o.type !== 'text' || !g.pins[o.id]) { return null; }
+  const b = textBox(role(o) === 'bom' ? firstPin(g) ?? o : o);
+  return place(el('span', 'dws-v2-pin dws-v2-pin-text', '고정'), b.x - 2, b.y - 8);   // 글자 윗선에 걸친 작은 딱지
+}
+
+/** 자재표는 줄 전체가 고정되므로 맨 왼쪽 고정 열에 하나만 단다. */
 function drawPins(badges: HTMLElement, sheet: Sheet, g: Grouped): void {
-  let bomDone = false;
+  const bom = sheet.objects.filter(function (o) { return role(o) === 'bom' && g.pins[o.id]; }), rest = new Set<SheetObject>(bom.slice(1));
   sheet.objects.forEach(function (o) {
-    if (o.type === 'image' && g.fixed[o.id]) { badges.appendChild(place(el('span', 'dws-v2-pin', '고정'), (o.x || 0) + 4, (o.y || 0) + 4)); }
-    const isBom = role(o) === 'bom';
-    if (o.type !== 'text' || !g.pins[o.id] || (bomDone && isBom)) { return; }
-    const first = isBom ? g.bom.filter(function (x) { return g.pins[x.id]; }).sort(function (p, q) { return p.x - q.x; })[0] : o, b = textBox(first ?? o);
-    bomDone = bomDone || isBom;
-    badges.appendChild(place(el('span', 'dws-v2-pin dws-v2-pin-text', '고정'), b.x - 2, b.y - 8));   // 글자 윗선에 걸친 작은 딱지
+    const pin = rest.has(o) ? null : pinFor(o, g);
+    if (pin) { badges.appendChild(pin); }
   });
+}
+
+/** 높이 h 로 놓았을 때의 치수 글자 높이(px). 모르면 Infinity. */
+function textPx(it: LayoutPicture | undefined, h: number): number {
+  const tx = it?.tx ?? 0, nh = it?.nh ?? 0;
+  return tx > 0 && nh > 0 ? tx * h / nh : Infinity;
 }
 
 function isOver(p: Box, q: Box): boolean {
@@ -139,7 +150,7 @@ export function problems(sheet: Sheet, plan: Plan): Record<string, string[]> {
   function add(id: string, text: string): void { (out[id] ??= []).push(text); }
   imgs.forEach(function (o, i) { if (boxes.some(function (q, j) { return j !== i && isOver(boxes[i]!, q); })) { add(o.id, '그림 겹침'); } });
   imgs.forEach(function (o) {
-    const it = plan.items[o.id], px = it && it.tx > 0 && it.nh > 0 ? it.tx * o.h / it.nh : Infinity;
+    const px = textPx(plan.items[o.id], o.h);
     if (!skip.has(o.id) && px < MIN_TEXT) { add(o.id, '글자 작음 ' + Math.max(1, Math.floor(px)) + 'px'); }
   });
   return out;

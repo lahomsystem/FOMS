@@ -76,6 +76,7 @@
 시작
 읽기 끝. 창구는 init…(core) 로 받기로 함(core.ts 에 core 객체가 아직 없음)
 save/ 씀. 다음 frame/ · crop
+- 10개 파일 타입 달기 끝, tsc · 재기 돌림
 
 ## w10b: 저장 상태 · 틀 · 자르기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/save/{send,status}.ts`, `frame/{alert-bridge,appbar,as,chrome,factory,toast,ui-switch}.ts`, `image/crop.ts`. 저장 줄 세우기 · 다시 보내기 · 떠날 때 묻기 · 띠의 차례와 시간은 가짜 시계로 옛것과 견준다. 저장 요청 본문은 키 차례까지 같아야 한다.
@@ -123,6 +124,7 @@ w8a/w5g wrong_copies 가 주 폴더 node_modules 를 씀: 06:41:36~38 결과는 
 여섯 파일 타입·나누기 됨(tsc 0, measure 0, clean 0). both-wizards 에 파일 다섯 더함. 시험 core-select.test.ts · core-edit.test.ts 쓰는 중
 시험 둘 씀. 다음: 틀린 사본 /tmp/r19-w5c-wrong.json → 결과 /tmp/r19-w5c-wrong.txt, build, by_hand, 보고
 틀린 사본 둘째 판 /tmp/r19-w5c-wrong2.txt 도는 중(첫 판에서 놓친 것 시험 더함)
+by_hand·build·clean 됨. 남은 것 보고
 
 ## w5c: 고르기와 고치기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.

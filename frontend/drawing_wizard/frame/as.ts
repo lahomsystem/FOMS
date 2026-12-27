@@ -1,55 +1,85 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
-/** 도면 마법사 머리 줄과 알림 — wizard-as. */
+/**
+ * 완료 주문의 AS 도면. 원래 시트와 지난 차수 시트는 잠겨 있고, 이번 차수 시트만 고친다. 잠그는 일은 서버가 하고 여기서는 화면만 돕는다.
+ * 종이 오른쪽 위의 'AS N차' 도장은 도면 안에 그려서 저장한 그림에도 찍힌다.
+ */
+import { html, setHtml } from '../../shell/html';
+import { ask } from '../../shell/hub';
+import { CONFIG } from '../core/config';
+import type { AsDrawing, Sheet } from '../core/types';
+import type { ToastOptions } from './toast';
 
-let cfg = {};
+/** 마법사 창구(`core/core.ts`) 가운데 AS 도면이 쓰는 것. */
+export interface AsCore {
+  readonly orderId: number;
+  on(name: string, listener: () => void): void;
+  state(): { sheets?: Sheet[] | null };
+  sheet(): Sheet | null | undefined;
+  tabbar(): HTMLElement | null | undefined;
+  canSave(): boolean;
+  hydrated(): boolean;
+  addSheet(): void;
+  duplicateSheet(index: number): void;
+  markDirty(): void;
+  renderTabs(): void;
+  toast(text: string, options?: ToastOptions): void;
+  /** AS 도면을 보내는 함수로 갈아 끼운다. */
+  pushRoom(options?: { skipConfirm?: boolean } | null): Promise<unknown>;
+}
 
-const asd = cfg && cfg.as_drawing;
+type RoomPush = NonNullable<Window['FomsAsRoomPush']>;
 
-const round = asd.round || null;
-const locked = {};
+const asd: AsDrawing | null = CONFIG.as_drawing || null;
+const round = (asd && asd.round) || null;
+const locked = new Set(((asd && asd.locked_sheet_ids) || []).map(String));
 
-let core = null;
+/** `initAs` 가 넣는다. */
+let core!: AsCore;
 let asked = false;
 
-function isLocked(sheet) { return !!(sheet && locked[String(sheet.id)]); }
+/** 고칠 수 없는 원래 시트나 지난 차수 시트인가. */
+export function isLocked(sheet: Sheet | null | undefined): boolean { return !!sheet && locked.has(String(sheet.id)); }
 
-function isAsSheet(sheet) { return !!(round && sheet && !isLocked(sheet)); }
+function isAsSheet(sheet: Sheet | null | undefined): boolean { return !!(round && sheet && !isLocked(sheet)); }
 
-function shortDate(v) {
+function shortDate(v: unknown): string {
   const s = String(v || '');
   return s.length >= 10 ? s.slice(5, 10) : s;
 }
 
-function decorateTabs() {
-  const bar = core.tabbar && core.tabbar();
-  if (!bar) return;
+/** 탭 앞에 붙이는 작은 표. */
+function markTab(tab: HTMLElement, className: string, text: string): void {
+  const mark = document.createElement('span');
+  mark.className = className;
+  mark.textContent = text;
+  tab.insertBefore(mark, tab.firstChild);
+}
+
+function decorateTab(tab: HTMLElement, sheet: Sheet): void {
+  if (isLocked(sheet)) {
+    tab.classList.add('dws-tab-locked');
+    tab.title = '원래 도면 — 고칠 수 없어요. ⧉ 로 복제하면 AS 시트가 돼요.';
+    markTab(tab, 'dws-tab-lock', '잠금');
+  } else if (round) {
+    tab.classList.add('dws-tab-as');
+    // 이름이 이미 'AS N' 으로 시작하면 빨간 표를 또 붙이지 않는다.
+    if (String(sheet.name || '').replace(/\s+/g, '').indexOf('AS' + round.no) !== 0) { markTab(tab, 'dws-tab-asmark', 'AS ' + round.no); }
+  }
+}
+
+function decorateTabs(): void {
+  const bar = core.tabbar();
+  if (!bar) { return; }
   const sheets = core.state().sheets || [];
-  const tabs = bar.querySelectorAll('.dws-tab');
-  Array.prototype.forEach.call(tabs, function (tab, i) {
+  bar.querySelectorAll<HTMLElement>('.dws-tab').forEach(function (tab, i) {
     const sheet = sheets[i];
-    if (!sheet || tab.querySelector('.dws-tab-lock, .dws-tab-asmark')) return;   // 탭을 다시 안 그리고 부를 때(V2) 두 번 붙지 않게
-    if (isLocked(sheet)) {
-      tab.classList.add('dws-tab-locked');
-      tab.title = '원래 도면 — 고칠 수 없어요. ⧉ 로 복제하면 AS 시트가 돼요.';
-      const lock = document.createElement('span');
-      lock.className = 'dws-tab-lock';
-      lock.textContent = '잠금';
-      tab.insertBefore(lock, tab.firstChild);
-    } else if (isAsSheet(sheet)) {
-      tab.classList.add('dws-tab-as');
-      // 이름이 이미 'AS N' 으로 시작하면 빨간 표를 또 붙이지 않는다(같은 말 두 번 — 스테이징 실화면 11-12).
-      if (String(sheet.name || '').replace(/\s+/g, '').indexOf('AS' + round.no) === 0) return;
-      const mark = document.createElement('span');
-      mark.className = 'dws-tab-asmark';
-      mark.textContent = 'AS ' + round.no;
-      tab.insertBefore(mark, tab.firstChild);
-    }
+    if (!sheet || tab.querySelector('.dws-tab-lock, .dws-tab-asmark')) { return; }   // 탭을 다시 그리지 않고 부를 때 두 번 붙지 않게
+    decorateTab(tab, sheet);
   });
 }
 
-function stampEl() {
+function stampEl(): HTMLElement | null {
   const stage = document.getElementById('dws-stage');
-  if (!stage) return null;
+  if (!stage) { return null; }
   let el = document.getElementById('dws-as-stamp');
   if (!el) {
     el = document.createElement('div');
@@ -61,124 +91,116 @@ function stampEl() {
   return el;
 }
 
-function updateStamp() {
+/** 도장 둘째 줄. 날짜가 없으면 ''. */
+function stampDates(): string {
+  const sub: string[] = [];
+  if (asd && asd.as_received_date) { sub.push('AS 접수 ' + shortDate(asd.as_received_date)); }
+  if (asd && asd.original_construction_date) { sub.push('원래 시공 ' + shortDate(asd.original_construction_date)); }
+  return sub.join(' · ');
+}
+
+function updateStamp(): void {
   const el = stampEl();
-  if (!el) return;
-  const sheet = core.sheet && core.sheet();
-  if (!isAsSheet(sheet)) {
+  if (!el) { return; }
+  if (!round || !isAsSheet(core.sheet())) {
     el.hidden = true;
     return;
   }
-  const lines = ['AS ' + round.no + '차'];
-  const sub = [];
-  if (asd.as_received_date) sub.push('AS 접수 ' + shortDate(asd.as_received_date));
-  if (asd.original_construction_date) sub.push('원래 시공 ' + shortDate(asd.original_construction_date));
-  el.textContent = '';
-  const head = document.createElement('strong');
-  head.textContent = lines[0];
-  el.appendChild(head);
-  if (sub.length) {
-    const small = document.createElement('span');
-    small.textContent = sub.join(' · ');
-    el.appendChild(small);
-  }
+  const dates = stampDates();
+  setHtml(el, html`<strong>AS ${round.no}차</strong>${dates ? html`<span>${dates}</span>` : ''}`);
   el.hidden = false;
 }
 
-function closeDialog(box) { if (box && box.parentNode) box.parentNode.removeChild(box); }
-
-function makeAsSheet(fromIndex) {
+/** AS 시트를 만들고 이름 앞에 'AS N' 을 붙인다. `fromIndex` 가 0 보다 작으면 빈 시트다. */
+function makeAsSheet(no: number, fromIndex: number): void {
   const before = (core.state().sheets || []).length;
-  if (typeof fromIndex === 'number' && fromIndex >= 0) {
+  if (fromIndex >= 0) {
     core.duplicateSheet(fromIndex);
   } else {
     core.addSheet();
   }
-  const sheets = core.state().sheets || [];
-  if (sheets.length === before) return;   // 시트 10장 한도 등으로 못 만들었다(엔진이 알렸다)
+  if ((core.state().sheets || []).length === before) { return; }   // 시트가 꽉 차서 못 만들었다. 까닭은 만드는 쪽이 알렸다
   const sheet = core.sheet();
-  if (sheet && String(sheet.name || '').indexOf('AS' + round.no) !== 0) {
-    // 복제 이름 끝의 ' 복사' 는 뺀다 — 앞의 'AS N' 이 원래 시트와 가른다.
+  if (sheet && String(sheet.name || '').indexOf('AS' + no) !== 0) {
+    // 복제한 시트 이름 끝의 ' 복사' 는 뺀다. 앞에 붙는 'AS N' 으로 원래 시트와 가린다.
     const base = String(sheet.name || '').replace(/ 복사( \d+)?$/, '');
-    sheet.name = ('AS' + round.no + ' ' + base).slice(0, 50);
+    sheet.name = ('AS' + no + ' ' + base).slice(0, 50);
     core.markDirty();
     core.renderTabs();
   }
   core.toast('AS 시트를 만들었어요. 바뀌는 곳만 고치고 [저장]을 눌러 주세요.');
 }
 
-function openDialog() {
-  const sheets = core.state().sheets || [];
-  const sources = [];
-  sheets.forEach(function (s, i) { if (isLocked(s)) sources.push({ i: i, name: s.name || ('시트 ' + (i + 1)) }); });
+/** 복사해서 시작할 수 있는 원래 시트. */
+interface Source { i: number; name: string }
+
+function dialogHtml(no: number, sources: Source[]) {
+  const copy = html`
+    <label class="dws-as-opt"><input type="radio" name="dws-as-src" value="copy" checked>
+      <span><b>원래 도면 복사해서 시작</b><small>바뀌는 곳만 고치면 돼요.</small>
+        <select class="dws-as-src-sel">${sources.map(function (src) { return html`<option value="${src.i}">${src.name}</option>`; })}</select></span></label>`;
+  return html`
+    <div class="dws-as-dialog-card"><h3>AS 시트 만들기</h3>
+      <p class="dws-as-dialog-note">AS ${no}차 도면이에요. 원래 도면은 바뀌지 않아요.</p>
+      ${sources.length ? copy : ''}
+      <label class="dws-as-opt"><input type="radio" name="dws-as-src" value="blank"${sources.length ? '' : html` checked`}>
+        <span><b>빈 시트로 시작</b><small>원래 도면과 모양이 많이 다를 때</small></span></label>
+      <div class="dws-as-dialog-actions"><button type="button" class="dws-as-btn" data-as-close>닫기</button>
+        <button type="button" class="dws-as-btn dws-as-btn-primary" data-as-make>만들기</button></div></div>`;
+}
+
+function openDialog(no: number): void {
+  const sources: Source[] = [];
+  (core.state().sheets || []).forEach(function (s, i) { if (isLocked(s)) { sources.push({ i: i, name: s.name || ('시트 ' + (i + 1)) }); } });
   const box = document.createElement('div');
   box.className = 'dws-as-dialog';
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', 'AS 시트 만들기');
-  let html = '<div class="dws-as-dialog-card"><h3>AS 시트 만들기</h3>'
-    + '<p class="dws-as-dialog-note">AS ' + round.no + '차 도면이에요. 원래 도면은 바뀌지 않아요.</p>';
-  if (sources.length) {
-    html += '<label class="dws-as-opt"><input type="radio" name="dws-as-src" value="copy" checked>'
-      + '<span><b>원래 도면 복사해서 시작</b><small>바뀌는 곳만 고치면 돼요.</small>'
-      + '<select class="dws-as-src-sel"></select></span></label>';
-  }
-  html += '<label class="dws-as-opt"><input type="radio" name="dws-as-src" value="blank"' + (sources.length ? '' : ' checked') + '>'
-    + '<span><b>빈 시트로 시작</b><small>원래 도면과 모양이 많이 다를 때</small></span></label>'
-    + '<div class="dws-as-dialog-actions"><button type="button" class="dws-as-btn" data-as-close>닫기</button>'
-    + '<button type="button" class="dws-as-btn dws-as-btn-primary" data-as-make>만들기</button></div></div>';
-  box.innerHTML = html;
-  const sel = box.querySelector('.dws-as-src-sel');
-  sources.forEach(function (src) {
-    const opt = document.createElement('option');
-    opt.value = String(src.i);
-    opt.textContent = src.name;
-    if (sel) sel.appendChild(opt);
-  });
+  setHtml(box, dialogHtml(no, sources));
+  const sel = box.querySelector<HTMLSelectElement>('.dws-as-src-sel');
   box.addEventListener('click', function (ev) {
-    if (ev.target.closest('[data-as-close]')) { closeDialog(box); return; }
-    if (!ev.target.closest('[data-as-make]')) return;
-    const picked = box.querySelector('input[name="dws-as-src"]:checked');
-    const copy = picked && picked.value === 'copy' && sel;
-    closeDialog(box);
-    makeAsSheet(copy ? Number(sel.value) : -1);
+    const on = ev.target as Element;
+    if (on.closest('[data-as-close]')) { box.remove(); return; }
+    if (!on.closest('[data-as-make]')) { return; }
+    const picked = box.querySelector<HTMLInputElement>('input[name="dws-as-src"]:checked');
+    box.remove();
+    makeAsSheet(no, picked && picked.value === 'copy' && sel ? Number(sel.value) : -1);
   });
   document.body.appendChild(box);
-  const first = box.querySelector('[data-as-make]');
-  if (first) first.focus();
+  box.querySelector<HTMLButtonElement>('[data-as-make]')!.focus();
 }
 
-function onLoaded() {
+/** 도면을 불러올 때마다 탭과 도장을 맞춘다. 안내와 만들기 창은 처음 한 번만 띄운다. */
+function onLoaded(): void {
   decorateTabs();
   updateStamp();
-  if (asked) return;
+  if (asked) { return; }
   asked = true;
   if (!round) {
     core.toast('시공이 끝난 주문이에요. 원래 도면은 볼 수만 있어요. 도면 작업실 실행판에서 [AS 도면 시작]을 먼저 눌러 주세요.');
     return;
   }
   const sheets = core.state().sheets || [];
-  const hasAs = sheets.some(function (s) { return isAsSheet(s); });
-  if (!hasAs && core.canSave()) openDialog();
+  if (!sheets.some(isAsSheet) && core.canSave()) { openDialog(round.no); }
 }
 
-function guardRoomPush() {
-  // [저장] 창의 "도면방에도 보내기" — 완료 주문은 원래 최종 도면이 아니라 [AS] AS 도면을 보낸다(D4).
+/** 완료 주문은 원래 최종 도면이 아니라 AS 도면을 도면방으로 보낸다. */
+function guardRoomPush(): void {
   core.pushRoom = function (opts) {
-    if (!round || !window.FomsAsRoomPush) {
+    const push = round ? ask<RoomPush>('FomsAsRoomPush') : null;
+    if (!push) {
       core.toast('AS 도면을 먼저 시작해야 도면방으로 보낼 수 있어요.');
       return Promise.resolve(false);
     }
-    return window.FomsAsRoomPush.send(core.orderId, { skipConfirm: !!(opts && opts.skipConfirm), toast: core.toast });
+    return push.send(core.orderId, { skipConfirm: !!(opts && opts.skipConfirm), toast: core.toast });
   };
 }
 
-function init() {
-  core = window.FomsWizardCore;
-  if (!core || typeof core.on !== 'function') return;
+export function initAs(given: AsCore): void {
+  if (!asd) { return; }
+  core = given;
   guardRoomPush();
   core.on('sheet', function () { decorateTabs(); updateStamp(); });
   core.on('loaded', onLoaded);
-  if (core.hydrated && core.hydrated()) onLoaded();
+  if (core.hydrated()) { onLoaded(); }
 }
-
-export {};

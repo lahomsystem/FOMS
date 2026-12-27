@@ -342,5 +342,169 @@
  "static/js/drawing/wizard.js:pushDrawingRoom": {
   "why": "긴 함수를 보낼지 묻기(agreedToPush) · 되물으면 다시 보내기(sendAsking) · 결과 알리기(tellPushed)로 나눴다.",
   "test": "tests/frontend/drawing_wizard/save-room.test.ts"
+ },
+ "static/js/drawing/wizard.js:rebuildAnno": {
+  "why": "계산 칸과 딱지를 window 대신 import 로 부르고, 되풀이를 for 로 적었다. 그리는 차례와 다시 고르는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:isMultiSelect": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:selectedNodes": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:selectSingle": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:toggleInSelection": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:deselect": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:reselect": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:selectAllOnSheet": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:applySelection": {
+  "why": "아무것도 없을 때 · 하나 · 여럿을 frameNothing · frameOne · frameMany 로 나눴다. 틀에 넣는 값과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:startMarqueeSelect": {
+  "why": "네모 만들기 · 늘리기 · 고르기를 따로 나누고, 움직였는지는 네모가 생겼는지로 안다. 브라우저가 준 일에는 늘 있는 preventDefault 를 있는지 묻던 줄은 뺐다. 고르는 것과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:marqueeHits": {
+  "why": "값이 없을 때를 타입에 맞춰 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:positionAlignToolbar": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:placeFloatingBar": {
+  "why": "window 의 것 대신 frame/chrome 을 import 해서 부른다. 이 스크립트가 없을 때의 옛 갈래는 쓰일 일이 없어 뺐다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:shiftObjectState": {
+  "why": "점으로 놓는 것인지 묻는 말을 hasPoints 로 뺐다. 옮기는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:alignSelected": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:distributeSelected": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:moveObjectBy": {
+  "why": "점으로 놓는 것인지 묻는 말을 hasPoints 로 뺐다. 옮기는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-select.test.ts"
+ },
+ "static/js/drawing/wizard.js:showMiniToolbar": {
+  "why": "노드에 적힌 종류 대신 시트에 적힌 종류를 본다. 노드의 종류는 시트의 것을 그대로 옮겨 적은 것이라 늘 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:positionMiniToolbar": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:syncTextToolbar": {
+  "why": "견본에 표시하는 되풀이를 markSwatch 로 뺐다. 표시하는 견본은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:syncShapeToolbar": {
+  "why": "견본에 표시하는 되풀이를 markSwatch 로 뺐다. 표시하는 견본은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:syncImageToolbar": {
+  "why": "종류 칸을 맞추는 줄을 syncPartBox 로 뺐다. 종류 글은 part/badge-text 에서 바로 가져온다. 보이는 글과 단추는 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:syncLockEyedropButtons": {
+  "why": "언제나 고른 것이 있을 때만 불러서 없는지 묻던 말을 뺐다. 보이는 글은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:@6561": {
+  "why": "단추에 바로 걸었던 이름 없는 함수에 toggleRatioLock 이라는 이름을 붙였다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:toggleLockSelected": {
+  "why": "고른 것을 모으는 말을 selectedObjects 로 뺐다. 잠그는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:unlockAllOnSheet": {
+  "why": "지금 시트를 한 번만 찾는다. 푸는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:flipSelectedImage": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:armEyedrop": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:cancelEyedrop": {
+  "why": "알림의 둘째 값을 없다고 적었다. 보이는 글은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:objColorOf": {
+  "why": "그림이 아니면 선 색이라고 적었다. 가져오는 색은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:pickEyedropColor": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:spliceObject": {
+  "why": "몇째인지 찾는 말을 findIndex 로 바꿨다. 빼는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:deleteSelected": {
+  "why": "여러 파일이 함께 고치는 값을 wiz 에 모으고 타입을 달았다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:duplicateSelectedInPlace": {
+  "why": "고른 것을 모으는 말을 selectedObjects 로 뺐다. 베낀 것과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:reorderSelected": {
+  "why": "새 차례를 만드는 일을 movedLayers · swapUnlessPicked 로 나눴다. 나오는 차례와 되돌리기 횟수는 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:objPlainText": {
+  "why": "언제나 있는 것만 받아서 없는지 묻던 말을 뺐다. 나오는 글은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:copySelectedToClip": {
+  "why": "고른 것을 모으는 말을 selectedObjects 로 뺐다. 클립보드에 남는 글은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:pasteClipObjects": {
+  "why": "지금 시트를 한 번만 찾는다. 넣는 것과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:pastePlainTextAsObject": {
+  "why": "지금 시트를 한 번만 찾는다. 넣는 글과 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:insertPlainText": {
+  "why": "고른 자리를 물을 수 없는 브라우저에서 멈추지 않게 없는지 먼저 묻는다. 넣는 글은 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
+ },
+ "static/js/drawing/wizard.js:insertStyledRuns": {
+  "why": "글을 태그로 읽히지 않게 바꾸는 일을 shell/html 에 맡기고 조각 하나를 runHtml 로 뺐다. 넣는 말은 글자까지 같다",
+  "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
  }
 }

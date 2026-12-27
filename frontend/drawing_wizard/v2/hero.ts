@@ -88,10 +88,14 @@ function largest(ways: ReturnType<typeof waysOf>, cap: number, goal: number): { 
 export function pack(groups: Group[], W: number, H: number, same: boolean, opts?: PackOptions): HeroPack | null {
   const o = opts || {}, goal = o.goal || 0, choice = chooseHero(groups.filter(function (g) { return g.units.length; }), !!o.free);
   if (!choice) { return null; }
-  const { key, unit, single } = choice, all = tCap([unit], same), wanted = same ? goal / unitH(unit) : goal;
+  const { unit } = choice, all = tCap([unit], same), wanted = same ? goal / unitH(unit) : goal;
   const pick = largest(waysOf(choice, W, H, same, o), goal > 0 ? Math.min(all, wanted) : all, goal);
-  if (!pick) { return null; }
-  const { b, r, rx, ry } = pick.at, top = single ? HEAD : 0, head = single ? 0 : HEAD;
+  return pick && { ...spread(choice, pick.at), t: pick.t, hero: unit.members.map(function (m) { return m.id; }) };
+}
+
+/** 고른 방법대로 그림과 칸의 자리를 잡는다. */
+function spread({ key, unit, single }: NonNullable<ReturnType<typeof chooseHero>>, { b, r, rx, ry }: Split): Omit<HeroPack, 't' | 'hero'> {
+  const top = single ? HEAD : 0, head = single ? 0 : HEAD;
   let x = 0, w = 0, h = 0;
   const placed = unit.members.map(function (m, k): Move {
     const one = { id: m.id, x: x, y: HEAD + b.h - b.hs[k]!, w: b.ws[k]!, h: b.hs[k]! };
@@ -103,7 +107,7 @@ export function pack(groups: Group[], W: number, H: number, same: boolean, opts?
     : [{ key: key, x: 0, y: 0, w: b.w, h: head + b.h }].concat(r.slots.map(function (s) {
       return { key: s.key, x: s.x + rx, y: s.y + ry, w: s.w, h: s.h };
     }));
-  return { placed: placed, slots: slots, w: w, h: h, t: pick.t, hero: unit.members.map(function (m) { return m.id; }) };
+  return { placed: placed, slots: slots, w: w, h: h };
 }
 
 /** ids 의 그림 가운데 가장 큰 높이. */
@@ -172,6 +176,9 @@ function grownOf(res: Scored, { inp, kit, rest }: Work, bt: HeroPack, same: bool
   return keys && keys.length && !place(grown, inp, keys, res.fillRoom || res.big!, same, kit.groups) ? null : grown;
 }
 
+/** 키울 만큼 커졌는지. 막대로 정했으면 조금만 커져도 따른다. */
+function isWorth(gain: number, want: number): boolean { return gain !== Infinity && (want > 0 || gain >= GAIN); }
+
 function sizeOf({ even, max, want }: Range, tallest: number | null): HeroSize | null {
   return max > 100 ? { min: 100, max: max, pct: tallest === null ? 100 : Math.round(100 * tallest / even), manual: want > 0 } : null;
 }
@@ -187,10 +194,8 @@ export function refine(res: Scored, inp: Inputs, o: LayoutOptions, kit: HeroKit,
   res.size = sizeOf(range, null);
   const bt = pack(kit.groups, big.w, big.h, same, want ? { ratio: RMIN, free: true, goal: range.even * want / 100 }
     : { minH: floors(work.cur, inp, o.minText && o.minText > 0 ? o.minText : MIN_TEXT) });
-  const gain = bt ? gainOf(bt, work.cur) : Infinity;
-  if (!bt || gain === Infinity || !(want || gain >= GAIN)) { return res; }   // 막대로 정했으면 조금만 커져도 따른다
-  const grown = grownOf(res, work, bt, same);
-  if (!grown) { return res; }
+  const grown = bt && isWorth(gainOf(bt, work.cur), want) ? grownOf(res, work, bt, same) : null;
+  if (!bt || !grown) { return res; }
   if (o.hero === false) {
     const look = kit.score({ ...res, ...grown });
     res.alt = { style: 'hero', slots: look.slots, ...measured(look, inp) };
@@ -236,10 +241,13 @@ function readable(x: Pick<Look, 'minText'>): boolean { return !(x.minText != nul
 function better(l: Look, tl: Look): boolean {
   const okL = readable(l), dMin = (l.minPct || 0) - (tl.minPct || 0);
   if (okL !== readable(tl)) { return okL; }
-  if (!okL) { return (l.minText ?? 0) > (tl.minText ?? 0) + 0.5 && dMin >= -0.02; }
+  return okL ? isBalanced(l, tl, dMin) && l.score > tl.score + 0.02 : (l.minText ?? 0) > (tl.minText ?? 0) + 0.5 && dMin >= -0.02;
+}
+
+/** 사진과 가장 작은 그림이 너무 줄지 않고, 상세 · 평면이 주 그림보다 커지지 않는지. */
+function isBalanced(l: Look, tl: Look, dMin: number): boolean {
   if (l.photoH < Math.min(tl.photoH, PHOTO_H) - 2 || dMin < -DROP) { return false; }
-  if (l.smallMax > Math.max(l.mainPct ?? 0, tl.smallMax) + 0.01) { return false; }
-  return l.score > tl.score + 0.02;
+  return !(l.smallMax > Math.max(l.mainPct ?? 0, tl.smallMax) + 0.01);
 }
 
 function isScored(r: Draft | null): r is Scored { return !!r && 'score' in r; }
@@ -263,12 +271,11 @@ function bestToGrow(plain: Scored, first: Look, grow: (r: Scored) => Look | null
  */
 function heroPick(plain: Scored, inp: Inputs, o: LayoutOptions, kit: HeroKit, ref: Scored | null): Scored {
   const first = refine(dupe(plain), inp, o, kit, ref), look = lookOf(first, inp), quick = { ...o, quick: true };
-  if (!look || (o.heroSize && o.heroSize > 0)) { return first; }
+  if (!look || (o.heroSize ?? 0) > 0) { return first; }
   const best = bestToGrow(plain, look, function (r) { return lookOf(refine(r, inp, quick, kit, ref), inp); }, kit.cands[plain.template]);
   const moved = best.win !== plain, top = moved ? refine(dupe(best.win), inp, o, kit, ref) : first;   // 이긴 틀만 막대의 범위까지 다시 잰다
-  const keep = !readable(best.look) && readable(ref || plain);
-  if (!keep && (o.hero !== false || !moved)) { return top; }
-  return { ...dupe(plain), alt: keep ? null : top.alt, size: top.size };
+  if (!readable(best.look) && readable(ref || plain)) { return { ...dupe(plain), alt: null, size: top.size }; }
+  return o.hero === false && moved ? { ...dupe(plain), alt: top.alt, size: top.size } : top;
 }
 
 /**

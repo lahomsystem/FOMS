@@ -8,14 +8,16 @@
  */
 import type { ImageObject, PartLabel, Sheet } from '../core/types';
 import * as chrome from './chrome';
+import type { V2Core } from './core-types';
+import { freeLabeled, rememberGuess, sheetWith } from './guess';
 import * as left from './left';
 import * as paper from './paper';
 import { byId, every } from './parts';
 import { apply, build, diff, nowPct, splitGroups } from './plan';
 import * as right from './right';
-import { clashes, formatGuess, isFixed, moved, parseGuess, release } from './slots';
+import { clashes, isFixed, moved, release } from './slots';
 import * as text from './text';
-import type { ArrangeOptions, BaseSizes, CoreEvent, Family, Guess, IdSet, Mode, Percents, Plan, Scored, Template, V2Api, V2Core, V2Settings } from './types';
+import type { ArrangeOptions, BaseSizes, CoreEvent, IdSet, Mode, Percents, Plan, Scored, Template, V2Api, V2Settings } from './types';
 
 const SET_KEY = 'foms.dws.v2.settings';
 const MODE_KEY = 'foms.dws.v2.mode';
@@ -73,7 +75,7 @@ function smallest(plan: Plan, pct: Percents): { minId: string | null; minPct: nu
   let minId: string | null = null, minPct: number | null = null;
   for (const [id, p] of Object.entries(pct)) {
     const skip = plan.g.labels[id] === '사진' || plan.g.unsorted.some(function (o) { return o.id === id; });
-    if (!skip && (minPct === null || p < minPct)) { minPct = p; minId = id; }
+    if (!skip && p < (minPct ?? Infinity)) { minPct = p; minId = id; }
   }
   return { minId: minId, minPct: minPct };
 }
@@ -182,38 +184,6 @@ function setMode(next: string, fromUser = false): void {
   refresh();
 }
 
-function sheetWith(id: string | undefined): Sheet | null {
-  return core.state().sheets.find(function (sh) { return sh.objects.some(function (o) { return o.id === id; }); }) ?? null;
-}
-
-function writeGuess(sh: Sheet, map: Record<string, Guess>): void {
-  const text = formatGuess(map, sh.objects);
-  if (text) { sh.form.v2_ai = text; } else { delete sh.form.v2_ai; }
-}
-
-/** AI 가 짐작한 칸을 양식에 적어 둔다. 이름표는 미분류인데 칸의 확신은 충분할 때만 적고, 그 밖에는 적어 둔 것을 지운다. */
-function rememberGuess({ id, fam, famConf = -1 }: CoreEvent): void {
-  const sh = id ? sheetWith(id) : null, o = sh && sh.objects.find(function (x) { return x.id === id; });
-  if (!id || !sh || !o) { return; }
-  const map = parseGuess(sh.form.v2_ai), code = new Map<string | undefined, Family>([['front', 'f'], ['iso', 'i'], ['detail', 'd']]).get(fam);
-  const isUnsure = o.type === 'image' && o.part?.label === '미분류' && o.part.src === 'ai';
-  if (isUnsure && code && famConf >= core.threshold()) { map[id] = { fam: code, conf: famConf }; }
-  else if (!map[id]) { return; }
-  else { delete map[id]; }
-  writeGuess(sh, map);
-}
-
-/** 사람이 종류를 고른 그림의 칸 짐작을 지운다. `unpin` 이면 손으로 옮긴 고정도 풀어 다음 배치가 옮기게 한다. */
-function freeLabeled(ids: string[], unpin: boolean): void {
-  ids.forEach(function (id) {
-    const sh = sheetWith(id), o = sh && sh.objects.find(function (x) { return x.id === id; });
-    if (!sh || !o || o.type !== 'image') { return; }
-    if (unpin && !o.locked && moved(o)) { release([o], [id]); }
-    const map = parseGuess(sh.form.v2_ai);
-    if (map[id]) { delete map[id]; writeGuess(sh, map); }
-  });
-}
-
 /** 틀을 고른다. 빈 글자면 고른 틀만 풀고 추천 틀로 놓는다. */
 function pickTemplate(t: Template | ''): void {
   const sh = core.sheet();
@@ -252,7 +222,7 @@ function unloaded(): boolean { return !!core.sheet()?.objects.some(function (x) 
 
 /** 같이 올린 그림이 모두 놓였다. 다른 시트에 올린 것이면 그 시트를 열 때 배치한다. */
 function onBatch(d?: CoreEvent): void {
-  const ids = (d && d.ids) || [], sh = core.sheet(), on = ids.length ? sheetWith(ids[ids.length - 1]) : null;
+  const ids = (d && d.ids) || [], sh = core.sheet(), on = ids.length ? sheetWith(core, ids[ids.length - 1]) : null;
   ids.forEach(function (id) { batched[id] = true; });
   if (mode !== 'auto') { refresh(); return; }
   if (on && sh && on !== sh) { waiting[on.id] = true; return; }
@@ -285,13 +255,16 @@ function onMoved(d?: CoreEvent): void {
   scheduleArrange('moved');
 }
 
+/** 사람이 고르지 않은 이름표로 다시 배치할지. 보고 있는 시트의 것이고, 묶음이면 묶음 배치가 끝난 뒤에 온 것만이다. */
+function isWanted({ id, batch }: CoreEvent): boolean {
+  return (!id || sheetWith(core, id) === core.sheet()) && (!batch || (!!id && !!batched[id]));
+}
+
 function onLabels(d?: CoreEvent): void {
   if (!d) { return; }
-  const byUser = d.by === 'user';
-  if (d.by === 'ai') { rememberGuess(d); }
-  if (byUser) { freeLabeled(d.ids || (d.id ? [d.id] : []), mode === 'auto'); }
-  const here = !d.id || sheetWith(d.id) === core.sheet(), isLate = !!d.id && !!batched[d.id];   // 묶음 배치 뒤에 온 AI 이름표도 보고 있는 시트의 것이면 다시 놓는다
-  if (byUser || (here && (!d.batch || isLate))) { scheduleArrange('labels'); }
+  if (d.by === 'ai') { rememberGuess(core, d); }
+  if (d.by === 'user') { freeLabeled(core, d.ids || (d.id ? [d.id] : []), mode === 'auto'); }
+  if (d.by === 'user' || isWanted(d)) { scheduleArrange('labels'); }
 }
 
 function wire(): void {

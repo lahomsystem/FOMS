@@ -197,10 +197,10 @@ test('고치다 복사한 글은 옛것처럼 색과 굵기까지 들고 있는�
     });
     hands.call('startEditText', hands.get<Record<string, unknown>>('nodeById').u, false);
     const { area } = hands.get<{ area: HTMLElement }>('editCtx');
-    const red = area.querySelector('span')!;
+    const red = area.querySelector('span')!, before = document.body.childElementCount;
     return [
       () => { pickText(area, 0, area.childNodes.length); }, () => { pickText(red.firstChild!, 0, 1); }, () => { pickText(area.lastElementChild!, 0, 1); }, () => { window.getSelection()!.removeAllRanges(); },
-    ].map((step) => { step(); hands.call('rememberStyledSelection'); return [hands.get('styledClip'), document.body.lastElementChild!.id]; });
+    ].map((step) => { step(); hands.call('rememberStyledSelection'); return [hands.get('styledClip'), document.body.childElementCount - before]; });
   });
   expect(seen[1]).toContain('"c":"#e03131"');
   expect(seen[3]).toContain('null');

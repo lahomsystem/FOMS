@@ -8,9 +8,9 @@ import type { ImageObject, PartLabel, SheetForm } from '../core/types';
 import { el } from '../el';
 import * as check from './check';
 import * as notes from './notes';
-import { button, byId, every, isReady, letterOf, percent, pictureCount } from './parts';
+import { button, byId, every, isReady, letterOf, lowestOf, percent, pictureCount, type ReadyView, type View } from './parts';
 import { KINDS, title } from './slots';
-import type { PicSlot, ReadyView, V2Api, View } from './types';
+import type { PicSlot, V2Api } from './types';
 
 /** `init` 이 넣는다. */
 let api!: V2Api;
@@ -136,9 +136,12 @@ function askTag(o: ImageObject, view: ReadyView): HTMLElement {
 
 /** 그림 한 장의 종류 딱지. ✓ 는 사람이 골랐거나 AI 의 확신이 충분한 것이다. */
 function tag(o: ImageObject, view: ReadyView): HTMLElement {
-  const { labels, guess } = view.plan.g, label = labels[o.id] || '미분류', byUser = o.part?.src === 'user', conf = o.part?.conf;
-  if (guess[o.id] || label === '미분류') { return askTag(o, view); }
-  const sure = byUser || (typeof conf === 'number' && conf >= api.core.threshold());
+  const { labels, guess } = view.plan.g, label = labels[o.id] || '미분류';
+  return guess[o.id] || label === '미분류' ? askTag(o, view) : sureTag(o, label);
+}
+
+function sureTag(o: ImageObject, label: PartLabel): HTMLElement {
+  const byUser = o.part?.src === 'user', conf = o.part?.conf, sure = byUser || (typeof conf === 'number' && conf >= api.core.threshold());
   const t = el('span', 'dws-v2-tag ' + (sure ? 'dws-v2-tag-ok' : 'dws-v2-tag-ai'), (sure ? '✓ ' : '') + label);
   t.title = byUser ? '사람이 고른 종류'
     : 'AI 짐작' + (typeof conf === 'number' ? ' · 확신 ' + percent(conf) : '') + (sure ? '' : ' — 맞으면 그림을 고르고 Enter');
@@ -211,10 +214,8 @@ function bomCard(view: ReadyView): HTMLElement {
 
 /** 그 칸에서 가장 작게 줄어든 그림의 비율. */
 function lowPct(slot: PicSlot, view: ReadyView): Pick<CardText, 'chip' | 'tone'> {
-  const list = view.plan.g[slot], ps = list.map(function (o) { return view.pct[o.id] ?? 0; }).filter(function (v) { return v > 0; });
-  if (!ps.length) { return {}; }
-  const isMin = list.some(function (o) { return o.id === view.minId; });
-  return { chip: percent(Math.min.apply(null, ps)), tone: isMin ? 'orange' : (slot === 'main' || slot === 'iso' ? 'blue' : 'gray') };
+  const low = lowestOf(slot, view);
+  return low ? { chip: low.text, tone: low.tone } : {};
 }
 
 /** 그림 칸의 카드. 종이의 칸 머리와 같은 글자 차례로 늘어놓고, 비어 있는 큰 그림 칸은 끌어 놓을 수 있게 맨 앞에 둔다. */
@@ -271,7 +272,8 @@ export function render(view: View): void {
   setCount('slots', pictureCount(view.plan.g));
   if (!isAdding && deferWhileTyping(cards, act)) { return; }
   renderKind(view);
-  cards.replaceChildren(photoCard(view), bomCard(view), ...pictureCards(view), notes.card(view, api));
+  cards.textContent = '';
+  cards.append(photoCard(view), bomCard(view), ...pictureCards(view), notes.card(view, api));
   check.render(view);
   if (isAdding) { cards.querySelector<HTMLElement>('.dws-v2-note-add .dws-v2-note-input')?.focus(); }
 }

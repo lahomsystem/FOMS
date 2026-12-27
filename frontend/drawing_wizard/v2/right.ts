@@ -7,13 +7,13 @@
  */
 import type { ImageObject } from '../core/types';
 import { el } from '../el';
-import { simOf } from '../part/memory';
 import { AREA, CROWD_PCT, MIN_TEXT } from './layout-base';
-import { button, byId, isReady, percent, shownLayout, templateName } from './parts';
+import { button, byId, isReady, percent, shownLayout, templateName, type ReadyView, type View } from './parts';
 import { afterPct } from './plan';
+import { reasonOf } from './reasons';
 import * as size from './size';
 import { clashes, release } from './slots';
-import type { PicSlot, Plan, Preview, ReadyView, Scored, SlotBox, SlotKey, Style, Template, V2Api, V2Settings, View } from './types';
+import type { Plan, Preview, Scored, SlotBox, SlotKey, Style, Template, V2Api, V2Settings } from './types';
 
 /** `init` 이 넣는다. */
 let api!: V2Api;
@@ -90,16 +90,21 @@ interface Summary { low: number | null; lowId: string | null; main: number | nul
 
 function summaryOf(view: ReadyView, res: Scored | null): Summary {
   const { plan } = view, text = res?.minText ?? Infinity;
-  const { low, lowId, main } = plan.laid ? { low: view.minPct, lowId: view.minId, main: bigPct(view) }
-    : { low: res && res.minPct, lowId: res && res.minId, main: res && res.mainPct };
-  const after = plan.laid ? afterPct(plan, view.pct) : null;
-  return { low: low, lowId: lowId, main: main, after: after, isStale: after != null && low != null && after > low + 0.05,
-    isCrowded: (low != null && low < CROWD_PCT) || text < MIN_TEXT };
+  const now = plan.laid ? { low: view.minPct, lowId: view.minId, main: bigPct(view), after: afterPct(plan, view.pct) }
+    : { low: res && res.minPct, lowId: res && res.minId, main: res && res.mainPct, after: null };
+  const low = now.low ?? Infinity;
+  return { ...now, isStale: (now.after ?? 0) > low + 0.05, isCrowded: low < CROWD_PCT || text < MIN_TEXT };
 }
 
 function stateText({ low, main, after, isStale, isCrowded }: Summary): string {
   if (isStale) { return '다시 배치하면 ' + pct(low) + ' → ' + pct(after); }
   return isCrowded ? '그림이 작아요 · 2장으로 나누기를 권해요' : '한 장에 다 들어가요' + (main != null ? ' · 큰 그림 ' + pct(main) : '');
+}
+
+/** 그림을 키우는 단추. 다시 배치하면 되면 나누기보다 먼저 권한다. 손볼 것이 없으면 null. */
+function fixButton({ isStale, isCrowded }: Summary): HTMLElement | null {
+  if (isStale) { return button('다시 자동 배치', 'dws-v2-split', relayout); }
+  return isCrowded ? button('시트 2장으로 나누기', 'dws-v2-split', function () { api.split(); }) : null;
 }
 
 function renderSummary(box: HTMLElement, view: ReadyView): void {
@@ -111,9 +116,8 @@ function renderSummary(box: HTMLElement, view: ReadyView): void {
   row.appendChild(el('span', 'dws-v2-sum-big', pct(sum.low)));
   row.appendChild(el('span', 'dws-v2-sum-state' + (sum.isCrowded && !sum.isStale ? ' dws-v2-sum-warn' : ''), stateText(sum)));
   box.appendChild(row);
-  if ((sum.isStale || sum.isCrowded) && api.core.canSave()) {
-    box.appendChild(sum.isStale ? button('다시 자동 배치', 'dws-v2-split', relayout) : button('시트 2장으로 나누기', 'dws-v2-split', function () { api.split(); }));
-  }
+  const fix = api.core.canSave() ? fixButton(sum) : null;
+  if (fix) { box.appendChild(fix); }
   if (plan.stay) { box.appendChild(el('span', 'dws-v2-sum-note', '그림 밖 메모 ' + plan.stay + '개는 그 자리에 두고 비켜 놓아요')); }
   box.appendChild(el('span', 'dws-v2-sum-note', res && res.pctBase === 'natural' ? '% = 원본 그림 대비' : '% = 지금 양식(예전 화면 자동 배치) 대비'));
 }
@@ -200,35 +204,6 @@ function pickStyle(key: Style): void {
   api.arrange('style', {});
 }
 
-/** 사람이 고른 비슷한 그림을 따른 이름표. 얼마나 닮았는지는 이 창에서 따른 그림만 안다. */
-function memText(id: string): string {
-  const sim = simOf(id);
-  return '사람이 고른 비슷한 그림을 따름' + (typeof sim === 'number' ? ' · 닮음 ' + percent(sim) : '');
-}
-
-/** AI 가 짐작한 것과 이름표가 다르거나 확신이 낮은 까닭. 덧붙일 것이 없으면 빈 글자다. */
-function guessNote(o: ImageObject, plan: Plan): string {
-  const { part } = o, guess = plan.g.guess[o.id];
-  if (guess) { return '칸 확신 ' + percent(guess.conf) + ' · 종류 확인'; }
-  if (!part || part.src === 'user') { return ''; }
-  if (plan.g.labels[o.id] === '미분류' && typeof part.conf === 'number') { return '확신이 낮아 미분류'; }
-  if (/\.m$/.test(String(part.head || ''))) { return memText(o.id); }
-  return part.ai && part.label && part.label !== '미분류' && part.ai !== part.label ? '짝 규칙으로 고침' : '';
-}
-
-function pairNote(o: ImageObject, partner: ImageObject | undefined): string {
-  if (!partner) { return ''; }
-  const h1 = api.core.hatch(o), h2 = api.core.hatch(partner);
-  if (typeof h1 !== 'number' || typeof h2 !== 'number' || Math.abs(h1 - h2) < 0.05) { return '크기가 같은 짝'; }
-  return h1 > h2 ? '빗금이 짝보다 많음' : '빗금이 짝보다 적음';
-}
-
-/** 그 종류로 본 까닭. */
-function reasonOf(o: ImageObject, plan: Plan, partner: ImageObject | undefined): string {
-  const conf = o.part?.conf, known = typeof conf === 'number' ? 'AI 확신 ' + percent(conf) : '종류를 아직 몰라요';
-  return [o.part?.src === 'user' ? '사람이 고름' : known, guessNote(o, plan), pairNote(o, partner)].filter(Boolean).join(' · ');
-}
-
 /** 짝지은 그림의 id. */
 function partnersOf(plan: Plan): Record<string, string> {
   const out: Record<string, string> = {};
@@ -245,7 +220,7 @@ function seenRow(o: ImageObject, plan: Plan, partner: ImageObject | undefined): 
   img.src = api.core.viewUrl(o.key);
   row.appendChild(img);
   t.appendChild(el('span', 'dws-v2-seen-label', labelOf(plan, o.id)));
-  t.appendChild(el('span', 'dws-v2-seen-why', reasonOf(o, plan, partner)));
+  t.appendChild(el('span', 'dws-v2-seen-why', reasonOf(api.core, o, plan, partner)));
   row.appendChild(t);
   return row;
 }

@@ -7,9 +7,9 @@
  */
 import type { Sheet, TextObject } from '../core/types';
 import { el } from '../el';
-import { button, onEnter } from './parts';
+import { button, onEnter, type ReadyView } from './parts';
 import { noteKind, role } from './slots';
-import type { ReadyView, V2Api } from './types';
+import type { V2Api } from './types';
 
 const RED = '#d2232a';
 const NOTE_SIZE = 17;

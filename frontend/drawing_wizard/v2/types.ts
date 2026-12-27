@@ -1,8 +1,8 @@
 /** 새 화면(v2)의 여러 파일이 함께 쓰는 타입. 칸을 묶은 것 · 배치에 넣는 값 · 재 본 틀 · 화면이 주고받는 것. */
-import type { RawObject } from '../core/raw-types';
-import type { Box, ImageObject, MeasurePhoto, PartLabel, Point, Product, Sheet, SheetObject, Size, TextObject, ToolMode, WizardState } from '../core/types';
+import type { Box, ImageObject, PartLabel, Sheet, SheetObject, Size, TextObject } from '../core/types';
 import type { LayoutPicture } from '../part/layout-groups';
 import type { Area, Member } from '../part/pack';
+import type { V2Core } from './core-types';
 
 /* ---- 칸 ---- */
 
@@ -249,55 +249,6 @@ export interface CoreEvent {
   fromUpload?: boolean;
 }
 
-/** `core/core.ts` 가 내놓는 창구 가운데 새 화면이 쓰는 것. */
-export interface V2Core {
-  ui: 'v1' | 'v2';
-  state(): Pick<WizardState, 'sheets'>;
-  sheet(): Sheet | null;
-  products(): Product[];
-  photos(): MeasurePhoto[];
-  /** 지금 시트에서 보일 실측 사진인지. */
-  photoVisible(photo: MeasurePhoto): boolean;
-  customer(): string;
-  productText(): string;
-  canSave(): boolean;
-  recordUndo(): void;
-  markDirty(): void;
-  redraw(): void;
-  editing(): boolean;
-  dragging(): boolean;
-  viewUrl(key: string): string;
-  on(name: string, listener: (event?: CoreEvent) => void): void;
-  undo(): void;
-  select(ids: string[]): void;
-  setTool(mode: ToolMode): void;
-  setPartLabel(id: string, label: PartLabel): void;
-  /** 칸보다 긴 글의 글씨를 줄인다. */
-  fitCell(cell: HTMLElement): void;
-  addFiles(files: FileList): void;
-  pickFiles(): void;
-  /** 실측 사진을 종이에 올린다. 올렸는지를 준다. */
-  importPhoto(photo: MeasurePhoto, at: Point | null): Promise<boolean>;
-  /** 불러온 그림. 아직 뜨지 않았으면 비어 있다. */
-  image(id: string): unknown;
-  /** 그림에 빗금이 얼마나 있는지. 재지 못했으면 숫자가 아니다. */
-  hatch(o: ImageObject): number | null | undefined;
-  /** AI 짐작을 믿는 가장 낮은 확신. */
-  threshold(): number;
-  items: PlanContext['items'];
-  baseline: PlanContext['baseline'];
-  /** 그림 묶음마다 새 시트를 만들어 옮기고, 만든 시트를 준다. */
-  split(groups: string[][], place: (sheet: Sheet) => void): Sheet[];
-  /** 자재표의 빈칸을 넣고 id 를 준다. */
-  addPresets(): string[];
-  rid(prefix: string): string;
-  normalize(o: RawObject): SheetObject;
-  toast(message: string): void;
-  zoom(): number;
-  setZoom(zoom: number): void;
-  fitZoom(): void;
-}
-
 /** 저절로 놓기와 손으로 놓기. */
 export type Mode = 'auto' | 'free';
 
@@ -337,27 +288,3 @@ export interface V2Api {
 
 /** 다시 그릴 때 받는 지금 시트와 계획. */
 export interface CheckView { sheet: Sheet | null; plan: Plan | null }
-
-/** 화면을 그릴 때 조각마다 받는 것. */
-export interface View extends CheckView {
-  pct: Percents;
-  /** 가장 작게 줄어든 그림. 사진과 종류를 고르기 전 그림은 치지 않는다. */
-  minId: string | null;
-  minPct: number | null;
-  /** 저절로 고른 실측 사진. */
-  autoPhoto: IdSet;
-  /** 시트의 수. */
-  sheets: number;
-  mode: Mode;
-  settings: V2Settings;
-  /** 마지막으로 배치한 시트의 id. 아직 없으면 빈 글자다. */
-  arrangedOn: string;
-  /** 종이에 함께 찍히는 자리. */
-  layer: HTMLElement | null;
-  /** 화면에만 보이는 자리. */
-  badges: HTMLElement | null;
-  pageTotal: HTMLElement | null;
-}
-
-/** 시트를 열어 계획까지 세운 화면. */
-export interface ReadyView extends View { sheet: Sheet; plan: Plan }
