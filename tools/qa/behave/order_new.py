@@ -102,7 +102,8 @@ def blanks(tab: Tab) -> None:
     write(tab, "#wiz-customer-name", "홍길동")
     write(tab, "#wiz-phone", "01000000008")
     write(tab, "#wiz-address", "서울 어딘가 8")
-    tab.pick("#wiz-orderer-mode", 1, "발주사 고르기")
+    # 고른 뒤 1초에 저절로 저장된다. 그 저장이 끝난 뒤에 답을 막아야 어느 저장이 막혔는지가 늘 같다.
+    tab.pick("#wiz-orderer-mode", 1, "발주사 고르기", ms=LONG)
     for status, body in ((500, '{"success": false, "error": "저장하지 못함"}'), (0, "")):
         tab.answer(DRAFT_URL, status, body)
         tab.click(NEXT, name=f"답이 {status or '끊김'} 일 때 다음", ms=LONG)

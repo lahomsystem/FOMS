@@ -12,8 +12,8 @@ from tools.qa.area_profiles import (
 )
 from tools.qa.page_steps import click, fill
 
-ADD, SUMMARY, ESTIMATE, SHEET = (click(spot) for spot in (
-    "#erp-md-rail-add-item", "#erp-md-rail-summary-btn", "#erp-estimate-tab", "#erp-order-tab"))
+SUMMARY, ESTIMATE, SHEET = (click(spot) for spot in (
+    "#erp-md-rail-summary-btn", "#erp-estimate-tab", "#erp-order-tab"))
 CALENDAR = click("#erp-measurement-date-open")
 
 PROFILE = AreaProfile(
@@ -36,5 +36,5 @@ PROFILE = AreaProfile(
         FIRST, Shot("summary", "전체 항목 요약", (SUMMARY,)), Shot("calendar", "실측일 달력", (CALENDAR,)),
         Shot("estimate", "견적서", (ESTIMATE,), optional=True)),
     phone_shots=(FIRST, Shot("estimate", "견적서", (ESTIMATE,), optional=True)),
-    presses=(ADD, ESTIMATE, SHEET, CALENDAR, fill("#erp-notes", "비고를 적음")),
+    presses=(SUMMARY, ESTIMATE, SHEET, CALENDAR, fill("#erp-notes", "비고를 적음")),
     phone_presses=(ESTIMATE, SHEET, fill("#erp-notes", "비고를 적음")))
