@@ -1,7 +1,7 @@
 /** 목록에서 주문을 고르는 일과 묶음 막대. */
 import { expect, it } from 'vitest';
 import { need, textOf } from '../support/screen';
-import { same, type Tab } from './dashboard-screen';
+import { PICK_NONE, same, type Tab } from './dashboard-screen';
 
 const box = (id: number): string => `.order-checkbox[value="${id}"]`;
 
@@ -52,7 +52,7 @@ it('모두 고른 뒤 하나를 풀어도 모두 고르기 칸은 켜져 있고,
 it('선택 해제를 누르면 고른 것과 모두 고르기 칸이 함께 꺼진다', async () => {
   await same((tab) => {
     tab.click('#select-all');
-    tab.click('[onclick="clearAllSelections()"]');
+    tab.click(PICK_NONE);
     expect([picked(tab), bar(tab), allBox(tab)]).toEqual([[], null, false]);
   });
 });
@@ -74,7 +74,7 @@ it.each(['#batch-action-bar', '#selected-count'])('%s 자리가 없는 화면에
 it('모두 고르기 칸이 없는 화면에서도 선택 해제가 된다', async () => {
   await same((tab) => {
     tab.check(box(2));
-    tab.click('[onclick="clearAllSelections()"]');
+    tab.click(PICK_NONE);
     expect([picked(tab), bar(tab)]).toEqual([[], null]);
   }, { before: (main) => { need(main, '#select-all').remove(); } });
 });

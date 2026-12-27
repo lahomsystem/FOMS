@@ -34,10 +34,11 @@ from tests.support.drawing_mobile_handoff_page import (
     mobile_surface as _handoff,
     urgent_buttons as _urgent_buttons,
 )
+from tests.support.drawing_workbench_paths import PHONE_CARD
 
 ROOT = Path(__file__).resolve().parents[2]
 HANDOFF_TPL = ROOT / "templates/drawing/partials/workbench_mobile_handoff.html"
-QUEUE_CARD_TPL = ROOT / "templates/drawing/partials/workbench_mobile_queue_card.html"
+QUEUE_CARD_TPL = ROOT / PHONE_CARD
 MOBILE_CSS = ROOT / "static/css/components/foms-drawing-mobile.css"
 CANCEL_WARN_JS = ROOT / "static/js/foms/drawing-cancel-warn-mobile.js"
 

@@ -27,7 +27,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.files.list_thumb import is_list_thumb_source
 from models import Order, User
-from tests.support import commission_paths
+from tests.support import commission_paths, drawing_workbench_paths as wb
 from tests.support.thumb_seed import attach_file as _attach, make_thumb_order as _order
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -244,7 +244,7 @@ def test_tablet_sheet_strip_small_src_and_original_viewer(client):
         tag = re.search(r'<img class="foms-drawing-sheet__sheet-thumb"[^>]*' + re.escape(_thumb(key)) + r'"[^>]*>', html)
         assert tag, key
         assert f'data-view-url="{_view(key)}"' in tag.group(0)  # 뷰어(tablet-drawing-review.js) = 원본
-    body = _read("templates/drawing/partials/tablet_sheet_body.html")
+    body = _read(wb.TABLET_SHEET)
     assert 'src="{{ s.thumb_url }}"' in body and 'data-view-url="{{ s.view_url }}"' in body
     review = _read("static/js/foms/tablet-drawing-review.js")
     assert 'node.getAttribute("data-view-url")' in review

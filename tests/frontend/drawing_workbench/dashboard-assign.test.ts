@@ -2,10 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { need, textOf } from '../support/screen';
 import { cut, delayed, json, page } from '../support/server';
-import { answered, same, type Tab, USERS } from './dashboard-screen';
+import { answered, OPEN_BATCH, same, type Tab, USERS } from './dashboard-screen';
 
 const USER_URL = 'GET /erp/api/users';
-const OPEN_BATCH = '[onclick="openBatchAssignModal()"]';
 const BATCH_LIST = '#batch-draftsman-list';
 const SINGLE_LIST = '#single-draftsman-list';
 const JSON_HEAD = '{"Content-Type":"application/json"}';

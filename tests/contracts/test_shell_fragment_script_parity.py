@@ -27,6 +27,7 @@ import pytest
 
 from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS
 from tests.support.asset_urls import asset_calls, entry_chain
+from tests.support.drawing_workbench_paths import LIST_FRAGMENT, LIST_PAGE, LIST_ROUTE
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "templates"
@@ -39,8 +40,7 @@ SHELL_SCREENS: dict[str, tuple[str, str, str]] = {
     "/erp/dashboard": ("orders/dashboard.html", "orders/partials/dashboard_main.html", "foms/web/orders/dashboard.py"),
     "/erp/measurement": ("measurement/dashboard.html", "measurement/partials/dashboard_fragment.html",
                          "foms/web/measurement/dashboard.py"),
-    "/erp/drawing-workbench": ("drawing/workbench_dashboard.html", "drawing/partials/workbench_dashboard_fragment.html",
-                               "foms/web/drawing/workbench.py"),
+    "/erp/drawing-workbench": (LIST_PAGE, LIST_FRAGMENT, LIST_ROUTE),
     "/erp/drawing-workbench/<id>": ("drawing/workbench_detail.html", "drawing/workbench_detail_fragment.html",
                                     "foms/web/drawing/workbench.py"),
     "/erp/production/home": ("production/home.html", "production/partials/home_fragment.html",

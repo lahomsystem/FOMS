@@ -5,6 +5,8 @@ from foms.services.request_utils import get_search_query_arg
 from models import Order
 from sqlalchemy.orm.attributes import flag_modified
 
+from tests.support.drawing_workbench_paths import LIST_BODY, template_text
+
 
 def _add_erp_order(customer_name: str) -> Order:
     order = Order(
@@ -222,11 +224,11 @@ def test_erp_search_placeholders_use_whole_search_label():
         "templates/shipment/partials/dashboard_main.html",
         "templates/cs/partials/as_dashboard_body.html",
         "templates/cs/partials/as_mobile_controls.html",
-        "templates/drawing/partials/workbench_dashboard_body.html",
+        f"templates/{LIST_BODY}",
     ]
 
     for path in template_paths:
-        text = Path(path).read_text(encoding="utf-8")
+        text = template_text(path)
         assert 'placeholder="전체 검색..."' in text, path
 
 

@@ -6,6 +6,7 @@
  */
 import { ask, offer, oldScriptRan } from '../../shell/hub';
 import { openBatchAssignModal, openSingleAssignModal, saveBatchAssign, saveSingleAssign } from './assign';
+import { bindAssignButtons } from './assign-press';
 import { bindFilterForm, bindPipelineDelegation, buildPageUrl, buildSortUrl } from './go';
 import { newListeners } from './listen';
 import { clearAllSelections, toggleSelectAll, updateBatchBar } from './pick-rows';
@@ -56,6 +57,7 @@ function init(): void {
   Object.entries(FOR_SCREENS).forEach(([name, value]) => offer(name, value, { forOldScripts: true }));
   bindOnce('__DW_WORKBENCH_PIPELINE_BOUND', bindPipelineDelegation);
   bindOnce('__DW_WORKBENCH_ROW_NAV_BOUND', bindRowNavigation);
+  bindOnce('__DW_WORKBENCH_ASSIGN_BOUND', bindAssignButtons);
 
   stopAll();
   saving?.abort();

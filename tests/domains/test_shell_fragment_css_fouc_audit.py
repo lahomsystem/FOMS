@@ -19,6 +19,7 @@ import pytest
 from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS
 
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.drawing_workbench_paths import LIST_FRAGMENT, LIST_PAGE
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -35,8 +36,8 @@ _TAB_TEMPLATES: dict[str, tuple[str, tuple[str, ...]]] = {
         ("templates/measurement/partials/dashboard_fragment.html",),
     ),
     "/erp/drawing-workbench": (
-        "templates/drawing/workbench_dashboard.html",
-        ("templates/drawing/partials/workbench_dashboard_fragment.html",),
+        f"templates/{LIST_PAGE}",
+        (f"templates/{LIST_FRAGMENT}",),
     ),
     # 9탭의 생산 칸 = 생산 첫 화면(2026-11-21, 설계서 production-pc-viewer §9-5). 화면 CSS 는 두 쪽이 같이 싣는 home_styles 조각에 있다.
     "/erp/production/home": (

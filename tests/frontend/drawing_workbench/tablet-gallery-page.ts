@@ -49,7 +49,7 @@ export function galleryHtml(ids: readonly number[]): string {
   return plainHtml(withoutFiles(galleryBody).replace(CARD, '@카드@')).replace('@카드@', () => cards.join(''));
 }
 
-export const galleryPage = (ids: readonly number[]): string => listHtml(ids) + galleryHtml(ids);
+export const galleryPage = (ids: readonly number[], fresh: boolean): string => listHtml(ids, fresh) + galleryHtml(ids);
 
 /** 관리 시트. `fix` 는 생산으로 넘어간 주문의 시트다. */
 export function openSheet(id: string, { fix = false } = {}): HTMLElement {

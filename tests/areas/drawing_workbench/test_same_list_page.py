@@ -287,9 +287,9 @@ def test_viewer_marks(screen: Screen, staff: Any, monkeypatch: pytest.MonkeyPatc
 def test_fragment(screen: Screen, staff: Any, name: str, view: str) -> None:
     make_all(staff)
     seen = screen.open(f"{URL}?{name}={view}", staff.me, SHELL)
-    assert seen["template"] == "drawing/partials/workbench_dashboard_fragment.html" and "<html" not in seen["page"]
-    tag = dict(seen["headers"])["ETag"]
-    again = screen.open(f"{URL}?{name}={view}", staff.me, {**SHELL, "If-None-Match": tag})
+    assert screen.drawn == "drawing_workbench/workbench_dashboard_fragment.html" and "<html" not in seen["page"]
+    assert len(set(screen.tags)) == 2
+    again = screen.open(f"{URL}?{name}={view}", staff.me, {**SHELL, "If-None-Match": ", ".join(screen.tags)})
     assert (again["status"], again["page"]) == (304, "")
 
 
@@ -297,7 +297,7 @@ def test_whole_page(screen: Screen, staff: Any) -> None:
     make_all(staff)
     for headers in (None, SHELL):
         seen = screen.open(URL, staff.me, headers)
-        assert seen["template"] == "drawing/workbench_dashboard.html" and "ETag" not in dict(seen["headers"])
+        assert screen.drawn == "drawing_workbench/workbench_dashboard.html" and "ETag" not in dict(seen["headers"])
     phases = " ".join(value for name, value in seen["headers"])
     assert "erp_drawing_workbench_dashboard" in phases
     assert [phases.index(name) for name in ("seed", "hydrate", "rows", "filter_sort")] == sorted(

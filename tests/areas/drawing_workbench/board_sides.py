@@ -21,6 +21,9 @@ _TOOK = re.compile(r"\d+\.\d+|(?<==)\d+(?=;|$)")
 #: 요청마다 새로 뽑는 보안 글자.
 _NEW_EACH_TIME = re.compile(r'(nonce|name="csrf-token" content|name="csrf_token" value)="[^"]*"')
 
+#: 새 화면이 부르는 템플릿 → 옛 화면이 부르던 템플릿. 이름만 다르고 그린 글자는 같아야 한다.
+OLD_TEMPLATES = {"drawing_workbench/tablet_sheet_body.html": "drawing/partials/tablet_sheet_body.html"}
+
 
 def text(value: Any) -> str:
     """키 차례까지 견주려고 글자로 바꾼다."""
@@ -62,6 +65,8 @@ class Screen:
         self.name = endpoint.rsplit(".", 1)[-1]
         self.codes = codes
         self.given: dict[str, Any] = {}
+        #: 마지막에 그린 템플릿의 진짜 이름.
+        self.drawn = ""
         #: False 면 템플릿을 그리지 않는다. 넘긴 값만 볼 때 빨라진다.
         self.draw = True
 
@@ -87,7 +92,8 @@ class Screen:
             return answer
 
         def shown(name: str, **passed: Any) -> str:
-            self.given.update(template=name, passed={key: text(value) for key, value in passed.items()})
+            self.drawn = name
+            self.given.update(template=OLD_TEMPLATES.get(name, name), passed={key: text(value) for key, value in passed.items()})
             return render_template(name, **passed) if self.draw else name
 
         self.patch.setitem(self.client.application.view_functions, self.endpoint, view)

@@ -15,6 +15,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from tests.support.asset_urls import asset_url_call
+from tests.support import drawing_workbench_paths as wb
 from db import db_session
 from foms.services import construction_dashboard_display as cons
 from foms.services import erp_mobile_order_display as mob
@@ -121,9 +122,9 @@ def test_production_sheet_strip_small_and_main_original():
 
 # ----------------------------------------------------------------------- 도면 작업실 폰 카드 · 태블릿 갤러리
 def test_drawing_workbench_card_small_and_gallery_mid():
-    card = _read("templates/drawing/partials/workbench_mobile_queue_card.html")
+    card = _read(wb.PHONE_CARD)
     assert '<img src="{{ r.thumbnail_url }}"' in card  # 76px 칸 = 작은 그림(pick_row_thumbnail_url)
-    gallery = _read("templates/drawing/partials/tablet_gallery_body.html")
+    gallery = _read(wb.TABLET_GALLERY)
     # 갤러리 칸 = 640 중간 크기 그림(SPEC 2026-11-20-mid-size-image), 그림이 아니면 원본. 실제 렌더는 test_mid_thumb_screens.py.
     assert ('src="{{ (r.drawing_files[0].mid_url or r.drawing_files[0].view_url) if r.drawing_files '
             'else r.thumbnail_url }}"') in gallery

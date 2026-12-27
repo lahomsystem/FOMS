@@ -26,6 +26,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.drawing_workbench_paths import LIST_BODY, TABLET_GALLERY, list_body_text
+
 ROOT = Path(__file__).resolve().parents[2]
 
 SPLIT_CSS = "static/css/foundation/foms-split-view.css"
@@ -423,7 +425,6 @@ def test_split_hatch_hides_mobile_chrome() -> None:
 
 BRIDGE_CSS = "static/css/foundation/erp-pro/13-foms-shell-bridge.css"
 DRAWING_CARD_CSS = "static/css/components/foms-drawing-mobile-card.css"
-WORKBENCH_BODY = "templates/drawing/partials/workbench_dashboard_body.html"
 
 
 def test_bridge_header_hide_covers_split_fine_none_and_tablet_portrait() -> None:
@@ -509,7 +510,7 @@ def test_workbench_mobile_queue_section_drops_width_only_dlg_gate() -> None:
     """W7 defect 2: the .foms-drawing-mobile-dashboard section no longer gates on the
     width-only Bootstrap `d-lg-none` (which blanked the queue on tablet portrait); the
     shell-matrix media queries in foms-drawing-mobile-card.css govern show/hide."""
-    body = _read(WORKBENCH_BODY)
+    body = list_body_text()
     m = re.search(
         r'class="(foms-shell-body foms-drawing-mobile-dashboard[^"]*)"', body
     )
@@ -748,8 +749,8 @@ COARSE_ONLY_SURFACES = (
     ),
     # 완료 금액 그리드는 2026-12-18 그리지 않게 됐다(태블릿도 PC 세 칸 화면) — test_tablet_t2_contract 가 빠짐을 지킨다.
     (
-        "templates/drawing/partials/workbench_dashboard_body.html",
-        "drawing/partials/tablet_gallery_body.html",
+        f"templates/{LIST_BODY}",
+        TABLET_GALLERY.removeprefix("templates/"),
         "static/css/foundation/foms-tablet-drawing-gallery.css",
     ),
 )

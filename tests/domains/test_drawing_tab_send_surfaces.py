@@ -13,6 +13,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 import foms.api.share as share_routes
+from tests.support import drawing_workbench_paths as wb
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -23,7 +24,7 @@ def _render_partial(app, template: str, **ctx) -> BeautifulSoup:
     from flask import render_template
 
     with app.test_request_context("/"):
-        return BeautifulSoup(render_template(template, **ctx), "html.parser")
+        return BeautifulSoup(render_template(template.removeprefix("templates/"), **ctx), "html.parser")
 
 
 def _row(**overrides) -> dict:
@@ -35,7 +36,7 @@ def _row(**overrides) -> dict:
 
 
 def test_queue_card_shows_round_text_and_customer_chip(app):
-    soup = _render_partial(app, "drawing/partials/workbench_mobile_queue_card.html",
+    soup = _render_partial(app, wb.PHONE_CARD,
                            r=_row(round_text="2차", latest_request_is_customer=True))
     chips = [c.get_text(" ", strip=True) for c in soup.select(".foms-drawing-queue-card__chip")]
     assert "2차" in chips and "고객 요청" in chips
@@ -45,7 +46,7 @@ def test_queue_card_shows_round_text_and_customer_chip(app):
 
 
 def test_queue_card_without_customer_request_has_no_customer_chip(app):
-    soup = _render_partial(app, "drawing/partials/workbench_mobile_queue_card.html",
+    soup = _render_partial(app, wb.PHONE_CARD,
                            r=_row(round_text="1차", latest_request_is_customer=False))
     assert soup.select(".foms-drawing-queue-card__chip.is-customer") == []
     assert "1차" in [c.get_text(strip=True) for c in soup.select(".foms-drawing-queue-card__chip")]
@@ -53,21 +54,21 @@ def test_queue_card_without_customer_request_has_no_customer_chip(app):
 
 def test_queue_card_before_server_round_text_still_says_n_cha(app):
     """S1 값이 아직 없을 때(round_text 없음)도 'vN' 이 아니라 'N차' 로 읽힌다."""
-    soup = _render_partial(app, "drawing/partials/workbench_mobile_queue_card.html",
+    soup = _render_partial(app, wb.PHONE_CARD,
                            r=_row())
     chips = [c.get_text(strip=True) for c in soup.select(".foms-drawing-queue-card__chip")]
     assert "2차" in chips and "v2" not in chips
 
 
 def test_tablet_gallery_label_uses_round_text(app):
-    soup = _render_partial(app, "drawing/partials/tablet_gallery_body.html", rows=[_row(round_text="3차")],
+    soup = _render_partial(app, wb.TABLET_GALLERY, rows=[_row(round_text="3차")],
                            filters={}, stats={}, pagination=None, sort_by="")
     label = soup.select_one(".foms-drawing-gallery-card__thumb-label").get_text(" ", strip=True)
     assert "· 3차 ·" in label and not re.search(r"\bv\d", label)
 
 
 def test_no_vn_round_notation_left_in_drawing_templates():
-    for path in (ROOT / "templates/drawing").rglob("*.html"):
+    for path in [*(ROOT / "templates/drawing").rglob("*.html"), *(ROOT / "templates/drawing_workbench").rglob("*.html")]:
         text = path.read_text(encoding="utf-8")
         assert "v{{ r.transfer_round" not in text, path
 

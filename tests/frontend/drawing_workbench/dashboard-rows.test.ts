@@ -43,6 +43,23 @@ it('고르는 칸이 든 자리와 담당 단추를 눌러도 상세로 가지 �
   expect(log.join()).not.toMatch(/옮김|링크/);
 });
 
+it('고르는 자리 · 담당 단추 · 접힌 글을 누른 것은 문서에서 듣는 다른 것도 모른다', async () => {
+  const { log } = await same((tab) => {
+    const hear = (event: Event): void => { tab.log.push(`문서 ${(event.target as Element).tagName}`); };
+    tab.server.on('GET /api/orders/2/structured', () => () => new Response('{}'));
+    document.addEventListener('click', hear);
+    tab.click(`${ROW} td`);
+    tab.click(`${ROW} .order-checkbox`);
+    tab.click(`${ROW} [title="담당자 변경"] i`);
+    tab.click(`${ROW} .dw-event-more summary`);
+    // 시험 환경은 누름이 위로 올라가야만 펼친다. 진짜 브라우저는 멈춰도 펼치므로 여기서는 펼침을 보지 않는다.
+    need(tab.main, `${ROW} .dw-event-more`).removeAttribute('open');
+    tab.click('#select-all');
+    document.removeEventListener('click', hear);
+  });
+  expect(log.filter((line) => !line.startsWith('GET'))).toEqual(['창 열림 singleAssignModal', '문서 INPUT']);
+});
+
 it('Ctrl 을 누른 채 줄을 눌러도 그냥 누른 것과 같고, 가운데 단추는 아무 일도 없다', async () => {
   const { log } = await same((tab) => {
     const cell = need(tab.main, `${ROW} .dw-cdate-cell`);

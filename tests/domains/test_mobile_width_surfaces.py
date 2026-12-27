@@ -29,6 +29,7 @@ from pathlib import Path
 import pytest
 
 from foms.services import feature_flags
+from tests.support.drawing_workbench_paths import LIST_BODY, template_text
 from tests.support.v3_shell_cohort import login_cohort_admin as _login_v2_cohort
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +49,7 @@ DASHBOARDS = [
      ("모바일 홈 대시보드", "모바일 홈 컨트롤 타워")),
     ("/erp/measurement", "templates/measurement/partials/dashboard_main.html",
      ("실측 모바일 대시보드",)),
-    ("/erp/drawing-workbench", "templates/drawing/partials/workbench_dashboard_body.html",
+    ("/erp/drawing-workbench", f"templates/{LIST_BODY}",
      ("도면 작업 큐",)),
     ("/erp/construction/dashboard", "templates/construction/partials/dashboard_body.html",
      ("시공 모바일 대시보드",)),
@@ -174,7 +175,7 @@ def test_legacy_cohort_has_neither_surface_nor_marker(client, monkeypatch) -> No
 @pytest.mark.parametrize(("_path", "tpl", "_markers"), DASHBOARDS)
 def test_dashboard_template_gates_surface_and_leaves_marker(_path, tpl, _markers) -> None:
     """표면 게이트와 표식 include 가 짝으로 있어야 한다(표식 없이 빼면 되돌릴 수 없다)."""
-    text = (ROOT / tpl).read_text(encoding="utf-8")
+    text = template_text(tpl)
     assert "erp_mobile_v2_enabled and mobile_width_surfaces" in text
     gate = text.index("erp_mobile_v2_enabled and mobile_width_surfaces")
     tail = text[gate:]

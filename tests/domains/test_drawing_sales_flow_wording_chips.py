@@ -141,7 +141,7 @@ def test_handover_wait_stat_counts_only_waiting():
 
 
 def test_mobile_chips_exist_with_same_server_filters():
-    html = _read("templates/drawing/partials/drawing_mobile_controls.html")
+    html = _read(wb.PHONE_CONTROLS)
     for cls, status, label in (
         ("dw-chip--sales", "TRANSFERRED", "확정 대기"),
         ("dw-chip--wait", "HANDOVER_WAIT", "최종 도면 기다림"),
@@ -154,7 +154,7 @@ def test_mobile_chips_exist_with_same_server_filters():
 
 
 def test_mobile_chip_colors_are_not_achromatic():
-    css = _read("static/css/contexts/drawing/handover-badge.css")
+    css = _read(wb.HANDOVER_BADGE_CSS)
     for cls in ("dw-chip--sales", "dw-chip--wait", "dw-chip--prod"):
         m = re.search(rf"\.foms-chip\.{cls}:not\(\.is-active\)\s*\{{([^}}]*)\}}", css)
         assert m, cls
@@ -176,7 +176,7 @@ def test_mobile_handoff_korean_title_and_urgent_while_waiting():
 
 
 def test_queue_card_shows_sales_owner_line():
-    html = _read("templates/drawing/partials/workbench_mobile_queue_card.html")
+    html = _read(wb.PHONE_CARD)
     assert "영업 담당 {{ r.manager_name or '-' }}" in html
 
 

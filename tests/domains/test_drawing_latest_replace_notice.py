@@ -9,11 +9,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from foms.services.orders.drawing_transfer_plan import pending_send_mode
-from tests.support.drawing_workbench_paths import _sheet_transfer_replaced_count
+from tests.support.drawing_workbench_paths import TABLET_SHEET, _sheet_transfer_replaced_count
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKBENCH = ROOT / "templates/drawing/partials/workbench_detail_body.html"
-SHEET = ROOT / "templates/drawing/partials/tablet_sheet_body.html"
+SHEET = ROOT / TABLET_SHEET
 
 
 def _sheets_sd(status: str, pending: dict) -> dict:

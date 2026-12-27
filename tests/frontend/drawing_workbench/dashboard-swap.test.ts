@@ -1,7 +1,8 @@
 /** 셸이 화면을 갈아 끼울 때. 옛 스크립트처럼 목록을 열 때마다 다시 돌고, 앞서 돈 것도 남아 함께 움직인다. */
 import { expect, it, vi } from 'vitest';
+import { need } from '../support/screen';
 import { delayed, json } from '../support/server';
-import { answered, HOME, runNew, runOld, same, Tab, USERS } from './dashboard-screen';
+import { answered, HOME, OPEN_BATCH, runNew, runOld, same, Tab, USERS } from './dashboard-screen';
 
 const BATCH_SAVE = '#btn-save-batch-assign';
 const SINGLE_SAVE = '#btn-save-single-assign';
@@ -12,7 +13,7 @@ const openSingle = (id: number): string => `.erp-workbench-row[data-href*="/${id
 
 async function readyBatch(tab: Tab): Promise<void> {
   tab.check('.order-checkbox[value="1"]');
-  await tab.press('[onclick="openBatchAssignModal()"]');
+  await tab.press(OPEN_BATCH);
   tab.check('input[name="batch_draftsman_user"][value="11"]');
   tab.take();
 }
@@ -66,7 +67,7 @@ it('목록을 새로 열면 도면팀을 다시 받는다', async () => {
     await tab.enterList();
     tab.server.on('GET /erp/api/users', () => json({ ...USERS, users: [{ id: 13, name: '홍길동', team: '도면' }] }));
     tab.check('.order-checkbox[value="1"]');
-    await tab.press('[onclick="openBatchAssignModal()"]');
+    await tab.press(OPEN_BATCH);
     expect(tab.main.querySelectorAll('#batch-draftsman-list label')).toHaveLength(1);
   });
   expect(log).toContain('GET /erp/api/users?team=DRAWING {}');
@@ -192,6 +193,20 @@ it('문서를 읽는 중이면 다 읽은 뒤에 켜진다', async () => {
   expect(log).toEqual([`옮김 ${HOME}?status=WAITING`]);
 });
 
+it('목록을 두 번째 열어도 표의 단추는 한 번씩만 듣고, 새로 온 줄에서도 눌린다', async () => {
+  const { log } = await same(async (tab) => {
+    tab.leaveList();
+    await tab.enterList([4, 5]);
+    tab.server.on('GET /api/orders/5/structured', () => json({ success: false }));
+    await tab.press(openSingle(5));
+    tab.click('#select-all');
+    await tab.press(OPEN_BATCH);
+    expect(need(tab.main, '#selected-count').textContent).toBe('2');
+  });
+  expect(log.filter((line) => line.startsWith('창 열림'))).toEqual(['창 열림 singleAssignModal', '창 열림 batchAssignModal']);
+  expect(log.filter((line) => line.startsWith('GET /api/orders'))).toHaveLength(1);
+});
+
 const OLD_TAG = '<script src="/static/js/drawing/workbench-dashboard.js?v=1"></script>';
 
 /** 스위치를 바꾼 탭. 옛것과 견줄 수 없어 새것만 본다. */
@@ -201,6 +216,7 @@ async function mixedTab(first: typeof runOld, second: typeof runOld, tagOnSecond
   tab.showList();
   await first();
   tab.leaveList();
+  tab.fresh = second === runNew;
   tab.showList();
   const tag = document.createElement('div');
   tag.innerHTML = tagOnSecond;
@@ -235,6 +251,7 @@ it('다시 새 목록으로 바뀌면 남은 옛 스크립트를 걷어 내려�
   const tab = await mixedTab(runNew, runOld, OLD_TAG);
   tab.take();
   tab.leaveList();
+  tab.fresh = true;
   tab.showList();
   tab.announce();
   expect(tab.take()).toEqual(['새로 읽음']);

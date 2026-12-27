@@ -60,7 +60,22 @@ _PATCHES = {
     "as_search_freelancer": (f"{_OLD}.as_search:is_list_freelancer", f"{_QUERIES}.as_search:is_list_freelancer"),
 }
 
-_TABLE = AreaPaths("drawing_workbench", _CODE, _PATCHES, {})
+_PARTS = ("templates/drawing/partials", "templates/drawing_workbench")
+
+_FILES = {
+    **{name: (f"{_PARTS[0]}/{file}.html", f"{_PARTS[1]}/{file}.html")
+       for name, file in (("PHONE_CONTROLS", "drawing_mobile_controls"), ("PHONE_QUEUE", "workbench_mobile_queue"),
+                          ("PHONE_CARD", "workbench_mobile_queue_card"), ("TABLET_GALLERY", "tablet_gallery_body"),
+                          ("TABLET_SHEET", "tablet_sheet_body"))},
+    "HANDOVER_BADGE_CSS": ("static/css/contexts/drawing/handover-badge.css", "frontend/drawing_workbench/css/handover-badge.css"),
+    # asset_url 에 적는 주소
+    "GALLERY_SCRIPT": ("js/foms/tablet-drawing-gallery.js", "dist/drawing-workbench-tablet-gallery.js"),
+    "REVIEW_SCRIPT": ("js/foms/tablet-drawing-review.js", "dist/drawing-workbench-tablet-review.js"),
+    # 화면을 다 읽은 뒤에 돌게 하는 글. module 은 이 글만으로 늦게 돈다.
+    "GALLERY_SCRIPT_WAITS": ("defer", 'type="module"'),
+}
+
+_TABLE = AreaPaths("drawing_workbench", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:

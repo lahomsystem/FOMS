@@ -39,18 +39,37 @@
 4. 크로미움(설치돼 있음, deviceScaleFactor 1)으로 옛 · 새를 띄워 걷어 낸 style · !important 자리의 보이는 모양이 같은지 짧게 본다. 전체 그림 견주기는 총괄이 한다.
 틀린 사본은 새 듣기 코드에만 만든다.
 
+## 일꾼 메모 r3e
+
+1. 지시 글 셋 읽음
+2. 옛 파일 다 읽음. 계획: 듣기는 frontend/drawing_workbench/list/press.ts 하나(document, bindOnce, 멈춤은 capture 단계에서 stopPropagation → 옛 td/details onclick 과 같은 결과), 값은 ask(이름)으로 최신 것 부름
+3. npm ci 끝. 정함: HTML 300줄 제한 → body 를 body/process_map/filters/table/pages/assign_modals 로 나눔. CSS 뿌리는 이미 있는 클래스(.erp-drawing-dashboard-desktop-card, .dw-*, .erp-drawing-*) 씀. style= 4곳은 새 클래스 없이 기존 이름으로 CSS 규칙. 안 쓰는 규칙(.erp-pro-card.mb-3, erp-drawing-mobile-card__*)은 leave
+4. 확인은 크로미움 computed style 전수 견주기 스크립트로
+5. move_template/move_css --write 끝(표 R19-r3e.json). 다음: 손 고침(주석 · on= · style= · 새 이름)
+6. 템플릿 10개 · CSS(dashboard*, board-b4) 만듦(생성기 scratchpad/r3e_make.py, r3e_css.py — 이제부터는 파일을 직접 고침)
+7. press.ts · dashboard-main · vitest 틀 바꿈, 작업실 vitest 391 통과. 다음: 시험 셋 더함 → test_same_r3e_html.py → 옛 시험 경로 → 크로미움 → by_hand.json → clean_area
+8. moved_html.py + board_sides.py 바꿈. 임시 복사본(보고 전 삭제): templates/drawing_workbench/{workbench_mobile_queue*,drawing_mobile_controls,_mobile_filter_drawer,tablet_gallery_body}.html
+9. test_same_r3e_html.py 씀(25/37 통과, 환경 이름 맞추는 중)
+10. HTML 견주기 37 통과. 다음: 크로미움 computed style 견주기(임시 시험 tests/areas/drawing_workbench/test_tmp_dump.py — 지울 것)
+11. pytest tests/areas/drawing_workbench 1252 통과. 다음: vitest 1개 고침(structured 응답 둠) → 자리표 files → 크로미움
+12. vitest 393 통과. 자리표 하는 중
+13. 자리표 files · 옛 시험 17개 연결(scratchpad/r3e_wire.py 다시 돌리지 않음), import 넣고 두 갈래 확인 중
+14. 총괄 지시: /tmp/r19-r3f 것을 내 사본에 합친다(임시 복사본을 새것으로, 겹치는 파일 양쪽 줄, 담당 단추 하나로, t0:752 · t2:723 자리표). 뒤에 vitest · 작업실 pytest 두 갈래 → same_* · by_hand · clean_area · 크로미움 · wrong_copies → 보고
+15. r3f 합침 끝(press.ts 하나로, data-dw-assign-order). 확인 돌리는 중: r3e_m_{vt,o,n}.txt
+
 ## r3e: PC 목록 · 보드 템플릿과 CSS
 `jobs/r3-tpl.md` 를 먼저 읽는다. 몫(옛 → 새): `workbench_dashboard.html`(7줄) · partials `workbench_dashboard_{body(484),fragment,macros,styles(425)}.html` · `workbench_board_b4.html`(59) · `static/css/contexts/drawing/workbench-board-b4.css`(212).
 - `workbench_dashboard_styles.html` 의 `<style>` 425줄은 `frontend/drawing_workbench/css/dashboard.css` 로 옮긴다(300줄이 넘으면 뜻대로 둘로 나눠 @import. 본보기 `frontend/drawing_base/css/workbench-fix.css`). 도구가 `<style>` 안을 읽지 못하면 손으로 옮기고, 크로미움이 펼친 규칙(cssText)이 옛것과 같은 차례로 같은지 보는 시험이나 스크립트 결과를 남긴다. 새 템플릿에서는 styles 조각이 필요 없으면 만들지 않고 까닭을 적는다.
 - `routes/list_page.py` 가 새 템플릿을 부르게 바꾼다. `on…=` 7곳 · `style=` 4곳은 모두 이 몫이다.
 - `workbench_mobile_queue` · `drawing_mobile_controls` · `tablet_gallery_body` · `handover-badge` 는 r3f 가 만든다. 새 이름으로 부르기만 하고, 확인할 때는 제 사본에 옛 파일을 임시로 복사해 쓰되 보고 전에 지운다(`entries.json` 과 자리표는 제 줄만 더한다).
 
-## r3f: 휴대폰 · 태블릿 템플릿과 CSS
-`jobs/r3-tpl.md` 를 먼저 읽는다. 몫(옛 → 새): partials `_mobile_filter_drawer`(62) · `drawing_mobile_controls`(49) · `workbench_mobile_queue`(21) · `workbench_mobile_queue_card`(85, `on…=` 1곳) · `workbench_mobile_queue_chunk`(19) · `tablet_gallery_body`(182) · `tablet_sheet_body`(125) · `static/css/contexts/drawing/handover-badge.css`(39).
-- `routes/tablet_sheet.py` 와, 휴대폰 무한 스크롤 조각을 그리는 자리(`grep -n mobile_queue_chunk -r foms`)가 새 템플릿을 부르게 바꾼다. `routes/list_page.py` 의 화면 전체 · 조각 두 줄은 r3e 몫이다.
-- 매크로는 `drawing_workbench/workbench_dashboard_macros.html`(r3e 가 만든다)에서 부른다. 확인할 때만 제 사본에 옛 매크로를 복사해 두고 보고 전에 지운다. 본문 전체를 그리는 견주기는 r3e 몫이니, 여기서는 제 템플릿을 값을 넣어 따로 그려 견준다.
-- `tests/domains/test_tablet_drawing_workshop_contract.py:124-128` 처럼 옛 스크립트 이름을 보는 시험은 자리표를 거쳐 새 갈래에서 새 이름을 보게 한다.
-- `handover-badge.css` 를 다른 구역 화면도 싣는지 보고, 그렇다면 보고에 적는다(옛 파일은 그대로 둔다).
+## 일꾼 메모 w5a
+
+시작: 사본 88532918b 확인
+types.ts · konva.d.ts 씀, 아직 tsc 전
+config state rules els 고침(파이썬 치환), 남은 것 text-runs saved-shape history, 도우미 old-wizard.ts
+일곱 파일 모두 고침(+raw-types.ts). tsc 와 견주기 시험 · old-wizard.ts 남음
+도우미 · 타입 됨: tests/frontend/drawing_wizard/old-wizard.ts(+fake-brush.ts · page-html.ts), core/types.ts · raw-types.ts · konva.d.ts · els.ts. tsc 깨끗, 도우미 시험 7개 통과. 남음: 견주기 시험 · 틀린 사본 · clean_area · build
 
 ## w5a: 바닥 — 설정 · 상태 · 타입 · 저장 모양
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `core/{config,state,rules,els,text-runs,saved-shape,history}.ts`(780줄 안팎)와 새로 쓰는 둘:
@@ -86,6 +105,15 @@
 ## w5h: 이어 붙이기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | h 이어 붙이기 | autofill 141 · core 154 · wire-keys 153 · wire-paste 75 · wire-view 169 · wire-buttons 52 · start 37 | exposeCore(72/1) · onKeyDown(125/155) · onPaste(40/33) · onCopyCut(13/15) · wirePan(55/1) · wireTouchNav(76/2, 안의 onMove 21/11) · **wireStatic 은 새로 쓴다** |
+
+## w9a: 그림 종류 — AI · 딱지 · 기억
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/part/{ai,badges,badge-spot,memory,pair,status}.ts`(옛 `static/js/drawing/part-*.js`). 몸통(`core/*`)은 부르지 않는다.
+- `core/types.ts` 는 w5a 가 쓰는 중이다(`/tmp/r19-w5a/frontend/drawing_wizard/core/types.ts` 를 읽어 쓴다. 고치지 않고, 필요한 칸은 보고에 적는다). 네 사본에 복사해 두고 쓰되 돌려줄 파일은 아니다.
+- 바깥에서 모델 · 스크립트를 받는 자리(`ai.ts`)는 주소와 받는 때를 그대로 두고, 시험에서는 가짜로 막는다.
+- 옛 파일이 내놓던 이름은 이미 `export` 했다. 객체 안에 바로 적은 함수는 함수로 꺼내 내놓는다.
+
+## w9b: 그림 종류 — 자동 배치 · 나누기 · 글자 크기
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/part/{arrange,layout,pack,split,textsize}.ts` 와 `sheet/{blank,ids}.ts` · `image/{smooth,zoom-sharp}.ts`(옛 `static/js/drawing/part-*.js` 따위). 몸통(`core/*`)은 부르지 않는다. 나머지는 w9a 와 같다: 타입은 `core/types.ts` 를 읽어 쓰고 고치지 않는다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.
 
 ## 마법사 스크립트에 타입을 달고 나누기 (w5a~h · w8 · w9 · w10 이 함께 보는 글)
 

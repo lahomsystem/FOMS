@@ -9,7 +9,7 @@ import { nextTurn } from '../support/turn';
 
 const OLD = readFileSync('static/js/drawing/workbench-dashboard.js', 'utf8');
 const NAMES = ['toggleSelectAll', 'updateBatchBar', 'clearAllSelections', 'openBatchAssignModal', 'openSingleAssignModal', 'build_sort_url',
-  'build_page_url', '__DW_WORKBENCH_PIPELINE_BOUND', '__DW_WORKBENCH_ROW_NAV_BOUND', 'fomsHub', 'bootstrap',
+  'build_page_url', '__DW_WORKBENCH_PIPELINE_BOUND', '__DW_WORKBENCH_ROW_NAV_BOUND', '__DW_WORKBENCH_ASSIGN_BOUND', 'fomsHub', 'bootstrap',
   'FomsFixSend', '__FOMS_DRAWING_GALLERY_BOUND'];
 export const HOME = '/erp/drawing-workbench';
 export const USERS = { success: true, users: [{ id: 11, name: '김철수', team: 'DRAWING' }, { id: 12, name: '<b>이영희</b>', team: 'DRAWING' }] };
@@ -28,7 +28,7 @@ export async function runNew(): Promise<void> {
 export type Run = typeof runOld;
 
 /** 주문 번호를 채우고 나머지 Jinja 는 걷어 낸다. */
-function fill(piece: string, id: number): string {
+export function fill(piece: string, id: number): string {
   const url = `${HOME}/${id}`;
   return plainHtml(piece.replace(/\{\{ r\.id \}\}/g, String(id)).replace(/\{\{ url_for\('erp_drawing_workbench\.[^}]*order_id=r\.id\) \}\}/g, url));
 }

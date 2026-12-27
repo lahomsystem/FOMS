@@ -12,11 +12,18 @@ from pathlib import Path
 import pytest
 
 from tests.support.asset_urls import asset_url_call
+from tests.support.drawing_workbench_paths import (
+    BOARD as BOARD_NAME,
+    BOARD_SCRIPT_WAITS,
+    BOARD_SCRIPTS,
+    BOARD_STYLE,
+    BOARD_STYLE_SOURCE as CSS,
+    LIST_SCRIPT,
+    list_body_text,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
-BODY = "templates/drawing/partials/workbench_dashboard_body.html"
-BOARD = "templates/drawing/partials/workbench_board_b4.html"
-CSS = "static/css/contexts/drawing/workbench-board-b4.css"
+BOARD = f"templates/{BOARD_NAME}"
 JS_FILES = (
     "static/js/drawing/workbench-board-data.js",
     "static/js/drawing/workbench-board-render.js",
@@ -31,7 +38,7 @@ def _read(rel: str) -> str:
 
 def _render_board(app, rows: list[dict], meta: dict) -> str:
     with app.test_request_context("/erp/drawing-workbench"):
-        tpl = app.jinja_env.get_template("drawing/partials/workbench_board_b4.html")
+        tpl = app.jinja_env.get_template(BOARD_NAME)
         return tpl.render(board_b4={"rows_json": json.dumps(rows, ensure_ascii=False),
                                     "meta_json": json.dumps(meta, ensure_ascii=False)},
                           erp_mobile_v2_enabled=False)
@@ -41,10 +48,10 @@ def _render_board(app, rows: list[dict], meta: dict) -> str:
 
 
 def test_body_branches_on_board_b4() -> None:
-    body = _read(BODY)
+    body = list_body_text()
     assert "{% set _board_b4_on = board_b4 and (wide_viewport_surfaces or not erp_mobile_v2_enabled) %}" in body
     # 켜지면 새 판, 꺼지면 옛 PC 카드 그대로.
-    assert ("{% if _board_b4_on %}{% include 'drawing/partials/workbench_board_b4.html' %}"
+    assert ("{% if _board_b4_on %}{% include '" + BOARD_NAME + "' %}"
             "{% elif wide_viewport_surfaces or not erp_mobile_v2_enabled %}") in body
     # 프로세스 맵은 꺼졌을 때만.
     head, rest = body.split("{% if not _board_b4_on %}", 1)
@@ -60,7 +67,7 @@ def test_body_switch_off_keeps_current_screen(app) -> None:
     from jinja2 import Environment
 
     env: Environment = app.jinja_env
-    src = _read(BODY)
+    src = list_body_text()
     # 분기 식만 떼어 그려 본다(전체 본문은 셸 · 하위 메뉴 맥락이 많이 필요하다).
     probe = env.from_string(
         "{% set _board_b4_on = board_b4 and (wide_viewport_surfaces or not erp_mobile_v2_enabled) %}"
@@ -123,17 +130,17 @@ def test_no_inline_style_in_new_files() -> None:
 
 def test_assets_and_defer() -> None:
     board = _read(BOARD)
-    assert asset_url_call("css/contexts/drawing/workbench-board-b4.css") in board
-    for rel in JS_FILES:
+    assert asset_url_call(BOARD_STYLE) in board
+    for rel in BOARD_SCRIPTS:
         name = rel.rsplit("/", 1)[1]
         m = re.search(r"<script[^>]*" + re.escape(name) + r"[^>]*>", board)
         assert m, name
-        assert asset_url_call(rel.removeprefix("static/")) in m.group(0) and "defer" in m.group(0), name
+        assert asset_url_call(rel) in m.group(0) and BOARD_SCRIPT_WAITS in m.group(0), name
     # 스크립트 순서: 셈 → 그리기 → 누르기.
-    assert board.index("workbench-board-data.js") < board.index("workbench-board-render.js") < board.index(
-        "workbench-board-actions.js")
-    body = _read(BODY)
-    assert asset_url_call(DASHBOARD_JS.removeprefix("static/")) in body
+    places = [board.index(rel.rsplit("/", 1)[1]) for rel in BOARD_SCRIPTS]
+    assert places == sorted(places)
+    body = list_body_text()
+    assert asset_url_call(LIST_SCRIPT) in body
 
 
 def test_js_files_under_300_lines_and_guarded() -> None:
@@ -168,7 +175,7 @@ def test_render_escapes_text_fields() -> None:
 
 def test_old_list_keeps_list_flag_through_filter_and_reset() -> None:
     """[목록으로 보기](?list=1)로 온 사람이 조회 · 초기화를 눌러도 새 판으로 튕기지 않는다."""
-    body = _read(BODY)
+    body = list_body_text()
     form_at = body.index('erp-pro-filter-form')
     form_end = body.index('</form>', form_at)
     form = body[form_at:form_end]
@@ -196,14 +203,14 @@ def test_default_view_is_construction_day():
     """처음 열면 시공일로 보기가 기본이다(2026-12-15 사장님 '시공일 기준으로 default')."""
     js = (ROOT / "static/js/drawing/workbench-board-data.js").read_text(encoding="utf-8")
     assert "key: 'cd', hide: {}" in js  # 단계 모두 켬(2026-12-16)
-    board = (ROOT / "templates/drawing/partials/workbench_board_b4.html").read_text(encoding="utf-8")
+    board = _read(BOARD)
     assert 'data-k="cd" aria-pressed="true"' in board
     assert 'data-k="dl" aria-pressed="false"' in board
 
 
 def test_tablet_keeps_no_blank_room_for_request_handle():
     """12-20 사장님 "테블릿에서도 요청알람서랍 부분 공백제거해" — 손잡이 자리로 상세 칸 오른쪽을 비우지 않는다."""
-    css = (Path(__file__).resolve().parents[2] / "static/css/contexts/drawing/workbench-board-b4.css").read_text(encoding="utf-8")
+    css = _read(CSS)
     assert "padding-right: 54px" not in css
     # 12-20 "요청 알람버튼이 최하단근처에 있는데, 중간으로 옮겨" — 태블릿도 PC 와 같은 세로 가운데 자리(서랍 CSS 기본값).
     assert ".dwrd-tab" not in css

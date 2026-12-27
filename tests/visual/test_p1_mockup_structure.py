@@ -9,6 +9,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import User
+from tests.support import drawing_workbench_paths as wb
 from tests.support.asset_urls import css_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -387,12 +388,12 @@ def test_p1_drawing_mobile_v2_home_ia_parity() -> None:
     body = (ROOT / "templates/drawing/partials/workbench_dashboard_body.html").read_text(
         encoding="utf-8"
     )
-    queue = (ROOT / "templates/drawing/partials/workbench_mobile_queue.html").read_text(
+    queue = (ROOT / wb.PHONE_QUEUE).read_text(
         encoding="utf-8"
     )
     combined = body + queue
     controls = (
-        ROOT / "templates/drawing/partials/drawing_mobile_controls.html"
+        ROOT / wb.PHONE_CONTROLS
     ).read_text(encoding="utf-8")
     gallery = (
         ROOT / "templates/drawing/partials/drawing_mobile_v2_gallery.html"
@@ -413,7 +414,7 @@ def test_p1_drawing_mobile_v2_home_ia_parity() -> None:
 def test_p1_drawing_queue_card_action_bar_css_contract() -> None:
     """도면 큐 카드 액션 footer는 queue-card-v2처럼 grid full-span·border-top·foms-btn flex."""
     css = (ROOT / "static/css/components/foms-drawing-mobile-card.css").read_text(encoding="utf-8")
-    queue = (ROOT / "templates/drawing/partials/workbench_mobile_queue_card.html").read_text(encoding="utf-8")
+    queue = (ROOT / wb.PHONE_CARD).read_text(encoding="utf-8")
     assert "grid-column: 1 / -1;" in css
     assert "flex: 1 1 auto;" in css
     assert "foms-drawing-queue-card__action-label" in css
@@ -426,7 +427,7 @@ def test_p1_drawing_handoff_mobile_v2_mockup_selectors() -> None:
     body = (ROOT / "templates/drawing/partials/workbench_mobile_handoff.html").read_text(
         encoding="utf-8"
     )
-    queue = (ROOT / "templates/drawing/partials/workbench_mobile_queue_card.html").read_text(
+    queue = (ROOT / wb.PHONE_CARD).read_text(
         encoding="utf-8"
     )
     css = (ROOT / "static/css/components/foms-drawing-mobile.css").read_text(
@@ -680,7 +681,7 @@ def test_mobile_pager_shared_partial_unification() -> None:
         ROOT / "templates/construction/partials/mobile_queue.html"
     ).read_text(encoding="utf-8")
     drawing = (
-        ROOT / "templates/drawing/partials/workbench_mobile_queue.html"
+        ROOT / wb.PHONE_QUEUE
     ).read_text(encoding="utf-8")
     assert "render_mobile_pager(" in construction
     assert "render_mobile_pager_relative(" in drawing

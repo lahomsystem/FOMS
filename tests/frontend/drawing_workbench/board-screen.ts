@@ -1,7 +1,7 @@
 /** 작업실 PC 첫 화면의 날짜 판을 진짜 템플릿으로 띄우고, 옛 스크립트나 새 엔트리를 싣는다. */
 import { readFileSync } from 'node:fs';
 import { onTestFinished, vi } from 'vitest';
-import template from '../../../templates/drawing/partials/workbench_board_b4.html?raw';
+import template from '../../../templates/drawing_workbench/workbench_board_b4.html?raw';
 import type { Meta, ServerRow, Stage } from '../../../frontend/drawing_workbench/list/board-row';
 import { need, plainHtml } from '../support/screen';
 import { nextTurn } from '../support/turn';

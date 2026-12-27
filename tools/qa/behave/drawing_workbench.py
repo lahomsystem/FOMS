@@ -7,7 +7,8 @@ from __future__ import annotations
 from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
-BENCH, LIST, OTHER = "/erp/drawing-workbench", "/erp/drawing-workbench?list=1", "/erp/dashboard"
+#: `?list=1` 만으로는 판이 뜬다. 거르거나 차례를 고른 주소라야 목록이 뜬다.
+BENCH, LIST, OTHER = "/erp/drawing-workbench", "/erp/drawing-workbench?sort=-updated_at", "/erp/dashboard"
 ROW, CARD, QUEUE = ".erp-workbench-row", ".foms-drawing-gallery-card[data-order-id]", ".mobile-order-card[data-href]"
 SINGLE, BATCH = "#singleAssignModal", "#batchAssignModal"
 VIEWER = "#global-image-viewer"
@@ -224,14 +225,14 @@ def phone_more(tab: Tab) -> None:
 
 
 LOOK = Look(page=BENCH, screen=Screen(
-    whole=(".erp-pro", ".dwrd-root, [data-dwrd-root]", ".modal.show", VIEWER, ".offcanvas"), texts=(".erp-pro",),
+    whole=(".erp-pro", ".dwrd-root, [data-dwrd-root]", ".modal.show", VIEWER, "#erp-drawing-mobile-filter-drawer"), texts=(".erp-pro",),
     unseen=("class", "style", "hidden"), styled=True, history=True), quiet=("/api/notices", "notif"))
 RUNS = [
     *(Run(who, "pc", act) for who in ("drawing", "sales") for act in (board_views, board_days_and_cards)),
     *(Run("drawing", "pc", act) for act in (board_search, list_picks, list_filters, drawer, board_leave_and_return)),
     *(Run("admin", "pc", act) for act in (list_picks, board_assign, list_assign_one, list_assign_many, list_leave_and_return)),
-    *(Run("drawing", "tablet", act) for act in (gallery_views, gallery_pick, gallery_sheet)),
-    *(Run("sales", "tablet", act) for act in (gallery_sheet, gallery_review)),
+    Run("drawing", "tablet", board_days_and_cards),  # 도면팀은 태블릿에서도 판을 본다
+    *(Run("sales", "tablet", act) for act in (gallery_views, gallery_pick, gallery_sheet, gallery_review)),
     *(Run(who, "phone", act) for who in ("drawing", "sales") for act in (phone_queue, phone_more)),
     Run("drawing", "phone", phone_assign),
 ]

@@ -1,0 +1,18 @@
+{
+ "templates/drawing/partials/workbench_mobile_queue_card.html": {
+  "why": "onclick 을 data-dw-assign-order 로 바꾸고 frontend/drawing_workbench/list/assign-press.ts 가 듣는다",
+  "test": "tests/frontend/drawing_workbench/dashboard-card-assign.test.ts::누르면 담당을 정하는 창만 열리고, 카드와 문서는 누른 줄 모른다"
+ },
+ "templates/drawing/partials/workbench_mobile_queue_chunk.html": {
+  "why": "안에 넣는 카드의 담당자 단추만 다르다. onclick 을 data-dw-assign-order 로 바꾸고 frontend/drawing_workbench/list/assign-press.ts 가 듣는다",
+  "test": "tests/areas/drawing_workbench/test_same_r3f_html.py::test_phone_queue_headings"
+ },
+ "templates/drawing/partials/workbench_mobile_queue.html": {
+  "why": "안에 넣는 카드의 담당자 단추만 다르다. onclick 을 data-dw-assign-order 로 바꾸고 frontend/drawing_workbench/list/assign-press.ts 가 듣는다",
+  "test": "tests/areas/drawing_workbench/test_same_r3f_html.py::test_phone_queue"
+ },
+ "templates/drawing/partials/tablet_gallery_body.html": {
+  "why": "스크립트 셋을 새 묶음으로 싣고 type=module 로 적었다. 주소를 만드는 매크로는 새 자리에서 부른다",
+  "test": "tests/areas/drawing_workbench/test_same_r3f_html.py::test_tablet_gallery_files"
+ }
+}

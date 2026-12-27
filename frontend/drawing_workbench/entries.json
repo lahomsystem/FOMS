@@ -6,5 +6,8 @@
   },
   "screens": {
     "drawing-workbench-dashboard": "list/dashboard-main.ts"
+  },
+  "styles": {
+    "drawing-workbench-handover-badge.css": "css/handover-badge.css"
   }
 }

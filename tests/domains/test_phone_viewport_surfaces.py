@@ -36,7 +36,9 @@ import pytest
 
 from tests.support.asset_urls import asset_url_call
 from foms.services import feature_flags
+from tests.support.drawing_workbench_paths import LIST_BODY, template_text
 from tests.support.v3_shell_cohort import login_cohort_admin as _login
+from tests.support.drawing_workbench_paths import LIST_BODY, template_text
 from tests.support.v3_shell_cohort import fragment_body
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -65,7 +67,7 @@ SCREENS = [
     ),
     (
         "/erp/drawing-workbench",
-        "templates/drawing/partials/workbench_dashboard_body.html",
+        f"templates/{LIST_BODY}",
         ("erp-drawing-dashboard-desktop-card", '<section class="foms-drawing-workshop"'),
         ("dw-process-map", 'id="batchAssignModal"'),
     ),
@@ -288,7 +290,7 @@ def test_fragment_etag_differs_between_phone_and_wide_window(client, monkeypatch
 
 @pytest.mark.parametrize(("_path", "tpl", "_gone", "_kept"), SCREENS)
 def test_each_screen_includes_marker_once(_path, tpl, _gone, _kept) -> None:
-    code = re.sub(r"\{#.*?#\}", "", (ROOT / tpl).read_text(encoding="utf-8"), flags=re.S)
+    code = re.sub(r"\{#.*?#\}", "", template_text(tpl), flags=re.S)
     assert code.count(MARKER_TPL) == 1, tpl
     assert (
         "{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}"

@@ -17,11 +17,11 @@ def erp_drawing_workbench_tablet_sheet(order_id: int) -> Any:
     current_user = getattr(g, 'current_user', None)
     order = read_active_order(db, order_id)
     if not order:
-        return render_template('drawing/partials/tablet_sheet_body.html', sheet_not_found=True, order_id=order_id)
+        return render_template('drawing_workbench/tablet_sheet_body.html', sheet_not_found=True, order_id=order_id)
 
     fields = tablet_sheet_fields(db, order, current_user)
     return render_template(
-        'drawing/partials/tablet_sheet_body.html',
+        'drawing_workbench/tablet_sheet_body.html',
         sheet_not_found=False,
         order_id=order.id,
         **fields,

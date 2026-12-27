@@ -21,6 +21,7 @@ import pytest
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from tests.support.drawing_workbench_paths import (
+    BOARD_STYLE_SOURCE as CSS,
     PRODUCTION_DAYS_AHEAD,
     PRODUCTION_DAYS_BEHIND,
     build_board_b4,
@@ -38,7 +39,6 @@ NODE_CHECK = ROOT / "tests/support/workbench_board_data_node_checks.js"
 DATA_JS = "static/js/drawing/workbench-board-data.js"
 RENDER_JS = "static/js/drawing/workbench-board-render.js"
 ACTIONS_JS = "static/js/drawing/workbench-board-actions.js"
-CSS = "static/css/contexts/drawing/workbench-board-b4.css"
 
 META = {
     "today": "2026-12-16", "role": "DRAWING", "can_assign": True,

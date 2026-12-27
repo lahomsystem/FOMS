@@ -1,0 +1,87 @@
+{
+ "moves": {
+  "templates/drawing_workbench/workbench_dashboard.html": {
+   "about": "작업실 목록 화면.",
+   "from": [
+    "templates/drawing/workbench_dashboard.html"
+   ]
+  },
+  "templates/drawing_workbench/workbench_dashboard_fragment.html": {
+   "about": "셸이 화면만 갈아 끼울 때 보내는 작업실 목록.",
+   "from": [
+    "templates/drawing/partials/workbench_dashboard_fragment.html"
+   ]
+  },
+  "templates/drawing_workbench/workbench_dashboard_macros.html": {
+   "about": "지금 주소에 정렬이나 쪽만 바꿔 붙인 주소를 만든다.",
+   "from": [
+    "templates/drawing/partials/workbench_dashboard_macros.html"
+   ]
+  },
+  "templates/drawing_workbench/workbench_dashboard_body.html": {
+   "about": "작업실 목록의 뼈대. 화면 크기와 켜 둔 기능에 따라 날짜 판 · 표 · 휴대폰 카드 · 태블릿 도면 모음을 골라 싣는다.",
+   "from": [
+    "templates/drawing/partials/workbench_dashboard_body.html"
+   ]
+  },
+  "templates/drawing_workbench/workbench_dashboard_process_map.html": {
+   "about": "단계마다 주문이 몇 건인지 보여 주고, 누르면 그 단계만 거른다.",
+   "from": [
+    "templates/drawing/partials/workbench_dashboard_body.html:28-92"
+   ]
+  },
+  "templates/drawing_workbench/workbench_dashboard_filters.html": {
+   "about": "표 위의 찾기와 거르기.",
+   "from": [
+    "templates/drawing/partials/workbench_dashboard_body.html:113-169"
+   ]
+  },
+  "templates/drawing_workbench/workbench_dashboard_table.html": {
+   "about": "주문을 고르는 막대와 주문 표.",
+   "from": [
+    "templates/drawing/partials/workbench_dashboard_body.html:178-357"
+   ]
+  },
+  "templates/drawing_workbench/workbench_dashboard_pages.html": {
+   "about": "표 아래의 쪽 넘김.",
+   "from": [
+    "templates/drawing/partials/workbench_dashboard_body.html:359-406"
+   ]
+  },
+  "templates/drawing_workbench/workbench_dashboard_assign_modals.html": {
+   "about": "도면 담당을 여럿 또는 하나만 바꾸는 창.",
+   "from": [
+    "templates/drawing/partials/workbench_dashboard_body.html:439-481"
+   ]
+  },
+  "templates/drawing_workbench/workbench_board_b4.html": {
+   "about": "넓은 화면의 날짜 판. 서버가 틀만 먼저 그려 높이가 밀리지 않게 하고, 날짜 칸 · 카드 · 숫자는 frontend/drawing_workbench/list/ 의 board 파일들이 data-board-rows 와 data-board-meta 로 채운다.",
+   "from": [
+    "templates/drawing/partials/workbench_board_b4.html"
+   ]
+  },
+  "frontend/drawing_workbench/css/board-b4.css": {
+   "about": "넓은 화면 날짜 판의 모양.",
+   "from": [
+    "static/css/contexts/drawing/workbench-board-b4.css"
+   ]
+  }
+ },
+ "keep_calling": {
+  "templates/drawing/partials/workbench_mobile_queue.html": "templates/drawing_workbench/workbench_mobile_queue.html",
+  "templates/drawing/partials/drawing_mobile_controls.html": "templates/drawing_workbench/drawing_mobile_controls.html",
+  "templates/drawing/partials/tablet_gallery_body.html": "templates/drawing_workbench/tablet_gallery_body.html",
+  "templates/drawing/partials/workbench_request_drawer.html": "templates/drawing_base/workbench_request_drawer.html"
+ },
+ "assets": {
+  "css/contexts/drawing/workbench-board-b4.css": "dist/drawing-workbench-board-b4.css",
+  "css/contexts/drawing/workbench-remake.css": "dist/drawing-base-workbench-remake.css",
+  "css/contexts/drawing/handover-badge.css": "dist/drawing-workbench-handover-badge.css",
+  "css/contexts/drawing/workbench-fix.css": "dist/drawing-base-workbench-fix.css",
+  "js/drawing/workbench-board-data.js": "",
+  "js/drawing/workbench-board-render.js": "",
+  "js/drawing/workbench-board-actions.js": "",
+  "js/drawing/workbench-board-as-search.js": "dist/drawing-workbench-board.js",
+  "js/drawing/workbench-dashboard.js": "dist/drawing-workbench-dashboard.js"
+ }
+}

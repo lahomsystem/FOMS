@@ -73,9 +73,9 @@ def erp_drawing_workbench_dashboard() -> Response:
 def _drawn(current_user: Any, ask: ListAsk, **values: Any) -> Response:
     """화면을 그린다. 셸이 탭만 갈아 끼울 때는 조각을 준다. 그리는 데 걸린 시간을 머리글에 적는다."""
     template_name = (
-        'drawing/partials/workbench_dashboard_fragment.html'
+        'drawing_workbench/workbench_dashboard_fragment.html'
         if wants_erp_shell_tab_body(request)
-        else 'drawing/workbench_dashboard.html'
+        else 'drawing_workbench/workbench_dashboard.html'
     )
     # 그리는 시간에 섞이지 않게 먼저 구한다.
     may_edit = can_edit_erp(current_user)

@@ -11,11 +11,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.support.drawing_workbench_paths import list_body_text, list_style_text
+
 ROOT = Path(__file__).resolve().parents[2]
 
 DETAIL_DOM = "static/js/orders/dashboard/erp-dashboard-detail-dom.js"
-WB_BODY = "templates/drawing/partials/workbench_dashboard_body.html"
-WB_STYLES = "templates/drawing/partials/workbench_dashboard_styles.html"
 
 
 def _read(rel: str) -> str:
@@ -36,7 +36,7 @@ def test_detail_dom_confirmed_revision_entrypoint() -> None:
 
 def test_workbench_include_confirmed_toggle() -> None:
     """워크벤치 필터: "컨펌 포함" 토글 — include_confirmed=1 쿼리 왕복(기존 auto-submit 문법)."""
-    body = _read(WB_BODY)
+    body = list_body_text()
     assert 'name="include_confirmed"' in body
     assert "컨펌 포함" in body
     assert "auto-submit-checkbox" in body  # 기존 토글 문법 재사용
@@ -44,8 +44,8 @@ def test_workbench_include_confirmed_toggle() -> None:
 
 def test_workbench_unassigned_badge() -> None:
     """워크벤치 목록: r.no_assignee → "담당 미지정" 배지(danger 톤, partial 스타일 블록)."""
-    body = _read(WB_BODY)
-    styles = _read(WB_STYLES)
+    body = list_body_text()
+    styles = list_style_text()
     assert "r.no_assignee" in body
     assert "dw-order-unassigned-badge" in body
     assert "담당 미지정" in body
