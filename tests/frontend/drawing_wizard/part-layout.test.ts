@@ -85,13 +85,29 @@ describe('자동 배치', () => {
     expect(new Set(seen.map(({ why }) => why))).toEqual(new Set(['', 'text', 'photo']));
   });
 
+  test('자재표 자리가 넓은 시트의 큰 그림들', async () => {
+    const seen = await sameLayout(({ layout }) => {
+      const roll = dice(27);
+      return Array.from({ length: 220 }, () => {
+        const tx = roll.pick([0, 0, 18]), sizes = [[1500, 900], [900, 900], [600, 1100 + roll.upTo(300)]] as const;
+        const items = Array.from({ length: 2 + roll.upTo(tx ? 7 : 40) }, (_, n) => {
+          const [nw, nh] = roll.pick(sizes);
+          return picture(`p${n}`, roll.pick(['정면·내부', '정면·도어', '사이드뷰', '입체·내부', '평면·상판']), nw, nh, tx);
+        });
+        return layout.arrange(items, AREA, [], { reserve: { x: 700 + roll.upTo(600), y: AREA.y0, w: 730, h: 200 + roll.upTo(400) } });
+      });
+    });
+    expect(new Set(seen.map(({ why }) => why))).toEqual(new Set(['', 'text']));
+  });
+
   test('어디에도 안 들어가면 가장 큰 빈 칸에 바둑판으로 놓는다', async () => {
     const [many, tiny] = await sameLayout(({ layout }) => {
       const pictures = Array.from({ length: 100 }, (_, n) => picture(`p${n}`, '사진', 900, 1200));
+      pictures.push(picture('tiny', '사진', 6, 5));
       const narrow = { x0: 0, y0: 0, x1: 300, y1: 210 };
       return [layout.arrange(pictures, narrow, [], {}), layout.arrange(pictures, { x0: 0, y0: 0, x1: 41, y1: 41 }, [], {})];
     });
-    expect([many!.scale, many!.placed.length, tiny!.placed]).toEqual([0, 100, []]);
+    expect([many!.scale, many!.placed.length, tiny!.placed]).toEqual([0, 101, []]);
   });
 
   test('칸이 없거나 좁거나 그림이 없으면 아무것도 놓지 않는다', async () => {

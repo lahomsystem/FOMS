@@ -1,0 +1,22 @@
+{
+ "static/js/drawing/blank-sheet.js:isPresetText": {
+  "why": "받은 값의 모양을 모르므로 칸을 꺼내 타입부터 본다. 가리는 규칙은 같다",
+  "test": "tests/frontend/drawing_wizard/part-textsize.test.ts::서버와 함께 쓰는 사례대로 가린다"
+ },
+ "static/js/drawing/image-smooth.js:sizeOf": {
+  "why": "줄여 둔 그림을 원본에 매달지 않고 WeakMap 에 두고, 크기는 part/pixels 의 sizeOf 로 재며, 고르기를 levelNow 로 나누었다. 그리는 그림 · 필터 · 되돌리기가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::고운 필터가 있는 브라우저"
+ },
+ "static/js/drawing/image-smooth.js:levelFor": {
+  "why": "줄여 둔 그림을 원본에 매달지 않고 WeakMap 에 두고, 크기는 part/pixels 의 sizeOf 로 재며, 고르기를 levelNow 로 나누었다. 그리는 그림 · 필터 · 되돌리기가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::고운 필터가 있는 브라우저"
+ },
+ "static/js/drawing/image-smooth.js:sceneFunc": {
+  "why": "줄여 둔 그림을 원본에 매달지 않고 WeakMap 에 두고, 크기는 part/pixels 의 sizeOf 로 재며, 고르기를 levelNow 로 나누었다. 그리는 그림 · 필터 · 되돌리기가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::고운 필터가 있는 브라우저"
+ },
+ "static/js/drawing/zoom-sharp.js:attach": {
+  "why": "객체 안에 적혀 있던 함수를 내놓았다. 기다리는 시간과 다시 그리는 차례가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::%s 에서 배율과 모니터를 따라간다"
+ }
+}

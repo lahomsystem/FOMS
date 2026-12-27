@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { sameLayout } from './layout-kit';
 import { dice, fakeCanvas, loadedPicture, type Dice } from './part-kit';
 
-const INK = [[0, 0, 0, 255], [130, 130, 130, 255], [200, 30, 30, 255], [30, 60, 220, 255], [0, 0, 0, 200]];
+const INK = [[0, 0, 0, 255], [130, 130, 130, 255], [250, 86, 88, 255], [80, 112, 240, 255], [0, 0, 0, 200]];
 const PAPER = [[255, 255, 255, 255], [150, 150, 150, 255], [0, 0, 0, 100], [255, 200, 0, 255]];
 
 /** 숫자처럼 세로로 긴 덩어리와 선 · 얼룩이 섞인 점. */
@@ -28,6 +28,18 @@ describe('글자 높이', () => {
       });
     });
     expect(seen.some((one) => one === 0) && new Set(seen).size > 10).toBe(true);
+  });
+
+  test('숫자로 보는 크기와 점 수의 끝', async () => {
+    const seen = await sameLayout(({ textsize }) => [[3, 8, 0], [3, 7, 0], [45, 50, 0], [46, 50, 0], [20, 60, 0], [20, 61, 0], [20, 18, 0], [21, 18, 0], [3, 13, 1], [3, 12, 1]]
+      .map(([w, h, thin]) => {
+        const dots = Array.from({ length: 200 * 70 }, (_, at) => {
+          const x = at % 200 % 60, y = Math.floor(at / 200), inside = x < w! && y < h! && (!thin || x === 1 || y === 0);
+          return at % 200 < 180 && inside ? [0, 0, 0, 255] : [255, 255, 255, 255];
+        });
+        return textsize.fromPixels(dots.flat(), 200, 70, 1);
+      }));
+    expect(seen).toEqual([8, 0, 50, 0, 60, 0, 18, 0, 13, 0]);
   });
 
   test('점이 없거나 모자라면 모른다', async () => {

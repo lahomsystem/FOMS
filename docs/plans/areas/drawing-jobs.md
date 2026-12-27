@@ -134,6 +134,8 @@ by_hand 씀. 남은 것: 틀린 사본 결과 · 전체 시험 · build · 보�
 
 - `runNew()`(`tests/frontend/drawing_wizard/new-wizard.ts`)가 `main.ts` 를 부르게 바꾼다. 옛 `init` 차례: cacheDom → (Konva 없으면 알리고 끝) → createKonva → (v1 만) cacheLayoutEls · buildDividers → wireStatic → exposeCore → load → loadUserPresets → 자동 저장 타이머 → loadSavedDirHandle
 
+- 바깥이 찾는 이름을 내놓는다: `FomsBlankSheet`(`sheet/blank.ts`, `frontend/drawing_base/fix/hotfix-factory-pick.ts` 가 `ask` 로 `keep` 을 묻는다. 옛 상세 화면 스크립트가 읽는지도 본다).
+
 ## w8a: 새 종이(v2) — 셈과 배치
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{layout,pack,plan,slots,size,text,fill,check}.ts`(옛 `static/js/drawing/v2-*.js`). 몸통은 `core/core.ts` 의 `core` 로만 부른다. 다른 v2 파일(w8b 몫)의 이름은 import 만 한다. 타입은 `core/types.ts` 를 읽어 쓰고, 없는 것은 `v2/types.ts` 를 새로 만들어 두고 w8b 에게 줄 것으로 보고한다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.
 
@@ -167,6 +169,7 @@ pack layout(-groups) split textsize blank ids smooth zoom-sharp el.ts 씀(edit.p
 arrange.ts 씀(edit2,3 다시 돌리지 말 것). 남음 시험·틀린사본·by_hand·표
 layout-kit.ts part-layout.test.ts 씀. 남음: part-arrange, textsize+sheet, image 시험, 틀린사본, by_hand, 표
 시험 네 파일 다 씀. 남음: 틀린사본(/tmp/r19-w9b-wrong.json), by_hand, 표, build, clean_area
+틀린사본 1차 66/77. 놓친 것 시험 더함(일부는 같은 뜻: 똑같은 칸 뒤의 것, 낮은 줄 까닭)
 
 ## w9b: 그림 종류 — 자동 배치 · 나누기 · 글자 크기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/part/{arrange,layout,pack,split,textsize}.ts` 와 `sheet/{blank,ids}.ts` · `image/{smooth,zoom-sharp}.ts`(옛 `static/js/drawing/part-*.js` 따위). 몸통(`core/*`)은 부르지 않는다. 나머지는 w9a 와 같다: 타입은 `core/types.ts` 를 읽어 쓰고 고치지 않는다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.
@@ -196,4 +199,6 @@ w5a 가 끝나 가지에 있다(지금 사본에 들어 있다). 알아 둘 것:
 
 w9a(그림 종류)가 끝나 가지에 있다. `partHint` · `multiLabelPlan` 은 `part/badge-text`, `refresh` · `progress` · `init` 은 `part/badges`(`host` 는 null 이면 안 되니 `els.stage` 를 묻는 줄은 부르는 쪽에 둔다), `simOf` 는 `part/memory`, `waiting` 은 `part/status` 에서 가져온다. `memory.init` 의 `fetch` 는 `Promise<{status, data}>`, `imageFor` 는 꼭 넘긴다. 그림을 줄여 점 읽기는 `part/pixels` 의 `readSmall`(`textsize.ts` 의 `fromImage` 는 `readSmall(img, MAX_SIDE, true)`, 마지막 인자는 `small.w / small.fullW`). `clean_area` 는 TypeScript 의 50줄 · 갈래 · 깊이를 재지 않으니 따로 잰다.
 
-`core/stage.ts` 는 고쳐져 있다(`Konva.Stage | null` 꼴).
+`core/stage.ts` 는 고쳐져 있다(`Konva.Stage | null` 꼴). 
+
+- `frontend/drawing_wizard/el.ts` 의 `el(tag, cls?, text?)` 이 있다. 제 파일에 같은 것이 있으면 이것을 쓴다(모양이 다르면 그대로 둔다).
