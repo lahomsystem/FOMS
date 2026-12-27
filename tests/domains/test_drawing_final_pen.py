@@ -36,6 +36,7 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
 )
 from tests.support.drawing_tab_send_pc_helpers import _bar, _inject, _order, _page, make_people
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+from tests.support import drawing_detail_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static" / drawing_pen_paths.PEN_SCRIPT
@@ -265,7 +266,7 @@ def test_switch_off_screen_has_no_pen_markup(client, monkeypatch, people):
     monkeypatch.delenv("FOMS_DRAWING_FINAL_PEN", raising=False)
     _oid, soup = _wait_page(client, monkeypatch, people)
     assert soup.select("[data-handover-pen]") == [] and soup.select("[data-dw-final-pen]") == []
-    assert "foms-drawing-final-pen.js" not in str(soup)
+    assert drawing_detail_paths.FINAL_PEN_SCRIPT not in str(soup)
     card = soup.select_one('[data-handover-card][data-handover-state="wait"]')
     assert "다 올리면 [생산으로 넘기기]가 켜져요" in card.get_text(" ", strip=True)
 

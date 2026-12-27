@@ -36,6 +36,7 @@ from tests.support.drawing_mobile_handoff_page import (
     urgent_buttons as _urgent_buttons,
 )
 from tests.support.drawing_workbench_paths import PHONE_CARD
+from tests.support import drawing_detail_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 QUEUE_CARD_TPL = ROOT / PHONE_CARD
@@ -382,9 +383,9 @@ def test_mobile_cancel_transfer_opens_warning_sheet_when_sent(client, monkeypatc
     assert urgent.get("data-urgent-message", "").startswith("고객에게 보낸 1차 도면을 전달 취소하려고 해요")
     assert sheet.select_one("[data-dw-cancel-warn-confirm]") is not None
     assert sheet.select_one('[data-bs-dismiss="modal"]') is not None
-    scripts = [s for s in handoff.select("script[src]") if "drawing-cancel-warn-mobile.js" in s["src"]]
-    assert len(scripts) == 1 and scripts[0].has_attr("defer")
-    assert scripts[0]["src"].endswith(hashed_asset_ref("js/foms/drawing-cancel-warn-mobile.js"))
+    scripts = [s for s in handoff.select("script[src]") if drawing_detail_paths.CANCEL_WARN_SCRIPT in s["src"]]
+    assert len(scripts) == 1 and drawing_detail_paths.SHARED_SCRIPT_WAITS in str(scripts[0])
+    assert scripts[0]["src"].endswith(hashed_asset_ref(drawing_detail_paths.CANCEL_WARN_SCRIPT))
 
 
 def test_mobile_cancel_transfer_without_warning_keeps_proxy(client, monkeypatch):

@@ -251,14 +251,14 @@ def test_detail_shows_factory_progress_only_for_production_and_waiting(client, d
     assert "도면 고치는 중 · 김도면 · 11/25 14:10" in html and "수정 요청 · 공장" in html
     assert html.count('data-dwp-act="start"') == 2 and html.count('data-dwp-act="stop"') == 1
     assert 'data-confirm="도면 1을 고치는 중으로 표시할까요? 공장에서 도면 1만 작업이 막혀요."' in html
-    assert '<em class="foms-fac foms-fac--2">2공장</em>' in html and "workbench-drawing-fix.js" in html
+    assert '<em class="foms-fac foms-fac--2">2공장</em>' in html and drawing_detail_paths.FIX_SCRIPT in html
 
     made = client.get(f"/erp/drawing-workbench/{waiting}").get_data(as_text=True)
     assert "공장 진행" in made and made.count(">제작 완료</span>") == 2 and "data-dwp-act" not in made
     assert "생산 작업 시트 열기" in made
 
     other = client.get(f"/erp/drawing-workbench/{drawing}").get_data(as_text=True)
-    for marker in ("공장 진행", "생산 작업 시트 열기", "data-dwp", "workbench-drawing-fix.js", "dwp-table"):
+    for marker in ("공장 진행", "생산 작업 시트 열기", "data-dwp", drawing_detail_paths.FIX_SCRIPT, "dwp-table"):
         assert marker not in other, marker
 
 
@@ -267,7 +267,7 @@ def test_detail_buttons_follow_the_server_predicate(client, drawer):
     sales = make_user("이영업", team="SALES")
     login(client, sales)
     html = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
-    assert "공장 진행" in html and "data-dwp-act" not in html and "workbench-drawing-fix.js" not in html
+    assert "공장 진행" in html and "data-dwp-act" not in html and drawing_detail_paths.FIX_SCRIPT not in html
 
 
 def test_population_sql_is_the_same_meaning_on_postgresql():

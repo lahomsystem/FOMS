@@ -60,6 +60,10 @@ _FILES = {
         ("FACTORY_PICK_SCRIPT", "drawing/hotfix-factory-pick", "drawing-base-hotfix-factory-pick"),
         ("ROOM_PUSH_SCRIPT", "drawing/as-room-push", "drawing-base-as-room-push"),
         ("REMAKE_SCRIPT", "drawing/workbench-remake", "drawing-detail-remake"),
+        ("FIX_SCRIPT", "drawing/workbench-drawing-fix", "drawing-detail-fix"),
+        ("FACTORY_REQUEST_SCRIPT", "drawing/workbench-factory-request", "drawing-detail-factory-request"),
+        ("CANCEL_WARN_SCRIPT", "foms/drawing-cancel-warn-mobile", "drawing-detail-cancel-warn-mobile"),
+        ("FINAL_PEN_SCRIPT", "drawing/foms-drawing-final-pen", "drawing-detail-final-pen"),
     )},
     "REMAKE_STYLE": (f"{_LINKS}/workbench-remake.css", "dist/drawing-base-workbench-remake.css"),
     # 교체 대상 그림 모양을 적은 원본 파일. 저장소 맨 위에서 본 경로.
