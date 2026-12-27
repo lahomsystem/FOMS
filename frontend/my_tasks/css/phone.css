@@ -61,7 +61,7 @@ body.erp-mobile-v2-layout .mytask-acts .foms-drawing-action-bar__btn { min-heigh
 /* 어두운 화면의 진행 단계. PC 서랍은 늘 밝아서 휴대폰 창에만 건다. */
 [data-theme='dark'] .mytask-sheet .mytask-step::before { background: #4b5563; }
 [data-theme='dark'] .mytask-sheet .mytask-step:is(.is-done, .is-now, .is-late)::before { background: #34d399; }
-[data-theme='dark'] .mytask-sheet .mytask-step.is-todo i { border-color: #6b7280; background: none; }
+[data-theme='dark'] .mytask-sheet .mytask-step:not(.is-done, .is-now, .is-late) i { border-color: #6b7280; background: none; }
 [data-theme='dark'] .mytask-sheet .mytask-step.is-now i { box-shadow: 0 0 0 4px #312e81; }
 [data-theme='dark'] .mytask-sheet .mytask-step.is-late i { box-shadow: 0 0 0 4px #7f1d1d; }
 [data-theme='dark'] .mytask-sheet .mytask-step.is-done :is(b, small) { color: #6ee7b7; }
