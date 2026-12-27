@@ -20,24 +20,22 @@
 }
 
 /* PUSH 종류 선택: 화면 중앙에 내용 높이만큼만(시트 아님).
-   모바일에서는 erp-pro 전역 규칙(09-mobile-erp-optimization.css)이 모든 모달을
-   `max-width:calc(100vw / var(--foms-ui-zoom, 1)) !important; min-height:calc(100vh / var(--foms-ui-zoom, 1))` 로 풀스크린 강제하므로,
-   이 선택 시트만 같은 특이도(.erp-pro 포함) + !important 로 되돌린다. */
+   휴대폰에서는 공통 스타일이 모든 창을 화면에 꽉 채우므로 이 창만 되돌린다. */
 .erp-channel-push-picker-modal .modal-dialog,
 .erp-pro .erp-channel-push-picker-modal .modal-dialog {
-  max-width: 22rem !important;
-  margin: 1.5rem auto !important;
+  max-width: 22rem !important; /* noqa: FOMS1 — 모든 창을 화면에 꽉 채우는 공통 규칙이 !important 라 같은 힘으로 되돌린다 */
+  margin: 1.5rem auto !important; /* noqa: FOMS1 — 모든 창을 화면에 꽉 채우는 공통 규칙이 !important 라 같은 힘으로 되돌린다 */
   min-height: calc(100% - 3rem);
 }
 
 .erp-channel-push-picker-modal .modal-content,
 .erp-pro .erp-channel-push-picker-modal .modal-content {
-  border-radius: 1rem !important;
+  border-radius: 1rem !important; /* noqa: FOMS1 — 모든 창을 화면에 꽉 채우는 공통 규칙이 !important 라 같은 힘으로 되돌린다 */
   min-height: auto;
 }
 
 /* 닫기(X) 눌림 영역 44px — X 그림(1em)은 그대로 두고 상자만 키운다.
-   Bootstrap 기본은 그림 1em + 여백 0.5rem×2 = 32px 라 손가락에 작았다(2026-11-08 점검). */
+   Bootstrap 기본은 그림 1em + 여백 0.5rem×2 = 32px 라 손가락에 작다. */
 .erp-channel-push-picker-modal .modal-header .btn-close {
   box-sizing: border-box;
   width: 44px;
@@ -173,13 +171,13 @@
   border-radius: 0.5rem;
 }
 
-/* "실측 끝 · 도면 넘기기"(2026-11-02, erp-measure-done.js) — 휴대폰 아래 단추줄에서 한 줄을 다 쓴다
+/* "실측 끝 · 도면 넘기기" 단추. 휴대폰 아래 단추줄에서 한 줄을 다 쓴다
    (저장 · PUSH · 알림톡 세 칸 위). 단추줄은 이미 flex-wrap 이다. */
 .erp-mobile-sticky-action-bar .erp-measure-done-btn {
   flex: 1 0 100%;
 }
 
-/* 단추 묶음 접기(2026-11-02 결정 D1, erp-measure-done.js) — 실측 끝 단추가 있을 때만 그려진다.
+/* 단추 묶음 접기. 실측 끝 단추가 있을 때만 그려진다.
    손잡이 한 줄(40px)이 맨 위에 남고, 펼치면 그 아래에 지금 묶음(발송 기록 · 실측 끝 · 저장/PUSH/알림톡)이 그대로 나온다.
    본문 아래 여백은 고정값(foms-detail-hero.css · foms-form-field.css)이라 접으면 가릴 일이 없고, 펼친 높이는 지금과 같다. */
 .erp-action-fold__toggle {
@@ -242,7 +240,7 @@
   display: none;
 }
 
-/* 어두운 테마: 닫기(X)는 검은 그림이라 어두운 창 바탕에 묻혔다(대비 1.07, 2026-11-08 점검). 이 화면의
+/* 어두운 테마: 닫기(X)는 검은 그림이라 어두운 창 바탕에 묻힌다. 이 화면의
    Bootstrap 5.3.0-alpha1 은 data-bs-theme 로 X 를 밝게 바꾸지 않아 btn-close-white 와 같은 필터를 준다. */
 [data-theme='dark'] .erp-channel-push-picker-modal .btn-close {
   filter: invert(1) grayscale(100%) brightness(200%);

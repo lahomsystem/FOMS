@@ -1,25 +1,8 @@
-{# AS 기준 일정 드리프트 배너 — 주문 상세 최상단(2026-07-30).
-
-   pain: 드리프트가 AS 대시보드 행 배지로만 보였다. 주문 자체를 열어본 사람에게는
-   아무 경고가 없어 옛 날짜 그대로 현장에 나갔다. 도면 작업실의 주문변경 배너
-   (2026-09 에 변경 이력 카드 안으로 흡수되어 없어졌다)와 같은
-   위치·톤으로 주문 상세 맨 위에 낸다(도면 전용 로직은 가져오지 않는다).
-
-   drift = as_dashboard_display.build_schedule_link_drift() 결과 —
-   목록 행 배지(render_as_schedule_drift_badge)와 **같은 판정 함수·같은 표시 필드**를 쓴다.
-   state='none'(링크 없음)이면 마크업도 자산도 내지 않는다 → AS 가 아닌 주문 상세는 비용 0.
-
-   자산을 매크로 안에서 싣는 이유: 이 배너가 붙는 표면 셋 중 둘(태블릿 split 패널·HTMX
-   상세 fragment)은 layout head 가 없어 {% block styles %}/{% block scripts %} 로는 CSS·JS 가
-   도착하지 않는다(project_fragment_asset_lifecycle_traps). <script>는 defer(perf G1),
-   핸들러는 document 위임 + window.__FOMS_AS_DRIFT_BANNER_BOUND 싱글톤(perf G4)이라
-   fragment 재실행에도 중복 바인딩되지 않는다.
-
-   액션은 AS 대시보드와 같은 두 엔드포인트만 쓴다(새 엔드포인트·새 날짜 포맷 경로 금지):
-   POST /api/update_order_field(field_name=as_visit_date) + POST /api/orders/<id>/as/schedule-link.
-   여기 핸들러가 as-dashboard.js 와 분리된 이유는 그 파일의 재적용이 대시보드 전용 헬퍼
-   (saveDateField·getDateInputsForOrder = 목록의 날짜 input)에 의존하는데 주문 상세엔 그
-   input 이 없기 때문이다. 서버가 정규화한 ref_current_date 를 그대로 실어 보낸다. #}
+{# 주문 맨 위에 뜨는 AS 기준 일정 알림. 기준으로 삼은 주문의 날짜가 바뀌면 AS 방문일을 확인하라고 알린다.
+   drift 는 build_schedule_link_drift() 의 결과이고, AS 목록의 배지와 같은 판정을 쓴다.
+   state 가 none 이면 아무것도 그리지 않는다.
+   태블릿 옆 칸처럼 머리 부분이 없는 조각에도 들어가므로 CSS 와 스크립트를 이 안에서 싣는다.
+   스크립트는 여러 번 실려도 단추 듣기를 한 번만 건다. #}
 
 {% macro render_as_schedule_drift_banner(drift, order_id) -%}
 {% set d = drift or {} %}
@@ -43,7 +26,7 @@
     <div>
       {%- if is_warn %}
       <div class="foms-as-drift-banner__title">기준 일정이 변경됐습니다 — AS 방문일 확인 필요</div>
-      {# 요구 문구: "기준 노현정 8/11 → 8/12". 한눈에 무엇이 어떻게 바뀌었는지 읽혀야 한다. #}
+      {# 보기: "기준 홍길동 8/11 → 8/12" #}
       <div class="foms-as-drift-banner__detail">기준 {{ d.ref_label }}
         <s class="foms-as-drift-banner__old">{{ d.ref_date_md }}</s><span class="foms-as-drift-banner__arrow" aria-hidden="true">→</span><strong class="foms-as-drift-banner__new">{{ d.ref_current_date_md }}</strong>
         {%- if d.state == 'both_moved' %} · AS 방문일도 따로 변경돼 있습니다{% endif %}</div>
@@ -68,9 +51,9 @@
     <button type="button" class="foms-as-drift-banner__action foms-as-drift-banner__action--unlink js-as-banner-drift-unlink"
       title="기준 일정 연결을 해제합니다 (방문일은 유지)">연결 해제</button>
   </div>
-  {# 실패 메시지 슬롯 — 배너 자체가 role=alert 이라 중첩 alert 대신 live region 으로. #}
+  {# 실패했을 때의 글. 바깥이 이미 role=alert 라 여기는 aria-live 로 읽힌다. #}
   <p class="foms-as-drift-banner__msg" data-as-drift-banner-msg aria-live="polite"></p>
-  <script src="{{ asset_url('js/orders/as-drift-banner.js') }}" defer></script>
+  <script src="{{ asset_url('dist/order-edit-as-drift.js') }}" defer></script>
   {%- endif %}
 </div>
 {%- endif -%}

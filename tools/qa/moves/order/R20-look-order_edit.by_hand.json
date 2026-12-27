@@ -43,6 +43,10 @@
     "why": "선택자만으로 이기는 자리 다섯 곳의 !important 를 뺐다. 크로미움에서 PC 와 휴대폰 너비로 옛것과 견줬다.",
     "test": "tests/areas/order_edit/test_same_e5c.py::test_rules_keep_their_order_and_values"
   },
+  "templates/orders/partials/as_drift_banner.html": {
+    "why": "설명글을 새로 쓰고, 싣는 스크립트를 새 묶음으로 바꿨다. 나오는 화면은 그대로다",
+    "test": "tests/areas/order_edit/test_same_e8c.py::test_banner_draws_the_same"
+  },
   "templates/orders/edit_order.html": {
     "why": "스크립트 둘을 frontend/order_edit/page/ 의 작은 파일로 모두 옮기고, 저장된 실측시간은 #edit-order-page 의 data-measurement-time 으로 넘긴다. 바로 올리기 값과 초안 여부는 #erp-order-config 에서 읽는다. erp-edit-embedded.css 링크는 order_edit 묶음이 같은 모양을 싣고 있어 뺐다. 나머지 줄은 같다",
     "test": "tests/areas/order_edit/test_same_e2h_a.py"

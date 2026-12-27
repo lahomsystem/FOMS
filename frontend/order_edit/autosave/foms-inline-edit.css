@@ -1,4 +1,4 @@
-/* P1-04 inline edit affordances */
+/* 화면에서 바로 고치는 칸의 모양 */
 
 .foms-inline-enabled [data-foms-inline] {
   border-radius: var(--foms-radius-sm, 4px);
