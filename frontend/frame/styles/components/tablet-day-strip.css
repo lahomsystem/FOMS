@@ -1,19 +1,16 @@
 /* 태블릿의 날짜 단추 줄. */
-/* =============================================================
-   태블릿 가로 날짜 버튼 띠 · 사람 색 — 출고 탭과 시공 탭 공용 (설계서 docs/specs/2026-11-09-tablet-production-ui_SPEC.md
-   §14.10 · §13 P13-1). 출고 shipment-dashboard-columns.css · tablet-day-sheet.css 에 있던 규칙을 글자 그대로 옮겼다.
-   ------------------------------------------------------------
-   마크업 = .foms-ship-days > [data-ship-days-nav] + [data-ship-days-track] > a.foms-ship-day(b · em),
-   동작 = static/js/shipment/tablet-ship-datebar.js(문서 위임 싱글턴). 사람 색 = [data-ship-color="1~10"] 가
-   변수 --ship-pc 를 준다(칠하는 곳은 각 탭 CSS 가 정한다). 칠 없음(D29) — 고른 날 = 진한 테두리, 오늘 = 점선.
-   모든 규칙은 태블릿 가로 코호트 문지기(코어 MQ + body.erp-mobile-v2-layout) 안 — PC · 폰 · 세로 무영향.
-   글자 = calc(Npx * var(--foms-fs, 1)), 가장 작은 글자 13px.
-   ============================================================= */
+/* 태블릿 가로의 날짜 단추 띠와 사람 색. 출고 탭과 시공 탭이 함께 쓴다.
+   구조는 .foms-ship-days > [data-ship-days-nav] + [data-ship-days-track] > a.foms-ship-day(b · em) 이고,
+   동작은 static/js/shipment/tablet-ship-datebar.js 가 맡는다.
+   사람 색은 [data-ship-color="1~10"] 가 변수 --ship-pc 를 주고, 칠하는 곳은 각 탭 CSS 가 정한다.
+   모든 규칙은 태블릿 가로 조건 + body.erp-mobile-v2-layout 안이라 PC · 폰 · 세로에는 영향이 없다.
+   글자는 calc(Npx * var(--foms-fs, 1)), 가장 작은 글자는 13px. */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
 
-  /* --- 날짜 버튼 띠: [◀] + 14개(한 번에 7개 보임) + [▶]. 띠는 가로로 밀리고 버튼마다 붙어 선다(scroll-snap).
-     ◀ ▶ 는 tablet-ship-datebar.js 가 7개씩 민다(새로 읽지 않음). 칠 없음(D29) — 고른 날 = 진한 테두리,
-     오늘 = 점선, 주말 · 휴일 = 회색 글자. 버튼 폭은 글자 크기 손잡이(--foms-fs)를 따라 같이 커진다. --- */
+  /* ── 날짜 띠: [◀] + 14개(한 번에 7개 보임) + [▶] ──
+     가로로 밀리고 단추마다 붙어 선다. ◀ ▶ 는 새로 읽지 않고 7개씩 민다.
+     바탕을 칠하지 않는다. 고른 날은 진한 테두리, 오늘은 점선, 주말 · 휴일은 회색 글자.
+     단추 폭은 글자 배율(--foms-fs)을 따라 커진다. */
   body.erp-mobile-v2-layout .foms-ship-days {
     --ship-day-w: calc(60px * var(--foms-fs, 1));
     display: inline-flex;
@@ -96,7 +93,7 @@
     font-weight: 800;
   }
 
-  /* 사람 색 1~10 = PC 출고 탭 PASTEL_COLORS 순서(shipment-dashboard.js · dashboard_main.html 과 같은 값). */
+  /* 사람 색 1~10: PC 출고 탭 PASTEL_COLORS 순서와 같다(shipment-dashboard.js · dashboard_main.html). */
   body.erp-mobile-v2-layout [data-ship-color="1"] { --ship-pc: #B8D4E3; }
   body.erp-mobile-v2-layout [data-ship-color="2"] { --ship-pc: #FFE5CC; }
   body.erp-mobile-v2-layout [data-ship-color="3"] { --ship-pc: #E8D5E9; }
@@ -108,9 +105,9 @@
   body.erp-mobile-v2-layout [data-ship-color="9"] { --ship-pc: #F5D5E5; }
   body.erp-mobile-v2-layout [data-ship-color="10"] { --ship-pc: #E9E5D5; }
 
-  /* --- 터치 태블릿 누름 칸 44px 2차(보이는 크기, 2026-11-22) — 날짜 칸(50px) · [◀ ▶](44×50) 가 화면 크기 80% 에서 보이는 40px · 35×40 이었다. 높이 · 화살표 폭을
-     '44px ÷ 배율'로 80 · 90 · 100% 모두 보이는 44px 이상(100% 에선 지금 크기 그대로). 날짜 칸 사이 · 화살표와 띠 사이는
-     100% 미만에서만 보이는 8px 로 넓히고 띠 폭(7칸)도 같이 늘린다(100% 화면은 그대로). --- */
+  /* ── 터치 태블릿 누르는 칸 44px ──
+     화면 크기를 80% 로 줄여도 날짜 칸과 [◀ ▶] 가 44px 이상으로 보이게 '44px ÷ 배율'로 잡는다.
+     100% 미만에서는 칸 사이와 화살표 사이를 보이는 8px 로 넓히고 띠 폭(7칸)도 같이 늘린다. 100% 는 그대로다. */
   body.erp-mobile-v2-layout .foms-ship-days__nav {
     flex-basis: max(44px, calc(44px / var(--foms-ui-zoom, 1)));
     height: max(50px, calc(44px / var(--foms-ui-zoom, 1)));

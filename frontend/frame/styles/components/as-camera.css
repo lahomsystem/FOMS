@@ -1,8 +1,6 @@
 /* AS 카메라 줄. */
-/* §6.5 AS camera-first bar (mobile v2)
-   position:sticky;top:0였으나 셸 헤더(z120)가 항상 덮어 스크롤 시 가려지는
-   死구역이었다. 촬영은 1회성 인테이크 프롬프트이므로 일반 흐름으로 흘려보내고,
-   고정 chrome 높이를 줄여 케이스 목록이 더 빨리 보이게 한다. */
+/* 휴대폰의 AS 촬영 막대. 위에 붙이면(sticky) 셸 머리에 늘 가려지고, 촬영은 한 번 하는 접수라
+   일반 흐름으로 흘려 사건 목록이 더 빨리 보이게 한다. */
 .foms-as-camera-bar {
   position: static;
   background: var(--foms-surface-base);

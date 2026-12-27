@@ -36,14 +36,11 @@
   text-align: left;
 }
 
-/* ── 금액 칸이 좁아지면 이름을 값 위로 접는다(11-17 실측, 컨테이너 쿼리) ──
-   값 칸 9.25rem 은 글자 배율을 따라 커지는데(150% = 222px) 칸 폭은 화면 크기만큼 줄어든다(media 는 화면 크기를 못 본다).
-   360px 폰 · 글자 150% · 화면 130% 에서 금액 칸 167px < 값 칸 222px — 줄이 칸을 넘어 화면이 옆으로 밀렸다(문서 폭 376px).
-   그래서 이름 칸이 7.5rem('예약금(선금)' + 확인 단추 116px = 7.25rem) 보다 좁아지는 폭(9.25 + 0.5 + 7.5rem)에서만
-   이름 · 값을 위아래로 놓는다. 할인 줄([×][할인 이름][금액 7.5rem])도 같은 폭에서 금액을 아래 줄 전체로,
-   자유입력 아래 줄([항목명][금액 7.5rem])은 항목명이 6rem 보다 좁아지면(14rem) 위아래로. 글자 · 칸 높이는 그대로다.
-   쿼리 안 단위: 1rem = 16px × 글자 배율, px 는 화면 크기를 나눈 뒤의 CSS px(칸 너비와 같은 단위).
-   100% · 글자 100% 는 360 · 390 · 430px 폰에서 칸 286 · 316 · 356px ≥ 276px 라 바뀌지 않는다. */
+/* ── 금액 칸이 좁아지면 이름과 값을 위아래로 놓는다(감싼 칸 폭 기준) ──
+   값 칸 9.25rem 은 글자 배율만큼 커지는데(150% = 222px) 칸 폭은 화면 배율만큼 줄어든다. media 조건은 화면 크기를 못 본다.
+   그대로 두면 큰 글자에서 줄이 칸을 넘어 화면이 옆으로 밀린다.
+   이름 칸이 7.5rem('예약금(선금)' + 확인 단추)보다 좁아지는 폭에서만 위아래로 놓는다. 할인 줄과 자유 입력 줄도 같은 식이다.
+   여기서 1rem = 16px × 글자 배율이다. 기본 배율의 360px 이상 폰에서는 모양이 바뀌지 않는다. */
 .erp-order-mobile-form .erp-mobile-amounts--field {
   container: erp-amounts / inline-size;
 }
@@ -53,7 +50,7 @@
     grid-template-columns: minmax(0, 1fr);
     row-gap: var(--foms-space-1);
   }
-  /* 값 칸은 전역 .erp-amount-value { width: 9rem !important } 라 칸보다 넓을 수 있다 — 칸 폭까지만, 오른쪽 끝에(옆에 놓일 때와 같은 쪽). */
+  /* 값 칸은 전체 규칙 .erp-amount-value 의 9rem 강제 표시 때문에 칸보다 넓을 수 있다. 칸 폭까지만 쓰고 오른쪽 끝에 붙인다. */
   .erp-order-mobile-form .erp-mobile-amount-row > .erp-amount-value {
     max-width: 100%;
     justify-self: end;
@@ -105,13 +102,9 @@
   min-height: 52px;
 }
 
-/* '사진/동영상 추가' 단추 글이 한 글자씩 세로로 꺾였다(11-18 실측, 360 · 글자 150% · 화면 130%: 7줄 '사/진//동/영/상/추/가').
-   단추는 inline-flex 라 아이콘 · 글이 한 줄에 나란히 서고, 글 덩어리는 아이콘 몫(24 + 12px)을 뺀 32px 에 눌린다.
-   한국어 기본 줄바꿈(word-break: normal)은 글자마다 꺾을 수 있어 그 32px 에 한 글자씩 들어갔다.
-   keep-all — 낱말('사진/' · '동영상' · '추가') 사이에서만 꺾는다. 그것만 두면 낱말이 안 줄어 단추가 칸보다 넓어지므로(118 → 148px)
-   flex-wrap — 아이콘 옆에 글이 다 안 들어가면 아이콘을 윗줄로 올리고 글이 단추 폭 전체를 쓴다(글자 · 단추 크기는 그대로).
-   글이 두 줄 이상이면 아이콘이 윗줄에 따로 서서 단추가 한 줄만큼 높아질 수 있다(글은 늘 낱말 단위).
-   한 줄에 다 들어가는 기본 배율에서는 모습이 그대로다. */
+/* '사진/동영상 추가' 단추 글이 큰 글자에서 한 글자씩 세로로 꺾이지 않게 한다.
+   keep-all 로 낱말 사이에서만 꺾고, flex-wrap 으로 글이 안 들어가면 아이콘을 윗줄로 올려 글이 단추 폭을 다 쓰게 한다.
+   한 줄에 들어가는 기본 배율에서는 모양이 그대로다. */
 .erp-order-mobile-form .erp-mobile-attachment-trigger {
   flex-wrap: wrap;
   word-break: keep-all;
@@ -134,10 +127,9 @@
   background: var(--foms-surface-subtle, #f8fafc);
 }
 
-/* ── 사진 칸 [분류 8rem][사진/동영상 추가] — 칸이 좁아지면 위아래로(11-17 실측, 컨테이너 쿼리) ──
-   두 칸 ↔ 한 칸 경계는 media(max-width: 420px)라 화면 크기를 못 본다. 430px 폰 · 글자 150% · 화면 130% 에서 칸 171px 를
-   분류 칸(8rem = 192px)이 다 써서 '사진/동영상 추가' 단추(115px)가 칸 밖으로 나가 화면이 옆으로 밀렸다(문서 폭 476px).
-   추가 단추 칸이 7.5rem 보다 좁아지는 폭(8 + 0.5 + 7.5rem)에서만 한 칸으로 쌓는다. 100% · 글자 100% 430px 폰은 칸 322px ≥ 256px 라 그대로다. */
+/* ── 사진 칸 [분류 8rem][사진/동영상 추가]: 칸이 좁으면 위아래로(감싼 칸 폭 기준) ──
+   화면 폭 조건만으로는 큰 글자에서 분류 칸이 폭을 다 써 추가 단추가 화면 밖으로 나간다.
+   추가 단추 칸이 7.5rem 보다 좁아지는 폭에서만 한 칸으로 쌓는다. */
 .erp-order-mobile-form .erp-mobile-dropzone {
   container: erp-dropzone / inline-size;
 }
@@ -260,7 +252,7 @@
   -webkit-line-clamp: 2;
 }
 
-/* Modal is a sibling of .erp-order-mobile-form — scope by modal id, not form wrapper */
+/* 창은 .erp-order-mobile-form 밖에 있어서 창 id 로 범위를 잡는다 */
 #erpAttachmentPreviewModal #erp-attachment-preview-body,
 #erpEstimatePreviewModal #erp-estimate-preview-body {
   display: flex;
@@ -320,7 +312,7 @@
   }
 }
 
-/* Mobile attachment preview: global-viewer style stage, with the ERP action bar preserved. */
+/* 휴대폰 첨부 미리보기: 크게 보기 화면처럼 보여 주고 아래 ERP 단추 줄은 남긴다. */
 @media (max-width: 992px) {
   #erpAttachmentPreviewModal.foms-global-preview-modal,
   #erpEstimatePreviewModal.foms-global-preview-modal {
@@ -439,11 +431,9 @@
     justify-content: flex-end;
   }
 
-  /* 아이폰에서 '사진에 저장'·'닫기' 가 글자 중간에서 줄바꿈되던 것(실기기 스크린샷 2026-09-11).
-     부트스트랩 기본값은 flex-shrink:1 + white-space:normal 이라, 기기 폰트가 조금만 넓어도
-     버튼이 내용보다 좁게 눌리고 한글은 글자 단위로 끊긴다("사진에 저" / "장").
-     내용 너비 아래로 줄지 않게 고정하고 줄바꿈을 막는다 — 한 줄에 못 넣는 폭에서는 푸터의
-     flex-wrap 이 두 줄로 가지런히 내려 준다(글자를 쪼개는 것보다 낫다). */
+  /* 아이폰에서 '사진에 저장' · '닫기' 가 글자 중간에서 줄바꿈되지 않게 한다.
+     Bootstrap 기본값으로는 글꼴이 조금만 넓어도 단추가 눌려 한글이 글자 단위로 끊긴다.
+     내용 폭보다 줄지 않게 하고, 한 줄에 못 넣으면 아래 단추 줄이 두 줄로 내려간다. */
   #erpEstimatePreviewModal .modal-footer .btn {
     display: inline-flex;
     flex: 0 0 auto;

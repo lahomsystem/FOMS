@@ -1,6 +1,5 @@
 /* 도면 확인 범위 표시. */
-/* 도면 확정 창 ①제품 ②최종 생산 도면 (DRAWING-PARTIAL-CONFIRM, 2026-10-12).
-   설계 docs/specs/2026-10-12-drawing-confirm-partial-cancel_SPEC.md §5. PC·모바일 공용(#dwCustomerOkModal). */
+/* 도면 확정 창(1 제품, 2 최종 생산 도면). PC 와 휴대폰이 함께 쓴다(#dwCustomerOkModal). */
 .dw-ok-scope{display:grid;gap:.75rem;margin-bottom:.75rem}
 .dw-ok-scope__cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
 @media (max-width:767.98px){.dw-ok-scope__cols{grid-template-columns:1fr}}
@@ -36,7 +35,7 @@
 .dw-ok-scope__sum{padding:.5rem .75rem;border:1px solid #a7f3d0;border-radius:8px;background:var(--foms-color-success-50,#ecfdf5);color:var(--foms-color-success-600,#059669);font-size:.8rem;font-weight:700}
 .dw-ok-scope__sum.is-warn{border-color:#fde68a;background:var(--foms-color-warning-50,#fffbeb);color:var(--foms-color-warning-700,#b45309)}
 
-/* 확정 뒤 결과(3단계) — 취소 제품·견적 수정 필요·제외 도면 */
+/* 확정 뒤 결과: 취소 제품, 견적 수정 필요, 제외 도면 */
 .dw-confirm-result{display:grid;gap:.5rem;margin-top:.625rem}
 .dw-confirm-result__items{display:grid;gap:.35rem;padding:.625rem .75rem;border:1px solid #fde68a;border-radius:8px;background:var(--foms-color-warning-50,#fffbeb)}
 .dw-confirm-result__item{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.35rem;font-size:.82rem}
@@ -52,13 +51,14 @@
 .foms-product-item--cancelled .foms-product-item__title{color:var(--foms-text-tertiary,#6b7380);text-decoration:line-through}
 .foms-product-item__cancel{margin-left:.35rem;padding:.05rem .45rem;border-radius:999px;background:var(--foms-color-warning-50,#fffbeb);color:var(--foms-color-warning-700,#b45309);font-size:.7rem;font-weight:800;white-space:nowrap}
 
-/* 확정 뒤 제품 취소(6단계) */
+/* 확정 뒤 제품 취소 */
 .dw-confirm-result__cancel{padding:.5rem .75rem;border:1px solid var(--foms-border-subtle,#dde1e6);border-radius:8px;background:#fff}
 .dw-confirm-result__cancel>summary{min-height:2.25rem;display:flex;align-items:center;font-size:.82rem;font-weight:700;color:var(--foms-color-warning-700,#b45309);cursor:pointer}
 .dw-confirm-result__hint{margin:.25rem 0 .5rem;font-size:.74rem;color:var(--foms-text-tertiary,#6b7380)}
 .dw-confirm-result__row{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-height:2.75rem;border-top:1px solid var(--foms-border-subtle,#dde1e6);font-size:.84rem}
-/* 확정 뒤 취소 창 사유 — 전역 .btn !important 가 .btn-check:checked 색을 덮어 고른 티가 안 났다 */
+/* 확정 뒤 취소 창의 까닭: 전역 .btn 강제 표시가 .btn-check:checked 색을 덮어 고른 티가 안 나서 따로 칠한다 */
 #dwItemCancelModal .btn-check:checked+.btn{border-color:var(--foms-color-warning-700,#b45309)!important;background:var(--foms-color-warning-700,#b45309)!important;color:#fff!important} /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
-/* 고객에게 보내기 창 고르기 칸 — 전역 .btn{border:none!important}·.btn-outline-secondary{background:white!important} 가 .btn-check:checked 를 덮어 눌러도 고른 티가 안 났다(2026-10-22) */
+/* 고객에게 보내기 창의 고르기 칸: 전역 .btn 과 .btn-outline-secondary 의 강제 표시가 .btn-check:checked 를 덮어
+   고른 티가 안 나서 따로 칠한다 */
 #dwCustomerSendModal .btn-check+.btn{border:1px solid var(--erp-border,#d0d7e2)!important;background:#fff!important;color:#1f2937!important;padding:6px 12px!important} /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
 #dwCustomerSendModal .btn-check:checked+.btn{border-color:var(--brand-primary,#007AFF)!important;background:var(--brand-primary,#007AFF)!important;color:#fff!important} /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */

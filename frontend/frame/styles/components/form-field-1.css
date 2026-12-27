@@ -1,6 +1,6 @@
-/* ── 모바일 최상위 세그먼트: 주문 / 계산기 / 견적서 ──
-   데스크톱 카드헤더 nav-tabs를 모바일(erp-mobile-v2 + <992px)에서만 pill 세그먼트로 restyle.
-   전환 동작은 기존 Bootstrap tab 그대로(저위험). 데스크톱은 'ERP Order' 라벨·기본 탭 유지. */
+/* ── 휴대폰 맨 위 탭: 주문 / 계산기 / 견적서 ──
+   데스크톱 카드 머리의 탭을 휴대폰(erp-mobile-v2, <992px)에서만 둥근 단추 모양으로 바꾼다.
+   탭 전환은 Bootstrap 탭 그대로다. */
 .erp-mobile-seg-label { display: none; }
 .erp-desktop-seg-label { display: inline; }
 
@@ -13,9 +13,8 @@
     border-bottom: 1px solid var(--foms-border-default);
     background: var(--foms-surface-base);
   }
-  /* ORDER-SEG-01: 탭 개수는 분기(ERP/비ERP)와 플래그에 따라 3~5개로 변한다.
-     고정 `repeat(3, 1fr)` 은 '변경 이력' 탭이 붙은 뒤 4번째를 둘째 줄로 밀어냈다.
-     auto-flow column 은 개수와 무관하게 항상 한 줄을 보장한다. */
+  /* 탭은 화면 종류와 설정에 따라 3~5개라 칸 수를 고정하지 않는다.
+     가로로 차례차례 놓아 늘 한 줄을 지킨다. */
   body.erp-mobile-v2-layout .erp-mobile-segment.nav-tabs {
     display: grid;
     grid-auto-flow: column;
@@ -32,8 +31,7 @@
   body.erp-mobile-v2-layout .erp-mobile-segment .nav-link {
     width: 100%;
     min-width: 0;
-    /* 프로젝트 터치 기준(--foms-touch-target-min: 44px). 카드 헤더는 sticky 가
-       아니라 세로 여유가 있어 기준값을 그대로 쓴다. */
+    /* 누르는 칸 기준(--foms-touch-target-min: 44px). 카드 머리는 화면에 붙어 있지 않아 기준값을 그대로 쓴다. */
     min-height: var(--foms-touch-target-min, 44px);
     margin: 0;
     padding: 0 4px;
@@ -61,13 +59,13 @@
     font-weight: var(--foms-font-weight-bold, 700);
     box-shadow: 0 1px 2px rgba(15, 23, 42, .12);
   }
-  /* 계산기 pane: 모바일 가독성(매칭 견적 테이블 가로 스크롤·폰트 축소) */
+  /* 계산기 칸: 휴대폰에서 읽기 좋게(견적 표는 옆으로 밀고 글자를 줄인다) */
   body.erp-mobile-v2-layout #calculatorTabContent { padding: 0 2px; }
   body.erp-mobile-v2-layout #calculatorTabContent .table { font-size: calc(12px * var(--foms-fs, 1)); }
   body.erp-mobile-v2-layout #calculatorTabContent .table-responsive { -webkit-overflow-scrolling: touch; }
 }
 
-/* Shipped form atoms ported from mobile wizard mockups. */
+/* 휴대폰 입력 화면의 기본 요소 */
 .field {
   display: grid;
   gap: var(--foms-space-2);
@@ -174,7 +172,7 @@
   margin-bottom: var(--foms-space-3);
 }
 
-/* Mobile ERP form selects only — full width, 48px touch, v2 tokens (mockup .select) */
+/* 휴대폰 ERP 입력 화면의 선택 칸: 폭 전체, 누르는 높이 48px */
 body.erp-mobile-v2-layout .erp-order-mobile-form .foms-select,
 body.erp-mobile-v2-layout .erp-order-mobile-form select.foms-select,
 body.erp-mobile-v2-layout .erp-order-mobile-form .form-select {
@@ -244,26 +242,26 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-attachment-controls
   grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
 }
 
-/* ── 접수 3칸(접수인 | 접수일 | 접수시간) — 2026-10-05 ──
-   라벨은 위, 한 줄을 3등분한다(인라인 72px 라벨 행이면 1/3 칸에 입력이 안 들어간다).
-   좌우 여백을 줄여 1/3 칸에서도 'YYYY-MM-DD'·'오전/오후' 가 잘리지 않게 한다.
-   기본 모양(바탕·아이콘·말줄임)은 erp-pro.css 의 .erp-received-by 가 정본. */
+/* ── 접수 3칸(접수인 | 접수일 | 접수시간) ──
+   라벨은 위에 두고 한 줄을 셋으로 나눈다. 라벨을 옆에 두면 1/3 칸에 입력이 안 들어간다.
+   좌우 여백을 줄여 'YYYY-MM-DD' 와 '오전/오후' 가 잘리지 않게 한다.
+   바탕 · 아이콘 · 말줄임 같은 기본 모양은 erp-pro.css 의 .erp-received-by 에서 정한다. */
 .erp-order-mobile-form .erp-received-trio {
-  /* 폰(본문 ~300px)에선 균등 3칸이 97px 라 날짜(아이폰 확대 방지 16px 글자)가 빠듯하다 —
-     날짜 칸만 조금 넓게 1 : 1.2 : 1 로 나눈다. */
+  /* 폰(본문 약 300px)에서 똑같이 셋으로 나누면 97px 이라 날짜(16px 글자)가 빠듯하다.
+     날짜 칸만 넓게 1 : 1.2 : 1 로 나눈다. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 6px;
   margin-bottom: var(--foms-space-3);
 }
 
-/* .field 는 기본이 내용 폭 grid 라 날짜 입력이 칸 밖으로 밀려 옆 칸과 겹쳤다. */
+/* .field 는 기본이 내용 폭 grid 라 그대로 두면 날짜 입력이 옆 칸과 겹친다. */
 .erp-order-mobile-form .erp-received-trio > .field {
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   margin-bottom: 0;
 }
 
-/* 세 칸 높이를 터치 높이 하나로 맞춘다(날짜 45·셀렉트 42·접수인 48px 로 들쭉날쭉했다). */
+/* 세 칸 높이를 누르는 높이 하나로 맞춘다. */
 .erp-order-mobile-form .erp-received-trio .foms-input,
 .erp-order-mobile-form .erp-received-trio .foms-select,
 .erp-order-mobile-form .erp-received-trio .erp-received-by {
@@ -289,9 +287,8 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-attachment-controls
   border-radius: var(--foms-radius-md);
 }
 
-/* 셀렉트 화살표 자리(v2 규칙 32px)가 1/3 칸에서 '14:30' 을 가린다 — 화살표를 오른쪽 끝으로
-   붙이고 자리를 22px 로 줄인다. v2 규칙(body.erp-mobile-v2-layout …)보다 강해야 해서 같은
-   접두를 붙인다. */
+/* 선택 칸 화살표 자리(32px)가 1/3 칸에서 '14:30' 을 가린다. 화살표를 오른쪽 끝에 붙이고 자리를 22px 로 줄인다.
+   휴대폰 입력 화면 규칙보다 세야 해서 같은 접두 선택자를 붙인다. */
 .erp-order-mobile-form .erp-received-trio .foms-select,
 body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select {
   padding-left: 6px;
@@ -300,8 +297,8 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select
   background-size: 14px 14px;
 }
 
-/* 374px 이하는 안드로이드 폭뿐이다(아이폰은 375px 부터 — 16px 미만이면 확대되는 문제와
-   무관). 이 폭에선 날짜·시간 글자를 15px 로 줄여 1/3 칸 안에 다 들어가게 한다. */
+/* 374px 이하는 안드로이드에만 있는 폭이다(아이폰은 375px 부터라 16px 미만 글자의 자동 확대와 상관없다).
+   날짜 · 시간 글자를 15px 로 줄여 1/3 칸에 넣는다. */
 @media (max-width: 374.98px) {
   .erp-order-mobile-form .erp-received-trio .foms-input,
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select {
@@ -309,8 +306,8 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select
   }
 }
 
-/* 크롬 계열의 달력 아이콘이 1/3 칸에서 날짜 끝을 가린다 — 아이콘을 칸 전체에 투명하게
-   펼쳐 칸 어디를 눌러도 달력이 열리게 하고 글자 자리를 돌려받는다(사파리는 아이콘이 없다). */
+/* 크롬 계열의 달력 아이콘은 1/3 칸에서 날짜 끝을 가린다. 아이콘을 투명하게 칸 전체로 펼쳐
+   어디를 눌러도 달력이 열리게 한다(사파리는 아이콘이 없다). */
 .erp-order-mobile-form .erp-received-trio input[type="date"] {
   position: relative;
 }
@@ -400,9 +397,8 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select
   white-space: nowrap;
 }
 
-/* 접힘 힌트는 "기본 접힘"(개발 설정 설명)이 아니라 지금 누르면 무슨 일이 나는지를
-   말한다. 상태는 aria-expanded 가 이미 들고 있으므로 CSS 로 문구만 갈아끼운다.
-   보조기기에는 aria-expanded 로 이미 전달되어 span 은 aria-hidden 이다. */
+/* 접기 안내 글은 지금 누르면 무슨 일이 생기는지를 알려 준다. aria-expanded 에 따라 CSS 가 글을 바꾼다.
+   화면 낭독기는 aria-expanded 로 알므로 span 은 aria-hidden 이다. */
 .erp-mobile-collapse-toggle[aria-expanded="false"] .erp-mobile-collapse-hint::after {
   content: "펼치기";
 }
@@ -424,7 +420,7 @@ body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select
   margin-top: var(--foms-space-3);
 }
 
-/* Last section before sticky 저장/불러오기 bar: keep collapse toggle visible when body is folded. */
+/* 저장/불러오기 막대 바로 앞의 마지막 구역: 내용을 접어도 접기 단추는 보이게 한다. */
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   .erp-order-mobile-form .erp-mobile-pre-sticky-footer {
     margin-bottom: 4.75rem;

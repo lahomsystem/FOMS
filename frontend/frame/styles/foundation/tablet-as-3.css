@@ -5,9 +5,8 @@
     flex-wrap: wrap;
     gap: var(--foms-space-2);
   }
-  /* 방문일 오버레이 date 패턴(iPad 정합): 표시 텍스트(스타일드) 위에 실제 date input 을
-     opacity:0 으로 겹쳐 네이티브 보더/캘린더 아이콘을 은닉하고 탭 히트영역(≥44px)을 확보한다.
-     CSS 로 벗겨지지 않던 네이티브 크롬 문제의 근본 해결(구조 전환). */
+  /* 방문일 칸: 꾸민 글자 위에 진짜 날짜 입력을 투명(opacity: 0)하게 겹친다.
+     iPad 의 기본 테두리와 달력 아이콘은 CSS 로 안 벗겨지기 때문이다. 누름 칸 44px 이상. */
   body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-visit__datewrap {
     position: relative;
     display: inline-flex;
@@ -22,7 +21,7 @@
     background: var(--foms-surface-base);
     box-shadow: var(--foms-shadow-focus-ring);
   }
-  /* 표시 텍스트: 클린 18px semibold, 보더리스, 캘린더 글리프 왼쪽(12px gap). weekday 없이 YYYY-MM-DD. */
+  /* 표시 글자: 18px 굵게, 테두리 없음, 왼쪽에 달력 모양(간격 12px). 요일 없는 YYYY-MM-DD. */
   body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-visit__datetext {
     display: inline-flex;
     align-items: center;
@@ -39,7 +38,7 @@
     color: var(--foms-text-tertiary);
     font-size: var(--foms-font-size-base);
   }
-  /* 실제 입력 = 투명 오버레이(전체 히트영역). change 계약(.editable-date-as)은 유지되어 저장 동작. */
+  /* 투명한 진짜 입력이 칸 전체를 덮는다. 바꾸면 .editable-date-as 가 저장한다. */
   body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-visit__date {
     position: absolute;
     inset: 0;
@@ -84,14 +83,13 @@
     text-decoration: underline;
   }
 
-  /* --- foot: AS 완료(primary, .foms-as-compare-btn--primary 재사용) · 완료됨(비활성 표식) --- */
+  /* 아래 줄: AS 완료(채운 단추)와 완료됨(누를 수 없는 표시) */
   body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-btn--done {
     opacity: 0.6;
     cursor: default;
   }
 
-  /* --- 밀도(뷰) 3단: 카드 썸네일·패딩 압축/확장. 기본(48/속성없음)=위 기본 규칙 유지
-     (중복 SSOT 방지 — 40/56 만 특이도로 재정의, !important 미사용). --- */
+  /* 줄 높이 3단: 사진과 여백을 줄이거나 늘린다. 48(기본)은 위 규칙 그대로, 40 · 56 만 더 센 선택자로 다시 정한다. */
   body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare[data-foms-density="40"] .foms-as-compare-card {
     padding: var(--foms-space-3);
     gap: var(--foms-space-2);
@@ -104,7 +102,7 @@
     gap: var(--foms-space-4);
   }
   body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare[data-foms-density="56"] .foms-as-compare-grid {
-    /* base(48)=120px 로 상향되었으므로 56(덜 촘촘)은 그보다 커야 단조 증가 유지(40<48<56). */
+    /* 48 이 120px 이므로 56 은 그보다 커야 40 < 48 < 56 이 유지된다. */
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 }
@@ -115,10 +113,8 @@
   }
 }
 
-/* 터치 태블릿 누름 칸 44px(보이는 크기, 2026-11-22 터치 점검) — 화면 크기 80% 에서 카드 #번호 16×14 · [원 주문 보기] 65×17 ·
-   검색 칸 높이 18px 로 보였다. '44px ÷ 배율'로 잡아 80 · 90 · 100% 모두 보이는 44px.
-   #번호는 위아래가 글(누름 없음)이라 모양은 그대로 두고 투명 누름 칸(::after)만 44×44 로 넓힌다.
-   [원 주문 보기]는 바로 위 방문일 칸(날짜 고르기)과 붙어 있어 넓힐 자리가 없어 줄 높이를 44px 로 한다. */
+/* 태블릿 누름 칸 44px: 80% 에서 카드 #번호 16×14, [원 주문 보기] 65×17, 검색 칸 18px 로 보여 '44px ÷ 배율'로 잡는다.
+   #번호는 모양은 두고 투명 누름 칸(::after)만 44×44 로 넓힌다. [원 주문 보기]는 위 방문일 칸과 붙어 있어 줄 높이를 44px 로 한다. */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
   body.erp-mobile-v2-layout .erp-as-dashboard a.foms-as-compare-card__id {
     position: relative;
@@ -128,7 +124,7 @@
     display: inline-flex;
     align-items: center;
     min-height: calc(44px / var(--foms-ui-zoom, 1));
-    margin-top: calc(4px / var(--foms-ui-zoom, 1)); /* 위 방문일 칸(날짜 고르기)과 보이는 8px 이상 */
+    margin-top: calc(4px / var(--foms-ui-zoom, 1)); /* 위 방문일 칸과 보이는 8px 이상. */
   }
   body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-search__input {
     align-self: stretch;
@@ -136,9 +132,9 @@
   }
 }
 
-/* --- 터치 태블릿 누름 칸 44px 2차(보이는 크기, 2026-11-22) ---
-   AS 화면: 화면 크기 80% 에서 [영업/배송 · 미완료 · 완료] 칸 · [AS 접수] · 카드 아래 단추(주변 일정 · 사진 관리 · 주문 편집 · 일정 변경 ·
-   AS 완료)가 보이는 35px 였다. '44px ÷ 배율'로 80 · 90 · 100% 모두 보이는 44px. 세 칸 사이는 100% 미만에서 보이는 8px. */
+/* ── 누름 칸 44px 더 ──
+   80% 에서 [영업/배송 · 미완료 · 완료], [AS 접수], 카드 아래 단추가 35px 로 보여 '44px ÷ 배율'로 잡는다.
+   세 칸 사이는 100% 미만에서 보이는 8px. */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
   body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-subtab,
   body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-pcbar__cta,
@@ -148,7 +144,7 @@
   html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-subtabs {
     gap: calc(8px / var(--foms-ui-zoom, 1));
   }
-  /* 나란히 놓인 칸 사이 '보이는 8px'(원래 8px 칸 사이가 80% 에서 6px 로 보였다) — 화면 크기 100% 미만에서만. */
+  /* 이웃 칸 사이 보이는 8px(8px 는 80% 에서 6px 로 보인다). 100% 미만에서만. */
   html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-card__foot,
   html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-foot-secondary,
   html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-foot-pair {
@@ -156,14 +152,12 @@
   }
 }
 
-/* --- 터치 태블릿 누름 칸 44px 3차(보이는 크기, 2026-11-23) ---
-   준비물에 없던 두 가지를 스테이징 실데이터가 잡았다.
-   ① 위 '기준 일정이 변경된 AS' 배너의 바로 가기 칩(.as-drift-chip--ref_moved · --both_moved 등 모든 갈래)이 80% 에서 보이는 23px 높이.
-      알약 모양 · 배너 높이는 그대로 두고 투명 누름 칸(::after)만 위아래로 '44px ÷ 배율'까지 늘린다(배너가 커져 목록이 밀리지 않게).
-      칩 사이는 100% 에서 8px · 100% 미만에서 보이는 8px, 줄이 꺾일 때 위아래 누름 칸이 겹치지 않게 줄 사이를 넓힌다
-      (알약 높이 28px 안팎 → 52px ÷ 배율 − 24px 면 누름 칸 사이가 보이는 8px 넘는다).
-   ② 목록 아래 쪽 넘김(.pagination .page-link, 작은 크기 sm)이 80% 에서 보이는 20 × 25px, 칸끼리 붙어 있었다.
-      '44px ÷ 배율'로 보이는 44px, 붙은 칸은 떼어 낱개 알약으로(대시보드 쪽 넘김과 같은 모양), 칸 사이 보이는 8px. */
+/* ── 누름 칸 44px: 배너 칩과 쪽 넘김 ──
+   ① '기준 일정이 변경된 AS' 배너 칩(.as-drift-chip--ref_moved · --both_moved 등)이 80% 에서 23px 로 보인다.
+   알약과 배너 높이는 두고 투명 누름 칸(::after)만 위아래로 '44px ÷ 배율'까지 늘린다(목록이 밀리지 않게).
+   줄이 꺾여도 누름 칸이 겹치지 않게 줄 사이를 넓힌다(알약 약 28px 이라 52px ÷ 배율 − 24px 면 8px 넘게 떨어진다).
+   ② 목록 아래 쪽 넘김(.pagination .page-link, sm)이 80% 에서 20×25px 로 붙어 있었다.
+   '44px ÷ 배율'로 키우고 낱개 알약으로 떼어 칸 사이 보이는 8px. */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
   body.erp-mobile-v2-layout .erp-as-dashboard .as-schedule-drift-banner__chips {
     column-gap: 8px;

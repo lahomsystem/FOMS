@@ -1,5 +1,5 @@
 /* 잠깐 떴다 사라지는 알림. */
-/* P2-02 Alpine toast (new surfaces) */
+/* 새 화면에서 쓰는 알림 */
 .foms-alpine-toast {
   position: fixed;
   left: 50%;

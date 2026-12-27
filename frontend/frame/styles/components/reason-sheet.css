@@ -1,6 +1,5 @@
 /* 까닭을 고르는 창. */
-/* 공용 사유 입력 바텀시트(foms-reason-sheet.js 제어). 인라인 스타일 금지 정책 준수.
-   토큰(var)이 없는 레거시 화면을 위해 foms-complete-gate.css 관례대로 fallback 값을 둔다. */
+/* 까닭을 입력하는 아래 창(foms-reason-sheet.js 가 다룬다). 토큰이 없는 옛 화면을 위해 var() 에 대신할 값을 둔다. */
 
 .foms-reason-sheet[hidden] {
   display: none;
@@ -103,7 +102,7 @@
   background: var(--foms-primary-soft, rgba(37, 99, 235, 0.08));
 }
 
-/* 안내 상자(open({notice})) — 방문 없이 종료 시안 C:/tmp/asmock/m2_reason.png */
+/* 안내 상자(open({notice})) */
 .foms-reason-sheet__notice[hidden] {
   display: none;
 }
@@ -166,8 +165,8 @@ body.foms-reason-sheet-open {
   overflow: hidden;
 }
 
-/* 터치 태블릿 누름 칸 44px(보이는 크기, 2026-11-22 터치 점검) — 화면 크기 80% 에서 [닫기] 가 21×25px 로 보였다.
-   '44px ÷ 배율'로 잡아 80 · 90 · 100% 모두 보이는 44×44. 그림 크기는 그대로. PC(마우스) · 폰은 이 규칙 밖. */
+/* 터치 태블릿에서는 화면 크기를 80% 로 줄여도 [닫기] 누르는 칸이 44px 로 보이게 '44px ÷ 배율'로 잡는다.
+   그림 크기는 그대로이고 PC(마우스)와 폰에는 적용하지 않는다. */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
   .foms-reason-sheet__close {
     display: inline-flex;

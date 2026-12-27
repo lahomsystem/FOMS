@@ -1,5 +1,5 @@
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
-  /* 뷰어 하단 액션 바 — 주요 액션 정렬, sticky 바닥. */
+  /* 보기 아래 단추 줄(바닥에 붙는다) */
   body.erp-mobile-v2-layout .foms-cwork-actionbar {
     display: flex;
     align-items: center;
@@ -15,15 +15,14 @@
     bottom: 0;
     z-index: var(--foms-z-action-bar);
   }
-  /* 좌측 묶음(시공 불가·AS 접수) — margin-right:auto 로 주요 CTA(시공 완료/시작)를 우측 끝에
-     밀어 파괴적 버튼과 주요 버튼 사이 간격 확보(오탭 방지, 목업 07 액션바 배치). */
+  /* 시공 불가 · AS 접수는 왼쪽에 두고 완료 · 시작 단추를 오른쪽 끝으로 밀어 잘못 누르지 않게 한다. */
   body.erp-mobile-v2-layout .foms-cwork-actionbar__lead {
     display: flex;
     gap: var(--foms-space-3);
     margin-right: auto;
   }
 
-  /* --- 버튼 (액션 바) — 기본 ≥44px 터치, 주요/큰 버튼은 ≥48px --- */
+  /* 단추는 44px 이상, 큰 단추는 48px 이상. */
   body.erp-mobile-v2-layout .foms-cwork-btn {
     appearance: none;
     display: inline-flex;
@@ -44,7 +43,7 @@
     outline: none;
     box-shadow: var(--foms-shadow-focus-ring);
   }
-  /* 위험(반려/취소) — danger 유채. HMI: 경보성 액션만 유채. */
+  /* 위험(반려 · 취소)만 빨간색. */
   body.erp-mobile-v2-layout .foms-cwork-btn--danger {
     border-color: var(--foms-interactive-danger);
     background: var(--foms-color-danger-50);
@@ -54,7 +53,7 @@
     background: var(--foms-interactive-danger);
     color: var(--foms-text-inverse);
   }
-  /* 고스트(보조) — 테두리 없는 무채. */
+  /* 보조 단추는 테두리 없는 회색. */
   body.erp-mobile-v2-layout .foms-cwork-btn--ghost {
     border-color: transparent;
     background: transparent;
@@ -64,7 +63,7 @@
     background: var(--foms-surface-muted);
     color: var(--foms-text-primary);
   }
-  /* 주요(시공 완료 확정) — 브랜드 강조 + ≥48px. */
+  /* 시공 완료 확정: 브랜드색, 48px 이상. */
   body.erp-mobile-v2-layout .foms-cwork-btn--primary {
     min-height: var(--foms-touch-target-min);
     border-color: transparent;
@@ -77,20 +76,18 @@
   body.erp-mobile-v2-layout .foms-cwork-btn--primary:active {
     background: var(--foms-interactive-primary-active);
   }
-  /* 큰 버튼(장갑 손·주요 액션) — ≥48px + 넓은 히트영역. */
+  /* 큰 단추: 장갑 낀 손도 누르게 48px 이상. */
   body.erp-mobile-v2-layout .foms-cwork-btn--lg {
     min-height: var(--foms-touch-target-min);
     padding: 0 var(--foms-space-6);
     font-size: var(--foms-font-size-lg);
   }
 
-  /* ==========================================================================
-     우: 완료 확인 패널 — flex 0 0 320px, 내부 스크롤
-     ========================================================================== */
+  /* 오른쪽: 완료 확인 칸(폭 320px, 안에서 스크롤) */
   body.erp-mobile-v2-layout .foms-cwork-confirm {
     flex: 0 0 320px;
   }
-  /* 우측 패널 정적 헤더 (목업 07: "작업 확인 · 체크·증빙") — 스크롤 리스트 위 컨텍스트 라벨. */
+  /* 오른쪽 칸 머리: '작업 확인 · 체크 · 증빙' */
   body.erp-mobile-v2-layout .foms-cwork-confirm__head {
     display: flex;
     align-items: center;
@@ -119,11 +116,9 @@
     border-radius: var(--foms-radius-lg);
     box-shadow: var(--foms-shadow-sm);
   }
-  /* 확인 항목 카드 (체크리스트 행) — 큰 터치 타깃. */
+  /* 확인 항목 카드(크게 누를 수 있게) */
   body.erp-mobile-v2-layout .foms-cwork-cfcard {
-    /* 목업 07 우측 카드 = 제목 위 + 본문(체크리스트/사진/메모) 아래의 세로 스택.
-       row+center 였을 때 제목·리스트가 min-content 로 수축해 세로 글자로 붕괴
-       (2026-07-13 staging 병치 대조 적발). */
+    /* 제목 아래에 본문(체크 · 사진 · 메모)을 세로로 쌓는다. 가로로 두면 글자가 세로로 쪼개진다. */
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -152,7 +147,7 @@
     color: var(--foms-text-tertiary);
   }
 
-  /* --- 완료 체크리스트 (서버 증빙 상태 반영, 체크 표식) --- */
+  /* 완료 체크 목록(서버에 올라간 증빙 상태를 보인다) */
   body.erp-mobile-v2-layout .foms-cwork-checklist {
     display: flex;
     flex-direction: column;
@@ -191,7 +186,7 @@
     border-color: var(--foms-color-success-600);
     background: var(--foms-color-success-600);
   }
-  /* 체크마크 = 회전한 테두리(아이콘 의존 없음). */
+  /* 체크 표시는 테두리를 돌려 만든다(아이콘 없이). */
   body.erp-mobile-v2-layout .foms-cwork-check.is-checked .foms-cwork-check__box::after {
     content: "";
     position: absolute;
@@ -207,7 +202,7 @@
     line-height: 1.3;
   }
 
-  /* --- 완료 사진 인라인 슬롯(2칸) — 탭 시 완료 게이트 오픈(실 업로드는 게이트 SSOT) --- */
+  /* 완료 사진 2칸. 누르면 완료 창이 열리고 올리기는 거기서 한다. */
   body.erp-mobile-v2-layout .foms-cwork-photoslots {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -238,7 +233,7 @@
     outline: none;
     box-shadow: var(--foms-shadow-focus-ring);
   }
-  /* 등록됨 = 성공 유채(증빙 충족 신호). */
+  /* 사진이 올라가면 초록색. */
   body.erp-mobile-v2-layout .foms-cwork-photoslot.is-filled {
     border-style: solid;
     border-color: var(--foms-color-success-600);
@@ -249,7 +244,7 @@
     color: var(--foms-color-success-600);
   }
 
-  /* --- 현장 메모 어포던스 — 게이트를 여는 필드형 버튼(실 저장은 게이트) --- */
+  /* 현장 메모: 누르면 완료 창이 열리고 저장은 거기서 한다. */
   body.erp-mobile-v2-layout .foms-cwork-memo {
     appearance: none;
     display: flex;
@@ -274,7 +269,7 @@
     background: var(--foms-surface-muted);
   }
 
-  /* 완료 CTA(사진 등록·서명 = 게이트 진입) — 우측 패널 하단 강조, 전폭. */
+  /* 완료 단추(사진 · 서명 창으로), 칸 아래 전체 폭 */
   body.erp-mobile-v2-layout .foms-cwork-confirm__cta {
     width: 100%;
     margin-top: var(--foms-space-1);
@@ -289,9 +284,9 @@
   }
 }
 
-/* --- 터치 태블릿 누름 칸 44px 2차(보이는 크기, 2026-11-22) ---
-   시공 작업 화면: 위 [전화] · [내비](48px), 아래 줄 [시공 불가] · [AS 접수](44px) · [시공 시작](48px), [현장 메모 입력] 칸이 화면 크기 80% 에서
-   보이는 35 ~ 38px 였다. '44px ÷ 배율'로 80 · 90 · 100% 모두 보이는 44px 이상(100% 에선 지금 크기 그대로). */
+/* ── 태블릿 누름 칸 44px ──
+   80% 에서 [전화] · [내비], [시공 불가] · [AS 접수] · [시공 시작], [현장 메모 입력]이 35~38px 로 보여
+   '44px ÷ 배율'로 잡는다(100% 는 지금 크기). */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
   body.erp-mobile-v2-layout .foms-cwork-btn,
   body.erp-mobile-v2-layout .foms-cwork-memo {
@@ -302,7 +297,7 @@
   body.erp-mobile-v2-layout .foms-cwork-btn--lg {
     min-height: max(var(--foms-touch-target-min), calc(44px / var(--foms-ui-zoom, 1)));
   }
-  /* 나란히 놓인 칸 사이 '보이는 8px'(원래 8px 칸 사이가 80% 에서 6px 로 보였다) — 화면 크기 100% 미만에서만. */
+  /* 이웃 칸 사이 보이는 8px(8px 는 80% 에서 6px 로 보인다). 100% 미만에서만. */
   html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .foms-cwork-links {
     gap: calc(8px / var(--foms-ui-zoom, 1));
   }

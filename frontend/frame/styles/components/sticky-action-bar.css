@@ -1,8 +1,5 @@
 /* 화면 아래에 붙는 단추 줄. */
-/**
- * P0-06: Sticky bottom CTA for legacy order add/edit forms (C08).
- * Keyboard offset via --foms-keyboard-h (visual-viewport.js).
- */
+/* 옛 주문 추가 · 수정 입력 화면의 아래 붙박이 단추 */
 :root {
   --foms-keyboard-h: 0px;
 }
@@ -29,8 +26,7 @@
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
-  /* 액션바는 원래 위치(하단)에 고정 — 모바일 키보드가 떠도 위로 밀려 올라가지 않는다.
-     (--foms-keyboard-h 기반 lift 제거: 키보드는 바를 덮고, 입력 종료 시 다시 노출.) */
+  /* 단추 줄은 아래에 그대로 둔다. 휴대폰 글자판이 뜨면 막대를 덮고, 입력이 끝나면 다시 보인다. */
   .foms-sticky-action-bar {
     position: sticky;
     z-index: 1020;

@@ -1,9 +1,6 @@
 /* 색 · 간격 · 층 번호처럼 모든 화면이 함께 쓰는 값. */
-/**
- * P0-07 / Dark mode closeout: FOMS design tokens (single source of truth for --foms-*).
- * Theme swap: set html[data-theme="dark"] (+ data-bs-theme via theme.js).
- * Legacy --erp-* bridges in erp-pro/01-intro-tokens.css; style-pro-max bridge below.
- */
+/* FOMS 디자인 토큰(--foms-*)의 원본. 화면 밝기 바꾸기는 html[data-theme="dark"](theme.js 가 data-bs-theme 도 함께)로 한다.
+   옛 --erp-* 이름을 잇는 것은 erp-pro/01-intro-tokens.css, style-pro-max 를 잇는 것은 아래에 있다. */
 :root {
   --foms-color-brand-50: #f3f4ff;
   --foms-color-brand-100: #e6e8ff;
@@ -54,7 +51,7 @@
   --foms-stage-cs: #ef4444;
   --foms-stage-completed: #4b525d;
 
-  /* Semantic surfaces (light) */
+  /* 밝은 화면의 바탕 · 면 */
   --foms-surface-base: var(--foms-color-neutral-0);
   --foms-surface-raised: var(--foms-color-neutral-50);
   --foms-surface-overlay: var(--foms-color-neutral-100);
@@ -66,11 +63,8 @@
   --foms-border-subtle: var(--foms-color-neutral-200);
   --foms-border-default: var(--foms-color-neutral-300);
 
-  /* 입력칸(부트스트랩 .form-control/.form-select) 색.
-     style-pro-max.css 가 이 세 값을 !important 로 못 박고 있어서, 다크에서 배경만 라이트로
-     남고 글자만 밝게 뒤집혀 안 보였다. 승자 선언을 그대로 두고 **값만** 토큰으로 바꾼다 —
-     캐스케이드 순위가 안 변하므로 다른 화면의 기존 override 관계도 그대로다.
-     라이트 값은 그때 하드코딩돼 있던 값과 같다(라이트 무변경). */
+  /* 입력 칸(.form-control/.form-select) 색. style-pro-max.css 가 이 세 값을 강제 표시로 고정해 두어
+     어두운 화면에서 바탕만 밝게 남고 글자가 안 보였다. 선언 순서는 두고 값만 토큰으로 바꾼다. 밝은 화면 값은 예전과 같다. */
   --foms-input-bg: #F2F2F7;
   --foms-input-bg-focus: #FFFFFF;
   --foms-input-border: #E5E5EA;
@@ -168,7 +162,7 @@
   --foms-safe-area-top: env(safe-area-inset-top, 0px);
   --foms-safe-area-bottom: env(safe-area-inset-bottom, 0px);
 
-  /* style-pro-max.css loads before this file; vars resolve at use-time */
+  /* style-pro-max.css 가 이 파일보다 먼저 실리지만 변수는 쓸 때 값이 정해진다. */
   --bg-app: var(--foms-surface-overlay);
   --bg-surface: var(--foms-surface-base);
   --bg-glass: rgba(255, 255, 255, 0.72);

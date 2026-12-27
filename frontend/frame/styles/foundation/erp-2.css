@@ -1,6 +1,6 @@
-/* ── 긴급 칸 정렬 — 2026-10-05 ──
-   라벨 줄(체크 3개: 긴급·자가실측·지방주문) 높이를 왼쪽 접수 3칸 라벨(.form-label mb-1)과 맞춰
-   긴급 사유 칸이 접수 입력과 한 줄에 서게 한다. 줄바꿈 금지 — 넘치면 사유 칸이 다시 밀린다. */
+/* ── 긴급 칸 줄 맞춤 ──
+   체크 셋(긴급 · 자가실측 · 지방주문)이 있는 라벨 줄 높이를 왼쪽 접수 3칸 라벨(.form-label mb-1)에 맞춰
+   긴급 사유 칸이 접수 입력과 한 줄에 서게 한다. 줄바꿈하면 사유 칸이 밀리므로 막는다. */
 .erp-urgent-head {
   display: flex;
   align-items: center;
@@ -14,9 +14,8 @@
   min-height: 0;
 }
 
-/* 네이버 원본 칸이 붙으면(셸 1400px↑) 폼이 약 54% 로 좁아져 이 칸이 215~225px 까지 줄고,
-   체크 3개(약 232px)가 넘친다. 판정은 뷰포트가 아니라 칸 폭(공용 부품 규칙)이라 container
-   query 로, 좁을 때만 간격·체크 여백·글자를 줄여 한 줄을 지킨다. */
+/* 네이버 원본 칸이 붙으면(1400px 이상) 이 칸이 215~225px 로 줄어 체크 셋(약 232px)이 넘친다.
+   화면 폭이 아니라 칸 폭 문제라 container query 로, 좁을 때만 간격 · 여백 · 글자를 줄여 한 줄을 지킨다. */
 .erp-urgent-col {
   container-type: inline-size;
 }
@@ -37,8 +36,8 @@
 }
 
 
-/* ── AI 상담팀원 관리 패널(/admin/cs-agent — templates/admin/cs_agent.html, 설계서 16.1 단계 1) ──
-   맨 위 빨간 비상 정지 단추 · 멈춤 표시 · 탭 안 카드와 설정 칸 묶음. 색은 Bootstrap 의 danger 와 같은 값을 토큰 뒤에 둔다. */
+/* ── AI 상담팀원 관리 화면(/admin/cs-agent, templates/admin/cs_agent.html) ──
+   맨 위 빨간 비상 정지 단추, 멈춤 표시, 탭 안 카드와 설정 칸. 색은 토큰 뒤에 Bootstrap danger 와 같은 값을 둔다. */
 .cs-agent-head {
   display: flex;
   flex-wrap: wrap;
@@ -134,8 +133,8 @@
   color: var(--foms-text-tertiary, #6c757d);
 }
 
-/* ── AI 상담 초안 [보내기] · [수정하기] 짧은 화면(/cs-agent/turns/<id>/send · edit — templates/cs_agent/send.html,
-   플랜 C10-3). 휴대폰 채널톡 앱 안 브라우저에서 한 손으로 누를 수 있게 단추를 크게, 보낼 글은 줄바꿈 그대로. */
+/* ── AI 상담 초안 [보내기] · [수정하기] 화면(/cs-agent/turns/<id>/send · edit, templates/cs_agent/send.html) ──
+   휴대폰 채널톡 앱 안 브라우저에서 한 손으로 누를 수 있게 단추를 크게, 보낼 글은 줄바꿈 그대로. */
 .cs-send-body {
   background: var(--foms-surface-subtle, #f8f9fa);
 }
@@ -177,8 +176,8 @@
   line-height: 1.55;
 }
 
-/* C10-7 글에 맞춰 높이가 느는 칸(send-screen.js 가 height 를 잰다). 최대 높이 아래면 is-fit 로 스크롤 막대를 숨기고,
-   넘으면(또는 스크립트가 못 돌면) 기본 auto 스크롤. 손으로 늘리는 손잡이는 끈다 — 높이는 글이 정한다. */
+/* 글에 맞춰 높이가 느는 칸(send-screen.js 가 height 를 잰다). 최대 높이 아래면 is-fit 로 스크롤 막대를 숨기고,
+   넘거나 스크립트가 못 돌면 기본 스크롤을 쓴다. 높이는 글이 정하므로 손잡이는 끈다. */
 .cs-send__grow {
   resize: none;
   overflow-y: auto;
@@ -195,7 +194,7 @@
   line-height: 1.5;
 }
 
-/* 결과 알림 · 경고 줄 — [보내기] 바로 위(C10-7). 알림이 없으면 자리를 차지하지 않는다. */
+/* 결과 알림 · 경고 줄은 [보내기] 바로 위. 알림이 없으면 자리를 차지하지 않는다. */
 .cs-send__notice {
   margin-top: 1rem;
 }
@@ -244,8 +243,8 @@
   flex: 1 1 100%;
 }
 
-/* 17.6.1 '왜 고쳤나요(자세히) · 사진' — 고친 까닭 아래 접힌 칸(바쁠 때 화면이 길어지지 않게). edit-detail.js 가 사진
-   미리보기 줄을 그린다. 이유 칸은 send-screen.js 의 autosize(cs-send__grow)를 같이 쓴다. */
+/* '왜 고쳤나요(자세히) · 사진'은 화면이 길어지지 않게 고친 까닭 아래에 접어 둔다. edit-detail.js 가 사진 미리보기 줄을 그리고,
+   까닭 칸은 send-screen.js 의 자동 높이(cs-send__grow)를 함께 쓴다. */
 .cs-detail {
   margin-top: 0.75rem;
   border: 1px solid var(--foms-border-default, #dee2e6);
@@ -334,7 +333,7 @@
   color: var(--foms-text-secondary, #495057);
 }
 
-/* Match the user menu layer above the sticky global navigation (z-index: 1000). */
+/* 사용자 메뉴는 붙박이 전체 메뉴(z-index: 1000)보다 위에 둔다. */
 .layout-header #global-partner-filter-btn + .dropdown-menu {
   z-index: 1050;
 }
@@ -363,22 +362,21 @@ body.erp-mobile-v2-layout .erp-mobile-shell-header__partner.is-active {
   min-height: 44px;
 }
 
-/* 전역 메뉴(templates/partials/shared/layout_nav.html) — 768~1199px 폭에서 "휴 / 지 / 통"처럼 메뉴 이름이 한두 글자씩
-   꺾이던 것(사용자 11-04 정렬 전수 점검). 이름은 한 줄로 두고, 자리가 모자라면 메뉴가 통째로 다음 줄로 넘어간다. */
+/* 전체 메뉴(layout_nav.html): 768~1199px 에서 메뉴 이름이 한두 글자씩 꺾이지 않게 한 줄로 두고,
+   자리가 모자라면 메뉴가 통째로 다음 줄로 넘어간다. */
 @media (min-width: 768px) {
   .layout-global-nav .nav-link { white-space: nowrap; }
   .layout-global-nav .layout-nav-collapse,
   .layout-global-nav .layout-nav-collapse > .navbar-nav { flex-wrap: wrap; }
 }
 
-/* #main-content 바로 아래 .row 의 음수 여백(-12px)이 화면 밖으로 나가 가로로 12px 넘쳤다(알림 발송 · 관리자 · 내 정보). */
+/* #main-content 바로 아래 .row 의 음수 여백(-12px)이 화면 밖으로 나가 가로로 넘치지 않게 한다(알림 발송 · 관리자 · 내 정보). */
 #main-content > .row {
   margin-left: 0;
   margin-right: 0;
 }
 
-/* 알림 발송 '영업 휴대폰 알림 상태' 표(push-subscription-status.js) — 폰에서 이름이 한 글자씩 세로로 꺾였다.
-   칸은 한 줄로 두고 넘치면 표가 옆으로 밀린다(.table-responsive). */
+/* 알림 발송의 '영업 휴대폰 알림 상태' 표: 폰에서 이름이 세로로 꺾이지 않게 한 줄로 두고, 넘치면 표를 옆으로 민다. */
 [data-push-status-table] .table th,
 [data-push-status-table] .table td {
   padding: 8px 12px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
@@ -388,18 +386,17 @@ body.erp-mobile-v2-layout .erp-mobile-shell-header__partner.is-active {
   font-size: 0.875rem;
 }
 
-/* 2026-11-06 사용자 결정 — PC 를 80% 배율로 넓게 보면(1920 화면이면 CSS 폭 2400px) 글자가 실제 11px 정도로 작아진다.
-   CSS 폭 2000px 이상일 때만(1920 화면 100% 배율은 해당 없음) rem 기준을 16px 에서 18px 로 올려 글자 · 칸을 한 단계 키운다.
-   한 화면에 보이는 칸 수는 넓은 배율 그대로다. 협력사 화면(body.pp-body)은 제외. */
+/* PC 를 80% 로 넓게 보면(CSS 폭 2400px) 글자가 11px 정도로 작아진다. CSS 폭 2000px 이상에서만 rem 기준을 18px 로 올린다.
+   협력사 화면(body.pp-body)은 뺀다. */
 @media (min-width: 2000px) {
   html:has(> body:not(.pp-body)) {
     font-size: calc(18px * var(--foms-fs, 1));
   }
 }
 
-/* 제품마다 시공 끝(2단계, docs/specs/2026-11-21-item-construction-done_SPEC.md 6절) — 나눠 시공하는 주문에만 그려진다.
-   ① 완료 창 "오늘 끝낸 제품" 체크 목록(foms-visit-items.js — 태블릿 · 폰 완료 준비 창, PC 시공 완료 창 공용).
-   ② 주문 화면 제품 줄 "11/05 시공 끝" 작은 글 + [되돌리기] 글 단추(erp-item-construction-done.js). */
+/* 제품마다 시공 끝: 나눠 시공하는 주문에만 그려진다.
+   1) 완료 창의 '오늘 끝낸 제품' 체크 목록(foms-visit-items.js, 태블릿 · 폰 · PC 공용)
+   2) 주문 화면 제품 줄의 '11/05 시공 끝' 작은 글과 [되돌리기] 글 단추(erp-item-construction-done.js) */
 .foms-visit-items {
   display: flex;
   flex-direction: column;
@@ -472,8 +469,7 @@ body.erp-mobile-v2-layout .erp-mobile-shell-header__partner.is-active {
   opacity: 0.5;
   cursor: not-allowed;
 }
-/* 화면 틀(templates/production/layout.html 의 body · 바깥 container-fluid) — 템플릿 인라인 style 을 옮김(생산 비평 C35, 2026-11-26).
-   값 · !important 그대로(인라인 !important 와 같은 힘 — body · 틀에 !important 를 거는 다른 규칙은 없다). */
+/* 생산 화면 틀(templates/production/layout.html 의 body 와 바깥 container-fluid). 템플릿의 인라인 style 과 같은 힘이 되게 강제 표시를 쓴다. */
 body[data-foms-layout-frame] {
   width: 100% !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
   max-width: 100% !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */

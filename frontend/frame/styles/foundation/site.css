@@ -1,41 +1,37 @@
 /* 사이트 전체의 바탕 모양. 부트스트랩 위에 얹는다. */
-/* ==========================================================================
-   UI/UX PRO MAX - Design System
-   Version: 2.1.1 (Premium Edition)
-   Status: Active
-   ========================================================================== */
+/* 사이트 전체의 색 · 글자 · 부품 모양 */
 
-/* 1. ROOT VARIABLES & THEME CONFIGURATION */
+/* 1. 기본 값과 테마 */
 :root {
-    /* Brand Colors (Premium Blue) */
+    /* 브랜드 색(파랑) */
     --brand-primary: #007AFF;
-    /* Apple Blue */
+    /* 파랑 */
     --brand-primary-dark: #0062CC;
     --brand-primary-light: #47A1FF;
     --brand-secondary: #5E5CE6;
-    /* Indigo */
+    /* 남색 */
 
-    /* Semantic Colors */
+    /* 뜻이 있는 색 */
     --color-success: #34C759;
     --color-warning: #FF9500;
     --color-danger: #FF3B30;
     --color-info: #5AC8FA;
 
-    /* Neural / Surface Colors */
+    /* 바탕 색 */
     --bg-app: #F5F5F7;
-    /* Light Grey Background */
+    /* 옅은 회색 바탕 */
     --bg-surface: #FFFFFF;
-    /* Pure White */
+    /* 흰색 */
     --bg-glass: rgba(255, 255, 255, 0.72);
 
-    /* Text Colors */
+    /* 글자 색 */
     --text-primary: #1D1D1F;
-    /* Almost Black */
+    /* 검정에 가까운 색 */
     --text-secondary: #86868B;
-    /* Cool Grey */
+    /* 회색 */
     --text-tertiary: #C7C7CC;
 
-    /* Spacing System (8pt Grid) */
+    /* 간격(8pt 단위) */
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -44,31 +40,31 @@
     --space-6: 32px;
     --space-8: 48px;
 
-    /* Radii */
+    /* 모서리 둥글기 */
     --radius-s: 8px;
     --radius-m: 12px;
     --radius-l: 18px;
     --radius-xl: 24px;
 
-    /* Shadows (Smooth Depth - v2.1.1 Enhanced) */
+    /* 그늘 */
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
     --shadow-s: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
     --shadow-m: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
     --shadow-l: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
     --shadow-float: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 
-    /* Transitions */
+    /* 바뀌는 움직임 */
     --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
     --ease-elastic: cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-/* 2. TYPOGRAPHY - Modern Stack */
+/* 2. 글꼴 */
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     color: var(--text-primary);
     background-color: var(--bg-app);
     letter-spacing: -0.015em;
-    /* Tighter tracking for modern feel */
+    /* 글자 사이를 조금 좁힌다 */
     -webkit-font-smoothing: antialiased;
 }
 
@@ -84,14 +80,13 @@ h6 {
     letter-spacing: -0.025em;
 }
 
-/* 직원 화면 점검(2026-11-05) — 빈 목록 안내(큰 아이콘 + h5.text-muted)가 20px 굵은 글자라 카드 제목(16px)보다 컸다
-   (수납장 · 지방 · 수도권 · 자가실측 · 제품 설정). */
+/* 빈 목록 안내(큰 아이콘 + h5.text-muted)가 카드 제목(16px)보다 커지지 않게 한다. */
 :where(body:not(.pp-body)) .fa-3x ~ h5.text-muted {
     font-size: 1rem;
     font-weight: 500;
 }
 
-/* 3. GLASSMORPHISM UTILITIES */
+/* 3. 반투명 유리 모양 */
 .glass {
     background: var(--bg-glass);
     backdrop-filter: blur(20px);
@@ -100,9 +95,9 @@ h6 {
     box-shadow: var(--shadow-s);
 }
 
-/* 4. COMPONENT OVERRIDES (Ready to activate) */
+/* 4. 부품 모양 덮어쓰기 */
 
-/* Modern Cards */
+/* 카드 */
 .card {
     border: none !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
     border-radius: var(--radius-l) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
@@ -123,7 +118,7 @@ h6 {
     font-weight: 600;
 }
 
-/* Premium Buttons */
+/* 단추 */
 .btn {
     border-radius: var(--radius-s) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
     padding: 10px 20px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
@@ -155,15 +150,15 @@ h6 {
     border-color: #D1D1D6 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
 }
 
-/* .btn-outline-warning 은 테두리가 지워지고 노란 글자(#ffc107)만 남아 흰 바탕 대비 1.6:1 이었다.
-   글자 · 테두리 색만 변수로 바꿔, 눌림(.active · 체크) · 올림(hover) 색은 Bootstrap 것을 그대로 쓴다. */
+/* .btn-outline-warning 은 노란 글자만 남아 흰 바탕에서 대비가 1.6:1 이다.
+   글자 · 테두리 색 변수만 바꾸고 눌림과 올림 색은 Bootstrap 것을 쓴다. */
 :where(body:not(.pp-body)) .btn-outline-warning {
     --bs-btn-color: #b45309;
     --bs-btn-border-color: #f59e0b;
     border: 1px solid var(--bs-btn-border-color) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
 }
 
-/* Floating Navbar */
+/* 떠 있는 위 메뉴 */
 .navbar {
     background: rgba(255, 255, 255, 0.8) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
     backdrop-filter: blur(16px) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
@@ -175,15 +170,15 @@ h6 {
     padding: var(--space-3) var(--space-5) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
 }
 
-/* Inputs */
+/* 입력 칸 */
 .form-control,
 .form-select {
     border-radius: var(--radius-m) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
     border: 1px solid var(--foms-input-border, #E5E5EA) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
     background-color: var(--foms-input-bg, #F2F2F7) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
-    /* Authentic Apple input bg — 값은 토큰이라 다크에서 같이 뒤집힌다(foms-tokens.css) */
+    /* 입력 칸 바탕: 토큰이라 어두운 화면에서 함께 바뀐다(foms-tokens.css) */
     padding: 12px 16px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
-    /* Larger touch target */
+    /* 누르는 자리를 크게 */
     font-size: 1rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
     transition: all 0.2s var(--ease-out);
 }
@@ -195,16 +190,15 @@ h6 {
     box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.15) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
 }
 
-/* 직원 화면 점검(2026-11-05) — 특이도는 위 입력칸 규칙과 같은 (0,1,0)(:where) 라 화면별 규칙이 그대로 이긴다.
-   위 padding 12px 16px !important 가 Bootstrap .form-select 의 오른쪽 ▾ 자리(2.25rem)를 지워 글자가 ▾ 와 겹쳤다. */
+/* 위의 padding 강제 표시가 Bootstrap .form-select 의 ▾ 자리(2.25rem)를 지워 글자가 겹친다.
+   위 입력 칸 규칙과 같은 (0,1,0)(:where)이라 화면별 규칙이 이긴다. */
 :where(body:not(.pp-body)) .form-select:where(:not([multiple], [size]:not([size="1"]))) {
     padding-right: 36px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
 }
 
-/* PC 표 안 -sm 입력칸이 위 규칙으로 50px · 16px 로 커져(날짜칸 180x50) 표 줄이 세로로 길게 꺾였다(지방 · 수도권 · 수납장).
-   마우스 PC 만, 여백은 모두 줄이고 글자는 14px. 단 ERP 대시보드 작업 큐 날짜칸(.erp-dashboard-date-input, 칸에 1rem 을 적어 둠)은
-   큐 본문 17.6px 결정에 맞춰 글자를 줄이지 않는다.
-   특이도는 모두 (0,1,0) — 템플릿의 .status-dropdown 같은 화면별 !important 규칙이 그대로 이긴다. */
+/* PC 표 안의 -sm 입력 칸이 위 규칙으로 50px · 16px 로 커져 표 줄이 길게 꺾인다.
+   마우스 PC 에서만 여백을 줄이고 글자를 14px 로 둔다. ERP 대시보드 작업 목록의 날짜 칸(.erp-dashboard-date-input)은 글자를 줄이지 않는다.
+   선택자 세기를 모두 (0,1,0)으로 둬서 화면별 강제 표시 규칙이 이긴다. */
 @media (min-width: 992px) and (hover: hover) and (pointer: fine) {
     :where(body:not(.pp-body)) :where(.table) .form-control-sm,
     :where(body:not(.pp-body)) :where(.table) .form-select-sm {
@@ -221,15 +215,15 @@ h6 {
         background-position: right 8px center;
     }
 
-    /* 진행 단계 체크 이름이 '실측완/료'처럼 낱말 가운데서 꺾였다 → 띄어쓰기에서만 꺾는다. */
+    /* 진행 단계 이름이 낱말 가운데서 꺾이지 않게 띄어쓰기에서만 꺾는다. */
     :where(body:not(.pp-body)) :where(.table) td .form-check-label {
         word-break: keep-all;
         overflow-wrap: break-word;
     }
 }
 
-/* 폰에서 표 상태 고르기(템플릿 .status-dropdown 12~12.8px, 폭 80~100px 고정)를 누르면 iOS 가 화면을 확대했다(16px 미만).
-   16px 로 키우고, 커진 글자가 ▾ 에 덮이지 않게 폭은 글자에 맞춘다(표는 이미 옆으로 밀리는 칸). */
+/* 폰에서 표의 상태 고르기 글자가 16px 미만이면 누를 때 iOS 가 화면을 확대한다.
+   16px 로 키우고 ▾ 에 덮이지 않게 폭은 글자에 맞춘다(표는 옆으로 밀 수 있다). */
 @media (max-width: 991.98px) {
     :where(body:not(.pp-body)) select.status-dropdown {
         font-size: calc(16px * var(--foms-fs, 1)) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
@@ -239,7 +233,7 @@ h6 {
     }
 }
 
-/* Badges */
+/* 배지 */
 .badge {
     border-radius: 6px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
     padding: 6px 10px;
@@ -247,11 +241,11 @@ h6 {
     letter-spacing: 0.02em;
 }
 
-/* Table Enhancements */
+/* 표 */
 .table {
     border-collapse: separate !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
     border-spacing: 0 var(--space-1) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
-    /* Gap between rows */
+    /* 줄 사이 간격 */
 }
 
 .table thead th {
@@ -288,7 +282,7 @@ h6 {
     background-color: #FAFAFC !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
 }
 
-/* Animations */
+/* 움직임 */
 @keyframes fadeIn {
     from {
         opacity: 0;
@@ -301,14 +295,13 @@ h6 {
     }
 }
 
-/* 직원 화면 점검(2026-11-05) — 검색 줄(form.d-flex: 입력칸 + [검색])에서 입력칸에 밀려 단추 글자가
-   '검/색' 두 줄로 꺾였다(수도권 · 수납장). 단추는 줄지 않고, 입력칸이 줄어든다. */
+/* 검색 줄(입력 칸 + [검색])에서 단추 글이 두 줄로 꺾이지 않게 단추는 두고 입력 칸이 줄어들게 한다. */
 :where(body:not(.pp-body)) form.d-flex > .btn {
     flex-shrink: 0;
     white-space: nowrap;
 }
 
-/* 요약 카드 5장이 col-lg-3(한 줄 4칸)이라 1장이 혼자 다음 줄로 떨어졌다(수도권) — 정확히 5장인 줄은 넓은 화면에서 5칸. */
+/* 요약 카드가 정확히 5장인 줄은 넓은 화면에서 5칸으로 놓는다(4칸이면 1장이 혼자 떨어진다). */
 @media (min-width: 1200px) {
     :where(body:not(.pp-body)) .row > .col-lg-3:first-child:nth-last-child(5),
     :where(body:not(.pp-body)) .row > .col-lg-3:first-child:nth-last-child(5) ~ .col-lg-3 {
@@ -316,7 +309,7 @@ h6 {
     }
 }
 
-/* MOBILE RESPONSIVE (2026-03 ERP 최적화) */
+/* 휴대폰 화면 */
 @media (max-width: 992px) {
     :root {
         --space-5: 16px;

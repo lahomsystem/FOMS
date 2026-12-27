@@ -1,35 +1,20 @@
 /* 목록과 상세를 나란히 놓는 화면. */
-/* P1-05 tablet split-view shell — shell-selection judgment (2026-07-12 목업 v5 정합).
-   The mobile-v2 cohort renders three shells (mobile queue / this split / legacy
-   desktop) into one DOM; pure CSS picks exactly one. This file owns the SPLIT
-   surface: it is hidden by default and opted in only when the matrix below selects
-   split, so no other shell leaks the "좌측에서 주문을 선택하세요" detail placeholder.
-
-   Selection matrix (width × orientation × pointer → shell):
-     <992           any         any         → mobile
-     ≥992           portrait    coarse      → mobile (12.9" 세로 1024 포함)
-     ≥992           landscape   coarse      → legacy PC surface + 전역 72px 레일 (태블릿 모드)
-     992–1365.98    any         fine/none   → split (좁은 데스크톱 창)
-     ≥1366          any         fine/none   → desktop (FHD@125% 노트북 오분류 방지)
-   2026-07-12 목업 v5 정합: 태블릿 가로(coarse landscape)에서 카드형 split 마스터를 폐기하고,
-   전 페이지를 legacy PC 표면 + 전역 72px 레일(foms-tablet-rail.css)로 통일한다. split 은 이제
-   "좁은 데스크톱 창"(마우스/트랙패드 = fine, 또는 pointer 미보고 = none) 전용이다.
-   The split-show query is now pointer-aware ONLY (fine/none), enumerated (no `not`),
-   so it carries no orientation token at all — it can never emit a raw
-   portrait-orientation token (that literal is guarded against by
-   tests/domains/test_p2_gate.py). Coarse-pointer tablets never select split: landscape
-   → legacy PC + rail, portrait → the mobile shell (a full usable surface, NOT a blanking
-   overlay). Manual override: html[data-foms-shell] (see escape hatch at end of file)
-   beats the matrix.
-
-   The earlier P2-08 orientation overlay (orientation-layout.js +
-   foms-orientation-layout.css) hid side-tab+master in portrait, which blanked
-   portrait tablets — it was removed. Do NOT re-introduce a portrait band-aid. */
+/* 좌우 나눔 화면. 휴대폰 목록, 이 나눔 화면, 옛 데스크톱 화면 셋이 한 DOM 에 있고 CSS 가 하나만 고른다.
+   이 파일은 나눔 화면을 맡는다. 처음에는 숨기고 아래 조건에서만 켜서 다른 화면에 '좌측에서 주문을 선택하세요' 안내가 새지 않게 한다.
+   
+   폭 · 방향 · 입력 장치 → 화면
+   992 미만: 휴대폰
+   992 이상, 세로, 손가락: 휴대폰(12.9인치 세로 1024 포함)
+   992 이상, 가로, 손가락: 옛 PC 화면 + 72px 옆 메뉴(태블릿)
+   992~1365.98, 마우스나 없음: 나눔(좁은 데스크톱 창)
+   1366 이상, 마우스나 없음: 데스크톱(FHD 125% 노트북 포함)
+   
+   켜는 조건에는 방향 조건을 넣지 않는다. 세로 방향 글자는 tests/domains/test_p2_gate.py 가 막는다.
+   세로 화면을 가리는 덮개는 두지 않는다. html[data-foms-shell] 로 손수 고르면 이 표보다 앞선다(파일 끝). */
 
 .foms-split-shell {
   display: block;
-  /* Grid geometry lives on the base so the escape hatch (forced split) lays out
-     correctly too; it is inert until `display: grid` is set below. */
+  /* 격자 모양은 기본 규칙에 둔다. 손으로 나눔 화면을 골라도 바르게 놓인다. 아래에서 display: grid 를 주기 전에는 아무 일도 안 한다. */
   grid-template-columns: 72px 360px minmax(0, 1fr);
   /* 줄 높이를 화면에 묶는다. auto 로 두면 목록이 긴 만큼 줄이 늘어나, 목록도 못 굴리고 옆 칸의 [저장]도 화면 아래로 잘린다. */
   grid-template-rows: minmax(0, 1fr);
@@ -58,27 +43,14 @@
 .foms-split-enabled {
   width: 100%;
   min-width: 0;
-  /* Hidden by default; the split-show matrix below is the only opt-in. This flip
-     replaces the former "@media (max-width:991.98px),(min-width:1366px)" hide,
-     which could not express "≥992 portrait coarse → hide" without a raw
-     portrait-orientation token (banned by test_p2_gate) or a `not`. Default-hide
-     covers every non-split combination (mobile / desktop / portrait-coarse)
-     uniformly, so the detail "좌측에서 주문을 선택하세요" placeholder never leaks.
-     ORDER CONTRACT: this base rule MUST precede the split-show @media block —
-     same specificity means source order decides, and a base `display: none`
-     placed after the opt-in silently blanks the whole 992–1365 band
-     (2026-07-11 staging incident, caught by viewport smoke). Locked by
-     test_tablet_shell_t0_contract.py::test_split_base_hide_precedes_opt_in. */
+  /* 처음에는 숨기고 아래 조건에서만 켠다. 휴대폰 · 데스크톱 · 세로 화면이 한꺼번에 숨는다.
+     이 규칙은 켜는 @media 보다 반드시 앞에 있어야 한다. 선택자 세기가 같아 뒤에 두면 992~1365px 가 빈 화면이 된다
+     (test_tablet_shell_t0_contract.py::test_split_base_hide_precedes_opt_in 이 지킨다). */
   display: none;
 }
 
-/* Split shown only when the selection matrix (top of file) picks split: the two
-   narrow-desktop-window combos (992–1365.98 with a fine or none pointer). Enumerated
-   (no `not`); pointer-aware only — no orientation token at all now, so it can never
-   emit a raw portrait-orientation token (the P2-08 blank-screen cause). Coarse-pointer tablets
-   (both orientations) NO LONGER select split: landscape tablets get the legacy PC
-   surface + the global 72px rail (2026-07-12 목업 v5 정합), portrait tablets get the
-   mobile shell. */
+/* 좁은 데스크톱 창(992~1365.98px, 마우스나 입력 장치 없음)에서만 켠다. 방향 조건은 쓰지 않는다.
+   손가락 태블릿은 가로면 PC 화면 + 옆 메뉴, 세로면 휴대폰 화면이다. */
 @media
   (min-width: 992px) and (max-width: 1365.98px) and (pointer: fine),
   (min-width: 992px) and (max-width: 1365.98px) and (pointer: none) {
@@ -88,10 +60,8 @@
 
   .foms-split-shell {
     display: grid;
-    /* Cap the shell to the viewport and clip it so each column (rail / master /
-       detail) scrolls INSIDE its own track. Without this the grid row grows to the
-       tallest column's content, so the rail's own overflow-y:auto never engages and
-       a long permission menu pushes the page instead of scrolling in the rail. */
+    /* 셸 높이를 화면에 맞추고 넘치는 것은 잘라, 각 칸(옆 메뉴 · 목록 · 상세)이 자기 안에서 스크롤하게 한다.
+       그러지 않으면 격자 줄이 가장 긴 칸만큼 커져 옆 메뉴의 overflow-y 가 듣지 않고, 긴 권한 메뉴가 페이지를 민다. */
     height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 4rem);
     overflow: hidden;
   }
@@ -108,8 +78,7 @@
     align-items: center;
     padding-top: var(--foms-space-3, 12px);
     gap: 4px;
-    /* Full permission menu (up to 10 rail items) can exceed a short landscape
-       viewport; scroll inside the rail instead of stretching the shell. */
+    /* 권한 메뉴가 다 나오면(최대 10개) 낮은 가로 화면을 넘는다. 셸을 늘리지 않고 옆 메뉴 안에서 스크롤한다. */
     min-height: 0;
     overflow-y: auto;
   }
@@ -162,10 +131,9 @@
   }
 
   .foms-split-master {
-    display: block; /* vertical card list; override inherited flex row */
+    display: block; /* 카드를 세로로 쌓는다. 물려받은 가로 배치를 덮는다. */
     border-right: 1px solid var(--foms-border-subtle, #e5e7eb);
-    /* min-height:0 lets this grid column shrink below its content so overflow-y
-       scrolls inside the master track (the shell is now height-capped above). */
+    /* min-height: 0 이어야 격자 칸이 내용보다 작아져 목록 칸 안에서 스크롤된다. */
     min-height: 0;
     overflow-y: auto;
     background: var(--foms-surface-base, #fff);
@@ -236,11 +204,8 @@
   }
 }
 
-/* Escape hatch (manual shell override, plumbed for the future drawer toggle UI).
-   foms-shell-mode-boot.js stamps html[data-foms-shell] from localStorage
-   'foms_shell_mode' before paint. !important guarantees the user choice beats the
-   media-query matrix regardless of viewport. This file governs only the SPLIT
-   surface; the mobile/desktop shells honor the same attribute in foms-shell.css. */
+/* 손으로 화면 고르기(html[data-foms-shell]). foms-shell-mode-boot.js 가 localStorage 의 foms_shell_mode 를 첫 그림 전에 붙인다.
+   강제 표시로 화면 크기와 상관없이 고른 것이 이긴다. 이 파일은 나눔 화면만 맡고 휴대폰 · 데스크톱은 foms-shell.css 가 맡는다. */
 html[data-foms-shell="desktop"] .foms-split-enabled {
   display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
 }

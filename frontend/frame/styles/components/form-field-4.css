@@ -1,5 +1,5 @@
-/* ── 밀도(density) 압축: 실 사용자 스크롤 최소화. 입력 터치영역(44px)·가독성은 유지하고
-   필드/섹션/제목 사이 세로 여백만 줄인다. 모바일(<992px) ERP 폼에만 적용. ── */
+/* ── 휴대폰(<992px) ERP 입력 화면을 촘촘하게 ──
+   누르는 높이 44px 과 읽기 좋은 크기는 지키고 칸 · 구역 · 제목 사이 세로 여백만 줄인다. */
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   body.erp-mobile-v2-layout .erp-order-mobile-form .field { margin-bottom: var(--foms-space-2); }
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section { padding: var(--foms-space-2) 0; }
@@ -10,8 +10,7 @@
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-amounts { margin-top: var(--foms-space-2); }
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section > .collapse.show,
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section > .collapse.collapsing { margin-top: var(--foms-space-2); }
-  /* 항목 카드 본문 필드 간격 압축: Bootstrap .g-2 거터(margin-top)와 grid gap이
-     이중으로 쌓여 16px가 되던 것을 거터 제거로 단일화(6px). */
+  /* 항목 카드 본문은 Bootstrap .g-2 여백과 grid gap 이 겹치지 않게 한쪽만 써서 6px 로 둔다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-row .row {
     --bs-gutter-y: 0;
     --bs-gutter-x: 0;
@@ -20,24 +19,22 @@
   body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-row .row > * {
     margin-top: 0;
   }
-  /* 항목 단일행 입력(색상·손잡이 등) 최소높이 살짝 축소(터치 44px 유지) */
+  /* 항목의 한 줄 입력(색상 · 손잡이 등)은 최소 높이를 조금 줄인다(누르는 높이 44px 유지) */
   body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-flex-textarea { min-height: var(--erp-mobile-input-h); }
   body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .form-label { margin-bottom: 2px; }
-  /* 일반 필드(고객·접수·발주 등) 간격 추가 압축 */
+  /* 일반 칸(고객 · 접수 · 발주 등)의 간격을 더 줄인다 */
   body.erp-mobile-v2-layout .erp-order-mobile-form .field { margin-bottom: 6px; }
 
-  /* 타이포·입력 높이를 주문 상세(.foms-kv-row: 라벨13/값15, 행 40px)에 맞춰 압축.
-     라벨 13px, 입력/셀렉트 min-height 48→44(터치 유지), 세로 패딩 6px.
-     입력 글자는 16px 유지(iOS 포커스 자동 줌 방지).
-     ※ 스펙 칸은 .erp-flex-textarea(textarea)를 반드시 보존해야 이 타이포·autosize가 적용된다.
-       (datalist 위해 input으로 치환하면 이 규칙·자동높이가 깨짐 — erp-spec-picker ▾ 트리거 방식 사용) */
+  /* 글자와 입력 높이를 주문 상세(.foms-kv-row: 라벨 13 / 값 15)에 맞춘다. 라벨 13px, 입력 · 선택 칸 44px, 위아래 여백 6px.
+     입력 글자는 16px 이어야 iOS 가 누를 때 화면을 확대하지 않는다.
+     규격 칸은 textarea(.erp-flex-textarea)여야 이 모양과 자동 높이가 적용된다. input 으로 바꾸면 깨진다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .field__label,
   body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .form-label {
     font-size: calc(13px * var(--foms-fs, 1));
     line-height: 1.3;
   }
   body.erp-mobile-v2-layout .erp-order-mobile-form {
-    --erp-mobile-input-h: 44px; /* 2026-11-06 사용자 결정: 40→44px(손가락 누름 칸). 07-01 의 40px 압축을 되돌림 */
+    --erp-mobile-input-h: 44px; /* 손가락으로 누르는 칸은 44px */
     --erp-mobile-input-lh: 1.25;
     --erp-mobile-input-pad-y: calc((var(--erp-mobile-input-h) - 1em * var(--erp-mobile-input-lh)) / 2);
   }
@@ -54,13 +51,12 @@
     line-height: var(--erp-mobile-input-lh);
   }
 
-  /* 2026-11-05 점검 A5: ▾ 트리거는 이 폼의 칸 높이를 그대로 따른다(11-06 사용자 결정으로 칸 44px). */
+  /* ▾ 단추는 이 입력 화면의 칸 높이(44px)를 그대로 따른다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-calc-trigger {
     height: var(--erp-mobile-input-h);
   }
 
-  /* 73a4e48d input→textarea 후 .foms-textarea { min-height:80px }가 메인 폼까지 적용되던 회귀 차단.
-     기본 1줄(40px) → 입력 시 autosize로만 확장. */
+  /* .foms-textarea 의 최소 높이 80px 을 여기서는 막는다. 한 줄로 시작하고 입력하면 늘어난다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .foms-textarea.erp-flex-textarea,
   body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-flex-textarea {
     overflow: hidden;
@@ -94,9 +90,8 @@
     white-space: nowrap;
   }
 
-  /* ── 인라인 라벨 행: 라벨 좌(72px 고정) / 입력 우 (주문 상세 밀도) ──
-     짧은 단일 입력 필드에만 적용. 긴/멀티라인(주소·제품명·규격·추가입력)은 풀폭 유지.
-     레이아웃만 변경 — data-erp·기능 불변. */
+  /* ── 라벨 옆 입력 줄: 왼쪽 라벨(72px) / 오른쪽 입력 ──
+     짧은 한 줄 입력에만 쓴다. 긴 칸(주소 · 제품명 · 규격 · 추가 입력)은 폭 전체를 쓴다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-inline {
     display: grid;
     grid-template-columns: 72px minmax(0, 1fr);
@@ -118,9 +113,8 @@
     margin: 0 0 2px;
     align-self: auto;
   }
-  /* ── 본공정 단계 한 줄 행(2026-09-21): 라벨 | 셀렉트(남는 폭) | 강제변경 | AS 접수 ──
-     셀렉트는 min-width:0 으로 줄고 옵션 글자는 셀렉트 안에서 다 보인다. 버튼은
-     내용 폭 고정·nowrap(글자 중간 줄바꿈 금지), 높이는 셀렉트와 같은 44px 터치. */
+  /* ── 본공정 단계 한 줄: 라벨 | 선택 칸(남는 폭) | 강제 변경 | AS 접수 ──
+     선택 칸은 min-width: 0 으로 줄어든다. 단추는 내용 폭으로 고정하고 줄바꿈하지 않으며 높이는 44px 이다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__controls {
     display: flex;
     align-items: stretch;
@@ -141,8 +135,8 @@
     border: 1px solid var(--foms-border-default);
     border-radius: var(--foms-radius-md);
   }
-  /* 색은 뜻을 말한다: 강제 변경은 경고(호박색), AS 는 브랜드색. 아이콘·글자·테두리·
-     옅은 배경을 같은 색 계열로 맞춰 고스트 버튼이 회색 칸으로 안 보이게 한다. */
+  /* 색으로 뜻을 알린다: 강제 변경은 경고색, AS 는 브랜드색. 아이콘 · 글자 · 테두리 · 옅은 바탕을 같은 계열로 맞춰
+     눌러도 되는 단추로 보이게 한다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__btn--override {
     color: var(--foms-color-warning-600);
     border-color: var(--foms-color-warning-500);
@@ -151,8 +145,7 @@
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__btn--override .fas {
     font-size: 1.05em;
   }
-  /* 2026-09-21: 'AS 접수' → 'AS'(접수 수정은 AS+펜). 확보한 폭은 셀렉트가 다 쓴다.
-     옵션 글자도 A~H 접두를 뺐다 — 폰 셀렉트 시트가 "G. …" 로 잘라 단계가 안 보였다. */
+  /* 단추 글은 'AS' 로 짧게 두고 남는 폭은 선택 칸이 다 쓴다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__btn-ico {
     font-size: 0.7em;
     margin-left: 4px;
@@ -180,20 +173,18 @@
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-inline > .erp-mobile-date-field {
     margin: 0;
   }
-  /* 정적 섹션 2분할(field-grid-2)을 모바일에선 1열로 쌓아 각 필드가 인라인 행이 되게 한다.
-     (2분할 유지 시 72px 라벨+반폭 입력으로 좁아짐) */
+  /* 둘로 나눈 고정 구역(field-grid-2)은 휴대폰에서 한 칸으로 쌓는다.
+     둘로 두면 72px 라벨과 반 폭 입력이 되어 좁다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .field-grid-2 {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* 일정: 실측(날짜+시간)·시공(날짜+시간)을 의도적으로 2칼럼 한 행으로 묶는다.
-     라벨은 위(인라인 미적용)라 반폭에서도 안 좁다. */
+  /* 일정: 실측(날짜 + 시간)과 시공(날짜 + 시간)은 일부러 두 칸 한 줄로 묶는다. 라벨이 위라 반 폭도 좁지 않다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .field-grid-2.erp-mobile-keep-2col {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  /* ── 좁은 칸 입력 가시성 개선 (날짜·직접입력 시간) ──
-     날짜: 달력 버튼 숨김(입력 탭=flatpickr 열림, allowInput) → 입력이 칸 전체.
-     반폭(2칼럼)에서도 'YYYY-MM-DD'가 안 잘리게 한다. */
+  /* ── 좁은 칸의 날짜 · 직접 입력 시간 ──
+     날짜는 달력 단추를 숨긴다(입력 칸을 누르면 flatpickr 가 열린다). 반 폭에서도 'YYYY-MM-DD' 가 잘리지 않는다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-date-field {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -203,32 +194,27 @@
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-date-field > .foms-input {
     width: 100%;
   }
-  /* 직접 입력 모드: 셀렉트(모드 표시) 위, 텍스트 입력은 아래 한 줄 전체로 펼쳐
-     입력값이 잘리지 않게 한다(기존: 셀렉트가 폭을 독식해 입력이 58px로 작아짐). */
+  /* 직접 입력 모드: 선택 칸은 위에, 글 입력 칸은 아래 한 줄 전체에 둔다. 나란히 두면 입력 칸이 너무 좁다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-time-inline.is-direct {
     grid-template-columns: minmax(0, 1fr);
     row-gap: var(--foms-space-1);
   }
 
-  /* ════════════════════════════════════════════════════════════════
-     섹션 가독성: 회색 배경 위 '흰 카드' 섹션 → 섹션 경계 뚜렷.
-     (기존: 얇은 top-border만 있어 평면적으로 붙어 보임)
-     ════════════════════════════════════════════════════════════════ */
+  /* ── 회색 바탕 위에 흰 카드로 구역을 나눈다 ── */
   body.erp-mobile-v2-layout .erp-order-mobile-form {
     background: var(--foms-surface-overlay, #eef2f7);
     padding: var(--foms-space-2);
-    /* 기본은 sticky 저장/PUSH 바만. 마지막 섹션 이동에 필요한 만큼만 JS가
-       --erp-mobile-secnav-tail로 아래 공간을 추가한다. */
+    /* 처음에는 저장 / PUSH 막대만 있다. 마지막 구역까지 올릴 만큼만 JS 가 --erp-mobile-secnav-tail 로 아래 공간을 늘린다. */
     --erp-mobile-secnav-tail: 0px;
     padding-bottom: calc(
       6rem + var(--erp-mobile-secnav-tail)
       + env(safe-area-inset-bottom, 0px)
     );
   }
-  /* sticky full-bleed: 가로만 음수 마진(음수 top 금지 — iOS 흔들림). */
+  /* 좌우만 음수 여백으로 화면 끝까지 편다(음수 top 은 iOS 에서 흔들린다). */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-secnav {
     margin: 0 calc(-1 * var(--foms-space-2)) var(--foms-space-2);
-    /* 2026-11-05 점검 A4: 위아래 8→4px(칩 줄 56→48px). 좌우는 그대로. */
+    /* 위아래 여백 4px 로 칩 줄을 낮춘다. */
     padding: 4px var(--foms-space-2);
     background: var(--foms-surface-overlay, #eef2f7);
     border-bottom: 0;
@@ -246,8 +232,7 @@
     padding-top: var(--foms-space-3);
     border-top: 1px solid var(--foms-border-default);
   }
-  /* 마지막 섹션(일정) 하단 여백: 폼 padding-bottom(아래)이 sticky 바 클리어런스를
-     담당하므로 일반 섹션과 동일하게 둔다(이중 여백 방지). */
+  /* 마지막 구역(일정)의 아래 여백은 다른 구역과 같게 둔다. 저장 막대를 피하는 공간은 입력 화면의 padding-bottom 이 맡는다. */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section.erp-mobile-pre-sticky-footer {
     margin-bottom: var(--foms-space-2);
   }
@@ -268,7 +253,7 @@
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section > .collapse.show {
     margin-top: var(--foms-space-3);
   }
-  /* 섹션 제목: 아이콘 + 강조 (식별 anchor) */
+  /* 구역 제목: 아이콘 + 강조 */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section__title,
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-collapse-toggle strong {
     display: inline-flex;
@@ -284,9 +269,7 @@
     text-align: center;
   }
 
-  /* ════════════════════════════════════════════════════════════════
-     항목 1·2·3·4 구별: 항목 카드 간격↑ + 음영 + 열린 항목 강조 + 번호 배지
-     ════════════════════════════════════════════════════════════════ */
+  /* ── 항목 카드 구별: 카드 사이 넓히기 + 그늘 + 열린 항목 강조 + 번호 배지 ── */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-items-mobile-stack {
     gap: var(--foms-space-3);
   }
@@ -330,12 +313,9 @@
     margin-top: 0;
   }
 
-  /* ════════════════════════════════════════════════════════════════
-     R5: 좁은 코호트에서 스펙 입력 줄 폭 최대화(여러 줄 wrap 최소화).
-     - 편집 카드 col을 좌우 풀폭화(태블릿 768–991px의 col-md-8 66% 제한 회수).
-     - 누적되던 좌우 패딩을 직접 입력 영역에서만 축소(세로 패딩·카드 룩·collapse-toggle
-       full-bleed 의존 섹션은 불변 → 회귀 방지). 데스크톱(≥992px)은 영향 없음.
-     ════════════════════════════════════════════════════════════════ */
+  /* ── 좁은 화면에서 규격 입력 줄을 최대한 넓힌다 ──
+     편집 카드를 좌우 끝까지 펴고(768~991px 태블릿의 66% 제한을 푼다), 겹친 좌우 여백은 직접 입력하는 곳만 줄인다.
+     세로 여백, 카드 모양, 접기 단추처럼 끝까지 펴는 것에 기대는 구역은 그대로다. 992px 이상은 바뀌지 않는다. */
   body.erp-mobile-v2-layout .erp-edit-col {
     flex: 0 0 100%;
     max-width: 100%;
@@ -345,7 +325,7 @@
     padding-left: var(--foms-space-2);
     padding-right: var(--foms-space-2);
   }
-  /* 현장 스펙 섹션(--primary)은 collapse-toggle이 없어 좌우 패딩 축소 안전 */
+  /* 현장 규격 구역(--primary)은 접기 단추가 없어 좌우 여백을 줄여도 괜찮다 */
   body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section--primary {
     padding-left: var(--foms-space-2);
     padding-right: var(--foms-space-2);
@@ -354,7 +334,7 @@
     padding-left: var(--foms-space-2);
     padding-right: var(--foms-space-2);
   }
-  /* 계산기 탭: 매칭 해제/수정 버튼 터치 타깃(모바일·PC 공통 탭) */
+  /* 계산기 탭: 매칭 해제 / 수정 단추를 누르기 좋게(휴대폰 · PC 함께 쓰는 탭) */
   #calculator .unmatch-estimate-from-order-btn,
   #calculator .edit-estimate-from-order-btn {
     min-height: 44px;

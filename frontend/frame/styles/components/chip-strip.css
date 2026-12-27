@@ -1,5 +1,5 @@
 /* 옆으로 미는 단추 줄. */
-/* P1 mockup — chip pill 스타일 (레이아웃/밴드는 foms-mobile-filter-bar.css SSOT) — v20260611b */
+/* 둥근 단추(칩) 모양. 배치와 띠 모양은 foms-mobile-filter-bar.css 에서 정한다 */
 
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   body.erp-mobile-v2-layout .chip,
@@ -21,7 +21,7 @@
     flex-shrink: 0;
   }
 
-  /* 직원 화면 칩은 손가락 높이 44px(디자인 점검 2026-11-05, 36px → 44px). 협력사 화면(body.pp-body)은 36px 그대로. */
+  /* 직원 화면 칩은 손가락으로 누르기 좋게 44px. 협력사 화면(body.pp-body)은 36px. */
   body.erp-mobile-v2-layout:not(.pp-body) .chip,
   body.erp-mobile-v2-layout:not(.pp-body) .foms-chip {
     min-height: 44px;
@@ -41,7 +41,7 @@
     border-color: var(--foms-color-brand-400);
   }
 
-  /* 단계 필터 칩: 아이콘 + 라벨 + 건수 (대시보드 작업 큐 SSOT) */
+  /* 단계를 거르는 칩: 아이콘 + 이름 + 건수 */
   body.erp-mobile-v2-layout .foms-chip--filter .foms-chip__icon {
     font-size: 0.8125rem;
     opacity: 0.88;

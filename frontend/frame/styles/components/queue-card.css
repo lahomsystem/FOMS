@@ -1,16 +1,14 @@
 /* 휴대폰 목록 카드. */
-/* P1 mockup — queue card list (mobile-home-dashboard.html) */
+/* 휴대폰 작업 카드 목록 */
 
-/* 코호트 게이트(SSOT = foms-shell.css:11): 폰 ≤991.98 OR ≥992 세로 coarse 태블릿(iPad
-   세로 1024) = 모바일 셸. 순수 폭(max-width:991.98)만 쓰면 desktop-shell 은 shell.css:11
-   3-조건으로 태블릿 세로에서 숨는데 이 큐 카드 그리드는 미표시 → 리스트만 blank(부분-blank).
-   foms-tablet-measurement.css 표(≥992 portrait coarse=mobile section show)와 정합. */
+/* 보이는 조건은 foms-shell.css 의 휴대폰 화면 조건과 같다(폰 991.98px 이하 또는 세로로 든 992px 이상 손가락 태블릿).
+   폭 조건만 쓰면 세로 태블릿에서 데스크톱 화면도 이 목록도 안 보여 빈 화면이 된다.
+   foms-tablet-measurement.css 의 표 조건과도 맞춘다. */
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   body.erp-mobile-v2-layout .foms-mobile-queue-list {
     display: grid;
     gap: var(--foms-space-4);
-    /* 그리드 아이템이 콘텐츠 min-content 아래로 줄어들 수 있게 해
-       긴 제품명/주소 한 건이 리스트 폭(=뷰포트)을 넘기지 않도록 한다. */
+    /* 긴 제품명이나 주소 때문에 목록이 화면 폭을 넘지 않게 칸이 내용보다 줄어들 수 있게 한다. */
     min-width: 0;
   }
 
@@ -171,7 +169,7 @@
     font-size: var(--foms-font-size-base);
     font-weight: var(--foms-font-weight-semibold);
     line-height: var(--foms-line-height-snug);
-    /* 공백 없는 긴 고객명/회사명도 카드 안에서 줄바꿈되도록 한다. */
+    /* 띄어쓰기 없는 긴 고객명 · 회사명도 카드 안에서 줄바꿈한다. */
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -191,16 +189,14 @@
   body.erp-mobile-v2-layout .queue-card__meta,
   body.erp-mobile-v2-layout .foms-queue-card-v2__meta {
     display: grid;
-    /* minmax(0, 1fr): 1fr 트랙의 기본 최소값(auto=콘텐츠 폭) 대신 0을 써
-       긴 값이 들어와도 컬럼이 카드 폭을 넘기지 않게 한다. */
+    /* 1fr 의 기본 최소값은 내용 폭이라 minmax(0, 1fr) 로 긴 값이 칸을 넓히지 않게 한다. */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--foms-space-1) var(--foms-space-3);
     margin: 0;
     font-size: var(--foms-font-size-sm);
   }
 
-  /* 직원 큐 카드(생산·시공·실측·주문): 왼쪽 주소가 두 줄에서 잘리고 오른쪽(연락처·담당)은 남아서
-     1.4 : 1 로 나눈다(2026-11-05 점검). 협력사(pp-body)와 출고(주소가 한 줄 전체)는 반반 그대로. */
+  /* 직원 작업 카드: 왼쪽 주소가 두 줄에서 잘리지 않게 1.4 : 1 로 나눈다. 협력사(pp-body)와 출고(주소가 한 줄 전체)는 반반. */
   body.erp-mobile-v2-layout:not(.pp-body) .foms-queue-card-v2__meta {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
@@ -259,12 +255,9 @@
     white-space: nowrap;
   }
 
-  /* 화면 크기 · 글자 배율을 키웠을 때(11-17 실측): 한 줄로 못박은 단추 글이 카드보다 길어져 화면이 옆으로 밀렸다.
-     390 · 글자 150% · 화면 130% 에서 '도면 단계로 넘기기' 글 끝이 화면 밖 428px(카드 안쪽 폭 180px < 글 191px) —
-     카드 칸(auto)이 그 글 폭으로 늘어 문서 폭 429px. 키운 경우에만 낱말 사이에서 줄을 바꾼다(글자 · 단추 크기는 그대로).
-     min-width: min-content — 반 칸(50%)에 가장 긴 낱말이 안 들어가는 단추는 제 줄로 내려가 한 줄 전체를 쓴다
-     (0 이면 반 칸에 눌려 '도/면/단/계…' 한 글자씩 꺾였다).
-     100% · 글자 100% 는 360px 에서도 글이 단추 안 여백까지 써서 한 줄이라 그대로 둔다(바꾸면 두 줄이 된다). */
+  /* 화면 크기 · 글자 배율을 키우면 한 줄로 고정한 단추 글이 카드보다 길어져 화면이 옆으로 밀린다.
+     키운 경우에만 낱말 사이에서 줄을 바꾼다. min-width: min-content 라서 반 칸에 낱말이 안 들어가는 단추는 한 줄을 다 쓴다
+     (0 이면 한 글자씩 꺾인다). 기본 배율에서는 한 줄 그대로다. */
   html:is([data-foms-fs]:not([data-foms-fs^="0."]), [data-foms-ui-zoom]:not([data-foms-ui-zoom^="0."])) body.erp-mobile-v2-layout .foms-queue-card-v2__action .foms-btn {
     min-width: min-content;
     white-space: normal;
@@ -276,8 +269,7 @@
   body.erp-mobile-v2-layout .foms-queue-card-v2__attachments {
     position: relative;
     display: flex;
-    /* 사진 5장 + "+N" 이 한 줄로 고정돼(최소 폭 254~282px) 화면 크기 120~130% · 글자 배율을 키운 폰에서 카드 칸을
-       넓혀 문서가 옆으로 넘쳤다(2026-11-17 스테이징 360폭 86px). 안 들어가면 다음 줄로 내린다 — 기본 배율은 한 줄 그대로. */
+    /* 사진 5장과 '+N' 을 한 줄에 고정하면 큰 배율의 폰에서 화면이 옆으로 넘친다. 안 들어가면 다음 줄로 내린다. */
     flex-wrap: wrap;
     min-width: 0;
     gap: var(--foms-space-2);
@@ -293,7 +285,7 @@
     flex-shrink: 0;
   }
 
-  /* Keep siblings in DOM for gallery bind; hide from card chrome (4th+). */
+  /* 4번째부터는 화면에서만 숨긴다. 사진 보기가 전체를 묶어야 해서 DOM 에는 남긴다. */
   body.erp-mobile-v2-layout .queue-card__attach-thumb--gallery-only,
   body.erp-mobile-v2-layout .foms-queue-card-v2__attach-thumb--gallery-only {
     position: absolute;
@@ -363,9 +355,8 @@
   }
 }
 
-/* 승인 직후 되돌아온 카드 강조 — 목록에서 승인하면 문서를 다시 읽으므로, 방금 처리한
-   카드가 어디로 갔는지(단계 섹션 이동·완료 배지) 눈으로 찾을 수 있어야 한다.
-   erp-quest-approve.js 가 2.4초간 붙였다 뗀다. */
+/* 승인하면 목록을 다시 읽으므로 방금 처리한 카드를 눈으로 찾을 수 있게 강조한다.
+   erp-quest-approve.js 가 2.4초 동안 붙였다 뗀다. */
 .foms-queue-card-v2.is-foms-just-approved {
   outline: 2px solid var(--foms-color-primary, #0b57d0);
   outline-offset: 2px;

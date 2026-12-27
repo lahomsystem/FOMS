@@ -1,5 +1,5 @@
 /* 사진을 찍어 올리는 단추. */
-/* P0-05 C12 photo-capture (AS modal + shared file inputs) */
+/* AS 창과 파일 입력에서 함께 쓰는 사진 촬영 */
 .foms-photo-capture__actions .btn-lg {
     min-height: 48px;
 }

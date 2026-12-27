@@ -1,13 +1,8 @@
 /* 휴대폰 화면 맨 위의 요약 칸. */
-/* =========================================================================
-   FOMS v2 모바일 — 도메인 히어로 (v3 페르소나 홈의 v2 이식본)
-   소비처(각 도메인 모바일 v2 큐 상단):
-     A5) 실측  templates/measurement/partials/mobile_list.html   .foms-v2dh-hero (오늘 동선)
-     A6) 시공  templates/construction/partials/mobile_queue.html .foms-v2dh-hero (오늘 배차)
-   스테이지 색은 아래 --foms-v2dh-st-* 토큰으로 자체 정의(옛 v3 셸 라이트 값과 동일,
-   v3 셸은 2026-09-28 삭제). foms-mobile-surfaces / foms-shell / layout_head
-   자산은 건드리지 않는다(배타). 터치 타깃 44px+.
-   ========================================================================= */
+/* 휴대폰 영역별 맨 위 요약 칸.
+   쓰는 곳: templates/measurement/partials/mobile_list.html (.foms-v2dh-hero, 오늘 동선),
+   templates/construction/partials/mobile_queue.html (.foms-v2dh-hero, 오늘 배차).
+   단계 색은 아래 --foms-v2dh-st-* 토큰으로 여기서 정한다. 누르는 자리는 44px 이상. */
 
 .foms-v2dh-hero,
 .foms-v2dh-status {
@@ -27,10 +22,8 @@
   --foms-v2dh-st-completed: #047857;
 }
 
-/* 어두운 테마(2026-11-08 점검): 위 밝은 값이 그대로 남아 실측 "오늘 예정 실측 없음" 같은 상자가
-   어두운 화면 위 흰 상자로 떴다. 바탕 · 글자는 공용 토큰(어두운 값이 따로 있다)을 쓰고, 단계 색은
-   어두운 바탕 위에서 읽히게 한 단계 밝힌다(대비 6 이상). 단계 색을 바탕으로 쓰는 주 단추는
-   글자를 어둡게 바꾼다(아래). */
+/* 어두운 화면: 바탕과 글자는 공용 토큰을 써서 흰 상자가 뜨지 않게 한다. 단계 색은 어두운 바탕에서 읽히게 밝히고(대비 6 이상),
+   단계 색을 바탕으로 쓰는 주 단추는 글자를 어둡게 바꾼다(아래). */
 [data-theme='dark'] .foms-v2dh-hero,
 [data-theme='dark'] .foms-v2dh-status {
   --foms-v2dh-bg0: var(--foms-surface-base);
@@ -49,7 +42,7 @@
   --foms-v2dh-st-completed: #34d399;
 }
 
-/* data-st 기반 액센트 (히어로/상태 공용) */
+/* data-st 에 따른 강조색(요약 칸과 상태가 함께 쓴다) */
 [data-st="measure"].foms-v2dh-hero,
 [data-st="measure"].foms-v2dh-status { --foms-v2dh-acc: var(--foms-v2dh-st-measure); }
 [data-st="production"].foms-v2dh-hero,
@@ -57,7 +50,7 @@
 [data-st="construction"].foms-v2dh-hero,
 [data-st="construction"].foms-v2dh-status { --foms-v2dh-acc: var(--foms-v2dh-st-construction); }
 
-/* ---- A5/A6: 도메인 히어로 (오늘 동선 / 오늘 배차) ----------------------- */
+/* ── 영역별 요약 칸(오늘 동선 / 오늘 배차) ── */
 .foms-v2dh-hero {
   display: flex;
   flex-direction: column;
@@ -132,7 +125,7 @@
   margin-top: 2px;
 }
 
-/* 히어로 액션 버튼 (44px+ 터치) */
+/* 요약 칸의 동작 단추(누르는 자리 44px 이상) */
 .foms-v2dh-btn {
   display: inline-flex;
   align-items: center;
@@ -159,7 +152,7 @@
 .foms-v2dh-btn--primary:hover { filter: brightness(1.06); }
 [data-theme='dark'] .foms-v2dh-btn--primary { color: var(--foms-color-neutral-1000); }
 
-/* ---- 0건 소형 상태 (오늘 예정 없음 · 다음 예정) ------------------------- */
+/* ── 0건일 때의 작은 안내(오늘 예정 없음 · 다음 예정) ── */
 .foms-v2dh-status {
   display: flex;
   align-items: center;

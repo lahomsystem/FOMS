@@ -1,5 +1,5 @@
 /* 휴대폰 도우미와 인쇄. */
-/* ===== Mobile-Specific Styles ===== */
+/* ── 휴대폰용 ── */
 @media (max-width: 576px) {
 
   .erp-pro-header {
@@ -11,8 +11,7 @@
     word-break: keep-all;
   }
 
-  /* 폰에서 오른쪽 단추 묶음(글자 크기 · 주문 생성 · 홈, 약 330px)이 줄지 않아 제목이 한 글자 폭으로 눌려
-     세로로 꺾였다(2026-12-19). 자리가 모자라면 단추 묶음을 제목 아래 줄로 내린다. */
+  /* 폰에서 오른쪽 단추 묶음(약 330px)이 줄지 않아 제목이 세로로 꺾인다. 자리가 모자라면 단추 묶음을 아래 줄로 내린다. */
   .erp-pro-header {
     flex-wrap: wrap;
     row-gap: var(--erp-space-sm);
@@ -56,7 +55,7 @@
   }
 }
 
-/* ===== Print Styles ===== */
+/* ── 인쇄 ── */
 @media print {
   .erp-pro-nav,
   .erp-pro-header__actions,

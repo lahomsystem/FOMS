@@ -1,15 +1,12 @@
 /* 화면 크기를 고르는 단추. */
-/**
- * 화면 크기(2026-11-09 사용자) — 사람마다 · 기기 종류마다 70~130%.
- * 배율은 layout_head 의 첫 그림 전 boot 가 html[data-foms-ui-zoom] + --foms-ui-zoom 으로 붙인다(100% 면 안 붙음).
- * CSS zoom 은 vh · vw 도 같이 키운다 — 화면 높이 · 폭에 맞춘 칸은 calc(Nvh / var(--foms-ui-zoom, 1)) 로 되돌린다.
- */
+/* 화면 크기: 사람마다, 기기 종류마다 70~130%.
+   배율은 layout_head 의 첫 그림 전 스크립트가 html[data-foms-ui-zoom] 과 --foms-ui-zoom 으로 붙인다(100% 면 안 붙는다).
+   CSS zoom 은 vh · vw 도 같이 키우므로 화면 높이 · 폭에 맞춘 칸은 calc(Nvh / var(--foms-ui-zoom, 1)) 로 되돌린다. */
 html[data-foms-ui-zoom] {
   zoom: var(--foms-ui-zoom, 1);
 }
 
-/* 부트스트랩(CDN) 이 vw · vh 로 못박은 칸 — 우리 CSS 가 아니라 여기서 덮는다.
-   회색 막(모달 · 오프캔버스)이 70% 에서 화면 70% 만 덮던 것(스테이징 실측 11-09). */
+/* Bootstrap(CDN)이 vw · vh 로 고정한 칸은 여기서 덮는다. 그러지 않으면 70% 에서 모달 뒤 회색 막이 화면 70% 만 덮는다. */
 html[data-foms-ui-zoom] .modal-backdrop,
 html[data-foms-ui-zoom] .offcanvas-backdrop {
   width: calc(100vw / var(--foms-ui-zoom, 1));
@@ -32,8 +29,8 @@ html[data-foms-ui-zoom] .modal-fullscreen {
   }
 }
 
-/* ── 위 막대(PC) ─────────────────────────────────────────────
-   전역 .btn { padding: 10px 20px !important } 을 피하려고 .btn 을 쓰지 않는다. */
+/* ── 위 막대(PC) ──
+   전역 .btn 의 여백 강제 표시를 피하려고 .btn 을 쓰지 않는다. */
 .foms-ui-zoom {
   display: inline-flex;
   align-items: center;
@@ -146,21 +143,21 @@ html[data-foms-ui-zoom] .modal-fullscreen {
   border-color: var(--foms-border-subtle);
 }
 
-/* ── 탭별 글자 크기(2026-11-09 사용자) ─────────────────────────────
-   boot 가 탭(주소)마다 html[data-foms-fs] + --foms-fs 를 붙인다(100% 면 안 붙음).
-   rem 글자(부트스트랩 포함)는 html 글자 기준으로, px 글자는 calc(Npx * var(--foms-fs, 1)) 로 따라 커진다. */
+/* ── 탭별 글자 크기 ──
+   첫 스크립트가 탭 주소마다 html[data-foms-fs] 와 --foms-fs 를 붙인다(100% 면 안 붙는다).
+   rem 글자(Bootstrap 포함)는 html 글자 크기를 따르고, px 글자는 calc(Npx * var(--foms-fs, 1)) 로 커진다. */
 html[data-foms-fs] {
   font-size: calc(100% * var(--foms-fs, 1));
 }
 
-/* erp-pro.css 의 넓은 화면 18px 규칙(2026-11-06)과 겹칠 때도 배율을 곱한다. */
+/* erp-pro.css 의 넓은 화면 18px 규칙과 겹칠 때도 배율을 곱한다. */
 @media (min-width: 2000px) {
   html[data-foms-fs]:has(> body:not(.pp-body)) {
     font-size: calc(18px * var(--foms-fs, 1));
   }
 }
 
-/* 조절기 자신은 글자 배율을 따르지 않는다(px 고정) — 같이 커지면 손이 따라가야 한다(수집 탭과 같은 규칙). */
+/* 조절기 자신은 글자 배율을 따르지 않는다(px 고정). 같이 커지면 누르던 자리가 움직인다. */
 .foms-fs {
   display: inline-flex;
   align-items: center;
@@ -224,9 +221,8 @@ html[data-foms-fs] {
   color: #e9ecef;
 }
 
-/* 위 막대(제목 줄 · 메뉴 줄)는 탭 글자 배율을 따르지 않는다 — 탭을 옮길 때마다 위 막대 크기가 바뀌던 것(스테이징 11-09).
-   rem · 배율 px 글자는 배율만큼 커지므로 막대 전체를 1/배율로 되돌리고, 배율을 안 타는 고정 px(단추 안쪽 여백 ·
-   44px 누름 칸 · 메뉴 줄 위아래 여백 · 화면 크기 손잡이)만 배율을 곱해 되돌림을 상쇄한다. */
+/* 위 막대(제목 줄 · 메뉴 줄)는 탭 글자 배율을 따르지 않는다. 탭을 옮길 때마다 크기가 바뀌면 안 된다.
+   막대 전체를 1/배율로 되돌리고, 배율을 안 타는 고정 px(단추 안 여백, 44px 누름 칸, 메뉴 줄 여백, 화면 크기 손잡이)에만 배율을 곱해 상쇄한다. */
 html[data-foms-fs] .layout-header,
 html[data-foms-fs] .layout-global-nav {
   zoom: calc(1 / var(--foms-fs, 1));
@@ -250,10 +246,9 @@ html[data-foms-fs] .layout-global-nav {
   padding-bottom: calc(12px * var(--foms-fs, 1)) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
 }
 
-/* 폰(세로 768px 미만 · 가로 높이 500px 이하)의 입력 칸은 기본 화면에서도 16px 이상으로 둔다(2026-12-19 롤플레잉 실측).
-   폰도 PC 대시보드 거르기 칸을 그대로 쓰는데, dashboard-grid.css 가 992px 아래에서 0.78rem(12.5px) !important 로 줄여
-   누를 때마다 아이폰이 화면을 확대했다. 글자를 키운 경우(--foms-fs > 1)는 키운 크기를 따른다.
-   화면 크기(CSS zoom)를 줄였으면 배율로 나눠 눈에 보이는 크기를 16px 로 맞춘다(이 규칙이 아래 '줄였을 때' 규칙보다 특이도가 높아 같은 셈을 여기서 한다). */
+/* 폰(세로 768px 미만, 가로는 높이 500px 이하)의 입력 칸은 16px 이상이어야 누를 때 아이폰이 화면을 확대하지 않는다.
+   dashboard-grid.css 가 992px 아래에서 거르기 칸 글자를 12.5px 로 줄이는 것을 여기서 되돌린다.
+   글자를 키웠으면 키운 크기를 따르고, 화면 크기를 줄였으면 배율로 나눠 눈에 16px 로 보이게 한다. */
 @media (pointer: coarse) and (max-width: 767.98px), (pointer: coarse) and (max-height: 500px) {
   html[lang]:root body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   html[lang]:root body select,
@@ -269,8 +264,8 @@ html[data-foms-fs] .layout-global-nav {
   html[data-foms-fs^="0."] textarea {
     font-size: 16px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
   }
-  /* 화면 크기(CSS zoom)를 100% 아래로 줄이면 16px 도 눈에는 16px × 배율로 작아져 아이폰이 또 확대한다 —
-     배율로 나눠 눈에 보이는 크기를 16px 로 맞춘다(글자 크기 줄임과 함께 쓴 경우도 이 규칙이 뒤라서 이긴다). */
+  /* 화면 크기를 100% 아래로 줄이면 16px 도 눈에는 작아져 아이폰이 확대한다. 배율로 나눠 눈에 16px 로 보이게 한다.
+     글자 크기 줄임과 함께 써도 이 규칙이 뒤라 이긴다. */
   html[data-foms-ui-zoom^="0."] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   html[data-foms-ui-zoom^="0."] select,
   html[data-foms-ui-zoom^="0."] textarea {
@@ -278,7 +273,7 @@ html[data-foms-fs] .layout-global-nav {
   }
 }
 
-/* 위 막대 안 배지(고정 6/10px 여백) · 네이버 N 표시(15px 그림)도 되돌림을 상쇄한다 — 70% 에서 커지고 150% 에서 작아지던 것. */
+/* 위 막대 안 배지(고정 6 · 10px 여백)와 네이버 N 표시(15px 그림)도 되돌림을 상쇄한다. 그러지 않으면 70% 에서 커지고 150% 에서 작아진다. */
 html[data-foms-fs] .layout-header .badge,
 html[data-foms-fs] .layout-global-nav .badge {
   padding: calc(6px * var(--foms-fs, 1)) calc(10px * var(--foms-fs, 1));
@@ -289,22 +284,20 @@ html[data-foms-fs] .layout-global-nav .foms-nav-mark {
   height: calc(15px * var(--foms-fs, 1));
 }
 
-/* ERP 탭 막대(.erp-pro-nav)도 탭 글자 배율을 따르지 않고 화면 크기에만 따른다(2026-11-09 사용자 "이 bar 는 화면 배율에 연동").
-   막대 안 크기는 rem 토큰이라 1/배율 하나로 100% 와 같아진다(스테이징 70% · 150% 실측). 붙는 위치(top)는
-   막대의 zoom 좌표라 배율을 곱해 둔다. */
+/* ERP 탭 막대(.erp-pro-nav)도 탭 글자 배율을 따르지 않고 화면 크기만 따른다.
+   막대 안 크기는 rem 토큰이라 1/배율 하나면 100% 와 같아진다. 붙는 위치(top)는 막대의 zoom 좌표라 배율을 곱해 둔다. */
 html[data-foms-fs] .erp-pro-nav {
   zoom: calc(1 / var(--foms-fs, 1));
   top: calc(var(--foms-global-nav-sticky-h, 0px) * var(--foms-fs, 1));
 }
 
-/* ── 터치 태블릿 누름 칸 44px(보이는 크기, 2026-11-22 터치 점검) ─────────────────────────────
-   화면 크기는 손잡이 · 단추까지 같이 줄인다 — 80% 에서 글자 [−] · [+] 가 24px, 그림 보기 [이전] · [다음] 이 32px 로 보였다.
-   크기를 '44px ÷ 배율'로 잡아 80 · 90 · 100% 모두 보이는 44px 가 되게 하고, 글자 손잡이 칸 사이는 보이는 8px 로 띄운다
-   (이웃 칸이 손가락 누름을 받아 가지 않게). 가로 태블릿(터치)에서만 — PC(마우스) · 폰은 지금 그대로다.
-   시공 · 생산 첫 화면은 자기 파일(tablet-first.css · home.css)이 같은 값으로 덮는다. 레일 화면 크기 손잡이는 foms-tablet-rail.css.
-   그림 보기 화살표의 꾸밈은 layout_scripts.html 안 <style> 이 가진다 — 뒤에 실리므로 #global-image-viewer 로 특이도를 올렸다. */
+/* ── 터치 태블릿 누름 칸 44px(눈에 보이는 크기) ──
+   화면 크기를 줄이면 손잡이와 단추도 같이 작아진다. '44px ÷ 배율'로 잡아 80 · 90 · 100% 모두 44px 로 보이게 하고,
+   글자 손잡이 칸 사이는 보이는 8px 를 띄워 옆 칸이 눌리지 않게 한다. 가로 태블릿(터치)에만 적용한다.
+   시공 · 생산 첫 화면은 자기 파일(tablet-first.css, home.css)이 같은 값으로 덮고, 옆 메뉴의 화면 크기 손잡이는 foms-tablet-rail.css 에 있다.
+   그림 보기 화살표 모양은 layout_scripts.html 의 <style> 이 뒤에 실리므로 #global-image-viewer 를 붙여 더 세게 한다. */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
-  /* 도면 작업실(.dw-pc-same: 도면팀 · 관리자 · 스위치 켬)은 PC 크기 그대로라 이 보정에서 물러난다(2026-12-19 사장님 "도면팀 pc화면 그대로"). */
+  /* 도면 작업실(.dw-pc-same: 도면팀 · 관리자 · 스위치 켬)은 PC 크기 그대로라 이 보정에서 뺀다. */
   html:where(:not(:has(.dw-pc-same))) .foms-fs {
     gap: calc(8px / var(--foms-ui-zoom, 1));
   }

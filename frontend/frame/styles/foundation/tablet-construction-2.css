@@ -1,6 +1,6 @@
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
 
-  /* --- 배타: legacy 큐 은닉 + 작업 모드 표시(동일 게이트 결합) --- */
+  /* 옛 작업 표를 숨기고 작업 모드를 보인다(같은 조건) */
   body.erp-mobile-v2-layout .foms-construction-legacy-queue {
     display: none;
   }
@@ -9,27 +9,21 @@
     flex-direction: row;
     align-items: stretch;
     gap: var(--foms-space-4);
-    /* 3패널 각자 내부 스크롤 — 페이지가 아니라 패널 내부에서 넘침 처리.
-       landscape 크롬 숨김 후 과예약 금지(레일·패딩만 ~2rem). */
+    /* 세 칸이 각자 안에서 스크롤한다(페이지는 넘치지 않는다). 옆 메뉴와 여백 약 2rem 만 뺀다. */
     min-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 2rem);
     max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 2rem);
     padding: var(--foms-space-3) var(--foms-space-4) var(--foms-space-3);
   }
 
-  /* --- 워크모드 위쪽 PC 잔존 상단(legacy header/subnav + 프로세스맵 밴드 + 파이프라인 +
-     필터바) 은닉 — 목업 07: 상단 없음(pcbar 는 중앙 뷰어 소유). 워크모드가 페이지 전체를
-     소유한다. legacy 작업 큐 은닉/워크모드 표시(위 배타 블록)와 동일 게이트라 blank 없음.
-     .erp-construction-dashboard 페이지 스코프로 orders(.erp-dashboard-orders)·타 페이지
-     무영향(이 파일은 foms-tablet-bundle 묶음으로 모든 화면에 실리므로 스코프 필수).
-     .foms-shell-desktop-only 은닉은 desktop 강제 해치(foms-shell.css !important)에 양보한다. --- */
+  /* 작업 모드 위에 남는 PC 머리 · 작은 메뉴 · 흐름도 · 거르기 줄을 숨겨 작업 모드가 화면을 다 쓴다(위 막대는 가운데 칸이 갖는다).
+     이 묶음은 모든 화면에 실리므로 .erp-construction-dashboard 로 좁힌다.
+     .foms-shell-desktop-only 숨김은 데스크톱 강제 고르기(foms-shell.css)에 양보한다. */
   body.erp-mobile-v2-layout .erp-construction-dashboard .foms-shell-desktop-only,
   body.erp-mobile-v2-layout .erp-construction-dashboard .erp-pro-card--process-map {
     display: none;
   }
 
-  /* ==========================================================================
-     좌: 타임라인 (단계 진행) — flex 0 0 300px, 내부 스크롤
-     ========================================================================== */
+  /* 왼쪽: 시간 순 목록(폭 300px, 안에서 스크롤) */
   body.erp-mobile-v2-layout .foms-cwork-timeline,
   body.erp-mobile-v2-layout .foms-cwork-confirm {
     display: flex;
@@ -69,29 +63,28 @@
     font-weight: var(--foms-font-weight-bold);
   }
 
-  /* 타임라인 헤더 (제목 + 건수 배지) — 좌/우 정렬. */
+  /* 목록 머리(제목과 건수 배지) */
   body.erp-mobile-v2-layout .foms-cwork-timeline__head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--foms-space-2);
   }
-  /* 기간 필터 칩 스트립. */
+  /* 기간 거르기 칩 줄 */
   body.erp-mobile-v2-layout .foms-cwork-chips {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
     gap: var(--foms-space-2);
   }
-  /* 카드 목록 — 세로 스택, 카드 간 간격(간격 없으면 카드가 붙어 렌더). */
+  /* 카드를 세로로 쌓고 사이를 띄운다(없으면 붙어 보인다). */
   body.erp-mobile-v2-layout .foms-cwork-timeline__list {
     display: flex;
     flex-direction: column;
     gap: var(--foms-space-3);
   }
 
-  /* 타임라인 빈 상태 — 기간 필터 0건/서버 orders 공백일 때 노출(JS 토글). :not([hidden]) 로
-     UA [hidden]:none 를 존중(이 파일의 [hidden] 무간섭 규율). */
+  /* 빈 목록 안내(JS 가 켠다). :not([hidden]) 로 hidden 을 지킨다. */
   body.erp-mobile-v2-layout .foms-cwork-timeline__empty:not([hidden]) {
     display: flex;
     flex-direction: column;
@@ -122,7 +115,7 @@
     display: none;
   }
 
-  /* --- 단계 칩 (필터/점프) — 터치 타깃 ≥44px --- */
+  /* 단계 칩(거르기 · 이동), 누름 칸 44px 이상 */
   body.erp-mobile-v2-layout .foms-cwork-chip,
   body.erp-mobile-v2-layout .foms-cwork-sheet-chip {
     appearance: none;
@@ -150,7 +143,7 @@
     color: var(--foms-text-inverse);
   }
 
-  /* --- 타임라인 카드 (단계별 주문) — 큰 히트영역, HMI 무채 기본 --- */
+  /* 주문 카드: 크게 누를 수 있고 기본은 회색 톤 */
   body.erp-mobile-v2-layout .foms-cwork-card {
     display: flex;
     flex-direction: column;
@@ -167,14 +160,14 @@
     outline: none;
     box-shadow: var(--foms-shadow-focus-ring);
   }
-  /* 선택된 카드 = 브랜드 테두리 + 저채도 브랜드 배경(경보 아님). */
+  /* 고른 카드는 브랜드 테두리와 옅은 바탕(경보 아님). */
   body.erp-mobile-v2-layout .foms-cwork-card.is-active {
     border-color: var(--foms-interactive-primary);
     background: var(--foms-surface-accent);
     box-shadow: inset 3px 0 0 var(--foms-interactive-primary), var(--foms-shadow-sm);
   }
 
-  /* --- 타임라인 카드 본문 타이포 (목업 07: 상태·시간 행 / 고객명 / 지역 / 품목) --- */
+  /* 카드 글자: 상태 · 시간 줄, 고객명, 지역, 품목 */
   body.erp-mobile-v2-layout .foms-cwork-card__row {
     display: flex;
     align-items: center;
@@ -182,15 +175,14 @@
     gap: var(--foms-space-2);
     width: 100%;
   }
-  /* 시간 = 목업 07 q-id: 상태 배지가 주(主), 시간은 우측 보조(작고 옅게). 고객명이 카드
-     앵커가 되도록 시간을 대형 볼드에서 보조 텍스트로 낮춘다. */
+  /* 시간은 작고 옅게 둔다. 카드의 중심은 고객명이다. */
   body.erp-mobile-v2-layout .foms-cwork-card__time {
     font-size: var(--foms-font-size-sm);
     font-weight: var(--foms-font-weight-semibold);
     color: var(--foms-text-secondary);
     font-variant-numeric: tabular-nums;
   }
-  /* 협력사 희망일로 든 집 — 시간 옆 하늘색 알약(첫 화면 '협력사 희망'과 같은 색, 12-17) */
+  /* 협력사 희망일로 잡힌 집은 시간 옆에 하늘색 알약(첫 화면 '협력사 희망'과 같은 색). */
   body.erp-mobile-v2-layout .foms-cwork-card__wish {
     display: inline-block;
     margin-left: 4px;
@@ -234,7 +226,7 @@
     white-space: nowrap;
   }
 
-  /* --- 상태 배지 (HMI 색 규율: 무채 기본, 진행/완료만 유의미 대비) --- */
+  /* 상태 배지: 기본 회색, 진행 · 완료만 구분 */
   body.erp-mobile-v2-layout .foms-cwork-status {
     display: inline-flex;
     align-items: center;
@@ -246,27 +238,24 @@
     font-weight: var(--foms-font-weight-bold);
     white-space: nowrap;
   }
-  /* 완료 = 흐린 무채(dim) — 이미 끝난 항목은 뒤로 물러남. */
+  /* 완료는 흐린 회색으로 뒤로 물린다. */
   body.erp-mobile-v2-layout .foms-cwork-status--done {
     background: var(--foms-surface-muted);
     color: var(--foms-text-tertiary);
   }
-  /* 진행 중 = 시공 스테이지 초록(현재 작업) — 목업 07 진행중 배지 색(stage-construction).
-     브랜드 퍼플이 아니라 단계 정체성 색으로 "지금 시공 중"을 표식. */
+  /* 진행 중은 시공 단계 초록색(지금 하는 일). */
   body.erp-mobile-v2-layout .foms-cwork-status--active {
     background: var(--foms-stage-construction);
     color: var(--foms-text-inverse);
   }
-  /* 대기 = 중립 무채. */
+  /* 대기는 회색 */
   body.erp-mobile-v2-layout .foms-cwork-status--wait {
     background: var(--foms-surface-subtle);
     border: 1px solid var(--foms-border-subtle);
     color: var(--foms-text-secondary);
   }
 
-  /* ==========================================================================
-     중: 뷰어 (도면/현장 사진) — flex 1 1 auto, 내부 스크롤
-     ========================================================================== */
+  /* 가운데: 도면 · 현장 사진 보기(남은 폭, 안에서 스크롤) */
   body.erp-mobile-v2-layout .foms-cwork-viewer {
     flex: 1 1 auto;
     min-width: 0;
@@ -280,8 +269,7 @@
     border: 1px solid var(--foms-border-subtle);
     border-radius: var(--foms-radius-xl);
   }
-  /* 활성 주문 패널 — 세로 스택으로 뷰어 높이를 채워 스테이지가 확장되게 한다.
-     ([hidden] 비활성 패널은 이 파일이 덮어쓰지 않는 HTML hidden=none 로 은닉). */
+  /* 고른 주문 창은 세로로 쌓아 보기 화면이 높이를 다 쓴다(다른 창은 hidden 으로 숨긴다). */
   body.erp-mobile-v2-layout .foms-cwork-viewer__panel {
     display: flex;
     flex-direction: column;
@@ -289,7 +277,7 @@
     flex: 1 1 auto;
     min-height: 0;
   }
-  /* 활성 시공 건 0건일 때 중앙 placeholder(JS 토글). :not([hidden]) 로 UA [hidden] 존중. */
+  /* 시공 건이 하나도 없을 때 가운데 안내(JS 가 켠다). */
   body.erp-mobile-v2-layout .foms-cwork-viewer__empty:not([hidden]) {
     flex: 1 1 auto;
     display: flex;
@@ -308,7 +296,7 @@
   body.erp-mobile-v2-layout .foms-cwork-viewer__empty p {
     margin: 0;
   }
-  /* 뷰어 상단 바 (주문 요약/규격 + 전화·내비) — sticky 유지. */
+  /* 보기 위 줄: 주문 요약과 전화 · 내비. 위에 붙는다. */
   body.erp-mobile-v2-layout .foms-cwork-pcbar {
     display: flex;
     align-items: center;
@@ -346,7 +334,7 @@
     white-space: nowrap;
   }
 
-  /* --- 전화·내비 링크 버튼 (pcbar 우측) — 큰 터치 타깃(≥48px) --- */
+  /* 전화 · 내비 단추(48px 이상) */
   body.erp-mobile-v2-layout .foms-cwork-links {
     display: flex;
     flex-direction: row;
@@ -376,15 +364,13 @@
     outline: none;
     box-shadow: var(--foms-shadow-focus-ring);
   }
-  /* 전화·내비 = 둘 다 무채 아웃라인(목업 07: 중립 큰 버튼). 색이 아닌 크기·배치로 강조 —
-     base .foms-cwork-link(surface-base·border-default·text-primary) 를 그대로 쓰고 hover 만
-     무채 강조. 퍼플 채움 제거(현장 최우선은 pcbar 우측 배치·큰 히트영역으로 확보). */
+  /* 전화와 내비는 색 없는 테두리 단추. 크기와 자리로 강조한다(hover 만 회색 강조). */
   body.erp-mobile-v2-layout .foms-cwork-link--call:hover,
   body.erp-mobile-v2-layout .foms-cwork-link--nav:hover {
     background: var(--foms-surface-muted);
   }
 
-  /* --- 시트 전환 칩 (도면 다중 프리뷰) — .foms-cwork-chip 토큰 미러 --- */
+  /* 도면 여러 장을 바꾸는 칩 */
   body.erp-mobile-v2-layout .foms-cwork-sheets {
     display: flex;
     flex-direction: row;
@@ -402,10 +388,7 @@
     color: var(--foms-text-inverse);
   }
 
-  /* ==========================================================================
-     대형 도면 스테이지 (목업 07: 중앙 = 큰 지속 뷰어) — 전달본을 크게 표시,
-     탭 시 GlobalImageViewer(핀치줌/더블탭/스와이프)로 위임. flex 로 뷰어 높이를 채운다.
-     ========================================================================== */
+  /* 큰 도면 화면: 전달본을 크게 보이고 누르면 사진 보기(확대 · 넘기기)가 열린다. */
   body.erp-mobile-v2-layout .foms-cwork-stage {
     position: relative;
     display: flex;
@@ -431,7 +414,7 @@
     outline: none;
     box-shadow: var(--foms-shadow-focus-ring);
   }
-  /* 줌 힌트 배지 ("100%") — 스테이지 우상단, 클릭 통과. */
+  /* 확대 안내 배지(오른쪽 위, 누름은 아래로 지나간다). */
   body.erp-mobile-v2-layout .foms-cwork-zoomhint {
     position: absolute;
     top: var(--foms-space-3);
@@ -456,12 +439,12 @@
     font-size: var(--foms-font-size-base);
     font-weight: var(--foms-font-weight-medium);
   }
-  /* 숨긴 갤러리 소스 — 스테이지/시트칩이 위임 클릭해 뷰어를 여는 데이터 원본(무표시). */
+  /* 숨긴 그림 목록: 칩과 화면을 누르면 여기의 그림으로 보기를 연다. */
   body.erp-mobile-v2-layout .foms-cwork-drawings {
     display: none;
   }
 
-  /* --- 전달본 버전 배지 (도면 전달 이력 v/일자) --- */
+  /* 전달본 버전 배지(전달 차수와 날짜) */
   body.erp-mobile-v2-layout .foms-cwork-xfer {
     display: inline-flex;
     align-items: center;

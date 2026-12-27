@@ -38,32 +38,27 @@
 }
 
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
-  /* foms-sticky-action-bar negative margin-bottom pulls over the last field; reset for ERP mobile footer. */
+  /* 아래에 붙는 저장 막대의 음수 아래 여백이 마지막 칸을 덮으므로 휴대폰 ERP 화면에서는 없앤다. */
   .erp-order-mobile-form .erp-mobile-sticky-action-bar.foms-sticky-action-bar {
     margin-bottom: 0;
-    /* 2026-11-05 점검 A4: 폰 편집 화면에서 고정된 것(머리 48 · 칩 줄 56 · 이 막대 111 · 아래 메뉴 60)이
-       275px(화면 33%)였다. 막대 위아래 여백 12→8px, 발송 기록 줄과 단추 줄 사이 12→6px. */
+    /* 휴대폰 편집 화면은 고정된 막대가 화면을 많이 차지하므로 위아래 여백 8px, 발송 기록 줄과 단추 줄 사이 6px 로 좁힌다. */
     padding-top: 8px;
     padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     row-gap: 6px;
   }
 }
 
-/* 특이사항 펼침 버튼은 공용 .foms-btn--sm(36px)을 쓴다. 데스크톱에서는 마우스라
-   충분하지만 모바일 폼에서는 프로젝트 터치 기준(44px) 아래다. 전역 sm 크기를 건드리면
-   다른 화면까지 흔들리므로 이 폼 안에서만 올린다. */
+/* 특이사항 펼침 단추의 공용 크기(36px)는 마우스용이다. 이 휴대폰 입력 화면에서만 44px 로 키운다. */
 .erp-order-mobile-form .foms-btn--sm {
   min-height: var(--foms-touch-target-min, 44px);
 }
 
-/* 알림톡 발송 상태 칩(26px)도 실제 버튼이다(누르면 발송 이력이 열린다).
-   sticky 액션바 안이라 44px 을 그대로 쓰면 바가 두꺼워져 36px 로 둔다. */
+/* 알림톡 발송 상태 칩도 누르면 발송 기록이 열리는 단추다. 44px 이면 아래 막대가 두꺼워져 36px 로 둔다. */
 .erp-mobile-sticky-action-bar .erp-alimtalk-trace {
   min-height: 36px;
 }
 
-/* Bootstrap 기본 체크박스는 14px 이라 16px 본문 옆에서 작아 보인다.
-   히트 영역은 label(40px) 이 이미 커버하므로 시각 크기만 키운다. */
+/* Bootstrap 기본 체크 칸은 16px 본문 옆에서 작아 보인다. 누르는 자리는 label(40px)이 있으니 크기만 키운다. */
 .erp-order-mobile-form .erp-mobile-check .form-check-input {
   width: 18px;
   height: 18px;
@@ -73,14 +68,13 @@
 
 .erp-mobile-sticky-action-bar .foms-btn {
   flex: 1 1 0;
-  /* 390px 폭 4버튼(저장·PUSH·알림톡·공유)에서 기본 좌우 패딩 16px 을 쓰면 내용 폭이
-     남지 않아 라벨이 세로로 접힌다(알림톡 h=74 vs 나머지 48). 줄바꿈을 막고
-     min-width:0 으로 실제로 줄어들 수 있게 한다. */
+  /* 390px 폭에 단추 넷(저장 · PUSH · 알림톡 · 공유)을 넣으면 기본 좌우 여백으로는 글이 세로로 접힌다.
+     줄바꿈을 막고 min-width: 0 으로 줄어들 수 있게 한다. */
   min-width: 0;
   white-space: nowrap;
   padding-left: var(--foms-space-2);
   padding-right: var(--foms-space-2);
-  /* 2026-11-05 점검 A4: 늘 떠 있는 단추라 공용 48px 대신 터치 기준 44px. */
+  /* 늘 떠 있는 단추라 48px 대신 누르는 칸 기준 44px. */
   min-height: 44px;
 }
 
@@ -177,12 +171,11 @@
   }
 }
 
-/* ── 모바일 섹션 이동 칩 네비 ──
-   셸 헤더 바로 아래 sticky. z는 헤더(--foms-z-sticky=1020) 바로 아래(1019).
-   ※ sticky에 overflow-x:auto 금지 → 가로 스크롤은 .erp-mobile-secnav-track.
-   ※ sticky 음수 top 마진 금지(iOS 흔들림).
-   ※ 디테일에서 position:fixed 금지 — top:header만 쓰면 orderTabs(주문/계산기/견적)
-     세그먼트를 덮어 가림. sticky는 문서 흐름상 탭 아래에 남아 초기 화면에서 탭 노출. */
+/* ── 휴대폰 구역 이동 칩 ──
+   화면 머리 바로 아래에 붙는다. z 값은 머리(--foms-z-sticky=1020)보다 하나 낮은 1019.
+   sticky 요소에 overflow-x: auto 를 주면 안 된다. 옆으로 밀기는 .erp-mobile-secnav-track 이 맡는다.
+   sticky 에 음수 top 여백을 주면 iOS 에서 흔들린다.
+   position: fixed 는 쓰지 않는다. 머리 아래에 고정하면 위의 주문/계산기/견적 탭을 덮는다. */
 .erp-order-mobile-form .erp-mobile-secnav {
   position: sticky;
   top: calc(var(--foms-shell-header-h, 48px) + var(--foms-safe-area-top, 0px));
@@ -193,9 +186,7 @@
   background: var(--foms-surface-base);
   border-bottom: 1px solid var(--foms-border-subtle, #e5e7eb);
 }
-/* ORDER-SEC-01: 칩 6개를 가로 스크롤에 맡기면 마지막 '접수'가 화면 밖에 숨어
-   눌러야 할 것이 있는 줄 모른다. 한 줄에 전부 균등 배치해 전체를 보이게 한다.
-   개수가 늘어도 auto-flow column 이 한 줄을 유지한다. */
+/* 칩은 가로로 밀지 않고 한 줄에 모두 고르게 놓는다. 마지막 '접수'가 화면 밖에 숨으면 안 된다. */
 .erp-order-mobile-form .erp-mobile-secnav-track {
   display: grid;
   grid-auto-flow: column;
@@ -204,8 +195,7 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
-/* sticky가 동작하려면 조상 카드의 overflow:hidden을 풀어야 한다(안 그러면 sticky
-   컨테이닝블록이 카드가 되어 문서 스크롤 시 함께 올라가 버림). 모바일에만 적용. */
+/* sticky 가 동작하려면 감싼 카드의 overflow: hidden 을 풀어야 한다. 휴대폰에만 적용한다. */
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   body.erp-mobile-v2-layout .card[data-order-id],
   body.erp-mobile-v2-layout .erp-order-mobile-card { overflow: visible; }
@@ -213,15 +203,14 @@
 .erp-order-mobile-form .erp-mobile-secnav-track::-webkit-scrollbar { display: none; }
 .erp-order-mobile-form .erp-mobile-secnav-chip {
   min-width: 0;
-  /* 40px — sticky 네비라 화면을 상시 점유해서 44px 기준을 그대로 쓰지 않는다.
-     WCAG 2.2 AA(24px)는 넘고, 스크롤 없이 6개를 한 줄에 두는 폭 제약과 맞바꾼 값이다. */
+  /* 40px. 늘 화면을 차지하는 칩 줄이라 44px 보다 낮춰 6개를 한 줄에 둔다(접근성 기준 24px 는 넘는다). */
   min-height: 40px;
   padding: 0 2px;
   border: 1px solid var(--foms-border-default);
   border-radius: 999px;
   background: var(--foms-surface-subtle, #f8fafc);
   color: var(--foms-text-secondary);
-  /* 2026-11-05 점검 A4: 12px 은 본문(16px)보다 너무 작았다. 두 글자 이름이라 52px 칩에 14px 가 들어간다. */
+  /* 두 글자 이름이라 52px 칩에 14px 글자가 들어간다. 12px 은 본문(16px)보다 너무 작다. */
   font-size: calc(14px * var(--foms-fs, 1));
   line-height: 1.2;
   font-weight: var(--foms-font-weight-medium);
@@ -244,8 +233,8 @@
 }
 
 /* ── 항목 카드 아코디언: 접힘 시 한 줄 요약, 펼침 시 전체 폼 ── */
-/* 머리는 [누름 칸 1fr][삭제 단추 auto] 격자다(전엔 flex — 한 줄일 때 칸 크기는 같다). 격자라야 칸이 좁을 때
-   누름 칸을 두 줄로 펴고 삭제 단추를 첫 줄 오른쪽에 둘 수 있다(아래 erp-item-head 컨테이너 쿼리). */
+/* 머리는 [누름 칸 1fr][삭제 단추 auto] 격자다. 그래야 칸이 좁을 때 누름 칸을 두 줄로 펴고
+   삭제 단추를 첫 줄 오른쪽에 둘 수 있다(아래 erp-item-head 조건). */
 .erp-order-mobile-form #erp-items .erp-item-head {
   container: erp-item-head / inline-size;
   display: grid;
@@ -298,19 +287,14 @@
   color: var(--foms-text-primary);
 }
 
-/* ── 접힌 머리가 좁으면 제품명 · 규격과 금액을 둘째 줄로(11-18, 컨테이너 쿼리) ──
-   한 줄 [>][항목 N][제품명 · 규격 …][금액][X] 에서 금액은 줄지 않는데(flex 0 0 auto) 머리 폭은 글자 배율 · 화면 크기만큼 준다
-   (media 는 화면 크기를 못 본다). 360px 폰 · 글자 150% · 화면 130% 에서 금액이 머리 밖으로 116~146px 나가 잘렸고,
-   글자 125% 에서는 금액이 삭제 단추 밑으로 들어갔다(11-18 실측).
-   쿼리 안 단위: 1rem = 16px × 글자 배율, px 는 화면 크기를 나눈 뒤의 CSS px(머리 안쪽 폭과 같은 단위).
-   ① 한 줄에 다 들어갈 폭 = 화살표 1.1rem + 틈 0.5rem × 4 + '항목 10'(2.4rem + 16px) + 9자리 금액 '123,456,789원'(6.3rem)
-      + 삭제 단추(0.75rem + 40px) = 12.55rem + 56px. 이보다 좁으면 제품명 · 규격과 금액을 '항목 N' 아래 줄로 내린다.
-      삭제 단추는 첫 줄 오른쪽에 그대로 있고, 둘째 줄은 삭제 단추 밑까지 쓴다(누름 칸이 두 칸을 다 덮고 단추가 그 위에 놓인다).
-      글자 100% · 화면 100% 의 360 · 390 · 430px 폰은 머리 안쪽 260 · 290 · 330px ≥ 257px 라 지금 모습 그대로다.
-   ② 둘째 줄을 '항목 N' 밑에서 시작하면 9자리 금액이 안 들어가는 폭(1.6rem + 6.3rem)부터는 화살표 밑에서 시작한다.
-   ③ 첫 줄 [>][항목 10][X] 가 안 들어가는 폭(5.25rem + 56px) 또는 금액 한 줄이 안 들어가는 폭(6.3rem)부터는
-      누름 칸 · 삭제 단추가 머리 좌우 여백(0.75rem)에 0.5rem 씩 들어간다. 글자 · 단추 크기는 어디서도 그대로다.
-   제품명 · 규격은 남는 자리만큼 보이고 끝을 … 으로 줄인다. 그 자리가 2.5rem 보다 좁으면 금액이 셋째 줄로 내려간다. */
+/* ── 접힌 머리가 좁으면 제품명 · 규격과 금액을 둘째 줄로(감싼 칸 폭 기준) ──
+   금액은 줄지 않는데 머리 폭은 큰 글자 · 큰 화면 배율에서 좁아져, 금액이 머리 밖으로 나가거나 삭제 단추 밑에 깔린다.
+   여기서 1rem = 16px × 글자 배율이다.
+   1) 한 줄에 다 들어가는 폭(12.55rem + 56px: 화살표, 틈, '항목 10', 9자리 금액, 삭제 단추)보다 좁으면
+   제품명 · 규격과 금액을 '항목 N' 아래 줄로 내린다. 둘째 줄은 삭제 단추 밑까지 쓴다.
+   2) 9자리 금액이 안 들어가는 폭(1.6rem + 6.3rem)부터는 둘째 줄을 화살표 밑에서 시작한다.
+   3) 첫 줄이나 금액 한 줄도 안 들어가면 누름 칸과 삭제 단추가 머리 좌우 여백에 0.5rem 씩 들어간다.
+   글자와 단추 크기는 줄이지 않는다. 제품명 · 규격은 남는 만큼 보이고 … 으로 줄이며, 2.5rem 보다 좁으면 금액이 셋째 줄로 간다. */
 @container erp-item-head (max-width: calc(12.55rem + 56px - 0.02px)) {
   .erp-order-mobile-form #erp-items .erp-item-head > .erp-item-head-toggle {
     grid-column: 1 / -1;
@@ -344,7 +328,7 @@
   }
 }
 
-/* 머리 좌우 여백 0.75rem 은 새 화면(v2) 것이라 그 화면에서만 여백에 들어간다. */
+/* 머리 좌우 여백 0.75rem 은 새 화면(v2)에만 있어 그 화면에서만 여백으로 들어간다. */
 @container erp-item-head (max-width: calc(5.25rem + 56px - 0.02px)) or (max-width: calc(6.3rem - 0.02px)) {
   body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-head > .erp-item-head-toggle {
     margin-inline: calc(-1 * var(--foms-space-2));
@@ -355,17 +339,16 @@
     margin-inline-end: calc(-1 * var(--foms-space-2));
   }
 }
-/* 항목 사진 칸 머리 글(제품 이름 · 규격 — 'W2400xD600xH240' 처럼 띄어쓰기 없는 글)이 flex 최소 폭(글 전체) 때문에 못 꺾여
-   글자 150% · 화면 130% 360px 폰에서 칸 밖으로 148px 나가 잘려 보였다(11-17 실측). 칸 폭에서 꺾는다 — 한 줄에 들어가던 글은 그대로다. */
+/* 항목 사진 칸 머리 글('W2400xD600xH240' 처럼 띄어쓰기 없는 글)은 flex 최소 폭 때문에 꺾이지 않아
+   큰 글자에서 칸 밖으로 잘린다. 칸 폭에서 꺾는다. */
 .erp-order-mobile-form #erp-items .erp-item-attachment-hint {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* 항목 사진 칸 [즉시 추가] 단추도 한국어 기본 줄바꿈이라 '즉시추 / 가' 로 낱말 중간에서 꺾였다(11-18 실측,
-   360 · 글자 150% · 화면 120%, 390 · 150% · 130%). 낱말 사이에서만 꺾는다 — 한 줄에 들어가던 글은 그대로다. */
+/* 항목 사진 칸의 [즉시 추가] 단추는 낱말 사이에서만 꺾는다. '즉시추 / 가' 처럼 끊기지 않게 한다. */
 .erp-order-mobile-form #erp-items .erp-item-attachments-input + .btn {
   word-break: keep-all;
 }
-/* 접힘 기본: 본문 숨김. is-open 일 때만 노출 */
+/* 처음에는 접어 둔다. is-open 일 때만 본문이 보인다 */
 .erp-order-mobile-form #erp-items .erp-item-collapse { display: none; margin-top: var(--foms-space-2); }
 .erp-order-mobile-form #erp-items .erp-item-row.is-open .erp-item-collapse { display: block; }

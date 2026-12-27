@@ -1,5 +1,5 @@
 /* 사진을 크게 보는 창. */
-/* P2-04 lightbox overlay */
+/* 사진 크게 보기의 덮는 층 */
 .foms-lightbox {
   position: fixed;
   inset: 0;

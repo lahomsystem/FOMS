@@ -208,7 +208,7 @@
     line-height: 1;
   }
 
-  /* 390px 폭에서 긴 이름('고객이 또 바꿔 달래요')이 잘리지 않게 두 줄까지 접는다(2026-09-30 스테이징 캡처). */
+  /* 390px 폭에서 긴 이름('고객이 또 바꿔 달래요')이 잘리지 않게 두 줄까지 접는다. */
   body.erp-mobile-v2-layout .foms-drawing-action-bar__btn span {
     display: -webkit-box;
     max-width: 100%;
@@ -252,8 +252,8 @@
     overflow-wrap: break-word;
   }
 
-  /* ── 도면 탭 고객 보내기(설계서 2026-09-29 §3.1·§3.3) ─────────────────────────────
-     하단 바 버튼 모양 변형 — 서버 목록(customer_send.bar)의 tone·키로 붙는다. 너비는 목업 v4 비율. */
+  /* ── 도면 탭의 고객 보내기 ──
+     아래 막대 단추 모양. 서버 목록(customer_send.bar)의 색 종류와 키에 따라 붙는다. */
   body.erp-mobile-v2-layout .foms-drawing-action-bar__btn--slim {
     flex: 0.8 1 0;
   }
@@ -405,7 +405,7 @@
     color: var(--foms-color-warning-700, #b45309);
   }
 
-  /* 전달 취소 경고 시트(Q5-④) — 버튼은 세로로 크게(엄지 한 번). */
+  /* 전달을 취소할 때 뜨는 경고 창. 단추는 세로로 크게 둬서 엄지로 한 번에 누르게 한다. */
   body.erp-mobile-v2-layout .foms-drawing-cancel-warn__text {
     margin: 0;
     padding: 0.625rem 0.75rem;

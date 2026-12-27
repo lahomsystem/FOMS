@@ -1,7 +1,5 @@
 /* 휴대폰 도면 카드. */
-/**
- * P0-02 — ERP drawing workbench mobile card (16:9 thumb + controls)
- */
+/* 휴대폰 도면 작업 카드(16:9 작은 그림 + 조작 단추) */
 
 .erp-drawing-mobile-controls {
   display: flex;
@@ -31,7 +29,7 @@
   padding-bottom: 1.5rem;
 }
 
-/* §A 도면 작업 큐 — 목업 프레임 A 컴팩트 카드(썸네일 좌측 + 차례 리본 + 칩 + 1탭 액션) */
+/* 도면 작업 목록의 납작한 카드: 왼쪽 작은 그림 + 차례 띠 + 칩 + 한 번에 누르는 단추 */
 .foms-drawing-queue {
   display: grid;
   gap: 0.625rem;
@@ -199,7 +197,7 @@
   color: var(--foms-color-warning-600, #d97706);
 }
 
-/* 상태 라벨 칩 + 버전 칩(vN, transfer_round 파생) */
+/* 상태 칩과 버전 칩(vN, 전달 횟수로 정한다) */
 .foms-drawing-queue-card__chip--status {
   background: var(--foms-color-info-50, #eff6ff);
   color: var(--foms-color-info-700, #1d4ed8);
@@ -307,12 +305,9 @@
   padding-inline: 0.45rem;
 }
 
-/* Mobile queue surface — shown on phones (<992) AND tablet portrait (≥992 portrait
-   coarse), matching the mobile-shell opt-in in foms-shell.css. The workbench is not
-   split-wired, so landscape tablet + PC keep the legacy desktop table (see the
-   non-mobile hide + tablet-portrait desktop hide blocks below). Enumerated (no
-   `not`); orientation clause uses only `portrait` here (this file is not scoped by
-   the foms-split-view.css portrait-token ban). */
+/* 휴대폰(<992px)과 세로로 든 태블릿(992px 이상, 손가락 입력)에서 보이는 목록. foms-shell.css 의 휴대폰 화면 조건과 같다.
+   작업대는 좌우 나눔 화면이 없어서 가로 태블릿과 PC 는 데스크톱 표를 쓴다.
+   조건에 not 을 쓰지 않고 하나씩 적는다. */
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard {
     padding: var(--foms-space-3, 12px) var(--foms-space-4, 16px)
@@ -333,7 +328,7 @@
     gap: var(--foms-space-2, 8px);
   }
 
-  /* 검색 줄 44px(누르는 칸) · 글자 16px(아이폰 자동 확대 방지) — 2026-11-05 점검. */
+  /* 검색 줄은 누름 칸 44px, 글자 16px(아이폰 자동 확대 방지). */
   body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .erp-drawing-mobile-controls__search .erp-pro-input {
     min-height: 44px;
     border-radius: 8px;
@@ -382,12 +377,9 @@
   }
 }
 
-/* Non-mobile shells (992+ landscape / fine / none): hide the mobile queue. The
-   workbench is not split-wired, so those bands keep the legacy desktop table; the
-   Bootstrap `d-lg-none` that used to gate this section was width-only and blanked
-   the queue on tablet portrait (≥992 portrait coarse), so the show/hide is now the
-   shell matrix. Enumerated (no `not`), mirrors foms-shell.css's non-mobile
-   surface-hide. Portrait-coarse is excluded here → the queue stays visible there. */
+/* 그 밖의 화면(992px 이상의 가로 · 마우스 화면)에서는 휴대폰 목록을 숨기고 데스크톱 표를 쓴다.
+   폭만 보는 d-lg-none 은 세로 태블릿에서 목록까지 지우므로 여기서 화면 조건으로 정한다.
+   세로 태블릿은 조건에서 빠져 목록이 남는다. */
 @media
   ((min-width: 992px) and (orientation: landscape)),
   ((min-width: 992px) and (pointer: fine)),
@@ -397,32 +389,25 @@
   }
 }
 
-/* Tablet portrait (≥992 portrait coarse) = mobile interface for the workbench: hide
-   the desktop-only process map + dashboard card (filter form + table + pagination
-   live inside it) so they do not leak over the mobile queue. The inner desktop table
-   is already hidden by foms-shell.css's mobile opt-in, but the wrapping card is not,
-   so hide it here. Scoped to portrait-coarse only: landscape tablet + PC keep the
-   legacy desktop (workbench has no split shell to replace it), phones already hide
-   these via Bootstrap `d-none`. */
+/* 세로 태블릿에서는 데스크톱용 공정 그림과 대시보드 카드(검색 칸 · 표 · 쪽 번호)를 숨겨 휴대폰 목록 위로 새어 나오지 않게 한다.
+   안쪽 표는 foms-shell.css 가 숨기지만 감싼 카드는 남는다.
+   가로 태블릿과 PC 는 데스크톱 화면을 쓰고, 휴대폰은 d-none 이 이미 숨긴다. */
 @media ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
   body.erp-mobile-v2-layout .dw-process-map,
   body.erp-mobile-v2-layout .erp-drawing-dashboard-desktop-card {
     display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
   }
 
-  /* The mobile queue's two children (controls bar + card list) carry Bootstrap
-     `d-lg-none` (width-only) because the queue partial is shared with the non-cohort
-     legacy fallback, so the class must stay on the markup. Without re-showing them
-     the tablet-portrait dashboard container is an empty box. Both render as a grid
-     (.foms-mobile-filter-bar / .foms-drawing-queue). Scoped inside
-     .foms-drawing-mobile-dashboard so the non-cohort queue (outside it) is untouched. */
+  /* 목록의 두 자식(조작 줄 + 카드 목록)에는 폭만 보는 d-lg-none 이 붙어 있다. 이 조각을 옛 화면과 함께 써서 클래스를 뗄 수 없다.
+     다시 보이게 하지 않으면 세로 태블릿 화면이 빈 상자가 된다.
+     .foms-drawing-mobile-dashboard 안에서만 적용한다. */
   body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-mobile-filter-bar--drawing,
   body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-drawing-queue {
     display: grid !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
   }
 }
 
-/* Bootstrap .card inherits light --bs-card-bg unless overridden in dark. */
+/* 어두운 화면에서 따로 정하지 않으면 Bootstrap .card 가 밝은 바탕색을 물려받는다. */
 [data-theme='dark'] body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-drawing-queue-card.card {
   --bs-card-bg: var(--foms-surface-base);
   --bs-card-border-color: var(--foms-border-subtle);

@@ -1,7 +1,5 @@
 /* 밝은 화면과 어두운 화면을 바꾸는 단추. */
-/**
- * P0-07: Theme preference control (ERP mobile drawer).
- */
+/* 화면 테마 고르기(휴대폰 ERP 메뉴 서랍) */
 .foms-theme-toggle {
   margin-top: var(--foms-space-4);
   padding: var(--foms-space-3);
