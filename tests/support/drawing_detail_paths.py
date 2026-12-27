@@ -50,7 +50,6 @@ _FILES = {
     **{name: (f"js/{old}.js", f"dist/{new}.js") for name, old, new in (
         ("HANDOFF_SCRIPT", "foms/drawing-handoff", "drawing-detail-handoff"),
         ("AS_SCRIPT", "drawing/workbench-as", "drawing-detail-as"),
-        ("ITEM_CANCEL_SCRIPT", "foms/drawing-item-cancel", "drawing-base-items"),
         ("ORDER_CHANGE_SCRIPT", "drawing/order-change-banner", "drawing-detail-order-change"),
         ("FIX_PICKS_SCRIPT", "foms/drawing-fix-picks", "drawing-base-fix-picks"),
         ("TRANSFER_FIX_SCRIPT", "drawing/workbench-transfer-fix", "drawing-detail-transfer-fix"),
@@ -59,7 +58,7 @@ _FILES = {
         ("FACTORY_SCRIPT", "drawing/sheet-factory", "drawing-base-sheet-factory"),
         ("DETAIL_FACTORY_SCRIPT", "drawing/workbench-sheet-factory", "drawing-detail-sheet-factory"),
         ("FACTORY_PICK_SCRIPT", "drawing/hotfix-factory-pick", "drawing-base-hotfix-factory-pick"),
-        ("ROOM_PUSH_SCRIPT", "foms/as-room-push", "drawing-base-as-room-push"),
+        ("ROOM_PUSH_SCRIPT", "drawing/as-room-push", "drawing-base-as-room-push"),
     )},
 }
 
@@ -68,6 +67,10 @@ _FILES["CUSTOMER_SCRIPTS"] = (
     tuple(f"js/foms/drawing-{name}.js" for name in ("customer-signal", "customer-send", "customer-send-self-sms", "customer-ok",
                                                     "item-cancel", "ok-scope", "revision-edit", "urgent-call-pc")),
     ("dist/drawing-base-customer.js", "dist/drawing-base-items.js"),
+)
+_FILES["REQUEST_DRAWER_FILES"] = (
+    (f"{_LINKS}/workbench-request-drawer.css", "js/drawing/workbench-request-drawer.js", "js/drawing/workbench-request-drawer-live.js"),
+    ("dist/drawing-base-workbench-request-drawer.css", "dist/drawing-base-request-drawer.js"),
 )
 # 화면을 막지 않고 싣는다는 표시. 모듈은 적지 않아도 늦게 돈다.
 _FILES["SHARED_SCRIPT_WAITS"] = ("defer", 'type="module"')
@@ -120,3 +123,11 @@ def old_inline_script() -> str:
     found = _INLINE.search((_ROOT / _OLD_BODY).read_text(encoding="utf-8"))
     assert found
     return found[0]
+
+
+def screen_script(page: str) -> str:
+    """그려진 화면이 싣는 상세 스크립트의 글. 옛 화면은 안에 적혀 있고, 새 화면은 파일로 싣는지 본 뒤 옛 글을 준다."""
+    if _TABLE.get("BODY") == _OLD_BODY:
+        return page
+    assert "dist/drawing-detail.js" in page
+    return old_inline_script()

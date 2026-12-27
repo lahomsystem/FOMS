@@ -99,7 +99,9 @@ def saved_drawings(tab: Tab, ui: str) -> None:
     desk.open()
     desk.write_cell("misc", f"판 {ui}")
     desk.save_with(send=False, name="저장만")
-    desk.click(".dws-pending-thumb, .dws-pending-item", 0, name="크게 보기", ms=1500)
+    if ui == "v2":
+        desk.click('[data-v2-tab="products"]', name="제품 탭")
+    desk.click(".dws-pending-thumb", 0, name="크게 보기", ms=1500)
     desk.click("#dws-lightbox-close", name="크게 보기 닫기")
     desk.refuse()
     desk.click(".dws-pending-del", 0, name="지우지 않기", ms=1000)
@@ -137,16 +139,19 @@ def take_files(tab: Tab, ui: str) -> None:
     desk.refuse()
     desk.menu("dws-btn-room-push", "도면방에 안 올리기", 2000)
     desk.note_asked()
-    desk.menu("dws-btn-room-push", "도면방에 올리기", 3500)
+    if ui == "v2":
+        desk.press(opener)
+    desk.press("#dws-btn-room-push" if ui == "v1" else inside.format("dws-btn-room-push"))
+    desk.page.mouse.move(700, 500)
+    desk.snap("도면방에 올리기", 3500)
 
 
 def fix_in_factory(tab: Tab, ui: str) -> None:
-    """생산 단계 주문을 고쳐 바로 반영한다. 전달 메모와 확인 창을 거친다."""
+    """생산 단계 주문을 고쳐 바로 반영한다. 전달 메모를 꼭 적어야 한다."""
     desk = Desk(tab, IN_FACTORY, ui)
     desk.open()
     desk.write_cell("misc", f"생산 중에 고침 {ui}")
     desk.save_with(send=True, name="메모 없이 전달", ms=1000)
     desk.page.fill("[data-savesend-note]", "문짝 높이를 고쳤어요")
-    desk.click("[data-savesend-go]", name="메모 적고 전달", ms=2500)
-    desk.click(".dfx-dialog button", -1, name="확인 창 답하기", ms=8000)
+    desk.click("[data-savesend-go]", name="메모 적고 전달", ms=10_000)
     desk.note_waiting()

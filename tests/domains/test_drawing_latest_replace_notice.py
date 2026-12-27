@@ -46,7 +46,7 @@ def test_sheet_template_shows_latest_notice_when_replacing():
 
 
 def test_workbench_transfer_modal_shows_latest_notice_before_confirm():
-    body = detail_body_text()
+    body = detail_body_text() + old_inline_script()
     assert "{% if drawing_status == 'TRANSFERRED' and drawing_files %}" in body
     assert 'dw-transfer-latest-notice" role="note" data-foms-no-autodismiss>' in body  # 5초 뒤 저절로 닫히지 않는다
     assert "이미 보낸 도면이 {{ drawing_files|length }}장 있습니다." in body

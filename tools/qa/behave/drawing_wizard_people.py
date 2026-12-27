@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from tools.qa.behave.drawing_wizard_desk import AS_ASKED, AS_DONE, NEW_FORM, OLD_FORM, Desk
+from tools.qa.behave.drawing_wizard_pictures import PHOTO
 from tools.qa.behave.tab import Tab
 
 #: 화면이 쓰는 저장 길로 바로 저장하고 상태 번호를 낸다.
@@ -34,6 +35,7 @@ def draw_for_as(tab: Tab, ui: str) -> None:
         desk.click("[data-as-close]", name="만들기 창 닫기")
         desk.open("다시 열기")
         desk.click("[data-as-make]", name="빈 시트 만들기", ms=1500)
+    desk.drop(PHOTO, name="사진 한 장 놓기")
     desk.write_cell("misc", "문짝만 새로")
     desk.save_with(send=True, push=True, name="AS 저장과 전달과 도면방", ms=9000)
     desk.write_cell("misc", "문짝과 경첩 새로")

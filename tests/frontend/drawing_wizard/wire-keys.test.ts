@@ -50,7 +50,7 @@ function openWindow(): void {
   const one = by('dws-autofill-dialog') as HTMLDialogElement;
   if (one.open) return;
   by('dws-btn-autofill').click();
-  one.matches = (words: string) => (words === ':modal' ? one.open : HTMLElement.prototype.matches.call(one, words));
+  Object.defineProperty(one, 'matches', { value: (words: string) => (words === ':modal' ? one.open : HTMLElement.prototype.matches.call(one, words)) });
 }
 
 const CASES: [name: string, options: Options, keys: Key[], ways: object[], ids: string[], stage?: () => void][] = [
@@ -84,6 +84,7 @@ test('잇달아 누르기 · 꾹 누르기 · 한글을 짜 맞추는 Enter · �
     await step(() => { reset(hands, ['o-1', 'o-2']); return [press(RIGHT, {}), press(RIGHT, {}), press(RIGHT, { repeat: true }), hands.get<unknown[]>('undoStack').length]; });
     await step(() => { hands.state.sheets[0]!.objects[1]!.locked = true; return press(RIGHT, SHIFT); });
     await step(() => { reset(hands, ['o-2']); return [press(ONE, {}), press(['2', 'Digit2'], {}), press(['3', 'Digit3'], { repeat: true })]; });
+    for (const more of [{ repeat: true }, {}]) await step(() => { reset(hands, ['o-2', 'o-4']); return press(ONE, more); });
     await step(() => { reset(hands, []); return [press(['a', 'KeyA'], CTRL), press(ONE, {}), press(ONE, { repeat: true })]; });
     await step(() => { reset(hands, ['o-2']); return [press(['i', 'KeyI'], {}), press(['g', 'KeyG'], {}), press(ONE, {})]; });
     await step(() => { reset(hands, ['o-1']); hands.call('armEyedrop'); return press(['Escape', 'Escape'], {}); });

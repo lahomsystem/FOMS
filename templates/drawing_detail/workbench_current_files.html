@@ -15,7 +15,7 @@
           {# 도면 칸에 따로 올라온 파일(사본). 도면팀은 ERP 주문 화면을 열 수 없어서 여기서 지운다. 최종 도면은 이 목록에 없다.
              따라다니는(sticky) 칸 밖에 두면 아래 카드가 그 밑에 깔려 보이지 않으므로 지금 도면 바로 밑에 둔다. #}
           {% if stray_drawing_files %}
-          <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-stray-files.css') }}">
+          <link rel="stylesheet" href="{{ asset_url('dist/drawing-detail-stray-files.css') }}">
           <div class="dw-stray-box mt-2 mb-3" id="dw-stray-drawing-card" data-order-id="{{ order.id }}">
             <div class="fw-semibold small mb-1">
               <i class="fas fa-copy text-warning"></i> 도면 칸에 따로 올라온 파일 <span data-dw-stray-count>{{ stray_drawing_files|length }}</span>개

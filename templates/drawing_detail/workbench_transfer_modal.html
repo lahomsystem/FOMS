@@ -1,5 +1,5 @@
 {#- 도면 전달 창. -#}
-{% from 'drawing/partials/sheet_factory_macros.html' import sf_control, hf_pick -%}
+{% from 'drawing_detail/sheet_factory_macros.html' import sf_control, hf_pick -%}
 <div class="modal fade" id="dwTransferModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content">
@@ -62,7 +62,7 @@
         <div class="dfx-changed" data-dfx-changed role="status" hidden></div>
         {% endif %}
         {#- 바꿀 도면의 그림은 잘리지 않게 다 보인다. 제품마다 시공일이 다른 주문이면 '어느 제품 도면인가요?'도 묻는다. -#}
-        <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/drawing-item-link.css') }}">
+        <link rel="stylesheet" href="{{ asset_url('dist/drawing-detail-item-link.css') }}">
         {% if item_link %}
         {% if not drawing_hotfix_stage %}
         <link rel="stylesheet" href="{{ asset_url('dist/drawing-base-workbench-fix.css') }}">

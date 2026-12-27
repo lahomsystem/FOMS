@@ -207,7 +207,7 @@
 .dw-legacy-detail .drawing-gateway-thumb-wrap .dw-no-picture {
   font-size: calc(22px * var(--foms-fs, 1));
 }
-.dw-legacy-detail .drawing-gateway-thumb-wrap .dw-file-name {
+.dw-legacy-detail .drawing-gateway-thumb-wrap > .text-truncate {
   max-width: 110px;
 }
 .dw-legacy-detail .dw-order-head,

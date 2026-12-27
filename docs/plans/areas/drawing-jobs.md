@@ -51,6 +51,7 @@ d3a 끝. 화면 코드 24개(screen/), 시험 3개 + 도우미, 표 R19-d3a(.by_
 템플릿 · CSS 만듦(clean_area · build 초록). 다음: 시험 test_same_detail_html.py, 표/까닭, paths, 크로미움. 작은 템플릿과 stray-files/item-link CSS 는 아직 옛 이름.
 HTML 시험 초록(45개). 다음: css 시험, paths, by_hand, 크로미움
 css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중), 크로미움, 이름 바꾸기
+이름을 새 이름으로 바꿈. 확인하는 동안만 임시 조각을 /tmp/r19-d3c-dbg/standin.sh on 으로 두고 끝나면 off
 
 ## d3c: 상세 화면의 본문 템플릿
 몫: `templates/drawing/workbench_detail.html` · `workbench_detail_fragment.html` · `partials/workbench_detail_body.html`(3,565줄. 스크립트 1,299줄은 이미 옮겼고, `<style>` 889줄은 이 일에서 CSS 로 뺀다) → `templates/drawing_detail/`. **`<style>` 만 네 몫이고** 작은 템플릿 9개(`sheet_factory_macros` · `workbench_{as_card,confirm_result,final_pen,fix_progress,fix_requests,mobile_handoff,remake_card}` 등)와 CSS 파일 둘은 d3b 가 같은 이름으로 `templates/drawing_detail/` 에 만든다. d3b 가 만들기 전에는 없는 이름이니, 네 사본에서 돌려 볼 때만 옛 이름을 부르고 끝낼 때 새 이름을 적는다(보고에 적는다).
@@ -308,6 +309,8 @@ wire-buttons.test.ts 10 초록. 쓰는 중: wire-paste-view.test.ts, wire-core.t
 wire-paste/view/core/start 시험 다 초록. 전체 시험 도는 중(/tmp/r19-w5h-full.txt). 다음: 크로미움(/tmp/r19-w5h-browser.mjs), measure, 틀린 사본, json 둘
 크로미움: 옛/새 v1 v2 AS 같은 그림(픽셀 차이 없음), html2canvas CDN 만 막혀 콘솔 2줄. 
 by_hand/table json 씀. 틀린 사본 목록 /tmp/r19-w5h-wrong-*.json 돌리는 중
+틀린 사본 1차: 놓친 것 메움, 2차(/tmp/r19-w5h-wrong2.txt) + 전체 시험 뒤에서 도는 중. 끝나면 보고
+3차 틀린 사본(/tmp/r19-w5h-wrong3.txt) 뒤에서. 끝나면 전체 시험 확인 후 보고만 남음
 
 ## w5h: 이어 붙이기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.

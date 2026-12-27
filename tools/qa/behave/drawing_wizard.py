@@ -25,7 +25,7 @@ LOOK = Look(page="/erp/drawing-workbench", screen=Screen(
     whole=("body:has(#dws-root) > *",), texts=("#dws-root",), styled=True, history=True, storage="^(dws|foms\\.drawingWizard)"),
     quiet=("/api/notices", "notif", "favicon", *PICTURE_ROADS))
 # `someone_saved_first` 는 아직 아무도 저장하지 않은 주문에서만 진짜 충돌이 난다. 멈춘 시계에서는 두 번 저장해도 저장한 때가 같다.
-# 그래서 저장하는 것 가운데 맨 앞에 둔다.
+# 그래서 저장하는 것 가운데 맨 앞에 둔다. `copy_for_next_as` 는 `draw_for_as` 가 보낸 AS 도면을 확정하고 시작하므로 함께 부른다.
 RUNS = [
     *(Run("drawing", "pc", act) for act in [
         *on_both(draw_shapes, write_text, pen_and_eraser, pick_and_move, pick_many, copy_and_paste), presets_v1,

@@ -7,7 +7,7 @@ const canvas = (): HTMLElement => document.getElementById('dws-canvas')!;
 
 /** happy-dom 은 크기를 재지 않으므로 칸의 자리를 정해 주고 넉넉히 굴러가게 한다. */
 function place(): void {
-  canvas().getBoundingClientRect = () => ({ left: 30, top: 50, width: 900, height: 600 }) as DOMRect;
+  canvas().getBoundingClientRect = () => ({ left: 30, top: 50, right: 930, bottom: 650, width: 900, height: 600 }) as DOMRect;
   canvas().scrollLeft = 400; canvas().scrollTop = 300;
 }
 

@@ -1,5 +1,5 @@
 /** 화면에 있는 단추 · 고르는 칸을 하나씩 모두 눌러, 옛 화면과 같은 일이 일어나는지 본다. */
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { Hands } from './both-wizards';
 import { answered, type Options } from './old-wizard';
 import { photo, reset, sameWork, SHEETS, watcher } from './wire-kit';
@@ -16,13 +16,15 @@ function pathTo(one: Element): string {
 }
 const pathsIn = (home: Element): string[] => [...home.querySelectorAll('button, a, select, input, summary, [data-logo], .dws-swatch')].map(pathTo);
 
-/** 단추는 누르고, 고르는 칸은 값을 바꾸었다고 알린다. */
-function use(one: HTMLElement): void {
+/** 단추는 누르고, 고르는 칸은 값을 바꾸었다고 알린다. 초점을 빼앗기지 않게 누름을 막았으면 참이다. */
+function use(one: HTMLElement): boolean {
   if (one instanceof HTMLSelectElement) one.selectedIndex = one.options.length - 1;
   if (one instanceof HTMLInputElement && one.type === 'range') one.value = '120';
   if (one instanceof HTMLSelectElement || one instanceof HTMLInputElement) ['input', 'change'].forEach((type) => { one.dispatchEvent(new Event(type, { bubbles: true })); });
-  one.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+  one.dispatchEvent(down);
   one.click();
+  return down.defaultPrevented;
 }
 
 /** 누르면 화면을 떠나거나 파일 창이 뜨는 것 말고 `home` 에 있는 것을 모두 두 번씩 누른다. */
@@ -34,9 +36,9 @@ async function useAll(hands: Hands, home: string, ids: string[], stage: () => vo
     stage();
     for (const turn of [1, 2]) {
       const one = document.querySelector<HTMLElement>(path);
-      if (one) use(one);
+      const kept = one && use(one);
       await answered();
-      seen.push([path, turn, !!one, look()]);
+      seen.push([path, turn, kept, look()]);
     }
   }
   return seen;
@@ -65,6 +67,21 @@ test('글을 고치는 중에 막대를 눌러도 옛것처럼 고친 글에 먹
   expect(seen.length).toBeGreaterThan(20);
 }, 300000);
 
+test('고치던 자재 자리표에서 지우기를 누르면 옛것처럼 글을 비우고 마친다', async () => {
+  const seen = await sameWork(V1, async (hands) => {
+    const look = watcher(hands);
+    reset(hands, ['o-1']);
+    Object.assign(hands.state.sheets[0]!.objects[0]!, { text: '[SR]\n' });
+    hands.call('rebuildAnno');
+    hands.call('startEditText', hands.get<Record<string, unknown>>('nodeById')['o-1']);
+    const { placeholder } = hands.get<{ placeholder: boolean }>('editCtx');
+    by('dws-mt-del-text').click();
+    await answered();
+    return [placeholder, hands.state.sheets[0]!.objects.length, hands.get<unknown[]>('undoStack').length, look()];
+  });
+  expect(seen.slice(0, 2)).toEqual(['true', '3']);
+});
+
 test('메뉴와 로고 창은 바깥을 눌러야 닫히고, 도움말과 크게 보기는 어두운 데를 눌러야 닫힌다', async () => {
   await sameWork(V1, async (hands) => {
     const look = watcher(hands), seen: unknown[] = [];
@@ -72,6 +89,7 @@ test('메뉴와 로고 창은 바깥을 눌러야 닫히고, 도움말과 크게
       ...['preset', 'shape', 'export', 'tools'].flatMap((name) => [() => { document.getElementById(`dws-btn-${name}`)?.click(); }, () => { by('dws-canvas').click(); }]),
       () => { by('dws-btn-preset').click(); }, () => { by('dws-btn-shape').click(); },
       () => { by('dws-logo-cell').click(); }, () => { by('dws-canvas').click(); },
+      () => { document.elementFromPoint = () => by('dws-logo-cell'); hands.call('passthroughToForm', new MouseEvent('click')); by('dws-canvas').click(); }, () => { vi.advanceTimersByTime(460); by('dws-canvas').click(); },   // 창을 연 그 누름
       () => { by('dws-btn-help').click(); }, () => { by('dws-help').firstElementChild!.dispatchEvent(new MouseEvent('click', { bubbles: true })); }, () => { by('dws-help').click(); },
       () => { by('dws-lightbox').hidden = false; by('dws-lightbox').firstElementChild!.dispatchEvent(new MouseEvent('click', { bubbles: true })); },
       () => { by('dws-lightbox').hidden = false; by('dws-lightbox').click(); },

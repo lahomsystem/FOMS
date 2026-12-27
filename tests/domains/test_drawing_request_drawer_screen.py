@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.support import drawing_detail_paths
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 from tests.support.drawing_fix_transfer_seed import login, make_order, make_user
 from tests.support.drawing_workbench_paths import REQUEST_DRAWER_FILES, request_drawer
@@ -44,8 +45,7 @@ def _html(client, user, path, monkeypatch, *, switch: bool) -> str:
 def test_drawer_on_for_drawing_team_and_admin(client, monkeypatch, who):
     user = make_user("김도면", team="DRAWING") if who == "drawing" else make_user("한관리", team=None, role="ADMIN")
     oid = make_order(2, stage="DRAWING")
-    detail_files = ("css/contexts/drawing/workbench-request-drawer.css", "js/drawing/workbench-request-drawer.js",
-                    "js/drawing/workbench-request-drawer-live.js")
+    detail_files = drawing_detail_paths.REQUEST_DRAWER_FILES
     for path, files in (("/erp/drawing-workbench", REQUEST_DRAWER_FILES), (f"/erp/drawing-workbench/{oid}", detail_files)):
         html = _html(client, user, path, monkeypatch, switch=True)
         assert html.count("data-dwrd-root") == 1, path
@@ -248,7 +248,7 @@ def test_factory_card_is_focused_by_fix_query(client, monkeypatch):
     focused, other = _card_tag(html, "fr_x2"), _card_tag(html, "fr_x1")
     assert "dw-highlight" in focused and " data-dfr-focus" in focused  # 영업 요청과 같은 강조 class + 표지
     assert "dw-highlight" not in other and "data-dfr-focus" not in other
-    assert "document.querySelector('[data-dfr-focus]')" in html  # 도착하면 그 카드로 스크롤(영업 강조 코드를 넓힘)
+    assert "document.querySelector('[data-dfr-focus]')" in drawing_detail_paths.screen_script(html)  # 도착하면 그 카드로 스크롤(영업 강조 코드를 넓힘)
 
 
 def test_factory_card_not_focused_without_or_with_unknown_fix(client, monkeypatch):

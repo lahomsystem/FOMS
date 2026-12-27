@@ -23,6 +23,7 @@ from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 �
     storage,
 )
 from tests.support.drawing_as_paths import patch_target
+from tests.support.drawing_detail_paths import ROOM_PUSH_SCRIPT
 
 
 class _FakeStorage:
@@ -118,7 +119,7 @@ def test_card_and_wizard_offer_room_push(client, storage, monkeypatch):
     _sent_as_drawing(client, oid)
 
     detail = client.get(f"/erp/drawing-workbench/{oid}").get_data(as_text=True)
-    assert 'data-dw-as-act="room"' in detail and "js/drawing/as-room-push.js" in detail
+    assert 'data-dw-as-act="room"' in detail and ROOM_PUSH_SCRIPT in detail
     wizard = client.get(f"/erp/drawing-workbench/{oid}/wizard").get_data(as_text=True)
     assert "js/drawing/as-room-push.js" in wizard
 

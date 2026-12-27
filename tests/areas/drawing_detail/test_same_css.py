@@ -16,7 +16,7 @@ _KEPT_INSIDE = re.compile(r":where\([^)]*\) ")
 ADDED = {
     ".dw-legacy-detail .drawing-gateway-thumb-wrap .dw-fixed-mark": ("font-size: 0.65rem", "z-index: 5", "opacity: 0.9"),
     ".dw-legacy-detail .drawing-gateway-thumb-wrap .dw-no-picture": ("font-size: calc(22px * var(--foms-fs, 1))",),
-    ".dw-legacy-detail .drawing-gateway-thumb-wrap .dw-file-name": ("max-width: 110px",),
+    ".dw-legacy-detail .drawing-gateway-thumb-wrap > .text-truncate": ("max-width: 110px",),
     ".dw-legacy-detail .dw-order-head": ("overflow: visible",),
     ".dw-legacy-detail .dw-order-head > .card-body": ("overflow: visible",),
     ".dw-legacy-detail .erp-amount-block > div": ("max-width: 18rem",),

@@ -7,7 +7,7 @@
               + (factory_requests|length if factory_requests else 0) }}</span>
           </summary>
           <div class="dw-secondary-body">
-            {%- if factory_requests %}{% include 'drawing/partials/workbench_fix_requests.html' %}{% endif %}
+            {%- if factory_requests %}{% include 'drawing_detail/workbench_fix_requests.html' %}{% endif %}
             {% if revision_requests %}
             {#- '수정 요청 · 영업' 딱지는 공장 요청의 딱지와 같은 CSS 를 쓴다. 생산 · 시공 단계이거나 공장 요청이 있으면 이미 실려 있다. -#}
             {%- if not drawing_hotfix_stage and not factory_requests and revision_requests | selectattr('staff_tag') | list %}

@@ -1,5 +1,5 @@
 {#- 도면 파일을 그리는 매크로. 주문 번호를 함께 쓰므로 with context 로 부른다. -#}
-{% from 'drawing/partials/sheet_factory_macros.html' import sf_control -%}
+{% from 'drawing_detail/sheet_factory_macros.html' import sf_control -%}
 {% macro dw_target_chips(files, group_key) -%}
 {% set viewer = namespace(index=0) %}
 {% for t in files %}
@@ -52,7 +52,7 @@
         <i class="fas fa-file"></i>
       </div>
       {% endif %}
-      <div class="small text-truncate mt-1 dw-file-name{% if is_pen %} dfr-pen-name{% endif %}" title="{{ pen_label if is_pen else fname }}">{{ pen_label if is_pen else fname }}</div>
+      <div class="small text-truncate mt-1{% if is_pen %} dfr-pen-name{% endif %}" title="{{ pen_label if is_pen else fname }}">{{ pen_label if is_pen else fname }}</div>
       {%- if sf and fkey %}{{ sf_control(sf, sf.by_key.get(fkey, 1), key=fkey, label='도면 ' ~ loop.index ~ '/' ~ files|length ~ ' · ' ~ fname) }}{% endif %}
       {% if download_url %}
       {#- dl_glyph 는 공장 요청 카드에서만 켠다. 아이콘 대신 "⤓" 글자를 쓴다. -#}

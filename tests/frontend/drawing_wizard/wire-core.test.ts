@@ -7,7 +7,13 @@ import { answered, API, type Options } from './old-wizard';
 import { photo, reset, sameWork, SHEETS, watcher } from './wire-kit';
 
 const by = (id: string): HTMLElement => document.getElementById(id)!;
-const pick = (id: string): void => { const one = by(id) as HTMLInputElement; one.checked = true; one.dispatchEvent(new Event('change', { bubbles: true })); };
+/** 고르는 단추 하나를 고른다. happy-dom 은 속성이 바뀌어야 `:checked` 를 다시 찾으므로 잠깐 붙였다 뗀다. */
+function pick(id: string): void {
+  const one = by(id) as HTMLInputElement;
+  one.checked = true;
+  document.querySelectorAll(`input[name="${one.name}"]`).forEach((each) => { each.toggleAttribute('data-again'); each.toggleAttribute('data-again'); });
+  one.dispatchEvent(new Event('change', { bubbles: true }));
+}
 
 async function run(hands: Hands, steps: (() => unknown)[]): Promise<unknown[]> {
   const look = watcher(hands), seen: unknown[] = [];
@@ -63,7 +69,7 @@ test('보지 않는 시트의 이력은 50개까지만 쌓인다', async () => {
       return Object.values(hands.get<Record<string, { undo: unknown[] }>>('sheetHistories')).map((one) => one.undo.length);
     })]);
   });
-  expect(seen[52]).toMatch(/^\[\[(\d+,)*50/);
+  expect(seen[52]).toMatch(/^\[\[50,50,50\]/);
 });
 
 type Core = Record<string, (...given: unknown[]) => unknown>;

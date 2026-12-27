@@ -25,7 +25,9 @@ AUTOSAVE_MS = 45_000
 #: 문서가 뜨기 전에 넣는 글. 시간에 기대어 달라지던 것을 멈춘다. 무작위 번호는 늘 같은 차례로 나오고(도면 코드가 뽑는 차례는 다른
 #: 코드와 따로 세고, 느린 화면을 재는 표본은 뽑히지 않게 한다), 자동 저장은 장면이 시킬 때 하고, 비상 백업은 고치자마자 하고, 떠 있는
 #: 알림은 그 장면을 적은 뒤에 지고(시트를 되살리는 띠는 그대로 둔다), 한꺼번에 올린 그림은 한 장씩 차례로 올라가고(놓이는 차례가
-#: 먼저 온 답을 따르기 때문이다), 폴더를 고르는 창이 없는 브라우저로 만들어 내보낸 파일을 내려받게 한다.
+#: 먼저 온 답을 따르기 때문이다), 전달은 조금 늦게 보내고(대기함 그림을 받는 일과 전달하며 그 그림을 치우는 일이 겹치지 않게 한다), 폴더를
+#: 고르는 창이 없는 브라우저로 만들어 내보낸 파일을 내려받게 한다.
+#: 숨어 있는 종류 딱지의 자리는 지운다. 숨기 전에 자리를 재었는지는 그때그때 다르고 화면에는 보이지 않는다. 보일 때의 자리는 그대로 적는다.
 STEADY = r"""(() => {
   const seeds = {drawing: 20261216, other: 20261217};
   Math.random = () => { const from = new Error().stack.split('\n')[2] || ''; if (/rum-/.test(from)) return 0.99;
@@ -47,11 +49,14 @@ STEADY = r"""(() => {
   const send = window.fetch.bind(window);
   let line = Promise.resolve();
   window.fetch = (road, ...rest) => {
-    if (!/drawing-wizard\/(asset|import-attachment)$/.test(String(road && road.url || road))) return send(road, ...rest);
+    const to = String(road && road.url || road);
+    if (/\/transfer-drawing$/.test(to)) return new Promise(next => soon(next, 600)).then(() => send(road, ...rest));
+    if (!/drawing-wizard\/(asset|import-attachment)$/.test(to)) return send(road, ...rest);
     const mine = line.then(() => send(road, ...rest));
     line = mine.catch(() => 0).then(() => new Promise(next => soon(next, 150)));
     return mine;
   };
+  every(() => document.querySelectorAll('.dws-pbadge[style]').forEach(one => { if (!one.offsetParent) one.removeAttribute('style'); }), 100);
   delete window.showDirectoryPicker;
 })();""".replace("AUTOSAVE_MS", str(AUTOSAVE_MS))
 
@@ -311,9 +316,9 @@ class Desk:
 
     # 저장
 
-    def save_with(self, *, send: bool, push: bool = False, every: bool = False, name: str = "저장", ms: int = 6000) -> None:
-        """[저장] 이나 [일괄 저장] 창에서 같이 할 일을 고르고 누른다."""
-        self.press("#dws-btn-save-all" if every else "#dws-btn-save")
+    def save_with(self, *, send: bool, push: bool = False, name: str = "저장", ms: int = 6000) -> None:
+        """[저장] 창에서 같이 할 일을 고르고 누른다."""
+        self.press("#dws-btn-save")
         for what, wanted in (("send", send), ("push", push)):
             box = self.page.locator(f'[data-savesend="{what}"]')
             if box.is_checked() != wanted and box.is_enabled():

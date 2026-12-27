@@ -2,7 +2,7 @@
 {# 맨 위의 ⚡ 긴급 호출 창이 이 주문을 미리 골라 두도록 읽는 표시(urgent-call.js). #}
 <span hidden data-urgent-context-order-id="{{ order.id }}" data-urgent-context-order-label="{{ ('#' ~ order.id ~ ' ' ~ order.customer_name) if order.customer_name else '' }}"></span>
 {% if erp_mobile_v2_enabled %}
-  {% include 'drawing/partials/workbench_mobile_handoff.html' %}
+  {% include 'drawing_detail/workbench_mobile_handoff.html' %}
 {% endif %}
 
 <div class="erp-pro dw-legacy-detail{% if dw_pc_same %} dw-pc-same{% endif %}{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
@@ -36,8 +36,8 @@
 
   {% set erp_sub_nav_active = 'drawing_workbench' %}
   {% include 'partials/shared/erp_sub_nav.html' %}
-  {% if as_drawing and as_drawing.show %}{% include 'drawing/partials/workbench_as_card.html' %}{% endif %}
-  {% if remake %}{% include 'drawing/partials/workbench_remake_card.html' %}{% endif %}
+  {% if as_drawing and as_drawing.show %}{% include 'drawing_detail/workbench_as_card.html' %}{% endif %}
+  {% if remake %}{% include 'drawing_detail/workbench_remake_card.html' %}{% endif %}
 
   {# 뒤에 싣는 것이 앞의 것을 이기므로 싣는 자리를 바꾸지 않는다. #}
 
@@ -57,7 +57,7 @@
   {% else %}
   {% include 'drawing_detail/workbench_order_head.html' %}
   {% endif %}
-  {% if hv_card and drawing_final_pen_on() and can_transfer and can_open_transfer %}{% include 'drawing/partials/workbench_final_pen.html' %}{% endif %}
+  {% if hv_card and drawing_final_pen_on() and can_transfer and can_open_transfer %}{% include 'drawing_detail/workbench_final_pen.html' %}{% endif %}
 
   {% if order_change_events %}
   {% include 'drawing_detail/workbench_order_change.html' %}
@@ -126,7 +126,7 @@
         <div class="small text-muted mb-2">
           타임라인/요청/파일비교는 보조 정보로 접어두고 필요 시 열어 확인합니다.
         </div>
-        {%- if fix_progress %}{% include 'drawing/partials/workbench_fix_progress.html' %}{% endif %}
+        {%- if fix_progress %}{% include 'drawing_detail/workbench_fix_progress.html' %}{% endif %}
 
         {% include 'drawing_detail/workbench_timeline.html' %}
 
@@ -144,7 +144,7 @@
           </div>
 
           {% include 'drawing_detail/workbench_current_files.html' %}
-          {% include 'drawing/partials/workbench_confirm_result.html' %}
+          {% include 'drawing_detail/workbench_confirm_result.html' %}
           {# 영업이 고객에게 보낸 상태. 서버가 준 값을 그리기만 한다. #}
           {% set cs = customer_send|default({}) %}
           {% include 'drawing_detail/workbench_decision_bar.html' %}

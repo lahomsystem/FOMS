@@ -77,5 +77,5 @@ def without_moved(page: str) -> str:
         page = page.replace(old, f'data-dw-act="{new}"')
     for old, new in _LOOKS:
         page = page.replace(old, new)
-    page = _NAME_OLD.sub(r"\1 dw-file-name\2>", page)
+    page = _NAME_OLD.sub(r"\1\2>", page)
     return re.sub(r"<!--.*?-->", "", page, flags=re.S)
