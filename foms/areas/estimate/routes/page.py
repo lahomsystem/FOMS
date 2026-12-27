@@ -11,7 +11,7 @@ from foms.core.auth import login_required
 def wdcalculator() -> str:
     """견적 계산기 화면. 단가표를 못 읽어도 빈 목록으로 연다."""
     return render_template(
-        "wdcalculator/calculator.html", categories=options_in_order(), notes_categories=notes_in_order())
+        "estimate/page.html", categories=options_in_order(), notes_categories=notes_in_order())
 
 
 NEW_VIEWS = {"wdcalculator.wdcalculator": wdcalculator}

@@ -13,6 +13,7 @@ from foms.areas.estimate.service.order_payload import order_choice, order_paymen
 from foms.api.wdcalculator import blueprint as old_code
 from models import Order, OrderFreelancerLink, SecurityLog, User
 from tests.security.test_freelancer_screen_wdcalculator import _freelancer
+from tests.support.page_parts import page_parts
 from tests.support.client_helpers import client_logged_in
 from wdcalculator_db import wd_calculator_session
 from wdcalculator_models import Estimate, EstimateHistory, EstimateOrderMatch
@@ -137,12 +138,23 @@ def _state() -> str:
     return json.dumps([rows, documents, logs], ensure_ascii=False, default=str)
 
 
+def _page(text: str) -> list[tuple]:
+    """화면의 태그 · 속성 · 글자.
+
+    늘 숨어 있던 '더 보기' 자리는 새 화면에 없다. 단가표를 실은 속성은 옛 화면이 따옴표를 두 번 바꿔 읽지 못하는 글이었고,
+    옛 스크립트는 같은 값을 다른 자리에서 읽었다.
+    """
+    text = re.sub(r'<div id="savedEstimatesMoreWrap".*?</div>', "", text, flags=re.S)
+    return page_parts(text.replace("&amp;quot;", "&quot;"), "wd-page")
+
+
 def _run(app: Any, user: User, steps: list[tuple], freelancer: User | None) -> list[tuple]:
     _start_over(freelancer)
     client, seen = client_logged_in(app, user), []
     for method, path, *body in steps:
         response = client.open(path, method=method, **({"json": body[0]} if body and body[0] is not None else {}))
-        seen.append((method, path, body, response.status_code, TIMES.sub("때", response.get_data(as_text=True)), _state()))
+        text = TIMES.sub("때", response.get_data(as_text=True))
+        seen.append((method, path, body, response.status_code, _page(text) if "wdcalculator-container" in text else text, _state()))
         _fix_times()
     return seen
 
