@@ -15,6 +15,7 @@ from foms.services.orders.revision import RevisionError, execute_single_order_wr
 from models import Order, User
 from tests.areas.drawing_fix.both_sides import BothSides, change_order, names_in
 from tests.support.drawing_fix_transfer_seed import key, make_order, make_user, put_mark
+from tests.support.short_ids import short
 
 FIXING = {"no": 2, "by_user_id": None, "by_name": "김도면", "at": "2026-11-25T05:10:00Z"}
 PEOPLE = ["nobody", "drawer", "other", "sales", "admin", "viewer", "maker"]
@@ -100,7 +101,7 @@ BODIES = [
 
 
 @pytest.mark.parametrize("action", ["start", "stop"])
-@pytest.mark.parametrize("body", BODIES, ids=str)
+@pytest.mark.parametrize("body", BODIES, ids=short)
 def test_picked_drawings(both: BothSides, team: Any, action: str, body: Any) -> None:
     """고른 도면이 맞든 틀리든 같다. 두 번 눌러도 한 번만 쓴다."""
     seen = _press(both, action, team.drawer.id, _order(fixing={"sheet:s1": FIXING}), body, body)
@@ -178,7 +179,7 @@ def test_request_state(both: BothSides, team: Any, action: str, state: str, chec
     _press(both, action, team.other.id, oid, *bodies)
 
 
-@pytest.mark.parametrize("body", [{"note": "  "}, {}, {"note": 3}, {"note": None}, ["사유"], {"note": "가" * 3000}, {"checked": "true"}], ids=lambda b: str(b)[:30])
+@pytest.mark.parametrize("body", [{"note": "  "}, {}, {"note": 3}, {"note": None}, ["사유"], {"note": "가" * 3000}, {"checked": "true"}], ids=short)
 @pytest.mark.parametrize("rid", ["fr_a1", "없는 요청"])
 def test_request_body(both: BothSides, team: Any, body: Any, rid: str) -> None:
     """사유가 비었거나 없는 요청이면 같은 글로 막는다."""

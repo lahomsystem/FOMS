@@ -10,6 +10,7 @@ import email
 import email.policy
 import hashlib
 import struct
+import time
 from collections import Counter
 from collections.abc import Callable
 from typing import Any
@@ -80,6 +81,8 @@ GIVE = """([target, files, dropped]) => { const bag = new DataTransfer(), where 
   else { where.files = bag.files; for (const kind of ['input', 'change']) where.dispatchEvent(new Event(kind, {bubbles: true})); } }"""
 #: 화면과 상관없이 셸이 보내는 것.
 OTHERS = ("notif", "/api/notices", "/api/foms/rum")
+#: 마지막 요청 뒤에 · 화면이 새로 뜬 뒤에 이만큼(초) 조용해야 적는다. 저장한 뒤 스스로 새로 뜨는 화면은 언제 뜰지 알 수 없다.
+STILL, AFTER_LOAD, STILL_LIMIT = 0.5, 1.8, 12.0
 #: 서버마다 지금까지 연 장면의 수.
 SCENES: Counter[str] = Counter()
 
@@ -129,6 +132,10 @@ class Desk:
         SCENES[tab.base] += 1
         tab.context.add_init_script(STEADY.replace("SEED", str(SCENES[tab.base])))
         tab.page.on("request", self._note_request)
+        self._busy_until = 0.0
+        for event in ("request", "requestfinished", "requestfailed"):
+            tab.page.on(event, lambda _: self._stir(STILL))
+        tab.page.on("load", lambda _: self._stir(AFTER_LOAD))
 
     @property
     def page(self) -> Any:
@@ -145,11 +152,22 @@ class Desk:
         elif files and request.resource_type == "fetch":
             self._writes.append(f"GET {road}")
 
+    def _stir(self, seconds: float) -> None:
+        self._busy_until = max(self._busy_until, time.monotonic() + seconds)
+
+    def _wait_still(self) -> None:
+        """오가는 요청이 그치고, 새로 뜬 화면이면 틀까지 다 그려질 때까지 기다린다."""
+        limit = time.monotonic() + STILL_LIMIT
+        while time.monotonic() < min(self._busy_until, limit):
+            self.page.wait_for_timeout(100)
+
     # 적기
 
     def snap(self, name: str, ms: int | None = None) -> None:
         """화면과, 그동안 보낸 차례 · 떴던 알림을 적는다. 그 뒤에 뒤로 미룬 일을 한다."""
-        self.tab.snap(name, ms)
+        self.page.wait_for_timeout(LOOK.rest if ms is None else ms)
+        self._wait_still()
+        self.tab.snap(name, 0)
         self.tab.note("쓴 차례", *self._writes)
         self.tab.note("떴던 알림", *(words for words in self.page.evaluate(SAID) if "사이렌" not in words))
         self._writes = []
@@ -228,6 +246,18 @@ class Desk:
         self.page.evaluate("() => { window.qaSame = true; }")
         if self.click(f'a[href^="{path}"]', name=name, ms=ms):
             self.tab.note("문서를 새로 읽었나", "아니오" if self.page.evaluate("() => !!window.qaSame") else "예")
+
+    def hold_answer(self, road: str) -> None:
+        """주소에 `road` 가 든 요청의 답을 `let_go` 때까지 화면에 넘기지 않는다. 서버는 그대로 저장한다."""
+        self.page.evaluate("""road => { const send = window.fetch.bind(window); const gate = new Promise(open => { window.qaLetGo = open; });
+          window.fetch = async (...given) => { const said = await send(...given);
+            if (String(given[0]?.url || given[0]).includes(road)) await gate; return said; }; }""", road)
+
+    def let_go(self, name: str, ms: int = 4000) -> None:
+        """잡아 둔 답을 넘기고, 그 뒤에 화면이 어떻게 되는지 적는다."""
+        self.page.evaluate("() => window.qaLetGo()")
+        self.snap(name, ms)
+        self.tab.note("문서를 새로 읽었나", "아니오" if self.page.evaluate("() => !!window.qaSame") else "예")
 
     # 묻는 창
 

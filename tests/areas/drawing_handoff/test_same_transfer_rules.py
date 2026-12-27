@@ -26,6 +26,7 @@ from models import OrderAttachment
 from tests.areas.drawing_handoff.transfer_sides import crew, drawn_order, sheets, transfer  # noqa: F401 — 준비물
 from tests.support.drawing_fix_transfer_seed import key, put_mark, seed_pending
 from tests.support.drawing_new_names import in_code
+from tests.support.short_ids import short
 
 
 def _drawings(pick: random.Random, *, odd: bool) -> list[Any]:
@@ -156,7 +157,7 @@ def test_factory_work_left_on_earlier_stage(transfer: Any, crew: Any, stage: str
     assert seen["answer"][0][0] == 200, seen["answer"]
 
 
-@pytest.mark.parametrize("filename", [None, "", "  ", " 도면.png ", "가" * 300 + ".png", "도면.pdf"])
+@pytest.mark.parametrize("filename", [None, "", "  ", " 도면.png ", "가" * 300 + ".png", "도면.pdf"], ids=short)
 def test_drawings_become_attachments(transfer: Any, crew: Any, filename: str | None) -> None:
     oid = drawn_order("PENDING", crew.drawer)
     db_session.add(OrderAttachment(

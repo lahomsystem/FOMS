@@ -9,6 +9,7 @@ import pytest
 
 from tests.areas.drawing_confirm.revision_sides import people
 from tests.areas.drawing_handoff.handoff_sides import HandoffSides
+from tests.support.menu_clock import menu_settings_stay_read  # noqa: F401 — 불러 두면 이 폴더의 시험에 모두 걸린다
 
 
 @pytest.fixture

@@ -12,6 +12,10 @@ MODE, NOTE, FILES, GO = "#dw-transfer-mode", "#dw-transfer-note", "#dw-transfer-
 TARGET, ALL = "#dw-transfer-target-cards .drawing-target-card", "#dw-transfer-target-wrap > button"
 YES, NO = "dialog.dfx-dialog .dfx-btn--go", "dialog.dfx-dialog .dfx-btn--cancel"
 
+#: 공장이나 제품을 파일마다 적어 보내는 주문에는 정해 둔 답을 준다. 올린 파일의 이름은 서버가 그때그때 새로 짓는데, 이런 주문은 그 이름까지
+#: 넣어 요청의 지문을 DB 에 남겨 늘 다르게 나온다. 보낸 본문은 그대로 견준다.
+SENT, SENT_WELL = "**/transfer-drawing", '{"success": true, "message": "도면을 전달했습니다"}'
+
 
 def _window(tab: Tab, order: int) -> Desk:
     """주문을 열고 전달 창을 띄운다."""
@@ -86,11 +90,11 @@ def send_confirmed(tab: Tab) -> None:
 
 def send_factory(tab: Tab) -> None:
     """공장에 들어간 주문. 무엇이 바뀌었는지와 파일마다 공장을 골라 보낸다."""
+    tab.answer(SENT, 200, SENT_WELL)
     desk = _window(tab, 23)
     desk.pick(MODE, "REPLACE")
-    desk.click(TARGET, 0, name="첫 도면 고르기")
     desk.put(FILES, picture("factory.png", 8))
-    for nth, name in enumerate(("고친 내용 첫째", "고친 내용 둘째")):
+    for nth, name in enumerate(("첫 도면이 바뀜", "둘째 도면이 바뀜")):
         desk.click(f"{WINDOW} .dfx-chip", nth, name=name)
     desk.click(f"{WINDOW} .dsf-sel__b", 1, name="다른 공장 고르기")
     desk.click(GO, name="글 없이 전달하기", ms=1800)
@@ -105,8 +109,8 @@ def send_changed(tab: Tab) -> None:
     options = tab.page.locator(f"{MODE} option").evaluate_all("all => all.map(one => one.value).filter(Boolean)")
     for mode in options:
         desk.pick(MODE, mode)
-    desk.pick(MODE, "REPLACE", "다시 바꾸기로")
-    desk.click(ALL, name="모두 고르기")
+    for nth in range(min(3, tab.visible(f"{WINDOW} .dfx-chip").count())):
+        desk.click(f"{WINDOW} .dfx-chip", nth, name=f"바뀐 도면 {nth + 1}")
     desk.click(f"{WINDOW} [data-bs-dismiss=modal].btn-secondary", name="취소")
 
 
@@ -205,6 +209,7 @@ def send_factory_marks(tab: Tab) -> None:
 
 def send_item_link(tab: Tab) -> None:
     """제품마다 시공일이 다른 주문. 도면이 어느 제품 것인지 고르고 보낸다."""
+    tab.answer(SENT, 200, SENT_WELL)
     desk = Desk(tab)
     desk.open(33)
     desk.edit_order(33, second_day="2027-01-05")

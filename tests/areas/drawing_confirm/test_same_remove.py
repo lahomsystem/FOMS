@@ -16,6 +16,7 @@ from tests.areas.drawing_confirm.order_write_sides import WriteSides, change_doc
 from tests.areas.drawing_confirm.revision_sides import CUSTOMER, order_with, row, steps
 from tests.areas.drawing_fix.both_sides import NOW, change_order
 from tests.support.drawing_fix_transfer_seed import key, make_user, sd_of
+from tests.support.short_ids import short
 
 REASON = "서랍장을 빼기로 함"
 
@@ -127,7 +128,7 @@ def test_wrong_time(both: WriteSides, staff: Any, drawing: str | None) -> None:
 
 @pytest.mark.parametrize("name, reason, expected", [
     ("s1", "", 400), ("s1", "   ", 400), ("s1", None, 400), ("s1", 7, 200), ("s1", ["목록"], 200), ("s1", "가" * 900, 200),
-    ("none", REASON, 404), ("", REASON, 400), ("", "", 400), ("none", "", 400)])
+    ("none", REASON, 404), ("", REASON, 400), ("", "", 400), ("none", "", 400)], ids=short)
 def test_key_and_reason(both: WriteSides, staff: Any, name: str, reason: Any, expected: int) -> None:
     """어느 도면인지와 사유를 받는 규칙이 같다."""
     oid = _order()

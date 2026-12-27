@@ -158,9 +158,20 @@ def shell_ask_preview(tab: Tab) -> None:
     tab.back("뒤로 가기", 3000)
 
 
+def shell_leave_saving(tab: Tab) -> None:
+    """저장하는 중에 떠난다. 전달을 거두고 답이 오기 전에 현황판으로 옮긴 뒤, 늦게 온 답이 옮겨 간 화면을 건드리는지 본다."""
+    desk = Desk(tab)
+    desk.open(18)
+    desk.hold_answer("/cancel-transfer")
+    desk.click("#btn-cancel-transfer", name="전달 취소를 누르고 답을 기다림", ms=1200)
+    desk.shell_to("/erp/dashboard", "답이 오기 전에 현황판으로")
+    desk.let_go("답이 늦게 온 뒤")
+
+
 RUNS = [
     *(Run("drawing", "pc", act) for act in (look_assign, look_pictures, look_history, look_items, look_drawer)),
     Run("sales", "pc", shell_ask_preview), Run("drawing", "pc", shell_other_order),
     Run("viewer", "pc", person_viewer), Run("sales", "pc", person_sales), Run("foreman", "pc", person_others),
+    Run("drawing", "pc", shell_leave_saving),
     *SEND, *PEN, *AS, *CUSTOMER, *ASK, *PHONE,
 ]

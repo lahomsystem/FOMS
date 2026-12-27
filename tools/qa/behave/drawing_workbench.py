@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+from tools.qa.behave.drawing_late_answer import hold_answer, let_go
 from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
@@ -137,6 +138,18 @@ def list_leave_and_return(tab: Tab) -> None:
     tab.click("#btn-save-single-assign", name="저장", ms=4000)
 
 
+def list_leave_while_saving(tab: Tab) -> None:
+    """담당을 저장하고 답이 오기 전에 현황판으로 옮긴다. 늦게 온 답이 옮겨 간 화면을 건드리는지 본다."""
+    _open(tab, LIST)
+    tab.click('button[title="담당자 변경"]', 2, name="셋째 줄 담당 창", ms=1200)
+    tab.click(f"{SINGLE} .list-group-item input", 1, name="둘째 사람 고르기")
+    hold_answer(tab, "/assign-draftsman")
+    tab.click("#btn-save-single-assign", name="저장을 누르고 답을 기다림", ms=1200)
+    tab.page.evaluate("path => document.querySelector(`a[href^='${path}']`).click()", OTHER)
+    tab.snap("답이 오기 전에 현황판으로", 3000)
+    let_go(tab, "답이 늦게 온 뒤")
+
+
 def shell_to_order(tab: Tab) -> None:
     """현황판을 열고 셸로 작업실에 들어와 주문 하나로 간다. 작업실을 바로 열었을 때와 문서에 남는 CSS 가 다르다."""
     _open(tab, OTHER)
@@ -267,7 +280,7 @@ LOOK = Look(page=BENCH, screen=Screen(
 RUNS = [
     *(Run(who, "pc", act) for who in ("drawing", "sales") for act in (board_views, board_days_and_cards)),
     *(Run("drawing", "pc", act) for act in (board_search, list_picks, list_filters, list_mine, drawer, board_leave_and_return, shell_to_order)),
-    *(Run("admin", "pc", act) for act in (list_picks, board_assign, list_assign_one, list_assign_many, list_leave_and_return)),
+    *(Run("admin", "pc", act) for act in (list_picks, board_assign, list_assign_one, list_assign_many, list_leave_and_return, list_leave_while_saving)),
     Run("drawing", "tablet", board_days_and_cards),  # 도면팀은 태블릿에서도 판을 본다
     *(Run("sales", "tablet", act) for act in (gallery_views, gallery_pick, gallery_sheet, gallery_review)),
     *(Run(who, "phone", act) for who in ("drawing", "sales") for act in (phone_queue, phone_more)),

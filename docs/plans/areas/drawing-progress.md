@@ -211,6 +211,7 @@
 ## 전체 총괄에게 부탁
 
 - 스테이징과 미리 합쳐 본 가드 네 가지(12-27)를 고쳤다. 화면을 열 때마다 쌓이는 듣기는 줄마다 까닭을 적었다. 두 줄(`screen/copy-value.ts` · `list/dashboard-main.ts` 의 화면 바뀜 듣기)은 옛 화면에서도 정말로 쌓여, 옛것과 같게 두려고 떼지 않았다. `shell_to_order` 는 작업실 표에 넣었다. 다른 구역이 만든 전역 이름은 모두 그 파일 안의 `page` 로 읽는다.
+- 다른 구역 검토에서 나온 셋(12-27)도 봤다. ① 부트스트랩 창과 알림은 옛 코드도 누를 때 만들고 새 코드도 같은 때 만든다(봤고 같다). 저장하는 중에 떠나는 장면은 작업실 `list_leave_while_saving` · 마법사 `leave_while_saving` 으로 더했고, 상세는 쓰는 중이다. ② 팀 메뉴 설정을 30초마다 다시 읽는 것은 화면을 여는 도면 시험 폴더에서 멈췄다(`tests/support/menu_clock.py`). ③ 이름이 긴 시험에는 짧은 이름을 붙였다(`tests/support/short_ids.py`).
 
 - **지금 운영에도 있는 결함이다.** 작업실 목록에서 담당을 저장할 때 앞서 창을 열어 본 다른 주문의 담당까지 바뀔 수 있다(위 '옛 코드에서 본 것' 끝의 굵은 줄). 전체 총괄이 코드에서 확인했고, 옛 코드를 고칠지 사장님께 여쭙는 중이다. 답이 올 때까지 새 코드도 옛것과 같게 둔다.
   - 고칠 자리(스크립트가 문서마다 한 번만 듣게 하는 곳): 옛 코드는 `static/js/drawing/workbench-dashboard.js` 의 시작 줄, 새 코드는 `frontend/drawing_workbench/list/dashboard-main.ts` 의 시작 줄과 `frontend/drawing_workbench/list/press.ts` 의 문서 듣기.

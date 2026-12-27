@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 
+from tools.qa.behave.drawing_late_answer import hold_answer, let_go
 from tools.qa.behave.drawing_wizard_desk import DRAFTS, IN_FACTORY, NEW_FORM, OLD_FORM, PUSH_ROAD, SENT, Desk
 from tools.qa.behave.tab import Tab
 
@@ -91,6 +92,18 @@ def leave_and_come_back(tab: Tab, ui: str) -> None:
     desk.note_asked()
     desk.click("#dws-btn-exit", name="나가기", ms=3000)
     tab.back("뒤로 돌아오기", 3500)
+
+
+def leave_while_saving(tab: Tab, ui: str) -> None:
+    """저장하고 답이 오기 전에 나가기를 누른다."""
+    desk = Desk(tab, OLD_FORM, ui)
+    desk.open()
+    desk.write_cell("misc", f"저장 중 {ui}")
+    hold_answer(tab, "/drawing-wizard")
+    desk.keys("Control+s", name="저장을 누르고 답을 기다림", ms=1500)
+    desk.click("#dws-btn-exit", name="답이 오기 전에 나가기", ms=3000)
+    desk.note_asked()
+    let_go(tab, "답이 늦게 온 뒤")
 
 
 def saved_drawings(tab: Tab, ui: str) -> None:

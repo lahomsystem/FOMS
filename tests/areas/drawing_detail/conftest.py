@@ -11,6 +11,7 @@ import pytest
 import time_machine
 
 from tests.areas.drawing_workbench.drawer_world import NOW, person
+from tests.support.menu_clock import menu_settings_stay_read  # noqa: F401 — 불러 두면 이 폴더의 시험에 모두 걸린다
 
 
 @pytest.fixture

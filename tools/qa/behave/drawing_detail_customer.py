@@ -93,6 +93,7 @@ def customer_ok_part(tab: Tab) -> None:
     desk.open(33)
     desk.press('[data-bs-target="#dwTransferModal"]', ms=1200)
     desk.put("#dw-transfer-files", picture("left.png", 51), picture("right.png", 52))
+    desk.pick("#dw-transfer-mode", "APPEND")
     desk.click("#btn-submit-transfer", name="전달하기", ms=5000)
     desk.click('[data-bs-target="#dwCustomerOkModal"]', name="고객컨펌 창", ms=1500)
     desk.click('[data-ok-set]', 1, name="첫 제품 취소로")

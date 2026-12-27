@@ -14,7 +14,7 @@ from tools.qa.behave.drawing_wizard_people import (
     by_finger, copy_for_next_as, draw_for_as, look_at_finished, only_look, swap_screens)
 from tools.qa.behave.drawing_wizard_pictures import crop_and_turn, crowded_sheet, measure_photos, sorted_by_ai, upload_and_sort
 from tools.qa.behave.drawing_wizard_saving import (
-    fix_in_factory, leave_and_come_back, save_and_send, save_by_itself, saved_drawings, someone_saved_first, take_files)
+    fix_in_factory, leave_and_come_back, leave_while_saving, save_and_send, save_by_itself, saved_drawings, someone_saved_first, take_files)
 from tools.qa.behave.drawing_wizard_sheets import add_and_drop_sheets, bom_sums, fill_cells, fill_from_order, start_from_nothing, table_look_v1, zoom_and_help
 from tools.qa.behave.drawing_wizard_slots import frame_and_size, more_menu, notes_and_stamp, sort_in_cards, tidy_into_slots
 from tools.qa.behave.tab import Look, Run
@@ -34,7 +34,7 @@ RUNS = [
         table_look_v1, *on_both(fill_cells, fill_from_order, add_and_drop_sheets, start_from_nothing, zoom_and_help, bom_sums),
         *on_both(upload_and_sort, crop_and_turn, sorted_by_ai, crowded_sheet, measure_photos),
         tidy_into_slots, sort_in_cards, notes_and_stamp, frame_and_size, more_menu,
-        *on_both(someone_saved_first, save_and_send, save_by_itself, leave_and_come_back, saved_drawings, take_files, fix_in_factory),
+        *on_both(someone_saved_first, save_and_send, save_by_itself, leave_and_come_back, leave_while_saving, saved_drawings, take_files, fix_in_factory),
         swap_screens, *on_both(draw_for_as), look_at_finished]),
     *(Run("admin", "pc", act) for act in on_both(copy_for_next_as)),
     *(Run(who, "pc", act) for who in ("sales", "viewer") for act in on_both(only_look)),

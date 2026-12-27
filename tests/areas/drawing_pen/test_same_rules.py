@@ -14,6 +14,7 @@ from PIL import Image
 from foms.areas.drawing_pen.service import final_pen_save as new_save
 from foms.services.orders import final_pen_save as old_save
 from foms.services.production.drawing_note_write import MAX_OBJECTS
+from tests.support.short_ids import short
 
 A, B, C = "orders/7/drawing/a.png", "orders/7/drawing/b.png", "orders/7/drawing/c.pdf"
 PEN = {"type": "pen", "points": [10, 10, 200, 10], "stroke": "#e11d1d", "strokeWidth": 3}
@@ -135,7 +136,7 @@ def test_pen_marks_are_the_same(entry):
     assert _same(lambda side: side.pen_marks(entry)) == ("답", want)
 
 
-@pytest.mark.parametrize("value", [f" {A} ", "", "   ", None, 3, ["a"], "k" * 500, "k" * 501, " " + "k" * 500 + " "])
+@pytest.mark.parametrize("value", [f" {A} ", "", "   ", None, 3, ["a"], "k" * 500, "k" * 501, " " + "k" * 500 + " "], ids=short)
 def test_clean_key_is_the_same(value):
     """빈 글과 500자를 넘는 글은 받지 않는다."""
     ok = isinstance(value, str) and 0 < len(value.strip()) <= 500
@@ -271,7 +272,7 @@ GOOD = {"key": A, "base_key": "base.png", "objects": [PEN], "base_w": 1478, "bas
     (json.dumps({**GOOD, "key": B}).encode(), False), (json.dumps({**GOOD, "base_key": "x"}).encode(), False),
     (json.dumps({**GOOD, "objects": None}).encode(), False), (b"[]", False), (b"{", False), (b"", False),
     (None, False), (b"\xff\xfe", False),
-])
+], ids=short)
 def test_read_note_is_the_same(monkeypatch, raw, ok):
     """그 장의 기록일 때만 준다. 못 읽거나 다른 장의 기록이면 빈 기록으로 열지 않고 막는다."""
     order = _order(drawing_current_files=[MARKED])
@@ -312,7 +313,7 @@ def test_uploads_are_the_same(monkeypatch, answer):
 
 
 @pytest.mark.parametrize(("raw", "ink"), [(None, _png((0, 0, 0, 0))), (b"", _png((0, 0, 0, 0))), (b"x", _png((0, 0, 0, 0))),
-                                          (_png((1, 2, 3, 255)), b"x")])
+                                          (_png((1, 2, 3, 255)), b"x")], ids=short)
 def test_bad_pictures_are_refused_the_same(monkeypatch, raw, ink):
     """처음 그림을 못 읽거나 펜 기록이 그림이 아니면 올리지 않는다."""
     got, store = _with_storage(monkeypatch, lambda: _Storage({A: raw}), lambda side: side.store_final_picture(7, A, 1, ink))

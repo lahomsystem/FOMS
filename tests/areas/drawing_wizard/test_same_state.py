@@ -32,6 +32,7 @@ from foms.areas.drawing_wizard.service import common as new_common  # isort: ski
 from tests.support.drawing_new_names import in_code, name_in
 
 from foms.areas.drawing_wizard.service import state as new_state  # isort: skip
+from tests.support.short_ids import short
 
 # 물을 때마다 달라지는 헤더. 걸린 시간을 적는 것은 컴퓨터가 바쁘면 옛것끼리도 다르다.
 CHANGING_HEADERS = ("Set-Cookie", "Date", "X-Request-ID", "Server-Timing", "X-FOMS-REQ-DIAG")
@@ -175,7 +176,7 @@ def test_who(ask: Any, who: Any) -> None:
 
 
 @pytest.mark.parametrize("structured", [WHOLE, _with(STORED), None, {}, [], "글", json.dumps(_with(STORED)), _with([1]), _with({}),
-                                        {"parties": None}, {"parties": {"customer": None}}, {"parties": {"customer": {"name": ""}}}])
+                                        {"parties": None}, {"parties": {"customer": None}}, {"parties": {"customer": {"name": ""}}}], ids=short)
 @pytest.mark.parametrize("query", ["", "?item=0", "?item=1", "?item=-1", "?item=글", "?item=99"])
 def test_read(ask: Any, structured: Any, query: str) -> None:
     # 주문 문서가 글자로 저장돼 있으면 품목을 읽다가 넘어진다. 옛 주소도 그렇다.
@@ -199,7 +200,8 @@ def test_read_products_and_photos(ask: Any) -> None:
     assert (data["pending_count"], data["can_save"], data["customer_name"]) == (1, True, "홍길동")
 
 
-@pytest.mark.parametrize("structured", [WHOLE, None, {}, "글", json.dumps(WHOLE), _with(None), _with([1]), _with("글"), _with({})])
+@pytest.mark.parametrize("structured", [WHOLE, None, {}, "글", json.dumps(WHOLE), _with(None), _with([1]), _with("글"), _with({})],
+                         ids=short)
 @pytest.mark.parametrize("base", [None, "", STAMP])
 def test_first_save(ask: Any, structured: Any, base: Any) -> None:
     """도면이 없던 주문. 화면이 때를 보냈으면 도면이 사라진 것이라 막는다."""

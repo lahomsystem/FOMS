@@ -93,6 +93,8 @@ css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중)
 - 보내기·요청·고객·펜·AS·휴대폰·셸 장면 초안 씀. 돌리며 고치는 중(/tmp/dt-b/run.sh)
 - 보내기/요청/고객 묶음 대부분 같음. 고객 링크 토큰은 정해 둔 답으로, item_cancel·ok_part 고치는 중
 - profiles 에 묶음 여섯 더함
+- 새로 뜬 화면을 기다리는 손 고침. 다음: customer_ok_part, pen, look, shell 돌리기
+- 총괄 추가 요청: shell_leave_saving(저장하는 중에 떠나기) 씀. look 묶음 끝나면 함께 돌림. 끝에 tests/harness/test_area_tools.py
 
 ## dbehave: 상세 화면을 눌러 보는 장면 `tools/qa/behave/drawing_detail.py`
 주문 하나의 도면 화면(`/erp/drawing-workbench/<번호>`)을 옛것과 새것에서 같은 차례로 누르고 화면 · 요청 · 저장된 값을 견주는 장면을 쓴다. 새 템플릿은 다른 일꾼(d3b)이 마무리 중이니 **지금은 옛것끼리** 돌려 `못 누름 0 · 다름 0` 까지 한다. 새것과 견주는 것은 총괄이 뒤에 한다.

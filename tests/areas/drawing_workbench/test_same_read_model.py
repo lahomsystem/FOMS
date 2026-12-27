@@ -19,6 +19,7 @@ from tests.areas.drawing_workbench.drawer_world import DAY, TODAY, at
 import foms.areas.drawing_workbench.queries.as_search as new_search_reads  # isort: skip
 import foms.areas.drawing_workbench.queries.read_model as new  # isort: skip
 import foms.areas.drawing_workbench.service.as_search as new_search  # isort: skip
+from tests.support.short_ids import short
 
 TODAY_TEXT = TODAY.isoformat()
 
@@ -207,7 +208,7 @@ def test_search_picks_every_stage() -> None:
     assert len(_find("홍길동 지어낸")) == 5 and _find("홍길동 김철수") == []
 
 
-@pytest.mark.parametrize("asked", [None, "", " 가 ", "#", "가" * 90, 12])
+@pytest.mark.parametrize("asked", [None, "", " 가 ", "#", "가" * 90, 12], ids=short)
 def test_search_with_odd_words(asked: Any) -> None:
     _named("가나다")
     assert _find(asked) == []
