@@ -14,7 +14,8 @@ from tools.qa.page_text import Screen
 ROOT, PREVIEW, LABEL = ".foms-detail-page-wrap", "#global-image-viewer", ".foms-label"
 REASON, TIMELINE = "[data-foms-reason-sheet]", "#foms-order-timeline-sheet"
 LOOK = Look(page="/erp/orders/6/mobile", screen=Screen(
-    whole=(ROOT, PREVIEW, LABEL, REASON, TIMELINE), texts=(ROOT, PREVIEW, LABEL, REASON, TIMELINE, ".toast"), history=True, styled=True))
+    whole=(ROOT, PREVIEW, LABEL, REASON, TIMELINE), texts=(ROOT, PREVIEW, LABEL, REASON, TIMELINE, ".toast"), history=True, styled=True,
+    unseen=("class", "style", "hidden", "onclick")))
 ASSIGNEE, TEAM, AGAIN = ".erp-mobile-quest-approve-assignee", ".erp-mobile-quest-approve-team", ".erp-mobile-quest-retransition"
 APPROVE_URL, PIECE_URL = "**/api/orders/*/quest/approve", "**/api/foms/fragment/order/*/timeline"
 #: 단계를 넘기고 다시 그리기까지 넉넉한 시간.

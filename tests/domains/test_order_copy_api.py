@@ -109,7 +109,7 @@ def test_copy_creates_fresh_erp_identity_and_drops_operational_state(client, mon
     original = _create_erp_order()
     original_id = original.id
 
-    import foms.services.order_copy as order_copy_service
+    from tests.support.order_list_paths import copy as order_copy_service
 
     monkeypatch.setattr(
         order_copy_service, "now_kst", lambda: datetime.datetime(2026, 7, 8, 12, 34)
@@ -275,7 +275,7 @@ def test_copy_keeps_success_when_cache_invalidation_fails(client, monkeypatch):
     _login(client, admin)
     original = _create_erp_order()
 
-    import foms.api.orders.copy as copy_api
+    from tests.support.order_list_paths import copy_request as copy_api
 
     monkeypatch.setattr(
         copy_api,
