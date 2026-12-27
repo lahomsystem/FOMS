@@ -246,5 +246,101 @@
  "static/js/drawing/wizard.js:shiftSnapActive": {
   "why": "타입만 달았다. 값은 같다",
   "test": "tests/frontend/drawing_wizard/core-stage.test.ts"
+ },
+ "static/js/drawing/wizard.js:load": {
+  "why": "긴 함수를 받은 답 살피기(showLoaded) · 주문 값 받기(takeOrder) · 시트 받기(takeSheets) · 새로 시작하기(startClean) · 담당자와 쪽 번호 채우기(fillDrew · fillPageNumbers · pageNumberFor) · 그리기(drawLoaded)로 나눴다. 하는 차례와 알림은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-load.test.ts"
+ },
+ "static/js/drawing/wizard.js:handleConflict": {
+  "why": "받는 답에 타입을 달고, 알림을 부를 때 비어 있는 둘째 값을 적었다. 묻는 글과 고른 뒤의 일은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-load.test.ts"
+ },
+ "static/js/drawing/wizard.js:save": {
+  "why": "긴 함수를 저장해도 되는지 보기(readyToSave) · 보내기(putState) · 저장한 때 적기(takeSavedTime · markSaved) · 마무리(finishSave) · 성공, 부딪침, 거절 뒤의 일(afterSave · afterConflict · afterRefusal)로 나눴다. 보내는 본문과 알림의 차례는 같다.",
+  "test": "tests/frontend/drawing_wizard/save-save.test.ts"
+ },
+ "static/js/drawing/wizard.js:tickAutosave": {
+  "why": "긴 조건을 저장할 것이 있는지(wantsAutosave)와 손이 바쁜지(handsBusy)로 나눴다. 저장이 나가는 때는 같다.",
+  "test": "tests/frontend/drawing_wizard/save-save.test.ts"
+ },
+ "static/js/drawing/wizard.js:saveAll": {
+  "why": "긴 함수에서 성공한 뒤의 일(afterSaveAll)과 시트 하나 넣기(queueSheet)를 떼고, 앞부분은 save 와 함께 쓰는 readyToSave · putState · takeSavedTime · markSaved 로 바꿨다.",
+  "test": "tests/frontend/drawing_wizard/save-save.test.ts"
+ },
+ "static/js/drawing/wizard.js:queueSheets": {
+  "why": "시트 하나를 넣는 일을 일괄 저장과 함께 쓰는 queueSheet 로 바꿨다.",
+  "test": "tests/frontend/drawing_wizard/save-save.test.ts"
+ },
+ "static/js/drawing/wizard.js:openSaveSend": {
+  "why": "window 에서 찾던 창 열기를 import 로 바꿨다. 창이 뜨지 않으면 거짓을 돌려주는 것은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-save.test.ts"
+ },
+ "static/js/drawing/wizard.js:postSheetPngBlob": {
+  "why": "지문 표시를 붙이는 함수를 import 로 바꾸고, 답이 성공인지 보는 줄을 succeeded 로 묶었다. 보내는 칸과 차례는 같다.",
+  "test": "tests/frontend/drawing_wizard/save-save.test.ts"
+ },
+ "static/js/drawing/wizard.js:saveSheetPng": {
+  "why": "window 에 있는지 살피던 조건을 빼고 import 로 바꿨다. 그 조각은 늘 먼저 실려 있어 조건이 언제나 참이었다.",
+  "test": "tests/frontend/drawing_wizard/save-save.test.ts"
+ },
+ "static/js/drawing/wizard.js:eachSheetToBlob": {
+  "why": "진행 알림을 닫는 함수를 window 대신 import 로 부른다. 굽는 차례와 실패한 시트의 이름은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-save.test.ts"
+ },
+ "static/js/drawing/wizard.js:withExportMode": {
+  "why": "적던 글을 마치고 칸에서 나오는 줄을 저장과 함께 쓰는 finishTyping 으로 묶었다. 찍을 때의 화면과 되돌리는 차례는 같다.",
+  "test": "tests/frontend/drawing_wizard/save-export.test.ts"
+ },
+ "static/js/drawing/wizard.js:exportFilename": {
+  "why": "현재 시트 번호를 함께 쓰는 상태(wiz)에서 읽는다. 파일 이름은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-export.test.ts"
+ },
+ "static/js/drawing/wizard.js:exportPng": {
+  "why": "타입을 달고, 알림을 부를 때 비어 있는 둘째 값을 적었다. 상태는 wiz 에서 읽는다. 파일 이름과 알림은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-export.test.ts"
+ },
+ "static/js/drawing/wizard.js:exportAll": {
+  "why": "타입을 달고, 알림을 부를 때 비어 있는 둘째 값을 적었다. 상태는 wiz 에서 읽는다. 파일 이름과 알림은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-export.test.ts"
+ },
+ "static/js/drawing/wizard.js:exportAllFallbackDownloads": {
+  "why": "타입을 달고, 알림을 부를 때 비어 있는 둘째 값을 적었다. 상태는 wiz 에서 읽는다. 파일 이름과 알림은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-export.test.ts"
+ },
+ "static/js/drawing/wizard.js:openDirectoryPicker": {
+  "why": "폴더와 오류에 타입을 달고, 알림을 부를 때 비어 있는 둘째 값을 적었다. 고른 폴더와 만드는 파일은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-export.test.ts"
+ },
+ "static/js/drawing/wizard.js:changeExportDir": {
+  "why": "폴더와 오류에 타입을 달고, 알림을 부를 때 비어 있는 둘째 값을 적었다. 고른 폴더와 만드는 파일은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-export.test.ts"
+ },
+ "static/js/drawing/wizard.js:exportAllToDirectory": {
+  "why": "폴더와 오류에 타입을 달고, 알림을 부를 때 비어 있는 둘째 값을 적었다. 고른 폴더와 만드는 파일은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-export.test.ts"
+ },
+ "static/js/drawing/wizard.js:openVersionDialog": {
+  "why": "안내 글 쓰기(showNote)와 창 띄우기(openDialog)를 함께 쓰는 함수로 뺐다. 불러오는 중 표시와 창이 뜨는 차례는 같다.",
+  "test": "tests/frontend/drawing_wizard/save-versions.test.ts"
+ },
+ "static/js/drawing/wizard.js:closeVersionDialog": {
+  "why": "창을 닫는 줄을 함께 쓰는 closeDialog 로 바꿨다. 닫는 기능이 없거나 막히면 속성으로 닫는 것은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-versions.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderVersionList": {
+  "why": "불러오는 중 표시를 목록과 갈라 showNote 로 바로 쓰게 했다. 보이는 줄과 단추는 같다.",
+  "test": "tests/frontend/drawing_wizard/save-versions.test.ts"
+ },
+ "static/js/drawing/wizard.js:restoreVersion": {
+  "why": "긴 함수를 시트가 다 찼는지 보기(sheetsFull) · 새 시트 만들기(sheetFromVersion) · 붙이고 열기(showRestored)로 나눴다.",
+  "test": "tests/frontend/drawing_wizard/save-versions.test.ts"
+ },
+ "static/js/drawing/wizard.js:askChangeNote": {
+  "why": "창을 열고 닫는 줄을 함께 쓰는 openDialog · closeDialog 로 바꾸고 안쪽 함수를 const 로 적었다. 묻는 글과 끝내는 길은 같다.",
+  "test": "tests/frontend/drawing_wizard/save-room.test.ts"
+ },
+ "static/js/drawing/wizard.js:pushDrawingRoom": {
+  "why": "긴 함수를 보낼지 묻기(agreedToPush) · 되물으면 다시 보내기(sendAsking) · 결과 알리기(tellPushed)로 나눴다.",
+  "test": "tests/frontend/drawing_wizard/save-room.test.ts"
  }
 }

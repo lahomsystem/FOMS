@@ -120,7 +120,7 @@ test('저장하면 이 브라우저에 남긴 것을 지우고 전달본 표시�
     hands.on(`GET ${API}/pending`, () => json({ success: true, data: { pending } }));
     await done(hands, 'refreshPending');
     const looks = [];
-    for (const [index, name] of ['save', 'saveAll'].entries()) {
+    for (const [index, name] of ['save', 'saveAll', 'save'].entries()) {
       hands.call('setZoom', 0.5);
       hands.state.sheets[0]!.form.page_no = String(index + 5);
       hands.call('markDirty');

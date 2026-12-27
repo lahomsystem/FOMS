@@ -73,6 +73,7 @@
 
 ## w10b: 저장 상태 · 틀 · 자르기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/save/{send,status}.ts`, `frame/{alert-bridge,appbar,as,chrome,factory,toast,ui-switch}.ts`, `image/crop.ts`. 저장 줄 세우기 · 다시 보내기 · 떠날 때 묻기 · 띠의 차례와 시간은 가짜 시계로 옛것과 견준다. 저장 요청 본문은 키 차례까지 같아야 한다.
+- (w5g 가 넘김) `save/send.ts` 가 읽히자마자 `#dws-root` · `#dws-savesend` 를 찾는다. `core/save.ts` 가 이 파일을 import 하므로 시작 함수로 미룬다(옛것과 듣기 차례가 같게). 다른 파일도 읽히자마자 도는 줄은 `init…()` 으로 내놓는다.
 
 ## 일꾼 메모 w5a
 
@@ -125,6 +126,7 @@ w8a/w5g wrong_copies 가 주 폴더 node_modules 를 씀: 06:41:36~38 결과는 
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | d 그리기 · 글 · 그림 넣기 | tool-mode 105 · pointer 75 · shape-draw 111 · pen-draw 171 · text-edit 222 · edit-toolbar 106 · preset-menu 130 · image-add 199 · image-trim 84 | onStageMouseDown(45/23) · onStagePointerDown(17/17) · startPenStroke(60/5) · startEditText(110/12, 안의 commit 39/11) · bindCanvasDnd(55/2) · applyImageCrop(21/11) · image-trim 55줄 안쪽(25/18) |
 - `armEyedrop` 을 내보낸다. 시험 도우미 `tests/frontend/drawing_wizard/both-wizards.ts`(옛것과 새것을 함께 띄움)를 쓴다. 바닥 판 · 노드 · 양식(`stage` `nodes` `form` `form-layout` `node-size`)은 타입이 달렸다.
+- (w5g 가 넘김) `commitActiveEdit` 에 타입이 달리면 `sheet-png.ts` 의 `finishTyping` 단언을 뗀다.
 
 ## w5e: 그림 종류 · 자동 배치 · 왼쪽 목록
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -133,6 +135,7 @@ w8a/w5g wrong_copies 가 주 폴더 node_modules 를 씀: 06:41:36~38 결과는 
 ## w5f: 시트와 저장 상태
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | f 시트와 저장 상태 | tabs 217 · tab-delete 106 · pending 180 · toast 74 · save-status 73 · server 60 · backup 100 · core-events 18 · review 81 | renderPending(55/8) · deletePending 안쪽(16/11) · reviewLook(17/14) |
+- (w5g 가 넘김) `toast.ts` · `save-status.ts` · `pending.ts` 의 `window.FomsSaveStatus` / `FomsWizardToast` 를 import 로 바꾼다. 그 뒤 시험 도우미 `save-kit.ts` 의 `nameNewFiles` 를 지우고, `toast` 의 둘째 인자는 선택으로 해서 `, undefined` 를 뗀다. 서버 답 타입은 `core/answer.ts`, 창 여닫기는 `core/dialog.ts`.
 
 ## 일꾼 메모 w5g
 
@@ -157,6 +160,8 @@ save-kit · save-load · save-save 시험 통과(20). 다음 save-export · save
 - 바깥이 찾는 이름을 내놓는다: `FomsBlankSheet`(`sheet/blank.ts`, `frontend/drawing_base/fix/hotfix-factory-pick.ts` 가 `ask` 로 `keep` 을 묻는다. 옛 상세 화면 스크립트가 읽는지도 본다).
 
 w5b 가 알린 것: `watchShift()` 를 `init` 보다 먼저 → `createKonva()` → v1 만 `cacheLayoutEls()` · `buildDividers()`. 단추 잇기: Alt 글쇠와 창 blur 는 `syncAltCopyCursor`, 글자 크기 단추는 `bumpCellFont(-1)` · `bumpCellFont(1)`, 표 되돌리기는 `resetTableLayout`. 임시로 적은 줄(다른 조각에 타입이 달리면 지울 것): `toast(글, undefined)`(stage · form · form-layout · new-sheet), `emitCore('render', undefined)`(nodes), `startEditText(…, undefined)`(nodes · new-sheet), `nodeById` · `logoOptions` · `defaults` 의 타입을 다시 적은 줄(stage · new-sheet · logo). 시험 도우미 both-wizards.ts 의 `wizard-chrome.js` 줄도 본다. 스포이트를 켜는 단추까지 옛것과 견준다.
+- (w5g 가 넘김) 시작할 때 옛 차례대로 `load()`, `setInterval(tickAutosave, AUTOSAVE_INTERVAL_MS)`, `loadSavedDirHandle()`(이미 `start.ts` 가 부름). 저장 단추는 `openSaveSend('one' | 'all')` 이 거짓일 때 `save()` / `saveAll()`. 나머지 단추: `exportPng` · `exportAll` · `changeExportDir` · `openVersionDialog` · `closeVersionDialog`. 도면방 단추는 `() => { pushDrawingRoom(); }` 로 감싼다.
+- (w8a 가 넘김) 새 종이의 시작 차례: `check.init(api)` 는 `left.init` 끝에서, `text.init(api)` 는 shell 에서 chrome → left → right 다음. `core/part-arrange.ts` 의 `window.FomsV2Slots ? MOVE_TOL : 1` 은 화면이 v2 인지로 가른다. `init` 이 받는 `api.core` 에 실제 몸통을 내놓는다.
 
 ## 일꾼 메모 w8a
 
