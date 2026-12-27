@@ -8,7 +8,7 @@
 
 - **작업실 덩이 끝**(아래에 결과와 함께 받을 파일을 적었다).
 - **마법사(`drawing_wizard`) 스크립트 나누기**: 끝난 조각 w5a · w5b · w5g · w8a · w9a · w9b · w5c · w10b · w8b · w10a · w5d · w11b(CSS) · w5e · w5f. 도는 조각 w5h(시작 · 단추 잇기). 함께 누르는 장면(`behave/drawing_wizard.py`)을 쓰고 있다.
-- **상세(`drawing_detail`)**: d2d(공장 요청 · 재시공 · 장 공장) 화면을 옮기는 중.
+- **상세(`drawing_detail`)**: 스크립트는 모두 옮겼다(d2d 까지). 다음은 d3(템플릿 · CSS).
 - 마법사 CSS: 겹치는 선언 여덟 곳은 선택자를 묶거나 값에 이름을 붙여 하나로 만들었다. 옮긴 그대로는 크로미움이 읽은 규칙이 옛것과 차례까지 같았고(613 · 251 · 20 · 42개), 묶은 뒤에는 폭 다섯 · 마우스와 손가락에서 요소 19,920개의 계산된 모양을 견줘 다름 0 이다.
 - 끝난 덩이는 `drawing_agent` · `drawing_workbench` 둘이다. 켠 스위치는 없다. 서버는 아홉 덩이 모두 나눴다.
 
@@ -119,6 +119,7 @@
 - 도면과 제품 잇기: `workbench_detail_body.html:1979` 를 `dist/drawing-detail-item-link.js`(`type="module"`)로. 같은 템플릿의 인라인 코드가 `window.FomsItemLink` 를 부르므로 그 이름은 남겨 두었다.
 - 작업실 목록: `templates/drawing/partials/workbench_dashboard_body.html:483` 을 `<script src="{{ asset_url('dist/drawing-workbench-dashboard.js') }}" defer></script>` 로. `data-foms-run-once` 는 붙이지 않고, 옛 태그는 남기지 않는다(남아 있으면 새것이 쉰다).
 - 상세의 AS 카드 등(모두 `type="module"`): `workbench_detail_body.html` 3544줄 → `dist/drawing-detail-order-change.js`, 3552줄 → `drawing-detail-stray-files.js`, 3554줄 → `drawing-detail-as.js`, `workbench_as_card.html:79` → `drawing-detail-as-files.js`. 도면방 보내기(3553줄)도 함께 바꾼다.
+- 상세의 공장 요청 · 재시공 · 장 공장(모두 `type="module"`): `workbench_fix_requests.html:50` → `drawing-detail-factory-request.js`, `workbench_remake_card.html:47` → `drawing-detail-remake.js`, `workbench_detail_body.html:3556` → `drawing-base-sheet-factory.js`, `:3557` → `drawing-detail-sheet-factory.js`. 옛 이름을 찾는 시험: `test_drawing_sheet_factory_screens.py:156,350` · `test_drawing_fix_reject_api.py:282` · `test_remake_drawing_screen.py:122`.
 - 태블릿 갤러리: `templates/drawing/partials/tablet_gallery_body.html:181` → `dist/drawing-workbench-tablet-gallery.js`(module), `:180` → `dist/drawing-base-fix-send.js`. 태그 차례는 그대로. 이때 `tests/domains/test_tablet_drawing_workshop_contract.py:124-128` 도 새 자리를 보게 한다.
 - 마법사 새 `wizard.html`: `#dws-root` 에 `data-head-url="{{ asset_url('js/drawing/part-head.json') }}"` 을 넣는다. 빠지면 판 번호 없는 주소로 받아 분류기를 바꾼 뒤에도 옛것을 쓸 수 있다.
 - 상세의 전달 고치기 · 도면 고치기 · 취소 알림 스크립트는 문서마다 한 번(`shared`), 전달 창 스크립트는 화면을 갈아 끼울 때마다(`screens`) 돈다.
@@ -196,6 +197,8 @@
 - 마법사: 실측 사진을 끌어 놓다가 실패한 뒤 [다시 시도]를 누르면 놓은 자리가 아니라 도면 가운데에 들어간다.
 - 마법사: 브라우저에 남긴 백업의 시트 목록에 빈 값이 섞여 있으면 [되살리기]가 넘어진다. 되살릴 때 그 사이 다른 사람이 저장했는지 묻지 않는다(백업에 적은 때를 쓰지 않는다).
 - 마법사: '저장된 도면 N' 의 N 은 그리지 않는 항목까지 센다.
+- 상세: 생산 · 시공 단계의 전달 창에서 보낼 시트 체크를 한 번이라도 바꾸면, 2공장 시트까지 1공장으로 세어 '보낼 도면 …' 줄이 사라진다.
+- 상세: 재시공 저장에 실패한 뒤 다시 누르면 답이 올 때까지 앞의 빨간 글이 남는다. 공장 요청 · 재시공을 저장하는 사이 다른 화면으로 옮겨도, 저장이 끝나면 옮겨 간 화면이 새로 읽히거나 앞 주문의 마법사로 넘어간다.
 
 ## 전체 총괄에게 부탁
 
@@ -207,6 +210,7 @@
 
 ## 새 코드가 옛 코드와 일부러 다른 것
 
+- 상세의 공장 요청 · 재시공 · 장 공장이 거절된 까닭을 서버가 묶음으로 보내면 `[object Object]` 대신 그 글을 보인다. 공장 요청을 보내다 인터넷이 끊겼을 때 개발자 도구에 남기던 한 줄은 없앴다. 화면 글은 같다.
 - 마법사 자재 규칙 저장이 거절되고 까닭이 `{message}` 꼴로 오면, 옛것은 "[object Object]" 를 보이고 새것은 그 글을 보인다. 글로 오면 같다.
 - 예외를 삼키던 여섯 곳에 기록 한 줄을 더했다(주고받기 다섯 · 그림 판 하나). 기록 없는 예외를 더 늘리지 못하게 막는 시험 때문이다. 답과 저장은 그대로다.
 

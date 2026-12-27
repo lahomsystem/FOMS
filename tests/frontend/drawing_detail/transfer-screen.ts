@@ -7,12 +7,16 @@ import { json } from '../support/server';
 import { bundleText, choose, Screen } from './card-screen';
 import { calm, hung, runOldFile, same, type Side } from './document';
 
-/** 옛 파일 이름 → 새 엔트리. 앞의 둘은 `drawing_base` 가 이미 내놓은 것이라, 새것끼리 맞물리는지도 함께 본다. */
+/** 옛 파일 이름 → 새 엔트리. 앞의 셋은 `drawing_base` 가 이미 내놓은 것이라, 새것끼리 맞물리는지도 함께 본다. */
 const MAINS: Record<string, () => Promise<unknown>> = {
   'drawing/drawing-fix-send': () => import('../../../frontend/drawing_base/fix/send-main'),
   'drawing/drawing-fix-picks': () => import('../../../frontend/drawing_base/fix/picks-main'),
+  'drawing/sheet-factory': () => import('../../../frontend/drawing_base/fix/sheet-factory-main'),
   'drawing/workbench-transfer-fix': () => import('../../../frontend/drawing_detail/cards/transfer-fix-main'),
   'drawing/workbench-drawing-fix': () => import('../../../frontend/drawing_detail/cards/fix-main'),
+  'drawing/workbench-factory-request': () => import('../../../frontend/drawing_detail/cards/factory-request-main'),
+  'drawing/workbench-remake': () => import('../../../frontend/drawing_detail/cards/remake-main'),
+  'drawing/workbench-sheet-factory': () => import('../../../frontend/drawing_detail/cards/sheet-factory-main'),
   'foms/drawing-handoff': () => import('../../../frontend/drawing_detail/cards/handoff-main'),
   'foms/drawing-cancel-warn-mobile': () => import('../../../frontend/drawing_detail/cards/cancel-warn-mobile-main'),
 };
@@ -20,6 +24,7 @@ const MAINS: Record<string, () => Promise<unknown>> = {
 const NAMES = [
   'FomsFixSend', 'FomsFixPicks', 'FomsWorkbenchFix', '__FOMS_DFX_WB_BOUND', '__DW_DRAWING_FIX_BOUND', '__FOMS_DRAWING_HANDOFF_BOUND',
   '__FOMS_DW_CANCEL_WARN_BOUND', 'fomsShowToast', 'fomsUrgentCall', 'GlobalImageViewer', 'bootstrap', 'scrolled',
+  'FomsSheetFactory', 'FomsFactoryRequest', '__DW_FACTORY_REQUEST_BOUND', '__DW_REMAKE_BOUND', '__DW_SHEET_FACTORY_BOUND',
 ];
 
 export class CardScreen extends Screen {
@@ -31,6 +36,7 @@ export class CardScreen extends Screen {
     hung.fomsShowToast = (...said: string[]) => this.say('알린다', said);
     window.alert = (text: string) => this.say('경고 창', [text]);
     vi.spyOn(window.location, 'href', 'set').mockImplementation((url) => { this.log.push(['옮긴다', url]); });
+    vi.spyOn(window.location, 'assign').mockImplementation((url) => { this.log.push(['옮긴다', url]); });
     vi.spyOn(URL, 'createObjectURL').mockImplementation((file) => `blob:${(file as File).name}`);
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => { this.log.push(['그림을 놓아준다', url]); });
   }
@@ -50,7 +56,7 @@ export class CardScreen extends Screen {
 
   override look(name: string): void {
     if (this.side === '옛') {
-      document.querySelectorAll('[role="alert"]').forEach((line) => {
+      document.querySelectorAll('[role="alert"], [data-rmk-msg]').forEach((line) => {
         if (line.textContent?.includes('[object Object]')) line.textContent = bundleText(line.textContent);
       });
     }

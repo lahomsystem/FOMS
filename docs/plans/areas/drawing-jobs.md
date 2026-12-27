@@ -2,6 +2,13 @@
 
 공통 지시는 `drawing-worker-notes.md` 끝에 있다. 끝난 작업의 글은 지운다.
 
+## 일꾼 메모 d2d
+
+코드 세 벌과 entries.json 씀. 남은 것: 시험 · 표 · by_hand · 틀린 사본
+시험 77개 통과. 남은 것: 표 · by_hand · 틀린 사본 · build · 전체 상세 시험
+표와 by_hand 씀. 틀린 사본 목록 /tmp/r19-d2d-wrong-*.json. 남은 것: 틀린 사본 돌리기 · build · 전체 상세 시험
+끝남. 보고만 남음
+
 ## 작업 d2d — 작업실 상세의 공장 요청 · 재시공 · 장마다 공장 고르기 옮기기(화면)
 사본: 이미 만들어 둔 `/tmp/r19-d2d`(node_modules 이어 둠. npm ci 금지).
 대상: (340줄) `static/js/drawing/{workbench-factory-request,workbench-remake,workbench-sheet-factory}.js` → `frontend/drawing_detail/cards/{factory-request,remake,sheet-factory}.ts`(300줄을 넘거나 덩어리가 크면 더 나눈다. 시작 파일은 `…-main.ts`). 표는 `tools/qa/moves/drawing/R19-d2.json` 에서 이 파일 몫만 떼어 `R19-d2d.json` 으로 만들고, `R19-d2.json` 에는 나머지가 있으면 남기고, 없으면 파일을 지운다. `about` 은 쉬운 한글로 적는다.
