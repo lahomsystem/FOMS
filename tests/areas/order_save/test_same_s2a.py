@@ -74,9 +74,9 @@ class Desk:
         real = inspect.unwrap(getattr(stage if name == "apply_canonical_main_stage" else DOORS.get(name, old), name))
 
         def call(*args: Any, **kwargs: Any) -> Any:
-            if name == "apply_canonical_main_stage":  # 옛것은 열쇠를 안에서, 새것은 밖에서 꺼낸다. 열쇠는 영수증으로 견준다
-                kwargs = {key: value for key, value in kwargs.items() if key != "idempotency_key"}
-            self.outside.append((name, _ADDRESS.sub("", plain([a for a in args if not isinstance(a, (Session, Order))])), plain(kwargs)))
+            # 단계 옮기는 열쇠를 옛것은 안에서, 새것은 밖에서 꺼낸다. 열쇠는 영수증으로 견준다
+            shown = {key: value for key, value in kwargs.items() if key != "idempotency_key"}
+            self.outside.append((name, _ADDRESS.sub("", plain([a for a in args if not isinstance(a, (Session, Order))])), plain(shown)))
             if fail is not None:
                 raise fail
             if answer is not None or name in DOORS:

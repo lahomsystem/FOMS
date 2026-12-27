@@ -8,8 +8,8 @@
 |---|---|---|---|---|
 | GET /api/orders/nearby | foms/api/orders/__init__.py:26 | 바깥 common/address_converter.py · 표 order_schedule_dates, orders, system_settings | foms/areas/order_lookup/routes/api.py (api_orders_nearby) |  |
 | GET /api/orders | foms/api/orders/__init__.py:33 | 표 order_schedule_dates, orders | foms/areas/order_lookup/routes/api.py (api_orders) |  |
-| POST /api/update_regional_status | foms/api/orders/__init__.py:40 | 저장 · 표 order_assignments, order_events, order_field_changes, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users |  |  |
-| POST /api/update_regional_memo | foms/api/orders/__init__.py:48 | 저장 · 표 order_assignments, order_events, order_field_changes, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users |  |  |
+| POST /api/update_regional_status | foms/api/orders/__init__.py:40 | 저장 · 표 order_assignments, order_events, order_field_changes, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | 뺌: 실측 구역이 옮긴다 | 뺌 |
+| POST /api/update_regional_memo | foms/api/orders/__init__.py:48 | 저장 · 표 order_assignments, order_events, order_field_changes, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | 뺌: 실측 구역이 옮긴다 | 뺌 |
 | POST /api/update_order_field | foms/api/orders/__init__.py:56 | 대기열 push_for_notification, side_effect · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_assignments, order_construction_attempts, order_events, order_field_changes, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users | foms/areas/order_field/routes/api.py (update_order_field) |  |
 | POST /api/update_order_status | foms/api/orders/__init__.py:65 | 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_construction_attempts, order_events, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, users | foms/areas/order_stage/routes/status.py (update_order_status) |  |
 | POST /api/bulk_update_order_status | foms/api/orders/__init__.py:73 | 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_assignments, order_construction_attempts, order_events, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, users | foms/areas/order_stage/routes/status.py (bulk_update_order_status) |  |
@@ -18,15 +18,15 @@
 | POST /api/orders/copy | foms/api/orders/__init__.py:95 | 대기열 order_address_geocode, side_effect · 저장 · 표 domain_side_effect_outbox, order_assignments, order_events, order_item_identities, orders, security_logs, users | foms/areas/order_list/routes/copy.py (copy_orders) |  |
 | GET /api/orders/open-for-customer | foms/api/orders/__init__.py:103 | 저장 · 표 order_schedule_dates, orders, security_logs, users | foms/areas/order_lookup/routes/api.py (api_open_orders_for_customer) |  |
 | POST /api/orders/<int:order_id>/call-log | foms/api/orders/__init__.py:111 | 저장 · 표 order_assignments, order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | foms/areas/order_detail/routes/api.py (api_order_call_log) |  |
-| POST /api/orders/<int:order_id>/measurement-visit | foms/api/orders/__init__.py:118 | 저장 · 표 order_assignments, order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs |  |  |
+| POST /api/orders/<int:order_id>/measurement-visit | foms/api/orders/__init__.py:118 | 저장 · 표 order_assignments, order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs | 뺌: 실측 구역이 옮긴다 | 뺌 |
 | POST /api/orders/<int:order_id>/items/<uid>/construction-done/undo | foms/api/orders/__init__.py:125 | 저장 · 표 order_assignments, order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs | foms/areas/order_stage/routes/complete.py (api_order_item_construction_done_undo) |  |
 | GET /api/orders/<int:order_id>/qr.svg | foms/api/orders/__init__.py:132 | 표 orders | foms/areas/order_detail/routes/api.py (api_order_qr_svg) |  |
 | POST /api/orders/<int:order_id>/mobile-delete | foms/api/orders/__init__.py:178 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_change_reasons, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users | foms/areas/order_trash/routes/mobile.py (mobile_delete_order) |  |
 | POST /api/orders/<int:order_id>/mobile-restore | foms/api/orders/__init__.py:185 | 저장 · 표 order_assignments, order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs | foms/areas/order_trash/routes/mobile.py (mobile_restore_order) |  |
-| POST /api/orders/<int:order_id>/blueprint | foms/api/erp_orders_blueprint.py:83 | 바깥 storage.py · 저장 · 표 order_assignments, order_item_identities, orders, upload_tickets, users |  |  |
-| POST /api/orders/<int:order_id>/blueprint/complete | foms/api/erp_orders_blueprint.py:127 | 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_assignments, order_attachments, order_events, order_item_identities, orders, security_logs, upload_tickets, users |  |  |
-| GET /api/orders/<int:order_id>/blueprint | foms/api/erp_orders_blueprint.py:182 | 표 orders |  |  |
-| DELETE /api/orders/<int:order_id>/blueprint | foms/api/erp_orders_blueprint.py:199 | 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_assignments, order_attachments, order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users |  |  |
+| POST /api/orders/<int:order_id>/blueprint | foms/api/erp_orders_blueprint.py:83 | 바깥 storage.py · 저장 · 표 order_assignments, order_item_identities, orders, upload_tickets, users | 뺌: 도면 구역이 옮긴다 | 뺌 |
+| POST /api/orders/<int:order_id>/blueprint/complete | foms/api/erp_orders_blueprint.py:127 | 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_assignments, order_attachments, order_events, order_item_identities, orders, security_logs, upload_tickets, users | 뺌: 도면 구역이 옮긴다 | 뺌 |
+| GET /api/orders/<int:order_id>/blueprint | foms/api/erp_orders_blueprint.py:182 | 표 orders | 뺌: 도면 구역이 옮긴다 | 뺌 |
+| DELETE /api/orders/<int:order_id>/blueprint | foms/api/erp_orders_blueprint.py:199 | 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_assignments, order_attachments, order_events, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | 뺌: 도면 구역이 옮긴다 | 뺌 |
 | GET /api/orders/<int:order_id>/structured | foms/api/erp_orders_structured.py:1051 | 표 orders | foms/areas/order_save/routes/read.py (api_get_order_structured) |  |
 | GET /api/orders/<int:order_id>/detail-payload | foms/api/erp_orders_structured.py:1094 | 표 orders, users | foms/areas/order_save/routes/read.py (api_get_order_detail_payload) |  |
 | PATCH /api/orders/<int:order_id>/structured/fields | foms/api/erp_orders_structured.py:1147 | 대기열 push_for_notification, side_effect · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_assignments, order_events, order_field_changes, order_freelancer_links, orders, production_part_marks, security_logs, system_settings, users | foms/areas/order_save/routes/patch.py (api_patch_order_structured_fields) |  |
@@ -63,36 +63,36 @@
 | POST /api/erp-actions/proposals/<int:proposal_id>/approve | foms/api/erp_actions.py:180 | 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_freelancer_links, orders, security_logs, system_settings, users | foms/areas/order_inbox/routes/api.py (erp_actions_approve) |  |
 | POST /api/erp-actions/proposals/<int:proposal_id>/reject | foms/api/erp_actions.py:194 | 저장 · 표 order_assignments, orders, security_logs, users | foms/areas/order_inbox/routes/api.py (erp_actions_reject) |  |
 | POST /api/erp-actions/proposals/<int:proposal_id>/snooze | foms/api/erp_actions.py:207 | 저장 · 표 order_assignments, orders, security_logs, users | foms/areas/order_inbox/routes/api.py (erp_actions_snooze) |  |
-| GET /api/my-tasks | foms/areas/my_tasks/routes/board.py:17 | 표 order_assignments, order_events, order_freelancer_links, order_schedule_dates, order_share_tokens, orders, system_settings, users |  |  |
-| GET /api/my-tasks/orders/<int:order_id>/dialogs | foms/areas/my_tasks/routes/dialogs.py:16 | 표 order_assignments, order_events, order_freelancer_links, order_share_tokens, orders, system_settings, users |  |  |
+| GET /api/my-tasks | foms/areas/my_tasks/routes/board.py:17 | 표 order_assignments, order_events, order_freelancer_links, order_schedule_dates, order_share_tokens, orders, system_settings, users | 뺌: 내 할 일 구역이 옮겼다 | 뺌 |
+| GET /api/my-tasks/orders/<int:order_id>/dialogs | foms/areas/my_tasks/routes/dialogs.py:16 | 표 order_assignments, order_events, order_freelancer_links, order_share_tokens, orders, system_settings, users | 뺌: 내 할 일 구역이 옮겼다 | 뺌 |
 
 ## 뒤에서 도는 일 (23)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| run_domain_side_effect_outbox.main | tools/ops/run_domain_side_effect_outbox.py:360 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/order_date_sync.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py, foms/services/orders/revision.py, foms/services/orders/structured_diff.py |  |  |
-| drawing_agent_note.main | tools/cron/drawing_agent_note.py:74 | 닿는 파일 foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py |  |  |
-| brain_chat_gaps.main | tools/cron/brain_chat_gaps.py:56 | 닿는 파일 foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py |  |  |
-| erp_actions_expire.main | tools/cron/erp_actions_expire.py:71 | 닿는 파일 foms/services/erp_actions/freshness.py, foms/services/erp_actions/lifecycle.py, foms/services/erp_actions/preview.py, foms/services/erp_actions/registry.py |  |  |
-| ai_staff_sweep.main | tools/cron/ai_staff_sweep.py:78 | 닿는 파일 foms/services/erp_actions/access.py, foms/services/erp_actions/freshness.py, foms/services/erp_actions/lifecycle.py, foms/services/erp_actions/preview.py, foms/services/erp_actions/registry.py, foms/services/orders/assignment.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py |  |  |
-| installer_pay_distances.main | tools/cron/installer_pay_distances.py:79 | 닿는 파일 foms/services/erp_order_flags.py |  |  |
-| auto_advance_production.main | tools/cron/auto_advance_production.py:157 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/erp_sync_columns.py, foms/services/orders/draft_guard.py, foms/services/orders/hold_axis_release.py, foms/services/orders/logistics_overlay.py, foms/services/orders/order_mutation_policy.py, foms/services/orders/order_transition_service.py, foms/services/orders/revision.py, foms/services/orders/stage_override.py, foms/services/orders/state_axes.py, foms/services/orders/status_constants.py, foms/services/orders/structured_item_uid.py |  |  |
-| tasks.create_thumbnail_for_attachment | foms/services/jobs/tasks.py:118 | 닿는 파일 foms/services/jobs/tasks.py |  |  |
-| tasks.create_list_thumb_for_key | foms/services/jobs/tasks.py:152 | 닿는 파일 foms/services/jobs/tasks.py |  |  |
-| tasks.create_part_thumb_for_key | foms/services/jobs/tasks.py:164 | 닿는 파일 foms/services/jobs/tasks.py |  |  |
-| tasks.convert_heic_attachment | foms/services/jobs/tasks.py:184 | 닿는 파일 foms/services/jobs/tasks.py |  |  |
-| tasks.geocode_order_address | foms/services/jobs/tasks.py:196 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/jobs/tasks.py |  |  |
-| tasks.process_channeltalk_inbound | foms/services/jobs/tasks.py:230 | 닿는 파일 foms/services/jobs/tasks.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py |  |  |
-| tasks.send_push_for_notification_task | foms/services/jobs/tasks.py:247 | 닿는 파일 foms/services/jobs/tasks.py |  |  |
-| tasks.run_naver_fulfillment_task | foms/services/jobs/tasks.py:411 | 닿는 파일 foms/services/jobs/tasks.py |  |  |
-| tasks.run_naver_refresh_task | foms/services/jobs/tasks.py:524 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/jobs/tasks.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py |  |  |
-| tasks.run_naver_backfill_task | foms/services/jobs/tasks.py:566 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/jobs/tasks.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py |  |  |
-| tasks.run_naver_order_sync_task | foms/services/jobs/tasks.py:607 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/jobs/tasks.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py |  |  |
-| tasks.run_naver_settle_sync_task | foms/services/jobs/tasks.py:646 | 닿는 파일 foms/services/jobs/tasks.py |  |  |
-| tasks.run_brain_change_request_task | foms/services/jobs/tasks.py:696 | 닿는 파일 foms/services/jobs/tasks.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py |  |  |
-| push_sender.subscription_status_rows | foms/services/notifications/push_sender.py:1016 | 닿는 파일 foms/services/orders/order_mutation_policy.py |  |  |
-| evals_run.run_eval | foms/services/ai_staff/evals_run.py:459 | 닿는 파일 foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py |  |  |
-| evals_run.run_eval_job | foms/services/ai_staff/evals_run.py:489 | 닿는 파일 foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py |  |  |
+| run_domain_side_effect_outbox.main | tools/ops/run_domain_side_effect_outbox.py:360 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/order_date_sync.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py, foms/services/orders/revision.py, foms/services/orders/structured_diff.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| drawing_agent_note.main | tools/cron/drawing_agent_note.py:74 | 닿는 파일 foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| brain_chat_gaps.main | tools/cron/brain_chat_gaps.py:56 | 닿는 파일 foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| erp_actions_expire.main | tools/cron/erp_actions_expire.py:71 | 닿는 파일 foms/services/erp_actions/freshness.py, foms/services/erp_actions/lifecycle.py, foms/services/erp_actions/preview.py, foms/services/erp_actions/registry.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| ai_staff_sweep.main | tools/cron/ai_staff_sweep.py:78 | 닿는 파일 foms/services/erp_actions/access.py, foms/services/erp_actions/freshness.py, foms/services/erp_actions/lifecycle.py, foms/services/erp_actions/preview.py, foms/services/erp_actions/registry.py, foms/services/orders/assignment.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| installer_pay_distances.main | tools/cron/installer_pay_distances.py:79 | 닿는 파일 foms/services/erp_order_flags.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| auto_advance_production.main | tools/cron/auto_advance_production.py:157 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/erp_sync_columns.py, foms/services/orders/draft_guard.py, foms/services/orders/hold_axis_release.py, foms/services/orders/logistics_overlay.py, foms/services/orders/order_mutation_policy.py, foms/services/orders/order_transition_service.py, foms/services/orders/revision.py, foms/services/orders/stage_override.py, foms/services/orders/state_axes.py, foms/services/orders/status_constants.py, foms/services/orders/structured_item_uid.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.create_thumbnail_for_attachment | foms/services/jobs/tasks.py:118 | 닿는 파일 foms/services/jobs/tasks.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.create_list_thumb_for_key | foms/services/jobs/tasks.py:152 | 닿는 파일 foms/services/jobs/tasks.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.create_part_thumb_for_key | foms/services/jobs/tasks.py:164 | 닿는 파일 foms/services/jobs/tasks.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.convert_heic_attachment | foms/services/jobs/tasks.py:184 | 닿는 파일 foms/services/jobs/tasks.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.geocode_order_address | foms/services/jobs/tasks.py:196 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/jobs/tasks.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.process_channeltalk_inbound | foms/services/jobs/tasks.py:230 | 닿는 파일 foms/services/jobs/tasks.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.send_push_for_notification_task | foms/services/jobs/tasks.py:247 | 닿는 파일 foms/services/jobs/tasks.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.run_naver_fulfillment_task | foms/services/jobs/tasks.py:411 | 닿는 파일 foms/services/jobs/tasks.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.run_naver_refresh_task | foms/services/jobs/tasks.py:524 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/jobs/tasks.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.run_naver_backfill_task | foms/services/jobs/tasks.py:566 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/jobs/tasks.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.run_naver_order_sync_task | foms/services/jobs/tasks.py:607 | 닿는 파일 foms/services/erp_order_flags.py, foms/services/jobs/tasks.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.run_naver_settle_sync_task | foms/services/jobs/tasks.py:646 | 닿는 파일 foms/services/jobs/tasks.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| tasks.run_brain_change_request_task | foms/services/jobs/tasks.py:696 | 닿는 파일 foms/services/jobs/tasks.py, foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| push_sender.subscription_status_rows | foms/services/notifications/push_sender.py:1016 | 닿는 파일 foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| evals_run.run_eval | foms/services/ai_staff/evals_run.py:459 | 닿는 파일 foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
+| evals_run.run_eval_job | foms/services/ai_staff/evals_run.py:489 | 닿는 파일 foms/services/orders/manager_names.py, foms/services/orders/order_mutation_policy.py | 뺌: 뒤에서 도는 일이라 옛 자리에 둔다 | 뺌 |
 
 ## 빌려 쓰는 곳 (994)
 
@@ -385,7 +385,7 @@
 | foms/platform/blueprints.py → orders.order_edit_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | foms/platform/blueprints.py → orders.order_pages_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | foms/platform/blueprints.py → orders.order_trash_bp | foms/platform/blueprints.py | 공용 틀 · 로그인 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
-| foms/platform/new_areas.py → my_tasks.routes | foms/platform/new_areas.py | 공용 틀 · 로그인 |  |  |
+| foms/platform/new_areas.py → my_tasks.routes | foms/platform/new_areas.py | 공용 틀 · 로그인 | 뺌: 내 할 일 구역이 옮겼다 | 뺌 |
 | foms/services/ai_staff/instructions.py → registry.ACTIONS | foms/services/ai_staff/instructions.py | 상담 AI · AI 직원 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | foms/services/ai_staff/instructions.py → registry.LEVEL_LABELS | foms/services/ai_staff/instructions.py | 상담 AI · AI 직원 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | foms/services/ai_staff/levels.py → registry.ACTIONS | foms/services/ai_staff/levels.py | 상담 AI · AI 직원 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
@@ -1176,40 +1176,40 @@
 | urgent-call-order.js <button> data-foms-urgent-order-hit | static/js/foms/urgent-call-order.js:90 |  | frontend/order_detail/mobile/urgent-call.ts |  |
 | erp-date-multi.js <button> class=erp-fp-clear-btn 지우기 | static/js/orders/erp-date-multi.js:46 |  | frontend/order_edit/fields/date-multi.ts |  |
 | erp-date-multi.js <button> class=erp-fp-done-btn | static/js/orders/erp-date-multi.js:54 |  | frontend/order_edit/fields/date-multi.ts |  |
-| erp-date-multi.js <div> class= | static/js/orders/erp-date-multi.js:103 |  |  |  |
-| erp-discount-items.js <input> class= | static/js/orders/erp-discount-items.js:88, static/js/orders/erp-discount-items.js:97, static/js/orders/erp-discount-items.js:114, static/js/orders/erp-discount-items.js:137 |  |  |  |
+| erp-date-multi.js <div> class= | static/js/orders/erp-date-multi.js:103 |  | frontend/order_edit/fields/date-multi-view.ts (buildView) |  |
+| erp-discount-items.js <input> class= | static/js/orders/erp-discount-items.js:88, static/js/orders/erp-discount-items.js:97, static/js/orders/erp-discount-items.js:114, static/js/orders/erp-discount-items.js:137 |  | frontend/order_edit/fields/discounts.ts (bindExprInput) |  |
 | erp-discount-items.js <input> aria-label=할인 이름 할인 이름 | static/js/orders/erp-discount-items.js:107 |  | frontend/order_edit/fields/discounts.ts |  |
 | erp-discount-items.js <input> aria-label=할인 금액 할인 금액 | static/js/orders/erp-discount-items.js:116 |  | frontend/order_edit/fields/discounts.ts |  |
-| erp-discount-items.js <button> aria-label=이 할인 지우기 × | static/js/orders/erp-discount-items.js:126 |  |  |  |
+| erp-discount-items.js <button> aria-label=이 할인 지우기 × | static/js/orders/erp-discount-items.js:126 |  | frontend/order_edit/fields/discounts.ts (buildRow) |  |
 | erp-items-master-detail.js <div> class=rail-item | static/js/orders/erp-items-master-detail.js:161 |  | frontend/order_edit/items/master.ts, frontend/order_edit/items/view.ts |  |
-| erp-items-master-detail.js <input> class= | static/js/orders/erp-items-master-detail.js:259 |  |  |  |
-| erp-name-chips.js <input> class= | static/js/orders/erp-name-chips.js:66, static/js/orders/erp-name-chips.js:185 |  |  |  |
-| erp-name-chips.js <input> id | static/js/orders/erp-name-chips.js:82 |  |  |  |
+| erp-items-master-detail.js <input> class= | static/js/orders/erp-items-master-detail.js:259 |  | frontend/order_edit/items/master.ts (erp-md-rail-search) |  |
+| erp-name-chips.js <input> class= | static/js/orders/erp-name-chips.js:66, static/js/orders/erp-name-chips.js:185 |  | frontend/order_edit/fields/name-chips.ts (bindEntry) |  |
+| erp-name-chips.js <input> id | static/js/orders/erp-name-chips.js:82 |  | frontend/order_edit/fields/name-chips.ts (createEntry) |  |
 | erp-name-chips.js <button> class=foms-name-chips__remove × | static/js/orders/erp-name-chips.js:126 |  | frontend/order_edit/fields/name-chips.ts |  |
-| erp-order-autosave.js <input> class= | static/js/orders/erp-order-autosave.js:534 |  |  |  |
+| erp-order-autosave.js <input> class= | static/js/orders/erp-order-autosave.js:534 |  | frontend/order_edit/autosave/restore.ts (bindInputs) |  |
 | erp-order-cohort.js <div> id=erp-cohort-freeze-banner 화면 방향이 바뀌었습니다. | static/js/orders/erp-order-cohort.js:74 |  | frontend/order_edit/autosave/cohort.ts |  |
 | erp-send-trace.js <button> data-erp-send-trace-toggle=1 | static/js/orders/erp-send-trace.js:220 |  | frontend/order_edit/fields/send-trace.ts |  |
 | erp-spec-calc.js <button> class=erp-calc-trigger | static/js/orders/erp-spec-calc.js:168 |  | frontend/order_edit/items/calc-fields.ts |  |
-| erp-spec-calc.js <input> class= | static/js/orders/erp-spec-calc.js:277, static/js/orders/erp-spec-calc.js:411, static/js/orders/erp-spec-calc.js:439, static/js/orders/erp-spec-calc.js:505, static/js/orders/erp-spec-calc.js:514 |  |  |  |
+| erp-spec-calc.js <input> class= | static/js/orders/erp-spec-calc.js:277, static/js/orders/erp-spec-calc.js:411, static/js/orders/erp-spec-calc.js:439, static/js/orders/erp-spec-calc.js:505, static/js/orders/erp-spec-calc.js:514 |  | frontend/order_edit/items/calc-fields.ts (setTextControl), frontend/order_edit/items/calc.ts (_bindRow) |  |
 | erp-spec-picker.js <div> class=wd-cat-panel | static/js/orders/erp-spec-picker.js:37 |  | frontend/order_edit/items/pick-one.ts |  |
-| erp-spec-picker.js <button> aria-label=닫기 \u2715 | static/js/orders/erp-spec-picker.js:46, static/js/orders/erp-spec-picker.js:270 |  |  |  |
+| erp-spec-picker.js <button> aria-label=닫기 \u2715 | static/js/orders/erp-spec-picker.js:46, static/js/orders/erp-spec-picker.js:270 |  | frontend/order_edit/items/pick-one.ts (wd-cat-panel__close), frontend/order_edit/items/pick-many.ts (wd-madd-panel__close) |  |
 | erp-spec-picker.js <button> class=wd-cat-opt | static/js/orders/erp-spec-picker.js:78 |  | frontend/order_edit/items/picker-place.ts |  |
 | erp-spec-picker.js <button> class=wd-cat-group__head | static/js/orders/erp-spec-picker.js:217 |  | frontend/order_edit/items/pick-one.ts |  |
 | erp-spec-picker.js <div> class=wd-madd-panel | static/js/orders/erp-spec-picker.js:261 |  | frontend/order_edit/items/pick-many.ts |  |
 | erp-spec-picker.js <input> class=wd-madd-search-input | static/js/orders/erp-spec-picker.js:281 |  | frontend/order_edit/items/pick-many.ts |  |
-| erp-spec-picker.js <input> class= | static/js/orders/erp-spec-picker.js:285 |  |  |  |
+| erp-spec-picker.js <input> class= | static/js/orders/erp-spec-picker.js:285 |  | frontend/order_edit/items/pick-many.ts (wd-madd-search-input) |  |
 | erp-spec-picker.js <button> class=wd-madd-btn wd-madd-btn--primary | static/js/orders/erp-spec-picker.js:293 |  | frontend/order_edit/items/pick-many.ts |  |
 | erp-spec-picker.js <label> data-search | static/js/orders/erp-spec-picker.js:315 |  | frontend/order_edit/items/pick-many.ts |  |
 | erp-spec-picker.js <input> class=wd-madd-opt__cb | static/js/orders/erp-spec-picker.js:318 |  | frontend/order_edit/items/pick-many.ts |  |
 | erp-spec-picker.js <button> class=wd-madd-group__head | static/js/orders/erp-spec-picker.js:358 |  | frontend/order_edit/items/pick-many.ts |  |
-| erp-wdc-split.js <input> class= | static/js/orders/erp-wdc-split.js:96 |  |  |  |
+| erp-wdc-split.js <input> class= | static/js/orders/erp-wdc-split.js:96 |  | frontend/order_edit/items/wdc-split.ts (splitWhenReady) |  |
 | order-change-reason.js <button> class=foms-reason-choice | static/js/orders/order-change-reason.js:91 |  | frontend/order_changes/history/reason.ts |  |
 | order-change-reason.js <div> class=foms-reason-modal | static/js/orders/order-change-reason.js:113 |  | frontend/order_changes/history/reason.ts |  |
 | order-change-reason.js <input> class=foms-reason-note 기타 사유를 적고 Enter 를 눌러주세요. | static/js/orders/order-change-reason.js:135 |  | frontend/order_changes/history/reason.ts |  |
 | order-change-reason.js <button> class=foms-reason-later | static/js/orders/order-change-reason.js:164 |  | frontend/order_changes/history/reason.ts |  |
 | order-change-reason.js <button> class=foms-reason-later 닫기 | static/js/orders/order-change-reason.js:201 |  | frontend/order_changes/history/reason.ts |  |
-| order-delete-reason.js <form> class= | static/js/orders/order-delete-reason.js:18 |  |  |  |
-| order-delete-reason.js <input> class= | static/js/orders/order-delete-reason.js:42 |  |  |  |
+| order-delete-reason.js <form> class= | static/js/orders/order-delete-reason.js:18 |  | 없앰: 도구가 getAttribute('form') 을 입력 틀로 잘못 뽑음 | 없앰 |
+| order-delete-reason.js <input> class= | static/js/orders/order-delete-reason.js:42 |  | frontend/order_trash/page/delete-reason.ts (setHidden) |  |
 | order-detail-fragment.js <div> class=dw-attach-thumb | static/js/orders/order-detail-fragment.js:55 | onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) | frontend/order_edit/autosave/detail-item-files.ts |  |
 | order-detail-fragment.js <div> class=dw-attach-thumb d-flex align-items-center justify-content-center bg-light text-secondary | static/js/orders/order-detail-fragment.js:61 | onclick= + onclickModal + | frontend/order_edit/autosave/detail-item-files.ts |  |
 | add_order.html <button> id=tab-legacy | templates/orders/add_order.html:14 | type=button | templates/order_new/add_order.html |  |
@@ -1256,13 +1256,13 @@
 | add_order.html <input> id=regional_order_upload | templates/orders/add_order.html:333 | type=checkbox | templates/order_new/add/plain_regional.html, templates/order_edit/regional_progress.html |  |
 | add_order.html <input> id=regional_cargo_sent | templates/orders/add_order.html:342 | type=checkbox | templates/order_new/add/plain_regional.html, templates/order_edit/regional_progress.html |  |
 | add_order.html <input> id=regional_construction_info_sent | templates/orders/add_order.html:349 | type=checkbox | templates/order_new/add/plain_regional.html, templates/order_edit/regional_progress.html |  |
-| add_order.html <a> href={{ url_for('order_pages.index') }} 취소 | templates/orders/add_order.html:364 |  |  |  |
+| add_order.html <a> href={{ url_for('order_pages.index') }} 취소 | templates/orders/add_order.html:364 |  | templates/order_new/add_order.html |  |
 | add_order.html <button> class=btn btn-primary 기존 주문 추가 | templates/orders/add_order.html:365 | type=submit | templates/order_new/add_order.html, frontend/order_changes/history/restore.ts 등 19곳 |  |
 | edit_order.html <button> data-estimate-id=${estimate.id} 매칭 해제 | templates/orders/edit_order.html:583 |  | frontend/order_edit/page/estimate-search.ts, frontend/order_edit/page/matched-estimate-card.ts |  |
 | edit_order.html <button> data-estimate-id=${estimate.id} 견적 수정 | templates/orders/edit_order.html:588 |  | frontend/order_edit/page/estimate-search.ts, frontend/order_edit/page/matched-estimate-card.ts |  |
 | edit_order.html <button> data-estimate-id=${estimate.id} | templates/orders/edit_order.html:933 |  | frontend/order_edit/page/estimate-search.ts, frontend/order_edit/page/matched-estimate-card.ts |  |
-| index.html <a> href={{ url_for('admin.naver_ingest_triage') }} 확인하기 | templates/orders/index.html:624 |  |  |  |
-| index.html <a> href={{ url_for('order_pages.add_order') }} | templates/orders/index.html:638 |  |  |  |
+| index.html <a> href={{ url_for('admin.naver_ingest_triage') }} 확인하기 | templates/orders/index.html:624 |  | templates/order_list/index.html |  |
+| index.html <a> href={{ url_for('order_pages.add_order') }} | templates/orders/index.html:638 |  | templates/order_list/index.html |  |
 | index.html <form> id=main-filter-form | templates/orders/index.html:646 |  | templates/order_list/index.html |  |
 | index.html <select> id=bulk-action | templates/orders/index.html:655 |  | templates/order_list/toolbar.html |  |
 | index.html <select> id=status-select | templates/orders/index.html:666 |  | templates/order_list/toolbar.html |  |
@@ -1272,12 +1272,12 @@
 | index.html <input> id=order-search-input | templates/orders/index.html:686 | type=text | templates/order_list/toolbar.html |  |
 | index.html <button> aria-label=전체 검색 전체 검색 | templates/orders/index.html:688 | type=submit | templates/order_list/toolbar.html |  |
 | index.html <button> id=apply-column-filters-btn 필터 적용 | templates/orders/index.html:694 | type=button | templates/order_list/toolbar.html |  |
-| index.html <a> href={{ url_for('order_pages.index', status=current_status, search=search_query) }} 초기화 | templates/orders/index.html:696 |  |  |  |
+| index.html <a> href={{ url_for('order_pages.index', status=current_status, search=search_query) }} 초기화 | templates/orders/index.html:696 |  | templates/order_list/toolbar.html |  |
 | index.html <form> id=bulk-action-form | templates/orders/index.html:702 |  | templates/order_list/index.html |  |
 | index.html <input> id=select-all 전체 주문 선택 | templates/orders/index.html:709 | type=checkbox | templates/order_list/table_head.html |  |
 | index.html <button> id=toggle-all-options 모든 옵션 토글 | templates/orders/index.html:738 | type=button | templates/order_list/table_head.html |  |
 | index.html <button> id=toggle-all-notes 모든 비고 펼치기 또는 접기 | templates/orders/index.html:748 | type=button | templates/order_list/table_head.html |  |
-| index.html <input> id | templates/orders/index.html:773, templates/orders/index.html:831 | type=checkbox |  |  |
+| index.html <input> id | templates/orders/index.html:773, templates/orders/index.html:831 | type=checkbox | templates/order_list/table_head.html, templates/order_list/order_row.html |  |
 | index.html <input> name=filter_received_date | templates/orders/index.html:776 | type=text | templates/order_list/table_head.html |  |
 | index.html <input> name=filter_received_time | templates/orders/index.html:779 | type=text | templates/order_list/table_head.html |  |
 | index.html <input> name=filter_customer_name | templates/orders/index.html:782 | type=text | templates/order_list/table_head.html |  |
@@ -1295,7 +1295,7 @@
 | index.html <a> href={{ url_for('order_edit.edit_order', order_id=order.id) }} aria-label=주문 {{ order.id }} 수정 주문 {{ order.id }} 수정 | templates/orders/index.html:849 |  | templates/order_list/index.html, frontend/order_changes/history/restore.ts 등 132곳 |  |
 | index.html <button> data-foms-delete-reason={{ order.id }} 주문 {{ order.id }} 휴지통으로 이동 | templates/orders/index.html:861 | type=submit onclick=return confirm('이 주문을 휴지통으로 이동하시겠습니까?'); | templates/order_list/order_row.html |  |
 | index.html <button> aria-label=옵션 상세 내용 보기 옵션 상세 내용 보기 | templates/orders/index.html:1000 | type=button | templates/order_list/options_cell.html |  |
-| index.html <button> id 비고 상세 내용 보기 | templates/orders/index.html:1071 | type=button |  |  |
+| index.html <button> id 비고 상세 내용 보기 | templates/orders/index.html:1071 | type=button | templates/order_list/order_row.html |  |
 | index.html <form> id=order-trash-move-form | templates/orders/index.html:1122 |  | templates/order_list/index.html |  |
 | label.html <button> data-foms-label-print 인쇄 | templates/orders/label.html:21 | type=button | templates/order_detail/label.html |  |
 | call_log_sheet.html <button> data-foms-call-log-close 닫기 | templates/orders/partials/call_log_sheet.html:16 | type=button | templates/order_rules/shared/call_log_sheet.html |  |
@@ -1357,8 +1357,8 @@
 | edit_order_body.html <input> id=regional_cargo_sent | templates/orders/partials/edit_order_body.html:413 | type=checkbox | templates/order_edit/regional_progress.html, templates/order_new/add/plain_regional.html |  |
 | edit_order_body.html <input> id=regional_construction_info_sent | templates/orders/partials/edit_order_body.html:424 | type=checkbox | templates/order_edit/regional_progress.html, templates/order_new/add/plain_regional.html |  |
 | edit_order_body.html <select> id=construction_type | templates/orders/partials/edit_order_body.html:453 |  | templates/order_edit/regional_progress.html, templates/order_new/add/plain_regional.html |  |
-| edit_order_body.html <input> name={{ key }} | templates/orders/partials/edit_order_body.html:469 | type=hidden |  |  |
-| edit_order_body.html <a> href={{ regional_missing_return or request.referrer or (url_for('order_pages.index', **preserved_args) if preserved_args else url_for('order_pages.index')) }} 취소 | templates/orders/partials/edit_order_body.html:474 |  |  |  |
+| edit_order_body.html <input> name={{ key }} | templates/orders/partials/edit_order_body.html:469 | type=hidden | templates/order_edit/plain_order_form.html |  |
+| edit_order_body.html <a> href={{ regional_missing_return or request.referrer or (url_for('order_pages.index', **preserved_args) if preserved_args else url_for('order_pages.index')) }} 취소 | templates/orders/partials/edit_order_body.html:474 |  | templates/order_edit/plain_order_form.html |  |
 | edit_order_body.html <button> class=btn btn-primary 주문 수정 | templates/orders/partials/edit_order_body.html:476 | type=submit | templates/order_edit/plain_order_form.html, frontend/order_edit/panels/construction-only.ts 등 19곳 |  |
 | edit_order_body.html <input> id=matchCustomerName | templates/orders/partials/edit_order_body.html:496 | type=text | templates/order_edit/edit_order_body.html |  |
 | edit_order_body.html <button> id=searchEstimatesForMatchBtn | templates/orders/partials/edit_order_body.html:498 | type=button | templates/order_edit/edit_order_body.html |  |
@@ -1367,7 +1367,7 @@
 | edit_order_body.html <button> class=btn btn-sm btn-info me-2 도면 보기 | templates/orders/partials/edit_order_body.html:543 | onclick=if(typeof window.openBlueprintViewer === 'function') { window.openBlueprintViewer('{{ order.id }}'); } else { alert('도면 뷰어를 불러올 수 없습니다.'); } | templates/order_edit/blueprint_tab.html |  |
 | edit_order_body.html <button> class=btn btn-sm btn-danger 도면 삭제 | templates/orders/partials/edit_order_body.html:548 | onclick=deleteBlueprint('{{ order.id }}') | templates/order_edit/blueprint_tab.html, frontend/order_edit/panels/as-drawing.ts |  |
 | edit_order_body.html <img> id=blueprint-preview-img | templates/orders/partials/edit_order_body.html:554 | onclick=if(typeof window.openBlueprintViewer === 'function') { window.openBlueprintViewer('{{ order.id }}'); } else { alert('도면 뷰어를 불러올 수 없습니다.'); } | templates/order_edit/blueprint_tab.html |  |
-| edit_order_body.html <form> class= 조상 없음 → 문서 한 묶음) 파싱 중 뒤 표면의 // checked 가 | templates/orders/partials/edit_order_body.html:606 |  |  |  |
+| edit_order_body.html <form> class= 조상 없음 → 문서 한 묶음) 파싱 중 뒤 표면의 // checked 가 | templates/orders/partials/edit_order_body.html:606 |  | 없앰: 도구가 주석 속 글자를 요소로 잘못 뽑음 | 없앰 |
 | edit_order_body.html <button> id=erpWdcSplitClose 닫기 | templates/orders/partials/edit_order_body.html:649 | type=button | templates/order_edit/edit_order_body.html |  |
 | erp_order_tab.html <a> id=erp-draft-edit-link | templates/orders/partials/erp_order_tab.html:48 |  | templates/order_edit/order_tab/banners.html, templates/order_edit/order_tab_mobile/banners.html |  |
 | erp_order_tab.html <button> id=erp-restore-resume | templates/orders/partials/erp_order_tab.html:62 | type=button | templates/order_edit/order_tab/banners.html, templates/order_edit/order_tab_mobile/banners.html |  |
@@ -1608,10 +1608,10 @@
 | order_delete_mobile_sheet.html <button> data-mdel-hold | templates/orders/partials/order_delete_mobile_sheet.html:56 | type=button | templates/order_trash/order_delete_mobile_sheet.html |  |
 | order_delete_mobile_sheet.html <button> data-mdel-close 취소 | templates/orders/partials/order_delete_mobile_sheet.html:61 | type=button | templates/order_trash/order_delete_mobile_sheet.html |  |
 | order_detail_mobile_v2.html <button> data-foms-attachment-preview {{ att.label }} | templates/orders/partials/order_detail_mobile_v2.html:9 | type=button | templates/order_detail/mobile_v2_attach.html |  |
-| order_detail_mobile_v2.html <a> href={{ url_for('order_edit.edit_order', order_id=order_id, open='erp-order') }}#attachments {{ att.label }} | templates/orders/partials/order_detail_mobile_v2.html:21 |  |  |  |
+| order_detail_mobile_v2.html <a> href={{ url_for('order_edit.edit_order', order_id=order_id, open='erp-order') }}#attachments {{ att.label }} | templates/orders/partials/order_detail_mobile_v2.html:21 |  | templates/order_detail/mobile_v2_attach.html |  |
 | order_detail_mobile_v2.html <a> href={{ url_for('order_edit.edit_order', order_id=order_id, open='erp-order') }}#attachments aria-label=첨부 추가 첨부 추가 | templates/orders/partials/order_detail_mobile_v2.html:30 |  | templates/order_detail/mobile_v2_attach.html |  |
 | order_detail_mobile_v2.html <button> data-foms-attachment-preview {{ f.filename }} | templates/orders/partials/order_detail_mobile_v2.html:50 | type=button | templates/order_detail/mobile_v2_attach.html |  |
-| order_detail_mobile_v2.html <a> href={{ f.view_url }} {{ f.filename }} | templates/orders/partials/order_detail_mobile_v2.html:58 |  |  |  |
+| order_detail_mobile_v2.html <a> href={{ f.view_url }} {{ f.filename }} | templates/orders/partials/order_detail_mobile_v2.html:58 |  | templates/order_detail/mobile_v2_attach.html |  |
 | order_detail_mobile_v2.html <button> data-foms-mobile-attach-panel-toggle | templates/orders/partials/order_detail_mobile_v2.html:78 | type=button | templates/order_detail/mobile_v2_attach.html |  |
 | order_detail_mobile_v2.html <button> data-foms-mobile-attach-tab={{ cat.key }} {{ cat.label }} | templates/orders/partials/order_detail_mobile_v2.html:92 | type=button | templates/order_detail/mobile_v2_attach.html |  |
 | order_detail_mobile_v2.html <a> href=tel:{{ safe_phone }} | templates/orders/partials/order_detail_mobile_v2.html:172 |  | templates/order_detail/order_detail_mobile_v2.html |  |
@@ -1619,32 +1619,32 @@
 | order_detail_mobile_v2.html <a> href=sms:{{ safe_phone }} | templates/orders/partials/order_detail_mobile_v2.html:194 |  | templates/order_detail/order_detail_mobile_v2.html, frontend/order_edit/fields/send-trace.ts |  |
 | order_detail_mobile_v2.html <button> data-copy-value={{ copy_summary¦e }} | templates/orders/partials/order_detail_mobile_v2.html:204 | type=button | templates/order_detail/order_detail_mobile_v2.html |  |
 | order_detail_mobile_v2.html <header> data-foms-product-toggle | templates/orders/partials/order_detail_mobile_v2.html:257 |  | templates/order_detail/order_detail_mobile_v2.html, templates/order_new/wizard/step2_products.html |  |
-| order_detail_mobile_v2.html <button> aria-label={{ '펼치기' if item.collapsed_default else '접기' }} {{ '⌄' if item.collapsed_default else '⌃ | templates/orders/partials/order_detail_mobile_v2.html:260 | type=button |  |  |
-| order_detail_mobile_v2.html <a> href={{ url_for(bs.link_endpoint, **bs.link_params) }} {{ bs.link_label }} | templates/orders/partials/order_detail_mobile_v2.html:306 |  |  |  |
+| order_detail_mobile_v2.html <button> aria-label={{ '펼치기' if item.collapsed_default else '접기' }} {{ '⌄' if item.collapsed_default else '⌃ | templates/orders/partials/order_detail_mobile_v2.html:260 | type=button | templates/order_detail/order_detail_mobile_v2.html |  |
+| order_detail_mobile_v2.html <a> href={{ url_for(bs.link_endpoint, **bs.link_params) }} {{ bs.link_label }} | templates/orders/partials/order_detail_mobile_v2.html:306 |  | templates/order_detail/mobile_v2_quest.html |  |
 | order_detail_mobile_v2.html <button> data-order-id={{ order.id }} {{ order.current_quest.retransition_labe | templates/orders/partials/order_detail_mobile_v2.html:332 | type=button | templates/order_detail/mobile_v2_quest.html, templates/order_detail/order_detail_mobile_v2.html 등 21곳 |  |
 | order_detail_mobile_v2.html <button> data-order-id={{ order.id }} {{ quest_approve_label }} | templates/orders/partials/order_detail_mobile_v2.html:354, templates/orders/partials/order_detail_mobile_v2.html:378, templates/orders/partials/order_detail_mobile_v2.html:460 | type=button | templates/order_detail/mobile_v2_quest.html, templates/order_detail/order_detail_mobile_v2.html 등 21곳 |  |
-| order_detail_mobile_v2.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=order.id) }} 도면 창구 열기 | templates/orders/partials/order_detail_mobile_v2.html:402 |  |  |  |
+| order_detail_mobile_v2.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=order.id) }} 도면 창구 열기 | templates/orders/partials/order_detail_mobile_v2.html:402 |  | templates/order_detail/order_detail_mobile_v2.html |  |
 | order_detail_mobile_v2.html <summary> class=foms-detail-section__head foms-detail-changelog__summary | templates/orders/partials/order_detail_mobile_v2.html:436 |  | templates/order_detail/order_detail_mobile_v2.html |  |
-| order_detail_mobile_v2.html <a> href={{ url_for('order_edit.edit_order', order_id=order.id, open='erp-order') }} ERP 주문 편집 | templates/orders/partials/order_detail_mobile_v2.html:471 |  |  |  |
-| order_detail_timeline_stages.html <summary> aria-label={{ s.label }} 단계 상세 접기/펼치기 {{ s.label }} 단계 상세 접기/펼치기 | templates/orders/partials/order_detail_timeline_stages.html:19 |  |  |  |
+| order_detail_mobile_v2.html <a> href={{ url_for('order_edit.edit_order', order_id=order.id, open='erp-order') }} ERP 주문 편집 | templates/orders/partials/order_detail_mobile_v2.html:471 |  | templates/order_detail/order_detail_mobile_v2.html |  |
+| order_detail_timeline_stages.html <summary> aria-label={{ s.label }} 단계 상세 접기/펼치기 {{ s.label }} 단계 상세 접기/펼치기 | templates/orders/partials/order_detail_timeline_stages.html:19 |  | templates/order_detail/order_detail_timeline_stages.html |  |
 | order_timeline_sheet_body.html <button> data-tl-toggle {{ s.label }} 단계 상세 접기/펼치기 | templates/orders/partials/order_timeline_sheet_body.html:26 | type=button | templates/order_detail/order_timeline_sheet_body.html |  |
-| order_timeline_sheet_body.html <a> href={{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=_t.order_id) }} 전체 상세 보기 | templates/orders/partials/order_timeline_sheet_body.html:61 |  |  |  |
-| risk_frame.html <a> href={{ risk_frame.back_href }} ← 위험 주문 | templates/orders/partials/risk_frame.html:4 |  |  |  |
-| sort_header_macro.html <a> href={{ _href }} {{ label }} 정렬 ({{ '오름차순' if not _active | templates/orders/partials/sort_header_macro.html:31 |  |  |  |
+| order_timeline_sheet_body.html <a> href={{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=_t.order_id) }} 전체 상세 보기 | templates/orders/partials/order_timeline_sheet_body.html:61 |  | templates/order_detail/order_timeline_sheet_body.html |  |
+| risk_frame.html <a> href={{ risk_frame.back_href }} ← 위험 주문 | templates/orders/partials/risk_frame.html:4 |  | templates/order_rules/shared/risk_frame.html |  |
+| sort_header_macro.html <a> href={{ _href }} {{ label }} 정렬 ({{ '오름차순' if not _active | templates/orders/partials/sort_header_macro.html:31 |  | templates/order_rules/shared/sort_header_macro.html |  |
 | tablet_sheet_ai_proposal.html <a> data-foms-erp-no-shell 주문에서 처리 | templates/orders/partials/tablet_sheet_ai_proposal.html:22 |  | templates/order_rules/shared/tablet_sheet_ai_proposal.html |  |
 | tablet_sheet_ai_proposal.html <button> data-graft-act=approve 승인 | templates/orders/partials/tablet_sheet_ai_proposal.html:24 | type=button | templates/order_rules/shared/tablet_sheet_ai_proposal.html |  |
 | tablet_sheet_ai_proposal.html <a> data-foms-erp-no-shell 고쳐서 | templates/orders/partials/tablet_sheet_ai_proposal.html:27 |  | templates/order_rules/shared/tablet_sheet_ai_proposal.html |  |
 | tablet_sheet_ai_proposal.html <button> data-graft-act=reject-open 거절 | templates/orders/partials/tablet_sheet_ai_proposal.html:29 | type=button | templates/order_rules/shared/tablet_sheet_ai_proposal.html |  |
 | tablet_sheet_ai_proposal.html <button> data-graft-act=reject {{ label }} | templates/orders/partials/tablet_sheet_ai_proposal.html:33 | type=button | templates/order_rules/shared/tablet_sheet_ai_proposal.html |  |
-| trash.html <a> href={{ url_for('order_pages.index') }} 돌아가기 | templates/orders/trash.html:46 |  |  |  |
+| trash.html <a> href={{ url_for('order_pages.index') }} 돌아가기 | templates/orders/trash.html:46 |  | templates/order_trash/trash.html |  |
 | trash.html <form> class=mb-3 | templates/orders/trash.html:50 |  | templates/order_trash/trash.html, frontend/order_detail/panel/detail-info.ts 등 19곳 |  |
 | trash.html <input> name=search | templates/orders/trash.html:52 | type=text | templates/order_trash/trash.html, templates/order_list/toolbar.html |  |
 | trash.html <button> class=btn btn-primary 검색 | templates/orders/trash.html:53 | type=submit | templates/order_trash/trash.html, templates/order_edit/edit_order_body.html 등 19곳 |  |
 | trash.html <form> id=trash-action-form | templates/orders/trash.html:58 |  | templates/order_trash/trash.html |  |
 | trash.html <button> name=action 선택 복원 | templates/orders/trash.html:60 | type=submit onclick=return confirm('선택한 주문을 복원하시겠습니까?'); | templates/order_trash/trash.html, frontend/order_list/page/bulk-action.ts 등 3곳 |  |
 | trash.html <input> id=select-all-trash | templates/orders/trash.html:69 | type=checkbox | templates/order_trash/trash.html |  |
-| trash.html <input> aria-label={{ draft_not_restorable_label }} {{ draft_not_restorable_label }} | templates/orders/trash.html:88 | type=checkbox |  |  |
-| trash.html <input> id | templates/orders/trash.html:90 | type=checkbox |  |  |
+| trash.html <input> aria-label={{ draft_not_restorable_label }} {{ draft_not_restorable_label }} | templates/orders/trash.html:88 | type=checkbox | templates/order_trash/trash.html |  |
+| trash.html <input> id | templates/orders/trash.html:90 | type=checkbox | templates/order_trash/trash.html |  |
 | trash.html <button> class=btn btn-sm btn-primary toggle-options + | templates/orders/trash.html:105, templates/orders/trash.html:130 | type=button | templates/order_trash/trash.html |  |
 | trash.html <button> class=btn btn-sm btn-primary toggle-options - | templates/orders/trash.html:124, templates/orders/trash.html:134 | type=button | templates/order_trash/trash.html |  |
 
@@ -1815,8 +1815,8 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| FOMS_INLINE_EDIT_ENABLED | foms/api/erp_orders_structured.py |  |  |  |
-| FOMS_ALIMTALK_AUTO_ENABLED | foms/services/erp_actions/preview.py |  |  |  |
+| FOMS_INLINE_EDIT_ENABLED | foms/api/erp_orders_structured.py |  | foms/areas/order_save/service/patch_fields.py (FOMS_INLINE_EDIT_ENABLED) |  |
+| FOMS_ALIMTALK_AUTO_ENABLED | foms/services/erp_actions/preview.py |  | foms/areas/order_inbox/service/preview.py (FOMS_ALIMTALK_AUTO_ENABLED) |  |
 
 ## DB 칸 (196)
 
@@ -1848,7 +1848,7 @@
 | order_drafts.draft_key | foms/api/erp_order_draft.py, foms/api/erp_order_draft_send.py, foms/services/order_draft_service.py |  | foms/areas/order_new/queries/drafts.py, foms/areas/order_new/queries/send.py 등 3곳 |  |
 | order_drafts.step | foms/api/erp_order_draft.py, foms/services/order_draft_service.py |  | foms/areas/order_new/service/drafts.py |  |
 | order_drafts.payload | foms/api/erp_order_draft.py, foms/api/erp_order_draft_send.py, foms/services/order_draft_service.py |  | foms/areas/order_new/service/drafts.py |  |
-| order_drafts.created_at | foms/api/erp_order_draft.py |  |  |  |
+| order_drafts.created_at | foms/api/erp_order_draft.py |  | 없앰: 도구가 orders.created_at 을 초안 칸으로 잘못 뽑음 | 없앰 |
 | order_drafts.updated_at | foms/api/erp_order_draft.py, foms/services/order_draft_service.py |  | foms/areas/order_new/service/drafts.py |  |
 | order_drafts.expires_at | foms/api/erp_order_draft.py, foms/services/order_draft_service.py |  | foms/areas/order_new/service/drafts.py |  |
 | order_drafts.send_history | foms/api/erp_order_draft.py, foms/api/erp_order_draft_send.py, foms/services/order_draft_service.py |  | foms/areas/order_new/service/drafts.py |  |
@@ -1883,10 +1883,10 @@
 | order_assignments.user_id | foms/areas/my_tasks/queries/documents.py, foms/areas/my_tasks/queries/mine.py, foms/areas/my_tasks/queries/owners.py, foms/services/orders/assignment.py, foms/services/orders/order_create.py |  | foms/areas/order_new/service/create.py, foms/areas/order_rules/service/assignment.py |  |
 | order_assignments.active | foms/areas/my_tasks/queries/documents.py, foms/areas/my_tasks/queries/mine.py, foms/areas/my_tasks/queries/owners.py, foms/services/orders/assignment.py, foms/services/orders/order_create.py |  | foms/areas/order_new/service/create.py, foms/areas/order_rules/queries/assignment.py 등 3곳 |  |
 | orders.partner_org_id | foms/areas/my_tasks/queries/mine.py, foms/services/orders/structured_put_guards.py |  | foms/areas/order_save/queries/put_guards.py |  |
-| orders.regional_sales_order_upload | foms/areas/my_tasks/queries/mine.py, foms/web/orders/listing.py |  |  |  |
-| orders.regional_blueprint_sent | foms/areas/my_tasks/queries/mine.py, foms/web/orders/listing.py |  |  |  |
-| orders.regional_order_upload | foms/areas/my_tasks/queries/mine.py, foms/web/orders/listing.py |  |  |  |
-| orders.measurement_completed | foms/areas/my_tasks/queries/mine.py, foms/web/orders/listing.py |  |  |  |
+| orders.regional_sales_order_upload | foms/areas/my_tasks/queries/mine.py, foms/web/orders/listing.py |  | foms/areas/order_new/service/page_form.py (regional_sales_order_upload), foms/areas/order_field/service/field_values.py (regional_sales_order_upload) |  |
+| orders.regional_blueprint_sent | foms/areas/my_tasks/queries/mine.py, foms/web/orders/listing.py |  | foms/areas/order_new/service/page_form.py (regional_blueprint_sent), foms/areas/order_field/service/field_values.py (regional_blueprint_sent) |  |
+| orders.regional_order_upload | foms/areas/my_tasks/queries/mine.py, foms/web/orders/listing.py |  | foms/areas/order_new/service/page_form.py (regional_order_upload), foms/areas/order_field/service/field_values.py (regional_order_upload) |  |
+| orders.measurement_completed | foms/areas/my_tasks/queries/mine.py, foms/web/orders/listing.py |  | foms/areas/order_new/service/page_form.py (measurement_completed), foms/areas/order_field/service/field_values.py (measurement_completed) |  |
 | orders.erp_stage_updated_at | foms/areas/my_tasks/queries/mine.py, foms/services/orders/order_transition_service.py |  | foms/areas/order_rules/service/transition_commands.py |  |
 | orders.as_axis_status | foms/areas/my_tasks/queries/mine.py |  | foms/services/as_dashboard_helpers.py |  |
 | order_assignments.source | foms/areas/my_tasks/queries/mine.py, foms/areas/my_tasks/queries/owners.py, foms/services/orders/assignment.py, foms/services/orders/order_create.py |  | foms/areas/order_new/service/create.py, foms/areas/order_rules/service/assignment.py |  |
@@ -1895,8 +1895,8 @@
 | order_freelancer_links.order_id | foms/areas/my_tasks/queries/owners.py, foms/services/auth/freelancer_orders.py, foms/services/erp_actions/views.py |  | foms/areas/order_inbox/queries/views.py |  |
 | order_freelancer_links.user_id | foms/areas/my_tasks/queries/owners.py, foms/services/auth/freelancer_orders.py, foms/services/erp_actions/views.py |  | foms/areas/order_inbox/queries/views.py |  |
 | users.is_active | foms/areas/my_tasks/queries/owners.py, foms/services/erp_actions/preview.py, foms/services/orders/assignment.py, foms/services/orders/order_create.py, foms/web/orders/listing.py |  | foms/areas/order_changes/queries/undo.py, foms/areas/order_inbox/queries/preview.py 등 3곳 |  |
-| order_share_tokens.id | foms/areas/my_tasks/service/gather.py |  |  |  |
-| order_share_tokens.kind | foms/areas/my_tasks/service/gather.py |  |  |  |
+| order_share_tokens.id | foms/areas/my_tasks/service/gather.py |  | 뺌: 내 할 일 구역이 옮겼다 | 뺌 |
+| order_share_tokens.kind | foms/areas/my_tasks/service/gather.py |  | 뺌: 내 할 일 구역이 옮겼다 | 뺌 |
 | erp_action_proposals.id | foms/services/erp_actions/freshness.py, foms/services/erp_actions/lifecycle.py, foms/services/erp_actions/views.py |  | foms/areas/order_inbox/queries/lifecycle.py, foms/areas/order_inbox/queries/views.py 등 4곳 |  |
 | erp_action_proposals.action | foms/services/erp_actions/freshness.py, foms/services/erp_actions/lifecycle.py, foms/services/erp_actions/views.py |  | foms/areas/order_inbox/queries/freshness.py, foms/areas/order_inbox/queries/views.py 등 4곳 |  |
 | erp_action_proposals.order_id | foms/services/erp_actions/freshness.py, foms/services/erp_actions/lifecycle.py, foms/services/erp_actions/views.py |  | foms/areas/order_inbox/queries/freshness.py, foms/areas/order_inbox/queries/lifecycle.py 등 6곳 |  |
@@ -1926,10 +1926,10 @@
 | users.team | foms/services/erp_actions/preview.py, foms/services/orders/order_create.py, foms/web/orders/listing.py |  | foms/areas/order_inbox/queries/preview.py, foms/areas/order_new/queries/page_staff.py |  |
 | brain_objects.id | foms/services/erp_actions/views.py |  | foms/areas/order_inbox/queries/views.py |  |
 | brain_objects.item_key | foms/services/erp_actions/views.py |  | foms/areas/order_inbox/queries/views.py |  |
-| brain_objects.name | foms/services/erp_actions/views.py |  |  |  |
+| brain_objects.name | foms/services/erp_actions/views.py |  | 없앰: 도구가 직원 이름(User.name)을 잘못 뽑음 | 없앰 |
 | brain_objects.status | foms/services/erp_actions/views.py |  | foms/areas/order_inbox/queries/views.py |  |
 | brain_objects.visibility | foms/services/erp_actions/views.py |  | foms/areas/order_inbox/queries/views.py |  |
-| order_freelancer_links.created_at | foms/services/erp_actions/views.py |  |  |  |
+| order_freelancer_links.created_at | foms/services/erp_actions/views.py |  | 없앰: 도구가 AI 제안 기록의 created_at 을 잘못 뽑음 | 없앰 |
 | users.created_at | foms/services/erp_actions/views.py, foms/services/order_edit_view_context.py, foms/services/order_payment_history.py, foms/services/order_timeline_v3.py, foms/services/orders/assignment.py, foms/services/orders/order_create.py |  | foms/areas/order_changes/queries/history.py, foms/areas/order_changes/service/field_history.py 등 8곳 |  |
 | order_attachments.id | foms/services/erp_mobile_order_display.py, foms/services/erp_product_items.py, foms/services/jobs/tasks.py, foms/services/orders/blueprint_projection.py |  | foms/areas/order_rules/queries/card_files.py |  |
 | order_attachments.order_id | foms/services/erp_mobile_order_display.py, foms/services/erp_product_items.py, foms/services/orders/blueprint_projection.py |  | foms/areas/order_new/service/draft_attachments.py, foms/areas/order_rules/queries/card_files.py 등 3곳 |  |
