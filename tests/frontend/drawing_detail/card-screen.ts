@@ -129,7 +129,7 @@ export async function sameScreen<T>(scene: (screen: Screen) => Promise<T>): Prom
   return read;
 }
 
-const CARD = plainHtml(readFileSync('templates/drawing/partials/workbench_as_card.html', 'utf8')).replace(/<(script|link)[^>]*>(<\/script>)?/g, '');
+const CARD = plainHtml(readFileSync('templates/drawing_detail/workbench_as_card.html', 'utf8')).replace(/<(script|link)[^>]*>(<\/script>)?/g, '');
 
 /** 템플릿 갈래가 모두 펼쳐진 AS 도면 카드. 보낼 도면은 넷이고 하나는 ERP 에서 그린 것이라 뺄 수 없다. */
 export function asCard(orderId = '7/가'): string {

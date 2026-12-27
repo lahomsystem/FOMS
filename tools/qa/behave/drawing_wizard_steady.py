@@ -10,8 +10,8 @@ AUTOSAVE_MS = 45_000
 #: - 자동 저장은 장면이 시킬 때 하고, 비상 백업은 고치자마자 한다.
 #: - 떠 있는 알림은 그 장면을 적은 뒤에 진다. 시트를 되살리는 띠는 그대로 둔다.
 #: - 한꺼번에 올린 그림은 한 장씩 차례로 올라간다. 놓이는 차례가 먼저 온 답을 따르기 때문이다.
-#: - 대기함에 넣기와 전달, 도면방 보내기는 앞의 요청과 대기함 그림을 다 받은 뒤에 보낸다. 그 일이 옛 그림을 치워 받던 그림이 없다고 나온다. 대기함
-#:   그림은 보일 때를 기다리지 않고 바로 받는다.
+#: - 시트를 그림으로 옮기는 일과 대기함에 넣기, 전달, 도면방 보내기는 앞의 요청과 대기함 그림을 다 받은 뒤에 한다. 그림으로 옮길 때 문서를
+#:   통째로 베끼며 대기함 그림을 다시 받는데, 그 사이에 옛 그림이 치워지면 없다고 나올 때도 있고 안 나올 때도 있다.
 #: - 폴더를 고르는 창이 없는 브라우저로 만들어, 내보낸 파일을 내려받게 한다.
 #: 새 화면이 칸 배치일 때 통째로 숨겨 두는 종류 딱지는 자리를 재지 않은 것으로 되돌린다. 숨기 전에 재었는지가 그때그때 다르고 화면에는
 #: 보이지 않는다. 보이는 딱지의 자리는 그대로 적는다.
@@ -34,13 +34,12 @@ STEADY = r"""(() => {
   window.clearTimeout = id => (late.delete(id) ? undefined : drop(id));
   window.qaLate = () => { for (const [id, [work, ms]] of [...late]) if (ms < 10000) { late.delete(id); work(); } };
   const send = window.fetch.bind(window);
-  const thumbs = new Set(), lazy = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'loading');
-  Object.defineProperty(HTMLImageElement.prototype, 'loading', {...lazy, set(said) {
-    if (this.classList.contains('dws-pending-thumb')) thumbs.add(this); else lazy.set.call(this, said); }});
   let line = Promise.resolve(), busy = 0;
   const count = going => { busy += 1; going.catch(() => 0).then(() => soon(() => { busy -= 1; }, 100)); return going; };
   const calm = async () => { for (let nth = 0, still = 0; nth < 40 && still < 3; nth++) { await new Promise(next => soon(next, 150));
-    still = !busy && [...thumbs].every(one => one.complete) ? still + 1 : 0; } };
+    still = !busy && [...document.querySelectorAll('.dws-pending-thumb')].every(one => { one.loading = 'eager'; return one.complete; }) ? still + 1 : 0; } };
+  let shoot; Object.defineProperty(window, 'html2canvas', {configurable: true, get: () => shoot, set: real => {
+    shoot = Object.assign((...given) => calm().then(() => real(...given)), real); }});
   window.fetch = (road, ...rest) => {
     const to = String(road && road.url || road);
     if (/\/(sheet-png|transfer-drawing|push-manual)$/.test(to)) return calm().then(() => count(send(road, ...rest)));

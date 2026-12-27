@@ -30,6 +30,9 @@ _FOLDED = {"drawing-customer-send", "drawing-customer-send-self-sms", "drawing-o
            "workbench-request-drawer-live"}
 _LINK = re.compile(r'<link rel="stylesheet" href="[^"]*/(?:css/contexts/drawing|dist)/(?P<name>[^"/?]+)\.css[^"]*">')
 _SCRIPT = re.compile(r'[ \t]*<script[^>]*\ssrc="[^"]*/(?:js/drawing|js/foms|dist)/(?P<name>[^"/?]+)\.js[^"]*"[^>]*></script>\n?')
+#: 펜 최종 확인의 확대 · 기록 스크립트는 새 묶음 안에 들어 있어 그 주소를 적던 속성 둘이 없다.
+_PEN_EXTRAS = re.compile(r'\ndata-js-zoom="[^"]*/js/drawing/foms-drawing-final-pen-zoom\.js[^"]*"'
+                         r'\ndata-js-note="[^"]*/js/drawing/foms-drawing-final-pen-note\.js[^"]*">')
 _BODY_STYLE = re.compile(r"<style>\s*\.dw-detail-grid \{.*?</style>", re.S)
 _BODY_SCRIPT = re.compile(r"<script[^>]*>\s*\(function \(\) \{\s*const _cfg = .*?</script>\n", re.S)
 
@@ -69,6 +72,7 @@ def _script(found: re.Match[str]) -> str:
 
 def without_moved(page: str) -> str:
     """일부러 바꾼 태그와 속성을 같은 글로 바꾼 화면."""
+    page = _PEN_EXTRAS.sub(">", page)
     page = _BODY_STYLE.sub("<모양 drawing-detail>", page)
     page = _BODY_SCRIPT.sub("<스크립트 drawing-detail>\n", page)
     page = _SCRIPT.sub(_script, _LINK.sub(_link, page))

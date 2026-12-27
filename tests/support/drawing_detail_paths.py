@@ -59,7 +59,19 @@ _FILES = {
         ("DETAIL_FACTORY_SCRIPT", "drawing/workbench-sheet-factory", "drawing-detail-sheet-factory"),
         ("FACTORY_PICK_SCRIPT", "drawing/hotfix-factory-pick", "drawing-base-hotfix-factory-pick"),
         ("ROOM_PUSH_SCRIPT", "drawing/as-room-push", "drawing-base-as-room-push"),
+        ("REMAKE_SCRIPT", "drawing/workbench-remake", "drawing-detail-remake"),
     )},
+    "REMAKE_STYLE": (f"{_LINKS}/workbench-remake.css", "dist/drawing-base-workbench-remake.css"),
+    # 교체 대상 그림 모양을 적은 원본 파일. 저장소 맨 위에서 본 경로.
+    "ITEM_LINK_SOURCE": (f"static/{_LINKS}/drawing-item-link.css", "frontend/drawing_detail/css/item-link.css"),
+    # 펜 최종 확인이 확대 · 기록 스크립트를 받는 자리. (파일, 그 안에 있어야 하는 글) 들.
+    "PEN_ZOOM_LOAD": ((("templates/drawing/partials/workbench_final_pen.html", "data-js-zoom"),),
+                      (("templates/drawing_detail/workbench_final_pen.html", "dist/drawing-detail-final-pen.js"),
+                       ("frontend/drawing_detail/cards/final-pen-gestures.ts", "from './final-pen-zoom'"))),
+    "PEN_NOTE_LOAD": ((("templates/drawing/partials/workbench_final_pen.html", "js/drawing/foms-drawing-final-pen-note.js"),
+                       ("templates/drawing/partials/workbench_final_pen.html", "data-js-note")),
+                      (("templates/drawing_detail/workbench_final_pen.html", "dist/drawing-detail-final-pen.js"),
+                       ("frontend/drawing_detail/cards/final-pen.ts", "from './final-pen-note'"))),
 }
 
 # 고객에게 보내기 · 확인받음 · 제품 취소 · 수정 요청 고치기 · 긴급 호출. 맨 앞은 다른 창이 기대는 신호다.
@@ -81,6 +93,8 @@ _ROOT = Path(__file__).resolve().parents[2]
 #: 본문에서 떼어 낸 조각을 부르는 줄. 옛 본문에는 한 파일에 들어 있다. 옛것도 따로 있던 작은 템플릿은 펼치지 않는다.
 _PIECE = re.compile(r"\{%-?\s*include\s+'(drawing_detail/workbench_(?:handover_card|order_head|order_change|pending_files|basic_info|items|amounts"
                     r"|timeline|requests|compare|current_files|decision_bar|mobile_actions|transfer_modal|revision_modal|assign_modal)\.html)'\s*%\}")
+#: 휴대폰 상세에서 떼어 낸 조각을 부르는 줄.
+_PHONE_PIECE = re.compile(r"\{%-?\s*include\s+'(drawing_detail/workbench_mobile_(?:head|sheet|thread|action_bar|cancel_warn)\.html)'\s*%\}")
 _MACROS = "templates/drawing_detail/file_macros.html"
 #: 옛 본문 안에 적혀 있던 화면 스크립트.
 _INLINE = re.compile(r"<script>\n  \(function \(\) \{.*?</script>\n", re.S)
@@ -104,6 +118,23 @@ def detail_body_text() -> str:
     body = _TABLE.get("BODY")
     macros = "" if body == _OLD_BODY else (_ROOT / _MACROS).read_text(encoding="utf-8")
     return macros + _INLINE.sub("", read(body.removeprefix("templates/")))
+
+
+def piece_text(name: str) -> str:
+    """상세의 작은 템플릿 글. 옛것은 한 파일이고, 새 휴대폰 상세는 떼어 낸 조각을 제자리에 펼친다."""
+    if _TABLE.get("BODY") == _OLD_BODY:
+        return (_ROOT / f"templates/drawing/partials/{name}.html").read_text(encoding="utf-8")
+
+    def read(piece: str) -> str:
+        return _PHONE_PIECE.sub(lambda found: read(found[1]), (_ROOT / "templates" / piece).read_text(encoding="utf-8"))
+
+    return read(f"drawing_detail/{name}.html")
+
+
+def pen_loads(kind: str) -> list[tuple[str, str]]:
+    """``kind``(ZOOM · NOTE) 스크립트를 받는 자리 가운데 글이 없는 것. 다 있으면 빈 목록이다."""
+    return [(path, needle) for path, needle in _TABLE.get(f"PEN_{kind}_LOAD")
+            if needle not in (_ROOT / path).read_text(encoding="utf-8")]
 
 
 def detail_style_text() -> str:

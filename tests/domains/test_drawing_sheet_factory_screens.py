@@ -32,6 +32,7 @@ from foms.services.orders.drawing_factory_view import (
     workbench_factory_view,
 )
 from foms.services.production_change_alerts import SHEET_FACTORY_CHANGE_EVENT, collect_production_change_alerts
+from tests.support.drawing_detail_paths import piece_text
 from tests.support.drawing_wizard_paths import _save_send_config, asset, css_text, loads_in_order, page_text, patch_target
 from models import Order, ProductionPartMark, SecurityLog, User
 from tests.support.asset_urls import css_bundle
@@ -42,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JS = {name: (ROOT / f"static/js/drawing/{name}").read_text(encoding="utf-8")
       for name in ("sheet-factory.js", "wizard-factory.js", "workbench-sheet-factory.js")}
 CSS = css_text("sheet-factory.css")
-MACROS = (ROOT / "templates/drawing/partials/sheet_factory_macros.html").read_text(encoding="utf-8")
+MACROS = piece_text("sheet_factory_macros")
 
 
 def _sd(n: int = 3, *, stage: str = "PRODUCTION", two_sheets=(), two_files=(), uploads: int = 0) -> dict:

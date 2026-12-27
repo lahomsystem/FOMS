@@ -15,6 +15,8 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import User
 
+from tests.support.drawing_detail_paths import piece_text
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -265,6 +267,6 @@ def test_urgent_call_entry_points_header_and_drawing_surfaces() -> None:
     order_detail_js = (ROOT / "static/js/orders/dashboard/erp-dashboard-detail-dom.js").read_text(encoding="utf-8")
     assert "mention-target-" not in order_detail_js
     assert "urgent-mention" not in order_detail_js
-    drawing = (ROOT / "templates/drawing/partials/workbench_mobile_handoff.html").read_text(encoding="utf-8")
+    drawing = piece_text("workbench_mobile_handoff")
     assert "data-foms-urgent-call" in drawing
     assert 'data-order-id="{{ order.id }}"' in drawing

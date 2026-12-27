@@ -91,9 +91,21 @@ export async function sameCards<T>(scene: (screen: CardScreen) => Promise<T>): P
   return read;
 }
 
+/** 새 상세 템플릿 폴더로 옮긴 템플릿 이름. 나머지는 옛 폴더에서 읽는다. */
+const MOVED = new Set(['sheet_factory_macros', 'workbench_as_card', 'workbench_confirm_result', 'workbench_final_pen',
+  'workbench_fix_progress', 'workbench_fix_requests', 'workbench_mobile_handoff', 'workbench_remake_card']);
+const PHONE_PIECE = /\{%-?\s*include\s+'(drawing_detail\/workbench_mobile_(?:head|sheet|thread|action_bar|cancel_warn)\.html)'\s*%\}/g;
+
+/** 템플릿 글. 휴대폰 화면은 나눠 담은 조각을 끼운 자리에 채워 한 글로 읽는다. */
+function templateText(template: string): string {
+  if (!MOVED.has(template)) return readFileSync(`templates/drawing/partials/${template}.html`, 'utf8');
+  return readFileSync(`templates/drawing_detail/${template}.html`, 'utf8')
+    .replace(PHONE_PIECE, (_whole, path: string) => readFileSync(`templates/${path}`, 'utf8').replace(/\r?\n$/, '')); // Jinja 처럼 끝 줄바꿈 하나를 뺀다.
+}
+
 /** 템플릿에서 두 글 사이를 떼어 Jinja 태그와 인라인 스크립트를 걷어 낸다. */
 export function piece(template: string, from: string, to: string): HTMLElement {
-  const source = readFileSync(`templates/drawing/partials/${template}.html`, 'utf8');
+  const source = templateText(template).replace(/\r\n/g, '\n');
   const start = source.indexOf(from);
   const end = source.indexOf(to, start);
   if (start < 0 || end < 0) throw new Error(`${template} 에 ${from} … ${to} 가 없습니다.`);

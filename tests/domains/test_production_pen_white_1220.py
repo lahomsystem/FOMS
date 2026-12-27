@@ -14,6 +14,7 @@ import pytest
 
 from foms.services.production import drawing_note_write as writer
 from tests.domains.test_production_pen_record_screen import JS, ROOT, _page, _payload, _run, cohort  # noqa: F401 — cohort 는 fixture
+from tests.support.drawing_detail_paths import piece_text
 
 PTS = [10, 10, 60, 40]
 OPEN = [{"do": "open", "no": 2}, {"do": "write"}]
@@ -79,7 +80,7 @@ def test_JS_값이_서버_약속과_같다() -> None:
 @pytest.mark.parametrize("rel, attr", [("templates/production/partials/home_parts_overlays.html", "data-pp-pen-white="),
                                        ("templates/drawing/partials/workbench_final_pen.html", "data-js-white=")])
 def test_두_화면_모두_화이트_단추와_형광_세_색(rel, attr) -> None:
-    tpl = (ROOT / rel).read_text(encoding="utf-8")
+    tpl = piece_text(rel.rsplit("/", 1)[-1].removesuffix(".html")) if rel.startswith("templates/drawing/") else (ROOT / rel).read_text(encoding="utf-8")
     assert attr in tpl and "foms-production-pen-white.js') }}" in tpl
     assert '<button type="button" data-pp-tool="white" aria-pressed="false">화이트</button>' in tpl
     for color, label in (("#ffd400", "노랑"), ("#22e06b", "초록"), ("#ff5fb4", "분홍")):

@@ -15,7 +15,7 @@ from db import db_session
 from foms.services.production.date_groups import date_groups, group_files
 from foms.services.production.drawing_item_link import item_link_view
 from models import Order
-from tests.support.drawing_detail_paths import ITEM_LINK_SCRIPT, ITEM_LINK_STYLE, detail_body_text
+from tests.support.drawing_detail_paths import ITEM_LINK_SCRIPT, ITEM_LINK_SOURCE, ITEM_LINK_STYLE, detail_body_text
 from tests.support.drawing_fix_transfer_seed import login, make_order, manual_key, quiet, sd_of, send, team  # noqa: F401
 
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
@@ -142,6 +142,6 @@ def test_replace_target_picture_is_not_cropped():
     cards = html[start:html.index('class="btn btn-sm btn-outline-secondary"', start)]
     assert cards.count("drawing-target-preview") == 1
     assert "style=" not in cards
-    css = (ROOT / "static/css/contexts/drawing/drawing-item-link.css").read_text(encoding="utf-8")
+    css = (ROOT / ITEM_LINK_SOURCE).read_text(encoding="utf-8")
     rule = css[css.index("#dw-transfer-target-cards .drawing-target-preview img"):]
     assert "object-fit: contain" in rule[:rule.index("}")]

@@ -22,6 +22,7 @@ from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.final_drawing_gate import final_drawing_progress, final_upload_keys
 from models import Order
 from tests.support import drawing_pen_paths
+from tests.support.drawing_detail_paths import pen_loads, piece_text
 from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet · team 은 픽스처
     CapturingStorage,
     key,
@@ -40,7 +41,6 @@ ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static" / drawing_pen_paths.PEN_SCRIPT
 ZOOM_JS = ROOT / "static" / drawing_pen_paths.ZOOM_SCRIPT
 NOTE_JS = ROOT / "static" / drawing_pen_paths.NOTE_SCRIPT
-PEN_PARTIAL = ROOT / "templates" / drawing_pen_paths.PEN_TEMPLATE
 
 
 def _png(size=(200, 140), *, fill=(30, 60, 200, 255), top_only: bool = False) -> bytes:
@@ -305,7 +305,7 @@ def test_ready_card_keeps_pen_button_and_host(client, monkeypatch, people):
 
 def test_p2_mockup_pen_bar_order_and_no_inline_style():
     """시안 ② 22-41줄 — 머리 줄: 취소 · 최종 확인 · 도면 단추 · 도구 · 돋보기 · 되돌리기 · 다시 하기 · 색 · 굵기 · 배율 · [최종 도면으로 저장]."""
-    text = PEN_PARTIAL.read_text(encoding="utf-8")
+    text = piece_text("workbench_final_pen")
     order = ['data-pp-pen="cancel"', ">최종 확인<", "data-dw-fp-sheets", "data-pp-tools", "data-pp-mag-toggle",
              'data-pp-pen="undo"', 'data-pp-pen="redo"', "data-pp-colors", "data-pp-widths", 'data-pp-pen="fit"',
              ">최종 도면으로 저장<"]
@@ -467,7 +467,7 @@ def test_zoom_js_follows_production_feel():
     assert len(js.splitlines()) <= 300
     assert "var MAX = 5;" in js and "var TAP_ZOOM = 2.5;" in js and "p.inking()" in js and "t.refuse(e)" in js
     assert "ink.style.transform = img.style.transform" in js and "Math.round(s.scale * 100) + '%'" in js
-    assert "data-js-zoom" in PEN_PARTIAL.read_text(encoding="utf-8")
+    assert pen_loads("ZOOM") == []
     assert "cur.next" not in JS.read_text(encoding="utf-8")
 
 

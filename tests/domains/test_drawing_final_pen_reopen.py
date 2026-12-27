@@ -17,8 +17,8 @@ from PIL import Image
 
 from foms.services.orders.final_drawing_gate import final_drawing_progress, final_upload_keys
 from foms.services.production.drawing_note_write import MAX_OBJECTS, MAX_POINTS
-from tests.domains.test_drawing_final_pen import JS, NOTE_JS, ROOT, ZOOM_JS, _FAKE_DOM, _node, _png
-from tests.support.asset_urls import asset_url_call
+from tests.domains.test_drawing_final_pen import JS, NOTE_JS, ZOOM_JS, _FAKE_DOM, _node, _png
+from tests.support.drawing_detail_paths import pen_loads
 from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet · team 은 픽스처
     CapturingStorage,
     key,
@@ -29,10 +29,8 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
     team,
 )
 from tests.support.drawing_pen_paths import (
-    NOTE_SCRIPT,
     PEN_BASE_FIELD,
     PEN_NOTE_FIELD,
-    PEN_TEMPLATE,
     final_pen_save,
     patch_target,
 )
@@ -231,5 +229,4 @@ def test_note_js_size_and_safe_fetch():
     assert len(js.splitlines()) <= 300 and len(JS.read_text(encoding="utf-8").splitlines()) <= 300
     assert ".innerHTML" not in js and ".style." not in js and "jQuery" not in js and "$(" not in js
     assert "body.success === true" in js and "catch" in js
-    partial = (ROOT / "templates" / PEN_TEMPLATE).read_text(encoding="utf-8")
-    assert asset_url_call(NOTE_SCRIPT) in partial and "data-js-note" in partial
+    assert pen_loads("NOTE") == []

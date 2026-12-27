@@ -1,0 +1,30 @@
+{
+ "templates/drawing/partials/workbench_as_card.html": {
+  "why": "스크립트를 새 묶음 dist/drawing-detail-as-files.js 를 모듈로 싣게 바꿨다. 모듈은 defer 와 같은 때 차례대로 돈다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_final_pen.html": {
+  "why": "스크립트를 새 묶음 dist/drawing-detail-final-pen.js 를 모듈로 싣게 바꿨다. 모듈은 defer 와 같은 때 차례대로 돈다. 확대 · 기록 스크립트는 그 묶음 안에 들어 있어 그 주소를 적던 data-js-zoom · data-js-note 를 뺐다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_fix_progress.html": {
+  "why": "스크립트를 새 묶음 dist/drawing-detail-fix.js 를 모듈로 싣게 바꿨다. 모듈은 defer 와 같은 때 차례대로 돈다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_fix_requests.html": {
+  "why": "스크립트를 새 묶음 dist/drawing-detail-factory-request.js 를 모듈로 싣게 바꿨다. 모듈은 defer 와 같은 때 차례대로 돈다. 대상 도면 단추와 도면 묶음을 그리는 매크로를 templates/drawing_detail/file_macros.html 에서 받는다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_mobile_handoff.html": {
+  "why": "300줄을 넘어 머리 · 도면 · 대화 · 아래 단추 줄 · 전달 취소 경고 다섯 조각으로 나눠 include 한다. 나오는 글은 같고, 경고 창의 스크립트만 새 묶음을 모듈로 싣는다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_remake_card.html": {
+  "why": "스크립트를 새 묶음 dist/drawing-detail-remake.js 를 모듈로 싣게 바꿨다. 모듈은 defer 와 같은 때 차례대로 돈다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ },
+ "templates/drawing/partials/workbench_mobile_handoff.html:485-519": {
+  "why": "스크립트를 새 묶음 dist/drawing-detail-cancel-warn-mobile.js 를 모듈로 싣게 바꿨다. 모듈은 defer 와 같은 때 차례대로 돈다",
+  "test": "tests/areas/drawing_detail/test_same_detail_html.py::test_every_scene_for_everyone"
+ }
+}

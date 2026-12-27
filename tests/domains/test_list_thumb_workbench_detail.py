@@ -24,9 +24,16 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.files.list_thumb import list_thumb_url
-from tests.support.drawing_detail_paths import ITEM_LINK_STYLE, _build_handoff_files, detail_body_text, old_inline_script
 from models import Order, OrderAttachment, User
 from tests.support import drawing_workbench_paths as workbench_paths
+from tests.support.drawing_detail_paths import (
+    ITEM_LINK_SOURCE,
+    ITEM_LINK_STYLE,
+    _build_handoff_files,
+    detail_body_text,
+    old_inline_script,
+    piece_text,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 THUMB = "/api/files/thumb/"
@@ -179,7 +186,7 @@ def test_pc_modal_target_cards_keep_original_but_lazy(client, monkeypatch):
             assert img["src"].startswith(VIEW), img
             assert img.get("loading") == "lazy"
             assert not img.get("style") and not img.parent.get("style")  # 자르던 인라인 모양이 CSS(전체 보이기)를 덮지 않는다(12-24)
-    css = (ROOT / "static/css/contexts/drawing/drawing-item-link.css").read_text(encoding="utf-8")
+    css = (ROOT / ITEM_LINK_SOURCE).read_text(encoding="utf-8")
     assert "#dw-revision-target-cards .drawing-target-preview img {" in css and ITEM_LINK_STYLE in str(soup)
     rev_card = soup.select_one(f'#dw-revision-target-cards .drawing-target-card[data-key="{keys["png"]}"]')
     assert rev_card["data-view-url"] == VIEW + keys["png"]       # 무대(previewRevisionTargetCard) = 원본
@@ -310,7 +317,7 @@ def test_as_card_round_files_small_and_link_original():
     assert out[0]["thumb_url"] == THUMB + "orders/9/drawing_wizard/exports/a.png"
     assert out[1]["thumb_url"] == THUMB + "orders/9/drawing_wizard/exports/b_png"
     assert out[2]["thumb_url"] == ""
-    src = _read("templates/drawing/partials/workbench_as_card.html")
+    src = piece_text("workbench_as_card")
     # 링크(href)는 원본, 칸 그림만 작은 그림(같은 주소를 쓰던 함정 — 조사 G3).
     assert ('<a href="{{ f.view_url }}" target="_blank" rel="noopener"><img loading="lazy" decoding="async" '
             'src="{{ f.thumb_url or f.view_url }}"') in src

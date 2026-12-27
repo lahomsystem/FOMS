@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.drawing_detail_paths import piece_text
+
 ROOT = Path(__file__).resolve().parents[2]
 MOCKUPS = ROOT / "docs/design/mockups"
 
@@ -67,7 +69,7 @@ def test_mockup_wizard_and_split_anchors_on_disk() -> None:
 
 def test_mockup_drawing_handoff_anchor_classes() -> None:
     """Drawing handoff mockup anchors map to the mobile v2 handoff partial."""
-    body = (ROOT / "templates/drawing/partials/workbench_mobile_handoff.html").read_text(encoding="utf-8")
+    body = piece_text("workbench_mobile_handoff")
     _required_from_mockup(
         "mobile-drawing-handoff.html",
         ("viewer", "sheet-pager", "srow", "action-bar"),

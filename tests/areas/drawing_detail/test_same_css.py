@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 OLD = ROOT / "templates/drawing/partials/workbench_detail_body.html"
 NEW = ROOT / "frontend/drawing_detail/css"
@@ -70,3 +72,10 @@ def test_rules_are_the_same() -> None:
 def test_every_piece_is_loaded_once() -> None:
     pieces = {path.name for path in NEW.glob("detail-*.css")}
     assert sorted(re.findall(r"@import '\./(.+?)'", (NEW / "detail.css").read_text(encoding="utf-8"))) == sorted(pieces)
+
+
+@pytest.mark.parametrize(("old_name", "new_name"), [("drawing-item-link", "item-link"),
+                                                    ("workbench-stray-files", "stray-files")])
+def test_linked_files_keep_their_rules(old_name: str, new_name: str) -> None:
+    old = (ROOT / f"static/css/contexts/drawing/{old_name}.css").read_text(encoding="utf-8")
+    assert _rules((NEW / f"{new_name}.css").read_text(encoding="utf-8")) == _rules(old)

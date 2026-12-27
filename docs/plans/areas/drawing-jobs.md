@@ -42,6 +42,12 @@ d3a 끝. 화면 코드 24개(screen/), 시험 3개 + 도우미, 표 R19-d3a(.by_
 - 시험은 옛 템플릿에서 스크립트 글자를 떼어 실제로 돌려 새것과 견준다(남은 HTML · 보낸 요청 · 확인 창과 안내 글 · 저장한 값 · 옮겨 간 주소). 성공 · 거절(글자 · 묶음) · 인터넷 끊김 · 두 번 누름 · 파일이 너무 많음 · 확인 창에서 그만두기 · 저장하는 사이 다른 화면으로 갔다 오기.
 - 끝 기준: `npx tsc --noEmit` · 제 vitest · `clean_area.py drawing_detail` · `npm run build` 초록. 틀린 사본은 전달 · 수정 요청 · 취소 · 올리기 함수에만 40곳 안쪽, 뜻있게 놓친 것만 시험을 더한다.
 
+## 일꾼 메모 d3b
+
+- 템플릿 8개+모바일 조각 5개 생성(templates/drawing_detail/), 표 R19-d3b.json 작성, 스크립트 태그 type=module 손봄. 다음 CSS 2개
+- CSS 2개 · entries styles · 주석 정리 · by_hand · 비교 도구 통과. 다음 build · 시험
+- 상세 시험에 data-js-zoom/note 걷기 + 작은 조각 · 취소 경고 장면 추가, CSS 시험 추가. 다음 paths/옛 글 읽는 시험
+
 ## d3b: 상세 화면의 작은 템플릿 8개와 CSS
 몫: `templates/drawing/partials/` 의 `sheet_factory_macros` · `workbench_{as_card,confirm_result,final_pen,fix_progress,fix_requests,mobile_handoff,remake_card}.html`(952줄) → `templates/drawing_detail/` 같은 이름. CSS `static/css/contexts/drawing/drawing-item-link.css` · `workbench-stray-files.css` → `frontend/drawing_detail/css/`, 묶음 이름은 `dist/drawing-detail-<item-link|stray-files>.css`(`entries.json` 의 `styles`).
 - `templates/drawing_detail/` 에 같은 이름의 파일이 이미 있으면 d3c 가 돌려 보려고 둔 옛 글자 그대로의 임시본이다. `move_template.py` 로 제대로 만들어 덮는다. d3c 가 만든 본문 조각(`workbench_detail_body` · `*_modal` · `file_macros` 등)은 부르는 이름이 어긋날 때만 고친다.

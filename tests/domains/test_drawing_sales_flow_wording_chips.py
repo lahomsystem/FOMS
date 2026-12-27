@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 from foms.services.orders.drawing_handover_view import _deadline_md, build_handover_view
 from tests.support import drawing_workbench_paths as wb
+from tests.support.drawing_detail_paths import piece_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -168,7 +169,7 @@ def test_mobile_chip_colors_are_not_achromatic():
 
 
 def test_mobile_handoff_korean_title_and_urgent_while_waiting():
-    html = _read("templates/drawing/partials/workbench_mobile_handoff.html")
+    html = piece_text("workbench_mobile_handoff")
     assert "Drawing Inbox" not in html and "DRAWING INBOX" not in html
     assert "<span>받은 도면</span>" in html
     assert "_waiting_final" in html and "_show_fixed_urgent" in html

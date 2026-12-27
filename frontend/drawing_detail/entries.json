@@ -18,6 +18,8 @@
     "drawing-detail-handoff": "cards/handoff-main.ts"
   },
   "styles": {
-    "drawing-detail.css": "css/detail.css"
+    "drawing-detail.css": "css/detail.css",
+    "drawing-detail-item-link.css": "css/item-link.css",
+    "drawing-detail-stray-files.css": "css/stray-files.css"
   }
 }

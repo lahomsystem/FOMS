@@ -1,0 +1,94 @@
+{# 휴대폰 도면 상세.
+#}{# 막힌 이유 줄이 있으면 하단 바가 한 줄 높아진다. 본문 아래 여백이 그 높이를 따라가게 표시한다.
+   이유 줄은 반영 체크 막힘(전달 권한자)과 담당 아닌 도면팀 두 갈래이고, can_transfer 로 갈려 겹치지 않는다. #}
+{% set _gate_reason = can_transfer and not can_open_transfer and transfer_gated_by_revision_checklist %}
+{% set _bar_reason = _gate_reason or show_transfer_assignee_only_hint %}
+{# 도면 탭의 고객 보내기 버튼과 글은 서버가 한 번 판정한 customer_send 를 읽기만 한다(PC 결정 바와 같은 목록). 빈 값이면 새 버튼과 줄은 하나도 안 보인다. #}
+{% set cs = customer_send|default({}) %}
+{# urgent_call(도면 쪽 긴급 호출)은 PC 전용 항목이다. 모바일은 순회에서 빼고 아래 고정 [긴급] 한 벌로만 그린다. 서버의 바 칸 수도 이 항목을 세지 않는다. #}
+{% set _cs_bar = cs.bar|default([])|rejectattr('key', 'equalto', 'urgent_call')|list %}
+{% set _cs_keys = _cs_bar|map(attribute='key')|list %}
+{% set _cs_main = _cs_bar|rejectattr('slot', 'equalto', 'more')|list %}
+{% set _cs_more = _cs_bar|selectattr('slot', 'equalto', 'more')|list %}
+{# 영업 쪽은 수정요청 버튼과 같은 조건으로 가른다. 도면팀은 기록 줄 대신 상태 한 줄만 본다. #}
+{% set _cs_sales_side = can_request_revision %}
+{# 모바일 [긴급]은 보낸 뒤와 확정 뒤의 영업 바에서는 빠지고(바 버튼 3개), [더 보기]가 있으면 그 안으로 들어간다.
+   영업 쪽 버튼이 없는 도면팀에게는 늘 보인다. 관리자이면서 도면 담당이어도 같다. #}
+{% set _cs_full_bar_keys = ['resend', 'ok', 'rev_post', 'approve_confirm', 'production'] %}
+{# 고객컨펌 뒤 최종 도면을 기다리는 동안(영업 쪽, [생산으로 넘기기] 없음)은 바에 단추가 둘뿐이라 [긴급]을 늘 보인다. #}
+{% set _waiting_final = drawing_status == 'CONFIRMED' and stage == '고객컨펌' and 'rev_post' in _cs_keys and 'approve_confirm' not in _cs_keys %}
+{% set _show_fixed_urgent = _waiting_final or not (_cs_keys|select('in', _cs_full_bar_keys)|list) %}
+{% set _cs_selected_key = mobile_handoff_selected_file.key if mobile_handoff_selected_file else '' %}
+{# 버튼 키마다 여는 시트와 모양. 시트 본문과 그 JS 는 PC 와 모바일이 함께 쓰는 본문 조각에 있다. #}
+{% set _cs_icons = {'send': 'fa-paper-plane', 'resend': 'fa-paper-plane', 'rev_customer': 'fa-pen',
+  'rev_post': 'fa-pen', 'rev_sales': 'fa-undo', 'ok': 'fa-check', 'ok_no_customer': 'fa-check',
+  'approve_confirm': 'fa-check-double', 'production': 'fa-industry', 'cancel_revision': 'fa-rotate-left',
+  'edit_revision': 'fa-pen-to-square'} %}
+{% set _cs_widths = {'resend': 'slim', 'rev_sales': 'slim', 'ok_no_customer': 'slim', 'rev_customer': 'mid',
+  'ok': 'mid', 'production': 'wide'} %}
+{# 서버가 주는 tone 값을 모바일 모양 클래스로 바꾼다. secondary 는 기본 모양이다. [확정](고객 답 없이)은 파란 테두리(line)라서 버튼 키로 정한다. #}
+{% set _cs_tone_class = {'primary': 'primary', 'success': 'success', 'warning': 'warn', 'link': 'primary',
+  'urgent': 'urgent'} %}
+{% set _cs_key_class = {'ok_no_customer': 'line'} %}
+{% macro cs_bar_attrs(item, order_id, selected_key) -%}
+data-bar-key="{{ item.key }}"
+{%- if item.key in ('send', 'resend') %} data-bs-toggle="modal" data-bs-target="#dwCustomerSendModal" data-order-id="{{ order_id }}" data-customer-send-mode="{{ 'again' if item.key == 'resend' else 'first' }}"
+{%- elif item.key in ('rev_customer', 'rev_post', 'rev_sales') %} data-bs-toggle="modal" data-bs-target="#dwRevisionModal" data-drawing-handoff-action="revision" data-drawing-key="{{ selected_key }}"
+{%- elif item.key in ('ok', 'ok_no_customer') %} data-bs-toggle="modal" data-bs-target="#dwCustomerOkModal" data-order-id="{{ order_id }}" data-customer-ok-mode="{{ 'no_customer' if item.key == 'ok_no_customer' else 'customer' }}"
+{%- elif item.key == 'approve_confirm' %} data-customer-approve data-order-id="{{ order_id }}"{% if item.tone == 'disabled' %} disabled{% endif %}
+{%- elif item.key == 'cancel_revision' %} data-drawing-handoff-action="cancel-revision"
+{%- elif item.key == 'edit_revision' %} data-bs-toggle="modal" data-bs-target="#dwRevisionEditModal" data-order-id="{{ order_id }}"
+{%- endif %}
+{%- endmacro %}
+<div class="erp-mobile-shell foms-drawing-handoff d-lg-none{% if _bar_reason %} foms-drawing-handoff--bar-reason{% endif %}"
+  data-handoff-mode="{{ mobile_handoff_view }}"
+  data-selected-drawing-key="{{ mobile_handoff_selected_file.key if mobile_handoff_selected_file else '' }}"
+  data-foms-drawing-handoff-files='{{ (mobile_handoff_viewer_files or [])|tojson }}'>
+  {% include 'partials/shared/erp_mobile_shell.html' %}
+
+  <main class="foms-shell-body foms-drawing-handoff__body">
+{% include 'drawing_detail/workbench_mobile_head.html' %}
+
+    {% if mobile_handoff_view == 'list' %}
+    <section class="foms-drawing-sheet-list" aria-labelledby="drawing-sheet-list-title">
+      <div class="foms-drawing-sheet-list__head">
+        <div>
+          <span>받은 도면</span>
+          <h3 id="drawing-sheet-list-title">도면 목록</h3>
+        </div>
+        <strong>{{ mobile_handoff_files|length }}장</strong>
+      </div>
+      <p class="foms-drawing-sheet-list__hint">도면을 눌러 크게 보기 · 수정요청은 상세에서 도면 번호로 지정</p>
+      {% for file in mobile_handoff_files %}
+      <a class="foms-drawing-sheet-row" href="{{ file.detail_url }}" aria-label="{{ file.no }}번 {{ file.filename }} 보기">
+        <span class="foms-drawing-sheet-row__thumb">
+          {% if file.is_image and file.view_url %}
+          <img src="{{ file.thumb_url or file.view_url }}" alt="" loading="lazy" decoding="async">
+          {% else %}
+          <i class="fas fa-file-lines" aria-hidden="true"></i>
+          {% endif %}
+        </span>
+        <span class="foms-drawing-sheet-row__body">
+          <span class="foms-drawing-sheet-row__title">
+            <small>{{ file.no }}번</small>
+            <strong>{{ file.filename }}</strong>
+            {% if file.chip %}<em>{{ file.chip }}</em>{% endif %}
+          </span>
+          <span class="foms-drawing-sheet-row__meta">{{ file.meta }}{% if file.note %} · {{ file.note }}{% endif %}</span>
+        </span>
+        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+      </a>
+      {% endfor %}
+      {% include 'drawing_detail/workbench_confirm_result.html' %}
+    </section>
+    {% else %}
+{% include 'drawing_detail/workbench_mobile_sheet.html' %}
+
+{% include 'drawing_detail/workbench_mobile_thread.html' %}
+    {% endif %}
+  </main>
+
+{% include 'drawing_detail/workbench_mobile_action_bar.html' %}
+
+{% include 'drawing_detail/workbench_mobile_cancel_warn.html' %}
+</div>

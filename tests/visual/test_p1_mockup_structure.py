@@ -11,6 +11,7 @@ from db import db_session
 from models import User
 from tests.support import drawing_workbench_paths as wb
 from tests.support.asset_urls import css_bundle
+from tests.support.drawing_detail_paths import piece_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -422,9 +423,7 @@ def test_p1_drawing_queue_card_action_bar_css_contract() -> None:
 
 def test_p1_drawing_handoff_mobile_v2_mockup_selectors() -> None:
     """도면 핸드오프 목업 A/B/C가 모바일 v2 partial/CSS/JS hook으로 연결된다."""
-    body = (ROOT / "templates/drawing/partials/workbench_mobile_handoff.html").read_text(
-        encoding="utf-8"
-    )
+    body = piece_text("workbench_mobile_handoff")
     queue = (ROOT / wb.PHONE_CARD).read_text(
         encoding="utf-8"
     )

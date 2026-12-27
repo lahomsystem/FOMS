@@ -1,7 +1,7 @@
 /** 진짜 템플릿으로 확정 도면 펜 화면을 띄우고, 서버와 생산 펜 엔진을 흉내 낸다. */
 
 import { vi } from 'vitest';
-import template from '../../../templates/drawing/partials/workbench_final_pen.html?raw';
+import template from '../../../templates/drawing_detail/workbench_final_pen.html?raw';
 import { need, plainHtml } from '../support/screen';
 import { calm, hung, runOldFile, same, type Side } from './document';
 

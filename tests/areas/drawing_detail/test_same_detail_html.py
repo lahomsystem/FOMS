@@ -17,6 +17,7 @@ from tests.areas.drawing_detail.test_same_page import SCENES
 from tests.areas.drawing_workbench.board_sides import Screen
 from tests.areas.drawing_workbench.list_world import made as listed_order
 from tests.areas.drawing_workbench.list_world import scenes as listed_scenes
+from tests.domains.test_drawing_customer_send_status import _login, _order, _send, _user, ata  # noqa: F401
 
 import foms.areas.drawing_detail.routes.detail_page as new  # isort: skip
 
@@ -110,6 +111,31 @@ def test_every_device(screen: Screen, staff: Any, monkeypatch: pytest.MonkeyPatc
     for name in ("가득", "가득 · 수정 요청", "AS", "재시공"):
         for ask in ("", "tab=requests", "tab=compare", "target_no=2"):
             _pages(screen, made(staff, name), staff.me, ask)
+
+
+#: 작은 조각 이름 → 그 조각이 그려졌을 때만 화면에 있는 글.
+PIECES = {"AS 카드": 'id="dw-as-card"', "재시공 카드": 'id="rmk-card"', "펜 최종 확인": "data-dw-final-pen",
+          "공장 진행": "data-dwp ", "공장 요청": "data-dfr ", "확정 뒤": "data-confirm-result",
+          "휴대폰 상세": "foms-drawing-handoff", "공장 고르기": "data-dsf-sel", "바로 반영 공장": "data-hfp"}
+
+
+def test_every_small_piece_is_drawn_the_same(screen: Screen, staff: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FOMS_DRAWING_FINAL_PEN", "1")
+    _hold(screen, monkeypatch, "휴대폰", phone_frame=True)
+    numbers = [made(staff, name) for name in ("AS", "재시공", "다른 시트를 기다림 · CONFIRMED · CONFIRM")]
+    numbers += [listed_order(name, *listed_scenes(staff)[name], staff=staff) for name in ("최종 기다림", "생산 요청")]
+    drawn = "".join(_pages(screen, number, who)[0] for number in numbers for who in (staff.me, staff.sales))
+    assert [name for name, mark in PIECES.items() if mark not in drawn] == []
+
+
+def test_warning_before_cancelling_a_sent_drawing(screen: Screen, staff: Any, monkeypatch: pytest.MonkeyPatch,
+                                                  ata: dict[str, Any]) -> None:
+    _hold(screen, monkeypatch, "휴대폰", phone_frame=True)
+    _login(screen.client, _user("st_warn"))
+    number = _order()
+    assert _send(screen.client, number)[1].status_code == 200
+    whole = _pages(screen, number, staff.admin)[0]
+    assert "dwCancelWarnMobileModal" in whole
 
 
 def test_order_that_does_not_open_fails_the_same(screen: Screen, staff: Any) -> None:

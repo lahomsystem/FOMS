@@ -22,6 +22,7 @@ import pytest
 
 from foms.services.orders.drawing_customer_send import BAR_KEYS, empty_customer_send_view
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.drawing_detail_paths import piece_text
 from tests.support.drawing_mobile_handoff_page import (
     assert_sheet_names_only_its_own_buttons,
     bar_items as _bar,
@@ -37,7 +38,6 @@ from tests.support.drawing_mobile_handoff_page import (
 from tests.support.drawing_workbench_paths import PHONE_CARD
 
 ROOT = Path(__file__).resolve().parents[2]
-HANDOFF_TPL = ROOT / "templates/drawing/partials/workbench_mobile_handoff.html"
 QUEUE_CARD_TPL = ROOT / PHONE_CARD
 MOBILE_CSS = ROOT / "static/css/components/foms-drawing-mobile.css"
 CANCEL_WARN_JS = ROOT / "static/js/foms/drawing-cancel-warn-mobile.js"
@@ -432,13 +432,13 @@ def test_new_mobile_classes_have_rules_and_no_inline_style():
                 ".foms-drawing-cancel-warn__text", ".foms-drawing-cancel-warn__hint",
                 ".foms-drawing-cancel-warn__actions"):
         assert re.search(r"body\.erp-mobile-v2-layout [^{]*" + re.escape(cls) + r"\b", css), cls
-    for tpl in (HANDOFF_TPL, QUEUE_CARD_TPL):
-        assert 'style="' not in tpl.read_text(encoding="utf-8"), tpl
+    for tpl, text in (("휴대폰 상세", piece_text("workbench_mobile_handoff")), (QUEUE_CARD_TPL, QUEUE_CARD_TPL.read_text(encoding="utf-8"))):
+        assert 'style="' not in text, tpl
 
 
 def test_empty_view_keys_cover_everything_the_mobile_template_reads():
     """모바일 템플릿이 읽는 customer_send 키는 모두 S1a 기본값에 있다(없는 키 = 합친 뒤 조용한 빈 칸)."""
-    text = HANDOFF_TPL.read_text(encoding="utf-8")
+    text = piece_text("workbench_mobile_handoff")
     used = set(re.findall(r"\bcs\.([a-z_]+)", text))
     assert used, "모바일 템플릿이 customer_send 를 읽지 않는다"
     assert used <= set(empty_customer_send_view()), used - set(empty_customer_send_view())

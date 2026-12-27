@@ -16,6 +16,7 @@ from foms.api.drawing import erp_orders_drawing as transfer_api
 from foms.services.notifications import remake_notice
 from foms.services.order_event_display import format_timeline_description, generate_change_description
 from foms.services.orders import remake_state as rs
+from tests.support.drawing_detail_paths import REMAKE_SCRIPT, REMAKE_STYLE, piece_text
 from tests.support.drawing_workbench_paths import remake_chip
 from models import Notification, Order, User
 from tests.domains.test_remake_api import _login, _order, _post, _register, _remake_on  # noqa: F401 - 스위치 픽스처
@@ -117,10 +118,10 @@ def test_detail_card_hidden_when_factory_or_switch_off(client, monkeypatch) -> N
 
 
 def test_assets_are_external() -> None:
-    card = (ROOT / "templates/drawing/partials/workbench_remake_card.html").read_text(encoding="utf-8")
+    card = piece_text("workbench_remake_card")
     assert "style=" not in card
-    assert asset_url_call("js/drawing/workbench-remake.js") in card
-    assert asset_url_call("css/contexts/drawing/workbench-remake.css") in card
+    assert asset_url_call(REMAKE_SCRIPT) in card
+    assert asset_url_call(REMAKE_STYLE) in card
     js = (ROOT / "static/js/drawing/workbench-remake.js").read_text(encoding="utf-8")
     assert "jQuery" not in js and "$(" not in js and "data.success" in js and "catch (e)" in js
     assert len(js.splitlines()) < 300

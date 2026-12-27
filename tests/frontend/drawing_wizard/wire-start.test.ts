@@ -70,3 +70,14 @@ test('화면을 다 읽기 전에 돌면, 뒤에 실린 알림 스크립트까�
   expect(opened).toHaveBeenCalledTimes(1);
   reading.mockRestore();
 });
+
+test('화면을 다 읽은 뒤에 돌면 기다리지 않고 바로 소켓을 연다', async () => {
+  const opened = vi.fn(() => ({ on: vi.fn() })), bound = vi.fn();
+  await openWizard({ loaded });
+  const reading = vi.spyOn(document, 'readyState', 'get').mockReturnValue('complete');
+  vi.stubGlobal('io', opened);
+  vi.stubGlobal('FOMSDrawingAlert', { bindSocket: bound });
+  await runNew();
+  expect([opened.mock.calls.length, bound.mock.calls.length]).toEqual([1, 1]);
+  reading.mockRestore();
+});
