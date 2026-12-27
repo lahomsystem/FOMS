@@ -1,0 +1,66 @@
+{% extends "estimate/layout.html" %}
+{# 견적 계산기. 왼쪽은 저장된 견적, 오른쪽은 입력 칸과 금액이다. #}
+
+{% block title %}가구 견적 계산기{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ asset_url('dist/calculator.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 wdcalculator-container{% if embedded %} wdcalculator-container--embedded{% endif %}">
+  {% if embedded %}
+  <div class="wd-embedded-saved-backdrop" id="wdEmbeddedSavedBackdrop" hidden></div>
+  {% endif %}
+  <div class="row wdcalculator-shell">
+    {% include 'estimate/partials/saved.html' %}
+    <div class="col-lg-9 wdcalculator-main-column">
+      <div class="wdcalculator-main-scroll">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h1 class="h3 mb-0"><i class="fas fa-calculator text-info"></i> 가구 견적 계산기</h1>
+          <div class="d-flex align-items-center gap-2">
+            {% include 'partials/shared/foms_font_scale_control.html' %}
+            {% if embedded %}
+            <button type="button" class="btn btn-outline-info" id="wdEmbeddedSavedToggle">
+              <i class="fas fa-history"></i> 저장된 견적
+            </button>
+            {% endif %}
+            {% if not (current_user and is_sales_freelancer()) %}
+            <a href="{{ url_for('wdcalculator.wdcalculator_product_settings') }}" class="btn btn-info">
+              <i class="fas fa-cog"></i> 제품 설정
+            </a>
+            {% endif %}
+          </div>
+        </div>
+        <div class="row">
+          {% include 'estimate/partials/form.html' %}
+          {% include 'estimate/partials/result.html' %}
+          <div class="col-lg-12 mt-4">
+            <div class="card">
+              <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="mb-0"><i class="fas fa-list"></i> 진행 중인 견적</h5>
+                <div class="d-flex align-items-center gap-2 wd-unit-price-toggle-wrap">
+                  <label class="mb-0 small text-muted d-flex align-items-center gap-1" for="wdUnitPriceMetaToggle">
+                    <input type="checkbox" class="form-check-input m-0" id="wdUnitPriceMetaToggle" checked />
+                    <span>단가 표시</span>
+                  </label>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="estimatesListContainer">
+                  <p class="text-muted text-center mb-0">추가된 견적이 없습니다.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% include 'estimate/partials/discount.html' %}
+      </div>
+    </div>
+  </div>
+</div>
+<div id="wdcalculator-config" class="d-none"
+     data-categories="{{ (categories|default([]))|tojson|forceescape }}"
+     data-notes-categories="{{ (notes_categories|default([]))|tojson|forceescape }}"></div>
+<script src="{{ asset_url('dist/calculator.js') }}" defer></script>
+{% endblock %}

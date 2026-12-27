@@ -67,10 +67,10 @@ const FEES: (AdditionalFee | string)[] = [
 const MANUAL_PRICES = ['0', '', '84,400원', '100', '299', '300', '301', '99,990', '1', '-5000', '123456789'];
 const MANUAL_NAMES = ['', ' ', '주문 제작', ' 앞뒤 빈칸 ', null, undefined];
 
-export type Pick1 = <T>(from: readonly T[]) => T;
+type Choose = <T>(from: readonly T[]) => T;
 
 /** 씨가 같으면 늘 같은 차례로 고른다. */
-export function picker(seed: number): Pick1 {
+export function picker(seed: number): Choose {
   let state = seed;
   return (from) => {
     state = (state + 0x6d2b79f5) | 0;
@@ -80,11 +80,11 @@ export function picker(seed: number): Pick1 {
   };
 }
 
-function several<T>(pick: Pick1, counts: readonly number[], make: () => T): T[] {
+function several<T>(pick: Choose, counts: readonly number[], make: () => T): T[] {
   return Array.from({ length: pick(counts) }, make);
 }
 
-function manual(pick: Pick1, read: Readers, width: unknown): BaseComponent {
+function manual(pick: Choose, read: Readers, width: unknown): BaseComponent {
   const price = read.parsePrice(pick(MANUAL_PRICES));
   const manualPricing = pick([
     { pricing_type: '1m', price_1m: price },
@@ -96,7 +96,7 @@ function manual(pick: Pick1, read: Readers, width: unknown): BaseComponent {
   return { mode: 'manual', ...read.resolveBaseWidthFromInput(width), manualName: pick(MANUAL_NAMES), manualPricing };
 }
 
-function component(pick: Pick1, read: Readers): BaseComponent {
+function component(pick: Choose, read: Readers): BaseComponent {
   const width = pick(pick([WIDTH_TEXTS, WIDTH_TEXTS, WIDTH_TEXTS, WIDTH_TEXTS, WIDTH_TEXTS, WIDTH_TEXTS, UNREADABLE]));
   const additionalFees = pick([true, true, false])
     ? several(pick, [0, 0, 1, 2, 3], () => pick(FEES) as AdditionalFee) : pick([null, undefined, odd<AdditionalFee[]>({}), odd<AdditionalFee[]>('글')]);
@@ -109,7 +109,7 @@ function component(pick: Pick1, read: Readers): BaseComponent {
   return { mode: 'select', productId, ...read.resolveBaseWidthFromInput(width), additionalFees };
 }
 
-function optionRow(pick: Pick1): OptionRow | null {
+function optionRow(pick: Choose): OptionRow | null {
   if (pick([false, false, false, false, false, false, true])) return null;
   return { name: pick(OPTION_NAMES), price: pick(OPTION_PRICES), quantity: pick(QUANTITIES) };
 }

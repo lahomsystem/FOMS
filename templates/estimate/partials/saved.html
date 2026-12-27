@@ -1,0 +1,39 @@
+{# 저장된 견적 목록. 주문 화면 안에 끼워 열면 단추로 여닫는다.
+#}<div class="col-lg-3 mb-4 mb-lg-0 saved-estimates-sidebar">
+  <div class="card shadow-sm saved-estimates-card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+      <h5 class="mb-0 fw-bold"><i class="fas fa-history text-info"></i> 저장된 견적</h5>
+      <div class="d-flex align-items-center gap-1">
+        <button class="btn btn-sm btn-outline-primary" id="refreshEstimatesBtn" title="새로고침">
+          <i class="fas fa-sync-alt"></i>
+        </button>
+        {% if embedded %}
+        <button class="btn btn-sm btn-outline-secondary" id="wdEmbeddedSavedClose" type="button" title="닫기">
+          <i class="fas fa-times"></i>
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-body p-2 d-flex flex-column">
+      <div class="input-group mb-3 flex-shrink-0">
+        <input type="text" class="form-control" id="sidebarSearchInput" placeholder="고객명·금액·제품 검색..." title="고객명, 금액(1,417,280), 제품명, 견적ID로 검색">
+        <button class="btn btn-outline-secondary" type="button" id="sidebarSearchBtn">
+          <i class="fas fa-search"></i>
+        </button>
+      </div>
+      <div class="flex-grow-1 overflow-auto" id="savedEstimatesListContainer">
+        <div class="text-center py-5 text-muted" id="savedEstimatesLoading">
+          <div class="spinner-border spinner-border-sm mb-2" role="status"></div>
+          <p>견적 목록을 불러오는 중...</p>
+        </div>
+        <div class="list-group list-group-flush saved-estimates-list" id="savedEstimatesList">
+        </div>
+        <div id="savedEstimatesMoreWrap" class="text-center py-2 d-none" aria-hidden="true"></div>
+        <div class="text-center py-5 text-muted" id="noSavedEstimates">
+          <i class="far fa-folder-open fa-3x mb-3"></i>
+          <p>저장된 견적이 없습니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
