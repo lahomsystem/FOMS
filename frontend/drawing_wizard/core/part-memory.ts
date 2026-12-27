@@ -1,5 +1,10 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
-/** 사람이 붙인 종류를 기억하고 비슷한 그림에 알리기. */
+/** 사람이 고른 그림 종류를 기억에 남기고, 비슷한 그림이 따르게 한다. 주방 짝 규칙과 그림에서 재는 값도 여기 있다. */
+import type { PartGuess } from '../part/ai';
+import * as memory from '../part/memory';
+import type { Lookalike } from '../part/memory';
+import { hatchFromImage, isKitchen, pairLabels, releaseNote } from '../part/pair';
+import { sizeOf, type Picture } from '../part/pixels';
+import { fromImage } from '../part/textsize';
 import { markDirty } from './backup';
 import { API_BASE, CONFIG, ORDER_ID } from './config';
 import { emitCore } from './core-events';
@@ -15,112 +20,125 @@ import { nodeById } from './selection';
 import { jsonFetch } from './server';
 import { wiz } from './state';
 import { toast } from './toast';
+import type { ImageObject, Part, PartLabel, Sheet, SheetObject } from './types';
 
-/** 그림 종류 기억(part-memory.js, 설계서 docs/plans/2026-10-26-drawing-part-memory-spec.md) — 저장 권한이 있을 때만 남긴다. */
-export function initPartMemory() {
-  if (!window.FomsPartMemory || !canSave) { return; }
-  window.FomsPartMemory.init({
+/** 저장할 수 있는 사람일 때만 기억을 켠다. */
+export function initPartMemory(): void {
+  if (!canSave) { return; }
+  memory.init({
     base: API_BASE, orderId: ORDER_ID, fetch: jsonFetch, policy: CONFIG.part_memory || {},
     sheets: function () { return wiz.state.sheets || []; },
     imageFor: function (key) { const img = _annoImgCache[key]; return (img && img.complete && img.naturalWidth) ? img : null; }
   });
 }
 
-/** 그림 종류 기억: 사람이 고른 비슷한 그림이 있으면 그 종류를 따른다(판 표시 '.m', 1.5초 안에 답이 없으면 AI 짐작 그대로). */
-export function memoryFollow(id, res) {
-  const mem = window.FomsPartMemory, o = findObj(id);
-  if (!mem || !res || !o) { return res; }
-  try {   // 기억이 어떻게 실패해도 AI 짐작으로 이어 간다(분류 · 배치를 막지 않는다)
-    return mem.follow(o, res).then(function (v) {
+/** 사람이 고른 비슷한 그림이 있으면 그 종류를 따른다. 1.5초 안에 답이 없으면 AI 짐작 그대로다. */
+export function memoryFollow(id: string, res: PartGuess | null): PartGuess | null | Promise<PartGuess | null> {
+  const o = findObj(id) as ImageObject | null;
+  if (!res || !o) { return res; }
+  try {   // 기억이 어떻게 실패해도 AI 짐작으로 이어 간다. 종류 알아보기와 배치를 막지 않는다
+    return memory.follow(o, res).then(function (v) {
       if (!v) { return res; }
-      mem.noteSim(id, v.sim);
-      return partWith(res, { label: v.label, head: mem.memHead(res.head) });
+      memory.noteSim(id, v.sim);
+      return { ...res, label: v.label, head: memory.memHead(res.head) };
     }, function () { return res; });
   } catch (e) { return res; }
 }
 
-function isMemPart(part) { return !!(window.FomsPartMemory && window.FomsPartMemory.isMem(part)); }
+export function memoryLabelsChanged(): void { memory.labelsChanged(); }
 
-export function memoryLabelsChanged() { if (window.FomsPartMemory) { window.FomsPartMemory.labelsChanged(); } }
-
-/** 사람이 한 장을 고르면: 이름표를 기억에 보내고, 같은 시트의 닮은 AI 이름표 그림을 같이 바꾼다(되돌리기 한 번에 이것만). */
-export function memoryAfterUserLabel(o, label) {
-  const mem = window.FomsPartMemory, s0 = currentSheet();
-  if (!mem || !s0) { return; }
+/** 사람이 한 장을 고르면 이름표를 기억에 보내고, 같은 시트의 닮은 AI 이름표 그림을 같이 바꾼다. */
+export function memoryAfterUserLabel(o: ImageObject, label: PartLabel): void {
+  const s0 = currentSheet();
+  if (!s0) { return; }
   memoryLabelsChanged();
   if (label === '미분류') { return; }
-  mem.spread(s0, o, label).then(function (hits) {
-    const s = currentSheet(), simById = {}, changed = [];
-    if (!hits.length || s !== s0) { return; }   // 그 사이 시트를 옮겼으면 건드리지 않는다
-    hits.forEach(function (h) {
-      const x = findObj(h.id);
-      simById[h.id] = h.sim;
-      if (x && x.type === 'image' && x.part && x.part.src !== 'user' && x.part.label !== label) { changed.push(x); }
-    });
-    if (!changed.length) { return; }
-    recordUndo();
-    changed.forEach(function (x) {
-      x.part = sanitizePart(partWith(x.part, { label: label, src: 'ai', head: mem.memHead(x.part.head) }));
-      mem.noteSim(x.id, simById[x.id]);
-    });
-    markDirty();
-    refreshPartBadges();
-    if (wiz.selected) { const so = findObj(wiz.selected); if (so && so.type === 'image') { syncImageToolbar(so); } }
-    toast('비슷한 그림 ' + changed.length + '장도 같이 바꿨어요 — ' + label + ' · 되돌리기 Ctrl+Z');
-    // V2: 칸이 바뀌니 사람이 고른 것처럼 고정을 풀고 다시 배치한다(v2-shell labels 사건)
-    emitCore('labels', { ids: changed.map(function (x) { return x.id; }), by: 'user' });
-    memoryLabelsChanged();
+  memory.spread(s0, o, label).then(function (hits) {
+    if (!hits.length || currentSheet() !== s0) { return; }   // 그 사이 시트를 옮겼으면 건드리지 않는다
+    spreadLabel(hits, label);
   });
 }
 
-/** 그림 한 장의 치수 글자 높이(원본 픽셀) — 처음 한 번만 재고 key 로 기억한다. 못 재면 0. */
-export function partTextOf(o, img) {
-  if (typeof partTextH[o.key] !== 'number' && window.FomsPartTextSize) {
-    const node = nodeById[o.id];
-    const src = img || (node && node.image ? node.image() : null);
-    if (src && (src.naturalWidth || src.width)) { partTextH[o.key] = window.FomsPartTextSize.fromImage(src); }
+/** 닮은 그림의 이름표를 바꾼다. 되돌리기 한 번에 이것만 돌아간다. */
+function spreadLabel(hits: Lookalike[], label: PartLabel): void {
+  const simById: Record<string, number> = {}, changed: ImageObject[] = [];
+  hits.forEach(function (h) {
+    const x = findObj(h.id);
+    simById[h.id] = h.sim;
+    if (x && x.type === 'image' && x.part && x.part.src !== 'user' && x.part.label !== label) { changed.push(x); }
+  });
+  if (!changed.length) { return; }
+  recordUndo();
+  changed.forEach(function (x) {
+    x.part = sanitizePart(partWith(x.part, { label: label, src: 'ai', head: memory.memHead(x.part!.head) }))!;
+    memory.noteSim(x.id, simById[x.id]);
+  });
+  markDirty();
+  refreshPartBadges();
+  if (wiz.selected) { const so = findObj(wiz.selected); if (so && so.type === 'image') { syncImageToolbar(so); } }
+  toast('비슷한 그림 ' + changed.length + '장도 같이 바꿨어요 — ' + label + ' · 되돌리기 Ctrl+Z', undefined);
+  // 칸이 바뀌는 일이라, v2 가 사람이 고른 것처럼 고정을 풀고 다시 놓게 한다
+  emitCore('labels', { ids: changed.map(function (x) { return x.id; }), by: 'user' });
+  memoryLabelsChanged();
+}
+
+/** 점을 읽을 그림. 받은 그림이 없으면 그림판에 올라간 것을 쓰고, 아직 뜨지 않았으면 없다. */
+function pictureOf(o: ImageObject, img: Picture | null | undefined): Picture | null | undefined {
+  if (img) { return img; }
+  const node = nodeById[o.id] as Konva.Image | undefined;
+  return node && node.image ? node.image() as Picture | undefined : null;
+}
+
+/** 치수 글자의 높이(원본 픽셀). 처음 한 번만 재고 파일 key 로 기억한다. 못 재면 0 이다. */
+export function partTextOf(o: ImageObject, img?: Picture | null): number {
+  if (typeof partTextH[o.key] !== 'number') {
+    const src = pictureOf(o, img);
+    if (src && sizeOf(src).w) { partTextH[o.key] = fromImage(src); }
   }
   return partTextH[o.key] || 0;
 }
 
-export function sheetProductText(s) {
-  const p = (s && isFiniteNum(s.product_index)) ? (products[s.product_index] || {}) : {};
-  return (p.name || '') + ' ' + ((s && s.name) || '');
+/** 제품 이름과 시트 이름. 주방 도면인지 가리는 데 쓴다. */
+export function sheetProductText(s: Sheet | null | undefined): string {
+  const p = (s && isFiniteNum(s.product_index)) ? products[s.product_index] : undefined;
+  return ((p && p.name) || '') + ' ' + ((s && s.name) || '');
 }
 
-export function hatchOf(o, img) {
+/** 빗금 세기. 처음 한 번만 재고 파일 key 로 기억한다. 아직 재지 못했으면 없다. */
+export function hatchOf(o: ImageObject, img?: Picture | null): number | undefined {
   if (typeof partHatch[o.key] !== 'number') {
-    const node = nodeById[o.id];
-    const src = img || (node && node.image ? node.image() : null);
-    const h = src ? window.FomsPartPair.hatchFromImage(src) : null;
+    const src = pictureOf(o, img);
+    const h = src ? hatchFromImage(src) : null;
     if (typeof h === 'number') { partHatch[o.key] = h; }
   }
   return partHatch[o.key];
 }
 
-/** 주방 시트면 AI 이름표에 짝 규칙을 다시 적용한다(part-pair.js, 설계서 §3.1).
-    사람이 고른 이름표는 넣지도 바꾸지도 않는다. 방금 분류한 그림(fresh)은 받은 그림으로 빗금을 센다.
-    짝이 깨져 규칙이 붙였던 이름이 되돌아가면 알린다(사용성 평가 보통-2). AI 분류가 끝날 때마다 불리므로
-    주방이 아닌 시트도 여기서 이름 딱지를 다시 그린다. */
-export function applyKitchenPairs(fresh, img) {
-  const pair = window.FomsPartPair, s = currentSheet();
-  if (!pair || !s || !pair.isKitchen(sheetProductText(s))) { refreshPartBadges(); return; }
-  // 기억을 따른 이름표('.m')는 사람이 고른 근거라 빗금 어림으로 바꾸지 않는다(설계서 2026-10-26-drawing-part-memory-spec §3.4)
-  const pool = (s.objects || []).filter(function (o) { return o.type === 'image' && o.part && o.part.src === 'ai' && !isMemPart(o.part); });
-  const items = pool.map(function (o) {
+/** 짝 규칙을 적용할 그림. 기억을 따른 이름표는 사람이 고른 것에서 온 것이라 빗금 어림으로 바꾸지 않는다. */
+function isPairable(o: SheetObject): o is ImageObject & { part: Part } {
+  return o.type === 'image' && !!o.part && o.part.src === 'ai' && !memory.isMem(o.part);
+}
+
+/** 주방 시트면 AI 이름표에 짝 규칙을 다시 적용한다. 사람이 고른 이름표는 넣지도 바꾸지도 않는다.
+    방금 알아본 그림(`fresh`)은 받은 그림으로 빗금을 센다. 짝이 깨져 규칙이 붙였던 이름이 되돌아가면 알린다.
+    종류를 알아볼 때마다 불리므로 주방이 아닌 시트도 여기서 이름 딱지를 다시 그린다. */
+export function applyKitchenPairs(fresh: ImageObject, img: Picture): void {
+  const s = currentSheet();
+  if (!s || !isKitchen(sheetProductText(s))) { refreshPartBadges(); return; }
+  const items = (s.objects || []).filter(isPairable).map(function (o) {
     return { id: o.id, ai: o.part.ai, conf: o.part.conf, label: o.part.label, hatch: hatchOf(o, o === fresh ? img : null) };
   });
   const th = partThreshold();
-  const next = pair.pairLabels(items, th);
-  const note = pair.releaseNote ? pair.releaseNote(items, next, th) : '';
+  const next = pairLabels(items, th);
+  const note = releaseNote(items, next, th);
   next.forEach(function (n) {
     const o = findObj(n.id);
-    if (o && o.part && o.part.label !== n.label) {
-      o.part = sanitizePart(partWith(o.part, { label: n.label, src: 'ai' }));
+    if (o && o.type === 'image' && o.part && o.part.label !== n.label) {
+      o.part = sanitizePart(partWith(o.part, { label: n.label, src: 'ai' }))!;
       markDirty();
       if (wiz.selected === o.id) { syncImageToolbar(o); }
     }
   });
-  if (note) { toast(note); }
+  if (note) { toast(note, undefined); }
   refreshPartBadges();
 }

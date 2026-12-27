@@ -21,13 +21,13 @@ export function isLockedNode(n: Konva.Node | null | undefined): boolean { return
 export function toggleLockSelected(): void {
   if (!canSave) { return; }
   const objs = selectedObjects();
-  if (!objs.length) { toast('잠글 객체를 먼저 선택하세요.', undefined); return; }
+  if (!objs.length) { toast('잠글 객체를 먼저 선택하세요.'); return; }
   const unlock = objs.every(function (o) { return o.locked; });
   recordUndo();
   objs.forEach(function (o) { if (unlock) { delete o.locked; } else { o.locked = true; } });
   markDirty();
   reselect(wiz.selectedIds.slice());
-  toast(unlock ? '잠금을 해제했습니다.' : '잠갔습니다. 이동·변형·삭제가 막힙니다 (Ctrl+L 로 해제).', undefined);
+  toast(unlock ? '잠금을 해제했습니다.' : '잠갔습니다. 이동·변형·삭제가 막힙니다 (Ctrl+L 로 해제).');
 }
 
 /** 지금 시트의 잠긴 것을 모두 푼다(Ctrl+Shift+L · Ctrl+Alt+L). */
@@ -35,19 +35,19 @@ export function unlockAllOnSheet(): void {
   const cs = currentSheet();
   if (!canSave || !cs) { return; }
   const locked = (cs.objects || []).filter(function (o) { return o.locked; });
-  if (!locked.length) { toast('잠긴 객체가 없습니다.', undefined); return; }
+  if (!locked.length) { toast('잠긴 객체가 없습니다.'); return; }
   recordUndo();
   locked.forEach(function (o) { delete o.locked; });
   markDirty();
   reselect(wiz.selectedIds.slice());
-  toast('잠긴 객체 ' + locked.length + '개를 모두 풀었습니다.', undefined);
+  toast('잠긴 객체 ' + locked.length + '개를 모두 풀었습니다.');
 }
 
 /** 고른 그림을 좌우(flipX)나 상하(flipY)로 뒤집는다. 자리와 크기는 그대로다. */
 export function flipSelectedImage(axis: 'flipX' | 'flipY'): void {
   const o = findObj(wiz.selected);
   if (!canSave || !o || o.type !== 'image') { return; }
-  if (o.locked) { toast('잠긴 객체는 뒤집을 수 없습니다.', undefined); return; }
+  if (o.locked) { toast('잠긴 객체는 뒤집을 수 없습니다.'); return; }
   recordUndo();
   if (o[axis]) { delete o[axis]; } else { o[axis] = true; }
   markDirty();
@@ -67,10 +67,10 @@ export function armEyedrop(): void {
   const o = findObj(wiz.selected);
   if (!canSave || !o || !(o.type === 'text' || isStrokeType(o.type))) { return; }
   setEyedropUi(true);
-  toast('색을 가져올 객체를 클릭하세요 (Esc 취소).', undefined);
+  toast('색을 가져올 객체를 클릭하세요 (Esc 취소).');
 }
 
-export function cancelEyedrop(): void { if (eyedropArmed) { setEyedropUi(false); toast('스포이트를 취소했습니다.', undefined); } }
+export function cancelEyedrop(): void { if (eyedropArmed) { setEyedropUi(false); toast('스포이트를 취소했습니다.'); } }
 
 function objColorOf(o: SheetObject | null): string | null {
   if (!o) { return null; }
@@ -84,11 +84,11 @@ export function pickEyedropColor(sourceId: string | undefined): void {
   const color = objColorOf(findObj(sourceId));
   setEyedropUi(false);
   if (!target) { return; }
-  if (!color) { toast('이 객체에는 가져올 색이 없습니다.', undefined); return; }
-  if (target.locked) { toast('잠긴 객체에는 색을 적용할 수 없습니다.', undefined); return; }
+  if (!color) { toast('이 객체에는 가져올 색이 없습니다.'); return; }
+  if (target.locked) { toast('잠긴 객체에는 색을 적용할 수 없습니다.'); return; }
   if (target.type === 'text') { updateSelectedText({ color: color }); }
   else if (isStrokeType(target.type)) { updateSelectedShape({ stroke: color }); }
-  toast('색을 가져왔습니다: ' + color, undefined);
+  toast('색을 가져왔습니다: ' + color);
 }
 
 /* ---- 지우기 · 베끼기 · 차례 바꾸기 ---- */
@@ -106,7 +106,7 @@ export function removeObject(id: string): void { spliceObject(id); rebuildAnno()
 export function deleteSelected(): void {
   if (!canSave || !wiz.selectedIds.length) { return; }
   const ids = wiz.selectedIds.filter(function (id) { const o = findObj(id); return !(o && o.locked); });
-  if (!ids.length) { toast('잠긴 객체는 삭제할 수 없습니다. Ctrl+L 로 잠금을 해제하세요.', undefined); return; }
+  if (!ids.length) { toast('잠긴 객체는 삭제할 수 없습니다. Ctrl+L 로 잠금을 해제하세요.'); return; }
   const images = ids.filter(function (id) { const o = findObj(id); return !!(o && o.type === 'image'); }).length;
   recordUndo();
   deselect();
@@ -123,7 +123,7 @@ export function duplicateSelectedInPlace(): void {
   const objs = cs.objects || (cs.objects = []);
   const src = selectedObjects();
   if (!src.length) { return; }
-  if (objs.length + src.length > 200) { toast('한 시트의 객체가 200개를 넘어 복제할 수 없습니다.', undefined); return; }
+  if (objs.length + src.length > 200) { toast('한 시트의 객체가 200개를 넘어 복제할 수 없습니다.'); return; }
   recordUndo();
   const ids: string[] = [];
   src.forEach(function (s) {

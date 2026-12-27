@@ -16,10 +16,10 @@ function exportFilename(): string {
 /** 지금 시트를 PNG 로 내려받는다. */
 export function exportPng(): void {
   closeMenus();
-  if (!wiz.state.sheets.length) { toast('내보낼 도면이 없습니다.', undefined); return; }
+  if (!wiz.state.sheets.length) { toast('내보낼 도면이 없습니다.'); return; }
   withExportMode().then(function (cv) {
     cv.toBlob(function (blob) {
-      if (!blob) { toast('PNG 생성에 실패했습니다.', undefined); return; }
+      if (!blob) { toast('PNG 생성에 실패했습니다.'); return; }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -28,11 +28,11 @@ export function exportPng(): void {
       a.click();
       a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-      toast('PNG를 저장했습니다.', undefined);
+      toast('PNG를 저장했습니다.');
     }, 'image/png');
   }).catch(function (err: Error | null) {
     console.warn('[dws] export png', err);
-    toast('내보내기 실패: ' + ((err && err.message) || '알 수 없는 오류'), undefined);
+    toast('내보내기 실패: ' + ((err && err.message) || '알 수 없는 오류'));
   });
 }
 
@@ -68,7 +68,7 @@ export function exportFolderName(): string {
  */
 export function exportAll(): void {
   closeMenus();
-  if (!wiz.state.sheets.length) { toast('내보낼 도면이 없습니다.', undefined); return; }
+  if (!wiz.state.sheets.length) { toast('내보낼 도면이 없습니다.'); return; }
   if (typeof window.showDirectoryPicker !== 'function') {
     exportAllFallbackDownloads();
     return;
@@ -76,14 +76,14 @@ export function exportAll(): void {
   if (!savedDirHandle) { pickDirThenExport(); return; }
   ensureDirPermission(savedDirHandle).then(function (ok) {
     if (ok) { exportAllToDirectory(savedDirHandle!); return; }
-    toast('폴더 권한이 없어 다시 골라야 합니다.', undefined);
+    toast('폴더 권한이 없어 다시 골라야 합니다.');
     pickDirThenExport();
   });
 }
 
 /** 폴더에 쓸 수 없는 브라우저에서 시트를 하나씩 내려받는다. */
 function exportAllFallbackDownloads(): void {
-  toast('이 브라우저는 폴더 저장을 지원하지 않습니다 — 개별 다운로드로 진행합니다.', undefined);
+  toast('이 브라우저는 폴더 저장을 지원하지 않습니다 — 개별 다운로드로 진행합니다.');
   const origIdx = wiz.current;
   eachSheetToBlob(function (blob, sheet, i) {
     const url = URL.createObjectURL(blob);
@@ -96,6 +96,6 @@ function exportAllFallbackDownloads(): void {
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }, '개별 다운로드').then(function (res) {
     switchSheet(origIdx);
-    toast('개별 다운로드 완료 · ' + res.ok + '/' + res.total + '개', undefined);
+    toast('개별 다운로드 완료 · ' + res.ok + '/' + res.total + '개');
   });
 }

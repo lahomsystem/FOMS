@@ -17,7 +17,7 @@ import { newObjId } from './rules';
 import { autosaveStopped, renderSaveStatus, resumeAutosave, stopAutosave, updateSaveState } from './save-status';
 import { serializeState } from './saved-shape';
 import { rebuildAnno } from './selection';
-import { jsonFetch, reloadIfSheetsLocked, serverErrorText } from './server';
+import { jsonFetch, reloadIfSheetsLocked, serverErrorText, type SheetLock } from './server';
 import { shapeDrawActive } from './shape-draw';
 import { eachSheetToBlob, finishTyping, postSheetPngBlob, saveSheetPng, type SheetsResult } from './sheet-png';
 import { wiz } from './state';
@@ -30,7 +30,7 @@ import type { Sheet } from './types';
 interface SavedData {
   updated_at?: string | null;
   /** 시공이 끝난 주문에서 서버가 지킨 시트와 버린 시트. */
-  sheet_lock?: { kept?: unknown[]; dropped?: unknown[] } | null;
+  sheet_lock?: SheetLock | null;
 }
 type SaveAnswer = Answer<SavedData> & ConflictAnswer;
 type SaveReply = Reply<SaveAnswer>;
@@ -52,12 +52,12 @@ function readyToSave(quiet: boolean): boolean {
     if (!quiet) {
       toast(loadFailed
         ? '불러오기에 실패했습니다. 새로고침해 다시 불러와 주세요.'
-        : '도면을 불러오는 중입니다. 잠시 후 저장해 주세요.', undefined);
+        : '도면을 불러오는 중입니다. 잠시 후 저장해 주세요.');
     }
     return false;
   }
   if (!wiz.state.sheets.length) {
-    if (!quiet) { toast('저장할 도면이 없습니다. 제품을 선택해 도면을 먼저 만드세요.', undefined); }
+    if (!quiet) { toast('저장할 도면이 없습니다. 제품을 선택해 도면을 먼저 만드세요.'); }
     return false;
   }
   return true;
@@ -151,7 +151,7 @@ function afterConflict(answer: ConflictAnswer, auto: boolean): void {
   stopAutosave('다른 사용자가 먼저 저장했습니다.');
   if (!autoConflictWarned) {
     autoConflictWarned = true;
-    toast('자동 저장 충돌 — 다른 사용자가 저장했습니다. 수동 저장으로 확인하세요.', undefined);
+    toast('자동 저장 충돌 — 다른 사용자가 저장했습니다. 수동 저장으로 확인하세요.');
   }
 }
 
@@ -216,8 +216,8 @@ function afterSaveAll(r: SaveReply, origIdx: number, memos: Memos): Promise<Shee
     finishSaveAll();
     refreshPending();
     const msg = allQueuedToast(res.ok, res.total, res.fail);
-    if (res.fail.length) { toast(msg, { error: true, retry: saveAll }); } else if (res.total) { toast(msg, undefined); }
-    if (blankNote) { toast(blankNote, undefined); }
+    if (res.fail.length) { toast(msg, { error: true, retry: saveAll }); } else if (res.total) { toast(msg); }
+    if (blankNote) { toast(blankNote); }
     showReview(memos);
     return res;
   });

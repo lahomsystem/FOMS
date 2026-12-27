@@ -102,7 +102,7 @@ function toggleOrderList(): void {
   markDirty();
   emitCore('orderbox', { on: cs.form.order_list_on === '1' });   // 그림을 저절로 놓는 화면(v2)이 이 칸을 비켜 다시 놓는다
   if (UI !== 'v2' && cs.form.order_list_on === '1' && orderBoxCovered(cs) > 0) {   // v1 은 저절로 옮기지 않으니, 그림이 칸을 덮으면 알린다
-    toast('그림 ' + orderBoxCovered(cs) + '장이 발주 리스트 칸에 걸려요 — [자동 배치]를 누르면 비켜 놓아요', undefined);
+    toast('그림 ' + orderBoxCovered(cs) + '장이 발주 리스트 칸에 걸려요 — [자동 배치]를 누르면 비켜 놓아요');
   }
 }
 

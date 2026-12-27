@@ -1,5 +1,5 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 시트 탭 그리기 · 바꾸기 · 이름 바꾸기. */
+import { emptyCopy } from '../save/status';
 import { markDirty } from './backup';
 import { UI } from './config';
 import { emitCore } from './core-events';
@@ -16,29 +16,27 @@ import { wiz } from './state';
 import { deleteSheet, sheetUndoName } from './tab-delete';
 import { toast } from './toast';
 import { setAnnoMode } from './tool-mode';
+import type { Sheet } from './types';
 
-/** 시트 0개면 빈 안내 오버레이 표시(제품 클릭·+시트로 첫 시트 생성 유도), ≥1이면 숨김.
-    모든 상태 변경 렌더 경로(load·제품클릭·addSheet·switchSheet·복제·삭제·복원)가 renderTabs 를
-    거치므로 여기서 단일 갱신한다. */
-function updateEmptyOverlay() {
+/** 시트가 하나도 없으면 가운데에 시작하는 법을 보인다. 시트 수가 바뀌는 일은 모두 `renderTabs` 를 지나므로 거기서만 부른다. */
+function updateEmptyOverlay(): void {
   if (!els.empty) { return; }
   els.empty.hidden = (wiz.state.sheets.length > 0);
-  // 안내 글은 제품 수·권한으로 고른다 — 제품 없는 주문에 '좌측에서 제품을 선택'은 할 수 없는 일이다.
-  const copy = window.FomsSaveStatus ? window.FomsSaveStatus.emptyCopy(products.length, canSave) : null;
+  const copy = emptyCopy(products.length, canSave);   // 제품이 없는 주문에서 '제품을 선택해'라고 하지 않는다
   const titleEl = els.empty.querySelector('.dws-empty-title');
   const subEl = els.empty.querySelector('.dws-empty-sub');
-  if (copy && titleEl) { titleEl.textContent = copy.title; }
-  if (copy && subEl) { subEl.textContent = copy.sub; }
+  if (titleEl) { titleEl.textContent = copy.title; }
+  if (subEl) { subEl.textContent = copy.sub; }
 }
 
-/** 탭 풍선 말 — 이름이 잘려 보여도 전체 이름이 보이고, 편집 권한이면 이름 바꾸는 법을 알려 준다. */
-function tabTitle(name) {
+/** 탭에 마우스를 올리면 보이는 글. 이름이 잘려도 다 보이고, 고칠 수 있으면 이름 바꾸는 법도 알린다. */
+function tabTitle(name: string): string {
   return canSave ? (String(name) + ' · 두 번 눌러 이름 바꾸기') : String(name);
 }
 
-export function renderTabs() {
+export function renderTabs(): void {
   updateEmptyOverlay();
-  syncSheetSaveUi();   // 시트 추가·전환·복제·삭제·되살리기 모두 여기를 지난다 → 캔버스 ×·저장 칩을 지금 시트로
+  syncSheetSaveUi();   // 전달본을 지우는 × 와 저장 상태도 지금 시트에 맞춘다
   els.tabbar.innerHTML = '';
   wiz.state.sheets.forEach(function (s, i) {
     const tab = document.createElement('button');
@@ -77,24 +75,25 @@ export function renderTabs() {
   emitCore('sheet');
 }
 
-/** V1 에서 V2(칸 자동 배치 화면)로 정리한 시트를 열었다 — V2 종이에는 위쪽 쪽 번호 칸이 없어(11-03 체크리스트는 둘 다 지웠다) 그 자리에 그림이 있을 수 있다.
-    시트마다 한 번 알린다(설계서 2026-10-26 V2 §2 — V1 [자동 배치]가 다시 놓으면 V2 표시는 지워진다). */
-const v2LaidWarned = {};
+const v2LaidWarned: Record<string, boolean> = {}; // 아래 글로 이미 알린 시트들
 
-export function warnV2Laid() {
+/** 새 화면(v2)에서 정리한 시트를 옛 화면(v1)에서 열면 시트마다 한 번 알린다.
+    새 화면의 종이에는 오른쪽 위 쪽 번호 칸이 없어 그 자리에 그림이 있을 수 있다. */
+export function warnV2Laid(): void {
   const cs = currentSheet();
   if (UI !== 'v1' || !cs || !cs.form || !cs.form.v2_layout || v2LaidWarned[cs.id]) { return; }
   v2LaidWarned[cs.id] = true;
   toast('새 화면(V2)에서 칸으로 정리한 시트예요 — 오른쪽 위 쪽 번호 칸과 겹치면 [자동 배치]를 누르거나 새 화면에서 열어 주세요');
 }
 
-export function switchSheet(i) {
+export function switchSheet(i: number): void {
   if (i === wiz.current || i < 0 || i >= wiz.state.sheets.length) { return; }
-  if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
+  const focused = document.activeElement as HTMLElement | null;
+  if (focused && focused.blur) { focused.blur(); }   // 적던 칸의 글을 지금 시트에 먼저 담는다
   setAnnoMode('select');
   wiz.current = i;
   deselect();
-  bindSheetHistory();   // 시트별 이력으로 교체(지우지 않는다)
+  bindSheetHistory();   // 되돌리기도 이 시트의 것으로 바꾼다
   renderTabs();
   renderForm();
   rebuildAnno();
@@ -103,15 +102,14 @@ export function switchSheet(i) {
   warnV2Laid();
 }
 
-/** 새 시트 이름 — 이미 쓰는 이름이면 다음 번호로 넘긴다. 탭·전달 대기함·[저장] 알림이 시트 이름으로 말해서
-    같은 이름이 둘이면 어느 시트인지 모른다(예전엔 시트를 지운 뒤 [+ 시트]를 누르면 '도면 10' 이 셋까지 생겼다).
-    - want 가 비면 '도면 N' — N 은 시트 수 + 1 부터 비어 있는 번호까지 올린다.
-    - want 가 있으면 그대로 쓰고, 겹치면 끝에 ' 2' · ' 3' …을 붙인다(제품 이름 끝 숫자는 치수일 수 있어 올리지 않는다).
-    피하는 이름: 지금 시트들 · 전달 대기함 그림들(지운 시트 것도 남는다) · 되돌리기를 기다리는 지운 시트. 최대 50자. */
-export function uniqueSheetName(want) {
+/** 새 시트에 붙일, 겹치지 않는 이름. 50자까지다. 탭 · 전달 대기함 · 저장 알림이 모두 시트를 이름으로 부른다.
+    - `want` 가 비면 '도면 N'. 시트 수보다 하나 큰 번호부터 비어 있는 번호를 찾는다.
+    - `want` 가 있으면 그대로 쓰고, 겹치면 끝에 ' 2' · ' 3' 을 붙인다. 제품 이름 끝의 숫자는 치수일 수 있어 올리지 않는다.
+    지금 있는 시트뿐 아니라 전달 대기함에 남은 그림과, 지웠지만 아직 되돌릴 수 있는 시트의 이름도 피한다. */
+export function uniqueSheetName(want?: string | null): string {
   const taken = wiz.state.sheets.map(function (s) { return String(s.name == null ? '' : s.name).trim(); })
     .concat(pendingNames, sheetUndoName ? [sheetUndoName] : []);
-  const used = function (nm) { return taken.indexOf(nm) >= 0; };
+  const used = function (nm: string) { return taken.indexOf(nm) >= 0; };
   const base = String(want == null ? '' : want).trim().slice(0, 50);
   let n, name = base;
   if (!base) {
@@ -124,7 +122,7 @@ export function uniqueSheetName(want) {
   return name;
 }
 
-export function addSheet() {
+export function addSheet(): void {
   if (!canSave) { return; }
   if (wiz.state.sheets.length >= 10) { toast('시트는 최대 10장까지 만들 수 있습니다.'); return; }
   wiz.state.sheets.push(newSheet(uniqueSheetName(), defaults));
@@ -138,21 +136,16 @@ export function addSheet() {
   syncProductActive();
 }
 
-/**
- * 시트 i 를 깊은 복제해 바로 뒤에 삽입·전환한다.
- * - attachment_id 삭제: 복제본 저장이 원본 도면 탭 첨부를 교체하는 사고를 차단(핵심).
- * - product_index 삭제: 제품 매핑 혼동 방지.
- * - 객체 id 재발급: state 내 id 중복 방지.
- * @param {number} i 복제할 시트 인덱스
- */
-export function duplicateSheet(i) {
+/** 시트를 베껴 바로 뒤에 넣고 그 시트를 연다. 베낀 것을 저장할 때 원래 시트의 첨부를 덮어쓰지 않도록
+    첨부와 이어진 것을 끊는다. 제품에 이어진 것도 끊고, id 는 모두 새로 준다. */
+export function duplicateSheet(i: number): void {
   if (!canSave) { return; }
   if (wiz.state.sheets.length >= 10) { toast('시트는 최대 10장까지 만들 수 있습니다.'); return; }
   const src = wiz.state.sheets[i];
   if (!src) { return; }
-  const copy = JSON.parse(JSON.stringify(src));
+  const copy: Sheet = JSON.parse(JSON.stringify(src));
   copy.id = rid('s-');
-  copy.name = uniqueSheetName(String(src.name || '도면').slice(0, 47) + ' 복사');   // ' 복사'(3자) 포함 최대 50자 · 두 번째부터 ' 복사 2'
+  copy.name = uniqueSheetName(String(src.name || '도면').slice(0, 47) + ' 복사');   // ' 복사'까지 50자
   delete copy.attachment_id;
   delete copy.product_index;
   (copy.objects || []).forEach(function (o) { o.id = rid('o-'); });
@@ -168,11 +161,11 @@ export function duplicateSheet(i) {
   toast('시트를 복제했습니다.');
 }
 
-/** 시트 이름 바꾸기 — 탭 자리에서 바로 고친다(Enter 저장 · Esc 취소 · 다른 곳을 누르면 저장).
-    탭(<button>) 안에 입력 칸을 넣으면 브라우저마다 Space·클릭이 단추로 새서, 탭을 잠깐 숨기고 그 앞에 칸을 띄운다.
-    끝나면 탭을 다시 그리지 않고 글자만 바꾼다 — 다른 탭을 눌러 끝낸 경우 그 클릭이 사라지지 않게. */
-function renameSheet(i, tabEl) {
-  const sheet = wiz.state.sheets[i];
+/** 탭 자리에서 시트 이름을 바꾼다. Enter 나 다른 곳을 누르면 담고 Esc 는 그만둔다.
+    탭은 단추라서 그 안에 칸을 넣으면 띄어쓰기와 클릭이 단추로 샌다. 그래서 탭을 숨기고 그 앞에 칸을 둔다.
+    끝나면 탭의 글자만 바꾼다. 탭을 다시 그리면 다른 탭을 눌러 끝냈을 때 그 클릭이 사라진다. */
+function renameSheet(i: number, tabEl: HTMLElement): void {
+  const sheet = wiz.state.sheets[i]!;
   if (!canSave || !sheet || !tabEl || !tabEl.parentNode) { return; }
   const input = document.createElement('input');
   input.type = 'text';
@@ -183,7 +176,7 @@ function renameSheet(i, tabEl) {
   input.setAttribute('aria-label', '시트 이름');
   input.title = 'Enter 저장 · Esc 취소';
   let done = false;
-  function finish(keep) {
+  function finish(keep: boolean): void {
     if (done) { return; }
     done = true;
     const name = String(input.value || '').trim().slice(0, 50);
@@ -197,22 +190,23 @@ function renameSheet(i, tabEl) {
     markDirty();
   }
   input.addEventListener('keydown', function (e) {
-    const composing = e.isComposing || e.keyCode === 229;   // 한글 조합 중(마지막 글자가 아직 안 붙었다)
+    const composing = e.isComposing || e.keyCode === 229;   // 한글을 조합하는 중. 마지막 글자가 아직 붙지 않았다
     if (e.key === 'Enter' && !composing) { e.preventDefault(); finish(true); }
     else if (e.key === 'Escape' && !composing) { e.preventDefault(); finish(false); }
-    if (!e.ctrlKey && !e.metaKey) { e.stopPropagation(); }   // 도구 단축키로 새지 않게(Ctrl+S 저장은 지나간다)
+    if (!e.ctrlKey && !e.metaKey) { e.stopPropagation(); }   // 도구 단축키로 새지 않게 한다. Ctrl+S 저장은 지나간다
   });
-  // 한글 조합 중 Enter 는 keydown 이 'Process'(229)로 와서 위에서 못 잡는다 → 손을 뗄 때 마무리(이미 끝났으면 무시).
+  // 한글을 조합하다 누른 Enter 는 위에서 알아볼 수 없어 손을 뗄 때 끝낸다.
   input.addEventListener('keyup', function (e) { if (e.key === 'Enter') { finish(true); } });
   input.addEventListener('blur', function () { finish(true); });
   tabEl.parentNode.insertBefore(input, tabEl);
   tabEl.hidden = true;
-  tabEl.classList.add('dws-sheet-renaming');   // 탭에 display 규칙이 생겨도 숨김이 지켜지게(wizard.css)
+  tabEl.classList.add('dws-sheet-renaming');   // CSS 가 탭의 display 를 정해도 숨긴 채로 있게 한다
   input.focus();
   input.select();
 }
 
-export function sheetIndexById(id) {
-  for (let i = 0; i < wiz.state.sheets.length; i += 1) { if (wiz.state.sheets[i].id === id) { return i; } }
+/** 시트가 몇째인지. 없으면 -1 이다. */
+export function sheetIndexById(id: string): number {
+  for (let i = 0; i < wiz.state.sheets.length; i += 1) { if (wiz.state.sheets[i]!.id === id) { return i; } }
   return -1;
 }

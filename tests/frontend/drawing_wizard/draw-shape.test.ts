@@ -1,5 +1,6 @@
 /** 도구를 바꾸고 도형과 획을 그리고 지우는 일이 옛것과 같은지 본다. */
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { PEN_MAX_COORDS, PEN_MIN_STEP_SQ } from '../../../frontend/drawing_wizard/core/config';
 import { drawing, sameInBoth, type Hands } from './both-wizards';
 import { giveColors, mouse, pen, press, watch } from './draw-kit';
 import { mixer } from './mixed-values';
@@ -80,6 +81,48 @@ test('한 번 누른 것이 두 번 오면 옛것처럼 한 번만 받는다', a
     window.dispatchEvent(mouse('mouseup', 100, 100));
     return taken;
   })));
+});
+
+test('글을 고치다 판을 누르면 방금 연 칸은 두고, 아니면 옛것처럼 마친 뒤 고르기에서만 거기서 끝난다', async () => {
+  await sameInBoth(drawing(ITEMS), (hands) => {
+    giveColors();
+    return watch(hands, ['select', 'text', 'rect'].flatMap((mode) => [0, 449, 450].flatMap((wait) => [
+      () => { hands.call('setAnnoMode', mode); hands.call('startEditText', node(hands, 't')); vi.setSystemTime(Date.now() + wait); return press(hands, mouse('mousedown', 400, 400)); },
+      () => { window.dispatchEvent(mouse('mousemove', 480, 480)); window.dispatchEvent(mouse('mouseup', 480, 480)); hands.get<(() => void) | null>('commitActiveEdit')?.(); },
+    ])));
+  });
+});
+
+test('그리기를 마치면 옛것처럼 창에서 듣던 것을 모두 그친다', async () => {
+  const add = window.addEventListener.bind(window), remove = window.removeEventListener.bind(window);
+  const seen = await sameInBoth(drawing(ITEMS), (hands) => {
+    const heard = new Map<string, number>();
+    const count = (by: number) => (name: unknown): void => { heard.set(String(name), (heard.get(String(name)) ?? 0) + by); };
+    vi.spyOn(window, 'addEventListener').mockImplementation((...given: Parameters<typeof add>) => { count(1)(given[0]); add(...given); });
+    vi.spyOn(window, 'removeEventListener').mockImplementation((...given: Parameters<typeof remove>) => { count(-1)(given[0]); remove(...given); });
+    const left = ['rect', 'pen', 'eraser'].map((mode) => {
+      hands.call('setAnnoMode', mode);
+      if (mode === 'rect') press(hands, mouse('mousedown', 100, 100)); else down(hands, pen('pointerdown', 100, 100));
+      const during = [...heard];
+      window.dispatchEvent(mouse('mouseup', 200, 200)); window.dispatchEvent(pen('pointerup', 200, 200));
+      return [during, [...heard]];
+    });
+    vi.restoreAllMocks();
+    return left;
+  });
+  expect(seen[0]).toBe('[[["mousemove",1],["mouseup",1]],[["mousemove",0],["mouseup",0]]]');
+});
+
+test('획이 나뉜 바로 그 자리에서 떼거나, 아주 조금씩 움직여도 옛것과 같다', async () => {
+  await sameInBoth(drawing(ITEMS), (hands) => {
+    hands.call('setAnnoMode', 'pen');
+    const slide = (steps: number, far: number) => (): void => {
+      down(hands, pen('pointerdown', 100, 100));
+      for (let i = 1; i <= steps; i += 1) window.dispatchEvent(pen('pointermove', 100 + i * far, 100));
+    };
+    const lift = (): unknown => { window.dispatchEvent(pen('pointerup', 0, 0)); return hands.get('dirty'); };
+    return watch(hands, [PEN_MAX_COORDS / 2 - 2, PEN_MAX_COORDS / 2 - 1, PEN_MAX_COORDS / 2].flatMap((steps) => [slide(steps, 3), lift]).concat([Math.sqrt(PEN_MIN_STEP_SQ), 0.5].flatMap((far) => [slide(4, far), lift])));
+  });
 });
 
 test('색을 가져오다 빈 데를 누르면 옛것처럼 그만두기만 한다', async () => {

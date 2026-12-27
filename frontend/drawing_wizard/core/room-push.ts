@@ -81,7 +81,7 @@ function askChangeNote(): Promise<string | null> {
 function agreedToPush(pre: RoomReply, btn: HTMLButtonElement, skipConfirm: boolean): boolean {
   const count = pre.data.files_count || 0;
   if (pre.data.success !== true || !count) {
-    toast(serverErrorText(pre, '전달된 도면이 없습니다. 도면을 먼저 전달해주세요.'), undefined);
+    toast(serverErrorText(pre, '전달된 도면이 없습니다. 도면을 먼저 전달해주세요.'));
     btn.title = '전달된 도면이 없습니다. 도면을 먼저 전달해주세요.';
     return false;
   }
@@ -114,11 +114,11 @@ function tellPushed(r: RoomReply | null): boolean {
   if (r.data.success !== true) { toast(failureText('도면방 PUSH 실패', r), { error: true, retry: pushDrawingRoom }); return false; }
   const sentCount = r.data.files_count || 0;
   if (r.data.manager_room_sent) {
-    toast('도면방과 담당자 개인방으로 도면 ' + sentCount + '장을 보냈습니다.', undefined);
+    toast('도면방과 담당자 개인방으로 도면 ' + sentCount + '장을 보냈습니다.');
   } else if (r.data.message) {
-    toast(r.data.message, undefined);
+    toast(r.data.message);
   } else {
-    toast('도면방으로 도면 ' + sentCount + '장을 보냈습니다.', undefined);
+    toast('도면방으로 도면 ' + sentCount + '장을 보냈습니다.');
   }
   return true;
 }

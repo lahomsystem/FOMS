@@ -183,12 +183,35 @@ by_hand·build·clean 됨. 남은 것 보고
 - (w5g 가 넘김) `commitActiveEdit` 에 타입이 달리면 `sheet-png.ts` 의 `finishTyping` 단언을 뗀다.
 - (w5c 가 넘김) `text-edit.ts` 의 `editCtx` 에 타입이 달리면 `clipboard.ts` 의 `(editCtx as { area: HTMLElement } | null)!` 을 걷어 낸다.
 
+## 일꾼 메모 w5e
+
+w5e: 읽기 끝. 일곱 파일(part-label·memory·pick·arrange·split·calc-panel·side-lists) 새로 쓰는 중. 다음: tsc → measure(/tmp/r19-w9b-measure.mjs) → clean → 시험 side-*.test.ts → by_hand/table → 틀린 사본 → build
+part-arrange·split 새로 씀. 다음 calc-panel·side-lists
+일곱 다 씀. tsc 한 줄·재기 셋 고치는 중
+tsc·재기·clean 깨끗. 이웃 시험 돌리는 중
+이웃 시험: save-kit.ts 에 labelsChanged 한 줄 더함. draw-image 2개는 window 비우기 탓(FomsV2Slots 빼기·/static/ 요청 거르기 제안). save-save '자동 저장…때' 1개 보는 중
+/tmp/r19-w5e-draw-image.patch = w5d 시험 고칠 것(확인함, 적용은 안 함). save-save '자동 저장…때' 는 startDrawShape 인자 바뀐 탓(w5d), 내 것 아님. 다음: side-kit.ts+side-*.test.ts 쓰기
+side-kit.ts·side-lists.test.ts 씀(돌리는 중), both-wizards newFiles 에 다섯 더함
+side-lists.test 통과 확인 뒤 side-names(종류·기억·숫자키)·side-arrange·side-split·side-calc 쓰기
+side-names.test 씀. 다음 side-arrange·side-split·side-calc
+side-arrange·side-calc 통과. 다음: 틀린 사본 → by_hand/table → same_script → build → clean
+틀린 사본 도는 중(/tmp/r19-w5e-w{l,n,a}.txt). 그동안 by_hand/table
+by_hand·table 씀. 남은 것: 틀린 사본 결과, build, clean, 마지막 시험, 보고
+
 ## w5e: 그림 종류 · 자동 배치 · 왼쪽 목록
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | e 그림 종류 · 자동 배치 · 왼쪽 목록 | part-label 150 · part-memory 125 · part-pick 200 · part-arrange 187 · part-split 125 · calc-panel 57 · side-lists 251 | finishPartBatch(15/11) · partProgress(17/18) · part-label 119줄 안쪽(15/15) · latePartName(13/12) · part-arrange 71줄 안쪽(9/13) · autoArrangeImages(16/13) · onBomPanelOpenChange(22/13) |
 - (w5c 가 넘김) `core/part-label.ts` 의 `partHint` 를 아무도 안 부르면 지운다.
 - (w8b 가 넘김) `core/part-arrange.ts` 186줄: `import { MOVE_TOL } from '../v2/slots'` 뒤 `tol = UI === 'v2' ? MOVE_TOL : 1`.
 - (w10a 가 넘김) `core/calc-panel.ts`: `import { init, roomPlan } from '../bom/panel'`, `host && init({…})` 그대로. 시작은 `initBomPanel` 이 부른다.
+
+## 일꾼 메모 w5f
+
+시작: 세 글 읽음, 코드 쓰는 중(9파일 한꺼번에)
+코드 9파일 씀, tsc 0 · clean 0(끝 확인). 다음: save-kit nameNewFiles 지우기, 새 시험 sheet-tabs/pending/status(tests/frontend/drawing_wizard/tabs-*.test.ts), by_hand
+도우미 정리 끝, 기존 시험 539/540(step17만 빨강). 새 시험 sheet-tabs · sheet-pending · sheet-status 쓰는 중
+새 시험 셋 고침(sheet-status: 45초 넘지 않게). 다음: 틀린 사본, by_hand, 길이 재기, build
+by_hand 씀. 틀린 사본 71개 도는 중(/tmp/r19-w5f-wrong.txt)
 
 ## w5f: 시트와 저장 상태
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.

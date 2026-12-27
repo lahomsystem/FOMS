@@ -70,6 +70,22 @@ test('빈 데를 눌러 새 글을 적고, 적지 않으면 옛것처럼 사라�
   });
 });
 
+test('고치는 칸이 움직이면 도구 줄이 옛것처럼 따라가고, 마치면 열린 메뉴까지 닫힌다', async () => {
+  const picture = { id: 'g', type: 'image', key: 'a.png', x: 500, y: 500, w: 100, h: 80, natural_w: 200, natural_h: 160 };
+  await sameInBoth(ways(true, [...ITEMS, picture]), (hands) => {
+    place();
+    const said = giveCommands();
+    const moveTo = (left: number, top: number): void => { area().getBoundingClientRect = () => ({ left, top, bottom: top + 30 }) as DOMRect; };
+    return watch(hands, [
+      () => { hands.call('setZoom', 0.63); hands.call('selectById', 'g'); }, () => { hands.call('startEditText', node(hands, 't')); },
+      () => { moveTo(300, 400); area().dispatchEvent(new Event('input')); }, () => { moveTo(320, 440); hands.call('setEditFontSize', 40); },
+      () => { window.getSelection()!.collapse(area(), 0); hands.call('applyEditBold'); return [said.slice(), String(window.getSelection())]; },
+      () => { document.getElementById('dws-mt-preset-menu')!.hidden = false; commit(hands); return document.getElementById('dws-mt-preset-menu')!.hidden; },
+      () => { hands.call('startEditText', node(hands, 't')); hands.state.sheets[0]!.objects.length = 0; commit(hands); },   // 고치는 사이 글이 사라졌다
+    ]);
+  });
+});
+
 test('글을 고치다 누른 글쇠와 빠진 초점에 옛것처럼 답한다', async () => {
   const keys = [
     { key: 'Escape' }, { key: 'Delete' }, { key: 'Enter' }, { key: 'Enter', shiftKey: true }, { key: 'Enter', isComposing: true }, { key: 'Enter', keyCode: 229 }, { key: 'a' },
@@ -165,6 +181,7 @@ test('문구를 저장하고 지울 때 보내는 글과 알림이 옛것과 같
     const load = (): Promise<unknown> => act(() => { hands.call('loadUserPresets'); });
     return watch(hands, [
       load,
+      () => act(() => { server.on(`POST ${PRESETS_API}`, () => json(ok(null))); click([...document.querySelectorAll('#dws-preset-menu .dws-preset-del')].slice(-1)[0]); }), load,
       ...replies.flatMap((reply) => [
         async () => { server.on(`POST ${PRESETS_API}`, () => reply); await load(); return save('t', '이름')(); },
         () => act(() => { const del = document.querySelectorAll('#dws-preset-menu .dws-preset-del')[0]; if (del) click(del); }), save('t', '한 번 더'),

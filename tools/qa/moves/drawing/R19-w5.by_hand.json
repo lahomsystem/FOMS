@@ -710,5 +710,373 @@
  "static/js/drawing/wizard.js:trimSelectedImage": {
   "why": "자른 뒤에 바꾸는 일을 함수로 뺐다. 알림과 차례는 같다",
   "test": "tests/frontend/drawing_wizard/draw-image.test.ts"
+ },
+ "static/js/drawing/wizard.js:recordBatchUndo": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:finishPartBatch": {
+  "why": "다 올린 묶음을 놓는 일을 arrangeBatch 로 뺐다. 남은 장수를 먼저 보고 v2 를 가른다. 놓는 때와 알림은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:partCheckModel": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:partProgress": {
+  "why": "모델 준비 지켜보기 · 미리 센 장수 꺼내기 · 받는 중인지 가리기를 watchModel · takeHeld · isModelLoading 으로 뺐다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:classifyPlacedImage": {
+  "why": "이름표 붙이는 일을 takeGuess 로 뺐다. 늦은 이름 표시를 알림 뒤에 세우지만 latePartName 만 읽어 결과는 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:latePartName": {
+  "why": "다시 놓거나 알리는 일을 arrangeLate 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:initPartMemory": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:memoryFollow": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:memoryLabelsChanged": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:memoryAfterUserLabel": {
+  "why": "닮은 그림의 이름표를 바꾸는 일을 spreadLabel 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:partTextOf": {
+  "why": "점을 읽을 그림을 고르는 일을 pictureOf 로 모아 hatchOf 와 함께 쓴다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:sheetProductText": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:hatchOf": {
+  "why": "점을 읽을 그림을 고르는 일을 pictureOf 로 모아 partTextOf 와 함께 쓴다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:applyKitchenPairs": {
+  "why": "짝 규칙에 넣을 그림을 가리는 일을 isPairable 로 뺐다. 기억을 따른 이름표인지는 part/memory 의 isMem 이 가린다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:initPartBadges": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:partBadgeZones": {
+  "why": "네모를 새로 베끼지 않고 그대로 넘긴다. 받는 쪽은 읽기만 한다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:initPartSelect": {
+  "why": "종류 칸 옆의 글과 [맞음] 단추를 만드는 일을 addPartNote 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:partThreshold": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:refreshPartBadges": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:partWith": {
+  "why": "칸을 하나씩 옮기던 것을 펼쳐 적었다. 옮기는 칸과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:showPartLearnTip": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:setPartLabel": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:setPartLabelMany": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:partDigitBlocked": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:confirmPartLabel": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-names.test.ts"
+ },
+ "static/js/drawing/wizard.js:partTableTop": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partObjRect": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partArea": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partItem": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partArrangePlan": {
+  "why": "그대로 둘 그림과 테두리 밖을 가리는 일을 canPlace · isOutside 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partFreshPlan": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partBasePlan": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partArrangedText": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:autoArrangeImages": {
+  "why": "놓거나 묻는 일을 arrangeOrAsk · waitOrAsk 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:askCrowdedArrange": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:applyPartArrangement": {
+  "why": "테두리 밖 그림을 고르는 일과 짐작한 이름 모으기를 selectOutside · guessedLabels 로 빼 시트 나누기와 함께 쓴다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:laidAtSlot": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partSplitPlan": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:splitPartSheets": {
+  "why": "새 시트의 양식과 되돌리기 묶음을 splitForm · linkSplit 으로 뺐다. 그림을 옮기는 차례와 되돌리기는 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partSplitSource": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partSplitHint": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partSheetSig": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:partSplitUndone": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts"
+ },
+ "static/js/drawing/wizard.js:initBomPanel": {
+  "why": "제품 찾기를 productOf 로 빼고, 여는 쪽과 닫는 쪽을 makeRoom · giveBack 으로 갈랐다",
+  "test": "tests/frontend/drawing_wizard/side-calc.test.ts"
+ },
+ "static/js/drawing/wizard.js:onBomPanelOpenChange": {
+  "why": "여는 쪽 makeRoom 과 닫는 쪽 giveBack 으로 갈랐다. 배율과 목록을 바꾸는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/side-calc.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderProducts": {
+  "why": "제품 한 줄을 만드는 일을 productRow 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:syncProductActive": {
+  "why": "지금 시트의 제품 번호를 activeProduct 로 빼 사진과 함께 쓴다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:onProductClick": {
+  "why": "제품 시트를 만드는 일을 addProductSheet 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:toggleProducts": {
+  "why": "단추의 모양과 이름을 맞추는 일을 markToggle 로 모았다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:openDrawer": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:closeDrawer": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:toggleDrawer": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderPhotos": {
+  "why": "사진 한 칸과 끌기를 photoCell · makeDraggable 로 뺐다. 차례와 보이는 사진은 같다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:onPhotoClick": {
+  "why": "타입을 달고 window 에서 찾던 것을 import 로 받는다. 화면이 늘 싣는 조각이라 없을 때를 묻던 줄은 지웠다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:importMeasurePhoto": {
+  "why": "두 군데 있던 실패 알림을 하나로 모았다. 알림과 돌려주는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:togglePhotos": {
+  "why": "단추의 모양과 이름을 맞추는 일을 markToggle 로 모았다",
+  "test": "tests/frontend/drawing_wizard/side-lists.test.ts"
+ },
+ "static/js/drawing/wizard.js:switchSheet": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:addSheet": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:duplicateSheet": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:renameSheet": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:sheetIndexById@5571": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:deleteSheet": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:removeSheetAt": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:restoreDeletedSheet": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderTabs": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:uniqueSheetName": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:markDirty": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:writeBackup": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:rememberLoadedSheets": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-pending.test.ts"
+ },
+ "static/js/drawing/wizard.js:updateEmptyOverlay": {
+  "why": "빈 시트 글(emptyCopy)을 window 에서 찾지 않고 import 한다. 고르는 글은 같다.",
+  "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
+ },
+ "static/js/drawing/wizard.js:refreshPending": {
+  "why": "받는 답에 타입을 달고 답이 맞는지 보는 일을 함께 쓰는 dataOf 로 한다. 읽지 못한 때 하는 일은 같다.",
+  "test": "tests/frontend/drawing_wizard/sheet-pending.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderPending": {
+  "why": "긴 함수를 그림 칸(pendingCell) · 지우기 표(deleteMark) · 지문 정하기(takeSigs)로 나눴다. 하는 차례와 화면은 같다.",
+  "test": "tests/frontend/drawing_wizard/sheet-pending.test.ts"
+ },
+ "static/js/drawing/wizard.js:deletePending": {
+  "why": "지운 뒤에 할 일을 afterDelete 로 나눴다. 하는 차례와 알림 글은 같다.",
+  "test": "tests/frontend/drawing_wizard/sheet-pending.test.ts"
+ },
+ "static/js/drawing/wizard.js:updateDeleteSavedBtn": {
+  "why": "버튼을 보일지 정하는 값의 타입만 맞췄다.",
+  "test": "tests/frontend/drawing_wizard/sheet-pending.test.ts"
+ },
+ "static/js/drawing/wizard.js:queuedStateOf": {
+  "why": "지문 재기(sheetSig)를 window 에서 찾지 않고 import 한다.",
+  "test": "tests/frontend/drawing_wizard/sheet-pending.test.ts"
+ },
+ "static/js/drawing/wizard.js:toast": {
+  "why": "알림 쌓기(frame/toast)와 띄워 두는 시간(frame/chrome)을 import 한다. 그 스크립트를 못 받았을 때의 길은 이제 생길 수 없어 뺐다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:errorToast": {
+  "why": "알림 쌓기(frame/toast)와 띄워 두는 시간(frame/chrome)을 import 한다. 그 스크립트를 못 받았을 때의 길은 이제 생길 수 없어 뺐다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:updateSaveState": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderSaveStatus": {
+  "why": "저장 상태 글(chip)을 import 하고, 함께 쓰는 상태를 wiz 객체에서 읽는다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:applyPermissions": {
+  "why": "단추가 아닌 요소에는 disabled 가 없다는 것을 타입으로 가른다. 막고 푸는 일은 같다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:serverErrorText": {
+  "why": "까닭 글 고르기를 shell/api 의 reasonText 로 한다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:reloadIfSheetsLocked": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:exitWizard": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:clearBackup": {
+  "why": "쓰지 않는 오류 이름을 뺐다. 저장소가 막혔을 때 하는 일은 같다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:readBackup": {
+  "why": "쓰지 않는 오류 이름을 뺐다. 저장소가 막혔을 때 하는 일은 같다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:offerBackupRestore": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다. 쓰지 않는 오류 이름도 뺐다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:restoreBackup": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:reviewCtx": {
+  "why": "자재표 견주기를 import 한다. 잣대는 같다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:reviewSheets": {
+  "why": "검수 규칙과 메모 카드를 import 한다. 스크립트를 못 받았을 때의 길은 이제 생길 수 없어 뺐다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:showReview": {
+  "why": "검수 규칙과 메모 카드를 import 한다. 스크립트를 못 받았을 때의 길은 이제 생길 수 없어 뺐다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:reviewOff": {
+  "why": "검수 규칙과 메모 카드를 import 한다. 스크립트를 못 받았을 때의 길은 이제 생길 수 없어 뺐다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
+ },
+ "static/js/drawing/wizard.js:reviewLook": {
+  "why": "칸으로 가기(focusField)와 계산 칸 열기(openCalc)를 나눴다. 가는 차례는 같다.",
+  "test": "tests/frontend/drawing_wizard/sheet-status.test.ts"
  }
 }

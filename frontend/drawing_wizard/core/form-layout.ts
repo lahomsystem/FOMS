@@ -270,5 +270,5 @@ export function resetTableLayout(): void {
   form.cell_font = CELL_FONT_DEFAULT;
   markDirty();
   applyFormLayout(currentSheet());
-  toast('표 칸 크기를 기본값으로 되돌렸습니다.', undefined);
+  toast('표 칸 크기를 기본값으로 되돌렸습니다.');
 }

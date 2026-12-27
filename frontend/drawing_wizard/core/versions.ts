@@ -32,10 +32,10 @@ export function openVersionDialog(): void {
     .then(function (r: Reply<Answer<{ versions?: (Version | null)[] | null }>>) {
       const data = dataOf(r);
       if (!data) {
-        renderVersionList([]); toast(serverErrorText(r, '버전 목록을 불러오지 못했습니다.'), undefined); return;
+        renderVersionList([]); toast(serverErrorText(r, '버전 목록을 불러오지 못했습니다.')); return;
       }
       renderVersionList(data.versions || []);
-    }, function (err: unknown) { console.warn('[dws] versions', err); renderVersionList([]); toast('버전 목록 오류', undefined); });
+    }, function (err: unknown) { console.warn('[dws] versions', err); renderVersionList([]); toast('버전 목록 오류'); });
 }
 
 export function closeVersionDialog(): void { closeDialog(els.versionDialog); }
@@ -87,7 +87,7 @@ function renderVersionList(versions: (Version | null)[]): void {
 /** 시트를 더 만들 수 없으면 알리고 참을 돌려준다. */
 function sheetsFull(): boolean {
   if (wiz.state.sheets.length < MAX_SHEETS) { return false; }
-  toast('시트는 최대 10장까지 만들 수 있습니다.', undefined);
+  toast('시트는 최대 10장까지 만들 수 있습니다.');
   return true;
 }
 
@@ -100,12 +100,12 @@ function restoreVersion(p: Version): void {
     .then(function (r: Reply<Answer<{ sheet?: RawSheet | null }>>) {
       const data = dataOf(r);
       if (!data || !data.sheet) {
-        toast(serverErrorText(r, '버전 내용을 불러오지 못했습니다.'), undefined); return;
+        toast(serverErrorText(r, '버전 내용을 불러오지 못했습니다.')); return;
       }
       if (sheetsFull()) { return; }   // 답을 기다리는 사이 시트가 늘었을 수 있다
       showRestored(sheetFromVersion(data.sheet, p));
-      toast('v' + (p.v || '?') + ' 을(를) 새 시트로 복원했습니다.', undefined);
-    }, function (err: unknown) { console.warn('[dws] version-content', err); toast('버전 복원 오류', undefined); });
+      toast('v' + (p.v || '?') + ' 을(를) 새 시트로 복원했습니다.');
+    }, function (err: unknown) { console.warn('[dws] version-content', err); toast('버전 복원 오류'); });
 }
 
 /** 버전의 내용으로 새 시트를 만든다. id 를 새로 주고, 첨부와 제품에 이어진 것은 끊는다. */

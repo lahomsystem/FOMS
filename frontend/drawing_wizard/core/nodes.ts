@@ -113,7 +113,7 @@ let imgLoadTimer: ReturnType<typeof setTimeout> | 0 = 0;
 /** 그림이 다 뜨면 한 번 알린다. 치수 글자의 높이처럼 그림이 떠야 잴 수 있는 것을 다시 계산하게 한다. */
 function imagesLoaded(): void {
   if (imgLoadTimer) { clearTimeout(imgLoadTimer); }
-  imgLoadTimer = setTimeout(function () { imgLoadTimer = 0; emitCore('render', undefined); }, 150);
+  imgLoadTimer = setTimeout(function () { imgLoadTimer = 0; emitCore('render'); }, 150);
 }
 
 function buildImage(o: ImageObject): AnnoNode {

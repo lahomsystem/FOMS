@@ -116,11 +116,11 @@ function openDirectoryPicker(): Promise<ExportDir | null> {
     .catch(function (err: Error | null) {
       if (err && err.name === 'AbortError') {
         // 사람이 취소한 것과 브라우저가 바탕화면 같은 폴더를 막은 것이 똑같이 와서, 두 경우를 함께 안내한다.
-        toast('폴더 선택이 취소되었거나 차단되었습니다. 바탕화면·OneDrive·시스템 폴더는 브라우저가 막습니다 — C:\\도면 같은 일반 폴더를 만들어 지정하세요.', undefined);
+        toast('폴더 선택이 취소되었거나 차단되었습니다. 바탕화면·OneDrive·시스템 폴더는 브라우저가 막습니다 — C:\\도면 같은 일반 폴더를 만들어 지정하세요.');
         return null;
       }
       console.warn('[dws] export dir picker', err);
-      toast('폴더를 열지 못했습니다: ' + ((err && err.message) || '알 수 없는 오류'), undefined);
+      toast('폴더를 열지 못했습니다: ' + ((err && err.message) || '알 수 없는 오류'));
       return null;
     });
 }
@@ -131,7 +131,7 @@ export function changeExportDir(): void {
   openDirectoryPicker().then(function (dirHandle) {
     if (!dirHandle) { return; }
     rememberDirHandle(dirHandle);
-    toast('저장 폴더를 "' + (dirHandle.name || '선택한 폴더') + '"(으)로 기억했습니다.', undefined);
+    toast('저장 폴더를 "' + (dirHandle.name || '선택한 폴더') + '"(으)로 기억했습니다.');
   });
 }
 
@@ -150,9 +150,9 @@ export function exportAllToDirectory(dirHandle: ExportDir): void {
       switchSheet(origIdx);
       const where = (dirHandle.name ? dirHandle.name + '\\' : '') + folderName;
       if (res.fail.length) {
-        toast('일괄 내보내기 완료 · ' + res.ok + '/' + res.total + ' 성공, ' + res.fail.length + '건 실패', undefined);
+        toast('일괄 내보내기 완료 · ' + res.ok + '/' + res.total + ' 성공, ' + res.fail.length + '건 실패');
       } else {
-        toast('일괄 내보내기 완료 · "' + where + '" 폴더에 ' + res.total + '개 저장', undefined);
+        toast('일괄 내보내기 완료 · "' + where + '" 폴더에 ' + res.total + '개 저장');
       }
     });
   }).catch(function (err: Error | null) {
@@ -161,9 +161,9 @@ export function exportAllToDirectory(dirHandle: ExportDir): void {
     // 기억한 폴더가 사라졌거나 권한이 끊겼다. 잊어버리고 다음에 다시 묻는다.
     if (err && (err.name === 'NotFoundError' || err.name === 'NotAllowedError')) {
       forgetDirHandle();
-      toast('기억한 폴더를 쓸 수 없습니다(이동·삭제·권한 해제). 폴더를 다시 지정하세요.', undefined);
+      toast('기억한 폴더를 쓸 수 없습니다(이동·삭제·권한 해제). 폴더를 다시 지정하세요.');
       return;
     }
-    toast('일괄 내보내기 실패: ' + ((err && err.message) || '알 수 없는 오류'), undefined);
+    toast('일괄 내보내기 실패: ' + ((err && err.message) || '알 수 없는 오류'));
   });
 }

@@ -94,7 +94,7 @@ export function saveSheetPng(sheet: Sheet | null | undefined): Promise<boolean> 
   return pushSheetPng(sheet, sig).then(function () {
     els.saveBtn.disabled = false;
     noteQueued(sheet, sig);
-    toast(queuedToast(name), undefined);
+    toast(queuedToast(name));
     return true;
   }, function (err: unknown) {
     els.saveBtn.disabled = false;

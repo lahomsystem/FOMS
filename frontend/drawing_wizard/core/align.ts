@@ -99,7 +99,7 @@ export function alignSelected(kind: string | null): void {
 function distributeSelected(axis: 'h' | 'v'): void {
   if (!canSave) { return; }
   if (wiz.selectedIds.length < 3) {
-    if (wiz.selectedIds.length === 2) { toast('간격을 맞추려면 3개 이상 선택하세요', undefined); }
+    if (wiz.selectedIds.length === 2) { toast('간격을 맞추려면 3개 이상 선택하세요'); }
     return;
   }
   const horiz = (axis === 'h');

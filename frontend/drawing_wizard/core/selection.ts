@@ -40,7 +40,7 @@ export function rebuildAnno(): void {
   const restored = wiz.selectedIds.filter(function (id) { return !!nodeById[id]; });
   if (restored.length) { wiz.selectedIds = restored; applySelection(); }
   else if (wiz.selectedIds.length) { deselect(); }
-  emitCore('render', undefined);
+  emitCore('render');
 }
 
 /* ---- 고르기 ----

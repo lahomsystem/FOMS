@@ -92,7 +92,7 @@ export function pastePlainTextAsObject(text: string): void {
   text = String(text || '').replace(/\r\n?/g, '\n').replace(/\s+$/, '');
   if (!canSave || !text) { return; }
   const cs = currentSheet();
-  if (!cs) { toast('제품을 선택해 도면을 먼저 시작하세요.', undefined); return; }
+  if (!cs) { toast('제품을 선택해 도면을 먼저 시작하세요.'); return; }
   recordUndo();
   const n = cs.objects.length;
   const o: TextObject = {

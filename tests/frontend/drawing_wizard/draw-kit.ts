@@ -25,7 +25,7 @@ export async function watch(hands: Hands, steps: (() => unknown)[]): Promise<unk
       [...document.querySelectorAll('.dws-text-overlay')].map(look), document.activeElement?.className,
       [cursor?.rangeCount, cursor?.isCollapsed, cursor?.anchorNode?.nodeName, cursor?.anchorOffset, String(cursor ?? '')],
       ['shapeDrawActive', 'isDrawingPen', 'lastPointerType', 'annoMode', 'editCtx'].map((name) => (name === 'editCtx' ? { ...hands.get<object | null>(name), area: 0 } : hands.get(name))),
-      told.slice(),
+      told.slice(), document.querySelector('.dws-dividers-off') !== null, Object.keys(hands.get<object>('nodeById')),
     ]);
   }
   return seen;

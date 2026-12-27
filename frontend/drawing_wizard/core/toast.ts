@@ -1,35 +1,24 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 화면 아래 알림 글. */
+import { toastMs } from '../frame/chrome';
+import { add, remove, reuse, type ToastOptions } from '../frame/toast';
+import type { Reply } from './answer';
 import { els } from './els';
 import { serverErrorText } from './server';
 
-/**
- * 토스트. 최소 4초, 긴 글은 글자 수만큼 더 오래 떠 있다(최대 12초, wizard-chrome.js toastMs).
- * 예전 2.6초는 읽기 전에 사라졌다(2026-10-25 평가 보통-6).
- * opts.error=true 면 오류 토스트: 닫기(×)를 누를 때까지 남고, opts.retry(함수)가 있으면 '다시 시도' 버튼을 단다.
- * 쌓기(wizard-toast.js, 2026-10-25 실화면 QA): 같은 글이 떠 있으면 새로 쌓지 않고 '(n)'으로 합치고, opts.key 가 같은
- * 알림(일괄 저장 'n/N 처리 중')은 그 하나를 고쳐 쓰며, 한 번에 3개까지만 보인다. 모달 창이 열려 있으면 그 창 위에 띄운다.
- */
-export function toast(msg, opts) {
+/** 알림을 띄운다. 글이 길수록 오래 떠 있고, 오류 알림은 × 를 누를 때까지 남는다. 같은 글을 합치고 쌓는 일은 `frame/toast.ts` 가 한다. */
+export function toast(msg: unknown, opts?: ToastOptions | null): HTMLElement | undefined {
   opts = opts || {};
-  const ms = window.FomsWizardChrome ? window.FomsWizardChrome.toastMs(msg) : 4000;
-  const T = window.FomsWizardToast;
-  if (T && T.reuse(msg, opts, ms)) { return; }
+  const ms = toastMs(msg);
+  if (reuse(msg, opts, ms)) { return; }
   if (opts.error) { return errorToast(msg, opts.retry); }
   const t = document.createElement('div');
   t.className = 'dws-toast';
   t.textContent = String(msg || '');
-  if (T) { T.add(els.toastHost, t, msg, opts, ms); return; }
-  els.toastHost.appendChild(t);   // (wizard-toast.js 를 못 받았을 때만 — 예전처럼 쌓인다)
-  requestAnimationFrame(function () { t.classList.add('dws-toast-show'); });
-  setTimeout(function () {
-    t.classList.remove('dws-toast-show');
-    setTimeout(function () { if (t.parentNode) { t.parentNode.removeChild(t); } }, 240);
-  }, ms);
+  add(els.toastHost, t, msg, opts, ms);
+  return;
 }
 
-function errorToast(msg, retry) {
-  const T = window.FomsWizardToast;
+function errorToast(msg: unknown, retry: ToastOptions['retry']): HTMLElement {
   const t = document.createElement('div');
   t.className = 'dws-toast dws-toast-error';
   t.setAttribute('role', 'alert');
@@ -37,8 +26,9 @@ function errorToast(msg, retry) {
   text.className = 'dws-toast-text';
   text.textContent = String(msg || '');
   t.appendChild(text);
-  function close() {
-    if (T && T.remove(t)) { return; }   // 쌓기 목록에서도 뺀다(같은 글 오류가 사라진 알림에 합쳐지지 않게)
+  function close(): void {
+    if (remove(t)) { return; }
+    // 쌓기 목록에서 이미 빠진 알림이다. 사라지는 중에 단추를 또 눌렀을 때다.
     t.classList.remove('dws-toast-show');
     setTimeout(function () { if (t.parentNode) { t.parentNode.removeChild(t); } }, 240);
   }
@@ -57,14 +47,11 @@ function errorToast(msg, retry) {
   xb.textContent = '×';
   xb.addEventListener('click', close);
   t.appendChild(xb);
-  if (T) { return T.add(els.toastHost, t, msg, { error: true, retry: retry }, 0); }
-  els.toastHost.appendChild(t);
-  requestAnimationFrame(function () { t.classList.add('dws-toast-show'); });
-  return t;
+  return add(els.toastHost, t, msg, { error: true, retry: retry }, 0);
 }
 
-/** 실패 원인 + 다음 행동 문구. 네트워크 끊김(응답 없음)과 서버 오류(상태 코드)를 가른다. */
-export function failureText(what, r) {
+/** 실패한 까닭과 다음에 할 일. 답이 없으면(`r` 이 비면) 인터넷이 끊긴 것이고, 있으면 상태 번호로 가른다. */
+export function failureText(what: string, r: Reply | null | undefined): string {
   if (!r) { return what + ' — 인터넷 연결이 끊겼거나 불안정합니다. 연결을 확인한 뒤 다시 시도하세요.'; }
   const st = r.status || 0;
   const detail = serverErrorText(r, '');

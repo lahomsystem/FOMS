@@ -1,5 +1,4 @@
 /** 같은 일을 옛 마법사와 새 마법사에 시키고, 본 것이 글자까지 같은지 본다. */
-import { readFileSync } from 'node:fs';
 import { expect } from 'vitest';
 import type { SheetObject, WizardState } from '../../../frontend/drawing_wizard/core/types';
 import { exact } from './mixed-values';
@@ -35,6 +34,9 @@ const newFiles = (): Promise<Names[]> => Promise.all([
   import('../../../frontend/drawing_wizard/core/pen-draw'), import('../../../frontend/drawing_wizard/core/edit-toolbar'),
   import('../../../frontend/drawing_wizard/core/preset-menu'), import('../../../frontend/drawing_wizard/core/image-add'),
   import('../../../frontend/drawing_wizard/core/image-trim'), import('../../../frontend/drawing_wizard/core/part-label'),
+  import('../../../frontend/drawing_wizard/core/part-memory'), import('../../../frontend/drawing_wizard/core/part-arrange'),
+  import('../../../frontend/drawing_wizard/core/part-split'), import('../../../frontend/drawing_wizard/core/calc-panel'),
+  import('../../../frontend/drawing_wizard/core/side-lists'), import('../../../frontend/drawing_wizard/core/tabs'),
 ]);
 
 async function newHands(page: Page): Promise<Hands> {
@@ -62,8 +64,6 @@ export async function sameInBoth(options: Options, act: Act, prepare: () => void
   dropDrags();
   const again = await openWizard(options);
   prepare();
-  // 알림 띄우는 조각(core/toast.ts)이 아직 이 둘을 window 에서 찾는다. import 로 바뀌면 이 줄을 지운다.
-  ['wizard-chrome', 'wizard-toast'].forEach((name) => { (new Function(readFileSync(`static/js/drawing/${name}.js`, 'utf8')) as () => void)(); });
   (await import('../../../frontend/drawing_wizard/core/stage')).watchShift();
   await runNew();
   const after = (await act(await newHands(again))).map(exact);

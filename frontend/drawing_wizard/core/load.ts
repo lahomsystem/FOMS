@@ -50,7 +50,7 @@ export function load(): void {
   setCanon(serializeSheet);   // 전달본 지문은 저장되는 모양으로 잰다
   hydrated = false;   // 다 그리기 전에는 어떤 저장도 나가지 않는다. 못 불러온 상태를 서버에 쓰지 않으려는 것이다
   jsonFetch(API_BASE + '/drawing-wizard', { headers: { 'Accept': 'application/json' } })
-    .then(showLoaded, function (err: unknown) { loadFailed = true; console.warn('[dws] load', err); toast('불러오기 오류 — 새로고침해 주세요.', undefined); });
+    .then(showLoaded, function (err: unknown) { loadFailed = true; console.warn('[dws] load', err); toast('불러오기 오류 — 새로고침해 주세요.'); });
 }
 
 function showLoaded(r: Reply<Answer<LoadedWizard>>): void {
@@ -58,7 +58,7 @@ function showLoaded(r: Reply<Answer<LoadedWizard>>): void {
   if (!d) {
     // 저장은 계속 막힌다. 새로고침해야 한다는 것을 알 수 있게 '불러오는 중'과 다르게 말한다.
     loadFailed = true;
-    toast(serverErrorText(r, '불러오기에 실패했습니다. 새로고침해 주세요.'), undefined);
+    toast(serverErrorText(r, '불러오기에 실패했습니다. 새로고침해 주세요.'));
     return;
   }
   takeOrder(d);
@@ -69,11 +69,11 @@ function showLoaded(r: Reply<Answer<LoadedWizard>>): void {
   if (splitIds) {
     // 같은 그림이 두 시트에 있어 뒤쪽 것에 새 id 를 주었다. 지울지는 사람이 정하므로 저장 단추만 켠다.
     wiz.dirty = true;
-    toast('같은 그림이 두 시트에 있어 뒤쪽 시트의 그림 ' + splitIds + '장을 따로 떼었어요 — 필요 없으면 지워 주세요', undefined);
+    toast('같은 그림이 두 시트에 있어 뒤쪽 시트의 그림 ' + splitIds + '장을 따로 떼었어요 — 필요 없으면 지워 주세요');
   }
   drawLoaded();
   hydrated = true;   // 끝까지 그린 뒤에만 저장을 허락한다
-  emitCore('loaded', undefined);
+  emitCore('loaded');
   warnV2Laid();
 }
 
@@ -187,6 +187,6 @@ export function handleConflict(cdata: ConflictAnswer | null | undefined): void {
     } else {
       wiz.baseUpdatedAt = (cdata && cdata.server_updated_at) || wiz.baseUpdatedAt;
     }
-    toast('내 버전을 유지합니다. 저장하려면 저장 버튼을 눌러 주세요.', undefined);
+    toast('내 버전을 유지합니다. 저장하려면 저장 버튼을 눌러 주세요.');
   }
 }

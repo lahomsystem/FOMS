@@ -215,7 +215,7 @@ export function wireNode(node: AnnoNode): void {
 /** 사람이 그림이나 글을 끌거나 크기를 바꾸거나 돌린 뒤에 알린다. 저절로 놓는 화면(v2)은 옮긴 것을 그 자리에 두고 나머지를 다시 놓는다.
     끌기를 시작할 때 되돌릴 사본을 남겼으니 여기서는 남기지 않는다. 도형과 펜만 옮긴 것은 알리지 않는다. */
 function emitMoved(nodes: AnnoNode[]): void {
-  const ids = (nodes || []).map(function (n) { return n.getAttr('objId'); }).filter(function (id) {
+  const ids = (nodes || []).map(function (n) { return n.getAttr('objId')!; }).filter(function (id) {
     const o = findObj(id);
     return !!o && (o.type === 'image' || o.type === 'text');
   });
@@ -235,7 +235,7 @@ function startAltDuplicate(ids: string[]): void {
   const cs = currentSheet();
   if (!cs) { return; }
   const objs = cs.objects || (cs.objects = []);
-  if (objs.length + ids.length > 200) { toast('한 시트의 객체가 200개를 넘어 복제할 수 없습니다.', undefined); return; }
+  if (objs.length + ids.length > 200) { toast('한 시트의 객체가 200개를 넘어 복제할 수 없습니다.'); return; }
   const nodes: Record<string, AnnoNode> = nodeById;
   ids.forEach(function (id) {
     const node = nodes[id];

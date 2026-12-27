@@ -135,7 +135,7 @@ export function isPresetPlaceholder(o: SheetObject | null | undefined): boolean 
     `quiet` 는 여럿을 한 번에 넣을 때 쓴다. 넣기만 하고 고르거나 열지 않으며, 되돌릴 사본은 부른 쪽이 남긴다. */
 export function insertPresetText(text: string, bold: boolean, quiet?: boolean): TextObject | null {
   const cs = currentSheet();
-  if (!canSave || !cs) { if (!quiet) { toast('제품을 선택해 도면을 먼저 시작하세요.', undefined); } return null; }
+  if (!canSave || !cs) { if (!quiet) { toast('제품을 선택해 도면을 먼저 시작하세요.'); } return null; }
   if (!quiet) { recordUndo(); }
   const n = cs.objects.length;
   const o: TextObject = {

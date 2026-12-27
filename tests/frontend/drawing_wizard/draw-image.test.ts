@@ -103,6 +103,27 @@ test('올리지 못하면 옛것처럼 까닭을 알리고, 다시 시도하면 
   expect(seen[0]).toContain('이미지 업로드 실패 — 거절');
 });
 
+test('여러 장 가운데 하나를 놓지 못해도 옛것처럼 묶음을 끝내고, 다시 시도한 것은 제 차례 자리에 따로 놓는다', async () => {
+  const seconds: Reply[] = [() => json({ success: false, message: '거절' }, 400), () => json({ success: true, data: { key: '' } }), () => json({ success: true, data: { key: '깨짐' } })];
+  const seen = await sameInBoth(v2([]), (hands) => {
+    withoutParts();
+    made = 0;
+    hands.page.brush.broken = (src: string) => decodeURIComponent(src).includes('깨짐');
+    return watch(hands, seconds.map((second) => async () => {
+      hands.state.sheets[0]!.objects.length = 0;
+      answerUploads(hands, uploaded(), second, uploaded());
+      hands.call('addImagesFromFiles', [file('a.png'), file('b.png')], { x: 300, y: 300 });
+      await answered(); await answered();
+      const before = [toasts().map((one) => one.textContent), structuredClone(hands.state.sheets[0]!.objects)];
+      document.querySelector<HTMLElement>('.dws-toast-retry')?.click();
+      await answered(); await answered();
+      vi.advanceTimersByTime(60000);
+      return [before, hands.state.sheets[0]!.objects];
+    }));
+  });
+  expect(seen[2]).toContain('이미지를 불러오지 못했습니다.');
+});
+
 test('그림이 있는 시트에 여러 장을 올리면 옛것처럼 자동 배치를 권하기만 하고, 여백을 자르지 말라는 표시도 보낸다', async () => {
   await sameInBoth(drawing([PICTURE]), (hands) => {
     withoutParts();
@@ -149,6 +170,7 @@ test('끌어다 놓는 동안의 모습과 놓은 뒤의 일이 옛것과 같다
         ...['dragenter', 'dragenter', 'dragover', 'dragleave', 'dragleave', 'dragleave', 'dragenter'].map((type) => () => put(drag(type, types))),
         () => put(drag('drop', types, { key: '사진', files: [file('끌어온.png')] })), () => put(drag('dragleave', types)),
       ]),
+      ...['dragenter', 'drop', 'dragenter', 'dragleave'].map((type) => () => put(drag(type, ['Files']))),   // 놓은 뒤에는 나갔다는 알림이 오지 않는다
       () => put(drag('drop', [PHOTO], { key: '없는 사진' })), () => put(drag('drop', [PHOTO], { key: '사진', broken: true })),
       () => put(drag('drop', ['Files'], { files: [file('밖.png')], x: 9000 })),
       () => { anno.getBoundingClientRect = at(10, 0); return put(drag('drop', ['Files'], { files: [file('가운데.png')] })); },
@@ -180,6 +202,7 @@ test('여백을 자르는 동안과 자른 뒤가 옛것과 같다', async () =>
   const replies: [Reply, Reply?][] = [
     [uploaded(asset)], [uploaded({ ...asset, width: 0, height: 0 })], [uploaded({ trimmed: false })], [() => json({ success: false, message: '거절' }, 400)], [() => json({ success: false }, 500)],
     [() => json({ success: true, data: null })], [() => cut], [uploaded(asset), () => json({}, 404)],
+    [uploaded(asset), () => () => new Response(new Blob(['그림']))], [() => json({ success: true, data: asset }, 201)],
   ];
   await sameInBoth(v2([]), (hands) => {
     withoutParts();
@@ -200,6 +223,7 @@ test('여백을 자르는 동안과 자른 뒤가 옛것과 같다', async () =>
     const laid = { ...PICTURE, part: { ...PART, arr: [500, 300, 100, 80] } };
     return watch(hands, [
       ...replies.map((reply) => () => trim(reply, PICTURE)), () => trim(replies[0]!, laid), () => trim(replies[0]!, { ...laid, x: 510 }), () => trim(replies[0]!, { ...PICTURE, key: 'a/' }), () => trim(replies[0]!, { ...PICTURE, key: '' }),
+      () => trim(replies[1]!, { ...PICTURE, natural_w: 0, natural_h: 0 }),
       () => trim(replies[0]!, { id: 'g', type: 'rect', x: 1, y: 300, w: 10, h: 10 }), () => trim(replies[0]!, PICTURE, () => { hands.call('removeObject', 'g'); }),
     ]);
   });

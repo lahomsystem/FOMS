@@ -77,17 +77,9 @@ const newFiles = (): Promise<Names[]> => Promise.all([
   import('../../../frontend/drawing_wizard/core/pen-draw'), import('../../../frontend/drawing_wizard/core/menus'),
   import('../../../frontend/drawing_wizard/core/els'), import('../../../frontend/drawing_wizard/core/core-events'),
   import('../../../frontend/drawing_wizard/core/tab-delete'), import('../../../frontend/drawing_wizard/core/pending'),
+  import('../../../frontend/drawing_wizard/core/server'), import('../../../frontend/drawing_wizard/core/toast'),
+  import('../../../frontend/drawing_wizard/core/review'),
 ]);
-
-/** 아직 `window` 로 서로를 찾는 조각이 있어 새 조각을 그 이름으로도 놓는다. 모두 import 로 바뀌면 지운다. */
-async function nameNewFiles(): Promise<void> {
-  const named: Names = {
-    FomsSaveStatus: await import('../../../frontend/drawing_wizard/save/status'), FomsWizardToast: await import('../../../frontend/drawing_wizard/frame/toast'),
-    FomsWizardChrome: await import('../../../frontend/drawing_wizard/frame/chrome'), FomsReviewMemo: await import('../../../frontend/drawing_wizard/review/memo'),
-    FomsReviewCard: await import('../../../frontend/drawing_wizard/review/card'), FomsBomCalc: await import('../../../frontend/drawing_wizard/bom/calc'),
-  };
-  Object.entries(named).forEach(([name, file]) => { Reflect.set(window, name, file); });
-}
 
 async function newCode(): Promise<OldWizard> {
   const files = await newFiles();
@@ -126,11 +118,12 @@ export async function sameSaving(options: Options, act: SaveAct, prepare: Prepar
     page.server.on(PUT, SAVED());
     page.server.on(PNG, () => json({ success: true, data: { ok: true } }));
     prepare(page, diary);
-    if (isNew) { await nameNewFiles(); await runNew(); }
+    if (isNew) await runNew();
     const code = isNew ? await newCode() : await runOld(page);
     if (isNew) code.call('loadSavedDirHandle');
     await settle();
     watchMemory(diary);
+    if (isNew) vi.spyOn(await import('../../../frontend/drawing_wizard/part/memory'), 'labelsChanged').mockImplementation(() => { diary.push('이름표 맞춤'); });
     const hands: SaveHands = {
       page, diary, confirms, on: page.server.on, get: code.get, set: code.set, call: code.call,
       get state() { return code.get<WizardState>('state'); },

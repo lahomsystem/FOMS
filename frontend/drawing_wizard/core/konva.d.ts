@@ -138,6 +138,8 @@ declare namespace Konva {
   class Stage extends Container<Layer> {
     constructor(config: StageConfig);
     readonly bufferCanvas?: Canvas;
+    /** 그림판을 넣은 요소. */
+    container(): HTMLElement;
     getLayers(): Layer[];
     getIntersection(at: Point): Shape | null;
   }

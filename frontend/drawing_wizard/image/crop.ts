@@ -78,7 +78,7 @@ function onDrag(at: Crop): void {
 
 function placeBar(): void {
   if (!crop) { return; }
-  const stage = crop.wrap.getStage() as Konva.Stage & { container(): HTMLElement };
+  const stage = crop.wrap.getStage()!;
   const anno = stage.container().getBoundingClientRect();
   const r = crop.box.getClientRect(), z = core.zoom();
   let left = anno.left + r.x * z, top = anno.top + r.y * z - bar.offsetHeight - 10;
