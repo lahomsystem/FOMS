@@ -63,8 +63,11 @@ body:has([data-dwrd-root]:not([hidden])) .mytask-desk .dwrd-tab { top: max(78%, 
 .mytask-desk .mytask-stale { margin-bottom: 8px; }
 
 /* 내 일정의 고객 줄 */
-.mytask-desk .mytask-build.is-late .dwrd-it { border-color: #fca5a5; }
-.mytask-desk .mytask-build .dwrd-it-acts { display: block; }
+.mytask-desk .mytask-table { border-color: #dde1e6; }
+.mytask-desk .mytask-cols { grid-template-columns: calc(66px * var(--foms-fs, 1)) minmax(calc(64px * var(--foms-fs, 1)), 1fr) repeat(4, minmax(0, calc(58px * var(--foms-fs, 1)))); padding: 0 8px 0 12px; }
+.mytask-desk .mytask-face:hover { background: #f1f5ff; }
+.mytask-desk .mytask-when small { font-size: calc(12px * var(--foms-fs, 1)); }
+.mytask-desk .mytask-name small { font-size: calc(12.5px * var(--foms-fs, 1)); }
 .mytask-desk .mytask-now { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .mytask-desk .mytask-now .mytask-fact { margin: 0; font-size: calc(13px * var(--foms-fs, 1)); }
 .mytask-desk .mytask-desk-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
