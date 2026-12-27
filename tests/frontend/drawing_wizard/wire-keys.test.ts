@@ -45,6 +45,14 @@ async function pressAll(hands: Hands, keys: Key[], ways: object[], ids: string[]
   return seen;
 }
 
+/** 뒤를 막는 창을 띄운다. happy-dom 은 `:modal` 을 몰라 늘 아니라고 한다. */
+function openWindow(): void {
+  const one = by('dws-autofill-dialog') as HTMLDialogElement;
+  if (one.open) return;
+  by('dws-btn-autofill').click();
+  one.matches = (words: string) => (words === ':modal' ? one.open : HTMLElement.prototype.matches.call(one, words));
+}
+
 const CASES: [name: string, options: Options, keys: Key[], ways: object[], ids: string[], stage?: () => void][] = [
   ['그림 하나를 골랐을 때', V1, EVERY, ALL_WAYS, ['o-2']],
   ['새 화면에서 그림 하나를 골랐을 때', V2, FEW, [NONE, CTRL, SHIFT], ['o-2']],
@@ -56,7 +64,7 @@ const CASES: [name: string, options: Options, keys: Key[], ways: object[], ids: 
   ['숫자를 적는 칸에 있을 때', V1, FEW, [NONE], ['o-2'], () => { typeIn(by('dws-zoom-range')); }],
   ['사진을 크게 보고 있을 때', V1, FEW, [NONE, CTRL], ['o-2'], () => { by('dws-lightbox').hidden = false; }],
   ['도움말이 떠 있을 때', V1, FEW, [NONE, CTRL], ['o-2'], () => { by('dws-btn-help').click(); }],
-  ['창이 떠 있을 때', V1, FEW, [NONE, CTRL], ['o-2'], () => { const one = by('dws-autofill-dialog') as HTMLDialogElement; if (!one.open) by('dws-btn-autofill').click(); }],
+  ['창이 떠 있을 때', V1, FEW, [NONE, CTRL], ['o-2'], openWindow],
   ['글 넣기를 켜 두었을 때', V1, FEW, [NONE], [], () => { by('dws-btn-add-text').click(); }],
 ];
 

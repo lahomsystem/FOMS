@@ -101,6 +101,8 @@ def start_from_nothing(tab: Tab, ui: str) -> None:
     desk = _opened(tab, ui, NEVER_DRAWN)
     if tab.visible("#dws-empty-add").count():
         desk.click("#dws-empty-add", name="빈 화면에서 만들기", ms=1800)
+    if ui == "v2":
+        desk.click('[data-v2-tab="products"]', name="제품 탭")
     desk.click(".dws-product", 0, name="제품 누르기", ms=1800)
     desk.write_cell("misc", "첫 시트")
 
@@ -177,5 +179,6 @@ def _change_rule(desk: Desk) -> None:
     desk.page.locator(f'{dialog} .dws-calc-rule-input input').first.fill("61")
     desk.click(f'{dialog} button:has-text("규칙 저장")', name="규칙 저장", ms=1500)
     desk.click(f"{CALC} .dws-calc-rules-row button", name="바뀐 규칙 창", ms=1000)
-    desk.click(f'{dialog} button:has-text("기본값으로")', name="기본값으로", ms=1000)
     desk.click(f'{dialog} button:has-text("닫기")', name="규칙 창 닫기")
+    desk.click(f"{CALC} .dws-calc-rules-row button", name="규칙 창 다시 열기", ms=1000)
+    desk.click(f'{dialog} button:has-text("기본값으로")', name="기본값으로", ms=1500)

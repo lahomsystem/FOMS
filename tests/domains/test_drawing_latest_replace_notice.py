@@ -9,10 +9,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from foms.services.orders.drawing_transfer_plan import pending_send_mode
+from tests.support.drawing_detail_paths import detail_body_text, old_inline_script
 from tests.support.drawing_workbench_paths import TABLET_SHEET, _sheet_transfer_replaced_count
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKBENCH = ROOT / "templates/drawing/partials/workbench_detail_body.html"
 SHEET = ROOT / TABLET_SHEET
 
 
@@ -46,7 +46,7 @@ def test_sheet_template_shows_latest_notice_when_replacing():
 
 
 def test_workbench_transfer_modal_shows_latest_notice_before_confirm():
-    body = WORKBENCH.read_text(encoding="utf-8")
+    body = detail_body_text()
     assert "{% if drawing_status == 'TRANSFERRED' and drawing_files %}" in body
     assert 'dw-transfer-latest-notice" role="note" data-foms-no-autodismiss>' in body  # 5초 뒤 저절로 닫히지 않는다
     assert "이미 보낸 도면이 {{ drawing_files|length }}장 있습니다." in body
@@ -55,7 +55,7 @@ def test_workbench_transfer_modal_shows_latest_notice_before_confirm():
 
 def test_workbench_send_waits_for_a_picked_mode_and_never_says_done_on_failure():
     """이미 보낸 주문은 전달 모드를 골라야 보내고, 거절되면 단추 글이 처음 글('전달하기')로 돌아온다(사장님 2026-12-24)."""
-    body = WORKBENCH.read_text(encoding="utf-8")
+    body = detail_body_text() + old_inline_script()
     send = body[body.index("async function submitTransfer()"):body.index("async function submitRevision()")]
     assert send.index("if (modeSelect && !modeSelect.value)") < send.index("const pickedMode") < send.index("confirm(")
     assert "전달 완료'" not in send.replace("'도면 전달 완료'", "")

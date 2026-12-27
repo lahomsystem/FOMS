@@ -3,9 +3,7 @@
 도면 장 안의 페이지 번호(마법사 시트 번호)와 ERP 전달 순번이 달라 "2번 대상" 만으로는
 도면팀이 다른 도면을 고쳤다. 대상은 저장된 번호가 아니라 key 로 찾아 이름을 붙인다.
 """
-from pathlib import Path
-
-from tests.support.drawing_detail_paths import _event_target_files
+from tests.support.drawing_detail_paths import _event_target_files, detail_body_text
 
 FILES = [
     {'key': 'orders/5600/drawing_wizard/exports/a.png', 'filename': '도면_장익중_5600_몰딩 여닫이.png'},
@@ -41,7 +39,7 @@ def test_foreign_order_key_gets_no_link():
 
 
 def test_template_uses_chip_in_timeline_and_request_card():
-    src = Path('templates/drawing/partials/workbench_detail_body.html').read_text(encoding='utf-8')
+    src = detail_body_text()
     assert "dw_target_chips(h.target_files, 'target-history-' ~ loop.index0)" in src
     assert "dw_target_chips(r.target_files, 'target-request-' ~ loop.index0)" in src
 

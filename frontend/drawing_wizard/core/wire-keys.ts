@@ -22,6 +22,7 @@ import { deselect, isMultiSelect, selectAllOnSheet } from './selection';
 import { transformer } from './stage';
 import { wiz } from './state';
 import { annoMode, setAnnoMode } from './tool-mode';
+import type { PartLabel } from './types';
 
 /** 글쇠를 받았으면 참이다. 참이면 나머지는 묻지 않는다. */
 type TakeKey = (e: KeyboardEvent) => boolean;
@@ -130,23 +131,35 @@ function selectionKey(e: KeyboardEvent): boolean {
   return true;
 }
 
+/** 대괄호가 가리키는 쪽. 자판에 따라 글자가 달라지므로 자리도 함께 본다. */
+function layerWay(e: KeyboardEvent): 'front' | 'back' | null {
+  if (e.code === 'BracketRight' || [']', '}'].includes(e.key)) { return 'front'; }
+  return e.code === 'BracketLeft' || ['[', '{'].includes(e.key) ? 'back' : null;
+}
+
 /** Ctrl+] · [ 는 한 층 앞 · 뒤, Shift 를 함께 누르면 맨 앞 · 맨 뒤. */
 function layerKey(e: KeyboardEvent): boolean {
-  const isForward = e.code === 'BracketRight' || e.key === ']' || e.key === '}';
-  const isBack = e.code === 'BracketLeft' || e.key === '[' || e.key === '{';
-  if (!hasMeta(e) || e.altKey || !(isForward || isBack)) { return false; }
+  const way = layerWay(e);
+  if (!hasMeta(e) || e.altKey || !way) { return false; }
   e.preventDefault();
   if (!canSave) { return true; }
-  if (isForward) { reorderSelected(e.shiftKey ? 'front' : 'up'); } else { reorderSelected(e.shiftKey ? 'back' : 'down'); }
+  const oneStep = way === 'front' ? 'up' : 'down';
+  reorderSelected(e.shiftKey ? way : oneStep);
   return true;
+}
+
+/** 숫자 글쇠가 가리키는 종류. 다른 글쇠와 함께 눌렀거나 숫자가 아니면 null 이다. */
+function labelOf(e: KeyboardEvent): PartLabel | null {
+  if (hasMeta(e) || e.altKey || !/^(Digit|Numpad)[0-9]$/.test(e.code)) { return null; }
+  const digit = parseInt(e.code.slice(-1), 10);
+  return PART_LABELS[digit === 0 ? PART_LABELS.length - 1 : digit - 1]!;
 }
 
 /** 고른 그림의 종류를 숫자로 정한다. 1~9 는 종류 목록의 차례, 0 은 미분류다. 여러 장이면 모두 같은 종류가 된다.
     글을 치다 섞인 숫자와 모두 고르기 바로 뒤의 숫자는 `partDigitBlocked` 가 막는다. */
 function partKey(e: KeyboardEvent): boolean {
-  if (!canSave || hasMeta(e) || e.altKey || !wiz.selected || !/^(Digit|Numpad)[0-9]$/.test(e.code)) { return false; }
-  const digit = parseInt(e.code.slice(-1), 10);
-  const label = PART_LABELS[digit === 0 ? PART_LABELS.length - 1 : digit - 1]!;
+  const label = labelOf(e);
+  if (!canSave || !wiz.selected || !label) { return false; }
   const picked = findObj(wiz.selected);
   if (partDigitBlocked(e)) { return true; }
   if (wiz.selectedIds.length <= 1) {
@@ -165,12 +178,13 @@ function isPlainEnter(e: KeyboardEvent): boolean {
   return e.key === 'Enter' && !e.repeat && !hasMeta(e) && !e.altKey && !e.shiftKey && !e.isComposing && e.keyCode !== 229;
 }
 
+/** Enter 를 누르면 눌리는 단추나 링크에 초점이 있는지. */
+function isOnButton(): boolean { return /^(BUTTON|A|SUMMARY)$/.test(document.activeElement?.tagName ?? ''); }
+
 /** 그림 하나를 골랐을 때의 Enter 는 AI 짐작이 맞다는 뜻이라 사람이 정한 것으로 굳힌다. 단추에 초점이 있거나 글을 치던 중이면 받지 않는다. */
 function confirmKey(e: KeyboardEvent): boolean {
   if (!canSave || !isPlainEnter(e) || !wiz.selected || wiz.selectedIds.length !== 1) { return false; }
-  const ae = document.activeElement;
-  if (ae && ae !== document.body && /^(BUTTON|A|SUMMARY)$/.test(ae.tagName)) { return false; }
-  if (partTyping()) { return false; }
+  if (isOnButton() || partTyping()) { return false; }
   const o = findObj(wiz.selected);
   if (!o || o.type !== 'image') { return false; }
   e.preventDefault();

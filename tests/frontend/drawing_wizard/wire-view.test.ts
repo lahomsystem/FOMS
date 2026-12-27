@@ -80,6 +80,8 @@ test('손가락 하나로 옮기고 둘로 벌린 결과가, 손가락 수가 �
 test('Alt 를 누르고 있는 동안의 커서와, 굴리거나 창 크기를 바꾼 뒤의 막대 자리가 옛것과 같다', async () => {
   await sameWork(drawing([{ id: 't', type: 'text', x: 300, y: 200, w: 200, text: '글', size: 20, color: '#000000' }, { id: 'r', type: 'rect', x: 700, y: 300, w: 120, h: 80 }]), (hands) => {
     const bars = (): unknown[] => ['dws-minitoolbar', 'dws-align-toolbar'].map((id) => document.getElementById(id)?.getAttribute('style'));
+    // 도면은 굴린 만큼 밀려 올라간다. 막대가 따라가는지 보려면 자리가 바뀌어야 한다.
+    document.getElementById('dws-anno')!.getBoundingClientRect = () => ({ left: 40 - canvas().scrollLeft, top: 60 - canvas().scrollTop, width: 1000, height: 700 }) as DOMRect;
     const cursor = (): unknown => [document.querySelector<HTMLElement>('.konvajs-content')?.style.cursor, document.getElementById('dws-anno')!.style.cursor, canvas().style.cursor];
     return [[], ['t'], ['t', 'r']].flatMap((ids) => {
       hands.set('selectedIds', ids);
@@ -88,7 +90,7 @@ test('Alt 를 누르고 있는 동안의 커서와, 굴리거나 창 크기를 �
       return [
         ...[{}, { ctrlKey: true }, { shiftKey: true }, { metaKey: true }].flatMap((more) => [[send(hands, key('keydown', 'AltLeft', 'Alt', more)), cursor()], [send(hands, key('keyup', 'AltLeft', 'Alt')), cursor()]]),
         [send(hands, key('keydown', 'AltLeft', 'Alt')), send(hands, new Event('blur'), window), cursor()],
-        [send(hands, new Event('scroll'), canvas()), bars()], [send(hands, new Event('resize'), window), bars()],
+        ...[[new Event('scroll'), canvas()], [new Event('resize'), window]].map(([evt, at]) => { canvas().scrollLeft += 70; canvas().scrollTop -= 90; return [send(hands, evt as Event, at as EventTarget), bars()]; }),
       ];
     });
   });

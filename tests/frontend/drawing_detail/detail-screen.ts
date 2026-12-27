@@ -157,6 +157,8 @@ function marked(html: string): string {
 /** 옛것과 일부러 다르게 둔 표시와, 태그 사이 빈칸을 걷어 낸다. */
 function plainBody(): string {
   return document.body.innerHTML
+    .replace(/ style="width: 60px; height: 60px; object-fit: cover; border-radius: 4px;"/g, ' class="dw-picked-file"')
+    .replace(/" style="width: 60px; height: 60px; background: #f8f9fa; border-radius: 4px;"/g, ' dw-picked-file"')
     .replace(/ (?:on(?:click|change)|data-dw-(?:act|preview|input|dropzone-bound)|data-started)="[^"]*"/g, '')
     .replace(/\s+/g, ' ').replace(/> </g, '><');
 }

@@ -1,0 +1,214 @@
+{#- 도면 전달 창. -#}
+{% from 'drawing/partials/sheet_factory_macros.html' import sf_control, hf_pick -%}
+<div class="modal fade" id="dwTransferModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-paper-plane"></i> 도면 전달</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        {% if drawing_pending %}
+        <div class="mb-3 dw-transfer-pending-section" data-dw-keep-hide>
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <label class="form-label fw-bold mb-0">
+              <i class="fas fa-clock text-warning"></i> 저장된 도면 (전달 대기) {{ drawing_pending|length }}장
+            </label>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="dw-pending-select-toggle"
+              data-dw-act="toggle-all-pending">전체 해제</button>
+          </div>
+          {%- if sheet_factory %}
+          <div class="dsf-send" data-dsf-send{% if not sheet_factory_send %} hidden{% endif %}>{{ sheet_factory_send | factory_chips }}</div>
+          {%- endif %}
+          <div class="row g-2" id="dw-transfer-pending-cards">
+            {% for p in drawing_pending %}
+            <div class="col-6 col-md-4">
+              <label class="dw-pending-card border rounded p-2 text-center d-block" data-sheet-id="{{ p.sheet_id }}"
+                data-key="{{ p.key }}">
+                <div class="dw-pending-card-preview mb-1">
+                  <img loading="lazy"
+                    src="/api/orders/{{ order.id }}/drawing-wizard/asset-raw?key={{ p.key|urlencode }}"
+                    alt="{{ p.sheet_name }}">
+                </div>
+                <div class="small text-truncate" title="{{ p.sheet_name }}">{{ p.sheet_name }}</div>
+                <div class="dw-pending-at">{{ p.at }}</div>
+                <div class="form-check d-flex justify-content-center mt-1 mb-0">
+                  <input type="checkbox" class="form-check-input dw-pending-checkbox" value="{{ p.sheet_id }}" checked>
+                </div>
+              </label>
+              {%- if hotfix_factory_pick %}{{ hf_pick(sheet_factory.by_sheet.get(p.sheet_id, 1) if sheet_factory else 1, sheet_id=p.sheet_id, label=p.sheet_name) }}
+              {%- elif sheet_factory %}{{ sf_control(sheet_factory, sheet_factory.by_sheet.get(p.sheet_id, 1), sheet_id=p.sheet_id, label=p.sheet_name, wrap='dsf-pending') }}{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <hr data-dw-keep-hide>
+        {% endif %}
+        {% if drawing_hotfix_stage %}
+        {#- 생산 · 시공 단계에서 고쳐 보낼 때 쓰는 것들: 바뀐 도면 줄 · 바꿀 도면 고르기 · 꼭 적는 메모 · 보내기 전에 묻는 창. -#}
+        <link rel="stylesheet" href="{{ asset_url('dist/drawing-base-workbench-fix.css') }}">
+        <script type="module" src="{{ asset_url('dist/drawing-base-fix-send.js') }}"></script>
+        <script type="module" src="{{ asset_url('dist/drawing-base-fix-picks.js') }}"></script>
+        <script type="module" src="{{ asset_url('dist/drawing-detail-transfer-fix.js') }}"></script>
+        {#- 바로 반영할 때만 보낼 장마다 공장을 함께 고른다. 모양은 공장 고르는 칸과 같다. -#}
+        {%- if hotfix_factory_pick %}
+        {%- if not sheet_factory %}
+        <link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">
+        <link rel="stylesheet" href="{{ asset_url('dist/drawing-base-sheet-factory.css') }}">
+        {%- endif %}
+        <link rel="stylesheet" href="{{ asset_url('dist/drawing-base-hotfix-factory-pick.css') }}">
+        <script type="module" src="{{ asset_url('dist/drawing-base-hotfix-factory-pick.js') }}"></script>
+        {%- endif %}
+        <div class="dfx-changed" data-dfx-changed role="status" hidden></div>
+        {% endif %}
+        {#- 바꿀 도면의 그림은 잘리지 않게 다 보인다. 제품마다 시공일이 다른 주문이면 '어느 제품 도면인가요?'도 묻는다. -#}
+        <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/drawing-item-link.css') }}">
+        {% if item_link %}
+        {% if not drawing_hotfix_stage %}
+        <link rel="stylesheet" href="{{ asset_url('dist/drawing-base-workbench-fix.css') }}">
+        <script type="module" src="{{ asset_url('dist/drawing-base-fix-picks.js') }}"></script>
+        {% endif %}
+        <script type="module" src="{{ asset_url('dist/drawing-detail-item-link.js') }}"></script>
+        {% endif %}
+        {% set dw_keep_on = (hv_card|default(false)) and not drawing_hotfix_stage and drawing_files %}
+        <div class="mb-3 small text-muted">
+          <strong>추가:</strong> 기존 도면 유지, 새 도면 추가<br>
+          <strong>교체:</strong> 선택한 도면만 새 파일로 교체 (다중 선택 가능)<br>
+          <strong>전체 교체:</strong> 기존 도면 전부 삭제 후 새 파일로 대체<br>
+          {% if dw_keep_on %}<strong>기존 유지:</strong> 고객컨펌 받은 지금 도면을 그대로 최종 도면으로 올림<br>{% endif %}
+          <strong>도면 마법사 시트:</strong> '추가'로 보내도 같은 시트의 옛 도면은 새 도면으로 바뀝니다. '전체 교체'로 보내면 이번에 보내지 않은 도면은 모두 빠집니다.
+        </div>
+        {% if drawing_hotfix_stage %}
+        {#- runtime/script.js 가 5초 뒤에 .alert 를 모두 닫으므로 이 안내에는 닫지 말라는 표시(data-foms-no-autodismiss)를 붙인다. 보낼 때 묻는 글에도 이 안내가 들어간다. -#}
+        <div class="alert alert-danger small mb-3 dw-transfer-hotfix-notice" role="note" data-foms-no-autodismiss>
+          <i class="fas fa-bolt" aria-hidden="true"></i>
+          <strong>생산·시공 단계입니다.</strong> 보내면 영업 확인 없이 바로 최종 도면이 되고,
+          생산팀·영업·CS 에 알림이 갑니다. 전달 취소로 되돌릴 수 없습니다.
+        </div>
+        {% endif %}
+        {% if drawing_status == 'TRANSFERRED' and drawing_files %}
+        <div class="alert alert-warning small mb-3 dw-transfer-latest-notice" role="note" data-foms-no-autodismiss>
+          <i class="fas fa-sync" aria-hidden="true"></i>
+          이미 보낸 도면이 {{ drawing_files|length }}장 있습니다. 고친 도면만 보낼 때는 <strong>교체</strong>, 빠진 도면을 더 보낼 때는 <strong>추가</strong>,
+          모든 도면을 다시 보낼 때는 <strong>전체 교체</strong>를 고르세요.
+        </div>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label fw-bold">전달 모드</label>
+          <select class="form-select" id="dw-transfer-mode" data-dw-act="choose-mode">
+            {# 확정된 주문에 다시 보낼 때는 교체를 골라 둔다. 추가면 고친 도면과 옛 도면이 둘 다 최종이 된다.
+               한 장뿐인 최종 도면과 보낼 시트가 서로 다른 시트면 추가를 골라 둔다. 교체면 앞 제품의 도면이 사라진다.
+               영업이 고객컨펌을 하기 전에 다시 보낼 때는 골라 두지 않는다. 전체 교체로 한 장만 보내면 나머지가 빠진다. #}
+            {% set dw_must_pick = drawing_status == 'TRANSFERRED' and drawing_files %}
+            {% set dw_replace_default = (drawing_status == 'RETURNED' or (drawing_status == 'CONFIRMED' and drawing_files)) and not transfer_default_append %}
+            {% if dw_must_pick %}<option value="" selected>전달 모드를 골라 주세요</option>{% endif %}
+            <option value="APPEND" {% if drawing_status != 'TRANSFERRED' and not dw_replace_default %}selected{% endif %}>추가 (Append)</option>
+            <option value="REPLACE" {% if dw_replace_default %}selected{% endif %}>교체 (Replace)</option>
+            <option value="REPLACE_ALL" {% if drawing_status=='TRANSFERRED' and not dw_must_pick %}selected{% endif %}>전체 교체 (Replace All)</option>
+            {% if dw_keep_on %}<option value="KEEP">기존 유지</option>{% endif %}
+          </select>
+        </div>
+
+        {# 바꿀 도면을 카드로 여럿 고른다. #}
+        <div class="mb-3" id="dw-transfer-target-wrap">
+          <label class="form-label fw-bold">교체 대상 도면 선택 (다중 선택 가능)</label>
+          <div id="dw-transfer-target-cards" class="row g-2 mb-2">
+            {% for f in drawing_files %}
+            {% set fkey = (f.get('key') if f is mapping else '') or '' %}
+            {% set fname = (f.get('filename') if f is mapping else '') or '-' %}
+            {% set view_url = ('/api/files/view/' ~ fkey) if fkey else '' %}
+            {% set lower = fname|lower %}
+            {% set is_image = lower.endswith('.jpg') or lower.endswith('.jpeg') or lower.endswith('.png') or
+            lower.endswith('.gif') or lower.endswith('.webp') %}
+            <div class="col-6 col-md-4">
+              <div class="drawing-target-card border rounded p-2 text-center" data-key="{{ fkey }}"
+                data-dw-act="toggle-target">
+                <input type="checkbox" class="drawing-target-checkbox d-none" value="{{ fkey }}">
+                <div class="drawing-target-preview mb-2">
+                  {% if is_image and view_url %}
+                  <img src="{{ view_url }}" alt="{{ fname }}" loading="lazy" decoding="async" {%
+                    if fkey %} data-storage-key="{{ fkey }}" {% endif %}>
+                  {% else %}
+                  <div class="d-flex align-items-center justify-content-center h-100">
+                    <i class="fas fa-file fa-2x text-muted"></i>
+                  </div>
+                  {% endif %}
+                </div>
+                <div class="fw-bold small">{{ loop.index }}번</div>
+                <div class="small text-muted text-truncate" title="{{ fname }}">{{ fname }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-dw-act="toggle-all-targets">
+            <i class="fas fa-check-square"></i> 전체 선택
+          </button>
+        </div>
+        {% if drawing_hotfix_stage %}
+        <div class="dfx-picks" data-dfx-picks hidden>
+          <div class="dfx-pick-head">파일로 올린 도면은 바꿀 도면을 골라 주세요. 새로 더하는 도면이면 '새 도면'을 골라요.</div>
+          <div data-dfx-pick-rows></div>
+        </div>
+        {% endif %}
+        {% if order.partner_org_id %}
+        {#- 협력사 주문의 옵션 확인. partner-option-review.js 가 창이 열릴 때 채운다. 옵션이 없는 주문이면 숨어 있다. -#}
+        <link rel="stylesheet" href="{{ asset_url('css/wdcalculator/multi-add-picker.css') }}">
+        <link rel="stylesheet" href="{{ asset_url('css/components/foms-item-options.css') }}">
+        <div class="mb-3" data-po-review data-url="/api/orders/{{ order.id }}/partner-options" hidden>
+          <label class="form-label fw-bold mb-1">옵션 확인 <span class="text-muted small fw-normal">협력사가 고른 옵션입니다. 도면과 다르면 고쳐 주세요.</span></label>
+          <div data-po-review-list></div>
+        </div>
+        <script src="{{ asset_url('js/orders/erp-spec-picker.js') }}" defer></script>
+        <script src="{{ asset_url('js/drawing/partner-option-review.js') }}" defer></script>
+        {% endif %}
+        {% if item_link %}
+        {#- 제품마다 시공일이 다른 주문에서, 남는 도면 가운데 제품이 정해지지 않은 것(drawing-detail-item-link 가 채운다). -#}
+        <div class="mb-3" data-dip-current hidden>
+          <label class="form-label fw-bold">지금 도면</label>
+          <div data-dip-current-rows></div>
+        </div>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label fw-bold" for="dw-transfer-note">메모{% if drawing_hotfix_stage %}<span class="dfx-must">꼭 적기</span>{% endif %}</label>
+          <textarea id="dw-transfer-note" class="form-control" rows="3" placeholder="전달 메모"></textarea>
+          {% if drawing_hotfix_stage %}
+          <div class="dfx-error" data-dfx-note-error role="alert" hidden>공장에 남길 메모를 적어 주세요.</div>
+          <div class="dfx-hint">생산으로 넘어간 주문은 메모를 적어야 보낼 수 있어요.</div>
+          {% endif %}
+        </div>
+        <div class="mb-3" data-dw-keep-hide>
+          {% if drawing_pending %}
+          <label class="form-label fw-bold">직접 파일 추가 (선택)</label>
+          <div class="small text-muted mb-2">전달 대기 도면과 직접 올린 파일을 함께 전달할 수 있습니다.</div>
+          {% else %}
+          <label class="form-label fw-bold">도면 파일 (다중 선택 가능)</label>
+          {% endif %}
+          <div id="dw-transfer-dropzone" class="border border-dashed rounded p-4 text-center mb-2 dw-dropzone" tabindex="0"
+            aria-label="도면 전달 파일 업로드 영역. 파일을 클릭, 드래그 또는 붙여넣기로 추가할 수 있습니다.">
+            <i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2"></i>
+            <div class="text-muted">파일을 드래그하거나 클릭하여 선택하세요 · Ctrl+V 붙여넣기 가능</div>
+            <input id="dw-transfer-files" type="file" class="d-none" multiple
+              data-dw-act="choose-transfer-files">
+          </div>
+          <div id="dw-transfer-preview" class="d-none"></div>
+          {% if hotfix_factory_pick %}
+          <div class="hfp-files" data-hfp-files data-by-key='{{ (sheet_factory.by_key if sheet_factory else {})|tojson }}' hidden>
+            <div class="hfp-head">올린 파일마다 보낼 공장을 골라 주세요.</div>
+            <div data-hfp-file-rows></div>
+          </div>
+          {% endif %}
+          <div id="dw-transfer-progress" class="d-none">
+            <div class="progress dw-progress">
+              <div class="progress-bar progress-bar-striped progress-bar-animated" id="dw-transfer-progress-bar"
+                role="progressbar">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+        <button type="button" class="btn btn-primary" id="btn-submit-transfer">전달하기</button>
+      </div>
+    </div>
+  </div>
+</div>

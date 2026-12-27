@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 
+from tests.support.drawing_detail_paths import AS_SCRIPT
 from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 함께 가져온다
     _as,
     _order,
@@ -84,7 +85,7 @@ def test_detail_shows_start_then_draw_then_review(client, storage):
     body = _detail(client, oid)
     assert "data-dw-as-start-open" in body and "AS 도면 시작" in body
     assert "AS 접수하고 도면 시작" in body  # AS 접수가 없으니 접수 칸이 함께 나온다
-    assert "js/drawing/workbench-as.js" in body
+    assert AS_SCRIPT in body
 
     assert _start(client, oid, memo="문짝", as_register={"content": "문 처짐"}).status_code == 200
     body = _detail(client, oid)

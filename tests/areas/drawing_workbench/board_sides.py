@@ -27,6 +27,8 @@ OLD_TEMPLATES = {
     "drawing_workbench/tablet_sheet_body.html": "drawing/partials/tablet_sheet_body.html",
     "drawing_workbench/workbench_dashboard.html": "drawing/workbench_dashboard.html",
     "drawing_workbench/workbench_dashboard_fragment.html": "drawing/partials/workbench_dashboard_fragment.html",
+    "drawing_detail/workbench_detail.html": "drawing/workbench_detail.html",
+    "drawing_detail/workbench_detail_fragment.html": "drawing/workbench_detail_fragment.html",
 }
 
 
@@ -91,6 +93,8 @@ class Screen:
         self.draw = True
         #: 템플릿에 넘기는 값 가운데 바꿔서 그릴 것.
         self.instead: dict[str, Any] = {}
+        #: 견주기 전에 일부러 바꾼 자리를 걷어 내는 함수들.
+        self.expected = dict(_EXPECTED)
 
     def open(self, url: str, who: Any, headers: dict[str, str] | None = None) -> dict[str, Any]:
         """화면을 연다. 새 함수가 템플릿에 넘긴 값 · 글자 · 머리글 · SQL 을 준다."""
@@ -101,7 +105,8 @@ class Screen:
         _, was, now = (self._once(code, url, headers) for code in (old, old, new))
         self.tags = [tag for seen in (was, now) if (tag := dict(seen.get("headers", ())).get("ETag"))]
         for key, value in was.items():
-            assert _EXPECTED.get(key, _as_is)(now[key]) == _EXPECTED.get(key, _as_is)(value), key
+            as_expected = self.expected.get(key, _as_is)
+            assert as_expected(now[key]) == as_expected(value), key
         return now
 
     def _once(self, code: Any, url: str, headers: dict[str, str] | None) -> dict[str, Any]:

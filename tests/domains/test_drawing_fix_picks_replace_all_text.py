@@ -11,6 +11,9 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.asset_urls import asset_url_call
+from tests.support.drawing_detail_paths import FIX_PICKS_SCRIPT, FIX_STYLE, detail_body_text
+
 ROOT = Path(__file__).resolve().parents[2]
 PICKS = ROOT / "static/js/drawing/drawing-fix-picks.js"
 CSS = (ROOT / "static/css/contexts/drawing/workbench-fix.css").read_text(encoding="utf-8")
@@ -77,6 +80,6 @@ def test_other_modes_keep_todays_text(mode):
 
 def test_css_and_pins():
     assert ".dfx-chip.is-dropped" in CSS and ".dfx-chip-drop" in CSS and "style=" not in PICKS.read_text(encoding="utf-8")
-    body = (ROOT / "templates/drawing/partials/workbench_detail_body.html").read_text(encoding="utf-8")
-    assert "drawing-fix-picks.js') }}" in body and "workbench-fix.css') }}" in body
+    body = detail_body_text()
+    assert asset_url_call(FIX_PICKS_SCRIPT) in body and asset_url_call(FIX_STYLE) in body
     assert "mode: function ()" in (ROOT / "static/js/drawing/workbench-transfer-fix.js").read_text(encoding="utf-8")

@@ -15,7 +15,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import drawing_customer_send as cs_module
 from models import Order
 from tests.support import drawing_detail_paths
-from tests.support.drawing_detail_paths import patch_target
+from tests.support.drawing_detail_paths import PAGE_TEMPLATES, patch_target
 from tests.support.users import create_user
 
 SALES_NAME = "영업담당S2"
@@ -69,7 +69,7 @@ def _inject(monkeypatch, cs: dict | None = None, ctx_patch=None) -> None:
     real = getattr(module, name)
 
     def fake(template_name, **ctx):
-        if template_name in ("drawing/workbench_detail.html", "drawing/workbench_detail_fragment.html"):
+        if template_name in PAGE_TEMPLATES:
             if cs is not None:
                 # 늘 빈 값에서 시작한다 — 실제 ctx(S1 값: can_change_phone 등)가 모양 테스트에 새지 않게.
                 merged = cs_module.empty_customer_send_view()

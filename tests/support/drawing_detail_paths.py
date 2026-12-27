@@ -1,6 +1,8 @@
 """도면 상세 구역 시험이 부르거나 바꿔 끼우는 이름마다 옛 자리와 새 자리를 적은 표."""
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -29,7 +31,55 @@ _PATCHES = {
     "detail_fix_progress": (f"{_PAGE}:fix_progress_view", f"{_NEW}.service.detail_cards:fix_progress_view"),
 }
 
-_TABLE = AreaPaths("drawing_detail", _CODE, _PATCHES, {})
+_OLD_BODY = "templates/drawing/partials/workbench_detail_body.html"
+_LINKS = "css/contexts/drawing"
+_FILES = {
+    # 화면을 그릴 때 부르는 템플릿 이름. 바로 열 때 것과 갈아 끼울 때 것.
+    "PAGE_TEMPLATES": (("drawing/workbench_detail.html", "drawing/workbench_detail_fragment.html"),
+                       ("drawing_detail/workbench_detail.html", "drawing_detail/workbench_detail_fragment.html")),
+    # 두 템플릿을 고르는 코드. 저장소 맨 위에서 본 경로.
+    "DETAIL_ROUTE": ("foms/web/drawing/workbench.py", "foms/areas/drawing_detail/routes/detail_page.py"),
+    # 저장소 맨 위에서 본 경로.
+    "BODY": (_OLD_BODY, "templates/drawing_detail/workbench_detail_body.html"),
+    # 화면에 싣는 파일. static 아래 경로.
+    "HANDOVER_STYLE": (f"{_LINKS}/workbench-final-handover.css", "dist/drawing-base-workbench-final-handover.css"),
+    "FIX_STYLE": (f"{_LINKS}/workbench-fix.css", "dist/drawing-base-workbench-fix.css"),
+    "FACTORY_STYLE": (f"{_LINKS}/sheet-factory.css", "dist/drawing-base-sheet-factory.css"),
+    "FACTORY_PICK_STYLE": (f"{_LINKS}/hotfix-factory-pick.css", "dist/drawing-base-hotfix-factory-pick.css"),
+    "ITEM_LINK_STYLE": (f"{_LINKS}/drawing-item-link.css", "dist/drawing-detail-item-link.css"),
+    **{name: (f"js/{old}.js", f"dist/{new}.js") for name, old, new in (
+        ("HANDOFF_SCRIPT", "foms/drawing-handoff", "drawing-detail-handoff"),
+        ("AS_SCRIPT", "drawing/workbench-as", "drawing-detail-as"),
+        ("ITEM_CANCEL_SCRIPT", "foms/drawing-item-cancel", "drawing-base-items"),
+        ("ORDER_CHANGE_SCRIPT", "drawing/order-change-banner", "drawing-detail-order-change"),
+        ("FIX_PICKS_SCRIPT", "foms/drawing-fix-picks", "drawing-base-fix-picks"),
+        ("TRANSFER_FIX_SCRIPT", "drawing/workbench-transfer-fix", "drawing-detail-transfer-fix"),
+        ("ITEM_LINK_SCRIPT", "drawing/drawing-item-link", "drawing-detail-item-link"),
+        ("REMOVE_ONE_SCRIPT", "foms/drawing-remove-one", "drawing-base-items"),
+        ("FACTORY_SCRIPT", "drawing/sheet-factory", "drawing-base-sheet-factory"),
+        ("DETAIL_FACTORY_SCRIPT", "drawing/workbench-sheet-factory", "drawing-detail-sheet-factory"),
+        ("FACTORY_PICK_SCRIPT", "drawing/hotfix-factory-pick", "drawing-base-hotfix-factory-pick"),
+        ("ROOM_PUSH_SCRIPT", "foms/as-room-push", "drawing-base-as-room-push"),
+    )},
+}
+
+# 고객에게 보내기 · 확인받음 · 제품 취소 · 수정 요청 고치기 · 긴급 호출. 맨 앞은 다른 창이 기대는 신호다.
+_FILES["CUSTOMER_SCRIPTS"] = (
+    tuple(f"js/foms/drawing-{name}.js" for name in ("customer-signal", "customer-send", "customer-send-self-sms", "customer-ok",
+                                                    "item-cancel", "ok-scope", "revision-edit", "urgent-call-pc")),
+    ("dist/drawing-base-customer.js", "dist/drawing-base-items.js"),
+)
+# 화면을 막지 않고 싣는다는 표시. 모듈은 적지 않아도 늦게 돈다.
+_FILES["SHARED_SCRIPT_WAITS"] = ("defer", 'type="module"')
+
+_TABLE = AreaPaths("drawing_detail", _CODE, _PATCHES, _FILES)
+
+_ROOT = Path(__file__).resolve().parents[2]
+#: 본문에서 떼어 낸 조각을 부르는 줄. 옛 본문에는 한 파일에 들어 있다.
+_PIECE = re.compile(r"\{%-?\s*include\s+'(drawing_detail/[^']+)'[^%]*%\}")
+_MACROS = "templates/drawing_detail/file_macros.html"
+#: 옛 본문 안에 적혀 있던 화면 스크립트.
+_INLINE = re.compile(r"<script>\n  \(function \(\) \{.*?</script>\n", re.S)
 
 
 def __getattr__(name: str) -> Any:
@@ -39,3 +89,34 @@ def __getattr__(name: str) -> Any:
 def patch_target(name: str) -> tuple[ModuleType, str]:
     """바꿔치기할 (모듈, 속성 이름)을 준다."""
     return _TABLE.patch_target(name)
+
+
+def detail_body_text() -> str:
+    """상세 본문 템플릿의 글. 새것은 떼어 낸 조각을 제자리에 펼치고 매크로를 맨 앞에 두며, 옛것은 안에 적힌 스크립트를 뺀다."""
+    def read(name: str) -> str:
+        path = _ROOT / "templates" / name
+        return _PIECE.sub(lambda found: read(found[1]), path.read_text(encoding="utf-8")) if path.is_file() else ""
+
+    body = _TABLE.get("BODY")
+    macros = "" if body == _OLD_BODY else (_ROOT / _MACROS).read_text(encoding="utf-8")
+    return macros + _INLINE.sub("", read(body.removeprefix("templates/")))
+
+
+def detail_style_text() -> str:
+    """상세 화면에서만 쓰는 모양을 적은 글. 옛것은 본문 안의 ``<style>``, 새것은 나눈 CSS 를 차례대로 이은 것이다."""
+    if _TABLE.get("BODY") == _OLD_BODY:
+        text = (_ROOT / _OLD_BODY).read_text(encoding="utf-8")
+        return text[text.index("<style>"):text.index("</style>")]
+    entry = _ROOT / "frontend/drawing_detail/css/detail.css"
+    return "\n".join((entry.parent / name).read_text(encoding="utf-8") for name in re.findall(r"@import '\./(.+?)'", entry.read_text(encoding="utf-8")))
+
+
+def old_inline_script() -> str:
+    """옛 본문 안에 적혀 있던 화면 스크립트의 글.
+
+    새 스크립트(``frontend/drawing_detail/screen/``)는 글이 달라 글자로 견줄 수 없다. 같은 일을 하는지는
+    ``tests/frontend/drawing_detail/`` 이 둘을 함께 돌려 본다.
+    """
+    found = _INLINE.search((_ROOT / _OLD_BODY).read_text(encoding="utf-8"))
+    assert found
+    return found[0]

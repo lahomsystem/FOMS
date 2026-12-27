@@ -15,11 +15,11 @@ async function run(hands: Hands, steps: (() => unknown)[]): Promise<unknown[]> {
   return seen;
 }
 
-const DEFAULTS = { customer_name: '김시험', color: '검정', phone: '010-0000-0000', memo: '', spec: null, qty: 3, checks: { d_site: true }, layout: { cols: [1] }, cell_font: 20 };
+const DEFAULTS = { customer_name: '김시험', color: '검정', phone: '010-0000-0000', misc: '', handle: null, page_no: 3, checks: { d_site: true }, layout: { cols: [1] }, cell_font: 20 };
 const filled = (): Options => {
   const sheets = SHEETS();
   Object.assign(sheets[0]!, { product_index: 1 });
-  Object.assign(sheets[0]!.form!, { phone: '-', memo: '지우지 말 것' });
+  Object.assign(sheets[0]!.form!, { phone: '-', misc: '-', address: '지우지 말 것' });
   sheets.push({ ...structuredClone(sheets[1]!), id: 's3', name: '둘째 제품', product_index: 2 } as never);
   return { ui: 'v1', loaded: { state: { v: 1, sheets }, defaults: DEFAULTS as never, products: [{ product_name: '장' }, { product_name: '옷장' }, { product_name: '신발장' }] as never } };
 };
@@ -43,6 +43,9 @@ test.each([true, false])('자동 채움이 빈칸만 · 모두 · 이 시트 · 
       apply, () => asked, () => hands.call('undo'), open, () => { pick('dws-autofill-mode-all'); pick('dws-autofill-scope-all'); }, apply, () => asked,
       () => hands.get('sheetHistories'), () => hands.call('switchSheet', 1), () => hands.call('undo'), () => hands.call('redo'), open, apply,
       open, () => { pick('dws-autofill-mode-all'); by('dws-autofill-cancel').click(); }, apply,   // 세는 중에 닫은 것
+      // 다른 시트에 다시 할 것이 남아 있던 채로 모든 시트를 채우면, 그 시트의 다시 하기는 비워진다
+      () => { hands.call('switchSheet', 1); hands.call('recordUndo'); hands.state.sheets[1]!.form.color = '손으로 적은 색'; hands.call('undo'); hands.call('switchSheet', 0); return hands.get('sheetHistories'); },
+      () => { hands.state.sheets[1]!.form.color = '다른 색'; open(); }, () => { pick('dws-autofill-mode-all'); pick('dws-autofill-scope-all'); }, apply, () => hands.get('sheetHistories'),
       () => { hands.state.sheets.length = 0; open(); },
     ]);
   });
@@ -50,7 +53,7 @@ test.each([true, false])('자동 채움이 빈칸만 · 모두 · 이 시트 · 
 });
 
 test('보지 않는 시트의 이력은 50개까지만 쌓인다', async () => {
-  await sameWork(filled(), (hands) => {
+  const seen = await sameWork(filled(), (hands) => {
     hands.page.server.on(`GET ${API}`, () => json({ success: true, data: { defaults: DEFAULTS } }));
     return run(hands, [() => { by('dws-btn-autofill').click(); pick('dws-autofill-mode-all'); pick('dws-autofill-scope-all'); }, ...Array.from({ length: 52 }, (_, at) => async () => {
       hands.state.sheets.forEach((sheet) => { Object.assign(sheet.form, { color: `색 ${at}` }); });
@@ -60,6 +63,7 @@ test('보지 않는 시트의 이력은 50개까지만 쌓인다', async () => {
       return Object.values(hands.get<Record<string, { undo: unknown[] }>>('sheetHistories')).map((one) => one.undo.length);
     })]);
   });
+  expect(seen[52]).toMatch(/^\[\[(\d+,)*50/);
 });
 
 type Core = Record<string, (...given: unknown[]) => unknown>;

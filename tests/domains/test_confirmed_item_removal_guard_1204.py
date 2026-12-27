@@ -14,6 +14,7 @@ from foms.services.orders.confirmed_item_removal_guard import (
     ConfirmedItemRemovedError,
     guard_confirmed_item_removal,
 )
+from tests.support.drawing_detail_paths import ITEM_CANCEL_SCRIPT
 from tests.domains.test_drawing_confirm_partial import (
     UID_A,
     UID_B,
@@ -99,7 +100,7 @@ def test_edit_page_renders_item_cancel_modal_for_confirmed_order(client):
     oid, _, _ = _confirmed_order()
     html = client.get(f"/edit/{oid}").get_data(as_text=True)
     assert 'id="dwItemCancelModal"' in html and f'data-order-id="{oid}"' in html
-    assert "js/foms/drawing-item-cancel.js" in html
+    assert ITEM_CANCEL_SCRIPT in html
 
 
 def test_edit_page_has_no_modal_before_confirm(client):

@@ -197,9 +197,9 @@ def erp_drawing_workbench_detail(order_id: int) -> Any:
         return redirect(url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard'))
     ctx = _page_context(open_desk(db, order, current_user), read_ask(request.args))
     template_name = (
-        'drawing/workbench_detail_fragment.html'
+        'drawing_detail/workbench_detail_fragment.html'
         if wants_erp_shell_tab_body(request)
-        else 'drawing/workbench_detail.html'
+        else 'drawing_detail/workbench_detail.html'
     )
     response = make_response(render_template(template_name, mobile_handoff_active=mobile_v2_active, **ctx))
     apply_erp_shell_fragment_headers(response, request)

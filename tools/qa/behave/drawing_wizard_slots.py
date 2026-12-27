@@ -78,8 +78,6 @@ def notes_and_stamp(tab: Tab) -> None:
 def frame_and_size(tab: Tab) -> None:
     """오른쪽 칸에서 틀과 스타일, 주 그림 크기, 규칙을 바꾼다."""
     desk = _five_pictures(tab)
-    if not tab.visible("#dws-v2-templates .dws-v2-tpl").count():
-        desk.click("#dws-v2-detail-toggle", name="자세히 펴기")
     for nth in range(tab.visible("#dws-v2-styles .dws-v2-tpl").count()):
         desk.click("#dws-v2-styles .dws-v2-tpl", nth, name=f"스타일 {nth}", ms=1300)
     for nth in range(min(3, tab.visible("#dws-v2-templates .dws-v2-tpl:not([disabled])").count())):
@@ -91,6 +89,7 @@ def frame_and_size(tab: Tab) -> None:
     desk.keys("ArrowLeft", "ArrowLeft", "ArrowLeft", name="주 그림 줄이기", ms=1300)
     if tab.visible(".dws-v2-size-auto").count():
         desk.click(".dws-v2-size-auto", name="크기 자동으로", ms=1300)
+    desk.click("#dws-v2-detail-toggle", name="자세히 펴기")
     for nth in range(tab.visible(".dws-v2-toggle").count()):
         desk.click(".dws-v2-toggle", nth, name=f"규칙 {nth}", ms=1300)
     desk.click(".dws-v2-seen-row", 0, name="까닭 줄 누르기")
@@ -100,9 +99,11 @@ def more_menu(tab: Tab) -> None:
     """⋯ 메뉴에서 자동 채움 · 계산 칸 · 도움말을 연다."""
     desk = Desk(tab, NEW_FORM, "v2")
     desk.open()
+    desk.write_cell("product_name", "손으로 쓴 이름")
     desk.click("#dws-v2-more", name="⋯ 메뉴")
     desk.click('[data-v2-for="dws-btn-autofill"]', name="자동 채움 창")
-    desk.click("#dws-autofill-apply", name="빈칸 채우기")
+    desk.click("#dws-autofill-mode-all", name="모두 덮어쓰기로", ms=1500)
+    desk.click("#dws-autofill-apply", name="채우기")
     desk.press("#dws-v2-more")
     desk.click('[data-v2-for="dws-btn-calc"]', name="계산 칸", ms=1500)
     desk.press("#dws-v2-more")

@@ -59,12 +59,17 @@ function hasPickedText(): boolean {
   return !!sel && !sel.isCollapsed && !!String(sel).trim();
 }
 
+/** 글을 적는 칸에 커서가 있는지. */
+function isWriting(): boolean {
+  const ae = document.activeElement as HTMLElement | null;
+  return isTextBox(ae) || !!ae?.isContentEditable;
+}
+
 /** 고른 것을 복사하거나 잘라 낸다. 글을 적는 중이거나 화면의 글자를 골랐으면 브라우저가 하던 대로 둔다. */
 export function onCopyCut(e: ClipboardEvent, isCut: boolean): void {
   if (editCtx && selectionInside(editCtx.area)) { rememberStyledSelection(); return; }
-  const ae = document.activeElement as HTMLElement | null;
-  if (!wiz.selectedIds.length || (ae && ae.isContentEditable) || isTextBox(ae) || hasPickedText()) { return; }
   const cd = e.clipboardData;
+  if (!wiz.selectedIds.length || isWriting() || hasPickedText()) { return; }
   if (!cd || !copySelectedToClip(cd)) { return; }
   e.preventDefault();
   if (isCut) { deleteSelected(); }

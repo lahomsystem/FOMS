@@ -15,8 +15,9 @@
 import re
 from pathlib import Path
 
+from tests.support.drawing_detail_paths import detail_style_text
+
 ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE = ROOT / "templates/drawing/partials/workbench_detail_body.html"
 MOBILE_CSS = ROOT / "static/css/components/foms-drawing-mobile.css"
 
 
@@ -25,12 +26,12 @@ def _read(path: Path) -> str:
 
 
 def test_legacy_mobile_bar_flex_rule_respects_d_none():
-    body = _read(TEMPLATE)
+    body = detail_style_text()
     assert ".dw-mobile-action-bar:not(.d-none)" in body
 
 
 def test_no_unguarded_legacy_bar_flex_important():
-    body = _read(TEMPLATE)
+    body = detail_style_text()
     # :not(.d-none) 가 없는 선택자 바로 뒤(16자 안)에 display: flex !important 가 오면 d-none 을 이긴다.
     offenders = re.findall(r"\.dw-mobile-action-bar\s*\{[\s\S]{0,16}display:\s*flex\s*!important", body)
     assert not offenders, offenders

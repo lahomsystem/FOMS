@@ -61,7 +61,9 @@ test.each([true, false])('도면 · 양식 칸 · 입력 칸 어디에 무엇을
 
 /** 고치는 칸에서 앞의 글자 몇을 고른다. */
 function pickLetters(home: Element, count: number): void {
-  const walker = document.createTreeWalker(home, NodeFilter.SHOW_TEXT), node = walker.nextNode()!, range = document.createRange();
+  const walker = document.createTreeWalker(home, NodeFilter.SHOW_TEXT), range = document.createRange();
+  let node = walker.nextNode()!;
+  while (!node.textContent!.trim()) node = walker.nextNode()!;
   range.setStart(node, 0); range.setEnd(node, count);
   window.getSelection()!.removeAllRanges(); window.getSelection()!.addRange(range);
 }
@@ -72,6 +74,7 @@ test.each([true, false])('복사하고 잘라 낸 것과 그것을 다시 붙인
     return [
       () => { reset(hands, ids); return [send(type, data), { ...data.kept }]; },
       () => [send('paste', data), send('paste', data)],
+      () => send('paste', { ...data, items: [item('file', 'image/png')], files: [image()] }),   // 우리가 복사한 것이 그림보다 먼저다
       () => { reset(hands, ids); if (can) typeIn(form()); return send(type, clip()); },
       () => { reset(hands, ids); typeIn(document.getElementById('dws-zoom-range')!); return send(type, clip()); },
       () => { reset(hands, ids); pickLetters(document.getElementById('dws-form')!, 1); return send(type, clip()); },

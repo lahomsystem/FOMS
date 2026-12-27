@@ -16,5 +16,8 @@
   "screens": {
     "drawing-detail": "screen/detail-main.ts",
     "drawing-detail-handoff": "cards/handoff-main.ts"
+  },
+  "styles": {
+    "drawing-detail.css": "css/detail.css"
   }
 }

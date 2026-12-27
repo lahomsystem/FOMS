@@ -43,7 +43,7 @@ def save_and_send(tab: Tab, ui: str) -> None:
     desk.click("[data-savesend-cancel]", name="저장 창 닫기")
     desk.save_with(send=False, name="저장만")
     desk.write_cell("misc", f"전달까지 {ui}")
-    desk.save_with(send=True, note="도면 보냅니다", name="저장과 전달", ms=8000)
+    desk.save_with(send=True, name="저장과 전달", ms=8000)
     desk.write_cell("misc", f"도면방까지 {ui}")
     desk.save_with(send=True, push=True, name="저장과 전달과 도면방", ms=9000)
     desk.write_cell("misc", f"모두 {ui}")

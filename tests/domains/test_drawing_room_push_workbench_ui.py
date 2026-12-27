@@ -5,17 +5,13 @@
 """
 
 from datetime import date
-from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
 
-TEMPLATE = (
-    Path(__file__).resolve().parents[2]
-    / "templates/drawing/partials/workbench_detail_body.html"
-)
+from tests.support.drawing_detail_paths import detail_body_text, old_inline_script
 
 DESKTOP_ID = 'id="dw-btn-drawing-room-push"'
 MOBILE_ID = 'id="dw-btn-drawing-room-push-mobile"'
@@ -29,8 +25,8 @@ BASELINE_DOCUMENT_LISTENERS = 2
 
 
 def _template_text() -> str:
-    """워크벤치 상세 파셜 원문을 읽어 돌려준다."""
-    return TEMPLATE.read_text(encoding="utf-8")
+    """상세 본문 템플릿과 화면 스크립트의 글."""
+    return detail_body_text() + old_inline_script()
 
 
 def test_drawing_room_push_buttons_exist_once_each():

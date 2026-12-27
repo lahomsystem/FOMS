@@ -22,13 +22,15 @@ NEVER_DRAWN, AS_ASKED, AS_DONE, OLD_FORM, NEW_FORM, DRAFTS, SENT, IN_FACTORY = 1
 #: 자동 저장이 도는 간격. 화면 코드가 이 간격으로 걸어 둔 일만 붙잡아 두었다가 장면이 시킬 때 한다.
 AUTOSAVE_MS = 45_000
 
-#: 문서가 뜨기 전에 넣는 글. 시간에 기대어 달라지던 것을 멈춘다. 무작위 번호는 늘 같은 차례로 나오고(느린 화면을 재는 표본은 뽑히지
-#: 않게 한다), 자동 저장은 장면이 시킬 때 하고, 비상 백업은 고치자마자 하고, 떠 있는 알림은 그 장면을 적은 뒤에 지고(시트를 되살리는
-#: 띠는 그대로 둔다), 폴더를 고르는 창이 없는 브라우저로 만들어 내보낸 파일을 내려받게 한다.
-STEADY = """(() => {
-  let seed = 20261216;
-  Math.random = () => { if (/rum-/.test(new Error().stack)) return 0.99;
-    seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+#: 문서가 뜨기 전에 넣는 글. 시간에 기대어 달라지던 것을 멈춘다. 무작위 번호는 늘 같은 차례로 나오고(도면 코드가 뽑는 차례는 다른
+#: 코드와 따로 세고, 느린 화면을 재는 표본은 뽑히지 않게 한다), 자동 저장은 장면이 시킬 때 하고, 비상 백업은 고치자마자 하고, 떠 있는
+#: 알림은 그 장면을 적은 뒤에 지고(시트를 되살리는 띠는 그대로 둔다), 한꺼번에 올린 그림은 한 장씩 차례로 올라가고(놓이는 차례가
+#: 먼저 온 답을 따르기 때문이다), 폴더를 고르는 창이 없는 브라우저로 만들어 내보낸 파일을 내려받게 한다.
+STEADY = r"""(() => {
+  const seeds = {drawing: 20261216, other: 20261217};
+  Math.random = () => { const from = new Error().stack.split('\n')[2] || ''; if (/rum-/.test(from)) return 0.99;
+    const who = /\/drawing\//.test(from) ? 'drawing' : 'other';
+    const seed = seeds[who] = (seeds[who] + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const every = window.setInterval.bind(window);
   window.qaTicks = [];
@@ -42,6 +44,14 @@ STEADY = """(() => {
   window.qaLateCount = 0;
   window.clearTimeout = id => (late.delete(id) ? undefined : drop(id));
   window.qaLate = () => { for (const [id, [work, ms]] of [...late]) if (ms < 10000) { late.delete(id); work(); } };
+  const send = window.fetch.bind(window);
+  let line = Promise.resolve();
+  window.fetch = (road, ...rest) => {
+    if (!/drawing-wizard\/(asset|import-attachment)$/.test(String(road && road.url || road))) return send(road, ...rest);
+    const mine = line.then(() => send(road, ...rest));
+    line = mine.catch(() => 0).then(() => new Promise(next => soon(next, 150)));
+    return mine;
+  };
   delete window.showDirectoryPicker;
 })();""".replace("AUTOSAVE_MS", str(AUTOSAVE_MS))
 
@@ -301,15 +311,13 @@ class Desk:
 
     # 저장
 
-    def save_with(self, *, send: bool, push: bool = False, every: bool = False, note: str = "", name: str = "저장", ms: int = 6000) -> None:
+    def save_with(self, *, send: bool, push: bool = False, every: bool = False, name: str = "저장", ms: int = 6000) -> None:
         """[저장] 이나 [일괄 저장] 창에서 같이 할 일을 고르고 누른다."""
         self.press("#dws-btn-save-all" if every else "#dws-btn-save")
         for what, wanted in (("send", send), ("push", push)):
             box = self.page.locator(f'[data-savesend="{what}"]')
             if box.is_checked() != wanted and box.is_enabled():
                 box.click()
-        if note:
-            self.page.fill("[data-savesend-note]", note)
         self.snap(f"{name} 창", 300)
         self.click("[data-savesend-go]", name=name, ms=ms)
         self.note_waiting()
@@ -326,9 +334,14 @@ class Desk:
         self.page.evaluate("""() => { const ask = window.confirm;
           window.confirm = said => { window.confirm = ask; (window.qaAsked = window.qaAsked || []).push(said); return false; }; }""")
 
+    def reply(self, words: str) -> None:
+        """다음에 뜨는 글 묻는 창 하나에 이 글을 적는다. 무엇을 물었는지도 남긴다."""
+        self.page.evaluate("""words => { const ask = window.prompt;
+          window.prompt = said => { window.prompt = ask; (window.qaAsked = window.qaAsked || []).push(said); return words; }; }""", words)
+
     def note_asked(self) -> None:
-        """[취소] 를 누른 확인 창의 글을 적는다."""
-        self.tab.note("취소한 물음", *self.page.evaluate("() => { const asked = window.qaAsked || []; window.qaAsked = []; return asked.length ? asked : ['없음']; }"))
+        """[취소] 를 누르거나 글을 적어 준 창의 글을 적는다."""
+        self.tab.note("답해 준 물음", *self.page.evaluate("() => { const asked = window.qaAsked || []; window.qaAsked = []; return asked.length ? asked : ['없음']; }"))
 
     def got_file(self, target: str, name: str, ms: int = 15_000) -> None:
         """누르고, 받은 그림 파일의 이름과 내용의 지문을 적는다."""

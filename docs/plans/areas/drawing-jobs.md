@@ -42,6 +42,16 @@ d3a 끝. 화면 코드 24개(screen/), 시험 3개 + 도우미, 표 R19-d3a(.by_
 - 시험은 옛 템플릿에서 스크립트 글자를 떼어 실제로 돌려 새것과 견준다(남은 HTML · 보낸 요청 · 확인 창과 안내 글 · 저장한 값 · 옮겨 간 주소). 성공 · 거절(글자 · 묶음) · 인터넷 끊김 · 두 번 누름 · 파일이 너무 많음 · 확인 창에서 그만두기 · 저장하는 사이 다른 화면으로 갔다 오기.
 - 끝 기준: `npx tsc --noEmit` · 제 vitest · `clean_area.py drawing_detail` · `npm run build` 초록. 틀린 사본은 전달 · 수정 요청 · 취소 · 올리기 함수에만 40곳 안쪽, 뜻있게 놓친 것만 시험을 더한다.
 
+## 일꾼 메모 d3c
+
+# 일꾼 메모 d3c
+글 다 읽음. 다음: templates/drawing_detail/ 만들기(본문을 조각으로), CSS(frontend/drawing_detail/css/), 표 R19-d3c.json, 시험.
+정함: 옛 <style> 은 본문 같은 자리의 <link>. 셸이 link 를 머리에 남기므로(옛 style 은 나가면 사라짐) 넓은 규칙은 이 화면에만 먹게 가둔다.
+작은 템플릿 8개는 만들 동안 옛 이름, 끝낼 때 새 이름으로 바꾼다.
+템플릿 · CSS 만듦(clean_area · build 초록). 다음: 시험 test_same_detail_html.py, 표/까닭, paths, 크로미움. 작은 템플릿과 stray-files/item-link CSS 는 아직 옛 이름.
+HTML 시험 초록(45개). 다음: css 시험, paths, by_hand, 크로미움
+css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중), 크로미움, 이름 바꾸기
+
 ## d3c: 상세 화면의 본문 템플릿
 몫: `templates/drawing/workbench_detail.html` · `workbench_detail_fragment.html` · `partials/workbench_detail_body.html`(3,565줄. 스크립트 1,299줄은 이미 옮겼고, `<style>` 889줄은 이 일에서 CSS 로 뺀다) → `templates/drawing_detail/`. **`<style>` 만 네 몫이고** 작은 템플릿 9개(`sheet_factory_macros` · `workbench_{as_card,confirm_result,final_pen,fix_progress,fix_requests,mobile_handoff,remake_card}` 등)와 CSS 파일 둘은 d3b 가 같은 이름으로 `templates/drawing_detail/` 에 만든다. d3b 가 만들기 전에는 없는 이름이니, 네 사본에서 돌려 볼 때만 옛 이름을 부르고 끝낼 때 새 이름을 적는다(보고에 적는다).
 - 먼저 볼 글: `jobs/r3-tpl.md` 의 '정한 것'과 '끝 기준'(작업실에 쓴 약속. 이름만 `drawing_detail` 로 바꿔 그대로 지킨다. 단 CSS 싣는 자리는 아래가 먼저다), `docs/plans/areas/tool-templates.md` 앞 60줄, `jobs/d3a-memo.md` 와 아래 표. 끝난 본보기: `templates/drawing_workbench/` · `tests/areas/drawing_workbench/`(moved_html.py · test_same_*_html.py) · `docs/plans/areas/drawing-progress.md` 의 '화면을 켤 때 바꿀 자리'.
@@ -296,6 +306,8 @@ runNew 를 main 으로 바꾸니 37개 빨강(고치는 중), tests listeners.ts
 wire-keys.test.ts 씀(12 중 11 초록). wire-kit: sameWork/watcher/reset. 다음 wire-work.test.ts(단추 · 붙이기 · 끌기 · 자동채움 · 창구), wire-start.test.ts
 wire-buttons.test.ts 10 초록. 쓰는 중: wire-paste-view.test.ts, wire-core.test.ts, wire-start.test.ts. (전체 시험은 내가 멈춤 → 끝에 다시)
 wire-paste/view/core/start 시험 다 초록. 전체 시험 도는 중(/tmp/r19-w5h-full.txt). 다음: 크로미움(/tmp/r19-w5h-browser.mjs), measure, 틀린 사본, json 둘
+크로미움: 옛/새 v1 v2 AS 같은 그림(픽셀 차이 없음), html2canvas CDN 만 막혀 콘솔 2줄. 
+by_hand/table json 씀. 틀린 사본 목록 /tmp/r19-w5h-wrong-*.json 돌리는 중
 
 ## w5h: 이어 붙이기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -381,6 +393,9 @@ layout-kit.ts part-layout.test.ts 씀. 남음: part-arrange, textsize+sheet, ima
 - 됨(옛것끼리 못 누름 0 · 다름 0): draw_shapes v1/v2, write_text v1/v2, pen_and_eraser v1/v2, copy_and_paste v1/v2, pick_and_move_v1, presets_v1
 - 확인 중(sheets1): pick_*, write_text_v2, fill_*, table_look, add_*, zoom_*, bom_*
 - 아직 안 돌림: pictures, slots, saving, people
+- 됨 더하기: pick_and_move v1/v2, pick_many v1/v2, table_look_v1, fill_cells, fill_from_order, add_and_drop_sheets v1/v2, zoom_and_help v1/v2, start_from_nothing_v1, crop_and_turn v1/v2, measure_photos v1/v2
+- 여러 장을 한꺼번에 올리면 답 온 차례로 놓여 날마다 달랐음 -> 한 장씩 올라가게 멈춤(STEADY)
+- 확인 칸(data-dws-check)은 화면 틀에 없음(코드만 남음). 마지막 시트는 못 지움(빈 화면은 처음 여는 주문에서만).
 
 ## wbehave: 마법사를 눌러 보는 장면 `tools/qa/behave/drawing_wizard.py`
 옛 마법사와 새 마법사를 같은 차례로 누르고 화면 · 요청 · 저장된 값을 견주는 장면을 쓴다. 새 템플릿은 아직 없으니 **지금은 옛것끼리**(옛 = 새) 돌려 `못 누름 0 · 다름 0` 이 되는지, 즉 장면이 정말 눌리고 늘 같은 답이 나오는지까지 한다. 새것과 견주는 것은 총괄이 뒤에 한다.

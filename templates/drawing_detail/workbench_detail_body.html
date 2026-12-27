@@ -1,0 +1,213 @@
+{#- 작업실 상세의 뼈대. 칸과 창을 차례대로 싣고, 여러 칸이 함께 보는 값을 정한다. #}
+{# 맨 위의 ⚡ 긴급 호출 창이 이 주문을 미리 골라 두도록 읽는 표시(urgent-call.js). #}
+<span hidden data-urgent-context-order-id="{{ order.id }}" data-urgent-context-order-label="{{ ('#' ~ order.id ~ ' ' ~ order.customer_name) if order.customer_name else '' }}"></span>
+{% if erp_mobile_v2_enabled %}
+  {% include 'drawing/partials/workbench_mobile_handoff.html' %}
+{% endif %}
+
+<div class="erp-pro dw-legacy-detail{% if dw_pc_same %} dw-pc-same{% endif %}{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title">
+      <i class="fas fa-drafting-compass"></i>
+      <span>도면 작업실 실행판</span>
+    </h1>
+    <div class="erp-pro-header__actions d-flex gap-2">
+      {# 완료된 주문의 AS 도면은 같은 자리에 글자만 바꿔 보인다. #}
+      {% if as_drawing and as_drawing.can_start %}
+      <button type="button" class="erp-pro-btn erp-pro-btn--primary" data-dw-as-start-open>
+        <i class="fas fa-magic"></i><span>AS 도면 시작</span>
+      </button>
+      {% else %}
+      <a class="erp-pro-btn erp-pro-btn--primary"
+        href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_wizard', order_id=order.id) }}"
+        target="_blank" rel="noopener">
+        <i class="fas fa-magic"></i><span>{{ 'AS 도면 그리기' if (as_drawing and as_drawing.current) else '도면 마법사' }}</span>
+      </a>
+      {% endif %}
+      <a class="erp-pro-btn erp-pro-btn--secondary"
+        href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard') }}">
+        <i class="fas fa-list"></i><span>목록</span>
+      </a>
+      <a class="erp-pro-btn erp-pro-btn--outline" href="{{ url_for('erp_dashboard.erp_dashboard') }}">
+        <i class="fas fa-arrow-left"></i><span class="d-none d-md-inline">ERP</span>
+      </a>
+    </div>
+  </header>
+
+  {% set erp_sub_nav_active = 'drawing_workbench' %}
+  {% include 'partials/shared/erp_sub_nav.html' %}
+  {% if as_drawing and as_drawing.show %}{% include 'drawing/partials/workbench_as_card.html' %}{% endif %}
+  {% if remake %}{% include 'drawing/partials/workbench_remake_card.html' %}{% endif %}
+
+  {# 뒤에 싣는 것이 앞의 것을 이기므로 싣는 자리를 바꾸지 않는다. #}
+
+  <link rel="stylesheet" href="{{ asset_url('dist/drawing-detail.css') }}">
+
+  {# 고객컨펌 뒤 생산으로 넘기는 칸과 영업에게 보이는 진행 상황의 모양. #}
+  <link rel="stylesheet" href="{{ asset_url('dist/drawing-base-workbench-final-handover.css') }}">
+  {% set hv = (customer_send|default({})).handover|default({}) %}
+  {# 도면팀 칸을 그릴지 정한다. 넘길 수 있는 사람이고 [생산으로 넘기기]가 있을 때만 그린다. 아래의 단추 칸과 전달 창도 이 값을 본다. #}
+  {% set hv_cs = customer_send|default({}) %}
+  {% set hv_card = hv.show and hv_cs.can_approve_after_confirm and 'approve_confirm' in (hv_cs.bar|default([])|map(attribute='key')|list) %}
+  {% if hv_card %}
+  {# 도면팀 칸은 목록의 한 줄처럼 주문 · 시공일 · 제품 · 최종 도면 · 도면 담당을 나란히 두고, 그 아래 오른쪽에 단추를 둔다.
+     단추에 btn 클래스를 붙이면 함께 쓰는 .btn 모양(!important)이 이기므로 붙이지 않는다. #}
+  {% set fp_on = drawing_final_pen_on() %}
+  {% include 'drawing_detail/workbench_handover_card.html' %}
+  {% else %}
+  {% include 'drawing_detail/workbench_order_head.html' %}
+  {% endif %}
+  {% if hv_card and drawing_final_pen_on() and can_transfer and can_open_transfer %}{% include 'drawing/partials/workbench_final_pen.html' %}{% endif %}
+
+  {% if order_change_events %}
+  {% include 'drawing_detail/workbench_order_change.html' %}
+  {% endif %}
+
+  {% if drawing_pending and can_open_transfer %}
+  {% include 'drawing_detail/workbench_pending_files.html' %}
+  {% endif %}
+
+  <div class="erp-pro-card mb-3">
+    <div class="card-body">
+      <div class="dw-main-reference-card">
+        <div class="dw-main-reference-header">
+          <div class="dw-main-reference-title">
+            <i class="fas fa-bullseye text-primary"></i> 도면 제작 핵심 자료 (제품 정보 + 실측 이미지)
+          </div>
+          <a href="{{ url_for('order_edit.edit_order', order_id=order.id) }}?open=erp-order"
+            class="btn btn-sm btn-outline-secondary" target="_blank">
+            <i class="fas fa-external-link-alt"></i> ERP Order 편집
+          </a>
+        </div>
+
+        {%- set sd = order.structured_data or {} %}
+        {%- set sd_notes_raw = sd.get('notes') %}
+        {%- set sd_notes = sd_notes_raw if sd_notes_raw is mapping else {} %}
+        {%- set sd_memo = sd_notes_raw if sd_notes_raw is string else '' %}
+        {%- set sd_schedule = sd.get('schedule', {}) %}
+        {%- set sd_parties = sd.get('parties', {}) %}
+        {%- set sd_orderer = sd_parties.get('orderer', {}) %}
+        {%- set sd_customer = sd_parties.get('customer', {}) %}
+        {%- set sd_payment = sd.get('payment', {}) or sd.get('payments', {}) %}
+        {% include 'drawing_detail/workbench_basic_info.html' %}
+        </div>
+
+        {% include 'drawing_detail/workbench_items.html' %}
+
+        {%- include 'drawing_detail/workbench_amounts.html' %}
+
+        <div class="mt-2">
+          <div class="small fw-semibold text-muted mb-1"><i class="fas fa-images"></i> 공통 실측 이미지</div>
+          {% if common_measure_photos %}
+          <div class="dw-attach-grid {% if common_measure_photos|length == 1 %}dw-attach-grid--single{% endif %}">
+            {% for photo in common_measure_photos %}
+            <div>
+              <div class="dw-attach-thumb" data-group-key="main_measure_common" data-index="{{ loop.index0 }}"
+                data-view-url="{{ photo.view_url }}" data-download-url="{{ photo.download_url }}"
+                data-filename="{{ photo.filename }}" data-key="{{ photo.key }}"
+                data-dw-act="open-picture">
+                <img src="{{ photo.view_url }}" alt="{{ photo.filename }}" loading="lazy" decoding="async">
+              </div>
+              <div class="dw-attach-name">{{ photo.filename }}</div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="small text-muted">등록된 공통 실측 이미지가 없습니다.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dw-detail-grid">
+    <div class="erp-pro-card">
+      <div class="card-body">
+        <div class="small text-muted mb-2">
+          타임라인/요청/파일비교는 보조 정보로 접어두고 필요 시 열어 확인합니다.
+        </div>
+        {%- if fix_progress %}{% include 'drawing/partials/workbench_fix_progress.html' %}{% endif %}
+
+        {% include 'drawing_detail/workbench_timeline.html' %}
+
+        {% include 'drawing_detail/workbench_requests.html' %}
+
+        {% include 'drawing_detail/workbench_compare.html' %}
+      </div>
+    </div>
+
+    <div>
+      <div class="erp-pro-card dw-sticky">
+        <div class="card-body">
+          <div class="small text-muted border rounded p-2 bg-light mb-3">
+            제품 정보/실측 이미지는 상단 <strong>도면 제작 핵심 자료</strong>에서 크게 확인할 수 있습니다.
+          </div>
+
+          {% include 'drawing_detail/workbench_current_files.html' %}
+          {% include 'drawing/partials/workbench_confirm_result.html' %}
+          {# 영업이 고객에게 보낸 상태. 서버가 준 값을 그리기만 한다. #}
+          {% set cs = customer_send|default({}) %}
+          {% include 'drawing_detail/workbench_decision_bar.html' %}
+        </div>
+      </div>
+
+      <div class="erp-pro-card mt-3">
+        <div class="card-body">
+          <div class="fw-semibold mb-2"><i class="fas fa-download text-primary"></i> 첨부/이력 다운로드</div>
+          <div class="small text-muted mb-2">
+            실측 파일 등은 상단 <strong>도면 제작 핵심 자료</strong>에서 확인하세요.
+          </div>
+          <div class="d-grid gap-2">
+            {# ERP 주문 화면을 열 수 없는 도면팀에게는 그리지 않는다. #}
+            {% if can_edit_erp %}
+            <a class="btn btn-outline-primary btn-sm"
+              href="{{ url_for('order_edit.edit_order', order_id=order.id) }}?open=erp-order&focus=attachments&category=drawing">
+              <i class="fas fa-paperclip"></i> 첨부 파일 열기
+            </a>
+            {% endif %}
+            <button class="btn btn-outline-secondary btn-sm" type="button" id="btn-download-history-json">
+              <i class="fas fa-file-export"></i> 이력 JSON 다운로드
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# 옛 휴대폰 화면의 맨 아래 단추. #}
+{% include 'drawing_detail/workbench_mobile_actions.html' %}
+
+
+{% include 'drawing_detail/workbench_transfer_modal.html' %}
+
+{% include 'drawing_detail/workbench_revision_modal.html' %}
+
+{# 고객에게 보내기 창. PC 와 휴대폰이 함께 쓴다. #}
+{% include 'drawing_base/workbench_customer_send_modals.html' %}
+{% include 'drawing_base/workbench_item_cancel_modal.html' %}
+
+</div>
+</div>
+
+{# 도면 담당을 바꾸는 창. #}
+{% include 'drawing_detail/workbench_assign_modal.html' %}
+
+<script id="erp-drawing-workbench-config"
+  type="application/json">{{ { "use_direct_upload": use_direct_upload, "order_id": order.id, "drawing_status": drawing_status, "drawing_files": drawing_files, "item_link": item_link|default(none), "history_json": history_json, "current_order_assignee_ids": (order.structured_data.get('assignments') or {}).get('drawing_assignee_user_ids') or [] }|tojson }}</script>
+<script src="{{ asset_url('dist/drawing-detail.js') }}" defer></script>
+<script type="module" src="{{ asset_url('dist/drawing-detail-order-change.js') }}"></script>
+{# 고객에게 보내기 창은 PC 에서도 쓰므로 아래의 휴대폰 조건 안에 넣지 않는다. #}
+<script type="module" src="{{ asset_url('dist/drawing-base-customer.js') }}"></script>
+<script type="module" src="{{ asset_url('dist/drawing-base-items.js') }}"></script>
+<script type="module" src="{{ asset_url('dist/drawing-detail-stray-files.js') }}"></script>
+<script type="module" src="{{ asset_url('dist/drawing-base-as-room-push.js') }}"></script>
+<script type="module" src="{{ asset_url('dist/drawing-detail-as.js') }}"></script>
+{%- if sheet_factory and sheet_factory.can_set %}
+<script type="module" src="{{ asset_url('dist/drawing-base-sheet-factory.js') }}"></script>
+<script type="module" src="{{ asset_url('dist/drawing-detail-sheet-factory.js') }}"></script>
+{%- endif %}
+{% if erp_mobile_v2_enabled %}
+<script src="{{ asset_url('dist/drawing-detail-handoff.js') }}" defer></script>
+{% endif %}
+{% if drawing_request_drawer_on %}{% include 'drawing_base/workbench_request_drawer.html' %}{% endif %}

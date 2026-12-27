@@ -13,6 +13,7 @@ import foms.web.drawing.workbench as old
 from db import db_session
 from models import Order, User
 from tests.areas.drawing_detail.detail_world import full, made, make
+from tests.areas.drawing_detail.moved_html import without_moved
 from tests.areas.drawing_workbench.board_sides import Screen, text, with_sql
 from tests.areas.drawing_workbench.list_world import made as listed_order
 from tests.areas.drawing_workbench.list_world import scenes as listed_scenes
@@ -40,6 +41,7 @@ def screen(client: Any, monkeypatch: pytest.MonkeyPatch, fixed_now: None) -> Scr
     monkeypatch.setattr(Order, "__repr__", lambda row: f"<주문 {row.id}>")  # 물건마다 다른 자리 번호가 찍히지 않게
     sides = Screen(client, monkeypatch, "erp_drawing_workbench.erp_drawing_workbench_detail", (old, new))
     sides.draw = False
+    sides.expected["page"] = without_moved
     return sides
 
 
@@ -90,7 +92,7 @@ def test_page_text_is_the_same(screen: Screen, staff: Any) -> None:
             page = screen.open(f"/erp/drawing-workbench/{number}?foms_shell=fragment", who, headers=headers)
             assert page["status"] == 200 and "CLAUDE-TEST-상세" in page["page"]
             assert ("fragment" in page["template"]) is piece and ("<html" in page["page"]) is not piece
-        tag = {**SHELL, "If-None-Match": dict(page["headers"])["ETag"]}
+        tag = {**SHELL, "If-None-Match": ", ".join(screen.tags)}
         assert screen.open(f"/erp/drawing-workbench/{number}?foms_shell=fragment", who, headers=tag)["status"] == 304
 
 

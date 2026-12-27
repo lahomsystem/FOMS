@@ -9,10 +9,10 @@ from tools.qa.behave.drawing_wizard_desk import NEW_FORM, OLD_FORM, Desk
 from tools.qa.behave.tab import Tab
 from tools.qa.fixtures.drawing_desk import sheet_png
 
-#: 그림 너비마다 정해 둔 종류와 믿는 정도. 같은 그림이면 언제나 같은 답을 낸다.
+#: 그림 너비(서버가 흰 여백을 자른 뒤)마다 정해 둔 종류와 믿는 정도. 같은 그림이면 언제나 같은 답을 낸다.
 KNOWS = """(() => {
   const LABELS = ['정면·내부', '정면·도어', '입체·내부', '입체·도어', '평면·상판', '서랍 단면', '부품 상세', '사진', '그림 아님'];
-  const known = {800: ['정면·내부', 0.93], 810: ['정면·도어', 0.88], 700: ['입체·내부', 0.91], 900: ['평면·상판', 0.41], 640: ['사진', 0.97]};
+  const known = {670: ['정면·내부', 0.93], 678: ['정면·도어', 0.88], 586: ['입체·내부', 0.91], 752: ['평면·상판', 0.41], 536: ['사진', 0.97]};
   window.FomsPartAI = {LABELS, KEY_LABELS: [...LABELS, '미분류'], UNSURE: '미분류', FEAT_VERSION: 'qa', threshold: () => 0.5,
     warm: () => Promise.resolve({}), cached: () => Promise.resolve(true), family: () => ({fam: '', conf: 0}),
     classify: img => { const [ai, conf] = known[img.naturalWidth] || ['부품 상세', 0.3];
@@ -109,11 +109,11 @@ def crowded_sheet(tab: Tab, ui: str) -> None:
         desk.click(".dws-v2-split", name="시트 나누기", ms=2500)
         desk.keys("Control+z", name="나눈 것 되돌리기", ms=1500)
         return
-    desk.click('.dws-arrange-dialog button:has-text("나중에")', name="겹친 채 두기", ms=1500)
-    for choice in ("그래도 이 시트에", "나누기"):
+    for choice in ("나중에", "그래도 이 시트에", "나누기"):
         desk.click("#dws-btn-arrange", name="자동 배치", ms=1500)
         desk.click(f'.dws-arrange-dialog button:has-text("{choice}")', name=choice, ms=2500)
-        desk.keys("Control+z", name=f"{choice} 되돌리기", ms=1500)
+        if choice != "나중에":
+            desk.keys("Control+z", name=f"{choice} 되돌리기", ms=1500)
 
 
 def measure_photos(tab: Tab, ui: str) -> None:

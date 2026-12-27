@@ -15,7 +15,7 @@ from db import db_session
 from foms.web.drawing.workbench import _resolve_construction_date_display
 from models import Order, User
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
-from tests.support.drawing_detail_paths import _build_handoff_thread, _history_event_at_text
+from tests.support.drawing_detail_paths import _build_handoff_thread, _history_event_at_text, detail_body_text, old_inline_script
 from tests.support.drawing_workbench_paths import LIST_SCRIPT, resolve_row_image_list
 
 
@@ -196,8 +196,7 @@ def test_drawing_workbench_construction_date_erp_fallback(client):
 
 def test_drawing_workbench_revision_dropzone_supports_scoped_clipboard_file_paste():
     """Revision attachments should accept pasted files without a document-level paste listener."""
-    root = Path(__file__).resolve().parents[2]
-    text = (root / "templates/drawing/partials/workbench_detail_body.html").read_text(encoding="utf-8")
+    text = detail_body_text() + old_inline_script()
     revision_block = text[
         text.index('id="dw-revision-dropzone"') : text.index('id="dw-revision-preview"')
     ]

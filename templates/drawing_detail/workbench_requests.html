@@ -1,0 +1,57 @@
+{#- 공장과 영업이 보낸 수정 요청. -#}
+{% from 'drawing_detail/file_macros.html' import dw_target_chips, render_gateway_file_gallery with context -%}
+        <details class="dw-secondary-collapse" {% if active_tab=='requests' %}open{% endif %}>
+          <summary>
+            <span><i class="fas fa-comments"></i> 요청사항</span>
+            <span class="badge bg-light text-dark border">{{ (revision_requests|length if revision_requests else 0)
+              + (factory_requests|length if factory_requests else 0) }}</span>
+          </summary>
+          <div class="dw-secondary-body">
+            {%- if factory_requests %}{% include 'drawing/partials/workbench_fix_requests.html' %}{% endif %}
+            {% if revision_requests %}
+            {#- '수정 요청 · 영업' 딱지는 공장 요청의 딱지와 같은 CSS 를 쓴다. 생산 · 시공 단계이거나 공장 요청이 있으면 이미 실려 있다. -#}
+            {%- if not drawing_hotfix_stage and not factory_requests and revision_requests | selectattr('staff_tag') | list %}
+            <link rel="stylesheet" href="{{ asset_url('dist/drawing-base-workbench-fix.css') }}">
+            {%- endif %}
+            {% for r in revision_requests %}
+            {% set review = r.review_check if r.review_check is mapping else {} %}
+            {% set checked = review.get('checked') %}
+            <div class="border rounded p-2 mb-2 bg-white {% if r.is_highlight %}dw-highlight{% endif %}"
+              id="request-{{ r.event_key|replace(':','-') }}">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="small text-muted">
+                  {% if r.source_tag %}<span class="badge text-bg-warning me-1" data-source-tag>{{ r.source_tag }}</span>{% elif r.staff_tag %}<span class="dwp-req dfr-src" data-staff-tag>{{ r.staff_tag }}</span>{% endif %}
+                  {{ r.at_text }} · {{ r.by_text }}
+                </div>
+                {% if checked %}
+                <span class="badge bg-success">반영 완료</span>
+                {% else %}
+                <span class="badge bg-secondary">미완료</span>
+                {% endif %}
+              </div>
+              {% if r.target_files %}<div class="mt-1">{{ dw_target_chips(r.target_files, 'target-request-' ~ loop.index0) }}</div>{% endif %}
+              <div class="small mt-1 dw-revision-note-text">{{ r.note or '요청 메모 없음' }}</div>
+              {% if checked %}
+              <div class="small text-success mt-1">
+                <i class="fas fa-user-check"></i> {{ review.get('checked_by_name') or '-' }} · {{
+                review.get('checked_at') or '-' }}
+              </div>
+              {% endif %}
+              {% if can_toggle_revision_check %}
+              <div class="mt-2">
+                <button
+                  class="btn btn-sm {% if checked %}btn-outline-secondary{% else %}btn-outline-success{% endif %} js-revision-check"
+                  data-request-at="{{ r.at or r.transferred_at or '' }}" data-by-user-id="{{ r.by_user_id or '' }}"
+                  data-next-checked="{% if checked %}false{% else %}true{% endif %}">
+                  <i class="fas {% if checked %}fa-rotate-left{% else %}fa-check{% endif %}"></i>
+                  {% if checked %}완료 해제{% else %}반영 완료{% endif %}
+                </button>
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+            {% elif not factory_requests %}
+            <div class="text-muted small">수정 요청 이력이 없습니다.</div>
+            {% endif %}
+          </div>
+        </details>

@@ -5,7 +5,7 @@ import type { RawSheet } from '../../../frontend/drawing_wizard/core/raw-types';
 import { json } from '../support/server';
 import { everything, sameInBoth, type Act, type Hands } from './both-wizards';
 import { exact } from './mixed-values';
-import type { Options } from './old-wizard';
+import { PRESETS_API, type Options } from './old-wizard';
 import { PNG, PUT, SAVED, watch } from './save-kit';
 
 export const photo = (key: string): MeasurePhoto => ({ key, filename: `${key}.jpg` }) as MeasurePhoto;
@@ -67,6 +67,7 @@ export function sameWork(options: Options, act: Act, prepare: () => void | Promi
     vi.stubGlobal('prompt', (words: string, given: string) => { diary.push(exact(['묻는 창', words, given])); return '새 이름'; });
     hands.page.server.on(PUT, SAVED());
     hands.page.server.on(PNG, () => json({ success: true, data: { ok: true } }));
+    hands.page.server.on(`POST ${PRESETS_API}`, () => json({ success: true, data: { presets: [], version: 1 } }));
     const seen = await act(hands);
     return [...seen, diary];
   }, prepare);

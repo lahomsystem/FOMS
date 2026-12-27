@@ -5,12 +5,13 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+from tests.support.drawing_detail_paths import REMOVE_ONE_SCRIPT, detail_body_text
+
 ROOT = Path(__file__).resolve().parents[2]
-BODY = ROOT / "templates/drawing/partials/workbench_detail_body.html"
 
 
 def _macro_source() -> str:
-    text = BODY.read_text(encoding="utf-8")
+    text = detail_body_text()
     match = re.search(r"\{% macro render_gateway_file_gallery.*?\{%- endmacro %\}", text, re.S)
     assert match
     return match.group(0)
@@ -38,9 +39,9 @@ def test_허용되지_않으면_단추가_없다(app) -> None:
 
 
 def test_작업실은_현재_도면_목록만_단추를_켜고_창_스크립트를_싣는다() -> None:
-    text = BODY.read_text(encoding="utf-8")
+    text = detail_body_text()
     assert "'current_' ~ order.id, sheet_factory, can_remove_drawing_file|default(false))" in text
-    assert "js/foms/drawing-remove-one.js" in text
+    assert REMOVE_ONE_SCRIPT in text
 
 
 def test_주문_화면은_깃발을_data로_받고_지금_도면_카드에만_단추를_그린다() -> None:

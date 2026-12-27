@@ -1,0 +1,34 @@
+{#- 바로 앞에 보낸 도면과 마지막에 보낸 도면을 나란히 본다. -#}
+{% from 'drawing_detail/file_macros.html' import render_gateway_file_gallery with context -%}
+        <details class="dw-secondary-collapse" {% if active_tab=='compare' %}open{% endif %}>
+          <summary>
+            <span><i class="fas fa-clone"></i> 파일 비교</span>
+            <span class="badge bg-light text-dark border">비교</span>
+          </summary>
+          <div class="dw-secondary-body">
+            <div class="row g-2">
+              <div class="col-md-6">
+                <div class="border rounded p-2 h-100 bg-light">
+                  <div class="fw-semibold small mb-1">이전본 {% if not prev_transfer %}(없음){% endif %}</div>
+                  <div class="small text-muted mb-2">{{ prev_transfer.at_text if prev_transfer else '-' }}</div>
+                  {% if prev_transfer and prev_transfer.files %}
+                  {{ render_gateway_file_gallery(prev_transfer.files, 'compare_prev_' ~ order.id) }}
+                  {% else %}
+                  <div class="text-muted small">비교할 이전 전달본이 없습니다.</div>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="border rounded p-2 h-100 bg-light">
+                  <div class="fw-semibold small mb-1">최신본 {% if not latest_transfer %}(없음){% endif %}</div>
+                  <div class="small text-muted mb-2">{{ latest_transfer.at_text if latest_transfer else '-' }}</div>
+                  {% if latest_transfer and latest_transfer.files %}
+                  {{ render_gateway_file_gallery(latest_transfer.files, 'compare_latest_' ~ order.id) }}
+                  {% else %}
+                  <div class="text-muted small">최신 전달본이 없습니다.</div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>

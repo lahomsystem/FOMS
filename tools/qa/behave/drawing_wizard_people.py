@@ -35,9 +35,11 @@ def draw_for_as(tab: Tab, ui: str) -> None:
         desk.open("다시 열기")
         desk.click("[data-as-make]", name="빈 시트 만들기", ms=1500)
     desk.write_cell("misc", "문짝만 새로")
-    desk.save_with(send=True, push=True, note="AS 문짝 도면", name="AS 저장과 전달과 도면방", ms=9000)
+    desk.save_with(send=True, push=True, name="AS 저장과 전달과 도면방", ms=9000)
     desk.write_cell("misc", "문짝과 경첩 새로")
-    desk.save_with(send=True, push=True, note="경첩도 바꿔요", name="AS 다시 보내기", ms=9000)
+    desk.reply("경첩도 바꿔요")
+    desk.save_with(send=True, push=True, name="AS 다시 보내기", ms=9000)
+    desk.note_asked()
 
 
 def copy_for_next_as(tab: Tab, ui: str) -> None:
@@ -73,6 +75,7 @@ def look_at_finished(tab: Tab) -> None:
     """AS 도면이 끝난 주문을 연다. 이번 차수가 없어 볼 수만 있다."""
     desk = Desk(tab, AS_DONE, "v1")
     desk.open()
+    desk.keys("Control+s", name="글쇠로 저장해 보기", ms=1500)
     Desk(tab, AS_DONE, "v2").open("새 화면으로 열기")
 
 

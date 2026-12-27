@@ -35,6 +35,7 @@ from foms.services.production_change_alerts import SHEET_FACTORY_CHANGE_EVENT, c
 from tests.support.drawing_wizard_paths import _save_send_config, patch_target
 from models import Order, ProductionPartMark, SecurityLog, User
 from tests.support.asset_urls import css_bundle
+from tests.support import drawing_detail_paths as detail_paths
 from tests.support.production_part_claim_seed import fresh, login, make_order, make_user
 from tests.support.drawing_wizard_paths import css_text
 
@@ -153,7 +154,7 @@ def test_workbench_drawing_team_gets_tile_and_pending_selectors(client):
     assert html.count("drawing-gateway-thumb-wrap me-2 mb-2 position-relative dsf-wrap") == 3  # 고르는 칸이 있는 타일만 넓힐 수 있게
     assert ('<div class="dsf-send" data-dsf-send>보낼 도면 2장 — <em class="foms-fac foms-fac--1">1공장</em> 1장 · '
             '<em class="foms-fac foms-fac--2">2공장</em> 1장</div>') in html
-    assert "js/drawing/sheet-factory.js" in html and "js/drawing/workbench-sheet-factory.js" in html
+    assert detail_paths.FACTORY_SCRIPT in html and detail_paths.DETAIL_FACTORY_SCRIPT in html
     assert "dsf-chip" not in html  # 고르는 사람에게 표시를 따로 두지 않는다(고르기가 곧 표시)
 
 
@@ -162,7 +163,7 @@ def test_workbench_sales_sees_marks_only_when_second_factory_exists(client):
     login(client, make_user("최유나", team="SALES"))
     html = _page(client, f"/erp/drawing-workbench/{oid}")
     assert "data-dsf-sel" not in html and html.count('<span class="dsf-chip foms-fac foms-fac--2">2공장</span>') == 2  # 타일 1 · 보낼 칸 1
-    assert "sheet-factory.css" in html and "js/drawing/sheet-factory.js" not in html  # 쓰기 JS 는 안 싣는다
+    assert detail_paths.FACTORY_STYLE in html and detail_paths.FACTORY_SCRIPT not in html  # 쓰기 JS 는 안 싣는다
 
 
 def test_workbench_after_production_drawing_team_sees_marks_not_selectors(client):
@@ -288,8 +289,9 @@ def test_css_fonts_scale_and_factory_two_is_not_grey():
 def test_macro_markup_has_no_inline_style_and_uses_pressed_buttons():
     assert "style=" not in MACROS
     assert 'role="group" aria-label="공장 지정"' in MACROS and MACROS.count('aria-pressed="{{') == 4  # sf_control 둘 · 바로 반영 hf_pick 둘
-    for tpl in ("templates/drawing/partials/workbench_detail_body.html", "templates/drawing/wizard.html"):
-        added = [ln for ln in (ROOT / tpl).read_text(encoding="utf-8").splitlines() if "dsf-" in ln or "sheet-factory" in ln]
+    wizard = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+    for tpl, text in ((detail_paths.BODY, detail_paths.detail_body_text()), ("templates/drawing/wizard.html", wizard)):
+        added = [ln for ln in text.splitlines() if "dsf-" in ln or "sheet-factory" in ln]
         assert added and not [ln for ln in added if "style=" in ln], tpl
 
 
@@ -346,8 +348,8 @@ def test_partner_and_freelancer_get_no_selector_or_write_js(client):
         login(client, person)
         for url in (f"/erp/drawing-workbench/{oid}", f"/erp/drawing-workbench/{oid}/wizard"):  # 지금은 협력사 302 · 프리랜서 404
             body = client.get(url).get_data(as_text=True)
-            assert "data-dsf-sel" not in body and "js/drawing/sheet-factory.js" not in body
-            assert "workbench-sheet-factory.js" not in body and '"can_set": true' not in body
+            assert "data-dsf-sel" not in body and "js/drawing/sheet-factory.js" not in body and detail_paths.FACTORY_SCRIPT not in body
+            assert "workbench-sheet-factory.js" not in body and detail_paths.DETAIL_FACTORY_SCRIPT not in body and '"can_set": true' not in body
         refused = _post(client, oid, {"key": _keys[0], "factory": 2})  # 지금은 협력사 401 · 프리랜서 403
         assert refused.status_code in (401, 403) and fresh(oid).structured_data["drawing_factory"]["files"] == {}
 

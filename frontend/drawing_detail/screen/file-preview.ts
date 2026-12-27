@@ -14,9 +14,9 @@ const TRANSFER = 'dw-transfer-preview';
 
 function thumbnail(file: File): Html {
   if (file.type.startsWith('image/')) {
-    return html`<img src="${URL.createObjectURL(file)}" alt="${file.name}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 4px;">`;
+    return html`<img src="${URL.createObjectURL(file)}" alt="${file.name}" class="dw-picked-file">`;
   }
-  return html`<div class="d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; background: #f8f9fa; border-radius: 4px;"><i class="fas fa-file fa-2x text-muted"></i></div>`;
+  return html`<div class="d-flex align-items-center justify-content-center dw-picked-file"><i class="fas fa-file fa-2x text-muted"></i></div>`;
 }
 
 function row(file: File, index: number, previewId: string, inputId: string): Html {

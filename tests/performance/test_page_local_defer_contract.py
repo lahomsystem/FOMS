@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from tests.support.asset_urls import entry_chain, strip_jinja_comments
+from tests.support.drawing_detail_paths import CUSTOMER_SCRIPTS, HANDOFF_SCRIPT, SHARED_SCRIPT_WAITS, detail_body_text
 from tests.support.source_scan_helpers import script_tag_containing
 
 
@@ -118,9 +119,9 @@ def test_shipment_dashboard_uses_single_deferred_entry_not_inline_bundles() -> N
 
 
 def test_drawing_handoff_script_is_deferred() -> None:
-    html = _read("templates/drawing/partials/workbench_detail_body.html")
+    html = detail_body_text()
 
-    _assert_deferred(html, "js/foms/drawing-handoff.js")
+    _assert_deferred(html, HANDOFF_SCRIPT)
 
 
 def test_drawing_customer_send_scripts_are_deferred_outside_v2_block() -> None:
@@ -128,18 +129,10 @@ def test_drawing_customer_send_scripts_are_deferred_outside_v2_block() -> None:
 
     블록 안에 두면 PC(v2 아님)에서 시트가 동작하지 않는다.
     """
-    html = _read("templates/drawing/partials/workbench_detail_body.html")
+    html = detail_body_text()
     v2_block = html.index("{% if erp_mobile_v2_enabled %}\n<script")
-    for needle in (
-        "js/foms/drawing-customer-send.js",
-        "js/foms/drawing-customer-send-self-sms.js",
-        "js/foms/drawing-customer-ok.js",
-        "js/foms/drawing-ok-scope.js",
-        "js/foms/drawing-item-cancel.js",
-        "js/foms/drawing-revision-edit.js",
-        "js/foms/drawing-urgent-call-pc.js",
-    ):
-        _assert_deferred(html, needle)
+    for needle in CUSTOMER_SCRIPTS:
+        assert SHARED_SCRIPT_WAITS in _script_tag_containing(html, needle)
         assert html.index(needle) < v2_block, needle
 
 
