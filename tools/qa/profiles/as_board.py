@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, Get, ScreenRun, Shot
+from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
 from tools.qa.page_steps import Step, click, fill, go, narrow
 
 LIST = "/erp/as"
@@ -59,8 +59,7 @@ def stage_steps(get: Get, size: str) -> list[Step]:
 PROFILE = AreaProfile(
     page=LIST,
     root=".erp-as-dashboard, .erp-as-installer",
-    new_mark=None,  # 새 코드도 같은 템플릿을 쓰므로 첫 화면이 옛 화면과 글자까지 같다
-    fixture="as_board",
+        fixture="as_board",
     tests="as_board.txt",
     windows=".modal.show, .offcanvas.show, dialog[open]",
     api=(
@@ -70,6 +69,7 @@ PROFILE = AreaProfile(
     screens=(
         ScreenRun("desk", "as_board_screens_pc.txt", ("pc", "tablet")),
         ScreenRun("hand", "as_board_screens_phone.txt", ("phone",))),
+    behave=(BehaveRun("all", "as_board"),),
     shots=SHOTS,
     phone_shots=PHONE_SHOTS,
     presses=(OPEN_RECORD, fill(SEARCH, "홍길동"), fill(SEARCH, ""), narrow(-240), narrow(240), go(TABS[0]), OPEN_RECORD),
