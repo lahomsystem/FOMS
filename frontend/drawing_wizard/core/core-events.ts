@@ -6,7 +6,7 @@ interface CoreNews extends CoreEvent {
   /** 발주 리스트 칸을 켰는지. */
   on?: boolean;
   /** 한꺼번에 넣은 그림들이 놓인 시트. */
-  sheetId?: string;
+  sheetId?: string | null;
 }
 export type CoreHandler = (data?: CoreNews) => void;
 

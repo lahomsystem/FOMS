@@ -3,7 +3,7 @@
 공통 지시는 `drawing-worker-notes.md` 끝에 있다. 끝난 작업의 글은 지운다.
 
 ## 작업 d2d — 작업실 상세의 공장 요청 · 재시공 · 장마다 공장 고르기 옮기기(화면)
-사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2d`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
+사본: 이미 만들어 둔 `/tmp/r19-d2d`(node_modules 이어 둠. npm ci 금지).
 대상: (340줄) `static/js/drawing/{workbench-factory-request,workbench-remake,workbench-sheet-factory}.js` → `frontend/drawing_detail/cards/{factory-request,remake,sheet-factory}.ts`(300줄을 넘거나 덩어리가 크면 더 나눈다. 시작 파일은 `…-main.ts`). 표는 `tools/qa/moves/drawing/R19-d2.json` 에서 이 파일 몫만 떼어 `R19-d2d.json` 으로 만들고, `R19-d2.json` 에는 나머지가 있으면 남기고, 없으면 파일을 지운다. `about` 은 쉬운 한글로 적는다.
 - `frontend/drawing_detail/entries.json` 은 이미 있으니 덮지 말고 줄을 더한다. 본보기는 같은 폴더의 이미 옮긴 파일과 `tests/frontend/drawing_detail/` 의 시험 도우미다. 함께 쓸 것이 `frontend/drawing_base/` 와 `frontend/shell/` 에 이미 있으면 그것을 쓴다.
 - `window.FomsFactoryRequest`(`askReject` · `post`)를 부르는 곳이 정말 없는지 템플릿 · 마법사 · 생산 화면까지 `grep` 으로 본다. 없으면 내놓지 않고 까닭을 적는다.
@@ -15,8 +15,8 @@
 - 듣기를 뗄 때 `signal` 을 쓰지 않는다. 서버가 준 까닭은 `reasonText` 로 감싼다. 다른 파일이 부르는 이름에 밑줄을 붙이지 않는다. 주소 · 보내는 값 · 화면 글 · 확인 창 글은 글자까지 같게 둔다.
 - 템플릿과 CSS 는 고치지 않는다. 화면을 켤 때 바꿀 줄(파일:줄)만 보고에 적는다.
 - 시험: `tests/frontend/drawing_detail/{factory-request,remake,sheet-factory}.test.ts`. 옛 스크립트와 새 스크립트를 같은 화면(옛 템플릿에서 뽑은 꼴)에서 눌러 남은 HTML · 보낸 요청 · 안내 글 · 저장한 값을 견준다. 성공 · 거절(까닭이 글자일 때와 묶음일 때) · 인터넷 끊김 · 두 번 누름 · 빈 값 · 확인 창에서 그만두기.
-- 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2d.by_hand.json`, indent 1), 틀린 사본(60~100곳, 고친 파일에 맞는 시험 파일만 돌려 가볍게. 시험이나 코드를 고쳤으면 그 파일 몫은 다시 돌린다).
-- `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2d-memo.md` 에 한 것과 남은 것을 그때그때 적는다(10분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.
+- 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2d.by_hand.json`, indent 1), 틀린 사본(저장 · 요청이 걸린 함수에만, 40곳 안쪽, 고친 파일에 맞는 시험 파일만 돌려 가볍게. 시험이나 코드를 고쳤으면 그 파일 몫은 다시 돌린다).
+- `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2d-memo.md` 에 한 것과 남은 것을 그때그때 적는다(20분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.
 
 ## 작업실 목록의 템플릿 · CSS (r3e · r3f 가 함께 보는 글)
 
@@ -321,6 +321,16 @@ layout-kit.ts part-layout.test.ts 씀. 남음: part-arrange, textsize+sheet, ima
 
 ## w9b: 그림 종류 — 자동 배치 · 나누기 · 글자 크기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/part/{arrange,layout,pack,split,textsize}.ts` 와 `sheet/{blank,ids}.ts` · `image/{smooth,zoom-sharp}.ts`(옛 `static/js/drawing/part-*.js` 따위). 몸통(`core/*`)은 부르지 않는다. 나머지는 w9a 와 같다: 타입은 `core/types.ts` 를 읽어 쓰고 고치지 않는다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.
+
+## wbehave: 마법사를 눌러 보는 장면 `tools/qa/behave/drawing_wizard.py`
+옛 마법사와 새 마법사를 같은 차례로 누르고 화면 · 요청 · 저장된 값을 견주는 장면을 쓴다. 새 템플릿은 아직 없으니 **지금은 옛것끼리**(옛 = 새) 돌려 `못 누름 0 · 다름 0` 이 되는지, 즉 장면이 정말 눌리고 늘 같은 답이 나오는지까지 한다. 새것과 견주는 것은 총괄이 뒤에 한다.
+- 본보기: `tools/qa/behave/drawing_workbench.py`(꼴 그대로), 도구 `tools/qa/same_actions.py` 맨 위 글, 준비물 `tools/qa/fixtures/` 의 drawing 묶음, 실행 도우미 `/tmp/wb-run.sh`(작업실 전용이니 같은 꼴로 `/tmp/wz-run.sh` 를 만들고 결과는 `/tmp/wz-b/` 에). 옛 서버는 `/tmp/cmp-old`, 새 서버 자리는 `/tmp/cmp`(스위치 없이 켜면 옛것과 같다). 이 두 폴더의 앱 코드는 고치지 않는다.
+- 주문: 31 옛 틀 · 32 새 틀 · 33 임시본 둘 · 34 보낸 뒤 임시본 하나 · 43 마법사생산 · 27~30 AS 도면. 계정은 `drawing`, 못 고치는 사람은 `sales` · `viewer`. 새 주문이 꼭 필요하면 준비물 맨 뒤에만 더하고 보고한다.
+- 누를 것(옛 틀 v1 과 새 틀 v2 모두): 열기 → 칸 글 고치기 → 도형 · 글 · 펜 · 지우개 넣기 → 고르기 · 여러 개 고르기 · 줄 맞추기 · 복사 · 붙이기 · 지우기 · 되돌리기(단추와 글쇠) → 시트 더하기 · 옮기기 · 지우기 → 그림 넣기(끌어 놓기 · 올리기) · 종류 고르기 · 자동 배치 · 자르기 → 발주 리스트 칸 열고 계산 → [저장](같이 할 일 창의 갈래마다) · [일괄 저장] · 자동 저장 · 나갈 때 묻는 창 → 저장된 도면 미리보기 · 지우기 · 옛 판 불러오기 → 내보내기 → 새 화면/옛 화면 바꾸기 → AS 도면방 보내기 → 못 고치는 사람이 여는 화면. 휴대폰 · 태블릿은 서랍 · 도구 메뉴 · 두 손가락 옮기기만.
+- **저장 요청 본문은 키 차례까지** 견줘지는지 확인한다(도구가 정렬해 견준다면 본문 글자를 그대로 남기는 길을 장면 안에서 만든다. 공용 도구는 고치지 않는다). 그림판(Konva)에 그린 것은 화면 글로 보이지 않으니, 저장 본문이나 `window.FomsWizardCore` 가 내놓는 값, 캔버스 그림을 함께 남긴다.
+- 시각 · 임의 번호처럼 늘 달라지는 값은 도구의 방법(`--clock` 등)으로 멈춘다. 가려서 넘기지 않는다. 가려야만 하면 무엇을 왜 가렸는지 적는다.
+- 한 장면은 1분 안쪽으로 작게 나눈다. 장면 이름은 하는 일로. 파일은 300줄 안팎, 넘으면 `drawing_wizard_<뜻>.py` 로 나눈다(본보기 `settlement_*.py`).
+- 끝 기준: 장면마다 옛것끼리 `못 누름 0 · 다름 0`, `ruff check` 깨끗. 일부러 하나를 틀리게 한 값이 잡히는지 한 장면에서 확인한다.
 
 ## 마법사 스크립트에 타입을 달고 나누기 (w5a~h · w8 · w9 · w10 이 함께 보는 글)
 
