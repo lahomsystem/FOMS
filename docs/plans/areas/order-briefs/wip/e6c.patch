@@ -1,0 +1,266 @@
+# base ee8155e5638ec0fc1cd5455af98d938ad0c1dbbb
+diff --git a/frontend/order_edit/fields/erp-date-multi.css b/frontend/order_edit/fields/erp-date-multi.css
+index 710cddb2b..d9060e457 100644
+--- a/frontend/order_edit/fields/erp-date-multi.css
++++ b/frontend/order_edit/fields/erp-date-multi.css
+@@ -1,6 +1,6 @@
+ /**
+- * 여러 날짜 달력(주 실측일 · 시공일 · 항목 실측일 · 시공일) — 짝 JS static/js/orders/erp-date-multi.js.
+- * PC 달력 아래 [확인] 줄은 전과 같은 값(전에는 JS 가 <style> 로 넣었다). 폰 모양은 .erp-fp-sheet · .erp-fp-view 에만 건다.
++ * 여러 날짜 달력(주 실측일 · 시공일 · 항목 실측일 · 시공일) — 짝 스크립트 date-multi.ts · date-multi-view.ts.
++ * PC 달력 아래 [확인] 줄 모양은 여기에 두고, 폰 모양은 .erp-fp-sheet · .erp-fp-view 에만 건다.
+  */
+ 
+ /* ── 달력 아래 줄: [확인] (PC · 폰 공통) ── */
+@@ -38,7 +38,7 @@
+   -webkit-user-select: none;
+   user-select: none;
+   -webkit-tap-highlight-color: transparent;
+-  /* 판이 올라올 때 칸을 판 위로 올리는 여유(JS 가 판 높이를 --erp-fp-sheet-h 로 준다) */
++  /* 판이 올라올 때 칸을 판 위로 올리는 여유(스크립트가 판 높이를 --erp-fp-sheet-h 로 준다) */
+   scroll-margin-bottom: calc(var(--erp-fp-sheet-h, 0px) + 12px);
+ }
+ .erp-order-mobile-form .erp-fp-view .erp-fp-date {
+@@ -81,11 +81,11 @@
+   display: flex;
+   flex-direction: column;
+ }
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-months,
++.flatpickr-calendar.erp-fp-sheet .flatpickr-months, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+ .flatpickr-calendar.erp-fp-sheet .erp-fp-done-bar {
+   flex: 0 0 auto;
+ }
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-innerContainer {
++.flatpickr-calendar.erp-fp-sheet .flatpickr-innerContainer { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   flex: 1 1 auto;
+   min-height: 0;
+   overflow-y: auto;
+@@ -107,21 +107,21 @@
+     animation: none;
+   }
+ }
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-months {
++.flatpickr-calendar.erp-fp-sheet .flatpickr-months { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   padding: 4px 4px 0;
+ }
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-month {
++.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-month { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   height: 48px;
+ }
+-/* 판의 글 · 앞뒤 달 화살표 색은 토큰(다크 모드에서 검은 화살표가 안 보이던 것) — PC 달력은 그대로 */
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-month,
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-prev-month,
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-next-month {
++/* 판의 글 · 앞뒤 달 화살표 색은 공통 색 이름을 쓴다(어두운 화면에서 검은 화살표가 안 보이지 않게) — PC 달력은 그대로 */
++.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-month, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-prev-month, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-next-month { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   color: var(--foms-text-primary, #111827);
+   fill: var(--foms-text-primary, #111827);
+ }
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-prev-month,
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-next-month {
++.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-prev-month, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-next-month { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   top: 4px;
+   display: flex;
+   align-items: center;
+@@ -130,12 +130,12 @@
+   height: 48px;
+   padding: 0;
+ }
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-prev-month svg,
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-next-month svg {
++.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-prev-month svg, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++.flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-next-month svg { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   width: 16px;
+   height: 16px;
+ }
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-current-month {
++.flatpickr-calendar.erp-fp-sheet .flatpickr-current-month { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   display: flex;
+   align-items: center;
+   justify-content: center;
+@@ -143,36 +143,36 @@
+   padding: 0;
+   font-size: 120%;
+ }
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-current-month .flatpickr-monthDropdown-months,
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-current-month input.cur-year {
++.flatpickr-calendar.erp-fp-sheet .flatpickr-current-month .flatpickr-monthDropdown-months, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++.flatpickr-calendar.erp-fp-sheet .flatpickr-current-month input.cur-year { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   height: 44px;
+ }
+ /* 해 바꾸기 작은 ▲▼(14px)는 손가락으로 못 누른다 — 앞뒤 달 단추가 해를 넘겨 준다. */
+-.flatpickr-calendar.erp-fp-sheet .numInputWrapper span.arrowUp,
+-.flatpickr-calendar.erp-fp-sheet .numInputWrapper span.arrowDown {
++.flatpickr-calendar.erp-fp-sheet .numInputWrapper span.arrowUp, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++.flatpickr-calendar.erp-fp-sheet .numInputWrapper span.arrowDown { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   display: none;
+ }
+-.flatpickr-calendar.erp-fp-sheet .numInputWrapper:hover {
++.flatpickr-calendar.erp-fp-sheet .numInputWrapper:hover { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   background: transparent;
+ }
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-weekdays {
++.flatpickr-calendar.erp-fp-sheet .flatpickr-weekdays { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   height: 32px;
+ }
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-innerContainer,
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-rContainer {
++.flatpickr-calendar.erp-fp-sheet .flatpickr-innerContainer, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++.flatpickr-calendar.erp-fp-sheet .flatpickr-rContainer { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   width: 100%;
+ }
+ /* 날짜 칸은 늘 한 줄에 7칸(칸 폭 = 줄 폭 ÷ 7). 줄 폭은 7 × 48px 까지만 — 넓은 판(가로 폰 · 큰 폰)에서도
+    칸이 동그랗고 요일 줄과 맞는다(칸 최대 폭으로 묶으면 414px 폰에서 한 줄 8칸 · 가로 폰 10칸으로 흩어졌다). */
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-weekdays .flatpickr-weekdaycontainer,
+-.flatpickr-calendar.erp-fp-sheet .flatpickr-days {
++.flatpickr-calendar.erp-fp-sheet .flatpickr-weekdays .flatpickr-weekdaycontainer, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++.flatpickr-calendar.erp-fp-sheet .flatpickr-days { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   box-sizing: border-box;
+   width: 100%;
+   max-width: calc(7 * 48px + 8px);
+   margin: 0 auto;
+   padding: 0 4px;
+ }
+-.flatpickr-calendar.erp-fp-sheet .dayContainer {
++.flatpickr-calendar.erp-fp-sheet .dayContainer { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+   width: 100%;
+   min-width: 0;
+   max-width: none;
+@@ -215,24 +215,24 @@
+ 
+ /* 낮은 화면(가로 폰 360 · 375): 줄 높이를 44px 까지만 줄여 한 화면에 더 보이게(나머지는 안쪽 스크롤) */
+ @media (max-height: 480px) {
+-  .flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-month,
+-  .flatpickr-calendar.erp-fp-sheet .flatpickr-current-month {
++  .flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-month, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++  .flatpickr-calendar.erp-fp-sheet .flatpickr-current-month { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+     height: 44px;
+   }
+-  .flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-prev-month,
+-  .flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-next-month {
++  .flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-prev-month, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++  .flatpickr-calendar.erp-fp-sheet .flatpickr-months .flatpickr-next-month { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+     top: 2px;
+     width: 44px;
+     height: 44px;
+   }
+-  .flatpickr-calendar.erp-fp-sheet .flatpickr-months {
++  .flatpickr-calendar.erp-fp-sheet .flatpickr-months { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+     padding-top: 2px;
+   }
+-  .flatpickr-calendar.erp-fp-sheet .flatpickr-weekdays {
++  .flatpickr-calendar.erp-fp-sheet .flatpickr-weekdays { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+     height: 24px;
+   }
+-  .flatpickr-calendar.erp-fp-sheet .flatpickr-weekdays .flatpickr-weekdaycontainer,
+-  .flatpickr-calendar.erp-fp-sheet .flatpickr-days {
++  .flatpickr-calendar.erp-fp-sheet .flatpickr-weekdays .flatpickr-weekdaycontainer, /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
++  .flatpickr-calendar.erp-fp-sheet .flatpickr-days { /* noqa: FOMS1 — 달력(flatpickr)이 붙이는 이름 */
+     max-width: calc(7 * 44px + 8px);
+   }
+   .flatpickr-calendar.erp-fp-sheet .flatpickr-day {
+diff --git a/frontend/order_edit/fields/erp-discount-items.css b/frontend/order_edit/fields/erp-discount-items.css
+index ae2a39861..0e6c422cd 100644
+--- a/frontend/order_edit/fields/erp-discount-items.css
++++ b/frontend/order_edit/fields/erp-discount-items.css
+@@ -1,7 +1,7 @@
+ /*
+- * ERP 주문 편집 금액 블록 — 할인 항목 줄(erp-discount-items.js) + 자유입력 칸 폭.
++ * ERP 주문서 금액 칸 — 할인 항목 줄(discounts.ts)과 자유입력 칸 너비.
+  *
+- * 설계: 다른 금액 줄(예약금·잔금)과 같은 높이·같은 금액 칸을 쓴다. 상자·배경 없음.
++ * 다른 금액 줄(예약금·잔금)과 같은 높이·같은 금액 칸을 쓴다. 상자·배경 없음.
+  *   머리 줄  : [할인] (합계, 2줄 이상일 때만) [+ 추가]   ← 다른 줄처럼 오른쪽 정렬
+  *   항목 줄  : [×] [이름 ─────────] [금액 칩]        ← 금액 칩이 다른 줄 금액과 같은 세로선
+  * 줄이 없으면 머리 줄 한 줄만 남는다 — 예약금 줄과 같은 높이.
+@@ -80,9 +80,9 @@
+   background: var(--erp-surface, #ffffff);
+ }
+ 
+-/* 전역 .erp-amount-value 가 width: 9rem !important — 줄 칸 너비에 맞춘다. */
++/* 전역 .erp-amount-value 가 너비를 9rem 으로 못 박으므로 여기서 줄 칸 너비에 맞춘다. */
+ .erp-discount-row .erp-discount-row__amount {
+-  width: 100% !important;
++  width: 100% !important; /* noqa: FOMS1 — 전역 .erp-amount-value 의 !important 너비를 이긴다 */
+   min-width: 0;
+   text-align: right;
+ }
+@@ -136,9 +136,9 @@
+ 
+ .erp-discount-box--mobile .erp-discount-row__label,
+ .erp-discount-box--mobile .erp-discount-row .erp-discount-row__amount {
+-  height: 2.5rem !important;
+-  line-height: 2.5rem !important;
+-  font-size: calc(16px * var(--foms-fs, 1)) !important; /* 아이폰 확대 방지 */
++  height: 2.5rem !important; /* noqa: FOMS1 — 전역 .erp-amount-value 의 !important 높이를 이긴다 */
++  line-height: 2.5rem !important; /* noqa: FOMS1 — 전역 .erp-amount-value 의 !important 줄 높이를 이긴다 */
++  font-size: calc(16px * var(--foms-fs, 1)) !important; /* noqa: FOMS1 — 전역 .erp-amount-value 의 !important 글자 크기를 이긴다. 16px 은 아이폰 확대를 막는다 */
+ }
+ 
+ .erp-discount-box--mobile .erp-discount-row__remove {
+@@ -150,14 +150,14 @@
+ /* ── 자유입력: 항목명 칸이 좁아 글자가 안 보이던 것 ─────────── */
+ /* PC: 항목명 6rem → 줄 폭을 넓히고 항목명이 남는 폭을 다 쓴다. */
+ #erp-free-input-section:not(.erp-mobile-amount-row--free-input) {
+-  max-width: 20rem !important;
++  max-width: 20rem !important; /* noqa: FOMS1 — 칸에 적힌 style= 의 max-width 를 이긴다 */
+ }
+ 
+ #erp-free-input-section:not(.erp-mobile-amount-row--free-input) .erp-amount-value--free-input-text {
+   flex: 1 1 auto;
+-  width: auto !important;
++  width: auto !important; /* noqa: FOMS1 — 전역 .erp-amount-value 의 !important 너비를 이긴다 */
+   min-width: 0;
+-  text-align: left !important;
++  text-align: left !important; /* noqa: FOMS1 — 칸에 붙은 Bootstrap .text-end 를 이긴다 */
+ }
+ 
+ /* 모바일: "자유입력" 이름을 위 줄로 올리고, 아래 줄 전체를 [항목명 넓게][금액] 로 쓴다. */
+diff --git a/frontend/order_edit/fields/erp-name-chips.css b/frontend/order_edit/fields/erp-name-chips.css
+index 1f0a9e8b5..8854131cb 100644
+--- a/frontend/order_edit/fields/erp-name-chips.css
++++ b/frontend/order_edit/fields/erp-name-chips.css
+@@ -1,5 +1,5 @@
+ /*
+- * 이름 뱃지 입력 칸(erp-name-chips.js) — 담당자·시공 담당자 여러 명.
++ * 이름 뱃지 입력 칸(name-chips.ts) — 담당자·시공 담당자 여러 명.
+  * 상자는 원래 칸의 클래스(form-control-sm / foms-input)를 물려받아 같은 높이·테두리로 보인다.
+  * 숨은 값 보관 칸(.foms-name-chips__source)은 화면에서 빠진다.
+  */
+diff --git a/frontend/order_edit/fields/erp-send-trace.css b/frontend/order_edit/fields/erp-send-trace.css
+index e0b068eb3..d036033b3 100644
+--- a/frontend/order_edit/fields/erp-send-trace.css
++++ b/frontend/order_edit/fields/erp-send-trace.css
+@@ -1,8 +1,8 @@
+ /**
+- * ERP 주문 화면 발송 기록 칩 (2026-09-23) — erp-send-trace.js 가 그린다.
++ * ERP 주문 화면의 보낸 기록 칩 — send-trace.ts 가 그린다.
+  *
+- * 한 가지 칩 문법: [보낸 길 아이콘] 무엇 · 언제. 모든 칩이 같은 높이·글자 크기·순서.
+- * 색은 보낸 길: 알림톡 노랑 · 문자 파랑 · PUSH 보라 · 못 보냄 빨강 · 미발송 점선.
++ * 칩은 모두 [보낸 길 아이콘] 무엇 · 언제 꼴이고, 높이·글자 크기·차례가 같다.
++ * 색은 보낸 길: 알림톡 노랑 · 문자 파랑 · PUSH 보라 · 못 보냄 빨강 · 아직 안 보냄은 점선.
+  */
+ 
+ .erp-send-chip {
+@@ -124,7 +124,7 @@ button.erp-send-chip:hover {
+   width: 100%;
+ }
+ 
+-/* 요약 한 줄: 칩과 같은 높이로 낮게(2026-09-23 사용자 요청 — 화면 차지 최소화).
++/* 요약 한 줄: 화면을 덜 차지하도록 칩과 같은 높이로 낮게.
+    테두리·배경 없이 글자 한 줄만 두고, 누르는 자리는 줄 전체다. */
+ .erp-send-trace__summary {
+   display: flex;
+@@ -175,7 +175,7 @@ button.erp-send-chip:hover {
+   color: var(--foms-text-muted, #4a4f59);
+ }
+ 
+-/* 마우스 PC 는 누르는 칩을 28px 로(디자인 점검 2026-11-06, 26px). 요약 줄도 칩과 같은 높이를 지킨다.
++/* 마우스 PC 는 누르는 칩을 28px 로(전에는 26px). 요약 줄도 칩과 같은 높이를 지킨다.
+    요약 줄 안 '못 보냄' 칩(20px)은 더 센 선택자라 그대로다. */
+ @media (min-width: 992px) and (hover: hover) and (pointer: fine) {
+   .erp-send-chip,
