@@ -58,5 +58,69 @@
   "updateScheduledDate": {
     "why": "칸의 값을 valueOf 로 읽어 한 줄로 적었다. 적는 글은 같다.",
     "test": "tests/frontend/order_edit/e2h-a.test.ts"
+  },
+  "formatNumber": {
+    "why": "함수 안에 있던 것을 견적 파일들이 함께 쓰게 밖으로 내놓았다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "coerceMatchedEstimateAmount": {
+    "why": "객체로 온 금액의 타입을 밝히고 짧은 줄로 적었다. 읽는 차례와 값은 같다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "resolveMatchedEstimatePayment": {
+    "why": "금액을 찾아보는 다섯 자리를 차례대로 늘어놓고 0보다 큰 첫 값을 쓴다. 차례와 이름표를 고르는 규칙은 같다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "displayMatchedEstimates": {
+    "why": "제품 줄은 matched-estimate-items.ts, 합계 줄은 matched-estimate-totals.ts 로 나눴고, 목록에 넣고 단추를 잇는 일은 matched-estimates.ts 의 showEstimates 가 한다. style= 은 matched-estimates.css 의 class 로 옮겼다. 개발자 도구에만 찍던 두 줄은 뺐다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "loadMatchedEstimates": {
+    "why": "then 을 await 로 바꿨다. 요청 주소와 보여 주는 글은 같다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "displayMatchEstimatesResults": {
+    "why": "한 줄 그리기를 resultRow 로, 매칭하기를 match 로 뗐다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "@998": {
+    "why": "탭 둘을 여는 같은 일을 하나로 모으고, 내려갈 자리마다 할 일은 open-tab-focus.ts 로 뗐다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "focusAssignee": {
+    "why": "한 번만 하는 일은 새 focusAssignee 가 맡고, 반짝이는 일은 pulse 로 뗐다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "focusAsDrawing": {
+    "why": "바깥에 두고 세던 횟수를 함수 안에서 센다. 기다리는 시간과 횟수는 같다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "loadBlueprint": {
+    "why": "then 을 await 로 바꾸고, 보이고 숨기는 줄을 show 로 모았다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "handleBlueprintSelect": {
+    "why": "고른 파일이 없을 때를 ?. 로 읽는다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "handleBlueprintDrop": {
+    "why": "파일이 없으면 먼저 돌아간다. 그림이 아닐 때의 알림은 같다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "uploadBlueprint.setProgress": {
+    "why": "진행 막대를 보이고 숨기는 일까지 받아 한다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "uploadBlueprint.hideProgress": {
+    "why": "진행 막대와 '올리는 중' 표시를 함께 숨긴다. 옛것도 늘 둘을 이어서 숨겼다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "deleteBlueprint": {
+    "why": "then 을 await 로 바꿨다. 묻는 글과 알림은 같다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
+  },
+  "uploadBlueprint": {
+    "why": "보내는 길만 여기 두고, 그림 줄이기 · 크기 보기 · 화면 바꾸기는 blueprint.ts 의 uploadBlueprint 가 한다.",
+    "test": "tests/frontend/order_edit/e2h-b.test.ts"
   }
 }

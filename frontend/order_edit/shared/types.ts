@@ -164,7 +164,7 @@ export interface OrderDocument {
   as_drawing_status?: string | null;
   drawing_current_files?: { key?: string | null }[] | null;
   estimate_preview?: { manual_rows?: EstimateRow[] | null } | null;
-  meta?: { draft?: boolean } | null;
+  meta?: { draft?: boolean; wdc_estimate_id?: number | string | null } | null;
 }
 
 export interface PaymentIcons {

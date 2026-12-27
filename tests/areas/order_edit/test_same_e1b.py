@@ -146,6 +146,11 @@ class Desk:
                 told = get_flashed_messages(with_categories=True)
             db_session.remove()
             seen.append((view, told, self.screens, self.log, self._left()))
+        assert {name for name, _ in seen[0][2]} <= {"orders/edit_order.html"}
+        assert {name for name, _ in seen[1][2]} <= {"order_edit/edit_order.html"}
+        assert len(seen[0][2]) == len(seen[1][2])
+        # 템플릿 길은 바로 위에서 보았으니, 아래에서는 화면에 넘긴 값만 견준다
+        seen = [(*one[:2], [values for _, values in one[2]], *one[3:]) for one in seen]
         for was, now in zip(*seen, strict=True):
             assert now == was
         return view, told
@@ -190,7 +195,7 @@ def test_open(desk: Desk, query: str, erp: bool) -> None:
     desk.order(is_erp_order=erp, structured_data=document() if erp else None, options='{"제품명": "장"}')
     view, _ = desk.both(query)
     template, values = desk.screens[0]
-    assert (view[0], template, len(desk.screens)) == (200, "orders/edit_order.html", 1)
+    assert (view[0], template, len(desk.screens)) == (200, "order_edit/edit_order.html", 1)
     assert values["erp_order_active"] == repr(erp)
     assert ("regional-missing-orders" in values["mobile_shell_back_href"]) == (MISSING_ORDERS_RETURN_TO in query)
     assert "홍길동" in values["order_creator"]

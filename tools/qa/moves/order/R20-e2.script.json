@@ -54,6 +54,86 @@
       "from": [
         "templates/orders/edit_order.html#1:@139 as startPaymentAmount"
       ]
+    },
+    "frontend/order_edit/page/matched-payment.ts": {
+      "about": "견적에서 뺄 이미 낸 돈을 읽는다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#1:formatNumber",
+        "templates/orders/edit_order.html#1:coerceMatchedEstimateAmount as readAmount",
+        "templates/orders/edit_order.html#1:resolveMatchedEstimatePayment as resolvePayment"
+      ]
+    },
+    "frontend/order_edit/page/matched-estimate-card.ts": {
+      "about": "매칭된 견적서 한 장을 카드로 그린다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#1:displayMatchedEstimates as estimateCard"
+      ]
+    },
+    "frontend/order_edit/page/matched-estimates.ts": {
+      "about": "계산기 탭에 매칭된 견적서를 보여 주고 매칭을 푼다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#1:loadMatchedEstimates"
+      ]
+    },
+    "frontend/order_edit/page/estimate-search.ts": {
+      "about": "고객명으로 견적서를 찾아 매칭한다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#1:displayMatchEstimatesResults as showResults"
+      ]
+    },
+    "frontend/order_edit/page/open-tab.ts": {
+      "about": "주소에 적힌 탭을 연다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#2:@998 as openTab"
+      ]
+    },
+    "frontend/order_edit/page/open-tab-focus.ts": {
+      "about": "연 탭의 담당자 칸 · 첨부 · AS 도면으로 내려간다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#2:focusAssignee as goToAssignee",
+        "templates/orders/edit_order.html#2:focusAsDrawing"
+      ]
+    },
+    "frontend/order_edit/page/blueprint.ts": {
+      "about": "도면을 보여 주고 올리고 지운다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#2:loadBlueprint",
+        "templates/orders/edit_order.html#2:handleBlueprintSelect",
+        "templates/orders/edit_order.html#2:handleBlueprintDrop",
+        "templates/orders/edit_order.html#2:setProgress as showProgress",
+        "templates/orders/edit_order.html#2:hideProgress as finish",
+        "templates/orders/edit_order.html#2:deleteBlueprint"
+      ]
+    },
+    "frontend/order_edit/page/blueprint-send.ts": {
+      "about": "도면 그림을 서버나 저장소로 보낸다.",
+      "screens": [
+        "templates/order_edit/edit_order.html"
+      ],
+      "from": [
+        "templates/orders/edit_order.html#2:uploadBlueprint as sendBlueprint"
+      ]
     }
   }
 }

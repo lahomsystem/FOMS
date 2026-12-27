@@ -34,5 +34,9 @@
   "_order_edit_fragment_response": {
     "why": "같은 조각을 새 템플릿으로 그린다. 템플릿 이름 말고는 그대로다",
     "test": "tests/areas/order_edit/test_same_e1h.py::test_page_draws_the_same"
+  },
+  "_render_edit_order_get": {
+    "why": "그리는 템플릿 이름이 새 자리로 바뀌었다. 넘기는 값이 옛것과 같은지 견줬다.",
+    "test": "tests/areas/order_edit/test_same_e1b.py"
   }
 }

@@ -63,7 +63,7 @@ def _render_edit_order_get(order, return_to, regional_missing_return, constructi
         _cons_sd = getattr(order, 'structured_data', None)
         if one_day_move_applies(_cons_sd):
             construction_dates = all_construction_dates(_cons_sd)
-    tpl = 'orders/edit_order.html'
+    tpl = 'order_edit/edit_order.html'
     response = make_response(
         render_template(
             tpl,
@@ -86,7 +86,7 @@ def _render_failed_edit(order, options):
     option_type, online_options, direct_options = options
     return make_response(
         render_template(
-            'orders/edit_order.html',
+            'order_edit/edit_order.html',
             order=order,
             option_type=option_type,
             online_options=online_options,

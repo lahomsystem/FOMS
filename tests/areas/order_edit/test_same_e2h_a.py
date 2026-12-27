@@ -14,10 +14,16 @@ from app import app
 TEMPLATES = Path(__file__).resolve().parents[3] / "templates"
 OLD = "orders/edit_order.html"
 NEW = "order_edit/edit_order.html"
-#: 옛 첫 스크립트에서 파일로 옮긴 앞 절반.
-MOVED = re.compile(r"<script>\s*var USE_DIRECT_UPLOAD.*?(?=\n *// 계산기 탭: 매칭된 견적 로드)", re.S)
-#: 그 자리에 새로 둔 표시와, 뒤 절반을 여는 줄.
-LEFT = re.compile(r'(?:\{#[^\n]*#\}\n)?<div id="edit-order-page"[^\n]*</div>\n<script>\n[^\n]*DOMContentLoaded[^\n]*', re.S)
+#: frontend/order_edit/page/ 로 옮긴 옛 스크립트 둘. 첫째 자리에 새 표시가 섰다.
+MOVED = re.compile(r"<script>\s*var USE_DIRECT_UPLOAD.*?</script>\n\n<script>\n    // ERP 대시보드/알림/통합검색: \?open=erp-order.*?</script>", re.S)
+LEFT = re.compile(r'(?:\{#[^\n]*#\}\n)?<div id="edit-order-page"[^\n]*</div>')
+#: 새 묶음(dist/order-edit.css)이 이미 담고 있어 뺀 스타일.
+BUNDLED = "<link rel=\"stylesheet\" href=\"{{ asset_url('css/orders/erp-edit-embedded.css') }}\">\n"
+#: 우리말로 다시 적은 설명.
+SHELL_NOTE = (
+    re.compile(r"\{# Mobile v2 cohort:.*?#\}", re.S),
+    re.compile(r"\{# 새 휴대폰 화면을 쓰는 직원에게는[^\n]*#\}"),
+)
 
 
 def _source(name: str) -> str:
@@ -33,11 +39,24 @@ def _scripts(name: str, time: str | None) -> str:
         return app.jinja_env.from_string(block).render(order=order, use_direct_upload=True)
 
 
-def test_only_the_front_half_left_the_template() -> None:
+def test_only_the_scripts_left_the_template() -> None:
     old, taken = MOVED.subn("<자리>", _source(OLD))
     new, put = LEFT.subn("<자리>", _source(NEW))
-    assert (taken, put) == (1, 1)
+    assert (taken, put, old.count(BUNDLED), new.count(BUNDLED)) == (1, 1, 1, 0)
+    old, old_note = SHELL_NOTE[0].subn("<설명>", old.replace(BUNDLED, ""))
+    new, new_note = SHELL_NOTE[1].subn("<설명>", new)
+    assert (old_note, new_note) == (1, 1)
     assert new.replace("order_edit/", "orders/partials/") == old
+
+
+def test_dropped_style_comes_with_the_body() -> None:
+    assert "dist/order-edit.css" in _source("order_edit/edit_order_body.html")
+    main = (TEMPLATES.parent / "frontend/order_edit/main.css").read_text(encoding="utf-8")
+    assert "@import './page/erp-edit-embedded.css';" in main
+
+
+def test_template_keeps_no_script_or_inline_style() -> None:
+    assert not re.search(r"<script|\sstyle=|\son[a-z]+=", _source(NEW))
 
 
 @pytest.mark.parametrize("time", ["오전", "오후", "종일", "14:30", "", None, "<b>'\""])

@@ -21,6 +21,10 @@ import { startSpecPicker } from './items/pick-many';
 import { startWdcSplit } from './items/wdc-split';
 import { startBlueprintTab } from './page/blueprint-tab';
 import { startPlainOrder } from './page/plain-order';
+import { startMatchedEstimates } from './page/matched-estimates';
+import { startEstimateSearch } from './page/estimate-search';
+import { startOpenTab } from './page/open-tab';
+import { startBlueprint } from './page/blueprint';
 import { startAsDrawing } from './panels/as-drawing';
 import { startAsReceiveDraft } from './panels/as-receive-draft';
 import { startAsRounds } from './panels/as-rounds';
@@ -37,6 +41,10 @@ const MOUNT = 'order-edit-mount';
 /** 여럿이 같은 이름을 내놓고 화면이 다 실렸을 때 할 일을 거는 차례가 있어, 부르는 차례를 바꾸면 안 된다. */
 function mountOrderSheet(): void {
   startPlainOrder();
+  startMatchedEstimates();
+  startEstimateSearch();
+  startOpenTab();
+  startBlueprint();
   startPageValues();
   startOrderCohort();
   startPushConfirm();
