@@ -13,6 +13,7 @@ from foms.services import (
 )
 from models import Order
 from tests.areas.as_board.list_samples import TODAY, seed_orders, sql_of
+from tests.support.as_visits_paths import name_in
 
 
 def _undoing(session, call):
@@ -34,7 +35,7 @@ def test_as_text(pg_session, use_regex):
     def read(module):
         options = {"dialect_name": "postgresql", "use_postgres_regex": use_regex}
         columns = [module._as_content_expr(**options), module._as_content_expr("as_content_2", **options),
-                   module._as_log_text_expr(**options), module._combined_as_content_expr(**options)]
+                   module._as_log_text_expr(**options), getattr(module, name_in(module, "_combined_as_content_expr"))(**options)]
         found = pg_session.query(Order.id, *columns).filter(Order.id.in_(ids.values())).order_by(Order.id).all()
         return {row[0]: tuple(row[1:]) for row in found}
 
