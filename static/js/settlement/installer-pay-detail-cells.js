@@ -181,25 +181,9 @@
     return b;
   }
 
-  function removeButton(ctx, p, d, x) {
-    var b = el('button', 's-ipp-addbtn s-ipp-undo', '빼기');
-    b.type = 'button';
-    b.addEventListener('click', function () {
-      P.askReason(ctx, {
-        title: '추가 금액 빼기', sub: p.worker + ' · ' + P.shortDay(d.day) + ' · ' + won(x.amount) + '원', okText: '빼기',
-        run: function (reason) { return P.request('POST', ctx.urls.entries + '/' + x.entry_id + '/void', { reason: reason }); },
-      });
-    });
-    return b;
-  }
-
   function extraCell(ctx, p, d, list, target) {
     var c = td();
-    list.forEach(function (x) {
-      var line = el('span', 's-ipp-xline', (x.label || '추가 금액') + (x.qty != null && x.qty !== '' ? ' ×' + Number(x.qty) : '') + (x.order_id && target && x.order_id !== target.order_id ? ' · 주문 #' + x.order_id : '') + ' · ' + won(x.amount));   // 다른 주문이면 번호
-      if (x.reason) add(line, ' ', small(x.reason)); if (P.canWrite(ctx) && x.entry_id) add(line, ' ', removeButton(ctx, p, d, x));   // 메모 · 빼기
-      c.appendChild(line);
-    });
+    list.forEach(function (x) { c.appendChild(P.extraLine(ctx, p, d.day, x, target)); });   // 줄 그리기 · 고치기 · 빼기는 installer-pay-extra.js
     if (!P.canWrite(ctx)) return c;
     var b = el('button', 's-ipp-addbtn', '+ 추가');
     b.type = 'button';
@@ -271,7 +255,7 @@
     return rows.map(function (r, i) {
       var first = i === 0, l = r.l;
       var tr = el('tr', 's-ipp-row' + (first ? ' is-dstart' : '') + ((l.checks || []).length ? ' is-warn' : '') + (r.kind === 'pending' ? ' is-pending' : '') + (r.kind === 'remake' ? ' is-remake' : ''));
-      var target = { order_id: r.order_id, item_ref: r.item_ref, item_name: l.item_name || null, customer_name: l.customer_name || '' }; tr.ipTick = r.kind === 'line' ? { l: l, d: d } : null;   // 회계 체크 칸(-check.js)
+      var target = { order_id: r.order_id, item_ref: r.item_ref, item_name: l.item_name || null, customer_name: l.customer_name || '', co_workers: r.kind === 'line' ? l.co_workers || [] : [] }; tr.ipTick = r.kind === 'line' ? { l: l, d: d } : null;   // 회계 체크 칸(-check.js)
       var prod = r.kind === 'line' ? prodCell(ctx, p, d, l) : r.kind === 'as' ? (P.asProdCell ? P.asProdCell(ctx, l) : asProdCell(l)) : r.kind === 'pending' ? P.pendingProd(l) : r.kind === 'remake' ? P.remakeProd(ctx, l) : add(td(), small('품목 줄 없음'));
       add(tr, dateCell(d, first), orderCell(l), prod, r.kind === 'line' ? unitsCell(l) : r.kind === 'pending' ? P.pendingUnits(ctx, p, d, l) : add(td('s-ipp-num'), '—'),
         workCell(ctx, p, d, r, first), r.kind === 'pending' && !first && !xs[i].length ? td() : extraCell(ctx, p, d, xs[i], target), first ? freightCell(ctx, p, d) : td('s-ipp-num'),

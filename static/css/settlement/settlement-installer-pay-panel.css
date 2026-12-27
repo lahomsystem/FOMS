@@ -128,6 +128,7 @@
 .foms-settle .s-ipp-ovr s { font-size: calc(13px * var(--s-fs, 1)); color: var(--foms-color-neutral-600, #4b525d); }
 .foms-settle .s-ipp-ovrrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .foms-settle .s-ipp-xline { display: block; font-size: calc(13.5px * var(--s-fs, 1)); }
+.foms-settle .s-ipp-det .s-ipp-xline .s-ipp-split { white-space: normal; }
 .foms-settle .s-ipp-done {
   display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 4px;
   border-radius: 50%; background: #d9f2e3; color: #14532d; vertical-align: -3px;
