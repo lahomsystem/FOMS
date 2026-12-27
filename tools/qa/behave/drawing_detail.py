@@ -58,7 +58,7 @@ def look_history(tab: Tab) -> None:
 
 
 def look_items(tab: Tab) -> None:
-    """제품을 바꿔 고르고 제품 값을 베낀다. PDF 도면도 크게 본다."""
+    """제품을 바꿔 고르고 제품 값을 베낀다. PDF 도면 칸은 눌러도 커지지 않는다."""
     tab.context.grant_permissions(["clipboard-read", "clipboard-write"])
     desk = Desk(tab)
     desk.open(23)
@@ -67,7 +67,7 @@ def look_items(tab: Tab) -> None:
     desk.click(".dw-product-info-form .form-control[readonly]", 0, name="값 베끼기")
     tab.note("베낀 글", tab.page.evaluate("() => navigator.clipboard.readText()"))
     desk.open(5)
-    desk.click('.drawing-gateway-thumb[data-group-key^="current_"]', name="PDF 크게 보기", ms=2500)
+    desk.click(".drawing-gateway-thumb:has(.fa-file)", name="PDF 칸 누르기", ms=2500)
 
 
 def look_drawer(tab: Tab) -> None:

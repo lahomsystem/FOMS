@@ -54,6 +54,8 @@ def phone_ask(tab: Tab) -> None:
     desk.open(19)
     _more(desk, ACT.format("revision"), "수정 요청 창")
     desk.write("#dw-revision-note", "휴대폰에서 요청합니다")
+    desk.click("#btn-submit-revision", name="도면을 안 고르고 보내기", ms=1500)
+    desk.click("#dw-revision-target-cards .drawing-target-card", 0, name="도면 고르기", ms=1200)
     desk.click("#btn-submit-revision", name="보내기", ms=5000)
     _more(desk, ACT.format("cancel-revision"), "요청 거두기", 4000)
 
@@ -62,16 +64,9 @@ def phone_check(tab: Tab) -> None:
     """휴대폰에서 도면팀이 요청을 반영했다고 표시한다."""
     desk = Desk(tab)
     desk.open(16)
+    desk.click(ROW, 0, name="첫 도면", ms=2500)
     desk.click(ACT.format("revision-check"), name="반영함", ms=3500)
     desk.click(ACT.format("revision-check"), name="반영 풀기", ms=3500)
-
-
-def phone_warned(tab: Tab) -> None:
-    """고객에게 보낸 도면을 거두려 하면 휴대폰에서도 알린다."""
-    desk = Desk(tab)
-    desk.open(20)
-    _more(desk, "[data-dw-cancel-warn]", "전달 취소", 1200)
-    desk.click(f"#dwCancelWarnMobileModal {CLOSE}", name="닫기")
 
 
 def phone_cancelled_item(tab: Tab) -> None:
@@ -84,9 +79,10 @@ def phone_cancelled_item(tab: Tab) -> None:
 def phone_changed(tab: Tab) -> None:
     """주문이 바뀐 뒤 휴대폰에서 확인한다."""
     desk = Desk(tab)
-    desk.open(8)
-    desk.edit_order(8, first_item={"spec": "1800 x 600 x 2200"})
-    desk.open(8, "주문이 바뀐 뒤")
+    desk.open(17)
+    desk.edit_order(17, first_item={"spec": "1800 x 600 x 2200"})
+    desk.open(17, "주문이 바뀐 뒤")
+    desk.click(ROW, 0, name="첫 도면", ms=2500)
     if tab.visible("[data-dw-order-change-focus]").count():
         desk.click("[data-dw-order-change-focus]", name="바뀐 곳으로")
     desk.click("[data-dw-order-change-ack]", name="바뀐 것 확인", ms=3500)
@@ -115,6 +111,6 @@ def tablet_look(tab: Tab) -> None:
 RUNS = [
     *(Run("drawing", "phone", act) for act in (phone_sheets, phone_check, phone_cancelled_item, phone_send)),
     *(Run("sales", "phone", act) for act in (phone_customer, phone_ask)),
-    *(Run("admin", "phone", act) for act in (phone_warned, phone_changed)),
+    Run("admin", "phone", phone_changed),
     Run("drawing", "tablet", tablet_look),
 ]

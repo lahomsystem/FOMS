@@ -9,6 +9,7 @@ import base64
 import email
 import email.policy
 import hashlib
+import re
 import struct
 import time
 from collections import Counter
@@ -37,7 +38,8 @@ LOOK = Look(
 #: - 2~12초 뒤에 하기로 걸어 둔 일(떠 있는 알림이 지는 일 · 강조가 풀리는 일 · 되묻는 일)은 장면을 적은 뒤에 한다. 10초가 넘는 것은
 #:   답이 늦을 때 끊는 일이라 하지 않는다.
 #: - 무작위 수는 늘 같은 차례로 나온다. 저장 요청의 중복을 막는 번호에 쓰이므로 새로 뜬 화면에서도 앞의 차례를 이어 가고, 도면 코드가
-#:   뽑는 것과 다른 코드가 뽑는 것을 따로 센다. 느린 화면을 재는 표본은 뽑히지 않는다.
+#:   뽑는 것과 다른 코드가 뽑는 것을 따로 센다. 브라우저가 지어 주는 고유 번호도 차례대로 준다(요청의 지문에 들어가 DB 에 남는다). 느린 화면을 재는 표본은 뽑히지 않는다.
+#: - 여러 파일을 한꺼번에 올리면 먼저 닿는 것이 그때그때 달라 파일 번호가 뒤바뀐다. 앞 파일이 다 올라간 뒤에 다음 것을 보낸다.
 #: - 저장하고 곧바로 새로 뜨는 화면은 알림이 떴다가 바로 사라진다. 떴던 글을 모아 두었다가 장면을 적을 때 함께 적는다.
 STEADY = r"""(() => {
   if (window.qaLate || window.top !== window) return;
@@ -45,6 +47,8 @@ STEADY = r"""(() => {
     const who = /drawing|\/dist\//.test(from) ? 'qaDiceDrawing' : 'qaDice', nth = Number(sessionStorage.getItem(who) || 0) + 1; sessionStorage.setItem(who, nth);
     let t = Math.imul(SEED * 7919 + nth * 0x6D2B79F5, 1) | 0; t = Math.imul(t ^ (t >>> 15), 1 | t);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  crypto.randomUUID = () => { const nth = Number(sessionStorage.getItem('qaKey') || 0) + 1; sessionStorage.setItem('qaKey', nth);
+    return `00000000-0000-4000-8000-${(SEED * 65536 + nth).toString(16).padStart(12, '0').slice(-12)}`; };
   const soon = window.setTimeout.bind(window), drop = window.clearTimeout.bind(window), late = new Map(); let count = 0;
   window.setTimeout = (work, ms, ...rest) => {
     if (typeof work !== 'function' || !(ms >= 2000 && ms <= 12000)) return soon(work, ms, ...rest);
@@ -59,6 +63,13 @@ STEADY = r"""(() => {
   const watch = () => new MutationObserver(all => all.forEach(one => one.addedNodes.forEach(node =>
     keep(node.nodeType === 1 ? node : node.parentElement?.closest(SAID) || node)))).observe(document.body, {childList: true, subtree: true});
   window.addEventListener('load', watch);
+  const go = XMLHttpRequest.prototype.send, open = XMLHttpRequest.prototype.open; let turn = Promise.resolve();
+  XMLHttpRequest.prototype.open = function (way, road, ...rest) { this.qaFile = /\/attachments$/.test(road); return open.call(this, way, road, ...rest); };
+  XMLHttpRequest.prototype.send = function (body) { if (!this.qaFile) return go.call(this, body);
+    turn = turn.then(() => new Promise(done => { this.addEventListener('loadend', done); go.call(this, body); })); };
+  const ask = window.fetch.bind(window);
+  window.fetch = (road, how) => { if (!(how?.body instanceof FormData && [...how.body.values()].some(one => one instanceof File))) return ask(road, how);
+    const said = turn.then(() => ask(road, how)); turn = said.catch(() => undefined); return said; };
 })();"""
 SAID = "() => { const said = JSON.parse(sessionStorage.getItem('qaSaid') || '[]'); sessionStorage.removeItem('qaSaid'); return said; }"
 #: 펜으로 긋는 자리의 그림. 요소가 아니라 그림이라 옮겨 적은 줄에 나오지 않는다.
@@ -119,7 +130,7 @@ def carried(request: Any) -> str:
         named = part.get_filename()
         text = f"{named} {part.get_content_type()} {print_of(data)}" if named else data.decode("utf-8", "replace")
         said.append(f"{name}={text}")
-    return " ".join(said)
+    return re.sub(r"(al_\d{13}_)[0-9a-f]{4,16}", r"\1RANDOM", " ".join(said))  # AS 기록의 번호는 서버가 그때그때 짓는다
 
 
 class Desk:
@@ -244,7 +255,7 @@ class Desk:
     def shell_to(self, path: str, name: str, ms: int = 3000) -> None:
         """새로 읽지 않고 셸의 이음줄로 옮겨 간다. 창과 듣기가 남은 채 화면만 갈린다."""
         self.page.evaluate("() => { window.qaSame = true; }")
-        if self.click(f'a[href^="{path}"]', name=name, ms=ms):
+        if self.click(f'a[href="{path}"]:not([target]), a[href^="{path}?"]:not([target])', name=name, ms=ms):
             self.tab.note("문서를 새로 읽었나", "아니오" if self.page.evaluate("() => !!window.qaSame") else "예")
 
     def hold_answer(self, road: str) -> None:

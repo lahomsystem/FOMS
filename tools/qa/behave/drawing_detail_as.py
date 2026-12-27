@@ -25,6 +25,8 @@ def as_start(tab: Tab) -> None:
     desk.click("[data-dw-as-start-close]", name="닫기")
     desk.click(START, name="다시 시작 창")
     desk.click(SUBMIT, name="내용 없이 시작", ms=1200)
+    if not tab.visible("#dw-as-content").count():
+        desk.click(START, name="접힌 시작 창 다시 열기")
     desk.write("#dw-as-content", "문이 처졌습니다")
     desk.write("#dw-as-memo", "경첩 자리만 다시")
     desk.put("#dw-as-photos", picture("site.png", 31), picture("site-big.png", 32, (3000, 2200)))
@@ -84,6 +86,7 @@ def as_room(tab: Tab) -> None:
     desk = Desk(tab)
     desk.open(28)
     desk.click('[data-dw-as-act="room"]', name="도면방에 보내기", ms=3000)
+    desk.open(28, "보내 본 뒤")
 
 
 def as_pictures(tab: Tab) -> None:
@@ -110,11 +113,17 @@ def remake_fix(tab: Tab) -> None:
     desk.press('[data-rmk-route="fix"]', ms=5000)
     tab.note("도면 고치기를 누른 뒤 간 곳", tab.page.url.removeprefix(tab.base))
     desk.open(AT_SITE, "고치기로 한 뒤")
+
+
+def factory_remake(tab: Tab) -> None:
+    """재시공으로 돌아온 도면을 그대로 공장에 보낸다. `remake_fix` 와 같은 주문을 쓰므로 두 장면은 다른 묶음에서 돌린다."""
+    desk = Desk(tab)
+    _remake(desk)
     desk.click('[data-rmk-route="factory"]', name="도면 그대로 공장으로", ms=4500)
 
 
 RUNS = [
     *(Run("drawing", "pc", act) for act in (as_room, as_start, as_pictures, as_start_open, as_files)),
     *(Run("sales", "pc", act) for act in (as_review_back, as_review_ok)),
-    Run("admin", "pc", remake_fix),
+    Run("admin", "pc", remake_fix), Run("admin", "pc", factory_remake),
 ]

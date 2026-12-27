@@ -95,6 +95,10 @@ css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중)
 - profiles 에 묶음 여섯 더함
 - 새로 뜬 화면을 기다리는 손 고침. 다음: customer_ok_part, pen, look, shell 돌리기
 - 총괄 추가 요청: shell_leave_saving(저장하는 중에 떠나기) 씀. look 묶음 끝나면 함께 돌림. 끝에 tests/harness/test_area_tools.py
+- look 묶음 1차: 이음줄 고르기(새 창 링크를 눌렀음) · PDF 칸 · 파일 올리는 차례 · pen_save 지문 고침. 다시 돌림(rest)
+- 고유 번호(crypto.randomUUID)도 차례대로 주게 함(생산 넘기기 지문). rest2: pen_save·customer_ok_part·as·remake·phone·tablet 도는 중
+- 휴대폰 고객 발송 경고 창은 준비물에 보낸 기록이 없어 못 누름(장면 없앰, 보고). 재시공 공장으로(factory_remake) 따로 뗌. rest3 도는 중(지문 답을 진짜로 바꿔 보는 중, 원래 것 /tmp/dt-b/keep)
+- 전달(공장 · 제품 나눔)은 정해 둔 답 없이 진짜 저장으로 바꿈. ask_first 만 정해 둔 답. AS 기록 번호 가림. rest4 도는 중
 
 ## dbehave: 상세 화면을 눌러 보는 장면 `tools/qa/behave/drawing_detail.py`
 주문 하나의 도면 화면(`/erp/drawing-workbench/<번호>`)을 옛것과 새것에서 같은 차례로 누르고 화면 · 요청 · 저장된 값을 견주는 장면을 쓴다. 새 템플릿은 다른 일꾼(d3b)이 마무리 중이니 **지금은 옛것끼리** 돌려 `못 누름 0 · 다름 0` 까지 한다. 새것과 견주는 것은 총괄이 뒤에 한다.
