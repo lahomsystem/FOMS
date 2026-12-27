@@ -119,7 +119,7 @@ class Desk:
         # (문서 거르기 모듈은 새 구역에서 기록 이름이 달라져 있다. 그 파일을 맡은 몫이 고칠 일이다).
         logged = [(r.name if r.name == OWN_LOG else "<다른 모듈>", r.levelname, _MS.sub("<ms>", r.getMessage()))
                   for r in self.caplog.records if not r.name.startswith("sqlalchemy")]
-        kept = {k: v for k, v in response.headers.items() if k not in ("Content-Length", "Content-Type")}
+        kept = {k: v for k, v in response.headers.items() if k not in ("Content-Length", "Content-Type", "Date")}
         return response.get_json(), response.status_code, kept, logged
 
     def rows(self) -> dict[str, list[str]]:

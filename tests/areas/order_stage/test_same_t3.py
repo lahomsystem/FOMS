@@ -84,7 +84,7 @@ def _reply(app: Any, view: Callable, args: tuple, user_id: int, *, times: int, *
             session["user_id"] = user_id
             g.current_user = db_session.get(User, user_id)
             response = app.make_response(view(*args))
-            headers = {k: v for k, v in response.headers.items() if k != "Content-Length"}
+            headers = {k: v for k, v in response.headers.items() if k not in ("Content-Length", "Date")}
             replies.append((response.status_code, response.get_json(), list(response.get_json()), headers))
         db_session.remove()
     return replies

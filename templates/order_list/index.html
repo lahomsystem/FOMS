@@ -2,10 +2,10 @@
 
 {% block head %}
 <title>가구 주문 목록 - 가구 주문 관리 시스템</title>
+<link rel="stylesheet" href="{{ asset_url('dist/order-list.css') }}">
 {% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ asset_url('dist/order-list.css') }}">
 <script defer src="{{ asset_url('dist/order-list.js') }}"></script>
 {% from 'partials/shared/channel_mark.html' import channel_mark %}
 {% from 'partials/shared/channel_mark.html' import partner_mark %}

@@ -64,7 +64,7 @@ class Desk:
                 session["username"] = username
             try:
                 response = make_response(view.__wrapped__(order_id))
-                answer = (response.status_code, sorted(response.headers.items()), response.get_data())
+                answer = (response.status_code, sorted((k, v) for k, v in response.headers.items() if k != "Date"), response.get_data())
             except HTTPException as error:
                 answer = ("중단", error.code)
             except Exception as error:  # noqa: BLE001 — 옛것이 터지면 새것도 같이 터지는지 본다

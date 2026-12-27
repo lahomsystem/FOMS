@@ -9,10 +9,13 @@ from __future__ import annotations
 from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
+#: 스크립트에 넘길 값을 템플릿이 글자로 적지 않고 속성으로 두면서 새로 생긴 것과, 속성에서 스크립트로 옮긴 것.
+HANDED_OVER = ("data-default-orderer", "data-factory2-label", "data-my-role", "data-spec-picker-enabled", "data-payment-toggle", "onerror",
+               *(f"data-pay-icon-{kind}-{state}" for kind in ("deposit", "balance") for state in ("confirmed", "unconfirmed")))
 ROOT, WINDOW, CALENDAR = "#erpEditShell", ".modal.show", ".flatpickr-calendar.open"
 LOOK = Look(page="/edit/31", quiet=("notif", "/api/notices", "favicon", "pending-", "/api/erp-actions/badge"), rest=900, screen=Screen(
     whole=(ROOT, WINDOW, CALENDAR), texts=(ROOT, WINDOW, CALENDAR, ".toast.show", ".alert"), history=True, styled=True,
-    unseen=("class", "style", "hidden", "onclick", "onchange"), storage="foms:erp-add-autosave"))
+    unseen=("class", "style", "hidden", "onclick", "onchange", *HANDED_OVER), storage="foms:erp-add-autosave"))
 SAVE = "#erp-save-btn"
 FIELD_URL, SAVE_URL = "**/api/update_order_field", "**/api/orders/*/structured"
 #: 저절로 저장하고 답을 받기까지 넉넉한 시간.

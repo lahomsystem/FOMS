@@ -40,9 +40,14 @@ def _scripts(name: str, time: str | None) -> str:
         return app.jinja_env.from_string(block).render(order=order, use_direct_upload=True)
 
 
+PAGE_SHEET = """<link rel="stylesheet" href="{{ asset_url('dist/order-edit-page.css') }}">\n"""
+
+
 def test_only_the_scripts_left_the_template() -> None:
     old, taken = MOVED.subn("<자리>", _source(OLD))
     new, put = LEFT.subn("<자리>", _source(NEW))
+    assert new.count(PAGE_SHEET) == 1
+    new = new.replace(PAGE_SHEET, "")
     old, dropped = BUNDLED.subn("", old)
     assert (taken, put, dropped, len(BUNDLED.findall(new))) == (1, 1, len(SHEETS), 0)
     old, old_note = SHELL_NOTE[0].subn("<설명>", old)
@@ -51,9 +56,12 @@ def test_only_the_scripts_left_the_template() -> None:
     assert new.replace("order_edit/", "orders/partials/") == old
 
 
-def test_dropped_style_comes_with_the_body() -> None:
-    assert "dist/order-edit.css" in _source("order_edit/edit_order_body.html")
-    main = (TEMPLATES.parent / "frontend/order_edit/main.css").read_text(encoding="utf-8")
+def test_dropped_style_stays_in_the_head() -> None:
+    """옛 화면이 머리에서 싣던 스타일은 새 화면도 머리에서 싣는다. 옆 칸 조각은 머리가 없어 맨 위에서 싣는다."""
+    head = re.search(r"{% block styles %}(.*?){% endblock %}", _source(NEW), re.S)
+    assert head and PAGE_SHEET in head[1]
+    assert PAGE_SHEET in _source("order_edit/foms_order_detail_fragment.html").split("<div")[0]
+    main = (TEMPLATES.parent / "frontend/order_edit/page.css").read_text(encoding="utf-8")
     assert all(f"-{sheet}.css';" in main for sheet in SHEETS)
 
 

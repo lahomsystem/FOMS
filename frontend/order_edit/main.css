@@ -1,9 +1,4 @@
-/* 주문서의 스타일을 모은다. 뒤에 있는 것이 앞의 것을 덮으므로 차례를 바꾸지 않는다. */
-@import './panels/erp-order-measurement-panel.css';
-@import './items/erp-wdc-split.css';
-@import './panels/erp-construction-only.css';
-@import './autosave/foms-inline-edit.css';
-@import './page/erp-edit-embedded.css';
+/* 주문서 본문에서 싣는 스타일을 모은다. 뒤에 있는 것이 앞의 것을 덮으므로 차례를 바꾸지 않는다. */
 @import './page/edit-order-body.css';
 @import './page/order-tab.css';
 @import './page/matched-estimates.css';

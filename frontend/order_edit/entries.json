@@ -7,6 +7,7 @@
   },
   "styles": {
     "order-edit.css": "main.css",
+    "order-edit-page.css": "page.css",
     "order-edit-items-md.css": "items/foms-order-items-md.css"
   }
 }

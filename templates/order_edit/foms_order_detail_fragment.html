@@ -2,6 +2,7 @@
 {% if flag_inline %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
 {% endif %}
+<link rel="stylesheet" href="{{ asset_url('dist/order-edit-page.css') }}">
 <div class="foms-order-detail-fragment" data-foms-order-fragment="{{ order.id }}">
   {% set order_sheet_in_pane = true %}{% include 'order_edit/edit_order_body.html' %}
 </div>

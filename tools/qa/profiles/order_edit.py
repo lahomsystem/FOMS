@@ -27,7 +27,8 @@ PROFILE = AreaProfile(
         ApiRun("read-pg", "order_edit_read.txt", NEW_YEAR, pg=True),
         ApiRun("write", "order_edit_write.txt"),
         ApiRun("write-pg", "order_edit_write.txt", pg=True)),
-    screens=(ScreenRun("sheet", "order_edit_screens.txt"),),
+    # 새 화면이 스크립트에 넘길 값을 두는 보이지 않는 칸은 빼고 견준다
+    screens=(ScreenRun("sheet", "order_edit_screens.txt", without=("#edit-order-page",)),),
     behave=(
         BehaveRun("look", "order_edit", ("tabs", "switches", "calendars", "windows", "plain", "phone_send")),
         BehaveRun("save", "order_edit", ("typing", "items", "money", "words", "refused", "phone_sheet", "phone_items", "phone_money"))),
