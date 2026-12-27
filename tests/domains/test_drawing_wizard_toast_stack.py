@@ -10,14 +10,13 @@
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 from pathlib import Path
-from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import loads_in_order, loads_late, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+TPL = page_text()
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 STACK = ROOT / "static/js/drawing/wizard-toast.js"
 
@@ -33,9 +32,8 @@ def _fn_slice(src: str, decl: str) -> str:
 # ---- 문자열 계약 ---------------------------------------------------------------
 
 def test_stack_script_loads_before_wizard():
-    tag = re.search(r'<script src="[^"]*wizard-toast\.js[^"]*"[^>]*>', TPL)
-    assert tag and asset_url_call("js/drawing/wizard-toast.js") in tag.group(0) and " defer" in tag.group(0)
-    assert TPL.index("js/drawing/wizard-toast.js") < TPL.index("js/drawing/wizard.js')")
+    assert loads_late(TPL, "js/drawing/wizard-toast.js")
+    assert loads_in_order(TPL, "js/drawing/wizard-toast.js", "js/drawing/wizard.js")
 
 
 def test_stack_js_syntax_and_size():

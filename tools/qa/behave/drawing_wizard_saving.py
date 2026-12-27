@@ -139,9 +139,7 @@ def take_files(tab: Tab, ui: str) -> None:
     desk.refuse()
     desk.menu("dws-btn-room-push", "도면방에 안 올리기", 2000)
     desk.note_asked()
-    if ui == "v2":
-        desk.press(opener)
-    desk.press("#dws-btn-room-push" if ui == "v1" else inside.format("dws-btn-room-push"))
+    desk.press("#dws-btn-room-push")
     desk.page.mouse.move(700, 500)
     desk.snap("도면방에 올리기", 3500)
 

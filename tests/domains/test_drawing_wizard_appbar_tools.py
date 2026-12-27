@@ -12,12 +12,11 @@ import json
 import re
 import subprocess
 from pathlib import Path
-from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
-from tests.support.drawing_wizard_paths import css_text
+from tests.support.drawing_wizard_paths import css_text, loads_in_order, loads_late, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+TPL = page_text()
 CSS = css_text("wizard.css")
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 CHROME = ROOT / "static/js/drawing/wizard-chrome.js"
@@ -36,9 +35,9 @@ def _header() -> str:
     return TPL.split('<header class="dws-appbar dws-ui">', 1)[1].split("</header>", 1)[0]
 
 
-def _media(query: str) -> str:
+def _media(query: str, head: str = "@media ") -> str:
     """'@media <query> {' 덩어리 본문(첫 덩어리). 중괄호 짝을 세어 자른다."""
-    head = "@media " + query + " {"
+    head = head + query + " {"
     start = CSS.index(head) + len(head)
     depth, i = 1, start
     while depth:
@@ -81,9 +80,8 @@ def test_appbar_header_has_no_inline_style():
 
 
 def test_chrome_script_loads_deferred_before_wizard():
-    tag = re.search(r'<script src="[^"]*wizard-chrome\.js[^"]*"[^>]*>', TPL)
-    assert tag and asset_url_call("js/drawing/wizard-chrome.js") in tag.group(0) and " defer" in tag.group(0)
-    assert TPL.index("js/drawing/wizard-chrome.js") < TPL.index("js/drawing/wizard.js')")
+    assert loads_late(TPL, "js/drawing/wizard-chrome.js")
+    assert loads_in_order(TPL, "js/drawing/wizard-chrome.js", "js/drawing/wizard.js")
 
 
 # ---- CSS: 앱바 ---------------------------------------------------------------
@@ -151,7 +149,10 @@ def test_portrait_tablet_left_group_never_shrinks():
 def test_narrow_desktop_falls_back_to_scroll_strip():
     q = "(min-width: 901px) and (max-width: 1179px), (min-width: 901px) and (max-width: 1279px) and (pointer: coarse)"
     strip = _media(q)
-    assert "overflow-x: auto;" in strip and "display: flex;" in strip
+    # 새 CSS 는 900px 아래와 똑같은 선언을 두 폭이 함께 쓰는 덩어리 하나에 적는다.
+    shared = "@media (max-width: 900px), "
+    row = _media(q, shared) if shared + q in CSS else strip
+    assert "overflow-x: auto;" in row and "display: flex;" in row
     assert "min-width: max-content;" in strip and "#dws-tools-menu" in strip and "position: fixed;" in strip
 
 

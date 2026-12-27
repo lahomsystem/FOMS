@@ -14,10 +14,10 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import asset_url_call
+from tests.support.drawing_wizard_paths import asset, loads_late, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
-WIZARD = ROOT / "templates" / "drawing" / "wizard.html"
 WIZARD_BRIDGE = ROOT / "static" / "js" / "drawing" / "wizard-alert-bridge.js"
 MAP_VIEW = ROOT / "templates" / "measurement" / "map_view.html"
 MAP_BRIDGE = ROOT / "static" / "js" / "measurement" / "map-urgent-bridge.js"
@@ -52,14 +52,17 @@ def _listener_body(src: str, event_name: str) -> str:
 
 
 def test_wizard_loads_urgent_module_and_css() -> None:
-    html = _read(WIZARD)
+    html = page_text()
     head = html[: html.index("</head>")]
     assert "css/components/foms-urgent-alert.css" in head
     module = _script_tag(html, "js/foms/foms-urgent-alert.js")
-    bridge = _script_tag(html, "js/drawing/wizard-alert-bridge.js")
-    assert " defer" in module and " defer" in bridge
+    assert " defer" in module and loads_late(html, "js/drawing/wizard-alert-bridge.js")
     # 브리지가 모듈 존재를 기다리지만, 순서상 모듈이 먼저 실려야 첫 시도에 붙는다.
-    assert html.index("js/foms/foms-urgent-alert.js") < html.index("js/drawing/wizard-alert-bridge.js")
+    bridge = asset("js/drawing/wizard-alert-bridge.js")
+    if bridge.startswith("dist/"):  # 새 묶음은 앞에 실리므로, 뒤의 스크립트가 모두 돈 다음에 잇는다
+        assert "addEventListener('DOMContentLoaded', function () { start(connect); }" in _read(ROOT / "frontend/drawing_wizard/main.ts")
+    else:
+        assert html.index("js/foms/foms-urgent-alert.js") < html.index(bridge)
     # 기존 수정 요청 확인창 배선은 그대로.
     assert "js/foms/foms-drawing-alert.js" in html
     assert "cdn.socket.io/4.5.4/socket.io.min.js" in html
@@ -158,11 +161,11 @@ def test_sw_cache_version_bumped_for_urgent_click() -> None:
 
 
 def test_sound_loaded_before_alert_on_every_surface() -> None:
-    paths = [WIZARD, MAP_VIEW, ROOT / 'templates/partials/shared/layout_head.html']
-    for path in paths:
-        html = _read(path)
+    layout_head = ROOT / 'templates/partials/shared/layout_head.html'
+    pages = {'wizard': page_text(), 'map': _read(MAP_VIEW), 'layout': _read(layout_head)}
+    for page, html in pages.items():
         assert 'defer' in _script_tag(html, 'js/foms/urgent-sound.js')
         assert html.index('js/foms/urgent-sound.js') < html.index('js/foms/foms-urgent-alert.js')
-        for asset in ('js/foms/urgent-sound.js', 'js/foms/foms-urgent-alert.js',
-                      'css/components/foms-urgent-alert.css'):
-            assert asset_url_call(asset) in html, (path, asset)
+        for name in ('js/foms/urgent-sound.js', 'js/foms/foms-urgent-alert.js',
+                     'css/components/foms-urgent-alert.css'):
+            assert asset_url_call(name) in html, (page, name)

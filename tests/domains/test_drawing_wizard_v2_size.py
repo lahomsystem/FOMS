@@ -16,12 +16,12 @@ from tests.domains.test_drawing_wizard_v2_layout import ARRANGE, INPUT
 from tests.domains.test_drawing_wizard_v2_layout import _run as _run_layout
 from tests.domains.test_drawing_wizard_v2_right_ux import UI
 from tests.domains.test_drawing_wizard_v2_right_ux import _run as _run_ui
-from tests.support.drawing_wizard_paths import css_text
+from tests.support.drawing_wizard_paths import css_text, loads_in_order, page_text, piece_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-RIGHT_TPL = (ROOT / "templates/drawing/partials/wizard_v2_right.html").read_text(encoding="utf-8")
+TPL = page_text()
+RIGHT_TPL = piece_text("right")
 CSS = css_text("wizard-v2.css")
 
 
@@ -128,10 +128,9 @@ def test_slider_wiring_template_css_and_pins():
     right = (JS_DIR / "v2-right.js").read_text(encoding="utf-8")
     assert '<div class="dws-v2-size" id="dws-v2-size" hidden></div>' in RIGHT_TPL
     assert RIGHT_TPL.index('id="dws-v2-styles"') < RIGHT_TPL.index('id="dws-v2-size"')
-    assert TPL.index("js/drawing/v2-size.js') }}") < TPL.index("js/drawing/v2-right.js') }}")
-    for asset in ("js/drawing/v2-hero.js') }}", "js/drawing/v2-pack.js') }}",
-                  "css/contexts/drawing/wizard-v2.css') }}"):
-        assert asset in TPL, asset
+    assert loads_in_order(TPL, "js/drawing/v2-size.js", "js/drawing/v2-right.js")
+    for asset in ("js/drawing/v2-hero.js", "js/drawing/v2-pack.js", "css/contexts/drawing/wizard-v2.css"):
+        assert loads_in_order(TPL, asset), asset
     assert ".dws-v2-size[hidden] { display: none; }" in CSS                    # display:flex 가 hidden 을 이기지 않게
     assert "heroSize: parseInt(form.v2_hero_size, 10) || 0" in plan
     assert "style: 1, size: 1 }" in chrome

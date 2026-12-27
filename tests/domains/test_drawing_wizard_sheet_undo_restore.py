@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from tests.support.drawing_wizard_paths import css_text
+from tests.support.drawing_wizard_paths import css_text, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
-HTML = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+HTML = page_text()
 CSS = css_text("wizard.css")
 
 

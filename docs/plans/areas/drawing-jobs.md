@@ -42,6 +42,16 @@ d3a 끝. 화면 코드 24개(screen/), 시험 3개 + 도우미, 표 R19-d3a(.by_
 - 시험은 옛 템플릿에서 스크립트 글자를 떼어 실제로 돌려 새것과 견준다(남은 HTML · 보낸 요청 · 확인 창과 안내 글 · 저장한 값 · 옮겨 간 주소). 성공 · 거절(글자 · 묶음) · 인터넷 끊김 · 두 번 누름 · 파일이 너무 많음 · 확인 창에서 그만두기 · 저장하는 사이 다른 화면으로 갔다 오기.
 - 끝 기준: `npx tsc --noEmit` · 제 vitest · `clean_area.py drawing_detail` · `npm run build` 초록. 틀린 사본은 전달 · 수정 요청 · 취소 · 올리기 함수에만 40곳 안쪽, 뜻있게 놓친 것만 시험을 더한다.
 
+## d3b: 상세 화면의 작은 템플릿 8개와 CSS
+몫: `templates/drawing/partials/` 의 `sheet_factory_macros` · `workbench_{as_card,confirm_result,final_pen,fix_progress,fix_requests,mobile_handoff,remake_card}.html`(952줄) → `templates/drawing_detail/` 같은 이름. CSS `static/css/contexts/drawing/drawing-item-link.css` · `workbench-stray-files.css` → `frontend/drawing_detail/css/`, 묶음 이름은 `dist/drawing-detail-<item-link|stray-files>.css`(`entries.json` 의 `styles`).
+- `templates/drawing_detail/` 에 같은 이름의 파일이 이미 있으면 d3c 가 돌려 보려고 둔 옛 글자 그대로의 임시본이다. `move_template.py` 로 제대로 만들어 덮는다. d3c 가 만든 본문 조각(`workbench_detail_body` · `*_modal` · `file_macros` 등)은 부르는 이름이 어긋날 때만 고친다.
+- 먼저 볼 글: `jobs/r3-tpl.md` 의 '정한 것'과 '끝 기준', `docs/plans/areas/drawing-progress.md` 의 '화면을 켤 때 바꿀 자리', d3c 메모 `/tmp/r19-d3c-memo.md`. 본보기는 d3c 가 만든 `templates/drawing_detail/` · `tests/areas/drawing_detail/test_same_detail_html.py` · css 시험.
+- 스크립트 태그(옛 파일 줄): `final_pen:58` → `drawing-detail-final-pen` · `as_card:79` → `drawing-detail-as-files` · `fix_requests:50` → `drawing-detail-factory-request` · `remake_card:47` → `drawing-detail-remake` · `fix_progress:59` → `drawing-detail-fix` · `mobile_handoff:518` → `drawing-detail-cancel-warn-mobile`. 모두 `shared` 이니 `<script type="module" src="{{ asset_url('dist/….js') }}">`. `workbench-{fix,as,remake}.css` → 이미 있는 `dist/drawing-base-workbench-{fix,as,remake}.css`. 모바일 화면이 부르는 확인 결과 조각은 `drawing_detail/workbench_confirm_result.html` 로 바꾼다. 다른 구역 것(`foms-factory-chip.css` · 생산 `parts.css` · `pen-record.css` · `partials/shared/…`)은 옛 이름 그대로.
+- 스타일은 옛것이 싣던 자리에 둔다. 화면 글 · `data-*` · id · class · 태그 차례는 그대로. `!important` 는 확실하지 않으면 `/* noqa: FOMS1 — 까닭 */` 으로 남긴다.
+- 시험: `test_same_detail_html.py` 가 옛 · 새 HTML 을 견준다. 이 조각들이 그려지는 장면(AS · 재시공 · 수정 요청 · 고치는 중 · 확정 펜 · 확인 결과 · 휴대폰 화면)이 빠져 있으면 더하고, 바꾼 태그만 걷는 명단을 맞춘다. 옛 조각을 글자로 읽는 시험(`grep -rlE` 로 찾는다. `tests/visual` · `tests/domains` · `tests/frontend/drawing_detail/{card,pen}-screen.ts` · `tests/support/drawing_pen_paths.py`)은 `tests/support/drawing_detail_paths.py` 를 거쳐 새 갈래에서 새 파일을 읽게 한다. 확인은 빼지 않는다. `foms/services/drawing_fix_requests_view.py` 는 옛 코드이니 고치지 않는다.
+- 표 `R19-d3b.json` · 까닭 `R19-d3b.by_hand.json`(CSS 키는 `"옛.css:줄-줄"`).
+- 끝 기준: `same_template.py` · `same_css.py` · `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind html` 과 `--kind css` 에 모자란 것 0 · `clean_area.py drawing_detail` · `npm run build` · 닿는 pytest 두 갈래(새 갈래 `FOMS_NEW_AREAS=drawing_detail FOMS_NEW_AREAS_PARTIAL=1`) · 크로미움에서 `FOMS_NEW_AREAS=drawing_detail` 로 띄워 PC · 휴대폰 상세가 콘솔 오류 없이 뜨고 옛것과 요소마다 계산된 모양이 같은지(전환 효과는 끄고 잰다).
+
 ## 일꾼 메모 d3c
 
 # 일꾼 메모 d3c
@@ -152,6 +162,8 @@ save/ 씀. 다음 frame/ · crop
 시작: 글 다 읽음(common, w11a, r3-tpl, 옛 wizard.html). 다음: 표 쓰고 move_template → 다듬기 → page.py → 시험 → 크로미움
 표에 템플릿 줄 넣고 새 템플릿 19개 만듦. 다음: 다듬기(주석 → Jinja, 스크립트), page.py
 템플릿 주석 다듬음, page.py 바꿈. 다음: main.ts connect 를 DOMContentLoaded 뒤로(옛 차례와 같게), 시험(moved_html, test_same_w11_html, tests/domains 32파일 paths)
+main.ts 고침+vitest 시험. 다음: tests/support/drawing_wizard_paths.py 에 page_text/asset 도우미 → tests/domains 갈아 끼우기
+tests/domains 갈아 끼움(paths 도우미). 남은 것: urgent_alert 차례, csrf, as_workbench, 새 HTML 시험
 
 ## w11a: 마법사 템플릿
 몫(옛 → 새): `templates/drawing/wizard.html`(813줄) · `templates/drawing/partials/wizard_v2_{left,canvas,right,form}.html` → `templates/drawing_wizard/`. 먼저 `jobs/r3-tpl.md` 의 '정한 것'과 '끝 기준'을 읽고 구역 이름만 바꿔 그대로 따른다. 표 `R19-w11.json` · 까닭 `R19-w11.by_hand.json`(w11b 가 CSS 몫을 이미 적었다).
@@ -409,6 +421,10 @@ layout-kit.ts part-layout.test.ts 씀. 남음: part-arrange, textsize+sheet, ima
 - 됨 더하기: pick_and_move v1/v2, pick_many v1/v2, table_look_v1, fill_cells, fill_from_order, add_and_drop_sheets v1/v2, zoom_and_help v1/v2, start_from_nothing_v1, crop_and_turn v1/v2, measure_photos v1/v2
 - 여러 장을 한꺼번에 올리면 답 온 차례로 놓여 날마다 달랐음 -> 한 장씩 올라가게 멈춤(STEADY)
 - 확인 칸(data-dws-check)은 화면 틀에 없음(코드만 남음). 마지막 시트는 못 지움(빈 화면은 처음 여는 주문에서만).
+- 됨 더하기: bom_sums, upload_and_sort, sorted_by_ai, crowded_sheet, tidy_into_slots, sort_in_cards, notes_and_stamp, frame_and_size, more_menu, only_look(sales/viewer), by_finger(tablet/phone), look_at_finished, swap_screens, draw_for_as, copy_for_next_as
+- 전달·대기함 넣기는 앞 요청과 그림이 끝난 뒤 보내게 멈춤. v2 칸 배치의 숨긴 딱지는 "안 잰 것"으로 되돌림(가린 값 하나)
+- /tmp/cmp-old 에 static/dist 가 없어 나가기 뒤 작업실에서 overlay-fab.js 404 -> 옛것끼리는 --new /tmp/cmp-old 로 돌림
+- 저장 장면(nine 묶음) 다시 보는 중. 남은 것: 전체 한 번, 일부러 틀린 값 확인
 
 ## wbehave: 마법사를 눌러 보는 장면 `tools/qa/behave/drawing_wizard.py`
 옛 마법사와 새 마법사를 같은 차례로 누르고 화면 · 요청 · 저장된 값을 견주는 장면을 쓴다. 새 템플릿은 아직 없으니 **지금은 옛것끼리**(옛 = 새) 돌려 `못 누름 0 · 다름 0` 이 되는지, 즉 장면이 정말 눌리고 늘 같은 답이 나오는지까지 한다. 새것과 견주는 것은 총괄이 뒤에 한다.

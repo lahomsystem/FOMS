@@ -15,62 +15,11 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import unquote
 
+from tools.qa.behave.drawing_wizard_steady import AUTOSAVE_MS, LATE, STEADY
 from tools.qa.behave.tab import MISSED, Tab
 
 #: 준비물의 주문 번호(심는 차례). 10 은 도면을 아직 안 그린 주문, 27~30 은 완료한 주문의 AS 도면이다.
 NEVER_DRAWN, AS_ASKED, AS_DONE, OLD_FORM, NEW_FORM, DRAFTS, SENT, IN_FACTORY = 10, 27, 30, 31, 32, 33, 34, 43
-#: 자동 저장이 도는 간격. 화면 코드가 이 간격으로 걸어 둔 일만 붙잡아 두었다가 장면이 시킬 때 한다.
-AUTOSAVE_MS = 45_000
-
-#: 문서가 뜨기 전에 넣는 글. 시간에 기대어 달라지던 것을 멈춘다.
-#: - 무작위 번호는 늘 같은 차례로 나온다. 도면 코드가 뽑는 것과 다른 코드가 뽑는 것, 다시 그릴 때마다 빈자리를 재느라 뽑는 것을 따로
-#:   센다. 느린 화면을 재는 표본은 뽑히지 않는다.
-#: - 자동 저장은 장면이 시킬 때 하고, 비상 백업은 고치자마자 한다.
-#: - 떠 있는 알림은 그 장면을 적은 뒤에 진다. 시트를 되살리는 띠는 그대로 둔다.
-#: - 한꺼번에 올린 그림은 한 장씩 차례로 올라간다. 놓이는 차례가 먼저 온 답을 따르기 때문이다.
-#: - 전달과 도면방 보내기는 앞의 요청과 대기함 그림을 다 받은 뒤에 보낸다. 전달하면 그 그림이 치워져 받던 그림이 없다고 나온다.
-#: - 폴더를 고르는 창이 없는 브라우저로 만들어, 내보낸 파일을 내려받게 한다.
-#: 새 화면이 칸 배치일 때 통째로 숨겨 두는 종류 딱지는 자리를 재지 않은 것으로 되돌린다. 숨기 전에 재었는지가 그때그때 다르고 화면에는
-#: 보이지 않는다. 보이는 딱지의 자리는 그대로 적는다.
-STEADY = r"""(() => {
-  const seeds = {drawing: 20261216, measure: 20261216, other: 20261217};
-  Math.random = () => { const road = new Error().stack, from = road.split('\n')[2] || ''; if (/rum-/.test(from)) return 0.99;
-    const who = /partFreshPlan|partBasePlan/.test(road) ? 'measure' : /\/drawing\//.test(from) ? 'drawing' : 'other';
-    const seed = seeds[who] = (seeds[who] + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const every = window.setInterval.bind(window);
-  window.qaTicks = [];
-  window.setInterval = (work, ms, ...rest) => { if (ms !== AUTOSAVE_MS) return every(work, ms, ...rest); window.qaTicks.push(work); return -window.qaTicks.length; };
-  const soon = window.setTimeout.bind(window), drop = window.clearTimeout.bind(window), late = new Map();
-  window.setTimeout = (work, ms, ...rest) => {
-    if (ms === 2000) return soon(work, 50, ...rest);
-    if (!(ms >= 4000 && ms <= 12000) || ms === 6000) return soon(work, ms, ...rest);
-    const id = -1 - ++window.qaLateCount; late.set(id, [work, ms]); return id;
-  };
-  window.qaLateCount = 0;
-  window.clearTimeout = id => (late.delete(id) ? undefined : drop(id));
-  window.qaLate = () => { for (const [id, [work, ms]] of [...late]) if (ms < 10000) { late.delete(id); work(); } };
-  const send = window.fetch.bind(window);
-  let line = Promise.resolve(), busy = 0;
-  const count = going => { busy += 1; going.catch(() => 0).then(() => soon(() => { busy -= 1; }, 100)); return going; };
-  const calm = async () => { for (let nth = 0, still = 0; nth < 40 && still < 3; nth++) { await new Promise(next => soon(next, 150));
-    const seen = [...document.querySelectorAll('.dws-pending-thumb')]; seen.forEach(one => { one.loading = 'eager'; });
-    still = !busy && seen.every(one => one.complete) ? still + 1 : 0; } };
-  window.fetch = (road, ...rest) => {
-    const to = String(road && road.url || road);
-    if (/\/(transfer-drawing|push-manual)$/.test(to)) return calm().then(() => count(send(road, ...rest)));
-    if (!/drawing-wizard\/(asset|import-attachment)$/.test(to)) return count(send(road, ...rest));
-    const mine = line.then(() => send(road, ...rest));
-    line = mine.catch(() => 0).then(() => new Promise(next => soon(next, 150)));
-    return mine;
-  };
-  every(() => document.querySelectorAll('.dws-v2-auto .dws-pbadge').forEach(one => { if (one.offsetParent) return;
-    one.removeAttribute('style'); one.classList.remove('dws-pbadge-sel', 'dws-pbadge-dim'); one._fw = 0; one._sel = false; one._r = null; }), 100);
-  delete window.showDirectoryPicker;
-})();""".replace("AUTOSAVE_MS", str(AUTOSAVE_MS))
-
-#: 적은 장면에 떠 있던 알림을 지운다.
-LATE = "() => window.qaLate && window.qaLate()"
 
 #: 그림판에 든 것. 시트는 화면이 들고 있는 값을 칸의 차례까지 그대로 글로 바꾼다.
 HELD = """() => {

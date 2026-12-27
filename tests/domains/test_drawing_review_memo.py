@@ -18,9 +18,10 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.api.drawing import wizard as wizard_api
 from models import User
+from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
 from tests.support.drawing_memo_order import make_drawing_order_id as _order_id
-from tests.support.drawing_wizard_paths import css_text
+from tests.support.drawing_wizard_paths import asset, css_text, loads_in_order, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
 MEMO = ROOT / "static/js/drawing/review-memo.js"
@@ -28,7 +29,6 @@ CARD = ROOT / "static/js/drawing/review-card.js"
 BOM = ROOT / "static/js/drawing/bom-calc.js"
 SAVE_STATUS = ROOT / "static/js/drawing/save-status.js"
 WIZ = ROOT / "static/js/drawing/wizard.js"
-TPL = ROOT / "templates/drawing/wizard.html"
 _SEQ = [0]
 
 
@@ -235,12 +235,10 @@ def test_review_record_is_not_part_of_sheet_signature():
 
 
 def test_template_loads_review_scripts_before_wizard_and_css():
-    tpl = TPL.read_text(encoding="utf-8")
-    memo = tpl.index("js/drawing/review-memo.js') }}")
-    card = tpl.index("js/drawing/review-card.js') }}")
-    assert memo < card < tpl.index("js/drawing/wizard.js') }}")
-    assert "css/contexts/drawing/wizard.css') }}" in tpl
-    assert "js/drawing/save-status.js') }}" in tpl
+    tpl = page_text()
+    assert loads_in_order(tpl, "js/drawing/review-memo.js", "js/drawing/review-card.js", "js/drawing/wizard.js")
+    assert asset_url_call(asset("css/contexts/drawing/wizard.css")) in tpl
+    assert asset_url_call(asset("js/drawing/save-status.js")) in tpl
     css = css_text("wizard.css")
     block = css[css.index(".dws-review-card {"):]
     assert "position: fixed;" in block[:400] and "z-index: 128;" in block[:400]   # 알림(130) 아래 · 계산 칸(120) 위

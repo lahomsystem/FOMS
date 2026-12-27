@@ -32,12 +32,11 @@ from foms.services.orders.drawing_factory_view import (
     workbench_factory_view,
 )
 from foms.services.production_change_alerts import SHEET_FACTORY_CHANGE_EVENT, collect_production_change_alerts
-from tests.support.drawing_wizard_paths import _save_send_config, patch_target
+from tests.support.drawing_wizard_paths import _save_send_config, asset, css_text, loads_in_order, page_text, patch_target
 from models import Order, ProductionPartMark, SecurityLog, User
 from tests.support.asset_urls import css_bundle
 from tests.support import drawing_detail_paths as detail_paths
 from tests.support.production_part_claim_seed import fresh, login, make_order, make_user
-from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = {name: (ROOT / f"static/js/drawing/{name}").read_text(encoding="utf-8")
@@ -204,11 +203,11 @@ def test_wizard_config_and_scripts_follow_right(client):
     login(client, make_user("오가람", team="DRAWING"))
     html = _page(client, f"/erp/drawing-workbench/{oid}/wizard")
     assert '"factory": {"by_sheet": {"%s": 2}, "can_set": true}' % sids[2] in html
-    assert "js/drawing/sheet-factory.js" in html and "js/drawing/wizard-factory.js" in html and "sheet-factory.css" in html
+    assert loads_in_order(html, "js/drawing/sheet-factory.js", "js/drawing/wizard-factory.js") and "sheet-factory.css" in html
     login(client, make_user("최유나", team="SALES"))
     sales = _page(client, f"/erp/drawing-workbench/{oid}/wizard")
     assert '"factory": {"by_sheet": {"%s": 2}, "can_set": false}' % sids[2] in sales
-    assert "js/drawing/wizard-factory.js" in sales and "js/drawing/sheet-factory.js" not in sales  # 탭 표시만
+    assert loads_in_order(sales, "js/drawing/wizard-factory.js") and asset("js/drawing/sheet-factory.js") not in sales  # 탭 표시만
     plain, _s, _k = _order()
     none = _page(client, f"/erp/drawing-workbench/{plain}/wizard")
     assert '"factory": null' in none and "sheet-factory" not in none and "wizard-factory" not in none
@@ -289,7 +288,7 @@ def test_css_fonts_scale_and_factory_two_is_not_grey():
 def test_macro_markup_has_no_inline_style_and_uses_pressed_buttons():
     assert "style=" not in MACROS
     assert 'role="group" aria-label="공장 지정"' in MACROS and MACROS.count('aria-pressed="{{') == 4  # sf_control 둘 · 바로 반영 hf_pick 둘
-    wizard = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+    wizard = page_text()
     for tpl, text in ((detail_paths.BODY, detail_paths.detail_body_text()), ("templates/drawing/wizard.html", wizard)):
         added = [ln for ln in text.splitlines() if "dsf-" in ln or "sheet-factory" in ln]
         assert added and not [ln for ln in added if "style=" in ln], tpl

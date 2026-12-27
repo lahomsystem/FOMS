@@ -38,5 +38,65 @@
  "static/css/contexts/drawing/wizard.css:2976-3020": {
   "why": "판 모양은 menus.css 의 묶은 규칙이 준다. 선택자마다 받는 선언은 같다",
   "test": "tests/areas/drawing_wizard/test_same_css.py::test_every_selector_gets_the_same_declarations"
+ },
+ "templates/drawing/wizard.html": {
+  "why": "화면 뿌리에 그림 종류를 가리는 데 쓰는 파일의 주소(data-head-url)를 더했다. 묶은 스크립트는 제 폴더로 주소를 짐작할 수 없다. 설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/wizard.html:28-247": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/wizard.html:97-153": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/wizard.html:249-277": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/wizard.html:284-312": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/wizard.html:314-424": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/wizard.html:325-400": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/wizard.html:436-471": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/wizard.html:473-564": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/wizard.html:566-637": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/wizard.html:639-734": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/partials/wizard_v2_left.html": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/partials/wizard_v2_canvas.html": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/partials/wizard_v2_right.html": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
+ },
+ "templates/drawing/partials/wizard_v2_form.html": {
+  "why": "설명글만 쉬운 말로 고치거나 지웠다. HTML 주석은 화면으로 나가지 않는 Jinja 주석으로 바꿨다. 그려진 화면은 주석을 빼면 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_w11_html.py::test_every_page"
  }
 }

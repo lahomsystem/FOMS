@@ -9,8 +9,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.support.drawing_wizard_paths import loads_in_order, page_text
+
 ROOT = Path(__file__).resolve().parents[2]
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+TPL = page_text()
 CROP = (ROOT / "static/js/drawing/image-crop.js").read_text(encoding="utf-8")
 CORE = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 
@@ -18,7 +20,7 @@ CORE = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 def test_crop_button_bar_and_script_order():
     assert TPL.index('id="dws-mt-crop"') < TPL.index('id="dws-mt-trim"')   # 이미지 툴바, 여백 자르기 옆
     assert 'id="dws-crop-bar"' in TPL and 'id="dws-crop-apply"' in TPL and 'id="dws-crop-cancel"' in TPL
-    assert TPL.index("js/drawing/wizard.js') }}") < TPL.index("js/drawing/image-crop.js') }}")
+    assert loads_in_order(TPL, "js/drawing/wizard.js", "js/drawing/image-crop.js")
 
 
 def test_core_exposes_crop_entry_and_apply_keeps_place():

@@ -11,11 +11,11 @@ from tests.domains.test_drawing_wizard_api import (
     _login_participant_admin,
     _put_state,
 )
-from tests.support.drawing_wizard_paths import css_text
+from tests.support.drawing_wizard_paths import css_text, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
-HTML = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+HTML = page_text()
 CSS = css_text("wizard.css")
 
 
@@ -118,11 +118,11 @@ def test_put_rejects_non_boolean_lock_flip(client):
 
 
 def test_text_color_swatches_include_yellow_and_white():
-    tpl = Path("templates/drawing/wizard.html").read_text(encoding="utf-8")
+    tpl = page_text()
     assert 'data-color="#ffd43b"' in tpl and 'data-color="#ffffff"' in tpl
 
 
 def test_shape_and_pen_color_swatches_include_yellow_and_white():
-    tpl = Path("templates/drawing/wizard.html").read_text(encoding="utf-8")
+    tpl = page_text()
     for attr in ("data-shape-color", "data-pen-color"):
         assert f'{attr}="#ffd43b"' in tpl and f'{attr}="#ffffff"' in tpl

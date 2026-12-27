@@ -23,12 +23,12 @@ from db import db_session
 from models import Order, User
 from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
-from tests.support.drawing_wizard_paths import css_text
+from tests.support.drawing_wizard_paths import asset as new_name, css_text, loads_in_order, page_text, piece_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-RIGHT = (ROOT / "templates/drawing/partials/wizard_v2_right.html").read_text(encoding="utf-8")
+TPL = page_text()
+RIGHT = piece_text("right")
 CSS = css_text("wizard-v2.css")
 
 # ---- 순수 계산(배치 계획) ----------------------------------------------------------------------------
@@ -271,13 +271,13 @@ def test_templates_css_tools_sticky_banner_and_scripts():
     detail = right.index('<div class="dws-v2-detail" id="dws-v2-detail" hidden>')
     assert toggle < detail < right.index('id="dws-v2-seen"') < right.index('id="dws-v2-toggles"') < right.index('class="dws-v2-right-foot"')
     assert 'aria-expanded="false"' in right and ">자세히 ▸</button>" in right and "style=" not in right
-    v2_block = TPL[TPL.index("{% if wizard_ui == 'v2' %}\n        {# V2: K2"):TPL.index('id="dws-btn-room-push"')]
+    v2_block = TPL[TPL.index('data-v2-for="dws-btn-export-png"'):TPL.index('id="dws-btn-room-push"')]
     assert ('<button type="button" class="dws-btn dws-v2-uiback" data-dws-ui-switch="v1" '
             'title="예전 화면(V1)으로 돌아가요 · 고치던 것은 저장돼요">예전 화면</button>') in v2_block
     assert '<button type="button" class="dws-menu-item" data-v2-for="dws-v2-unpin" hidden>고정 풀고 모두 다시</button>' in v2_block
-    assert "css/contexts/drawing/wizard-v2.css') }}" in TPL                  # 10-28 알림 띠 탭 줄 · 내 문구 단추
+    assert loads_in_order(TPL, "css/contexts/drawing/wizard-v2.css")                  # 10-28 알림 띠 탭 줄 · 내 문구 단추
     for asset in ("js/drawing/v2-plan.js", "js/drawing/v2-right.js", "js/drawing/v2-chrome.js", "js/drawing/v2-shell.js"):
-        assert asset_url_call(asset) in TPL, asset                                       # 빈자리 채우기 · 글자 고정 · 그림 뜬 뒤 기준
+        assert asset_url_call(new_name(asset)) in TPL, asset                                       # 빈자리 채우기 · 글자 고정 · 그림 뜬 뒤 기준
     assert ".dws-v2-auto .dws-appbar-center .dws-seg" not in CSS                       # 자동 배치에도 도구가 보인다
     assert ".dws-v2.dws-v2-auto #dws-btn-preset { display: none !important; }" in CSS
     banner = CSS[CSS.index(".dws-v2-banner {"):CSS.index(".dws-v2-banner[hidden]")]

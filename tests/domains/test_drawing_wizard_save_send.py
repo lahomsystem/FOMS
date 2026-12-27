@@ -10,10 +10,10 @@ import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
-from tests.support.drawing_wizard_paths import _save_send_config, patch_target
+from tests.support.drawing_wizard_paths import _save_send_config, loads_in_order, page_text, patch_target
 
 ROOT = Path(__file__).resolve().parents[2]
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+TPL = page_text()
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 SEND_JS = (ROOT / "static/js/drawing/save-send.js").read_text(encoding="utf-8")
 
@@ -57,9 +57,9 @@ def test_popover_markup_sits_with_save_buttons_and_has_no_inline_style():
 
 
 def test_save_send_script_loads_after_wizard_core():
-    assert TPL.index("js/drawing/wizard.js') }}") < TPL.index("js/drawing/save-send.js') }}")
+    assert loads_in_order(TPL, "js/drawing/wizard.js", "js/drawing/save-send.js")
     # 생산·시공 단계 보내기 전 확인 창(drawing-fix-send.js)은 저장 창보다 먼저 읽힌다(defer 차례).
-    assert TPL.index("js/drawing/drawing-fix-send.js") < TPL.index("js/drawing/save-send.js")
+    assert loads_in_order(TPL, "js/drawing/drawing-fix-send.js", "js/drawing/save-send.js")
 
 
 def test_buttons_open_popover_but_ctrl_s_saves_directly():
@@ -367,6 +367,6 @@ def test_send_all_leaves_out_blank_sheets():
 
 
 def test_blank_sheet_script_loads_before_save_send():
-    assert TPL.index("js/drawing/blank-sheet.js") < TPL.index("js/drawing/save-send.js")
+    assert loads_in_order(TPL, "js/drawing/blank-sheet.js", "js/drawing/save-send.js")
     assert "FomsBlankSheet" in SEND_JS and "FomsBlankSheet" in JS
     assert len(SEND_JS.splitlines()) < 300

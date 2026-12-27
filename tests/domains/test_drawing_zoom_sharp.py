@@ -11,11 +11,12 @@ import json
 import subprocess
 from pathlib import Path
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import loads_in_order, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
 JS = (JS_DIR / "wizard.js").read_text(encoding="utf-8")
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+TPL = page_text()
 
 RUNNER = r"""
 const file = process.argv[1];
@@ -85,6 +86,4 @@ def test_wizard_wires_zoom_sharp_into_stage_and_set_zoom():
     assert "if (window.FomsZoomSharp) { zoomSharp = window.FomsZoomSharp.attach(konvaStage); zoomSharp.zoom(zoom); }" in create
     set_zoom = JS[JS.index("  function setZoom(z) {"):JS.index("  function openLogoPopup() {")]
     assert set_zoom.rstrip().endswith("if (zoomSharp) { zoomSharp.zoom(z); }\n  }")         # 휠 · 핀치 · 단축키 · V2 배율 고르기 모두 여기로 온다
-    konva = TPL.index("vendor/konva.min.js')")
-    sharp = TPL.index("js/drawing/zoom-sharp.js') }}")
-    assert konva < TPL.index("js/drawing/image-smooth.js')") < sharp < TPL.index("js/drawing/wizard.js') }}")
+    assert loads_in_order(TPL, "vendor/konva.min.js", "js/drawing/image-smooth.js", "js/drawing/zoom-sharp.js", "js/drawing/wizard.js")

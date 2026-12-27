@@ -13,14 +13,13 @@ import json
 import re
 import subprocess
 from pathlib import Path
-from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
-from tests.support.drawing_wizard_paths import css_text
+from tests.support.drawing_wizard_paths import css_text, loads_in_order, page_text, piece_text
 
 ROOT = Path(__file__).resolve().parents[2]
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+TPL = page_text()
 JS_DIR = ROOT / "static/js/drawing"
-LEFT_TPL = (ROOT / "templates/drawing/partials/wizard_v2_left.html").read_text(encoding="utf-8")
+LEFT_TPL = piece_text("left")
 CSS = css_text("wizard-v2.css")
 ENGINE = (JS_DIR / "wizard.js").read_text(encoding="utf-8")
 LABELS = ["정면·내부", "정면·도어", "입체·내부", "입체·도어", "평면·상판", "서랍 단면", "부품 상세", "사진", "그림 아님", "탑뷰", "사이드뷰"]   # 탑뷰 · 사이드뷰 2026-10-28
@@ -172,5 +171,4 @@ def test_bom_card_adds_preset_placeholders_with_one_undo():
 
 def test_check_module_loaded_before_shell():
     names = ("wizard.js", "v2-check.js", "v2-left.js", "v2-shell.js")
-    pos = [TPL.index(asset_url_call(f"js/drawing/{name}")) for name in names]
-    assert pos == sorted(pos)
+    assert loads_in_order(TPL, *(f"js/drawing/{name}" for name in names))

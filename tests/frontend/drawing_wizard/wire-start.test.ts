@@ -55,3 +55,18 @@ test('조각 하나가 넘어져도 나머지는 켜지고, 까닭이 콘솔에 
   expect(said.mock.calls.map((one) => String(one[1]))).toEqual(['Error: 넘어짐']);
   expect(document.querySelectorAll('#dws-tabbar .dws-tab').length).toBe(2);
 });
+
+test('화면을 다 읽기 전에 돌면, 뒤에 실린 알림 스크립트까지 돈 다음에 소켓을 한 번 연다', async () => {
+  const opened = vi.fn(() => ({ on: vi.fn() })), bound = vi.fn();
+  await openWizard({ loaded });
+  const reading = vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive');
+  await runNew();
+  vi.stubGlobal('io', opened);
+  vi.stubGlobal('FOMSDrawingAlert', { bindSocket: bound });
+  expect(opened).not.toHaveBeenCalled();
+  document.dispatchEvent(new Event('DOMContentLoaded'));
+  expect([opened.mock.calls.length, bound.mock.calls.length]).toEqual([1, 1]);
+  document.dispatchEvent(new Event('DOMContentLoaded'));
+  expect(opened).toHaveBeenCalledTimes(1);
+  reading.mockRestore();
+});

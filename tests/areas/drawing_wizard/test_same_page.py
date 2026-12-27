@@ -14,6 +14,7 @@ from db import db_session
 from foms.web.drawing import wizard as old
 from models import Order
 from tests.areas.drawing_wizard import world
+from tests.areas.drawing_wizard.moved_html import without_moved
 from tests.support.session_login import login_user
 
 from foms.areas.drawing_wizard.routes import page as new  # isort: skip
@@ -41,7 +42,7 @@ def ask(client: Any, monkeypatch: pytest.MonkeyPatch) -> Callable[..., Any]:
             db_session.rollback()
             # 요청마다 새로 뽑는 보안 글자만 가린다.
             page = re.sub(r'(nonce|name="csrf-token" content|name="csrf_token" value)="[^"]*"', r'\1=""', answer.get_data(as_text=True))
-            seen.append((answer.status_code, answer.headers.get("Location"), notes, page, world.saved()))
+            seen.append((answer.status_code, answer.headers.get("Location"), notes, without_moved(page), world.saved()))
         for was, now in zip(*seen, strict=True):
             assert now == was
         return answer, notes

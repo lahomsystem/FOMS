@@ -9,6 +9,7 @@ from __future__ import annotations
 import pytest
 
 from tests.support.drawing_detail_paths import AS_SCRIPT
+from tests.support.drawing_wizard_paths import asset, loads_in_order
 from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 함께 가져온다
     _as,
     _order,
@@ -160,11 +161,13 @@ def test_wizard_page_carries_as_config_only_after_completion(client):
     _as(client, drafter)
 
     body = client.get(f"/erp/drawing-workbench/{done}/wizard").get_data(as_text=True)
-    assert "js/drawing/wizard-as.js" in body and '"as_drawing": {' in body
+    assert loads_in_order(body, "js/drawing/as-room-push.js", "js/drawing/wizard-as.js") and '"as_drawing": {' in body
     assert '"locked_sheet_ids": ["s-1"]' in body and '"round": null' in body
 
     other = client.get(f"/erp/drawing-workbench/{open_stage}/wizard").get_data(as_text=True)
-    assert "js/drawing/wizard-as.js" not in other and '"as_drawing": null' in other
+    # 새 화면의 wizard-as.js 는 늘 싣는 묶음에 들어 있고, 설정이 없으면 아무 일도 하지 않는다.
+    only_as = {asset(f"js/drawing/{name}.js") for name in ("as-room-push", "wizard-as")} - {asset("js/drawing/wizard.js")}
+    assert only_as and not [name for name in only_as if name in other] and '"as_drawing": null' in other
 
 
 # 마법사 [저장] 창 '도면 발송'(save-send.js)은 transfer-drawing 에 pending_sheet_ids 를 싣고,

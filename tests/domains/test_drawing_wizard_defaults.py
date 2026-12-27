@@ -7,11 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.support.drawing_wizard_paths import (
-    build_wizard_defaults,
-    patch_target,
-    resolve_assignee_drew_en,
-)
+from tests.support.drawing_wizard_paths import build_wizard_defaults, page_text, patch_target, resolve_assignee_drew_en
 
 
 @pytest.fixture(autouse=True)
@@ -394,7 +390,7 @@ def test_wizard_wires_benissimo_logo_asset():
 
     root = Path(__file__).resolve().parents[2]
     js = (root / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
-    html = (root / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+    html = page_text()
 
     assert (root / "static/images/benissimo-logo.png").is_file()
     assert "/static/images/benissimo-logo.png" in js

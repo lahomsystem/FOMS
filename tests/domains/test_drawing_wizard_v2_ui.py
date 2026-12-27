@@ -17,10 +17,11 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import Order, User
 from tests.support.asset_urls import asset_url_call
+from tests.support.drawing_wizard_paths import asset as new_name, loads_in_order, page_text, piece_text
 
 ROOT = Path(__file__).resolve().parents[2]
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-V2_FORM = (ROOT / "templates/drawing/partials/wizard_v2_form.html").read_text(encoding="utf-8")
+TPL = page_text()
+V2_FORM = piece_text("form")
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 V2_SCRIPTS = ["v2-slots.js", "v2-pack.js", "v2-hero.js", "v2-fill.js", "v2-layout.js", "v2-plan.js", "v2-paper.js", "v2-notes.js",
               "v2-text.js", "v2-left.js", "v2-right.js", "v2-chrome.js", "v2-shell.js"]
@@ -60,7 +61,7 @@ def test_default_is_v1_with_switch_button(client):
     assert cfg["ui"] == "v1" and 'data-ui="v1"' in body
     assert 'class="dws-v2' not in body and 'id="dws-v2-left"' not in body and "v2-shell.js" not in body
     assert 'id="dws-orderbox"' in body and 'class="dws-header"' not in body   # V1 양식(11-03 체크리스트 대신 발주 리스트)
-    assert 'data-dws-ui-switch="v2"' in body and "wizard-ui-switch.js" in body
+    assert 'data-dws-ui-switch="v2"' in body and loads_in_order(body, "js/drawing/wizard-ui-switch.js")
 
 
 def test_cookie_and_query_pick_v2_and_v1(client):
@@ -87,8 +88,7 @@ def test_v2_page_has_layout_regions_scripts_and_form(client):
     assert 'data-v2-mode="auto"' in body and 'data-v2-mode="free"' in body
     assert 'data-dws-ui-switch="v1"' in body
     assert "wizard-v2.css" in body and 'class="dws-header"' not in body and 'class="dws-orderbox dws-v2-orderbox"' in body
-    pos = [body.index(f"js/drawing/{name}") for name in V2_SCRIPTS]
-    assert pos == sorted(pos) and body.index("js/drawing/wizard.js") < pos[0]   # 엔진 → 계산 → 화면 → 잇기(v2-shell 마지막)
+    assert loads_in_order(body, "js/drawing/wizard.js", *(f"js/drawing/{name}" for name in V2_SCRIPTS))   # 엔진 → 계산 → 화면 → 잇기(v2-shell 마지막)
     for menu_for in ["dws-btn-save-all", "dws-btn-export-all", "dws-btn-version-history", "dws-btn-autofill", "dws-btn-calc",
                      "dws-btn-export-png"]:
         assert f'data-v2-for="{menu_for}"' in body and f'id="{menu_for}"' in body   # ⋯ 메뉴는 원래 단추를 눌러 준다
@@ -181,8 +181,8 @@ def test_v2_assets_loaded_by_wizard():
     for asset in ("css/contexts/drawing/wizard-v2.css", "js/drawing/wizard.js", "js/drawing/v2-slots.js", "js/drawing/v2-layout.js",
                   "js/drawing/v2-plan.js", "js/drawing/v2-paper.js", "js/drawing/v2-right.js", "js/drawing/v2-chrome.js",
                   "js/drawing/v2-shell.js"):
-        assert asset_url_call(asset) in TPL, asset
-    right = (ROOT / "templates/drawing/partials/wizard_v2_right.html").read_text(encoding="utf-8")
+        assert asset_url_call(new_name(asset)) in TPL, asset
+    right = piece_text("right")
     assert right.index('class="dws-v2-right-body"') < right.index('class="dws-v2-right-foot"')   # 바닥은 굴러가는 몸통 밖(늘 보임)
     assert "style=" not in right and 'id="dws-v2-rearrange"' in TPL
 

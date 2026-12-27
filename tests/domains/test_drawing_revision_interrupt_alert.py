@@ -20,6 +20,7 @@ from models import Order
 from tests.support.drawing_confirm_paths import patch_target
 from tests.support.session_login import login_user as _login
 from tests.support.users import create_user
+from tests.support.drawing_wizard_paths import asset, page_text
 
 _make_user = partial(create_user, password="pass")
 
@@ -130,15 +131,15 @@ def test_cancel_notice_grade_is_wired():
 
 def test_wizard_standalone_loads_alert_stack():
     """마법사는 standalone 이라 소켓·write helper·확인창을 직접 싣는다."""
-    wizard = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
-    for asset in (
+    wizard = page_text()
+    for name in (
         "cdn.socket.io",
         "js/foms/notification-write.js",
         "js/foms/foms-drawing-alert.js",
-        "js/drawing/wizard-alert-bridge.js",
+        asset("js/drawing/wizard-alert-bridge.js"),
         "css/components/foms-drawing-alert.css",
     ):
-        assert asset in wizard, asset
+        assert name in wizard, name
     # 상단바를 통째로 들이면 캔버스 단축키와 충돌한다 — include 하지 않는다.
     assert "layout_nav.html" not in wizard
 

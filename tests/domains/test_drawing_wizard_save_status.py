@@ -14,15 +14,14 @@ import json
 import re
 import subprocess
 from pathlib import Path
-from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
-from tests.support.drawing_wizard_paths import css_text
+from tests.support.drawing_wizard_paths import css_text, loads_in_order, loads_late, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
 SS_PATH = ROOT / "static/js/drawing/save-status.js"
 WIZ_PATH = ROOT / "static/js/drawing/wizard.js"
 JS = WIZ_PATH.read_text(encoding="utf-8")
-TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
+TPL = page_text()
 CSS = css_text("wizard.css")
 
 _FN_DECL = "\n  function "
@@ -312,9 +311,8 @@ def test_inline_rename_enter_escape_ime_and_blur():
 
 
 def test_template_loads_save_status_before_wizard():
-    tag = re.search(r'<script src="[^"]*js/drawing/save-status\.js[^"]*"[^>]*>', TPL)
-    assert tag and asset_url_call("js/drawing/save-status.js") in tag.group(0) and " defer" in tag.group(0)
-    assert TPL.index("js/drawing/save-status.js") < TPL.index("js/drawing/wizard.js")
+    assert loads_late(TPL, "js/drawing/save-status.js")
+    assert loads_in_order(TPL, "js/drawing/save-status.js", "js/drawing/wizard.js")
 
 
 # ---- 실화면 QA 2차: 빈 화면 글 줄바꿈·색 · [저장] 풍선 말 ----

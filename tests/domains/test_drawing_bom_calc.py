@@ -28,20 +28,21 @@ from tests.support.drawing_wizard_paths import (
     BomRulesConflictError,
     BomRulesPreconditionError,
     BomRulesSchemaError,
+    css_text,
     load_bom_rules,
+    loads_in_order,
+    loads_late,
+    page_text,
     update_bom_rules,
     validate_bom_rules,
 )
 from models import SecurityLog, SystemSetting, User
 from tests.support.node_bin import node_path as _node
 from tests.support.drawing_memo_order import make_drawing_order_id as _order_id
-from tests.support.asset_urls import asset_url_call
-from tests.support.drawing_wizard_paths import css_text
 
 ROOT = Path(__file__).resolve().parents[2]
 BOM_SCRIPTS = ("bom-calc", "bom-rules", "bom-rules-dialog", "bom-results", "bom-form", "bom-panel")   # 실행 순서
 JS = {name: ROOT / f"static/js/drawing/{name}.js" for name in BOM_SCRIPTS}
-TEMPLATE = ROOT / "templates/drawing/wizard.html"
 WIZARD_JS = ROOT / "static/js/drawing/wizard.js"
 RULES_URL = "/api/orders/drawing-wizard/bom-rules"
 _SEQ = [0]
@@ -387,12 +388,10 @@ def test_js_contract_matches_server_lists():
 
 
 def test_template_and_wizard_wiring():
-    html = TEMPLATE.read_text(encoding="utf-8")
-    order = [html.index(f"js/drawing/{n}.js") for n in BOM_SCRIPTS + ("wizard",)]
-    assert order == sorted(order)   # 계산 → 규칙 → 규칙 창 → 결과 → 입력 → 칸 → 마법사 순서로 실행(defer)
+    html = page_text()
+    assert loads_in_order(html, *(f"js/drawing/{n}.js" for n in BOM_SCRIPTS + ("wizard",)))   # 계산 → 규칙 → 규칙 창 → 결과 → 입력 → 칸 → 마법사 순서로 실행(defer)
     for name in BOM_SCRIPTS:
-        tag = re.search(r'<script src="[^"]*/' + name + r'\.js[^"]*"[^>]*>', html).group(0)
-        assert asset_url_call(f"js/drawing/{name}.js") in tag and " defer" in tag
+        assert loads_late(html, f"js/drawing/{name}.js"), name
     assert 'id="dws-btn-calc"' in html and 'id="dws-calc"' in html
     wjs = WIZARD_JS.read_text(encoding="utf-8")
     assert "window.FomsBomCalc.sanitize(s.calc)" in wjs        # 저장에 calc 를 싣는다

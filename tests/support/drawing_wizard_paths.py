@@ -1,15 +1,16 @@
 """도면 마법사 구역 시험이 부르거나 바꿔 끼우는 이름마다 옛 자리와 새 자리를 적은 표."""
 from __future__ import annotations
 
+import json
 import re
 from types import ModuleType
 from typing import Any
 
 from tests.support.area_paths import ROOT, AreaPaths
+from tests.support.asset_urls import asset_url_call
 
 _OLD = "foms.services.drawing_wizard"
 _NEW = "foms.areas.drawing_wizard"
-_OLD_API = "foms.api.drawing.wizard"
 _OLD_PAGE = "foms.web.drawing.wizard"
 _NEW_PAGE = f"{_NEW}.service.page"
 _OLD_API = "foms.api.drawing.wizard"
@@ -69,9 +70,19 @@ _NEW_CSS = "frontend/drawing_wizard/css"
 _FILES = {
     "wizard.css": (f"{_OLD_CSS}/wizard.css", f"{_NEW_CSS}/wizard.css"),
     "wizard-v2.css": (f"{_OLD_CSS}/wizard-v2.css", f"{_NEW_CSS}/wizard-v2.css"),
+    # 저장소 맨 위에서 본 템플릿 경로.
+    "PAGE": ("templates/drawing/wizard.html", "templates/drawing_wizard/wizard.html"),
+    **{f"V2_{name.upper()}": (f"templates/drawing/partials/wizard_v2_{name}.html", f"templates/drawing_wizard/wizard_v2_{name}.html")
+       for name in ("left", "canvas", "right", "form")},
+    # 옛 파일 이름을 새 파일 이름으로 바꾸는 표. 옛 코드를 시험할 때는 쓰지 않는다.
+    "ASSETS": ("", "tools/qa/moves/drawing/R19-w11.json"),
     # 상세 화면도 함께 쓰는 모양이라 새 자리는 바탕 구역에 있다.
     "sheet-factory.css": (f"{_OLD_CSS}/sheet-factory.css", "frontend/drawing_base/css/sheet-factory.css"),
 }
+
+#: 새 화면에서 떼어 낸 조각. 새 화면(v2)의 조각과 공장 모양은 옛것도 따로 있었으므로 펼치지 않는다.
+_PIECE = re.compile(r"\{% include '(drawing_wizard/wizard_(?!v2_|factory_css)\w+\.html)' %\}")
+_SCRIPT_TAG = re.compile(r"<script\b[^>]*>")
 
 _TABLE = AreaPaths("drawing_wizard", _CODE, _PATCHES, _FILES)
 
@@ -94,6 +105,41 @@ def css_text(name: str) -> str:
         path.read_text(encoding="utf-8"),
         flags=re.M,
     )
+
+
+def page_text() -> str:
+    """마법사 화면 템플릿의 글. 새것은 떼어 낸 조각을 제자리에 펼쳐서 준다."""
+    def opened(text: str) -> str:
+        return _PIECE.sub(lambda found: opened((ROOT / "templates" / found[1]).read_text(encoding="utf-8")), text)
+
+    return opened((ROOT / _TABLE.get("PAGE")).read_text(encoding="utf-8"))
+
+
+def piece_text(name: str) -> str:
+    """새 화면(v2)의 조각 하나(``left`` · ``canvas`` · ``right`` · ``form``)의 글."""
+    return (ROOT / _TABLE.get(f"V2_{name.upper()}")).read_text(encoding="utf-8")
+
+
+def asset(old: str) -> str:
+    """옛 화면이 싣던 파일을 지금은 무슨 이름으로 싣는지. static 아래 경로다."""
+    table = _TABLE.get("ASSETS")
+    return json.loads((ROOT / table).read_text(encoding="utf-8"))["assets"].get(old, old) if table else old
+
+
+def loads_in_order(text: str, *names: str) -> bool:
+    """템플릿이나 그린 화면이 옛 이름 ``names`` 를 적은 차례대로 싣는지. 한 묶음이 된 것끼리는 앞뒤를 묶음이 정한다."""
+    spots = []
+    for name in map(asset, names):
+        found = re.search(rf"['/]{re.escape(name)}['?\"]", text)
+        assert found, f"{name} 을(를) 싣지 않습니다"
+        spots.append((found.start(), name))
+    return all(first[0] < second[0] or first[1] == second[1] for first, second in zip(spots, spots[1:], strict=False))
+
+
+def loads_late(text: str, name: str) -> bool:
+    """템플릿이 옛 이름 ``name`` 을 화면을 막지 않고 싣는지. 모듈은 적지 않아도 늦게 돈다."""
+    tag = next((one for one in _SCRIPT_TAG.findall(text) if asset_url_call(asset(name)) in one), "")
+    return " defer" in tag or 'type="module"' in tag
 
 
 def patch_storage(patch: Any, get_storage: Any) -> None:

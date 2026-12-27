@@ -15,8 +15,8 @@ from pathlib import Path
 import pytest
 
 from foms.api.drawing import wizard as wizard_api
-from tests.support.asset_urls import asset_url_call
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_wizard_paths import loads_in_order, loads_late, page_text
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = {
@@ -30,7 +30,6 @@ JS = {
     "wizard": ROOT / "static/js/drawing/wizard.js",
 }
 HEAD = ROOT / "static/js/drawing/part-head.json"
-TEMPLATE = ROOT / "templates/drawing/wizard.html"
 
 
 @pytest.mark.parametrize("name", sorted(JS))
@@ -68,18 +67,15 @@ def test_head_json_shape_matches_browser_contract():
 
 
 def test_template_loads_part_scripts_deferred():
-    html = TEMPLATE.read_text(encoding="utf-8")
+    html = page_text()
     for name in ("part-ai.js", "part-pack.js", "part-layout.js", "part-split.js", "part-textsize.js", "part-arrange.js",
                  "part-pair.js"):
-        tag = re.search(r'<script src="[^"]*' + re.escape(name) + r'[^"]*"[^>]*>', html)
-        assert tag, name
-        assert asset_url_call(f"js/drawing/{name}") in tag.group(0) and " defer" in tag.group(0)
+        assert loads_late(html, f"js/drawing/{name}"), name
     assert 'data-head-url="' in html
     # part-layout.js 는 part-pack.js 를 쓰고, wizard.js 는 셋 다 쓴다(defer 는 적힌 순서대로 돈다)
-    pos = {n: html.index("js/drawing/" + n) for n in ("part-pack.js", "part-layout.js", "part-split.js", "part-textsize.js",
-                                                       "part-arrange.js", "wizard.js")}
-    assert pos["part-pack.js"] < pos["part-layout.js"] < pos["part-split.js"] < pos["wizard.js"]   # 나누기 계획은 배치 계산을 쓴다
-    assert pos["part-textsize.js"] < pos["wizard.js"] and pos["part-arrange.js"] < pos["wizard.js"]
+    assert loads_in_order(html, *(f"js/drawing/{n}" for n in ("part-pack.js", "part-layout.js", "part-split.js", "wizard.js")))   # 나누기 계획은 배치 계산을 쓴다
+    assert loads_in_order(html, "js/drawing/part-textsize.js", "js/drawing/wizard.js")
+    assert loads_in_order(html, "js/drawing/part-arrange.js", "js/drawing/wizard.js")
 
 
 # 자동 배치(part-layout.js · part-pack.js · part-textsize.js · part-arrange.js) 시험은
