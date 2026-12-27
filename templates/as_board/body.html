@@ -12,7 +12,7 @@
   </a>
 {% endmacro %}
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js + queue card foms_order_contact_kv #}
-{% from 'as_visits/macros_cells.html' import render_as_orderer_line, render_as_construction_workers, render_as_main_installer, render_as_history_line, render_as_schedule_drift_badge, render_as_drift_jump_chip, render_sales_delivery_cell %}{% from 'as_visits/macros_history.html' import render_as_timeline_cell, render_as_billing_badge %}
+{% from 'as_visits/macros_cells.html' import render_as_orderer_line, render_as_construction_workers, render_as_main_installer, render_as_history_line, render_as_schedule_drift_badge, render_as_drift_jump_chip, render_sales_delivery_cell, render_as_date_tile %}{% from 'as_visits/macros_history.html' import render_as_timeline, render_as_timeline_cell, render_as_billing_badge %}
 
 {# AS 화면의 모양은 이 파일 하나가 갖고 있다. 본문에 두어야 셸이 화면을 갈아 끼울 때도 함께 실려,
    카드가 모양 없이 잠깐 보이는 일이 없다. #}

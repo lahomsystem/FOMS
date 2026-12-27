@@ -97,7 +97,8 @@ def test_hiding_twice_saves_once(pair, staff):  # noqa: F811 — pytest 준비�
     assert _line(left, "m1")["text"] == "전화함" and _line(left, "m1")["deleted_by"] == "이영희"
 
 
-@pytest.mark.parametrize("text", [None, "", "<p></p>", LONG, HUGE, "<b>굵게</b><script>x()</script>", 7])
+@pytest.mark.parametrize("text", [None, "", "<p></p>", LONG, HUGE, "<b>굵게</b><script>x()</script>", 7],
+                         ids=["없음", "빈 글", "빈 줄", "긴 글", "아주 긴 글", "꾸민 글", "숫자"])
 @pytest.mark.parametrize("way", ["log", "verdict", "patch"])
 def test_text_rules(pair, staff, way, text):  # noqa: F811 — pytest 준비를 받는다
     add_case()

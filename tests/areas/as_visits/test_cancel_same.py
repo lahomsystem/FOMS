@@ -149,7 +149,8 @@ def test_billing_when_before_is_unknown(both, billing):
 
 
 @pytest.mark.parametrize(("ready", "why"), [
-    ((), None), ((START,), cycle_cancel.NOT_RECEIVED_MESSAGE), ((START, FINISH), cycle_cancel.NOT_RECEIVED_MESSAGE)])
+    ((), None), ((START,), cycle_cancel.NOT_RECEIVED_MESSAGE), ((START, FINISH), cycle_cancel.NOT_RECEIVED_MESSAGE)],
+                         ids=["접수", "진행", "완료"])
 def test_only_received_can_be_cancelled(both, ready, why):
     add_order()
     assert refused(both(opened(), *ready, CANCEL)) == why
@@ -160,7 +161,7 @@ def test_nothing_to_cancel(both):
     assert refused(both(CANCEL)) == "취소할 AS 접수가 없습니다."
 
 
-@pytest.mark.parametrize("reason", ["", " ", None, "가" * 500, "가" * 501])
+@pytest.mark.parametrize("reason", ["", " ", None, "가" * 500, "가" * 501], ids=["빈 글", "빈칸", "없음", "500자", "501자"])
 def test_reason_length(both, reason):
     add_order()
     both(opened(), act("cancel_as_cycle", reason=reason))

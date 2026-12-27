@@ -54,7 +54,8 @@ def test_other_people(pair, staff, path, who):  # noqa: F811 — pytest 준비�
 
 
 @pytest.mark.parametrize("path", ["cancel", "close-no-visit"])
-@pytest.mark.parametrize(("reason", "status"), [("  ", 400), ("가" * 500, 200), ("가" * 501, 400), (7, 200)])
+@pytest.mark.parametrize(("reason", "status"), [("  ", 400), ("가" * 500, 200), ("가" * 501, 400), (7, 200)],
+                         ids=["빈칸", "500자", "501자", "숫자"])
 def test_reason_rules(pair, staff, path, reason, status):  # noqa: F811 — pytest 준비를 받는다
     add_order()
     assert pair(staff["office"], OPEN, ask(path, reason=reason)).status == status
