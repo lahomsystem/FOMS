@@ -28,6 +28,18 @@ _STYLESHEET_LINK_RE = re.compile(
 _ERP_PRO_INCLUDE = "{% include 'partials/shared/css_bundles/erp-pro.html' %}"
 
 
+#: 갈림 줄에서 새 공용 틀 쪽만.
+_NEW_FRAME_SIDE_RE = re.compile(r"\{% if area_is_new\('frame'\) %\}(.*?)(?=\{% else %\}|\{% endif %\})", re.S)
+
+
+def _tokens_come_first(calls: list[str]) -> bool:
+    """새 공용 틀 쪽이 토큰이 든 묶음 · 주문 목록 CSS · erp-pro 묶음을 이 차례로 한 번씩 싣는지."""
+    wanted = [name for name in calls if name in ("dist/frame-base.css", "dist/frame-bare.css", "dist/frame-erp.css")
+              or name.startswith("css/foundation/erp-pro")]
+    return len(wanted) == 3 and wanted[0] in ("dist/frame-base.css", "dist/frame-bare.css") and wanted[1:] == [
+        "css/foundation/erp-pro/08-order-list-page.css", "dist/frame-erp.css"]
+
+
 def _stylesheet_links(template: str) -> list[str]:
     """템플릿 안 stylesheet <link> 태그를 나온 순서대로 돌려준다(Jinja 주석은 뺀다)."""
     return _STYLESHEET_LINK_RE.findall(re.sub(r"\{#.*?#\}", "", template, flags=re.S))
@@ -57,7 +69,11 @@ def test_token_alias_bridge() -> None:
     for path in sorted((ROOT / "templates").rglob("*.html")):
         if path in (CSS_BUNDLE_DIR / "erp-pro.html", NEW_FRAME_STYLES):
             continue
-        source = path.read_text(encoding="utf-8")
+        whole = path.read_text(encoding="utf-8")
+        source = _NEW_FRAME_SIDE_RE.sub("", whole)
+        new_side = asset_calls("".join(_NEW_FRAME_SIDE_RE.findall(whole)))
+        if any(name == "dist/frame-erp.css" or name.startswith("css/foundation/erp-pro") for name in new_side):
+            assert _tokens_come_first(new_side), f"{path.relative_to(ROOT).as_posix()}: 새 공용 틀 쪽의 차례가 다르다"
         direct = [c for c in asset_calls(source) if c == "css/foundation/erp-pro.css" or c.startswith("css/foundation/erp-pro/")]
         assert not direct, f"{path.relative_to(ROOT).as_posix()}: erp-pro 를 묶음 조각 없이 바로 싣는다 {direct}"
         links = _stylesheet_links(source.replace(_ERP_PRO_INCLUDE, '<link rel="stylesheet" data-erp-pro-bundle>'))
@@ -74,9 +90,7 @@ def test_token_alias_bridge() -> None:
         )
         assert asset_url_call("css/foundation/foms-tokens.css") in links[tok_idx[0]], f"{rel}: foms-tokens.css 를 asset_url 로 싣지 않는다"
     # 새 공용 틀은 토큰과 erp-pro 를 제 묶음으로 싣는다. 주문 목록 CSS 는 토큰이 든 묶음 뒤에 온다.
-    order = asset_calls(NEW_FRAME_STYLES.read_text(encoding="utf-8"))
-    at = [order.index(name) for name in ("dist/frame-base.css", "css/foundation/erp-pro/08-order-list-page.css", "dist/frame-erp.css")]
-    assert at == sorted(at), "새 공용 틀이 토큰보다 erp-pro 를 먼저 싣는다"
+    assert _tokens_come_first(asset_calls(NEW_FRAME_STYLES.read_text(encoding="utf-8"))), "새 공용 틀이 토큰보다 erp-pro 를 먼저 싣는다"
     assert users >= 2, "erp-pro.css 를 싣는 템플릿(layout_head·WAM)을 못 찾았다 — 정규식 확인"
     assert "css/foundation/erp-pro.css" in css_bundle("erp-pro")
 
