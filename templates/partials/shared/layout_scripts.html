@@ -1,4 +1,4 @@
-{{ mark('shell_scripts') }}
+{% if area_is_new('frame') %}{% include 'frame/scripts.html' %}{% else %}{{ mark('shell_scripts') }}
 {# 관리자 강제 진행(ADMIN-OVERRIDE-01) 판정용 전역 role. static/js/foms/foms-admin-override.js
    의 canOverride() 가 이 값만 본다 — 페이지가 이미 심었으면 덮지 않는다. #}
 <script>window.MY_ROLE = window.MY_ROLE || {{ (current_user.role if current_user is defined and current_user else '')|tojson }};</script>
@@ -1690,4 +1690,4 @@
     <script src="{{ asset_url('js/foms/order-items-md.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/draft_resume.js') }}" defer></script>
     {% endif %}
-{{ mark('shell_scripts') }}
+{{ mark('shell_scripts') }}{% endif %}
