@@ -29,13 +29,13 @@ function regionalLabel(type: string): string {
   return type ? "지방주문 · " + type.replace(" 시공", "") : "지방주문";
 }
 
-function flagChips(flags: DraftFlags): string {
+function flagChips(flags: DraftFlags, factory2Label: string): string {
   const chips: string[] = [];
   if (flags.regional_order) {
     chips.push('<span class="foms-wizard__summary-flag">' + esc(regionalLabel(flags.regional_construction_type)) + "</span>");
   }
   if (flags.factory2) {
-    chips.push('<span class="foms-wizard__summary-flag">라홈시스템</span>');
+    chips.push('<span class="foms-wizard__summary-flag">' + esc(factory2Label) + "</span>");
   }
   if (flags.urgent) {
     chips.push('<span class="foms-wizard__summary-flag foms-wizard__summary-flag--urgent">긴급</span>');
@@ -45,7 +45,7 @@ function flagChips(flags: DraftFlags): string {
 
 function renderFlagsSummaryRow(root: Element): string {
   const flags = collectFlags(root);
-  const chips = flagChips(flags);
+  const chips = flagChips(flags, root.getAttribute("data-factory2-label") || "");
   if (!chips) return "";
   const reason = flags.urgent_reason
     ? '<div class="foms-wizard__summary-flag-reason">' + esc(flags.urgent_reason) + "</div>"

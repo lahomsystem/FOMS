@@ -35,11 +35,12 @@ interface World {
 }
 
 const plain = (html: string) => html
+  .replace('{{ current_company().factory2_label }}', '라홈시스템')
   .replace(/\{% for [^%]*%\}.*?\{% endfor %\}/gs, '<option value="홍길동">홍길동</option><option value="김철수">김철수</option>')
   .replace(/\{%.*?%\}|\{\{.*?\}\}/gs, '');
 /** 화면에는 없지만 문서에 칸이 있는 것도 견주게 제품 카드에 넣는다. */
 const EXTRA = ['measurement_date', 'construction_date'].map((name) => `<input data-product-field="${name}">`).join('');
-const PAGE = `<div id="foms-wizard-root">${[step1, step2, step3, step4]
+const PAGE = `<div id="foms-wizard-root" data-factory2-label="라홈시스템">${[step1, step2, step3, step4]
   .map(plain).join('').replace(/(<div class="[^"]*foms-wizard__product-card"[^>]*>)/, `$1${EXTRA}`)}</div>`;
 
 const el = <T extends HTMLElement = HTMLInputElement>(selector: string, at = 0) =>

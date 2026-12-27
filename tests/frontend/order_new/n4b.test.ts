@@ -49,11 +49,12 @@ const STEPS: Record<string, string> = {
   step1_basic: step1, step2_products: step2, step3_schedule: step3, step4_confirm: step4,
 };
 const plain = (html: string) => html
+  .replace('{{ current_company().factory2_label }}', '라홈시스템')
   .replace(/\{% for [^%]*%\}.*?\{% endfor %\}/gs, '<option value="홍길동">홍길동</option>')
   .replace(/\{%.*?%\}|\{\{.*?\}\}/gs, '');
 const page = shell.replace(/\r\n/g, '\n');
-const PAGE = `<div id="foms-wizard-root">${plain(page.slice(page.indexOf('<header'), page.lastIndexOf('</div>\n{% endblock %}'))
-  .replace(/\{% include 'orders\/wizard\/(\w+)\.html' %\}/g, (_all, name: string) => STEPS[name] ?? ''))}</div>`;
+const PAGE = `<div id="foms-wizard-root" data-factory2-label="라홈시스템">${plain(page.slice(page.indexOf('<header'), page.lastIndexOf('</div>\n{% endblock %}'))
+  .replace(/\{% include 'order_new\/wizard\/(\w+)\.html' %\}/g, (_all, name: string) => STEPS[name] ?? ''))}</div>`;
 
 const el = <T extends HTMLElement = HTMLInputElement>(selector: string, at = 0) => {
   const found = document.querySelectorAll<T>(selector)[at];

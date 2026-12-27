@@ -1,13 +1,10 @@
 {% extends "orders/layout.html" %}
 
 {% block styles %}
-{# foms 컴포넌트 기본 스타일(.foms-input/.foms-select/.foms-btn). /add는 /erp 경로가
-   아니라 layout_head의 foms-mobile-surfaces 번들 조건을 타지 않으므로 직접 로드한다.
-   누락 시 입력이 네이티브 기본형으로 렌더되어 plain·가로 오버플로 발생. #}
+{# 칸과 단추의 기본 모양. 이 화면은 휴대폰 화면 묶음을 싣지 않으므로 여기서 직접 싣는다. 없으면 칸이 브라우저 기본 모양으로 나온다. #}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-buttons.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-form-field.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-wizard.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/order-new.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/foms/photo-capture.css') }}">
 {% endblock %}
 
@@ -20,6 +17,7 @@
   data-initial-step="{{ initial_step }}"
   data-received-date="{{ today }}"
   data-received-time="{{ current_time }}"
+  data-factory2-label="{{ current_company().factory2_label }}"
   data-exit-href="{{ url_for('erp_dashboard.erp_dashboard') }}"
 >
   <header class="foms-wizard__head">
@@ -39,10 +37,10 @@
   <span class="foms-wizard__autosave" id="foms-wizard-autosave" aria-live="polite">✓ 자동저장됨</span>
 
   <div class="foms-wizard__body">
-    {% include 'orders/wizard/step1_basic.html' %}
-    {% include 'orders/wizard/step2_products.html' %}
-    {% include 'orders/wizard/step3_schedule.html' %}
-    {% include 'orders/wizard/step4_confirm.html' %}
+    {% include 'order_new/wizard/step1_basic.html' %}
+    {% include 'order_new/wizard/step2_products.html' %}
+    {% include 'order_new/wizard/step3_schedule.html' %}
+    {% include 'order_new/wizard/step4_confirm.html' %}
   </div>
 
   <footer class="foms-wizard__action-bar">
@@ -57,9 +55,9 @@
 
   <div class="foms-wizard__conflict" id="foms-wizard-conflict" role="dialog" aria-modal="true" aria-label="저장 충돌">
     <div class="foms-wizard__conflict-panel">
-      <h3 class="foms-wizard__title" style="font-size:calc(18px * var(--foms-fs, 1))">다른 기기에서 변경됨</h3>
+      <h3 class="foms-wizard__title">다른 기기에서 변경됨</h3>
       <p class="foms-wizard__subtitle">어떤 내용을 유지할까요?</p>
-      <div style="display:grid;gap:8px;margin-top:12px">
+      <div class="foms-wizard__conflict-actions">
         <button type="button" class="foms-btn foms-btn--secondary" data-conflict="mine">내 변경 유지</button>
         <button type="button" class="foms-btn foms-btn--secondary" data-conflict="remote">다른 기기 내용</button>
         <button type="button" class="foms-btn foms-btn--primary" data-conflict="merge">병합</button>
@@ -73,9 +71,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-  document.body.classList.add("foms-wizard-page");
-</script>
 {% include 'partials/shared/alpine_layout.html' %}
 {% include 'partials/shared/foms_alpine_toast.html' %}
 <script src="{{ asset_url('js/foms/haptic.js') }}" defer></script>
@@ -84,18 +79,12 @@
 <script src="{{ asset_url('js/foms/sync.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/offline-queue.js') }}" defer></script>
 {% endif %}
-<script src="{{ asset_url('js/foms/draft.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/draft-device.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/photo-capture.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/product-item.js') }}" defer></script>
+<script src="{{ asset_url('dist/order-new-product-rows.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/erp-attachment-preview-open.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/wizard-attachments.js') }}" defer></script>
 <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
 <script src="{{ asset_url('js/wdcalculator/spec-width-eval.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/wizard-enrich.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/wizard.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/wizard-send.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/wizard-same-customer.js') }}" defer></script>
+<script src="{{ asset_url('dist/order-new.js') }}" defer></script>
 {% endblock %}
 

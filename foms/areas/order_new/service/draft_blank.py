@@ -14,7 +14,7 @@ def _default_orderer() -> str:
     return names[0] if names else current_company().default_orderer
 
 
-#: 2단계 제품 카드 글자 칸 기본값(``templates/orders/wizard/step2_products.html``).
+#: 2단계 제품 카드 글자 칸 기본값(``templates/order_new/wizard/step2_products.html``).
 _DEFAULT_ITEM_TEXT = "상담"
 _ITEM_TEXT_DEFAULT_KEYS = frozenset({"internal", "color", "handle", "option_detail", "misc"})
 

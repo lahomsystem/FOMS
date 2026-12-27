@@ -77,7 +77,7 @@ class Desk:
         db_session.commit()
 
     def draw(self, name: str, **values: Any) -> str:
-        self.drawn.append((name, values))
+        self.drawn.append((name.replace("order_new/", "orders/"), values))  # 새 템플릿은 폴더 이름만 다르다
         return render_template(name, **values)
 
     def call(self, user: int, url: str = ADD, **request: Any) -> tuple[int, str | None, str, list[Any]]:

@@ -1,0 +1,26 @@
+{
+  "templates/orders/wizard/step1_basic.html": {
+    "why": "보기 글의 사람 이름을 지어낸 이름으로 바꿨다. 나머지 글과 태그는 같다",
+    "test": "tests/areas/order_new/test_same_n4h.py"
+  },
+  "templates/orders/wizard/step3_schedule.html": {
+    "why": "회사 이름을 회사 값에서 읽는다. 우리 회사 값이면 보이는 글이 옛것과 같다",
+    "test": "tests/areas/order_new/test_same_n4h.py"
+  },
+  "templates/orders/wizard/wizard_shell.html": {
+    "why": "화면 안 스크립트와 style= 두 곳을 스타일 파일로 옮기고, 옛 스크립트와 스타일 줄을 묶은 파일로 바꿨다. 회사 이름은 data-factory2-label 로 넘긴다. 태그 차례와 보이는 글은 같다",
+    "test": "tests/areas/order_new/test_same_n4h.py"
+  },
+  "static/css/components/foms-wizard.css:1-182": {
+    "why": "화면 안 스크립트가 body 에 붙이던 foms-wizard-page 대신 마법사가 있는지를 보고 고른다. 메뉴 감추기와 본문 여백은 앞선 규칙보다 세게 골라 important 표시를 뺐다. 고르는 요소와 값은 같다",
+    "test": "tests/areas/order_new/test_same_n4h.py"
+  },
+  "static/css/components/foms-wizard.css:456-589": {
+    "why": "같은 고객 안내와 초안 줄이 함께 쓰는 네 값을 frontend/order_new/draft/notice-box.css 로 모았다. 금액 칸의 important 표시는 함께 싣는 금액 스타일에 같은 값이 있어 뺐다",
+    "test": "tests/areas/order_new/test_same_n4h.py"
+  },
+  "static/css/components/foms-draft-resume.css": {
+    "why": "같은 고객 안내와 초안 줄이 함께 쓰는 네 값을 frontend/order_new/draft/notice-box.css 로 모았다",
+    "test": "tests/areas/order_new/test_same_n4h.py"
+  }
+}

@@ -61,7 +61,7 @@ def _wizard_page(now: dict[str, str]) -> str:
         initial_step = 1
     sales_staff, construction_staff = _staff_for_wizard()
     return render_template(
-        'orders/wizard/wizard_shell.html',
+        'order_new/wizard/wizard_shell.html',
         **now,
         draft_key=draft_key,
         initial_step=initial_step,

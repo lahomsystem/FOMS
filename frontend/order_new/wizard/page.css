@@ -1,0 +1,183 @@
+/* 새 주문 마법사의 뼈대: 머리, 진행 막대, 본문, 단계, 아래 단추 줄. */
+
+/* 마법사가 있는 화면에서는 위 메뉴를 감추고 본문을 화면 끝까지 쓴다. 왼쪽 메뉴 줄이 본문을 미는 여백도 이긴다. */
+body:has(#foms-wizard-root) .navbar,
+body:has(#foms-wizard-root) .sidebar {
+  display: none;
+}
+
+body:has(#foms-wizard-root) #main-content {
+  padding: 0;
+  max-width: 100%;
+}
+
+.foms-wizard {
+  min-height: calc(100dvh / var(--foms-ui-zoom, 1));
+  display: flex;
+  flex-direction: column;
+  background: var(--foms-surface-base, #fff);
+  font-family: var(--foms-font-sans);
+}
+
+.foms-wizard .icon-btn,
+:where(body):has(.foms-wizard) .icon-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--foms-radius-md, 8px);
+  color: var(--foms-text-primary, #111);
+  cursor: pointer;
+}
+
+.foms-wizard .icon-btn:active,
+:where(body):has(.foms-wizard) .icon-btn:active {
+  background: var(--foms-interactive-secondary, #f3f4f6);
+}
+
+.foms-wizard__head {
+  flex-shrink: 0;
+  padding: var(--foms-space-3, 12px) var(--foms-space-4, 16px) var(--foms-space-2, 8px);
+  border-bottom: 1px solid var(--foms-border-subtle, #e5e7eb);
+  display: grid;
+  gap: var(--foms-space-3, 12px);
+}
+
+.foms-wizard__head-top {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+}
+
+.foms-wizard__counter {
+  text-align: center;
+  font-size: var(--foms-font-size-sm, 14px);
+  color: var(--foms-text-tertiary, #6b7280);
+  font-variant-numeric: tabular-nums;
+}
+
+.foms-wizard__progress {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+}
+
+.foms-wizard__progress-seg {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--foms-border-subtle, #e5e7eb);
+}
+
+.foms-wizard__progress-seg.is-done {
+  background: var(--foms-color-success-500, #22c55e);
+}
+
+.foms-wizard__progress-seg.is-current {
+  background: var(--foms-interactive-primary, #2563eb);
+}
+
+.foms-wizard__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--foms-space-4, 16px);
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0));
+}
+
+.foms-wizard__title {
+  font-size: var(--foms-font-size-2xl, 24px);
+  font-weight: 700;
+  margin: 0 0 var(--foms-space-1, 4px);
+  line-height: var(--foms-line-height-tight, 1.25);
+}
+
+.foms-wizard__subtitle {
+  color: var(--foms-text-secondary, #4b5563);
+  margin: 0 0 var(--foms-space-5, 20px);
+  font-size: var(--foms-font-size-base, 1rem);
+}
+
+.foms-wizard__error {
+  margin: 0;
+  color: var(--foms-color-danger-500, #ef4444);
+  font-size: var(--foms-text-xs, 12px);
+}
+
+.foms-wizard__add-product {
+  width: 100%;
+  margin-top: var(--foms-space-3, 12px);
+}
+
+.foms-wizard__field {
+  display: grid;
+  gap: 8px;
+  margin-bottom: var(--foms-space-4, 16px);
+}
+
+.foms-wizard__label--required::after {
+  content: " *";
+  color: var(--foms-color-danger-500, #ef4444);
+}
+
+.foms-wizard__autosave {
+  position: fixed;
+  top: 14px;
+  right: 60px;
+  font-size: calc(11px * var(--foms-fs, 1));
+  color: var(--foms-color-success-600, #16a34a);
+  background: var(--foms-color-success-50, #f0fdf4);
+  padding: 2px 8px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 20;
+}
+
+.foms-wizard__autosave.is-warning {
+  color: var(--foms-color-warning-700, #b45309);
+  background: var(--foms-color-warning-50, #fffbeb);
+}
+
+.foms-wizard__autosave.is-visible {
+  opacity: 1;
+}
+
+.foms-wizard__action-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0));
+  background: var(--foms-surface-base, #fff);
+  border-top: 1px solid var(--foms-border-subtle, #e5e7eb);
+  box-shadow: 0 -4px 12px rgba(15, 17, 21, 0.06);
+  z-index: 10;
+}
+
+.foms-wizard__action-bar .foms-btn {
+  flex: 1;
+}
+
+.foms-wizard__action-bar .foms-btn--primary {
+  flex: 2;
+}
+
+.foms-wizard__step {
+  display: none;
+}
+
+.foms-wizard__step.is-active {
+  display: block;
+}
+
+.foms-wizard__product-card {
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--foms-radius-lg, 12px);
+  padding: 12px;
+  margin-bottom: 16px;
+}

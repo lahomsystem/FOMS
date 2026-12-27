@@ -84,7 +84,7 @@
     "test": "tests/frontend/order_new/n4a.test.ts"
   },
   "renderFlagsSummaryRow": {
-    "why": "표시 만들기를 flagChips · regionalLabel 로 나눔",
+    "why": "표시 만들기를 flagChips · regionalLabel 로 나눴다. 회사 이름은 화면이 넘긴 값으로 보인다",
     "test": "tests/frontend/order_new/n4a.test.ts"
   },
   "renderSummary": {

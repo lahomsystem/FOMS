@@ -2571,7 +2571,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "e3ca2b64634b3dd7"
+   "text": "b3d386f3d7d5fa93"
   },
   "R20-look-order_rules": {
    "pairs": {},
@@ -2606,7 +2606,7 @@
     "foms/services/order_draft_attachments.py:promote_draft_attachments → foms/areas/order_new/service/draft_attachments.py:promote_draft_attachments": {"old": "0213c28f47dc0ff5", "new": "5dcabb49b6c35944", "verdict": "다름"},
     "foms/services/order_draft_attachments.py:sanitize_draft_key_for_storage → foms/areas/order_new/service/draft_attachments.py:sanitize_draft_key_for_storage": {"old": "c097dd33412ee2f3", "new": "c097dd33412ee2f3", "verdict": "같음"},
     "foms/services/order_draft_attachments.py:validate_draft_attachment_upload → foms/areas/order_new/service/draft_attachments.py:validate_draft_attachment_upload": {"old": "d01ae085b72a616d", "new": "d01ae085b72a616d", "verdict": "같음"},
-    "foms/services/order_draft_blank.py:_DEFAULT_ITEM_TEXT → foms/areas/order_new/service/draft_blank.py:_DEFAULT_ITEM_TEXT": {"old": "22fdecfe1b539f33", "new": "22fdecfe1b539f33", "verdict": "같음"},
+    "foms/services/order_draft_blank.py:_DEFAULT_ITEM_TEXT → foms/areas/order_new/service/draft_blank.py:_DEFAULT_ITEM_TEXT": {"old": "22fdecfe1b539f33", "new": "22fdecfe1b539f33", "verdict": "주석만 다름"},
     "foms/services/order_draft_blank.py:_DEFAULT_ORDERER → foms/areas/order_new/service/draft_blank.py:_DEFAULT_ORDERER": {"old": "271c4cf20f4a845e", "new": "", "verdict": "없어짐"},
     "foms/services/order_draft_blank.py:_ITEM_TEXT_DEFAULT_KEYS → foms/areas/order_new/service/draft_blank.py:_ITEM_TEXT_DEFAULT_KEYS": {"old": "0d1c7c69e500dcc0", "new": "0d1c7c69e500dcc0", "verdict": "같음"},
     "foms/services/order_draft_blank.py:_default_orderer → foms/areas/order_new/service/draft_blank.py:_default_orderer": {"old": "2e87aa1f009ea198", "new": "415063542c7860f2", "verdict": "다름"},
@@ -2664,7 +2664,7 @@
     "foms/areas/order_new/queries/drafts.py": "cebc6275af284313",
     "foms/areas/order_new/service/create.py": "e05c22597708944d",
     "foms/areas/order_new/service/draft_attachments.py": "0cf59be8f6530366",
-    "foms/areas/order_new/service/draft_blank.py": "997ed83610b83e1c",
+    "foms/areas/order_new/service/draft_blank.py": "e9301090c75ca716",
     "foms/areas/order_new/service/draft_payload.py": "5a490351a219b7f4",
     "foms/areas/order_new/service/drafts.py": "effb61d5ed4a4a5e",
     "foms/areas/order_rules/queries/item_identity.py": "6a3a2f43f107d407",
@@ -2772,7 +2772,7 @@
     "foms/areas/order_new/queries/drafts.py": "cebc6275af284313",
     "foms/areas/order_new/queries/send.py": "2b7625678d000520",
     "foms/areas/order_new/routes/drafts.py": "5255092e84672c6e",
-    "foms/areas/order_new/routes/page.py": "9a2e6dd29929e8c2",
+    "foms/areas/order_new/routes/page.py": "eb56ac02794dff48",
     "foms/areas/order_new/routes/send.py": "8019a57e9bf69e24",
     "foms/areas/order_new/service/draft_payload.py": "5a490351a219b7f4",
     "foms/areas/order_new/service/draft_save.py": "17c5e2b69ded9121",
@@ -2898,7 +2898,7 @@
     "static/js/foms/wizard.js:readWizardExitHref → frontend/order_new/wizard/register.ts:readWizardExitHref": {"old": "3cace433cf19c6c7", "new": "439b275145b94705", "verdict": "다름"},
     "static/js/foms/wizard.js:recalcWizardAmounts → frontend/order_new/wizard/amounts.ts:recalcWizardAmounts": {"old": "0da12892a9243772", "new": "3645d8bfdb19d653", "verdict": "다름"},
     "static/js/foms/wizard.js:refreshSpecWidthPreviews → frontend/order_new/wizard/spec-rows.ts:refreshSpecWidthPreviews": {"old": "670b11dafcc3748d", "new": "7e516526eab631ef", "verdict": "다름"},
-    "static/js/foms/wizard.js:renderFlagsSummaryRow → frontend/order_new/wizard/summary.ts:renderFlagsSummaryRow": {"old": "5c33f6b10ffb76aa", "new": "41597dbd3568d5bb", "verdict": "다름"},
+    "static/js/foms/wizard.js:renderFlagsSummaryRow → frontend/order_new/wizard/summary.ts:renderFlagsSummaryRow": {"old": "5c33f6b10ffb76aa", "new": "92eec2264dda4d60", "verdict": "다름"},
     "static/js/foms/wizard.js:renderSummary → frontend/order_new/wizard/summary.ts:renderSummary": {"old": "7bc254d258f74a85", "new": "364b9e4486bd5ab5", "verdict": "다름"},
     "static/js/foms/wizard.js:renumberProductCards → frontend/order_new/wizard/product-cards.ts:renumberProductCards": {"old": "751b5218f316a910", "new": "4c4d18dec3b4ff1b", "verdict": "다름"},
     "static/js/foms/wizard.js:revealEmptyProductCard → frontend/order_new/wizard/product-cards.ts:revealEmptyProductCard": {"old": "569b74dd8d741002", "new": "55c1aace378399e9", "verdict": "다름"},
@@ -2922,7 +2922,7 @@
     "frontend/order_new/wizard/spec-rows.ts": "796146ade6035f3b",
     "frontend/order_new/wizard/start.ts": "a7f0ffe5c7e5d9e6",
     "frontend/order_new/wizard/steps.ts": "bc74acb972a6720c",
-    "frontend/order_new/wizard/summary.ts": "340bb0260b2273cb",
+    "frontend/order_new/wizard/summary.ts": "b8e718c810ed533a",
     "static/js/foms/wizard.js": "1db0a5921c7e0095"
    },
    "rest": {
