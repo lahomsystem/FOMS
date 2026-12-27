@@ -130,7 +130,7 @@ it('옵션과 비고: 불러오기와 직접을 바꾸고, 비고를 편다', as
   const pair = await openPair();
   await both(pair, narrow);
   await both(pair, (page) => click(page, '#addOptionBtn'));
-  await both(pair, (page) => click(page, '.wd-multi-overlay [class*="direct"], .wd-multi-overlay button'));
+  await both(pair, (page) => click(page, '.wd-madd-btn--ghost'));
   await both(pair, (page) => press(page, '#notesContainer .wd-seg__btn', 1));
   await both(pair, (page) => type(page, '.note-input', '계단 있음'));
   await both(pair, (page) => press(page, '#notesContainer .wd-seg__btn', 1));

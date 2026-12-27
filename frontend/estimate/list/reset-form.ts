@@ -14,7 +14,8 @@ function field(selector: string): HTMLInputElement {
 /** 고객명과 쿠폰 · 배송비는 두고 견적 한 개의 칸만 비운다. */
 export function resetFormKeepCustomer(): void {
   setEditingEstimateId(null);
-  field('#customerName').value = field('#customerName').value.trim();
+  const customer = field('#customerName');
+  customer.value = customer.value.trim() || customer.value;
   ensureBaseRows();
   field('#additionalOptionsContainer').textContent = '';
   resetNotes();
@@ -35,5 +36,8 @@ export function resetFormToNew(): void {
   field('#globalCouponValue').value = String(DEFAULT_COUPON);
   field('#shippingCost').value = '0';
   field('#shippingIncluded').checked = true;
+  const unitPrice = field('#currentQuoteUnitPriceMeta');
+  unitPrice.textContent = '';
+  unitPrice.classList.add('text-muted');
   resetFormKeepCustomer();
 }

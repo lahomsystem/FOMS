@@ -21,7 +21,7 @@ function baseDetail(estimates: readonly EstimateItem[]): string {
   return estimates.map(({ productName, widthMm }) => `${productName} ${formatNumber(Number(widthMm))}mm`).join(', ');
 }
 
-function amountOf({ price, quantity }: OptionRow): number {
+export function amountOf({ price, quantity }: OptionRow): number {
   return Number(price || 0) * Number(quantity || 1);
 }
 
