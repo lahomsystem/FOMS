@@ -7,14 +7,14 @@
 **지금 하는 것**(12-27 다시 시작): 많이 쓰는 덩이부터 하나씩 통째로 끝낸다. 차례는 작업실 목록(`drawing_workbench`) → 마법사(`drawing_wizard`) → 상세(`drawing_detail`) → 전달 · 확인 · 고치기 · 펜 · AS 다. 주간 한도의 60%에 가까워지면 올리고 쉬었다가 토요일(1월 2일)에 잇는다.
 
 - **작업실 덩이 끝**(아래에 결과와 함께 받을 파일을 적었다).
-- **마법사(`drawing_wizard`) 스크립트 나누기**: 끝난 조각 w5a · w5b · w5g · w8a · w9a · w9b · w5c · w10b · w8b · w10a · w5d · w11b(CSS) · w5e · w5f · w5h. **스크립트는 모두 끝났고 새 묶음 하나로 v1 · v2 · AS 가 돈다.** 도는 조각 w11a(템플릿). 함께 누르는 장면(`behave/drawing_wizard.py`)을 쓰고 있다.
+- **마법사(`drawing_wizard`) 스크립트 나누기**: 끝난 조각 w5a · w5b · w5g · w8a · w9a · w9b · w5c · w10b · w8b · w10a · w5d · w11b(CSS) · w5e · w5f · w5h. **스크립트는 모두 끝났고 새 묶음 하나로 v1 · v2 · AS 가 돈다.** 템플릿(w11a)도 끝나 스위치를 켜면 마법사가 통째로 새것으로 뜬다(크로미움에서 v1 · v2 · AS 의 첫 화면 · 그리기 · 저장 요청이 같음). 이제 견주기와 관문을 한다. 함께 누르는 장면(`behave/drawing_wizard.py`)을 쓰고 있다.
 - **상세(`drawing_detail`)**: 스크립트는 템플릿 안에 적힌 것까지 모두 옮겼다(d3a). 본문 템플릿과 `<style>` 889줄도 옮겼다(d3c). 도는 것은 d3b(작은 템플릿 8개 · CSS 둘)이고, **그것이 들어와야 새 상세 화면이 열린다**(지금 켜면 없는 템플릿 때문에 500). d3c 의 확인은 옛 글자를 빌려 놓고 잰 것이라 d3b 뒤에 한 번 더 돌린다. 그때 폭 84화면 · 요소 55,680개의 모양이 옛것과 같았다.
 - 마법사 CSS: 겹치는 선언 여덟 곳은 선택자를 묶거나 값에 이름을 붙여 하나로 만들었다. 옮긴 그대로는 크로미움이 읽은 규칙이 옛것과 차례까지 같았고(613 · 251 · 20 · 42개), 묶은 뒤에는 폭 다섯 · 마우스와 손가락에서 요소 19,920개의 계산된 모양을 견줘 다름 0 이다.
 - 끝난 덩이는 `drawing_agent` · `drawing_workbench` 둘이다. 켠 스위치는 없다. 서버는 아홉 덩이 모두 나눴다.
 
 다음에 할 것:
 
-1. 마법사: w11a(템플릿) → 견주기 → 관문.
+1. 마법사: 견주기(화면 · API · 누르기) → 기능 목록 → 관문.
 2. 상세: d3b → 두 갈래 시험 다시 → 누르는 장면 `behave/drawing_detail.py` → 견주기 → 관문.
 3. handoff · confirm · fix · pen · as: 남은 갈림 줄, 견주기 다시, 관문. fix 의 틀린 사본은 838곳 가운데 238곳까지 봤다.
 4. 구역 마무리(작업 번호 · 어려운 말 · 사람 이름).
@@ -121,7 +121,6 @@
 - 상세의 AS 카드 등(모두 `type="module"`): `workbench_detail_body.html` 3544줄 → `dist/drawing-detail-order-change.js`, 3552줄 → `drawing-detail-stray-files.js`, 3554줄 → `drawing-detail-as.js`, `workbench_as_card.html:79` → `drawing-detail-as-files.js`. 도면방 보내기(3553줄)도 함께 바꾼다.
 - 상세의 공장 요청 · 재시공 · 장 공장(모두 `type="module"`): `workbench_fix_requests.html:50` → `drawing-detail-factory-request.js`, `workbench_remake_card.html:47` → `drawing-detail-remake.js`, `workbench_detail_body.html:3556` → `drawing-base-sheet-factory.js`, `:3557` → `drawing-detail-sheet-factory.js`. 옛 이름을 찾는 시험: `test_drawing_sheet_factory_screens.py:156,350` · `test_drawing_fix_reject_api.py:282` · `test_remake_drawing_screen.py:122`.
 - 태블릿 갤러리: `templates/drawing/partials/tablet_gallery_body.html:181` → `dist/drawing-workbench-tablet-gallery.js`(module), `:180` → `dist/drawing-base-fix-send.js`. 태그 차례는 그대로. 이때 `tests/domains/test_tablet_drawing_workshop_contract.py:124-128` 도 새 자리를 보게 한다.
-- 마법사 새 `wizard.html`: `#dws-root` 에 `data-head-url="{{ asset_url('js/drawing/part-head.json') }}"` 을 넣는다. 빠지면 판 번호 없는 주소로 받아 분류기를 바꾼 뒤에도 옛것을 쓸 수 있다.
 - 상세의 전달 고치기 · 도면 고치기 · 취소 알림 스크립트는 문서마다 한 번(`shared`), 전달 창 스크립트는 화면을 갈아 끼울 때마다(`screens`) 돈다.
 
 ## 화면을 갈아 끼울 때 값과 창이 남는지 본 것
