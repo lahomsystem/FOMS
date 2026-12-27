@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, Get, ScreenRun, Shot
+from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
 from tools.qa.page_steps import go
 
 BENCH = "/erp/drawing-workbench"
@@ -37,6 +37,13 @@ PROFILE = AreaProfile(
         ApiRun("closed", "drawing_wizard_closed.txt", env=OFF)),
     screens=(
         ScreenRun("panel", "drawing_wizard_screens.txt", ("pc", "tablet")),),
+    behave=(
+        BehaveRun("board", "drawing_wizard", ("draw_shapes*", "write_text*", "pen_*", "pick_*", "copy_and_paste*", "presets_v1")),
+        BehaveRun("sheets", "drawing_wizard", ("table_look*", "fill_cells*", "fill_from*", "add_and*", "start_from*", "zoom_and*", "bom_sums*")),
+        BehaveRun("pictures", "drawing_wizard", ("upload_and*", "crop_*", "sorted_by*", "crowded*", "measure_*")),
+        BehaveRun("slots", "drawing_wizard", ("tidy_*", "sort_in*", "notes_*", "frame_*", "more_menu")),
+        BehaveRun("saving", "drawing_wizard", ("someone_*", "save_*", "leave_*", "saved_drawings*", "take_*", "fix_in*")),
+        BehaveRun("people", "drawing_wizard", ("swap_*", "draw_for*", "copy_for*", "only_look*", "look_at*", "by_finger*"))),
     shots=SHOTS,
     phone_shots=(),
     presses=(OLD_FORM, NEW_FORM, DRAFT, SENT),
