@@ -293,3 +293,13 @@ test('창을 새것으로 갈아 끼워도 보내고, 옛 창의 늦은 답이 �
   await send(fresh);
   expect(server.sentTo(CREATE)).toHaveLength(2);
 });
+
+test('회사 문자를 고르는 칸이 있으면 알림톡 대신 문자 주소로 보낸다', async () => {
+  const { server, root } = await sheet();
+  server.on('POST /api/share/send-sms/5', () => json({ success: true, data: { sent: true } }));
+  need(root, '#dw-send-channel-mine').insertAdjacentHTML('afterend', '<input type="radio" name="dw-send-channel" value="company" id="company">');
+  choose(need<HTMLInputElement>(root, '#company'));
+  await send(root);
+  expect(server.sentTo('POST /api/share/send-sms/5').map((sent) => sent.body)).toEqual([{ token: 'tok', source_screen: 'drawing_tab' }]);
+  expect(server.sentTo(ALIMTALK)).toHaveLength(0);
+});

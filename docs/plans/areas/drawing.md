@@ -1855,7 +1855,7 @@
 | drawing-customer-send.js /api/share/revoke/ | static/js/foms/drawing-customer-send.js:133 |  | frontend/drawing_base/customer/send.ts | 누르기 drawing_detail_customer |
 | drawing-customer-send.js /api/orders/ | static/js/foms/drawing-customer-send.js:148 |  | frontend/drawing_base/customer/ok.ts, frontend/drawing_base/customer/revision-edit.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | drawing-customer-send.js /api/share/create/ | static/js/foms/drawing-customer-send.js:218 |  | frontend/drawing_base/customer/send.ts | 누르기 drawing_detail_customer |
-| drawing-customer-send.js /api/share/send-sms/ | static/js/foms/drawing-customer-send.js:239 |  | frontend/drawing_base/customer/send.ts (send-sms) |  |
+| drawing-customer-send.js /api/share/send-sms/ | static/js/foms/drawing-customer-send.js:239 |  | frontend/drawing_base/customer/send.ts (send-sms) | 시험 tests/frontend/drawing_base/customer-send.test.ts |
 | drawing-customer-send.js /api/share/send-alimtalk/ | static/js/foms/drawing-customer-send.js:239 |  | frontend/drawing_base/customer/send.ts (send-alimtalk) | 시험 tests/frontend/drawing_base/customer-send.test.ts |
 | drawing-handoff.js /api/orders/ | static/js/foms/drawing-handoff.js:104 |  | frontend/drawing_detail/cards/handoff.ts, frontend/drawing_base/customer/ok.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | drawing-item-cancel.js /api/orders/ | static/js/foms/drawing-item-cancel.js:56 |  | frontend/drawing_base/items/item-cancel.ts, frontend/drawing_detail/cards/cancel-warn-mobile.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |

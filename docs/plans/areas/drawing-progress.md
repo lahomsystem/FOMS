@@ -4,25 +4,18 @@
 
 ## 여기까지 했고 다음은 이것
 
-**지금 하는 것**(12-27 다시 시작): 많이 쓰는 덩이부터 하나씩 통째로 끝낸다. 차례는 작업실 목록(`drawing_workbench`) → 마법사(`drawing_wizard`) → 상세(`drawing_detail`) → 전달 · 확인 · 고치기 · 펜 · AS 다. 주간 한도의 60%에 가까워지면 올리고 쉬었다가 토요일(1월 2일)에 잇는다.
-
-- **작업실 덩이 끝**(아래에 결과와 함께 받을 파일을 적었다).
-- **마법사 덩이 끝**(아래에 결과와 함께 받을 파일을 적었다).
-- **상세(`drawing_detail`)**: 서버 · 스크립트 · 템플릿 · CSS 를 모두 옮겨 스위치를 켜면 통째로 새것으로 뜬다. 지금은 눌러 보는 장면 61개를 옛것과 견주는 중이다.
-- 마법사 CSS: 겹치는 선언 여덟 곳은 선택자를 묶거나 값에 이름을 붙여 하나로 만들었다. 옮긴 그대로는 크로미움이 읽은 규칙이 옛것과 차례까지 같았고(613 · 251 · 20 · 42개), 묶은 뒤에는 폭 다섯 · 마우스와 손가락에서 요소 19,920개의 계산된 모양을 견줘 다름 0 이다.
-- 끝난 덩이는 `drawing_agent` · `drawing_workbench` · `drawing_wizard` 셋이다. 켠 스위치는 없다. 서버는 아홉 덩이 모두 나눴다.
+**지금 하는 것**: 덩이 아홉은 옮기기 · 나누기 · 옛것과 견주기 · 관문이 모두 끝났다. 켠 스위치는 없다. 지금은 고치기 · 확인 덩이의 시험이 틀린 코드를 잡는지 뽑아 보고, 구역 마무리(가드 여섯 파일과 전체 smoke 한 번)를 한다.
 
 다음에 할 것:
 
-1. 상세: 두 갈래 시험 다시 → 누르는 장면 `behave/drawing_detail.py` → 통째 견주기 → 기능 목록 → 관문.
-2. handoff · confirm · fix · pen · as: 통째 견주기는 했다(고치기는 모두 같음. 전달 · 확인 · AS 는 Postgres 에서 주문이 놓이는 차례만 달랐다. 전달은 옛것끼리 견줘도 같은 33개가 다르게 나와 새 코드 때문이 아니다. 펜은 PC 화면 하나를 다시 본다). 남은 것은 기능 목록과 관문. fix 의 틀린 사본은 838곳 가운데 238곳까지 봤다.
-3. 구역 마무리(작업 번호 · 어려운 말 · 사람 이름).
+1. 고치기 · 확인의 틀린 사본을 뽑아 보고 뜻 있는 자리만 시험을 더한다.
+2. 가드 여섯 파일과 전체 smoke 를 한 번 돌리고, 이 글 맨 위에 "끝"이라고 적는다.
 
 ## 덩이마다 어디까지 왔나
 
 ### 덩이 drawing_agent 끝
 
-- `area_gate.py drawing_agent --skip smoke`: 통과 11 · 실패 1. 실패는 `test_clean_area.py::test_our_new_code_is_clean` 하나로, 아직 손보지 않은 다른 도면 덩이 때문이다. 그 덩이들이 끝나면 풀린다.
+- `area_gate.py drawing_agent --skip smoke`: 통과 11 · 실패 1. 실패는 `test_clean_area.py::test_our_new_code_is_clean` 하나로, 아직 손보지 않은 다른 도면 덩이 때문이었고, 지금은 풀렸다(여섯 덩이의 관문에서 `clean_area` 통과).
 - `compare_area.py drawing_agent . all`: 갈래 6 · 같음 3 · 다름 3 · 못 돎 0. 다름 셋(14 · 14 · 4)은 모두 새 화면의 HTML 이 옛것과 다르게 적힌 것이고, PC · 태블릿 · 휴대폰 화면 견주기 셋은 같다.
 - `wrong_copies.py`: 틀리게 바꾼 277곳 가운데 275곳을 시험이 잡았다. 남은 둘은 바꿔도 결과가 같은 자리다(`routes/agent.py:74` 팀이 없는 사람의 기본 글자, `:78` 주소에서 온 번호는 비지 않음).
 - 검토(Opus): 켜는 것을 막을 다름 없음. 시험의 빈틈 둘은 메웠다.
@@ -32,7 +25,7 @@
 
 - 눌러 보는 장면 `behave/drawing_workbench.py`(보드 · 목록 · 요청 서랍 · 태블릿 · 휴대폰)와 화면 30장(PC · 태블릿 · 휴대폰 열 장씩)이 옛것과 같다. 화면에서 다른 것은 CSS 를 싣는 파일뿐이고, 요소의 모양 값은 모두 같다. API 답이 다른 줄은 모두 화면 HTML 이고, 그 HTML 은 `test_same_r3e_html.py` · `test_same_r3f_html.py` · `test_same_tablet_sheet.py` 가 일부러 바꾼 태그만 걷어 내고 한 글자씩 견준다.
 - 견주다 고친 것 셋: ① 현황판에 다녀오면 단계 칸 여백이 줄던 것(옛 `!important` 일곱 개를 되살림) ② 작업실 주소를 바로 연 뒤 주문을 누르면 상세의 카드 오른쪽 여백이 8px 로 줄던 것(옛것은 20px). 바로 열 때만 싣는 `after-first-open.css` 를 두었다. 셸로 들어온 작업실에서는 옛것도 남지 않는다. ③ 목록 CSS 를 본문에 실어 셸이 한 번 더 받고 기다리던 것. 옛것처럼 바로 열 때는 문서 머리에, 셸로 올 때는 조각에 싣는다.
-- `area_gate.py drawing_workbench`: 통과 9 · 실패 3. 작업실 몫으로 걸린 옛 시험 셋(옛 파일 이름을 찾던 것)은 고쳐서 두 갈래 모두 통과했다. 남은 실패는 아직 나누는 중인 마법사와 다른 덩이 때문이다: `in_step`(마법사 장부), `npm_test`(그리기 조각의 중간 모습 1개, 컴퓨터가 바빠 시간이 넘은 것 2개), `test_our_new_code_is_clean`. 구역 시험은 새 갈래 3099개, 옛 갈래 3102개가 통과했다.
+- `area_gate.py drawing_workbench`: 통과 9 · 실패 3. 작업실 몫으로 걸린 옛 시험 셋(옛 파일 이름을 찾던 것)은 고쳐서 두 갈래 모두 통과했다. 남은 실패는 그때 나누던 마법사와 다른 덩이 때문이었고 지금은 풀렸다: `in_step`(마법사 장부), `npm_test`(그리기 조각의 중간 모습 1개, 컴퓨터가 바빠 시간이 넘은 것 2개), `test_our_new_code_is_clean`. 구역 시험은 새 갈래 3099개, 옛 갈래 3102개가 통과했다.
 - 먼저 받을 때 함께 받을 새 코드(모두 나누기와 견주기가 끝난 서버 파일이고, 안 끝난 화면 코드에는 기대지 않는다):
   - `drawing_base` 폴더 통째(서버 · 화면).
   - `drawing_as`: `queries/{__init__,order,records}` · `service/{__init__,drawing,drawing_drafts,drawing_notify,drawing_run,drawing_sent,drawing_sheets,drawing_steps,drawing_views}`
@@ -57,45 +50,57 @@
   - `drawing_handoff`: `queries/{__init__,draftsman,transfer}` · `service/{__init__,assignee_write,transfer,transfer_after,transfer_check,transfer_hotfix,transfer_job,transfer_marks,transfer_notice,transfer_plan}`
   - `drawing_pen`: `service/{__init__,final_pen_save}`
 
-나머지 덩이는 아직이다. 켜는 차례는 `drawing_agent · drawing_pen · drawing_as · drawing_fix · drawing_wizard · drawing_handoff · drawing_confirm · drawing_workbench · drawing_detail` 이고, `drawing_base` 는 스위치가 없는 바탕이다.
+켜는 차례는 `drawing_agent · drawing_pen · drawing_as · drawing_fix · drawing_wizard · drawing_handoff · drawing_confirm · drawing_workbench · drawing_detail` 이고, `drawing_base` 는 스위치가 없는 바탕이다.
+
+### 여섯 덩이의 관문(상세 · 펜 · AS · 고치기 · 전달 · 확인을 함께)
+
+- `area_gate.py drawing_detail drawing_pen drawing_as drawing_fix drawing_handoff drawing_confirm --skip smoke,compare`: 통과 10 · 실패 2. 둘 다 고쳐 그것만 다시 봤다.
+  - `same_code`: 여섯을 함께 볼 때 까닭 칸 22줄이 비어 있었다. 채운 뒤 모자란 것 0개.
+  - `npm_test`: 4,599개 가운데 셋. 코드 탓이 아니었다. 하나는 앞 시험이 남긴 '1.8초 뒤 새로 읽기' 타이머가 바쁜 컴퓨터에서 다음 시험에 끼어든 것(시험이 끝나면 타이머를 지우게 했고, 일부러 늦춰서 고침 앞뒤를 봤다), 둘은 30초 시간 초과(시간을 늘렸다). 다시 돌려 모두 통과했다.
+- 구역 시험은 옛 갈래와 새 갈래 모두 통과했다. 옛 도면 시험 280개 파일은 스위치 아홉을 모두 켠 것과 모두 끈 것이 똑같이 4,167개 통과다.
+- 기능 목록(`drawing.md`)에 빈칸이 없다. 준비 주문에 나오지 않던 화면 자리 열한 곳은 `test_same_rare_parts.py` 가 값을 채워 옛 조각과 견준다.
+
+### 덩이 drawing_detail 끝
+
+- 누르는 장면 64개가 모두 같다(보기 11 · 전달 17 · 요청 9 · AS 8 · 고객 10 · 휴대폰 9). 화면 33장(PC · 태블릿 · 휴대폰 열한 장씩)에서 요소의 모양 값이 다른 것은 없고, 규칙을 싣는 파일만 다르다.
+- API 답이 다른 줄은 모두 화면 HTML 이고 `<style>` 과 스크립트를 싣는 자리뿐이다. HTML 은 `test_same_detail_html.py` 가 일부러 바꾼 태그만 걷고 한 글자씩 견준다. 저장된 값은 다름 0.
+- 먼저 받을 때 함께 받을 새 코드:
+  - `drawing_base` 통째
+  - `drawing_as`: `queries/{__init__,order,records}` · `service/{__init__,drawing,drawing_drafts,drawing_notify,drawing_run,drawing_sheets,drawing_steps,drawing_views}`
+  - `drawing_confirm`: `queries/{__init__,customer_sent_state}` · `service/{__init__,customer_send,customer_send_bar,customer_send_view,customer_sent_state,handover_view,partial_view,remove_one,revision_edit,revision_files,revision_source}`
+  - `drawing_fix`: `queries/{__init__,people,records,transfer}` · `service/{__init__,factory_view,marks,progress,requests,requests_view,transfer}`
+  - `drawing_handoff`: `service/{__init__,transfer_plan}`
+  - `drawing_wizard`: `queries/{__init__,common}` · `service/{__init__,common,pending_versions}`
+  - `drawing_workbench`: `queries/{__init__,as_rows,display,read_model,remake}` · `service/{__init__,as_rows,board,display,drawing_people,handover_badge,production,tablet_pc_same}`
+
+### 덩이 drawing_handoff 끝
+
+- 통째 견주기에서 Postgres API 갈래 하나만 다르고, 33개 모두 주문이 놓이는 차례다. 옛것끼리 두 번 견줘도 같은 33개가 다르게 나와 새 코드 때문이 아니다.
+- 함께 받을 새 코드: `drawing_base` 통째 · `drawing_as` 의 `queries/{__init__,order,records}` `service/{__init__,drawing,drawing_drafts,drawing_notify,drawing_run,drawing_sheets,drawing_steps}` · `drawing_confirm` 의 `service/{__init__,remove_one,revision,revision_files}` · `drawing_fix` 의 `queries/{__init__,orders,records,transfer}` `service/{__init__,hotfix_factory,progress,sheet_factory,transfer}` · `drawing_pen` 의 `service/{__init__,final_pen_save}` · `drawing_wizard` 의 `queries/{__init__,common}` `service/{__init__,blank_sheet,common,pending_versions}`
+
+### 덩이 drawing_confirm 끝
+
+- 통째 견주기에서 Postgres API 갈래의 2건만 다르다. 이 스위치가 바꾸지 않는 생산 홈 화면의 주문 차례다.
+- 함께 받을 새 코드: `drawing_base` 통째 · `drawing_fix` 의 `service/{__init__,requests}` · `drawing_wizard` 의 `queries/{__init__,pending}` `service/{__init__,pending,pending_delete}`
+
+### 덩이 drawing_fix 끝
+
+- 통째 견주기 여섯 갈래가 모두 같다.
+- 함께 받을 새 코드: `drawing_base` 통째 · `drawing_confirm` 의 `service/{__init__,revision_files}` · `drawing_handoff` 의 `service/{__init__,transfer_plan}`
+
+### 덩이 drawing_pen 끝
+
+- 통째 견주기 여섯 갈래가 모두 같다(PC 화면 하나는 컴퓨터가 한가할 때 다시 돌려 같음을 봤다).
+- 함께 받을 새 코드: `drawing_base` 통째 · `drawing_as` 의 `service/{__init__,drawing,drawing_drafts,drawing_sheets}` · `drawing_fix` 의 `queries/{__init__,orders,records,transfer}` `service/{__init__,hotfix_factory,progress,sheet_factory,transfer}` · `drawing_handoff` 의 `queries/{__init__,transfer}` `service/{__init__,transfer,transfer_after,transfer_check,transfer_hotfix,transfer_job,transfer_marks,transfer_notice,transfer_plan}`
+
+### 덩이 drawing_as 끝
+
+- 통째 견주기에서 Postgres API 갈래의 2건만 다르다. 스위치가 꺼진 옛 작업실 화면의 주문 차례다.
+- 함께 받을 새 코드: `drawing_base` 통째뿐이다.
 
 ## 작업마다 상태
 
-| 작업 | 상태 | 메모 |
-|---|---|---|
-| R19-a1 경계 | 됨 | 전체 총괄이 `tools/qa/areas.py` 를 고쳤다 |
-| R19-c0 빈 틀 | 됨 | 파이썬 폴더 열 개와 스위치 아홉. 화면 틀은 화면 작업마다 넣는다 |
-| R19-m0 파이썬 옮기기 | 됨 | 새 파일 145개. 주소 62개가 모두 새 함수와 이어졌다 |
-| R19-n1 그림 판 서버 | 됨 | 저장 함수를 다섯으로 나눴다. 견주기 여섯 갈래 다름 0. 검토와 틀린 사본이 남았다 |
-| R19-b1 · b2 · b3 바닥 서버 | 됨 | `drawing_base` |
-| R19-g1 · g2 AI 도면팀원 | 됨 | 서버와 화면. 견주기와 검토 끝. 켜는 것을 막을 다름은 없었다. 틀린 사본도 끝 |
-| R19-s1 AS 도면 서버 | 됨 | 견주기 여섯 갈래 다름 0. 틀린 사본 끝(남은 일곱은 바꿔도 결과가 같은 자리). 검토가 남았다 |
-| R19-f1 도면 고치기 서버 | 됨 | 견주기 여섯 갈래 다름 0. 검토와 틀린 사본이 남았다 |
-| R19-x1 · x3 · x4 바닥 화면 | 됨 | x3 는 표 둘(`R19-x3a` · `R19-x3b`)로 나눴다 |
-| R19-x2 요청 서랍 화면 | 됨 | 아직 옛 템플릿이 옛 스크립트를 싣는다. 바꿀 자리는 아래에 적었다 |
-| R19-w3 마법사 규칙 · 기억 · 양식 | 됨 | |
-| R19-k1 · k2 수정 요청 · 고객 전송 · 제품 취소 | 됨 | 화면 견주기 · 틀린 사본 · 검토가 남았다 |
-| R19-w1 · w2 마법사 저장 · 임시본 · 그림 · 문구 | 됨 | w2 의 틀린 사본 130곳 가운데 85곳이 남았다 |
-| R19-h2 전달 취소 · 담당 지정 | 됨 | 견주는 시험까지 698개가 두 갈래에서 통과, 틀린 사본 931개를 돌려 남은 것은 바꿔도 결과가 같은 자리뿐 |
-| R19-p1 준비물 | 됨 | 주문 43개. 새 주문은 맨 뒤에 넣는다 |
-| R19-p2 시험 표 | 여섯 됨 | agent · pen · as · fix · confirm · handoff. wizard · workbench · detail 이 남았다 |
-| R19-r2 작업실의 요청 서랍 · 읽기 모델 · 태블릿 창 | 됨 | 견주는 시험 703개와 옛 시험이 두 갈래 모두 통과. 틀린 사본에서 남은 자리는 바꿔도 결과가 같다 |
-| R19-r3a 작업실 보드 스크립트 넷 | 됨 | 화면 시험 117개. 틀린 사본 74곳 가운데 73곳을 잡았고 하나는 바꿔도 같은 자리 |
-| R19-d2a 확정 도면 펜 · 도면과 제품 잇기 화면 | 됨 | 화면 시험 120개. 틀린 사본에서 남은 넷은 눌러서는 닿지 못하는 자리 |
-| R19-r3b 작업실 목록 스크립트 | 됨 | 작업실 화면 시험 211개. 틀린 사본 128곳에서 남은 것 없음. 목록을 열 때마다 스크립트가 하나씩 더 붙는 것까지 옛것과 같다 |
-| R19-d2b 상세의 AS 카드 · 주문 변경 띠 · 미전달 파일 화면 | 됨 | 상세 화면 시험 239개. 틀린 사본 149곳 가운데 148곳을 잡았고 하나는 뜻이 같은 자리 |
-| R19-h1 · r1 도면 전달 · 작업실 목록과 보드 서버 | 됨 | 두 갈래 2278개 통과 |
-| R19-d1 상세 화면 서버 | 됨 | 두 갈래 232개와 목록 1913개 통과. 틀린 사본 840곳에서 남은 55곳은 바꿔도 결과가 같은 자리 |
-| R19-r3c 작업실 태블릿 갤러리 | 됨 | 작업실 화면 시험 308개. 틀린 사본 146곳을 모두 잡았다. 진짜 크로미움에서 손가락 누르기도 견줬다 |
-| R19-r3d 작업실 태블릿 넘겨 보기 | 됨 | 판정 · 넘기기 · 화면 갈아 끼우기를 옛것과 견줬다. 크로미움 손가락 누르기 같음. 틀린 사본 139곳에서 남은 일곱은 바꿔도 결과가 같은 자리 |
-| R19-d2c 상세의 전달 고치기 · 전달 창 · 취소 알림 · 도면 고치기 | 됨 | 작업실과 상세 화면 시험 768개 통과 |
-| R19-r3f 작업실 휴대폰 · 태블릿 템플릿 | 됨 | 담당 단추는 문서에서 한 번만 듣는다. 누르기 장면 `behave/drawing_workbench.py` 를 옛것끼리 돌려 모두 같음 |
-| R19-r3e 작업실 PC 목록 · 날짜 판 템플릿과 CSS | 됨 | 화면 시험 399개, 서버 시험 1331개 통과 |
-| R19-w5a 마법사 바닥(상태 · 타입 · 저장 모양 · 되돌리기) | 됨 | 옛 스크립트를 실제로 돌려 견주는 도우미 `tests/frontend/drawing_wizard/old-wizard.ts`. 틀린 사본에서 남은 넷은 바꿔도 결과가 같은 자리 |
-| R19-w5b 마법사 양식과 그림 판 | 됨 | 틀린 사본 85곳 가운데 다섯이 남았고 넷은 바꿔도 결과가 같다 |
-| R19-w9a 마법사 그림 종류(AI · 딱지 · 기억 · 짝 · 상태) | 됨 | 시험 57개. 진짜 브라우저의 AI 실행기는 화면이 생긴 뒤 본다 |
-| R19-w9b 마법사 자동 배치 · 나누기 · 글자 크기 · 빈 장 | 됨 | 틀린 사본 77곳 가운데 남은 둘은 바꿔도 답이 같은 자리 |
-| 나머지 | 아직 | w5~w11 · r3 의 나머지 · d2 · d3(화면), e1, z1~z4 |
+계획서의 작업(경계 · 빈 틀 · 서버 옮기기와 나누기 · 바닥 · 스위치 아홉의 화면 · 준비물 · 시험 표 · 견주기)은 모두 됐다. 작업마다 일꾼이 받은 글은 `drawing-jobs.md` 에 있다.
 
 ## 정한 것과 까닭
 
@@ -103,7 +108,7 @@
 - 화면마다 값을 넣는 등록 둘(`drawing_final_pen_on` · `drawing_request_drawer_on`)과 수령 확인 명령 등록은 옮기지 않고 옛 등록을 쓴다. 두 번 등록하면 앱이 구역을 달지 못한다. **옛 코드를 지울 때 새 자리로 옮겨야 한다.**
 - 주문을 쓰는 새 파일 가운데 옛 파일이 명단에 있는 것은 같은 갈래로 저장 길 명단에 올렸다. 옛 자리도 명단에 없던 다섯은 올리지 않고 `test_rev_99.py` 의 기준값을 바탕의 39에서 44로 올렸다. **합칠 때는 바탕의 수에 도면의 다섯을 더한다.**
 - `tests/domains/test_new_areas.py` 의 고침은 상담 AI 가지(`clean/assistant`)의 것과 글자까지 같다. 요청 횟수 제한이 스위치를 감싼 주소가 있어서 필요하다.
-- `as_drawing.py` 와 `final_drawing_gate.py` 의 `__all__` 에서 남의 이름 하나씩(`as_drawing_keys` · `DRAWING_통과 9 · 실패 3. 작업실 몫으로 걸린 옛 시험 셋(옛 파일 이름을 찾던 것)은 고쳐서 두 갈래 모두 통과했다. 남은 실패는 아직 나누는 중인 마법사와 다른 덩이 때문이다: `in_step`(마법사 장부), `npm_test`(그리기 조각의 중간 모습 1개, 컴퓨터가 바빠 시간이 넘은 것 2개), `test_our_new_code_is_clean`. 구역 시험은 새 갈래 3099개, 옛 갈래 3102개가 통과했다.D_COMMANDS`)을 뺐다. `same_code.py` 의 상수 '다름 2'가 이것이다. 새 코드는 그 이름을 주인 파일에서 바로 부른다.
+- `as_drawing.py` 와 `final_drawing_gate.py` 의 `__all__` 에서 남의 이름 하나씩(`as_drawing_keys` · `DRAWING_GATED_COMMANDS`)을 뺐다. `same_code.py` 의 상수 '다름 2'가 이것이다. 새 코드는 그 이름을 주인 파일에서 바로 부른다.
 
 - `templates/drawing/layout.html` 은 옮기지 않는다. 틀 구역이 옮길 것이다. 새 도면 템플릿은 이 파일을 물려받는다.
 - 마법사 화면(`wizard.js`)은 가장 어려워 맨 나중에 한다. 작은 덩이부터 끝낸다.
