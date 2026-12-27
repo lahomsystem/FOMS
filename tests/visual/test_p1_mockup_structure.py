@@ -385,9 +385,7 @@ def test_p1_measurement_dashboard_renders_home_ia(
 
 def test_p1_drawing_mobile_v2_home_ia_parity() -> None:
     """탭2 도면: 모바일 v2가 홈 IA 셸/칩/큐/FAB 셀렉터를 사용하고 process-map은 모바일 hide."""
-    body = (ROOT / "templates/drawing/partials/workbench_dashboard_body.html").read_text(
-        encoding="utf-8"
-    )
+    body = wb.list_body_text()
     queue = (ROOT / wb.PHONE_QUEUE).read_text(
         encoding="utf-8"
     )

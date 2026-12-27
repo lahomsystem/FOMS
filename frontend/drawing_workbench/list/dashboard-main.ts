@@ -6,13 +6,13 @@
  */
 import { ask, offer, oldScriptRan } from '../../shell/hub';
 import { openBatchAssignModal, openSingleAssignModal, saveBatchAssign, saveSingleAssign } from './assign';
-import { bindAssignButtons } from './assign-press';
 import { bindFilterForm, bindPipelineDelegation, buildPageUrl, buildSortUrl } from './go';
 import { newListeners } from './listen';
 import { clearAllSelections, toggleSelectAll, updateBatchBar } from './pick-rows';
+import { bindTablePresses } from './press';
 import { bindMobileCards, bindRowNavigation } from './row-open';
 
-/** 화면 템플릿과 태블릿 스크립트, 날짜 판이 이 이름으로 부른다. */
+/** 표의 단추와 태블릿 스크립트, 날짜 판이 이 이름으로 부른다. */
 const FOR_SCREENS = {
   toggleSelectAll,
   updateBatchBar,
@@ -57,7 +57,7 @@ function init(): void {
   Object.entries(FOR_SCREENS).forEach(([name, value]) => offer(name, value, { forOldScripts: true }));
   bindOnce('__DW_WORKBENCH_PIPELINE_BOUND', bindPipelineDelegation);
   bindOnce('__DW_WORKBENCH_ROW_NAV_BOUND', bindRowNavigation);
-  bindOnce('__DW_WORKBENCH_ASSIGN_BOUND', bindAssignButtons);
+  bindOnce('__DW_WORKBENCH_TABLE_BOUND', bindTablePresses);
 
   stopAll();
   saving?.abort();

@@ -14,6 +14,7 @@ import app as _app  # noqa: F401 — 구역 코드를 혼자 불러오면 서로
 from db import db_session
 from models import Order, OrderAttachment, User
 from tests.areas.drawing_workbench.drawer_world import order
+from tests.areas.drawing_workbench.moved_html import without_moved
 from tests.support.session_login import login_user
 
 #: 머리글에 적히는 걸린 시간.
@@ -22,7 +23,11 @@ _TOOK = re.compile(r"\d+\.\d+|(?<==)\d+(?=;|$)")
 _NEW_EACH_TIME = re.compile(r'(nonce|name="csrf-token" content|name="csrf_token" value)="[^"]*"')
 
 #: 새 화면이 부르는 템플릿 → 옛 화면이 부르던 템플릿. 이름만 다르고 그린 글자는 같아야 한다.
-OLD_TEMPLATES = {"drawing_workbench/tablet_sheet_body.html": "drawing/partials/tablet_sheet_body.html"}
+OLD_TEMPLATES = {
+    "drawing_workbench/tablet_sheet_body.html": "drawing/partials/tablet_sheet_body.html",
+    "drawing_workbench/workbench_dashboard.html": "drawing/workbench_dashboard.html",
+    "drawing_workbench/workbench_dashboard_fragment.html": "drawing/partials/workbench_dashboard_fragment.html",
+}
 
 
 def text(value: Any) -> str:
@@ -57,18 +62,35 @@ def same(old: Callable[[], Any], new: Callable[[], Any]) -> tuple[Any, list[tupl
     return seen[1]
 
 
+def _as_is(value: Any) -> Any:
+    return value
+
+
+def _without_size(headers: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """글에서 셈하는 머리글은 있는지만 본다. 싣는 파일 이름이 바뀌면 값도 달라진다."""
+    return [(name, "<글에서 셈함>" if name in ("ETag", "Content-Length") else value) for name, value in headers]
+
+
+#: 일부러 바꾼 자리를 걷어 내고 견줄 것.
+_EXPECTED: dict[str, Callable[[Any], Any]] = {"page": without_moved, "headers": _without_size}
+
+
 class Screen:
-    """주소 하나를 옛 함수와 새 함수로 열어 답 · 템플릿에 넘긴 값 · SQL 을 견준다."""
+    """주소 하나를 옛 함수와 새 함수로 열어 답 · 템플릿에 넘긴 값 · SQL 을 견준다. 화면은 일부러 바꾼 자리만 걷어 내고 견준다."""
 
     def __init__(self, client: Any, monkeypatch: Any, endpoint: str, codes: tuple[Any, Any]) -> None:
         self.client, self.patch, self.endpoint = client, monkeypatch, endpoint
         self.name = endpoint.rsplit(".", 1)[-1]
         self.codes = codes
         self.given: dict[str, Any] = {}
+        #: 마지막으로 연 옛 화면과 새 화면의 ETag.
+        self.tags: list[str] = []
         #: 마지막에 그린 템플릿의 진짜 이름.
         self.drawn = ""
         #: False 면 템플릿을 그리지 않는다. 넘긴 값만 볼 때 빨라진다.
         self.draw = True
+        #: 템플릿에 넘기는 값 가운데 바꿔서 그릴 것.
+        self.instead: dict[str, Any] = {}
 
     def open(self, url: str, who: Any, headers: dict[str, str] | None = None) -> dict[str, Any]:
         """화면을 연다. 새 함수가 템플릿에 넘긴 값 · 글자 · 머리글 · SQL 을 준다."""
@@ -77,8 +99,9 @@ class Screen:
         # 첫 번째는 처음 부를 때만 하는 일을 미리 시켜 두는 것이라 견주지 않는다.
         old, new = self.codes
         _, was, now = (self._once(code, url, headers) for code in (old, old, new))
+        self.tags = [tag for seen in (was, now) if (tag := dict(seen.get("headers", ())).get("ETag"))]
         for key, value in was.items():
-            assert now[key] == value, key
+            assert _EXPECTED.get(key, _as_is)(now[key]) == _EXPECTED.get(key, _as_is)(value), key
         return now
 
     def _once(self, code: Any, url: str, headers: dict[str, str] | None) -> dict[str, Any]:
@@ -93,8 +116,9 @@ class Screen:
 
         def shown(name: str, **passed: Any) -> str:
             self.drawn = name
-            self.given.update(template=OLD_TEMPLATES.get(name, name), passed={key: text(value) for key, value in passed.items()})
-            return render_template(name, **passed) if self.draw else name
+            name_was = OLD_TEMPLATES.get(name, name)
+            self.given.update(template=name_was, passed={key: text(value) for key, value in passed.items()})
+            return render_template(name, **{**passed, **self.instead}) if self.draw else name_was
 
         self.patch.setitem(self.client.application.view_functions, self.endpoint, view)
         self.patch.setattr(code, "render_template", shown)

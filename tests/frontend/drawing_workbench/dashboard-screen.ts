@@ -1,18 +1,24 @@
 /** 작업실 목록을 진짜 템플릿으로 띄우고, 옛 스크립트와 새 엔트리를 똑같이 눌러 일어난 일을 차례로 적는다. */
 import { readFileSync } from 'node:fs';
 import { expect, onTestFinished, vi } from 'vitest';
-import body from '../../../templates/drawing/partials/workbench_dashboard_body.html?raw';
-import card from '../../../templates/drawing/partials/workbench_mobile_queue_card.html?raw';
+import oldBody from '../../../templates/drawing/partials/workbench_dashboard_body.html?raw';
+import oldCard from '../../../templates/drawing/partials/workbench_mobile_queue_card.html?raw';
+import newBody from '../../../templates/drawing_workbench/workbench_dashboard_body.html?raw';
+import newCard from '../../../templates/drawing_workbench/workbench_mobile_queue_card.html?raw';
 import { need, plainHtml } from '../support/screen';
 import { startServer, type Server } from '../support/server';
 import { nextTurn } from '../support/turn';
 
 const OLD = readFileSync('static/js/drawing/workbench-dashboard.js', 'utf8');
 const NAMES = ['toggleSelectAll', 'updateBatchBar', 'clearAllSelections', 'openBatchAssignModal', 'openSingleAssignModal', 'build_sort_url',
-  'build_page_url', '__DW_WORKBENCH_PIPELINE_BOUND', '__DW_WORKBENCH_ROW_NAV_BOUND', '__DW_WORKBENCH_ASSIGN_BOUND', 'fomsHub', 'bootstrap',
+  'build_page_url', '__DW_WORKBENCH_PIPELINE_BOUND', '__DW_WORKBENCH_ROW_NAV_BOUND', '__DW_WORKBENCH_TABLE_BOUND', 'fomsHub', 'bootstrap',
   'FomsFixSend', '__FOMS_DRAWING_GALLERY_BOUND'];
 export const HOME = '/erp/drawing-workbench';
 export const USERS = { success: true, users: [{ id: 11, name: '김철수', team: 'DRAWING' }, { id: 12, name: '<b>이영희</b>', team: 'DRAWING' }] };
+
+/** 옛 화면은 태그에 적은 onclick 으로, 새 화면은 data-* 로 찾는다. */
+export const OPEN_BATCH = '[onclick="openBatchAssignModal()"], [data-dw-assign-picked]';
+export const PICK_NONE = '[onclick="clearAllSelections()"], [data-dw-pick-none]';
 
 export function runOld(): Promise<void> {
   (new Function(OLD) as () => void)();
@@ -35,8 +41,13 @@ export function fill(piece: string, id: number): string {
 
 const ROW = /<tr class="erp-workbench-row[\s\S]*?<\/tr>/;
 
+const PIECE = /\{% include 'drawing_workbench\/(workbench_dashboard_\w+)\.html' %\}/g;
+const BODIES = [oldBody, newBody.replace(PIECE, (_, name) => readFileSync(`templates/drawing_workbench/${name}.html`, 'utf8'))] as const;
+
 /** 서버가 그린 목록. */
-export function listHtml(ids: readonly number[]): string {
+export function listHtml(ids: readonly number[], fresh = false): string {
+  const body = BODIES[fresh ? 1 : 0];
+  const card = fresh ? newCard : oldCard;
   const rowPiece = ROW.exec(body)![0];
   const html = body.replace(ROW, '@줄@').replace(/<link[^>]*>|<script[\s\S]*?<\/script>/g, '');
   const cards = ids.map((id) => fill(card, id)).join('');
@@ -128,7 +139,7 @@ export interface Options {
   /** 옛 스크립트를 싣는 일과 새 엔트리를 싣는 일. 주지 않으면 목록 화면의 것만 싣는다. */
   runs?: readonly [Run, Run];
   /** 서버가 그린 화면. */
-  page?: (ids: readonly number[]) => string;
+  page?: (ids: readonly number[], fresh: boolean) => string;
 }
 
 export class Tab {
@@ -136,7 +147,8 @@ export class Tab {
   readonly server: Server;
   readonly main = document.createElement('div');
 
-  constructor(readonly run: Run, private readonly options: Options) {
+  /** `fresh` 면 새 템플릿으로 그린다. 스위치를 바꾼 탭은 중간에 바꾼다. */
+  constructor(readonly run: Run, private readonly options: Options, public fresh = run === runNew) {
     closeTab();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     window.history.replaceState(null, '', HOME + (options.search ?? ''));
@@ -158,7 +170,7 @@ export class Tab {
   }
 
   showList(ids: readonly number[] = this.options.ids ?? [1, 2, 3]): void {
-    this.fillMain((this.options.page ?? listHtml)(ids));
+    this.fillMain((this.options.page ?? listHtml)(ids, this.fresh));
     this.options.before?.(this.main);
   }
 
@@ -206,10 +218,13 @@ export async function answered(): Promise<void> {
   for (let turn = 0; turn < 8; turn += 1) await nextTurn();
 }
 
+/** 일부러 바꾼 자리. 태그에 적던 모양은 CSS 로, onclick 은 data-* 로 옮겼다. */
+const MOVED = / (?:onclick|onchange|data-dw-(?:stay|pick|pick-all|pick-none|assign-picked|assign-order))="[^"]*"| style="(?:position: sticky; top: 70px; z-index: 100;|width: 40px;|cursor: ?pointer;|font-size: ?1\.6rem;)"|<!--[\s\S]*?-->/g;
+
 /** 문서에 붙은 막대와 창까지 넣은 화면의 글과 켜 둔 칸. */
 function look(): unknown {
   const checked = Array.from(document.querySelectorAll('input'), (input) => input.checked);
-  return { html: document.body.innerHTML, checked };
+  return { html: document.body.innerHTML.replace(MOVED, '').replace(/\s+/g, ' '), checked };
 }
 
 /** 같은 일을 옛 스크립트와 새 엔트리에 시키고, 일어난 일과 남은 화면이 같은지 본다. 화면은 새 엔트리의 것이 남는다. */
@@ -221,9 +236,9 @@ export async function same(scenario: (tab: Tab) => unknown, options: Options = {
   });
   const results: unknown[] = [];
   let last: { tab: Tab; log: string[] } | null = null;
-  for (const run of options.runs ?? [runOld, runNew]) {
+  for (const [turn, run] of (options.runs ?? [runOld, runNew]).entries()) {
     vi.restoreAllMocks();
-    const tab = new Tab(run, options);
+    const tab = new Tab(run, options, turn === 1);
     tab.showList();
     await run();
     await scenario(tab);

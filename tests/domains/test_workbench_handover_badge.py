@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from foms.services.auth.partner_scope import PARTNER_SOURCE_MARKER
-from tests.support.drawing_workbench_paths import HANDOVER_BADGE_CSS, PHONE_CARD, handover_badge_fields
+from tests.support.drawing_workbench_paths import HANDOVER_BADGE_CSS, PHONE_CARD, handover_badge_fields, list_body_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,7 +62,7 @@ def _read(rel: str) -> str:
 
 
 def test_both_lists_render_badge_and_css_matches_mockup():
-    pc = _read("templates/drawing/partials/workbench_dashboard_body.html")
+    pc = list_body_text()
     mobile = _read(PHONE_CARD)
     for src in (pc, mobile):
         assert "r.handover_badge_label" in src and "dw-handover-badge is-{{ r.handover_badge }}" in src

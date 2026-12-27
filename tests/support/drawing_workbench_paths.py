@@ -1,6 +1,8 @@
 """도면 작업 목록 구역 시험이 부르는 이름마다 옛 자리와 새 자리를 적은 표."""
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -60,22 +62,47 @@ _PATCHES = {
     "as_search_freelancer": (f"{_OLD}.as_search:is_list_freelancer", f"{_QUERIES}.as_search:is_list_freelancer"),
 }
 
-_PARTS = ("templates/drawing/partials", "templates/drawing_workbench")
-
+_PARTS = "drawing/partials"
+_PLACES = ("templates/drawing/partials", "templates/drawing_workbench")
+_LINKS = "css/contexts/drawing"
+_SCRIPTS = "js/drawing/workbench"
 _FILES = {
-    **{name: (f"{_PARTS[0]}/{file}.html", f"{_PARTS[1]}/{file}.html")
+    # templates 아래 경로.
+    "LIST_PAGE": ("drawing/workbench_dashboard.html", "drawing_workbench/workbench_dashboard.html"),
+    "LIST_FRAGMENT": (f"{_PARTS}/workbench_dashboard_fragment.html", "drawing_workbench/workbench_dashboard_fragment.html"),
+    "LIST_BODY": (f"{_PARTS}/workbench_dashboard_body.html", "drawing_workbench/workbench_dashboard_body.html"),
+    "BOARD": (f"{_PARTS}/workbench_board_b4.html", "drawing_workbench/workbench_board_b4.html"),
+    # 두 템플릿을 고르는 코드. 저장소 맨 위에서 본 경로.
+    "LIST_ROUTE": ("foms/web/drawing/workbench.py", "foms/areas/drawing_workbench/routes/list_page.py"),
+    # 화면에 싣는 파일. static 아래 경로이고, 스크립트는 싣는 차례대로 적는다.
+    "BOARD_STYLE": (f"{_LINKS}/workbench-board-b4.css", "dist/drawing-workbench-board-b4.css"),
+    "LIST_SCRIPT": (f"{_SCRIPTS}-dashboard.js", "dist/drawing-workbench-dashboard.js"),
+    "BOARD_SCRIPTS": (tuple(f"{_SCRIPTS}-board-{name}.js" for name in ("data", "render", "actions", "as-search")),
+                      ("dist/drawing-workbench-board.js",)),
+    # 화면을 막지 않고 싣는다는 표시. 모듈은 적지 않아도 늦게 돈다.
+    "BOARD_SCRIPT_WAITS": ("defer", 'type="module"'),
+    "GALLERY_SCRIPT": ("js/foms/tablet-drawing-gallery.js", "dist/drawing-workbench-tablet-gallery.js"),
+    "REVIEW_SCRIPT": ("js/foms/tablet-drawing-review.js", "dist/drawing-workbench-tablet-review.js"),
+    "GALLERY_SCRIPT_WAITS": ("defer", 'type="module"'),
+    # 눌러도 줄을 누른 것으로 치지 않는 자리에 적는 글.
+    "STAYS_ON_LIST": ('onclick="event.stopPropagation();"', "data-dw-stay"),
+    # 저장소 맨 위에서 본 템플릿 경로.
+    **{name: (f"{_PLACES[0]}/{file}.html", f"{_PLACES[1]}/{file}.html")
        for name, file in (("PHONE_CONTROLS", "drawing_mobile_controls"), ("PHONE_QUEUE", "workbench_mobile_queue"),
                           ("PHONE_CARD", "workbench_mobile_queue_card"), ("TABLET_GALLERY", "tablet_gallery_body"),
                           ("TABLET_SHEET", "tablet_sheet_body"))},
-    "HANDOVER_BADGE_CSS": ("static/css/contexts/drawing/handover-badge.css", "frontend/drawing_workbench/css/handover-badge.css"),
-    # asset_url 에 적는 주소
-    "GALLERY_SCRIPT": ("js/foms/tablet-drawing-gallery.js", "dist/drawing-workbench-tablet-gallery.js"),
-    "REVIEW_SCRIPT": ("js/foms/tablet-drawing-review.js", "dist/drawing-workbench-tablet-review.js"),
-    # 화면을 다 읽은 뒤에 돌게 하는 글. module 은 이 글만으로 늦게 돈다.
-    "GALLERY_SCRIPT_WAITS": ("defer", 'type="module"'),
+    # 사람이 고치는 원본. 저장소 맨 위에서 본 경로.
+    "BOARD_STYLE_SOURCE": (f"static/{_LINKS}/workbench-board-b4.css", "frontend/drawing_workbench/css/board-b4.css"),
+    "HANDOVER_BADGE_CSS": (f"static/{_LINKS}/handover-badge.css", "frontend/drawing_workbench/css/handover-badge.css"),
+    "LIST_STYLE_SOURCES": ((f"templates/{_PARTS}/workbench_dashboard_styles.html",),
+                           ("frontend/drawing_workbench/css/dashboard-table.css", "frontend/drawing_workbench/css/dashboard-phone.css")),
 }
 
 _TABLE = AreaPaths("drawing_workbench", _CODE, _PATCHES, _FILES)
+
+_ROOT = Path(__file__).resolve().parents[2]
+#: 목록 본문에서 떼어 낸 조각. 옛 본문에는 한 파일에 들어 있다.
+_PIECE = re.compile(r"\{% include '(drawing_workbench/workbench_dashboard_(?:process_map|filters|table|pages|assign_modals)\.html)' %\}")
 
 
 def __getattr__(name: str) -> Any:
@@ -85,3 +112,21 @@ def __getattr__(name: str) -> Any:
 def patch_target(name: str) -> tuple[ModuleType, str]:
     """바꿔치기할 (모듈, 속성 이름)을 준다."""
     return _TABLE.patch_target(name)
+
+
+def list_body_text() -> str:
+    """목록 본문 템플릿의 글. 새것은 떼어 낸 조각을 제자리에 펼쳐서 준다."""
+    def read(name: str) -> str:
+        return (_ROOT / "templates" / name).read_text(encoding="utf-8")
+
+    return _PIECE.sub(lambda found: read(found[1]), read(_TABLE.get("LIST_BODY")))
+
+
+def list_style_text() -> str:
+    """목록의 모양을 적은 글."""
+    return "\n".join((_ROOT / name).read_text(encoding="utf-8") for name in _TABLE.get("LIST_STYLE_SOURCES"))
+
+
+def template_text(rel: str) -> str:
+    """저장소 맨 위에서 본 템플릿의 글. 목록 본문이면 조각까지 펼친다."""
+    return list_body_text() if rel == f"templates/{_TABLE.get('LIST_BODY')}" else (_ROOT / rel).read_text(encoding="utf-8")
