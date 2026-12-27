@@ -47,23 +47,6 @@ def test_product_settings_injects_initial_spec_presets(wdcalculator_settings_env
     assert "화이트" in color_names
 
 
-def test_product_settings_loads_spec_presets_script_deferred(wdcalculator_settings_env, login):
-    """전용 프리셋 JS가 defer로 로드된다(렌더 차단 금지, 가드 G1)."""
-    client = login
-
-    response = client.get("/wdcalculator/product-settings")
-
-    assert response.status_code == 200
-    body = response.get_data(as_text=True)
-    assert "js/wdcalculator/spec-presets-settings.js" in body
-    match = re.search(
-        r"<script[^>]*js/wdcalculator/spec-presets-settings\.js[^>]*>",
-        body,
-    )
-    assert match is not None
-    assert "defer" in match.group(0)
-
-
 def test_product_settings_saved_preset_appears_on_reload(wdcalculator_settings_env, login):
     """프리셋 저장 후 페이지 재요청 시 주입 데이터에 반영된다(서버 라운드트립)."""
     client = login

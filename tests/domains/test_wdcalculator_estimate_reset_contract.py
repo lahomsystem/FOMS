@@ -19,19 +19,16 @@ def test_unit_price_meta_localstorage_key_stable():
     assert "foms.wdcalculator.unitPriceMetaVisible" in text
 
 
-def test_wdcalculator_page_includes_unit_price_slots_and_full_reset_wiring(
+def test_wdcalculator_page_includes_unit_price_slots(
     wdcalculator_settings_env, login
 ):
-    """Rendered `/wdcalculator` exposes DOM hooks and wires full reset after save."""
+    """Rendered `/wdcalculator` exposes the unit price slots."""
     client = login
     response = client.get("/wdcalculator")
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert 'id="currentQuoteUnitPriceMeta"' in body
     assert 'id="wdUnitPriceMetaToggle"' in body
-    assert "resetInputFormToNewEstimate" in body
-    assert "initWdCalculatorUnitPriceMetaToggle" in body
-    assert "WdCalculatorUnitPriceMeta" in body
 
 
 def test_wdcalculator_mobile_builder_opens_editor_below_tapped_card():

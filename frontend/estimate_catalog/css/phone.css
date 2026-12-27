@@ -3,7 +3,7 @@
   /* 큰 화면의 메뉴와 본문을 감추고 아래의 휴대폰 화면만 보인다. */
   body.ps-mobile .layout-header,
   body.ps-mobile .layout-global-nav {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 부트스트랩의 .d-flex 가 !important 라서 */
   }
 
   body.ps-mobile #main-content {
