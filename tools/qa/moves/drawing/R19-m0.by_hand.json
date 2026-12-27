@@ -814,5 +814,57 @@
  "foms/api/drawing/erp_orders_drawing.py:api_order_cancel_transfer": {
   "why": "긴 함수를 권한 · 되돌릴 모습 정하기 · 저장 · 알림으로 나눴다. 답 · 남는 값 · 커밋하는 때는 옛것과 같고, 마지막 전달 실행자 번호를 못 읽으면 기록 한 줄을 더 남긴다",
   "test": "tests/areas/drawing_handoff/test_same_cancel_transfer.py::test_what_is_left"
+ },
+ "foms/web/drawing/workbench_board.py:build_board_b4": {
+  "why": "목록의 줄과 생산으로 넘어간 줄을 만드는 일을 떼어 냈다",
+  "test": "tests/areas/drawing_workbench/test_same_board.py::test_values_the_board_is_made_from"
+ },
+ "foms/web/drawing/workbench_board.py:remake_chip": {
+  "why": "주문을 읽는 SQL 을 queries/remake.py 로 옮겼다",
+  "test": "tests/areas/drawing_workbench/test_same_board.py::test_remake_chip"
+ },
+ "foms/web/drawing/workbench_board.py:_remake_photos": {
+  "why": "첨부를 읽는 SQL 을 queries/remake.py 로 옮겼다",
+  "test": "tests/areas/drawing_workbench/test_same_board.py::test_remake_card"
+ },
+ "foms/web/drawing/workbench.py:_filter_workbench_rows": {
+  "why": "거르개를 표로 적고 칸 판정을 is_in_tab 으로 떼어 냈다",
+  "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_filters_alone_and_in_pairs"
+ },
+ "foms/web/drawing/workbench.py:_build_workbench_rows": {
+  "why": "보는 사람의 권한 판정을 list_row_rights 로 옮겨 넘기는 값이 줄었다",
+  "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_rows_for_every_viewer"
+ },
+ "foms/web/drawing/workbench.py:_build_workbench_row": {
+  "why": "이름 · 도면 칸 · 보는 사람의 권한을 따로 만드는 함수로 나눴다",
+  "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_rows_for_every_viewer"
+ },
+ "foms/web/drawing/workbench.py:_row_latest_fields": {
+  "why": "마지막 전달 줄과 마지막 일의 글 고르기를 떼어 냈다",
+  "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_latest_event"
+ },
+ "foms/web/drawing/workbench.py:erp_drawing_workbench_dashboard": {
+  "why": "주소를 읽기 · 주문 찾기 · 줄 고르기 · 화면에 넘기기로 나눴다",
+  "test": "tests/areas/drawing_workbench/test_same_list_page.py::test_every_ask"
+ },
+ "foms/services/drawing_workbench_display.py:resolve_row_image_list": {
+  "why": "DB 읽기를 queries/display.py 로 내리고 주소 채우기를 fill_image_urls 로 나눴다. 답과 읽는 횟수는 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_display.py"
+ },
+ "foms/services/drawing_workbench_display.py:build_stray_drawing_files": {
+  "why": "올린 사람 이름 읽기만 queries/display.py 로 내렸다. 답과 읽는 횟수는 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_display.py"
+ },
+ "foms/services/drawing_workbench_read_model.py:build_drawing_queue_filter": {
+  "why": "50줄을 넘어 도면 단계를 지난 주문의 조건을 later_stage_conditions 로 나눴다. 만들어지는 SQL 은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_read_model.py"
+ },
+ "foms/services/drawing/as_search.py:search_ended_orders": {
+  "why": "DB 읽기를 queries/as_search.py 로 내렸다. 답과 SQL 은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_read_model.py"
+ },
+ "foms/web/drawing/tablet_sheet.py:erp_drawing_workbench_tablet_sheet": {
+  "why": "78줄 함수를 주소(routes) · 규칙(service) · 읽기(queries)로 나눴다. 템플릿에 넘기는 값과 SQL 은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_tablet_sheet.py"
  }
 }
