@@ -7,7 +7,6 @@ import oldTimeline from '../../../static/js/foms/foms-order-timeline-sheet.js?ra
 import oldItemsView from '../../../static/js/foms/order-items-md.js?raw';
 import oldProductRows from '../../../static/js/foms/product-item.js?raw';
 import oldResume from '../../../static/js/foms/draft_resume.js?raw';
-import oldStats from '../../../static/js/orders/change-reason-stats.js?raw';
 import oldEntry from '../../../static/js/orders/erp-dashboard-entry.js?raw';
 import oldStage from '../../../static/js/orders/erp-stage-override.js?raw';
 import oldCallFilter from '../../../static/js/orders/foms-call-filter.js?raw';
@@ -21,7 +20,6 @@ const SCREENS: Record<string, { old: string[]; load: () => Promise<unknown> }> =
   'order-stage-admin-ask': { old: [oldAdminAsk], load: () => import('../../../frontend/order_stage/admin-ask-main') },
   'order-changes': { old: [oldHistory], load: () => import('../../../frontend/order_changes/main') },
   'order-changes-reason': { old: [oldReason], load: () => import('../../../frontend/order_changes/reason-main') },
-  'order-changes-stats': { old: [oldStats], load: () => import('../../../frontend/order_changes/stats-main') },
   'order-detail-entry': { old: [oldEntry], load: () => import('../../../frontend/order_detail/entry-main') },
   'order-detail-calls': { old: [oldCallLog, oldCallFilter], load: () => import('../../../frontend/order_detail/calls-main') },
   'order-detail-timeline': { old: [oldTimeline], load: () => import('../../../frontend/order_detail/timeline-main') },

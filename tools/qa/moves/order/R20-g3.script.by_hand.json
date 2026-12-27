@@ -27,14 +27,6 @@
     "why": "화면마다의 값을 view 에 담고, 되풀이되던 응답 확인을 readAnswer 로 모았다.",
     "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"
   },
-  "static/js/orders/change-reason-stats.js:render": {
-    "why": "화면 요소를 바깥 변수 대신 인자(page)로 받는다.",
-    "test": "tests/frontend/order_changes/g3.test.ts::까닭 집계"
-  },
-  "static/js/orders/change-reason-stats.js:load": {
-    "why": "화면 요소를 바깥 변수 대신 인자(page)로 받는다.",
-    "test": "tests/frontend/order_changes/g3.test.ts::까닭 집계"
-  },
   "restoreUrl": {
     "why": "주문 번호를 바깥 변수 대신 view 에서 읽는다. restore.ts 로 옮겼다.",
     "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"

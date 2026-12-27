@@ -1,9 +1,8 @@
-/** 바뀐 내역 탭 · 까닭 창 · 까닭 집계: 옛 스크립트와 새 모듈이 같은 일을 하는지 견준다. */
+/** 바뀐 내역 탭 · 까닭 창: 옛 스크립트와 새 모듈이 같은 일을 하는지 견준다. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import oldHistory from '../../../static/js/orders/order-change-history.js?raw';
 import oldReason from '../../../static/js/orders/order-change-reason.js?raw';
-import oldStats from '../../../static/js/orders/change-reason-stats.js?raw';
 import { nextTurn } from '../support/turn';
 
 type Side = 'old' | 'new';
@@ -189,53 +188,6 @@ describe('바뀐 내역', () => {
       await runHistory(side);
       shot('새 판');
       await openTab();
-    });
-  });
-});
-
-/* ---------- 까닭 집계 ---------- */
-
-const STATS = '<div id="change-reason-stats" data-endpoint="/api/stats"><select data-role="days"><option value="7">7</option><option value="30" selected>30</option></select>'
-  + '<div data-role="summary">옛</div><table><tbody data-role="rows"></tbody></table></div>';
-const counted = (required: number, attached: number, skipped: number) =>
-  ({ success: true, data: { required, attached, skipped, by_code: [{ label: '고객 요청', count: 2 }] } });
-
-async function runStats(side: Side): Promise<void> {
-  if (side === 'old') {
-    new Function(oldStats)();
-    return;
-  }
-  vi.resetModules();
-  (await import('../../../frontend/order_changes/history/stats')).startChangeReasonStats();
-}
-
-describe('까닭 집계', () => {
-  it.each<[string, Answer]>([
-    ['빠진 것 있음', counted(3, 2, 1)],
-    ['모두 0', counted(0, 0, 0)],
-    ['거절 까닭', { success: false, error: '막힘' }],
-    ['거절', { success: false }],
-    ['연결 끊김', new Error('끊김')],
-  ])('%s', async (_name, answer) => {
-    await both(async (side) => {
-      world([answer, counted(1, 1, 0)]);
-      document.body.innerHTML = STATS;
-      await runStats(side);
-      await turns();
-      shot('처음');
-      const select = document.querySelector('select')!;
-      select.value = '7';
-      select.dispatchEvent(new Event('change'));
-      await turns();
-      shot('날수 바꿈');
-    });
-  });
-
-  it('집계 화면이 아니면 아무것도 안 한다', async () => {
-    await both(async (side) => {
-      world([]);
-      await runStats(side);
-      shot('뒤');
     });
   });
 });

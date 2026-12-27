@@ -1956,9 +1956,6 @@
   },
   "R20-g3.script": {
    "pairs": {
-    "static/js/orders/change-reason-stats.js:load → frontend/order_changes/history/stats.ts:load": {"old": "d3caf84efe480644", "new": "6429102f41c80ec3", "verdict": "다름"},
-    "static/js/orders/change-reason-stats.js:render → frontend/order_changes/history/stats.ts:render": {"old": "01c15a840bcf5e31", "new": "b8061313946b5ed6", "verdict": "다름"},
-    "static/js/orders/change-reason-stats.js:tile → frontend/order_changes/history/stats.ts:tile": {"old": "06fd251cc1e3ff66", "new": "dd2ca2d6aee3e3da", "verdict": "선언만 다름"},
     "static/js/orders/order-change-history.js:appendRestoreControl → frontend/order_changes/history/restore.ts:appendRestoreControl": {"old": "90e46ae25f736387", "new": "5d0a1c1082c5d45a", "verdict": "다름"},
     "static/js/orders/order-change-history.js:buildChangeList → frontend/order_changes/history/history.ts:buildChangeList": {"old": "30d47cb4485f6179", "new": "aa2a1a2413feecb4", "verdict": "다름"},
     "static/js/orders/order-change-history.js:load → frontend/order_changes/history/history.ts:load": {"old": "adca50b8d1671610", "new": "11b9de77c4b66cf0", "verdict": "다름"},
@@ -1986,13 +1983,10 @@
     "frontend/order_changes/history/history.ts": "4c1306c6ac73dc6d",
     "frontend/order_changes/history/reason.ts": "320d26f73e0802a3",
     "frontend/order_changes/history/restore.ts": "a2b41a6ff68a8ee2",
-    "frontend/order_changes/history/stats.ts": "3662e53b0c134463",
-    "static/js/orders/change-reason-stats.js": "28a65e3048046498",
     "static/js/orders/order-change-history.js": "2f342837c3902c4f",
     "static/js/orders/order-change-reason.js": "5eac6c522a700872"
    },
    "rest": {
-    "static/js/orders/change-reason-stats.js": "3a3879ac68d8a6d7",
     "static/js/orders/order-change-history.js": "94204793ab58d0db",
     "static/js/orders/order-change-reason.js": "b938e0b6399ac5da"
    },

@@ -1112,7 +1112,7 @@
 | static/css/contexts/orders/dashboard-grid.css → templates/orders/layout.html | static/css/contexts/orders/dashboard-grid.css | 현황판 · 검색 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | static/js/construction/dashboard.js → static/js/foms/order-items-md.js | static/js/construction/dashboard.js | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | static/js/orders/dashboard/erp-dashboard-detail-dom.js → static/js/foms/order-items-md.js | static/js/orders/dashboard/erp-dashboard-detail-dom.js | 현황판 · 검색 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
-| templates/admin/change_reasons.html → static/js/orders/change-reason-stats.js | templates/admin/change_reasons.html | 관리자 · 기록 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| templates/admin/change_reasons.html → static/js/orders/change-reason-stats.js | templates/admin/change_reasons.html | 관리자 · 기록 | 뺌: 옛 화면과 함께 없앤다 | 뺌 |
 | templates/construction/partials/dashboard_body.html → static/js/orders/order-detail-fragment.js | templates/construction/partials/dashboard_body.html | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | templates/construction/partials/filters_grid.html → templates/orders/partials/sort_header_macro.html | templates/construction/partials/filters_grid.html | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | templates/construction/partials/styles.html → static/css/components/foms-order-items-md.css | templates/construction/partials/styles.html | 시공 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
@@ -1654,7 +1654,7 @@
 |---|---|---|---|---|
 | foms-order-timeline-sheet.js click | static/js/foms/foms-order-timeline-sheet.js:96, static/js/foms/foms-order-timeline-sheet.js:110 |  | frontend/order_detail/mobile/timeline.ts, frontend/order_new/add/order-sheet.ts 등 84곳 | 누르기 order_detail_look, 누르기 order_detail_save |
 | order-items-md.js click | static/js/foms/order-items-md.js:101 |  | frontend/order_edit/items/calc-fields.ts, frontend/order_edit/items/master.ts 등 84곳 | 누르기 order_detail_look, 누르기 order_detail_save |
-| change-reason-stats.js change | static/js/orders/change-reason-stats.js:76 |  | frontend/order_changes/history/stats.ts, frontend/order_detail/mobile/call-log.ts 등 44곳 | 누르기 order_edit_look, 누르기 order_edit_save |
+| change-reason-stats.js change | static/js/orders/change-reason-stats.js:76 |  | 뺌: 변경 사유 집계 화면은 새 코드로 옮기지 않고 옛 코드를 지울 때 함께 없앤다 | 뺌 |
 | erp-date-multi.js click | static/js/orders/erp-date-multi.js:51, static/js/orders/erp-date-multi.js:58, static/js/orders/erp-date-multi.js:152, static/js/orders/erp-date-multi.js:168 |  | frontend/order_edit/fields/date-multi-view.ts, frontend/order_edit/fields/date-multi.ts 등 84곳 | 누르기 order_detail_look, 누르기 order_detail_save |
 | erp-date-multi.js keydown | static/js/orders/erp-date-multi.js:153, static/js/orders/erp-date-multi.js:239 |  | frontend/order_edit/fields/date-multi-view.ts, frontend/order_edit/fields/date-multi.ts 등 18곳 | 누르기 order_detail_look, 누르기 order_detail_save |
 | erp-date-multi.js pointerdown | static/js/orders/erp-date-multi.js:240 |  | frontend/order_edit/fields/date-multi.ts, frontend/order_edit/shared/start.ts 등 3곳 | 누르기 order_edit_look, 누르기 order_edit_save |
@@ -1685,13 +1685,13 @@
 | erp-order-autosave.js erp:order-saved | static/js/orders/erp-order-autosave.js:1007 |  | frontend/order_edit/autosave/cohort.ts, frontend/order_edit/autosave/start.ts 등 3곳 | 누르기 order_edit_look, 누르기 order_edit_save |
 | erp-order-autosave.js DOMContentLoaded | static/js/orders/erp-order-autosave.js:1059 |  | frontend/order_edit/autosave/inline.ts, frontend/order_edit/autosave/start.ts 등 35곳 | 누르기 order_edit_look, 누르기 order_edit_save |
 | erp-order-autosave.js shown.bs.tab | static/js/orders/erp-order-autosave.js:1063 |  | frontend/order_edit/autosave/start.ts, frontend/order_changes/history/history.ts 등 8곳 | 누르기 order_edit_look, 누르기 order_edit_save |
-| erp-order-cohort.js change | static/js/orders/erp-order-cohort.js:107 |  | frontend/order_edit/autosave/cohort.ts, frontend/order_changes/history/stats.ts 등 44곳 | 누르기 order_edit_look, 누르기 order_edit_save |
+| erp-order-cohort.js change | static/js/orders/erp-order-cohort.js:107 |  | frontend/order_edit/autosave/cohort.ts 등 44곳 | 누르기 order_edit_look, 누르기 order_edit_save |
 | erp-order-cohort.js erp:order-saved | static/js/orders/erp-order-cohort.js:114 |  | frontend/order_edit/autosave/cohort.ts, frontend/order_edit/autosave/start.ts 등 3곳 | 누르기 order_edit_look, 누르기 order_edit_save |
 | erp-send-trace.js click | static/js/orders/erp-send-trace.js:266 |  | frontend/order_edit/fields/send-trace.ts, frontend/order_edit/estimate/send.ts 등 84곳 | 누르기 order_detail_look, 누르기 order_detail_save |
 | erp-send-trace.js DOMContentLoaded | static/js/orders/erp-send-trace.js:284 |  | frontend/order_edit/fields/send-trace.ts, frontend/order_new/send/enrich.ts 등 35곳 | 누르기 order_edit_look, 누르기 order_edit_save |
 | erp-spec-calc.js click | static/js/orders/erp-spec-calc.js:174 |  | frontend/order_edit/items/calc-fields.ts, frontend/order_changes/history/reason.ts 등 84곳 | 누르기 order_detail_look, 누르기 order_detail_save |
 | erp-spec-calc.js input | static/js/orders/erp-spec-calc.js:505, static/js/orders/erp-spec-calc.js:514 |  | frontend/order_edit/items/calc-fields.ts, frontend/order_edit/items/calc.ts 등 40곳 | 누르기 order_edit_look, 누르기 order_edit_save |
-| erp-spec-calc.js change | static/js/orders/erp-spec-calc.js:515 |  | frontend/order_edit/items/calc.ts, frontend/order_changes/history/stats.ts 등 44곳 | 누르기 order_edit_look, 누르기 order_edit_save |
+| erp-spec-calc.js change | static/js/orders/erp-spec-calc.js:515 |  | frontend/order_edit/items/calc.ts 등 44곳 | 누르기 order_edit_look, 누르기 order_edit_save |
 | erp-spec-calc.js DOMContentLoaded | static/js/orders/erp-spec-calc.js:590 |  | frontend/order_edit/items/calc.ts, frontend/order_detail/mobile/attachments.ts 등 35곳 | 누르기 order_edit_look, 누르기 order_edit_save |
 | erp-spec-calc.js foms:main-content-swapped | static/js/orders/erp-spec-calc.js:594 |  | frontend/order_edit/items/calc.ts, frontend/order_detail/mobile/attachments.ts 등 9곳 | 누르기 order_detail_look, 누르기 order_detail_save |
 | erp-spec-picker.js click | static/js/orders/erp-spec-picker.js:35, static/js/orders/erp-spec-picker.js:51, static/js/orders/erp-spec-picker.js:82, static/js/orders/erp-spec-picker.js:231, static/js/orders/erp-spec-picker.js:259, static/js/orders/erp-spec-picker.js:275, static/js/orders/erp-spec-picker.js:296, static/js/orders/erp-spec-picker.js:370 |  | frontend/order_edit/items/picker-place.ts, frontend/order_changes/history/reason.ts 등 84곳 | 누르기 order_detail_look, 누르기 order_detail_save |
@@ -1699,7 +1699,7 @@
 | erp-spec-picker.js keydown | static/js/orders/erp-spec-picker.js:71, static/js/orders/erp-spec-picker.js:308 |  | frontend/order_detail/mobile/call-log.ts, frontend/order_detail/mobile/products.ts 등 18곳 | 누르기 order_detail_look, 누르기 order_detail_save |
 | erp-spec-picker.js scroll | static/js/orders/erp-spec-picker.js:114 |  | frontend/order_edit/items/pick-one.ts |  |
 | erp-spec-picker.js input | static/js/orders/erp-spec-picker.js:285 |  | frontend/order_changes/history/reason.ts, frontend/order_changes/history/restore.ts 등 40곳 | 누르기 order_edit_look, 누르기 order_edit_save |
-| erp-spec-picker.js change | static/js/orders/erp-spec-picker.js:328 |  | frontend/order_changes/history/stats.ts, frontend/order_detail/mobile/call-log.ts 등 44곳 | 누르기 order_edit_look, 누르기 order_edit_save |
+| erp-spec-picker.js change | static/js/orders/erp-spec-picker.js:328 |  | frontend/order_detail/mobile/call-log.ts 등 44곳 | 누르기 order_edit_look, 누르기 order_edit_save |
 | erp-stage-override.js click | static/js/orders/erp-stage-override.js:640, static/js/orders/erp-stage-override.js:661 |  | frontend/order_stage/override/wire.ts, frontend/order_changes/history/reason.ts 등 84곳 | 누르기 order_detail_look, 누르기 order_detail_save |
 | erp-stage-override.js change | static/js/orders/erp-stage-override.js:651, static/js/orders/erp-stage-override.js:656, static/js/orders/erp-stage-override.js:680 |  | frontend/order_stage/override/guard.ts, frontend/order_stage/override/wire.ts 등 44곳 | 누르기 order_edit_look, 누르기 order_edit_save |
 | erp-stage-override.js hide.bs.modal | static/js/orders/erp-stage-override.js:668 |  | frontend/order_stage/override/wire.ts |  |
@@ -1715,7 +1715,7 @@
 | foms-call-log.js click | static/js/orders/foms-call-log.js:251 |  | frontend/order_detail/mobile/call-log.ts, frontend/order_detail/mobile/call-filter.ts 등 84곳 | 누르기 order_detail_look, 누르기 order_detail_save |
 | foms-call-log.js submit | static/js/orders/foms-call-log.js:285 |  | frontend/order_detail/mobile/call-log.ts, frontend/order_detail/panel/filters.ts 등 6곳 | 누르기 order_list_look, 누르기 order_list_save |
 | foms-call-log.js keydown | static/js/orders/foms-call-log.js:297 |  | frontend/order_detail/mobile/call-log.ts, frontend/order_detail/mobile/products.ts 등 18곳 | 누르기 order_detail_look, 누르기 order_detail_save |
-| foms-call-log.js change | static/js/orders/foms-call-log.js:308 |  | frontend/order_detail/mobile/call-log.ts, frontend/order_changes/history/stats.ts 등 44곳 | 누르기 order_edit_look, 누르기 order_edit_save |
+| foms-call-log.js change | static/js/orders/foms-call-log.js:308 |  | frontend/order_detail/mobile/call-log.ts 등 44곳 | 누르기 order_edit_look, 누르기 order_edit_save |
 | order-change-reason.js click | static/js/orders/order-change-reason.js:95, static/js/orders/order-change-reason.js:168, static/js/orders/order-change-reason.js:205 |  | frontend/order_changes/history/reason.ts, frontend/order_trash/page/delete-reason.ts 등 84곳 | 누르기 order_detail_look, 누르기 order_detail_save |
 | order-change-reason.js foms:change-reason-required | static/js/orders/order-change-reason.js:246 |  | frontend/order_changes/history/reason.ts, frontend/order_edit/autosave/inline.ts 등 4곳 |  |
 | order-delete-reason.js click | static/js/orders/order-delete-reason.js:13 |  | frontend/order_trash/page/delete-reason.ts, frontend/order_changes/history/reason.ts 등 84곳 | 누르기 order_detail_look, 누르기 order_detail_save |

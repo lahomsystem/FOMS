@@ -28,14 +28,6 @@
         "static/js/orders/order-change-history.js:load"
       ]
     },
-    "frontend/order_changes/history/stats.ts": {
-      "about": "변경 까닭을 모아 보여 준다.",
-      "from": [
-        "static/js/orders/change-reason-stats.js:tile",
-        "static/js/orders/change-reason-stats.js:render",
-        "static/js/orders/change-reason-stats.js:load"
-      ]
-    },
     "frontend/order_changes/history/restore.ts": {
       "about": "바뀐 칸 하나를 예전 값으로 되돌린다.",
       "from": [

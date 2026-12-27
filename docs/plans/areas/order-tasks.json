@@ -2194,8 +2194,7 @@
    "by_hand": 0,
    "old_files": [
     "static/js/orders/order-change-reason.js",
-    "static/js/orders/order-change-history.js",
-    "static/js/orders/change-reason-stats.js"
+    "static/js/orders/order-change-history.js"
    ],
    "new_files": [
     "frontend/order_changes/history/*.ts"
