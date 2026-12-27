@@ -115,8 +115,7 @@ def test_history_and_giving_up_are_the_same(history):
     both(old._history_append, new.history_append, rnd, {"n": "새 줄"})
     new.history_append(rnd, {"n": "새 줄"})
     assert len(rnd["history"]) <= 200 and rnd["history"][-1] == {"n": "새 줄"}
-    if history != "글":
-        both(old.cancel_round, new.cancel_round, _open(history=history), **WHO, reason=" 필요 없음 ")
+    both(old.cancel_round, new.cancel_round, _open(history=history), **WHO, reason=" 필요 없음 ")
     both(old.cancel_round, new.cancel_round, _open(current=None), **WHO)
 
 

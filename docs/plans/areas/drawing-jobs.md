@@ -157,6 +157,7 @@ test_same_requests/_view/words + same_call.py 끝(325 통과). 남은 것: test_
 # miss2 메모
 만들 파일: drawing_as/test_same_views.py(읽기 규칙) · test_same_files.py(파일 주소 · 저장소 탈) / drawing_confirm/test_same_revision_rules.py · test_same_write_edges.py
 시험 4개 다 씀, 마지막 확인 bash /tmp/lc/m2all.sh > /tmp/lc/m2all.log
+끝냄: 남은 줄 0 · 0, 틀린 사본 16/16 잡음. 보고만 남음
 
 ## 조각 miss2: 구역 시험이 지나가지 않은 줄을 옛것과 견주는 시험으로 메우기
 
