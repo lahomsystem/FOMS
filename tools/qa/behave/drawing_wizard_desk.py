@@ -20,6 +20,8 @@ from tools.qa.behave.tab import MISSED, Tab
 
 #: 준비물의 주문 번호(심는 차례). 10 은 도면을 아직 안 그린 주문, 27~30 은 완료한 주문의 AS 도면이다.
 NEVER_DRAWN, AS_ASKED, AS_DONE, OLD_FORM, NEW_FORM, DRAFTS, SENT, IN_FACTORY = 10, 27, 30, 31, 32, 33, 34, 43
+#: 채널톡 도면방에 올리는 길. 이 컴퓨터에는 채널톡 열쇠가 없어 늘 503 이 오므로, 다른 답이 필요한 장면은 가짜 답을 건다.
+PUSH_ROAD = re.compile(r"/channel/push-manual$")
 
 #: 그림판에 든 것. 시트는 화면이 들고 있는 값을 칸의 차례까지 그대로 글로 바꾼다.
 HELD = """() => {

@@ -430,6 +430,8 @@ layout-kit.ts part-layout.test.ts 씀. 남음: part-arrange, textsize+sheet, ima
 - 전달·대기함 넣기는 앞 요청과 그림이 끝난 뒤 보내게 멈춤. v2 칸 배치의 숨긴 딱지는 "안 잰 것"으로 되돌림(가린 값 하나)
 - /tmp/cmp-old 에 static/dist 가 없어 나가기 뒤 작업실에서 overlay-fab.js 404 -> 옛것끼리는 --new /tmp/cmp-old 로 돌림
 - 저장 장면(nine 묶음) 다시 보는 중. 남은 것: 전체 한 번, 일부러 틀린 값 확인
+- 끝: 69묶음 모두 못 누름 0 · 다름 0 (한 번에 같음). 결과 /tmp/wz-b/allA~allD.txt. 일부러 틀린 값(저장 본문 키 차례) 잡힘 /tmp/wz-b/broken.txt. ruff 깨끗.
+- 404 흔들림의 까닭: 시트를 그림으로 옮길 때 html2canvas 가 문서를 베끼며 치워진 대기함 그림을 다시 받음 -> 조용해진 뒤 옮기게 멈춤(drawing_wizard_steady.py)
 
 ## wbehave: 마법사를 눌러 보는 장면 `tools/qa/behave/drawing_wizard.py`
 옛 마법사와 새 마법사를 같은 차례로 누르고 화면 · 요청 · 저장된 값을 견주는 장면을 쓴다. 새 템플릿은 아직 없으니 **지금은 옛것끼리**(옛 = 새) 돌려 `못 누름 0 · 다름 0` 이 되는지, 즉 장면이 정말 눌리고 늘 같은 답이 나오는지까지 한다. 새것과 견주는 것은 총괄이 뒤에 한다.

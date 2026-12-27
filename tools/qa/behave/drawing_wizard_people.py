@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from tools.qa.behave.drawing_wizard_desk import AS_ASKED, AS_DONE, NEW_FORM, OLD_FORM, Desk
+from tools.qa.behave.drawing_wizard_desk import AS_ASKED, AS_DONE, NEW_FORM, OLD_FORM, PUSH_ROAD, Desk
 from tools.qa.behave.drawing_wizard_pictures import PHOTO
 from tools.qa.behave.tab import Tab
 
@@ -39,6 +39,7 @@ def draw_for_as(tab: Tab, ui: str) -> None:
     desk.write_cell("misc", "문짝만 새로")
     desk.save_with(send=True, push=True, name="AS 저장과 전달과 도면방", ms=9000)
     desk.write_cell("misc", "문짝과 경첩 새로")
+    tab.answer(PUSH_ROAD, 400, '{"success": false, "message": "재전송 까닭을 적어 주세요"}')
     desk.reply("경첩도 바꿔요")
     desk.save_with(send=True, push=True, name="AS 다시 보내기", ms=9000)
     desk.note_asked()

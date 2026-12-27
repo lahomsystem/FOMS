@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from tools.qa.behave.drawing_wizard_desk import DRAFTS, IN_FACTORY, NEW_FORM, OLD_FORM, SENT, Desk
+from tools.qa.behave.drawing_wizard_desk import DRAFTS, IN_FACTORY, NEW_FORM, OLD_FORM, PUSH_ROAD, SENT, Desk
 from tools.qa.behave.tab import Tab
 
 SAVE_ROAD = re.compile(r"/drawing-wizard$")
@@ -139,6 +139,7 @@ def take_files(tab: Tab, ui: str) -> None:
     desk.refuse()
     desk.menu("dws-btn-room-push", "도면방에 안 올리기", 2000)
     desk.note_asked()
+    tab.answer(PUSH_ROAD, 200, '{"success": true, "message": "도면방에 올렸어요"}')
     desk.press("#dws-btn-room-push")
     desk.page.mouse.move(700, 500)
     desk.snap("도면방에 올리기", 3500)
