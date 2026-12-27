@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import time
 from typing import Any
 
@@ -71,10 +72,13 @@ _CASES = {
     "entity 가 글자": (_signed(b'{"entity":"x"}'), None),
     "시각이 글자": (_signed(b'{"entity":{"createdAt":"1"}}'), 200),
     "시각이 참": (_signed(b'{"entity":{"createdAt":true}}'), 403),
+    "시각이 0": (_signed(b'{"entity":{"createdAt":0}}'), 200),
     "막 쓴 글": (_signed(_at(0)), 200),
     "딱 5분 전": (_signed(_at(300)), 200),
     "5분을 넘김": (_signed(_at(300.01)), 403),
+    "5분을 조금 더 넘김": (_signed(_at(300.2)), 403),
     "1분 앞섬": (_signed(_at(-60)), 200),
+    "1분을 0.0005초 넘게 앞섬": (_signed(_at(-60.0005)), 403),
     "1분 넘게 앞섬": (_signed(_at(-60.01)), 403),
 }
 
@@ -122,6 +126,26 @@ def test_each_brand_key_same(monkeypatch: pytest.MonkeyPatch, held: tuple[str, s
         assert code("verify_channel_webhook_token", side)(used) is (used in held)
         assert code("verify_channel_signature", side)(_GOOD, "") is False
         assert code("verify_channel_webhook_token", side)("") is False
+
+
+def test_empty_key_opens_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """채우지 않은 열쇠로 만든 서명은 누구나 만들 수 있으니 받으면 안 된다."""
+    set_signing_keys(monkeypatch, "", "h-key", "")
+    for side in SIDES:
+        assert code("verify_channel_signature", side)(_GOOD, sign(_GOOD, "")) is False
+
+
+@pytest.mark.parametrize("name", ["CHANNEL_SIGNING_KEY", "CHANNEL_SIGNING_KEY_HAUD", "CHANNEL_SIGNING_KEY_LAHOM"])
+def test_keys_are_read_from_the_same_settings(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    """서버가 켜질 때 읽는 환경값의 이름이 같다. 모듈을 딴 이름으로 새로 읽어 본다."""
+    for other in ("CHANNEL_SIGNING_KEY", "CHANNEL_SIGNING_KEY_HAUD", "CHANNEL_SIGNING_KEY_LAHOM"):
+        monkeypatch.setenv(other, "made-up" if other == name else "")
+    for side in SIDES:
+        spec = importlib.util.spec_from_file_location("fresh_signing", code("signing", side).__file__)
+        fresh = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fresh)
+        assert fresh.verify_channel_webhook_token("made-up") is True
+        assert getattr(fresh, name) == "made-up"
 
 
 def test_address_gives_the_same_answer_when_new_code_is_on(client: Any, keys: None, monkeypatch: pytest.MonkeyPatch) -> None:

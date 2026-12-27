@@ -116,6 +116,34 @@ def test_same_letter_is_handed_once_even_across_the_switch(two_sessions: Any, ca
     assert len(rows["channel_webhook_conflicts"]) == 1 - handed
 
 
+@pytest.mark.parametrize("first, second", [(OLD, NEW), (NEW, OLD), (NEW, NEW)])
+def test_another_letter_is_handed_again(two_sessions: Any, caplog: Any, first: int, second: int) -> None:
+    """글자 하나만 달라도 다른 글이다. 같은 글로 보면 손님 글이 사라진다."""
+    session = two_sessions[0]
+    _run(session, first, caplog)
+    other = {**_PAYLOAD, "entity": {**_PAYLOAD["entity"], "id": "m2"}}
+    result, got, _ = _run(session, second, caplog, payload=other)
+    assert (result, got) == ((200, "accepted"), [other])
+
+
+def test_duplicate_points_at_the_latest_receipt_same(two_sessions: Any, caplog: Any) -> None:
+    """같은 글을 받은 기록이 둘이면 가장 최근 것에 또 왔다고 적는다."""
+    for side in SIDES:
+        session = two_sessions[side]
+        # 나중 것을 먼저 넣어, 넣은 차례가 아니라 받은 때로 고르는지 본다
+        for days in (31, 0):
+            _run(session, side, caplog, now=_NOW + timedelta(days=days))
+            if days:
+                session.query(ChannelWebhookReceipt).update({"content_hash": "moved"})
+        letter = session.query(ChannelWebhookReceipt).filter_by(accepted_at=_NOW).one().content_hash
+        session.query(ChannelWebhookReceipt).update({"content_hash": letter})
+        session.commit()
+        status, body = code("accept_webhook", side)(_PAYLOAD, body_of(_PAYLOAD), dispatch=_Next(None),
+                                                    now=_NOW + timedelta(days=1), session=session)
+        latest = session.query(ChannelWebhookReceipt).filter_by(accepted_at=_NOW + timedelta(days=31)).one()
+        assert (status, body) == (200, {"status": "duplicate", "receipt_id": str(latest.id)})
+
+
 @pytest.mark.parametrize("key", ["", "zz", "11" * 31])
 def test_without_envelope_key_same(two_sessions: Any, caplog: Any, monkeypatch: pytest.MonkeyPatch, key: str) -> None:
     monkeypatch.setenv("CHANNEL_WEBHOOK_ENVELOPE_KEY", key)
@@ -132,12 +160,15 @@ def test_database_trouble_same(two_sessions: Any, caplog: Any, monkeypatch: pyte
     def fail(*args: Any, **kwargs: Any) -> None:
         raise SQLAlchemyError("저장하지 못함")
 
+    undone: list[Any] = []
     with monkeypatch.context() as patch:
         for session in two_sessions:
             patch.setattr(session, broken, fail)
+            patch.setattr(session, "rollback", lambda undo=session.rollback, who=session: (undone.append(who), undo()))
         old, new = (_run(two_sessions[side], side, caplog) for side in SIDES)
     assert new == old
     assert old[:2] == (("답", (503, {"status": "unavailable"})), [])
+    assert undone == list(two_sessions)  # 되돌리지 않으면 그 뒤의 일이 모두 실패한다
     assert not any(_rows(two_sessions[NEW]).values()) and not any(_rows(two_sessions[OLD]).values())
 
 
