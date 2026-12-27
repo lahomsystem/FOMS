@@ -7,3 +7,4 @@ e3h-a: pytest 둘 통과, main.ts/main.css 에 잠깐 줄 넣음(끝에 git rest
 e3h-a: vitest·tsc 됨. 다음 화면 견주기(/edit/31 /add)
 e3h-a: 사본 base/try 를 /tmp/order-e3h-a-tmp 에 만들어 same_styles 도는 중(look.txt). 다음=틀리게 바꾸기 → restore → 보고
 e3h-a: 틀리게 바꾸기 10/10 잡음. same_styles 는 크로미움이 죽어서 look.py(#erp-order 만 잼)로 견줌
+e3h-a: main.ts·main.css 되돌림. look2.txt 기다리는 중, 뒤에 보고만 남음

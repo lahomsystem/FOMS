@@ -6,3 +6,4 @@ e2h-b.test.ts 80 통과, py 869 통과. 다음: 표(R20-e2.script), clean_area, 
 main 에 잠깐 넣음(끝나면 restore), build 됨
 견주기: look.py old|new pc|phone, 그다음 look.py compare
 PC 계산기 같음. 휴대폰 계산기 32px 차이 원인 찾는 중(look.py)
+크로미움 32장면 다름 0. main restore 함. 다음: 틀린 사본, 마지막 시험, 보고

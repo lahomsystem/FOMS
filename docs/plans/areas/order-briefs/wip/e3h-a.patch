@@ -19,37 +19,6 @@ index bfbb90056..284aaf712 100644
    banner.style.display = '';
  
    const resumeBtn = document.getElementById('erp-restore-resume');
-diff --git a/frontend/order_edit/main.css b/frontend/order_edit/main.css
-index 1ea736922..e7f111455 100644
---- a/frontend/order_edit/main.css
-+++ b/frontend/order_edit/main.css
-@@ -1,6 +1,7 @@
- /* 주문서의 스타일을 모은다. */
- @import './page/erp-edit-embedded.css';
- @import './page/edit-order-body.css';
-+@import './page/order-tab.css';
- @import './estimate/estimate-frame.css';
- @import './estimate/estimate-sheet.css';
- @import './estimate/estimate-items.css';
-diff --git a/frontend/order_edit/main.ts b/frontend/order_edit/main.ts
-index 43cbd05e8..a1c3bde86 100644
---- a/frontend/order_edit/main.ts
-+++ b/frontend/order_edit/main.ts
-@@ -20,6 +20,7 @@ import { startItemsMaster } from './items/master';
- import { startSpecPicker } from './items/pick-many';
- import { startWdcSplit } from './items/wdc-split';
- import { startBlueprintTab } from './page/blueprint-tab';
-+import { startPaymentButtons } from './page/payment-buttons';
- import { startPlainOrder } from './page/plain-order';
- import { startAsDrawing } from './panels/as-drawing';
- import { startAsReceiveDraft } from './panels/as-receive-draft';
-@@ -69,5 +70,6 @@ if (!again) {
-   offer(MOUNT, mountOrderSheet);
-   startEstimateStamp();
-   startBlueprintTab();
-+  startPaymentButtons();
- }
- (again ?? mountOrderSheet)();
 diff --git a/frontend/order_edit/shared/amount-fields.ts b/frontend/order_edit/shared/amount-fields.ts
 index e51a818a7..5d9c09cea 100644
 --- a/frontend/order_edit/shared/amount-fields.ts
