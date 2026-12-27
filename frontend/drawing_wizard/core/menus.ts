@@ -1,4 +1,3 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 메뉴 · 확대 · 도움말 · 크게 보기. */
 import { STAGE_H, STAGE_W } from './config';
 import { els } from './els';
@@ -9,45 +8,45 @@ import { zoomSharp } from './stage';
 
 export let zoom = 1;
 
-/* 모달 창(<dialog> showModal — 계산 규칙 창·버전 기록·변경 메모·자동 채움·자동 배치 확인)이 열려 있나.
-   열려 있으면 문서 단축키를 받지 않는다(실화면 QA 2026-10-25 V1: 초점이 창 밖 body 로 빠지면 창의 키 막기가 듣지 않아
-   Ctrl+Z·T·P·E 가 흐린 바탕 뒤 그림에 먹었다). :modal 을 모르는 옛 브라우저는 열린 창을 모두 모달로 본다. */
-export function modalDialogOpen() {
+/** 뒤를 막는 창이 열려 있는지. 열려 있으면 단축키가 뒤의 도면을 고치지 않게 막는다.
+    `:modal` 을 모르는 브라우저에서는 열린 창을 모두 뒤를 막는 창으로 본다. */
+export function modalDialogOpen(): boolean {
   const list = document.querySelectorAll('dialog[open]');
   for (let i = 0; i < list.length; i++) {
-    try { if (list[i].matches(':modal')) { return true; } } catch (_) { return true; }
+    try { if (list[i]!.matches(':modal')) { return true; } } catch (_) { return true; }
   }
   return false;
 }
 
-/** 저장된 도면 원본(asset-raw)을 라이트박스로 확대한다. */
-export function openLightbox(key, alt) {
+/** 저장된 도면을 크게 본다. */
+export function openLightbox(key: string, alt?: string | null): void {
   if (!els.lightbox || !els.lightboxImg || !key) { return; }
   els.lightboxImg.src = viewUrl(key);
   els.lightboxImg.alt = String(alt || '저장된 도면 미리보기');
   els.lightbox.hidden = false;
 }
 
-/** 라이트박스를 닫고 src 를 비운다(대용량 원본 즉시 해제). */
-export function closeLightbox() {
+/** 크게 보던 것을 닫는다. 큰 그림이 메모리에 남지 않게 주소도 지운다. */
+export function closeLightbox(): void {
   if (!els.lightbox) { return; }
   els.lightbox.hidden = true;
   if (els.lightboxImg) { els.lightboxImg.removeAttribute('src'); }
 }
 
-export function fitZoom() {
+/** 도면이 화면 폭에 들어오게 줄인다. 원래보다 키우지는 않는다. */
+export function fitZoom(): void {
   const avail = els.canvas.clientWidth - 48;
   let z = Math.min(1, avail / STAGE_W);
   if (!isFinite(z) || z <= 0) { z = 1; }
   setZoom(z);
 }
 
-/* 줌 범위 50%~400% — 슬라이더(#dws-zoom-range max=400)·휠·핀치·단축키 공용. */
+/* 배율의 한도. 템플릿의 배율 막대에도 같은 값(50~400)이 적혀 있다. */
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 4;
 
-/* 단축키 줌(Ctrl+=/-): 화면 가운데를 고정한 채 step 만큼 확대/축소. */
-export function zoomByStep(delta) {
+/** 보고 있는 데의 가운데를 그대로 두고 배율을 바꾼다(Ctrl+= · Ctrl+-). */
+export function zoomByStep(delta: number): void {
   const nz = clamp(Math.round((zoom + delta) * 100) / 100, ZOOM_MIN, ZOOM_MAX);
   if (nz === zoom) { return; }
   const cw = els.canvas.clientWidth, ch = els.canvas.clientHeight;
@@ -57,26 +56,26 @@ export function zoomByStep(delta) {
   els.canvas.scrollTop = fy * nz - ch / 2;
 }
 
-/* 단축키 도움말 모달(#dws-help) — '?' 키 또는 앱바 '?' 버튼, Esc·바깥 클릭·✕ 로 닫는다. */
-let helpReturnFocus = null;
+/** 도움말을 열기 전에 초점이 있던 데. 닫으면 거기로 돌아간다. */
+let helpReturnFocus: HTMLElement | null = null;
 
-export function isHelpOpen() { return !!(els.help && !els.help.hidden); }
+export function isHelpOpen(): boolean { return !!(els.help && !els.help.hidden); }
 
-export function openHelp() {
+export function openHelp(): void {
   if (!els.help) { return; }
-  helpReturnFocus = document.activeElement;
+  helpReturnFocus = document.activeElement as HTMLElement | null;
   els.help.hidden = false;
   if (els.helpClose) { els.helpClose.focus(); }
 }
 
-export function closeHelp() {
+export function closeHelp(): void {
   if (!els.help) { return; }
   els.help.hidden = true;
   if (helpReturnFocus && typeof helpReturnFocus.focus === 'function') { helpReturnFocus.focus(); }
   helpReturnFocus = null;
 }
 
-export function setZoom(z) {
+export function setZoom(z: number): void {
   zoom = z;
   els.stage.style.setProperty('--dws-zoom', String(z));
   els.wrap.style.width = (STAGE_W * z) + 'px';
@@ -88,13 +87,14 @@ export function setZoom(z) {
   if (zoomSharp) { zoomSharp.zoom(z); }
 }
 
-function toggleMenu(menu) {
+/** 메뉴 하나를 여닫는다. 다른 메뉴는 닫힌다. */
+export function toggleMenu(menu: HTMLElement): void {
   const willShow = menu.hidden;
   closeMenus();
   menu.hidden = !willShow;
 }
 
-export function closeMenus() {
+export function closeMenus(): void {
   if (els.presetMenu) { els.presetMenu.hidden = true; }
   if (els.shapeMenu) { els.shapeMenu.hidden = true; }
   if (els.exportMenu) { els.exportMenu.hidden = true; }

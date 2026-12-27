@@ -140,6 +140,18 @@ test.each(Object.entries(SETTINGS))('모두 내보내기: %s', async (_name, pre
   await sameSaving(TWO(), useFolders, prepare);
 });
 
+test('폴더를 여는 사이 시트를 옮겼는데 열지 못하면 보던 시트로 돌아온다', async () => {
+  await sameSaving(TWO(), async (hands) => {
+    let refuse: (error: Error) => void = () => undefined;
+    const folder = { name: '도면', getDirectoryHandle: () => new Promise((_resolve, reject) => { refuse = reject; }) };
+    hands.call('exportAllToDirectory', folder);
+    hands.call('switchSheet', 1);
+    refuse(new Error('열지 못함'));
+    await settle();
+    return [look(hands), hands.get('current')];
+  });
+});
+
 test('그림 찍는 라이브러리는 처음 한 번만 싣고, 싣지 못하면 다음에 다시 해 본다', async () => {
   const seen = await sameSaving(sheets({}), async (hands) => {
     const ready: unknown = Reflect.get(window, 'html2canvas');

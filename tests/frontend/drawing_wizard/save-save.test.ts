@@ -100,6 +100,39 @@ test('적던 글을 마치고 저장한다. 자동 저장은 적는 칸을 건�
   });
 });
 
+test('글을 적던 채로 눌러도 다 적힌 글이 저장되고, 자동 저장은 적는 동안 쉰다', async () => {
+  const seen = await sameSaving(sheets({}), async (hands) => {
+    const looks = [];
+    for (const name of ['tickAutosave', 'save', 'saveAll']) {
+      hands.call('createTextAt', 300, 400);
+      hands.get<HTMLElement>('editingTextarea').textContent = `적는 중 ${name}`;
+      dirtyAgain(hands);
+      looks.push(await done(hands, name));
+    }
+    return looks;
+  });
+  expect(seen.map((one) => /PUT.*?적는 중 (save|saveAll)\b/.test(String(one)))).toEqual([false, true, true]);
+});
+
+test('저장하면 이 브라우저에 남긴 것을 지우고 전달본 표시를 새로 맞추며, 보던 크기로 돌아온다', async () => {
+  const pending = [{ sheet_id: 's1', key: 'k', sheet_name: '시트 1', at: '2026-03-11 12:00' }];
+  await sameSaving(sheets({}, {}), async (hands) => {
+    hands.on(`GET ${API}/pending`, () => json({ success: true, data: { pending } }));
+    await done(hands, 'refreshPending');
+    const looks = [];
+    for (const [index, name] of ['save', 'saveAll'].entries()) {
+      hands.call('setZoom', 0.5);
+      hands.state.sheets[0]!.form.page_no = String(index + 5);
+      hands.call('markDirty');
+      vi.advanceTimersByTime(3000);
+      looks.push(look(hands), await done(hands, name));
+      hands.call('syncSheetSaveUi');
+      looks.push(look(hands));
+    }
+    return looks;
+  });
+});
+
 const press = { clientX: 300, clientY: 300, pointerType: 'mouse', pointerId: 1, buttons: 1, preventDefault: () => undefined };
 
 test('자동 저장은 옛것과 같은 때에만 나간다', async () => {
@@ -150,7 +183,7 @@ const REFUSED: Reply = () => json({ success: false, message: '파일이 없습�
 
 test('그림을 전달 대기함에 넣지 못했을 때도 옛것과 같다', async () => {
   const pngs: Reply[] = [() => json({ success: true, data: { ok: true } }), REFUSED, () => json({ success: true }), () => json({ success: true, data: { ok: true } }, 201), () => htmlPage(500), () => cut];
-  await sameSaving(sheets({ name: '거실' }, { name: 'a/b:c*"<>|\\n' }, { name: '빈 시트', objects: [] }), async (hands) => {
+  await sameSaving(sheets({ name: '거실' }, { name: 'a/b:c*"<>|\nd\re' }, { name: '빈 시트', objects: [] }), async (hands) => {
     const looks = [];
     for (const [index, png] of pngs.entries()) {
       hands.on(PNG, png);

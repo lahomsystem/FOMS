@@ -104,6 +104,7 @@ test('다시 불러오면 지운 시트의 되돌리기가 사라지고, 전달�
     looks.push(look(hands));
     Object.assign(hands.state.sheets[0]!, { 저장하지_않는_칸: 1 });   // 지문은 저장되는 모양으로만 잰다
     looks.push(await done(hands, 'save'));
+    hands.on(GET, () => json({ success: true, data: { can_save: true, state: { v: 1, sheets: [{ id: 's1', name: '다른 창에서 고친 것', form: { page_no: '5' }, objects: [image('b')] }] } } }));
     looks.push(await done(hands, 'load'));
     hands.state.sheets[0]!.form.page_no = '7';
     hands.call('markDirty');

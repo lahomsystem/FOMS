@@ -108,6 +108,14 @@ by_hand 씀. 남은 것: 틀린 사본 결과 · 전체 시험 · build · 보�
 
 - `stage.ts` 를 가장 먼저 고친다: `konvaStage` · `konvaLayer` · `transformer` 를 `Konva.Stage | null` 꼴로 적는다(다른 조각의 Konva 오류가 거의 여기서 나온다). 끝나면 메모에 "stage 됨" 이라고 적는다.
 
+## 일꾼 메모 w5c
+
+사고: 첫 명령에서 npm ci 가 /home/user/FOMS 에서 돌았다(06:41:36 무렵, node_modules 새로 깔림, 그때 그곳 vitest 12471 이 돌고 있었음). 보고할 것
+w8a/w5g wrong_copies 가 주 폴더 node_modules 를 씀: 06:41:36~38 결과는 가짜 '잡음'일 수 있음(보고). 사본 node_modules 는 주 폴더 링크 -> 여기서 npm ci 절대 금지
+읽기 끝. 여섯 파일 타입 달고 고쳐 쓰는 중(selection·align·mini-toolbar·object-actions·clipboard·menus). 다음: tsc·measure(/tmp/r19-w9b-measure.mjs)·시험 core-select/core-edit.test.ts·틀린 사본·build·by_hand
+여섯 파일 타입·나누기 됨(tsc 0, measure 0, clean 0). both-wizards 에 파일 다섯 더함. 시험 core-select.test.ts · core-edit.test.ts 쓰는 중
+시험 둘 씀. 다음: 틀린 사본 /tmp/r19-w5c-wrong.json → 결과 /tmp/r19-w5c-wrong.txt, build, by_hand, 보고
+
 ## w5c: 고르기와 고치기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | c 고르기와 고치기 | selection 226 · align 144 · mini-toolbar 109 · object-actions 172 · clipboard 151 · menus 102 | applySelection(48/14) · startMarqueeSelect(57/3) · syncImageToolbar(22/14) · reorderSelected(29/17) |
@@ -155,6 +163,8 @@ w5b 가 알린 것: `watchShift()` 를 `init` 보다 먼저 → `createKonva()` 
 w8a 시작: 파일 8개 모두 읽음. 긴 함수: layout putBig/band/column/score/compute, plan build/follow, slots group/title, text moved, check choices/point/render. hero(w8b)는 window.FomsV2* 를 부름. 재는 도구 /tmp/r19-w8a-measure.mjs
 types/pack/layout/fill/slots 다 씀(tsc 통과). 남음: plan size text check, 시험, 틀린 사본, by_hand, table
 plan size text check 도 씀. 다음: 시험 tests/frontend/drawing_wizard/v2-*.test.ts
+시험 다섯(v2-slots layout plan screen check) 씀, 226 통과 · 빌드 0. 틀린 사본 도는 중 /tmp/r19-w8a-w{r,p,l}.txt. 남은 것: by_hand · table · 보고
+다 끝냄. 보고만 남음
 
 ## w8a: 새 종이(v2) — 셈과 배치
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{layout,pack,plan,slots,size,text,fill,check}.ts`(옛 `static/js/drawing/v2-*.js`). 몸통은 `core/core.ts` 의 `core` 로만 부른다. 다른 v2 파일(w8b 몫)의 이름은 import 만 한다. 타입은 `core/types.ts` 를 읽어 쓰고, 없는 것은 `v2/types.ts` 를 새로 만들어 두고 w8b 에게 줄 것으로 보고한다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.

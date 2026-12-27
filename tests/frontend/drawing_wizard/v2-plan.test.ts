@@ -49,6 +49,15 @@ describe('배치 계획', () => {
   });
 });
 
+describe('바뀌는 것', () => {
+  test('자리는 그대로이고 크기만 다른 그림도 센다', async () => {
+    const res = { template: 'band' as Template, slots: [], moves: [{ id: 'a', x: 100, y: 100, w: 200, h: 90 }, { id: 'b-1', x: 0, y: 0, w: 999, h: 999 }] };
+    const seen = await sameV2(({ plan }) => ['band', 'column'].map((now) => [100, 90].map((h) => (
+      plan.diff(sheetWith([placed('a', 100, 100, { h }), textOf('b-1', '[SR]')], { v2_layout: now }), res, undefined)))));
+    expect(seen).toEqual([[{ n: 1, any: true }, { n: 0, any: false }], [{ n: 1, any: true }, { n: 0, any: true }]]);
+  });
+});
+
 describe('감싸는 상자', () => {
   test('돌린 그림 · 타원 · 점이 홀수인 획', async () => {
     const seen = await sameV2(({ plan }) => {

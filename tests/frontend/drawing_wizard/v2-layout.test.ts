@@ -128,6 +128,12 @@ describe('틀 고르기', () => {
     expect([out.band, out.column, out.rec]).toEqual([null, null, '']);
   });
 
+  test('기둥형이 아주 조금만 나으면 띠형을 추천한다', async () => {
+    const near: LayoutInput = { photo: [], detail: [{ id: 'd', nw: 300, nh: 300, tx: 0 }], plan: [], unsorted: [], units: [{ slot: 'main', members: [{ id: 'm', nw: 1500, nh: 700, tx: 0 }] }], bom: [], notes: [], stamp: null, base: {}, obstacles: [] };
+    const { band, column, rec } = await sameV2(({ layout }) => layout.compute(near, { hero: false })), gap = column!.score - band!.score;
+    expect([gap > 0, gap < 0.005, rec]).toEqual([true, true, 'band']);
+  });
+
   test('화면이 함께 쓰는 치수', async () => {
     expect(await sameV2(({ layout: { AREA: area, COLGAP, CROWD_PCT, HEAD_MIN_W, MIN_TEXT, NOTE_PAD_X, NOTE_PAD_Y, STAMP_PAD }, pack: { GAP, HEAD, MAX_UP } }) => (
       [area, COLGAP, CROWD_PCT, HEAD_MIN_W, MIN_TEXT, NOTE_PAD_X, NOTE_PAD_Y, STAMP_PAD, GAP, HEAD, MAX_UP]))).toEqual([AREA, 18, 0.6, 132, 8, 7, 3, 10, 16, 24, 1.25]);

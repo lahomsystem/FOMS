@@ -1,24 +1,24 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 여러 개를 골라 줄 맞추기. */
+import { placeFloating } from '../frame/chrome';
 import { markDirty } from './backup';
 import { els } from './els';
 import { findObj, recordUndo } from './history';
 import { canSave } from './load';
 import { zoom } from './menus';
-import { clamp, num, shiftPoints } from './rules';
+import { num, shiftPoints } from './rules';
 import { nodeById, rebuildAnno, selectedNodes } from './selection';
 import { konvaLayer } from './stage';
 import { wiz } from './state';
 import { toast } from './toast';
+import type { LineObject, PenObject, SheetObject } from './types';
 
-/* ---- 정렬 툴바(다중 선택 ≥2 시 노출) ------------------------------------
-   선택 객체들의 axis-aligned bbox 기준으로 각 객체 x/y(또는 arrow/line points)를 이동.
-   회전 객체는 노드 getClientRect bbox 근사로 정렬(브리프 허용). state 갱신 후 rebuild 로 동기. */
-export function showAlignToolbar() { if (!canSave || !els.alignToolbar) { return; } els.alignToolbar.hidden = false; positionAlignToolbar(); }
+/* ---- 줄 맞추기 막대 ----
+   둘 이상 고르면 뜬다. 돌린 것은 그것을 감싸는 반듯한 네모로 맞춘다. */
+export function showAlignToolbar(): void { if (!canSave || !els.alignToolbar) { return; } els.alignToolbar.hidden = false; positionAlignToolbar(); }
 
-export function hideAlignToolbar() { if (els.alignToolbar) { els.alignToolbar.hidden = true; } }
+export function hideAlignToolbar(): void { if (els.alignToolbar) { els.alignToolbar.hidden = true; } }
 
-export function positionAlignToolbar() {
+export function positionAlignToolbar(): void {
   if (!els.alignToolbar || els.alignToolbar.hidden || wiz.selectedIds.length < 2) { return; }
   const nodes = selectedNodes();
   if (!nodes.length) { return; }
@@ -34,41 +34,40 @@ export function positionAlignToolbar() {
   const screenTop = annoRect.top + minY * zoom;
   const screenBottom = annoRect.top + maxY * zoom;
   const screenLeft = annoRect.left + minX * zoom;
-  const ROTATER_CLEARANCE = 34;   // 회전 핸들 위로 띄워 앵커를 가리지 않게
+  const ROTATER_CLEARANCE = 34;   // 돌리는 손잡이를 가리지 않게 그만큼 더 띄운다
   placeFloatingBar(els.alignToolbar, { left: screenLeft, top: screenTop, bottom: screenBottom }, ROTATER_CLEARANCE);
 }
 
-/** 떠 있는 막대(미니·정렬·글 편집)를 화면 끝이 아니라 '보이는 캔버스'(열린 계산 칸·제품 드로어가 덮은 몫을 뺀 칸)
-    안에 놓는다 — 오른쪽 끝 그림의 막대가 계산 칸을 덮던 것(2026-10-25 평가 큼-4). wizard-chrome.js 가 없으면 예전처럼 창 안에만. */
-export function placeFloatingBar(el, anchor, lift) {
-  const C = window.FomsWizardChrome;
-  if (C) { C.placeFloating(el, anchor, lift, els.canvas, [document.getElementById('dws-calc'), els.products]); return; }
-  let top = anchor.top - el.offsetHeight - 8 - lift;
-  if (top < 8) { top = anchor.bottom + 8; }
-  el.style.left = clamp(anchor.left, 8, window.innerWidth - el.offsetWidth - 8) + 'px';
-  el.style.top = top + 'px';
+/** 떠 있는 막대(미니 · 줄 맞추기 · 글 고치기)를 `anchor` 위에 `lift` 만큼 더 띄워 놓는다.
+    열린 계산 칸이나 제품 목록이 덮은 데를 뺀, 눈에 보이는 도면 안에만 놓는다. */
+export function placeFloatingBar(el: HTMLElement, anchor: { left: number; top: number; bottom: number }, lift: number): void {
+  placeFloating(el, anchor, lift, els.canvas, [document.getElementById('dws-calc'), els.products]);
 }
 
-/** 객체 좌표를 dx/dy 만큼 평행이동(state SSOT). arrow/line 은 points, 그 외는 x/y. */
-function shiftObjectState(o, dx, dy) {
+/** 점으로 놓는 것인지. 나머지는 x · y 로 놓는다. */
+function hasPoints(o: SheetObject): o is LineObject | PenObject { return o.type === 'arrow' || o.type === 'line' || o.type === 'pen'; }
+
+/** 시트에 적힌 자리를 옮긴다. 노드는 옮기지 않으니 다시 그려야 보인다. */
+function shiftObjectState(o: SheetObject, dx: number, dy: number): void {
   if (dx === 0 && dy === 0) { return; }
-  if (o.type === 'arrow' || o.type === 'line' || o.type === 'pen') {
+  if (hasPoints(o)) {
     o.points = shiftPoints(o.points, dx, dy);
   } else {
     o.x = num(o.x) + dx; o.y = num(o.y) + dy;
   }
 }
 
-function alignSelected(kind) {
+/** 고른 것의 줄을 맞춘다. `kind` 는 막대의 단추에 적힌 `data-align` 이다. */
+export function alignSelected(kind: string | null): void {
   if (kind === 'hdistribute') { distributeSelected('h'); return; }
   if (kind === 'vdistribute') { distributeSelected('v'); return; }
   if (!canSave || wiz.selectedIds.length < 2) { return; }
-  const items = [];
+  const items: { o: SheetObject; r: Konva.ClientRect }[] = [];
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   wiz.selectedIds.forEach(function (id) {
     const n = nodeById[id], o = findObj(id);
     if (!n || !o) { return; }
-    const r = n.getClientRect();   // 논리 좌표 bbox(회전 포함 근사)
+    const r = n.getClientRect();
     items.push({ o: o, r: r });
     if (r.x < minX) { minX = r.x; }
     if (r.y < minY) { minY = r.y; }
@@ -79,7 +78,8 @@ function alignSelected(kind) {
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
   recordUndo();
   items.forEach(function (it) {
-    let r = it.r, dx = 0, dy = 0;
+    const r = it.r;
+    let dx = 0, dy = 0;
     switch (kind) {
       case 'left': dx = minX - r.x; break;
       case 'hcenter': dx = (cx - r.width / 2) - r.x; break;
@@ -92,31 +92,30 @@ function alignSelected(kind) {
     shiftObjectState(it.o, Math.round(dx), Math.round(dy));
   });
   markDirty();
-  rebuildAnno();   // state 기준 재구성 + 다중 선택 복원(applySelection)
+  rebuildAnno();
 }
 
-/** 선택 객체의 인접 간격을 균등 분배(양끝 고정). axis='h'(가로)|'v'(세로). 3개 이상 필요. */
-function distributeSelected(axis) {
+/** 양 끝은 두고 사이의 간격을 똑같이 맞춘다. 셋은 골라야 한다. */
+function distributeSelected(axis: 'h' | 'v'): void {
   if (!canSave) { return; }
   if (wiz.selectedIds.length < 3) {
-    if (wiz.selectedIds.length === 2) { toast('간격을 맞추려면 3개 이상 선택하세요'); }
+    if (wiz.selectedIds.length === 2) { toast('간격을 맞추려면 3개 이상 선택하세요', undefined); }
     return;
   }
   const horiz = (axis === 'h');
-  const items = [];
+  const items: { o: SheetObject; r: Konva.ClientRect }[] = [];
   wiz.selectedIds.forEach(function (id) {
     const n = nodeById[id], o = findObj(id);
     if (!n || !o) { return; }
-    items.push({ o: o, r: n.getClientRect() });   // 정렬과 동일 기준(회전 근사 bbox)
+    items.push({ o: o, r: n.getClientRect() });
   });
   if (items.length < 3) { return; }
-  // 위치(가로=x, 세로=y) 오름차순 정렬 → 양끝 고정
   items.sort(function (a, b) { return horiz ? (a.r.x - b.r.x) : (a.r.y - b.r.y); });
-  const first = items[0].r, last = items[items.length - 1].r;
+  const first = items[0]!.r, last = items[items.length - 1]!.r;
   let sumSize = 0;
   items.forEach(function (it) { sumSize += horiz ? it.r.width : it.r.height; });
   const span = horiz ? ((last.x + last.width) - first.x) : ((last.y + last.height) - first.y);
-  const gap = (span - sumSize) / (items.length - 1);   // 인접 가장자리-가장자리 균등 간격(음수=겹침 허용)
+  const gap = (span - sumSize) / (items.length - 1);   // 자리가 모자라면 0보다 작아져 서로 겹친다
   let cursor = horiz ? first.x : first.y;
   recordUndo();
   items.forEach(function (it) {
@@ -126,20 +125,20 @@ function distributeSelected(axis) {
     cursor += size + gap;
   });
   markDirty();
-  rebuildAnno();   // state 기준 재구성 + 다중 선택 복원(applySelection)
+  rebuildAnno();
 }
 
-export function moveObjectBy(o, dx, dy) {
-  const isPoints = (o.type === 'arrow' || o.type === 'line' || o.type === 'pen');
-  if (isPoints) {
+/** 시트에 적힌 자리와 노드를 함께 옮긴다. */
+export function moveObjectBy(o: SheetObject, dx: number, dy: number): void {
+  if (hasPoints(o)) {
     o.points = shiftPoints(o.points, dx, dy);
   } else {
     o.x += dx; o.y += dy;
   }
   const node = nodeById[o.id];
   if (!node) { return; }
-  if (isPoints) { node.points(o.points.slice()); }
+  if (hasPoints(o)) { (node as Konva.Line).points(o.points.slice()); }
   else if (o.type === 'ellipse') { node.x(node.x() + dx); node.y(node.y() + dy); }
   else { node.x(o.x); node.y(o.y); }
-  konvaLayer.batchDraw();
+  konvaLayer!.batchDraw();
 }

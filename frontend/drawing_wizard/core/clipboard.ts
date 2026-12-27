@@ -1,32 +1,34 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
-/** 고른 것을 복사하고 붙여넣기. */
+/** 고른 것과 글을 복사하고 붙여넣기. */
+import { html, type Html } from '../../shell/html';
 import { moveObjectBy } from './align';
 import { markDirty } from './backup';
 import { emitCore } from './core-events';
 import { currentSheet, findObj, recordUndo } from './history';
 import { canSave } from './load';
 import { colorOrDefault, loadPreferredTextSize, rid } from './rules';
-import { applySelection, rebuildAnno, selectById } from './selection';
+import { applySelection, rebuildAnno, selectById, selectedObjects } from './selection';
 import { wiz } from './state';
 import { editCtx } from './text-edit';
 import { extractRuns } from './text-runs';
 import { toast } from './toast';
+import type { SheetObject, TextObject, TextRun } from './types';
 
-/* ---- 객체 복사 / 붙여넣기 ------------------------------------------------
-   Ctrl+C/X 는 선택 객체를 깊은 복제해 내부 클립보드(dwsClip)에 담고, 시스템 클립보드에는
-   전용 MIME 표식(+텍스트 객체면 글자)을 쓴다. Ctrl+V 때 표식이 같으면 내부 객체를 새 id 로
-   붙여넣고(시트가 달라도 가능), 아니면 외부 이미지 업로드 / 외부 글자 → 새 텍스트 객체. */
+/* ---- 시트의 것 복사 · 붙여넣기 ----
+   복사한 것은 이 화면이 들고 있고, 클립보드에는 표식과 글만 남긴다.
+   붙여넣을 때 표식이 맞으면 들고 있던 것을 넣고, 아니면 밖에서 복사해 온 그림이나 글로 본다. */
 const DWS_CLIP_MIME = 'application/x-foms-dws';
-let dwsClip = null; // { tag, objs:[...], pastes:n }
+/** 복사해 둔 것. `pastes` 는 붙여넣은 횟수이고, 붙여넣을 때마다 조금씩 더 옆에 놓는 데 쓴다. */
+let dwsClip: { tag: string; objs: SheetObject[]; pastes: number } | null = null;
 
-function objPlainText(o) {
-  if (!o || o.type !== 'text') { return ''; }
+function objPlainText(o: SheetObject): string {
+  if (o.type !== 'text') { return ''; }
   if (o.runs && o.runs.length) { return o.runs.map(function (r) { return r.t || ''; }).join(''); }
   return String(o.text || '');
 }
 
-export function copySelectedToClip(cd) {
-  const objs = wiz.selectedIds.map(findObj).filter(Boolean);
+/** 고른 것을 복사한다. 고른 것이 없으면 거짓이다. */
+export function copySelectedToClip(cd: DataTransfer): boolean {
+  const objs = selectedObjects();
   if (!objs.length) { return false; }
   const tag = rid('clip-');
   dwsClip = { tag: tag, objs: JSON.parse(JSON.stringify(objs)), pastes: 0 };
@@ -38,41 +40,44 @@ export function copySelectedToClip(cd) {
   return true;
 }
 
-export function isOwnClip(cd) {
+/** 클립보드에 든 것이 이 화면에서 복사한 것인지. */
+export function isOwnClip(cd: DataTransfer): boolean {
   if (!dwsClip) { return false; }
   let tag = '';
   try { tag = cd.getData(DWS_CLIP_MIME) || ''; } catch (err) { tag = ''; }
   if (tag) { return tag === dwsClip.tag; }
-  /* 커스텀 MIME 을 못 읽는 브라우저 폴백: 텍스트가 복사 당시와 같으면 내부 붙여넣기. */
+  // 표식을 읽지 못하는 브라우저에서는 글이 복사할 때와 같은지로 가린다.
   const txt = cd.getData('text/plain') || '';
   const mine = dwsClip.objs.map(objPlainText).filter(function (s) { return s; }).join('\n') || dwsClip.tag;
   return txt === mine;
 }
 
-/** 그림 사본은 새로 올린 그림처럼 — 자동 배치 자리(part.arr)를 지운다. 남기면 어긋나게 놓은 사본이 처음부터 '손으로 옮긴
-    고정' 그림이 되어 V2 다시 배치가 그 자리에 남겼다(스테이징 주문 4385, 2026-10-27). */
-export function freshCopy(o) {
+/** 베낀 그림에서 자동 배치가 놓은 자리(part.arr)를 지운다. 남겨 두면 옆으로 어긋난 만큼 사람이 옮긴 것으로 보여,
+    다시 배치할 때 그 자리에 박힌다. */
+export function freshCopy(o: SheetObject): SheetObject {
   if (o.type === 'image' && o.part && o.part.arr) { delete o.part.arr; }
   return o;
 }
 
-/** 붙여넣기 · 복제로 생긴 그림 사본 — V2 자동 배치 모드면 칸에 놓는다(v2-shell added 사건). */
-export function emitCopiesAdded(ids) {
+/** 베낀 그림이 생겼다고 알린다. 자동 배치 중이면 받은 쪽이 칸에 놓는다. */
+export function emitCopiesAdded(ids: string[]): void {
   ids.forEach(function (id) { const o = findObj(id); if (o && o.type === 'image') { emitCore('added', { id: id }); } });
 }
 
-export function pasteClipObjects() {
-  if (!canSave || !dwsClip || !currentSheet()) { return; }
+/** 복사해 둔 것을 지금 시트에 넣고 고른다. */
+export function pasteClipObjects(): void {
+  const cs = currentSheet();
+  if (!canSave || !dwsClip || !cs) { return; }
   recordUndo();
   dwsClip.pastes += 1;
   const off = 20 * dwsClip.pastes;
-  const ids = [];
+  const ids: string[] = [];
   dwsClip.objs.forEach(function (src) {
     const o = freshCopy(JSON.parse(JSON.stringify(src)));
     o.id = rid('o-');
-    delete o.locked;   // 붙여넣은 사본은 잠금 없이 시작
+    delete o.locked;   // 베낀 것은 잠그지 않는다
     moveObjectBy(o, off, off);
-    currentSheet().objects.push(o);
+    cs.objects.push(o);
     ids.push(o.id);
   });
   markDirty();
@@ -82,33 +87,34 @@ export function pasteClipObjects() {
   emitCopiesAdded(ids);
 }
 
-export function pastePlainTextAsObject(text) {
+/** 밖에서 복사해 온 글을 새 글로 올린다. */
+export function pastePlainTextAsObject(text: string): void {
   text = String(text || '').replace(/\r\n?/g, '\n').replace(/\s+$/, '');
   if (!canSave || !text) { return; }
-  if (!currentSheet()) { toast('제품을 선택해 도면을 먼저 시작하세요.'); return; }
+  const cs = currentSheet();
+  if (!cs) { toast('제품을 선택해 도면을 먼저 시작하세요.', undefined); return; }
   recordUndo();
-  const n = currentSheet().objects.length;
-  const o = {
+  const n = cs.objects.length;
+  const o: TextObject = {
     id: rid('o-'), type: 'text', x: 340 + (n % 3) * 30, y: 95 + (n % 6) * 46, w: 1,
     text: text, size: loadPreferredTextSize(), color: '#000000', bold: false, align: 'left', rotation: 0, autoWidth: true
   };
-  currentSheet().objects.push(o);
+  cs.objects.push(o);
   markDirty();
   rebuildAnno();
   selectById(o.id);
 }
 
-/* ========================================================================
- * [8] init (전역 배선)
- * ====================================================================== */
-export function insertPlainText(text) {
+/* ---- 고치는 중인 글에 넣기 ---- */
+/** 커서 자리에 모양 없는 글을 넣는다. */
+export function insertPlainText(text: string): void {
   text = String(text || '');
   if (document.queryCommandSupported && document.queryCommandSupported('insertText')) {
     document.execCommand('insertText', false, text);
     return;
   }
   const sel = window.getSelection();
-  if (!sel.rangeCount) { return; }
+  if (!sel || !sel.rangeCount) { return; }
   const range = sel.getRangeAt(0);
   range.deleteContents();
   const node = document.createTextNode(text);
@@ -119,19 +125,20 @@ export function insertPlainText(text) {
   sel.addRange(range);
 }
 
-/* 글자 편집 중 복사한 조각의 색·굵기 — 브라우저 클립보드엔 글자만 남으므로 따로 기억한다.
-   붙여넣을 때 클립보드 글자가 같으면 이 런으로 넣는다(다르면 바깥에서 복사한 글 = 플레인). */
-export let styledClip = null;
+/** 글을 고치다 복사한 글과 그 모양. 클립보드에는 글만 남아서 따로 들고 있다.
+    붙여넣을 때 클립보드의 글이 이것과 같으면 모양까지 넣는다. */
+export let styledClip: { text: string; runs: TextRun[] } | null = null;
 
-export function rememberStyledSelection() {
+/** 지금 고른 글을 모양까지 들고 있는다. */
+export function rememberStyledSelection(): void {
   styledClip = null;
   const sel = window.getSelection();
   if (!sel || !sel.rangeCount) { return; }
   const holder = document.createElement('div');
-  holder.style.cssText = editCtx.area.style.cssText;
-  // 색 조각 안쪽만 고르면 복사본에 감싼 span 이 안 딸려 온다 → 고른 자리의 실제 색·굵기를 바깥 틀에 입힌다.
+  holder.style.cssText = (editCtx as { area: HTMLElement } | null)!.area.style.cssText;
+  // 색을 입힌 글의 안쪽만 고르면 색이 딸려 오지 않아, 고른 자리의 색과 굵기를 바깥에 입혀 둔다.
   const anc = sel.getRangeAt(0).commonAncestorContainer;
-  const cs = window.getComputedStyle(anc.nodeType === 1 ? anc : anc.parentNode);
+  const cs = window.getComputedStyle((anc.nodeType === 1 ? anc : anc.parentNode) as Element);
   holder.style.color = cs.color; holder.style.fontWeight = cs.fontWeight;
   holder.style.position = 'fixed'; holder.style.left = '-9999px'; holder.style.top = '0';
   holder.appendChild(sel.getRangeAt(0).cloneContents());
@@ -141,12 +148,14 @@ export function rememberStyledSelection() {
   styledClip = { text: String(sel), runs: runs };
 }
 
-export function insertStyledRuns(runs) {
-  const esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
-  const html = runs.map(function (r) {
-    if (r.t === '\n') { return '<br>'; }
-    return '<span style="color:' + colorOrDefault(r.c) + ';font-weight:' + (r.b ? '700' : '400') + '">' +
-      esc(r.t).replace(/\n/g, '<br>') + '</span>';
-  }).join('');
-  try { document.execCommand('insertHTML', false, html); } catch (_) { insertPlainText(runs.map(function (r) { return r.t; }).join('')); }
+/** 조각 하나를 커서 자리에 넣을 모양으로 바꾼다. */
+function runHtml(r: TextRun): Html {
+  if (r.t === '\n') { return html`<br>`; }
+  const lines = r.t.split('\n').map(function (line, i) { return i ? html`<br>${line}` : html`${line}`; });
+  return html`<span style="color:${colorOrDefault(r.c)};font-weight:${r.b ? '700' : '400'}">${lines}</span>`;
+}
+
+/** 커서 자리에 모양까지 넣는다. */
+export function insertStyledRuns(runs: TextRun[]): void {
+  try { document.execCommand('insertHTML', false, html`${runs.map(runHtml)}`.text); } catch (_) { insertPlainText(runs.map(function (r) { return r.t; }).join('')); }
 }

@@ -28,6 +28,9 @@ const newFiles = (): Promise<Names[]> => Promise.all([
   import('../../../frontend/drawing_wizard/core/history'), import('../../../frontend/drawing_wizard/core/selection'),
   import('../../../frontend/drawing_wizard/core/tool-mode'), import('../../../frontend/drawing_wizard/core/els'),
   import('../../../frontend/drawing_wizard/core/core-events'), import('../../../frontend/drawing_wizard/core/object-actions'),
+  import('../../../frontend/drawing_wizard/core/align'), import('../../../frontend/drawing_wizard/core/mini-toolbar'),
+  import('../../../frontend/drawing_wizard/core/clipboard'), import('../../../frontend/drawing_wizard/core/menus'),
+  import('../../../frontend/drawing_wizard/core/text-edit'),
 ]);
 
 async function newHands(page: Page): Promise<Hands> {
@@ -55,8 +58,8 @@ export async function sameInBoth(options: Options, act: Act, prepare: () => void
   dropDrags();
   const again = await openWizard(options);
   prepare();
-  // 막대 놓는 일을 아직 window 로 부르는 조각이 있다. 모두 import 로 바뀌면 이 줄을 지운다.
-  (new Function(readFileSync('static/js/drawing/wizard-chrome.js', 'utf8')) as () => void)();
+  // 알림 띄우는 조각(core/toast.ts)이 아직 이 둘을 window 에서 찾는다. import 로 바뀌면 이 줄을 지운다.
+  ['wizard-chrome', 'wizard-toast'].forEach((name) => { (new Function(readFileSync(`static/js/drawing/${name}.js`, 'utf8')) as () => void)(); });
   (await import('../../../frontend/drawing_wizard/core/stage')).watchShift();
   await runNew();
   const after = (await act(await newHands(again))).map(exact);
@@ -80,6 +83,13 @@ export function everything(hands: Hands): string {
 }
 
 export const shown = (id: string): string => document.getElementById(id)?.outerHTML ?? '(없음)';
+
+/** 미니 막대의 모습. 종류 고르기는 단추를 거는 조각이 채우므로 뺀다. */
+export function miniBar(): string {
+  const bar = document.getElementById('dws-minitoolbar')!.cloneNode(true) as HTMLElement;
+  bar.querySelectorAll('#dws-mt-part, .dws-pbadge-hint, .dws-pbadge-ok').forEach((one) => { one.remove(); });
+  return bar.outerHTML;
+}
 
 /** 시트 하나짜리 도면. 자리표를 새로 깔지 않게 이미 깔았다고 적는다. */
 export function drawing(objects: object[], form: object = {}): Options {
