@@ -6,7 +6,8 @@ AUTOSAVE_MS = 45_000
 
 #: 문서가 뜨기 전에 넣는 글. 시간에 기대어 달라지던 것을 멈춘다.
 #: - 무작위 번호는 늘 같은 차례로 나온다. 도면 코드가 뽑는 것과 다른 코드가 뽑는 것, 다시 그릴 때마다 빈자리를 재느라 뽑는 것을 따로
-#:   센다. 느린 화면을 재는 표본은 뽑히지 않는다.
+#:   센다. 느린 화면을 재는 표본은 뽑히지 않는다. 빈자리를 재는 것은 함수 이름으로 알아보니, 새 화면은 이름을 줄이지 않은 묶음
+#:   (vite 의 build.minify 를 false 로)으로 견준다. 줄인 묶음으로 돌리면 도형 번호가 모두 다르게 나온다.
 #: - 자동 저장은 장면이 시킬 때 하고, 비상 백업은 고치자마자 한다.
 #: - 떠 있는 알림은 그 장면을 적은 뒤에 진다. 시트를 되살리는 띠는 그대로 둔다.
 #: - 한꺼번에 올린 그림은 한 장씩 차례로 올라간다. 놓이는 차례가 먼저 온 답을 따르기 때문이다.
@@ -18,7 +19,7 @@ AUTOSAVE_MS = 45_000
 STEADY = r"""(() => {
   const seeds = {drawing: 20261216, measure: 20261216, other: 20261217};
   Math.random = () => { const road = new Error().stack, from = road.split('\n')[2] || ''; if (/rum-/.test(from)) return 0.99;
-    const who = /partFreshPlan|partBasePlan/.test(road) ? 'measure' : /\/drawing\//.test(from) ? 'drawing' : 'other';
+    const who = /partFreshPlan|partBasePlan/.test(road) ? 'measure' : /\/drawing\/|\/dist\/drawing-/.test(from) ? 'drawing' : 'other';
     const seed = seeds[who] = (seeds[who] + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const every = window.setInterval.bind(window);
