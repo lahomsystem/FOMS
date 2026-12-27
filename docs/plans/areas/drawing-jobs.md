@@ -262,6 +262,7 @@ w5b 가 알린 것: `watchShift()` 를 `init` 보다 먼저 → `createKonva()` 
 - `drawing_base/fix/hotfix-factory-pick.ts` 가 `ask('FomsWizardCore')` · `ask('FomsBlankSheet')` 로 찾으니 둘 다 `offer` 한다.
 - (w8b 가 넘김) `main.ts`: `import { init as initV2 } from './v2/shell'`, core 준비 뒤 `if (UI === 'v2') initV2(core);` 를 화면을 열 때 한 번만 부른다(옛 `window.FomsV2` 있으면 멈추던 막음은 새 init 에 없다). `core/core.ts` 의 `exposeCore()` 가 다는 객체를 `V2Core`(`v2/core-types.ts`) 타입으로 내놓는다.
 - (w5d 가 넘김) 시작 때 이을 것: `setPenMode` · `setPenColor` · `setPenWidth` · `setHiColor` · `setHiWidth` · `applyEditColor` · `renderPresetMenu` · `renderEditPresetMenu` · `trimSelectedImage`, 그리고 `bindCanvasDnd` 를 한 번. `image-add.ts` 의 `partUploadSeq` · `photoDragMap` 단언은 w5e 가 끝났으니 걷는다.
+- (w5e 가 넘김) `wireStatic` 에 옛 차례대로(괄호는 옛 wizard.js 줄): [자동 배치] → `autoArrangeImages(false)`(6400) · `initBomPanel()`(6401) · `els.productToggle` → `toggleProducts`(6421) · `els.panelBtn` → `toggleDrawer`(6423) · `els.productsBackdrop` → `closeDrawer`(6424) · `els.photosToggle` → `togglePhotos`(6426) · `initPartSelect()`(6570, 글쇠 듣기보다 앞. 딱지와 기억도 여기서 켜진다). `core.ts` 의 `v2SplitSheet` 는 `part-split.ts` 의 `splitForm(s)` · `linkSplit(snap, moved, made)` 를 쓰고, 남은 `window.FomsPart*` 묻기는 import 로 바꾼다. 시험 도우미 `side-kit.ts` 의 `giveBom` 은 필요 없어졌으면 지운다.
 
 ## 일꾼 메모 w8a
 

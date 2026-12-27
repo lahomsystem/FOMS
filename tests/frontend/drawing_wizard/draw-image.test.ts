@@ -1,4 +1,5 @@
 /** 그림을 올려 놓고, 끌어다 놓고, 자르는 일이 옛것과 같은지 본다. */
+import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import { cut, json, page as webPage, type Reply } from '../support/server';
 import { drawing, sameInBoth, type Hands } from './both-wizards';
@@ -12,7 +13,7 @@ const v2 = (objects: object[], can = true): Parameters<typeof sameInBoth>[0] => 
 
 /** 아직 window 에서 찾는 조각은 옛것과 새것에 똑같이 비워 둔다. 종류 가리기는 이 시험이 볼 일이 아니다. */
 function withoutParts(): void {
-  ['FomsPartAI', 'FomsPartMemory', 'FomsPartBadges', 'FomsPartPair', 'FomsPartTextSize', 'FomsV2Slots', 'FomsPartArrange'].forEach((name) => { Reflect.deleteProperty(window, name); });
+  ['FomsPartAI', 'FomsPartMemory', 'FomsPartBadges', 'FomsPartPair', 'FomsPartTextSize', 'FomsPartArrange'].forEach((name) => { Reflect.deleteProperty(window, name); });
 }
 
 const append = FormData.prototype.append as (...given: unknown[]) => void;
@@ -161,7 +162,7 @@ test('끌어다 놓는 동안의 모습과 놓은 뒤의 일이 옛것과 같다
     const put = async (evt: MouseEvent): Promise<unknown> => {
       zone.dispatchEvent(evt);
       await answered(); await answered();
-      return [evt.defaultPrevented, (evt as DragEvent).dataTransfer?.dropEffect, zone.className, hands.state.sheets[0]!.objects, hands.page.server.requests.slice(-1).map((one) => [one.path, one.body])];
+      return [evt.defaultPrevented, (evt as DragEvent).dataTransfer?.dropEffect, zone.className, hands.state.sheets[0]!.objects, hands.page.server.requests.filter((one) => one.path.startsWith(API)).slice(-1).map((one) => [one.path, one.body])];
     };
     const at = (left: number, width: number) => (): DOMRect => ({ left, top: 20, width, height: width }) as DOMRect;
     anno.getBoundingClientRect = at(10, 1000);
@@ -188,6 +189,7 @@ test.each([true, false])('자른 그림을 옛것과 같은 자리에 놓는다(
   ];
   const seen = await sameInBoth(v2([], can), (hands) => {
     withoutParts();
+    (new Function(readFileSync('static/js/drawing/v2-slots.js', 'utf8')) as () => void)();   // 화면은 늘 싣지만 runOld 는 wizard.js 까지만 싣는다
     return watch(hands, pictures.flatMap((picture) => FRESH.flatMap((data) => BOXES.map((box) => () => {
       hands.state.sheets[0]!.objects = [{ rotation: 0, ...structuredClone(picture) }] as never;
       hands.call('rebuildAnno');
