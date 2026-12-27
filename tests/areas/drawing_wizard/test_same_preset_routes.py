@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 import pytest
 
 from foms.api.drawing import wizard as old
+from foms.services import drawing_wizard_bom_rules as old_rules
 from foms.services import drawing_wizard_part_memory as old_memory
+from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
 from tests.areas.drawing_wizard import world
 from tests.areas.drawing_wizard.asking import Asker, Broken, rows, said, without_settings
 from tests.areas.drawing_wizard.test_same_part_memory import GOOD as MEMORY
 from tests.areas.drawing_wizard.test_same_part_memory import KEY as MEMORY_KEY
 from tests.areas.drawing_wizard.test_same_part_memory import _b64, _key, _remember, _vector
-from tests.areas.drawing_wizard.test_same_state import ADMIN, DRAFTER, WHOLE
+from tests.areas.drawing_wizard.test_same_state import ADMIN, CLOCK, DRAFTER, WHOLE
 from tests.support.drawing_new_names import name_in
 
+from foms.areas.drawing_wizard.queries import bom_rules as new_rules  # isort: skip
 from foms.areas.drawing_wizard.routes import presets as new  # isort: skip
 
 WORDS, RULES = "presets", "bom-rules"
@@ -62,8 +66,15 @@ def _rules() -> Any:
 
 
 @pytest.fixture
-def setting(ask: Any, app: Any) -> Any:
-    """설정을 읽거나 저장한다."""
+def setting(ask: Any, app: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """설정을 읽거나 저장한다. 방금 바뀐 때는 분까지만 적히니, 부르는 사이 분이 넘어가도 같게 고정한다."""
+
+    def steady(when: Any, shape: str) -> str:
+        just_now = abs(now_utc_naive() - when) < timedelta(minutes=5)
+        return format_datetime_kst(CLOCK if just_now else when, shape)
+
+    for module in (old_rules, new_rules):
+        monkeypatch.setattr(module, "format_datetime_kst", steady)
     with app.app_context():
         urls = {what: _url(what) for what in READ}
 

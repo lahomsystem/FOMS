@@ -238,6 +238,7 @@
 - 덩이 관문(`clean_area` · `same_code` · `same_script` · `area_tests`, 화면은 아직): as · fix · confirm · handoff · workbench 는 두 갈래 시험이 모두 통과했다(as 는 그대로, fix 는 옮기던 스크립트의 설명글 한 줄을 고친 뒤, confirm · handoff · workbench 는 시험용 Postgres 를 켜고 `tests/postgres` 를 다시 돌린 뒤). pen 은 발맞춤 장부만 남았다.
 
 - `drawing_wizard` API 견주기: 113줄의 답이 SQLite 와 Postgres 에서 모두 같다. SQL 횟수만 문구 양식 · 자재 규칙을 저장할 때 늘었다(SQLite 2번, Postgres 2~6번). 바탕의 설정 문이 잠그고 쓰기를 따로 해서 생기며, 상담 AI · 협력사 구역과 같은 까닭이다.
+- `drawing_wizard` 를 통째로 옮긴 뒤 다시 견줌: API 113줄 가운데 다른 것은 화면 HTML 24줄(일부러 바꾼 태그. `test_same_w11_html.py` 가 한 글자씩 견준다)과 위의 SQL 횟수 2줄뿐. 화면 12장(PC · 태블릿 여섯 장씩)은 요소의 모양이 모두 같고, 다른 것은 묶어 적은 CSS 규칙의 글자뿐이다.
 - `drawing_detail` API 견주기(아직 나누기 전 코드): 143줄의 답이 두 DB 에서 모두 같다.
 
 - 전달(h1)과 작업실 목록(r1)을 합친 코드: 바뀐 시험 파일 34개가 옛 갈래와 새 갈래에서 2,278개씩 모두 통과했다. `clean_area.py` 는 `drawing_handoff` · `drawing_workbench` 모두 지킴.
