@@ -1,15 +1,18 @@
-"""알림톡 빈칸과 보내는 번호: 담당자 · 지방 · 브랜드 · 설정을 바꿔 가며 옛 함수와 새 함수의 답을 견준다."""
+"""알림톡 빈칸 · 보내는 번호 · 계약 번호의 날짜: 담당자 · 지방 · 브랜드 · 설정을 바꿔 가며 옛 함수와 새 함수의 답을 견준다."""
 
 from __future__ import annotations
 
+import datetime
 import itertools
 
 import pytest
 
+import foms.api.share as old_share
+import foms.areas.share.service.customer_target as new_target
 import foms.areas.share.service.send_variables as new_words
 import foms.services.orders.share_send_variables as old_words
 from db import db_session
-from models import Order, User
+from models import Order, OrderShareToken, User
 
 BOTH = [old_words, new_words]
 STAFF = "010-0000-0001"
@@ -106,3 +109,38 @@ def test_customer_name_is_never_blank(staff, monkeypatch, data, name):
     kept = _same(monkeypatch, _order(structured_data=data), "HAUD", {})
     assert {kept[kind]["#{고객명}"] for kind in ("drawing", "estimate", "bundle", "both")} == {name}
     assert {one["#{고객명}"] for one in kept["consult"]} == {name}
+
+
+def _link(order, snapshot):
+    row = OrderShareToken(order_id=order.id, kind="estimate", token_hash=f"share-words-{next(_numbers)}",
+                          expires_at=datetime.datetime(2099, 1, 1), snapshot=snapshot)
+    db_session.add(row)
+    db_session.commit()
+    return row
+
+
+@pytest.mark.parametrize("kept, contract_day", [({"issued_date": "2026-11-02"}, "2026-11-02"), ({"a": 1}, "2026-12-10"),
+                                                (None, "2026-12-10")])
+def test_contract_number_keeps_the_day_the_link_was_made(app, kept, contract_day):
+    with app.app_context():
+        order = _order(structured_updated_at=datetime.datetime(2026, 12, 10, 3))
+        row = _link(order, kept)
+        made = new_target.live_estimate_snapshot(row, order)
+        assert made == old_share._live_estimate_snapshot(row, order)
+        assert (made[0]["issued_date"], made[0]["contract_no_date"]) == ("2026-12-10", contract_day)
+
+
+@pytest.mark.parametrize("write", ["_record_view_history", "record_view_history"])
+def test_failed_record_leaves_nothing_behind(app, monkeypatch, write):
+    def broken(_db, row, _snapshot, **_more):
+        row.snapshot = {"쓰다 만 것": 1}
+        raise RuntimeError("기록 실패")
+
+    monkeypatch.setattr(old_share.share_history, "record_snapshot_view", broken)
+    monkeypatch.setattr(new_target, "record_snapshot_view", broken)
+    with app.app_context():
+        row = _link(_order(), {"a": 1})
+        getattr(old_share if write.startswith("_") else new_target, write)(row, {"a": 1}, "live")
+        db_session.commit()
+        db_session.expire_all()
+        assert row.snapshot == {"a": 1}
