@@ -88,6 +88,7 @@ def rounded(line: str) -> str:
 
 def read(page: Any, screen: Screen, base: str) -> list[str]:
     """지금 화면을 옮겨 적는다. 실행할 때마다 바뀌는 것(서버 주소 · 무작위 번호)은 지운다."""
+    page.wait_for_function("document.body !== null")  # 화면이 새로 열리는 순간에는 몸통이 아직 없다
     return [rounded(clean(line, base)) for line in page.evaluate(READ, asdict(screen))]
 
 

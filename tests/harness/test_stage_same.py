@@ -87,6 +87,8 @@ def test_스테이징_견주기는_본문을_못_찾은_장면을_적는다(body
 
         def wait_for_timeout(self, _: int) -> None: ...
 
+        def wait_for_function(self, _: str) -> None: ...
+
         def evaluate(self, _: str, screen: object = None) -> list[str] | None:
             return [*body, "초점=BODY", "주소=/x"] if screen else None
 

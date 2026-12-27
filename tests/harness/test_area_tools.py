@@ -25,7 +25,7 @@ from tools.qa.compare_server import SQL_HEADER, SWITCH_KEY, SqlCounter
 from tools.qa.fixture_browser import AreaSwitch, chosen_mode, shows_new_code
 from tools.qa.leaving import GO, entering_scenes, go_by_shell, leaving_scenes, through_scenes
 from tools.qa.page_steps import click, fill, go, key, narrow
-from tools.qa.page_text import rounded
+from tools.qa.page_text import Screen, read, rounded
 from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
 from tools.qa.same_actions import STOPPED, Record, differences, verdict
 from tools.qa.same_styles import Scene, compare_scene
@@ -345,6 +345,14 @@ def test_reads_of_the_layout_count_but_not_their_place():
 def test_numbers_split_only_by_the_order_of_sums_read_the_same():
     assert rounded("d=M250.20000000000002,1") == rounded("d=M250.20000000000005,1") == "d=M250.2,1"
     assert rounded("253.31999999999999 253.32 1.5") == "253.32 253.32 1.5"
+
+
+def test_reading_waits_until_the_new_document_has_a_body():
+    """화면이 새로 열리는 순간에 읽으면 몸통이 없어 견주기가 통째로 멈춘다."""
+    page = SimpleNamespace(body=False)
+    page.wait_for_function = lambda asked: setattr(page, "body", asked == "document.body !== null")
+    page.evaluate = lambda script, screen: ["DIV||" if page.body else "몸통이 없다"]
+    assert read(page, Screen(whole=("body",)), "http://127.0.0.1") == ["DIV||"]
 
 
 def test_pictures_differ_only_by_what_the_eye_can_see(tmp_path):
