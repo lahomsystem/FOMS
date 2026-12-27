@@ -61,7 +61,7 @@ def press(desk: one.Desk, view: str, *args: Any, user: int | None, url: str = "/
     db_session.remove()
     found: list[dict[str, Any]] = []
     place = new_page if desk.is_new else old_page
-    desk.patch.setattr(place, "render_template", lambda name, **values: found.append({"화면": name, **values}) or "본문")
+    desk.patch.setattr(place, "render_template", lambda name, **values: found.append({"화면": name.replace("order_trash/", "orders/"), **values}) or "본문")
     with desk.app.test_request_context(url, method="GET" if view == "trash" else "POST", **sent), one_job():
         session["user_id"] = user
         g.current_user = db_session.get(User, user) if user else None

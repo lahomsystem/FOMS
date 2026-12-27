@@ -54,7 +54,7 @@ def trash() -> ResponseReturnValue:
     orders = read_trash(get_db(), search_term)
     parent = gnav_orders_layout_parent()
     html = render_template(
-        "orders/trash.html",
+        "order_trash/trash.html",
         orders=orders,
         search_term=search_term,
         parent_template=parent,

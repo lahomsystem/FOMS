@@ -22,5 +22,17 @@
   "static/css/components/foms-draft-resume.css": {
     "why": "같은 고객 안내와 초안 줄이 함께 쓰는 네 값을 frontend/order_new/draft/notice-box.css 로 모았다",
     "test": "tests/areas/order_new/test_same_n4h.py"
+  },
+  "templates/orders/add_order.html": {
+    "why": "300줄을 넘어 예전 주문 양식을 조각 넷으로 나눴다. 주문서 탭과 딸린 스크립트는 새 주문서 것을 쓰고, 화면에 적힌 스크립트와 스타일은 frontend/order_new/add 로 옮겼다. 주문서 묶음이 읽을 값 여덟 개를 erp-order-config 에 더했다. 쓰는 곳이 없던 펼치기 단추 스타일은 뺐다.",
+    "test": "tests/areas/order_new/test_same_n3h.py"
+  },
+  "templates/orders/add_order.html:95-189": {
+    "why": "온라인 옵션 글의 발주사를 회사 값에서 읽고, 처음에 숨기던 스타일 두 곳을 d-none 으로 바꿨다.",
+    "test": "tests/areas/order_new/test_same_n3h.py"
+  },
+  "templates/orders/add_order.html:257-361": {
+    "why": "지방 주문 관리 칸을 처음에 숨기던 스타일을 d-none 으로 바꿨다. 켜는 스크립트도 같은 클래스를 뗀다.",
+    "test": "tests/areas/order_new/test_same_n3h.py"
   }
 }

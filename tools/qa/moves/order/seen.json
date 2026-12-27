@@ -2624,7 +2624,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "b3d386f3d7d5fa93"
+   "text": "181e0a9a8978da2a"
   },
   "R20-look-order_rules": {
    "pairs": {},
@@ -2815,7 +2815,7 @@
     "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true},
     "foms/web/auth/routes.py:role_required → foms/core/access.py:role_required": {"old": "47a1ca29f6845e98", "new": "77bdc25e0ade9504", "verdict": "부르는 것이 다름", "calls": {"log_access → foms/services/security_log_writer.py:record_security_log": "foms/web/auth/routes.py:log_access → foms/services/security_log_writer.py:record_security_log"}, "beside": true},
     "foms/web/orders/listing.py:_form_owner_user_id → foms/areas/order_new/service/page_form.py:form_owner_user_id": {"old": "ebe09ba5239d25b7", "new": "ebe09ba5239d25b7", "verdict": "주석만 다름"},
-    "foms/web/orders/listing.py:add_order → foms/areas/order_new/routes/page.py:add_order": {"old": "d990d6bc2c14fd15", "new": "62546437cc1f2980", "verdict": "다름", "dropped": "@order_pages_bp.route('/add', methods=['GET', 'POST'])"}
+    "foms/web/orders/listing.py:add_order → foms/areas/order_new/routes/page.py:add_order": {"old": "d990d6bc2c14fd15", "new": "7086cf1fd164875c", "verdict": "다름", "dropped": "@order_pages_bp.route('/add', methods=['GET', 'POST'])"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
@@ -2825,7 +2825,7 @@
     "foms/areas/order_new/queries/drafts.py": "cebc6275af284313",
     "foms/areas/order_new/queries/send.py": "2b7625678d000520",
     "foms/areas/order_new/routes/drafts.py": "5255092e84672c6e",
-    "foms/areas/order_new/routes/page.py": "eb56ac02794dff48",
+    "foms/areas/order_new/routes/page.py": "3d229b885e5d867c",
     "foms/areas/order_new/routes/send.py": "8019a57e9bf69e24",
     "foms/areas/order_new/service/draft_payload.py": "5a490351a219b7f4",
     "foms/areas/order_new/service/draft_save.py": "17c5e2b69ded9121",
@@ -2890,18 +2890,43 @@
     "static/js/foms/product-item.js:toggleWizardRow → frontend/order_new/add/wizard-rows.ts:toggleWizardRow": {"old": "87dbe2c2bbf8215a", "new": "e38e5d406d8c5d6f", "verdict": "다름"},
     "static/js/foms/product-item.js:window.fomsProductItem.init → frontend/order_new/add/product-rows.ts:init": {"old": "3ddb200d8ba87496", "new": "bbc9ddc78d8cc756", "verdict": "다름"},
     "static/js/foms/product-item.js:wizardCardNumber → frontend/order_new/add/wizard-rows.ts:wizardCardNumber": {"old": "c3f2c6ac25f81260", "new": "70e8ff22349d5018", "verdict": "선언만 다름"},
-    "static/js/foms/product-item.js:wrapRowBodies → frontend/order_new/add/product-rows.ts:wrapRowBodies": {"old": "6c98e9c29906198f", "new": "465f29d892260fa3", "verdict": "같음"}
+    "static/js/foms/product-item.js:wrapRowBodies → frontend/order_new/add/product-rows.ts:wrapRowBodies": {"old": "6c98e9c29906198f", "new": "465f29d892260fa3", "verdict": "같음"},
+    "templates/orders/add_order.html#1:@580 → frontend/order_new/add/option-entry.ts:startTypeSelect": {"old": "147a7497a5a597f0", "new": "c2ab5cd14c377a3f", "verdict": "다름"},
+    "templates/orders/add_order.html#1:@610 → frontend/order_new/add/option-entry.ts:startOptionEntry": {"old": "bee9ee8ec5d083db", "new": "7e80afd163724809", "verdict": "다름"},
+    "templates/orders/add_order.html#1:@645 → frontend/order_new/add/plain-order.ts:startPaymentAmount": {"old": "c11c87cc796b7879", "new": "c74850d69992213e", "verdict": "다름"},
+    "templates/orders/add_order.html#1:@660 → frontend/order_new/add/measurement-time.ts:startMeasurementTime": {"old": "52201a554e2b4c2b", "new": "20750a0899aa18a7", "verdict": "다름"},
+    "templates/orders/add_order.html#1:@684 → frontend/order_new/add/measurement-time.ts:startSending": {"old": "e6b0adbea77846a0", "new": "5ada7ad4c99a89d3", "verdict": "다름"},
+    "templates/orders/add_order.html#1:@723 → frontend/order_new/add/regional-fields.ts:startRegionalFields": {"old": "8b34c38f83f27b04", "new": "ca1bf21d029c02e5", "verdict": "다름"},
+    "templates/orders/add_order.html#1:adjustTextareaHeight → frontend/order_new/add/field.ts:fitTextHeight": {"old": "538f70ea13b9f7d4", "new": "ec0917da932d4ae3", "verdict": "다름"},
+    "templates/orders/add_order.html#1:formatDateToKorean → frontend/order_new/add/option-text.ts:koreanDate": {"old": "6cf3edeaa45b2188", "new": "beb1c12f96cbe3fb", "verdict": "다름"},
+    "templates/orders/add_order.html#1:updateAddress → frontend/order_new/add/option-text.ts:updateAddress": {"old": "14566d83d214e549", "new": "ef721c44dda26609", "verdict": "다름"},
+    "templates/orders/add_order.html#1:updateCustomerName → frontend/order_new/add/option-text.ts:updateCustomerName": {"old": "568d3af22869647e", "new": "28f7ed19b75ccfc3", "verdict": "다름"},
+    "templates/orders/add_order.html#1:updateMeasurementDate → frontend/order_new/add/option-text.ts:updateMeasurementDate": {"old": "3c79d2972524fb30", "new": "fa40e468f02f297b", "verdict": "다름"},
+    "templates/orders/add_order.html#1:updateMeasurementTime → frontend/order_new/add/option-text.ts:updateMeasurementTime": {"old": "bdc1b48d0227cbeb", "new": "a920d043b57bee9c", "verdict": "다름", "calls": {"document.getElementById → valueOf": ""}},
+    "templates/orders/add_order.html#1:updatePhone → frontend/order_new/add/option-text.ts:updatePhone": {"old": "bb3c61c0ec7b7c2c", "new": "989d3e4efdda157d", "verdict": "다름"},
+    "templates/orders/add_order.html#1:updateScheduledDate → frontend/order_new/add/option-text.ts:updateScheduledDate": {"old": "56e67d850f270c3e", "new": "87e272f6b69c50cd", "verdict": "다름"},
+    "templates/orders/add_order.html#1:updateSpecificField → frontend/order_new/add/option-text.ts:replaceLine": {"old": "674c9ed880ef8e29", "new": "9031b854fba084c3", "verdict": "다름"},
+    "templates/orders/add_order.html#2:safeJsonParse → frontend/order_new/add/order-sheet.ts:readFlag": {"old": "7cff09e62c4d433c", "new": "b442a4b6ffc00e0b", "verdict": "다름"},
+    "templates/orders/add_order.html#3:@789 → frontend/order_new/add/order-sheet.ts:startReceivedTime": {"old": "5d07f8338e103470", "new": "db4cd5d1ec9699e3", "verdict": "다름"}
    },
    "reads": {
+    "frontend/order_new/add/field.ts": "b94fa78be6a89e6d",
+    "frontend/order_new/add/measurement-time.ts": "d6b3aa4e1e9a6ad6",
+    "frontend/order_new/add/option-entry.ts": "46b4b09c7f265465",
+    "frontend/order_new/add/option-text.ts": "5f6177aa6435926f",
+    "frontend/order_new/add/order-sheet.ts": "bc8b9505b78fa078",
+    "frontend/order_new/add/plain-order.ts": "21a40de11ddefb5d",
     "frontend/order_new/add/product-rows.ts": "3ea6b6fa7a072a90",
+    "frontend/order_new/add/regional-fields.ts": "539a05d18882bc9d",
     "frontend/order_new/add/summary.ts": "90403aeb846969dd",
     "frontend/order_new/add/wizard-rows.ts": "9b96118a413bd919",
-    "static/js/foms/product-item.js": "0d383ef89d7081c4"
+    "static/js/foms/product-item.js": "0d383ef89d7081c4",
+    "templates/orders/add_order.html": "557604fce3b1dd32"
    },
    "rest": {
     "static/js/foms/product-item.js": "3352e66f7941c38f"
    },
-   "text": "68c49b59246b8e7e"
+   "text": "d6383681da17c812"
   },
   "R20-n4.script": {
    "pairs": {
@@ -5669,7 +5694,7 @@
     "foms/web/orders/trash.py:delete_order → foms/areas/order_trash/routes/page.py:delete_order": {"old": "091d927dc61ce3ad", "new": "ca2228acb10dcb11", "verdict": "다름", "dropped": "@order_trash_bp.route('/delete/<int:order_id>', methods=['POST'])"},
     "foms/web/orders/trash.py:logger → foms/areas/order_trash/service/trash_rows.py:logger": {"old": "1d92d1e396e121c7", "new": "e8f33923da0436a6", "verdict": "표대로만 다름"},
     "foms/web/orders/trash.py:restore_orders → foms/areas/order_trash/routes/page.py:restore_orders": {"old": "00f862a84e8dfec4", "new": "be09651f2a2ad135", "verdict": "다름", "dropped": "@order_trash_bp.route('/restore_orders', methods=['POST'])"},
-    "foms/web/orders/trash.py:trash → foms/areas/order_trash/routes/page.py:trash": {"old": "3508df2dcb0ff242", "new": "e1ef0c9a52ef60b0", "verdict": "다름", "dropped": "@order_trash_bp.route('/trash')"}
+    "foms/web/orders/trash.py:trash → foms/areas/order_trash/routes/page.py:trash": {"old": "3508df2dcb0ff242", "new": "69e4dc3a02debec1", "verdict": "다름", "dropped": "@order_trash_bp.route('/trash')"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
@@ -5678,7 +5703,7 @@
     "foms/areas/order_rules/service/display_utils.py": "75b88cb27fc5b036",
     "foms/areas/order_trash/queries/orders.py": "bc697b25d35628ba",
     "foms/areas/order_trash/routes/mobile.py": "5a5ad636ec335645",
-    "foms/areas/order_trash/routes/page.py": "35de55f02c79cdb2",
+    "foms/areas/order_trash/routes/page.py": "b2d27f60ff12295f",
     "foms/areas/order_trash/service/mobile_delete.py": "cc3d290570f49052",
     "foms/areas/order_trash/service/mobile_delete_guard.py": "262db404539fd13c",
     "foms/areas/order_trash/service/soft_delete.py": "5026973e64f0bd20",

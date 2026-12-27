@@ -1,0 +1,95 @@
+{# 예전 주문 양식의 옵션 칸. 온라인 글과 직접 적는 칸을 함께 둔다. #}
+<div class="mb-3">
+    <label for="option_type" class="form-label">옵션 입력 방식</label>
+    <select class="form-select" id="option_type" name="option_type" autocomplete="off">
+        <option value="online" selected>온라인</option>
+        <option value="direct">직접입력</option>
+    </select>
+</div>
+
+<div id="options_online_group">
+    <label for="options_online" class="form-label">온라인 옵션</label>
+    <textarea class="form-control" id="options_online" name="options_online" rows="15"
+        autocomplete="off">실측일 :
+시   간 :
+
+고객명 :
+발주사 : {{ current_company().default_orderer }}
+시공일 : 상담
+주 소 :
+연락처 : 
+
+제품명 :
+규 격 :
+내 부 : 상담
+{# 색 상 : (SK) <- 다음에 다시 표시하려면 이 부분 주석 해제 후 아래 줄 대체 #}
+색 상 : 
+옵 션 : 상담
+손잡이 :
+기 타 : 상담
+선결제금액: 원
+
+-추가 결제 필-
+상담
+
+추가결제링크
+https://mkt.shopping.naver.com/link/695af7f816fb46287c4b161b</textarea>
+</div>
+
+<div id="options_direct_group" class="d-none">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <p class="fw-bold mb-0">직접입력 옵션 상세</p>
+        <div>
+            <button type="button" class="btn btn-sm btn-outline-danger me-2"
+                id="clear_direct_options_btn">모두 삭제</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary d-none"
+                id="restore_direct_options_btn">복구</button>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label for="direct_product_name" class="form-label">제품명</label>
+            <input type="text" class="form-control" id="direct_product_name"
+                name="direct_product_name" autocomplete="off">
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="direct_standard" class="form-label">규격</label>
+            <input type="text" class="form-control" id="direct_standard"
+                name="direct_standard" autocomplete="off">
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="direct_internal" class="form-label">내부</label>
+            <input type="text" class="form-control" id="direct_internal"
+                name="direct_internal" autocomplete="off">
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label for="direct_color" class="form-label">색상</label>
+            <input type="text" class="form-control" id="direct_color" name="direct_color"
+                autocomplete="off">
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="direct_option_detail" class="form-label">상세옵션</label>
+            <input type="text" class="form-control" id="direct_option_detail"
+                name="direct_option_detail" autocomplete="off">
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="direct_handle" class="form-label">손잡이</label>
+            <input type="text" class="form-control" id="direct_handle" name="direct_handle"
+                autocomplete="off">
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="direct_misc" class="form-label">기타</label>
+            <input type="text" class="form-control" id="direct_misc" name="direct_misc"
+                autocomplete="off">
+        </div>
+    </div>
+    <div class="mb-3">
+        <label for="direct_quote" class="form-label">견적내용</label>
+        <textarea class="form-control auto-resize" id="direct_quote" name="direct_quote"
+            rows="1" autocomplete="off"></textarea>
+    </div>
+</div>

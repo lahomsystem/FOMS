@@ -1,4 +1,4 @@
-/* C14 foms-product-item-accordion (P1-04, COMPONENT_LIBRARY_MOBILE.md) */
+/* 제품 줄을 접고 펴는 모양. */
 
 .foms-product-item,
 .erp-item-row.foms-product-item {
@@ -38,7 +38,7 @@
   color: var(--foms-text-tertiary, #6b7280);
   font-size: 1rem;
   line-height: 1;
-  /* 2026-11-05 점검 A15: 펼침 단추가 글자 크기(21x18px)뿐이었다. 누르는 자리를 44x44px 로 넓히되
+  /* 펼침 단추가 글자 크기(21x18px)뿐이면 누르기 어렵다. 누르는 자리를 44x44px 로 넓히되
      머리 줄 여백(위아래 0.65rem · 오른쪽 0.75rem) 안으로만 넓혀 머리 줄 높이는 그대로 둔다. */
   display: inline-flex;
   align-items: center;

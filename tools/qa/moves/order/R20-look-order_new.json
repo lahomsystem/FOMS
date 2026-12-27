@@ -96,6 +96,30 @@
       "from": [
         "static/css/components/foms-draft-resume.css"
       ]
+    },
+    "templates/order_new/add/plain_basic.html": {
+      "about": "예전 양식의 접수일 · 고객 · 주소 · 제품 칸.",
+      "from": [
+        "templates/orders/add_order.html:32-93"
+      ]
+    },
+    "templates/order_new/add/plain_options.html": {
+      "about": "예전 양식의 옵션 칸.",
+      "from": [
+        "templates/orders/add_order.html:95-189"
+      ]
+    },
+    "templates/order_new/add/plain_schedule.html": {
+      "about": "예전 양식의 결제금액 · 비고 · 날짜 · 담당자 칸.",
+      "from": [
+        "templates/orders/add_order.html:190-255"
+      ]
+    },
+    "templates/order_new/add/plain_regional.html": {
+      "about": "지방 주문 표시와 관리 칸.",
+      "from": [
+        "templates/orders/add_order.html:257-361"
+      ]
     }
   }
 }

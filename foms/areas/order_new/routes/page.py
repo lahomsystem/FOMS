@@ -29,7 +29,7 @@ def add_order() -> Any:
     # 휴대폰으로 연 사람에게만 단계별 등록 화면을 보이고, PC 에는 한 장짜리 화면을 보인다
     if should_render_new_order_wizard(int(user_id) if user_id is not None else None, request):
         return _wizard_page(now)
-    return render_template('orders/add_order.html', **now)
+    return render_template('order_new/add_order.html', **now)
 
 
 def _now_for_page() -> dict[str, str]:
@@ -43,7 +43,7 @@ def _save_posted_form() -> Any:
         result = save_order_form(db, request.form, session.get('user_id'))
         flash(result.message, 'success' if result.saved else 'error')
         if result.show_form:
-            return render_template('orders/add_order.html', **_now_for_page())
+            return render_template('order_new/add_order.html', **_now_for_page())
         return redirect(url_for('order_pages.index' if result.saved else 'order_pages.add_order'))
     except Exception as e:  # noqa: BLE001 — 무엇이 잘못돼도 저장을 되감고 까닭을 등록 화면에 띄운다
         if db is not None:
