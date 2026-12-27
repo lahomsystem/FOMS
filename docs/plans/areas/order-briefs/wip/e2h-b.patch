@@ -1758,13 +1758,14 @@ index 000000000..115f65640
 +}
 diff --git a/frontend/order_edit/page/matched-estimates.css b/frontend/order_edit/page/matched-estimates.css
 new file mode 100644
-index 000000000..804b52b60
+index 000000000..2ea56090a
 --- /dev/null
 +++ b/frontend/order_edit/page/matched-estimates.css
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,112 @@
 +/* 계산기 탭에 보여 주는 매칭된 견적서의 모양. */
 +
-+.order-match-table {
++/* 휴대폰에서 계산기 탭의 표 글씨를 줄이는 공용 규칙(#calculatorTabContent .table)보다 앞서야 한다. */
++#calculatorTabContent #matchedEstimatesList .order-match-table {
 +  font-size: 0.9rem;
 +}
 +

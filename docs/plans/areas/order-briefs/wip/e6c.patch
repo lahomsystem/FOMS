@@ -264,3 +264,31 @@ index e0b068eb3..d036033b3 100644
     요약 줄 안 '못 보냄' 칩(20px)은 더 센 선택자라 그대로다. */
  @media (min-width: 992px) and (hover: hover) and (pointer: fine) {
    .erp-send-chip,
+diff --git a/tests/areas/order_edit/test_same_e6c.py b/tests/areas/order_edit/test_same_e6c.py
+new file mode 100644
+index 000000000..ec56568fc
+--- /dev/null
++++ b/tests/areas/order_edit/test_same_e6c.py
+@@ -0,0 +1,22 @@
++"""주문서 칸(할인 · 이름 뱃지 · 여러 날짜 · 보낸 기록)의 스타일이 옛것과 같은지 본다."""
++
++from __future__ import annotations
++
++from pathlib import Path
++
++import pytest
++
++from tests.areas.order_edit.test_same_e5c import _rules
++
++ROOT = Path(__file__).resolve().parents[3]
++OLD = ROOT / "static/css/orders"
++NEW = ROOT / "frontend/order_edit/fields"
++
++SHEETS = ("erp-date-multi.css", "erp-discount-items.css", "erp-name-chips.css", "erp-send-trace.css")
++
++
++@pytest.mark.parametrize("name", SHEETS)
++def test_rules_keep_their_order_and_values(name: str) -> None:
++    old = _rules((OLD / name).read_text(encoding="utf-8"))
++    assert old
++    assert _rules((NEW / name).read_text(encoding="utf-8")) == old
