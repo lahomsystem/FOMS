@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from flask import session
+from flask import session  # noqa: FOMS1 — 브라우저 세션을 읽고 쓰는 이름이 바탕에 아직 없다. 생기면 바꾼다
 
 CURRENT_KEY = "erp_draft_order_id"
 WAITING_KEY = "erp_waiting_draft_ids"
