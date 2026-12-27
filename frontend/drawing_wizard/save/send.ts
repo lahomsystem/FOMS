@@ -156,7 +156,7 @@ function recall(): void {
   ui.rememberBox.checked = true;
 }
 
-export function close(): void { ui.pop.hidden = true; }
+function close(): void { ui.pop.hidden = true; }
 
 /** 방금 저장한 시트를 영업에게 전달한다. 전달했으면 참이다. */
 function transfer(c: SendCore, sheetIds: string[]): Promise<boolean> {

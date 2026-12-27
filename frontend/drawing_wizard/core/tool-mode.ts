@@ -1,4 +1,3 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 고르기 · 글 · 도형 · 펜 가운데 지금 쓰는 도구. */
 import { HI_COLOR_DEFAULT, HI_WIDTH_DEFAULT, PEN_WIDTH_DEFAULT } from './config';
 import { els } from './els';
@@ -8,31 +7,35 @@ import { isLockedNode } from './object-actions';
 import { colorOrDefault, isShapeType, penWidthOrDefault } from './rules';
 import { deselect } from './selection';
 import { konvaLayer } from './stage';
+import type { ToolMode } from './types';
 
-export let annoMode = 'select'; // 'select'|'text'|'rect'|'ellipse'|'arrow'|'line'|'pen'|'eraser'
+export let annoMode: ToolMode = 'select';
 
-export let penColor = '#e11d1d'; // 펜 색(종이 마크업 관례상 빨강 기본)
+export let penColor = '#e11d1d'; // 펜 색. 종이 도면에 빨간 펜으로 적던 대로 빨강에서 시작한다
 export let penWidth = PEN_WIDTH_DEFAULT; // 펜 굵기(px)
-export let penMode = 'pen'; // 펜 팔레트 서브모드 'pen'|'hi'(형광펜) — 색/굵기/반투명 분기
+export let penMode: 'pen' | 'hi' = 'pen'; // 'hi' 는 형광펜. 색과 굵기를 펜과 따로 둔다
 export let hiColor = HI_COLOR_DEFAULT; // 형광펜 색
 export let hiWidth = HI_WIDTH_DEFAULT; // 형광펜 굵기(px)
 
-/* ---- 그리기 모드 -------------------------------------------------------- */
-/** 세그먼트 컨트롤 active 동기화: annoMode → 세그 버튼(.dws-seg-active). 이미지 버튼은 모드 아님. */
-function syncSegActive() {
-  let activeId = null;
-  if (annoMode === 'select') { activeId = 'dws-btn-select'; }
-  else if (annoMode === 'text') { activeId = 'dws-btn-add-text'; }
-  else if (annoMode === 'pen') { activeId = 'dws-btn-pen'; }
-  else if (annoMode === 'eraser') { activeId = 'dws-btn-eraser'; }
-  else if (isShapeType(annoMode)) { activeId = 'dws-btn-shape'; }
+/* ---- 도구 바꾸기 ---- */
+
+/** 도구에 해당하는 단추. 도형 넷은 단추 하나를 함께 쓴다. */
+function toolButtonId(): string {
+  if (isShapeType(annoMode)) { return 'dws-btn-shape'; }
+  return annoMode === 'text' ? 'dws-btn-add-text' : 'dws-btn-' + annoMode;
+}
+
+/** 지금 쓰는 도구의 단추만 눌린 모습으로 둔다. */
+function syncSegActive(): void {
+  const activeId = toolButtonId();
   ['dws-btn-select', 'dws-btn-add-text', 'dws-btn-pen', 'dws-btn-eraser', 'dws-btn-shape'].forEach(function (id) {
     const b = document.getElementById(id);
     if (b) { b.classList.toggle('dws-seg-active', id === activeId); }
   });
 }
 
-export function setAnnoMode(mode) {
+/** 도구를 바꾼다. 고르기가 아니면 고른 것을 풀고, 놓인 것을 끌지 못하게 한다. */
+export function setAnnoMode(mode: ToolMode): void {
   annoMode = mode;
   if (mode !== 'select') { deselect(); }
   if (els.anno) {
@@ -51,56 +54,51 @@ export function setAnnoMode(mode) {
   updateDividerState();
 }
 
-/* ---- 펜 팔레트(색·굵기·형광펜 토글) — 펜 모드일 때만 노출 ---------------- */
-function setPenMode(mode) { penMode = (mode === 'hi') ? 'hi' : 'pen'; syncPenPalette(); updateModeHint(annoMode); }
+/* ---- 펜 판(색 · 굵기 · 형광펜). 펜을 쓸 때만 보인다. ---- */
 
-function setPenColor(c) { penColor = colorOrDefault(c); syncPenPalette(); }
+export function setPenMode(mode: string | null): void { penMode = (mode === 'hi') ? 'hi' : 'pen'; syncPenPalette(); updateModeHint(annoMode); }
 
-function setPenWidth(w) { penWidth = penWidthOrDefault(w); syncPenPalette(); }
+export function setPenColor(c: string | null): void { penColor = colorOrDefault(c); syncPenPalette(); }
 
-function setHiColor(c) { hiColor = colorOrDefault(c); syncPenPalette(); }
+export function setPenWidth(w: number): void { penWidth = penWidthOrDefault(w); syncPenPalette(); }
 
-function setHiWidth(w) { hiWidth = penWidthOrDefault(w); syncPenPalette(); }
+export function setHiColor(c: string | null): void { hiColor = colorOrDefault(c); syncPenPalette(); }
 
-/** 팔레트 버튼 active 표시를 현재 penMode/penColor·penWidth/hiColor·hiWidth 로 동기.
-    penMode 에 따라 일반 펜(.dws-pen-only) ↔ 형광펜(.dws-hi-only) 컨트롤을 CSS 로 전환한다. */
-function syncPenPalette() {
-  if (!els.penPalette) { return; }
-  const hi = (penMode === 'hi');
-  els.penPalette.classList.toggle('dws-pen-hi', hi);
-  Array.prototype.forEach.call(els.penPalette.querySelectorAll('[data-pen-mode]'), function (b) {
-    b.classList.toggle('dws-active', b.getAttribute('data-pen-mode') === penMode);
-  });
-  Array.prototype.forEach.call(els.penPalette.querySelectorAll('[data-pen-color]'), function (b) {
-    b.classList.toggle('dws-active', b.getAttribute('data-pen-color').toLowerCase() === String(penColor).toLowerCase());
-  });
-  Array.prototype.forEach.call(els.penPalette.querySelectorAll('[data-pen-width]'), function (b) {
-    b.classList.toggle('dws-active', (parseInt(b.getAttribute('data-pen-width'), 10) || 0) === penWidth);
-  });
-  Array.prototype.forEach.call(els.penPalette.querySelectorAll('[data-hi-color]'), function (b) {
-    b.classList.toggle('dws-active', b.getAttribute('data-hi-color').toLowerCase() === String(hiColor).toLowerCase());
-  });
-  Array.prototype.forEach.call(els.penPalette.querySelectorAll('[data-hi-width]'), function (b) {
-    b.classList.toggle('dws-active', (parseInt(b.getAttribute('data-hi-width'), 10) || 0) === hiWidth);
+export function setHiWidth(w: number): void { hiWidth = penWidthOrDefault(w); syncPenPalette(); }
+
+/** `name` 속성이 있는 단추 가운데 지금 값과 맞는 것만 눌린 모습으로 둔다. */
+function markChosen(name: string, isChosen: (value: string) => boolean): void {
+  els.penPalette.querySelectorAll('[' + name + ']').forEach(function (b) {
+    b.classList.toggle('dws-active', isChosen(b.getAttribute(name)!));
   });
 }
 
-/** 모드 무장 시 캔버스 상단 중앙 힌트 pill 표시/문구 갱신(select면 숨김). */
-function updateModeHint(mode) {
-  if (!els.modeHint) { return; }
-  let msg = '';
-  if (mode === 'text') { msg = '텍스트: 넣을 위치를 클릭 · Esc 취소'; }
-  else if (mode === 'pen') {
-    msg = (penMode === 'hi')
+/** 펜 판의 단추를 지금 쓰는 색과 굵기에 맞춘다. 펜과 형광펜 가운데 어느 쪽 단추를 보일지는 CSS 가 정한다. */
+function syncPenPalette(): void {
+  if (!els.penPalette) { return; }
+  els.penPalette.classList.toggle('dws-pen-hi', penMode === 'hi');
+  markChosen('data-pen-mode', function (v) { return v === penMode; });
+  markChosen('data-pen-color', function (v) { return v.toLowerCase() === penColor.toLowerCase(); });
+  markChosen('data-pen-width', function (v) { return (parseInt(v, 10) || 0) === penWidth; });
+  markChosen('data-hi-color', function (v) { return v.toLowerCase() === hiColor.toLowerCase(); });
+  markChosen('data-hi-width', function (v) { return (parseInt(v, 10) || 0) === hiWidth; });
+}
+
+function hintOf(mode: ToolMode): string {
+  if (mode === 'text') { return '텍스트: 넣을 위치를 클릭 · Esc 취소'; }
+  if (mode === 'pen') {
+    return (penMode === 'hi')
       ? '형광펜: 펜슬·마우스로 반투명 강조 · 손가락으로 이동/확대 · Esc 종료'
       : '펜: 펜슬·마우스로 필기 · 손가락으로 이동/확대 · Esc 종료';
   }
-  else if (mode === 'eraser') { msg = '지우개: 펜슬·마우스로 획 위를 문질러 삭제 · 손가락으로 이동/확대 · Esc 종료'; }
-  else if (isShapeType(mode)) { msg = '도형: 드래그해서 그리기 · Esc 취소'; }
-  if (msg) {
-    els.modeHint.textContent = msg;
-    els.modeHint.classList.add('dws-mode-hint-show');
-  } else {
-    els.modeHint.classList.remove('dws-mode-hint-show');
-  }
+  if (mode === 'eraser') { return '지우개: 펜슬·마우스로 획 위를 문질러 삭제 · 손가락으로 이동/확대 · Esc 종료'; }
+  return isShapeType(mode) ? '도형: 드래그해서 그리기 · Esc 취소' : '';
+}
+
+/** 도면 위 가운데에 도구 쓰는 법을 띄운다. 고르기에서는 감춘다. */
+function updateModeHint(mode: ToolMode): void {
+  if (!els.modeHint) { return; }
+  const msg = hintOf(mode);
+  if (msg) { els.modeHint.textContent = msg; }
+  els.modeHint.classList.toggle('dws-mode-hint-show', !!msg);
 }

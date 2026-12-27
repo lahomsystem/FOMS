@@ -135,7 +135,7 @@ export function rememberStyledSelection(): void {
   const sel = window.getSelection();
   if (!sel || !sel.rangeCount) { return; }
   const holder = document.createElement('div');
-  holder.style.cssText = (editCtx as { area: HTMLElement } | null)!.area.style.cssText;
+  holder.style.cssText = editCtx!.area.style.cssText;
   // 색을 입힌 글의 안쪽만 고르면 색이 딸려 오지 않아, 고른 자리의 색과 굵기를 바깥에 입혀 둔다.
   const anc = sel.getRangeAt(0).commonAncestorContainer;
   const cs = window.getComputedStyle((anc.nodeType === 1 ? anc : anc.parentNode) as Element);

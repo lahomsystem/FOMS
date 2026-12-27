@@ -1,28 +1,28 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 글을 고치는 동안 쓰는 도구 줄. */
 import { placeFloatingBar } from './align';
 import { insertPlainText } from './clipboard';
 import { PRESETS } from './config';
 import { els } from './els';
 import { closeMenus, zoom } from './menus';
-import { userPresets } from './preset-menu';
+import { menuButton, userPresets } from './preset-menu';
 import { sizeOrDefault } from './rules';
 import { editCtx, selectAllIn, selectionInside } from './text-edit';
 
-function applyEditStyle(cmd, value) {
+/** 고른 글에 색이나 굵기를 입힌다. 고른 데가 없으면 글 전체에 입힌다. */
+function applyEditStyle(cmd: string, value?: string): void {
   if (!editCtx) { return; }
   const area = editCtx.area;
   area.focus();
-  try { document.execCommand('styleWithCSS', false, true); } catch (_) { /* noop */ }
-  if (!selectionInside(area)) { selectAllIn(area); }   // collapsed/외부 = 전체 적용
-  try { document.execCommand(cmd, false, value); } catch (_) { /* noop */ }
+  try { document.execCommand('styleWithCSS', false, 'true'); } catch (_) { /* 모르는 브라우저에서는 그냥 둔다 */ }
+  if (!selectionInside(area)) { selectAllIn(area); }
+  try { document.execCommand(cmd, false, value); } catch (_) { /* 모르는 브라우저에서는 그냥 둔다 */ }
 }
 
-function applyEditColor(color) { applyEditStyle('foreColor', color); syncEditToolbar(); }
+export function applyEditColor(color: string): void { applyEditStyle('foreColor', color); syncEditToolbar(); }
 
-export function applyEditBold() { applyEditStyle('bold', null); syncEditToolbar(); }
+export function applyEditBold(): void { applyEditStyle('bold'); syncEditToolbar(); }
 
-export function setEditFontSize(size) {
+export function setEditFontSize(size: number): void {
   if (!editCtx) { return; }
   editCtx.size = sizeOrDefault(size);
   editCtx.area.style.fontSize = (editCtx.size * zoom) + 'px';
@@ -30,7 +30,7 @@ export function setEditFontSize(size) {
   positionEditToolbar();
 }
 
-export function setEditAlign(align) {
+export function setEditAlign(align: string): void {
   if (!editCtx) { return; }
   editCtx.align = (align === 'center') ? 'center' : 'left';
   editCtx.area.style.textAlign = editCtx.align;
@@ -38,70 +38,60 @@ export function setEditAlign(align) {
   syncEditToolbar();
 }
 
-/* ---- 리치 편집: 편집 중 미니바(오버레이 위 고정, 삭제 버튼 숨김) -------- */
-export function showEditToolbar() {
+/** 고치는 칸 위에 도구 줄을 띄운다. 삭제 단추는 자재 자리표를 고칠 때만 보인다(CSS 가 가린다). */
+export function showEditToolbar(): void {
   els.mtText.hidden = false;
   els.mtImage.hidden = true;
   els.mtShape.hidden = true;
   els.mt.hidden = false;
-  els.mt.classList.add('dws-mt-editing');   // CSS: 편집 중 삭제 버튼 숨김
-  els.mt.classList.toggle('dws-mt-placeholder', !!(editCtx && editCtx.placeholder));   // 자리표 편집 중엔 삭제 버튼 노출
+  els.mt.classList.add('dws-mt-editing');
+  els.mt.classList.toggle('dws-mt-placeholder', !!(editCtx && editCtx.placeholder));
   syncEditToolbar();
   positionEditToolbar();
 }
 
-export function hideEditToolbar() {
+export function hideEditToolbar(): void {
   els.mt.classList.remove('dws-mt-editing');
   els.mt.classList.remove('dws-mt-placeholder');
   els.mt.hidden = true;
   if (els.mtPresetMenu) { els.mtPresetMenu.hidden = true; }
 }
 
-export function positionEditToolbar() {
+export function positionEditToolbar(): void {
   if (!editCtx) { return; }
   const r = editCtx.area.getBoundingClientRect();
-  placeFloatingBar(els.mt, { left: r.left, top: r.top, bottom: r.bottom }, 0);   // 보이는 캔버스 안에만
+  placeFloatingBar(els.mt, { left: r.left, top: r.top, bottom: r.bottom }, 0);
 }
 
-function syncEditToolbar() {
+/** 도구 줄을 고치는 글에 맞춘다. 커서 자리의 색과 굵기는 정확히 알기 어려워 눌린 표시를 하지 않는다. */
+function syncEditToolbar(): void {
   if (!editCtx) { return; }
   els.mtSize.value = String(editCtx.size);
   els.mtAlign.textContent = (editCtx.align === 'center') ? '중' : '좌';
   els.mtAlign.classList.toggle('dws-active', editCtx.align === 'center');
-  // 편집 중 스와치/굵기 활성표시는 caret 스타일로 정확 판별이 어려워 중립(비활성)로 둔다.
-  Array.prototype.forEach.call(els.mtText.querySelectorAll('.dws-swatch'), function (sw) { sw.classList.remove('dws-active'); });
+  els.mtText.querySelectorAll('.dws-swatch').forEach(function (sw) { sw.classList.remove('dws-active'); });
   els.mtBold.classList.remove('dws-active');
 }
 
-/** 편집 오버레이 커서 위치에 프리셋 텍스트 삽입(편집 유지 — blur/커밋 없음). */
-function insertPresetIntoEdit(text) {
-  if (!editCtx || !editCtx.area) { return; }
+/** 고치던 글의 커서 자리에 문구를 넣는다. 고치기는 끝나지 않는다. */
+function insertPresetIntoEdit(text: string): void {
+  if (!editCtx) { return; }
   editCtx.area.focus();
-  insertPlainText(String(text || ''));   // textContent 경로만(XSS 안전), execCommand insertText
+  insertPlainText(text);
   positionEditToolbar();
 }
 
-/** 편집 미니바 프리셋 메뉴 재구성: 기본 4개(코드 상수) + 사용자 프리셋(전역). 삽입 전용.
-    라벨/본문은 textContent 로만 삽입(XSS 안전, innerHTML 금지). */
-function renderEditPresetMenu() {
+/** 문구 메뉴를 다시 채운다. 여기서는 넣기만 하고, 저장하고 지우는 것은 위쪽 막대의 메뉴에서 한다. */
+export function renderEditPresetMenu(): void {
   const menu = els.mtPresetMenu;
   if (!menu) { return; }
   menu.textContent = '';
-  Object.keys(PRESETS).forEach(function (kind) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'dws-menu-item';
-    b.textContent = PRESETS[kind];
-    b.addEventListener('click', function (e) { e.stopPropagation(); insertPresetIntoEdit(PRESETS[kind]); closeMenus(); });
+  function add(cls: string, label: string, text: string): HTMLButtonElement {
+    const b = menuButton(cls, label);
+    b.addEventListener('click', function (e) { e.stopPropagation(); insertPresetIntoEdit(text); closeMenus(); });
     menu.appendChild(b);
-  });
-  userPresets.forEach(function (p) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'dws-menu-item dws-preset-ins';
-    b.textContent = p.label || p.text;
-    b.title = p.text;
-    b.addEventListener('click', function (e) { e.stopPropagation(); insertPresetIntoEdit(p.text); closeMenus(); });
-    menu.appendChild(b);
-  });
+    return b;
+  }
+  Object.values(PRESETS).forEach(function (label) { add('dws-menu-item', label, label); });
+  userPresets.forEach(function (p) { add('dws-menu-item dws-preset-ins', p.label || p.text, p.text).title = p.text; });
 }

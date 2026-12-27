@@ -94,7 +94,7 @@ export function pack(groups: Group[], W: number, H: number, same: boolean, opts?
 }
 
 /** 고른 방법대로 그림과 칸의 자리를 잡는다. */
-function spread({ key, unit, single }: NonNullable<ReturnType<typeof chooseHero>>, { b, r, rx, ry }: Split): Omit<HeroPack, 't' | 'hero'> {
+function spread({ key, unit, single }: Choice, { b, r, rx, ry }: Split): Omit<HeroPack, 't' | 'hero'> {
   const top = single ? HEAD : 0, head = single ? 0 : HEAD;
   let x = 0, w = 0, h = 0;
   const placed = unit.members.map(function (m, k): Move {

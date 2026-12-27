@@ -1,5 +1,6 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
 /** 도면팀이 함께 쓰는 문구 묶음. */
+import { el } from '../el';
+import { dataOf, succeeded, type Answer, type Reply } from './answer';
 import { PRESETS } from './config';
 import { els } from './els';
 import { findObj } from './history';
@@ -10,122 +11,122 @@ import { jsonFetch, serverErrorText } from './server';
 import { wiz } from './state';
 import { toast } from './toast';
 
-export let userPresets = []; // 도면팀 공유 사용자 프리셋 [{label,text}] (전역 SystemSetting)
-let presetsVersion = 0; // preset SystemSetting optimistic-lock version (GET 로 갱신, 저장 If-Match)
+/** 사람이 저장한 문구. 메뉴에는 `label` 이 보이고 도면에는 `text` 가 들어간다. */
+export interface UserPreset { label: string; text: string }
 
-/* ---- 프리셋 메뉴: 기본 4개(코드 상수) + 사용자 프리셋(전역) 동적 렌더 ---- */
+/** `version` 은 저장할 때 돌려보내, 그 사이 남이 고쳤는지 가린다. */
+interface PresetList { presets?: UserPreset[] | null; version?: number | null }
+
+/** `code` 가 'REVISION_CONFLICT' 면 남이 먼저 고친 것이다. */
+interface PresetAnswer extends Answer<PresetList> { code?: string }
+
+export let userPresets: UserPreset[] = []; // 회사가 함께 쓴다
+let presetsVersion = 0;
+
 const PRESETS_ENDPOINT = '/api/orders/drawing-wizard/presets';
 
-/** 프리셋 메뉴를 재구성한다. 기본 프리셋은 삭제 불가, 사용자 프리셋만 ×·저장 노출.
-    모든 라벨/본문은 textContent 로만 삽입한다(XSS 안전, innerHTML 금지). */
-function renderPresetMenu() {
+/* ---- 메뉴 ---- */
+
+/** 메뉴에 넣을 단추. 적은 글이 태그로 읽히지 않게 글자로만 넣는다. */
+export function menuButton(cls: string, text: string): HTMLButtonElement {
+  const b = el('button', cls, text);
+  b.type = 'button';
+  return b;
+}
+
+/** 늘 있는 문구. 지울 수 없다. */
+function basicRow(kind: string): HTMLElement {
+  const b = menuButton('dws-menu-item', PRESETS[kind]!);
+  b.setAttribute('data-preset', kind);
+  b.addEventListener('click', function () { closeMenus(); addPreset(kind); });
+  return b;
+}
+
+/** 사람이 저장한 문구. 고칠 수 있는 사람에게만 지우는 단추가 보인다. */
+function userRow(p: UserPreset, idx: number): HTMLElement {
+  const row = el('div', 'dws-preset-row');
+  const ins = menuButton('dws-menu-item dws-preset-ins', p.label || p.text);
+  ins.title = p.text;
+  ins.addEventListener('click', function () { closeMenus(); insertPresetText(p.text, false); });
+  row.appendChild(ins);
+  if (canSave) {
+    const del = menuButton('dws-preset-del', '×');
+    del.title = '삭제';
+    del.setAttribute('aria-label', '프리셋 삭제');
+    del.addEventListener('click', function (e) { e.stopPropagation(); deleteUserPreset(idx); });
+    row.appendChild(del);
+  }
+  return row;
+}
+
+/** 위쪽 막대의 문구 메뉴를 다시 채운다. */
+export function renderPresetMenu(): void {
   const menu = els.presetMenu;
   if (!menu) { return; }
   menu.textContent = '';
-
-  Object.keys(PRESETS).forEach(function (kind) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'dws-menu-item';
-    b.setAttribute('data-preset', kind);
-    b.textContent = PRESETS[kind];
-    b.addEventListener('click', function () { closeMenus(); addPreset(kind); });
-    menu.appendChild(b);
-  });
-
-  userPresets.forEach(function (p, idx) {
-    const row = document.createElement('div');
-    row.className = 'dws-preset-row';
-    const ins = document.createElement('button');
-    ins.type = 'button';
-    ins.className = 'dws-menu-item dws-preset-ins';
-    ins.textContent = p.label || p.text;
-    ins.title = p.text;
-    ins.addEventListener('click', function () { closeMenus(); insertPresetText(p.text, false); });
-    row.appendChild(ins);
-    if (canSave) {
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'dws-preset-del';
-      del.title = '삭제';
-      del.setAttribute('aria-label', '프리셋 삭제');
-      del.textContent = '×';
-      del.addEventListener('click', function (e) { e.stopPropagation(); deleteUserPreset(idx); });
-      row.appendChild(del);
-    }
-    menu.appendChild(row);
-  });
-
-  if (canSave) {
-    const sep = document.createElement('div');
-    sep.className = 'dws-preset-sep';
-    menu.appendChild(sep);
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'dws-menu-item dws-preset-add';
-    addBtn.textContent = '+ 현재 텍스트를 프리셋으로 저장';
-    addBtn.addEventListener('click', function () { closeMenus(); saveCurrentAsPreset(); });
-    menu.appendChild(addBtn);
-  }
+  menu.append(...Object.keys(PRESETS).map(basicRow), ...userPresets.map(userRow));
+  if (!canSave) { return; }
+  const addBtn = menuButton('dws-menu-item dws-preset-add', '+ 현재 텍스트를 프리셋으로 저장');
+  addBtn.addEventListener('click', function () { closeMenus(); saveCurrentAsPreset(); });
+  menu.append(el('div', 'dws-preset-sep'), addBtn);
 }
 
-/** 전역 프리셋 목록을 로드해 메뉴를 갱신한다(실패 시 기본 프리셋만). version 도 갱신. */
-export function loadUserPresets() {
-  jsonFetch(PRESETS_ENDPOINT, { headers: { 'Accept': 'application/json' } }).then(function (r) {
-    if (r.status === 200 && r.data && r.data.success && r.data.data) {
-      userPresets = r.data.data.presets || [];
-      presetsVersion = (r.data.data.version != null) ? r.data.data.version : 0;
-    } else {
-      userPresets = [];
-    }
+/* ---- 서버 ---- */
+
+/** 문구를 받아 와 메뉴를 다시 채운다. 받지 못하면 늘 있는 문구만 보인다. */
+export function loadUserPresets(): void {
+  jsonFetch(PRESETS_ENDPOINT, { headers: { 'Accept': 'application/json' } }).then(function (r: Reply<PresetAnswer>) {
+    const got = dataOf(r);
+    userPresets = (got && got.presets) || [];
+    if (got) { presetsVersion = got.version ?? 0; }
     renderPresetMenu();
   });
 }
 
-/** 프리셋 목록을 서버에 저장(POST)하고 성공 시 메뉴 갱신 + 토스트.
-    version(If-Match)을 함께 보내 silent overwrite 를 차단한다. 다른 사용자가 먼저
-    저장한 경우(409 REVISION_CONFLICT) 목록을 새로고침해 사용자가 재시도하게 한다. */
-function persistUserPresets(list, okMsg) {
+/** 문구를 통째로 저장한다. 남이 먼저 고쳤으면 덮어쓰지 않고, 새로 받아 와 다시 하게 한다. */
+function persistUserPresets(list: UserPreset[], okMsg: string): void {
   jsonFetch(PRESETS_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
     body: JSON.stringify({ presets: list, settings_version: presetsVersion })
-  }).then(function (r) {
-    if (r.status !== 200 || !r.data || !r.data.success) {
-      if (r.data && r.data.code === 'REVISION_CONFLICT') {
-        loadUserPresets();
-        toast('다른 사용자가 먼저 프리셋을 수정했습니다. 목록을 새로고침했으니 다시 시도해주세요.');
-        return;
-      }
-      toast(serverErrorText(r, '프리셋 저장에 실패했습니다.'));
-      return;
-    }
-    userPresets = (r.data.data && r.data.data.presets) || [];
-    if (r.data.data && r.data.data.version != null) { presetsVersion = r.data.data.version; }
+  }).then(function (r: Reply<PresetAnswer>) {
+    if (!succeeded(r)) { tellNotSaved(r); return; }
+    const got = r.data.data || {};
+    userPresets = got.presets || [];
+    presetsVersion = got.version ?? presetsVersion;
     renderPresetMenu();
-    toast(okMsg);
+    toast(okMsg, undefined);
   });
 }
 
-/** 선택된 텍스트(없으면 prompt)를 라벨과 함께 새 프리셋으로 저장. */
-function saveCurrentAsPreset() {
-  if (!canSave) { return; }
-  let text = '';
-  const o = findObj(wiz.selected);
-  if (o && o.type === 'text' && String(o.text || '').trim()) {
-    text = String(o.text).trim();
-  } else {
-    text = String(window.prompt('프리셋으로 저장할 텍스트를 입력하세요.') || '').trim();
+function tellNotSaved(r: Reply<PresetAnswer>): void {
+  if (r.data.code === 'REVISION_CONFLICT') {
+    loadUserPresets();
+    toast('다른 사용자가 먼저 프리셋을 수정했습니다. 목록을 새로고침했으니 다시 시도해주세요.', undefined);
+    return;
   }
+  toast(serverErrorText(r, '프리셋 저장에 실패했습니다.'), undefined);
+}
+
+/* ---- 저장하고 지우기 ---- */
+
+/** 저장할 글. 고른 글이 있으면 그것이고, 없으면 물어본다. */
+function textToSave(): string {
+  const o = findObj(wiz.selected);
+  const chosen = o && o.type === 'text' ? String(o.text || '').trim() : '';
+  return chosen || String(window.prompt('프리셋으로 저장할 텍스트를 입력하세요.') || '').trim();
+}
+
+function saveCurrentAsPreset(): void {
+  if (!canSave) { return; }
+  const text = textToSave();
   if (!text) { return; }
-  const defaultLabel = text.split('\n')[0].slice(0, 20);
-  let label = String(window.prompt('프리셋 이름(라벨)을 입력하세요.', defaultLabel) || '').trim();
-  if (!label) { label = defaultLabel; }
+  const defaultLabel = text.split('\n')[0]!.slice(0, 20);
+  const label = String(window.prompt('프리셋 이름(라벨)을 입력하세요.', defaultLabel) || '').trim() || defaultLabel;
   persistUserPresets(userPresets.concat([{ label: label, text: text }]), '프리셋을 저장했습니다.');
 }
 
-/** 인덱스의 사용자 프리셋을 제외하고 저장(삭제). */
-function deleteUserPreset(idx) {
+function deleteUserPreset(idx: number): void {
   if (!canSave) { return; }
   persistUserPresets(userPresets.filter(function (_, i) { return i !== idx; }), '프리셋을 삭제했습니다.');
 }

@@ -77,6 +77,9 @@
 읽기 끝. 창구는 init…(core) 로 받기로 함(core.ts 에 core 객체가 아직 없음)
 save/ 씀. 다음 frame/ · crop
 - 10개 파일 타입 달기 끝, tsc · 재기 돌림
+- as · factory · ui-switch · alert-bridge 시험 씀
+- 상태 · 알림 · 막대 · 저장 창 · 자르기 시험 씀
+- by_hand · 표 몫 씀, 틀린 사본 도는 중(/tmp/r19-w10b-wrong.txt)
 
 ## w10b: 저장 상태 · 틀 · 자르기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/save/{send,status}.ts`, `frame/{alert-bridge,appbar,as,chrome,factory,toast,ui-switch}.ts`, `image/crop.ts`. 저장 줄 세우기 · 다시 보내기 · 떠날 때 묻기 · 띠의 차례와 시간은 가짜 시계로 옛것과 견준다. 저장 요청 본문은 키 차례까지 같아야 한다.
@@ -130,6 +133,14 @@ by_hand·build·clean 됨. 남은 것 보고
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | c 고르기와 고치기 | selection 226 · align 144 · mini-toolbar 109 · object-actions 172 · clipboard 151 · menus 102 | applySelection(48/14) · startMarqueeSelect(57/3) · syncImageToolbar(22/14) · reorderSelected(29/17) |
 - `armEyedrop` 을 내보낸다. 시험 도우미 `tests/frontend/drawing_wizard/both-wizards.ts`(옛것과 새것을 함께 띄움)를 쓴다. 바닥 판 · 노드 · 양식(`stage` `nodes` `form` `form-layout` `node-size`)은 타입이 달렸다.
+
+## 일꾼 메모 w5d
+
+07:06 시작, 글 읽음
+07:08 아홉 파일 다 읽음. 지금부터 타입 달며 다시 씀(measure=/tmp/r19-w9b-measure.mjs)
+07:11 아홉 파일 다시 씀 + clipboard·sheet-png 단언 걷음. 다음 tsc·measure·시험(core-draw/core-text/core-image .test.ts)
+07:12 tsc·measure·clean 0. 시험 쓰는 중: both-wizards 에 파일 더함
+07:13 draw-kit.ts·draw-shape.test.ts 씀(16/17). 다음 draw-text, draw-image
 
 ## w5d: 그리기 · 글 · 그림 넣기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -192,6 +203,8 @@ plan size text check 도 씀. 다음: 시험 tests/frontend/drawing_wizard/v2-*.
 06:56 다 읽음. 함께 쓰는 것은 v2/parts.ts, 타입은 types.ts 에 더함. 쓰는 차례: types parts hero notes paper chrome left right shell → 시험
 06:58 types parts hero notes paper chrome left 씀. 남음 right shell, tsc
 07:00 일곱 파일 모두 씀. tsc 고치는 중 → 시험
+07:06 구현 끝(tsc·재기 깨끗, 파일 나눔 core-types/guess/reasons/parts). 시험 쓰는 중
+07:14 시험 5벌 씀(v2-shell/hero/panels/notes/chrome). 남음 틀린 사본·build·표·까닭
 
 ## w8b: 새 종이(v2) — 그리는 화면
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{chrome,hero,left,right,notes,paper,shell}.ts`(옛 `static/js/drawing/v2-*.js`). 앞일은 w8a(셈과 배치, `v2/types.ts`)다. 만든 요소는 옛것과 태그 · 속성 · 글 · 차례까지 같은지 견준다. `shell.ts` 의 바로 도는 줄은 `init…()` 으로 내놓는다.

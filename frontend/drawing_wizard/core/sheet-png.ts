@@ -165,8 +165,7 @@ function sheetPngFilename(sheet: Sheet): string {
 
 /** 적고 있던 글을 마치고 칸에서 나온다. */
 export function finishTyping(): void {
-  const commit = commitActiveEdit as (() => void) | null;
-  if (commit) { commit(); }
+  if (commitActiveEdit) { commitActiveEdit(); }
   const field = document.activeElement as HTMLElement | null;
   if (field && field.blur) { field.blur(); }
 }

@@ -123,6 +123,7 @@ declare namespace Konva {
     toCanvas(options?: { pixelRatio?: number }): HTMLCanvasElement;
     on(names: string, listener: (event: KonvaEvent) => void): this;
     stopDrag(): void;
+    hide(): this;
     moveToTop(): boolean;
     destroy(): this;
   }

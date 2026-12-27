@@ -137,12 +137,12 @@ function noteRow(o: TextObject, api: V2Api, editable: boolean): HTMLElement {
 
 function addRow(api: V2Api): HTMLElement {
   const box = el('div', 'dws-v2-note-row dws-v2-note-add'), input = textInput('dws-v2-note-input', MAX);
-  function put(): void { add(api, input.value, 'make'); }
+  function submit(): void { add(api, input.value, 'make'); }
   input.placeholder = '특이 사항 더하기 (예: 좌벽 스라 맞춤)';
   input.setAttribute('aria-label', '특이 사항 더하기');
-  onEnter(input, put);
+  onEnter(input, submit);
   box.appendChild(input);
-  box.appendChild(button('더하기', 'dws-v2-note-addbtn', put));
+  box.appendChild(button('더하기', 'dws-v2-note-addbtn', submit));
   return box;
 }
 
@@ -179,7 +179,7 @@ function stampRow(st: TextObject | null, api: V2Api, editable: boolean): HTMLEle
 /** 강조 문구를 직접 쓰는 칸. 넣으면 내 단추로도 남는다. */
 function stampInput(api: V2Api): HTMLElement {
   const box = el('div', 'dws-v2-stamp-add'), input = textInput('dws-v2-note-input dws-v2-stamp-input', STAMP_MAX);
-  function put(): void {
+  function submit(): void {
     const t = tidy(input.value, STAMP_MAX);
     if (!t) { return; }
     remember(t);
@@ -188,8 +188,8 @@ function stampInput(api: V2Api): HTMLElement {
   }
   input.placeholder = '내 문구 쓰기 (예: 상판 별도)';
   input.setAttribute('aria-label', '강조 문구 직접 쓰기 — 넣으면 단추로 남아요');
-  onEnter(input, put);
+  onEnter(input, submit);
   box.appendChild(input);
-  box.appendChild(button('넣기', 'dws-v2-note-addbtn', put));
+  box.appendChild(button('넣기', 'dws-v2-note-addbtn', submit));
   return box;
 }

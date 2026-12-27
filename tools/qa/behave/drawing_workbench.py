@@ -42,8 +42,11 @@ def board_days_and_cards(tab: Tab) -> None:
     """날마다 눌러 카드를 고르고 오른쪽 칸을 본다."""
     _open(tab, BENCH)
     tab.click_each("[data-b4-strip] [data-day]", 12)
-    tab.click("[data-b4-strip] [data-day]", 1, name="둘째 날")
-    tab.click_each("[data-o4]", 8)
+    for day, name in (("later", "그 뒤"), ("none", "날짜 없음")):
+        tab.click(f"[data-b4-strip] [data-day={day}]", name=name)
+        tab.click_each("[data-o4]", 8)
+    if tab.page.locator("[data-b4-prodonly]").count():
+        tab.click("[data-b4-prodonly]", name="생산 중만")
 
 
 def board_search(tab: Tab) -> None:
@@ -138,7 +141,7 @@ def shell_to_order(tab: Tab) -> None:
     """현황판을 열고 셸로 작업실에 들어와 주문 하나로 간다. 작업실을 바로 열었을 때와 문서에 남는 CSS 가 다르다."""
     _open(tab, OTHER)
     _through_shell(tab, BENCH, "작업실로")
-    tab.click("[data-b4-strip] [data-day]", 1, name="둘째 날")
+    tab.click("[data-b4-strip] [data-day=later]", name="그 뒤")
     tab.click("[data-o4]", 0, name="첫 카드")
     tab.click("a.act[data-a]", 0, name="주문으로", ms=7000)
 

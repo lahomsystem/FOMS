@@ -31,6 +31,10 @@ const newFiles = (): Promise<Names[]> => Promise.all([
   import('../../../frontend/drawing_wizard/core/align'), import('../../../frontend/drawing_wizard/core/mini-toolbar'),
   import('../../../frontend/drawing_wizard/core/clipboard'), import('../../../frontend/drawing_wizard/core/menus'),
   import('../../../frontend/drawing_wizard/core/text-edit'), import('../../../frontend/drawing_wizard/core/part-pick'),
+  import('../../../frontend/drawing_wizard/core/pointer'), import('../../../frontend/drawing_wizard/core/shape-draw'),
+  import('../../../frontend/drawing_wizard/core/pen-draw'), import('../../../frontend/drawing_wizard/core/edit-toolbar'),
+  import('../../../frontend/drawing_wizard/core/preset-menu'), import('../../../frontend/drawing_wizard/core/image-add'),
+  import('../../../frontend/drawing_wizard/core/image-trim'), import('../../../frontend/drawing_wizard/core/part-label'),
 ]);
 
 async function newHands(page: Page): Promise<Hands> {
