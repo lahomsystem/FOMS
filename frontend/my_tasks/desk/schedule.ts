@@ -3,7 +3,7 @@ import { html, NOTHING, type Html } from '../../shell/html';
 import { confirmOf } from '../lib/board';
 import { orderAddress } from '../lib/links';
 import { dateBox, lateBox, NO_VISIT_DAY, tagChip, unownedBox, unpaidBox, unplannedBox } from '../lib/parts';
-import { confirmSub, dayAndLeft, kindWord } from '../lib/text';
+import { dayAndLeft, kindWord, sentHow } from '../lib/text';
 import { isLate, nowText, paceTag, track } from '../lib/track';
 import type { Build, MyTasks, ScheduleKind, ScheduleRow, Tag, UndatedRow } from '../lib/types';
 import { dotted, item, who } from './item';
@@ -22,8 +22,9 @@ function buildActions(row: Build, today: string): Html {
   const confirm = confirmOf(row.id);
   const tools = confirm && confirmTools(confirm);
   const measured = html`<button type="button" class="dwrd-ab dwrd-ab--ok" data-mytask-act="measured" data-mytask-id="${row.id}">실측 완료</button>`;
-  return html`${track(row)}
-    <div class="mytask-now"><p class="mytask-fact">${nowText(row)}${confirm ? html`<br>${confirmSub(confirm)}` : NOTHING}</p>${tools?.picture ?? NOTHING}</div>
+  const how = confirm && sentHow(confirm);
+  return html`${track(row, today)}
+    <div class="mytask-now"><p class="mytask-fact">${nowText(row)}${how ? html`<br>${how}` : NOTHING}</p>${tools?.picture ?? NOTHING}</div>
     <div class="mytask-desk-acts">${orderLink(row.id)}${tools?.buttons ?? NOTHING}${row.can_measure ? measured : NOTHING}${
       row.can_set ? dateBox(row, today) : NOTHING}</div>`;
 }

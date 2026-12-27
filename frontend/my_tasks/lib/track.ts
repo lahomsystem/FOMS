@@ -31,18 +31,18 @@ export function paceTag(row: Build, today: string): Tag | undefined {
   return step.by === today ? ['warn', `${STEP_WORDS[step.key]} 오늘까지`] : undefined;
 }
 
-/** 단계 이름 아래에 적는 글: 끝난 날 · 늦은 날수 · 가기로 한 날 · 끝나야 하는 날. */
-function under({ key, state, day, by, late }: Step): string {
+/** 단계 이름 아래에 적는 글: 끝난 날 · 늦은 날수 · 가기로 한 날 · 끝나야 하는 날. 앞 단계가 밀려 이미 지난 날은 적지 않는다. */
+function under({ key, state, day, by, late }: Step, today: string): Html | string {
   if (state === 'done') return shortDay(day) || '끝남';
   if (late) return `${late}일 늦음`;
   if (HAS_DAY.includes(key)) return shortDay(day) || '미정';
-  if (by) return `~${shortDay(by)}`;
+  if (by) return by < today ? '' : html`${shortDay(by)}<wbr>까지`;
   return state === 'now' ? '하는 중' : '';
 }
 
-export function track({ steps }: Build): Html {
+export function track({ steps }: Build, today: string): Html {
   return html`<span class="mytask-track">${steps.map((step) => html`<span class="mytask-step is-${step.late ? 'late' : step.state}">
-    <i aria-hidden="true">${step.state === 'done' ? '✓' : ''}</i><b>${STEP_WORDS[step.key]}</b><small>${under(step)}</small>
+    <i aria-hidden="true">${step.state === 'done' ? '✓' : ''}</i><b>${STEP_WORDS[step.key]}</b><small>${under(step, today)}</small>
   </span>`)}</span>`;
 }
 

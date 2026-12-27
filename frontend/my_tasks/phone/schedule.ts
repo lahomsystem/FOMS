@@ -51,7 +51,7 @@ function buildRow(row: Build, today: string): Html {
         <span class="foms-tower__field-line"><span class="foms-tower__field-addr">${dotted(row.item, row.address)}</span>${
           balance ? tagChip([row.soon ? 'risk' : 'warn', `잔금 ${balance}`]) : NOTHING}</span>
       </span>
-      ${track(row)}
+      ${track(row, today)}
     </button>
     ${callLink(name, row.phone)}
     ${row.can_set ? html`<div class="mytask-setday">${dateBox(row, today)}</div>` : NOTHING}
