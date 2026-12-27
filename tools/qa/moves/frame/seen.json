@@ -180,7 +180,7 @@
   "foms/web/admin/__init__.py": ["be48218431e82645", "11d1184b60e69d86"],
   "foms/web/admin/area_switches.py": ["b22b80fa8337b689", "2dc827063b7d6978"],
   "foms/web/auth/__init__.py": ["8f50f0a3bb5ef4a9", "6f0014521e078558"],
-  "foms/web/auth/routes.py": ["a67b45ca571a8455", "abf77425deb1702b", "ROLES", "TEAMS", "_build_next_param", "_login_locked_response", "_normalize_next_url", "_note_login_failure", "get_request_user", "get_user_by_id", "get_user_by_username", "log_access", "login", "login_required", "logout", "password_reset_request", "profile", "register", "role_required", "switch_back", "switch_user", "update_last_login"],
+  "foms/web/auth/routes.py": ["a67b45ca571a8455", "de44bde75592d7d9", "ROLES", "TEAMS", "_build_next_param", "_normalize_next_url", "get_request_user", "get_user_by_id", "get_user_by_username", "log_access", "login_required", "role_required"],
   "foms/web/brain.py": ["48a4b1f68897d54a", "b572265a5a7ebea5"],
   "foms/web/installer_pay.py": ["a27989c883318c8e", "bf2dc86d2b624ac4"],
   "foms/web/orders/listing.py": ["3fa3e38eba48e44a", "0758bf38057bba85"],

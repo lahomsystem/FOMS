@@ -14,7 +14,7 @@ HIDDEN = ("#frame-user",)
 
 PROFILE = AreaProfile(
     page="/erp/dashboard",
-    root="body",
+    root="body:has(.erp-dashboard-orders)",  # 틀은 어디에나 있어, 화면을 떠났는지는 본문으로 가린다
     windows=".foms-tablet-sheet:not([hidden]), .offcanvas.show, .modal.show, dialog[open]",
     fixture="board",
     tests="frame.txt",
@@ -30,7 +30,7 @@ PROFILE = AreaProfile(
         BehaveRun("menu", "frame", ("user_menu", "mine_only", "phone_menu")),
         BehaveRun("looks", "frame", ("text_size", "screen_size", "phone_text_size")),
         BehaveRun("shell", "frame", ("travel", "phone_travel", "refused"))),
-    shots=(FIRST, Shot("user", "내 메뉴", (click("#userDropdown"),))),
+    shots=(FIRST, Shot("user", "내 메뉴", (click("#userDropdown"),), optional=True)),  # 태블릿에는 이 단추가 없다
     phone_shots=(FIRST,),
     presses=(click("#userDropdown"), key("Escape")),
     phone_presses=())

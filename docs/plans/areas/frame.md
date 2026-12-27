@@ -12,77 +12,77 @@
 | POST /switch-back | foms/web/auth/routes.py:609 | 저장 · 표 security_logs, users |  |  |
 | GET/POST /register | foms/web/auth/routes.py:639 | 저장 · 표 notification_events, notification_user_states, notifications, order_freelancer_links, security_logs, system_settings, users |  |  |
 | GET/POST /password-reset/request | foms/web/auth/routes.py:744 | 저장 · 표 notification_events, notification_user_states, notifications, order_freelancer_links, password_reset_requests, security_logs, system_settings, users |  |  |
-| GET /admin/users | foms/web/auth/routes.py:940 | 저장 · 표 password_reset_requests, security_logs, users |  |  |
-| GET/POST /admin/users/add | foms/web/auth/routes.py:1007 | 저장 · 표 security_logs, users |  |  |
-| GET/POST /admin/users/edit/<int:user_id> | foms/web/auth/routes.py:1085 | 저장 · 표 production_part_marks, security_logs, users |  |  |
-| POST /admin/users/delete/<int:user_id> | foms/web/auth/routes.py:1268 | 저장 · 표 security_logs, users |  |  |
-| POST /admin/users/approve/<int:user_id> | foms/web/auth/routes.py:1344 | 저장 · 표 security_logs, users |  |  |
-| POST /admin/users/reject/<int:user_id> | foms/web/auth/routes.py:1407 | 저장 · 표 notification_events, notification_user_states, security_logs, users |  |  |
-| POST /admin/password-reset/<int:request_id>/handle | foms/web/auth/routes.py:1443 | 저장 · 표 password_reset_requests, security_logs, users |  |  |
+| GET /admin/users | foms/web/auth/routes.py:940 | 저장 · 표 password_reset_requests, security_logs, users | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| GET/POST /admin/users/add | foms/web/auth/routes.py:1007 | 저장 · 표 security_logs, users | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| GET/POST /admin/users/edit/<int:user_id> | foms/web/auth/routes.py:1085 | 저장 · 표 production_part_marks, security_logs, users | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| POST /admin/users/delete/<int:user_id> | foms/web/auth/routes.py:1268 | 저장 · 표 security_logs, users | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| POST /admin/users/approve/<int:user_id> | foms/web/auth/routes.py:1344 | 저장 · 표 security_logs, users | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| POST /admin/users/reject/<int:user_id> | foms/web/auth/routes.py:1407 | 저장 · 표 notification_events, notification_user_states, security_logs, users | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| POST /admin/password-reset/<int:request_id>/handle | foms/web/auth/routes.py:1443 | 저장 · 표 password_reset_requests, security_logs, users | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
 | GET/POST /profile | foms/web/auth/routes.py:1492 | 저장 · 표 security_logs, system_settings, users |  |  |
-| GET /admin/team-menus | foms/web/auth/team_menus.py:157 | 저장 · 표 security_logs, system_settings, users |  |  |
-| POST /admin/team-menus/save | foms/web/auth/team_menus.py:170 | 저장 · 표 order_assignments, orders, security_logs, system_settings, users |  |  |
-| GET /api/orders/<int:order_id>/events | foms/api/events.py:112 | 표 order_events, users |  |  |
-| GET /api/orders/<int:order_id>/field-changes | foms/api/events.py:169 | 표 order_change_reasons, order_field_changes, orders, users |  |  |
-| GET /api/orders/change-reason-stats | foms/api/events.py:301 | 저장 · 표 order_change_reasons, security_logs, users |  |  |
-| GET /api/orders/change-reason-codes | foms/api/events.py:321 |  |  |  |
-| POST /api/orders/<int:order_id>/change-reason | foms/api/events.py:337 | 저장 · 표 order_change_reasons, order_field_changes, orders, security_logs, users |  |  |
-| GET /api/orders/<int:order_id>/change-events | foms/api/events.py:407 | 표 order_events, orders, users |  |  |
-| GET /api/me/change-events | foms/api/events.py:479 | 표 order_events, orders, users |  |  |
-| POST /api/orders/<int:order_id>/change-events/<int:event_id>/compensate | foms/api/events.py:664 | 저장 · 표 order_events, orders, security_logs, users |  |  |
-| POST /api/orders/<int:order_id>/field-changes/<int:change_id>/restore | foms/api/events.py:761 | 저장 · 표 order_events, order_field_changes, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users |  |  |
-| GET /api/foms/fragment/order/<int:order_id>/edit | foms/api/fragment.py:104 | 저장 · 표 external_order_links, order_assignments, order_attachments, order_events, order_freelancer_links, orders, production_runs, security_logs, system_settings, users |  |  |
-| GET /api/foms/fragment/order/<int:order_id>/timeline | foms/api/fragment.py:132 | 표 order_events, orders, users |  |  |
-| GET /healthz | foms/api/health.py:26 |  |  |  |
-| GET /healthz/cpu | foms/api/health.py:50 |  |  |  |
-| GET /api/foms/release | foms/api/health.py:72 |  |  |  |
-| GET /favicon.ico | foms/platform/http.py:454 |  |  |  |
-| GET /__build | foms/platform/http.py:459 |  |  |  |
+| GET /admin/team-menus | foms/web/auth/team_menus.py:157 | 저장 · 표 security_logs, system_settings, users | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| POST /admin/team-menus/save | foms/web/auth/team_menus.py:170 | 저장 · 표 order_assignments, orders, security_logs, system_settings, users | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /api/orders/<int:order_id>/events | foms/api/events.py:112 | 표 order_events, users | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /api/orders/<int:order_id>/field-changes | foms/api/events.py:169 | 표 order_change_reasons, order_field_changes, orders, users | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /api/orders/change-reason-stats | foms/api/events.py:301 | 저장 · 표 order_change_reasons, security_logs, users | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /api/orders/change-reason-codes | foms/api/events.py:321 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| POST /api/orders/<int:order_id>/change-reason | foms/api/events.py:337 | 저장 · 표 order_change_reasons, order_field_changes, orders, security_logs, users | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /api/orders/<int:order_id>/change-events | foms/api/events.py:407 | 표 order_events, orders, users | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /api/me/change-events | foms/api/events.py:479 | 표 order_events, orders, users | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| POST /api/orders/<int:order_id>/change-events/<int:event_id>/compensate | foms/api/events.py:664 | 저장 · 표 order_events, orders, security_logs, users | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| POST /api/orders/<int:order_id>/field-changes/<int:change_id>/restore | foms/api/events.py:761 | 저장 · 표 order_events, order_field_changes, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /api/foms/fragment/order/<int:order_id>/edit | foms/api/fragment.py:104 | 저장 · 표 external_order_links, order_assignments, order_attachments, order_events, order_freelancer_links, orders, production_runs, security_logs, system_settings, users | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /api/foms/fragment/order/<int:order_id>/timeline | foms/api/fragment.py:132 | 표 order_events, orders, users | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /healthz | foms/api/health.py:26 |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /healthz/cpu | foms/api/health.py:50 |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /api/foms/release | foms/api/health.py:72 |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /favicon.ico | foms/platform/http.py:454 |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| GET /__build | foms/platform/http.py:459 |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
 
 ## 뒤에서 도는 일 (40)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| worker_supervisor.main | tools/ops/worker_supervisor.py:467 | 닿는 파일 foms/services/sidefx_worker.py |  |  |
-| release_interrupted_evals.main | tools/ops/release_interrupted_evals.py:69 | 닿는 파일 foms/services/datetime_kst.py, models.py |  |  |
-| run_rq_worker.main | tools/ops/run_rq_worker.py:259 | 닿는 파일 foms/platform/sentry_setup.py, foms/services/datetime_kst.py, foms/services/loop_heartbeat.py, foms/services/sidefx_worker.py, models.py |  |  |
-| run_domain_side_effect_outbox.main | tools/ops/run_domain_side_effect_outbox.py:360 | 닿는 파일 db.py, foms/platform/base_url.py, foms/platform/sentry_setup.py, foms/services/datetime_kst.py, foms/services/db_url_resolver.py, foms/services/erp_display.py, foms/services/integrations/kma/seoul_daily_weather.py, foms/services/integrations/kma/weather_classify.py, foms/services/loop_heartbeat.py, foms/services/outbound_msg_guard.py, foms/services/railway_env.py, foms/services/record_only_effects.py, foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py, foms/services/worker_watchdog.py, models.py |  |  |
-| nightly.main | tools/cron/nightly.py:218 | 닿는 파일 foms/platform/sentry_setup.py, foms/services/datetime_kst.py, foms/services/loop_heartbeat.py, foms/services/sidefx_worker.py, models.py |  |  |
-| cleanup_order_drafts.main | tools/cron/cleanup_order_drafts.py:195 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py |  |  |
-| purge_order_mutation_receipts.main | tools/ops/purge_order_mutation_receipts.py:222 | 닿는 파일 foms/services/db_url_resolver.py |  |  |
-| purge_audit_logs.main | tools/ops/purge_audit_logs.py:429 | 닿는 파일 foms/services/db_url_resolver.py |  |  |
-| drawing_agent_note.main | tools/cron/drawing_agent_note.py:74 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, foms/services/security/password_policy.py, models.py |  |  |
-| purge_cs_edit_photos.main | tools/cron/purge_cs_edit_photos.py:74 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, foms/services/railway_env.py |  |  |
-| expire_brain_proposals.main | tools/cron/expire_brain_proposals.py:70 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py |  |  |
-| purge_brain_questions.main | tools/cron/purge_brain_questions.py:57 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py |  |  |
-| brain_chat_gaps.main | tools/cron/brain_chat_gaps.py:56 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py |  |  |
-| brain_embed.main | tools/cron/brain_embed.py:54 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py |  |  |
-| erp_actions_expire.main | tools/cron/erp_actions_expire.py:71 | 닿는 파일 foms/persistence/graft/models.py, foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py |  |  |
-| ai_staff_sweep.main | tools/cron/ai_staff_sweep.py:78 | 닿는 파일 foms/persistence/graft/models.py, foms/services/datetime_kst.py, foms/services/db_url_resolver.py, foms/services/feature_flags.py, foms/services/graft_flags.py, models.py |  |  |
-| installer_pay_distances.main | tools/cron/installer_pay_distances.py:79 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py |  |  |
-| backfill_erp_search_text.main | tools/ops/backfill_erp_search_text.py:138 | 닿는 파일 foms/services/db_url_resolver.py |  |  |
-| auto_advance_production.main | tools/cron/auto_advance_production.py:157 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, foms/services/erp_display.py, foms/services/feature_flags.py, foms/services/sidefx_outbox.py, models.py |  |  |
-| auto_complete_past_construction.main | tools/cron/auto_complete_past_construction.py:164 | 닿는 파일 foms/services/db_url_resolver.py |  |  |
-| wait_for_schema.main | tools/ops/wait_for_schema.py:162 | 닿는 파일 foms/platform/sentry_setup.py, foms/services/db_url_resolver.py, foms/services/loop_heartbeat.py |  |  |
-| tasks.create_thumbnail_for_attachment | foms/services/jobs/tasks.py:118 | 닿는 파일 foms/services/datetime_kst.py, foms/services/railway_env.py, models.py |  |  |
-| tasks.create_list_thumb_for_key | foms/services/jobs/tasks.py:152 | 닿는 파일 foms/services/railway_env.py |  |  |
-| tasks.create_part_thumb_for_key | foms/services/jobs/tasks.py:164 | 닿는 파일 foms/services/railway_env.py |  |  |
-| tasks.convert_heic_attachment | foms/services/jobs/tasks.py:184 | 닿는 파일 foms/services/datetime_kst.py, foms/services/railway_env.py, foms/services/sidefx_outbox.py, models.py |  |  |
-| tasks.geocode_order_address | foms/services/jobs/tasks.py:196 | 닿는 파일 foms/services/datetime_kst.py, models.py |  |  |
-| tasks.process_channeltalk_inbound | foms/services/jobs/tasks.py:230 | 닿는 파일 db.py, foms/platform/base_url.py, foms/platform/sentry_setup.py, foms/services/datetime_kst.py, models.py |  |  |
-| tasks.send_push_for_notification_task | foms/services/jobs/tasks.py:247 | 닿는 파일 foms/services/datetime_kst.py, models.py |  |  |
-| tasks.run_naver_fulfillment_task | foms/services/jobs/tasks.py:411 | 닿는 파일 foms/services/datetime_kst.py, models.py |  |  |
-| tasks.run_naver_refresh_task | foms/services/jobs/tasks.py:524 | 닿는 파일 db.py, foms/services/datetime_kst.py, foms/services/erp_display.py, models.py |  |  |
-| tasks.run_naver_backfill_task | foms/services/jobs/tasks.py:566 | 닿는 파일 foms/services/datetime_kst.py, foms/services/erp_display.py, models.py |  |  |
-| tasks.run_naver_order_sync_task | foms/services/jobs/tasks.py:607 | 닿는 파일 db.py, foms/services/datetime_kst.py, foms/services/erp_display.py, models.py |  |  |
-| tasks.run_naver_settle_sync_task | foms/services/jobs/tasks.py:646 | 닿는 파일 foms/services/datetime_kst.py, models.py |  |  |
-| tasks.run_brain_change_request_task | foms/services/jobs/tasks.py:696 | 닿는 파일 foms/services/datetime_kst.py, models.py |  |  |
-| push_sender.send_push_for_notification | foms/services/notifications/push_sender.py:770 | 닿는 파일 foms/services/datetime_kst.py, models.py |  |  |
-| push_sender.enqueue_push_for_notification | foms/services/notifications/push_sender.py:834 | 닿는 파일 db.py, foms/services/datetime_kst.py, models.py |  |  |
-| push_sender.send_test_push | foms/services/notifications/push_sender.py:942 | 닿는 파일 db.py, foms/services/datetime_kst.py, models.py |  |  |
-| push_sender.subscription_status_rows | foms/services/notifications/push_sender.py:1016 | 닿는 파일 foms/services/datetime_kst.py, models.py |  |  |
-| evals_run.run_eval | foms/services/ai_staff/evals_run.py:459 | 닿는 파일 foms/persistence/graft/models.py, foms/services/datetime_kst.py, models.py, wdcalculator_models.py |  |  |
-| evals_run.run_eval_job | foms/services/ai_staff/evals_run.py:489 | 닿는 파일 foms/persistence/graft/models.py, foms/services/datetime_kst.py, models.py, wdcalculator_models.py |  |  |
+| worker_supervisor.main | tools/ops/worker_supervisor.py:467 | 닿는 파일 foms/services/sidefx_worker.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| release_interrupted_evals.main | tools/ops/release_interrupted_evals.py:69 | 닿는 파일 foms/services/datetime_kst.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| run_rq_worker.main | tools/ops/run_rq_worker.py:259 | 닿는 파일 foms/platform/sentry_setup.py, foms/services/datetime_kst.py, foms/services/loop_heartbeat.py, foms/services/sidefx_worker.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| run_domain_side_effect_outbox.main | tools/ops/run_domain_side_effect_outbox.py:360 | 닿는 파일 db.py, foms/platform/base_url.py, foms/platform/sentry_setup.py, foms/services/datetime_kst.py, foms/services/db_url_resolver.py, foms/services/erp_display.py, foms/services/integrations/kma/seoul_daily_weather.py, foms/services/integrations/kma/weather_classify.py, foms/services/loop_heartbeat.py, foms/services/outbound_msg_guard.py, foms/services/railway_env.py, foms/services/record_only_effects.py, foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py, foms/services/worker_watchdog.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| nightly.main | tools/cron/nightly.py:218 | 닿는 파일 foms/platform/sentry_setup.py, foms/services/datetime_kst.py, foms/services/loop_heartbeat.py, foms/services/sidefx_worker.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| cleanup_order_drafts.main | tools/cron/cleanup_order_drafts.py:195 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| purge_order_mutation_receipts.main | tools/ops/purge_order_mutation_receipts.py:222 | 닿는 파일 foms/services/db_url_resolver.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| purge_audit_logs.main | tools/ops/purge_audit_logs.py:429 | 닿는 파일 foms/services/db_url_resolver.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| drawing_agent_note.main | tools/cron/drawing_agent_note.py:74 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, foms/services/security/password_policy.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| purge_cs_edit_photos.main | tools/cron/purge_cs_edit_photos.py:74 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, foms/services/railway_env.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| expire_brain_proposals.main | tools/cron/expire_brain_proposals.py:70 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| purge_brain_questions.main | tools/cron/purge_brain_questions.py:57 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| brain_chat_gaps.main | tools/cron/brain_chat_gaps.py:56 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| brain_embed.main | tools/cron/brain_embed.py:54 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| erp_actions_expire.main | tools/cron/erp_actions_expire.py:71 | 닿는 파일 foms/persistence/graft/models.py, foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| ai_staff_sweep.main | tools/cron/ai_staff_sweep.py:78 | 닿는 파일 foms/persistence/graft/models.py, foms/services/datetime_kst.py, foms/services/db_url_resolver.py, foms/services/feature_flags.py, foms/services/graft_flags.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| installer_pay_distances.main | tools/cron/installer_pay_distances.py:79 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| backfill_erp_search_text.main | tools/ops/backfill_erp_search_text.py:138 | 닿는 파일 foms/services/db_url_resolver.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| auto_advance_production.main | tools/cron/auto_advance_production.py:157 | 닿는 파일 foms/services/datetime_kst.py, foms/services/db_url_resolver.py, foms/services/erp_display.py, foms/services/feature_flags.py, foms/services/sidefx_outbox.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| auto_complete_past_construction.main | tools/cron/auto_complete_past_construction.py:164 | 닿는 파일 foms/services/db_url_resolver.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| wait_for_schema.main | tools/ops/wait_for_schema.py:162 | 닿는 파일 foms/platform/sentry_setup.py, foms/services/db_url_resolver.py, foms/services/loop_heartbeat.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.create_thumbnail_for_attachment | foms/services/jobs/tasks.py:118 | 닿는 파일 foms/services/datetime_kst.py, foms/services/railway_env.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.create_list_thumb_for_key | foms/services/jobs/tasks.py:152 | 닿는 파일 foms/services/railway_env.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.create_part_thumb_for_key | foms/services/jobs/tasks.py:164 | 닿는 파일 foms/services/railway_env.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.convert_heic_attachment | foms/services/jobs/tasks.py:184 | 닿는 파일 foms/services/datetime_kst.py, foms/services/railway_env.py, foms/services/sidefx_outbox.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.geocode_order_address | foms/services/jobs/tasks.py:196 | 닿는 파일 foms/services/datetime_kst.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.process_channeltalk_inbound | foms/services/jobs/tasks.py:230 | 닿는 파일 db.py, foms/platform/base_url.py, foms/platform/sentry_setup.py, foms/services/datetime_kst.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.send_push_for_notification_task | foms/services/jobs/tasks.py:247 | 닿는 파일 foms/services/datetime_kst.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.run_naver_fulfillment_task | foms/services/jobs/tasks.py:411 | 닿는 파일 foms/services/datetime_kst.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.run_naver_refresh_task | foms/services/jobs/tasks.py:524 | 닿는 파일 db.py, foms/services/datetime_kst.py, foms/services/erp_display.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.run_naver_backfill_task | foms/services/jobs/tasks.py:566 | 닿는 파일 foms/services/datetime_kst.py, foms/services/erp_display.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.run_naver_order_sync_task | foms/services/jobs/tasks.py:607 | 닿는 파일 db.py, foms/services/datetime_kst.py, foms/services/erp_display.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.run_naver_settle_sync_task | foms/services/jobs/tasks.py:646 | 닿는 파일 foms/services/datetime_kst.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| tasks.run_brain_change_request_task | foms/services/jobs/tasks.py:696 | 닿는 파일 foms/services/datetime_kst.py, models.py | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| push_sender.send_push_for_notification | foms/services/notifications/push_sender.py:770 | 닿는 파일 foms/services/datetime_kst.py, models.py | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| push_sender.enqueue_push_for_notification | foms/services/notifications/push_sender.py:834 | 닿는 파일 db.py, foms/services/datetime_kst.py, models.py | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| push_sender.send_test_push | foms/services/notifications/push_sender.py:942 | 닿는 파일 db.py, foms/services/datetime_kst.py, models.py | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| push_sender.subscription_status_rows | foms/services/notifications/push_sender.py:1016 | 닿는 파일 foms/services/datetime_kst.py, models.py | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| evals_run.run_eval | foms/services/ai_staff/evals_run.py:459 | 닿는 파일 foms/persistence/graft/models.py, foms/services/datetime_kst.py, models.py, wdcalculator_models.py | 뺌: 상담 AI · AI 직원 것 | 옮기지 않아 옛 자리 그대로 |
+| evals_run.run_eval_job | foms/services/ai_staff/evals_run.py:489 | 닿는 파일 foms/persistence/graft/models.py, foms/services/datetime_kst.py, models.py, wdcalculator_models.py | 뺌: 상담 AI · AI 직원 것 | 옮기지 않아 옛 자리 그대로 |
 
 ## 빌려 쓰는 곳 (3380)
 
@@ -845,7 +845,7 @@
 | foms/areas/my_tasks/service/gather.py → models.OrderShareToken | foms/areas/my_tasks/service/gather.py | 주문 |  |  |
 | foms/areas/my_tasks/service/schedule.py → feature_flags.is_item_construction_done_enabled | foms/areas/my_tasks/service/schedule.py | 주문 |  |  |
 | foms/areas/my_tasks/service/undated.py → datetime_kst.parse_datetime_utc | foms/areas/my_tasks/service/undated.py | 주문 |  |  |
-| foms/areas/my_tasks/service/undated.py → erp_permissions.can_edit_construction_schedule | foms/areas/my_tasks/service/undated.py | 주문 |  |  |
+| foms/areas/my_tasks/service/undated.py → erp_permissions.can_edit_construction_schedule | foms/areas/my_tasks/service/undated.py | 주문 | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
 | foms/areas/my_tasks/service/unowned.py → freelancer_lists.is_list_freelancer | foms/areas/my_tasks/service/unowned.py | 주문 |  |  |
 | foms/areas/my_tasks/service/unowned.py → erp_permissions.ADMIN_EXTRA_MINE_MANAGER_NAME | foms/areas/my_tasks/service/unowned.py | 주문 |  |  |
 | foms/areas/my_tasks/service/waiting.py → datetime_kst.parse_datetime_utc | foms/areas/my_tasks/service/waiting.py | 주문 |  |  |
@@ -926,7 +926,7 @@
 | foms/areas/settlement/service/channel/strip.py → clock.get_today_kst | foms/areas/settlement/service/channel/strip.py | 정산 |  |  |
 | foms/areas/settlement/service/channel/strip.py → clock.now_utc_naive | foms/areas/settlement/service/channel/strip.py | 정산 |  |  |
 | foms/areas/settlement/service/channel/strip.py → clock.to_utc_naive | foms/areas/settlement/service/channel/strip.py | 정산 |  |  |
-| foms/areas/settlement/service/channel/strip.py → settings.read_setting | foms/areas/settlement/service/channel/strip.py | 정산 |  |  |
+| foms/areas/settlement/service/channel/strip.py → settings.read_setting | foms/areas/settlement/service/channel/strip.py | 정산 | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
 | foms/areas/settlement/service/channel/strip.py → models.NaverSettleDaily | foms/areas/settlement/service/channel/strip.py | 정산 |  |  |
 | foms/areas/settlement/service/deductions.py → clock.now_kst | foms/areas/settlement/service/deductions.py | 정산 |  |  |
 | foms/areas/settlement/service/deductions.py → clock.server_now | foms/areas/settlement/service/deductions.py | 정산 |  |  |
@@ -3708,8 +3708,8 @@
 | bottom-nav-shell.js DOMContentLoaded | static/js/foms/bottom-nav-shell.js:130 |  |  |  |
 | bottom-nav-shell.js popstate | static/js/foms/bottom-nav-shell.js:134 |  |  |  |
 | draft.js input | static/js/foms/draft.js:245 |  |  |  |
-| draft.js blur | static/js/foms/draft.js:248 |  |  |  |
-| draft.js beforeunload | static/js/foms/draft.js:288 |  |  |  |
+| draft.js blur | static/js/foms/draft.js:248 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| draft.js beforeunload | static/js/foms/draft.js:288 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | draft.js pagehide | static/js/foms/draft.js:289 |  |  |  |
 | draft.js visibilitychange | static/js/foms/draft.js:290 |  |  |  |
 | draft.js online | static/js/foms/draft.js:297 |  |  |  |
@@ -3720,10 +3720,10 @@
 | erp-mine-only.js click | static/js/foms/erp-mine-only.js:290, static/js/foms/erp-mine-only.js:291 |  |  |  |
 | erp-mine-only.js DOMContentLoaded | static/js/foms/erp-mine-only.js:310 |  |  |  |
 | foms-floor-alarm.js click | static/js/foms/foms-floor-alarm.js:106, static/js/foms/foms-floor-alarm.js:107 |  |  |  |
-| foms-floor-alarm.js release | static/js/foms/foms-floor-alarm.js:210 |  |  |  |
-| foms-floor-alarm.js foms:urgent-shown | static/js/foms/foms-floor-alarm.js:227 |  |  |  |
-| foms-floor-alarm.js foms:urgent-acked | static/js/foms/foms-floor-alarm.js:228 |  |  |  |
-| foms-floor-alarm.js foms:urgent-sound-state | static/js/foms/foms-floor-alarm.js:241 |  |  |  |
+| foms-floor-alarm.js release | static/js/foms/foms-floor-alarm.js:210 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| foms-floor-alarm.js foms:urgent-shown | static/js/foms/foms-floor-alarm.js:227 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| foms-floor-alarm.js foms:urgent-acked | static/js/foms/foms-floor-alarm.js:228 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| foms-floor-alarm.js foms:urgent-sound-state | static/js/foms/foms-floor-alarm.js:241 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
 | foms-floor-alarm.js foms:erp-shell-fragment-swapped | static/js/foms/foms-floor-alarm.js:242 |  |  |  |
 | foms-floor-alarm.js visibilitychange | static/js/foms/foms-floor-alarm.js:243 |  |  |  |
 | foms-floor-alarm.js DOMContentLoaded | static/js/foms/foms-floor-alarm.js:248 |  |  |  |
@@ -3751,15 +3751,15 @@
 | graft-cells.js DOMContentLoaded | static/js/foms/graft-cells.js:254 |  |  |  |
 | haptic.js click | static/js/foms/haptic.js:11 |  |  |  |
 | inline-edit.js click | static/js/foms/inline-edit.js:47, static/js/foms/inline-edit.js:150, static/js/foms/inline-edit.js:195 |  |  |  |
-| inline-edit.js focus | static/js/foms/inline-edit.js:155 |  |  |  |
-| inline-edit.js blur | static/js/foms/inline-edit.js:159, static/js/foms/inline-edit.js:170 |  |  |  |
+| inline-edit.js focus | static/js/foms/inline-edit.js:155 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js blur | static/js/foms/inline-edit.js:159, static/js/foms/inline-edit.js:170 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | inline-edit.js focusin | static/js/foms/inline-edit.js:209 |  |  |  |
 | inline-edit.js DOMContentLoaded | static/js/foms/inline-edit.js:264 |  |  |  |
 | kv-copy.js click | static/js/foms/kv-copy.js:29 |  |  |  |
 | mobile-detail-delete.js click | static/js/foms/mobile-detail-delete.js:68, static/js/foms/mobile-detail-delete.js:127, static/js/foms/mobile-detail-delete.js:151, static/js/foms/mobile-detail-delete.js:184, static/js/foms/mobile-detail-delete.js:280 |  |  |  |
 | mobile-detail-delete.js input | static/js/foms/mobile-detail-delete.js:201 |  |  |  |
 | mobile-detail-delete.js pointerdown | static/js/foms/mobile-detail-delete.js:220 |  |  |  |
-| mobile-detail-delete.js contextmenu | static/js/foms/mobile-detail-delete.js:230 |  |  |  |
+| mobile-detail-delete.js contextmenu | static/js/foms/mobile-detail-delete.js:230 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | mobile-detail-delete.js DOMContentLoaded | static/js/foms/mobile-detail-delete.js:287 |  |  |  |
 | mobile-detail-products.js click | static/js/foms/mobile-detail-products.js:34 |  |  |  |
 | mobile-detail-products.js keydown | static/js/foms/mobile-detail-products.js:37 |  |  |  |
@@ -3770,16 +3770,16 @@
 | mobile-tower-colors.js keydown | static/js/foms/mobile-tower-colors.js:173 |  |  |  |
 | mobile-tower.js click | static/js/foms/mobile-tower.js:188, static/js/foms/mobile-tower.js:200 |  |  |  |
 | mobile-tower.js keydown | static/js/foms/mobile-tower.js:220 |  |  |  |
-| mobile-tower.js foms:tower-calendar-reload | static/js/foms/mobile-tower.js:227 |  |  |  |
+| mobile-tower.js foms:tower-calendar-reload | static/js/foms/mobile-tower.js:227 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
 | mobile-tower.js foms:erp-mine-only-changed | static/js/foms/mobile-tower.js:269 |  |  |  |
 | mobile-tower.js DOMContentLoaded | static/js/foms/mobile-tower.js:282 |  |  |  |
 | mobile-tower.js foms:main-content-swapped | static/js/foms/mobile-tower.js:286 |  |  |  |
 | product-item.js click | static/js/foms/product-item.js:140, static/js/foms/product-item.js:215 |  |  |  |
 | product-item.js keydown | static/js/foms/product-item.js:147 |  |  |  |
 | product-item.js input | static/js/foms/product-item.js:224, static/js/foms/product-item.js:280 |  |  |  |
-| product-item.js foms-inline-saved | static/js/foms/product-item.js:329 |  |  |  |
+| product-item.js foms-inline-saved | static/js/foms/product-item.js:329 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | product-item.js DOMContentLoaded | static/js/foms/product-item.js:336 |  |  |  |
-| product-item.js foms:wizard-product-added | static/js/foms/product-item.js:339 |  |  |  |
+| product-item.js foms:wizard-product-added | static/js/foms/product-item.js:339 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | scroll-stuck-probe.js touchstart | static/js/foms/scroll-stuck-probe.js:92 |  |  |  |
 | scroll-stuck-probe.js touchend | static/js/foms/scroll-stuck-probe.js:99 |  |  |  |
 | split-shell.js click | static/js/foms/split-shell.js:22 |  |  |  |
@@ -3857,8 +3857,8 @@
 | erp-mobile-shell.js foms:main-content-swapped | static/js/runtime/erp-mobile-shell.js:136 |  |  |  |
 | erp-mobile-shell.js resize | static/js/runtime/erp-mobile-shell.js:138 |  |  |  |
 | erp-shell.js error | static/js/runtime/erp-shell.js:772, static/js/runtime/erp-shell.js:1171 |  |  |  |
-| erp-shell.js hidden.bs. | static/js/runtime/erp-shell.js:961 |  |  |  |
-| erp-shell.js shown.bs. | static/js/runtime/erp-shell.js:963 |  |  |  |
+| erp-shell.js hidden.bs. | static/js/runtime/erp-shell.js:961 |  | frontend/frame/shell/bootstrap-cleanup.ts |  |
+| erp-shell.js shown.bs. | static/js/runtime/erp-shell.js:963 |  | frontend/frame/shell/bootstrap-cleanup.ts |  |
 | erp-shell.js load | static/js/runtime/erp-shell.js:1170, static/js/runtime/erp-shell.js:1712 |  |  |  |
 | erp-shell.js click | static/js/runtime/erp-shell.js:1878 |  |  |  |
 | erp-shell.js mouseover | static/js/runtime/erp-shell.js:1893 |  |  |  |
@@ -3926,12 +3926,12 @@
 | bottom-nav-shell.js /erp/my-commission | static/js/foms/bottom-nav-shell.js:18 |  |  |  |
 | draft-device.js /api/erp/order-draft | static/js/foms/draft-device.js:21 |  |  |  |
 | draft.js /api/erp/order-draft | static/js/foms/draft.js:10 |  |  |  |
-| draft_resume.js /add?key= | static/js/foms/draft_resume.js:8, static/js/foms/draft_resume.js:181 |  |  |  |
-| draft_resume.js /api/erp/order-draft/list | static/js/foms/draft_resume.js:18 |  |  |  |
+| draft_resume.js /add?key= | static/js/foms/draft_resume.js:8, static/js/foms/draft_resume.js:181 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| draft_resume.js /api/erp/order-draft/list | static/js/foms/draft_resume.js:18 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | draft_resume.js /api/erp/order-draft | static/js/foms/draft_resume.js:19 |  |  |  |
 | erp-mine-only.js /erp/ | static/js/foms/erp-mine-only.js:9 |  |  |  |
 | erp-mine-only.js /erp/dashboard | static/js/foms/erp-mine-only.js:10 |  |  |  |
-| foms-floor-alarm.js /api/production/alarms/pending | static/js/foms/foms-floor-alarm.js:13 |  |  |  |
+| foms-floor-alarm.js /api/production/alarms/pending | static/js/foms/foms-floor-alarm.js:13 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
 | foms-floor-alarm.js /erp/production/home | static/js/foms/foms-floor-alarm.js:13 |  |  |  |
 | foms-floor-alarm.js /erp/api/notifications/ | static/js/foms/foms-floor-alarm.js:55 |  |  |  |
 | foms-nav-triage-badge.js /admin/naver-ingest/triage/pending-count | static/js/foms/foms-nav-triage-badge.js:18 |  |  |  |
@@ -3942,25 +3942,25 @@
 | graft-cells.js /proposals/ | static/js/foms/graft-cells.js:203, static/js/foms/graft-cells.js:215 |  |  |  |
 | inline-edit.js /api/orders/ | static/js/foms/inline-edit.js:60, static/js/foms/inline-edit.js:219 |  |  |  |
 | mobile-detail-delete.js /api/orders/ | static/js/foms/mobile-detail-delete.js:103, static/js/foms/mobile-detail-delete.js:241 |  |  |  |
-| mobile-tower-colors.js /erp/dashboard/calendar-colors | static/js/foms/mobile-tower-colors.js:41 |  |  |  |
-| mobile-tower.js /erp/dashboard/field-ops | static/js/foms/mobile-tower.js:48 |  |  |  |
-| mobile-tower.js /erp/dashboard/field-calendar | static/js/foms/mobile-tower.js:50 |  |  |  |
+| mobile-tower-colors.js /erp/dashboard/calendar-colors | static/js/foms/mobile-tower-colors.js:41 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower.js /erp/dashboard/field-ops | static/js/foms/mobile-tower.js:48 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower.js /erp/dashboard/field-calendar | static/js/foms/mobile-tower.js:50 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
 | scroll-stuck-probe.js /api/foms/rum | static/js/foms/scroll-stuck-probe.js:16 |  |  |  |
 | tablet-domain-sheets.js /api/orders/ | static/js/foms/tablet-domain-sheets.js:123, static/js/foms/tablet-domain-sheets.js:167, static/js/foms/tablet-domain-sheets.js:325, static/js/foms/tablet-domain-sheets.js:383 |  |  |  |
-| tablet-domain-sheets.js /production/start | static/js/foms/tablet-domain-sheets.js:195 |  |  |  |
-| tablet-domain-sheets.js /production/complete | static/js/foms/tablet-domain-sheets.js:216 |  |  |  |
-| tablet-domain-sheets.js /production/rework | static/js/foms/tablet-domain-sheets.js:253 |  |  |  |
-| tablet-domain-sheets.js /production/cancel | static/js/foms/tablet-domain-sheets.js:265 |  |  |  |
-| tablet-domain-sheets.js /production/uncomplete | static/js/foms/tablet-domain-sheets.js:278, static/js/foms/tablet-domain-sheets.js:281 |  |  |  |
-| tablet-domain-sheets.js /production/hold | static/js/foms/tablet-domain-sheets.js:325 |  |  |  |
-| tablet-domain-sheets.js /production/change-ack | static/js/foms/tablet-domain-sheets.js:383 |  |  |  |
-| tablet-domain-sheets.js /api/erp/shipment/update/ | static/js/foms/tablet-domain-sheets.js:425 |  |  |  |
+| tablet-domain-sheets.js /production/start | static/js/foms/tablet-domain-sheets.js:195 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js /production/complete | static/js/foms/tablet-domain-sheets.js:216 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js /production/rework | static/js/foms/tablet-domain-sheets.js:253 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js /production/cancel | static/js/foms/tablet-domain-sheets.js:265 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js /production/uncomplete | static/js/foms/tablet-domain-sheets.js:278, static/js/foms/tablet-domain-sheets.js:281 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js /production/hold | static/js/foms/tablet-domain-sheets.js:325 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js /production/change-ack | static/js/foms/tablet-domain-sheets.js:383 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js /api/erp/shipment/update/ | static/js/foms/tablet-domain-sheets.js:425 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
 | tablet-rail-nav.js /erp/ashley | static/js/foms/tablet-rail-nav.js:84 |  |  |  |
 | tablet-rail-nav.js /erp/as | static/js/foms/tablet-rail-nav.js:84 |  |  |  |
 | tablet-side-sheet.js /api/foms/fragment/order/ | static/js/foms/tablet-side-sheet.js:92 |  |  |  |
 | tablet-side-sheet.js /edit?open=erp-order | static/js/foms/tablet-side-sheet.js:92 |  |  |  |
-| urgent-call.js /erp/api/urgent-targets | static/js/foms/urgent-call.js:147 |  |  |  |
-| urgent-call.js /erp/api/urgent-call | static/js/foms/urgent-call.js:211 |  |  |  |
+| urgent-call.js /erp/api/urgent-targets | static/js/foms/urgent-call.js:147 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js /erp/api/urgent-call | static/js/foms/urgent-call.js:211 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
 | blueprint-viewer-global.js /api/orders/${orderId}/blueprint | static/js/runtime/blueprint-viewer-global.js:149 |  |  |  |
 | erp-mobile-shell.js /erp/dashboard | static/js/runtime/erp-mobile-shell.js:113 |  |  |  |
 | erp-shell.js /erp/dashboard | static/js/runtime/erp-shell.js:13, static/js/runtime/erp-shell.js:26, static/js/runtime/erp-shell.js:47 |  |  |  |
@@ -3975,11 +3975,11 @@
 | erp-shell.js /erp/shipment-settings | static/js/runtime/erp-shell.js:379 |  |  |  |
 | foms-release-watch.js /api/foms/release | static/js/runtime/foms-release-watch.js:27 |  |  |  |
 | layout-scripts-chat.js /erp/api/notifications/badge | static/js/runtime/layout-scripts-chat.js:77 |  |  |  |
-| layout-scripts-chat.js /erp/api/notifications?limit=10 | static/js/runtime/layout-scripts-chat.js:202 |  |  |  |
+| layout-scripts-chat.js /erp/api/notifications?limit=10 | static/js/runtime/layout-scripts-chat.js:202 |  | 없앰: 이 파일을 싣는 화면이 없다 | 쓰는 곳이 없음을 확인 |
 | layout-scripts-chat.js /erp/api/notifications/${id}/read | static/js/runtime/layout-scripts-chat.js:239 |  |  |  |
 | layout-scripts-chat.js /erp/notifications/${encodeURIComponent | static/js/runtime/layout-scripts-chat.js:244 |  |  |  |
-| layout-scripts-chat.js /erp/api/notifications/read-all | static/js/runtime/layout-scripts-chat.js:253 |  |  |  |
-| layout-scripts-chat.js /erp/api/notifications/archive-all | static/js/runtime/layout-scripts-chat.js:264 |  |  |  |
+| layout-scripts-chat.js /erp/api/notifications/read-all | static/js/runtime/layout-scripts-chat.js:253 |  | 없앰: 이 파일을 싣는 화면이 없다 | 쓰는 곳이 없음을 확인 |
+| layout-scripts-chat.js /erp/api/notifications/archive-all | static/js/runtime/layout-scripts-chat.js:264 |  | 없앰: 이 파일을 싣는 화면이 없다 | 쓰는 곳이 없음을 확인 |
 | layout-scripts-core.js /api/files/download/ | static/js/runtime/layout-scripts-core.js:132 |  |  |  |
 | layout-scripts-core.js /api/files/view/ | static/js/runtime/layout-scripts-core.js:132, static/js/runtime/layout-scripts-core.js:690 |  |  |  |
 | layout-scripts-core.js /api/files/view/${encodePath | static/js/runtime/layout-scripts-core.js:133 |  |  |  |
@@ -3990,94 +3990,94 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| foms-mobile-select.js <select> class= 는 데이터 소스로 그대로 유지(change 계약·폼 제출 보존). 모바일 | static/js/components/foms-mobile-select.js:4 |  |  |  |
-| foms-mobile-select.js <button> aria-label=닫기 ✕ | static/js/components/foms-mobile-select.js:58 | type=button |  |  |
+| foms-mobile-select.js <select> class= 는 데이터 소스로 그대로 유지(change 계약·폼 제출 보존). 모바일 | static/js/components/foms-mobile-select.js:4 |  | 없앰: 쪽지의 글이 표로 잡힌 줄(실제 요소가 아님) | 쓰는 곳이 없음을 확인 |
+| foms-mobile-select.js <button> aria-label=닫기 ✕ | static/js/components/foms-mobile-select.js:58 | type=button | frontend/frame/pieces/mobile-select.ts |  |
 | foms-mobile-select.js <button> class=foms-msel-opt | static/js/components/foms-mobile-select.js:93 |  |  |  |
-| foms-mobile-select.js <input> class= | static/js/components/foms-mobile-select.js:103 |  |  |  |
+| foms-mobile-select.js <input> class= | static/js/components/foms-mobile-select.js:103 |  | 없앰: 쪽지의 글이 표로 잡힌 줄(실제 요소가 아님) | 쓰는 곳이 없음을 확인 |
 | a2hs-prompt.js <button> data-a2hs-install 설치 | static/js/foms/a2hs-prompt.js:48 | type=button |  |  |
 | a2hs-prompt.js <button> data-a2hs-dismiss 나중에 | static/js/foms/a2hs-prompt.js:49 | type=button |  |  |
-| draft.js <input> class= | static/js/foms/draft.js:245 |  |  |  |
-| draft_resume.js <a> class= )라 지우기 버튼을 그 안에 넣을 수 없다(중첩 인터랙티브 — * 모바일 | static/js/foms/draft_resume.js:164 |  |  |  |
-| draft_resume.js <a> class=foms-draft-resume__row | static/js/foms/draft_resume.js:179 |  |  |  |
-| draft_resume.js <div> data-draft-key | static/js/foms/draft_resume.js:208 |  |  |  |
-| draft_resume.js <button> class=foms-draft-resume__delete \u2715 | static/js/foms/draft_resume.js:212 |  |  |  |
-| foms-floor-alarm.js <div> data-foms-floor-band | static/js/foms/foms-floor-alarm.js:99 |  |  |  |
-| foms-floor-alarm.js <button> class=foms-floor-band__go | static/js/foms/foms-floor-alarm.js:102 |  |  |  |
-| foms-floor-alarm.js <button> class=foms-floor-band__ok | static/js/foms/foms-floor-alarm.js:104 |  |  |  |
+| draft.js <input> class= | static/js/foms/draft.js:245 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| draft_resume.js <a> class= )라 지우기 버튼을 그 안에 넣을 수 없다(중첩 인터랙티브 — * 모바일 | static/js/foms/draft_resume.js:164 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| draft_resume.js <a> class=foms-draft-resume__row | static/js/foms/draft_resume.js:179 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| draft_resume.js <div> data-draft-key | static/js/foms/draft_resume.js:208 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| draft_resume.js <button> class=foms-draft-resume__delete \u2715 | static/js/foms/draft_resume.js:212 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| foms-floor-alarm.js <div> data-foms-floor-band | static/js/foms/foms-floor-alarm.js:99 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| foms-floor-alarm.js <button> class=foms-floor-band__go | static/js/foms/foms-floor-alarm.js:102 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| foms-floor-alarm.js <button> class=foms-floor-band__ok | static/js/foms/foms-floor-alarm.js:104 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
 | foms-qr-scan.js <button> data-foms-qr-scan-close 닫기 | static/js/foms/foms-qr-scan.js:51 | type=button |  |  |
-| foms-qr-scan.js <div> id QR 스캔 | static/js/foms/foms-qr-scan.js:40 |  |  |  |
+| foms-qr-scan.js <div> id QR 스캔 | static/js/foms/foms-qr-scan.js:40 |  | frontend/frame/pieces/qr-scan.ts |  |
 | foms-reason-sheet.js <input> data-foms-reason-option | static/js/foms/foms-reason-sheet.js:114 |  |  |  |
 | fragment-loader.js <a> href=/erp/orders/' + m[1] + '/mobile 상세 | static/js/foms/fragment-loader.js:101 |  |  |  |
 | fragment-loader.js <button> class=foms-fragment-retry foms-tablet-sheet__retry 다시 시도 | static/js/foms/fragment-loader.js:114 | type=button |  |  |
 | graft-cells.js <span> data-foms-erp-no-shell AI 제안 · | static/js/foms/graft-cells.js:122 |  |  |  |
-| inline-edit.js <button> class=foms-inline-toast__undo 실행 취소 | static/js/foms/inline-edit.js:43 |  |  |  |
-| inline-edit.js <button> class=foms-btn foms-btn--sm foms-inline-save-btn 저장 | static/js/foms/inline-edit.js:146 |  |  |  |
-| mobile-detail-delete.js <div> class=foms-mdel-toast | static/js/foms/mobile-detail-delete.js:55 |  |  |  |
-| mobile-detail-delete.js <button> class=foms-mdel-toast__action | static/js/foms/mobile-detail-delete.js:64 |  |  |  |
-| mobile-detail-delete.js <input> class= | static/js/foms/mobile-detail-delete.js:201 |  |  |  |
-| product-item.js <button> aria-label=접기 ⌃ | static/js/foms/product-item.js:126 |  |  |  |
-| product-item.js <input> class= | static/js/foms/product-item.js:224, static/js/foms/product-item.js:280 |  |  |  |
-| tablet-bulk-select.js <button> class=foms-tablet-bulk-bar__action 상태 일괄 변경 | static/js/foms/tablet-bulk-select.js:84 | type=button |  |  |
-| tablet-bulk-select.js <button> class=foms-tablet-bulk-bar__clear 선택 해제 | static/js/foms/tablet-bulk-select.js:85 | type=button |  |  |
-| tablet-bulk-select.js <div> aria-label=선택 작업 선택 작업 | static/js/foms/tablet-bulk-select.js:77 |  |  |  |
-| tablet-side-sheet.js <a> class= ): data-foms-erp-no-shell 로 erp-shell 인터 | static/js/foms/tablet-side-sheet.js:81 |  |  |  |
-| tablet-side-sheet.js <button> aria-label=닫기 ✕ | static/js/foms/tablet-side-sheet.js:148 | type=button |  |  |
-| urgent-call.js <button> data-foms-urgent-remove | static/js/foms/urgent-call.js:80 |  |  |  |
-| urgent-call.js <button> data-foms-urgent-team | static/js/foms/urgent-call.js:121 |  |  |  |
-| urgent-call.js <button> data-foms-urgent-target | static/js/foms/urgent-call.js:132 |  |  |  |
-| urgent-call.js <input> class= | static/js/foms/urgent-call.js:239 |  |  |  |
+| inline-edit.js <button> class=foms-inline-toast__undo 실행 취소 | static/js/foms/inline-edit.js:43 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js <button> class=foms-btn foms-btn--sm foms-inline-save-btn 저장 | static/js/foms/inline-edit.js:146 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-detail-delete.js <div> class=foms-mdel-toast | static/js/foms/mobile-detail-delete.js:55 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-detail-delete.js <button> class=foms-mdel-toast__action | static/js/foms/mobile-detail-delete.js:64 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-detail-delete.js <input> class= | static/js/foms/mobile-detail-delete.js:201 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js <button> aria-label=접기 ⌃ | static/js/foms/product-item.js:126 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js <input> class= | static/js/foms/product-item.js:224, static/js/foms/product-item.js:280 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-bulk-select.js <button> class=foms-tablet-bulk-bar__action 상태 일괄 변경 | static/js/foms/tablet-bulk-select.js:84 | type=button | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-bulk-select.js <button> class=foms-tablet-bulk-bar__clear 선택 해제 | static/js/foms/tablet-bulk-select.js:85 | type=button | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-bulk-select.js <div> aria-label=선택 작업 선택 작업 | static/js/foms/tablet-bulk-select.js:77 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-side-sheet.js <a> class= ): data-foms-erp-no-shell 로 erp-shell 인터 | static/js/foms/tablet-side-sheet.js:81 |  | 없앰: 쪽지의 글이 표로 잡힌 줄(실제 요소가 아님) | 쓰는 곳이 없음을 확인 |
+| tablet-side-sheet.js <button> aria-label=닫기 ✕ | static/js/foms/tablet-side-sheet.js:148 | type=button | frontend/frame/pieces/side-sheet-panel.ts |  |
+| urgent-call.js <button> data-foms-urgent-remove | static/js/foms/urgent-call.js:80 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js <button> data-foms-urgent-team | static/js/foms/urgent-call.js:121 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js <button> data-foms-urgent-target | static/js/foms/urgent-call.js:132 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js <input> class= | static/js/foms/urgent-call.js:239 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
 | voice-input.js <button> aria-label=음성 입력 음성 입력 | static/js/foms/voice-input.js:37 |  |  |  |
-| voice-input.js <input> class= | static/js/foms/voice-input.js:71 |  |  |  |
-| blueprint-viewer-global.js <a> class= | static/js/runtime/blueprint-viewer-global.js:138 |  |  |  |
+| voice-input.js <input> class= | static/js/foms/voice-input.js:71 |  | 없앰: 쪽지의 글이 표로 잡힌 줄(실제 요소가 아님) | 쓰는 곳이 없음을 확인 |
+| blueprint-viewer-global.js <a> class= | static/js/runtime/blueprint-viewer-global.js:138 |  | 없앰: 이 파일을 싣는 화면이 없다 | 쓰는 곳이 없음을 확인 |
 | erp-shell.js <a> class= or | static/js/runtime/erp-shell.js:5 |  |  |  |
-| erp-shell.js <form> class= . * Excluded from shell swap + prefetch: | static/js/runtime/erp-shell.js:5 |  |  |  |
-| erp-shell.js <div> id=foms-erp-shell-loading-overlay | static/js/runtime/erp-shell.js:244 |  |  |  |
-| foms-release-watch.js <input> class= | static/js/runtime/foms-release-watch.js:262 |  |  |  |
-| layout-scripts-chat.js <div> class=list-group-item notification-item ${isUnread ? 'unread' : ''} | static/js/runtime/layout-scripts-chat.js:216 | onclick=readGlobalNotification(${noti.id}) |  |  |
-| script.js <input> class= | static/js/runtime/script.js:43, static/js/runtime/script.js:129 |  |  |  |
-| add_user.html <form> class= | templates/auth/add_user.html:39 |  |  |  |
-| add_user.html <input> id=username | templates/auth/add_user.html:42 | type=text |  |  |
-| add_user.html <input> id=password | templates/auth/add_user.html:47 | type=password |  |  |
-| add_user.html <input> id=name | templates/auth/add_user.html:53 | type=text |  |  |
-| add_user.html <select> id=role | templates/auth/add_user.html:57 |  |  |  |
-| add_user.html <select> id=team | templates/auth/add_user.html:65 |  |  |  |
-| add_user.html <input> id=production_parts_{{ part_key }} | templates/auth/add_user.html:78 | type=checkbox |  |  |
-| add_user.html <select> id=production_factory | templates/auth/add_user.html:88 |  |  |  |
-| add_user.html <input> id=production_lead | templates/auth/add_user.html:97 | type=checkbox |  |  |
-| add_user.html <input> id=as_installer | templates/auth/add_user.html:103 | type=checkbox |  |  |
-| add_user.html <input> name=production_pen_fields | templates/auth/add_user.html:110 | type=hidden |  |  |
-| add_user.html <input> id=production_pen_write | templates/auth/add_user.html:112 | type=checkbox |  |  |
-| add_user.html <input> id=production_pen_first | templates/auth/add_user.html:117 | type=checkbox |  |  |
-| add_user.html <select> id=production_lang | templates/auth/add_user.html:126 |  |  |  |
-| add_user.html <a> href={{ url_for('auth.user_list') }} 취소 | templates/auth/add_user.html:134 |  |  |  |
+| erp-shell.js <form> class= . * Excluded from shell swap + prefetch: | static/js/runtime/erp-shell.js:5 |  | 없앰: 쪽지의 글이 표로 잡힌 줄(실제 요소가 아님) | 쓰는 곳이 없음을 확인 |
+| erp-shell.js <div> id=foms-erp-shell-loading-overlay | static/js/runtime/erp-shell.js:244 |  | frontend/frame/shell/loading.ts |  |
+| foms-release-watch.js <input> class= | static/js/runtime/foms-release-watch.js:262 |  | 없앰: 쪽지의 글이 표로 잡힌 줄(실제 요소가 아님) | 쓰는 곳이 없음을 확인 |
+| layout-scripts-chat.js <div> class=list-group-item notification-item ${isUnread ? 'unread' : ''} | static/js/runtime/layout-scripts-chat.js:216 | onclick=readGlobalNotification(${noti.id}) | 없앰: 이 파일을 싣는 화면이 없다 | 쓰는 곳이 없음을 확인 |
+| script.js <input> class= | static/js/runtime/script.js:43, static/js/runtime/script.js:129 |  | 없앰: 쪽지의 글이 표로 잡힌 줄(실제 요소가 아님) | 쓰는 곳이 없음을 확인 |
+| add_user.html <form> class= | templates/auth/add_user.html:39 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <input> id=username | templates/auth/add_user.html:42 | type=text | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <input> id=password | templates/auth/add_user.html:47 | type=password | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <input> id=name | templates/auth/add_user.html:53 | type=text | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <select> id=role | templates/auth/add_user.html:57 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <select> id=team | templates/auth/add_user.html:65 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <input> id=production_parts_{{ part_key }} | templates/auth/add_user.html:78 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <select> id=production_factory | templates/auth/add_user.html:88 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <input> id=production_lead | templates/auth/add_user.html:97 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <input> id=as_installer | templates/auth/add_user.html:103 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <input> name=production_pen_fields | templates/auth/add_user.html:110 | type=hidden | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <input> id=production_pen_write | templates/auth/add_user.html:112 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <input> id=production_pen_first | templates/auth/add_user.html:117 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <select> id=production_lang | templates/auth/add_user.html:126 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| add_user.html <a> href={{ url_for('auth.user_list') }} 취소 | templates/auth/add_user.html:134 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
 | add_user.html <button> class=btn btn-primary 사용자 추가 | templates/auth/add_user.html:135 | type=submit |  |  |
-| edit_user.html <form> class= | templates/auth/edit_user.html:50 |  |  |  |
-| edit_user.html <input> id=username | templates/auth/edit_user.html:54, templates/auth/edit_user.html:58 | type=text |  |  |
-| edit_user.html <input> id=name | templates/auth/edit_user.html:65 | type=text |  |  |
-| edit_user.html <select> id=role | templates/auth/edit_user.html:70 |  |  |  |
-| edit_user.html <select> id=team | templates/auth/edit_user.html:84 |  |  |  |
-| edit_user.html <input> id=production_parts_{{ part_key }} | templates/auth/edit_user.html:101 | type=checkbox |  |  |
-| edit_user.html <select> id=production_factory | templates/auth/edit_user.html:111 |  |  |  |
-| edit_user.html <input> id=production_lead | templates/auth/edit_user.html:120 | type=checkbox |  |  |
-| edit_user.html <input> id=as_installer | templates/auth/edit_user.html:126 | type=checkbox |  |  |
-| edit_user.html <input> name=production_pen_fields | templates/auth/edit_user.html:133 | type=hidden |  |  |
-| edit_user.html <input> id=production_pen_write | templates/auth/edit_user.html:135 | type=checkbox |  |  |
-| edit_user.html <input> id=production_pen_first | templates/auth/edit_user.html:140 | type=checkbox |  |  |
-| edit_user.html <select> id=production_lang | templates/auth/edit_user.html:150 |  |  |  |
-| edit_user.html <input> id=is_active | templates/auth/edit_user.html:158 | type=checkbox |  |  |
-| edit_user.html <input> id=sender_phone | templates/auth/edit_user.html:164 | type=text |  |  |
-| edit_user.html <input> id=channel_drawing_group_id | templates/auth/edit_user.html:171 | type=text |  |  |
-| edit_user.html <input> name=notif_form_present | templates/auth/edit_user.html:181 | type=hidden |  |  |
-| edit_user.html <button> data-notif-all-on 모두 받기 | templates/auth/edit_user.html:185 | type=button |  |  |
-| edit_user.html <input> id=notif_group_{{ group.key }} {{ group.label }} 묶음 전체 받기 | templates/auth/edit_user.html:193 | type=checkbox |  |  |
-| edit_user.html <button> data-notif-toggle {{ '접기' if group_open else '펼치기' }} | templates/auth/edit_user.html:196 | type=button |  |  |
-| edit_user.html <input> id=notif_on_{{ group.key }}_{{ loop.index }} | templates/auth/edit_user.html:201 | type=checkbox |  |  |
-| edit_user.html <input> name=menu_form_present | templates/auth/edit_user.html:214 | type=hidden |  |  |
-| edit_user.html <button> data-menu-reset 팀 기본값으로 | templates/auth/edit_user.html:219 | type=button |  |  |
-| edit_user.html <button> data-menu-zero-close 닫기 | templates/auth/edit_user.html:223 | type=button |  |  |
-| edit_user.html <input> id | templates/auth/edit_user.html:229 | type=checkbox |  |  |
-| edit_user.html <input> id=new_password | templates/auth/edit_user.html:244 | type=password |  |  |
-| edit_user.html <a> href={{ url_for('auth.user_list') }} 취소 | templates/auth/edit_user.html:249 |  |  |  |
+| edit_user.html <form> class= | templates/auth/edit_user.html:50 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=username | templates/auth/edit_user.html:54, templates/auth/edit_user.html:58 | type=text | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=name | templates/auth/edit_user.html:65 | type=text | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <select> id=role | templates/auth/edit_user.html:70 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <select> id=team | templates/auth/edit_user.html:84 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=production_parts_{{ part_key }} | templates/auth/edit_user.html:101 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <select> id=production_factory | templates/auth/edit_user.html:111 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=production_lead | templates/auth/edit_user.html:120 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=as_installer | templates/auth/edit_user.html:126 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> name=production_pen_fields | templates/auth/edit_user.html:133 | type=hidden | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=production_pen_write | templates/auth/edit_user.html:135 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=production_pen_first | templates/auth/edit_user.html:140 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <select> id=production_lang | templates/auth/edit_user.html:150 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=is_active | templates/auth/edit_user.html:158 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=sender_phone | templates/auth/edit_user.html:164 | type=text | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=channel_drawing_group_id | templates/auth/edit_user.html:171 | type=text | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> name=notif_form_present | templates/auth/edit_user.html:181 | type=hidden | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <button> data-notif-all-on 모두 받기 | templates/auth/edit_user.html:185 | type=button | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=notif_group_{{ group.key }} {{ group.label }} 묶음 전체 받기 | templates/auth/edit_user.html:193 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <button> data-notif-toggle {{ '접기' if group_open else '펼치기' }} | templates/auth/edit_user.html:196 | type=button | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=notif_on_{{ group.key }}_{{ loop.index }} | templates/auth/edit_user.html:201 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> name=menu_form_present | templates/auth/edit_user.html:214 | type=hidden | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <button> data-menu-reset 팀 기본값으로 | templates/auth/edit_user.html:219 | type=button | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <button> data-menu-zero-close 닫기 | templates/auth/edit_user.html:223 | type=button | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id | templates/auth/edit_user.html:229 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <input> id=new_password | templates/auth/edit_user.html:244 | type=password | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| edit_user.html <a> href={{ url_for('auth.user_list') }} 취소 | templates/auth/edit_user.html:249 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
 | edit_user.html <button> class=btn btn-primary 정보 수정 | templates/auth/edit_user.html:250 | type=submit |  |  |
 | login.html <form> action={{ url_for('auth.login') }} | templates/auth/login.html:37 |  |  |  |
 | login.html <input> name=next | templates/auth/login.html:38 | type=hidden |  |  |
@@ -4101,100 +4101,100 @@
 | register.html <input> id=confirm_password | templates/auth/register.html:72 | type=password |  |  |
 | register.html <button> class=btn btn-primary 관리자 등록가입 신청 | templates/auth/register.html:77 | type=submit |  |  |
 | register.html <a> href={{ url_for('auth.login') }} 로그인 | templates/auth/register.html:81 |  |  |  |
-| team_menus.html <form> id=team-{{ box.key }} | templates/auth/team_menus.html:17 |  |  |  |
-| team_menus.html <input> name=team | templates/auth/team_menus.html:21 | type=hidden |  |  |
-| team_menus.html <input> name=base_version | templates/auth/team_menus.html:22 | type=hidden |  |  |
+| team_menus.html <form> id=team-{{ box.key }} | templates/auth/team_menus.html:17 |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| team_menus.html <input> name=team | templates/auth/team_menus.html:21 | type=hidden | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| team_menus.html <input> name=base_version | templates/auth/team_menus.html:22 | type=hidden | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
 | team_menus.html <button> data-bs-dismiss=alert 닫기 | templates/auth/team_menus.html:32 | type=button |  |  |
-| team_menus.html <input> id | templates/auth/team_menus.html:40 | type=checkbox |  |  |
-| team_menus.html <button> data-team-menu-first 처음 값으로 | templates/auth/team_menus.html:54 | type=button |  |  |
-| team_menus.html <button> class=btn btn-primary foms-team-menus__btn 저장 | templates/auth/team_menus.html:55 | type=submit |  |  |
+| team_menus.html <input> id | templates/auth/team_menus.html:40 | type=checkbox | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| team_menus.html <button> data-team-menu-first 처음 값으로 | templates/auth/team_menus.html:54 | type=button | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| team_menus.html <button> class=btn btn-primary foms-team-menus__btn 저장 | templates/auth/team_menus.html:55 | type=submit | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
 | foms_kv.html <a> href=tel:{{ tel_value ¦ replace('-', '') ¦ replace(' ', '') }} 전화 | templates/macros/foms_kv.html:9 |  |  |  |
 | foms_kv.html <a> href=https://map.kakao.com/?q={{ map_query ¦ urlencode }} 지도 | templates/macros/foms_kv.html:12 |  |  |  |
 | foms_kv.html <a> href=mailto:{{ mail_value }} 메일 | templates/macros/foms_kv.html:15 |  |  |  |
-| foms_kv.html <a> href={{ href }} {{ href_label or '열기' }} | templates/macros/foms_kv.html:18 |  |  |  |
+| foms_kv.html <a> href={{ href }} {{ href_label or '열기' }} | templates/macros/foms_kv.html:18 |  | templates/frame/pieces/kv.html |  |
 | foms_kv.html <button> data-copy-value={{ copy_value }} 복사 | templates/macros/foms_kv.html:21 | type=button |  |  |
 
 ## JS 누르는 자리 (70)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| foms-mobile-select.js .foms-field, .mb-3, .form-group, .field, td, [class*='col-'] | static/js/components/foms-mobile-select.js:73 |  |  |  |
-| foms-mobile-select.js select | static/js/components/foms-mobile-select.js:136, static/js/components/foms-mobile-select.js:144, static/js/components/foms-mobile-select.js:165 |  |  |  |
+| foms-mobile-select.js .foms-field, .mb-3, .form-group, .field, td, [class*='col-'] | static/js/components/foms-mobile-select.js:73 |  | frontend/frame/pieces/mobile-select.ts |  |
+| foms-mobile-select.js select | static/js/components/foms-mobile-select.js:136, static/js/components/foms-mobile-select.js:144, static/js/components/foms-mobile-select.js:165 |  | frontend/frame/pieces/mobile-select.ts |  |
 | bottom-nav-shell.js .erp-mobile-bottom-nav__item | static/js/foms/bottom-nav-shell.js:77 |  |  |  |
-| erp-mine-only.js a[href] | static/js/foms/erp-mine-only.js:237 |  |  |  |
+| erp-mine-only.js a[href] | static/js/foms/erp-mine-only.js:237 |  | frontend/frame/pieces/mine-only.ts |  |
 | erp-mine-only.js [data-foms-mytasks-toggle] | static/js/foms/erp-mine-only.js:273 |  |  |  |
-| foms-floor-alarm.js header | static/js/foms/foms-floor-alarm.js:97 |  |  |  |
+| foms-floor-alarm.js header | static/js/foms/foms-floor-alarm.js:97 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
 | foms-qr-scan.js [data-foms-qr-scan-open] | static/js/foms/foms-qr-scan.js:150 |  |  |  |
 | foms-qr-scan.js [data-foms-qr-scan-close] | static/js/foms/foms-qr-scan.js:155 |  |  |  |
 | foms-reason-sheet.js [data-foms-reason-close] | static/js/foms/foms-reason-sheet.js:226 |  |  |  |
 | foms-reason-sheet.js [data-foms-reason-submit] | static/js/foms/foms-reason-sheet.js:235 |  |  |  |
 | foms-reason-sheet.js [data-foms-reason-option] | static/js/foms/foms-reason-sheet.js:242 |  |  |  |
-| font-scale.js [data-foms-fs-step],[data-foms-fs-reset] | static/js/foms/font-scale.js:47 |  |  |  |
-| graft-cells.js a | static/js/foms/graft-cells.js:78 |  |  |  |
+| font-scale.js [data-foms-fs-step],[data-foms-fs-reset] | static/js/foms/font-scale.js:47 |  | templates/frame/head/font_scale.html |  |
+| graft-cells.js a | static/js/foms/graft-cells.js:78 |  | 뺌: 상담 AI · AI 직원 것 | 옮기지 않아 옛 자리 그대로 |
 | graft-cells.js [data-graft-act] | static/js/foms/graft-cells.js:223 |  |  |  |
 | graft-cells.js [data-graft-box] | static/js/foms/graft-cells.js:224 |  |  |  |
 | haptic.js .foms-btn, .erp-mobile-queue-card__action, [data-foms-haptic] | static/js/foms/haptic.js:12 |  |  |  |
-| inline-edit.js .col-md-6, .col-md-4, .col-12 | static/js/foms/inline-edit.js:144 |  |  |  |
-| inline-edit.js .card | static/js/foms/inline-edit.js:176 |  |  |  |
-| inline-edit.js .erp-item-row | static/js/foms/inline-edit.js:177 |  |  |  |
-| inline-edit.js [data-item-index] | static/js/foms/inline-edit.js:178 |  |  |  |
-| inline-edit.js #erp-items > div | static/js/foms/inline-edit.js:179 |  |  |  |
-| inline-edit.js [data-foms-inline-save-item] | static/js/foms/inline-edit.js:196 |  |  |  |
-| inline-edit.js .card, .erp-item-row, #erp-items > div | static/js/foms/inline-edit.js:198 |  |  |  |
+| inline-edit.js .col-md-6, .col-md-4, .col-12 | static/js/foms/inline-edit.js:144 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js .card | static/js/foms/inline-edit.js:176 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js .erp-item-row | static/js/foms/inline-edit.js:177 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js [data-item-index] | static/js/foms/inline-edit.js:178 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js #erp-items > div | static/js/foms/inline-edit.js:179 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js [data-foms-inline-save-item] | static/js/foms/inline-edit.js:196 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js .card, .erp-item-row, #erp-items > div | static/js/foms/inline-edit.js:198 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | kv-copy.js [data-copy-value] | static/js/foms/kv-copy.js:30 |  |  |  |
-| mobile-tower-colors.js [data-foms-colors-open] | static/js/foms/mobile-tower-colors.js:154 |  |  |  |
-| mobile-tower-colors.js [data-foms-colors-close] | static/js/foms/mobile-tower-colors.js:159 |  |  |  |
-| mobile-tower-colors.js [data-foms-colors-form] | static/js/foms/mobile-tower-colors.js:165 |  |  |  |
-| mobile-tower-colors.js [data-foms-colors-sheet] | static/js/foms/mobile-tower-colors.js:170 |  |  |  |
-| mobile-tower.js [data-foms-day-tile] | static/js/foms/mobile-tower.js:189 |  |  |  |
-| mobile-tower.js [data-foms-cal-month] | static/js/foms/mobile-tower.js:194 |  |  |  |
-| mobile-tower.js [data-foms-sheet-close] | static/js/foms/mobile-tower.js:201 |  |  |  |
-| mobile-tower.js [data-foms-day-step] | static/js/foms/mobile-tower.js:205 |  |  |  |
-| mobile-tower.js [data-foms-day-tab] | static/js/foms/mobile-tower.js:212 |  |  |  |
-| product-item.js .erp-remove-item-btn | static/js/foms/product-item.js:141 |  |  |  |
-| product-item.js .foms-product-item__expand | static/js/foms/product-item.js:142 |  |  |  |
-| product-item.js [data-foms-product-remove] | static/js/foms/product-item.js:217 |  |  |  |
-| product-item.js .erp-item-row | static/js/foms/product-item.js:283 |  |  |  |
+| mobile-tower-colors.js [data-foms-colors-open] | static/js/foms/mobile-tower-colors.js:154 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower-colors.js [data-foms-colors-close] | static/js/foms/mobile-tower-colors.js:159 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower-colors.js [data-foms-colors-form] | static/js/foms/mobile-tower-colors.js:165 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower-colors.js [data-foms-colors-sheet] | static/js/foms/mobile-tower-colors.js:170 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower.js [data-foms-day-tile] | static/js/foms/mobile-tower.js:189 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower.js [data-foms-cal-month] | static/js/foms/mobile-tower.js:194 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower.js [data-foms-sheet-close] | static/js/foms/mobile-tower.js:201 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower.js [data-foms-day-step] | static/js/foms/mobile-tower.js:205 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower.js [data-foms-day-tab] | static/js/foms/mobile-tower.js:212 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js .erp-remove-item-btn | static/js/foms/product-item.js:141 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js .foms-product-item__expand | static/js/foms/product-item.js:142 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js [data-foms-product-remove] | static/js/foms/product-item.js:217 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js .erp-item-row | static/js/foms/product-item.js:283 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | split-shell.js [data-foms-master-card] | static/js/foms/split-shell.js:23 |  |  |  |
 | tablet-bulk-select.js tr.erp-main-row | static/js/foms/tablet-bulk-select.js:116 |  |  |  |
 | tablet-density-toggle.js .foms-density-toggle__btn | static/js/foms/tablet-density-toggle.js:85 |  |  |  |
 | tablet-density-toggle.js .foms-density-toggle | static/js/foms/tablet-density-toggle.js:87 |  |  |  |
-| tablet-domain-sheets.js [data-foms-prod-sheet-page] | static/js/foms/tablet-domain-sheets.js:106, static/js/foms/tablet-domain-sheets.js:212 |  |  |  |
-| tablet-domain-sheets.js .fph-inbox | static/js/foms/tablet-domain-sheets.js:355 |  |  |  |
-| tablet-domain-sheets.js [data-foms-prod-sheet-page], [data-foms-prod-home] | static/js/foms/tablet-domain-sheets.js:466 |  |  |  |
-| tablet-domain-sheets.js [data-kanban-action='change-ack'] | static/js/foms/tablet-domain-sheets.js:469 |  |  |  |
-| tablet-domain-sheets.js [data-foms-home-inbox] | static/js/foms/tablet-domain-sheets.js:472 |  |  |  |
-| tablet-domain-sheets.js [data-tablet-sheet-action] | static/js/foms/tablet-domain-sheets.js:477 |  |  |  |
+| tablet-domain-sheets.js [data-foms-prod-sheet-page] | static/js/foms/tablet-domain-sheets.js:106, static/js/foms/tablet-domain-sheets.js:212 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js .fph-inbox | static/js/foms/tablet-domain-sheets.js:355 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js [data-foms-prod-sheet-page], [data-foms-prod-home] | static/js/foms/tablet-domain-sheets.js:466 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js [data-kanban-action='change-ack'] | static/js/foms/tablet-domain-sheets.js:469 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js [data-foms-home-inbox] | static/js/foms/tablet-domain-sheets.js:472 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| tablet-domain-sheets.js [data-tablet-sheet-action] | static/js/foms/tablet-domain-sheets.js:477 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
 | tablet-side-sheet.js [data-foms-drawing-viewer] | static/js/foms/tablet-side-sheet.js:418 |  |  |  |
 | theme.js [data-foms-theme-option] | static/js/foms/theme.js:97 |  |  |  |
-| ui-zoom.js [data-foms-ui-zoom-step],[data-foms-ui-zoom-reset] | static/js/foms/ui-zoom.js:56 |  |  |  |
-| urgent-call.js # | static/js/foms/urgent-call.js:241 |  |  |  |
-| urgent-call.js [data-foms-urgent-open] | static/js/foms/urgent-call.js:250 |  |  |  |
-| urgent-call.js [data-foms-urgent-call] | static/js/foms/urgent-call.js:257 |  |  |  |
-| urgent-call.js [data-foms-urgent-team] | static/js/foms/urgent-call.js:272 |  |  |  |
-| urgent-call.js [data-foms-urgent-remove] | static/js/foms/urgent-call.js:275 |  |  |  |
-| urgent-call.js [data-foms-urgent-target] | static/js/foms/urgent-call.js:276 |  |  |  |
-| urgent-call.js [data-foms-urgent-order-add] | static/js/foms/urgent-call.js:290 |  |  |  |
-| urgent-call.js [data-foms-urgent-order-clear] | static/js/foms/urgent-call.js:291 |  |  |  |
-| urgent-call.js [data-foms-urgent-order-hit] | static/js/foms/urgent-call.js:292 |  |  |  |
-| urgent-call.js [data-foms-urgent-send] | static/js/foms/urgent-call.js:295 |  |  |  |
-| urgent-sound.js [data-foms-urgent-sound-test] | static/js/foms/urgent-sound.js:233 |  |  |  |
-| urgent-sound.js [data-foms-urgent-sound-toggle] | static/js/foms/urgent-sound.js:235 |  |  |  |
-| urgent-sound.js .foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_"] | static/js/foms/urgent-sound.js:250 |  |  |  |
+| ui-zoom.js [data-foms-ui-zoom-step],[data-foms-ui-zoom-reset] | static/js/foms/ui-zoom.js:56 |  | templates/frame/head/ui_zoom.html |  |
+| urgent-call.js # | static/js/foms/urgent-call.js:241 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js [data-foms-urgent-open] | static/js/foms/urgent-call.js:250 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js [data-foms-urgent-call] | static/js/foms/urgent-call.js:257 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js [data-foms-urgent-team] | static/js/foms/urgent-call.js:272 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js [data-foms-urgent-remove] | static/js/foms/urgent-call.js:275 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js [data-foms-urgent-target] | static/js/foms/urgent-call.js:276 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js [data-foms-urgent-order-add] | static/js/foms/urgent-call.js:290 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js [data-foms-urgent-order-clear] | static/js/foms/urgent-call.js:291 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js [data-foms-urgent-order-hit] | static/js/foms/urgent-call.js:292 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js [data-foms-urgent-send] | static/js/foms/urgent-call.js:295 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-sound.js [data-foms-urgent-sound-test] | static/js/foms/urgent-sound.js:233 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-sound.js [data-foms-urgent-sound-toggle] | static/js/foms/urgent-sound.js:235 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-sound.js .foms-urgent-alert[data-ntype^="PRODUCTION_FLOOR_"] | static/js/foms/urgent-sound.js:250 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
 | voice-input.js .foms-voice-wrap | static/js/foms/voice-input.js:18 |  |  |  |
 | voice-input.js .foms-search-overlay__input-wrap | static/js/foms/voice-input.js:27 |  |  |  |
 | global-nav-runtime.js nav.layout-global-nav | static/js/global-nav-runtime.js:320, static/js/global-nav-runtime.js:403 |  |  |  |
-| global-nav-runtime.js a[href] | static/js/global-nav-runtime.js:327, static/js/global-nav-runtime.js:410 |  |  |  |
-| column-resizer.js table | static/js/runtime/column-resizer.js:1 |  |  |  |
-| erp-shell.js a[href] | static/js/runtime/erp-shell.js:1787, static/js/runtime/erp-shell.js:1823, static/js/runtime/erp-shell.js:1881 |  |  |  |
+| global-nav-runtime.js a[href] | static/js/global-nav-runtime.js:327, static/js/global-nav-runtime.js:410 |  | frontend/frame/nav/main.ts |  |
+| column-resizer.js table | static/js/runtime/column-resizer.js:1 |  | 뺌: 제자리에 남김(여러 구역이 직접 싣는다) | 옮기지 않아 옛 자리 그대로 |
+| erp-shell.js a[href] | static/js/runtime/erp-shell.js:1787, static/js/runtime/erp-shell.js:1823, static/js/runtime/erp-shell.js:1881 |  | frontend/frame/shell/anchors.ts |  |
 | foms-release-watch.js [hidden], [aria-hidden="true"], [inert] | static/js/runtime/foms-release-watch.js:120 |  |  |  |
 
 ## JS 기억해 두는 값 (2)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| a2hs-prompt.js foms.a2hs.dismissed | static/js/foms/a2hs-prompt.js:40, static/js/foms/a2hs-prompt.js:60 |  |  |  |
-| alpine-store.js foms_flash_toast | static/js/foms/alpine-store.js:70, static/js/foms/alpine-store.js:79, static/js/foms/alpine-store.js:81 |  |  |  |
+| a2hs-prompt.js foms.a2hs.dismissed | static/js/foms/a2hs-prompt.js:40, static/js/foms/a2hs-prompt.js:60 |  | frontend/frame/write/add-to-home.ts |  |
+| alpine-store.js foms_flash_toast | static/js/foms/alpine-store.js:70, static/js/foms/alpine-store.js:79, static/js/foms/alpine-store.js:81 |  | frontend/frame/tail/toast.ts |  |
 
 ## JS 붙이는 표지 (41)
 
@@ -4202,35 +4202,35 @@
 |---|---|---|---|---|
 | bottom-nav-shell.js data-tap-feedback | static/js/foms/bottom-nav-shell.js:72 |  |  |  |
 | bottom-nav-shell.js data-foms-active-nav | static/js/foms/bottom-nav-shell.js:105 |  |  |  |
-| draft_resume.js data-draft-key | static/js/foms/draft_resume.js:209 |  |  |  |
-| foms-floor-alarm.js data-foms-ko | static/js/foms/foms-floor-alarm.js:37 |  |  |  |
-| foms-floor-alarm.js data-foms-floor-band | static/js/foms/foms-floor-alarm.js:100 |  |  |  |
+| draft_resume.js data-draft-key | static/js/foms/draft_resume.js:209 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| foms-floor-alarm.js data-foms-ko | static/js/foms/foms-floor-alarm.js:37 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
+| foms-floor-alarm.js data-foms-floor-band | static/js/foms/foms-floor-alarm.js:100 |  | 뺌: 생산 것 | 옮기지 않아 옛 자리 그대로 |
 | foms-reason-sheet.js data-foms-reason-option | static/js/foms/foms-reason-sheet.js:118 |  |  |  |
 | foms-reason-sheet.js data-default-placeholder | static/js/foms/foms-reason-sheet.js:183 |  |  |  |
 | graft-cells.js data-graft-done | static/js/foms/graft-cells.js:105 |  |  |  |
 | graft-cells.js data-foms-erp-no-shell | static/js/foms/graft-cells.js:134 |  |  |  |
 | graft-cells.js data-gnav-ignore | static/js/foms/graft-cells.js:135 |  |  |  |
-| inline-edit.js data-foms-inline | static/js/foms/inline-edit.js:141, static/js/foms/inline-edit.js:183 |  |  |  |
-| inline-edit.js data-foms-inline-critical | static/js/foms/inline-edit.js:143, static/js/foms/inline-edit.js:185 |  |  |  |
-| inline-edit.js data-foms-inline-prev | static/js/foms/inline-edit.js:156, static/js/foms/inline-edit.js:213 |  |  |  |
-| mobile-detail-products.js data-foms-mobile-product-bound | static/js/foms/mobile-detail-products.js:27 |  |  |  |
-| mobile-tower.js data-tower-mine | static/js/foms/mobile-tower.js:235 |  |  |  |
-| mobile-tower.js data-foms-tower-bound | static/js/foms/mobile-tower.js:256 |  |  |  |
-| product-item.js data-foms-accordion-bound | static/js/foms/product-item.js:139 |  |  |  |
-| product-item.js data-foms-product-item | static/js/foms/product-item.js:161 |  |  |  |
-| product-item.js data-item-index | static/js/foms/product-item.js:162 |  |  |  |
-| product-item.js data-foms-wizard-product-bound | static/js/foms/product-item.js:199 |  |  |  |
-| product-item.js data-foms-product-item-bound | static/js/foms/product-item.js:279 |  |  |  |
-| product-item.js data-foms-product-item-observer | static/js/foms/product-item.js:321 |  |  |  |
+| inline-edit.js data-foms-inline | static/js/foms/inline-edit.js:141, static/js/foms/inline-edit.js:183 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js data-foms-inline-critical | static/js/foms/inline-edit.js:143, static/js/foms/inline-edit.js:185 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js data-foms-inline-prev | static/js/foms/inline-edit.js:156, static/js/foms/inline-edit.js:213 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-detail-products.js data-foms-mobile-product-bound | static/js/foms/mobile-detail-products.js:27 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower.js data-tower-mine | static/js/foms/mobile-tower.js:235 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower.js data-foms-tower-bound | static/js/foms/mobile-tower.js:256 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js data-foms-accordion-bound | static/js/foms/product-item.js:139 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js data-foms-product-item | static/js/foms/product-item.js:161 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js data-item-index | static/js/foms/product-item.js:162 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js data-foms-wizard-product-bound | static/js/foms/product-item.js:199 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js data-foms-product-item-bound | static/js/foms/product-item.js:279 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| product-item.js data-foms-product-item-observer | static/js/foms/product-item.js:321 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | tablet-density-toggle.js data-foms-density | static/js/foms/tablet-density-toggle.js:57 |  |  |  |
 | theme.js data-theme | static/js/foms/theme.js:64 |  |  |  |
 | theme.js data-theme-preference | static/js/foms/theme.js:65 |  |  |  |
 | theme.js data-bs-theme | static/js/foms/theme.js:66 |  |  |  |
 | ui-zoom.js data-foms-ui-zoom | static/js/foms/ui-zoom.js:25 |  |  |  |
-| urgent-call.js data-foms-urgent-remove | static/js/foms/urgent-call.js:83 |  |  |  |
-| urgent-call.js data-foms-urgent-team | static/js/foms/urgent-call.js:124 |  |  |  |
-| urgent-call.js data-foms-urgent-target | static/js/foms/urgent-call.js:135 |  |  |  |
-| urgent-call.js data-target-name | static/js/foms/urgent-call.js:136 |  |  |  |
+| urgent-call.js data-foms-urgent-remove | static/js/foms/urgent-call.js:83 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js data-foms-urgent-team | static/js/foms/urgent-call.js:124 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js data-foms-urgent-target | static/js/foms/urgent-call.js:135 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| urgent-call.js data-target-name | static/js/foms/urgent-call.js:136 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
 | voice-input.js data-foms-voice-bound | static/js/foms/voice-input.js:32 |  |  |  |
 | global-nav-runtime.js data-nav-loading | static/js/global-nav-runtime.js:129 |  |  |  |
 | erp-mobile-shell.js data-foms-drawer-links-bound | static/js/runtime/erp-mobile-shell.js:78 |  |  |  |
@@ -4246,117 +4246,117 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| erp-mine-only.js foms:erp-mine-only-changed | static/js/foms/erp-mine-only.js:127 |  |  |  |
-| foms-write.js foms:sync-changed | static/js/foms/foms-write.js:62 |  |  |  |
-| fragment-loader.js foms:erp-shell-fragment-swapped | static/js/foms/fragment-loader.js:157 |  |  |  |
-| inline-edit.js foms:change-reason-required | static/js/foms/inline-edit.js:102 |  |  |  |
-| inline-edit.js foms-inline-saved | static/js/foms/inline-edit.js:111 |  |  |  |
-| mobile-tower-colors.js foms:tower-calendar-reload | static/js/foms/mobile-tower-colors.js:149 |  |  |  |
-| sync.js foms:sync-changed | static/js/foms/sync.js:106 |  |  |  |
-| urgent-sound.js foms:urgent-sound-state | static/js/foms/urgent-sound.js:35 |  |  |  |
-| erp-shell.js foms:main-content-swapped | static/js/runtime/erp-shell.js:809 |  |  |  |
-| erp-shell.js foms:erp-shell-fragment-swapped | static/js/runtime/erp-shell.js:816 |  |  |  |
-| erp-shell.js foms:shell-fragment-checked | static/js/runtime/erp-shell.js:1052 |  |  |  |
+| erp-mine-only.js foms:erp-mine-only-changed | static/js/foms/erp-mine-only.js:127 |  | frontend/frame/pieces/mine-screen.ts |  |
+| foms-write.js foms:sync-changed | static/js/foms/foms-write.js:62 |  | frontend/frame/write/mutation.ts |  |
+| fragment-loader.js foms:erp-shell-fragment-swapped | static/js/foms/fragment-loader.js:157 |  | frontend/frame/shell/fragment-loader.ts |  |
+| inline-edit.js foms:change-reason-required | static/js/foms/inline-edit.js:102 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| inline-edit.js foms-inline-saved | static/js/foms/inline-edit.js:111 |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| mobile-tower-colors.js foms:tower-calendar-reload | static/js/foms/mobile-tower-colors.js:149 |  | 뺌: 현황판 · 검색 것 | 옮기지 않아 옛 자리 그대로 |
+| sync.js foms:sync-changed | static/js/foms/sync.js:106 |  | frontend/frame/write/device-queue.ts |  |
+| urgent-sound.js foms:urgent-sound-state | static/js/foms/urgent-sound.js:35 |  | 뺌: 알림 것 | 옮기지 않아 옛 자리 그대로 |
+| erp-shell.js foms:main-content-swapped | static/js/runtime/erp-shell.js:809 |  | frontend/frame/shell/swap.ts |  |
+| erp-shell.js foms:erp-shell-fragment-swapped | static/js/runtime/erp-shell.js:816 |  | frontend/frame/shell/swap.ts |  |
+| erp-shell.js foms:shell-fragment-checked | static/js/runtime/erp-shell.js:1052 |  | frontend/frame/shell/swap.ts |  |
 
 ## 화면이 넘기는 주소 (1)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| team_menus.html data-page-url | templates/auth/team_menus.html | {{ url_for('team_menus.team_menus_page') }} |  |  |
+| team_menus.html data-page-url | templates/auth/team_menus.html | {{ url_for('team_menus.team_menus_page') }} | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
 
 ## 설정 (62)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| SERVER_SOFTWARE | app.py |  |  |  |
-| GUNICORN_CMD_ARGS | app.py |  |  |  |
-| DATABASE_URL | db.py, foms/services/db_url_resolver.py, foms/services/sidefx_worker.py, wdcalculator_db.py |  |  |  |
-| RAILWAY_GIT_COMMIT_SHA | foms/api/health.py |  |  |  |
-| HTTP_IF_NONE_MATCH | foms/platform/app_factory.py |  |  |  |
-| PATH_INFO | foms/platform/app_factory.py, foms/platform/client_ip_trust.py |  |  |  |
-| QUERY_STRING | foms/platform/app_factory.py |  |  |  |
-| FLASK_ENV | foms/platform/app_factory.py, foms/services/rate_limit.py, foms/services/security/signing/signing_keys.py |  |  |  |
-| RAILWAY_ENVIRONMENT | foms/platform/app_factory.py, foms/platform/client_ip_trust.py, foms/platform/sentry_setup.py, foms/services/rate_limit.py, foms/services/security/signing/signing_keys.py |  |  |  |
-| FOMS_SESSION_DAYS | foms/platform/app_factory.py |  |  |  |
-| REV_IF_MATCH_ENFORCED | foms/platform/app_factory.py |  |  |  |
-| TRUST_PROXY | foms/platform/app_factory.py |  |  |  |
-| REDIS_URL | foms/platform/app_factory.py, foms/services/rate_limit.py |  |  |  |
-| HTTP_X_FORWARDED_FOR | foms/platform/client_ip_trust.py |  |  |  |
-| REMOTE_ADDR | foms/platform/client_ip_trust.py |  |  |  |
-| HTTP_X_REAL_IP | foms/platform/client_ip_trust.py |  |  |  |
-| HTTP_X_FORWARDED_HOST | foms/platform/client_ip_trust.py |  |  |  |
-| HTTP_HOST | foms/platform/client_ip_trust.py |  |  |  |
-| HTTP_X_RAILWAY_EDGE | foms/platform/client_ip_trust.py |  |  |  |
-| FOMS_DB_LEAK_TRACE | foms/platform/db_leak_trace.py |  |  |  |
-| ERP_ORDER_DEBUG | foms/platform/erp_blueprint.py |  |  |  |
-| ERP_NOTIFICATION_BADGE_RATE_LIMIT | foms/platform/realtime.py |  |  |  |
-| ERP_NOTIFICATION_READ_RATE_LIMIT | foms/platform/realtime.py |  |  |  |
-| ERP_PUSH_SUBSCRIBE_RATE_LIMIT | foms/platform/realtime.py |  |  |  |
-| ERP_PUSH_TEST_RATE_LIMIT | foms/platform/realtime.py |  |  |  |
-| ERP_PUSH_EVENT_RATE_LIMIT | foms/platform/realtime.py |  |  |  |
-| FOMS_RUM_INGEST_RATE_LIMIT | foms/platform/realtime.py |  |  |  |
-| FOMS_ACCOUNT_REQUEST_RATE_LIMIT | foms/platform/realtime.py |  |  |  |
-| CORS_ALLOWED_ORIGINS | foms/platform/realtime.py |  |  |  |
-| SOCKETIO_ASYNC_MODE | foms/platform/realtime.py |  |  |  |
-| SOCKETIO_ALLOW_POLLING_FALLBACK | foms/platform/realtime.py |  |  |  |
-| FOMS_ENV | foms/platform/sentry_setup.py |  |  |  |
-| RAILWAY_PROJECT_NAME | foms/platform/sentry_setup.py, foms/services/outbound_msg_guard.py |  |  |  |
-| USE_DIRECT_UPLOAD | foms/services/context_processors.py |  |  |  |
-| FOMS_TABLET_SPLIT_VIEW_ENABLED | foms/services/context_processors.py |  |  |  |
-| FOMS_INLINE_EDIT_ENABLED | foms/services/context_processors.py |  |  |  |
-| FOMS_ERP_SPEC_PICKER_ENABLED | foms/services/context_processors.py |  |  |  |
-| FOMS_RUM_BASELINE_ENABLED | foms/services/context_processors.py |  |  |  |
-| FOMS_OFFLINE_SW_ENABLED | foms/services/context_processors.py |  |  |  |
-| KAKAO_SHARE_JS_KEY | foms/services/context_processors.py |  |  |  |
-| PGHOST | foms/services/db_url_resolver.py |  |  |  |
-| PGPORT | foms/services/db_url_resolver.py |  |  |  |
-| PGUSER | foms/services/db_url_resolver.py |  |  |  |
-| PGPASSWORD | foms/services/db_url_resolver.py |  |  |  |
-| PGDATABASE | foms/services/db_url_resolver.py |  |  |  |
-| FOMS_NAVER_BULK_DISPATCH_ENABLED | foms/services/feature_flags.py |  |  |  |
-| FOMS_NAVER_RETURN_REJECT_ENABLED | foms/services/feature_flags.py |  |  |  |
-| FOMS_NAVER_CANCEL_APPROVE_ENABLED | foms/services/feature_flags.py |  |  |  |
-| FOMS_NAVER_RETURN_APPROVE_ENABLED | foms/services/feature_flags.py |  |  |  |
-| FOMS_WIZARD_NEW_ORDER_ENABLED | foms/services/feature_flags.py |  |  |  |
-| FOMS_ITEM_CONSTRUCTION_DONE_ENABLED | foms/services/feature_flags.py |  |  |  |
-| FOMS_PRODUCTION_DATE_SPLIT_ENABLED | foms/services/feature_flags.py |  |  |  |
-| FLASK_DEFAULT_RATE_LIMITS | foms/services/rate_limit.py |  |  |  |
-| USERPROFILE | foms/services/security/backfill/artifact_root.py |  |  |  |
-| HOME | foms/services/security/backfill/artifact_root.py |  |  |  |
-| SECRET_KEY | foms/services/security/signing/signing_keys.py |  |  |  |
-| FOMS_TEST_DATABASE_URL | foms/services/sidefx_worker.py |  |  |  |
-| PORT | run.py |  |  |  |
-| WERKZEUG_RUN_MAIN | run.py |  |  |  |
-| FOMS_SKIP_STARTUP_TASKS | run.py |  |  |  |
-| WD_CALCULATOR_SCHEMA | wdcalculator_db.py |  |  |  |
-| WD_CALCULATOR_DATABASE_URL | wdcalculator_db.py |  |  |  |
+| SERVER_SOFTWARE | app.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| GUNICORN_CMD_ARGS | app.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| DATABASE_URL | db.py, foms/services/db_url_resolver.py, foms/services/sidefx_worker.py, wdcalculator_db.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| RAILWAY_GIT_COMMIT_SHA | foms/api/health.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| HTTP_IF_NONE_MATCH | foms/platform/app_factory.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| PATH_INFO | foms/platform/app_factory.py, foms/platform/client_ip_trust.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| QUERY_STRING | foms/platform/app_factory.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FLASK_ENV | foms/platform/app_factory.py, foms/services/rate_limit.py, foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| RAILWAY_ENVIRONMENT | foms/platform/app_factory.py, foms/platform/client_ip_trust.py, foms/platform/sentry_setup.py, foms/services/rate_limit.py, foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_SESSION_DAYS | foms/platform/app_factory.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| REV_IF_MATCH_ENFORCED | foms/platform/app_factory.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| TRUST_PROXY | foms/platform/app_factory.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| REDIS_URL | foms/platform/app_factory.py, foms/services/rate_limit.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| HTTP_X_FORWARDED_FOR | foms/platform/client_ip_trust.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| REMOTE_ADDR | foms/platform/client_ip_trust.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| HTTP_X_REAL_IP | foms/platform/client_ip_trust.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| HTTP_X_FORWARDED_HOST | foms/platform/client_ip_trust.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| HTTP_HOST | foms/platform/client_ip_trust.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| HTTP_X_RAILWAY_EDGE | foms/platform/client_ip_trust.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_DB_LEAK_TRACE | foms/platform/db_leak_trace.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| ERP_ORDER_DEBUG | foms/platform/erp_blueprint.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| ERP_NOTIFICATION_BADGE_RATE_LIMIT | foms/platform/realtime.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| ERP_NOTIFICATION_READ_RATE_LIMIT | foms/platform/realtime.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| ERP_PUSH_SUBSCRIBE_RATE_LIMIT | foms/platform/realtime.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| ERP_PUSH_TEST_RATE_LIMIT | foms/platform/realtime.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| ERP_PUSH_EVENT_RATE_LIMIT | foms/platform/realtime.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_RUM_INGEST_RATE_LIMIT | foms/platform/realtime.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_ACCOUNT_REQUEST_RATE_LIMIT | foms/platform/realtime.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| CORS_ALLOWED_ORIGINS | foms/platform/realtime.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| SOCKETIO_ASYNC_MODE | foms/platform/realtime.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| SOCKETIO_ALLOW_POLLING_FALLBACK | foms/platform/realtime.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_ENV | foms/platform/sentry_setup.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| RAILWAY_PROJECT_NAME | foms/platform/sentry_setup.py, foms/services/outbound_msg_guard.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| USE_DIRECT_UPLOAD | foms/services/context_processors.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_TABLET_SPLIT_VIEW_ENABLED | foms/services/context_processors.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_INLINE_EDIT_ENABLED | foms/services/context_processors.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_ERP_SPEC_PICKER_ENABLED | foms/services/context_processors.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_RUM_BASELINE_ENABLED | foms/services/context_processors.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_OFFLINE_SW_ENABLED | foms/services/context_processors.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| KAKAO_SHARE_JS_KEY | foms/services/context_processors.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| PGHOST | foms/services/db_url_resolver.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| PGPORT | foms/services/db_url_resolver.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| PGUSER | foms/services/db_url_resolver.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| PGPASSWORD | foms/services/db_url_resolver.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| PGDATABASE | foms/services/db_url_resolver.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_NAVER_BULK_DISPATCH_ENABLED | foms/services/feature_flags.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_NAVER_RETURN_REJECT_ENABLED | foms/services/feature_flags.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_NAVER_CANCEL_APPROVE_ENABLED | foms/services/feature_flags.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_NAVER_RETURN_APPROVE_ENABLED | foms/services/feature_flags.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_WIZARD_NEW_ORDER_ENABLED | foms/services/feature_flags.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_ITEM_CONSTRUCTION_DONE_ENABLED | foms/services/feature_flags.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_PRODUCTION_DATE_SPLIT_ENABLED | foms/services/feature_flags.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| FLASK_DEFAULT_RATE_LIMITS | foms/services/rate_limit.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| USERPROFILE | foms/services/security/backfill/artifact_root.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| HOME | foms/services/security/backfill/artifact_root.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| SECRET_KEY | foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_TEST_DATABASE_URL | foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| PORT | run.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| WERKZEUG_RUN_MAIN | run.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| FOMS_SKIP_STARTUP_TASKS | run.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| WD_CALCULATOR_SCHEMA | wdcalculator_db.py |  | 뺌: 견적 계산기 것 | 옮기지 않아 옛 자리 그대로 |
+| WD_CALCULATOR_DATABASE_URL | wdcalculator_db.py |  | 뺌: 견적 계산기 것 | 옮기지 않아 옛 자리 그대로 |
 
 ## DB 칸 (218)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | orders.id | foms/api/events.py, foms/api/fragment.py, foms/services/auth/freelancer_lists.py, foms/services/erp_permissions.py, models.py |  |  |  |
-| orders.customer_name | foms/api/events.py, models.py |  |  |  |
-| orders.status | foms/api/events.py, models.py |  |  |  |
-| orders.created_at | foms/api/events.py, models.py |  |  |  |
+| orders.customer_name | foms/api/events.py, models.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| orders.status | foms/api/events.py, models.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| orders.created_at | foms/api/events.py, models.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | orders.structured_data | foms/api/events.py, foms/services/erp_permissions.py, models.py |  |  |  |
-| order_events.id | foms/api/events.py |  |  |  |
-| order_events.order_id | foms/api/events.py |  |  |  |
-| order_events.event_type | foms/api/events.py |  |  |  |
-| order_events.payload | foms/api/events.py |  |  |  |
-| order_events.created_by_user_id | foms/api/events.py |  |  |  |
-| order_events.created_at | foms/api/events.py |  |  |  |
-| order_field_changes.id | foms/api/events.py |  |  |  |
-| order_field_changes.change_set_id | foms/api/events.py |  |  |  |
-| order_field_changes.order_id | foms/api/events.py |  |  |  |
-| order_field_changes.path | foms/api/events.py |  |  |  |
-| order_field_changes.item_name | foms/api/events.py |  |  |  |
-| order_field_changes.op | foms/api/events.py |  |  |  |
-| order_field_changes.before_value | foms/api/events.py |  |  |  |
-| order_field_changes.after_value | foms/api/events.py |  |  |  |
-| order_field_changes.actor_user_id | foms/api/events.py |  |  |  |
-| order_field_changes.created_at | foms/api/events.py |  |  |  |
-| security_logs.id | foms/api/events.py |  |  |  |
+| order_events.id | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_events.order_id | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_events.event_type | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_events.payload | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_events.created_by_user_id | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_events.created_at | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_field_changes.id | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_field_changes.change_set_id | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_field_changes.order_id | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_field_changes.path | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_field_changes.item_name | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_field_changes.op | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_field_changes.before_value | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_field_changes.after_value | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_field_changes.actor_user_id | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| order_field_changes.created_at | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
+| security_logs.id | foms/api/events.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | security_logs.user_id | foms/api/events.py |  |  |  |
 | security_logs.message | foms/api/events.py |  |  |  |
 | security_logs.action | foms/api/events.py |  |  |  |
@@ -4370,186 +4370,186 @@
 | users.team | foms/api/events.py, foms/web/auth/routes.py, foms/web/auth/team_menus.py |  |  |  |
 | users.is_active | foms/api/events.py, foms/core/auth.py, foms/services/context_processors.py, foms/services/security/password_policy.py, foms/services/security/session_guard.py, foms/web/auth/routes.py, foms/web/auth/team_menus.py |  |  |  |
 | users.created_at | foms/api/events.py, foms/web/auth/routes.py |  |  |  |
-| orders.is_erp_order | foms/api/fragment.py, models.py |  |  |  |
+| orders.is_erp_order | foms/api/fragment.py, models.py |  | 뺌: 주문 것 | 옮기지 않아 옛 자리 그대로 |
 | system_settings.setting_value | foms/core/settings.py, foms/platform/area_switch.py, foms/services/common/menu_choice.py, foms/services/integrations/kma/seoul_daily_weather.py, foms/services/worker_watchdog.py |  |  |  |
 | system_settings.setting_key | foms/platform/area_switch.py, foms/services/common/menu_choice.py, foms/services/integrations/kma/seoul_daily_weather.py, foms/services/worker_watchdog.py |  |  |  |
 | system_settings.description | foms/platform/area_switch.py, foms/services/common/menu_choice.py, foms/services/integrations/kma/seoul_daily_weather.py, foms/services/worker_watchdog.py |  |  |  |
 | notifications.id | foms/services/auth/freelancer_designation.py, foms/services/worker_watchdog.py |  |  |  |
-| notifications.order_id | foms/services/auth/freelancer_designation.py, foms/services/worker_watchdog.py |  |  |  |
-| notifications.target_team | foms/services/auth/freelancer_designation.py |  |  |  |
+| notifications.order_id | foms/services/auth/freelancer_designation.py, foms/services/worker_watchdog.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| notifications.target_team | foms/services/auth/freelancer_designation.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
 | notification_events.id | foms/services/auth/freelancer_designation.py |  |  |  |
 | notification_events.notification_id | foms/services/auth/freelancer_designation.py |  |  |  |
 | notification_events.actor_user_id | foms/services/auth/freelancer_designation.py |  |  |  |
 | notification_events.recipient_user_id | foms/services/auth/freelancer_designation.py |  |  |  |
 | notification_events.event_type | foms/services/auth/freelancer_designation.py |  |  |  |
-| notification_events.metadata_json | foms/services/auth/freelancer_designation.py |  |  |  |
+| notification_events.metadata_json | foms/services/auth/freelancer_designation.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
 | notification_user_states.id | foms/services/auth/freelancer_designation.py |  |  |  |
 | notification_user_states.notification_id | foms/services/auth/freelancer_designation.py |  |  |  |
 | notification_user_states.user_id | foms/services/auth/freelancer_designation.py |  |  |  |
 | notification_user_states.recipient_source | foms/services/auth/freelancer_designation.py |  |  |  |
-| notification_user_states.archived_at | foms/services/auth/freelancer_designation.py |  |  |  |
+| notification_user_states.archived_at | foms/services/auth/freelancer_designation.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
 | order_freelancer_links.id | foms/services/auth/freelancer_designation.py, foms/services/auth/freelancer_lists.py |  |  |  |
 | order_freelancer_links.order_id | foms/services/auth/freelancer_designation.py, foms/services/auth/freelancer_lists.py |  |  |  |
 | order_freelancer_links.user_id | foms/services/auth/freelancer_designation.py, foms/services/auth/freelancer_lists.py |  |  |  |
 | system_settings.version | foms/services/common/menu_choice.py |  |  |  |
-| orders.manager_name | foms/services/erp_permissions.py, models.py |  |  |  |
-| orders.partner_org_id | foms/services/erp_permissions.py |  |  |  |
-| domain_side_effect_outbox.id | foms/services/record_only_effects.py, foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  |  |  |
-| domain_side_effect_outbox.source_domain | foms/services/record_only_effects.py, foms/services/sidefx_outbox.py |  |  |  |
-| domain_side_effect_outbox.effect_type | foms/services/record_only_effects.py, foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  |  |  |
-| auth_rate_key_state.id | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py, models.py |  |  |  |
-| auth_rate_key_state.mode | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.generation | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.previous_key_id | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.previous_key_ciphertext | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.previous_not_after | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.version | foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.active_key_id | foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.pending_key_id | foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.active_key_ciphertext | foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.pending_key_ciphertext | foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.prepared_key_artifact_sha256 | foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.prepared_rollout_artifact_sha256 | foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.prepared_at | foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.activated_at | foms/services/security/auth_rate/state_ops.py |  |  |  |
-| auth_rate_key_state.updated_at | foms/services/security/auth_rate/state_ops.py, models.py |  |  |  |
-| auth_rate_key_state.updated_by_admin_user_id | foms/services/security/auth_rate/state_ops.py |  |  |  |
-| maintenance_backfill_approvals.run_id | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_approvals.seq | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_approvals.approval_id | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_approvals.kind | foms/services/security/backfill/runs.py, models.py |  |  |  |
-| maintenance_backfill_approvals.admin_principal_version | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_approvals.composite_sha256 | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_approvals.reason_code | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_approvals.created_at | foms/services/security/backfill/runs.py, models.py |  |  |  |
-| maintenance_backfill_checkpoints.run_id | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_checkpoints.batch_seq | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_checkpoints.completed_rows | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_checkpoints.checkpoint_sha256 | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_checkpoints.created_at | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.run_id | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.packet_id | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.phase | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.db_instance_id | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.manifest_sha256 | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.mapping_sha256 | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.current_approval_seq | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.state | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.lease_owner_hash | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.lease_token_hash | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.lease_expires_at | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.heartbeat_at | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.total_rows | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.completed_rows | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.last_error_code | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.started_at | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.completed_at | foms/services/security/backfill/runs.py |  |  |  |
-| maintenance_backfill_runs.row_version | foms/services/security/backfill/runs.py |  |  |  |
+| orders.manager_name | foms/services/erp_permissions.py, models.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| orders.partner_org_id | foms/services/erp_permissions.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.id | foms/services/record_only_effects.py, foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.source_domain | foms/services/record_only_effects.py, foms/services/sidefx_outbox.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.effect_type | foms/services/record_only_effects.py, foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.id | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py, models.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.mode | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.generation | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.previous_key_id | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.previous_key_ciphertext | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.previous_not_after | foms/services/security/auth_rate/key_state.py, foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.version | foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.active_key_id | foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.pending_key_id | foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.active_key_ciphertext | foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.pending_key_ciphertext | foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.prepared_key_artifact_sha256 | foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.prepared_rollout_artifact_sha256 | foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.prepared_at | foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.activated_at | foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.updated_at | foms/services/security/auth_rate/state_ops.py, models.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| auth_rate_key_state.updated_by_admin_user_id | foms/services/security/auth_rate/state_ops.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_approvals.run_id | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_approvals.seq | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_approvals.approval_id | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_approvals.kind | foms/services/security/backfill/runs.py, models.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_approvals.admin_principal_version | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_approvals.composite_sha256 | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_approvals.reason_code | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_approvals.created_at | foms/services/security/backfill/runs.py, models.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_checkpoints.run_id | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_checkpoints.batch_seq | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_checkpoints.completed_rows | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_checkpoints.checkpoint_sha256 | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_checkpoints.created_at | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.run_id | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.packet_id | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.phase | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.db_instance_id | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.manifest_sha256 | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.mapping_sha256 | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.current_approval_seq | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.state | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.lease_owner_hash | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.lease_token_hash | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.lease_expires_at | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.heartbeat_at | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.total_rows | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.completed_rows | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.last_error_code | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.started_at | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.completed_at | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_runs.row_version | foms/services/security/backfill/runs.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
 | users.password | foms/services/security/password_policy.py, foms/web/auth/routes.py |  |  |  |
-| users.password_policy_version | foms/services/security/password_policy.py |  |  |  |
-| users.session_version | foms/services/security/session_guard.py |  |  |  |
-| users.revoked_session_ids | foms/services/security/session_guard.py |  |  |  |
-| security_signing_state.mode | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  |  |  |
-| security_signing_state.maintenance_mode | foms/services/security/signing/activate_ops.py |  |  |  |
-| security_signing_state.maintenance_started_at | foms/services/security/signing/activate_ops.py |  |  |  |
-| security_signing_state.generation | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  |  |  |
-| security_signing_state.session_epoch | foms/services/security/signing/activate_ops.py |  |  |  |
-| security_signing_state.wam_not_before | foms/services/security/signing/activate_ops.py, foms/services/security/signing/signing_keys.py |  |  |  |
-| security_signing_state.active_key_id | foms/services/security/signing/activate_ops.py, foms/services/security/signing/signing_keys.py |  |  |  |
-| security_signing_state.previous_key_id | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  |  |  |
-| security_signing_state.pending_key_id | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  |  |  |
-| security_signing_state.previous_not_after | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  |  |  |
-| security_signing_state.legacy_cutover_mode | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  |  |  |
-| security_signing_state.legacy_flask_not_after | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  |  |  |
-| security_signing_state.legacy_wam_not_after | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  |  |  |
-| security_signing_state.grace_seconds | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  |  |  |
-| security_signing_state.row_version | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  |  |  |
-| security_signing_state.prepared_rollout_artifact_sha256 | foms/services/security/signing/activate_ops.py |  |  |  |
-| security_signing_state.rescue_deployment_sha | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  |  |  |
-| security_signing_state.activated_at | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  |  |  |
-| security_signing_state.updated_at | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, models.py |  |  |  |
-| security_signing_state.updated_by_admin_user_id | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  |  |  |
-| security_signing_state.id | foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py, models.py |  |  |  |
-| security_signing_state.prepared_consumer_sha | foms/services/security/signing/prepare_ops.py |  |  |  |
-| security_signing_state.prepared_key_artifact_sha256 | foms/services/security/signing/prepare_ops.py |  |  |  |
-| security_signing_state.prepared_at | foms/services/security/signing/prepare_ops.py |  |  |  |
-| domain_side_effect_outbox.payload | foms/services/sidefx_outbox.py |  |  |  |
-| domain_side_effect_outbox.schema_version | foms/services/sidefx_outbox.py |  |  |  |
-| domain_side_effect_outbox.source_generation | foms/services/sidefx_outbox.py |  |  |  |
-| domain_side_effect_outbox.provider_idempotency_key | foms/services/sidefx_outbox.py |  |  |  |
-| domain_side_effect_outbox.dedupe_key | foms/services/sidefx_outbox.py |  |  |  |
-| domain_side_effect_outbox.status | foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  |  |  |
-| domain_side_effect_outbox.attempts | foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  |  |  |
-| domain_side_effect_outbox.available_at | foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  |  |  |
-| domain_side_effect_outbox.created_at | foms/services/sidefx_outbox.py |  |  |  |
-| domain_side_effect_outbox.completed_at | foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  |  |  |
-| domain_side_effect_outbox.dead_at | foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  |  |  |
-| domain_side_effect_outbox.last_error | foms/services/sidefx_worker.py |  |  |  |
-| domain_side_effect_outbox.lease_owner_hash | foms/services/sidefx_worker.py |  |  |  |
-| domain_side_effect_outbox.lease_token | foms/services/sidefx_worker.py |  |  |  |
-| domain_side_effect_outbox.lease_expires_at | foms/services/sidefx_worker.py |  |  |  |
-| side_effect_worker_heartbeats.worker_kind | foms/services/sidefx_worker.py, foms/services/worker_watchdog.py |  |  |  |
-| side_effect_worker_heartbeats.last_heartbeat_at | foms/services/sidefx_worker.py, foms/services/worker_watchdog.py |  |  |  |
-| side_effect_worker_heartbeats.oldest_lag_seconds | foms/services/sidefx_worker.py |  |  |  |
-| side_effect_worker_heartbeats.metadata_json | foms/services/sidefx_worker.py, foms/services/worker_watchdog.py |  |  |  |
-| side_effect_worker_heartbeats.updated_at | foms/services/sidefx_worker.py |  |  |  |
+| users.password_policy_version | foms/services/security/password_policy.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| users.session_version | foms/services/security/session_guard.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| users.revoked_session_ids | foms/services/security/session_guard.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.mode | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.maintenance_mode | foms/services/security/signing/activate_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.maintenance_started_at | foms/services/security/signing/activate_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.generation | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.session_epoch | foms/services/security/signing/activate_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.wam_not_before | foms/services/security/signing/activate_ops.py, foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.active_key_id | foms/services/security/signing/activate_ops.py, foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.previous_key_id | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.pending_key_id | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.previous_not_after | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.legacy_cutover_mode | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.legacy_flask_not_after | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.legacy_wam_not_after | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.grace_seconds | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.row_version | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.prepared_rollout_artifact_sha256 | foms/services/security/signing/activate_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.rescue_deployment_sha | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.activated_at | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.updated_at | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py, models.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.updated_by_admin_user_id | foms/services/security/signing/activate_ops.py, foms/services/security/signing/prepare_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.id | foms/services/security/signing/prepare_ops.py, foms/services/security/signing/signing_keys.py, models.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.prepared_consumer_sha | foms/services/security/signing/prepare_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.prepared_key_artifact_sha256 | foms/services/security/signing/prepare_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| security_signing_state.prepared_at | foms/services/security/signing/prepare_ops.py |  | 뺌: 공용 틀 · 보안 운영 도구 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.payload | foms/services/sidefx_outbox.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.schema_version | foms/services/sidefx_outbox.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.source_generation | foms/services/sidefx_outbox.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.provider_idempotency_key | foms/services/sidefx_outbox.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.dedupe_key | foms/services/sidefx_outbox.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.status | foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.attempts | foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.available_at | foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.created_at | foms/services/sidefx_outbox.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.completed_at | foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.dead_at | foms/services/sidefx_outbox.py, foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · core 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.last_error | foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.lease_owner_hash | foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.lease_token | foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| domain_side_effect_outbox.lease_expires_at | foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| side_effect_worker_heartbeats.worker_kind | foms/services/sidefx_worker.py, foms/services/worker_watchdog.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| side_effect_worker_heartbeats.last_heartbeat_at | foms/services/sidefx_worker.py, foms/services/worker_watchdog.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| side_effect_worker_heartbeats.oldest_lag_seconds | foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| side_effect_worker_heartbeats.metadata_json | foms/services/sidefx_worker.py, foms/services/worker_watchdog.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| side_effect_worker_heartbeats.updated_at | foms/services/sidefx_worker.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
 | notifications.notification_type | foms/services/worker_watchdog.py |  |  |  |
 | notifications.target_type | foms/services/worker_watchdog.py |  |  |  |
 | notifications.target_role | foms/services/worker_watchdog.py |  |  |  |
-| notifications.is_urgent | foms/services/worker_watchdog.py |  |  |  |
+| notifications.is_urgent | foms/services/worker_watchdog.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
 | notifications.title | foms/services/worker_watchdog.py |  |  |  |
 | notifications.message | foms/services/worker_watchdog.py |  |  |  |
-| notifications.is_read | foms/services/worker_watchdog.py |  |  |  |
-| notifications.created_at | foms/services/worker_watchdog.py |  |  |  |
+| notifications.is_read | foms/services/worker_watchdog.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
+| notifications.created_at | foms/services/worker_watchdog.py |  | 뺌: 공용 틀 · 워커 것 | 옮기지 않아 옛 자리 그대로 |
 | password_reset_requests.id | foms/web/auth/routes.py |  |  |  |
 | password_reset_requests.username_submitted | foms/web/auth/routes.py |  |  |  |
 | password_reset_requests.user_id | foms/web/auth/routes.py |  |  |  |
 | password_reset_requests.status | foms/web/auth/routes.py |  |  |  |
 | password_reset_requests.created_at | foms/web/auth/routes.py |  |  |  |
-| password_reset_requests.handled_by_user_id | foms/web/auth/routes.py |  |  |  |
-| password_reset_requests.handled_at | foms/web/auth/routes.py |  |  |  |
+| password_reset_requests.handled_by_user_id | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| password_reset_requests.handled_at | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
 | password_reset_requests.request_ip | foms/web/auth/routes.py |  |  |  |
-| production_part_marks.id | foms/web/auth/routes.py |  |  |  |
-| production_part_marks.state | foms/web/auth/routes.py |  |  |  |
-| production_part_marks.picked_by_user_id | foms/web/auth/routes.py |  |  |  |
-| production_part_marks.holders | foms/web/auth/routes.py |  |  |  |
+| production_part_marks.id | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| production_part_marks.state | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| production_part_marks.picked_by_user_id | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| production_part_marks.holders | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
 | users.approval_status | foms/web/auth/routes.py |  |  |  |
-| users.sender_phone | foms/web/auth/routes.py |  |  |  |
-| users.channel_drawing_group_id | foms/web/auth/routes.py |  |  |  |
-| users.production_part | foms/web/auth/routes.py |  |  |  |
-| users.production_parts | foms/web/auth/routes.py |  |  |  |
-| users.production_lead | foms/web/auth/routes.py |  |  |  |
-| users.production_factory | foms/web/auth/routes.py |  |  |  |
-| users.production_pen_write | foms/web/auth/routes.py |  |  |  |
-| users.production_pen_first | foms/web/auth/routes.py |  |  |  |
-| users.production_lang | foms/web/auth/routes.py |  |  |  |
-| users.as_installer | foms/web/auth/routes.py |  |  |  |
+| users.sender_phone | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| users.channel_drawing_group_id | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| users.production_part | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| users.production_parts | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| users.production_lead | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| users.production_factory | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| users.production_pen_write | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| users.production_pen_first | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| users.production_lang | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| users.as_installer | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
 | users.notification_off | foms/web/auth/routes.py |  |  |  |
-| users.menu_choice | foms/web/auth/routes.py |  |  |  |
-| users.partner_org_id | foms/web/auth/routes.py |  |  |  |
+| users.menu_choice | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
+| users.partner_org_id | foms/web/auth/routes.py |  | 뺌: 관리자 · 기록 것 | 옮기지 않아 옛 자리 그대로 |
 | users.last_login | foms/web/auth/routes.py |  |  |  |
-| channel_create_flag.id | models.py |  |  |  |
-| channel_create_flag.updated_at | models.py |  |  |  |
-| channel_inbound_key_state.id | models.py |  |  |  |
-| channel_inbound_key_state.updated_at | models.py |  |  |  |
-| cs_agent_turns.id | models.py |  |  |  |
-| cs_agent_turns.created_at | models.py |  |  |  |
-| cs_agent_turns.updated_at | models.py |  |  |  |
-| feature_cutover_fences.updated_at | models.py |  |  |  |
-| feature_cutover_markers.created_at | models.py |  |  |  |
-| maintenance_backfill_approvals.id | models.py |  |  |  |
-| orders.notes | models.py |  |  |  |
-| orders.deleted_at | models.py |  |  |  |
-| orders.scheduled_date | models.py |  |  |  |
-| orders.structured_updated_at | models.py |  |  |  |
-| orders.erp_stage_code | models.py |  |  |  |
-| orders.erp_stage_updated_at | models.py |  |  |  |
+| channel_create_flag.id | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| channel_create_flag.updated_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| channel_inbound_key_state.id | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| channel_inbound_key_state.updated_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| cs_agent_turns.id | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| cs_agent_turns.created_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| cs_agent_turns.updated_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| feature_cutover_fences.updated_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| feature_cutover_markers.created_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| maintenance_backfill_approvals.id | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| orders.notes | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| orders.deleted_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| orders.scheduled_date | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| orders.structured_updated_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| orders.erp_stage_code | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| orders.erp_stage_updated_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
 | orders.as_axis_status | models.py |  |  |  |
-| production_materials.id | models.py |  |  |  |
-| production_materials.name | models.py |  |  |  |
-| production_materials.category | models.py |  |  |  |
-| production_materials.sort_order | models.py |  |  |  |
-| production_materials.updated_at | models.py |  |  |  |
-| production_materials.created_at | models.py |  |  |  |
-| security_principal_versions.user_id | models.py |  |  |  |
-| security_principal_versions.updated_at | models.py |  |  |  |
+| production_materials.id | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| production_materials.name | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| production_materials.category | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| production_materials.sort_order | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| production_materials.updated_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| production_materials.created_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| security_principal_versions.user_id | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
+| security_principal_versions.updated_at | models.py |  | 뺌: 공용 틀 · 뼈대 것 | 옮기지 않아 옛 자리 그대로 |
