@@ -14,4 +14,5 @@ PROFILE = AreaProfile(
     tests="order_field.txt",
     away="/erp/completion",
     api=(
-        ApiRun("write-pg", "order_field_write.txt", pg=True),))
+        ApiRun("write-pg", "order_field_write.txt", pg=True),
+        ApiRun("status-pg", "order_stage_field.txt", pg=True)))

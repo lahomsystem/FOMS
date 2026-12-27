@@ -16,8 +16,6 @@ PROFILE = AreaProfile(
         ApiRun("bulk-pg", "order_stage_bulk.txt", pg=True),
         ApiRun("force", "order_stage_force.txt"),
         ApiRun("force-pg", "order_stage_force.txt", pg=True),
-        ApiRun("field", "order_stage_field.txt"),
-        ApiRun("field-pg", "order_stage_field.txt", pg=True),
         ApiRun("complete", "order_stage_complete.txt"),
         ApiRun("complete-pg", "order_stage_complete.txt", pg=True),
         ApiRun("undo", "order_stage_undo.txt"),

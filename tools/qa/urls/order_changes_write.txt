@@ -14,12 +14,12 @@ POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-0000000
 # 도면 담당 기록 되돌리기. 까닭 없음 · 없는 기록 · 남의 것 · 되돌릴 수 없는 종류 · 지금 값이 다름 · 됨 · 다시
 POST /api/orders/31/change-events/1/compensate {} => 400
 POST /api/orders/31/change-events/999999/compensate {"reason":"잘못 넣음"} => 404
-@sales POST /api/orders/31/change-events/40/compensate {"reason":"잘못 넣음"} => 403
-POST /api/orders/31/change-events/43/compensate {"reason":"잘못 넣음"} => 400
-POST /api/orders/31/change-events/42/compensate {"reason":"잘못 넣음"}
-@viewer POST /api/orders/31/change-events/40/compensate {"reason":"잘못 넣음"} => 403
-POST /api/orders/31/change-events/40/compensate {"reason":"잘못 넣음"}
-POST /api/orders/31/change-events/40/compensate {"reason":"또 누름"} => 409
+@sales POST /api/orders/31/change-events/41/compensate {"reason":"잘못 넣음"} => 403
+POST /api/orders/31/change-events/44/compensate {"reason":"잘못 넣음"} => 400
+POST /api/orders/31/change-events/43/compensate {"reason":"잘못 넣음"}
+@viewer POST /api/orders/31/change-events/41/compensate {"reason":"잘못 넣음"} => 403
+POST /api/orders/31/change-events/41/compensate {"reason":"잘못 넣음"}
+POST /api/orders/31/change-events/41/compensate {"reason":"또 누름"} => 409
 /api/orders/31/change-events
 # 바뀐 칸 하나 되돌리기. 까닭 없음 · 없는 기록 · 남의 것 · 됨 · 다시 · 그새 값이 바뀜
 POST /api/orders/31/field-changes/83/restore {} => 400
