@@ -30,17 +30,23 @@ class NewVariable {
   }
 
   /** 선언한 줄보다 먼저 돌 수 있는 자리인가. 함수 안이면 그 함수가 먼저 불릴 수 있는지까지 따라간다. */
-  #mayRunBefore(node, seen) {
+  #mayRunBefore(node, known) {
     const holders = this.#holders(node);
     if (!holders.length) return node.start < this.one.end;
-    return holders.every((fn) => this.#runsBefore(fn, seen));
+    return holders.every((fn) => this.#runsBefore(fn, known));
   }
 
-  #runsBefore(fn, seen) {
-    if (fn.type !== 'FunctionDeclaration') return this.#mayRunBefore(fn, seen);
-    if (seen.has(fn)) return false;
-    const next = new Set([...seen, fn]);
-    return this.scopes.bindings.get(fn.id).refs.some((ref) => this.#mayRunBefore(ref, next));
+  /**
+   * 함수마다 한 번만 따라가 답을 `known` 에 적어 둔다. 서로 부르는 함수가 많아도 갈래마다 다시 걷지 않는다.
+   * 따라가는 중인 함수는 '아직 아니다'로 답해도 된다. 먼저 불리는 함수가 하나라도 나오면 그 자리에서 답이 정해진다.
+   */
+  #runsBefore(fn, known) {
+    if (fn.type !== 'FunctionDeclaration') return this.#mayRunBefore(fn, known);
+    if (!known.has(fn)) {
+      known.set(fn, false);
+      known.set(fn, this.scopes.bindings.get(fn.id).refs.some((ref) => this.#mayRunBefore(ref, known)));
+    }
+    return known.get(fn);
   }
 
   get #isEachHead() {
@@ -63,7 +69,8 @@ class NewVariable {
 
   /** 선언한 줄이 돌기 전에 이 변수를 읽거나 쓸 수 있는가. */
   get isUsedEarly() {
-    return this.binding.refs.some((ref) => this.#mayRunBefore(ref, new Set()));
+    const known = new Map();
+    return this.binding.refs.some((ref) => this.#mayRunBefore(ref, known));
   }
 
   /** var 를 이것으로 바꿔서 달라지는 까닭. 없으면 null. */
