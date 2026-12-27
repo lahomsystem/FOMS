@@ -1,6 +1,6 @@
 /** 이미 넣은 추가 금액을 고치거나 빼는 창. 나눠 넣은 것은 모두 바꿀지 이 사람 것만 바꿀지 고르게 한다. */
 
-import { openDialog } from '../dialog';
+import { dialogOf, openDialog } from '../dialog';
 import { add, make } from '../dom';
 import { checkedIn, field, fieldHelp, numberInput, radio, textArea } from '../fields';
 import { askToUndo } from '../panel/undo';
@@ -85,9 +85,7 @@ export function openExtraFix(tab: Tab, person: Person, day: string, extra: Extra
     title: '추가 금액 고치기',
     context: [...contextOf(person, day, target), `${extra.label || '추가 금액'}${count} · 지금 ${won(extra.amount)}원`],
     okText: '저장',
-    build: (body) => form.draw(body),
-    onInput: () => { form.refresh(); },
-    check: () => form.refresh(),
+    ...dialogOf(form),
     onOk: () => request('POST', tab.urls.entries, { kind: 'EXTRA', work_date: day, worker_name: worker, ...form.values() }),
   });
 }

@@ -1,6 +1,6 @@
 /** 시공비 고치기 창: 품목 줄, 운임, 채움의 금액을 까닭과 함께 바꾸거나 자동 계산으로 되돌린다. */
 
-import { openDialog } from '../dialog';
+import { dialogOf, openDialog } from '../dialog';
 import type { ContextLine } from '../dialog';
 import { make } from '../dom';
 import { request } from '../server';
@@ -51,10 +51,7 @@ export function openFix(tab: Tab, fix: Fix): void {
     context: contextOf(fix),
     okText: '저장',
     altText: fix.entryId ? '자동으로 되돌리기' : '',
-    build: (body) => form.draw(body),
-    // 저장하는 동안에는 check 를 부르지 않으므로, 그때 고친 칸도 미리 보기에 나오게 따로 부른다.
-    onInput: () => { form.refresh(); },
-    check: () => form.refresh(),
+    ...dialogOf(form),
     onOk: () => request('POST', tab.urls.entries, payloadOf(fix, form)),
     onAlt: () => {
       if (!form.reason) throw new Error('되돌리는 까닭을 적어 주세요.');
