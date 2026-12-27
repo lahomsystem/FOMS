@@ -127,7 +127,7 @@ def test_runtime_shell_conditional_etag_304(runtime_shell_src: str) -> None:
     엔트리는 헤더 미첨부 → 정상 200 경로.
     """
     # cachePut 시그니처가 etag 를 받아 캐시 엔트리에 저장.
-    assert "function cachePut(key, html, etag)" in runtime_shell_src
+    assert "function cachePut(key, html, etag, release)" in runtime_shell_src
     assert "etag: etag || null" in runtime_shell_src
     # 캐시에 etag 가 있으면 If-None-Match 첨부.
     assert "priorRow.etag" in runtime_shell_src
@@ -138,14 +138,14 @@ def test_runtime_shell_conditional_etag_304(runtime_shell_src: str) -> None:
     assert "r.status === 304" in runtime_shell_src
     assert "304 without cached fragment" in runtime_shell_src
     # 통합 저장 경로가 200/304 모두 etag 를 실어 cachePut(TTL 연장) 한다.
-    assert "cachePut(finalKey, payload.html, payload.etag)" in runtime_shell_src
+    assert "cachePut(finalKey, payload.html, payload.etag, payload.release)" in runtime_shell_src
     # 304 분기는 요청 시작 시 클로저에 캡처한 html/etag(priorHtml/priorEtag)를 재사용한다 —
     # 비행 중 LRU evict/invalidate 경합에도 풀리로드 없이 304 복원(1:1 리뷰 MINOR 반영).
     fetch_block = runtime_shell_src.split("function fetchFragment(canonical)")[1].split(
         "function navigateByShell"
     )[0]
     assert "var priorHtml = priorRow && typeof priorRow.html === 'string'" in fetch_block
-    assert "return { html: priorHtml, finalUrl: canonical, etag: priorEtag };" in fetch_block
+    assert "return { html: priorHtml, finalUrl: canonical, etag: priorEtag, release: release || priorRow.release };" in fetch_block
     # sweeping 플래그는 sync throw 시 leak(하트비트 영구 정지) 방지 복구 경로를 가진다.
     assert runtime_shell_src.count("HeartbeatSweeping = false") >= 4
 

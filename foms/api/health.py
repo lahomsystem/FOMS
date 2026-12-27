@@ -74,7 +74,8 @@ def foms_release() -> object:
     """지금 서버 릴리스(STALE-TAB-01) — 열어 둔 탭이 깨어날 때 · 몇 분마다 견주는 값.
 
     ``static/js/runtime/foms-release-watch.js`` 가 문서를 그린 릴리스와 다르면 한가할 때 한 번 새로 읽는다.
-    DB · Redis 를 건드리지 않는다. 값은 ``/healthz`` 의 ``commit`` 과 같은 축(배포 식별자)이라 새로 드러나는 것이 없다.
+    Redis 를 건드리지 않고, DB 는 구역 스위치 값을 새로 읽을 때(서버마다 많아야 3초에 한 번)만 본다. 값은 ``/healthz`` 의
+    ``commit`` 과 같은 축(배포 식별자)이고 스위치 표식은 이름을 가린 짧은 글자라, 새로 드러나는 것이 없다.
 
     Returns:
         ``{"success": True, "data": {"release": "<id 또는 빈 문자열>"}, "error": None}`` · ``no-store`` · 머리글.

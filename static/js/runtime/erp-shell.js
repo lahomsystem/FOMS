@@ -441,8 +441,9 @@
    * @param {string} key
    * @param {string} html
    * @param {string} [etag] 서버 fragment ETag — 다음 요청의 If-None-Match(조건부 304)로 재사용.
+   * @param {string} [release] 그 조각을 그린 릴리스와 구역 스위치(응답 머리글 X-Foms-Release).
    */
-  function cachePut(key, html, etag) {
+  function cachePut(key, html, etag, release) {
     var now = Date.now();
     if (fragmentHtmlCache[key]) {
       var i = fragmentCacheOrder.indexOf(key);
@@ -450,7 +451,7 @@
         fragmentCacheOrder.splice(i, 1);
       }
     }
-    fragmentHtmlCache[key] = { html: html, ts: now, etag: etag || null };
+    fragmentHtmlCache[key] = { html: html, ts: now, etag: etag || null, release: release || '' };
     fragmentCacheOrder.push(key);
     while (fragmentCacheOrder.length > CACHE_MAX_ENTRIES) {
       var evict = fragmentCacheOrder.shift();
@@ -1251,6 +1252,24 @@
     }
   }
 
+  /**
+   * 이 문서와 다른 구역 스위치로 그린 조각인가. 스위치를 켜거나 되돌린 뒤에 끼워 넣으면 문서에 남은 스크립트가 다른 쪽
+   * 화면의 단추를 가로채 눌러도 움직이지 않는다. 그런 조각은 끼우지 않고 문서를 통째로 연다.
+   */
+  function drawnWithOtherSwitches(release) {
+    var watch = window.FOMS_RELEASE_WATCH;
+    return !!watch && typeof watch.sameSwitches === 'function' && !watch.sameSwitches(release);
+  }
+
+  /** 뒤로 · 앞으로 가기는 주소가 이미 그곳이다. 같은 주소를 다시 넣으면 # 이 붙은 곳은 열리지 않으므로 새로 읽는다. */
+  function openWholePage(url) {
+    if (url.href === window.location.href) {
+      window.location.reload();
+      return;
+    }
+    window.location.href = url.pathname + url.search + url.hash;
+  }
+
   function fetchFragment(canonical) {
     // Consume the one-shot nav abort signal set by navigateByShell (null for
     // prefetch/heartbeat callers). Read+clear before any early return so a reused
@@ -1297,6 +1316,7 @@
     })
       .then(function (r) {
         noteServerRelease(r);
+        var release = r.headers.get('X-Foms-Release') || '';
         if (r.status === 304) {
           // 내용 무변경 → 캡처해 둔 html 재사용(비행 중 evict/invalidate 경합에도 안전 —
           // If-None-Match 는 priorHtml 이 있을 때만 보냈으므로 여기서 null 불가).
@@ -1305,7 +1325,7 @@
           if (priorHtml === null) {
             throw new Error('304 without cached fragment');
           }
-          return { html: priorHtml, finalUrl: canonical, etag: priorEtag };
+          return { html: priorHtml, finalUrl: canonical, etag: priorEtag, release: release || priorRow.release };
         }
         if (!r.ok) {
           throw new Error('fragment fetch failed');
@@ -1325,6 +1345,7 @@
             html: html,
             finalUrl: finalCanonical,
             etag: etag,
+            release: release,
           };
         });
       })
@@ -1332,7 +1353,7 @@
         var finalKey = getCacheKey(payload.finalUrl.href);
         if (isFragmentCacheable(payload.finalUrl.href)) {
           // 200 → html+etag 저장, 304 → 동일 html+etag 로 ts 만 갱신(TTL 연장).
-          cachePut(finalKey, payload.html, payload.etag);
+          cachePut(finalKey, payload.html, payload.etag, payload.release);
         }
         if (cacheable && finalKey !== key) {
           delete fragmentHtmlCache[key];
@@ -1480,6 +1501,10 @@
       var cached = cacheGet(destKey);
       // 그 본문의 ETag · 받은(확인한) 때 — 스타일을 받는 사이 하트비트가 줄을 갈아 끼워도 이 본문 것을 쓴다.
       var cachedRow = cached ? fragmentHtmlCache[destKey] : null;
+      if (cached && drawnWithOtherSwitches(cachedRow.release)) {
+        openWholePage(canonical);
+        return Promise.resolve();
+      }
       if (cached) {
         // 스타일 선로드 후 swap — 콜드 캐시라도 FOUC 없이 즉시 정상 렌더.
         return preloadFragmentStylesheets(cached).then(function () {
@@ -1510,6 +1535,11 @@
           return;
         }
         var finalUrl = payload.finalUrl || canonical;
+        if (drawnWithOtherSwitches(payload.release)) {
+          setShellFragmentLoading(false);
+          openWholePage(finalUrl);
+          return;
+        }
         // 스타일 선로드 후 swap(가드 G3 상한). commit 직전 generation 재확인 —
         // inline page 스크립트가 window.location.search 를 읽으므로 swap 전 history 확정.
         return preloadFragmentStylesheets(payload.html).then(function () {
