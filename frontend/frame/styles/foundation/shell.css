@@ -292,22 +292,6 @@ html.foms-overlay-open body.erp-mobile-v2-layout .foms-shell-fab {
   display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
 }
 
-/* Non-mobile 992+: the mobile single-column queue surfaces are for phones and
-   tablet-portrait only. Enumerated (no `not`): 992+ landscape / fine / none is a
-   non-mobile shell (split or desktop), so hide every mobile-v2-only surface there
-   (drawing gallery, FAB, any standalone shell body). 992+ portrait-coarse stays
-   mobile (matches the opt-in block above), so its surfaces are kept. */
-@media
-  ((min-width: 992px) and (orientation: landscape)),
-  ((min-width: 992px) and (pointer: fine)),
-  ((min-width: 992px) and (pointer: none)) {
-  body.erp-mobile-v2-layout .foms-mobile-v2-dashboard,
-  body.erp-mobile-v2-layout .foms-drawing-mobile-v2,
-  body.erp-mobile-v2-layout .foms-shell-fab {
-    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
-  }
-}
-
 /* The AS camera bar follows the AS dashboard's md (768px) breakpoint.
    태블릿 세로(≥992 portrait coarse) 모바일 모드에서도 이 768px 규칙상 숨김이
    유지된다 (AS md 브레이크포인트 소관, T2에서 재검토). */

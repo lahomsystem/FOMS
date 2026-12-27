@@ -465,22 +465,25 @@
   padding-top: var(--foms-space-2, 0.5rem);
   background: var(--foms-surface-base, #fff);
 }
-.foms-tsheet-foot__btn {
-  flex: 1 1 0;
+.foms-tsheet-foot__btn,
+.foms-ship-sheet__btn {
   min-height: var(--foms-touch-target-comfortable, 44px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--foms-space-1, 0.25rem);
   padding: 0 var(--foms-space-2, 0.5rem);
   border: 1px solid var(--foms-border-default, #c1c7d0);
   border-radius: var(--foms-radius-md, 8px);
   background: var(--foms-surface-base, #fff);
   color: var(--foms-text-primary);
-  font-size: var(--foms-font-size-sm, 0.875rem);
   font-weight: var(--foms-font-weight-semibold, 600);
   text-decoration: none;
   cursor: pointer;
+}
+.foms-tsheet-foot__btn {
+  flex: 1 1 0;
+  gap: var(--foms-space-1, 0.25rem);
+  font-size: var(--foms-font-size-sm, 0.875rem);
 }
 /* 하단 버튼 flex 비율(목업 m-foot): 전화 1(base) / ERP 편집 1.4 / 퀘스트 승인 1.6. */
 .foms-tsheet-foot__btn--edit {

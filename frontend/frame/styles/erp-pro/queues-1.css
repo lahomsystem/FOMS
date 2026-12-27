@@ -259,7 +259,9 @@
   }
 
   .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__submit,
-  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__open {
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__open,
+  .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__submit,
+  .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__open {
     padding: 0 0.875rem;
     border: 1px solid #c9d6e4;
     background: var(--foms-surface-base);
@@ -332,7 +334,8 @@
   }
 
   .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-dates__count,
-  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-list__count {
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-list__count,
+  .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__count {
     display: inline-flex;
     align-items: center;
     justify-content: center;

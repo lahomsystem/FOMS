@@ -171,7 +171,9 @@
   }
 
   /* --- 칩: HMI 색 규율 = 정상 무채, 경보(수정요청/지연/임박)만 유채 --- */
-  body.erp-mobile-v2-layout .foms-drawing-gallery-chip {
+  body.erp-mobile-v2-layout .foms-drawing-gallery-chip,
+  body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-dday,
+  body.erp-mobile-v2-layout .foms-drawing-gallery-status {
     display: inline-flex;
     align-items: center;
     min-height: 24px;
@@ -243,18 +245,7 @@
   }
 
   /* --- 상태배지: 기본 무채, 도면 상태별 색(erp/foms 토큰 재사용) --- */
-  body.erp-mobile-v2-layout .foms-drawing-gallery-status {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    padding: 0 var(--foms-space-2);
-    border-radius: var(--foms-radius-full);
-    background: var(--foms-surface-muted);
-    color: var(--foms-text-secondary);
-    font-size: var(--foms-font-size-xs);
-    font-weight: var(--foms-font-weight-bold);
-    white-space: nowrap;
-  }
+
   body.erp-mobile-v2-layout .foms-drawing-gallery-status--pending {
     background: var(--erp-warning-light);
     color: var(--foms-color-warning-700);

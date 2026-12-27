@@ -175,7 +175,8 @@
   body.erp-mobile-v2-layout .foms-drawing-sheet__order-link {
     position: relative;
   }
-  body.erp-mobile-v2-layout .foms-drawing-sheet__order-link::after {
+  body.erp-mobile-v2-layout .foms-drawing-sheet__order-link::after,
+  body.erp-mobile-v2-layout .erp-as-dashboard a.foms-as-compare-card__id::after {
     content: '';
     position: absolute;
     left: 50%;

@@ -1,6 +1,7 @@
 /* 이어서 싣는 CSS 를 한 파일로 묶는다. 위에서 아래 차례가 이기는 차례라 바꾸지 않는다. */
 @import './foundation/tablet-gallery.css';
 @import './foundation/tablet-drawing.css';
+@import './foundation/side-tabs.css';
 @import './foundation/tablet-rail.css';
 @import './foundation/tablet-as.css';
 @import './foundation/tablet-construction.css';

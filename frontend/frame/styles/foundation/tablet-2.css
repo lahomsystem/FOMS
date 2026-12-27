@@ -150,13 +150,16 @@
   flex-wrap: wrap;
   gap: var(--foms-space-2, 0.5rem);
 }
-.foms-ship-sheet__chip {
+.foms-ship-sheet__chip,
+.foms-ship-sheet__input {
   min-height: var(--foms-touch-target-comfortable, 44px);
   padding: 0 var(--foms-space-3, 0.75rem);
   border: 1px solid var(--foms-border-default, #c1c7d0);
   border-radius: var(--foms-radius-md, 8px);
   background: var(--foms-surface-base, #fff);
   color: var(--foms-text-primary);
+}
+.foms-ship-sheet__chip {
   font-size: calc(15px * var(--foms-fs, 1));
   font-weight: var(--foms-font-weight-semibold, 600);
   cursor: pointer;
@@ -164,12 +167,6 @@
 .foms-ship-sheet__input {
   display: block;
   width: 100%;
-  min-height: var(--foms-touch-target-comfortable, 44px);
-  padding: 0 var(--foms-space-3, 0.75rem);
-  border: 1px solid var(--foms-border-default, #c1c7d0);
-  border-radius: var(--foms-radius-md, 8px);
-  background: var(--foms-surface-base, #fff);
-  color: var(--foms-text-primary);
   font-size: calc(16px * var(--foms-fs, 1)); /* 16px — iOS 포커스 확대 방지 */
 }
 
@@ -185,19 +182,7 @@
 }
 .foms-ship-sheet__btn {
   flex: 1 1 6em;
-  min-height: var(--foms-touch-target-comfortable, 44px);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--foms-space-2, 0.5rem);
-  border: 1px solid var(--foms-border-default, #c1c7d0);
-  border-radius: var(--foms-radius-md, 8px);
-  background: var(--foms-surface-base, #fff);
-  color: var(--foms-text-primary);
   font-size: calc(15px * var(--foms-fs, 1));
-  font-weight: var(--foms-font-weight-semibold, 600);
-  text-decoration: none;
-  cursor: pointer;
 }
 .foms-ship-sheet__btn--wide {
   flex: 0 0 auto;

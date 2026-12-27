@@ -1,0 +1,34 @@
+{
+  "static/css/foundation/foms-tablet-landscape.css": {
+    "why": "같은 모양을 두 번 적은 규칙을 한 규칙으로 묶었다. 요소에 걸리는 선언과 이기는 차례는 옛것과 같다.",
+    "test": "tests/frontend/frame/styles.test.ts::함께 쓰는 모양은 한 규칙에 적혀 있다"
+  },
+  "static/css/foundation/foms-tablet-drawing-gallery.css": {
+    "why": "같은 모양을 두 번 적은 규칙을 한 규칙으로 묶었다. 요소에 걸리는 선언과 이기는 차례는 옛것과 같다.",
+    "test": "tests/frontend/frame/styles.test.ts::함께 쓰는 모양은 한 규칙에 적혀 있다"
+  },
+  "static/css/foundation/foms-tablet-as-compare.css": {
+    "why": "같은 모양을 두 번 적은 규칙을 한 규칙으로 묶었다. 요소에 걸리는 선언과 이기는 차례는 옛것과 같다.",
+    "test": "tests/frontend/frame/styles.test.ts::함께 쓰는 모양은 한 규칙에 적혀 있다"
+  },
+  "static/css/foundation/foms-tablet-construction.css": {
+    "why": "같은 모양을 두 번 적은 규칙을 한 규칙으로 묶었다. 요소에 걸리는 선언과 이기는 차례는 옛것과 같다.",
+    "test": "tests/frontend/frame/styles.test.ts::함께 쓰는 모양은 한 규칙에 적혀 있다"
+  },
+  "static/css/foundation/erp-pro/11-queue-family-mobile.css": {
+    "why": "같은 모양을 두 번 적은 규칙을 한 규칙으로 묶었다. 요소에 걸리는 선언과 이기는 차례는 옛것과 같다.",
+    "test": "tests/frontend/frame/styles.test.ts::함께 쓰는 모양은 한 규칙에 적혀 있다"
+  },
+  "static/css/foundation/foms-tablet-rail.css": {
+    "why": "태블릿 왼쪽 줄과 나눈 화면 왼쪽 줄이 똑같이 적던 모양을 side-tabs.css 로 뺐다. 두 묶음이 저마다 이 파일을 싣는다. 나눈 화면의 왼쪽 줄은 폭 조건 밖에서는 화면에 나오지 않는다.",
+    "test": "tests/frontend/frame/styles.test.ts::왼쪽 줄 모양은 두 묶음에 모두 실린다"
+  },
+  "static/css/foundation/foms-split-view.css": {
+    "why": "태블릿 왼쪽 줄과 나눈 화면 왼쪽 줄이 똑같이 적던 모양을 side-tabs.css 로 뺐다. 두 묶음이 저마다 이 파일을 싣는다. 나눈 화면의 왼쪽 줄은 폭 조건 밖에서는 화면에 나오지 않는다.",
+    "test": "tests/frontend/frame/styles.test.ts::왼쪽 줄 모양은 두 묶음에 모두 실린다"
+  },
+  "static/css/foundation/foms-shell.css": {
+    "why": "넓은 화면에서 휴대폰 조각을 숨기는 규칙이 phone-only.css 에 조건까지 똑같이 있어 이쪽 것을 뺐다. v2 셸이면 두 파일이 늘 함께 실린다.",
+    "test": "tests/frontend/frame/styles.test.ts::넓은 화면에서 휴대폰 조각을 숨기는 규칙은 하나다"
+  }
+}

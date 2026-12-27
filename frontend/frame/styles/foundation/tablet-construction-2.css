@@ -30,9 +30,8 @@
   /* ==========================================================================
      좌: 타임라인 (단계 진행) — flex 0 0 300px, 내부 스크롤
      ========================================================================== */
-  body.erp-mobile-v2-layout .foms-cwork-timeline {
-    flex: 0 0 300px;
-    width: 300px;
+  body.erp-mobile-v2-layout .foms-cwork-timeline,
+  body.erp-mobile-v2-layout .foms-cwork-confirm {
     display: flex;
     flex-direction: column;
     gap: var(--foms-space-3);
@@ -42,6 +41,10 @@
     background: var(--foms-surface-subtle);
     border: 1px solid var(--foms-border-subtle);
     border-radius: var(--foms-radius-xl);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-timeline {
+    flex: 0 0 300px;
+    width: 300px;
   }
   body.erp-mobile-v2-layout .foms-cwork-timeline__title {
     display: flex;
@@ -120,7 +123,8 @@
   }
 
   /* --- 단계 칩 (필터/점프) — 터치 타깃 ≥44px --- */
-  body.erp-mobile-v2-layout .foms-cwork-chip {
+  body.erp-mobile-v2-layout .foms-cwork-chip,
+  body.erp-mobile-v2-layout .foms-cwork-sheet-chip {
     appearance: none;
     display: inline-flex;
     align-items: center;
@@ -387,22 +391,7 @@
     flex-wrap: wrap;
     gap: var(--foms-space-2);
   }
-  body.erp-mobile-v2-layout .foms-cwork-sheet-chip {
-    appearance: none;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--foms-space-2);
-    min-height: var(--foms-touch-target-comfortable);
-    padding: 0 var(--foms-space-4);
-    border: 1px solid var(--foms-border-subtle);
-    border-radius: var(--foms-radius-full);
-    background: var(--foms-surface-base);
-    color: var(--foms-text-secondary);
-    font-size: var(--foms-font-size-sm);
-    font-weight: var(--foms-font-weight-bold);
-    white-space: nowrap;
-    cursor: pointer;
-  }
+
   body.erp-mobile-v2-layout .foms-cwork-sheet-chip:focus-visible {
     outline: none;
     box-shadow: var(--foms-shadow-focus-ring);

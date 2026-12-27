@@ -227,12 +227,15 @@
   }
 
   /* 단계/담당팀 select: 필 톤(서브틀 보더·radius-lg·중립 표면·세컨더리 텍스트). */
-  body.erp-mobile-v2-layout #erp-filters-form .form-select {
-    background-color: var(--foms-surface-base, #ffffff);
+  body.erp-mobile-v2-layout #erp-filters-form .form-select,
+  body.erp-mobile-v2-layout #erp-filters-form .btn-outline-secondary {
     border: 1px solid var(--foms-border-subtle, #dde1e6);
     border-radius: var(--foms-radius-lg, 12px);
     color: var(--foms-text-secondary, #4b525d);
     font-weight: var(--foms-font-weight-semibold, 600);
+  }
+  body.erp-mobile-v2-layout #erp-filters-form .form-select {
+    background-color: var(--foms-surface-base, #ffffff);
   }
 
   /* 체크 라벨: 톤 통일(세컨더리·semibold·sm). 인라인 font-size:0.9rem → !important. */
@@ -253,10 +256,6 @@
     display: inline-flex;
     align-items: center;
     background: var(--foms-surface-base, #ffffff);
-    border: 1px solid var(--foms-border-subtle, #dde1e6);
-    border-radius: var(--foms-radius-lg, 12px);
-    color: var(--foms-text-secondary, #4b525d);
-    font-weight: var(--foms-font-weight-semibold, 600);
   }
   body.erp-mobile-v2-layout #erp-filters-form .btn-outline-secondary:hover,
   body.erp-mobile-v2-layout #erp-filters-form .btn-outline-secondary:focus {

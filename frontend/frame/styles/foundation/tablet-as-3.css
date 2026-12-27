@@ -123,15 +123,7 @@
   body.erp-mobile-v2-layout .erp-as-dashboard a.foms-as-compare-card__id {
     position: relative;
   }
-  body.erp-mobile-v2-layout .erp-as-dashboard a.foms-as-compare-card__id::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: max(100%, calc(44px / var(--foms-ui-zoom, 1)));
-    height: calc(44px / var(--foms-ui-zoom, 1));
-    transform: translate(-50%, -50%);
-  }
+
   body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-visit__link {
     display: inline-flex;
     align-items: center;

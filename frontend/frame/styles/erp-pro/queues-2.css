@@ -34,20 +34,6 @@
     font-weight: 700;
   }
 
-  .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 32px;
-    padding: 0.25rem 0.75rem;
-    border-radius: 999px;
-    background: var(--foms-surface-accent);
-    color: var(--foms-text-link);
-    font-size: calc(12px * var(--foms-fs, 1));
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
   .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -105,20 +91,6 @@
     background: var(--foms-surface-base);
     color: var(--foms-text-primary);
     font-size: calc(14px * var(--foms-fs, 1));
-  }
-
-  .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__submit,
-  .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__open {
-    padding: 0 0.875rem;
-    border: 1px solid #c9d6e4;
-    background: var(--foms-surface-base);
-    color: var(--foms-text-primary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    font-size: calc(14px * var(--foms-fs, 1));
-    font-weight: 700;
   }
 
   .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__submit {

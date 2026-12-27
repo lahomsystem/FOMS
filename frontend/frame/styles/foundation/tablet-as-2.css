@@ -179,18 +179,6 @@
   }
 
   /* --- 방문 D-day 칩: 정상(D-3 이상)=무채색, 임박(D-2 이내)·D-DAY·지남=솔리드 레드 --- */
-  body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-dday {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    padding: 0 var(--foms-space-2);
-    border-radius: var(--foms-radius-full);
-    background: var(--foms-surface-muted);
-    color: var(--foms-text-secondary);
-    font-size: var(--foms-font-size-xs);
-    font-weight: var(--foms-font-weight-bold);
-    white-space: nowrap;
-  }
   /* 목업 frame08 정합(.chip-dday.hot = SOLID RED): 임박(is-imminent)·D-DAY·지남(is-overdue)
      전부 동일 솔리드 레드로 통일 — 앰버 티어 폐기(사용자가 목업 규칙 채택). 클래스명은 계약
      유지, 색만 두 티어 합쳐 레드로 재정의. */
