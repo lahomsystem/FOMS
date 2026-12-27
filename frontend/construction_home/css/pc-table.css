@@ -68,62 +68,62 @@
     vertical-align: middle;
   }
 
-  /* 칸마다의 폭. 머리줄과 줄에 함께 쓴다. */
-  #erp-grid tr > :nth-child(1) { /* 경보 */
+  /* 칸마다의 폭. 머리줄과 줄에 함께 쓴다. 주문 현황을 거쳐 오면 그 화면의 표 스타일이 남아 있어, 선택자의 힘이 그보다 약하면 폭이 달라진다. */
+  #erp-grid :is(thead th, tbody td):nth-child(1) { /* 경보 */
     width: 90px;
     min-width: 90px;
   }
 
-  #erp-grid tr > :nth-child(2) { /* 단계 */
+  #erp-grid :is(thead th, tbody td):nth-child(2) { /* 단계 */
     width: 80px;
     min-width: 80px;
   }
 
-  #erp-grid tr > :nth-child(3) { /* 현재 작업 */
+  #erp-grid :is(thead th, tbody td):nth-child(3) { /* 현재 작업 */
     width: 180px;
     min-width: 180px;
   }
 
   /* 고객 · 연락처. 더 좁히면 이름이 한 글자씩 꺾인다. */
-  #erp-grid tr > :nth-child(4),
-  #erp-grid tr > :nth-child(5) {
+  #erp-grid :is(thead th, tbody td):nth-child(4),
+  #erp-grid :is(thead th, tbody td):nth-child(5) {
     width: 120px;
     min-width: 120px;
   }
 
-  #erp-grid tr > :nth-child(6) { /* 주소 */
+  #erp-grid :is(thead th, tbody td):nth-child(6) { /* 주소 */
     width: 280px;
     min-width: 280px;
     max-width: 350px;
   }
 
-  #erp-grid tr > :nth-child(7) { /* 제품 */
+  #erp-grid :is(thead th, tbody td):nth-child(7) { /* 제품 */
     width: 200px;
     min-width: 200px;
     max-width: 250px;
   }
 
   /* 실측일 · 시공일 */
-  #erp-grid tr > :nth-child(8),
-  #erp-grid tr > :nth-child(9) {
+  #erp-grid :is(thead th, tbody td):nth-child(8),
+  #erp-grid :is(thead th, tbody td):nth-child(9) {
     width: 100px;
     min-width: 100px;
   }
 
-  #erp-grid tr > :nth-child(10) { /* 담당 */
+  #erp-grid :is(thead th, tbody td):nth-child(10) { /* 담당 */
     width: 70px;
     min-width: 70px;
   }
 
   /* 첨부 · 상세 */
-  #erp-grid tr > :nth-child(11),
-  #erp-grid tr > :nth-child(12) {
+  #erp-grid :is(thead th, tbody td):nth-child(11),
+  #erp-grid :is(thead th, tbody td):nth-child(12) {
     width: 60px;
     min-width: 60px;
     text-align: center;
   }
 
-  #erp-grid tr > :nth-child(13) { /* 열기 */
+  #erp-grid :is(thead th, tbody td):nth-child(13) { /* 열기 */
     width: 50px;
     min-width: 50px;
     text-align: center;
