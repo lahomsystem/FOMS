@@ -7,6 +7,7 @@ import itertools
 from typing import Any
 
 import pytest
+from sqlalchemy import inspect
 
 import foms.areas.drawing_fix.queries.transfer as new_reads
 import foms.areas.drawing_fix.service.transfer as new
@@ -36,7 +37,8 @@ def test_who_may_send(name: str) -> None:
         fix, final, _send = (same(old, new, call, user, order_of(sd, stage)) for call in calls)
         assert fix is (team and stage in ("PRODUCTION", "CONSTRUCTION"))
         assert final is (team and stage == "CONFIRM" and status == "CONFIRMED")
-    for call, order in itertools.product(calls, (None, order_of(None), order_of("글"), order_of(None, "CONFIRM"))):
+    for call, order in itertools.product(calls, (None, order_of(None), order_of("글"), order_of(None, "CONFIRM"), order_of("글", "CONFIRM"),
+                                                order_of(["글"], "CONFIRM"))):
         same(old, new, call, user, order)
 
 
@@ -56,7 +58,7 @@ def test_checks_before_sending() -> None:
     asked = {"none": {}, "open": {"requests": [ask()]}, "checked": {"requests": [ask(checked=True)]}}
     for note, sent, target, block in itertools.product((None, "", "  ", "깊이"), ([], [drawing("s0")], [manual, drawing("s1")]),
                                                        (None, "NEW", UPLOADED["key"], "없는 도면", ""), asked):
-        picks = {} if target is None else {"new.pdf": target, "딴 파일": "NEW"}
+        picks = {} if target is None else {"new.pdf": target, "딴 파일": "NEW", drawing("s0")["key"]: "NEW"}
         stopped = same(old, new, "precheck", sheets_of(drawing_fix=asked[block]), note=note, new_files=sent, picks=picks,
                        old_files=[*files, None, "글"])
         same(old, new, "manual_picks", sent, picks)
@@ -65,6 +67,39 @@ def test_checks_before_sending() -> None:
             want = "PICK_TARGET"
         if target != "":  # 빈 이름은 이름 없는 옛 줄이 있을 때만 맞는 것으로 친다
             assert (stopped[0]["data"]["code"] if stopped else None) == want
+
+
+def test_hand_finished_steps() -> None:
+    """손으로 켠 공정 칸과 그때를 같게 읽는다. 때는 시간대를 떼어 적는다."""
+    step = {"key": "cut", "at": AT}
+    for sd in (None, "글", {}, {"production": None}, {"production": "글"}, {"production": {}}, {"production": {"steps": None}},
+               {"production": {"steps": [None, "글", {}, step, {"key": 3}, {**step, "at": None}]}}):
+        same(old, new, "_step_rows", sd)
+    for raw in (None, "", "깨진 때", AT, "2026-11-24T01:30:00+09:00", "2026-11-24 01:30:00", NOW, 5):
+        found = same(old, new, "_naive_utc", raw)
+        assert found is None or isinstance(found, tuple) or found.tzinfo is None
+
+
+@pytest.mark.parametrize("by_name", [None, "", " 박반장 "])
+@pytest.mark.parametrize("at", [None, "", AT, "2026-11-24T01:30:00+09:00"])
+def test_who_finished_and_when(both: BothSides, team: Any, by_name: Any, at: Any) -> None:
+    """풀어 적을 때 완료한 사람과 때는 칸에 적힌 그대로다. 때가 없으면 지금이다. 쥐고 있던 표시 줄은 다시 읽게 한다."""
+    oid = make_order(2, steps_done=("cut",))
+    put_mark(oid, key(oid, "s1"), "edge", "NEED", sheet_id="s1")
+    both.everywhere("expand_hand_step", lambda *args, **told: both.trace.append([told["done_by_name"], str(told["done_at"])]) or ["쓴 줄"])
+
+    def run(module: Any, load: Any) -> Any:
+        """한쪽을 돌린다."""
+        db = db_session()
+        order = db.get(Order, oid)
+        sd = copy.deepcopy(order.structured_data)
+        sd["production"]["steps"][0].update(by_name=by_name, at=at)
+        marks = load(db, oid)
+        return module.expand_hand_parts(db, order, sd, marks, new_keys=set(), user=None), [inspect(row).expired for row in marks]
+
+    seen = both.compare(lambda: run(old, old.load_marks), lambda: run(new, new_reads.load_marks))
+    want = {AT: "2026-11-25 05:10:00", "2026-11-24T01:30:00+09:00": "2026-11-23 16:30:00"}.get(at, str(NOW))
+    assert [(by_name or "").strip(), want] in seen["trace"] and seen["answer"] == [["cut"], [True]]
 
 
 def _send(both: BothSides, who: int, oid: int, sent: list[dict[str, Any]], picks: dict[str, str], *, read_first: bool = True,
@@ -100,7 +135,7 @@ def still_clock(monkeypatch: Any) -> None:
         monkeypatch.setattr(module, "now_utc_naive", lambda: NOW)
     real = part_steps_sync.apply_part_step_changes
     for module in (old, new):
-        monkeypatch.setattr(module, "apply_part_step_changes", lambda sd, changes, at_iso: real(sd, changes, at_iso=AT))
+        monkeypatch.setattr(module, "apply_part_step_changes", lambda sd, changes, at_iso: real(sd, changes, at_iso=at_iso and AT))
 
 
 def _new_sheet(oid: int, name: str) -> dict[str, Any]:

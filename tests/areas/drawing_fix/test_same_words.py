@@ -117,6 +117,11 @@ def test_warning_sentence() -> None:
             same(old_progress, new_progress, "progress_line", no, parts)
 
 
+def test_already_made_warning() -> None:
+    """이미 만든 주문을 고칠 때의 경고가 같다."""
+    assert same(old_progress, new_progress, "order_made_warning")[0]["order_made"] is True
+
+
 @pytest.mark.parametrize("numbers", [[no] for no in range(11)] + [[1, 2], [2, 3], []], ids=str)
 def test_confirm_window_words(numbers: list[int]) -> None:
     """확인 창 글과 숫자 뒤 토씨가 같다. 고른 도면이 없으면 똑같이 멈춘다."""
