@@ -19,7 +19,7 @@ CHIP = "[data-graft-slot]:not([hidden])"
 
 PROFILE = AreaProfile(
     page="/erp/dashboard",
-    root=".erp-pro",
+    root=".erp-dashboard-orders",
     fixture="orders",
     tests="order_inbox.txt",
     away="/erp/completion",

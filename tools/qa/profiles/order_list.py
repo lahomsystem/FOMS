@@ -27,6 +27,8 @@ PROFILE = AreaProfile(
     root=".order-list-container",
     fixture="orders",
     tests="order_list.txt",
+    # 옛 화면은 태그에 적고 새 화면은 묶음이 듣는, 지울지 묻는 말
+    unseen=("onclick", "data-list-confirm"),
     away="/erp/completion",
     api=(
         ApiRun("read", "order_list_read.txt", NEW_YEAR),

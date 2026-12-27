@@ -8,7 +8,7 @@ from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile
 
 PROFILE = AreaProfile(
     page="/erp/dashboard",
-    root=".erp-pro",
+    root=".erp-dashboard-orders",
     fixture="orders",
     tests="order_lookup.txt",
     away="/erp/completion",

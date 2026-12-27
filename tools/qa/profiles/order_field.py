@@ -9,7 +9,7 @@ from tools.qa.area_profiles import ApiRun, AreaProfile
 
 PROFILE = AreaProfile(
     page="/erp/dashboard",
-    root=".erp-pro",
+    root=".erp-dashboard-orders",
     fixture="orders",
     tests="order_field.txt",
     away="/erp/completion",

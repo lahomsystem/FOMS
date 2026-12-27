@@ -12,8 +12,10 @@ from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
 ROOT = ("#pane-legacy", "#erp-order", "#foms-wizard-root", ".modal.show", ".offcanvas.show", ".flatpickr-calendar.open")
+#: 숨은 탭의 글을 읽으면 브라우저가 본문에 든 스타일 글까지 함께 주므로, 글은 보이는 탭에서만 읽는다(요소는 숨은 것도 견준다).
+SHOWN = ("#pane-legacy.active", "#erp-order.active", *ROOT[2:])
 LOOK = Look(page="/add?key=qa-empty", quiet=("notif", "/api/notices", "favicon", "pending-", "/api/erp-actions/badge"), rest=900,
-            screen=Screen(whole=ROOT, texts=(*ROOT, ".toast.show", ".alert"), history=True, styled=True,
+            screen=Screen(whole=ROOT, texts=(*SHOWN, ".toast.show", ".alert"), history=True, styled=True,
                           unseen=("class", "style", "hidden", "onclick", "onchange", *HANDED_OVER), storage="foms:erp-add-autosave"))
 NEXT, PREV, RECOVER = "#foms-wizard-next", "#foms-wizard-prev", "#foms-wizard-recover-btn"
 DRAFT_URL, SAVE_URL = "**/api/erp/order-draft*", "**/api/orders/erp/draft/autosave"

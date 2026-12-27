@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun
+from tools.qa.page_steps import click
 
 PROFILE = AreaProfile(
     page="/edit/31",
@@ -12,6 +13,8 @@ PROFILE = AreaProfile(
     fixture="orders",
     tests="order_changes.txt",
     away="/erp/completion",
+    presses=(click("#change-history-tab"), click(".foms-change-set button"), click('[data-role="restore-form"] .btn-primary'),
+             click('[data-role="restore-form"] .btn-outline-secondary')),
     api=(
         ApiRun("read", "order_changes_read.txt", NEW_YEAR),
         ApiRun("read-pg", "order_changes_read.txt", NEW_YEAR, pg=True),

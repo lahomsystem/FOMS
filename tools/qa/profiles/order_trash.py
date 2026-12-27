@@ -18,6 +18,8 @@ PROFILE = AreaProfile(
     page="/trash",
     root=".container",
     windows=".foms-mdel-layer, .foms-mdel-toast, .modal.show, dialog[open]",
+    # 옛 화면은 태그에 적고 새 화면은 묶음이 듣는, 되살릴지 묻는 말
+    unseen=("onclick", "data-otrash-confirm"),
     fixture="orders",
     tests="order_trash.txt",
     away="/erp/completion",

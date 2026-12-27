@@ -17,7 +17,7 @@ ADD, SUMMARY, ESTIMATE, SHEET = (click(spot) for spot in (
 CALENDAR = click("#erp-measurement-date-open")
 
 PROFILE = AreaProfile(
-    page="/edit/31",
+    page="/edit/8",
     root="#erpEditShell",
     fixture="orders",
     tests="order_edit.txt",

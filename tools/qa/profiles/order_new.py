@@ -15,7 +15,7 @@ from tools.qa.page_steps import click, fill
 SENT = ("FOMS_FIXTURE_SENDS=ok",)
 SHEET = click("#erp-order-tab")
 PROFILE = AreaProfile(
-    page="/add?key=qa-empty", root="#addOrderForm, #erp-order, #foms-wizard-root", fixture="orders", tests="order_new.txt", away="/erp/completion",
+    page="/add", root="#addOrderForm, #erp-order, #foms-wizard-root", fixture="orders", tests="order_new.txt", away="/erp/completion",
     api=(
         ApiRun("read", "order_new_read.txt", NEW_YEAR),
         ApiRun("read-phone", "order_new_read.txt", phone=True),
