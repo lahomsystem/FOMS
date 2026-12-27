@@ -8,13 +8,13 @@
   border-left: 4px solid #0dcaf0;
 }
 
+/* 모든 표에 거는 흰 바탕보다 앞서야 한다. */
 .table tbody tr.product-row {
   background-color: rgba(13, 202, 240, 0.03);
-  border-left: 3px solid #0dcaf0;
 }
 
-.table tbody tr.product-row:hover {
-  background-color: rgba(13, 202, 240, 0.08);
+.product-row {
+  border-left: 3px solid #0dcaf0;
 }
 
 .price-input-group {
