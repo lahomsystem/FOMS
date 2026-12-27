@@ -31,3 +31,4 @@ tests/domains/test_share_new_routes.py
 tests/domains/test_share_new_send.py
 tests/domains/test_share_new_staff.py
 tests/domains/test_share_new_sheet.py
+tests/domains/test_share_new_words.py

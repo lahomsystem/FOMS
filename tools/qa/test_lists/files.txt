@@ -12,3 +12,4 @@ tests/postgres/test_file_access_log_pg.py
 tests/security/test_partner_list_thumb_more_slots.py
 tests/security/test_partner_mid_thumb.py
 tests/domains/test_files_new_routes.py
+tests/domains/test_files_new_pictures.py
