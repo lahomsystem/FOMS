@@ -96,6 +96,24 @@ def test_trouble_is_written_same(two_sessions: Any, outside: Any, caplog: Any, m
     assert old[1]["status"] == "worker_processing_failed"
 
 
+def test_processing_is_saved_first_and_broken_session_is_undone(
+        two_sessions: Any, outside: Any, caplog: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """처리하기 전에 '처리 중'을 저장하고, 도중에 DB 가 막혀도 되돌린 뒤 실패라고 적는다."""
+    seen: list[tuple[str, bool]] = []
+
+    def breaks(session: Any, _payload: Any) -> None:
+        session.rollback()  # 저장하지 않은 것은 여기서 사라진다
+        log = session.query(ChannelInboundEventLog).one()
+        seen.append((log.status, log.processed_at is not None))
+        session.add(ChannelInboundEventLog(dedupe_key=log.dedupe_key, payload_hash="h", raw_payload={}, status="received"))
+        session.flush()
+
+    patch_both(monkeypatch, "handle_user_chat_message", breaks)
+    old, new = (_run(two_sessions[side], side, outside, caplog, monkeypatch, _LETTERS["손님 상담 글"]) for side in SIDES)
+    assert seen == [("worker_processing", True)] * 2
+    assert (new[0], new[1]["status"]) == (old[0], old[1]["status"]) == (("답", None), "worker_processing_failed")
+
+
 def test_without_channel_keys_same(two_sessions: Any, outside: Any, caplog: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     outside["configured"] = False
     old, new = (_run(two_sessions[side], side, outside, caplog, monkeypatch, _LETTERS["주문이 아닌 글"]) for side in SIDES)
@@ -115,7 +133,11 @@ def test_receipt_that_is_gone_same(two_sessions: Any, outside: Any, caplog: Any,
 
 @pytest.mark.parametrize("text", [
     "", _ORDER, "고객: 김철수\n전화: 010-0000-0000", "성함 이영희 / 연락처 01000000000", _ORDER + "\n금액: 1,000,000",
-    "고객명:\n연락처:\n주소:\n제품:", "고객명: 홍길동\n고객명: 김철수\n연락처: 010-0000-0000\n주소: 가\n제품: 나"])
+    "고객명:\n연락처:\n주소:\n제품:", "고객명: 홍길동\n고객명: 김철수\n연락처: 010-0000-0000\n주소: 가\n제품: 나",
+    # 이름과 전화를 가리는 길이의 언저리, 전화처럼 긴 주소, 뒤에 붙은 빈칸
+    "고객명: 홍  \n연락처: 010000000\n주소: 서울 어딘가 아주 긴 길 1  \n수주제품: 책장  ",
+    "고객명: 김철\n연락처: 0200000000\n주소: 가\n수주제품: 붙박이장과 책장과 책상",
+    "고객명: 이영희\n연락처: 01000000000\n주소: 가", "고객명: 이영희\n연락처: 010.0000.0000\n주소: 가"])
 def test_order_text_same(text: str) -> None:
     old, new = (outcome(code("parse_order_text", side), text) for side in SIDES)
     assert new == old
