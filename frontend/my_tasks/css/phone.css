@@ -11,6 +11,11 @@
 /* 창 */
 html.mytask-sheet-open body { overflow: hidden; }
 .mytask-sheet .foms-tower__sheet-panel:focus, .mytask-list:focus { outline: 0; }
+/* 쓸어내려 닫기. 내린 만큼 손을 따라오고, 놓으면 제자리로 돌아가거나 화면 밖으로 내려간다. */
+.mytask-sheet .foms-tower__sheet-head { touch-action: none; }
+.mytask-sheet .foms-tower__sheet-panel { transition: transform .2s ease-out; }
+.mytask-sheet .foms-tower__sheet-panel.is-pulled { transform: translateY(var(--mytask-pull, 0)); transition: none; }
+.mytask-sheet .foms-tower__sheet-panel.is-leaving { transform: translateY(100%); transition: transform .2s ease-in; }
 .mytask-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mytask-sheet .mytask-tabs .foms-tower__daytab.is-active { background: var(--foms-color-brand-600); }
 .mytask-tabs .foms-tower__daytab .foms-tower__daytab-n.is-late { background: #dc2626; color: #fff; opacity: 1; }
