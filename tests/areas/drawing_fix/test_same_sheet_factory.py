@@ -232,3 +232,52 @@ def test_hotfix_refusal_is_written_down(both: BothSides, team: Any, broken: str 
     for number in (oid, oid + 50):
         both.compare(*(lambda m=m: in_code(m, "_refusal_audit")(db_session(), db_session.get(User, who), number,
                                                     old_hotfix.SheetFactoryRefusal(409, "X", "막힘")) for m in (old_hotfix, new_hotfix)))
+
+
+@pytest.mark.parametrize("factory", [1, 2])
+@pytest.mark.parametrize("before", [None, "sheet", "file", "fresh"])
+@pytest.mark.parametrize("pair", ["s0", "up2", "없는 도면", None])
+def test_uploaded_file_takes_over_the_factory(both: BothSides, team: Any, factory: int, before: str | None, pair: str | None) -> None:
+    """직접 올린 새 파일은 바꾼 옛 도면의 공장에서 옮긴 것으로 친다. 이미 제 공장이 적혀 있으면 그것이 먼저다."""
+    oid = _order(sheets={"s0": 2} if before == "sheet" else {})
+    fresh = {"key": manual_key(oid, "fresh"), "filename": "fresh.pdf"}
+    olds = {"s0": key(oid, "s0"), "up2": manual_key(oid, "up2"), "없는 도면": "없는 도면"}
+    written = {"file": {olds["up2"]: 2}, "fresh": {fresh["key"]: 2}}.get(before or "", {})
+
+    def run(module: Any) -> Any:
+        """고른 공장이 지금과 다른지 확인만 한다."""
+        db = db_session()
+        order = db.get(Order, oid)
+        sd = copy.deepcopy(order.structured_data)
+        sd["drawing_factory"]["files"] = written
+        files = sd["drawing_current_files"]
+        planned = in_code(module, "_planned_changes")(sd, [{"key": fresh["key"], "factory": factory}], updated_files=[*files[:2], fresh],
+                                                      old_files=files, pairs={fresh["key"]: olds[pair]} if pair else {})
+        return [vars(change) for change in planned]
+
+    changes = both.compare(lambda: run(old_hotfix), lambda: run(new_hotfix))["answer"]
+    now = 2 if before == "fresh" or (before, pair) in (("sheet", "s0"), ("file", "up2")) else 1
+    assert [(change["before"], change["after"]) for change in changes] == ([(now, factory)] if now != factory else [])
+
+
+@pytest.mark.parametrize("press", [1, 2])
+def test_order_gone_right_after_saving(both: BothSides, team: Any, press: int) -> None:
+    """저장한 바로 뒤에 주문이 사라졌으면 버전 없이 답한다. 다시 보낸 것이라 쓴 것도 없었으면 빈 값이다."""
+    from foms.services.production import floor_alarm
+
+    oid, count = _order(), []
+
+    def flush(db: Any) -> None:
+        """``press`` 번째로 저장한 뒤 그 주문을 지운다."""
+        count.append(1)
+        if (len(count) - 1) % press == press - 1:
+            db.execute(Order.__table__.delete().where(Order.id == oid))
+            db.commit()
+            db.expire_all()
+
+    both.patch.setattr(floor_alarm, "flush", flush)
+    body = {"items": S1_TO_2, "idempotency_key": "k1"}
+    seen = _press(both, team.drawer.id, oid, *[body] * press)
+    status, answer, _cache = seen["answer"][-1]
+    assert status == 200 and len(count) == press * 2
+    assert "mutation_version" not in answer["data"] and bool(answer["data"]) is (press == 1)

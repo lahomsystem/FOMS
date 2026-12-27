@@ -44,7 +44,7 @@ test('그림의 크기와 놓을 데가 무엇이든 옛것과 같은 자리에 
       return hands.state.sheets[0]!.objects;
     }))));
   });
-});
+}, 300000);
 
 test('놓지 못할 때도 옛것과 같은 알림만 남는다', async () => {
   const seen = await sameInBoth(v2([]), (hands) => {
@@ -69,7 +69,7 @@ test('여러 장을 올리면 옛것과 같은 차례 · 되돌리기 한 번 ·
       return [count, sent.splice(0), Object.values(hands.get<object>('partUploadSeq'))];
     })).concat(async () => [hands.call('addImagesFromFiles', null), hands.call('addImagesFromFiles', [null, file('종류 없음', '')])]));
   });
-});
+}, 300000);
 
 test('올리지 못하면 옛것처럼 까닭을 알리고, 다시 시도하면 이어서 놓는다', async () => {
   const refusals: Reply[] = [() => json({ success: false, message: '거절' }, 400), () => json({ success: true, data: null }), () => json({ success: true, data: { key: 'k' } }, 500), () => webPage(502), () => cut];

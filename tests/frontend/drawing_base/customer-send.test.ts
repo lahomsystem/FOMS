@@ -1,6 +1,6 @@
 /** 고객에게 도면 보내기: 링크를 만들어 보내고, 나갔는지 모를 때는 다시 누르지 못하게 하는지 본다. */
 
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { need, press, settled, textOf } from '../support/screen';
 import { type Server, cut, delayed, json, startServer } from '../support/server';
 import { type Page, choose, close, dialog, fill, isHidden, load, open, openPage, takeFinished, write } from './customer-screen';
@@ -18,6 +18,16 @@ interface Sheet {
   server: Server;
   root: HTMLElement;
 }
+
+/** 보낸 뒤 1.8초를 기다렸다 새로 읽는 타이머가 다음 시험의 화면을 새로 읽지 않게, 시험이 끝나면 지운다. */
+const begin = globalThis.setTimeout;
+const begun: ReturnType<typeof setTimeout>[] = [];
+globalThis.setTimeout = ((...args: Parameters<typeof setTimeout>) => {
+  const timer = begin(...args);
+  begun.push(timer);
+  return timer;
+}) as typeof setTimeout;
+afterEach(() => begun.splice(0).forEach((timer) => clearTimeout(timer)));
 
 async function sheet(values: Record<string, string> = {}, button: Record<string, string> = {}): Promise<Sheet> {
   const page = await openPage();

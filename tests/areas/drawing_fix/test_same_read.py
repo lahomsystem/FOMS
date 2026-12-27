@@ -45,6 +45,14 @@ def test_progress_and_preview(both: BothSides, team: Any, stage: str, query: dic
     assert ("plan" in _ask(both, team.drawer.id, oid, query)[1]["data"]) is ("sheet" in query or "pick" in query)
 
 
+@pytest.mark.parametrize("stage", ["PRODUCTION", "CONSTRUCTION"])
+def test_preview_of_a_wrong_choice(both: BothSides, team: Any, stage: str) -> None:
+    """두 파일이 같은 도면을 고르면 미리 보기에 까닭만 싣고 바뀌는 도면은 비운다."""
+    oid = make_order(3, stage=stage)
+    plan = _ask(both, team.drawer.id, oid, {"pick": [key(oid, "s1")] * 2})[1]["data"]["plan"]
+    assert plan["error"] and plan["changed"] is None and plan["warnings"] == []
+
+
 def test_read_that_breaks(both: BothSides, team: Any) -> None:
     """읽다 넘어지면 되감고 500 이다."""
     both.broken("read_main_stage", SQLAlchemyError("끊김"))

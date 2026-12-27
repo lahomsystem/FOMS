@@ -2,6 +2,19 @@
 
 공통 지시는 `drawing-worker-notes.md` 끝에 있다. 끝난 작업의 글은 지운다.
 
+## 일: 기능 목록에 남은 빈칸 109줄 채우기 (찾기만 한다, 코드는 고치지 않는다)
+
+- 목록은 `/tmp/blank.txt`. 한 줄은 탭으로 나눈 `줄 번호 · 갈래 · 이름 · 옛 위치 · 새 위치 · 확인`. 온전한 줄은 `/home/user/FOMS/docs/plans/areas/drawing.md` 의 그 줄 번호에 있다(`sed -n '715p'`). 이 파일은 고치지 않는다.
+- 줄마다 옛 위치를 열어 무엇인지 보고, 같은 일을 하는 새 자리를 `frontend/drawing_*/` · `templates/drawing_*/` · `foms/areas/drawing_*/` 에서 찾는다. 옛 → 새 표 `tools/qa/moves/drawing/*.json` 에 옛 파일 이름으로 먼저 찾으면 빠르다.
+- 이미 채워진 새 위치는 맞는지 한 번 보고 그대로 둔다. 틀렸으면 고쳐 적고 메모에 남긴다.
+- 확인 칸에는 그 요소 · 움직임을 정말로 만들거나 누르는 시험을 적는다. 꼴은 `시험 tests/frontend/drawing_wizard/bom-panel.test.ts`. 시험을 열어 그 자리를 지나가는 단언이 있는지 보고 적는다. 이름만 비슷한 시험을 적지 않는다. 견주기 장면(`tools/qa/behave/drawing_*.py`)이 누르면 `눌러 봄 drawing_detail behave-<장면>` 꼴로, 템플릿 요소가 `test_same_detail_html` 처럼 HTML 을 통째로 견주는 시험으로 나오면 그 시험 파일을 적는다(그 요소가 나오는 준비 주문이 그 시험에 있는지 본다).
+- 확인할 시험이 정말 없으면 지어내지 말고 확인 칸에 `없음` 이라고 적는다. 총괄이 시험을 더한다.
+- 넘기는 꼴:
+  - 주석 글에서 잘못 뽑힌 줄(`<dialog> class= (맨 위 층)…` 따위, 옛 위치의 그 줄이 주석이면): 새 위치 `뺌: 주석에서 뽑힌 글`, 확인 `볼 것 없음`.
+  - 옛 코드가 이 구역 것이 아니라 새로 옮기지 않은 것(뒤에서 도는 일 가운데 네이버 · HEIC · 생산 자동 넘김 같은 것, 출고 화면이 넘기는 값, 갤러리 템플릿이 고객 공유 · 협력사에서 쓰는 몫): `뺌: 이 구역의 몫이 아님(<어느> 구역으로 넘긴다)`, 확인 `옛 자리 그대로`. 새 코드가 있는지 먼저 찾아보고 정한다.
+- 결과는 `/tmp/blank-done.tsv` 에 `줄 번호<탭>이름<탭>새 위치<탭>확인` 으로 적는다. 20줄 할 때마다 저장한다. 새 위치는 `파일 (그 파일에 있는 이름)` 꼴이고, 파일이 있는지와 이름이 그 파일에 있는지 끝에 스크립트로 한 번 확인한다. 이름에 `|` 를 쓰지 않는다.
+- 끝나면 채운 수 · `없음` 줄 번호 · 헷갈린 줄만 짧게 보고한다.
+
 ## 일꾼 메모 d2d
 
 코드 세 벌과 entries.json 씀. 남은 것: 시험 · 표 · by_hand · 틀린 사본
@@ -117,6 +130,12 @@ css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중)
 - 한 장면은 1분 안쪽, 이름은 하는 일로. 파일은 300줄 안팎, 넘으면 `drawing_detail_<뜻>.py` 로 나눈다. `tools/qa/profiles/drawing_detail.py` 에 `behave=(BehaveRun(…), …)` 을 묶음 다섯 안팎으로 더한다(본보기 `profiles/drawing_wizard.py`). 새 주문이 꼭 필요하면 준비물 맨 뒤에만 더하고 보고한다.
 - 끝 기준: 모든 장면이 옛것끼리 `못 누름 0 · 다름 0`, `ruff check` 깨끗, 일부러 틀리게 한 값이 잡히는지 한 장면에서 확인.
 
+## 일꾼 메모 miss1
+
+사본 /tmp/r19-miss1. 새 시험 파일 네 개 계획: test_same_requests.py, test_same_requests_view.py, test_same_words.py(factory_view·progress·marks), test_same_transfer.py(+hotfix·read plan 오류).
+test_same_requests/_view/words + same_call.py 끝(325 통과). 남은 것: test_same_transfer.py, sheet_factory 96(커밋 뒤 주문 사라짐), hotfix 81-84, read 52
+안 지나간 줄 0. ruff·clean_area 깨끗. 남은 것: wrong_copies(목록 scratch 아래 miss1-*.json), 스위치 없이 전체 한 번
+
 ## 조각 miss1: 구역 시험이 지나가지 않은 줄을 옛것과 견주는 시험으로 메우기
 
 사본: `/tmp/r19-miss1`. 만드는 것은 `tests/areas/drawing_fix` 아래 시험뿐이다. 제품 코드는 고치지 않는다.
@@ -132,6 +151,12 @@ css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중)
 다 되면 줄 세기를 다시 돌려 남은 줄을 본다(메모리와 CPU 를 아끼려고 한 번에 하나만):
 `cd /tmp/r19-miss1; . /tmp/foms-env.sh; LC_DIR=foms/areas/<구역> LC_OUT=/tmp/lc/miss1-<짧은 이름>.json PYTHONPATH=/tmp/lc FOMS_NEW_AREAS=<구역> FOMS_NEW_AREAS_PARTIAL=1 python -m pytest -q -p linecov -p no:cacheprovider tests/areas/<구역>; python /tmp/lc/miss.py miss1-<짧은 이름>`
 마지막에 스위치 없이도 새 시험이 통과하는지, ruff(`--line-length 120`)와 `tools/qa/clean_area.py` 가 깨끗한지 본다. 지나갈 수 없는 줄은 까닭과 함께 보고한다.
+
+## 일꾼 메모 miss2
+
+# miss2 메모
+만들 파일: drawing_as/test_same_views.py(읽기 규칙) · test_same_files.py(파일 주소 · 저장소 탈) / drawing_confirm/test_same_revision_rules.py · test_same_write_edges.py
+시험 4개 다 씀, 마지막 확인 bash /tmp/lc/m2all.sh > /tmp/lc/m2all.log
 
 ## 조각 miss2: 구역 시험이 지나가지 않은 줄을 옛것과 견주는 시험으로 메우기
 
