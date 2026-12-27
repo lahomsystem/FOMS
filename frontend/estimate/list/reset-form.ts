@@ -17,7 +17,9 @@ export function resetFormKeepCustomer(): void {
   const customer = field('#customerName');
   customer.value = customer.value.trim() || customer.value;
   ensureBaseRows();
-  field('#additionalOptionsContainer').textContent = '';
+  // 휴대폰에서 담은 견적을 고치면 입력 칸이 목록 안에 있다가 목록과 함께 화면에서 떨어진다. 그때는 비울 칸이 없다.
+  const options = document.getElementById('additionalOptionsContainer');
+  if (options) options.textContent = '';
   resetNotes();
   const add = field('#addEstimateBtn');
   setHtml(add, html`<i class="fas fa-plus"></i> 견적 추가`);

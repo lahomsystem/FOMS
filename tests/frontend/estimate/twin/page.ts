@@ -133,11 +133,45 @@ export async function openOldPage(setup: PageSetup = {}): Promise<OldPage> {
   return { window: page, document: page.document, sent, said, names: inner as unknown as Record<string, any> };
 }
 
+/** 앞 시험의 화면이 문서와 창에 달아 둔 것을 떼는 일들. */
+const leftovers: (() => void)[] = [];
+
+function remember(target: EventTarget): void {
+  const add = target.addEventListener.bind(target);
+  target.addEventListener = (...args: Parameters<EventTarget['addEventListener']>) => {
+    leftovers.push(() => target.removeEventListener(...args));
+    add(...args);
+  };
+}
+
+/** 새 화면들은 문서 하나를 이어 쓴다. 앞 화면이 듣던 것이 남으면 다음 시험에서 두 번 움직인다. */
+function forgetLastPage(): void {
+  if (!Object.prototype.hasOwnProperty.call(document, 'addEventListener')) {
+    remember(document);
+    remember(window);
+  }
+  leftovers.splice(0).forEach((undo) => undo());
+  const { matchMedia, MutationObserver: Watcher } = window;
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const media = matchMedia.call(window, query);
+    remember(media);
+    return media;
+  });
+  vi.stubGlobal('MutationObserver', class extends Watcher {
+    constructor(change: MutationCallback) {
+      super(change);
+      leftovers.push(() => this.disconnect());
+    }
+  });
+}
+
 /** 새 모듈을 켤 화면. 시험의 문서를 같은 본문으로 채운다. 켜는 것은 부르는 쪽이 한다. */
 export function openNewPage(setup: PageSetup = {}): Page {
+  forgetLastPage();
   const { sent, said, ...browser } = fakes(setup);
   for (const [name, value] of Object.entries(browser)) vi.stubGlobal(name, value);
   window.history.replaceState(null, '', `/wdcalculator${setup.search ?? ''}`);
+  for (const { name } of Array.from(document.body.attributes)) document.body.removeAttribute(name);
   document.body.innerHTML = renderBody(setup);
   return { window, document, sent, said };
 }
