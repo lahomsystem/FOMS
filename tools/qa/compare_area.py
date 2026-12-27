@@ -9,7 +9,8 @@
 `--here` 는 아무것도 올리지 않아서 작업 폴더도 받는다. 대신 도는 동안 그 폴더의 파일을 고치지 않는다. 클라우드 세션이 쓴다.
     api       같은 요청을 보내 답 · 저장한 것 · 밖으로 나간 일을 견준다
     screens   화면을 열고 눌러 규칙 · 모양 · 글을 견준다. 갈래 이름 끝에 크기가 붙는다
-              셸로 갈아 끼우는 화면이면 떠난 뒤 다른 탭의 모양을 보는 `screens-leave-<크기>` 가 저절로 더해진다
+              셸로 갈아 끼우는 화면이면 떠난 뒤 다른 탭의 모양을 보는 `screens-leave-<크기>` 와, 다른 탭에서 들어온
+              구역 화면의 모양을 보는 `screens-enter-<크기>` 가 저절로 더해진다
     behave    차례로 눌러 가며 화면에 남은 것과 보낸 요청을 견준다. 본 것이 거의 없는 '빈 장면'도 다름으로 친다
 갈래마다 '같음 · 다름 N · 못 돎' 과 다른 까닭을 찍는다. 무엇이 다른지는 <결과 폴더>/<갈래>/run.log 에 있다. 까닭은 이렇게 읽는다.
     화면 HTML      답이 HTML 인 주소의 뼈대(태그와 속성)나 글이 다르다. 까닭을 끝까지 찾는다. 클래스와 싣는 파일만 다른 화면은
@@ -92,10 +93,11 @@ def jobs(area: str, profile: AreaProfile) -> dict[str, Job]:
                                                       "--urls", f"tools/qa/urls/{run.urls}", *left_out), run.env)
     dropped = {*profile.left_behind, *(one for run in profile.screens for one in run.without)}
     gone = [word for selector in sorted(dropped) for word in ("--without", selector)]
-    for size in SIZES if leaving_scenes(profile.page) else ():
-        add(f"screens-leave-{size}", command("tools/qa/same_styles.py", area, profile, DAY, "--sizes", size, "--show", "40",
-                                             "--leave", profile.page, *gone),
-            (f"{WHOLE_RECORDS_ENV}=1",))
+    for way in ("leave", "enter") if leaving_scenes(profile.page) else ():
+        for size in SIZES:
+            add(f"screens-{way}-{size}", command("tools/qa/same_styles.py", area, profile, DAY, "--sizes", size, "--show", "40",
+                                                 f"--{way}", profile.page, *gone),
+                (f"{WHOLE_RECORDS_ENV}=1",))
     for run in profile.behave:
         only = ["--only", ",".join(run.only)] if run.only else []
         add(f"behave-{run.name}", command(f"tools/qa/same_actions.py {run.script}", area, profile, run.clock, "--show", "25", *only))

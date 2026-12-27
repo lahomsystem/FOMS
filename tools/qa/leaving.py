@@ -1,7 +1,8 @@
-"""구역 화면을 떠난 뒤의 다른 탭을 견줄 장면을 만들고, 화면 안에서 셸로 다른 탭에 간다.
+"""구역 화면을 떠난 뒤와 다른 탭에서 들어온 뒤를 견줄 장면을 만들고, 화면 안에서 셸로 다른 탭에 간다.
 
 셸은 화면을 갈아 끼울 때 앞 화면의 `<head>` 를 그대로 둔다. 새 화면이 `<head>` 에 실은 CSS 는 떠난 뒤에도 남아서
-다음 탭의 모양을 바꾼다. 구역 화면만 열어 보면 이것이 보이지 않아, 다른 탭으로 간 뒤를 따로 본다.
+다음 탭의 모양을 바꾼다. 거꾸로 다른 탭이 실은 CSS 는 구역 화면에 들어온 뒤에도 남아, 새 CSS 의 선택자가 옛것보다
+약하면 거기에 진다. 구역 화면만 바로 열어 보면 둘 다 보이지 않아, 나간 뒤와 들어온 뒤를 따로 본다.
 """
 from __future__ import annotations
 
@@ -53,6 +54,18 @@ def leaving_scenes(page: str) -> list[str]:
     first, second = others[:2]
     return [*(f"{page} >> {GO}{other}" for other in others),
             *(f"{start} >> {GO}{page} >> {GO}{end}" for start, end in ((first, second), (second, first)))]
+
+
+def entering_scenes(page: str) -> list[str]:
+    """다른 탭에서 셸로 구역 화면에 들어온 모습을 볼 장면들. 셸로 갈아 끼우지 않는 화면이면 빈 목록.
+
+    앞의 것은 다른 탭을 주소로 연 뒤 들어오고, 뒤의 것은 구역 화면에서 나갔다가 돌아온다. 돌아올 때는 다른 탭의 CSS 가
+    구역 화면의 CSS 보다 뒤에 실려 있어, 세기가 같은 규칙끼리는 이기는 쪽이 바뀐다.
+    """
+    others = [path for path in ERP_FRAGMENT_READY_PATHS if _plain(path) != _plain(page)]
+    if len(others) == len(ERP_FRAGMENT_READY_PATHS):
+        return []
+    return [*(f"{other} >> {GO}{page}" for other in others), *(f"{page} >> {GO}{other} >> {GO}{page}" for other in others)]
 
 
 def go_by_shell(page: Any, path: str) -> tuple[str, bool]:
