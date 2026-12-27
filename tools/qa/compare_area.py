@@ -10,7 +10,8 @@
     api       같은 요청을 보내 답 · 저장한 것 · 밖으로 나간 일을 견준다
     screens   화면을 열고 눌러 규칙 · 모양 · 글을 견준다. 갈래 이름 끝에 크기가 붙는다
               셸로 갈아 끼우는 화면이면 떠난 뒤 다른 탭의 모양을 보는 `screens-leave-<크기>` 와, 다른 탭에서 들어온
-              구역 화면의 모양을 보는 `screens-enter-<크기>` 가 저절로 더해진다
+              구역 화면의 모양을 보는 `screens-enter-<크기>` 가 저절로 더해진다. 장면 목록에 눌러야 나오는 화면이 있으면,
+              다른 탭을 모두 거쳐 들어온 뒤에 누르는 `screens-through-<이름>-<크기>` 도 더해진다
     behave    차례로 눌러 가며 화면에 남은 것과 보낸 요청을 견준다. 본 것이 거의 없는 '빈 장면'도 다름으로 친다
 갈래마다 '같음 · 다름 N · 못 돎' 과 다른 까닭을 찍는다. 무엇이 다른지는 <결과 폴더>/<갈래>/run.log 에 있다. 까닭은 이렇게 읽는다.
     화면 HTML      답이 HTML 인 주소의 뼈대(태그와 속성)나 글이 다르다. 까닭을 끝까지 찾는다. 클래스와 싣는 파일만 다른 화면은
@@ -43,10 +44,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.qa.area_profiles import DAY, SIZES, AreaProfile, profile_of  # noqa: E402
-from tools.qa.leaving import WHOLE_RECORDS_ENV, leaving_scenes  # noqa: E402
+from tools.qa.before_after import read_list  # noqa: E402
+from tools.qa.leaving import WHOLE_RECORDS_ENV, leaving_scenes, through_scenes  # noqa: E402
 from tools.qa.remote_run.run import Job, Result, default_out, run_remote, snapshot  # noqa: E402
 from tools.qa.states import STATES  # noqa: E402
 
+URLS = Path(__file__).resolve().parent / "urls"
 KINDS = ("api", "screens", "behave")
 SAME, DIFFERENT, BROKEN = "같음", "다름", "못 돎"
 #: 견주기 도구가 줄머리에 쓰는 판정. 첫째만 통과다.
@@ -75,6 +78,12 @@ def command(tool: str, area: str, profile: AreaProfile, clock: str, *more: str) 
                        "--as", "admin", "--clock", clock, "--new-env", f"FOMS_NEW_AREAS={area}", "--must-run", f"foms/areas/{area}", *more])
 
 
+def presses_something(urls: str) -> bool:
+    """그 장면 목록에 셸로 들어온 뒤 눌러 볼 줄이 있는가. 목록이 없는 것은 그 목록을 쓰는 갈래가 알린다."""
+    listed = URLS / urls
+    return listed.exists() and bool(through_scenes(read_list(str(listed))))
+
+
 def jobs(area: str, profile: AreaProfile) -> dict[str, Job]:
     """표에 적힌 견주기를 GitHub 로 보낼 일로 바꾼다. {갈래 이름: 일}"""
     out: dict[str, Job] = {}
@@ -98,6 +107,11 @@ def jobs(area: str, profile: AreaProfile) -> dict[str, Job]:
             add(f"screens-{way}-{size}", command("tools/qa/same_styles.py", area, profile, DAY, "--sizes", size, "--show", "40",
                                                  f"--{way}", profile.page, *gone),
                 (f"{WHOLE_RECORDS_ENV}=1",))
+    for run in profile.screens:
+        for size in run.sizes if presses_something(run.urls) else ():
+            add(f"screens-through-{run.name}-{size}", command("tools/qa/same_styles.py", area, profile, run.clock, "--sizes", size, "--show", "40",
+                                                              "--through", f"tools/qa/urls/{run.urls}", *gone),
+                (*run.env, f"{WHOLE_RECORDS_ENV}=1"))
     for run in profile.behave:
         only = ["--only", ",".join(run.only)] if run.only else []
         add(f"behave-{run.name}", command(f"tools/qa/same_actions.py {run.script}", area, profile, run.clock, "--show", "25", *only))

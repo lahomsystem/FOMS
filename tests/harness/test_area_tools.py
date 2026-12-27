@@ -23,7 +23,7 @@ from tools.qa.behave.tab import merged_reads, request_line, request_lines
 from tools.qa.compare_area import chosen, jobs, judge, run_here
 from tools.qa.compare_server import SQL_HEADER, SWITCH_KEY, SqlCounter
 from tools.qa.fixture_browser import AreaSwitch, chosen_mode, shows_new_code
-from tools.qa.leaving import GO, entering_scenes, go_by_shell, leaving_scenes
+from tools.qa.leaving import GO, entering_scenes, go_by_shell, leaving_scenes, through_scenes
 from tools.qa.page_steps import click, fill, go, key, narrow
 from tools.qa.page_text import rounded
 from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
@@ -148,10 +148,30 @@ def test_entering_comes_from_every_other_tab_and_back_again():
     assert entering_scenes("/erp/history") and not entering_scenes("/erp/settlement")
 
 
+def test_what_must_be_pressed_is_pressed_after_passing_every_other_tab():
+    """창이나 펼친 상세에 걸린 CSS 는 들어온 모습만 보아서는 드러나지 않는다."""
+    listed = ["/erp/completion", "/erp/completion?week=1 >> .row >> #tab-photo", "@sales /erp/completion >> .row",
+              "/erp/completion >> .row >> 가기:/erp/as", "/erp/settlement >> .row"]
+    others = [path for path in ERP_FRAGMENT_READY_PATHS if path != "/erp/completion"]
+    way = " >> ".join([others[0], *(f"가기:{path}" for path in others[1:])])
+    assert through_scenes(listed) == [f"{way} >> 가기:/erp/completion?week=1 >> .row >> #tab-photo"]
+
+
+def test_only_screens_with_something_to_press_get_the_pressing_lanes():
+    work = jobs("completion", profile_of("completion"))
+    through = {name: job for name, job in work.items() if name.startswith("screens-through-")}
+    assert through and all("--through tools/qa/urls/completion_screens" in job.command for job in through.values())
+    assert all("FOMS_FIXTURE_WHOLE_RECORDS=1" in job.env and job.name.startswith("completion-screens-through-") for job in through.values())
+    assert not [name for name in jobs("settlement", profile_of("settlement")) if "through" in name]
+    pages_only = replace(MADE_UP, page="/erp/history/", screens=(ScreenRun("one", "measure_screens.txt"),))
+    assert not [name for name in jobs("made_up", pages_only) if "through" in name]
+
+
 def test_going_by_the_shell_is_read_from_the_list():
     scene = Scene.parse("@shipper /erp/dashboard >> #open >> 가기:/erp/measurement", "admin", "pc", 1)
     assert (scene.who, scene.clicks, scene.leaves) == ("shipper", ("#open", GO + "/erp/measurement"), True)
-    assert not Scene.parse("/erp/dashboard >> 가기:/erp/measurement >> #open", "admin", "pc", 1).leaves
+    assert Scene.parse("/erp/dashboard >> 가기:/erp/measurement >> #open", "admin", "pc", 1).leaves
+    assert not Scene.parse("/erp/dashboard >> #open", "admin", "pc", 1).leaves
 
 
 class _Opened:

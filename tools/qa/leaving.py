@@ -2,7 +2,8 @@
 
 셸은 화면을 갈아 끼울 때 앞 화면의 `<head>` 를 그대로 둔다. 새 화면이 `<head>` 에 실은 CSS 는 떠난 뒤에도 남아서
 다음 탭의 모양을 바꾼다. 거꾸로 다른 탭이 실은 CSS 는 구역 화면에 들어온 뒤에도 남아, 새 CSS 의 선택자가 옛것보다
-약하면 거기에 진다. 구역 화면만 바로 열어 보면 둘 다 보이지 않아, 나간 뒤와 들어온 뒤를 따로 본다.
+약하면 거기에 진다. 구역 화면만 바로 열어 보면 둘 다 보이지 않아, 나간 뒤와 들어온 뒤를 따로 본다. 창이나 펼친 상세처럼
+눌러야 나오는 것은 들어온 모습에 없으므로, 다른 탭을 모두 거쳐 들어온 뒤에 눌러 한 번 더 본다.
 """
 from __future__ import annotations
 
@@ -66,6 +67,21 @@ def entering_scenes(page: str) -> list[str]:
     if len(others) == len(ERP_FRAGMENT_READY_PATHS):
         return []
     return [*(f"{other} >> {GO}{page}" for other in others), *(f"{page} >> {GO}{other} >> {GO}{page}" for other in others)]
+
+
+def through_scenes(listed: list[str]) -> list[str]:
+    """다른 탭을 모두 거쳐 구역 화면에 들어온 뒤 누르는 장면들. ``listed`` 는 구역의 장면 목록이다.
+
+    눌러야 나오는 줄만 고른다. 탭마다 따로 거치면 너무 오래 걸려서, 다른 탭을 모두 지나온 뒤 한 번씩 누른다.
+    사람을 골라 적은 줄은 뺀다. 그 사람에게는 열리지 않는 탭이 있다. 스스로 다른 탭에 가는 줄도 뺀다.
+    """
+    out = []
+    for line in listed:
+        page, _, presses = line.partition(" >> ")
+        others = [path for path in ERP_FRAGMENT_READY_PATHS if _plain(path) != _plain(page)]
+        if presses and GO not in presses and len(others) < len(ERP_FRAGMENT_READY_PATHS):
+            out.append(" >> ".join([others[0], *(f"{GO}{other}" for other in others[1:]), f"{GO}{page}", presses]))
+    return out
 
 
 def go_by_shell(page: Any, path: str) -> tuple[str, bool]:

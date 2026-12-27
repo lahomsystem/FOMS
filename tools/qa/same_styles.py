@@ -1,8 +1,8 @@
 """고치기 전과 뒤에 화면의 모양 · 글 · 눌렀을 때의 움직임이 그대로인지 비교한다.
 
     python -X utf8 tools/qa/same_styles.py --old <옛 코드 폴더> --new <새 코드 폴더> --data phone_sheets --as admin \\
-        (--urls <주소 목록 파일> | --leave <구역 화면 주소> | --enter <구역 화면 주소>) [--sizes pc,tablet,phone] [--db pg]
-        [--new-env 이름=값] [--must-run foms/areas/...]
+        (--urls <주소 목록 파일> | --leave <구역 화면 주소> | --enter <구역 화면 주소> | --through <주소 목록 파일>)
+        [--sizes pc,tablet,phone] [--db pg] [--new-env 이름=값] [--must-run foms/areas/...]
         [--without '#지운-창']
 
 주소 목록은 한 줄에 하나씩 적는다. 눌러야 나오는 화면은 누를 곳(CSS 선택자)을 `>>` 로 잇는다:
@@ -11,7 +11,7 @@
 `가기:<주소>` 는 메뉴를 누른 것처럼 셸로 그 탭에 간다. 셸이 화면을 갈아 끼우지 않고 새 문서를 열었으면 그렇게 적는다:
     /erp/dashboard >> 가기:/erp/measurement
 `--leave` 는 구역 화면을 떠난 뒤 다른 탭의 모양을, `--enter` 는 다른 탭에서 셸로 들어온 구역 화면의 모양을 보는 장면을 저절로
-만든다(`leaving.py`). `가기:` 로 끝나는 장면은 앞 화면의 CSS 가 남아 규칙 목록이 다를 수 있으므로, 요소의 모양 · 글 · 보낸 요청이
+만든다(`leaving.py`). `--through` 는 목록에서 눌러야 나오는 줄만 골라, 다른 탭을 모두 거쳐 들어온 뒤에 누른다. `가기:` 가 든 장면은 앞 화면의 CSS 가 남아 규칙 목록이 다를 수 있으므로, 요소의 모양 · 글 · 보낸 요청이
 같으면 같다고 한다.
 
 다섯 가지를 본다.
@@ -45,7 +45,7 @@ from tools.qa.before_after import (PC_UA, Client, add_common_arguments, clean, c
                                    print_line_report, read_list, running_pair)
 from tools.qa.cdn_shelf import send  # noqa: E402
 from tools.qa.compare_server import STEP_HEADER  # noqa: E402
-from tools.qa.leaving import GO, entering_scenes, go_by_shell, leaving_scenes  # noqa: E402
+from tools.qa.leaving import GO, entering_scenes, go_by_shell, leaving_scenes, through_scenes  # noqa: E402
 from tools.qa.motion import compare_motion, read_motion  # noqa: E402
 from tools.qa.states import ROUGH, STATES, in_state  # noqa: E402
 
@@ -136,8 +136,8 @@ class Scene:
 
     @property
     def leaves(self) -> bool:
-        """셸로 다른 탭에 간 뒤를 보는 장면인가. 앞 화면의 CSS 가 남는 것 자체는 다름으로 치지 않는다."""
-        return bool(self.clicks) and self.clicks[-1].startswith(GO)
+        """셸로 탭을 옮겨 다닌 장면인가. 앞 화면의 CSS 가 남는 것 자체는 다름으로 치지 않는다."""
+        return any(step.startswith(GO) for step in self.clicks)
 
     @classmethod
     def parse(cls, line: str, who: str, size: str, step: int) -> "Scene":
@@ -415,6 +415,15 @@ def compare_scene(scene: Scene, pair: tuple, browsers: list[Browser], show: int)
     return same, f"요소 {len(left):,} 가운데 {len(moved)} 다름 · {rules}", lines
 
 
+def listed_scenes(args: argparse.Namespace) -> list[str]:
+    """옵션이 고른 장면을 주소 목록의 꼴로."""
+    if args.leave:
+        return leaving_scenes(args.leave)
+    if args.enter:
+        return entering_scenes(args.enter)
+    return through_scenes(read_list(args.through)) if args.through else read_list(args.urls)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     add_common_arguments(ap)
@@ -422,12 +431,12 @@ def main(argv: list[str] | None = None) -> int:
     what.add_argument("--urls", help="주소 목록 파일")
     what.add_argument("--leave", metavar="주소", help="이 화면을 떠난 뒤 다른 탭의 모양을 견준다")
     what.add_argument("--enter", metavar="주소", help="다른 탭에서 셸로 들어온 이 화면의 모양을 견준다")
+    what.add_argument("--through", metavar="파일", help="다른 탭을 모두 거쳐 들어온 뒤, 이 주소 목록에서 눌러야 나오는 화면을 견준다")
     ap.add_argument("--sizes", default="pc,tablet,phone")
     ap.add_argument("--without", action="append", default=[], metavar="선택자", help="양쪽 화면에서 빼고 비교할 부분")
     args = ap.parse_args(argv)
     try:
-        listed = leaving_scenes(args.leave) if args.leave else entering_scenes(args.enter) if args.enter else read_list(args.urls)
-        wanted = [(size, line) for size in args.sizes.split(",") for line in listed]
+        wanted = [(size, line) for size in args.sizes.split(",") for line in listed_scenes(args)]
         scenes = [Scene.parse(line, args.who, size, step) for step, (size, line) in enumerate(wanted, 1)]
         with running_pair(args) as servers:
             browsers = [Browser(s, args.clock, tuple(args.without)) for s in servers]
