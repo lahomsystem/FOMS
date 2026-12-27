@@ -85,7 +85,7 @@ function refreshAfterApprove(anchor: string) {
 }
 
 /**
- * 관리자가 업무 게이트(도면 전용 경로 등)에 막혔으면 사유를 받아 한 번만 다시 보낸다.
+ * 관리자가 승인하려다 막혔으면(도면은 전용 단추로만 넘긴다 등) 까닭을 받아 한 번만 다시 보낸다.
  * 그래도 막히면 던진다.
  */
 async function retryAsAdmin(approval: Approval, refused: ApproveAnswer): Promise<ApproveAnswer> {
@@ -98,7 +98,7 @@ async function retryAsAdmin(approval: Approval, refused: ApproveAnswer): Promise
     : null;
   if (again && again.ok) return again.data;
   const failed = (again && again.data) || refused;
-  // 서버 code(COMMAND_REQUIRED·QUEST_INCOMPLETE·전이 충돌)까지 노출해야 원인 파악이 된다.
+  // 서버가 준 코드까지 보여야 왜 막혔는지 알 수 있다.
   const detail = failed.code ? ' (' + failed.code + ')' : '';
   throw new Error((failed.message || failed.error || '처리하지 못했습니다') + detail);
 }
