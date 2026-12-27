@@ -95,12 +95,18 @@
   vertical-align: middle;
 }
 
-/* 라홈 주문 표시 */
-.order-list-container .erp-lahom-logo {
+/* 우리 브랜드로 들어온 주문의 로고 */
+.order-list-container .order-list-brand-logo {
   height: 1.25em;
   width: auto;
   vertical-align: middle;
   flex-shrink: 0;
+}
+
+/* 지방 표시. 열 너비를 잴 때 스크립트가 고객명을 화면 끝(body)에 잠깐 복사하므로, 표 밖의 복사본도 같은 크기여야 한다. */
+:where(body:has(.order-list-container)) .order-list-region-mark,
+:where(.order-list-container) .order-list-table-container .table-fixed-header .order-list-region-mark {
+  font-size: 0.8em;
 }
 
 /* 작업: 수정 · 삭제 단추 두 개가 딱 들어가는 너비로 묶어 옆의 접수일을 덮지 않게 한다. */

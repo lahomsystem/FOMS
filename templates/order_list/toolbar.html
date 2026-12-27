@@ -1,0 +1,47 @@
+{# 목록 위 도구바: 한꺼번에 바꾸기 · 전체 검색 · 열 거르기. 칸들은 form= 으로 목록 화면의 폼에 이어진다. #}
+<div class="order-list-toolbar">
+    <div class="order-list-bulk-actions">
+        <span class="order-list-bulk-actions__label">선택 항목:</span>
+        <select id="bulk-action" name="action" form="bulk-action-form">
+            <option selected disabled>작업 선택</option>
+            <option value="delete">삭제</option>
+            <option value="copy">복사</option>
+            <optgroup label="상태 변경">
+                {# 완료 · AS 는 정해진 단추로만 바꾼다. 여기서 한꺼번에 고르지 못하게 뺀다. #}
+                {% for code, name_val in BULK_ACTION_STATUS.items() if code not in ['COMPLETED', 'AS', 'AS_RECEIVED', 'AS_COMPLETED'] %}
+                <option value="status_{{ code }}">{{ name_val }}</option>
+                {% endfor %}
+            </optgroup>
+        </select>
+        <select name="new_status" class="d-none" id="status-select" form="bulk-action-form">
+            <option value="">상태 선택</option>
+            {% for code, name_val in BULK_ACTION_STATUS.items() if code not in ['COMPLETED', 'AS', 'AS_RECEIVED', 'AS_COMPLETED'] %}
+            <option value="{{ code }}">{{ name_val }}</option>
+            {% endfor %}
+        </select>
+        <input type="date" name="new_measurement_date" class="d-none" id="measurement-date-input"
+            form="bulk-action-form">
+        <input type="text" name="new_manager_name" class="d-none" id="manager-name-input" placeholder="담당자 이름"
+            form="bulk-action-form">
+        <button type="submit" form="bulk-action-form" class="erp-pro-btn erp-pro-btn--primary erp-pro-btn--sm"
+            id="bulk-action-btn">
+            <i class="fas fa-check"></i>
+            <span>적용</span>
+        </button>
+    </div>
+
+    <div class="order-list-search" role="search">
+        <label for="order-search-input" class="visually-hidden">주문 전체 검색</label>
+        <input type="text" id="order-search-input" name="search" form="main-filter-form" placeholder="전체 검색..."
+            value="{{ search_query or '' }}">
+        <button type="submit" form="main-filter-form" class="erp-pro-btn erp-pro-btn--primary erp-pro-btn--sm" aria-label="전체 검색">
+            <i class="fas fa-search"></i>
+        </button>
+    </div>
+    <div class="order-list-filter-actions">
+        <button type="button" id="apply-column-filters-btn"
+            class="erp-pro-btn erp-pro-btn--secondary erp-pro-btn--sm" title="컬럼 필터 적용">필터 적용</button>
+        <a href="{{ url_for('order_pages.index', status=current_status, search=search_query) }}"
+            class="erp-pro-btn erp-pro-btn--outline erp-pro-btn--sm" title="컬럼 필터 초기화">초기화</a>
+    </div>
+</div>

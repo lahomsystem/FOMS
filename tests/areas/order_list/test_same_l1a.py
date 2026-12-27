@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from typing import Any
 
 import pytest
-from flask import Flask, request, template_rendered
+from flask import Flask, render_template, request, template_rendered
 from sqlalchemy import event
 
 from db import db_session, engine
@@ -103,6 +103,8 @@ def open_both(app: Flask, capsys: pytest.CaptureFixture[str], caplog: pytest.Log
         capsys.readouterr()
         caplog.clear()
         with pytest.MonkeyPatch.context() as patch, caplog.at_level(logging.ERROR), watching(app) as seen:
+            # 새 템플릿이 옛것과 같은지는 test_same_l1h_a.py 와 test_same_l1h_b.py 가 본다. 여기서는 옛 템플릿에 그려 건넨 값을 견준다.
+            patch.setattr(module, "render_template", lambda _name, **given: render_template("orders/index.html", **given))
             patch.setitem(app.view_functions, "order_pages.index", module.index)
             patch.setitem(app.view_functions, "order_pages.orders_index_alias", module.orders_index_alias)
             answer = client.get(address, headers=headers)

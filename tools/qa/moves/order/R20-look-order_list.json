@@ -1,9 +1,33 @@
 {
   "moves": {
     "templates/order_list/index.html": {
-      "about": "index 화면 조각.",
+      "about": "주문 목록 화면의 틀과 아직 옮기지 않은 스크립트.",
       "from": [
         "templates/orders/index.html"
+      ]
+    },
+    "templates/order_list/toolbar.html": {
+      "about": "표 위의 한꺼번에 바꾸기와 검색 막대.",
+      "from": [
+        "templates/orders/index.html:650-699"
+      ]
+    },
+    "templates/order_list/table_head.html": {
+      "about": "표의 머리 줄과 열마다 거르는 줄.",
+      "from": [
+        "templates/orders/index.html:706-825"
+      ]
+    },
+    "templates/order_list/order_row.html": {
+      "about": "주문 표의 한 줄. 좁은 화면에서는 카드가 된다.",
+      "from": [
+        "templates/orders/index.html:829-1108"
+      ]
+    },
+    "templates/order_list/options_cell.html": {
+      "about": "주문 줄의 옵션 칸.",
+      "from": [
+        "templates/orders/index.html:899-1062"
       ]
     },
     "frontend/order_list/page/foms-as-cycle-badge.css": {

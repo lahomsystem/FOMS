@@ -8,7 +8,7 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlsplit
 
 import pytest
@@ -40,7 +40,9 @@ class _Page(HTMLParser):
             self.styles += 1
             self._in_style = True
         else:
-            self.events.append(("열기", tag, tuple((name, value or "") for name, value in attrs)))
+            # class 안의 줄바꿈과 들여쓰기는 뜻이 없어 한 칸으로 줄인다.
+            self.events.append(("열기", tag, tuple(
+                (name, " ".join((value or "").split()) if name == "class" else value or "") for name, value in attrs)))
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "style":
@@ -62,6 +64,61 @@ def _parse(html: str) -> _Page:
 
 def _is_own_css(event: Event) -> bool:
     return event[1] == "link" and "dist/order-list.css" in dict(event[2]).get("href", "")
+
+
+def _is_own_script(event: Event) -> bool:
+    return event[0] == "열기" and event[1] == "script" and "dist/order-list.js" in dict(event[2]).get("src", "")
+
+
+def without_own_files(events: list[Event]) -> list[Event]:
+    """새 화면이 싣는 제 CSS 와 제 스크립트(여닫는 태그 둘)만 뺀다."""
+    kept: list[Event] = []
+    closing = False
+    for event in events:
+        if closing:
+            assert event == ("닫기", "script", ())
+            closing = False
+        elif _is_own_script(event):
+            closing = True
+        elif not _is_own_css(event):
+            kept.append(event)
+    return kept
+
+
+TRASH_QUESTION = "이 주문을 휴지통으로 이동하시겠습니까?"
+# 화면에 적혀 있던 모양과 묻는 말 가운데 옮긴 것 전부다. (태그, 옛 속성) → 새 속성
+MOVED: dict[tuple[str, str, str], tuple[str, str] | None] = {
+    ("form", "style", "display: none;"): ("class", "d-none"),
+    ("div", "style", "display: none;"): None,
+    ("button", "style", "font-size: 0.6rem; line-height: 1; width: 18px; height: 18px;"): None,
+    ("button", "style", "padding: 2px 6px; font-size: 0.75rem;"): None,
+    ("pre", "style", "white-space: pre-wrap; word-break: break-all; margin-bottom: 0;"): ("class", "options-plain-text"),
+    ("i", "class", "fas fa-map-marker-alt text-warning ms-1"):
+        ("class", "fas fa-map-marker-alt text-warning ms-1 order-list-region-mark"),
+    ("i", "style", "font-size: 0.8em;"): None,
+    ("img", "class", "erp-lahom-logo ms-1"): ("class", "order-list-brand-logo ms-1"),
+    ("button", "onclick", f"return confirm('{TRASH_QUESTION}');"): ("data-list-confirm", TRASH_QUESTION),
+}
+
+
+def _is_moved_place(tag: str, attrs: dict[str, str]) -> bool:
+    if tag in ("form", "div"):
+        return attrs.get("id") == "main-filter-form" or attrs.get("class") in ("options-full-content", "notes-full-content")
+    return True
+
+
+def moved(events: list[Event]) -> list[Event]:
+    """옛 화면의 태그를 새 화면에 있어야 할 꼴로 바꾼다. 속성의 순서는 보지 않는다."""
+    answer: list[Event] = []
+    for kind, name, attrs in events:
+        if kind == "열기" and _is_moved_place(name, dict(attrs)):
+            attrs = tuple(new for old in attrs if (new := MOVED.get((name, *old), old)) is not None)
+        answer.append((kind, name, tuple(sorted(attrs))))
+    return answer
+
+
+def in_any_order(events: list[Event]) -> list[Event]:
+    return [(kind, name, tuple(sorted(attrs))) for kind, name, attrs in events]
 
 
 def _order(number: int, **values: Any) -> SimpleNamespace:
@@ -98,8 +155,9 @@ def _draw(template: str, parent: str, orders: list[SimpleNamespace]) -> str:
 def test_the_list_page_draws_the_same(parent: str, orders: list[SimpleNamespace]) -> None:
     old = _parse(_draw("orders/index.html", parent, orders))
     new = _parse(_draw("order_list/index.html", parent, orders))
-    assert [event for event in new.events if not _is_own_css(event)] == old.events
+    assert in_any_order(without_own_files(new.events)) == moved(old.events)
     assert sum(map(_is_own_css, new.events)) == 1
+    assert sum(map(_is_own_script, new.events)) == 1
     assert new.styles == old.styles - 1
 
 
@@ -122,7 +180,9 @@ SNAPSHOT = """() => [document.body, ...document.querySelectorAll('.order-list-co
   .flatMap(e => ['', '::before', '::after'].map(part => {
     const look = getComputedStyle(e, part || null), box = e.getBoundingClientRect();
     if (part && ['none', 'normal'].includes(look.content)) return '';
-    return [e.tagName, e.id, e.className, part, box.x, box.y, box.width, box.height,
+    const names = String(e.className).trim().replace(/\\s+/g, ' ').replace('order-list-brand-logo', 'erp-lahom-logo')
+      .replace(/ order-list-region-mark$|^options-plain-text$|^d-none$/, '');
+    return [e.tagName, e.id, names, part, box.x, box.y, box.width, box.height,
       ...[...look].filter(p => !p.startsWith('--')).map(p => p + ':' + look.getPropertyValue(p))].join('|');
   }))"""
 FINISH = "() => document.getAnimations().forEach(a => { try { a.finish(); } catch { a.cancel(); } })"
@@ -139,7 +199,25 @@ PICK_ROWS = """() => {
 }"""
 
 
-def _looks(browser: Any, html: str, width: int, motion: str, *, with_old_global: bool) -> dict[str, list[str]]:
+Keep = Callable[[str], None]
+
+
+def _walk(page: Any, keep: Keep) -> None:
+    keep("처음")
+    page.evaluate(OPEN_LONG_TEXT)
+    keep("긴 글을 펼침")
+    page.evaluate(PICK_ROWS)
+    keep("줄을 고르고 열 너비를 끄는 중")
+    for spot in ("tbody tr:nth-child(1) td.th-id", "tbody tr:nth-child(2) td.th-id", "#toggle-all-notes",
+                 "tbody .toggle-options"):
+        target = page.locator(spot).first
+        if target.is_visible():
+            target.hover(force=True)
+            keep(f"마우스를 올림 {spot}")
+
+
+def _looks(browser: Any, html: str, width: int, motion: str, *, with_old_global: bool,
+           walk: Callable[[Any, Keep], None] = _walk) -> dict[str, list[str]]:
     shelf = Path(os.environ.get("FOMS_CDN_SHELF") or "/nowhere")
     own_css = "\n".join((PAGE / name).read_text(encoding="utf-8") for name in PIECES)
 
@@ -169,17 +247,7 @@ def _looks(browser: Any, html: str, width: int, motion: str, *, with_old_global:
         page.evaluate(FINISH)
         seen[name] = page.evaluate(SNAPSHOT)
 
-    keep("처음")
-    page.evaluate(OPEN_LONG_TEXT)
-    keep("긴 글을 펼침")
-    page.evaluate(PICK_ROWS)
-    keep("줄을 고르고 열 너비를 끄는 중")
-    for spot in ("tbody tr:nth-child(1) td.th-id", "tbody tr:nth-child(2) td.th-id", "#toggle-all-notes",
-                 "tbody .toggle-options"):
-        target = page.locator(spot).first
-        if target.is_visible():
-            target.hover(force=True)
-            keep(f"마우스를 올림 {spot}")
+    walk(page, keep)
     context.close()
     return seen
 

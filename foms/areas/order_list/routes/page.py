@@ -56,7 +56,7 @@ def index():
 def _list_page(values: dict[str, Any], user: Any) -> Response:
     """목록 화면을 그린다. 메뉴로 넘어올 때는 가운데 부분만 그리고 그렇다고 머리글에 적는다."""
     html = render_template(
-        'orders/index.html',
+        'order_list/index.html',
         **values,
         status_list=STATUS,
         STATUS=STATUS,
