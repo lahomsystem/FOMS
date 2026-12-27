@@ -104,6 +104,16 @@ def test_box_not_sent(both: BothSides, missing: str) -> None:
     assert page.status == (302 if missing == "team" else 200)
 
 
+def test_reset_without_a_username(both: BothSides) -> None:
+    """아이디 칸이 없거나 비었으면 아무것도 적지 않고 화면만 다시 보인다."""
+    def act(browser: Visitor, _seed: Any) -> None:
+        browser.post("/password-reset/request")
+        browser.post("/password-reset/request", username="  ")
+
+    assert [page.status for page in both(_boss, act)] == [200, 200]
+    assert db_session.query(PasswordResetRequest).count() == 0
+
+
 def test_database_still_works_after_a_failed_save(app: Any) -> None:
     """저장이 틀어진 뒤에도 같은 요청 안에서 자료를 읽을 수 있다."""
     with app.test_request_context("/register"):

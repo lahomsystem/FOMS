@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -9,6 +10,7 @@ import pytest
 import foms.areas.account.routes.session as new_session
 import foms.web.auth.routes as old_routes
 from db import db_session
+from foms.services import post_auth_navigation
 from models import SecurityLog, User
 from tests.areas.account.both_sides import (  # noqa: F401 — both 는 fixture 다.
     PASSWORD,
@@ -176,6 +178,40 @@ def test_session_of_someone_gone(both: BothSides, monkeypatch: Any, found: str |
     assert page.status == 200
     assert "기존 로그인 세션이 만료되어 다시 로그인해주세요." in page.text
     assert "user_id" not in page.login
+
+
+def test_session_of_someone_turned_off(both: BothSides, monkeypatch: Any) -> None:
+    """로그인해 있는 사이에 꺼진 계정은 로그인 화면부터 다시 본다."""
+    def look_up(user_id: int) -> Any:
+        return SimpleNamespace(id=user_id, is_active=False)
+
+    monkeypatch.setattr(old_routes, "get_user_by_id", look_up)
+    monkeypatch.setattr(new_session, "get_user_by_id", look_up)
+
+    def act(browser: Visitor, ids: dict[str, int]) -> None:
+        browser.put_session(user_id=ids["hong"], username="hong", role="STAFF")
+        browser.get("/login")
+
+    page = both(_team, act)[0]
+    assert (page.status, "user_id" in page.login) == (200, False)
+
+
+def test_phone_goes_to_the_phone_home(both: BothSides, monkeypatch: Any) -> None:
+    """휴대폰에서는 로그인 · 가입 · 전환이 모두 휴대폰 첫 화면으로 보낸다."""
+    monkeypatch.setattr(post_auth_navigation, "wizard_new_order_enabled", lambda _user_id: True)
+
+    def seed() -> dict[str, int]:
+        return {**_team(), "boss": add_user("boss", role="ADMIN")}
+
+    def act(browser: Visitor, ids: dict[str, int]) -> None:
+        browser.post("/login?mobile_app=1", username="boss", password=PASSWORD)
+        for path in ("/login", "/register"):
+            browser.get(f"{path}?mobile_app=1")
+        browser.post(f"/switch-user/{ids['hong']}?mobile_app=1")
+        browser.post("/switch-back?mobile_app=1")
+
+    seen = both(seed, act)
+    assert [page.goes_to for page in seen[:4]] == ["/erp/dashboard"] * 4
 
 
 def test_logout(both: BothSides) -> None:
