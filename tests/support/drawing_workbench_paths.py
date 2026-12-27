@@ -84,6 +84,10 @@ _FILES = {
     "GALLERY_SCRIPT": ("js/foms/tablet-drawing-gallery.js", "dist/drawing-workbench-tablet-gallery.js"),
     "REVIEW_SCRIPT": ("js/foms/tablet-drawing-review.js", "dist/drawing-workbench-tablet-review.js"),
     "GALLERY_SCRIPT_WAITS": ("defer", 'type="module"'),
+    # 목록과 날짜 판에 싣는 요청 서랍의 모양과 스크립트.
+    "REQUEST_DRAWER_FILES": ((f"{_LINKS}/workbench-request-drawer.css", "js/drawing/workbench-request-drawer.js",
+                              "js/drawing/workbench-request-drawer-live.js"),
+                             ("dist/drawing-base-workbench-request-drawer.css", "dist/drawing-base-request-drawer.js")),
     # 눌러도 줄을 누른 것으로 치지 않는 자리에 적는 글.
     "STAYS_ON_LIST": ('onclick="event.stopPropagation();"', "data-dw-stay"),
     # 저장소 맨 위에서 본 템플릿 경로.

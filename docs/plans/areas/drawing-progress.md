@@ -6,17 +6,16 @@
 
 **지금 하는 것**(12-27 다시 시작): 많이 쓰는 덩이부터 하나씩 통째로 끝낸다. 차례는 작업실 목록(`drawing_workbench`) → 마법사(`drawing_wizard`) → 상세(`drawing_detail`) → 전달 · 확인 · 고치기 · 펜 · AS 다. 주간 한도의 60%에 가까워지면 올리고 쉬었다가 토요일(1월 2일)에 잇는다.
 
-- **작업실 목록(`drawing_workbench`) 마무리**: 코드는 다 됐다. 눌러 보는 장면을 옛것과 견줘 다른 곳을 고쳤고, 확인 칸과 관문이 남았다.
-- **마법사(`drawing_wizard`) 스크립트 나누기**: 끝난 조각 w5a · w5b · w5g · w8a · w9a · w9b. 도는 조각 w5c · w8b · w10b.
-- 끝난 덩이는 `drawing_agent` 하나다. 켠 스위치는 없다. 서버는 아홉 덩이 모두 나눴다.
+- **작업실 덩이 끝**(아래에 결과와 함께 받을 파일을 적었다).
+- **마법사(`drawing_wizard`) 스크립트 나누기**: 끝난 조각 w5a · w5b · w5g · w8a · w9a · w9b · w5c · w10b. 도는 조각 w5d · w8b · w10a.
+- 끝난 덩이는 `drawing_agent` · `drawing_workbench` 둘이다. 켠 스위치는 없다. 서버는 아홉 덩이 모두 나눴다.
 
 다음에 할 것:
 
-1. 작업실: 확인 칸 → `area_gate.py drawing_workbench` → "작업실 덩이 끝".
-2. 마법사: 남은 조각 w5d · w5e · w5f · w10a, 맨 끝에 w5h(시작 · 단추 잇기). 맡길 글은 `drawing-jobs.md`, 가를 자리는 `drawing-wizard-split.md`. 그다음 w11(템플릿 · CSS) → 견주기 → 관문.
-3. 상세: d2d(공장 요청 · 재시공 · 장 공장) → d3(템플릿 · CSS). 맡길 글 d2d 는 `drawing-jobs.md` 에 있다.
-4. handoff · confirm · fix · pen · as: 남은 갈림 줄, 견주기 다시, 관문. fix 의 틀린 사본은 838곳 가운데 238곳까지 봤다.
-5. 구역 마무리(작업 번호 · 어려운 말 · 사람 이름).
+1. 마법사: 남은 조각 w5e · w5f, 맨 끝에 w5h(시작 · 단추 잇기). 맡길 글은 `drawing-jobs.md`, 가를 자리는 `drawing-wizard-split.md`. 그다음 w11(템플릿 · CSS) → 견주기 → 관문.
+2. 상세: d2d(공장 요청 · 재시공 · 장 공장) → d3(템플릿 · CSS). 맡길 글 d2d 는 `drawing-jobs.md` 에 있다.
+3. handoff · confirm · fix · pen · as: 남은 갈림 줄, 견주기 다시, 관문. fix 의 틀린 사본은 838곳 가운데 238곳까지 봤다.
+4. 구역 마무리(작업 번호 · 어려운 말 · 사람 이름).
 
 ## 덩이마다 어디까지 왔나
 
@@ -32,7 +31,7 @@
 
 - 눌러 보는 장면 `behave/drawing_workbench.py`(보드 · 목록 · 요청 서랍 · 태블릿 · 휴대폰)와 화면 30장(PC · 태블릿 · 휴대폰 열 장씩)이 옛것과 같다. 화면에서 다른 것은 CSS 를 싣는 파일뿐이고, 요소의 모양 값은 모두 같다. API 답이 다른 줄은 모두 화면 HTML 이고, 그 HTML 은 `test_same_r3e_html.py` · `test_same_r3f_html.py` · `test_same_tablet_sheet.py` 가 일부러 바꾼 태그만 걷어 내고 한 글자씩 견준다.
 - 견주다 고친 것 셋: ① 현황판에 다녀오면 단계 칸 여백이 줄던 것(옛 `!important` 일곱 개를 되살림) ② 작업실 주소를 바로 연 뒤 주문을 누르면 상세의 카드 오른쪽 여백이 8px 로 줄던 것(옛것은 20px). 바로 열 때만 싣는 `after-first-open.css` 를 두었다. 셸로 들어온 작업실에서는 옛것도 남지 않는다. ③ 목록 CSS 를 본문에 실어 셸이 한 번 더 받고 기다리던 것. 옛것처럼 바로 열 때는 문서 머리에, 셸로 올 때는 조각에 싣는다.
-- `area_gate.py drawing_workbench`: GATE
+- `area_gate.py drawing_workbench`: 통과 9 · 실패 3. 작업실 몫으로 걸린 옛 시험 셋(옛 파일 이름을 찾던 것)은 고쳐서 두 갈래 모두 통과했다. 남은 실패는 아직 나누는 중인 마법사와 다른 덩이 때문이다: `in_step`(마법사 장부), `npm_test`(그리기 조각의 중간 모습 1개, 컴퓨터가 바빠 시간이 넘은 것 2개), `test_our_new_code_is_clean`. 구역 시험은 새 갈래 3099개, 옛 갈래 3102개가 통과했다.
 - 먼저 받을 때 함께 받을 새 코드(모두 나누기와 견주기가 끝난 서버 파일이고, 안 끝난 화면 코드에는 기대지 않는다):
   - `drawing_base` 폴더 통째(서버 · 화면).
   - `drawing_as`: `queries/{__init__,order,records}` · `service/{__init__,drawing,drawing_drafts,drawing_notify,drawing_run,drawing_sent,drawing_sheets,drawing_steps,drawing_views}`
@@ -88,7 +87,7 @@
 - 화면마다 값을 넣는 등록 둘(`drawing_final_pen_on` · `drawing_request_drawer_on`)과 수령 확인 명령 등록은 옮기지 않고 옛 등록을 쓴다. 두 번 등록하면 앱이 구역을 달지 못한다. **옛 코드를 지울 때 새 자리로 옮겨야 한다.**
 - 주문을 쓰는 새 파일 가운데 옛 파일이 명단에 있는 것은 같은 갈래로 저장 길 명단에 올렸다. 옛 자리도 명단에 없던 다섯은 올리지 않고 `test_rev_99.py` 의 기준값을 바탕의 39에서 44로 올렸다. **합칠 때는 바탕의 수에 도면의 다섯을 더한다.**
 - `tests/domains/test_new_areas.py` 의 고침은 상담 AI 가지(`clean/assistant`)의 것과 글자까지 같다. 요청 횟수 제한이 스위치를 감싼 주소가 있어서 필요하다.
-- `as_drawing.py` 와 `final_drawing_gate.py` 의 `__all__` 에서 남의 이름 하나씩(`as_drawing_keys` · `DRAWING_GATED_COMMANDS`)을 뺐다. `same_code.py` 의 상수 '다름 2'가 이것이다. 새 코드는 그 이름을 주인 파일에서 바로 부른다.
+- `as_drawing.py` 와 `final_drawing_gate.py` 의 `__all__` 에서 남의 이름 하나씩(`as_drawing_keys` · `DRAWING_통과 9 · 실패 3. 작업실 몫으로 걸린 옛 시험 셋(옛 파일 이름을 찾던 것)은 고쳐서 두 갈래 모두 통과했다. 남은 실패는 아직 나누는 중인 마법사와 다른 덩이 때문이다: `in_step`(마법사 장부), `npm_test`(그리기 조각의 중간 모습 1개, 컴퓨터가 바빠 시간이 넘은 것 2개), `test_our_new_code_is_clean`. 구역 시험은 새 갈래 3099개, 옛 갈래 3102개가 통과했다.D_COMMANDS`)을 뺐다. `same_code.py` 의 상수 '다름 2'가 이것이다. 새 코드는 그 이름을 주인 파일에서 바로 부른다.
 
 - `templates/drawing/layout.html` 은 옮기지 않는다. 틀 구역이 옮길 것이다. 새 도면 템플릿은 이 파일을 물려받는다.
 - 마법사 화면(`wizard.js`)은 가장 어려워 맨 나중에 한다. 작은 덩이부터 끝낸다.

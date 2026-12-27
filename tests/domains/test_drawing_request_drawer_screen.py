@@ -15,7 +15,7 @@ import pytest
 
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 from tests.support.drawing_fix_transfer_seed import login, make_order, make_user
-from tests.support.drawing_workbench_paths import request_drawer
+from tests.support.drawing_workbench_paths import REQUEST_DRAWER_FILES, request_drawer
 from tests.support.js_source_helpers import node_eval
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,11 +44,12 @@ def _html(client, user, path, monkeypatch, *, switch: bool) -> str:
 def test_drawer_on_for_drawing_team_and_admin(client, monkeypatch, who):
     user = make_user("김도면", team="DRAWING") if who == "drawing" else make_user("한관리", team=None, role="ADMIN")
     oid = make_order(2, stage="DRAWING")
-    for path in ("/erp/drawing-workbench", f"/erp/drawing-workbench/{oid}"):
+    detail_files = ("css/contexts/drawing/workbench-request-drawer.css", "js/drawing/workbench-request-drawer.js",
+                    "js/drawing/workbench-request-drawer-live.js")
+    for path, files in (("/erp/drawing-workbench", REQUEST_DRAWER_FILES), (f"/erp/drawing-workbench/{oid}", detail_files)):
         html = _html(client, user, path, monkeypatch, switch=True)
         assert html.count("data-dwrd-root") == 1, path
-        for rel in ("css/contexts/drawing/workbench-request-drawer.css", "js/drawing/workbench-request-drawer.js",
-                    "js/drawing/workbench-request-drawer-live.js"):
+        for rel in files:
             assert hashed_asset_ref(rel) in html, (path, rel)
 
 

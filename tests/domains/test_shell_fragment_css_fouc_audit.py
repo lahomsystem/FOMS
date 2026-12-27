@@ -76,6 +76,9 @@ _TAB_TEMPLATES: dict[str, tuple[str, tuple[str, ...]]] = {
     ),
 }
 
+#: 주소를 바로 열 때만 싣는 CSS. 셸로 옮겨 간 다음 화면에만 먹고 제 화면의 모양에는 쓰지 않으니 조각에는 싣지 않는다.
+_ONLY_ON_DIRECT_OPEN = {"dist/drawing-workbench-after-first-open.css"}
+
 # 템플릿이 CSS 를 부르는 두 꼴: asset_url('css/….css') · url_for('static', filename='css/….css')
 _LINK_RE = re.compile(
     r"""(?:asset_url\(\s*|url_for\(\s*['\"]static['\"]\s*,\s*filename\s*=\s*)['\"]([^'\"]+\.css)['\"]""",
@@ -120,7 +123,7 @@ def test_shell_fragment_includes_full_page_stylesheet_links(path: str):
         return
 
     frag_blob = "\n".join(_read(rel) for rel in frag_rels)
-    missing = [name for name in required if name not in frag_blob]
+    missing = [name for name in required if name not in frag_blob and name not in _ONLY_ON_DIRECT_OPEN]
     assert not missing, (
         f"{path}: page-local CSS missing from shell fragment → FOUC on first tab entry. "
         f"missing={missing} full={full_rel} fragment={frag_rels}"
