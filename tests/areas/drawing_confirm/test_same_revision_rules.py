@@ -144,7 +144,7 @@ def test_who_may_edit_is_the_same(user):
 
 BODIES: list[Any] = [
     None, {}, {"note": 3}, {"note": " "}, {"note": "넓혀 주세요"}, {"note": REQUEST["note"]}, {"files": []},
-    {"files": [{"key": f"{MINE}a.png"}]}, {"files": [{"key": "남의 것"}]}, {"source": "customer", "received_via": "phone"},
+    {"files": [{"key": f"{MINE}a.png"}]}, {"files": [{"key": "남의 것"}]}, {"files": 5}, {"files": [{"key": "남의 것"}] * 40}, {"source": "customer", "received_via": "phone"},
     {"received_via": "store"}, {"source": "sales"}, {"target_file_keys": "글"}, {"target_file_keys": [" "]},
     {"target_file_keys": ["k/b"]}, {"target_file_keys": ["k/a", " k/b ", "k/a"]}, {"target_drawing_keys": ["없음"]},
     {"target_file_keys": []}]
@@ -175,3 +175,10 @@ def _edit(module: Any) -> Any:
         return [done, module.edit_revision_prefill(7, done[0])]
 
     return run
+
+
+@pytest.mark.parametrize("sd", [{}, {"parties": None}, {"parties": {"customer": {"name": " 홍길동 "}}}, {"parties": {"customer": None}}], ids=short)
+def test_customer_name_is_the_same(sd):
+    """이름이 없으면 빈 글자다."""
+    named = both(old_routes._order_customer_name, new_revision.order_customer_name, sd)
+    assert named == ("홍길동" if (sd.get("parties") or {}).get("customer") else "")
