@@ -175,6 +175,8 @@ by_hand·build·clean 됨. 남은 것 보고
 07:13 draw-kit.ts·draw-shape.test.ts 씀(16/17). 다음 draw-text, draw-image
 글·그림 시험 다 씀(draw- 37개 통과). 다음 틀린 사본 1회
 까닭 · 표 만듦. 틀린 사본 돌리는 중(shape→text→image)
+놓친 것 시험 더함(42개 통과). 마무리 확인 중
+끝. 보고만 남음
 
 ## w5d: 그리기 · 글 · 그림 넣기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -249,6 +251,7 @@ w5b 가 알린 것: `watchShift()` 를 `init` 보다 먼저 → `createKonva()` 
 - (w10b 가 넘김) main.ts 시작 차례: ① 마법사 `init`(그 안 `wireStatic` 에서 `initToolsMenu({ toggleMenu, closeMenus })` → appbar 의 `init({ closeMenus })`, 그 뒤 `watchLayout(…)`) ② `initAs(core)` ③ `initFactory(core)` ④ `initSaveSend(core)`(빼먹으면 저장 창이 안 뜬다) ⑤ `initCrop(core)` ⑥ `initUiSwitch(core)` ⑦ V2 틀(V2 화면일 때) ⑧ `connect()`(`frame/alert-bridge`). 각 init 은 한 번만. 옛것은 스크립트가 따로라 하나가 멈춰도 다음 것이 돌았으니, 새것도 하나가 던지면 콘솔에 남기고 다음을 부른다.
 - `drawing_base/fix/hotfix-factory-pick.ts` 가 `ask('FomsWizardCore')` · `ask('FomsBlankSheet')` 로 찾으니 둘 다 `offer` 한다.
 - (w8b 가 넘김) `main.ts`: `import { init as initV2 } from './v2/shell'`, core 준비 뒤 `if (UI === 'v2') initV2(core);` 를 화면을 열 때 한 번만 부른다(옛 `window.FomsV2` 있으면 멈추던 막음은 새 init 에 없다). `core/core.ts` 의 `exposeCore()` 가 다는 객체를 `V2Core`(`v2/core-types.ts`) 타입으로 내놓는다.
+- (w5d 가 넘김) 시작 때 이을 것: `setPenMode` · `setPenColor` · `setPenWidth` · `setHiColor` · `setHiWidth` · `applyEditColor` · `renderPresetMenu` · `renderEditPresetMenu` · `trimSelectedImage`, 그리고 `bindCanvasDnd` 를 한 번. `image-add.ts` 의 `partUploadSeq` · `photoDragMap` 단언은 w5e 가 끝났으니 걷는다.
 
 ## 일꾼 메모 w8a
 

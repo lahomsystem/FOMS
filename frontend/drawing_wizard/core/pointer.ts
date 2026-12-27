@@ -42,7 +42,7 @@ function pressWithTool(press: Konva.KonvaEvent<MouseEvent>): void {
   if (annoMode === 'text') { addTextAt(press.evt); return; }
   if (isShapeType(annoMode)) {
     press.evt.preventDefault();   // 그리는 동안 글이 골라지지 않게 한다
-    startDrawShape(press.evt, annoMode);
+    startDrawShape(press);
     return;
   }
   if (press.target === konvaStage) { pressEmpty(press); }

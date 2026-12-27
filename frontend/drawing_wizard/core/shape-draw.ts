@@ -5,7 +5,7 @@ import { isShapeType, isStrokeType, rid } from './rules';
 import { rebuildAnno, selectById } from './selection';
 import { konvaLayer, pointerLogical, transformer } from './stage';
 import { wiz } from './state';
-import { setAnnoMode } from './tool-mode';
+import { annoMode, setAnnoMode } from './tool-mode';
 import type { LineObject, Point, ShapeObject, Stroke } from './types';
 
 type BoxMode = ShapeObject['type'];
@@ -81,25 +81,27 @@ function draftOf(mode: ShapeMode, start: Point): Draft {
 }
 
 /** 누른 자리에서 그리기 시작한다. 그림 판 밖에서 놓아도 끝나도록 창에서 듣는다. */
-export function startDrawShape(evt: MouseEvent, mode: ShapeMode): void {
-  const start = pointerLogical(evt);
+export function startDrawShape(e: Konva.KonvaEvent): void {
+  const mode = annoMode;
+  if (!isShapeType(mode)) { return; }
+  const start = pointerLogical(e.evt as MouseEvent);
   const draft = draftOf(mode, start);
   konvaLayer!.add(draft.node);
   transformer!.moveToTop();
   shapeDrawActive = true;
 
-  function endAt(at: MouseEvent): Point { return constrainShapeEnd(mode, start, pointerLogical(at), at.shiftKey); }
+  const endAt = function (at: MouseEvent): Point { return constrainShapeEnd(mode, start, pointerLogical(at), at.shiftKey); };
   function move(at: MouseEvent): void {
     draft.stretch(endAt(at));
     konvaLayer!.batchDraw();
   }
-  function up(at: MouseEvent): void {
+  const up = function (at: MouseEvent): void {
     window.removeEventListener('mousemove', move, true);
     window.removeEventListener('mouseup', up, true);
     shapeDrawActive = false;
     draft.node.destroy();
     finishDrawShape(mode, start, endAt(at));
-  }
+  };
   window.addEventListener('mousemove', move, true);
   window.addEventListener('mouseup', up, true);
 }

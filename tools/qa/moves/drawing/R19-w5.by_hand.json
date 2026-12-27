@@ -556,7 +556,7 @@
   "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
  },
  "static/js/drawing/wizard.js:startDrawShape": {
-  "why": "도형마다 끄는 동안의 모습을 함수로 나누고, 누른 일과 도형을 따로 받는다. 보이는 것과 넣는 것은 같다",
+  "why": "도형마다 끄는 동안의 모습을 함수로 나눴다. 보이는 것과 넣는 것은 같다",
   "test": "tests/frontend/drawing_wizard/draw-shape.test.ts"
  },
  "static/js/drawing/wizard.js:constrainShapeEnd": {
