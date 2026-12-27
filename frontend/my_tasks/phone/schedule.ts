@@ -1,11 +1,12 @@
-/** 내 일정 탭: 시공일이 빠른 순으로 고객마다 한 줄. 진행 단계와 처리 단추가 줄 안에 있다. */
+/** 내 일정 탭: 시공일이 빠른 순으로 고객마다 한 줄. 줄을 누르면 단계별 날짜와 처리 단추가 펼쳐진다. */
 import { html, NOTHING, type Html } from '../../shell/html';
 import { confirmOf } from '../lib/board';
 import { orderAddress, phoneAddress } from '../lib/links';
 import { openRow } from '../lib/open-row';
 import { dateBox, lateBox, NO_VISIT_DAY, orderNo, tagChip, unownedBox, unpaidBox, unplannedBox } from '../lib/parts';
+import { buildKey, buildTable, placeText } from '../lib/row';
 import { dayLeft, dayText, kindWord } from '../lib/text';
-import { isLate, nowText, paceTag, track } from '../lib/track';
+import { nowText, track } from '../lib/track';
 import type { Build, MyTasks, ScheduleKind, ScheduleRow, UndatedRow } from '../lib/types';
 import { callLink, section } from './row';
 import { confirmBody } from './todo';
@@ -30,33 +31,20 @@ function plainActions({ id, phone, can_measure: canMeasure }: Build): Html {
     <a class="mytask-order" href="${orderAddress(id, 'phone')}">주문 열기 →</a>`;
 }
 
-function buildBody(row: Build): Html {
+function buildBody(row: Build, today: string): Html {
   const confirm = confirmOf(row.id);
   const now = nowText(row);
-  return html`${now.text ? html`<p class="mytask-fact">${now}</p>` : NOTHING}
+  return html`<div class="mytask-top">${placeText(row)}${callLink(row.name, row.phone)}</div>
+    ${track(row, today)}
+    ${row.can_set ? html`<div class="mytask-setday">${dateBox(row, today)}</div>` : NOTHING}
+    ${now.text ? html`<p class="mytask-fact">${now}</p>` : NOTHING}
     ${row.balance ? html`<p class="mytask-fact"><b>잔금 ${row.balance}</b> · 아직 입금이 확인되지 않았습니다.</p>` : NOTHING}
     ${confirm ? html`<div class="mytask-gap">${confirmBody(confirm)}</div>` : plainActions(row)}`;
 }
 
-function buildRow(row: Build, today: string): Html {
-  const { id, name, due, balance } = row;
-  const key = `build:${id}`;
-  const isOpen = openRow() === key;
-  const state = `${isLate(row) ? ' foms-tower__field--risk is-late' : ''}${isOpen ? ' is-open' : ''}`;
-  return html`<div class="foms-tower__field mytask-row mytask-build${state}" data-mytask-key="${key}">
-    <button type="button" class="foms-tower__field-main" data-mytask-toggle aria-expanded="${String(isOpen)}">
-      <span class="foms-tower__field-time">${due ? html`${dayLeft(due, today)}<small>${dayText(due)}</small>` : '미정'}</span>
-      <span class="foms-tower__field-body">
-        <span class="foms-tower__field-line"><span class="foms-tower__field-name">${name} ${orderNo(id)}</span>${tagChip(paceTag(row, today))}</span>
-        <span class="foms-tower__field-line"><span class="foms-tower__field-addr">${dotted(row.item, row.address)}</span>${
-          balance ? tagChip([row.soon ? 'risk' : 'warn', `잔금 ${balance}`]) : NOTHING}</span>
-      </span>
-      ${track(row, today)}
-    </button>
-    ${callLink(name, row.phone)}
-    ${row.can_set ? html`<div class="mytask-setday">${dateBox(row, today)}</div>` : NOTHING}
-    ${isOpen ? html`<div class="mytask-open">${buildBody(row)}</div>` : NOTHING}
-  </div>`;
+function buildTableOf(builds: readonly Build[], today: string): Html {
+  const toggle = html`data-mytask-toggle`;
+  return buildTable(builds.map((build) => ({ build, isOpen: openRow() === buildKey(build), toggle, body: () => buildBody(build, today) })), today);
 }
 
 /** 실측 · AS 줄. 왼쪽에는 날짜를, 종류는 이름 앞에 적는다. */
@@ -91,14 +79,14 @@ function visitSection({ today, schedule, undated }: MyTasks): Html {
 function buildSection({ today, builds, counts }: MyTasks): Html {
   if (!builds.length) return NOTHING;
   const alert = counts.risky ? html`<b>늦음 ${counts.risky}건</b> — 시공일에 맞추려면 서둘러야 합니다` : NOTHING;
-  return section(`시공 ${builds.length}건`, '시공일 빠른 순', alert, builds.map((row) => buildRow(row, today)));
+  return section(`시공 ${builds.length}건`, '시공일 빠른 순', alert, [buildTableOf(builds, today)]);
 }
 
 export function scheduleList(data: MyTasks, opened: ReadonlySet<string>): Html {
   const { today, unowned, unbuilt, overdue, unpaid_after: unpaid, unplanned } = data;
   const all = html`${unownedBox(unowned, today, opened, 'phone')}
     ${buildSection(data)}
-    ${unbuilt.length ? section(`시공일 미정 ${unbuilt.length}건`, '', NOTHING, unbuilt.map((row) => buildRow(row, today))) : NOTHING}
+    ${unbuilt.length ? section(`시공일 미정 ${unbuilt.length}건`, '', NOTHING, [buildTableOf(unbuilt, today)]) : NOTHING}
     ${visitSection(data)}
     ${lateBox(overdue, opened, 'phone')}
     ${unpaidBox(unpaid, opened, 'phone')}

@@ -1,0 +1,27 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>내 일정 줄 높이 시안</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f6f7fb;color:#151a24;font:16px/1.6 'Pretendard Variable','Malgun Gothic',sans-serif;word-break:keep-all}
+.wrap{padding:22px 28px 48px}h1{margin:0;font-size:25px}h2{margin:0;font-size:19px}p{margin:0;color:#475569}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}.gap{width:20px}
+button{font:inherit;cursor:pointer;min-height:44px;padding:8px 18px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-weight:700}button[aria-pressed=true]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start}.col{display:grid;gap:10px}.col p{min-height:104px}.phone .col{width:392px}.desk .col{width:560px}
+.col strong{color:#1d4ed8}.fr{position:relative;overflow:hidden;border:1px solid #cbd5e1;background:#fff;box-shadow:0 14px 40px rgba(17,24,39,.16)}
+.phone .fr{width:392px;height:846px;border-radius:26px}.phone iframe{width:390px;height:844px;border:0}
+.desk .fr{height:902px;border-radius:12px}.desk iframe{position:absolute;right:0;width:1440px;height:900px;border:0}
+</style></head><body><div class="wrap">
+<h1>‘내 일정’ 한 건의 높이 줄이기</h1><p>같은 주문 15건을 세 가지 모양으로 놓았습니다. 줄을 누르면 단계별 날짜와 처리 단추가 펼쳐집니다. 처리 단추를 누르면 열리는 창은 지금과 같아서 시안에는 넣지 않았습니다. 이름은 모두 가상이고, 오늘은 12월 24일로 두었습니다.</p>
+<div class="bar"><button data-k="phone">휴대폰</button><button data-k="desk">PC 서랍</button><span class="gap"></span><button data-s="list">목록</button><button data-s="open">고객컨펌이 늦은 줄 펼치기</button><button data-s="measure">실측 줄 펼치기</button></div>
+<div class="row" id="row"></div></div>
+<script type="application/json" id="parts">/*PARTS*/</script><script>
+var P=window.__parts=JSON.parse(document.getElementById('parts').textContent),k='phone',s='list',x='</'+'script>';
+var N=[['지금','줄마다 단계 이름과 날짜가 모두 나옵니다.'],['1안 · 표로 보기 (추천)','단계 이름은 맨 위에 한 번만 적고 줄마다 표시만 둡니다. 세로로 훑으면 늦은 공정이 바로 보입니다.'],['2안 · 두 줄로 줄이기','줄마다 단계 이름을 한 줄 글로 적습니다. 끝난 날짜는 줄을 눌러야 보입니다.']];
+function one(t){return '<script>'+t.replace(/<\/script/g,'<\\/script')+x}
+function src(v){return P[k].replace('</body>',function(){return '<style>.mock-say{position:fixed;right:20px;bottom:90px;z-index:5000;max-width:350px;padding:12px 16px;border-radius:10px;background:#1e293b;color:#fff;font-size:15px;font-weight:700;word-break:keep-all}.mock-zoom{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;background:rgba(15,23,42,.86)}.mock-zoom img{max-width:96%;max-height:90%;background:#fff}</style>'+one('window.__variant='+v)+one(P.stub)+one(P.boot)+'<script type="module">'+P.js.replace(/<\/script/g,'<\\/script')+x+'</body>'})}
+function marks(){document.querySelectorAll('[data-k]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.k===k)});document.querySelectorAll('[data-s]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.s===s)})}
+function count(f,out){var d=f.contentDocument,box=d.querySelector('.mytask-list,.mytask-desk .dwrd-body');if(!box)return;var r=box.getBoundingClientRect(),rows=[].slice.call(d.querySelectorAll('.mytask-build,.slim-row')),n=rows.filter(function(e){var q=e.getBoundingClientRect();return q.top>=r.top-1&&q.bottom<=Math.min(r.bottom,f.clientHeight)+1}).length;
+ if(n&&s==='list')out.innerHTML='한 건 높이 <strong>'+Math.round(rows[1].getBoundingClientRect().height)+'</strong> · 한 화면에 <strong>'+n+'건</strong>'}
+function tell(f){if(!f.contentWindow)return;f.contentWindow.postMessage({scene:s},'*');setTimeout(function(){if(f.contentDocument){count(f,f.closest('.col').querySelector('span'));f.dataset.ready=s}},1200)}
+function draw(){marks();row.className='row '+k;row.innerHTML='';N.forEach(function(n,v){var c=document.createElement('div');c.className='col';c.innerHTML='<h2>'+n[0]+'</h2><p>'+n[1]+'<br><span></span></p><div class="fr"></div>';var f=document.createElement('iframe');f.title=n[0];f.srcdoc=src(v);f.onload=function(){setTimeout(function(){tell(f)},300)};c.lastChild.appendChild(f);row.appendChild(c)})}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.k){k=b.dataset.k;draw()}else{s=b.dataset.s;marks();document.querySelectorAll('iframe').forEach(tell)}});draw();
+</script></body></html>
