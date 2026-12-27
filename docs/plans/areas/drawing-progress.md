@@ -7,7 +7,7 @@
 **지금 하는 것**(12-27 다시 시작): 많이 쓰는 덩이부터 하나씩 통째로 끝낸다. 차례는 작업실 목록(`drawing_workbench`) → 마법사(`drawing_wizard`) → 상세(`drawing_detail`) → 전달 · 확인 · 고치기 · 펜 · AS 다. 주간 한도의 60%에 가까워지면 올리고 쉬었다가 토요일(1월 2일)에 잇는다.
 
 - **작업실 덩이 끝**(아래에 결과와 함께 받을 파일을 적었다).
-- **마법사(`drawing_wizard`) 스크립트 나누기**: 끝난 조각 w5a · w5b · w5g · w8a · w9a · w9b · w5c · w10b. 도는 조각 w5d · w8b · w10a.
+- **마법사(`drawing_wizard`) 스크립트 나누기**: 끝난 조각 w5a · w5b · w5g · w8a · w9a · w9b · w5c · w10b · w8b. 도는 조각 w5d · w10a, 그리고 w5e.
 - 끝난 덩이는 `drawing_agent` · `drawing_workbench` 둘이다. 켠 스위치는 없다. 서버는 아홉 덩이 모두 나눴다.
 
 다음에 할 것:
@@ -39,7 +39,7 @@
   - `drawing_confirm`: `service/{__init__,customer_send,handover_view,revision_files,revision_source}`
   - `drawing_wizard`: `queries/{__init__,common}` · `service/{__init__,common,defaults,pending_versions}`
   - `drawing_handoff`: `service/{__init__,transfer_plan}`
-- 켜는 날 미리 데울 템플릿은 `drawing_workbench/workbench_dashboard_body.html`(`foms/services/common/template_warm.py`).
+- 미리 데울 템플릿은 따로 등록하지 않는다. 앱이 켠 구역의 `templates/<스위치>/` 를 저절로 미리 읽는다.
 
 나머지 덩이는 아직이다. 켜는 차례는 `drawing_agent · drawing_pen · drawing_as · drawing_fix · drawing_wizard · drawing_handoff · drawing_confirm · drawing_workbench · drawing_detail` 이고, `drawing_base` 는 스위치가 없는 바탕이다.
 
@@ -191,10 +191,9 @@
 
 ## 전체 총괄에게 부탁
 
-- **급함: 지금 운영에도 있는 결함이다.** 작업실 목록에서 담당을 저장할 때 앞서 창을 열어 본 다른 주문의 담당까지 바뀔 수 있다(위 '옛 코드에서 본 것' 끝의 굵은 줄). 옮기는 규칙대로 새 코드에도 그대로 두었다. 옛 코드를 먼저 고칠지, 새 코드에서만 고칠지 정해 주시면 따른다. 가장 작은 고치기는 `workbench-dashboard.js` 가 문서마다 한 번만 돌게 하는 것이다.
-
-- **급함**: 공용 도구 `tools/qa/same_script/declare.mjs` 가 마법사 큰 파일에서 끝나지 않는다. 고칠 코드는 `drawing-wizard-split.md` 맨 아래에 있다. 도면 구역은 공용 도구를 고치지 않으므로 바탕에서 고쳐 달라.
-- 미리 데울 새 템플릿 넷을 넣어 달라. 이름은 `drawing-needs.tsv` 맨 아래에 있다.
+- **지금 운영에도 있는 결함이다.** 작업실 목록에서 담당을 저장할 때 앞서 창을 열어 본 다른 주문의 담당까지 바뀔 수 있다(위 '옛 코드에서 본 것' 끝의 굵은 줄). 전체 총괄이 코드에서 확인했고, 옛 코드를 고칠지 사장님께 여쭙는 중이다. 답이 올 때까지 새 코드도 옛것과 같게 둔다.
+  - 고칠 자리(스크립트가 문서마다 한 번만 듣게 하는 곳): 옛 코드는 `static/js/drawing/workbench-dashboard.js` 의 시작 줄, 새 코드는 `frontend/drawing_workbench/dashboard-main.ts` 의 시작 줄과 `frontend/drawing_workbench/list/press.ts` 의 문서 듣기.
+- 셸(`static/js/runtime/erp-shell.js`)의 스타일 고침이 바탕에 들어오면 작업실 목록 CSS 를 본문에서 싣는 모양으로 되돌리고 다시 견준다. 지금 바탕과 deploy 에는 아직 보이지 않는다. 그때까지는 견주기에서 같다고 나온 지금 모양(바로 열 때 head, 셸로 열 때 조각 맨 앞)을 둔다.
 
 ## 새 코드가 옛 코드와 일부러 다른 것
 

@@ -25,6 +25,8 @@ export interface Now {
 }
 
 export function fakeCore(first: Sheet | null) {
+  /** 되돌리기를 남길 때마다의 시트. 고치기 전에 남겨야 되돌아간다. */
+  const undos: string[] = [];
   const log: unknown[] = [], listeners: Record<string, ((event?: CoreEvent) => void)[]> = {};
   const note = (name: string) => (...args: unknown[]): void => { log.push([name, ...args]); };
   const now: Now = {
@@ -39,7 +41,7 @@ export function fakeCore(first: Sheet | null) {
     state: () => ({ sheets: now.sheets }), sheet: () => now.sheet, products: () => now.products, photos: () => now.photos,
     photoVisible: (photo) => photo.item_index !== 9, customer: () => 'CLAUDE-TEST-손님', productText: () => now.context.productText,
     canSave: () => now.canSave, editing: () => now.editing, dragging: () => now.dragging, viewUrl: (key) => `/view/${key}`,
-    recordUndo: note('되돌리기 남김'), markDirty: note('고침'), redraw: note('다시 그림'), undo: note('되돌림'), select: note('골라 둠'), setTool: note('도구'),
+    recordUndo: () => { log.push(['되돌리기 남김']); undos.push(JSON.stringify(now.sheet)); }, markDirty: note('고침'), redraw: note('다시 그림'), undo: note('되돌림'), select: note('골라 둠'), setTool: note('도구'),
     on: (name, listener) => { (listeners[name] ??= []).push(listener); },
     setPartLabel: (id: string, label: PartLabel) => { log.push(['종류', id, label]); },
     fitCell: (cell) => { log.push(['글씨 맞춤', cell.getAttribute('data-dws-form-key')]); },
@@ -63,5 +65,5 @@ export function fakeCore(first: Sheet | null) {
     rid: (prefix) => `${prefix}${made += 1}`, normalize: (o) => ({ ...o }) as unknown as SheetObject, toast: note('알림'),
     zoom: () => now.zoom, setZoom: note('확대'), fitZoom: note('폭 맞춤'),
   };
-  return { core, log, now, tell };
+  return { core, log, now, tell, undos };
 }

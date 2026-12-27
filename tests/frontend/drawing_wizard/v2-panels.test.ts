@@ -172,7 +172,7 @@ describe('오른쪽 칸', () => {
         const sheet = n ? anySheet(roll, 6) : pair(), page = open(kit, sheet);
         kit.right.render(page.viewOf(roll));
         [1, 2].forEach(() => { document.querySelectorAll<HTMLElement>('#right button').forEach((one) => { one.click(); }); });
-        return [exact(page.log), exact(sheet), page.shown('right'), window.localStorage.getItem('foms.dws.v2.detail')].join();
+        return [exact(page.log), exact(sheet), page.undos.join(), page.shown('right'), window.localStorage.getItem('foms.dws.v2.detail')].join();
       });
     });
     expect(log.some((one) => /"freed":[1-9]/.test(one)) && log.some((one) => one.includes('"배치","style"'))).toBe(true);

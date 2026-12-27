@@ -15,7 +15,7 @@
 현황판 캐시 비우기	주문이 바뀌면 목록 캐시를 비운다(캐시 이름 글자는 구역에 못 적는다)	쓰는 주소 13곳	dashboard_cache 의 비우기 함수 · wizard.py 의 _invalidate_after_auto_assign
 화면 틀 가리기	이 요청이 휴대폰 새 틀인지 · 태블릿인지 가린다	drawing_workbench · drawing_detail	is_mobile_v2_shell · resolve_shell_variant_cached
 조각만 돌려주기	같은 주소가 화면 전체와 조각을 가려서 돌려준다. 조각 버전 머리글도 그대로	drawing_workbench · drawing_detail	foms/web/drawing/workbench.py 의 목록 · 상세 함수 끝부분
-템플릿 미리 데우기 등록	새 템플릿을 데우는 목록에 올린다	drawing_workbench · drawing_detail(지금 셋이 올라 있다)	foms/services/common/template_warm.py
+끝남: 템플릿 미리 데우기 등록	(앱이 켠 구역의 templates/<스위치>/ 를 저절로 읽는다) 새 템플릿을 데우는 목록에 올린다	drawing_workbench · drawing_detail(지금 셋이 올라 있다)	foms/services/common/template_warm.py
 쓰기 요청 보내기(화면)	CSRF 와 버전을 붙여 쓰기 요청을 보내고 실패 글을 돌려준다	도면 스크립트 거의 전부	전역 fomsMutationFetch · fomsCsrfToken
 큰 그림 보기(화면)	그림을 크게 열고 넘겨 본다(지금 shell 의 openBigPhotos 로 되는지 확인 못 함)	drawing_detail · drawing_workbench · drawing_base	전역 GlobalImageViewer · erpReplaceThumbnailsWithPresigned · 상세 템플릿이 만드는 openDrawingGatewayImageViewer
 올리기 진행 · 그림 줄이기(화면)	파일을 올리며 진행을 보여 주고 큰 그림을 줄인다	drawing_detail · drawing_wizard · drawing_as 카드	전역 uploadWithProgress · compressImageFile
@@ -26,5 +26,5 @@
 공장 칩(화면)	시트마다 받을 공장을 고르는 칩	drawing_base · 생산	static/js/drawing/sheet-factory.js · foms/services/production/factory_chip.py
 펜(화면)	그림 위에 펜으로 쓰는 판	drawing_detail(확정 도면 펜) · 생산	static/js/production/foms-production-pen-*.js(생산이 주인)
 덩이를 넘는 이름 내놓기(화면)	다른 묶음이 부를 이름을 내놓는다(window.X = 는 금지다). 사건이나 등록 자리로	drawing_base ↔ drawing_detail · drawing_wizard · 내 할 일 · 주문 편집	전역 FomsPartsZoom · fomsConfirmedItemRemoveIntercept · FomsPartRequest 따위
-미리 데울 템플릿	앱이 뜰 때 미리 읽어 둘 새 템플릿 이름	drawing_agent · drawing_base	drawing_agent/agent_note.html · drawing_base/workbench_customer_send_modals.html · drawing_base/customer_send_modal.html · drawing_base/workbench_item_cancel_modal.html
-옮기는 도구 고치기(급함)	tools/qa/same_script/declare.mjs 가 부르는 길을 모두 훑어 함수가 많은 wizard.js 에서 끝나지 않는다(표 여덟 가운데 여섯). 고칠 코드는 drawing-wizard-split.md 맨 아래에 있고, 그렇게 고친 사본에서는 모두 끝났다. 도구 시험은 돌리지 않았다 이것이 고쳐지기 전에는 몸통 표를 제자리에 둘 수 없어(in_step.py 가 끝나지 않는다) docs/plans/areas/drawing-wizard-core-table.json 에 따로 두었다	drawing_wizard(w5~w7)	tools/qa/same_script/declare.mjs 의 #runsBefore · isUsedEarly
+끝남: 미리 데울 템플릿	(앱이 켠 구역의 templates/<스위치>/ 를 저절로 읽는다) 앱이 뜰 때 미리 읽어 둘 새 템플릿 이름	drawing_agent · drawing_base	drawing_agent/agent_note.html · drawing_base/workbench_customer_send_modals.html · drawing_base/customer_send_modal.html · drawing_base/workbench_item_cancel_modal.html
+끝남: 옮기는 도구 고치기	declare.mjs 가 고쳐져 몸통 표를 tools/qa/moves/drawing/R19-w5.json 에 두었다	drawing_wizard(w5~w7)	tools/qa/same_script/declare.mjs 의 #runsBefore · isUsedEarly

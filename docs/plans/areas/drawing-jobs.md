@@ -86,6 +86,24 @@ save/ 씀. 다음 frame/ · crop
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/save/{send,status}.ts`, `frame/{alert-bridge,appbar,as,chrome,factory,toast,ui-switch}.ts`, `image/crop.ts`. 저장 줄 세우기 · 다시 보내기 · 떠날 때 묻기 · 띠의 차례와 시간은 가짜 시계로 옛것과 견준다. 저장 요청 본문은 키 차례까지 같아야 한다.
 - (w5g 가 넘김) `save/send.ts` 가 읽히자마자 `#dws-root` · `#dws-savesend` 를 찾는다. `core/save.ts` 가 이 파일을 import 하므로 시작 함수로 미룬다(옛것과 듣기 차례가 같게). 다른 파일도 읽히자마자 도는 줄은 `init…()` 으로 내놓는다.
 
+## w11a: 마법사 템플릿
+몫(옛 → 새): `templates/drawing/wizard.html`(813줄) · `templates/drawing/partials/wizard_v2_{left,canvas,right,form}.html` → `templates/drawing_wizard/`. 먼저 `jobs/r3-tpl.md` 의 '정한 것'과 '끝 기준'을 읽고 구역 이름만 바꿔 그대로 따른다. 표 `R19-w11.json` · 까닭 `R19-w11.by_hand.json`(w11b 가 CSS 몫을 이미 적었다).
+- 새 `wizard.html` 은 뜻대로 나눠 include 한다(머리 줄 · 왼쪽 · 가운데 종이 · 오른쪽 · 창들). 스크립트 61개는 `dist/drawing-wizard.js` 하나(`type=module`)로, 그 앞에 함께 싣던 남의 스크립트(konva · 알림 · AS 방 · fix-send …)는 옛 차례를 지킨다. 바꿀 자리는 진행 글 '화면을 켤 때 바꿀 자리'에 있다.
+- `#dws-root` 에 `data-head-url="{{ asset_url('js/drawing/part-head.json') }}"` 을 넣는다.
+- `foms/areas/drawing_wizard/routes/page.py` 가 새 템플릿을 부르게 한다.
+- 화면 글 · data-* · id · class · 태그 차례는 한 글자도 바꾸지 않는다.
+- 끝 기준에 더해: v1 · v2 · AS 도면 · 재시공 · 읽기만 되는 사람 · 공장 켬과 끔의 HTML 을 옛 view 와 글자까지 견주는 시험 `tests/areas/drawing_wizard/test_same_w11_html.py`. 크로미움으로 새 마법사를 열어 콘솔 오류 0, 그리기 하나 · 글 하나 · 저장까지 옛것과 같은 요청을 보내는지 본다.
+
+## w11b: 마법사 CSS
+몫(옛 → 새): `static/css/contexts/drawing/{wizard(3,020줄),wizard-v2(870),wizard-as(143),sheet-factory(165)}.css` → `frontend/drawing_wizard/css/`. 옮기는 도구 `tools/qa/move_css.py` · 견주는 도구 `same_css.py`(쓰는 법 `docs/plans/areas/tool-templates.md` 와 도구 맨 위 글). 표 `tools/qa/moves/drawing/R19-w11.json`(w11a 도 함께 쓰는 표라 `css` 몫만 적는다), 까닭 `R19-w11.by_hand.json`. 끝난 본보기: 표 `R19-x2.json`, `frontend/drawing_base/css/workbench-fix.css`(@import 로 나눈 것).
+- 파일 하나 300줄 안쪽으로 뜻대로 나눠 `css/wizard.css` 가 @import 로 옛 차례 그대로 부른다. **규칙의 차례 · 선택자 · 선언을 바꾸지 않는다**(차례가 곧 우선순위다). 화면이 넓은 규칙과 좁은 규칙(@media)이 섞여 있으면 옛 자리에 그대로 둔다. 파일 이름은 하는 일로(`appbar.css` · `tabs.css` · `stage.css` …). `wizard-v2.css` · `wizard-as.css` · `sheet-factory.css` 도 각각 한 묶음(`drawing-wizard-v2.css` · `drawing-wizard-as.css` · `drawing-wizard-sheet-factory.css`)이고 기본은 `drawing-wizard.css` 다.
+- `sheet-factory.css` 는 상세 화면도 쓴다. 상세는 아직 옛 파일을 부르니 그대로 두고, 둘이 함께 쓸 것이면 `frontend/drawing_base/css/sheet-factory.css`(`drawing-base-sheet-factory.css`)에 두는 것이 맞는지 grep 으로 보고 정해 까닭을 적는다.
+- `!important` 넷은 마법사 문서에서 셸이 돌지 않으면(문서를 따로 연다) 떼도 되는지 선택자 무게로 확인하고, 이기고 지는 것이 달라질 수 있으면 `/* noqa: FOMS1 — 까닭 */` 으로 남긴다.
+- 설명글의 날짜 · 작업 번호 · 사람 · 어려운 말은 지우고, 왜 그런지만 쉬운 말로 짧게 남긴다.
+- `frontend/drawing_wizard/entries.json` 의 `styles` 에 적는다(파일이 없으면 만든다. `shared` · `screens` 는 w5h 가 넣는다).
+- 끝 기준: `same_css.py` 에 까닭 없는 다름 · 없어짐 · 차례만 다름 0, `clean_area.py drawing_wizard` 에 CSS 걸림 0, `npm run build`, 크로미움이 읽은 펼친 규칙(cssText)이 옛 파일과 차례까지 같은지 보는 확인 한 번(결과 원문을 보고에).
+- 옛 CSS 파일을 글자로 읽는 시험은 `tests/support/drawing_wizard_paths.py` 를 거쳐 새 갈래에서 새 파일을 읽게 한다(확인을 느슨하게 하지 않는다). 새 갈래로는 템플릿이 바뀐 뒤에야 다 돌 수 있으니, 글자만 읽는 시험부터 한다.
+
 ## 일꾼 메모 w5a
 
 시작: 사본 88532918b 확인
@@ -156,6 +174,7 @@ by_hand·build·clean 됨. 남은 것 보고
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | e 그림 종류 · 자동 배치 · 왼쪽 목록 | part-label 150 · part-memory 125 · part-pick 200 · part-arrange 187 · part-split 125 · calc-panel 57 · side-lists 251 | finishPartBatch(15/11) · partProgress(17/18) · part-label 119줄 안쪽(15/15) · latePartName(13/12) · part-arrange 71줄 안쪽(9/13) · autoArrangeImages(16/13) · onBomPanelOpenChange(22/13) |
 - (w5c 가 넘김) `core/part-label.ts` 의 `partHint` 를 아무도 안 부르면 지운다.
+- (w8b 가 넘김) `core/part-arrange.ts` 186줄: `import { MOVE_TOL } from '../v2/slots'` 뒤 `tol = UI === 'v2' ? MOVE_TOL : 1`.
 
 ## w5f: 시트와 저장 상태
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -191,6 +210,7 @@ w5b 가 알린 것: `watchShift()` 를 `init` 보다 먼저 → `createKonva()` 
 - (w8a 가 넘김) 새 종이의 시작 차례: `check.init(api)` 는 `left.init` 끝에서, `text.init(api)` 는 shell 에서 chrome → left → right 다음. `core/part-arrange.ts` 의 `window.FomsV2Slots ? MOVE_TOL : 1` 은 화면이 v2 인지로 가른다. `init` 이 받는 `api.core` 에 실제 몸통을 내놓는다.
 - (w10b 가 넘김) main.ts 시작 차례: ① 마법사 `init`(그 안 `wireStatic` 에서 `initToolsMenu({ toggleMenu, closeMenus })` → appbar 의 `init({ closeMenus })`, 그 뒤 `watchLayout(…)`) ② `initAs(core)` ③ `initFactory(core)` ④ `initSaveSend(core)`(빼먹으면 저장 창이 안 뜬다) ⑤ `initCrop(core)` ⑥ `initUiSwitch(core)` ⑦ V2 틀(V2 화면일 때) ⑧ `connect()`(`frame/alert-bridge`). 각 init 은 한 번만. 옛것은 스크립트가 따로라 하나가 멈춰도 다음 것이 돌았으니, 새것도 하나가 던지면 콘솔에 남기고 다음을 부른다.
 - `drawing_base/fix/hotfix-factory-pick.ts` 가 `ask('FomsWizardCore')` · `ask('FomsBlankSheet')` 로 찾으니 둘 다 `offer` 한다.
+- (w8b 가 넘김) `main.ts`: `import { init as initV2 } from './v2/shell'`, core 준비 뒤 `if (UI === 'v2') initV2(core);` 를 화면을 열 때 한 번만 부른다(옛 `window.FomsV2` 있으면 멈추던 막음은 새 init 에 없다). `core/core.ts` 의 `exposeCore()` 가 다는 객체를 `V2Core`(`v2/core-types.ts`) 타입으로 내놓는다.
 
 ## 일꾼 메모 w8a
 
@@ -212,6 +232,8 @@ plan size text check 도 씀. 다음: 시험 tests/frontend/drawing_wizard/v2-*.
 07:06 구현 끝(tsc·재기 깨끗, 파일 나눔 core-types/guess/reasons/parts). 시험 쓰는 중
 07:14 시험 5벌 씀(v2-shell/hero/panels/notes/chrome). 남음 틀린 사본·build·표·까닭
 07:27 틀린 사본 파일별로 도는 중. 끝나면 build · 전체 v2 시험 · 보고
+07:37 옛 스크립트는 두 번 읽히면 멈춰서 난 실패였다. 시험을 시트마다 새로 읽게 고침. 틀린 사본 다시
+07:45 마지막 확인 모두 끝. 보고
 
 ## w8b: 새 종이(v2) — 그리는 화면
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{chrome,hero,left,right,notes,paper,shell}.ts`(옛 `static/js/drawing/v2-*.js`). 앞일은 w8a(셈과 배치, `v2/types.ts`)다. 만든 요소는 옛것과 태그 · 속성 · 글 · 차례까지 같은지 견준다. `shell.ts` 의 바로 도는 줄은 `init…()` 으로 내놓는다.
@@ -260,7 +282,7 @@ layout-kit.ts part-layout.test.ts 씀. 남음: part-arrange, textsize+sheet, ima
 5. 설명글의 작업 번호 · 날짜 · 사람 · 설계서 길은 지우고 까닭만 쉬운 말로 남긴다. 겹치는 도우미(`ISO` · `isImg` 따위 '같은 코드' 걸림)는 한 곳에 두고 부른다. 그 이름을 보고한다.
 
 견주기: 시험은 옛 스크립트를 실제로 돌려 견준다. 도우미 `tests/frontend/drawing_wizard/old-wizard.ts`(w5a 가 만든다)가 옛 `wizard.js` 안쪽 함수를 꺼내 준다. 옛 `part-*` · `v2-*` · `bom` 따위는 전역 이름으로 함수를 내놓으니 그대로 불러 견준다. 값이 여러 갈래인 함수는 자료를 많이 만들어 돌린다. **저장 문서와 저장 요청 본문은 키 차례까지** 같아야 한다(`JSON.stringify` 로 견준다). 시험 파일은 `tests/frontend/drawing_wizard/<묶음>-*.test.ts`.
-까닭은 `/tmp/r19-<작업>-by_hand.json` 에 `{"옛 파일:옛 이름": {"why","test"}}` 로 모은다. 총괄이 표에 넣는다. `same_script.mjs` 로 볼 때 몸통 표는 `docs/plans/areas/drawing-wizard-core-table.json` 이고, 그때만 사본의 `tools/qa/same_script/declare.mjs` 를 split 글대로 고친다(그 고침은 돌려주지 않는다). 공용 도구는 고치지 않는다.
+까닭은 `/tmp/r19-<작업>-by_hand.json` 에 `{"옛 파일:옛 이름": {"why","test"}}` 로 모은다. 총괄이 표에 넣는다. `same_script.mjs` 로 볼 때 몸통 표는 `tools/qa/moves/drawing/R19-w5.json` 이다(2초면 끝난다. 도구는 고치지 않는다). 공용 도구는 고치지 않는다.
 틀린 사본(`tools/qa/wrong_copies.py`)은 저장 · 권한 · 날짜 · 차례가 걸린 함수에만 만들고, 놓친 것 가운데 뜻이 있는 자리만 시험을 더한다. 처음부터 다시 돌리지 않는다.
 
 끝 기준: 제 파일에 `@ts-nocheck` 0 · `npx tsc --noEmit` 깨끗 · `clean_area.py drawing_wizard` 에 제 파일 걸림 0 · 제 vitest 통과 · `npm run build`.

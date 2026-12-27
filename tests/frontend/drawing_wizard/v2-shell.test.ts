@@ -5,9 +5,9 @@ import type { ImageObject, Sheet, SheetForm, SheetObject, WizardConfig } from '.
 import { calm } from '../drawing_detail/document';
 import { exact } from './mixed-values';
 import { wizardPage } from './page-html';
-import { picture } from './part-kit';
+import { dice, picture } from './part-kit';
 import { fakeCore } from './v2-fake-core';
-import { sameV2, sheetWith, textOf, type Kit } from './v2-kit';
+import { anySheet, sameV2, sheetWith, textOf, type Kit } from './v2-kit';
 
 const PAGE = wizardPage({ wizard_ui: 'v2', can_save: true, wizard_config: { order_id: 7 } as WizardConfig }).html;
 const LAID = { v2_layout: 'band' };
@@ -32,9 +32,9 @@ function open(kit: Kit, sheet: Sheet | null, set: (fake: ReturnType<typeof fakeC
   const find = (id: string): ImageObject => now.sheets.flatMap(({ objects }) => objects).find((o) => o.id === id) as ImageObject;
   /** 고정으로 치지 않을 만큼 그림을 밀고, 다시 놓였는지 묻는 것을 준다. */
   const nudge = (id: string): (() => boolean) => { const o = find(id), was = o.x; o.x += 3; return () => o.x === was; };
-  const undos = (): number => log.filter((one) => (one as unknown[])[0] === '되돌리기 남김').length;
+  const undoCount = (): number => log.filter((one) => (one as unknown[])[0] === '되돌리기 남김').length;
   const toasts = (): unknown[] => log.filter((one) => (one as unknown[])[0] === '알림').map((one) => (one as unknown[])[1]);
-  return { ...fake, seen, wait, note, press, find, nudge, undos, toasts };
+  return { ...fake, seen, wait, note, press, find, nudge, undoCount, toasts };
 }
 type Page = ReturnType<typeof open>;
 interface Setup { sheet?: () => Sheet | null; set?: Parameters<typeof open>[2]; stored?: Record<string, string> }
@@ -43,7 +43,7 @@ const play = <T>(scene: (page: Page) => T | Promise<T>, { sheet = () => sheetOf(
   const page = open(kit, sheet(), set), answer = await scene(page);
   page.wait(1000);
   page.note();
-  return { answer, seen: page.seen, log: page.log };
+  return { answer, seen: page.seen, log: page.log, undos: page.undos };
 }, () => { window.localStorage.clear(); Object.entries(stored).forEach(([key, value]) => { window.localStorage.setItem(key, value); }); });
 const two = (page: Page, form: Partial<SheetForm> = LAID): Sheet => {
   const other = { ...sheetOf(form, [front('z')]), id: 's2', name: '2' };
@@ -53,9 +53,9 @@ const two = (page: Page, form: Partial<SheetForm> = LAID): Sheet => {
 
 describe('화면을 열 때', () => {
   test('자동 배치면 칸으로 정리하지 않은 시트만 놓는다', async () => {
-    const fresh = await play(({ note, wait, undos, now }) => { note(); wait(); note(); return [undos(), now.sheet!.form.v2_layout]; });
+    const fresh = await play(({ note, wait, undoCount, now }) => { note(); wait(); note(); return [undoCount(), now.sheet!.form.v2_layout]; });
     expect(fresh.answer).toEqual([1, expect.stringMatching(/band|column/)]);
-    const laid = await play(({ undos, wait, note }) => { wait(); note(); return undos(); }, { sheet: () => sheetOf(LAID) });
+    const laid = await play(({ undoCount, wait, note }) => { wait(); note(); return undoCount(); }, { sheet: () => sheetOf(LAID) });
     expect(laid.answer).toBe(0);
   });
 
@@ -72,6 +72,21 @@ describe('화면을 열 때', () => {
     const { answer } = await play(({ press, wait }) => { wait(); press('#dws-v2-toggles button'); return window.localStorage.getItem(text); }, { stored: { [text]: '{"photoFirst":false}' }, sheet: () => sheetOf(LAID) });
     expect(answer).toBe('{"lowToUnsorted":false,"photoFirst":false,"sameScale":true,"lockMoved":true}');
   });
+});
+
+test('고른 틀에 들어가지 않으면 들어가는 틀로 놓고, 어느 틀에도 들어가지 않으면 두고 본다', async () => {
+  const seen: { pick: string; layout: string | undefined }[] = [];
+  for (let seed = 41; seed < 65; seed += 1) {
+    seen.push(await sameV2((kit) => {
+      const roll = dice(seed), sheet = anySheet(roll, 6), pick = roll.pick(['band', 'column'] as const);
+      sheet.objects.push({ id: 'wall', type: 'rect', x: roll.pick([40, 60, 700]), y: roll.pick([60, 400]), w: roll.pick([300, 700, 1300]), h: roll.pick([200, 500, 780]), rotation: 0, stroke: '#000000', strokeWidth: 1 });
+      Object.assign(sheet.form, { v2_pick: pick, v2_layout: '' });
+      const page = open(kit, sheet);
+      return { pick, layout: sheet.form.v2_layout, sheet: exact(sheet), log: exact(page.log) };
+    }, () => { window.localStorage.clear(); }));
+  }
+  expect(seen.some(({ pick, layout }) => layout && layout !== pick)).toBe(true);
+  expect(seen.some(({ layout }) => !layout)).toBe(true);
 });
 
 describe('마법사가 알리는 일', () => {
@@ -191,13 +206,13 @@ describe('마법사가 알리는 일', () => {
   });
 
   test('단추로 배치 · 뒤늦게 올라온 그림', async () => {
-    const { answer } = await play(({ tell, wait, nudge, undos }) => [undefined, {}, { fromUpload: true }].map((event) => { wait(); nudge('a'); const n = undos(); tell('arrange', event); return undos() - n; }));
+    const { answer } = await play(({ tell, wait, nudge, undoCount }) => [undefined, {}, { fromUpload: true }].map((event) => { wait(); nudge('a'); const n = undoCount(); tell('arrange', event); return undoCount() - n; }));
     expect(answer).toEqual([1, 1, 0]);
   });
 });
 
 describe('종류와 칸 짐작', () => {
-  const unsure = (): Sheet => sheetOf({ ...LAID, v2_ai: 'b=f80' }, [front('a', { part: { label: '미분류', src: 'ai', conf: 0.3 } }), front('b', { x: 600, part: { label: '정면·도어', src: 'ai', arr: [0, 0, 9, 9] } })]);
+  const unsure = (): Sheet => sheetOf({ ...LAID, v2_ai: 'b=f80' }, [front('a', { part: { label: '미분류', src: 'ai', conf: 0.3 } }), front('b', { x: 600, part: { label: '정면·도어', src: 'ai', arr: [0, 0, 9, 9] } }), front('locked', { locked: true, part: { label: '정면·도어', src: 'user', arr: [0, 0, 9, 9] } })]);
 
   test('확신이 충분한 짐작만 양식에 적는다', async () => {
     const { answer } = await play(({ tell, now, wait }) => {
@@ -225,13 +240,13 @@ describe('종류와 칸 짐작', () => {
       const { answer } = await play(({ tell, find, now, wait }) => {
         tell('labels', { id: 'b', by: 'user' });
         const at = [exact(find('b').part!.arr), now.sheet!.form.v2_ai];
-        tell('labels', { ids: ['a', 'b', '없음'], by: 'user' });
+        tell('labels', { ids: ['a', 'b', 'locked', '없음'], by: 'user' });
         tell('labels', { by: 'user' });
         tell('labels');
         wait(450);
-        return at;
+        return [...at, exact(find('locked').part!.arr)];
       }, { sheet: unsure, stored: { 'foms.dws.v2.mode': mode } });
-      expect(answer).toEqual([mode === 'auto' ? '[600,200,300,240]' : '[0,0,9,9]', undefined]);
+      expect(answer).toEqual([mode === 'auto' ? '[600,200,300,240]' : '[0,0,9,9]', undefined, '[0,0,9,9]']);
     }
   });
 
@@ -337,6 +352,19 @@ describe('실측 사진 저절로 넣기', () => {
     expect((await run([photo('어둠')], { imported: false })).answer[0]).toEqual(['어둠']);
     expect((await run([photo('어둠')], { form: { v2_photo: 'done' } })).answer[0]).toEqual([]);
     expect((await run([])).answer[0]).toEqual([]);
+  });
+
+  test('앞의 열두 장만 보고, 올리지 못한 사진은 저절로 넣은 것으로 치지 않는다', async () => {
+    expect((await run([...Array.from({ length: 12 }, (_, n) => photo(`어둠-${n}`)), photo('밝음')])).answer[0]).toEqual(['어둠-0']);
+    const { answer } = await play(async (page) => {
+      await calm();
+      page.now.sheet!.objects.push(picture('p', { x: 900, y: 400, part: { label: '사진', src: 'user' } }));
+      page.tell('added', { id: 'p' });
+      page.wait(450);
+      page.wait();
+      return document.querySelectorAll('.dws-v2-pill-green').length;
+    }, { set: ({ now }) => { fakePictures(); Object.assign(now, { photos: [photo('어둠')], imported: false }); } });
+    expect(answer).toBe(0);
   });
 
   test('기다리는 사이 시트를 옮기면 넣지 않는다', async () => {

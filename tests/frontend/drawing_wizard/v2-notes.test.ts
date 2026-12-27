@@ -31,7 +31,7 @@ const play = <T>(scene: (page: ReturnType<typeof open>, sheet: Sheet, kit: Kit) 
   window.localStorage.clear();
   if (stored !== undefined) window.localStorage.setItem(KEY, stored);
   const sheet = sheetOf(form), page = open(kit, sheet, how);
-  return { answer: scene(page, sheet, kit), seen: page.seen, log: page.log };
+  return { answer: scene(page, sheet, kit), seen: page.seen, log: page.log, undos: page.undos };
 });
 const texts = (sheet: Sheet): string[] => sheet.objects.map((o) => `${o.id.replace(/\d+$/, '')}${'text' in o ? o.text : ''}`);
 
@@ -43,6 +43,9 @@ test('특이 사항을 더하고 고치고 바꾸고 지운다', async () => {
       write('.dws-v2-note-input', '고친 메모', 'change');
       write('.dws-v2-note-input', '고친  메모', 'change');
       write('.dws-v2-note-input', '길게'.repeat(60), 'change');
+      const bold = all<HTMLInputElement>('.dws-v2-note-input')[2]!;
+      bold.value = '바꾼 글';
+      bold.dispatchEvent(new Event('change'));
       write('.dws-v2-note-input', '', 'change');
       press('.dws-v2-note-kind');
       press('.dws-v2-note-kind');
@@ -53,6 +56,7 @@ test('특이 사항을 더하고 고치고 바꾸고 지운다', async () => {
       return texts(sheet);
     }, form, how);
     expect(answer).toContain('n-새 메모 둘');
+    expect(answer).toContain('n-굵은 글');
     expect(log.some((one) => (one as string[])[0] === '배치')).toBe('v2_layout' in form && !('mode' in how));
   }
 });

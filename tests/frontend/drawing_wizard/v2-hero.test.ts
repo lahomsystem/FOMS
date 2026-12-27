@@ -51,4 +51,14 @@ describe('주 그림 키우기', () => {
     const all = seen.flat();
     expect(all.some(({ hero }) => hero) && all.some(({ alt }) => alt === 'hero') && all.some(({ alt }) => alt === 'even') && all.some(({ isManual }) => isManual)).toBe(true);
   });
+
+  test('다른 틀이 점수가 높아도 글자가 안 읽히거나 사진과 작은 그림이 너무 줄면 고르지 않는다', async () => {
+    await sameV2(({ plan }) => [13, 282, 317, 671].map((seed) => {
+      const roll = dice(seed), sheet = anySheet(roll, 6);
+      sheet.objects.forEach((o) => { if (o.type === 'image') { delete o.locked; o.rotation = 0; } });
+      Object.assign(sheet.form, { v2_style: 'hero', v2_hero_size: '', v2_pick: '' });
+      const { out } = plan.build(sheet, anyContext(roll));
+      return [out.best, out.band, out.column];
+    }));
+  });
 });
