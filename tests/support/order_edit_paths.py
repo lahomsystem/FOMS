@@ -105,11 +105,19 @@ _STAGE = AreaPaths("order_stage", {}, {}, {
     "ADMIN_OVERRIDE_JS": ("js/foms/foms-admin-override.js", "dist/order-stage-admin-ask.js"),
 })
 
+_DETAIL = AreaPaths("order_detail", {}, {}, {"IS_NEW": ("", "새 상세")})
+
 
 def stage_script(screen: Any, name: str) -> str:
     """옛 주문서 템플릿은 늘 옛 스크립트를 싣는다. 새 주문서일 때만 order_stage 스위치를 본다."""
     new_sheet = screen.SHARED_JS == _BUNDLE
     return _STAGE.get(name) if new_sheet else _STAGE.files[name][0]
+
+
+def detail_admin_ask() -> str:
+    """휴대폰 주문 상세가 싣는, 관리자가 억지로 넘길 때 다시 묻는 스크립트. 새 상세일 때만 order_stage 스위치를 본다."""
+    names = _STAGE.files["ADMIN_OVERRIDE_JS"]
+    return _STAGE.get("ADMIN_OVERRIDE_JS") if _DETAIL.get("IS_NEW") else names[0]
 
 
 def form_order(screen: Any) -> tuple[str, ...]:

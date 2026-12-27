@@ -21,6 +21,7 @@ import pytest
 from foms.services.orders.confirm_drawing_gate import confirm_exit_block, stage_override_drawing_warning
 from tests.support.asset_urls import asset_url_call, css_bundle_text
 from tests.support.confirm_seed import confirmed_drawing_sd, login_as, seed_erp_order, seed_user
+from tests.support.order_edit_paths import detail_admin_ask
 from tests.support.quest_seed import confirm_quest_open
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -113,7 +114,7 @@ def test_mobile_detail_reason_for_staff_warning_button_for_admin(client, monkeyp
     html = _get(client, f"/erp/orders/{blocked}/mobile")
     assert _REASON_ATTR in html and _RETURNED_REASON in html
     assert "erp-mobile-quest-approve-assignee" not in html
-    assert "js/foms/foms-admin-override.js" in html and "data-foms-reason-sheet" in html
+    assert detail_admin_ask() in html and "data-foms-reason-sheet" in html
 
     login_as(client, admin)
     html = _get(client, f"/erp/orders/{blocked}/mobile")
