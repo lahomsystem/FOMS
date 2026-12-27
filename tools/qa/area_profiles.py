@@ -140,6 +140,7 @@ class AreaProfile:
         api, screens, behave: `compare_area.py` 가 견줄 것.
         shots, phone_shots: 나란히 찍을 장면(PC · 태블릿, 휴대폰).
         presses, phone_presses: 스위치를 바꾼 뒤 눌러 볼 것(PC · 태블릿, 휴대폰).
+        without_text: 새 화면에서 일부러 빼거나 바꾼 글(정규식). 새벽에 글로만 견줄 때, 통째로 맞는 줄을 양쪽에서 지운다.
         stage_page: `page` 에 준비물의 번호가 들어 있으면, 스테이징에 있는 번호로 첫 화면의 주소를 만든다. 비우면 `page` 를 연다.
         stage_addresses: 스테이징의 진짜 자료를 보고 물어볼 주소를 고른다. 비우면 `api` 목록의 읽기 주소를 쓴다.
         stage_steps: 스테이징에서 그 크기에 누를 것을 고른다. 비우면 `presses` 를 쓴다.
@@ -162,6 +163,7 @@ class AreaProfile:
     phone_shots: tuple[Shot, ...] = (FIRST,)
     presses: tuple[Step, ...] = ()
     phone_presses: tuple[Step, ...] = ()
+    without_text: tuple[str, ...] = ()
     stage_page: Callable[[Get], str] | None = None
     stage_addresses: Callable[[Get], list[str]] | None = None
     stage_steps: Callable[[Get, str], list[Step]] | None = None

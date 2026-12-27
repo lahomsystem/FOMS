@@ -26,8 +26,8 @@ from typing import Any, NamedTuple
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tools.cron.compare_areas_text import changed_lines, masked, shape, words_of  # noqa: E402
-from tools.qa.area_profiles import area_names  # noqa: E402
+from tools.cron.compare_areas_text import changed_lines, left_after, masked, shape, words_of  # noqa: E402
+from tools.qa.area_profiles import area_names, profile_of  # noqa: E402
 
 AREAS_ENV = "FOMS_NIGHT_COMPARE"
 #: 구역 이름 대신 이것을 적으면 견줄 목록이 있는 구역을 모두 본다. 구역이 늘어도 환경값을 고치지 않는다.
@@ -107,8 +107,8 @@ def _read(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def collect(folder: Path) -> tuple[list[Seen], int]:
-    """세 번 다 연 주소와, 못 본 주소의 수.
+def collect(folder: Path, without: tuple[str, ...] = ()) -> tuple[list[Seen], int]:
+    """세 번 다 연 주소와, 못 본 주소의 수. `without` 에 맞는 줄은 답에서 지운다.
 
     Raises:
         Broken: 열 주소를 하나도 고르지 못했다.
@@ -120,7 +120,7 @@ def collect(folder: Path) -> tuple[list[Seen], int]:
     for number, (role, path) in enumerate(visits):
         answers = [_read(folder / f"{side}_{number}.json") for side in SIDES]
         if None not in answers:
-            seen.append(Seen(role, path, *answers))
+            seen.append(Seen(role, path, *({**one, "body": left_after(one["body"], without)} for one in answers)))
     return seen, len(visits) - len(seen)
 
 
@@ -149,7 +149,7 @@ def tell_differences(area: str, wrong: list[Seen]) -> None:
 
 def tell(area: str, folder: Path) -> None:
     """견준 결과를 적는다."""
-    seen, missed = collect(folder)
+    seen, missed = collect(folder, profile_of(area).without_text)
     wrong = [one for one in seen if one.differs]
     moved = sum(one.old != one.again for one in seen)
     saving = [one for one in seen if one.old["wrote"] or one.new["wrote"]]

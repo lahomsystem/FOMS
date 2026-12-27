@@ -14,6 +14,7 @@ PROFILE = AreaProfile(
     fixture="site_map",
     tests="site_map.txt",
     away="/erp/dashboard",
+    without_text=(r"\[예: [가-힣]{3}\]",),  # 담당자 칸의 보기 이름을 지어낸 이름으로 바꿨다.
     api=(
         ApiRun("read", "site_map_read.txt"),
         ApiRun("read-pg", "site_map_read.txt", pg=True),

@@ -55,6 +55,14 @@ def seen_text(html: str) -> str:
     return "\n".join(filter(None, lines))
 
 
+def left_after(body: str, without: tuple[str, ...]) -> str:
+    """새 화면에서 일부러 빼거나 바꾼 글(`without` 의 정규식과 통째로 맞는 줄)을 지운 나머지."""
+    if not without:
+        return body
+    known = re.compile("|".join(f"(?:{one})" for one in without))
+    return "\n".join(line for line in body.splitlines() if not known.fullmatch(line))
+
+
 def masked(path: str) -> str:
     """주소의 모양. 번호와, 고르는 말 · 날짜가 아닌 값을 가린다."""
     parts = urlsplit(path)

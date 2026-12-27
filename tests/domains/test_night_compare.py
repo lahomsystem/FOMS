@@ -224,3 +224,11 @@ def test_logged_shapes_hide_the_data() -> None:
     known = {"customer_name"}
     assert compare_areas_text.shape('+  "customer_name": "김비밀 7,654,321",', known) == '+ "customer_name": "가 0",'
     assert compare_areas_text.shape('-  "kim": 3', known) == '- "a": 0'
+
+
+def test_text_changed_on_purpose_is_left_out_on_both_sides():
+    left_after = compare_areas_text.left_after
+    old, new = "홈\n메뉴 관리\n주문 3건", "홈\n주문 3건"
+    assert left_after(old, ("메뉴 .*",)) == left_after(new, ("메뉴 .*",)) == new
+    assert left_after(new, ("주문",)) == new, "통째로 맞는 줄만 지운다"
+    assert left_after(old, ()) == old
