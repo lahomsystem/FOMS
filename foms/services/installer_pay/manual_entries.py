@@ -13,7 +13,7 @@ from typing import Any, Mapping, Optional
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.installer_pay.entries import (EntryError, _check_order_exists, _lock_then_check_month, _money,
-                                                 _order_id, _text, _units, _work_date, _CLOSED_MSG, is_month_closed,
+                                                 _order_id, _text, _refuse_closed, _units, _work_date,
                                                  NAME_MAX)
 from foms.services.installer_pay.entry_guards import DOUBLE_TAP_SECONDS, canon_values
 from foms.services.installer_pay.manual_lines import KIND_MANUAL
@@ -50,8 +50,7 @@ def _live_row(db, entry_id: Any) -> InstallerPayEntry:
            .with_for_update().first())
     if row is None or row.kind != KIND_MANUAL:
         raise EntryError(_NOT_FOUND, 404)
-    if is_month_closed(db, row.work_date.strftime("%Y-%m")):
-        raise EntryError(_CLOSED_MSG, 409)
+    _refuse_closed(db, row.work_date)
     if row.voided_at is not None:
         raise EntryError(_ALREADY_OFF, 409)
     return row

@@ -8,26 +8,32 @@ from __future__ import annotations
 import re
 from typing import Any
 
-#: 기사님 폰에 보일 범위 — hidden = 안 보임(처음 값, 사장님 12-22 "기사들 시공비 못보게 막아"), basic = 한 일 · 금액만, all = 전부.
+#: 기사님 폰에 보일 범위 — off = 안 보임, daily = 일 마감한 날만(처음 값, 사장님 12-27 "일 마감 후 시공자들에게 당일 마감
+#: 정산 보이게"), basic = 한 일 · 금액만, all = 전부. 옛 처음 값 hidden(12-22 "못보게 막아")은 daily 로 읽는다 — 일 마감을
+#: 하기 전에는 아무것도 보이지 않으므로 그때 막은 뜻도 그대로 지킨다.
 #: 저장 칸은 ``phone_level`` 이다. 옛 칸 ``phone_visibility`` 는 처음부터 '전부'로 저장돼 있어 읽지 않는다
-#: — 새 칸이 비어 있으면 안 보임이라, 회계 담당이 다시 켜기 전까지 모두 막힌다.
-PHONE_HIDDEN = "hidden"
-PHONE_LEVEL_VALUES: tuple[str, ...] = (PHONE_HIDDEN, "basic", "all")
+#: — 새 칸이 비어 있으면 일 마감한 날만 보인다.
+PHONE_OFF, PHONE_DAILY = "off", "daily"
+PHONE_LEVEL_VALUES: tuple[str, ...] = (PHONE_OFF, PHONE_DAILY, "basic", "all")
 MSG_PHONE_HIDDEN = "지금은 폰에서 시공비를 볼 수 없습니다. 궁금한 점은 사무실에 말씀해 주세요."
 OFFICE_PHONE_MAX = 20
 _PHONE_RE = re.compile(r"^[0-9\- ]*$")
 
 
 def clean_phone_level(value: Any) -> str:
-    """``hidden`` | ``basic`` | ``all``. 비었거나 엉뚱한 값은 막는 쪽(``hidden``)으로 둔다."""
+    """``off`` | ``daily`` | ``basic`` | ``all``. 비었거나 옛 값(``hidden``)이거나 엉뚱한 값은 ``daily``."""
     text = str(value if value is not None else "").strip().lower()
-    return text if text in PHONE_LEVEL_VALUES else PHONE_HIDDEN
+    return text if text in PHONE_LEVEL_VALUES else PHONE_DAILY
+
+
+def phone_level_of(settings: Any) -> str:
+    """저장된 시공비 설정 값에서 폰에 보일 범위. 설정 줄이 없으면 처음 값(``daily``)."""
+    return clean_phone_level(settings.get("phone_level") if isinstance(settings, dict) else None)
 
 
 def phone_is_hidden(settings: Any) -> bool:
     """시공비 설정 값이 기사님 폰을 막아 둔 상태인지. 폰 화면 · 홈 칸 · 서랍 · 문의 · 답 알림이 같이 쓰는 정본."""
-    level = settings.get("phone_level") if isinstance(settings, dict) else None
-    return clean_phone_level(level) == PHONE_HIDDEN
+    return phone_level_of(settings) == PHONE_OFF
 
 
 def clean_office_phone(value: Any) -> str:
@@ -55,7 +61,7 @@ def clean_phone_fields(payload: dict[str, Any], previous: dict[str, Any]) -> dic
     """폰 칸 셋 — 화면이 안 보낸 칸은 저장돼 있던 값을 지킨다(없으면 처음 값). 전화가 어긋나면 ``ValueError``."""
     def pick(key: str, fallback: Any) -> Any:
         return payload[key] if key in payload else previous.get(key, fallback)
-    return {"phone_level": clean_phone_level(pick("phone_level", PHONE_HIDDEN)),
+    return {"phone_level": clean_phone_level(pick("phone_level", PHONE_DAILY)),
             "office_phone": clean_office_phone(pick("office_phone", "")),
             "pay_day": clean_pay_day(pick("pay_day", None))}
 

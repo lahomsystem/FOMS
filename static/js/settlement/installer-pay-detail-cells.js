@@ -30,15 +30,15 @@
   }
 
   /** 금액 칸 — 열린 달은 눌러서 고치는 밑줄 글, 마감한 달은 그냥 글. */
-  function money(ctx, make, amount, label) {
+  function money(ctx, day, make, amount, label) {
     var text = won(amount);
-    if (!P.canWrite(ctx)) return el('span', 's-ipp-amt', text);
+    if (!P.canWrite(ctx, day)) return el('span', 's-ipp-amt', text);
     return redress(make(), 's-ipp-amtlink', text, label);
   }
 
   /** 노란 알약(5자 채움 · 보류) — 열린 달은 눌러서 고치기 창. */
-  function chipButton(ctx, make, text, tip) {
-    if (!P.canWrite(ctx)) return P.chip(text, 'warn', tip);
+  function chipButton(ctx, day, make, text, tip) {
+    if (!P.canWrite(ctx, day)) return P.chip(text, 'warn', tip);
     var b = redress(make(), 's-ip-chip s-ip-chip--warn s-ipp-chipbtn', text, text + ' 고치기');
     b.title = tip;
     return b;
@@ -64,7 +64,7 @@
     add(was, el('s', '', won(auto)), ' 원래 금액');
     var tip = what + '을 직접 고쳤습니다. 자동으로 셈한 금액은 ' + (auto == null ? '없음' : won(auto) + '원') + '입니다.';
     add(box, was, add(el('span', 's-ipp-ovrrow'), P.chip('직접 고침', 'edit', tip)), P.editedNote && P.editedNote([{ rec: rec, what: verb }]));   // 고친 사람 · 시각(installer-pay-detail-edited.js)
-    if (P.canWrite(ctx) && entryId) box.appendChild(undoButton(ctx, p, day, entryId, what));
+    if (P.canWrite(ctx, day) && entryId) box.appendChild(undoButton(ctx, p, day, entryId, what));
     return box;
   }
 
@@ -148,10 +148,10 @@
     var box = el('div', 's-ipp-fillbox'), min = P.dayMinText(d);
     var make = function () { return P.dayFixButton(ctx, p, d, 'FILL'); };
     if (d.fill_held) {
-      box.appendChild(chipButton(ctx, make, min + ' 채움 보류', (typeof d.fill_held === 'string' ? d.fill_held + ' ' : '') + '금액을 모르는 줄이 있어 채움을 미뤘습니다.'));
+      box.appendChild(chipButton(ctx, d.day, make, min + ' 채움 보류', (typeof d.fill_held === 'string' ? d.fill_held + ' ' : '') + '금액을 모르는 줄이 있어 채움을 미뤘습니다.'));
       return box;
     }
-    add(box, chipButton(ctx, make, min + '까지 +' + shortUnits(d) + '자', '눌러서 ' + min + ' 채움 금액을 고칩니다'),
+    add(box, chipButton(ctx, d.day, make, min + '까지 +' + shortUnits(d) + '자', '눌러서 ' + min + ' 채움 금액을 고칩니다'),
       small('+ ' + won(d.fill) + '원' + (d.fill_overridden ? '' : ' · 그날 평균 단가')));
     if (d.fill_overridden) box.appendChild(overridden(ctx, p, d.day, d.fill_auto, d.fill_entry_id, min + ' 채움', d.fill_override_record, min + ' 채움 고침'));
     return box;
@@ -160,7 +160,7 @@
   function workCell(ctx, p, d, r, first) {
     var c = td('s-ipp-num'), l = r.l;
     if (r.kind === 'line') {
-      c.appendChild(money(ctx, function () { return P.lineFixButton(ctx, p, d.day, l); }, l.amount, '시공비 직접 고치기'));
+      c.appendChild(money(ctx, d.day, function () { return P.lineFixButton(ctx, p, d.day, l); }, l.amount, '시공비 직접 고치기'));
       if (l.overridden) c.appendChild(overridden(ctx, p, d.day, l.auto_amount, l.override_entry_id, '이 줄 시공비', l.override_record, P.lineEditVerb && P.lineEditVerb(l))); if (P.remakeKeep) P.remakeKeep(c, p, d.day, l);
     } else if (r.kind === 'as' || r.kind === 'remake') {   // 재시공 줄은 금액 칸 + [정하기](installer-pay-detail-remake.js)
       c.appendChild(r.kind === 'remake' ? P.remakeMoney(ctx, p, d, l) : asMoney(ctx, d, l));
@@ -171,7 +171,7 @@
 
   /** AS 줄 금액 — 열린 달은 눌러서 AS 확인 창. */
   function asMoney(ctx, d, a) {
-    if (!P.canWrite(ctx)) return el('span', 's-ipp-amt', won(a.amount));
+    if (!P.canWrite(ctx, d.day)) return el('span', 's-ipp-amt', won(a.amount));
     var b = el('button', 's-ipp-amtlink', won(a.amount));
     b.type = 'button';
     b.setAttribute('aria-label', 'AS 줄 확인');
@@ -184,7 +184,7 @@
   function extraCell(ctx, p, d, list, target) {
     var c = td();
     list.forEach(function (x) { c.appendChild(P.extraLine(ctx, p, d.day, x, target)); });   // 줄 그리기 · 고치기 · 빼기는 installer-pay-extra.js
-    if (!P.canWrite(ctx)) return c;
+    if (!P.canWrite(ctx, d.day)) return c;
     var b = el('button', 's-ipp-addbtn', '+ 추가');
     b.type = 'button';
     b.addEventListener('click', function () { P.openExtra(ctx, p, d.day, target); });
@@ -216,9 +216,9 @@
     var c = td('s-ipp-num');
     var make = function () { return P.dayFixButton(ctx, p, d, 'FREIGHT'); };
     if (d.freight_held) {
-      c.appendChild(chipButton(ctx, make, '운임 보류', (typeof d.freight_held === 'string' ? d.freight_held + ' ' : '') + '눌러서 운임을 직접 넣습니다.'));
+      c.appendChild(chipButton(ctx, d.day, make, '운임 보류', (typeof d.freight_held === 'string' ? d.freight_held + ' ' : '') + '눌러서 운임을 직접 넣습니다.'));
     } else {
-      c.appendChild(money(ctx, make, d.freight, '운임 직접 고치기'));
+      c.appendChild(money(ctx, d.day, make, d.freight, '운임 직접 고치기'));
     }
     if (d.far_km != null || d.freight_region) add(c, freightNote(ctx, d));
     if (d.freight_overridden) c.appendChild(overridden(ctx, p, d.day, d.freight_auto, d.freight_entry_id, '하루 운임', d.freight_override_record, '운임 고침'));
@@ -256,7 +256,7 @@
       var first = i === 0, l = r.l;
       var tr = el('tr', 's-ipp-row' + (first ? ' is-dstart' : '') + ((l.checks || []).length ? ' is-warn' : '') + (r.kind === 'pending' ? ' is-pending' : '') + (r.kind === 'remake' ? ' is-remake' : ''));
       var target = { order_id: r.order_id, item_ref: r.item_ref, item_name: l.item_name || null, customer_name: l.customer_name || '', co_workers: r.kind === 'line' ? l.co_workers || [] : [] }; tr.ipTick = r.kind === 'line' ? { l: l, d: d } : null;   // 회계 체크 칸(-check.js)
-      var prod = r.kind === 'line' ? prodCell(ctx, p, d, l) : r.kind === 'as' ? (P.asProdCell ? P.asProdCell(ctx, l) : asProdCell(l)) : r.kind === 'pending' ? P.pendingProd(l) : r.kind === 'remake' ? P.remakeProd(ctx, l) : add(td(), small('품목 줄 없음'));
+      var prod = r.kind === 'line' ? prodCell(ctx, p, d, l) : r.kind === 'as' ? (P.asProdCell ? P.asProdCell(ctx, l, d.day) : asProdCell(l)) : r.kind === 'pending' ? P.pendingProd(l) : r.kind === 'remake' ? P.remakeProd(ctx, l) : add(td(), small('품목 줄 없음'));
       add(tr, dateCell(d, first), orderCell(l), prod, r.kind === 'line' ? unitsCell(l) : r.kind === 'pending' ? P.pendingUnits(ctx, p, d, l) : add(td('s-ipp-num'), '—'),
         workCell(ctx, p, d, r, first), r.kind === 'pending' && !first && !xs[i].length ? td() : extraCell(ctx, p, d, xs[i], target), first ? freightCell(ctx, p, d) : td('s-ipp-num'),
         totalCell(l, d, first));

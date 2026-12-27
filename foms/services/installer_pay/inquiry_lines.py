@@ -10,7 +10,9 @@ from typing import Any, Mapping
 
 from foms.services.installer_pay import phone_view
 from foms.services.installer_pay.inquiries import MSG_BAD_LINE, OPEN, InquiryError
+from foms.services.installer_pay.phone_daily import daily_person
 from foms.services.installer_pay.phone_view_lines import _day_lines, _ref_key, is_month_wide
+from foms.services.installer_pay.settings_phone import PHONE_DAILY, phone_level_of
 from foms.services.installer_pay.statements import is_month_closed
 from models import InstallerPayInquiry
 
@@ -29,7 +31,9 @@ _is_month_wide = is_month_wide
 def _my_line_keys(db: Any, user_id: int, name: str, month: str) -> set[tuple]:
     keys = phone_view.linked_keys(db, name)
     row = phone_view.my_statement(db, user_id, month, keys)
-    if row is not None:
+    if phone_level_of(phone_view.settings_value(db)) == PHONE_DAILY:   # 폰에 보이는 줄 = 일 마감한 줄
+        person = daily_person(db, month, keys)
+    elif row is not None:
         person = phone_view._closed_person(row)
     elif is_month_closed(db, month):
         person = None

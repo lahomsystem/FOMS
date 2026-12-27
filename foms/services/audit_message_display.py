@@ -411,6 +411,8 @@ ACTION_LABELS: dict[str, str] = {
     "INSTALLER_PAY_CHECKED": "설치 시공비 확인 끝 표시",
     "INSTALLER_PAY_CLOSED": "설치 시공비 달 마감",
     "INSTALLER_PAY_REOPENED": "설치 시공비 마감 풀기",
+    "INSTALLER_PAY_DAY_CLOSED": "설치 시공비 일 마감",
+    "INSTALLER_PAY_DAY_REOPENED": "설치 시공비 일 마감 풀기",
     "INSTALLER_PAY_PAID": "설치 시공비 돈 드림",
     "INSTALLER_PAY_PAID_UNDONE": "설치 시공비 돈 드림 되돌림",
     "INSTALLER_PAY_INQUIRY_CREATED": "기사님 시공비 문의",

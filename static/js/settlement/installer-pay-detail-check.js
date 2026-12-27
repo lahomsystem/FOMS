@@ -67,7 +67,7 @@
     var cell = el('td', 's-ipt-cell'), tick = l.tick, label = el('label', 's-ipt-lab'), box = el('input', 's-ipt-box');
     box.type = 'checkbox';
     box.checked = !!tick;
-    box.disabled = !P.canWrite(ctx);
+    box.disabled = !P.canWrite(ctx, d.day);
     box.setAttribute('aria-label', tick ? '체크 풀기' : '체크하기');
     box.addEventListener('change', function () { send(ctx, p, d, l, box); });
     add(cell, add(label, box));
@@ -87,6 +87,24 @@
     var all = 0, on = 0;
     (p.days || []).forEach(function (d) { (d.lines || []).forEach(function (l) { all += 1; if (l.tick) on += 1; }); });
     return all ? el('span', 's-ipp-meta s-ipt-count' + (on === all ? ' is-all' : ''), '체크 ' + on + '/' + all + '줄') : null;
+  };
+
+  /** 표의 이름 옆 알약 — 다 체크했으면 체크한 사람(그 사람 색), 아니면 '체크 2/3'. 품목 줄이 없으면 null. */
+  P.tickBadge = function (p) {
+    var all = 0, names = [], on = 0, last = null;
+    (p.days || []).forEach(function (d) {
+      (d.lines || []).forEach(function (l) {
+        all += 1;
+        if (!l.tick) return;
+        on += 1; last = l.tick;
+        if (l.tick.by && names.indexOf(l.tick.by) < 0) names.push(l.tick.by);
+      });
+    });
+    if (!all) return null;
+    if (on < all) return P.chip('체크 ' + on + '/' + all, 'warn', '품목 ' + all + '줄 가운데 ' + on + '줄을 체크했습니다.');
+    var badge = el('span', 's-ipt-badge s-ip-tickall s-ipt-b' + colorOf(last), '✓ ' + (names.join(' · ') || '체크함'));
+    badge.title = '품목 ' + all + '줄을 모두 체크했습니다.';
+    return badge;
   };
 
   /** 내역 표 맨 앞에 체크 칸을 넣는다. 다른 파일이 끼운 줄(문의 · 가불 · 직접 넣은 줄 · 지운 품목)도 칸 수를 맞춘다. */

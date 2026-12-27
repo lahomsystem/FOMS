@@ -31,7 +31,7 @@ from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.freight import normalize_freight_rule
 from foms.services.installer_pay.freight_region import compact
 from foms.services.installer_pay.settings_phone import (
-    PHONE_HIDDEN,
+    PHONE_DAILY,
     clean_phone_fields,
     saved_worker_pairs, worker_account_team_error,
 )
@@ -82,7 +82,7 @@ def default_settings() -> dict[str, Any]:
         "height_rules": [dict(rule) for rule in DEFAULT_HEIGHT_RULES],
         "workers": [],
         "origin": {"address": "", "lat": None, "lng": None},
-        "phone_level": PHONE_HIDDEN,
+        "phone_level": PHONE_DAILY,
         "office_phone": "",
         "pay_day": None,
     }

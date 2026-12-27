@@ -253,7 +253,7 @@
     var line = el('span', 's-ipp-xline', (x.label || '추가 금액') + (x.qty != null && x.qty !== '' ? ' ×' + Number(x.qty) : '') + (x.order_id && target && x.order_id !== target.order_id ? ' · 주문 #' + x.order_id : '') + ' · ' + won(x.amount));   // 다른 주문이면 번호
     if (x.split && x.split.people > 1) add(line, ' ', el('span', 's-ipp-small s-ipp-split', won(x.split.total) + '원을 ' + x.split.people + '명이 나눔'));
     if (x.reason) add(line, ' ', el('span', 's-ipp-small', x.reason));
-    if (P.canWrite(ctx) && x.entry_id) {
+    if (P.canWrite(ctx, day) && x.entry_id) {
       add(line, ' ', smallButton('고치기', function () { P.openExtraFix(ctx, p, day, x, target); }), ' ', smallButton('빼기', function () { P.openExtraRemove(ctx, p, day, x); }));
     }
     return line;

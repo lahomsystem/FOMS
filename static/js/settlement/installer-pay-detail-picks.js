@@ -57,7 +57,7 @@
   function markRow(ctx, p, day, text, entryId, kind) {
     var row = el('div', 's-ipp-pickrow');
     row.appendChild(P.chip(text, 'edit', '이 한 건만 정한 값입니다. 주문의 시공자 칸은 그대로입니다.'));
-    if (P.canWrite(ctx) && entryId) row.appendChild(undoButton(ctx, p, day, entryId, kind));
+    if (P.canWrite(ctx, day) && entryId) row.appendChild(undoButton(ctx, p, day, entryId, kind));
     return row;
   }
 
@@ -138,7 +138,7 @@
 
   /** 품목 줄 l 의 [시공자 바꾸기] · [이 품목 빼기] — 관리 권한 · 열린 달 · 자수를 아는 줄에만. */
   function lineActions(ctx, p, day, l) {
-    if (!P.canWrite(ctx) || !l.item_ref || l.item_units == null || !l.item_name) return null;
+    if (!P.canWrite(ctx, day) || !l.item_ref || l.item_units == null || !l.item_name) return null;
     var label = (l.item_name || '') + ' · ' + P.shortDay(day);
     return add(el('div', 's-ipp-pickrow s-ipp-lineact'),
       actButton('시공자 바꾸기', label + ' 시공자 바꾸기', function () { changeWorkers(ctx, p, day, l); }),
@@ -176,7 +176,7 @@
       el('span', 's-ipp-cleared-what', (c.customer_name ? c.customer_name + ' · ' : '') + '시공자 지움: ' + (c.item_name || '(이름 없음)') +
         ' (원래 ' + ((c.workers || []).join(' · ') || p.worker) + ')'));
     if (P.editedNote) add(row, P.editedNote([{ rec: c.record, what: '품목 뺌' }]));
-    if (P.canWrite(ctx) && c.entry_id) row.appendChild(undoButton(ctx, p, c.day, c.entry_id, 'cleared'));
+    if (P.canWrite(ctx, c.day) && c.entry_id) row.appendChild(undoButton(ctx, p, c.day, c.entry_id, 'cleared'));
     return add(tr, add(cell, row));
   }
 
