@@ -10,6 +10,7 @@ import email
 import email.policy
 import hashlib
 import struct
+from collections import Counter
 from collections.abc import Callable
 from typing import Any
 
@@ -26,7 +27,7 @@ UNSEEN = ("class", "style", "hidden", "onclick", "onchange", "data-dw-act")
 LOOK = Look(
     page=BENCH,
     screen=Screen(
-        whole=(".erp-pro", ".foms-drawing-handoff", ".modal.show", "dialog[open]", "[data-dwrd-root]", ".dwrd", "#global-image-viewer", ".offcanvas.show"),
+        whole=(".erp-pro", ".foms-drawing-handoff", ".modal.show", "dialog[open]", "[data-dwrd-root]", "#global-image-viewer", ".offcanvas.show"),
         unseen=UNSEEN, styled=True, history=True),
     quiet=("/api/notices", "notif", "favicon", *FILE_ROADS),
     rest=900)
@@ -34,11 +35,15 @@ LOOK = Look(
 #: 문서가 뜨기 전에 넣는 글. 시간에 기대어 달라지던 것을 멈춘다.
 #: - 2~12초 뒤에 하기로 걸어 둔 일(떠 있는 알림이 지는 일 · 강조가 풀리는 일 · 되묻는 일)은 장면을 적은 뒤에 한다. 10초가 넘는 것은
 #:   답이 늦을 때 끊는 일이라 하지 않는다.
-#: - 느린 화면을 재는 표본은 뽑히지 않는다.
+#: - 무작위 수는 늘 같은 차례로 나온다. 저장 요청의 중복을 막는 번호에 쓰이므로 새로 뜬 화면에서도 앞의 차례를 이어 가고, 도면 코드가
+#:   뽑는 것과 다른 코드가 뽑는 것을 따로 센다. 느린 화면을 재는 표본은 뽑히지 않는다.
 #: - 저장하고 곧바로 새로 뜨는 화면은 알림이 떴다가 바로 사라진다. 떴던 글을 모아 두었다가 장면을 적을 때 함께 적는다.
 STEADY = r"""(() => {
   if (window.qaLate || window.top !== window) return;
-  const dice = Math.random; Math.random = () => /rum-/.test(new Error().stack.split('\n')[2] || '') ? 0.99 : dice();
+  Math.random = () => { const from = new Error().stack.split('\n')[2] || ''; if (/rum-/.test(from)) return 0.99;
+    const who = /drawing|\/dist\//.test(from) ? 'qaDiceDrawing' : 'qaDice', nth = Number(sessionStorage.getItem(who) || 0) + 1; sessionStorage.setItem(who, nth);
+    let t = Math.imul(SEED * 7919 + nth * 0x6D2B79F5, 1) | 0; t = Math.imul(t ^ (t >>> 15), 1 | t);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const soon = window.setTimeout.bind(window), drop = window.clearTimeout.bind(window), late = new Map(); let count = 0;
   window.setTimeout = (work, ms, ...rest) => {
     if (typeof work !== 'function' || !(ms >= 2000 && ms <= 12000)) return soon(work, ms, ...rest);
@@ -68,13 +73,15 @@ EDIT_ORDER = """async ([order, day, spec]) => { const road = `/api/orders/${orde
   sd.items.forEach((item, nth) => { if (day && nth) item.construction_date = day; if (spec && !nth) Object.assign(item, spec); });
   const said = await fetch(road, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({structured_data: sd})});
   return [said.status, await said.text()]; }"""
-DROP = """([target, files]) => { const bag = new DataTransfer();
-  for (const [name, type, body] of files) bag.items.add(new File([Uint8Array.from(atob(body), c => c.charCodeAt(0))], name, {type}));
-  for (const kind of ['dragenter', 'dragover', 'drop'])
-    document.querySelector(target).dispatchEvent(new DragEvent(kind, {bubbles: true, cancelable: true, dataTransfer: bag})); }"""
-
+#: 파일을 칸에 넣거나 끌어다 놓는다. 화면이 파일의 고친 시각을 이름표로 쓰므로 그 시각을 정해 둔다.
+GIVE = """([target, files, dropped]) => { const bag = new DataTransfer(), where = document.querySelector(target);
+  for (const [name, type, body] of files) bag.items.add(new File([Uint8Array.from(atob(body), c => c.charCodeAt(0))], name, {type, lastModified: 1765843200000}));
+  if (dropped) for (const kind of ['dragenter', 'dragover', 'drop']) where.dispatchEvent(new DragEvent(kind, {bubbles: true, cancelable: true, dataTransfer: bag}));
+  else { where.files = bag.files; for (const kind of ['input', 'change']) where.dispatchEvent(new Event(kind, {bubbles: true})); } }"""
 #: 화면과 상관없이 셸이 보내는 것.
 OTHERS = ("notif", "/api/notices", "/api/foms/rum")
+#: 서버마다 지금까지 연 장면의 수.
+SCENES: Counter[str] = Counter()
 
 File = tuple[str, str, bytes]
 
@@ -118,7 +125,9 @@ class Desk:
     def __init__(self, tab: Tab) -> None:
         self.tab = tab
         self._writes: list[str] = []
-        tab.context.add_init_script(STEADY)
+        # 장면마다 다른 무작위 수를 쓴다. 앞 장면과 같은 번호로 저장하면 서버가 같은 요청을 두 번 받은 것으로 본다.
+        SCENES[tab.base] += 1
+        tab.context.add_init_script(STEADY.replace("SEED", str(SCENES[tab.base])))
         tab.page.on("request", self._note_request)
 
     @property
@@ -190,7 +199,7 @@ class Desk:
         box.first.fill(words)
         self.snap(name or f"글 {target}", ms)
 
-    def pick(self, target: str, option: str, name: str = "", ms: int = 400) -> None:
+    def pick(self, target: str, option: str, name: str = "", ms: int = 800) -> None:
         """펼침 목록에서 값으로 고르고 적는다."""
         box = self.tab.visible(target)
         if not box.count() or not box.first.locator(f'option[value="{option}"]').count():
@@ -199,22 +208,20 @@ class Desk:
         box.first.select_option(value=option)
         self.snap(name or f"고름 {option}", ms)
 
+    def _give(self, target: str, files: tuple[File, ...], dropped: bool, name: str, ms: int) -> None:
+        if not self.page.locator(target).count():
+            self.tab.log.append(f"{MISSED}파일 넣을 자리 {target} 없음")
+            return
+        self.page.evaluate(GIVE, [target, [(file, kind, base64.b64encode(body).decode()) for file, kind, body in files], dropped])
+        self.snap(name, ms)
+
     def put(self, target: str, *files: File, name: str = "파일 고르기", ms: int = 1200) -> None:
         """파일 칸에 파일을 넣는다. 사람은 파일 고르는 창에서 고른다."""
-        box = self.page.locator(target)
-        if not box.count():
-            self.tab.log.append(f"{MISSED}파일 칸 {target} 없음")
-            return
-        box.first.set_input_files([{"name": file, "mimeType": kind, "buffer": body} for file, kind, body in files])
-        self.snap(name, ms)
+        self._give(target, files, False, name, ms)
 
     def drop(self, target: str, *files: File, name: str = "끌어다 놓기", ms: int = 1200) -> None:
         """파일을 끌어다 놓는다."""
-        if not self.page.locator(target).count():
-            self.tab.log.append(f"{MISSED}놓을 자리 {target} 없음")
-            return
-        self.page.evaluate(DROP, [target, [(file, kind, base64.b64encode(body).decode()) for file, kind, body in files]])
-        self.snap(name, ms)
+        self._give(target, files, True, name, ms)
 
     def shell_to(self, path: str, name: str, ms: int = 3000) -> None:
         """새로 읽지 않고 셸의 이음줄로 옮겨 간다. 창과 듣기가 남은 채 화면만 갈린다."""
@@ -229,9 +236,14 @@ class Desk:
         self.page.evaluate("""() => { const ask = window.confirm;
           window.confirm = said => { window.confirm = ask; (window.qaAsked = window.qaAsked || []).push(said); return false; }; }""")
 
+    def reply(self, words: str) -> None:
+        """다음에 뜨는 글 묻는 창 하나에 이 글을 적는다."""
+        self.page.evaluate("""words => { const ask = window.prompt;
+          window.prompt = said => { window.prompt = ask; (window.qaAsked = window.qaAsked || []).push(said); return words; }; }""", words)
+
     def note_asked(self) -> None:
-        """[취소] 를 누른 창의 글을 적는다."""
-        self.tab.note("취소한 물음", *self.page.evaluate("() => { const asked = window.qaAsked || []; window.qaAsked = []; return asked.length ? asked : ['없음']; }"))
+        """[취소] 를 누르거나 글을 적어 준 창의 글을 적는다."""
+        self.tab.note("답해 준 물음", *self.page.evaluate("() => { const asked = window.qaAsked || []; window.qaAsked = []; return asked.length ? asked : ['없음']; }"))
 
     # 자료 마련하기
 

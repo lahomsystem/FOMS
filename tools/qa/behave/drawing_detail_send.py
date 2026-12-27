@@ -31,7 +31,7 @@ def _confirm_if_asked(desk: Desk) -> None:
 
 def send_first(tab: Tab) -> None:
     """처음 보내는 주문. 파일 없이 눌러 보고, 파일을 넣었다 빼고, 끌어다 놓고 보낸다."""
-    desk = _window(tab, 11)
+    desk = _window(tab, 10)
     desk.click(GO, name="파일 없이 전달하기", ms=1200)
     desk.put(FILES, picture("one.png", 1), picture("two.png", 2), PDF)
     desk.click("#dw-transfer-preview [data-file-index]", 1, name="둘째 파일 빼기")
@@ -67,7 +67,7 @@ def send_replace(tab: Tab) -> None:
     desk.click(ALL, name="모두 고르기")
     desk.click(ALL, name="모두 풀기")
     desk.click(TARGET, 1, name="둘째 도면 고르기")
-    desk.click(f"{TARGET} input", 0, name="첫 도면 네모 누르기")
+    desk.click(TARGET, 0, name="첫 도면도 고르기")
     desk.click(TARGET, 0, name="첫 도면 풀기")
     desk.put(FILES, picture("swap.png", 6))
     desk.write(NOTE, "둘째 장을 바꿉니다")
@@ -87,6 +87,7 @@ def send_confirmed(tab: Tab) -> None:
 def send_factory(tab: Tab) -> None:
     """공장에 들어간 주문. 무엇이 바뀌었는지와 파일마다 공장을 골라 보낸다."""
     desk = _window(tab, 23)
+    desk.pick(MODE, "REPLACE")
     desk.click(TARGET, 0, name="첫 도면 고르기")
     desk.put(FILES, picture("factory.png", 8))
     for nth, name in enumerate(("고친 내용 첫째", "고친 내용 둘째")):
@@ -104,20 +105,22 @@ def send_changed(tab: Tab) -> None:
     options = tab.page.locator(f"{MODE} option").evaluate_all("all => all.map(one => one.value).filter(Boolean)")
     for mode in options:
         desk.pick(MODE, mode)
+    desk.pick(MODE, "REPLACE", "다시 바꾸기로")
     desk.click(ALL, name="모두 고르기")
     desk.click(f"{WINDOW} [data-bs-dismiss=modal].btn-secondary", name="취소")
 
 
 def waiting_pick(tab: Tab) -> None:
     """마법사가 넣어 둔 대기 도면을 고르고 풀고, 크게 보고 지운다."""
-    desk = _window(tab, 43)
+    desk = Desk(tab)
+    desk.open(43)
+    desk.click(".dw-pending-thumb", 0, name="크게 보기", ms=1500)
+    desk.key("Escape", name="크게 보기 닫기", ms=900)
+    desk.click(OPEN, name="전달 창", ms=1200)
     desk.click("#dw-pending-select-toggle", name="모두 고르기 누름")
     desk.click("#dw-pending-select-toggle", name="모두 고르기 한 번 더")
     desk.click(".dw-pending-checkbox", 0, name="첫째 네모")
-    desk.click(".dw-pending-thumb", 0, name="크게 보기", ms=1500)
-    desk.key("Escape", name="크게 보기 닫기", ms=900)
-    if not tab.visible(WINDOW).count():
-        desk.click(OPEN, name="다시 전달 창", ms=1200)
+    desk.click(f"{WINDOW} [data-bs-dismiss=modal].btn-close", name="창 닫기")
     desk.refuse()
     desk.click(".dw-pending-del", 0, name="지우기 거절")
     desk.note_asked()
@@ -149,10 +152,8 @@ def send_remove_one(tab: Tab) -> None:
     desk = Desk(tab)
     desk.open(19)
     desk.click("[data-dw-remove-one]", 0, name="빼기 창", ms=1000)
-    desk.click("[data-dw-remove-submit]", name="까닭 없이 빼기", ms=1500)
-    if tab.visible("#dwRemoveOneReason").count():
-        desk.write("#dwRemoveOneReason", "잘못 올린 도면")
-        desk.click("[data-dw-remove-submit]", name="빼기", ms=4000)
+    desk.write("#dwRemoveOneReason", "잘못 올린 도면")
+    desk.click("[data-dw-remove-submit]", name="빼기", ms=4000)
 
 
 def send_room(tab: Tab) -> None:
@@ -162,21 +163,26 @@ def send_room(tab: Tab) -> None:
     desk.open(18)
     button = "#dw-btn-drawing-room-push"
     desk.click(button, name="도면방 보내기", ms=2000)
-    for name, status, body in (("보냈다는 답", 200, '{"success": true, "data": {"sent": true}, "message": "보냈습니다"}'),
-                               ("방을 못 찾았다는 답", 409, '{"success": false, "error": "manager_room_unresolved", "code": "manager_room_unresolved", "message": "담당자 방 없음"}'),
-                               ("연결이 끊김", 0, "")):
+    for name, status, body in (
+            ("두 방에 보냈다는 답", 200, '{"success": true, "files_count": 2, "manager_room_sent": true}'),
+            ("도면방에만 보냈다는 답", 200, '{"success": true, "files_count": 2, "message": "담당자 방에는 보내지 못했습니다"}'),
+            ("담당자 방을 못 찾았다는 답", 409, '{"success": false, "error": "manager_room_unresolved", "message": "담당자 방이 없습니다."}'),
+            ("바뀐 내용을 적으라는 답", 400, '{"success": false, "message": "재전송 시 변경 내용을 적어 주세요."}'),
+            ("연결이 끊김", 0, "")):
         tab.answer(road, status, body)
+        desk.reply("손잡이 자리를 바꿨습니다")
         desk.click(button, name=name, ms=2000)
+        desk.note_asked()
         tab.real_answer(road)
 
 
 def send_stray(tab: Tab) -> None:
-    """도면 칸에 따로 올라온 파일을 지운다."""
+    """확정한 주문의 도면 칸에 따로 올라온 파일을 지운다."""
     desk = Desk(tab)
-    desk.open(12)
+    desk.open(6)
     for nth in (1, 2):
-        desk.attach(12, picture(f"stray-{nth}.png", 8 + nth), category="drawing")
-    desk.open(12, "따로 올라온 파일")
+        desk.attach(6, picture(f"stray-{nth}.png", 8 + nth), category="drawing", ack_drawing_final="1")
+    desk.open(6, "따로 올라온 파일")
     desk.refuse()
     desk.click("[data-dw-stray-delete]", 0, name="지우기 거절")
     desk.note_asked()
@@ -185,11 +191,16 @@ def send_stray(tab: Tab) -> None:
 
 
 def send_factory_marks(tab: Tab) -> None:
-    """도면 장마다 만드는 공장을 고른다."""
+    """도면 장마다 만드는 공장을 고른다. 다 만든 공장이면 막는 창이, 이미 내려간 도면이면 묻는 창이 뜬다."""
     desk = Desk(tab)
-    desk.open(41)
-    for nth in range(min(4, tab.visible(".erp-pro .dsf-sel__b").count())):
-        desk.click(".erp-pro .dsf-sel__b", nth, name=f"공장 단추 {nth + 1}", ms=1800)
+    for order in (41, 40, 14):
+        desk.open(order)
+        desk.click(".erp-pro .dsf-sel__b", 1, name="둘째 공장", ms=2000)
+        if tab.visible("dialog.dsf-dialog").count():
+            desk.click("dialog.dsf-dialog .dsf-dialog__btn", 0, name="창 닫기")
+            desk.click(".erp-pro .dsf-sel__b", 1, name="둘째 공장 다시", ms=2000)
+            last = tab.visible("dialog.dsf-dialog .dsf-dialog__btn").count() - 1
+            desk.click("dialog.dsf-dialog .dsf-dialog__btn", max(last, 0), name="창의 마지막 단추", ms=2500)
 
 
 def send_item_link(tab: Tab) -> None:
@@ -211,4 +222,4 @@ def send_item_link(tab: Tab) -> None:
 #: 창을 살피기만 하는 장면을 주문을 바꾸는 장면보다 앞에 둔다. 같은 주문을 여러 장면이 차례로 쓴다.
 RUNS = [Run("drawing", "pc", act) for act in (
     send_first, send_drop, send_more, send_cancel, send_room, send_replace, send_confirmed, send_changed, send_factory, waiting_pick, waiting_send,
-    send_remove_one, send_factory_marks, send_item_link)] + [Run("admin", "pc", send_stray)]
+    send_remove_one, send_factory_marks)] + [Run("admin", "pc", act) for act in (send_stray, send_item_link)]

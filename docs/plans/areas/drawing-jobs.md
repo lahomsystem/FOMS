@@ -47,6 +47,7 @@ d3a 끝. 화면 코드 24개(screen/), 시험 3개 + 도우미, 표 R19-d3a(.by_
 - 템플릿 8개+모바일 조각 5개 생성(templates/drawing_detail/), 표 R19-d3b.json 작성, 스크립트 태그 type=module 손봄. 다음 CSS 2개
 - CSS 2개 · entries styles · 주석 정리 · by_hand · 비교 도구 통과. 다음 build · 시험
 - 상세 시험에 data-js-zoom/note 걷기 + 작은 조각 · 취소 경고 장면 추가, CSS 시험 추가. 다음 paths/옛 글 읽는 시험
+- TS 시험 549 · 파이썬 옛 781 · 새 5192(실패 3 = 올리기 목록 시험, 내 파일 아님) 통과. 크롬 비교 돌리는 중(/tmp/r19-d3b-shot.py)
 
 ## d3b: 상세 화면의 작은 템플릿 8개와 CSS
 몫: `templates/drawing/partials/` 의 `sheet_factory_macros` · `workbench_{as_card,confirm_result,final_pen,fix_progress,fix_requests,mobile_handoff,remake_card}.html`(952줄) → `templates/drawing_detail/` 같은 이름. CSS `static/css/contexts/drawing/drawing-item-link.css` · `workbench-stray-files.css` → `frontend/drawing_detail/css/`, 묶음 이름은 `dist/drawing-detail-<item-link|stray-files>.css`(`entries.json` 의 `styles`).
@@ -89,6 +90,7 @@ css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중)
 
 - 시작: 자료 없는 갈래 길 찾기, 재시공은 장면 모듈에서 스위치를 켜는 길로
 - desk 와 첫 묶음(담당·크게 보기) 옛것끼리 같음
+- 보내기·요청·고객·펜·AS·휴대폰·셸 장면 초안 씀. 돌리며 고치는 중(/tmp/dt-b/run.sh)
 
 ## dbehave: 상세 화면을 눌러 보는 장면 `tools/qa/behave/drawing_detail.py`
 주문 하나의 도면 화면(`/erp/drawing-workbench/<번호>`)을 옛것과 새것에서 같은 차례로 누르고 화면 · 요청 · 저장된 값을 견주는 장면을 쓴다. 새 템플릿은 다른 일꾼(d3b)이 마무리 중이니 **지금은 옛것끼리** 돌려 `못 누름 0 · 다름 0` 까지 한다. 새것과 견주는 것은 총괄이 뒤에 한다.
