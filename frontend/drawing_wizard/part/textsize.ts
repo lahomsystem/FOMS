@@ -1,67 +1,77 @@
-// @ts-nocheck — 옮긴 그대로다. 타입을 달고 나누면서 이 줄을 뗀다.
-/** 도면 마법사 그림 조각 — part-textsize. */
+/**
+ * 그림 속 치수 글자의 높이를 잰다. 자동 배치가 글자를 읽을 수 있는 크기로 놓으려고 쓴다.
+ * 작은 잉크 덩어리 가운데 숫자처럼 세로로 긴 것만 모아 높이의 가운데 값을 쓴다. 세 개가 안 되면 모르는 것으로 본다.
+ */
+import { readSmall, type Picture } from './pixels';
+
+/** 이어진 잉크 덩어리가 차지한 네모와 점의 수. */
+interface Blob { dots: number; x0: number; x1: number; y0: number; y1: number }
 
 export const MAX_SIDE = 800;
 const DARK = 140; // 줄이면 가는 획이 옅어진다 — 원본 기준 110 보다 조금 너그럽게
 
-function isInk(r, g, b, a) {
+function isInk(r: number, g: number, b: number, a: number): boolean {
   if (a < 128) { return false; }   // 투명 = 바탕
   return (r + g + b) / 3 < DARK || (r > 150 && g < 90 && b < 90) || (b > 150 && r < 90 && g < 120);
 }
 
+/** 점마다 잉크면 1. */
+function inkMap(px: ArrayLike<number>, n: number): Uint8Array {
+  const ink = new Uint8Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    if (isInk(px[j]!, px[j + 1]!, px[j + 2]!, px[j + 3]!)) { ink[i] = 1; }
+  }
+  return ink;
+}
+
+/** 점 p 에서 위아래 · 양옆으로 이어진 덩어리. 센 점은 ink 에서 지워 다시 세지 않는다. */
+function takeBlob(ink: Uint8Array, stack: Int32Array, p: number, w: number, h: number): Blob {
+  const blob = { dots: 0, x0: w, x1: 0, y0: h, y1: 0 };
+  let sp = 0;
+  function take(q: number): void { if (ink[q]) { ink[q] = 0; stack[sp++] = q; } }
+  take(p);
+  while (sp) {
+    const q = stack[--sp]!, qx = q % w, qy = (q - qx) / w;
+    blob.dots++;
+    blob.x0 = Math.min(blob.x0, qx); blob.x1 = Math.max(blob.x1, qx);
+    blob.y0 = Math.min(blob.y0, qy); blob.y1 = Math.max(blob.y1, qy);
+    if (qx > 0) { take(q - 1); }
+    if (qx < w - 1) { take(q + 1); }
+    if (qy > 0) { take(q - w); }
+    if (qy < h - 1) { take(q + w); }
+  }
+  return blob;
+}
+
+/** 숫자처럼 생긴 덩어리인가. 원본에서 높이 8~60, 폭 3~45, 점 15개 이상, 세로 ≥ 가로 × 0.9 이고, f 만큼 줄여서 본다. */
+function isDigit(blob: Blob, f: number): boolean {
+  const bh = blob.y1 - blob.y0 + 1, bw = blob.x1 - blob.x0 + 1;
+  return bh >= Math.max(2, 8 * f) && bh <= 60 * f && bw >= Math.max(1, 3 * f) && bw <= 45 * f &&
+    blob.dots >= Math.max(3, 15 * f * f) && bh >= bw * 0.9;
+}
+
 /** 줄인 그림 픽셀 → 원본 픽셀 단위 글자 높이(모르면 0). 4방향 연결 덩어리만 센다. */
-export function fromPixels(px, w, h, scale) {
+export function fromPixels(px: ArrayLike<number> | null, w: number, h: number, scale: number): number {
   const f = (scale > 0 && scale <= 1) ? scale : 1;
   const n = w * h;
   if (!px || !(n > 0) || px.length < n * 4) { return 0; }
-  let ink = new Uint8Array(n), i, j;
-  for (i = 0, j = 0; i < n; i++, j += 4) {
-    if (isInk(px[j], px[j + 1], px[j + 2], px[j + 3])) { ink[i] = 1; }
-  }
-  // 원본 기준 숫자 꼴: 높이 8~60, 폭 3~45, 점 15개 이상, 세로 ≥ 가로 × 0.9 — 줄인 비율만큼 줄여 본다
-  const hMin = Math.max(2, 8 * f), hMax = 60 * f, wMin = Math.max(1, 3 * f), wMax = 45 * f;
-  const nMin = Math.max(3, 15 * f * f);
-  const stack = new Int32Array(n), heights = [];
+  const ink = inkMap(px, n), stack = new Int32Array(n), heights: number[] = [];
   for (let p = 0; p < n; p++) {
     if (!ink[p]) { continue; }
-    ink[p] = 0;
-    let sp = 0, cnt = 0, x0 = p % w, x1 = x0, y0 = (p - x0) / w, y1 = y0;
-    stack[sp++] = p;
-    while (sp) {
-      const q = stack[--sp], qx = q % w, qy = (q - qx) / w;
-      cnt++;
-      if (qx < x0) { x0 = qx; } else if (qx > x1) { x1 = qx; }
-      if (qy < y0) { y0 = qy; } else if (qy > y1) { y1 = qy; }
-      if (qx > 0 && ink[q - 1]) { ink[q - 1] = 0; stack[sp++] = q - 1; }
-      if (qx < w - 1 && ink[q + 1]) { ink[q + 1] = 0; stack[sp++] = q + 1; }
-      if (qy > 0 && ink[q - w]) { ink[q - w] = 0; stack[sp++] = q - w; }
-      if (qy < h - 1 && ink[q + w]) { ink[q + w] = 0; stack[sp++] = q + w; }
-    }
-    const bh = y1 - y0 + 1, bw = x1 - x0 + 1;
-    if (bh >= hMin && bh <= hMax && bw >= wMin && bw <= wMax && cnt >= nMin && bh >= bw * 0.9) { heights.push(bh); }
+    const blob = takeBlob(ink, stack, p, w, h);
+    if (isDigit(blob, f)) { heights.push(blob.y1 - blob.y0 + 1); }
   }
   if (heights.length < 3) { return 0; }
   heights.sort(function (a, b) { return a - b; });
-  return Math.round(heights[heights.length >> 1] / f * 10) / 10;
+  return Math.round(heights[heights.length >> 1]! / f * 10) / 10;
 }
 
 /** 불러온 그림(<img>·canvas) 한 장 → 글자 높이(원본 픽셀, 모르면 0). 흰 바탕에 그려 투명 PNG 도 같게 읽는다. */
-export function fromImage(img) {
+export function fromImage(img: Picture): number {
   try {
-    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
-    if (!nw || !nh) { return 0; }
-    const f = Math.min(1, MAX_SIDE / Math.max(nw, nh));
-    const w = Math.max(1, Math.round(nw * f)), h = Math.max(1, Math.round(nh * f));
-    const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, w, h);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, 0, 0, w, h);
-    return fromPixels(ctx.getImageData(0, 0, w, h).data, w, h, w / nw);
-  } catch (e) {
+    const small = readSmall(img, MAX_SIDE, true);
+    return small ? fromPixels(small.data, small.w, small.h, small.w / small.fullW) : 0;
+  } catch {
     return 0;   // 다른 출처 그림 등 읽지 못하면 모름
   }
 }

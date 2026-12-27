@@ -1,5 +1,6 @@
 /** 목록에서 주문을 고르는 일과 묶음 막대. */
 import { expect, it } from 'vitest';
+import { offer } from '../../../frontend/shell/hub';
 import { need, textOf } from '../support/screen';
 import { PICK_NONE, same, type Tab } from './dashboard-screen';
 
@@ -77,4 +78,16 @@ it('모두 고르기 칸이 없는 화면에서도 선택 해제가 된다', asy
     tab.click(PICK_NONE);
     expect([picked(tab), bar(tab)]).toEqual([[], null]);
   }, { before: (main) => { need(main, '#select-all').remove(); } });
+});
+
+it('막대는 주문의 고르는 칸이 바뀔 때만 다시 센다. 다른 칸이 바뀐 것은 모른다', async () => {
+  const { log } = await same((tab) => {
+    offer('updateBatchBar', () => { tab.log.push('막대 다시 셈'); }, { forOldScripts: true });
+    document.addEventListener('submit', (event) => { event.preventDefault(); }, { once: true });
+    need(tab.main, 'input[name="q"]').dispatchEvent(new Event('change', { bubbles: true }));
+    need(tab.main, '#select-all').dispatchEvent(new Event('change', { bubbles: true }));
+    expect(tab.log).toEqual([]);
+    tab.click(box(1));
+  });
+  expect(log).toEqual(['막대 다시 셈']);
 });

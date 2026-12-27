@@ -226,5 +226,161 @@
  "static/js/drawing/part-status.js:fit": {
   "why": "어느 브라우저에나 있는 기능인지 묻던 줄을 빼고 이름만 고쳤다. 만든 요소와 글이 옛것과 같다",
   "test": "tests/frontend/drawing_wizard/part-badges.test.ts::좁은 칩에서는 짧은 글로 바꾸고, 넓어지면 되돌린다"
+ },
+ "static/js/drawing/part-pack.js:compact": {
+  "why": "줄마다 들고 있던 임시 칸(top · items)을 줄 하나의 묶음으로 빼고, 자리 찾기와 묶음 놓기를 seek · putUnit 으로 나누었다. 놓는 차례와 좌표는 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::줄 놓기와 줄에 다 들어가는 가장 큰 배율"
+ },
+ "static/js/drawing/part-pack.js:shelves": {
+  "why": "줄마다 들고 있던 임시 칸(top · items)을 줄 하나의 묶음으로 빼고, 자리 찾기와 묶음 놓기를 seek · putUnit 으로 나누었다. 놓는 차례와 좌표는 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::줄 놓기와 줄에 다 들어가는 가장 큰 배율"
+ },
+ "static/js/drawing/part-pack.js:cut": {
+  "why": "한 칸이 다른 칸을 품는지(covers)와 먼저 고를 칸 견주기(isBefore)를 함수로 뺐다. 남는 칸과 고르는 칸이 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::겹침 · 빈 구간 · 빈 칸 · 빼기 · 고르기"
+ },
+ "static/js/drawing/part-pack.js:pick": {
+  "why": "한 칸이 다른 칸을 품는지(covers)와 먼저 고를 칸 견주기(isBefore)를 함수로 뺐다. 남는 칸과 고르는 칸이 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::겹침 · 빈 구간 · 빈 칸 · 빼기 · 고르기"
+ },
+ "static/js/drawing/part-layout.js:pairUp": {
+  "why": "종류 가르기를 kindOf, 짝 이름 짐작을 guessName 으로 나누었다. 무리 · 짝 · 짐작이 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::무리와 짝, 짐작한 이름"
+ },
+ "static/js/drawing/part-layout.js:groups": {
+  "why": "종류 가르기를 kindOf, 짝 이름 짐작을 guessName 으로 나누었다. 무리 · 짝 · 짐작이 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::무리와 짝, 짐작한 이름"
+ },
+ "static/js/drawing/part-layout.js:MODE": {
+  "why": "window.FomsPartPack 대신 import 로 부르고, 배율 고르기 · 칸 찾기 · 점수 매기기 · 틀 고르기를 함수로 나누었다. 놓은 자리 · 배율 · 까닭이 숫자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::글자를 지키는 틀과 글자가 작은 틀, 빨리 묻기"
+ },
+ "static/js/drawing/part-layout.js:flat": {
+  "why": "window.FomsPartPack 대신 import 로 부르고, 배율 고르기 · 칸 찾기 · 점수 매기기 · 틀 고르기를 함수로 나누었다. 놓은 자리 · 배율 · 까닭이 숫자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::글자를 지키는 틀과 글자가 작은 틀, 빨리 묻기"
+ },
+ "static/js/drawing/part-layout.js:coreRows": {
+  "why": "window.FomsPartPack 대신 import 로 부르고, 배율 고르기 · 칸 찾기 · 점수 매기기 · 틀 고르기를 함수로 나누었다. 놓은 자리 · 배율 · 까닭이 숫자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::글자를 지키는 틀과 글자가 작은 틀, 빨리 묻기"
+ },
+ "static/js/drawing/part-layout.js:context": {
+  "why": "window.FomsPartPack 대신 import 로 부르고, 배율 고르기 · 칸 찾기 · 점수 매기기 · 틀 고르기를 함수로 나누었다. 놓은 자리 · 배율 · 까닭이 숫자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::글자를 지키는 틀과 글자가 작은 틀, 빨리 묻기"
+ },
+ "static/js/drawing/part-layout.js:fill": {
+  "why": "window.FomsPartPack 대신 import 로 부르고, 배율 고르기 · 칸 찾기 · 점수 매기기 · 틀 고르기를 함수로 나누었다. 놓은 자리 · 배율 · 까닭이 숫자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::글자를 지키는 틀과 글자가 작은 틀, 빨리 묻기"
+ },
+ "static/js/drawing/part-layout.js:evaluate": {
+  "why": "window.FomsPartPack 대신 import 로 부르고, 배율 고르기 · 칸 찾기 · 점수 매기기 · 틀 고르기를 함수로 나누었다. 놓은 자리 · 배율 · 까닭이 숫자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::글자를 지키는 틀과 글자가 작은 틀, 빨리 묻기"
+ },
+ "static/js/drawing/part-layout.js:grid": {
+  "why": "window.FomsPartPack 대신 import 로 부르고, 배율 고르기 · 칸 찾기 · 점수 매기기 · 틀 고르기를 함수로 나누었다. 놓은 자리 · 배율 · 까닭이 숫자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::글자를 지키는 틀과 글자가 작은 틀, 빨리 묻기"
+ },
+ "static/js/drawing/part-layout.js:arrange": {
+  "why": "window.FomsPartPack 대신 import 로 부르고, 배율 고르기 · 칸 찾기 · 점수 매기기 · 틀 고르기를 함수로 나누었다. 놓은 자리 · 배율 · 까닭이 숫자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::글자를 지키는 틀과 글자가 작은 틀, 빨리 묻기"
+ },
+ "static/js/drawing/part-layout.js:scales": {
+  "why": "window.FomsPartPack 대신 import 로 부른다. 재 보는 배율이 같다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::그림 몇 장과 사진 여러 장"
+ },
+ "static/js/drawing/part-split.js:KINDS": {
+  "why": "window.FomsPartLayout 대신 import 로 부르고, 한 시트에 드는 만큼 재기와 더 담기를 longestFit · takeMore 로 나누었다. 종류 이름은 센 수를 적는 자리에 바로 적었다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::시트마다 담는 그림과 종류마다 센 수"
+ },
+ "static/js/drawing/part-split.js:fits": {
+  "why": "window.FomsPartLayout 대신 import 로 부르고, 한 시트에 드는 만큼 재기와 더 담기를 longestFit · takeMore 로 나누었다. 종류 이름은 센 수를 적는 자리에 바로 적었다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::시트마다 담는 그림과 종류마다 센 수"
+ },
+ "static/js/drawing/part-split.js:pieces": {
+  "why": "window.FomsPartLayout 대신 import 로 부르고, 한 시트에 드는 만큼 재기와 더 담기를 longestFit · takeMore 로 나누었다. 종류 이름은 센 수를 적는 자리에 바로 적었다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::시트마다 담는 그림과 종류마다 센 수"
+ },
+ "static/js/drawing/part-split.js:flat": {
+  "why": "window.FomsPartLayout 대신 import 로 부르고, 한 시트에 드는 만큼 재기와 더 담기를 longestFit · takeMore 로 나누었다. 종류 이름은 센 수를 적는 자리에 바로 적었다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::시트마다 담는 그림과 종류마다 센 수"
+ },
+ "static/js/drawing/part-split.js:count": {
+  "why": "window.FomsPartLayout 대신 import 로 부르고, 한 시트에 드는 만큼 재기와 더 담기를 longestFit · takeMore 로 나누었다. 종류 이름은 센 수를 적는 자리에 바로 적었다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::시트마다 담는 그림과 종류마다 센 수"
+ },
+ "static/js/drawing/part-split.js:plan": {
+  "why": "window.FomsPartLayout 대신 import 로 부르고, 한 시트에 드는 만큼 재기와 더 담기를 longestFit · takeMore 로 나누었다. 종류 이름은 센 수를 적는 자리에 바로 적었다",
+  "test": "tests/frontend/drawing_wizard/part-layout.test.ts::시트마다 담는 그림과 종류마다 센 수"
+ },
+ "static/js/drawing/part-arrange.js:bomZone": {
+  "why": "부르는 쪽이 언제나 값을 주어 빈 값을 막던 줄을 뺐다. 답은 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::자재표 글인지와 비워 둘 자리"
+ },
+ "static/js/drawing/part-arrange.js:order": {
+  "why": "부르는 쪽이 언제나 값을 주어 빈 값을 막던 줄을 뺐다. 답은 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::같이 올린 그림은 고른 순서대로 놓는다"
+ },
+ "static/js/drawing/part-arrange.js:signature": {
+  "why": "부르는 쪽이 언제나 값을 주어 빈 값을 막던 줄을 뺐다. 답은 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::그림 자리 지문과 겹친 차례"
+ },
+ "static/js/drawing/part-arrange.js:reorder": {
+  "why": "부르는 쪽이 언제나 값을 주어 빈 값을 막던 줄을 뺐다. 답은 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::그림 자리 지문과 겹친 차례"
+ },
+ "static/js/drawing/part-arrange.js:seedRects": {
+  "why": "부르는 쪽이 언제나 값을 주어 빈 값을 막던 줄을 뺐다. 답은 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::새 시트 자리표가 차지할 자리"
+ },
+ "static/js/drawing/part-arrange.js:kindsText": {
+  "why": "줄마다 글을 만드는 함수로 나누었다. 글자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::너무 작을 때 묻는 글"
+ },
+ "static/js/drawing/part-arrange.js:crowdedLines": {
+  "why": "줄마다 글을 만드는 함수로 나누었다. 글자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::너무 작을 때 묻는 글"
+ },
+ "static/js/drawing/part-arrange.js:keptText": {
+  "why": "부르는 쪽이 언제나 값을 주어 빈 값을 막던 줄을 뺐다. 글자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::놓은 뒤의 알림"
+ },
+ "static/js/drawing/part-arrange.js:guessNote": {
+  "why": "부르는 쪽이 언제나 값을 주어 빈 값을 막던 줄을 뺐다. 글자까지 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::놓은 뒤의 알림"
+ },
+ "static/js/drawing/part-arrange.js:el": {
+  "why": "조각 만들기는 마법사가 함께 쓰는 el.ts 로 옮기고, 단추 만들기와 창 띄우기를 함수로 나누었다. 창의 모양 · 단추 차례 · 초점 · 답이 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::모양 · 초점 · 고른 것"
+ },
+ "static/js/drawing/part-arrange.js:ask": {
+  "why": "조각 만들기는 마법사가 함께 쓰는 el.ts 로 옮기고, 단추 만들기와 창 띄우기를 함수로 나누었다. 창의 모양 · 단추 차례 · 초점 · 답이 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::모양 · 초점 · 고른 것"
+ },
+ "static/js/drawing/part-textsize.js:fromPixels": {
+  "why": "잉크 표시 · 덩어리 따라가기 · 숫자 꼴인지 보기를 함수로 나누었다. 잰 높이가 같다",
+  "test": "tests/frontend/drawing_wizard/part-textsize.test.ts::점에서 잰 높이"
+ },
+ "static/js/drawing/part-textsize.js:fromImage": {
+  "why": "그림을 줄여 점을 읽는 일을 part/pixels 의 readSmall 에 맡긴다. 그리는 크기와 차례가 같다",
+  "test": "tests/frontend/drawing_wizard/part-textsize.test.ts::큰 그림은 줄여서 재고, 읽지 못하면 모른다"
+ },
+ "static/js/drawing/blank-sheet.js:isPresetText": {
+  "why": "받은 값의 모양을 모르므로 칸을 꺼내 타입부터 본다. 가리는 규칙은 같다",
+  "test": "tests/frontend/drawing_wizard/part-textsize.test.ts::서버와 함께 쓰는 사례대로 가린다"
+ },
+ "static/js/drawing/image-smooth.js:sizeOf": {
+  "why": "줄여 둔 그림을 원본에 매달지 않고 WeakMap 에 두고, 크기는 part/pixels 의 sizeOf 로 재며, 고르기를 levelNow 로 나누었다. 그리는 그림 · 필터 · 되돌리기가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::고운 필터가 있는 브라우저"
+ },
+ "static/js/drawing/image-smooth.js:levelFor": {
+  "why": "줄여 둔 그림을 원본에 매달지 않고 WeakMap 에 두고, 크기는 part/pixels 의 sizeOf 로 재며, 고르기를 levelNow 로 나누었다. 그리는 그림 · 필터 · 되돌리기가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::고운 필터가 있는 브라우저"
+ },
+ "static/js/drawing/image-smooth.js:sceneFunc": {
+  "why": "줄여 둔 그림을 원본에 매달지 않고 WeakMap 에 두고, 크기는 part/pixels 의 sizeOf 로 재며, 고르기를 levelNow 로 나누었다. 그리는 그림 · 필터 · 되돌리기가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::고운 필터가 있는 브라우저"
+ },
+ "static/js/drawing/zoom-sharp.js:attach": {
+  "why": "객체 안에 적혀 있던 함수를 내놓았다. 기다리는 시간과 다시 그리는 차례가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::%s 에서 배율과 모니터를 따라간다"
  }
 }

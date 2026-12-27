@@ -82,5 +82,169 @@
  "static/js/drawing/wizard.js:validBounds": {
   "why": "값을 한 번만 읽도록 적었다. 묻는 조건은 같다.",
   "test": "tests/frontend/drawing_wizard/core-rules.test.ts"
+ },
+ "static/js/drawing/wizard.js:formCells": {
+  "why": "배열로 바꾸는 말만 Array.from 으로 바꿨다. 담기는 칸과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/core-form.test.ts"
+ },
+ "static/js/drawing/wizard.js:checkEls": {
+  "why": "배열로 바꾸는 말만 Array.from 으로 바꿨다. 담기는 칸과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/core-form.test.ts"
+ },
+ "static/js/drawing/wizard.js:fitCellText": {
+  "why": "기본 글자 크기가 적혀 있지 않은 때를 빈 글로 적어 타입을 맞췄다. 나오는 글자 크기는 같다",
+  "test": "tests/frontend/drawing_wizard/core-form.test.ts"
+ },
+ "static/js/drawing/wizard.js:v2PageText": {
+  "why": "값이 없을 때를 ?. 와 ?? 로 적었다. 보이는 글과 체크는 같다",
+  "test": "tests/frontend/drawing_wizard/core-form.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderForm": {
+  "why": "값이 없을 때를 ?. 와 ?? 로 적었다. 보이는 글과 체크는 같다",
+  "test": "tests/frontend/drawing_wizard/core-form.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderChecks": {
+  "why": "값이 없을 때를 ?. 와 ?? 로 적었다. 보이는 글과 체크는 같다",
+  "test": "tests/frontend/drawing_wizard/core-form.test.ts"
+ },
+ "static/js/drawing/wizard.js:syncEditable": {
+  "why": "값이 없을 때를 ?. 와 ?? 로 적었다. 보이는 글과 체크는 같다",
+  "test": "tests/frontend/drawing_wizard/core-form.test.ts"
+ },
+ "static/js/drawing/wizard.js:toggleOrderList": {
+  "why": "알림 종류를 비워 넘긴다고 적기만 했다. 뜨는 알림은 같다",
+  "test": "tests/frontend/drawing_wizard/core-form.test.ts"
+ },
+ "static/js/drawing/wizard.js:toggleCheck": {
+  "why": "시트를 한 번만 찾아 이름에 담아 쓴다. 바뀌는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-form.test.ts"
+ },
+ "static/js/drawing/wizard.js:passthroughToForm": {
+  "why": "누른 칸 고르기와 글자 자리 잡기를 clickInForm · focusCell 로 나눴다. 넘어가는 칸은 같다",
+  "test": "tests/frontend/drawing_wizard/core-form.test.ts"
+ },
+ "static/js/drawing/wizard.js:isPartnerLogoOrder": {
+  "why": "주문이 정해 준 로고를 읽는 줄을 givenLogo 로 뺐다. 보이는 로고는 같다",
+  "test": "tests/frontend/drawing_wizard/core-logo.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderLogo": {
+  "why": "주문이 정해 준 로고를 읽는 줄을 givenLogo 로 뺐다. 보이는 로고는 같다",
+  "test": "tests/frontend/drawing_wizard/core-logo.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderOrdererLogo": {
+  "why": "로고 목록에 타입을 달고 하나를 찾을 때 find 를 쓴다. 보이는 그림과 단추는 같다",
+  "test": "tests/frontend/drawing_wizard/core-logo.test.ts"
+ },
+ "static/js/drawing/wizard.js:renderLogoPopupOrderers": {
+  "why": "로고 목록에 타입을 달고 하나를 찾을 때 find 를 쓴다. 보이는 그림과 단추는 같다",
+  "test": "tests/frontend/drawing_wizard/core-logo.test.ts"
+ },
+ "static/js/drawing/wizard.js:setLogo": {
+  "why": "시트를 한 번만 찾아 이름에 담아 쓴다. 바뀌는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-logo.test.ts"
+ },
+ "static/js/drawing/wizard.js:applyFormLayout": {
+  "why": "요소를 이름에 담아 타입을 맞췄다. 칸과 선이 놓이는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/core-table.test.ts"
+ },
+ "static/js/drawing/wizard.js:buildDividers": {
+  "why": "요소를 이름에 담아 타입을 맞췄다. 칸과 선이 놓이는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/core-table.test.ts"
+ },
+ "static/js/drawing/wizard.js:positionDividers": {
+  "why": "쓰이지 않던 줄 자리 다시 읽기를 뺐다. 손잡이가 놓이는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/core-table.test.ts"
+ },
+ "static/js/drawing/wizard.js:wireDivider": {
+  "why": "시트를 한 번만 찾아 이름에 담아 쓴다. 바뀌는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-table.test.ts"
+ },
+ "static/js/drawing/wizard.js:bumpCellFont": {
+  "why": "시트를 한 번만 찾아 이름에 담아 쓴다. 바뀌는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-table.test.ts"
+ },
+ "static/js/drawing/wizard.js:resetTableLayout": {
+  "why": "시트를 한 번만 찾아 이름에 담아 쓴다. 바뀌는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-table.test.ts"
+ },
+ "static/js/drawing/wizard.js:commitDividerMove": {
+  "why": "세로줄과 가로줄 옮기기를 moveColumn · moveRow 로 나누고 divider-move.ts 로 옮겼다. 멈추는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/core-table.test.ts"
+ },
+ "static/js/drawing/wizard.js:moveBomRowTop": {
+  "why": "자재표 찾기 · 자리 셈 · 겹침 확인을 작은 함수로 나눴다. 옮기는 때와 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/core-new-sheet.test.ts"
+ },
+ "static/js/drawing/wizard.js:bomObjBox": {
+  "why": "점으로 그린 것과 크기가 있는 것의 네모를 pointsBox · sizedBox 로 나눴다. 나오는 네모는 같다",
+  "test": "tests/frontend/drawing_wizard/core-new-sheet.test.ts"
+ },
+ "static/js/drawing/wizard.js:insertPresetText": {
+  "why": "시트를 한 번만 찾아 이름에 담아 쓴다. 놓이는 글과 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/core-new-sheet.test.ts"
+ },
+ "static/js/drawing/wizard.js:buildText": {
+  "why": "글 조각을 읽어 둔 채로 넘겨 받는다. 그려지는 글은 같다",
+  "test": "tests/frontend/drawing_wizard/core-nodes.test.ts"
+ },
+ "static/js/drawing/wizard.js:buildRichText": {
+  "why": "글 조각을 읽어 둔 채로 넘겨 받는다. 그려지는 글은 같다",
+  "test": "tests/frontend/drawing_wizard/core-nodes.test.ts"
+ },
+ "static/js/drawing/wizard.js:imagesLoaded": {
+  "why": "함께 넘기는 값이 없다고 적기만 했다. 알리는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/core-nodes.test.ts"
+ },
+ "static/js/drawing/wizard.js:buildImage": {
+  "why": "그림이 뜬 뒤 붙이는 일을 showImage 로 빼고, 부드럽게 그리는 함수를 import 로 가져온다. 하는 일이 없던 오류 처리는 뺐다",
+  "test": "tests/frontend/drawing_wizard/core-nodes.test.ts"
+ },
+ "static/js/drawing/wizard.js:flippedImageSource": {
+  "why": "뒤집어 그리는 일을 drawFlipped 로 뺐다. 그려지는 그림은 같다",
+  "test": "tests/frontend/drawing_wizard/core-nodes.test.ts"
+ },
+ "static/js/drawing/wizard.js:buildRect": {
+  "why": "네모와 타원이 함께 쓰는 선과 채움 값을 outline 으로 모았다. 그려지는 모양은 같다",
+  "test": "tests/frontend/drawing_wizard/core-nodes.test.ts"
+ },
+ "static/js/drawing/wizard.js:buildEllipse": {
+  "why": "네모와 타원이 함께 쓰는 선과 채움 값을 outline 으로 모았다. 그려지는 모양은 같다",
+  "test": "tests/frontend/drawing_wizard/core-nodes.test.ts"
+ },
+ "static/js/drawing/wizard.js:createKonva": {
+  "why": "확대 때 또렷하게 그리는 함수를 import 로 가져오고, 판과 층을 이름에 담아 타입을 맞췄다. 만들어지는 판은 같다",
+  "test": "tests/frontend/drawing_wizard/core-stage.test.ts"
+ },
+ "static/js/drawing/wizard.js:wireTransformerGroup": {
+  "why": "물체 값에 타입을 달고 비어 있을 때를 적었다. 움직임과 남는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-stage.test.ts"
+ },
+ "static/js/drawing/wizard.js:startAltDuplicate": {
+  "why": "물체 값에 타입을 달고 비어 있을 때를 적었다. 움직임과 남는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-stage.test.ts"
+ },
+ "static/js/drawing/wizard.js:ROTATION_SNAPS_SHIFT": {
+  "why": "15도 간격 목록을 한 줄로 만든다. 담긴 각도는 같다",
+  "test": "tests/frontend/drawing_wizard/core-stage.test.ts"
+ },
+ "static/js/drawing/wizard.js:wireNode": {
+  "why": "자리표 열기와 글쇠를 함께 눌렀는지 보는 일을 openPlaceholder · hasHeldKey 로 뺐다. 누르고 끈 결과는 같다",
+  "test": "tests/frontend/drawing_wizard/core-stage.test.ts"
+ },
+ "static/js/drawing/wizard.js:applyLiveTransform": {
+  "why": "종류마다 쓰는 물체에 타입을 달았다. 늘어나는 크기는 같다",
+  "test": "tests/frontend/drawing_wizard/core-stage.test.ts"
+ },
+ "static/js/drawing/wizard.js:commitNode": {
+  "why": "종류마다 값을 적는 일을 writeText · writeBox · writeEllipse · writePoints 로 나눴다. 적히는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-stage.test.ts"
+ },
+ "static/js/drawing/wizard.js:ROTATION_SNAPS_DEFAULT": {
+  "why": "타입만 달았다. 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-stage.test.ts"
+ },
+ "static/js/drawing/wizard.js:shiftSnapActive": {
+  "why": "타입만 달았다. 값은 같다",
+  "test": "tests/frontend/drawing_wizard/core-stage.test.ts"
  }
 }

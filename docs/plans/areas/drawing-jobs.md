@@ -59,6 +59,8 @@
 16. 합친 뒤 vitest 399 · 작업실 pytest 1331 통과. 새 갈래 pc_dashboard 2개 고치는 중. 다음 same_* · by_hand · clean_area · 크로미움 · wrong_copies
 17. by_hand 씀, clean_area 지킴. 크로미움(임시 tests/areas/drawing_workbench/test_tmp_dump.py 지울 것, scratchpad/r3e_px)
 18. 크로미움 앞쪽 13화면 computed 0 다름, 남은 화면 · 그림 다른 자리 확인 중. wrong 11/12, 놓친 1개(아무 칸이나 바뀌면) 시험 더하는 중(dashboard-pick.test.ts)
+19. 크로미움 끝(그림 차이는 옛것끼리도 남), wrong 12/12. 마지막 두 갈래 확인 뒤 보고
+20. 끝, 보고
 
 ## r3e: PC 목록 · 보드 템플릿과 CSS
 `jobs/r3-tpl.md` 를 먼저 읽는다. 몫(옛 → 새): `workbench_dashboard.html`(7줄) · partials `workbench_dashboard_{body(484),fragment,macros,styles(425)}.html` · `workbench_board_b4.html`(59) · `static/css/contexts/drawing/workbench-board-b4.css`(212).
@@ -94,6 +96,9 @@ config state rules els 고침(파이썬 치환), 남은 것 text-runs saved-shap
 
 stage 됨 (konvaStage · konvaLayer · transformer 는 | null, 새로 내놓은 것: watchShift · syncAltCopyCursor)
 일곱 파일 타입 · 나누기 됨, divider-move.ts 새로. 다음: 시험(core-form/logo/table/new-sheet/nodes/stage .test.ts) → 틀린 사본 → build → by_hand
+시험 both-wizards · core-form · logo · table · new-sheet · nodes 씀. 남은 것 core-stage.test.ts
+시험 여섯 초록. 틀린 사본 목록 /tmp/r19-w5b-wrong.json → 결과 /tmp/r19-w5b-wrong.txt, 다음 build · by_hand
+by_hand 씀. 남은 것: 틀린 사본 결과 · 전체 시험 · build · 보고
 
 ## w5b: 양식과 그림 판
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -158,6 +163,10 @@ by_hand=/tmp/r19-w9a-by_hand.json, 표=/tmp/r19-w9a-table.json 만듦
 ## 일꾼 메모 w9b
 
 시작: 글 읽음
+pack layout(-groups) split textsize blank ids smooth zoom-sharp el.ts 씀(edit.py 다시 돌리지 말 것). 남음 arrange, 시험
+arrange.ts 씀(edit2,3 다시 돌리지 말 것). 남음 시험·틀린사본·by_hand·표
+layout-kit.ts part-layout.test.ts 씀. 남음: part-arrange, textsize+sheet, image 시험, 틀린사본, by_hand, 표
+시험 네 파일 다 씀. 남음: 틀린사본(/tmp/r19-w9b-wrong.json), by_hand, 표, build, clean_area
 
 ## w9b: 그림 종류 — 자동 배치 · 나누기 · 글자 크기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/part/{arrange,layout,pack,split,textsize}.ts` 와 `sheet/{blank,ids}.ts` · `image/{smooth,zoom-sharp}.ts`(옛 `static/js/drawing/part-*.js` 따위). 몸통(`core/*`)은 부르지 않는다. 나머지는 w9a 와 같다: 타입은 `core/types.ts` 를 읽어 쓰고 고치지 않는다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.
