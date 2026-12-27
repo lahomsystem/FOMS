@@ -60,6 +60,9 @@
 | R19-r3c 작업실 태블릿 갤러리 | 됨 | 작업실 화면 시험 308개. 틀린 사본 146곳을 모두 잡았다. 진짜 크로미움에서 손가락 누르기도 견줬다 |
 | R19-r3d 작업실 태블릿 넘겨 보기 | 됨 | 판정 · 넘기기 · 화면 갈아 끼우기를 옛것과 견줬다. 크로미움 손가락 누르기 같음. 틀린 사본 139곳에서 남은 일곱은 바꿔도 결과가 같은 자리 |
 | R19-d2c 상세의 전달 고치기 · 전달 창 · 취소 알림 · 도면 고치기 | 됨 | 작업실과 상세 화면 시험 768개 통과 |
+| R19-r3f 작업실 휴대폰 · 태블릿 템플릿 | 됨 | 담당 단추는 문서에서 한 번만 듣는다. 누르기 장면 `behave/drawing_workbench.py` 를 옛것끼리 돌려 모두 같음 |
+| R19-w5a 마법사 바닥(상태 · 타입 · 저장 모양 · 되돌리기) | 됨 | 옛 스크립트를 실제로 돌려 견주는 도우미 `tests/frontend/drawing_wizard/old-wizard.ts`. 틀린 사본에서 남은 넷은 바꿔도 결과가 같은 자리 |
+| R19-w9a 마법사 그림 종류(AI · 딱지 · 기억 · 짝 · 상태) | 됨 | 시험 57개. 진짜 브라우저의 AI 실행기는 화면이 생긴 뒤 본다 |
 | 나머지 | 아직 | w5~w11 · r3 의 나머지 · d2 · d3(화면), e1, z1~z4 |
 
 ## 정한 것과 까닭
@@ -99,6 +102,8 @@
 - 작업실 목록: `templates/drawing/partials/workbench_dashboard_body.html:483` 을 `<script src="{{ asset_url('dist/drawing-workbench-dashboard.js') }}" defer></script>` 로. `data-foms-run-once` 는 붙이지 않고, 옛 태그는 남기지 않는다(남아 있으면 새것이 쉰다).
 - 상세의 AS 카드 등(모두 `type="module"`): `workbench_detail_body.html` 3544줄 → `dist/drawing-detail-order-change.js`, 3552줄 → `drawing-detail-stray-files.js`, 3554줄 → `drawing-detail-as.js`, `workbench_as_card.html:79` → `drawing-detail-as-files.js`. 도면방 보내기(3553줄)도 함께 바꾼다.
 - 태블릿 갤러리: `templates/drawing/partials/tablet_gallery_body.html:181` → `dist/drawing-workbench-tablet-gallery.js`(module), `:180` → `dist/drawing-base-fix-send.js`. 태그 차례는 그대로. 이때 `tests/domains/test_tablet_drawing_workshop_contract.py:124-128` 도 새 자리를 보게 한다.
+- 마법사 새 `wizard.html`: `#dws-root` 에 `data-head-url="{{ asset_url('js/drawing/part-head.json') }}"` 을 넣는다. 빠지면 판 번호 없는 주소로 받아 분류기를 바꾼 뒤에도 옛것을 쓸 수 있다.
+- 상세의 전달 고치기 · 도면 고치기 · 취소 알림 스크립트는 문서마다 한 번(`shared`), 전달 창 스크립트는 화면을 갈아 끼울 때마다(`screens`) 돈다.
 
 ## 화면을 갈아 끼울 때 값과 창이 남는지 본 것
 
