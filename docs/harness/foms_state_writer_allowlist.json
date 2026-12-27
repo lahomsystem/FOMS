@@ -21,6 +21,12 @@
       "reason": "AS lifecycle overlay 반영 후 legacy order.status projection + flat 컬럼을 재계산하는 AS 축 정본 mutator."
     },
     {
+      "path": "foms/areas/as_visits/service/cycle_run.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS",
+      "reason": "foms/services/orders/as_cycle_service.py 를 새 구역으로 옮긴 것. 스위치 as_visits 를 켜면 이 파일이 AS 축 정본 mutator 다."
+    },
+    {
       "path": "foms/services/orders/hold_axis_release.py",
       "classification": "CANONICAL",
       "owner": "STATE-OVERLAY",

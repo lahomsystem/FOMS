@@ -18,6 +18,7 @@ from foms.services.feature_flags import env_bool
 from models import SystemSetting
 
 __all__ = [
+    "JobRecord",
     "SavedSetting",
     "SettingConflictError",
     "data_file",
@@ -25,7 +26,10 @@ __all__ = [
     "env_text",
     "flag",
     "is_production",
+    "job_record",
+    "locked_job_record",
     "locked_setting",
+    "new_job_record",
     "read_setting",
     "saved_setting",
     "write_setting",
@@ -33,6 +37,9 @@ __all__ = [
 
 #: 기능 스위치를 읽을 때 쓰는 이름. `env_bool` 과 같은 함수다.
 flag = env_bool
+
+#: 뒷일이 어디까지 했는지 적어 두는 줄. 적은 것은 `setting_value` 에 있다.
+JobRecord = SystemSetting
 
 _DATA_FOLDER = Path(__file__).resolve().parents[2] / "data"
 
@@ -149,6 +156,29 @@ def write_setting(
     row.version = current + 1
     flag_modified(row, "setting_value")
     db.flush()  # 세션이 저절로 내려보내지 않아, 이어서 잠그고 읽으면 방금 쓴 값이 옛 값으로 덮인다.
+
+
+def job_record(db: Session | scoped_session, key: str) -> JobRecord | None:
+    """뒷일이 어디까지 했는지 적어 둔 줄을 그대로 준다. 아직 없으면 None 이다.
+
+    사람이 화면에서 고치는 설정에는 쓰지 않는다. 판 번호를 견주지도 올리지도 않아, 둘이 함께 고치면 하나가 사라진다.
+    """
+    return db.get(JobRecord, key)
+
+
+def locked_job_record(db: Session | scoped_session, key: str) -> JobRecord | None:
+    """뒷일의 기록 줄을 잠그고 가장 최근 값으로 읽는다. 다른 서버가 쥐고 있으면 끝날 때까지 기다린다.
+
+    줄이 아직 없으면 잠그지 못한다. 처음 만드는 일이 겹치지 않게 하는 것은 부르는 쪽이 맡는다.
+    """
+    return db.get(JobRecord, key, populate_existing=True, with_for_update=True)
+
+
+def new_job_record(db: Session | scoped_session, key: str, description: str) -> JobRecord:
+    """뒷일의 기록 줄을 새로 만들어 세션에 넣는다. 값을 적고 커밋하는 것은 부르는 쪽이 한다."""
+    row = JobRecord(setting_key=key, description=description, version=1)
+    db.add(row)
+    return row
 
 
 def _saved(row: SystemSetting | None) -> SavedSetting:

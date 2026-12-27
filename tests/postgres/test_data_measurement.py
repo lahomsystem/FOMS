@@ -27,7 +27,7 @@ from foms.services.order_geocode_outbox import (
 )
 from foms.services.orders.revision import RevisionConflictError, execute_order_mutation
 from foms.api.orders.regional import REGIONAL_ALLOWED_FIELDS, _coerce_checklist_bool
-from foms.api.measurement.routes import MEASUREMENT_UPDATE_FIELDS
+from tests.support.measure_paths import MEASUREMENT_UPDATE_FIELDS
 from models import (
     DomainSideEffectOutbox,
     Order,

@@ -39,6 +39,7 @@ from foms.services.production_home_read_model import build_production_home
 from models import Order, OrderAttachment, OrderEvent, User
 
 from tests.support import production_words_factory as factory_words
+from tests.support.production_steps_paths import patch_clock
 
 T0 = datetime.datetime(2026, 11, 30, 0, 0, 0)
 _H = "c" * 64
@@ -70,6 +71,7 @@ def clock(monkeypatch):
     for module in (order_transition_service, stage_override, field_update, production_api, complete_order, start_run,
                    drawing_routes, revision_api):
         monkeypatch.setattr(module, "now_utc_naive", lambda: held.at)
+    patch_clock(monkeypatch, lambda: held.at)
 
     def _stamp(_mapper, _connection, target) -> None:
         if target.created_at is None:

@@ -1,0 +1,6 @@
+{
+  "foms/services/orders/regional_auto_share.py:is_enabled": {
+    "why": "설정 표를 바로 읽지 않고 core 의 saved_setting 으로 읽는다. 켜짐과 꺼짐은 전과 같다.",
+    "test": "tests/domains/test_share_new_send.py::test_regional_switch"
+  }
+}

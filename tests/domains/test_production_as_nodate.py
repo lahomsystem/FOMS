@@ -25,6 +25,7 @@ from foms.services.production.ship_dates import PANE_LATER, PANE_NONE, PANE_PAST
 from foms.services.production_home_days import PRODUCTION_HOME_STRIP_DAYS, production_home_days
 from models import Order, OrderScheduleDate, User
 from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
+from tests.support.production_floor_paths import swap
 from tests.support.production_part_claim_seed import login
 from tests.support.query_count import count_queries, count_queries_only
 
@@ -199,7 +200,7 @@ def test_order_already_on_that_pane_is_not_repeated():
 def cohort(monkeypatch):
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
-    monkeypatch.setattr(rr, "as_factory_text", lambda sd: "오른쪽 문짝이 바닥에 닿음")
+    swap(monkeypatch, "as_factory_text", lambda sd: "오른쪽 문짝이 바닥에 닿음")
 
 
 def _day(offset=2) -> str:

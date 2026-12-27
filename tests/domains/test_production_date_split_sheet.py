@@ -21,6 +21,7 @@ from foms.services.production.part_constants import WORK_PART_KEYS
 from models import Order
 from tests.support import production_words_complete as complete_words, production_words_work as work_words
 from tests.support.production_factory_seed import TABLET, factory_user, put_mark, set_cookies
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_part_claim_seed import fresh, login, make_order
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.production_open_home import HOME
@@ -69,7 +70,7 @@ def _sheet(client, oid: int) -> str:
     set_cookies(client, TABLET)
     res = client.get(f"{SHEET}/{oid}")
     assert res.status_code == 200
-    return res.get_data(as_text=True)
+    return with_old_tags(res.get_data(as_text=True))
 
 
 def _mark_day(seed, js, who) -> None:
@@ -134,7 +135,7 @@ def test_crew_card_day_is_its_date_group(client, people, monkeypatch):
     set_cookies(client, TABLET)
     res = client.get(f"{HOME}?tab=crew&part=cut")
     assert res.status_code == 200
-    html = res.get_data(as_text=True)
+    html = with_old_tags(res.get_data(as_text=True))
     days = {}
     for tag in re.findall(r"<article class=\"pp-card[^>]*>", html):
         if f'data-order-id="{seed.id}"' in tag:
@@ -157,7 +158,7 @@ def test_construction_row_note_says_the_date_is_done(client, people):
 def _day_sheet(client, oid: int, day: str) -> str:
     res = client.get(f"/erp/production/sheet/{oid}?day={day}")
     assert res.status_code == 200
-    return res.get_data(as_text=True)
+    return with_old_tags(res.get_data(as_text=True))
 
 
 def _shown(html: str) -> list[str]:

@@ -12,10 +12,10 @@ from datetime import date
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.files.order_routes as order_routes
 import foms.services.storage as storage_module
 from db import db_session
 from models import Order, OrderAttachment, User
+from tests.support.attachments_paths import upload_routes as order_routes
 
 
 class _Storage:

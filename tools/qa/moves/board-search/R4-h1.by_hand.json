@@ -1,0 +1,6 @@
+{
+  "history_dashboard": {
+    "why": "주소 읽기 · 자료 고르기 · 화면 그리기를 저마다 작은 함수로 나눴다. 시공팀은 이 화면을 그리기 전에 다른 곳으로 보내므로 is_construction_team 은 늘 거짓이었다. 그 값을 화면에 넘기지 않고, 표에서도 그때만 그리던 '—' 칸을 뺐다.",
+    "test": "tests/domains/test_history_same.py::test_list_is_the_same"
+  }
+}

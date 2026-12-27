@@ -1,0 +1,8 @@
+{
+  "moves": {
+    "templates/ship_recommend/asrec_timeline.html": {
+      "about": "추천 카드에 든 AS 이력. 읽기만 하므로 고치는 단추와 더보기를 뺀다.",
+      "from": ["templates/shipment/partials/asrec_timeline_partial.html"]
+    }
+  }
+}

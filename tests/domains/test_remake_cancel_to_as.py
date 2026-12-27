@@ -17,6 +17,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.orders import remake_state as rs
 from models import Order, OrderConstructionAttempt, OrderEvent, User
+from tests.support.remake_paths import patch_target
 
 _seq = itertools.count(1)
 _EVIDENCE = {"before": [], "after": [{"attachment_id": 1}, {"attachment_id": 2}], "signature": {"attachment_id": 3}}
@@ -29,10 +30,8 @@ def _remake_on(monkeypatch):
 
 @pytest.fixture
 def room(monkeypatch):
-    from foms.services.notifications import remake_notice
-
     sent: list[str] = []
-    monkeypatch.setattr(remake_notice, "send_drawing_room_message", lambda db, order, text: sent.append(text))
+    monkeypatch.setattr(*patch_target("send_drawing_room_message"), lambda db, order, text: sent.append(text))
     return sent
 
 

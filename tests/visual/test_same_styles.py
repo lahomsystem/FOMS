@@ -12,6 +12,8 @@ from playwright.sync_api import sync_playwright
 
 from tools.qa import same_styles
 from tools.qa.mockup_extract import make_context
+from tools.qa.motion import compare_motion, read_motion
+from tools.qa.states import STATES, in_state
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -36,6 +38,7 @@ def test_only_the_screen_after_the_click_is_different(tmp_path: Path) -> None:
     for alike in (same, renamed):
         code, out = alike.result()
         assert code == 0, out
+        assert out.count(" · ".join(["움직임 2개 같음", *(f"{name} 같음" for name in STATES)])) == 2, out
     code, out = planted.result()
     assert code == 1, out
     different = [line for line in out.splitlines() if line.startswith("다름")]
@@ -51,6 +54,49 @@ def test_a_part_removed_on_purpose_can_be_left_out(tmp_path: Path) -> None:
     assert code == 1, out
     code, out = without.result()
     assert code == 0, out
+
+
+def test_a_look_that_shows_only_in_another_state_is_seen(tmp_path: Path) -> None:
+    """움직임 · 인쇄 · 크기 바꿈 · 어두운 화면에서만 걸리는 모양이 빠지면, 평소 모양이 같아도 저마다 다르다고 한다."""
+    code, out = _run(tmp_path / "states", "--new-env", "QA_PROBE_PLANT=motion,print,size,dark")
+    assert code == 1, out
+    scenes = [line for line in out.splitlines() if line.startswith("다름")]
+    assert len(scenes) == 2 and all("가운데 0 다름" in line for line in scenes), out
+    assert all(f"{name} 1 다름" in line for line in scenes for name in ("움직임", *STATES)), out
+    for found in ("움직임 p#motion | transition-property: color -> all; transition-duration: 0.2s -> 0s", "인쇄 p#print | ", "rgb(1, 2, 3) -> rgb(0, 0, 0)",
+                  "크기 바꿈 p#size | ", "font-size: 13px -> 16px", "어두운 화면 p#dark | ", "rgb(4, 5, 6) -> rgb(0, 0, 0)"):
+        assert found in out, out
+
+
+def test_a_menu_measured_again_a_moment_later_is_read_after_that() -> None:
+    """글자 크기가 바뀌고 0.12초 뒤에 메뉴 높이를 다시 재는 화면은, 바꿨을 때도 되돌렸을 때도 다 잰 뒤에 읽는다."""
+    with sync_playwright() as pw:
+        page = make_context(pw, "pc").new_page()
+        page.set_content('''<nav style="font-size: calc(10px * var(--foms-fs, 1)); height: 10em"></nav><script>
+            const nav = document.querySelector("nav");
+            const measure = () => { document.title = nav.offsetHeight; };
+            let timer = 0;
+            new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(measure, 120); }).observe(nav);
+            measure();
+        </script>''')
+        titles = [page.title()]
+        with in_state(page, "크기 바꿈"):
+            titles.append(page.title())
+        titles.append(page.title())
+    assert titles == ["100", "130", "100"]
+
+
+def test_only_a_resized_screen_forgives_less_than_a_pixel() -> None:
+    """크기를 바꾼 화면은 0.02픽셀 차이를 같다고 하고 2픽셀은 다르다고 한다. 평소 화면은 0.02픽셀도 다르다고 한다."""
+    seen = {}
+    with sync_playwright() as pw:
+        page = make_context(pw, "pc").new_page()
+        for width in ("194.61px", "194.59px", "196.61px"):
+            page.set_content(f"<button style='width: {width}; box-sizing: border-box'>가</button>")
+            seen[width] = [page.evaluate(same_styles.ELEMENTS, rough) for rough in (True, False)]
+    first, close, far = seen.values()
+    assert first[0] == close[0] and first[0] != far[0]
+    assert first[1] != close[1]
 
 
 def test_an_element_that_only_changed_its_class_name_looks_the_same() -> None:
@@ -104,3 +150,26 @@ def test_a_button_on_a_page_wider_than_the_phone_is_pressed() -> None:
         assert same_styles.press(page, "#bar") == ""
         assert page.locator("#hit").count() == 1
         assert "가려짐" in same_styles.press(page, "#under")
+
+
+def test_a_movement_left_out_is_seen_though_the_screen_stands_still() -> None:
+    """움직임을 꺼 둔 화면에서도 빠진 transition 과 이름이 바뀐 animation 을 잡고, 같은 두 화면은 같다고 한다."""
+    quiet = "@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }"
+    whole = "#a { transition: color 0.2s } #b::before { content: 'x'; animation: spin 1s } @keyframes spin { to { opacity: 0 } }"
+    styles = (whole, whole, whole.replace("transition: color 0.2s", ""), whole.replace("animation: spin", "animation: turn"))
+    seen = []
+    with sync_playwright() as pw:
+        page = make_context(pw, "pc").new_page()
+        page.emulate_media(reduced_motion="reduce")
+        for style in styles:
+            page.set_content(f"<style>{quiet}{style}</style><p id='a'>가</p><p id='b'>나</p>")
+            page.add_style_tag(content=same_styles.STILL)
+            seen.append(read_motion(page, same_styles.STILL))
+            still = page.evaluate("[matchMedia('(prefers-reduced-motion: reduce)').matches, getComputedStyle(document.querySelector('#a')).transitionDuration]")
+            assert still == [True, "0s"]
+    old, *news = seen
+    same, no_transition, renamed = (compare_motion(old, new, ["p#a", "p#b"], 5) for new in news)
+    assert same == ("움직임 2개 같음", [])
+    assert no_transition[0] == renamed[0] == "움직임 1 다름"
+    assert "p#a | " in no_transition[1][0] and "transition-duration: 0.2s -> 0s" in no_transition[1][0]
+    assert renamed[1] == ["움직임 p#b | ::before animation-name: spin -> turn"]

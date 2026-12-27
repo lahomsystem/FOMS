@@ -1,0 +1,10 @@
+{#- 세부 창에서 [도면 n장] 을 누르면 받는 도면 미리보기. 그림을 누르면 전체 화면으로 넘겨 본다. -#}
+{%- if drawings %}
+<div class="ship-ph-gallery" data-foms-erp-attachment-preview-gallery data-foms-erp-attachment-preview-readonly="true" aria-label="도면 {{ drawings|length }}장">
+  {%- for item in drawings %}
+  <img class="ship-ph-gallery__img" src="{{ item.thumb }}" alt="{{ item.label|default('도면') }}" loading="lazy" decoding="async" data-foms-erp-attachment-view-url="{{ item.view }}" data-foms-erp-attachment-download-url="{{ item.download|default(item.view) }}" data-foms-erp-attachment-label="{{ item.label|default('도면') }}">
+  {%- endfor %}
+</div>
+{%- else %}
+<p class="ship-ph-muted">도면이 없어요</p>
+{%- endif %}

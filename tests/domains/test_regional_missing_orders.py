@@ -9,10 +9,10 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.notifications.regional_missing_alert import (
     NOTIFICATION_TYPE, STATE_KEY, preview_regional_missing_alerts, sweep_regional_missing_alerts,
 )
-from foms.services.orders.regional_missing_orders import (
+from models import Notification, NotificationEvent, NotificationUserState, Order, OrderEvent, SystemSetting, User
+from tests.support.regional_paths import (
     MISSING_ORDERS_EDIT_RETURN_URL, MISSING_ORDERS_URL, find_missing_regional_orders,
 )
-from models import Notification, NotificationEvent, NotificationUserState, Order, OrderEvent, SystemSetting, User
 
 
 def _order(address: str, *, created_at: datetime | None = None, **overrides) -> Order:

@@ -1,7 +1,7 @@
 """Unit tests for history read-model pagination."""
 from unittest.mock import MagicMock
 
-from foms.services.history_read_model import (
+from tests.support.history_paths import (
     compute_history_page_blob,
     paginate_history_order_ids,
 )

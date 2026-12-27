@@ -12,11 +12,11 @@ from typing import Any
 
 from foms.services.erp_shipment_settings import normalize_erp_shipment_workers, normalize_separate_installers
 from foms.services.production.separate_rows import day_views, is_outsource_sd
-from foms.services.shipment.separate_install import known_names, separate_map
-from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
-from foms.services.shipment_dashboard_display import attach_shipment_row_kinds, attach_shipment_separate
-from foms.services.shipment_dashboard_helpers import extract_dashboard_target_dates, visible_items_for_dates
-from foms.services.shipment_read_model import (
+from tests.support.ship_assign_paths import known_names, separate_map
+from tests.support.ship_board_paths import build_tablet_day_sheet
+from tests.support.ship_board_paths import attach_shipment_row_kinds, attach_shipment_separate
+from tests.support.ship_assign_paths import extract_dashboard_target_dates, visible_items_for_dates
+from tests.support.ship_board_paths import (
     compute_shipment_derived_template_payloads,
     compute_shipment_panel_aggregates,
 )

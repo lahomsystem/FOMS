@@ -1,0 +1,49 @@
+{
+  "moves": {
+    "frontend/production_floor/sheet-page/sheet.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:pad as twoDigits",
+        "static/js/production/foms-production-sheet-page.js:fmtAt as whenText",
+        "static/js/production/foms-production-sheet-page.js:failText",
+        "static/js/production/foms-production-sheet-page.js:initRoot.setStatus as say",
+        "static/js/production/foms-production-sheet-page.js:initRoot.renderNet as showConnection",
+        "static/js/production/foms-production-sheet-page.js:initRoot.noteResult as noteConnection",
+        "static/js/production/foms-production-sheet-page.js:initRoot.savedText"
+      ]
+    },
+    "frontend/production_floor/sheet-page/drawings.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:initRoot.showDrawing",
+        "static/js/production/foms-production-sheet-page.js:initRoot.openViewer as openDrawing"
+      ]
+    },
+    "frontend/production_floor/sheet-page/complete.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:initRoot.stepButtons",
+        "static/js/production/foms-production-sheet-page.js:initRoot.stepLabel as stepName",
+        "static/js/production/foms-production-sheet-page.js:initRoot.completeBlockedText as leftText",
+        "static/js/production/foms-production-sheet-page.js:initRoot.syncComplete as showComplete"
+      ]
+    },
+    "frontend/production_floor/sheet-page/steps.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:initRoot.renderSteps as showSteps",
+        "static/js/production/foms-production-sheet-page.js:initRoot.toggleStep"
+      ]
+    },
+    "frontend/production_floor/sheet-page/defect.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:newKey",
+        "static/js/production/foms-production-sheet-page.js:initRoot.setReasonsOpen as openReasons",
+        "static/js/production/foms-production-sheet-page.js:initRoot.reportDefect"
+      ]
+    },
+    "frontend/production_floor/sheet-page/sheet-page.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-page.js:initRoot as startSheet",
+        "static/js/production/foms-production-sheet-page.js:initAll as startSheets",
+        "static/js/production/foms-production-sheet-page.js:restoreBackLink as keepBackAddress"
+      ]
+    }
+  }
+}

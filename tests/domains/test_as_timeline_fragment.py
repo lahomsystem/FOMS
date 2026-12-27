@@ -175,7 +175,7 @@ def test_timeline_fragment_gate_matches_card_detail(client):
 
 def test_dashboard_rows_get_timeline_view(client):
     """display 보강이 행마다 as_timeline_view 를 세팅한다(fragment 없이도 셀이 쓸 수 있어야 함)."""
-    from foms.services.as_dashboard_display import apply_as_dashboard_row_display_fields
+    from tests.support.as_board_paths import apply_as_dashboard_row_display_fields
 
     order_id = _create_as_order(shipment_extra={"as_log": [
         _entry("al_1", "2026-07-24T01:00:00", "reception", "접수 원문"),
@@ -195,7 +195,7 @@ def test_dashboard_legacy_anchor_reuses_sanitized_values(client, monkeypatch):
     주입이 실제로 쓰이는지 증명하려고 sanitize 를 호출 카운터로 감싼다. as_content·as_content_2
     각각 1회씩(표시용)만 돌아야 하고, legacy 앵커가 그 결과를 재파싱하면 카운트가 늘어난다.
     """
-    import foms.services.as_dashboard_display as display_mod
+    from tests.support.as_board_paths import apply_as_dashboard_row_display_fields, patch_target
 
     order_id = _create_as_order(shipment_extra={
         "as_content": "<div>옛 기록</div>", "as_content_2": "<div>탭2 기록</div>",
@@ -204,12 +204,13 @@ def test_dashboard_legacy_anchor_reuses_sanitized_values(client, monkeypatch):
     row = db_session.get(Order, order_id)
 
     calls = []
-    real = display_mod.sanitize_as_content_html
+    module, name = patch_target("sanitize_as_content_html")
+    real = getattr(module, name)
     monkeypatch.setattr(
-        display_mod, "sanitize_as_content_html",
+        module, name,
         lambda value: (calls.append(value), real(value))[1],
     )
-    display_mod.apply_as_dashboard_row_display_fields([row], db_session, mobile_v2_active=False)
+    apply_as_dashboard_row_display_fields([row], db_session, mobile_v2_active=False)
 
     assert len(calls) == 2  # as_content 1 + as_content_2 1, legacy 앵커용 재파싱 0
     legacy_ids = [e["id"] for e in row.as_timeline_view["legacy"]]
@@ -223,7 +224,7 @@ def test_dashboard_legacy_anchor_ignores_notes_fallback(client):
     비고는 AS 기록이 아니라 주문 속성이다. 타임라인/확장 표면에는 별도 '비고' 블록으로만
     노출된다(test_timeline_fragment_shows_order_notes_block).
     """
-    from foms.services.as_dashboard_display import apply_as_dashboard_row_display_fields
+    from tests.support.as_board_paths import apply_as_dashboard_row_display_fields
 
     order_id = _create_as_order(shipment_extra={"as_content": "옛 기록"})
     db_session.expire_all()

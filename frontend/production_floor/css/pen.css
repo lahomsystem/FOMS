@@ -1,0 +1,155 @@
+/* 도면에 남긴 펜 기록의 딱지와, 펜으로 쓰는 화면. */
+/* 머리 줄은 늘 52px 한 줄이고 그 아래는 모두 도면이다. 단추는 32~34px 로 보이고 누르는 자리는 44px 이다(모습은 ::before 가 그린다).
+   딱지는 그림 위에 얹으므로 카드 높이가 바뀌지 않는다. */
+.foms-prod-home, .foms-prod-page {
+  --pp-pen: #5a67d8;
+  --pp-pen-50: #f3f4ff;
+  --pp-pen-bar: #fbfbfd;
+  --pp-pen-line: #d9d9de;
+  --pp-pen-canvas: #f5f5f7;
+  --pp-pen-track: #e8e8ed;
+  --pp-pen-fg: #1d1d1f;
+  --pp-pen-fg2: #5f5f64;
+  --pp-pen-hair: rgba(0, 0, 0, .14);
+  --pp-pen-danger: #b91c1c;
+  --pp-ink-red: #e11d1d;
+  --pp-ink-blue: #1c62d6;
+  --pp-ink-black: #000000;
+  --pp-hl-yellow: #ffd400; --pp-hl-green: #22e06b; --pp-hl-pink: #ff5fb4; /* 형광펜 색. 스크립트의 MARKERS 와 같아야 한다. */
+}
+
+/* 카드와 작업 시트의 작은 그림에 붙는 "생산 기록" 딱지 */
+.pp-ptag { position: absolute; z-index: 1; left: 6px; bottom: 6px; padding: 1px 7px; border-radius: 5px; background: var(--pp-pen); color: #fff; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; font-style: normal; line-height: 1.4; white-space: nowrap; pointer-events: none; }
+.foms-prod-page__th .pp-ptag--th { left: 4px; top: 4px; bottom: auto; }
+
+/* 머리 줄. 보는 줄 · 쓰는 줄 · 묻는 줄이 같은 자리에 온다 */
+.pp-view--pen { background: var(--pp-pen-canvas); }
+.pp-pbar { flex: 0 0 52px; height: 52px; box-sizing: border-box; display: flex; align-items: center; padding: 0 10px; background: var(--pp-pen-bar); border-bottom: 1px solid var(--pp-pen-line); color: var(--pp-pen-fg); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.pp-pbar::-webkit-scrollbar { display: none; }
+.pp-pset { flex: 1 1 auto; min-width: 0; height: 44px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pp-pset[hidden] { display: none; }
+.pp-pttl { flex: 0 1 auto; min-width: 2em; margin: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.3; color: var(--pp-pen-fg); }
+.pp-psub { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(13px * var(--foms-fs, 1)); color: var(--pp-pen-fg2); }
+.pp-psp { flex: 1 1 8px; min-width: 4px; }
+.pp-pmeta { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(13px * var(--foms-fs, 1)); color: var(--pp-pen-fg2); }
+/* 이름과 쓴 사람은 줄이지 않고 품목 글부터 줄인다. */
+[data-pp-pview] > .pp-pttl, [data-pp-pview] > .pp-pmeta { flex-shrink: 0; }
+.pp-pmeta[hidden] { display: none; }
+.pp-pmeta.is-old { color: var(--fph-note-700, #7c2d12); font-weight: 700; }
+.pp-pask .pp-pttl { flex: 0 0 auto; }
+
+/* 누르는 자리 44px, 보이는 높이 34px */
+.pp-pbar button { font-family: inherit; margin: 0; -webkit-tap-highlight-color: transparent; } /* 글자 크기는 단추마다 따로 준다. */
+.pp-pb { position: relative; isolation: isolate; flex: 0 0 auto; height: 44px; min-width: 44px; padding: 0 12px; border: 0; background: none; color: var(--pp-pen-fg); font-size: calc(13px * var(--foms-fs, 1)); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+.pp-pb::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 5px; bottom: 5px; border: 1px solid var(--pp-pen-hair); border-radius: 8px; background: #fff; }
+.pp-pb--plain::before { border-color: transparent; background: transparent; }
+/* '닫기'는 아래 줄의 '닫기'와 같은 크기로 둔다. 작으면 옆 단추를 잘못 누른다. */
+.pp-pbar .pp-pb[data-pp-v-close] { font-size: calc(19px * var(--foms-fs, 1)); }
+.pp-pb--pri { color: #fff; }
+.pp-pb--pri::before { border-color: var(--pp-pen); background: var(--pp-pen); }
+.pp-pb--danger { color: var(--pp-pen-danger); }
+.pp-pb--icon { width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.pp-pb--icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pp-pb[hidden] { display: none; }
+.pp-pb:disabled { cursor: default; opacity: .4; }
+.pp-pbar button:focus-visible { outline: none; }
+.pp-pbar button:focus-visible::before { box-shadow: 0 0 0 2px var(--pp-pen); }
+
+/* 이어 붙인 단추 묶음. 고른 것만 흰 바탕이다. */
+.pp-seg { position: relative; isolation: isolate; flex: 0 0 auto; display: inline-flex; align-items: center; height: 44px; padding: 0 2px; gap: 2px; }
+.pp-seg::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 4px; bottom: 4px; border-radius: 9px; background: var(--pp-pen-track); }
+.pp-seg[hidden] { display: none; }
+.pp-seg button { position: relative; isolation: isolate; flex: 0 0 auto; height: 44px; min-width: 44px; padding: 0 11px; border: 0; background: none; color: var(--pp-pen-fg); font-size: calc(13px * var(--foms-fs, 1)); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; }
+.pp-seg button::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 6px; bottom: 6px; border-radius: 7px; }
+.pp-seg button[aria-pressed="true"] { font-weight: 700; }
+.pp-seg button[aria-pressed="true"]::before { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+/* 도면이 일곱 장을 넘으면 머리 줄 안에서 옆으로 민다. */
+.pp-psheets { flex: 0 1 auto; min-width: 96px; max-width: calc(7 * 64px * var(--foms-fs, 1)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.pp-psheets::-webkit-scrollbar { display: none; }
+.pp-pdot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--pp-pen); vertical-align: 2px; }
+
+/* 지우개일 때는 색과 굵기의 자리만 비운다. 숨기면 다른 단추가 움직인다. */
+.pp-pkit { flex: 0 0 auto; display: inline-flex; align-items: center; }
+.pp-pkit.is-off { visibility: hidden; }
+.pp-sw { position: relative; flex: 0 0 auto; width: 40px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pp-sw::before { content: ''; position: absolute; left: 5px; top: 7px; width: 30px; height: 30px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--pp-sw); box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); }
+.pp-sw[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--pp-pen); }
+.pp-sw--red { --pp-sw: var(--pp-ink-red); }
+.pp-sw--blue { --pp-sw: var(--pp-ink-blue); }
+.pp-sw--black { --pp-sw: var(--pp-ink-black); }
+.pp-sw[hidden] { display: none; } /* 형광펜일 때만 빨강 · 파랑 · 검정 자리에 나온다. */
+.pp-sw--hl-yellow { --pp-sw: var(--pp-hl-yellow); }
+.pp-sw--hl-green { --pp-sw: var(--pp-hl-green); }
+.pp-sw--hl-pink { --pp-sw: var(--pp-hl-pink); }
+/* 굵기 밀대. 옆의 점은 지금 화면에서 그어질 실제 굵기다. */
+.pp-wkit { min-width: 120px; gap: 4px; }
+.pp-wsl { display: inline-flex; align-items: center; gap: 4px; width: 120px; } /* 지우개일 때는 이 자리에 크기 단추 셋이 온다. */
+.pp-wsl[hidden] { display: none; }
+/* 화이트 붓이면 [붓 · 네모]가 옆에 붙어서, 폭 1280 태블릿의 머리 줄이 한 줄로 남게 좁힌다. */
+.pp-wkit:has(> [data-pp-white-modes]:not([hidden])) .pp-wsl { width: 120px; }
+.pp-wr { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--pp-pen); cursor: pointer; touch-action: none; }
+.pp-wdot { flex: 0 0 24px; width: 24px; height: 24px; }
+.pp-wdot circle { fill: var(--pp-pen-fg); }
+/* 세로 태블릿은 도구가 한 줄에 다 들어가지 않아 쓰는 줄만 두 줄로 꺾는다. */
+@media (max-width: 1219px) {
+  .foms-prod-home .pp-pbar:has(> [data-pp-pedit]:not([hidden])) { flex: 0 0 auto; height: auto; min-height: 96px; padding-top: 4px; padding-bottom: 3px; overflow: visible; }
+  .foms-prod-home .pp-pbar > [data-pp-pedit] { height: auto; flex-wrap: wrap; row-gap: 0; align-content: center; }
+  .foms-prod-home .pp-pbar:has(> [data-pp-pedit]:not([hidden])) ~ .pp-ptoast { top: 114px; }
+  .foms-prod-home .pp-pbar:has(> [data-pp-pedit]:not([hidden])) ~ .pp-mag { top: 96px; }
+}
+
+/* 쓰는 동안은 아래 줄이 숨고, 쓰는 층은 그림과 같은 자리에 같은 크기로 놓인다. */
+.pp-view--pen .pp-vimg { position: relative; }
+.pp-vimg { -webkit-tap-highlight-color: transparent; } /* 펜을 댈 때마다 그림 칸이 번쩍이지 않게 한다. */
+.pp-view.is-pen-edit .pp-vimg { margin: 0; border: 0; border-radius: 0; background: var(--pp-pen-canvas); cursor: crosshair; }
+.pp-view.is-pen-edit .pp-vbot[hidden] { display: none; }
+/* 쓰는 동안 손바닥이 닿아도 화면이 끌리거나 커지지 않게 한다. */
+.pp-view.is-pen-edit { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pp-view.is-pen-edit .pp-ptext { -webkit-user-select: text; user-select: text; }
+.pp-ink { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: center center; pointer-events: none; }
+.foms-prod-home .pp-ink { stroke: none; stroke-width: 0; } /* 첫 화면의 아이콘 선 규칙이 글과 화살촉에 테두리를 그리지 않게 한다. */
+.pp-ptext { position: absolute; z-index: 3; width: 240px; height: 40px; box-sizing: border-box; padding: 4px 8px; border: 2px solid var(--pp-pen); border-radius: 7px; background: #fff; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; }
+.pp-ptext[hidden] { display: none; }
+.pp-ptoast { position: absolute; z-index: 3; left: 50%; top: 62px; transform: translateX(-50%); max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 10px; background: rgba(29, 29, 31, .92); color: #fff; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.4; text-align: center; white-space: normal; word-break: keep-all; pointer-events: none; }
+.pp-ptoast[hidden] { display: none; }
+/* 주소에 ?pendebug=1 을 붙였을 때만 나오는 진단 띠. 사진으로 찍어 읽게 크게 쓴다. */
+.pp-pendbg { position: fixed; z-index: 1100; left: 8px; bottom: 8px; max-width: calc(100vw - 16px); margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(10, 12, 16, .9); color: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; white-space: pre; overflow: hidden; pointer-events: none; }
+.pp-pendbg[hidden] { display: none; }
+
+/* 펜이 닿은 순간 단추에 누른 모습을 보인다. */
+.pp-pbar .is-pen-down { border-radius: 9px; background: var(--pp-pen-50); }
+.pp-pbar .is-pen-down::before { filter: brightness(.92); }
+/* 돋보기. 도면 위 점선 틀 자리를 오른쪽 칸에 크게 보여 준다. */
+.pp-pb.pp-mag-tog[aria-pressed="true"] { color: var(--pp-pen); font-weight: 700; }
+.pp-pb.pp-mag-tog[aria-pressed="true"]::before { border-color: var(--pp-pen); background: var(--pp-pen-50); }
+.pp-view.is-pen-edit.is-mag .pp-vimg { margin-right: 512px; }
+.pp-mag { position: absolute; z-index: 2; right: 0; top: 52px; bottom: 0; width: 512px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 10px; background: var(--pp-pen-bar); border-left: 1px solid var(--pp-pen-line); }
+.pp-mag[hidden] { display: none; }
+.pp-mag-box { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; background: #fff; border: 2px solid var(--pp-pen); border-radius: 8px; overflow: hidden; touch-action: none; cursor: crosshair; }
+.foms-prod-home .pp-mag-box svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; fill: none; stroke: none; stroke-width: 0; } /* 첫 화면의 아이콘 선 규칙이 물들지 않게 한다. */
+.pp-mag-ctl { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
+.pp-mag-ctl .pp-pb { width: auto; min-width: 120px; font-size: calc(15px * var(--foms-fs, 1)); }
+.pp-mag-ctl .pp-seg { justify-content: space-between; margin-left: auto; }
+.pp-mag button { font-family: inherit; margin: 0; -webkit-tap-highlight-color: transparent; }
+.pp-mag button:focus-visible { outline: none; }
+.pp-mag button:focus-visible::before { box-shadow: 0 0 0 2px var(--pp-pen); }
+.pp-mag-frame { fill: rgba(90, 103, 216, .07); stroke: var(--pp-pen); stroke-width: 2; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; cursor: move; touch-action: none; }
+.pp-mag-frame.is-drag { fill: rgba(90, 103, 216, .14); }
+.foms-prod-home .pp-mag-over .pp-mag-frame { stroke: var(--pp-pen); stroke-width: 2; }
+.pp-mag-wet { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* 수정 요청 창의 '내 펜 기록이 붙어요' 줄 */
+.pp-rq__pen { display: flex; align-items: center; gap: 12px; }
+.pp-rq__pen[hidden] { display: none; }
+.pp-rq__pen .pp-rq__thumb { width: auto; }
+.pp-rq__pen-cap { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text2); }
+/* 이 창의 제목만 줄 높이를 넓힌다. */
+.foms-prod-home .pp-modal.pp-rq .foms-prod-change-modal__title { line-height: 1.45; }
+
+/* 펜 녹화 띠. 머리 줄 바로 밑에 얇은 한 줄로 붙는다. */
+.pp-rec { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 0 12px; background: #fff5f5; border-bottom: 1px solid #fbd5d5; color: var(--pp-pen-fg); font-size: calc(13px * var(--foms-fs, 1)); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.pp-rec[hidden], .pp-rec [hidden] { display: none; }
+.pp-rec button { font-family: inherit; margin: 0; -webkit-tap-highlight-color: transparent; }
+.pp-rec__badge { flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; background: #ffd9d9; color: #b42318; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; }
+.pp-rec__step { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.pp-rec__sec { flex: 0 0 auto; color: #b42318; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pp-rec__msg { flex: 0 1 auto; font-weight: 600; color: #3b4a9c; }

@@ -148,7 +148,7 @@ def _bad_photo_cases(lead_id: int, other_id: int, order_id: int, other_order_id:
     }
 
 
-def test_bad_photos_are_refused_and_write_nothing(client):
+def test_bad_photos_are_refused_and_write_nothing(client, caplog):
     lead = factory_user("박반장", factory=1, lead=True)
     other = make_user("박엣지", part="edge")
     order, other_order = make_order(1), make_order(1)
@@ -162,6 +162,7 @@ def test_bad_photos_are_refused_and_write_nothing(client):
     for bad in ("abc", True, -3, 0, 1.5, 999999):
         _refused(_report(client, order.id, {"attachment_id": bad}), "PHOTO_BAD")
     assert len(_rows(order.id)) == before_rows and _events(order.id) == [] and _version(order.id) == before_version
+    assert [record.getMessage() for record in caplog.records if record.levelname == "ERROR"] == []  # 막은 것은 오류가 아니다
     # 대조군: 같은 사람이 그 주문에 올린 '생산' 그림은 받는다
     good = _photo(order.id, lead.id)
     assert _report(client, order.id, {"attachment_id": good}).status_code == 200

@@ -1,0 +1,150 @@
+/* 태그에 바로 적혀 있던 모양. PC 주문 표와 거르기 줄에서 쓴다.
+   태그에 적은 모양은 어떤 규칙보다 세므로, 표 안에서는 아이디를 두 번 적어 그만큼 세게 한다.
+   늘 다른 규칙에 져서 화면에 나타나지 않던 값은 옮기지 않았다. */
+
+/* 주문 표의 제목 줄과 칸 */
+#erp-grid#erp-grid .board-head {
+  color: #495057;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+#erp-grid#erp-grid .board-cell,
+
+#erp-grid#erp-grid .board-cell-long {
+  color: #495057;
+  font-size: 1.1rem;
+}
+
+#erp-grid#erp-grid .board-cell-long {
+  word-break: break-word;
+}
+
+#erp-grid#erp-grid .board-cell-customer {
+  min-width: 120px;
+  color: #212529;
+  font-size: 1.1rem;
+}
+
+#erp-grid#erp-grid .board-empty {
+  font-size: 1.1rem;
+}
+
+#erp-grid#erp-grid .board-fit {
+  width: fit-content;
+}
+
+#erp-grid#erp-grid .board-dates {
+  line-height: 1.6;
+}
+
+#erp-grid#erp-grid .board-date-input {
+  max-width: 10rem;
+}
+
+/* 첨부 수와 상세로 가는 단추 */
+#erp-grid#erp-grid .board-file-count,
+#erp-grid#erp-grid .board-detail-link {
+  display: inline-block;
+  padding: 0.4em 0.7em;
+  font-size: 1rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+#erp-grid#erp-grid .board-detail-link {
+  text-decoration: none;
+}
+
+#erp-grid#erp-grid .board-detail-icon {
+  font-size: 1rem;
+}
+
+/* 현재 작업 */
+#erp-grid#erp-grid .board-quest-mark {
+  padding: 0.4em 0.7em;
+  font-size: 1rem;
+}
+
+#erp-grid#erp-grid .board-quest-toggle {
+  font-size: 1.1rem;
+}
+
+#erp-grid#erp-grid .board-quest-title {
+  font-size: 1.05rem;
+}
+
+#erp-grid#erp-grid .board-quest-state,
+
+#erp-grid#erp-grid .board-quest-small,
+
+#erp-grid#erp-grid .board-quest-approved,
+
+#erp-grid#erp-grid .board-quest-approve {
+  font-size: 0.9rem;
+}
+
+#erp-grid#erp-grid .board-quest-state {
+  padding: 0.4em 0.6em;
+}
+
+#erp-grid#erp-grid .board-quest-approved {
+  padding: 0.3em 0.6em;
+}
+
+#erp-grid#erp-grid .board-quest-team {
+  font-size: 1rem;
+}
+
+/* 고른 주문의 상태를 한꺼번에 바꾸는 칸 */
+#erp-grid-bulk-bar .board-bulk-status {
+  width: auto;
+  min-width: 8rem;
+}
+
+/* 거르기 줄 */
+.erp-dashboard .erp-dashboard-filters.board-filters {
+  border-top: 1px solid #e9ecef;
+  border-bottom-right-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+#erp-filters-form .board-filter-name {
+  color: #6c757d;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+#erp-filters-form .board-filter-search {
+  flex: 1;
+  width: auto;
+  min-width: 200px;
+  max-width: 320px;
+}
+
+#erp-filters-form .board-filter-choice {
+  width: auto;
+  min-width: 110px;
+}
+
+#erp-filters-form .board-filter-check {
+  width: 1.1em;
+  height: 1.1em;
+  cursor: pointer;
+}
+
+#erp-filters-form .board-filter-check-name {
+  padding-top: 2px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+/* 좁은 화면의 표 규칙이 배지의 글자와 여백을 줄인다. 이 단추들은 줄지 않아야 한다.
+   narrow.css 의 배지 규칙이 약해지면 이 묶음은 통째로 지운다. */
+@media (max-width: 992px) {
+  #erp-grid#erp-grid .board-file-count,
+  #erp-grid#erp-grid .board-detail-link {
+    padding: 0.4em 0.7em !important; /* noqa: FOMS1 — narrow.css 의 td .badge 왼쪽 여백(!important)을 이긴다 */
+    font-size: 1rem !important; /* noqa: FOMS1 — narrow.css 의 td .badge 글자 크기(!important)를 이긴다 */
+  }
+}

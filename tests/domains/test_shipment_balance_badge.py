@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.shipment.balance_badge import balance_paid
+from tests.support.ship_board_paths import balance_paid
 from models import Order
 from tests.domains.test_shipment_phone_schedule import URL, _d, _get, _login, _order, _section
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture

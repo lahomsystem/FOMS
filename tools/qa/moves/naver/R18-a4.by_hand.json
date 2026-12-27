@@ -1,0 +1,18 @@
+{
+  "naver_ingest_cancel": {
+    "why": "응답 모양은 done · refused, 스위치와 몸 읽기는 routes/replies 로 하고, 대기열에 넣고 기록하는 일을 service/claim_send 의 send_cancel 로, 사유 읽기를 service/claim_ask 로 뺐다",
+    "test": "tests/areas/naver/test_twin_a4.py::test_사유와_고른_상품을_똑같이_읽는다"
+  },
+  "naver_ingest_return": {
+    "why": "응답 모양은 done · refused, 스위치와 몸 읽기는 routes/replies 로 하고, 대기열에 넣고 기록하는 일을 service/claim_send 의 send_return 으로, 사유와 승인 여부 읽기를 service/claim_ask 로 뺐다",
+    "test": "tests/areas/naver/test_twin_a4.py::test_승인까지_할지를_똑같이_읽는다"
+  },
+  "naver_ingest_return_reject": {
+    "why": "응답 모양은 done · refused, 스위치와 몸 읽기는 routes/replies 로 하고, 대기열에 넣고 이력과 기록을 남기는 일을 service/claim_send 의 send_reject 로 뺐다",
+    "test": "tests/areas/naver/test_twin_a4.py::test_거부_문장을_똑같이_읽는다"
+  },
+  "_enqueue_claim_approve": {
+    "why": "응답 모양은 done · refused, 스위치와 몸 읽기는 routes/replies 로 하고, 대기열에 넣고 이력과 기록을 남기는 일을 service/claim_send 의 send_approval 로 뺐다",
+    "test": "tests/areas/naver/test_twin_a4.py::test_스위치는_제_주소만_닫는다"
+  }
+}

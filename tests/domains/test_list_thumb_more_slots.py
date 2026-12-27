@@ -25,9 +25,9 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.files.list_thumb import is_list_thumb_source
 from models import Order, User
 from tests.support import commission_paths
+from tests.support.files_paths import is_list_thumb_source
 from tests.support.thumb_seed import attach_file as _attach, make_thumb_order as _order
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -99,7 +99,7 @@ def _node(sources: list[str], body: str, payload) -> object:
 
 # ----------------------------------------------------------------------- 첨부 직렬화(G17 · G18 · G21 의 근원)
 def test_serialize_attachment_adds_small_url_and_keeps_old_fields(app):
-    from foms.api.files.common import serialize_attachment
+    from tests.support.files_paths import serialize_attachment
 
     order = _order()
     img = _attach(order.id, "a.jpg", thumbnail_key=f"orders/{order.id}/measurement/thumb_a.jpg")

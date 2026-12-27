@@ -4,7 +4,6 @@
 """
 from __future__ import annotations
 
-import argparse
 import importlib
 import shlex
 from dataclasses import replace
@@ -16,6 +15,7 @@ from PIL import Image
 from sqlalchemy import create_engine, text
 
 from foms.platform.area_switch import SETTING_KEY
+from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS
 from tools.qa.area_profiles import ApiRun, AreaProfile, BehaveRun, ScreenRun, area_names, profile_of
 from tools.qa.area_tests import LISTS, environments, listed
 from tools.qa.before_after import read_list
@@ -23,13 +23,15 @@ from tools.qa.behave.tab import merged_reads, request_line, request_lines
 from tools.qa.compare_area import chosen, jobs, judge, run_here
 from tools.qa.compare_server import SQL_HEADER, SWITCH_KEY, SqlCounter
 from tools.qa.fixture_browser import AreaSwitch, chosen_mode, shows_new_code
+from tools.qa.leaving import GO, go_by_shell, leaving_scenes
 from tools.qa.page_steps import click, fill, go, key, narrow
 from tools.qa.page_text import rounded
 from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
 from tools.qa.same_actions import STOPPED, Record, differences, verdict
+from tools.qa.same_styles import Scene, compare_scene
 from tools.qa.side_by_side import differ
-from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn, walk
 from tools.qa.wrong_copies import read_report
+from tools.qa.states import STATES
 from tools.qa.wrong_copies import verdict as wrong_verdict
 from tools.qa.wrong_list import Wrong, wrongs_in
 
@@ -90,6 +92,104 @@ def test_a_screen_run_can_choose_its_data_and_leave_a_part_out():
     assert shlex.split(job.command)[-4:] == ["--without", "#tabs", "--without", ".tab-body > p"]
 
 
+# 구역 화면을 떠난 뒤
+
+
+@pytest.mark.parametrize("size", ["pc", "tablet", "phone"])
+def test_a_screen_the_shell_swaps_is_also_watched_after_leaving(size):
+    """셸 목록에 있는 화면은 표에 적지 않아도 떠난 뒤를 본다. 목록에 없는 화면은 떠나면 새 문서가 열려 볼 것이 없다."""
+    work = jobs("made_up", replace(MADE_UP, page="/erp/history/"))
+    assert "--leave /erp/history/" in work[f"screens-leave-{size}"].command and f"--sizes {size}" in work[f"screens-leave-{size}"].command
+    assert jobs("completion", profile_of("completion"))[f"screens-leave-{size}"].env == ("FOMS_FIXTURE_WHOLE_RECORDS=1",)
+    assert not [name for name in jobs("settlement", profile_of("settlement")) if "leave" in name]
+
+
+def test_what_the_new_screen_dropped_is_also_left_out_after_leaving():
+    """요소 수가 다르면 나머지를 견주지 못한다. 구역 화면에서 뺀 것은 떠난 뒤에도 뺀다."""
+    screens = (ScreenRun("one", "made_up_home.txt", without=("#tabs",)), ScreenRun("two", "made_up_home.txt", without=("#tabs", "#chain")))
+    words = shlex.split(jobs("made_up", replace(MADE_UP, page="/erp/history/", screens=screens))["screens-leave-pc"].command)
+    assert words[-4:] == ["--without", "#chain", "--without", "#tabs"]
+
+
+def test_what_the_old_screen_left_behind_is_left_out_only_after_leaving():
+    work = jobs("made_up", replace(MADE_UP, page="/erp/history/", screens=(ScreenRun("one", "made_up_home.txt"),), left_behind=("#old-window",)))
+    assert shlex.split(work["screens-leave-pc"].command)[-2:] == ["--without", "#old-window"]
+    assert "#old-window" not in work["screens-one-pc"].command
+
+
+def test_leaving_goes_to_every_other_tab_and_through_the_screen():
+    scenes = leaving_scenes("/erp/completion?week=1")
+    direct, through = scenes[:-2], scenes[-2:]
+    assert len(direct) == len(set(direct)) == len(ERP_FRAGMENT_READY_PATHS) - 1
+    assert all(one.startswith("/erp/completion?week=1 >> 가기:/erp/") and "가기:/erp/completion" not in one for one in direct)
+    assert through == ["/erp/dashboard >> 가기:/erp/completion?week=1 >> 가기:/erp/measurement",
+                       "/erp/measurement >> 가기:/erp/completion?week=1 >> 가기:/erp/dashboard"]
+    assert leaving_scenes("/erp/history") and not leaving_scenes("/erp/settlement")
+
+
+def test_going_by_the_shell_is_read_from_the_list():
+    scene = Scene.parse("@shipper /erp/dashboard >> #open >> 가기:/erp/measurement", "admin", "pc", 1)
+    assert (scene.who, scene.clicks, scene.leaves) == ("shipper", ("#open", GO + "/erp/measurement"), True)
+    assert not Scene.parse("/erp/dashboard >> 가기:/erp/measurement >> #open", "admin", "pc", 1).leaves
+
+
+class _Opened:
+    """링크를 누르자 새 문서가 열린 화면 흉내. 그 문서의 응답 상태와 닿은 주소만 안다."""
+
+    def __init__(self, status, url):
+        self.url, self._status = url, status
+
+    def on(self, _name, hear):
+        self._hear = hear
+
+    def evaluate(self, _script, _path):
+        self._hear(SimpleNamespace(status=self._status, request=SimpleNamespace(is_navigation_request=lambda: True)))
+
+    def wait_for_function(self, _script, timeout):
+        return SimpleNamespace(json_value=lambda: "새 문서")
+
+
+@pytest.mark.parametrize(
+    ("status", "url", "stuck"),
+    [
+        (200, "http://x/erp/as/", ""),
+        (500, "http://x/erp/as", "가기:/erp/as?week=1 열리지 않음(500 /erp/as)"),
+        (200, "http://x/login", "가기:/erp/as?week=1 열리지 않음(200 /login)"),
+    ],
+)
+def test_an_error_page_is_not_taken_for_the_tab(status, url, stuck):
+    assert go_by_shell(_Opened(status, url), "/erp/as?week=1") == (stuck, True)
+
+
+def _seen(rules=("a { }",), look=1, reopened=(), stuck="", motion=(), odd=""):
+    """화면 하나를 읽은 결과. odd 는 그 상태에서만 모양이 다른 상태의 이름."""
+    return {"seen": {"rules": list(rules), "els": [["p", look, 0, 0, "글"]]}, "sent": [], "stuck": stuck, "reopened": list(reopened),
+            "motion": list(motion), "states": {name: [["p", 2 if name == odd else look, 0, 0, "글"]] for name in STATES}}
+
+
+@pytest.mark.parametrize(
+    ("line", "new", "same", "why"),
+    [
+        ("/a >> 가기:/b", _seen(rules=("a { }", "b { }")), True, ""),
+        ("/a >> #b", _seen(rules=("a { }", "b { }")), False, "CSS 규칙만"),
+        ("/a >> 가기:/b", _seen(rules=("a { }", "b { }"), look=2), False, "요소"),
+        ("/a >> 가기:/b", _seen(reopened=("/b",)), False, "한쪽만 새 문서"),
+        ("/a >> #b", _seen(motion=[[["fade"], [], []]]), False, "움직임"),
+        *(("/a >> #b", _seen(odd=name), False, name) for name in STATES),
+        ("/a >> 가기:/b", _seen(stuck="가기:/b 가지 않음"), False, "한쪽만 못 누름"),
+    ],
+)
+def test_after_leaving_only_what_is_seen_counts(line, new, same, why):
+    """남은 규칙만으로는 다르다고 하지 않고, 요소가 하나라도 달라지면 다르다고 한다."""
+    old, scene = _seen(), Scene.parse(line, "admin", "pc", 1)
+    detail = [{"rules": [], "look": {}}]
+    browsers = [SimpleNamespace(base="http://x", visit=lambda work, one=one: [one if work[0][2] is None else {"seen": detail}]) for one in (old, new)]
+    answer, summary, lines = compare_scene(scene, (old, new), browsers, 5)
+    word = "같음" if answer else "다름"
+    assert answer is same
+    assert judge(int(not same), [f"{word} {scene.text}  {summary}", *("       " + one for one in lines)])[1] == f"견줌 1{f' · {why} 1' if why else ''}"
+
+
 def test_comparisons_are_picked_by_kind_and_name():
     work = jobs("made_up", MADE_UP)
     assert [job.name for job in chosen(work, "screens", "")] == ["made-up-screens-desk-pc", "made-up-screens-desk-tablet"]
@@ -145,12 +245,6 @@ SAME_LINES = ["같음 DB 10줄", "같음 새 코드가 돌았음", "같음 200 5
 def test_a_comparison_passes_only_when_it_saw_something_and_all_of_it_is_the_same(code, lines, verdict_word, why):
     said, more = judge(code, lines)
     assert said == verdict_word and more.startswith(why)
-
-
-def test_on_staging_a_screen_that_broke_is_not_a_redrawn_one():
-    old = Reply(200, "<p>옛", html=True)
-    assert redrawn(old, Reply(200, "<p>새", html=True))
-    assert not redrawn(old, Reply(500, "<p>오류", html=True)) and not redrawn(old, Reply(200, "{}", html=False))
 
 
 def test_reading_the_switch_itself_is_not_counted():
@@ -299,42 +393,6 @@ def test_what_is_typed_never_shows_in_a_name():
     assert [step.name for step in (click("[x]", 2), key("Escape"), narrow(-240))] == ["누름 [x] [2]", "글쇠 Escape", "창 폭 -240"]
 
 
-def test_staging_output_hides_names_and_numbers():
-    assert masked("/api/x?q=%EA%B0%80&focus_order=512&period=older&from=2026-12-01") == "/api/x?q=…&focus_order=…&period=older&from=2026-12-01"
-    assert outline("- P|class=a|홍길동 010-1234|모양=block") == "- P|class=a|가 000-0000"
-    assert outline("- 주소=/erp/x?q=%ED%99%8D&page=2") == "- 가=/erp/x?q=가&page=0"
-
-
-def test_staging_answers_stay_out_of_the_repository(tmp_path):
-    assert outside_repository(str(tmp_path)) == tmp_path.resolve()
-    with pytest.raises(argparse.ArgumentTypeError):
-        outside_repository(str(QA / "out"))
-
-
-def test_blocked_answers_are_never_compared(monkeypatch):
-    """막힌 답(429)끼리는 늘 같다. 견주지 않고 멈춰야 한다."""
-    left = [429, 429, 200, *[429] * 9]
-    monkeypatch.setattr("tools.qa.stage_same.time.sleep", lambda _seconds: None)
-    monkeypatch.setattr("tools.qa.before_after.Client.send", lambda *_: (left.pop(0), {}, "<p>"))
-    stage = Stage.__new__(Stage)
-    assert stage.get("/x") == (200, "<p>")
-    with pytest.raises(TooMany):
-        stage.get("/x")
-
-
-def test_the_switch_goes_back_to_old_even_after_being_blocked(monkeypatch):
-    rests, turned = [], []
-
-    def turn(mode):
-        turned.append(mode)
-        if len(turned) < 3:
-            raise TooMany
-
-    monkeypatch.setattr("tools.qa.stage_same.time.sleep", rests.append)
-    back_to_old(turn)
-    assert (turned, rests) == (["old"] * 3, [300, 300])
-
-
 # 일부러 틀리게 바꾼 사본
 
 CODE = '''"""설명"""
@@ -384,16 +442,3 @@ def test_a_wrong_copy_is_caught_only_by_a_test_that_ran(tmp_path, cases, said):
     report.write_text(f"<testsuites><testsuite>{cases}</testsuite></testsuites>", encoding="utf-8")
     assert wrong_verdict(read_report(report))[0] == said
     assert wrong_verdict(read_report(tmp_path / "none.xml"))[0] == "안 열림"
-
-
-@pytest.mark.parametrize(("body", "blank"), [(["DIV|class=erp-completion|"], []), ([], ["처음"])])
-def test_스테이징_견주기는_본문을_못_찾은_장면을_적는다(body: list[str], blank: list[str]) -> None:
-    class Page:
-        def goto(self, *_: object, **__: object) -> None: ...
-
-        def wait_for_timeout(self, _: int) -> None: ...
-
-        def evaluate(self, _: str, screen: object = None) -> list[str] | None:
-            return [*body, "초점=BODY", "주소=/x"] if screen else None
-
-    assert walk(Page(), profile_of("completion"), [], []).blank == blank

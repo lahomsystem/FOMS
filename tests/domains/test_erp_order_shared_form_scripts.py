@@ -8,7 +8,10 @@ import pytest
 
 from db import db_session
 from models import Order, User
+from tests.support import alimtalk_paths
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
+from tests.support import board_paths
+from tests.support.as_board_paths import source as as_source
 
 
 @pytest.fixture
@@ -77,10 +80,13 @@ def _assert_shared_form_script_contract(body: str) -> None:
     # ADMIN-OVERRIDE-01: 퀘스트 승인 거부에 공통 재시도를 배선한 공용 폼 스크립트.
     assert hashed_asset_ref("js/orders/erp-order-shared.js") in body
     assert hashed_asset_ref("js/cs/as-attachment-order.js") in body
-    assert hashed_asset_ref("js/orders/erp-alimtalk-send.js") in body
+    send_script = alimtalk_paths.send_script
+    # 빌드 결과(dist)는 저장소에 없으므로 이름만 본다.
+    assert (send_script if send_script.startswith("dist/") else hashed_asset_ref(send_script)) in body
     # T15 발송 흔적: 칩 자리·이력 패널이 실제 렌더에 붙어 있어야 한다(템플릿 계약만으로는
     # 코호트 게이트가 한쪽 표면을 통째로 지워도 초록이다).
-    assert hashed_asset_ref("js/orders/erp-alimtalk-trace.js") in body
+    trace_script = alimtalk_paths.trace_script
+    assert (trace_script if trace_script.startswith("dist/") else hashed_asset_ref(trace_script)) in body
     # 2026-09-23: 주문 화면 칩은 알림톡·PUSH 를 합친 발송 기록 자리 하나가 그린다.
     assert "data-erp-send-trace" in body
     assert 'id="erpAlimtalkTraceModal"' in body
@@ -842,7 +848,7 @@ def test_as_push_is_not_pre_asked_for_resend_note() -> None:
     assert block.count("erpPromptChannelPushResendNote(pushKind)") == 1
     # 같은 AS 건 다시 보내기는 전송 확인 창이 서버 400 을 받아 바뀐 내용을 묻고 한 번 다시 보낸다
     # (주문 화면도 같은 확인 창을 쓴다 — 미리 넣은 메모가 없을 때만).
-    confirm = (root / "static/js/cs/as-push-confirm.js").read_text(encoding="utf-8")
+    confirm = as_source("static/js/cs/as-push-confirm.js")
     assert "msg.indexOf('재전송 시 변경 내용') >= 0 && !presetChangeNote" in confirm
     assert "data = await postPush(activeOrderId, attachmentIds, note);" in confirm
 
@@ -1357,7 +1363,7 @@ def test_erp_dashboard_selected_orders_can_copy_to_new_order_number() -> None:
     """ERP 대시보드 선택 바는 선택 주문을 새 주문번호로 복사하는 API를 호출한다."""
     root = Path(__file__).resolve().parents[2]
     dashboard_grid = (
-        root / "templates/orders/partials/dashboard_grid.html"
+        root / f"templates/{board_paths.GRID_TEMPLATE}"
     ).read_text(encoding="utf-8")
     dashboard_js = (root / "static/js/orders/dashboard/erp-dashboard-detail-dom.js").read_text(encoding="utf-8")
 
@@ -1547,7 +1553,7 @@ def test_attachment_preview_modal_global_shared_partial_dedup() -> None:
         root / "templates/orders/add_order.html",
         root / "templates/orders/partials/edit_order_body.html",
         root / "templates/orders/partials/order_detail_mobile_v2.html",
-        root / "templates/orders/partials/dashboard_modals.html",
+        root / f"templates/{board_paths.MODALS_TEMPLATE}",
         root / "templates/construction/partials/modals.html",
         root / "templates/orders/wizard/wizard_shell.html",
     ]

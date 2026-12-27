@@ -1,0 +1,13 @@
+"""재시공 알림의 종류와 받는 팀."""
+
+from __future__ import annotations
+
+TYPE_REGISTERED = "REMAKE_REGISTERED"
+TYPE_TO_FACTORY = "REMAKE_TO_FACTORY"
+TYPE_MADE = "REMAKE_MADE"
+
+#: 시공팀은 어떤 재시공 알림도 받지 않는다.
+EXCLUDED_TEAM = "CONSTRUCTION"
+SHIPMENT_TEAM = "SHIPMENT"
+DRAWING_TEAM = "DRAWING"
+ADMIN_ROLE = "ADMIN"

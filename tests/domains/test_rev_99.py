@@ -63,7 +63,13 @@ _H = "a" * 64  # sha256-hex placeholder for scope/request hashes
 #: 도구가 자동으로 다시 만들어 새 EXTERNAL 이 그대로 기준이 됐다(9월 11일 24 → 11월 30일 34).
 #: 2026-12-25: 협력사 구역을 새 폴더로 옮긴 사본 여섯 자리(foms/areas/partner_*)를 더해 34 → 40. 새 쓰기가 아니라
 #: 옛 자리와 같은 코드이고, 옛 파일을 지울 때 여섯을 도로 뺀다.
-_EXTERNAL_BASELINE = 39
+#: 2026-12-25: 네이버 구역을 새 폴더로 옮긴 사본 다섯 자리(foms/areas/naver/service 의 extra_payments 셋 · repay_marks 둘)를
+#: 더해 39 → 44. 옛 자리와 같은 코드이고, 옛 파일을 지울 때 다섯을 도로 뺀다.
+#: 2026-12-26: 알림 구역을 새 폴더로 옮긴 사본 세 자리를 더해 44 → 47. 옛 자리와 같은 코드이고, 옛 파일을 지울 때 도로 뺀다.
+#: 2026-12-25: 생산 구역에서 한 자리를 더해 47 → 48. 수정 제작 시작은 예전부터 행만 잠그고 버전은 올리지 않았는데, 파일 전체가
+#: CANONICAL 인 ``foms/api/production/orders.py`` 안에 있어 세지 않았다. 새 코드가 이 동작을 그대로 옮겨
+#: ``foms/areas/production_steps/service/rework.py`` 로 떼어 내면서 드러났다. 버전을 올리게 고치면 하나 뺀다.
+_EXTERNAL_BASELINE = 48
 
 
 def _load_scanner():

@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.asset_urls import in_use
+
 ROOT = Path(__file__).resolve().parents[2]
 DS_CSS = ROOT / "static/css/contexts/brain/ds/foms-ds.css"
 SHELL_CSS = ROOT / "static/css/contexts/brain/ds/brain-ds-shell.css"
@@ -86,7 +88,7 @@ def test_only_new_brain_templates_load_the_design_system():
     assert page_css_users and all(rel.startswith("templates/brain/ds/") for rel in page_css_users)
     head = texts["templates/partials/shared/layout_head.html"]
     assert "brain/ds" not in head and "foms-ds.css" not in head
-    layout = texts["templates/brain/ds/layout.html"]
+    layout = in_use(texts["templates/brain/ds/layout.html"])
     assert "asset_url('css/contexts/brain/ds/foms-ds.css')" in layout
     links = " ".join(re.findall(r"<link\b[^>]*>", layout))
     assert "bootstrap" not in links.lower() and "erp-pro" not in links and "font-awesome" not in links

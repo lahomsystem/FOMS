@@ -3,8 +3,7 @@
 from db import db_session
 from models import Order, OrderAttachment, User
 from tests.security.partner_fixtures import _client, _create, _upload, fake_storage, world  # noqa: F401
-
-import foms.api.share as share
+from tests.support import share_paths as share
 
 
 def test_share_drawing_list_skips_partner_draft(app, world, fake_storage):

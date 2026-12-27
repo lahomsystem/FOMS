@@ -1,0 +1,70 @@
+{# 시공일이 바뀐 주문을 알리는 배지와 위쪽 띠.
+   PC 표 · 태블릿 표 · 세부 창이 이 매크로를 함께 쓴다. 화면마다 다른 점은 부를 때 넘기는 값(can_ack)과 CSS 로만 낸다.
+   자료는 foms/services/shipment_change_alerts.py 가 준 값 그대로다.
+     alerts 한 줄 = {kind, label, from_md, to_md, detail}
+     banner       = {count, chips, overflow}
+     chip         = {order_id, customer_name, from_md, to_md, count}
+   여러 번 옮긴 주문은 맨 처음 날짜와 맨 나중 날짜만 적고, 몇 번 바뀌었는지는 숫자로 알린다.
+   확인을 누르면 스크립트가 data-order-id 가 같은 배지와 이름표를 한꺼번에 지운다. 그래서 둘 다 주문 번호를 싣는다. #}
+
+{# 줄에 붙는 배지와 [확인] 단추.
+   order_id: 주문 번호 / alerts: 아직 확인하지 않은 변경(비면 아무것도 그리지 않는다)
+   can_ack : [확인] 단추를 보일지. 눌러도 거절되는 사람에게는 보이지 않는다(권한은 서버가 따로 확인한다). #}
+{% macro render_shipment_change_badge(order_id, alerts, can_ack=true) -%}
+{%- set items = alerts or [] -%}
+{%- if order_id and items -%}
+<span class="erp-ship-change" data-shipment-change data-order-id="{{ order_id }}">
+  <span class="erp-ship-change__badge" title="다른 화면에서 시공일이 변경되었습니다">
+    <i class="fas fa-calendar-day erp-ship-change__icon" aria-hidden="true"></i>
+    <span class="erp-ship-change__label">시공일</span>
+    <s class="erp-ship-change__old">{{ items[0].from_md }}</s>
+    <span class="erp-ship-change__arrow" aria-hidden="true">→</span>
+    <strong class="erp-ship-change__new">{{ items[-1].to_md }}</strong>
+    {%- if items|length > 1 %}<span class="erp-ship-change__count">변경 {{ items|length }}회</span>{% endif -%}
+  </span>
+  {%- if can_ack %}
+  <button type="button" class="erp-ship-change__ack js-shipment-change-ack" data-order-id="{{ order_id }}"
+    title="이 변경을 확인 처리합니다 (내 화면에서만 사라집니다)">확인</button>
+  {%- endif %}
+  {# 확인이 실패했을 때 까닭을 적는 자리. 비어 있으면 CSS 가 접는다. #}
+  <span class="erp-ship-change__msg" role="status" aria-live="polite"></span>
+</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# 띠 안의 이름표. 누르면 그 주문 줄로 간다.
+   PC 표와 태블릿 표가 한 문서에 함께 있어 줄의 id 가 서로 다르다. 그래서 이름표도 화면마다 하나씩 그리고
+   CSS 로 한쪽만 보인다(anchor_prefix 는 줄 id 의 앞부분, visibility_class 는 어느 화면 것인지). #}
+{% macro render_shipment_change_chip(chip, anchor_prefix, visibility_class) -%}
+<a class="erp-ship-change-chip {{ visibility_class }}" href="#{{ anchor_prefix }}{{ chip.order_id }}"
+  data-shipment-change-chip data-order-id="{{ chip.order_id }}" title="목록에서 이 주문으로 이동">
+{%- if chip.customer_name %}<span class="erp-ship-change-chip__name">{{ chip.customer_name }}</span>{% endif -%}
+<span class="erp-ship-change-chip__id">#{{ chip.order_id }}</span>
+<s class="erp-ship-change-chip__old">{{ chip.from_md }}</s><span class="erp-ship-change-chip__arrow" aria-hidden="true">→</span><strong class="erp-ship-change-chip__new">{{ chip.to_md }}</strong>
+</a>
+{%- endmacro %}
+
+{# 위쪽 띠. count 는 바뀐 횟수가 아니라 아직 확인하지 않은 주문 수다.
+   이름표가 많아 다 싣지 못하면 "외 N건" 으로 밝힌다. #}
+{% macro render_shipment_change_banner(banner) -%}
+{%- set b = banner or {} -%}
+{%- if b.count -%}
+<div class="erp-ship-change-banner" id="shipment-change-banner" role="alert" data-shipment-change-banner>
+  <div class="erp-ship-change-banner__head">
+    <i class="fas fa-calendar-day erp-ship-change-banner__icon" aria-hidden="true"></i>
+    <span class="erp-ship-change-banner__title">시공일 바뀐 건</span>
+    <span class="erp-ship-change-banner__n"><span data-shipment-change-count>{{ b.count }}</span>건</span>
+  </div>
+  <div class="erp-ship-change-banner__chips">
+    {% for chip in b.chips %}
+    {{ render_shipment_change_chip(chip, 'shipment-row-', 'erp-ship-change-chip--pc') }}
+    {{ render_shipment_change_chip(chip, 'shipment-tgrid-row-', 'erp-ship-change-chip--tablet') }}
+    {% endfor %}
+    {%- if b.overflow %}
+    <span class="erp-ship-change-banner__overflow">외 {{ b.overflow }}건</span>
+    {%- endif %}
+  </div>
+  <span class="erp-ship-change-banner__hint">누르면 그 주문으로 이동</span>
+</div>
+{%- endif -%}
+{%- endmacro %}

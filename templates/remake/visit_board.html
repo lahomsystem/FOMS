@@ -1,0 +1,41 @@
+{# 출고 화면 맨 위의 재시공 줄. 한 건이 한 줄이고, 줄 안에서 재방문 날짜와 기사를 골라 저장한다.
+   열린 재시공이 없으면 remake_board 가 비어 아무것도 그리지 않는다. #}
+{% set rb = remake_board|default(none) %}
+{% if rb %}
+<link rel="stylesheet" href="{{ asset_url('dist/remake-visit.css') }}">
+{% set _rmk_edit = can_edit_shipment and not shipment_freelancer_view|default(false) %}
+<section class="ship-rmk" data-ship-rmk aria-label="재시공 재방문 잡기">
+  <div class="ship-rmk__top">
+    <b>재시공</b><span class="ship-rmk__cnt">{{ rb.rows|length }}건</span>
+    <span>{% if rb.undecided %}재방문 날짜 미정 {{ rb.undecided }}건{% else %}모두 날짜 잡힘{% endif %}</span>
+  </div>
+  {% for r in rb.rows %}
+  <div class="ship-rmk__row" data-rmk-row data-order="{{ r.order_id }}">
+    <div class="ship-rmk__who">
+      <div><b>{{ r.customer }}</b> · {{ r.items_text }}만<small>재시공 {{ r.no }}회{% if r.status_text %} · {{ r.status_text }}{% endif %}</small></div>
+      <div class="ship-rmk__why">
+        <span class="ship-rmk__rsn ship-rmk__rsn--{{ r.reason }}">{{ r.reason_text }}</span>
+        {% if r.note %}<span class="ship-rmk__memo" title="{{ r.note }}">{{ r.note }}</span>{% endif %}
+      </div>
+    </div>
+    <span class="ship-rmk__dt">
+      <input type="date" class="ship-rmk__date" data-rmk-date value="{{ r.date }}" aria-label="{{ r.customer }} 재방문 날짜"{% if not _rmk_edit %} disabled{% endif %}>
+      <select class="ship-rmk__time" data-rmk-time aria-label="{{ r.customer }} 재방문 시간"{% if not _rmk_edit %} disabled{% endif %}>
+        {% set _t = r.time if r.date else '오전' %}{# 날짜를 아직 안 잡은 건은 '오전'이 먼저 #}
+        {% for t in r.times %}<option value="{{ t }}"{% if t == _t %} selected{% endif %}>{{ t }}</option>{% endfor %}
+        <option value=""{% if not _t %} selected{% endif %}>시간 미정</option>
+      </select>
+    </span>
+    <div class="ship-rmk__wk">
+      <button type="button" class="ship-rmk__wkbtn{% if not r.chosen %} is-none{% endif %}" data-rmk-wk aria-expanded="false"
+        title="처음 시공한 기사님이 먼저 골라져 있습니다. 저장하면 새로 넣은 기사님 폰에 알림이 갑니다."{% if not _rmk_edit %} disabled{% endif %}>{{ r.chosen|join(', ') if r.chosen else '시공자 미정' }} ▾</button>
+      <div class="ship-rmk__pop" data-rmk-pop hidden>
+        {% for w in r.pills %}<button type="button" class="ship-rmk__pill{% if w in r.chosen %} is-on{% endif %}" data-rmk-pill="{{ w }}" aria-pressed="{{ 'true' if w in r.chosen else 'false' }}">{{ w }}{% if w in r.first %}<small>처음</small>{% endif %}</button>{% endfor %}
+      </div>
+    </div>
+    <button type="button" class="ship-rmk__save" data-rmk-save{% if not _rmk_edit %} disabled{% endif %}>저장</button>
+  </div>
+  {% endfor %}
+</section>
+<script data-foms-run-once src="{{ asset_url('dist/remake-visit.js') }}" defer></script>
+{% endif %}

@@ -10,77 +10,22 @@
 """
 from __future__ import annotations
 
-import itertools
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
+from foms.api.shipment import packing as old
+from foms.areas.packing.routes import api as new
+from foms.areas.packing.service.packing_request import PackingRequest
+from foms.areas.packing.service.packing_save import send_once
 from foms.services.construction.tablet_first import _packing_fields
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.erp_display import get_today_kst
 from foms.services.shipment import packing_factory as pf
-from models import Order, OrderEvent, User
-
-_seq = itertools.count(1)
-URL = "/api/erp/shipment/packing/{}"
-
-
-def _user(client, *, role="STAFF", team="CONSTRUCTION", name=None, parts=None, lead=False, factory=None) -> User:
-    n = next(_seq)
-    u = User(username=f"pf-{n}", password=generate_password_hash("x"), role=role, team=team, name=name or f"가짜{n}",
-             is_active=True)
-    if parts:
-        u.production_part = parts[0]
-        u.production_parts = list(parts)
-    if lead:
-        u.production_lead = True
-    if factory == 2:
-        u.production_factory = 2
-    db_session.add(u)
-    db_session.commit()
-    with client.session_transaction() as s:
-        s["user_id"], s["username"], s["role"] = u.id, u.username, u.role
-    return u
-
-
-def _sd(*, n=5, f2=(3, 4), packing=None, direct=0) -> dict:
-    code = f"o{next(_seq)}"
-    files = [{"key": f"orders/x/drawing/{code}_{j}.png", "filename": f"{code}-도면{j + 1}.png", "sheet_id": f"{code}-s{j}"}
-             for j in range(n)]
-    files += [{"key": f"orders/x/up/{code}_{j}.pdf", "filename": f"현장사진{j + 1}.pdf"} for j in range(direct)]
-    sd = {"workflow": {"stage": "CONSTRUCTION"}, "items": [{"product_name": "붙박이장"}, {"product_name": "화장대"}],
-          "drawing_current_files": files,
-          "drawing_wizard": {"sheets": [{"id": f"{code}-s{j}", "name": f"방{j}", "product_index": 0 if j < 3 else 1}
-                                        for j in range(n)]}}
-    if f2:
-        sd["drawing_factory"] = {"sheets": {f"{code}-s{j}": 2 for j in f2}, "files": {}}
-    if packing is not None:
-        sd["shipment"] = {"packing": packing}
-    return sd
-
-
-def _order(sd: dict) -> int:
-    today = get_today_kst().isoformat()
-    o = Order(received_date=today, customer_name="가짜고객", phone="010-0000-0000", address="가짜시", product="붙박이장",
-              status="CONSTRUCTION", scheduled_date=today, is_erp_order=True, erp_stage_code="CONSTRUCTION", structured_data=sd)
-    db_session.add(o)
-    db_session.commit()
-    return o.id
-
-
-def _fresh(oid: int) -> dict:
-    db_session.remove()
-    return db_session.get(Order, oid).structured_data
-
-
-def _keys(data: dict, factory: int, kind: str | None = None) -> list[str]:
-    return [i["key"] for i in data["items"] if i["factory"] == factory and (kind is None or i["kind"] == kind)]
-
-
-def _check(client, oid: int, keys: list[str], on: bool = True):
-    return client.post(URL.format(oid), json={"updates": [{"key": k, "checked": on} for k in keys]})
-
+from models import Order, OrderEvent
+from tests.support.packing_seed import (
+    _BODY,
+    CASES, URL, _FACTORY, _LIST, _WRONG, _check, _fresh, _keys, _order, _play, _play_steps, _sd, _user,
+)
 
 # --------------------------------------------------------------------------- #
 # 줄 모양
@@ -460,3 +405,69 @@ def test_auth_guard_lets_production_writers_through(client, app, extra, status):
             app.config.pop("AUTH_POLICY_ENABLED", None)
         else:
             app.config["AUTH_POLICY_ENABLED"] = prev
+
+
+# --------------------------------------------------------------------------- #
+# 옛 코드와 새 코드(foms/areas/packing)가 같은 요청에 같은 답을 하고 같은 문서를 남기는지
+# --------------------------------------------------------------------------- #
+def _old_and_new(client, monkeypatch, play) -> list:
+    """같은 일을 옛 코드로 한 번, 새 코드로 한 번 한다."""
+    results = []
+    for get_view, save_view in ((old.api_shipment_packing_get, old.api_shipment_packing_save),
+                                (new.packing_get, new.packing_save)):
+        monkeypatch.setitem(client.application.view_functions, "erp_shipment.api_shipment_packing_get", get_view)
+        monkeypatch.setitem(client.application.view_functions, "erp_shipment.api_shipment_packing_save", save_view)
+        results.append(play())
+    return results
+
+
+@pytest.mark.parametrize("who", [{"role": "ADMIN", "team": "CS"}, {"team": "PRODUCTION", "parts": ["cut"]},
+                                 {"team": "PRODUCTION", "parts": ["edge"], "factory": 2}, {"team": "SHIPMENT"}, {"team": "DRAWING"}])
+@pytest.mark.parametrize("f2,bodies", [((), _LIST + _WRONG), ((3, 4), _FACTORY + _WRONG)])
+def test_new_code_answers_and_stores_the_same(client, monkeypatch, who, f2, bodies):
+    _user(client, **who)
+    sd = _sd(f2=f2, direct=1)
+    results = _old_and_new(client, monkeypatch, lambda: _play(client, sd, bodies))
+    assert results[0] == results[1]
+    assert 500 not in [step[0] for step in results[0] if isinstance(step, list) and step]
+
+
+#: 이름마다 차례로 나와야 하는 답 번호.
+_STATUS = {"버전 어긋남": [200, 409, 400, 200], "같은 열쇠": [200, 200, 409, 400, 200], "두 공장 같은 열쇠": [200, 200, 409, 200, 409],
+           "글자 문서": [200, 200, 400, 200], "두 공장 글자 문서": [400, 200], "사전이 아닌 줄": [500, 500, 500], "출고 칸이 이미 있음": [200],
+           "깨진 글자": [500]}
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_new_code_keeps_versions_receipts_and_records_the_same(client, monkeypatch, case):
+    _user(client, team="CONSTRUCTION")
+    f2, steps = CASES[case]
+    sd = _sd(f2=f2)
+    was, now = _old_and_new(client, monkeypatch, lambda: _play_steps(client, sd, steps))
+    assert [answer[0] for answer, _left in was] == _STATUS[case]
+    for number, (before, after) in enumerate(zip(was, now, strict=True)):
+        assert after == before, number
+
+
+def test_new_code_tells_requests_apart_the_same():
+    """같은 열쇠로 다른 요청을 보냈는지 가리는 값이 옛 코드와 같고, 어느 공장의 상차인지까지 가린다."""
+    seen = []
+    for updates, add, departed, loaded in ((_BODY, None, False, None), (None, {"label": "유리"}, False, None), (None, None, True, None),
+                                           (None, None, False, 1), (None, None, False, 2)):
+        once = send_once(7, PackingRequest(updates, add, departed, loaded, "", 1), "a")
+        assert (once["scope_hash"], once["request_hash"]) == old._mutation_hashes(7, updates, add, departed, loaded)
+        seen.append(once["request_hash"])
+    assert len(set(seen)) == 5
+
+
+def test_new_code_refuses_the_same_without_login_or_order(client, monkeypatch):
+    def ask() -> list:
+        answers = [client.get(URL.format(987654)), client.post(URL.format(987654), json={"departed": True}),
+                   client.post(URL.format(987654), json={})]
+        return [[answer.status_code, answer.get_json()] for answer in answers]
+
+    was, now = _old_and_new(client, monkeypatch, ask)
+    assert now == was and [status for status, _body in was][:2] == [401, 401]
+    _user(client, team="CONSTRUCTION")
+    was, now = _old_and_new(client, monkeypatch, ask)
+    assert now == was and [status for status, _body in was] == [404, 404, 400]

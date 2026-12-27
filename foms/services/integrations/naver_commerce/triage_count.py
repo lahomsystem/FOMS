@@ -26,6 +26,8 @@ from typing import Any
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.naver_desk.service import badge_count as new_badge
+from foms.core.area import uses_new
 from foms.services.common.dashboard_cache import get_dashboard_redis
 from foms.services.integrations.naver_commerce.constants import CHANNEL
 
@@ -132,6 +134,8 @@ def get_triage_pending_count(db: Any) -> int:
     Returns:
         int: 대기 건수.
     """
+    if uses_new("naver_desk"):
+        return new_badge.get_triage_pending_count(db)
     cached = _read_cache(_CACHE_KEY)
     if cached is not None:
         return cached

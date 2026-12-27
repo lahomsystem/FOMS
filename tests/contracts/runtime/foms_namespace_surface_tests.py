@@ -71,6 +71,14 @@ from foms.persistence.main import db as namespaced_db
 from foms.persistence.main import models as namespaced_models
 
 import foms.services.notifications.realtime_notifications as pkg_realtime_notifications
+from tests.support.as_board_paths import (
+    files as as_files,
+    name_in_page as as_name_in_page,
+    page_module as erp_as_page,
+    patch_target as board_target,
+    sanitize_canonical,
+)
+from tests.support.as_visits_paths import patch_target as visits_target
 
 # This module lives at tests/contracts/runtime/ — three levels below repo root.
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -388,9 +396,7 @@ def test_namespaced_as_content_safety_shim_preserves_canonical_contract() -> Non
 
 def test_erp_as_page_uses_canonical_as_content_safety_import() -> None:
     """ERP AS page should bind sanitization helper from the canonical namespace."""
-    import foms.web.cs.as_dashboard as erp_as_page
-
-    assert erp_as_page.sanitize_as_content_html is namespaced_as_content_safety.sanitize_as_content_html
+    assert getattr(*board_target("sanitize_as_content_html")) is sanitize_canonical
 
 
 def test_namespaced_channel_identity_shim_preserves_canonical_contract() -> None:
@@ -508,7 +514,7 @@ def test_channel_delivery_lazy_callers_removed_after_auto_push_retired() -> None
     """ERP save paths no longer lazy-import mark_order_updated_for_channel."""
     from foms.api import erp_orders_structured
     from foms.api import measurement as erp_measurement
-    from foms.api.shipment import settings as erp_shipment_settings
+    from tests.support import ship_assign_paths as erp_shipment_settings
 
     expected_import = "from foms.services.channel_delivery import mark_order_updated_for_channel"
     for source in (
@@ -699,7 +705,7 @@ def test_b11b_canonical_erp_orders_lane_importable() -> None:
     from foms.api.production.orders import erp_orders_production_bp
     from foms.api.construction.orders import erp_orders_construction_bp
     from foms.api.cs.complete import erp_orders_cs_bp
-    from foms.api.cs.as_orders import erp_orders_as_bp
+    from tests.support.as_visits_paths import erp_orders_as_bp
     from foms.api.cs.dashboard import erp_orders_completion_bp
     from foms.api import erp_orders_structured
     from foms.api.erp_map import erp_map_bp
@@ -992,7 +998,7 @@ def test_erp_pages_use_canonical_erp_permissions_imports() -> None:
     import importlib
 
     module_expectations = {
-        "foms.web.cs.as_dashboard": {
+        erp_as_page.__name__: {
             "can_edit_erp": namespaced_erp_permissions.can_edit_erp,
         },
         "foms.web.construction.dashboard": {
@@ -1038,10 +1044,6 @@ def test_erp_api_modules_use_canonical_erp_permissions_imports() -> None:
         "foms.api.measurement": {
             "erp_edit_required": namespaced_erp_permissions.erp_edit_required,
         },
-        "foms.api.cs.as_orders": {
-            "erp_edit_required": namespaced_erp_permissions.erp_edit_required,
-            "erp_construction_edit_required": namespaced_erp_permissions.erp_construction_edit_required,
-        },
         "foms.api.construction.orders": {
             "erp_construction_edit_required": namespaced_erp_permissions.erp_construction_edit_required,
         },
@@ -1076,6 +1078,11 @@ def test_erp_api_modules_use_canonical_erp_permissions_imports() -> None:
         # (actor team=required team·ASSIGNMENT-00 배정) 기반 게이트로 정본화하며 can_edit_erp
         # 를 더 이상 쓰지 않는다 — 따라서 erp_permissions 바인딩 기대에서 제외한다.
     }
+
+    for name in ("erp_edit_required", "erp_construction_edit_required"):
+        module, attr_name = visits_target(name)
+        assert "from foms.services.erp_permissions import" in inspect.getsource(module)
+        assert getattr(module, attr_name) is getattr(namespaced_erp_permissions, name)
 
     for module_name, expectations in module_expectations.items():
         module = importlib.import_module(module_name)
@@ -1365,7 +1372,6 @@ def test_namespaced_erp_display_shim_preserves_canonical_contract() -> None:
 
 def test_erp_pages_use_canonical_erp_display_imports() -> None:
     """ERP page modules should bind display helpers from the canonical namespace."""
-    import foms.web.cs.as_dashboard as erp_as_page
     import foms.web.orders.dashboard as erp_dashboard
     import foms.web.drawing.workbench as erp_drawing_workbench
     from foms.web.measurement import dashboard as erp_measurement_dashboard
@@ -1374,9 +1380,9 @@ def test_erp_pages_use_canonical_erp_display_imports() -> None:
     import foms.web.shipment.dashboard as erp_shipment_page
     import foms.web.orders.edit as order_edit
 
-    assert erp_as_page._ensure_dict is namespaced_erp_display._ensure_dict
+    assert getattr(*board_target("_ensure_dict")) is namespaced_erp_display._ensure_dict
     assert (
-        erp_as_page.apply_erp_display_fields_to_orders
+        getattr(*board_target("apply_erp_display_fields_to_orders"))
         is namespaced_erp_display.apply_erp_display_fields_to_orders
     )
     assert erp_as_page.get_today_kst is namespaced_erp_display.get_today_kst
@@ -1452,7 +1458,6 @@ def test_erp_api_modules_use_canonical_erp_display_imports() -> None:
     """ERP API modules should bind display helpers from the canonical namespace."""
     from foms.api import erp_map
     from foms.api import measurement as erp_measurement
-    from foms.api.cs import as_orders as erp_orders_as
     from foms.api.cs import dashboard as erp_orders_completion
     from foms.api import orders as orders_api
 
@@ -1462,7 +1467,7 @@ def test_erp_api_modules_use_canonical_erp_display_imports() -> None:
         erp_measurement.self_measurement_four_checks_done
         is namespaced_erp_display.self_measurement_four_checks_done
     )
-    assert erp_orders_as.get_today_kst is namespaced_erp_display.get_today_kst
+    assert getattr(*visits_target("get_today_kst")) is namespaced_erp_display.get_today_kst
     assert (
         erp_orders_completion._ensure_dict
         is namespaced_erp_display._ensure_dict
@@ -1686,12 +1691,10 @@ def test_strict_canonical_construction_dashboard_template() -> None:
 
 def test_strict_canonical_as_cs_dashboard_template() -> None:
     """§2.2.1: AS/CS dashboard lives under templates/cs/as_dashboard.html."""
-    dash = _REPO_ROOT / "templates" / "cs" / "as_dashboard.html"
-    assert dash.is_file()
-    import foms.web.cs.as_dashboard as erp_as_page
+    assert all(path.is_file() for path in as_files("templates/cs/as_dashboard.html"))
 
-    src = inspect.getsource(erp_as_page.erp_as_dashboard)
-    assert "cs/as_dashboard.html" in src
+    src = inspect.getsource(erp_as_page)
+    assert as_name_in_page("cs/as_dashboard.html") in src
     assert "erp_as_dashboard.html" not in src
 
 
@@ -1713,12 +1716,12 @@ def test_strict_canonical_orders_dashboard_templates() -> None:
 
 def test_strict_canonical_shipment_settings_page_template() -> None:
     """§2.2.1: ERP shipment settings page under templates/shipment/settings.html."""
-    p = _REPO_ROOT / "templates" / "shipment" / "settings.html"
-    assert p.is_file()
-    from foms.api.shipment import settings as shipment_settings_mod
+    from tests.support import ship_setup_paths as shipment_settings_mod
+
+    assert (_REPO_ROOT / "templates" / shipment_settings_mod.PAGE_HTML).is_file()
 
     src = inspect.getsource(shipment_settings_mod.erp_shipment_settings)
-    assert "shipment/settings.html" in src
+    assert shipment_settings_mod.PAGE_HTML in src
     assert "erp_shipment_settings.html" not in src
 
 

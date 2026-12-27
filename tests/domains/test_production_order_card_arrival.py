@@ -15,7 +15,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from db import db_session
+from foms.areas.production_marks.service import order_card_carry as new_carry
+from foms.services.production import order_card_carry as old_carry
 from foms.services.production.order_card_carry import VIA_ORDER_CARD
 from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production.part_marks_query import order_marks
@@ -36,6 +40,7 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
 )
 from tests.support.production_part_claim_seed import HISTORY, ONE, check_step, code, events, login, make_user, step
 from tests.support.production_roles import label
+from tests.support.production_steps_read import answer_and_rows
 
 ORDER = "@order"
 PARTS = WORK_PART_KEYS  # 엣지는 보기만 — 작업 공정은 셋(2026-12-10)
@@ -310,3 +315,27 @@ def test_history_heads_the_order_card_as_no_drawing_and_hides_the_clear_line(cli
     lines = _log(tmp_path, [i for i in items if i["kind"] != "step_on"], new)
     assert [line.split(":")[0] for line in lines] == [f"{label('cut')} 도면 없음", f"{label('cut')} 도면 1/2", f"{label('cut')} 도면 2/2"]
     assert not any("order_card" in line for line in lines)
+
+
+@pytest.mark.parametrize("second", [(), ("s1",), ("s0", "s1", "s2")])
+@pytest.mark.parametrize("before_keys", [(), ("s0",)])
+@pytest.mark.parametrize("cards", [{}, {"cut": "DONE", "assemble": "NEED"}, {"cut": "BASIC", "assemble": "NONE", "inspect": "NEED"}])
+def test_new_carry_stores_the_same(client, monkeypatch, cards, before_keys, second):
+    """도면 셋 가운데 2공장 도면이 없을 때 · 하나일 때 · 모두일 때, 옛 함수와 새 함수가 옮긴 공정과 저장한 줄이 같다."""
+    oid = make_order(3, steps_done=("cut", "inspect"), extra={"drawing_factory": {"sheets": {s: 2 for s in second}}})
+    for part, state in cards.items():
+        put_mark(oid, ORDER, part, state, name=f"가짜{part}")
+    put_mark(oid, key(oid, "s2"), "cut", "DONE", name="오재단")  # 새 도면에 이미 있는 줄
+    lead = make_user("박반장", lead=True)
+
+    def carry(code):
+        order, rows = db_session.get(Order, oid), order_marks(db_session, oid)
+        carried = code.carry_order_card(db_session, order, order.structured_data, rows, user=db_session.get(User, lead.id),
+                                        before_keys=[key(oid, name) for name in before_keys])
+        return carried, sorted((m.drawing_key, m.part, m.state) for m in rows)
+
+    before, after = (answer_and_rows(monkeypatch, lambda code=code: carry(code)) for code in (old_carry, new_carry))
+    assert after == before
+    assert before[2] and before[0][0]
+    if cards.get("assemble") == "NEED":
+        assert ("assemble" in before[0][0]) is (len(second) < 3)  # 작업 중인 카드는 1공장 도면에만 옮긴다

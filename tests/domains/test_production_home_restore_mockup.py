@@ -235,7 +235,9 @@ def test_레일_셋은_생산_화면_몸통이_있을_때만_숨긴다() -> None
     assert "foms-prod-home-page" in body
     users = [p.relative_to(ROOT).as_posix() for p in (ROOT / "templates").rglob("*.html")
              if re.search(r"foms-prod-home-page|foms-prod-page-wrap", p.read_text(encoding="utf-8"))]
-    assert sorted(users) == ["templates/production/partials/home_body.html", "templates/production/sheet.html"]
+    assert sorted(users) == [
+        "templates/production/partials/home_body.html", "templates/production/sheet.html",
+        "templates/production_floor/partials/home_body.html", "templates/production_floor/sheet.html"]
     # 다른 CSS 는 레일 알림 · 계산기를 숨기지 않는다
     for p in (ROOT / "static/css").rglob("*.css"):
         if p in (HOME_CSS, SHEET_CSS):

@@ -1,0 +1,102 @@
+{
+  "pushLine": {
+    "why": "글이 null 일 때 빈 글로 보는 것을 ?? 로 적었다. 부르는 쪽이 늘 글자나 null 을 준다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "pushMultiline": {
+    "why": "아무도 쓰지 않던 앞머리 글(prefix)을 뺐다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "collectLines": {
+    "why": "입력 칸 · 고르기 칸처럼 통째로 읽는 것을 wholeText 로 갈라 냈다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "customerValue": {
+    "why": "Array.prototype.forEach.call 을 목록의 forEach 로 바꿨다. 도는 차례와 하는 일은 같다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "productLines": {
+    "why": "Array.prototype.forEach.call 을 목록의 forEach 로 바꿨다. 도는 차례와 하는 일은 같다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "specLines": {
+    "why": "Array.prototype.forEach.call 을 목록의 forEach 로 바꿨다. 도는 차례와 하는 일은 같다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "loadPlaces": {
+    "why": "Array.prototype.forEach.call 을 목록의 forEach 로 바꿨다. 도는 차례와 하는 일은 같다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "addressLines": {
+    "why": "Array.prototype.forEach.call 을 목록의 forEach 로 바꿨다. 도는 차례와 하는 일은 같다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "itemWorkers": {
+    "why": "쓰지 않는 오류 이름을 빼고 함수 꼴만 바꿨다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "loadSummaryText": {
+    "why": "칸이 없으면 빈 글로 보는 것을 ?. 와 ?? 로 적었다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "groupLabel": {
+    "why": "Array.prototype.forEach.call 을 목록의 forEach 로 바꿨다. 도는 차례와 하는 일은 같다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "collectRows": {
+    "why": "Array.prototype.forEach.call 을 목록의 forEach 로 바꿨다. 도는 차례와 하는 일은 같다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "collectExportRows": {
+    "why": "함수 꼴만 화살표로 바꿨다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "fillLoadCell": {
+    "why": "함수 꼴만 화살표로 바꿨다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "styleBodyCell": {
+    "why": "칸 정보 전체가 아니라 쓰는 값(정렬)만 받는다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "fillLinesCell": {
+    "why": "함수 꼴만 화살표로 바꿨다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "fillProductCell": {
+    "why": "함수 꼴만 화살표로 바꿨다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "COLUMNS": {
+    "why": "남는 너비를 받는 칸을 flex 대신 너비 0 으로 적었다. 너비는 columnWidth 가 정한다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "buildExportTable": {
+    "why": "한 함수가 너무 길어 표 틀 · 제목 줄 · 합계 줄 · 칸 이름 줄 · 시공 줄로 나눴다. 그린 표의 HTML 이 글자까지 같다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "computeWidths": {
+    "why": "칸마다 너비를 내는 columnWidth 로 바꿨다. 남는 너비를 주소 칸에 주는 셈은 같다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::%s: 옛것과 글자까지 같다"
+  },
+  "loadDeferredPcTable": {
+    "why": "받는 중인 약속을 화면 요소에 붙이지 않고 WeakMap 에 둔다. 줄 맞춤은 직접 부르지 않고 foms:ship-pc-table-loaded 알림을 받은 표가 스스로 한다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::받지 못한 뒤 다시 누르면 다시 받는다"
+  },
+  "ensureHtml2canvas": {
+    "why": "받는 중인 약속의 이름을 capturing 으로 바꾸고 함수 꼴을 바꿨다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::받은 뒤 그림을 만든다"
+  },
+  "_html2canvasPromise": {
+    "why": "같은 일을 하는 capturing 으로 이름을 바꿨다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::받은 뒤 그림을 만든다"
+  },
+  "showMakingNotice": {
+    "why": "함수 꼴만 화살표로 바꿨다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::단추가 안 보이면 안내를 띄웠다가 지운다"
+  },
+  "initShipmentImageExport": {
+    "why": "찍기(capture) · 저장(saveBoard) · 단추 누름(onExport) · 시작(startImageExport)으로 나눴다. 저장 스크립트가 없을 때 알림 글만 영어 오류에서 우리말로 바뀐다",
+    "test": "tests/frontend/ship_board/image-export/export.test.ts::저장 스크립트가 없으면 저장했다고 하지 않고 알린다"
+  }
+}

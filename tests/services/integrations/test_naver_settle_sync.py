@@ -1051,7 +1051,7 @@ def test_progress_is_throttled(app, narrow_range, monkeypatch):
         def begin(self):
             return _Begin()
 
-    monkeypatch.setattr(db_module, "engine", _FakeEngine())
+    monkeypatch.setattr(db_module.engine, "begin", _FakeEngine().begin)
 
     def _make_client():
         return FakeClient(daily=[_daily(D1), _daily(D2)],

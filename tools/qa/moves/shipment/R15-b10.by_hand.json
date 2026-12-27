@@ -1,0 +1,70 @@
+{
+  "static/js/shipment/shipment-dashboard.js:__shipDashCompareRowKeys": {
+    "why": "차례를 정하는 네 가지와 빈 이름 자리는 같고, if 로 하나씩 돌려주던 것을 || 로 이었다",
+    "test": "tests/frontend/ship_board/recommend/load.test.ts::PC 표가 없으면 자리표의 주문을 시공자 · 담당자 · 번호 차례로 묻는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:shipmentAsRecommendUi.setStatus": {
+    "why": "칸을 찾는 짧은 함수를 쓰고 이름을 풀어 적었다. 적는 글은 같다",
+    "test": "tests/frontend/ship_board/recommend/load.test.ts::첫 묶음이 늦으면 막대가 조금만 차 있다"
+  },
+  "static/js/shipment/shipment-dashboard.js:shipmentAsRecommendUi.showProgress": {
+    "why": "칸을 찾는 짧은 함수를 쓰고 이름을 풀어 적었다. 막대가 차는 정도는 같다",
+    "test": "tests/frontend/ship_board/recommend/load.test.ts::첫 묶음이 늦으면 막대가 조금만 차 있다"
+  },
+  "static/js/shipment/shipment-dashboard.js:collectTargetOrderIdsWithoutTable": {
+    "why": "자리표를 읽는 일과 줄 세우는 일을 나눴다. 못 읽는 자리표를 빈 것으로 보는 것은 같다",
+    "test": "tests/frontend/ship_board/recommend/load.test.ts::자리표가 %j 이면 묻지 않고 없다고 알린다"
+  },
+  "static/js/shipment/shipment-dashboard.js:collectTargetOrderIds": {
+    "why": "targetOrderIds 로 이름을 바꿨다. AS 줄을 빼고 표의 차례대로 고르는 것은 같다",
+    "test": "tests/frontend/ship_board/recommend/load.test.ts::PC 표의 시공 줄만 다섯 개씩 나눠 묻는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:adoptModalFromMain": {
+    "why": "moveModalsOut 으로 이름을 바꿨다. 옮긴 창을 window 에 담아 두지 않고 본문 밖에 있는 창을 찾아 쓴다",
+    "test": "tests/frontend/ship_board/recommend/link.test.ts::넣은 뒤면 열린 창을 지키고 내용만 한 번 다시 받는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getMapModal": {
+    "why": "mapModal 로 이름을 바꿨다. 창은 언제나 문서에 하나뿐이라 담아 둔 것 대신 문서에서 찾는다",
+    "test": "tests/frontend/ship_board/recommend/link.test.ts::두 집의 자리와 거리 글을 넘긴다"
+  },
+  "static/js/shipment/shipment-dashboard.js:getModal": {
+    "why": "recommendModal 로 이름을 바꿨다. 창은 언제나 문서에 하나뿐이라 담아 둔 것 대신 문서에서 찾는다",
+    "test": "tests/frontend/ship_board/recommend/link.test.ts::닫힌 창은 새 창으로 바꾸고 다시 받지 않는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:hydrateAsRecTimelines": {
+    "why": "fillTimelines 로 이름을 바꿨다. 서버가 만든 이력을 빈칸에 채우는 것은 같다",
+    "test": "tests/frontend/ship_board/recommend/load.test.ts::연결된 AS · 추천 · 알림 글을 모두 그린다"
+  },
+  "static/js/shipment/shipment-dashboard.js:renderAll": {
+    "why": "연결된 AS 줄과 추천 묶음을 그리는 함수로 나눴다. 글자를 이어 붙이던 것은 값을 저절로 감싸는 html 로 바꿨다",
+    "test": "tests/frontend/ship_board/recommend/load.test.ts::연결된 AS · 추천 · 알림 글을 모두 그린다"
+  },
+  "static/js/shipment/shipment-dashboard.js:mergeTargets": {
+    "why": "받은 묶음을 이어 붙이기만 해서 받는 함수 안에 두었다",
+    "test": "tests/frontend/ship_board/recommend/load.test.ts::PC 표의 시공 줄만 다섯 개씩 나눠 묻는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:loadRecommendations": {
+    "why": "openRecommendations 로 이름을 바꾸고, 나눠 받는 일과 보여 주는 일을 나눴다",
+    "test": "tests/frontend/ship_board/recommend/load.test.ts::둘째 묶음이 실패하면 받은 것도 그리지 않는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:refreshShipmentFragment": {
+    "why": "셸에 부탁하고, 셸이 없으면 새로 고치는 것은 같다. 넣기와 빼기가 함께 쓴다",
+    "test": "tests/frontend/ship_board/recommend/link.test.ts::셸이 없으면 새로 고친다"
+  },
+  "static/js/shipment/shipment-dashboard.js:parseJsonResponse": {
+    "why": "답을 읽는 일을 요청 함수에 넣었다. 답이 JSON 이 아닐 때의 글은 같다",
+    "test": "tests/frontend/ship_board/recommend/link.test.ts::%s 는 알림 창으로 알린다"
+  },
+  "static/js/shipment/shipment-dashboard.js:postApply": {
+    "why": "요청 함수 하나를 넣기 · 빼기 · 조회가 함께 쓴다. 주소와 본문은 같다",
+    "test": "tests/frontend/ship_board/recommend/link.test.ts::AS 줄 번호가 없으면 null 을 보낸다"
+  },
+  "static/js/shipment/shipment-dashboard.js:postCancel": {
+    "why": "요청 함수 하나를 넣기 · 빼기 · 조회가 함께 쓴다. 주소와 본문은 같다",
+    "test": "tests/frontend/ship_board/recommend/link.test.ts::묻고 뺀 뒤 화면을 새로 받는다"
+  },
+  "static/js/shipment/shipment-dashboard.js:scheduleShipmentAsRecPrewarm": {
+    "why": "warmUpSoon 으로 이름을 바꾸고, 끝났다고 적는 일과 부탁하는 일을 나눴다",
+    "test": "tests/frontend/ship_board/recommend/prewarm.test.ts::부탁하는 중이거나 끝난 것은 화면이 바뀌어도 다시 부탁하지 않는다"
+  }
+}

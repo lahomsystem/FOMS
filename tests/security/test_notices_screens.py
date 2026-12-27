@@ -15,6 +15,7 @@ from pathlib import Path
 from db import db_session
 from models import Notice, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
+from tests.support import notice_board_paths as notice_paths
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
 from tests.support.partner_portal_paths import NOTICE_SCRIPT, create_partner_notice
 
@@ -133,11 +134,11 @@ def test_partner_popup_queues_old_partner_notice_then_new_notice(app, world):
 
 def test_staff_layout_hooks_notice_popup(app, world):
     html = _page(app, world["staff"], "/notices").get_data(as_text=True)
-    assert "data-foms-notice-popup" in html and "foms-notice-popup.js" in html
+    assert "data-foms-notice-popup" in html and notice_paths.popup_script in html
     assert "/api/notices" in html and 'href="/notices"' in html and "data-foms-notice-unread" in html
     scripts = (ROOT / "templates/partials/shared/layout_scripts.html").read_text(encoding="utf-8")
     assert "partials/shared/notice_popup.html" in scripts
-    popup = (ROOT / "templates/partials/shared/notice_popup.html").read_text(encoding="utf-8")
+    popup = (ROOT / notice_paths.popup_template).read_text(encoding="utf-8")
     assert "not current_user.partner_org_id" in popup  # 로그인 전 · 협력사 계정은 싣지 않는다
 
 

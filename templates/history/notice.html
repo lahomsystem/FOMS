@@ -1,0 +1,10 @@
+{# 다른 화면에서 넘어온 까닭. notice_gap 은 아래 여백 클래스다. #}
+{% if from_dashboard %}
+<div class="alert alert-info py-2 {{ notice_gap }}" role="status">
+  ERP 대시보드에서 현재 운영 주문을 찾지 못해 과거 이력 검색으로 이동했습니다.
+</div>
+{% elif from_search %}
+<div class="alert alert-info py-2 {{ notice_gap }}" role="status">
+  통합 검색 결과입니다. 끝난 주문까지 전체 기간에서 찾았습니다.{% if erp_mine_only %} 지금은 내 담당 주문만 보입니다.{% endif %}
+</div>
+{% endif %}

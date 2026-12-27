@@ -8,7 +8,7 @@ import re
 
 import pytest
 
-from foms.services import kakao_alimtalk as ka
+from tests.support import alimtalk_paths as ka
 from tests.support.solapi_fixtures import solapi_env_lahom_only as solapi_env  # noqa: F401
 
 _MEASURE_SD = {
@@ -34,7 +34,7 @@ def dispatch_never(monkeypatch):
     def _boom(sd):
         raise AssertionError("미자격인데 _dispatch 가 호출됐다")
 
-    monkeypatch.setattr(ka, "_dispatch", _boom)
+    monkeypatch.setattr(*ka.patch_target("_dispatch"), _boom)
 
 
 # --------------------------------------------------------------------------
@@ -134,7 +134,7 @@ def test_send_for_sd_success_shape(solapi_env, monkeypatch):
         seen["sd"] = sd
         return "MSG-1", None
 
-    monkeypatch.setattr(ka, "_dispatch", _fake_dispatch)
+    monkeypatch.setattr(*ka.patch_target("_dispatch"), _fake_dispatch)
     result = ka.send_alimtalk_for_sd(_sd(), sent_by=7, dedupe_key="k-1")
 
     assert result == {"sent": True, "error": None, "message_id": "MSG-1"}
@@ -142,7 +142,7 @@ def test_send_for_sd_success_shape(solapi_env, monkeypatch):
 
 
 def test_send_for_sd_vendor_error_shape(solapi_env, monkeypatch):
-    monkeypatch.setattr(ka, "_dispatch", lambda sd: (None, "network"))
+    monkeypatch.setattr(*ka.patch_target("_dispatch"), lambda sd: (None, "network"))
     result = ka.send_alimtalk_for_sd(_sd(), sent_by=None, dedupe_key="k-2")
     assert result == {"sent": False, "error": "network", "message_id": None}
 
@@ -177,8 +177,8 @@ def test_send_for_sd_touches_no_db(solapi_env, monkeypatch):
     def _boom():
         raise AssertionError("send_alimtalk_for_sd 가 DB 세션을 열었다")
 
-    monkeypatch.setattr(ka, "_session_factory", _boom)
-    monkeypatch.setattr(ka, "_dispatch", lambda sd: ("MSG-9", None))
+    monkeypatch.setattr(*ka.patch_target("_session_factory"), _boom)
+    monkeypatch.setattr(*ka.patch_target("_dispatch"), lambda sd: ("MSG-9", None))
     assert ka.send_alimtalk_for_sd(_sd(), sent_by=3, dedupe_key="k-5")["sent"] is True
 
 

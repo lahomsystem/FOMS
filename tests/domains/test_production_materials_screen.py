@@ -20,6 +20,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.production import materials
 from models import Order, ProductionMaterial, User
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_open_home import HOME
 from tests.support.query_count import count_queries
 
@@ -96,7 +97,7 @@ def _fill(client, half: int, full: int, mdf: int) -> None:
 def _html(client, url: str = HOME) -> str:
     resp = client.get(url)
     assert resp.status_code == 200
-    return resp.get_data(as_text=True)
+    return with_old_tags(resp.get_data(as_text=True))
 
 
 def _still(html: str) -> str:

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import copy
 
-import foms.services.orders.dashboard_control_tower as ct
+from tests.support import board_paths as ct
 from db import db_session
 from foms.services import settlement_source as ss
 from tests.domains.settlement_source_helpers import spec_without, uncovered_reads
@@ -98,7 +98,7 @@ def test_old_and_new_differ_when_a_field_is_dropped(app, monkeypatch):
     base = ct._tower_base_query(db_session, None)
     expected = old_construction_amount_parts(base, DATE_SETS["한 달"])
     for path in (("payment",), ("totals",), ("items", ss.ARRAY_ITEMS, "price")):
-        monkeypatch.setattr(ct, "TOWER_PRICE_SD_SPEC", spec_without(ct.TOWER_PRICE_SD_SPEC, path))
+        monkeypatch.setattr(*ct.patch_target("TOWER_PRICE_SD_SPEC"), spec_without(ct.TOWER_PRICE_SD_SPEC, path))
         assert ct._construction_amount_parts(base, DATE_SETS["한 달"]) != expected, path
         monkeypatch.undo()
 

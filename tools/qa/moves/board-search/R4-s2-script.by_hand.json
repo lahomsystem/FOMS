@@ -1,0 +1,14 @@
+{
+  "navigateToResult": {
+    "why": "셸에 맡겨 가운데만 갈아 끼우는 일을 moveInShell 로 나눴다. 셸이 못 하거나 하다가 멈추면 전처럼 화면을 통째로 옮긴다.",
+    "test": "tests/frontend/search/presses.test.ts::셸이 갈아 끼울 수 있는 결과는 셸에 맡긴다"
+  },
+  "@280": {
+    "why": "누르는 것마다 이어지던 if 를 '누를 것과 하는 일' 표로 바꿨다. 보는 차례는 그대로다.",
+    "test": "tests/frontend/search/presses.test.ts::지우기는 글과 결과를 비우고 창은 그대로 둔다"
+  },
+  "@365": {
+    "why": "Enter 와 화살표를 함수 둘로 나눴다.",
+    "test": "tests/frontend/search/keys.test.ts::아래 화살표는 마지막 결과에서, 위 화살표는 첫 결과에서 멈춘다"
+  }
+}

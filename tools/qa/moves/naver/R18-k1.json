@@ -4,7 +4,7 @@
    "about": "네이버 옵션 글에서 상품 이름과 치수를 읽어 낸다.",
    "from": [
     "foms/services/integrations/naver_commerce/dock.py:ASSIGN_COMMON",
-    "foms/services/integrations/naver_commerce/dock.py:_text",
+    "foms/services/integrations/naver_commerce/dock.py:_text as clean_text",
     "foms/services/integrations/naver_commerce/dock.py:SIZE_OPTION_KEYS",
     "foms/services/integrations/naver_commerce/dock.py:PRODUCT_NAME_KEYS",
     "foms/services/integrations/naver_commerce/dock.py:COPY_TARGET_BY_KEY",
@@ -17,7 +17,7 @@
     "foms/services/integrations/naver_commerce/dock.py:split_option_copies",
     "foms/services/integrations/naver_commerce/dock.py:_LENGTH_RE",
     "foms/services/integrations/naver_commerce/dock.py:_LENGTH_UNIT_MM",
-    "foms/services/integrations/naver_commerce/dock.py:_LENGTH_ADDON_HINTS",
+    "foms/services/integrations/naver_commerce/dock.py:_LENGTH_ADDON_HINTS as LENGTH_ADDON_HINTS",
     "foms/services/integrations/naver_commerce/dock.py:_UNITLESS_CM_MAX",
     "foms/services/integrations/naver_commerce/dock.py:_PAIR_SEPARATOR",
     "foms/services/integrations/naver_commerce/dock.py:_SIZE_NUMBER_RE",
@@ -31,12 +31,12 @@
    "from": [
     "foms/services/integrations/naver_commerce/dock.py:_row_axes",
     "foms/services/integrations/naver_commerce/dock.py:_width_unit_mm",
-    "foms/services/integrations/naver_commerce/dock.py:_row_width_facts",
+    "foms/services/integrations/naver_commerce/dock.py:_row_width_facts as row_width_facts",
     "foms/services/integrations/naver_commerce/dock.py:build_width_hint",
-    "foms/services/integrations/naver_commerce/dock.py:_row_source",
-    "foms/services/integrations/naver_commerce/dock.py:_apply_attribution",
+    "foms/services/integrations/naver_commerce/dock.py:_row_source as row_source",
+    "foms/services/integrations/naver_commerce/dock.py:_apply_attribution as apply_attribution",
     "foms/services/integrations/naver_commerce/dock.py:_extra_payment_bucket",
-    "foms/services/integrations/naver_commerce/dock.py:_extra_payment_summary"
+    "foms/services/integrations/naver_commerce/dock.py:_extra_payment_summary as extra_payment_summary"
    ]
   },
   "foms/areas/naver_dock/service/dock_household.py": {
@@ -44,17 +44,17 @@
    "from": [
     "foms/services/integrations/naver_commerce/dock.py:_SUPERSEDED_NOTE",
     "foms/services/integrations/naver_commerce/dock.py:_SETTLED_NOTE",
-    "foms/services/integrations/naver_commerce/dock.py:_household_settled",
+    "foms/services/integrations/naver_commerce/dock.py:_household_settled as household_settled",
     "foms/services/integrations/naver_commerce/dock.py:_household_relations",
-    "foms/services/integrations/naver_commerce/dock.py:_household_facts",
+    "foms/services/integrations/naver_commerce/dock.py:_household_facts as dock_household_facts",
     "foms/services/integrations/naver_commerce/dock.py:_household_label",
-    "foms/services/integrations/naver_commerce/dock.py:_household_amounts",
+    "foms/services/integrations/naver_commerce/dock.py:_household_amounts as household_amounts",
     "foms/services/integrations/naver_commerce/dock.py:DEPOSIT_HINT_STATES",
     "foms/services/integrations/naver_commerce/dock.py:_deposit_target",
     "foms/services/integrations/naver_commerce/dock.py:_deposit_relation_label",
-    "foms/services/integrations/naver_commerce/dock.py:_deposit_hint",
+    "foms/services/integrations/naver_commerce/dock.py:_deposit_hint as deposit_hint",
     "foms/services/integrations/naver_commerce/dock.py:_main_qualifier",
-    "foms/services/integrations/naver_commerce/dock.py:_main_entries"
+    "foms/services/integrations/naver_commerce/dock.py:_main_entries as main_entries"
    ]
   },
   "foms/areas/naver_dock/service/dock.py": {
@@ -89,10 +89,16 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json",
+  "R18-j1.json"
  ]
 }

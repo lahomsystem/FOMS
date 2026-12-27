@@ -1,4 +1,4 @@
-{# 출고 패킹 체크리스트 바텀시트 (B6). 로직은 static/js/shipment/foms-packing.js. #}
+{% if area_is_new('packing') %}{% include 'packing/sheet.html' %}{% else %}{# 출고 패킹 체크리스트 바텀시트 (B6). 로직은 static/js/shipment/foms-packing.js. #}
 <div class="offcanvas offcanvas-bottom foms-packing-sheet" tabindex="-1" id="foms-packing-sheet"
      aria-labelledby="foms-packing-sheet-title" data-foms-packing-sheet>
   <div class="offcanvas-header">
@@ -52,4 +52,4 @@
       </button>
     </div>
   </div>
-</div>
+</div>{% endif %}

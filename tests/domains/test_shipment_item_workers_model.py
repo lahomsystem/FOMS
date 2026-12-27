@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import copy
 
-from foms.services.shipment.item_workers import (
+from tests.support.ship_assign_paths import (
     apply_order_workers,
     day_item_names,
     has_empty_item,
@@ -18,7 +18,7 @@ from foms.services.shipment.item_workers import (
     row_names,
     set_item_workers,
 )
-from foms.services.shipment_dashboard_helpers import _normalize_worker_name
+from tests.support.ship_assign_paths import _normalize_worker_name
 
 SEP = {"가짜행거외주": "outsource", "가짜부산지사": "partner"}
 U1, U2, U3, U4 = (f"00000000-0000-4000-8000-00000000000{n}" for n in (1, 2, 3, 4))
@@ -185,7 +185,7 @@ def test_plain_order_is_left_to_caller() -> None:
 
 def test_ref_aliases_map_idx_refs_only_for_items_that_already_have_a_uid() -> None:
     """상차지 저장이 먼저 uid 를 달아도 옛 ``idx:N`` 참조를 같은 품목으로 풀 수 있다 — uid 없는 품목은 풀 것이 없다."""
-    from foms.services.shipment.item_workers import ref_aliases
+    from tests.support.ship_assign_paths import ref_aliases
 
     ua, uc = "00000000-0000-4000-8000-0000000000a1", "00000000-0000-4000-8000-0000000000c3"
     items = [{"uid": ua, "product_name": "가짜가"}, {"product_name": "가짜나"}, {"uid": uc}, "엉뚱"]

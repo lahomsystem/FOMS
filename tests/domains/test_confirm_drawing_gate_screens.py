@@ -22,6 +22,7 @@ from foms.services.orders.confirm_drawing_gate import confirm_exit_block, stage_
 from tests.support.asset_urls import asset_url_call, css_bundle_text
 from tests.support.confirm_seed import confirmed_drawing_sd, login_as, seed_erp_order, seed_user
 from tests.support.quest_seed import confirm_quest_open
+from tests.support import board_paths
 
 _ROOT = Path(__file__).resolve().parents[2]
 _REASON_ATTR = "data-quest-approve-blocked"
@@ -98,7 +99,7 @@ def test_pc_grid_admin_keeps_warning_button_with_reason(client):
     cell = _grid_row_block(_get(client, "/erp/dashboard", query_string={"stage": "고객컨펌"}), blocked)
 
     assert _REASON_ATTR in cell
-    assert 'class="btn btn-warning fw-semibold ms-2 erp-btn-approve-assignee"' in cell
+    assert 'class="btn btn-warning fw-semibold ms-2 erp-btn-approve-assignee' in cell
 
 
 # --------------------------------------------------------------------------- #
@@ -216,7 +217,7 @@ def test_timeline_label_does_not_call_confirm_punch_a_drawing_punch():
 def test_blocked_reason_style_and_stage_override_script_are_loaded():
     assert ".foms-gate-blocked-reason" in css_bundle_text("erp-pro")
     for rel in (
-        "templates/orders/partials/dashboard_main.html",
+        f"templates/{board_paths.FRAGMENT_TEMPLATE}",
         "templates/measurement/metropolitan_dashboard.html",
         "templates/measurement/regional_dashboard.html",
     ):

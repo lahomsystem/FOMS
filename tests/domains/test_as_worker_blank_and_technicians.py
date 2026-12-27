@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -31,7 +32,7 @@ def _read(rel: str) -> str:
     ],
 )
 def test_clears_workers_on_register(stage, workers, expected) -> None:
-    from foms.services.orders.as_cycle_service import clears_workers_on_register
+    from tests.support.as_visits_paths import clears_workers_on_register
 
     shipment = {} if workers is None else {"construction_workers": workers}
     assert clears_workers_on_register(SimpleNamespace(erp_stage_code=stage), shipment) is expected
@@ -40,7 +41,7 @@ def test_clears_workers_on_register(stage, workers, expected) -> None:
 
 def test_settings_schema_accepts_as_technicians_and_keeps_them_when_absent() -> None:
     from foms.services.erp_shipment_settings import _project_loaded_settings, normalize_as_technicians
-    from foms.services.shipment_reference import (
+    from tests.support.ship_setup_paths import (
         ShipmentReferenceDuplicateError,
         project_to_legacy_shape,
         validate_reference_payload,
@@ -68,7 +69,7 @@ def _row(oid, workers, status="RECEIVED"):
 
 
 def test_day_sheet_people_mark_as_technicians() -> None:
-    from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
+    from tests.support.ship_board_paths import build_tablet_day_sheet
 
     settings = [{"name": "가짜시공자", "capacity": 60, "off_dates": []}]
     sheet = build_tablet_day_sheet(
@@ -91,13 +92,13 @@ def test_day_sheet_people_mark_as_technicians() -> None:
 def test_screens_are_wired() -> None:
     assign = _read("static/js/shipment/tablet-ship-assign.js")
     assert "function shownPeople(on)" in assign and "p.as_tech" in assign and "data-is-as" in assign
-    as_dash = _read("static/js/cs/as-dashboard.js")
+    as_dash = as_source("static/js/cs/as-dashboard.js")
     assert ".concat((data.settings && data.settings.as_technicians) || [])" in as_dash
     settings = _read("templates/shipment/partials/settings_body.html")
     assert 'id="list-as_technicians"' in settings and "out.as_technicians = [];" in settings
     route = _read("foms/web/shipment/dashboard.py")
     assert "as_technicians=settings.get('as_technicians')" in route
-    api = _read("foms/api/cs/as_orders.py")
+    api = as_source("foms/api/cs/as_orders.py")
     assert "_confirmed_construction_worker_name" not in api and "cw_name" not in api
 
 
@@ -115,13 +116,18 @@ def test_order_screen_adopts_the_cleared_workers_before_it_saves() -> None:
     flow = js[js.index("/as/register`"):]
     apply_at = flow.index("erpApplyAsRegisterWorkers(regData.construction_workers);")
     assert apply_at < flow.index("await erpSaveStructured({ redirect: false });")
-    api = _read("foms/api/cs/as_orders.py")
-    assert '"construction_workers": shipment.get("construction_workers") or [],' in api  # 응답이 지금 값을 돌려준다
+    api = as_source("foms/api/cs/as_orders.py")
+    # 응답이 지금 값을 돌려준다. 새 코드는 저장한 주문에서 바로 읽는다.
+    answers = (
+        '"construction_workers": shipment.get("construction_workers") or [],',
+        '"construction_workers": (sd.get("shipment") or {}).get("construction_workers") or [],',
+    )
+    assert any(line in api for line in answers)
 
 
 def test_unassigned_as_rows_go_to_the_bottom_group() -> None:
     """시공자 없는 시공 줄은 맨 위, 시공자 없는 AS 줄은 맨 아래 묶음(사장님 2026-11-24 "배정 안 된 AS 건은 하단 배치")."""
-    from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
+    from tests.support.ship_board_paths import build_tablet_day_sheet, pc_card_rows
 
     rows = [_row(1, [], status="AS_RECEIVED"), _row(2, ["가짜시공자"]), _row(3, []), _row(4, ["가짜시공자"], status="AS_RECEIVED"),
             _row(5, [], status="AS_RECEIVED")]

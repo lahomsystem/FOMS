@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from foms.services.shipment.day_load import day_places_refs, day_summary
-from foms.services.shipment_dashboard_display import enrich_shipment_rows
-from foms.services.shipment_dashboard_helpers import visible_items_for_dates
+from tests.support.ship_assign_paths import day_places_refs, day_summary
+from tests.support.ship_board_paths import enrich_shipment_rows
+from tests.support.ship_assign_paths import visible_items_for_dates
 
 D1, D2 = "2026-12-08", "2026-12-09"
 

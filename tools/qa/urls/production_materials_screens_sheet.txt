@@ -1,0 +1,14 @@
+# 태블릿 생산 첫 화면의 자재 입력 창 안에서 누르는 장면. PC 에서는 이 창을 보기만 한다.
+#   python -X utf8 tools/qa/compare_area.py production_materials <새 코드 폴더> screens --only 'screens-sheet-*'
+
+# 기기 쿠키는 첫 화면을 한 번 연 뒤에 생긴다. 그 전에는 태블릿도 보기만 한다.
+@lead /erp/production/home
+
+# 창 열기
+@lead /erp/production/home?day=2026-12-19 >> [data-foms-mat="9"]
+
+# 장수 더하기 · 자재 없음 · 목록에서 고르기 · 고르기 그만두기
+@lead /erp/production/home?day=2026-12-19 >> [data-foms-mat="9"] >> [data-foms-mat-modal] [data-s="1"]
+@lead /erp/production/home?day=2026-12-19 >> [data-foms-mat="9"] >> [data-foms-mat-modal] [data-mat-none]
+@lead /erp/production/home?day=2026-12-19 >> [data-foms-mat="9"] >> [data-foms-mat-modal] [data-mat-add]
+@lead /erp/production/home?day=2026-12-19 >> [data-foms-mat="9"] >> [data-foms-mat-modal] [data-mat-add] >> [data-pk-cancel]

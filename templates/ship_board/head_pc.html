@@ -1,0 +1,40 @@
+{# PC 화면의 제목과 단추 줄. 화면 속 메뉴까지 폰에서는 숨는다. #}
+<div class="foms-shell-desktop-only">
+<header class="erp-pro-header">
+  <h1 class="erp-pro-header__title">
+    <i class="fas fa-truck-loading"></i>
+    <span>출고 대시보드</span>
+  </h1>
+  <div class="erp-pro-header__actions">
+    {% include 'partials/shared/foms_font_scale_control.html' %}
+    {% if _dayoff_admin %}
+    <button type="button" class="erp-pro-btn fdo-head-btn me-2" data-fdo-admin-open data-fdo-settings-url="{{ url_for('erp_shipment.erp_shipment_settings', tab='workers') }}" hidden>
+      <span>🌙 휴무 신청</span>
+      <span class="fdo-badge fdo-b-wait" data-fdo-admin-count hidden></span>
+    </button>
+    {% endif %}
+    <button id="btn-reset-column-widths" class="erp-pro-btn erp-pro-btn--secondary me-2" title="컬럼 폭을 기본값으로 초기화">
+      <i class="fas fa-columns"></i>
+      <span class="d-none d-md-inline">컬럼 폭 초기화</span>
+    </button>
+    <button id="btn-export-image" class="erp-pro-btn erp-pro-btn--primary me-2">
+      <i class="fas fa-file-image"></i>
+      <span class="d-none d-md-inline">이미지 저장</span>
+    </button>
+    {% if ship_xlsx_url is defined and ship_xlsx_url %}
+    <a id="btn-export-xlsx" class="erp-pro-btn erp-pro-btn--secondary me-2" href="{{ ship_xlsx_url }}" download title="지금 보는 날짜의 출고 목록을 엑셀로 저장">
+      <i class="fas fa-file-excel"></i>
+      <span class="d-none d-md-inline">엑셀 저장</span>
+    </a>
+    {% endif %}
+    {% if not is_construction_team and not shipment_freelancer_view %}
+    <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('erp_shipment.erp_shipment_settings') }}">
+      <i class="fas fa-cog"></i>
+      <span class="d-none d-md-inline">설정</span>
+    </a>
+    {% endif %}
+  </div>
+</header>
+{% set erp_sub_nav_active = 'shipment' %}
+{% include 'partials/shared/erp_sub_nav.html' %}
+</div>

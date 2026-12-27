@@ -1,0 +1,91 @@
+# 손님이 여는 공유 링크와 링크 목록 · 이력. 앞의 `@` 는 로그인할 사람이고 없으면 관리자다.
+# 요청마다 시계가 1분씩 간다. 첫 여섯 줄은 링크가 끝나기 1초 앞과 1초 뒤이므로 차례를 바꾸지 않는다.
+/s/qa-drawing-before
+/s/qa-drawing-after => 410
+/s/qa-estimate-before
+/s/qa-estimate-after => 410
+/s/qa-bundle-before
+/s/qa-bundle-after => 410
+POST /admin/partners/users/10/toggle form {} => 302
+
+# 로그인하지 않은 손님
+@guest /s/qa-drawing-1
+@guest /s/qa-estimate-1
+@guest /s/qa-bundle-1
+@guest /s/qa-drawing-2
+@guest /s/qa-estimate-2
+@guest /s/qa-bundle-2
+@guest /s/qa-drawing-over => 410
+@guest /s/qa-estimate-over => 410
+@guest /s/qa-bundle-over => 410
+@guest /s/qa-drawing-back => 410
+@guest /s/qa-estimate-back => 410
+@guest /s/qa-bundle-back => 410
+@guest /s/qa-drawing-trash => 404
+@guest /s/qa-estimate-trash => 404
+@guest /s/qa-bundle-trash => 404
+@guest /s/qa-nothing => 404
+@guest /s/qa-drawing-3
+@guest /s/qa-bundle-3
+@guest /s/qa-drawing-4
+@guest /s/qa-estimate-4
+@guest /s/qa-bundle-4
+@guest /s/qa-drawing-5
+@guest /s/qa-estimate-5
+@guest /s/qa-bundle-5
+@guest /s/qa-drawing-7
+@freelancer /s/qa-estimate-1 => 302
+@a1 /s/qa-estimate-1 => 302
+@sales /s/qa-estimate-1
+
+# 도면 묶어 받기와 한 장으로 이어 보기
+@guest /s/qa-drawing-1/drawings.zip
+@guest /s/qa-drawing-2/drawings.zip
+@guest /s/qa-bundle-1/drawings.zip
+@guest /s/qa-drawing-7/drawings.zip
+@guest /s/qa-drawing-3/drawings.zip => 503
+@guest /s/qa-drawing-4/drawings.zip => 404
+@guest /s/qa-estimate-1/drawings.zip => 404
+@guest /s/qa-drawing-over/drawings.zip => 410
+@guest /s/qa-drawing-back/drawings.zip => 410
+@guest /s/qa-drawing-trash/drawings.zip => 404
+@guest /s/qa-nothing/drawings.zip => 404
+@guest /s/qa-drawing-1/drawings-sheet.png
+@guest /s/qa-drawing-2/drawings-sheet.png?download=1
+@guest /s/qa-bundle-1/drawings-sheet.png
+@guest /s/qa-drawing-7/drawings-sheet.png
+@guest /s/qa-drawing-3/drawings-sheet.png => 503
+@guest /s/qa-drawing-4/drawings-sheet.png => 404
+@guest /s/qa-estimate-1/drawings-sheet.png => 404
+@guest /s/qa-drawing-over/drawings-sheet.png => 410
+@guest /s/qa-drawing-back/drawings-sheet.png => 410
+@guest /s/qa-drawing-trash/drawings-sheet.png => 404
+@guest /s/qa-nothing/drawings-sheet.png => 404
+
+# 주문의 링크 목록
+@guest /api/share/list/1 => 302
+/api/share/list/1
+@manager /api/share/list/1
+@sales /api/share/list/5
+/api/share/list/8
+@freelancer /api/share/list/2
+@freelancer /api/share/list/1 => 404
+@viewer /api/share/list/1 => 302
+@a1 /api/share/list/5 => 403
+
+# 손님이 본 견적의 이력. 위에서 연 견적이 남긴 것이다.
+@guest /api/share/history/2 => 302
+/api/share/history/2
+@manager /api/share/history/3
+/api/share/history/1
+@freelancer /api/share/history/20
+@freelancer /api/share/history/2
+/api/share/history/999
+@viewer /api/share/history/2 => 302
+@a1 /api/share/history/29 => 403
+@guest /api/share/history/1/page => 302
+/api/share/history/1/page
+@manager /api/share/history/2/page
+@freelancer /api/share/history/1/page => 404
+/api/share/history/999/page => 404
+@viewer /api/share/history/1/page => 302

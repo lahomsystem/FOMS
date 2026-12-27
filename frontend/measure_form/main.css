@@ -1,0 +1,8 @@
+/* 태블릿 실측 양식의 모양. 차례가 우선순위다. */
+@import "./css/list.css";
+@import "./css/frame.css";
+@import "./css/form.css";
+@import "./css/boxes.css";
+@import "./css/tabs.css";
+@import "./css/fields.css";
+@import "./css/touch.css";

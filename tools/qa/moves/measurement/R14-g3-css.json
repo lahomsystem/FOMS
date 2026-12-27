@@ -1,0 +1,13 @@
+{
+  "moves": {
+    "frontend/site_map/css/phone.css": {
+      "about": "휴대폰과 세로로 든 태블릿의 모양. 주문 목록은 아래 창, 핀 설명은 작은 카드, 주문 상세는 화면을 덮는 창이 된다.",
+      "from": ["static/css/measurement/map-mobile.css"]
+    }
+  },
+  "loads": {
+    "old": ["static/css/measurement/map-mobile.css"],
+    "new": ["frontend/site_map/main.css"]
+  },
+  "screens": ["templates/site_map/*.html", "frontend/site_map/**/*.ts"]
+}

@@ -1,0 +1,32 @@
+{# 묶음이 바뀌는 자리에 넣는 머리 줄. PC 화면에서는 숨어 있다. pc_table 의 줄 안에서만 부른다.
+   앞줄의 묶음(grp_ns.prev)과 견주고, 달라졌으면 지금 묶음으로 고쳐 적는다.
+#}                {% if _gcomposite != grp_ns.prev %}
+                {% set grp_ns.prev = _gcomposite %}
+                {% if _sep_row %}
+                {#- 별도 시공 묶음의 머리. 화면에서는 숨어 있어도 [이미지 저장] 그림에는 싣는다. -#}
+                <tr class="shipment-grp-row shipment-grp-row--sep" data-team-color-index="-1" data-grp-key="sep" data-ship-sep-head aria-hidden="true">
+                  <td class="shipment-grp-cell" colspan="{{ _ncol }}">
+                    <span class="shipment-grp-team">별도 시공 {{ _pc.count }}건 · 건수 제외</span>
+                    <span class="shipment-grp-sum">합계 {{ '%.1f'|format(_pc.sep_units or 0) }}자</span>
+                  </td>
+                </tr>
+                {% else %}
+                {% set _gm = shipment_team_group_meta.get(worker_key) or {} %}
+                <tr class="shipment-grp-row" data-team-color-index="{{ ns.worker_index }}" data-grp-key="{{ _gcomposite }}" aria-hidden="true">
+                  <td class="shipment-grp-cell" colspan="{{ _ncol }}">
+                    <span class="shipment-grp-team">{% if worker_key %}시공 {{ worker_key }}{% else %}미배정{% endif %}</span>
+                    <span class="shipment-grp-sum">합계 {{ _gm.get('units', '0.0') }}자</span>
+                    <span class="shipment-grp-count">{{ _gm.get('count', 0) }}건</span>{% if _gm.get('other') %}
+                    <span class="shipment-grp-other">{{ _gm.get('other') }}</span>{% endif %}
+                    {# 하루에 더 할 수 있는 자수. 시공자가 없으면 배정이 필요하다고 적는다. #}
+                    {% if worker_key %}
+                    {% if _gm.get('remaining') is not none %}
+                    <span class="shipment-grp-remain">잔여 {{ _gm.get('remaining') }}자</span>
+                    {% endif %}
+                    {% else %}
+                    <span class="shipment-grp-remain shipment-grp-remain--need">배정 필요</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endif %}
+                {% endif %}

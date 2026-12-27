@@ -20,10 +20,18 @@ from __future__ import annotations
 
 import datetime
 
+from sqlalchemy.exc import SQLAlchemyError
+
+from db import db_session
+from foms.api.production import part_history as old_history
+from foms.areas.production_marks.routes import part_history as new_history
 from foms.services.production import mark_crew as mc
+from foms.services.production.step_expand import UNKNOWN_FINISHER
+from models import OrderEvent, PartnerOrg
 from tests.domains.test_production_restart_card_1201 import HOME, MINE, _board_card, _ctx, _mine_cards, _press, _send, cohort  # noqa: F401
 from tests.support.drawing_fix_transfer_seed import key, login, make_order, quiet, team  # noqa: F401  quiet · team = 준비물
 from tests.support.production_part_claim_seed import HISTORY, make_user, row
+from tests.support.production_part_marks_play import old_and_new, own_answers
 
 STOPPED = "옛 도면 작업 멈춤(오재단)"
 
@@ -98,3 +106,74 @@ def test_crew_stopped_mark_survives_reads_and_clears_on_unfinish():
     assert [mc.is_stopped(m) for m in stopped] == [True, False] and not any(mc.is_stopped(m) for m in plain)
     assert mc._clean(stopped[0])["stopped"] is True and "stopped" not in mc._clean(plain[1])
     assert not any(mc.is_stopped(m) for m in mc.unfinish(stopped))
+
+
+def _all_kinds_of_events(oid: int, uid: int) -> None:
+    """화면이 가려 읽는 기록을 한 줄씩 심는다. 이름이 없는 옛 기록과 모양이 틀린 기록도 넣는다."""
+    cut, assemble = {"part": "cut", "key": "K0", "sheet_id": "s0"}, {"part": "assemble", "key": "K1", "sheet_id": "s1"}
+    stop = {**cut, "action": "done", "via": "restart", "by_name": "김재단"}
+    kim, oh = {"uid": 1, "name": "김재단", "done": True}, {"uid": 2, "name": "오재단"}
+    marks = [
+        {**cut, "action": "take", "from": "NONE", "to": "NEED", "by_name": "김재단"}, {**cut, "action": "basic"},
+        {**cut, "action": "takeover", "from_name": "김재단", "to_name": "오재단", "target_name": "김재단", "holder_name": "오재단",
+         "joined_late": 1, "override": True, "trigger": "card"},
+        {**assemble, "action": "basic"}, {**assemble, "action": "undo", "from": "BASIC"}, {**assemble, "action": "undo", "from": "DONE"},
+        {**assemble, "action": "rework"}, {**assemble, "action": "uncomplete"}, {**cut, "action": "done", UNKNOWN_FINISHER: True, "by_name": "김도면"},
+        {**cut, "action": "order_card", "via": "order_card"}, {**cut, "action": "take", "via": "order_card"},
+        stop, {**stop, "holders_before": [kim, oh], "holders_after": [kim, {**oh, "done": True}]},
+        {**stop, "holders_before": [oh, "글자"], "holders_after": [kim, {**oh, "done": True}, None, {"done": True}]},
+        {**stop, "holders_after": [kim, kim]}, {**stop, "by_name": None}, None, [1], {}]
+    steps = [{"key": "cut", "done": True, "by_name": "박반장"}, {"key": "cut", "done": False}, {"key": "assemble", "done": True, "via": "sheet"}, None]
+    rows = [("PRODUCTION_PART_MARKED", p) for p in marks] + [("PRODUCTION_STEP_CHECKED", p) for p in steps] + [("STAGE_CHANGED", {"part": "cut"})]
+    start = datetime.datetime(2026, 12, 1, 1, 0)
+    for n, (kind, payload) in enumerate(rows):
+        for minute, maker in ((0, uid), (1, None)):
+            db_session.add(OrderEvent(order_id=oid, event_type=kind, payload=payload, created_by_user_id=maker,
+                                      created_at=start + datetime.timedelta(minutes=2 * n + minute)))
+    db_session.commit()
+
+
+def test_new_history_answers_the_same(client, monkeypatch):
+    """기록 종류마다, 거르는 값마다, 보는 사람마다 옛 주소와 새 주소의 답이 같다."""
+    org = PartnerOrg(name="가짜협력")
+    db_session.add(org)
+    db_session.commit()
+    who = [make_user("박반장", lead=True), make_user("김재단", part="cut"), make_user("남영업", team="SALES"),
+           make_user("협력", role="PARTNER", team=None, partner_org_id=org.id), None]
+    oid = make_order(2)
+    _all_kinds_of_events(oid, who[1].id)
+    asked = [{}, {"part": "cut"}, {"part": "ASSEMBLE"}, {"part": "없음"}, {"key": "K0"}, {"key": "K0", "part": "assemble"}, {"sheet_id": "s1"},
+             {"key": "K0", "sheet_id": "s1"}, {"key": "x" * 501}, {"sheet_id": "x" * 65}, {"order_id": "0"}, {"order_id": "글자"},
+             {"order_id": 999999}]
+
+    def ask() -> list:
+        seen = []
+        for person in who:
+            with client.session_transaction() as sess:
+                sess.clear()
+            if person:
+                login(client, person)
+            for sent in asked:
+                resp = client.get(HISTORY, query_string={"order_id": oid, **sent})
+                seen.append((resp.status_code, resp.get_json(), resp.headers.get("Cache-Control")))
+        return seen
+
+    old, new = old_and_new(client, monkeypatch, ask)
+    assert new == old
+    assert {seen[0] for seen in old} == {200, 400, 401, 403}
+    items = old[0][1]["data"]["items"]
+    assert len(items) == 2 * 22  # 옮긴 뒤 비운 기록과 다른 종류의 기록은 빠진다
+    assert {"작업 멈춤", "수정 제작 — 미정으로", "완료 취소 — 미정으로", None} < {item["word"] for item in items}
+    assert {"오재단", "김재단 · 오재단", "김재단", None} <= {item["by_name"] for item in items}
+
+
+def test_new_history_says_the_same_when_reading_fails(client, monkeypatch):
+    def fail(*_args):
+        raise SQLAlchemyError("가짜 오류")
+
+    for code in (old_history, new_history):
+        monkeypatch.setattr(code, "fetch_history_events", fail)
+    lead = make_user("박반장", lead=True)
+    old, new = own_answers(client, "production_part_marks.api_part_history", {"order_id": make_order(1)}, lead.id)
+    assert new == old
+    assert old[0] == 500 and old[1]["data"] == {"code": "READ_FAILED"}

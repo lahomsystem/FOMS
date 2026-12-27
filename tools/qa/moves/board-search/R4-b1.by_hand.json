@@ -1,0 +1,50 @@
+{
+  "colors_version": {
+    "why": "설정을 바탕의 읽는 문으로 읽는다.",
+    "test": "tests/domains/test_board_tower_same.py::test_broken_saved_colors_read_the_same"
+  },
+  "load_colors": {
+    "why": "설정을 바탕의 읽는 문으로 읽는다.",
+    "test": "tests/domains/test_board_tower_same.py::test_broken_saved_colors_read_the_same"
+  },
+  "save_colors": {
+    "why": "줄 잠금과 판 번호 견주기를 바탕의 저장하는 문에 맡긴다.",
+    "test": "tests/domains/test_board_tower_same.py::test_saving_colors_is_the_same"
+  },
+  "_feather": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_tower_same.py::test_weather_band_is_the_same"
+  },
+  "week_band_svg": {
+    "why": "하늘 · 해 · 구름 · 비 · 눈을 그리는 함수로 저마다 나눴다.",
+    "test": "tests/domains/test_board_tower_same.py::test_weather_band_is_the_same"
+  },
+  "_sky_key": {
+    "why": "한 줄짜리라 부르던 곳에 바로 적었다.",
+    "test": "tests/domains/test_board_tower_same.py::test_weather_band_is_the_same"
+  },
+  "wx_timeline_band": {
+    "why": "나눠 만든 week_band_svg 를 부른다.",
+    "test": "tests/domains/test_board_tower_same.py::test_weather_band_is_the_same"
+  },
+  "_field_ops_for_date": {
+    "why": "종류마다 줄을 만드는 일을 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_tower_same.py::test_field_list_is_the_same"
+  },
+  "build_field_ops_for_day": {
+    "why": "나눠 만든 _field_ops_for_date 를 부른다.",
+    "test": "tests/domains/test_board_tower_same.py::test_field_list_is_the_same"
+  },
+  "_month_calendar": {
+    "why": "칸 하나와 한 주를 만드는 일을 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_tower_same.py::test_month_calendar_with_any_numbers_is_the_same"
+  },
+  "build_month_calendar": {
+    "why": "나눠 만든 _month_calendar 를 부른다.",
+    "test": "tests/domains/test_board_tower_same.py::test_month_calendar_is_the_same"
+  },
+  "build_mobile_control_tower": {
+    "why": "나눠 만든 달력 · 그날 목록 함수를 부른다.",
+    "test": "tests/domains/test_board_cache_shape.py::test_mobile_control_tower"
+  }
+}

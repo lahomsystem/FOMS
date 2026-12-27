@@ -1,0 +1,4 @@
+{
+  "screens": { "measure": "main.ts" },
+  "styles": { "measure.css": "main.css" }
+}

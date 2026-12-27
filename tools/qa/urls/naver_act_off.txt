@@ -1,0 +1,10 @@
+# 일부만 취소 · 한꺼번에 발송 · 반품 거부 · 승인 스위치를 모두 껐을 때 거절하는 답.
+# 스위치는 profiles/naver_act.py 의 env 로 끈다. 비교 시각은 2026-12-16T14:00:00+09:00 이다.
+/admin/naver-ingest/bulk-dispatch/state
+POST /admin/naver-ingest/bulk-dispatch {} => 404
+POST /admin/naver-ingest/14/return-reject {"reason": "만드는 중입니다."} => 403
+POST /admin/naver-ingest/13/cancel-approve {} => 403
+POST /admin/naver-ingest/14/return-approve {} => 403
+POST /admin/naver-ingest/86/cancel {"reason": "INTENT_CHANGED", "product_order_ids": ["2026122000008200"]} => 403
+POST /admin/naver-ingest/86/cancel {"reason": "INTENT_CHANGED"}
+POST /admin/naver-ingest/19/return {"reason": "INTENT_CHANGED"}

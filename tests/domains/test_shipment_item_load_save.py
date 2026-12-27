@@ -19,7 +19,7 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.notifications import push_sender
-from foms.services.shipment.writer import ALLOWED_SETTINGS_KEYS
+from tests.support.ship_assign_paths import ALLOWED_SETTINGS_KEYS
 from models import Notification, Order, OrderScheduleDate, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
@@ -262,11 +262,11 @@ def test_real_freelancer_is_refused_on_load_save(app, client) -> None:
 
 def test_server_refuses_item_load_for_list_freelancer_even_when_policy_allows(app, client, monkeypatch) -> None:
     """정책 문지기를 지나는 출고 계정이라도 ``is_list_freelancer`` 가 참이면 403 + 전용 code."""
-    from foms.api.shipment import settings as settings_api
+    from tests.support import ship_assign_paths as settings_api
 
     oid = _order()
     _login(client)
-    monkeypatch.setattr(settings_api, "is_list_freelancer", lambda user: True)
+    monkeypatch.setattr(*settings_api.patch_target("is_list_freelancer"), lambda user: True)
     res = _save(client, oid, {"item_load": {U1: 2}})
     assert res.status_code == 403 and res.get_json()["code"] == "ITEM_LOAD_FREELANCER"
     assert res.get_json()["message"] == "프리랜서는 상차지를 바꿀 수 없어요"

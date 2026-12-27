@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support import board_paths
+
 ROOT = Path(__file__).resolve().parents[2]
 MOCKUPS = ROOT / "docs/design/mockups"
 
@@ -33,12 +35,12 @@ def _required_from_mockup(filename: str, needles: tuple[str, ...]) -> None:
 
 def test_mockup_home_dashboard_anchor_classes() -> None:
     """Home mockup retains §6.2 IA anchors referenced by app templates."""
-    body = (ROOT / "templates/orders/partials/dashboard_mobile_v2_body.html").read_text(encoding="utf-8")
+    body = (ROOT / f"templates/{board_paths.PHONE_BODY_TEMPLATE}").read_text(encoding="utf-8")
     _required_from_mockup(
         "mobile-home-dashboard.html",
         ("queue-card", "foms-shell-fab"),
     )
-    for needle in ("foms-mobile-queue-list", "dashboard_mobile_filter_sheet.html", "data-foms-mobile-queue-chunk"):
+    for needle in ("foms-mobile-queue-list", board_paths.PHONE_FILTER_TEMPLATE, "data-foms-mobile-queue-chunk"):
         assert needle in body
 
 

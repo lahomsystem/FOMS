@@ -1,0 +1,76 @@
+# 일정판 읽기. 계정 · 날 · 기간 · 찾기 · 거르기 · 내려받기
+/erp/shipment
+/erp/shipment?date=2026-12-16
+@shipper /erp/shipment?date=2026-12-16
+@installer /erp/shipment?date=2026-12-16
+@as_installer /erp/shipment?date=2026-12-16
+@freelancer /erp/shipment?date=2026-12-16
+@sales /erp/shipment?date=2026-12-16
+@production /erp/shipment?date=2026-12-16
+@viewer /erp/shipment?date=2026-12-16
+@partner /erp/shipment?date=2026-12-16 => 302
+/erp/shipment?date=2026-12-15
+/erp/shipment?date=2026-12-17
+/erp/shipment?date=2026-12-22
+/erp/shipment?date=2026-12-27
+/erp/shipment?date=2027-01-01
+/erp/shipment?date=%EA%B8%80
+/erp/shipment?date_from=2026-12-14&date_to=2026-12-20
+/erp/shipment?date_from=2026-12-20&date_to=2026-12-14
+/erp/shipment?date=2026-12-16&q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%84%9E%EC%9E%84
+/erp/shipment?q=%EC%97%86%EB%8A%94%EC%9D%B4%EB%A6%84
+/erp/shipment?date=2026-12-16&mine=1
+@installer /erp/shipment?date=2026-12-16&mine=1
+@freelancer /erp/shipment?date=2026-12-16&mine=1
+/erp/shipment?date=2026-12-16&ship_view=all
+@installer /erp/shipment?date=2026-12-16&ship_view=all
+@installer /erp/shipment?date=2026-12-16&ship_view=mine
+/erp/shipment?date=2026-12-16&ship_pc_table=1
+/erp/shipment?date=2026-12-16&partner_org=1
+/erp/shipment?date=2026-12-16&partner_org=all
+/erp/shipment?date=2026-12-16&partner_org=99
+/erp/shipment?date_from=2026-12-16&date_to=2026-12-25&partner_org=1
+@installer /erp/shipment?date=2026-12-16&partner_org=1
+/erp/shipment?date=2026-12-16&export=xlsx
+/erp/shipment?date=2026-12-27&export=xlsx
+@installer /erp/shipment?date=2026-12-16&export=xlsx
+@viewer /erp/shipment?date=2026-12-16&export=xlsx
+# 옆 창: 여러 갈래의 주문 · 얼굴(PC · 휴대폰) · 도면 칸 · 권한 · 없는 주문
+/erp/shipment/tablet-sheet/1?date=2026-12-16
+/erp/shipment/tablet-sheet/1?date=2026-12-16&face=pc
+/erp/shipment/tablet-sheet/1?date=2026-12-16&face=phone
+/erp/shipment/tablet-sheet/1?date=2026-12-16&part=drawings
+/erp/shipment/tablet-sheet/1?date=2026-12-16&face=pc&part=drawings
+/erp/shipment/tablet-sheet/6?date=2026-12-16&face=pc
+/erp/shipment/tablet-sheet/7?date=2026-12-16
+/erp/shipment/tablet-sheet/11?date=2026-12-22&face=phone
+/erp/shipment/tablet-sheet/25?date=2026-12-16
+/erp/shipment/tablet-sheet/25?date=2026-12-16&face=phone
+/erp/shipment/tablet-sheet/34?date=2026-12-16&face=pc
+/erp/shipment/tablet-sheet/36?date=2026-12-17
+/erp/shipment/tablet-sheet/1
+/erp/shipment/tablet-sheet/4?date=2026-12-16&face=pc
+/erp/shipment/tablet-sheet/5?date=2026-12-16&face=pc
+/erp/shipment/tablet-sheet/5?date=2026-12-16&face=phone
+/erp/shipment/tablet-sheet/9?date=2026-12-16&face=phone
+/erp/shipment/tablet-sheet/10?date=2026-12-16&face=pc
+/erp/shipment/tablet-sheet/17?date=2026-12-16&face=pc
+/erp/shipment/tablet-sheet/17?date=2026-12-16&face=phone&part=drawings
+/erp/shipment/tablet-sheet/18?date=2026-12-16&face=pc
+/erp/shipment/tablet-sheet/18?date=2026-12-16&face=phone
+/erp/shipment/tablet-sheet/19?date=2026-12-16&face=phone
+/erp/shipment/tablet-sheet/20?date=2026-12-16&face=pc
+/erp/shipment/tablet-sheet/21?date=2026-12-16&face=phone
+/erp/shipment/tablet-sheet/24?date=2026-12-16&face=phone
+/erp/shipment/tablet-sheet/26?date=2026-12-16
+/erp/shipment/tablet-sheet/31?face=phone
+/erp/shipment/tablet-sheet/33?face=pc
+/erp/shipment/tablet-sheet/41?date=2026-12-19&face=pc
+@sales /erp/shipment/tablet-sheet/1?date=2026-12-16&face=phone
+@sales /erp/shipment/tablet-sheet/17?date=2026-12-16&face=pc
+@installer /erp/shipment/tablet-sheet/1?date=2026-12-16&face=phone
+@freelancer /erp/shipment/tablet-sheet/22?date=2026-12-16&face=phone
+@freelancer /erp/shipment/tablet-sheet/1?date=2026-12-16 => 404
+@viewer /erp/shipment/tablet-sheet/1?date=2026-12-16
+/erp/shipment/tablet-sheet/99999?date=2026-12-16 => 404
+/erp/shipment/tablet-sheet/16?date=2026-12-16 => 404

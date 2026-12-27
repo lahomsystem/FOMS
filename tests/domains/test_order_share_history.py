@@ -17,10 +17,7 @@ from functools import partial
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.api.share as share_routes
 from db import db_session
-from foms.services import order_share as osvc
-from foms.services import order_share_history as hist
 from models import (
     Order,
     OrderAttachment,
@@ -28,6 +25,9 @@ from models import (
     OrderShareToken,
     SecurityLog,
 )
+from tests.support import share_paths as osvc
+from tests.support import share_paths as hist
+from tests.support.share_paths import patch_target
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.session_login import login_new_user
 
@@ -60,7 +60,7 @@ _EST_SD = {
 @pytest.fixture
 def r2(monkeypatch):
     stub = FakeR2Storage()
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: stub)
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: stub)
     return stub
 
 
@@ -207,9 +207,9 @@ def test_stored_fallback_is_recorded_as_stored_source(client, db, r2, monkeypatc
     row, token = _mk_share(order)
 
     def _boom(_order):
-        raise osvc.SnapshotTooLargeError(osvc.SNAPSHOT_TOO_LARGE_MSG)
+        raise osvc.CaughtSnapshotTooLargeError(osvc.SNAPSHOT_TOO_LARGE_MSG)
 
-    monkeypatch.setattr(share_routes.share_service, 'build_estimate_snapshot', _boom)
+    monkeypatch.setattr(*patch_target('build_estimate_snapshot'), _boom)
     assert client.get(f'/s/{token}').status_code == 200
 
     rows = _rows(row.id)
@@ -225,7 +225,7 @@ def test_history_write_failure_does_not_break_customer_page(client, db, r2, monk
     def _boom(*args, **kwargs):
         raise RuntimeError('ledger down')
 
-    monkeypatch.setattr(share_routes.share_history, 'record_snapshot_view', _boom)
+    monkeypatch.setattr(*patch_target('record_snapshot_view'), _boom)
     resp = client.get(f'/s/{token}')
 
     assert resp.status_code == 200
