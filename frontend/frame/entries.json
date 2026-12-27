@@ -6,7 +6,10 @@
     "frame-view-settings": "head/view-settings.ts",
     "frame-tail": "tail/main.ts",
     "frame-toast": "tail/toast_main.ts",
-    "frame-htmx": "tail/htmx-settings.ts"
+    "frame-htmx": "tail/htmx-settings.ts",
+    "frame-write": "write/write.ts",
+    "frame-sync": "write/sync.ts",
+    "frame-offline-queue": "write/offline-queue.ts"
   },
   "screens": {
     "frame-wide-surface": "runtime/wide-surface.ts",

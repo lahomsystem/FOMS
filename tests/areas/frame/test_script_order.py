@@ -20,6 +20,8 @@ MOVED = {
     "js/foms/ui-zoom.js": "dist/frame-view-settings.js",
     "js/foms/font-scale.js": "dist/frame-view-settings.js",
     "js/foms/tablet-density-toggle.js": "dist/frame-view-settings.js",
+    "js/foms/sync.js": "dist/frame-sync.js",
+    "js/foms/offline-queue.js": "dist/frame-offline-queue.js",
     "js/runtime/script.js": "dist/frame-common-form.js",
     "js/runtime/foms-release-watch.js": "dist/frame-release-watch.js",
 }

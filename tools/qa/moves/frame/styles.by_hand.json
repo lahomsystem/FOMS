@@ -30,5 +30,9 @@
   "static/css/foundation/foms-shell.css": {
     "why": "넓은 화면에서 휴대폰 조각을 숨기는 규칙이 phone-only.css 에 조건까지 똑같이 있어 이쪽 것을 뺐다. v2 셸이면 두 파일이 늘 함께 실린다.",
     "test": "tests/frontend/frame/styles.test.ts::넓은 화면에서 휴대폰 조각을 숨기는 규칙은 하나다"
+  },
+  "static/css/foundation/foms-mobile-v2-surfaces-hide.css": {
+    "why": "foms-shell.css 에도 있던 같은 규칙을 여기 하나로 모았다. 규칙은 글자까지 같은데 도구가 이 규칙을 foms-shell.css 의 것과 짝지어 없어졌다고 나온다.",
+    "test": "tests/frontend/frame/styles.test.ts::함께 쓰는 모양은 한 규칙에 적혀 있다"
   }
 }
