@@ -7,7 +7,9 @@ from typing import Any
 
 import pytest
 
+from foms.areas.channel_inbound.queries.event_log import reclaim_stale_processing
 from foms.persistence.main.models import ChannelInboundEventLog
+from foms.services.channel_inbound import _reclaim_stale_processing
 from tests.areas.channel_inbound.sides import SIDES, code, outcome, patch_both, said
 
 _STATUSES = ("received", "queue_enqueue_failed", "worker_processing", "created", "accepted", "parse_failed",
@@ -100,3 +102,17 @@ def test_letter_that_came_before_same(two_sessions: Any, queued: Any, caplog: An
     waiting = status in ("received", "queue_enqueue_failed", "dry_run_completed", "worker_processing_failed")
     stuck = status == "worker_processing" and (minutes is None or minutes > 10)
     assert bool(old[1]) is (waiting or stuck)
+
+
+@pytest.mark.parametrize("now_is, revived", [("worker_processing", True), ("accepted", False), ("received", False)])
+def test_only_the_stuck_one_is_revived_same(two_sessions: Any, now_is: str, revived: bool) -> None:
+    """멈춘 접수 하나만 되살린다. 그 사이 끝난 접수를 되살리면 주문이 두 번 만들어진다."""
+    long_ago = datetime.now() - timedelta(minutes=30)
+    for session, revive in zip(two_sessions, (_reclaim_stale_processing, reclaim_stale_processing), strict=True):
+        logs = [ChannelInboundEventLog(provider_event_id=name, dedupe_key=name, creation_key=f"c-{name}", payload_hash="h",
+                                       raw_payload={}, status=status, received_at=long_ago, processed_at=long_ago)
+                for name, status in (("mine", now_is), ("other", "worker_processing"))]
+        session.add_all(logs)
+        session.commit()
+        assert revive(session, logs[0].id) is revived
+        assert [row["status"] for row in _rows(session)] == ["received" if revived else now_is, "worker_processing"]
