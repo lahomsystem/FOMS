@@ -1,0 +1,363 @@
+/* ── 밀도(density) 압축: 실 사용자 스크롤 최소화. 입력 터치영역(44px)·가독성은 유지하고
+   필드/섹션/제목 사이 세로 여백만 줄인다. 모바일(<992px) ERP 폼에만 적용. ── */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout .erp-order-mobile-form .field { margin-bottom: var(--foms-space-2); }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section { padding: var(--foms-space-2) 0; }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section--primary { padding-top: var(--foms-space-3); }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section__title { margin-bottom: var(--foms-space-2); }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-section-head { margin-bottom: var(--foms-space-2); }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-items-mobile-stack { gap: var(--foms-space-2); }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-amounts { margin-top: var(--foms-space-2); }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section > .collapse.show,
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section > .collapse.collapsing { margin-top: var(--foms-space-2); }
+  /* 항목 카드 본문 필드 간격 압축: Bootstrap .g-2 거터(margin-top)와 grid gap이
+     이중으로 쌓여 16px가 되던 것을 거터 제거로 단일화(6px). */
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-row .row {
+    --bs-gutter-y: 0;
+    --bs-gutter-x: 0;
+    gap: 6px;
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-row .row > * {
+    margin-top: 0;
+  }
+  /* 항목 단일행 입력(색상·손잡이 등) 최소높이 살짝 축소(터치 44px 유지) */
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-flex-textarea { min-height: var(--erp-mobile-input-h); }
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .form-label { margin-bottom: 2px; }
+  /* 일반 필드(고객·접수·발주 등) 간격 추가 압축 */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .field { margin-bottom: 6px; }
+
+  /* 타이포·입력 높이를 주문 상세(.foms-kv-row: 라벨13/값15, 행 40px)에 맞춰 압축.
+     라벨 13px, 입력/셀렉트 min-height 48→44(터치 유지), 세로 패딩 6px.
+     입력 글자는 16px 유지(iOS 포커스 자동 줌 방지).
+     ※ 스펙 칸은 .erp-flex-textarea(textarea)를 반드시 보존해야 이 타이포·autosize가 적용된다.
+       (datalist 위해 input으로 치환하면 이 규칙·자동높이가 깨짐 — erp-spec-picker ▾ 트리거 방식 사용) */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .field__label,
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .form-label {
+    font-size: calc(13px * var(--foms-fs, 1));
+    line-height: 1.3;
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form {
+    --erp-mobile-input-h: 44px; /* 2026-11-06 사용자 결정: 40→44px(손가락 누름 칸). 07-01 의 40px 압축을 되돌림 */
+    --erp-mobile-input-lh: 1.25;
+    --erp-mobile-input-pad-y: calc((var(--erp-mobile-input-h) - 1em * var(--erp-mobile-input-lh)) / 2);
+  }
+
+  body.erp-mobile-v2-layout .erp-order-mobile-form .foms-input,
+  body.erp-mobile-v2-layout .erp-order-mobile-form .foms-textarea.erp-flex-textarea,
+  body.erp-mobile-v2-layout .erp-order-mobile-form .foms-select,
+  body.erp-mobile-v2-layout .erp-order-mobile-form select.foms-select,
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .foms-input,
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-flex-textarea {
+    min-height: var(--erp-mobile-input-h);
+    padding-top: var(--erp-mobile-input-pad-y);
+    padding-bottom: var(--erp-mobile-input-pad-y);
+    line-height: var(--erp-mobile-input-lh);
+  }
+
+  /* 2026-11-05 점검 A5: ▾ 트리거는 이 폼의 칸 높이를 그대로 따른다(11-06 사용자 결정으로 칸 44px). */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-calc-trigger {
+    height: var(--erp-mobile-input-h);
+  }
+
+  /* 73a4e48d input→textarea 후 .foms-textarea { min-height:80px }가 메인 폼까지 적용되던 회귀 차단.
+     기본 1줄(40px) → 입력 시 autosize로만 확장. */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .foms-textarea.erp-flex-textarea,
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-flex-textarea {
+    overflow: hidden;
+    resize: none;
+    white-space: pre-wrap;
+    text-align: start;
+  }
+
+  body.erp-mobile-v2-layout .erp-order-mobile-form textarea.erp-flex-textarea.text-end,
+  body.erp-mobile-v2-layout .erp-order-mobile-form textarea.erp-amount-value--cash-receipt {
+    text-align: end;
+  }
+
+  body.erp-mobile-v2-layout .erp-order-mobile-form textarea.erp-amount-value--balance-note {
+    text-align: end;
+  }
+
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-balance-note-toggle-row {
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-balance-note-add-btn {
+    margin-left: auto;
+  }
+
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items textarea[data-erp="spec_width"]::placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ── 인라인 라벨 행: 라벨 좌(72px 고정) / 입력 우 (주문 상세 밀도) ──
+     짧은 단일 입력 필드에만 적용. 긴/멀티라인(주소·제품명·규격·추가입력)은 풀폭 유지.
+     레이아웃만 변경 — data-erp·기능 불변. */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-inline {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 0;
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-inline > .field__label {
+    margin: 0;
+    align-self: center;
+  }
+  /* 현장 스펙 항목 필드는 모바일에서 라벨/입력 2줄로 둔다.
+     한 줄 배치는 입력 폭을 줄여 옵션·내부 값이 과하게 줄바꿈된다. */
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-mobile-full-row {
+    display: block;
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-mobile-full-row > .form-label {
+    display: block;
+    margin: 0 0 2px;
+    align-self: auto;
+  }
+  /* ── 본공정 단계 한 줄 행(2026-09-21): 라벨 | 셀렉트(남는 폭) | 강제변경 | AS 접수 ──
+     셀렉트는 min-width:0 으로 줄고 옵션 글자는 셀렉트 안에서 다 보인다. 버튼은
+     내용 폭 고정·nowrap(글자 중간 줄바꿈 금지), 높이는 셀렉트와 같은 44px 터치. */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__controls {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    min-width: 0;
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__controls > .foms-select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__btn {
+    flex: 0 0 auto;
+    min-height: var(--foms-touch-target-min);
+    min-width: 44px;
+    padding: 0 8px;
+    font-size: var(--foms-font-size-sm);
+    white-space: nowrap;
+    border: 1px solid var(--foms-border-default);
+    border-radius: var(--foms-radius-md);
+  }
+  /* 색은 뜻을 말한다: 강제 변경은 경고(호박색), AS 는 브랜드색. 아이콘·글자·테두리·
+     옅은 배경을 같은 색 계열로 맞춰 고스트 버튼이 회색 칸으로 안 보이게 한다. */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__btn--override {
+    color: var(--foms-color-warning-600);
+    border-color: var(--foms-color-warning-500);
+    background: var(--foms-color-warning-50, #fffbeb);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__btn--override .fas {
+    font-size: 1.05em;
+  }
+  /* 2026-09-21: 'AS 접수' → 'AS'(접수 수정은 AS+펜). 확보한 폭은 셀렉트가 다 쓴다.
+     옵션 글자도 A~H 접두를 뺐다 — 폰 셀렉트 시트가 "G. …" 로 잘라 단계가 안 보였다. */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__btn-ico {
+    font-size: 0.7em;
+    margin-left: 4px;
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__btn--as {
+    font-weight: var(--foms-font-weight-bold);
+    color: var(--foms-color-brand-600);
+    border-color: var(--foms-color-brand-500);
+    background: var(--foms-color-brand-50);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-stage-row__as {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    padding: 0 8px;
+    font-size: var(--foms-font-size-xs);
+    font-weight: var(--foms-font-weight-semibold);
+    color: var(--foms-color-brand-600);
+    background: var(--foms-color-brand-50, #eef2ff);
+    border-radius: var(--foms-radius-md);
+    white-space: nowrap;
+  }
+  /* 인라인 행 내부의 부가 컨트롤(시간 select+직접입력, 날짜+달력버튼)도 우측 칸에 정렬 */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-inline > .erp-mobile-time-inline,
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-inline > .erp-mobile-date-field {
+    margin: 0;
+  }
+  /* 정적 섹션 2분할(field-grid-2)을 모바일에선 1열로 쌓아 각 필드가 인라인 행이 되게 한다.
+     (2분할 유지 시 72px 라벨+반폭 입력으로 좁아짐) */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .field-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 일정: 실측(날짜+시간)·시공(날짜+시간)을 의도적으로 2칼럼 한 행으로 묶는다.
+     라벨은 위(인라인 미적용)라 반폭에서도 안 좁다. */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .field-grid-2.erp-mobile-keep-2col {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* ── 좁은 칸 입력 가시성 개선 (날짜·직접입력 시간) ──
+     날짜: 달력 버튼 숨김(입력 탭=flatpickr 열림, allowInput) → 입력이 칸 전체.
+     반폭(2칼럼)에서도 'YYYY-MM-DD'가 안 잘리게 한다. */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-date-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-date-field > .foms-btn {
+    display: none;
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-date-field > .foms-input {
+    width: 100%;
+  }
+  /* 직접 입력 모드: 셀렉트(모드 표시) 위, 텍스트 입력은 아래 한 줄 전체로 펼쳐
+     입력값이 잘리지 않게 한다(기존: 셀렉트가 폭을 독식해 입력이 58px로 작아짐). */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-time-inline.is-direct {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--foms-space-1);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     섹션 가독성: 회색 배경 위 '흰 카드' 섹션 → 섹션 경계 뚜렷.
+     (기존: 얇은 top-border만 있어 평면적으로 붙어 보임)
+     ════════════════════════════════════════════════════════════════ */
+  body.erp-mobile-v2-layout .erp-order-mobile-form {
+    background: var(--foms-surface-overlay, #eef2f7);
+    padding: var(--foms-space-2);
+    /* 기본은 sticky 저장/PUSH 바만. 마지막 섹션 이동에 필요한 만큼만 JS가
+       --erp-mobile-secnav-tail로 아래 공간을 추가한다. */
+    --erp-mobile-secnav-tail: 0px;
+    padding-bottom: calc(
+      6rem + var(--erp-mobile-secnav-tail)
+      + env(safe-area-inset-bottom, 0px)
+    );
+  }
+  /* sticky full-bleed: 가로만 음수 마진(음수 top 금지 — iOS 흔들림). */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-secnav {
+    margin: 0 calc(-1 * var(--foms-space-2)) var(--foms-space-2);
+    /* 2026-11-05 점검 A4: 위아래 8→4px(칩 줄 56→48px). 좌우는 그대로. */
+    padding: 4px var(--foms-space-2);
+    background: var(--foms-surface-overlay, #eef2f7);
+    border-bottom: 0;
+  }
+  /* 각 섹션 = 흰 카드 */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section {
+    background: var(--foms-surface-base, #fff);
+    border: 1px solid var(--foms-border-default);
+    border-radius: var(--foms-radius-md, 12px);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    padding: var(--foms-space-3) var(--foms-space-3);
+    margin-bottom: var(--foms-space-2);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section:first-child {
+    padding-top: var(--foms-space-3);
+    border-top: 1px solid var(--foms-border-default);
+  }
+  /* 마지막 섹션(일정) 하단 여백: 폼 padding-bottom(아래)이 sticky 바 클리어런스를
+     담당하므로 일반 섹션과 동일하게 둔다(이중 여백 방지). */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section.erp-mobile-pre-sticky-footer {
+    margin-bottom: var(--foms-space-2);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section--primary {
+    padding-top: var(--foms-space-3);
+    border-color: var(--foms-interactive-primary, #4f46e5);
+    box-shadow: 0 0 0 1px var(--foms-interactive-primary, #4f46e5), 0 1px 3px rgba(79, 70, 229, 0.1);
+  }
+  /* 접힘 토글이 카드 헤더가 되도록 카드 안쪽 여백에 맞춰 폭 보정 */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section > .erp-mobile-collapse-toggle {
+    margin: calc(-1 * var(--foms-space-3)) calc(-1 * var(--foms-space-3)) 0;
+    width: calc(100% + (var(--foms-space-3) * 2));
+    border: 0;
+    border-radius: var(--foms-radius-md, 12px) var(--foms-radius-md, 12px) 0 0;
+    padding: var(--foms-space-2) var(--foms-space-3);
+    background: var(--foms-surface-subtle, #f8fafc);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section > .collapse.show {
+    margin-top: var(--foms-space-3);
+  }
+  /* 섹션 제목: 아이콘 + 강조 (식별 anchor) */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section__title,
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-collapse-toggle strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: var(--foms-font-weight-bold, 700);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section__title > .erp-sec-ico,
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-collapse-toggle strong > .erp-sec-ico {
+    color: var(--foms-interactive-primary, #4f46e5);
+    font-size: calc(14px * var(--foms-fs, 1));
+    width: 16px;
+    text-align: center;
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     항목 1·2·3·4 구별: 항목 카드 간격↑ + 음영 + 열린 항목 강조 + 번호 배지
+     ════════════════════════════════════════════════════════════════ */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-items-mobile-stack {
+    gap: var(--foms-space-3);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-row {
+    background: var(--foms-surface-subtle, #f8fafc) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border: 1px solid var(--foms-border-strong, #cbd5e1) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border-radius: var(--foms-radius-md, 12px) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    padding: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    overflow: hidden;
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-row.is-open {
+    background: var(--foms-surface-base, #fff) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border-color: var(--foms-interactive-primary, #4f46e5) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    box-shadow: 0 0 0 2px var(--foms-interactive-primary-soft, #e0e7ff), 0 2px 8px rgba(79, 70, 229, 0.12);
+  }
+  /* 항목 헤더 바: 번호 배지 + 요약, 카드 상단 띠 */
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-head {
+    padding: var(--foms-space-2) var(--foms-space-3);
+    background: rgba(15, 23, 42, 0.03);
+    border-bottom: 1px solid var(--foms-border-default);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-row.is-open .erp-item-head {
+    background: var(--foms-interactive-primary-soft, #e0e7ff);
+    border-bottom-color: var(--foms-interactive-primary, #4f46e5);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-title {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    background: var(--foms-interactive-primary, #4f46e5);
+    color: #fff;
+    border-radius: 6px;
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  /* 헤더 제외 본문은 카드 안쪽 패딩 */
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-collapse {
+    padding: var(--foms-space-3);
+    margin-top: 0;
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     R5: 좁은 코호트에서 스펙 입력 줄 폭 최대화(여러 줄 wrap 최소화).
+     - 편집 카드 col을 좌우 풀폭화(태블릿 768–991px의 col-md-8 66% 제한 회수).
+     - 누적되던 좌우 패딩을 직접 입력 영역에서만 축소(세로 패딩·카드 룩·collapse-toggle
+       full-bleed 의존 섹션은 불변 → 회귀 방지). 데스크톱(≥992px)은 영향 없음.
+     ════════════════════════════════════════════════════════════════ */
+  body.erp-mobile-v2-layout .erp-edit-col {
+    flex: 0 0 100%;
+    max-width: 100%;
+    width: 100%;
+  }
+  body.erp-mobile-v2-layout .erp-edit-col > .card > .card-body {
+    padding-left: var(--foms-space-2);
+    padding-right: var(--foms-space-2);
+  }
+  /* 현장 스펙 섹션(--primary)은 collapse-toggle이 없어 좌우 패딩 축소 안전 */
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-form-section--primary {
+    padding-left: var(--foms-space-2);
+    padding-right: var(--foms-space-2);
+  }
+  body.erp-mobile-v2-layout .erp-order-mobile-form #erp-items .erp-item-collapse {
+    padding-left: var(--foms-space-2);
+    padding-right: var(--foms-space-2);
+  }
+  /* 계산기 탭: 매칭 해제/수정 버튼 터치 타깃(모바일·PC 공통 탭) */
+  #calculator .unmatch-estimate-from-order-btn,
+  #calculator .edit-estimate-from-order-btn {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+}

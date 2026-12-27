@@ -1,0 +1,293 @@
+/* 태블릿 가로 화면 왼쪽의 메뉴 줄. */
+/* 태블릿 가로 전역 메뉴 레일 — 셸-독립 (2026-07-12 T2 목업 정합 공사).
+   /erp 전 페이지(대시보드 split 제외)에서 좌측 72px 아이콘 레일을 제공한다.
+   split 셸 레일(.foms-split-side-tab, foms-split-view.css SSOT)과 시각 스펙은 동일하나
+   클래스 네임스페이스를 분리해 CSS 결합을 차단한다(두 레일은 같은 DOM 에 공존하지 않음).
+
+   표시 계약(겹침 원천 차단):
+   - 기본 display:none (전 조건).
+   - coarse landscape ≥992px + :has 지원 시에만 레일 노출.
+   - 본문 밀어내기(#main-content padding-left)를 레일 노출과 "같은 @supports 블록"에
+     동거시킨다. :has 미지원(2022 이전) 브라우저는 @supports 블록 전체를 드롭하므로
+     레일도 안 뜨고 패딩도 안 붙어 → 레일이 본문을 가리는 겹침 자체가 발생하지 않는다.
+   - 아이템 시각 스타일은 컨테이너가 hidden 이라 전 조건에 둬도 렌더되지 않는다. */
+
+.foms-tablet-rail {
+  display: none;
+}
+
+@supports selector(:has(*)) {
+  @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+    /* 레일 노출: 좌측 고정 72px 세로 아이콘 레일.
+       body 클래스(erp-mobile-v2-layout) 비의존 — 레일은 서버 게이트(코호트 ∩
+       /erp·/wdcalculator)에서만 렌더되므로 마커 존재 자체가 게이트다. 계산기
+       레이아웃은 body 클래스를 안 붙이므로(erp 스코프 게이트) 클래스를 요구하면
+       계산기에서 레일이 DOM에만 있고 영영 숨는다 (2026-07-12 갭 봉합). */
+    .foms-tablet-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 72px;
+      padding-top: var(--foms-space-3, 12px);
+      gap: 4px;
+      /* 짧은 가로 화면에서는 위 메뉴 묶음(.foms-tablet-rail__menu)이 줄어 그 안에서 굴린다 — 아래 묶음은 바닥에 남는다.
+         그래도 넘치면(묶음이 0 까지 줄어도) 마지막 받침으로 레일 내부 스크롤(본문은 밀지 않음). */
+      overflow-y: auto;
+      background: var(--foms-surface-raised, #fff);
+      border-right: 1px solid var(--foms-border-subtle, #e5e7eb);
+      /* sticky 헤더(1020)·bottom-nav(1030) 위, menu-drawer(1060)·modal(1070) 아래. */
+      z-index: var(--foms-z-action-bar, 1040);
+    }
+
+    /* 본문 밀어내기: body / .container-fluid 는 인라인 style="padding:0 !important" 로
+       잠겨 있어 외부 CSS(!important 포함)로도 이동 불가하다. 잠기지 않은 유일한 콘텐츠
+       래퍼인 #main-content 에 좌측 패딩을 준다. #main-content 는 Bootstrap reboot 의
+       box-sizing:border-box 이므로 padding-left 가 총폭을 늘리지 않아 calc(100vw / var(--foms-ui-zoom, 1)) 컨테이너에서
+       가로 스크롤이 생기지 않는다(전 11개 /erp 레이아웃이 #main-content 를 렌더).
+       안내 묶음(.layout-flash, layout_flash.html — "OO님, 환영합니다!" 등)은 #main-content 의
+       형제라 이 여백을 못 받아 레일 밑에 깔렸다(2026-11-08 점검) — 같은 72px 를 준다. */
+    body:has(.foms-tablet-rail) #main-content,
+    body:has(.foms-tablet-rail) .layout-flash {
+      padding-left: 72px;
+    }
+    /* 도면 작업실 PC 화면(dw-pc-same)도 레일을 그대로 쓴다 — 본문만 PC 이고 위 머리 줄은 다른 탭과 같다(2026-12-21). */
+  }
+}
+
+/* --- 레일 아이템 (split 레일 시각 스펙 복사, 새 네임스페이스) --- */
+.foms-tablet-rail__brand {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  font-size: calc(20px * var(--foms-fs, 1));
+  font-weight: var(--foms-font-weight-bold, 700);
+  color: var(--foms-color-brand-600, #2563eb);
+  margin-bottom: var(--foms-space-4, 16px);
+}
+
+.foms-tablet-rail__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--foms-space-2, 8px) 0;
+  /* 편안한 52px 스택 아이콘 타깃; 라벨 줄바꿈 시에만 커진다. */
+  min-height: 52px;
+  flex-shrink: 0;
+  width: 100%;
+  font-size: calc(11px * var(--foms-fs, 1));
+  color: var(--foms-text-tertiary, #6b7280);
+  text-decoration: none;
+  position: relative;
+}
+
+.foms-tablet-rail__item.is-active {
+  color: var(--foms-interactive-primary, #2563eb);
+  font-weight: var(--foms-font-weight-semibold, 600);
+  background: var(--foms-color-brand-50, #eff6ff);
+}
+
+.foms-tablet-rail__item.is-active::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--foms-interactive-primary, #2563eb);
+  border-radius: 0 4px 4px 0;
+}
+
+.foms-tablet-rail__icon {
+  font-size: calc(22px * var(--foms-fs, 1));
+}
+
+.foms-tablet-rail__label {
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* --- 위 메뉴 묶음(대시보드 ~ 계산기) — 자리가 모자라면 이 안에서만 굴린다 (점검 2차 w4-02, 11-15) ---
+   키 낮은 가로 화면(1176×626) · 화면 크기 110 ~ 130% · 글자 130 · 150% 에서 레일 전체가 넘쳐, 사용자가 못 찾던 아래
+   묶음(회사 지식 · 알림 · 내 정보)이 화면 밖에 있었다(레일을 굴려야 보임). 칸 수 × 44px 가 화면보다 길어 모든 칸을 한 화면에
+   넣을 수는 없으므로, 아래 묶음은 레일 바닥에 그대로 두고(레일 자식) 위 메뉴 묶음만 남는 높이로 줄여 그 안에서 굴린다.
+   누르는 곳 높이는 그대로(줄이지 않는다). 굴릴 것이 있으면 잘린 칸이 걸치고, 그 끝에 옅은 그늘이 진다(바탕 'local' 덮개가
+   끝에 닿았을 때만 그늘을 가린다 — 스크립트 없음). 넘치지 않는 화면(1180×820 · 100%)은 묶음 상자가 칸 높이 합과 같아
+   한 픽셀도 바뀌지 않는다(덮개는 레일 바탕과 같은 색). 레일은 :has 지원 브라우저에서만 보인다(위 @supports). */
+.foms-tablet-rail__menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  gap: 4px;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background:
+    linear-gradient(var(--foms-surface-raised, #fff), var(--foms-surface-raised, #fff)) top / 100% 14px no-repeat local,
+    linear-gradient(var(--foms-surface-raised, #fff), var(--foms-surface-raised, #fff)) bottom / 100% 14px no-repeat local,
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0)) top / 100% 10px no-repeat scroll,
+    linear-gradient(to top, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0)) bottom / 100% 10px no-repeat scroll;
+}
+
+.foms-tablet-rail__menu::-webkit-scrollbar {
+  display: none;
+}
+
+/* --- 하단 액션: spacer(밀어내기) + 알림 + 아바타 --- */
+/* spacer 는 상단 메뉴와 하단 액션 사이를 늘려 알림/아바타를 레일 바닥으로 민다.
+   레일이 넘쳐 스크롤될 만큼 짧은 화면에서는 flex-shrink 로 줄어든다. */
+.foms-tablet-rail__spacer {
+  flex: 1 1 auto;
+  min-height: var(--foms-space-3, 12px);
+}
+
+/* 알림 버튼: 레일 아이템 그래머 재사용(버튼 리셋만 추가) + 배지 앵커. */
+.foms-tablet-rail__notify {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* 미읽음 배지: 벨 아이콘 우상단 pill(HMI: 미읽음 알림은 유채 danger 허용). */
+.foms-tablet-rail__notify-badge {
+  position: absolute;
+  top: 2px;
+  right: 14px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--foms-radius-full, 999px);
+  background: var(--foms-color-danger-600, #dc2626);
+  color: #fff;
+  font-size: calc(10px * var(--foms-fs, 1));
+  font-weight: var(--foms-font-weight-bold, 700);
+  line-height: 16px;
+  text-align: center;
+}
+.foms-tablet-rail__notify-badge[hidden] {
+  display: none;
+}
+
+/* 아바타: 이니셜 원형. 클릭 = 프로필 페이지 이동(링크). */
+.foms-tablet-rail__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin: var(--foms-space-2, 8px) 0 var(--foms-space-3, 12px);
+  border-radius: var(--foms-radius-full, 999px);
+  background: var(--foms-color-brand-50, #eff6ff);
+  color: var(--foms-interactive-primary, #2563eb);
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: var(--foms-font-weight-bold, 700);
+  text-decoration: none;
+}
+.foms-tablet-rail__avatar:hover {
+  background: var(--foms-color-brand-100, #dbeafe);
+}
+
+/* --- 긴 레일(메뉴 11칸 이상) 줄이기 ---
+   켜진 프리랜서 레일은 회사 영업 10칸 + 내 수수료 = 11칸이라 1024×768 가로에서 높이 835px 가 되어
+   알림 · 내 정보 단추가 화면 아래로 밀렸다(레일을 굴려야 보임, 2026-11-08 점검). 칸 수로만 갈라
+   회사 직원 레일(10칸)은 한 픽셀도 바꾸지 않고, 11칸 이상일 때만 맨 위 "F" 칸 · 위아래 여백 · 칸 안쪽
+   여백을 줄인다(칸 높이 54 → 50px, 손가락 기준 44px 이상 유지 · 합계 약 757px).
+   판정: 12번째 자식이 메뉴 칸이면 11칸 이상이다(1번째 자식은 "F" 칸, 10칸 레일의 12번째 자식은
+   빈칸 spacer). 레일은 :has 지원 브라우저에서만 보이므로(위 @supports) :has 를 써도 빈틈이 없다.
+   11-09 에 화면 크기 손잡이가 "F" 칸 다음 자식으로 들어오면서 이 판정은 실제로는 '메뉴 10칸 이상'에 걸려 왔다(지금 회사 직원
+   레일도 칸 50px · "F" 28px — 1180×820 · 100% 의 지금 모습). 11-15 메뉴 칸을 위 메뉴 묶음(.foms-tablet-rail__menu)에 넣으면서
+   같은 모습을 지키려고 판정을 '묶음의 10번째 칸'으로 옮겼다(뜻 · 결과는 11-09 뒤와 같다). 판정 안은 클래스 둘(묶음 · :nth-child)로
+   두어 특이도를 11-09 판정과 같게 한다 — 뒤에 실리는 접목판 '회사 지식' 줄이기(foms-graft-cells.css, 칸 46px)가 이겨야 한다. */
+.foms-tablet-rail:has(> .foms-tablet-rail__menu > :nth-child(10)) {
+  padding-top: var(--foms-space-1, 4px);
+}
+
+.foms-tablet-rail:has(> .foms-tablet-rail__menu > :nth-child(10)) .foms-tablet-rail__brand {
+  height: 28px;
+  margin-bottom: var(--foms-space-1, 4px);
+}
+
+.foms-tablet-rail:has(> .foms-tablet-rail__menu > :nth-child(10)) .foms-tablet-rail__item {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  min-height: 48px;
+}
+
+.foms-tablet-rail:has(> .foms-tablet-rail__menu > :nth-child(10)) .foms-tablet-rail__avatar {
+  margin: var(--foms-space-1, 4px) 0 var(--foms-space-2, 8px);
+}
+
+/* 화면 크기 손잡이(변형 rail, 11-09 F1 ①) — 브랜드 아래 세로 3단. 레일이 숨은 조건에선 함께 숨는다. */
+.foms-tablet-rail .foms-ui-zoom--rail {
+  flex-direction: column;
+  flex-shrink: 0;
+  height: auto;
+  width: 44px;
+  margin: 2px 0 8px;
+  border-radius: 12px;
+}
+.foms-tablet-rail .foms-ui-zoom--rail .foms-ui-zoom__btn {
+  width: 44px;
+  height: 30px;
+  font-size: 18px;
+}
+.foms-tablet-rail .foms-ui-zoom--rail .foms-ui-zoom__now {
+  width: 44px;
+  height: 20px;
+  padding: 0;
+  font-size: 11px;
+  border-left: 0;
+  border-right: 0;
+  border-top: 1px solid #ced4da;
+  border-bottom: 1px solid #ced4da;
+}
+
+/* --- 터치 태블릿 누름 칸 44px(보이는 크기) — 화면 크기 80 · 90 · 100% 모두 (2026-11-22 터치 점검) ---
+   화면 크기(--foms-ui-zoom)는 레일까지 같이 줄인다. 80% 에서 [−] 는 35×24, [80%] 는 42×16 으로 보여 [−] 아래쪽을 누르면
+   [80%](되돌리기)가 받아 100% 로 튀었다. 칸 크기를 '44px ÷ 배율'로 잡아 어느 배율에서도 보이는 크기가 44px 가 되게 한다.
+   ① [−] · [+] 는 44×44. ② 가운데 숫자는 보여 주기만 한다(누름 없음) — 숫자 칸이 [−] · [+] 사이 띄움(8px 넘게)이 되어
+   이웃 누름이 숫자로 새지 않는다. 키보드로는 그대로 눌린다(되돌리기 단추는 PC 위 막대 · 폰 메뉴 서랍에 그대로 있다).
+   ③ 내 정보(아바타)는 보이는 원(40px)은 두고 누름 칸만 44px(안쪽 여백 + 바탕은 안쪽 상자만), 위 알림 칸과 8px 띄운다.
+   특이도: 접목판(foms-graft-cells.css, 뒤에 실림)의 아바타 여백 규칙(0,4,0)보다 높게 [href] 를 붙였다.
+   ④ 화면 크기 100% 미만에서만 맨 위 "F" 글자를 숨기고 칸 사이 4px 를 0 으로 — 80% 에서 관리자 레일(메뉴 10칸 + 회사 지식
+   + 알림 + 내 정보)이 굴리지 않고 한 화면(1176×626)에 다 들어간다(전엔 계산기 아래 절반이 가려져 눌리지 않았다).
+   90 · 100% 는 칸이 44px 넘게 커서 다 들어갈 수 없어 지금처럼 위 메뉴 묶음 안에서 굴린다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .foms-tablet-rail .foms-ui-zoom--rail {
+    width: calc(max(44px, calc(44px / var(--foms-ui-zoom, 1))) + 4px); /* + 테두리 두 쪽(배율 뒤 반올림 여유) — 안쪽 단추 폭이 44px 이상 */
+    margin-bottom: calc(8px / var(--foms-ui-zoom, 1)); /* [+] 와 첫 메뉴 칸 사이 보이는 8px(80% 에선 칸 사이 0) */
+  }
+  .foms-tablet-rail .foms-ui-zoom--rail .foms-ui-zoom__btn {
+    width: 100%;
+    height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  .foms-tablet-rail .foms-ui-zoom--rail .foms-ui-zoom__now {
+    width: 100%;
+    pointer-events: none;
+    cursor: default;
+  }
+  .foms-tablet-rail:has(> .foms-tablet-rail__menu) > a.foms-tablet-rail__avatar[href] {
+    width: max(40px, calc(44px / var(--foms-ui-zoom, 1)));
+    height: max(40px, calc(44px / var(--foms-ui-zoom, 1)));
+    padding: max(0px, calc((44px / var(--foms-ui-zoom, 1) - 40px) / 2));
+    margin: calc(8px / var(--foms-ui-zoom, 1)) 0 calc(4px / var(--foms-ui-zoom, 1));
+    background-clip: content-box;
+  }
+  html[data-foms-ui-zoom^="0."] .foms-tablet-rail__brand {
+    display: none;
+  }
+  html[data-foms-ui-zoom^="0."] .foms-tablet-rail,
+  html[data-foms-ui-zoom^="0."] .foms-tablet-rail__menu {
+    gap: 0;
+  }
+}

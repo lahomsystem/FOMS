@@ -1,0 +1,201 @@
+/* 휴대폰 화면 맨 위의 요약 칸. */
+/* =========================================================================
+   FOMS v2 모바일 — 도메인 히어로 (v3 페르소나 홈의 v2 이식본)
+   소비처(각 도메인 모바일 v2 큐 상단):
+     A5) 실측  templates/measurement/partials/mobile_list.html   .foms-v2dh-hero (오늘 동선)
+     A6) 시공  templates/construction/partials/mobile_queue.html .foms-v2dh-hero (오늘 배차)
+   스테이지 색은 아래 --foms-v2dh-st-* 토큰으로 자체 정의(옛 v3 셸 라이트 값과 동일,
+   v3 셸은 2026-09-28 삭제). foms-mobile-surfaces / foms-shell / layout_head
+   자산은 건드리지 않는다(배타). 터치 타깃 44px+.
+   ========================================================================= */
+
+.foms-v2dh-hero,
+.foms-v2dh-status {
+  --foms-v2dh-bg0: #F6F4F0;
+  --foms-v2dh-bg1: #FFFFFF;
+  --foms-v2dh-bg2: #EFECE6;
+  --foms-v2dh-tx0: #201C17;
+  --foms-v2dh-tx1: #5F5950;
+  --foms-v2dh-tx2: #8F887D;
+  --foms-v2dh-line: #E4E0D8;
+  --foms-v2dh-danger: #DC2626;
+  --foms-v2dh-warn: #B45309;
+  --foms-v2dh-st-measure: #15803D;
+  --foms-v2dh-st-confirm: #4F46E5;
+  --foms-v2dh-st-production: #B45309;
+  --foms-v2dh-st-construction: #C2410C;
+  --foms-v2dh-st-completed: #047857;
+}
+
+/* 어두운 테마(2026-11-08 점검): 위 밝은 값이 그대로 남아 실측 "오늘 예정 실측 없음" 같은 상자가
+   어두운 화면 위 흰 상자로 떴다. 바탕 · 글자는 공용 토큰(어두운 값이 따로 있다)을 쓰고, 단계 색은
+   어두운 바탕 위에서 읽히게 한 단계 밝힌다(대비 6 이상). 단계 색을 바탕으로 쓰는 주 단추는
+   글자를 어둡게 바꾼다(아래). */
+[data-theme='dark'] .foms-v2dh-hero,
+[data-theme='dark'] .foms-v2dh-status {
+  --foms-v2dh-bg0: var(--foms-surface-base);
+  --foms-v2dh-bg1: var(--foms-surface-raised);
+  --foms-v2dh-bg2: var(--foms-surface-overlay);
+  --foms-v2dh-tx0: var(--foms-text-primary);
+  --foms-v2dh-tx1: var(--foms-text-secondary);
+  --foms-v2dh-tx2: var(--foms-text-tertiary);
+  --foms-v2dh-line: var(--foms-border-default);
+  --foms-v2dh-danger: #f87171;
+  --foms-v2dh-warn: #fbbf24;
+  --foms-v2dh-st-measure: #4ade80;
+  --foms-v2dh-st-confirm: #818cf8;
+  --foms-v2dh-st-production: #fbbf24;
+  --foms-v2dh-st-construction: #fb923c;
+  --foms-v2dh-st-completed: #34d399;
+}
+
+/* data-st 기반 액센트 (히어로/상태 공용) */
+[data-st="measure"].foms-v2dh-hero,
+[data-st="measure"].foms-v2dh-status { --foms-v2dh-acc: var(--foms-v2dh-st-measure); }
+[data-st="production"].foms-v2dh-hero,
+[data-st="production"].foms-v2dh-status { --foms-v2dh-acc: var(--foms-v2dh-st-production); }
+[data-st="construction"].foms-v2dh-hero,
+[data-st="construction"].foms-v2dh-status { --foms-v2dh-acc: var(--foms-v2dh-st-construction); }
+
+/* ---- A5/A6: 도메인 히어로 (오늘 동선 / 오늘 배차) ----------------------- */
+.foms-v2dh-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--foms-v2dh-line);
+  border-left: 4px solid var(--foms-v2dh-acc, var(--foms-v2dh-tx2));
+  border-radius: 14px;
+  background: var(--foms-v2dh-bg1);
+  box-shadow: 0 1px 3px rgba(32, 28, 23, .07);
+}
+.foms-v2dh-hero--danger {
+  border-color: color-mix(in srgb, var(--foms-v2dh-danger) 45%, var(--foms-v2dh-line));
+  border-left-color: var(--foms-v2dh-danger);
+}
+.foms-v2dh-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(11px * var(--foms-fs, 1));
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: var(--foms-v2dh-acc, var(--foms-v2dh-tx1));
+  text-transform: uppercase;
+}
+.foms-v2dh-hero__title {
+  font-size: calc(19px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--foms-v2dh-tx0);
+  word-break: break-word;
+}
+.foms-v2dh-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--foms-v2dh-tx1);
+}
+.foms-v2dh-hero__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  color: var(--foms-v2dh-tx0);
+  font-variant-numeric: tabular-nums;
+}
+.foms-v2dh-hero__addr { min-width: 0; word-break: break-word; }
+.foms-v2dh-hero__crew {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--foms-v2dh-bg2);
+  font-size: calc(13px * var(--foms-fs, 1));
+}
+.foms-v2dh-hero__crew-k {
+  font-size: calc(11px * var(--foms-fs, 1));
+  font-weight: 800;
+  letter-spacing: .03em;
+  color: var(--foms-v2dh-tx2);
+  white-space: nowrap;
+}
+.foms-v2dh-hero__crew-v { font-weight: 700; color: var(--foms-v2dh-tx0); word-break: keep-all; overflow-wrap: anywhere; }
+.foms-v2dh-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+/* 히어로 액션 버튼 (44px+ 터치) */
+.foms-v2dh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid var(--foms-v2dh-line);
+  border-radius: 12px;
+  background: var(--foms-v2dh-bg2);
+  color: var(--foms-v2dh-tx0);
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .12s, filter .12s;
+}
+.foms-v2dh-btn:active { transform: scale(.97); }
+.foms-v2dh-btn--primary {
+  background: var(--foms-v2dh-acc, var(--foms-v2dh-tx0));
+  border-color: transparent;
+  color: #fff;
+}
+.foms-v2dh-btn--primary:hover { filter: brightness(1.06); }
+[data-theme='dark'] .foms-v2dh-btn--primary { color: var(--foms-color-neutral-1000); }
+
+/* ---- 0건 소형 상태 (오늘 예정 없음 · 다음 예정) ------------------------- */
+.foms-v2dh-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--foms-v2dh-line);
+  border-radius: 12px;
+  background: var(--foms-v2dh-bg1);
+}
+.foms-v2dh-status__ic {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: var(--foms-v2dh-bg2);
+  color: var(--foms-v2dh-acc, var(--foms-v2dh-tx1));
+  font-size: calc(17px * var(--foms-fs, 1));
+}
+.foms-v2dh-status__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.foms-v2dh-status__title {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--foms-v2dh-tx0);
+}
+.foms-v2dh-status__next {
+  font-size: calc(12.5px * var(--foms-fs, 1));
+  color: var(--foms-v2dh-tx1);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+a.foms-v2dh-status__next { color: var(--foms-v2dh-acc, var(--foms-v2dh-tx1)); font-weight: 700; }

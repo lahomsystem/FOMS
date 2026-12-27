@@ -1,0 +1,49 @@
+/* 화면 아래에 붙는 단추 줄. */
+/**
+ * P0-06: Sticky bottom CTA for legacy order add/edit forms (C08).
+ * Keyboard offset via --foms-keyboard-h (visual-viewport.js).
+ */
+:root {
+  --foms-keyboard-h: 0px;
+}
+
+.foms-sticky-action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+}
+
+.foms-sticky-action-bar .btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 992px) {
+  form.foms-page-form {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 액션바는 원래 위치(하단)에 고정 — 모바일 키보드가 떠도 위로 밀려 올라가지 않는다.
+     (--foms-keyboard-h 기반 lift 제거: 키보드는 바를 덮고, 입력 종료 시 다시 노출.) */
+  .foms-sticky-action-bar {
+    position: sticky;
+    z-index: 1020;
+    bottom: env(safe-area-inset-bottom, 0px);
+    margin-top: 1.25rem;
+    margin-left: calc(-1 * var(--bs-card-spacer-x, 1rem));
+    margin-right: calc(-1 * var(--bs-card-spacer-x, 1rem));
+    margin-bottom: calc(-1 * var(--bs-card-spacer-y, 1rem));
+    padding: 0.75rem var(--bs-card-spacer-x, 1rem);
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--foms-surface-base) 96%, transparent);
+    border-top: 1px solid var(--foms-border-subtle);
+    box-shadow: var(--foms-shadow-md);
+    backdrop-filter: blur(8px);
+  }
+}

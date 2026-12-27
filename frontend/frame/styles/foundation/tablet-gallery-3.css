@@ -1,0 +1,192 @@
+/* ============================================================================
+   E3 뷰어 내 판정 오버레이 — 상단 컨텍스트 스트립 + 하단 액션바.
+   GlobalImageViewer 는 body 직속 오버레이라 코호트 body class 안쪽이 아니다. 따라서 이
+   섹션만 자체 클래스(.foms-viewer-*)로 스코프하고 코호트 접두·MQ 를 쓰지 않는다 — 노드를
+   붙이는 주체가 코호트 게이트를 이미 통과한 tablet-drawing-review.js 하나뿐이라 누출 없음.
+   ============================================================================ */
+
+.foms-viewer-context {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  right: 160px; /* 우상단 다운로드·닫기 버튼(48px×2) 회피 */
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  pointer-events: none; /* 핀치·스와이프 제스처를 가로막지 않는다 */
+}
+.foms-viewer-context__item + .foms-viewer-context__item::before {
+  content: "· ";
+  opacity: 0.6;
+}
+.foms-viewer-context__warn {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--foms-color-warning-500, #f59e0b);
+  color: #1f2937;
+  font-size: calc(13px * var(--foms-fs, 1));
+}
+
+/* 액션바가 들어오면 footer 를 알약(CS 코멘트용 기본형) → 판정 패널로 전환. */
+#global-viewer-footer:has(.foms-viewer-actions) {
+  display: block;
+  border-radius: 14px;
+  padding: 12px 14px;
+  max-width: min(720px, calc(92vw / var(--foms-ui-zoom, 1)));
+}
+
+.foms-viewer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.foms-viewer-actions__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.foms-viewer-actions__row[hidden],
+.foms-viewer-actions__panel[hidden] {
+  display: none;
+}
+.foms-viewer-actions__counter {
+  margin-right: auto;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.foms-viewer-actions__btn {
+  min-height: 44px;
+  min-width: 88px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.foms-viewer-actions__btn.is-primary {
+  border-color: transparent;
+  background: var(--foms-interactive-primary, #2563eb);
+}
+.foms-viewer-actions__btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.foms-viewer-actions__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.foms-viewer-actions__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.foms-viewer-actions__chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: #fff;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.foms-viewer-actions__note {
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: calc(15px * var(--foms-fs, 1));
+  resize: vertical;
+}
+.foms-viewer-actions__note::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+.foms-viewer-actions__status {
+  margin: 0;
+  font-size: calc(14px * var(--foms-fs, 1));
+}
+.foms-viewer-actions__status:empty {
+  display: none;
+}
+
+/* 터치 태블릿 누름 칸 44px(보이는 크기, 2026-11-22 터치 점검) — [D-3 이내만] · [전달 대기만] 체크 이름표(누름 칸)가
+   화면 크기 80% 에서 35px 로 보였다. '44px ÷ 배율'로 잡아 80 · 90 · 100% 모두 보이는 44px, 옆 칸(정렬 · 검색)과 보이는 8px 이상. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .foms-drawing-workshop__check {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+    margin-inline: calc(2px / var(--foms-ui-zoom, 1));
+  }
+}
+
+/* --- 터치 태블릿 누름 칸 44px 2차(보이는 크기, 2026-11-22) ---
+   도면 작업실: 화면 크기 80% 에서 카드 크기 [작게 · 보통 · 크게](39×35) · [도면공 일괄 배정] · [도면 마법사] · 정렬 · 검색 칸 · [검색](39×35) · [초기화] ·
+   안내 닫기 · 옆 시트 [마법사 열기] 가 보이는 35px, 옆 시트 '원 주문 열기' 글 링크는 17px 였다. '44px ÷ 배율'로 80 · 90 · 100% 모두
+   보이는 44px. 카드 크기 세 칸은 100% 미만에서 붙은 한 덩어리 대신 칸마다 테두리를 두르고 보이는 8px 를 띄운다(이웃 누름이 새지 않게).
+   '원 주문 열기'는 글 줄 높이를 그대로 두고 투명 누름 칸(::after)만 44×44 로 넓힌다(위아래는 글 · 정보 상자라 누름 없음). */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .foms-drawing-workshop__size {
+    min-width: calc(44px / var(--foms-ui-zoom, 1));
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .foms-drawing-workshop__sizes {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+    border: 0;
+    overflow: visible;
+    background: transparent;
+  }
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .foms-drawing-workshop__size {
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-md);
+    background: var(--foms-surface-base);
+  }
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .foms-drawing-workshop__size.is-active {
+    border-color: var(--foms-interactive-primary);
+    background: var(--foms-interactive-primary);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-workshop__btn {
+    min-width: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .foms-drawing-workshop__btn,
+  body.erp-mobile-v2-layout .foms-drawing-workshop__sort,
+  body.erp-mobile-v2-layout .foms-drawing-workshop__search,
+  body.erp-mobile-v2-layout .foms-drawing-sheet__btn {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-hint__close {
+    min-width: calc(44px / var(--foms-ui-zoom, 1));
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .foms-drawing-sheet__order-link {
+    position: relative;
+  }
+  body.erp-mobile-v2-layout .foms-drawing-sheet__order-link::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, calc(44px / var(--foms-ui-zoom, 1)));
+    height: calc(44px / var(--foms-ui-zoom, 1));
+    transform: translate(-50%, -50%);
+  }
+  /* 나란히 놓인 칸 사이 '보이는 8px'(원래 8px 칸 사이가 80% 에서 6px 로 보였다) — 화면 크기 100% 미만에서만. */
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .foms-drawing-workshop__tools,
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .foms-drawing-workshop__filters {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+}

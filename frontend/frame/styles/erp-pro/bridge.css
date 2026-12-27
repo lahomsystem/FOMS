@@ -1,0 +1,169 @@
+/* 업무 화면과 휴대폰 셸을 잇는 규칙. */
+/**
+ * P0-01: Global nav (768px expand-md) vs ERP mobile shell (992px) bridge.
+ * Roadmap slot 12 is occupied by 12-runtime-shell-loading.css — this file uses 13.
+ */
+
+.layout-global-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background-color: #fff !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+
+/* 채널 표식(2026-08-25) — nav 항목 옆 작은 마크. 글자와 밑선을 맞춘다.
+   '네이버 수집'은 유일하게 **바깥 채널**에서 들어오는 일감이라 사내 화면들 사이에서
+   눈으로 갈라져야 한다. 외부 이미지가 아니라 인라인 SVG 라 요청도 캐시 핀도 없다. */
+.foms-nav-mark {
+  vertical-align: -2px;
+  margin-right: 5px;
+  flex: 0 0 auto;
+}
+
+.global-notification-panel {
+  position: absolute;
+  top: 140%;
+  right: 0;
+  width: 420px;
+  max-width: min(420px, calc(calc(100vw / var(--foms-ui-zoom, 1)) - 24px));
+  max-height: 480px;
+  overflow-y: auto;
+  z-index: 9999;
+  border-radius: 12px;
+}
+
+/* 768–991px: hide legacy global nav when ERP v2 shell is active */
+@media (max-width: 991.98px) {
+  body.erp-mobile-v2-layout .layout-global-nav,
+  .layout-global-nav.layout-global-nav--erp-v2-suppressed {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+
+  body.erp-mobile-v2-layout .layout-global-nav .navbar-collapse.show {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+
+  /* P1 mockup parity: the legacy global brand/account header (layout-header)
+     is replaced by the foms shell header (☰ + title + search) on mobile v2.
+     Account actions (profile/admin/logout) live in the bottom menu drawer.
+     Hidden only below 992px and only for the erp-mobile-v2 cohort layout so
+     desktop ≥992px is untouched. */
+  body.erp-mobile-v2-layout .layout-header {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+
+  /* The global rule `body > .container-fluid { overflow-x: auto }` (style.css,
+     for wide desktop tables) turns this wrapper into a scroll container. Any
+     non-visible overflow on an ancestor makes IT the scroll context for
+     descendant position:sticky — but this wrapper grows with content (min-height
+     :calc(100vh / var(--foms-ui-zoom, 1))) and never scrolls (the page/body does), so the shell header sticks
+     to a box that never moves and scrolls away. Desktop tables are hidden on
+     mobile v2, so restore visible overflow to give the header a working sticky
+     context. */
+  body.erp-mobile-v2-layout > .container-fluid,
+  /* orders/layout nests a second .container-fluid around #main-content; without
+     visible overflow, shell header sticky/fixed and bottom nav pin to the wrong
+     scroll ancestor on /edit/<id> and other non-/erp mobile-v2 surfaces. */
+  body.erp-mobile-v2-layout .container-fluid,
+  body.erp-mobile-v2-layout #main-content {
+    overflow: visible;
+  }
+
+  /* New-order wizard (/add when FOMS_WIZARD_NEW_ORDER_ENABLED) is a mobile-first
+     focused flow with its own stepper header; the legacy global brand header and
+     nav are redundant chrome on mobile. Suppress both below 992px. The wizard is
+     gated by its own flag, so this is independent of the erp-mobile-v2 cohort. */
+  body.foms-wizard-active .layout-header,
+  body.foms-wizard-active .layout-global-nav {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+}
+
+/* ≥992px: base rule lets cohort ERP users keep the desktop global nav. The
+   non-desktop hide block below (later source order + higher specificity) re-hides
+   it for every shell except the true desktop (≥1366 fine/none). */
+@media (min-width: 992px) {
+  .layout-global-nav.layout-global-nav--erp-v2-suppressed {
+    display: flex !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+}
+
+/* Non-desktop shells (mobile-v2 cohort): the master-detail split-view owns the
+   surface, so the legacy global brand header + nav are hidden like on mobile —
+   otherwise the legacy chrome double-stacks over the split shell. Placed after the
+   ≥992 show rule so source order wins.
+
+   W8 split-existence gate: the header lives OUTSIDE the .erp-mobile-shell tree, so
+   the preceding-sibling combinator that foms-shell.css uses to gate .foms-shell-
+   desktop-only cannot reach it. body:has(.foms-split-enabled) is the only structural
+   hook, so this arm hides the global header ONLY when the split markup is actually
+   present.
+   2026-07-12 목업 v5 정합: the split surface is now a narrow-desktop-window shell —
+   it shows only at 992–1365.98 with a fine/none pointer (mirrors foms-split-view.css's
+   split-show query). So this arm's media is exactly those two combos. The former
+   coarse-arm territory (≥992 landscape-coarse, incl. the old ≥1366 landscape-coarse)
+   is the tablet-landscape "PC + rail" mode: its chrome hide is the SEPARATE
+   :has(.foms-tablet-rail) arm below (rail marker), so ownership never overlaps this
+   :has(.foms-split-enabled) arm. The split-wired dashboard carries BOTH markers, but
+   the two display conditions are pointer-exclusive (fine/none ⊥ coarse), so exactly
+   one chrome-hide arm is ever live — never a double hide, never a gap.
+   @supports selector(:has(*)) gate: browsers without :has (pre-2022; below the
+   iPad Safari 15.4+ / Chrome 105+ tablet target) drop the whole block, so a
+   split-wired page keeps its global header and double-stacks it over the split shell
+   — an accepted degradation for that small legacy cohort.
+   The tablet-portrait arm (≥992 portrait coarse = mobile interface) is a SEPARATE,
+   unconditional block below: every cohort page ships a mobile surface (W8 scan), so
+   the header is always hidden there and needs neither :has nor @supports.
+   (orientation: portrait is used here intentionally; the P2-08 portrait-token ban
+   is scoped to foms-split-view.css, not this bridge file.) */
+@supports selector(:has(*)) {
+  @media
+    (min-width: 992px) and (max-width: 1365.98px) and (pointer: fine),
+    (min-width: 992px) and (max-width: 1365.98px) and (pointer: none) {
+    body.erp-mobile-v2-layout:has(.foms-split-enabled) .layout-header,
+    body.erp-mobile-v2-layout:has(.foms-split-enabled) .layout-global-nav,
+    body.erp-mobile-v2-layout:has(.foms-split-enabled) .layout-global-nav.layout-global-nav--erp-v2-suppressed {
+      display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+    }
+  }
+}
+
+@media (min-width: 992px) and (pointer: coarse) and (orientation: portrait) {
+  body.erp-mobile-v2-layout .layout-header,
+  body.erp-mobile-v2-layout .layout-global-nav,
+  body.erp-mobile-v2-layout .layout-global-nav.layout-global-nav--erp-v2-suppressed {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+}
+
+/* T2 tablet-landscape global rail (2026-07-12 목업 정합 공사): on the tablet-landscape
+   surface (≥992 landscape coarse) the split pages are owned by the block above via
+   :has(.foms-split-enabled); the NON-split /erp pages instead render the global 72px
+   rail (.foms-tablet-rail, server-rendered gate = SSOT). When that rail is present the
+   three-tier legacy/ERP chrome (global brand header + global text nav + erp_sub_nav
+   horizontal icon nav) is REPLACED by the rail + erp-pro-header title bar, so hide all
+   three here. Keyed on .foms-tablet-rail existence so ownership never overlaps the
+   :has(.foms-split-enabled) arm above. The split-wired dashboard can carry BOTH markers
+   at once, but the two arms' media are pointer-exclusive (this rail arm = coarse
+   landscape; the split arm = fine/none 992–1365.98), so at most one chrome-hide arm is
+   ever live for a given viewport — no double ownership, no gap.
+   Same @supports selector(:has(*)) gate + same accepted degradation for the pre-2022
+   no-:has cohort (they keep the legacy chrome) as the split arm above.
+   Keyed on body:has(.foms-tablet-rail) WITHOUT the erp-mobile-v2-layout class: the rail
+   is server-rendered only for the mobile-v2 cohort on /erp + /wdcalculator, so the
+   marker itself already encodes the cohort gate — and the calculator layout does not
+   attach the body class (its gate is /erp-scoped), so requiring the class would leave
+   the calculator with the rail AND the legacy chrome double-stacked.
+   (orientation: landscape is used intentionally; the P2-08 portrait-token ban is scoped
+   to foms-split-view.css, not this bridge file.) */
+@supports selector(:has(*)) {
+  @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+    body:has(.foms-tablet-rail) .layout-header,
+    body:has(.foms-tablet-rail) .layout-global-nav,
+    body:has(.foms-tablet-rail) .layout-global-nav.layout-global-nav--erp-v2-suppressed,
+    body:has(.foms-tablet-rail) .erp-pro-nav {
+      display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+    }
+    /* 도면 작업실 PC 화면(dw-pc-same)도 다른 탭처럼 위 머리 줄 · 메뉴를 빼고 레일을 쓴다(2026-12-21 사장님 "PC bar는 빼"). */
+  }
+}

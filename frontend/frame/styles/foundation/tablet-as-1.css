@@ -1,0 +1,52 @@
+/* ==========================================================================
+   태블릿 가로 AS 전/후 대조 표면 (P8 목업 이식 · 2026-07-12).
+
+   태블릿 가로 코호트에서 legacy AS 데스크톱 테이블(.erp-pro-table-wrapper)을 전/후 대조
+   카드 그리드(.foms-as-compare)로 대체한다. 목업 시트의 "접수 사진 → 조치 후" 대조 패널을
+   카드 안으로 흡수(자족형). 4-타일 요약·서브탭·필터·페이저는 목업이 유지하므로 그대로 둔다
+   (여기서 은닉하지 않음). 마크업/데이터 = 서버 무변경(rows 재소비 + 서비스 사진 보강).
+
+   적용 조건 (T2 매트릭스 정합, verbatim):
+     body.erp-mobile-v2-layout(코호트 게이트)
+     + @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)
+     + page scope: .erp-as-dashboard
+   fine(노트북) 제외 = pointer:coarse 필수. 세로=모바일 셸이므로 orientation:portrait 토큰을
+   쓰지 않는다(landscape 전용, foms-split-view.css portrait 금지 가드와 정합).
+
+   로드: css_bundles/foms-tablet-bundle.html(셸-독립 묶음). 코호트 번들에서만 로드 → PC/폰 무영향.
+
+   ==========================================================================
+   배타표 (blank 금지) — AS 표면. 어떤 조합도 두 영역 동시 은닉 없음:
+
+     뷰포트/코호트                 | 모바일 카드 리스트        | 데스크톱 테이블            | 대조 그리드
+                                   | (.erp-as-mobile-list)    | (.erp-pro-table-wrapper)   | (.foms-as-compare)
+     -----------------------------|--------------------------|----------------------------|-------------------
+     모바일(≤991.98/992+ 세로)     | 표시(d-md-none 해제)     | 은닉(d-none d-md-block)    | 은닉(base none)
+     PC/데스크톱(≥992 fine/none)   | 은닉(d-md-none)          | 표시(d-md-block)           | 은닉(base none)
+     태블릿 가로 coarse 코호트 ON  | 은닉(d-md-none)          | 은닉 ← 아래(!important)     | 표시 ← 아래
+     태블릿 가로 코호트 OFF        | 은닉(d-md-none)          | 표시(d-md-block)           | 미렌더({% if %})
+
+   핵심 결합: "테이블 은닉"과 "대조 표시"는 동일 게이트(코호트 body class + 코어 MQ + 페이지
+   스코프) 아래 한 블록 → 테이블이 숨는 순간 반드시 대조가 나타난다(원자적). 기본값은 대조
+   은닉 / 테이블 표시라 미배선·비코호트 경로는 항상 테이블 fallback.
+   데스크톱 테이블은 Bootstrap d-md-block(=block !important)이라 은닉에 !important 필요.
+
+   foms 토큰(foms-tokens.css)만 사용(하드코딩 팔레트 금지).
+   ========================================================================== */
+
+/* Base(opt-in 이전 필수 — 순서 계약): 어디서든 기본 숨김. 코호트 @media 만이 표시한다. */
+.foms-as-compare {
+  display: none;
+}
+
+/* 방문일 오버레이 표시 텍스트도 base 숨김 → 코호트 밖에선 실제 date input 이 정상 렌더된다
+   (오버레이 모드는 코호트 @media 에서만 활성). 순서 계약 = MQ 앞. */
+.foms-as-compare-visit__datetext {
+  display: none;
+}
+
+/* sticky 헤드 래퍼(pcbar+subtabs, 카드 section 의 형제)도 base 숨김 — 코호트 @media 만이
+   표시한다(기존 base-hide 계약과 동일 패턴). 순서 계약 = MQ 앞. */
+.foms-as-compare-head {
+  display: none;
+}

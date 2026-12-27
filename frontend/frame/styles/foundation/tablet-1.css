@@ -1,0 +1,496 @@
+/* FOMS 태블릿 가로 터치 보정 레이어 — W9 (2026-07-11, T2).
+
+   코호트 사용자의 진짜 터치 태블릿 가로에서, T0 fallback으로 표시 중인 legacy PC
+   대시보드 표면(.foms-shell-desktop-only 계열 그리드/필터/테이블)을 목업 v8의 터치
+   스펙으로 보정한다. 마크업 무변경 — CSS만.
+
+   적용 조건 (T0 매트릭스 정합):
+     @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)
+   = 992+ 가로 + 굵은 포인터 = 진짜 터치 태블릿 가로.
+     - split-배선 페이지(orders)는 이 조합에서 legacy가
+       `.foms-split-enabled ~ .foms-shell-desktop-only` 로 은닉되므로 보정이 no-op.
+     - split-미배선 페이지(construction/production/shipment/measurement/history 등)는
+       legacy fallback이 표시되어 보정이 실제 적용된다(동일 쿼리로 양쪽 커버).
+     - fine 992–1365(노트북 창)은 마우스이므로 제외 — `pointer: coarse` 필수.
+     - 세로(portrait) 방향 토큰은 이 파일에서 쓰지 않는다(세로=모바일 셸, landscape
+       전용). foms-split-view.css의 portrait 금지 가드와 정합.
+
+   스코프: body.erp-mobile-v2-layout(코호트 게이트) + legacy PC 클래스(.erp-pro-*,
+   .erp-dashboard-*, #erp-grid 등)로 한정 → 코호트 OFF / PC / 폰 무영향. 인라인 스타일
+   금지, foms 토큰 소비. (로드: css_bundles/foms-tablet-bundle.html — 코호트 묶음에서만.) */
+
+:root {
+  /* iOS/Material HIG 권장 최소 터치 타깃 44px(그리드 행 최소 48px는
+     --foms-touch-target-min, foms-tokens.css). foms 네임스페이스 토큰으로 소비. */
+  --foms-touch-target-comfortable: 44px;
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 1) 그리드 데이터 행 ≥48px — table row의 height는 최소 높이로 동작(내용이 크면 증가). */
+  body.erp-mobile-v2-layout .erp-dashboard-workqueue #erp-grid tbody tr.erp-main-row {
+    height: var(--foms-touch-target-min); /* 48px */
+  }
+
+  /* 2) 버튼/링크 타깃 ≥44px (헤더 액션·서브 nav 탭·그리드 버튼·행 열기 아이콘).
+     대상 클래스는 모두 이미 inline-flex 중앙정렬(02-base/04-buttons) → min-*만 얹는다. */
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .erp-pro-btn,
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .erp-pro-nav-item {
+    min-height: var(--foms-touch-target-comfortable);
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-workqueue .btn,
+  body.erp-mobile-v2-layout .erp-dashboard-workqueue .erp-open-btn-icon {
+    min-height: var(--foms-touch-target-comfortable);
+  }
+  /* 아이콘 전용/정사각 타깃은 폭도 확보. */
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .erp-pro-btn--icon {
+    min-width: var(--foms-touch-target-comfortable);
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-workqueue .erp-open-btn-icon {
+    min-width: var(--foms-touch-target-comfortable);
+  }
+  /* 위 첫 · 셋째 규칙의 html:where(:not(:has(.dw-pc-same))) = 도면 작업실 PC 화면 표식(2026-12-19 §12). 표식이 있으면
+     버튼 · 메뉴 높이를 키우지 않는다. :where 라 특이도는 그대로 — 표식 없는 화면은 지금과 같다. */
+
+  /* 3) 필터 입력 44px + 16px(iOS 포커스 확대 방지). 16px는 --foms-font-size-base(1rem).
+     그리드 인라인 날짜 입력도 동일 처리(동일 iOS 줌 문제). */
+  body.erp-mobile-v2-layout .erp-dashboard-filters .form-control,
+  body.erp-mobile-v2-layout .erp-dashboard-filters .form-select,
+  body.erp-mobile-v2-layout .erp-dashboard-workqueue .erp-dashboard-date-input {
+    min-height: var(--foms-touch-target-comfortable);
+    font-size: var(--foms-font-size-base); /* 16px — iOS 포커스 시 자동 확대 방지 */
+  }
+  /* 3b) 특이도 대응(T0 캐스케이드 교훈, defect 2): dashboard-grid.css 의
+     `#erp-filters-form .form-control{font-size:.85rem}`(특이도 1,1,0)이 위
+     `.erp-dashboard-filters .form-control`(0,3,1)을 이겨 iOS 줌 방지가 무효화된다.
+     동일 id 스코프(#erp-filters-form)로 16px 를 재선언해(1,2,1 > 1,1,0) 실효화한다. */
+  body.erp-mobile-v2-layout #erp-filters-form .form-control,
+  body.erp-mobile-v2-layout #erp-filters-form .form-select {
+    font-size: var(--foms-font-size-base); /* 16px — iOS 포커스 확대 방지(특이도 승) */
+  }
+
+  /* 4) 체크박스 24px 상시 (그리드 전체선택·행 선택 + 필터 토글). 필터 체크박스는 인라인
+     width/height: 1.1em 를 달고 있어 !important 로만 덮인다(마크업 무변경 원칙). */
+  body.erp-mobile-v2-layout .erp-dashboard-filters .form-check-input,
+  body.erp-mobile-v2-layout .erp-dashboard-workqueue .form-check-input {
+    width: 24px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    height: 24px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  /* 5) 페이지네이션 44px — page-link 를 정사각 터치 타깃으로. */
+  body.erp-mobile-v2-layout .erp-dashboard-workqueue .pagination .page-link {
+    min-width: var(--foms-touch-target-comfortable);
+    min-height: var(--foms-touch-target-comfortable);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 6) (삭제, defect 7) `#erp-grid thead th { position: sticky }` 재선언은 dead rule 이었다:
+     sticky 의 실효 속성(top offset·배경·z-index)은 dashboard-grid.css 의 `#erp-grid thead th`
+     !important 규칙이 SSOT 로 소유하고, position:sticky 자체도 그 !important 규칙이 이미
+     보장한다. 여기의 무-!important·저특이도 재선언은 아무것도 바꾸지 않으므로 제거.
+     (rule 1 `tr.erp-main-row{height}` 는 유지 — table-row 의 height 는 최소 높이로 동작하는
+      실효 터치 보정이다.) */
+}
+
+/* ============================================================
+   요약 타일 스트립 — W11 (2026-07-11, T2).
+
+   태블릿 가로 코호트에서 프로세스맵 카드의 경보(KPI)·파이프라인 스텝을 목업 v8의
+   "요약 타일" 시각(큰 숫자 ≥22px, 라벨 12px, 카드형 타일)으로 전환한다.
+   마크업 무변경 — CSS만(--process-map 스코프 한정).
+
+   HMI 색 규율(정상=무채색 / 경보만 유채색)은 기존 마크업이 이미 인코딩한다:
+   파이프라인 스텝 bg = --erp-bg-sidebar(중립), 경보 = danger/warning/info 좌측
+   보더·아이콘·값 색(03-card-pipeline.css 소유). → 색은 손대지 않고 크기/배치만
+   타일화한다(값 배지 배경만 제거해 큰 숫자로).
+
+   재배치 판정:
+     - 경보: 카드 헤더를 세로 스택으로 돌려 경보를 전폭 4-타일 그리드 스트립으로
+       재배치(flex-direction + grid, DOM 이동 없음). ← 완전 재배치 성공.
+     - 파이프라인: 스텝 사이 .erp-pro-pipeline__connector(chevron)가 flex 형제로
+       끼어 있어 CSS grid 균등 컬럼이 불가능(connector가 grid item이 되어 정렬 붕괴).
+       → 그리드 재배치는 포기하고 수평 strip을 유지, "카드화 + 숫자·터치 확대"까지만.
+       (근거: 마크업 무접촉 원칙 하에서 connector 제거·이동 불가) */
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 7) 경보 타일 스트립 — 헤더 세로 스택 → 경보 전폭 4-타일 그리드. */
+  body.erp-mobile-v2-layout .erp-pro-card--process-map .erp-pro-card__header--with-alerts {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--erp-space-sm);
+  }
+  body.erp-mobile-v2-layout .erp-pro-card--process-map
+    .erp-pro-card__header--with-alerts .erp-pro-alerts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--erp-space-sm);
+    width: 100%;
+    margin-left: 0;
+  }
+  /* 경보 = ≥44px 터치 타일, [아이콘] [라벨/큰값 스택] 배치. */
+  body.erp-mobile-v2-layout .erp-pro-card--process-map
+    .erp-pro-card__header--with-alerts .erp-pro-alert {
+    min-height: var(--foms-touch-target-comfortable); /* 44px */
+    padding: 8px 12px;
+    justify-content: flex-start;
+    gap: 10px;
+    border-radius: 12px;
+  }
+  body.erp-mobile-v2-layout .erp-pro-card--process-map
+    .erp-pro-card__header--with-alerts .erp-pro-alert__icon {
+    width: 32px;
+    height: 32px;
+    font-size: var(--foms-font-size-sm); /* 14px */
+    flex: 0 0 auto;
+  }
+  body.erp-mobile-v2-layout .erp-pro-card--process-map
+    .erp-pro-card__header--with-alerts .erp-pro-alert__content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  body.erp-mobile-v2-layout .erp-pro-card--process-map
+    .erp-pro-card__header--with-alerts .erp-pro-alert__label {
+    font-size: var(--foms-font-size-xs); /* 12px */
+  }
+  /* 경보 값 = 큰 숫자(≥22px). 배지 배경만 제거, 색은 03-card-pipeline이 유지. */
+  body.erp-mobile-v2-layout .erp-pro-card--process-map
+    .erp-pro-card__header--with-alerts .erp-pro-alert__value {
+    font-size: var(--foms-font-size-2xl); /* 24px ≥ 22 */
+    line-height: 1.1;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    background: transparent;
+  }
+
+  /* 8) 파이프라인 스텝 타일 — 카드화 + 숫자·터치 확대(수평 strip 유지, 위 재배치 판정). */
+  body.erp-mobile-v2-layout .erp-pro-card--process-map .erp-pro-pipeline__stage {
+    min-height: var(--foms-touch-target-min); /* 48px */
+    min-width: 96px;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+  body.erp-mobile-v2-layout .erp-pro-card--process-map .erp-pro-pipeline__count {
+    font-size: var(--foms-font-size-2xl); /* 24px ≥ 22 */
+    line-height: 1.15;
+  }
+  body.erp-mobile-v2-layout .erp-pro-card--process-map .erp-pro-pipeline__label {
+    font-size: var(--foms-font-size-xs); /* 12px */
+  }
+}
+
+/* ============================================================
+   AS · 이력 대시보드 터치 보정 — B1/B2 (2026-07-12, T2 융합 레이어 확장).
+
+   목업 v8 융합 레이어(행 탭 → 사이드 시트 + 터치 보정)를 AS(.erp-as-dashboard)와
+   이력(.erp-history-mobile-shell) legacy 테이블 표면으로 확장한다. W9 의 #erp-grid 한정
+   행/버튼/입력 보정과 동일 수치·토큰을 두 테이블에도 적용(마크업 무변경 — CSS만).
+   행 탭 → 사이드 시트 배선은 tablet-side-sheet.js(위임 셀렉터 확장)가 소유한다.
+   ============================================================ */
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 1) 데이터 본행 ≥48px (table-row height 는 최소 높이로 동작 — 내용이 크면 증가). */
+  body.erp-mobile-v2-layout .erp-as-dashboard .erp-pro-table-wrapper tbody tr[data-order-id],
+  body.erp-mobile-v2-layout .erp-history-mobile-shell tr.history-main-row[data-order-id] {
+    height: var(--foms-touch-target-min); /* 48px */
+  }
+
+  /* 2) 행 내 버튼/링크 ≥44px 터치 타깃 (AS 일정/사진/미결 버튼·이력 상세보기 링크). */
+  body.erp-mobile-v2-layout .erp-as-dashboard .erp-pro-table-wrapper .btn,
+  body.erp-mobile-v2-layout .erp-as-dashboard .erp-pro-table-wrapper .erp-as-pending-btn,
+  body.erp-mobile-v2-layout .erp-history-mobile-shell tr.history-main-row .btn {
+    min-height: var(--foms-touch-target-comfortable); /* 44px */
+  }
+
+  /* 3) AS 인라인 날짜 입력 44px + 16px(iOS 포커스 확대 방지). 16px = --foms-font-size-base. */
+  body.erp-mobile-v2-layout .erp-as-dashboard .erp-pro-table-wrapper .erp-pro-input {
+    min-height: var(--foms-touch-target-comfortable);
+    font-size: var(--foms-font-size-base); /* 16px */
+  }
+
+  /* 4) AS 행 체크박스 24px 상시(AS도면 여부). form-check-input 인라인 1.1em → !important 로만
+     덮인다(마크업 무변경 원칙, W9 4)번과 동일 패턴). */
+  body.erp-mobile-v2-layout .erp-as-dashboard .erp-pro-table-wrapper .form-check-input {
+    width: 24px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    height: 24px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+}
+
+/* ============================================================
+   공용 밀도 토글 — 그리드 행 높이 40 / 48(기본) / 56 (2026-07-13, T2 목업 프레임 공통).
+
+   목업 v8 프레임: 태블릿 가로에서 pcbar 우측 세그먼트로 행 높이를 3단 전환한다. 컴포넌트
+   마크업/localStorage 배선은 tablet-density-toggle.js + foms_density_toggle.html 이 소유하고,
+   행 높이 3단은 여기(CSS)가 소유한다. 대상 그리드에 tablet-density-toggle.js 가 부착한
+   data-foms-density="40|48|56" 속성으로 분기한다.
+
+   기본(속성 없음/"48")은 위 W9/B1B2 의 48px baseline(--foms-touch-target-min) 규칙이 그대로
+   담당한다 — 48 오버라이드는 두지 않는다(중복 SSOT 방지). 40/56 만 baseline 을 이기는
+   특이도로 재정의한다(!important 미사용 — id/클래스 체인으로 정직하게 승리).
+
+   표시 게이트: 토글은 coarse landscape 코호트에서만 보이고 그 외 완전 은닉. base-hide 를
+   opt-in(display) 앞에 둔다(T0 순서 계약 정합). ============================================================ */
+
+/* base-hide: 코호트 밖(PC/모바일/세로)에서는 토글을 숨긴다. opt-in 규칙보다 앞. */
+.foms-density-toggle {
+  display: none;
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 토글 세그먼트 — coarse landscape 코호트에서만 표시(3버튼 40/48/56). foms 토큰 소비. */
+  /* 세그먼트 컨트롤 = 무채 트랙 + 흰색 융기 활성(목업 .view-toggle: d-2 바탕, 활성=surface+shadow).
+     기존 흰 바탕·보더·브랜드 채움 활성 → 목업 정합. 44px 터치 유지. */
+  body.erp-mobile-v2-layout .foms-density-toggle {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-muted, #eef0f3);
+  }
+  body.erp-mobile-v2-layout .foms-density-toggle__btn {
+    min-width: var(--foms-touch-target-comfortable); /* 44px */
+    min-height: var(--foms-touch-target-comfortable); /* 44px */
+    padding: 0 var(--foms-space-3, 0.75rem);
+    border: none;
+    border-radius: var(--foms-radius-sm, 6px);
+    background: transparent;
+    color: var(--foms-text-secondary);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    line-height: 1;
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-density-toggle__btn.is-active {
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary);
+    box-shadow: var(--foms-shadow-sm);
+  }
+
+  /* 대시보드 컨트롤타워 그리드 40/56 오버라이드. baseline(#erp-grid tbody tr.erp-main-row,
+     특이도 1,3,3)을 [data-foms-density] 추가로 이겨(1,4,3) 재정의. 48 은 baseline 유지. */
+  body.erp-mobile-v2-layout .erp-dashboard-workqueue #erp-grid[data-foms-density="40"] tbody tr.erp-main-row {
+    height: 40px;
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-workqueue #erp-grid[data-foms-density="56"] tbody tr.erp-main-row {
+    height: 56px;
+  }
+
+  /* 이력 테이블 40/56 오버라이드. baseline(.erp-history-mobile-shell tr.history-main-row
+     [data-order-id], 특이도 0,4,2)을 셸에 붙은 [data-foms-density] 로 이겨(0,5,2) 재정의. */
+  body.erp-mobile-v2-layout .erp-history-mobile-shell[data-foms-density="40"] tr.history-main-row[data-order-id] {
+    height: 40px;
+  }
+  body.erp-mobile-v2-layout .erp-history-mobile-shell[data-foms-density="56"] tr.history-main-row[data-order-id] {
+    height: 56px;
+  }
+
+  /* 완료 정산 그리드 40/56 오버라이드. baseline(.foms-completion-grid__table tbody tr, 특이도
+     0,3,2)을 id[data-foms-density](1,4,2)로 이겨 재정의. 48 은 baseline 유지. 밀도 토글이
+     #foms-completion-grid-table 에 data-foms-density 를 부착(2026-07-13 완료 토글 배선). */
+  body.erp-mobile-v2-layout #foms-completion-grid-table[data-foms-density="40"] tbody tr {
+    height: 40px;
+  }
+  body.erp-mobile-v2-layout #foms-completion-grid-table[data-foms-density="56"] tbody tr {
+    height: 56px;
+  }
+}
+
+/* ============================================================
+   컨트롤타워 사이드 시트 목업 본문 (frame 01) — tablet_dashboard_sheet.html (2026-07-13).
+
+   시트 본문(.foms-tablet-sheet__body)에 로드되는 목업 fragment 의 레이아웃. 시트는 코호트
+   (coarse landscape)에서만 열리므로 스코프 게이트 없이 .foms-tsheet-* 네임스페이스로 자족한다
+   (다른 표면엔 이 클래스가 존재하지 않음). foms 토큰만 소비, 인라인 스타일 없음.
+   ============================================================ */
+
+.foms-tsheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--foms-space-3, 0.75rem);
+}
+
+.foms-tsheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--foms-space-2, 0.5rem);
+}
+.foms-tsheet-head__main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--foms-space-2, 0.5rem);
+  min-width: 0;
+}
+.foms-tsheet-head__name {
+  font-size: var(--foms-font-size-lg, 1.125rem);
+  font-weight: var(--foms-font-weight-bold, 700);
+  color: var(--foms-text-primary);
+}
+.foms-tsheet-head__count {
+  flex-shrink: 0;
+  font-size: var(--foms-font-size-sm, 0.875rem);
+  font-weight: var(--foms-font-weight-semibold, 600);
+  color: var(--foms-text-tertiary, #6b7380);
+}
+
+/* 다음 할 일 배너 = 브랜드색 단일 배너(목업 .mini-quest: accent 바탕 + 브랜드 보더/텍스트).
+   전 텍스트 동일 브랜드색으로 한 문장처럼 읽히게(라벨·제목·팀 색 통일). */
+.foms-tsheet-quest {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--foms-space-1, 0.25rem);
+  padding: var(--foms-space-2, 0.5rem) var(--foms-space-3, 0.75rem);
+  border: 1px solid var(--foms-color-brand-200, #c5c9ff);
+  border-radius: var(--foms-radius-md, 8px);
+  background: var(--foms-surface-accent, #f3f4ff);
+}
+.foms-tsheet-quest__label {
+  font-size: var(--foms-font-size-sm, 0.875rem);
+  font-weight: var(--foms-font-weight-semibold, 600);
+  color: var(--foms-interactive-primary, #5a67d8);
+}
+.foms-tsheet-quest__title {
+  font-weight: var(--foms-font-weight-semibold, 600);
+  color: var(--foms-interactive-primary, #5a67d8);
+}
+.foms-tsheet-quest__team {
+  font-size: var(--foms-font-size-sm, 0.875rem);
+  color: var(--foms-interactive-primary, #5a67d8);
+}
+
+.foms-tsheet-card {
+  border: 1px solid var(--foms-border-subtle, #dde1e6);
+  border-radius: var(--foms-radius-lg, 12px);
+  padding: var(--foms-space-4, 1rem);
+  background: var(--foms-surface-base, #fff);
+}
+/* 카드 제목 = 무채 미세 라벨(목업 .card h5: 13px·ink-3·letter-spacing). 큰 값과 대비. */
+.foms-tsheet-card__title {
+  font-size: var(--foms-font-size-sm, 0.875rem);
+  font-weight: var(--foms-font-weight-bold, 700);
+  letter-spacing: 0.04em;
+  color: var(--foms-text-tertiary, #6b7380);
+  margin-bottom: var(--foms-space-2, 0.5rem);
+}
+
+/* 요약 kv = 라벨 위·값 아래 세로 스택(목업 .kv: flex-column, 라벨 12px 무채 / 값 굵게).
+   기존 좌우 dt/dd 그리드 → 각 쌍 세로 배치, 쌍 사이 간격만 확보. */
+.foms-tsheet-kv {
+  margin: 0;
+}
+.foms-tsheet-kv dt {
+  font-size: var(--foms-font-size-xs, 0.75rem);
+  color: var(--foms-text-tertiary, #6b7380);
+  font-weight: var(--foms-font-weight-semibold, 600);
+}
+.foms-tsheet-kv dd {
+  margin: 0 0 var(--foms-space-2, 0.5rem);
+  color: var(--foms-text-primary);
+  font-weight: var(--foms-font-weight-semibold, 600);
+  word-break: break-word;
+}
+.foms-tsheet-kv dd:last-child {
+  margin-bottom: 0;
+}
+/* 과입금 = 돌려줄 돈이 있다는 신호. 넘친 주문에만 렌더되므로 상시 경고가 아니다. */
+.foms-history-sheet__overpaid {
+  color: var(--foms-status-warning-text, var(--foms-interactive-primary));
+  font-weight: var(--foms-font-weight-bold, 700);
+}
+
+/* 썸네일 스트립 — 60×46 카드 + 추가 타일(목업 정합). 스트립=바깥 flex, 썸네일 그룹(.thumbs)이
+   프리뷰 트리거, 추가 링크(.add)는 형제라 클릭 충돌 없음. 간격 통일(썸네일 내부·타일 사이 동일). */
+.foms-tsheet-attach-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--foms-space-2, 0.5rem);
+}
+.foms-tsheet-attach-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--foms-space-2, 0.5rem);
+  cursor: pointer;
+}
+.foms-tsheet-attach-thumb {
+  width: 60px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: var(--foms-radius-sm, 6px);
+  border: 1px solid var(--foms-border-subtle, #dde1e6);
+  background: var(--foms-surface-raised, #f7f8fa);
+}
+/* 추가 타일 = 점선 + (목업 .thumb.add). ERP 편집(첨부 관리)로 이동하는 실제 어포던스. */
+.foms-tsheet-attach-add {
+  width: 60px;
+  height: 46px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--foms-border-default, #c1c7d0);
+  border-radius: var(--foms-radius-sm, 6px);
+  background: var(--foms-surface-subtle, #f7f8fa);
+  color: var(--foms-text-tertiary, #6b7380);
+  text-decoration: none;
+}
+.foms-tsheet-attach-add:hover {
+  border-color: var(--foms-interactive-primary, #5a67d8);
+  color: var(--foms-interactive-primary, #5a67d8);
+}
+/* 빈 상태 안내(공유 — 이력 시트 history_tablet_sheet.html 도 재사용). */
+.foms-tsheet-empty {
+  font-size: var(--foms-font-size-sm, 0.875rem);
+  color: var(--foms-text-tertiary, #6b7380);
+}
+
+/* 아래 단추 줄(전화 · ERP 편집 · 단계로)은 패널 아래에 붙는다 — 'AI 제안' 상자 · 긴 주소 · 첨부 · 도면 게이트 줄로 본문이
+   길어지면 흐름대로 밀려 화면 밖(굴려야 보임)이었다(점검 2차 w4-05 — 1180×820 켬 y 853, 1176×626 은 끔에서도). 본문이
+   패널 안에 들면 붙을 일이 없어 자리 · 모습은 그대로다. 바탕은 패널과 같은 색이라 밑으로 지나가는 본문을 가린다. */
+.foms-tsheet-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--foms-space-2, 0.5rem);
+  padding-top: var(--foms-space-2, 0.5rem);
+  background: var(--foms-surface-base, #fff);
+}
+.foms-tsheet-foot__btn {
+  flex: 1 1 0;
+  min-height: var(--foms-touch-target-comfortable, 44px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--foms-space-1, 0.25rem);
+  padding: 0 var(--foms-space-2, 0.5rem);
+  border: 1px solid var(--foms-border-default, #c1c7d0);
+  border-radius: var(--foms-radius-md, 8px);
+  background: var(--foms-surface-base, #fff);
+  color: var(--foms-text-primary);
+  font-size: var(--foms-font-size-sm, 0.875rem);
+  font-weight: var(--foms-font-weight-semibold, 600);
+  text-decoration: none;
+  cursor: pointer;
+}
+/* 하단 버튼 flex 비율(목업 m-foot): 전화 1(base) / ERP 편집 1.4 / 퀘스트 승인 1.6. */
+.foms-tsheet-foot__btn--edit {
+  flex-grow: 1.4;
+}
+.foms-tsheet-foot__btn--pri {
+  flex-grow: 1.6;
+}
+.foms-tsheet-foot__btn--pri:not(:disabled) {
+  background: var(--foms-interactive-primary, #5a67d8);
+  border-color: var(--foms-interactive-primary, #5a67d8);
+  color: var(--foms-color-neutral-0, #fff);
+}

@@ -1,1 +1,25 @@
-{}
+{
+  "styles": {
+    "frame-base.css": "styles/base.css",
+    "frame-erp.css": "styles/erp.css",
+    "frame-phone-cards.css": "styles/phone-cards.css",
+    "frame-phone-nav.css": "styles/components/bottom-nav.css",
+    "frame-phone-split.css": "styles/phone-split.css",
+    "frame-phone-actions.css": "styles/phone-actions.css",
+    "frame-phone-drawing.css": "styles/phone-drawing.css",
+    "frame-phone-camera.css": "styles/components/as-camera.css",
+    "frame-tablet.css": "styles/tablet.css",
+    "frame-tablet-screens.css": "styles/tablet-screens.css",
+    "frame-phone-only.css": "styles/foundation/phone-only.css",
+    "frame-parts.css": "styles/parts.css",
+    "frame-marks.css": "styles/marks.css",
+    "frame-graft-cells.css": "styles/components/graft-cells.css",
+    "frame-date-picker.css": "styles/components/date-picker.css",
+    "frame-badges.css": "styles/badges.css",
+    "frame-drawing-alert.css": "styles/components/drawing-alert.css",
+    "frame-reason-sheet.css": "styles/components/reason-sheet.css",
+    "frame-inspect-viewer.css": "styles/components/inspect-viewer.css",
+    "frame-day-strip.css": "styles/components/tablet-day-strip.css",
+    "frame-heroes.css": "styles/components/heroes.css"
+  }
+}

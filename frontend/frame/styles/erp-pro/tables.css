@@ -1,0 +1,443 @@
+/* 거르개 · 표 · 배지 · 단추. */
+/* ===== Data Table ===== */
+.erp-pro-table-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--erp-radius-lg);
+}
+
+.erp-pro-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--erp-font-size-sm);
+}
+
+.erp-pro-table thead {
+  background: var(--erp-bg-sidebar);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.erp-pro-table th {
+  padding: var(--erp-space-md);
+  text-align: left;
+  font-weight: 600;
+  color: var(--erp-text-primary);
+  border-bottom: 2px solid var(--erp-border);
+  white-space: nowrap;
+}
+
+/* 작업 큐 테이블 헤더 공통 스타일 (인라인 스타일 대체) */
+.erp-grid-th {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #495057;
+  background-color: #e9ecef;
+}
+
+.erp-pro-table tbody tr {
+  border-bottom: 1px solid var(--erp-border-light);
+  transition: background var(--erp-transition-fast);
+}
+
+.erp-pro-table tbody tr:hover {
+  background: var(--erp-bg-hover);
+}
+
+.erp-pro-table td {
+  padding: var(--erp-space-md);
+  vertical-align: middle;
+  color: var(--erp-text-primary);
+}
+
+/* ===== Badge Component ===== */
+.erp-pro-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-xs);
+  padding: var(--erp-space-xs) var(--erp-space-sm);
+  font-size: var(--erp-font-size-xs);
+  font-weight: 600;
+  border-radius: var(--erp-radius-full);
+  white-space: nowrap;
+}
+
+.erp-pro-badge--primary {
+  background: var(--erp-primary-bg);
+  color: var(--erp-primary);
+}
+
+.erp-pro-badge--secondary {
+  background: var(--erp-bg-sidebar);
+  color: var(--erp-text-secondary);
+}
+
+.erp-pro-badge--success {
+  background: var(--erp-success-light);
+  color: var(--erp-success-dark);
+}
+
+.erp-pro-badge--warning {
+  background: var(--erp-warning-light);
+  color: var(--erp-warning-dark);
+}
+
+.erp-pro-badge--danger {
+  background: var(--erp-danger-light);
+  color: var(--erp-danger-dark);
+}
+
+.erp-pro-badge--info {
+  background: var(--erp-info-light);
+  color: var(--erp-info-dark);
+}
+
+/* 출고가 / 예약금 / 잔금 금액 박스 — 통일 높이 2rem */
+.erp-amount-value {
+  display: inline-block;
+  font-size: 1rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  font-weight: 700 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  width: 9rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  height: 2rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  line-height: 2rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  padding: 0 0.5rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  text-align: right;
+  border-radius: 0.25rem;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.erp-amount-value--deposit {
+  background: #FFB6C1;
+  color: #000 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  border: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  margin: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+.erp-amount-value--deposit::placeholder {
+  color: rgba(0, 0, 0, 0.5);
+}
+/* 예약금을 마지막으로 고친 사람·때(2026-11-11) — 예약금 칸 바로 아래 흐린 글 한 줄. 칩·색 없음. */
+.erp-deposit-who {
+  font-size: calc(12px * var(--foms-fs, 1));
+  color: #6b7280;
+  text-align: right;
+  width: 100%;
+}
+.erp-amount-value--discount {
+  background: #FF9999;
+  color: #000 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  border: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  margin: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+.erp-amount-value--discount::placeholder {
+  color: rgba(0, 0, 0, 0.5);
+}
+.erp-amount-value--balance {
+  background: #FFE066;
+  color: #000 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  border: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+.erp-amount-value--free-input-text {
+  background: #FFE8CC;
+  color: #000 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  border: 1px solid #E8A855 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  margin: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  text-align: right !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 2px rgba(120, 72, 0, 0.06);
+}
+.erp-amount-value--free-input-text::placeholder {
+  color: rgba(0, 0, 0, 0.42);
+  font-weight: 400;
+}
+.erp-amount-value--free-input {
+  background: #FFE8CC;
+  color: #000 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  border: 1px solid #E8A855 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  margin: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 2px rgba(120, 72, 0, 0.06);
+}
+.erp-amount-value--free-input::placeholder {
+  color: rgba(0, 0, 0, 0.42);
+  font-weight: 400;
+}
+/* PC: 자유입력 텍스트 칸만 6rem (모바일은 .erp-mobile-free-input-fields 그리드가 폭 담당) */
+#erp-free-input-section:not(.erp-mobile-amount-row--free-input) .erp-amount-value--free-input-text {
+  width: 6rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+.erp-mobile-amount-row--free-input {
+  align-items: center;
+}
+.erp-amount-value--cash-receipt {
+  background: #E8F4EA;
+  color: #000 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  border: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  margin: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+.erp-amount-value--cash-receipt::placeholder {
+  color: rgba(0, 0, 0, 0.45);
+}
+.erp-amount-value--balance-note {
+  background: #F3F6FA;
+  color: #000 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  border: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  margin: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.erp-amount-value--balance-note::placeholder {
+  color: rgba(0, 0, 0, 0.45);
+}
+.erp-balance-note-toggle-row {
+  min-height: 0;
+  padding: 0;
+  margin: -0.25rem 0 0;
+}
+.erp-balance-note-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 999px;
+  background: #fff;
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.erp-balance-note-add-btn:hover,
+.erp-balance-note-add-btn:focus-visible {
+  border-color: rgba(0, 0, 0, 0.28);
+  color: rgba(0, 0, 0, 0.78);
+  outline: none;
+}
+#erp-balance-note-section[hidden],
+#erp-balance-note-toggle-row[hidden] {
+  display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+}
+
+/* 잔금 결제수단(네이버·카드·계좌입금·직접입력) — 잔금 확인 후에만 보인다. */
+.erp-balance-method-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 16rem;
+}
+#erp-balance-method-section[hidden],
+#erp-balance-method-text-row[hidden] {
+  display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+}
+.erp-balance-method-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+.erp-balance-method-label {
+  font-size: 0.85rem;
+  color: rgba(0, 0, 0, 0.6);
+}
+.erp-balance-method-select,
+.erp-balance-method-text {
+  width: 9rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.9rem;
+  text-align: right;
+}
+.erp-balance-method-select:disabled,
+.erp-balance-method-text:disabled {
+  background: #f3f4f6;
+  color: rgba(0, 0, 0, 0.6);
+}
+.erp-balance-method-section--mobile {
+  max-width: none;
+  align-items: stretch;
+}
+.erp-balance-method-section--mobile .erp-balance-method-text {
+  width: 100%;
+  height: 40px;
+}
+.erp-balance-method-seg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+.erp-balance-method-seg button {
+  min-height: 40px;
+  padding: 0 0.25rem;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  border-radius: 8px;
+  background: #fff;
+  color: rgba(0, 0, 0, 0.78);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.erp-balance-method-seg button[aria-pressed="true"] {
+  border-color: #2f5bd3;
+  background: #2f5bd3;
+  color: #fff;
+  font-weight: 700;
+}
+.erp-balance-method-seg button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.erp-items-action-row {
+  width: 100%;
+}
+
+.erp-items-action-row > .btn {
+  flex-shrink: 0;
+}
+
+/* ===== Button Component ===== */
+.erp-pro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--erp-space-xs);
+  padding: var(--erp-space-sm) var(--erp-space-md);
+  font-size: var(--erp-font-size-sm);
+  font-weight: 500;
+  border-radius: var(--erp-radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--erp-transition-fast);
+  white-space: nowrap;
+}
+
+.erp-pro-btn--primary {
+  background: var(--erp-primary);
+  color: var(--erp-text-white);
+  border-color: var(--erp-primary);
+}
+
+.erp-pro-btn--primary:hover {
+  background: var(--erp-primary-dark);
+  border-color: var(--erp-primary-dark);
+}
+
+.erp-pro-btn--secondary {
+  background: var(--erp-bg-card);
+  color: var(--erp-text-primary);
+  border-color: var(--erp-border);
+}
+
+.erp-pro-btn--secondary:hover {
+  background: var(--erp-bg-sidebar);
+  border-color: var(--erp-border-dark);
+}
+
+.erp-pro-btn--ghost {
+  background: transparent;
+  color: var(--erp-text-secondary);
+  border-color: transparent;
+}
+
+.erp-pro-btn--ghost:hover {
+  background: var(--erp-bg-hover);
+  color: var(--erp-text-primary);
+}
+
+.erp-pro-btn--success {
+  background: var(--erp-success);
+  color: var(--erp-text-white);
+  border-color: var(--erp-success);
+}
+
+.erp-pro-btn--sm {
+  padding: var(--erp-space-xs) var(--erp-space-sm);
+  font-size: var(--erp-font-size-xs);
+}
+
+.erp-pro-btn--icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--erp-radius);
+}
+
+/* 작업 큐 경보 컬럼 — 체크박스 세로 중앙 + 경보 배지 세로 스택 */
+.erp-grid-alert-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+#erp-grid td[data-label="경보"]:has(.erp-grid-order-check) {
+  cursor: pointer;
+}
+
+.erp-grid-alert-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.erp-grid-alert-badges .badge:not(.erp-amount-value) {
+  display: inline-flex;
+  margin: 0;
+  width: fit-content;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+/* 작업 큐 퀘스트 컬럼 — 상태 배지 + 토글/액션 세로 스택 */
+.erp-grid-quest-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.erp-grid-quest-stack .badge,
+.erp-grid-quest-stack .btn {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* 퀘스트 칸 완료 배지(현 단계 quest 가 COMPLETED) — dashboard_grid.html */
+.erp-quest-done {
+  font-size: 1rem;
+  padding: 0.4em 0.7em;
+}
+
+/* 생산·시공·완료·AS 줄 — dashboard_grid.html board_state */
+.erp-board-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.erp-board-state .badge {
+  font-size: 1rem;
+  padding: 0.4em 0.7em;
+}
+
+.erp-board-state .btn {
+  font-size: 0.9rem;
+  padding: 0.3rem 0.6rem;
+}
+
+/* 완료 배지 옆 재전이 버튼(막다른 길 해소) — 배지와 같은 줄에 놓이므로 배지보다 살짝 작게. */
+.erp-btn-retransition {
+  font-size: 0.9rem;
+  padding: 0.3rem 0.6rem;
+}

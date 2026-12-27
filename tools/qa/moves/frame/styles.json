@@ -1,0 +1,428 @@
+{
+ "moves": {
+  "frontend/frame/styles/foundation/site.css": {
+   "about": "사이트 전체의 바탕 모양. 부트스트랩 위에 얹는다.",
+   "from": [
+    "static/css/foundation/style-pro-max.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/tokens.css": {
+   "about": "색 · 간격 · 층 번호처럼 모든 화면이 함께 쓰는 값.",
+   "from": [
+    "static/css/foundation/foms-tokens.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/erp.css": {
+   "about": "업무 화면이 함께 쓰는 모양. erp-pro 조각들 뒤에 싣는다.",
+   "from": [
+    "static/css/foundation/erp-pro.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/shell.css": {
+   "about": "휴대폰 셸의 머리줄 · 본문 · 떠 있는 단추.",
+   "from": [
+    "static/css/foundation/foms-shell.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/split-view.css": {
+   "about": "목록과 상세를 나란히 놓는 화면.",
+   "from": [
+    "static/css/foundation/foms-split-view.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/phone-only.css": {
+   "about": "휴대폰 화면 조각이 넓은 화면으로 새어 나오지 않게 숨긴다.",
+   "from": [
+    "static/css/foundation/foms-mobile-v2-surfaces-hide.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/tablet.css": {
+   "about": "태블릿 가로 화면의 바탕.",
+   "from": [
+    "static/css/foundation/foms-tablet-landscape.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/tablet-rail.css": {
+   "about": "태블릿 가로 화면 왼쪽의 메뉴 줄.",
+   "from": [
+    "static/css/foundation/foms-tablet-rail.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/tablet-gallery.css": {
+   "about": "태블릿 가로 화면의 도면 목록.",
+   "from": [
+    "static/css/foundation/foms-tablet-drawing-gallery.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/tablet-drawing.css": {
+   "about": "태블릿 가로 화면의 도면 상세.",
+   "from": [
+    "static/css/foundation/foms-tablet-drawing-detail.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/tablet-as.css": {
+   "about": "태블릿 가로 화면의 AS 전후 대조.",
+   "from": [
+    "static/css/foundation/foms-tablet-as-compare.css"
+   ]
+  },
+  "frontend/frame/styles/foundation/tablet-construction.css": {
+   "about": "태블릿 가로 화면의 시공 화면.",
+   "from": [
+    "static/css/foundation/foms-tablet-construction.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/intro.css": {
+   "about": "업무 화면의 색과 간격 값.",
+   "from": [
+    "static/css/foundation/erp-pro/01-intro-tokens.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/base.css": {
+   "about": "업무 화면의 바탕과 배치.",
+   "from": [
+    "static/css/foundation/erp-pro/02-base-layout.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/cards.css": {
+   "about": "카드와 단계 줄.",
+   "from": [
+    "static/css/foundation/erp-pro/03-card-pipeline.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/tables.css": {
+   "about": "거르개 · 표 · 배지 · 단추.",
+   "from": [
+    "static/css/foundation/erp-pro/04-filter-table-badges-buttons.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/dates.css": {
+   "about": "날짜 칸부터 알림 줄까지.",
+   "from": [
+    "static/css/foundation/erp-pro/05-date-through-toast.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/print.css": {
+   "about": "휴대폰 도우미와 인쇄.",
+   "from": [
+    "static/css/foundation/erp-pro/06-mobile-print-utilities.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/forms.css": {
+   "about": "입력 칸과 좁은 화면의 거르개.",
+   "from": [
+    "static/css/foundation/erp-pro/07-forms-responsive-filters.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/phone.css": {
+   "about": "휴대폰에서 달라지는 업무 화면.",
+   "from": [
+    "static/css/foundation/erp-pro/09-mobile-erp-optimization.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/phone-shell.css": {
+   "about": "휴대폰 셸 안의 업무 화면.",
+   "from": [
+    "static/css/foundation/erp-pro/10-erp-mobile-v2-shell.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/queues.css": {
+   "about": "휴대폰의 목록 화면 묶음.",
+   "from": [
+    "static/css/foundation/erp-pro/11-queue-family-mobile.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/loading.css": {
+   "about": "화면을 바꾸는 동안의 표시.",
+   "from": [
+    "static/css/foundation/erp-pro/12-runtime-shell-loading.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/bridge.css": {
+   "about": "업무 화면과 휴대폰 셸을 잇는 규칙.",
+   "from": [
+    "static/css/foundation/erp-pro/13-foms-shell-bridge.css"
+   ]
+  },
+  "frontend/frame/styles/erp-pro/drawing-ok.css": {
+   "about": "도면 확인 범위 표시.",
+   "from": [
+    "static/css/foundation/erp-pro/14-drawing-ok-scope.css"
+   ]
+  },
+  "frontend/frame/styles/components/a2hs-bar.css": {
+   "about": "홈 화면에 추가하라는 안내 줄.",
+   "from": [
+    "static/css/components/foms-a2hs-bar.css"
+   ]
+  },
+  "frontend/frame/styles/components/alpine-toast.css": {
+   "about": "잠깐 떴다 사라지는 알림.",
+   "from": [
+    "static/css/components/foms-alpine-toast.css"
+   ]
+  },
+  "frontend/frame/styles/components/as-camera.css": {
+   "about": "AS 카메라 줄.",
+   "from": [
+    "static/css/components/foms-as-camera.css"
+   ]
+  },
+  "frontend/frame/styles/components/bottom-nav.css": {
+   "about": "휴대폰 아래 메뉴.",
+   "from": [
+    "static/css/components/foms-bottom-nav.css"
+   ]
+  },
+  "frontend/frame/styles/components/buttons.css": {
+   "about": "휴대폰 단추.",
+   "from": [
+    "static/css/components/foms-buttons.css"
+   ]
+  },
+  "frontend/frame/styles/components/change-reason.css": {
+   "about": "바꾼 까닭을 적는 창과 줄.",
+   "from": [
+    "static/css/components/foms-change-reason.css"
+   ]
+  },
+  "frontend/frame/styles/components/channel-mark.css": {
+   "about": "주문이 들어온 판매 채널 표시.",
+   "from": [
+    "static/css/components/foms-channel-mark.css"
+   ]
+  },
+  "frontend/frame/styles/components/chip-strip.css": {
+   "about": "옆으로 미는 단추 줄.",
+   "from": [
+    "static/css/components/foms-chip-strip.css"
+   ]
+  },
+  "frontend/frame/styles/components/drawing-alert.css": {
+   "about": "도면 확인을 알리는 창.",
+   "from": [
+    "static/css/components/foms-drawing-alert.css"
+   ]
+  },
+  "frontend/frame/styles/components/drawing-mobile-card.css": {
+   "about": "휴대폰 도면 카드.",
+   "from": [
+    "static/css/components/foms-drawing-mobile-card.css"
+   ]
+  },
+  "frontend/frame/styles/components/drawing-mobile.css": {
+   "about": "휴대폰 도면 목록과 상세.",
+   "from": [
+    "static/css/components/foms-drawing-mobile.css"
+   ]
+  },
+  "frontend/frame/styles/components/date-picker.css": {
+   "about": "날짜 고르는 창의 색.",
+   "from": [
+    "static/css/components/foms-flatpickr-theme.css"
+   ]
+  },
+  "frontend/frame/styles/components/form-field.css": {
+   "about": "휴대폰 입력 칸.",
+   "from": [
+    "static/css/components/foms-form-field.css"
+   ]
+  },
+  "frontend/frame/styles/components/graft-cells.css": {
+   "about": "시험 삼아 켠 칸의 표시.",
+   "from": [
+    "static/css/components/foms-graft-cells.css"
+   ]
+  },
+  "frontend/frame/styles/components/inspect-viewer.css": {
+   "about": "검수 사진을 크게 보는 창.",
+   "from": [
+    "static/css/components/foms-inspect-viewer.css"
+   ]
+  },
+  "frontend/frame/styles/components/kv-row.css": {
+   "about": "이름과 값을 한 줄에 놓는 칸.",
+   "from": [
+    "static/css/components/foms-kv-row.css"
+   ]
+  },
+  "frontend/frame/styles/components/lightbox.css": {
+   "about": "사진을 크게 보는 창.",
+   "from": [
+    "static/css/components/foms-lightbox.css"
+   ]
+  },
+  "frontend/frame/styles/components/mobile-filter-bar.css": {
+   "about": "휴대폰 거르개 줄.",
+   "from": [
+    "static/css/components/foms-mobile-filter-bar.css"
+   ]
+  },
+  "frontend/frame/styles/components/mobile-select.css": {
+   "about": "휴대폰에서 고르는 칸.",
+   "from": [
+    "static/css/components/foms-mobile-select.css"
+   ]
+  },
+  "frontend/frame/styles/components/qr-scan.css": {
+   "about": "QR 을 읽는 창.",
+   "from": [
+    "static/css/components/foms-qr-scan.css"
+   ]
+  },
+  "frontend/frame/styles/components/queue-card.css": {
+   "about": "휴대폰 목록 카드.",
+   "from": [
+    "static/css/components/foms-queue-card-v2.css"
+   ]
+  },
+  "frontend/frame/styles/components/reason-sheet.css": {
+   "about": "까닭을 고르는 창.",
+   "from": [
+    "static/css/components/foms-reason-sheet.css"
+   ]
+  },
+  "frontend/frame/styles/components/sticky-action-bar.css": {
+   "about": "화면 아래에 붙는 단추 줄.",
+   "from": [
+    "static/css/components/foms-sticky-action-bar.css"
+   ]
+  },
+  "frontend/frame/styles/components/swipe-actions.css": {
+   "about": "카드를 밀면 나오는 단추.",
+   "from": [
+    "static/css/components/foms-swipe-actions.css"
+   ]
+  },
+  "frontend/frame/styles/components/sync-badge.css": {
+   "about": "아직 보내지 못한 일의 수.",
+   "from": [
+    "static/css/components/foms-sync-badge.css"
+   ]
+  },
+  "frontend/frame/styles/components/tablet-day-strip.css": {
+   "about": "태블릿의 날짜 단추 줄.",
+   "from": [
+    "static/css/components/foms-tablet-day-strip.css"
+   ]
+  },
+  "frontend/frame/styles/components/tablet-side-sheet.css": {
+   "about": "태블릿 오른쪽에서 여는 창.",
+   "from": [
+    "static/css/components/foms-tablet-side-sheet.css"
+   ]
+  },
+  "frontend/frame/styles/components/theme-toggle.css": {
+   "about": "밝은 화면과 어두운 화면을 바꾸는 단추.",
+   "from": [
+    "static/css/components/foms-theme-toggle.css"
+   ]
+  },
+  "frontend/frame/styles/components/ui-zoom.css": {
+   "about": "화면 크기를 고르는 단추.",
+   "from": [
+    "static/css/components/foms-ui-zoom.css"
+   ]
+  },
+  "frontend/frame/styles/components/heroes.css": {
+   "about": "휴대폰 화면 맨 위의 요약 칸.",
+   "from": [
+    "static/css/components/foms-v2-domain-heroes.css"
+   ]
+  },
+  "frontend/frame/styles/components/photo-capture.css": {
+   "about": "사진을 찍어 올리는 단추.",
+   "from": [
+    "static/css/foms/photo-capture.css"
+   ]
+  }
+ },
+ "loads": {
+  "old": [
+   "static/css/foundation/style-pro-max.css",
+   "static/css/components/foms-theme-toggle.css",
+   "static/css/components/foms-ui-zoom.css",
+   "static/css/foundation/foms-tokens.css",
+   "static/css/foundation/erp-pro/01-intro-tokens.css",
+   "static/css/foundation/erp-pro/02-base-layout.css",
+   "static/css/foundation/erp-pro/03-card-pipeline.css",
+   "static/css/foundation/erp-pro/04-filter-table-badges-buttons.css",
+   "static/css/foundation/erp-pro/05-date-through-toast.css",
+   "static/css/foundation/erp-pro/06-mobile-print-utilities.css",
+   "static/css/foundation/erp-pro/07-forms-responsive-filters.css",
+   "static/css/foundation/erp-pro/09-mobile-erp-optimization.css",
+   "static/css/foundation/erp-pro/10-erp-mobile-v2-shell.css",
+   "static/css/foundation/erp-pro/11-queue-family-mobile.css",
+   "static/css/foundation/erp-pro/12-runtime-shell-loading.css",
+   "static/css/foundation/erp-pro/13-foms-shell-bridge.css",
+   "static/css/foundation/erp-pro/14-drawing-ok-scope.css",
+   "static/css/foundation/erp-pro.css",
+   "static/css/foundation/foms-shell.css",
+   "static/css/components/foms-buttons.css",
+   "static/css/components/foms-form-field.css",
+   "static/css/components/foms-chip-strip.css",
+   "static/css/components/foms-mobile-filter-bar.css",
+   "static/css/components/foms-queue-card-v2.css",
+   "static/css/components/foms-bottom-nav.css",
+   "static/css/foundation/foms-split-view.css",
+   "static/css/components/foms-kv-row.css",
+   "static/css/components/foms-alpine-toast.css",
+   "static/css/components/foms-lightbox.css",
+   "static/css/components/foms-swipe-actions.css",
+   "static/css/components/foms-a2hs-bar.css",
+   "static/css/components/foms-drawing-mobile.css",
+   "static/css/components/foms-drawing-mobile-card.css",
+   "static/css/components/foms-as-camera.css",
+   "static/css/foundation/foms-tablet-landscape.css",
+   "static/css/components/foms-tablet-side-sheet.css",
+   "static/css/foundation/foms-tablet-drawing-gallery.css",
+   "static/css/foundation/foms-tablet-drawing-detail.css",
+   "static/css/foundation/foms-tablet-rail.css",
+   "static/css/foundation/foms-tablet-as-compare.css",
+   "static/css/foundation/foms-tablet-construction.css",
+   "static/css/foundation/foms-mobile-v2-surfaces-hide.css",
+   "static/css/foms/photo-capture.css",
+   "static/css/components/foms-sticky-action-bar.css",
+   "static/css/components/foms-mobile-select.css",
+   "static/css/components/foms-change-reason.css",
+   "static/css/components/foms-channel-mark.css",
+   "static/css/components/foms-graft-cells.css",
+   "static/css/components/foms-flatpickr-theme.css",
+   "static/css/components/foms-sync-badge.css",
+   "static/css/components/foms-qr-scan.css",
+   "static/css/components/foms-drawing-alert.css",
+   "static/css/components/foms-reason-sheet.css",
+   "static/css/components/foms-inspect-viewer.css",
+   "static/css/components/foms-tablet-day-strip.css",
+   "static/css/components/foms-v2-domain-heroes.css"
+  ],
+  "new": [
+   "frontend/frame/styles/base.css",
+   "frontend/frame/styles/erp.css",
+   "frontend/frame/styles/phone-cards.css",
+   "frontend/frame/styles/components/bottom-nav.css",
+   "frontend/frame/styles/phone-split.css",
+   "frontend/frame/styles/phone-actions.css",
+   "frontend/frame/styles/phone-drawing.css",
+   "frontend/frame/styles/components/as-camera.css",
+   "frontend/frame/styles/tablet.css",
+   "frontend/frame/styles/tablet-screens.css",
+   "frontend/frame/styles/foundation/phone-only.css",
+   "frontend/frame/styles/parts.css",
+   "frontend/frame/styles/marks.css",
+   "frontend/frame/styles/components/graft-cells.css",
+   "frontend/frame/styles/components/date-picker.css",
+   "frontend/frame/styles/badges.css",
+   "frontend/frame/styles/components/drawing-alert.css",
+   "frontend/frame/styles/components/reason-sheet.css",
+   "frontend/frame/styles/components/inspect-viewer.css",
+   "frontend/frame/styles/components/tablet-day-strip.css",
+   "frontend/frame/styles/components/heroes.css"
+  ]
+ },
+ "screens": [
+  "templates/**/*.html",
+  "frontend/**/*.ts",
+  "static/js/**/*.js"
+ ]
+}

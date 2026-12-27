@@ -1,0 +1,271 @@
+/* 입력 칸과 좁은 화면의 거르개. */
+/* ===== Form Inputs ===== */
+.erp-pro-input,
+.erp-pro-select {
+  display: block;
+  width: 100%;
+  padding: var(--erp-space-sm) var(--erp-space-md);
+  font-size: var(--erp-font-size-sm);
+  font-family: var(--erp-font-family);
+  color: var(--erp-text-primary);
+  background: var(--erp-bg-card);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  transition: border-color var(--erp-transition-fast), box-shadow var(--erp-transition-fast);
+}
+
+.erp-pro-input:focus,
+.erp-pro-select:focus {
+  outline: none;
+  border-color: var(--erp-primary);
+  box-shadow: 0 0 0 3px var(--erp-primary-bg);
+}
+
+.erp-pro-input::placeholder {
+  color: var(--erp-text-muted);
+}
+
+.erp-pro-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748B' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right var(--erp-space-sm) center;
+  background-repeat: no-repeat;
+  background-size: 1.5em 1.5em;
+  padding-right: 2.5rem;
+}
+
+/* Filter Form Layout */
+.erp-pro-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--erp-space-md);
+  align-items: flex-end;
+}
+
+.erp-pro-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-xs);
+  min-width: 140px;
+}
+
+.erp-pro-filter-label {
+  font-size: var(--erp-font-size-xs);
+  font-weight: 500;
+  color: var(--erp-text-secondary);
+}
+
+/* 2026-11-05 — 이름 옆 덧말 '(최대 3개월)'(.small = 0.875em)이 12px 이름 안에서 10.5px 로 더 작아졌다. 이름과 같은 12px. */
+.erp-pro-filter-label .small {
+  font-size: inherit;
+}
+
+.erp-pro-filter-actions {
+  display: flex;
+  gap: var(--erp-space-sm);
+  align-items: center;
+}
+
+/* 필터 영역 버튼: 아이콘 크기에 맞게 박스 최소화.
+   2026-11-05 — 단추 31px · 고르기 36px · 입력칸 39px 로 한 줄 높이가 셋이었다 → 입력칸 높이(14px 글자 x 1.5 +
+   위아래 8px + 테두리 2px = 39px)에 단추 · 고르기를 맞춘다. 폰 한 줄 필터(--inline-mobile)는 아래 40px 규칙이 덮는다. */
+.erp-pro-filter-form select.erp-pro-input,
+.erp-pro-filter-form .erp-pro-select {
+  min-height: calc(var(--erp-font-size-sm) * 1.5 + var(--erp-space-sm) * 2 + 2px);
+}
+
+.erp-pro-filter-form .erp-pro-filter-actions .erp-pro-btn {
+  padding: 4px 12px;
+  min-height: calc(var(--erp-font-size-sm) * 1.5 + var(--erp-space-sm) * 2 + 2px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.erp-pro-filter-form .erp-pro-filter-actions .erp-pro-btn i {
+  font-size: 0.875rem;
+}
+
+/* Filter Header Variant */
+.erp-pro-card__header--filter {
+  padding: var(--erp-space-md);
+}
+
+/* Link styles */
+.erp-pro-link {
+  color: var(--erp-primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.erp-pro-link:hover {
+  color: var(--erp-primary-dark);
+  text-decoration: underline;
+}
+
+/* Table cell wrap */
+.erp-pro-table__cell--wrap {
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* Empty State */
+.erp-pro-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--erp-space-xl);
+  color: var(--erp-text-muted);
+  text-align: center;
+}
+
+.erp-pro-empty i {
+  font-size: 3rem;
+  margin-bottom: var(--erp-space-md);
+  opacity: 0.5;
+}
+
+.erp-pro-empty p {
+  margin: 0;
+  font-size: var(--erp-font-size-base);
+}
+
+/* Info Button Style */
+.erp-pro-btn--info {
+  background: var(--erp-info);
+  color: var(--erp-text-white);
+  border: 1px solid var(--erp-info);
+}
+
+.erp-pro-btn--info:hover {
+  background: var(--erp-info-dark);
+  border-color: var(--erp-info-dark);
+}
+
+/* Outline Button Style */
+.erp-pro-btn--outline {
+  background: transparent;
+  color: var(--erp-primary);
+  border: 1px solid var(--erp-primary);
+}
+
+.erp-pro-btn--outline:hover {
+  background: var(--erp-primary-bg);
+}
+
+/* Responsive Filter Form */
+@media (max-width: 768px) {
+  .erp-pro-card__header--filter {
+    padding-top: 0.5rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    padding-bottom: 0.5rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    padding-left: var(--erp-space-sm) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    padding-right: var(--erp-space-sm) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  .erp-pro-filter-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .erp-pro-filter-group {
+    width: 100%;
+    min-width: auto;
+  }
+  
+  .erp-pro-filter-actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  
+  .erp-pro-filter-actions .erp-pro-btn {
+    flex: 1;
+    min-width: 80px;
+  }
+}
+
+/* 모바일: 필터 1행(검색·상태·담당자) + 2행(체크박스) + 3행(버튼), 미니멀 세로폭 */
+@media (max-width: 768px) {
+  .erp-pro-filter-form--inline-mobile {
+    display: grid !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    grid-template-columns: 1fr minmax(72px, auto) 1fr !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    grid-template-rows: auto auto auto !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    gap: 0.5rem 0.5rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    align-items: center !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  /* 1행: 검색 | 상태 | 도면 담당자 (한 줄, 미니멀) */
+  .erp-pro-filter-form--inline-mobile .erp-pro-filter-group:nth-child(1) {
+    grid-column: 1 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    grid-row: 1 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    min-width: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+  .erp-pro-filter-form--inline-mobile .erp-pro-filter-group:nth-child(2) {
+    grid-column: 2 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    grid-row: 1 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    min-width: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+  .erp-pro-filter-form--inline-mobile .erp-pro-filter-group:nth-child(3) {
+    grid-column: 3 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    grid-row: 1 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    min-width: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  .erp-pro-filter-form--inline-mobile .erp-pro-filter-label {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+
+  .erp-pro-filter-form--inline-mobile .erp-pro-input {
+    width: 100% !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    min-width: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    box-sizing: border-box !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    padding: 0.4rem 0.4rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    font-size: 0.875rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    min-height: 40px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  /* 2행: 내 할 일 / 미확인만 / 오늘 마감 */
+  .erp-pro-filter-form--inline-mobile .d-flex.flex-wrap.gap-2 {
+    grid-column: 1 / -1 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    grid-row: 2 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    display: flex !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    flex-wrap: wrap !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    gap: 0.5rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    align-items: center !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  .erp-pro-filter-form--inline-mobile .form-check,
+  .erp-pro-filter-form--inline-mobile .form-check .small,
+  .erp-pro-filter-form--inline-mobile .form-check span {
+    white-space: nowrap !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  .erp-pro-filter-form--inline-mobile .form-check {
+    flex-shrink: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    margin-bottom: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    min-height: 36px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    display: inline-flex !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    align-items: center !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  /* 3행: 조회 / 초기화 */
+  .erp-pro-filter-form--inline-mobile .erp-pro-filter-actions {
+    grid-column: 1 / -1 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    grid-row: 3 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    display: flex !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    justify-content: flex-end !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    gap: 0.5rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  .erp-pro-filter-form--inline-mobile .erp-pro-filter-actions .erp-pro-btn {
+    min-height: 40px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    min-width: 44px !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    padding: 0.4rem 0.6rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    font-size: 0.875rem !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  .erp-pro-filter-form--inline-mobile .erp-pro-btn span {
+    display: inline !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+}
+
