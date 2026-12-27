@@ -67,7 +67,7 @@ def test_as_map_query_matches_tab_incomplete_population(app):
     assert excluded_status.id not in row_ids
 
     # 탭 SSOT 교차검증: 같은 모집단을 read model 조건으로 직접 뽑아 일치 확인
-    from foms.services.as_dashboard_read_model import build_as_tab_query_conditions
+    from tests.support.as_board_paths import build_as_tab_query_conditions
     conditions = build_as_tab_query_conditions(dialect_name='sqlite')
     tab_ids = {
         r.id

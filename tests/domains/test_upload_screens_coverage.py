@@ -51,6 +51,9 @@ EXEMPT = {
 
 # 화면째 모는 시험이 없는 화면이 있다. 대신 줄이기를 맡긴 글자를 (파일, 글자 모양)으로 붙든다.
 SHRUNK_NOT_DRIVEN = {
+    # 줄이기는 두 파일이 부르는 공용 올리기 스크립트가 한다.
+    "frontend/as_board/outside.ts": ("frontend/as_board/outside.ts", r"=> ask\('fomsUploadOrderAttachmentsBatch'\)"),
+    "frontend/as_board/reintake-submit.ts": ("frontend/as_board/reintake-submit.ts", r"const result = await upload\(\{"),
     "static/js/cs-agent/edit-detail.js": ("static/js/cs-agent/edit-detail.js", r"var blob = await shrink\(files\[i\]\)"),
     "frontend/assistant/send/edit_save.ts": ("frontend/assistant/send/edit_detail.ts", r"const blob = await shrink\(files\[i\]"),
     "frontend/completion/lib/photo-upload.ts": ("frontend/completion/lib/photo-upload.ts", r"window\.fomsUploadOrderAttachmentsBatch\?\.\("),

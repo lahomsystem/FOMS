@@ -27,6 +27,8 @@ from db import db_session
 from models import Order, OrderAttachment
 
 from tests.support.asset_urls import css_bundle
+from tests.support.as_board_paths import name_in_page
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -40,7 +42,7 @@ CORE_MEDIA_QUERY = (
 
 
 def _read(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return as_source(rel)
 
 
 def _norm(text: str) -> str:
@@ -104,7 +106,7 @@ def test_as_dashboard_body_includes_compare_cohort_gated() -> None:
     body = _norm(_read(AS_DASHBOARD_BODY))
     assert (
         "{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces %}"
-        "{% include 'cs/partials/tablet_as_compare_body.html' %}"
+        f"{{% include '{name_in_page('cs/partials/tablet_as_compare_body.html')}' %}}"
         "{% endif %}"
     ) in body
 
@@ -207,7 +209,7 @@ def _make_as_image(order_id, name, when, *, file_type="image", key=None):
 
 def test_compare_photos_split_by_completion_date(app) -> None:
     """완료일 이전 이미지 = before(접수 시), 완료일 당일/이후 = after(조치 후). 비이미지 제외."""
-    from foms.services.as_dashboard_display import batch_resolve_as_compare_photos
+    from tests.support.as_board_paths import batch_resolve_as_compare_photos, patch_target
 
     today = datetime.date.today()
     order = _make_as_order(
@@ -237,8 +239,8 @@ def test_compare_photos_split_by_completion_date(app) -> None:
     )
     db_session.commit()
 
-    with patch(
-        "foms.services.as_dashboard_display.build_file_view_url",
+    with patch.object(
+        *patch_target("build_file_view_url"),
         side_effect=lambda k: "/f/" + k,
     ):
         result = batch_resolve_as_compare_photos([order], db_session)
@@ -251,7 +253,7 @@ def test_compare_photos_split_by_completion_date(app) -> None:
 
 def test_compare_photos_incomplete_all_before(app) -> None:
     """미완료 건(완료일 없음)은 전량 before, after 는 빈 리스트(→ placeholder)."""
-    from foms.services.as_dashboard_display import batch_resolve_as_compare_photos
+    from tests.support.as_board_paths import batch_resolve_as_compare_photos, patch_target
 
     today = datetime.date.today()
     order = _make_as_order(status="AS_RECEIVED", completed=None, received=today.strftime("%Y-%m-%d"))
@@ -262,8 +264,8 @@ def test_compare_photos_incomplete_all_before(app) -> None:
     )
     db_session.commit()
 
-    with patch(
-        "foms.services.as_dashboard_display.build_file_view_url",
+    with patch.object(
+        *patch_target("build_file_view_url"),
         side_effect=lambda k: "/f/" + k,
     ):
         result = batch_resolve_as_compare_photos([order], db_session)
@@ -342,8 +344,14 @@ def test_compare_css_has_pcbar_subtab_and_density_levels() -> None:
 def test_as_dashboard_body_loads_tablet_as_compare_js_cohort_gated() -> None:
     """CTA 배선 JS 는 v2 코호트 게이트 안에서 defer 로드(폰 무동작, 태블릿 활성)."""
     body = _norm(_read(AS_DASHBOARD_BODY))
-    assert "js/foms/tablet-as-compare.js" in body
-    js_idx = body.index("js/foms/tablet-as-compare.js")
+    script = name_in_page("js/foms/tablet-as-compare.js")
+    assert body.count(script) == 1
+    js_idx = body.index(script)
+    if script.startswith("dist/"):
+        # 새 화면은 묶음 하나라 늘 싣는다. 단추는 v2 화면에만 그리는 조각에 있어 다른 화면에서는 눌릴 것이 없다.
+        assert "defer" in body[js_idx : body.index("</script>", js_idx)]
+        assert "foms-as-compare-complete" not in body and "foms-as-compare-reschedule" not in body
+        return
     gate_idx = body.rindex("{% if erp_mobile_v2_enabled %}", 0, js_idx)
     end_idx = body.index("{% endif %}", js_idx)
     assert gate_idx < js_idx < end_idx
@@ -351,7 +359,7 @@ def test_as_dashboard_body_loads_tablet_as_compare_js_cohort_gated() -> None:
 
 def test_service_sets_as_visit_time_from_schedule(app) -> None:
     """방문 시각 DTO(as_visit_time) = 이미 로드된 structured_data.schedule.as_visit.time 재소비."""
-    from foms.services.as_dashboard_display import apply_as_dashboard_row_display_fields
+    from tests.support.as_board_paths import apply_as_dashboard_row_display_fields
 
     order = Order(
         received_date="2026-01-01",

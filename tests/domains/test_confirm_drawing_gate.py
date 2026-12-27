@@ -303,6 +303,8 @@ _PRODUCTION_ENTRY_TABLE = {
 }
 
 _MAIN_RAW_WRITER_FILES = {
+    # AS 진행을 맡은 새 코드 — 아래 as_cycle_service.py 와 같은 일을 하고, 옛 파일을 지울 때까지 둘 다 있다.
+    "foms/areas/as_visits/service/cycle_run.py",
     "foms/api/erp_orders_structured.py",
     "foms/api/orders/field_update.py",
     "foms/api/orders/status.py",

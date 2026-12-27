@@ -5,7 +5,7 @@ DB/Flask 불필요 — dict fixture 만으로 검증한다.
 """
 from datetime import datetime
 
-from foms.services.orders.as_schedule_link import (
+from tests.support.as_visits_paths import (
     LINK_PATH,
     SOURCE_NEARBY,
     SOURCE_SHIPMENT,

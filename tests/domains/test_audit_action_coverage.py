@@ -28,6 +28,7 @@ from tests.support.quest_seed import confirm_quest_completed
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.production_steps_seed import mark_order_inspected
 from tests.support.order_queries import security_logs as _logs
+from tests.support.as_board_paths import source as as_source
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _counter = itertools.count(1)
@@ -326,7 +327,7 @@ _SHARED_AUDIT_BUILDER = "foms/services/orders/order_action_audit.py"
 
 def _wired_source(path: str) -> str:
     """배선 파일 원문. 감사 줄 내용을 공용 조각에서 만드는 파일이면 그 조각 원문을 이어 붙인다."""
-    source = (_REPO_ROOT / path).read_text(encoding="utf-8")
+    source = as_source(path)
     if "order_action_audit import" in source:
         source += (_REPO_ROOT / _SHARED_AUDIT_BUILDER).read_text(encoding="utf-8")
     return source
@@ -336,7 +337,7 @@ def test_wired_paths_do_not_write_security_log_directly():
     """``db.add(SecurityLog(...))`` 직접 쓰기 금지 — 구조화 컬럼이 통째로 비게 된다."""
     offenders = [
         path for path in _WIRED_PATHS
-        if "SecurityLog(" in (_REPO_ROOT / path).read_text(encoding="utf-8")
+        if "SecurityLog(" in as_source(path)
     ]
     assert not offenders, f"raw SecurityLog 쓰기가 남아 있다: {offenders}"
 

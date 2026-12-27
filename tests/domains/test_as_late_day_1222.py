@@ -10,7 +10,6 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.orders.as_late_day import is_as_day_after_construction
 from models import OrderAttachment
 from tests.domains.test_as_cancel import _log, _order, _register, _reload
 from tests.domains.test_as_cancel import _login as _plain_login
@@ -19,6 +18,7 @@ from tests.domains.test_as_installer_done_api import _assign
 from tests.domains.test_construction_phone_home import TODAY, _d, _home
 from tests.domains.test_construction_phone_home import _order as _cons_order
 from tests.domains.test_packing_factory_screens import _login
+from tests.support.as_visits_paths import is_as_day_after_construction
 
 DAY = "2026-12-22"
 

@@ -1,0 +1,20 @@
+/* AS 화면의 스타일을 싣는 차례대로 모은다. */
+@import './css/timeline.css';
+@import './css/round-chart.css';
+@import './css/round-chart-parts.css';
+@import './css/attachment-order.css';
+@import './css/list.css';
+@import './css/filters.css';
+@import './css/drift.css';
+@import './css/people.css';
+@import './css/visit-windows.css';
+@import './css/cycles.css';
+@import './css/sales-delivery.css';
+@import './css/sales-delivery-assign.css';
+@import './css/drawing-request.css';
+@import './css/close-no-visit.css';
+@import './css/phone-controls.css';
+@import './css/phone-card.css';
+@import './css/phone-card-parts.css';
+@import './css/phone-sheet.css';
+@import './css/finish-ask.css';

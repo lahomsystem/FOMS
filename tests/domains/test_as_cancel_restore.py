@@ -15,10 +15,11 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.orders import sales_delivery_link as sdl
-from foms.services.orders.as_cycle_cancel import PRIOR_UNKNOWN_MESSAGE
 from foms.services.orders.state_axes import read_as_status
 from models import OrderEvent
 from tests.domains.test_as_cancel import _cancel, _login, _order, _register, _reload
+from tests.support.as_visits_paths import PRIOR_UNKNOWN_MESSAGE
+from tests.support.as_board_paths import source as as_source
 
 
 def _edit_sd(order_id: int, change) -> None:
@@ -223,7 +224,7 @@ def test_cancel_reason_longer_than_500_is_400(client) -> None:
 def test_cancel_script_closes_the_window_first_and_clears_the_reception_draft() -> None:
     """창 안 단추: 사유를 묻기 전에 창을 닫고(Bootstrap 포커스 가둠), 성공하면 그 주문의 접수 초안을 지운다."""
     root = Path(__file__).resolve().parents[2]
-    js = (root / "static/js/orders/erp-as-cancel.js").read_text(encoding="utf-8")
+    js = as_source("static/js/orders/erp-as-cancel.js")
     handler = js[js.index("document.addEventListener('click'"):]
     assert handler.index("closeHostModal(btn") < handler.index("askReason(")
     assert "hidden.bs.modal" in js and "inst.hide()" in js

@@ -6,13 +6,14 @@ from pathlib import Path
 import pytest
 
 from tests.domains._upload_new_code import new_ts_sources
+from tests.support.as_board_paths import files as as_files
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 UPLOAD_SURFACES = [
     ROOT / "static/js/orders/erp-order-shared.js",
-    ROOT / "static/js/cs/as-dashboard.js",
+    *as_files("static/js/cs/as-dashboard.js"),
     ROOT / "templates/construction/partials/scripts.html",
     ROOT / "templates/drawing/partials/workbench_detail_body.html",
     ROOT / "static/js/orders/dashboard/erp-dashboard-drawing.js",

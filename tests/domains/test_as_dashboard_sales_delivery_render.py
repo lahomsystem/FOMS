@@ -17,14 +17,13 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderScheduleDate, User
+from tests.support.as_board_paths import source as as_source
 
-_ROOT = Path(__file__).resolve().parents[2]
 _TODAY = date.today().strftime("%Y-%m-%d")
 
 
@@ -296,7 +295,7 @@ def test_summary_pills_are_absent_on_other_tabs(client):
 
 def test_sales_delivery_modal_markup_exists():
     """배정 모달(#salesDeliveryModal)과 정렬 탭 3종·빈 상태 택배 버튼이 마크업에 있다."""
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
 
     assert 'id="salesDeliveryModal"' in body
     assert 'id="salesDeliveryResults"' in body
@@ -314,7 +313,7 @@ def test_sales_delivery_modal_markup_exists():
 
 def test_sales_delivery_js_hooks_exist():
     """신규 IIFE 가 살아 있고, 기존 nearby 모달 로직과 분리돼 있다."""
-    js = (_ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-dashboard.js")
 
     assert "function salesDeliveryAssign()" in js
     assert "/sales-delivery" in js
@@ -342,7 +341,7 @@ def test_table_colgroup_and_head_have_thirteen_matching_columns():
     두 값이 어긋나면 table-layout:fixed 의 폭 배분이 통째로 어긋난다(2026-07-28 붕괴 이력).
     빈 목록 행 colspan 도 같은 수여야 "데이터가 없습니다" 줄이 표를 가로지른다.
     """
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     colgroup = body[body.index("<colgroup>"):body.index("</colgroup>")]
     thead = body[body.index("<thead>"):body.index("</thead>")]
 
