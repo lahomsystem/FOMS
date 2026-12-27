@@ -57,6 +57,6 @@
     ]
   },
   "assets": {
-    "css/contexts/construction/dashboard.css": "dist/construction-home.css"
+    "css/contexts/construction/dashboard.css": "dist/construction-home-list.css"
   }
 }

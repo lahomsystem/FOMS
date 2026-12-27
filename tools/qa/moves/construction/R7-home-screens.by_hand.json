@@ -1,18 +1,18 @@
 {
   "templates/construction/dashboard.html": {
-    "why": "시공 틀이 완료 화면 틀과 빈 칸 하나만 달라 완료 화면 틀을 함께 쓴다. 그린 화면은 빈 줄 하나만 다르다. 스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
+    "why": "시공 틀이 완료 화면 틀과 빈 칸 하나만 달라 완료 화면 틀을 함께 쓴다. 그린 화면은 빈 줄 하나만 다르다. 머리에서 싣던 스타일은 head_styles.html 에, 본문에서 싣던 것은 styles.html 에 모았다. 옛 CSS 는 자리마다 묶음 하나(dist/construction-home.css · dist/construction-home-list.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
   },
   "templates/construction/partials/dashboard_fragment.html": {
-    "why": "스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
+    "why": "머리에서 싣던 스타일은 head_styles.html 에, 본문에서 싣던 것은 styles.html 에 모았다. 옛 CSS 는 자리마다 묶음 하나(dist/construction-home.css · dist/construction-home-list.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
   },
   "templates/construction/partials/dashboard_body.html": {
-    "why": "스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다. 종 숫자의 display:none 은 이미 붙어 있는 hidden 과 같은 뜻이라 뗐다",
+    "why": "머리에서 싣던 스타일은 head_styles.html 에, 본문에서 싣던 것은 styles.html 에 모았다. 옛 CSS 는 자리마다 묶음 하나(dist/construction-home.css · dist/construction-home-list.css)가 되었고, 겹치는 선택자의 차례는 그대로다. 종 숫자의 display:none 은 이미 붙어 있는 hidden 과 같은 뜻이라 뗐다",
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
   },
   "templates/construction/partials/styles.html": {
-    "why": "스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
+    "why": "머리에서 싣던 스타일은 head_styles.html 에, 본문에서 싣던 것은 styles.html 에 모았다. 옛 CSS 는 자리마다 묶음 하나(dist/construction-home.css · dist/construction-home-list.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
   },
   "templates/construction/partials/filters.html": {

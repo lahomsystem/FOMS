@@ -3,6 +3,7 @@
     "construction-home": "main.ts"
   },
   "styles": {
-    "construction-home.css": "main.css"
+    "construction-home.css": "main.css",
+    "construction-home-list.css": "list.css"
   }
 }

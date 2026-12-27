@@ -43,7 +43,7 @@
       ]
     },
     "templates/construction_home/styles.html": {
-      "about": "시공 화면의 모양 파일.",
+      "about": "본문에서 싣는 시공 화면의 모양 파일.",
       "from": [
         "templates/construction/partials/styles.html"
       ]

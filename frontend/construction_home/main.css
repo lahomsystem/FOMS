@@ -1,4 +1,4 @@
-/* 시공 화면의 스타일을 싣는 차례대로 모은다. */
+/* 시공 화면의 모양 가운데 페이지 머리에서 싣는 것: 휴대폰 화면과 완료 확인 창. */
 @import './css/mobile-card.css';
 @import './css/gate.css';
 @import './css/gate-phone.css';
@@ -6,11 +6,3 @@
 @import './css/phone-card.css';
 @import './css/phone-detail.css';
 @import './css/phone-as-done.css';
-@import './css/tablet-first.css';
-@import './css/pc-filters.css';
-@import './css/pc-grid.css';
-@import './css/pc-table.css';
-@import './css/pc-cells.css';
-@import './css/pc-list.css';
-@import './css/pc-small.css';
-@import './css/pc-detail.css';

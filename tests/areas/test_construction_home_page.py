@@ -94,9 +94,11 @@ _FILE_TAG = re.compile(r"""<link rel="stylesheet" href="(?P<style>[^"]+)">|<scri
 #: 묶음 안으로 옮긴 옛 파일 → 묶음.
 _BUNDLED = dict.fromkeys(
     ("css/components/foms-construction-mobile-card.css", "css/components/foms-complete-gate.css",
-     "css/components/foms-field-construction.css", "css/contexts/construction/tablet-first.css",
-     "css/contexts/construction/dashboard.css"),
+     "css/components/foms-field-construction.css"),
     "dist/construction-home.css",
+) | dict.fromkeys(
+    ("css/contexts/construction/tablet-first.css", "css/contexts/construction/dashboard.css"),
+    "dist/construction-home-list.css",
 ) | dict.fromkeys(
     ("js/construction/foms-visit-items.js", "js/construction/foms-cgate-thumbs.js", "js/construction/foms-complete-gate.js",
      "js/construction/foms-field-home.js", "js/construction/foms-as-done.js", "js/construction/foms-as-left.js",
@@ -209,10 +211,14 @@ def _filled_lines(html: str) -> list[str]:
     return [line for line in lines if line]
 
 
-def _files(html: str) -> set[str]:
-    """화면이 싣는 스타일과 스크립트의 이름. 묶음 안으로 옮긴 옛 파일은 묶음 이름으로 센다."""
-    found = (re.sub(r"^/static/|\?.*$", "", tag["style"] or tag["script"]) for tag in _FILE_TAG.finditer(html))
-    return {_BUNDLED.get(name, name) for name in found}
+def _files(html: str) -> set[tuple[bool, str]]:
+    """화면이 싣는 스타일과 스크립트의 (머리에 있는지, 이름). 묶음 안으로 옮긴 옛 파일은 묶음 이름으로 센다.
+
+    본문에서 실은 것은 다른 화면으로 옮기면 사라지고 머리에서 실은 것은 남으므로 자리도 함께 본다.
+    """
+    head = html.find("</head>")
+    names = ((tag.start() < head, re.sub(r"^/static/|\?.*$", "", tag["style"] or tag["script"])) for tag in _FILE_TAG.finditer(html))
+    return {(in_head, _BUNDLED.get(name, name)) for in_head, name in names}
 
 
 def _addresses(who: str) -> dict[str, str]:

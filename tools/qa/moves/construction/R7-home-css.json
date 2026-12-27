@@ -55,6 +55,6 @@
     "css/components/foms-construction-mobile-card.css": "dist/construction-home.css",
     "css/components/foms-complete-gate.css": "dist/construction-home.css",
     "css/components/foms-field-construction.css": "dist/construction-home.css",
-    "css/contexts/construction/tablet-first.css": "dist/construction-home.css"
+    "css/contexts/construction/tablet-first.css": "dist/construction-home-list.css"
   }
 }
