@@ -1,5 +1,5 @@
 /** 견적 저장 단추. */
-import { html, setHtml } from '../../shell/html';
+import { html, NOTHING, setHtml } from '../../shell/html';
 import type { Answer } from '../base/answer';
 import { textOf } from '../base/answer';
 import { generateEstimateId } from '../base/ids';
@@ -73,10 +73,11 @@ async function save(button: HTMLButtonElement): Promise<void> {
   const orderId = new URLSearchParams(window.location.search).get('order_id');
   const order = orderId ? { order_id: orderId } : {};
   const body = { estimate_id: getDatabaseEstimateId(), customer_name: customer, estimate_data: { ...data, ...order }, ...order };
-  const label = button.innerHTML;
+  const label = Array.from(button.childNodes);
   const release = (): void => {
     button.disabled = false;
-    button.innerHTML = label;
+    setHtml(button, NOTHING);
+    button.append(...label);
   };
   button.disabled = true;
   setHtml(button, html`<i class="fas fa-spinner fa-spin"></i> 저장 중...`);

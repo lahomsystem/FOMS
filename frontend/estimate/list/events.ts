@@ -1,4 +1,5 @@
 /** 견적 목록에서 누른 것. 카드의 단추 넷과 카드 바탕을 가려 듣는다. */
+import { hear } from '../base/leaving';
 import { html, setHtml } from '../../shell/html';
 import { generateEstimateId, isSameId } from '../base/ids';
 import type { EstimateItem } from '../base/types';
@@ -62,5 +63,5 @@ function onClick({ target }: MouseEvent): void {
 
 /** 문서에서 듣는다. 휴대폰 화면은 목록을 다른 자리로 옮기고, 카드를 누르면 목록에서 먼저 받아 여기까지 오지 않게 한다. */
 export function startListEvents(): void {
-  document.addEventListener('click', onClick);
+  hear(document, 'click', onClick);
 }

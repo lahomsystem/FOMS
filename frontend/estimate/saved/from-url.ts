@@ -1,4 +1,5 @@
 /** 주소에 적힌 견적 · 주문 · 고객명으로 계산기를 연다. 주문 화면 옆에 끼워 열면 고객명이 바뀔 때마다 받아 적는다. */
+import { hear } from '../base/leaving';
 import { html, setHtml } from '../../shell/html';
 import type { Answer } from '../base/answer';
 import { textOf } from '../base/answer';
@@ -24,8 +25,8 @@ function writeCustomerName(customerName: unknown): void {
 }
 
 function listenOrderPage(): void {
-  // 주문 화면은 다른 창이라 이 창에서만 들을 수 있다. 계산기는 늘 문서째 새로 열려 겹쳐 쌓이지 않는다.
-  window.addEventListener('message', (event: MessageEvent<{ type?: string; customerName?: unknown } | null>) => {
+  // 주문 화면은 다른 창이라 이 창에서만 들을 수 있다.
+  hear(window, 'message', (event: MessageEvent<{ type?: string; customerName?: unknown } | null>) => {
     if (event.origin !== window.location.origin) return;
     if (event.data?.type === 'foms:wdc:set-customer-name') writeCustomerName(event.data.customerName);
   });

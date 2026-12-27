@@ -1,4 +1,5 @@
 /** 휴대폰에서 고르기 칸을 누르면 기기의 고르기 창 대신 화면 아래에서 올라오는 창을 띄운다. */
+import { hear } from '../base/leaving';
 import { html, setHtml } from '../../shell/html';
 
 const FIELDS = 'select.base-product-select, select[data-category-option-select], select.note-select';
@@ -56,10 +57,10 @@ function openFor(event: Event): void {
   open(select);
 }
 
-/** 줄이 나중에 생기므로 화면 전체에서 듣는다. 계산기는 늘 문서째 새로 열려 겹쳐 쌓이지 않는다. */
+/** 줄이 나중에 생기므로 화면 전체에서 듣는다. */
 export function startSelectSheet(): void {
-  document.body.addEventListener('mousedown', openFor);
-  document.body.addEventListener('keydown', (event) => {
+  hear(document.body, 'mousedown', openFor);
+  hear(document.body, 'keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') openFor(event);
   });
 }

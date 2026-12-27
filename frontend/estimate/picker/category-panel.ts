@@ -1,4 +1,5 @@
 /** 분류별 고르기 창. 화면에 하나만 만들어 칸마다 다시 채워 쓴다. */
+import { hear } from '../base/leaving';
 import { followScroll, placePanel } from './category-position';
 import { button, createGroup, createShell, element, setGroupOpen, setPanelKind, type Shell } from './shell';
 
@@ -43,8 +44,8 @@ function ensureOverlay(): Overlay {
   document.body.append(shell.backdrop, shell.panel);
   overlay = { ...shell, body, trigger: null, stopFollowing: null };
   // 창이 하나뿐이라 듣기도 처음 열 때 한 번만 단다.
-  window.addEventListener('resize', onResize);
-  document.addEventListener('keydown', (event) => {
+  hear(window, 'resize', onResize);
+  hear(document, 'keydown', (event) => {
     if (event.key === 'Escape') closePanel();
   });
   return overlay;

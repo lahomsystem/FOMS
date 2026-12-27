@@ -1,12 +1,14 @@
 /** 구성품 줄에서 누르고 적는 일. 줄은 자주 새로 그려지므로 줄을 담는 상자에서 듣는다. */
 
+import { appendHtml } from '../base/append';
 import { updateBaseWidthPreview } from '../base/width-text';
 import { calculateEstimate } from '../money/show-current';
 import { baseRows, fillPrice1, readFee } from './base-row-read';
 import { markMode, renderFee, showModeFields, showPricingFields } from './base-row-view';
 
 function addFee(row: Element): void {
-  row.querySelector('.base-additional-fees-list')?.insertAdjacentHTML('beforeend', renderFee({}).text);
+  const fees = row.querySelector('.base-additional-fees-list');
+  if (fees) appendHtml(fees, renderFee({}));
 }
 
 function removeEmptyFees(row: Element): void {

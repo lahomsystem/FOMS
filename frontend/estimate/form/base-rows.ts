@@ -1,5 +1,6 @@
 /** 입력 칸의 구성품 줄. 줄마다 제품을 고르거나 단가를 직접 적고 추가금을 붙인다. */
 
+import { appendHtml } from '../base/append';
 import { html, NOTHING, setHtml } from '../../shell/html';
 import { updateBaseWidthPreview } from '../base/width-text';
 import { calculateEstimate } from '../money/show-current';
@@ -63,7 +64,7 @@ export function updateProductOptions(): void {
 function addRow(): void {
   const container = rowsContainer();
   if (!container) return;
-  container.insertAdjacentHTML('beforeend', renderBaseRow({ mode: 'select' }).text);
+  appendHtml(container, renderBaseRow({ mode: 'select' }));
   finishRow(container.lastElementChild as HTMLElement);
   calculateEstimate();
 }

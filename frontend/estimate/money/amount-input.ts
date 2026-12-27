@@ -1,5 +1,6 @@
 /** 금액 칸에 적는 대로 천 단위 쉼표를 넣는다. */
 
+import { hear } from '../base/leaving';
 import { formatPrice } from '../base/numbers';
 
 /** 가로 칸은 넣지 않는다. 가로에서는 쉼표가 항을 나누는 글자다. */
@@ -31,5 +32,5 @@ function formatWhileTyping(event: Event): void {
 
 /** 구성품과 옵션 줄은 나중에 생기므로 문서에서 한 번에 듣는다. */
 export function startAmountInputs(): void {
-  document.addEventListener('input', formatWhileTyping);
+  hear(document, 'input', formatWhileTyping);
 }

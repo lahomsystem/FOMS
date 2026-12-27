@@ -1,4 +1,5 @@
 /** 추가 옵션과 비고를 여러 개 골라 한 번에 줄로 넣는 창. 고르는 도구일 뿐이라 생긴 줄은 한 줄씩 넣은 것과 같다. */
+import { hear } from '../base/leaving';
 import { appendOptionRow } from '../form/option-rows';
 import { addNoteItem } from '../form/notes';
 import { commitPicked } from './multi-add-commit';
@@ -44,7 +45,7 @@ function ensureView(): View {
     confirm: confirmPicked,
   });
   // 창이 하나뿐이라 듣기도 처음 열 때 한 번만 단다.
-  document.addEventListener('keydown', (event) => {
+  hear(document, 'keydown', (event) => {
     if (event.key === 'Escape' && isOpen()) close();
   });
   return view;

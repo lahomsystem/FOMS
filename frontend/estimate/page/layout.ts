@@ -1,5 +1,6 @@
 /** 계산기 높이를 창에 맞추고, 저장하지 않은 견적을 두고 나가려 하면 붙잡는다. */
 
+import { hear } from '../base/leaving';
 import { pageZoom } from '../../shell/zoom';
 import { getEstimates } from '../state';
 
@@ -29,8 +30,8 @@ export function requestLayoutSync(): void {
 
 /** 창 크기와 다 실린 때는 window 만 알려 준다. */
 export function startLayoutSync(): void {
-  window.addEventListener('resize', requestLayoutSync);
-  window.addEventListener('load', requestLayoutSync);
+  hear(window, 'resize', requestLayoutSync);
+  hear(window, 'load', requestLayoutSync);
   requestLayoutSync();
 }
 

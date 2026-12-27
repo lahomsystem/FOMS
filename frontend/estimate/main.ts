@@ -1,5 +1,6 @@
 /** 견적 계산기의 시작 파일. 듣기를 다는 차례가 곧 눌렀을 때 움직이는 차례라 순서를 바꾸지 않는다. */
 import { startScreen } from '../shell/start';
+import { stopHearingWithout } from './base/leaving';
 import { ensureBaseRows, startBaseRows } from './form/base-rows';
 import { startNotes } from './form/notes';
 import { startAddOptionButton } from './form/option-rows';
@@ -32,6 +33,7 @@ function startUnitPriceSwitch(): void {
 }
 
 function startCalculator(root: HTMLElement): void {
+  stopHearingWithout(root);
   startAmountInputs();
   startCategoryPicker();
   startMultiAdd();
