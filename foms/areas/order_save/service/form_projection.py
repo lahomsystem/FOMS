@@ -15,7 +15,7 @@ from foms.areas.order_rules.service.display_fields import (
 from foms.services.auth.partner_scope import is_partner_sd
 from foms.services.estimate_service import _extract_discount_amount, _extract_free_input_amount
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.orders.structured_form_projection")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 #: 주문 내용의 출처(provenance)를 적는 최상위 키. 이미 저장된 값은 클라이언트 폼이 덮어쓸 수 없다(old-wins).
 #: 글을 해석해 주문을 만들던 기능이 남기던 키다. 그 기능은 지웠지만 옛 주문에는 값이 있을 수 있다.

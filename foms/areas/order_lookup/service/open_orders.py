@@ -15,7 +15,7 @@ from foms.areas.order_rules.service.policy_constants import STAGE_LABELS
 from foms.areas.order_rules.service.sync_columns import is_placeholder_phone
 from foms.services.phone_search import normalize_phone_digits, split_phone_pieces
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.orders.open_order_lookup")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 #: 안내 한 줄에 보여 주는 주문 수(넘으면 "외 n건").
 OPEN_ORDER_NOTICE_LIMIT = 3

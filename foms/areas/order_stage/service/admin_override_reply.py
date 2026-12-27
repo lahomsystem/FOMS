@@ -23,7 +23,7 @@ from foms.areas.order_stage.service.override_targets import (
 )
 from foms.areas.order_trash.service.trash_mirror import invalidate_trash_caches
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.orders.stage_override_admin")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 
 def parse_if_match(raw: Optional[str]) -> tuple[Optional[int], bool]:

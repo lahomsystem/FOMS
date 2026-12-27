@@ -10,7 +10,7 @@ from foms.areas.order_save.queries.put_guards import can_read_ref_order
 from foms.areas.order_save.service.form_projection import lock_payment_confirmation
 from foms.services.orders.as_schedule_link import LINK_PATH, read_link
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.orders.structured_put_guards")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 
 def can_confirm_payment(user: Any) -> bool:

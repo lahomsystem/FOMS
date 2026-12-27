@@ -16,7 +16,7 @@ from foms.areas.order_inbox.service.views import MAX_ORDER_IDS, badge, badge_off
 from foms.core.db import get_db
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.erp_actions")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 _STATUS = {"ACTION_FORBIDDEN": 404, "ACTION_SHAPE": 400, "ACTION_NOT_OPEN": 409, "ACTION_BASE_CHANGED": 409,
            "ACTION_PRECONDITION": 409}

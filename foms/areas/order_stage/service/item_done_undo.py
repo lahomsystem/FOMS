@@ -24,7 +24,7 @@ from foms.services.feature_flags import is_item_construction_done_enabled
 from foms.services.orders.audit_order_context import order_audit_context
 from models import Order, OrderEvent, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.orders.item_construction_done")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 ITEM_CONSTRUCTION_DONE_UNDO_POLICY_ID = "ITEM_CONSTRUCTION_DONE_UNDO"
 ITEM_CONSTRUCTION_DONE_UNDONE = "ITEM_CONSTRUCTION_DONE_UNDONE"
 

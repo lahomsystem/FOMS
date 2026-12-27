@@ -16,7 +16,7 @@ from models import OrderEvent, SecurityLog
 
 #: 뚫기에 성공했을 때만 남기는 주문 이벤트 종류(실패한 시도는 SecurityLog 만).
 ADMIN_OVERRIDE_EVENT = "ADMIN_OVERRIDE_USED"
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.orders.admin_override")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 #: 화면에 돌려줄 답 — ``(본문, 상태 번호)``. 응답으로 바꾸는 일은 라우트가 한다.
 Answer = tuple[dict[str, Any], int]

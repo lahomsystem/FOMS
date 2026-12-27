@@ -19,7 +19,7 @@ from foms.services.estimate_service import (
 )
 from models import Order, OrderEvent
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.order_payment_sync")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 #: 금액이 바뀐 이벤트의 이름. 어느 금액인지는 payload 의 ``field`` 에 적는다.
 PAYMENT_CHANGED_EVENT = "PAYMENT_CHANGED"

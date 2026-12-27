@@ -17,7 +17,7 @@ from foms.services.erp_ontology.read import order_key
 from foms.services.graft_flags import enabled_global
 from models import Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.erp_actions.notice_retry")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 ACTION = "send_construction_alimtalk"
 PROPOSER = "agent:ops"
 REASON = "시공일을 승인했는데 손님 시공일 안내 알림톡이 못 나갔어요 — 승인하면 다시 보내요."

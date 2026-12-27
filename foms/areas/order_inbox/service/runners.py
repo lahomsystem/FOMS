@@ -46,7 +46,7 @@ from foms.services.shipment_as_recommendation_cache import (
 )
 from models import Order, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.erp_actions.runners")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 
 @dataclass(frozen=True)

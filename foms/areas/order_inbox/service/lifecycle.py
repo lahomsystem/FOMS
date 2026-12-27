@@ -65,7 +65,7 @@ from foms.services.erp_actions.runners import OUTCOME_BLOCKED, OUTCOME_EXECUTED
 from foms.services.orders.change_reason import REASON_CODES, normalize_reason
 from models import Order, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.erp_actions.lifecycle")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 RECONCILE_AFTER = datetime.timedelta(minutes=2)
 
 _VERBS = {AUDIT_APPROVED: "승인", AUDIT_REJECTED: "거절", AUDIT_EXECUTED: "실행", AUDIT_FAILED: "실행 못 함",

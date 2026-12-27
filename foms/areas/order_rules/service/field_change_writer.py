@@ -9,7 +9,7 @@ from typing import Any, Iterable, Mapping
 from foms.areas.order_rules.service.diff_values import normalize_for_ledger
 from models import OrderFieldChange
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.orders.order_field_change_writer")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 #: ``items.2.price`` / ``items.2`` 분해용(경로 문법은 structured_diff 가 만든 것과 같다).
 _ITEM_PATH_RE = re.compile(r"^items\.(?P<index>\d+)(?:\.(?P<field>[A-Za-z0-9_]+))?$")

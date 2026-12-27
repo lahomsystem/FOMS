@@ -16,7 +16,7 @@ from foms.core.files import get_storage
 from models import OrderAttachment
 
 _DRAFT_KEY_SAFE = re.compile(r"[^a-zA-Z0-9._-]+")
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.order_draft_attachments")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 
 def sanitize_draft_key_for_storage(draft_key: str) -> str:

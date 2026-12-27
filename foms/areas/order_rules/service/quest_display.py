@@ -18,7 +18,7 @@ from foms.areas.order_rules.service.quest_policy import (
     resolve_required_approval_teams,
 )
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.erp_quest_display")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 ACTIVE_QUEST_STATUSES = frozenset({"OPEN", "IN_PROGRESS"})
 DONE_QUEST_STATUSES = frozenset({"COMPLETED"})
 

@@ -12,6 +12,7 @@ from foms.areas.order_save.service.preserve import (
     should_auto_regress_to_received,
 )
 from foms.areas.order_stage.service.status import apply_canonical_main_stage
+from foms.areas.order_stage.service.status_common import idempotency_key_of
 from foms.core.alimtalk import maybe_send_measure_alimtalk
 from foms.core.cache import invalidate_dashboard_families_for_order_save, order_dashboard_cache_axes
 from foms.core.jobs import enqueue_geocode_order_address
@@ -25,7 +26,7 @@ def finish_save(
     outcome: Any, start_time: float,
 ) -> Any:
     """단계 옮김 · 캐시 · 알림 · 좌표를 차례로 하고, 화면에 돌려줄 판 번호를 준다."""
-    auto_stage_error = _move_stage_for_measurement_date(db, order, order_id, form, caller.user_id)
+    auto_stage_error = _move_stage_for_measurement_date(db, order, order_id, form, caller)
     # 이 주문의 바뀐 값이 담길 수 있는 캐시만 비운다. 저장 전 자리가 없으면 넓게 비운다.
     invalidate_dashboard_families_for_order_save(notes.cache_axes_before, order_dashboard_cache_axes(order))
     finalize_drawing_order_change_alert(db, notes.drawing_notif, created_new=notes.drawing_notif_created)
@@ -54,7 +55,7 @@ def finish_save(
     return final_version
 
 
-def _move_stage_for_measurement_date(db: Any, order: Any, order_id: int, form: PutForm, actor_user_id: Any) -> Any:
+def _move_stage_for_measurement_date(db: Any, order: Any, order_id: int, form: PutForm, caller: PutCaller) -> Any:
     """실측일이 생겼으면 실측 단계로, 지워졌으면 접수 단계로 옮긴다. 못 옮기면 그 답을, 아니면 None 을 준다.
 
     저장과 다른 트랜잭션으로 옮겨야 단계 이벤트와 바깥 일이 다른 단계 옮김과 같은 길로 남는다.
@@ -71,9 +72,9 @@ def _move_stage_for_measurement_date(db: Any, order: Any, order_id: int, form: P
         db,
         order,
         auto_target,
-        actor_user_id=actor_user_id,
+        actor_user_id=caller.user_id,
         body=auto_body,
-        idempotency_key=None,
+        idempotency_key=idempotency_key_of(caller.idempotency_key, auto_body),
     )
     if auto_stage_error is None:
         db.commit()

@@ -26,7 +26,7 @@ from foms.services.notifications.recipients import (
 )
 from models import Notification, Order, User
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.erp_actions.notify")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 MAX_RECIPIENTS = 20
 
 #: 할 일 팀과 상관없이 모든 제안 알림을 받는 역할('관리자는 전부').

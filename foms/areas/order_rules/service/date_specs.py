@@ -20,7 +20,7 @@ from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.orders.remake_state import schedule_rows as remake_schedule_rows
 from models import OrderScheduleDate
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.order_date_sync")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
 #: 시공일 이벤트를 두 번 남기지 않으려고 ``Session.info`` 에 두는 표시.
 CONSTRUCTION_EVENT_GUARD = "foms_construction_date_event_in_flush"

@@ -24,7 +24,7 @@ from foms.core.area import one_job
 from foms.services import audit_writer, kakao_alimtalk
 from foms.services.common import dashboard_cache
 from foms.services.jobs import queue
-from models import Base, Order, OrderEvent, User
+from models import Base, Order, OrderEvent, OrderMutationReceipt, User
 from tests.areas.order_quest.conftest import _empty_tables, _Watch, plain
 
 FIRST_ORDER, CS, SALES, DRAWING = 1_050_001, 950_001, 950_002, 950_003
@@ -74,6 +74,8 @@ class Desk:
         real = inspect.unwrap(getattr(stage if name == "apply_canonical_main_stage" else DOORS.get(name, old), name))
 
         def call(*args: Any, **kwargs: Any) -> Any:
+            if name == "apply_canonical_main_stage":  # 옛것은 열쇠를 안에서, 새것은 밖에서 꺼낸다. 열쇠는 영수증으로 견준다
+                kwargs = {key: value for key, value in kwargs.items() if key != "idempotency_key"}
             self.outside.append((name, _ADDRESS.sub("", plain([a for a in args if not isinstance(a, (Session, Order))])), plain(kwargs)))
             if fail is not None:
                 raise fail
@@ -225,6 +227,20 @@ def test_versions_and_repeated_key(both: Both, app: Flask) -> None:
     assert set(answers[2][0]) == {"success", "message", "code"}
     # 다시 온 요청은 캐시를 넓게 비운다(저장 전 자리가 없다)
     assert [o[1] for o in outside if o[0] == "invalidate_dashboard_families_for_order_save"][1].startswith("[None")
+
+
+def test_repeated_key_also_covers_the_stage_move(both: Both) -> None:
+    """실측일을 넣어 저장하면 단계가 저절로 옮겨지고, 그 영수증에도 요청의 열쇠가 남는다."""
+    def story(desk: Desk) -> Any:
+        order = desk.order()
+        moved = {"structured_data": doc(schedule={"measurement": {"date": "2030-01-02"}})}
+        answers = [desk.press(order, moved, Idempotency_Key="열쇠2"), desk.press(order, moved, Idempotency_Key=" 열쇠2 ")]
+        keys = sorted((r.policy_id, str(r.idempotency_key)) for r in db_session.query(OrderMutationReceipt))
+        return answers, keys
+
+    (answers, keys), _, _ = both(story)
+    assert [a[1] for a in answers] == [200, 200]
+    assert len(keys) == 2 and {key for _, key in keys} == {"열쇠2"}
 
 
 def test_document_saved_with_everything_after(both: Both) -> None:
