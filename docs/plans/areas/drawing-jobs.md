@@ -63,6 +63,12 @@
 - `routes/list_page.py` 가 새 템플릿을 부르게 바꾼다. `on…=` 7곳 · `style=` 4곳은 모두 이 몫이다.
 - `workbench_mobile_queue` · `drawing_mobile_controls` · `tablet_gallery_body` · `handover-badge` 는 r3f 가 만든다. 새 이름으로 부르기만 하고, 확인할 때는 제 사본에 옛 파일을 임시로 복사해 쓰되 보고 전에 지운다(`entries.json` 과 자리표는 제 줄만 더한다).
 
+## w10a: 자재 셈
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/bom/{calc,form,panel,results,rules-dialog,rules}.ts` 와 `review/{card,memo}.ts`. 셈은 자료를 많이 만들어 숫자까지, 규칙 저장 요청은 본문의 키 차례까지 옛것과 견준다.
+
+## w10b: 저장 상태 · 틀 · 자르기
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/save/{send,status}.ts`, `frame/{alert-bridge,appbar,as,chrome,factory,toast,ui-switch}.ts`, `image/crop.ts`. 저장 줄 세우기 · 다시 보내기 · 떠날 때 묻기 · 띠의 차례와 시간은 가짜 시계로 옛것과 견준다. 저장 요청 본문은 키 차례까지 같아야 한다.
+
 ## 일꾼 메모 w5a
 
 시작: 사본 88532918b 확인
@@ -70,6 +76,9 @@ types.ts · konva.d.ts 씀, 아직 tsc 전
 config state rules els 고침(파이썬 치환), 남은 것 text-runs saved-shape history, 도우미 old-wizard.ts
 일곱 파일 모두 고침(+raw-types.ts). tsc 와 견주기 시험 · old-wizard.ts 남음
 도우미 · 타입 됨: tests/frontend/drawing_wizard/old-wizard.ts(+fake-brush.ts · page-html.ts), core/types.ts · raw-types.ts · konva.d.ts · els.ts. tsc 깨끗, 도우미 시험 7개 통과. 남음: 견주기 시험 · 틀린 사본 · clean_area · build
+견주기 시험 다섯 개(core-*.test.ts) 씀. 돌려 보고 고치는 중
+견주기 시험 26개 통과. 틀린 사본 · clean_area · build 돌리는 중
+모두 끝. 보고만 남음
 
 ## w5a: 바닥 — 설정 · 상태 · 타입 · 저장 모양
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `core/{config,state,rules,els,text-runs,saved-shape,history}.ts`(780줄 안팎)와 새로 쓰는 둘:
@@ -105,6 +114,12 @@ config state rules els 고침(파이썬 치환), 남은 것 text-runs saved-shap
 ## w5h: 이어 붙이기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | h 이어 붙이기 | autofill 141 · core 154 · wire-keys 153 · wire-paste 75 · wire-view 169 · wire-buttons 52 · start 37 | exposeCore(72/1) · onKeyDown(125/155) · onPaste(40/33) · onCopyCut(13/15) · wirePan(55/1) · wireTouchNav(76/2, 안의 onMove 21/11) · **wireStatic 은 새로 쓴다** |
+
+## w8a: 새 종이(v2) — 셈과 배치
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{layout,pack,plan,slots,size,text,fill,check}.ts`(옛 `static/js/drawing/v2-*.js`). 몸통은 `core/core.ts` 의 `core` 로만 부른다. 다른 v2 파일(w8b 몫)의 이름은 import 만 한다. 타입은 `core/types.ts` 를 읽어 쓰고, 없는 것은 `v2/types.ts` 를 새로 만들어 두고 w8b 에게 줄 것으로 보고한다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.
+
+## w8b: 새 종이(v2) — 그리는 화면
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/v2/{chrome,hero,left,right,notes,paper,shell}.ts`(옛 `static/js/drawing/v2-*.js`). 앞일은 w8a(셈과 배치, `v2/types.ts`)다. 만든 요소는 옛것과 태그 · 속성 · 글 · 차례까지 같은지 견준다. `shell.ts` 의 바로 도는 줄은 `init…()` 으로 내놓는다.
 
 ## w9a: 그림 종류 — AI · 딱지 · 기억
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/part/{ai,badges,badge-spot,memory,pair,status}.ts`(옛 `static/js/drawing/part-*.js`). 몸통(`core/*`)은 부르지 않는다.

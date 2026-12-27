@@ -1,0 +1,86 @@
+{
+ "static/js/drawing/wizard.js:CONFIG": {
+  "why": "설정을 읽는 줄들을 readConfig 로 묶었다. 깨진 설정을 빈 설정으로 보는 것은 같다.",
+  "test": "tests/frontend/drawing_wizard/core-page.test.ts"
+ },
+ "static/js/drawing/wizard.js:ORDER_ID": {
+  "why": "화면 뿌리가 없을 때도 오류 없이 0 이 되게 했다. 뿌리가 있으면 읽는 값이 같다.",
+  "test": "tests/frontend/drawing_wizard/core-page.test.ts"
+ },
+ "static/js/drawing/wizard.js:cacheDom": {
+  "why": "길어서 화면 자리마다 찾는 함수로 나눴다. 찾는 요소가 v1 · v2 화면에서 모두 같은지 견준다.",
+  "test": "tests/frontend/drawing_wizard/core-page.test.ts"
+ },
+ "static/js/drawing/wizard.js:cloneForm": {
+  "why": "같은 칸을 만드는 줄을 작은 함수로 묶어 나눴다. 칸 차례와 빼는 조건이 같은지 글자까지 견준다.",
+  "test": "tests/frontend/drawing_wizard/core-saved-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:currentSheet": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/core-history.test.ts"
+ },
+ "static/js/drawing/wizard.js:extractRuns": {
+  "why": "안쪽 함수들을 밖으로 꺼내 깊이를 줄였다. 브라우저가 남기는 꼴마다 읽은 조각을 견준다.",
+  "test": "tests/frontend/drawing_wizard/core-text-runs.test.ts"
+ },
+ "static/js/drawing/wizard.js:findObj": {
+  "why": "반복문을 find 로 바꿨다.",
+  "test": "tests/frontend/drawing_wizard/core-history.test.ts"
+ },
+ "static/js/drawing/wizard.js:firstStyleRun": {
+  "why": "반복문을 find 로 바꿨다.",
+  "test": "tests/frontend/drawing_wizard/core-text-runs.test.ts"
+ },
+ "static/js/drawing/wizard.js:mergeFormDefaults": {
+  "why": "같은 칸을 만드는 줄을 작은 함수로 묶어 나눴다. 칸 차례와 빼는 조건이 같은지 글자까지 견준다.",
+  "test": "tests/frontend/drawing_wizard/core-saved-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:normalizeObjCore": {
+  "why": "같은 칸을 만드는 줄을 작은 함수로 묶어 나눴다. 칸 차례와 빼는 조건이 같은지 글자까지 견준다.",
+  "test": "tests/frontend/drawing_wizard/core-saved-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:normalizeState": {
+  "why": "같은 칸을 만드는 줄을 작은 함수로 묶어 나눴다. 칸 차례와 빼는 조건이 같은지 글자까지 견준다.",
+  "test": "tests/frontend/drawing_wizard/core-saved-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:runsToLines": {
+  "why": "타입에 맞춰 적었다. 나누는 방법은 같다.",
+  "test": "tests/frontend/drawing_wizard/core-text-runs.test.ts"
+ },
+ "static/js/drawing/wizard.js:sanitizeLayout": {
+  "why": "갈래가 많아 쓸 수 있는 줄 자리를 옮기는 일을 takeValidLines 로 나눴다.",
+  "test": "tests/frontend/drawing_wizard/core-rules.test.ts"
+ },
+ "static/js/drawing/wizard.js:sanitizePart": {
+  "why": "같은 칸을 만드는 줄을 작은 함수로 묶어 나눴다. 칸 차례와 빼는 조건이 같은지 글자까지 견준다.",
+  "test": "tests/frontend/drawing_wizard/core-saved-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:sanitizeRuns": {
+  "why": "이웃 조각을 잇는 일을 joinSameStyle 로 나눴다.",
+  "test": "tests/frontend/drawing_wizard/core-text-runs.test.ts"
+ },
+ "static/js/drawing/wizard.js:serializeForm": {
+  "why": "같은 칸을 만드는 줄을 작은 함수로 묶어 나눴다. 칸 차례와 빼는 조건이 같은지 글자까지 견준다.",
+  "test": "tests/frontend/drawing_wizard/core-saved-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:serializeObjCore": {
+  "why": "같은 칸을 만드는 줄을 작은 함수로 묶어 나눴다. 칸 차례와 빼는 조건이 같은지 글자까지 견준다.",
+  "test": "tests/frontend/drawing_wizard/core-saved-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:serializeSheet": {
+  "why": "같은 칸을 만드는 줄을 작은 함수로 묶어 나눴다. 칸 차례와 빼는 조건이 같은지 글자까지 견준다.",
+  "test": "tests/frontend/drawing_wizard/core-saved-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:serializeState": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/core-saved-shape.test.ts"
+ },
+ "static/js/drawing/wizard.js:swapInHistory": {
+  "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
+  "test": "tests/frontend/drawing_wizard/core-history.test.ts"
+ },
+ "static/js/drawing/wizard.js:validBounds": {
+  "why": "값을 한 번만 읽도록 적었다. 묻는 조건은 같다.",
+  "test": "tests/frontend/drawing_wizard/core-rules.test.ts"
+ }
+}

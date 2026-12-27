@@ -44,13 +44,13 @@ export interface OldWizard {
 }
 
 interface Inside { get(name: string): unknown; set(name: string, value: unknown): void }
-type Globals = Record<string, unknown>;
-const globals: Globals = window as Window & Globals;
+type Konvas = { stages: { destroy(): void; toJSON(): string }[] } | undefined;
 const INSIDE = '__oldWizardInside';
 const END = '})();';
 const OPEN_INSIDE = `window.${INSIDE} = { get: function (n) { return eval(n); }, set: function (n, v) { eval(n + ' = v'); } };\n`;
 
 const readStatic = (path: string): string => readFileSync(`static/${path}`, 'utf8');
+const konva = (): Konvas => Reflect.get(window, 'Konva' as string) as Konvas;
 const runText = (source: string): void => { (new Function(source) as () => void)(); };
 let leaving: (() => void)[] = [];
 
@@ -69,14 +69,14 @@ function rememberListeners(target: Document | Window): void {
 function clearPage(): void {
   leaving.reverse().forEach((leave) => { leave(); });
   leaving = [];
-  (globals.Konva as { stages: { destroy(): void }[] } | undefined)?.stages.slice().forEach((stage) => { stage.destroy(); });
+  konva()?.stages.slice().forEach((stage) => { stage.destroy(); });
   vi.restoreAllMocks();
   vi.useRealTimers();
   vi.resetModules();
   document.body.innerHTML = '';
   window.localStorage.clear();
   window.sessionStorage.clear();
-  Object.keys(globals).filter((name) => /^(Foms|__DWS)/.test(name) || name === INSIDE).forEach((name) => { delete globals[name]; });
+  Object.keys(window).filter((name) => /^(Foms|__DWS)/.test(name) || name === INSIDE).forEach((name) => { Reflect.deleteProperty(window, name); });
 }
 
 /** 부를 때마다 달라지는 id 를 옛것과 새것이 똑같이 받게 한다. */
@@ -101,7 +101,7 @@ function serverFor(loaded: Partial<LoadedWizard>): Server {
 export async function openWizard({ ui = 'v1', config = {}, loaded = {}, now = NOW }: Options = {}): Promise<Page> {
   clearPage();
   onTestFinished(clearPage);
-  if (!globals.Konva) runText(readStatic('vendor/konva.min.js'));
+  if (!konva()) runText(readStatic('vendor/konva.min.js'));
   const { brush, leave } = giveBrush();
   leaving.push(leave);
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'Date'], now });
@@ -137,7 +137,7 @@ export async function runOld(page: Page, { rest = false, start = true } = {}): P
   });
   waiting?.mockRestore();
   await answered();
-  const inside = globals[INSIDE] as Inside;
+  const inside = Reflect.get(window, INSIDE) as Inside;
   return {
     get: <T>(name: string) => inside.get(name) as T,
     set: (name, value) => { inside.set(name, value); },
@@ -152,7 +152,7 @@ export async function answered(): Promise<void> {
 
 /** 지금 떠 있는 주석 판에 놓인 것 모두. 옛 화면과 새 화면이 같은지 볼 때 쓴다. */
 export function stageJson(): string {
-  const stage = (globals.Konva as { stages: { toJSON(): string }[] }).stages.slice(-1)[0];
+  const stage = konva()?.stages.slice(-1)[0];
   if (!stage) throw new Error('주석 판이 아직 없습니다.');
   return stage.toJSON();
 }
