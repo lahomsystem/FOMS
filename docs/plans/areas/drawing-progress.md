@@ -296,4 +296,4 @@
   - 바탕에서도 똑같이 나는 것 5: `test_settlement_channel_export_scope.py::test_stopping_partway_closes_the_database_cursor`, `test_mockup_compare_fill.py::test_outside_lets_only_look_files_through` 넷
   - 고쳐서 이제 지나가는 것 4: 알림 종류 명단, AS 기록 명단, 기록 없는 예외, 도면 알림 규칙의 자리. 앞의 둘과 마지막은 명단에 새 자리 한 줄씩을 더했다
   - 다시 돌리니 지나가는 것 2: `test_new_areas.py` · `test_drawing_workbench_production_tab.py`
-  - 아직 빨간 것 3: 깨끗한 코드 기준, 100줄 넘는 함수 14개, 500줄 넘는 파일 4개. 손보는 작업(h1 · h2 · k1 · w1 · w2 · b3 · r1 · d1)에서 나누면 없어진다. 기준선은 올리지 않는다
+  - 그때 빨갛던 것 3(깨끗한 코드 기준, 긴 함수, 긴 파일)은 나누면서 모두 풀렸다. 기준선은 올리지 않았다

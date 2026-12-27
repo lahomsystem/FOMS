@@ -65,6 +65,7 @@ FILES = [
 @pytest.mark.parametrize("entry", FILES, ids=[str(no) for no in range(len(FILES))])
 def test_target_drawing_still_there(entry: dict[str, Any]) -> None:
     """고른 도면이 지금도 있으면 지금 번호와 이름이 나온다. 그림은 이 주문의 그림 파일일 때만 열어 준다."""
+    assert new._IMAGE_EXTENSIONS == old._IMAGE_EXTENSIONS
     chip = _rows([ask(numbers=(9,))], drawing_current_files=[drawing("s0"), drawing("s2"), entry])[0]["targets"]
     assert [one["no"] for one in chip] == [3]
     assert bool(chip[0]["view_url"]) is (entry["key"].startswith(f"orders/{ORDER_ID}/") and str(entry["filename"]) not in ("글.pdf", "점없음"))

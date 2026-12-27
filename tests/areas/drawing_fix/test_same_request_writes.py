@@ -17,6 +17,7 @@ TABLES: list[Any] = [
     {"requests": [ask(), ask("b", state="done"), ask(3, ("sheet:s1", "sheet:s0"), (2, 1), checked=True)], "log": ["글", {"act": "start"}]},
     {"requests": [ask("a", ("sheet:gone", "sheet:s0"), (9, 5), resolved=["sheet:s0"]), ask(None, ("sheet:s1",), (None,))], "log": [{"act": "x"}] * 50},
     {"requests": [ask("a", ("sheet:gone", "sheet:gone2"), (True, "3")), {"id": "b", "state": "open", "targets": None, "numbers": None}]},
+    {"requests": [ask("a", [f"sheet:g{no}" for no in range(9, 0, -1)], [no * 7 for no in range(9, 0, -1)])]},
 ]
 
 
@@ -49,7 +50,7 @@ def test_finding_and_closing(table: Any) -> None:
         assert repr(table) == before
 
 
-@pytest.mark.parametrize("table", TABLES[6:], ids=["many", "gone", "odd"])
+@pytest.mark.parametrize("table", TABLES[6:], ids=["many", "gone", "odd", "long"])
 def test_rejecting_and_checking(table: Any) -> None:
     """반려하면 남은 도면 번호를 돌려주고 기록을 남긴다. 반영 완료를 풀면 누른 사람과 때를 비운다."""
     sd = sheets_of(drawing_fix=table)
