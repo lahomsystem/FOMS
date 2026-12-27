@@ -307,6 +307,39 @@ def test_as_mark_counts_only_for_the_drawing_room(app: Flask) -> None:
     assert "channeltalk_push_as_drawing_room" not in saved
 
 
+def test_measure_room_text_comes_from_the_saved_order(app: Flask) -> None:
+    def story(desk: Desk) -> Any:
+        desk.order(1, {"parties": {"customer": {"name": "이영희", "phone": "010-0000-0000"}},
+                       "site": {"address_full": "서울 어느 길 1"}})
+        desk.order(2, None)
+        return [desk.press(order_id=number, push_kind="measure_room") for number in (1, 2)]
+
+    answers, desk, _ = both(app, story)
+    assert answers[0][1] == 200 and "이영희" in desk.sent[0]["dto"]["plainText"]
+
+
+def test_partner_draft_is_left_out_only_of_the_order_room(app: Flask) -> None:
+    """협력사가 올린 초안은 발주방에 보낼 때만 뺀다."""
+    def story(desk: Desk) -> Any:
+        rows = [{"category": kind, "storage_key": f"d/partner_draft/{kind}.png"} for kind in ("measurement", "drawing")]
+        desk.order(1, {}, rows)
+        return [desk.press(order_id=1, text="글", push_kind=kind) for kind in ("measurement", "drawing")]
+
+    answers, _, _ = both(app, story)
+    assert [(status, body["files_count"]) for body, status in answers] == [(200, 1), (200, 0)]
+
+
+def test_chosen_files_up_to_the_limit(app: Flask) -> None:
+    """확인창에서 고른 번호는 딱 40개까지 받는다."""
+    def story(desk: Desk) -> Any:
+        desk.order(1, as_doc())
+        return [desk.press(order_id=1, push_kind="as", attachment_ids=list(range(1, 1 + count))) for count in (41, 40)]
+
+    answers, _, _ = both(app, story)
+    assert answers[0][1] == 400 and "최대 40개" in answers[0][0]["message"]
+    assert "최대 40개" not in str(answers[1][0].get("message"))
+
+
 # 보내기와 담당자 개인방
 
 

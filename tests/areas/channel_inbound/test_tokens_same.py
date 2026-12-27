@@ -17,7 +17,8 @@ _CONTENTS: tuple[Any, ...] = (
     12, "12", "x", "", None, [], 0, {"o": 12}, {"o": "12", "m": "mgr-1"}, {"o": "x"}, {"o": None}, {"m": "mgr-1"},
     {"o": 5, "s": "page", "a": ["site", "", None, 3], "t": "none", "u": "7"}, {"o": 5, "s": [], "a": "", "t": "", "u": "x"},
     {"o": 5, "s": ["page"], "u": ""}, {"order_id": 9, "nonce": 3, "scopes": ["attachments"]},
-    {"order_id": 9, "token_type": "t", "source": "s", "extra": 1}, {"order_id": True}, {"order_id": 9, "nonce": 0})
+    {"order_id": 9, "token_type": "t", "source": "s", "extra": 1}, {"order_id": True}, {"order_id": 9, "nonce": 0},
+    {"order_id": 9, "attachment_scope": "page"}, {"order_id": 9, "attachment_scope": 7})
 
 
 @pytest.mark.parametrize("content", _CONTENTS)
@@ -109,3 +110,19 @@ def test_check_at_start_same(monkeypatch: pytest.MonkeyPatch, caplog: Any, flag:
             caplog.clear()
             answers.append((outcome(code("validate_webhook_config", side)), said(caplog)))
     assert answers[NEW] == answers[OLD]
+
+
+@pytest.mark.parametrize("place", [None, "", " "])
+def test_no_warning_outside_the_server_same(monkeypatch: pytest.MonkeyPatch, caplog: Any, place: str | None) -> None:
+    """개발 컴퓨터에서는 받기 설정과 열쇠가 없어도 고장으로 적지 않는다."""
+    for name in ("RAILWAY_ENVIRONMENT", "CHANNEL_INBOUND_ENABLED", "CHANNEL_WEBHOOK_ENVELOPE_KEY", "CHANNEL_SIGNING_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    if place is not None:
+        monkeypatch.setenv("RAILWAY_ENVIRONMENT", place)
+    monkeypatch.setattr("sys.argv", ["/usr/local/bin/gunicorn"])
+    set_signing_keys(monkeypatch, "")
+    answers = []
+    for side in SIDES:
+        caplog.clear()
+        answers.append((outcome(code("validate_webhook_config", side)), said(caplog)))
+    assert answers[NEW] == answers[OLD] == (("답", None), [])

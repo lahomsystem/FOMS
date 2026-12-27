@@ -137,6 +137,12 @@
       "func": "mark_all",
       "signal": "UNTRACKED_TABLE",
       "reason": "모두 읽음 · 모두 보관. notification_user_states 의 read_at · archived_at 만 바꾼다."
+    },
+    {
+      "path": "foms/areas/channel_inbound/queries/event_log.py",
+      "func": "reclaim_stale_processing",
+      "signal": "UNTRACKED_TABLE",
+      "reason": "옮긴 함수. channel_inbound_event_logs 의 status 만 바꾼다(오래 멈춘 접수 되살리기)."
     }
   ]
 }

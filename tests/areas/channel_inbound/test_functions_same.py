@@ -67,6 +67,8 @@ _CASES: dict[str, dict[str, Any]] = {
     "text 가 숫자": _request(body_of(_command(params={"text": 3}))),
     "없는 주문": _request(body_of(_command(params={"text": "주문 999999"}))),
     "손님이 부름": _request(body_of(_command(caller={"type": "user", "id": "mgr-1"}))),
+    "text 가 없음": _request(body_of(_command(params={"other": 1}))),
+    "caller 가 null": _request(body_of({**_command(), "context": {"channel": {"id": _CHANNEL}, "caller": None}})),
     "caller 가 비었음": _request(body_of(_command(caller={}))),
 }
 
@@ -75,6 +77,18 @@ _CASES: dict[str, dict[str, Any]] = {
 def test_command_answers_same(app: Any, caplog: Any, name: str) -> None:
     old, new = _both(app, caplog, _CASES[name])
     assert new == old
+
+
+@pytest.mark.parametrize("kind, person", [("manager", "mgr-1"), ("user", None), (None, None)])
+def test_only_a_manager_is_named_same(app: Any, monkeypatch: pytest.MonkeyPatch, kind: str | None, person: str | None) -> None:
+    """손님이 부른 명령에는 번호가 적혀 있어도 직원으로 넘기지 않는다."""
+    given: list[Any] = []
+    monkeypatch.setattr(wam_functions, "handle", lambda *args, **_: given.append(args) or {"result": {}})
+    request = _request(body_of(_command(sorted(wam_functions.METHODS)[0], {}, caller={"type": kind, "id": "mgr-1"})))
+    for side in SIDES:
+        ask(app, code("handle_function", side), **request)
+    assert given[0] == given[1]
+    assert ("mgr-1" in given[0]) is (person == "mgr-1")
 
 
 @pytest.mark.parametrize("sent, status", [(123, 200), ("123", 200), (None, 401), (0, 401)])
