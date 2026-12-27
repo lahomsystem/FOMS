@@ -25,15 +25,17 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.orders.as_cycle_service import (
-    ASCycleError,
-    _visit_projection,
-    register_as_cycle,
-    unschedule_as_cycle,
-)
-from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link, write_link
 from foms.services.orders.state_axes import read_as_status
 from models import Order, OrderEvent, OrderScheduleDate, User
+from tests.support.as_visits_paths import (
+    ASCycleError,
+    SOURCE_SHIPMENT,
+    _visit_projection,
+    read_link,
+    register_as_cycle,
+    unschedule_as_cycle,
+    write_link,
+)
 
 
 def _login_as_admin(client, username="state-as-admin"):

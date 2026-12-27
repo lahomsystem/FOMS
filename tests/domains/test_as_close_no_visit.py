@@ -13,15 +13,15 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.erp_display import get_today_kst
-from foms.services.orders.as_close_no_visit import NO_VISIT_LABEL
-from foms.services.orders.as_no_visit_policy import (
+from foms.services.orders.state_axes import read_as_status
+from models import Order, User
+from tests.support.as_visits_paths import (
     CLOSE_NO_VISIT_FORBIDDEN_MESSAGE,
     NOT_OPEN_MESSAGE,
+    NO_VISIT_LABEL,
     as_close_no_visit_allowed,
     as_no_visit_closed,
 )
-from foms.services.orders.state_axes import read_as_status
-from models import Order, User
 
 _seq = itertools.count(1)
 REASON = "전화로 해결되어 방문이 필요 없음"
