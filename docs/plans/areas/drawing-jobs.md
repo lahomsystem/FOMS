@@ -51,6 +51,8 @@ d3a 끝. 화면 코드 24개(screen/), 시험 3개 + 도우미, 표 R19-d3a(.by_
 - 시험: `test_same_detail_html.py` 가 옛 · 새 HTML 을 견준다. 이 조각들이 그려지는 장면(AS · 재시공 · 수정 요청 · 고치는 중 · 확정 펜 · 확인 결과 · 휴대폰 화면)이 빠져 있으면 더하고, 바꾼 태그만 걷는 명단을 맞춘다. 옛 조각을 글자로 읽는 시험(`grep -rlE` 로 찾는다. `tests/visual` · `tests/domains` · `tests/frontend/drawing_detail/{card,pen}-screen.ts` · `tests/support/drawing_pen_paths.py`)은 `tests/support/drawing_detail_paths.py` 를 거쳐 새 갈래에서 새 파일을 읽게 한다. 확인은 빼지 않는다. `foms/services/drawing_fix_requests_view.py` 는 옛 코드이니 고치지 않는다.
 - 표 `R19-d3b.json` · 까닭 `R19-d3b.by_hand.json`(CSS 키는 `"옛.css:줄-줄"`).
 - 끝 기준: `same_template.py` · `same_css.py` · `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind html` 과 `--kind css` 에 모자란 것 0 · `clean_area.py drawing_detail` · `npm run build` · 닿는 pytest 두 갈래(새 갈래 `FOMS_NEW_AREAS=drawing_detail FOMS_NEW_AREAS_PARTIAL=1`) · 크로미움에서 `FOMS_NEW_AREAS=drawing_detail` 로 띄워 PC · 휴대폰 상세가 콘솔 오류 없이 뜨고 옛것과 요소마다 계산된 모양이 같은지(전환 효과는 끄고 잰다).
+- (d3c 가 넘김) 지금 사본에서 새 상세 화면은 500 이다. 네 템플릿 8개와 CSS 2개가 들어와야 열린다(오류 줄은 `KeyError: 'sql'` 로 찍히지만 뿌리는 `TemplateNotFound`). `workbench_fix_requests` 가 쓰는 `dw_target_chips` · `render_gateway_file_gallery` 는 `drawing_detail/file_macros.html` 에서 `with context` 로 가져온다. 셸은 CSS 링크를 머리에 남기니, 다른 화면도 쓰는 클래스에 거는 규칙은 새지 않는지 본다. **템플릿 8개를 가장 먼저 만들어** 화면이 열리게 한 뒤 다듬는다.
+- d3c 의 초록 결과는 옛 글자 대역을 두고 잰 것이다. 네 것이 들어온 뒤 `tests/areas/drawing_detail` 전부와 d3c 가 고친 `tests/domains` 시험을 두 갈래로 한 번씩 다시 돌려 원문을 보고한다. 폭 390 에서 상세를 눌러 볼 때 `erp/measurement` 요청 수가 옛것과 같은지도 한 번 본다.
 
 ## 일꾼 메모 d3c
 
@@ -63,6 +65,7 @@ HTML 시험 초록(45개). 다음: css 시험, paths, by_hand, 크로미움
 css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중), 크로미움, 이름 바꾸기
 이름을 새 이름으로 바꿈. 확인하는 동안만 임시 조각을 /tmp/r19-d3c-dbg/standin.sh on 으로 두고 끝나면 off
 모양 견주기(부트스트랩 포함) 84화면 다름 0, 새지 않음 확인. 두 갈래 마지막 확인 중(two3). 끝나면 standin off · 보고
+대역 지움(off). 구역 시험은 대역이 있으면 모두 통과, 없으면 46개 실패(d3b 의 조각이 없어서). 보고만 남음.
 
 ## d3c: 상세 화면의 본문 템플릿
 몫: `templates/drawing/workbench_detail.html` · `workbench_detail_fragment.html` · `partials/workbench_detail_body.html`(3,565줄. 스크립트 1,299줄은 이미 옮겼고, `<style>` 889줄은 이 일에서 CSS 로 뺀다) → `templates/drawing_detail/`. **`<style>` 만 네 몫이고** 작은 템플릿 9개(`sheet_factory_macros` · `workbench_{as_card,confirm_result,final_pen,fix_progress,fix_requests,mobile_handoff,remake_card}` 등)와 CSS 파일 둘은 d3b 가 같은 이름으로 `templates/drawing_detail/` 에 만든다. d3b 가 만들기 전에는 없는 이름이니, 네 사본에서 돌려 볼 때만 옛 이름을 부르고 끝낼 때 새 이름을 적는다(보고에 적는다).
