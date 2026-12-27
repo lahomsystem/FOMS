@@ -4,7 +4,14 @@
 """
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, ScreenRun
+from tools.qa.area_profiles import (
+    FIRST,
+    NEW_YEAR,
+    ApiRun,
+    AreaProfile,
+    BehaveRun,
+    ScreenRun,
+)
 from tools.qa.page_steps import click
 
 #: 실제 자료에 제안이 하나도 없으면 누를 칩이 없다.

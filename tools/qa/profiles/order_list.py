@@ -1,7 +1,16 @@
 """주문 목록에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 주문 목록의 옛 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
+from tools.qa.area_profiles import (
+    FIRST,
+    NEW_YEAR,
+    ApiRun,
+    AreaProfile,
+    BehaveRun,
+    Get,
+    ScreenRun,
+    Shot,
+)
 from tools.qa.page_steps import Step, click, fill, narrow, pick
 
 SEARCH = "#order-search-input"

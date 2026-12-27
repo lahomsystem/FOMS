@@ -4,7 +4,7 @@
 """
 from __future__ import annotations
 
-from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile
+from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun
 
 PROFILE = AreaProfile(
     page="/erp/dashboard",
@@ -16,4 +16,5 @@ PROFILE = AreaProfile(
         ApiRun("read", "order_quest_read.txt", NEW_YEAR),
         ApiRun("read-pg", "order_quest_read.txt", NEW_YEAR, pg=True),
         ApiRun("write", "order_quest_write.txt"),
-        ApiRun("write-pg", "order_quest_write.txt", pg=True)))
+        ApiRun("write-pg", "order_quest_write.txt", pg=True)),
+    behave=(BehaveRun("card", "order_quest"),))

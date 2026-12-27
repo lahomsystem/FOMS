@@ -1,7 +1,7 @@
 """주문 단계에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 주문 단계의 옛 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import ApiRun, AreaProfile
+from tools.qa.area_profiles import ApiRun, AreaProfile, BehaveRun
 
 TURNED_OFF = ("FOMS_ITEM_CONSTRUCTION_DONE_ENABLED=0",)
 #: 단계에는 제 화면이 없어 단계를 바꾸는 주문 고치기 화면을 적는다.
@@ -23,4 +23,5 @@ PROFILE = AreaProfile(
         ApiRun("undo", "order_stage_undo.txt"),
         ApiRun("undo-pg", "order_stage_undo.txt", pg=True),
         ApiRun("undo-off", "order_stage_undo_off.txt", env=TURNED_OFF),
-        ApiRun("undo-off-pg", "order_stage_undo_off.txt", pg=True, env=TURNED_OFF)))
+        ApiRun("undo-off-pg", "order_stage_undo_off.txt", pg=True, env=TURNED_OFF)),
+    behave=(BehaveRun("window", "order_stage"),))

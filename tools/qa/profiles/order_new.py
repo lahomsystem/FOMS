@@ -1,7 +1,15 @@
 """새 주문 넣기에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 새 주문의 옛 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
+from tools.qa.area_profiles import (
+    FIRST,
+    NEW_YEAR,
+    ApiRun,
+    AreaProfile,
+    BehaveRun,
+    ScreenRun,
+    Shot,
+)
 from tools.qa.page_steps import click, fill
 
 SENT = ("FOMS_FIXTURE_SENDS=ok",)
