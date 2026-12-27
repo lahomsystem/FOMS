@@ -1,7 +1,7 @@
 {
  "moves": {
   "frontend/drawing_wizard/v2/check.ts": {
-   "about": "도면 마법사 새 틀 — v2-check.",
+   "about": "'확인할 그림' 상자",
    "from": [
     "static/js/drawing/v2-check.js:FRONT",
     "static/js/drawing/v2-check.js:ISO",
@@ -62,7 +62,7 @@
    ]
   },
   "frontend/drawing_wizard/v2/fill.ts": {
-   "about": "도면 마법사 새 틀 — v2-fill.",
+   "about": "큰 그림 칸의 빈자리 채우기",
    "from": [
     "static/js/drawing/v2-fill.js:BLANK_W",
     "static/js/drawing/v2-fill.js:PHOTO_H",
@@ -103,36 +103,10 @@
    ]
   },
   "frontend/drawing_wizard/v2/layout.ts": {
-   "about": "도면 마법사 새 틀 — v2-layout.",
+   "about": "틀 고르기와 점수",
    "from": [
-    "static/js/drawing/v2-layout.js:AREA",
-    "static/js/drawing/v2-layout.js:COLGAP",
-    "static/js/drawing/v2-layout.js:NOTE_PAD_X",
-    "static/js/drawing/v2-layout.js:NOTE_PAD_Y",
-    "static/js/drawing/v2-layout.js:STAMP_PAD",
-    "static/js/drawing/v2-layout.js:NOTE_MIN_W",
-    "static/js/drawing/v2-layout.js:UNSORTED_H",
-    "static/js/drawing/v2-layout.js:UNSORTED_W",
-    "static/js/drawing/v2-layout.js:HEAD_MIN_W",
-    "static/js/drawing/v2-layout.js:MIN_TEXT",
-    "static/js/drawing/v2-layout.js:CROWD_PCT",
     "static/js/drawing/v2-layout.js:pk",
-    "static/js/drawing/v2-layout.js:sum",
-    "static/js/drawing/v2-layout.js:bomBlock",
-    "static/js/drawing/v2-layout.js:noteFlow",
-    "static/js/drawing/v2-layout.js:stampBox",
-    "static/js/drawing/v2-layout.js:newRes",
-    "static/js/drawing/v2-layout.js:addPics",
-    "static/js/drawing/v2-layout.js:addSlot",
-    "static/js/drawing/v2-layout.js:putBom",
-    "static/js/drawing/v2-layout.js:putNotes",
-    "static/js/drawing/v2-layout.js:putStamp",
-    "static/js/drawing/v2-layout.js:bigGroups",
-    "static/js/drawing/v2-layout.js:putBig",
-    "static/js/drawing/v2-layout.js:inBand",
     "static/js/drawing/v2-layout.js:fillIn",
-    "static/js/drawing/v2-layout.js:band",
-    "static/js/drawing/v2-layout.js:column",
     "static/js/drawing/v2-layout.js:score",
     "static/js/drawing/v2-layout.js:best",
     "static/js/drawing/v2-layout.js:compute"
@@ -198,7 +172,7 @@
    ]
   },
   "frontend/drawing_wizard/v2/pack.ts": {
-   "about": "도면 마법사 새 틀 — v2-pack.",
+   "about": "칸 안에 늘어놓는 셈",
    "from": [
     "static/js/drawing/v2-pack.js:GAP",
     "static/js/drawing/v2-pack.js:HEAD",
@@ -255,7 +229,7 @@
    ]
   },
   "frontend/drawing_wizard/v2/plan.ts": {
-   "about": "도면 마법사 새 틀 — v2-plan.",
+   "about": "배치 계획을 세우고 시트에 붙이기",
    "from": [
     "static/js/drawing/v2-plan.js:S",
     "static/js/drawing/v2-plan.js:bySlot",
@@ -360,7 +334,7 @@
    ]
   },
   "frontend/drawing_wizard/v2/size.ts": {
-   "about": "도면 마법사 새 틀 — v2-size.",
+   "about": "주 그림 크기 막대",
    "from": [
     "static/js/drawing/v2-size.js:el",
     "static/js/drawing/v2-size.js:apply",
@@ -368,7 +342,7 @@
    ]
   },
   "frontend/drawing_wizard/v2/slots.ts": {
-   "about": "도면 마법사 새 틀 — v2-slots.",
+   "about": "올린 것을 칸으로 묶기",
    "from": [
     "static/js/drawing/v2-slots.js:FRONT",
     "static/js/drawing/v2-slots.js:ISO",
@@ -406,7 +380,7 @@
    ]
   },
   "frontend/drawing_wizard/v2/text.ts": {
-   "about": "도면 마법사 새 틀 — v2-text.",
+   "about": "칸 머리 위 글자 지켜보기",
    "from": [
     "static/js/drawing/v2-text.js:WAIT",
     "static/js/drawing/v2-text.js:api",
@@ -423,6 +397,42 @@
     "static/js/drawing/v2-text.js:check",
     "static/js/drawing/v2-text.js:moved",
     "static/js/drawing/v2-text.js:init"
+   ]
+  },
+  "frontend/drawing_wizard/v2/layout-base.ts": {
+   "about": "틀의 치수와 칸 놓기",
+   "from": [
+    "static/js/drawing/v2-layout.js:AREA",
+    "static/js/drawing/v2-layout.js:COLGAP",
+    "static/js/drawing/v2-layout.js:NOTE_PAD_X",
+    "static/js/drawing/v2-layout.js:NOTE_PAD_Y",
+    "static/js/drawing/v2-layout.js:STAMP_PAD",
+    "static/js/drawing/v2-layout.js:NOTE_MIN_W",
+    "static/js/drawing/v2-layout.js:UNSORTED_H",
+    "static/js/drawing/v2-layout.js:UNSORTED_W",
+    "static/js/drawing/v2-layout.js:HEAD_MIN_W",
+    "static/js/drawing/v2-layout.js:MIN_TEXT",
+    "static/js/drawing/v2-layout.js:CROWD_PCT",
+    "static/js/drawing/v2-layout.js:bomBlock",
+    "static/js/drawing/v2-layout.js:noteFlow",
+    "static/js/drawing/v2-layout.js:stampBox",
+    "static/js/drawing/v2-layout.js:newRes",
+    "static/js/drawing/v2-layout.js:addPics",
+    "static/js/drawing/v2-layout.js:addSlot",
+    "static/js/drawing/v2-layout.js:putBom",
+    "static/js/drawing/v2-layout.js:putNotes",
+    "static/js/drawing/v2-layout.js:putStamp",
+    "static/js/drawing/v2-layout.js:bigGroups",
+    "static/js/drawing/v2-layout.js:putBig"
+   ]
+  },
+  "frontend/drawing_wizard/v2/layout-frames.ts": {
+   "about": "위 띠형과 왼쪽 기둥형 만들기",
+   "from": [
+    "static/js/drawing/v2-layout.js:sum",
+    "static/js/drawing/v2-layout.js:inBand",
+    "static/js/drawing/v2-layout.js:band",
+    "static/js/drawing/v2-layout.js:column"
    ]
   }
  }
