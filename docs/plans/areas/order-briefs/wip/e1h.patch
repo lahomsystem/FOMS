@@ -2015,10 +2015,10 @@ index 000000000..6ad37062a
 +        assert wanted <= set(names.findall(after)), after
 diff --git a/tests/frontend/order_edit/e1h.test.ts b/tests/frontend/order_edit/e1h.test.ts
 new file mode 100644
-index 000000000..549676902
+index 000000000..215dbc81e
 --- /dev/null
 +++ b/tests/frontend/order_edit/e1h.test.ts
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,144 @@
 +/** 화면에 적힌 값 내놓기와 도면 탭의 단추: 옛 화면의 인라인 스크립트 · 속성과 같은 일을 하는지 본다. */
 +
 +import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -2026,6 +2026,8 @@ index 000000000..549676902
 +import newTab from '../../../templates/order_edit/blueprint_tab.html?raw';
 +
 +const HANDLERS = ['handleBlueprintDrop', 'handleBlueprintSelect', 'openBlueprintViewer', 'deleteBlueprint'];
++/** 새 화면은 처음 색을 클래스로 준다. */
++const PLAIN = '#f8f9fa';
 +const VALUES = ['__ERP_PAYMENT_ICON_URLS', 'ERP_SPEC_PICKER_ENABLED', 'MY_ROLE'];
 +
 +/** 템플릿 표시를 걷어 내고 주문 번호만 채운다. */
@@ -2045,17 +2047,28 @@ index 000000000..549676902
 +  return found;
 +}
 +
++/** 시험용 화면은 태그에 적힌 스크립트를 돌리지 않아, 옛 화면을 그릴 때 브라우저처럼 직접 건다. */
++function drawOld(): void {
++  document.body.innerHTML = OLD_TAB;
++  for (const element of document.body.querySelectorAll('*')) {
++    for (const { name, value } of [...element.attributes]) {
++      if (name.startsWith('on')) element.addEventListener(name.slice(2), new Function('event', value) as EventListener);
++    }
++  }
++}
++
 +/** 도면 탭에서 할 수 있는 일을 모두 해 보고 일어난 일을 적는다. */
 +function useTab(): unknown[] {
 +  calls = [];
 +  const input = find('#blueprint-file-input');
 +  const box = input.parentElement?.classList.contains('text-center') ? input.parentElement : find('.border.rounded.p-4');
 +  const seen: unknown[] = [];
-+  input.addEventListener('click', () => calls.push(['파일 고르기', null]));
++  // 브라우저는 겹쳐 부른 click() 을 무시하지만 시험용 화면은 끝없이 돌아, 불린 것만 센다.
++  input.click = () => calls.push(['파일 고르기', null]);
 +  for (const type of ['click', 'dragover', 'dragleave', 'drop']) {
 +    const event = new Event(type, { bubbles: true, cancelable: true });
 +    box.dispatchEvent(event);
-+    seen.push([type, event.defaultPrevented, box.style.backgroundColor]);
++    seen.push([type, event.defaultPrevented, box.style.backgroundColor || PLAIN]);
 +  }
 +  input.dispatchEvent(new Event('change', { bubbles: true }));
 +  for (const button of document.querySelectorAll<HTMLElement>('#blueprint-preview button, #blueprint-preview-img')) button.click();
@@ -2088,7 +2101,7 @@ index 000000000..549676902
 +describe('도면 탭', () => {
 +  it('누르기 · 끌어다 놓기 · 파일 고르기가 옛 화면과 같은 일을 한다', async () => {
 +    listen();
-+    document.body.innerHTML = OLD_TAB;
++    drawOld();
 +    const old = useTab();
 +    document.body.innerHTML = draw(newTab);
 +    await start();
@@ -2100,7 +2113,7 @@ index 000000000..549676902
 +
 +  it('도면 뷰어가 없으면 옛 화면과 같은 말을 띄운다', async () => {
 +    listen(HANDLERS.filter((name) => name !== 'openBlueprintViewer'));
-+    document.body.innerHTML = OLD_TAB;
++    drawOld();
 +    const old = useTab();
 +    document.body.innerHTML = draw(newTab);
 +    await start();
