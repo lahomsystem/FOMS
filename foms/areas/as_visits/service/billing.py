@@ -19,7 +19,7 @@ _AS_BILLING_FIRST_EVENTS = {"free": "무상 확정", "paid": "유상 확정", "u
 def _prior_cycle_billing_sealed(sd: dict) -> bool:
     """현재(방금 발급된) 건 **직전** cycle 에 그 시점 비용 판정이 봉인돼 있는가.
 
-    새 건 접수의 비용 재시드(S4)는 "지난 건 판정이 다른 곳에 남아 있다"가 전제다
+    새 건 접수의 비용 재시드는 "지난 건 판정이 다른 곳에 남아 있다"가 전제다
     (cycle.billing_snapshot — as_cycle_service._seal_billing_snapshot 이 새 cycle 발급·
     완료 시 봉인). 레거시 AS 주문(as_lifecycle 없이 status 만 AS_*)은 직전 건이 cycle 로
     존재하지 않아 봉인분도 없다 — 그런 주문에서 덮으면 확정된 유상 판정이 흔적 없이
@@ -73,6 +73,32 @@ def _coerce_billing_amount(raw: object) -> int | None:
     if amount < 0:
         raise ValueError("금액은 0 이상이어야 합니다.")
     return amount
+
+
+def read_billing_decision(sd: dict, data: dict) -> tuple[str, str]:
+    """비용 판정 요청에서 (유형, 사유)를 읽고 검사한다.
+
+    확정할 때는 관대한 폴백(_coerce_billing_type 의 free 강등)을 쓰지 않는다. 오타 하나가
+    조용히 "무상 확정"으로 굳으면 매출 판정이 바뀐다.
+
+    Args:
+        sd: 잠그기 전에 읽은 structured_data.
+        data: 요청 본문.
+
+    Raises:
+        ValueError: 유형이 틀렸거나, 확정한 판정을 사유 없이 바꾸거나, 금액이 틀렸다(호출부에서 400).
+    """
+    new_type = str(data.get("type") or "").strip().lower()
+    if new_type not in _AS_BILLING_TYPES:
+        raise ValueError(f"판정 유형이 올바르지 않습니다. ({'/'.join(_AS_BILLING_TYPES)} 중 하나)")
+    reason = str(data.get("reason") or "").strip()
+    prev = (sd.get("shipment") or {}).get("as_billing")
+    prev = prev if isinstance(prev, dict) else {}
+    if prev.get("confirmed") is True and str(prev.get("type") or "free") != new_type and not reason:
+        raise ValueError("판정 전환 시 사유는 필수입니다.")
+    if new_type == "paid" and "amount" in data:
+        _coerce_billing_amount(data["amount"])
+    return new_type, reason
 
 
 def _write_as_billing(sd: dict, *, billing_type: str, amount: int | None,

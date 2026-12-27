@@ -4,6 +4,7 @@ import datetime
 import logging
 
 from flask import jsonify, request, session
+from sqlalchemy.orm import Session
 
 from foms.areas.as_visits.routes.answers import _as_error_response, _idempotency_key, _load_active_order
 from foms.areas.as_visits.service.cancel_policy import CANCEL_FORBIDDEN_MESSAGE, user_may_cancel_as
@@ -70,7 +71,7 @@ def api_as_schedule(order_id):
                 legacy_bridge=True,
             )
             message, result_date = f"AS 방문일이 {visit_date}로 확정되었습니다.", visit_date
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
         return _as_error_response(db, exc)
 
     _audit_as(order, "AS_SCHEDULED" if result_date else "AS_SCHEDULE_CANCELED", user_id,
@@ -97,7 +98,7 @@ def api_as_start(order_id):
             cycle_id=data.get("cycle_id"), scope_hash=_scope_hash("AS_START", order_id),
             request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
         return _as_error_response(db, exc)
     _audit_as(order, "AS_STARTED", user_id, note=str(data.get("reason") or "") or None,
               extra={"reason": str(data.get("reason") or "") or None})
@@ -124,7 +125,7 @@ def api_as_complete(order_id):
             sd_hook=lambda sd: append_system_log(sd, text="AS 완료"),
             legacy_bridge=True,
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
         return _as_error_response(db, exc)
     _audit_as(order, "AS_COMPLETED", user_id, note=str(data.get("note") or "") or None)
     db.commit()
@@ -150,7 +151,7 @@ def api_as_reopen(order_id):
             request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
             sd_hook=lambda sd: append_system_log(sd, text="AS 완료 취소"),
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
         return _as_error_response(db, exc)
     _audit_as(order, "AS_REOPENED", user_id, note=str(data.get("reason") or "") or None,
               extra={"reason": str(data.get("reason") or "") or None})
@@ -159,14 +160,28 @@ def api_as_reopen(order_id):
     return jsonify({"success": True, "message": "AS가 재개봉되었습니다.", "new_status": order.status})
 
 
+def _cancel_fail(message: str, status: int):
+    """취소하지 못한 까닭을 알리는 답."""
+    return jsonify({"success": False, "data": None, "error": message}), status
+
+
+def _cancel_error(db: Session, exc: Exception):
+    """되돌린 뒤의 오류 답. 계약 위반은 409, 그 밖은 500 이다(다른 AS 명령과 같은 갈래)."""
+    db.rollback()
+    if isinstance(exc, (ValueError, RevisionError)):
+        return _cancel_fail(str(exc), 409)
+    logger.error("AS cancel failed", exc_info=True)
+    return _cancel_fail(str(exc), 500)
+
+
 @login_required
 @erp_edit_required
 def api_as_cancel(order_id: int):
     """AS 접수 취소: 잘못 접수한 현재 건(접수 상태)을 걷어 내고 주문을 접수 전 모습으로 되돌린다.
 
-    설계서 2026-11-20-multi-item-split-schedule §4.4. 관리자 · CS 능력(회계팀 포함)만, 사유 필수.
+    관리자 · CS 능력(회계팀 포함)만, 사유 필수.
     처리 중 · 완료된 AS, 열린 AS 도면 요청이 걸린 건, 접수 전 상태를 알 수 없는 건은 409 로 막는다.
-    사유가 비었거나 500자를 넘으면 400. AS 방 · 협력사에는 알리지 않는다(M12).
+    사유가 비었거나 500자를 넘으면 400. AS 방 · 협력사에는 알리지 않는다.
 
     Args:
         order_id: 대상 주문 PK. 본문 ``{reason}``(필수) · ``cycle_id``(선택 — 현재 건과 같아야 한다).
@@ -177,18 +192,17 @@ def api_as_cancel(order_id: int):
     db = get_db()
     order, err = _load_active_order(db, order_id)
     if err:
-        return jsonify({"success": False, "data": None, "error": "주문을 찾을 수 없습니다."}), 404
+        return _cancel_fail("주문을 찾을 수 없습니다.", 404)
     data = request.get_json(silent=True) or {}
     user_id = session.get("user_id")
     user = get_user_by_id(user_id)
     if not user_may_cancel_as(user):
-        return jsonify({"success": False, "data": None, "error": CANCEL_FORBIDDEN_MESSAGE}), 403
+        return _cancel_fail(CANCEL_FORBIDDEN_MESSAGE, 403)
     reason = str(data.get("reason") or "").strip()
     if not reason:
-        return jsonify({"success": False, "data": None, "error": "취소 사유를 적어 주세요."}), 400
+        return _cancel_fail("취소 사유를 적어 주세요.", 400)
     if len(reason) > CANCEL_REASON_MAX:
-        return jsonify({"success": False, "data": None,
-                        "error": f"취소 사유는 {CANCEL_REASON_MAX}자까지 적을 수 있어요."}), 400
+        return _cancel_fail(f"취소 사유는 {CANCEL_REASON_MAX}자까지 적을 수 있어요.", 400)
     try:
         cancel_as_cycle(
             db, order_id=order_id, actor_user_id=user_id, reason=reason,
@@ -196,12 +210,8 @@ def api_as_cancel(order_id: int):
             cycle_id=data.get("cycle_id"), scope_hash=_scope_hash("AS_CANCEL", order_id),
             request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
         )
-    except Exception as exc:  # noqa: BLE001 — 계약 위반은 409, 그 외 500 (다른 AS 명령과 같은 갈래)
-        db.rollback()
-        if isinstance(exc, (ValueError, RevisionError)):
-            return jsonify({"success": False, "data": None, "error": str(exc)}), 409
-        logger.error("AS cancel failed", exc_info=True)
-        return jsonify({"success": False, "data": None, "error": str(exc)}), 500
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
+        return _cancel_error(db, exc)
     _audit_as(order, "AS_CANCELLED", user_id, note=reason, extra={"reason": reason})
     db.commit()
     _invalidate_shipment_asrec_caches("api_as_cancel")

@@ -56,7 +56,7 @@ def _run_sd_mutation(
     db: Session, *, order_id: int, actor_user_id: int, policy_id: str, command_id: str,
     apply: Callable[[Dict[str, Any], Order], None], body: Dict[str, Any],
 ) -> None:
-    """AS cycle 전이가 아닌 sd 기록(as_log·as_billing)을 REV-00 원자 mutation 으로 감싼다.
+    """AS cycle 전이가 아닌 sd 기록(as_log·as_billing)을 원자 mutation 으로 감싼다.
 
     상태축을 바꾸지 않으므로 transition·``OrderEvent``·legacy status 재계산은 하지 않고,
     row lock(lost update 차단)·version bump·idempotency receipt 만 얻는다. ``apply(sd, order)``
@@ -88,10 +88,10 @@ def _run_sd_mutation(
 
 
 def ensure_as_upload_anchor_on_order(db: Session, order: Order, user) -> str:
-    """현재 회차 접수/주차 id 를 돌려준다. 없으면 주차 메모를 만든다 (AS-BIND-01).
+    """현재 회차 접수/주차 id 를 돌려준다. 없으면 주차 메모를 만든다.
 
     업로드 경로가 빈 as_log_id 를 보낼 때와 ``POST .../as/upload-anchor`` 가 공유한다.
-    주차 append 는 REV-00 mutation 으로만 한다(직접 flag_modified 금지).
+    주차 append 는 :func:`_run_sd_mutation` 으로만 한다(직접 flag_modified 금지).
 
     Args:
         db: 요청 세션.

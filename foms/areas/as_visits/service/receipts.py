@@ -6,7 +6,7 @@ from typing import Any
 
 
 def _scope_hash(command_id: str, order_id: int) -> str:
-    """전이 scope 의 sha256 hex(REV-00 receipt 저장용)."""
+    """전이 scope 의 sha256 hex(처리한 요청 기록에 적는다)."""
     return hashlib.sha256(f"{command_id}:{order_id}".encode("utf-8")).hexdigest()
 
 

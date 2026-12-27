@@ -48,7 +48,7 @@ _CODE = {
     "as_axis_read": (f"{_ORDERS}.as_axis_read", f"{_SERVICE}.axis"),
     "as_content_safety": (_CONTENT, f"{_SERVICE}.content"),
     "as_log": (_LOG, f"{_SERVICE}.log"),
-    "log_route": (_API, f"{_ROUTES}.log"),
+    "log_route": (_API, f"{_SERVICE}.log_edit"),
     # AS 내용 글
     **same_names(
         _CONTENT,
@@ -161,7 +161,7 @@ _PATCHES = {
     **same_names(_API, f"{_ROUTES}.log", "_load_active_order get_user_by_id ensure_as_upload_anchor_on_order"),
     **same_names(_FAULT_API, f"{_ROUTES}.fault", "can_edit_erp is_accounting_or_admin"),
     # 옛 코드는 한 모듈에서 다 읽고, 새 코드는 기록 쓰기와 접수가 따로 읽는다.
-    "log_route_sanitize": (f"{_API}:sanitize_as_content_html", f"{_ROUTES}.log:sanitize_as_content_html"),
+    "log_route_sanitize": (f"{_API}:sanitize_as_content_html", f"{_SERVICE}.log_edit:sanitize_as_content_html"),
     "register_sanitize": (f"{_API}:sanitize_as_content_html", f"{_ROUTES}.register_run:sanitize_as_content_html"),
     **same_names(_LOG, f"{_SERVICE}.log", "now_utc_naive new_as_log_id"),
     "BeautifulSoup": (f"{_CONTENT}:BeautifulSoup", f"{_SERVICE}.content:BeautifulSoup"),
@@ -183,6 +183,8 @@ _TABLE = AreaPaths(
             "foms/api/cs/as_orders.py": [
                 *(f"{_NEW}/service/{name}.py" for name in ("receipts", "save", "billing", "billing_text", "log_edit")),
                 f"{_NEW}/schemas/register.py",
+                f"{_NEW}/queries/measurement_ref.py",
+                f"{_NEW}/service/sales_delivery.py",
                 *(
                     f"{_NEW}/service/{name}.py"
                     for name in ("register_values", "register_records", "register_ledger")
@@ -198,12 +200,15 @@ _TABLE = AreaPaths(
                         "billing",
                         "visit",
                         "log",
+                        "ref_order",
+                        "log_save",
                         "schedule_link_plan",
                         "schedule_link",
                         "sales_delivery_plan",
                         "sales_delivery",
                     )
                 ),
+                f"{_NEW}/service/log_change.py",
             ],
             f"{_PARTIALS}/as_card_macros.html": [
                 f"{_NEW_TEMPLATES}/macros_cells.html",

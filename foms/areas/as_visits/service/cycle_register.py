@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import datetime
 import uuid
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, NamedTuple, Optional
 
 from sqlalchemy.orm import Session
 
@@ -70,7 +70,7 @@ def _issue_new_cycle(
     if existing is not None and cycle_status(existing) in (AS_RECEIVED, AS_IN_PROGRESS):
         raise ASCycleError("이미 진행 중인 AS 접수가 있습니다.")
     _seal_billing_snapshot(sd, existing)
-    # 직전 차수가 맡았던 기사를 접수가 시공자 칸을 덮기 전에 굳힌다(이력 한 줄 §3.5).
+    # 직전 차수가 맡았던 기사를 접수가 시공자 칸을 덮기 전에 굳힌다.
     seal_assignees(sd, existing, at=now.isoformat(), by_id=actor_user_id, by=actor_name)
     cycle_id = str(uuid.uuid4())
     cycle = {
@@ -94,8 +94,8 @@ def _clear_visit_for_new_cycle(sd: Dict[str, Any], order: Order) -> bool:
     """새 AS 건이 직전 건의 방문일/시각·일정 링크를 물려받지 않게 슬롯을 비운다.
 
     ``schedule.as_visit`` 는 cycle 별이 아니라 **주문당 1슬롯**이라, 새 cycle 을 열어도
-    직전 건의 방문일이 그대로 남아 AS 대시보드가 새 건을 "이미 방문 잡힌 건"으로 보여줬다
-    (운영 #4434). 지운 방문일을 가리키던 ``schedule_link`` 도 함께 해제한다 — 남기면
+    직전 건의 방문일이 그대로 남아 AS 대시보드가 새 건을 "이미 방문 잡힌 건"으로 보여줬다.
+    지운 방문일을 가리키던 ``schedule_link`` 도 함께 해제한다 — 남기면
     기준일 드리프트 판정이 존재하지 않는 방문일로 계산된다.
 
     지난 건의 방문 이력은 그 cycle 의 AS_SCHEDULE transition payload 에 남으므로
@@ -137,8 +137,8 @@ def _stamp_visit_cleared(cycle: Dict[str, Any]) -> None:
             break
 
 
-#: 새 AS 건 접수가 시공자 칸을 그대로 두는 단계 = 시공이 아직 남은 주문. 만들기 전(도면 · 고객컨펌 — 사장님 2026-12-01
-#: 답 121 "만들기 전 주문은 시공자 유지") + 본 흐름 열림(생산 · 시공). 접수 · 실측 단계는 결정 밖이라 지금처럼 비운다.
+#: 새 AS 건 접수가 시공자 칸을 그대로 두는 단계 = 시공이 아직 남은 주문. 만들기 전(도면 · 고객컨펌) +
+#: 본 흐름 열림(생산 · 시공). 접수 · 실측 단계는 여기에 들지 않아 비운다.
 #: 시공 탭 · 시공 목록의 줄 종류(:data:`MAIN_FLOW_OPEN_STAGE_CODES`)는 이 묶음과 따로다.
 WORKERS_KEPT_ON_REGISTER_STAGE_CODES: tuple[str, ...] = BEFORE_PRODUCTION_STAGE_CODES + MAIN_FLOW_OPEN_STAGE_CODES
 
@@ -160,7 +160,7 @@ def clears_workers_on_register(order: Any, shipment: Any, *, keep: bool = False)
         order: ``erp_stage_code`` 를 가진 주문.
         shipment: ``structured_data['shipment']`` (dict 가 아니면 False).
         keep: 부르는 쪽이 이미 "시공이 남은 단계에서 받은 접수"로 판정했으면 True — 비우지 않는다. 시공팀 접수는
-            접수 바로 앞에서 시공을 끝내 완료로 닫으므로(2026-12-14, ``construction_finish_service``) 여기서는 단계가
+            접수 바로 앞에서 시공을 끝내 완료로 닫으므로(``construction_finish_service``) 여기서는 단계가
             이미 완료라, 닫기 전 단계로 판정한 값을 넘겨받는다. 시공 기사가 완료 탭 · 내 주문에서 자기 주문을
             계속 보려면 시공자 칸이 남아야 한다(이름 대조 — ``completion_feed`` · ``erp_mine_filter``).
 
@@ -175,7 +175,7 @@ def clears_workers_on_register(order: Any, shipment: Any, *, keep: bool = False)
 def register_workers_plan(order: Any, shipment: Any, *, keep: bool = False, names: Any = None) -> Optional[List[str]]:
     """새 AS 건 접수 뒤의 시공자 칸 — 바꿀 게 없으면 None. 접수 API · 원장 투영 · 서비스가 같은 함수를 쓴다.
 
-    사무실 접수 창에서 AS 기사를 골랐으면(``names``) 칸을 비우는 대신 그 이름을 넣는다(2026-12-22). 안 골랐으면 지금처럼
+    사무실 접수 창에서 AS 기사를 골랐으면(``names``) 칸을 비우는 대신 그 이름을 넣는다. 안 골랐으면
     :func:`clears_workers_on_register` 규칙대로 비운다. 시공이 남은 단계의 접수 · 시공팀 현장 접수(``keep``)는
     이름을 골라도 칸을 건드리지 않는다(남은 시공일의 시공자 · 접수한 기사 본인을 지킨다). 고른 이름이 지금 칸과
     같아도 칸은 그대로(None)다 — 본 시공자 칸 · 차수 첫 기록은 :func:`register_first_assignees` 가 따로 정한다.
@@ -189,10 +189,10 @@ def register_workers_plan(order: Any, shipment: Any, *, keep: bool = False, name
 
 
 def register_first_assignees(order: Any, shipment: Any, *, keep: bool = False, names: Any = None) -> List[str]:
-    """새 AS 건 접수가 차수 첫 맡은 기사로 적을 이름(없으면 빈 목록) — 설계서 §3.2 표.
+    """새 AS 건 접수가 차수 첫 맡은 기사로 적을 이름(없으면 빈 목록).
 
-    사무실 접수 창에서 고른 이름 — 지금 시공자 칸과 같은 이름이어도 적는다(고동일 시공 뒤 첫 AS 를 고동일에게 맡긴 건
-    "최초 고동일 › AS 고동일"). 시공팀 현장 접수(``keep`` — 닫고 접수)는 그 시공자 칸 이름. 시공이 아직 남은 단계면
+    사무실 접수 창에서 고른 이름 — 지금 시공자 칸과 같은 이름이어도 적는다(홍길동 시공 뒤 첫 AS 를 홍길동에게 맡긴 건
+    "최초 홍길동 › AS 홍길동"). 시공팀 현장 접수(``keep`` — 닫고 접수)는 그 시공자 칸 이름. 시공이 아직 남은 단계면
     아무것도 안 적는다(본 시공 사람들 칸이다). 이 목록이 있으면 본 시공자 칸도 접수 전 이름으로 적는다.
     """
     if not isinstance(shipment, dict) or workers_kept_stage(order):
@@ -210,9 +210,8 @@ def _apply_register_workers(
     keep: bool, names: Any, now: datetime.datetime, actor_user_id: int,
 ) -> None:
     """AS 접수 때 시공자 칸 · 품목 칸 · 본 시공자 칸 · 차수 맡은 기사를 한 번에 적는다(register_as_cycle 의 한 조각)."""
-    # AS 줄의 시공자 칸은 비워서 시작한다(사장님 2026-11-23 — AS 는 원래 시공자가 갈 수도, 다른 시공자 · AS 기사가
-    # 갈 수도 있다. 설계서 2026-11-23-as-worker-blank-and-as-technicians §2.1). 비우기 전 값은 prior 에 남겨
-    # 접수 취소(as_cycle_cancel)가 되돌린다.
+    # AS 줄의 시공자 칸은 비워서 시작한다 — AS 는 원래 시공자가 갈 수도, 다른 시공자나 AS 기사가 갈 수도 있다.
+    # 비우기 전 값은 prior 에 남겨 접수 취소가 되돌린다.
     planned = register_workers_plan(order, shipment, keep=keep, names=names)
     first = register_first_assignees(order, shipment, keep=keep, names=names)
     before = copy.deepcopy(shipment.get("construction_workers"))
@@ -221,17 +220,70 @@ def _apply_register_workers(
     if planned is not None:
         prior["construction_workers"] = {"before": before, "after": copy.deepcopy(planned)}
         shipment["construction_workers"] = copy.deepcopy(planned)
-        # 품목마다 나눈 주문이면 품목 칸도 같이 비우고 이전 값을 남긴다(제품별 시공자 §5.4 — 접수 취소가 둘 다 되돌린다).
+        # 품목마다 나눈 주문이면 품목 칸도 같이 비우고 이전 값을 남긴다(접수 취소가 둘 다 되돌린다).
         items_before = pop_item_workers(shipment)
         if items_before is not None:
             prior[ITEM_WORKERS_KEY] = {"before": items_before, "after": None}
-    # 본 시공자 칸 — 처음 적을 때만, 접수 날(KST — 이 날 뒤 시공일은 다시 시공이라 지금 칸을 읽는다)과 함께 적는다(§2.1).
-    # 칸을 바꿀 때뿐 아니라 칸은 그대로인데 AS 기사가 정해진 접수(같은 이름을 고름 · 시공팀 현장 접수)도 적는다(§3.2).
+    # 본 시공자 칸 — 처음 적을 때만, 접수 날(KST — 이 날 뒤 시공일은 다시 시공이라 지금 칸을 읽는다)과 함께 적는다.
+    # 칸을 바꿀 때뿐 아니라 칸은 그대로인데 AS 기사가 정해진 접수(같은 이름을 고름 · 시공팀 현장 접수)도 적는다.
     if (planned is not None or first) and remember_main(shipment, before, items_before, cycle.get("received_date")):
         prior[WROTE_MAIN_KEY] = True
     if first:  # 이 차수의 첫 맡은 기사
         append_assignee(cycle, first, at=now.isoformat(), by_id=actor_user_id,
                         by=str(cycle.get(OPENED_BY_NAME_KEY) or ""), via=VIA_REGISTER)
+
+
+class _Asked(NamedTuple):
+    """검사를 마친 접수 한 건."""
+
+    content: str
+    shipping: Optional[str]
+    received_date: Optional[str]
+    recurrence: bool
+    worker_names: Any
+    keep_workers: bool
+    source_screen: Optional[str]
+    actor_user_id: int
+    now: datetime.datetime
+
+
+def _remember_order_values(cycle: Dict[str, Any], order: Order) -> Dict[str, Any]:
+    """접수가 덮을 주문 칸의 값을 건에 적어 두고 그 묶음을 돌려준다. 잘못 접수했을 때 접수 취소가 이 값으로 되돌린다."""
+    prior = cycle.setdefault(PRE_REGISTER_KEY, {})
+    prior.update(
+        status=_text_or_none(order.status), as_axis_status=_text_or_none(order.as_axis_status),
+        as_received_date=_text_or_none(order.as_received_date),
+        as_completed_date=_text_or_none(order.as_completed_date),
+    )
+    return prior
+
+
+def _put_new_case(sd: Dict[str, Any], order: Order, asked: _Asked) -> Dict[str, Any]:
+    """방금 연 건을 주문 칸에 옮겨 적고 답을 만든다. 부수 기록까지 끝난 뒤에 부른다."""
+    cycle = current_cycle(sd)
+    if cycle is None:  # 접수가 늘 먼저 건을 연다 — 그러지 못했을 때를 막는다
+        raise ASCycleError("AS cycle 발급에 실패했습니다.")
+    shipment = sd.setdefault("shipment", {})
+    prior = _remember_order_values(cycle, order)
+    shipment["as_content"] = asked.content
+    _apply_register_workers(order, shipment, cycle, prior, keep=asked.keep_workers, names=asked.worker_names,
+                            now=asked.now, actor_user_id=asked.actor_user_id)
+    _apply_classification_projection(sd, cycle)
+    order.as_received_date = cycle.get("received_date")
+    # 새 RECEIVED cycle 은 이전 완료일의 잔존을 허용하지 않는다. 남기면 AS 대시보드
+    # 완료일 삭제가 reopen(COMPLETED 전용)으로 가 409 RECEIVED 가 된다.
+    # (지난 건의 완료일은 그 cycle 의 completed_date 스냅샷에 봉인돼 있다.)
+    order.as_completed_date = None
+    # 새 건은 직전 건의 방문일·일정 링크를 물려받지 않는다. 부수 기록은 sd 만 받아 order 가 없으므로
+    # 여기서 비운다 — 부수 기록까지 끝난 뒤라 되덮일 여지도 없다.
+    if _clear_visit_for_new_cycle(sd, order):
+        _stamp_visit_cleared(cycle)
+    if asked.shipping:
+        prior["shipping_scheduled_date"] = {
+            "before": _text_or_none(order.shipping_scheduled_date), "after": asked.shipping}
+        order.shipping_scheduled_date = asked.shipping
+    return {"command": "AS_REGISTER", "cycle_id": cycle.get("cycle_id"), "to": AS_RECEIVED,
+            "source_screen": asked.source_screen, "recurrence": bool(asked.recurrence)}
 
 
 def register_as_cycle(
@@ -246,32 +298,25 @@ def register_as_cycle(
 ) -> MutationResult:
     """AS_REGISTER: 새 RECEIVED cycle 을 발급하고 current 로 교체한다(과거 cycle 보존).
 
-    current cycle 이 열려 있으면(RECEIVED/IN_PROGRESS) 중복 접수로 거부(409). 완료된 이전
-    cycle 은 이력으로 남고 새 cycle 이 append 된다. main stage 는 건드리지 않는다.
-    ``received_date`` 는 endpoint 가 KST 로 계산해 넘긴다(get_today_kst monkeypatch 존중);
-    ``as_worker_names`` 는 사무실 접수 창에서 고른 AS 기사 이름들(선택) — 고르면 시공자 칸을 비우는 대신 그 이름을
-    넣고 차수 이력(``assignees``)에 적는다. 안 고르면 시공이 끝난 주문의 칸을 비운다(2026-11-23:
-    :func:`clears_workers_on_register`). 규칙 전문은 :func:`register_workers_plan`.
-    ``recurrence`` 는 "같은 하자의 재발"이라는 접수 표식으로 cycle core 에 봉인된다.
-    ``keep_workers`` 는 :func:`clears_workers_on_register` 의 ``keep`` 으로 그대로 간다(시공팀 접수 — 닫기 전 단계 판정).
+    열린 건이 있으면 중복 접수로 거부(409)한다. 본공정 단계는 건드리지 않고, 직전 건의 방문일과 일정 링크는
+    비운다(:func:`_clear_visit_for_new_cycle`). 열린 건 재접수는 이 함수를 타지 않으므로 방문일이 남는다.
 
-    새 cycle 발급은 ``sd_hook`` **보다 먼저** 돈다 — endpoint 부수 기록(접수 reception·
-    system 로그)이 새 건의 ``cycle_id`` 로 스탬프돼야 건별 묶음이 어긋나지 않는다.
-
-    새 건이므로 직전 건의 방문일/시각·일정 링크는 비운다
-    (:func:`_clear_visit_for_new_cycle`, 지웠을 때만 AS_REGISTER payload 에
-    ``visit_cleared`` 표식). 열린 건 재접수(지방 AS 재상차)는 이 함수를 타지 않으므로
-    방문일이 유지된다.
-
-    ``expected_version`` 은 If-Match(mutation_version) 낙관 잠금이다 — 관리자 강제 단계
-    변경이 AS 목표에서도 stale tab 을 막을 수 있도록 노출한다(불일치면 REV-00 이 409).
+    Args:
+        received_date: 접수일. 부르는 쪽이 한국 날짜로 정해 넘긴다.
+        as_worker_names: 접수 창에서 고른 AS 기사 이름들. 규칙은 :func:`register_workers_plan`.
+        recurrence: 같은 하자가 다시 났다는 표식.
+        expected_version: 주문의 판 번호가 이것과 다르면 409 로 거절한다.
+        sd_hook: 같은 저장에 남길 부수 기록. 새 건을 연 **뒤에** 불러야 기록에 새 건 번호가 찍힌다.
+        keep_workers: :func:`clears_workers_on_register` 의 ``keep``.
     """
     now = now or now_utc_naive()
     content = _require_text(as_content, field="AS 내용", min_len=0, max_len=_MAX_CONTENT)
     shipping = _require_iso_date(shipping_scheduled_date, field="상차일") if shipping_scheduled_date else None
+    asked = _Asked(content, shipping, received_date, recurrence, as_worker_names, keep_workers, source_screen,
+                   actor_user_id, now)
 
     def _pre(sd: Dict[str, Any]) -> None:
-        """새 cycle 발급 → endpoint 부수 기록 순서(부수 기록이 새 건 id 로 스탬프된다)."""
+        """건을 먼저 열고 부수 기록을 남긴다(부수 기록에 새 건 번호가 찍힌다)."""
         cycle = _issue_new_cycle(
             sd, content=content, shipping=shipping, received_date=received_date,
             recurrence=recurrence, actor_user_id=actor_user_id, now=now, actor_name=_user_name(session, actor_user_id),
@@ -281,44 +326,9 @@ def register_as_cycle(
         if sd_hook is not None:
             sd_hook(sd)
 
-    def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
-        cycle = current_cycle(sd)
-        if cycle is None:  # _pre 가 항상 발급한다 — 방어적 계약 확인
-            raise ASCycleError("AS cycle 발급에 실패했습니다.")
-        shipment = sd.setdefault("shipment", {})
-        # 덮기 전 값 — 잘못 접수했을 때 접수 취소가 이 값으로 되돌린다(as_cycle_cancel).
-        prior = cycle.setdefault(PRE_REGISTER_KEY, {})
-        prior.update(
-            status=_text_or_none(order.status), as_axis_status=_text_or_none(order.as_axis_status),
-            as_received_date=_text_or_none(order.as_received_date),
-            as_completed_date=_text_or_none(order.as_completed_date),
-        )
-        shipment["as_content"] = content
-        # AS 줄의 시공자 칸 — 규칙 전문은 :func:`_apply_register_workers`(접수 취소가 prior 로 되돌린다).
-        _apply_register_workers(order, shipment, cycle, prior, keep=keep_workers, names=as_worker_names,
-                                now=now, actor_user_id=actor_user_id)
-        _apply_classification_projection(sd, cycle)
-        order.as_received_date = cycle.get("received_date")
-        # 새 RECEIVED cycle 은 이전 완료일의 잔존을 허용하지 않는다. 남기면 AS 대시보드
-        # 완료일 삭제가 reopen(COMPLETED 전용)으로 가 409 RECEIVED 가 된다.
-        # (지난 건의 완료일은 그 cycle 의 completed_date 스냅샷에 봉인돼 있다.)
-        order.as_completed_date = None
-        # 새 건은 직전 건의 방문일·일정 링크를 물려받지 않는다. sd_hook(_pre)은 sd 만 받아
-        # order 가 없으므로, projection writer 계약(_apply_visit_projection)을 만족하는
-        # 여기(_apply)에서 비운다 — 부수 기록(sd_hook)까지 끝난 뒤라 되덮일 여지도 없다.
-        if _clear_visit_for_new_cycle(sd, order):
-            _stamp_visit_cleared(cycle)
-        if shipping:
-            prior["shipping_scheduled_date"] = {
-                "before": _text_or_none(order.shipping_scheduled_date), "after": shipping}
-            order.shipping_scheduled_date = shipping
-        return {"command": "AS_REGISTER", "cycle_id": cycle.get("cycle_id"), "to": AS_RECEIVED,
-                "source_screen": source_screen, "recurrence": bool(recurrence)}
-
     return _run_as_command(
         session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_REGISTER,
-        expected_version=expected_version,
-        event_type="AS_REGISTERED", apply=_apply, scope_hash=scope_hash,
-        request_hash=request_hash, idempotency_key=idempotency_key, now=now,
-        sd_hook=_pre,
+        expected_version=expected_version, event_type="AS_REGISTERED",
+        apply=lambda sd, order: _put_new_case(sd, order, asked), scope_hash=scope_hash,
+        request_hash=request_hash, idempotency_key=idempotency_key, now=now, sd_hook=_pre,
     )

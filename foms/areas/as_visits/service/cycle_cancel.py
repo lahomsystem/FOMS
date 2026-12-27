@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, NamedTuple, Optional
 
 from sqlalchemy.orm import Session
 
@@ -192,6 +192,66 @@ def _restore_shipment_projection(sd: Dict[str, Any], order: Order, cycle: Dict[s
     _restore_overwritten(sd, order, prior)
 
 
+def _case_to_cancel(sd: Dict[str, Any], cycle_id: Optional[str]) -> Dict[str, Any]:
+    """취소할 수 있는 지금 건. 취소하면 안 되는 건이면 까닭을 적은 :class:`ASCycleError` 를 낸다."""
+    cycle = current_cycle(sd)
+    if cycle is None:
+        raise ASCycleError("취소할 AS 접수가 없습니다.")
+    cid = str(cycle.get("cycle_id") or "")
+    if cycle_id is not None and cid != str(cycle_id):
+        raise ASCycleError("현재 AS cycle 과 일치하지 않습니다.")
+    if cycle_status(cycle) != AS_RECEIVED:
+        raise ASCycleError(NOT_RECEIVED_MESSAGE)
+    if open_drawing_round_blocks(sd, cid):
+        raise ASCycleError(DRAWING_OPEN_MESSAGE)
+    return cycle
+
+
+class _Back(NamedTuple):
+    """취소한 뒤 돌아갈 곳. 남은 건들과 그 가운데 마지막 건, 접수 전에 적어 둔 값이다."""
+
+    remaining: List[Any]
+    prev: Optional[Dict[str, Any]]
+    prior: Optional[Dict[str, Any]]
+
+
+def _way_back(sd: Dict[str, Any], cycle: Dict[str, Any]) -> _Back:
+    """그 건을 취소하면 무엇으로 되돌릴지 정한다. 알 길이 없으면 :class:`ASCycleError` 를 낸다."""
+    remaining = [c for c in _lifecycle(sd)["cycles"] if c is not cycle]
+    prev = next((c for c in reversed(remaining) if isinstance(c, dict)), None)
+    prior = cycle.get(PRE_REGISTER_KEY) if isinstance(cycle.get(PRE_REGISTER_KEY), dict) else None
+    # 접수 전 값도 남은 건도 없는데 앞선 AS 기록이 있다 = 건 기록 없이 끝난 옛 AS — 무엇으로 되돌릴지 모른다.
+    # 옛 주문 끌어올리기 건은 그 옛 기록이 제 접수 글이라 해당하지 않는다.
+    if (prior is None and prev is None and cycle.get("origin") != LEGACY_BRIDGE_ORIGIN
+            and _older_visible_log_exists(sd, cycle)):
+        raise ASCycleError(PRIOR_UNKNOWN_MESSAGE)
+    return _Back(remaining, prev, prior)
+
+
+def _put_away(sd: Dict[str, Any], cycle: Dict[str, Any], back: _Back, *, reason: str, actor_user_id: int,
+              actor_name: str, now: datetime.datetime) -> None:
+    """그 건에 취소를 적어 취소한 건 묶음으로 옮기고, 남은 마지막 건을 지금 건으로 세운다."""
+    _append_transition(cycle, command="AS_CANCEL", from_status=AS_RECEIVED, to_status=AS_NONE,
+                       payload={"reason": reason}, actor_user_id=actor_user_id, now=now)
+    cycle.update(cancelled_at=now.isoformat(), cancelled_by=actor_user_id,
+                 cancelled_by_name=actor_name or "", cancel_reason=reason)
+    lifecycle = _lifecycle(sd)
+    lifecycle["cycles"] = back.remaining
+    cancelled = lifecycle.get(CANCELLED_CYCLES_KEY)
+    lifecycle[CANCELLED_CYCLES_KEY] = (cancelled if isinstance(cancelled, list) else []) + [cycle]
+    lifecycle["current_cycle_id"] = back.prev.get("cycle_id") if back.prev else None
+
+
+def _restore_dates(order: Order, back: _Back) -> None:
+    """접수일 · 완료일 칸을 접수 전 값으로, 그 값이 없으면 남은 건의 날짜로 되돌린다."""
+    before = back.prior if back.prior is not None else {
+        "as_received_date": (back.prev or {}).get("received_date"),
+        "as_completed_date": (back.prev or {}).get("completed_date"),
+    }
+    order.as_received_date = before.get("as_received_date") or None
+    order.as_completed_date = before.get("as_completed_date") or None
+
+
 def cancel_as_cycle(
     session: Session, *, order_id: int, actor_user_id: int, reason: str, actor_name: str = "",
     cycle_id: Optional[str] = None, scope_hash: str, request_hash: str,
@@ -207,7 +267,8 @@ def cancel_as_cycle(
     Args:
         session: 요청 세션(commit 은 호출자). order_id: 대상 주문. actor_user_id · actor_name: 취소한 사람.
         reason: 취소 사유(필수). cycle_id: 지정하면 현재 건과 같아야 한다.
-        scope_hash · request_hash · idempotency_key · expected_version: REV-00 계약.
+        scope_hash · request_hash · idempotency_key: 같은 요청을 두 번 처리하지 않게 하는 값.
+        expected_version: 주문의 판 번호가 이것과 다르면 거절한다.
 
     Raises:
         ASCycleError: 사유 없음 · 취소할 건 없음 · 접수 상태가 아님 · 열린 AS 도면 요청 · 접수 전 상태를 알 수 없음.
@@ -216,52 +277,24 @@ def cancel_as_cycle(
     reason_str = _require_text(reason, field="취소 사유", min_len=1, max_len=CANCEL_REASON_MAX)
 
     def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
-        cycle = current_cycle(sd)
-        if cycle is None:
-            raise ASCycleError("취소할 AS 접수가 없습니다.")
+        cycle = _case_to_cancel(sd, cycle_id)
         cid = str(cycle.get("cycle_id") or "")
-        if cycle_id is not None and cid != str(cycle_id):
-            raise ASCycleError("현재 AS cycle 과 일치하지 않습니다.")
-        if cycle_status(cycle) != AS_RECEIVED:
-            raise ASCycleError(NOT_RECEIVED_MESSAGE)
-        if open_drawing_round_blocks(sd, cid):
-            raise ASCycleError(DRAWING_OPEN_MESSAGE)
-        lifecycle = _lifecycle(sd)
-        remaining = [c for c in lifecycle["cycles"] if c is not cycle]
-        prev = next((c for c in reversed(remaining) if isinstance(c, dict)), None)
-        prior = cycle.get(PRE_REGISTER_KEY) if isinstance(cycle.get(PRE_REGISTER_KEY), dict) else None
-        # 접수 전 값도 남은 건도 없는데 앞선 AS 기록이 있다 = 건 기록 없이 끝난 옛 AS — 무엇으로 되돌릴지 모른다.
-        # 옛 주문 끌어올리기 건은 그 옛 기록이 제 접수 글이라 해당하지 않는다.
-        if (prior is None and prev is None and cycle.get("origin") != LEGACY_BRIDGE_ORIGIN
-                and _older_visible_log_exists(sd, cycle)):
-            raise ASCycleError(PRIOR_UNKNOWN_MESSAGE)
-
-        _append_transition(cycle, command="AS_CANCEL", from_status=AS_RECEIVED, to_status=AS_NONE,
-                           payload={"reason": reason_str}, actor_user_id=actor_user_id, now=now)
-        cycle.update(cancelled_at=now.isoformat(), cancelled_by=actor_user_id,
-                     cancelled_by_name=actor_name or "", cancel_reason=reason_str)
-        lifecycle["cycles"] = remaining
-        cancelled = lifecycle.get(CANCELLED_CYCLES_KEY)
-        lifecycle[CANCELLED_CYCLES_KEY] = (cancelled if isinstance(cancelled, list) else []) + [cycle]
-        lifecycle["current_cycle_id"] = prev.get("cycle_id") if prev else None
-        if prev is None:
+        back = _way_back(sd, cycle)
+        _put_away(sd, cycle, back, reason=reason_str, actor_user_id=actor_user_id, actor_name=actor_name, now=now)
+        if back.prev is None:
             # 남은 건이 없으면 상태 글 · AS 축 칸을 접수 전으로(남은 건이 있으면 뒤의 재계산이 그 건 상태로 맞춘다).
-            restore_status_after_as_cancel(order, sd, prior)
+            restore_status_after_as_cancel(order, sd, back.prior)
 
         hidden = _hide_cycle_log_lines(sd, cid, actor_name=actor_name, now_iso=now.isoformat())
-        _restore_shipment_projection(sd, order, cycle, prev, prior)
-        before_dates = prior if prior is not None else {
-            "as_received_date": (prev or {}).get("received_date"),
-            "as_completed_date": (prev or {}).get("completed_date"),
-        }
-        order.as_received_date = before_dates.get("as_received_date") or None
-        order.as_completed_date = before_dates.get("as_completed_date") or None
+        _restore_shipment_projection(sd, order, cycle, back.prev, back.prior)
+        _restore_dates(order, back)
         # 취소 사실 한 줄 — 어느 건에도 묶지 않는다(남은 건의 기록으로 읽히지 않게).
         append_system_log(sd, text=f"AS 접수 취소됨 · {reason_str}").pop("cycle_id", None)
+        restored_from = "previous_cycle" if back.prev else "stage"
         return {"command": "AS_CANCEL", "cycle_id": cid, "reason": reason_str,
-                "to": cycle_status(prev) if prev else AS_NONE,
-                "restored_from": "pre_register" if prior is not None else ("previous_cycle" if prev else "stage"),
-                "hidden_log_count": hidden, "remaining_cycles": len(remaining)}
+                "to": cycle_status(back.prev) if back.prev else AS_NONE,
+                "restored_from": "pre_register" if back.prior is not None else restored_from,
+                "hidden_log_count": hidden, "remaining_cycles": len(back.remaining)}
 
     return _run_as_command(
         session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_CANCEL,

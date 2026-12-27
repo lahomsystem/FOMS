@@ -27,7 +27,7 @@ _MAX_REASON = 500
 _MAX_DESCRIPTION = 5000
 _MAX_NOTE = 5000
 
-# REV-00 receipt idempotency scope 문자열(POLICY_REGISTRY 와 무관, STATE-PROD/LEGACY 관례).
+# 같은 요청을 두 번 처리하지 않게 가르는 정책 이름. 저장된 기록과 이어지므로 글자를 바꾸지 않는다.
 POLICY_AS_REGISTER = "STATE_AS_REGISTER"
 POLICY_AS_SCHEDULE = "STATE_AS_SCHEDULE"
 POLICY_AS_UNSCHEDULE = "STATE_AS_UNSCHEDULE"
@@ -38,7 +38,7 @@ POLICY_AS_CLEAR_COMPLETED_DATE = "STATE_AS_CLEAR_COMPLETED_DATE"
 POLICY_AS_CANCEL = "STATE_AS_CANCEL"
 
 # 레거시로 workflow.stage 에 박힌 AS overlay. 본공정이 이미 오염된 주문만 overlay 와
-# 동기화하고, CS/COMPLETED 같은 깨끗한 main 은 건드리지 않는다(STATE-AS-01).
+# 동기화하고, CS/COMPLETED 같은 깨끗한 main 은 건드리지 않는다.
 _AS_STAGE_OVERLAY = frozenset({"AS_RECEIVED", "AS", "AS_COMPLETED"})
 
 #: 새 건 접수가 덮기 전 값을 남기는 자리(cycle 아래). 접수 취소가 이 값으로 되돌린다.

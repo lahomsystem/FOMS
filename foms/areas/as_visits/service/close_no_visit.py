@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Unpack
 
 from sqlalchemy.orm import Session
 
+from foms.areas.as_visits.schemas.steps import VersionedRequest
 from foms.areas.as_visits.service.cycle_steps import complete_as_cycle
 from foms.areas.as_visits.service.log import append_system_log
 from foms.areas.as_visits.service.no_visit_policy import NOT_OPEN_MESSAGE, NO_VISIT_KEY
@@ -29,9 +30,7 @@ def no_visit_text(reason: str) -> str:
 
 def close_as_without_visit(
     session: Session, *, order_id: int, actor_user_id: int, reason: str,
-    cycle_id: Optional[str] = None, scope_hash: str, request_hash: str,
-    now: Optional[datetime.datetime] = None, idempotency_key: Optional[str] = None,
-    expected_version: Optional[int] = None,
+    now: Optional[datetime.datetime] = None, **request: Unpack[VersionedRequest],
 ) -> MutationResult:
     """현재 AS 건(접수 · 진행 중)을 방문 없이 완료로 닫고 ``no_visit`` 표식을 남긴다.
 
@@ -59,9 +58,7 @@ def close_as_without_visit(
 
     return complete_as_cycle(
         session, order_id=order_id, actor_user_id=actor_user_id, note=no_visit_text(text),
-        cycle_id=cycle_id, scope_hash=scope_hash, request_hash=request_hash, now=now,
-        idempotency_key=idempotency_key, allow_from=(AS_RECEIVED, AS_IN_PROGRESS),
-        expected_version=expected_version, sd_hook=_hook, legacy_bridge=True,
+        now=now, allow_from=(AS_RECEIVED, AS_IN_PROGRESS), sd_hook=_hook, legacy_bridge=True, **request,
     )
 
 

@@ -1,6 +1,6 @@
 """AS 저장 주소마다 붙는 정책 이름."""
 
-# 상태축을 건드리지 않는 sd 기록의 REV-00 receipt scope 문자열(AS cycle POLICY_* 와 대칭).
+# 상태축을 건드리지 않는 기록에 쓰는 정책 이름(같은 요청을 두 번 처리하지 않게 가르는 값).
 POLICY_AS_BILLING = "STATE_AS_BILLING"
 POLICY_AS_LOG_APPEND = "STATE_AS_LOG_APPEND"
 POLICY_AS_VERDICT = "STATE_AS_VERDICT"

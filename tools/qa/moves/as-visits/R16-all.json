@@ -549,17 +549,22 @@
         "foms/api/cs/as_orders.py:api_as_schedule_link"
       ]
     },
+    "foms/areas/as_visits/queries/measurement_ref.py": {
+      "about": "영업 택배를 맡길 실측 주문에서 실측일과 담당자를 읽는다.",
+      "from": [
+        "foms/api/cs/as_orders.py:_ISO_DATE_RE",
+        "foms/api/cs/as_orders.py:_iso_date_text",
+        "foms/api/cs/as_orders.py:_ref_measurement_date",
+        "foms/api/cs/as_orders.py:_ref_measurement_manager",
+        "foms/api/cs/as_orders.py:_current_measurement_date"
+      ]
+    },
     "foms/areas/as_visits/routes/sales_delivery_plan.py": {
       "about": "영업 택배로 보낼 주문을 찾고 어떻게 적을지 정한다.",
       "from": [
         "foms/api/cs/as_orders.py:_SALES_DELIVERY_ACTIONS",
         "foms/api/cs/as_orders.py:_SALES_DELIVERY_ACTION_LABELS",
         "foms/api/cs/as_orders.py:_SALES_DELIVERY_LINK_REQUIRED",
-        "foms/api/cs/as_orders.py:_ISO_DATE_RE",
-        "foms/api/cs/as_orders.py:_iso_date_text",
-        "foms/api/cs/as_orders.py:_ref_measurement_date",
-        "foms/api/cs/as_orders.py:_ref_measurement_manager",
-        "foms/api/cs/as_orders.py:_current_measurement_date",
         "foms/api/cs/as_orders.py:_resolve_sales_delivery_ref",
         "foms/api/cs/as_orders.py:_plan_sales_delivery"
       ]

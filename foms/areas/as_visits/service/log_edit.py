@@ -27,6 +27,26 @@ def _clean_as_log_text(raw: object) -> str:
     return text
 
 
+def read_verdict(data: dict) -> tuple[str, str]:
+    """해결 · 미해결 요청에서 (판정, 사유)를 읽는다. 사유는 비어 있어도 된다.
+
+    Args:
+        data: 요청 본문.
+
+    Raises:
+        ValueError: 사유가 너무 길거나 판정 값이 틀렸다(호출부에서 400).
+    """
+    verdict = str(data.get("verdict") or "").strip().lower()
+    # 빈 사유를 받아야 해서 _clean_as_log_text(빈 값 400)를 그대로 못 쓴다.
+    _guard_as_log_raw_size(data.get("text"))
+    text = sanitize_as_content_html(data.get("text"))
+    if text and len(text) > AS_LOG_TEXT_MAX:
+        raise ValueError("내용이 너무 깁니다.")
+    if verdict not in ("resolved", "unresolved"):
+        raise ValueError("판정은 완결(resolved)/미결(unresolved)만 허용됩니다.")
+    return verdict, text
+
+
 def _resolve_as_log_entry(
     log: list, log_id: str, user, *, verb: str
 ) -> tuple[dict | None, tuple[str, int] | None]:
@@ -56,7 +76,7 @@ def _resolve_as_log_entry(
         return None, (f"시스템 기록은 {verb}할 수 없습니다.", 400)
     if target.get("type") == "verdict":
         # 판정 수는 current_as_round 파생의 근거다 — 지우거나 고치면 이미 스탬프된
-        # 이후 항목들의 round 와 어긋난다. 정정은 새 판정 append(T15 회차 규약).
+        # 이후 항목들의 round 와 어긋난다. 정정은 새 판정 append.
         return None, (f"판정 기록은 {verb}할 수 없습니다. 정정은 새 판정으로 남겨주세요.", 400)
     if not _can_edit_others_as_log(user) and target.get("by_id") != (user.id if user else None):
         return None, (f"본인 · 관리자 · CS팀 · 회계팀만 {verb}할 수 있습니다.", 403)
@@ -64,7 +84,7 @@ def _resolve_as_log_entry(
 
 
 def _can_edit_others_as_log(user) -> bool:
-    """남이 쓴 AS 기록을 고치거나 지울 수 있는가 — 관리자 · CS팀 · 회계팀(사용자 결정 2026-11-20).
+    """남이 쓴 AS 기록을 고치거나 지울 수 있는가 — 관리자 · CS팀 · 회계팀.
 
     영업이 접수한 AS 를 CS 가 이어받아 정리하는 게 실제 흐름인데, 작성자 본인과 관리자만
     되던 때는 CS 가 접수 글 하나 못 고쳤다. 회계팀은 CS 권한 별칭(``team_has_capability``)으로

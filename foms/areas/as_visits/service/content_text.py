@@ -11,10 +11,10 @@ from foms.areas.as_visits.service.log import current_reception_entry
 from foms.areas.as_visits.service.log_view import latest_client_log_text
 from foms.areas.as_visits.service.status import current_cycle
 
-#: 사무실 돈 글 — 공장 화면 사유에는 안 보인다(사장님 2026-12-22 시안 ① "입금 · 금액 글이 공장에 보이지 않게").
+#: 사무실 돈 글 — 공장 화면 사유에는 안 보인다.
 _MONEY_RE = re.compile(r"\d\s*(?:만\s*)?원(?!판|목|형|단|래|상|위치)|\d\s*만(?![가-힣])|\d\s*천\s*원|₩|입금|결제|결재|계좌|환불|비용|금액|송금|이체|잔금|계약금|선금|현금|추가금|출장비|유상\s*청구")
 
-#: '원'도 돈 말도 없는 숫자('950,820')는 치수일 때가 있어(운영 #5507 · #3884) 돈으로 보지 않는다.
+#: '원'도 돈 말도 없는 숫자('950,820')는 치수일 때가 있어 돈으로 보지 않는다.
 #: 돈 글 옆에 붙는 말 — 돈 글과 나란할 때만 함께 뺀다(혼자면 남긴다).
 _MONEY_SIDE_RE = re.compile(r"(?:유상|무상|유료|총|추가|별도|AS|A/S|카드로?|청구|안내|확인|완료|예정|결제|받음|받기로?|받고|받을|함|하기로|했음|긁음|후|[\d,]+)[.,!]*", re.I)
 
@@ -25,7 +25,7 @@ _WORK_RE = re.compile(r"문짝|도어|서랍|레일|경첩|힌지|손잡이|선�
 _PIECE_RE = re.compile(r",\s+|\s*(?:(?<!\d)/|/(?!\d)|·)\s*|(?<!\d)\.\s+")  # 숫자 사이 '/'(12/18)는 날짜라, 숫자 뒤 '.'(2. )은 차례 번호라 나누지 않는다
 _PAREN_RE = re.compile(r"\(([^()]*)\)")
 
-#: 날짜 글 — 이것만 남은 글은 사유가 아니다(사장님 2026-12-22 "날짜만 남으면 안 보이기"). '800*2000' 같은 치수는 날짜가 아니라 남긴다.
+#: 날짜 글 — 이것만 남은 글은 사유가 아니다. '800*2000' 같은 치수는 날짜가 아니라 남긴다.
 _DATE_RE = re.compile(r"(?<!\d)(?:(?:\d{4}|\d{2})[./-]\s*)?\d{1,2}[./-]\s*\d{1,2}(?!\d)|(?:\d{1,2}\s*월\s*)?\d{1,2}\s*일(?![가-힣])|[월화수목금토일]요일|\(\s*[월화수목금토일]\s*\)")
 
 
@@ -114,7 +114,7 @@ def as_factory_text(sd: dict[str, Any]) -> str:
 def as_reception_text(sd: dict[str, Any]) -> str:
     """지금 AS 건의 접수 내용(= AS 사유)만 — 메모는 빼고 접수 → 옛 ``shipment.as_content`` 순.
 
-    메모에는 입금 · 금액 같은 사무실 글이 섞여서, 생산 날짜 장의 'AS' 묶음 사유 칸은 이것을 쓴다(2026-12-21).
+    메모에는 입금 · 금액 같은 사무실 글이 섞여서, 생산 날짜 장의 'AS' 묶음 사유 칸은 이것을 쓴다.
     """
     reception = current_reception_entry(sd) or {}
     reception_text = as_content_html_to_text(reception.get("text"), already_sanitized=True)

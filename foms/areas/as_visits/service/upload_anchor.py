@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
+from foms.areas.as_visits.queries.upload_lock import hold_until_saved
 from foms.areas.as_visits.service.log import append_client_log, current_as_cycle_id, current_as_round
 from foms.areas.as_visits.service.status import AS_COMPLETED, current_cycle, cycle_status
 from foms.services.attachment_sort import attachment_sort_key, next_attachment_sort_order
@@ -84,7 +84,7 @@ def peek_as_upload_anchor(sd: Any) -> str | None:
 def mark_reception_photos(sd: Any, items: list[dict]) -> None:
     """AS 첨부 목록 줄마다 이번 AS 접수 때 올린 사진인지(``is_as_reception``) 적는다.
 
-    [AS 사진 다시 올리기]가 이 사진만 바꾸게 한다(사장님 2026-12-23). 완결 사진 · 지난 AS 사진 ·
+    [AS 사진 다시 올리기]가 이 사진만 바꾸게 한다. 완결 사진 · 지난 AS 사진 ·
     AS 도면은 False. 내용 없이 접수해 접수 줄이 없으면 이번 건의 주차 메모에 붙은 사진을 본다.
     끝난 AS 는 바꿀 사진이 없다(다시 접수하면 새 AS 다). 어느 건인지 모르는 사진은 False — 지우는 쪽보다 남기는 쪽이 안전하다.
 
@@ -140,10 +140,7 @@ def lock_as_upload_anchor(db: Any, order_id: int) -> None:
         dialect_name = getattr(getattr(bind, "dialect", None), "name", "")
         if dialect_name != "postgresql":
             return
-        db.execute(
-            text("SELECT pg_advisory_xact_lock(hashtext(:k))"),
-            {"k": f"as-upload-anchor:{int(order_id)}"},
-        )
+        hold_until_saved(db, f"as-upload-anchor:{int(order_id)}")
     except DBAPIError:
         # 잠금 대기가 상한(57014)에 끊기면 트랜잭션이 이미 망가졌다 — 삼키지 않고 호출부로 올린다.
         logger.warning("as-upload-anchor lock failed (order_id=%s)", order_id, exc_info=True)
@@ -181,6 +178,15 @@ def _soft_delete_park_memos(sd: Any, park_ids: list[str], deleted_by: str) -> No
         entry["deleted_by"] = deleted_by
 
 
+def _move_to(db: Any, order: Any, rows: list[OrderAttachment], target: str) -> int:
+    """첨부를 그 접수 줄의 맨 뒤에 차례대로 붙이고 옮긴 수를 돌려준다."""
+    next_sort = next_attachment_sort_order(db, order.id, target)
+    for index, attachment in enumerate(rows):
+        attachment.as_log_id = target
+        attachment.sort_order = next_sort + index
+    return len(rows)
+
+
 def promote_parked_as_attachments(
     db: Any,
     order: Any,
@@ -206,11 +212,7 @@ def promote_parked_as_attachments(
     target = str(reception_log_id or "").strip()
     if not target:
         return 0
-    round_no = None
-    for entry in _live_entries(sd):
-        if _entry_id(entry) == target:
-            round_no = _entry_round(entry)
-            break
+    round_no = next((_entry_round(entry) for entry in _live_entries(sd) if _entry_id(entry) == target), None)
     if round_no is None:
         return 0
     park_ids = _park_ids_for_round(sd, round_no)
@@ -227,12 +229,9 @@ def promote_parked_as_attachments(
         .all()
     )
     rows.sort(key=attachment_sort_key)
-    next_sort = next_attachment_sort_order(db, order.id, target)
-    for index, attachment in enumerate(rows):
-        attachment.as_log_id = target
-        attachment.sort_order = next_sort + index
+    moved = _move_to(db, order, rows, target)
     _soft_delete_park_memos(sd, park_ids, deleted_by)
-    return len(rows)
+    return moved
 
 
 def bind_reception_attachments(db: Any, order: Any, reception_log_id: str, attachment_ids: Any, *, user_id: Any) -> int:
@@ -265,11 +264,7 @@ def bind_reception_attachments(db: Any, order: Any, reception_log_id: str, attac
         .all()
     )
     rows = sorted((r for r in rows if r.as_log_id != target), key=lambda r: ids.index(r.id))
-    next_sort = next_attachment_sort_order(db, order.id, target)
-    for index, attachment in enumerate(rows):
-        attachment.as_log_id = target
-        attachment.sort_order = next_sort + index
-    return len(rows)
+    return _move_to(db, order, rows, target)
 
 
 def carry_over_reception_attachments(
@@ -281,7 +276,7 @@ def carry_over_reception_attachments(
     """같은 건 재접수: 직전 접수 항목의 첨부를 새 접수 항목 뒤에 순서대로 옮긴다.
 
     재접수는 새 reception 을 쌓으므로(타임라인 계약) 옮기지 않으면 사진이 옛 줄에만
-    남아 "수정하면 사진이 사라진다"(운영 #5736). 같은 id 거나 빈 값이면 no-op.
+    남아 "수정하면 사진이 사라진다". 같은 id 거나 빈 값이면 no-op.
 
     Returns:
         옮긴 첨부 수.
@@ -301,8 +296,4 @@ def carry_over_reception_attachments(
         .all()
     )
     rows.sort(key=attachment_sort_key)
-    next_sort = next_attachment_sort_order(db, order.id, target)
-    for index, attachment in enumerate(rows):
-        attachment.as_log_id = target
-        attachment.sort_order = next_sort + index
-    return len(rows)
+    return _move_to(db, order, rows, target)

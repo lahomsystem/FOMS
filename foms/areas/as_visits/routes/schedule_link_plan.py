@@ -1,11 +1,11 @@
 """AS 방문을 이을 주문을 찾고 어떻게 이을지 정한다."""
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
-from flask import g, jsonify
+from flask import jsonify
 from sqlalchemy.orm import Session
 
-from foms.areas.as_visits.routes.answers import _load_active_order
+from foms.areas.as_visits.routes.ref_order import Answer, RefWords, find_ref_order
 from foms.areas.as_visits.service.log import append_system_log
 from foms.areas.as_visits.service.schedule_link import (
     ack_link,
@@ -15,14 +15,12 @@ from foms.areas.as_visits.service.schedule_link import (
     read_link,
     relink,
 )
-from foms.services.orders.structured_put_guards import can_read_ref_order
 from models import Order
 
 # --------------------------------------------------------------------------- #
 # AS 기준 일정 매칭 링크(schedule_link) — 매칭 / 재적용 / 무시 / 해제
 # --------------------------------------------------------------------------- #
-# 스펙: docs/specs/2026-07-30-as-schedule-link-drift-design.md §3·§4·§6.
-# 판정·스키마는 순수 서비스(foms/services/orders/as_schedule_link.py)가 SSOT 고,
+# 판정·스키마는 순수 서비스(service/schedule_link.py)가 SSOT 고,
 # 여기서는 검증·기준 주문 재조회·mutation 배선만 한다.
 _SCHEDULE_LINK_ACTIONS = ("link", "relink", "ack", "unlink")
 
@@ -51,11 +49,20 @@ def _ref_construction_date(ref: Order) -> str:
     raise ValueError("기준 주문에 시공일이 없어 일정을 매칭할 수 없습니다.")
 
 
-def _resolve_schedule_link_ref(db: Session, raw_ref_id: object, *, as_order_id: int):
+_REF_WORDS = RefWords(
+    no_id="기준 주문 id가 필요합니다.",
+    itself="자기 자신을 기준으로 매칭할 수 없습니다.",
+    missing="기준 주문을 찾을 수 없습니다.",
+)
+
+
+def _resolve_schedule_link_ref(
+    db: Session, raw_ref_id: object, *, as_order_id: int,
+) -> Tuple[Optional[Tuple[int, str]], Optional[Answer]]:
     """기준 주문 id 를 검증·로드하고 서버 기준의 현재 시공일까지 확정한다.
 
     클라이언트가 보낸 ``ref_date`` 는 채택하지 않는다 — 모달을 열어둔 사이 기준 주문의
-    시공일이 바뀌었을 수 있어(stale) 링크의 D0 가 처음부터 틀어진다(스펙 §6).
+    시공일이 바뀌었을 수 있어(stale) 링크의 D0 가 처음부터 틀어진다.
 
     Args:
         db: 요청 세션.
@@ -65,19 +72,11 @@ def _resolve_schedule_link_ref(db: Session, raw_ref_id: object, *, as_order_id: 
     Returns:
         ``((ref_order_id, ref_date), None)`` 또는 ``(None, (응답, 상태코드))``.
     """
+    ref, err = find_ref_order(db, raw_ref_id, as_order_id=as_order_id, words=_REF_WORDS)
+    if err:
+        return None, err
     try:
-        ref_id = int(raw_ref_id)
-    except (TypeError, ValueError):
-        return None, (jsonify({"success": False, "message": "기준 주문 id가 필요합니다."}), 400)
-    if ref_id == as_order_id:
-        return None, (
-            jsonify({"success": False, "message": "자기 자신을 기준으로 매칭할 수 없습니다."}), 400)
-    ref, err = _load_active_order(db, ref_id)
-    # 읽을 수 없는 주문(프리랜서의 남의 주문 등)은 없는 주문과 같은 답 — 시공일 · 존재가 새지 않는다(D27 검토 2).
-    if err or not can_read_ref_order(db, getattr(g, "current_user", None), ref_id):
-        return None, (jsonify({"success": False, "message": "기준 주문을 찾을 수 없습니다."}), 404)
-    try:
-        return (ref_id, _ref_construction_date(ref)), None
+        return (ref.id, _ref_construction_date(ref)), None
     except ValueError as ve:
         return None, (jsonify({"success": False, "message": str(ve)}), 400)
 
@@ -175,7 +174,6 @@ _LINK_ERROR_TEXT = {
 }
 
 
-# 연결 해제 때 방문일 · 담당을 되돌릴 수 없는 사정(수동 변경 등) — 이때는 연결만 풀고 날짜는 그대로 둔다.
 def _safe_int(value: object) -> Optional[int]:
     """느슨한 int 변환(실패 시 None)."""
     try:

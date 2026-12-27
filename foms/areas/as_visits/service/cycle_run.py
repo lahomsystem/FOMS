@@ -47,10 +47,10 @@ def _open_legacy_bridge_cycle(
 ) -> bool:
     """``as_lifecycle`` 이 없는 레거시 AS 주문에 **지금부터**의 cycle 을 개시한다.
 
-    STATE-AS-01 이전에 접수된 주문은 cycle 이 없어 canonical 전이가 전부 409 로 막힌다
+    건마다 기록을 남기기 전에 접수된 주문은 cycle 이 없어 canonical 전이가 전부 409 로 막힌다
     (진행 중인 AS 의 방문일·완료 버튼 파손). 이 브리지는 그 주문을 canonical 축으로
-    끌어올리되 **과거 이력은 재구성하지 않는다**(감사보고서 §296: as_info/history/방문일
-    추정 금지). 옮기는 것은 canonical read-model 이 이미 노출하고 있는 **현재 축 값**
+    끌어올리되 **과거 이력은 재구성하지 않는다**(as_info/history/방문일을
+    추정하지 않는다). 옮기는 것은 canonical read-model 이 이미 노출하고 있는 **현재 축 값**
     하나뿐이다 — :func:`read_as_status` 가 legacy ``order.status`` 에서 파생하는 값 그대로
     cycle 을 열어, 읽기와 쓰기가 같은 상태를 보게 만든다.
 
@@ -110,7 +110,7 @@ def _reproject_and_sync(order: Order, sd: Dict[str, Any]) -> None:
     if isinstance(workflow, dict):
         stage = str(workflow.get("stage") or "").strip()
         # 접수/진행으로 되돌릴 때만 오염된 AS_* stage 를 overlay 에 맞춘다.
-        # 완료 전이는 stage 를 쓰지 않는다(STATE-AS-01, test_field_update_as_completed_date).
+        # 완료 전이는 stage 를 쓰지 않는다(test_field_update_as_completed_date).
         if (
             projection in ("AS_RECEIVED", "AS")
             and stage in _AS_STAGE_OVERLAY
@@ -166,7 +166,7 @@ def _run_as_command(
     sd_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
     legacy_bridge: bool = False,
 ) -> MutationResult:
-    """AS cycle 전이를 REV-00 원자 mutation 으로 감싼다(commit 은 호출자 소유).
+    """AS cycle 전이를 원자 mutation 으로 감싼다(commit 은 호출자 소유).
 
     ``apply(sd, order)`` 는 row lock 아래 ``structured_data`` 사본을 mutate 하고 event
     payload 를 돌려준다(계약 위반 시 :class:`ASCycleError`). 이후 legacy status projection
