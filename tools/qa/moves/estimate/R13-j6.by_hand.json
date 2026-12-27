@@ -1,0 +1,470 @@
+{
+  "static/js/wdcalculator/tablet-skin.js:PENDING_CLASS": {
+    "why": "새 코드는 미리 감추던 표시(wdc-tablet-pending)를 떼지 않는다. 화면 파일의 머리 글이 그 표시를 그대로 붙이면 태블릿 가로에서 3초 동안 계산기가 보이지 않는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:clearPending": {
+    "why": "새 코드는 미리 감추던 표시(wdc-tablet-pending)를 떼지 않는다. 화면 파일의 머리 글이 그 표시를 그대로 붙이면 태블릿 가로에서 3초 동안 계산기가 보이지 않는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:ready": {
+    "why": "main.ts 가 화면이 준비된 뒤에 startTablet 을 부르므로 따로 기다리지 않는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:el": {
+    "why": "둘째 값 뒤에는 글만 받는다. HTML 은 부르는 쪽이 setHtml 로 넣는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:fireInput": {
+    "why": "값을 넣고 알리는 일을 한 함수가 한다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:fireChange": {
+    "why": "tell 이 이름을 받아 change 도 알린다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 방식을 바꾼다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:txt": {
+    "why": "이름만 바꿨고 앞뒤 빈칸을 뗀 글을 주는 것은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::할인과 배송비를 적고, 견적을 담고 고치고 저장한다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:autoGrow": {
+    "why": "칸이 있는지 살피지 않는 것만 다르다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:escapeText": {
+    "why": "글은 html 틀이나 textContent 로 넣어 저절로 안전하게 바뀌므로 따로 바꾸는 함수가 없다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:fmtNum": {
+    "why": "돈 글은 money 의 formatNumber 를 바로 부른다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:numFrom": {
+    "why": "칸을 id 로 받는 것만 다르고 숫자만 남겨 읽는 것은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::할인과 배송비를 적고, 견적을 담고 고치고 저장한다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:getProducts": {
+    "why": "제품 목록은 form 의 getProducts 를 바로 불러 쓴다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:readBaseComps": {
+    "why": "구성 값은 form 의 readBaseRows 를 바로 불러 읽는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:computeCompPrice": {
+    "why": "computeEstimateMath 를 바로 부른다. 셈할 수 없으면 0 인 것은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:moveInto": {
+    "why": "자리 적어 두기와 옮기기는 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:restoreAll": {
+    "why": "거꾸로 되돌리는 차례와 자리는 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:closestOf": {
+    "why": "감싸는 칸의 조건을 기본값으로 둔 것만 다르다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:closePicker": {
+    "why": "창과 어두운 바탕을 감추는 것은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:openSheet": {
+    "why": "제목과 단추를 받아 창만 연다. 단추는 choiceButtons 가 만들고 고른 표시는 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:optionsFromSelect": {
+    "why": "빈 값 항목을 빼고 읽는 것은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:makeTie": {
+    "why": "이음 표시는 쓰는 자리에서 make 로 바로 만든다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 방식을 바꾼다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:productSheetOptions": {
+    "why": "제품마다 단가 글을 붙이는 것은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:addDirectInputFee": {
+    "why": "이름과 금액을 tell 로 넣는 것만 다르다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:openProductSheet": {
+    "why": "HTML 글 대신 조각을 만들어 창에 넣는다. 세 갈래 단추와 하는 일은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:engineBaseRows": {
+    "why": "원래 구성 줄은 form 의 baseRows 를 바로 불러 읽는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:engineOptItems": {
+    "why": "이름만 바꿨고 같은 줄을 읽는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:engineNoteItems": {
+    "why": "이름만 바꿨고 같은 줄을 읽는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:setBaseMode": {
+    "why": "방식 고르기 칸에 값을 넣고 알린다. 칸이 없을 때 숨은 단추를 누르던 곁길은 없다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 방식을 바꾼다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:baseProductLabel": {
+    "why": "고른 제품 글이 없으면 제품 선택을 보이는 것은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:buildManualSub": {
+    "why": "조각 만드는 도구를 쓴다. 단가 방식과 단가 칸이 하는 일은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 방식을 바꾼다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:buildFeeSubs": {
+    "why": "추가금 한 줄씩 만들고, 직접입력 단추 줄은 addFeeRow 가 따로 만든다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:buildWidthCell": {
+    "why": "원래 가로 칸에 tell 로 옮겨 적는 것만 다르다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:buildBaseRow": {
+    "why": "칸 만들기를 modeCell · detailCells 로 나눴고 줄의 차례와 모양은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 방식을 바꾼다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:rebuildBaseGrid": {
+    "why": "줄을 비우고 다시 그린 뒤 금액과 건수를 쓰는 것은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:refreshBasePrices": {
+    "why": "금액 칸마다 다시 셈해 쓰는 것은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::구성품 줄: 제품을 고르고, 가로와 추가금을 적는다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:optIsSelectMode": {
+    "why": "drawOption 안에서 바로 살핀다. 조건은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:optLabel": {
+    "why": "drawOption 안의 label 이 같은 차례로 글을 고른다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:buildOptRow": {
+    "why": "고르기 단추는 chooser 가 만든다. 줄의 칸 차례와 하는 일은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:rebuildOptGrid": {
+    "why": "비고와 함께 쓰는 rebuild 로 다시 그린다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:noteIsSelectMode": {
+    "why": "drawNote 안에서 바로 살핀다. 조건은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:noteLabel": {
+    "why": "chosenText 로 고른 글을 읽고 없으면 문구 선택을 보인다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:buildNoteRow": {
+    "why": "고르기 단추는 chooser 가 만든다. 줄의 칸 차례와 하는 일은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:rebuildNoteGrid": {
+    "why": "옵션과 함께 쓰는 rebuild 로 다시 그린다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:connectObservers": {
+    "why": "dress 가 칸을 그리면서 GRIDS 를 돌며 바로 지켜본다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:disconnectObservers": {
+    "why": "undress 가 rowWatchers 를 바로 끊는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:dockFrame": {
+    "why": "옮기고 그리고 지켜보는 차례는 같고, body 표시를 붙이는 일까지 한다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:undockFrame": {
+    "why": "body 표시를 떼는 일과 창 닫기까지 한다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:enableSkin": {
+    "why": "startTablet 안의 follow 가 새 모양을 입힌다. 미리 감추던 표시는 떼지 않는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:disableSkin": {
+    "why": "undress 가 같은 일을 한다. 미리 감추던 표시는 떼지 않는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:sync": {
+    "why": "startTablet 안의 follow 가 화면 조건이 바뀔 때마다 같은 일을 한다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::눕히면 갈아입고, 세우면 모두 제자리로 돌아온다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:isOpen": {
+    "why": "buildDrawer 가 클래스를 바로 살핀다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::저장된 견적 서랍을 열어 불러오고, 새 견적으로 되돌린다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:setOpen": {
+    "why": "서랍 여닫기를 만들어 돌려준다. 검색 단추는 body 표시를 살피지 않는데, 새 모양이 아닐 때는 단추가 보이지 않는다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::저장된 견적 서랍을 열어 불러오고, 새 견적으로 되돌린다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:syncCounts": {
+    "why": "줄 수를 원래 줄에서 읽어 같은 글을 쓴다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::옵션과 비고 줄"
+  },
+  "static/js/wdcalculator/tablet-skin.js:syncFinal": {
+    "why": "글이 같은지 살피지 않고 바로 쓴다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::할인과 배송비를 적고, 견적을 담고 고치고 저장한다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:syncBreakdown": {
+    "why": "같은 값을 id 로 읽어 쓴다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::할인과 배송비를 적고, 견적을 담고 고치고 저장한다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:syncStrip": {
+    "why": "할인 · 배송 글을 쓰는 것은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::할인과 배송비를 적고, 견적을 담고 고치고 저장한다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:syncEstimates": {
+    "why": "건수 · 합계 · 단추 잠금은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::할인과 배송비를 적고, 견적을 담고 고치고 저장한다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:unitMetaVisible": {
+    "why": "detailRows 안에서 단가 표시 칸을 바로 살핀다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::할인과 배송비를 적고, 견적을 담고 고치고 저장한다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:scrapeLines": {
+    "why": "줄을 나눠 읽는 규칙은 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::할인과 배송비를 적고, 견적을 담고 고치고 저장한다"
+  },
+  "static/js/wdcalculator/tablet-skin.js:buildQCards": {
+    "why": "카드를 headRow · nameRow · detailRows 로 나눠 만든다. 보이는 글과 단추는 같다.",
+    "test": "tests/frontend/estimate/tablet/tablet.test.ts::할인과 배송비를 적고, 견적을 담고 고치고 저장한다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:onReady": {
+    "why": "main.ts 가 화면이 준비된 뒤에 startPhone 을 부르므로 따로 기다리지 않는다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::처음부터 좁은 화면으로 열어도 같다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:buildHeader": {
+    "why": "설정 주소를 먼저 읽어 틀에 바로 넣는다. 이미 있는지는 살피지 않고 dress 가 한 번만 부른다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::넓은 화면에서는 그대로 두고, 좁아지면 갈아입고, 다시 넓어져도 되돌리지 않는다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:buildSheet": {
+    "why": "HTML 틀로 만들고, 불러온 뒤 닫는 일은 closeAfterLoad 로 뗐다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::저장된 견적 창에서 불러온다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:openSheet": {
+    "why": "여닫기를 한 함수가 한다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::저장된 견적 창에서 불러온다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:closeSheet": {
+    "why": "setOpen(false) 를 부른다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::저장된 견적 창에서 불러온다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:buildBuilderMaster": {
+    "why": "틀을 made 로 만들고 적는 칸은 editorBox 가 만든다. 들어가는 조각과 차례는 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::처음부터 좁은 화면으로 열어도 같다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:moveSectionByContainer": {
+    "why": "section 안에서 감싸는 칸을 바로 찾는다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::처음부터 좁은 화면으로 열어도 같다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:buildEsec": {
+    "why": "옮길 칸을 id 로 받아 스스로 찾는다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::처음부터 좁은 화면으로 열어도 같다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:updateEsecBadges": {
+    "why": "세 구역의 건수와 합계 글은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::옵션과 비고: 불러오기와 직접을 바꾸고, 비고를 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:buildEditorPanel": {
+    "why": "할인 · 배송 칸은 settings 가 만든다. 이미 있는지는 살피지 않는다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::처음부터 좁은 화면으로 열어도 같다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:getEditorWrap": {
+    "why": "적는 칸은 만들 때 setEditorBox 로 받아 둔 것을 바로 쓴다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:moveEditorHome": {
+    "why": "제자리로 옮기는 것은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:cardAnchor": {
+    "why": "moveEditorAfterCard 안에서 자리를 바로 찾는다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:moveEditorAfterCard": {
+    "why": "카드 바로 뒤에 놓는 것은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:scrollEditorIntoView": {
+    "why": "openEditor 안에서 0.06초 뒤에 바로 굴린다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:buildFabBar": {
+    "why": "저장 · 새 견적 · 완료 단추가 하는 일은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:resetToNewEstimate": {
+    "why": "form 의 resetFormToNew 를 바로 부른다. 오류를 삼키던 자리는 없다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:openEditor": {
+    "why": "늘 적는 칸으로 굴리고, 건수 글은 syncEditorPrice 를 거쳐 다시 쓴다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:closeEditor": {
+    "why": "표시를 떼고 0.28초 뒤 제자리로 옮기는 것은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:syncEditorFinal": {
+    "why": "금액이 바뀌면 반짝이고 건수를 다시 쓰는 것은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:syncHero": {
+    "why": "목록을 받아 건수를 세고 총액 · 쿠폰 글을 쓴다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:wireBuilderFlows": {
+    "why": "카드를 누르는 일만 맡는다. 목록 지켜보기는 startCart 로 옮겼고 loadEstimateToInputForm 을 바로 부른다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:forEachNode": {
+    "why": "for 문과 Array.from 으로 바로 돈다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:getProductList": {
+    "why": "제품 목록은 form 의 getProducts 를 바로 불러 쓴다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:readBaseRows": {
+    "why": "구성 값은 form 의 readBaseRows 를 바로 부른다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:fmtNum": {
+    "why": "숫자로 바꿔 formatNumber 를 부른다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:computeRowSubtotal": {
+    "why": "computeEstimateMath 를 바로 부른다. 셈할 수 없으면 0 인 것은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:describeBaseRow": {
+    "why": "방식마다 나누고 단가 글은 unitPriceOf 가 만든다. 이름과 설명 글은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:sectionLabelFor": {
+    "why": "labelBadge 안에서 이름표를 바로 찾는다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:ensureBadge": {
+    "why": "이름표를 찾는 일까지 함께 한다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:updateBaseBadge": {
+    "why": "fillCards 끝에서 구성 수를 바로 쓴다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:updateOptionBadge": {
+    "why": "옵션 수와 합계 글을 쓰는 것은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::옵션과 비고: 불러오기와 직접을 바꾸고, 비고를 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:applyNumericInputmode": {
+    "why": "inputmode 가 없는 숫자 칸만 골라 붙인다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::처음부터 좁은 화면으로 열어도 같다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:buildBaseToolbar": {
+    "why": "원래 칸이 늘 있다고 보고 갈림길 없이 옮긴다. 빈 단추 자리에 aria-hidden 은 붙이지 않는다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:enhanceBaseRow": {
+    "why": "첫 줄 펴기는 openFirst 가 따로 한다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:refreshBaseSummaries": {
+    "why": "줄마다 요약 · 금액 · 단가 조각을 쓰는 것은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:scheduleBaseRefresh": {
+    "why": "startBaseCards 안의 refresh 가 같은 방식으로 한 번씩 모아 부른다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:maybeAutoExpandFirst": {
+    "why": "startBaseCards 안의 openFirst 가 줄이 하나일 때 한 번만 편다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::구성품 줄: 고르고 · 방식을 바꾸고 · 더하고 · 접었다 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:initBaseEnhancements": {
+    "why": "카드를 만들고 지켜보는 차례는 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::처음부터 좁은 화면으로 열어도 같다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:observeChildList": {
+    "why": "지켜볼 범위를 더 받을 수 있게 했고 없는 칸은 부르는 쪽이 거른다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::옵션과 비고: 불러오기와 직접을 바꾸고, 비고를 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:buildSegment": {
+    "why": "addSwitch 안에서 두 단추를 바로 만든다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::옵션과 비고: 불러오기와 직접을 바꾸고, 비고를 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:setSegActive": {
+    "why": "addSwitch 안의 sync 가 같은 표시를 한다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::옵션과 비고: 불러오기와 직접을 바꾸고, 비고를 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:enhanceToggleItem": {
+    "why": "누른 뒤에는 바로 한 번만 다시 표시한다. 줄이 새로 그려지면 지켜보기가 단추를 다시 붙인다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::옵션과 비고: 불러오기와 직접을 바꾸고, 비고를 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:initToggleEnhancements": {
+    "why": "옵션은 startOptions, 비고는 startNoteRows 로 나눴다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::옵션과 비고: 불러오기와 직접을 바꾸고, 비고를 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:isMobileSelect": {
+    "why": "함수 대신 고를 칸의 선택자를 적어 둔다. 방식 고르기 칸이 빠지는 것은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::고르기 칸을 누르면 아래에서 창이 올라온다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:ensureSelectSheet": {
+    "why": "창이 없을 때 open 이 부른다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::고르기 칸을 누르면 아래에서 창이 올라온다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:closeSelectSheet": {
+    "why": "창과 바탕을 함께 감춘다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::고르기 칸을 누르면 아래에서 창이 올라온다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:selectFieldLabel": {
+    "why": "open 안에서 칸 이름을 바로 읽는다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::고르기 칸을 누르면 아래에서 창이 올라온다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:openSelectSheet": {
+    "why": "단추는 choiceButton 이 만든다. 고른 값을 알리는 것은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::고르기 칸을 누르면 아래에서 창이 올라온다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:initMobileSelects": {
+    "why": "누름과 글쇠를 openFor 하나로 받는다. 옛 글쇠 이름 Spacebar 는 받지 않는다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::고르기 칸을 누르면 아래에서 창이 올라온다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:mobilizeEstimatesList": {
+    "why": "큰 화면 모양을 적은 style 을 떼는 것은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:hideEmptyCartRows": {
+    "why": "빈 옵션 · 비고 줄을 감추는 조건은 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:mobilizeEstimatesListAfterRender": {
+    "why": "0.03초 뒤 한 번 더 부르는 일은 startCart 안의 redrawn 이 한다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:initEstimatesListMobile": {
+    "why": "목록 맞추기에 더해 카드 누르기와 총액 지켜보기도 여기서 건다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::담은 견적을 고친다(물음에 %j)"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:initOptionalSectionDisclosure": {
+    "why": "비고를 접어 두는 것은 같고 옛 글쇠 이름 Spacebar 는 받지 않는다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::옵션과 비고: 불러오기와 직접을 바꾸고, 비고를 편다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:enable": {
+    "why": "body 표시로 한 번만 입힌다. 부르는 차례는 같다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::넓은 화면에서는 그대로 두고, 좁아지면 갈아입고, 다시 넓어져도 되돌리지 않는다"
+  },
+  "static/js/wdcalculator/mobile-enhance.js:onChange": {
+    "why": "startPhone 이 좁아질 때 dress 를 부른다.",
+    "test": "tests/frontend/estimate/phone/phone.test.ts::넓은 화면에서는 그대로 두고, 좁아지면 갈아입고, 다시 넓어져도 되돌리지 않는다"
+  }
+}

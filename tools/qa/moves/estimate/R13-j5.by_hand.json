@@ -1,0 +1,502 @@
+{
+  "static/js/wdcalculator/layout-sync-wiring.js:WdCalculatorLayoutSyncWiring": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/page/layout.test.ts::켤 때와 창 크기가 바뀔 때, 다 실렸을 때 한 번씩 맞춘다"
+  },
+  "static/js/wdcalculator/layout-sync-wiring.js:configure": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/page/layout.test.ts::켤 때와 창 크기가 바뀔 때, 다 실렸을 때 한 번씩 맞춘다"
+  },
+  "static/js/wdcalculator/layout-sync-wiring.js:initLayoutSyncWiring": {
+    "why": "맞추는 함수를 밖에서 받지 않고 layout.ts 의 syncLayout 을 바로 건다. resize · load 와 처음 한 번은 같다.",
+    "test": "tests/frontend/estimate/page/layout.test.ts::켤 때와 창 크기가 바뀔 때, 다 실렸을 때 한 번씩 맞춘다"
+  },
+  "static/js/wdcalculator/unsaved-exit-guard.js:WdCalculatorUnsavedExitGuard": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/page/layout.test.ts::담아 둔 견적이 있을 때만 나가기 전에 붙잡고 같은 글을 준다"
+  },
+  "static/js/wdcalculator/unsaved-exit-guard.js:getEstimates": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/page/layout.test.ts::담아 둔 견적이 있을 때만 나가기 전에 붙잡고 같은 글을 준다"
+  },
+  "static/js/wdcalculator/unsaved-exit-guard.js:configure": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/page/layout.test.ts::담아 둔 견적이 있을 때만 나가기 전에 붙잡고 같은 글을 준다"
+  },
+  "static/js/wdcalculator/unsaved-exit-guard.js:handleBeforeUnload": {
+    "why": "알림 글을 바꿔 끼우는 길이 없다. 담긴 견적이 있을 때만 붙잡는 것은 같다.",
+    "test": "tests/frontend/estimate/page/layout.test.ts::담아 둔 견적이 있을 때만 나가기 전에 붙잡고 같은 글을 준다"
+  },
+  "static/js/wdcalculator/unsaved-exit-guard.js:initUnsavedExitGuard": {
+    "why": "window 를 바꿔 끼우지 않고 바로 단다.",
+    "test": "tests/frontend/estimate/page/layout.test.ts::담아 둔 견적이 있을 때만 나가기 전에 붙잡고 같은 글을 준다"
+  },
+  "static/js/wdcalculator/embedded-shell.js:ready": {
+    "why": "main.ts 가 화면이 준비된 뒤에 startEmbedded 를 부르므로 따로 기다리지 않는다.",
+    "test": "tests/frontend/estimate/page/embedded.test.ts::목록을 여닫는 단추 · 닫기 · 어두운 바탕 · Esc 가 옛것과 같게 움직인다"
+  },
+  "static/js/wdcalculator/embedded-shell.js:setOpen": {
+    "why": "목록을 여닫는 동작은 같다. 불러오기 단추를 누르면 닫던 코드는 한 번도 돌지 않아 옮기지 않았다.",
+    "test": "tests/frontend/estimate/page/embedded.test.ts::목록에서 견적을 불러와도 목록은 열린 채로 있다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorEarlyBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:getEstimates@15": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@19": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@21": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initEarlyBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorSidebarBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@75": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@76": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@84": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initSidebarBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorPrimaryUiBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@152": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@177": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@184": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initPrimaryUiBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorCatalogButtonsBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@308": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@345": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initCatalogButtonsBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorCatalogButtonsHostBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@411": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@451": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initCatalogButtonsHostBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorCouponSearchRenderBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@512": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@516": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@562": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initCouponSearchRenderBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorCouponSearchRenderHostBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@636": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@685": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initCouponSearchRenderHostBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorLateBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@738": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@739": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:formatNumber@740": {
+    "why": "불러온 함수가 없을 때를 대비한 예비 함수다. 새 모듈은 formatNumber 를 바로 쓴다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:setEstimates@743": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:resetInputFormKeepCustomerName@744": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:resetInputFormToNewEstimate@745": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:renderEstimatesList@746": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@747": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@757": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initLateBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorStartupInit": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:categories@866": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:consoleRef@867": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:bindProductSelect@868": {
+    "why": "제품 고르기 칸 · 계산 단추 · 검색 결과 창은 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/composition.js:initBaseComponentsLiveInteractions@869": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initAddOptionButton@870": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initCalculateButton@871": {
+    "why": "제품 고르기 칸 · 계산 단추 · 검색 결과 창은 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/composition.js:initSearchResultsLoadBridge@872": {
+    "why": "제품 고르기 칸 · 계산 단추 · 검색 결과 창은 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/composition.js:bindOrderMatchButtons@873": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initCouponShippingWiring@874": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@876": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:warnIfCategoriesEmpty": {
+    "why": "분류가 하나도 없을 때 콘솔에만 남기던 경고다. 새 모듈에는 없고 화면은 달라지지 않는다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initStartupInteractions": {
+    "why": "흩어져 있던 켜는 일을 main.ts 의 startCalculator 한 곳에서 차례로 부른다. 화면에 없는 요소를 켜던 일은 빠졌다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorTerminalInit": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:loadProducts@940": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:ensureBaseComponentsUI@941": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@943": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:loadInitialProducts": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:renderInitialBaseComponentsUi@957": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorTotalsStartupTerminalBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1000": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1076": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initTotalsStartupTerminalBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorTotalsStartupTerminalHostBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1175": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1254": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initTotalsStartupTerminalHostBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorNotesUiBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1316": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1323": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initNotesUiBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorNotesUiHostBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1355": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1365": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initNotesUiHostBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorPostMutationUiBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1419": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1471": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1478": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initPostMutationUiBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorPostMutationUiHostBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1554": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1609": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initPostMutationUiHostBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorLoadingDatabaseBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1667": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1688": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initLoadingDatabaseBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorLoadingDatabaseHostBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1733": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1757": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initLoadingDatabaseHostBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorProductsEditingBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:normalizeInitialProducts": {
+    "why": "배열이 아닌 처음 값을 빈 배열로 바꾸던 함수다. state.ts 가 빈 배열로 바로 시작한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1806": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1822": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initProductsEditingBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorProductsEditingHostBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1867": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1886": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initProductsEditingHostBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorEstimatesEarlyBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1933": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:normalizeInitialEstimates": {
+    "why": "배열이 아닌 처음 값을 빈 배열로 바꾸던 함수다. state.ts 가 빈 배열로 바로 시작한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1939": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@1967": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:resolveGetEstimates": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initEstimatesEarlyBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:WdCalculatorEstimatesEarlyHostBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@2037": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:@2068": {
+    "why": "넘겨받은 조각에 함수가 있는지 보던 확인이다. 지금은 import 가 빠지면 형식 검사에서 걸린다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/composition.js:initEstimatesEarlyHostBootstrap": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  }
+}

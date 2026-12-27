@@ -1,132 +1,227 @@
 {
   "moves": {
-    "frontend/estimate/skin/tablet.ts": {
-      "about": "태블릿에서 계산기를 판 모양으로 바꾼다.",
+    "frontend/estimate/tablet/tablet.ts": {
+      "about": "태블릿 가로 화면에서 새 모양을 입히고 벗긴다.",
       "from": [
-        "static/js/wdcalculator/tablet-skin.js:GATE",
-        "static/js/wdcalculator/tablet-skin.js:BODY_CLASS",
-        "static/js/wdcalculator/tablet-skin.js:PENDING_CLASS",
-        "static/js/wdcalculator/tablet-skin.js:clearPending",
-        "static/js/wdcalculator/tablet-skin.js:ready",
-        "static/js/wdcalculator/tablet-skin.js:el",
-        "static/js/wdcalculator/tablet-skin.js:fireInput",
-        "static/js/wdcalculator/tablet-skin.js:fireChange",
-        "static/js/wdcalculator/tablet-skin.js:txt",
-        "static/js/wdcalculator/tablet-skin.js:autoGrow",
-        "static/js/wdcalculator/tablet-skin.js:escapeText",
-        "static/js/wdcalculator/tablet-skin.js:fmtNum",
-        "static/js/wdcalculator/tablet-skin.js:numFrom",
-        "static/js/wdcalculator/tablet-skin.js:getProducts",
-        "static/js/wdcalculator/tablet-skin.js:readBaseComps",
-        "static/js/wdcalculator/tablet-skin.js:computeCompPrice",
-        "static/js/wdcalculator/tablet-skin.js:moveInto",
-        "static/js/wdcalculator/tablet-skin.js:restoreAll",
-        "static/js/wdcalculator/tablet-skin.js:closestOf",
-        "static/js/wdcalculator/tablet-skin.js:closePicker",
-        "static/js/wdcalculator/tablet-skin.js:openSheet",
-        "static/js/wdcalculator/tablet-skin.js:optionsFromSelect",
-        "static/js/wdcalculator/tablet-skin.js:makeTie",
-        "static/js/wdcalculator/tablet-skin.js:productSheetOptions",
-        "static/js/wdcalculator/tablet-skin.js:addDirectInputFee",
-        "static/js/wdcalculator/tablet-skin.js:openProductSheet",
-        "static/js/wdcalculator/tablet-skin.js:engineBaseRows",
-        "static/js/wdcalculator/tablet-skin.js:engineOptItems",
-        "static/js/wdcalculator/tablet-skin.js:engineNoteItems",
-        "static/js/wdcalculator/tablet-skin.js:setBaseMode",
-        "static/js/wdcalculator/tablet-skin.js:baseProductLabel",
-        "static/js/wdcalculator/tablet-skin.js:buildManualSub",
-        "static/js/wdcalculator/tablet-skin.js:buildFeeSubs",
-        "static/js/wdcalculator/tablet-skin.js:buildWidthCell",
-        "static/js/wdcalculator/tablet-skin.js:buildBaseRow",
-        "static/js/wdcalculator/tablet-skin.js:rebuildBaseGrid",
-        "static/js/wdcalculator/tablet-skin.js:refreshBasePrices",
-        "static/js/wdcalculator/tablet-skin.js:optIsSelectMode",
-        "static/js/wdcalculator/tablet-skin.js:optLabel",
-        "static/js/wdcalculator/tablet-skin.js:buildOptRow",
-        "static/js/wdcalculator/tablet-skin.js:rebuildOptGrid",
-        "static/js/wdcalculator/tablet-skin.js:noteIsSelectMode",
-        "static/js/wdcalculator/tablet-skin.js:noteLabel",
-        "static/js/wdcalculator/tablet-skin.js:buildNoteRow",
-        "static/js/wdcalculator/tablet-skin.js:rebuildNoteGrid",
-        "static/js/wdcalculator/tablet-skin.js:connectObservers",
-        "static/js/wdcalculator/tablet-skin.js:disconnectObservers",
-        "static/js/wdcalculator/tablet-skin.js:syncCounts",
-        "static/js/wdcalculator/tablet-skin.js:syncFinal",
-        "static/js/wdcalculator/tablet-skin.js:syncBreakdown",
-        "static/js/wdcalculator/tablet-skin.js:syncStrip",
-        "static/js/wdcalculator/tablet-skin.js:syncEstimates",
-        "static/js/wdcalculator/tablet-skin.js:unitMetaVisible",
-        "static/js/wdcalculator/tablet-skin.js:scrapeLines",
-        "static/js/wdcalculator/tablet-skin.js:buildQCards",
-        "static/js/wdcalculator/tablet-skin.js:isOpen",
-        "static/js/wdcalculator/tablet-skin.js:setOpen",
-        "static/js/wdcalculator/tablet-skin.js:dockFrame",
-        "static/js/wdcalculator/tablet-skin.js:undockFrame",
-        "static/js/wdcalculator/tablet-skin.js:enableSkin",
-        "static/js/wdcalculator/tablet-skin.js:disableSkin",
-        "static/js/wdcalculator/tablet-skin.js:sync"
+        "static/js/wdcalculator/tablet-skin.js:GATE as TABLET",
+        "static/js/wdcalculator/tablet-skin.js:BODY_CLASS as DRESSED",
+        "static/js/wdcalculator/tablet-skin.js:PENDING_CLASS as 없앰_PENDING_CLASS",
+        "static/js/wdcalculator/tablet-skin.js:clearPending as 없앰_clearPending",
+        "static/js/wdcalculator/tablet-skin.js:ready as 없앰_ready",
+        "static/js/wdcalculator/tablet-skin.js:connectObservers as 없앰_connectObservers",
+        "static/js/wdcalculator/tablet-skin.js:disconnectObservers as 없앰_disconnectObservers",
+        "static/js/wdcalculator/tablet-skin.js:dockFrame as dress",
+        "static/js/wdcalculator/tablet-skin.js:undockFrame as undress",
+        "static/js/wdcalculator/tablet-skin.js:enableSkin as startTablet",
+        "static/js/wdcalculator/tablet-skin.js:disableSkin as 없앰_disableSkin",
+        "static/js/wdcalculator/tablet-skin.js:sync as 없앰_sync",
+        "static/js/wdcalculator/tablet-skin.js:isOpen as 없앰_isOpen",
+        "static/js/wdcalculator/tablet-skin.js:setOpen as buildDrawer"
       ]
     },
-    "frontend/estimate/skin/phone.ts": {
-      "about": "휴대폰에서 계산기를 쓰기 좋게 바꾼다.",
+    "frontend/estimate/tablet/parts.ts": {
+      "about": "화면 조각을 만드는 작은 도구.",
       "from": [
-        "static/js/wdcalculator/mobile-enhance.js:onReady",
+        "static/js/wdcalculator/tablet-skin.js:el as make",
+        "static/js/wdcalculator/tablet-skin.js:fireInput as tell",
+        "static/js/wdcalculator/tablet-skin.js:fireChange as 없앰_fireChange",
+        "static/js/wdcalculator/tablet-skin.js:txt as textOf",
+        "static/js/wdcalculator/tablet-skin.js:escapeText as 없앰_escapeText",
+        "static/js/wdcalculator/tablet-skin.js:makeTie as 없앰_makeTie"
+      ]
+    },
+    "frontend/estimate/tablet/base-row.ts": {
+      "about": "구성 줄 하나를 그린다.",
+      "from": [
+        "static/js/wdcalculator/tablet-skin.js:autoGrow as fitHeight",
+        "static/js/wdcalculator/tablet-skin.js:baseProductLabel as productLabel",
+        "static/js/wdcalculator/tablet-skin.js:buildManualSub as pricingRow",
+        "static/js/wdcalculator/tablet-skin.js:buildFeeSubs as feeRow",
+        "static/js/wdcalculator/tablet-skin.js:buildWidthCell as widthCell",
+        "static/js/wdcalculator/tablet-skin.js:buildBaseRow as drawBaseRow"
+      ]
+    },
+    "frontend/estimate/tablet/product-sheet.ts": {
+      "about": "제품 고르기 창.",
+      "from": [
+        "static/js/wdcalculator/tablet-skin.js:fmtNum as 없앰_fmtNum",
+        "static/js/wdcalculator/tablet-skin.js:getProducts as 없앰_getProducts",
+        "static/js/wdcalculator/tablet-skin.js:productSheetOptions as productChoices",
+        "static/js/wdcalculator/tablet-skin.js:addDirectInputFee as addFee",
+        "static/js/wdcalculator/tablet-skin.js:openProductSheet"
+      ]
+    },
+    "frontend/estimate/tablet/figures.ts": {
+      "about": "건수와 금액을 옮겨 적는다.",
+      "from": [
+        "static/js/wdcalculator/tablet-skin.js:numFrom as writtenNumber",
+        "static/js/wdcalculator/tablet-skin.js:syncCounts as showCounts",
+        "static/js/wdcalculator/tablet-skin.js:syncFinal as showFinal",
+        "static/js/wdcalculator/tablet-skin.js:syncBreakdown as showBreakdown",
+        "static/js/wdcalculator/tablet-skin.js:syncStrip as showStrip",
+        "static/js/wdcalculator/tablet-skin.js:syncEstimates as showEstimateTotals"
+      ]
+    },
+    "frontend/estimate/tablet/base-rows.ts": {
+      "about": "구성 줄 전체를 그리고 금액을 다시 쓴다.",
+      "from": [
+        "static/js/wdcalculator/tablet-skin.js:readBaseComps as 없앰_readBaseComps",
+        "static/js/wdcalculator/tablet-skin.js:computeCompPrice as priceOf",
+        "static/js/wdcalculator/tablet-skin.js:engineBaseRows as 없앰_engineBaseRows",
+        "static/js/wdcalculator/tablet-skin.js:setBaseMode",
+        "static/js/wdcalculator/tablet-skin.js:rebuildBaseGrid",
+        "static/js/wdcalculator/tablet-skin.js:refreshBasePrices"
+      ]
+    },
+    "frontend/estimate/tablet/dock.ts": {
+      "about": "원래 칸을 새 틀로 옮기고 되돌린다.",
+      "from": [
+        "static/js/wdcalculator/tablet-skin.js:moveInto",
+        "static/js/wdcalculator/tablet-skin.js:restoreAll as undock",
+        "static/js/wdcalculator/tablet-skin.js:closestOf as groupOf"
+      ]
+    },
+    "frontend/estimate/tablet/picker.ts": {
+      "about": "아래에서 올라오는 고르기 창.",
+      "from": [
+        "static/js/wdcalculator/tablet-skin.js:closePicker",
+        "static/js/wdcalculator/tablet-skin.js:openSheet as showPicker",
+        "static/js/wdcalculator/tablet-skin.js:optionsFromSelect as choicesOf"
+      ]
+    },
+    "frontend/estimate/tablet/option-rows.ts": {
+      "about": "옵션 줄과 비고 줄.",
+      "from": [
+        "static/js/wdcalculator/tablet-skin.js:engineOptItems as optionItems",
+        "static/js/wdcalculator/tablet-skin.js:engineNoteItems as noteItems",
+        "static/js/wdcalculator/tablet-skin.js:optIsSelectMode as 없앰_optIsSelectMode",
+        "static/js/wdcalculator/tablet-skin.js:optLabel as 없앰_optLabel",
+        "static/js/wdcalculator/tablet-skin.js:buildOptRow as drawOption",
+        "static/js/wdcalculator/tablet-skin.js:rebuildOptGrid as rebuildOptionGrid",
+        "static/js/wdcalculator/tablet-skin.js:noteIsSelectMode as 없앰_noteIsSelectMode",
+        "static/js/wdcalculator/tablet-skin.js:noteLabel as 없앰_noteLabel",
+        "static/js/wdcalculator/tablet-skin.js:buildNoteRow as drawNote",
+        "static/js/wdcalculator/tablet-skin.js:rebuildNoteGrid"
+      ]
+    },
+    "frontend/estimate/tablet/cards.ts": {
+      "about": "진행 견적 카드.",
+      "from": [
+        "static/js/wdcalculator/tablet-skin.js:unitMetaVisible as 없앰_unitMetaVisible",
+        "static/js/wdcalculator/tablet-skin.js:scrapeLines as linesIn",
+        "static/js/wdcalculator/tablet-skin.js:buildQCards as drawCards"
+      ]
+    },
+    "frontend/estimate/phone/phone.ts": {
+      "about": "좁은 화면이 되면 휴대폰 모양을 입힌다.",
+      "from": [
+        "static/js/wdcalculator/mobile-enhance.js:onReady as 없앰_onReady",
+        "static/js/wdcalculator/mobile-enhance.js:enable as dress",
+        "static/js/wdcalculator/mobile-enhance.js:onChange as startPhone"
+      ]
+    },
+    "frontend/estimate/phone/saved-sheet.ts": {
+      "about": "머리 줄과 저장된 견적 창.",
+      "from": [
         "static/js/wdcalculator/mobile-enhance.js:buildHeader",
-        "static/js/wdcalculator/mobile-enhance.js:buildSheet",
-        "static/js/wdcalculator/mobile-enhance.js:openSheet",
-        "static/js/wdcalculator/mobile-enhance.js:closeSheet",
-        "static/js/wdcalculator/mobile-enhance.js:buildBuilderMaster",
-        "static/js/wdcalculator/mobile-enhance.js:moveSectionByContainer",
-        "static/js/wdcalculator/mobile-enhance.js:buildEsec",
-        "static/js/wdcalculator/mobile-enhance.js:updateEsecBadges",
-        "static/js/wdcalculator/mobile-enhance.js:buildEditorPanel",
-        "static/js/wdcalculator/mobile-enhance.js:getEditorWrap",
+        "static/js/wdcalculator/mobile-enhance.js:buildSheet as buildSavedSheet",
+        "static/js/wdcalculator/mobile-enhance.js:openSheet as setOpen",
+        "static/js/wdcalculator/mobile-enhance.js:closeSheet as close"
+      ]
+    },
+    "frontend/estimate/phone/builder.ts": {
+      "about": "휴대폰 화면의 틀.",
+      "from": [
+        "static/js/wdcalculator/mobile-enhance.js:buildBuilderMaster as buildMaster",
+        "static/js/wdcalculator/mobile-enhance.js:moveSectionByContainer as 없앰_moveSectionByContainer",
+        "static/js/wdcalculator/mobile-enhance.js:buildEsec as section",
+        "static/js/wdcalculator/mobile-enhance.js:buildEditorPanel as fillEditor",
+        "static/js/wdcalculator/mobile-enhance.js:buildFabBar as buildBottomBar",
+        "static/js/wdcalculator/mobile-enhance.js:resetToNewEstimate as 없앰_resetToNewEstimate",
+        "static/js/wdcalculator/mobile-enhance.js:initOptionalSectionDisclosure as foldNotes"
+      ]
+    },
+    "frontend/estimate/phone/editor.ts": {
+      "about": "견적 하나를 적는 칸을 여닫는다.",
+      "from": [
+        "static/js/wdcalculator/mobile-enhance.js:updateEsecBadges as updateBadges",
+        "static/js/wdcalculator/mobile-enhance.js:getEditorWrap as 없앰_getEditorWrap",
         "static/js/wdcalculator/mobile-enhance.js:moveEditorHome",
-        "static/js/wdcalculator/mobile-enhance.js:cardAnchor",
+        "static/js/wdcalculator/mobile-enhance.js:cardAnchor as 없앰_cardAnchor",
         "static/js/wdcalculator/mobile-enhance.js:moveEditorAfterCard",
-        "static/js/wdcalculator/mobile-enhance.js:scrollEditorIntoView",
-        "static/js/wdcalculator/mobile-enhance.js:buildFabBar",
-        "static/js/wdcalculator/mobile-enhance.js:resetToNewEstimate",
+        "static/js/wdcalculator/mobile-enhance.js:scrollEditorIntoView as 없앰_scrollEditorIntoView",
         "static/js/wdcalculator/mobile-enhance.js:openEditor",
         "static/js/wdcalculator/mobile-enhance.js:closeEditor",
-        "static/js/wdcalculator/mobile-enhance.js:syncEditorFinal",
-        "static/js/wdcalculator/mobile-enhance.js:syncHero",
-        "static/js/wdcalculator/mobile-enhance.js:wireBuilderFlows",
-        "static/js/wdcalculator/mobile-enhance.js:forEachNode",
-        "static/js/wdcalculator/mobile-enhance.js:getProductList",
-        "static/js/wdcalculator/mobile-enhance.js:readBaseRows",
-        "static/js/wdcalculator/mobile-enhance.js:fmtNum",
-        "static/js/wdcalculator/mobile-enhance.js:computeRowSubtotal",
-        "static/js/wdcalculator/mobile-enhance.js:describeBaseRow",
-        "static/js/wdcalculator/mobile-enhance.js:sectionLabelFor",
-        "static/js/wdcalculator/mobile-enhance.js:ensureBadge",
-        "static/js/wdcalculator/mobile-enhance.js:updateBaseBadge",
+        "static/js/wdcalculator/mobile-enhance.js:syncEditorFinal as syncEditorPrice"
+      ]
+    },
+    "frontend/estimate/phone/cart.ts": {
+      "about": "담은 견적 목록.",
+      "from": [
+        "static/js/wdcalculator/mobile-enhance.js:syncHero as syncTotal",
+        "static/js/wdcalculator/mobile-enhance.js:wireBuilderFlows as openCard",
+        "static/js/wdcalculator/mobile-enhance.js:mobilizeEstimatesList as dropWideLook",
+        "static/js/wdcalculator/mobile-enhance.js:hideEmptyCartRows as hideEmptyLines",
+        "static/js/wdcalculator/mobile-enhance.js:mobilizeEstimatesListAfterRender as fitCards",
+        "static/js/wdcalculator/mobile-enhance.js:initEstimatesListMobile as startCart"
+      ]
+    },
+    "frontend/estimate/phone/mirror.ts": {
+      "about": "원래 칸을 읽고 지켜본다.",
+      "from": [
+        "static/js/wdcalculator/mobile-enhance.js:forEachNode as 없앰_forEachNode",
+        "static/js/wdcalculator/mobile-enhance.js:observeChildList as watchRows"
+      ]
+    },
+    "frontend/estimate/phone/row-summary.ts": {
+      "about": "접힌 구성품 줄에 적을 글.",
+      "from": [
+        "static/js/wdcalculator/mobile-enhance.js:getProductList as 없앰_getProductList",
+        "static/js/wdcalculator/mobile-enhance.js:fmtNum as won",
+        "static/js/wdcalculator/mobile-enhance.js:computeRowSubtotal as rowPrice",
+        "static/js/wdcalculator/mobile-enhance.js:describeBaseRow as describeRow"
+      ]
+    },
+    "frontend/estimate/phone/base-rows.ts": {
+      "about": "구성품 줄을 접는 카드로 바꾼다.",
+      "from": [
+        "static/js/wdcalculator/mobile-enhance.js:readBaseRows as 없앰_readBaseRows",
+        "static/js/wdcalculator/mobile-enhance.js:updateBaseBadge as 없앰_updateBaseBadge",
+        "static/js/wdcalculator/mobile-enhance.js:buildBaseToolbar as addToolbar",
+        "static/js/wdcalculator/mobile-enhance.js:enhanceBaseRow as makeCard",
+        "static/js/wdcalculator/mobile-enhance.js:refreshBaseSummaries as fillCards",
+        "static/js/wdcalculator/mobile-enhance.js:scheduleBaseRefresh as 없앰_scheduleBaseRefresh",
+        "static/js/wdcalculator/mobile-enhance.js:maybeAutoExpandFirst as 없앰_maybeAutoExpandFirst",
+        "static/js/wdcalculator/mobile-enhance.js:initBaseEnhancements as startBaseCards"
+      ]
+    },
+    "frontend/estimate/phone/small-parts.ts": {
+      "about": "이름표와 숫자 자판.",
+      "from": [
+        "static/js/wdcalculator/mobile-enhance.js:sectionLabelFor as 없앰_sectionLabelFor",
+        "static/js/wdcalculator/mobile-enhance.js:ensureBadge as labelBadge",
+        "static/js/wdcalculator/mobile-enhance.js:applyNumericInputmode as useNumberKeys"
+      ]
+    },
+    "frontend/estimate/phone/mode-switch.ts": {
+      "about": "옵션 · 비고의 불러오기와 직접 단추.",
+      "from": [
         "static/js/wdcalculator/mobile-enhance.js:updateOptionBadge",
-        "static/js/wdcalculator/mobile-enhance.js:applyNumericInputmode",
-        "static/js/wdcalculator/mobile-enhance.js:buildBaseToolbar",
-        "static/js/wdcalculator/mobile-enhance.js:enhanceBaseRow",
-        "static/js/wdcalculator/mobile-enhance.js:refreshBaseSummaries",
-        "static/js/wdcalculator/mobile-enhance.js:scheduleBaseRefresh",
-        "static/js/wdcalculator/mobile-enhance.js:maybeAutoExpandFirst",
-        "static/js/wdcalculator/mobile-enhance.js:initBaseEnhancements",
-        "static/js/wdcalculator/mobile-enhance.js:observeChildList",
-        "static/js/wdcalculator/mobile-enhance.js:buildSegment",
-        "static/js/wdcalculator/mobile-enhance.js:setSegActive",
-        "static/js/wdcalculator/mobile-enhance.js:enhanceToggleItem",
-        "static/js/wdcalculator/mobile-enhance.js:initToggleEnhancements",
-        "static/js/wdcalculator/mobile-enhance.js:isMobileSelect",
-        "static/js/wdcalculator/mobile-enhance.js:ensureSelectSheet",
-        "static/js/wdcalculator/mobile-enhance.js:closeSelectSheet",
-        "static/js/wdcalculator/mobile-enhance.js:selectFieldLabel",
-        "static/js/wdcalculator/mobile-enhance.js:openSelectSheet",
-        "static/js/wdcalculator/mobile-enhance.js:initMobileSelects",
-        "static/js/wdcalculator/mobile-enhance.js:mobilizeEstimatesList",
-        "static/js/wdcalculator/mobile-enhance.js:hideEmptyCartRows",
-        "static/js/wdcalculator/mobile-enhance.js:mobilizeEstimatesListAfterRender",
-        "static/js/wdcalculator/mobile-enhance.js:initEstimatesListMobile",
-        "static/js/wdcalculator/mobile-enhance.js:initOptionalSectionDisclosure",
-        "static/js/wdcalculator/mobile-enhance.js:enable",
-        "static/js/wdcalculator/mobile-enhance.js:onChange"
+        "static/js/wdcalculator/mobile-enhance.js:buildSegment as 없앰_buildSegment",
+        "static/js/wdcalculator/mobile-enhance.js:setSegActive as 없앰_setSegActive",
+        "static/js/wdcalculator/mobile-enhance.js:enhanceToggleItem as addSwitch",
+        "static/js/wdcalculator/mobile-enhance.js:initToggleEnhancements as startModeSwitches"
+      ]
+    },
+    "frontend/estimate/phone/select-sheet.ts": {
+      "about": "고르기 칸을 누르면 뜨는 창.",
+      "from": [
+        "static/js/wdcalculator/mobile-enhance.js:isMobileSelect as FIELDS",
+        "static/js/wdcalculator/mobile-enhance.js:ensureSelectSheet as buildSheet",
+        "static/js/wdcalculator/mobile-enhance.js:closeSelectSheet as hide",
+        "static/js/wdcalculator/mobile-enhance.js:selectFieldLabel as 없앰_selectFieldLabel",
+        "static/js/wdcalculator/mobile-enhance.js:openSelectSheet as open",
+        "static/js/wdcalculator/mobile-enhance.js:initMobileSelects as startSelectSheet"
       ]
     }
   }

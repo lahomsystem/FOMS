@@ -79,9 +79,9 @@ export function cardHtml(estimate: EstimateItem, index: number): Html {
             <span class="estimate-display-name fw-bold text-truncate" title="${name}">${name}</span>
           </div>
           <div class="estimate-card-actions">
-            ${actionButton(id, 'btn-outline-primary edit-estimate-name-btn', '이름 수정', 'fa-pen')}
-            ${actionButton(id, 'btn-outline-primary edit-estimate-btn', '수정', 'fa-edit')}
-            ${actionButton(id, 'btn-outline-secondary copy-estimate-btn', '복사', 'fa-copy')}
+            ${actionButton(id, 'btn-outline-primary edit-estimate-name-btn', '이름 수정', 'fa-pen')}${' '}
+            ${actionButton(id, 'btn-outline-primary edit-estimate-btn', '수정', 'fa-edit')}${' '}
+            ${actionButton(id, 'btn-outline-secondary copy-estimate-btn', '복사', 'fa-copy')}${' '}
             ${actionButton(id, 'btn-outline-danger delete-estimate-btn', '삭제', 'fa-trash')}
           </div>
         </div>

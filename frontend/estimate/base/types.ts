@@ -77,7 +77,7 @@ export interface EstimateData {
   totalPrice?: number;
   coupon_discount?: number;
   shipping_cost?: number;
-  shipping_included?: boolean;
+  shipping_included?: boolean | null;
   notes?: unknown;
   order_id?: Id;
 }

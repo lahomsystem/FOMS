@@ -1,0 +1,514 @@
+{
+  "static/js/wdcalculator/category-picker.js:isMobile": {
+    "why": "두 고르기 창에 똑같이 있던 것을 하나로 합쳤다. 기준 너비는 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::좁은 화면에서는 아래에서 올라오고, 화면 크기가 바뀌면 모양을 바꾼다"
+  },
+  "static/js/wdcalculator/category-picker.js:selectIsHidden": {
+    "why": "숨었는지 보는 두 조건을 mirrorVisibility 안에 바로 적었다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::세 칸에 붙고, 새로 생긴 줄에도 붙는다"
+  },
+  "static/js/wdcalculator/category-picker.js:currentOption": {
+    "why": "줄 수를 줄여 적었을 뿐 고른 줄이 없으면 null 인 것은 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::세 칸에 붙고, 새로 생긴 줄에도 붙는다"
+  },
+  "static/js/wdcalculator/category-picker.js:triggerLabelText": {
+    "why": "값이 없는 경우를 먼저 돌려주게 순서를 바꿨다. 단추 글은 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::세 칸에 붙고, 새로 생긴 줄에도 붙는다"
+  },
+  "static/js/wdcalculator/category-picker.js:updateTrigger": {
+    "why": "단추를 칸에 매달아 두던 것을 인자로 받는다. 글과 흐린 표시는 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::제품을 묶음을 펼쳐 고르면 칸 값과 단추 글과 셈이 따라온다"
+  },
+  "static/js/wdcalculator/category-picker.js:mirrorVisibility": {
+    "why": "단추를 칸에 매달아 두던 것을 인자로 받는다. 숨고 보이는 조건은 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::세 칸에 붙고, 새로 생긴 줄에도 붙는다"
+  },
+  "static/js/wdcalculator/category-picker.js:buildModel": {
+    "why": "따로 본을 만들지 않고 fillBody 와 fillGroup 이 칸의 줄을 바로 읽는다. 여기는 그 가운데 줄 읽기를 맡는다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::제품을 묶음을 펼쳐 고르면 칸 값과 단추 글과 셈이 따라온다"
+  },
+  "static/js/wdcalculator/category-picker.js:titleFor": {
+    "why": "제목을 고르던 함수를 표(TITLES)로 바꾸고 단추를 만드는 자리에서 바로 찾는다. 제목 글은 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::세 칸에 붙고, 새로 생긴 줄에도 붙는다"
+  },
+  "static/js/wdcalculator/category-picker.js:selectValue": {
+    "why": "값을 넣고 알린 뒤 창을 닫는 것까지 한 함수가 한다. 알림을 못 만드는 옛 브라우저용 try 는 없앴다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::제품을 묶음을 펼쳐 고르면 칸 값과 단추 글과 셈이 따라온다"
+  },
+  "static/js/wdcalculator/category-picker.js:makeOptionRow": {
+    "why": "줄 만드는 일을 shell 의 button 을 쓰는 한 줄로 바꿔 fillBody 안에 두었다. 고른 줄 표시는 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::제품을 묶음을 펼쳐 고르면 칸 값과 단추 글과 셈이 따라온다"
+  },
+  "static/js/wdcalculator/category-picker.js:ensureOverlay": {
+    "why": "머리말 · 바탕 · 닫기 단추는 shell 의 createShell 이 만든다. 듣는 것은 같고 hear 로 단다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::✕, 바깥, Escape 로 닫고 값은 그대로다"
+  },
+  "static/js/wdcalculator/category-picker.js:getScrollParents": {
+    "why": "굴러가는 윗칸을 모으는 일은 followScroll 안에서 하고, 굴러가는 칸인지 보는 것만 여기 남았다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::단추가 %s 쪽에 있을 때 같은 자리에 뜨고, 굴리면 따라간다"
+  },
+  "static/js/wdcalculator/category-picker.js:bindScrollListeners": {
+    "why": "듣기를 달고 떼는 함수를 돌려주는 하나로 합쳤다. 듣는 대상은 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::단추가 %s 쪽에 있을 때 같은 자리에 뜨고, 굴리면 따라간다"
+  },
+  "static/js/wdcalculator/category-picker.js:unbindScrollListeners": {
+    "why": "떼는 일은 followScroll 이 돌려주는 함수가 한다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::✕, 바깥, Escape 로 닫고 값은 그대로다"
+  },
+  "static/js/wdcalculator/category-picker.js:expandGroup": {
+    "why": "접고 펴는 모양은 shell 의 setGroupOpen 이 맡고, 창 자리를 다시 잡는 것은 fillGroup 의 expand 가 한다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::제품을 묶음을 펼쳐 고르면 칸 값과 단추 글과 셈이 따라온다"
+  },
+  "static/js/wdcalculator/category-picker.js:openPanel": {
+    "why": "줄을 채우는 일을 fillBody 와 fillGroup 으로 나눴다. 여는 차례와 붙는 표시는 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::제품을 묶음을 펼쳐 고르면 칸 값과 단추 글과 셈이 따라온다"
+  },
+  "static/js/wdcalculator/category-picker.js:positionPanel": {
+    "why": "높이 셈을 heightFor 와 roomAbove 로 나눴다. 위아래를 고르는 기준과 배율 나누기는 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::단추가 %s 쪽에 있을 때 같은 자리에 뜨고, 굴리면 따라간다"
+  },
+  "static/js/wdcalculator/category-picker.js:closePanel": {
+    "why": "듣기 떼기를 stopFollowing 한 번으로 하고 지금 고르는 칸을 따로 비우지 않는다. 닫힌 모습은 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::✕, 바깥, Escape 로 닫고 값은 그대로다"
+  },
+  "static/js/wdcalculator/category-picker.js:enhance": {
+    "why": "단추를 만들어 다는 일을 attachTrigger 로 뽑았다. 실패를 적는 글과 높이(console.error)만 다르고 원래 칸을 보이는 것은 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::세 칸에 붙고, 새로 생긴 줄에도 붙는다"
+  },
+  "static/js/wdcalculator/category-picker.js:enhanceAll": {
+    "why": "뿌리를 늘 넘겨받는다. 붙이는 칸은 같다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::세 칸에 붙고, 새로 생긴 줄에도 붙는다"
+  },
+  "static/js/wdcalculator/category-picker.js:watch": {
+    "why": "main.ts 가 켜는 차례에 맞춰 부른다. 새로 생긴 칸에 붙이는 일은 enhanceAdded 로 뽑았다.",
+    "test": "tests/frontend/estimate/picker/category.test.ts::세 칸에 붙고, 새로 생긴 줄에도 붙는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:state": {
+    "why": "{mode, selected} 한 객체를 mode 와 picked 두 값으로 나눴다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:isMobile": {
+    "why": "category-picker 의 것과 같아 shell 의 isNarrow 하나를 쓴다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::좁은 화면에서는 아래에서 올라온다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:formatNumberSafe": {
+    "why": "window.formatNumber 가 있는지 보던 겉함수다. base/numbers 의 formatNumber 를 바로 쓴다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:buildOptionsModel": {
+    "why": "묶음 만드는 뼈대를 groupsOf 로 뽑아 비고와 함께 쓴다. 고르는 값 · 글 · 금액은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:buildNotesModel": {
+    "why": "묶음 만드는 뼈대를 groupsOf 로 뽑아 옵션과 함께 쓴다. 고르는 값은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::비고를 넣어도 따라간다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:commitOptions": {
+    "why": "고른 목록을 인자로 받고 appendOptionRow 를 바로 부른다. 줄에 넣는 값은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:triggerRecalc": {
+    "why": "window 에서 함수를 찾던 것을 바로 부른다. 실패를 적는 것은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::고른 것을 넣으면 곧바로, 적거나 지우면 150밀리초 뒤에 따라간다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:syncEditingEstimateCard": {
+    "why": "다른 조각이 있는지 보던 확인 줄이 없어졌다. 찾아 고치고 그 카드만 다시 그리는 것은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::고른 것을 넣으면 곧바로, 적거나 지우면 150밀리초 뒤에 따라간다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:scheduleEditingCardSync": {
+    "why": "이름만 바뀌었다. 150밀리초는 WAIT 로 이름 붙였다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::고른 것을 넣으면 곧바로, 적거나 지우면 150밀리초 뒤에 따라간다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:liveCardSyncInitialized": {
+    "why": "두 번 다는 것을 막던 깃발이다. startCardSync 는 main.ts 에서 한 번만 불리고 문서 듣기는 hear 로 단다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::고른 것을 넣으면 곧바로, 적거나 지우면 150밀리초 뒤에 따라간다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:initLiveCardSync": {
+    "why": "듣는 대상을 LISTS 한 곳에 적었다. 듣는 알림과 목록 바뀜 살피기는 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::고른 것을 넣으면 곧바로, 적거나 지우면 150밀리초 뒤에 따라간다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:refreshNotesDisplay": {
+    "why": "조각이 있는지 보던 확인이 없어졌다. 비고 글을 보이고 숨기는 것은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::비고는 넣은 뒤까지 같다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:commitNotes": {
+    "why": "비고 값만 뽑아 addNotesBulk 에 넘기는 일이 commitPicked 의 비고 갈래 한 줄이 됐고, 넣은 뒤 셈과 카드 맞추기까지 여기서 한다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::비고를 넣어도 따라간다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:ensureOverlay": {
+    "why": "창 만들기(createView)와 한 번만 만들고 Escape 를 듣는 일(ensureView)을 나눴다. 머리말 · 바탕은 createShell 이 만든다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::✕, 바깥, Escape 로 그만두면 아무 줄도 안 생긴다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:makeCheckRow": {
+    "why": "고른 것 모음과 바뀜을 알리는 함수를 인자로 받는다. 줄 모양은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:expandGroup": {
+    "why": "두 고르기 창에 같은 일을 하던 것을 하나로 합쳤다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:renderGroups": {
+    "why": "묶음 머리를 shell 의 createGroup 이 만든다. 처음에 모두 접는 것은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::직접입력 행과, 단가표가 빈 회사"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:applyFilter": {
+    "why": "찾을 자리를 인자로 받고 펴는 조건 두 갈래를 한 줄로 합쳤다. 보이는 줄은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:updateFooter": {
+    "why": "고른 수를 인자로 받는다. 단추 글과 잠김은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:addManualRow": {
+    "why": "조각이 있는지 보던 확인이 없어졌다. 더하는 빈 줄은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::직접입력 행과, 단가표가 빈 회사"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:open": {
+    "why": "다른 조각이 없으면 false 를 돌려주던 갈래는 openOptionPicker 로 옮겼다. 열려 있으면 그대로 두는 것과 처음 상태는 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:confirm": {
+    "why": "넣고 셈하는 일을 commitPicked 로 옮기고 여기서는 부르고 닫기만 한다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:close": {
+    "why": "닫을 때 고른 것을 비우지 않는다. 다음에 열 때 새로 만든다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::✕, 바깥, Escape 로 그만두면 아무 줄도 안 생긴다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:window.WdCalculatorMultiAddPicker.openOptions": {
+    "why": "옵션 칸이 없으면 false 인 것을 여기서 본다. 창 제목은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::펼치고 찾고 여러 개 골라 넣는다"
+  },
+  "static/js/wdcalculator/multi-add-picker.js:window.WdCalculatorMultiAddPicker.openNotes": {
+    "why": "비고 조각은 늘 있으므로 늘 true 를 돌려준다. 창 제목은 같다.",
+    "test": "tests/frontend/estimate/picker/multi-add.test.ts::비고를 넣어도 따라간다"
+  },
+  "static/js/wdcalculator/primary-form.js:notesCategories": {
+    "why": "비고 분류를 따로 베껴 두지 않고 state 의 noteCategories 를 바로 읽는다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:loadNotesCategories": {
+    "why": "화면에 실린 분류를 베끼던 함수다. state 가 처음부터 들고 있다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:setNoteMode": {
+    "why": "옵션 줄의 setOptionMode 와 같은 일이라 하나로 합쳤다. 인자는 방식 글이 아니라 참 · 거짓이다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:createNotesSelectOptions": {
+    "why": "첫 줄은 rowContent 가 적고 분류 묶음만 여기서 만든다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:addNoteItem": {
+    "why": "그리는 함수가 drawNote 로 바뀌었다. 끝에 한 줄 더하는 것은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:removeNoteItem": {
+    "why": "이름만 바뀌고 drawNotes 로 다시 그린다. 마지막 한 줄은 남는다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:toggleNoteType": {
+    "why": "방식을 바꾸는 일은 drawNote 가 줄에 건네는 toggle 안에 있다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:renderNoteItem": {
+    "why": "줄 만들기는 note-row 의 drawNoteRow 로 옮기고 여기서는 있던 줄을 빼고 끝에 붙인다. 바꾼 줄이 아래로 가는 것까지 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:attachNoteItemEvents": {
+    "why": "번호로 목록을 다시 찾지 않고 그 줄의 비고를 바로 고친다. 듣는 알림은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:renderAllNotes": {
+    "why": "그릴 목록을 인자로 받고, 비었으면 빈 줄 하나를 둔다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:collectNotes": {
+    "why": "줄 모양만 달라졌다. 빈 글을 빼고 줄 바꿈으로 잇는 것은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:loadNotes": {
+    "why": "분류를 100밀리초 뒤 다시 읽어 보던 재시도를 없앴다. 분류는 화면과 함께 실리므로 늦게 오지 않는다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장해 둔 비고가 없으면 앞에 적힌 줄이 그대로 남는다"
+  },
+  "static/js/wdcalculator/primary-form.js:checkIfOptionExists": {
+    "why": "반복문을 some 으로 바꿨다. 저장된 비고인지 보는 기준은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 글 %j 을 줄로 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:formatNumbersInText": {
+    "why": "숫자가 유한한지 보던 갈래를 없앴다. 네 자리 넘는 숫자에 쉼표를 넣는 것은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:formatNotesText": {
+    "why": "조건을 줄여 적었을 뿐 줄마다 앞뒤 빈칸을 지우는 것은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 글 %j 을 줄로 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:resetNotesToEmpty": {
+    "why": "drawNotes 에 빈 목록을 넘겨 빈 줄 하나를 만든다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 글 %j 을 줄로 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:addNotesBulk": {
+    "why": "빈 줄 하나뿐인지 먼저 보고 새 목록을 만들어 그린다. 결과는 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::여럿을 한 번에 붙인다. 빈 줄 하나뿐이면 그 자리에 넣는다"
+  },
+  "static/js/wdcalculator/primary-form.js:initNotesUi": {
+    "why": "분류를 베끼던 일이 없어졌고 마지막에 resetNotes 를 부른다. 고르기 창을 먼저 여는 것은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:WdCalculatorBaseComponentsUI": {
+    "why": "이름 공간 객체를 없앴다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::저장된 견적의 갖가지 줄을 옛 화면과 같게 그리고 읽는다"
+  },
+  "static/js/wdcalculator/primary-form.js:@386": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::저장된 견적의 갖가지 줄을 옛 화면과 같게 그리고 읽는다"
+  },
+  "static/js/wdcalculator/primary-form.js:@389": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::줄을 더하고 지운다. 마지막 한 줄은 지워지지 않는다"
+  },
+  "static/js/wdcalculator/primary-form.js:documentRef@392": {
+    "why": "문서를 갈아 끼우던 자리다. 새 모듈은 document 를 바로 쓴다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::저장된 견적의 갖가지 줄을 옛 화면과 같게 그리고 읽는다"
+  },
+  "static/js/wdcalculator/primary-form.js:liveInteractionsBound": {
+    "why": "두 번 다는 것을 막던 깃발이다. startBaseRows 는 main.ts 에서 한 번만 불린다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::줄을 더하고 지운다. 마지막 한 줄은 지워지지 않는다"
+  },
+  "static/js/wdcalculator/primary-form.js:@398": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::저장된 견적의 갖가지 줄을 옛 화면과 같게 그리고 읽는다"
+  },
+  "static/js/wdcalculator/primary-form.js:@410": {
+    "why": "받아 둔 셈 함수를 부르던 겉함수다. calculateEstimate 를 바로 부른다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::줄을 더하고 지운다. 마지막 한 줄은 지워지지 않는다"
+  },
+  "static/js/wdcalculator/primary-form.js:getProductsOptionsHtml": {
+    "why": "글 잇기 대신 html 틀을 쓰고 분류 묶음을 Map 으로 모은다. 차례와 묶음은 같다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::제품은 분류로 묶고 분류 없는 것을 먼저 놓으며, 이름의 꺾쇠와 따옴표는 글자로만 보인다"
+  },
+  "static/js/wdcalculator/primary-form.js:renderBaseComponentRow": {
+    "why": "방식 · 제품 · 가로 · 추가금 칸을 함수로 나누고 html 틀로 그린다. 숨길 칸은 그린 뒤 showModeFields 와 showPricingFields 가 정한다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::저장된 견적의 갖가지 줄을 옛 화면과 같게 그리고 읽는다"
+  },
+  "static/js/wdcalculator/primary-form.js:@549": {
+    "why": "숨길 칸을 그린 뒤에 정한다(finishRow). 그리는 줄과 고르려던 제품을 적어 두는 것은 같다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::저장된 견적의 갖가지 줄을 옛 화면과 같게 그리고 읽는다"
+  },
+  "static/js/wdcalculator/primary-form.js:readBaseComponentsFromUI": {
+    "why": "줄 하나 읽기를 readBaseRow · readFee · readManual · readProductId 로 나눴다. 담는 칸과 값은 같다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::저장된 견적의 갖가지 줄을 옛 화면과 같게 그리고 읽는다"
+  },
+  "static/js/wdcalculator/primary-form.js:bindAdditionalFeeEvents": {
+    "why": "아무것도 하지 않던 빈 함수다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::추가금 줄을 더하고 지우며, 방식을 바꿀 때 빈 줄만 치운다"
+  },
+  "static/js/wdcalculator/primary-form.js:@668": {
+    "why": "줄 찾기와 선택지 글만 새 함수를 쓴다. 고른 값을 지키고 기다리던 줄에 change 를 알리는 것은 같다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::고르려던 제품을 적어 두었다가 목록이 오면 고르고, 그 줄만 다시 셈한다"
+  },
+  "static/js/wdcalculator/primary-form.js:handleAddBaseComponentClick": {
+    "why": "방식에 맞춰 칸을 숨기는 finishRow 를 거친다. 한 줄 더하고 셈하는 것은 같다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::줄을 더하고 지운다. 마지막 한 줄은 지워지지 않는다"
+  },
+  "static/js/wdcalculator/primary-form.js:createAdditionalFeeItemEl": {
+    "why": "저장된 추가금을 그리던 틀과 빈 줄 틀을 하나로 합쳤다. 이름과 금액이 비면 빈 줄이 된다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::추가금 줄을 더하고 지우며, 방식을 바꿀 때 빈 줄만 치운다"
+  },
+  "static/js/wdcalculator/primary-form.js:ensureDirectFeeInputRow": {
+    "why": "빈 줄이 있는지 보는 일은 changeMode 가 하고 여기서는 한 줄 더하기만 한다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::추가금 줄을 더하고 지우며, 방식을 바꿀 때 빈 줄만 치운다"
+  },
+  "static/js/wdcalculator/primary-form.js:clearEmptyAdditionalFeeRows": {
+    "why": "값 읽기를 readFee 로 바꿨다. 이름도 금액도 없는 줄만 치우는 것은 같다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::추가금 줄을 더하고 지우며, 방식을 바꿀 때 빈 줄만 치운다"
+  },
+  "static/js/wdcalculator/primary-form.js:applyBaseMode": {
+    "why": "칸 숨기기는 showModeFields, 단추와 고르기 칸 표시는 markMode 로 나눴다. 추가금 줄 다루기와 셈은 같다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::방식을 바꾸면 쓰는 칸만 보이고 적은 값은 남는다"
+  },
+  "static/js/wdcalculator/primary-form.js:handleBaseComponentsContainerClick": {
+    "why": "누른 곳이 줄 안인지 먼저 한 번만 본다. 단추마다 하는 일은 같다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::줄 바깥을 누르거나 적으면 아무 일도 없다"
+  },
+  "static/js/wdcalculator/primary-form.js:handleBaseComponentsContainerInput": {
+    "why": "30cm 값에서 1cm 를 적는 일을 fillPrice1 로 뽑았다. 하는 일은 같다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::30cm 단가를 적으면 1cm 단가가 따라가고, 단가 방식을 바꾸면 칸이 바뀐다"
+  },
+  "static/js/wdcalculator/primary-form.js:handleBaseComponentsContainerChange": {
+    "why": "단가 칸 바꾸기를 showPricingFields 로 뽑았다. 1m 가 아니면 1cm 를 다시 적는 것은 같다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::30cm 단가를 적으면 1cm 단가가 따라가고, 단가 방식을 바꾸면 칸이 바뀐다"
+  },
+  "static/js/wdcalculator/primary-form.js:initBaseComponentsLiveInteractions": {
+    "why": "듣기를 다는 일은 listenToBaseRows 에 두고 main.ts 가 한 번 부른다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::줄을 더하고 지운다. 마지막 한 줄은 지워지지 않는다"
+  },
+  "static/js/wdcalculator/primary-form.js:WdCalculatorCouponDisplayHelpers": {
+    "why": "이름 공간 객체를 없앴다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::쿠폰과 운임을 어떻게 섞어도 옛 합과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:@912": {
+    "why": "기본 쿠폰 값을 바꿔 끼우던 자리다. 넘기던 값이 기본값과 같아 상수 하나로 두었다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::쿠폰과 운임을 어떻게 섞어도 옛 합과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:getCouponValue": {
+    "why": "빈 값 조건을 줄여 적었다. 읽는 결과와 알리는 글은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::쿠폰과 운임을 어떻게 섞어도 옛 합과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:applyFinalPriceStyle": {
+    "why": "모양 값을 Object.assign 한 번으로 넣는다. 값은 같다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/primary-form.js:applyCouponDiscountStyle": {
+    "why": "두 갈래를 한 줄로 합쳤다. 색 · 굵기 · 이름표는 같다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/primary-form.js:WdCalculatorAdditionalOptionsUI": {
+    "why": "이름 공간 객체를 없앴다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:getCategories": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다. 분류는 state 의 optionCategories 를 바로 읽는다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:@980": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:@987": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:@996": {
+    "why": "받아 둔 셈 함수를 부르던 겉함수다. calculateEstimate 를 바로 부른다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:getAllOptionsHtml": {
+    "why": "첫 줄은 rowContent 가 적고 분류 묶음만 여기서 만든다. 글 잇기 대신 html 틀을 쓴다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:setOptionMode": {
+    "why": "비고 줄의 setNoteMode 와 하나로 합쳤다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:setToggleIcon": {
+    "why": "칸 바꾸기와 그림 바꾸기를 한 함수가 한다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:findMatchedValue": {
+    "why": "분류마다 값 있는 옵션만 추려 찾는다. 처음 맞는 것을 고르는 것은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:renderAdditionalOptionRowHtml": {
+    "why": "바깥 줄은 appendOptionRow 가 만들고 속만 html 틀로 그린다. 칸과 값은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:wireAdditionalOptionRow": {
+    "why": "처음 값과 방식 맞추기는 appendOptionRow 로, 고르기와 방식 바꾸기는 takeChosen · switchMode 로 나눴다. 0밀리초 뒤에 방식을 한 번 더 맞추던 줄은 없앴다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:@1192": {
+    "why": "번호로 다시 찾지 않고 방금 만든 줄을 바로 잇는다. 넣는 값과 방식을 정하는 법은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:loadAdditionalOptionRows": {
+    "why": "빈 목록 확인을 반복문에 맡겼다. 이름 있는 옵션만 붙이는 것은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:readAdditionalOptionRowsFromUI": {
+    "why": "이름 읽기를 writtenName 으로 뽑았다. 값 칸이 빈 줄을 빼고 0원은 싣는 것은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::저장된 옵션을 되살린다"
+  },
+  "static/js/wdcalculator/primary-form.js:WdCalculatorAddOptionButton": {
+    "why": "이름 공간 객체를 없앴다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:@1284": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:@1286": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:handleAddOptionButtonClick": {
+    "why": "누를 때 하는 일은 startAddOptionButton 안에 바로 적었다. 고르기 창을 먼저 열고 안 되면 줄을 더하는 것은 같다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:initAddOptionButton": {
+    "why": "누를 때 하는 일까지 여기 적었고 main.ts 가 켠다.",
+    "test": "tests/frontend/estimate/form/notes-options.test.ts::더하고 · 고르고 · 직접 적고 · 지운다"
+  },
+  "static/js/wdcalculator/primary-form.js:WdCalculatorCalculateButton": {
+    "why": "계산 단추(#calculateBtn)는 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:calculateEstimate": {
+    "why": "계산 단추(#calculateBtn)는 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:@1333": {
+    "why": "계산 단추(#calculateBtn)는 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:handleCalculateButtonClick": {
+    "why": "계산 단추(#calculateBtn)는 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:initCalculateButton": {
+    "why": "계산 단추(#calculateBtn)는 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:WdCalculatorProductCatalogUI": {
+    "why": "이름 공간 객체를 없앴다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/form/products.test.ts::목록을 받아 담고, 줄이 없으면 빈 줄 하나를 만든다"
+  },
+  "static/js/wdcalculator/primary-form.js:@1372": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/products.test.ts::목록을 받아 담고, 줄이 없으면 빈 줄 하나를 만든다"
+  },
+  "static/js/wdcalculator/primary-form.js:setProducts": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다. 목록은 state 의 setProducts 로 담는다.",
+    "test": "tests/frontend/estimate/form/products.test.ts::목록을 받아 담고, 줄이 없으면 빈 줄 하나를 만든다"
+  },
+  "static/js/wdcalculator/primary-form.js:@1376": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/products.test.ts::목록을 받아 담고, 줄이 없으면 빈 줄 하나를 만든다"
+  },
+  "static/js/wdcalculator/primary-form.js:@1379": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/products.test.ts::목록을 받아 담고, 줄이 없으면 빈 줄 하나를 만든다"
+  },
+  "static/js/wdcalculator/primary-form.js:@1380": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/products.test.ts::목록을 받아 담고, 줄이 없으면 빈 줄 하나를 만든다"
+  },
+  "static/js/wdcalculator/primary-form.js:@1391": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/form/products.test.ts::목록을 받아 담고, 줄이 없으면 빈 줄 하나를 만든다"
+  },
+  "static/js/wdcalculator/primary-form.js:syncBaseComponentsAfterProductsLoad": {
+    "why": "목록 담기까지 함께 한다. 상자가 없는지는 아래 함수들이 본다.",
+    "test": "tests/frontend/estimate/form/products.test.ts::구성품 상자가 없는 화면에서도 목록은 담는다"
+  },
+  "static/js/wdcalculator/primary-form.js:loadProducts": {
+    "why": "then 잇기를 async 로 바꿨다. 목록이 배열이 아니면 빈 목록으로 담고, 없는 제품 고르기 칸은 채우지 않는다.",
+    "test": "tests/frontend/estimate/form/products.test.ts::받지 못하면 까닭을 기록하고 null 을 돌려준다: %s"
+  },
+  "static/js/wdcalculator/primary-form.js:updateProductSelect": {
+    "why": "제품 고르기 칸(#productSelect)은 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:showProductInfo": {
+    "why": "제품 고르기 칸(#productSelect)은 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:handleProductSelectChange": {
+    "why": "제품 고르기 칸(#productSelect)은 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  },
+  "static/js/wdcalculator/primary-form.js:bindProductSelect": {
+    "why": "제품 고르기 칸(#productSelect)은 화면에 없어 옮기지 않았다.",
+    "test": "tests/frontend/estimate/twin/page.test.ts::새 모듈을 켤 화면의 처음 모양이 옛 화면과 같다"
+  }
+}

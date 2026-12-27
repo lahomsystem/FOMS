@@ -53,7 +53,8 @@ export function openSavedEstimate(saved: SavedEstimate): void {
   field('#customerName').value = customer;
   field('#globalCouponValue').value = formatNumber(data.coupon_discount || 0);
   field('#shippingCost').value = formatNumber(data.shipping_cost || 0);
-  field('#shippingIncluded').checked = data.shipping_included ?? true;
+  // 빈 값(null)으로 저장된 견적은 끈 것으로 보고, 아예 안 적힌 옛 견적만 켠 것으로 본다.
+  field('#shippingIncluded').checked = data.shipping_included === undefined || Boolean(data.shipping_included);
   resetNotes();
   setEstimates([]);
   if (!data.estimates?.length) return;

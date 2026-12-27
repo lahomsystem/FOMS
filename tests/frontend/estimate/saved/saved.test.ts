@@ -127,6 +127,15 @@ it.each([0, 1, 2, 3, 4])('%i번째 견적을 불러온다', async (index) => {
   await both(pair, (page) => click(page, '#saveEstimateBtn'), 4000);
 });
 
+it('배송비 포함이 빈 값(null)으로 저장된 견적은 끈 것으로 연다', async () => {
+  // 브라우저는 checked 에 null 을 넣으면 끄지만 happy-dom 은 처음 값으로 되돌린다. 그래서 옛 화면과 견주지 않고 새 화면만 본다.
+  const empty = { ...SAVED[4], estimate_data: { estimates: [{}], shipping_cost: 7000, shipping_included: null } };
+  const { fresh } = await openPair(({ url }) => (url.includes('search-estimates') ? { json: { success: true, estimates: [empty] } } : null));
+  click(fresh, '.load-estimate-btn');
+  await wait(600);
+  expect(fresh.document.querySelector<HTMLInputElement>('#shippingIncluded')!.checked).toBe(false);
+});
+
 it('불러오기와 지우기를 물었을 때 그만두면 아무것도 하지 않는다', async () => {
   const pair = await openPair(undefined, { confirm: false });
   await both(pair, (page) => click(page, '.load-estimate-btn'));

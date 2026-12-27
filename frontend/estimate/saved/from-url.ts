@@ -58,7 +58,7 @@ async function openById(estimateId: string): Promise<void> {
     openSavedEstimate(answer.estimate);
     setTimeout(() => void loadSidebarEstimates(), 500);
   } catch (error) {
-    console.error('주소에 적힌 견적을 열지 못했습니다.', error);
+    console.error('견적 로드 중 오류:', error);
     alert(failed + textOf(error, ''));
   }
 }

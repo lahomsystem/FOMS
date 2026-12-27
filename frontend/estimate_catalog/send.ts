@@ -89,8 +89,8 @@ export async function sendDelete({ url, button, done, failed, after }: Deletion)
     showToast(answer.message || (answer.success ? done : failed), Boolean(answer.success));
     if (answer.success) after();
     else restore();
-  } catch (error) {
-    console.error('지우지 못했습니다', error);
+  } catch {
+    // 직원에게 알림으로 보여 주므로 콘솔에는 따로 적지 않는다.
     showToast(`${SERVER_ERROR}.`, false);
     restore();
   }
