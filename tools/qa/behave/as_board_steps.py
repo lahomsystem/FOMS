@@ -1,7 +1,6 @@
 """AS 화면 장면들이 함께 쓰는 선택자와 걸음. 묶음은 `as_board.py` 의 RUNS 에 있다. 옛 코드를 지울 때 `as_board*.py` 를 함께 지운다."""
 from __future__ import annotations
 
-import time
 from typing import Any
 
 from playwright.sync_api import TimeoutError as TooLate
@@ -60,13 +59,28 @@ def reopens(tab: Tab, target: str, name: str = "") -> None:
 
 
 def one_by_one(tab: Tab, later: str) -> None:
-    """이름이 `later` 인 파일을 조금 늦게 보낸다. 함께 보낸 파일은 닿는 차례가 돌릴 때마다 달라 번호가 뒤바뀐다."""
-    def send(route: Any) -> None:
-        if later.encode() in (route.request.post_data_buffer or b""):
-            time.sleep(0.6)
-        route.continue_()
+    """이름이 `later` 인 파일은 함께 고른 앞 파일이 다 올라간 뒤에 보낸다. 닿는 차례가 돌릴 때마다 달라 번호가 뒤바뀐다."""
+    held: list[Any] = []
+    sent: list[Any] = []
 
-    tab.page.route("**/api/orders/*/attachments", send)
+    def is_upload(request: Any) -> bool:
+        return request.method == "POST" and request.url.endswith("/attachments")
+
+    def hold(route: Any) -> None:
+        is_later = is_upload(route.request) and later.encode() in (route.request.post_data_buffer or b"")
+        if is_later and not sent:
+            held.append(route)
+        else:
+            route.continue_()
+
+    def let_go(request: Any) -> None:
+        if is_upload(request):
+            sent.append(request)
+            while held:
+                held.pop().continue_()
+
+    tab.page.route("**/api/orders/*/attachments", hold)
+    tab.page.on("requestfinished", let_go)
 
 
 def row(number: int) -> str:
