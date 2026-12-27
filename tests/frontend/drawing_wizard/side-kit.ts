@@ -1,5 +1,4 @@
 /** 그림 종류 · 자동 배치 · 시트 나누기 · 왼쪽 목록 · 계산 칸 시험이 함께 쓰는 것. */
-import { readFileSync } from 'node:fs';
 import { vi } from 'vitest';
 import type { ImageObject, PartLabel, SheetObject } from '../../../frontend/drawing_wizard/core/types';
 import type { PartGuess } from '../../../frontend/drawing_wizard/part/ai';
@@ -102,9 +101,6 @@ export function lay(hands: Hands, objects: object[]): void {
   hands.state.sheets[hands.get<number>('current')]!.objects = structuredClone(objects) as SheetObject[];
   hands.call('rebuildAnno');
 }
-
-/** 화면은 늘 싣지만 `runOld` 는 wizard.js 까지만 싣는 v2 칸 셈을 옛것에 마저 싣는다. */
-export function giveSlots(): void { (new Function(readFileSync('static/js/drawing/v2-slots.js', 'utf8')) as () => void)(); }
 
 /** 자동 배치가 묻는 창에서 글이 `words` 로 시작하는 단추를 누른다. 창이나 단추가 없으면 거짓이다. */
 export function choose(words: string): boolean {

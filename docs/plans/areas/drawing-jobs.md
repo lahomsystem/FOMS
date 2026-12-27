@@ -311,6 +311,7 @@ wire-paste/view/core/start 시험 다 초록. 전체 시험 도는 중(/tmp/r19-
 by_hand/table json 씀. 틀린 사본 목록 /tmp/r19-w5h-wrong-*.json 돌리는 중
 틀린 사본 1차: 놓친 것 메움, 2차(/tmp/r19-w5h-wrong2.txt) + 전체 시험 뒤에서 도는 중. 끝나면 보고
 3차 틀린 사본(/tmp/r19-w5h-wrong3.txt) 뒤에서. 끝나면 전체 시험 확인 후 보고만 남음
+다 끝남. 보고만
 
 ## w5h: 이어 붙이기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.

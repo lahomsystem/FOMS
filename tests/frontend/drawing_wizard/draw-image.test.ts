@@ -1,5 +1,4 @@
 /** 그림을 올려 놓고, 끌어다 놓고, 자르는 일이 옛것과 같은지 본다. */
-import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import { cut, json, page as webPage, type Reply } from '../support/server';
 import { drawing, sameInBoth, type Hands } from './both-wizards';
@@ -172,7 +171,6 @@ test.each([true, false])('자른 그림을 옛것과 같은 자리에 놓는다(
     { ...PICTURE, part: { ...PART, arr: [498, 300, 100, 80] } }, { ...PICTURE, locked: true }, { id: 'g', type: 'rect', x: 1, y: 300, w: 10, h: 10 },
   ];
   const seen = await sameInBoth(v2([], can), (hands) => {
-    (new Function(readFileSync('static/js/drawing/v2-slots.js', 'utf8')) as () => void)();   // 화면은 늘 싣지만 runOld 는 wizard.js 까지만 싣는다
     return watch(hands, pictures.flatMap((picture) => FRESH.flatMap((data) => BOXES.map((box) => () => {
       hands.state.sheets[0]!.objects = [{ rotation: 0, ...structuredClone(picture) }] as never;
       hands.call('rebuildAnno');

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import type { Sheet, SheetObject } from '../../../frontend/drawing_wizard/core/types';
 import { drawing, sameInBoth, type Hands } from './both-wizards';
 import { dice, LABELS, type Dice } from './part-kit';
-import { beforeMinds, choose, giveSlots, lay, openMinds, picture, text, watchAll } from './side-kit';
+import { beforeMinds, choose, lay, openMinds, picture, text, watchAll } from './side-kit';
 
 const open = (ui: 'v1' | 'v2', objects: object[], form: object = {}, more: object = {}): Parameters<typeof sameInBoth>[0] => ({ ui, loaded: { ...drawing(objects, form).loaded, ...more } });
 const many = (count: number, more: object = {}): object[] => Array.from({ length: count }, (_, at) => picture(`p${at}`, LABELS[at % 8], more));
@@ -103,7 +103,6 @@ test('v2 에서는 옛것처럼 스스로 놓지 않고 알리기만 한다', as
 test.each(['v1', 'v2'] as const)('놓은 자리에 그대로 있는 그림인지 옛것과 같이 가린다(%s)', async (ui) => {
   await sameInBoth(open(ui, []), async (hands) => {
     await openMinds(hands);
-    if (ui === 'v2') giveSlots();
     return watchAll(hands, [() => [0, 1, 1.01, 2, 2.01, 3, 4, 4.01, 6, 8, 12, -1, -4].flatMap((off) => ['x', 'y', 'w', 'h'].map((side) => {
       const at: Record<string, number> = { x: 10, y: 20, w: 30, h: 40 };
       at[side]! += off;
