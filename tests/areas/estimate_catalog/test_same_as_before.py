@@ -8,6 +8,7 @@ import pytest
 
 from db import db_session
 from models import AccessLog, SecurityLog
+from tests.support.page_parts import page_parts
 from wdcalculator_db import wd_calculator_session
 from wdcalculator_models import WDCalculatorProductSettings
 
@@ -124,6 +125,8 @@ def _run(client: Any, steps: list[tuple], odd: bool) -> list[tuple]:
         sent = {"json": body[0]} if body and body[0] is not None else {}
         response = client.open(path, method=method, **sent)
         text = response.get_data(as_text=True) if response.status_code < 500 else "오류 화면에는 그때그때 다른 번호가 있다"
+        if path == PAGE[1] and response.status_code == 200:
+            text = page_parts(text, "wdps-")
         seen.append((method, path, body, response.status_code, text, _stored()))
     return [*seen, *_logs()]
 
@@ -156,3 +159,11 @@ def test_failed_save_is_told_and_not_recorded(wdcalculator_settings_env, login, 
     db_session.commit()
     assert login.post(PRODUCTS, json={"name": "가"}).get_json() == {"success": False, "message": "제품 저장에 실패했습니다."}
     assert not [row for row in _logs() if "CATALOG_ITEM_SAVED" in row]
+
+
+def test_each_part_of_the_page_uses_the_new_template(wdcalculator_settings_env, login, modes) -> None:
+    modes["estimate_catalog"] = "all"
+    page = login.get(PAGE[1]).get_data(as_text=True)
+    assert "dist/product-settings" in page and "js/wdcalculator/" not in page
+    for name in ("initial-products", "initial-categories", "initial-notes-categories", "initial-spec-presets"):
+        assert json.loads(page.split(f'id="{name}">')[1].split("</script>")[0]) is not None

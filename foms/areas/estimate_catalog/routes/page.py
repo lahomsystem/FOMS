@@ -9,16 +9,18 @@ from foms.areas.estimate_catalog.queries.settings import load_products, load_spe
 from foms.areas.estimate_catalog.service.display_order import name_key
 from foms.areas.estimate_catalog.service.for_screens import notes_in_order, options_in_order
 from foms.core.auth import login_required
+from foms.core.company import current_company
 
 
 @login_required
 def wdcalculator_product_settings() -> str:
     """제품 설정 화면."""
     return render_template(
-        "wdcalculator/product_settings.html",
+        "estimate_catalog/page.html",
         products=sorted(load_products() or [], key=_product_order),
         categories=options_in_order(),
         notes_categories=notes_in_order(),
+        company=current_company(),
         spec_field_presets=load_spec_field_presets(),
     )
 

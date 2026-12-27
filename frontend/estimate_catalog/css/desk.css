@@ -1,0 +1,161 @@
+/* 큰 화면의 제품 설정. */
+.header-primary {
+  background: linear-gradient(135deg, #0dcaf0 0%, #0aa2c0 100%);
+  color: white;
+}
+
+.border-left-primary {
+  border-left: 4px solid #0dcaf0;
+}
+
+.product-row {
+  background-color: rgba(13, 202, 240, 0.03);
+  border-left: 3px solid #0dcaf0;
+}
+
+.product-row:hover {
+  background-color: rgba(13, 202, 240, 0.08);
+}
+
+.price-input-group {
+  display: none;
+}
+
+.price-input-group.show {
+  display: block;
+}
+
+/* 칸마다 다른 색. */
+.wdps-head--options {
+  background: linear-gradient(135deg, #198754 0%, #157347 100%);
+  color: white;
+}
+
+.wdps-head--notes {
+  background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+  color: white;
+}
+
+.wdps-head--presets {
+  background: linear-gradient(135deg, #6f42c1 0%, #59359a 100%);
+  color: white;
+}
+
+.wdps-edge--options {
+  border-left: 4px solid #198754;
+}
+
+.wdps-edge--notes {
+  border-left: 4px solid #ffc107;
+}
+
+.wdps-edge--presets {
+  border-left: 4px solid #6f42c1;
+}
+
+.wdps-line--products {
+  border-top: 3px solid #0dcaf0;
+}
+
+.wdps-line--options {
+  border-top: 3px solid #ffc107;
+}
+
+.wdps-line--notes {
+  border-top: 3px solid #6f42c1;
+}
+
+/* 표. */
+.wdps-col--id {
+  width: 60px;
+}
+
+.wdps-col--work {
+  width: 180px;
+}
+
+table th:last-child,
+table td:last-child {
+  min-width: 180px;
+}
+
+.d-flex.gap-1 .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#notesCategoriesListContainer {
+  width: 100%;
+  overflow-x: auto;
+}
+
+#notesCategoriesListContainer .table-responsive {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#notesCategoriesListContainer table {
+  display: table;
+  width: 100%;
+  margin-bottom: 0;
+}
+
+/* 좁은 화면에서 다른 표는 카드로 바뀌지만 비고 표는 표 그대로 둔다. */
+#notesCategoriesListContainer table tbody {
+  display: table-row-group;
+}
+
+#notesCategoriesListContainer table tr {
+  display: table-row;
+}
+
+#notesCategoriesListContainer table td,
+#notesCategoriesListContainer table th {
+  display: table-cell;
+}
+
+/* 창을 줄이면 표의 줄 하나가 카드 하나가 된다. */
+@media (max-width: 992px) {
+  .wdcalc-mobile-card-table thead {
+    display: none;
+  }
+
+  .wdcalc-mobile-card-table tbody tr {
+    display: block;
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+
+  .wdcalc-mobile-card-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.4rem 0;
+    border: none;
+    border-bottom: 1px solid #f5f5f5;
+    font-size: 0.95rem;
+  }
+
+  .wdcalc-mobile-card-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .wdcalc-mobile-card-table tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: #6c757d;
+    flex: 0 0 auto;
+    margin-right: 8px;
+    font-size: 0.85rem;
+  }
+
+  .wdcalc-mobile-card-table .btn {
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,99 @@
+{# 비고를 더하고 고치는 칸과 목록. 저장한 뒤에는 스크립트가 표를 다시 그린다. #}
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card shadow wdps-edge--notes">
+      <div class="card-header py-3 wdps-head--notes">
+        <h5 class="m-0 font-weight-bold">
+          <i class="fas fa-sticky-note me-2"></i>비고 카테고리 관리
+          <small class="ms-2">({{ notes_categories|length }}개 카테고리)</small>
+        </h5>
+        <small class="d-block mt-1 opacity-75">
+          <i class="fas fa-info-circle"></i> 비고는 견적서에 표시되는 메모입니다.
+        </small>
+      </div>
+      <div class="card-body">
+        <form id="notesCategoryForm">
+          <input type="hidden" id="notesCategoryId" name="id" value="">
+          <input type="hidden" id="notesCategoryCategoryId" name="category_id" value="">
+
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label for="notesCategoryName" class="form-label">카테고리명 <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="notesCategoryName" name="category_name" required placeholder="예: 배송, 설치, 기타">
+              <small class="form-text text-muted">대분류 카테고리명을 입력하세요</small>
+            </div>
+            <div class="col-md-4">
+              <label for="notesOptionName" class="form-label">옵션명 <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="notesOptionName" name="option_name" required placeholder="예: 배송비 별도, 설치비 포함">
+              <small class="form-text text-muted">세부 옵션명을 입력하세요</small>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">&nbsp;</label>
+              <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-warning flex-grow-1">
+                  <i class="fas fa-save"></i> 저장
+                </button>
+                <button type="button" class="btn btn-secondary" id="resetNotesCategoryFormBtn">
+                  <i class="fas fa-redo"></i> 초기화
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="mt-4">
+          <h6 class="mb-3">비고 카테고리 목록</h6>
+          <div id="notesCategoriesListContainer">
+            {% if notes_categories and notes_categories|length > 0 %}
+            <div class="table-responsive">
+              <table class="table table-bordered table-hover wdcalc-mobile-card-table" id="notesCategoriesTable">
+                <thead class="table-light">
+                  <tr>
+                    <th class="wdps-col--id">ID</th>
+                    <th>카테고리명</th>
+                    <th>옵션명</th>
+                    <th class="wdps-col--work">작업</th>
+                  </tr>
+                </thead>
+                <tbody id="notesCategoriesTableBody">
+                  {% set ns = namespace(global_index=0) %}
+                  {% for category in notes_categories %}
+                  {% if category and category.options and category.options|length > 0 %}
+                  {% for option in category.options %}
+                  {% if option and option.name %}
+                  {% set ns.global_index = ns.global_index + 1 %}
+                  <tr data-category-id="{{ category.id }}" data-option-id="{{ option.id if option.id else '' }}" data-option-name="{{ option.name }}" data-option-index="{{ loop.index0 }}">
+                    <td data-label="ID">{{ ns.global_index }}</td>
+                    <td data-label="카테고리명"><strong>{{ category.name }}</strong></td>
+                    <td data-label="옵션명">{{ option.name }}</td>
+                    <td data-label="작업">
+                      <div class="d-flex gap-1">
+                        <button class="btn btn-sm btn-outline-primary edit-notes-option-btn" data-category-id="{{ category.id }}" data-option-id="{{ option.id if option.id else '' }}" data-option-name="{{ option.name }}" data-option-index="{{ loop.index0 }}" data-category-name="{{ category.name }}" title="수정">
+                          <i class="fas fa-edit"></i> 수정
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger delete-notes-option-btn" data-category-id="{{ category.id }}" data-option-id="{{ option.id if option.id else '' }}" data-option-name="{{ option.name }}" data-option-index="{{ loop.index0 }}" title="삭제">
+                          <i class="fas fa-trash"></i> 삭제
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endif %}
+                  {% endfor %}
+                  {% endif %}
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4" id="noNotesCategories">
+              <i class="fas fa-sticky-note text-muted fa-3x mb-3"></i>
+              <h5 class="text-muted">등록된 비고 카테고리가 없습니다.</h5>
+              <p class="text-muted">위 폼을 사용하여 비고 카테고리를 추가해주세요.</p>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
