@@ -2,7 +2,10 @@
 
 `static/js/drawing/wizard.js`(7,428줄, 한 함수가 통째로 감싼 꼴)를 `frontend/drawing_wizard/core/` 의 새 파일 59개로 옮긴다. 표는 `tools/qa/moves/drawing/` 에 있다. 나눈 표 여덟(`R19-w5a` … `R19-w5h`)은 누가 어느 파일을 맡는지 정한 것이고, 합본 `R19-w5.json` 은 한 번에 옮기고 견줄 때 쓴다.
 
-**지금**: 표와 이 글만 있고, 아직 옮긴 코드는 없다. **다음**: 아래 0번부터 한다.
+**지금**: 합본과 `w8` · `w9` · `w10` 을 한 번에 옮겨 두었다(새 파일 107개, 15,760줄). 상태는 `wiz` 로 묶었고 `config.ts` 의 설정 읽는 줄도 넣었다. 파일마다 맨 위의 `// @ts-nocheck` 는 아직 손대지 않았다는 표시다. 덕분에 빌드는 초록이다. **다음**: 표 하나씩 타입을 달고 나누면서 그 줄을 뗀다(차례 4번). 다 떼기 전에는 `clean_area.py drawing_wizard` 가 빨간 것이 맞다.
+**합본 표는 `docs/plans/areas/drawing-wizard-core-table.json` 에 따로 두었다.** `tools/qa/moves/drawing/` 에 두면 모두가 함께 쓰는 자동 검사 `in_step.py` 가 `declare.mjs` 탓에 끝나지 않는다. 도구가 고쳐지면 `tools/qa/moves/drawing/R19-w5.json` 으로 옮기고 `in_step.py seen` 을 한다.
+나눈 표 여덟은 지웠고, 누가 어느 파일을 맡는지는 아래 표로 본다. `same_script.mjs` · `moved_same.py` 를 이 표들로 돌리려면 맨 아래의 `declare.mjs` 고치기를 사본에만 넣는다.
+
 ## 차례
 0. `tools/qa/same_script/declare.mjs` 를 먼저 고친다. 그대로는 `wizard.js` 처럼 서로 부르는 함수가 많은 파일에서 `move_script.mjs` 와 `same_script.mjs` 가 끝나지 않는다. 고칠 곳은 맨 아래에 있다.
 1. 총괄이 **합본을 한 번에** 옮긴다. 도구는 한 번에 표 하나만 읽어서, 나눈 표로 따로 옮기면 다른 표로 간 이름의 import 가 생기지 않는다. 합본으로 옮기면 남는 것은 `wireStatic`(새로 쓴다)과 `sheetIndexById` 둘뿐이다.

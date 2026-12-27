@@ -1683,7 +1683,7 @@
   },
   {
    "id": "R19-r3",
-   "title": "도면 작업판 목록 화면(보이는 것 전부): 스크립트 7개를 표 R19-r3.json 으로 옮기고(손볼 함수 11개, 읽자마자 도는 줄 34곳은 엔트리에 직접 적는다), 템플릿 · CSS 15개를 새 자리로 옮기며 안에 적힌 script · style · style= · on…= · !important 를 걷어 낸다. 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "title": "도면 작업판 목록 화면(보이는 것 전부): 스크립트 7개를 표 R19-r3a~d.json 으로 옮기고(손볼 함수 11개, 읽자마자 도는 줄 34곳은 엔트리에 직접 적는다), 템플릿 · CSS 15개를 새 자리로 옮기며 안에 적힌 script · style · style= · on…= · !important 를 걷어 낸다. 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
    "depends": [
     "R19-c0",
     "R19-p1",
@@ -1744,8 +1744,8 @@
    "model": "opus",
    "effort": "high",
    "done": [
-    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-r3.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
-    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-r3.json 에서 다름이 손볼 함수뿐",
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-r3a.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-r3a.json 에서 다름이 손볼 함수뿐",
     "npm run build 와 npm test 초록(타입 오류 0)",
     "python -X utf8 tools/qa/clean_area.py drawing_workbench 에서 이 작업 파일의 걸림 0",
     "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",

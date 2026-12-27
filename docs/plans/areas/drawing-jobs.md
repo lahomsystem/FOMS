@@ -17,3 +17,61 @@
 - 시험: `tests/frontend/drawing_detail/{factory-request,remake,sheet-factory}.test.ts`. 옛 스크립트와 새 스크립트를 같은 화면(옛 템플릿에서 뽑은 꼴)에서 눌러 남은 HTML · 보낸 요청 · 안내 글 · 저장한 값을 견준다. 성공 · 거절(까닭이 글자일 때와 묶음일 때) · 인터넷 끊김 · 두 번 누름 · 빈 값 · 확인 창에서 그만두기.
 - 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2d.by_hand.json`, indent 1), 틀린 사본(60~100곳, 고친 파일에 맞는 시험 파일만 돌려 가볍게. 시험이나 코드를 고쳤으면 그 파일 몫은 다시 돌린다).
 - `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2d-memo.md` 에 한 것과 남은 것을 그때그때 적는다(10분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.
+
+## 작업실 목록의 템플릿 · CSS (r3e · r3f 가 함께 보는 글)
+
+옛 화면: `foms/web/drawing/workbench.py`(목록) · `tablet_sheet.py`. 새 서버(`foms/areas/drawing_workbench/routes/{list_page,tablet_sheet}.py`)와 스크립트(`frontend/drawing_workbench/`)는 끝났고 옛 템플릿을 부르고 있다. 스위치를 켜면 view 가 통째로 새것으로 가므로 옛 템플릿에 갈림 줄은 넣지 않는다.
+도구 쓰는 법은 `docs/plans/areas/tool-templates.md`(앞 60줄이면 된다). 템플릿 먼저, CSS 나중. 표는 `tools/qa/moves/drawing/R19-<작업>.json`, 까닭은 `R19-<작업>.by_hand.json`(둘 다 indent 1). 끝난 본보기: 표 `R19-x2.json` · `templates/drawing_base/workbench_request_drawer.html` · `frontend/drawing_base/entries.json` 의 `styles`.
+
+정한 것
+- 새 템플릿은 `templates/drawing_workbench/` 에 옛 파일 이름 그대로 둔다(앞의 밑줄도 그대로). 서로 부르는 이름은 모두 새 이름으로 적는다(다른 일꾼이 만드는 것이라도).
+- 새 CSS 는 `frontend/drawing_workbench/css/<이름>.css`, `entries.json` 의 `styles` 에 `"drawing-workbench-<이름>.css"` 로 적고 템플릿에서는 `asset_url('dist/drawing-workbench-<이름>.css')`.
+- 스크립트 태그: 보드 네 개 → `dist/drawing-workbench-board.js`(type=module), 목록 → `dist/drawing-workbench-dashboard.js`(defer, `data-foms-run-once` 없이), 태블릿 갤러리 → `dist/drawing-base-fix-send.js` · `dist/drawing-workbench-tablet-gallery.js` · `dist/drawing-workbench-tablet-review.js`(module, 이 차례), `workbench-fix.css` → `dist/drawing-base-workbench-fix.css`, `workbench-remake.css` → `dist/drawing-base-workbench-remake.css`, 요청 서랍 include → `drawing_base/workbench_request_drawer.html`. `foms-factory-chip.css` 와 `partials/shared/*` 는 옛것 그대로 부른다.
+- 화면 글 · data-* · id · class · 태그 차례는 한 글자도 바꾸지 않는다. `style="…"` 과 `on…=` 과 `!important` 만 걷어 낸다. `style=` 은 클래스나 `hidden` 으로, `on…=` 은 `data-*` + 제 묶음의 듣기로 바꾼다(듣기는 문서에 한 번. 목록은 스스로 새로 받아 뿌리를 갈아 끼우니 요소에 직접 걸지 않는다. 셸이 화면을 바꿔 묶음이 다시 돌아도 두 번 눌리지 않아야 한다). `!important` 를 떼면 이기던 규칙이 계속 이기는지 선택자 무게로 확인한다.
+- 셸이 갈아 끼우는 화면의 CSS 는 본문 템플릿에서만 싣고 규칙마다 뿌리 클래스를 붙인다. 뿌리를 붙여 무게가 달라지면 이기고 지는 차례가 그대로인지 본다.
+- 설명글(Jinja 주석)의 작업 번호 · 날짜 · 사람 · 어려운 말은 지우고 까닭만 쉬운 말로 남긴다.
+- 템플릿 글을 옛 자리에서 읽는 시험은 `tests/support/drawing_workbench_paths.py` 를 거쳐 새 갈래에서는 새 파일을 읽게 한다. 확인을 빼거나 느슨하게 하지 않는다.
+
+끝 기준
+1. `same_template.py` · `same_css.py` 에 까닭 없는 '다름 · 없어짐' 0.
+2. 앱으로 그려 견준다: `tests/areas/drawing_workbench/` 의 있는 준비물로 옛 view 와 새 view 의 HTML 을 여러 갈래(PC 표 · 보드 · 휴대폰 틀 · 태블릿 · 조각 · 빈 목록 · 컨펌 포함)로 그려, 일부러 바꾼 것(싣는 태그 · style · on…)만 지우고 글자까지 같은지 보는 시험 `tests/areas/drawing_workbench/test_same_<작업>_html.py`.
+3. `clean_area.py drawing_workbench` 지킴, `npm run build`, 닿는 vitest · pytest(두 갈래. 새 갈래는 `FOMS_NEW_AREAS=drawing_workbench FOMS_NEW_AREAS_PARTIAL=1`).
+4. 크로미움(설치돼 있음, deviceScaleFactor 1)으로 옛 · 새를 띄워 걷어 낸 style · !important 자리의 보이는 모양이 같은지 짧게 본다. 전체 그림 견주기는 총괄이 한다.
+틀린 사본은 새 듣기 코드에만 만든다.
+
+## r3e: PC 목록 · 보드 템플릿과 CSS
+`jobs/r3-tpl.md` 를 먼저 읽는다. 몫(옛 → 새): `workbench_dashboard.html`(7줄) · partials `workbench_dashboard_{body(484),fragment,macros,styles(425)}.html` · `workbench_board_b4.html`(59) · `static/css/contexts/drawing/workbench-board-b4.css`(212).
+- `workbench_dashboard_styles.html` 의 `<style>` 425줄은 `frontend/drawing_workbench/css/dashboard.css` 로 옮긴다(300줄이 넘으면 뜻대로 둘로 나눠 @import. 본보기 `frontend/drawing_base/css/workbench-fix.css`). 도구가 `<style>` 안을 읽지 못하면 손으로 옮기고, 크로미움이 펼친 규칙(cssText)이 옛것과 같은 차례로 같은지 보는 시험이나 스크립트 결과를 남긴다. 새 템플릿에서는 styles 조각이 필요 없으면 만들지 않고 까닭을 적는다.
+- `routes/list_page.py` 가 새 템플릿을 부르게 바꾼다. `on…=` 7곳 · `style=` 4곳은 모두 이 몫이다.
+- `workbench_mobile_queue` · `drawing_mobile_controls` · `tablet_gallery_body` · `handover-badge` 는 r3f 가 만든다. 새 이름으로 부르기만 하고, 확인할 때는 제 사본에 옛 파일을 임시로 복사해 쓰되 보고 전에 지운다(`entries.json` 과 자리표는 제 줄만 더한다).
+
+## r3f: 휴대폰 · 태블릿 템플릿과 CSS
+`jobs/r3-tpl.md` 를 먼저 읽는다. 몫(옛 → 새): partials `_mobile_filter_drawer`(62) · `drawing_mobile_controls`(49) · `workbench_mobile_queue`(21) · `workbench_mobile_queue_card`(85, `on…=` 1곳) · `workbench_mobile_queue_chunk`(19) · `tablet_gallery_body`(182) · `tablet_sheet_body`(125) · `static/css/contexts/drawing/handover-badge.css`(39).
+- `routes/tablet_sheet.py` 와, 휴대폰 무한 스크롤 조각을 그리는 자리(`grep -n mobile_queue_chunk -r foms`)가 새 템플릿을 부르게 바꾼다. `routes/list_page.py` 의 화면 전체 · 조각 두 줄은 r3e 몫이다.
+- 매크로는 `drawing_workbench/workbench_dashboard_macros.html`(r3e 가 만든다)에서 부른다. 확인할 때만 제 사본에 옛 매크로를 복사해 두고 보고 전에 지운다. 본문 전체를 그리는 견주기는 r3e 몫이니, 여기서는 제 템플릿을 값을 넣어 따로 그려 견준다.
+- `tests/domains/test_tablet_drawing_workshop_contract.py:124-128` 처럼 옛 스크립트 이름을 보는 시험은 자리표를 거쳐 새 갈래에서 새 이름을 보게 한다.
+- `handover-badge.css` 를 다른 구역 화면도 싣는지 보고, 그렇다면 보고에 적는다(옛 파일은 그대로 둔다).
+
+## w5a: 바닥 — 설정 · 상태 · 타입 · 저장 모양
+`jobs/wiz-common.md` 를 먼저 읽는다. 몫: `core/{config,state,rules,els,text-runs,saved-shape,history}.ts`(780줄 안팎)와 새로 쓰는 둘:
+- `core/types.ts`: 다른 묶음이 모두 쓰는 타입. 시트 · 물체 여섯 종류(글 · 그림 · 네모 · 원 · 화살표 · 선 · 펜) · 양식 · 표 자리 · 설정(`CONFIG`) · 고른 것 · 되돌리기 한 칸. 옛 코드와 서버(`foms/areas/drawing_wizard/schemas` · `service`)가 실제로 쓰는 칸만 적는다. Konva 타입 선언(`core/konva.d.ts`)은 몸통 전체(`grep -rhoE "Konva\.[A-Z]\w+" frontend/drawing_wizard`)와 노드에 부르는 함수를 훑어 쓰는 것만 적는다(`tsconfig.json` 은 못 고친다. `static/vendor/konva.min.js` 가 전역 `Konva` 를 준다).
+- `tests/frontend/drawing_wizard/old-wizard.ts`: 옛 `static/js/drawing/wizard.js` 를 글로 읽어, 감싼 함수가 끝나기 바로 앞에 '이름으로 안쪽 함수와 변수를 꺼내고 넣는' 한 줄을 끼워 돌리는 도우미. 옛 파일은 고치지 않는다. 화면 뼈대(`templates/drawing/wizard.html` 이 그리는 것에서 필요한 요소)와 Konva(진짜 `static/vendor/konva.min.js` 가 happy-dom 에서 도는지 먼저 보고, 안 되면 2d 붓만 가짜로)와 서버 답을 준비한다. 다른 일꾼 여덟이 모두 쓰니 **이것과 types.ts 를 먼저 끝내고 메모에 '도우미 · 타입 됨' 이라고 적는다.** 쓰는 법은 파일 맨 위에 다섯 줄로.
+`root` 가 없을 때(`#dws-root` 없음) 옛 코드는 바로 끝났다. 새 코드도 오류 없이 끝나야 한다: `config.ts` 는 멈추지 않고, 시작하지 않는 것은 `main.ts` 가 정한다.
+`els.ts` 의 `cacheDom` 은 82줄이라 나눈다. 저장 모양 함수는 이 파일 안에서만 나누고 칸 차례와 빼는 조건을 바꾸지 않는다.
+
+## 마법사 스크립트에 타입을 달고 나누기 (w5a~h · w8 · w9 · w10 이 함께 보는 글)
+
+`docs/plans/areas/drawing-wizard-split.md` 를 먼저 읽는다(맨 아래 '옮길 때 쓰는 코드'는 이미 끝났으니 건너뛴다). 코드는 `frontend/drawing_wizard/` 에 옮겨 두었고, 파일마다 맨 위에 `// @ts-nocheck` 가 있다. 제 몫의 파일에서만 이 줄을 떼고 다음을 한다. 남의 파일은 고치지 않고, 고칠 것이 보이면 보고에 적는다.
+
+할 일
+1. 타입을 단다. `any` · `@ts-ignore` · `as unknown as` 로 덮지 않는다. 함께 쓰는 타입은 `core/types.ts`(시트 · 물체 · 양식 · 설정)에서 가져온다. 없으면 제 파일에 좁게 적고 보고한다. 아직 `@ts-nocheck` 인 남의 파일에서 온 것은 `any` 로 들어온다. 그 파일이 나중에 타입을 달 것을 생각해 받는 쪽 타입을 적어 둔다.
+2. `window.FomsX` 로 부르던 것은 import 로 바꾼다(새 자리는 split 글의 표). 몸통을 `window.FomsWizardCore` 로 부르던 파일은 `core/core.ts` 의 `core` 객체를 import 한다. 바깥 구역이 쓰는 전역(`FomsConf` · 생산 등)은 지금 있는 문(`frontend/shell/*`, `hub.ask`)으로 부른다. `if (window.FomsX)` 로 묻던 자리는 split 글의 '조심할 것'대로.
+3. 파일마다 있던 두 번 도는 것 막기(`__DWS_…_BOUND`)와 '읽자마자 도는 줄'은 `init…()` 로 내놓고 `main.ts` 가 옛 차례로 부른다. 맨 위에서는 아무것도 시작하지 않는다. `main.ts` 는 w5h 가 쓴다. 제 파일의 시작 함수 이름과 차례를 보고에 적는다.
+4. 50줄 · 갈래 10 · 깊이 3 을 넘는 함수만 나눈다. 나머지는 글자 그대로 둔다. HTML 은 `frontend/shell/html.ts`, `!important` · 인라인 스타일은 clean_area 가 말하는 대로 고치되 보이는 값은 그대로.
+5. 설명글의 작업 번호 · 날짜 · 사람 · 설계서 길은 지우고 까닭만 쉬운 말로 남긴다. 겹치는 도우미(`ISO` · `isImg` 따위 '같은 코드' 걸림)는 한 곳에 두고 부른다. 그 이름을 보고한다.
+
+견주기: 시험은 옛 스크립트를 실제로 돌려 견준다. 도우미 `tests/frontend/drawing_wizard/old-wizard.ts`(w5a 가 만든다)가 옛 `wizard.js` 안쪽 함수를 꺼내 준다. 옛 `part-*` · `v2-*` · `bom` 따위는 전역 이름으로 함수를 내놓으니 그대로 불러 견준다. 값이 여러 갈래인 함수는 자료를 많이 만들어 돌린다. **저장 문서와 저장 요청 본문은 키 차례까지** 같아야 한다(`JSON.stringify` 로 견준다). 시험 파일은 `tests/frontend/drawing_wizard/<묶음>-*.test.ts`.
+까닭은 `/tmp/r19-<작업>-by_hand.json` 에 `{"옛 파일:옛 이름": {"why","test"}}` 로 모은다. 총괄이 표에 넣는다. `same_script.mjs` 로 볼 때 몸통 표는 `docs/plans/areas/drawing-wizard-core-table.json` 이고, 그때만 사본의 `tools/qa/same_script/declare.mjs` 를 split 글대로 고친다(그 고침은 돌려주지 않는다). 공용 도구는 고치지 않는다.
+틀린 사본(`tools/qa/wrong_copies.py`)은 저장 · 권한 · 날짜 · 차례가 걸린 함수에만 만들고, 놓친 것 가운데 뜻이 있는 자리만 시험을 더한다. 처음부터 다시 돌리지 않는다.
+
+끝 기준: 제 파일에 `@ts-nocheck` 0 · `npx tsc --noEmit` 깨끗 · `clean_area.py drawing_wizard` 에 제 파일 걸림 0 · 제 vitest 통과 · `npm run build`.
