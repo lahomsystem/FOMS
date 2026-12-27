@@ -15,11 +15,9 @@
     "static/js/drawing/part-ai.js:LABELS",
     "static/js/drawing/part-ai.js:UNSURE",
     "static/js/drawing/part-ai.js:KEY_LABELS",
-    "static/js/drawing/part-ai.js:me",
-    "static/js/drawing/part-ai.js:HEAD_URL",
     "static/js/drawing/part-ai.js:readyPromise",
     "static/js/drawing/part-ai.js:warned",
-    "static/js/drawing/part-ai.js:threshold",
+    "static/js/drawing/part-ai.js:threshold as surePoint",
     "static/js/drawing/part-ai.js:warnOnce",
     "static/js/drawing/part-ai.js:loadScript",
     "static/js/drawing/part-ai.js:fetchModel",
@@ -94,25 +92,14 @@
   "frontend/drawing_wizard/part/badges.ts": {
    "about": "도면 마법사 그림 조각 — part-badges.",
    "from": [
-    "static/js/drawing/part-badges.js:UNSURE",
     "static/js/drawing/part-badges.js:OFF_KEY",
     "static/js/drawing/part-badges.js:EVENTS",
-    "static/js/drawing/part-badges.js:opt",
-    "static/js/drawing/part-badges.js:layer",
     "static/js/drawing/part-badges.js:badges",
     "static/js/drawing/part-badges.js:hover",
     "static/js/drawing/part-badges.js:off",
-    "static/js/drawing/part-badges.js:size",
     "static/js/drawing/part-badges.js:queued",
-    "static/js/drawing/part-badges.js:pct",
-    "static/js/drawing/part-badges.js:pairChanged",
-    "static/js/drawing/part-badges.js:badgeInfo",
-    "static/js/drawing/part-badges.js:partHint",
-    "static/js/drawing/part-badges.js:withRo",
-    "static/js/drawing/part-badges.js:multiLabelPlan",
     "static/js/drawing/part-badges.js:threshold",
-    "static/js/drawing/part-badges.js:active",
-    "static/js/drawing/part-badges.js:waiting",
+    "static/js/drawing/part-badges.js:active as activeBoard",
     "static/js/drawing/part-badges.js:objects",
     "static/js/drawing/part-badges.js:images",
     "static/js/drawing/part-badges.js:rectOf",
@@ -229,7 +216,6 @@
    "from": [
     "static/js/drawing/part-pair.js:VIEWS",
     "static/js/drawing/part-pair.js:DOORIN",
-    "static/js/drawing/part-pair.js:UNSURE",
     "static/js/drawing/part-pair.js:MIN_GAP",
     "static/js/drawing/part-pair.js:MAX_SIDE",
     "static/js/drawing/part-pair.js:isKitchen",
@@ -291,6 +277,16 @@
     "static/js/drawing/part-textsize.js:isInk",
     "static/js/drawing/part-textsize.js:fromPixels",
     "static/js/drawing/part-textsize.js:fromImage"
+   ]
+  },
+  "frontend/drawing_wizard/part/badge-text.ts": {
+   "about": "도면 마법사 그림 조각 — part-badges.",
+   "from": [
+    "static/js/drawing/part-badges.js:pct",
+    "static/js/drawing/part-badges.js:badgeInfo",
+    "static/js/drawing/part-badges.js:partHint",
+    "static/js/drawing/part-badges.js:withRo",
+    "static/js/drawing/part-badges.js:multiLabelPlan"
    ]
   }
  }

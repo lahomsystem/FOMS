@@ -172,3 +172,5 @@ w5a 가 끝나 가지에 있다(지금 사본에 들어 있다). 알아 둘 것:
 - 서버에서 온 그대로인 값은 `core/raw-types.ts`, 다듬은 값은 `core/types.ts`. `SheetObject` 는 종류별 타입이라 `type` 을 먼저 묻는다. `konvaStage` · `konvaLayer` · `transformer` 는 null 일 수 있으니 쓰는 쪽에서 한 번 가린다(w5b 가 `stage.ts` 를 고치기 전에는 제 파일 안에서 좁힌다).
 - 남의 파일(다른 일꾼 몫)의 타입이 아직 없으면 그 자리만 좁은 단언으로 받고 보고에 적는다. 남의 파일은 고치지 않는다.
 - 함께 도는 일꾼이 있으니 도우미 · 타입 파일을 바꿔야 하면 더하기만 하고 보고에 적는다.
+
+w9a(그림 종류)가 끝나 가지에 있다. `partHint` · `multiLabelPlan` 은 `part/badge-text`, `refresh` · `progress` · `init` 은 `part/badges`(`host` 는 null 이면 안 되니 `els.stage` 를 묻는 줄은 부르는 쪽에 둔다), `simOf` 는 `part/memory`, `waiting` 은 `part/status` 에서 가져온다. `memory.init` 의 `fetch` 는 `Promise<{status, data}>`, `imageFor` 는 꼭 넘긴다. 그림을 줄여 점 읽기는 `part/pixels` 의 `readSmall`(`textsize.ts` 의 `fromImage` 는 `readSmall(img, MAX_SIDE, true)`, 마지막 인자는 `small.w / small.fullW`). `clean_area` 는 TypeScript 의 50줄 · 갈래 · 깊이를 재지 않으니 따로 잰다.
