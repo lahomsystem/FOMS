@@ -85,6 +85,25 @@ css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중)
 - 표 `R19-d3c.json` · 까닭 `R19-d3c.by_hand.json`.
 - 끝 기준: 위 시험 · `same_template.py` · `same_css.py` 에 까닭 없는 다름 0 · `clean_area.py drawing_detail` · `npm run build` · 닿는 pytest 두 갈래(새 갈래 `FOMS_NEW_AREAS=drawing_detail FOMS_NEW_AREAS_PARTIAL=1`) · 크로미움에서 옛 · 새를 띄워 요소마다 계산된 모양이 같은지(폭 셋).
 
+## 일꾼 메모 dbehave
+
+- 시작: 자료 없는 갈래 길 찾기, 재시공은 장면 모듈에서 스위치를 켜는 길로
+- desk 와 첫 묶음(담당·크게 보기) 옛것끼리 같음
+
+## dbehave: 상세 화면을 눌러 보는 장면 `tools/qa/behave/drawing_detail.py`
+주문 하나의 도면 화면(`/erp/drawing-workbench/<번호>`)을 옛것과 새것에서 같은 차례로 누르고 화면 · 요청 · 저장된 값을 견주는 장면을 쓴다. 새 템플릿은 다른 일꾼(d3b)이 마무리 중이니 **지금은 옛것끼리** 돌려 `못 누름 0 · 다름 0` 까지 한다. 새것과 견주는 것은 총괄이 뒤에 한다.
+- 본보기: `tools/qa/behave/drawing_workbench.py`(꼴) · 방금 끝난 `tools/qa/behave/drawing_wizard*.py`(나누는 법 · 멈추는 글). 도구 `tools/qa/same_actions.py` 맨 위 글, 준비물 `tools/qa/fixtures/` 의 drawing 묶음, 주문 번호 `tools/qa/profiles/drawing_detail.py` 와 `tools/qa/urls/drawing_detail_screens*.txt`.
+- 돌리는 법: 옛 폴더 · 새 폴더 모두 네 사본 `/tmp/r19-dbehave`(먼저 `npm run build` 한 번), 스위치 없이. 결과는 `/tmp/dt-b/`.
+  `python tools/qa/same_actions.py drawing_detail --data drawing --clock 2026-12-16T14:00:00+09:00 --old . --new . --only '<장면>' --dump /tmp/dt-b/<묶음> > /tmp/dt-b/<묶음>.txt 2>&1`
+- 주문: 1 확정 펜 없음 · 2 펜 기록 · 3 · 4 옛/깨진 펜 · 5 PDF · 10~12 도면 대기 · 14 전달 · 15 전달 취소 · 16~18 수정 요청 · 19 한 장 빠짐 · 20 · 21 확인 · 확정 · 22 취소 제품 · 23 공장 둘 · 24~26 고치기 · 27~30 AS 도면 · 35~39 AS · 40 작업중 · 41 한공장끝 · 42 시공대기 · 43 마법사생산 · 44 확정둘. 계정: `drawing`(도면) · `sales`(영업) · `production` · `admin` · `viewer` · `foreman`(저장되는 생산. `production` · `installer` 는 저장이 CSRF 로 막힘).
+- 누를 것(PC): 담당 지정 창(고르기 · 저장) → 도면 크게 보기 · 넘기기 · PDF → 전달 창(방식 고르기 · 대상 제품 고르기와 모두 고르기 · 파일 고르기와 줄여 올리기 · 메모 · 보내기 · 공장 고르기 · 고친 내용 묶음) → 전달 대기 도면(모두 고르기 · 빨간 X 로 지우기 · 묻는 창의 예와 아니오) → 전달 취소 → 수정 요청 창(대상 · 파일 · 글 · 보내기) → 요청사항의 공장 요청(받기 · 반려) · 고치는 중(시작 · 취소 · 끝) → 고객 확인 보내기 창 · 확인 결과 · 확정과 확정 취소 → 확정 펜(열기 · 긋기 · 저장) → AS 도면 카드(시작 창 · 사진 올리기 · 파일 · 보내기) → 재시공 카드 → 장마다 공장 고르기 → 도면을 제품에 잇기 · 제품 정하기 → 주문이 바뀌었다는 띠 · 남은 도면 치우기 → 제품 취소 창 → 요청 서랍 → 이력 펼치기. 휴대폰: 도면 목록 · 전달/수정 창 · 아래 단추 줄 · 확인 결과 · 취소 제품 경고. 태블릿은 PC 와 다르게 그려지는 것만.
+- 못 고치는 사람(`viewer`)과 영업(`sales`)이 보는 단추도 한 장면씩. 상세에서 작업실로 갔다가 다시 다른 주문을 여는 장면(셸이 화면을 갈아 끼울 때 창 · 듣기 · 스타일이 옛것과 같은지)을 꼭 넣는다.
+- 요청 본문은 글자 그대로 견주고, 올린 파일은 크기와 지문으로 적는다. 저장된 DB 도 견줘진다. 외부(채널톡 · 알림톡)는 이 컴퓨터에서 막혀 있으니 가짜 답이 필요하면 장면 안에서 준다.
+- 장면은 옛 화면의 id · class · data-* 로 누른다. 새 화면은 `onclick="…"` 이 `data-dw-act="…"` 로 바뀌었으니 onclick 글자로 찾지 않는다. 일부러 다른 속성은 `Screen(unseen=…)` 에 까닭과 함께 적는다: 옛것의 `onclick` 류 · 새것의 `data-dw-act` · 옛 `style=` 이 클래스로 바뀐 곳.
+- 시각 · 무작위 번호처럼 늘 달라지는 값은 도구의 방법(`--clock` 등)과 멈추는 글로 멈춘다. 새 묶음은 경로가 `/static/dist/drawing-…` 이고 함수 이름이 줄어 있으니, 멈추는 글이 옛 파일 이름이나 함수 이름에 기대지 않게 한다. 가려야만 하면 무엇을 왜 가렸는지 적는다.
+- 한 장면은 1분 안쪽, 이름은 하는 일로. 파일은 300줄 안팎, 넘으면 `drawing_detail_<뜻>.py` 로 나눈다. `tools/qa/profiles/drawing_detail.py` 에 `behave=(BehaveRun(…), …)` 을 묶음 다섯 안팎으로 더한다(본보기 `profiles/drawing_wizard.py`). 새 주문이 꼭 필요하면 준비물 맨 뒤에만 더하고 보고한다.
+- 끝 기준: 모든 장면이 옛것끼리 `못 누름 0 · 다름 0`, `ruff check` 깨끗, 일부러 틀리게 한 값이 잡히는지 한 장면에서 확인.
+
 ## 작업실 목록의 템플릿 · CSS (r3e · r3f 가 함께 보는 글)
 
 옛 화면: `foms/web/drawing/workbench.py`(목록) · `tablet_sheet.py`. 새 서버(`foms/areas/drawing_workbench/routes/{list_page,tablet_sheet}.py`)와 스크립트(`frontend/drawing_workbench/`)는 끝났고 옛 템플릿을 부르고 있다. 스위치를 켜면 view 가 통째로 새것으로 가므로 옛 템플릿에 갈림 줄은 넣지 않는다.
@@ -415,9 +434,7 @@ layout-kit.ts part-layout.test.ts 씀. 남음: part-arrange, textsize+sheet, ima
 ## w9b: 그림 종류 — 자동 배치 · 나누기 · 글자 크기
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫: `frontend/drawing_wizard/part/{arrange,layout,pack,split,textsize}.ts` 와 `sheet/{blank,ids}.ts` · `image/{smooth,zoom-sharp}.ts`(옛 `static/js/drawing/part-*.js` 따위). 몸통(`core/*`)은 부르지 않는다. 나머지는 w9a 와 같다: 타입은 `core/types.ts` 를 읽어 쓰고 고치지 않는다. 배치 셈은 자료를 많이 만들어 옛것과 숫자까지 견준다.
 
-## 일꾼 메모 wbehave
-
-# wbehave 메모
+## wbehave 메모
 - 돌리기: bash /tmp/wz-run.sh <묶음> '<장면,*>' ; 짧게 보기: bash /tmp/wz-look.sh <묶음>
 - 파일: tools/qa/behave/drawing_wizard{,_desk,_board,_sheets,_pictures,_saving,_slots,_people}.py (모두 씀, ruff 깨끗)
 - 됨(옛것끼리 못 누름 0 · 다름 0): draw_shapes v1/v2, write_text v1/v2, pen_and_eraser v1/v2, copy_and_paste v1/v2, pick_and_move_v1, presets_v1
