@@ -2,8 +2,8 @@
 
 가지 `clean/frame` · 시작 커밋 `4fdf29deb7` · 계획서 `docs/plans/2026-12-25-r21-frame-plan.md` · 작업표 `frame-tasks.json`
 
-- **지금 하는 것**: `clean/base-1228` 을 받은 뒤 화면 갈래와 들어가기 갈래를 다시 견주기
-- **다음에 할 것**: 결과를 여기에 적고 마무리 보고
+- **지금 하는 것**: 없음. 두 덩이와 새 바탕 `clean/base-1228` 을 받는 일까지 끝났다
+- **다음에 할 것**: 도면 · 견적 구역이 스테이징에 올라가면 새 바탕을 한 번 더 받는다
 
 ## 덩이 f0 끝 (2026-12-27)
 
@@ -42,7 +42,17 @@
 3. **먼저 묻는 단추**: 넣은 곳이 없다. 옛 틀의 로그아웃 · 관리자로 돌아가기 · 계정 바꾸기는 묻지 않고 바로 보내고, 새 틀도 똑같이 둔다. 카드의 승인 단추는 처음부터 `type="button"` 이라 스크립트 없이는 보내지 않는다. 로그아웃도 묻게 하려면 따로 정해야 한다.
 4. **못 받은 실행 파일**: 새 머리(`templates/frame/head.html`)의 첫 인라인 스크립트와 새 셸에 넣었다.
 
-NEWBASE
+새 바탕 위에서 다시 확인한 결과:
+
+| 확인 | 결과 |
+|---|---|
+| `compare_area.py frame . screens`(들어가기 갈래 포함) | `갈래 13 · 같음 4 · 다름 9 · 못 돎 0`. 받기 전 견주기와 요소마다 대조해 새로 나온 다른 요소는 0개. 들어가기 PC · 태블릿에서 다른 것도 그려지지 않는 나눈 화면 왼쪽 줄뿐이다 |
+| `compare_area.py account . all` | `갈래 4 · 같음 4 · 다름 0 · 못 돎 0`. 로그인에는 화면 갈래가 따로 없어 네 갈래를 모두 돌렸다. 한 장면은 다시 해서 같아졌다 |
+| `compare_area.py frame . behave --only behave-looks` | `다름 1`. 전과 같은 자리다. PC 에서 [화면 크게]를 누른 바로 그 장면만 글자 너비가 0.03~0.13픽셀, 메뉴 줄 전체로는 0.5픽셀 다르다. 같은 크기로 다시 연 장면과 나머지 장면은 모두 같고, 배율을 적는 값과 순서도 옛 코드와 같다. 왜 그 순간만 다른지는 밝히지 못했다 |
+| 바뀐 시험 319개 파일 | 끈 갈래 `9879 passed`. 켠 갈래 `3 failed, 9876 passed`, 그 셋을 고쳐 통과 |
+| 이어진 나머지 시험 198개 파일 | 끈 갈래 `1 failed, 3392 passed, 15 skipped`, 켠 갈래 `80 failed, 3313 passed, 15 skipped`. 고친 뒤에는 넘어졌던 파일만 두 갈래로 다시 돌려 모두 통과 |
+
+켠 갈래에서 넘어진 것은 모두 시험이 옛 파일 이름만 알던 탓이었고, 새 틀 코드는 고치지 않았다.
 
 ## 확인한 결과
 
@@ -104,6 +114,7 @@ NEWBASE
 - 새 바탕을 받으면서 틀의 갈림 줄을 넣은 새 템플릿: `as_board/body` · `assistant/send` · `board/styles` · `construction_home/{body,head_styles,styles}` · `order_detail/{mobile_order_detail,order_detail_mobile_v2}` · `order_edit/erp_order_js` · `order_new/wizard/wizard_shell` · `partner_portal/{home,layout,order_detail}` · `partner_portal/partials/flatpickr_head` · `share/{bundle,drawing}`
 - 시험 도움 파일: `tests/support/` 의 `asset_urls` · `production_open_home` · `production_open_sheet` · `production_home_step_panel_seed` · `v3_shell_cohort`
 - 옛 주소만 보던 시험은 켠 때의 새 주소도 알아보게 했다. 고친 시험은 `git diff --stat 4fdf29deb7 -- tests` 로 모두 나온다. `test_switch_opens_whole_page.py` 는 환경변수로 켜 둔 구역을 끄고 시작하게 하고, 새 틀을 켠 때를 보는 시험을 더했다.
+- 새 바탕을 받은 뒤 더 고친 시험: `test_dashboard_order_pane` · `test_order_items_master_detail_contract` · `order_new/test_same_n4h` · `test_foms_p1_remaining` · `assistant/test_send_page_same` · `test_entry_chain_parallel_contract`. 새 묶음을 옛 파일 줄로 펼치거나 지금 스위치대로 그려서 전과 똑같이 엄하게 본다.
 
 ## 지우지 못하는 옛 파일
 
