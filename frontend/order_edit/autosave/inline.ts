@@ -274,7 +274,7 @@ function init(): void {
 
 export function startInlineEdit(): void {
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", init); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   } else {
     init();
   }

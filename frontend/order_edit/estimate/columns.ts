@@ -184,7 +184,7 @@ function setExportMode(isExporting: boolean) {
 
 /** 창 크기를 바꾸다 멈추면 그 너비에 맞춰 다시 단다. */
 function watchWindow() {
-  window.addEventListener('resize', function () {
+  window.addEventListener('resize', function () { // perf-ok: watchingWindow 표시로 탭마다 한 번만 묶는다
     clearTimeout(viewportTimer);
     viewportTimer = window.setTimeout(function () {
       if (!isEstimateDocumentVisible()) return;
@@ -207,7 +207,7 @@ export function startEstimateColumns(): void {
   offer('setEstimateTableExportMode', setExportMode, { forOldScripts: true });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function () { // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
       initEstimateTableColumns(true);
     });
   } else {

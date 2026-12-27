@@ -28,7 +28,7 @@ export function keepMeasurementFresh(): void {
     if (page.__FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND) return;
     page.__FOMS_ERP_MEASUREMENT_VISIBILITY_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
     // 가려진 동안 건너뛴 만큼 돌아오자마자 한 번 받는다.
-    document.addEventListener('visibilitychange', () => {
+    document.addEventListener('visibilitychange', () => { // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
         if (document.visibilityState === 'visible' && panelShown()) void loadMeasurementPanel();
     });
 }

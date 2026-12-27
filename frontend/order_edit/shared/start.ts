@@ -116,14 +116,14 @@ function startOrderForm(): void {
 
 export function startErpOrderShared(): void {
     offerOrderEditNames();
-    document.addEventListener('DOMContentLoaded', startOrderForm);
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fomsMountErpOrderSurface);
+    document.addEventListener('DOMContentLoaded', startOrderForm); // perf-ok: 문서마다 한 번만 울린다
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fomsMountErpOrderSurface); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
     else fomsMountErpOrderSurface();
 
     const page = window as SwapPage;
     if (page.__erpOrderMainContentSwapListenerBound) return;
     page.__erpOrderMainContentSwapListenerBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
-    document.addEventListener('foms:main-content-swapped', () => {
+    document.addEventListener('foms:main-content-swapped', () => { // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
         ask<() => void>('fomsMountErpOrderSurface')?.();
     });
 }

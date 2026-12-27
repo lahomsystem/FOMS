@@ -36,5 +36,5 @@ export function wireBodyClicks(): void {
   const page: PageWithMark = window;
   if (page.__fomsErpDashboardBodyClickBound) return;
   page.__fomsErpDashboardBodyClickBound = true;
-  document.body.addEventListener('click', onBodyClick);
+  document.body.addEventListener('click', onBodyClick); // perf-ok: 위 창 표시로 탭마다 한 번만 묶는다
 }

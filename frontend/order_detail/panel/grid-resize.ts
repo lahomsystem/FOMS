@@ -103,8 +103,8 @@ export function makeGridResize(): { init(config: GridConfig): void } {
     restoreWidths(grid);
     addHandles(grid, onGrab);
     // 같은 함수를 다시 걸어도 한 번만 걸린다.
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', onMouseUp);
+    document.addEventListener('mousemove', onMouseMove); // perf-ok: 대시보드 묶음은 entry.ts 가 문서마다 한 번만 싣는다. 다시 불려도 같은 함수다
+    document.addEventListener('mouseup', onMouseUp); // perf-ok: 대시보드 묶음은 entry.ts 가 문서마다 한 번만 싣는다. 다시 불려도 같은 함수다
     if (resetButtonSelector) document.querySelector(resetButtonSelector)?.addEventListener('click', onReset);
   }
 

@@ -224,7 +224,7 @@ export function startDiscountItems(): void {
   offer('erpSetDiscountItems', setItems, { forOldScripts: true });
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindAddButton);
+    document.addEventListener("DOMContentLoaded", bindAddButton); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   } else {
     bindAddButton();
   }

@@ -112,11 +112,11 @@ export function startOrderAutosave(): void {
   if ((window as { __ERP_AUTOSAVE_BOUND?: boolean }).__ERP_AUTOSAVE_BOUND) return;
 
   // 양식이 서버 내용으로 다 채워졌다 — 첨부 목록을 기다리는 동안 쓴 글은 적어도 된다. 얹을 새 글이 남았으면 아직이다.
-  document.addEventListener('foms:erp-structured-loaded', () => {
+  document.addEventListener('foms:erp-structured-loaded', () => { // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
     if (loading === 'server') setLoading('');
   });
-  document.addEventListener('erp:order-saving', pauseWhileSaving);
-  document.addEventListener('erp:order-saved', settleAfterSave);
+  document.addEventListener('erp:order-saving', pauseWhileSaving); // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
+  document.addEventListener('erp:order-saved', settleAfterSave); // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
 
   (window as { __ERP_AUTOSAVE_BOUND?: boolean }).__ERP_AUTOSAVE_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
   offer('fomsErpAutosave', {
@@ -124,7 +124,7 @@ export function startOrderAutosave(): void {
   }, { forOldScripts: true });
 
   // 화면이 다 그려진 뒤 시작한다. 주문서 탭을 나중에 처음 열 때도 시작한다.
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   else start();
   document.getElementById('erp-order-tab')?.addEventListener('shown.bs.tab', start);
 }

@@ -116,6 +116,6 @@ function onToggleClick(e: Event): void {
 export function startTimelineSheet(): void {
   if (window.__FOMS_TL_SHEET_BOUND) return;
   window.__FOMS_TL_SHEET_BOUND = true; // noqa: FOMS1 — 옛 스크립트도 이 이름을 보고 한 번만 묶는다
-  document.addEventListener('click', onOpenClick, true);
-  document.addEventListener('click', onToggleClick);
+  document.addEventListener('click', onOpenClick, true); // perf-ok: 위 창 표시로 탭마다 한 번만 묶는다
+  document.addEventListener('click', onToggleClick); // perf-ok: 위 창 표시로 탭마다 한 번만 묶는다
 }

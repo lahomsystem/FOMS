@@ -78,9 +78,9 @@ export function bindInputs(): void {
       saveEditLocal();
     }
   });
-  window.addEventListener("online", resendUnsent);
+  window.addEventListener("online", resendUnsent); // perf-ok: start.ts 의 started 표시로 탭마다 한 번만 묶는다
   // 휴대폰에서 다른 앱으로 가거나 전화를 받으면 beforeunload 가 오지 않으므로, 화면이 가려질 때 적는다.
-  document.addEventListener("visibilitychange", function () {
+  document.addEventListener("visibilitychange", function () { // perf-ok: start.ts 의 started 표시로 탭마다 한 번만 묶는다
     if (document.visibilityState !== "hidden") {
       resendUnsent();
       return;

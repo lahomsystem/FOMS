@@ -104,7 +104,7 @@ export function startOrderItemsView(): void {
   const page = window as Window & { __fomsOrderItemsMdBound?: boolean };
   if (!page.__fomsOrderItemsMdBound) {
     page.__fomsOrderItemsMdBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
-    document.addEventListener('click', function (ev) {
+    document.addEventListener('click', function (ev) { // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
       const t = ev.target as Element | null;
       if (!t || typeof t.closest !== 'function') return;
       const md = t.closest<HTMLElement>('[data-od-items-md]');

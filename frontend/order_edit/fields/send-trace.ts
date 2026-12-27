@@ -147,7 +147,7 @@ export function startSendTrace(): void {
   if (page.__FOMS_SEND_TRACE_BOUND) return;
   page.__FOMS_SEND_TRACE_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
 
-  document.addEventListener('click', function (ev) {
+  document.addEventListener('click', function (ev) { // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
       const target = ev.target as Element | null;
       if (!target || typeof target.closest !== 'function') return;
       if (!target.closest('[data-erp-send-trace-toggle]')) return;
@@ -158,11 +158,11 @@ export function startSendTrace(): void {
 
   ['foms:erp-structured-loaded', 'foms:alimtalk-trace-update', 'foms:share-trace-update',
       'foms:channel-push-trace-update', 'foms:send-trace-refresh'].forEach(function (name) {
-      document.addEventListener(name, _later);
+      document.addEventListener(name, _later); // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
   });
 
   if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', erpSendTraceRender);
+      document.addEventListener('DOMContentLoaded', erpSendTraceRender); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   } else {
       erpSendTraceRender();
   }

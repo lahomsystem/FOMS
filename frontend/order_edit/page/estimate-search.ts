@@ -82,7 +82,7 @@ async function search(): Promise<void> {
 /** 다른 화면에 끼워 넣은 주문서에서는 움직이지 않는다. */
 export function startEstimateSearch(): void {
   if (!document.getElementById('edit-order-page')) return;
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', () => { // perf-ok: 문서마다 한 번만 울린다
     document.getElementById('searchEstimatesForMatchBtn')?.addEventListener('click', () => void search());
   });
 }

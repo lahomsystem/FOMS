@@ -47,7 +47,7 @@ function initMobileDetailProducts(root?: ParentNode | null): void {
 
 export function startMobileProducts(): void {
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
+    document.addEventListener("DOMContentLoaded", function () { // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
       initMobileDetailProducts(document);
     });
   } else {
@@ -55,7 +55,7 @@ export function startMobileProducts(): void {
   }
   if (!listening) {
     listening = true;
-    document.addEventListener("foms:main-content-swapped", function () {
+    document.addEventListener("foms:main-content-swapped", function () { // perf-ok: 이 화면은 셸이 갈아 끼우지 않고 문서를 새로 연다. 그래서 한 번만 묶인다
       initMobileDetailProducts(document);
     });
   }

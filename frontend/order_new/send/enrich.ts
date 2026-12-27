@@ -34,7 +34,7 @@ interface Combo {
 
 function ready(fn: () => void): void {
   if (document.readyState !== "loading") fn();
-  else document.addEventListener("DOMContentLoaded", fn);
+  else document.addEventListener("DOMContentLoaded", fn); // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
 }
 
 /** 값을 넣고, 적은 것처럼 알린다. */

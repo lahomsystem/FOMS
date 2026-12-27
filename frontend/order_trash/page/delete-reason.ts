@@ -55,5 +55,5 @@ function onDeleteClick(event: MouseEvent): void {
 
 /** 여러 번 불러도 같은 함수라 문서에는 한 번만 걸린다. 창이 두 번 뜨지 않는다. */
 export function startDeleteReason(): void {
-  document.addEventListener('click', onDeleteClick);
+  document.addEventListener('click', onDeleteClick); // perf-ok: 시작 파일이 허브 표시를 보고 탭마다 한 번만 부른다
 }

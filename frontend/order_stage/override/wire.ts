@@ -169,9 +169,9 @@ function listenToDocument(): void {
   // 옛 스크립트도 같은 이름을 본다. 둘이 한 탭에 있어도 문서 듣기는 한 번만 묶인다
   if (page.__FOMS_STAGE_OVERRIDE_BOUND) return;
   page.__FOMS_STAGE_OVERRIDE_BOUND = true;
-  document.addEventListener('DOMContentLoaded', wireUi);
-  document.addEventListener('foms:main-content-swapped', wireUi);
-  document.addEventListener('foms:erp-shell-fragment-swapped', wireUi);
+  document.addEventListener('DOMContentLoaded', wireUi); // perf-ok: 위 창 표시로 탭마다 한 번만 묶는다
+  document.addEventListener('foms:main-content-swapped', wireUi); // perf-ok: 위 창 표시로 탭마다 한 번만 묶는다
+  document.addEventListener('foms:erp-shell-fragment-swapped', wireUi); // perf-ok: 위 창 표시로 탭마다 한 번만 묶는다
 }
 
 /** 화면을 열 때마다 부른다. */

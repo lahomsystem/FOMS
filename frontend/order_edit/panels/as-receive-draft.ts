@@ -25,6 +25,7 @@ const SAVE_DELAY_MS = 400;
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let restoring = false;
+let leavingBound = false;
 
 function openDb(): Promise<IDBDatabase | null> {
     if (dbPromise) return dbPromise;
@@ -190,6 +191,11 @@ function clear(orderId: number): Promise<unknown> {
     });
 }
 
+/** 접수 창을 연 채 페이지를 벗어나면 적던 글을 남긴다. 창은 화면을 갈아 끼울 때마다 새것이라 그때그때 찾는다. */
+function saveIfOpen(): void {
+    if (byId<HTMLElement>('asReceiveModal')?.classList.contains('show')) saveNow();
+}
+
 function bind(): void {
     const modalEl = byId<HTMLElement>('asReceiveModal');
     if (!modalEl || modalEl.dataset.asDraftBound === '1') return;
@@ -200,9 +206,9 @@ function bind(): void {
         if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
         saveNow();
     });
-    window.addEventListener('pagehide', function () {
-        if (modalEl.classList.contains('show')) saveNow();
-    });
+    if (leavingBound) return;
+    leavingBound = true;
+    window.addEventListener('pagehide', saveIfOpen); // perf-ok: 위 leavingBound 표시로 탭마다 한 번만 묶는다
 }
 
 export function startAsReceiveDraft(): void {
@@ -217,6 +223,6 @@ export function startAsReceiveDraft(): void {
       scheduleSave: scheduleSave,
   }, { forOldScripts: true });
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   else bind();
 }

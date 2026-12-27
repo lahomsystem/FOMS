@@ -77,6 +77,6 @@ function onKeydown(event: KeyboardEvent): void {
 export function bindThumbs(): void {
   if (page.__FOMS_MAIN_ATTACH_STRIP_BOUND) return;
   offer('__FOMS_MAIN_ATTACH_STRIP_BOUND', true, { forOldScripts: true });
-  document.addEventListener('click', onClick);
-  document.addEventListener('keydown', onKeydown);
+  document.addEventListener('click', onClick); // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
+  document.addEventListener('keydown', onKeydown); // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
 }

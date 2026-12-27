@@ -34,7 +34,7 @@ function fomsErpDashboardInitMain(): void {
 }
 
 function fomsErpDashboardScheduleMainInit(): void {
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fomsErpDashboardInitMain);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fomsErpDashboardInitMain); // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
   else fomsErpDashboardInitMain();
 }
 
@@ -47,7 +47,7 @@ export function startDashboardDetail(): void {
   offer('loadOrderDetail', loadOrderDetail, { forOldScripts: true });
   offer('safeJsonFetch', safeJsonFetch, { forOldScripts: true });
   fomsErpDashboardScheduleMainInit();
-  document.addEventListener('foms:erp-shell-fragment-swapped', () => {
+  document.addEventListener('foms:erp-shell-fragment-swapped', () => { // perf-ok: 대시보드 묶음은 entry.ts 가 문서마다 한 번만 싣는다
     if (document.querySelector('#main-content .erp-dashboard')) fomsErpDashboardInitMain();
   });
 }

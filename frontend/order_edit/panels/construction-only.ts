@@ -273,6 +273,6 @@ export function startConstructionOnly(): void {
   const dates = safeJsonParse(found.getAttribute('data-erp-construction-dates'), []);
   knownDates = Array.isArray(dates) ? (dates as string[]) : [];
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   else start();
 }

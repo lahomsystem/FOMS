@@ -18,7 +18,7 @@ function scrollToQuestAnchor() {
 
 export function startMobileQuest(): void {
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', scrollToQuestAnchor);
+    document.addEventListener('DOMContentLoaded', scrollToQuestAnchor); // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
   } else {
     scrollToQuestAnchor();
   }

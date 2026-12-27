@@ -267,7 +267,7 @@ function bind(): void {
     return;
   }
   window.__FOMS_WIZARD_SEND_BOUND = true; // noqa: FOMS1 — 옛 스크립트도 이 이름을 보고 한 번만 묶는다
-  document.addEventListener("click", onClick);
+  document.addEventListener("click", onClick); // perf-ok: 위 창 표시로 탭마다 한 번만 묶는다
 }
 
 // 4단계 큰 버튼("등록하고 실측 PUSH")이 부른다 — 시트 확인 → 등록 → PUSH.
@@ -285,7 +285,7 @@ function FomsWizardHasPendingSend(): boolean {
 
 export function startWizardSend(): void {
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bind);
+    document.addEventListener("DOMContentLoaded", bind); // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
   } else {
     bind();
   }

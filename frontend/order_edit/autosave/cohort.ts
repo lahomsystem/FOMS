@@ -76,7 +76,7 @@ export function startOrderCohort(): void {
     (width as MediaQueryList).addListener?.(onCohortChange);
   }
 
-  document.addEventListener('erp:order-saved', function () {
+  document.addEventListener('erp:order-saved', function () { // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
     if (frozen) {
       window.location.reload();
     }

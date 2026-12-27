@@ -176,7 +176,7 @@ function onClick(event: MouseEvent): void {
 export function startMeasureDone(): void {
   if (window.__FOMS_ERP_MEASURE_DONE_BOUND) return; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
   window.__FOMS_ERP_MEASURE_DONE_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
-  document.addEventListener('click', onClick);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindFoldCount);
+  document.addEventListener('click', onClick); // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindFoldCount); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   else bindFoldCount();
 }

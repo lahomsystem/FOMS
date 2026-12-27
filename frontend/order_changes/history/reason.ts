@@ -258,7 +258,7 @@ export function startChangeReason(): void {
   // 리스너가 둘이 되어 시트가 두 장 뜬다.
   if (ask('FomsChangeReason')) return;
 
-  document.addEventListener('foms:change-reason-required', function (event) {
+  document.addEventListener('foms:change-reason-required', function (event) { // perf-ok: 위에서 허브에 이미 있으면 되돌아가므로 탭마다 한 번만 묶는다
     prompt((event && (event as CustomEvent<ReasonDetail | undefined>).detail) || {});
   });
 

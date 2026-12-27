@@ -206,7 +206,7 @@ export function startSameCustomer(): void {
   bindFields();
   if (!modalBound) {
     modalBound = true;
-    document.addEventListener('hidden.bs.modal', onModalHidden);
+    document.addEventListener('hidden.bs.modal', onModalHidden); // perf-ok: 위 modalBound 표시로 탭마다 한 번만 묶는다
   }
 
   // 복사로 만든 주문에 왔을 때 한 번 본다. 원본이 아직 진행 중이면 그 주문이 걸린다.

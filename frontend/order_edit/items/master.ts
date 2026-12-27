@@ -230,7 +230,7 @@ function bindKeyboard() {
   const page = window as FlagPage;
   if (page.__ERP_ITEMS_MD_KEYDOWN) return;
   page.__ERP_ITEMS_MD_KEYDOWN = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
-  document.addEventListener('keydown', function (e) {
+  document.addEventListener('keydown', function (e) { // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
     if (!isActive()) return;
     const target = e.target as HTMLElement | null;
     const tag = (target && target.tagName) || '';
@@ -277,9 +277,9 @@ export function startItemsMaster(): void {
   }, { forOldScripts: true });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', tryInit);
+    document.addEventListener('DOMContentLoaded', tryInit); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   } else {
     tryInit();
   }
-  document.addEventListener('foms:main-content-swapped', tryInit);
+  document.addEventListener('foms:main-content-swapped', tryInit); // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
 }

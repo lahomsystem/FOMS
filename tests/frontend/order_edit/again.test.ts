@@ -99,4 +99,27 @@ describe('주문서 시작 파일이 두 번 돌 때', () => {
     // 같은 함수를 다시 거는 것이라 겹치지 않고, 이미 다 실린 문서에서는 불리지 않는다.
     expect(names(from)).toEqual(['document:DOMContentLoaded']);
   });
+
+  it('AS 접수 창이 새것으로 바뀌어도 페이지를 벗어날 때의 저장은 하나만 건다', async () => {
+    const modal = (): void => { document.body.innerHTML = '<div id="asReceiveModal" class="modal"></div>'; };
+    const leaving = (from: number): number => names(from).filter((name) => name === 'window:pagehide').length;
+    watch();
+    modal();
+    runOld(true);
+    const from = bound.length;
+    modal();
+    runOld(false);
+    // 옛것은 창이 바뀔 때마다 하나씩 더 걸어, 떠난 화면의 창까지 붙들고 있었다.
+    expect(leaving(0)).toBe(leaving(from) + 1);
+    expect(leaving(from)).toBe(1);
+    clean();
+
+    watch();
+    modal();
+    await runNew();
+    modal();
+    await runNew();
+    expect(leaving(0)).toBe(1);
+    document.body.innerHTML = '';
+  });
 });

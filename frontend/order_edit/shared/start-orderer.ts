@@ -63,7 +63,7 @@ export function bindFlagQuestion(): void {
     const page = window as FlagPage;
     if (page.__fomsOrderFlagConfirmBound) return;
     page.__fomsOrderFlagConfirmBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
-    document.addEventListener('change', askFlag, true);
+    document.addEventListener('change', askFlag, true); // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
 }
 
 export function bindFactory2(): void {

@@ -198,17 +198,17 @@ function init(root?: ParentNode | null): void {
 }
 
 function listenOnDocument(): void {
-  document.addEventListener("foms-inline-saved", function (ev) {
+  document.addEventListener("foms-inline-saved", function (ev) { // perf-ok: 문서를 새로 여는 화면이거나, 옆 창(fragment-loader)이 같은 파일을 한 번만 싣는다
     const detail = (ev as CustomEvent<{ itemIndex?: number } | null>).detail || {};
     if (detail.itemIndex == null) return;
     const rows = document.querySelectorAll("#erp-items .erp-item-row");
     showAutosave(rows[detail.itemIndex]);
   });
 
-  document.addEventListener("DOMContentLoaded", function () {
+  document.addEventListener("DOMContentLoaded", function () { // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
     initWizardProducts(document);
   });
-  document.addEventListener("foms:wizard-product-added", function (ev) {
+  document.addEventListener("foms:wizard-product-added", function (ev) { // perf-ok: 문서를 새로 여는 화면이거나, 옆 창(fragment-loader)이 같은 파일을 한 번만 싣는다
     const row = (ev as CustomEvent<{ row?: Element } | null>).detail?.row;
     if (row) initWizardProducts(row.parentElement || document);
   });

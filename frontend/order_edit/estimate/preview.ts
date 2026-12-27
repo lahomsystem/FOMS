@@ -212,7 +212,7 @@ function listenOnce(): void {
   if (listening) return;
   listening = true;
   window.matchMedia(MOBILE_ESTIMATE_MQ).addEventListener('change', followWidth);
-  document.addEventListener('input', noticeEdit, true);
+  document.addEventListener('input', noticeEdit, true); // perf-ok: 위 listening 표시로 탭마다 한 번만 묶는다
 }
 
 function openEstimate(view: EstimateView): void {
@@ -244,7 +244,7 @@ export function startEstimatePreview(): void {
   offer('erpInvalidateEstimateCache', () => forgetEstimate(view), { forOldScripts: true });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => openEstimate(view));
+    document.addEventListener('DOMContentLoaded', () => openEstimate(view)); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   } else {
     openEstimate(view);
   }

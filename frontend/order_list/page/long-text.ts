@@ -89,7 +89,7 @@ function toggleAll(button: Element, kind: Kind): boolean {
 
 /** 문서에 거는 듣기. 탭에서 한 번만 부른다. */
 export function listenForLongText(): void {
-  document.addEventListener('click', (event) => {
+  document.addEventListener('click', (event) => { // perf-ok: 시작 파일이 listenOnce 로 탭마다 한 번만 부른다
     toggleOne(event, OPTIONS);
     toggleOne(event, NOTES);
   });

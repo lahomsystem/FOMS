@@ -243,7 +243,7 @@ export function startNameChips(): void {
   offer('FomsNameChips', { enhance: enhance, enhanceAll: enhanceAll, splitNames: splitNames }, { forOldScripts: true });
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { enhanceAll(document); });
+    document.addEventListener("DOMContentLoaded", function () { enhanceAll(document); }); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   } else {
     enhanceAll(document);
   }

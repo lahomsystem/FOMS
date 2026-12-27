@@ -11,5 +11,5 @@ function hideBrokenStamp(event: Event): void {
  * 문서는 화면을 갈아 끼워도 남으니 묶음이 처음 돌 때 한 번만 부른다.
  */
 export function startEstimateStamp(): void {
-  document.addEventListener('error', hideBrokenStamp, true);
+  document.addEventListener('error', hideBrokenStamp, true); // perf-ok: main.ts 가 처음 돌 때 한 번만 부른다
 }

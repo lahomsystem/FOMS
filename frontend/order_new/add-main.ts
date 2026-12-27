@@ -3,7 +3,7 @@ import { openAskedTab, setSheetValues, startReceivedTime } from './add/order-she
 import { startPlainOrder } from './add/plain-order';
 
 setSheetValues();
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', () => { // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
   startPlainOrder();
   openAskedTab();
   startReceivedTime();

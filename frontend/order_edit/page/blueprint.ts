@@ -114,6 +114,6 @@ export function startBlueprint(): void {
   offer('deleteBlueprint', deleteBlueprint);
   const tab = document.getElementById('blueprint-tab');
   if (!tab) return;
-  document.addEventListener('DOMContentLoaded', () => void loadBlueprint(ORDER_ID));
+  document.addEventListener('DOMContentLoaded', () => void loadBlueprint(ORDER_ID)); // perf-ok: 문서마다 한 번만 울린다
   tab.addEventListener('shown.bs.tab', () => void loadBlueprint(ORDER_ID));
 }

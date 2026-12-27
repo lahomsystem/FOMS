@@ -145,7 +145,7 @@ let started = false;
 export function startQuestApprove(): void {
   if (started) return;
   started = true;
-  document.addEventListener('click', function (event) {
+  document.addEventListener('click', function (event) { // perf-ok: 바깥 틀이 문서마다 한 번만 싣는다
     const btn = (event.target as Element).closest<HTMLButtonElement>(SELECTOR);
     if (!btn) return;
     // 링크형 CTA(전용 command 단계·상세로 보내는 경우)는 가로채지 않는다.
@@ -155,7 +155,7 @@ export function startQuestApprove(): void {
   });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', restorePlace);
+    document.addEventListener('DOMContentLoaded', restorePlace); // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
   } else {
     restorePlace();
   }

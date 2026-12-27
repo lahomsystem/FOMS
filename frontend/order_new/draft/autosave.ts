@@ -99,15 +99,15 @@ export function bindAutosave(this: FomsDraftClient): void {
     saveOnLeave(self);
   };
   window.addEventListener("beforeunload", leave);
-  window.addEventListener("pagehide", leave);
-  document.addEventListener("visibilitychange", function () {
+  window.addEventListener("pagehide", leave); // perf-ok: 마법사는 문서를 새로 여는 화면이라 한 번만 묶인다. 떠날 때까지 저장해야 해서 떼지 않는다
+  document.addEventListener("visibilitychange", function () { // perf-ok: 마법사는 문서를 새로 여는 화면이라 한 번만 묶인다. 떠날 때까지 저장해야 해서 떼지 않는다
     if (document.visibilityState === "hidden") {
       leave();
     } else {
       self._resend();
     }
   });
-  window.addEventListener("online", function () {
+  window.addEventListener("online", function () { // perf-ok: 마법사는 문서를 새로 여는 화면이라 한 번만 묶인다. 떠날 때까지 저장해야 해서 떼지 않는다
     self._resend();
   });
 }

@@ -80,7 +80,7 @@ let started = false;
 export function startDashboardEntry(): void {
   if (started) return;
   started = true;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kick);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kick); // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
   else kick();
-  document.addEventListener('foms:erp-shell-fragment-swapped', kick);
+  document.addEventListener('foms:erp-shell-fragment-swapped', kick); // perf-ok: 바깥 틀이 문서마다 한 번만 싣는다
 }

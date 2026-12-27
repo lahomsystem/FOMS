@@ -45,5 +45,5 @@ function wireTab(): void {
 /** 주문을 갈아 끼우면 탭도 새로 오니 그때마다 새 탭에 잇는다. 묶음이 다시 돌아도 한 번만 부른다. */
 export function startBlueprintTab(): void {
   wireTab();
-  document.addEventListener('foms:main-content-swapped', wireTab);
+  document.addEventListener('foms:main-content-swapped', wireTab); // perf-ok: main.ts 가 처음 돌 때 한 번만 부른다
 }

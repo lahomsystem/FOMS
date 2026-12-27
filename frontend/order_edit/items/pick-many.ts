@@ -89,7 +89,7 @@ function ensureMultiOverlay() {
 
   multi = { backdrop: backdrop, panel: panel, body: body, titleEl: titleEl, searchInput: searchInput, addBtn: addBtn, selected: null, onConfirm: null };
 
-  document.addEventListener('keydown', function (e) {
+  document.addEventListener('keydown', function (e) { // perf-ok: 고르는 창을 처음 만들 때 한 번만 묶는다
     if (e.key === 'Escape' && multi && multi.panel.classList.contains('is-open')) closeMulti();
   });
   return multi;

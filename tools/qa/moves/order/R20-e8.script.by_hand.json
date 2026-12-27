@@ -194,5 +194,9 @@
   "static/js/orders/erp-construction-only.js:start": {
     "why": "형을 붙였습니다. 잠그고 단추를 다는 차례는 같습니다.",
     "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "static/js/orders/as-receive-draft.js:bind": {
+    "why": "창이 새것으로 바뀔 때마다 하나씩 더 쌓이던 페이지 떠남 듣기를 탭에서 한 번만 걸고, 울릴 때 화면에 있는 창을 찾는다. 남기는 글은 같다.",
+    "test": "tests/frontend/order_edit/again.test.ts"
   }
 }

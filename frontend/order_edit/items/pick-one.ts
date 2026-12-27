@@ -73,13 +73,13 @@ function ensureSingleOverlay() {
 
   single = { backdrop: backdrop, panel: panel, body: body, titleEl: titleEl, anchor: null, onPick: null };
 
-  window.addEventListener('resize', function () {
+  window.addEventListener('resize', function () { // perf-ok: 고르는 창을 처음 만들 때 한 번만 묶는다
     if (!single || !single.panel.classList.contains('is-open')) return;
     single.panel.classList.toggle('wd-cat-panel--sheet', isMobile());
     single.panel.classList.toggle('wd-cat-panel--dropdown', !isMobile());
     positionSingle();
   });
-  document.addEventListener('keydown', function (e) {
+  document.addEventListener('keydown', function (e) { // perf-ok: 고르는 창을 처음 만들 때 한 번만 묶는다
     if (e.key === 'Escape') closeSingle();
   });
   return single;

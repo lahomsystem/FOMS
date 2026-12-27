@@ -65,5 +65,5 @@ export function startCallFilter(): void {
     return;
   }
   window.__FOMS_CALL_FILTER_BOUND = true; // noqa: FOMS1 — 옛 스크립트도 이 이름을 보고 한 번만 묶는다
-  document.addEventListener('click', onClick);
+  document.addEventListener('click', onClick); // perf-ok: 위 창 표시로 탭마다 한 번만 묶는다
 }

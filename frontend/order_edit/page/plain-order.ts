@@ -18,7 +18,7 @@ function startPaymentAmount(): void {
 export function startPlainOrder(): void {
   const page = document.getElementById('edit-order-page');
   if (!page) return;
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', () => { // perf-ok: 문서마다 한 번만 울린다
     startOptionEntry();
     document.querySelectorAll<HTMLElement>('.auto-resize').forEach((area) => adjustTextareaHeight(area));
     startPaymentAmount();

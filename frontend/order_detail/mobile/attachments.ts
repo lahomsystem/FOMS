@@ -172,7 +172,7 @@ function mountAll(root?: ParentNode | null): void {
 
 export function startMobileAttachments(): void {
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
+    document.addEventListener("DOMContentLoaded", function () { // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
       mountAll(document);
     });
   } else {
@@ -180,10 +180,10 @@ export function startMobileAttachments(): void {
   }
   if (!listening) {
     listening = true;
-    document.body.addEventListener("htmx:afterSwap", function () {
+    document.body.addEventListener("htmx:afterSwap", function () { // perf-ok: 이 화면은 셸이 갈아 끼우지 않고 문서를 새로 연다. 그래서 한 번만 묶인다
       mountAll(document);
     });
-    document.addEventListener("foms:main-content-swapped", function () {
+    document.addEventListener("foms:main-content-swapped", function () { // perf-ok: 이 화면은 셸이 갈아 끼우지 않고 문서를 새로 연다. 그래서 한 번만 묶인다
       mountAll(document);
     });
   }

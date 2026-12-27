@@ -162,7 +162,7 @@ const count = () => files.length;
 export function startAsRounds(): void {
   if (window.erpAsRounds) return;
 
-  document.addEventListener('click', (ev) => {
+  document.addEventListener('click', (ev) => { // perf-ok: window.erpAsRounds 가 이미 있으면 여기까지 오지 않아 탭마다 한 번만 묶는다
       const target = ev.target as Element;
       const btn = target.closest && target.closest<HTMLElement>('[data-as-round-file]');
       const file = btn && files[Number(btn.dataset.asRoundFile)];

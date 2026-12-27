@@ -258,10 +258,10 @@ function init(): void {
 
 export function startDraftResume(): void {
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", init); // perf-ok: DOMContentLoaded 는 문서마다 한 번만 울린다
   } else {
     init();
   }
-  document.addEventListener("foms:main-content-swapped", init);
-  document.addEventListener("foms:erp-shell-fragment-swapped", init);
+  document.addEventListener("foms:main-content-swapped", init); // perf-ok: 바깥 틀이 문서마다 한 번만 싣는다
+  document.addEventListener("foms:erp-shell-fragment-swapped", init); // perf-ok: 바깥 틀이 문서마다 한 번만 싣는다
 }

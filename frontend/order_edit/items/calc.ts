@@ -165,11 +165,11 @@ export function startSpecCalc(): void {
   offer('ErpSpecCalc', ErpSpecCalc, { forOldScripts: true });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { _enhanceExistingRows(document); });
+    document.addEventListener('DOMContentLoaded', function () { _enhanceExistingRows(document); }); // perf-ok: 문서를 읽는 중일 때만 걸고, 문서마다 한 번만 울린다
   } else {
     setTimeout(function () { _enhanceExistingRows(document); }, 0);
   }
-  document.addEventListener('foms:main-content-swapped', function () {
+  document.addEventListener('foms:main-content-swapped', function () { // perf-ok: 창에 남긴 표시로 탭마다 한 번만 묶는다
     setTimeout(function () { _enhanceExistingRows(document); }, 0);
   });
 }
