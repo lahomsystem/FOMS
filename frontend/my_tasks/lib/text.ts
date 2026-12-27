@@ -65,6 +65,11 @@ export function confirmSub({ state, days, sub }: Confirm): string {
   return came ? `${came} · ${sub}` : sub;
 }
 
+/** 언제 무엇으로 보냈는지, 왜 못 보냈는지. 줄에 이미 적은 말뿐이면 빈 글자. */
+export function sentHow({ state, sub }: Confirm): string {
+  return state === 'sent' || state === 'link' || state === 'failed' ? sub : '';
+}
+
 /** PC 줄 오른쪽 딱지: "보낸 지 6일" · "링크 만든 지 2일" · "도면 온 지 3일" · "확인 필요". */
 export function confirmBadge({ state, days, just_now }: Confirm): string {
   if (state === 'unsure') return '확인 필요';

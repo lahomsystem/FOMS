@@ -45,14 +45,35 @@ it('단계마다 끝난 날과 끝나야 하는 날을 적고, 늦은 단계만 
   Object.assign(steps[0]!, { day: '2026-12-10' });
   Object.assign(steps[3]!, { by: '2026-12-26' });
   Object.assign(steps[4]!, { day: '2026-12-28' });
-  const cells = [...drawn(track(build(steps))).querySelectorAll('.mytask-step')];
-  expect(cells.map((cell) => words(cell.querySelector('small')!))).toEqual(['12/10', '끝남', '2일 늦음', '~12/26', '12/28']);
+  const cells = [...drawn(track(build(steps), TODAY)).querySelectorAll('.mytask-step')];
+  expect(cells.map((cell) => words(cell.querySelector('small')!))).toEqual(['12/10', '끝남', '2일 늦음', '12/26까지', '12/28']);
   expect(cells.map((cell) => cell.className.split('is-')[1])).toEqual(['done', 'done', 'late', 'todo', 'todo']);
+});
+
+it('앞 단계가 밀려 이미 지난 날은 적지 않고, 오늘까지인 날은 적는다', async () => {
+  const { track } = await import('../../../frontend/my_tasks/lib/track');
+  const steps = stepsAt('drawing', { by: '2026-12-22', late: 2 });
+  Object.assign(steps[2]!, { by: '2026-12-23' });
+  Object.assign(steps[3]!, { by: TODAY });
+  const small = [...drawn(track(build(steps), TODAY)).querySelectorAll('small')].map(words);
+  expect(small.slice(1, 4)).toEqual(['2일 늦음', '', '12/24까지']);
+});
+
+it('보낸 때와 못 보낸 까닭만 한 줄 더 적고, 안 보냈다는 말은 되풀이하지 않는다', async () => {
+  const row = build(stepsAt('confirm', { note: '고객에게 아직 안 보냈습니다.' }));
+  const seen = async (state: Confirm['state'], sub: string) => {
+    const { phone, desk } = await show(tasks({ builds: [row], confirms: [{ ...waiting, state, sub }] }));
+    return [phone, desk].map((box) => words(box).includes(sub));
+  };
+  await show(tasks({ builds: [row] }), 'build:9102');
+  expect(await seen('sent', '12/18 10:00 알림톡')).toEqual([true, true]);
+  expect(await seen('failed', '번호가 틀렸습니다.')).toEqual([true, true]);
+  for (const state of ['unsent', 'append', 'unsure'] as const) expect(await seen(state, '되풀이하는 말')).toEqual([false, false]);
 });
 
 it('시공일이 없으면 할 날 대신 하는 중과 미정으로 적는다', async () => {
   const { track } = await import('../../../frontend/my_tasks/lib/track');
-  const small = (now: 'measure' | 'drawing') => [...drawn(track(build(stepsAt(now), { due: '' }))).querySelectorAll('small')].map(words);
+  const small = (now: 'measure' | 'drawing') => [...drawn(track(build(stepsAt(now), { due: '' }), TODAY)).querySelectorAll('small')].map(words);
   expect(small('drawing')).toEqual(['끝남', '하는 중', '', '', '미정']);
   expect(small('measure')).toEqual(['미정', '', '', '', '미정']);
 });
