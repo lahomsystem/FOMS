@@ -143,6 +143,19 @@ it('잔금이 있으면 제품 자리에 적고, 펼치면 다른 제품이 또 
   }
 });
 
+it('실측과 AS 는 따로 묶고, 방문일 미정은 AS 끝에 온다', async () => {
+  const row = (kind: 'measurement' | 'as', id: number, name: string) => ({ id, kind, name, date: '2026-12-28', item: '', address: '', phone: '', tags: [] });
+  const schedule = [row('measurement', 1, '실측갑'), row('as', 2, '수리을'), row('measurement', 3, '실측병')];
+  const undated = [{ id: 4, kind: 'as' as const, name: '미정정', item: '' }];
+  const order = (text: string) => ['실측 2', '실측갑', '실측병', 'AS 2', '수리을', '미정정'].map((word) => text.indexOf(word));
+  for (const box of Object.values(await show(tasks({ schedule, undated })))) {
+    const places = order(words(box));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  }
+  expect(words((await show(tasks({ schedule: [schedule[0]!] }))).desk)).not.toContain('AS');
+});
+
 it('아무 일정도 없으면 없다고 적는다', async () => {
   const { phone, desk } = await show(tasks({}));
   expect([phone, desk].map(words)).toEqual(['잡힌 일정이 없습니다.', '잡힌 일정이 없습니다.']);

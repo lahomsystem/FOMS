@@ -71,9 +71,13 @@ function undatedRow(row: UndatedRow): Html {
   </div>`;
 }
 
-function visitSection({ today, schedule, undated }: MyTasks): Html {
-  const rows = [...schedule.map((row) => visitRow(row, today)), ...undated.map(undatedRow)];
-  return rows.length ? section(`실측 · AS ${rows.length}건`, '날짜 빠른 순', NOTHING, rows) : NOTHING;
+/** 실측과 AS 는 따로 묶는다. AS 묶음 끝에는 방문일 미정이 온다. */
+function visitSection(kind: ScheduleKind, { today, schedule, undated }: MyTasks): Html {
+  const rows = [
+    ...schedule.filter((row) => row.kind === kind).map((row) => visitRow(row, today)),
+    ...undated.filter((row) => row.kind === kind).map(undatedRow),
+  ];
+  return rows.length ? section(`${kindWord(kind)} ${rows.length}건`, '날짜 빠른 순', NOTHING, rows) : NOTHING;
 }
 
 function buildSection({ today, builds, counts }: MyTasks): Html {
@@ -87,7 +91,8 @@ export function scheduleList(data: MyTasks, opened: ReadonlySet<string>): Html {
   const all = html`${unownedBox(unowned, today, opened, 'phone')}
     ${buildSection(data)}
     ${unbuilt.length ? section(`시공일 미정 ${unbuilt.length}건`, '', NOTHING, [buildTableOf(unbuilt, today)]) : NOTHING}
-    ${visitSection(data)}
+    ${visitSection('measurement', data)}
+    ${visitSection('as', data)}
     ${lateBox(overdue, opened, 'phone')}
     ${unpaidBox(unpaid, opened, 'phone')}
     ${unplannedBox(unplanned, opened, 'phone')}`;
