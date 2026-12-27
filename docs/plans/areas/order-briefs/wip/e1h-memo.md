@@ -11,3 +11,4 @@ main.css · main.ts 는 되돌렸다(고치면 안 되는 파일). 확인은 /tm
 e1h.test.ts 씀, 도는 중
 시험 · tsc · clean · moved_same 통과(12-27). 다음 = try 사본 묶음 · 화면 견주기 → 틀리게 바꿔 보기 한 번 → 보고
 사본 둘: /tmp/order-e1h-tmp/base(옛) /tmp/order-e1h-tmp/try(새 줄 넣음), same_styles.py 로 견줌
+same_styles 한 번 돌림: look.txt. 규칙 글만 다르고 요소는 거의 0
