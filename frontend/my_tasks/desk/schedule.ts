@@ -48,6 +48,15 @@ function section(head: string, rows: readonly Html[]): Html {
   return rows.length ? html`<div class="dwrd-sec mytask-day">${head}</div>${rows}` : NOTHING;
 }
 
+/** 실측과 AS 는 따로 묶는다. AS 묶음 끝에는 방문일 미정이 온다. */
+function visitSection(kind: ScheduleKind, { today, schedule, undated }: MyTasks): Html {
+  const rows = [
+    ...schedule.filter((row) => row.kind === kind).map((row) => visitRow(row, today)),
+    ...undated.filter((row) => row.kind === kind).map(undatedRow),
+  ];
+  return section(`${kindWord(kind)} ${rows.length}`, rows);
+}
+
 function buildSection(head: string, builds: readonly Build[], today: string, opened: ReadonlySet<string>): Html {
   const rows = builds.map((build) => {
     const key = buildKey(build);
@@ -57,14 +66,14 @@ function buildSection(head: string, builds: readonly Build[], today: string, ope
 }
 
 export function scheduleBody(data: MyTasks, opened: ReadonlySet<string>): Html {
-  const { today, counts, unowned, builds, unbuilt, schedule, undated, overdue, unpaid_after: unpaid, unplanned } = data;
+  const { today, counts, unowned, builds, unbuilt, overdue, unpaid_after: unpaid, unplanned } = data;
   const late = counts.risky ? ` · 늦음 ${counts.risky}` : '';
-  const visits = [...schedule.map((row) => visitRow(row, today)), ...undated.map(undatedRow)];
   const folds = html`${lateBox(overdue, opened, 'desk')}${unpaidBox(unpaid, opened, 'desk')}${unplannedBox(unplanned, opened, 'desk')}`;
   const all = html`${unownedBox(unowned, today, opened, 'desk')}
     ${buildSection(`시공 ${builds.length} · 시공일 빠른 순${late}`, builds, today, opened)}
     ${buildSection(`시공일 미정 ${unbuilt.length}`, unbuilt, today, opened)}
-    ${section(`실측 · AS ${visits.length}`, visits)}
+    ${visitSection('measurement', data)}
+    ${visitSection('as', data)}
     ${folds.text ? html`<div class="mytask-folds">${folds}</div>` : NOTHING}`;
   return all.text.trim() ? all : html`<div class="dwrd-empty">잡힌 일정이 없습니다.</div>`;
 }
