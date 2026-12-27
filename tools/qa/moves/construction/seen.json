@@ -68,7 +68,7 @@
    "pairs": {
     "static/js/construction/dashboard.js:@1137 → frontend/construction_home/pc/list.ts:bindPcList": {"old": "733bcf2bbfc47c71", "new": "1db08f54a41e610c", "verdict": "다름"},
     "static/js/construction/dashboard.js:ATTACHMENT_CATEGORY_META → frontend/construction_home/pc/attachment-cards.ts:CATEGORIES": {"old": "b498a7a0f8eec155", "new": "0008cfd96a8962d4", "verdict": "선언만 다름"},
-    "static/js/construction/dashboard.js:__attachmentsByCategory → frontend/construction_home/pc/attachments.ts:AttachmentWindow": {"old": "2808f814ff4e274e", "new": "dccd31a8c1d7d114", "verdict": "다름"},
+    "static/js/construction/dashboard.js:__attachmentsByCategory → frontend/construction_home/pc/attachments.ts:AttachmentWindow": {"old": "2808f814ff4e274e", "new": "14f062fced573561", "verdict": "다름"},
     "static/js/construction/dashboard.js:__orderDetailPayloadCache → frontend/construction_home/pc/detail-data.ts:newStore": {"old": "6de489fa9697cb86", "new": "4df00dc8f3acd6a3", "verdict": "다름"},
     "static/js/construction/dashboard.js:esc → frontend/construction_home/pc/detail-data.ts:plain": {"old": "5999b8ff69339ced", "new": "9a5ff2b9d62ad487", "verdict": "다름"},
     "static/js/construction/dashboard.js:fetchOrderDetailPayload → frontend/construction_home/pc/detail-data.ts:readPayload": {"old": "019b277e06fa73a1", "new": "4ccbfeca030c9831", "verdict": "다름"},
@@ -76,7 +76,7 @@
     "static/js/construction/dashboard.js:invalidateConstructionOrderDetailAttachments → frontend/construction_home/pc/shared-parts.ts:forgetDetail": {"old": "e2b178ad447082d4", "new": "c38130fde8827a98", "verdict": "다름"},
     "static/js/construction/dashboard.js:loadOrderDetail → frontend/construction_home/pc/detail.ts:openDetail": {"old": "fa4ba62d15488f30", "new": "dc938ea8024206a9", "verdict": "다름"},
     "static/js/construction/dashboard.js:normalizeAttachmentCategory → frontend/construction_home/pc/attachment-cards.ts:categoryOf": {"old": "6ee4f0bc942a2b80", "new": "6b3a02c213c3dfab", "verdict": "다름"},
-    "static/js/construction/dashboard.js:openAttachmentsPreview → frontend/construction_home/pc/attachments.ts:readFiles": {"old": "a46e5ed8f8e34b01", "new": "491a7130ce1bc102", "verdict": "다름"},
+    "static/js/construction/dashboard.js:openAttachmentsPreview → frontend/construction_home/pc/attachments.ts:readFiles": {"old": "a46e5ed8f8e34b01", "new": "898adbecb3a11265", "verdict": "다름"},
     "static/js/construction/dashboard.js:patchConstructionDetailAttachments → frontend/construction_home/pc/detail.ts:fillFiles": {"old": "cee0f30715aea922", "new": "19893dbacfe9b3ab", "verdict": "다름"},
     "static/js/construction/dashboard.js:renderAttachmentCategoryGallery → frontend/construction_home/pc/attachment-cards.ts:cardsHtml": {"old": "8e8a278f9275d502", "new": "387d6d220baf81b1", "verdict": "다름"},
     "static/js/construction/dashboard.js:renderAttachmentCategoryTabs → frontend/construction_home/pc/attachment-cards.ts:tabsHtml": {"old": "9206370b957f46dd", "new": "12031d8dcc4e6ae4", "verdict": "다름", "calls": {"document.getElementById → KEYS.filter": ""}},
@@ -86,7 +86,7 @@
    },
    "reads": {
     "frontend/construction_home/pc/attachment-cards.ts": "200b51a385c31cd2",
-    "frontend/construction_home/pc/attachments.ts": "4012edc825bd71ae",
+    "frontend/construction_home/pc/attachments.ts": "e3f80d263afa3943",
     "frontend/construction_home/pc/detail-data.ts": "0de0dbd24335f90a",
     "frontend/construction_home/pc/detail.ts": "b5801bb04b4ff9d6",
     "frontend/construction_home/pc/list.ts": "5ed1c1c4c43c2a0c",
@@ -147,7 +147,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "9c4afa70022964e8"
+   "text": "164c5a4a7d83e22a"
   },
   "R7-f2.script": {
    "pairs": {
@@ -703,13 +703,13 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "2171216f04e98422"
+   "text": "74ef77a670a68c49"
   },
   "R7-home-screens": {
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "3886c7bef26cc122"
+   "text": "0da3a2c905e42984"
   },
   "R7-i1-css": {
    "pairs": {},
@@ -727,7 +727,7 @@
    "pairs": {
     "static/js/cs/as-installer-board.js:@180 → frontend/as_installer/board.ts:bindButtons": {"old": "35f7fe2a9b44e2f4", "new": "17c0eba7dfa7f79e", "verdict": "다름"},
     "static/js/cs/as-installer-board.js:byTime → frontend/as_installer/board-state.ts:byTime": {"old": "5873ba38fd3b78ea", "new": "3b23584fcb6628c0", "verdict": "같음"},
-    "static/js/cs/as-installer-board.js:dayHead → frontend/as_installer/board-rows.ts:dayHead": {"old": "2a3b909e0eeec6de", "new": "719e8ea1c7eec3b7", "verdict": "다름", "calls": {"toDate → parseDay (frontend/shell/dates)": ""}},
+    "static/js/cs/as-installer-board.js:dayHead → frontend/as_installer/board-rows.ts:dayHead": {"old": "2a3b909e0eeec6de", "new": "05921245c793376f", "verdict": "다름"},
     "static/js/cs/as-installer-board.js:dayHeadHtml → frontend/as_installer/board-rows.ts:dayGroupHtml": {"old": "bc5ca25c3cd6f4ff", "new": "403347dc2f8475f5", "verdict": "다름"},
     "static/js/cs/as-installer-board.js:groupHtml → frontend/as_installer/board-rows.ts:groupHtml": {"old": "c5081588edeea156", "new": "6206eba7528044f1", "verdict": "다름"},
     "static/js/cs/as-installer-board.js:init → frontend/as_installer/board.ts:startBoard": {"old": "17b6cf938da997e8", "new": "3ffc0a2a54995d6f", "verdict": "다름"},
@@ -762,7 +762,7 @@
     "static/js/cs/as-installer-verdict.js:upload → frontend/as_installer/verdict-save.ts:uploadLeft": {"old": "96b4506e68a87749", "new": "22b483a03d96f833", "verdict": "다름"}
    },
    "reads": {
-    "frontend/as_installer/board-rows.ts": "c1f7cb026ac61142",
+    "frontend/as_installer/board-rows.ts": "dfd23eac59ea9560",
     "frontend/as_installer/board-state.ts": "b519cb0761a065b7",
     "frontend/as_installer/board-view.ts": "32fba09abe2294d9",
     "frontend/as_installer/board.ts": "50525f960e783d7a",
@@ -1112,10 +1112,10 @@
     "foms/areas/construction_work/schemas/undo.py": "d7d046bd06afcd04",
     "foms/areas/construction_work/service/__init__.py": "e69de29bb2d1d643",
     "foms/areas/construction_work/service/as_room_push.py": "2b4986aa0e668c02",
-    "foms/areas/construction_work/service/complete.py": "a6cbb246c9f18ef2",
+    "foms/areas/construction_work/service/complete.py": "498423b940ac9aba",
     "foms/areas/construction_work/service/evidence.py": "138a06f4bb552b24",
     "foms/areas/construction_work/service/fail.py": "38148283b140c941",
-    "foms/areas/construction_work/service/item_visit.py": "844e6ac3309fc19c",
+    "foms/areas/construction_work/service/item_visit.py": "0952bb9ed2373c47",
     "foms/areas/construction_work/service/requests.py": "1608bd609d9ff192",
     "foms/areas/construction_work/service/undo.py": "9565be4ce17996ce",
     "foms/areas/construction_work/service/undo_check.py": "3c1a358135515f5b",
