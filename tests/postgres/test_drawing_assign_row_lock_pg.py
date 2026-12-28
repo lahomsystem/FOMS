@@ -25,7 +25,8 @@ from tests.support.pg_row_lock_race import final_state, pg_app  # noqa: F401
 ASKER = "담당 지정"
 OLD_FILES = [{"key": "orders/0/drawing_wizard/exports/v1.png", "filename": "v1.png"}]
 NEW_FILES = [{"key": "orders/0/drawing_wizard/exports/v2.png", "filename": "v2.png"}]
-SOMEONE_WAITS = text("SELECT count(*) FROM pg_stat_activity WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid))")
+# pg_stat_activity 는 거래 안에서 처음 읽은 목록을 끝까지 그대로 주어 뒤에 온 연결이 안 보인다. pg_locks 는 늘 지금 것이다.
+SOMEONE_WAITS = text("SELECT count(*) FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))")
 
 
 def _hold_and_write(pg_engine, order_id, write, started, has_read, out) -> None:
