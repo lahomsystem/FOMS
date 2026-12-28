@@ -27,6 +27,10 @@ const HUNG = [
 ];
 const ACTIONS = ['startConstruction', 'completeConstruction', 'constructionFail', 'reuploadConstructionPhotos', 'openAsAcceptModal', 'openAsReuploadModal', 'openCompleteGate', 'noSuchAction'];
 
+/** 나눠 시공하는 줄의 날은 오늘에서 13일 안이라야 그대로 쓰인다. 언제 돌려도 같게 시계를 멈춘다. */
+const VISIT_DAY = '2026-12-14';
+const NOW = new Date('2026-12-16T09:00:00');
+
 export const SWAPPED = 'foms:main-content-swapped';
 export const HOME = '/erp/construction/dashboard';
 export const picture = (name: string): File => new File(['x'], name, { type: 'image/jpeg' });
@@ -87,7 +91,7 @@ const forget = (): void => { for (const name of HUNG) Reflect.deleteProperty(win
 const sameBar = (text: string): string => text.replace(/style="(?:width|--foms-cons-progress): ?(\d+%);?"/g, 'data-bar="$1"');
 
 function rowHtml({ split, remaining }: Options): string {
-  const extra = `${split ? ' data-visit-date="2026-12-14"' : ''}${remaining ? ` data-remaining-construction="${remaining}"` : ''}`;
+  const extra = `${split ? ` data-visit-date="${VISIT_DAY}"` : ''}${remaining ? ` data-remaining-construction="${remaining}"` : ''}`;
   const buttons = ACTIONS.map((action) => `<button class="erp-construction-action" data-order-id="12" data-action="${action}"><i></i></button>`);
   const open = ['openAsAcceptModal', 'openAsReuploadModal'].map((action) => `<button class="erp-construction-action" data-order-id="12" data-as-open="1" data-action="${action}"></button>`);
   return `<div data-row data-order-id="12"${extra}>${buttons.join('')}<p>${open.join('')}</p>
@@ -227,6 +231,7 @@ type Act = (world: World) => Promise<void>;
 
 async function outcome(isNew: boolean, act: Act, options: Options): Promise<Outcome> {
   forget();
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   const seen: Outcome = { shots: [], requests: [], steps: [], uploads: [], overrides: [] };
   const clear = watchListeners();
   const server = startServer();
@@ -246,6 +251,7 @@ async function outcome(isNew: boolean, act: Act, options: Options): Promise<Outc
     forget();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   }
   return seen;
 }
