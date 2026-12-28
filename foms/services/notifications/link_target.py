@@ -379,7 +379,7 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
     if n_type == "AS_DRAWING_TRANSFERRED":
         return _as_drawing_focus_url(oid, recipient, freelancer)
     if is_drawing_deadline_type(n_type):
-        return drawing_deadline_deep_link(oid) if oid else None
+        return drawing_deadline_deep_link(oid)  # 주문 여럿을 모은 알림은 번호가 없다 — 작업실 목록
     if n_type == "PRODUCTION_ORDER_CHANGED":
         if not oid:
             return PRODUCTION_CHANGES_HREF
