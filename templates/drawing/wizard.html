@@ -9,7 +9,7 @@
   {% if wizard_config.as_drawing %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard-as.css') }}?v=20261112a">{% endif %}
   {#- 장의 공장(설계서 2026-11-23 §8-5) — 2공장 시트가 없고 고를 수도 없으면 안 싣는다(화면 그대로, 빈 줄도 안 남김). -#}
   {% if wizard_config.factory %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/sheet-factory.css') }}?v=20261222b">{% endif %}
-  {% if wizard_config.save_send.hotfix_stage %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261219c">{% endif %}
+  {% if wizard_config.save_send.hotfix_stage %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261228b">{% endif %}
   {% if wizard_config.save_send.hotfix_stage and wizard_config.save_send.can_set_factory %}{% if not wizard_config.factory %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/sheet-factory.css') }}?v=20261222b">{% endif %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/hotfix-factory-pick.css') }}?v=20261222a">{% endif %}
   {# 도면 수정 요청 확인창 — 마법사는 공용 상단바(벨·배지·소켓)를 쓰지 않는 standalone 이라
      도면팀이 가장 오래 머무는 화면이 알림 사각지대였다(2026-09-11 실측: 수정 요청 21건 중
@@ -771,7 +771,7 @@
   <script src="{{ url_for('static', filename='js/drawing/zoom-sharp.js') }}?v=20261028a" defer></script>
   {# 그림 없는 빈 시트 판정 — wizard.js 일괄 저장 · save-send.js 가 쓴다(설계서 2026-12-16-blank-drawing-sheets). 둘보다 먼저. #}
   <script src="{{ url_for('static', filename='js/drawing/blank-sheet.js') }}?v=20261216a" defer></script>
-  <script src="{{ url_for('static', filename='js/drawing/wizard.js') }}?v=20261224a" defer></script>
+  <script src="{{ url_for('static', filename='js/drawing/wizard.js') }}?v=20261228b" defer></script>
   {# 완료 주문 AS 도면 — 탭 표시·AS 시트 만들기·도장(설계서 2026-11-11-as-drawing-after-completion §4.3). #}
   {% if wizard_config.as_drawing %}<script src="{{ url_for('static', filename='js/drawing/as-room-push.js') }}?v=20261111a" defer></script>
   <script src="{{ url_for('static', filename='js/drawing/wizard-as.js') }}?v=20261112a" defer></script>{% endif %}
