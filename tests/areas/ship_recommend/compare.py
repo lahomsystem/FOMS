@@ -7,6 +7,7 @@ import re
 import threading
 import uuid
 from ast import literal_eval
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from itertools import groupby
 from types import SimpleNamespace
@@ -16,6 +17,8 @@ import time_machine
 from sqlalchemy import event, select
 
 from db import Base, db_session, engine
+from foms.areas.ship_recommend.service import nearby, nearby_targets
+from foms.services import schedule_recommendations
 from foms.services import shipment_as_recommendation_cache as asrec_cache
 from foms.services.common import dashboard_cache
 from foms.services.common.address_converter import FOMSAddressConverter
@@ -121,6 +124,14 @@ def first_difference(where: str, old: Any, new: Any) -> str:
     return first_difference(f"{where}[{names[at]}]", old[at], new[at])
 
 
+def one_worker(max_workers: int) -> ThreadPoolExecutor:
+    """일꾼 하나짜리 스레드 묶음. 여럿이 돌면 옛 코드끼리 견줘도 가끔 어긋난다.
+
+    길을 새로 찾은 횟수는 여러 스레드가 잠금 없이 함께 더해 하나씩 빠지고, 거리가 같은 주문은 먼저 끝난 것이 앞선다.
+    """
+    return ThreadPoolExecutor(max_workers=min(max_workers, 1))
+
+
 DOCUMENTS_BEFORE_FLUSH = (
     "SELECT orders.id, orders.structured_data \nFROM orders \nWHERE orders.id IN (?, ?)"
 )
@@ -157,6 +168,8 @@ class Bench:
         patch(as_log, "secrets", SimpleNamespace(token_hex=lambda size: f"{next(numbers):0{size * 2}x}"))
         patch(FOMSAddressConverter, "analyze_address", lambda _self, address: kakao.analyze_address(address))
         patch(FOMSAddressConverter, "calculate_route", lambda _self, *a, **k: kakao.calculate_route(*a, **k))
+        for module in (schedule_recommendations, nearby, nearby_targets):
+            patch(module, "ThreadPoolExecutor", one_worker)
         patch(dashboard_cache, "invalidate_dashboard_families", lambda *names: trace.step("board cache", names))
         patch(
             asrec_cache, "invalidate_shipment_as_recommendation_cache",

@@ -18,7 +18,7 @@ from foms.areas.ship_recommend.service import nearby_items as new_items
 from foms.areas.ship_recommend.service import nearby_targets as new_targets
 from foms.services import schedule_recommendations as old
 from models import Order, OrderScheduleDate
-from tests.areas.ship_recommend.compare import NOW, TODAY, first_difference
+from tests.areas.ship_recommend.compare import NOW, TODAY, first_difference, one_worker
 
 START = (37.5, 127.0)
 
@@ -99,7 +99,9 @@ NEARBY_CASES = {
 
 
 @pytest.mark.parametrize("name", NEARBY_CASES)
-def test_nearby_order_is_same(name: str) -> None:
+def test_nearby_order_is_same(monkeypatch, name: str) -> None:
+    for module in (old, new_nearby):
+        monkeypatch.setattr(module, "ThreadPoolExecutor", one_worker)
     items, ref_date = NEARBY_CASES[name]
     _near(items, lambda: Map({}), ref_date)
 
