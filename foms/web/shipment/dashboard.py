@@ -708,7 +708,8 @@ def erp_shipment_dashboard():
         date_from=date_from if use_range else None,
         date_to=date_to if use_range else None,
     )
-    rows = drop_sales_delivery_as_rows(rows)  # 옛 AS 주문의 시공일 AS 줄까지 영업/택배 전달 건은 뺀다(사장님 2026-12-16)
+    if not search_all:  # 검색에서는 영업/택배 전달 건도 찾아야 한다(사장님 2026-12-28)
+        rows = drop_sales_delivery_as_rows(rows)  # 옛 AS 주문의 시공일 AS 줄까지 영업/택배 전달 건은 뺀다(사장님 2026-12-16)
     # 그날(기간) 별도 시공 판정 — 줄에 한 번 붙이고 표 · 하루치 출고표 · 폰 화면 · 이미지 저장이 이 값만 읽는다(쿼리 0,
     # 설계서 2026-12-03-separate-install-count §7 끝). 기간 보기는 judge_span(§4.2 끝 제안).
     attach_shipment_separate(

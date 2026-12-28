@@ -110,6 +110,22 @@ def test_shipment_page_hides_old_flow_sales_delivery_as_row(client) -> None:
     assert f"가짜옛영업전달줄{n}" not in body
 
 
+def test_shipment_search_finds_sales_delivery(client, monkeypatch) -> None:
+    """검색하면 영업/택배 전달 건도 나온다(사장님 2026-12-28 "검색할 때만 나오게"). 하루 보기에서는 계속 빠진다."""
+    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "false")
+    login_admin_user(client, f"ship_sd_admin_{next(_seq)}", name="가짜관리자")
+    day = get_today_kst().isoformat()
+    n = next(_seq)
+    ids = [_as_order(f"가짜찾는전달{n}", day, sales_delivery=True),
+           _old_flow_as_order(f"가짜찾는전달{n}", day, sales_delivery=True)]
+
+    found = client.get(f"/erp/shipment?q=가짜찾는전달{n}&date={day}").get_data(as_text=True)
+    daily = client.get(f"/erp/shipment?date={day}").get_data(as_text=True)
+
+    assert all(f'id="shipment-row-{i}"' in found for i in ids) and "<strong>2건</strong>" in found
+    assert not any(f'id="shipment-row-{i}"' in daily for i in ids)
+
+
 def test_home_calendar_and_order_list_skip_sales_delivery(client) -> None:
     """홈 달력 AS 수 · 그날 AS 목록 · 주문 목록 AS 거르기도 영업/택배 전달 건을 뺀다(사장님 2026-12-16 "홈 달력 AS 건수도 빼기")."""
     from tests.support import board_paths as tower

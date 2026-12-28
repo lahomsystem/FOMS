@@ -167,13 +167,14 @@ def _hoped_on_shown_days(ask: PageAsk, panel: PanelPart) -> list[tuple[Any, str]
 
 
 def _with_day_values(db: Any, ask: PageAsk, rows: list[Any], crew: CrewSettings) -> list[Any]:
-    """그날 품목 · 줄 종류 · 재시공 방문 · 별도 시공 · 시공자 이름을 붙인다. 영업과 택배가 전한 AS 줄은 뺀다."""
+    """그날 품목 · 줄 종류 · 재시공 방문 · 별도 시공 · 시공자 이름을 붙인다. 영업과 택배가 전한 AS 줄은 검색할 때만 남긴다."""
     for row in rows:
         row.shipment_visible_items = visible_items_for_dates(row, **ask.day_args)
     preload_schedule_dates(db, rows)
     attach_shipment_row_kinds(rows, **ask.day_args)
     attach_remake_visit_text(rows, **ask.day_args)
-    rows = drop_sales_delivery_as_rows(rows)
+    if not ask.search_all:
+        rows = drop_sales_delivery_as_rows(rows)
     attach_shipment_separate(rows, sep_map=crew.separate, known=crew.known, today=ask.today, **ask.day_args)
     for row in rows:
         row.ship_row_workers = crew_names(row_names_sd(row))
