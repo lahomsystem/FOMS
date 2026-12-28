@@ -317,6 +317,24 @@ def _nodate_not_in(nodate: list[dict[str, Any]], day_rows: list[dict[str, Any]])
     return [r for r in nodate if r['id'] not in here]
 
 
+def _place_cancels(cancel_rows: list[dict[str, Any]], today: datetime.date) -> dict[str, list[dict[str, Any]]]:
+    """취소 줄 — 취소 전 놓였을 장마다(최근 취소 먼저, 숫자 밖)."""
+    gone: dict[str, list[dict[str, Any]]] = {}
+    for row in cancel_rows:
+        for key, day in pane_slots(row, today):
+            gone.setdefault(key, []).append(cancel_on_day(row, day, today))
+    return gone
+
+
+def _split_revisits(revisit_rows: list[dict[str, Any]], by_key: dict[str, list[dict[str, Any]]], today: datetime.date) -> tuple[Any, ...]:
+    """재시공 · AS 줄을 놓는 자리로 가른다 — ('날짜 미정' 줄, 장마다 재시공 · AS, 장마다 영업/택배, 날마다 보이는 영업/택배 줄)."""
+    nodate = [r for r in revisit_rows if r.get('as_nodate')]  # 날이 없는 줄 — 놓을 날이 없어 날짜 장마다 같은 묶음으로 단다
+    delivery = [r for r in revisit_rows if r.get('as_delivery')]
+    visits = _place_revisits([r for r in revisit_rows if not r.get('as_nodate') and not r.get('as_delivery')], by_key, today)
+    handed = _place_revisits([r for r in delivery if not r['as_every_day']], by_key, today)
+    return nodate, visits, handed, [r for r in delivery if r['as_every_day']]
+
+
 def _delivery_on(key: str, dated: dict[str, dict[str, list[dict[str, Any]]]], every_day: list[dict[str, Any]],
                  here: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """그 장의 'AS · 영업/택배' 줄 — 전달하는 날이 그 장인 줄, 그 뒤에 날마다 보이는 줄. 여러 날 장에는 날마다 보이는 줄을 안 단다."""
@@ -383,19 +401,13 @@ def production_home_days(
         for day in row.get('ship_days') or ():
             if pane_key(day, today) == day.isoformat():
                 placed.setdefault(day.isoformat(), []).append((day, _out_notice_row(row, day, today)))
-    gone: dict[str, list[dict[str, Any]]] = {}
-    for row in cancel_rows or []:  # 취소 줄 — 취소 전 놓였을 장마다(최근 취소 먼저, 숫자 밖)
-        for key, day in pane_slots(row, today):
-            gone.setdefault(key, []).append(cancel_on_day(row, day, today))
+    gone = _place_cancels(cancel_rows or [], today)
     # 여러 날 장(지난 7일 · 그 뒤 · 지난 출고일)은 놓은 날 순 — 지난 출고일은 최근 것부터(같은 날은 지금 행 순서)
     by_key = {key: [row for _day, row in sorted(items, key=lambda item: item[0], reverse=key == PANE_PAST)]
               for key, items in placed.items()}
 
-    nodate = [r for r in revisit_rows or [] if r.get('as_nodate')]  # 날이 없는 줄 — 놓을 날이 없어 날짜 장마다 같은 묶음으로 단다
-    delivery = [r for r in revisit_rows or [] if r.get('as_delivery')]
-    handed = _place_revisits([r for r in delivery if not r['as_every_day']], by_key, today)
-    every_day = [r for r in delivery if r['as_every_day']]
-    visits = _place_revisits([r for r in revisit_rows or [] if not r.get('as_nodate') and not r.get('as_delivery')], by_key, today)
+    nodate, visits, handed, every_day = _split_revisits(revisit_rows or [], by_key, today)
+
     def _bucket(key: str, **flags: Any) -> dict[str, Any]:  # 글(label · sub · title · note)은 bucket_words 한 곳 — 영어 그림이 같은 함수를 쓴다
         words = bucket_words(key, today, past_hidden=past_hidden)
         note = {'note': words['note']} if words['note'] else {}

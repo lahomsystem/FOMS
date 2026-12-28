@@ -73,6 +73,6 @@
  },
  "foms/services/production/as_delivery_rows.py:read_handed": {
   "why": "실측일을 읽는 물음을 queries/delivery_days.py 의 first_measure_days 로 옮겼다. 답은 같다.",
-  "test": "tests/domains/test_production_as_delivery.py::test_new_code_reads_the_same_day"
+  "test": "tests/domains/test_production_home_as_group.py::test_new_code_reads_the_same_day"
  }
 }
