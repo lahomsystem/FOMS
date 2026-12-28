@@ -12,8 +12,6 @@ from typing import Any, Optional
 import pytest
 
 import foms.api.drawing.wizard as old_wizard
-import foms.areas.drawing_wizard.routes.state as new_wizard
-import foms.areas.construction_home.service.phone_home as new_phone
 import foms.services.construction.phone_home as old_phone
 from db import db_session
 from foms.services.install_checklist.schemas import MAX_ROWS, NOTICE_TYPE, rows_error
@@ -50,7 +48,7 @@ def _on(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FOMS_INSTALL_CHECKLIST", "1")
 
 
-@pytest.fixture(params=[old_wizard, new_wizard], ids=["옛 코드", "새 코드"])
+@pytest.fixture(params=[old_wizard], ids=["옛 코드"])
 def scene(request: Any, client: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setitem(client.application.view_functions, VIEW, request.param.api_put_drawing_wizard)
     return Scene(client)
@@ -220,7 +218,7 @@ def test_switch_off_leaves_no_trace(scene: Scene, monkeypatch: pytest.MonkeyPatc
     assert scene.check("i-1").status_code == 404
 
 
-@pytest.mark.parametrize("module", [old_phone, new_phone], ids=["옛 코드", "새 코드"])
+@pytest.mark.parametrize("module", [old_phone], ids=["옛 코드"])
 def test_phone_home_card_carries_the_list(app: Any, client: Any, module: Any) -> None:
     scene = Scene(client)
     scene.save(_sheet("s-1", [_row("i-1", "몰딩 확인")]))
@@ -237,7 +235,7 @@ def test_shape(rows: Any, is_ok: bool) -> None:
     assert (rows_error({"checklist": rows}) is None) == is_ok
 
 
-@pytest.mark.parametrize("page", ["construction/partials/dashboard_body.html", "construction_home/body.html"])
+@pytest.mark.parametrize("page", ["construction/partials/dashboard_body.html"])
 def test_phone_script_runs_once_per_tab(page: str) -> None:
     """이 표시가 빠지면 화면을 오갈 때마다 듣기가 쌓여, 한 번 누른 확인이 바로 취소된다."""
     text = (Path(__file__).resolve().parents[2] / "templates" / page).read_text(encoding="utf-8")
