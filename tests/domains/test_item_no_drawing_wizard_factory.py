@@ -105,5 +105,5 @@ def test_wizard_never_builds_sheets_from_the_product_list():
 
 
 def test_template_pins_follow_the_changed_assets():
-    assert "js/drawing/wizard.js') }}?v=20261228b" in TPL
-    assert "css/contexts/drawing/wizard.css') }}?v=20261223a" in TPL
+    assert "js/drawing/wizard.js') }}?v=20261229a" in TPL
+    assert "css/contexts/drawing/wizard.css') }}?v=20261229a" in TPL

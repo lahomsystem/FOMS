@@ -29,10 +29,10 @@ from foms.services.notifications.facts import read_facts
 from foms.services.notifications.haud_consult_alert import desk_link_from_message
 from foms.services.notifications.installer_notice_text import (
     CONSTRUCTION_HOME,
-    TYPE_ASSIGNED as INSTALLER_ASSIGNED,
+    TYPE_ASSIGNED as INSTALLER_ASSIGNED, TYPE_CHECKLIST as INSTALL_CHECKLIST_CHANGED,
     TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
     TYPE_DONE as CONSTRUCTION_DONE, TYPE_UNDONE as CONSTRUCTION_UNDONE,
-    assigned_day,
+    assigned_day, checklist_link,
     construction_home_link, PAY_INQUIRY_TYPES, pay_inquiry_url,
 )
 from foms.services.notifications.measure_same_day_payload import measure_same_day_link
@@ -114,7 +114,7 @@ _CS_AGENT_TYPES = frozenset({
     "CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED", "CS_MODEL_CHANGED",
 })
 # 시공 배정 · 휴무 결과 — 시공 첫 화면. 폰 알림은 push_sender 가 그날 주소를 따로 싣는다(installer_notice_text).
-_INSTALLER_TYPES = frozenset({INSTALLER_ASSIGNED, INSTALLER_DAYOFF_DECIDED})
+_INSTALLER_TYPES = frozenset({INSTALLER_ASSIGNED, INSTALLER_DAYOFF_DECIDED, INSTALL_CHECKLIST_CHANGED})
 _AS_FOCUS_TEAMS = frozenset({"SALES", "CS"})  # AS 도면 전달을 'AS 도면' 묶음으로 여는 팀 · 관리자는 도면 · 생산 · 출고 팀이 아닐 때
 
 # 이 함수가 갈래를 갖고 있는 종류 전부(현장 알람 PRODUCTION_FLOOR_* 는 머리글자로 따로 본다).
@@ -440,7 +440,7 @@ def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd:
         day = assigned_day(order_sd, get_today_kst()) if (oid and order_sd) else ""
         return construction_home_link(day, oid)
     if n_type in _INSTALLER_TYPES:
-        return CONSTRUCTION_HOME
+        return checklist_link(oid) if n_type == INSTALL_CHECKLIST_CHANGED else CONSTRUCTION_HOME
     # 주문 화면 종류(_ORDER_SCREEN_TYPES) · 협력사 직원용 종류 · 모르는 종류는 그 주문 화면.
     return order_url()
 

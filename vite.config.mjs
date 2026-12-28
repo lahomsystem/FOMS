@@ -7,9 +7,11 @@ import { defineConfig } from 'vite';
 const OUT_DIR = 'static/dist';
 
 // 어느 화면에서나 문서마다 한 번만 도는 스크립트. <script type="module"> 로 싣는다.
+// 함께 묶으면 같이 쓰는 코드가 이름에 해시가 붙은 조각 파일로 떨어지므로, 화면 스크립트처럼 하나씩 따로 묶는다.
 const SHARED_SCRIPTS = {
   'overlay-fab': 'frontend/shell/overlay-fab.ts',
   'my-tasks': 'frontend/my_tasks/main.ts',
+  'install-checklist-desk': 'frontend/install_checklist/desk/main.ts',
 };
 
 // 화면 조각에 들어 있어 화면을 열 때마다 다시 도는 스크립트. <script defer> 로 싣는다.
@@ -20,6 +22,7 @@ const SCREEN_SCRIPTS = {
   'settlement-channel': 'frontend/settlement/channel.ts',
   'completion': 'frontend/completion/main.ts',
   'order-extras': 'frontend/order_extras/main.ts',
+  'install-checklist-phone': 'frontend/install_checklist/phone/main.ts',
 };
 
 const STYLES = {
@@ -28,16 +31,18 @@ const STYLES = {
   'settlement-channel.css': 'frontend/settlement/channel.css',
   'completion.css': 'frontend/completion/main.css',
   'order-extras.css': 'frontend/order_extras/css/main.css',
+  'install-checklist-desk.css': 'frontend/install_checklist/css/desk.css',
+  'install-checklist-phone.css': 'frontend/install_checklist/css/phone.css',
 };
 
-/** 화면 스크립트 하나를 빌드하는 환경. iife 는 한 번에 엔트리 하나만 낼 수 있어 파일마다 따로 둔다. */
-function screenEnvironment([name, source]) {
+/** 스크립트 하나만 빌드하는 환경. 다른 파일을 부르지 않고 파일 하나에 다 담는다. */
+function scriptEnvironment([name, source], output) {
   const environment = {
     consumer: 'client',
     build: {
       rolldownOptions: {
         input: { [name]: source },
-        output: { format: 'iife', strict: true, entryFileNames: '[name].js' },
+        output: { entryFileNames: '[name].js', ...output, codeSplitting: false },
       },
     },
   };
@@ -76,11 +81,14 @@ export default defineConfig({
     client: {
       build: {
         rolldownOptions: {
-          input: { ...SHARED_SCRIPTS, ...STYLES },
+          input: STYLES,
           output: { entryFileNames: '[name].js', assetFileNames: '[name][extname]' },
         },
       },
     },
-    ...Object.fromEntries(Object.entries(SCREEN_SCRIPTS).map(screenEnvironment)),
+    ...Object.fromEntries([
+      ...Object.entries(SHARED_SCRIPTS).map((entry) => scriptEnvironment(entry, { format: 'es' })),
+      ...Object.entries(SCREEN_SCRIPTS).map((entry) => scriptEnvironment(entry, { format: 'iife', strict: true })),
+    ]),
   },
 });

@@ -126,7 +126,7 @@
     try {
       var src = (canon && sheet) ? canon(sheet) : sheet;
       return digest(JSON.stringify(sortKeys(src || null), function (k, v) {
-        if (k === 'calc' || k === 'part' || k === 'review' || k === 'bom_row') { return undefined; }   // 계산 칸 · 그림 종류 · 검수 메모 기록 · 자재표 줄 옮김 표시는 그림이 아니다
+        if (k === 'calc' || k === 'part' || k === 'review' || k === 'bom_row' || k === 'checklist') { return undefined; }   // 계산 칸 · 그림 종류 · 검수 메모 기록 · 자재표 줄 옮김 표시 · 시공 체크리스트는 그림이 아니다
         if (k === 'w' && this && this.type === 'text' && this.autoWidth !== false) { return undefined; }
         return v;
       }));
@@ -155,6 +155,13 @@
   /** 서버에 남기는 지문은 판 표시를 붙인다 — 지문 계산을 바꾸면 v2 로 올려 예전 것과 섞이지 않게(설계서 2026-10-26 §2.2). */
   var SIG_VER = 'v2';   // v1 = 칸 순서가 들어간 지문(스테이징에서만 잠깐, 2026-10-26) — 섞이지 않게 올렸다
   function tagSig(sig) { return sig ? SIG_VER + ':' + sig : ''; }
+
+  /** 시트들의 지문에 판 표시를 붙인 것 { 시트 id: 'v2:지문' }. 저장할 때 함께 보낸다. */
+  function taggedSigs(sheets) {
+    var out = sheetSigs(sheets);
+    Object.keys(out).forEach(function (id) { out[id] = tagSig(out[id]); });
+    return out;
+  }
 
   /** 전달 대기함 목록의 지문(sig)을 기준으로 적는다 — 다시 연 창도 '넣은 뒤 고쳤나'를 정확히 안다.
       판이 다르거나 없는 항목은 건드리지 않는다(예전 규칙: 이 창에서 넣을 때 · 불러온 그대로). queued 를 고쳐 돌려준다. */
@@ -199,7 +206,7 @@
 
   window.FomsSaveStatus = {
     chip: chip, atText: atText, objJosa: objJosa, sheetSig: sheetSig, sheetSigs: sheetSigs, seedQueuedSigs: seedQueuedSigs,
-    setCanon: setCanon, tagSig: tagSig, applyServerSigs: applyServerSigs,
+    setCanon: setCanon, tagSig: tagSig, taggedSigs: taggedSigs, applyServerSigs: applyServerSigs,
     queuedToast: queuedToast, queueFailToast: queueFailToast, allQueuedToast: allQueuedToast,
     emptyCopy: emptyCopy
   };

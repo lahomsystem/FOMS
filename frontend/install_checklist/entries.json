@@ -1,0 +1,8 @@
+{
+  "shared": { "install-checklist-desk": "desk/main.ts" },
+  "screens": { "install-checklist-phone": "phone/main.ts" },
+  "styles": {
+    "install-checklist-desk.css": "css/desk.css",
+    "install-checklist-phone.css": "css/phone.css"
+  }
+}

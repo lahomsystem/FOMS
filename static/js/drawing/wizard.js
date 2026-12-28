@@ -458,11 +458,12 @@
 
   function recordUndo() { pushUndoSnapshot(cloneSheet(currentSheet())); }
 
-  /** 되돌리기 이력에서 꺼낸 시트로 바꾼다. 자재표 계산 칸 입력(calc)은 그림 편집 이력이 아니라
-      지금 값을 그대로 이어 쓴다(되돌리기가 계산 칸에 친 숫자를 지우지 않게). */
+  /** 되돌리기 이력에서 꺼낸 시트로 바꾼다. 자재표 계산 칸 입력(calc)과 시공 체크리스트(checklist)는 그림 편집 이력이 아니라
+      지금 값을 그대로 이어 쓴다(되돌리기가 계산 칸에 친 숫자나 적어 둔 글을 지우지 않게). */
   function swapInHistory(next) {
-    var calc = currentSheet().calc;
-    if (calc) { next.calc = calc; } else { delete next.calc; }
+    var now = currentSheet();
+    if (now.calc) { next.calc = now.calc; } else { delete next.calc; }
+    if (now.checklist) { next.checklist = now.checklist; } else { delete next.checklist; }
     state.sheets[current] = next;
   }
 
@@ -4354,6 +4355,7 @@
       }
       pendingKnown = true;   // 이제 칩이 '전달본 없음'을 말해도 된다
       renderPending(r.data.data.pending);
+      emitCore('pending');
     }, function (err) {
       console.warn('[dws] pending', err);   // 알던 목록·칩은 그대로
     });
@@ -5309,7 +5311,13 @@
       var review = window.FomsReviewMemo ? window.FomsReviewMemo.sanitize(s.review) : s.review;
       if (review) { out.review = review; }
     }
+    if (Array.isArray(s.checklist)) { out.checklist = s.checklist; }   // 시공 체크리스트 — 그림에 안 찍혀 지문에서도 뺀다
     return out;
+  }
+
+  /** 시트마다 지금 그림의 지문. 서버가 전달한 도면과 같은 그림인지 가려 체크리스트 위치를 보일지 정한다. */
+  function taggedSigs() {
+    return window.FomsSaveStatus ? window.FomsSaveStatus.taggedSigs(state.sheets) : {};
   }
 
   function serializeState() {
@@ -5394,6 +5402,7 @@
       if (isFiniteNum(s.attachment_id)) { sheet.attachment_id = Math.round(s.attachment_id); }
       if (s.calc && typeof s.calc === 'object') { sheet.calc = s.calc; }
       if (s.review && typeof s.review === 'object') { sheet.review = s.review; }
+      if (Array.isArray(s.checklist)) { sheet.checklist = s.checklist; }
       /* 기본 프리셋 이전에 만든 시트: 빈 시트면 한 번만 자리표를 깔고, 깔았든 안 깔았든 표시를 남겨
          지운 프리셋이 다시 열 때 되살아나지 않게 한다. 저장 권한이 없으면 건드리지 않는다. */
       if (s.presets_seeded === true) { sheet.presets_seeded = true; }
@@ -5629,7 +5638,7 @@
     renderSaveStatus();   // '저장 중…'
     var sheet = currentSheet();   // 저장 시점 시트 참조(비동기 PNG 단계 동안 고정)
     var memos = auto ? null : reviewSheets([sheet]);   // 본문 전에 — 보인 메모 key 가 이 저장에 같이 실린다
-    var body = { state: serializeState(), base_updated_at: baseUpdatedAt, auto: auto };
+    var body = { state: serializeState(), base_updated_at: baseUpdatedAt, auto: auto, sheet_sigs: taggedSigs() };
     els.saveBtn.disabled = true;
     return jsonFetch(API_BASE + '/drawing-wizard', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
@@ -5860,7 +5869,7 @@
     els.saveBtn.disabled = true;
     if (els.saveAllBtn) { els.saveAllBtn.disabled = true; }
     var memos = reviewSheets(state.sheets);
-    var body = { state: serializeState(), base_updated_at: baseUpdatedAt, auto: false };
+    var body = { state: serializeState(), base_updated_at: baseUpdatedAt, auto: false, sheet_sigs: taggedSigs() };
     return jsonFetch(API_BASE + '/drawing-wizard', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }).then(function (r) {
@@ -7271,6 +7280,7 @@
    * 사건: ready · loaded · sheet(탭을 다시 그림) · render(객체를 다시 그림) · change(markDirty) · added(그림 한 장 놓음 · 붙여넣기 ·
    *       복제 사본) · removed(선택을 지움 — { ids, images }) · trimmed(여백 자르기) · labels(그림 종류가 바뀜)
    *       · batch(같이 올린 묶음이 끝남) · export(시트를 그림으로 찍기 바로 앞) · arrange([자동 배치] — V2 가 받는다) · moved(그림을 끌거나 크기를 바꾸거나 돌리기를 마침 — { ids })
+   *       · pending(전달 대기함을 다시 읽음 — 저장하거나 전달한 뒤)
    * ====================================================================== */
   function emitCore(name, data) {
     var list = coreHandlers[name];

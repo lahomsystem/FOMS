@@ -26,6 +26,7 @@ from sqlalchemy import and_, case, distinct, func, select, union_all
 
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.orders.as_late_day import is_as_day_after_construction
+from foms.services.install_checklist.views import attach_lists
 from foms.services.construction.as_visit_drawings import attach_as_drawings
 from foms.services.construction.undo_screen import attach_undo
 from foms.services.production.inspect_photo_field import attach_card_photos
@@ -329,6 +330,7 @@ def build_phone_home(db: Any, *, user: Any, mine_only: bool, partner_org: str = 
         attach_undo(cards, [r.order for r in rows], user, base)  # 마지막에 누른 처리의 취소 단추(쿼리 없음)
         attach_as_drawings(db, cards, rows)  # AS 방문 카드의 도면 단추 — AS 도면 장수(쿼리 많아야 1번)
         attach_card_photos(db, cards, rows, user)  # 공장 검수 사진 단추(쿼리 1번)
+        attach_lists(cards, [r.order for r in rows], user, sel)  # 시공 체크리스트(쿼리 없음)
     more = total > len(cards)
 
     counts = {k: sum(1 for c in cards if c["phase"] == k) for k in PHASE_LABELS}

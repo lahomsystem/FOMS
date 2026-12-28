@@ -21,14 +21,15 @@ TYPE_ASSIGNED = "INSTALLER_ASSIGNED"
 TYPE_DAYOFF_DECIDED = "INSTALLER_DAYOFF_DECIDED"
 TYPE_DONE = "CONSTRUCTION_DONE"
 TYPE_UNDONE = "CONSTRUCTION_UNDONE"
-#: 시공팀에게 푸시로 가는 두 종류(``muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES`` 와 같다 — 시험이 맞춰 본다).
-PUSH_TYPES = frozenset({TYPE_ASSIGNED, TYPE_DAYOFF_DECIDED})
+TYPE_CHECKLIST = "INSTALL_CHECKLIST_CHANGED"
+#: 시공팀에게 푸시로 가는 세 종류(``muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES`` 와 같다 — 시험이 맞춰 본다).
+PUSH_TYPES = frozenset({TYPE_ASSIGNED, TYPE_DAYOFF_DECIDED, TYPE_CHECKLIST})
 
 #: 시공 첫 화면(폰 · 태블릿 같은 주소). ``?date=YYYY-MM-DD`` 면 그날로 열린다.
 CONSTRUCTION_HOME = "/erp/construction/dashboard"
 
 #: 시공비 문의 — 기사님이 보내면 회계팀 · 관리자에게(화면 알림만), 회계가 답하면 그 기사님에게(푸시까지).
-#: 답 종류만 ``muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES`` 에 든다(``PUSH_TYPES`` 는 시공 첫 화면 글을 쓰는 두 종류라 따로 둔다).
+#: 답 종류만 ``muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES`` 에 든다(``PUSH_TYPES`` 는 시공 첫 화면 글을 쓰는 세 종류라 따로 둔다).
 TYPE_PAY_INQUIRY = "INSTALLER_PAY_INQUIRY"
 TYPE_PAY_ANSWERED = "INSTALLER_PAY_INQUIRY_ANSWERED"
 
@@ -41,6 +42,7 @@ TITLE_ASSIGNED = "시공 배정"
 TITLE_DAYOFF = "휴무 신청 결과"
 TITLE_DONE = "시공 완료"
 TITLE_UNDONE = "시공 완료 취소"
+TITLE_CHECKLIST = "시공 체크리스트"
 TITLE_PAY_ANSWERED = "시공비 문의에 답이 왔습니다"
 
 _WEEKDAYS = "월화수목금토일"
@@ -200,6 +202,12 @@ def construction_home_link(day_iso: str = "", order_id: Any = None) -> str:
     return f"{CONSTRUCTION_HOME}?{'&'.join(params)}" if params else CONSTRUCTION_HOME
 
 
+def checklist_link(order_id: Any = None) -> str:
+    """체크리스트가 바뀐 집의 도면 탭. 휴대폰 화면이 ``checklist=1`` 을 보고 목록까지 내려간다."""
+    home = construction_home_link("", order_id)
+    return home if home == CONSTRUCTION_HOME else f"{home}&tab=drawing&checklist=1"
+
+
 def push_parts(ntype: str, message: Any, day_iso: str = "", order_id: Any = None) -> Tuple[str, str, str]:
     """시공팀 푸시 (제목, 본문, 누르면 갈 주소). 본문은 코드가 만든 알림 글이다(배정은 앞의 ``[배정]`` 을 뗀다).
 
@@ -209,4 +217,6 @@ def push_parts(ntype: str, message: Any, day_iso: str = "", order_id: Any = None
     if ntype == TYPE_ASSIGNED:
         body = text[len("[배정]"):].strip() if text.startswith("[배정]") else text
         return TITLE_ASSIGNED, body or "새 시공이 배정됐어요", construction_home_link(day_iso, order_id)
+    if ntype == TYPE_CHECKLIST:
+        return TITLE_CHECKLIST, text or "확인할 내용이 바뀌었습니다", checklist_link(order_id)
     return TITLE_DAYOFF, text or "휴무 신청 결과가 나왔어요", CONSTRUCTION_HOME

@@ -26,6 +26,9 @@ from werkzeug.datastructures import FileStorage
 
 from db import get_db
 from models import DrawingWizardPending, Order, OrderAttachment, OrderEvent, User
+from foms.services.install_checklist.schemas import rows_error
+from foms.services.install_checklist import notice as install_checklist_notice
+from foms.services.install_checklist import publish as install_checklist
 from foms.services.orders.revision import (
     MutationResult,
     RevisionError,
@@ -747,6 +750,9 @@ def _validate_sheet(sheet, order_id: int) -> str | None:
         review_error = _validate_review(sheet['review'])
         if review_error:
             return review_error
+    checklist_error = rows_error(sheet)
+    if checklist_error:
+        return checklist_error
     form = sheet.get('form')
     if not isinstance(form, dict):
         return '시트 폼 형식이 올바르지 않습니다.'
@@ -799,7 +805,7 @@ def _validate_wizard_state(state, order_id: int) -> str | None:
         # 브라우저가 불러올 때·저장 직전에 겹친 id 를 떼므로(sheet-ids.js) 여기 오는 것은 옛 화면이거나 새 버그 길이다.
         logger.warning("DRAWING_WIZARD_DUP_OBJECT_ID order=%s dup=%s", order_id, dup)
     try:
-        serialized = json.dumps(state, ensure_ascii=False).encode('utf-8')
+        serialized = json.dumps(install_checklist.without_rows(state), ensure_ascii=False).encode('utf-8')
     except (TypeError, ValueError):
         return '저장 데이터를 직렬화할 수 없습니다.'
     if len(serialized) > _MAX_STATE_BYTES:
@@ -949,7 +955,7 @@ def api_put_drawing_wizard(order_id):
             return jsonify({'success': False, 'message': error}), 400
 
         captured: dict = {'updated_at': None, 'sheets_before': None, 'objects_before': None,
-                          'auto_assigned': None, 'sheet_lock': None}
+                          'auto_assigned': None, 'sheet_lock': None, 'checklist_news': []}
 
         def _mutate(sess: Session, orders: list) -> dict:
             """FOR UPDATE 락 아래: 최신 상태 재조회 → stale 확인 → projection → updated_* 기록."""
@@ -978,6 +984,7 @@ def api_put_drawing_wizard(order_id):
                 for sh in prev_sheets if isinstance(sh, dict)
             )
             projected = _project_wizard_state(saved, state)
+            install_checklist.keep_unsent(prev_sheets, projected['sheets'])
             # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion §3-3): 시공이 끝난 주문은
             # 원래 시트·지난 차수 시트를 저장된 그대로 지키고, 열린 차수의 새 시트에 차수 표시를 붙인다.
             # 거절(409) 대신 서버값을 지킨다 — 자동 저장이 실패를 반복하면 도면팀 화면이 멈춘다.
@@ -995,6 +1002,8 @@ def api_put_drawing_wizard(order_id):
             projected['updated_by'] = current_user.id
             projected['updated_by_name'] = current_user.name
             sd['drawing_wizard'] = projected
+            if not data.get('auto'):  # 쓰다 만 글이 기사님께 보이지 않게 [저장]을 눌렀을 때만 올린다.
+                captured['checklist_news'] = install_checklist.publish(sd, data.get('sheet_sigs'))
             # 담당 미지정 주문을 도면팀이 저장하면 그 사람을 담당으로(2026-09-30 사용자 결정) —
             # 잠근 최신 sd 위에서, 같은 트랜잭션·같은 버전 +1 로.
             captured['auto_assigned'] = maybe_auto_assign_wizard_saver(sess, o.id, sd, current_user)
@@ -1043,6 +1052,7 @@ def api_put_drawing_wizard(order_id):
             }), rev.status_code
 
         _invalidate_after_auto_assign(captured['auto_assigned'])
+        install_checklist_notice.tell_crew(db, order, captured['checklist_news'], current_user.id)
         resources = outcome.body.get('resources') or [{}]
         resp = jsonify({
             'success': True,

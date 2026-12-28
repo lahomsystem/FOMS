@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-complete-gate.css') }}?v=20261213a">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-field-construction.css') }}?v=20261223b">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-inspect-viewer.css') }}?v=20261223a">
+{% if flag_install_checklist %}<link rel="stylesheet" href="{{ asset_url('dist/install-checklist-phone.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-remake-phone.css') }}?v=20261221as">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-packing.css') }}?v=20261225b">
 {% endblock %}
