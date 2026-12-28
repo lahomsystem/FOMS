@@ -3,12 +3,14 @@
 - 시각을 멈춘다. 요청 머리글 `X-QA-Step: n` 이 오면 멈춘 시각을 n분 뒤로 옮긴다. DB 의 now() 도 같은 시각을 준다.
 - 요청마다 SQL 을 몇 번 불렀는지 세어 응답 머리글 `X-QA-Sql` 에 싣는다.
 - 대기열에 넣은 일 · 실시간 신호 · 바깥으로 보내려던 요청의 내용을 `effects.jsonl` 에 적는다(실제로 보내지 않는다).
+- 요청마다 어느 목록 캐시를 비우고 어느 표의 판 번호를 올렸는지도 적는다.
 - 고른 파일의 어느 줄이 실행됐는지 적어 `/__qa__/lines` 로 알려 준다.
 """
 from __future__ import annotations
 
 import datetime
 import hashlib
+import importlib
 import json
 import os
 import re
@@ -217,6 +219,74 @@ class SqlCounter:
         return wsgi
 
 
+class StaleMarks:
+    """요청 하나가 저장한 뒤 낡았다고 알린 목록 캐시와 표.
+
+    Redis 가 없으면 비우는 함수가 아무 일도 하지 않고 지나가, 새 코드가 빠뜨려도 답과 DB 로는 드러나지 않는다.
+    한 요청에서 같은 것을 여러 번 비운 것은 한 번으로 본다. 마지막으로 저장하기 전에만 비운 것은 `early` 에 적는다.
+    """
+
+    CLEARERS = {
+        "invalidate_dashboard_family": "foms.services.common.dashboard_cache",
+        "bump_table_versions": "foms.services.common.table_version_counter",
+        "invalidate_shipment_as_recommendation_cache": "foms.services.shipment_as_recommendation_cache",
+    }
+
+    def __init__(self, effects: Effects) -> None:
+        self._effects, self._here = effects, threading.local()
+        for name, module in self.CLEARERS.items():
+            self._listen(name, getattr(importlib.import_module(module), name))
+        self._listen_to_commits()
+
+    def _listen(self, name: str, real: Callable[..., int]) -> None:
+        """이미 이름으로 가져다 둔 모듈까지 모두 바꾼다."""
+        def told(*args: Any, **kw: Any) -> int:
+            self._mark(*([f"{name} {one}" for one in args] or [name]))
+            return real(*args, **kw)
+
+        for module in list(sys.modules.values()):
+            if getattr(module, name, None) is real:
+                setattr(module, name, told)
+
+    def _listen_to_commits(self) -> None:
+        from sqlalchemy import event
+        from sqlalchemy.orm import Session
+
+        from foms.services.common.table_version_counter import SESSION_DIRTY_TABLES_KEY
+
+        # 저장 직후 캐시를 비우는 앱의 귀보다 먼저 들어야 "저장한 뒤에 비웠다"로 적힌다.
+        @event.listens_for(Session, "after_commit", insert=True)
+        def saved(session: Any) -> None:
+            if session.info.get(SESSION_DIRTY_TABLES_KEY):
+                self._mark(None)
+
+    def _mark(self, *marks: str | None) -> None:
+        kept = getattr(self._here, "marks", None)
+        if kept is not None:
+            kept.extend(marks)
+        elif any(marks):
+            self._note("요청 밖", list(marks))
+
+    def _note(self, where: str, marks: list[str | None]) -> None:
+        last = max((n for n, one in enumerate(marks) if one is None), default=-1)
+        late = {one for one in marks[last + 1:] if one}
+        early = {one for one in marks[:last + 1] if one} - late
+        if late or early:
+            self._effects.note("낡은 목록 버림", where=where, what=sorted(late), early=sorted(early))
+
+    def wrap(self, inner: Any) -> Any:
+        """요청이 끝나면 그 요청이 버린 것을 한 줄로 적는 WSGI 앱."""
+        def wsgi(environ: dict[str, Any], start_response: Any) -> Any:
+            self._here.marks = []
+            try:
+                return inner(environ, start_response)
+            finally:
+                marks, self._here.marks = self._here.marks, None
+                self._note(f"{environ.get('REQUEST_METHOD')} {environ.get('PATH_INFO')}", marks)
+
+        return wsgi
+
+
 class LineRecorder:
     """고른 폴더 · 파일에서 실행된 줄 번호를 모은다."""
 
@@ -262,7 +332,7 @@ class Recorders:
         from foms.services.jobs import queue
 
         queue._rq_queue = RecordingQueue(self.effects)
-        inner = SqlCounter(engine).wrap(flask_app.wsgi_app)
+        inner = StaleMarks(self.effects).wrap(SqlCounter(engine).wrap(flask_app.wsgi_app))
 
         def wsgi(environ: dict[str, Any], start_response: Any) -> Any:
             if environ.get("PATH_INFO") == LINES_PATH:
