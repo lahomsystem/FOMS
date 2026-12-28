@@ -15,7 +15,7 @@
 {%- set _ld = r.ship_mark.sub if r.ship_mark and r.ship_mark.sub else '' -%}
 {%- set _lb = _wish or (r.ship_mark.build_md if _ld and r.ship_mark.build_md else r.day_label) or T('시공일 없음') -%}
 {%- set _none = _wish or _lb in ('시공일 없음', T('시공일 없음')) -%}
-<span class="fph-due{% if _ld %}{% if _none %} is-none{% endif %}{% elif r.day_is_today %} is-today{% elif _none %} is-none{% elif r.day_sub and (r.day_sub.endswith('지남') or r.day_past) %} is-past{% endif %}" data-foms-home-due>{% if _wish %}<i>{{ T('희망') }}</i>{% elif not _none %}<i>{{ T('시공') }}</i>{% endif %}<b>{{ _lb }}</b>{% if sub and r.day_sub and not _ld %}<small>{{ r.day_sub }}</small>{% endif %}</span>
+<span class="fph-due{% if _ld %}{% if _none %} is-none{% endif %}{% elif r.day_is_today %} is-today{% elif _none %} is-none{% elif r.day_sub and (r.day_sub.endswith('지남') or r.day_past) %} is-past{% endif %}" data-foms-home-due>{% if _wish %}<i>{{ T('희망') }}</i>{% elif not _none %}<i>{{ T(r.due_word or '시공') }}</i>{% endif %}<b>{{ _lb }}</b>{% if sub and r.day_sub and not _ld %}<small>{{ r.day_sub }}</small>{% endif %}</span>
 {%- if ship %}{{ fph_ship(r, sub) }}{% endif %}
 {%- endmacro %}
 {% macro fph_ship(r, sub=True) -%}
@@ -91,9 +91,9 @@
 {% macro fph_asdone(r, can=False) %}{% set s = r.as_done %}{% if r.home_view == 'asvisit' and (s or can) %}<div class="fph-asdone-cell" data-foms-as-done="{{ r.id }}">{% if s %}<span class="fph-asok"><b>✓ {{ T('생산 완료') }}</b><small{{ no_tr() }}>{{ s.by }} · {{ s.at_text }}</small>{% if can %}<button type="button">{% if prod_lang() == 'en' %}{{ T('생산 완료 취소') }}{% else %}취소{% endif %}</button>{% endif %}</span>{% else %}<button type="button" class="fph-asdone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{{ T('AS 생산 완료') }}</button>{% endif %}</div>{% endif %}{% endmacro %}
 {# 만들 것 줄과 같은 네 칸으로 그린다. 줄 전체가 작업 시트 링크이고 단추와 도면 링크가 그 위에 놓인다. #}
 {# 배정된 기사. 없으면 '미정'. #}
-{% macro fph_rvby(r) %}{% if r.home_view == 'asvisit' %}<span class="fph-rvby">{% if r.as_workers %}<i>{{ T('AS 기사') }}</i> <b{{ no_tr() }}>{{ r.as_workers | join(' · ') }}</b>{% else %}<b class="is-none">{{ T('AS 기사 미정') }}</b>{% endif %}</span>{% endif %}{% endmacro %}
+{% macro fph_rvby(r) %}{% if r.as_delivery %}{% if r.hand_who or r.hand_none %}<span class="fph-rvby">{% if r.hand_who %}<i>{{ T('전달') }}</i> <b{{ no_tr() }}>{{ r.hand_who }}</b>{% else %}<b class="is-none">{{ T('전달 담당 미정') }}</b>{% endif %}</span>{% endif %}{% elif r.home_view == 'asvisit' %}<span class="fph-rvby">{% if r.as_workers %}<i>{{ T('AS 기사') }}</i> <b{{ no_tr() }}>{{ r.as_workers | join(' · ') }}</b>{% else %}<b class="is-none">{{ T('AS 기사 미정') }}</b>{% endif %}</span>{% endif %}{% endmacro %}
 {% macro fph_revisit(r, can=False) %}
-<div class="fph-dr is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}"><a class="fph-rv__go" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><span class="fph-dr__sg">{{ T('재시공' if r.home_view == 'remake' else 'AS') }}</span><span class="fph-dr__who"><span class="fph-dr__ln"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{% if r.as_nodate %}<span class="fph-due is-none" data-foms-home-due><b>{{ T('날짜 미정') }}</b></span>{% else %}{{ fph_due(r, ship=False) }}{% endif %}</span>{{ fph_sep(r) }}</span><span class="fph-dr__pr"{{ no_tr() }}>{{ r.v3_product_label }}</span>{{ fph_rvby(r) }}<span class="fph-dr__why">{% for w in r.why %}<span{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span></span></a><div class="fph-dr__steps">{{ fph_asdone(r, can) }}</div><div class="fph-dr__dw">{{ fph_rvdw(r) }}</div></div>
+<div class="fph-dr is-{{ r.home_view }}" data-foms-home-revisit="{{ r.id }}"><a class="fph-rv__go" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><span class="fph-dr__sg">{{ T('재시공' if r.home_view == 'remake' else 'AS') }}</span><span class="fph-dr__who"><span class="fph-dr__ln"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{% if r.as_nodate or r.due_none %}<span class="fph-due is-none" data-foms-home-due><b>{{ T(r.due_none or '날짜 미정') }}</b></span>{% else %}{{ fph_due(r, ship=False) }}{% endif %}</span>{{ fph_sep(r) }}</span><span class="fph-dr__pr"{{ no_tr() }}>{{ r.v3_product_label }}</span>{{ fph_rvby(r) }}<span class="fph-dr__why">{% for w in r.why %}<span{{ no_tr(w.raw) }}>{{ w.t }}</span>{% endfor %}</span></span></a><div class="fph-dr__steps">{{ fph_asdone(r, can) }}</div><div class="fph-dr__dw">{{ fph_rvdw(r) }}</div></div>
 {% endmacro %}
 {# '재시공' 묶음 · 'AS' 묶음 · 'AS · 날짜 미정' 묶음(d = 날짜 묶음 한 장의 remake_rows · as_rows · as_nodate_rows) — 제작 완료 뒤, '시공만' 묶음 앞. #}
 {% macro fph_revisit_groups(d, can=False) %}
@@ -108,6 +108,10 @@
 {%- if d.as_nodate_rows %}{# AS 도면은 왔는데 방문일이 아직 없는 주문. 날짜 장에만 보이고 숫자에는 넣지 않는다. #}
 <h3 class="fph-pane__g is-asnodate">{{ T('AS · 날짜 미정') }} {{ d.as_nodate_rows | length }} <small>{{ T('방문일이 잡히면 그 날짜로 옮겨집니다') }}</small></h3>
 {% for r in d.as_nodate_rows %}{{ fph_revisit(r, can) }}{% endfor %}
+{%- endif %}
+{%- if d.as_delivery_rows %}{# 영업이 전하거나 택배로 보내는 AS. 출고 표에 없는 주문이라 숫자에는 넣지 않는다. #}
+<h3 class="fph-pane__g is-asdelivery">{{ T('AS · 영업/택배') }} {{ d.as_delivery_rows | length }} <small>{{ T('전달일에 보이고, 날짜가 없으면 매일 보입니다') }}</small></h3>
+{% for r in d.as_delivery_rows %}{{ fph_revisit(r, can) }}{% endfor %}
 {%- endif %}
 {% endmacro %}
 {# 생산으로 넘어온 뒤 취소된 주문. 원래 놓였을 장 맨 아래에 흐리게 그린다. 링크도 단추도 아니다. #}

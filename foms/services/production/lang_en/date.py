@@ -46,6 +46,10 @@ WORDS: dict[str, object] = {
     # '미정' 은 어디서나 To do 라 'AS 기사 미정' 과 같은 꼴로 적는다
     "AS · 날짜 미정": "AS · To do (no date)", "AS · 날짜 미정 {n}": "AS · To do (no date) {n}", "날짜 미정": "To do (no date)",
     "방문일이 잡히면 그 날짜로 옮겨집니다": "Moves to that date once the visit is set",
+    # 'AS · 영업/택배' 묶음(영업이 전하거나 택배로 보내는 AS)
+    "AS · 영업/택배": "AS · Sales / parcel", "AS · 영업/택배 {n}": "AS · Sales / parcel {n}", "전달": "Handover", "택배": "Parcel",
+    "전달일 미정": "To do (no handover date)", "전달 담당 미정": "To do (no handover person)",
+    "전달일에 보이고, 날짜가 없으면 매일 보입니다": "Shown on the handover day, or every day if there is no date",
     # ── 줄 · 칸 ─────────────────────────────────────────────────────
     # 시공일이 없는 주문(날짜 줄 표 · 카드 · PC 시공일 칸 · 작업 시트 머리) — 사장님 답 261 "\"Install: not set\"" (다른 '미정' = To do 그대로)
     "그 외 {n}건": "{n} more", "공정": "Steps", "시공일 없음": "Install: not set", "함": "done", "지남": "passed",

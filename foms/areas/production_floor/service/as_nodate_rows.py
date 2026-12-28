@@ -31,7 +31,7 @@ from models import Order
 
 #: 시공일 칸 글(PC · 태블릿 · 폰 같은 글).
 NODATE_WORD = "날짜 미정"
-_OPEN_STATUSES = tuple(s for s, axis in LEGACY_AS_STATUS_TO_AXIS.items() if axis in AS_OPEN_VALUES)
+OPEN_STATUSES = tuple(s for s, axis in LEGACY_AS_STATUS_TO_AXIS.items() if axis in AS_OPEN_VALUES)
 
 #: 그만둔 차수가 마지막이면 평평한 키는 CANCELLED 지만 그 앞 차수의 도면은 살아 있다 — 읽어 와서 :func:`is_nodate_as` 가 다시 가른다.
 _CANDIDATE_DRAWING = (*SENT_STATUSES, STATUS_CANCELLED)
@@ -39,7 +39,7 @@ _CANDIDATE_DRAWING = (*SENT_STATUSES, STATUS_CANCELLED)
 
 def nodate_candidate_clause() -> Any:
     """후보 주문 SQL 조건 — 열린 AS 상태이고 AS 도면을 보낸 주문. ``revisit_candidates`` 의 한 쿼리에 OR 로 붙는다(쿼리를 더하지 않는다)."""
-    return and_(Order.status.in_(_OPEN_STATUSES),
+    return and_(Order.status.in_(OPEN_STATUSES),
                 Order.structured_data[AS_DRAWING_STATUS_KEY].as_string().in_(_CANDIDATE_DRAWING))
 
 
@@ -68,7 +68,7 @@ def _has_visit(order: Any, today: datetime.date) -> bool:
     return False
 
 
-def _done_and_gone(sd: dict, today: datetime.date) -> bool:
+def done_and_gone(sd: dict, today: datetime.date) -> bool:
     """[AS 생산 완료]를 누른 날이 지났는가. 누른 그날은 False 라 줄이 '생산 완료 · [취소]'로 남는다. 누른 때가 없으면 True."""
     done = as_production_state(sd)
     return done is not None and format_datetime_kst(done["ts"] or None, "%Y-%m-%d") != today.isoformat()
@@ -91,4 +91,4 @@ def is_nodate_as(order: Any, today: datetime.date, as_days: Collection[datetime.
         return False
     if any(day >= today for day in as_days) or _has_visit(order, today):
         return False
-    return not _done_and_gone(sd, today)
+    return not done_and_gone(sd, today)

@@ -39,6 +39,10 @@
   <h3 class="fph-pane__g is-asnodate">AS · 날짜 미정 {{ d.as_nodate_rows | length }} <small>방문일이 잡히면 그 날짜로 옮겨집니다</small></h3>
   {% for r in d.as_nodate_rows %}{{ pc_revisit(r, can_act) }}{% endfor %}
   {% endif %}
+  {% if d.as_delivery_rows %}{# 영업이 전하거나 택배로 보내는 AS. 출고 표에 없는 주문이라 숫자에는 넣지 않는다. #}
+  <h3 class="fph-pane__g is-asdelivery">AS · 영업/택배 {{ d.as_delivery_rows | length }} <small>전달일에 보이고, 날짜가 없으면 매일 보입니다</small></h3>
+  {% for r in d.as_delivery_rows %}{{ pc_revisit(r, can_act) }}{% endfor %}
+  {% endif %}
   {% if d.notice_rows %}{# '시공만' 알림 줄(사장님 2026-11-29 — 상차일 장에 선 지방 주문의 다른 시공일) #}
   <h3 class="fph-pane__g is-notice">시공만 {{ d.notice_rows | length }}</h3>
   {% for r in d.notice_rows %}{{ pc_notice(r) }}{% endfor %}

@@ -205,7 +205,7 @@ def home_bucket(key: str, words: dict[str, str], rows: list[dict[str, Any]], tod
         today: KST 오늘.
         visits: ``{'remake': 재시공 줄, 'asvisit': AS 줄}``.
         flags: 장마다 다른 값. ``wait_head``(기다림 머리의 마감 글, 하루 장과 출고일 없음 장만) · ``show_day``(여러 날 장은
-            칸마다 마감을 쓴다) · ``as_nodate_rows`` · ``is_weekend`` · ``hidden``.
+            칸마다 마감을 쓴다) · ``as_nodate_rows`` · ``as_delivery_rows`` · ``is_weekend`` · ``hidden``.
     """
     notice_rows = [r for r in rows if r.get('home_view') == NOTICE_VIEW]  # 할 일이 아니라서 막대와 도면 글에 넣지 않는다
     rows = [r for r in rows if r.get('home_view') != NOTICE_VIEW]
@@ -214,6 +214,7 @@ def home_bucket(key: str, words: dict[str, str], rows: list[dict[str, Any]], tod
         'key': key, **words, **_bar(rows), **_head_counts(rows, notice_rows, remake_rows, as_rows), **_row_groups(rows),
         'notice_rows': notice_rows, 'remake_rows': remake_rows, 'as_rows': as_rows,
         'as_nodate_rows': [],  # 'AS · 날짜 미정' 묶음. 어떤 숫자에도 들지 않는다
+        'as_delivery_rows': [],  # 'AS · 영업/택배' 묶음. 출고 표에 없는 주문이라 어떤 숫자에도 들지 않는다
         'is_today': False, 'is_weekend': False, 'show_day': False, 'hidden': 0,
         'arrival': arrival_line(rows, today), 'wait_head': None,
     }

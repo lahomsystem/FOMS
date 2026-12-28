@@ -6,12 +6,12 @@
 .fpc-r.is-notice .fpc-st b { color: var(--fph-text); }
 .fph-pane__g.is-notice { margin-top: 10px; color: var(--fph-text); }
 /* 그날 시공하는 재시공(갈색)과 AS(보라) 묶음의 머리. */
-.fph-pane__g.is-remake, .fph-pane__g.is-asvisit { margin-top: 10px; padding-top: 8px; border-top: 2px solid; }
+.fph-pane__g.is-remake, .fph-pane__g.is-asvisit, .fph-pane__g.is-asdelivery { margin-top: 10px; padding-top: 8px; border-top: 2px solid; }
 .fph-pane__g.is-remake { color: #7c2d12; border-top-color: #7c2d12; }
-.fph-pane__g.is-asvisit { color: #7c3aed; border-top-color: #7c3aed; }
+.fph-pane__g.is-asvisit, .fph-pane__g.is-asdelivery { color: #7c3aed; border-top-color: #7c3aed; }
 /* 날짜가 없는 AS 묶음은 점선으로 가른다. */
 .fph-pane__g.is-asnodate { margin-top: 10px; padding-top: 8px; border-top: 2px dashed #7c3aed; color: #7c3aed; }
-.fph-pane__g.is-asnodate small { color: #64748b; font-weight: 700; }
+.fph-pane__g.is-asnodate small, .fph-pane__g.is-asdelivery small { color: #64748b; font-weight: 700; }
 .fpc-r.is-remake .fpc-st b { color: #7c2d12; }
 .fpc-r.is-asvisit .fpc-st b { color: #7c3aed; }
 /* 재시공과 AS 줄의 안쪽. 이름과 품목은 작업 시트로, 도면 칸은 장마다 새 창으로 간다. */

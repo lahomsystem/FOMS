@@ -70,5 +70,9 @@
  "foms/web/production/home.py:erp_production_sheet_page": {
   "why": "긴 함수를 작은 함수로 나눴다. 답은 같다.",
   "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
+ },
+ "foms/services/production/as_delivery_rows.py:read_handed": {
+  "why": "실측일을 읽는 물음을 queries/delivery_days.py 의 first_measure_days 로 옮겼다. 답은 같다.",
+  "test": "tests/domains/test_production_as_delivery.py::test_new_code_reads_the_same_day"
  }
 }

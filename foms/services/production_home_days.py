@@ -200,6 +200,7 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
         'done_rows': [r for r in rows if r.get('home_view') == 'done' or r.get('fac_done')], 'notice_rows': notice_rows,
         'remake_rows': remake_rows, 'as_rows': as_rows,
         'as_nodate_rows': [],  # 'AS · 날짜 미정' 묶음 — 날짜 장만 flags 로 받는다. 어떤 숫자에도 안 든다(설계서 2026-12-24 5절)
+        'as_delivery_rows': [],  # 'AS · 영업/택배' 묶음(2026-12-28) — 출고 표에 없는 주문이라 어떤 숫자에도 안 든다
         'is_today': False, 'is_weekend': False, 'show_day': False, 'note': '', 'hidden': 0,
         'arrival': arrival_line(rows, today), 'wait_head': None,
     }
@@ -316,6 +317,13 @@ def _nodate_not_in(nodate: list[dict[str, Any]], day_rows: list[dict[str, Any]])
     return [r for r in nodate if r['id'] not in here]
 
 
+def _delivery_on(key: str, dated: dict[str, dict[str, list[dict[str, Any]]]], every_day: list[dict[str, Any]],
+                 here: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """그 장의 'AS · 영업/택배' 줄 — 전달하는 날이 그 장인 줄, 그 뒤에 날마다 보이는 줄. 여러 날 장에는 날마다 보이는 줄을 안 단다."""
+    rows = (dated.get(key) or {}).get('asvisit') or []
+    return rows if key in (PANE_RECENT, PANE_LATER, PANE_PAST, PANE_NONE) else [*rows, *_nodate_not_in(every_day, here)]
+
+
 def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
     focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
@@ -354,6 +362,7 @@ def production_home_days(
 
     ``revisit_rows`` = 출고 탭이 그날 시공으로 세는 '재시공' · 'AS' 줄(:mod:`foms.services.production.revisit_rows`, 12-21) — 그날 장의 두 묶음
     (:func:`_place_revisits`). 날이 없는 'AS · 날짜 미정' 줄(``as_nodate``)은 날짜 장마다 같은 묶음(``as_nodate_rows``)으로 달고 어떤 숫자에도 안 든다.
+    영업/택배 줄(``as_delivery``)은 전달하는 날 장에, 날이 없으면 날짜 장마다 ``as_delivery_rows`` 로 달고 역시 숫자 밖이다.
     장 머리 '출고' · 띠 전체 · 빈 날 판정에만 들고, 만들 것 · 막대 · 도면 x/n · 기다림에는 안 든다.
     """
     today = today or get_today_kst()
@@ -383,13 +392,17 @@ def production_home_days(
               for key, items in placed.items()}
 
     nodate = [r for r in revisit_rows or [] if r.get('as_nodate')]  # 날이 없는 줄 — 놓을 날이 없어 날짜 장마다 같은 묶음으로 단다
-    visits = _place_revisits([r for r in revisit_rows or [] if not r.get('as_nodate')], by_key, today)
+    delivery = [r for r in revisit_rows or [] if r.get('as_delivery')]
+    handed = _place_revisits([r for r in delivery if not r['as_every_day']], by_key, today)
+    every_day = [r for r in delivery if r['as_every_day']]
+    visits = _place_revisits([r for r in revisit_rows or [] if not r.get('as_nodate') and not r.get('as_delivery')], by_key, today)
     def _bucket(key: str, **flags: Any) -> dict[str, Any]:  # 글(label · sub · title · note)은 bucket_words 한 곳 — 영어 그림이 같은 함수를 쓴다
         words = bucket_words(key, today, past_hidden=past_hidden)
         note = {'note': words['note']} if words['note'] else {}
         mine = visits.get(key) or {}
         return _home_bucket(key, words['label'], words['sub'], words['title'], by_key.get(key, []), today,
-                            remake_rows=mine.get('remake'), as_rows=mine.get('asvisit'), **flags, **note)
+                            remake_rows=mine.get('remake'), as_rows=mine.get('asvisit'), **flags, **note,
+                            as_delivery_rows=_delivery_on(key, handed, every_day, [*by_key.get(key, []), *(mine.get('asvisit') or [])]))
 
     strip = [_bucket(PANE_RECENT, show_day=True)]
     for offset in range(1, PRODUCTION_HOME_STRIP_DAYS + 1):

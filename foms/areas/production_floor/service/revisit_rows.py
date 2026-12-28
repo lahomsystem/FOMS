@@ -34,8 +34,17 @@ from foms.areas.production_base.service.ship_dates import (
     PRE_MEASURE_STAGES,
     pane_key,
 )
+from foms.areas.production_floor.service.as_delivery_rows import (
+    Handed,
+    delivery_candidate_clause,
+    delivery_day,
+    delivery_fields,
+    is_delivery_as,
+    read_handed,
+)
 from foms.areas.production_floor.service.as_nodate_rows import (
     NODATE_WORD,
+    done_and_gone,
     is_nodate_as,
     nodate_candidate_clause,
 )
@@ -81,7 +90,7 @@ _Dated = tuple[datetime.date, int, dict[str, Any]]
 
 
 def revisit_candidates(db: Any, user: Any, today: datetime.date, *, partner_org: str = "") -> list[Order]:
-    """지난 7일부터 앞날까지 재시공 재방문이 있거나 AS 시공일 · 방문일이 있는 주문, 그리고 AS 도면을 보낸 열린 AS.
+    """지난 7일부터 앞날까지 재시공 재방문이 있거나 AS 시공일 · 방문일이 있는 주문, AS 도면을 보낸 열린 AS, 영업/택배 AS.
 
     일정 줄까지 쿼리 한 번에 읽는다.
     """
@@ -90,7 +99,8 @@ def revisit_candidates(db: Any, user: Any, today: datetime.date, *, partner_org:
     def _on(*kinds: str) -> Any:
         return Order.schedule_dates.any(and_(OrderScheduleDate.kind.in_(kinds), OrderScheduleDate.date >= start))
 
-    conds = [and_(Order.status.in_(AS_ORDER_STATUSES), _on("construction", "as_visit")), nodate_candidate_clause()]
+    conds = [and_(Order.status.in_(AS_ORDER_STATUSES), _on("construction", "as_visit")), nodate_candidate_clause(),
+             delivery_candidate_clause()]
     if rs.enabled():
         conds.append(_on(rs.VISIT_KIND))
     query = build_production_orders_query(db, user, "", "", production_home_mine_only(user), partner_org,
@@ -252,18 +262,40 @@ def _rows_by_day(dated: list[_Dated]) -> list[dict[str, Any]]:
     return [row for _day_, _id, row in sorted(dated, key=lambda item: item[:2])]
 
 
+def _delivery_row(order: Order, handed: Handed | None, today: datetime.date, lang: str) -> dict[str, Any]:
+    """'AS · 영업/택배' 줄. AS 줄과 같고 날 칸이 시공일이 아니라 전달하는 날이다. 품목은 주문의 모든 품목."""
+    day = delivery_day(order, handed, today)
+    row = _as_row(order, None, today, lang)
+    head = production_home_day(day, today)
+    row.update(delivery_fields(order, handed, day, today), ship_days=[day] if day else [], ship_due=day, build_day=day,
+               day_label=head["label"], day_sub=head["sub"], day_is_today=head["is_today"])
+    row["pc_due"] = pc_due(row, today) if day else {**row["pc_due"], "md": row["due_none"], "state": "none"}
+    return row
+
+
+def _delivery_rows(orders: Iterable[Order], handed: dict[int, Handed], stood: dict[int, set[datetime.date]],
+                   today: datetime.date, lang: str) -> list[dict[str, Any]]:
+    """영업/택배 줄. 전달하는 날 순이고 날이 없는 줄은 뒤에 최근 주문부터다. 날마다 보이는 줄은 [AS 생산 완료]를 누른 다음 날 빠진다."""
+    rows = [_delivery_row(o, handed.get(o.id), today, lang) for o in sorted(orders, key=lambda o: o.id, reverse=True) if is_delivery_as(o)]
+    gone = {o.id for o in orders if done_and_gone(o.structured_data, today)}
+    rows = [r for r in rows if r["build_day"] not in stood.get(r["id"], ()) and not (r["as_every_day"] and r["id"] in gone)]
+    return sorted(rows, key=lambda r: r["build_day"] or datetime.date.max)
+
+
 def build_revisit_rows(orders: Iterable[Order], today: datetime.date, *, sep_map: dict[str, str] | None = None,
-                       lang: str = KO) -> list[dict[str, Any]]:
-    """후보 주문에서 줄 만들기. 재시공, AS, '날짜 미정' 차례로 내고 앞의 둘은 날 순, '날짜 미정'은 최근 주문부터다.
+                       lang: str = KO, handed: dict[int, Handed] | None = None) -> list[dict[str, Any]]:
+    """후보 주문에서 줄 만들기. 재시공, AS, '날짜 미정', 영업/택배 차례로 낸다. '날짜 미정'은 최근 주문부터, 나머지는 날 순이다.
 
     Args:
         orders: :func:`revisit_candidates` 결과(일정 줄을 읽어 둔 주문).
         today: KST 오늘.
         sep_map: 별도 시공 지도. 없으면 AS 시공일 줄이 처음 나올 때 요청 설정을 읽는다.
         lang: ``'ko'`` · ``'en'``. 까닭과 상태 낱말에 쓴다.
+        handed: 영업에게 배정한 주문의 전달하는 날과 사람.
 
     Returns:
-        줄 목록(``home_view`` = ``'remake'`` · ``'asvisit'``, ``build_day`` = 그 줄의 날). '날짜 미정' 줄은 ``as_nodate`` 가 켜진다.
+        줄 목록(``home_view`` = ``'remake'`` · ``'asvisit'``, ``build_day`` = 그 줄의 날). '날짜 미정' 줄은 ``as_nodate``,
+        영업/택배 줄은 ``as_delivery`` 가 켜진다.
     """
     remakes: list[_Dated] = []
     asses: list[_Dated] = []
@@ -282,13 +314,13 @@ def build_revisit_rows(orders: Iterable[Order], today: datetime.date, *, sep_map
         asses += as_rows
         stood.setdefault(order.id, set()).update(days)
     nodates = [_nodate_row(o, today, lang) for o in sorted(orders, key=lambda o: o.id, reverse=True) if is_nodate_as(o, today, stood[o.id])]
-    return _rows_by_day(remakes) + _rows_by_day(asses) + nodates
+    return _rows_by_day(remakes) + _rows_by_day(asses) + nodates + _delivery_rows(orders, handed or {}, stood, today, lang)
 
 
 def read_revisit_rows(db: Any, user: Any, today: datetime.date, *, partner_org: str = "", lang: str = KO) -> list[dict[str, Any]]:
     """후보를 읽어 줄을 만든다. AS 줄이 있으면 사무실이 올린 AS 도면도 한 번에 읽어 채운다."""
     orders = revisit_candidates(db, user, today, partner_org=partner_org)
-    rows = build_revisit_rows(orders, today, lang=lang)
+    rows = build_revisit_rows(orders, today, lang=lang, handed=read_handed(db, user, orders))
     as_ids = sorted({r["id"] for r in rows if r["home_view"] == AS_VIEW})
     if as_ids:
         office = office_as_drawings(db, as_ids)
