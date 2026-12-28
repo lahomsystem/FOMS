@@ -1,7 +1,7 @@
 """설치 시공비 — 기사님 세부 창 품목 줄의 회계 체크(사장님 12-22).
 
-- ``POST /ticks`` ``{work_date, worker_name, order_id, item_ref, snapshot?, replaces?}`` → ``{tick, voided}``. 같은 줄에
-  살아 있는 체크가 있으면 409. ``replaces`` 는 '체크 뒤 고침'이 뜬 줄을 다시 체크할 때 앞 체크 번호(같은 트랜잭션에서 푼다).
+- ``POST /ticks`` ``{work_date, worker_name, order_id, item_ref, snapshot?, replaces?}`` → ``{tick, voided}``. 남이 먼저
+  체크한 줄이면 두 번째 체크가 되고 줄이 잠긴다. 같은 사람이 두 번 하거나 이미 두 분이 했으면 409. ``replaces`` 는 '체크 뒤 고침'이 뜬 줄을 다시 체크할 때 앞 체크 번호(같은 트랜잭션에서 푼다).
 - ``POST /ticks/<id>/void`` → ``{tick}``. 회계팀 누구나(관리자 포함) 푼다. 까닭은 받지 않는다.
 
 마감된 달은 둘 다 409. 체크는 돈 계산에 들지 않으므로 폰 기억(:mod:`live_cache`)을 지우지 않는다. 잠금 · 모양 검사는
@@ -43,7 +43,7 @@ def api_create_tick():
     try:
         tick, old = create_tick(db, body if isinstance(body, dict) else {}, actor_user_id=int(actor.id))
         _log(db, actor, "INSTALLER_PAY_TICK_CREATED", tick, f"설치 시공비 줄 체크: {tick.work_date.isoformat()}",
-             replaces=old.id if old is not None else None)
+             replaces=old.id if old is not None else None, second_by=tick_dict(tick)["second_by_user_id"])
         db.commit()
     except EntryError as exc:
         db.rollback()
@@ -65,7 +65,7 @@ def api_void_tick(tick_id: int):
     try:
         tick = void_tick(db, tick_id, actor_user_id=int(actor.id))
         _log(db, actor, "INSTALLER_PAY_TICK_VOIDED", tick, f"설치 시공비 줄 체크 풀기: {tick.work_date.isoformat()}",
-             ticked_by=tick.created_by_user_id)
+             ticked_by=tick.created_by_user_id, second_by=tick_dict(tick)["second_by_user_id"])
         db.commit()
     except EntryError as exc:
         db.rollback()

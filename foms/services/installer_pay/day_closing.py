@@ -1,6 +1,6 @@
 """설치 시공비 — 일 마감 · 일 마감 풀기(사장님 12-27 "더블체크 완료 되야 당일 마감 · 일 마감 후 시공자들에게 보이게").
 
-- 그날 품목 줄에 회계 체크가 모두 있고(체크 뒤 고친 줄은 안 된 것으로 센다) 확인 필요가 없어야 마감한다.
+- 그날 품목 줄마다 회계 체크가 두 분씩 있고(체크 뒤 고친 줄은 안 된 것으로 센다) 확인 필요가 없어야 마감한다.
 - 마감하면 기사님마다 그날 내역을 굳혀 저장한다. 폰은 이 굳힌 내역만 보인다(:mod:`phone_daily`). 손님 이름 · 주소 · 전화 ·
   1자 단가는 넣지 않는다.
 - 마감한 날은 줄 입력 · 체크를 고칠 수 없다(:mod:`entries` 가 막는다). 풀면 폰에서도 그날이 사라진다.
@@ -76,7 +76,7 @@ def _blocked(day: str, today: date, people: int, left: int, checks: int) -> list
         return ["이 날은 시공 내역이 없습니다."]
     out = []
     if left:
-        out.append(f"체크하지 않은 줄이 {left}줄 남아 있습니다.")
+        out.append(f"두 분이 모두 체크하지 않은 줄이 {left}줄 남아 있습니다.")
     if checks:
         out.append(f"확인 필요가 {checks}건 남아 있습니다.")
     return out
@@ -86,7 +86,7 @@ def day_status(data: Mapping[str, Any], day: str, saved: Optional[Mapping[str, A
     """그날 체크가 얼마나 됐는지 · 마감했는지 · 마감할 수 있는지. ``data`` 는 체크까지 붙인 달 화면 자료다."""
     rows = _people_of_day(data.get("people"), day)
     lines = [ln for _p, d in rows.values() for ln in d.get("lines") or []]
-    ticked = sum(1 for ln in lines if ln.get("tick"))
+    ticked = sum(1 for ln in lines if (ln.get("tick") or {}).get("done"))
     checks = sum(1 for c in data.get("checks") or [] if c.get("day") == day)
     blocked = _blocked(day, today, len(rows), len(lines) - ticked, checks)
     out = {"day": day, "closed": saved is not None, "at": "", "by": "", "people": len(rows), "lines": len(lines),
