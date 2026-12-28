@@ -36,6 +36,11 @@ interface ItemLink {
   links(created: Uploaded[], originals: ArrayLike<File>): Record<string, string[]> | undefined;
 }
 
+/** 펜으로 적은 최종 도면이 빠지는 전달이면 묻고 보낸다. */
+interface PenFinal {
+  send(post: (body: object) => Promise<Answer>, body: object): Promise<Answer>;
+}
+
 /** 협력사 주문의 옵션 확인. */
 interface OptionReview {
   collect(): { ok: true; data: unknown } | { ok: false; error: string };
@@ -135,7 +140,9 @@ async function send(chosen: Chosen, detail: Detail, ack: Ack): Promise<Answer> {
   const created = files.length ? await uploadDrawings(detail, files, `[도면 전달] ${note}`) : [];
   const url = `/api/orders/${detail.orderId}/transfer-drawing`;
   const payload = payloadOf(chosen, detail, created, ack);
-  return fix ? fix.send(url, payload) : await (await postJson(url, payload)).json() as Answer;
+  if (fix) return fix.send(url, payload);
+  const post = async (body: object): Promise<Answer> => await (await postJson(url, body)).json() as Answer;
+  return ask<PenFinal>('FomsPenFinal')?.send(post, payload) ?? post(payload);
 }
 
 /** 보내고 결과를 알린다. 보냈으면 참이다. */

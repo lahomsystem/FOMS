@@ -86,6 +86,11 @@
   color: #adb5bd;
 }
 
+.dw-pending-older {
+  font-size: 0.75rem;
+  color: #b45309;
+}
+
 .dw-pending-card {
   cursor: pointer;
   margin-bottom: 0;

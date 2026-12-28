@@ -10,6 +10,7 @@ import { calm, hung, runOldFile, same, type Side } from './document';
 /** 옛 파일 이름 → 새 엔트리. 앞의 셋은 `drawing_base` 가 이미 내놓은 것이라, 새것끼리 맞물리는지도 함께 본다. */
 const MAINS: Record<string, () => Promise<unknown>> = {
   'drawing/drawing-fix-send': () => import('../../../frontend/drawing_base/fix/send-main'),
+  'drawing/pen-final-ask': () => import('../../../frontend/drawing_base/fix/pen-final-main'),
   'drawing/drawing-fix-picks': () => import('../../../frontend/drawing_base/fix/picks-main'),
   'drawing/sheet-factory': () => import('../../../frontend/drawing_base/fix/sheet-factory-main'),
   'drawing/workbench-transfer-fix': () => import('../../../frontend/drawing_detail/cards/transfer-fix-main'),
@@ -22,7 +23,7 @@ const MAINS: Record<string, () => Promise<unknown>> = {
 };
 
 const NAMES = [
-  'FomsFixSend', 'FomsFixPicks', 'FomsWorkbenchFix', '__FOMS_DFX_WB_BOUND', '__DW_DRAWING_FIX_BOUND', '__FOMS_DRAWING_HANDOFF_BOUND',
+  'FomsFixSend', 'FomsPenFinal', 'FomsFixPicks', 'FomsWorkbenchFix', '__FOMS_DFX_WB_BOUND', '__DW_DRAWING_FIX_BOUND', '__FOMS_DRAWING_HANDOFF_BOUND',
   '__FOMS_DW_CANCEL_WARN_BOUND', 'fomsShowToast', 'fomsUrgentCall', 'GlobalImageViewer', 'bootstrap', 'scrolled',
   'FomsSheetFactory', 'FomsFactoryRequest', '__DW_FACTORY_REQUEST_BOUND', '__DW_REMAKE_BOUND', '__DW_SHEET_FACTORY_BOUND',
 ];

@@ -32,8 +32,9 @@
                 </div>
                 <div class="small text-truncate" title="{{ p.sheet_name }}">{{ p.sheet_name }}</div>
                 <div class="dw-pending-at">{{ p.at }}</div>
+                {% if p.older_than_pen %}<div class="dw-pending-older">펜으로 저장하기 전 도면입니다</div>{% endif %}
                 <div class="form-check d-flex justify-content-center mt-1 mb-0">
-                  <input type="checkbox" class="form-check-input dw-pending-checkbox" value="{{ p.sheet_id }}" checked>
+                  <input type="checkbox" class="form-check-input dw-pending-checkbox" value="{{ p.sheet_id }}" data-older-than-pen="{{ '1' if p.older_than_pen else '' }}"{% if not p.older_than_pen %} checked{% endif %}>
                 </div>
               </label>
               {%- if hotfix_factory_pick %}{{ hf_pick(sheet_factory.by_sheet.get(p.sheet_id, 1) if sheet_factory else 1, sheet_id=p.sheet_id, label=p.sheet_name) }}
@@ -44,6 +45,7 @@
         </div>
         <hr data-dw-keep-hide>
         {% endif %}
+        <script type="module" src="{{ asset_url('dist/drawing-base-pen-final.js') }}"></script>
         {% if drawing_hotfix_stage %}
         {#- 생산 · 시공 단계에서 고쳐 보낼 때 쓰는 것들: 바뀐 도면 줄 · 바꿀 도면 고르기 · 꼭 적는 메모 · 보내기 전에 묻는 창. -#}
         <link rel="stylesheet" href="{{ asset_url('dist/drawing-base-workbench-fix.css') }}">

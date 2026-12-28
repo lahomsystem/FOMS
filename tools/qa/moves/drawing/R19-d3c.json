@@ -122,6 +122,7 @@
   "css/contexts/drawing/drawing-item-link.css": "dist/drawing-detail-item-link.css",
   "css/contexts/drawing/hotfix-factory-pick.css": "dist/drawing-base-hotfix-factory-pick.css",
   "js/drawing/drawing-fix-send.js": "dist/drawing-base-fix-send.js",
+  "js/drawing/pen-final-ask.js": "dist/drawing-base-pen-final.js",
   "js/drawing/drawing-fix-picks.js": "dist/drawing-base-fix-picks.js",
   "js/drawing/workbench-transfer-fix.js": "dist/drawing-detail-transfer-fix.js",
   "js/drawing/hotfix-factory-pick.js": "dist/drawing-base-hotfix-factory-pick.js",

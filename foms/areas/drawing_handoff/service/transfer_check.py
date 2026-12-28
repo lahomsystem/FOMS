@@ -25,6 +25,7 @@ from foms.areas.drawing_fix.service.transfer import (
 )
 from foms.areas.drawing_handoff.service.transfer_job import TransferJob
 from foms.areas.drawing_handoff.service.transfer_plan import FilePlan, keep_current_plan, plan_transfer_files
+from foms.areas.drawing_pen.service.final_pen_guard import PEN_FINAL_LOST, unasked_pen_loss
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_policy import (
     can_transfer_drawing,
@@ -130,6 +131,14 @@ def place_files(job: TransferJob) -> Answer | None:
     return refused
 
 
+def check_pen(job: TransferJob) -> Answer | None:
+    """펜으로 적어 저장한 최종 도면이 이번 전달로 빠지면 되묻는다."""
+    if not (job.hotfix or job.final_upload):
+        return None
+    lost = unasked_pen_loss(job.old_files, job.plan.updated_files, job.new_files, ack_idents(job.ask.ack_worked))
+    return refusal(409, PEN_FINAL_LOST, ' '.join(w['text'] for w in lost), warnings=lost) if lost else None
+
+
 def check_factory(job: TransferJob) -> Answer | None:
     """고친 도면이 이미 만들고 있는 것인지 되묻고, 함께 고른 공장이 맞는지 본다."""
     if not job.hotfix:
@@ -147,7 +156,7 @@ def check_factory(job: TransferJob) -> Answer | None:
 
 def refuse_transfer(job: TransferJob) -> Answer | None:
     """검사를 정한 차례로 하고 처음 걸린 거절을 준다. 모두 지나면 ``None``."""
-    for step in (check_sender, check_as_order, read_files, check_files, place_files, check_factory):
+    for step in (check_sender, check_as_order, read_files, check_files, place_files, check_pen, check_factory):
         refused = step(job)
         if refused is not None:
             return refused

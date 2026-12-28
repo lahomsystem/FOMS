@@ -60,6 +60,7 @@
   {% if wizard_config.factory and wizard_config.factory.can_set %}<script type="module" src="{{ asset_url('dist/drawing-base-sheet-factory.js') }}"></script>{% endif %}
   {% if wizard_config.save_send.hotfix_stage %}<script type="module" src="{{ asset_url('dist/drawing-base-fix-send.js') }}"></script>{% endif %}
   {% if wizard_config.save_send.hotfix_stage and wizard_config.save_send.can_set_factory %}<script type="module" src="{{ asset_url('dist/drawing-base-hotfix-factory-pick.js') }}"></script>{% endif %}
+  <script type="module" src="{{ asset_url('dist/drawing-base-pen-final.js') }}"></script>
   <script type="module" src="{{ asset_url('dist/drawing-wizard.js') }}"></script>
   {# 알림 소켓과 알림 창. 둘을 잇는 일은 마법사 묶음의 frame/alert-bridge.ts 가 한다. notification-write.js 는 알림을 봤다고 서버에 알릴 때 쓴다. #}
   <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>

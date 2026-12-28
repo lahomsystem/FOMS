@@ -141,21 +141,25 @@
     if (!window.confirm("전달 대기 중인 저장 시트를 담당자에게 전달할까요?")) return;
     btn.disabled = true;
     try {
-      var res = await fetch(
-        "/api/orders/" + encodeURIComponent(orderId) + "/drawing-wizard/transfer-pending",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          // mode 미지정 — 서버가 보낸 시트의 옛 도면만 바꾼다(pending_send_mode).
-          body: JSON.stringify({ note: "" }),
-        }
-      );
-      var data = await res.json();
+      var post = async function (body) {
+        var res = await fetch(
+          "/api/orders/" + encodeURIComponent(orderId) + "/drawing-wizard/transfer-pending",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }
+        );
+        return res.json();
+      };
+      // mode 미지정 — 서버가 보낸 시트의 옛 도면만 바꾼다(pending_send_mode). 펜으로 적은 최종 도면이 빠지면 묻는다(pen-final-ask.js).
+      var data = await (window.FomsPenFinal ? window.FomsPenFinal.send(post, { note: "" }) : post({ note: "" }));
       if (data && data.success) {
         window.alert((data.data && data.data.message) || "전달되었습니다.");
         window.location.reload();
       } else {
         btn.disabled = false;
+        if (data && data.cancelled) return;
         window.alert("오류: " + ((data && data.message) || "전달 실패"));
       }
     } catch (err) {

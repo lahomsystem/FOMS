@@ -17,6 +17,7 @@ _FOLDED = {"workbench-board-data", "workbench-board-render", "workbench-board-ac
 _SAME_SCRIPT = {
     "workbench-board-as-search": "drawing-workbench-board", "workbench-dashboard": "drawing-workbench-dashboard",
     "workbench-request-drawer-dismiss": "drawing-base-request-drawer", "drawing-fix-send": "drawing-base-fix-send",
+    "pen-final-ask": "drawing-base-pen-final",
     "tablet-drawing-gallery": "drawing-workbench-tablet-gallery", "tablet-drawing-review": "drawing-workbench-tablet-review",
 }
 #: 태그에 적던 모양은 CSS 로, 누르는 일은 data-* 로 옮겼다. 글이 이것과 다르면 걷어 내지 않는다.

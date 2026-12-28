@@ -143,10 +143,10 @@ def test_tablet_card(app: Any, days: int | None, files: list[dict[str, str]]) ->
 def test_tablet_gallery_files(app: Any) -> None:
     """싣는 파일과 차례. 보내기 창을 만드는 것이 카드 모음보다 먼저 돌아야 한다."""
     tags = [re.sub(r'(dist/[\w-]+)[^"]*?(\.\w+)[^"]*"', r'\1\2"', tag) for tag in _FILES.findall(_gallery(app, []))]
-    assert ["type=\"module\"" in tag for tag in tags] == [False, True, True, True]
+    assert ["type=\"module\"" in tag for tag in tags] == [False, True, True, True, True]
     assert [re.search(r"dist/([\w.-]+)", tag)[1] for tag in tags] == [
-        "drawing-base-workbench-fix.css", "drawing-base-fix-send.js", "drawing-workbench-tablet-gallery.js",
-        "drawing-workbench-tablet-review.js"]
+        "drawing-base-workbench-fix.css", "drawing-base-fix-send.js", "drawing-base-pen-final.js",
+        "drawing-workbench-tablet-gallery.js", "drawing-workbench-tablet-review.js"]
 
 
 SHEET = {"sheet_not_found": False, "order_id": 7, "customer_name": "CLAUDE-TEST-손님", "sheet_count": 0, "timeline": [], "sheet_strip": [],

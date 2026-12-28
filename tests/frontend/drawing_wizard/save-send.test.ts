@@ -1,4 +1,5 @@
 /** [저장] 창: 칸 고르기 · 저장 · 전달 · 도면방까지의 차례와 보낸 본문을 옛것과 견준다. */
+import { readFileSync } from 'node:fs';
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { SaveSendConfig, WizardConfig } from '../../../frontend/drawing_wizard/core/types';
 import { cut, delayed, json, page as htmlAnswer, type Reply } from '../support/server';
@@ -112,6 +113,21 @@ test.each([[false, 1], [true, 2]])('한 장을 저장하고 보낸다(도면방 
   const body = seen.find((line) => line.includes('transfer-drawing'))!;
   expect(body).toContain('\\"pending_sheet_ids\\":[\\"s1\\"],\\"mode\\":\\"APPEND\\"');
   expect(seen.some((line) => line.includes('"도면방"'))).toBe(push);
+});
+
+test.each([[true, 2], [false, 1]])('펜으로 적은 최종 도면이 빠지면 묻는다(보내겠다 %s)', async (agrees, count) => {
+  const lost = { code: 'PEN_FINAL_LOST', warnings: [{ no: 1, ident: 'pen:k', text: '1번 도면은 펜으로 적었습니다.' }] };
+  const seen = await sameFrame(send({}, ({ note, page }) => {
+    const answers = [json({ success: false, message: '1번', data: lost }, 409), json({ success: true })];
+    page.server.on(TRANSFER, () => answers.shift()!);
+    vi.stubGlobal('confirm', (text: string) => { note('물음', text); return agrees; });
+    (new Function(readFileSync('static/js/drawing/pen-final-ask.js', 'utf8')) as () => void)();
+  }), ({ desk }) => { desk.sheets = [sheet('s1', '첫째')]; return go('one'); });
+  Reflect.deleteProperty(window, 'FomsPenFinal');
+  const bodies = seen.filter((line) => line.includes('transfer-drawing'));
+  expect(bodies).toHaveLength(count);
+  expect(bodies.pop()!.includes('pen:k')).toBe(agrees);
+  expect(seen.join()).toContain('그래도 보낼까요?');
 });
 
 /** 서버가 가진 그림이 여러 가지일 때 어느 시트를 다시 그리고 보내는지 본다. */

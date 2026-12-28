@@ -10,7 +10,7 @@ export const NOTE_MSG = '공장에 남길 메모를 적어 주세요.';
 export const PICK_MSG = '바꿀 도면을 골라 주세요.';
 export const HOTFIX_TEXT = '생산·시공 단계라 영업 확인 없이 바로 최종 도면이 되고 생산팀에 알림이 갑니다. 전달 취소로 되돌릴 수 없습니다.';
 /** 서버가 보내지 않고 되묻는 까닭. */
-const ASK_CODES: Record<string, boolean> = { WORKED_DRAWING: true, ORDER_MADE: true };
+const ASK_CODES: Record<string, boolean> = { WORKED_DRAWING: true, ORDER_MADE: true, PEN_FINAL_LOST: true };
 /** 묻는 사이에 공장 작업이 또 나아가면 서버가 다시 묻는다. 끝없이 묻지 않게 여기서 멈춘다. */
 const MOST_ASKS = 3;
 

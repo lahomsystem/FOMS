@@ -115,6 +115,11 @@ def scenes(staff: Any) -> dict[str, tuple[Callable[[int], Document], dict[str, A
             "drawing_status": status, "drawing_current_files": [file(n, "1장롱.png")], "drawing_wizard": {
                 "sheets": [{"id": "s-1"}, {"id": "s-2"}], "pending": {"s-2": {"key": "p.png"}}}}, {"holder": me, "stage": stage})
            for status, stage in (("RETURNED", "PRODUCTION"), ("TRANSFERRED", "PRODUCTION"), ("CONFIRMED", "CONFIRM"))},
+        "펜으로 저장하기 전 대기 도면": (lambda n: {**final, "drawing_current_files": [
+            {**file(n, "20261227_233807_a_drawing1_final_pen.png"), "sheet_id": "s-1"}, file(n, "2신발장.png")], "drawing_wizard": {
+                "sheets": [{"id": "s-1"}, {"id": "s-2"}], "pending": {
+                    sheet: {"key": f"orders/{n}/drawing_wizard/exports/20261223_053941_{sheet}.png"} for sheet in ("s-1", "s-2")}}},
+            {"holder": me, "stage": "CONFIRM"}),
         "시공 대기": (lambda n: {**final, "drawing_current_files": [file(n, "1장롱.png"), file(n, "2신발장.png")]}, {"holder": me, "stage": "CONSTRUCTION"}),
         "날이 갈림": (lambda n: {**final, "items": two_days, "drawing_current_files": [file(n, "1장롱.png", item_uids=["u1"])]}, {"holder": me, "stage": "PRODUCTION"}),
         "취소한 제품": (lambda n: {"items": [{"product_name": " 붙박이장 ", "cancelled": True, "status": "CANCELLED"}, {"product_name": ""}, {"product_name": "신발장"}]}, {}),

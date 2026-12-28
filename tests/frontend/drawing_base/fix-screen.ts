@@ -3,12 +3,13 @@
 import { readFileSync } from 'node:fs';
 import { onTestFinished, vi } from 'vitest';
 
-type Name = 'FomsAsRoomPush' | 'FomsFixPicks' | 'FomsFixSend';
+type Name = 'FomsAsRoomPush' | 'FomsFixPicks' | 'FomsFixSend' | 'FomsPenFinal';
 
 const ENTRIES = {
   FomsAsRoomPush: { old: 'as-room-push', load: () => import('../../../frontend/drawing_base/fix/as-room-push-main') },
   FomsFixPicks: { old: 'drawing-fix-picks', load: () => import('../../../frontend/drawing_base/fix/picks-main') },
   FomsFixSend: { old: 'drawing-fix-send', load: () => import('../../../frontend/drawing_base/fix/send-main') },
+  FomsPenFinal: { old: 'pen-final-ask', load: () => import('../../../frontend/drawing_base/fix/pen-final-main') },
 };
 
 /** 옛 스크립트가 부르는 이름으로 찾은 것. */

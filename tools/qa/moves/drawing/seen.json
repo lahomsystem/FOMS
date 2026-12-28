@@ -6,7 +6,7 @@
   "foms/api/drawing/as_drawing_files.py": ["a123cc5a40d14154", "5c54d5784b765f51", "_UPLOAD_FAILED", "_delete_keys", "_delete_unused", "_inspect", "_store", "api_as_drawing_file_remove", "api_as_drawing_files_add"],
   "foms/api/drawing/as_search.py": ["848d8745315520f0", "95bfb35c24f33d73", "api_as_search"],
   "foms/api/drawing/erp_orders_draftsman.py": ["f6ddbe950a486630", "aa8df3f784accd87", "_audit_draftsman_assign", "_customer_confirmed_alert_rows", "_finalize_customer_confirmed_alert", "api_order_assign_draftsman", "api_order_confirm_drawing_receipt", "api_orders_batch_assign_draftsman", "assign_draftsman_from_payload", "receipt_edit_required"],
-  "foms/api/drawing/erp_orders_drawing.py": ["0f2dcade49094032", "fea42584d8dfb07d", "DRAWING_HOTFIX_AUTO_CONFIRM", "DRAWING_HOTFIX_CONFIRM_NOTE", "DRAWING_TRANSFER_POLICY_ID", "ORDER_PUSH_STALE_FIELD", "_apply_hotfix_confirm", "_audit_drawing_gateway_upload", "_hotfix_production_detail", "_mark_order_push_stale", "_notify_remake_to_factory", "_register_transfer_drawing_files", "_transfer_target_info", "api_drawing_gateway_complete", "api_drawing_gateway_upload", "api_order_cancel_transfer", "api_order_transfer_drawing", "perform_drawing_transfer"],
+  "foms/api/drawing/erp_orders_drawing.py": ["8d52673d53cb0079", "fea42584d8dfb07d", "DRAWING_HOTFIX_AUTO_CONFIRM", "DRAWING_HOTFIX_CONFIRM_NOTE", "DRAWING_TRANSFER_POLICY_ID", "ORDER_PUSH_STALE_FIELD", "_apply_hotfix_confirm", "_audit_drawing_gateway_upload", "_hotfix_production_detail", "_mark_order_push_stale", "_notify_remake_to_factory", "_register_transfer_drawing_files", "_transfer_target_info", "api_drawing_gateway_complete", "api_drawing_gateway_upload", "api_order_cancel_transfer", "api_order_transfer_drawing", "perform_drawing_transfer"],
   "foms/api/drawing/erp_orders_drawing_fix.py": ["34aa8b9bf6eba37b", "2d98c3aeea0e5296", "CHECK_POLICY_ID", "FIX_START_POLICY_ID", "FIX_STOP_POLICY_ID", "REJECT_POLICY_ID", "_NOT_FOUND", "_SAVE_FAILED", "_actor_name", "_announce_reject", "_apply_request", "_customer", "_fail", "_handle", "_handle_request", "_record", "_record_request", "_reject_notification", "_request_write", "_write", "api_drawing_fix_request_check", "api_drawing_fix_request_reject", "api_drawing_fix_start", "api_drawing_fix_stop"],
   "foms/api/drawing/erp_orders_drawing_fix_read.py": ["63bd4ff256e8c383", "b0b5374f0404fb42", "_LIST_CAP", "_PREVIEW", "_arg_list", "_fail", "_plan", "_preview_files", "_sheet_taken", "_targets_needed", "api_drawing_fix_progress"],
   "foms/api/drawing/erp_orders_drawing_remove.py": ["9b6ac6258051df8b", "e0fd0760347a5fc8", "_hashes", "_release_wizard_storage", "api_drawing_remove_one"],
@@ -83,6 +83,7 @@
   "foms/services/orders/drawing_transfer_plan.py": ["44aeaf47d7729bd5", "", "*"],
   "foms/services/orders/drawing_wizard_pending.py": ["774ce97aafb705d9", "0defba0c034f7a32", "DrawingWizardPendingError", "PendingConcurrencyError", "PendingStateError", "_TRANSITIONS", "_exports_prefix", "_validate_object_key", "get_pending", "mark_delete_pending", "mark_deleted", "record_pending", "transition"],
   "foms/services/orders/final_drawing_gate.py": ["5e6c4db9293ad034", "", "*"],
+  "foms/services/orders/final_pen_guard.py": ["74609dea9cdf328a", "9ce9d74436913bc4"],
   "foms/services/orders/final_pen_save.py": ["9cbef112c93fcf3a", "", "*"],
   "foms/services/orders/item_no_drawing.py": ["eeacbd8bfd1c6bc6", "", "*"],
   "foms/services/orders/stage_override_drawing.py": ["11048d488270b510", "", "*"],
@@ -90,7 +91,7 @@
   "foms/web/drawing/agent_note.py": ["3982cab9b95e071c", "", "CHOICE_TEXT", "RULE_TEXT", "SHOW_NOTES", "_side_view", "can_answer", "erp_drawing_agent_note", "note_view"],
   "foms/web/drawing/tablet_sheet.py": ["41471bc25e32917f", "", "SHEET_TRANSFER_BLOCKED_TEXT", "_build_version_timeline", "_hotfix_sheet_view", "_logo_label", "_sheet_transfer_block_reason", "_sheet_transfer_replaced_count", "_to_month_day", "erp_drawing_workbench_tablet_sheet"],
   "foms/web/drawing/wizard.py": ["ead621ac52efaa53", "", "_WIZARD_UIS", "_WIZARD_UI_COOKIE", "_save_send_config", "_wizard_ui", "erp_drawing_workbench_wizard"],
-  "foms/web/drawing/workbench.py": ["b6b057a2fbb5a649", "dc570e3192f7c742", "HANDOVER_WAIT_STATUS", "WORKBENCH_OPEN_BUCKETS", "_DRAWING_IMAGE_EXTENSIONS", "_ORDER_CHANGE_ITEM_PREFIX", "_WORKBENCH_BUCKET_LABELS", "_build_detail_history", "_build_drawing_turn", "_build_handoff_files", "_build_handoff_thread", "_build_handoff_viewer_files", "_build_order_change_line", "_build_workbench_row", "_build_workbench_rows", "_cancelled_revision_fields", "_collect_order_change_events", "_common_measure_photos", "_construction_badge_level", "_detail_button_permissions", "_detail_order_brief", "_drawing_assignee_text", "_drawing_file_key", "_drawing_next_action_tone", "_drawing_row_sla_level", "_drawing_row_status_label", "_drawing_wizard_has_saved_work", "_event_target_files", "_event_target_numbers", "_filter_workbench_rows", "_history_event_after", "_history_event_at_raw", "_history_event_at_text", "_history_event_sort_key", "_history_file_names", "_is_drawing_image", "_latest_request_info", "_mark_order_change_ack_targets", "_pick_handoff_drawing", "_resolve_construction_date_display", "_revision_reference_files", "_revision_thread_fields", "_row_add_queue_extras", "_row_latest_fields", "_row_queue_scope", "_row_schedule_fields", "_row_search_hay", "_row_status_fields", "_row_summary_fields", "_row_turn_fields", "_sort_workbench_rows", "_target_files_text", "_unchecked_revision_request_count", "_workbench_bucket", "_workbench_row_in_queue", "_workbench_stats", "erp_drawing_workbench_dashboard", "erp_drawing_workbench_detail"],
+  "foms/web/drawing/workbench.py": ["eea35af4b45d2a43", "dc570e3192f7c742", "HANDOVER_WAIT_STATUS", "WORKBENCH_OPEN_BUCKETS", "_DRAWING_IMAGE_EXTENSIONS", "_ORDER_CHANGE_ITEM_PREFIX", "_WORKBENCH_BUCKET_LABELS", "_build_detail_history", "_build_drawing_turn", "_build_handoff_files", "_build_handoff_thread", "_build_handoff_viewer_files", "_build_order_change_line", "_build_workbench_row", "_build_workbench_rows", "_cancelled_revision_fields", "_collect_order_change_events", "_common_measure_photos", "_construction_badge_level", "_detail_button_permissions", "_detail_order_brief", "_drawing_assignee_text", "_drawing_file_key", "_drawing_next_action_tone", "_drawing_row_sla_level", "_drawing_row_status_label", "_drawing_wizard_has_saved_work", "_event_target_files", "_event_target_numbers", "_filter_workbench_rows", "_history_event_after", "_history_event_at_raw", "_history_event_at_text", "_history_event_sort_key", "_history_file_names", "_is_drawing_image", "_latest_request_info", "_mark_order_change_ack_targets", "_pick_handoff_drawing", "_resolve_construction_date_display", "_revision_reference_files", "_revision_thread_fields", "_row_add_queue_extras", "_row_latest_fields", "_row_queue_scope", "_row_schedule_fields", "_row_search_hay", "_row_status_fields", "_row_summary_fields", "_row_turn_fields", "_sort_workbench_rows", "_target_files_text", "_unchecked_revision_request_count", "_workbench_bucket", "_workbench_row_in_queue", "_workbench_stats", "erp_drawing_workbench_dashboard", "erp_drawing_workbench_detail"],
   "foms/web/drawing/workbench_board.py": ["cba378e7ee133bb3", "d438c87df13eeda7", "BOARD_BUCKETS", "LIST_ARG", "OFF_DAYS_AHEAD", "PRODUCTION_DAYS_AHEAD", "PRODUCTION_DAYS_BEHIND", "REMAKE_FIX_FALLBACK_REASON", "REMAKE_REASON_WORDS", "ROLE_ADMIN", "ROLE_DRAWING", "ROLE_OTHER", "ROLE_SALES", "ST_PRODUCTION", "_HANDOVER_STATES", "_LIST_SHAPING_ARGS", "_assignee_names", "_is_mine", "_named", "_remake_photos", "_row_days", "board_b4_for_request", "board_row", "board_state", "build_board_b4", "off_days", "production_board_row", "production_window", "remake_card_view", "remake_chip", "ship_day_fields", "viewer_role", "wants_board_b4", "week_days"],
   "foms/web/drawing/workbench_handover_badge.py": ["25b084031491b859", "", "*"],
   "static/css/contexts/drawing/agent-note.css": ["e5a52c09f8f209c2", "de364dab4d5baf20"],
@@ -109,12 +110,13 @@
   "static/css/contexts/drawing/workbench-request-drawer.css": ["4a4006c9e5e578d7", "3c331662a7335d64"],
   "static/css/contexts/drawing/workbench-stray-files.css": ["0734bd16c30d9645", "6f6ef04f5b3bf307"],
   "static/js/drawing/partner-option-review.js": ["7680a9b69055666e", "cfda6b44782f908f"],
+  "static/js/drawing/pen-final-ask.js": ["891652514accadc2", "99387ac986ca2f0d"],
   "templates/drawing/agent_note.html": ["29a89b0c4f0beb2f", "3fc548893bebd046"],
   "templates/drawing/layout.html": ["f45ee7728235fb39", "d9572cd60629fbcb"],
   "templates/drawing/partials/_mobile_filter_drawer.html": ["49e6cd30f04a922f", "802b98c1d5e8cf91"],
   "templates/drawing/partials/drawing_mobile_controls.html": ["0dc3ca7b949bb008", "8ec352d60c77273d"],
   "templates/drawing/partials/sheet_factory_macros.html": ["187173322db7185a", "6f91be6ddcf28b3b"],
-  "templates/drawing/partials/tablet_gallery_body.html": ["eff3f79e8b0aba11", "2c5a2f22eaeaa2e8"],
+  "templates/drawing/partials/tablet_gallery_body.html": ["43a55a6cde0850d7", "f23cd5e34f5032c1"],
   "templates/drawing/partials/tablet_sheet_body.html": ["8ceaa4cb86e61434", "6ce1c7bae2667448"],
   "templates/drawing/partials/wizard_v2_canvas.html": ["695b44fc0192d153", "6077708412cbee0c"],
   "templates/drawing/partials/wizard_v2_form.html": ["ea86f50716af34f3", "643d9b4fa7a4d713"],
@@ -128,7 +130,7 @@
   "templates/drawing/partials/workbench_dashboard_fragment.html": ["faca745f96659659", "ba46a3cf0e03ed81"],
   "templates/drawing/partials/workbench_dashboard_macros.html": ["b4e540655c8b2645", "d4201d7005fac7eb"],
   "templates/drawing/partials/workbench_dashboard_styles.html": ["3008b2b57f7f13a3", "5c6afedc0772eb94"],
-  "templates/drawing/partials/workbench_detail_body.html": ["c24453078a820b6a", "f25fb54a1e4b7462"],
+  "templates/drawing/partials/workbench_detail_body.html": ["4518bda6b7854abd", "71303c2e85276034"],
   "templates/drawing/partials/workbench_final_pen.html": ["01dcc91ff8e23a39", "3256eea75634d5c7"],
   "templates/drawing/partials/workbench_fix_progress.html": ["a8979109cf4183bd", "9322c01fefff3696"],
   "templates/drawing/partials/workbench_fix_requests.html": ["7f4a9316f1eb2193", "0f33f3977162cd52"],
@@ -139,7 +141,7 @@
   "templates/drawing/partials/workbench_mobile_queue_chunk.html": ["31631b6f8ab2765c", "989d4e3de8f7e56f"],
   "templates/drawing/partials/workbench_remake_card.html": ["2fa87bc2bc91f1d0", "fc4b9351a7e36bdc"],
   "templates/drawing/partials/workbench_request_drawer.html": ["e654b8aead3cd073", "c0047c6a45caf431"],
-  "templates/drawing/wizard.html": ["efcb57f670b02c0e", "1626816be8ea8875"],
+  "templates/drawing/wizard.html": ["7529c63e2f5f4406", "9c6e29edb60dd470"],
   "templates/drawing/workbench_dashboard.html": ["f362a9384def38b6", "a40b18113ede0632"],
   "templates/drawing/workbench_detail.html": ["baf638a8911d065a", "20693b5935842c26"],
   "templates/drawing/workbench_detail_fragment.html": ["844c00796133a7ce", "a394e19c19e336c2"]
@@ -677,7 +679,7 @@
     "foms/web/drawing/workbench.py:_revision_reference_files → foms/areas/drawing_detail/service/detail_page.py:_revision_reference_files": {"old": "6f645c2fbcaffb7b", "new": "ae227c1864310886", "verdict": "주석만 다름"},
     "foms/web/drawing/workbench.py:_revision_thread_fields → foms/areas/drawing_detail/service/detail_page.py:_revision_thread_fields": {"old": "b627f5bd7c603e87", "new": "b627f5bd7c603e87", "verdict": "같음"},
     "foms/web/drawing/workbench.py:_target_files_text → foms/areas/drawing_detail/service/detail_page.py:_target_files_text": {"old": "1dc38f2627d26d71", "new": "1dc38f2627d26d71", "verdict": "주석만 다름"},
-    "foms/web/drawing/workbench.py:erp_drawing_workbench_detail → foms/areas/drawing_detail/routes/detail_page.py:erp_drawing_workbench_detail": {"old": "7d2ea3394b67d9f8", "new": "224de308192d2455", "verdict": "다름", "dropped": "@erp_drawing_workbench_bp.route('/drawing-workbench/<int:order_id>')"}
+    "foms/web/drawing/workbench.py:erp_drawing_workbench_detail → foms/areas/drawing_detail/routes/detail_page.py:erp_drawing_workbench_detail": {"old": "7a72f166d62c4a88", "new": "224de308192d2455", "verdict": "다름", "dropped": "@erp_drawing_workbench_bp.route('/drawing-workbench/<int:order_id>')"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
@@ -695,7 +697,7 @@
     "foms/areas/drawing_detail/queries/detail_page.py": "fa39af21a3fecad2",
     "foms/areas/drawing_detail/routes/detail_page.py": "78429558fc984fdb",
     "foms/areas/drawing_detail/service/detail_buttons.py": "1c0a8505a9a20af2",
-    "foms/areas/drawing_detail/service/detail_desk.py": "1a17a7579345e674",
+    "foms/areas/drawing_detail/service/detail_desk.py": "d202908faf9dce7f",
     "foms/areas/drawing_detail/service/detail_order_change.py": "34a288c52cfa9ae8",
     "foms/areas/drawing_detail/service/detail_page.py": "2bb5b5628e3ca903",
     "foms/areas/drawing_fix/service/transfer.py": "86c1f8bb4190a2e1",
@@ -732,6 +734,7 @@
     "foms/services/orders/drawing_transfer.py": "6b73573d855c9344",
     "foms/services/orders/erp_policy_constants.py": "9b7c3dd548fe2eb1",
     "foms/services/orders/erp_policy_permissions.py": "b6a6dfcd2b187e13",
+    "foms/services/orders/final_pen_guard.py": "74609dea9cdf328a",
     "foms/services/orders/manager_names.py": "c4dd3ba44be3045c",
     "foms/services/orders/order_mutation_policy.py": "2b40b0763374b00a",
     "foms/services/orders/state_axes.py": "86b6fc7299d4c12c",
@@ -739,7 +742,7 @@
     "foms/services/production/home_access.py": "9a40df04b29ca7f2",
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "a67b45ca571a8455",
-    "foms/web/drawing/workbench.py": "b6b057a2fbb5a649",
+    "foms/web/drawing/workbench.py": "eea35af4b45d2a43",
     "foms/web/drawing/workbench_board.py": "cba378e7ee133bb3",
     "foms/web/drawing/workbench_handover_badge.py": "25b084031491b859",
     "models.py": "b21a1d0f9a4faaf7"
@@ -1066,7 +1069,7 @@
     "templates/drawing/partials/workbench_detail_body.html#1:setupReadonlyValueCopy → frontend/drawing_detail/screen/copy-value.ts:startValueCopy": {"old": "663d15a54a5049d2", "new": "2d82f89c2a876a9e", "verdict": "다름"},
     "templates/drawing/partials/workbench_detail_body.html#1:showWorkbenchToast → frontend/drawing_detail/screen/notice.ts:notify": {"old": "02088a6e6d3bd18d", "new": "a0e33ac45e65eff5", "verdict": "다름"},
     "templates/drawing/partials/workbench_detail_body.html#1:submitRevision → frontend/drawing_detail/screen/revision.ts:submitRevision": {"old": "0c6d70612ac630c2", "new": "1f43a306325aba28", "verdict": "다름", "calls": {"document.querySelectorAll → refusal": ""}},
-    "templates/drawing/partials/workbench_detail_body.html#1:submitTransfer → frontend/drawing_detail/screen/transfer.ts:submitTransfer": {"old": "dddfa5902c8b94af", "new": "d30f7735e3f8afe3", "verdict": "다름", "calls": {"document.getElementById → byId (frontend/drawing_detail/screen/page)": ""}},
+    "templates/drawing/partials/workbench_detail_body.html#1:submitTransfer → frontend/drawing_detail/screen/transfer.ts:submitTransfer": {"old": "2c9fc9ae306e5a37", "new": "d30f7735e3f8afe3", "verdict": "다름", "calls": {"document.getElementById → byId (frontend/drawing_detail/screen/page)": ""}},
     "templates/drawing/partials/workbench_detail_body.html#1:toggleRevisionCheck → frontend/drawing_detail/screen/revision.ts:toggleRevisionCheck": {"old": "c4e7089e156061ce", "new": "096afbb1ac5cd782", "verdict": "다름"},
     "templates/drawing/partials/workbench_detail_body.html#1:uploadRevisionGatewayFiles → frontend/drawing_detail/screen/upload-references.ts:uploadReferences": {"old": "891bdf982929ae71", "new": "ef0abadaa61da5ee", "verdict": "다름"},
     "templates/drawing/partials/workbench_detail_body.html#1:uploadToDrawingCategory → frontend/drawing_detail/screen/upload-drawings.ts:uploadDrawings": {"old": "fb4c8a05ae1fab46", "new": "ce6f409c16a593cf", "verdict": "다름"},
@@ -1077,7 +1080,7 @@
     "templates/drawing/partials/workbench_detail_body.html#1:window.removeFileFromPreview → frontend/drawing_detail/screen/file-preview.ts:removeFile": {"old": "3ff55ebc7d60d831", "new": "9f3d7c9708cfb198", "verdict": "다름"},
     "templates/drawing/partials/workbench_detail_body.html#1:window.selectAllRevisionCards → frontend/drawing_detail/screen/choose-cards.ts:toggleAllRevisionTargets": {"old": "67f46ddd76d47b74", "new": "e748702cc8db9df2", "verdict": "다름"},
     "templates/drawing/partials/workbench_detail_body.html#1:window.selectAllTargetCards → frontend/drawing_detail/screen/choose-cards.ts:toggleAllTargets": {"old": "6b3d26cfa5728510", "new": "31629859d8c37006", "verdict": "다름"},
-    "templates/drawing/partials/workbench_detail_body.html#1:window.toggleAllPendingCards → frontend/drawing_detail/screen/choose-cards.ts:toggleAllPending": {"old": "5ad9f132c52a0e5e", "new": "4b3b6c15b1f54293", "verdict": "다름"},
+    "templates/drawing/partials/workbench_detail_body.html#1:window.toggleAllPendingCards → frontend/drawing_detail/screen/choose-cards.ts:toggleAllPending": {"old": "5ad9f132c52a0e5e", "new": "c15191a10498f7e9", "verdict": "다름"},
     "templates/drawing/partials/workbench_detail_body.html#1:window.toggleDrawingTargetCard → frontend/drawing_detail/screen/choose-cards.ts:toggleTarget": {"old": "7a9d79f1dc5c3b5b", "new": "97be9f2f8ed1acc4", "verdict": "다름"},
     "templates/drawing/partials/workbench_detail_body.html#1:window.toggleRevisionTargetCard → frontend/drawing_detail/screen/choose-cards.ts:toggleRevisionTarget": {"old": "960c6a9f113320c5", "new": "b4b3e85592b67cd7", "verdict": "다름"},
     "templates/drawing/partials/workbench_detail_body.html#1:window.toggleTransferTargetCards → frontend/drawing_detail/screen/choose-cards.ts:followMode": {"old": "cc222ef41e1ee983", "new": "16a8052956f776fa", "verdict": "다름", "calls": {"document.getElementById → byId (frontend/drawing_detail/screen/page)": "", "document.querySelectorAll → all (frontend/drawing_detail/screen/page)": ""}}
@@ -1085,7 +1088,7 @@
    "reads": {
     "frontend/drawing_detail/screen/assign.ts": "f07b4daed1983254",
     "frontend/drawing_detail/screen/cancel-transfer.ts": "347a2b4dc5a12005",
-    "frontend/drawing_detail/screen/choose-cards.ts": "1c0d946acd10f36e",
+    "frontend/drawing_detail/screen/choose-cards.ts": "5a06557c95abe334",
     "frontend/drawing_detail/screen/copy-value.ts": "a0653fc52550866e",
     "frontend/drawing_detail/screen/dropzone.ts": "7b0c798c9b6ee5eb",
     "frontend/drawing_detail/screen/file-input.ts": "ddc2f69877046353",
@@ -1098,11 +1101,11 @@
     "frontend/drawing_detail/screen/room-push.ts": "cd2b31011b29245a",
     "frontend/drawing_detail/screen/screen.ts": "f27148d4ca42258a",
     "frontend/drawing_detail/screen/transfer-words.ts": "deac4c96935b3b2f",
-    "frontend/drawing_detail/screen/transfer.ts": "19e7d17e02753377",
+    "frontend/drawing_detail/screen/transfer.ts": "1a9676bd42fb9e56",
     "frontend/drawing_detail/screen/upload-drawings.ts": "0cd656f43be9c1c0",
     "frontend/drawing_detail/screen/upload-references.ts": "79babee71789a8f6",
     "frontend/drawing_detail/screen/viewer.ts": "6fe7b7a59ef3c47f",
-    "templates/drawing/partials/workbench_detail_body.html": "c24453078a820b6a"
+    "templates/drawing/partials/workbench_detail_body.html": "4518bda6b7854abd"
    },
    "rest": {},
    "text": "89224a0a4c235e0a"
@@ -1117,7 +1120,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "6453f115d4c9987d"
+   "text": "b5762a743e73d191"
   },
   "R19-f1": {
    "pairs": {
@@ -1440,7 +1443,7 @@
    },
    "reads": {
     "db.py": "e5b0397c25164962",
-    "foms/api/drawing/erp_orders_drawing.py": "0f2dcade49094032",
+    "foms/api/drawing/erp_orders_drawing.py": "8d52673d53cb0079",
     "foms/api/drawing/erp_orders_drawing_fix.py": "34aa8b9bf6eba37b",
     "foms/api/drawing/erp_orders_drawing_fix_read.py": "63bd4ff256e8c383",
     "foms/api/drawing/erp_orders_sheet_factory.py": "4fa5f478e8853cbf",
@@ -1658,7 +1661,7 @@
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "a67b45ca571a8455",
     "foms/web/drawing/agent_note.py": "3982cab9b95e071c",
-    "foms/web/drawing/workbench.py": "b6b057a2fbb5a649",
+    "foms/web/drawing/workbench.py": "eea35af4b45d2a43",
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
@@ -1698,7 +1701,7 @@
     "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_complete → foms/areas/drawing_handoff/routes/transfer.py:api_drawing_gateway_complete": {"old": "cba5478a53e823c2", "new": "f11e6398e47ccd64", "verdict": "다름", "dropped": "@erp_orders_drawing_bp.route('/<int:order_id>/drawing-gateway/complete', methods=['POST'])"},
     "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_upload → foms/areas/drawing_handoff/routes/transfer.py:api_drawing_gateway_upload": {"old": "0b2f819901de7d74", "new": "a7e4f40cf1b3a871", "verdict": "다름", "dropped": "@erp_orders_drawing_bp.route('/<int:order_id>/drawing-gateway-upload', methods=['POST'])"},
     "foms/api/drawing/erp_orders_drawing.py:api_order_transfer_drawing → foms/areas/drawing_handoff/routes/transfer.py:api_order_transfer_drawing": {"old": "cf5600ba92ba2da6", "new": "95b0ff38320caf92", "verdict": "다름", "dropped": "@erp_orders_drawing_bp.route('/<int:order_id>/transfer-drawing', methods=['POST'])"},
-    "foms/api/drawing/erp_orders_drawing.py:perform_drawing_transfer → foms/areas/drawing_handoff/service/transfer.py:perform_drawing_transfer": {"old": "93de7561c29dce26", "new": "9af86ca1b333c0e7", "verdict": "다름"},
+    "foms/api/drawing/erp_orders_drawing.py:perform_drawing_transfer → foms/areas/drawing_handoff/service/transfer.py:perform_drawing_transfer": {"old": "f02ebec42730aa19", "new": "9af86ca1b333c0e7", "verdict": "다름"},
     "foms/services/drawing_confirm_cleanup.py:_file_key → foms/areas/drawing_base/service/confirm_cleanup.py:_file_key": {"old": "2ba682c8cc592352", "new": "2ba682c8cc592352", "verdict": "주석만 다름", "beside": true},
     "foms/services/drawing_confirm_cleanup.py:_normalize_file_entry → foms/areas/drawing_base/service/confirm_cleanup.py:_normalize_file_entry": {"old": "59debb466b703add", "new": "63c95e1cd670e159", "verdict": "주석만 다름", "beside": true},
     "foms/services/drawing_confirm_cleanup.py:finalize_drawing_files_on_confirm → foms/areas/drawing_base/service/confirm_cleanup.py:finalize_drawing_files_on_confirm": {"old": "1ff937699d2b85df", "new": "1ff937699d2b85df", "verdict": "주석만 다름", "beside": true},
@@ -1737,7 +1740,7 @@
    },
    "reads": {
     "db.py": "e5b0397c25164962",
-    "foms/api/drawing/erp_orders_drawing.py": "0f2dcade49094032",
+    "foms/api/drawing/erp_orders_drawing.py": "8d52673d53cb0079",
     "foms/api/files/__init__.py": "fdd338769e32bebb",
     "foms/api/files/routes.py": "79dd2b11e96185de",
     "foms/api/notifications/__init__.py": "19bbdd466aae17b2",
@@ -1749,7 +1752,7 @@
     "foms/areas/drawing_handoff/routes/transfer.py": "9cb117ea4d7c8684",
     "foms/areas/drawing_handoff/service/transfer.py": "389eb06b2995f589",
     "foms/areas/drawing_handoff/service/transfer_after.py": "185a059623e8e949",
-    "foms/areas/drawing_handoff/service/transfer_check.py": "8cae7db2ab555366",
+    "foms/areas/drawing_handoff/service/transfer_check.py": "82a163c251025112",
     "foms/areas/drawing_handoff/service/transfer_hotfix.py": "36e36a7cfce47570",
     "foms/areas/drawing_handoff/service/transfer_job.py": "a97f07e7d1262eed",
     "foms/areas/drawing_handoff/service/transfer_marks.py": "188a7b1c82b99ab9",
@@ -1792,6 +1795,7 @@
     "foms/services/orders/drawing_transfer_plan.py": "44aeaf47d7729bd5",
     "foms/services/orders/erp_policy_permissions.py": "b6a6dfcd2b187e13",
     "foms/services/orders/final_drawing_gate.py": "5e6c4db9293ad034",
+    "foms/services/orders/final_pen_guard.py": "74609dea9cdf328a",
     "foms/services/orders/final_pen_save.py": "9cbef112c93fcf3a",
     "foms/services/orders/manager_names.py": "c4dd3ba44be3045c",
     "foms/services/orders/regional_auto_share.py": "eef2cf22004fa1e4",
@@ -1835,7 +1839,7 @@
    "reads": {
     "db.py": "e5b0397c25164962",
     "foms/api/drawing/erp_orders_draftsman.py": "f6ddbe950a486630",
-    "foms/api/drawing/erp_orders_drawing.py": "0f2dcade49094032",
+    "foms/api/drawing/erp_orders_drawing.py": "8d52673d53cb0079",
     "foms/api/drawing/erp_orders_revision.py": "e7427acc1825e588",
     "foms/api/notifications/__init__.py": "19bbdd466aae17b2",
     "foms/areas/drawing_confirm/service/revision.py": "9ffb876c19d2f825",
@@ -2181,7 +2185,7 @@
    },
    "reads": {
     "db.py": "e5b0397c25164962",
-    "foms/api/drawing/erp_orders_drawing.py": "0f2dcade49094032",
+    "foms/api/drawing/erp_orders_drawing.py": "8d52673d53cb0079",
     "foms/api/drawing/erp_orders_drawing_remove.py": "9b6ac6258051df8b",
     "foms/api/drawing/erp_orders_item_cancel.py": "2caff0c36c19a921",
     "foms/api/drawing/wizard.py": "34ff76cdc0b9baa3",
@@ -2319,7 +2323,7 @@
     "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_upload → foms/areas/drawing_handoff/routes/transfer.py:api_drawing_gateway_upload": {"old": "0b2f819901de7d74", "new": "a7e4f40cf1b3a871", "verdict": "다름", "dropped": "@erp_orders_drawing_bp.route('/<int:order_id>/drawing-gateway-upload', methods=['POST'])"},
     "foms/api/drawing/erp_orders_drawing.py:api_order_cancel_transfer → foms/areas/drawing_handoff/routes/cancel_transfer.py:api_order_cancel_transfer": {"old": "9de3542438cbd041", "new": "6996e8596c2b9bbe", "verdict": "다름", "dropped": "@erp_orders_drawing_bp.route('/<int:order_id>/cancel-transfer', methods=['POST'])"},
     "foms/api/drawing/erp_orders_drawing.py:api_order_transfer_drawing → foms/areas/drawing_handoff/routes/transfer.py:api_order_transfer_drawing": {"old": "cf5600ba92ba2da6", "new": "95b0ff38320caf92", "verdict": "다름", "dropped": "@erp_orders_drawing_bp.route('/<int:order_id>/transfer-drawing', methods=['POST'])"},
-    "foms/api/drawing/erp_orders_drawing.py:perform_drawing_transfer → foms/areas/drawing_handoff/service/transfer.py:perform_drawing_transfer": {"old": "93de7561c29dce26", "new": "9af86ca1b333c0e7", "verdict": "다름"},
+    "foms/api/drawing/erp_orders_drawing.py:perform_drawing_transfer → foms/areas/drawing_handoff/service/transfer.py:perform_drawing_transfer": {"old": "f02ebec42730aa19", "new": "9af86ca1b333c0e7", "verdict": "다름"},
     "foms/api/drawing/erp_orders_drawing_fix.py:CHECK_POLICY_ID → foms/areas/drawing_fix/service/fix.py:CHECK_POLICY_ID": {"old": "7cb0e8894b142346", "new": "7cb0e8894b142346", "verdict": "같음"},
     "foms/api/drawing/erp_orders_drawing_fix.py:FIX_START_POLICY_ID → foms/areas/drawing_fix/service/fix.py:FIX_START_POLICY_ID": {"old": "fe0b3ee17e967e2c", "new": "fe0b3ee17e967e2c", "verdict": "주석만 다름"},
     "foms/api/drawing/erp_orders_drawing_fix.py:FIX_STOP_POLICY_ID → foms/areas/drawing_fix/service/fix.py:FIX_STOP_POLICY_ID": {"old": "a4ac5358354e59f4", "new": "a4ac5358354e59f4", "verdict": "같음"},
@@ -3824,7 +3828,7 @@
     "foms/web/drawing/workbench.py:_workbench_row_in_queue → foms/areas/drawing_workbench/service/list_filter.py:workbench_row_in_queue": {"old": "e752ea531c742e7e", "new": "e752ea531c742e7e", "verdict": "같음"},
     "foms/web/drawing/workbench.py:_workbench_stats → foms/areas/drawing_workbench/service/list_filter.py:workbench_stats": {"old": "feb4ea91da75889a", "new": "1a5c893bed357a35", "verdict": "다름"},
     "foms/web/drawing/workbench.py:erp_drawing_workbench_dashboard → foms/areas/drawing_workbench/routes/list_page.py:erp_drawing_workbench_dashboard": {"old": "7b228939045e9370", "new": "febd424388f77786", "verdict": "다름", "dropped": "@erp_drawing_workbench_bp.route('/drawing-workbench')"},
-    "foms/web/drawing/workbench.py:erp_drawing_workbench_detail → foms/areas/drawing_detail/routes/detail_page.py:erp_drawing_workbench_detail": {"old": "7d2ea3394b67d9f8", "new": "224de308192d2455", "verdict": "다름", "dropped": "@erp_drawing_workbench_bp.route('/drawing-workbench/<int:order_id>')"},
+    "foms/web/drawing/workbench.py:erp_drawing_workbench_detail → foms/areas/drawing_detail/routes/detail_page.py:erp_drawing_workbench_detail": {"old": "7a72f166d62c4a88", "new": "224de308192d2455", "verdict": "다름", "dropped": "@erp_drawing_workbench_bp.route('/drawing-workbench/<int:order_id>')"},
     "foms/web/drawing/workbench_board.py:BOARD_BUCKETS → foms/areas/drawing_workbench/service/board.py:BOARD_BUCKETS": {"old": "82bd6c8eec5c803f", "new": "82bd6c8eec5c803f", "verdict": "주석만 다름"},
     "foms/web/drawing/workbench_board.py:LIST_ARG → foms/areas/drawing_workbench/routes/board.py:LIST_ARG": {"old": "c996bd4de5d3e727", "new": "c996bd4de5d3e727", "verdict": "같음"},
     "foms/web/drawing/workbench_board.py:OFF_DAYS_AHEAD → foms/areas/drawing_workbench/service/board.py:OFF_DAYS_AHEAD": {"old": "e51a54b27576b4fc", "new": "e51a54b27576b4fc", "verdict": "같음"},
@@ -3869,7 +3873,7 @@
     "foms/api/drawing/as_drawing_files.py": "a123cc5a40d14154",
     "foms/api/drawing/as_search.py": "848d8745315520f0",
     "foms/api/drawing/erp_orders_draftsman.py": "f6ddbe950a486630",
-    "foms/api/drawing/erp_orders_drawing.py": "0f2dcade49094032",
+    "foms/api/drawing/erp_orders_drawing.py": "8d52673d53cb0079",
     "foms/api/drawing/erp_orders_drawing_fix.py": "34aa8b9bf6eba37b",
     "foms/api/drawing/erp_orders_drawing_fix_read.py": "63bd4ff256e8c383",
     "foms/api/drawing/erp_orders_drawing_remove.py": "9b6ac6258051df8b",
@@ -3973,7 +3977,7 @@
     "foms/areas/drawing_detail/service/blueprint.py": "58ee26f6d7a934d7",
     "foms/areas/drawing_detail/service/blueprint_backfill.py": "148ea33a5bfdb5dd",
     "foms/areas/drawing_detail/service/detail_buttons.py": "1c0a8505a9a20af2",
-    "foms/areas/drawing_detail/service/detail_desk.py": "1a17a7579345e674",
+    "foms/areas/drawing_detail/service/detail_desk.py": "d202908faf9dce7f",
     "foms/areas/drawing_detail/service/detail_order_change.py": "34a288c52cfa9ae8",
     "foms/areas/drawing_detail/service/detail_page.py": "2bb5b5628e3ca903",
     "foms/areas/drawing_fix/queries/__init__.py": "e69de29bb2d1d643",
@@ -4008,7 +4012,7 @@
     "foms/areas/drawing_handoff/service/revision_check.py": "b5096f50a794c766",
     "foms/areas/drawing_handoff/service/transfer.py": "389eb06b2995f589",
     "foms/areas/drawing_handoff/service/transfer_after.py": "185a059623e8e949",
-    "foms/areas/drawing_handoff/service/transfer_check.py": "8cae7db2ab555366",
+    "foms/areas/drawing_handoff/service/transfer_check.py": "82a163c251025112",
     "foms/areas/drawing_handoff/service/transfer_hotfix.py": "36e36a7cfce47570",
     "foms/areas/drawing_handoff/service/transfer_job.py": "a97f07e7d1262eed",
     "foms/areas/drawing_handoff/service/transfer_marks.py": "188a7b1c82b99ab9",
@@ -4224,6 +4228,7 @@
     "foms/services/orders/erp_policy_constants.py": "9b7c3dd548fe2eb1",
     "foms/services/orders/erp_policy_permissions.py": "b6a6dfcd2b187e13",
     "foms/services/orders/final_drawing_gate.py": "5e6c4db9293ad034",
+    "foms/services/orders/final_pen_guard.py": "74609dea9cdf328a",
     "foms/services/orders/final_pen_save.py": "9cbef112c93fcf3a",
     "foms/services/orders/item_no_drawing.py": "eeacbd8bfd1c6bc6",
     "foms/services/orders/manager_names.py": "c4dd3ba44be3045c",
@@ -4287,7 +4292,7 @@
     "foms/web/drawing/agent_note.py": "3982cab9b95e071c",
     "foms/web/drawing/tablet_sheet.py": "41471bc25e32917f",
     "foms/web/drawing/wizard.py": "ead621ac52efaa53",
-    "foms/web/drawing/workbench.py": "b6b057a2fbb5a649",
+    "foms/web/drawing/workbench.py": "eea35af4b45d2a43",
     "foms/web/drawing/workbench_board.py": "cba378e7ee133bb3",
     "foms/web/drawing/workbench_handover_badge.py": "25b084031491b859",
     "models.py": "b21a1d0f9a4faaf7"
@@ -4361,7 +4366,7 @@
    },
    "reads": {
     "db.py": "e5b0397c25164962",
-    "foms/api/drawing/erp_orders_drawing.py": "0f2dcade49094032",
+    "foms/api/drawing/erp_orders_drawing.py": "8d52673d53cb0079",
     "foms/api/drawing/final_pen.py": "43fb7a3a3f27f936",
     "foms/areas/drawing_base/service/confirm_cleanup.py": "571d7dc325ba6dd4",
     "foms/areas/drawing_base/service/confirm_drawing_gate.py": "ee4a945347300541",
@@ -4667,7 +4672,7 @@
     "foms/services/request_utils.py": "30981d5465e225b3",
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "a67b45ca571a8455",
-    "foms/web/drawing/workbench.py": "b6b057a2fbb5a649",
+    "foms/web/drawing/workbench.py": "eea35af4b45d2a43",
     "foms/web/drawing/workbench_board.py": "cba378e7ee133bb3",
     "foms/web/drawing/workbench_handover_badge.py": "25b084031491b859",
     "models.py": "b21a1d0f9a4faaf7"
@@ -4961,7 +4966,7 @@
    "reads": {
     "db.py": "e5b0397c25164962",
     "foms/api/drawing/as_search.py": "848d8745315520f0",
-    "foms/api/drawing/erp_orders_drawing.py": "0f2dcade49094032",
+    "foms/api/drawing/erp_orders_drawing.py": "8d52673d53cb0079",
     "foms/api/drawing/request_drawer.py": "0b2e31c847670503",
     "foms/api/drawing/wizard.py": "34ff76cdc0b9baa3",
     "foms/api/files/__init__.py": "fdd338769e32bebb",
@@ -5081,7 +5086,7 @@
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "a67b45ca571a8455",
     "foms/web/drawing/tablet_sheet.py": "41471bc25e32917f",
-    "foms/web/drawing/workbench.py": "b6b057a2fbb5a649",
+    "foms/web/drawing/workbench.py": "eea35af4b45d2a43",
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
@@ -5254,7 +5259,7 @@
     "static/js/foms/tablet-drawing-gallery.js:tabletUiReady → frontend/drawing_workbench/list/tablet-gallery-screen.ts:tabletUiReady": {"old": "eb9690390ee801f0", "new": "09d88315e0bf8c1a", "verdict": "다름"},
     "static/js/foms/tablet-drawing-gallery.js:toggleCard → frontend/drawing_workbench/list/tablet-gallery-pick.ts:toggleCard": {"old": "ac7ef2ff531fb95d", "new": "3f97ec46f431dd85", "verdict": "부르는 이름만 다름", "calls": {"setCardSelected → setSelected": ""}},
     "static/js/foms/tablet-drawing-gallery.js:transferFix → frontend/drawing_workbench/list/tablet-gallery-send.ts:transferFix": {"old": "ac35bbaf167f94ef", "new": "", "verdict": "없어짐"},
-    "static/js/foms/tablet-drawing-gallery.js:transferPending → frontend/drawing_workbench/list/tablet-gallery-send.ts:transferPending": {"old": "c9bbcc02c53aaebd", "new": "", "verdict": "없어짐"},
+    "static/js/foms/tablet-drawing-gallery.js:transferPending → frontend/drawing_workbench/list/tablet-gallery-send.ts:transferPending": {"old": "5633648ad1e665cf", "new": "", "verdict": "없어짐"},
     "static/js/foms/tablet-drawing-gallery.js:updateBar → frontend/drawing_workbench/list/tablet-gallery-pick.ts:updateBar": {"old": "e3f2236cec260dae", "new": "165f5e19aece807f", "verdict": "다름"},
     "static/js/foms/tablet-drawing-gallery.js:writeSize → frontend/drawing_workbench/list/tablet-gallery-size.ts:writeSize": {"old": "52cdd466d919c80c", "new": "17870acf3e160b67", "verdict": "다름"}
    },
@@ -5263,9 +5268,9 @@
     "frontend/drawing_workbench/list/tablet-gallery-pick.ts": "f841a82c57a5dd67",
     "frontend/drawing_workbench/list/tablet-gallery-press.ts": "699b0f593adf1499",
     "frontend/drawing_workbench/list/tablet-gallery-screen.ts": "c9e390daae32b4de",
-    "frontend/drawing_workbench/list/tablet-gallery-send.ts": "16590d60ec1dd2aa",
+    "frontend/drawing_workbench/list/tablet-gallery-send.ts": "3d4075509c480294",
     "frontend/drawing_workbench/list/tablet-gallery-size.ts": "05cdd55f2ee6a960",
-    "static/js/foms/tablet-drawing-gallery.js": "df4db6358b2e6f42"
+    "static/js/foms/tablet-drawing-gallery.js": "1b8a00b044880772"
    },
    "rest": {
     "static/js/foms/tablet-drawing-gallery.js": "ed18f01053c780bb"
@@ -5335,7 +5340,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "6ff944a544ca35c1"
+   "text": "6332e2147e3da247"
   },
   "R19-s1": {
    "pairs": {
@@ -5931,7 +5936,7 @@
     "static/js/drawing/save-send.js:sendBox → frontend/drawing_wizard/save/send.ts:sendBox": {"old": "38c3795d2a54f514", "new": "", "verdict": "없어짐"},
     "static/js/drawing/save-send.js:sendNote → frontend/drawing_wizard/save/send.ts:sendNote": {"old": "fc6d28ca26bf12a3", "new": "a6bd03b440848e0d", "verdict": "선언만 다름"},
     "static/js/drawing/save-send.js:sync → frontend/drawing_wizard/save/send.ts:sync": {"old": "a2ad680a07435f1e", "new": "d9bf37f7ccbc5f41", "verdict": "다름"},
-    "static/js/drawing/save-send.js:transfer → frontend/drawing_wizard/save/send.ts:transfer": {"old": "ccbc8d6a8af97772", "new": "ddda2f8c7604f682", "verdict": "다름"},
+    "static/js/drawing/save-send.js:transfer → frontend/drawing_wizard/save/send.ts:transfer": {"old": "037a0075c3c209c7", "new": "4d1dd0302083bc91", "verdict": "다름"},
     "static/js/drawing/save-send.js:wantPush → frontend/drawing_wizard/save/send.ts:wantPush": {"old": "a94140779edbbf64", "new": "9d8f73738201dac3", "verdict": "다름"},
     "static/js/drawing/save-send.js:wantSend → frontend/drawing_wizard/save/send.ts:wantSend": {"old": "286acecdb2338923", "new": "570c7eaa7f437445", "verdict": "다름"},
     "static/js/drawing/save-send.js:writeChoice → frontend/drawing_wizard/save/send.ts:writeChoice": {"old": "07e9ce70cac07204", "new": "f5801f082fb2fdb9", "verdict": "다름"},
@@ -6090,7 +6095,7 @@
     "frontend/drawing_wizard/review/card.ts": "5a8ef97d27659381",
     "frontend/drawing_wizard/review/memo.ts": "1aaa7de65e389233",
     "frontend/drawing_wizard/save/send-plan.ts": "7232f5a01176fa1e",
-    "frontend/drawing_wizard/save/send.ts": "1458737b85c1c058",
+    "frontend/drawing_wizard/save/send.ts": "a031edc522cf7929",
     "frontend/drawing_wizard/save/status.ts": "d69c25fead2faeb0",
     "frontend/drawing_wizard/save/transfer.ts": "9292957eeaba370e",
     "frontend/drawing_wizard/sheet/blank.ts": "aced62dba3078141",
@@ -6107,7 +6112,7 @@
     "static/js/drawing/part-arrange.js": "6fe61a36167a8d5c",
     "static/js/drawing/review-card.js": "7df08289a55ecec9",
     "static/js/drawing/review-memo.js": "7132fc6798dfe19b",
-    "static/js/drawing/save-send.js": "8eb94b3c44dc38ee",
+    "static/js/drawing/save-send.js": "b6e667f1f010e37a",
     "static/js/drawing/save-status.js": "71e4d0a105439115",
     "static/js/drawing/sheet-ids.js": "e0a56d1aaa181e11",
     "static/js/drawing/wizard-alert-bridge.js": "27c043b8b8656bf4",
@@ -6150,7 +6155,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "2246045ef8fef86e"
+   "text": "e803f2066c3ab15b"
   },
   "R19-w2": {
    "pairs": {
@@ -6273,7 +6278,7 @@
    "reads": {
     "db.py": "e5b0397c25164962",
     "foms/api/drawing/as_drawing.py": "11363e8fc976e2eb",
-    "foms/api/drawing/erp_orders_drawing.py": "0f2dcade49094032",
+    "foms/api/drawing/erp_orders_drawing.py": "8d52673d53cb0079",
     "foms/api/drawing/wizard.py": "34ff76cdc0b9baa3",
     "foms/areas/drawing_as/service/drawing.py": "31a08a2965b84061",
     "foms/areas/drawing_as/service/drawing_run.py": "b95b31ace26d2fbb",
@@ -6514,7 +6519,7 @@
     "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
     "foms/web/auth/routes.py": "a67b45ca571a8455",
     "foms/web/drawing/wizard.py": "ead621ac52efaa53",
-    "foms/web/drawing/workbench.py": "b6b057a2fbb5a649",
+    "foms/web/drawing/workbench.py": "eea35af4b45d2a43",
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
@@ -8057,7 +8062,7 @@
     "static/js/drawing/drawing-fix-picks.js:NEW → frontend/drawing_base/fix/picks.ts:NEW": {"old": "dbe8db74484e70f6", "new": "c5cc4dc581903ffc", "verdict": "선언만 다름"},
     "static/js/drawing/drawing-fix-picks.js:create → frontend/drawing_base/fix/picks.ts:create": {"old": "b3cd6fef384346ba", "new": "d570da7578aeec70", "verdict": "다름"},
     "static/js/drawing/drawing-fix-picks.js:fileKeys → frontend/drawing_base/fix/picks.ts:fileKeys": {"old": "48d6e1f6853d8d7d", "new": "0a38ad384b7c1e2d", "verdict": "다름"},
-    "static/js/drawing/drawing-fix-send.js:ASK_CODES → frontend/drawing_base/fix/send.ts:ASK_CODES": {"old": "f13548e5650869dd", "new": "2270b9907c0948b0", "verdict": "선언만 다름"},
+    "static/js/drawing/drawing-fix-send.js:ASK_CODES → frontend/drawing_base/fix/send.ts:ASK_CODES": {"old": "5a72496204942323", "new": "0f5ecde37b6ff60e", "verdict": "선언만 다름"},
     "static/js/drawing/drawing-fix-send.js:HOTFIX_TEXT → frontend/drawing_base/fix/send.ts:HOTFIX_TEXT": {"old": "3fd857c9d33ab92f", "new": "e41e01e3ec342633", "verdict": "선언만 다름"},
     "static/js/drawing/drawing-fix-send.js:NOTE_MSG → frontend/drawing_base/fix/send.ts:NOTE_MSG": {"old": "5eb814df7550c560", "new": "20d8c1ca554128d8", "verdict": "선언만 다름"},
     "static/js/drawing/drawing-fix-send.js:PICK_MSG → frontend/drawing_base/fix/send.ts:PICK_MSG": {"old": "d6a4065c3a2c2724", "new": "f151036e7b34a834", "verdict": "선언만 다름"},
@@ -8076,10 +8081,10 @@
     "frontend/drawing_base/fix/as-room-push.ts": "bf72954b602ff6b0",
     "frontend/drawing_base/fix/picks-thumb.ts": "3c72972d8e6a2e36",
     "frontend/drawing_base/fix/picks.ts": "1003f9ba3726bc5f",
-    "frontend/drawing_base/fix/send.ts": "db731f949bcad9a9",
+    "frontend/drawing_base/fix/send.ts": "110bffce28b6f675",
     "static/js/drawing/as-room-push.js": "564a7b9ee5a01ed1",
     "static/js/drawing/drawing-fix-picks.js": "5309124fa02419fa",
-    "static/js/drawing/drawing-fix-send.js": "5bcdde38711f91a5"
+    "static/js/drawing/drawing-fix-send.js": "cfe2a453f7dd0f8f"
    },
    "rest": {
     "static/js/drawing/as-room-push.js": "7d040af601f62217",

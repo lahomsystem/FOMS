@@ -860,6 +860,11 @@
       color: #adb5bd;
     }
 
+    .dw-pending-older {
+      font-size: 0.75rem;
+      color: #b45309;
+    }
+
     .dw-pending-card {
       cursor: pointer;
       margin-bottom: 0;
@@ -1181,6 +1186,7 @@
             title="저장 도면 삭제" aria-label="저장 도면 삭제">&times;</button>
           <div class="dw-pending-name text-truncate" title="{{ p.sheet_name }}">{{ p.sheet_name }}</div>
           <div class="dw-pending-at">{{ p.at }}</div>
+          {% if p.older_than_pen %}<div class="dw-pending-older">펜으로 저장하기 전 도면입니다</div>{% endif %}
         </div>
         {% endfor %}
       </div>
@@ -1941,8 +1947,9 @@
                 </div>
                 <div class="small text-truncate" title="{{ p.sheet_name }}">{{ p.sheet_name }}</div>
                 <div class="dw-pending-at">{{ p.at }}</div>
+                {% if p.older_than_pen %}<div class="dw-pending-older">펜으로 저장하기 전 도면입니다</div>{% endif %}
                 <div class="form-check d-flex justify-content-center mt-1 mb-0">
-                  <input type="checkbox" class="form-check-input dw-pending-checkbox" value="{{ p.sheet_id }}" checked>
+                  <input type="checkbox" class="form-check-input dw-pending-checkbox" value="{{ p.sheet_id }}" data-older-than-pen="{{ '1' if p.older_than_pen else '' }}"{% if not p.older_than_pen %} checked{% endif %}>
                 </div>
               </label>
               {%- if hotfix_factory_pick %}{{ hf_pick(sheet_factory.by_sheet.get(p.sheet_id, 1) if sheet_factory else 1, sheet_id=p.sheet_id, label=p.sheet_name) }}
@@ -1953,6 +1960,7 @@
         </div>
         <hr data-dw-keep-hide>
         {% endif %}
+        <script src="{{ asset_url('js/drawing/pen-final-ask.js') }}" defer></script>
         {% if drawing_hotfix_stage %}
         {#- 생산·시공 단계 수정본(설계서 2026-11-25 §2-3, D2) — '바뀐 도면' 줄 · 파일 도면 고르기 · 메모 꼭 적기 · 보내기 전 확인 창 -#}
         <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-fix.css') }}">
@@ -3178,13 +3186,15 @@
         if (window.FomsItemLink) payload.item_links = window.FomsItemLink.links(createdFiles, files);
         const sheetFactories = fix && window.FomsHotfixFactory ? window.FomsHotfixFactory.collect(document.getElementById('dwTransferModal'), createdFiles, files) : null;
         if (sheetFactories && sheetFactories.length) payload.sheet_factories = sheetFactories;
+        const post = async (body) => (await fetch(`/api/orders/${orderId}/transfer-drawing`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        })).json();
+        // 펜으로 적은 최종 도면이 빠지는 전달이면 서버가 되묻는다(pen-final-ask.js).
         const data = fix
           ? await fix.send(`/api/orders/${orderId}/transfer-drawing`, payload)
-          : await (await fetch(`/api/orders/${orderId}/transfer-drawing`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          })).json();
+          : await (window.FomsPenFinal ? window.FomsPenFinal.send(post, payload) : post(payload));
         if (!data.success) {
           if (!data.cancelled) showWorkbenchToast(data.message || '도면 전달 실패', 'error');
           if (submitBtn) {
@@ -3413,10 +3423,11 @@
     // 모달 열릴 때 초기화
     document.getElementById('dwTransferModal')?.addEventListener('show.bs.modal', function () {
       toggleTransferTargetCards();
-      // 전달 대기 카드: 열 때마다 전체 선택 상태로 초기화(패널 [도면 전달] 진입 포함).
-      document.querySelectorAll('#dw-transfer-pending-cards .dw-pending-checkbox').forEach(cb => { cb.checked = true; });
+      // 전달 대기 카드: 열 때마다 모두 고른 채로 시작한다. 펜으로 최종 저장하기 전에 만든 도면은 고르지 않는다(final_pen_guard.py).
+      const pBoxes = Array.from(document.querySelectorAll('#dw-transfer-pending-cards .dw-pending-checkbox'));
+      pBoxes.forEach(cb => { cb.checked = cb.dataset.olderThanPen !== '1'; });
       const pToggle = document.getElementById('dw-pending-select-toggle');
-      if (pToggle) pToggle.textContent = '전체 해제';
+      if (pToggle) pToggle.textContent = pBoxes.every(cb => cb.checked) ? '전체 해제' : '전체 선택';
     });
 
     document.querySelectorAll('.js-revision-check').forEach(btn => {

@@ -52,6 +52,24 @@ describe('아직 생산으로 넘어가지 않은 주문', () => {
     expect(await sendWith(reply)).toEqual({ log: [QUESTION, SENT, `${FAILED} ${name}`, `알림 ${BROKEN}`], locked: false });
   });
 
+  it.each([[true, ['새로 읽음'], true], [false, [], false]])('펜으로 적은 도면이 빠지면 묻는다. 보내겠다고 답하면 %s', async (agrees, after, locked) => {
+    const lost = { code: 'PEN_FINAL_LOST', warnings: [{ no: 1, ident: 'pen:k', text: '1번 도면은 펜으로 적어 저장한 최종 도면입니다.' }] };
+    const answers = [json({ success: false, message: '1번', data: lost }, 409), json({ success: true })];
+    let isLocked = false;
+    const { log } = await sameGallery(async (tab) => {
+      const left = [...answers];
+      tab.server.on(POST, () => left.shift()!);
+      openSheet('7');
+      const had = window.confirm;
+      window.confirm = (text) => { const answer = had(text); return String(text).includes('펜으로') ? agrees : answer; };
+      await press();
+      isLocked = sendButton().disabled;
+    });
+    const again = [`${POST} {"note":"","ack_worked":["pen:k"]} ${HEAD}`, '알림 전달되었습니다.'];
+    expect(log).toEqual([QUESTION, SENT, '물음 1번 도면은 펜으로 적어 저장한 최종 도면입니다.\n\n그래도 보낼까요?', ...(agrees ? again : []), ...after]);
+    expect(isLocked).toBe(locked);
+  });
+
   it('그만두면 보내지 않는다', async () => {
     const { log } = await sameGallery(async () => {
       openSheet('7');

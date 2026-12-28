@@ -52,6 +52,7 @@
  "assets": {
   "css/contexts/drawing/workbench-fix.css": "dist/drawing-base-workbench-fix.css",
   "js/drawing/drawing-fix-send.js": "dist/drawing-base-fix-send.js",
+  "js/drawing/pen-final-ask.js": "dist/drawing-base-pen-final.js",
   "js/foms/tablet-drawing-gallery.js": "dist/drawing-workbench-tablet-gallery.js",
   "js/foms/tablet-drawing-review.js": "dist/drawing-workbench-tablet-review.js",
   "css/contexts/drawing/handover-badge.css": "dist/drawing-workbench-handover-badge.css"

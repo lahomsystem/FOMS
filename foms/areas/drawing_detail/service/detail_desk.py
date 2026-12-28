@@ -8,6 +8,7 @@ from typing import Any, Mapping
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
 from foms.areas.drawing_detail.queries.detail_page import users_by_id
 from foms.areas.drawing_detail.service.detail_page import build_detail_history, detail_order_brief
+from foms.areas.drawing_pen.service.final_pen_guard import mark_older_than_pen
 from foms.areas.drawing_wizard.service.pending_versions import alive_pending_list
 from foms.areas.drawing_workbench.service.tablet_pc_same import applies as drawing_tablet_pc_same
 from foms.services.erp_display import _drawing_next_action_text, _drawing_status_label, _ensure_dict, _erp_get_stage
@@ -70,10 +71,10 @@ def read_ask(args: Mapping[str, str]) -> DetailAsk:
 def open_desk(db: Any, order: Any, user: Any) -> DetailDesk:
     """주문 문서에서 화면이 함께 볼 값을 꺼낸다."""
     s_data = _ensure_dict(order.structured_data)
-    pending = alive_pending_list(s_data)
     stage = _erp_get_stage(order, s_data)
     drawing_status = effective_drawing_status(s_data, default='PENDING')
     drawing_files = list(s_data.get('drawing_current_files', []) or [])
+    pending = mark_older_than_pen(alive_pending_list(s_data), drawing_files)
     history_raw = list(s_data.get('drawing_transfer_history', []) or [])
     return DetailDesk(
         db=db, order=order, s_data=s_data, user=user, pending=pending, stage=stage,

@@ -123,6 +123,21 @@ describe('보내기', () => {
     expect(uploads).toBe(mode === 'KEEP' ? 0 : 1);
   });
 
+  it.each([[true, 2, ['pen:k'], 1], [false, 1, [], 0]])('펜으로 적은 도면이 빠지면 묻는다. 보내겠다고 답하면 %s', async (agrees, count, acked, moved) => {
+    const lost = { code: 'PEN_FINAL_LOST', warnings: [{ no: 1, ident: 'pen:k', text: '1번 도면은 펜으로 적었습니다.' }] };
+    const seen = await opened(async (screen) => {
+      await screen.load(screen.side, 'drawing/pen-final-ask');
+      screen.replies.push(json({ success: false, message: '1번', data: lost }, 409), json({ success: true }));
+      const had = window.confirm;
+      window.confirm = (text) => { const answer = had(text); return String(text).includes('그래도 보낼까요?') ? agrees : answer; };
+      await screen.press(GO);
+      window.confirm = had;
+      return { said: screen.said().pop(), sent: screen.sent().length, acked: payload(screen).ack_worked, moved: screen.went().length, toast: screen.toast() };
+    }, { pending: ['s1'] });
+    expect(seen).toMatchObject({ said: '1번 도면은 펜으로 적었습니다.\n\n그래도 보낼까요?', sent: count, acked, moved });
+    if (!agrees) expect(seen.toast).toBe('');
+  });
+
   it('거절당하거나 끊기면 알리고 다시 누를 수 있다', async () => {
     const { count, isOff } = await opened(async (screen) => {
       screen.replies.push(json({ success: false, message: '이미 보냈습니다' }), json({ success: false }), json({ success: false, message: BUNDLE }), page(502));

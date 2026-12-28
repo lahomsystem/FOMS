@@ -40,15 +40,17 @@ export function toggleAllRevisionTargets(): void {
   previewFirstCard();
 }
 
-function setPending(isChosen: boolean): void {
-  all<HTMLInputElement>(PENDING).forEach((box) => { box.checked = isChosen; });
+function setPending(isPicked: (box: HTMLInputElement) => boolean): void {
+  const boxes = all<HTMLInputElement>(PENDING);
+  boxes.forEach((box) => { box.checked = isPicked(box); });
   const button = byId('dw-pending-select-toggle');
-  if (button) button.textContent = isChosen ? '전체 해제' : '전체 선택';
+  if (button) button.textContent = boxes.every(({ checked }) => checked) ? '전체 해제' : '전체 선택';
 }
 
 /** 전달 대기 도면을 모두 고르거나 모두 푼다. */
 export function toggleAllPending(): void {
-  setPending(all<HTMLInputElement>(PENDING).some(({ checked }) => !checked));
+  const isAnyLeft = all<HTMLInputElement>(PENDING).some(({ checked }) => !checked);
+  setPending(() => isAnyLeft);
 }
 
 /** 전달 모드에 맞춰 창의 칸을 보이거나 감춘다. */
@@ -67,12 +69,15 @@ export function followMode(): void {
   if (only && cards.length === 1 && !isChosen(only, TARGET_BOX)) setChosen(only, TARGET_BOX, true);
 }
 
-/** 전달 창을 열 때마다 전달 대기 도면을 모두 고른 채로 시작한다. */
+/**
+ * 전달 창을 열 때마다 전달 대기 도면을 모두 고른 채로 시작한다. 펜으로 최종 저장하기 전에 만든 도면은 고르지 않는다.
+ * 그대로 보내면 펜으로 적은 내용이 빠진다.
+ */
 export function startTransferModal(): void {
   const modal = byId('dwTransferModal');
   modal?.addEventListener('show.bs.modal', () => {
     followMode();
-    setPending(true);
+    setPending(({ dataset }) => dataset.olderThanPen !== '1');
   });
   // 이 파일이 늦게 와서 창이 먼저 열려 있으면 모드에 맞는 칸을 지금 보인다.
   if (modal?.classList.contains('show')) followMode();

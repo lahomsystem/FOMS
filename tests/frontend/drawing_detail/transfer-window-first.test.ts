@@ -26,6 +26,15 @@ it('그사이 뺀 대기 도면은 다시 고르지 않는다', () => {
   expect(first?.checked).toBe(false);
 });
 
+it('펜으로 저장하기 전에 만든 대기 도면은 고르지 않은 채로 시작한다', () => {
+  const [first, second] = Array.from(document.querySelectorAll<HTMLInputElement>('.dw-pending-checkbox'));
+  const button = document.getElementById('dw-pending-select-toggle');
+  if (first) first.dataset.olderThanPen = '1';
+  startTransferModal();
+  modal().dispatchEvent(new Event('show.bs.modal'));
+  expect([first?.checked, second?.checked, button?.textContent]).toEqual([false, true, '전체 선택']);
+});
+
 it('닫혀 있으면 열릴 때까지 그대로 둔다', () => {
   startTransferModal();
   expect(boxes()).toEqual([false]);

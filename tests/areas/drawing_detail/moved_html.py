@@ -13,6 +13,7 @@ _SAME_FILE = {
     "drawing-item-link": "drawing-detail-item-link",
 }
 _SAME_SCRIPT = {
+    "pen-final-ask": "drawing-base-pen-final",
     "drawing-fix-send": "drawing-base-fix-send", "drawing-fix-picks": "drawing-base-fix-picks", "as-room-push": "drawing-base-as-room-push",
     "hotfix-factory-pick": "drawing-base-hotfix-factory-pick", "sheet-factory": "drawing-base-sheet-factory",
     "drawing-customer-signal": "drawing-base-customer", "drawing-item-cancel": "drawing-base-items",

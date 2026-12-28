@@ -14,7 +14,7 @@ export const BULK = '[data-foms-drawing-bulk-assign]';
 export const SEND = '[data-foms-drawing-transfer]';
 export const cardOf = (id: number): string => `.foms-drawing-gallery-card[data-order-id="${id}"]`;
 
-const OLD = ['drawing/drawing-fix-send', 'foms/tablet-drawing-gallery'].map((name) => readFileSync(`static/js/${name}.js`, 'utf8'));
+const OLD = ['drawing/drawing-fix-send', 'drawing/pen-final-ask', 'foms/tablet-drawing-gallery'].map((name) => readFileSync(`static/js/${name}.js`, 'utf8'));
 const TABLET = '(min-width: 992px) and (orientation: landscape) and (pointer: coarse)';
 
 /** 카드 모음의 스크립트만 싣는다. */
@@ -26,6 +26,7 @@ export async function runOldGallery(): Promise<void> {
 export async function runNewGallery(): Promise<void> {
   vi.resetModules();
   await import('../../../frontend/drawing_base/fix/send-main');
+  await import('../../../frontend/drawing_base/fix/pen-final-main');
   await import('../../../frontend/drawing_workbench/list/tablet-gallery-main');
 }
 

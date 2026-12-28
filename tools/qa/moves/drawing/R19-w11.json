@@ -275,6 +275,7 @@
   "js/drawing/as-room-push.js": "dist/drawing-base-as-room-push.js",
   "js/drawing/sheet-factory.js": "dist/drawing-base-sheet-factory.js",
   "js/drawing/drawing-fix-send.js": "dist/drawing-base-fix-send.js",
+  "js/drawing/pen-final-ask.js": "dist/drawing-base-pen-final.js",
   "js/drawing/hotfix-factory-pick.js": "dist/drawing-base-hotfix-factory-pick.js",
   "js/drawing/part-ai.js": "dist/drawing-wizard.js",
   "js/drawing/part-memory.js": "dist/drawing-wizard.js",

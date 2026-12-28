@@ -24,6 +24,7 @@
             title="저장 도면 삭제" aria-label="저장 도면 삭제">&times;</button>
           <div class="dw-pending-name text-truncate" title="{{ p.sheet_name }}">{{ p.sheet_name }}</div>
           <div class="dw-pending-at">{{ p.at }}</div>
+          {% if p.older_than_pen %}<div class="dw-pending-older">펜으로 저장하기 전 도면입니다</div>{% endif %}
         </div>
         {% endfor %}
       </div>

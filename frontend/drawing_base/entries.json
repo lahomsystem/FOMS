@@ -6,6 +6,7 @@
     "drawing-base-fix-send": "fix/send-main.ts",
     "drawing-base-hotfix-factory-pick": "fix/hotfix-factory-pick-main.ts",
     "drawing-base-items": "items/main.ts",
+    "drawing-base-pen-final": "fix/pen-final-main.ts",
     "drawing-base-sheet-factory": "fix/sheet-factory-main.ts"
   },
   "screens": {

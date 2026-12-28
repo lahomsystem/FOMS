@@ -10,7 +10,7 @@ import type { SaveSendConfig, Sheet } from '../core/types';
 import type { ToastOptions } from '../frame/toast';
 import { isBlankSheet, keep, skipNote } from '../sheet/blank';
 import { planIds, type SendPlan } from './send-plan';
-import { postJson, refusal } from './transfer';
+import { postJson, refusal, type TransferAnswer } from './transfer';
 
 /** 마법사 창구(`core/core.ts`) 가운데 이 창이 쓰는 것. `pushRoom` 은 AS 화면이 갈아 끼우므로 부를 때마다 창구에서 찾는다. */
 export interface SendCore {
@@ -27,6 +27,8 @@ export interface SendCore {
 }
 
 type FixSend = NonNullable<Window['FomsFixSend']>;
+/** 펜으로 적은 최종 도면이 빠지는 전달이면 묻고 보낸다. */
+interface PenFinal { send(post: (body: object) => Promise<TransferAnswer>, body: object): Promise<TransferAnswer> }
 type Ack = ReturnType<FixSend['noAck']>;
 
 interface SheetPick { sheet_id: string; factory: number }
@@ -158,6 +160,14 @@ function recall(): void {
 
 function close(): void { ui.pop.hidden = true; }
 
+/** 생산 · 시공 단계는 공장 일까지, 그 앞 단계는 펜으로 적은 최종 도면만 되묻는다. */
+function post(body: object): Promise<TransferAnswer> {
+  const url = '/api/orders/' + ORDER_ID + '/transfer-drawing', fix = CFG.hotfix_stage === true ? fixSend() : null;
+  if (fix) { return fix.post(url, { ...body }); }
+  const plain = function (sending: object) { return postJson(url, sending); }, pen = ask<PenFinal>('FomsPenFinal');
+  return pen ? pen.send(plain, body) : plain(body);
+}
+
 /** 방금 저장한 시트를 영업에게 전달한다. 전달했으면 참이다. */
 function transfer(c: SendCore, sheetIds: string[]): Promise<boolean> {
   const picks = ask<FactoryPicks>('FomsHotfixFactory');
@@ -166,8 +176,7 @@ function transfer(c: SendCore, sheetIds: string[]): Promise<boolean> {
     note: sendNote, files: [], pending_sheet_ids: sheetIds, mode: kind === 'one' ? 'APPEND' : '',
     ack_worked: sendAck.idents, ack_order_made: sendAck.orderMade, sheet_factories: picks ? picks.wizardPicks(sheetIds) : undefined,
   };
-  const url = '/api/orders/' + ORDER_ID + '/transfer-drawing', fix = CFG.hotfix_stage === true ? fixSend() : null;
-  return (fix ? fix.post(url, body) : postJson(url, body)).then(function (data) {
+  return post(body).then(function (data) {
     if (c.refreshPending) { c.refreshPending(); }   // 전달한 시트는 대기함에서 빠진다
     if (data.success === true) {
       if (picks) { picks.wizardSent(body.sheet_factories); }

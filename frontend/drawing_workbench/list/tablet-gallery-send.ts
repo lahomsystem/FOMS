@@ -7,8 +7,15 @@ type FixAnswer = Awaited<ReturnType<FixSend['post']>>;
 
 interface PendingAnswer {
   success?: boolean;
+  /** 서버가 되물었을 때 그만두었다. */
+  cancelled?: boolean;
   message?: unknown;
   data?: { message?: string } | null;
+}
+
+/** 펜으로 적은 최종 도면이 빠지는 전달이면 묻고 보낸다. */
+interface PenFinal {
+  send(post: (body: object) => Promise<PendingAnswer | null>, body: object): Promise<PendingAnswer | null>;
 }
 
 export const SEND_BUTTON = '[data-foms-drawing-transfer]';
@@ -72,23 +79,29 @@ async function sendFix(fixSend: FixSend, orderId: string, button: HTMLButtonElem
   message.hidden = !message.textContent;
 }
 
+async function postPending(orderId: string, body: object): Promise<PendingAnswer | null> {
+  const response = await fetch(sendUrl(orderId), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return await response.json() as PendingAnswer | null;
+}
+
 /** 아직 생산으로 넘어가지 않은 주문의 시트를 보낸다. 바꿀 도면을 적지 않으면 서버가 같은 시트의 옛 도면만 바꾼다. */
 async function sendPending(orderId: string | null, button: HTMLButtonElement): Promise<void> {
   if (!orderId || !window.confirm(QUESTION)) return;
   button.disabled = true;
   try {
-    const response = await fetch(sendUrl(orderId), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ note: '' }),
-    });
-    const answer = await response.json() as PendingAnswer | null;
+    const post = (body: object): Promise<PendingAnswer | null> => postPending(orderId, body);
+    const answer = await (ask<PenFinal>('FomsPenFinal')?.send(post, { note: '' }) ?? post({ note: '' }));
     if (answer?.success) {
       window.alert(answer.data?.message || '전달되었습니다.');
       window.location.reload();
       return;
     }
     button.disabled = false;
+    if (answer?.cancelled) return;
     window.alert('오류: ' + (reasonText(answer?.message) || '전달 실패'));
   } catch (error) {
     button.disabled = false;
