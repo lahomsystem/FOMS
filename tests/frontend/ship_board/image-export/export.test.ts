@@ -163,6 +163,17 @@ describe('그림에 그린 표', () => {
     expect(after.saved).toEqual([[PICTURE, '시공일정_2026-01-05.png']]);
     expect(after).toEqual(before);
   });
+
+  it('전체 검색 결과는 제목이 검색어이고 줄마다 날짜를 싣는다', async () => {
+    const customer = '<div>시험고객</div><small>010-0000-0000</small><div data-ship-search-day><div>시공 12/31 (목)</div><div>시공 2027/1/3 (일)</div></div>';
+    const found = table(row({ customer })).replace('<table ', '<table data-ship-search="시험" ');
+    const { before, after } = await press({ markup: board(found) });
+    expect(after.shots[0]?.picture).toContain("'시험' 검색 결과");
+    expect(after.shots[0]?.picture).not.toContain('시공 일정');
+    expect(after.shots[0]?.picture).toContain('시공 12/31 (목) · 시공 2027/1/3 (일)');
+    expect(after.saved).toEqual([[PICTURE, '출고_검색결과.png']]);
+    expect(after).toEqual(before);
+  });
 });
 
 describe('찍는 동안', () => {

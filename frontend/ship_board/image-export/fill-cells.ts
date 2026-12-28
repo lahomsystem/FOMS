@@ -86,6 +86,15 @@ export function fillCustomerCell(doc: Document, td: HTMLElement, row: WorkRow): 
         phoneDiv.style.marginTop = '2px';
         td.appendChild(phoneDiv);
     }
+    if (row.customer.days) {
+        const daysDiv = doc.createElement('div');
+        daysDiv.textContent = row.customer.days;
+        daysDiv.style.fontSize = '16px';
+        daysDiv.style.fontWeight = '700';
+        daysDiv.style.color = '#1d4ed8';
+        daysDiv.style.marginTop = '2px';
+        td.appendChild(daysDiv);
+    }
 }
 
 /** 여러 라인을 줄바꿈된 div 로 채운다. */

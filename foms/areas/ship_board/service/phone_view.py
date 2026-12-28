@@ -25,11 +25,12 @@ from foms.services.erp_dashboard_search import (
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.erp_shipment_settings import normalize_separate_installers
 from foms.services.shipment.packing_factory import packing_glance
+from foms.services.shipment.search_list import undated_pairs
 from models import Order, OrderScheduleDate
 
 
 def search_pairs(scoped_query: Any, *, today: datetime.date, columns: tuple, limit: int = SEARCH_LIMIT) -> list[tuple]:
-    """검색어에 맞는 (주문, 날짜) 짝 — 가까운 날부터 ``limit`` 짝(쿼리 한 번).
+    """검색어에 맞는 (주문, 날짜) 짝 — 가까운 날부터 ``limit`` 짝. 나갈 날이 없는 주문은 맨 뒤에 온다.
 
     가까운 날 = 오늘 이후(오늘 포함) 이른 날부터, 그다음 지난날 늦은 날부터 — 지금 폰 검색이 고르던 "가장 가까운 하루"
     (``pick_shipment_search_focus_date``)와 같은 차례. 같은 날 시공 · AS 방문이 겹친 주문은 한 짝.
@@ -41,7 +42,7 @@ def search_pairs(scoped_query: Any, *, today: datetime.date, columns: tuple, lim
         limit: 짝 상한.
 
     Returns:
-        ``[(Order, 'YYYY-MM-DD')]`` 가까운 날부터.
+        ``[(Order, 'YYYY-MM-DD')]`` 가까운 날부터. 나갈 날이 없으면 날짜가 ``''`` 다.
     """
     half = datetime.timedelta(days=SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS)
     today_iso = today.isoformat()
@@ -66,7 +67,8 @@ def search_pairs(scoped_query: Any, *, today: datetime.date, columns: tuple, lim
         .order_by(past.asc(), upcoming.asc(), sub.c.day.desc(), Order.id.asc())
         .limit(limit)
     )
-    return [(order, str(day)) for order, day in query.all()]
+    pairs = [(order, str(day)) for order, day in query.all()]
+    return pairs + undated_pairs(scoped_query, columns=columns, limit=limit - len(pairs))
 
 
 def _packing_split_any(orders: list) -> bool:

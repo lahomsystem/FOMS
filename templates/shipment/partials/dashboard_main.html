@@ -434,7 +434,7 @@
           <div class="table-responsive shipment-table-wrapper"{% if _pc_rows %} data-ship-people='{{ ((tablet_day_sheet or {}).get('people') or [])|tojson }}' data-ship-can-assign="{{ 'true' if _pc_assign else 'false' }}"{% endif %}>
             {# 태블릿은 이 칸째 숨기고 제 표에 안내 줄을 따로 둔다. #}{% if search_all|default(false) %}{{ search_note(search_q, rows|length, search_cancelled|length, search_capped) }}{% endif %}
             <link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/dashboard-table-extras.css') }}">
-            <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}>
+            <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}{% if search_all|default(false) %} data-ship-search="{{ search_q }}"{% endif %}>
               <colgroup>
                 <col data-col-key="detail">
                 <col data-col-key="customer">

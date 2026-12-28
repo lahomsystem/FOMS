@@ -181,7 +181,7 @@
     /**
      * 고객 셀: 이름(뱃지 제거) + 전화.
      * @param {HTMLTableCellElement|null} td
-     * @returns {{name: string, phone: string}}
+     * @returns {{name: string, phone: string, days: (string|undefined)}}
      */
     function customerValue(td) {
         var result = { name: '', phone: '' };
@@ -197,6 +197,9 @@
         }
         var phoneNode = td.querySelector('small');
         if (phoneNode) result.phone = (phoneNode.textContent || '').replace(/\s+/g, ' ').trim();
+        // 전체 검색 결과는 줄마다 날짜가 달라 그림에도 싣는다.
+        var days = td.querySelector('[data-ship-search-day]');
+        if (days) result.days = cellLines(days).join(' · ');
         return result;
     }
 
@@ -514,6 +517,15 @@
             phoneDiv.style.marginTop = '2px';
             td.appendChild(phoneDiv);
         }
+        if (row.customer.days) {
+            var daysDiv = doc.createElement('div');
+            daysDiv.textContent = row.customer.days;
+            daysDiv.style.fontSize = '16px';
+            daysDiv.style.fontWeight = '700';
+            daysDiv.style.color = '#1d4ed8';
+            daysDiv.style.marginTop = '2px';
+            td.appendChild(daysDiv);
+        }
     }
 
     /**
@@ -788,7 +800,8 @@
 
                 var dateInput = document.querySelector('input[name="date"]');
                 var dateStr = (dateInput && dateInput.value) ? dateInput.value : localDateIso();
-                var table = buildExportTable(document, items, dateStr + ' 시공 일정', loadSummaryText());
+                var searchWord = liveTable.getAttribute('data-ship-search');
+                var table = buildExportTable(document, items, searchWord ? "'" + searchWord + "' 검색 결과" : dateStr + ' 시공 일정', loadSummaryText());
 
                 // 오프스크린 컨테이너에 붙여 렌더 후 캡처(라이브 DOM 무변형, finally 에서 제거).
                 container = document.createElement('div');
@@ -812,7 +825,7 @@
                 if (typeof window.fomsH2cOptions === 'function') h2cOpts = window.fomsH2cOptions(h2cOpts);
                 var canvas = await html2canvas(table, h2cOpts);
 
-                await window.FomsSaveImage.fromCanvas(canvas, '시공일정_' + dateStr + '.png');
+                await window.FomsSaveImage.fromCanvas(canvas, searchWord ? '출고_검색결과.png' : '시공일정_' + dateStr + '.png');
             } catch (err) {
                 console.error('이미지 저장 실패:', err);
                 alert('이미지 저장 중 오류가 발생했습니다.\n' + (err && err.message ? err.message : String(err)));

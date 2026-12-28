@@ -100,8 +100,10 @@ async function saveBoard(): Promise<void> {
     }
     await ensureHtml2canvas();
     const dateStr = document.querySelector<HTMLInputElement>('input[name="date"]')?.value || localDateIso();
-    const canvas = await capture(buildExportTable(document, items, dateStr + ' 시공 일정', loadSummaryText()));
-    if (!await saveImage(canvas, '시공일정_' + dateStr + '.png')) throw new Error('저장 스크립트를 불러오지 못했습니다');
+    const searchWord = liveTable?.getAttribute('data-ship-search');
+    const title = searchWord ? `'${searchWord}' 검색 결과` : dateStr + ' 시공 일정';
+    const canvas = await capture(buildExportTable(document, items, title, loadSummaryText()));
+    if (!await saveImage(canvas, searchWord ? '출고_검색결과.png' : '시공일정_' + dateStr + '.png')) throw new Error('저장 스크립트를 불러오지 못했습니다');
 }
 
 async function onExport(exportBtn: HTMLButtonElement): Promise<void> {

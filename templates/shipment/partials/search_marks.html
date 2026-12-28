@@ -1,7 +1,7 @@
 {#- 출고 전체 검색 표시 — 결과 안내 줄 · 줄마다 시공 날짜 · 휴지통에 버린 '취소' 줄. PC 표 · 태블릿 출고표 · 휴대폰이 같이 쓴다.
     '취소' 줄은 읽기만 한다. 줄을 누르거나 시공자를 정할 수 없고, 이미지 저장과 엑셀에도 싣지 않는다. -#}
 {%- macro search_note(q, found, cancelled, capped) -%}
-<div class="small text-muted px-1 pb-2" data-ship-search-note>전체 기간에서 '{{ q }}' 검색 결과 <strong>{{ found }}건</strong>{% if cancelled %} · 취소 <strong>{{ cancelled }}건</strong>{% endif %}{% if capped %} · 가까운 날부터 {{ found }}건까지만 보입니다. 검색어를 더 자세히 적어 주세요.{% endif %}</div>
+<div class="small text-muted px-1 pb-2" data-ship-search-note>전체 기간에서 '{{ q }}' 검색 결과 <strong>{{ found }}건</strong>{% if cancelled %} · 취소 <strong>{{ cancelled }}건</strong>{% if cancelled >= 50 %} 이상(늦게 받은 주문부터 50건만 보입니다){% endif %}{% endif %}{% if capped %} · 가까운 날부터 {{ found }}건까지만 보입니다. 검색어를 더 자세히 적어 주세요.{% endif %}</div>
 {%- endmacro -%}
 
 {%- macro cancelled_badge() -%}
@@ -50,5 +50,6 @@
   </li>
   {%- endfor %}
 </ul>
+{%- if rows|length >= 50 %}<p class="small text-muted px-2">취소된 주문은 늦게 받은 주문부터 50건만 보입니다.</p>{% endif %}
 {%- endif %}
 {%- endmacro -%}

@@ -127,13 +127,37 @@ def test_엑셀은_가까운_날을_적고_취소는_싣지_않는다(pc) -> Non
     assert f"{NAME}버림" not in text
 
 
-def test_휴대폰_검색에도_취소가_보인다(client, monkeypatch) -> None:
+def test_표에_검색어를_적어_이미지_제목이_하루_일정이_되지_않게_한다(pc) -> None:
+    _order("가", 5)
+    assert f'data-ship-search="{NAME}"' in _body(pc, f"q={NAME}")
+    assert "data-ship-search=" not in _body(pc, f"date={_day(5)}")
+
+
+def test_취소가_많으면_더_있다고_알린다(pc) -> None:
+    for number in range(search_list.CANCELLED_LIMIT + 1):
+        _order(f"버림{number}", None, trashed=True)
+    assert "이상(늦게 받은 주문부터 50건만 보입니다)" in _body(pc, f"q={NAME}")
+
+
+@pytest.fixture()
+def phone(client, monkeypatch):
     _login_erp_admin(client)
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     with client.session_transaction() as sess:
         monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(sess["user_id"]))
     client.set_cookie("foms_ptr", "coarse")
     client.set_cookie("foms_vw", "narrow")
+    return client
+
+
+def test_휴대폰_검색에도_취소가_보인다(phone) -> None:
     trashed = _order("버림", 5, trashed=True)
-    body = _body(client, f"q={NAME}")
+    body = _body(phone, f"q={NAME}")
     assert "is-find" in body and f'data-ship-cancelled="{trashed}"' in body and "찾는 주문이 없어요" not in body
+
+
+def test_휴대폰_검색은_시공일_없는_주문을_맨_뒤에_보인다(phone) -> None:
+    undated, dated = _order("미정", None), _order("가", 5)
+    body = _body(phone, f"q={NAME}")
+    assert [int(n) for n in re.findall(r'data-ship-ph-row="(\d+)"', body)] == [dated, undated]
+    assert "시공일 미정" in body

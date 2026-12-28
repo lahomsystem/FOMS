@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Callable, Iterable, Optional
 
-from sqlalchemy import and_, case, func, not_, or_
+from sqlalchemy import and_, case, exists, func, not_, or_
 from sqlalchemy.orm import Query, load_only, selectinload
 
 from foms.services.erp_display import _ensure_dict
@@ -21,7 +21,7 @@ from models import Order, OrderScheduleDate
 
 #: 한 화면에 보이는 검색 결과의 끝.
 FOUND_LIMIT = 100
-#: '취소' 줄의 끝.
+#: '취소' 줄의 끝. 안내 글(search_marks.html)도 이 수를 읽으니 함께 고친다.
 CANCELLED_LIMIT = 50
 #: '내 주문'만 볼 때 거르기 전에 읽는 주문의 끝.
 _MINE_SCAN_LIMIT = 500
@@ -49,14 +49,12 @@ def found_orders(query: Query, *, today: datetime.date, columns: tuple,
         ``(주문, 더 있나)``.
     """
     day, today_text = OrderScheduleDate.date, today.isoformat()
-    kind = OrderScheduleDate.kind
     coming = func.min(case((day >= today_text, day)))
     past = func.max(case((day < today_text, day)))
     limit = _MINE_SCAN_LIMIT if mine else FOUND_LIMIT + 1
     ids = [row[0] for row in (
         query.outerjoin(OrderScheduleDate, and_(
-            Order.id == OrderScheduleDate.order_id,
-            or_(kind.in_(("construction", "as_visit")), remake_kind_condition(kind))))
+            Order.id == OrderScheduleDate.order_id, _going_out()))
         .with_entities(Order.id).group_by(Order.id)
         .order_by(case((coming.isnot(None), 0), (past.isnot(None), 1), else_=2), coming.asc(), past.desc(), Order.id.desc())
         .limit(limit).all())]
@@ -69,6 +67,16 @@ def found_orders(query: Query, *, today: datetime.date, columns: tuple,
     if mine:
         orders = [order for order in orders if mine(order)]
     return orders[:FOUND_LIMIT], len(orders) > FOUND_LIMIT or len(ids) >= _MINE_SCAN_LIMIT
+
+
+def undated_pairs(query: Query, *, columns: tuple, limit: int) -> list[tuple[Any, str]]:
+    """휴대폰 검색에 붙일, 나갈 날이 없는 주문의 ``(주문, '')`` 짝. 늦게 받은 주문부터다."""
+    if limit <= 0:
+        return []
+    dated = exists().where(OrderScheduleDate.order_id == Order.id, _going_out())
+    orders = (query.filter(~dated).options(load_only(*columns, Order.structured_data))
+              .order_by(Order.id.desc()).limit(limit).all())
+    return [(order, "") for order in orders]
 
 
 def attach_search_days(orders: Iterable[Any], today: datetime.date) -> None:
@@ -95,6 +103,12 @@ def cancelled_rows(query: Query, *, today: datetime.date, columns: tuple,
     if mine:
         orders = [order for order in orders if mine(order)][:CANCELLED_LIMIT]
     return [_cancelled_row(order, today) for order in orders]
+
+
+def _going_out() -> Any:
+    """나가는 날(시공 · AS 방문 · 재시공 방문)로 치는 일정 줄."""
+    kind = OrderScheduleDate.kind
+    return or_(kind.in_(("construction", "as_visit")), remake_kind_condition(kind))
 
 
 def _order_days(order: Any, today: datetime.date) -> list[dict[str, str]]:

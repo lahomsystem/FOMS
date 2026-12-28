@@ -57,6 +57,8 @@ export function cellLines(td: Element | null): string[] {
 export interface Customer {
     name: string;
     phone: string;
+    /** 전체 검색 결과에만 있다. 줄마다 날짜가 달라 그림에도 싣는다. */
+    days?: string;
 }
 
 /** 고객 셀: 이름(뱃지 제거) + 전화. */
@@ -72,6 +74,8 @@ export function customerValue(td: Element | null): Customer {
     }
     const phoneNode = td.querySelector('small');
     if (phoneNode) result.phone = (phoneNode.textContent || '').replace(/\s+/g, ' ').trim();
+    const days = td.querySelector('[data-ship-search-day]');
+    if (days) result.days = cellLines(days).join(' · ');
     return result;
 }
 
