@@ -254,6 +254,7 @@ ERP Order mobile-v2 tab pane.
                                     <input type="text" id="erp-free-input-amount" inputmode="numeric" maxlength="24" placeholder="0원" class="foms-input foms-tabular erp-amount-value erp-amount-value--free-input text-end" title="금액. 총 견적·잔금에 합산됩니다.">
                                 </div>
                             </div>
+                            {% with mobile = true %}{% include 'order_extras/extra_items.html' %}{% endwith %}
                             {# 할인 항목 줄 — PC 와 같은 id(erp-discount-items.js). 모바일은 줄마다 카드로 쌓인다. #}
                             <div id="erp-discount-section" class="erp-discount-box erp-discount-box--mobile" style="display: none;">
                                 <div class="erp-discount-head">

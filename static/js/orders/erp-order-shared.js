@@ -200,7 +200,8 @@ window.erpSumFreeInputAmountFromText = erpSumFreeInputAmountFromText;
 var erpParseFreeInputAmount =
     window.erpParseFreeInputAmount ||
     function erpParseFreeInputAmount() {
-        return erpParseFreeInputAmountFromField();
+        var extra = window.erpExtraItems;   // 둘째 줄부터의 추가 항목(frontend/order_extras)
+        return erpParseFreeInputAmountFromField() + (extra ? extra.total() : 0);
     };
 window.erpParseFreeInputAmount = erpParseFreeInputAmount;
 
@@ -1309,15 +1310,20 @@ var erpSplitFreeInputForForm =
     };
 window.erpSplitFreeInputForForm = erpSplitFreeInputForForm;
 
+function erpBuildFirstFreeInputLine() {
+    var label = erpParseFreeInputLabelText();
+    var amount = erpParseFreeInputAmountFromField();
+    if (!label && amount <= 0) return "";
+    if (!label) return erpFormatDepositDisplay(amount);
+    if (amount <= 0) return label;
+    return label + " : " + Math.round(amount).toLocaleString("ko-KR");
+}
+
 var erpBuildFreeInputStoredValue =
     window.erpBuildFreeInputStoredValue ||
     function erpBuildFreeInputStoredValue() {
-        var label = erpParseFreeInputLabelText();
-        var amount = erpParseFreeInputAmountFromField();
-        if (!label && amount <= 0) return "";
-        if (!label) return erpFormatDepositDisplay(amount);
-        if (amount <= 0) return label;
-        return label + " : " + Math.round(amount).toLocaleString("ko-KR");
+        var extra = window.erpExtraItems;
+        return [erpBuildFirstFreeInputLine(), extra ? extra.text() : ""].filter(Boolean).join("\n");
     };
 window.erpBuildFreeInputStoredValue = erpBuildFreeInputStoredValue;
 
@@ -1521,6 +1527,8 @@ function erpRecalcItemsTotal() {
     if (freeInputSection) {
         freeInputSection.style.display = showAmountRows ? '' : 'none';
     }
+    const extraItemsBox = document.getElementById('erp-extra-items');
+    if (extraItemsBox) extraItemsBox.hidden = !showAmountRows;
     if (cashReceiptSection) {
         cashReceiptSection.style.display = showAmountRows ? '' : 'none';
     }
@@ -2624,6 +2632,7 @@ function erpFillOrderForm(data) {
             ? erpFormatDepositDisplay(freeInputParts.amount)
             : '';
     }
+    if (window.erpExtraItems) window.erpExtraItems.fill(paymentData.free_input);
     const cashReceiptEl = document.getElementById('erp-cash-receipt');
     if (cashReceiptEl) {
         cashReceiptEl.value = paymentData.cash_receipt || '';
