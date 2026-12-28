@@ -99,13 +99,17 @@ class Scene:
         db_session.commit()
         return row.id
 
-    def open_as(self, *, worker: str | None = "홍길동", visit: str | None = None, content: str = "문짝이 처짐",
+    def open_as(self, *, worker: str | None = "홍길동", visit: str | int | None = None, content: str = "문짝이 처짐",
                 **order: Any) -> int:
-        """사무실이 접수하고 방문일과 기사를 정한 AS. ``visit`` 이 빈 글이면 날짜를 정하지 않는다."""
+        """사무실이 접수하고 방문일과 기사를 정한 AS.
+
+        ``visit`` 이 빈 글이면 날짜를 정하지 않는다. 숫자는 오늘에서 며칠 뒤인지다. ``parametrize`` 에는 숫자를 적는다.
+        날짜를 적으면 시험을 모은 날로 굳어서, 도는 사이에 자정이 지나면 하루가 어긋난다.
+        """
         self.login("이영희")
         oid = self.order(**order)
         self._office(f"/api/orders/{oid}/as/register", {"as_content": content})
-        date = day() if visit is None else visit
+        date = visit if isinstance(visit, str) else day(visit or 0)
         if date:
             self._office(f"/api/orders/{oid}/as/schedule", {"visit_date": date, "visit_time": "10:00"})
         self.change(oid, lambda sd: sd.setdefault("shipment", {}).update(construction_workers=[worker] if worker else []))

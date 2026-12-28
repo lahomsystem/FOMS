@@ -129,13 +129,13 @@ def test_full_detail(client, monkeypatch) -> None:
 
 @pytest.mark.parametrize("visit, edit", [
     ("", None),
-    (day(-2), None),
-    (day(3), lambda sd: sd["shipment"].update(sales_delivery=True, as_billing={"type": "undecided"})),
-    (day(), lambda sd: sd["shipment"].update(as_log=None, as_content=None, construction_workers=None)),
-    (day(), lambda sd: sd.pop("as_lifecycle")),
-    (day(), lambda sd: sd.update(schedule=None, parties=None, site=None)),
+    (-2, None),
+    (3, lambda sd: sd["shipment"].update(sales_delivery=True, as_billing={"type": "undecided"})),
+    (0, lambda sd: sd["shipment"].update(as_log=None, as_content=None, construction_workers=None)),
+    (0, lambda sd: sd.pop("as_lifecycle")),
+    (0, lambda sd: sd.update(schedule=None, parties=None, site=None)),
 ])
-def test_detail_with_missing_parts(client, monkeypatch, visit: str, edit: Edit | None) -> None:
+def test_detail_with_missing_parts(client, monkeypatch, visit: str | int, edit: Edit | None) -> None:
     """날짜 미정 · 지난 방문일 · 빈 칸이 많은 옛 주문도 똑같이 그린다."""
     def story(scene: Scene) -> None:
         oid = scene.open_as(visit=visit)

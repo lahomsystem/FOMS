@@ -16,7 +16,6 @@ from tests.areas._as_installer_support import (
     actions,
     break_save,
     codes,
-    day,
     errors,
     twice,
 )
@@ -56,11 +55,11 @@ def test_words_may_be_left_out(client, monkeypatch) -> None:
     ("김철수", "홍길동", None, 403),  # 맡은 AS 가 없는 시공 기사
     ("홍길동", "김철수", None, 403),  # 남의 일정
     ("홍길동", None, None, 403),  # 기사를 아직 안 정함
-    ("홍길동", "홍길동", day(1), 403),  # 방문 전
+    ("홍길동", "홍길동", 1, 403),  # 방문 전
     ("홍길동", "홍길동", "", 403),  # 방문일을 안 정함
-    ("홍길동", "홍길동", day(-3), 200),  # 방문일이 지남
+    ("홍길동", "홍길동", -3, 200),  # 방문일이 지남
 ])
-def test_who_and_when(client, monkeypatch, name: str, worker: str | None, visit: str | None, code: int) -> None:
+def test_who_and_when(client, monkeypatch, name: str, worker: str | None, visit: str | int | None, code: int) -> None:
     def story(scene: Scene) -> None:
         oid = scene.open_as(worker=worker, visit=visit)
         scene.login(name)

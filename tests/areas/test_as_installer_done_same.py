@@ -56,13 +56,13 @@ def test_finish_fix_and_cancel(client, monkeypatch) -> None:
 
 
 @pytest.mark.parametrize("name, worker, visit, code", [
-    ("홍길동", "홍길동", day(2), 200),  # 방문 날은 따지지 않는다
-    ("김철수", "김철수", day(), 200),
-    ("이영희", "홍길동", day(), 200),  # 사무실
-    ("김철수", "홍길동", day(), 403),  # 남의 일정
-    ("홍길동", None, day(), 403),  # 기사를 아직 안 정함
+    ("홍길동", "홍길동", 2, 200),  # 방문 날은 따지지 않는다
+    ("김철수", "김철수", 0, 200),
+    ("이영희", "홍길동", 0, 200),  # 사무실
+    ("김철수", "홍길동", 0, 403),  # 남의 일정
+    ("홍길동", None, 0, 403),  # 기사를 아직 안 정함
 ])
-def test_who_may_finish(client, monkeypatch, name: str, worker: str | None, visit: str, code: int) -> None:
+def test_who_may_finish(client, monkeypatch, name: str, worker: str | None, visit: int, code: int) -> None:
     def story(scene: Scene) -> None:
         oid = scene.open_as(worker=worker, visit=visit)
         scene.login(name)
