@@ -1,0 +1,49 @@
+{# 주문 카드의 몸(주소 · 연락처 · 일정 · 담당). #}    <dl class="queue-card__meta foms-queue-card-v2__meta">
+      {% if has_address %}
+        <div class="foms-queue-card-v2__meta-full"{% if address_note %} data-queue-card-has-note{% endif %}>
+          <dt>주소</dt>
+          <dd data-queue-card-field="address"><a data-queue-card-map-link href="https://map.kakao.com/?q={{ order.address|urlencode }}" target="_blank" rel="noopener">{{ order.address }}</a></dd>
+          {%- if address_note %}
+          <dd class="foms-queue-card-v2__row-note" data-queue-card-field="address-note"><b>주소 특이사항</b> {{ address_note }}</dd>
+          {%- endif %}
+        </div>
+      {% endif %}
+      {% if has_phone %}
+        <div{% if phone_note %} data-queue-card-has-note{% endif %}>
+          <dt>연락처</dt>
+          <dd data-queue-card-field="phone"><a data-queue-card-call-link href="tel:{{ safe_phone }}">{{ order.phone }}</a></dd>
+          {%- if phone_note %}
+          <dd class="foms-queue-card-v2__row-note" data-queue-card-field="phone-note"><b>연락처 특이사항</b> {{ phone_note }}</dd>
+          {%- endif %}
+        </div>
+      {% endif %}
+      {% if schedule_value %}
+        <div>
+          <dt>{{ schedule_label }}</dt>
+          <dd class="foms-tabular">{{ schedule_value }}</dd>
+        </div>
+      {% endif %}
+      {% set role_assignees = order.role_assignees or {} %}
+      {% if (order.stage_code == 'DRAWING' or order.stage in ['도면', 'DRAWING']) %}
+        <div>
+          <dt>실측 담당</dt>
+          <dd data-queue-card-field="measurement-assignee">{{ role_assignees.get('measurement_assignee') or (order|manager_label) or '-' }}</dd>
+        </div>
+        <div>
+          <dt>도면 담당</dt>
+          <dd data-queue-card-field="drawing-assignee">{{ role_assignees.get('drawing_assignee') or '-' }}</dd>
+        </div>
+      {% else %}
+      <div>
+        <dt>담당</dt>
+        <dd data-queue-card-field="manager">
+          {% if has_manager_phone %}
+            <a data-queue-card-call-link href="tel:{{ safe_manager_phone }}">{{ (order|manager_label) or '-' }}</a>
+          {% else %}
+            {{ (order|manager_label) or '-' }}
+          {% endif %}
+        </dd>
+      </div>
+      {% endif %}
+    </dl>
+    {%- if detail_slot and detail_slot|trim %}{{ detail_slot }}{% endif %}

@@ -1,0 +1,433 @@
+.foms-tsheet-foot__btn:disabled,
+.foms-tsheet-foot__btn.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── 출고 옆 창 본문(shipment/partials/tablet_sheet.html) ──
+   표 줄을 누르면 옆 창에 나오는 세부정보 조각. 창은 태블릿 가로에서만 열리고 .foms-ship-sheet* 이름은 다른 화면에 없다.
+   글자는 calc(Npx * var(--foms-fs, 1)) 라 키워도 넘치면 줄이 꺾이고(flex-wrap), 아래 단추도 잘리지 않는다.
+   누르는 것은 높이 44px 이상. */
+
+.foms-ship-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--foms-space-3, 0.75rem);
+}
+.foms-ship-sheet__titlebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.foms-ship-sheet__head {
+  font-size: calc(20px * var(--foms-fs, 1));
+  font-weight: var(--foms-font-weight-bold, 700);
+  color: var(--foms-text-primary);
+  overflow-wrap: anywhere;
+}
+.foms-ship-sheet__as {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 0 6px;
+  border-radius: var(--foms-radius-sm, 6px);
+  background: var(--foms-color-neutral-900, #111827);
+  color: var(--foms-color-neutral-0, #fff);
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: var(--foms-font-weight-bold, 700);
+}
+.foms-ship-sheet__count,
+.foms-ship-sheet__meta,
+.foms-ship-sheet__hint,
+.foms-ship-sheet__muted {
+  margin: 0;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--foms-text-tertiary, #6b7380);
+}
+
+.foms-ship-sheet__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--foms-space-2, 0.5rem);
+  border: 1px solid var(--foms-border-subtle, #dde1e6);
+  border-radius: var(--foms-radius-md, 8px);
+  padding: var(--foms-space-3, 0.75rem);
+  background: var(--foms-surface-base, #fff);
+}
+.foms-ship-sheet__card-title {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: var(--foms-font-weight-bold, 700);
+  color: var(--foms-text-primary);
+}
+
+/* 이름표 + 값 + 곁 단추 한 줄. 좁으면 아래 줄로 내려간다. */
+.foms-ship-sheet__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--foms-space-1, 0.25rem) var(--foms-space-2, 0.5rem);
+}
+.foms-ship-sheet__k {
+  flex: 0 0 auto;
+  min-width: 4.5em;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--foms-text-tertiary, #6b7380);
+}
+.foms-ship-sheet__v {
+  flex: 1 1 10em;
+  min-width: 0;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: var(--foms-text-primary);
+  overflow-wrap: anywhere;
+}
+.foms-ship-sheet__plan {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--foms-text-tertiary, #6b7380);
+}
+.foms-ship-sheet__text {
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: var(--foms-text-primary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.foms-ship-sheet__link-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--foms-touch-target-comfortable, 44px);
+  padding: 0 var(--foms-space-3, 0.75rem);
+  border: 1px solid var(--foms-border-default, #c1c7d0);
+  border-radius: var(--foms-radius-md, 8px);
+  color: var(--foms-text-primary);
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: var(--foms-font-weight-semibold, 600);
+  text-decoration: none;
+}
+
+/* 품목: 이름(굵게) 아래 규격과 자수. */
+.foms-ship-sheet__item {
+  display: flex;
+  flex-direction: column;
+  padding: var(--foms-space-2, 0.5rem) 0;
+  border-top: 1px solid var(--foms-border-subtle, #dde1e6);
+}
+.foms-ship-sheet__item-name {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: var(--foms-font-weight-semibold, 600);
+  color: var(--foms-text-primary);
+  overflow-wrap: anywhere;
+}
+.foms-ship-sheet__item-spec {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--foms-text-secondary, #4b5563);
+}
+
+/* 불러온 AS 탭 기록: 좁은 창에서 넘치면 그 안에서만 옆으로 민다. */
+.foms-ship-sheet__aslog {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* 불러온 AS 탭 조각은 PC 용 작은 글자(0.56~0.8rem)라 태블릿 최소 13px 에 못 미친다.
+   AS 탭 CSS 는 두고 출고 창 안에서만 13px(본문 14px) 이상으로 올린다.
+   선택자 세기 (0,3,0) 는 조각이 뒤에 싣는 foms-as-round-chart.css 보다 무겁게 하기 위한 것. */
+.foms-ship-sheet .foms-ship-sheet__aslog .as-rchart {
+  font-size: calc(14px * var(--foms-fs, 1));
+}
+.foms-ship-sheet .foms-ship-sheet__aslog .as-rchart * {
+  font-size: calc(13px * var(--foms-fs, 1));
+}
+.foms-ship-sheet .foms-ship-sheet__aslog .as-rchart .as-tl-item__body {
+  font-size: calc(14px * var(--foms-fs, 1));
+}
+
+/* 시간 단추 + 입력 */
+.foms-ship-sheet__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--foms-space-2, 0.5rem);
+}
+.foms-ship-sheet__chip,
+.foms-ship-sheet__input {
+  min-height: var(--foms-touch-target-comfortable, 44px);
+  padding: 0 var(--foms-space-3, 0.75rem);
+  border: 1px solid var(--foms-border-default, #c1c7d0);
+  border-radius: var(--foms-radius-md, 8px);
+  background: var(--foms-surface-base, #fff);
+  color: var(--foms-text-primary);
+}
+.foms-ship-sheet__chip {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: var(--foms-font-weight-semibold, 600);
+  cursor: pointer;
+}
+.foms-ship-sheet__input {
+  display: block;
+  width: 100%;
+  font-size: calc(16px * var(--foms-fs, 1)); /* 16px: iOS 확대 방지 */
+}
+
+.foms-ship-sheet__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--foms-space-2, 0.5rem);
+  padding-top: var(--foms-space-2, 0.5rem);
+  position: sticky;
+  bottom: 0;
+  background: var(--foms-surface-base, #fff);
+  border-top: 1px solid var(--foms-border-subtle, #dde1e6);
+}
+.foms-ship-sheet__btn {
+  flex: 1 1 6em;
+  font-size: calc(15px * var(--foms-fs, 1));
+}
+.foms-ship-sheet__btn--wide {
+  flex: 0 0 auto;
+  width: 100%;
+}
+.foms-ship-sheet__btn--pri {
+  background: var(--foms-interactive-primary, #5a67d8);
+  border-color: var(--foms-interactive-primary, #5a67d8);
+  color: var(--foms-color-neutral-0, #fff);
+}
+
+/* ── 여러 줄 고르기 ──
+   태블릿 가로에서 주문 표의 줄을 길게 누르면 고르기 상태가 된다. 위 막대와 길게 누르기는 tablet-bulk-select.js 가 맡고,
+   여기서는 (1) 막대를 태블릿 가로에서만 보이게 (2) 고른 줄 강조 (3) 체크박스 강조만 한다.
+   실제 고르기와 일괄 작업은 PC 의 .erp-grid-order-check 와 #erp-grid-bulk-bar 를 그대로 쓴다. */
+
+/* PC · 휴대폰 · 세로에서는 막대를 완전히 숨긴다. 보이는 규칙보다 앞에 둔다. */
+.foms-tablet-bulk-bar {
+  display: none;
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 고르기 상태에서만 위 가운데에 뜨는 막대(JS 가 hidden 을 바꾼다). */
+  body.erp-mobile-v2-layout .foms-tablet-bulk-bar:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-3, 0.75rem);
+    position: fixed;
+    top: var(--foms-space-3, 0.75rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1040;
+    padding: var(--foms-space-2, 0.5rem) var(--foms-space-4, 1rem);
+    border: 1px solid var(--foms-border-default, #c1c7d0);
+    border-radius: var(--foms-radius-lg, 12px);
+    background: var(--foms-surface-base, #fff);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  }
+  body.erp-mobile-v2-layout .foms-tablet-bulk-bar__count {
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    color: var(--foms-text-secondary);
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-bulk-bar__count strong {
+    font-size: var(--foms-font-size-lg, 1.125rem);
+    color: var(--foms-text-primary);
+  }
+  /* 실행 · 해제 단추는 44px 이상. */
+  body.erp-mobile-v2-layout .foms-tablet-bulk-bar__action,
+  body.erp-mobile-v2-layout .foms-tablet-bulk-bar__clear {
+    min-height: var(--foms-touch-target-comfortable, 44px);
+    padding: 0 var(--foms-space-3, 0.75rem);
+    border-radius: var(--foms-radius-md, 8px);
+    border: 1px solid var(--foms-border-default, #c1c7d0);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-bulk-bar__action {
+    background: var(--foms-interactive-primary, #5a67d8);
+    border-color: var(--foms-interactive-primary, #5a67d8);
+    color: var(--foms-color-neutral-0, #fff);
+  }
+
+  /* 고른 줄 강조(JS 가 .foms-tablet-bulk-selected 를 붙인다). id 를 넣어 표 기본 바탕을 이긴다. */
+  body.erp-mobile-v2-layout .erp-dashboard-workqueue #erp-grid tbody tr.erp-main-row.foms-tablet-bulk-selected {
+    background: var(--foms-surface-accent, #f3f4ff);
+    box-shadow: inset 3px 0 0 0 var(--foms-interactive-primary, #5a67d8);
+  }
+
+  /* 고르기 상태의 체크박스 열 강조. 24px 크기는 위에서 이미 주었고 여기서는 테두리만 더한다. */
+  body.erp-mobile-v2-layout.foms-tablet-bulk-mode .erp-dashboard-workqueue #erp-grid .erp-grid-order-check {
+    outline: 2px solid var(--foms-interactive-primary, #5a67d8);
+    outline-offset: 1px;
+  }
+}
+
+/* ── 대시보드 위 막대와 숫자 타일 5개 ──
+   태블릿 가로의 주문 대시보드에서 PC 의 흐름도 경보 · 단계 줄 · 작업 큐 머리를 숨기고
+   얇은 위 막대와 타일 5개(tablet_dashboard_topbar.html)로 바꾼다. 위의 요약 타일 규칙은 다른 옛 화면용으로 남기고,
+   주문 화면은 .erp-dashboard-orders 를 더한 선택자가 이겨 흐름도를 숨긴다. 거르기 줄은 흐름도 카드의 다른 자식이라 남는다.
+   범위: body.erp-mobile-v2-layout 과 .erp-dashboard-orders. */
+
+/* PC · 휴대폰 · 세로에서는 위 막대를 숨긴다. 아래 @media 의 보이는 규칙보다 앞에 둔다. */
+.foms-tdash-top {
+  display: none;
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 위 막대 보이기와 PC 흐름도 · 작업 큐 머리 숨기기 */
+  body.erp-mobile-v2-layout .foms-tdash-top {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-3, 0.75rem);
+    margin-bottom: var(--foms-space-3, 0.75rem);
+  }
+
+  /* PC 흐름도(경보 머리 + 단계 줄)는 위 막대와 타일이 대신한다. */
+  body.erp-mobile-v2-layout .erp-dashboard-orders .erp-pro-card--process-map .erp-pro-card__header--with-alerts,
+  body.erp-mobile-v2-layout .erp-dashboard-orders .erp-pro-card--process-map .erp-pro-card__body {
+    display: none;
+  }
+  /* 흐름도 카드의 테두리 · 그늘 · 여백을 없애 거르기 줄만 위 막대 아래에 붙인다. */
+  body.erp-mobile-v2-layout .erp-dashboard-orders .erp-pro-card--process-map {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+  }
+  /* 작업 큐 카드 머리(제목, '표시:N', 일괄 · 폭 초기화)를 숨기고 표가 바로 나온다. 줄 높이 단추는 위 막대로 옮겨 남는다. */
+  /* 마크업의 Bootstrap d-flex(강제 표시) 를 이겨야 해서 강제 표시를 쓴다. 없으면 머리가 남는다. */
+  body.erp-mobile-v2-layout .erp-dashboard-orders .erp-dashboard-workqueue-head {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+  /* 위 막대 하나만 쓴다. 맨 위 대시보드 머리(주문 생성 · 홈)는 위 막대와 옆 메뉴가 대신하므로 숨긴다. */
+  body.erp-mobile-v2-layout .erp-dashboard-orders .erp-pro-header {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+
+  /* 위 막대: 제목, 건수와 날짜, 줄 높이 단추, 주문 생성 */
+  body.erp-mobile-v2-layout .foms-tdash-pcbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--foms-space-3, 0.75rem);
+  }
+  body.erp-mobile-v2-layout .foms-tdash-pcbar__lead {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--foms-space-2, 0.5rem);
+    min-width: 0;
+  }
+  body.erp-mobile-v2-layout .foms-tdash-pcbar__title {
+    margin: 0;
+    font-size: var(--foms-font-size-xl, 1.25rem);
+    font-weight: var(--foms-font-weight-bold, 700);
+    color: var(--foms-text-primary);
+  }
+  body.erp-mobile-v2-layout .foms-tdash-pcbar__sub {
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+  body.erp-mobile-v2-layout .foms-tdash-pcbar__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+  body.erp-mobile-v2-layout .foms-tdash-pcbar__create {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--foms-space-1, 0.25rem);
+    min-height: var(--foms-touch-target-comfortable);
+    padding: 0 var(--foms-space-4, 1rem);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-interactive-primary, #5a67d8);
+    color: var(--foms-color-neutral-0, #fff);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  /* 지도 생성은 주문 생성(채운 파랑)과 구분되는 테두리 단추. 누름 칸 48px. */
+  body.erp-mobile-v2-layout .foms-tdash-pcbar__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--foms-space-1, 0.25rem);
+    min-height: var(--foms-touch-target-comfortable);
+    padding: 0 var(--foms-space-4, 1rem);
+    border-radius: var(--foms-radius-md, 8px);
+    border: 1px solid var(--foms-border-default, #c7ccd4);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  /* 숫자 타일 5개(전체, 긴급, 실측 D-4, 시공 D-3, 도면 지연) */
+  body.erp-mobile-v2-layout .foms-tdash-tiles {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--foms-space-3, 0.75rem);
+  }
+  body.erp-mobile-v2-layout .foms-tdash-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: var(--foms-touch-target-min, 48px);
+    padding: var(--foms-space-3, 0.75rem);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-lg, 12px);
+    background: var(--foms-surface-base, #fff);
+  }
+  body.erp-mobile-v2-layout .foms-tdash-tile__value {
+    font-size: var(--foms-font-size-2xl, 1.5rem);
+    font-weight: var(--foms-font-weight-bold, 700);
+    line-height: 1.1;
+    color: var(--foms-text-primary);
+  }
+  body.erp-mobile-v2-layout .foms-tdash-tile__label {
+    font-size: var(--foms-font-size-xs, 0.75rem);
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+  /* 전체는 무채색, 긴급과 도면 지연은 빨강, 실측 · 시공 임박은 주황. --info 규칙은 지금은 쓰는 타일이 없어도 남긴다. */
+  body.erp-mobile-v2-layout .foms-tdash-tile--danger .foms-tdash-tile__value {
+    color: var(--foms-color-danger-600, #dc2626);
+  }
+  body.erp-mobile-v2-layout .foms-tdash-tile--warning .foms-tdash-tile__value {
+    color: var(--foms-color-warning-600, #d97706);
+  }
+
+  /* 태블릿 가로에서는 덜 중요한 열 넷(연락처 · 주소 · 상세 · 열기)을 숨긴다. PC 12칸을 그대로 옮기면 너무 빽빽하다.
+     열 번호가 아니라 data-col-key 로 지목한다(출고 표와 같은 방식). 표에 colgroup 이 없어 th 와 td 를 함께 숨기면 열이 접힌다.
+     폭 조절 스크립트는 th 의 width 만 바꿔 숨김이 유지된다. 상세 펼침 줄(colspan=13)은 접힌 열 폭이 0 이라 깨지지 않는다.
+     PC · 폰 · 세로에서는 13열이 모두 보이고 순서도 그대로다. */
+  body.erp-mobile-v2-layout #erp-grid th[data-col-key="phone"],
+  body.erp-mobile-v2-layout #erp-grid td[data-col-key="phone"],
+  body.erp-mobile-v2-layout #erp-grid th[data-col-key="address"],
+  body.erp-mobile-v2-layout #erp-grid td[data-col-key="address"],
+  body.erp-mobile-v2-layout #erp-grid th[data-col-key="detail"],
+  body.erp-mobile-v2-layout #erp-grid td[data-col-key="detail"],
+  body.erp-mobile-v2-layout #erp-grid th[data-col-key="open"],
+  body.erp-mobile-v2-layout #erp-grid td[data-col-key="open"] {
+    display: none;
+  }
+}
+
+/* ── 태블릿 가로용 작업 큐 표(tablet_workqueue_grid.html) ──
+   PC 표의 열을 CSS 로 접는 것만으로는 열 순서 바꾸기나 단추를 글로 바꾸기가 안 돼 따로 만든 표다.
+   여기서 (1) 보이는 조건 (2) PC 작업 큐 카드 숨김 (3) 표 모양을 정한다.
+   .foms-tqgrid 이름은 이 상자 안에만 있고 상자는 태블릿 가로 밖에서 숨으므로 모양 규칙은 조건 없이 둔다. */
+
+/* 태블릿 가로 밖에서는 표를 숨긴다. 보이는 규칙보다 앞에 둔다. 담는 상자는 흰 바탕 · 옅은 테두리 · 둥근 모서리.
+   표의 가장 좁은 폭(663px)이 상자보다 넓은 화면(확대 110~130%, 글자 130 · 150%)에서는 오른쪽 열이 잘리므로
+   상자만 옆으로 민다(페이지 전체는 밀리지 않는다). 위아래는 자른다. 끝에서 더 밀어도 뒤로 가기로 번지지 않게 한다. */
+.foms-tablet-workqueue-wrap {
+  display: none;
+  background: var(--foms-surface-base, #fff);
+  border: 1px solid var(--foms-border-subtle, #dde1e6);
+  border-radius: var(--foms-radius-lg, 12px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}

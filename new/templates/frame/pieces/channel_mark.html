@@ -1,0 +1,36 @@
+{#- 고객 이름 뒤에 붙는 판매채널 · 협력사 표시.
+    channel_source 가 'NAVER'(주문이 들어온 곳)일 때만 네이버 마크를 그린다. 네이버와 이어 둔 주문(naver_linked)과는 다르다.
+    없으면 공백 한 칸도 남기지 않는다.
+    role="img" 와 aria-label 은 바깥 span, aria-hidden 은 안쪽 svg 에 둔다.
+    CSS 가 아직 안 실린 조각 화면에서도 색과 크기가 맞도록 SVG 속성에 직접 적는다. 인라인 style 은 쓰지 않는다.
+    간격은 감싸는 줄의 gap 이 만든다. 이 매크로는 margin 을 만들지 않는다. -#}
+{% macro channel_mark(channel_source) -%}
+{%- if channel_source == 'NAVER' -%}
+<span class="foms-channel-mark foms-channel-mark--naver" role="img" aria-label="네이버 스마트스토어 주문" title="네이버 스마트스토어 주문"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false" aria-hidden="true"><rect x="0.5" y="0.5" width="23" height="23" rx="4.75" fill="#03C75A" stroke="#02A34A" stroke-width="1"></rect><path d="M6.5 6 H11.2 L14.6 11.6 V6 H17.5 V18 H12.8 L9.4 12.4 V18 H6.5 Z" fill="#FFFFFF"></path></svg></span>
+{%- endif -%}
+{%- endmacro %}
+
+{#- 외부 협력사 주문 표시. 네이버 마크 바로 뒤에 붙고, 서버가 이름을 넘긴 때만 그린다.
+    네이버 마크와는 클래스를 따로 쓴다(--naver 개수를 세는 시험이 있다). -#}
+{% macro partner_mark(partner_name) -%}
+{%- if partner_name -%}
+<span class="foms-partner-mark" title="외부 협력사 주문">협력사 · {{ partner_name }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{#- 협력사 주문 칸의 영발 · 발주 푸시. 이름 줄 다음, 결제 앞에 놓고 보낸 것만 그린다.
+    보냈으면 체크, 두 번째부터는 '영발 2번째'. 도면이 바뀐 발주는 붉은 칸이고 시각은 title 에 적는다.
+    같은 줄 끝에는 협력사 실측 예정일(실측 예정 단계만)과 협력사 희망 시공일(우리 시공일이 정해지기 전만)이 온다.
+    하나도 없으면 빈 글이다. -#}
+{% macro partner_push_marks(structured_data) -%}
+{%- set slots = partner_channel_push_marks(structured_data) -%}
+{%- set wish = partner_requested_construction_mark(structured_data) -%}
+{%- set measure = partner_measure_pending_mark(structured_data) -%}
+{%- if slots or wish or measure -%}
+<span class="foms-partner-push" role="group" aria-label="영발·발주 푸시 · 협력사 실측 · 희망 시공일">{%- for slot in slots -%}
+<span class="foms-partner-push__item foms-partner-push__item--{{ slot.state }}" role="img" title="{{ slot.title }}" aria-label="{{ slot.aria }}"><span aria-hidden="true">{{ slot.label }}</span>{%- if slot.mark == 'check' -%}<svg class="foms-partner-push__check" viewBox="0 0 12 12" width="10" height="10" focusable="false" aria-hidden="true"><path d="M2.2 6.3 L4.7 8.8 L9.8 3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>{%- endif -%}</span>{%- endfor -%}
+{%- if measure -%}<span class="foms-partner-push__item foms-partner-push__item--wish foms-partner-push__item--measure" role="img" title="{{ measure.title }}" aria-label="{{ measure.aria }}"><span aria-hidden="true">{{ measure.label }}</span></span>{%- endif -%}
+{%- if wish -%}<span class="foms-partner-push__item foms-partner-push__item--wish" role="img" title="{{ wish.title }}" aria-label="{{ wish.aria }}"><span aria-hidden="true">{{ wish.label }}</span></span>{%- endif -%}
+</span>
+{%- endif -%}
+{%- endmacro %}

@@ -1,0 +1,108 @@
+{
+ "moves": {
+  "frontend/frame/pieces/reason-view.ts": {
+   "about": "까닭 창의 글과 목록 그리기.",
+   "from": [
+    "static/js/foms/foms-reason-sheet.js:PT",
+    "static/js/foms/foms-reason-sheet.js:setError",
+    "static/js/foms/foms-reason-sheet.js:setNotice",
+    "static/js/foms/foms-reason-sheet.js:setText",
+    "static/js/foms/foms-reason-sheet.js:renderReasons",
+    "static/js/foms/foms-reason-sheet.js:syncSelection"
+   ]
+  },
+  "frontend/frame/pieces/reason-sheet.ts": {
+   "about": "까닭을 받는 공용 창.",
+   "from": [
+    "static/js/foms/foms-reason-sheet.js:SHEET_SEL",
+    "static/js/foms/foms-reason-sheet.js:state",
+    "static/js/foms/foms-reason-sheet.js:getSheet",
+    "static/js/foms/foms-reason-sheet.js:close",
+    "static/js/foms/foms-reason-sheet.js:open",
+    "static/js/foms/foms-reason-sheet.js:submit"
+   ]
+  },
+  "frontend/frame/pieces/qr-scan.ts": {
+   "about": "QR 스캔.",
+   "from": [
+    "static/js/foms/foms-qr-scan.js:OVERLAY_ID",
+    "static/js/foms/foms-qr-scan.js:DEFAULT_HINT",
+    "static/js/foms/foms-qr-scan.js:stream",
+    "static/js/foms/foms-qr-scan.js:rafId",
+    "static/js/foms/foms-qr-scan.js:detector",
+    "static/js/foms/foms-qr-scan.js:scanning",
+    "static/js/foms/foms-qr-scan.js:revealTriggers",
+    "static/js/foms/foms-qr-scan.js:buildOverlay",
+    "static/js/foms/foms-qr-scan.js:setHint",
+    "static/js/foms/foms-qr-scan.js:stopScan",
+    "static/js/foms/foms-qr-scan.js:handleResult",
+    "static/js/foms/foms-qr-scan.js:detectLoop",
+    "static/js/foms/foms-qr-scan.js:startScan"
+   ]
+  },
+  "frontend/frame/pieces/voice-input.ts": {
+   "about": "말로 적기.",
+   "from": [
+    "static/js/foms/voice-input.js:SpeechRecognition",
+    "static/js/foms/voice-input.js:resolveWrap",
+    "static/js/foms/voice-input.js:attachMic",
+    "static/js/foms/voice-input.js:isWizardVoiceTarget",
+    "static/js/foms/voice-input.js:attachWizard",
+    "static/js/foms/voice-input.js:init"
+   ]
+  },
+  "frontend/frame/pieces/haptic.ts": {
+   "about": "누르면 짧게 떨기.",
+   "from": [
+    "static/js/foms/haptic.js:window.fomsHapticTap"
+   ]
+  },
+  "frontend/frame/pieces/kv-copy.ts": {
+   "about": "항목 복사 단추.",
+   "from": [
+    "static/js/foms/kv-copy.js:toast"
+   ]
+  },
+  "frontend/frame/pieces/mobile-select.ts": {
+   "about": "휴대폰 고르기 창.",
+   "from": [
+    "static/js/components/foms-mobile-select.js:MQ",
+    "static/js/components/foms-mobile-select.js:COARSE",
+    "static/js/components/foms-mobile-select.js:TAP_SLOP_PX",
+    "static/js/components/foms-mobile-select.js:sheet",
+    "static/js/components/foms-mobile-select.js:backdrop",
+    "static/js/components/foms-mobile-select.js:titleEl",
+    "static/js/components/foms-mobile-select.js:bodyEl",
+    "static/js/components/foms-mobile-select.js:currentSel",
+    "static/js/components/foms-mobile-select.js:touchSel",
+    "static/js/components/foms-mobile-select.js:touchX",
+    "static/js/components/foms-mobile-select.js:touchY",
+    "static/js/components/foms-mobile-select.js:touchOpenAt",
+    "static/js/components/foms-mobile-select.js:isTarget",
+    "static/js/components/foms-mobile-select.js:isVisible",
+    "static/js/components/foms-mobile-select.js:escId",
+    "static/js/components/foms-mobile-select.js:ensureSheet",
+    "static/js/components/foms-mobile-select.js:labelFor",
+    "static/js/components/foms-mobile-select.js:open",
+    "static/js/components/foms-mobile-select.js:close",
+    "static/js/components/foms-mobile-select.js:onPointer",
+    "static/js/components/foms-mobile-select.js:onTouchStart",
+    "static/js/components/foms-mobile-select.js:onTouchEnd",
+    "static/js/components/foms-mobile-select.js:onKey",
+    "static/js/components/foms-mobile-select.js:onEsc"
+   ]
+  },
+  "templates/frame/pieces/reason_sheet.html": {
+   "about": "까닭을 받는 공용 창의 틀.",
+   "from": [
+    "templates/partials/shared/foms_reason_sheet.html"
+   ]
+  },
+  "templates/frame/pieces/kv.html": {
+   "about": "이름과 값을 한 줄씩 보여 주는 매크로.",
+   "from": [
+    "templates/macros/foms_kv.html"
+   ]
+  }
+ }
+}

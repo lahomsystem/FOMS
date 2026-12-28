@@ -1,0 +1,11 @@
+/* 휴대폰 화면 조각이 넓은 화면으로 새어 나오지 않게 숨긴다. 어느 셸을 쓰든 싣는다. */
+@media
+  ((min-width: 992px) and (orientation: landscape)),
+  ((min-width: 992px) and (pointer: fine)),
+  ((min-width: 992px) and (pointer: none)) {
+  body.erp-mobile-v2-layout .foms-mobile-v2-dashboard,
+  body.erp-mobile-v2-layout .foms-drawing-mobile-v2,
+  body.erp-mobile-v2-layout .foms-shell-fab {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+}

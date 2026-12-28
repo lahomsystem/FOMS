@@ -1,0 +1,452 @@
+/* ── 휴대폰 작업 목록 공통 모양 ── */
+.erp-mobile-queue-filters,
+.erp-mobile-queue-section {
+  display: none;
+}
+
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .erp-dashboard[data-erp-mobile-v2='true'] .erp-dashboard-filters {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+
+  .erp-dashboard[data-erp-mobile-v2='true'] .erp-dashboard-workqueue {
+    display: none;
+  }
+
+  .erp-dashboard[data-erp-mobile-v2='true'] .erp-dashboard-layout {
+    display: none;
+  }
+
+  .erp-dashboard[data-erp-mobile-v2='true'] .erp-mobile-queue-filters,
+  .erp-dashboard[data-erp-mobile-v2='true'] .erp-mobile-queue-section {
+    display: block;
+  }
+
+  .erp-dashboard[data-erp-mobile-v2='true'] .erp-mobile-queue-filters,
+  .erp-dashboard[data-erp-mobile-v2='true'] .erp-mobile-queue-section {
+    padding-left: 1rem;
+    padding-right: 1rem;
+    margin-top: 0.875rem;
+  }
+
+  /* 시공 · 이력의 휴대폰 화면은 공용 foms-shell-body 안에 있어 좌우 여백과 줄 간격은 셸이 정한다. */
+  body.erp-mobile-v2-layout .erp-construction-mobile-v2 .erp-mobile-queue-filters,
+  body.erp-mobile-v2-layout .erp-construction-mobile-v2 .erp-mobile-queue-section,
+  body.erp-mobile-v2-layout .erp-history-mobile-v2 .erp-history-mobile-filters,
+  body.erp-mobile-v2-layout .erp-history-mobile-v2 .erp-history-mobile-list {
+    padding-left: 0;
+    padding-right: 0;
+    margin-top: 0;
+    /* 셸의 자식은 min-width: auto 라 칩을 다 펼친 폭까지 넓어진다. 셸 폭으로 줄여 칩 띠가 안에서 밀리게 한다. */
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* 요약 줄: 제목 / 내 작업(가운데) / 건수 */
+  body.erp-mobile-v2-layout .erp-construction-mobile-v2 .erp-mobile-queue-section__summary {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .erp-mobile-queue-filters__search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .erp-mobile-queue-filters__input,
+  .erp-mobile-queue-filters__submit,
+  .erp-mobile-queue-filters__open {
+    min-height: 44px;
+    border: 1px solid #d9d9d9;
+    border-radius: 12px;
+    background: var(--foms-surface-base);
+  }
+
+  /* 검색 칸 글자가 16px 미만이면 아이폰이 누를 때 화면을 확대한다. */
+  .erp-mobile-queue-filters__input {
+    width: 100%;
+    padding: 0 0.875rem;
+    font-size: calc(16px * var(--foms-fs, 1));
+  }
+
+  .erp-mobile-queue-filters__submit,
+  .erp-mobile-queue-filters__open {
+    padding: 0 0.875rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    color: var(--foms-text-primary);
+    font-weight: 600;
+  }
+
+  .erp-mobile-queue-filters__submit {
+    color: #0057d2;
+  }
+
+  /* Bootstrap 의 아래 창 기본 높이(30vh)가 클래스 하나짜리 height: auto 를 이긴다. WDCalculator 의 저장 견적 창처럼 최대 82% 로 둔다. */
+  .erp-mobile-queue-filters__drawer.offcanvas-bottom {
+    --bs-offcanvas-height: calc(82dvh / var(--foms-ui-zoom, 1));
+    max-height: 82%;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+
+  .erp-mobile-queue-filters__drawer.offcanvas-bottom .offcanvas-body {
+    overflow-y: auto;
+  }
+
+  .erp-mobile-queue-filters__form {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .erp-mobile-queue-filters__field {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .erp-mobile-queue-filters__field label {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--foms-text-secondary);
+  }
+
+  .erp-mobile-queue-filters__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .erp-mobile-queue-section__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.875rem;
+  }
+
+  .erp-mobile-queue-section__eyebrow {
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--foms-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* 같은 h2 에 붙은 .foms-section-header__title(12px)이 이겨 생산 · 시공 목록 제목이 작아진다. 클래스 둘로 눌러 16px 를 지킨다. */
+  .erp-mobile-queue-section__title,
+  body.erp-mobile-v2-layout .erp-mobile-queue-section__title.foms-section-header__title {
+    margin: 0;
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--foms-text-primary);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .erp-mobile-queue-section__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: var(--foms-surface-accent);
+    color: #0057d2;
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .erp-mobile-queue-section__list {
+    display: grid;
+    gap: 0.875rem;
+  }
+
+  .erp-mobile-queue-card__action {
+    appearance: none;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid #d9d9d9;
+    border-radius: 12px;
+    background: var(--foms-surface-base);
+    color: var(--foms-text-primary);
+    text-decoration: none;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+
+  .erp-mobile-queue-card__action.is-primary {
+    border-color: rgba(0, 112, 242, 0.22);
+    background: var(--foms-surface-accent);
+    color: #0057d2;
+  }
+}
+
+/* 처음에는 숨기고 아래 휴대폰 조건(폰 또는 세로 태블릿, foms-shell.css 와 같다)에서만 보인다.
+   폭 조건만 쓰면 태블릿 세로에서 데스크톱 화면도 이 목록도 안 보여 빈 화면이 된다. */
+.erp-measurement-mobile-filters,
+.erp-measurement-mobile-dates,
+.erp-measurement-mobile-list {
+  display: none;
+}
+
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] #btn-export-image,
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-desktop-shell {
+    display: none;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters,
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-dates,
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-list {
+    display: block;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    margin-top: 0.875rem;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-dates {
+    overflow-x: hidden;
+  }
+
+  /* 실측 휴대폰 화면(.erp-measurement-mobile-v2)도 공용 foms-shell-body 안에 있다. 좌우 여백과 줄 간격은 셸이 주므로
+     각 구역의 여백은 없애 두 번 들어가지 않게 한다. */
+  body.erp-mobile-v2-layout .erp-measurement-mobile-v2 .erp-measurement-mobile-filters,
+  body.erp-mobile-v2-layout .erp-measurement-mobile-v2 .erp-measurement-mobile-dates,
+  body.erp-mobile-v2-layout .erp-measurement-mobile-v2 .erp-measurement-mobile-list {
+    padding-left: 0;
+    padding-right: 0;
+    margin-top: 0;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__input,
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__submit,
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__open {
+    min-height: 44px;
+    border-radius: 12px;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__input {
+    width: 100%;
+    padding: 0 0.875rem;
+    border: 1px solid #c9d6e4;
+    background: var(--foms-surface-base);
+    font-size: calc(16px * var(--foms-fs, 1));
+    color: var(--foms-text-primary);
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__submit,
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__open,
+  .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__submit,
+  .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__open {
+    padding: 0 0.875rem;
+    border: 1px solid #c9d6e4;
+    background: var(--foms-surface-base);
+    color: var(--foms-text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__submit {
+    color: var(--foms-text-link);
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__drawer {
+    height: auto;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__form {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__field {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__field label {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: #4a637d;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-filters__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-dates__header,
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-list__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-dates__eyebrow,
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-list__eyebrow {
+    display: block;
+    margin-bottom: 0.125rem;
+    color: var(--foms-text-secondary);
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-dates__title,
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-list__title {
+    margin: 0;
+    color: var(--foms-text-primary);
+    font-size: calc(18px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-dates__count,
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-list__count,
+  .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: var(--foms-surface-accent);
+    color: var(--foms-text-link);
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-dates__track {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.125rem;
+    scroll-snap-type: x proximity;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-date-chip {
+    flex: 0 0 76px;
+    min-width: 76px;
+    min-height: 58px;
+    padding: 0.45rem 0.5rem;
+    border: 1px solid var(--foms-chip-date-border);
+    border-radius: 12px;
+    background: var(--foms-surface-base);
+    color: var(--foms-text-primary);
+    text-decoration: none;
+    display: grid;
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 0.25rem;
+    scroll-snap-align: start;
+    box-shadow: 0 4px 12px rgba(17, 24, 39, 0.05);
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-date-chip.is-selected {
+    border-color: rgba(10, 110, 209, 0.3);
+    background: var(--foms-chip-date-selected-bg);
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-date-chip.is-today {
+    box-shadow: 0 0 0 1px rgba(20, 134, 79, 0.2), 0 5px 14px rgba(17, 24, 39, 0.07);
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-date-chip.is-weekend {
+    background: var(--foms-chip-date-weekend-bg);
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-date-chip.is-holiday {
+    background: var(--foms-chip-date-holiday-bg);
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-date-chip__date {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 800;
+    line-height: 1.05;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-date-chip__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-date-chip__day {
+    color: var(--foms-text-secondary);
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-date-chip__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 20px;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: var(--foms-surface-accent);
+    color: var(--foms-text-link);
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-cards {
+    display: grid;
+    gap: 0.875rem;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-card {
+    padding: 1rem;
+    border: 1px solid #d9e3ef;
+    border-radius: 18px;
+    background: var(--foms-surface-base);
+    box-shadow: 0 10px 24px rgba(17, 24, 39, 0.08);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .erp-measurement-dashboard[data-erp-mobile-v2='true'] .erp-measurement-mobile-card.is-focused {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 2px rgba(10, 110, 209, 0.14), 0 14px 30px rgba(10, 110, 209, 0.16);
+  }
+}
+
+.erp-as-mobile-controls {
+  display: none;
+}

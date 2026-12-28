@@ -1,0 +1,9 @@
+# 같은 주문 · 같은 종류를 다른 사람이 보내는 중일 때. 자리를 잡는 기능이 PostgreSQL 에만 있어 목록을 따로 둔다.
+POST /api/channel/push-manual?qa=busy.measurement.1 {"order_id": 1, "text": "먼저 온 사람이 있음"} => 409
+POST /api/channel/push-manual?qa=busy.as.4 {"order_id": 4, "push_kind": "as"} => 409
+POST /api/channel/push-manual?qa=busy.drawing_room.12 {"order_id": 12, "push_kind": "drawing_room"} => 409
+POST /api/channel/push-estimate?qa=busy.estimate.30 form {"order_id": "30", "image": "@png"} => 409
+# 종류나 주문이 다르면 막지 않는다
+POST /api/channel/push-manual?qa=busy.measurement.1 {"order_id": 1, "push_kind": "measure_room"}
+POST /api/channel/push-manual?qa=busy.measurement.1 {"order_id": 2, "text": "다른 주문"}
+/__qa__/channeltalk
