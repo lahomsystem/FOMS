@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import copy
 import json
-import time
+import threading
+from concurrent.futures import Future
 from types import SimpleNamespace
 from typing import Any
 
@@ -24,15 +25,14 @@ START = (37.5, 127.0)
 
 
 class Map:
-    """주소마다 정해 둔 좌표와 길을 주는 가짜 지도. ``slow`` 에 적은 만큼 늦게 답한다."""
+    """주소마다 정해 둔 좌표와 길을 주는 가짜 지도."""
 
-    def __init__(self, places: dict[str, Any], routes: dict[float, Any] | None = None, slow: dict | None = None):
-        self.places, self.routes, self.slow = places, routes or {}, slow or {}
+    def __init__(self, places: dict[str, Any], routes: dict[float, Any] | None = None):
+        self.places, self.routes = places, routes or {}
         self.calls: list[tuple] = []
 
     def analyze_address(self, address: str) -> tuple:
         self.calls.append(("address", address))
-        time.sleep(self.slow.get(address, 0))
         place = self.places.get(address)
         if isinstance(place, Exception):
             raise place
@@ -44,6 +44,52 @@ class Map:
         if isinstance(info, Exception):
             raise info
         return dict(info)
+
+
+class _Finished(Future):
+    """끝난 답을 가져갔는지 알려 주는 일감."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.taken = threading.Event()
+
+    def result(self, timeout: float | None = None) -> Any:
+        self.taken.set()
+        return super().result(timeout)
+
+
+class InTurn:
+    """맡은 일을 정해 둔 차례로 끝내는 가짜 스레드 묶음. 앞의 답을 가져간 뒤에야 다음 일을 끝낸다.
+
+    좌표를 찾을 때만 쓰인다. 그다음 길을 찾을 때 달라고 하면 일꾼 하나짜리를 내준다.
+    """
+
+    def __init__(self, turns: list[int]) -> None:
+        self.turns = turns
+        self.jobs: list[tuple] = []
+        self.helper = threading.Thread(target=self._finish_all, daemon=True)
+
+    def __call__(self, max_workers: int) -> Any:
+        return one_worker(max_workers) if self.jobs else self
+
+    def __enter__(self) -> "InTurn":
+        return self
+
+    def __exit__(self, *_error: Any) -> None:
+        self.helper.join()
+
+    def submit(self, work: Any, *args: Any) -> Future:
+        future = _Finished()
+        self.jobs.append((future, work, args))
+        if len(self.jobs) == len(self.turns):
+            self.helper.start()
+        return future
+
+    def _finish_all(self) -> None:
+        for turn in self.turns:
+            future, work, args = self.jobs[turn]
+            future.set_result(work(*args))
+            future.taken.wait(timeout=5)
 
 
 def _run(function: Any, make_map: Any, **values: Any) -> dict[str, Any]:
@@ -106,13 +152,14 @@ def test_nearby_order_is_same(monkeypatch, name: str) -> None:
     _near(items, lambda: Map({}), ref_date)
 
 
-def test_same_distance_keeps_finishing_order() -> None:
+def test_same_distance_keeps_finishing_order(monkeypatch) -> None:
     """거리도 날짜도 같으면 좌표를 먼저 찾은 후보가 앞선다."""
     names = [f"서울 {letter}" for letter in "가나다라"]
-    slow = dict(zip(names, (0.24, 0.08, 0.16, 0.0)))
+    for module in (old, new_nearby):
+        monkeypatch.setattr(module, "ThreadPoolExecutor", InTurn([3, 1, 2, 0]))
     result = _near(
         [_item(n, name) for n, name in enumerate(names, 1)],
-        lambda: Map(dict.fromkeys(names, (37.51, 127.0)), slow=slow),
+        lambda: Map(dict.fromkeys(names, (37.51, 127.0))),
     )
     assert [item["id"] for item in result["answer"]["by_distance"]] == [4, 2, 3, 1]
 
