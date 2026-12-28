@@ -1,0 +1,56 @@
+/* 날짜 고르는 창의 색. */
+/**
+ * Flatpickr calendar surfaces follow FOMS tokens (no third-party dark plugin).
+ */
+[data-theme='dark'] .flatpickr-calendar { /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+  background: var(--foms-surface-base);
+  border-color: var(--foms-border-default);
+  box-shadow: var(--foms-shadow-md);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-months, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar .flatpickr-weekdays { /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+  background: var(--foms-surface-raised);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar .flatpickr-monthDropdown-months, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar .numInputWrapper input, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar .flatpickr-current-month .flatpickr-monthDropdown-months, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar span.flatpickr-weekday { /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+  color: var(--foms-text-primary);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day:hover, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day:focus { /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+  background: var(--foms-surface-muted);
+  border-color: var(--foms-border-subtle);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.selected, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.startRange, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.endRange { /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+  background: var(--foms-interactive-primary);
+  border-color: var(--foms-interactive-primary);
+  color: var(--foms-text-inverse);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.today { /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+  border-color: var(--foms-interactive-primary);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.flatpickr-disabled, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.prevMonthDay, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.nextMonthDay { /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+  color: var(--foms-text-disabled);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-time input, /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+[data-theme='dark'] .flatpickr-calendar .flatpickr-time .flatpickr-am-pm { /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+  color: var(--foms-text-primary);
+  background: var(--foms-surface-base);
+}
+
+/* 주문 화면 시공일 달력: 날짜 아래 그날 시공 건수(협력사 달력 .pp-fp-count 와 같은 모양) */
+.flatpickr-day .erp-fp-count { position: absolute; left: 0; right: 0; bottom: 1px; font-size: 9px; line-height: 1; color: var(--foms-primary, #2563eb); white-space: nowrap; overflow: hidden; pointer-events: none; } /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */
+.flatpickr-day.selected .erp-fp-count { color: #fff; } /* noqa: FOMS1 — 날짜 고르는 라이브러리가 붙이는 이름 */

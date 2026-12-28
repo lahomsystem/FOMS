@@ -1,0 +1,74 @@
+{# 우리 서버로 가는 모든 쓰기 요청에 CSRF 토큰을 싣는다. 화면마다 따로 토큰을 넣지 않는다.
+   틀을 쓰지 않는 문서(실측 지도 · 도면 마법사 등)도 이 조각을 끼워야 한다. 빠지면 그 화면의 저장은 모두 403 이 된다. #}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>{# noqa: FOMS1 — 다른 스크립트가 fetch 를 부르기 전에 감싸야 한다 #}
+    (function () {
+      if (window.__FOMS_CSRF_BOUND) return;
+      window.__FOMS_CSRF_BOUND = true;
+      var _CSRF_H = 'X-CSRF-Token';
+      var MUT = { POST: 1, PUT: 1, PATCH: 1, DELETE: 1 };
+      function token() {
+        var m = document.querySelector('meta[name="csrf-token"]');
+        return m ? (m.getAttribute('content') || '') : '';
+      }
+      function sameOrigin(url) {
+        if (!url) return true; // 주소가 비었으면 지금 화면의 주소다.
+        try { return new URL(url, window.location.href).origin === window.location.origin; }
+        catch (e) { return true; }
+      }
+      window.fomsCsrfToken = token;
+
+      // fetch 로 보내는 쓰기 요청.
+      var origFetch = window.fetch;
+      if (typeof origFetch === 'function') {
+        window.fetch = function (input, init) {
+          init = init || {};
+          var method = (init.method
+            || (input && typeof input === 'object' && input.method)
+            || 'GET').toUpperCase();
+          var url = (typeof input === 'string') ? input : (input && input.url) || '';
+          if (MUT[method] && sameOrigin(url)) {
+            var headers = new Headers(
+              init.headers || (input && typeof input === 'object' && input.headers) || {}
+            );
+            if (!headers.has(_CSRF_H)) headers.set(_CSRF_H, token());
+            init.headers = headers;
+          }
+          return origFetch.call(this, input, init);
+        };
+      }
+
+      // XMLHttpRequest 로 보내는 쓰기 요청. 올리기 진행률과 htmx 가 쓴다.
+      var XO = XMLHttpRequest.prototype.open;
+      var XS = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        this.__fomsMethod = (method || 'GET').toUpperCase();
+        this.__fomsUrl = url;
+        return XO.apply(this, arguments);
+      };
+      XMLHttpRequest.prototype.send = function () {
+        try {
+          if (MUT[this.__fomsMethod] && sameOrigin(this.__fomsUrl)) {
+            this.setRequestHeader(_CSRF_H, token());
+          }
+        } catch (e) { /* 머리글을 못 붙여도 요청은 보낸다. 토큰이 없으면 서버가 막는다. */ }
+        return XS.apply(this, arguments);
+      };
+
+      // 폼으로 보내는 쓰기 요청. 숨은 칸 csrf_token 을 넣는다.
+      document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM') return;
+        var method = (form.getAttribute('method') || 'GET').toUpperCase();
+        if (!MUT[method]) return;
+        if (!sameOrigin(form.getAttribute('action'))) return;
+        var existing = form.querySelector('input[name="csrf_token"]');
+        if (existing) { existing.value = token(); return; }
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'csrf_token';
+        input.value = token();
+        form.appendChild(input);
+      }, true);
+    })();
+    </script>

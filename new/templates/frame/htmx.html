@@ -1,0 +1,3 @@
+{# 화면 조각을 갈아 끼우는 htmx 와 그 설정. 셸이 화면을 바꿔도 다시 돌지 않는다. #}
+<script data-foms-run-once src="{{ asset_url('js/vendor/htmx.min.js') }}" defer></script>
+<script type="module" data-foms-run-once="htmx-config" src="{{ asset_url('dist/frame-htmx.js') }}"></script>

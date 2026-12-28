@@ -1,0 +1,18 @@
+{
+  "templates/partials/shared/foms_app_shell.html": {
+    "why": "휴대폰 셸 스크립트를 새 묶음으로 싣고, 품고 있는 첫 누름 스크립트를 다시 썼다. 나머지 글은 같다.",
+    "test": "tests/areas/frame/test_phone_shell_same.py::test_everyone_sees_the_same_shell"
+  },
+  "templates/partials/shared/erp_mobile_shell.html": {
+    "why": "휴대폰 셸 스크립트를 새 묶음으로 싣고, 품고 있는 첫 누름 스크립트를 다시 썼다. 나머지 글은 같다.",
+    "test": "tests/areas/frame/test_phone_shell_same.py::test_everyone_sees_the_same_shell"
+  },
+  "templates/partials/shared/erp_mobile_early_tap.html": {
+    "why": "줄 안 스크립트를 짧게 다시 썼다. 하는 일은 같다.",
+    "test": "tests/frontend/frame/early-tap.test.ts::%s 다시 누를지"
+  },
+  "templates/partials/shared/foms_p2_surface_bundle.html": {
+    "why": "작은 부품 넷을 새 묶음으로 싣고, 끼우는 조각도 새 틀의 것으로 바꿨다. 나머지 글은 같다.",
+    "test": "tests/areas/frame/test_phone_shell_same.py"
+  }
+}

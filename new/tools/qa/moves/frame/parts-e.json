@@ -1,0 +1,75 @@
+{
+ "moves": {
+  "frontend/frame/files/schedule-map-kakao.ts": {
+   "about": "카카오 지도 도구를 쓸 때 한 번만 불러온다.",
+   "from": [
+    "static/js/common/foms-schedule-map.js:loadKakaoSdk"
+   ]
+  },
+  "frontend/frame/files/schedule-map-draw.ts": {
+   "about": "지도에 두 지점과 길을 그린다.",
+   "from": [
+    "static/js/common/foms-schedule-map.js:gen as shown",
+    "static/js/common/foms-schedule-map.js:truncateAddr as shorten",
+    "static/js/common/foms-schedule-map.js:addPin",
+    "static/js/common/foms-schedule-map.js:renderMap as drawSpots"
+   ]
+  },
+  "frontend/frame/files/schedule-map-route.ts": {
+   "about": "자동차 경로 칸.",
+   "from": [
+    "static/js/common/foms-schedule-map.js:routeCache as answers",
+    "static/js/common/foms-schedule-map.js:routeCacheKey as routeKey",
+    "static/js/common/foms-schedule-map.js:loadRoute",
+    "static/js/common/foms-schedule-map.js:esc"
+   ]
+  },
+  "frontend/frame/files/schedule-map.ts": {
+   "about": "일정 지도 창.",
+   "from": [
+    "static/js/common/foms-schedule-map.js:open"
+   ]
+  },
+  "frontend/frame/files/inspect-window.ts": {
+   "about": "검수 사진 창의 모양.",
+   "from": [
+    "static/js/common/inspect-photo-viewer.js:el",
+    "static/js/common/inspect-photo-viewer.js:button",
+    "static/js/common/inspect-photo-viewer.js:slide"
+   ]
+  },
+  "frontend/frame/files/inspect-viewer.ts": {
+   "about": "검수 사진 크게 보기.",
+   "from": [
+    "static/js/common/inspect-photo-viewer.js:now",
+    "static/js/common/inspect-photo-viewer.js:caption",
+    "static/js/common/inspect-photo-viewer.js:put",
+    "static/js/common/inspect-photo-viewer.js:to as go",
+    "static/js/common/inspect-photo-viewer.js:settle",
+    "static/js/common/inspect-photo-viewer.js:onKey",
+    "static/js/common/inspect-photo-viewer.js:onResize",
+    "static/js/common/inspect-photo-viewer.js:close",
+    "static/js/common/inspect-photo-viewer.js:open",
+    "static/js/common/inspect-photo-viewer.js:window.FomsInspectViewer.box"
+   ]
+  },
+  "frontend/frame/files/inspect-open.ts": {
+   "about": "검수 사진을 누르면 크게 보기를 연다.",
+   "from": [
+    "static/js/common/inspect-photo-open.js:@7 as openPressed"
+   ]
+  },
+  "frontend/frame/files/save-image.ts": {
+   "about": "그림 저장.",
+   "from": [
+    "static/js/runtime/save-image.js:BLOB_SAVE_SINCE",
+    "static/js/runtime/save-image.js:inTabletApp",
+    "static/js/runtime/save-image.js:needsServer",
+    "static/js/runtime/save-image.js:clickLink",
+    "static/js/runtime/save-image.js:handOff",
+    "static/js/runtime/save-image.js:fromBlob",
+    "static/js/runtime/save-image.js:fromCanvas"
+   ]
+  }
+ }
+}

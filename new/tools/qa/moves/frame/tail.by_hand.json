@@ -1,0 +1,70 @@
+{
+ "updateBlueprintTransform": {
+  "why": "화면 크기 배율을 window.fomsUiZoom 대신 셈이 같은 pageZoom 으로 구한다.",
+  "test": "tests/frontend/frame/tail-blueprint.test.ts::마우스로 키우고 옮긴다 — 화면 크기 \"%s\""
+ },
+ "downloadBlueprint": {
+  "why": "파일 이름을 담던 변수 하나를 없앴다.",
+  "test": "tests/frontend/frame/tail-blueprint.test.ts::도면을 받아 창을 열고, 닫으면 처음으로 돌린다"
+ },
+ "openBlueprintViewer": {
+  "why": "then 으로 잇던 것을 await 로 풀고, 창을 여는 일은 showBlueprint 로 뺐다.",
+  "test": "tests/frontend/frame/tail-blueprint.test.ts::도면을 받아 창을 열고, 닫으면 처음으로 돌린다"
+ },
+ "sameOrderListUrl": {
+  "why": "쓰지 않는 오류 변수를 뺐다.",
+  "test": "tests/frontend/frame/tail-reload.test.ts::다른 화면의 표시는 그대로 둔다 — \"%s\""
+ },
+ "renderGlobalNotificationBadge": {
+  "why": "0보다 클 때와 아닐 때 두 번 적던 것을 한 번으로 모았다.",
+  "test": "tests/frontend/frame/tail-bell.test.ts::종에 숫자를 보여 준다 — %s"
+ },
+ "FOMSNotificationBadge": {
+  "why": "이 스크립트에는 Jinja 가 섞여 있어 손으로 옮겼다. 감싼 함수를 풀고 로그인했는지는 #frame-user 에서 읽는다.",
+  "test": "tests/frontend/frame/tail-bell.test.ts::먼저 걸린 것이 있으면 그것을 쓴다"
+ },
+ "refresh": {
+  "why": "서버에 묻는 일을 fetchCount 로 뺐다.",
+  "test": "tests/frontend/frame/tail-bell.test.ts::5초 안에는 다시 묻지 않고 아는 수를 알려 준다"
+ },
+ "subscribe": {
+  "why": "화살표 함수로 바꿨다.",
+  "test": "tests/frontend/frame/tail-bell.test.ts::듣겠다고 하면 바로 알려 주고, 같은 이름은 나중 것만 남는다"
+ },
+ "startPolling": {
+  "why": "아무도 읽지 않는 시계 번호와 reason 을 뺐다.",
+  "test": "tests/frontend/frame/tail-bell.test.ts::60초마다 묻고, 두 번 켜도 한 번만 묻는다"
+ },
+ "loadGlobalNotificationBadge": {
+  "why": "있는지 묻는 갈래를 ?. 로 줄였다.",
+  "test": "tests/frontend/frame/tail-bell.test.ts::먼저 걸린 것이 있으면 그것을 쓴다"
+ },
+ "openSharedNotificationCenter": {
+  "why": "부르는 곳이 있는 이름 loadGlobalNotifications 하나로 합쳤다.",
+  "test": "tests/frontend/frame/tail-bell.test.ts::알림 창은 단추를 누르거나, 단추가 없으면 바로 연다"
+ },
+ "toggleGlobalMineOnly": {
+  "why": "있는지 묻는 갈래를 ?. 로 줄였다.",
+  "test": "tests/frontend/frame/tail-bell.test.ts::내 것만 보기는 그 화면에서만 바꾼다"
+ },
+ "escapeHtml": {
+  "why": "글이 없을 수도 있다고 타입에 적었다.",
+  "test": "tests/frontend/frame/tail-bell.test.ts::글을 화면에 넣어도 되게 바꾼다"
+ },
+ "MY_ROLE": {
+  "why": "Jinja 로 찍던 역할을 #frame-user 에서 읽는다.",
+  "test": "tests/frontend/frame/tail-bell.test.ts::역할은 화면이 먼저 적은 값(%s)을 따른다"
+ },
+ "fomsShowToast": {
+  "why": "글 상자를 찾거나 만드는 일을 toastBox 로 뺐다.",
+  "test": "tests/frontend/frame/tail-toast.test.ts::Alpine 이 없으면 글 상자를 하나 만들어 1.8초 보여 준다"
+ },
+ "fomsFlashToast": {
+  "why": "빈칸을 걷어 내는 일을 trimmed 로 뺐다.",
+  "test": "tests/frontend/frame/tail-toast.test.ts::새로 읽은 뒤 보여 줄 글을 적는다 — \"%s\""
+ },
+ "fomsConsumeFlashToast": {
+  "why": "저장소에서 꺼내고 읽는 일을 takeFlash 로 뺐다.",
+  "test": "tests/frontend/frame/tail-toast.test.ts::적어 둔 글을 한 번 보여 준다 — %s"
+ }
+}

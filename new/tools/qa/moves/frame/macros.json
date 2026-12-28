@@ -1,0 +1,32 @@
+{
+  "moves": {
+    "templates/frame/pieces/channel_mark.html": {
+      "about": "고객 이름 뒤에 붙는 판매채널 · 협력사 표시.",
+      "from": ["templates/partials/shared/channel_mark.html"]
+    },
+    "templates/frame/pieces/master_list.html": {
+      "about": "태블릿 두 칸 화면의 왼쪽 작업 목록.",
+      "from": ["templates/partials/shared/foms_master_list.html"]
+    },
+    "templates/frame/pieces/queue_pager.html": {
+      "about": "휴대폰 작업 목록 아래의 쪽 번호.",
+      "from": ["templates/partials/shared/mobile_queue_pager.html"]
+    },
+    "templates/frame/pieces/queue_card.html": {
+      "about": "휴대폰 작업 목록의 주문 카드. 주소 · 연락처 특이사항(address_note · phone_note)은 넘긴 화면에서만 그 줄 바로 밑에 나온다.",
+      "from": ["templates/partials/shared/erp_mobile_queue_card_v2.html"]
+    },
+    "templates/frame/pieces/queue_card_head.html": {
+      "about": "주문 카드의 머리(단계 표 · 배지 · 고객 이름).",
+      "from": ["templates/partials/shared/erp_mobile_queue_card_v2.html:42-99"]
+    },
+    "templates/frame/pieces/queue_card_body.html": {
+      "about": "주문 카드의 몸(주소 · 연락처 · 일정 · 담당).",
+      "from": ["templates/partials/shared/erp_mobile_queue_card_v2.html:183-231"]
+    },
+    "templates/frame/pieces/queue_card_footer.html": {
+      "about": "주문 카드의 아래 단추.",
+      "from": ["templates/partials/shared/erp_mobile_queue_card_v2.html:233-355"]
+    }
+  }
+}
