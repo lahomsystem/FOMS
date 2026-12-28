@@ -279,6 +279,12 @@
       "reason": "시공 탭 처리 취소(설계서 2026-12-22-construction-undo) — undo_last 는 REV-00 execute_order_mutation(STATE_CONSTRUCTION_UNDO 정책 + 행 잠금 + version bump + receipt) 콜백 안에서만 고친다. record 는 시공 시작 · 끝 · 불가 단추의 REV-00 콜백 안이거나 같은 거래의 transition_order(version bump + receipt) 바로 뒤에서 취소용 한 줄만 쌓는다. 둘 다 structured_data 깊은 복사 · 재대입 · flag_modified 로 쓰고 커밋하지 않는다."
     },
     {
+      "path": "foms/services/install_checklist/check.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "시공 기사님의 체크리스트 확인. execute_order_mutation 콜백 안에서 잠근 주문에만 공용 editing 으로 쓴다(행 잠금 · 버전 +1 · 영수증)."
+    },
+    {
       "path": "foms/core/order_doc.py",
       "classification": "CANONICAL",
       "owner": "CLEAN-CORE",

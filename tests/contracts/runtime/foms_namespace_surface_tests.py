@@ -2059,6 +2059,8 @@ _SLG_FOMS_SERVICES_TOP_LEVEL_ALLOWED = frozenset(
         # GRAFT T1: 접목판 ERP 물건 목록 · 읽기 도구(설계서 2026-11-14-foms-graft 3.2) — 지금 표를 읽기만.
         "erp_ontology",
         "files",
+        # 시공 체크리스트(설계서 2026-12-28-install-checklist) — 도면 마법사와 기사님 폰의 옛 코드 · 새 구역이 같이 쓴다.
+        "install_checklist",
         # 설치 시공비 정산(설계서 2026-12-09-installer-pay) — 기사님 시공비 계산 · 마감 · 엑셀.
         "installer_pay",
         # NAVER-INGEST-01 §3.2: 외부 판매채널 API 클라이언트 경계(네이버 커머스API 등).

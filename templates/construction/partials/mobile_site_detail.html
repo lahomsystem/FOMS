@@ -64,6 +64,7 @@
       <img src="{{ _drawings[0].thumb if _drawings[0].is_pdf else _drawings[0].url }}" alt="{{ _drawings[0].title|default('도면') }}" decoding="async" data-fld-drawing-img>
       <span class="fld-detail__count" data-fld-drawing-count>1 / {{ _drawings|length }}</span>
     </a>
+    {%- if site.checklist %}{% include 'install_checklist/phone_list.html' %}{% endif %}
     {%- if _drawings|length > 1 %}
     <div class="fld-detail__thumbs" role="group" aria-label="도면 고르기">
       {%- for d in _drawings %}
