@@ -13,6 +13,7 @@ __all__ = [
     "HEIGHT_MAX_MM",
     "find_category",
     "height_category",
+    "is_cost_item",
     "match_key",
     "price_version",
     "unit_price",
@@ -104,6 +105,11 @@ def find_category(name: Any, rules: Optional[Iterable[Mapping[str, Any]]] = None
         if needle and category and needle in key:
             return category
     return None
+
+
+def is_cost_item(name: Any, rules: Optional[Iterable[Mapping[str, Any]]] = None) -> bool:
+    """운임 · 배송비 · 철거비처럼 시공이 아니라 비용을 적은 품목인가."""
+    return find_category(name, rules) == CATEGORY_NOT_INSTALL
 
 
 def height_category(category: Optional[str], height_mm: Optional[int],

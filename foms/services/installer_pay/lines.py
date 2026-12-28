@@ -23,11 +23,7 @@ from fractions import Fraction
 from typing import Any, Iterable, Mapping, Optional
 
 from foms.services.installer_pay.classify import (
-    CATEGORY_NOT_INSTALL,
-    find_category,
-    height_category,
-    price_version,
-    unit_price,
+    CATEGORY_NOT_INSTALL, find_category, height_category, is_cost_item, price_version, unit_price,
 )
 from foms.services.installer_pay.as_cases import (
     auto_as_line,
@@ -280,6 +276,8 @@ class _Builder:
         if not names:
             # AS 접수가 시공자 칸을 비운 주문이면 '없음'이 아니라 '바뀜'이다(본 시공은 접수 전 사람이 했다).
             why = REASON_WORKERS_CHANGED if order.workers_changed else REASON_NO_WORKER
+            if why == REASON_NO_WORKER and stale is None and to_fraction(item.units) == 0 and is_cost_item(item.name, self.rules):
+                return   # 운임 · 배송비처럼 자수 없는 비용 품목은 시공자가 없는 게 맞다(12-28)
             if not self.dismissed(day, order.order_id, item, why):   # 못 쓴 시공자 정하기는 그 번호를 싣는다
                 self.result.checks.append(Check(why, day, order.order_id, item.ref, item_name=item.name,
                                                 item_units=units_text(item.units), entry_id=stale))

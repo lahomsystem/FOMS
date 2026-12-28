@@ -105,6 +105,8 @@ LINE_CASES = [
     ("못 쓰는 시공자 정하기", "'entry_id': 5", [od(1, it("a", 6, workers=()))],
      {"worker_picks": [_pick(entry_id=5, item_name="다른 장")]}),
     ("시공자 없음", "시공자 없음", [od(1, it("a", 6, workers=()))], {}),
+    ("비용 품목은 시공자가 없어도 됨", "'checks': []", [od(1, it("a", 0, name="운임", workers=()))], {}),
+    ("비용 품목이라도 자수가 있으면 물음", "시공자 없음", [od(1, it("a", 6, name="철거", workers=()))], {}),
     ("시공자 없음을 확인해 둠", "'checks': []", [od(1, it("a", 6, workers=()))],
      {"dismissals": [_dis("a", "시공자 없음")]}),
     ("확인해 둔 뒤 자수가 바뀜", "시공자 없음", [od(1, it("a", 7, workers=()))],

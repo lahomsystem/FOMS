@@ -33,7 +33,7 @@ from foms.areas.crew_pay.schemas.line_types import (
 from foms.areas.crew_pay.schemas.month_names import in_month
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.as_lines import add_as
-from foms.areas.crew_pay.service.classify import find_category, height_category
+from foms.areas.crew_pay.service.classify import find_category, height_category, is_cost_item
 from foms.areas.crew_pay.service.item_picks import CategoryPick, PickIndex, WorkerPick
 from foms.areas.crew_pay.service.line_money import apply_override, auto_price
 from foms.areas.crew_pay.service.names import names_for_item
@@ -188,9 +188,15 @@ class _Builder:
     def check_no_worker(self, order: OrderIn, item: ItemIn, day: str, stale: Optional[int]) -> None:
         # AS 접수가 시공자 칸을 비운 주문이면 '없음'이 아니라 '바뀜'이다(본 시공은 접수 전 사람이 했다).
         why = REASON_WORKERS_CHANGED if order.workers_changed else REASON_NO_WORKER
+        if why == REASON_NO_WORKER and stale is None and self.is_unsized_cost(item):
+            return
         if not self.dismissed(day, order.order_id, item, why):   # 못 쓴 시공자 정하기는 그 번호를 싣는다
             self.result.checks.append(Check(why, day, order.order_id, item.ref, item_name=item.name,
                                             item_units=units_text(item.units), entry_id=stale))
+
+    def is_unsized_cost(self, item: ItemIn) -> bool:
+        """자수 없는 비용 품목(운임 · 배송비)은 시공자가 없는 게 맞다. 자수가 있으면 진짜 시공일 수 있어 묻는다."""
+        return to_fraction(item.units) == 0 and is_cost_item(item.name, self.rules)
 
     def name_reasons(self, order: OrderIn, item: ItemIn, name: str, split_failed: bool,
                      hand_picked: bool) -> tuple[str, ...]:
