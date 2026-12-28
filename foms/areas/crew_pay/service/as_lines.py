@@ -21,6 +21,7 @@ from foms.areas.crew_pay.service.as_cases import (
     auto_as_line,
     case_for,
     fault_own_line,
+    follow_worker,
     main_keys,
     no_visit_day,
     with_case,
@@ -39,7 +40,7 @@ def add_as(builder: Any, orders: Iterable[OrderIn], confirms: Iterable[AsConfirm
     orders = list(orders or ())
     auto = _auto_lines(builder, orders)
     by_id = {o.order_id: o for o in orders}
-    confirmed = _confirmed_groups(builder, by_id, confirms)
+    confirmed = follow_worker(auto, _confirmed_groups(builder, by_id, confirms), builder.roster.canon)
     used: set[_SlotKey] = set()
     for line in auto:
         k = (line.day, line.order_id, norm_name(line.slot_worker))

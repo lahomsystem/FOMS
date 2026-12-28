@@ -227,6 +227,8 @@ AS_CASES = [
     ("다른 달 방문", "'as_lines': []", [_as(as_visit_date=OTHER)], {}),
     ("방문 없이 끝낸 건", "'as_lines': []", [_as(as_cases=(_case(no_visit=True),))], {"as_confirms": [_ok(amount=5)]}),
     ("기사님 이름이 없음", "'slot_worker': ''", [_as(as_workers=())], {}),
+    ("빈 칸에 확정한 뒤 그 기사님을 적음", "'slot_worker': '김일', 'amount': 8000", [_as(as_workers=("김일",))],
+     {"as_confirms": [AsConfirm(day=AS_DAY, order_id=9, slot_worker="", worker="김일", amount=8_000)]}),
     ("외주와 겹친 이름은 뺌", "'slot_worker': '박삼'", [_as(as_workers=("외주팀", "김일(3)박삼", "김하나"))], {}),
     ("금액을 넣음", "'amount': 13000", [_as()], {"as_confirms": [_ok(amount=13_000, entry_id=3)]}),
     ("항목으로 넣음", "'amount': 7000", [_as()], {"as_confirms": [_ok(as_item_key="as_basic")]}),

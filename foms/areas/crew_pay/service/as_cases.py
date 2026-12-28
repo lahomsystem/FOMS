@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.schemas.line_types import (
     AS_STATUSES,
     AsCase,
+    AsConfirm,
     AsLine,
     OrderIn,
     REASON_AS_CHECK,
@@ -20,7 +21,8 @@ from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.orders.as_cycle_view import cycle_symptom_text
 from foms.services.orders.as_fault import is_fault
 
-__all__ = ["as_case_dict", "as_cases_from_structured", "auto_as_line", "case_for", "fault_own_line", "main_keys", "no_visit_day", "with_case"]
+__all__ = ["as_case_dict", "as_cases_from_structured", "auto_as_line", "case_for", "fault_own_line", "follow_worker",
+           "main_keys", "no_visit_day", "with_case"]
 
 #: AS 줄에 보일 AS 내용 앞부분 글자 수.
 CONTENT_MAX = 40
@@ -128,6 +130,22 @@ def auto_as_line(order: OrderIn, day: str, name: str, roster: Roster, mains: fro
             return replace(base, salaried=True, checks=(REASON_AS_PAY_DECIDE,))
         return replace(base, confirmed=True, salaried=True)
     return replace(base, checks=(REASON_AS_CHECK,))
+
+
+def follow_worker(auto: Iterable[AsLine], confirmed: Mapping[tuple[str, int, str], list[AsConfirm]],
+                  canon: Callable[[str], str]) -> dict[tuple[str, int, str], list[AsConfirm]]:
+    """확정한 뒤 주문의 시공자 칸이 바뀐 AS 확정을 지금 그 기사님 줄로 옮긴다.
+
+    시공자 칸이 빈 채로 확정하고 나중에 그 기사님을 넣으면, 확정은 옛 칸(빈 이름)에 남고 새 이름의 줄이 또 서서
+    AS 한 건이 두 줄이 된다. 확정할 때의 칸이 지금 없고 확정한 기사님의 줄이 지금 있을 때만 옮긴다.
+    """
+    slots = {(line.day, line.order_id, norm_name(line.slot_worker)) for line in auto}
+    out: dict[tuple[str, int, str], list[AsConfirm]] = {}
+    for key, group in confirmed.items():
+        for c in group:
+            mine = (key[0], key[1], norm_name(canon(c.worker)))
+            out.setdefault(mine if key not in slots and mine[2] and mine in slots else key, []).append(c)
+    return out
 
 
 def with_case(line: AsLine, case: Optional[AsCase]) -> AsLine:
