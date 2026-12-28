@@ -7,12 +7,13 @@
 from __future__ import annotations
 
 import datetime
+import importlib
 import itertools
 import os
 from types import SimpleNamespace
 from typing import Any
 
-from tools.qa.fixtures import people, serve
+from tools.qa.fixtures import people, serve, there
 
 LOGINS = people.LOGINS
 ENV = {"FLASK_USE_RELOADER": "0", "STORAGE_TYPE": "local", "FOMS_BACKUP_HEARTBEAT_SECRET": "fixture-only"}
@@ -106,9 +107,10 @@ def _steady_stopwatch() -> None:
     """확인하는 데 걸린 시간(`elapsed_ms`)이 돌릴 때마다 달라지지 않게, 잴 때마다 0.25초씩 가는 시계를 준다."""
     import foms.api.ops_drift
     import foms.api.ops_worker_heartbeat
-    import foms.areas.operations.routes.checks
 
-    for module in (foms.api.ops_drift, foms.api.ops_worker_heartbeat, foms.areas.operations.routes.checks):
+    new = "foms.areas.operations.routes.checks"
+    newer = [importlib.import_module(new)] if there(new) else []
+    for module in (foms.api.ops_drift, foms.api.ops_worker_heartbeat, *newer):
         ticks = itertools.count()
         module.time = SimpleNamespace(perf_counter=lambda ticks=ticks: next(ticks) * 0.25)
 

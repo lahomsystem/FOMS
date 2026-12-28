@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import importlib
+import importlib.util
 import os
 import re
 import secrets
@@ -71,6 +72,14 @@ def _make_role_users(user_cls: Any, db: Any, logins: dict[str, dict]) -> dict[st
         users[label] = u
     db.commit()
     return users
+
+
+def there(name: str) -> bool:
+    """그 모듈이 지금 나무에 있는지. 새 구역이 폴더째 없는 옛 판 나무에서는 find_spec 이 False 대신 예외를 낸다."""
+    try:
+        return importlib.util.find_spec(name) is not None
+    except ModuleNotFoundError:
+        return False
 
 
 def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None,

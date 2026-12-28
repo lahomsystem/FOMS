@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import datetime
 import importlib
-import importlib.util
 import io
 import os
 import urllib.parse
@@ -15,6 +14,8 @@ from itertools import count
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+
+from tools.qa.fixtures import there
 
 STORAGE_PATH = "/qa-storage/"
 HANDOFF_PATH = "/api/files/image-handoff"
@@ -125,7 +126,7 @@ def keys_in_turn() -> None:
     maker = SimpleNamespace(token_urlsafe=lambda size: f"qa-made-{next(keys):03}".ljust(size * 4 // 3 + (size % 3 > 0), "x"),
                             choice=lambda letters: letters[next(keys) % len(letters)])
     for name in KEY_MAKERS:
-        if importlib.util.find_spec(name):
+        if there(name):
             importlib.import_module(name).secrets = maker
     storage.uuid = SimpleNamespace(uuid4=lambda: SimpleNamespace(hex=f"{next(names):032x}"[::-1]))
 

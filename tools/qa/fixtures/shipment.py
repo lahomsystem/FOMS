@@ -8,14 +8,13 @@ AS · 재시공 · 협력사 희망일을 넣는다. 저장 API 를 부르지 �
 from __future__ import annotations
 
 import importlib
-import importlib.util
 import uuid
 from datetime import datetime
 from itertools import count
 from types import SimpleNamespace
 from typing import Any
 
-from tools.qa.fixtures import completion, people, serve, shipment_orders, shipment_visits
+from tools.qa.fixtures import completion, people, serve, shipment_orders, shipment_visits, there
 from tools.qa.fixtures.shipment_orders import (
     ENGINEER, HELPER, INSTALLER, OUTSOURCE_CREW, PARTNER_CREW, SECOND_INSTALLER,
 )
@@ -97,7 +96,7 @@ def number_new_logos() -> None:
     numbers = count(1)
     stand_in = SimpleNamespace(uuid4=lambda: uuid.UUID(int=next(numbers) << 96))
     for name in ("foms.services.shipment.orderer_logos", "foms.areas.ship_setup.service.logos"):
-        if importlib.util.find_spec(name):  # 옛 코드를 지운 뒤에는 새 것만 남는다
+        if there(name):  # 옛 코드를 지운 뒤에는 새 것만 남는다
             importlib.import_module(name).uuid = stand_in
 
 

@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 from unittest.mock import patch
 
-from tools.qa.fixtures import people
+from tools.qa.fixtures import people, there
 from tools.qa.fixtures.settlement import Api
 
 LOGINS = {**people.LOGINS,
@@ -144,7 +144,9 @@ def _quiet(app: Any) -> Iterator[None]:
     guard = app.config.get("WRITE_GUARD_ENABLED")
     app.config["WRITE_GUARD_ENABLED"] = False
     try:
-        with patch(f"{NOTIFIERS[0]}.enqueue_push_for_notification"), patch(f"{NOTIFIERS[1]}.enqueue_push_for_notification"):
+        with ExitStack() as quiet:
+            for name in filter(there, NOTIFIERS):
+                quiet.enter_context(patch(f"{name}.enqueue_push_for_notification"))
             yield
     finally:
         app.config["WRITE_GUARD_ENABLED"] = guard

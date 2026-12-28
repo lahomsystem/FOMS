@@ -16,10 +16,9 @@ from __future__ import annotations
 
 import os
 from importlib import import_module
-from importlib.util import find_spec
 from typing import Any
 
-from tools.qa.fixtures import serve
+from tools.qa.fixtures import serve, there
 
 MONTHS = ("2026-11", "2026-12")
 WORKERS = ["마루", "나래", "보람", "아름", "다솜", "하늘", "새봄", "가람", "누리", "소담",
@@ -78,11 +77,6 @@ class RouteFinder:
 
 def code(*names: str) -> list[Any]:
     """옛 모듈과 새 모듈 가운데 지금 나무에 있는 것. 옛 판 나무에는 새 모듈이 없다."""
-    def there(name: str) -> bool:
-        try:
-            return find_spec(name) is not None
-        except ModuleNotFoundError:
-            return False
     return [import_module(name) for name in names if there(name)]
 
 
@@ -144,7 +138,8 @@ def seed(ctx: Any) -> None:
     db.commit()
     _seed_phone(ctx)
     _seed_inquiries(ctx)
-    scenes = Scenes(ctx).add() if code(NEW_CODE) else {}   # 시안 비교가 띄우는 옛 판 나무에는 장면을 넣지 않는다
+    # 시안 비교가 띄우는 아주 옛 판 나무에는 장면에 쓰는 표가 없어 넣지 않는다. 운영 코드와 견줄 때는 새 코드가 없어도 넣는다.
+    scenes = Scenes(ctx).add() if there(NEW_CODE) or os.environ.get("FOMS_QA_ALL_SCENES") == "1" else {}
     named = " ".join(f"{name}={number}" for name, number in scenes.items())
     print(f"SEEDED orders={n} {named}".rstrip(), flush=True)
 
