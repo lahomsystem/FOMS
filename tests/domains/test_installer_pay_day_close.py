@@ -1,6 +1,6 @@
 """설치 시공비 — 일 마감(사장님 12-27 "더블체크 완료 되야 당일 마감 · 일 마감 후 시공자들에게 당일 마감 정산 보이게").
 
-- 그날 품목 줄마다 회계 체크가 두 분씩 있고 확인 필요가 없어야 마감한다. 아니면 409 와 까닭.
+- 그날 품목 줄마다 회계 체크가 두 분씩 있고 확인 필요가 없어야 마감한다. 아니면 409 와 까닭. 강제 마감은 된다(12-28).
 - 마감한 날은 줄 입력 · 체크를 고칠 수 없다(가불만 된다). 풀면 다시 고칠 수 있다.
 - 기사님 폰의 처음 값은 '일 마감한 날만' — 마감하기 전에는 금액이 하나도 없고, 마감하면 그날만 보이고, 풀면 사라진다.
 - 마감한 뒤 주문이 바뀌면 회계 화면이 알려 주고, 폰은 마감한 때 금액 그대로다.
@@ -98,6 +98,10 @@ def _close_day(client, day=DAY):
     return client.post(f"{URL}/day-closings", json={"day": day})
 
 
+def _force(client, day=DAY):
+    return client.post(f"{URL}/day-closings", json={"day": day, "force": True})
+
+
 def _reopen_day(client, day=DAY):
     return client.post(f"{URL}/day-closings/{day}/reopen", json={})
 
@@ -148,6 +152,34 @@ def test_체크한_뒤_고친_줄은_다시_체크해야_한다(ctx) -> None:
     _widen(ctx.orders[0], "3600")
     assert _view(ctx.desk)["day_close"]["ticked"] == 0
     assert _close_day(ctx.desk).status_code == 409
+
+
+def test_남은_것이_있어도_강제로_마감하면_폰에_보이고_기록에_남는다(ctx) -> None:
+    status = _view(ctx.desk)["day_close"]
+    assert (status["can_close"], status["can_force"]) == (False, True)
+    done = _force(ctx.desk)
+    assert done.status_code == 201, done.get_json()
+    assert "체크하지 않은 줄이 1줄" in done.get_json()["data"]["forced"][0]
+    data = _view(ctx.desk)
+    assert data["day_closes"][DAY]["forced"] is True and data["day_close"]["can_force"] is False
+    assert PAY in _phone_html(ctx)
+    log = db_session.query(SecurityLog).filter_by(action="INSTALLER_PAY_DAY_CLOSED").one()
+    assert "강제 마감" in log.message and "1줄" in log.message
+    assert _extra(ctx.desk).status_code == 409   # 강제로 마감한 날도 풀기 전에는 고치지 못한다
+    assert _reopen_day(ctx.desk).status_code == 200
+    _tick_all(ctx.desk)
+    assert "forced" not in _force(ctx.desk).get_json()["data"]   # 다 확인했으면 보통 마감이다
+    assert _view(ctx.desk)["day_closes"][DAY]["forced"] is False
+
+
+@pytest.mark.parametrize("day", [f"{MONTH}-20", "2031-04-30"])
+def test_내역이_없거나_오지_않은_날은_강제로도_마감하지_못한다(ctx, day) -> None:
+    assert _force(ctx.desk, day).status_code == 409
+
+
+@pytest.mark.parametrize("value", [1, "true", None])
+def test_강제는_참이라고_보내야_한다(ctx, value) -> None:
+    assert ctx.desk.post(f"{URL}/day-closings", json={"day": DAY, "force": value}).status_code == 409
 
 
 @pytest.mark.parametrize(("day", "status", "word"), [
@@ -255,4 +287,4 @@ def test_달을_마감하면_일_마감도_건드릴_수_없다(ctx) -> None:
 @pytest.mark.parametrize(("role", "team"), DENIED)
 def test_회계팀이_아니면_일_마감을_못_한다(ctx, role, team) -> None:
     client, _user = _client(ctx.app, role, team)
-    assert _close_day(client).status_code == 403 and _reopen_day(client).status_code == 403
+    assert _close_day(client).status_code == 403 and _force(client).status_code == 403 and _reopen_day(client).status_code == 403
