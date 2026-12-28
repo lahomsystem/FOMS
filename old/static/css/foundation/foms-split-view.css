@@ -1,0 +1,278 @@
+/* P1-05 tablet split-view shell — shell-selection judgment (2026-07-12 목업 v5 정합).
+   The mobile-v2 cohort renders three shells (mobile queue / this split / legacy
+   desktop) into one DOM; pure CSS picks exactly one. This file owns the SPLIT
+   surface: it is hidden by default and opted in only when the matrix below selects
+   split, so no other shell leaks the "좌측에서 주문을 선택하세요" detail placeholder.
+
+   Selection matrix (width × orientation × pointer → shell):
+     <992           any         any         → mobile
+     ≥992           portrait    coarse      → mobile (12.9" 세로 1024 포함)
+     ≥992           landscape   coarse      → legacy PC surface + 전역 72px 레일 (태블릿 모드)
+     992–1365.98    any         fine/none   → split (좁은 데스크톱 창)
+     ≥1366          any         fine/none   → desktop (FHD@125% 노트북 오분류 방지)
+   2026-07-12 목업 v5 정합: 태블릿 가로(coarse landscape)에서 카드형 split 마스터를 폐기하고,
+   전 페이지를 legacy PC 표면 + 전역 72px 레일(foms-tablet-rail.css)로 통일한다. split 은 이제
+   "좁은 데스크톱 창"(마우스/트랙패드 = fine, 또는 pointer 미보고 = none) 전용이다.
+   The split-show query is now pointer-aware ONLY (fine/none), enumerated (no `not`),
+   so it carries no orientation token at all — it can never emit a raw
+   portrait-orientation token (that literal is guarded against by
+   tests/domains/test_p2_gate.py). Coarse-pointer tablets never select split: landscape
+   → legacy PC + rail, portrait → the mobile shell (a full usable surface, NOT a blanking
+   overlay). Manual override: html[data-foms-shell] (see escape hatch at end of file)
+   beats the matrix.
+
+   The earlier P2-08 orientation overlay (orientation-layout.js +
+   foms-orientation-layout.css) hid side-tab+master in portrait, which blanked
+   portrait tablets — it was removed. Do NOT re-introduce a portrait band-aid. */
+
+.foms-split-shell {
+  display: block;
+  /* Grid geometry lives on the base so the escape hatch (forced split) lays out
+     correctly too; it is inert until `display: grid` is set below. */
+  grid-template-columns: 72px 360px minmax(0, 1fr);
+  /* 줄 높이를 화면에 묶는다. auto 로 두면 목록이 긴 만큼 줄이 늘어나, 목록도 못 굴리고 옆 칸의 [저장]도 화면 아래로 잘린다. */
+  grid-template-rows: minmax(0, 1fr);
+  min-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 4rem);
+  background: var(--foms-surface-overlay, #f3f4f6);
+}
+
+/* 옆 칸의 주문 화면(iframe). 스스로 구르고, 다 열릴 때까지는 그 자리에 주문 요약을 보여 준다. */
+.foms-split-detail__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  visibility: hidden;
+}
+
+.foms-split-detail.is-loaded .foms-split-detail__frame {
+  visibility: visible;
+}
+
+.foms-split-detail.is-loaded .foms-split-detail-placeholder {
+  display: none;
+}
+
+.foms-split-enabled {
+  width: 100%;
+  min-width: 0;
+  /* Hidden by default; the split-show matrix below is the only opt-in. This flip
+     replaces the former "@media (max-width:991.98px),(min-width:1366px)" hide,
+     which could not express "≥992 portrait coarse → hide" without a raw
+     portrait-orientation token (banned by test_p2_gate) or a `not`. Default-hide
+     covers every non-split combination (mobile / desktop / portrait-coarse)
+     uniformly, so the detail "좌측에서 주문을 선택하세요" placeholder never leaks.
+     ORDER CONTRACT: this base rule MUST precede the split-show @media block —
+     same specificity means source order decides, and a base `display: none`
+     placed after the opt-in silently blanks the whole 992–1365 band
+     (2026-07-11 staging incident, caught by viewport smoke). Locked by
+     test_tablet_shell_t0_contract.py::test_split_base_hide_precedes_opt_in. */
+  display: none;
+}
+
+/* Split shown only when the selection matrix (top of file) picks split: the two
+   narrow-desktop-window combos (992–1365.98 with a fine or none pointer). Enumerated
+   (no `not`); pointer-aware only — no orientation token at all now, so it can never
+   emit a raw portrait-orientation token (the P2-08 blank-screen cause). Coarse-pointer tablets
+   (both orientations) NO LONGER select split: landscape tablets get the legacy PC
+   surface + the global 72px rail (2026-07-12 목업 v5 정합), portrait tablets get the
+   mobile shell. */
+@media
+  (min-width: 992px) and (max-width: 1365.98px) and (pointer: fine),
+  (min-width: 992px) and (max-width: 1365.98px) and (pointer: none) {
+  .foms-split-enabled {
+    display: block;
+  }
+
+  .foms-split-shell {
+    display: grid;
+    /* Cap the shell to the viewport and clip it so each column (rail / master /
+       detail) scrolls INSIDE its own track. Without this the grid row grows to the
+       tallest column's content, so the rail's own overflow-y:auto never engages and
+       a long permission menu pushes the page instead of scrolling in the rail. */
+    height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 4rem);
+    overflow: hidden;
+  }
+
+  .foms-split-shell .erp-mobile-shell-chrome .erp-mobile-bottom-nav {
+    display: none;
+  }
+
+  .foms-split-side-tab {
+    border-right: 1px solid var(--foms-border-subtle, #e5e7eb);
+    background: var(--foms-surface-raised, #fff);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: var(--foms-space-3, 12px);
+    gap: 4px;
+    /* Full permission menu (up to 10 rail items) can exceed a short landscape
+       viewport; scroll inside the rail instead of stretching the shell. */
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .foms-split-side-tab__brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 56px;
+    font-size: calc(20px * var(--foms-fs, 1));
+    font-weight: var(--foms-font-weight-bold, 700);
+    color: var(--foms-color-brand-600, #2563eb);
+    margin-bottom: var(--foms-space-4, 16px);
+  }
+
+  .foms-split-side-tab__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: var(--foms-space-2, 8px) 0;
+    /* Comfortable 52px stacked-icon rail target; grows only if label wraps. */
+    min-height: 52px;
+    flex-shrink: 0;
+    width: 100%;
+    font-size: calc(11px * var(--foms-fs, 1));
+    color: var(--foms-text-tertiary, #6b7280);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    text-decoration: none;
+  }
+
+  .foms-split-side-tab__item.is-active {
+    color: var(--foms-interactive-primary, #2563eb);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    background: var(--foms-color-brand-50, #eff6ff);
+  }
+
+  .foms-split-side-tab__item.is-active::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--foms-interactive-primary, #2563eb);
+    border-radius: 0 4px 4px 0;
+  }
+
+  .foms-split-side-tab__icon {
+    font-size: calc(22px * var(--foms-fs, 1));
+  }
+
+  .foms-split-master__head {
+    flex-shrink: 0;
+    padding: var(--foms-space-3, 12px) var(--foms-space-4, 16px);
+    border-bottom: 1px solid var(--foms-border-subtle, #e5e7eb);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--foms-space-2, 8px);
+  }
+
+  .foms-split-master__title {
+    font-size: var(--foms-font-size-lg, 1.125rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    margin: 0;
+  }
+
+  .foms-split-master__count {
+    font-size: 0.8125rem;
+    color: var(--foms-text-tertiary, #6b7280);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .foms-split-master {
+    display: block; /* vertical card list; override inherited flex row */
+    border-right: 1px solid var(--foms-border-subtle, #e5e7eb);
+    /* min-height:0 lets this grid column shrink below its content so overflow-y
+       scrolls inside the master track (the shell is now height-capped above). */
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--foms-surface-base, #fff);
+  }
+
+  .foms-split-detail {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--foms-surface-base, #fff);
+  }
+
+  .foms-master-card {
+    display: block;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--foms-border-subtle, #e5e7eb);
+    text-decoration: none;
+    color: inherit;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+  }
+
+  .foms-master-card__topline,
+  .foms-master-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .foms-master-card__stage {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--foms-interactive-primary, #2563eb);
+  }
+
+  .foms-master-card__id {
+    font-size: 0.75rem;
+    color: var(--foms-text-tertiary, #6b7280);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .foms-master-card.is-active {
+    background: var(--foms-color-brand-50, #eff6ff);
+    border-left-color: var(--foms-interactive-primary, #2563eb);
+  }
+
+  .foms-master-card__title {
+    font-weight: 600;
+    font-size: 0.9375rem;
+    margin-top: 4px;
+  }
+
+  .foms-master-card__subtitle {
+    margin-top: 2px;
+    font-size: 0.8125rem;
+    color: var(--foms-text-secondary, #4b5563);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .foms-master-card__meta {
+    margin-top: 6px;
+    font-size: 0.8125rem;
+    color: var(--foms-text-tertiary, #6b7280);
+  }
+}
+
+/* Escape hatch (manual shell override, plumbed for the future drawer toggle UI).
+   foms-shell-mode-boot.js stamps html[data-foms-shell] from localStorage
+   'foms_shell_mode' before paint. !important guarantees the user choice beats the
+   media-query matrix regardless of viewport. This file governs only the SPLIT
+   surface; the mobile/desktop shells honor the same attribute in foms-shell.css. */
+html[data-foms-shell="desktop"] .foms-split-enabled {
+  display: none !important;
+}
+
+html[data-foms-shell="split"] .foms-split-enabled {
+  display: block !important;
+}
+
+html[data-foms-shell="split"] .foms-split-shell {
+  display: grid !important;
+}

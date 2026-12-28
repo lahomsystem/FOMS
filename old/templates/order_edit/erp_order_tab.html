@@ -1,0 +1,91 @@
+{# PC 에서 쓰는 주문서. 자리마다 order_tab/ 의 조각을 부른다. 새 주문이면 order 가 없을 수 있다. #}
+{% set erp_order_default_stage_received = erp_order_default_stage_received if erp_order_default_stage_received is defined else false %}
+{% set erp_order_active = erp_order_active or false %}
+{% set erp_as_status_label = {'AS_RECEIVED': '접수', 'AS': '처리', 'AS_COMPLETED': '완료'}.get(order.status) if order is defined and order else none %}
+{% set erp_as_can_reregister = order is defined and order and order.status in ['AS_RECEIVED', 'AS'] %}
+{# 첫 AS 를 접수하는 단추는 저장한 주문이고 열린 AS 가 없을 때만 나온다. #}
+{% set erp_as_can_receive = order is defined and order and order.id and not erp_as_can_reregister and order.status != 'AS_COMPLETED' %}
+{# 네이버 수집분이 이어져 있다는 표시다. 나중에 붙인 주문에도 있을 수 있어 자동으로 들어온 주문이라고 적지 않는다. #}
+{% set erp_is_naver_intake = order is defined and order and (order.structured_data or {}).get('source') == 'NAVER_SMARTSTORE' %}
+<div class="tab-pane fade{% if erp_order_active %} show active{% endif %}" id="erp-order" role="tabpanel" lang="ko" data-erp-surface="1"{% if erp_order_active %} data-erp-ready="1"{% endif %}>
+    <div class="card border-secondary" data-erp-order-id="{{ order.id if order is defined and order else 0 }}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="fw-bold">
+                <i class="fas fa-layer-group"></i> ERP Order
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                {% if erp_is_naver_intake %}
+                <span class="badge bg-dark" data-erp-order-source="NAVER_SMARTSTORE"
+                    title="네이버 스마트스토어 수집분이 연결된 주문입니다 — 자동 수집으로 만들어졌거나, 나중에 수집분을 붙였습니다">
+                    <i class="fas fa-store"></i> 네이버 연결
+                </span>
+                {% endif %}
+                <span class="badge bg-success d-none erp-autosave-toast" id="erp-autosave-indicator" aria-live="polite">✓ 자동저장됨</span>
+                <span class="badge bg-success">
+                    ON
+                </span>
+            </div>
+        </div>
+        <div class="card-body foms-page-form">
+            {% include 'order_edit/order_tab/banners.html' %}
+
+            {# 주문 고치기 화면은 계약서를 바깥 탭에 두므로 여기서는 뺀다. #}
+            {% if not erp_estimate_in_outer_tab %}
+            <ul class="nav nav-pills mb-3 erp-order-tabs-nav" id="erpOrderTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="erp-form-tab" data-bs-toggle="pill" data-bs-target="#erp-form"
+                        type="button" role="tab">
+                        <i class="fas fa-pen"></i> 구조화 입력
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="erp-estimate-tab" data-bs-toggle="pill" data-bs-target="#erp-estimate"
+                        type="button" role="tab">
+                        <i class="fas fa-file-contract"></i> 계약서
+                    </button>
+                </li>
+            </ul>
+            {% endif %}
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="erp-form" role="tabpanel">
+                    <div class="row g-2">
+                        {% include 'order_edit/order_tab/intake.html' %}
+                        {% include 'order_edit/order_tab/people.html' %}
+                        {% include 'order_edit/order_tab/stage_address.html' %}
+                    </div>
+
+                    <hr class="my-3">
+                    {% include 'order_edit/order_tab/schedule.html' %}
+
+                    <hr class="my-3">
+                    {% include 'order_edit/order_tab/items.html' %}
+
+                    {% include 'order_edit/order_tab/amounts.html' %}
+
+                    <div class="small text-muted mt-2" id="erp-status-text"></div>
+
+                    {% include 'order_edit/order_tab/send_card.html' %}
+
+                    <hr class="my-3">
+                    {% include 'order_edit/order_tab/attachments.html' %}
+                </div>
+
+                {% if not erp_estimate_in_outer_tab %}
+                {% include 'order_edit/estimate/estimate_pane.html' %}
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'order_edit/panels/erp_channel_push_resend_modal.html' %}
+{% if area_is_new('alimtalk') %}{% include 'alimtalk/send_modal.html' %}{% else %}{% include 'orders/partials/erp_alimtalk_modal.html' %}{% endif %}
+{% if area_is_new('alimtalk') %}{% include 'alimtalk/trace_modal.html' %}{% else %}{% include 'orders/partials/erp_alimtalk_trace_modal.html' %}{% endif %}
+{% if area_is_new('share') %}{% include 'share/send_modal.html' %}{% else %}{% include 'orders/partials/erp_share_modal.html' %}{% endif %}
+
+<!-- ERP 주소 검색 모달 -->
+{% include 'order_edit/order_tab/address_search_modal.html' %}
+
+<!-- AS 접수 모달 (ERP Order: 진행단계 AS접수 선택 시) -->
+{% include 'order_edit/order_tab/as_receive_modal.html' %}

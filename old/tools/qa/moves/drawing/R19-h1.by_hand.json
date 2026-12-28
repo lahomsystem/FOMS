@@ -1,0 +1,30 @@
+{
+ "foms/api/drawing/erp_orders_drawing.py:perform_drawing_transfer": {
+  "why": "긴 함수를 검사 · 문서 고치기 · 저장 · 알림 줄 만들기 · 저장한 뒤 할 일로 나눴다. 답 · 남는 줄 · DB 에 묻는 차례 · 커밋하는 때는 옛것과 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_fixed.py::test_fixed_sheet"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:_register_transfer_drawing_files": {
+  "why": "첨부 줄을 맞추는 DB 부분을 queries/transfer.py 의 add_drawing_attachments 로 옮겼다. 남는 줄은 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer.py::test_attachment_rows_are_kept_and_moved_to_drawing"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:api_order_transfer_drawing": {
+  "why": "저장해 둔 시트 모으기와 보내기를 따로 뗐다. AS 도면으로 보낼 때 옛 함수 안에서 읽던 판 번호와 다시 보내기 열쇠를 주소 쪽에서 읽어 넘긴다. 답 · 남는 줄 · 되감는 때는 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_parts.py::test_saved_sheets"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:_audit_drawing_gateway_upload": {
+  "why": "queries/transfer.py 의 add_file_log 로 옮기고, 올린 사람 번호를 부르는 쪽이 넘긴다. 남는 기록은 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_parts.py::test_uploading_reference_file"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_upload": {
+  "why": "답을 만드는 부분을 두 주소가 함께 쓴다. 답 · 남는 줄은 같고, 넘어지면 기록 한 줄을 더 남긴다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_parts.py::test_storage_breaks_or_no_right"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_complete": {
+  "why": "답을 만드는 부분을 두 주소가 함께 쓴다. 답과 남는 줄은 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_parts.py::test_file_uploaded_by_browser"
+ },
+ "foms/services/orders/drawing_transfer_plan.py:plan_transfer_files": {
+  "why": "새 파일을 놓는 부분을 _place 로 뗐다. 계산한 자리는 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_parts.py::test_places_of_random_transfers"
+ }
+}

@@ -1,0 +1,205 @@
+# 네이버 정산 탭의 읽기 · 내려받기. 자료는 tools/qa/fixtures/settlement_channel.py 가 심는다.
+# 동기화 상태는 준비물의 FOMS_FIXTURE_CHANNEL_SYNC 로 바꿔 가며 같은 목록을 다시 돌린다.
+# 저장 요청(POST /sync)은 여기 없다.
+
+# 탭이 처음 부르는 것. 기간을 안 주면 오늘 앞뒤로 잡힌다
+/api/settlement/channel
+/api/settlement/channel?view=full
+/api/settlement/channel?view=strip
+/api/settlement/channel?channel=naver&basis=expect&granularity=day&ledger=case&page=1&per_page=60
+/api/settlement/channel/sync/progress
+
+# 계정마다
+@accounting GET /api/settlement/channel
+@accounting GET /api/settlement/channel?view=strip
+@accounting GET /api/settlement/channel/sync/progress
+@accounting GET /api/settlement/channel/export.csv?kind=settle_daily
+@accounting_staff GET /api/settlement/channel
+@accounting_staff GET /api/settlement/channel?view=strip
+@accounting_staff GET /api/settlement/channel/sync/progress
+@accounting_staff GET /api/settlement/channel/export.csv?kind=settle_daily
+@cs_manager GET /api/settlement/channel => 403
+@cs_manager GET /api/settlement/channel?view=strip => 403
+@cs_manager GET /api/settlement/channel/sync/progress => 403
+@cs_manager GET /api/settlement/channel/export.csv?kind=settle_daily => 403
+@sales GET /api/settlement/channel => 403
+@sales GET /api/settlement/channel?view=strip => 403
+@sales GET /api/settlement/channel/sync/progress => 403
+@sales GET /api/settlement/channel/export.csv?kind=settle_daily => 403
+@production GET /api/settlement/channel => 403
+@production GET /api/settlement/channel?view=strip => 403
+@production GET /api/settlement/channel/sync/progress => 403
+@production GET /api/settlement/channel/export.csv?kind=settle_daily => 403
+@installer GET /api/settlement/channel => 403
+@installer GET /api/settlement/channel?view=strip => 403
+@installer GET /api/settlement/channel/sync/progress => 403
+@installer GET /api/settlement/channel/export.csv?kind=settle_daily => 403
+@as_installer GET /api/settlement/channel => 403
+@as_installer GET /api/settlement/channel?view=strip => 403
+@as_installer GET /api/settlement/channel/sync/progress => 403
+@as_installer GET /api/settlement/channel/export.csv?kind=settle_daily => 403
+@freelancer GET /api/settlement/channel => 403
+@freelancer GET /api/settlement/channel?view=strip => 403
+@freelancer GET /api/settlement/channel/sync/progress => 403
+@freelancer GET /api/settlement/channel/export.csv?kind=settle_daily => 403
+@viewer GET /api/settlement/channel => 403
+@viewer GET /api/settlement/channel?view=strip => 403
+@viewer GET /api/settlement/channel/sync/progress => 403
+@viewer GET /api/settlement/channel/export.csv?kind=settle_daily => 403
+@partner GET /api/settlement/channel => 403
+@partner GET /api/settlement/channel?view=strip => 403
+@partner GET /api/settlement/channel/sync/progress => 403
+@partner GET /api/settlement/channel/export.csv?kind=settle_daily => 403
+
+# 기간과 묶는 단위. 달 단위로 꽉 찬 기간은 앞 기간도 달로 견준다
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&granularity=month
+/api/settlement/channel?from=2026-10-01&to=2026-11-30&granularity=month
+/api/settlement/channel?from=2026-11-03&to=2026-11-20&granularity=month
+/api/settlement/channel?from=2026-11-01&to=2026-11-29&granularity=month
+/api/settlement/channel?from=2026-12-01&to=2026-12-31&granularity=month
+/api/settlement/channel?from=2027-01-01&to=2027-01-31&granularity=month
+/api/settlement/channel?from=2026-01-01&to=2026-02-28&granularity=month
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&granularity=day
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&granularity=week
+/api/settlement/channel?from=2026-08-25&to=2026-12-31&granularity=week
+/api/settlement/channel?from=2025-12-01&to=2026-12-31&granularity=month
+/api/settlement/channel?from=2026-11-20&to=2026-11-20
+/api/settlement/channel?from=2026-09-20&to=2026-09-20
+/api/settlement/channel?from=2026-09-08&to=2026-09-08
+/api/settlement/channel?from=2026-10-12&to=2026-10-13
+/api/settlement/channel?from=2026-12-01&to=2026-12-10
+/api/settlement/channel?from=2026-12-05&to=2026-12-05
+/api/settlement/channel?from=2026-11-15&to=2026-11-15
+/api/settlement/channel?from=2026-10-05&to=2026-10-05
+/api/settlement/channel?from=2026-11-18&to=2026-11-19
+/api/settlement/channel?from=2026-12-02&to=2026-12-02
+/api/settlement/channel?from=2026-11-24&to=2026-11-24
+/api/settlement/channel?from=2026-11-23&to=2026-11-23
+/api/settlement/channel?from=2026-12-01
+/api/settlement/channel?to=2026-12-10
+
+# 원장: 날짜 기준과 표 종류. 그 표에 없는 기준을 주면 예정일로 되돌아간다
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&basis=expect
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&basis=complete
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&basis=basis
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&basis=pay
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=commission&basis=expect
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=commission&basis=complete
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=commission&basis=basis
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=commission&basis=pay
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=vat_case&basis=expect
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=vat_case&basis=complete
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=vat_case&basis=basis
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=vat_case&basis=pay
+
+# 원장: 거르기와 쪽 넘기기
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&type=PROD_ORDER
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&type=NORMAL_SETTLE_AFTER_CANCEL
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&type=NOPE
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&q=%EC%8B%9C%ED%97%98%EB%84%A4%EC%9D%B4%EB%B2%84%EB%82%98
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&q=matched04
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&q=ORDSAME
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&q=%25
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&q=_
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&type=DELIVERY&q=SHIP&basis=complete
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&q=%EC%97%86%EB%8A%94%EC%9D%B4%EB%A6%84
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=commission&type=SALE_COMMISSION
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=commission&type=PAYMEANS_TYPE_CCARD
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=commission&q=MATCHED
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=vat_case&q=VAT
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&page=2&per_page=30
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&page=999&per_page=30
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&page=0&per_page=0
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&page=-1&per_page=9999
+/api/settlement/channel?from=2026-11-01&to=2026-11-30&ledger=case&page=x&per_page=y
+/api/settlement/channel?from=2026-10-12&to=2026-10-13&per_page=200&page=3
+
+# 값이 틀리면 거절한다
+/api/settlement/channel?view=NOPE => 400
+/api/settlement/channel?channel=COUPANG => 400
+/api/settlement/channel?basis=NOPE => 400
+/api/settlement/channel?granularity=year => 400
+/api/settlement/channel?ledger=NOPE => 400
+/api/settlement/channel?from=2026-13-01 => 400
+/api/settlement/channel?to=11%2F30 => 400
+/api/settlement/channel?from=2026-12-10&to=2026-12-01 => 400
+/api/settlement/channel?from=2025-01-01&to=2026-12-31 => 400
+/api/settlement/channel?partner_org=1 => 400
+/api/settlement/channel?partner_org=all => 400
+/api/settlement/channel?partner_org=NOPE => 400
+/api/settlement/channel?view=strip&channel=COUPANG => 400
+/api/settlement/channel/sync/progress?partner_org=1 => 400
+/api/settlement/channel?partner_org=
+
+# 내려받기: 종류와 날짜 기준
+/api/settlement/channel/export.csv?kind=settle_daily&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=settle_daily&from=2026-11-01&to=2026-11-30&basis=complete
+/api/settlement/channel/export.csv?kind=settle_daily&from=2026-11-01&to=2026-11-30&basis=basis
+/api/settlement/channel/export.csv?kind=settle_daily&from=2026-11-01&to=2026-11-30&basis=pay
+/api/settlement/channel/export.csv?kind=settle_case&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=settle_case&from=2026-11-01&to=2026-11-30&basis=complete
+/api/settlement/channel/export.csv?kind=settle_case&from=2026-11-01&to=2026-11-30&basis=basis
+/api/settlement/channel/export.csv?kind=settle_case&from=2026-11-01&to=2026-11-30&basis=pay
+/api/settlement/channel/export.csv?kind=commission&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=commission&from=2026-11-01&to=2026-11-30&basis=complete
+/api/settlement/channel/export.csv?kind=commission&from=2026-11-01&to=2026-11-30&basis=basis
+/api/settlement/channel/export.csv?kind=commission&from=2026-11-01&to=2026-11-30&basis=pay
+/api/settlement/channel/export.csv?kind=vat_daily&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=vat_daily&from=2026-11-01&to=2026-11-30&basis=complete
+/api/settlement/channel/export.csv?kind=vat_daily&from=2026-11-01&to=2026-11-30&basis=basis
+/api/settlement/channel/export.csv?kind=vat_daily&from=2026-11-01&to=2026-11-30&basis=pay
+/api/settlement/channel/export.csv?kind=vat_case&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=vat_case&from=2026-11-01&to=2026-11-30&basis=complete
+/api/settlement/channel/export.csv?kind=vat_case&from=2026-11-01&to=2026-11-30&basis=basis
+/api/settlement/channel/export.csv?kind=vat_case&from=2026-11-01&to=2026-11-30&basis=pay
+/api/settlement/channel/export.csv?kind=settle_case_sheet&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=settle_case_sheet&from=2026-11-01&to=2026-11-30&basis=complete
+/api/settlement/channel/export.csv?kind=settle_case_sheet&from=2026-11-01&to=2026-11-30&basis=basis
+/api/settlement/channel/export.csv?kind=settle_case_sheet&from=2026-11-01&to=2026-11-30&basis=pay
+/api/settlement/channel/export.csv?kind=settle_case
+/api/settlement/channel/export.csv?kind=case&from=2026-11-20&to=2026-11-20&channel=naver
+/api/settlement/channel/export.csv?kind=daily&from=2026-11-20&to=2026-11-20&channel=naver
+/api/settlement/channel/export.csv?kind=case_sheet&from=2026-11-20&to=2026-11-20&channel=naver
+/api/settlement/channel/export.csv?kind=sheet&from=2026-11-20&to=2026-11-20&channel=naver
+
+# 내려받기: 500줄씩 끊어 읽으므로 딱 500줄, 501줄, 둘을 합친 것, 한 줄도 없는 것을 모두 본다
+/api/settlement/channel/export.csv?kind=settle_case&from=2026-10-13&to=2026-10-13
+/api/settlement/channel/export.csv?kind=settle_case&from=2026-10-12&to=2026-10-12
+/api/settlement/channel/export.csv?kind=settle_case&from=2026-10-12&to=2026-10-13
+/api/settlement/channel/export.csv?kind=settle_case_sheet&from=2026-10-13&to=2026-10-13
+/api/settlement/channel/export.csv?kind=settle_case_sheet&from=2026-10-12&to=2026-10-12
+/api/settlement/channel/export.csv?kind=settle_case_sheet&from=2026-10-12&to=2026-10-13
+/api/settlement/channel/export.csv?kind=settle_daily&from=2026-01-01&to=2026-01-31
+/api/settlement/channel/export.csv?kind=settle_case&from=2026-01-01&to=2026-01-31
+/api/settlement/channel/export.csv?kind=commission&from=2026-01-01&to=2026-01-31
+/api/settlement/channel/export.csv?kind=vat_daily&from=2026-01-01&to=2026-01-31
+/api/settlement/channel/export.csv?kind=vat_case&from=2026-01-01&to=2026-01-31
+/api/settlement/channel/export.csv?kind=settle_case_sheet&from=2026-01-01&to=2026-01-31
+
+# 내려받기: 계좌는 뒤 네 자리만 나온다. 은행과 계좌 꼴을 모두 지나는 기간
+/api/settlement/channel/export.csv?kind=settle_daily&from=2026-08-25&to=2026-12-31
+
+# 내려받기: 거르기
+/api/settlement/channel/export.csv?kind=settle_case&type=PROD_ORDER&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=settle_case&type=NORMAL_SETTLE_AFTER_CANCEL&basis=complete&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=settle_case&q=%EC%8B%9C%ED%97%98%EB%84%A4%EC%9D%B4%EB%B2%84%EB%82%98&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=settle_case_sheet&type=DELIVERY&q=SHIP&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=settle_case&q=%25&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=commission&type=SALE_COMMISSION&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=commission&q=MATCHED&from=2026-11-01&to=2026-11-30
+/api/settlement/channel/export.csv?kind=vat_case&q=VAT&from=2026-11-01&to=2026-11-30
+
+# 내려받기: 거절
+/api/settlement/channel/export.csv => 400
+/api/settlement/channel/export.csv?kind=NOPE => 400
+/api/settlement/channel/export.csv?kind=settle_case&channel=COUPANG => 400
+/api/settlement/channel/export.csv?kind=settle_case&basis=NOPE => 400
+/api/settlement/channel/export.csv?kind=settle_case&from=2026-13-01 => 400
+/api/settlement/channel/export.csv?kind=settle_case&from=2026-12-10&to=2026-12-01 => 400
+/api/settlement/channel/export.csv?kind=settle_case&from=2025-01-01&to=2026-12-31 => 400
+/api/settlement/channel/export.csv?kind=settle_daily&type=PROD_ORDER => 400
+/api/settlement/channel/export.csv?kind=vat_daily&q=VAT => 400
+/api/settlement/channel/export.csv?kind=settle_case&type=NOPE => 400
+/api/settlement/channel/export.csv?kind=commission&type=PROD_ORDER => 400
+/api/settlement/channel/export.csv?kind=settle_case&partner_org=1 => 400
+/api/settlement/channel/export.csv?kind=settle_case&partner_org=NOPE => 400

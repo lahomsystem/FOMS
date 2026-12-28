@@ -1,0 +1,35 @@
+{#- 주문 번호 · 고객 · 도면 담당 · 도면 상태. -#}
+  <div class="erp-pro-card mb-3 dw-order-head">
+    <div class="card-body py-3">
+      <div class="dw-detail-header-row">
+        <div class="dw-detail-header-left">
+          {# 주문 번호와 고객, 그 옆에 생산 넘김 배지, 오른쪽에 도면 담당. 넘김 배지가 있으면 도면 상태 배지는 그리지 않는다. #}
+          <div class="dw-fh-head"><span class="dw-fh-head__name">#{{ order.id }} {{ customer_name }}</span>{% if hv.show %}<span class="dw-fh-badge dw-fh-badge--{{ 'ready' if hv.ready else 'wait' }}" data-handover-badge>{{ '생산 넘김 준비됨' if hv.ready else '최종 도면 기다림' }}</span>{% endif %}</div>
+          {% if order_brief %}<div class="dw-fh-brief" data-order-brief>{{ order_brief.text }}</div>{% endif %}
+          <div class="small text-muted mt-1">
+            단계: {{ stage }} · 주문 담당: {{ manager_name }}
+            {%- if production_sheet_url %}
+            <a class="btn btn-sm btn-outline-primary ms-2" href="{{ production_sheet_url }}" target="_blank" rel="noopener">생산 작업 시트 열기</a>
+            {%- endif %}
+          </div>
+        </div>
+        <div class="dw-detail-header-right">
+          <div class="dw-fh-head__assignee">도면 담당 · {{ '미정' if assignee_text == '미지정' else assignee_text }}
+            <button type="button" class="btn btn-sm btn-outline-primary ms-2" data-dw-act="open-assign"
+              title="담당자 변경">
+              <i class="fas fa-user-edit"></i>
+            </button>
+          </div>
+          {% if not hv.show %}
+          {% set status_badge = 'bg-secondary' %}
+          {% if drawing_status == 'PENDING' %}{% set status_badge = 'bg-warning text-dark' %}{% endif %}
+          {% if drawing_status == 'TRANSFERRED' %}{% set status_badge = 'bg-info text-dark' %}{% endif %}
+          {% if drawing_status == 'RETURNED' %}{% set status_badge = 'bg-danger' %}{% endif %}
+          {% if drawing_status == 'CONFIRMED' %}{% set status_badge = 'bg-success' %}{% endif %}
+          <span class="badge {{ status_badge }} mt-1">{{ drawing_status_label }}</span>
+          {% endif %}
+          <div class="small text-muted mt-1">미확인 요청 {{ unread_total }}건</div>
+        </div>
+      </div>
+    </div>
+  </div>

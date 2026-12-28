@@ -1,0 +1,13 @@
+/* 협력사 화면의 모양. 뒤에 온 규칙이 앞 규칙을 덮으므로 차례를 바꾸지 않는다. */
+@import './css/base.css';
+@import './css/order.css';
+@import './css/list.css';
+@import './css/aftercare.css';
+@import './css/narrow.css';
+@import './css/drawings.css';
+@import './css/phone.css';
+@import './css/entry.css';
+@import './css/drawing-room.css';
+@import './css/rows.css';
+@import './css/home.css';
+@import './css/items.css';

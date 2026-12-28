@@ -1,0 +1,172 @@
+# 협력사 화면 구역의 저장. 막히는 값과 되는 값을 번갈아 부르고, 사이사이 다시 읽어 바뀐 값을 견준다.
+# 주문 · 품목 · 첨부 번호는 준비물 partner_work, 명세서 · 공지 번호는 partner_money 의 머리 글에 있다. 새로 만든 주문은 230번부터다.
+# 새 주문 — 빈 칸 · 옵션을 고르지 않은 품목 · 틀린 날짜 · 되는 값 · 너무 긴 글 · 단가표가 없는 협력사
+@a1 POST /api/partner/orders {} => 400
+@a1 POST /api/partner/orders {"customer_name": "새손님", "customer_phone": "010-0000-0101", "address": "시험시 새동 1", "measured_on": "2026-12-15", "items": []} => 400
+@a1 POST /api/partner/orders {"customer_name": "새손님", "customer_phone": "010-0000-0101", "address": "시험시 새동 1", "measured_on": "2026-12-15", "items": [{"product_name": "슬라이딩", "spec_rows": [{"spec_width": "3000", "spec_depth": "600", "spec_height": "2300"}]}]} => 400
+@a1 POST /api/partner/orders {"customer_name": "새손님", "customer_phone": "010-0000-0101", "address": "시험시 새동 1", "measured_on": "날짜아님", "items": [{"product_name": "슬라이딩", "spec_rows": [], "options": {"state": "none"}}]}
+@a1 POST /api/partner/orders {"customer_name": "새손님", "customer_phone": "010-0000-0101", "address": "시험시 새동 1", "measured_on": "2026-12-15", "measured_time": "오전", "memo": "초인종 고장", "requested_construction_date": "2027-01-05", "requested_construction_time": "오후", "items": [{"product_name": "슬라이딩", "spec_rows": [{"spec_width": "3000", "spec_depth": "600", "spec_height": "2300"}, {"spec_width": "1200", "spec_depth": "600", "spec_height": "2300"}], "options": {"lines": [{"key": "r4", "qty": 2}], "customs": [{"text": "손잡이 검정"}]}}, {"product_name": "몰딩 여닫이", "spec_rows": [], "options": {"state": "later"}}]}
+@a1 POST /api/partner/orders {"customer_name": "긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글", "customer_phone": "010-0000-0102", "address": "긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글", "measured_on": "2026-12-20", "memo": "메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모", "items": [{"product_name": "긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글", "spec_rows": [], "options": {"state": "none"}}]}
+@b1 POST /api/partner/orders {"customer_name": "나 새손님", "customer_phone": "010-0000-0201", "address": "시험시 나동 9", "measured_on": "2026-12-15", "items": [{"product_name": "슬라이딩", "spec_rows": [], "options": {"state": "none"}}]}
+@sales POST /api/partner/orders {"customer_name": "직원이 넣은 주문"} => 403
+@a1 GET /partner/orders/230
+@a1 GET /partner?view=orders&sort=recent
+# 파일 올리기와 제품에 묶기
+@a1 POST /api/partner/orders/230/files form {"kind": "photo", "item_index": "0", "file": "@png"}
+@a1 POST /api/partner/orders/230/files form {"kind": "photo", "file": "@png"}
+@a1 POST /api/partner/orders/230/files form {"kind": "draft", "file": "@png"}
+@a1 POST /api/partner/orders/230/files form {"kind": "draft", "item_index": "0", "file": "@png"} => 400
+@a1 POST /api/partner/orders/230/files form {"kind": "photo", "item_index": "9", "file": "@png"} => 400
+@a1 POST /api/partner/orders/230/files form {"kind": "photo"} => 400
+@a1 POST /api/partner/orders/230/files form {"kind": "없는것", "file": "@png"} => 400
+@a1 POST /api/partner/orders/9/files form {"kind": "photo", "file": "@png"} => 409
+@a1 POST /api/partner/orders/22/files form {"kind": "photo", "file": "@png"} => 404
+@b1 POST /api/partner/orders/3/files form {"kind": "photo", "file": "@png"} => 404
+@a1 PATCH /api/partner/orders/3/attachments/1 {"item_index": 1}
+@a1 PATCH /api/partner/orders/3/attachments/1 {"item_index": null}
+@a1 PATCH /api/partner/orders/3/attachments/1 {"item_index": 7} => 400
+@a1 PATCH /api/partner/orders/3/attachments/1 {"item_index": "글자"} => 400
+@a1 PATCH /api/partner/orders/3/attachments/99999 {"item_index": 0} => 404
+@a1 PATCH /api/partner/orders/3/attachments/3 {"item_index": 0} => 404
+@b1 PATCH /api/partner/orders/3/attachments/1 {"item_index": 0} => 404
+@a1 GET /partner/orders/3
+# 담당 바꾸기 · 내 연락처
+@a1 POST /api/partner/orders/3/manager {"user_id": 6}
+@a1 POST /api/partner/orders/3/manager {"user_id": 7} => 400
+@a1 POST /api/partner/orders/3/manager {"user_id": 12} => 400
+@a1 POST /api/partner/orders/3/manager {"user_id": "글자"} => 400
+@a1 POST /api/partner/orders/3/manager {} => 400
+@a1 POST /api/partner/orders/22/manager {"user_id": 5} => 404
+@a2 POST /api/partner/me/phone {"contact_phone": "010-0000-0012"}
+@a2 POST /api/partner/me/phone {"contact_phone": ""} => 400
+@a2 POST /api/partner/me/phone {"contact_phone": "전화 아님"} => 400
+@sales POST /api/partner/me/phone {"contact_phone": "010-0000-0099"} => 403
+# 주문 정보 고치기 — 좌표 일감과 출고팀 알림이 함께 생긴다
+@a1 PUT /api/partner/orders/3/info {} => 400
+@a1 PUT /api/partner/orders/3/info {"customer_name": ""} => 400
+@a1 PUT /api/partner/orders/3/info {"address": ""} => 400
+@a1 PUT /api/partner/orders/3/info {"customer_name": "실측 끝난손님", "customer_phone": "010-0000-0000", "address": "시험시 새동 1", "measured_on": "날짜아님"}
+@a1 PUT /api/partner/orders/3/info {"customer_name": "실측 끝난손님", "customer_phone": "010-0000-0000", "address": "시험시 새동 1", "measured_on": "2026-12-01"}
+@a1 PUT /api/partner/orders/3/info {"customer_name": "이름 바꾼손님", "customer_phone": "010-0000-0333", "address": "시험시 옮긴동 3", "measured_on": "2026-12-01"}
+@a1 PUT /api/partner/orders/3/info {"requested_construction_date": "2026-12-31", "requested_construction_time": "오전"}
+@a1 PUT /api/partner/orders/5/info {"requested_construction_date": ""}
+@a1 PUT /api/partner/orders/5/info {"customer_name": "늦은 고침", "customer_phone": "010-0000-0000", "address": "시험시 새동 1"}
+@a1 PUT /api/partner/orders/10/info {"customer_name": "늦은 고침", "customer_phone": "010-0000-0000", "address": "시험시 새동 1"} => 409
+@a1 PUT /api/partner/orders/10/info {"requested_construction_date": "2026-12-31"} => 409
+@a1 PUT /api/partner/orders/4/info {"customer_name": "긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글", "address": "긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글긴글", "customer_phone": "010-0000-0000", "address": "시험시 새동 1"}
+@a1 PUT /api/partner/orders/22/info {"customer_name": "남의 손님"} => 404
+@a1 PUT /api/partner/orders/99999/info {"customer_name": "없는 손님"} => 404
+# 품목 고치기
+@a1 PUT /api/partner/orders/4/items {"items": [{"uid": "00000000-0000-4000-8000-000000004001", "product_name": "슬라이딩", "spec_rows": [{"spec_width": "2800", "spec_depth": "620", "spec_height": "2300"}], "options": {"lines": [{"key": "r4", "qty": 1}], "customs": []}}, {"product_name": "침대 붙박이장", "spec_rows": [], "options": {"state": "later"}}]}
+@a1 PUT /api/partner/orders/4/items {"items": []} => 400
+@a1 PUT /api/partner/orders/4/items {"items": "글자"} => 400
+@a1 PUT /api/partner/orders/4/items {"items": [{"uid": "00000000-0000-4000-8000-000000004001", "product_name": "슬라이딩", "spec_rows": [], "options": {"lines": [{"key": "없는값", "qty": 1}], "customs": []}}]} => 400
+@a1 PUT /api/partner/orders/9/items {"items": [{"uid": "00000000-0000-4000-8000-000000009001", "product_name": "슬라이딩", "spec_rows": [], "options": {"state": "none"}}]} => 409
+@a1 PUT /api/partner/orders/22/items {"items": []} => 404
+@a1 GET /partner/orders/4
+# 실측 끝 · 도면 요청
+@a1 POST /api/partner/orders/20/request-drawing {}
+@a1 POST /api/partner/orders/3/request-drawing {}
+@a1 POST /api/partner/orders/3/request-drawing {} => 409
+@a1 POST /api/partner/orders/4/request-drawing {} => 400
+@a1 POST /api/partner/orders/9/request-drawing {} => 409
+@a1 POST /api/partner/orders/22/request-drawing {} => 404
+@a1 GET /partner/orders/3
+# 발주방에 다시 보내기
+@a1 GET /api/partner/orders/3/channel-push
+@a1 POST /api/partner/orders/3/channel-push {"kind": "measurement"} => 400
+@a1 POST /api/partner/orders/3/channel-push {"kind": "measurement", "change_note": "침대 붙박이장 폭을 바꿨어요"}
+@a1 POST /api/partner/orders/3/channel-push {"kind": "이상한것"} => 400
+@a1 POST /api/partner/orders/3/channel-push {"kind": "drawing"} => 409
+@a1 POST /api/partner/orders/5/channel-push {"kind": "measurement"}
+@a1 POST /api/partner/orders/22/channel-push {"kind": "measurement"} => 404
+# 도면 확인 · 고쳐 달라기 · 고객 확인
+@a1 POST /api/partner/orders/7/drawing-receipt {"final_drawing_keys": "글자"} => 400
+@a1 POST /api/partner/orders/7/drawing-receipt {"final_drawing_keys": ["orders/7/drawing/none.png"]} => 400
+@a1 POST /api/partner/orders/7/drawing-receipt {"final_drawing_keys": []} => 400
+@a1 POST /api/partner/orders/7/approve-drawing {"idempotency_key": "qa-early"} => 409
+@a1 POST /api/partner/orders/7/drawing-receipt {"final_drawing_keys": ["orders/7/drawing/final_1.png"]}
+@a1 POST /api/partner/orders/7/drawing-receipt {} => 409
+@a1 POST /api/partner/orders/7/approve-drawing {"idempotency_key": "qa-later"} => 409
+@a1 POST /api/partner/orders/7/approve-drawing {"idempotency_key": "qa-chosen", "options": {"00000000-0000-4000-8000-000000007002": {"lines": [{"key": "r8", "qty": 2}], "customs": []}}}
+@a1 POST /api/partner/orders/8/approve-drawing {"idempotency_key": "qa-approve"}
+@a1 POST /api/partner/orders/8/approve-drawing {"idempotency_key": "qa-approve"} => 409
+@a1 POST /api/partner/orders/5/approve-drawing {} => 409
+@a1 POST /api/partner/orders/5/drawing-receipt {} => 409
+@a1 POST /api/partner/orders/23/approve-drawing {} => 404
+@a1 POST /api/partner/orders/23/drawing-receipt {} => 404
+@a1 GET /partner/orders/8
+@a1 GET /api/partner/orders/8/channel-push
+@a1 POST /api/partner/orders/8/channel-push {"kind": "drawing", "change_note": "손잡이 위치를 바꿨어요"}
+@b1 POST /api/partner/orders/23/revision form {"note": ""} => 400
+@b1 POST /api/partner/orders/23/revision form {"note": "왼쪽 문을 넓혀 주세요", "photos": "@png"}
+@b1 POST /api/partner/orders/23/revision form {"note": "한 번 더"} => 409
+@a1 POST /api/partner/orders/9/revision form {"note": "제작 뒤에 고침"}
+@a1 POST /api/partner/orders/23/revision form {"note": "남의 도면"} => 404
+@b1 GET /partner/orders/23
+# AS 접수 · 고치기 · 파일 · AS 방
+@a1 POST /api/partner/orders/11/as {"content": ""} => 400
+@a1 POST /api/partner/orders/11/as {"content": "문이 삐걱거려요", "construction_photo_ids": [5]} => 400
+@a1 POST /api/partner/orders/11/as {"content": "문이 삐걱거려요", "construction_photo_ids": [3], "idempotency_key": "qa-as-11"}
+@a1 POST /api/partner/orders/11/as {"content": "문이 삐걱거려요", "construction_photo_ids": [3], "idempotency_key": "qa-as-11"} => 409
+@a1 GET /api/partner/orders/11/as
+@a1 POST /api/partner/orders/13/as form {"content": "다시 벌어졌어요", "recurrence": "1", "photos": "@png"}
+@a1 POST /api/partner/orders/14/as {"content": "서랍이 걸려요", "defer_push": true}
+@a1 POST /api/partner/orders/21/as {"content": "보내지 못하는 접수"}
+@a1 POST /api/partner/orders/5/as {"content": "시공 전 접수"} => 409
+@a1 POST /api/partner/orders/24/as {"content": "남의 접수"} => 404
+@a1 POST /api/partner/orders/12/as/files form {"as_log_id": "al_12", "sort_order": "1", "file": "@png"}
+@a1 POST /api/partner/orders/12/as/files form {"as_log_id": "al_13", "sort_order": "1", "file": "@png"} => 400
+@a1 POST /api/partner/orders/12/as/files form {"as_log_id": "al_12"} => 400
+@a1 POST /api/partner/orders/12/as/edit {"content": "문 두 짝이 닫히지 않아요", "change_note": "문이 하나 더 있어요"}
+@a1 POST /api/partner/orders/12/as/edit {"content": ""} => 400
+@a1 POST /api/partner/orders/10/as/edit {"content": "접수 없는 고침"} => 409
+@a1 POST /api/partner/orders/24/as/edit {"content": "남의 고침"} => 404
+@a1 POST /api/partner/orders/24/as/files form {"as_log_id": "al_12", "file": "@png"} => 404
+@a1 POST /api/partner/orders/12/as/push {"change_note": "사진을 더했어요"}
+@a1 POST /api/partner/orders/21/as/push {} => 502
+@a1 POST /api/partner/orders/10/as/push {} => 409
+@a1 POST /api/partner/orders/24/as/push {} => 404
+@a1 GET /partner/orders/12
+@a1 GET /partner?aftercare=1
+# 공지 확인
+@a1 POST /api/partner/notices/83/ack {}
+@a1 POST /api/partner/notices/83/ack {}
+@a1 POST /api/partner/notices/1/ack {} => 404
+@a1 POST /api/partner/notices/84/ack {} => 404
+@a1 POST /api/partner/notices/85/ack {} => 404
+@a1 POST /api/partner/notices/99999/ack {} => 404
+@a1 GET /partner/notices?filter=unread
+# 명세서 확인 · 묻기
+@a1 GET /partner/statements/2
+@a1 POST /api/partner/statements/2/ack {}
+@a1 POST /api/partner/statements/2/ack {}
+@a1 POST /api/partner/statements/1/ack {} => 404
+@a1 POST /api/partner/statements/10/ack {} => 404
+@a1 POST /api/partner/statements/9/ack {} => 409
+@a1 POST /api/partner/statements/2/questions {"text": ""} => 400
+@a1 POST /api/partner/statements/2/questions {"line_ref": "1-1", "text": "폭을 어떻게 쟀나요?"}
+@a1 POST /api/partner/statements/2/questions {"text": "메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모메모"}
+@a1 POST /api/partner/statements/2/questions {"line_ref": "9-9", "text": "없는 줄"} => 400
+@a1 POST /api/partner/statements/10/questions {"text": "남의 명세서"} => 404
+@a1 GET /partner/statements/2
+@cs GET /api/partner-statements/2
+# 주문 지우기
+@a1 POST /api/partner/orders/5/delete {} => 400
+@a1 POST /api/partner/orders/5/delete {"reason": "고객이 그만두셨어요"}
+@a1 POST /api/partner/orders/5/delete {"reason": "두 번 지우기"} => 404
+@a1 POST /api/partner/orders/9/delete {"reason": "제작 뒤에 지우기"} => 409
+@a1 POST /api/partner/orders/22/delete {"reason": "남의 주문 지우기"} => 404
+@a1 POST /api/partner/orders/99999/delete {"reason": "없는 주문"} => 404
+@a1 GET /partner/orders/5 => 404
+# 협력사 계정으로 직원의 저장 주소를 부른다
+@a1 POST /api/partner-statements/2/void {"version": 2, "reason": "협력사가 취소"} => 403
+@a1 POST /api/partner-payments {"org_id": 1, "amount": 1000} => 403
+@a1 DELETE /api/orders/3 => 403
+@a1 POST /admin/partners/users/6/toggle form {} => 403
+# 로그인하지 않은 사람의 저장
+@admin POST /admin/partners/users/10/toggle form {} => 302
+@guest GET /partner => 302
+@guest POST /api/partner/orders {"customer_name": "로그인하지 않은 주문"} => 403
+@guest POST /api/partner/orders/22/as {"content": "로그인하지 않은 접수"} => 403
+@guest POST /api/partner/statements/10/ack {} => 403

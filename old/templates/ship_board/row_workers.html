@@ -1,0 +1,22 @@
+{# 시공자 칸을 품목마다 나눈 단추. PC 표와 태블릿 표가 함께 쓴다.
+   자료는 줄의 items 다(foms/services/shipment/item_lines.py).
+   - 위 품목과 시공자가 같으면(cont) 색만 이어 그리고 이름은 첫 칸에만 적는다. 고칠 수 있는 사람에게는 이 품목만 바꾸라는 글이 보인다.
+   - 시공자가 없는 품목에는 '＋ 시공자' 를 적는다. 바깥 시공자 이름 옆에는 종류 배지가 붙는다.
+   - 이름판이 쓸 자료는 감싸는 칸에 한 번만 싣고(iw_attrs), 단추에는 몇째 품목인지와 그 품목의 이름만 싣는다.
+   이름판에서 고친 뒤에는 frontend/ship_board 의 스크립트가 같은 모양으로 다시 그린다. 여기를 고치면 그쪽도 함께 고친다. #}
+{%- macro iw_inner(ln, can_assign, view, same_text) -%}
+{%- if not ln.names %}{% if can_assign and not ln.cont %}<span class="foms-tablet-shipgrid__add">＋ 시공자</span>{% endif %}
+{%- else %}<span class="ship-iw__blob">{% for w in ln.workers[:2] %}<span class="foms-tablet-shipgrid__who{% if view and w.name in view.unknown_names %} is-unknown{% endif %}" data-ship-color="{{ w.color_index }}"><span class="ship-iw__n">{{ w.name }}{% if loop.last and ln.workers|length > 2 %} 외 {{ ln.workers|length - 2 }}{% endif %}</span>{% if w.label %}<span class="ship-sep-kb" data-sep-kind="{{ w.kind }}">{{ w.label }}</span>{% endif %}</span>{% endfor %}</span>{% endif -%}
+{%- if ln.cont and can_assign %}<span class="ship-iw__same">{{ same_text }}</span>{% endif -%}
+{%- endmacro -%}
+{%- macro iw_attrs(items, r, label) -%}
+data-items='{{ items.json|tojson }}' data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}" data-iw-label="{{ label }}"
+{%- endmacro -%}
+{%- macro iw_stack(items, can_assign, view, same_text) -%}
+<div class="ship-iw">
+{%- for ln in items.lines %}<button type="button" class="ship-iw__btn{% if ln.cont %} is-cont{% endif %}{% if not ln.last %} is-run{% endif %}{% if not ln.names %} is-empty{% endif %}"
+{%- if can_assign %} data-ship-worker-cell data-item-index="{{ loop.index0 }}" data-workers='{{ ln.names|tojson }}' aria-label="{{ ln.name }} 시공자{% if ln.names %} — 지금 {{ ln.names|join(', ') }}{% if ln.cont %}(위 품목과 같음){% endif %}{% else %} — 비어 있음{% endif %}"{% else %} disabled{% endif %}>
+{{- iw_inner(ln, can_assign, view, same_text) -}}
+</button>{% endfor -%}
+</div>
+{%- endmacro -%}

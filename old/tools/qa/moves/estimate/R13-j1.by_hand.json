@@ -1,0 +1,378 @@
+{
+  "static/js/wdcalculator/shared.js:syncWdCalculatorViewportLayout": {
+    "why": "높이 · 여백 · 좁은 화면 기준에 이름을 붙였다. 셈과 배율 나누기는 같다.",
+    "test": "tests/frontend/estimate/page/layout.test.ts::창 크기와 화면 배율에 맞춰 같은 높이를 준다"
+  },
+  "static/js/wdcalculator/shared.js:requestWdCalculatorLayoutSync": {
+    "why": "window 에 같은 이름이 있으면 그것을 쓰던 겹침 장치를 없애고 모듈 함수로 둔다. 셈은 같다.",
+    "test": "tests/frontend/estimate/page/layout.test.ts::켤 때와 창 크기가 바뀔 때, 다 실렸을 때 한 번씩 맞춘다"
+  },
+  "static/js/wdcalculator/shared.js:ceilToTens": {
+    "why": "window 에 같은 이름이 있으면 그것을 쓰던 겹침 장치를 없애고 모듈 함수로 둔다. 셈은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::숫자와 가로 글"
+  },
+  "static/js/wdcalculator/shared.js:computeAutoPrice1cmFrom30cm": {
+    "why": "window 에 같은 이름이 있으면 그것을 쓰던 겹침 장치를 없애고 모듈 함수로 둔다. 셈은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::숫자와 가로 글"
+  },
+  "static/js/wdcalculator/shared.js:generateEstimateId": {
+    "why": "window 겹침 장치를 없애고 substr 를 slice 로 바꿨다. 만드는 번호의 꼴과 견주는 법은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::옛것과 같은 번호를 만들고 같게 견준다"
+  },
+  "static/js/wdcalculator/shared.js:isSameId": {
+    "why": "window 겹침 장치를 없애고 substr 를 slice 로 바꿨다. 만드는 번호의 꼴과 견주는 법은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::옛것과 같은 번호를 만들고 같게 견준다"
+  },
+  "static/js/wdcalculator/shared.js:normalizeId": {
+    "why": "window 겹침 장치를 없애고 substr 를 slice 로 바꿨다. 만드는 번호의 꼴과 견주는 법은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::옛것과 같은 번호를 만들고 같게 견준다"
+  },
+  "static/js/wdcalculator/shared.js:formatPrice": {
+    "why": "숫자만 남기는 일을 digitsOf 로 뽑았다. 읽고 쓰는 결과는 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::숫자와 가로 글"
+  },
+  "static/js/wdcalculator/shared.js:parsePrice": {
+    "why": "숫자만 남기는 일을 digitsOf 로 뽑았다. 읽고 쓰는 결과는 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::숫자와 가로 글"
+  },
+  "static/js/wdcalculator/shared.js:escapeHtml": {
+    "why": "글자를 손으로 바꿔 끼워 넣던 함수다. 새 화면은 frontend/shell/html 의 html 틀이 끼우는 값을 모두 글자로 바꾸므로 따로 두지 않는다.",
+    "test": "tests/frontend/estimate/form/base-rows.test.ts::제품은 분류로 묶고 분류 없는 것을 먼저 놓으며, 이름의 꺾쇠와 따옴표는 글자로만 보인다"
+  },
+  "static/js/wdcalculator/shared.js:formatNumber": {
+    "why": "window 에 같은 이름이 있으면 그것을 쓰던 겹침 장치를 없애고 모듈 함수로 둔다. 셈은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::formatNumber 와 옛 wdcParseAmount"
+  },
+  "static/js/wdcalculator/shared.js:wdcParseAmount": {
+    "why": "parsePrice 를 그대로 부르기만 하던 다른 이름이다. 부르는 쪽이 parsePrice 를 바로 쓴다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::formatNumber 와 옛 wdcParseAmount"
+  },
+  "static/js/wdcalculator/shared.js:wdcFormatAmountInput": {
+    "why": "커서 자리를 알려 주지 않는 칸은 옮기기를 시도하고 오류를 삼키던 것을, 아예 옮기지 않는 것으로 바꿨다. 화면 결과는 같다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::따로 부르는 쉼표 넣기도 같고, 커서를 알려 주지 않는 칸에서 멈추지 않는다"
+  },
+  "static/js/wdcalculator/spec-width-eval.js:evalSpecWidthMm": {
+    "why": "숫자가 하나도 없는지 따로 세던 깃발을 없앴다. 더한 값은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::evalSpecWidthMm · resolveBaseWidthFromInput · formatBaseWidthDisplay"
+  },
+  "static/js/wdcalculator/spec-width-eval.js:resolveBaseWidthFromInput": {
+    "why": "window 에 같은 이름이 있으면 그것을 쓰던 겹침 장치를 없애고 모듈 함수로 둔다. 셈은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::evalSpecWidthMm · resolveBaseWidthFromInput · formatBaseWidthDisplay"
+  },
+  "static/js/wdcalculator/spec-width-eval.js:formatBaseWidthDisplay": {
+    "why": "숫자 쓰는 함수를 밖에서 받던 인자를 없애고 formatNumber 를 바로 쓴다. 글은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::evalSpecWidthMm · resolveBaseWidthFromInput · formatBaseWidthDisplay"
+  },
+  "static/js/wdcalculator/spec-width-eval.js:updateBaseWidthPreview": {
+    "why": "보일 글을 previewOf 로 뽑고 빨간 표시는 classList.toggle 하나로 바꿨다. 글 네 가지는 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::가로 칸 아래 글"
+  },
+  "static/js/wdcalculator/pricing-core.js:@27": {
+    "why": "formatNumber 가 없을 때를 대비한 함수다. 새 모듈은 base/numbers 의 formatNumber 를 늘 불러온다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 적은 글에서 시작해 옛 셈과 같은 답이 나온다"
+  },
+  "static/js/wdcalculator/pricing-core.js:@31": {
+    "why": "쓸 숫자 쓰기 함수를 고르던 자리다. 새 모듈은 하나만 쓴다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 적은 글에서 시작해 옛 셈과 같은 답이 나온다"
+  },
+  "static/js/wdcalculator/pricing-core.js:@42": {
+    "why": "셈 조각과 단가 조각에 똑같이 있던 것을 하나로 합치고 반복문을 find 로 바꿨다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 적은 글에서 시작해 옛 셈과 같은 답이 나온다"
+  },
+  "static/js/wdcalculator/pricing-core.js:attachWidthFields": {
+    "why": "받은 객체를 고치던 것을 새 객체를 돌려주는 것으로 바꿨다. 담는 값은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 적은 글에서 시작해 옛 셈과 같은 답이 나온다"
+  },
+  "static/js/wdcalculator/pricing-core.js:widthLabel": {
+    "why": "formatBaseWidthDisplay 가 없을 때를 대비한 겉함수다. 새 셈은 base/width-text 를 바로 부른다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 적은 글에서 시작해 옛 셈과 같은 답이 나온다"
+  },
+  "static/js/wdcalculator/pricing-core.js:minPriceWidthMm": {
+    "why": "indexOf 를 includes 로 바꿨다. 최소 길이는 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 적은 글에서 시작해 옛 셈과 같은 답이 나온다"
+  },
+  "static/js/wdcalculator/pricing-core.js:computeBaseLayer": {
+    "why": "긴 반복문을 구성품 하나의 값(priceManual · priceSelected · keepForFees)으로 나누고 합은 computeEstimateMath 가 낸다. 줄 글과 금액 규칙은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 적은 글에서 시작해 옛 셈과 같은 답이 나온다"
+  },
+  "static/js/wdcalculator/pricing-core.js:computeOptionsLayer": {
+    "why": "옵션 고르기와 상세 글(optionsDetail)을 나눴다. 0원은 남기고 음수는 빼는 것이 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 적은 글에서 시작해 옛 셈과 같은 답이 나온다"
+  },
+  "static/js/wdcalculator/pricing-core.js:validateBaseWidthComponents": {
+    "why": "이름만 줄였고 막는 조건과 알림 글은 같다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::가로를 읽지 못하면 까닭을 한 번 알리고 화면은 그대로 둔다"
+  },
+  "static/js/wdcalculator/pricing-core.js:wdcComputeCurrentEstimateMath": {
+    "why": "window 함수를 모듈 함수로 바꾸고 숫자 쓰기 함수 인자를 없앴다. 돌려주는 칸은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 적은 글에서 시작해 옛 셈과 같은 답이 나온다"
+  },
+  "static/js/wdcalculator/pricing-core.js:finiteOrZero": {
+    "why": "합 조각 안에 있던 함수를 숫자 모듈로 옮겼다. 셈은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::쿠폰과 운임을 어떻게 섞어도 옛 합과 같다"
+  },
+  "static/js/wdcalculator/pricing-core.js:wdcComputeAggregateTotals": {
+    "why": "window 함수를 모듈 함수로 바꾸고, 빈 항목은 건너뛰는 대신 0 으로 더한다. 합은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::쿠폰과 운임을 어떻게 섞어도 옛 합과 같다"
+  },
+  "static/js/wdcalculator/pricing-core.js:WdCalculatorCalculationResolvers": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@416": {
+    "why": "셈 함수가 실렸는지 window 에서 확인하던 겉함수다. import 로 늘 있으므로 computeEstimateMath 를 바로 부른다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@426": {
+    "why": "합 함수가 실렸는지 window 에서 확인하던 겉함수다. import 로 늘 있으므로 computeTotals 를 바로 부른다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:WdCalculatorCurrentEstimateOrchestration": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:getProducts": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@452": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@455": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:readBaseComponentsFromUI": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:readAdditionalOptionRowsFromUI": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@464": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@478": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:formatNumber@481": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@484": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@485": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@486": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@493": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:logError": {
+    "why": "console.error 를 감싸던 함수다. mathOf 가 console.error 를 바로 부른다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::가로를 읽지 못하면 까닭을 한 번 알리고 화면은 그대로 둔다"
+  },
+  "static/js/wdcalculator/pricing-core.js:resolveMathState": {
+    "why": "구성품이 있는지는 부르는 쪽이 보고, 여기서는 셈만 한다. 실패하면 기록하고 알리는 것은 같다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::가로를 읽지 못하면 까닭을 한 번 알리고 화면은 그대로 둔다"
+  },
+  "static/js/wdcalculator/pricing-core.js:resetCalculatedDisplay": {
+    "why": "금액 칸 비우기는 합계 조각과 같은 clearSummary 를 함께 쓴다. 비우는 칸은 같다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:syncActionButtons": {
+    "why": "늘 참이던 안쪽 조건을 없애고 innerHTML 을 html 틀로 바꿨다. 단추가 보이고 숨는 규칙은 같다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@609": {
+    "why": "칸 채우기를 showCurrent 로 떼었고, 단가 줄은 구성품을 다시 읽지 않고 처음 읽은 것을 쓴다. 화면 결과는 같다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:isWaitingForProducts": {
+    "why": "제품 목록과 구성품 줄을 import 로 바로 읽는다. 조건은 같다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:collectCurrentEstimate": {
+    "why": "구성품을 한 번만 읽어 셈에 넘긴다. 담는 칸과 이름 짓기는 같다.",
+    "test": "tests/frontend/estimate/money/show-current.test.ts::금액 칸과 담을 견적이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:fallbackFormatNumber": {
+    "why": "formatNumber 가 없을 때를 대비한 함수다. 새 모듈은 늘 불러온다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:WdCalculatorTotalEstimatesDisplay": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@737": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@740": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@743": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@746": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@749": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@753": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@754": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@759": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:resetCurrentSummaryForEmptyState": {
+    "why": "칸 이름을 목록으로 돌며 비운다. 비우는 칸과 글은 같다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:buildBaseDetails": {
+    "why": "map 한 줄로 줄였다. 글은 같다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:buildAdditionalDetails": {
+    "why": "줄 금액 셈을 amountOf 로 뽑았다. 이름으로 묶는 법과 글은 같고, 글로 적힌 수량이 이어 붙는 것도 그대로다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:updateNotesDisplay": {
+    "why": "조건을 한 줄로 모았다. 비고가 있으면 보이고 없으면 숨기는 것은 같다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::보이던 비고와 금액은 다음 셈에서 옛 화면과 똑같이 바뀐다"
+  },
+  "static/js/wdcalculator/pricing-core.js:updateCurrentSummary": {
+    "why": "금액 칠하기와 쿠폰 글은 money/coupon 의 함수를 쓴다. 적는 칸과 글은 같다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:updateOverallSummary": {
+    "why": "금액 칠하기와 쿠폰 글은 money/coupon 의 함수를 쓴다. 전체 합계의 할인 글 끝말이 다른 것도 그대로다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@911": {
+    "why": "합 함수를 감싸던 try 를 없애고 computeTotals 를 바로 부른다. 고치는 중에는 위 칸을 두는 것이 같다.",
+    "test": "tests/frontend/estimate/money/show-total.test.ts::더한 금액 칸이 같다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:WdCalculatorCouponShippingWiring": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::고친 뒤 같은 때에 같은 횟수로 다시 셈한다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@963": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::고친 뒤 같은 때에 같은 횟수로 다시 셈한다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@966": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::고친 뒤 같은 때에 같은 횟수로 다시 셈한다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@967": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::고친 뒤 같은 때에 같은 횟수로 다시 셈한다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@968": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::고친 뒤 같은 때에 같은 횟수로 다시 셈한다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:@972": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::고친 뒤 같은 때에 같은 횟수로 다시 셈한다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:shouldRecalculateTotals": {
+    "why": "확인만 하던 함수와 부르는 쪽의 if 를 합쳤다. 담은 견적이 있을 때만 다시 더하는 것은 같다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::고친 뒤 같은 때에 같은 횟수로 다시 셈한다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:bindShippingCostInput": {
+    "why": "듣기 두 줄이 startCouponAndShipping 안으로 들어갔다. 콘솔에 남기던 안내 글은 없다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::고친 뒤 같은 때에 같은 횟수로 다시 셈한다: %s"
+  },
+  "static/js/wdcalculator/pricing-core.js:bindShippingIncludedCheckbox": {
+    "why": "듣기 한 줄이 startCouponAndShipping 안으로 들어갔다. 콘솔에 남기던 안내 글은 없다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::배송비 포함을 끄고 켜면 바로 다시 셈한다"
+  },
+  "static/js/wdcalculator/pricing-core.js:bindCouponInput": {
+    "why": "쿠폰 듣기와 0.5초 뒤 첫 셈이 startCouponAndShipping 으로 들어갔다. 때는 같고 콘솔 안내 글만 없다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::화면을 열고 0.5초 뒤 한 번, 쿠폰을 적고 0.1초 뒤 한 번만 셈한다"
+  },
+  "static/js/wdcalculator/pricing-core.js:initCouponShippingWiring": {
+    "why": "세 연결 함수를 하나로 합쳤다. 듣는 칸과 차례는 같다.",
+    "test": "tests/frontend/estimate/money/coupon-shipping.test.ts::쿠폰 칸이 없으면 기록만 남기고 배송비는 그대로 듣는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:WdCalculatorUnitPriceMeta": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 똑같이 그린다"
+  },
+  "static/js/wdcalculator/pricing-core.js:isUnitPriceMetaVisible": {
+    "why": "조건을 한 줄로 모았다. 저장소를 못 읽으면 보이는 것도 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::보일지 말지를 옛것과 같은 자리에 기억한다"
+  },
+  "static/js/wdcalculator/pricing-core.js:setUnitPriceMetaVisible": {
+    "why": "넘기던 자리에 까닭을 적고 return 을 두었다. 저장하는 키와 값은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장소를 막아 둔 브라우저에서도 멈추지 않는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:@1116": {
+    "why": "셈 조각에도 있던 숫자 쓰기 함수다. base/numbers 의 formatNumber 를 쓴다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장된 견적에서 옛것과 같은 글을 뽑는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:@1120": {
+    "why": "쓸 숫자 쓰기 함수를 고르던 자리다. 인자를 없앴다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장된 견적에서 옛것과 같은 글을 뽑는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:@1124": {
+    "why": "셈 조각의 findProduct 와 같은 함수였다. money/find-product 하나를 함께 쓴다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장된 견적에서 옛것과 같은 글을 뽑는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:formatCatalogUnitPrices": {
+    "why": "1m 글과 30cm 글을 함수 둘로 뽑아 직접입력과 함께 쓴다. 고르는 차례는 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장된 견적에서 옛것과 같은 글을 뽑는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:formatManualUnitPrices": {
+    "why": "1m 글과 30cm 글을 함수 둘로 뽑았다. 글은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장된 견적에서 옛것과 같은 글을 뽑는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:deriveLinesFromBaseComponents": {
+    "why": "구성품 하나의 글을 내는 함수로 바꾸고 모으기는 부르는 쪽이 한다. 직접입력이 먼저인 것은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장된 견적에서 옛것과 같은 글을 뽑는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:estimateToBaseComponents": {
+    "why": "단가를 찾는 데 쓰지 않던 방식 · 가로 · 추가금 칸은 만들지 않는다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장된 견적에서 옛것과 같은 글을 뽑는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:deriveUnitPriceSummaryFromBaseComponents": {
+    "why": "숫자 쓰기 함수 인자를 없앴다. 글과 빈 표시는 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장된 견적에서 옛것과 같은 글을 뽑는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:deriveEstimateUnitPriceSummary": {
+    "why": "숫자 쓰기 함수 인자를 없앴다. 글은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장된 견적에서 옛것과 같은 글을 뽑는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:deriveSavedEstimateUnitSummary": {
+    "why": "forEach 두 겹을 flatMap 으로 바꿨다. 줄의 차례는 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::저장된 견적에서 옛것과 같은 글을 뽑는다"
+  },
+  "static/js/wdcalculator/pricing-core.js:fillElementWithLines": {
+    "why": "칩 만들기를 chipOf 로 뽑고 toggle 로 흐린 표시를 바꾼다. 그리는 모양은 같다.",
+    "test": "tests/frontend/estimate/twin/money.test.ts::화면에 똑같이 그린다"
+  }
+}

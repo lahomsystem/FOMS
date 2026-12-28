@@ -1,0 +1,108 @@
+{# 발주사와 담당자, 본공정 단계와 AS 단추, 비고. #}
+<section class="erp-form-section" id="erp-mobile-sec-order" aria-label="발주와 담당">
+    <button class="erp-mobile-collapse-toggle" type="button" id="erp-mobile-collapse-order-toggle"
+        data-bs-toggle="collapse" data-bs-target="#erp-mobile-collapse-order-body"
+        aria-expanded="false" aria-controls="erp-mobile-collapse-order-body">
+        <span aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+        <strong><i class="fas fa-industry erp-sec-ico" aria-hidden="true"></i>발주</strong>
+        <span class="erp-mobile-collapse-hint" aria-hidden="true"></span>
+    </button>
+    <div class="collapse" id="erp-mobile-collapse-order-body">
+    <div class="field">
+        <div class="erp-mobile-section-head">
+            <label class="field__label" for="erp-orderer-select">발주사</label>
+            <label class="erp-mobile-check" for="erp-orderer-direct">
+                <input type="checkbox" class="form-check-input" id="erp-orderer-direct" autocomplete="off">
+                <span>직접입력</span>
+            </label>
+            {# 바꿀 권한이 없어도 칸을 빼지 않고 잠가만 둔다. 칸이 없으면 저장할 때 꺼진 것으로 보내져 값이 지워진다. #}
+            <label class="erp-mobile-check" for="erp-factory2"{% if not can_toggle_factory2_flag %} title="{{ current_company().factory2_label }}은 {{ current_company().cs_team_short }}·영업팀·관리자만 변경할 수 있습니다."{% endif %}>
+                <input type="checkbox" class="form-check-input" id="erp-factory2" autocomplete="off"{% if not can_toggle_factory2_flag %} disabled{% endif %}>
+                <span>{{ current_company().factory2_label }}</span>
+            </label>
+        </div>
+        <select class="foms-select" id="erp-orderer-select">
+            {# 출고 설정의 발주사 목록이다. #}
+            {% set orderer_opts = foms_orderer_select_options() %}
+            {% for o_name in orderer_opts %}<option value="{{ o_name }}">{{ o_name }}</option>{% endfor %}
+            {# 개인 영업을 하는 프리랜서 이름도 함께 나온다. 고르면 그 사람의 개인 영업 주문이 된다. #}
+        </select>
+        <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea d-none" id="erp-orderer" rows="1" data-erp-min-height="40" autocomplete="off" lang="ko" placeholder="발주사 직접 입력"></textarea>
+    </div>
+    <div class="field-grid-2">
+        <div class="field erp-mobile-inline">
+            <label class="field__label" for="erp-manager">담당자</label>
+            <input type="text" class="foms-input" id="erp-manager" list="manager_name_options_mobile" autocomplete="off" lang="ko" placeholder="고르거나 직접 입력" data-name-chips data-name-chips-primary>
+            <datalist id="manager_name_options_mobile">
+                {% for name in foms_manager_name_options() %}
+                <option value="{{ name }}"></option>
+                {% endfor %}
+            </datalist>
+        </div>
+        {% set erp_as_owners = foms_order_as_owner_view(order.structured_data) if order is defined and order else {'has_as': false} %}
+        <div class="field erp-mobile-inline"{% if erp_as_owners.has_as %} data-erp-as-owners{% endif %}>
+            {% if erp_as_owners.has_as %}
+            {# AS 를 받은 주문은 본 시공자를 따로 보이고, 아래 칸에는 AS 기사를 적는다. #}
+            <div class="erp-as-owners__main"><span class="erp-as-owners__label">본 시공자</span> <span data-erp-as-main-names>{{ erp_as_owners.main_names | join(', ') or '미정' }}</span></div>
+            {% endif %}
+            <label class="field__label" for="erp-construction-workers">{{ 'AS 기사' if erp_as_owners.has_as else '시공 담당자' }}</label>
+            <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-construction-workers" rows="1" data-erp-min-height="40" autocomplete="off" lang="ko" placeholder="{{ '미정 — 이름 입력 후 완료' if erp_as_owners.has_as else '이름 입력 후 완료' }}" data-name-chips data-name-chips-sep="newline"></textarea>
+            {% if erp_as_owners.history_line %}
+            <div class="erp-as-owners__history" data-erp-as-history><span class="erp-as-owners__label">시공자 이력</span> {{ erp_as_owners.history_line }}</div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="field-grid-2">
+        {#- 단계 이름과 고르는 칸, 단추들을 한 줄에 둔다. 이름표를 d-flex 로 감싸면 좁은 이름 칸에 단추까지 끼어 줄이 어긋난다. -#}
+        <div class="field erp-mobile-inline erp-mobile-stage-row">
+            <label class="field__label mb-0" for="erp-workflow-stage">본공정 단계</label>
+            <div class="erp-mobile-stage-row__controls">
+                <select class="foms-select" id="erp-workflow-stage"
+                    data-erp-as-active="{{ '1' if erp_as_status_label else '' }}"
+                    data-erp-as-label="{{ erp_as_status_label or '' }}">
+                    <option value="">-</option>
+                    <option value="RECEIVED"{% if erp_order_default_stage_received %} selected{% endif %}>주문접수</option>
+                    <option value="MEASURE">실측</option>
+                    <option value="DRAWING">도면</option>
+                    <option value="CONFIRM">고객컨펌</option>
+                    <option value="PRODUCTION">생산</option>
+                    <option value="CONSTRUCTION">시공</option>
+                    <option value="CS">CS</option>
+                    <option value="COMPLETED">완료</option>
+                </select>
+                {% if current_user is defined and current_user and current_user.role in ['ADMIN', 'MANAGER'] %}
+                <button type="button" class="foms-btn foms-btn--ghost erp-mobile-stage-row__btn erp-mobile-stage-row__btn--override"
+                    data-erp-stage-override-open
+                    data-order-id="{{ order.id if order is defined and order else 0 }}"
+                    data-drawing-status="{{ (order.structured_data if order is defined and order else none) | effective_drawing_status }}"
+                    title="역행·건너뛰기 강제 변경" aria-label="단계 강제 변경">
+                    <i class="fas fa-exchange-alt" aria-hidden="true"></i>
+                </button>
+                {% endif %}
+                {% if erp_as_status_label %}
+                <span class="erp-mobile-stage-row__as" data-erp-as-status="{{ order.status }}">AS: {{ erp_as_status_label }}</span>
+                {% endif %}
+                {% if erp_as_can_reregister %}
+                <button type="button" class="foms-btn foms-btn--ghost erp-mobile-stage-row__btn erp-mobile-stage-row__btn--as"
+                    data-erp-as-reregister-open data-order-id="{{ order.id }}" aria-label="AS 접수 수정" title="AS 접수 수정">AS<i class="fas fa-pen erp-mobile-stage-row__btn-ico" aria-hidden="true"></i></button>
+                {% elif erp_as_can_receive %}
+                <button type="button" class="foms-btn foms-btn--ghost erp-mobile-stage-row__btn erp-mobile-stage-row__btn--as"
+                    data-erp-as-receive-open data-order-id="{{ order.id }}" aria-label="AS 접수" title="AS 접수">AS</button>
+                {% endif %}
+            </div>
+        </div>
+        <div class="field erp-mobile-inline">
+            <label class="field__label" for="erp-notes">비고</label>
+            {# 해피콜 상태는 비고와 따로 저장한다. 실측 화면에는 비고에 직접 쓴 글만 보인다. #}
+            <div class="erp-mobile-time-inline is-direct">
+                <select class="foms-select" id="erp-happy-call" autocomplete="off" aria-label="해피콜 상태">
+                    <option value="">직접입력</option>
+                    <option value="부재">부재</option>
+                    <option value="콜백">콜백</option>
+                </select>
+                <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-notes" rows="1" data-erp-min-height="40" placeholder="주문 비고" autocomplete="off" lang="ko"></textarea>
+            </div>
+        </div>
+    </div>
+    </div>
+</section>

@@ -1,0 +1,122 @@
+{# 프리랜서 본인이 보는 내 수수료 화면.
+#}{% extends "orders/layout.html" %}
+{#- 서버가 다 그린다. 글은 commission 구역의 service/my_page.py 가 만든다: heading · total_text · tax_line · paid_text · pending_note ·
+    rows(customer_name · date · deal · status · formula · deductions · detail) · recent(label · net · status · url).
+    마감한 달은 굳혀 둔 값, 아니면 지금 센 값이다. 도면 그림은 닫힌 줄 안에 있어 펼칠 때만 받는다. -#}
+{% block head %}<title>내 수수료 - 가구 주문 관리 시스템</title>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ asset_url('dist/commission-my.css') }}">{% endblock %}
+{% block content %}
+{#- 모바일 셸(위 머리줄 · 아래 탭 · 더보기 서랍)을 다른 ERP 화면처럼 싣는다 — 없으면 홈 화면 앱에서 돌아갈 길이 없다. -#}
+<div class="erp-dashboard erp-pro erp-mobile-shell foms-mc-page"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% set erp_sub_nav_active = 'my_commission' %}
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  {#- PC: 다른 판 화면처럼 제목 줄 + ERP 서브 메뉴(휴대폰 · 태블릿 세로에서는 셸 CSS 가 숨기고 위 머리줄이 제목). -#}
+  <div class="foms-shell-desktop-only">
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title"><i class="fas fa-coins"></i><span>내 수수료</span></h1>
+  </header>
+  {% include 'partials/shared/erp_sub_nav.html' %}
+  </div>
+<div class="foms-mc">
+    {% if viewing_name %}<p class="foms-mc__viewing">{{ viewing_name }} 님 화면을 보고 있어요.</p>{% endif %}
+
+    <section class="foms-mc__total" aria-label="합계">
+        <p class="foms-mc__heading">{{ heading }}</p>
+        <p class="foms-mc__amount">{{ total_text }}</p>
+        {% if tax_line %}<p class="foms-mc__tax">{{ tax_line }}</p>{% endif %}
+        {% if paid_text %}<p class="foms-mc__paid">{{ paid_text }}</p>{% endif %}
+        {% if pending_note %}<p class="foms-mc__note">{{ pending_note }}</p>{% endif %}
+    </section>
+
+    <nav class="foms-mc__month" aria-label="달 바꾸기">
+        <a class="foms-mc__step" href="{{ prev_url }}" aria-label="이전 달"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+        <span class="foms-mc__month-label">{{ month_label }}</span>
+        {% if next_url %}<a class="foms-mc__step" href="{{ next_url }}" aria-label="다음 달"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% else %}<span class="foms-mc__step is-off" aria-hidden="true"></span>{% endif %}
+    </nav>
+    <nav class="foms-mc__basis" aria-label="기준 바꾸기">
+        {% for b in basis_links %}
+        <a class="foms-mc__basis-btn{% if b.active %} is-active{% endif %}" href="{{ b.url }}" aria-current="{{ 'page' if b.active else 'false' }}">{{ b.label }}</a>
+        {% endfor %}
+    </nav>
+
+    {% if rows %}
+    <ul class="foms-mc__list">
+        {% for r in rows %}
+        <li class="foms-mc__row">
+            <details class="foms-mc__item">
+                <summary class="foms-mc__sum">
+                    <span class="foms-mc__main">
+                        <span class="foms-mc__name">{{ r.customer_name }}</span>
+                        <span class="foms-mc__meta">{% if r.date %}{{ r.date }} · {% endif %}{{ r.deal }}</span>
+                    </span>
+                    <span class="foms-mc__status{% if r.is_done %} is-done{% endif %}">{{ r.status }}</span>
+                </summary>
+                {% set dt = r.detail %}
+                <div class="foms-mc__body{% if dt and dt.drawings %} has-drawings{% endif %}">
+                    <div class="foms-mc__detail">
+                    {% if dt and (dt.lines or dt.extras) %}
+                    <ul class="foms-mc__items" aria-label="품목">
+                        {% for it in dt.lines %}
+                        <li class="foms-mc__it{% if it.cancelled %} is-cancel{% endif %}">
+                            <span class="foms-mc__it-name">{% if it.cancelled %}<s>{{ it.name }}</s>{% else %}{{ it.name }}{% endif %}{% if it.spec or it.cancelled %}<span class="foms-mc__it-spec">{{ it.spec }}{% if it.cancelled %}{% if it.spec %} · {% endif %}취소한 품목이라 빠져요{% endif %}</span>{% endif %}</span>
+                            <span class="foms-mc__it-won">{% if it.cancelled %}<s>{{ it.won }}</s>{% else %}{{ it.won }}{% endif %}</span>
+                        </li>
+                        {% endfor %}
+                        {% for x in dt.extras %}
+                        <li class="foms-mc__it"><span class="foms-mc__it-name">{{ x.name }}{% if x.spec %}<span class="foms-mc__it-spec">{{ x.spec }}</span>{% endif %}</span><span class="foms-mc__it-won">{{ x.won }}</span></li>
+                        {% endfor %}
+                        {% if dt.shipping %}<li class="foms-mc__it is-sum"><span class="foms-mc__it-name">{{ dt.shipping_label }}</span><span class="foms-mc__it-won">{{ dt.shipping }}</span></li>{% endif %}
+                    </ul>
+                    {% endif %}
+                    <p class="foms-mc__formula">{{ r.formula }}</p>
+                    {% for d in r.deductions %}
+                    <p class="foms-mc__ded">차감 · {{ d.reason }} {{ d.amount }}원</p>
+                    {% endfor %}
+                    {% if dt and dt.changed_note %}<p class="foms-mc__changed">{{ dt.changed_note }}</p>{% endif %}
+                    {% if dt and not dt.drawings %}<p class="foms-mc__nodraw">도면이 아직 없어요.</p>{% endif %}
+                    </div>
+                    {% if dt and dt.drawings %}
+                    <div class="foms-mc__drawings" data-foms-mc-drawings aria-label="확정 도면">
+                        {% for f in dt.drawings %}
+                        {% if f.is_image %}
+                        <a class="foms-mc__dw" href="{{ f.view_url }}" target="_blank" rel="noopener" data-foms-mc-drawing
+                           data-view-url="{{ f.view_url }}" data-download-url="{{ f.download_url }}" data-filename="{{ f.filename }}"
+                           data-key="{{ f.key }}" aria-label="도면 {{ loop.index }} 크게 보기"><img src="{{ f.thumb_url or f.view_url }}" alt="" loading="lazy" decoding="async"><span class="foms-mc__dw-no">{{ loop.index }}</span></a>
+                        {% else %}
+                        <a class="foms-mc__dw is-file" href="{{ f.view_url }}" target="_blank" rel="noopener" aria-label="도면 {{ loop.index }} 파일 열기"><i class="fas fa-file-alt" aria-hidden="true"></i><span class="foms-mc__dw-file">{{ f.filename }}</span><span class="foms-mc__dw-no">{{ loop.index }}</span></a>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if dt %}<a class="foms-mc__open" href="{{ dt.order_url }}">주문 열기 ›</a>{% endif %}
+                </div>
+            </details>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="foms-mc__empty">이 달에는 수수료 내역이 없어요.</p>
+    {% endif %}
+
+    {% if recent %}
+    <section class="foms-mc__recent" aria-labelledby="foms-mc-recent-title">
+        <h2 class="foms-mc__recent-title" id="foms-mc-recent-title">지난 지급</h2>
+        <ul class="foms-mc__recent-list">
+            {% for c in recent %}
+            <li class="foms-mc__recent-row">
+                <a class="foms-mc__recent-month" href="{{ c.url }}">{{ c.label }}</a>
+                <span class="foms-mc__recent-net">{{ c.net }}</span>
+                <span class="foms-mc__recent-state{% if c.status == '지급 완료' %} is-paid{% endif %}">{{ c.status }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+</div>
+{#- 도면 작은 그림 → FOMS 전역 모달. 본문 안에 두어 아래 탭 조각 바꾸기(#main-content)에서도 다시 실행된다. -#}
+<script src="{{ asset_url('dist/commission-my.js') }}" defer></script>
+</div>
+{% endblock %}

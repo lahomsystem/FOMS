@@ -1,0 +1,60 @@
+# 협력사 관리 구역의 읽기. 관리자만 볼 수 있어 나머지 계정은 막히는 답을 본다.
+@admin GET /admin/partners
+@admin GET /admin/partners/1/price-list
+@admin GET /admin/partners/2/price-list
+@admin GET /admin/partners/3/price-list
+@admin GET /admin/partners/1/statement-profile
+@admin GET /admin/partners/2/statement-profile
+@admin GET /admin/partners/1/logo => 404
+@admin GET /admin/partners/99/price-list => 404
+@admin GET /admin/partners/99/statement-profile => 404
+@admin GET /admin/partners/99/logo => 404
+@admin GET /admin/partners?foms_shell=fragment
+@admin GET /api/admin/partners/1/price-lists
+@admin GET /api/admin/partners/2/price-lists
+@admin GET /api/admin/partners/1/price-lists/1
+@admin GET /api/admin/partners/1/price-lists/2
+@admin GET /api/admin/partners/2/price-lists/2 => 404
+@admin GET /api/admin/partners/1/price-lists/99 => 404
+@admin GET /api/admin/partners/99/price-lists => 404
+@admin GET /api/admin/partners/1/statement-profile
+@admin GET /api/admin/partners/2/statement-profile
+@admin GET /api/admin/partners/99/statement-profile => 404
+# 권한 없는 직원과 협력사 직원
+@cs GET /admin/partners => 302
+@cs GET /admin/partners/1/price-list => 302
+@cs GET /admin/partners/1/logo => 302
+@cs GET /api/admin/partners/1/price-lists => 403
+@cs GET /api/admin/partners/1/price-lists/2 => 403
+@cs GET /api/admin/partners/1/statement-profile => 403
+@sales GET /admin/partners => 302
+@sales GET /admin/partners/1/statement-profile => 302
+@sales GET /api/admin/partners/1/price-lists => 403
+@shipment GET /admin/partners => 302
+@shipment GET /api/admin/partners/1/statement-profile => 403
+@a1 GET /admin/partners => 302
+@a1 GET /admin/partners/1/price-list => 302
+@a1 GET /admin/partners/1/statement-profile => 302
+@a1 GET /admin/partners/1/logo => 302
+@a1 GET /api/admin/partners/1/price-lists => 403
+@a1 GET /api/admin/partners/1/price-lists/2 => 403
+@a1 GET /api/admin/partners/1/statement-profile => 403
+@b1 GET /api/admin/partners/1/price-lists => 403
+# 관리자가 협력사 가 화면에 대신 들어가 있으면 협력사와 똑같이 막히고, 돌아오면 다시 열린다
+@standin GET /admin/partners
+@standin POST /switch-user/5 form {} => 302
+@standin GET /admin/partners => 302
+@standin GET /api/admin/partners/1/price-lists => 403
+@standin POST /switch-back form {} => 302
+@standin GET /admin/partners
+# 로그인하지 않은 사람(계정을 꺼서 로그인을 푼 뒤 부른다)
+@guest GET /admin/partners => 302
+@admin POST /admin/partners/users/10/toggle form {} => 302
+@guest GET /partner => 302
+@guest GET /admin/partners => 302
+@guest GET /admin/partners/1/price-list => 302
+@guest GET /admin/partners/1/statement-profile => 302
+@guest GET /admin/partners/1/logo => 302
+@guest GET /api/admin/partners/1/price-lists => 401
+@guest GET /api/admin/partners/1/price-lists/2 => 401
+@guest GET /api/admin/partners/1/statement-profile => 401

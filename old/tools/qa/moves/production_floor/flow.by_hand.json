@@ -1,0 +1,106 @@
+{
+  "static/js/production/foms-production-flow.js:bound.flowWrote": {
+    "why": "어느 탭인지는 flow-place.ts 에 묻고, 카드를 빼는 일은 takeOff 로 나눴다. 시작한 화면에서만 부르므로 화면을 견주던 줄은 없다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::판에서 빼고 숫자를 고치고 어디로 갔는지 알린다"
+  },
+  "static/js/production/foms-production-flow.js:bound.flowSynced": {
+    "why": "끝낸 묶음과 그 밖의 갈림을 stays 하나로 모으고, 탭은 flow-place.ts 에 묻는다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::여전히 내 것이거나 끝낸 채로면 그대로 둔다"
+  },
+  "static/js/production/foms-production-flow.js:bound.flowReload": {
+    "why": "어느 탭인지를 flow-place.ts 에 묻는다. 화면을 견주던 줄은 없다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::도면이 바뀌면 고른 날을 다시 받고, 날을 고르지 않는 탭은 그대로 둔다"
+  },
+  "static/js/production/foms-production-flow.js:bound.flowOrphan": {
+    "why": "받지 않아도 되는 까닭을 isMyPart · isLeftover · isElsewhere 로 나눠 첫 줄에서 거른다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::판에 없는 도면이 내 것이 아니게 되면 고른 날을 다시 받는다"
+  },
+  "static/js/production/foms-production-flow.js:myPart": {
+    "why": "파트가 여럿인 화면은 includes 로, 판은 판의 파트와 바로 견준다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::판에 없는 도면이 내 것이 아니게 되면 고른 날을 다시 받는다"
+  },
+  "static/js/production/foms-production-flow.js:http": {
+    "why": "then 과 catch 로 잇던 것을 async 함수로 적었다. 보내는 것과, 끊기면 null 을 주는 것은 같다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::끝내면 다시 받아 끼우고, 고른 날과 숫자를 맞춘다"
+  },
+  "static/js/production/foms-production-flow.js:pageUrl": {
+    "why": "Object.keys 를 Object.entries 로 바꿨다. 늘 더할 것을 넘기므로 빈 값을 살피지 않는다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::도면이 바뀌면 고른 날을 다시 받고, 날을 고르지 않는 탭은 그대로 둔다"
+  },
+  "static/js/production/foms-production-flow.js:countEl": {
+    "why": "q 대신 root.querySelector 를 바로 쓰고 화살표 함수로 적었다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::판에서 빼고 숫자를 고치고 어디로 갔는지 알린다"
+  },
+  "static/js/production/foms-production-flow.js:setCount": {
+    "why": "이름을 풀어 적고 인자 타입을 살피는 차례만 옮겼다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::판에서 빼고 숫자를 고치고 어디로 갔는지 알린다"
+  },
+  "static/js/production/foms-production-flow.js:bump": {
+    "why": "늘 하나만 더하므로 더할 수를 받지 않는다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::판에서 빼고 숫자를 고치고 어디로 갔는지 알린다"
+  },
+  "static/js/production/foms-production-flow.js:recount": {
+    "why": "then 으로 잇던 것을 async 함수로 적고, 칸 대신 칸의 이름을 모아 둔다. 옛것도 적을 때는 이름으로 칸을 다시 찾았다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::반장의 판은 카드를 그대로 두고 [작업 중] 숫자만 다시 받는다"
+  },
+  "static/js/production/foms-production-flow.js:picked": {
+    "why": "다시 받은 화면을 끼울 때 flow-reload.ts 가 읽도록 내보낸다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::끝내면 다시 받아 끼우고, 고른 날과 숫자를 맞춘다"
+  },
+  "static/js/production/foms-production-flow.js:shownIn": {
+    "why": "가려지지 않은 카드만 찾는 선택자로 센다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::오늘 끝낸 장 수와 빈 화면 글도 고른 날에 맞춘다"
+  },
+  "static/js/production/foms-production-flow.js:filterDay": {
+    "why": "띠 단추는 pressDay, 묶음과 숫자는 tidyGroups 로 나눴다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::고른 날의 카드만 남기고 빈 묶음을 숨긴다"
+  },
+  "static/js/production/foms-production-flow.js:busy": {
+    "why": "창 하나를 살피는 isOpen 으로 줄이고, 두 창을 살피는 일은 whenFree 가 한다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::확인 창이 열려 있으면 닫은 뒤에 바꾼다"
+  },
+  "static/js/production/foms-production-flow.js:whenFree": {
+    "why": "화면을 떠났으면 더 기다리지 않는다. 옛것은 창이 열린 채 떠나면 끝없이 기다렸다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::확인 창이 열려 있으면 닫은 뒤에 바꾼다"
+  },
+  "static/js/production/foms-production-flow.js:parse": {
+    "why": "한 줄에 몰아 쓴 것을 풀어 적었다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::끝내면 다시 받아 끼우고, 고른 날과 숫자를 맞춘다"
+  },
+  "static/js/production/foms-production-flow.js:single": {
+    "why": "then 으로 잇던 것을 async 함수로 적었다. 받는 중에 부르면 끝난 뒤 한 번만 더 받는 것은 같다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::받는 중에 여러 번 부르면 끝난 뒤 한 번만 더 받는다"
+  },
+  "static/js/production/foms-production-flow.js:reloadScreen": {
+    "why": "then 으로 잇던 것을 async 함수로 적었다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::끝내면 다시 받아 끼우고, 고른 날과 숫자를 맞춘다"
+  },
+  "static/js/production/foms-production-flow.js:swapScreen": {
+    "why": "replaceChild 를 replaceWith 로 바꾸고, 숫자 옮겨 적기는 copyCounts 로 나눴다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::고른 날이 없어졌으면 [전체]로 돌아간다"
+  },
+  "static/js/production/foms-production-flow.js:reloadDay": {
+    "why": "then 으로 잇던 것을 async 함수로 적고, 바꿔 끼우는 일은 swapDay 로 나눴다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::받아 둔 다른 날의 판은 버린다"
+  },
+  "static/js/production/foms-production-flow.js:mineNow": {
+    "why": "화살표 함수로 적고, 여러 파일이 쓰도록 내보낸다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::판에서 빼고 숫자를 고치고 어디로 갔는지 알린다"
+  },
+  "static/js/production/foms-production-flow.js:leave": {
+    "why": "판을 인자로 받고, 넘기는 부품과 색 세는 부품은 links.ts 로 찾는다. removeChild 를 remove 로 바꿨다.",
+    "test": "tests/frontend/production_floor/flow.test.ts::넘겨 보는 부품이 없으면 카드를 지우고, 숨긴 숫자는 건드리지 않는다"
+  },
+  "static/js/production/foms-production-flow.js:relabel": {
+    "why": "판의 파트 이름을 쓸 때마다 묻고, 글자 더하기를 템플릿 글로 바꿨다. 찾는 정규식은 같다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::확인 창의 글"
+  },
+  "static/js/production/foms-production-flow.js:relabelTree": {
+    "why": "children 에는 요소만 들어 있어 nodeType 을 살피지 않고 for 문으로 돈다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::다시 그린 단추의 글"
+  },
+  "static/js/production/foms-production-flow.js:labelOf": {
+    "why": "q 와 attr 대신 물음표 이음으로 적었다. 카드가 없으면 빈 글인 것은 같다.",
+    "test": "tests/frontend/production_floor/flow-screens.test.ts::거절당한 뒤 지금 상태를 적은 글"
+  }
+}

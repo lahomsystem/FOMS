@@ -1,0 +1,96 @@
+{# 단축키 도움말.
+#}    <div class="dws-help-overlay dws-ui" id="dws-help" role="dialog" aria-modal="true" aria-labelledby="dws-help-title" hidden>
+      <div class="dws-help-card">
+        <div class="dws-help-head">
+          <h2 class="dws-help-title" id="dws-help-title">단축키 도움말</h2>
+          <button type="button" class="dws-help-close" id="dws-help-close" title="닫기 (Esc)" aria-label="닫기">✕</button>
+        </div>
+        <div class="dws-help-body">
+          <section class="dws-help-group">
+            <h3 class="dws-help-group-title">기본</h3>
+            <dl class="dws-help-list">
+              <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>저장(지금 시트를 전달 대기함에)</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>실행취소</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>다시 실행</dd>
+              <dt><kbd>Esc</kbd></dt><dd>스포이트 취소 · 선택 도구로 돌아가기 · 선택 해제 · 창 닫기</dd>
+              <dt><kbd>?</kbd></dt><dd>이 도움말 열기</dd>
+            </dl>
+          </section>
+          {# 숫자 차례는 서버가 아는 그림 종류의 차례와 같다. 사람이 고친 종류는 다음 AI 학습에 쓰인다. #}
+          <section class="dws-help-group">
+            <h3 class="dws-help-group-title">그림 종류 숫자키 (그림을 고른 뒤)</h3>
+            <dl class="dws-help-list">
+              <dt><kbd>1</kbd></dt><dd>정면·내부</dd>
+              <dt><kbd>2</kbd></dt><dd>정면·도어</dd>
+              <dt><kbd>3</kbd></dt><dd>입체·내부</dd>
+              <dt><kbd>4</kbd></dt><dd>입체·도어</dd>
+              <dt><kbd>5</kbd></dt><dd>평면·상판</dd>
+              <dt><kbd>6</kbd></dt><dd>서랍 단면</dd>
+              <dt><kbd>7</kbd></dt><dd>부품 상세</dd>
+              <dt><kbd>8</kbd></dt><dd>사진</dd>
+              <dt><kbd>9</kbd></dt><dd>그림 아님</dd>
+              <dt><kbd>0</kbd></dt><dd>미분류</dd>
+              <dt>탑뷰 · 사이드뷰</dt><dd>숫자키 없음 — 그림 위 작은 막대의 '종류' 칸(새 화면은 왼쪽 '확인할 그림' · 그 밖 ▾)에서 골라요. 탑뷰는 평면·상판 칸, 사이드뷰는 정면 칸에 놓여요</dd>
+              <dt><kbd>Enter</kbd></dt><dd>맞음 — AI 짐작을 사람 확인으로 굳힘</dd>
+              <dt>여러 장 고른 뒤 숫자</dt><dd>고른 그림 전부 같은 종류로 — Shift+클릭·끌어서 고른 그림만(Ctrl+A 전체 선택은 빼요)</dd>
+              <dt>그림 위 딱지</dt><dd>점선 = AI 짐작 · 초록 ✓ = 확인함 · 주황 ? = 미분류 — 마우스를 올리거나 그림을 하나 고르면 그 위 딱지가 흐려져요 · 위쪽 저장 단추 옆 딱지 단추로 모두 숨기기</dd>
+              <dt>주방 짝 규칙</dt><dd>제품·시트 이름에 주방·싱크·하부장 같은 말이 있으면 켜짐 — 같은 보기 두 장 중 빗금 많은 쪽 = 내부</dd>
+              <dt>학습</dt><dd>고친 종류·확인한 종류는 다음 AI 학습에 쓰여요</dd>
+            </dl>
+          </section>
+          <section class="dws-help-group">
+            <h3 class="dws-help-group-title">도구</h3>
+            <dl class="dws-help-list">
+              <dt><kbd>V</kbd></dt><dd>선택 · 이동</dd>
+              <dt><kbd>T</kbd></dt><dd>텍스트 추가</dd>
+              <dt><kbd>U</kbd></dt><dd>도형 그리기</dd>
+              <dt><kbd>P</kbd></dt><dd>펜</dd>
+              <dt><kbd>E</kbd></dt><dd>지우개</dd>
+              <dt><kbd>I</kbd></dt><dd>이미지 추가</dd>
+            </dl>
+          </section>
+          <section class="dws-help-group">
+            <h3 class="dws-help-group-title">선택 · 편집</h3>
+            <dl class="dws-help-list">
+              <dt><kbd>Ctrl</kbd>+<kbd>A</kbd></dt><dd>이 시트 전체 선택</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd>선택 해제</dd>
+              <dt><kbd>Delete</kbd> · <kbd>Backspace</kbd></dt><dd>선택 삭제</dd>
+              <dt><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd></dt><dd>1px 이동 (<kbd>Shift</kbd> 누르면 10px)</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></dt><dd>복사 / 잘라내기 / 붙여넣기</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>J</kbd></dt><dd>제자리 복제</dd>
+              <dt><kbd>Alt</kbd>+드래그</dt><dd>복제하며 이동</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>]</kbd> · <kbd>Ctrl</kbd>+<kbd>[</kbd></dt><dd>한 층 앞으로 · 뒤로</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd> · <kbd>[</kbd></dt><dd>맨 앞으로 · 맨 뒤로</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>L</kbd></dt><dd>선택 잠금 / 잠금 해제</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></dt><dd>이 시트 전체 잠금 해제</dd>
+            </dl>
+          </section>
+          <section class="dws-help-group">
+            <h3 class="dws-help-group-title">마우스 · 보조키</h3>
+            <dl class="dws-help-list">
+              <dt><kbd>Shift</kbd>·<kbd>Ctrl</kbd>+클릭</dt><dd>선택에 더하기 · 빼기</dd>
+              <dt><kbd>Shift</kbd>+드래그</dt><dd>가로·세로 한 방향으로만 이동</dd>
+              <dt><kbd>Shift</kbd> (그리기·크기·회전 중)</dt><dd>비율 고정 · 반듯한 선 · 각도 맞춤</dd>
+            </dl>
+          </section>
+          <section class="dws-help-group">
+            <h3 class="dws-help-group-title">텍스트 입력</h3>
+            <dl class="dws-help-list">
+              <dt><kbd>Enter</kbd></dt><dd>입력 마치기</dd>
+              <dt><kbd>Shift</kbd>+<kbd>Enter</kbd></dt><dd>줄 바꿈</dd>
+              <dt><kbd>Esc</kbd></dt><dd>입력 마치기</dd>
+            </dl>
+          </section>
+          <section class="dws-help-group">
+            <h3 class="dws-help-group-title">화면 보기</h3>
+            <dl class="dws-help-list">
+              <dt><kbd>Space</kbd>+드래그</dt><dd>화면 옮기기</dd>
+              <dt><kbd>Ctrl</kbd>+휠 · <kbd>Alt</kbd>+휠</dt><dd>확대 / 축소</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>=</kbd> · <kbd>Ctrl</kbd>+<kbd>-</kbd></dt><dd>확대 · 축소</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>0</kbd></dt><dd>화면 폭 맞춤</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>1</kbd></dt><dd>100% 보기</dd>
+            </dl>
+          </section>
+        </div>
+      </div>
+    </div>

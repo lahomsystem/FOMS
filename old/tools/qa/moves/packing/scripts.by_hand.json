@@ -1,0 +1,178 @@
+{
+  "static/js/shipment/foms-packing.js:raw": {
+    "why": "영어 표를 전역에서 읽는 일을 words() 로 꺼내 isEnglish 와 함께 쓴다. 표가 없으면 받은 태그를 그대로 돌려주는 것은 같다.",
+    "test": "tests/frontend/packing/list-open.test.ts::영어 보기에서는 옛것처럼 사람이 적은 글에 번역하지 말라는 표시를 달고 24시로 적는다"
+  },
+  "static/js/shipment/foms-packing.js:en": {
+    "why": "무엇을 묻는지 드러나게 isEnglish 로 이름을 바꾸고, 표와 on 이 있는지 하나씩 보던 식을 물음표 점으로 줄였다.",
+    "test": "tests/frontend/packing/list-open.test.ts::영어 보기에서는 옛것처럼 사람이 적은 글에 번역하지 말라는 표시를 달고 24시로 적는다"
+  },
+  "request": {
+    "why": "부르는 쪽이 늘 요청 내용을 주므로 비었을 때 넣던 기본값을 없앴고, Object.assign 을 펼침으로 적었다. 겹치는 헤더를 뒤의 것이 덮는 차례는 같다.",
+    "test": "tests/frontend/packing/list-save.test.ts::저장은 옛것처럼 공용 저장 함수로 보내고 읽기는 그냥 읽는다"
+  },
+  "static/js/shipment/foms-packing.js:q": {
+    "why": "뿌리가 비었는지는 부르는 쪽이 먼저 보고 타입 검사가 지키므로 빈값 검사를 없앴다.",
+    "test": "tests/frontend/packing/list-open.test.ts::창의 칸이 하나씩 빠진 화면에서도 옛것과 똑같이 그린다"
+  },
+  "getSheetInstance": {
+    "why": "창이 있을 때만 부르므로 창이 비었는지 보는 조건을 없앴다. 부트스트랩이 없으면 null 을 돌려주는 것은 같다.",
+    "test": "tests/frontend/packing/list-open.test.ts::부트스트랩이나 창이 없는 화면에서도 옛것과 똑같이 움직인다"
+  },
+  "setError": {
+    "why": "늘 글을 받으므로 빈값을 빈 글로 바꾸던 식을 없앴다. 빈 글을 받으면 오류 칸을 감추는 것은 같다.",
+    "test": "tests/frontend/packing/list-open.test.ts::열다가 못 읽으면(%s) 옛것과 같은 오류 글을 적고, 다시 열면 지운다"
+  },
+  "renderPackingSkeleton": {
+    "why": "한 줄을 만드는 일을 skeletonRow 로, 클래스를 단 span 만들기를 span 으로 꺼냈다. 태그와 속성을 넣는 차례는 같다.",
+    "test": "tests/frontend/packing/list-open.test.ts::목록 창을 열면 옛것처럼 불러오는 중을 보이고 항목 줄 · 합계 · 배지를 그린다"
+  },
+  "updateBadge": {
+    "why": "배지를 찾는 querySelector 를 이 파일의 q 로 바꿔 적었다.",
+    "test": "tests/frontend/packing/list-open.test.ts::목록 창을 열면 옛것처럼 불러오는 중을 보이고 항목 줄 · 합계 · 배지를 그린다"
+  },
+  "setDepartLabel": {
+    "why": "단추가 있을 때만 부르므로 단추가 비었는지 보는 조건을 없앴다.",
+    "test": "tests/frontend/packing/list-save.test.ts::출발 보고는 옛것처럼 두 번 눌러야 나가고 보고한 때와 직원을 적는다"
+  },
+  "resetDepartArm": {
+    "why": "단추가 있을 때만 부르므로 단추가 비었으면 돌아가던 줄을 없앴다. 시계를 끄고 표시를 지우는 일은 같다.",
+    "test": "tests/frontend/packing/list-save.test.ts::확인을 묻고 정해진 시간이 지나면 옛것처럼 처음 글로 돌아간다"
+  },
+  "renderDepart": {
+    "why": "창 머리의 글은 renderDepartedText 로, 단추는 renderDepartButton 으로 나눴다. 단추의 완료 표시는 더하기와 빼기 두 갈래 대신 toggle 한 줄로 적었다.",
+    "test": "tests/frontend/packing/list-save.test.ts::보고한 때를 읽을 수 없거나 직원 이름이 없어도 옛것과 같은 글을 적는다"
+  },
+  "armDepart": {
+    "why": "보고하는 함수를 인자로 받는다. 저장하는 파일과 단추 파일이 서로를 불러오지 않게 하려는 것이다.",
+    "test": "tests/frontend/packing/list-save.test.ts::출발 보고는 옛것처럼 두 번 눌러야 나가고 보고한 때와 직원을 적는다"
+  },
+  "rowMeta": {
+    "why": "때를 적는 식이 출발 보고의 것과 똑같아서 whenText 하나를 함께 쓴다. 읽을 수 없는 때면 이름만 적는 것은 같다.",
+    "test": "tests/frontend/packing/list-open.test.ts::목록 창을 열면 옛것처럼 불러오는 중을 보이고 항목 줄 · 합계 · 배지를 그린다"
+  },
+  "issueTemplateContent": {
+    "why": "변수 이름 tpl 을 template 으로 풀어 적은 것뿐이다.",
+    "test": "tests/frontend/packing/list-save.test.ts::누락 까닭을 펴고 고르고 거두는 일이 옛것과 같다"
+  },
+  "renderRows": {
+    "why": "한 줄을 만드는 긴 몸을 itemRow · checkBox · rowBody · rawSpan · issueButtons 로 나눴다. 번역 표시를 클래스보다 먼저 다는 차례까지 지켰다.",
+    "test": "tests/frontend/packing/list-open.test.ts::목록 창을 열면 옛것처럼 불러오는 중을 보이고 항목 줄 · 합계 · 배지를 그린다"
+  },
+  "applyData": {
+    "why": "체크한 줄을 세는 함수를 화살표 함수로 적은 것뿐이다. 서버가 개수를 주지 않으면 줄을 세는 것은 같다.",
+    "test": "tests/frontend/packing/list-open.test.ts::%s이 와도 옛것과 같은 창이 된다"
+  },
+  "loadPacking": {
+    "why": "오류에서 글을 꺼내는 식을 errorText 로 옮겨 저장하는 함수와 함께 쓴다.",
+    "test": "tests/frontend/packing/list-open.test.ts::열다가 못 읽으면(%s) 옛것과 같은 오류 글을 적고, 다시 열면 지운다"
+  },
+  "postPacking": {
+    "why": "오류에서 글을 꺼내는 식을 errorText 로 옮겼다. 창이나 주문이 없을 때 undefined 대신 false 를 돌려주는데, 부르는 쪽은 참인지만 본다.",
+    "test": "tests/frontend/packing/list-save.test.ts::체크를 저장하지 못하면(%s) 옛것처럼 체크를 되돌리고 까닭을 적는다"
+  },
+  "openSheet": {
+    "why": "앞 주문의 글을 비우고 창을 띄우는 일을 showEmpty 로 꺼냈다. 비우고 띄운 다음에 불러오는 차례는 같다.",
+    "test": "tests/frontend/packing/list-open.test.ts::목록 창을 열면 옛것처럼 불러오는 중을 보이고 항목 줄 · 합계 · 배지를 그린다"
+  },
+  "static/js/shipment/foms-packing.js:@357": {
+    "why": "단추마다 이어지던 if 네 갈래를 CLICKS 표로 옮기고 갈래의 몸은 toggleIssues · chooseIssue 로 이름 붙였다. 표를 위에서부터 보고 처음 맞는 것만 하므로 차례가 같다.",
+    "test": "tests/frontend/packing/list-save.test.ts::누락 까닭을 펴고 고르고 거두는 일이 옛것과 같다"
+  },
+  "static/js/shipment/foms-packing.js:@395": {
+    "why": "이름 없던 함수에 이름을 붙이고, 한 번만 쓰던 key 변수를 없앴다. 저장하지 못하면 체크를 되돌리는 것은 같다.",
+    "test": "tests/frontend/packing/list-save.test.ts::체크를 저장하지 못하면(%s) 옛것처럼 체크를 되돌리고 까닭을 적는다"
+  },
+  "static/js/shipment/foms-packing.js:@408": {
+    "why": "보내고 칸을 비우는 일을 addItem 으로, 수량을 읽는 일을 quantityOf 로 나눴다. 두 번 보내지 않게 막는 표시를 달고 떼는 때는 같다.",
+    "test": "tests/frontend/packing/list-save.test.ts::항목을 추가하면 옛것처럼 한 번만 보내고 칸을 비운다"
+  },
+  "st": {
+    "why": "누른 단추를 되돌리는 시계만 load.ts 의 timer 로 옮겼다. 시계를 쓰는 함수가 그 파일에만 있기 때문이다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::창으로 연 주문이 없으면 옛것처럼 창 밖의 같은 표시를 눌러도 아무 일도 하지 않는다"
+  },
+  "call": {
+    "why": "주소 · 저장 함수 고르기 · 답 읽기가 목록 창과 같아서 목록 창의 request 를 부른다. 바꿀 내용이 있으면 저장이고 없으면 읽기라서 방법을 따로 받지 않는다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::줄을 체크하고 풀면 옛것과 같은 요청을 보내고 받은 값으로 다시 그린다"
+  },
+  "facText": {
+    "why": "안쪽 함수를 화살표 함수로 적은 것뿐이다.",
+    "test": "tests/frontend/packing/factory-open.test.ts::상차하고 출발한 주문에는 옛것처럼 상차한 때와 출발한 때를 적는다"
+  },
+  "hm": {
+    "why": "때가 비었는지를 Date 로 바꾸기 전에 먼저 본다. 비었거나 읽을 수 없으면 빈 글인 것은 같다.",
+    "test": "tests/frontend/packing/factory-open.test.ts::상차하고 출발한 주문에는 옛것처럼 상차한 때와 출발한 때를 적는다"
+  },
+  "issueBox": {
+    "why": "이름만 돌며 글을 다시 찾던 것을 이름과 글을 함께 도는 것으로 바꾸고, 고른 칩의 클래스를 active 로 꺼냈다. 칩의 차례는 같다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::누락 까닭을 펴고 고르고 거두는 일이 옛것과 같다"
+  },
+  "row": {
+    "why": "체크 칸은 checkBox 로, 이름 · 누락 까닭 · 체크한 직원은 rowBody 로 나눴다. 넣는 차례는 같다.",
+    "test": "tests/frontend/packing/factory-open.test.ts::공장마다 나눈 창을 열면 옛것처럼 공장 묶음 · 줄 · 추가 칸 · 상차 단추를 그린다"
+  },
+  "static/js/shipment/foms-packing-factory-view.js:group": {
+    "why": "줄을 넣는 안쪽 함수를 화살표 함수로 적은 것뿐이다.",
+    "test": "tests/frontend/packing/factory-open.test.ts::공장 번호가 1 · 2 가 아니어도 옛것과 같은 표시를 붙인다"
+  },
+  "addForm": {
+    "why": "공장을 고르는 칸을 factoryPick 으로 나누고, 체크할 수 없는 공장은 filter 로 거른다. 칸의 차례는 같다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::항목을 추가하면 옛것처럼 고른 공장과 함께 한 번만 보낸다"
+  },
+  "actions": {
+    "why": "단추 하나를 만드는 일을 loadButton 으로 꺼냈다. 단추를 모두 놓은 다음 꺼 둔 까닭을 적는 차례는 같다.",
+    "test": "tests/frontend/packing/factory-open.test.ts::아직 다 만들지 않은 공장은 옛것처럼 상차 단추를 끄고 까닭을 적는다"
+  },
+  "disarm": {
+    "why": "시계를 이 파일의 timer 에서 읽고, 공장 이름 칩은 전역에서 찾지 않고 불러온 facText 로 그린다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::확인을 묻는 사이 다른 공장을 누르거나 줄을 체크하면 옛것처럼 앞 단추를 되돌린다"
+  },
+  "arm": {
+    "why": "보내는 함수를 인자로 받는다. 두 갈래에 똑같이 있던 disarm 은 두 번째 누름인지 먼저 읽어 둔 뒤 한 번만 부른다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::상차 완료는 옛것처럼 두 번 눌러야 나가고, 마지막 공장이면 출발 보고가 된다"
+  },
+  "root": {
+    "why": "창의 몸통이 없으면 먼저 돌아가게 하고, 칸을 만드는 세 줄을 el 과 insertBefore 한 줄로 줄였다.",
+    "test": "tests/frontend/packing/factory-open.test.ts::목록 창으로 옮기면 옛것처럼 공장 칸을 걷고, 다시 돌아오면 새로 그린다"
+  },
+  "leave": {
+    "why": "칸이 있을 때만 걷는 조건을 물음표 점으로 적고, 상태를 비우는 세 줄을 한 줄에 하나씩 적었다.",
+    "test": "tests/frontend/packing/factory-open.test.ts::목록 창으로 옮기면 옛것처럼 공장 칸을 걷고, 다시 돌아오면 새로 그린다"
+  },
+  "showError": {
+    "why": "창이 있는지를 먼저 보고, 늘 글을 받으므로 빈값을 빈 글로 바꾸던 식을 없앴다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::체크를 저장하지 못하면(%s) 옛것처럼 다시 읽어 그리고 까닭을 적는다"
+  },
+  "addDraft": {
+    "why": "인자가 있느냐로 갈리던 읽기와 되돌려 넣기를 readDraft 와 restoreDraft 로 나누고, 칸을 찾는 일은 addFields 로 함께 쓴다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::추가를 저장하지 못하면 다시 그린 칸에 옛것처럼 적던 글을 되돌려 넣는다"
+  },
+  "post": {
+    "why": "못 저장했을 때 서버 값을 다시 읽는 일을 reload 로 꺼냈다. 돌려주던 참 · 거짓은 아무도 쓰지 않아 없앴다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::체크를 저장하지 못하면(%s) 옛것처럼 다시 읽어 그리고 까닭을 적는다"
+  },
+  "badge": {
+    "why": "단추에 적을 개수를 고르는 식을 countText 로 꺼냈다. 공장이 하나 이하이고 내 공장만 적는 단추가 아니면 모두 더한 수를 적는 것은 같다.",
+    "test": "tests/frontend/packing/factory-open.test.ts::생산 작업 시트의 단추에는 옛것처럼 내가 체크하는 공장만 적는다"
+  },
+  "render": {
+    "why": "출발 보고 글은 departedLine 으로, 공장마다 줄 고르기는 groupOf 로, 오류 칸 만들기는 errorBox 로 나눴다. 그리는 함수는 전역에서 찾지 않고 불러온다.",
+    "test": "tests/frontend/packing/factory-open.test.ts::영어 보기에서는 옛것처럼 사람이 적은 글과 직원 이름에 번역하지 말라는 표시를 단다"
+  },
+  "open": {
+    "why": "비우고 창을 띄우는 일은 showEmpty 로, 불러와 그리는 일은 load 로 나눴다. 오류 칸은 render 와 같은 errorBox 로 만든다.",
+    "test": "tests/frontend/packing/factory-open.test.ts::열다가 못 그리면(%s) 옛것처럼 창에 까닭만 적고, 다시 열면 지운다"
+  },
+  "static/js/shipment/foms-packing-factory.js:@214": {
+    "why": "상차 · 누락 신고 · 까닭 고르기를 CLICKS 표로 옮겼다. 두 창의 여는 단추는 연 주문이 없어도 들어야 해서 표보다 먼저 본다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::누락 까닭을 펴고 고르고 거두는 일이 옛것과 같다"
+  },
+  "static/js/shipment/foms-packing-factory.js:@242": {
+    "why": "이름 없던 함수에 이름을 붙이고 누른 칸을 closest 로 찾는다. 체크 칸이 줄 밖에 있으면 멈추는 조건을 더했는데, 그런 화면은 없다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::줄을 체크하고 풀면 옛것과 같은 요청을 보내고 받은 값으로 다시 그린다"
+  },
+  "static/js/shipment/foms-packing-factory.js:@251": {
+    "why": "보내는 일을 addItem 으로 나누고, 답을 기다리는 then 을 await 로 적었다. 공장 칸이 있을 때만 공장 번호를 보내는 것은 같다.",
+    "test": "tests/frontend/packing/factory-save.test.ts::항목을 추가하면 옛것처럼 고른 공장과 함께 한 번만 보낸다"
+  }
+}

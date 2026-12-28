@@ -1,0 +1,6 @@
+{# 표의 AS 내용 칸을 펼칠 때 받아 끼우는 회차 차트 조각.
+#}{# AS 단건 파셜 — PC 확장 행 lazy fetch + 차트 새로고침(refreshRoundChart)이 이 파셜만 렌더.
+   T15c: 구 render_as_timeline 표면을 ver7 회차 차트(render_as_round_chart)로 교체.
+   비고(notes)·영업전달 상태는 lazy 표면에서만 싣는다(목록 payload 불변). #}
+{% from 'as_board/round_chart.html' import render_as_round_chart %}
+{{ render_as_round_chart(r.id, r.as_round_chart_view, can_edit_erp|default(false), notes=r.notes or '', is_sales_delivery=r.is_sales_delivery, billing_state=r.as_billing_state_text|default(''), billing_type=r.as_billing_type|default('free'), can_cancel=(can_edit_erp|default(false)) and (r|as_cancel_allowed(current_user if current_user is defined else none))) }}

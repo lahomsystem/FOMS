@@ -1,0 +1,23 @@
+# 구역 틀마다 화면 하나씩. 틀의 머리 · 메뉴 · 꼬리가 모든 크기에서 같은지 본다. tools/qa/fixtures/board.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py frame <새 코드 폴더> screens --only 'screens-layouts-*'
+
+/admin
+/profile
+/erp/construction/dashboard
+/erp/completion
+/erp/drawing-workbench
+/erp/measurement
+/erp/dashboard
+/add
+/erp/production/home
+/erp/shipment
+/wdcalculator
+
+# 같은 틀을 쓰되 싣는 것이 다른 화면
+/edit/121
+/edit/121?embedded=1
+/erp/history/
+
+# 셸로 옮겨 다니기
+/erp/dashboard >> 가기:/erp/measurement >> 가기:/erp/dashboard
+/erp/dashboard >> 가기:/erp/shipment

@@ -1,0 +1,91 @@
+{# 고른 것 곁에 뜨는 막대. 글자 · 그림 · 도형 손보기, 자르기, 줄 맞추기.
+#}    <div class="dws-minitoolbar dws-ui" id="dws-minitoolbar" hidden>
+      <div class="dws-mt-group" id="dws-mt-text" hidden>
+        <select class="dws-mt-select" id="dws-mt-size" title="크기">
+          <option value="14">14</option>
+          <option value="17">17</option>
+          <option value="20">20</option>
+          <option value="24">24</option>
+          <option value="28">28</option>
+          <option value="32">32</option>
+          <option value="36">36</option>
+          <option value="40">40</option>
+        </select>
+        <button type="button" class="dws-swatch dws-swatch-black" data-color="#000000" title="검정"></button>
+        <button type="button" class="dws-swatch dws-swatch-red" data-color="#e03131" title="빨강"></button>
+        <button type="button" class="dws-swatch dws-swatch-blue" data-color="#1c62d6" title="파랑"></button>
+        <button type="button" class="dws-swatch dws-swatch-yellow" data-color="#ffd43b" title="노랑"></button>
+        <button type="button" class="dws-swatch dws-swatch-white" data-color="#ffffff" title="하양"></button>
+        <button type="button" class="dws-mt-btn" id="dws-mt-bold" title="굵게"><b>B</b></button>
+        <button type="button" class="dws-mt-btn" id="dws-mt-align" title="정렬">좌</button>
+        {# 글자를 고치는 동안에만 보인다. 고른 프리셋 글을 커서 자리에 넣는다. #}
+        <div class="dws-dropdown dws-mt-preset" id="dws-mt-preset-wrap">
+          <button type="button" class="dws-mt-btn" id="dws-mt-preset-btn" title="프리셋 삽입">프리셋 ▾</button>
+          <div class="dws-menu dws-mt-preset-menu" id="dws-mt-preset-menu" hidden></div>
+        </div>
+        <button type="button" class="dws-mt-btn dws-mt-eyedrop" id="dws-mt-eyedrop-text" title="스포이트: 다음에 클릭한 객체의 색을 가져옵니다 (Esc 취소)">스포이트</button>
+        <button type="button" class="dws-mt-btn dws-mt-lock" id="dws-mt-lock-text" title="잠금/잠금 해제 (Ctrl+L)">잠금</button>
+        <button type="button" class="dws-mt-btn dws-mt-del" id="dws-mt-del-text" title="삭제">삭제</button>
+      </div>
+      <div class="dws-mt-group" id="dws-mt-image" hidden>
+        <select class="dws-mt-select dws-mt-part" id="dws-mt-part" title="그림 종류 — 숫자키 1~9로 고르고 0은 미분류" aria-label="그림 종류"></select>
+        <button type="button" class="dws-mt-btn" id="dws-mt-ratio" title="비율 고정">비율고정: 켬</button>
+        <button type="button" class="dws-mt-btn" id="dws-mt-crop" title="남길 부분을 골라 그림을 자릅니다(포토샵 자르기) — Enter 적용 · Esc 취소">자르기</button>
+        <button type="button" class="dws-mt-btn" id="dws-mt-trim" title="그림 둘레의 빈 여백을 잘라냅니다">여백 자르기</button>
+        <button type="button" class="dws-mt-btn" id="dws-mt-flip-x" title="좌우 뒤집기">좌우 뒤집기</button>
+        <button type="button" class="dws-mt-btn" id="dws-mt-flip-y" title="상하 뒤집기">상하 뒤집기</button>
+        <button type="button" class="dws-mt-btn dws-mt-lock" id="dws-mt-lock-image" title="잠금/잠금 해제 (Ctrl+L)">잠금</button>
+        <button type="button" class="dws-mt-btn dws-mt-del" id="dws-mt-del-image" title="삭제">삭제</button>
+      </div>
+      <div class="dws-mt-group" id="dws-mt-shape" hidden>
+        <button type="button" class="dws-swatch dws-swatch-black" data-shape-color="#000000" title="검정"></button>
+        <button type="button" class="dws-swatch dws-swatch-red" data-shape-color="#e03131" title="빨강"></button>
+        <button type="button" class="dws-swatch dws-swatch-blue" data-shape-color="#1c62d6" title="파랑"></button>
+        <button type="button" class="dws-swatch dws-swatch-yellow" data-shape-color="#ffd43b" title="노랑"></button>
+        <button type="button" class="dws-swatch dws-swatch-white" data-shape-color="#ffffff" title="하양"></button>
+        <select class="dws-mt-select" id="dws-mt-stroke" title="선 굵기">
+          <option value="1">가늘게</option>
+          <option value="2">보통</option>
+          <option value="3">굵게</option>
+        </select>
+        <button type="button" class="dws-mt-btn dws-mt-eyedrop" id="dws-mt-eyedrop-shape" title="스포이트: 다음에 클릭한 객체의 색을 가져옵니다 (Esc 취소)">스포이트</button>
+        <button type="button" class="dws-mt-btn dws-mt-lock" id="dws-mt-lock-shape" title="잠금/잠금 해제 (Ctrl+L)">잠금</button>
+        <button type="button" class="dws-mt-btn dws-mt-del" id="dws-mt-del-shape" title="삭제">삭제</button>
+      </div>
+    </div>
+
+    <div class="dws-crop-bar" id="dws-crop-bar" role="toolbar" aria-label="그림 자르기" hidden>
+      <span class="dws-crop-hint">모서리·변을 끌어 남길 부분을 고르세요</span>
+      <button type="button" class="dws-mt-btn dws-crop-apply" id="dws-crop-apply">자르기 (Enter)</button>
+      <button type="button" class="dws-mt-btn" id="dws-crop-cancel">취소 (Esc)</button>
+    </div>
+
+    {# 여럿을 골랐을 때 뜨는 줄 맞추기 막대. #}
+    <div class="dws-aligntoolbar dws-ui" id="dws-aligntoolbar" hidden>
+      <button type="button" class="dws-align-btn" data-align="left" title="왼쪽 정렬" aria-label="왼쪽 정렬">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="4" x2="4" y2="20"/><rect x="7" y="7" width="12" height="3.6" rx="1" fill="currentColor" stroke="none"/><rect x="7" y="13.4" width="8" height="3.6" rx="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button type="button" class="dws-align-btn" data-align="hcenter" title="가로 가운데 정렬" aria-label="가로 가운데 정렬">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="4" x2="12" y2="20"/><rect x="6" y="7" width="12" height="3.6" rx="1" fill="currentColor" stroke="none"/><rect x="8" y="13.4" width="8" height="3.6" rx="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button type="button" class="dws-align-btn" data-align="right" title="오른쪽 정렬" aria-label="오른쪽 정렬">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="20" y1="4" x2="20" y2="20"/><rect x="5" y="7" width="12" height="3.6" rx="1" fill="currentColor" stroke="none"/><rect x="9" y="13.4" width="8" height="3.6" rx="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <span class="dws-align-sep"></span>
+      <button type="button" class="dws-align-btn" data-align="top" title="위쪽 정렬" aria-label="위쪽 정렬">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="4" x2="20" y2="4"/><rect x="7" y="7" width="3.6" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="13.4" y="7" width="3.6" height="8" rx="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button type="button" class="dws-align-btn" data-align="vcenter" title="세로 가운데 정렬" aria-label="세로 가운데 정렬">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="12" x2="20" y2="12"/><rect x="7" y="6" width="3.6" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="13.4" y="8" width="3.6" height="8" rx="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button type="button" class="dws-align-btn" data-align="bottom" title="아래쪽 정렬" aria-label="아래쪽 정렬">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="20" x2="20" y2="20"/><rect x="7" y="5" width="3.6" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="13.4" y="9" width="3.6" height="8" rx="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <span class="dws-align-sep"></span>
+      <button type="button" class="dws-align-btn" data-align="hdistribute" title="가로 간격 맞춤" aria-label="가로 간격 맞춤">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="3.4" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="10.3" y="6" width="3.4" height="12" rx="1" fill="currentColor" stroke="none"/><rect x="17.6" y="6" width="3.4" height="12" rx="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button type="button" class="dws-align-btn" data-align="vdistribute" title="세로 간격 맞춤" aria-label="세로 간격 맞춤">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="6" y="3" width="12" height="3.4" rx="1" fill="currentColor" stroke="none"/><rect x="6" y="10.3" width="12" height="3.4" rx="1" fill="currentColor" stroke="none"/><rect x="6" y="17.6" width="12" height="3.4" rx="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>

@@ -1,0 +1,41 @@
+{
+  "after": [
+    "R6-c6.json",
+    "R6-c6-table.json",
+    "R6-c6-entries.json",
+    "R6-c6-manual.json"
+  ],
+  "moves": {
+    "frontend/crew_pay/tab/panel/inquiry-line.ts": {
+      "about": "문의가 가리키는 표 줄과 품목 자료를 찾는다.",
+      "from": [
+        "static/js/settlement/installer-pay-inquiry.js:findRow",
+        "static/js/settlement/installer-pay-inquiry.js:findLine"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/inquiry-box.ts": {
+      "about": "문의 하나를 보이는 상자와 답 보내기.",
+      "from": [
+        "static/js/settlement/installer-pay-inquiry.js:when as stampText",
+        "static/js/settlement/installer-pay-inquiry.js:icon",
+        "static/js/settlement/installer-pay-inquiry.js:say",
+        "static/js/settlement/installer-pay-inquiry.js:phoneOf",
+        "static/js/settlement/installer-pay-inquiry.js:send",
+        "static/js/settlement/installer-pay-inquiry.js:fixButton",
+        "static/js/settlement/installer-pay-inquiry.js:buildBox as inquiryBox"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/inquiry.ts": {
+      "about": "내역 창에 문의를 보이고 다시 받아 그린다.",
+      "from": [
+        "static/js/settlement/installer-pay-inquiry.js:redrawNow as redraw",
+        "static/js/settlement/installer-pay-inquiry.js:clear",
+        "static/js/settlement/installer-pay-inquiry.js:draw",
+        "static/js/settlement/installer-pay-inquiry.js:P.inquiryPanel as drawInquiries"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-inquiry.js": "dist/crew-pay.js"
+  }
+}

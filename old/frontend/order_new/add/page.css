@@ -1,0 +1,5 @@
+/* 글에 맞춰 높이가 늘어나는 칸. 높이는 스크립트가 정하므로 스크롤 막대와 크기 조절 손잡이를 없앤다. */
+textarea.auto-resize {
+  overflow-y: hidden;
+  resize: none;
+}

@@ -1,0 +1,3 @@
+/* 협력사 화면의 바탕. base.css 와 달리 테마 고르기와 글자 크기 고르기는 싣지 않는다. 협력사 화면에는 그 둘이 없고, 실으면 휴대폰의 입력 칸 글자가 커진다. */
+@import './foundation/site.css';
+@import './bare.css';

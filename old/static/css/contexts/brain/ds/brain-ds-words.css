@@ -1,0 +1,5 @@
+/* '자세히(관리용)' 접이 칸 — 온톨로지 · AI 직원 화면에서 개발 담당자용 원래 이름을 닫아 둔다. 인라인 스타일 없음. */
+.fb-words-more { margin-top: 8px; }
+.fb-words-more > summary { cursor: pointer; color: var(--link); }
+.fb-words-more[open] > summary { margin-bottom: 8px; }
+.fb-words-more .f-mono { overflow-wrap: anywhere; }

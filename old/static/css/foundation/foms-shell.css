@@ -1,0 +1,443 @@
+/**
+ * P1 mockup shell — mobile-home-dashboard / order-detail / wizard header grid.
+ * Scoped to erp-mobile-v2-layout; the legacy desktop ERP (≥1366px
+ * landscape / fine-or-none pointer) is unchanged.
+ */
+
+/* Mobile shell surface. Applies to phones (<992) AND tablet portrait
+   (≥992 + portrait + coarse pointer): portrait+coarse ≥992 = tablet portrait
+   → mobile interface (v8 확정 규칙). 이 쿼리는 모바일 셸 스타일을 켜는
+   표시(opt-in) 조건일 뿐이며, 콘텐츠를 가리는 P2-08형 오버레이가 아님. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout {
+    font-family: var(--foms-font-sans);
+    background: var(--foms-surface-overlay);
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] {
+    background: var(--foms-surface-overlay);
+    padding-bottom: calc(
+      var(--foms-shell-bottom-nav-h) + var(--foms-safe-area-bottom)
+    );
+  }
+
+  /* Hide legacy desktop chrome on all erp-mobile-v2 shells (not only .foms-shell-desktop-only) */
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .foms-shell-desktop-only,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-pro-header,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-pro-nav,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-dashboard-layout,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .table-responsive.d-none.d-lg-block {
+    display: none !important;
+  }
+
+  /* Shell header — mockup grid 44×1×44×44 */
+  body.erp-mobile-v2-layout .foms-shell-header,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header {
+    height: calc(var(--foms-shell-header-h) + var(--foms-safe-area-top));
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px 44px;
+    align-items: center;
+    padding: var(--foms-safe-area-top) var(--foms-space-2) 0;
+    background: var(--foms-surface-base);
+    border-bottom: 1px solid var(--foms-border-subtle);
+    position: sticky;
+    top: 0;
+    z-index: var(--foms-z-sticky);
+  }
+
+  /* 머리줄 폭 맞추기(2026-11-08 점검): 바깥 틀이 Bootstrap .container-fluid(좌우 12px)인 화면
+     (대시보드 · 생산 · 시공 · 완료 · 이력 · 정산 · 협력사 명세서)은 머리줄이 그 여백 안에 갇혀
+     360 폭에서 336px 이 되고, 틀이 없는 실측 · 출고 · 도면 · 내 수수료는 360px 이라 탭을 오갈 때
+     머리줄이 들썩였다. 머리줄만 같은 여백만큼 밖으로 펴서 화면 폭에 맞춘다 — 본문 12px 여백은
+     그대로 둔다(완료 화면 16px 선 등이 그 여백을 전제로 한다). 크롬 래퍼는 display:contents 라
+     머리줄의 상자 부모가 곧 바깥 틀이다. 고정(fixed, left/right 0) 머리줄을 쓰는 주문 상세 ·
+     편집(.foms-detail-page-wrap)은 여백을 주면 왼쪽으로 밀리므로 뺀다. */
+  body.erp-mobile-v2-layout
+    .container-fluid.erp-mobile-shell:not(.foms-detail-page-wrap)
+    > .erp-mobile-shell-chrome
+    > .erp-mobile-shell-header {
+    margin-left: calc(var(--bs-gutter-x, 1.5rem) * -0.5);
+    margin-right: calc(var(--bs-gutter-x, 1.5rem) * -0.5);
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__inner {
+    display: contents;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__home,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__search,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__menu,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__notify,
+  body.erp-mobile-v2-layout .foms-icon-btn {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--foms-radius-md);
+    color: var(--foms-text-primary);
+    text-decoration: none;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__home:active,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__search:active,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__menu:active,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__notify:active,
+  body.erp-mobile-v2-layout .foms-icon-btn:active {
+    background: var(--foms-interactive-secondary);
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__context {
+    grid-column: 2;
+    min-width: 0;
+    text-align: center;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__title,
+  body.erp-mobile-v2-layout .foms-shell-title {
+    font-size: var(--foms-font-size-lg);
+    font-weight: var(--foms-font-weight-semibold);
+    line-height: var(--foms-line-height-tight);
+    margin: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__search {
+    grid-column: 3;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__menu {
+    grid-column: 1;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__notify {
+    grid-column: 4;
+    position: relative;
+  }
+
+  /* Unread badge overlaid on the header bell. */
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__notify-badge {
+    position: absolute;
+    top: 3px; /* 6 → 3px: 커진 원이 종을 더 덮지 않게 위·오른쪽으로 3px 옮김(2026-11-06) */
+    right: 3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: var(--foms-radius-full);
+    background: var(--foms-status-danger, #dc3545);
+    color: #fff;
+    font-size: calc(12px * var(--foms-fs, 1)); /* 10px → 12px · 원 16 → 18px(디자인 점검 2026-11-06, 폰 보조 글 12px 이상) */
+    font-weight: var(--foms-font-weight-bold);
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 0 0 2px var(--foms-surface-base);
+    pointer-events: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__notify-badge[hidden] {
+    display: none;
+  }
+
+  /* 알림 시트(Phase 1A/1B/2) + 푸시 CTA(3B) 스타일은
+     components/foms-notification-center.css 로 이관(2026-08-06) — 전 셸 공통
+     SSOT(layout_head 무조건 로드). 여기(모바일 게이트 + body 스코프)에 있으면
+     데스크톱·태블릿 가로·v3 셸에서 무스타일 bottom sheet 로 렌더되는 결함. */
+
+  body.erp-mobile-v2-layout .foms-drawing-action-bar__btn--urgent {
+    color: var(--foms-status-danger, #dc3545);
+  }
+
+  /* '내작업' 토글이 있는 헤더만 5칼럼으로 확장 + 우측 아이콘 재배치.
+     기본 4칼럼(44px 1fr 44px 44px)은 불변 → mytasks 없는 페이지 무영향. */
+  body.erp-mobile-v2-layout .erp-mobile-shell-header.has-mytasks,
+  body.erp-mobile-v2-layout .foms-shell-header.has-mytasks {
+    grid-template-columns: 44px 1fr 44px 44px 44px;
+  }
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__mytasks {
+    grid-column: 3;
+  }
+  body.erp-mobile-v2-layout .has-mytasks .erp-mobile-shell-header__search {
+    grid-column: 4;
+  }
+  body.erp-mobile-v2-layout .has-mytasks .erp-mobile-shell-header__notify {
+    grid-column: 5;
+  }
+
+  /* 더보기(⋯) 버튼이 있는 헤더(MOBILE-DELETE-01) — 마지막 칼럼 하나 추가. has-mytasks 와
+     조합될 때도 grid-column 을 지정하지 않아 자연 순서(맨 오른쪽)로 놓인다. */
+  body.erp-mobile-v2-layout .erp-mobile-shell-header.has-more,
+  body.erp-mobile-v2-layout .foms-shell-header.has-more {
+    grid-template-columns: 44px 1fr 44px 44px 44px;
+  }
+  body.erp-mobile-v2-layout .erp-mobile-shell-header.has-mytasks.has-more,
+  body.erp-mobile-v2-layout .foms-shell-header.has-mytasks.has-more {
+    grid-template-columns: 44px 1fr 44px 44px 44px 44px;
+  }
+
+  /* Main scroll region */
+  body.erp-mobile-v2-layout .foms-shell-body {
+    padding: var(--foms-space-3) var(--foms-space-4)
+      calc(var(--foms-shell-bottom-nav-h) + var(--foms-space-4));
+    display: grid;
+    gap: var(--foms-space-3);
+  }
+
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-pro-card--process-map,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-measurement-desktop-shell,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-as-desktop-nav,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-as-desktop-filters {
+    display: none !important;
+  }
+
+  body.erp-mobile-v2-layout .foms-section-header,
+  body.erp-mobile-v2-layout .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--foms-space-1);
+  }
+
+  body.erp-mobile-v2-layout .foms-section-header__title,
+  body.erp-mobile-v2-layout .section-header__title {
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-bold);
+    margin: 0;
+    color: var(--foms-text-secondary);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-empty {
+    text-align: center;
+    padding: var(--foms-space-8) var(--foms-space-4);
+    color: var(--foms-text-tertiary);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-empty i {
+    font-size: 2rem;
+    margin-bottom: var(--foms-space-3);
+    opacity: 0.5;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-bottom-nav {
+    height: calc(var(--foms-shell-bottom-nav-h) + var(--foms-safe-area-bottom));
+    padding-bottom: var(--foms-safe-area-bottom);
+    background: var(--foms-surface-base);
+    border-top: 1px solid var(--foms-border-subtle);
+    box-shadow: 0 -2px 12px rgba(15, 17, 21, 0.06);
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-bottom-nav__item {
+    font-size: calc(12px * var(--foms-fs, 1));
+    color: var(--foms-text-tertiary);
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-bottom-nav__item.is-active {
+    color: var(--foms-interactive-primary);
+    font-weight: var(--foms-font-weight-semibold);
+  }
+
+  /* 어두운 테마: brand-500 글자는 아래 탭 바탕(neutral-1000) 위 대비 4.07 로 12px 기준 4.5 에 못 미쳤다
+     (2026-11-08 점검). 한 단계 밝은 brand-400 = 5.82. */
+  [data-theme='dark'] body.erp-mobile-v2-layout .erp-mobile-bottom-nav__item.is-active {
+    color: var(--foms-color-brand-400);
+  }
+
+  /* FAB */
+  body.erp-mobile-v2-layout .foms-shell-fab {
+    position: fixed;
+    bottom: calc(var(--foms-shell-bottom-nav-h) + var(--foms-space-4) + var(--foms-safe-area-bottom));
+    right: var(--foms-space-4);
+    width: var(--foms-shell-fab-size);
+    height: var(--foms-shell-fab-size);
+    border-radius: var(--foms-radius-full);
+    background: var(--foms-interactive-primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--foms-shadow-lg);
+    border: none;
+    font-size: calc(24px * var(--foms-fs, 1));
+    z-index: var(--foms-z-fab);
+    cursor: pointer;
+    text-decoration: none;
+  }
+}
+
+/* 아래에서 올라오는 창(offcanvas)·팝업(modal)이 열린 동안 + 버튼을 숨긴다(frontend/shell/overlay-fab.ts 가 html 에
+   foms-overlay-open 을 단다). + 버튼(1050)이 offcanvas(1045)보다 위층이라 필터 창의 날짜 칸을 가렸다(2026-09-24). */
+html.foms-overlay-open body.erp-mobile-v2-layout .foms-shell-fab {
+  display: none !important;
+}
+
+/* Non-mobile 992+: the mobile single-column queue surfaces are for phones and
+   tablet-portrait only. Enumerated (no `not`): 992+ landscape / fine / none is a
+   non-mobile shell (split or desktop), so hide every mobile-v2-only surface there
+   (drawing gallery, FAB, any standalone shell body). 992+ portrait-coarse stays
+   mobile (matches the opt-in block above), so its surfaces are kept. */
+@media
+  ((min-width: 992px) and (orientation: landscape)),
+  ((min-width: 992px) and (pointer: fine)),
+  ((min-width: 992px) and (pointer: none)) {
+  body.erp-mobile-v2-layout .foms-mobile-v2-dashboard,
+  body.erp-mobile-v2-layout .foms-drawing-mobile-v2,
+  body.erp-mobile-v2-layout .foms-shell-fab {
+    display: none !important;
+  }
+}
+
+/* The AS camera bar follows the AS dashboard's md (768px) breakpoint.
+   태블릿 세로(≥992 portrait coarse) 모바일 모드에서도 이 768px 규칙상 숨김이
+   유지된다 (AS md 브레이크포인트 소관, T2에서 재검토). */
+@media (min-width: 768px) {
+  body.erp-mobile-v2-layout .foms-as-camera-bar {
+    display: none !important;
+  }
+}
+
+/* Legacy desktop chrome hide — SPLIT shells (mobile-v2 cohort), split-existence
+   gated. Enumerated (no `not`) to the two narrow-desktop-window combos where the split
+   surface is actually shown: 992–1365.98 with a fine or none pointer (mirrors
+   foms-split-view.css's split-show query exactly). The legacy grid is hidden ONLY when
+   the split markup (.foms-split-enabled, emitted by foms_split_shell.html) is present
+   as a PRECEDING SIBLING — DOM order verified: the split include sits before the
+   .foms-shell-desktop-only wrapper (orders/partials/dashboard_main.html).
+
+   2026-07-12 목업 v5 정합: coarse-pointer tablets no longer select split, so this hide
+   no longer fires at the tablet-landscape surface (≥992 landscape-coarse or the former
+   ≥1366 landscape-coarse). The split-wired dashboard therefore KEEPS its legacy PC grid
+   there (the global 72px rail replaces the chrome), exactly like every split-UNWIRED
+   page — the two surfaces are now uniform on tablet landscape.
+
+   W8 split-UNWIRED fallback contract: cohort dashboards that do NOT include the
+   split shell (construction / production / measurement / shipment / history — only
+   orders is split-wired today, and only when FOMS_TABLET_SPLIT_VIEW_ENABLED) have
+   no .foms-split-enabled sibling, so the `~` match fails and the legacy desktop
+   SURVIVES at the narrow-window band instead of collapsing to a blank (staging
+   2026-07-11: the split surface is absent AND the mobile surface is hidden here, so
+   the old unconditional hide left the page empty). This is the explicit fallback —
+   the drawing workbench already relies on it. The inner chrome (.erp-pro-header /
+   .erp-pro-nav / …) lives INSIDE .foms-shell-desktop-only, so hiding the wrapper is
+   sufficient — no separate inner-selector sibling rule. */
+@media
+  ((min-width: 992px) and (max-width: 1365.98px) and (pointer: fine)),
+  ((min-width: 992px) and (max-width: 1365.98px) and (pointer: none)) {
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .foms-split-enabled ~ .foms-shell-desktop-only {
+    display: none !important;
+  }
+}
+
+/* Legacy desktop chrome hide — tablet portrait (≥992 portrait coarse = mobile
+   interface). W8 scan verdict: EVERY cohort page that ships .foms-shell-desktop-only
+   also renders a mobile surface (erp_mobile_shell chrome + a .foms-mobile-v2-dashboard
+   body — orders / construction / production / measurement / shipment / history all do),
+   so no split-unwired page can blank at portrait. The legacy chrome is therefore hidden
+   UNCONDITIONALLY here (no split-existence guard needed). Mirrors the mobile opt-in
+   block at the top of this file (which already hides the wrapper + inner chrome at
+   portrait-coarse); kept explicit for the selection-matrix contract + test. */
+@media ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .foms-shell-desktop-only {
+    display: none !important;
+  }
+}
+
+/* Escape hatch (manual shell override) — mirrors the SPLIT-surface hatch in
+   foms-split-view.css so all three surfaces are decided by html[data-foms-shell]
+   (defect C: the split file governed only its own surface). foms-shell-mode-boot.js
+   stamps the attribute from localStorage before paint. The full mobile-v2 selector
+   prefix + !important guarantee the user choice beats both the media-query matrix
+   and the existing chrome-hide rules regardless of viewport.
+   NOTE: this restores the desktop-only WRAPPER *and* (W6 rules just below) the inner
+   chrome (.erp-pro-header / .erp-pro-nav / .erp-dashboard-layout / .table-responsive
+   .d-none.d-lg-block) that the mobile opt-in block above hides with !important.
+   Without that inner restore the forced-desktop wrapper is an empty box wherever the
+   opt-in is active (portrait-coarse ≥992). Forcing split at a phone viewport is out of
+   scope (no data-foms-shell="mobile"). */
+html[data-foms-shell="desktop"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .foms-shell-desktop-only {
+  display: block !important;
+}
+
+/* W6: desktop 강제 시 내부 chrome 복원 — 모바일 opt-in 블록(파일 상단 line 25-41)이
+   !important로 숨기는 셀렉터와 1:1 대응. 값은 각 요소의 데스크톱 자연 display와 일치
+   시켜(레이아웃 보존) 빈 래퍼(portrait-coarse ≥992)를 실제 데스크톱 대시보드로 복원한다:
+   .erp-pro-header/.erp-pro-nav = flex (erp-pro/02-base-layout.css),
+   .erp-dashboard-layout = block (contexts/orders/dashboard-grid.css),
+   .table-responsive.d-none.d-lg-block = block (Bootstrap d-lg-block). */
+html[data-foms-shell="desktop"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .erp-pro-header,
+html[data-foms-shell="desktop"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .erp-pro-nav {
+  display: flex !important;
+}
+
+html[data-foms-shell="desktop"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .erp-dashboard-layout,
+html[data-foms-shell="desktop"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .table-responsive.d-none.d-lg-block {
+  display: block !important;
+}
+
+html[data-foms-shell="desktop"] body.erp-mobile-v2-layout .foms-mobile-v2-dashboard,
+html[data-foms-shell="desktop"] body.erp-mobile-v2-layout .foms-drawing-mobile-v2,
+html[data-foms-shell="desktop"] body.erp-mobile-v2-layout .foms-shell-fab,
+html[data-foms-shell="desktop"] body.erp-mobile-v2-layout .erp-mobile-shell-chrome,
+html[data-foms-shell="desktop"] body.erp-mobile-v2-layout .erp-mobile-menu-drawer {
+  display: none !important;
+}
+
+/* Forced split hides the legacy desktop surface; the split grid itself is shown by
+   foms-split-view.css's matching hatch. */
+html[data-foms-shell="split"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .foms-shell-desktop-only {
+  display: none !important;
+}
+
+/* W6: split 강제 시 모바일 표면·chrome도 숨긴다(split = 대형 화면 인터페이스, 모바일
+   하단 nav 불필요). Task 1이 모바일 opt-in을 portrait-coarse까지 확장하므로, 이 은닉이
+   없으면 split 강제가 portrait-coarse에서 모바일 chrome를 누출한다. desktop 해치의
+   모바일 표면 은닉과 동일 목록. (모바일 강제는 비범위 — data-foms-shell="mobile" 없음.) */
+html[data-foms-shell="split"] body.erp-mobile-v2-layout .foms-mobile-v2-dashboard,
+html[data-foms-shell="split"] body.erp-mobile-v2-layout .foms-drawing-mobile-v2,
+html[data-foms-shell="split"] body.erp-mobile-v2-layout .foms-shell-fab,
+html[data-foms-shell="split"] body.erp-mobile-v2-layout .erp-mobile-shell-chrome,
+html[data-foms-shell="split"] body.erp-mobile-v2-layout .erp-mobile-menu-drawer {
+  display: none !important;
+}

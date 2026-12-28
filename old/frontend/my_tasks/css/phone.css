@@ -1,0 +1,81 @@
+/* 휴대폰: 떠 있는 단추와 창. 창 틀과 줄의 바탕 모양은 휴대폰 홈 화면의 것(foms-tower__…)을 함께 쓴다. */
+.mytask-fab { position: fixed; left: var(--foms-space-4, 16px); bottom: calc(var(--foms-shell-bottom-nav-h, 72px) + var(--foms-space-4, 16px)); z-index: 1030; display: inline-flex; align-items: center; gap: 8px; height: var(--foms-shell-fab-size, 56px); padding: 0 16px; border: 1px solid var(--foms-color-brand-500, #5a67d8); border-radius: 999px; background: #fff; color: var(--foms-color-brand-800, #2a3374); box-shadow: 0 6px 18px rgba(17, 24, 39, .22); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; white-space: nowrap; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .15s, box-shadow .15s; }
+.mytask-fab[hidden] { display: none; }
+/* 끄는 중에 숫자가 새로 그려져도 손가락을 놓치지 않게 단추만 누름을 받는다. */
+.mytask-fab > * { pointer-events: none; }
+.mytask-fab.is-up { transform: scale(1.08); box-shadow: 0 16px 36px rgba(17, 24, 39, .4); cursor: grabbing; }
+.mytask-fab b { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: var(--foms-color-brand-600, #4c51bf); color: #fff; font-size: calc(14px * var(--foms-fs, 1)); }
+.mytask-fab b.is-late { background: #dc2626; }
+[data-theme='dark'] .mytask-fab { background: var(--foms-surface-base, #1c1c1e); color: var(--foms-color-brand-200, #c5c9ff); }
+
+/* 창 */
+html.mytask-sheet-open body { overflow: hidden; }
+.mytask-sheet .foms-tower__sheet-panel:focus, .mytask-list:focus { outline: 0; }
+/* 쓸어내려 닫기. 내린 만큼 손을 따라오고, 놓으면 제자리로 돌아가거나 화면 밖으로 내려간다. */
+.mytask-sheet .foms-tower__sheet-head { touch-action: none; }
+.mytask-sheet .foms-tower__sheet-panel { transition: transform .2s ease-out; }
+.mytask-sheet .foms-tower__sheet-panel.is-pulled { transform: translateY(var(--mytask-pull, 0)); transition: none; }
+.mytask-sheet .foms-tower__sheet-panel.is-leaving { transform: translateY(100%); transition: transform .2s ease-in; }
+.mytask-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mytask-sheet .mytask-tabs .foms-tower__daytab.is-active { background: var(--foms-color-brand-600); }
+.mytask-tabs .foms-tower__daytab .foms-tower__daytab-n.is-late { background: #dc2626; color: #fff; opacity: 1; }
+.mytask-sheet .mytask-list { gap: 16px; align-content: start; }
+
+/* 할 일 줄 */
+.mytask-row { flex-wrap: wrap; }
+.mytask-row > .foms-tower__field-main { flex: 1 1 0; align-items: flex-start; min-width: 0; min-height: 56px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mytask-row .foms-tower__field-time { word-break: keep-all; }
+.mytask-row .foms-tower__field-time small { display: block; font-size: calc(11.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-secondary); }
+.mytask-row.is-late .foms-tower__field-time { color: #b91c1c; }
+[data-theme='dark'] .mytask-row.is-late .foms-tower__field-time { color: #fca5a5; }
+.mytask-row .foms-tower__field-amt { font-size: calc(13px * var(--foms-fs, 1)); }
+.mytask-row.is-open { border-color: var(--foms-color-brand-500, #5a67d8); }
+.mytask-row.is-open .foms-tower__field-addr { white-space: normal; }
+.mytask-open { flex: 1 0 100%; min-width: 0; padding: 2px 12px 12px; }
+.mytask-pic { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--foms-border-default, #c1c7d0); border-radius: 10px; background: #fff; overflow: hidden; cursor: zoom-in; }
+.mytask-pic img { display: block; width: 100%; height: auto; }
+.mytask-pic-hint { position: absolute; right: 6px; bottom: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(17, 24, 39, .78); color: #fff; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; }
+.mytask-fact { margin: 8px 0 0; font-size: calc(13.5px * var(--foms-fs, 1)); line-height: 1.45; color: var(--foms-text-primary); word-break: keep-all; }
+.mytask-acts { display: flex; gap: 8px; margin-top: 10px; }
+body.erp-mobile-v2-layout .mytask-acts .foms-drawing-action-bar__btn { min-height: 52px; font-size: calc(13px * var(--foms-fs, 1)); text-decoration: none; cursor: pointer; }
+.mytask-open .mytask-order { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-bottom: -8px; font-size: calc(13.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-link); text-decoration: none; }
+
+/* 내 일정 줄 */
+.mytask-plan .foms-tower__field-time .foms-tower__mark { margin-right: 4px; }
+.mytask-plan .foms-tower__field-time small { display: block; font-size: calc(11.5px * var(--foms-fs, 1)); font-weight: 700; color: inherit; white-space: nowrap; }
+.mytask-undated { align-items: center; }
+/* 비어 있을 때 나오는 '연도-월-일' 글이 끝까지 보이는 폭 */
+.mytask-sheet .mytask-date input { width: calc(150px * var(--foms-fs, 1)); padding-inline: 8px; }
+[data-theme='dark'] .mytask-sheet .mytask-none { color: #fbbf24; }
+
+/* 아주 좁은 화면에서는 주문 번호를 자르지 않고 아랫줄로 내린다. */
+@media (max-width: 359.98px) {
+  .mytask-list .foms-tower__field-name { white-space: normal; }
+}
+
+/* 펼친 고객 줄 */
+.mytask-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mytask-top .foms-tower__field-call { min-height: 44px; border: 0; }
+.mytask-plan .foms-tower__field-time { flex: 0 0 calc(62px * var(--foms-fs, 1)); width: calc(62px * var(--foms-fs, 1)); }
+.mytask-setday { margin-top: 8px; border-top: 1px solid var(--foms-border-subtle, #e2e8f0); }
+.mytask-setday .mytask-date { flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 0; font-size: calc(13px * var(--foms-fs, 1)); }
+.mytask-gap { margin-top: 10px; }
+
+/* 어두운 화면의 고객 줄 */
+[data-theme='dark'] .mytask-sheet .mytask-cols-head { border-color: #4b5563; background: #2b2d42; color: #c7d2fe; }
+[data-theme='dark'] .mytask-sheet .mytask-build.is-late:not(.is-open) { background: rgba(239, 68, 68, .14); }
+[data-theme='dark'] .mytask-sheet .mytask-build.is-late .mytask-when b { color: #fca5a5; }
+[data-theme='dark'] .mytask-sheet .mytask-name strong { color: #fbbf24; }
+[data-theme='dark'] .mytask-sheet .mytask-cell.is-done { color: #6ee7b7; }
+[data-theme='dark'] .mytask-sheet .mytask-cell.is-now em { background: #312e81; color: #c7d2fe; }
+[data-theme='dark'] .mytask-sheet .mytask-cell.is-todo em::before { background: #6b7280; }
+
+/* 어두운 화면의 진행 단계. PC 서랍은 늘 밝아서 휴대폰 창에만 건다. */
+[data-theme='dark'] .mytask-sheet .mytask-step::before { background: #4b5563; }
+[data-theme='dark'] .mytask-sheet .mytask-step:is(.is-done, .is-now, .is-late)::before { background: #34d399; }
+[data-theme='dark'] .mytask-sheet .mytask-step:not(.is-done, .is-now, .is-late) i { border-color: #6b7280; background: none; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-now i { box-shadow: 0 0 0 4px #312e81; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-late i { box-shadow: 0 0 0 4px #7f1d1d; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-done :is(b, small) { color: #6ee7b7; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-now :is(b, small) { color: #c7d2fe; }
+[data-theme='dark'] .mytask-sheet .mytask-step.is-late :is(b, small) { color: #fca5a5; }

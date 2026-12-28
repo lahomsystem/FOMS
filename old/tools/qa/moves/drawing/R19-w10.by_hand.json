@@ -1,0 +1,810 @@
+{
+ "static/js/drawing/blank-sheet.js:isPresetText": {
+  "why": "받은 값의 모양을 모르므로 칸을 꺼내 타입부터 본다. 가리는 규칙은 같다",
+  "test": "tests/frontend/drawing_wizard/part-textsize.test.ts::서버와 함께 쓰는 사례대로 가린다"
+ },
+ "static/js/drawing/image-smooth.js:sizeOf": {
+  "why": "줄여 둔 그림을 원본에 매달지 않고 WeakMap 에 두고, 크기는 part/pixels 의 sizeOf 로 재며, 고르기를 levelNow 로 나누었다. 그리는 그림 · 필터 · 되돌리기가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::고운 필터가 있는 브라우저"
+ },
+ "static/js/drawing/image-smooth.js:levelFor": {
+  "why": "줄여 둔 그림을 원본에 매달지 않고 WeakMap 에 두고, 크기는 part/pixels 의 sizeOf 로 재며, 고르기를 levelNow 로 나누었다. 그리는 그림 · 필터 · 되돌리기가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::고운 필터가 있는 브라우저"
+ },
+ "static/js/drawing/image-smooth.js:sceneFunc": {
+  "why": "줄여 둔 그림을 원본에 매달지 않고 WeakMap 에 두고, 크기는 part/pixels 의 sizeOf 로 재며, 고르기를 levelNow 로 나누었다. 그리는 그림 · 필터 · 되돌리기가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::고운 필터가 있는 브라우저"
+ },
+ "static/js/drawing/zoom-sharp.js:attach": {
+  "why": "객체 안에 적혀 있던 함수를 내놓았다. 기다리는 시간과 다시 그리는 차례가 같다",
+  "test": "tests/frontend/drawing_wizard/image-draw.test.ts::%s 에서 배율과 모니터를 따라간다"
+ },
+ "static/js/drawing/image-crop.js:core": {
+  "why": "타입을 달고, 창구를 window 에서 찾지 않고 켤 때 받는다. 쓰이지 않던 group 칸은 뺐다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::틀은 그림 밖으로 나가지 않고, 막대는 틀을 따라다닌다"
+ },
+ "static/js/drawing/image-crop.js:bar": {
+  "why": "타입을 달고, 창구를 window 에서 찾지 않고 켤 때 받는다. 쓰이지 않던 group 칸은 뺐다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::틀은 그림 밖으로 나가지 않고, 막대는 틀을 따라다닌다"
+ },
+ "static/js/drawing/image-crop.js:applyBtn": {
+  "why": "타입을 달고, 창구를 window 에서 찾지 않고 켤 때 받는다. 쓰이지 않던 group 칸은 뺐다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::틀은 그림 밖으로 나가지 않고, 막대는 틀을 따라다닌다"
+ },
+ "static/js/drawing/image-crop.js:crop": {
+  "why": "타입을 달고, 창구를 window 에서 찾지 않고 켤 때 받는다. 쓰이지 않던 group 칸은 뺐다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::틀은 그림 밖으로 나가지 않고, 막대는 틀을 따라다닌다"
+ },
+ "static/js/drawing/image-crop.js:layoutShades": {
+  "why": "자르고 있는 틀을 모듈 값 대신 매개변수로 받는다. 틀과 막대의 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::틀은 그림 밖으로 나가지 않고, 막대는 틀을 따라다닌다"
+ },
+ "static/js/drawing/image-crop.js:normalizeBox": {
+  "why": "자르고 있는 틀을 모듈 값 대신 매개변수로 받는다. 틀과 막대의 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::틀은 그림 밖으로 나가지 않고, 막대는 틀을 따라다닌다"
+ },
+ "static/js/drawing/image-crop.js:onDrag": {
+  "why": "자르고 있는 틀을 모듈 값 대신 매개변수로 받는다. 틀과 막대의 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::틀은 그림 밖으로 나가지 않고, 막대는 틀을 따라다닌다"
+ },
+ "static/js/drawing/image-crop.js:placeBar": {
+  "why": "자르고 있는 틀을 모듈 값 대신 매개변수로 받는다. 틀과 막대의 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::틀은 그림 밖으로 나가지 않고, 막대는 틀을 따라다닌다"
+ },
+ "static/js/drawing/image-crop.js:buildOverlay": {
+  "why": "자르고 있는 틀을 모듈 값 대신 매개변수로 받는다. 틀과 막대의 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::틀은 그림 밖으로 나가지 않고, 막대는 틀을 따라다닌다"
+ },
+ "static/js/drawing/image-crop.js:start": {
+  "why": "자를 수 있는 그림인지 보는 일을 pickImage 로 나눴다. 보는 차례와 알림은 같다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::자를 수 없는 때"
+ },
+ "static/js/drawing/image-crop.js:close": {
+  "why": "타입만 달았다. 밖에서 부르는 곳이 없어 내놓지 않는다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::다른 시트로 가거나 그림이 지워지면 틀을 걷는다"
+ },
+ "static/js/drawing/image-crop.js:cancel": {
+  "why": "타입만 달았다. 밖에서 부르는 곳이 없어 내놓지 않는다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::다른 시트로 가거나 그림이 지워지면 틀을 걷는다"
+ },
+ "static/js/drawing/image-crop.js:cutCanvas": {
+  "why": "단추 잠그기(setBusy) · 자를 것이 없는지 보기(isWhole) · 올리고 바꿔 끼우기(uploadCut)로 나눴다. 자른 크기와 알림의 차례는 같다. 서버가 까닭을 묶음으로 주면 그 안의 글을 보인다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::자른 그림을 올려 바꿔 끼운다"
+ },
+ "static/js/drawing/image-crop.js:apply": {
+  "why": "단추 잠그기(setBusy) · 자를 것이 없는지 보기(isWhole) · 올리고 바꿔 끼우기(uploadCut)로 나눴다. 자른 크기와 알림의 차례는 같다. 서버가 까닭을 묶음으로 주면 그 안의 글을 보인다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::자른 그림을 올려 바꿔 끼운다"
+ },
+ "static/js/drawing/image-crop.js:onKey": {
+  "why": "글을 쓰는 중인지 보는 일을 isTyping 으로 나누고 막을 글쇠를 한 줄로 모았다. 막는 글쇠는 같다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::자르는 동안에는 다른 단축키를 막는다"
+ },
+ "static/js/drawing/image-crop.js:init": {
+  "why": "initCrop 으로 이름을 바꾸고 창구를 매개변수로 받는다. 듣기를 거는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/image-crop.test.ts::자르기 단추가 없는 화면"
+ },
+ "static/js/drawing/save-send.js:root": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:pop": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:head": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:sendBox": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:pushBox": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:pushRow": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:lockNote": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:goBtn": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:cancelBtn": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:rememberBox": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:fixBox": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:noteEl": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:noteErr": {
+  "why": "읽히자마자 화면에서 찾던 것을 켤 때 findParts 로 한꺼번에 찾아 ui 에 둔다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:CFG": {
+  "why": "설정을 화면에서 다시 읽지 않고 core/config 의 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::권한이 %j 인 사람의 창"
+ },
+ "static/js/drawing/save-send.js:ORDER_ID": {
+  "why": "설정을 화면에서 다시 읽지 않고 core/config 의 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::권한이 %j 인 사람의 창"
+ },
+ "static/js/drawing/save-send.js:STORE_KEY": {
+  "why": "설정을 화면에서 다시 읽지 않고 core/config 의 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::권한이 %j 인 사람의 창"
+ },
+ "static/js/drawing/save-send.js:canTransfer": {
+  "why": "설정을 화면에서 다시 읽지 않고 core/config 의 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::권한이 %j 인 사람의 창"
+ },
+ "static/js/drawing/save-send.js:isPartner": {
+  "why": "설정을 화면에서 다시 읽지 않고 core/config 의 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::권한이 %j 인 사람의 창"
+ },
+ "static/js/drawing/save-send.js:AS_LOCKED": {
+  "why": "잠긴 시트 목록을 따로 읽지 않고 frame/as 의 isLocked 에 묻는다. 가리는 시트는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::고친 다른 시트는 다시 그려 함께 보낸다"
+ },
+ "static/js/drawing/save-send.js:BS": {
+  "why": "빈 시트 판정을 window 대신 sheet/blank 에서 import 한다. 스크립트를 못 받았을 때의 대신 쓰는 값은 필요 없어졌다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::고친 다른 시트는 다시 그려 함께 보낸다"
+ },
+ "static/js/drawing/save-send.js:core": {
+  "why": "창구를 켤 때 받고 알림은 창구의 toast 를 바로 부른다. 글과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::전달이 막히면 저장은 됐다고 알린다"
+ },
+ "static/js/drawing/save-send.js:say": {
+  "why": "창구를 켤 때 받고 알림은 창구의 toast 를 바로 부른다. 글과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::전달이 막히면 저장은 됐다고 알린다"
+ },
+ "static/js/drawing/save-send.js:sync": {
+  "why": "바뀐 도면 미리 보기를 showChanged 로 나누고, 두 칸이 서로 따라가는 규칙은 듣기 쪽으로 옮겼다. 켜지는 칸과 단추 글은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:sendAck": {
+  "why": "타입을 달고 칸을 ui 에서, 창구를 매개변수로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:sendAck0": {
+  "why": "타입을 달고 칸을 ui 에서, 창구를 매개변수로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:readChoice": {
+  "why": "타입을 달고 칸을 ui 에서, 창구를 매개변수로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:writeChoice": {
+  "why": "타입을 달고 칸을 ui 에서, 창구를 매개변수로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:wantSend": {
+  "why": "타입을 달고 칸을 ui 에서, 창구를 매개변수로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:wantPush": {
+  "why": "타입을 달고 칸을 ui 에서, 창구를 매개변수로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:predicted": {
+  "why": "타입을 달고 칸을 ui 에서, 창구를 매개변수로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:applyLocks": {
+  "why": "타입을 달고 칸을 ui 에서, 창구를 매개변수로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:close": {
+  "why": "타입을 달고 칸을 ui 에서, 창구를 매개변수로 받는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::두 칸은 서로 따라 켜지고 꺼지며, 고른 것을 기억한다"
+ },
+ "static/js/drawing/save-send.js:open": {
+  "why": "지난번에 고른 대로 켜는 일을 recall 로 나눴다. 띄우고 닫는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::아직 띄울 수 없으면(%j) 거짓을 준다"
+ },
+ "static/js/drawing/save-send.js:postJson": {
+  "why": "save/transfer 로 옮겼다. 보내는 본문과 답을 읽는 법은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::한 장을 저장하고 보낸다(도면방 %s)"
+ },
+ "static/js/drawing/save-send.js:planIds": {
+  "why": "save/send-plan 으로 옮기고 지문 모으기(sigsOf) · 고르기(choose)로 나눴다. 고른 시트와 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::고친 다른 시트는 다시 그려 함께 보낸다"
+ },
+ "static/js/drawing/save-send.js:transfer": {
+  "why": "전달하지 못한 까닭의 글을 save/transfer 의 refusal 로 나눴다. 본문은 키 차례까지 같다. 까닭이 묶음으로 오면 그 안의 글을 보인다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::전달이 막히면 저장은 됐다고 알린다"
+ },
+ "static/js/drawing/save-send.js:run": {
+  "why": "묻는 일을 confirmSend 로 나눴다. 묻는 글과 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::생산 · 시공 단계에서는 메모를 꼭 적고, 물은 뒤에 보낸다"
+ },
+ "static/js/drawing/save-send.js:go": {
+  "why": "모두 저장하기(saveEvery) · 다시 그리기(redraw) · 전달과 도면방(deliver)으로 나눴다. 하는 차례와 알림은 같다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::일괄 저장하고 보낸다"
+ },
+ "static/js/drawing/save-status.js:chip": {
+  "why": "상태마다 unsavedChip · queuedChip · unknownBoxChip · notQueuedChip 으로 나눴다. 글은 같다",
+  "test": "tests/frontend/drawing_wizard/save-status.test.ts::저장 상태 표시는 상태마다 글까지 같다"
+ },
+ "static/js/drawing/save-status.js:atText": {
+  "why": "타입을 달고 돌며 세는 것을 배열 함수로 바꿨다. 지문은 같다",
+  "test": "tests/frontend/drawing_wizard/save-status.test.ts::그림 지문은 찍히는 것이 같으면 같다"
+ },
+ "static/js/drawing/save-status.js:setCanon": {
+  "why": "타입을 달고 돌며 세는 것을 배열 함수로 바꿨다. 지문은 같다",
+  "test": "tests/frontend/drawing_wizard/save-status.test.ts::그림 지문은 찍히는 것이 같으면 같다"
+ },
+ "static/js/drawing/save-status.js:sortKeys": {
+  "why": "타입을 달고 돌며 세는 것을 배열 함수로 바꿨다. 지문은 같다",
+  "test": "tests/frontend/drawing_wizard/save-status.test.ts::그림 지문은 찍히는 것이 같으면 같다"
+ },
+ "static/js/drawing/save-status.js:sheetSig": {
+  "why": "타입을 달고 돌며 세는 것을 배열 함수로 바꿨다. 지문은 같다",
+  "test": "tests/frontend/drawing_wizard/save-status.test.ts::그림 지문은 찍히는 것이 같으면 같다"
+ },
+ "static/js/drawing/save-status.js:sheetSigs": {
+  "why": "타입을 달고 돌며 세는 것을 배열 함수로 바꿨다. 지문은 같다",
+  "test": "tests/frontend/drawing_wizard/save-status.test.ts::그림 지문은 찍히는 것이 같으면 같다"
+ },
+ "static/js/drawing/save-status.js:seedQueuedSigs": {
+  "why": "타입을 달고 돌며 세는 것을 배열 함수로 바꿨다. 지문은 같다",
+  "test": "tests/frontend/drawing_wizard/save-status.test.ts::그림 지문은 찍히는 것이 같으면 같다"
+ },
+ "static/js/drawing/save-status.js:applyServerSigs": {
+  "why": "타입을 달고 돌며 세는 것을 배열 함수로 바꿨다. 지문은 같다",
+  "test": "tests/frontend/drawing_wizard/save-status.test.ts::그림 지문은 찍히는 것이 같으면 같다"
+ },
+ "static/js/drawing/save-status.js:emptyCopy": {
+  "why": "타입만 달았다. 글은 같다",
+  "test": "tests/frontend/drawing_wizard/save-status.test.ts::넣은 때 · 조사 · 알림 글"
+ },
+ "static/js/drawing/save-status.js:allQueuedToast": {
+  "why": "타입만 달았다. 글은 같다",
+  "test": "tests/frontend/drawing_wizard/save-status.test.ts::넣은 때 · 조사 · 알림 글"
+ },
+ "static/js/drawing/wizard-alert-bridge.js:connect": {
+  "why": "알림 창 찾기(dialogs)와 소켓 열기(openSocket)를 나눴다. 문서마다 한 번만 돌아 두 번 여는 것을 막던 전역은 뺐다. 기다리는 시간과 횟수는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-ui-switch.test.ts::늦게 실린 스크립트를 기다린다"
+ },
+ "static/js/drawing/wizard-appbar.js:ready": {
+  "why": "모듈은 문서마다 한 번만 읽히고 마법사가 한 번만 켜므로, 두 번 켜지 않게 막던 표지를 뺐다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::Esc 는 열린 메뉴만 닫고, 위에 뜬 창이 있으면 그쪽에 맡긴다"
+ },
+ "static/js/drawing/wizard-appbar.js:init": {
+  "why": "메뉴 지켜보기(watchMenus)와 폭 지켜보기(watchWidth)로 나눴다. 듣기와 다시 재는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::자리가 모자라면 도구 이름을 접고, 넉넉해지면 다시 편다"
+ },
+ "static/js/drawing/wizard-appbar.js:menuToggle": {
+  "why": "타입을 달고 늘 있는 것을 다시 살피던 조건을 뺐다. 메뉴 자리와 초점은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::좁은 화면의 메뉴는 단추 아래에 놓고, 줄을 밀거나 창이 바뀌면 따라간다"
+ },
+ "static/js/drawing/wizard-appbar.js:placeMenu": {
+  "why": "타입을 달고 늘 있는 것을 다시 살피던 조건을 뺐다. 메뉴 자리와 초점은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::좁은 화면의 메뉴는 단추 아래에 놓고, 줄을 밀거나 창이 바뀌면 따라간다"
+ },
+ "static/js/drawing/wizard-appbar.js:isTyping": {
+  "why": "타입을 달고 늘 있는 것을 다시 살피던 조건을 뺐다. 메뉴 자리와 초점은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::좁은 화면의 메뉴는 단추 아래에 놓고, 줄을 밀거나 창이 바뀌면 따라간다"
+ },
+ "static/js/drawing/wizard-appbar.js:closeMenuByEsc": {
+  "why": "타입을 달고 늘 있는 것을 다시 살피던 조건을 뺐다. 메뉴 자리와 초점은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::좁은 화면의 메뉴는 단추 아래에 놓고, 줄을 밀거나 창이 바뀌면 따라간다"
+ },
+ "static/js/drawing/wizard-appbar.js:textWidth": {
+  "why": "타입을 달고 돌며 찾던 것을 배열 함수로 바꿨다. 고르는 단계와 적는 폭은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::자리가 모자라면 도구 이름을 접고, 넉넉해지면 다시 편다"
+ },
+ "static/js/drawing/wizard-appbar.js:spareRoom": {
+  "why": "타입을 달고 돌며 찾던 것을 배열 함수로 바꿨다. 고르는 단계와 적는 폭은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::자리가 모자라면 도구 이름을 접고, 넉넉해지면 다시 편다"
+ },
+ "static/js/drawing/wizard-appbar.js:fitLeft": {
+  "why": "타입을 달고 돌며 찾던 것을 배열 함수로 바꿨다. 고르는 단계와 적는 폭은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::자리가 모자라면 도구 이름을 접고, 넉넉해지면 다시 편다"
+ },
+ "static/js/drawing/wizard-appbar.js:fitSegNames": {
+  "why": "타입을 달고 돌며 찾던 것을 배열 함수로 바꿨다. 고르는 단계와 적는 폭은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::자리가 모자라면 도구 이름을 접고, 넉넉해지면 다시 편다"
+ },
+ "static/js/drawing/wizard-appbar.js:appbarFits": {
+  "why": "타입을 달고 돌며 찾던 것을 배열 함수로 바꿨다. 고르는 단계와 적는 폭은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::자리가 모자라면 도구 이름을 접고, 넉넉해지면 다시 편다"
+ },
+ "static/js/drawing/wizard-as.js:cfg": {
+  "why": "설정은 core/config 에서 읽고 창구는 켤 때 받는다. 잠긴 시트 목록은 Set 으로 든다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::잠긴 시트와 AS 시트를 탭에 표시하고, AS 시트를 볼 때만 도장을 찍는다"
+ },
+ "static/js/drawing/wizard-as.js:asd": {
+  "why": "설정은 core/config 에서 읽고 창구는 켤 때 받는다. 잠긴 시트 목록은 Set 으로 든다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::잠긴 시트와 AS 시트를 탭에 표시하고, AS 시트를 볼 때만 도장을 찍는다"
+ },
+ "static/js/drawing/wizard-as.js:round": {
+  "why": "설정은 core/config 에서 읽고 창구는 켤 때 받는다. 잠긴 시트 목록은 Set 으로 든다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::잠긴 시트와 AS 시트를 탭에 표시하고, AS 시트를 볼 때만 도장을 찍는다"
+ },
+ "static/js/drawing/wizard-as.js:locked": {
+  "why": "설정은 core/config 에서 읽고 창구는 켤 때 받는다. 잠긴 시트 목록은 Set 으로 든다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::잠긴 시트와 AS 시트를 탭에 표시하고, AS 시트를 볼 때만 도장을 찍는다"
+ },
+ "static/js/drawing/wizard-as.js:core": {
+  "why": "설정은 core/config 에서 읽고 창구는 켤 때 받는다. 잠긴 시트 목록은 Set 으로 든다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::잠긴 시트와 AS 시트를 탭에 표시하고, AS 시트를 볼 때만 도장을 찍는다"
+ },
+ "static/js/drawing/wizard-as.js:isLocked": {
+  "why": "[저장] 창도 같은 것을 물어 내놓는다",
+  "test": "tests/frontend/drawing_wizard/save-send.test.ts::고친 다른 시트는 다시 그려 함께 보낸다"
+ },
+ "static/js/drawing/wizard-as.js:decorateTabs": {
+  "why": "탭 하나를 꾸미는 일(decorateTab · markTab)을 나눴다. 탭의 모습은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::잠긴 시트와 AS 시트를 탭에 표시하고, AS 시트를 볼 때만 도장을 찍는다"
+ },
+ "static/js/drawing/wizard-as.js:updateStamp": {
+  "why": "둘째 줄 글을 stampDates 로 나누고 html 틀로 그린다. 도장의 모습은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::접수일 \"%s\" 시공일 \"%s\" 도장"
+ },
+ "static/js/drawing/wizard-as.js:stampEl": {
+  "why": "둘째 줄 글을 stampDates 로 나누고 html 틀로 그린다. 도장의 모습은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::접수일 \"%s\" 시공일 \"%s\" 도장"
+ },
+ "static/js/drawing/wizard-as.js:closeDialog": {
+  "why": "창을 html 틀(dialogHtml)로 그리고, 닫기는 창을 떼는 한 줄이라 합쳤다. 창의 모습과 고른 뒤의 일은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::원래 시트 %i 를 복사해 AS 시트를 만든다"
+ },
+ "static/js/drawing/wizard-as.js:openDialog": {
+  "why": "창을 html 틀(dialogHtml)로 그리고, 닫기는 창을 떼는 한 줄이라 합쳤다. 창의 모습과 고른 뒤의 일은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::원래 시트 %i 를 복사해 AS 시트를 만든다"
+ },
+ "static/js/drawing/wizard-as.js:makeAsSheet": {
+  "why": "타입만 달았다. 시트 이름과 알림은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::빈 시트로 만들거나 닫는다. 창은 한 번만 뜬다"
+ },
+ "static/js/drawing/wizard-as.js:onLoaded": {
+  "why": "타입만 달았다. 시트 이름과 알림은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::빈 시트로 만들거나 닫는다. 창은 한 번만 뜬다"
+ },
+ "static/js/drawing/wizard-as.js:guardRoomPush": {
+  "why": "도면방으로 보내는 함수를 ask 로 찾는다. 건네는 값은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::도면방에는 AS 도면만 보낸다(차수 있음: %s)"
+ },
+ "static/js/drawing/wizard-as.js:init": {
+  "why": "initAs 로 이름을 바꾸고 창구를 매개변수로 받는다. AS 주문이 아니면 아무것도 하지 않는다",
+  "test": "tests/frontend/drawing_wizard/frame-as.test.ts::AS 주문이 아니면 아무것도 하지 않는다"
+ },
+ "static/js/drawing/wizard-chrome.js:rectOf": {
+  "why": "타입을 달았다. 막대의 자리와 다시 놓는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::떠 있는 막대는 보이는 그림판 안에 놓는다"
+ },
+ "static/js/drawing/wizard-chrome.js:innerRectOf": {
+  "why": "타입을 달았다. 막대의 자리와 다시 놓는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::떠 있는 막대는 보이는 그림판 안에 놓는다"
+ },
+ "static/js/drawing/wizard-chrome.js:visibleCanvas": {
+  "why": "타입을 달았다. 막대의 자리와 다시 놓는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::떠 있는 막대는 보이는 그림판 안에 놓는다"
+ },
+ "static/js/drawing/wizard-chrome.js:placeFloating": {
+  "why": "타입을 달았다. 막대의 자리와 다시 놓는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::떠 있는 막대는 보이는 그림판 안에 놓는다"
+ },
+ "static/js/drawing/wizard-chrome.js:watchLayout": {
+  "why": "타입을 달았다. 막대의 자리와 다시 놓는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::떠 있는 막대는 보이는 그림판 안에 놓는다"
+ },
+ "static/js/drawing/wizard-chrome.js:eachItem": {
+  "why": "타입을 달고 배열 함수로 바꿨다. 메뉴의 모습과 누르는 단추는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::'도구' 메뉴는 원래 단추의 상태를 따르고 원래 단추를 누른다"
+ },
+ "static/js/drawing/wizard-chrome.js:targetOf": {
+  "why": "타입을 달고 배열 함수로 바꿨다. 메뉴의 모습과 누르는 단추는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::'도구' 메뉴는 원래 단추의 상태를 따르고 원래 단추를 누른다"
+ },
+ "static/js/drawing/wizard-chrome.js:syncToolsMenu": {
+  "why": "타입을 달고 배열 함수로 바꿨다. 메뉴의 모습과 누르는 단추는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::'도구' 메뉴는 원래 단추의 상태를 따르고 원래 단추를 누른다"
+ },
+ "static/js/drawing/wizard-chrome.js:initToolsMenu": {
+  "why": "타입을 달고 배열 함수로 바꿨다. 메뉴의 모습과 누르는 단추는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-chrome.test.ts::'도구' 메뉴는 원래 단추의 상태를 따르고 원래 단추를 누른다"
+ },
+ "static/js/drawing/wizard-factory.js:cfg": {
+  "why": "설정은 core/config 에서, 창구는 켤 때, 공장 창은 ask 로 받는다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장이 %j 일 때 탭 표시와 줄, 펼치고 접기"
+ },
+ "static/js/drawing/wizard-factory.js:fac": {
+  "why": "설정은 core/config 에서, 창구는 켤 때, 공장 창은 ask 로 받는다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장이 %j 일 때 탭 표시와 줄, 펼치고 접기"
+ },
+ "static/js/drawing/wizard-factory.js:bySheet": {
+  "why": "설정은 core/config 에서, 창구는 켤 때, 공장 창은 ask 로 받는다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장이 %j 일 때 탭 표시와 줄, 펼치고 접기"
+ },
+ "static/js/drawing/wizard-factory.js:core": {
+  "why": "설정은 core/config 에서, 창구는 켤 때, 공장 창은 ask 로 받는다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장이 %j 일 때 탭 표시와 줄, 펼치고 접기"
+ },
+ "static/js/drawing/wizard-factory.js:bar": {
+  "why": "설정은 core/config 에서, 창구는 켤 때, 공장 창은 ask 로 받는다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장이 %j 일 때 탭 표시와 줄, 펼치고 접기"
+ },
+ "static/js/drawing/wizard-factory.js:SF": {
+  "why": "설정은 core/config 에서, 창구는 켤 때, 공장 창은 ask 로 받는다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장이 %j 일 때 탭 표시와 줄, 펼치고 접기"
+ },
+ "static/js/drawing/wizard-factory.js:decorateTabs": {
+  "why": "타입을 달고 늘 있는 것을 다시 살피던 조건을 뺐다. 표시와 초점은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장을 고르면 기다리는 동안 잠그고, 답이 오면 탭을 고친다"
+ },
+ "static/js/drawing/wizard-factory.js:syncBar": {
+  "why": "타입을 달고 늘 있는 것을 다시 살피던 조건을 뺐다. 표시와 초점은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장을 고르면 기다리는 동안 잠그고, 답이 오면 탭을 고친다"
+ },
+ "static/js/drawing/wizard-factory.js:setOpen": {
+  "why": "타입을 달고 늘 있는 것을 다시 살피던 조건을 뺐다. 표시와 초점은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장을 고르면 기다리는 동안 잠그고, 답이 오면 탭을 고친다"
+ },
+ "static/js/drawing/wizard-factory.js:refocus": {
+  "why": "타입을 달고 늘 있는 것을 다시 살피던 조건을 뺐다. 표시와 초점은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장을 고르면 기다리는 동안 잠그고, 답이 오면 탭을 고친다"
+ },
+ "static/js/drawing/wizard-factory.js:buildBar": {
+  "why": "글 칸(span)과 단추 묶음(buildChoice)을 만드는 일을 나눴다. 줄의 모습은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장이 %j 일 때 탭 표시와 줄, 펼치고 접기"
+ },
+ "static/js/drawing/wizard-factory.js:buildFold": {
+  "why": "글 칸(span)과 단추 묶음(buildChoice)을 만드는 일을 나눴다. 줄의 모습은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::공장이 %j 일 때 탭 표시와 줄, 펼치고 접기"
+ },
+ "static/js/drawing/wizard-factory.js:choose": {
+  "why": "막혔을 때 새 시트인지 가리는 일을 explainUnsaved 로 나눴다. 건네는 값과 알림은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::막힌 까닭 %s · 시트 %s"
+ },
+ "static/js/drawing/wizard-factory.js:init": {
+  "why": "initFactory 로 이름을 바꾸고 창구를 매개변수로 받는다",
+  "test": "tests/frontend/drawing_wizard/frame-factory.test.ts::고를 수 없는 사람에게는 표시만, 접을 자리가 없으면 펼친 채 보인다"
+ },
+ "static/js/drawing/wizard-toast.js:findIndex": {
+  "why": "돌며 찾던 것을 배열 함수로 바꿨다. 찾는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::목록만 보는 셈"
+ },
+ "static/js/drawing/wizard-toast.js:topModal": {
+  "why": "돌며 찾던 것을 배열 함수로 바꿨다. 찾는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::목록만 보는 셈"
+ },
+ "static/js/drawing/wizard-toast.js:remove": {
+  "why": "돌며 찾던 것을 배열 함수로 바꿨다. 찾는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::목록만 보는 셈"
+ },
+ "static/js/drawing/wizard-toast.js:modalHost": {
+  "why": "타입을 달았다. 쌓이고 닫히는 차례와 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::네 번째 알림은 오래된 일반 알림을 밀어내고, 섞어 불러도 옛것과 같다"
+ },
+ "static/js/drawing/wizard-toast.js:hostFor": {
+  "why": "타입을 달았다. 쌓이고 닫히는 차례와 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::네 번째 알림은 오래된 일반 알림을 밀어내고, 섞어 불러도 옛것과 같다"
+ },
+ "static/js/drawing/wizard-toast.js:gather": {
+  "why": "타입을 달았다. 쌓이고 닫히는 차례와 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::네 번째 알림은 오래된 일반 알림을 밀어내고, 섞어 불러도 옛것과 같다"
+ },
+ "static/js/drawing/wizard-toast.js:close": {
+  "why": "타입을 달았다. 쌓이고 닫히는 차례와 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::네 번째 알림은 오래된 일반 알림을 밀어내고, 섞어 불러도 옛것과 같다"
+ },
+ "static/js/drawing/wizard-toast.js:arm": {
+  "why": "타입을 달았다. 쌓이고 닫히는 차례와 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::네 번째 알림은 오래된 일반 알림을 밀어내고, 섞어 불러도 옛것과 같다"
+ },
+ "static/js/drawing/wizard-toast.js:reuse": {
+  "why": "타입을 달았다. 쌓이고 닫히는 차례와 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::네 번째 알림은 오래된 일반 알림을 밀어내고, 섞어 불러도 옛것과 같다"
+ },
+ "static/js/drawing/wizard-toast.js:add": {
+  "why": "타입을 달았다. 쌓이고 닫히는 차례와 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::네 번째 알림은 오래된 일반 알림을 밀어내고, 섞어 불러도 옛것과 같다"
+ },
+ "static/js/drawing/wizard-toast.js:drop": {
+  "why": "타입을 달았다. 쌓이고 닫히는 차례와 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::네 번째 알림은 오래된 일반 알림을 밀어내고, 섞어 불러도 옛것과 같다"
+ },
+ "static/js/drawing/wizard-toast.js:evictList": {
+  "why": "타입을 달았다. 쌓이고 닫히는 차례와 때는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::네 번째 알림은 오래된 일반 알림을 밀어내고, 섞어 불러도 옛것과 같다"
+ },
+ "static/js/drawing/wizard-ui-switch.js:go": {
+  "why": "창구를 매개변수로 받는다. 쿠키 글 · 묻는 글 · 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/frame-ui-switch.test.ts::고치던 것이 있으면 먼저 저장한다"
+ },
+ "static/js/drawing/wizard-ui-switch.js:init": {
+  "why": "initUiSwitch 로 이름을 바꾸고 창구를 매개변수로 받는다",
+  "test": "tests/frontend/drawing_wizard/frame-ui-switch.test.ts::%s 에서 다른 화면으로만 간다"
+ },
+ "static/js/drawing/bom-calc.js:sanitize": {
+  "why": "입력값을 정한 차례로 담는 일을 cleanInputs 로 나누었다. 칸 차례와 한도는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::저장하는 계산은 칸 차례까지 같고 서버의 한도를 넘지 않는다"
+ },
+ "static/js/drawing/bom-calc.js:add": {
+  "why": "모은 줄을 지역 변수로 받아 더한다. 모으는 이름과 차례가 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::자재표 셈은 줄 차례와 셈한 까닭까지 같다"
+ },
+ "static/js/drawing/bom-calc.js:calc": {
+  "why": "모듈 하나(addModule) · 위 SR(addTopFiller) · EP(addEndPanels) · 머리글과 줄(sectionLines)로 나누었다. 식과 줄 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::자재표 셈은 줄 차례와 셈한 까닭까지 같다"
+ },
+ "static/js/drawing/bom-calc.js:doorWidth": {
+  "why": "타입을 달고, 글자를 숫자로 바꾸는 + 를 Number 로, 규칙 이름을 잇는 글을 한 줄로 적었다. 값은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::자재표 셈은 줄 차례와 셈한 까닭까지 같다"
+ },
+ "static/js/drawing/bom-calc.js:parseSpec": {
+  "why": "타입을 달고, 글자를 숫자로 바꾸는 + 를 Number 로, 규칙 이름을 잇는 글을 한 줄로 적었다. 값은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::자재표 셈은 줄 차례와 셈한 까닭까지 같다"
+ },
+ "static/js/drawing/bom-calc.js:parseBom": {
+  "why": "머리글 읽기(readHead), 손잡이 줄(addHandles), 크기 줄(readRow)로 나누었다. 읽는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::사람이 친 자재표를 읽는다"
+ },
+ "static/js/drawing/bom-calc.js:nearMiss": {
+  "why": "어느 치수가 얼마나 다른지 재는 일을 offBy 로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::계산과 시트를 맞춰 보면 짝과 글이 같다"
+ },
+ "static/js/drawing/bom-calc.js:oneDim": {
+  "why": "어느 치수만 다른지 가리는 일을 changedSide 로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::계산과 시트를 맞춰 보면 짝과 글이 같다"
+ },
+ "static/js/drawing/bom-calc.js:compare": {
+  "why": "짝짓기(pairUp), 줄 판정(verdictOf), 손잡이 판정(handleVerdict)으로 나누었다. 짝짓는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-calc.test.ts::계산과 시트를 맞춰 보면 짝과 글이 같다"
+ },
+ "static/js/drawing/bom-form.js:f": {
+  "why": "타입을 달았다. 셈은 창구로 받지 않고 bom/calc 를 import 하고, 나눠 넣을 폭은 단추에 매달지 않고 refs.half 에 둔다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:button": {
+  "why": "타입을 달았다. 셈은 창구로 받지 않고 bom/calc 를 import 하고, 나눠 넣을 폭은 단추에 매달지 않고 refs.half 에 둔다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:numBox": {
+  "why": "타입을 달았다. 셈은 창구로 받지 않고 bom/calc 를 import 하고, 나눠 넣을 폭은 단추에 매달지 않고 refs.half 에 둔다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:fold": {
+  "why": "타입을 달았다. 셈은 창구로 받지 않고 bom/calc 를 import 하고, 나눠 넣을 폭은 단추에 매달지 않고 refs.half 에 둔다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:choice": {
+  "why": "고른 값을 적는 일을 부르는 쪽이 건네고, 쓰지 않는 돌려줌을 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:number": {
+  "why": "고른 값을 적는 일을 부르는 쪽이 건네고, 쓰지 않는 돌려줌을 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:basicsText": {
+  "why": "셈의 이름과 규격 읽기를 bom/calc 에서 바로 가져온다. 칸 차례와 글은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:renderBasics": {
+  "why": "셈의 이름과 규격 읽기를 bom/calc 에서 바로 가져온다. 칸 차례와 글은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:renderMods": {
+  "why": "모듈 칸(modCell), 모듈 줄(modRow), 남는 폭 줄(renderRest)로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-form.js:refresh": {
+  "why": "남는 폭 글(restText)과 옆벽 SR 나누기(halves)로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::남는 폭을 옆벽 SR 에 나눠 넣는다"
+ },
+ "static/js/drawing/bom-panel.js:els": {
+  "why": "타입을 달고, 켤 때 받은 자리를 매개변수로 건넨다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸 폭은 끌거나 글쇠로 바꾸고 이 브라우저에 기억한다"
+ },
+ "static/js/drawing/bom-panel.js:message": {
+  "why": "타입을 달고, 켤 때 받은 자리를 매개변수로 건넨다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸 폭은 끌거나 글쇠로 바꾸고 이 브라우저에 기억한다"
+ },
+ "static/js/drawing/bom-panel.js:setWidth": {
+  "why": "타입을 달고, 켤 때 받은 자리를 매개변수로 건넨다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸 폭은 끌거나 글쇠로 바꾸고 이 브라우저에 기억한다"
+ },
+ "static/js/drawing/bom-panel.js:initGrip": {
+  "why": "타입을 달고, 켤 때 받은 자리를 매개변수로 건넨다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸 폭은 끌거나 글쇠로 바꾸고 이 브라우저에 기억한다"
+ },
+ "static/js/drawing/bom-panel.js:edit": {
+  "why": "타입을 달고 켜기 전에 불린 때를 걸렀다. 시트에 남기는 차례와 알리는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-panel.js:setOpen": {
+  "why": "타입을 달고 켜기 전에 불린 때를 걸렀다. 시트에 남기는 차례와 알리는 때는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-panel.js:sheetRows": {
+  "why": "글이 아닌 것은 빈 글로 읽어 거른다. 읽히는 줄은 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-panel.js:refresh": {
+  "why": "치던 칸을 보이게 하는 일을 keepFocusVisible 로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-panel.js:render": {
+  "why": "시트가 있을 때 그리는 일을 renderSheet 로 나누었다. 그리는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::열어 보기만 해서는 시트가 바뀌지 않고, 처음 고칠 때 계산이 붙는다"
+ },
+ "static/js/drawing/bom-panel.js:renderRulesRow": {
+  "why": "시트가 있을 때 그리는 일을 renderSheet 로 나누었다. 그리는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::열어 보기만 해서는 시트가 바뀌지 않고, 처음 고칠 때 계산이 붙는다"
+ },
+ "static/js/drawing/bom-panel.js:init": {
+  "why": "제목 줄과 안내 글을 renderHead 로 나누고, 스크립트가 모두 실렸는지 묻던 줄은 import 라 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:summary": {
+  "why": "어느 색을 보일지 고르는 일을 toneOf 로 나누었다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:renderTop": {
+  "why": "줄 그리기(resRows)와 더 보기 단추(moreButton)로 나누고, 맞춰 보기는 bom/compare 를 import 한다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:resRow": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:whyRow": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:renderWhy": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-rules.js:field": {
+  "why": "타입을 달고 설명글을 쉬운 말로 바꾸었다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 저장하면 보낸 본문이 같고, 새 규칙으로 다시 셈한다"
+ },
+ "static/js/drawing/bom-rules.js:request": {
+  "why": "받은 설정을 고치지 않고 새로 만들어 보낸다. 보내는 칸의 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 저장하면 보낸 본문이 같고, 새 규칙으로 다시 셈한다"
+ },
+ "static/js/drawing/bom-rules.js:renderEditor": {
+  "why": "칸 그리기(renderFields)와 저장(submit)으로 나누었다. 서버가 준 까닭은 reasonText 로 읽는다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 저장하지 못하면 까닭을 알리고, 남이 먼저 고쳤으면 새 값을 불러온다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:title": {
+  "why": "타입을 달고, 늘 있는 것을 다시 묻던 줄을 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:body": {
+  "why": "타입을 달고, 늘 있는 것을 다시 묻던 줄을 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:restoreFocus": {
+  "why": "타입을 달고, 늘 있는 것을 다시 묻던 줄을 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:build": {
+  "why": "규칙은 창구 대신 bom/rules 를 import 하고, 만든 창을 돌려받아 쓴다. 쓰는 곳이 없는 돌려줌은 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:fill": {
+  "why": "규칙은 창구 대신 bom/rules 를 import 하고, 만든 창을 돌려받아 쓴다. 쓰는 곳이 없는 돌려줌은 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:open": {
+  "why": "규칙은 창구 대신 bom/rules 를 import 하고, 만든 창을 돌려받아 쓴다. 쓰는 곳이 없는 돌려줌은 뺐다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/review-card.js:list": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:sub": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:button": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:item": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:render": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:show": {
+  "why": "타입을 달았다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-card.js:build": {
+  "why": "만든 카드를 돌려주고 부르는 쪽이 넣는다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/review-memo.js:RULES": {
+  "why": "규칙마다 찾는 함수(findHead · findUnsorted · findDup · findOutside · findSmallText · findBom)와 글을 이름 붙여 나누었다. 메모 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::시트를 읽어 낸 메모와 그 글이 같다"
+ },
+ "static/js/drawing/review-memo.js:check": {
+  "why": "규칙을 이름으로 부르고, 겹친 그림은 Set 으로 거른다. 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::규칙 하나가 터져도 나머지 메모는 나온다"
+ },
+ "static/js/drawing/review-memo.js:sanitize": {
+  "why": "타입을 달고 목록을 flatMap 으로 이었다. 칸 차례는 off · seen 그대로다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::남기는 기록은 칸 차례까지 같고 오래된 것부터 버린다"
+ },
+ "static/js/drawing/review-memo.js:allKeys": {
+  "why": "타입을 달고 목록을 flatMap 으로 이었다. 칸 차례는 off · seen 그대로다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::남기는 기록은 칸 차례까지 같고 오래된 것부터 버린다"
+ },
+ "static/js/drawing/part-arrange.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::모양 · 초점 · 고른 것"
+ },
+ "static/js/drawing/bom-form.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::모듈은 스물넷까지 더한다"
+ },
+ "static/js/drawing/bom-panel.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::남는 폭을 옆벽 SR 에 나눠 넣는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 저장하면 보낸 본문이 같고, 새 규칙으로 다시 셈한다"
+ },
+ "static/js/drawing/bom-rules.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 저장하지 못하면 까닭을 알리고, 남이 먼저 고쳤으면 새 값을 불러온다"
+ },
+ "static/js/drawing/review-card.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/bom-panel.js:C": {
+  "why": "셈 모듈을 창 전역에서 받아 담던 C 를 없애고 calc.ts 의 함수를 바로 가져다 쓴다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-panel.js:R": {
+  "why": "규칙 모듈을 창 전역에서 받아 담던 R 을 없애고 rules.ts 의 load 와 labelName 을 바로 가져다 쓴다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 못 받으면 알리고, 다시 열면 다시 받는다"
+ },
+ "static/js/drawing/bom-panel.js:F": {
+  "why": "입력 칸 모듈을 창 전역에서 받아 담던 F 를 없애고 form.ts 를 바로 가져다 쓴다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::모듈은 스물넷까지 더한다"
+ },
+ "static/js/drawing/bom-panel.js:B": {
+  "why": "결과 모듈을 창 전역에서 받아 담던 B 를 없애고 results.ts 의 renderTop 과 renderWhy 를 바로 가져다 쓴다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::남는 폭을 옆벽 SR 에 나눠 넣는다"
+ },
+ "static/js/drawing/bom-panel.js:D": {
+  "why": "규칙 창 모듈을 창 전역에서 받아 담던 D 를 없애고 rules-dialog.ts 의 open 을 바로 가져다 쓴다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/review-memo.js:idOf": {
+  "why": "번호만 꺼내던 작은 함수 idOf 를 없애고 같은 일을 하는 map 함수를 그 자리에 바로 적었다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::시트를 읽어 낸 메모와 그 글이 같다"
+ },
+ "static/js/drawing/wizard-toast.js:isModal": {
+  "why": "잡은 오류를 이름 없이 받고 타입만 붙였을 뿐, 모달 여부를 묻고 모르는 브라우저에서는 참으로 치는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::창이 열려 있으면 그 창 안으로 옮기고, 닫히면 돌아온다"
+ }
+}

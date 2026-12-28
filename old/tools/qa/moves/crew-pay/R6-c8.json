@@ -1,0 +1,32 @@
+{
+  "moves": {
+    "templates/crew_pay/my.html": {"about": "시공 기사가 폰에서 보는 내 시공비 화면.", "from": ["templates/installer_pay/my_statement.html"]},
+    "templates/crew_pay/partials/my_top.html": {"about": "내 시공비 화면의 위쪽: 받으실 돈과 진행 단계.", "from": ["templates/installer_pay/partials/my_top.html"]},
+    "templates/crew_pay/partials/my_days.html": {"about": "내 시공비 화면의 날짜별 내역.", "from": ["templates/installer_pay/partials/my_days.html"]},
+    "templates/crew_pay/partials/my_month_asks.html": {"about": "내 시공비 화면의 달 전체 문의.", "from": ["templates/installer_pay/partials/my_month_asks.html"]},
+    "templates/crew_pay/partials/my_sheet.html": {"about": "내 시공비 화면의 문의 창.", "from": ["templates/installer_pay/partials/my_sheet.html"]},
+    "frontend/crew_pay/my.css": {"about": "내 시공비 화면의 꾸밈.", "from": ["static/css/contexts/installer_pay/my-statement.css"]},
+    "frontend/crew_pay/my.ts": {"from": ["static/js/installer_pay/my-statement.js:focusAsked"]},
+    "frontend/crew_pay/my/boxes.ts": {"from": [
+      "static/js/installer_pay/my-statement.js:el as make",
+      "static/js/installer_pay/my-statement.js:icon",
+      "static/js/installer_pay/my-statement.js:stampText",
+      "static/js/installer_pay/my-statement.js:buildReply",
+      "static/js/installer_pay/my-statement.js:markMonthAsked",
+      "static/js/installer_pay/my-statement.js:markAsked"]},
+    "frontend/crew_pay/my/sheet.ts": {"from": [
+      "static/js/installer_pay/my-statement.js:MSG_PICK",
+      "static/js/installer_pay/my-statement.js:MSG_FAIL",
+      "static/js/installer_pay/my-statement.js:safeJsonParse as readRef",
+      "static/js/installer_pay/my-statement.js:pick as InquirySheet.pick",
+      "static/js/installer_pay/my-statement.js:picked as InquirySheet.picked",
+      "static/js/installer_pay/my-statement.js:showError as InquirySheet.showError",
+      "static/js/installer_pay/my-statement.js:open as InquirySheet.open",
+      "static/js/installer_pay/my-statement.js:close as InquirySheet.close",
+      "static/js/installer_pay/my-statement.js:submit as InquirySheet.submit"]}
+  },
+  "assets": {
+    "css/contexts/installer_pay/my-statement.css": "dist/crew-pay-my.css",
+    "js/installer_pay/my-statement.js": "dist/crew-pay-my.js"
+  }
+}

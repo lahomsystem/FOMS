@@ -1,0 +1,21 @@
+# 협력사 관리 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_partner_admin_price_split.py
+tests/domains/test_partner_areas.py
+tests/domains/test_partner_price_list.py
+tests/domains/test_partner_kept_shapes.py
+tests/domains/test_partner_wall.py
+tests/domains/test_upload_compression_surface_contracts.py
+tests/domains/test_upload_screens_coverage.py
+tests/postgres/test_partner_price_list_pg.py
+tests/security/test_freelancer_gate.py
+tests/security/test_partner_admin_pages.py
+tests/security/test_partner_gate.py
+tests/security/test_partner_item_options.py
+tests/security/test_partner_manager.py
+tests/security/test_partner_option_correct.py
+tests/security/test_partner_option_fill.py
+tests/security/test_partner_portal.py
+tests/security/test_partner_portal_stage3.py
+tests/security/test_partner_price_list_api.py
+tests/security/test_partner_push.py
+tests/security/test_partner_statements.py

@@ -1,0 +1,38 @@
+{# 로그인 화면.
+#}{% extends "account/layout.html" %}
+
+{% block head %}
+<title>로그인 - 가구 주문 관리 시스템</title>
+<link rel="stylesheet" href="{{ asset_url('dist/account-login.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <h2 class="text-center mb-4">로그인</h2>
+
+    <form method="post" action="{{ url_for('auth.login') }}">
+        <input type="hidden" name="next" value="{{ next_url or '' }}">
+        <div class="mb-3">
+            <label for="username" class="form-label">사용자명 (ID)</label>
+            <input type="text" class="form-control" id="username" name="username" required autofocus
+                autocomplete="username">
+        </div>
+
+        <div class="mb-3">
+            <label for="password" class="form-label">비밀번호</label>
+            <input type="password" class="form-control" id="password" name="password" required
+                autocomplete="current-password">
+        </div>
+
+        <div class="d-grid">
+            <button type="submit" class="btn btn-primary">로그인</button>
+        </div>
+    </form>
+
+    <div class="auth-links">
+        <a href="{{ url_for('auth.register') }}">회원가입</a>
+        <span class="text-muted">|</span>
+        <a href="{{ url_for('auth.password_reset_request') }}">비밀번호 재설정 요청</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,226 @@
+{
+  "categories": [
+    {
+      "id": 1,
+      "name": "\uad6c\uc131",
+      "options": [
+        {
+          "id": 1000,
+          "name": "\ub0b4\ubd80 \uad6c\uc131\ub530\ub77c \ucd94\uac00\ube44\uc6a9 \ubc1c\uc0dd",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "\ud14c\uc2a4\ud2b8",
+      "options": []
+    },
+    {
+      "id": 3,
+      "name": "\ud14c\uc2a4\ud2b8",
+      "options": []
+    },
+    {
+      "id": 4,
+      "name": "\ud14c\uc2a4\ud2b8",
+      "options": []
+    },
+    {
+      "id": 5,
+      "name": "\ucd5c\uc18c \uc8fc\ubb38 \uc790\uc218",
+      "options": [
+        {
+          "id": 1400,
+          "name": "\uc5ec\ub2eb\uc774 5\uc790 \uc801\uc6a9",
+          "price": 0.0
+        },
+        {
+          "id": 1401,
+          "name": "\uc2ac\ub77c\uc774\ub529 8\uc790 \uc801\uc6a9",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "\uae4a\uc774",
+      "options": [
+        {
+          "id": 1500,
+          "name": "\uc5ec\ub2eb\uc774 \uc678\uacbd \uae30\uc900 \uae4a\uc774 620 \uc81c\uc791",
+          "price": 0.0
+        },
+        {
+          "id": 1501,
+          "name": "\uc2ac\ub77c\uc774\ub529 \uc678\uacbd \uae30\uc900 \uae4a\uc774 700 \uc81c\uc791",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "\uc2f1\ud06c\ub300 \uae30\ubcf8",
+      "options": [
+        {
+          "id": 1600,
+          "name": "3\ub2e8 \uad11\ud3ed\uc11c\ub78d / \ub9dd\uc7a5, \uce7c\uaf42\uc774 \ud3ec\ud568 / \uc218\uc804, \uc2f1\ud06c\ubcfc / \ud558\uce20 \ud558\uc774\ub4dc \ud6c4\ub4dc \ud3ec\ud568  *650 \ud3ed \uae30\uc900",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "\ud1b5 \uad6c\uc131",
+      "options": [
+        {
+          "id": 1700,
+          "name": "\ubab8\ud1b5 1.5\ud1b5 \uae30\ubcf8\uc7a5 \ud3ec\ud568",
+          "price": 0.0
+        },
+        {
+          "id": 1701,
+          "name": "\ubab8\ud1b5 2\ud1b5 \uae30\ubcf8\uc7a5 \ud3ec\ud568",
+          "price": 0.0
+        },
+        {
+          "id": 1702,
+          "name": "\ubab8\ud1b5 2.5\ud1b5 \uae30\ubcf8\uc7a5 \ud3ec\ud568",
+          "price": 0.0
+        },
+        {
+          "id": 1703,
+          "name": "\ubab8\ud1b5 3\ud1b5 \uae30\ubcf8\uc7a5 \ud3ec\ud568",
+          "price": 0.0
+        },
+        {
+          "id": 1704,
+          "name": "\ubab8\ud1b5 3.5\ud1b5 \uae30\ubcf8\uc7a5 \ud3ec\ud568",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "\ud1b5 \uad6c\uc131",
+      "options": [
+        {
+          "id": 1800,
+          "name": "\ubab8\ud1b5 4\ud1b5 \uae30\ubcf8\uc7a5 \ud3ec\ud568",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "\ubc30\uc1a1\ube44(\ud3d0\uae30 \ube44\uc6a9 \ud3ec\ud568)",
+      "options": []
+    },
+    {
+      "id": 11,
+      "name": "\uac70\ube44(\ud3d0\uae30 \ube44\uc6a9 \ud3ec\ud568)",
+      "options": []
+    },
+    {
+      "id": 12,
+      "name": "\uac70\ube44(\ud3d0\uae30 \ube44\uc6a9 \ud3ec\ud568)",
+      "options": []
+    },
+    {
+      "id": 13,
+      "name": "\ucca0\uac70\ube44(\ud3d0\uae30 \ube44\uc6a9 \ud3ec\ud568)",
+      "options": [
+        {
+          "id": 1,
+          "name": "\ubcc4\ub3c4 \uccad\uad6c",
+          "price": 0.0
+        },
+        {
+          "id": 2,
+          "name": "\ud3ec\ud568",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "\ub0c9\uc7a5\uace0\uc7a5 \uc635\uc158",
+      "options": [
+        {
+          "id": 2300,
+          "name": "\ud648\uce74\ud398\uc7a5 \ucd94\uac00 +300,000\uc6d0",
+          "price": 0.0
+        },
+        {
+          "id": 2301,
+          "name": "\uac00\uc804\uc7a5(\uc804\uc790\ub80c\uc9c0,\ubc2d\uc1a5,\ub85c\ubd07\uccad\uc18c\uae30 \uc7a5) \uac01 +80,000\uc6d0",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "\ucd94\uac00\ube44\uc6a9",
+      "options": [
+        {
+          "id": 2400,
+          "name": "\ud604\uc7a5 \uc0c1\ud669 \ubc0f \ub514\uc790\uc778, \uc635\uc158\uc5d0 \ub530\ub77c +\ube44\uc6a9 \ubc1c\uc0dd \ub420 \uc218 \uc788\uc2b5\ub2c8\ub2e4",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "\ud654\uc7a5\ub300",
+      "options": [
+        {
+          "id": 2500,
+          "name": "01 \uae30\ubcf8\ud0c0\uc785 \uc801\uc6a9 / \ud0c0\uc785\ubcc4 \ucd94\uac00\ube44\uc6a9 \ubc1c\uc0dd",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "\uc6d4\ud50c\ub809\uc2a4 \uc635\uc158",
+      "options": [
+        {
+          "id": 2600,
+          "name": "\uc624\ud508\uc9c4\uc5f4\uc7a5 +165,000\uc6d0",
+          "price": 0.0
+        },
+        {
+          "id": 2601,
+          "name": "\ud5e4\ud3a0\ub808 \ub77c\uc778 \uc870\uba85 +220,000\uc6d0",
+          "price": 0.0
+        },
+        {
+          "id": 2602,
+          "name": "\ub77c\uc6b4\ub4dc EP\ub9c8\uac10 +330,000\uc6d0",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "EP \ub9c8\uac10\ud310",
+      "options": [
+        {
+          "id": 2700,
+          "name": "\uac01 +70,000 (\ud544\uc694\uc2dc)",
+          "price": 0.0
+        }
+      ]
+    },
+    {
+      "name": "1\uc6d4 \ud504\ub85c\ubaa8\uc158",
+      "options": [
+        {
+          "id": null,
+          "name": "\uc81c\ub85c\uc870\uc778\ud2b8 \ubb34\uc0c1 \uc801\uc6a9"
+        }
+      ],
+      "id": 19
+    }
+  ]
+}

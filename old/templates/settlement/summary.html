@@ -1,0 +1,88 @@
+{# 요약 탭. 숫자와 그래프는 스크립트가 채운다. #}
+      <div class="s-grid" data-settlement-grid>
+
+        <div class="s-kpis s-kpis--3" id="foms-settle-kpis"></div>
+        {% if can_view_channel_settlement %}<div id="foms-settle-ch-strip" data-settlement-ch-strip hidden></div>{% endif %}
+
+        <div class="s-card s-card--main">
+          <div class="s-card-head">
+            <span class="s-card-title">예상 vs 실제 매출</span>
+            <span class="s-card-sub" data-settlement-main-sub>시공일 기준 · 출고가</span>
+            <span class="s-head-right"><span class="s-legend" id="foms-settle-main-legend"></span></span>
+          </div>
+          <div class="s-chart-host" id="foms-settle-main-chart"></div>
+          <div class="s-empty s-hidden" data-settlement-empty="buckets">
+            이 기간에 시공일이 잡힌 주문이 <b>없습니다</b>.<br>
+            기간을 넓히거나 다른 단위(주별 · 월별)로 보세요.
+          </div>
+          <p class="s-cardnote s-hidden" data-settlement-unknown-completion>완료일 미상 건은 기간 합계에서 제외됩니다.</p>
+          <details class="s-tblv">
+            <summary>표로 보기</summary>
+            <div class="s-tblwrap"><table class="s-dt" id="foms-settle-main-table"></table></div>
+          </details>
+        </div>
+
+        <div class="s-side">
+          <div class="s-card" id="foms-settle-settle-status">
+            <div class="s-card-head">
+              <span class="s-card-title">정산 처리 현황</span>
+              <span class="s-card-sub" data-settlement-status-sub>기간 완료 건 기준</span>
+            </div>
+            <div data-settlement-status-body></div>
+            <div class="s-empty s-hidden" data-settlement-empty="settlement_status">
+              이 기간에 기록된 <b>정산 처리 내역이 없습니다</b>.<br>
+              청구 · 현금영수증 발행 · AS 유상 확정 · 부서 귀속 차감이 모두 0건입니다.
+            </div>
+          </div>
+        </div>
+
+        <div class="s-card s-card--aging">
+          <div class="s-card-head">
+            <span class="s-card-title">미수금 aging</span>
+            <span class="s-card-sub" data-settlement-aging-sub>잔금 입금 미확인 · 기간 무관 전체</span>
+          </div>
+          <div class="s-chart-host" id="foms-settle-aging-chart"></div>
+          <p class="s-aging-note s-hidden" data-settlement-aging-critical><i class="s-fdot"></i><span data-settlement-aging-critical-text></span></p>
+          <p class="s-cardnote s-hidden" data-settlement-aging-unknown>완료일 미상 미수는 경과일을 산출할 수 없어 버킷 밖에서 따로 셉니다.</p>
+          <div class="s-empty s-hidden" data-settlement-empty="aging">
+            잔금 입금이 확인되지 않은 <b>미수 건이 없습니다</b>.
+          </div>
+        </div>
+
+        <div class="s-card s-card--stages">
+          <div class="s-card-head">
+            <span class="s-card-title">진행 단계별 물린 금액</span>
+            <span class="s-card-sub" data-settlement-stages-sub>완료 전 주문의 출고가 합 · 현재 시점 스냅샷(기간 스코프 밖)</span>
+          </div>
+          <div class="s-stages" id="foms-settle-stages"></div>
+          <div class="s-empty s-hidden" data-settlement-empty="stages">
+            완료 전 단계에 남아 있는 주문이 <b>없습니다</b>.
+          </div>
+        </div>
+
+        <div class="s-card s-card--channel">
+          <div class="s-card-head">
+            <span class="s-card-title">채널별 매출 비중</span>
+            <span class="s-card-sub" data-settlement-channel-sub>{{ company.other_label }} · {{ company.brand_label }}</span>
+          </div>
+          <div data-settlement-channel-body>
+            <div class="s-chhead"><b>실제 매출</b><span data-settlement-channel-total="actual"></span></div>
+            <div class="s-chbar" id="foms-settle-channel-bar"></div>
+            <div class="s-chhead"><b>예상 매출</b><span data-settlement-channel-total="expected"></span></div>
+            <div class="s-chbar s-chbar--plan" id="foms-settle-channel-plan-bar"></div>
+            <div class="s-chlegend" id="foms-settle-channel-legend"></div>
+          </div>
+          <p class="s-cardnote">{{ company.brand_label }} = 발주사 이름에 '{{ company.brand_label }}'이 들어간 주문 + 네이버 주문 전부 · {{ company.other_label }} = 나머지(하우드 · 숨고 · 대리점 등)</p>
+          <div class="s-empty s-hidden" data-settlement-empty="channels">
+            이 기간에 채널별로 집계할 <b>매출이 없습니다</b>.
+          </div>
+        </div>
+
+      </div>
+
+      <div class="s-foot">
+        출고가 = 품목합 + 배송 − 할인 · 잔금 = 출고가 − 예약금 ·
+        예상 매출 = 진행 단계와 무관하게 시공일이 들어가 있는 주문의 출고가 합(날짜가 아닌 시공일은 제외) ·
+        실제 매출 = 그중 시공완료(완료 · AS 접수 · AS 완료) 주문의 출고가 합 · 달성률 = 실제 ÷ 예상 ·
+        수금은 입금 확인 토글 기반 근사치입니다.
+      </div>

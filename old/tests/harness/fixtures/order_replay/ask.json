@@ -1,0 +1,12 @@
+{
+  "session_id": "{SID}",
+  "transcript_path": "{REPO}/t.jsonl",
+  "cwd": "{REPO}",
+  "permission_mode": "bypassPermissions",
+  "prompt_id": "p-1",
+  "scratchpad_dir": "{SCRATCH}",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "AskUserQuestion",
+  "tool_use_id": "toolu_ask",
+  "tool_input": {"questions": [{"question": "다음 진행을 고르세요", "header": "다음", "multiSelect": false, "options": [{"label": "그대로 하기", "description": "설명"}, {"label": "줄여서 하기", "description": "설명"}]}]}
+}

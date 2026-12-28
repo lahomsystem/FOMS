@@ -1,0 +1,76 @@
+{# 완공 사진 탭 + AS(2단계 내용을 탭으로 옮김). 시공이 시작되기 전에는 비어 있다(탭도 꺼짐). #}
+{% macro photo_grid(photos, selectable) %}
+<ul class="pp-photos" data-foms-lightbox-gallery>
+    {% for p in photos %}
+    <li class="pp-photo">
+        {% if selectable %}<label class="pp-photo__pick">{% endif %}
+        {% if p.is_image %}<img src="{{ p.thumb_url }}" alt="{{ p.filename }}" loading="lazy">{% else %}<span class="pp-photo__file">{{ p.filename }}</span>{% endif %}
+        {% if selectable %}<input type="checkbox" name="construction_photo_ids" value="{{ p.id }}" aria-label="{{ p.filename }} 를 AS 에 붙이기"></label>{% endif %}
+        <a class="pp-photo__open" href="{{ p.url }}"{% if p.is_image %} data-foms-lightbox-src="{{ p.url }}"{% else %} target="_blank" rel="noopener"{% endif %}>크게 보기</a>
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+{#- AS 내역 한 건의 칸들: 끝난 건은 완료 내역, 접수한 건은 접수 내역 — 값은 as_history.as_history_for_partner. -#}
+{% macro as_reception(c) %}
+<dt>접수</dt><dd>{{ c.received_date or '-' }}</dd>
+{% if c.content %}<dt>접수 내용</dt><dd class="pp-as-content">{{ c.content }}{% if c.edits %}<details class="small text-muted mt-1"><summary>고친 기록 {{ c.edits | length }}번</summary>{% for e in c.edits %}<div class="pp-as-content mt-1">{{ e.at }} · {{ e.by }}<br>{{ e.text }}</div>{% endfor %}</details>{% endif %}</dd>{% endif %}
+{% endmacro %}
+{% macro as_result(c) %}
+{% if c.visit_date %}<dt>방문</dt><dd>{{ c.visit_date }} {{ c.visit_time }}</dd>{% endif %}
+{% if c.completed_date %}<dt>완료</dt><dd>{{ c.completed_date }}</dd>{% endif %}
+{% if c.results %}<dt>처리</dt><dd>{% for r in c.results %}{{ r.label }}{% if r.at %} <span class="small text-muted">({{ r.at }})</span>{% endif %}{% if not loop.last %} → {% endif %}{% endfor %}</dd>{% endif %}
+{% endmacro %}
+{% macro as_photos(c) %}
+{% if c.reception_photos %}<p class="small text-muted mb-1">접수 사진</p>{{ photo_grid(c.reception_photos, false) }}{% endif %}
+{% if c.work_photos %}<p class="small text-muted mb-1">처리 사진</p>{{ photo_grid(c.work_photos, false) }}{% endif %}
+{% endmacro %}
+{% if show_completion or as_open %}
+<div class="fw-bold mb-2" data-pp-completion><i class="fas fa-camera"></i> 완공 사진 · AS</div>
+{% set as_url = url_for('partner_as.as_form', order_id=view.id) %}
+{% if as_open %}
+<div class="pp-as-progress">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <p class="small text-muted mb-0">진행 중인 AS 가 있습니다. 고칠 내용이 있으면 [AS 접수 수정]으로 고쳐 주세요. 저희 AS방으로 다시 갑니다.</p>
+        <button type="button" class="btn btn-sm btn-outline-info" data-pp-as-open="{{ as_url }}">AS 접수 수정</button>
+    </div>
+    {% if as_progress %}
+    <dl class="pp-dl">
+        <dt>상태</dt><dd>{{ as_progress.status_label }}</dd>
+        {% if as_current %}{{ as_reception(as_current) }}{% else %}<dt>접수</dt><dd>{{ as_progress.opened_at or '-' }}</dd>{% endif %}
+        <dt>방문 예정</dt><dd>{% if as_progress.visit_date %}{{ as_progress.visit_date }} {{ as_progress.visit_time }} · 고객에게 알려 주세요{% else %}아직 안 정해짐{% endif %}</dd>
+        {% if as_current and as_current.results %}<dt>처리</dt><dd>{% for r in as_current.results %}{{ r.label }}{% if not loop.last %} → {% endif %}{% endfor %}</dd>{% endif %}
+        {% if as_push %}<dt>AS방</dt><dd>{% if as_push.pushed %}{{ as_push.sent_label }} 보냄{% else %}아직 안 보냄{% endif %}{% if as_push.needs_push %} · <span class="pp-status--error">새 내용이 아직 안 갔습니다</span> <button type="button" class="btn btn-sm btn-outline-primary py-0" data-pp-as-push="{{ as_url }}/push">AS방 다시 보내기</button>{% endif %}</dd>{% endif %}
+    </dl>
+    {% if as_current %}{{ as_photos(as_current) }}{% elif as_progress.photos %}<p class="small text-muted">AS 사진</p>{{ photo_grid(as_progress.photos, false) }}{% endif %}
+    {% endif %}
+</div>
+{% endif %}
+{% if as_closed %}
+<div class="pp-as-history mb-3" data-pp-as-history>
+    {% for c in as_closed %}
+    <details class="pp-as-history__item"{% if loop.first and not as_open %} open{% endif %}>
+        <summary class="fw-semibold">{{ c.ordinal }}번째 AS · 접수 {{ c.received_date or '-' }}{% if c.completed_date %} · 완료 {{ c.completed_date }}{% endif %}</summary>
+        <p class="small fw-bold mt-2 mb-1">접수 내역</p>
+        <dl class="pp-dl">{{ as_reception(c) }}</dl>
+        {% if c.reception_photos %}<p class="small text-muted mb-1">접수 사진</p>{{ photo_grid(c.reception_photos, false) }}{% endif %}
+        <p class="small fw-bold mt-2 mb-1">완료 내역</p>
+        <dl class="pp-dl">{{ as_result(c) }}</dl>
+        {% if c.work_photos %}<p class="small text-muted mb-1">처리 사진</p>{{ photo_grid(c.work_photos, false) }}{% endif %}
+    </details>
+    {% endfor %}
+</div>
+{% endif %}
+{% if can_as %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <p class="small text-muted mb-0">고객이 AS 를 말하면 [{{ 'AS 재접수' if as_mode == 'reintake' else 'AS 접수' }}]로 알려 주세요. 저희 AS방으로 바로 갑니다.</p>
+    <button type="button" class="btn btn-primary" data-pp-as-open="{{ as_url }}">{{ 'AS 재접수' if as_mode == 'reintake' else 'AS 접수' }}</button>
+</div>
+{% endif %}
+{% if construction_photos %}
+<p class="small text-muted">저희 시공팀이 올린 완공 사진입니다. 고객에게는 "크게 보기"로 열어 저장한 뒤 보내 주세요.</p>
+{{ photo_grid(construction_photos, false) }}
+{% else %}
+<p class="pp-empty">아직 완공 사진이 없습니다.</p>
+{% endif %}
+{% endif %}

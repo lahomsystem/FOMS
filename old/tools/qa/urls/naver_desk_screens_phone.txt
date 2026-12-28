@@ -1,0 +1,25 @@
+# 네이버 작업대에서 누르는 장면(휴대폰). tools/qa/fixtures/naver_ingest.py 자료와 함께 phone 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py naver_desk <새 코드 폴더> screens --only 'screens-phone-*'
+# 시트는 막 열렸을 때 안의 단추를 누르면 받지 않는데 시계를 멈춰 두면 늘 막 열린 때다. 그래서 시트 안의 단추는
+# 시각을 옮겨 가며 누르는 behave/naver_act.py 에서 본다. 여기서는 열고 닫기만 한다.
+
+# 화면 열기: 계정마다
+/admin/naver-ingest/triage
+@cs_manager /admin/naver-ingest/triage
+@accounting /admin/naver-ingest/triage
+@outside /admin/naver-ingest/triage
+
+# 탭 · 거르기 · 정렬 · 알릴 일 펴기
+/admin/naver-ingest/triage >> .wb-tab[data-tab=all] >> .wb-tab[data-tab=work]
+/admin/naver-ingest/triage >> .wb-chip[data-filter=place] >> .wb-chip[data-filter=claim] >> .wb-chip[data-filter=all]
+/admin/naver-ingest/triage >> .wb-sort[data-sort=due] >> .wb-sort[data-sort=new]
+/admin/naver-ingest/triage >> #wb-alerts-toggle >> #wb-alerts-toggle
+
+# 주문 층: 열기 · 앞뒤로 넘기기 · 번호 보기 · 더 할 일 · 닫기
+/admin/naver-ingest/triage >> .wb-row >> #wb-layer-next >> #wb-layer-prev >> #wb-pane-back
+/admin/naver-ingest/triage >> .wb-row >> .wb-mno__sum >> #wb-more-open >> #wb-more-close
+/admin/naver-ingest/triage?tab=work&link_id=14 >> #wb-more-open >> #wb-more-dismiss
+/admin/naver-ingest/triage?tab=work&link_id=7
+/admin/naver-ingest/triage?tab=work&link_id=13
+/admin/naver-ingest/triage?tab=work&link_id=84
+/admin/naver-ingest/triage?tab=work&link_id=97

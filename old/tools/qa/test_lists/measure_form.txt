@@ -1,0 +1,8 @@
+# 태블릿 실측 양식의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_tablet_t2_contract.py
+tests/domains/test_orderer_select_options.py
+tests/domains/test_upload_screens_other_real_browser.py
+tests/domains/test_tablet_touch_targets_zoom.py
+tests/domains/test_measurement_sales_delivery_render.py
+tests/domains/test_review_followup_1108.py
+tests/domains/test_dashboard_channel_mark.py

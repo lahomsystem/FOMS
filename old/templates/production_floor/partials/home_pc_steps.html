@@ -1,0 +1,22 @@
+{# 남은 공정 탭(PC).
+#}{# 공정마다 탭이 있고 줄 차례는 태블릿과 같다. 마지막에 본 탭을 기억한다. #}
+{% from 'production_floor/partials/home_pc_macros.html' import pc_qrow, pc_mini %}
+{% set _on = queues.queues[0].key if queues.queues else '' %}
+{% filter tr_html %}<div class="fph-steptabs" role="tablist" aria-label="공정">
+  {% for q in queues.queues %}
+  <button type="button" class="fph-steptab{% if q.key == _on %} is-on{% endif %}" role="tab" data-foms-home-steptab="{{ q.key }}" aria-selected="{{ 'true' if q.key == _on else 'false' }}" aria-controls="fph-q-{{ q.key }}">{{ q.label }} <small>{{ q.count }}</small></button>
+  {% endfor %}
+</div>
+<p class="fph-stepnote">제작 대기 <b>{{ queues.waiting }}</b>건 · 도면 마감 지난 주문 <b>{{ queues.deadline_missed }}</b>건 · 검수까지 끝난 것 <b>{{ queues.finished }}</b>건{% if can_act %} — 시작과 제작 완료는 작업 시트에서 눌러요.{% endif %}</p>
+{% for q in queues.queues %}
+<div class="fph-q fpc-qs" id="fph-q-{{ q.key }}" role="tabpanel" data-foms-home-stepq="{{ q.key }}"{% if q.key != _on %} hidden{% endif %}>
+  <h3 class="fph-pane__g">{{ q.label }}에 와 있는 것 {{ q.count }}건 <small>출고일 빠른 순</small></h3>
+  {% for r in q.rows %}{{ pc_qrow(r, q, can_check_steps) }}{% else %}
+  <p class="foms-prod-home__empty">{{ q.label }}에 와 있는 주문이 없어요.</p>
+  {% endfor %}
+  {% if q.incoming %}
+  <h3 class="fph-q__next">곧 올 것 <b>{{ q.incoming | length }}</b><small>{{ q.incoming_label }}</small></h3>
+  {% for r in q.incoming %}{{ pc_mini(r) }}{% endfor %}
+  {% endif %}
+</div>
+{% endfor %}{% endfilter %}

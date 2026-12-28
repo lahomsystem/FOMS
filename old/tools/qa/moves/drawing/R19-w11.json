@@ -1,0 +1,329 @@
+{
+ "moves": {
+  "frontend/drawing_wizard/css/appbar.css": {
+   "about": "바탕 값과 앱바의 틀.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1-160"
+   ]
+  },
+  "frontend/drawing_wizard/css/buttons.css": {
+   "about": "도구 묶음과 단추.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:161-288"
+   ]
+  },
+  "frontend/drawing_wizard/css/menus.css": {
+   "about": "내려 펼치는 메뉴와 배율 단추.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:289-428"
+   ]
+  },
+  "frontend/drawing_wizard/css/narrow.css": {
+   "about": "좁은 화면의 앱바와 왼쪽 서랍.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:429-571"
+   ]
+  },
+  "frontend/drawing_wizard/css/tabs.css": {
+   "about": "알림 띠와 시트 탭 줄.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:572-713"
+   ]
+  },
+  "frontend/drawing_wizard/css/left-panel.css": {
+   "about": "몸통과 왼쪽 제품 · 실측 사진 칸.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:714-934"
+   ]
+  },
+  "frontend/drawing_wizard/css/saved.css": {
+   "about": "저장된 도면 미리보기와 크게 보기.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:935-1081"
+   ]
+  },
+  "frontend/drawing_wizard/css/canvas.css": {
+   "about": "그리는 자리와 종이 틀.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1082-1231"
+   ]
+  },
+  "frontend/drawing_wizard/css/sheet-paper.css": {
+   "about": "종이의 테두리와 아래 표.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1232-1476"
+   ]
+  },
+  "frontend/drawing_wizard/css/pen.css": {
+   "about": "글자 고치기 · 펜 · 지우개.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1477-1711"
+   ]
+  },
+  "frontend/drawing_wizard/css/object-tools.css": {
+   "about": "고른 것 곁에 뜨는 도구 막대.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1712-1844"
+   ]
+  },
+  "frontend/drawing_wizard/css/dialogs.css": {
+   "about": "묻는 창과 알림.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:1845-2013"
+   ]
+  },
+  "frontend/drawing_wizard/css/export.css": {
+   "about": "표 손보기 · 내보내기 · 도움말.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2014-2219"
+   ]
+  },
+  "frontend/drawing_wizard/css/save-status.css": {
+   "about": "저장 상태 칩과 앱바의 자리 나누기.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2220-2453"
+   ]
+  },
+  "frontend/drawing_wizard/css/calc.css": {
+   "about": "오른쪽 자재표 계산 칸.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2454-2663"
+   ]
+  },
+  "frontend/drawing_wizard/css/calc-form.css": {
+   "about": "계산 칸의 모듈 폭 열과 규칙 창.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2664-2794"
+   ]
+  },
+  "frontend/drawing_wizard/css/parts.css": {
+   "about": "그림 종류 딱지와 검수 메모.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2795-2975"
+   ]
+  },
+  "frontend/drawing_wizard/css/save-send.css": {
+   "about": "저장하며 같이 할 일 고르기 창.",
+   "from": [
+    "static/css/contexts/drawing/wizard.css:2976-3020"
+   ]
+  },
+  "frontend/drawing_wizard/css/v2-frame.css": {
+   "about": "새 화면의 앱바와 세 칸 틀.",
+   "from": [
+    "static/css/contexts/drawing/wizard-v2.css:1-120"
+   ]
+  },
+  "frontend/drawing_wizard/css/v2-left.css": {
+   "about": "새 화면의 왼쪽 칸.",
+   "from": [
+    "static/css/contexts/drawing/wizard-v2.css:121-404"
+   ]
+  },
+  "frontend/drawing_wizard/css/v2-paper.css": {
+   "about": "새 화면의 탭 줄과 종이.",
+   "from": [
+    "static/css/contexts/drawing/wizard-v2.css:405-687"
+   ]
+  },
+  "frontend/drawing_wizard/css/v2-right.css": {
+   "about": "새 화면의 오른쪽 '배치 확인' 칸.",
+   "from": [
+    "static/css/contexts/drawing/wizard-v2.css:688-870"
+   ]
+  },
+  "frontend/drawing_wizard/css/wizard-as.css": {
+   "about": "AS 도면 마법사의 덧칠.",
+   "from": [
+    "static/css/contexts/drawing/wizard-as.css"
+   ]
+  },
+  "templates/drawing_wizard/wizard.html": {
+   "about": "마법사 화면. 공용 머리를 물려받지 않는 문서라 알림 창과 보안 값도 여기서 싣는다.",
+   "from": [
+    "templates/drawing/wizard.html"
+   ]
+  },
+  "templates/drawing_wizard/wizard_factory_css.html": {
+   "about": "장마다 정한 공장을 보여 주는 모양. 적힌 차례대로 뒤의 것이 이긴다.",
+   "from": [
+    "templates/partials/shared/css_bundles/sheet-factory.html"
+   ]
+  },
+  "templates/drawing_wizard/wizard_appbar.html": {
+   "about": "맨 위 줄. 나가기와 제목, 그리기 도구, 오른쪽 단추들.",
+   "from": [
+    "templates/drawing/wizard.html:28-247"
+   ]
+  },
+  "templates/drawing_wizard/wizard_draw_tools.html": {
+   "about": "그리기 도구 단추와 새 화면의 배치 방식.",
+   "from": [
+    "templates/drawing/wizard.html:47-93"
+   ]
+  },
+  "templates/drawing_wizard/wizard_edit_buttons.html": {
+   "about": "자동 채움부터 표 글자 크기까지, 저장 앞에 놓이는 단추들.",
+   "from": [
+    "templates/drawing/wizard.html:97-153"
+   ]
+  },
+  "templates/drawing_wizard/wizard_save_buttons.html": {
+   "about": "저장 단추와, 누르면 뜨는 저장하면서 같이 할 일 창.",
+   "from": [
+    "templates/drawing/wizard.html:156-197"
+   ]
+  },
+  "templates/drawing_wizard/wizard_more_buttons.html": {
+   "about": "내보내기 메뉴와 새 화면의 더 보기 메뉴.",
+   "from": [
+    "templates/drawing/wizard.html:199-238"
+   ]
+  },
+  "templates/drawing_wizard/wizard_notices.html": {
+   "about": "맨 위 줄 아래에 뜨는 알림 띠와 시트 탭.",
+   "from": [
+    "templates/drawing/wizard.html:249-277"
+   ]
+  },
+  "templates/drawing_wizard/wizard_products.html": {
+   "about": "왼쪽의 제품 · 실측 사진 · 저장된 도면.",
+   "from": [
+    "templates/drawing/wizard.html:284-312"
+   ]
+  },
+  "templates/drawing_wizard/wizard_canvas.html": {
+   "about": "그림을 그리는 가운데 종이와 빈 시트 안내.",
+   "from": [
+    "templates/drawing/wizard.html:314-424"
+   ]
+  },
+  "templates/drawing_wizard/wizard_form.html": {
+   "about": "종이의 테두리와 아래 표. 새 화면은 wizard_v2_form.html 을 쓴다.",
+   "from": [
+    "templates/drawing/wizard.html:325-400"
+   ]
+  },
+  "templates/drawing_wizard/wizard_pen.html": {
+   "about": "펜과 형광펜의 색과 굵기를 고르는 막대.",
+   "from": [
+    "templates/drawing/wizard.html:436-471"
+   ]
+  },
+  "templates/drawing_wizard/wizard_object_tools.html": {
+   "about": "고른 것 곁에 뜨는 막대. 글자 · 그림 · 도형 손보기, 자르기, 줄 맞추기.",
+   "from": [
+    "templates/drawing/wizard.html:473-564"
+   ]
+  },
+  "templates/drawing_wizard/wizard_dialogs.html": {
+   "about": "로고 고르기, 버전 이력, 자동 채움, 다시 보내는 까닭 창과 도면 크게 보기.",
+   "from": [
+    "templates/drawing/wizard.html:566-637"
+   ]
+  },
+  "templates/drawing_wizard/wizard_help.html": {
+   "about": "단축키 도움말.",
+   "from": [
+    "templates/drawing/wizard.html:639-734"
+   ]
+  },
+  "templates/drawing_wizard/wizard_v2_left.html": {
+   "about": "새 화면의 왼쪽 칸. 제품 · 그림 · 실측 사진을 탭으로 나눠 보여 준다.",
+   "from": [
+    "templates/drawing/partials/wizard_v2_left.html"
+   ]
+  },
+  "templates/drawing_wizard/wizard_v2_canvas.html": {
+   "about": "새 화면의 종이 아래. 그림을 끌어 놓는 칸과 화면 크기.",
+   "from": [
+    "templates/drawing/partials/wizard_v2_canvas.html"
+   ]
+  },
+  "templates/drawing_wizard/wizard_v2_right.html": {
+   "about": "새 화면의 오른쪽 배치 확인 칸.",
+   "from": [
+    "templates/drawing/partials/wizard_v2_right.html"
+   ]
+  },
+  "templates/drawing_wizard/wizard_v2_form.html": {
+   "about": "새 화면의 종이 양식.",
+   "from": [
+    "templates/drawing/partials/wizard_v2_form.html"
+   ]
+  }
+ },
+ "loads": {
+  "old": [
+   "static/css/contexts/drawing/wizard.css",
+   "static/css/contexts/drawing/wizard-v2.css",
+   "static/css/contexts/drawing/wizard-as.css"
+  ],
+  "new": [
+   "frontend/drawing_wizard/css/wizard.css",
+   "frontend/drawing_wizard/css/wizard-v2.css",
+   "frontend/drawing_wizard/css/wizard-as.css"
+  ]
+ },
+ "assets": {
+  "css/contexts/drawing/wizard.css": "dist/drawing-wizard.css",
+  "css/contexts/drawing/wizard-v2.css": "dist/drawing-wizard-v2.css",
+  "css/contexts/drawing/wizard-as.css": "dist/drawing-wizard-as.css",
+  "css/contexts/drawing/sheet-factory.css": "dist/drawing-base-sheet-factory.css",
+  "css/contexts/drawing/workbench-fix.css": "dist/drawing-base-workbench-fix.css",
+  "css/contexts/drawing/hotfix-factory-pick.css": "dist/drawing-base-hotfix-factory-pick.css",
+  "js/drawing/as-room-push.js": "dist/drawing-base-as-room-push.js",
+  "js/drawing/sheet-factory.js": "dist/drawing-base-sheet-factory.js",
+  "js/drawing/drawing-fix-send.js": "dist/drawing-base-fix-send.js",
+  "js/drawing/hotfix-factory-pick.js": "dist/drawing-base-hotfix-factory-pick.js",
+  "js/drawing/part-ai.js": "dist/drawing-wizard.js",
+  "js/drawing/part-memory.js": "dist/drawing-wizard.js",
+  "js/drawing/part-pack.js": "dist/drawing-wizard.js",
+  "js/drawing/part-layout.js": "dist/drawing-wizard.js",
+  "js/drawing/part-split.js": "dist/drawing-wizard.js",
+  "js/drawing/part-textsize.js": "dist/drawing-wizard.js",
+  "js/drawing/part-arrange.js": "dist/drawing-wizard.js",
+  "js/drawing/part-pair.js": "dist/drawing-wizard.js",
+  "js/drawing/part-badge-spot.js": "dist/drawing-wizard.js",
+  "js/drawing/part-status.js": "dist/drawing-wizard.js",
+  "js/drawing/part-badges.js": "dist/drawing-wizard.js",
+  "js/drawing/bom-calc.js": "dist/drawing-wizard.js",
+  "js/drawing/bom-rules.js": "dist/drawing-wizard.js",
+  "js/drawing/bom-rules-dialog.js": "dist/drawing-wizard.js",
+  "js/drawing/bom-results.js": "dist/drawing-wizard.js",
+  "js/drawing/bom-form.js": "dist/drawing-wizard.js",
+  "js/drawing/bom-panel.js": "dist/drawing-wizard.js",
+  "js/drawing/save-status.js": "dist/drawing-wizard.js",
+  "js/drawing/sheet-ids.js": "dist/drawing-wizard.js",
+  "js/drawing/review-memo.js": "dist/drawing-wizard.js",
+  "js/drawing/review-card.js": "dist/drawing-wizard.js",
+  "js/drawing/wizard-chrome.js": "dist/drawing-wizard.js",
+  "js/drawing/wizard-toast.js": "dist/drawing-wizard.js",
+  "js/drawing/wizard-appbar.js": "dist/drawing-wizard.js",
+  "js/drawing/image-smooth.js": "dist/drawing-wizard.js",
+  "js/drawing/zoom-sharp.js": "dist/drawing-wizard.js",
+  "js/drawing/blank-sheet.js": "dist/drawing-wizard.js",
+  "js/drawing/wizard.js": "dist/drawing-wizard.js",
+  "js/drawing/wizard-as.js": "dist/drawing-wizard.js",
+  "js/drawing/wizard-factory.js": "dist/drawing-wizard.js",
+  "js/drawing/save-send.js": "dist/drawing-wizard.js",
+  "js/drawing/image-crop.js": "dist/drawing-wizard.js",
+  "js/drawing/wizard-ui-switch.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-slots.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-pack.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-hero.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-fill.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-layout.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-plan.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-paper.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-notes.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-text.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-check.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-left.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-size.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-right.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-chrome.js": "dist/drawing-wizard.js",
+  "js/drawing/v2-shell.js": "dist/drawing-wizard.js",
+  "js/drawing/wizard-alert-bridge.js": "dist/drawing-wizard.js"
+ }
+}

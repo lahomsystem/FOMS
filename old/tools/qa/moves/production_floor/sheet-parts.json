@@ -1,0 +1,74 @@
+{
+  "moves": {
+    "frontend/production_floor/sheet/parts-confirm.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:closeDialog as close",
+        "static/js/production/foms-production-sheet-parts.js:open as openConfirm"
+      ]
+    },
+    "frontend/production_floor/sheet/parts-final-sound.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:toward",
+        "static/js/production/foms-production-sheet-rework.js:objectWord as asObject"
+      ]
+    },
+    "frontend/production_floor/sheet/parts-steps.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:holder as holderOf",
+        "static/js/production/foms-production-sheet-parts.js:data as readSteps",
+        "static/js/production/foms-production-sheet-parts.js:stepMsg as showStepMessage"
+      ]
+    },
+    "frontend/production_floor/sheet/parts-why.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:why as whyNotComplete",
+        "static/js/production/foms-production-sheet-parts.js:showWhy"
+      ]
+    },
+    "frontend/production_floor/sheet/parts-log-line.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:kst as koreanTime",
+        "static/js/production/foms-production-sheet-parts.js:stamp as whenText",
+        "static/js/production/foms-production-sheet-parts.js:line as logLine",
+        "static/js/production/foms-production-sheet-parts.js:lineEn as eventText"
+      ]
+    },
+    "frontend/production_floor/sheet/parts-log.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:renderLog",
+        "static/js/production/foms-production-sheet-parts.js:toggleLog"
+      ]
+    },
+    "frontend/production_floor/sheet/parts.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-parts.js:beforeToggle",
+        "static/js/production/foms-production-sheet-parts.js:refused",
+        "static/js/production/foms-production-sheet-parts.js:render",
+        "static/js/production/foms-production-sheet-parts.js:handOff as showLines"
+      ]
+    },
+    "frontend/production_floor/sheet/rework-window.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-rework.js:rows as rowsOf",
+        "static/js/production/foms-production-sheet-rework.js:picked as pickedOf",
+        "static/js/production/foms-production-sheet-rework.js:say",
+        "static/js/production/foms-production-sheet-rework.js:sync as showPicked",
+        "static/js/production/foms-production-sheet-rework.js:mode as setUndo",
+        "static/js/production/foms-production-sheet-rework.js:result as resultOf"
+      ]
+    },
+    "frontend/production_floor/sheet/rework-notice.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-rework.js:note",
+        "static/js/production/foms-production-sheet-rework.js:done as keepNotice",
+        "static/js/production/foms-production-sheet-rework.js:showNotice"
+      ]
+    },
+    "frontend/production_floor/sheet/rework.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-rework.js:close",
+        "static/js/production/foms-production-sheet-rework.js:ask"
+      ]
+    }
+  }
+}

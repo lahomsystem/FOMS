@@ -1,0 +1,230 @@
+{# 전체 내역에서 여는 원본. 처리 단추가 없다.
+#}{# 이력 표에서 여는 보기 전용 내용. 이미 끝난 집을 다시 발송하거나 취소하지 않게 처리 단추를 두지 않는다. 처리 화면과 함께 떠 있을 수 있어 id 를 쓰지 않고 클래스만 쓴다. 값은 처리 화면과 같은 함수가 만든다. #}
+<div class="wb-detail">
+    <div class="wb-detail__head">
+        <div class="wb-detail__title">
+            {{ detail.naver.product_name or '(제품명 없음)' }}
+            {% if member_rows|length > 1 %}
+            <span class="badge bg-light text-dark">{{ member_rows|length }}건 묶음</span>
+            {% endif %}
+        </div>
+        <div class="wb-detail__badges">
+            <span class="badge bg-secondary">수집 {{ detail.created_at }}</span>
+            {% if detail.claim.label %}
+            <span class="badge bg-{{ 'danger' if detail.claim.money_back else 'secondary' }}">{{ detail.claim.label }}</span>
+            {% endif %}
+            {% if detail.place.confirmed %}
+            <span class="badge bg-success">발주확인 완료</span>
+            {% endif %}
+            {% if detail.order_id %}
+            <span class="badge bg-primary">주문 #{{ detail.order_id }}</span>
+            {% endif %}
+        </div>
+        {# 보기만 하는 화면이라고 적는다. #}
+        <p class="wb-detail__note small">
+            읽기 전용입니다. 처리(발주확인·발송처리·취소)는 <b>처리 탭</b>에서만 합니다.
+        </p>
+    </div>
+
+    {# 취소 · 반품의 자세한 사유. 손님이 쓴 것인지 판매자가 쓴 것인지는 정하지 않는다. 없으면 그리지 않는다. #}
+    {% if detail.claim.detailed_reason %}
+    <div class="wb-claim-reason small" data-foms-no-autodismiss>
+        <span class="wb-claim-reason__k">취소·반품 상세 내용</span>
+        <span class="wb-claim-reason__v">{{ detail.claim.detailed_reason }}</span>
+    </div>
+    {% endif %}
+
+    <div class="wb-cmp-title" data-cmp-section="household">
+        {# 우리 담당. 처리 화면과 같은 값이다. #}
+        {% if detail.foms.manager_name %}
+        <span class="wb-owner" title="FOMS 주문 담당자"><span class="wb-owner__k">담당</span>{{ detail.foms.manager_name }}</span>
+        {% endif %}
+        주문 단위 <span class="wb-cmp-title__sub">한 주문에 하나뿐인 값</span>
+        {# 폰에서는 FOMS 값이 없는 칸에 네이버 값만 보이고, 셋 다 없으면 제목 줄에서 한 번만 알린다. #}
+        {% if not (detail.foms.customer_name or detail.foms.phone or detail.foms.address) %}
+        <span class="wb-cmp__nofoms">FOMS 주문이 아직 없어 네이버 값만 보여요.</span>
+        {% endif %}
+    </div>
+    <table class="wb-cmp">
+        <thead>
+            <tr><th>항목</th><th>네이버 원본</th><th>FOMS 현재 값</th></tr>
+        </thead>
+        <tbody>
+            <tr class="wb-cmp__row--nofoms">
+                <td class="wb-cmp__k">주문자</td>
+                <td>{{ detail.naver.orderer_name or '–' }} {{ detail.naver.orderer_tel or '' }}</td>
+                <td>–</td>
+            </tr>
+            <tr{% if not detail.foms.customer_name %} class="wb-cmp__row--nofoms"{% endif %}>
+                <td class="wb-cmp__k">수취인</td>
+                <td>{{ detail.naver.recipient_name or '–' }}</td>
+                <td>{{ detail.foms.customer_name or '아직 없음' }}</td>
+            </tr>
+            <tr{% if not detail.foms.phone %} class="wb-cmp__row--nofoms"{% endif %}>
+                <td class="wb-cmp__k">연락처</td>
+                <td>{{ detail.naver.recipient_tel or '–' }}</td>
+                <td>{{ detail.foms.phone or '아직 없음' }}</td>
+            </tr>
+            <tr{% if not detail.foms.address %} class="wb-cmp__row--nofoms"{% endif %}>
+                <td class="wb-cmp__k">주소</td>
+                <td>{{ detail.naver.address or '–' }}</td>
+                <td>{{ detail.foms.address or '아직 없음' }}</td>
+            </tr>
+            {# 배송 메모에는 실제 설치할 곳이 적히기도 한다. 주문 화면에는 없는 값이라 여기에 보인다. #}
+            {% if detail.naver.shipping_memo %}
+            <tr class="wb-cmp__row--nofoms">
+                <td class="wb-cmp__k">배송메모</td>
+                <td colspan="2">{{ detail.naver.shipping_memo }}</td>
+            </tr>
+            {% endif %}
+            {# 발송 결과. 네이버의 기록과 우리 기록을 나란히 보인다. #}
+            {% if detail.dispatch.known %}
+            <tr class="wb-sendline{% if detail.dispatch.mismatch %} wb-sendline--gap{% endif %}">
+                <td class="wb-cmp__k">
+                    발송
+                    {% if detail.dispatch.mismatch %}
+                    <span class="wb-sendline__gap">어긋남</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if detail.dispatch.naver_at %}발송처리 {{ detail.dispatch.naver_at }}{% else %}발송 시각 없음{% endif %}
+                    {% if detail.dispatch.naver_status_label %}
+                    <span class="wb-sendline__status">· {{ detail.dispatch.naver_status_label }}</span>
+                    {% endif %}
+                    {% if detail.dispatch.wrong_tracking %}
+                    <span class="wb-sendline__warn">송장번호 오류로 표시됨</span>
+                    {% endif %}
+                </td>
+                <td>{% if detail.dispatch.ours_at %}발송처리 {{ detail.dispatch.ours_at }}{% else %}아직 없음{% endif %}</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+    <div class="wb-cmp-title" data-cmp-section="product-orders">
+        상품주문 {{ member_rows|length }}건
+        <span class="wb-cmp-title__sub">본품과 옵션이 각각 다른 상품주문</span>
+    </div>
+    <div class="wb-coupon" data-coupon-known="{{ 'yes' if coupon_summary.known else 'no' }}">
+        {% if not coupon_summary.known %}
+        <span class="wb-coupon__none">쿠폰 — 원본을 읽지 못해 모름</span>
+        {% elif coupon_summary.count %}
+        <span class="wb-coupon__on">쿠폰 {{ coupon_summary.count }}장 사용</span>
+        <span class="wb-coupon__amt">−{{ '{:,}'.format(coupon_summary.discount) }}원</span>
+        {% if coupon_summary.seller_burden %}
+        <span class="wb-coupon__burden">판매자 부담 {{ '{:,}'.format(coupon_summary.seller_burden) }}원</span>
+        {% else %}
+        <span class="wb-coupon__burden wb-coupon__burden--naver">전액 네이버 부담</span>
+        {% endif %}
+        {% else %}
+        <span class="wb-coupon__none">쿠폰 사용 안 함</span>
+        {% endif %}
+    </div>
+    <table class="wb-cmp">
+        <thead>
+            <tr>
+                <th>상품주문번호</th><th>제품 · 옵션 원문</th>
+                <th class="wb-cmp__num">수량</th><th class="wb-cmp__num">금액</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in member_rows %}
+            <tr>
+                <td class="wb-cmp__k">{{ row.external_id }}</td>
+                <td>
+                    <div class="fw-semibold">{{ row.product }}</div>
+                    {# 옵션은 자르지 않는다. 사람이 읽고 규격을 채운다. #}
+                    {% if row.options %}
+                    <div class="wb-cmp__option">{{ row.options }}</div>
+                    {% endif %}
+                </td>
+                <td class="wb-cmp__num">
+                    {{ row.quantity if row.quantity is not none else '–' }}
+                    {% if row.partial_cancel.quantity_partial %}
+                    <div class="wb-cmp__remain">남은 {{ row.partial_cancel.remain_quantity }}</div>
+                    {% endif %}
+                </td>
+                <td class="wb-cmp__num">
+                    {{ '{:,}'.format(row.amount) if row.amount is not none else '–' }}
+                    {% if row.coupon_known and row.coupon_count %}
+                    <div class="wb-cmp__coupon">쿠폰 −{{ '{:,}'.format(row.coupon_discount) }}</div>
+                    {% endif %}
+                    {% if row.partial_cancel.amount_partial %}
+                    <div class="wb-cmp__remain">남은 {{ '{:,}'.format(row.partial_cancel.remain_amount) }}</div>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        {# 표의 금액을 더한 값. 하나라도 읽지 못했으면 적지 않는다. #}
+        <tfoot>
+            <tr class="wb-cmp__total">
+                <td colspan="2">
+                    합계
+                    <span class="wb-cmp-title__sub">상품주문 {{ member_rows|length }}건</span>
+                </td>
+                <td class="wb-cmp__num">{{ amount_summary.quantity_total }}</td>
+                <td class="wb-cmp__num">
+                    {% if amount_summary.known %}
+                    {{ '{:,}'.format(amount_summary.total) }}
+                    {% if amount_summary.has_remain %}
+                    <div class="wb-cmp__remain">남은 {{ '{:,}'.format(amount_summary.remain_total) }}</div>
+                    {% endif %}
+                    {% else %}
+                    <span class="wb-cmp__total-unknown">일부 금액을 읽지 못해 합계 없음</span>
+                    {% endif %}
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+
+    {# 결제 금액과 결제 방법. `payment` 는 비어 있어도 dict 라서, 보일 값이 하나라도 있을 때만 제목을 그린다. #}
+    {% set has_payment = detail.payment.means or detail.payment.paid_at
+                         or (detail.payment.card_promotion and detail.payment.card_promotion.name)
+                         or (detail.household and detail.household.amount_total) %}
+    {% if has_payment %}
+    <div class="wb-cmp-title" data-cmp-section="payment">결제</div>
+    <table class="wb-cmp">
+        <tbody>
+            {% if detail.payment.means %}
+            <tr><td class="wb-cmp__k">결제수단</td><td>{{ detail.payment.means }}</td></tr>
+            {% endif %}
+            {% if detail.payment.paid_at %}
+            {# 폰은 시각을 짧게 적는다. 한국 시각으로 바꾼 같은 값이다. #}
+            {% set paid_human = detail.payment.paid_at | format_datetime_kst('%m-%d %H:%M') %}
+            <tr><td class="wb-cmp__k">결제일시</td><td>{% if paid_human %}<span class="wb-dk">{{ detail.payment.paid_at }}</span><span class="wb-ph">{{ paid_human }}</span>{% else %}{{ detail.payment.paid_at }}{% endif %}</td></tr>
+            {% endif %}
+            {# 카드사 할인은 쿠폰과 따로 적는다. 상품 금액은 그대로지만 낸 돈이 달라진다. #}
+            {% if detail.payment.card_promotion and detail.payment.card_promotion.name %}
+            <tr>
+                <td class="wb-cmp__k">카드 프로모션</td>
+                <td>{{ detail.payment.card_promotion.name }}
+                    {% if detail.payment.card_promotion.apply_amount %}
+                    −{{ '{:,}'.format(detail.payment.card_promotion.apply_amount) }}원
+                    {% endif %}
+                </td>
+            </tr>
+            {% endif %}
+            {# 집 전체 금액은 처리 화면과 같은 값(summarize_link_household)이다. #}
+            {% if detail.household and detail.household.amount_total %}
+            <tr>
+                <td class="wb-cmp__k">주문 합계</td>
+                <td>{{ '{:,}'.format(detail.household.amount_total) }}원
+                    <span class="wb-cmp-title__sub">상품주문 {{ detail.household.product_order_count }}건</span>
+                </td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    {# 다른 화면으로 가는 보통 링크 둘. 아무것도 보내지 않는다. #}
+    <div class="wb-detail__links">
+        {% if detail.order_id %}
+        <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener"
+           href="{{ detail.edit_url }}">ERP 주문 #{{ detail.order_id }} 열기</a>
+        {% endif %}
+        <a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener"
+           href="{{ detail.seller_center_url }}">판매자센터</a>
+    </div>
+</div>

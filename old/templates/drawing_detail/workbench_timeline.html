@@ -1,0 +1,66 @@
+{#- 전달 · 수정 요청 · 주문 변경이 있었던 차례. -#}
+{% from 'drawing_detail/file_macros.html' import dw_target_chips, render_gateway_file_gallery with context -%}
+        <details class="dw-secondary-collapse" {% if active_tab=='timeline' or (order_change_pending and active_tab not in ('requests', 'compare')) %}open{% endif %}>
+          <summary>
+            <span><i class="fas fa-stream"></i> 타임라인</span>
+            <span class="badge bg-light text-dark border">{{ history|length if history else 0 }}</span>
+          </summary>
+          <div class="dw-secondary-body">
+            {% if history %}
+            {% for h in history|reverse %}
+            <div class="border rounded p-2 mb-2 bg-white {% if h.is_highlight %}dw-highlight{% endif %}{% if h.action == 'ERP_ORDER_CHANGED' %} dw-order-change-card{% if not h.acked %} is-pending{% endif %}{% endif %}"
+              id="event-{{ h.event_key|replace(':','-') }}">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                  {% set action_badge = 'bg-secondary' %}
+                  {% if h.action == 'TRANSFER' %}{% set action_badge = 'bg-primary' %}{% endif %}
+                  {% if h.action == 'REQUEST_REVISION' %}{% set action_badge = 'bg-danger' %}{% endif %}
+                  {% if h.action == 'REVISION_CANCELLED' %}{% set action_badge = 'bg-warning text-dark' %}{% endif %}
+                  {% if h.action == 'CONFIRM_RECEIPT' %}{% set action_badge = 'bg-success' %}{% endif %}
+                  {% if h.action == 'ERP_ORDER_CHANGED' %}{% set action_badge = 'dw-order-change-badge' %}{% endif %}
+                  <span class="badge {{ action_badge }}">{{ h.action_label }}</span>
+                  {% if h.source_tag %}<span class="badge text-bg-warning ms-1" data-source-tag>{{ h.source_tag }}</span>{% endif %}
+                  <span class="small text-muted ms-2">{{ h.by_text }}</span>
+                </div>
+                <span class="small text-muted">{{ h.at_text }}</span>
+              </div>
+              {% if h.target_files %}
+              <div class="mt-1">{{ dw_target_chips(h.target_files, 'target-history-' ~ loop.index0) }}</div>
+              {% elif h.target_no %}
+              <div class="small mt-1"><span class="badge bg-light text-dark border">{{ h.target_no }}번 대상</span></div>
+              {% endif %}
+              {% if h.action == 'ERP_ORDER_CHANGED' and h.changes %}
+              <table class="dw-order-change-table mt-2">
+                <tbody>
+                  {% for c in h.changes %}
+                  <tr>
+                    <th>{{ c.label or c.path }}</th>
+                    <td>
+                      <span class="dw-order-change-from">{{ c.from }}</span>
+                      <span aria-hidden="true">→</span>
+                      <span class="dw-order-change-to">{{ c.to }}</span>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              {% elif h.note %}
+              <div class="small mt-1">{{ h.note }}</div>
+              {% endif %}
+              {% if h.cancelled_request_note %}
+              <div class="small text-muted mt-1">원래 요청: {{ h.cancelled_request_note }}</div>
+              {% endif %}
+              {% if h.gallery_files %}
+              {{ render_gateway_file_gallery(h.gallery_files, 'timeline_' ~ loop.index0 ~ '_' ~ (h.event_key|replace(':','_')))
+              }}
+              {% endif %}
+              {% if h.gallery_hidden_count %}
+              <div class="small text-muted mt-1">첨부 {{ h.gallery_hidden_count }}건은 여기서 열 수 없음</div>
+              {% endif %}
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="text-muted small">이력이 없습니다.</div>
+            {% endif %}
+          </div>
+        </details>

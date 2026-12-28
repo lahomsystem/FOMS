@@ -1,0 +1,39 @@
+{# 내보내기 메뉴와 새 화면의 더 보기 메뉴.
+#}        <div class="dws-dropdown">
+          <button type="button" class="dws-btn" id="dws-btn-export">
+            <span>내보내기</span>
+            <svg class="dws-caret" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="dws-menu dws-menu-right" id="dws-export-menu" hidden>
+            <button type="button" class="dws-menu-item" id="dws-btn-export-png">PNG 다운로드</button>
+            <button type="button" class="dws-menu-item" id="dws-btn-export-all">일괄 내보내기 (폴더 저장)</button>
+            <div class="dws-export-dir" id="dws-export-dir" hidden>
+              <span class="dws-export-dir-label">저장 폴더</span>
+              <span class="dws-export-dir-name" id="dws-export-dir-name">매번 물어봄</span>
+              <button type="button" class="dws-export-dir-change" id="dws-btn-export-dir-change">지정</button>
+            </div>
+            <div class="dws-menu-sep"></div>
+            <button type="button" class="dws-menu-item" id="dws-btn-version-history">버전 이력…</button>
+          </div>
+        </div>
+
+        {% if wizard_ui == 'v2' %}
+        {# 새 화면은 PNG 와 저장만 밖에 두고 나머지는 ⋯ 메뉴에 넣는다. 메뉴는 원래 단추를 대신 눌러 줄 뿐이다. [고정 풀고 모두 다시]는 고정한 그림이 있을 때만 보인다. [예전 화면]은 돌아가는 길을 바로 찾도록 늘 보인다. #}
+        <button type="button" class="dws-btn" data-v2-for="dws-btn-export-png" title="지금 시트를 PNG 로 내려받기">PNG</button>
+        <div class="dws-dropdown dws-v2-more">
+          <button type="button" class="dws-btn dws-icon-btn" id="dws-v2-more" title="더 보기" aria-label="더 보기" aria-haspopup="true" aria-expanded="false" aria-controls="dws-v2-more-menu">⋯</button>
+          <div class="dws-menu dws-menu-right" id="dws-v2-more-menu" hidden>
+            <button type="button" class="dws-menu-item" data-v2-for="dws-btn-save-all">일괄 저장</button>
+            <button type="button" class="dws-menu-item" data-v2-for="dws-btn-export-all">일괄 내보내기 (폴더 저장)</button>
+            <button type="button" class="dws-menu-item" data-v2-for="dws-btn-version-history">버전 이력…</button>
+            <div class="dws-menu-sep"></div>
+            <button type="button" class="dws-menu-item" data-v2-for="dws-v2-unpin" hidden>고정 풀고 모두 다시</button>
+            <button type="button" class="dws-menu-item" data-v2-for="dws-btn-autofill">자동 채움</button>
+            <button type="button" class="dws-menu-item" data-v2-for="dws-btn-calc">자재표 계산</button>
+            <button type="button" class="dws-menu-item" data-v2-for="dws-btn-help">단축키 도움말</button>
+            <div class="dws-menu-sep"></div>
+            <button type="button" class="dws-menu-item" data-dws-ui-switch="v1">예전 화면(V1)으로</button>
+          </div>
+        </div>
+        <button type="button" class="dws-btn dws-v2-uiback" data-dws-ui-switch="v1" title="예전 화면(V1)으로 돌아가요 · 고치던 것은 저장돼요">예전 화면</button>
+        {% endif %}

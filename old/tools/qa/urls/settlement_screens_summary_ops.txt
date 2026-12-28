@@ -1,0 +1,93 @@
+# 정산 화면의 요약 · 분석 · 실무 탭에서 누르는 장면. PC · 태블릿 · 휴대폰에서 모두 눌리는 것만 적었다.
+#   python -X utf8 tools/qa/compare_area.py settlement <새 코드 폴더> screens --only 'screens-summary-ops-*'
+# 집중 보기는 휴대폰에 단추가 없어 settlement_screens.txt 에 있다.
+# 한 계정 · 한 크기의 장면은 같은 브라우저를 이어 쓴다. 글자 크기는 브라우저에 남으므로 뒤에 두고 누른 만큼 되돌린다.
+
+# 화면 열기: 계정과 주소
+/erp/settlement
+/erp/settlement?tab=ops
+@accounting /erp/settlement
+@accounting /erp/settlement >> [data-settlement-tab="ops"]
+@accounting /erp/settlement?tab=ops
+@accounting_staff /erp/settlement >> [data-settlement-tab="analytics"]
+@accounting_staff /erp/settlement >> [data-settlement-tab="ops"]
+@accounting_staff /erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue]
+@accounting_staff /erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue] >> [data-settlement-ops-issue-submit]
+@accounting_staff /erp/settlement?tab=ops
+
+# 탭 옮기기
+/erp/settlement >> [data-settlement-tab="analytics"]
+/erp/settlement >> [data-settlement-tab="channel"]
+/erp/settlement >> [data-settlement-tab="commission"]
+/erp/settlement >> [data-settlement-tab="installer-pay"]
+/erp/settlement >> [data-settlement-tab="ops"]
+/erp/settlement >> [data-settlement-tab="products"]
+
+# 요약 · 분석: 기간 · 단위 · 견주기 · 누적 · 표로 보기
+/erp/settlement >> #foms-settle-pane-summary .s-tblv summary
+/erp/settlement >> [data-settlement-compare] >> [data-settlement-cumulative]
+/erp/settlement >> [data-settlement-preset="last_3_months"] >> [data-settlement-granularity="month"]
+/erp/settlement >> [data-settlement-preset="last_3_months"] >> [data-settlement-tab="analytics"] >> [data-settlement-granularity="month"]
+/erp/settlement >> [data-settlement-preset="last_month"] >> [data-settlement-compare]
+/erp/settlement >> [data-settlement-preset="last_month"] >> [data-settlement-cumulative]
+/erp/settlement >> [data-settlement-preset="last_month"] >> [data-settlement-granularity="week"]
+/erp/settlement >> [data-settlement-preset="last_month"] >> [data-settlement-tab="analytics"] >> [data-settlement-cumulative]
+/erp/settlement >> [data-settlement-preset="last_month"] >> [data-settlement-tab="ops"]
+/erp/settlement >> [data-settlement-preset="this_year"] >> [data-settlement-compare]
+/erp/settlement >> [data-settlement-tab="analytics"] >> #foms-settle-pane-analytics .s-tblv summary
+/erp/settlement >> [data-settlement-tab="analytics"] >> [data-settlement-tab="summary"]
+
+# 실무: 구간 · 거르기 · 기간 · 쪽 넘기기 · 발행 입력창 · 내려받기
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="D31_60"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="D61_90"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="D8_30"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="D91_PLUS"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="D91_PLUS"] >> [data-settlement-ops-filter="channel"] [data-settlement-ops-value="NAVER"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="LE7"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="LE7"] >> [data-settlement-ops-bucket-clear]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="LE7"] >> [data-settlement-ops-bucket="D8_30"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="LE7"] >> [data-settlement-ops-bucket="LE7"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="LE7"] >> [data-settlement-ops-filter="settlement"] [data-settlement-ops-value="issued"] >> [data-settlement-ops-filter="channel"] [data-settlement-ops-value="NAVER"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="LE7"] >> [data-settlement-preset="last_month"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-csv]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-filter="channel"] [data-settlement-ops-value="NAVER"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-filter="channel"] [data-settlement-ops-value="NAVER"] >> [data-settlement-ops-filter="channel"] [data-settlement-ops-value="all"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-filter="channel"] [data-settlement-ops-value="일반"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-filter="settlement"] [data-settlement-ops-value="issued"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-filter="settlement"] [data-settlement-ops-value="issued"] >> [data-settlement-ops-filter="channel"] [data-settlement-ops-value="NAVER"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-filter="settlement"] [data-settlement-ops-value="pending"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-filter="settlement"] [data-settlement-ops-value="pending"] >> [data-settlement-ops-filter="settlement"] [data-settlement-ops-value="all"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue] >> [data-settlement-ops-filter="settlement"] [data-settlement-ops-value="pending"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue] >> [data-settlement-ops-issue-cancel]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue] >> [data-settlement-ops-issue-cancel] >> [data-settlement-ops-issue]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue] >> [data-settlement-ops-issue-submit]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue] >> [data-settlement-ops-issue-submit] >> [data-settlement-ops-issue-cancel]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue] >> [data-settlement-tab="summary"] >> [data-settlement-tab="ops"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue] >> button.s-ops-page[data-settlement-ops-page="2"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-preset="last_3_months"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-preset="last_month"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-preset="this_year"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-preset="this_year"] >> [data-settlement-ops-bucket="D31_60"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-preset="this_year"] >> button.s-ops-page[data-settlement-ops-page="2"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-preset="this_year"] >> button.s-ops-page[data-settlement-ops-page="2"] >> [data-settlement-preset="last_month"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-tab="summary"] >> [data-settlement-tab="ops"]
+/erp/settlement >> [data-settlement-tab="ops"] >> button.s-ops-page[aria-label="다음 페이지"]
+/erp/settlement >> [data-settlement-tab="ops"] >> button.s-ops-page[aria-label="다음 페이지"] >> button.s-ops-page[aria-label="다음 페이지"]
+/erp/settlement >> [data-settlement-tab="ops"] >> button.s-ops-page[aria-label="다음 페이지"] >> button.s-ops-page[aria-label="이전 페이지"]
+/erp/settlement >> [data-settlement-tab="ops"] >> button.s-ops-page[data-settlement-ops-page="2"]
+/erp/settlement >> [data-settlement-tab="ops"] >> button.s-ops-page[data-settlement-ops-page="2"] >> [data-settlement-ops-bucket="D8_30"]
+/erp/settlement >> [data-settlement-tab="ops"] >> button.s-ops-page[data-settlement-ops-page="2"] >> [data-settlement-ops-filter="settlement"] [data-settlement-ops-value="pending"]
+/erp/settlement >> [data-settlement-tab="ops"] >> button.s-ops-page[data-settlement-ops-page="2"] >> button.s-ops-page[data-settlement-ops-page="1"]
+/erp/settlement >> [data-settlement-tab="ops"] >> tr:nth-child(3) [data-settlement-ops-issue]
+
+# 글자 크기(누른 만큼 되돌린다)
+/erp/settlement >> [data-settlement-fs-step="1"] >> [data-settlement-fs-step="1"]
+/erp/settlement >> [data-settlement-fs-step="-1"] >> [data-settlement-fs-step="-1"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-fs-step="1"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-fs-step="-1"]
+
+# 협력사 고르기(쿠키가 남아 뒤의 화면까지 거른다. 맨 끝에 두고 빈 값으로 푼다)
+/erp/settlement?partner_org=1
+/erp/settlement?partner_org=1 >> [data-settlement-tab="analytics"]
+/erp/settlement?partner_org=

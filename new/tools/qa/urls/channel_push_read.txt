@@ -1,0 +1,62 @@
+# 채널톡 보내기 구역의 읽기 주소. 준비물 tools/qa/fixtures/channel_push.py 의 주문 번호와 ?qa= 낱말을 쓴다.
+# AS 미리 보기: 2차 기록 · 기록과 첨부가 많음 · 접수 내용 없음 · 너무 긴 글
+/api/channel/push-preview?order_id=4
+/api/channel/push-preview?order_id=5&push_kind=as
+/api/channel/push-preview?order_id=6&push_kind=as
+/api/channel/push-preview?order_id=7&push_kind=as
+# 새 AS 건의 첫 보내기 · 건 번호가 없는 옛 기록 · 취소되어 빠진 건에서 보낸 기록 · 끌어올린 옛 건
+/api/channel/push-preview?order_id=8&push_kind=as
+/api/channel/push-preview?order_id=9&push_kind=as
+/api/channel/push-preview?order_id=10&push_kind=as
+/api/channel/push-preview?order_id=11&push_kind=as
+/api/channel/push-preview?order_id=32&push_kind=as
+# 도면방 미리 보기: 담당자마다 개인방을 찾은 결과
+/api/channel/push-preview?order_id=12&push_kind=drawing_room
+/api/channel/push-preview?order_id=13&push_kind=drawing_room
+/api/channel/push-preview?order_id=14&push_kind=drawing_room
+/api/channel/push-preview?order_id=15&push_kind=drawing_room
+/api/channel/push-preview?order_id=16&push_kind=drawing_room
+/api/channel/push-preview?order_id=17&push_kind=drawing_room
+/api/channel/push-preview?order_id=18&push_kind=drawing_room
+/api/channel/push-preview?order_id=19&push_kind=drawing_room
+/api/channel/push-preview?order_id=20&push_kind=drawing_room
+/api/channel/push-preview?order_id=21&push_kind=drawing_room
+/api/channel/push-preview?order_id=22&push_kind=drawing_room
+/api/channel/push-preview?order_id=34&push_kind=drawing_room
+@sales /api/channel/push-preview?order_id=12&push_kind=drawing_room
+@drawing /api/channel/push-preview?order_id=4
+# 거절되는 미리 보기
+/api/channel/push-preview?order_id=1&push_kind=measurement => 400
+/api/channel/push-preview?push_kind=as => 400
+/api/channel/push-preview?order_id=abc&push_kind=as => 400
+/api/channel/push-preview?order_id=-1&push_kind=as => 400
+/api/channel/push-preview?order_id=999&push_kind=as => 404
+/api/channel/push-preview?order_id=26&push_kind=drawing_room => 404
+@viewer /api/channel/push-preview?order_id=4 => 302
+@guest /api/channel/push-preview?order_id=4&qa=guest => 302
+# 연결 상태: 관리자 · 팀장은 자세히, 그 밖의 사람과 로그인하지 않은 사람은 한 낱말만 본다
+/api/channel/health
+@drawing /api/channel/health
+@sales /api/channel/health
+@guest /api/channel/health?qa=guest
+/api/channel/health?qa=FOMS_BASE_URL: => 503
+@guest /api/channel/health?qa=guest,FOMS_BASE_URL: => 503
+/api/channel/health?qa=CHANNEL_PUSH_ENABLED:true => 503
+/api/channel/health?qa=CHANNEL_PUSH_ENABLED:true,workers.1
+/api/channel/health?qa=CHANNEL_PUSH_ENABLED:TRUE,workers.unknown
+/api/channel/health?qa=CHANNEL_WEBHOOK_ENABLED:true,workers.unknown
+/api/channel/health?qa=workers.broken => 503
+/api/channel/health?qa=CHANNEL_WEBHOOK_ENABLED:true,CHANNEL_SIGNING_KEY: => 503
+/api/channel/health?qa=CHANNEL_COMMAND_ENABLED:true,CHANNEL_SIGNING_KEY: => 503
+/api/channel/health?qa=CHANNEL_COMMAND_ENABLED:true,CHANNEL_WAM_ENABLED:true
+/api/channel/health?qa=CHANNEL_INBOUND_CREATE_ENABLED:true => 503
+/api/channel/health?qa=CHANNEL_WRITE_ACTION_ENABLED:true => 503
+/api/channel/health?qa=CHANNEL_WRITE_ACTION_ENABLED:true,CHANNEL_WAM_ENABLED:true
+/api/channel/health?qa=CHANNEL_REPLAY_WINDOW_SECONDS:60,CHANNEL_APP_SECRET:,CHANNEL_ID:
+# 보낸 기록
+/api/channel/admin/delivery-status
+/api/channel/admin/delivery-status?limit=2
+/api/channel/admin/delivery-status?limit=abc
+@drawing /api/channel/admin/delivery-status?limit=0
+@sales /api/channel/admin/delivery-status => 302
+@guest /api/channel/admin/delivery-status?qa=guest => 302

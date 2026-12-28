@@ -1,0 +1,27 @@
+# 현황판 화면(휴대폰 홈과 줄 목록). tools/qa/fixtures/board.py 자료와 함께 phone 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py board <새 코드 폴더> screens --only 'screens-hand-*'
+
+# 홈: 계정마다
+/erp/dashboard
+@sales /erp/dashboard
+@drawing /erp/dashboard
+@production /erp/dashboard
+@viewer /erp/dashboard
+@freelancer /erp/dashboard
+/erp/dashboard?tower_mine=1
+
+# 줄 목록: 상태 · 위험 · 날짜 · 찾는 말
+/erp/dashboard?view=queue
+/erp/dashboard?view=queue&status=ON_HOLD
+/erp/dashboard?view=queue&status=RECHECK
+/erp/dashboard?view=queue&stage=%EC%8B%A4%EC%B8%A1
+/erp/dashboard?date=2026-12-16&field=construction
+/erp/dashboard?view=queue&page=2
+/erp/dashboard?q=%EA%B0%80%EB%82%98
+@sales /erp/dashboard?view=queue&mine=1
+
+# 달력 넘기기 · 그날 목록 · 칸 색 창
+/erp/dashboard >> .foms-tower__cal-arrow
+/erp/dashboard >> .foms-tower__cal-cell[data-iso="2026-12-16"]
+/erp/dashboard >> .foms-tower__cal-cell[data-iso="2026-12-27"]
+/erp/dashboard >> [data-foms-colors-open]

@@ -1,0 +1,1113 @@
+/* erp-pro 묶음의 마지막 파일이다. 앞에 실리는 파일과 그 차례는 templates/partials/shared/css_bundles/erp-pro.html 이 정본이다.
+   CSS 안에 @import 를 쓰지 않는다 — 자식 주소가 이 파일 안에 굳어서, 자식만 고쳤을 때 옛 화면이 하루까지 남는다.
+   주소의 버전은 asset_url 이 파일 내용에서 만든다. 손으로 올릴 번호가 없다. */
+
+/* 주문 상세 2단 렌더 로딩 영역: 썸네일 행 높이 예약으로 CLS 방지 */
+.order-detail-attach-loading {
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+}
+
+.dw-attach-panel--loading {
+    min-height: 96px;
+}
+
+/* 출고 AS 추천 모달 §2.6: 모바일 접기, lg 이상에서는 항상 펼침 */
+@media (min-width: 992px) {
+    #shipmentAsRecommendModal .asrec-target-detail.collapse {
+        display: block !important;
+        height: auto !important;
+        visibility: visible !important;
+    }
+    #shipmentAsRecommendModal .asrec-target-detail.collapsing {
+        transition: none;
+        height: auto !important;
+    }
+}
+
+.erp-attach-thumb {
+    width: 80px;
+    height: 60px;
+    cursor: pointer;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+.erp-attach-thumb-video-bg {
+    width: 80px;
+    height: 60px;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.erp-attach-thumb-file-bg {
+    background: var(--foms-surface-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.erp-attach-thumb-img,
+.erp-attach-thumb-media {
+    width: 80px;
+    height: 60px;
+    object-fit: cover;
+    background: var(--foms-surface-base);
+    display: block;
+}
+
+.erp-attach-thumb-play-badge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    padding: 2px 4px;
+    font-size: calc(10px * var(--foms-fs, 1));
+}
+
+/* STATE-CONTROLS-02 — 막힌 완료 버튼의 사유(텍스트 노드).
+   title 툴팁은 태블릿·모바일에서 뜨지 않아 "왜 막혔는지" 를 읽을 길이 없었다.
+   버튼 아래 한 줄로 내려 주고, 옆의 '갈 곳' 링크와 한 덩어리로 보이게 한다. */
+.foms-complete-blocked-reason {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--foms-text-secondary, #6b7280);
+  word-break: keep-all;
+}
+
+/* R4(2026-09-29) — ERP 내부 첨부 탭(주문 수정 화면·대시보드 첨부 창)의 교체된 옛 도면.
+   목록 API include_superseded 가 is_superseded 를 싣는다. 흐리게 + '교체됨' 배지로 현재 도면과
+   가른다. 생산·시공·고객 화면에는 이 행이 오지 않는다. */
+.erp-attachment-card--superseded,
+.erp-attachment-tile--superseded {
+  opacity: 0.55;
+}
+
+.erp-attachment-card--superseded:hover,
+.erp-attachment-card--superseded:focus-within,
+.erp-attachment-tile--superseded:hover,
+.erp-attachment-tile--superseded:focus-visible {
+  opacity: 0.85;
+}
+
+.erp-attachment-superseded-badge {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: 999px;
+  background: var(--foms-surface-muted, #f3f4f6);
+  color: var(--foms-text-secondary, #6b7280);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.erp-attachment-tile--superseded .erp-attachment-superseded-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  margin: 0;
+}
+
+/* 도면 칸 — 도면팀 최종본은 "최종 N", 전달을 거치지 않은 도면은 "직접 업로드"(2026-10-04 주문 5407).
+   최종본이 있는 주문에서만 붙는다(목록 API drawing_final_rank / drawing_final_total). */
+.erp-attachment-final-badge {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  padding: 1px 8px;
+  border: 1px solid var(--foms-primary, #2563eb);
+  border-radius: 999px;
+  background: var(--foms-primary-soft, #eff6ff);
+  color: var(--foms-primary, #2563eb);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.erp-attachment-final-badge--manual {
+  border-color: var(--foms-border-subtle, #e5e7eb);
+  background: var(--foms-surface-muted, #f3f4f6);
+  color: var(--foms-text-secondary, #6b7280);
+  font-weight: 600;
+}
+
+.erp-attachment-tile .erp-attachment-final-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  margin: 0;
+}
+
+/* 휴대폰 첨부 작은 그림 칸의 도면 [빼기](2026-12-08) — 타일(단추) 밖 같은 칸 아래에 둔다. 손가락 높이 36px. */
+.erp-attachment-tile-cell {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.erp-attachment-tile-cell .erp-attachment-tile-remove {
+  min-height: 36px;
+  white-space: nowrap;
+  font-size: calc(13px * var(--foms-fs, 1));
+}
+
+/* 주문 수정 화면 미리보기 창 캡션 — 파일 이름 앞에 한 줄로. */
+#erp-attachment-preview-body .erp-attachment-superseded-badge {
+  margin: 0 6px 0 0;
+  vertical-align: middle;
+}
+
+/* 도면 게이트(2차 묶음 2a-2) — 고객컨펌·[제작 시작] 이 도면 수령 확정 전이라 막힌 이유 한 줄,
+   생산 카드 "도면 수정 중" 배지, 관리자 경고 모양 버튼. 판정은 서버와 같은 함수
+   (foms/services/orders/confirm_drawing_gate.py). 인라인 style 금지 — 여기에만 둔다. */
+.foms-gate-blocked-reason {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--foms-color-warning-600, #b45309);
+  word-break: keep-all;
+}
+.foms-drawing-revision-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.foms-tsheet-foot__btn.foms-tsheet-foot__btn--warn:not(:disabled) {
+  background: var(--foms-color-warning-500, #f59e0b);
+  border-color: var(--foms-color-warning-500, #f59e0b);
+  color: #1f2937;
+}
+
+/* 대시보드 검색: 과거 이력에 더 있는 주문 링크 (dashboard_history_more.html) */
+.erp-history-more {
+  display: block;
+  margin: 8px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--erp-border, #d0d7e2);
+  border-radius: 8px;
+  background: var(--erp-surface-muted, #f5f7fb);
+  color: var(--erp-link, #2f5fd0);
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+  text-decoration: none;
+}
+.erp-history-more:hover { text-decoration: underline; }
+
+/* 긴급 호출 받는 사람 고르기 버튼 (drawing-urgent-call-pc.js) — 전역 style-pro-max.css 의
+   .btn{border:none !important} 와 .btn-outline-secondary{background:white !important} 가
+   Bootstrap .active 를 덮어 눌러도 표시가 안 났다. 그래서 전용 클래스 + !important 로 고른 상태를 그린다. */
+.btn.foms-urgent-pick {
+  padding: 4px 10px !important;
+  border: 1px solid var(--erp-border, #d0d7e2) !important;
+  background: #fff !important;
+  color: #1f2937 !important;
+  font-weight: 500 !important;
+}
+.btn.foms-urgent-pick:hover {
+  border-color: #dc3545 !important;
+  background: #fff5f5 !important;
+}
+.btn.foms-urgent-pick.is-selected {
+  border-color: #dc3545 !important;
+  background: #dc3545 !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+.btn.foms-urgent-pick.is-selected::before {
+  content: "\2713\00a0";
+}
+
+/* 긴급 호출 공용 창 (templates/partials/shared/urgent_call.html · static/js/foms/urgent-call.js,
+   SPEC 2026-10-01). 넓은 화면 = 가운데 창(420px), 992px 미만 = 아래에서 올라오는 시트. */
+.foms-urgent-modal .modal-dialog {
+  max-width: 420px;
+}
+.foms-urgent-modal .modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (max-width: 991.98px) {
+  .foms-urgent-modal .modal-dialog,
+  .foms-urgent-modal .modal-dialog.modal-dialog-centered {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    display: block;
+    transform: translateY(100%);
+    transition: transform 0.25s ease-out;
+  }
+  .foms-urgent-modal.show .modal-dialog,
+  .foms-urgent-modal.show .modal-dialog.modal-dialog-centered {
+    transform: none;
+  }
+  .foms-urgent-modal .modal-content {
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    max-height: calc(90vh / var(--foms-ui-zoom, 1));
+    overflow-y: auto;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+.foms-urgent-order__picked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--erp-border, #d0d7e2);
+  border-radius: 10px;
+  background: #f8f9fa;
+  font-weight: 600;
+}
+.foms-urgent-order__picked .fa-file-alt {
+  color: #6c757d;
+}
+.foms-urgent-order__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foms-urgent-order__clear {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #6c757d;
+}
+.foms-urgent-order__clear:hover {
+  background: #e9ecef;
+}
+.foms-urgent-order__add {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px dashed #c3cad6;
+  border-radius: 10px;
+  background: #fff;
+  color: #4b5563;
+  font-size: calc(14px * var(--foms-fs, 1));
+  text-align: left;
+}
+.foms-urgent-order__add:hover {
+  border-color: #dc3545;
+  color: #b02a37;
+}
+.foms-urgent-order__optional {
+  font-size: calc(12px * var(--foms-fs, 1));
+  color: #6b7280;
+}
+.foms-urgent-order__results {
+  margin-top: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.foms-urgent-order__results:empty {
+  display: none;
+}
+.foms-urgent-order__hit-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.foms-urgent-order__hit-name {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foms-urgent-order__hit-top .badge {
+  margin-left: auto;
+  font-weight: 500;
+}
+.foms-urgent-order__hit-sub {
+  font-size: calc(12px * var(--foms-fs, 1));
+  color: #6b7280;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foms-urgent-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.foms-urgent-teams .btn {
+  flex: 1 1 auto;
+  min-height: 36px;
+  /* 전역 style-pro-max.css 의 .btn{padding:10px 20px !important} 때문에 한 줄에 다 안 들어가
+     글자가 세로로 꺾였다(스테이징 실화면 2026-10-01). */
+  padding: 6px 10px !important;
+  white-space: nowrap;
+}
+.foms-urgent-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 34px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: #6b7280;
+}
+.foms-urgent-send {
+  min-height: 44px;
+  font-weight: 700;
+}
+.foms-urgent-selected {
+  max-height: 120px;
+  overflow-y: auto;
+}
+.foms-urgent-selected:empty { display: none; }
+
+/* 맨 위 줄 ⚡ — PC(layout_nav.html) 는 옆 아이콘과 같은 크기, 빨간색. */
+.foms-urgent-header-btn,
+.foms-urgent-header-btn i {
+  color: #dc3545 !important;
+}
+
+/* 모바일 셸 머리줄 ⚡ (erp_mobile_shell_header.html, has-urgent) — 내 할 일 왼쪽에 칸 하나 추가.
+   foms-shell.css 의 칼럼 규칙(기본 4칸 · has-mytasks 5칸 · has-more +1칸)보다 구체적으로 덮는다.
+   좁은 폰 · 화면 크기 130%(2026-11-16): 단추 칸은 '보이는 44px'(= 44px / 배율)까지만 줄고, 남는 폭은
+   제목이 먼저 내준다(말줄임). 제목 칸은 협력사 거르기 단추 하나만큼은 늘 남긴다 — 예전엔 제목 칸이
+   10px 까지 줄어 그 단추가 ⚡ 위로 겹쳤다. 배율 100% 면 예전과 같은 44px 칸이다. */
+body.erp-mobile-v2-layout header.erp-mobile-shell-header.has-urgent {
+  --foms-hdr-btn-min: calc(44px / var(--foms-ui-zoom, 1));
+  --foms-hdr-btn: minmax(var(--foms-hdr-btn-min), 44px);
+  --foms-hdr-ctx: minmax(var(--foms-hdr-btn-min), 1fr);
+  grid-template-columns: var(--foms-hdr-btn) var(--foms-hdr-ctx) var(--foms-hdr-btn) var(--foms-hdr-btn) var(--foms-hdr-btn);
+}
+body.erp-mobile-v2-layout header.erp-mobile-shell-header.has-urgent.has-mytasks,
+body.erp-mobile-v2-layout header.erp-mobile-shell-header.has-urgent.has-more {
+  grid-template-columns: var(--foms-hdr-btn) var(--foms-hdr-ctx) var(--foms-hdr-btn) var(--foms-hdr-btn) var(--foms-hdr-btn) var(--foms-hdr-btn);
+}
+body.erp-mobile-v2-layout header.erp-mobile-shell-header.has-urgent.has-mytasks.has-more {
+  grid-template-columns: var(--foms-hdr-btn) var(--foms-hdr-ctx) var(--foms-hdr-btn) var(--foms-hdr-btn) var(--foms-hdr-btn) var(--foms-hdr-btn) var(--foms-hdr-btn);
+}
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout header.erp-mobile-shell-header.has-urgent > .erp-mobile-shell-header__inner > .foms-icon-btn {
+    width: 100%;
+  }
+  body.erp-mobile-v2-layout header.erp-mobile-shell-header.has-urgent .erp-mobile-shell-header__partner {
+    flex: 0 1 44px;
+    width: auto;
+    min-width: var(--foms-hdr-btn-min);
+  }
+}
+body.erp-mobile-v2-layout .erp-mobile-shell-header.has-urgent .erp-mobile-shell-header__urgent {
+  grid-column: 3;
+  color: #dc3545;
+}
+body.erp-mobile-v2-layout .erp-mobile-shell-header.has-urgent .erp-mobile-shell-header__search {
+  grid-column: 4;
+}
+body.erp-mobile-v2-layout .erp-mobile-shell-header.has-urgent .erp-mobile-shell-header__notify {
+  grid-column: 5;
+}
+body.erp-mobile-v2-layout .erp-mobile-shell-header.has-urgent.has-mytasks .erp-mobile-shell-header__mytasks {
+  grid-column: 4;
+}
+body.erp-mobile-v2-layout .erp-mobile-shell-header.has-urgent.has-mytasks .erp-mobile-shell-header__search {
+  grid-column: 5;
+}
+body.erp-mobile-v2-layout .erp-mobile-shell-header.has-urgent.has-mytasks .erp-mobile-shell-header__notify {
+  grid-column: 6;
+}
+
+/* ── 접수 3칸(접수인 | 접수일 | 접수시간) — 2026-10-05 ──
+   예전 접수일+접수시간 두 칸 자리를 3등분한다. 접수인은 최초 주문 생성자(읽기 전용)다.
+   크기(높이 50px·여백 12px 16px·16px 글자·모서리)는 옆 입력칸(전역 .form-control)과
+   같게 맞추고, 바탕을 비운 얇은 테두리 + 아이콘으로 '고칠 수 없는 칸' 임을 말한다.
+   모바일(44px 터치 높이)은 foms-form-field.css 가 덮는다. */
+.erp-received-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--foms-space-2, 0.5rem);
+}
+
+.erp-received-trio__cell {
+  min-width: 0;
+}
+
+/* 1/3 칸 폭 확보: 전역 입력칸 좌우 여백(style-pro-max.css 16px !important)을 3칸 안에서만
+   10px 로 줄인다 — 1100px 창에서 'YYYY-MM-DD'·'오후 02:30' 끝이 잘렸다. */
+.erp-received-trio .form-control {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
+
+.erp-received-by {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: calc(1.5rem + 24px + 2px);
+  padding: 12px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--foms-text-primary, #111827);
+  background: transparent;
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--radius-m, 12px);
+}
+
+.erp-received-by__ico {
+  flex: none;
+  font-size: 0.875em;
+  color: var(--foms-text-tertiary, #9ca3af);
+}
+
+.erp-received-by__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--foms-font-weight-semibold, 600);
+}
+
+/* 새 주문: 저장 전이라 아직 기록 전 — 점선 테두리 + 보통 굵기로 '예정' 을 말한다. */
+.erp-received-by.is-pending {
+  border-style: dashed;
+  border-color: var(--foms-border-default, #d1d5db);
+}
+
+.erp-received-by.is-pending .erp-received-by__name,
+.erp-received-by.is-empty .erp-received-by__name {
+  font-weight: var(--foms-font-weight-normal, 400);
+  color: var(--foms-text-secondary, #6b7280);
+}
+
+/* ── 긴급 칸 정렬 — 2026-10-05 ──
+   라벨 줄(체크 3개: 긴급·자가실측·지방주문) 높이를 왼쪽 접수 3칸 라벨(.form-label mb-1)과 맞춰
+   긴급 사유 칸이 접수 입력과 한 줄에 서게 한다. 줄바꿈 금지 — 넘치면 사유 칸이 다시 밀린다. */
+.erp-urgent-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 1.5rem;
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+}
+
+.erp-urgent-head .form-check {
+  min-height: 0;
+}
+
+/* 네이버 원본 칸이 붙으면(셸 1400px↑) 폼이 약 54% 로 좁아져 이 칸이 215~225px 까지 줄고,
+   체크 3개(약 232px)가 넘친다. 판정은 뷰포트가 아니라 칸 폭(공용 부품 규칙)이라 container
+   query 로, 좁을 때만 간격·체크 여백·글자를 줄여 한 줄을 지킨다. */
+.erp-urgent-col {
+  container-type: inline-size;
+}
+
+@container (max-width: 240px) {
+  .erp-urgent-head {
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .erp-urgent-head .form-check {
+    padding-left: 1.375em;
+  }
+
+  .erp-urgent-head .form-check .form-check-input {
+    margin-left: -1.375em;
+  }
+}
+
+
+/* ── AI 상담팀원 관리 패널(/admin/cs-agent — templates/admin/cs_agent.html, 설계서 16.1 단계 1) ──
+   맨 위 빨간 비상 정지 단추 · 멈춤 표시 · 탭 안 카드와 설정 칸 묶음. 색은 Bootstrap 의 danger 와 같은 값을 토큰 뒤에 둔다. */
+.cs-agent-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.cs-agent-stop {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cs-agent-stop-btn {
+  min-width: 9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.cs-agent-stopped {
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--foms-status-danger, #dc3545);
+  color: #fff;
+  font-weight: 700;
+}
+
+.cs-agent-message {
+  margin: 0.75rem 0 0;
+}
+
+.cs-agent-tabs > .tab-pane {
+  padding-top: 0.25rem;
+}
+
+.cs-agent-card--alert {
+  border-color: var(--foms-status-danger, #dc3545);
+  box-shadow: inset 4px 0 0 0 var(--foms-status-danger, #dc3545);
+}
+
+.cs-agent-list {
+  padding-left: 1.1rem;
+}
+
+.cs-agent-list li + li {
+  margin-top: 0.25rem;
+}
+
+.cs-agent-cap {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--foms-border-default, #dee2e6);
+  border-radius: 0.5rem;
+  background: var(--foms-surface-raised, #f8f9fa);
+}
+
+.cs-agent-fieldset {
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--foms-border-subtle, #e9ecef);
+  border-radius: 0.5rem;
+}
+
+.cs-agent-fieldset > legend {
+  float: none;
+  width: auto;
+  margin-bottom: 0.5rem;
+  padding: 0 0.25rem;
+}
+
+.cs-agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.cs-agent-figure {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cs-agent-table td,
+.cs-agent-table th {
+  font-size: 0.875rem;
+}
+
+/* 다음 단계 칸(잠김) — 값만 보인다. 칸은 Bootstrap disabled 모양, 이름 · 설명은 흐리게. */
+.cs-agent-locked .form-label,
+.cs-agent-locked .form-text {
+  color: var(--foms-text-tertiary, #6c757d);
+}
+
+/* ── AI 상담 초안 [보내기] · [수정하기] 짧은 화면(/cs-agent/turns/<id>/send · edit — templates/cs_agent/send.html,
+   플랜 C10-3). 휴대폰 채널톡 앱 안 브라우저에서 한 손으로 누를 수 있게 단추를 크게, 보낼 글은 줄바꿈 그대로. */
+.cs-send-body {
+  background: var(--foms-surface-subtle, #f8f9fa);
+}
+
+.cs-send {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.cs-send__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.cs-send__desk {
+  font-size: 0.875rem;
+}
+
+.cs-send__draft {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #fff;
+  border: 1px solid var(--foms-border-default, #dee2e6);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.cs-send__text {
+  min-height: 12rem;
+  max-height: 65vh;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+/* C10-7 글에 맞춰 높이가 느는 칸(send-screen.js 가 height 를 잰다). 최대 높이 아래면 is-fit 로 스크롤 막대를 숨기고,
+   넘으면(또는 스크립트가 못 돌면) 기본 auto 스크롤. 손으로 늘리는 손잡이는 끈다 — 높이는 글이 정한다. */
+.cs-send__grow {
+  resize: none;
+  overflow-y: auto;
+}
+
+.cs-send__grow.is-fit {
+  overflow-y: hidden;
+}
+
+/* '고칠 말' — 여러 줄(줄 바꿈 허용), 300자 상한이라 최대 높이가 낮다. */
+.cs-send__note {
+  min-height: 3.25rem;
+  max-height: 12rem;
+  line-height: 1.5;
+}
+
+/* 결과 알림 · 경고 줄 — [보내기] 바로 위(C10-7). 알림이 없으면 자리를 차지하지 않는다. */
+.cs-send__notice {
+  margin-top: 1rem;
+}
+
+.cs-send__notice .cs-send__msg {
+  margin-bottom: 0.5rem;
+}
+
+.cs-send__warnings {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+  color: var(--foms-text-danger, #b02a37);
+  font-size: 0.9375rem;
+}
+
+.cs-send__rewrite {
+  margin-top: 1rem;
+}
+
+.cs-send__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cs-send__row .form-control {
+  min-width: 0;
+}
+
+.cs-send__row .btn {
+  align-self: flex-end;
+}
+
+.cs-send__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.cs-send__actions .btn {
+  min-height: 44px;
+}
+
+.cs-send__actions .btn-lg {
+  flex: 1 1 100%;
+}
+
+/* 17.6.1 '왜 고쳤나요(자세히) · 사진' — 고친 까닭 아래 접힌 칸(바쁠 때 화면이 길어지지 않게). edit-detail.js 가 사진
+   미리보기 줄을 그린다. 이유 칸은 send-screen.js 의 autosize(cs-send__grow)를 같이 쓴다. */
+.cs-detail {
+  margin-top: 0.75rem;
+  border: 1px solid var(--foms-border-default, #dee2e6);
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 0.5rem 0.75rem;
+}
+
+.cs-detail[open] {
+  padding-bottom: 0.75rem;
+}
+
+.cs-detail__summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-height: 32px;
+  line-height: 32px;
+}
+
+.cs-detail__text {
+  min-height: 4.5rem;
+  max-height: 16rem;
+  line-height: 1.5;
+}
+
+.cs-detail__drop {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--foms-border-strong, #adb5bd);
+  border-radius: 0.5rem;
+  text-align: center;
+}
+
+.cs-detail__drop.is-over {
+  border-color: var(--foms-primary, #0d6efd);
+  background: var(--foms-surface-subtle, #f8f9fa);
+}
+
+.cs-detail__photos {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cs-detail__photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cs-detail__thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 0.375rem;
+  border: 1px solid var(--foms-border-default, #dee2e6);
+}
+
+.cs-detail__check {
+  flex: 1 1 12rem;
+}
+
+.cs-detail [data-cs-detail-save] {
+  margin-top: 0.5rem;
+}
+
+.cs-detail__status {
+  margin: 0 0 0.5rem;
+}
+
+.cs-detail__status--warning {
+  color: var(--foms-text-danger, #b02a37);
+}
+
+.cs-detail__status--success {
+  color: var(--foms-text-success, #146c43);
+}
+
+.cs-detail__status--info,
+.cs-detail__status--secondary {
+  color: var(--foms-text-secondary, #495057);
+}
+
+/* Match the user menu layer above the sticky global navigation (z-index: 1000). */
+.layout-header #global-partner-filter-btn + .dropdown-menu {
+  z-index: 1050;
+}
+
+.erp-mobile-shell-header__title-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.erp-mobile-shell-header__title-row > .erp-mobile-shell-header__title {
+  flex: 1;
+  min-width: 0;
+}
+body.erp-mobile-v2-layout .erp-mobile-shell-header__partner {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+body.erp-mobile-v2-layout .erp-mobile-shell-header__partner.is-active {
+  color: var(--foms-interactive-primary, #0d6efd);
+}
+.offcanvas.foms-partner-filter-sheet {
+  height: auto;
+  max-height: 70dvh;
+}
+.foms-partner-filter-sheet .list-group-item {
+  min-height: 44px;
+}
+
+/* 전역 메뉴(templates/partials/shared/layout_nav.html) — 768~1199px 폭에서 "휴 / 지 / 통"처럼 메뉴 이름이 한두 글자씩
+   꺾이던 것(사용자 11-04 정렬 전수 점검). 이름은 한 줄로 두고, 자리가 모자라면 메뉴가 통째로 다음 줄로 넘어간다. */
+@media (min-width: 768px) {
+  .layout-global-nav .nav-link { white-space: nowrap; }
+  .layout-global-nav .layout-nav-collapse,
+  .layout-global-nav .layout-nav-collapse > .navbar-nav { flex-wrap: wrap; }
+}
+
+/* #main-content 바로 아래 .row 의 음수 여백(-12px)이 화면 밖으로 나가 가로로 12px 넘쳤다(알림 발송 · 관리자 · 내 정보). */
+#main-content > .row {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* 알림 발송 '영업 휴대폰 알림 상태' 표(push-subscription-status.js) — 폰에서 이름이 한 글자씩 세로로 꺾였다.
+   칸은 한 줄로 두고 넘치면 표가 옆으로 밀린다(.table-responsive). */
+[data-push-status-table] .table th,
+[data-push-status-table] .table td {
+  padding: 8px 12px !important;
+  white-space: nowrap;
+}
+[data-push-status-table] .table td {
+  font-size: 0.875rem;
+}
+
+/* 2026-11-06 사용자 결정 — PC 를 80% 배율로 넓게 보면(1920 화면이면 CSS 폭 2400px) 글자가 실제 11px 정도로 작아진다.
+   CSS 폭 2000px 이상일 때만(1920 화면 100% 배율은 해당 없음) rem 기준을 16px 에서 18px 로 올려 글자 · 칸을 한 단계 키운다.
+   한 화면에 보이는 칸 수는 넓은 배율 그대로다. 협력사 화면(body.pp-body)은 제외. */
+@media (min-width: 2000px) {
+  html:has(> body:not(.pp-body)) {
+    font-size: calc(18px * var(--foms-fs, 1));
+  }
+}
+
+/* 제품마다 시공 끝(2단계, docs/specs/2026-11-21-item-construction-done_SPEC.md 6절) — 나눠 시공하는 주문에만 그려진다.
+   ① 완료 창 "오늘 끝낸 제품" 체크 목록(foms-visit-items.js — 태블릿 · 폰 완료 준비 창, PC 시공 완료 창 공용).
+   ② 주문 화면 제품 줄 "11/05 시공 끝" 작은 글 + [되돌리기] 글 단추(erp-item-construction-done.js). */
+.foms-visit-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1.5px solid var(--foms-border-default, #d1d5db);
+  border-radius: 12px;
+}
+.foms-visit-items__title {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: var(--foms-text-primary, #1f2937);
+}
+.foms-visit-items__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+.foms-visit-items__box {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  accent-color: var(--foms-color-success-600, #15803d);
+}
+.foms-visit-items__name {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: var(--foms-text-primary, #1f2937);
+}
+.foms-visit-items__later {
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: var(--foms-color-warning-700, #b45309);
+}
+.erp-item-done-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: var(--foms-color-success-600, #15803d);
+}
+.foms-visit-items__loading,
+.foms-visit-items__failed {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: var(--foms-color-warning-700, #b45309);
+}
+.foms-visit-items__retry,
+.erp-item-done-line__undo {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--foms-interactive-primary, #2563eb);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.foms-visit-items__retry {
+  min-height: 44px;
+}
+.erp-item-done-line__undo:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* 화면 틀(templates/production/layout.html 의 body · 바깥 container-fluid) — 템플릿 인라인 style 을 옮김(생산 비평 C35, 2026-11-26).
+   값 · !important 그대로(인라인 !important 와 같은 힘 — body · 틀에 !important 를 거는 다른 규칙은 없다). */
+body[data-foms-layout-frame] {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box;
+}
+body[data-foms-layout-frame] > .foms-layout-frame,
+body[data-foms-layout-frame] .container-fluid.foms-layout-frame {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  box-sizing: border-box;
+}
+/* 주문 목록 줄 · 도면 작업실 줄의 단계(상태) 배지 옆 '보류' 표(사장님 답 2026-11-29 — PC 표 · 태블릿 표 · 폰 목록 카드).
+   생산 화면 보류 표(.fph-qr__holdtag, contexts/production/home.css)와 같은 꼴 · 같은 색 토큰(--fph-hold-50 · --fph-hold-700).
+   생산 CSS 는 이 화면들에 실리지 않아 같은 값을 대체값으로 둔다(새 색 없음 — 막힘 주황, 글 대비 6.9:1). */
+.foms-hold-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--fph-hold-50, #fed7aa);
+  color: var(--fph-hold-700, #7c2d12);
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+/* 단계 배지와 같은 줄(좁은 단계 칸에서 표가 아래로 꺾이지 않게). PC 표는 contexts/orders/dashboard-grid.css 가
+   단계 칸 배지를 세로로 쌓고(display: block) 칸 글 줄바꿈을 켠다(아이디 선택자) — 보류 표가 있는 칸에서만 같은 아이디 +
+   한 단계 더 좁힌 꼴로 배지를 글줄 안에 둔다(배지 꼴 · 색 · 글은 그대로). */
+#erp-grid tbody tr.erp-main-row td[data-col-key="stage"]:has(> .foms-hold-tag),
+td.foms-tqcell-stage:has(> .foms-hold-tag) {
+  white-space: nowrap;
+}
+#erp-grid tbody tr.erp-main-row td[data-col-key="stage"]:has(> .foms-hold-tag) > .badge {
+  display: inline-block;
+  margin-bottom: 0;
+  vertical-align: middle;
+}
+.foms-queue-card-v2__head > .foms-hold-tag,
+.foms-drawing-queue-card__chips > .foms-hold-tag {
+  margin-left: 0; /* flex 줄 — 칸 사이(gap)가 이미 띄운다 */
+  padding: 2px 8px;
+  font-size: calc(12px * var(--foms-fs, 1)); /* 폰 카드 — 옆 단계 배지 · 칩(0.75rem)과 같은 키 */
+}
+/* 폰 주문 목록 카드 머리 줄('보류' 표 뒤) · 그날 현장 줄(손님 이름 뒤)의 '불량' 표(설계서 2026-12-01 불량 모아 보기 §13-3-4,
+   사장님 답 178 "진한 빨강 바탕에 흰 글") — 처리 전 불량이 있는 주문. 생산 화면 '불량' 숫자 · '파손' 표의 빨강(--fph-danger)과
+   같은 값이다. 생산 CSS 는 이 화면들에 실리지 않아 같은 값을 대체값으로 둔다(새 색 없음 — 흰 글 대비 6.47:1).
+   꼴은 '보류' 표와 같은 알약. 카드 표는 생산 '불량' 탭으로 가는 링크라도 밑줄 없이 같은 모양이다. */
+.foms-defect-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fph-danger, #b91c1c);
+  color: #fff;
+  font-size: calc(12px * var(--foms-fs, 1)); /* 카드 — 옆 '보류' 표와 같은 키 */
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  vertical-align: middle;
+  text-decoration: none;
+}
+.foms-defect-tag:hover,
+.foms-defect-tag:focus-visible {
+  color: #fff; /* 전역 a:hover(파란 글 · 밑줄)보다 한 단계 좁혀 같은 모양 그대로 */
+  text-decoration: none;
+}
+/* 카드 표(링크)의 누르는 칸(사장님 답 202 "누르는 칸만 넓히기") — 보이는 알약(약 36×20px)은 그대로 두고, 눈에 안 보이는 칸을
+   가운데 맞춰 가로 · 세로 44px 로 넓힌다. 넓힌 칸은 머리 줄의 다른 표 · 단추 밑에 깔린다(z-index -1, 머리 줄 안에서만 겹을 나눔) —
+   머리가 두 줄로 꺾여 이력 단추 · 배지가 넓힌 칸 자리에 와도 그것을 누르면 그것이 눌리고, 빈 자리만 '불량' 표가 된다(폰 390 폭 실측).
+   그날 현장 줄의 표(span)는 줄 전체가 이미 주문 링크라 넓히지 않는다. */
+a.foms-defect-tag {
+  position: relative;
+}
+a.foms-defect-tag::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  transform: translate(-50%, -50%);
+}
+.foms-queue-card-v2__head:has(> a.foms-defect-tag) {
+  isolation: isolate; /* 밑에 깐 칸이 카드 바탕보다는 위에 — 겹 나누기를 머리 줄 안에 가둔다 */
+}
+.foms-tower__field-line > .foms-defect-tag {
+  flex-shrink: 0; /* 긴 손님 이름은 말줄임으로 줄고 표는 그대로 */
+  font-size: calc(11px * var(--foms-fs, 1)); /* 그날 현장 줄 — 옆 준비 칩과 같은 키 */
+}
+
+/* 지방 주문 대시보드 — 도면·계약서 보냄 표시 줄과 확인 창(2026-12-06) */
+.erp-rshare { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.erp-rshare__badge {
+  display: inline-block; padding: 1px 7px; border-radius: 10px; color: #fff; font-weight: 600;
+  font-size: calc(11px * var(--foms-fs, 1)); line-height: 1.5; white-space: nowrap;
+}
+.erp-rshare__badge--sent { background-color: #2e7d32; }
+.erp-rshare__badge--haud { background-color: #7b1fa2; }
+.erp-rshare__badge--wait { background-color: #f9a825; color: #3e2c00; }
+.erp-rshare__badge--fail { background-color: #c62828; }
+.erp-rshare__btn { font-size: calc(11px * var(--foms-fs, 1)); padding: 0 7px; line-height: 1.6; }
+.erp-rshare-modal {
+  position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+.erp-rshare-modal[hidden] { display: none; }
+.erp-rshare-modal__box { width: min(440px, 92vw); background: #fff; border-radius: 10px; padding: 18px 20px; }
+.erp-rshare-modal__title { margin: 0 0 12px; font-weight: 700; }
+.erp-rshare-modal__row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.erp-rshare-modal__row > span:first-child { min-width: 78px; color: #5f6b7a; }
+.erp-rshare-modal__note { margin: 10px 0 0; padding: 8px 10px; border-radius: 6px; background: #fff8e1; }
+.erp-rshare-modal__error { margin: 8px 0 0; color: #c62828; font-weight: 600; }
+.erp-rshare-modal__foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* 사용자 관리(/admin/users) 팀 묶음 머리 줄 */
+.erp-userlist-teamhead > th { padding: 8px 12px; background: #e8f1fb; color: #1f4e79; font-weight: 700; font-size: calc(14px * var(--foms-fs, 1)); border-top: 2px solid #b9d3ee; }
+
+/* AS 첨부 [사진] [도면] 두 칸 단추 · 도면 꼬리표 · 올린 그림 도면 바꾸기 단추 (ASKIND-01) */
+.foms-as-kind { display: inline-flex; border: 1px solid #93c5fd; border-radius: 999px; overflow: hidden; background: #fff; vertical-align: middle; }
+.foms-as-kind[hidden] { display: none; }
+.foms-as-kind > button { min-height: 30px; padding: 0 14px; border: 0; background: #fff; color: #1d4ed8; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.2; cursor: pointer; }
+.foms-as-kind > button + button { border-left: 1px solid #93c5fd; }
+.foms-as-kind > button[aria-pressed="true"] { background: #2563eb; color: #fff; }
+.foms-as-kind-tag { display: inline-block; padding: 1px 8px; border: 1px solid #2563eb; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: calc(11px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; }
+.foms-as-kind-tag--on-thumb { position: absolute; top: 2px; right: 2px; z-index: 1; padding: 0 5px; }
+.as-kind-flip { padding: 0 8px; border: 1px solid #93c5fd; border-radius: 999px; background: #fff; color: #1d4ed8; font-size: calc(11px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.5; cursor: pointer; }
+.as-kind-flip--on { border-color: #2563eb; background: #2563eb; color: #fff; }
+.as-kind-flip:disabled { opacity: 0.5; cursor: default; }

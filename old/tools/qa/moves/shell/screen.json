@@ -1,0 +1,15 @@
+{
+  "moves": {
+    "frontend/shell/screen.ts": {
+      "about": "document 와 window 에 다는 이벤트를 화면과 함께 거둔다.",
+      "from": [
+        "frontend/completion/lib/screen-life.ts:CHANGED",
+        "frontend/completion/lib/screen-life.ts:SWAPPED",
+        "frontend/completion/lib/screen-life.ts:listenWhileShown",
+        "frontend/completion/lib/screen-life.ts:announceChange",
+        "frontend/settlement/lib/watch.ts:SWAP_EVENTS",
+        "frontend/settlement/lib/watch.ts:stopWhenRemoved"
+      ]
+    }
+  }
+}

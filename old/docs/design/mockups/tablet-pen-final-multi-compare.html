@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>펜 최종 도면 · 생산 각자 기록 시안</title>
+<!-- 태블릿 펜 시안 여섯 장 견주기(2026-12-19, ⑥ 같은 날 더함). 각 장은 1280×800 태블릿 가로 그대로 iframe 으로 싣는다. 본보기 mobile-shipment-schedule-compare.html. -->
+<link rel="stylesheet" href="_tokens.css">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: var(--foms-surface-overlay); font-family: var(--foms-font-sans, 'Malgun Gothic', sans-serif); }
+  .cmp-bar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 8px 16px; background: var(--foms-surface-base);
+    border-bottom: 1px solid var(--foms-border-subtle);
+  }
+  .cmp-title { font-size: 16px; font-weight: 700; margin-right: 4px; white-space: nowrap; }
+  .cmp-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cmp-tab {
+    min-height: 44px; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    color: var(--foms-text-secondary); background: var(--foms-color-brand-50);
+    border: 1px solid var(--foms-color-brand-200); border-radius: 10px;
+  }
+  .cmp-tab b { font-weight: 800; margin-right: 6px; color: var(--foms-color-brand-700); }
+  .cmp-tab[aria-selected="true"] { color: #fff; background: var(--foms-color-brand-600); border-color: var(--foms-color-brand-600); }
+  .cmp-tab[aria-selected="true"] b { color: #fff; }
+  .cmp-tab:focus-visible { outline: none; box-shadow: var(--foms-shadow-focus-ring); }
+  .cmp-open {
+    margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 600;
+    color: var(--foms-color-brand-700); background: var(--foms-surface-base);
+    border: 1px solid var(--foms-border-default); border-radius: 10px; text-decoration: none;
+  }
+  .cmp-what {
+    flex: 0 0 auto; margin: 0; padding: 8px 16px; font-size: 15px; line-height: 1.5; color: var(--foms-text-primary);
+    background: var(--foms-color-brand-50); border-bottom: 1px solid var(--foms-border-subtle);
+  }
+  .cmp-what b { margin-right: 6px; color: var(--foms-color-brand-700); }
+  .cmp-what[hidden] { display: none; }
+  .cmp-stage { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; }
+  .cmp-frame { display: block; width: 1280px; height: 800px; margin: 0 auto; border: 0; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, .18); }
+  .cmp-frame[hidden] { display: none; }
+</style>
+</head>
+<body>
+  <header class="cmp-bar">
+    <span class="cmp-title">펜 시안</span>
+    <div class="cmp-tabs" role="tablist" aria-label="시안 고르기">
+      <button class="cmp-tab" role="tab" id="tab-1" aria-controls="pane-1" aria-selected="true" data-key="1"><b>①</b>도면팀 최종 칸</button>
+      <button class="cmp-tab" role="tab" id="tab-2" aria-controls="pane-2" aria-selected="false" tabindex="-1" data-key="2"><b>②</b>도면팀 펜 확인</button>
+      <button class="cmp-tab" role="tab" id="tab-3" aria-controls="pane-3" aria-selected="false" tabindex="-1" data-key="3"><b>③</b>생산 보기 · 남의 기록</button>
+      <button class="cmp-tab" role="tab" id="tab-4" aria-controls="pane-4" aria-selected="false" tabindex="-1" data-key="4"><b>④</b>생산 보기 · 내 기록</button>
+      <button class="cmp-tab" role="tab" id="tab-5" aria-controls="pane-5" aria-selected="false" tabindex="-1" data-key="5"><b>⑤</b>수정 요청 창</button>
+      <button class="cmp-tab" role="tab" id="tab-6" aria-controls="pane-6" aria-selected="false" tabindex="-1" data-key="6"><b>⑥</b>도면팀이 받는 요청</button>
+    </div>
+    <a class="cmp-open" id="cmp-open" href="tablet-pen-final-multi-1-drawing-handover.html" target="_blank" rel="noopener">이 시안만 새 탭으로</a>
+  </header>
+  <p class="cmp-what" data-what="1"><b>바뀐 곳</b>[최종 도면 올리기] 앞에 [펜으로 확인하고 저장]이 생기고, 안내 글이 "3장 중 2장을 최종 도면으로 저장했어요"로 바뀌어요.</p>
+  <p class="cmp-what" data-what="2" hidden><b>바뀐 곳</b>생산 기록 쓰기 화면과 같은 머리 줄이에요. 머리 줄에서 도면 1 · 2 · 3을 넘기고(저장한 장은 보라 점), [최종 도면으로 저장]을 누르면 이 장이 최종 도면이 돼요.</p>
+  <p class="cmp-what" data-what="3" hidden><b>바뀐 곳</b>[생산 기록 | 원본] 자리가 이름 단추(원본 · 박반장 · 김재단 · 최조립)로 바뀌고, [기록 쓰기] 자리가 [내 기록 고치기]가 돼요. 남의 기록은 보기만 해요.</p>
+  <p class="cmp-what" data-what="4" hidden><b>바뀐 곳</b>내 이름을 고르면 [내 기록 고치기] 앞에 [도면팀에 수정 요청]이 하나 더 나와요. ③과 견줘 보세요.</p>
+  <p class="cmp-what" data-what="5" hidden><b>바뀐 곳</b>고른 도면에 내 펜 기록이 있으면 사진 칸 위에 "내 펜 기록이 붙어요" 줄이 생겨요. 사유는 지금처럼 꼭 적어야 해요.</p>
+  <p class="cmp-what" data-what="6" hidden><b>바뀐 곳</b>도면팀 상세의 요청사항 칸이에요. 공장이 펜 기록을 붙여 보내면 사진 줄 맨 앞에 '펜 기록' 딱지가 달린 그림이 한 장 생기고, 누르면 크게 볼 수 있어요. 아래 줄은 펜 기록 없이 온 요청이라 지금과 같아요.</p>
+  <main class="cmp-stage">
+    <iframe class="cmp-frame" id="pane-1" role="tabpanel" aria-labelledby="tab-1" title="① 도면팀 최종 칸" src="tablet-pen-final-multi-1-drawing-handover.html"></iframe>
+    <iframe class="cmp-frame" id="pane-2" role="tabpanel" aria-labelledby="tab-2" title="② 도면팀 펜 확인" src="tablet-pen-final-multi-2-drawing-pen.html" hidden></iframe>
+    <iframe class="cmp-frame" id="pane-3" role="tabpanel" aria-labelledby="tab-3" title="③ 생산 보기 · 남의 기록" src="tablet-pen-final-multi-3-prod-view.html" hidden></iframe>
+    <iframe class="cmp-frame" id="pane-4" role="tabpanel" aria-labelledby="tab-4" title="④ 생산 보기 · 내 기록" src="tablet-pen-final-multi-4-prod-mine.html" hidden></iframe>
+    <iframe class="cmp-frame" id="pane-5" role="tabpanel" aria-labelledby="tab-5" title="⑤ 수정 요청 창" src="tablet-pen-final-multi-5-prod-request.html" hidden></iframe>
+    <iframe class="cmp-frame" id="pane-6" role="tabpanel" aria-labelledby="tab-6" title="⑥ 도면팀이 받는 요청" src="tablet-pen-final-multi-6-drawing-request-card.html" hidden></iframe>
+  </main>
+<script>
+(function () {
+  var ORDER = ['1', '2', '3', '4', '5', '6'];
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.cmp-tab'));
+  var whats = Array.prototype.slice.call(document.querySelectorAll('.cmp-what'));
+  var openLink = document.getElementById('cmp-open');
+  function show(key, focusTab) {
+    if (ORDER.indexOf(key) < 0) key = '1';
+    tabs.forEach(function (tab) {
+      var on = tab.dataset.key === key;
+      var pane = document.getElementById('pane-' + tab.dataset.key);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+      pane.hidden = !on;
+      if (on) { openLink.href = pane.getAttribute('src'); }
+      if (on && focusTab) tab.focus();
+    });
+    whats.forEach(function (p) { p.hidden = p.dataset.what !== key; });
+    try { history.replaceState(null, '', '#' + key); } catch (e) { /* 파일로 열면 막힐 수 있다 — 탭은 그대로 바뀐다 */ }
+  }
+  function current() {
+    var on = tabs.filter(function (tab) { return tab.getAttribute('aria-selected') === 'true'; })[0];
+    return on ? on.dataset.key : '1';
+  }
+  document.addEventListener('keydown', function (event) {
+    var el = event.target;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (ORDER.indexOf(event.key) >= 0) { show(event.key, true); return; }
+    if (!(el && el.classList && el.classList.contains('cmp-tab'))) return;
+    var idx = ORDER.indexOf(current());
+    if (event.key === 'ArrowRight') show(ORDER[(idx + 1) % ORDER.length], true);
+    else if (event.key === 'ArrowLeft') show(ORDER[(idx + ORDER.length - 1) % ORDER.length], true);
+  });
+  tabs.forEach(function (tab) { tab.addEventListener('click', function () { show(tab.dataset.key, false); }); });
+  show((location.hash || '').replace('#', ''), false);
+})();
+</script>
+</body>
+</html>

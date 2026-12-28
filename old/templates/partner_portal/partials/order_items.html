@@ -1,0 +1,12 @@
+{# 제품 항목 — 우리 왼쪽 목록 · 오른쪽 상세(erp-items-master-detail.css). 접수 확인 중에만 고친다(§4-4). #}
+{% from "partner_portal/partials/items_rail.html" import items_rail %}
+{% set editable = view.items_editable %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="fw-bold"><i class="fas fa-box"></i> 제품 항목(1..n)</div>
+</div>
+{% if editable %}
+<p class="small text-muted mb-2">저희 담당자가 확인하기 전이라 고칠 수 있습니다. 고친 뒤 아래 "품목 저장"을 눌러 주세요.</p>
+{% else %}
+<p class="small text-muted mb-2"><i class="fas fa-lock"></i> 도면 작업이 시작되어 고칠 수 없습니다. 바꿀 곳은 도면 탭의 "수정 요청"으로 보내 주세요.</p>
+{% endif %}
+{{ items_rail(view['items'], editable, item_photos, product_names | length > 0, option_catalog is not none) }}

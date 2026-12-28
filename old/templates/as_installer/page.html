@@ -1,0 +1,7 @@
+{% extends "cs/layout.html" %}
+
+{# AS 기사 휴대폰 화면 전체. 주소로 바로 들어왔을 때 쓴다.
+   스타일과 스크립트는 본문에 둔다. 셸이 본문만 갈아 끼울 때도 함께 실리게 하려는 것이다. #}
+{% block content %}
+{% include 'as_installer/body.html' %}
+{% endblock %}

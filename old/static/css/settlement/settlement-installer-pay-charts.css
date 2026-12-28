@@ -1,0 +1,58 @@
+/* 정산 · 설치 시공비 — [그래프 보기 ▾] 그래프 셋(installer-pay-charts.js 가 틀까지 직접 만든다).
+   시안: docs/design/mockups/settlement-installer-pay.html 95~112줄. 이 파일의 클래스는 모두 s-ipc- 로 시작한다. */
+
+/* 그래프 자리 안에 한 칸으로 들어가, 바깥이 격자든 아니든 가로를 다 쓴다 */
+.foms-settle .s-ipc {
+  --ipc-s1: #257de0; --ipc-s2: #f47230; --ipc-s3: #00b894;
+  --ipc-text: #191919; --ipc-text2: #666666; --ipc-grid: #e6e8ec;
+  position: relative; grid-column: 1 / -1; min-width: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 12px; margin-top: 12px;
+}
+.foms-settle .s-ipc-card {
+  position: relative; min-width: 0; padding: 12px 14px 10px;
+  border: 1px solid var(--s-line, #e6e8ec); border-radius: 10px; background: #fff;
+}
+.foms-settle .s-ipc-card--tall { grid-row: span 2; }
+.foms-settle .s-ipc-title { margin: 0; font-size: calc(16px * var(--s-fs, 1)); font-weight: 700; color: var(--ipc-text); }
+.foms-settle .s-ipc-sub { margin: 2px 0 6px; font-size: calc(14px * var(--s-fs, 1)); color: var(--ipc-text2); }
+.foms-settle .s-ipc-legend {
+  display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px;
+  font-size: calc(14px * var(--s-fs, 1)); color: var(--ipc-text2);
+}
+.foms-settle .s-ipc-legend[hidden] { display: none; }
+.foms-settle .s-ipc-sw { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+.foms-settle .s-ipc-sw--1 { background: var(--ipc-s1); }
+.foms-settle .s-ipc-sw--2 { background: var(--ipc-s2); }
+.foms-settle .s-ipc-sw--3 { background: var(--ipc-s3); }
+.foms-settle .s-ipc-box { width: 100%; }
+.foms-settle .s-ipc-box svg { display: block; }
+.foms-settle .s-ipc-empty { padding: 28px 8px; text-align: center; font-size: calc(15px * var(--s-fs, 1)); color: var(--s-muted, #666666); }
+
+/* 막대 · 눈금 · 글자 */
+.foms-settle .s-ipc-bar--1 { fill: var(--ipc-s1); }
+.foms-settle .s-ipc-bar--2 { fill: var(--ipc-s2); }
+.foms-settle .s-ipc-bar--3 { fill: var(--ipc-s3); }
+.foms-settle .s-ipc-grid { stroke: var(--ipc-grid); stroke-width: 1; }
+.foms-settle .s-ipc-text { fill: var(--ipc-text2); font-size: calc(14px * var(--s-fs, 1)); font-variant-numeric: tabular-nums; }
+.foms-settle .s-ipc-text--name { fill: var(--ipc-text); }
+.foms-settle .s-ipc-text--val { fill: var(--ipc-text); font-weight: 700; }
+.foms-settle .s-ipc-hitbg { fill: transparent; }
+.foms-settle .s-ipc-hit { outline: none; cursor: default; }
+.foms-settle .s-ipc-hit:hover .s-ipc-bar,
+.foms-settle .s-ipc-hit:focus .s-ipc-bar { filter: brightness(.9); }
+
+/* 값 풍선(마우스를 올리거나 Tab 으로 가면 뜬다) */
+.foms-settle .s-ipc-tip {
+  position: absolute; left: var(--tx, 0px); top: var(--ty, 0px); z-index: 5; max-width: 280px;
+  padding: 8px 12px; border-radius: 8px; background: #191919; color: #fff; pointer-events: none;
+  font-size: calc(14px * var(--s-fs, 1)); line-height: 1.5; font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 18px rgba(15, 17, 21, .25);
+}
+.foms-settle .s-ipc-tip[hidden] { display: none; }
+.foms-settle .s-ipc-tip b { display: block; margin-bottom: 2px; }
+.foms-settle .s-ipc-tip .s-ipc-sw { width: 10px; height: 10px; border-radius: 2px; }
+
+@media (max-width: 900px) {
+  .foms-settle .s-ipc { grid-template-columns: minmax(0, 1fr); }
+  .foms-settle .s-ipc-card--tall { grid-row: auto; }
+}

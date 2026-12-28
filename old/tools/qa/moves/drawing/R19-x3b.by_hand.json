@@ -1,0 +1,90 @@
+{
+ "static/js/drawing/hotfix-factory-pick.js:fileChosen": {
+  "why": "빈 묶음 대신 Map 에 담았다. 담고 지우는 때는 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::누른 공장은 다시 그려도 남고, 지운 파일의 것은 잊는다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:pressed": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::보내려고 골라 둔 시트 가운데 누른 것만 모은다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:setPressed": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::같은 파일을 두 번 올려도 따로 고른다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:makeSel": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::파일마다 이름과 공장 단추를 그리고, 파일이 없으면 칸을 감춘다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:row": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::파일마다 이름과 공장 단추를 그리고, 파일이 없으면 칸을 감춘다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:fileKey": {
+  "why": "몇 번째인지를 Map 으로 센다. 만드는 열쇠는 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::같은 파일을 두 번 올려도 따로 고른다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:filesBox": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::바로 반영 칸이 없는 화면에서는 아무 일도 하지 않는다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:renderFiles": {
+  "why": "타입을 붙이고, 다른 스크립트가 내놓은 이름을 hub 로 찾는다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::바꿀 도면의 공장이 기본값이고, 새 도면은 1공장이다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:collect": {
+  "why": "긴 함수를 뜻대로 나누고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::올라간 수가 다르면 이름으로 찾고, 같은 이름은 차례대로 하나씩 쓴다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:renderWizard": {
+  "why": "긴 함수를 뜻대로 나누고 타입을 붙였다. 다른 스크립트가 내놓은 이름은 hub 로 찾는다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::모두 보낼 때는 빈 시트를 빼고, 이름이 없으면 차례로 부른다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:wizardPicks": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::보내는 시트 가운데 공장을 바꾼 것만 돌려준다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:wizardSent": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::보낸 공장을 기억해 다시 열 때 보인다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:bind": {
+  "why": "긴 함수를 뜻대로 나누고 타입을 붙였다. 지켜보는 칸인지는 요소에 적지 않고 WeakSet 에 담는다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::창과 바로 반영 칸이 모두 보일 때 지금 시트 한 줄을 그린다"
+ },
+ "static/js/drawing/hotfix-factory-pick.js:safeJsonParse": {
+  "why": "여러 파일에 같은 꼴로 있던 것을 한 곳에 모았다. 못 읽으면 null 이고, 부르는 쪽이 빈 묶음으로 바꾼다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::공장 표를 읽을 수 없거나 바꿀 도면을 고르는 칸이 없으면 모두 1공장이다"
+ },
+ "static/js/drawing/sheet-factory.js:newKey": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::주소 · 머리글 · 본문을 그대로 보내고 서버가 준 것을 돌려준다"
+ },
+ "static/js/drawing/sheet-factory.js:post": {
+  "why": "보내고 답을 읽는 일은 함께 쓰는 sendJson 에 맡겼다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::거절 · 읽을 수 없는 답 · 끊김을 가려 돌려준다"
+ },
+ "static/js/drawing/sheet-factory.js:hostFor": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::열린 전달 창에서 불렀으면 그 창 안에 띄운다"
+ },
+ "static/js/drawing/sheet-factory.js:el": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::확인 창은 안전한 단추에 초점을 두고, 닫으면 누르던 자리로 돌려놓는다"
+ },
+ "static/js/drawing/sheet-factory.js:open": {
+  "why": "긴 함수를 뜻대로 나누고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::확인 창은 안전한 단추에 초점을 두고, 닫으면 누르던 자리로 돌려놓는다"
+ },
+ "static/js/drawing/sheet-factory.js:confirmMove": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::확인 창은 안전한 단추에 초점을 두고, 닫으면 누르던 자리로 돌려놓는다"
+ },
+ "static/js/drawing/sheet-factory.js:showBlocked": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::막힘 창은 서버 글에서 제목과 같은 앞머리만 뺀다"
+ },
+ "static/js/drawing/sheet-factory.js:move": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/factory.test.ts::서버가 물으면 확인 창을 띄우고, 옮기기를 눌러야 다시 보낸다"
+ }
+}

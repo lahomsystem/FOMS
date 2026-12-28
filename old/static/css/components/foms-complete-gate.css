@@ -1,0 +1,618 @@
+/* B5 시공 완료 게이트 바텀시트 (foms-complete-gate.js 제어). 인라인 스타일 금지 정책 준수. */
+
+.foms-cgate-sheet[hidden] {
+  display: none;
+}
+
+.foms-cgate-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.foms-cgate-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.foms-cgate-sheet__panel {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  max-height: calc(92vh / var(--foms-ui-zoom, 1));
+  overflow-y: auto;
+  background: var(--foms-surface, #fff);
+  color: var(--foms-text, #1f2937);
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.24);
+  animation: foms-cgate-slide-up 0.18s ease-out;
+}
+
+/* 아래로 쓸어내려 닫기(2026-12-13) — foms-complete-gate.js 가 손가락 따라 --foms-cgate-drag 를 바꾼다. 놓으면 제자리로 돌아온다. */
+.foms-cgate-sheet__panel.is-dragging,
+.foms-cgate-sheet__panel.is-settling {
+  animation: none;
+  transform: translateY(var(--foms-cgate-drag, 0px));
+}
+
+.foms-cgate-sheet__panel.is-settling {
+  transition: transform 0.18s ease-out;
+}
+
+@keyframes foms-cgate-slide-up {
+  from { transform: translateY(16px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.foms-cgate-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.foms-cgate-sheet__title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.foms-cgate-sheet__close {
+  border: 0;
+  background: transparent;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--foms-text-muted, #6b7280);
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.foms-cgate-sheet__customer {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--foms-text-muted, #4b5563);
+}
+
+.foms-cgate-sheet__customer:empty {
+  display: none;
+}
+
+/* 폰에서만 보이는 손잡이 · 3칸 진행 줄(아래 @media max-width 구간이 켠다). PC · 태블릿 가로는 예전 모양 그대로. */
+.foms-cgate-sheet__grab,
+.foms-cgate-prog {
+  display: none;
+}
+
+/* 기본(PC · 태블릿 가로 · 세로 태블릿 · 옛 폰 목록): 칸 순서가 바뀐 마크업(시공 후 → 서명 → 시공 전 → 메모)을 예전 배치로
+   되돌린다 — 위 줄에 시공 전 | 시공 후, 그 아래 서명 · 나눠 시공 목록 · 메모. 폰 새 화면은 아래 폰 구간이 한 줄로 바꾼다. */
+.foms-cgate-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+}
+
+.foms-cgate-body > * {
+  grid-column: 1 / -1;
+}
+
+.foms-cgate-body > .foms-cgate-group--before,
+.foms-cgate-body > .foms-cgate-group--after {
+  grid-row: 1;
+  margin-bottom: 14px;
+}
+
+.foms-cgate-body > .foms-cgate-group--before {
+  grid-column: 1;
+}
+
+.foms-cgate-body > .foms-cgate-group--after {
+  grid-column: 2;
+}
+
+.foms-cgate-group {
+  border: 1.5px solid var(--foms-border, #e5e7eb);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.foms-cgate-group__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.foms-cgate-group__head .foms-cgate-group__count,
+.foms-cgate-group__head .foms-cgate-sign__state {
+  margin-left: auto;
+}
+
+/* 필수 · 선택 표시 */
+.foms-cgate-tag {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--foms-text-muted, #6b7280);
+}
+
+.foms-cgate-tag--must {
+  font-weight: 700;
+  color: var(--foms-primary, #2563eb);
+}
+
+.foms-cgate-shots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.foms-cgate-group__title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--foms-text, #374151);
+}
+
+.foms-cgate-group__count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--foms-primary, #2563eb);
+}
+
+.foms-cgate-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 4px;
+}
+
+.foms-cgate-thumb {
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--foms-border, #d1d5db);
+  background: #f3f4f6;
+}
+
+.foms-cgate-tile {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  cursor: zoom-in;
+}
+
+.foms-cgate-tile.is-uploading .foms-cgate-thumb,
+.foms-cgate-tile.is-removing .foms-cgate-thumb {
+  opacity: 0.5;
+}
+
+/* 썸네일 오른쪽 위 작은 x 뱃지 — 누르면 그 사진을 지운다(2026-12-12). */
+.foms-cgate-tile__x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #374151;
+  color: #ffffff;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.foms-cgate-tile__x::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.foms-cgate-tile.is-uploading .foms-cgate-tile__x,
+.foms-cgate-tile.is-removing .foms-cgate-tile__x {
+  display: none;
+}
+
+/* [갤러리] 단추는 안드로이드에서만(foms-complete-gate.js 가 hidden 을 푼다) — display:block 이 hidden 을 이기지 않게. */
+.foms-cgate-upload {
+  display: block;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* [앨범] · ([갤러리] 안드로이드만) · [찍기] 단추를 같은 너비로 한 줄에(2026-12-11 협력사 사진 첨부처럼, 12-12 갤러리) */
+.foms-cgate-picks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.foms-cgate-upload__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  width: 100%;
+}
+
+/* 사진 단추는 글 없이 카메라 그림 하나(사장님 2026-12-13 '앨범 텍스트를 없애') — 그림을 크게 */
+.foms-cgate-upload__btn .fa-camera {
+  font-size: calc(24px * var(--foms-fs, 1));
+}
+
+/* 시공 완료 사진 다시 올리기 창(construction/partials/modals.html)도 같은 카메라 그림 단추(2026-12-13 '다시올리기도 앨범 파일 형식으로') */
+.foms-cons-reupload-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+  cursor: pointer;
+}
+
+.foms-cons-reupload-pick__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border: 1.5px dashed var(--fld-line-strong, #8f88ad);
+  border-radius: 12px;
+  background: var(--fld-surface, #fff);
+  color: var(--fld-action-text, #5443cf);
+  font-size: calc(24px * var(--foms-fs, 1));
+}
+
+.foms-cons-reupload-pick__count {
+  color: var(--fld-ink-2, #6b6785);
+  font-size: calc(15px * var(--foms-fs, 1));
+}
+
+.foms-cons-reupload-box {
+  border: 1px dashed var(--foms-border, #dee2e6);
+  border-radius: 8px;
+  background: var(--fld-surface-2, #f8f9fa);
+  padding: 16px;
+}
+
+.foms-cgate-sign {
+  border: 1.5px solid var(--foms-border, #e5e7eb);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.foms-cgate-sign__state {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--foms-text-muted, #6b7280);
+}
+
+.foms-cgate-sign__state.is-signed {
+  color: var(--foms-success, #16a34a);
+}
+
+.foms-cgate-sign__pad {
+  width: 100%;
+  height: 160px;
+  border: 1.5px dashed var(--foms-border, #cbd5e1);
+  border-radius: 10px;
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.foms-cgate-sign__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.foms-cgate-sheet__gate {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--foms-text, #374151);
+}
+
+.foms-cgate-sheet__error {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: var(--foms-danger, #dc2626);
+}
+
+.foms-cgate-sheet__error[hidden] {
+  display: none;
+}
+
+.foms-cgate-sheet__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.foms-cgate-sheet__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foms-text-muted, #6b7280);
+}
+
+.foms-cgate-sheet__field textarea {
+  width: 100%;
+  border: 1.5px solid var(--foms-border, #d1d5db);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  background: var(--foms-surface, #fff);
+  color: var(--foms-text, #1f2937);
+  resize: vertical;
+}
+
+.foms-cgate-sheet__complete {
+  width: 100%;
+  min-height: 48px;
+  font-weight: 700;
+}
+
+.foms-cgate-sheet__complete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+body.foms-cgate-open {
+  overflow: hidden;
+}
+
+/* 터치 태블릿 누름 칸 44px(보이는 크기, 2026-11-22 터치 점검) — 서명 [지우기] · [서명 저장] 이 화면 크기 80% 에서 29px 로
+   보였다. '44px ÷ 배율'로 잡아 80 · 90 · 100% 모두 보이는 44px, 단추 사이 8px. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .foms-cgate-sign__actions {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+  .foms-cgate-sign__actions .foms-btn {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+}
+
+/* 폰 새 시공 화면(2026-12-09 '다' 시안)에서만: 아래에서 올라오는 창 · 3칸 진행 줄 · 한 줄 칸 순서 · 아래 고정 단추.
+   창은 화면 뿌리(.erp-construction-dashboard) 안에 있고 새 화면(.fld-home 첫 화면 · .fld-detail 현장 상세)과 형제라서,
+   :has() 로 새 화면이 그려진 때만 입힌다 — 세로 태블릿(768-991px) · 옛 폰 목록은 예전 모양 그대로. 색은 새 시공 화면 토큰(--fld-*, foms-field-construction.css 가 .erp-construction-dashboard 에 선언)을 쓰고,
+   토큰이 없는 화면에서도 같은 색이 나오게 대체값을 둔다. */
+@media (max-width: 991.98px) {
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__backdrop {
+    background: var(--fld-scrim, rgba(46, 42, 68, 0.36));
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__panel {
+    padding: 0 16px;
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    background: var(--fld-surface, #fff);
+    color: var(--fld-ink, #2e2a44);
+    box-shadow: var(--fld-shadow-sheet, 0 -12px 36px rgba(46, 42, 68, 0.16));
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__grab {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 2px;
+    background: var(--fld-line-strong, #8f88ad);
+    opacity: 0.45;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__title {
+    font-size: calc(17px * var(--foms-fs, 1));
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__customer {
+    margin-bottom: 8px;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    color: var(--fld-ink-3, #6c6686);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-prog {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 4px 0 16px;
+    padding: 0;
+    list-style: none;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-prog__step {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 500;
+    color: var(--fld-ink-3, #6c6686);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-prog__step::before {
+    content: '';
+    height: 6px;
+    border-radius: 3px;
+    background: var(--fld-surface-2, #f5f2fb);
+    box-shadow: inset 0 0 0 1px var(--fld-line, #e7e2ee);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-prog__step.is-on {
+    font-weight: 700;
+    color: var(--fld-done-text, #027a51);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-prog__step.is-on::before {
+    background: var(--fld-done, #3dd3ae);
+    box-shadow: none;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding-bottom: 16px;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-body > * {
+    grid-row: auto;
+    grid-column: 1;
+    margin-bottom: 0;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-group,
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sign {
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-group__title,
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__label {
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--fld-ink, #2e2a44);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-tag {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    color: var(--fld-ink-3, #6c6686);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-tag--must {
+    font-weight: 700;
+    color: var(--fld-action-text, #5443cf);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-group__count,
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sign__state {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--fld-doing-text, #8a5a00);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-group--before .foms-cgate-group__count {
+    color: var(--fld-ink-3, #6c6686);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-group__count.is-ok,
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sign__state.is-signed {
+    color: var(--fld-done-text, #027a51);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-shots {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-thumbs {
+    display: contents;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-thumb {
+    width: 68px;
+    height: 68px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fld-surface-2, #f5f2fb);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-picks {
+    display: contents;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-upload {
+    flex: none;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-upload__btn {
+    flex-direction: column;
+    gap: 2px;
+    width: 68px;
+    height: 68px;
+    min-height: 68px;
+    padding: 0;
+    border: 1.5px dashed var(--fld-line-strong, #8f88ad);
+    border-radius: 12px;
+    background: var(--fld-surface, #fff);
+    color: var(--fld-action-text, #5443cf);
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 600;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sign__pad {
+    height: 120px;
+    border: 1.5px dashed var(--fld-line-strong, #8f88ad);
+    border-radius: 12px;
+    background: var(--fld-surface-2, #f5f2fb);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sign__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sign__actions .foms-btn {
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet [data-foms-cgate-sign-clear] {
+    border: 1px solid var(--fld-line, #e7e2ee);
+    background: var(--fld-surface, #fff);
+    color: var(--fld-ink, #2e2a44);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet [data-foms-cgate-sign-save] {
+    border: 0;
+    background: var(--fld-action-soft, #f1eeff);
+    color: var(--fld-action-text, #5443cf);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__field {
+    margin: 0;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__field textarea {
+    border: 1px solid var(--fld-line, #e7e2ee);
+    border-radius: 12px;
+    background: var(--fld-surface, #fff);
+    color: var(--fld-ink, #2e2a44);
+    font-size: calc(15px * var(--foms-fs, 1));
+    resize: none;
+  }
+  /* 아래 고정: 남은 것 한 문장 + [시공 완료]. 창을 내려도 늘 보인다. */
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: grid;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--fld-line, #e7e2ee);
+    background: var(--fld-surface, #fff);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__foot > p {
+    margin: 0;
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet [data-foms-cgate-status] {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 500;
+    color: var(--fld-doing-text, #8a5a00);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet [data-foms-cgate-status].is-ok {
+    color: var(--fld-done-text, #027a51);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__complete {
+    min-height: 48px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fld-action, #6c5ce7);
+    color: var(--fld-on-action, #fff);
+    font-size: calc(16px * var(--foms-fs, 1));
+    box-shadow: var(--fld-shadow-action, 0 6px 14px rgba(108, 92, 231, 0.26));
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-sheet__complete:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+  }
+}

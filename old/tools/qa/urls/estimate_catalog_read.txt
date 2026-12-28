@@ -1,0 +1,33 @@
+# 제품 설정의 읽기. 앞의 `@` 는 로그인할 사람이고 없으면 관리자다.
+# 첫 줄에서 guest 계정을 꺼 로그인을 푼다. `=> 번호` 가 없으면 200번대다. 거절도 대개 200 에 success:false 로 답한다.
+POST /admin/partners/users/6/toggle form {} => 302
+
+/wdcalculator/product-settings
+@sales /wdcalculator/product-settings
+@freelancer /wdcalculator/product-settings => 302
+@partner /wdcalculator/product-settings => 302
+@guest /wdcalculator/product-settings => 302
+
+/api/wdcalculator/products
+@sales /api/wdcalculator/products
+@freelancer /api/wdcalculator/products
+@partner /api/wdcalculator/products => 403
+@guest /api/wdcalculator/products => 302
+
+/api/wdcalculator/additional-options/categories
+@sales /api/wdcalculator/additional-options/categories
+@freelancer /api/wdcalculator/additional-options/categories
+@partner /api/wdcalculator/additional-options/categories => 403
+@guest /api/wdcalculator/additional-options/categories => 302
+
+/api/wdcalculator/notes/categories
+@sales /api/wdcalculator/notes/categories
+@freelancer /api/wdcalculator/notes/categories => 403
+@partner /api/wdcalculator/notes/categories => 403
+@guest /api/wdcalculator/notes/categories => 302
+
+/api/wdcalculator/spec-field-presets
+@sales /api/wdcalculator/spec-field-presets
+@freelancer /api/wdcalculator/spec-field-presets
+@partner /api/wdcalculator/spec-field-presets => 403
+@guest /api/wdcalculator/spec-field-presets => 302

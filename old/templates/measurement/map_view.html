@@ -1,0 +1,3114 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <script>
+        if (typeof window.FOMS_DEBUG === 'undefined') {
+            window.FOMS_DEBUG = false;
+        }
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>주문 위치 지도 - FOMS</title>
+
+    {# 이 파일은 layout_head 를 쓰지 않는 standalone 문서라 CSRF 배선을 직접 include 한다.
+       빠지면 이 화면의 모든 mutation(주소 수정·담당자 저장)이 403 invalid_csrf_token 이 된다. #}
+    {% include "partials/shared/csrf_bootstrap.html" %}
+
+    <!-- 지도 origin preconnect: Kakao SDK 가 lazy 주입이라 DNS+TLS 가 늦게 시작된다.
+         핸드셰이크를 head 시점에 선점해 지도 첫 타일까지의 직렬 구간을 줄인다.
+         이 페이지는 standalone head 라 항상 지도 페이지 — 게이트 없이 항상 내보낸다. -->
+    <link rel="preconnect" href="https://dapi.kakao.com" crossorigin>
+    <link rel="preconnect" href="https://mts.daumcdn.net" crossorigin>
+    <link rel="preconnect" href="https://t1.daumcdn.net" crossorigin>
+
+    <!-- 지도 조기 부팅(EARLY BOOT) — 2026-08-11 실측 계측 기반.
+         계측(production, 25건): 첫 마커까지 콜드 1904ms 중 지도 자체는 650ms뿐이고
+         나머지 1254ms 는 "문서+CSS/JS 다 받고 DOMContentLoaded 가 뜰 때까지" 였다.
+         SDK 다운로드와 /api/map_data 가 DCL 콜백 안에서 출발했기 때문(구 warm 위치).
+         여기서 head 파싱 시점에 둘 다 출발시켜 그 대기를 걷어낸다.
+           - SDK: script 주입 소유권을 head 가 가져간다(map-view-kakao.js loadSdk 는
+                  window.__FOMS_KAKAO_SDK 가 있으면 중복 주입 없이 이 약속을 소비).
+           - 주문 데이터: loadMapKakao 와 **완전히 동일한 규칙**으로 URL 을 만들어 미리 fetch.
+                  URL 이 한 글자라도 다르면 소비되지 않고 평소대로 재요청 — 오조회 위험 없음.
+         G1/G2 무영향: 렌더 차단 <script src> 를 추가하지 않는다(async 주입). -->
+    <script>
+        (function () {
+            'use strict';
+            // Jinja→JS: tojson 이 JS 문자열 리터럴을 직접 생성(JSON.parse 문자열 파싱 금지 규칙 준수)
+            var KAKAO_KEY = {{ kakao_js_key | tojson }};
+
+            // ── 1) 카카오 SDK 선주입 ─────────────────────────────────────────
+            // autoload=false 라 sdk.js 수신 후 kakao.maps.load() 로 본체 청크를 한 번 더
+            // 받아야 한다(2홉). 그 2홉을 문서 파싱과 겹치게 앞당긴다.
+            window.__FOMS_KAKAO_SDK = new Promise(function (resolve) {
+                if (!KAKAO_KEY) { resolve(false); return; }
+                var s = document.createElement('script');
+                s.id = 'foms-kakao-maps-sdk';
+                s.async = true;
+                s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' +
+                    encodeURIComponent(KAKAO_KEY) + '&autoload=false';
+                s.onload = function () {
+                    if (!(window.kakao && window.kakao.maps && window.kakao.maps.load)) { resolve(false); return; }
+                    window.kakao.maps.load(function () {
+                        resolve(!!(window.kakao.maps && window.kakao.maps.Map));
+                    });
+                };
+                s.onerror = function () { resolve(false); };
+                document.head.appendChild(s);
+            });
+
+            // ── 2) /api/map_data 선요청 ──────────────────────────────────────
+            // loadMapKakao(아래 인라인)의 파라미터 조립 순서와 1:1 동일해야 한다. 초기값은
+            // 전부 URL 쿼리에서 나오므로(DOM 입력값은 그 URL 값으로 초기화됨) head 에서 재현 가능.
+            try {
+                var qs = new URLSearchParams(window.location.search);
+                var dashboard = qs.get('dashboard') || '';
+                var isAs = dashboard === 'as';
+                var d = new Date();
+                var todayIso = [
+                    d.getFullYear(),
+                    String(d.getMonth() + 1).padStart(2, '0'),
+                    String(d.getDate()).padStart(2, '0')
+                ].join('-');
+                var date = qs.get('date') || todayIso;
+                var status = (dashboard === 'measurement') ? 'ALL' : (qs.get('status') || 'ALL');
+                var manager = (qs.get('manager') || '').trim();
+                var q = (qs.get('q') || qs.get('search') || '').trim();
+                var mine = qs.get('mine') || '';
+
+                var params = new URLSearchParams({ enqueue: '1' });
+                if (isAs) {
+                    params.set('status', 'ALL');
+                    var bucket = qs.get('bucket') || '';
+                    if (bucket) params.set('bucket', bucket);
+                    var availDays = qs.get('avail_days') || '';
+                    var availTime = qs.get('avail_time') || '';
+                    if (availDays) params.set('avail_days', availDays);
+                    if (availTime) params.set('avail_time', availTime);
+                } else {
+                    params.set('date', date);
+                    params.set('status', status);
+                }
+                if (manager) params.set('manager', manager);
+                if (q) params.set('q', q);
+                if (dashboard) params.set('dashboard', dashboard);
+                if (mine) params.set('mine', mine);
+                // 출고 지도: 출고 표 번호(o)는 표에서 연 그 날짜일 때만 싣는다(아래 loadMapKakao 와 같은 순서).
+                if (dashboard === 'shipment' && qs.get('o')) params.set('o', qs.get('o'));
+
+                var url = '/api/map_data?' + params;
+                var promise = fetch(url).then(function (r) { return r.json(); });
+                // 소비자가 붙기 전 거부되면 unhandledrejection 이 뜨므로 별도 핸들로 흡수
+                // (소비 측 .catch 는 그대로 동작 — 같은 promise 를 각자 체이닝한다).
+                promise.catch(function () { });
+                window.__FOMS_MAP_EARLY = { url: url, promise: promise, used: false };
+            } catch (e) {
+                // 선요청 실패는 무해 — loadMapKakao 가 평소대로 직접 요청한다.
+            }
+        })();
+    </script>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS" crossorigin="anonymous">
+
+    <!-- Custom CSS -->
+    <style>
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 헤더는 일반 흐름의 flex 아이템이라 실제 높이만큼만 차지한다.
+           (이전엔 position:fixed + 고정 64px 오프셋이라 실제 헤더 높이(약 89px)와
+            어긋나 지도/주문목록 상단이 25px 가려졌다 → flex 레이아웃으로 경계 정렬) */
+        .header-bar {
+            background: linear-gradient(135deg, #0d6efd, #0056b3);
+            color: white;
+            padding: 10px 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            flex: 0 0 auto;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            min-height: 44px;
+        }
+
+        .header-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin: 0;
+            flex-shrink: 0;
+        }
+
+        .header-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            align-items: flex-end;
+            min-width: 0;
+            flex: 1 1 auto;
+            max-width: 480px;
+        }
+
+        .filters-row {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .filters-row .filter-group {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filters-row .filter-group.filter-group-manager {
+            flex: 1 1 auto;
+            min-width: 80px;
+        }
+
+        .filters-row .filter-label {
+            flex-shrink: 0;
+            min-width: 42px;
+            white-space: nowrap;
+        }
+
+        .filters-row-search {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+        }
+
+        .filters-row-search .filter-label {
+            flex-shrink: 0;
+            min-width: 42px;
+            white-space: nowrap;
+        }
+
+        #map-search-input {
+            flex: 1 1 auto;
+            min-width: 0;
+            max-width: 200px;
+        }
+
+        .actions-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .manager-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .filter-label {
+            font-size: 0.8rem;
+            margin: 0;
+            font-weight: 500;
+        }
+
+        .form-select-sm {
+            padding: 4px 10px;
+            font-size: 0.82rem;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background-color: rgba(255, 255, 255, 0.15);
+            color: white;
+            border-radius: 6px;
+        }
+
+        #manager-filter {
+            color: #ffffff;
+        }
+
+        #manager-filter::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        #status-filter {
+            width: 72px;
+        }
+
+        #date-filter {
+            width: 100px;
+        }
+
+        .manager-actions #manager-filter {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .form-select-sm option {
+            background-color: #0d6efd;
+            color: white;
+        }
+
+        .btn-header {
+            padding: 5px 12px;
+            font-size: 0.82rem;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background-color: rgba(255, 255, 255, 0.15);
+            color: white;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .btn-header-icon {
+            padding: 2px 6px;
+            min-width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .btn-header:hover {
+            background-color: rgba(255, 255, 255, 0.25);
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-header-close {
+            background-color: rgba(220, 53, 69, 0.9) !important;
+            border-color: rgba(255, 255, 255, 0.5) !important;
+            color: white !important;
+        }
+
+        .btn-header-close:hover {
+            background-color: #dc3545 !important;
+            color: white !important;
+            border-color: #fff !important;
+            box-shadow: 0 2px 6px rgba(220, 53, 69, 0.5);
+        }
+
+        /* ── AS 지도 PC 필터 스킨 (body.map-as-mode · ≥891px 이중 게이트) ──
+           페르소나: AS 담당이 방문 동선을 짜며 분류·가능시간을 하루에도 수십 번 전환.
+           반투명 흰 글자 셀렉트는 값 판독이 느리다 → 흰 필드 + 진한 글자,
+           기본값이 아닌 필터엔 앰버 링(.filter-active)으로 "지금 걸린 조건" 즉시 식별,
+           하나라도 걸리면 초기화 버튼 노출. 모바일(≤890px)·실측 지도는 기존 스킨 유지. */
+        @media (min-width: 891px) {
+            body.map-as-mode .header-controls {
+                max-width: 620px;
+            }
+
+            body.map-as-mode .filters-row .filter-label,
+            body.map-as-mode .filters-row-search .filter-label {
+                color: rgba(255, 255, 255, 0.85);
+                font-size: 0.74rem;
+                font-weight: 600;
+                letter-spacing: 0.02em;
+                min-width: auto;
+            }
+
+            body.map-as-mode .form-select-sm {
+                background-color: #ffffff;
+                color: #212529;
+                border: 1px solid #ffffff;
+                border-radius: 7px;
+                box-shadow: 0 1px 2px rgba(0, 24, 64, 0.18);
+                font-weight: 500;
+            }
+
+            body.map-as-mode select.form-select-sm {
+                -webkit-appearance: none;
+                appearance: none;
+                padding-right: 24px;
+                background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236c757d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+                background-repeat: no-repeat;
+                background-position: right 8px center;
+                background-size: 10px 6px;
+            }
+
+            body.map-as-mode .form-select-sm option {
+                background-color: #ffffff;
+                color: #212529;
+            }
+
+            body.map-as-mode #manager-filter,
+            body.map-as-mode #map-search-input {
+                color: #212529;
+            }
+
+            body.map-as-mode #manager-filter::placeholder,
+            body.map-as-mode #map-search-input::placeholder {
+                color: #94a3b8;
+            }
+
+            body.map-as-mode #map-search-input {
+                max-width: 260px;
+            }
+
+            body.map-as-mode .form-select-sm:hover {
+                border-color: #9ec5fe;
+            }
+
+            body.map-as-mode .form-select-sm:focus {
+                outline: none;
+                border-color: #66a3ff;
+                box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
+            }
+
+            body.map-as-mode .form-select-sm.filter-active {
+                border-color: #ffc107;
+                box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.55);
+                font-weight: 700;
+            }
+        }
+
+        @media (max-width: 890px) {
+            /* 필터 초기화 버튼은 PC 스킨 전용 — 모바일 압축 바 무변경 */
+            #map-filter-reset {
+                display: none;
+            }
+        }
+
+        .map-container {
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            position: relative;
+            display: flex;
+            gap: 0;
+            align-items: stretch;
+        }
+
+        .map-left {
+            flex: 1;
+            position: relative;
+            min-width: 0;
+            background-color: #fff;
+            height: 100%;
+        }
+
+        #map-content {
+            height: 100%;
+            width: 100%;
+        }
+
+        /* :not(.foms-kmap-routecalc): 경로 계산 패널은 지도 좌상단 absolute 오버레이 —
+           이 블록의 !important(relative·100%)가 패널을 지도 밖으로 유배시켰던 실사고. */
+        #map-content>div:not(.foms-kmap-routecalc),
+        #map-content>div>div:not(.foms-kmap-routecalc) {
+            height: 100% !important;
+            width: 100% !important;
+            padding-bottom: 0 !important;
+            position: relative !important;
+        }
+
+        #map-content iframe {
+            position: absolute;
+            inset: 0;
+        }
+
+        .map-right-panel {
+            width: 420px;
+            background-color: #fff;
+            border-left: 2px solid #dee2e6;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: -2px 0 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .order-list-header {
+            padding: 1rem 1.25rem;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-bottom: 2px solid #dee2e6;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #495057;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .order-list-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.75rem;
+            background-color: #f8f9fa;
+        }
+
+        .order-item {
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: #fff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .order-item:hover {
+            background-color: #f0f7ff;
+            border-color: #0d6efd;
+            box-shadow: 0 2px 8px rgba(13, 110, 253, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .order-item.selected {
+            background-color: rgba(13, 110, 253, .08);
+            border-color: #0d6efd;
+            border-width: 2px;
+            box-shadow: 0 2px 8px rgba(13, 110, 253, 0.2);
+        }
+
+        .order-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .order-id {
+            font-weight: 700;
+            color: #0d6efd;
+            font-size: 1.1rem;
+        }
+
+        .order-status {
+            font-size: 0.8rem;
+            padding: 0.3em 0.6em;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .order-info {
+            font-size: 0.9rem;
+            color: #495057;
+            line-height: 1.6;
+        }
+
+        .order-info-row {
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .order-info-label {
+            font-weight: 600;
+            color: #6c757d;
+            min-width: 70px;
+            font-size: 0.85rem;
+        }
+
+        .order-info-value {
+            color: #212529;
+            flex: 1;
+            font-size: 0.9rem;
+        }
+
+        /* ── AS 지도 카드 AS 정보 표면 (v3) — as 모드에서만 렌더되는 클래스라 body 게이트 불요 ── */
+        .as-card-badges {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .as-bucket-badge {
+            font-size: 0.78rem;
+            padding: 0.3em 0.6em;
+            border-radius: 6px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        /* AS 탭 pill 의미색 동기: 확정=초록 / 미결=주황 / 미정=회색 / 유상미확정=보라 */
+        .as-bucket-badge--visit_confirmed { background: #d3f9d8; color: #2b8a3e; }
+        .as-bucket-badge--pending { background: #ffe8cc; color: #d9480f; }
+        .as-bucket-badge--unassigned { background: #e9ecef; color: #495057; }
+        .as-bucket-badge--paid_unconfirmed { background: #f3e8ff; color: #7048e8; }
+
+        /* T15d: 카드 인라인 회차 차트 확장(읽기 전용 fragment). 골격은
+           foms-as-round-chart.css 소유 — 여기는 카드 안 배치 여백만. */
+        .as-card-chart {
+            margin-top: 8px;
+            cursor: default;
+        }
+
+        .as-card-chart__status {
+            padding: 8px 4px;
+            font-size: 0.82rem;
+            color: #868e96;
+        }
+
+        .as-card-chart__status--error { color: #e03131; }
+
+        /* 유상 확정 배지(as-dashboard erp-as-billing-badge--paid 색 동기) */
+        .as-billing-badge-paid {
+            background: #f59f00;
+            color: #fff;
+            font-size: 0.75rem;
+            padding: 0.25em 0.55em;
+            border-radius: 4px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .as-dday {
+            font-weight: 700;
+            color: #495057;
+        }
+
+        .as-dday--imminent,
+        .as-dday--overdue {
+            color: #e03131;
+        }
+
+        .as-visit-undecided {
+            color: #e8590c;
+            font-weight: 700;
+        }
+
+        .as-avail-chip {
+            display: inline-block;
+            padding: 0.15em 0.55em;
+            border-radius: 999px;
+            background: #e7f5ff;
+            color: #1971c2;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .as-avail-unknown {
+            color: #adb5bd;
+        }
+
+        .order-detail-panel {
+            padding: 1.25rem;
+            background-color: #fff;
+            border-top: 2px solid #dee2e6;
+            max-height: 50%;
+            overflow-y: auto;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .order-detail-header {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #495057;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .order-detail-content {
+            font-size: 0.95rem;
+        }
+
+        .detail-section {
+            margin-bottom: 1.25rem;
+        }
+
+        .detail-section-title {
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: #0d6efd;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #6c757d;
+            min-width: 100px;
+            font-size: 0.9rem;
+        }
+
+        .detail-value {
+            color: #212529;
+            text-align: right;
+            flex: 1;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .status-RECEIVED {
+            background-color: #007bff;
+        }
+
+        .status-MEASURE,
+        .status-MEASURED {
+            background-color: #28a745;
+        }
+
+        .status-DRAWING {
+            background-color: #6f42c1;
+        }
+
+        .status-CONFIRM {
+            background-color: #0d6efd;
+        }
+
+        .status-PRODUCTION {
+            background-color: #fd7e14;
+        }
+
+        .status-CONSTRUCTION {
+            background-color: #20c997;
+        }
+
+        .status-CS {
+            background-color: #dc3545;
+        }
+
+        .status-SCHEDULED {
+            background-color: #ffc107;
+            color: #000;
+        }
+
+        .status-SHIPPED_PENDING {
+            background-color: #17a2b8;
+        }
+
+        .status-COMPLETED {
+            background-color: #6c757d;
+        }
+
+        .status-AS_RECEIVED {
+            background-color: #7b1fa2;
+        }
+
+        .status-AS_COMPLETED {
+            background-color: #00695c;
+        }
+
+        /* 주소 변환 실패 - 분홍색 스타일 */
+        .order-item.geocode-failed {
+            background-color: #fff0f3;
+            border-left: 4px solid #e91e7d;
+        }
+
+        .order-item.geocode-failed:hover {
+            background-color: #ffe0e8;
+            border-color: #d6336c;
+        }
+
+        .order-item.geocode-failed.selected {
+            background-color: #ffd4e0;
+            border-color: #e91e7d;
+        }
+
+        .geocode-failed-badge {
+            background-color: #e91e7d;
+            color: white;
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 700;
+            margin-left: 4px;
+        }
+
+        .geocode-failed-badge i {
+            font-size: 0.65rem;
+        }
+
+        /* 주소 변환 중 - 옅은 노란색 (pending, 2026-03-15) */
+        .order-item.geocode-pending {
+            background-color: #fff8e1;
+            border-left: 4px solid #ffc107;
+        }
+
+        .order-item.geocode-pending:hover {
+            background-color: #ffecb3;
+            border-color: #ffb300;
+        }
+
+        .order-item.geocode-pending.selected {
+            background-color: #ffe082;
+            border-color: #ffc107;
+        }
+
+        .geocode-pending-badge {
+            background-color: #ffc107;
+            color: #000;
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 700;
+            margin-left: 4px;
+        }
+
+        .geocode-pending-badge i {
+            font-size: 0.65rem;
+        }
+
+        .btn-edit-address {
+            padding: 2px 8px;
+            font-size: 0.75rem;
+            line-height: 1;
+            border-radius: 4px;
+            margin-left: 6px;
+        }
+
+        .map-manager-edit {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            column-gap: 4px;
+            row-gap: 3px;
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+        }
+
+        .map-manager-edit--stacked {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .map-manager-edit__actions {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 3px;
+            flex-shrink: 0;
+            min-width: 0;
+        }
+
+        .map-manager-edit--stacked .map-manager-edit__actions {
+            justify-content: flex-start;
+        }
+
+        .map-manager-edit__input {
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+            height: 24px;
+            padding: 1px 6px;
+            font-size: 0.75rem;
+            line-height: 1.2;
+        }
+
+        .map-manager-edit__button {
+            width: 18px;
+            height: 18px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border-radius: 4px;
+            font-size: 0.56rem;
+            line-height: 1;
+        }
+
+        .map-manager-edit__button i {
+            pointer-events: none;
+        }
+
+        .map-manager-edit__button.is-disabled {
+            opacity: 0.55;
+            pointer-events: none;
+        }
+
+        .order-info-row--manager {
+            align-items: center;
+        }
+
+        .order-info-row--manager .order-info-label {
+            min-width: 56px;
+        }
+
+        .map-manager-dropdown {
+            position: fixed;
+            z-index: 99999;
+            max-height: 240px;
+            overflow-y: auto;
+            min-width: 120px;
+        }
+
+        .map-manager-dropdown .dropdown-item {
+            padding: 8px 14px;
+            font-size: 0.9rem;
+        }
+
+        /* 모바일/태블릿 세로: 주문 목록은 map-mobile.css 가 3-스냅 바텀시트(fixed)로
+           승격한다 — 여기서는 스택 방향만 잡고 60/40 높이 고정은 두지 않는다
+           (고정 40% 가 카드 1건도 못 보여주던 원인). 경계는 시트 게이트와 동일한
+           991.98px — 992px 정확히에서는 PC 2-pane 이 그대로 유지된다. */
+        @media (max-width: 991.98px) {
+            .map-container {
+                flex-direction: column;
+            }
+
+            .map-right-panel {
+                width: 100%;
+                border-left: none;
+            }
+        }
+
+        /* 모바일: 헤더 1줄 (제목 숨김 · 필터/검색 flatten) */
+        @media (max-width: 890px) {
+            .header-bar {
+                min-height: auto;
+                height: auto;
+                padding: 6px 8px;
+            }
+
+            .header-content {
+                flex-direction: row;
+                align-items: center;
+                gap: 4px;
+                min-height: 0;
+            }
+
+            /* 날짜 필터가 일자 표시 — 긴 제목 줄 제거 */
+            .header-title {
+                display: none;
+            }
+
+            .header-controls {
+                flex-direction: row;
+                flex-wrap: nowrap;
+                align-items: center;
+                gap: 4px;
+                max-width: none;
+                width: 100%;
+            }
+
+            /* 두 필터 행을 한 flex 줄로 합침 */
+            .filters-row,
+            .filters-row-search {
+                display: contents;
+            }
+
+            .filters-row .filter-group {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                gap: 2px;
+            }
+
+            .filters-row .filter-group.filter-group-manager {
+                flex: 1 1 0;
+                min-width: 0;
+                max-width: none;
+            }
+
+            .filters-row .filter-label,
+            .filters-row-search .filter-label {
+                display: none;
+            }
+
+            .form-select-sm {
+                padding: 3px 6px;
+                font-size: 0.78rem;
+            }
+
+            #date-filter {
+                width: 7.75rem;
+                min-width: 7.75rem;
+                flex: 0 0 auto;
+            }
+
+            #status-filter {
+                width: 56px;
+            }
+
+            .manager-actions {
+                width: 100%;
+                gap: 4px;
+            }
+
+            .manager-actions #manager-filter {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+
+            #map-search-input {
+                flex: 1 1 0;
+                min-width: 0;
+                max-width: none;
+            }
+
+            .btn-header-icon {
+                min-width: 26px;
+                height: 26px;
+                padding: 2px 4px;
+                font-size: 0.7rem;
+                flex-shrink: 0;
+            }
+
+            .btn-header {
+                min-width: 0;
+                padding: 3px 6px;
+                font-size: 0.78rem;
+            }
+
+            .map-manager-edit__input {
+                height: 22px;
+                padding: 1px 5px;
+                font-size: 0.72rem;
+            }
+
+            .map-manager-edit__button {
+                width: 16px;
+                height: 16px;
+                font-size: 0.52rem;
+            }
+
+            .order-info-row--manager .order-info-label {
+                min-width: 52px;
+            }
+        }
+
+        @media (max-width: 615px) {
+            .header-bar {
+                padding: 4px 6px;
+            }
+
+            #date-filter {
+                width: 7.25rem;
+                min-width: 7.25rem;
+            }
+
+            .form-select-sm {
+                padding: 2px 4px;
+                font-size: 0.72rem;
+            }
+
+            .btn-header-icon {
+                min-width: 24px;
+                height: 24px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            #date-filter {
+                width: 6.75rem;
+                min-width: 6.75rem;
+            }
+
+            .btn-header-icon {
+                min-width: 22px;
+                height: 22px;
+            }
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(248, 249, 250, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+
+        .loading-content {
+            text-align: center;
+            color: #0d6efd;
+        }
+
+        .loading-spinner {
+            margin-bottom: 15px;
+        }
+
+        .error-message {
+            color: #dc3545;
+            text-align: center;
+            padding: 20px;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            margin: 20px;
+        }
+
+        #map-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        #map-content iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* ── 카카오 지도 클라이언트 렌더 (folium 폴백과 병행) ───────────── */
+        .foms-kmap-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .foms-kmap-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            border: 2px solid #fff;
+            font-weight: 600;
+            font-size: 14px;
+            line-height: 1.2;
+            white-space: nowrap;
+            max-width: 190px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+        }
+
+        .foms-kmap-pill__name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .foms-kmap-pill__dup {
+            padding: 1px 7px;
+            border-radius: 9999px;
+            background: #fff;
+            color: #5a1f38;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* AS 지도 v3: 팝업 방문일 D-day 강조(카드 .as-dday 계열과 의미색 동기) */
+        .foms-kmap-as-danger {
+            color: #e03131;
+            font-weight: 700;
+        }
+
+        .foms-kmap-as-dday {
+            font-weight: 700;
+        }
+
+        .foms-kmap-as-undecided {
+            color: #e8590c;
+            font-weight: 700;
+        }
+
+        /* AS 지도 v3(F4): 방문일 미정 핀 — 테두리 점선(색 추가 없음) */
+        .foms-kmap-pill--as-undecided {
+            border-style: dashed;
+        }
+
+        /* AS 지도: 주말 가능 표식(가능시간 데이터 있는 건만) */
+        .foms-kmap-pill__wknd {
+            padding: 1px 5px;
+            border-radius: 9999px;
+            background: #ede9fe;
+            color: #5b21b6;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .foms-kmap-popup {
+            width: 300px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+            font-size: 13px;
+            overflow: hidden;
+            /* 카카오 CustomOverlay 래퍼가 white-space:nowrap을 상속시킨다 — 리셋 없으면
+               주소가 한 줄로 잘리고 그룹 행이 300px 밖으로 가로 넘침(overflow:hidden에 클립) */
+            white-space: normal;
+        }
+
+        .foms-kmap-popup__head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .foms-kmap-popup__close {
+            border: none;
+            background: none;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            color: #6c757d;
+        }
+
+        .foms-kmap-popup__table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .foms-kmap-popup__table th {
+            text-align: left;
+            padding: 4px 8px 4px 12px;
+            white-space: nowrap;
+            color: #495057;
+            vertical-align: top;
+        }
+
+        .foms-kmap-popup__table td {
+            padding: 4px 12px 4px 0;
+            word-break: break-all;
+        }
+
+        .foms-kmap-popup__actions {
+            padding: 8px 12px;
+            border-top: 1px solid #e9ecef;
+            text-align: right;
+        }
+
+        /* 접힌 대표 마커 클릭: 그룹 내 주문 목록 팝업 */
+        .foms-kmap-popup__group {
+            padding: 8px 12px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .foms-kmap-popup__group-addr {
+            color: #6c757d;
+            margin-bottom: 6px;
+            word-break: break-all;
+        }
+
+        .foms-kmap-popup__group-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 0;
+            border-top: 1px solid #f1f3f5;
+        }
+
+        .foms-kmap-popup__group-main {
+            min-width: 0;
+        }
+
+        /* 그룹/클러스터 팝업 행 상태 점 — 색은 데이터 주도(STATUS_COLORS) 동적 배경 */
+        .foms-kmap-popup__status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 4px;
+            vertical-align: middle;
+            flex: none;
+        }
+
+        /* 주문↔주문 경로 계산: 상태/결과 패널 + 출발·도착 pill 강조 */
+        /* 특이도 주의: 레거시 folium 레이아웃 규칙 #map-content > div > div
+           { position:relative; height:100% } 가 ID 특이도로 이 패널을 덮어
+           화면 밖으로 흘렸던 실사고 — #map-content 접두로 승격 + height 명시. */
+        #map-content .foms-kmap-routecalc,
+        .foms-kmap-routecalc {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            height: auto;
+            z-index: 400; /* 카카오 내부 pane·순번 핀(zIndex 300대) 위 */
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+            font-size: 12.5px;
+            padding: 10px 12px;
+            max-width: 240px;
+        }
+
+        .foms-kmap-routecalc__head {
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .foms-kmap-routecalc__hint {
+            color: #6c757d;
+            margin-top: 4px;
+        }
+
+        .foms-kmap-routecalc__error {
+            color: #721c24;
+        }
+
+        .foms-kmap-routecalc__reset {
+            margin-top: 8px;
+        }
+
+        .foms-kmap-pill--route-start {
+            box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #16a34a, 0 2px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        .foms-kmap-pill--route-end {
+            box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #ff4757, 0 2px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        @media (max-width: 768px) {
+            .foms-kmap-pill {
+                font-size: 16px;
+                padding: 8px 14px;
+                min-height: 40px;
+            }
+        }
+    </style>
+    <!-- 모바일/태블릿 세로 스킨(바텀시트·컴팩트 팝업·상세 풀시트). 위 인라인 <style> 뒤에
+         로드돼야 동일 특이성 규칙에서 이긴다 — 링크 순서 변경 금지. -->
+    <link rel="stylesheet" href="{{ asset_url('css/measurement/map-mobile.css') }}">
+    <!-- T15d: AS 카드 인라인 확장이 ver7 회차 차트 fragment 를 끼워 넣는다 — 칩 색은
+         foms-as-timeline.css, 차트 골격은 foms-as-round-chart.css 소유(대시보드와 동일 SSOT). -->
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-timeline.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-chart.css') }}">
+    <!-- 긴급 알림 빨간 창(SPEC 2026-10-02 urgent-alert-everywhere) — standalone 지도에서도 띄운다. -->
+    {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-urgent.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">{% endif %}
+</head>
+
+<body>
+    <div class="header-bar">
+        <div class="header-content">
+            <h1 class="header-title">
+                <i class="fas fa-map-marked-alt"></i> 주문 위치 지도
+            </h1>
+
+            <div class="header-controls">
+                <div class="filters-row">
+                    <div class="filter-group" id="date-filter-group">
+                        <label class="filter-label">날짜:</label>
+                        <input type="date" id="date-filter" class="form-select-sm">
+                    </div>
+
+                    {# AS 미완료 지도 전용 — 버킷 필터(AS 탭 요약 pill과 동일 백엔드 bucket) #}
+                    <div class="filter-group" id="as-bucket-filter-group" style="display: none;">
+                        <label class="filter-label">분류</label>
+                        <select id="as-bucket-filter" class="form-select-sm" title="AS 분류로 좁히기">
+                            <option value="">전체</option>
+                            <option value="visit_confirmed">방문 확정</option>
+                            <option value="pending">미결</option>
+                            <option value="unassigned">아직 미정</option>
+                            <option value="paid_unconfirmed">유상 미확정</option>
+                        </select>
+                    </div>
+
+                    {# AS 미완료 지도 전용 — 방문 가능시간 필터 (SSOT: services/orders/as_availability.py) #}
+                    <div class="filter-group" id="as-avail-filter-group" style="display: none;">
+                        <label class="filter-label">가능시간</label>
+                        <select id="as-avail-days-filter" class="form-select-sm" aria-label="가능 요일"
+                            title="고객이 방문 가능한 요일로 좁히기">
+                            <option value="">요일 전체</option>
+                            <option value="weekday">평일 가능</option>
+                            <option value="weekend">주말 가능</option>
+                            <option value="unknown">미기입만</option>
+                        </select>
+                        <select id="as-avail-time-filter" class="form-select-sm" aria-label="가능 시간대"
+                            title="고객이 방문 가능한 시간대로 좁히기">
+                            <option value="">시간 전체</option>
+                            <option value="am">오전</option>
+                            <option value="pm">오후</option>
+                            <option value="evening">저녁</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group" id="status-filter-group">
+                        <label class="filter-label">상태:</label>
+                        <select id="status-filter" class="form-select-sm">
+                            <option value="ALL">모든 상태</option>
+                            <option value="RECEIVED">접수</option>
+                            <option value="MEASURE">실측</option>
+                            <option value="DRAWING">도면</option>
+                            <option value="CONFIRM">고객컨펌</option>
+                            <option value="PRODUCTION">생산</option>
+                            <option value="CONSTRUCTION">시공</option>
+                            <option value="CS">CS</option>
+                            <option value="SCHEDULED">설치 예정</option>
+                            <option value="SHIPPED_PENDING">출고 예정</option>
+                            <option value="COMPLETED">완료</option>
+                            <option value="AS_RECEIVED">AS 접수</option>
+                            <option value="AS_COMPLETED">AS 완료</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group filter-group-manager">
+                        <label class="filter-label">담당자:</label>
+                        <div class="manager-actions">
+                            <input type="text" id="manager-filter" class="form-select-sm" placeholder="예: 정다슬">
+                            <button type="button" class="btn btn-header btn-header-icon" id="map-filter-reset"
+                                style="display: none;" onclick="resetMapFilters()" title="필터 초기화"
+                                aria-label="필터 초기화">
+                                <i class="fas fa-undo"></i>
+                            </button>
+                            <button type="button" class="btn btn-header btn-header-icon" onclick="loadMap()"
+                                title="새로고침" aria-label="새로고침">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                            <button type="button" class="btn btn-header btn-header-icon btn-header-close"
+                                onclick="closeMap()" title="닫기" aria-label="닫기">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="filters-row-search">
+                    <label class="filter-label">검색:</label>
+                    <input type="text" id="map-search-input" class="form-select-sm" placeholder="아파트·동·건물명 검색"
+                        autocomplete="off" title="아파트명, 동네명, 건물명 등으로 주문 필터">
+                    <button type="button" class="btn btn-header btn-header-icon" onclick="loadMap()" title="검색"
+                        aria-label="검색">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="map-container">
+        <div class="map-left">
+            <div id="loading-overlay" class="loading-overlay">
+                <div class="loading-content">
+                    <div class="loading-spinner">
+                        <i class="fas fa-spinner fa-spin fa-3x"></i>
+                    </div>
+                    <div>
+                        <h5>지도를 로딩중입니다...</h5>
+                        <p>주소를 좌표로 변환하고 있습니다.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="geocode-poll-banner" class="alert alert-info alert-dismissible fade show small py-2 mb-2"
+                role="alert" style="display: none; margin: 8px 12px 0;" data-foms-no-autodismiss>
+                <i class="fas fa-sync-alt fa-spin me-1"></i>
+                <span id="geocode-poll-text">주소 변환 중... 잠시 후 자동 갱신됩니다.</span>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="닫기"
+                    onclick="clearGeocodePoll()"></button>
+            </div>
+
+            <div id="map-truncate-banner" class="alert alert-warning small py-2 mb-2" role="alert"
+                style="display: none; margin: 8px 12px 0;" data-foms-no-autodismiss>
+                <i class="fas fa-exclamation-triangle me-1"></i>
+                표시 상한을 초과해 일부 주문이 지도에서 잘렸습니다. 분류/검색으로 좁혀서 확인하세요.
+            </div>
+
+            <div id="map-content" style="display: none;" data-kakao-js-key="{{ kakao_js_key }}">
+                <!-- 지도가 여기에 표시됩니다 (카카오 클라 렌더 · SDK 실패 시 folium 폴백) -->
+            </div>
+        </div>
+
+        <div class="map-right-panel">
+            <div class="order-list-header">
+                <i class="fas fa-list"></i> 주문 목록
+                <span id="order-count-badge" class="badge bg-primary ms-2">0</span>
+                {# 가능시간 필터 사용 시 미기입 제외 건수 고지 — 조용한 누락 금지 #}
+                <span id="as-avail-unknown-note" class="badge bg-warning text-dark ms-1"
+                    style="display: none;"></span>
+            </div>
+            <div class="order-list-content" id="order-list-content">
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-spinner fa-spin"></i> 로딩 중...
+                </div>
+            </div>
+            <div class="order-detail-panel" id="order-detail-panel" style="display: none;">
+                <div class="order-detail-header">
+                    <span><i class="fas fa-info-circle"></i> 세부 실측 정보</span>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="closeOrderDetail()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="order-detail-content" id="order-detail-content">
+                    <!-- 세부 정보가 여기에 표시됩니다 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 주소 검색 및 수정 모달 -->
+    <div class="modal fade" id="mapAddressSearchModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-map-marker-alt"></i> 주소 검색 및 수정</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="map-address-edit-order-id">
+
+                    <!-- 현재 잘못된 주소 표시 (지도 좌표 변환 실패 시에만) -->
+                    <div class="alert alert-danger d-flex align-items-start mb-3" id="map-address-error-alert"
+                        style="display: none;" data-foms-no-autodismiss>
+                        <i class="fas fa-exclamation-triangle me-2 mt-1"></i>
+                        <div class="flex-grow-1">
+                            <div class="fw-bold mb-1">지도 좌표 변환에 실패한 주소:</div>
+                            <div id="map-address-current" class="font-monospace"></div>
+                        </div>
+                    </div>
+
+                    <!-- 현재 주소 표시 (정상 주소) -->
+                    <div class="alert alert-secondary d-flex align-items-start mb-3" id="map-address-normal-alert"
+                        style="display: none;" data-foms-no-autodismiss>
+                        <i class="fas fa-map-marker-alt me-2 mt-1"></i>
+                        <div class="flex-grow-1">
+                            <div class="fw-bold mb-1">현재 주소:</div>
+                            <div id="map-address-current-normal" class="font-monospace"></div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info small mb-3">
+                        <i class="fas fa-info-circle"></i> 주소를 검색하여 선택하거나 직접 입력한 뒤 '주소 수정 적용' 버튼을 클릭하세요.
+                    </div>
+
+                    <div class="input-group mb-2">
+                        <input type="text" class="form-control" id="map-address-query" placeholder="예: 송파대로 345"
+                            autocomplete="off">
+                        <button class="btn btn-primary" type="button" id="map-address-search-btn">
+                            <i class="fas fa-search"></i> 검색
+                        </button>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">상세주소 (선택사항)</label>
+                        <input type="text" class="form-control form-control-sm" id="map-address-detail"
+                            placeholder="동/호/현관/경비실 등" autocomplete="off">
+                    </div>
+                    <div id="map-address-status" class="small text-muted mb-2"></div>
+                    <div class="list-group" id="map-address-results"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" id="map-address-apply-btn">
+                        <i class="fas fa-check"></i> 주소 수정 적용
+                    </button>
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> 닫기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" defer integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous"></script>
+    <script src="{{ asset_url('js/runtime/common_utils.js') }}" defer></script>
+    <!-- 카카오 지도 클라이언트 렌더 모듈 (defer: DOMContentLoaded 전에 정의 완료) -->
+    <script src="{{ asset_url('js/measurement/map-view-kakao.js') }}" defer></script>
+    <!-- 모바일 바텀시트/상세 풀시트 컨트롤러. defer 라 아래 인라인 스크립트(파싱 중 실행)가
+         전역(loadOrderDetail 등)을 정의한 뒤에 실행된다 — 감싸기 전제. -->
+    <script src="{{ asset_url('js/measurement/map-mobile-sheet.js') }}" defer></script>
+    <!-- 긴급 알림 배선: 소켓 → 빨간 창. 이 화면은 원래 소켓이 없다. G1/G2: 전부 defer(렌더 비차단).
+         write helper 는 확인(ack) POST 의 same-origin 헤더용. -->
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>
+    {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-write.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>{% endif %}
+    {% if area_is_new('alerts') %}
+    <script type="module" src="{{ asset_url('dist/alerts-urgent.js') }}"></script>
+    {% else %}
+    <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
+    <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
+    {% endif %}
+    <script src="{{ asset_url('js/measurement/map-urgent-bridge.js') }}" defer></script>
+
+    <script>
+        let currentOrders = [];
+        let selectedOrderId = null;
+        let geocodePollTimeoutId = null;
+        let geocodePollRetries = 0;
+        // 계단식 폴링 간격(ms): 지오코딩은 건당 0.05~0.2초라 대부분 첫 회차에 끝난다.
+        // 고정 15초는 0.2초면 끝난 일을 14.8초 기다리게 했다 → 첫 확인 1.5초로 당기고,
+        // 느린 케이스(워커 밀림)를 위해 뒤로 갈수록 간격을 넓힌다(누계 42.5초 커버).
+        const GEOCODE_POLL_INTERVALS_MS = [1500, 3000, 6000, 12000, 20000];
+        const GEOCODE_POLL_MAX_RETRIES = GEOCODE_POLL_INTERVALS_MS.length;
+
+        // 진행(새 좌표 해소)이 있는 회차는 재시도 횟수를 소모하지 않는다 — 단일 RQ 워커가
+        // 건당 몇 초씩 순차로 채우는 동안 5회 소진으로 조기 종료되면 안 되기 때문.
+        // 대신 무한 폴링이 되지 않도록 전체 상한(라운드 수·총 경과시간)을 별도로 둔다.
+        let geocodePollRounds = 0;
+        let geocodePollStartedAt = 0;
+        const GEOCODE_POLL_MAX_ROUNDS = 120;
+        const GEOCODE_POLL_MAX_ELAPSED_MS = 300000;
+
+        // 다음 폴 회차의 지연(ms). geocodePollRetries는 1-기반 회차 카운터.
+        function geocodePollDelayMs() {
+            const idx = Math.max(0, Math.min(geocodePollRetries - 1, GEOCODE_POLL_INTERVALS_MS.length - 1));
+            return GEOCODE_POLL_INTERVALS_MS[idx];
+        }
+
+        // 진행 배너 문구: 남은 pending 건수를 사람이 읽을 수 있게 노출한다.
+        function geocodePollProgressText(pendingCount, delayMs) {
+            return '주소 변환 중... ' + pendingCount + '건 남음 (' + (delayMs / 1000) + '초 후 갱신)';
+        }
+
+        function configureStatusFilter() {
+            const statusSelect = document.getElementById('status-filter');
+            if (dashboardParam === 'measurement' || dashboardParam === 'as') {
+                statusSelect.innerHTML = '<option value="ALL">전체</option>';
+                statusSelect.value = 'ALL';
+                statusSelect.disabled = true;
+                return;
+            }
+            statusSelect.disabled = false;
+        }
+
+        function localDateIso() {
+            const d = new Date();
+            return [
+                d.getFullYear(),
+                String(d.getMonth() + 1).padStart(2, '0'),
+                String(d.getDate()).padStart(2, '0')
+            ].join('-');
+        }
+
+        // URL 파라미터에서 초기값 가져오기
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialDate = urlParams.get('date') || localDateIso();
+        const dashboardParam = urlParams.get('dashboard') || '';
+        const initialStatus = (dashboardParam === 'measurement') ? 'ALL' : (urlParams.get('status') || 'ALL');
+        const initialManager = urlParams.get('manager') || '';
+        const initialSearch = urlParams.get('q') || urlParams.get('search') || '';
+        // 내 주문(mine) 필터 파라미터 전파 (기본 지도 동작 무변경)
+        const initialMine = urlParams.get('mine') || '';
+        // AS 미완료 지도(dashboard=as): 날짜 무관 전체 표시 + 버킷 필터
+        const isAsMap = dashboardParam === 'as';
+        // 출고 지도(dashboard=shipment, 2026-12-08): 출고 표 번호(o)를 그 날짜에만 실어 같은 번호 · AS 빨간 핀으로 찍는다.
+        const isShipMap = dashboardParam === 'shipment';
+        const shipMarks = isShipMap ? (urlParams.get('o') || '') : '';
+        function applyShipMarks(params, dateFilter) {
+            if (isShipMap && shipMarks && dateFilter === initialDate) params.set('o', shipMarks);
+        }
+        const initialBucket = isAsMap ? (urlParams.get('bucket') || '') : '';
+        // as 모드 팝업 [주문 상세 보기] → AS 대시보드 focus_order (새 탭, 지도 유지)
+        const asDetailHandler = isAsMap ? function (orderId) {
+            window.open('/erp/as?focus_order=' + encodeURIComponent(orderId), '_blank');
+        } : null;
+
+        // as 모드: limit 잘림(묵시 잘림 금지) 고지
+        function updateTruncateNotice(summary) {
+            const banner = document.getElementById('map-truncate-banner');
+            if (!banner) return;
+            const truncated = !!(summary && summary.limit_truncated);
+            banner.style.display = truncated ? 'block' : 'none';
+        }
+
+        // as 모드: 가능시간 필터로 제외된 미기입 건수 고지
+        function updateAvailUnknownNote(summary) {
+            const note = document.getElementById('as-avail-unknown-note');
+            if (!note) return;
+            const n = summary ? Number(summary.availability_unknown_excluded || 0) : 0;
+            if (n > 0) {
+                note.textContent = '가능시간 미기입 ' + n + '건 제외';
+                note.style.display = '';
+            } else {
+                note.style.display = 'none';
+            }
+        }
+
+        // 초기값 설정
+        document.getElementById('date-filter').value = initialDate;
+        document.getElementById('status-filter').value = initialStatus;
+        const statusFilterGroup = document.getElementById('status-filter-group');
+        if (statusFilterGroup) {
+            statusFilterGroup.style.display = (dashboardParam === 'measurement' || isAsMap || isShipMap) ? 'none' : '';
+        }
+        // as 모드: 날짜 필터 숨김(미완료 전체가 대상) + 버킷 필터 표시
+        const dateFilterGroup = document.getElementById('date-filter-group');
+        if (dateFilterGroup && isAsMap) dateFilterGroup.style.display = 'none';
+        const asBucketGroup = document.getElementById('as-bucket-filter-group');
+        if (asBucketGroup && isAsMap) {
+            asBucketGroup.style.display = '';
+            document.getElementById('as-bucket-filter').value = initialBucket;
+        }
+        const asAvailGroup = document.getElementById('as-avail-filter-group');
+        if (asAvailGroup && isAsMap) {
+            asAvailGroup.style.display = '';
+            document.getElementById('as-avail-days-filter').value = urlParams.get('avail_days') || '';
+            document.getElementById('as-avail-time-filter').value = urlParams.get('avail_time') || '';
+        }
+        document.getElementById('manager-filter').value = initialManager;
+        document.getElementById('map-search-input').value = initialSearch;
+
+        // ── AS 지도 PC 필터 스킨 배선 (모바일·실측 지도 무변경 — CSS 이중 게이트) ──
+        const AS_FILTER_IDS = ['as-bucket-filter', 'as-avail-days-filter', 'as-avail-time-filter',
+            'manager-filter', 'map-search-input'];
+        if (isAsMap) {
+            document.body.classList.add('map-as-mode');
+            // 캡션형 라벨: 콜론 제거 (모바일은 라벨 자체가 숨김이라 영향 없음)
+            document.querySelectorAll('.filter-label').forEach(function (l) {
+                l.textContent = l.textContent.replace(/:\s*$/, '');
+            });
+        }
+
+        // 기본값이 아닌 필터에 .filter-active 표시 + 하나라도 걸리면 초기화 버튼 노출
+        function syncAsFilterChips() {
+            if (!isAsMap) return;
+            let anyActive = false;
+            AS_FILTER_IDS.forEach(function (id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const active = !!el.value;
+                el.classList.toggle('filter-active', active);
+                if (active) anyActive = true;
+            });
+            const resetBtn = document.getElementById('map-filter-reset');
+            if (resetBtn) resetBtn.style.display = anyActive ? '' : 'none';
+        }
+
+        // 걸린 필터 전부 해제 + 재조회 (초기화 버튼 onclick)
+        function resetMapFilters() {
+            AS_FILTER_IDS.forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            syncAsFilterChips();
+            loadMap();
+        }
+
+        AS_FILTER_IDS.forEach(function (id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', syncAsFilterChips);
+        });
+        syncAsFilterChips();
+
+        // ── 담당자 목록 (실측 담당자 지정용) ──
+        var _mapManagerList = [];
+        var _mapManagerLoaded = false;
+        var _activeMapManagerDropdown = null;
+        fetch('/api/erp/shipment-settings')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data && data.success && data.settings && Array.isArray(data.settings.measurement_manager)) {
+                    data.settings.measurement_manager.forEach(function (item) {
+                        var name = typeof item === 'string' ? item : (item.name || '');
+                        if (name) _mapManagerList.push(name);
+                    });
+                }
+                _mapManagerLoaded = true;
+            })
+            .catch(function (err) { console.warn('지도 담당자 목록 로드 실패:', err); _mapManagerLoaded = true; });
+
+        // 페이지 로드 시 로그인 상태 확인 및 지도 로드
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.location.pathname === '/login') {
+                if (window.opener) {
+                    window.opener.postMessage('login_required', '*');
+                    window.close();
+                }
+                return;
+            }
+
+            configureStatusFilter();
+
+            // 카카오 SDK 워밍(2차 안전망): 정상 경로는 head 조기 부팅(__FOMS_KAKAO_SDK)이
+            // 이미 SDK 를 받아오는 중이고, 이 호출은 그 약속에 합류만 한다(중복 주입 없음).
+            // head 부팅이 어떤 이유로든 없었을 때만 여기서 실제 주입이 일어난다.
+            const warmMapContentEl = document.getElementById('map-content');
+            const warmKakaoKey = warmMapContentEl ? warmMapContentEl.getAttribute('data-kakao-js-key') : '';
+            if (warmKakaoKey && window.FomsMapViewKakao) window.FomsMapViewKakao.warm(warmKakaoKey);
+
+            loadMap();
+
+            const managerInput = document.getElementById('manager-filter');
+            managerInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    loadMap();
+                }
+            });
+            managerInput.addEventListener('change', function () {
+                loadMap();
+            });
+
+            const searchInput = document.getElementById('map-search-input');
+            searchInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    loadMap();
+                }
+            });
+        });
+
+        // 필터 변경 시 자동 업데이트
+        document.getElementById('date-filter').addEventListener('change', loadMap);
+        document.getElementById('status-filter').addEventListener('change', loadMap);
+        document.getElementById('as-bucket-filter').addEventListener('change', loadMap);
+        document.getElementById('as-avail-days-filter').addEventListener('change', loadMap);
+        document.getElementById('as-avail-time-filter').addEventListener('change', loadMap);
+
+        // as 모드 현재 버킷 값 ('' = 전체)
+        function currentAsBucket() {
+            if (!isAsMap) return '';
+            return document.getElementById('as-bucket-filter').value || '';
+        }
+
+        // /api/map_data·generate_map 공통 파라미터 — as 모드는 날짜 제외 + 버킷/가능시간 포함
+        function applyMapCommonParams(params, dateFilter, statusFilter) {
+            if (isAsMap) {
+                params.set('status', 'ALL');
+                const bucket = currentAsBucket();
+                if (bucket) params.set('bucket', bucket);
+                const availDays = document.getElementById('as-avail-days-filter').value;
+                const availTime = document.getElementById('as-avail-time-filter').value;
+                if (availDays) params.set('avail_days', availDays);
+                if (availTime) params.set('avail_time', availTime);
+            } else {
+                params.set('date', dateFilter);
+                params.set('status', statusFilter);
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loading-overlay').style.display = 'flex';
+            document.getElementById('map-content').style.display = 'none';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-overlay').style.display = 'none';
+            document.getElementById('map-content').style.display = 'block';
+        }
+
+        function showError(message) {
+            hideLoading();
+            document.getElementById('map-content').innerHTML = `
+                <div class="error-message">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h5>오류 발생</h5>
+                    <p>${message}</p>
+                    <button class="btn btn-primary" onclick="loadMap()">다시 시도</button>
+                </div>
+            `;
+        }
+
+        function cleanupMapOverlays() {
+            const iframe = document.querySelector('#map-content iframe');
+            if (!iframe || !iframe.contentDocument) {
+                return;
+            }
+            const doc = iframe.contentDocument;
+
+            // 상태 박스(legend) 제거
+            const legendCandidates = Array.from(doc.querySelectorAll('div'))
+                .filter(el => {
+                    const style = (el.getAttribute('style') || '').toLowerCase();
+                    return style.includes('position: fixed') && style.includes('bottom: 50px') && style.includes('left: 50px');
+                });
+            legendCandidates.forEach(el => el.remove());
+
+            // 전체 지도(미니맵) 박스 제거
+            doc.querySelectorAll('.leaflet-control-minimap').forEach(el => el.remove());
+        }
+
+        function clearGeocodePoll() {
+            if (geocodePollTimeoutId) {
+                clearTimeout(geocodePollTimeoutId);
+                geocodePollTimeoutId = null;
+            }
+            geocodePollRetries = 0;
+            geocodePollRounds = 0;
+            geocodePollStartedAt = 0;
+            const banner = document.getElementById('geocode-poll-banner');
+            if (banner) {
+                banner.style.display = 'none';
+                // 실패 고지(geocodePollFailed)가 남긴 경고색/정지 스핀을 원복 —
+                // 다음 pending 사이클이 info 상태로 깨끗하게 시작하도록.
+                banner.classList.remove('alert-warning');
+                banner.classList.add('alert-info');
+                const spin = banner.querySelector('.fa-sync-alt');
+                if (spin) spin.classList.add('fa-spin');
+            }
+        }
+
+        // B-lite: 폴링 소진했는데도 pending이 남으면 배너를 조용히 숨기지 않고,
+        // 경고색으로 바꿔 "일부 주소 미변환"을 알린다(성공 종료와 구분).
+        function geocodePollFailed() {
+            if (geocodePollTimeoutId) {
+                clearTimeout(geocodePollTimeoutId);
+                geocodePollTimeoutId = null;
+            }
+            geocodePollRetries = 0;
+            geocodePollRounds = 0;
+            geocodePollStartedAt = 0;
+            const banner = document.getElementById('geocode-poll-banner');
+            const pollText = document.getElementById('geocode-poll-text');
+            if (banner) {
+                banner.classList.remove('alert-info');
+                banner.classList.add('alert-warning');
+                banner.style.display = 'block';
+                const spin = banner.querySelector('.fa-sync-alt');
+                if (spin) spin.classList.remove('fa-spin');
+            }
+            if (pollText) pollText.textContent = '일부 주소가 변환되지 않았습니다. 목록에서 주소를 확인하세요.';
+        }
+
+        function loadMap(isAutoPoll) {
+            if (!isAutoPoll) {
+                clearGeocodePoll();
+                showLoading();
+            }
+
+            const dateFilter = document.getElementById('date-filter').value;
+            const statusFilter = (dashboardParam === 'measurement') ? 'ALL' : (document.getElementById('status-filter').value || 'ALL');
+            const managerFilter = (document.getElementById('manager-filter').value || '').trim();
+            const searchQuery = (document.getElementById('map-search-input').value || '').trim();
+
+            updateHeaderTitle(dateFilter, statusFilter, managerFilter, searchQuery);
+
+            // ── auto-poll: 지도 iframe 재로드 없이 목록만 조회 ──────────────────
+            if (isAutoPoll) {
+                const pollParams = new URLSearchParams();
+                applyMapCommonParams(pollParams, dateFilter, statusFilter);
+                if (managerFilter) pollParams.set('manager', managerFilter);
+                if (searchQuery) pollParams.set('q', searchQuery);
+                if (dashboardParam) pollParams.set('dashboard', dashboardParam);
+                if (initialMine) pollParams.set('mine', initialMine);
+                applyShipMarks(pollParams, dateFilter);
+                const pendingBefore = new Set(
+                    currentOrders
+                        .filter(function (o) { return o.conversion_status === 'pending'; })
+                        .map(function (o) { return o.id; })
+                );
+                fetch('/api/map_data?' + pollParams)
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (!data.success) { clearGeocodePoll(); return; }
+                        // 부분 갱신 가능 여부 — 카카오 클라 렌더가 살아 있으면 마커만 교체한다.
+                        const kakaoActive = !!(window.FomsMapViewKakao && window.FomsMapViewKakao.isActive());
+                        let resolvedPending = false;
+                        // measurement: 서버 응답으로 전체 재구성 (2026-03-15)
+                        if (Array.isArray(data.orders)) {
+                            currentOrders = data.orders;
+                            updateOrderList(currentOrders);
+                            resolvedPending = currentOrders.some(function (o) {
+                                return pendingBefore.has(o.id) && o.conversion_status === 'success';
+                            });
+                            // pending 이 풀릴 때마다 전체 loadMap() 을 돌면 지도가 숨겨졌다 다시 뜨고
+                            // (showLoading) 사용자가 보던 확대/이동 시점까지 setBounds 로 리셋된다.
+                            // 카카오 렌더에서는 아래 updateMarkers(preserveView) 부분 갱신으로 처리하고,
+                            // 부분 갱신 수단이 없는 folium 폴백에서만 기존 전체 재로딩을 유지한다.
+                            if (resolvedPending && !kakaoActive) {
+                                clearGeocodePoll();
+                                loadMap();
+                                return;
+                            }
+                        } else {
+                            const newCoords = {};
+                            (data.data || []).forEach(function (d) {
+                                newCoords[d.id] = { lat: d.latitude, lng: d.longitude };
+                            });
+                            let anyResolved = false;
+                            currentOrders = currentOrders.map(function (o) {
+                                if (o.conversion_status === 'pending' && newCoords[o.id]) {
+                                    anyResolved = true;
+                                    const c = newCoords[o.id];
+                                    return Object.assign({}, o, { conversion_status: 'success', latitude: c.lat, longitude: c.lng });
+                                }
+                                return o;
+                            });
+                            if (anyResolved) updateOrderList(currentOrders);
+                            resolvedPending = anyResolved;
+                        }
+                        document.getElementById('order-count-badge').textContent = currentOrders.length;
+                        // 카카오 클라 렌더 활성 시 폴링으로 마커도 갱신(뷰포트 유지) —
+                        // 새로 풀린 좌표를 전체 재로딩(깜빡임 + 시점 리셋) 없이 부분 반영한다.
+                        if (kakaoActive) {
+                            const pollMarkers = Array.isArray(data.data) ? data.data : [];
+                            window.FomsMapViewKakao.updateMarkers(
+                                document.getElementById('map-content'), pollMarkers, {
+                                    onOpenDetail: asDetailHandler
+                                });
+                        }
+                        const pendingCount = currentOrders.filter(function (o) {
+                            return o.conversion_status === 'pending';
+                        }).length;
+                        const banner = document.getElementById('geocode-poll-banner');
+                        const pollText = document.getElementById('geocode-poll-text');
+                        if (!geocodePollStartedAt) geocodePollStartedAt = Date.now();
+                        geocodePollRounds++;
+                        // 전체 상한: 진행이 계속돼도 무한 폴링이 되지 않도록 라운드 수·총 경과시간으로 끊는다.
+                        const pollExhausted = geocodePollRounds >= GEOCODE_POLL_MAX_ROUNDS
+                            || (Date.now() - geocodePollStartedAt) >= GEOCODE_POLL_MAX_ELAPSED_MS;
+                        // 진행이 있었으면 시도 횟수를 소모하지 않는다(간격은 그대로 유지 —
+                        // 1.5초로 되돌리면 서버를 연타한다). 진행이 없을 때만 백오프를 한 칸 넓힌다.
+                        if (!resolvedPending) geocodePollRetries++;
+                        if (pendingCount > 0 && !pollExhausted && geocodePollRetries <= GEOCODE_POLL_MAX_RETRIES) {
+                            const delay = geocodePollDelayMs();
+                            if (banner) banner.style.display = 'block';
+                            if (pollText) pollText.textContent = geocodePollProgressText(pendingCount, delay);
+                            geocodePollTimeoutId = setTimeout(function () { loadMap(true); }, delay);
+                        } else if (pendingCount > 0) {
+                            geocodePollFailed();  // 소진했는데 pending 잔존 → 실패 고지
+                        } else {
+                            clearGeocodePoll();
+                        }
+                    })
+                    .catch(function () { clearGeocodePoll(); });
+                return;
+            }
+
+            // ── 최초 로드 / 필터 변경: 카카오 클라 렌더 우선, SDK 실패 시 folium 폴백 ──
+            const mapContentEl = document.getElementById('map-content');
+            if (window.FomsMapViewKakao && window.FomsMapViewKakao.isUsable(mapContentEl)) {
+                loadMapKakao(mapContentEl, dateFilter, statusFilter, managerFilter, searchQuery);
+                return;
+            }
+            loadMapFolium(dateFilter, statusFilter, managerFilter, searchQuery);
+        }
+
+        // 목록 갱신 + 지오코딩 pending 폴링 배선 (카카오/folium 공용 후처리)
+        function applyOrdersAndPoll(orders) {
+            currentOrders = orders || [];
+            updateOrderList(currentOrders);
+            document.getElementById('order-count-badge').textContent = currentOrders.length;
+
+            // 주소 변환 대기 주문 있으면 계단식 간격으로 목록만 조용히 갱신(첫 확인 1.5초)
+            const pendingCount = currentOrders.filter(function (o) {
+                return o.conversion_status === 'pending';
+            }).length;
+            const banner = document.getElementById('geocode-poll-banner');
+            const pollText = document.getElementById('geocode-poll-text');
+            if (pendingCount > 0) {
+                // 폴링 사이클의 시작점(최초 로드·필터 변경)에서만 카운터를 초기화한다.
+                // 폴 도중에는 여기로 되돌아오지 않으므로 백오프가 1.5초로 되감기지 않는다.
+                geocodePollRetries = 1;
+                geocodePollRounds = 0;
+                geocodePollStartedAt = Date.now();
+                const delay = geocodePollDelayMs();
+                if (banner) banner.style.display = 'block';
+                if (pollText) pollText.textContent = geocodePollProgressText(pendingCount, delay);
+                geocodePollTimeoutId = setTimeout(function () { loadMap(true); }, delay);
+            } else {
+                clearGeocodePoll();
+            }
+        }
+
+        // 카카오 클라 렌더: /api/map_data(enqueue=1 — generate_map과 동일 지오코딩 트리거)
+        // → 마커·팝업·동선 JS 렌더. SDK 로드 실패 시 folium 경로 자동 폴백.
+        function loadMapKakao(mapContentEl, dateFilter, statusFilter, managerFilter, searchQuery) {
+            const params = new URLSearchParams({ enqueue: '1' });
+            applyMapCommonParams(params, dateFilter, statusFilter);
+            if (managerFilter) params.set('manager', managerFilter);
+            if (searchQuery) params.set('q', searchQuery);
+            if (dashboardParam) params.set('dashboard', dashboardParam);
+            if (initialMine) params.set('mine', initialMine);
+            applyShipMarks(params, dateFilter);
+
+            // head 조기 부팅이 **같은 URL**로 이미 쏜 요청이 있으면 그것을 소비(1회 한정).
+            // 다르면(필터 변경 등) 평소대로 새로 요청 — 조기 응답이 필터를 앞지를 수 없다.
+            const mapDataUrl = '/api/map_data?' + params;
+            const early = window.__FOMS_MAP_EARLY;
+            let mapDataPromise;
+            if (early && !early.used && early.url === mapDataUrl) {
+                early.used = true;
+                mapDataPromise = early.promise;
+            } else {
+                mapDataPromise = fetch(mapDataUrl).then(function (r) { return r.json(); });
+            }
+
+            mapDataPromise
+                .then(function (data) {
+                    if (!data.success) {
+                        clearGeocodePoll();
+                        showError(data.error || '지도를 로드할 수 없습니다.');
+                        currentOrders = [];
+                        updateOrderList([]);
+                        return;
+                    }
+                    const markers = Array.isArray(data.data) ? data.data : [];
+                    const orders = data.orders || [];
+                    // 지도 컨테이너를 먼저 표시(display:none 상태 init = 0-사이즈 타일 공백 방지)
+                    hideLoading();
+                    if (isAsMap) {
+                        updateTruncateNotice(data.summary);
+                        updateAvailUnknownNote(data.summary);
+                    }
+                    window.FomsMapViewKakao.render(mapContentEl, markers, {
+                        onOpenDetail: asDetailHandler
+                    }).then(function (ok) {
+                        if (!ok) {
+                            console.warn('카카오 지도 SDK 사용 불가 — folium 지도로 폴백합니다.');
+                            showLoading();
+                            loadMapFolium(dateFilter, statusFilter, managerFilter, searchQuery);
+                            return;
+                        }
+                        applyOrdersAndPoll(orders);
+                    });
+                })
+                .catch(function (error) {
+                    console.error('지도 데이터 로드 오류:', error);
+                    clearGeocodePoll();
+                    showError('서버 연결 오류가 발생했습니다.');
+                    currentOrders = [];
+                    updateOrderList([]);
+                });
+        }
+
+        // folium 폴백: 기존 서버 생성 HTML 경로(동작 보존).
+        function loadMapFolium(dateFilter, statusFilter, managerFilter, searchQuery) {
+            const params = new URLSearchParams({
+                manager: managerFilter,
+                title: isAsMap ? 'AS 미완료 지도' : (dateFilter + ' 주문 지도')
+            });
+            applyMapCommonParams(params, dateFilter, statusFilter);
+            if (searchQuery) params.set('q', searchQuery);
+            if (dashboardParam) params.set('dashboard', dashboardParam);
+            if (initialMine) params.set('mine', initialMine);
+
+            fetch('/api/generate_map?' + params)
+                .then(function (response) { return response.json(); })
+                .then(function (data) {
+                    if (data.success) {
+                        document.getElementById('map-content').innerHTML = data.map_html;
+                        hideLoading();
+                        setTimeout(cleanupMapOverlays, 200);
+                        setTimeout(cleanupMapOverlays, 800);
+
+                        if (isAsMap) {
+                            updateTruncateNotice({ limit_truncated: data.limit_truncated });
+                            updateAvailUnknownNote((data.snapshot || {}).summary);
+                        }
+                        applyOrdersAndPoll(data.orders || []);
+                    } else {
+                        clearGeocodePoll();
+                        showError(data.error || '지도를 로드할 수 없습니다.');
+                        currentOrders = [];
+                        updateOrderList([]);
+                    }
+                })
+                .catch(function (error) {
+                    console.error('지도 로드 오류:', error);
+                    clearGeocodePoll();
+                    showError('서버 연결 오류가 발생했습니다.');
+                    currentOrders = [];
+                    updateOrderList([]);
+                });
+        }
+
+        function updateHeaderTitle(date, status, manager, searchQuery) {
+            const statusNames = {
+                'ALL': '모든 상태',
+                'RECEIVED': '접수',
+                'MEASURE': '실측',
+                'MEASURED': '실측',
+                'DRAWING': '도면',
+                'CONFIRM': '고객컨펌',
+                'PRODUCTION': '생산',
+                'CONSTRUCTION': '시공',
+                'CS': 'CS',
+                'SCHEDULED': '설치 예정',
+                'SHIPPED_PENDING': '출고 예정',
+                'COMPLETED': '완료',
+                'AS_RECEIVED': 'AS 접수',
+                'AS': 'AS 처리중',
+                'AS_COMPLETED': 'AS 완료'
+            };
+
+            const statusName = statusNames[status] || '모든 상태';
+            const headerTitle = document.querySelector('.header-title');
+            const managerText = manager ? ` / 담당자: ${manager}` : '';
+            const searchText = (searchQuery && searchQuery.length > 0) ? ` / 검색: "${escapeHtml(searchQuery)}"` : '';
+            if (isAsMap) {
+                const bucketLabels = {
+                    'visit_confirmed': '방문 확정',
+                    'pending': '미결',
+                    'unassigned': '아직 미정',
+                    'paid_unconfirmed': '유상 미확정'
+                };
+                const bucket = currentAsBucket();
+                const bucketText = bucket ? ` - ${bucketLabels[bucket] || bucket}` : '';
+                headerTitle.innerHTML = `
+                    <i class="fas fa-map-marked-alt"></i>
+                    AS 미완료 주문 지도${bucketText}${managerText}${searchText}
+                `;
+                return;
+            }
+            if (isShipMap) {
+                headerTitle.innerHTML = `
+                <i class="fas fa-map-marked-alt"></i>
+                ${escapeHtml(date)} 출고 위치 지도${managerText}${searchText}
+            `;
+                return;
+            }
+            headerTitle.innerHTML = `
+                <i class="fas fa-map-marked-alt"></i>
+                ${date} - ${statusName} 주문 지도${managerText}${searchText}
+            `;
+        }
+
+        // AS 카드 방문일 값 — 미정=경고, 지남=빨강 "N일 지남", D-3 이내=빨강 강조 (v3 확정안)
+        function asVisitValueHtml(order) {
+            if (!order.as_visit_date) {
+                return '<span class="as-visit-undecided">미정</span>';
+            }
+            const dateText = escapeHtml(order.as_visit_date);
+            const dday = order.as_visit_dday;
+            if (dday === null || dday === undefined) return dateText;
+            if (dday < 0) return `${dateText} <span class="as-dday as-dday--overdue">${-dday}일 지남</span>`;
+            if (dday === 0) return `${dateText} <span class="as-dday as-dday--imminent">D-DAY</span>`;
+            if (dday <= 3) return `${dateText} <span class="as-dday as-dday--imminent">D-${dday}</span>`;
+            return `${dateText} <span class="as-dday">D-${dday}</span>`;
+        }
+
+        // AS 카드 본문 행(v3): 고객·연락처·주소(+수정)·AS 내용·방문일·가능시간.
+        // 실측 시간 행·담당자 행(지정 버튼 포함)은 AS와 무관해 제거 — 스펙 §F2.
+        function asOrderRowsHtml(order, editBtnClass, editBtnTitle) {
+            const availHtml = order.as_availability_label
+                ? `<span class="as-avail-chip">${escapeHtml(order.as_availability_label)}</span>`
+                : '<span class="as-avail-unknown">미기입</span>';
+            return `
+                <div class="order-info-row order-info-row--manager">
+                    <span class="order-info-label">고객:</span>
+                    <span class="order-info-value">${escapeHtml(order.customer_name || '-')}</span>
+                </div>
+                <div class="order-info-row">
+                    <span class="order-info-label">연락처:</span>
+                    <span class="order-info-value">${escapeHtml(order.phone || '-')}</span>
+                </div>
+                <div class="order-info-row">
+                    <span class="order-info-label">주소:</span>
+                    <span class="order-info-value">${escapeHtml(order.address || '-')}</span>
+                    <button class="btn btn-sm ${editBtnClass} btn-edit-address" onclick="event.stopPropagation(); openAddressEdit(${order.id}, '${escapeForJsString(order.address || '')}');" title="${editBtnTitle}"><i class="fas fa-edit"></i></button>
+                </div>
+                <div class="order-info-row">
+                    <span class="order-info-label">AS 내용:</span>
+                    <span class="order-info-value">${escapeHtml(order.as_content_preview || '-')}</span>
+                </div>
+                ${order.as_recent_log_preview ? `
+                <div class="order-info-row">
+                    <span class="order-info-label">최근 기록:</span>
+                    <span class="order-info-value">${escapeHtml(order.as_recent_log_preview)}</span>
+                </div>` : ''}
+                <div class="order-info-row">
+                    <span class="order-info-label">방문일:</span>
+                    <span class="order-info-value">${asVisitValueHtml(order)}</span>
+                </div>
+                <div class="order-info-row">
+                    <span class="order-info-label">가능시간:</span>
+                    <span class="order-info-value">${availHtml}</span>
+                </div>
+            `;
+        }
+
+        function updateOrderList(orders) {
+            const container = document.getElementById('order-list-content');
+
+            if (window.FOMS_DEBUG) console.log('updateOrderList 호출됨, orders:', orders);
+            if (window.FOMS_DEBUG) console.log('orders 타입:', typeof orders);
+            if (window.FOMS_DEBUG) console.log('orders가 배열인가?', Array.isArray(orders));
+            if (window.FOMS_DEBUG) console.log('orders.length:', orders ? orders.length : 'undefined');
+
+            if (!orders || !Array.isArray(orders) || orders.length === 0) {
+                if (window.FOMS_DEBUG) console.log('주문 목록이 비어있음');
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-map-marked-alt"></i>
+                        <p>표시할 주문이 없습니다.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (window.FOMS_DEBUG) console.log(`${orders.length}개의 주문을 표시합니다.`);
+
+            let html = '';
+            orders.forEach(order => {
+                const statusClass = `status-${order.status}`;
+                const statusText = getStatusText(order.status);
+                const failedClass = order.conversion_status === 'failed' ? 'geocode-failed'
+                    : order.conversion_status === 'pending' ? 'geocode-pending' : '';
+
+                // 수정 버튼 스타일: 실패=빨강, pending=노랑, 정상=회색
+                const editBtnClass = order.conversion_status === 'failed' ? 'btn-outline-danger'
+                    : order.conversion_status === 'pending' ? 'btn-outline-warning' : 'btn-outline-secondary';
+                const editBtnTitle = order.conversion_status === 'failed' ? '주소 오류 - 수정 필요'
+                    : order.conversion_status === 'pending' ? '변환 중' : '주소 수정';
+
+                const badge = order.conversion_status === 'pending'
+                    ? '<span class="geocode-pending-badge"><i class="fas fa-hourglass-half"></i> 변환 중</span>'
+                    : order.conversion_status === 'failed'
+                    ? '<span class="geocode-failed-badge"><i class="fas fa-exclamation-triangle"></i> 주소오류</span>'
+                    : '';
+
+                // as 모드 헤더: 상태 배지 대신 버킷 배지(+유상 확정 배지) — AS 분류가 1차 판단 정보
+                const headerRight = isAsMap
+                    ? `<span class="as-card-badges">${order.as_billing_badge === 'paid' ? '<span class="as-billing-badge-paid">유상</span>' : ''}<span class="as-bucket-badge as-bucket-badge--${escapeHtml(order.as_bucket || 'unassigned')}">${escapeHtml(order.as_bucket_label || '-')}</span></span>`
+                    : `<span class="order-status status-badge ${statusClass}">${statusText}</span>`;
+                const bodyRows = isAsMap
+                    ? asOrderRowsHtml(order, editBtnClass, editBtnTitle)
+                    : `
+                            <div class="order-info-row order-info-row--manager">
+                                <span class="order-info-label">고객:</span>
+                                <span class="order-info-value">${escapeHtml(order.customer_name || '-')}</span>
+                            </div>
+                            <div class="order-info-row">
+                                <span class="order-info-label">연락처:</span>
+                                <span class="order-info-value">${escapeHtml(order.phone || '-')}</span>
+                            </div>
+                            <div class="order-info-row">
+                                <span class="order-info-label">${isShipMap ? '시공 시간:' : '실측 시간:'}</span>
+                                <span class="order-info-value fw-bold text-primary">${escapeHtml(order.measurement_time || '-')}</span>
+                            </div>
+                            <div class="order-info-row">
+                                <span class="order-info-label">주소:</span>
+                                <span class="order-info-value">${escapeHtml(order.address || '-')}</span>
+                                <button class="btn btn-sm ${editBtnClass} btn-edit-address" onclick="event.stopPropagation(); openAddressEdit(${order.id}, '${escapeForJsString(order.address || '')}');" title="${editBtnTitle}"><i class="fas fa-edit"></i></button>
+                            </div>
+                            <div class="order-info-row">
+                                <span class="order-info-label">제품:</span>
+                                <span class="order-info-value">${escapeHtml(order.product || '-')}</span>
+                            </div>
+                            <div class="order-info-row">
+                                <span class="order-info-label">담당자:</span>
+                                <span class="order-info-value map-manager-name" data-order-id="${order.id}">${escapeHtml(order.manager_name || '-')}</span>
+                                <button class="btn btn-sm btn-outline-primary btn-map-assign-manager" data-order-id="${order.id}" title="담당자 지정"><i class="fas fa-user-edit"></i></button>
+                            </div>
+                    `;
+
+                html += `
+                    <div class="order-item ${failedClass} ${selectedOrderId === order.id ? 'selected' : ''}"
+                         onclick="selectOrder(${order.id})"
+                         data-order-id="${order.id}">
+                        <div class="order-item-header">
+                            <span class="order-id">#${order.id}</span>
+                            ${badge}
+                            ${headerRight}
+                        </div>
+                        <div class="order-info">${bodyRows}</div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+
+            container.querySelectorAll('.btn-map-assign-manager').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    var oid = parseInt(btn.dataset.orderId, 10);
+                    openMapManagerEdit(btn, oid);
+                });
+            });
+        }
+
+        function selectOrder(orderId) {
+            selectedOrderId = orderId;
+
+            // 선택 상태 업데이트
+            document.querySelectorAll('.order-item').forEach(item => {
+                if (parseInt(item.dataset.orderId) === orderId) {
+                    item.classList.add('selected');
+                } else {
+                    item.classList.remove('selected');
+                }
+            });
+
+            if (isAsMap) {
+                // T15d(사용자 확정 ①): AS 지도 카드 클릭 = 그 카드만 아래로 인라인 확장 —
+                // ver7 회차 차트를 읽기 전용 lazy fetch. 목록 카드 요약은 그대로 두고(확정 ④:
+                // 카드에 next 안내 줄 추가 금지), 기존 상세 패널은 AS 모드에서 열지 않는다.
+                toggleAsCardChart(orderId);
+                return;
+            }
+
+            // 세부 정보 로드
+            loadOrderDetail(orderId);
+        }
+
+        // AS 카드 인라인 회차 차트 토글. 재클릭=접기. 다른 카드 확장은 접는다(한 번에 1개 —
+        // 좁은 사이드 리스트에서 두 차트가 겹치면 스크롤 방향을 잃는다).
+        async function toggleAsCardChart(orderId) {
+            const card = document.querySelector(`.order-item[data-order-id="${orderId}"]`);
+            if (!card) return;
+            const existing = card.querySelector('.as-card-chart');
+            document.querySelectorAll('.as-card-chart').forEach(el => el.remove());
+            if (existing) return; // 재클릭 = 접기(위에서 이미 제거)
+            const holder = document.createElement('div');
+            holder.className = 'as-card-chart';
+            // 확장 내부 클릭이 카드 onclick(selectOrder 재진입=접힘)으로 새면 안 된다.
+            holder.addEventListener('click', e => e.stopPropagation());
+            holder.innerHTML = '<div class="as-card-chart__status">기록 불러오는 중...</div>';
+            card.appendChild(holder);
+            try {
+                const res = await fetch(`/erp/as/timeline/${orderId}?readonly=1`, {
+                    headers: { Accept: 'text/html' }, credentials: 'same-origin',
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                holder.innerHTML = await res.text();
+            } catch (e) {
+                holder.innerHTML = '<div class="as-card-chart__status as-card-chart__status--error">기록을 불러오지 못했습니다. 다시 눌러주세요.</div>';
+            }
+        }
+
+        async function loadOrderDetail(orderId) {
+            const panel = document.getElementById('order-detail-panel');
+            const content = document.getElementById('order-detail-content');
+
+            panel.style.display = 'block';
+            content.innerHTML = '<div class="text-muted text-center py-3"><i class="fas fa-spinner fa-spin"></i> 로딩 중...</div>';
+
+            try {
+                const [structured, attachments] = await Promise.all([
+                    fetch(`/api/orders/${orderId}/structured`).then(r => r.json()),
+                    fetch(`/api/orders/${orderId}/attachments`).then(r => r.json()),
+                ]);
+
+                const sd = (structured && structured.structured_data) || {};
+                const customer = (((sd.parties || {}).customer || {}).name) || '-';
+                const phone = (((sd.parties || {}).customer || {}).phone) || '-';
+                const address = ((sd.site || {}).address_full) || ((sd.site || {}).address_main) || '-';
+                const addressNote = ((sd.site || {}).address_note) || '-';
+                const phoneNote = (((sd.parties || {}).customer || {}).phone_note) || '-';
+                const measureNote = (((sd.schedule || {}).measurement || {}).note) || '-';
+                const fmtDt = (window.ERPUtils && window.ERPUtils.formatScheduleDateTime) || function (d, t) {
+                    const x = d != null ? String(d).trim() : '';
+                    const y = t != null ? String(t).trim() : '';
+                    if (!x || x === '-') return '-';
+                    return y ? x + ' ' + y : x;
+                };
+                const measure = fmtDt(
+                    (((sd.schedule || {}).measurement || {}).date) || '',
+                    (((sd.schedule || {}).measurement || {}).time) || ''
+                );
+                const construct = fmtDt(
+                    (((sd.schedule || {}).construction || {}).date) || '',
+                    (((sd.schedule || {}).construction || {}).time) || ''
+                );
+                // MULTI-MGR-01: 담당자 여러 명(대표가 맨 앞) — 서버 order_manager_names 와 같은 규칙.
+                const managerNames = (function (m) { m = m && typeof m === 'object' ? m : { name: m }; const p = String(m.name || '').split(/[,/\n]/).map(function (s) { return s.trim(); }).filter(Boolean); if (p.length === 1 && Array.isArray(m.names) && m.names.indexOf(p[0]) !== -1) { return [p[0]].concat(m.names.filter(function (n) { return n !== p[0]; })); } return p; })((sd.parties || {}).manager);
+                const manager = managerNames.join(', ') || '-';
+
+                // 제품 항목
+                const items = (sd.items || []) || [];
+                let itemsHtml = '';
+                if (items.length > 0) {
+                    itemsHtml = '<div class="table-responsive mt-3"><table class="table table-bordered table-sm"><thead class="table-light"><tr><th>제품명</th><th>규격 W</th><th>규격 D</th><th>규격 H</th><th>내부</th><th>색상</th></tr></thead><tbody>';
+                    items.forEach(item => {
+                        let specW = item.spec_width || '';
+                        let specD = item.spec_depth || '';
+                        let specH = item.spec_height || '';
+                        if (!specW && !specD && !specH && item.spec) {
+                            const specStr = String(item.spec || '').trim();
+                            const parts = specStr.split(/[xX*×]/).map(s => s.trim());
+                            if (parts.length >= 3) {
+                                specW = parts[0];
+                                specD = parts[1];
+                                specH = parts[2];
+                            }
+                        }
+                        itemsHtml += `<tr>
+                            <td>${escapeHtml(item.product_name || item.name || '-')}</td>
+                            <td>${escapeHtml(specW || '-')}</td>
+                            <td>${escapeHtml(specD || '-')}</td>
+                            <td>${escapeHtml(specH || '-')}</td>
+                            <td>${escapeHtml(item.internal || '-')}</td>
+                            <td>${escapeHtml(item.color || '-')}</td>
+                        </tr>`;
+                    });
+                    itemsHtml += '</tbody></table></div>';
+                } else {
+                    itemsHtml = '<div class="text-muted mt-2">제품 항목 없음</div>';
+                }
+
+                content.innerHTML = `
+                    <div class="detail-section">
+                        <div class="detail-section-title"><i class="fas fa-user"></i> 고객 정보</div>
+                        <div class="detail-row">
+                            <span class="detail-label">고객명</span>
+                            <span class="detail-value">${escapeHtml(customer)}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">연락처</span>
+                            <span class="detail-value">${escapeHtml(phone)}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">주소</span>
+                            <span class="detail-value">${escapeHtml(address)}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">담당자</span>
+                            <span class="detail-value">${escapeHtml(manager)}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-section">
+                        <div class="detail-section-title"><i class="fas fa-ruler-combined"></i> 실측 정보</div>
+                        <div class="detail-row">
+                            <span class="detail-label">실측일</span>
+                            <span class="detail-value">${escapeHtml(measure)}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">시공일</span>
+                            <span class="detail-value">${escapeHtml(construct)}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">실측 특이사항</span>
+                            <span class="detail-value">${escapeHtml(measureNote)}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">주소 특이사항</span>
+                            <span class="detail-value">${escapeHtml(addressNote)}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">연락처 특이사항</span>
+                            <span class="detail-value">${escapeHtml(phoneNote)}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-section">
+                        <div class="detail-section-title"><i class="fas fa-box"></i> 제품 항목</div>
+                        ${itemsHtml}
+                    </div>
+                `;
+            } catch (err) {
+                console.error('주문 상세 로드 실패:', err);
+                content.innerHTML = '<div class="text-danger">로드 실패: ' + escapeHtml(err.message) + '</div>';
+            }
+        }
+
+        function closeOrderDetail() {
+            document.getElementById('order-detail-panel').style.display = 'none';
+            selectedOrderId = null;
+            document.querySelectorAll('.order-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+        }
+
+        function closeMap() {
+            // 새 창으로 열린 경우 닫기 시도
+            try {
+                if (window.opener) {
+                    window.close();
+                    return;
+                }
+            } catch (e) {
+                // window.close()가 실패한 경우 (같은 탭에서 열린 경우)
+            }
+
+            // 같은 탭에서 열린 경우 이전 페이지로 이동 또는 원 대시보드로 이동
+            if (isAsMap) {
+                window.location.href = '/erp/as?tab=incomplete';
+                return;
+            }
+            const urlParams = new URLSearchParams(window.location.search);
+            const date = urlParams.get('date');
+
+            if (date && isShipMap) {
+                window.location.href = `/erp/shipment?date=${encodeURIComponent(date)}`;
+            } else if (date) {
+                // 실측 대시보드로 이동
+                window.location.href = `/erp/measurement?date=${date}`;
+            } else {
+                // 이전 페이지로 이동
+                if (window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    // 이전 페이지가 없으면 메인 페이지로
+                    window.location.href = '/';
+                }
+            }
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'RECEIVED': '접수',
+                'MEASURE': '실측',
+                'MEASURED': '실측',
+                'DRAWING': '도면',
+                'CONFIRM': '고객컨펌',
+                'PRODUCTION': '생산',
+                'CONSTRUCTION': '시공',
+                'CS': 'CS',
+                'SCHEDULED': '설치 예정',
+                'SHIPPED_PENDING': '출고 예정',
+                'COMPLETED': '완료',
+                'AS_RECEIVED': 'AS 접수',
+                'AS': 'AS 처리중',
+                'AS_COMPLETED': 'AS 완료'
+            };
+            return statusMap[status] || status;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = String(text);
+            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        /** JS 문자열 내에서 사용할 때 안전하게 이스케이프 (openAddressEdit 등 onclick에 전달). */
+        function escapeForJsString(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/\n/g, '\\n')
+                .replace(/\r/g, '\\r');
+        }
+
+        // ── 지도 담당자 지정 (직접 입력 + 드롭다운 콤보) ──
+        function closeMapManagerDropdown() {
+            if (!_activeMapManagerDropdown) return;
+            if (_activeMapManagerDropdown.abortController) {
+                _activeMapManagerDropdown.abortController.abort();
+            }
+            if (_activeMapManagerDropdown.element && _activeMapManagerDropdown.element.parentNode) {
+                _activeMapManagerDropdown.element.remove();
+            }
+            _activeMapManagerDropdown = null;
+        }
+
+        function bindMapManagerActionButton(button, handler) {
+            let handledByPointer = false;
+
+            button.addEventListener('pointerdown', function (e) {
+                handledByPointer = true;
+                handler(e);
+            });
+            button.addEventListener('click', function (e) {
+                if (handledByPointer) {
+                    handledByPointer = false;
+                    return;
+                }
+                handler(e);
+            });
+        }
+
+        function applyMapManagerValue(orderId, managerName) {
+            const normalized = String(managerName || '').trim();
+            const displayValue = normalized || '-';
+
+            document.querySelectorAll('.map-manager-name[data-order-id="' + orderId + '"]').forEach(function (span) {
+                span.textContent = displayValue;
+            });
+
+            currentOrders = currentOrders.map(function (order) {
+                if (String(order.id) !== String(orderId)) return order;
+                return Object.assign({}, order, { manager_name: normalized });
+            });
+
+            if (selectedOrderId === orderId) {
+                const detailPanel = document.getElementById('order-detail-panel');
+                if (detailPanel && detailPanel.style.display !== 'none') {
+                    loadOrderDetail(orderId);
+                }
+            }
+        }
+
+        function openMapManagerEdit(btnEl, orderId) {
+            closeMapManagerEdit();
+
+            var infoRow = btnEl.closest('.order-info-row');
+            if (!infoRow) return;
+            infoRow.classList.add('order-info-row--manager');
+
+            var nameSpan = infoRow.querySelector('.map-manager-name');
+            if (!nameSpan) return;
+            var currentName = nameSpan.textContent.trim();
+            if (currentName === '-') currentName = '';
+
+            var wrap = document.createElement('div');
+            wrap.id = 'map-manager-edit-wrap';
+            wrap.className = 'map-manager-edit';
+
+            var input = document.createElement('input');
+            input.type = 'text';
+            input.value = currentName;
+            input.className = 'form-control form-control-sm map-manager-edit__input';
+            input.placeholder = '담당자 입력';
+            wrap.appendChild(input);
+
+            var clearBtn = document.createElement('button');
+            clearBtn.type = 'button';
+            clearBtn.className = 'btn btn-sm btn-outline-secondary map-manager-edit__button';
+            clearBtn.setAttribute('aria-label', '담당자 삭제');
+            clearBtn.title = '담당자 삭제';
+            clearBtn.setAttribute('data-map-manager-action', 'clear');
+            clearBtn.innerHTML = '<i class="fas fa-times"></i>';
+
+            function syncClearButtonState() {
+                const isEmpty = !input.value.trim();
+                clearBtn.classList.toggle('is-disabled', isEmpty);
+                clearBtn.disabled = isEmpty;
+            }
+
+            function submitCurrentValue() {
+                const nextValue = input.value.trim();
+                closeMapManagerEdit();
+                saveMapManager(orderId, nextValue);
+            }
+
+            bindMapManagerActionButton(clearBtn, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                input.value = '';
+                syncClearButtonState();
+                submitCurrentValue();
+            });
+            wrap.appendChild(clearBtn);
+
+            if (_mapManagerList.length) {
+                var listBtn = document.createElement('button');
+                listBtn.type = 'button';
+                listBtn.className = 'btn btn-sm btn-outline-secondary map-manager-edit__button';
+                listBtn.setAttribute('aria-label', '담당자 목록 열기');
+                listBtn.title = '저장된 담당자 목록';
+                listBtn.setAttribute('data-map-manager-action', 'list');
+                listBtn.innerHTML = '<i class="fas fa-list"></i>';
+                bindMapManagerActionButton(listBtn, function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    showMapManagerDropdown(listBtn, orderId, input);
+                });
+                wrap.appendChild(listBtn);
+            }
+
+            var saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.className = 'btn btn-sm btn-primary map-manager-edit__button';
+            saveBtn.setAttribute('aria-label', '담당자 저장');
+            saveBtn.title = '저장';
+            saveBtn.setAttribute('data-map-manager-action', 'save');
+            saveBtn.innerHTML = '<i class="fas fa-check"></i>';
+            bindMapManagerActionButton(saveBtn, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                submitCurrentValue();
+            });
+            wrap.appendChild(saveBtn);
+
+            nameSpan.style.display = 'none';
+            btnEl.style.display = 'none';
+            nameSpan.parentNode.insertBefore(wrap, nameSpan.nextSibling);
+            syncClearButtonState();
+            input.focus();
+            input.select();
+
+            input.addEventListener('input', syncClearButtonState);
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    submitCurrentValue();
+                } else if (e.key === 'Escape') {
+                    closeMapManagerEdit();
+                }
+            });
+        }
+
+        function closeMapManagerEdit() {
+            var wrap = document.getElementById('map-manager-edit-wrap');
+            if (wrap) {
+                var infoRow = wrap.closest('.order-info-row');
+                if (infoRow) {
+                    var nameSpan = infoRow.querySelector('.map-manager-name');
+                    var editBtn = infoRow.querySelector('.btn-map-assign-manager');
+                    if (nameSpan) nameSpan.style.display = '';
+                    if (editBtn) editBtn.style.display = '';
+                    infoRow.classList.remove('order-info-row--manager');
+                }
+                wrap.remove();
+            }
+            closeMapManagerDropdown();
+        }
+
+        function showMapManagerDropdown(anchorEl, orderId, inputEl) {
+            closeMapManagerDropdown();
+
+            if (!_mapManagerList.length) return;
+
+            var div = document.createElement('div');
+            div.id = 'map-manager-dropdown';
+            div.className = 'dropdown-menu show map-manager-dropdown';
+
+            var rect = anchorEl.getBoundingClientRect();
+            div.style.right = (window.innerWidth - rect.right) + 'px';
+            if (window.innerHeight - rect.bottom < 250) {
+                div.style.bottom = (window.innerHeight - rect.top + 2) + 'px';
+            } else {
+                div.style.top = (rect.bottom + 2) + 'px';
+            }
+
+            var ac = new AbortController();
+            _activeMapManagerDropdown = {
+                element: div,
+                abortController: ac,
+            };
+
+            _mapManagerList.forEach(function (item) {
+                var name = typeof item === 'string' ? item : (item && item.name ? item.name : String(item));
+                var a = document.createElement('a');
+                a.className = 'dropdown-item map-manager-dropdown__item';
+                a.href = '#';
+                a.textContent = name;
+                a.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeMapManagerEdit();
+                    saveMapManager(orderId, name);
+                });
+                div.appendChild(a);
+            });
+
+            document.body.appendChild(div);
+            window.requestAnimationFrame(function () {
+                document.addEventListener('pointerdown', function (e) {
+                    if (div.contains(e.target) || anchorEl.contains(e.target)) return;
+                    closeMapManagerDropdown();
+                    if (inputEl && !inputEl.contains(e.target)) {
+                        inputEl.focus();
+                    }
+                }, { capture: true, signal: ac.signal });
+            });
+        }
+
+        /**
+         * 서버 실패 응답에서 사람이 읽을 문구를 뽑는다.
+         * FOMS 는 실패 body 를 두 형태로 낸다: 라우트 핸들러는 message, 공용 write guard
+         * (WRITE-GUARD-01)/표준 API 래퍼는 error. 한쪽만 읽으면 안내가 통째로 유실된다.
+         */
+        function serverErrorText(status, data) {
+            const d = data || {};
+            const text = d.message || d.error || '';
+            if (text) return text;
+            if (status === 403) return '권한 또는 요청 검증 실패(403). 페이지를 새로고침한 뒤 다시 시도해 주세요.';
+            if (status === 401) return '로그인이 필요합니다. 페이지를 새로고침해 주세요.';
+            if (status) return `서버 오류(${status})`;
+            return '알 수 없는 오류';
+        }
+
+        function saveMapManager(orderId, managerName) {
+            var cleanName = managerName;
+            if (typeof managerName === 'object' && managerName !== null) {
+                cleanName = managerName.name || String(managerName);
+            }
+            cleanName = String(cleanName).trim();
+
+            fetch('/api/erp/measurement/update/' + orderId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ field: 'manager', value: cleanName })
+            })
+            .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, status: r.status, body: b }; }); })
+            .then(function (res) {
+                var data = res.body || {};
+                if (res.ok && data.success) {
+                    applyMapManagerValue(orderId, cleanName);
+                    loadMap();
+                } else {
+                    // write guard 는 message 가 아니라 error 키로 사유를 준다(WRITE-GUARD-01).
+                    alert('담당자 저장 실패: ' + serverErrorText(res.status, data));
+                }
+            })
+            .catch(function (err) {
+                alert('담당자 저장 오류: ' + err.message);
+            });
+        }
+
+        // 키보드 단축키
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'F5' || (e.ctrlKey && e.key === 'r')) {
+                e.preventDefault();
+                loadMap();
+            } else if (e.key === 'Escape') {
+                // Escape 키로 주문 상세 닫기 또는 지도 닫기
+                const detailPanel = document.getElementById('order-detail-panel');
+                if (detailPanel && detailPanel.style.display !== 'none') {
+                    closeOrderDetail();
+                } else {
+                    closeMap();
+                }
+            }
+        });
+
+        // =====================================================================
+        // 주소 검색 및 수정 기능
+        // =====================================================================
+
+        let addressSearchModal = null;
+        let selectedModalAddress = '';
+
+        // 모달 초기화
+        document.addEventListener('DOMContentLoaded', function () {
+            const modalEl = document.getElementById('mapAddressSearchModal');
+            if (modalEl) {
+                addressSearchModal = new bootstrap.Modal(modalEl);
+            }
+        });
+
+        // 주소 수정 모달 열기
+        function openAddressEdit(orderId, currentAddress) {
+            if (!addressSearchModal) return;
+
+            // 해당 주문 찾기
+            const order = currentOrders.find(o => o.id == orderId);
+            const isGeocodeFailure = order && (order.conversion_status === 'failed' || order.conversion_status === 'pending');
+
+            selectedModalAddress = '';
+            document.getElementById('map-address-edit-order-id').value = orderId;
+
+            // 실패한 주소인지 정상 주소인지에 따라 다른 박스 표시
+            const errorAlert = document.getElementById('map-address-error-alert');
+            const normalAlert = document.getElementById('map-address-normal-alert');
+
+            if (isGeocodeFailure) {
+                // 주소 변환 실패 - 빨간색 경고
+                if (errorAlert) {
+                    errorAlert.style.display = 'flex';
+                    document.getElementById('map-address-current').textContent = currentAddress || '(주소 없음)';
+                }
+                if (normalAlert) normalAlert.style.display = 'none';
+            } else {
+                // 정상 주소 - 회색 정보
+                if (normalAlert) {
+                    normalAlert.style.display = 'flex';
+                    document.getElementById('map-address-current-normal').textContent = currentAddress || '(주소 없음)';
+                }
+                if (errorAlert) errorAlert.style.display = 'none';
+            }
+
+            document.getElementById('map-address-query').value = currentAddress || '';
+            document.getElementById('map-address-detail').value = '';
+            document.getElementById('map-address-status').textContent = '';
+            document.getElementById('map-address-results').innerHTML = '';
+
+            addressSearchModal.show();
+
+            // 모달이 열린 후 자동으로 검색 실행
+            setTimeout(() => {
+                if (currentAddress && currentAddress.trim()) {
+                    doMapAddressSearch(currentAddress.trim());
+                }
+                document.getElementById('map-address-query')?.focus();
+            }, 300);
+        }
+
+        // 주소 검색 실행
+        async function doMapAddressSearch(query) {
+            if (!query || !query.trim()) {
+                document.getElementById('map-address-status').textContent = '검색어를 입력하세요.';
+                return;
+            }
+
+            selectedModalAddress = '';
+            const statusEl = document.getElementById('map-address-status');
+            const resultsEl = document.getElementById('map-address-results');
+
+            statusEl.textContent = '검색 중...';
+            resultsEl.innerHTML = '';
+
+            try {
+                const params = new URLSearchParams({ q: query.trim(), size: '10' });
+                const res = await fetch(`/api/address/search?${params.toString()}`);
+                const data = await res.json();
+
+                if (!data.success) {
+                    statusEl.textContent = data.message || '검색 실패';
+                    return;
+                }
+
+                const results = data.results || [];
+                if (results.length === 0) {
+                    statusEl.textContent = '검색 결과가 없습니다. 다른 검색어로 시도하거나 직접 입력하세요.';
+                    return;
+                }
+
+                statusEl.textContent = `${results.length}건 검색됨. 주소를 선택한 뒤 상세주소를 입력하고 '주소 수정 적용' 버튼을 누르세요.`;
+
+                results.forEach(r => {
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'list-group-item list-group-item-action text-start';
+
+                    const base = r.road_address_name || r.address_name || '-';
+                    const main = r.building_name ? `${base}, ${r.building_name}` : base;
+                    const sub = [r.building_name, r.region_3depth_name].filter(Boolean).join(' · ');
+
+                    item.innerHTML = `
+                        <div class="fw-semibold">${escapeHtml(main)}</div>
+                        ${sub ? `<div class="small text-muted">${escapeHtml(sub)}</div>` : ''}
+                    `;
+
+                    item.addEventListener('click', () => {
+                        selectedModalAddress = main;
+                        document.getElementById('map-address-query').value = main;
+                        resultsEl.querySelectorAll('.list-group-item').forEach(el => el.classList.remove('active'));
+                        item.classList.add('active');
+                    });
+
+                    resultsEl.appendChild(item);
+                });
+            } catch (e) {
+                console.error('주소 검색 오류:', e);
+                statusEl.textContent = `검색 실패: ${String(e?.message || e)}`;
+            }
+        }
+
+        // 주소 검색 버튼 이벤트
+        document.getElementById('map-address-search-btn')?.addEventListener('click', () => {
+            const query = document.getElementById('map-address-query')?.value || '';
+            doMapAddressSearch(query);
+        });
+
+        // 주소 검색 엔터키 이벤트
+        document.getElementById('map-address-query')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const query = document.getElementById('map-address-query')?.value || '';
+                doMapAddressSearch(query);
+            }
+        });
+
+        // 주소 수정 적용
+        document.getElementById('map-address-apply-btn')?.addEventListener('click', async () => {
+            await applyAddressEdit();
+        });
+
+        async function applyAddressEdit() {
+            const orderId = document.getElementById('map-address-edit-order-id')?.value;
+            const queryEl = document.getElementById('map-address-query');
+            const detailEl = document.getElementById('map-address-detail');
+            const statusEl = document.getElementById('map-address-status');
+
+            if (!orderId) {
+                alert('주문 ID가 없습니다.');
+                return;
+            }
+
+            // 선택된 주소 또는 직접 입력된 주소
+            const mainAddress = (selectedModalAddress || queryEl?.value || '').trim();
+            const detailAddress = (detailEl?.value || '').trim();
+            const fullAddress = detailAddress ? `${mainAddress} ${detailAddress}` : mainAddress;
+
+            if (!fullAddress) {
+                alert('주소를 입력하거나 검색 결과에서 선택해주세요.');
+                return;
+            }
+
+            // 확인 메시지
+            if (!confirm(`주문 #${orderId}의 주소를 다음으로 수정하시겠습니까?\n\n${fullAddress}`)) {
+                return;
+            }
+
+            statusEl.textContent = '주소를 저장하는 중...';
+            const applyBtn = document.getElementById('map-address-apply-btn');
+            if (applyBtn) applyBtn.disabled = true;
+
+            try {
+                const res = await fetch(`/api/orders/${orderId}/update_address`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ address: fullAddress })
+                });
+
+                let data = {};
+                try {
+                    data = await res.json();
+                } catch (parseErr) {
+                    data = {};
+                }
+
+                if (!res.ok || !data.success) {
+                    // write guard 403 은 message 가 없고 error 키만 채운다(WRITE-GUARD-01).
+                    const msg = serverErrorText(res.status, data);
+                    alert(`주소 수정 실패: ${msg}`);
+                    statusEl.textContent = `오류: ${msg}`;
+                    return;
+                }
+
+                // 성공 - currentOrders 업데이트 (서버 응답 기준, 2026-03-15)
+                const order = currentOrders.find(o => o.id == orderId);
+                if (order) {
+                    order.address = fullAddress;
+                    order.conversion_status = data.conversion_status || 'pending';
+                    order.latitude = data.latitude ?? null;
+                    order.longitude = data.longitude ?? null;
+                }
+
+                // 주문 목록 UI 갱신
+                updateOrderList(currentOrders);
+
+                // 지도 새로고침 (Phase C: 좌표는 job 완료 후 다음 조회에 반영)
+                loadMap();
+
+                // 모달 닫기
+                if (addressSearchModal) {
+                    addressSearchModal.hide();
+                }
+
+                // 성공 메시지 (conversion_status 기준, 2026-03-15)
+                if (data.geocode_queued) {
+                    alert(`주소가 저장되었습니다.\n\n지오코딩은 백그라운드에서 처리 중입니다. 잠시 후 지도를 새로고침하면 마커가 표시됩니다.`);
+                } else if (data.conversion_status === 'failed') {
+                    alert(`주소가 수정되었으나 좌표 변환에 실패했습니다.\n\n다른 주소로 다시 시도해주세요.`);
+                } else {
+                    alert(`주소가 성공적으로 수정되었습니다.\n\n지도에 마커가 표시됩니다.`);
+                }
+
+            } catch (e) {
+                console.error('주소 수정 오류:', e);
+                alert(`주소 수정 중 오류가 발생했습니다: ${e.message || e}`);
+                statusEl.textContent = `오류: ${e.message || e}`;
+            } finally {
+                if (applyBtn) applyBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+
+</html>

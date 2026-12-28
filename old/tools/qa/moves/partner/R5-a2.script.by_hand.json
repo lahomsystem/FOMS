@@ -1,0 +1,106 @@
+{
+  "static/js/admin/partner-price-list.js:KIND_LABEL": {
+    "why": "빈 묶음을 만들어 두고 채우던 것을 처음부터 채워서 만든다. 담기는 값은 같다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::계산 방법을 바꾸면 적을 칸도 바뀌고 표의 표시도 따라간다"
+  },
+  "static/js/admin/partner-price-list.js:root": {
+    "why": "파일을 읽자마자 찾던 화면 칸을 readPage 가 화면을 열 때 찾는다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::지금 쓰는 판을 왼쪽 제품, 오른쪽 옵션으로 나눠 보인다"
+  },
+  "static/js/admin/partner-price-list.js:api": {
+    "why": "파일을 읽자마자 읽던 주소를 readPage 가 화면을 열 때 읽는다. 읽는 자리는 같다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::지금 쓰는 판을 왼쪽 제품, 오른쪽 옵션으로 나눠 보인다"
+  },
+  "static/js/admin/partner-price-list.js:status": {
+    "why": "이어 붙이던 클래스 이름을 온전한 이름으로 적었다. 붙는 이름은 같다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::아래로 옮기면 차례가 바뀌고 저장하지 않았다고 알린다"
+  },
+  "static/js/admin/partner-price-list.js:message": {
+    "why": "요소를 만드는 el 은 옛 파일마다 똑같은 것이 있어 하나로 모았다. 칸을 비울 때 replaceChildren 대신 textContent 를 비운다(결과는 같다). 보이는 글은 같다.",
+    "test": "tests/frontend/partner_admin/price-list-save.test.ts::고칠 곳이 여럿이면 하나씩 모두 보이고 저장 칸을 닫지 않는다"
+  },
+  "static/js/admin/partner-price-list.js:requestJson": {
+    "why": "보내기, 답 읽기, 거절 까닭 꺼내기로 나눴다. 끊겼을 때와 못 읽을 때 보이는 글은 같다.",
+    "test": "tests/frontend/partner_admin/price-list-save.test.ts::인터넷이 끊기면 고친 것을 그대로 두고 까닭을 보인다"
+  },
+  "static/js/admin/partner-price-list.js:editable": {
+    "why": "불러온 파일이 있는지를 참 · 거짓으로 바꿔 돌려준다. 쓰는 쪽은 참인지만 본다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::옛 판은 볼 수만 있다"
+  },
+  "static/js/admin/partner-price-list.js:ctx": {
+    "why": "하는 일은 같다. 함께 쓰던 묶음을 제 파일에서 내보낸다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::줄을 누르면 오른쪽 칸에 그 줄의 값이 나오고 표에 표시된다"
+  },
+  "static/js/admin/partner-price-list.js:badge": {
+    "why": "요소를 만드는 el 은 옛 파일마다 똑같은 것이 있어 하나로 모았다. 이어 붙이던 클래스 이름을 badgeClass 가 온전한 이름으로 고른다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::계산 방법을 바꾸면 적을 칸도 바뀌고 표의 표시도 따라간다"
+  },
+  "static/js/admin/partner-price-list.js:cellNode": {
+    "why": "요소를 만드는 el 은 옛 파일마다 똑같은 것이 있어 하나로 모았다. 편집 칸의 클래스를 부트스트랩 것 대신 구역 것(foms-pl__input)으로 바꿨고 모양은 새 CSS 가 똑같이 낸다. 계산 정보 칸은 전역 이름 대신 import 로 부른다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::줄을 누르면 오른쪽 칸에 그 줄의 값이 나오고 표에 표시된다"
+  },
+  "static/js/admin/partner-price-list.js:rowTools": {
+    "why": "요소를 만드는 el 은 옛 파일마다 똑같은 것이 있어 하나로 모았다. 계산 정보 칸은 전역 이름 대신 import 로 부른다.",
+    "test": "tests/frontend/partner_admin/price-list-save.test.ts::줄을 올리고 내리고 뺀다"
+  },
+  "static/js/admin/partner-price-list.js:categoryNode": {
+    "why": "요소를 만드는 el 은 옛 파일마다 똑같은 것이 있어 하나로 모았다. 그 밖에는 같다.",
+    "test": "tests/frontend/partner_admin/price-list-save.test.ts::줄을 넣고 이름을 적으면 새 계산 정보가 붙는다"
+  },
+  "static/js/admin/partner-price-list.js:renderSheet": {
+    "why": "칸을 비울 때 replaceChildren 대신 textContent 를 비운다(결과는 같다). 제품 분류는 전역 이름 대신 import 로 부른다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::지금 쓰는 판을 왼쪽 제품, 오른쪽 옵션으로 나눠 보인다"
+  },
+  "static/js/admin/partner-price-list.js:renderVersions": {
+    "why": "요소를 만드는 el 은 옛 파일마다 똑같은 것이 있어 하나로 모았다. 칸을 비울 때 replaceChildren 대신 textContent 를 비운다(결과는 같다).",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::고친 것이 있으면 먼저 묻고, 그만두면 보던 판에 머문다"
+  },
+  "static/js/admin/partner-price-list.js:show": {
+    "why": "계산 정보 칸은 전역 이름 대신 import 로 부른다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::옛 판은 볼 수만 있다"
+  },
+  "static/js/admin/partner-price-list.js:useImported": {
+    "why": "계산 정보 칸은 전역 이름 대신 import 로 부른다.",
+    "test": "tests/frontend/partner_admin/price-list-save.test.ts::브랜드가 여럿이면 고르게 하고, 저장하기 전에는 보내지 않는다"
+  },
+  "static/js/admin/partner-price-list.js:@245": {
+    "why": "요소를 만드는 el 은 옛 파일마다 똑같은 것이 있어 하나로 모았다. 칸을 비울 때 replaceChildren 대신 textContent 를 비운다(결과는 같다).",
+    "test": "tests/frontend/partner_admin/price-list-save.test.ts::브랜드가 여럿이면 고르게 하고, 저장하기 전에는 보내지 않는다"
+  },
+  "static/js/admin/partner-price-list.js:@272": {
+    "why": "저장 칸을 변수에 담아 두지 않고 쓸 때 찾는다. 같은 칸이다.",
+    "test": "tests/frontend/partner_admin/price-list-save.test.ts::고친 단가표와 판 이름, 시작일, 고치기 전 판 번호를 보낸다"
+  },
+  "static/js/admin/partner-price-list.js:@279": {
+    "why": "저장 칸을 변수에 담아 두지 않고 쓸 때 찾는다. 같은 칸이다.",
+    "test": "tests/frontend/partner_admin/price-list-save.test.ts::취소하면 저장 칸을 닫고 아무것도 보내지 않는다"
+  },
+  "static/js/admin/partner-price-list.js:@280": {
+    "why": "저장 칸을 닫는 줄을 취소 단추와 같은 함수로 부른다.",
+    "test": "tests/frontend/partner_admin/price-list-save.test.ts::고친 단가표와 판 이름, 시작일, 고치기 전 판 번호를 보낸다"
+  },
+  "static/js/admin/partner-price-list-panel.js:render": {
+    "why": "칸을 비울 때 replaceChildren 대신 textContent 를 비운다(결과는 같다). 긴 함수를 칸 묶음(보이는 곳 · 계산 방법 · 이름 · 짝 제품 · 보이기)마다 나눴다. 칸의 차례와 값은 같다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::계산 방법을 바꾸면 적을 칸도 바뀌고 표의 표시도 따라간다"
+  },
+  "static/js/admin/partner-price-list-panel.js:clear": {
+    "why": "칸을 비울 때 replaceChildren 대신 textContent 를 비운다(결과는 같다).",
+    "test": "tests/frontend/partner_admin/price-list-save.test.ts::줄을 올리고 내리고 뺀다"
+  },
+  "static/js/admin/partner-price-list-tree.js:render": {
+    "why": "칸을 비울 때 replaceChildren 대신 textContent 를 비운다(결과는 같다). 클래스 이름은 badgeClass 가 온전한 이름으로 고르고, 이 파일에 따로 있던 계산 방법 이름표는 KIND_LABEL 하나로 모았다.",
+    "test": "tests/frontend/partner_admin/price-list-view.test.ts::정해 둔 차례로 묶고, 분류가 없는 제품은 맨 뒤 기타에 둔다"
+  },
+  "static/js/admin/partner-statement-profile.js:root": {
+    "why": "파일을 읽자마자 찾던 화면 칸을 openForm 이 화면을 열 때 찾는다.",
+    "test": "tests/frontend/partner_admin/statement-profile.test.ts::서버가 알려 준 칸을 차례대로 그린다"
+  },
+  "static/js/admin/partner-statement-profile.js:url": {
+    "why": "파일을 읽자마자 읽던 주소를 openForm 이 화면을 열 때 읽는다.",
+    "test": "tests/frontend/partner_admin/statement-profile.test.ts::적은 값과 받아 온 번호를 보내고, 다음에는 새 번호로 보낸다"
+  },
+  "static/js/admin/partner-statement-profile.js:fields": {
+    "why": "칸을 비울 때 replaceChildren 대신 textContent 를 비운다(결과는 같다).",
+    "test": "tests/frontend/partner_admin/statement-profile.test.ts::서버가 알려 준 칸을 차례대로 그린다"
+  }
+}

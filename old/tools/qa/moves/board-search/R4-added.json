@@ -1,0 +1,20 @@
+{
+  "moves": {
+    "foms/areas/board/service/calendar_photos.py": {
+      "about": "휴대폰 달력 머리띠에 달마다 바꿔 보여 줄 사진의 출처.",
+      "from": [
+        "foms/services/orders/calendar_month_photos.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_dashboard_bp.route",
+    "erp_history_bp.route",
+    "foms_search_bp.route"
+  ]
+}

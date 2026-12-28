@@ -1,0 +1,12 @@
+{#- 폰 세부 창 [도면 n장]을 눌렀을 때 받는 도면 미리보기(설계서 §4.2 '도면 미리보기 → 세부 창 [도면 n장], 누를 때 불러옴').
+    자료 = 카드와 같은 고르기(batch_resolve_queue_attachment_preview_items — 도면만, 교체된 옛 도면 뺌). 누르면 지금 카드처럼
+    전체 화면 보기로 넘겨 본다(erp-attachment-preview-open.js — phone-ship-sheet.js 가 넣은 뒤 묶는다). 인라인 style 없음. -#}
+{%- if drawings %}
+<div class="ship-ph-gallery" data-foms-erp-attachment-preview-gallery data-foms-erp-attachment-preview-readonly="true" aria-label="도면 {{ drawings|length }}장">
+  {%- for item in drawings %}
+  <img class="ship-ph-gallery__img" src="{{ item.thumb }}" alt="{{ item.label|default('도면') }}" loading="lazy" decoding="async" data-foms-erp-attachment-view-url="{{ item.view }}" data-foms-erp-attachment-download-url="{{ item.download|default(item.view) }}" data-foms-erp-attachment-label="{{ item.label|default('도면') }}">
+  {%- endfor %}
+</div>
+{%- else %}
+<p class="ship-ph-muted">도면이 없어요</p>
+{%- endif %}

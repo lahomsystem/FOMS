@@ -1,0 +1,51 @@
+{
+  "moves": {
+    "foms/core/flags/switches.py": {
+      "about": "환경 값으로 켜고 끄는 기능과, 사람마다 다르게 켜는 기능을 읽는다.",
+      "from": [
+        "foms/services/feature_flags.py:_TRUTHY",
+        "foms/services/feature_flags.py:_COHORT_ALL_TOKENS",
+        "foms/services/feature_flags.py:env_bool",
+        "foms/services/feature_flags.py:env_bool_or_mobile_v2",
+        "foms/services/feature_flags.py:env_id_list",
+        "foms/services/feature_flags.py:is_cohort_all",
+        "foms/services/feature_flags.py:is_enabled_for_user",
+        "foms/services/feature_flags.py:resolve_shell_variant",
+        "foms/services/feature_flags.py:is_naver_workbench_enabled",
+        "foms/services/feature_flags.py:is_naver_partial_claim_enabled",
+        "foms/services/feature_flags.py:is_drawing_board_b4_enabled",
+        "foms/services/feature_flags.py:is_naver_bulk_dispatch_enabled",
+        "foms/services/feature_flags.py:is_naver_return_reject_enabled",
+        "foms/services/feature_flags.py:is_naver_cancel_approve_enabled",
+        "foms/services/feature_flags.py:is_naver_return_approve_enabled",
+        "foms/services/feature_flags.py:is_mobile_v2_shell",
+        "foms/services/feature_flags.py:resolve_shell_variant_cached",
+        "foms/services/feature_flags.py:wizard_new_order_enabled",
+        "foms/services/feature_flags.py:is_item_construction_done_enabled",
+        "foms/services/feature_flags.py:is_production_date_split_enabled"
+      ]
+    },
+    "foms/core/flags/device.py": {
+      "about": "브라우저가 보낸 쿠키와 이름을 보고 이 기기에 무엇을 그릴지 정한다.",
+      "from": [
+        "foms/services/feature_flags.py:_MOBILE_UA_RE",
+        "foms/services/feature_flags.py:POINTER_COOKIE",
+        "foms/services/feature_flags.py:_POINTER_VALUES",
+        "foms/services/feature_flags.py:pointer_hint",
+        "foms/services/feature_flags.py:wants_coarse_pointer_surfaces",
+        "foms/services/feature_flags.py:WIDE_SURFACE_MIN_PX",
+        "foms/services/feature_flags.py:wants_wide_only_surfaces",
+        "foms/services/feature_flags.py:wants_mobile_width_surfaces",
+        "foms/services/feature_flags.py:wants_desktop_queue_surfaces",
+        "foms/services/feature_flags.py:wants_wide_viewport_surfaces",
+        "foms/services/feature_flags.py:surface_gate_context",
+        "foms/services/feature_flags.py:prefers_mobile_wizard_client",
+        "foms/services/feature_flags.py:should_render_new_order_wizard"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}

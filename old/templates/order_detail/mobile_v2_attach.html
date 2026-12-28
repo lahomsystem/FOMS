@@ -1,0 +1,122 @@
+{# 휴대폰 주문 상세의 첨부 칸 매크로(사진 칸 · AS 도면 · 분류 탭). #}
+{% macro mobile_attach_grid(attachments, order_id, show_add=false) -%}
+  {% if attachments or show_add %}
+    <div class="attach-grid foms-attach-grid" data-foms-attachment-preview-gallery>
+      {% for att in attachments %}
+        {% if att.view_url or att.thumb_url %}
+          <button
+            type="button"
+            class="attach-item foms-attach-item foms-attach-item--{{ att.category }}"
+            data-foms-attachment-preview
+            data-foms-attachment-view-url="{{ att.view_url or att.thumb_url }}"
+            data-foms-attachment-label="{{ att.label }}"
+            {% if att.download_url %}data-foms-attachment-download-url="{{ att.download_url }}"{% endif %}
+            title="{{ att.label }}">
+            <img src="{{ att.tile_url or att.view_url or att.thumb_url }}" alt="" loading="lazy" decoding="async">
+            <span class="attach-item__label foms-attach-item__label">{{ att.label }}</span>
+          </button>
+        {% else %}
+          <a
+            class="attach-item foms-attach-item foms-attach-item--{{ att.category }}"
+            href="{{ url_for('order_edit.edit_order', order_id=order_id, open='erp-order') }}#attachments"
+            title="{{ att.label }}">
+            <span class="attach-item__label foms-attach-item__label">{{ att.label }}</span>
+          </a>
+        {% endif %}
+      {% endfor %}
+      {% if show_add %}
+        <a
+          class="attach-add foms-attach-add"
+          href="{{ url_for('order_edit.edit_order', order_id=order_id, open='erp-order') }}#attachments"
+          aria-label="첨부 추가">
+          <i class="fas fa-plus" aria-hidden="true"></i>
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+{%- endmacro %}
+
+{# 도면팀이 보낸 AS 도면(보기만 한다). 카드 하나가 단추 하나라서 넘겨 보기 목록에 두 번 들어가지 않는다. PDF 는 새 창에서 연다. #}
+{% macro mobile_as_rounds(as_rounds) -%}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-images.css') }}">
+  <div class="foms-as-img" data-foms-attachment-preview-gallery>
+    {% for rnd in as_rounds %}
+      <div class="foms-as-img__sub">도면팀 AS 도면 · {{ rnd.no }}차 <small>{{ rnd.sent_label }}</small></div>
+      <div class="foms-as-img__grid">
+        {% for f in rnd.files %}
+          {% if f.is_image %}
+            <button type="button" class="foms-as-img__card" data-foms-attachment-preview
+              data-foms-attachment-view-url="{{ f.view_url }}" data-foms-attachment-label="{{ f.name }}"
+              data-foms-attachment-download-url="{{ f.download_url }}" title="{{ f.filename }}">
+              <span class="foms-as-img__badge">AS 도면</span>
+              <span class="foms-as-img__pic"><img src="{{ f.thumbnail_url }}" alt="" loading="lazy" decoding="async"></span>
+              <span class="foms-as-img__row"><span class="foms-as-img__name">{{ f.name }}</span><span class="foms-as-img__btn">보기</span></span>
+            </button>
+          {% else %}
+            <a class="foms-as-img__card" href="{{ f.view_url }}" target="_blank" rel="noopener" title="{{ f.filename }}">
+              <span class="foms-as-img__badge">AS 도면</span>
+              <span class="foms-as-img__pic foms-as-img__pic--pdf">{{ 'PDF' if f.is_pdf else '파일' }}</span>
+              <span class="foms-as-img__row"><span class="foms-as-img__name">{{ f.name }}</span><span class="foms-as-img__btn">보기</span></span>
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+{%- endmacro %}
+
+{% macro mobile_attach_category_panel(categories, order_id, show_add=false) -%}
+  {% if categories %}
+    {% set attach_total = categories|map(attribute='count')|sum %}
+    {% set attach_summary_parts = [] %}
+    {% for cat in categories %}
+      {% set _ = attach_summary_parts.append(cat.label ~ ' ' ~ cat.count) %}
+    {% endfor %}
+    <div class="foms-mobile-attach-panel foms-mobile-attach-panel--collapsed" data-foms-mobile-attach-panel>
+      <button
+        type="button"
+        class="foms-mobile-attach-panel__toggle"
+        data-foms-mobile-attach-panel-toggle
+        aria-expanded="false">
+        <span class="foms-mobile-attach-panel__summary">
+          첨부 {{ attach_total }}건{% if attach_summary_parts %} · {{ attach_summary_parts|join(' · ') }}{% endif %}
+        </span>
+        <span class="foms-mobile-attach-panel__chev" aria-hidden="true">⌄</span>
+      </button>
+      <div class="foms-mobile-attach-panel__body">
+        {% if categories|length > 1 %}
+          <div class="foms-mobile-attach-tabs" role="tablist" aria-label="첨부 카테고리">
+            {% for cat in categories %}
+              <button
+                type="button"
+                class="foms-mobile-attach-tab{% if loop.first %} is-active{% endif %}"
+                role="tab"
+                data-foms-mobile-attach-tab="{{ cat.key }}"
+                aria-selected="{{ 'true' if loop.first else 'false' }}"
+                aria-controls="foms-mobile-attach-panel-{{ order_id }}-{{ cat.key }}">
+                {{ cat.label }}
+                <span class="foms-mobile-attach-tab__count">{{ cat.count }}</span>
+              </button>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% for cat in categories %}
+          <div
+            id="foms-mobile-attach-panel-{{ order_id }}-{{ cat.key }}"
+            class="foms-mobile-attach-tabpanel{% if not loop.first %} is-hidden{% endif %}"
+            role="tabpanel"
+            data-foms-mobile-attach-tabpanel="{{ cat.key }}">
+            {% if categories|length == 1 %}
+              <div class="foms-mobile-attach-tabpanel__label">{{ cat.label }}</div>
+            {% endif %}
+            {% if cat.as_rounds %}
+              {{ mobile_as_rounds(cat.as_rounds) }}
+              {% if cat['items'] %}<div class="foms-as-img__sub">AS 사진</div>{% endif %}
+            {% endif %}
+            {{ mobile_attach_grid(cat['items'], order_id, show_add=show_add and loop.last) }}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{%- endmacro %}

@@ -1,0 +1,55 @@
+/* 손가락으로 누르기 좋은 크기. */
+/* 화면 크기를 80% 로 줄여도 단추와 칸이 눈에 보이는 크기로 44px 이상이게 한다. 원래 더 큰 칸은 max 로 지킨다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* 입력 칸(48px)을 먼저 — 첨부 분류 고르기(.foms-tmf__finput 이면서 44px)는 아래 목록 규칙이 이긴다(원래 순서와 같게). */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__finput {
+    min-height: max(48px, calc(44px / var(--foms-ui-zoom, 1)));
+  }
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__search-input,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__foot .foms-btn,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf-tab,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__chip,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__item-del,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__spec-add,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__uploadcat,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__uploadbtn,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__acc-summary,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__check,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__convo-actions .foms-btn {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-chip,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__spec-del {
+    min-height: max(var(--foms-touch-target-min, 32px), calc(44px / var(--foms-ui-zoom, 1)));
+  }
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context__btn,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-actions__btn {
+    min-height: max(52px, calc(44px / var(--foms-ui-zoom, 1)));
+  }
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__num {
+    height: max(52px, calc(44px / var(--foms-ui-zoom, 1)));
+  }
+  /* 나란히 놓인 칸 사이 '보이는 8px'(원래 8px 칸 사이가 80% 에서 6px 로 보였다) — 화면 크기 100% 미만에서만. */
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list,
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context__actions,
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__chips,
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf-tabs,
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__chips,
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__convo-actions {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+}
+
+/* '오늘 실측한 네이버 건' 띠의 머리와 단추도 같은 크기로 키운다. 단추 여백은 전역 규칙이 이기므로 높이만 키운다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .erp-naver-dispatch > summary {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .erp-naver-dispatch .btn-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    column-gap: .3em;
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+}

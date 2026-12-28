@@ -1,0 +1,19 @@
+{
+  "moves": {
+    "foms/areas/estimate/service/pricing.py": {
+      "about": "화면 계산과 같은 값을 내는 서버 계산.",
+      "from": [
+        "foms/services/wdcalculator/pricing.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "wdcalculator_bp.route",
+    "erp_estimates_bp.route"
+  ]
+}

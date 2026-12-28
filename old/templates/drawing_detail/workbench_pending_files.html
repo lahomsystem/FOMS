@@ -1,0 +1,31 @@
+{#- 마법사에서 저장만 하고 아직 보내지 않은 도면. -#}
+  <div class="erp-pro-card mb-3 dw-pending-panel">
+    <div class="card-body">
+      <div class="dw-pending-head">
+        <div class="dw-pending-title">
+          <i class="fas fa-clock text-warning"></i> 전달 대기 도면 {{ drawing_pending|length }}장
+          <span class="dw-pending-sub">· 저장만 되고 아직 전달되지 않았습니다</span>
+        </div>
+        <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#dwTransferModal">
+          <i class="fas fa-paper-plane"></i> 도면 전달
+        </button>
+      </div>
+      <div class="dw-pending-strip">
+        {% for p in drawing_pending %}
+        <div class="dw-pending-thumb" data-group-key="dw_pending" data-index="{{ loop.index0 }}"
+          data-view-url="/api/orders/{{ order.id }}/drawing-wizard/asset-raw?key={{ p.key|urlencode }}"
+          data-download-url="/api/orders/{{ order.id }}/drawing-wizard/asset-raw?key={{ p.key|urlencode }}"
+          data-filename="{{ p.sheet_name }}" data-key="{{ p.key }}" data-sheet-id="{{ p.sheet_id }}"
+          data-dw-act="open-picture">
+          <img loading="lazy"
+            src="/api/orders/{{ order.id }}/drawing-wizard/asset-raw?key={{ p.key|urlencode }}"
+            alt="{{ p.sheet_name }}">
+          <button type="button" class="dw-pending-del" data-sheet-id="{{ p.sheet_id }}"
+            title="저장 도면 삭제" aria-label="저장 도면 삭제">&times;</button>
+          <div class="dw-pending-name text-truncate" title="{{ p.sheet_name }}">{{ p.sheet_name }}</div>
+          <div class="dw-pending-at">{{ p.at }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>

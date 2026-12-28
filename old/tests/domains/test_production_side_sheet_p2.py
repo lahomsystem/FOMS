@@ -1,0 +1,68 @@
+"""P2 — 브리핑 60vh 보정(F1 ②)·레일 화면 크기 단추(F1 ①)·실패 문구(D5). 2026-11-09 설계서.
+
+칸반 옆 시트(F2 ①②③④⑤) 몫은 2026-11-27 옛 생산 보드와 함께 지웠다(옆 시트 라우트 · 템플릿 · 칸반 본문 없음).
+남은 계약: 도메인 시트 JS 는 세 곳(작업 시트 · 첫 화면 · 출고 목록)이 같은 파일을 싣는다, 확인 창 목록 60vh 보정, 레일, 실패 문구.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from tests.support.asset_urls import asset_url_call, css_bundle, entry_chain
+from tests.support.production_open_home import open_home
+from tests.support.production_orders import worker
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _read(rel: str) -> str:
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def test_시트_공통_JS_를_싣고_도메인_시트는_세_곳이_부른다():
+    page = _read("templates/production/sheet.html")
+    assert asset_url_call("js/production/foms-production-sheet-page.js") in page
+    assert asset_url_call("css/contexts/production/sheet.css") in page
+    js = _read("static/js/production/foms-production-sheet-page.js")
+    assert "foms:erp-shell-fragment-swapped" in js and "data-foms-sheet-init" in js
+
+    sheets = "js/foms/tablet-domain-sheets.js"
+    for rel in ("templates/production/sheet.html", "templates/production/partials/home_body.html"):
+        assert asset_url_call(sheets) in _read(rel), rel
+    assert sheets in entry_chain("shipment-entry")
+
+
+def test_브리핑_목록_60vh_보정():
+    kanban = "css/foundation/foms-tablet-production-kanban.css"
+    assert "max-height: calc(60vh / var(--foms-ui-zoom, 1))" in " ".join(_read(f"static/{kanban}").split())
+    assert {kanban, "css/foundation/foms-tablet-rail.css"} <= set(css_bundle("foms-tablet-bundle"))
+
+
+def test_레일_브랜드_아래_화면_크기_단추() -> None:
+    rail = _read("templates/partials/shared/foms_tablet_rail.html")
+    brand = rail.index('class="foms-tablet-rail__brand"')
+    zoom = rail.index("foms_ui_zoom_control.html")
+    first_item = rail.index("{% for item in foms_tablet_rail_items()")
+    assert brand < zoom < first_item
+    assert "foms_ui_zoom_variant = 'rail'" in rail
+    css = _read("static/css/foundation/foms-tablet-rail.css")
+    assert ".foms-tablet-rail .foms-ui-zoom--rail" in css and "flex-direction: column" in css
+
+
+def test_레일_렌더에_화면_크기_단추가_들어간다(client, monkeypatch) -> None:
+    who = worker(None)
+    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
+    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(who.id))
+    html = open_home(client, who, tab=None)
+    rail = html[html.index('class="foms-tablet-rail"'):]
+    rail = rail[: rail.index("</nav>")]
+    assert 'class="foms-ui-zoom foms-ui-zoom--rail"' in rail
+    assert rail.count("data-foms-ui-zoom-ctl") == 1
+
+
+def test_실패_문구는_한_가지(client) -> None:
+    text = "연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."
+    ds = _read("static/js/foms/tablet-domain-sheets.js")
+    assert "처리 중 오류가 발생했습니다." not in ds and ds.count(text) == 4
+    for rel in ("static/js/production/foms-production-sheet-page.js", "static/js/production/foms-production-home.js"):
+        assert text in _read(rel), rel

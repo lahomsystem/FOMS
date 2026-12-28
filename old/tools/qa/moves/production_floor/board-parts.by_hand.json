@@ -1,0 +1,106 @@
+{
+  "static/js/production/foms-production-parts-near.js:px": {
+    "why": "화면 배율을 구하는 일을 함께 쓰는 pageZoom 에 맡긴다. 배율로 나눠 반올림하는 셈은 같다.",
+    "test": "tests/frontend/production_floor/near.test.ts::화면을 키워 쓰면 그 배율로 나눈다"
+  },
+  "static/js/production/foms-production-parts-near.js:viewing": {
+    "why": "크게 보기 창이 있고 숨지 않았는지를 물음표 점 한 줄로 줄였다.",
+    "test": "tests/frontend/production_floor/near.test.ts::크게 보는 중이거나 칸 크기를 모르거나 띄울 글이 없으면 자리를 잡지 않는다"
+  },
+  "static/js/production/foms-production-parts-near.js:reset": {
+    "why": "받는 값에 타입을 적었다. 떼는 표시 셋은 같다.",
+    "test": "tests/frontend/production_floor/near.test.ts::다른 곳이 알림 글을 바꾸면 자리를 풀고 그 글은 숨기지 않는다"
+  },
+  "static/js/production/foms-production-parts-near.js:gone": {
+    "why": "무엇을 돌려주는지 드러나게 oldSpot 으로 이름을 바꾸고, 누른 자리를 인자로 받는다. 굴린 만큼 빼는 셈은 같다.",
+    "test": "tests/frontend/production_floor/near.test.ts::판 머리 단추를 눌렀으면 단추 아래에, 단추가 숨었으면 있던 자리에 띄운다"
+  },
+  "static/js/production/foms-production-parts-near.js:unwatch": {
+    "why": "지켜보는 것이 있는지 보던 조건문을 물음표 점으로 줄였다.",
+    "test": "tests/frontend/production_floor/near.test.ts::띄운 뒤에 카드가 사라져도 아래 가운데로 옮긴다"
+  },
+  "static/js/production/foms-production-parts-near.js:later": {
+    "why": "무엇을 미루는지 드러나게 hideLater 로 이름을 바꿨다. 6초 뒤 글이 그대로일 때만 숨기는 것은 같다.",
+    "test": "tests/frontend/production_floor/near.test.ts::잇달아 저장하면 뒤 글을 처음부터 6초 동안 띄운다"
+  },
+  "static/js/production/foms-production-parts-near.js:follow": {
+    "why": "브라우저에 늘 있는 기능을 확인하던 줄을 빼고, 카드가 보이는지 묻는 식을 shown 으로 꺼냈다.",
+    "test": "tests/frontend/production_floor/near.test.ts::띄운 뒤에 카드가 사라져도 아래 가운데로 옮긴다"
+  },
+  "static/js/production/foms-production-parts-near.js:place": {
+    "why": "길어서 자리를 찾는 spotOf 와 자리를 적는 putAt 으로 나눴다. 자리 셈과 표시를 붙이는 차례는 같다.",
+    "test": "tests/frontend/production_floor/near.test.ts::카드 그림 아래쪽에 띄웠다가 6초 뒤 숨긴다"
+  },
+  "static/js/production/foms-production-parts.js:asPart": {
+    "why": "늘 카드를 받고 돌려주는 값은 아무도 쓰지 않아, 카드가 없을 때의 갈래와 돌려주는 값을 뺐다.",
+    "test": "tests/frontend/production_floor/parts-cards.test.ts::파트가 섞인 화면에서는 그 카드의 파트로 그린다"
+  },
+  "static/js/production/foms-production-parts.js:findCard": {
+    "why": "목록을 배열로 바꾸는 일을 Array.from 으로 한다. 찾는 조건은 같다.",
+    "test": "tests/frontend/production_floor/parts-cards.test.ts::주문과 도면으로 찾는다"
+  },
+  "static/js/production/foms-production-parts.js:bulkable": {
+    "why": "속성을 읽는 attr 을 함께 쓰는 lib/dom 에서 가져온다. 조건 셋은 같다.",
+    "test": "tests/frontend/production_floor/parts-lead.test.ts::남은 도면이 없으면 창을 열지 않는다"
+  },
+  "static/js/production/foms-production-parts.js:membership": {
+    "why": "카드가 더하는 수를 돌려주므로 shareOf 로 이름을 바꾸고, unseen 과 늘 같던 look 을 뺐다.",
+    "test": "tests/frontend/production_floor/parts-cards.test.ts::누가 무엇을 하는지에 따라 카드와 칸 숫자가 바뀐다"
+  },
+  "static/js/production/foms-production-parts.js:bumpCounts": {
+    "why": "안 본 장수 글은 paintUnseen, 모두 처리 단추는 paintBulk 로 나눴다. 더하고 빼는 셈은 같다.",
+    "test": "tests/frontend/production_floor/parts-cards.test.ts::한 장이 남으면 단추에서 \"모두\"를 뺀다"
+  },
+  "static/js/production/foms-production-parts.js:renderAct": {
+    "why": "이웃 부품이 있는지 하나씩 보던 조건을 물음표 점으로 줄였다. 지우고 그리는 차례는 같다.",
+    "test": "tests/frontend/production_floor/parts-cards.test.ts::누가 무엇을 하는지에 따라 카드와 칸 숫자가 바뀐다"
+  },
+  "static/js/production/foms-production-parts.js:applyMark": {
+    "why": "길어서 내 몫을 따지는 standingOf 와 카드에 적는 paintStanding 으로 나눴다. 적는 값과 차례는 같다.",
+    "test": "tests/frontend/production_floor/parts-cards.test.ts::누가 무엇을 하는지에 따라 카드와 칸 숫자가 바뀐다"
+  },
+  "static/js/production/foms-production-parts.js:setBlock": {
+    "why": "막힌 까닭이 비었는지 보던 조건을 물음표 점으로 줄였다. 바뀐 것이 없으면 그대로 두는 것은 같다.",
+    "test": "tests/frontend/production_floor/parts-cards.test.ts::막히고 풀리는 대로 고치고, 같은 까닭이면 그대로 둔다"
+  },
+  "static/js/production/foms-production-parts.js:post": {
+    "why": "공용 저장 함수가 없을 때 바로 보내는 길을 sendDirectly 로 꺼내고 async 로 적었다. 보내는 내용과 끊겼을 때의 답은 같다.",
+    "test": "tests/frontend/production_floor/parts.test.ts::공용 저장 함수가 없으면 바로 보낸다"
+  },
+  "static/js/production/foms-production-parts.js:requestFor": {
+    "why": "길어서 도면 한 장의 요청 내용을 markBody 로, 주문과 도면 번호를 sheetOf 로 나눴다. 주소와 보내는 값은 같다.",
+    "test": "tests/frontend/production_floor/parts-lead.test.ts::받을 사람을 골라 넘긴다"
+  },
+  "static/js/production/foms-production-parts.js:openModal": {
+    "why": "창에 쓸 글을 고르는 일을 planOf 와 noteOf 로 나눴다. 이웃 부품을 부르는 차례는 같다.",
+    "test": "tests/frontend/production_floor/parts-lead.test.ts::남의 시작을 취소한다"
+  },
+  "static/js/production/foms-production-parts.js:closeModal": {
+    "why": "창을 닫는 부품을 시작할 때 찾아 둔 others 에서 꺼내 부른다. 저장하는 동안 닫지 않는 것은 같다.",
+    "test": "tests/frontend/production_floor/parts.test.ts::두 번 눌러도 한 번만 보내고, 저장하는 동안에는 닫히지 않는다"
+  },
+  "static/js/production/foms-production-parts.js:setBusy": {
+    "why": "창에서 하는 일을 job 으로 한 번 꺼내 쓴다. 창에 넘기는 값은 같다.",
+    "test": "tests/frontend/production_floor/parts.test.ts::두 번 눌러도 한 번만 보내고, 저장하는 동안에는 닫히지 않는다"
+  },
+  "static/js/production/foms-production-parts.js:setStatus": {
+    "why": "알림 칸이 없으면 먼저 끝내고, 영어 표와 자리 잡는 부품은 이음 자리에서 찾는다. 글을 바꾸고 띄우는 차례는 같다.",
+    "test": "tests/frontend/production_floor/parts-cards.test.ts::영어 화면은 알림도 영어로 띄운다"
+  },
+  "static/js/production/foms-production-parts.js:bulkDone": {
+    "why": "답을 카드에 옮기는 일이라 applyBulk 로 이름을 바꾸고, 못 한 장수의 글은 skippedText 로 꺼냈다. 글은 같다.",
+    "test": "tests/frontend/production_floor/parts-lead.test.ts::한 장을 못 했으면 그 까닭을, 여러 장이면 장수를 알린다"
+  },
+  "static/js/production/foms-production-parts.js:started": {
+    "why": "첫 도면 표시를 고치는 일이라 markStart 로 이름을 바꾸고, 시작된 주문을 찾는 일은 startedIds 로 꺼냈다.",
+    "test": "tests/frontend/production_floor/parts.test.ts::완료를 취소하고, 제작 시작까지 취소되면 첫 도면 표시를 다시 붙인다"
+  },
+  "static/js/production/foms-production-parts.js:handle": {
+    "why": "길어서 받아들인 답은 accept, 거절된 답은 refuse 로 나누고 글과 카드 고치기도 따로 꺼냈다. 하는 차례와 글은 같다.",
+    "test": "tests/frontend/production_floor/parts.test.ts::그사이 바뀌었으면 서버 글과 지금 모습을 보인다"
+  },
+  "static/js/production/foms-production-parts.js:send": {
+    "why": "창에서 하는 일을 job 으로 먼저 꺼내 쓴다. 보내지 않는 조건과 다음 창으로 가는 길은 같다.",
+    "test": "tests/frontend/production_floor/parts.test.ts::작업을 시작한다"
+  }
+}

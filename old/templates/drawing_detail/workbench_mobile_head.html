@@ -1,0 +1,115 @@
+{# 휴대폰 상세의 머리. 지금 차례와 주문, 생산으로 넘기는 칸.
+#}    <section class="foms-drawing-turn foms-drawing-turn--{{ mobile_handoff_turn.tone }}">
+      {# 뒤로가기는 목적지를 적은 링크다. 셸의 data-foms-shell-back 은 history.back() 이라
+         도면 페이저를 몇 번 누르면 목록이 아니라 직전 도면으로 가고, 딥링크로 들어온 사람은 앱 밖으로 나간다. #}
+      <a class="foms-drawing-turn__back"
+        href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard') }}"
+        aria-label="도면 작업실 목록으로 돌아가기">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+      </a>
+      <span class="foms-drawing-turn__dot" aria-hidden="true"></span>
+      <div>
+        <h2>{{ mobile_handoff_turn.label }}</h2>
+        {# 영업 쪽 부제는 고객 쪽 진행(turn_hint)을 보인다. label 은 도면팀과 목록 카드가 같이 써서 그대로 둔다. #}
+        <p>{{ cs.turn_hint if (_cs_sales_side and cs.turn_hint) else mobile_handoff_turn.sub }}</p>
+      </div>
+      {# 주문 변경 신호는 이 한 줄뿐이다. 값(이전 → 이후)은 타임라인 말풍선 한 곳에만 둔다.
+         이 섹션은 목록/상세 분기 바깥이라 도면 목록 화면에도 그대로 따라온다. #}
+      {% if order_change_line and order_change_line.state == 'pending' %}
+      <div class="foms-drawing-turn__change" id="dwOrderChangeLine"
+        data-order-id="{{ order.id }}"
+        data-order-change-lines="{{ order_change_line.line_count }}">
+        <span class="foms-drawing-turn__change-chip">{% if can_ack_order_change %}미확인{% else %}도면팀 확인 대기{% endif %}</span>
+        <span class="foms-drawing-turn__change-text">주문이 바뀌었습니다{% if order_change_line.field_text %} · {{ order_change_line.field_text }}{% endif %} {{ order_change_line.line_count }}줄</span>
+        {% if mobile_handoff_view == 'list' %}
+          {% if mobile_handoff_files %}
+          <a class="foms-drawing-turn__change-act" href="{{ mobile_handoff_files[0].detail_url }}">{{ mobile_handoff_files[0].no }}번 도면에서 보기</a>
+          {% endif %}
+        {% else %}
+        <button type="button" class="foms-drawing-turn__change-act" data-dw-order-change-focus>변경 보기</button>
+        {% endif %}
+      </div>
+      {% elif order_change_line and order_change_line.state == 'acked' %}
+      <div class="foms-drawing-turn__change foms-drawing-turn__change--done" id="dwOrderChangeLine">
+        <span class="foms-drawing-turn__change-chip"><i class="fas fa-check" aria-hidden="true"></i> 확인함</span>
+        <span class="foms-drawing-turn__change-text">주문 변경 {{ order_change_line.line_count }}줄{% if order_change_line.acked_by %} · {{ order_change_line.acked_by }}{% endif %}{% if order_change_line.acked_at %} {{ order_change_line.acked_at }}{% endif %}</span>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="foms-drawing-handoff__order">
+      <div>
+        <strong>{{ customer_name }}</strong>
+        <span>#{{ order.id }} · {{ order.address or '-' }}</span>
+      </div>
+      <p>주문 담당 {{ manager_name }} · 도면 담당 {{ assignee_text }}</p>
+      {# 회차 기록 줄과 상태 한 줄은 상단 블록 수가 늘지 않게 새 <section>·<details> 없이 이 칸 안에 둔다. #}
+      {% if _cs_sales_side and cs.steps %}
+      <ol class="foms-drawing-send-steps" aria-label="도면 회차 기록{% if cs.round_text %} · {{ cs.round_text }}{% endif %}">
+        {% for step in cs.steps[:4] %}
+        <li class="foms-drawing-send-steps__item is-{{ step.state }}" data-step-state="{{ step.state }}">
+          <span class="foms-drawing-send-steps__dot" aria-hidden="true">{% if step.state == 'done' %}<i class="fas fa-check"></i>{% else %}{{ loop.index }}{% endif %}</span>
+          <span class="foms-drawing-send-steps__text"><b>{{ step.label }}</b>{% if step.sub %}<small>{{ step.sub }}</small>{% endif %}</span>
+          {% if step.when %}<time class="foms-drawing-send-steps__when">{{ step.when }}</time>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% if cs.prev_summary %}<p class="foms-drawing-send-steps__prev">{{ cs.prev_summary }}</p>{% endif %}
+      {% elif cs.status_line %}
+      {# 영업에서 고객으로 가는 상태(읽기 전용). 도면팀이 고객에게 보냈는지와 링크가 열렸는지 본다. #}
+      <p class="foms-drawing-handoff__send-status"><i class="fas fa-paper-plane" aria-hidden="true"></i> {{ cs.status_line }}</p>
+      {% endif %}
+    </section>
+
+    {# 고객컨펌 뒤 생산으로 넘기기는 PC 칸과 같은 글을 휴대폰에서도 보인다.
+       칸에는 글만 둔다. [생산으로 넘기기]는 아래 단추 줄 하나만 있다. 속성은 PC 칸과 겹치지 않게 data-handover-mobile 이다. #}
+    {% set _hv = cs.handover|default({}) %}
+    {% if _hv.show and cs.can_approve_after_confirm and 'approve_confirm' in _cs_keys %}
+    {% if not _hv.ready %}
+    <div class="dw-fh-m" data-handover-mobile="wait">
+      <span class="dw-fh-badge dw-fh-badge--wait">최종 도면 기다림</span>
+      <h3 class="dw-fh-m__title">영업이 고객컨펌을 완료했어요. 최종 도면을 올려 주세요.</h3>
+      {% if _hv.note or _hv.confirmed_by or _hv.confirmed_at %}
+      <div class="dw-fh-facts">
+        {% if _hv.note %}<span><span class="dw-fh-label">메모</span> · {{ _hv.note }}</span>{% endif %}
+        {% if _hv.confirmed_by or _hv.confirmed_at %}<span><span class="dw-fh-label">영업</span> · {{ _hv.confirmed_by }}{% if _hv.confirmed_at %} · {{ _hv.confirmed_at }}{% endif %}</span>{% endif %}
+      </div>
+      {% endif %}
+      <div class="dw-fh-card__hint">컨펌받은 도면 {{ _hv.total }}장 · 최종 도면을 다 올리면 [생산으로 넘기기]가 켜져요</div>
+    </div>
+    {% else %}
+    <div class="dw-fh-m dw-fh-m--ready" data-handover-mobile="ready">
+      <span class="dw-fh-badge dw-fh-badge--ready">생산 넘김 준비됨</span>
+      <span class="dw-fh-card__done">최종 도면 {{ _hv.total }}장을 다 올렸어요.</span>
+    </div>
+    {% endif %}
+    {% elif _hv.show and not cs.can_approve_after_confirm and drawing_status == 'CONFIRMED' and stage == '고객컨펌' %}
+    <div class="dw-fh-m dw-fh-m--sales" data-handover-mobile="sales">
+      <div class="dw-fh-sales-wrap">
+        <div class="dw-fh-sales">
+          <div class="dw-fh-sales__title">도면팀이 최종 도면을 올리고 생산으로 넘겨요</div>
+          <div class="dw-fh-sales__body">영업은 더 누를 게 없어요. 생산으로 넘어가면 알림으로 알려 드려요.</div>
+        </div>
+        <div class="dw-fh-progress">
+          <div class="dw-fh-steps-title">진행 상황</div>
+          <ol class="dw-fh-steps">
+            <li class="dw-fh-step dw-fh-step--done"><span class="dw-fh-step__dot">✓</span><span>고객컨펌 완료{% if _hv.confirmed_at %} · {{ _hv.confirmed_at }}{% endif %}{% if _hv.confirmed_by %} {{ _hv.confirmed_by }}{% endif %}</span></li>
+            {% if _hv.ready %}
+            <li class="dw-fh-step dw-fh-step--done"><span class="dw-fh-step__dot">✓</span><span>도면팀 최종 도면 올리기</span></li>
+            <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">3</span><span>도면팀 생산으로 넘기기</span></li>
+            {% else %}
+            <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">2</span><span>도면팀 최종 도면 올리기 · 기다리는 중{% if _hv.deadline_md %} · 도면 마감 {{ _hv.deadline_md }}{% endif %}</span></li>
+            <li class="dw-fh-step dw-fh-step--wait"><span class="dw-fh-step__dot">3</span><span>도면팀 생산으로 넘기기</span></li>
+            {% endif %}
+          </ol>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if mobile_handoff_invalid_drawing_key %}
+    <div class="foms-drawing-handoff__notice" role="status">
+      <i class="fas fa-circle-info" aria-hidden="true"></i>
+      <span>{{ mobile_handoff_invalid_drawing_key }}</span>
+    </div>
+    {% endif %}

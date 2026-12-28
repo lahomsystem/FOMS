@@ -1,0 +1,33 @@
+/* 작업실 주소를 바로 열었을 때만 문서 머리에 싣는 규칙.
+   셸로 다른 화면에 가도 문서에 남아 그 화면의 카드와 거르기에도 먹는다. 범위를 좁히면 상세 화면의 카드 여백이 달라진다. */
+.erp-pro-card .card-body {
+  overflow: visible;
+}
+.erp-pro-card.mb-3 {
+  padding-right: 20px;
+}
+.mobile-order-card {
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+.mobile-order-card:active {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+.mobile-order-card:focus-visible {
+  outline: 2px solid #0a6ed1;
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .erp-pro-filter-form--inline-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .erp-pro-filter-group {
+    width: 100%;
+  }
+  .erp-pro-input {
+    width: 100%;
+  }
+}

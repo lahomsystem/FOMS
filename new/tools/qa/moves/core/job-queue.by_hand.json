@@ -1,0 +1,74 @@
+{
+ "_probe_rq_workers": {
+  "why": "답을 담아 두던 이름을 걷고 바로 돌려준다. 두 길로 세는 차례와 로그가 같다.",
+  "test": "tests/domains/test_core_job_queue.py::test_workers_are_counted_again_another_way"
+ },
+ "enqueue_channeltalk_inbound": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "enqueue_geocode_order_address": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "enqueue_heic_conversion": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "enqueue_list_thumb_generation": {
+  "why": "목록 그림과 카드 그림이 따로 적던 '자물쇠 잡기 · 넣기 · 못 넣으면 풀기'를 _put_thumb_once 로 모았다. 차례와 로그 글이 같다.",
+  "test": "tests/domains/test_core_job_queue.py::test_picture_is_asked_once"
+ },
+ "enqueue_naver_backfill": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "enqueue_naver_cancel": {
+  "why": "고른 상품 주문을 값으로 바꾸는 일을 _chosen_only 로 모았다. 대기열이 있을 때만 바꾸고, 목록이 아니면 예외가 그대로 올라간다.",
+  "test": "tests/domains/test_core_job_queue.py::test_wrong_product_orders_are_not_hidden"
+ },
+ "enqueue_naver_cancel_approve": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "enqueue_naver_fulfillment": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "enqueue_naver_order_sync": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "enqueue_naver_refresh": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "enqueue_naver_return": {
+  "why": "고른 상품 주문을 값으로 바꾸는 일을 _chosen_only 로 모았다. 대기열이 있을 때만 바꾸고, 목록이 아니면 예외가 그대로 올라간다.",
+  "test": "tests/domains/test_core_job_queue.py::test_wrong_product_orders_are_not_hidden"
+ },
+ "enqueue_naver_return_approve": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "enqueue_naver_return_reject": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "enqueue_part_thumb_generation": {
+  "why": "목록 그림과 카드 그림이 따로 적던 '자물쇠 잡기 · 넣기 · 못 넣으면 풀기'를 _put_thumb_once 로 모았다. 차례와 로그 글이 같다.",
+  "test": "tests/domains/test_core_job_queue.py::test_picture_that_could_not_be_asked_is_unlocked"
+ },
+ "enqueue_thumbnail_generation": {
+  "why": "되풀이되던 '대기열 확인 · 넣기 · 실패 로그'를 _put 으로 모았다. 값을 숫자나 글로 바꾸다 난 오류도 전과 같이 로그로 남기고 False 를 돌려준다.",
+  "test": "tests/domains/test_core_job_queue.py::test_worker_gets_this_task"
+ },
+ "get_rq_runtime_status": {
+  "why": "네 갈래가 저마다 적던 답의 꼴을 _runtime_status 로 모았다. 답의 칸 차례도 같다.",
+  "test": "tests/domains/test_core_job_queue.py::test_state_of_the_queue"
+ },
+ "release_part_thumb_lock": {
+  "why": "자물쇠 이름을 만드는 식을 _thumb_lock_key 로 모아 잡을 때와 풀 때가 갈리지 않게 했다.",
+  "test": "tests/domains/test_core_job_queue.py::test_part_picture_lock_is_released"
+ }
+}

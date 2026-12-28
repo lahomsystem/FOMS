@@ -1,0 +1,32 @@
+{# 맨 위의 안내 띠. 새 주문의 번호, 자동 저장 표시, 쓰던 내용 이어쓰기를 알린다. #}
+<div class="alert alert-info py-2 order-tab-start-hidden" id="erp-draft-banner" data-foms-no-autodismiss>
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <i class="fas fa-bolt"></i>
+            새 ERP Order 주문이 자동 생성되었습니다. (주문번호: <span class="fw-bold" id="erp-draft-order-id">-</span>)
+        </div>
+        <a class="foms-btn foms-btn--secondary foms-btn--sm order-tab-start-hidden" id="erp-draft-edit-link" href="#">
+            <i class="fas fa-external-link-alt"></i> 편집 화면 열기
+        </a>
+    </div>
+</div>
+
+<span class="badge bg-success d-none erp-autosave-toast" id="erp-autosave-indicator" aria-live="polite">✓ 자동저장됨</span>
+
+<div class="alert alert-warning py-2 erp-restore-banner order-tab-start-hidden" id="erp-restore-banner" data-foms-no-autodismiss role="status">
+    <div class="erp-restore-inner">
+        <div class="erp-restore-msg">
+            <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+            <span class="erp-restore-text">저장하지 않은 작성 내용이 있습니다.</span>
+            <span class="text-muted erp-restore-time" id="erp-restore-time"></span>
+        </div>
+        <div class="erp-restore-actions">
+            <button type="button" class="btn btn-sm btn-warning erp-restore-btn" id="erp-restore-resume">
+                <i class="fas fa-rotate-left" aria-hidden="true"></i> 이어쓰기
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary erp-restore-btn" id="erp-restore-discard">
+                버리기
+            </button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,40 @@
+{# PC 표 한 줄의 상세 칸과 고객 칸. pc_table 의 줄 안에서만 부른다.
+#}                  <td data-col-key="detail" data-label="상세">
+                    {% if _pc %}<span class="shipment-card-no">{{ _pc.no }}</span>{% endif %}
+                    {% set _row_rec_cancel = can_edit_shipment|default(false) and r.shipment_as_recommendation_link %}
+                    {% if can_edit_order_here|default(false) or _row_rec_cancel %}
+                    <div class="d-flex flex-column gap-1 align-items-start">
+                      {% if can_edit_order_here|default(false) %}
+                      <a href="{{ url_for('order_edit.edit_order', order_id=r.id, return_to='erp_shipment_dashboard') }}?open=erp-order"
+                        class="btn btn-sm btn-outline-primary" title="주문 상세"><i class="fas fa-edit"></i></a>
+                      {% endif %}
+                      {% if _row_rec_cancel %}
+                      <button type="button" class="badge rounded-pill bg-danger text-white border-0 p-1 lh-1 js-shipment-as-rec-cancel"
+                        title="출고 추천으로 연결된 AS 일정을 해제" aria-label="추천 취소"
+                        data-shipment-order-id="{{ r.shipment_as_recommendation_link.shipment_order_id }}"
+                        data-as-order-id="{{ r.shipment_as_recommendation_link.as_order_id }}"
+                        data-as-info-id="{{ r.shipment_as_recommendation_link.as_info_id or '' }}"><i class="fas fa-times" aria-hidden="true"></i></button>
+                      {% endif %}
+                    </div>
+                    {% else %}
+                    <span class="text-muted small">(권한없음)</span>
+                    {% endif %}
+                  </td>
+                  <td class="{% if r.is_production_approved %}shipment-customer-done{% endif %}" data-label="고객"
+                   >
+                    <div{% if r.balance_paid|default(none) %} class="ship-cust"{% endif %} title="{{ customer or '-' }}">{% if r.balance_paid|default(none) %}<span class="ship-cust__n">{{ customer or '-' }}</span>{{ paid_badge(true) }}{% else %}{{ customer or '-' }}{% endif %}{% if r.is_self_measurement|default(false) %}
+                      <span class="badge bg-info text-white ms-1" title="자가실측"><i class="fas fa-ruler-combined"></i>
+                        자가실측</span>{% endif %}
+                    </div>
+                    {% if r.phone %}
+                    <small class="text-muted">{{ r.phone|format_phone }}</small>
+                    {% endif %}
+                    {% if r.partner_request_text is defined and r.partner_request_text %}
+                    <div class="small text-primary" data-shipment-partner-request><i class="fas fa-handshake" aria-hidden="true"></i> 협력사 희망 {{ r.partner_request_text }} · 확정 대기</div>
+                    {% endif %}
+                    {% if r.partner_payment_pending is defined and r.partner_payment_pending %}
+                    <div class="small text-danger" data-shipment-partner-unpaid><i class="fas fa-won-sign" aria-hidden="true"></i> 입금 대기</div>
+                    {% endif %}
+                    {# 표에 시공일 칸이 없어, 시공일이 바뀐 것을 고객 칸에서 알린다. #}
+                    {{ render_shipment_change_badge(r.id, r.shipment_change_alerts if r.shipment_change_alerts is defined else [], can_edit_order_here|default(false)) }}
+                  </td>

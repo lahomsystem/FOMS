@@ -1,0 +1,18 @@
+{
+  "templates/measurement/map_view.html": {
+    "why": "화면에 박혀 있던 스타일과 스크립트를 떼고 dist/site-map.css 와 dist/site-map.js 를 싣는다. onclick 은 data-map-action 으로, 처음에 숨겨 두는 칸은 map-hidden 클래스로 바꿨다. 쓰지 않는 FOMS_DEBUG 는 뺐다.",
+    "test": "tests/domains/test_site_map_page_same_as_old.py::test_page_has_the_same_bones"
+  },
+  "templates/measurement/map_view.html:36-111": {
+    "why": "설명글만 쉬운 우리말로 고쳤다.",
+    "test": "tests/domains/test_site_map_page_same_as_old.py::test_early_request_script_is_the_same"
+  },
+  "templates/measurement/map_view.html:1332-1426": {
+    "why": "onclick 은 data-map-action 으로, 처음에 숨겨 두는 칸은 map-hidden 클래스로 바꾸고 예시 이름을 지어낸 이름으로 바꿨다.",
+    "test": "tests/domains/test_site_map_page_same_as_old.py::test_same_buttons_do_the_same_work"
+  },
+  "templates/measurement/map_view.html:1489-1548": {
+    "why": "처음에 숨겨 두는 칸을 map-hidden 클래스로 바꿨다.",
+    "test": "tests/domains/test_site_map_page_same_as_old.py::test_same_parts_start_hidden"
+  }
+}

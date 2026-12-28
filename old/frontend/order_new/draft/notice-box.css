@@ -1,0 +1,9 @@
+/* 눈여겨볼 것을 알리는 노란 상자의 테두리와 바탕. 같은 고객 안내와 초안 되찾기 줄이 함께 쓴다. */
+
+.foms-wizard__same-customer,
+.foms-draft-resume__bar {
+  border: 1px solid var(--foms-color-warning-500, #f59e0b);
+  border-radius: var(--foms-radius-md, 8px);
+  background: var(--foms-color-warning-50, #fffbeb);
+  color: var(--foms-text-primary, #111827);
+}

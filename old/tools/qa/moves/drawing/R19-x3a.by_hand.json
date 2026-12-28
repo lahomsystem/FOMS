@@ -1,0 +1,54 @@
+{
+ "static/js/drawing/as-room-push.js:post": {
+  "why": "주소로 보내고 답을 읽는 일은 구역에 이미 있는 도구를 쓴다. 끊긴 인터넷의 글은 그대로다",
+  "test": "tests/frontend/drawing_base/fix-as-room-push.test.ts::%s은 되묻지 않고 실패로 알린다"
+ },
+ "static/js/drawing/as-room-push.js:send": {
+  "why": "되묻고 다시 보내는 일을 push 로 떼어 내고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/fix-as-room-push.test.ts::담당자 방이 없고 이미 보낸 도면이면 두 가지를 모두 싣는다"
+ },
+ "static/js/drawing/drawing-fix-picks.js:fileKeys": {
+  "why": "타입을 붙이고 화살표 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/fix-picks.test.ts::파일 열쇠는 이름 · 크기 · 고친 때로 짓고 같은 파일은 차례로 가른다"
+ },
+ "static/js/drawing/drawing-fix-picks.js:create": {
+  "why": "긴 함수를 클래스 Picks 와 작은 그림 · 안내 글 파일로 나누고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/fix-picks.test.ts::전체 교체면 빠지는 도면과 이어받는 파일을 적고, 되돌리면 처음 글로 돌아간다"
+ },
+ "static/js/drawing/drawing-fix-send.js:query": {
+  "why": "타입을 붙이고 화살표 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/fix-send.test.ts::미리 보기 주소에 보낼 것을 적는다: %s"
+ },
+ "static/js/drawing/drawing-fix-send.js:preview": {
+  "why": "then 이어 적기를 await 로 바꾸고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/fix-send.test.ts::미리 보기를 쓸 수 없으면 null 이다: %s"
+ },
+ "static/js/drawing/drawing-fix-send.js:setChanged": {
+  "why": "타입을 붙이고 화살표 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/fix-send.test.ts::바뀐 도면 줄은 글이 있을 때만 보인다"
+ },
+ "static/js/drawing/drawing-fix-send.js:node": {
+  "why": "안에 담을 것도 함께 받게 하고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/fix-send.test.ts::확인 창에 경고와 진행 줄과 아래 글을 적는다"
+ },
+ "static/js/drawing/drawing-fix-send.js:ask": {
+  "why": "긴 함수를 뜻대로 나누고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/fix-send.test.ts::확인 창에 경고와 진행 줄과 아래 글을 적는다"
+ },
+ "static/js/drawing/drawing-fix-send.js:ackOf": {
+  "why": "타입을 붙이고 화살표 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_base/fix-send.test.ts::물어본 경고에서 도면 열쇠와 시공 대기를 모은다"
+ },
+ "static/js/drawing/drawing-fix-send.js:gate": {
+  "why": "then 이어 적기를 await 로 바꾸고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/fix-send.test.ts::미리 보기를 받지 못해도 묻고 지나간다"
+ },
+ "static/js/drawing/drawing-fix-send.js:postJson": {
+  "why": "then 이어 적기를 await 로 바꾸고 타입을 붙였다",
+  "test": "tests/frontend/drawing_base/fix-send.test.ts::되묻지 않는 답은 그대로 돌려준다: %s"
+ },
+ "static/js/drawing/drawing-fix-send.js:post": {
+  "why": "스스로를 다시 부르던 것을 세 번까지 도는 반복으로 바꾸고, 아무도 넘기지 않던 넷째 인자를 뺐다",
+  "test": "tests/frontend/drawing_base/fix-send.test.ts::세 번까지만 되묻고 그다음 답은 그대로 돌려준다"
+ }
+}

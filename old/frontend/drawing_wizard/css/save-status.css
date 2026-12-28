@@ -1,0 +1,230 @@
+/* 저장 상태 칩과 앱바의 자리 나누기. */
+/* ---- 저장 상태 칩(앱바) · 로컬 백업 복원 배너 · 오류 토스트 ------------------- */
+.dws-save-status {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 980px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.05);
+  color: #6e6e73;
+}
+.dws-save-status[hidden] { display: none; }
+/* 지금 시트 기준(save/status.ts chip): 초록 = 전달 대기함에 있음 · 회색 = 작업 내용만 저장(전달본 없음) ·
+   주황 = 고친 것이 아직 안 들어감(저장 안 됨 · 전달본이 옛것). 자동 저장까지 초록이면 넣은 줄 안다. */
+.dws-save-status.dws-save-status-queued { background: #e8f5ec; color: #1d7a3a; }
+.dws-save-status.dws-save-status-saved,
+.dws-save-status.dws-save-status-none { background: rgba(0, 0, 0, 0.05); color: #515154; }
+.dws-save-status.dws-save-status-stale { background: #fff6e0; color: #8a5a00; }
+.dws-save-status.dws-save-status-saving { background: #eef4ff; color: #0a59c9; }
+.dws-save-status.dws-save-status-dirty { background: #fff6e0; color: #8a5a00; }
+.dws-save-status.dws-save-status-paused { background: #fff1e0; color: #a14a00; }
+.dws-save-status.dws-save-status-failed { background: #fdecea; color: #c0261b; font-weight: 600; }
+
+/* ---- 앱바 제목 자리 지키기(저장 상태 칩과 도움말 단추가 있어도 1280~1600px 에서 제목이 0px 로
+   눌리거나 1366px 이하에서 오른쪽 단추가 화면 밖으로 밀리지 않게 — 화면에서 재어 맞춘 값) */
+/* 저장 상태 칩 상한 120px — '전달 대기함 09:17'(약 113px)이 시각까지 보이게. 상한을 84~96px 로 두면
+   시각이 잘린다. 자리는 아래 '도구 ▾' 묶음이 만든다. */
+.dws-save-status { display: inline-block; max-width: 120px; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; line-height: 24px; }
+/* 줌 막대는 1920 이하에서 숨긴다 — 상태 칩 자리를 늘 잡아 두어(아래 '상태 칩 자리') 1920 에서
+   '선택'·'텍스트' 이름이 남을 자리가 모자란다. 줌은 Ctrl/Alt+휠 · Ctrl+0/1 · 맞춤 단추 · 배율 숫자로. */
+@media (min-width: 901px) and (max-width: 1920px) {
+  #dws-zoom-range { display: none; }
+}
+/* "도면 마법사 · " 를 빼고 주문 번호부터 — 900px 이하(옆으로 미는 줄)도 같다. 거기서만 남기면 820
+   세로에서 그만큼 줄이 길어진다. */
+@media (max-width: 2399px) {
+  .dws-appbar-title-prefix { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1440px) {
+  .dws-appbar-exit { padding: 8px; min-width: 40px; justify-content: center; }
+  .dws-appbar-exit .dws-appbar-exit-label { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1366px) {
+  .dws-appbar { column-gap: 8px; }
+  .dws-appbar-right { gap: 4px; }
+  .dws-appbar-right .dws-btn { padding: 6px 8px; }
+  .dws-save-status { padding: 0 8px; }
+}
+@media (min-width: 901px) and (max-width: 1300px) {
+  #dws-zoom-label { display: none; }   /* 배율 숫자는 Ctrl+1(100%)·맞춤으로 대신 — 주문 번호 자리 확보 */
+}
+/* 1180~1279(마우스, 한 줄 앱바): 오른쪽 묶음이 13px 넘쳐 [도면방 PUSH]가 화면 밖으로 밀린다.
+   글을 자르지 않고 앱바 양옆 여백 · 칸 사이 · 글 단추 안쪽 여백만 줄인다(약 24px). */
+@media (min-width: 1180px) and (max-width: 1279px) {
+  .dws-appbar { padding-left: 8px; padding-right: 8px; column-gap: 6px; }
+  .dws-appbar-right .dws-btn { padding-left: 7px; padding-right: 7px; }
+}
+
+/* ============================================================================
+   앱바 '도구 ▾' 묶음과 폭 단계
+   한 줄에 들어갈 폭은 저장 상태 칩('전달 대기함 09:17')·'미분류 2장 ›' 칩·제목 최소 76px 를 넣고
+   글자 폭으로 어림했다.
+     ≥2400  도구 이름 · 넓은 여백 그대로
+     ≤2399  도구 그림만 · 여백 줄임 · 제목 앞말('도면 마법사 · ') 숨김 (위 1·2단계)
+            단, 한 줄 앱바(grid)에서는 frame/appbar.ts 가 남는 자리를 재서 도구 이름을 되살린다
+            (아래 data-seg-names)
+     ≤1920  줌 막대 숨김(상태 칩 자리를 늘 잡아 두는 몫 — 아래 '상태 칩 자리')
+     ≤1900  [자동 채움]·[자동 배치]·[자재표 계산] → '도구 ▾' 하나
+     ≤1700  표 글자 단추(A−·A+·원상 복구)도 '도구 ▾'로 · 구분선 숨김
+     ≤1440  [나가기] 그림만 · ≤1366 틈·여백 줄임 · ≤1300 배율 숫자 숨김
+     ≤1280  '맞춤'도 '도구 ▾'로 · 도구 단추 여백 줄임
+     901~1179(펜슬·손가락은 901~1279)  한 줄에 다 못 담는다 → ≤900 처럼 앱바를 옆으로 밀어 보는 줄
+   그림 종류 칩(part/status.ts)은 숨기지 않는다. '미분류'·딱지 단추·저장 칩은 글이 바뀌어도 폭이
+   그대로인 자리에 두고, '알아보는 중' 칩은 앱바 아래에 떠서 보인다(아래 '상태 칩 자리' — 칩이 뜨고
+   질 때 단추가 밀리지 않게).
+   ============================================================================ */
+.dws-tools-more { display: none; }                         /* 넓은 화면: 원래 단추가 보인다 */
+.dws-tools-menu .dws-tools-font,
+.dws-tools-menu .dws-tools-fit { display: none; }          /* 더 좁아질 때만 메뉴에 나온다 */
+.dws-tools-menu .dws-menu-item[hidden] { display: none; }  /* 원래 단추가 없거나 숨은 항목(syncToolsMenu) */
+.dws-tools-menu .dws-menu-item:disabled { opacity: 0.4; cursor: not-allowed; }
+.dws-tools-menu .dws-menu-item[aria-pressed="true"]::after { content: "✓"; float: right; margin-left: 14px; color: #0071e3; font-weight: 700; }
+.dws-appbar .dws-btn[hidden] { display: none; }            /* .dws-btn 의 display 가 hidden 을 이기던 것(계산 칸이 없을 때 단추 숨김) */
+/* 도구 이름(선택·텍스트·도형·펜·지우개·이미지) — 폭 단계로 미리 숨기면 1920 에서도 그림만 남는다.
+   frame/appbar.ts fitSegNames 가 한 줄 앱바에 남는 자리(주문 번호·고객명 다섯 글자를 남기고)를 재서
+   고른다: all = 이름 다 · two = 자주 쓰는 '선택'·'텍스트'만 · none = 그림만.
+   속성이 없으면(옆으로 미는 줄 · 스크립트가 돌기 전) 위 폭 단계 그대로. 오른쪽이 넘치면 바로 접고,
+   다시 펴는 쪽은 16px 더 남아야 편다(경계 폭에서 이름이 들락날락하지 않게). 상태 칩 글은 자리 폭을
+   바꾸지 않으므로(아래 '상태 칩 자리') 칩이 뜨고 져도 이름 단계는 그대로다. */
+.dws-appbar[data-seg-names="all"] .dws-seg-label,
+.dws-appbar[data-seg-names="two"] #dws-btn-select .dws-seg-label,
+.dws-appbar[data-seg-names="two"] #dws-btn-add-text .dws-seg-label { display: inline; }
+.dws-appbar[data-seg-names="none"] .dws-seg-label { display: none; }
+/* ---- 상태 칩 자리 ----------------------------------------
+칩 글이 바뀔 때마다 그 왼쪽 단추([자동 채움]~[A+])와 가운데 도구 묶음이 옆으로 밀리면 누르려던
+단추가 손 밑에서 빠진다. 그래서 글이 바뀌어도 폭이 그대로다.
+- '미분류 N장 ›'·딱지 단추 묶음은 124px(미분류 칩 두 자리 장수 92 + 틈 6 + 딱지 단추 26)를 늘 잡아
+  두고, 비었을 때도 자리는 남긴 채 안 보이게만 한다. 단추는 저장 칩 쪽(오른쪽)부터 붙는다.
+- 저장 칩은 가장 긴 글('전달 대기함 00:00' 약 113px)에 맞춘 118px 고정 폭 · 숨김일 때도 자리는 남긴다.
+- [저장]은 '저장' 일 때도 ' *' 몫을 안 보이게 붙여 '저장 *' 와 폭이 같다(-5px = .dws-btn 의 틈).
+- '알아보는 중' 칩은 앱바 안 자리를 쓰지 않고 앱바 바로 아래 오른쪽에 떠서 보인다(누름은 밑의 시트
+  탭으로 지나간다). */
+.dws-appbar .dws-part-status { min-width: 124px; justify-content: flex-end; }
+.dws-appbar .dws-part-status[hidden] { display: inline-flex; visibility: hidden; }
+.dws-appbar .dws-save-status { flex: 0 0 auto; width: 118px; text-align: center; }
+.dws-appbar .dws-save-status[hidden] { display: inline-block; visibility: hidden; }
+#dws-btn-save:not(.dws-dirty)::after { content: " *"; white-space: pre; visibility: hidden; margin-left: -5px; }
+/* '알아보는 중' 칩 — 앱바(position: relative) 밑에 뜬다. 글이 길면 글 칸만 말줄임하고 장수('3/8')는 늘
+   보인다(part/status.ts 가 글 · 장수를 두 칸에 나눠 넣는다). */
+.dws-appbar-right .dws-part-status-busy {
+  display: inline-flex;
+  align-items: center;
+  max-width: var(--dws-busy-max, 260px);
+  vertical-align: middle;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 12px;
+  z-index: 2;                        /* 앱바 안 메뉴(60) 밑, 시트 탭·캔버스 위 */
+  pointer-events: none;
+  border-color: #c7d9f7;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+}
+.dws-appbar-right .dws-part-status-busy[hidden] { display: none; }
+.dws-part-status-busy-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 16px; }
+.dws-part-status-busy-count { flex: 0 0 auto; margin-left: 4px; white-space: nowrap; line-height: 16px; font-variant-numeric: tabular-nums; }
+.dws-part-status-busy-count[hidden] { display: none; }
+/* 옆으로 미는 줄(≤1179px, 펜슬·손가락은 ≤1279px)은 앱바가 스크롤 칸이라 그 밑으로 나간 칩이 잘린다 → 화면 기준으로 띄운다
+   (이 폭의 앱바는 backdrop-filter 가 없어 fixed 가 화면 기준이다 — 메뉴와 같은 방법). */
+@media (max-width: 1179px), (max-width: 1279px) and (pointer: coarse) {
+  .dws-appbar-right .dws-part-status-busy { position: fixed; top: 58px; right: 8px; }
+}
+@media (max-width: 1900px) {
+  .dws-tools-more { display: inline-flex; }
+  #dws-btn-autofill,
+  #dws-btn-arrange,
+  #dws-btn-calc { display: none; }
+}
+@media (max-width: 1700px) {
+  .dws-appbar-right .dws-fontctl,
+  .dws-appbar-right .dws-appbar-sep { display: none; }
+  .dws-tools-menu .dws-tools-font { display: block; }
+}
+@media (min-width: 901px) and (max-width: 1280px) {
+  .dws-seg-btn { padding: 6px 8px; }
+  #dws-btn-zoom-fit { display: none; }
+  .dws-tools-menu .dws-tools-fit { display: block; }
+}
+/* 901~1179px(펜슬·손가락은 901~1279px): 한 줄에 다 못 담는 폭 — ≤900 처럼 앱바를 옆으로 밀어 보는
+   한 줄로. 왼쪽 묶음은 줄지 않고, 메뉴는 앱바 스크롤에 잘리지 않게 화면 기준(fixed)으로 앱바 아래에
+   연다. 가로 자리는 frame/appbar.ts placeMenu 가 단추 왼쪽에 맞춘다(아래 right: 8px 는 스크립트가
+   돌기 전 · 없을 때 자리). */
+@media (min-width: 901px) and (max-width: 1179px), (min-width: 901px) and (max-width: 1279px) and (pointer: coarse) {
+  .dws-appbar {
+    gap: 8px;
+  }
+  .dws-appbar::-webkit-scrollbar { height: 0; }
+  .dws-appbar-left { flex: 0 0 auto; min-width: max-content; }
+  .dws-appbar-titlewrap { flex: 0 1 auto; min-width: 0; contain: none; }
+  .dws-appbar-title { max-width: 30vw; }
+  .dws-appbar-center,
+  .dws-appbar-right { flex: 0 0 auto; }
+  #dws-shape-menu,
+  #dws-preset-menu,
+  #dws-export-menu,
+  #dws-tools-menu {
+    position: fixed;
+    top: 56px;
+    right: 8px;
+    left: auto;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 68px);
+    overflow-y: auto;
+  }
+}
+/* 마우스로 쓰는 좁은 창: 옆으로 밀 수 있다는 걸 알게 얇은 스크롤 막대를 보인다(손가락은 밀어서 본다) */
+@media (min-width: 901px) and (max-width: 1179px) and (pointer: fine) {
+  .dws-appbar::-webkit-scrollbar { height: 6px; }
+  .dws-appbar::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.22); border-radius: 3px; }
+}
+
+.dws-restore-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: #eef4ff;
+  border: 1px solid #c7d9f7;
+  border-radius: 6px;
+  color: #0a3d8a;
+  font-size: 13px;
+}
+.dws-restore-banner[hidden] { display: none; }
+
+.dws-toast.dws-toast-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, calc(100vw - 32px));
+  border-radius: 12px;
+  background: rgba(176, 32, 24, 0.94);
+  pointer-events: auto;
+}
+.dws-toast-error .dws-toast-text { flex: 1 1 auto; line-height: 1.45; }
+.dws-toast-retry,
+.dws-toast-close {
+  flex: 0 0 auto;
+  border: 0;
+  cursor: pointer;
+  color: #fff;
+  font: inherit;
+}
+.dws-toast-retry {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  font-weight: 600;
+}
+.dws-toast-retry:hover { background: rgba(255, 255, 255, 0.32); }
+.dws-toast-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+}
+.dws-toast-close:hover { background: rgba(255, 255, 255, 0.2); }

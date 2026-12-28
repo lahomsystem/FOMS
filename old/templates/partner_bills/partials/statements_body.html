@@ -1,0 +1,79 @@
+{# 협력사 거래명세서 — 우리 CS 발행 대기 · 발행함.
+   값은 frontend/partner_bills/list 가 data-api 의 /pending · /issued 로 가져와 그린다(금액은 서버 값 그대로).
+   자산 링크는 ERP 셸 탭으로 들어와도 실리게 이 partial 안에 둔다. #}
+<link rel="stylesheet" href="{{ asset_url('dist/partner-bills.css') }}">
+<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell foms-ps"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}"
+  data-ps-root data-api="/api/partner-statements"{% if focus_order %} data-ps-focus-order="{{ focus_order }}"{% endif %}
+  data-page="{{ url_for('erp_partner_statements_page.erp_partner_statements') }}">
+  {% if erp_mobile_v2_enabled %}
+    {% set erp_sub_nav_active = 'partner_statements' %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title"><i class="fas fa-file-invoice"></i><span>협력사 명세서</span></h1>
+    <div class="erp-pro-header__actions">
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('erp_partner_statements_page.erp_partner_width_presets') }}"><i class="fas fa-ruler-horizontal" aria-hidden="true"></i> 빼는 폭 단추</a>
+      {# 탭별 글자 크기 #}
+      {% include 'partials/shared/foms_font_scale_control.html' %}
+    </div>
+  </header>
+  {% set erp_sub_nav_active = 'partner_statements' %}
+  {% include 'partials/shared/erp_sub_nav.html' %}
+
+  {#- 찾기 — 발행 대기 · 옵션 채울 주문 · 발행함 줄을 고객 · 협력사 · 주문번호 · 문서번호로 바로 거른다(화면 안에서만). -#}
+  <div class="foms-ps__bar foms-ps__section">
+    <label class="visually-hidden" for="ps-search">명세서 찾기</label>
+    <input type="search" class="foms-pse__input foms-ps__grow" id="ps-search" data-ps-search autocomplete="off"
+      placeholder="고객 이름 · 협력사 · 주문번호 · 문서번호로 찾기">
+    <span class="small text-muted" data-ps-search-count role="status" aria-live="polite"></span>
+  </div>
+
+  <section class="foms-ps__section" aria-labelledby="ps-pending-title">
+    <div class="foms-ps__bar">
+      <h2 class="h6 mb-0" id="ps-pending-title">발행 대기</h2>
+      <span class="small text-muted">협력사가 도면 · 옵션을 확정한 주문입니다. 금액이 다 찬 것은 "자동 완성", 커스텀 금액을 넣어야 하는 것은 "금액 필요"입니다.</span>
+      <button type="button" class="foms-ps__btn foms-ps__btn--primary ms-auto" data-ps-bulk>자동 완성만 한꺼번에 발행</button>
+    </div>
+    <p class="foms-ps__status small" data-ps-status role="status" aria-live="polite"></p>
+    <div data-ps-pending><p class="text-muted small">불러오는 중…</p></div>
+  </section>
+
+  {#- 단가표 전 주문 옵션 채우기. 채울 주문이 없으면 칸째 숨는다. -#}
+  <section class="foms-ps__section" aria-labelledby="ps-fill-title" data-ps-fill hidden>
+    <div class="foms-ps__bar">
+      <h2 class="h6 mb-0" id="ps-fill-title">옵션 채울 주문</h2>
+      <span class="small text-muted">단가표를 넣기 전에 들어온 주문입니다. 주문 화면의 사진 · 도면을 보고 옵션을 채우면 발행할 수 있습니다.</span>
+    </div>
+    <div data-ps-fill-list></div>
+  </section>
+
+  {#- 입금 장부. frontend/partner_bills/payments 가 /api/partner-payments 로 읽고 쓴다. -#}
+  <section class="foms-ps__section" aria-labelledby="ps-pay-title" data-pay-root data-api="/api/partner-payments">
+    <div class="foms-ps__bar">
+      <h2 class="h6 mb-0" id="ps-pay-title">입금</h2>
+      <label class="visually-hidden" for="ps-pay-org">협력사</label>
+      <select class="foms-pse__input" id="ps-pay-org" data-pay-org></select>
+      <b data-pay-balance></b>
+      <a class="foms-ps__btn ms-auto" data-pay-export href="#">이달 장부 엑셀로 받기</a>
+    </div>
+    <form class="foms-ps__payform" data-pay-form novalidate>
+      <label class="small">입금일 <input type="date" class="foms-pse__input" name="paid_on" required></label>
+      <label class="small">금액 <input type="text" inputmode="numeric" class="foms-pse__input foms-pse__amount" name="amount" placeholder="원" required></label>
+      {#- 기본 줄은 서버가 그린다 — 빈 select 로 그린 뒤 JS 가 이 긴 글을 넣으면 폰에서 칸이 넓어져 다음 줄로 꺾이며
+          메모 · 입금 기록 단추를 75px 밀었다. payments/draw.ts 가 같은 글로 다시 채운다. -#}
+      <label class="small">명세서 <select class="foms-pse__input" name="statement_id" data-pay-statements><option value="">고르지 않음 (오래된 명세서부터 채움)</option></select></label>
+      <label class="small foms-ps__grow">메모 <input type="text" class="foms-pse__input" name="memo" maxlength="200" placeholder="예: 입금자명 · 은행"></label>
+      <button type="submit" class="foms-ps__btn foms-ps__btn--primary">입금 기록</button>
+    </form>
+    <p class="foms-ps__status small" data-pay-status role="status" aria-live="polite"></p>
+    <div data-pay-list></div>
+  </section>
+
+  <section class="foms-ps__section" aria-labelledby="ps-issued-title">
+    <h2 class="h6" id="ps-issued-title">발행함</h2>
+    <div data-ps-issued><p class="text-muted small">불러오는 중…</p></div>
+  </section>
+</div>
+<script src="{{ asset_url('dist/partner-bills-list.js') }}" defer></script>
+<script src="{{ asset_url('dist/partner-bills-payments.js') }}" defer></script>

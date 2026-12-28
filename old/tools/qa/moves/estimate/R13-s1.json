@@ -1,0 +1,115 @@
+{
+  "moves": {
+    "foms/areas/estimate_catalog/schemas/catalog.py": {
+      "about": "단가표에 담는 값의 이름과 모양을 다듬는다.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:SPEC_PRESET_FIELDS",
+        "foms/api/wdcalculator/blueprint.py:clean_categories_data",
+        "foms/api/wdcalculator/blueprint.py:_deepcopy_json",
+        "foms/api/wdcalculator/blueprint.py:_normalize_spec_field_presets",
+        "foms/api/wdcalculator/blueprint.py:_CATALOG_KINDS"
+      ]
+    },
+    "foms/areas/estimate_catalog/queries/seed.py": {
+      "about": "단가표가 비어 있을 때 처음 채울 값을 파일에서 읽는다.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:_PROJECT_ROOT",
+        "foms/api/wdcalculator/blueprint.py:WD_CALCULATOR_DATA_PATH",
+        "foms/api/wdcalculator/blueprint.py:WD_ADDITIONAL_OPTIONS_PATH",
+        "foms/api/wdcalculator/blueprint.py:WD_NOTES_CATEGORIES_PATH",
+        "foms/api/wdcalculator/blueprint.py:WD_SPEC_FIELD_PRESETS_PATH",
+        "foms/api/wdcalculator/blueprint.py:_load_json_file",
+        "foms/api/wdcalculator/blueprint.py:_seed_products_from_file",
+        "foms/api/wdcalculator/blueprint.py:_seed_additional_option_categories_from_file",
+        "foms/api/wdcalculator/blueprint.py:_seed_notes_categories_from_file",
+        "foms/api/wdcalculator/blueprint.py:_seed_spec_field_presets_from_file",
+        "foms/api/wdcalculator/blueprint.py:_build_settings_seed"
+      ]
+    },
+    "foms/areas/estimate_catalog/queries/settings.py": {
+      "about": "단가표 한 줄을 계산기 DB 에서 읽고 쓴다.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:_get_product_settings",
+        "foms/api/wdcalculator/blueprint.py:_build_settings_record",
+        "foms/api/wdcalculator/blueprint.py:_populate_missing_settings_fields",
+        "foms/api/wdcalculator/blueprint.py:load_additional_option_categories",
+        "foms/api/wdcalculator/blueprint.py:save_additional_option_categories",
+        "foms/api/wdcalculator/blueprint.py:load_notes_categories",
+        "foms/api/wdcalculator/blueprint.py:save_notes_categories",
+        "foms/api/wdcalculator/blueprint.py:load_products",
+        "foms/api/wdcalculator/blueprint.py:save_products",
+        "foms/api/wdcalculator/blueprint.py:load_spec_field_presets",
+        "foms/api/wdcalculator/blueprint.py:save_spec_field_presets"
+      ]
+    },
+    "foms/areas/estimate_catalog/queries/worker_read.py": {
+      "about": "요청 밖(워커)에서 단가표를 읽는다.",
+      "from": [
+        "foms/services/wdcalculator/catalog.py:*"
+      ]
+    },
+    "foms/areas/estimate_catalog/service/display_order.py": {
+      "about": "이름을 한글 먼저, 그다음 영문 차례로 세운다.",
+      "from": [
+        "foms/services/wdcalculator/display_order.py:*"
+      ]
+    },
+    "foms/areas/estimate_catalog/routes/audit.py": {
+      "about": "단가표를 누가 고쳤는지 기록에 남긴다.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:_audit_catalog"
+      ]
+    },
+    "foms/areas/estimate_catalog/routes/page.py": {
+      "about": "제품 설정 화면의 주소.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:wdcalculator_product_settings"
+      ]
+    },
+    "foms/areas/estimate_catalog/routes/products.py": {
+      "about": "제품을 읽고 저장하고 지우는 주소.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_get_products",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_save_product",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_delete_product"
+      ]
+    },
+    "foms/areas/estimate_catalog/routes/options.py": {
+      "about": "추가 옵션 묶음과 옵션을 읽고 저장하고 지우는 주소.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_get_categories",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_save_category",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_delete_category",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_save_option",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_delete_option"
+      ]
+    },
+    "foms/areas/estimate_catalog/routes/notes.py": {
+      "about": "비고 묶음과 비고를 읽고 저장하고 지우는 주소.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_get_notes_categories",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_save_notes_category",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_delete_notes_category",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_save_notes_option",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_delete_notes_option"
+      ]
+    },
+    "foms/areas/estimate_catalog/routes/presets.py": {
+      "about": "규격 칸에 미리 넣어 둔 값을 읽고 저장하고 지우는 주소.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_get_spec_field_presets",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_save_spec_field_preset",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_delete_spec_field_preset"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "wdcalculator_bp.route",
+    "erp_estimates_bp.route"
+  ]
+}

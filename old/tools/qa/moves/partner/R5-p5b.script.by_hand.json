@@ -1,0 +1,46 @@
+{
+  "static/js/partner/partner-product-picker.js:state": {
+    "why": "창 하나의 상태를 모듈 변수 대신 창마다 만든 객체(picker)에 담는다. 모듈에는 열린 창을 닫는 함수만 남는다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::다른 글쇠로는 닫히지 않고, 다시 열어도 창은 하나다"
+  },
+  "static/js/partner/partner-product-picker.js:close": {
+    "why": "창을 닫을 때 되돌릴 일을 열 때 정해 둔 함수가 맡는다. 지우고 되돌리는 차례는 같다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::다른 글쇠로는 닫히지 않고, 다시 열어도 창은 하나다"
+  },
+  "static/js/partner/partner-product-picker.js:pick": {
+    "why": "창을 닫고 이름을 넘기는 두 줄을 창 객체 안에 적었다. 닫은 다음에 넘기는 차례는 같다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::대분류와 중분류를 바꿔 제품을 고르면 창이 닫히고 이름을 넘긴다"
+  },
+  "static/js/partner/partner-product-picker.js:locate": {
+    "why": "찾는 자리를 배열 함수로 적었다. 맨 앞에 나온 자리를 주는 것은 같다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::이미 적힌 제품이 목록에 있으면 그 자리를 펼쳐 표시한다"
+  },
+  "static/js/partner/partner-product-picker.js:build": {
+    "why": "창의 머리 부분을 buildHead 로 나누고, 뒤로 단추와 찾기 칸은 창을 열 때 듣게 했다. 만드는 요소와 글은 같다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::창의 이름과 안내 글이 그대로다"
+  },
+  "static/js/partner/partner-product-picker.js:open": {
+    "why": "펼쳐 둘 자리를 정하는 일은 startAt, 문서에 붙이는 일은 show 로 나눴다. 제품 목록이 비면 옛 창은 오류로 멈췄지만 새 창은 빈 칸을 보인다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::제품 목록이 비었으면 직접 적는 칸만 보인다"
+  },
+  "static/js/partner/partner-product-picker.js:norm": {
+    "why": "늘 글자가 들어오므로 빈 값을 글자로 바꾸던 것을 뺐다. 띄어쓰기와 대소문자를 맞추는 식은 같다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::찾은 제품은 분류를 함께 보이고, 누르면 그 이름을 넘긴다"
+  },
+  "static/js/partner/partner-product-picker.js:button": {
+    "why": "아무도 쓰지 않던 돌려주는 값을 뺐다. 만드는 단추는 같다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::대분류와 중분류를 바꿔 제품을 고르면 창이 닫히고 이름을 넘긴다"
+  },
+  "static/js/partner/partner-product-picker.js:drawCustom": {
+    "why": "모듈 변수 대신 창 객체를 받는다. 글과 단추를 켜고 끄는 때는 같다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::목록에 없는 제품은 이름을 적어야 넣을 수 있다"
+  },
+  "static/js/partner/partner-product-picker.js:drawSearch": {
+    "why": "찾는 일을 found 로 나누고 창 객체를 받는다. 찾는 식과 보이는 차례는 같다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::찾는 제품이 없으면 찾던 글을 이름으로 직접 적게 한다"
+  },
+  "static/js/partner/partner-product-picker.js:draw": {
+    "why": "대분류를 그리는 일은 drawBig, 나머지 두 칸은 drawMidAndProducts, 휴대폰의 칸 이름은 levelName 으로 나눴다.",
+    "test": "tests/frontend/partner_portal/items-product-picker.test.ts::휴대폰은 한 칸씩 들어가고 뒤로 단추로 나온다"
+  }
+}

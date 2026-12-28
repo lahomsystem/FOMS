@@ -1,0 +1,149 @@
+{
+  "moves": {
+    "frontend/ship_board/board/focus-mark.ts": {
+      "about": "누른 알림이나 재시공 단추에 맞는 줄로 가서 잠깐 눈에 띄게 한다.",
+      "from": [
+        "static/js/shipment/shipment-focus-mark.js:MARK_CLASS",
+        "static/js/shipment/shipment-focus-mark.js:ROW_SELECTOR",
+        "static/js/shipment/shipment-focus-mark.js:clearMark",
+        "static/js/shipment/shipment-focus-mark.js:markRow",
+        "static/js/shipment/shipment-focus-mark.js:focusRemake",
+        "static/js/shipment/shipment-focus-mark.js:@55 as onClick"
+      ]
+    },
+    "frontend/ship_board/change-alert/jump.ts": {
+      "about": "시공일이 바뀐 주문의 줄을 찾아가 깜빡인다.",
+      "from": [
+        "static/js/shipment/shipment-change-alert.js:FLASH_CLASS",
+        "static/js/shipment/shipment-change-alert.js:FLASH_MS",
+        "static/js/shipment/shipment-change-alert.js:flashTimer",
+        "static/js/shipment/shipment-change-alert.js:attrEq",
+        "static/js/shipment/shipment-change-alert.js:prefersReducedMotion",
+        "static/js/shipment/shipment-change-alert.js:flashRow",
+        "static/js/shipment/shipment-change-alert.js:rowFromChip",
+        "static/js/shipment/shipment-change-alert.js:onChipClick",
+        "static/js/shipment/shipment-change-alert.js:flashHashTarget",
+        "static/js/shipment/shipment-change-alert.js:focusOrderRow",
+        "static/js/shipment/shipment-change-alert.js:focusOrderSoon"
+      ]
+    },
+    "frontend/ship_board/change-alert/alert.ts": {
+      "about": "시공일이 바뀐 주문의 표시를 [확인]으로 지운다.",
+      "from": [
+        "static/js/shipment/shipment-change-alert.js:ACK_BTN",
+        "static/js/shipment/shipment-change-alert.js:MARKER",
+        "static/js/shipment/shipment-change-alert.js:COUNT",
+        "static/js/shipment/shipment-change-alert.js:showFailure",
+        "static/js/shipment/shipment-change-alert.js:parseResponse",
+        "static/js/shipment/shipment-change-alert.js:removeMarkers",
+        "static/js/shipment/shipment-change-alert.js:updateBanner",
+        "static/js/shipment/shipment-change-alert.js:onAckClick",
+        "static/js/shipment/shipment-change-alert.js:@271 as onClick",
+        "static/js/shipment/shipment-change-alert.js:BANNER",
+        "static/js/shipment/shipment-change-alert.js:CHIP"
+      ]
+    },
+    "frontend/ship_board/as-note/save.ts": {
+      "about": "출고 한 줄의 값을 서버에 저장한다.",
+      "from": [
+        "static/js/shipment/shipment-as-note.js:newKey",
+        "static/js/shipment/shipment-as-note.js:saveShipment"
+      ]
+    },
+    "frontend/ship_board/as-note/order.ts": {
+      "about": "AS 표에서 줄의 차례를 바꾸고, 바뀐 차례를 저장한다.",
+      "from": [
+        "static/js/shipment/shipment-as-note.js:table",
+        "static/js/shipment/shipment-as-note.js:asRows",
+        "static/js/shipment/shipment-as-note.js:timeKey",
+        "static/js/shipment/shipment-as-note.js:saveOrder",
+        "static/js/shipment/shipment-as-note.js:selectedDate",
+        "static/js/shipment/shipment-as-note.js:moveRow",
+        "static/js/shipment/shipment-as-note.js:sortFast",
+        "static/js/shipment/shipment-as-note.js:openMap"
+      ]
+    },
+    "frontend/ship_board/as-note/note.ts": {
+      "about": "AS 줄의 메모를 적는 창.",
+      "from": [
+        "static/js/shipment/shipment-as-note.js:modal",
+        "static/js/shipment/shipment-as-note.js:current",
+        "static/js/shipment/shipment-as-note.js:safeJsonParse",
+        "static/js/shipment/shipment-as-note.js:buildModal",
+        "static/js/shipment/shipment-as-note.js:openNote",
+        "static/js/shipment/shipment-as-note.js:closeNote",
+        "static/js/shipment/shipment-as-note.js:saveNote",
+        "static/js/shipment/shipment-as-note.js:@193 as onClick",
+        "static/js/shipment/shipment-as-note.js:@213 as onKey"
+      ]
+    },
+    "frontend/ship_board/partner-board/chip.ts": {
+      "about": "협력사 희망 판의 주문 단추와 날짜 글을 읽는다.",
+      "from": [
+        "static/js/shipment/partner-request-board.js:DOW",
+        "static/js/shipment/partner-request-board.js:board",
+        "static/js/shipment/partner-request-board.js:canSet",
+        "static/js/shipment/partner-request-board.js:mdDow",
+        "static/js/shipment/partner-request-board.js:isOff",
+        "static/js/shipment/partner-request-board.js:ro",
+        "static/js/shipment/partner-request-board.js:cellOf",
+        "static/js/shipment/partner-request-board.js:chipData"
+      ]
+    },
+    "frontend/ship_board/partner-board/confirm.ts": {
+      "about": "희망일을 시공일로 정하고, 5초 안에는 되돌리게 한다.",
+      "from": [
+        "static/js/shipment/partner-request-board.js:UNDO_MS",
+        "static/js/shipment/partner-request-board.js:pending",
+        "static/js/shipment/partner-request-board.js:schedule",
+        "static/js/shipment/partner-request-board.js:undo",
+        "static/js/shipment/partner-request-board.js:flush",
+        "static/js/shipment/partner-request-board.js:revert"
+      ]
+    },
+    "frontend/ship_board/partner-board/popup.ts": {
+      "about": "희망 주문을 눌렀을 때 뜨는 날짜 · 시간 고르기 창.",
+      "from": [
+        "static/js/shipment/partner-request-board.js:TIMES",
+        "static/js/shipment/partner-request-board.js:esc",
+        "static/js/shipment/partner-request-board.js:closePop",
+        "static/js/shipment/partner-request-board.js:loadText",
+        "static/js/shipment/partner-request-board.js:openPop"
+      ]
+    },
+    "frontend/ship_board/partner-board/board.ts": {
+      "about": "협력사 희망 판의 누르기와 끌어 놓기를 받는다.",
+      "from": [
+        "static/js/shipment/partner-request-board.js:@214 as onClick",
+        "static/js/shipment/partner-request-board.js:@244 as onKey"
+      ]
+    },
+    "frontend/ship_board/partner-board/fold.ts": {
+      "about": "협력사 희망 판을 접고 편다. 접어 둔 것은 이 브라우저에 남는다.",
+      "from": [
+        "static/js/shipment/partner-request-board.js:FOLD_KEY",
+        "static/js/shipment/partner-request-board.js:init",
+        "static/js/shipment/partner-request-board.js:toggleFold"
+      ]
+    },
+    "frontend/ship_board/partner-board/notice.ts": {
+      "about": "협력사 희망 판이 화면 아래에 띄우는 알림 한 줄.",
+      "from": [
+        "static/js/shipment/partner-request-board.js:toastTimer",
+        "static/js/shipment/partner-request-board.js:hideToast",
+        "static/js/shipment/partner-request-board.js:toast"
+      ]
+    },
+    "frontend/ship_board/partner-board/drag.ts": {
+      "about": "희망 주문을 끌어 다른 날에 놓는다. 놓기만으로는 저장하지 않고 고르기 창을 연다.",
+      "from": [
+        "static/js/shipment/partner-request-board.js:dragId",
+        "static/js/shipment/partner-request-board.js:@249 as onDragStart",
+        "static/js/shipment/partner-request-board.js:@256 as onDragOver",
+        "static/js/shipment/partner-request-board.js:@260 as onDragLeave",
+        "static/js/shipment/partner-request-board.js:@264 as onDrop",
+        "static/js/shipment/partner-request-board.js:@273 as onDragEnd"
+      ]
+    }
+  }
+}

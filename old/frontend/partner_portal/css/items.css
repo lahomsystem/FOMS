@@ -1,0 +1,25 @@
+/* 휴대폰: 제품 속성 다섯 칸 두 줄(옵션 칸 모양은 components/foms-item-options.css). */
+@media (max-width: 767.98px) {
+  /* 휴대폰: 제품 속성 이름은 작은 글씨로 위, 입력 칸은 아래 한 줄 꽉(이름이 왼쪽이면 칸이 너무 작다).
+     협력사 화면에만 둔다(우리 직원 화면은 그대로). 공용 규칙이 #erp-items 로 걸려 있어 같은 이름을 적어야 이긴다. */
+  .pp-items-md .item-detail #erp-items .erp-preset-sheet .erp-preset-row { display: block; grid-template-columns: none; padding: 6px 8px 8px; }
+  .pp-items-md .item-detail #erp-items .erp-preset-sheet .erp-preset-row__label { display: block; width: auto; min-width: 0; max-width: none; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--foms-color-neutral-700, #353a44); padding: 0 0 3px; margin: 0; }
+  /* 항목 칸이 바깥 칸보다 16px 더 들어가 세 겹이 됐다 — 항목 칸을 바깥 선에 맞춘다. */
+  .pp-items-md .item-detail__scroll { padding: 12px 0; }
+  .pp-items-md .item-detail #erp-items .erp-preset-sheet .erp-preset-row__value { display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
+  .pp-items-md .item-detail #erp-items .erp-preset-sheet .erp-preset-row__value .form-control { width: 100%; }
+}
+
+/* 항목 제목("항목 1")을 칸 이름("제품명" 14px 굵게)보다 한 단계 크게. */
+.pp-items-md .erp-item-title { font-size: 16px; }
+/* PC 제품 속성 줄 — 이름을 옆 48px 입력 칸 가운데 높이에 맞춘다(우리 직원 화면은 그대로). */
+@media (min-width: 768px) {
+  .pp-items-md .item-detail #erp-items .erp-preset-sheet .erp-preset-row { align-items: center; }
+  .pp-items-md .item-detail #erp-items .erp-preset-sheet .erp-preset-row__label { padding-top: 0; }
+}
+
+/* "도면 확인했어요" 때 진행할 도면 고르기 — 도면 목록 바로 아래 체크 줄. */
+.pp-dpick { margin: 0 0 12px; padding: 0; border: 0; }
+.pp-dpick__title { margin: 0 0 4px; font-size: inherit; font-weight: 700; }
+.pp-dpick__row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.pp-dpick__row .form-check-input { margin: 0; flex: none; }

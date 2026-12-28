@@ -1,0 +1,6 @@
+{
+  "moves": {
+    "frontend/board/phone-css/home.css": {"about": "휴대폰 홈. 협력사 달력도 같은 모양을 쓴다.", "from": ["static/css/contexts/orders/dashboard-control-tower.css"]},
+    "frontend/board/phone-css/weather.css": {"about": "휴대폰 홈 달력의 날씨 띠와 칸 색.", "from": ["static/css/contexts/orders/dashboard-tower-weather.css"]}
+  }
+}

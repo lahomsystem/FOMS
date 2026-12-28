@@ -1,0 +1,17 @@
+{# 예약금 동전. 확인했으면 금색, 우리 브랜드 주문인데 흔한 예약금이 아니면 금색 힌트, 그 밖에는 회색이다.
+
+   받는 값: deposit(다듬지 않은 예약금) · deposit_confirmed · orderer_name(발주사) ·
+     brand_label(우리 브랜드 이름. foms.core.company 의 current_company().brand_label)
+#}
+{% set deposit_val = deposit | coerce_deposit_amount %}
+{% if deposit_val > 0 %}
+  {% set _dep_confirmed = deposit_confirmed | payment_confirmed_bool %}
+  {% set _brand_hint = (orderer_name or '') | lahom_deposit_gold(deposit_val) %}{# noqa: FOMS1 — 앱에 이미 걸려 있는 필터 이름 #}
+  {% if _dep_confirmed %}
+  <img src="{{ url_for('static', filename='images/pay-coin.png') }}" class="erp-custom-payment-icon erp-custom-payment-confirmed" title="예약금 확인됨" alt="예약금">
+  {% elif _brand_hint %}
+  <img src="{{ url_for('static', filename='images/pay-coin.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed erp-custom-payment-lahom-hint" title="{{ brand_label }} 비표준 예약금 - 미확인" alt="예약금">{# noqa: FOMS1 — 옛 CSS 와 스크립트가 함께 쓰는 클래스 이름 #}
+  {% else %}
+  <img src="{{ url_for('static', filename='images/pay-coin-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" title="예약금 미확인" alt="예약금">
+  {% endif %}
+{% endif %}

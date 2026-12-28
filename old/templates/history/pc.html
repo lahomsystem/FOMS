@@ -1,0 +1,89 @@
+{# 태블릿 가로 화면의 머리줄. 이때는 아래 PC 머리글을 감춘다. #}
+{% if erp_mobile_v2_enabled %}
+<div class="foms-history-pcbar" aria-label="과거 이력 검색 요약">
+  <div class="foms-history-pcbar__lead">
+    <h2 class="foms-history-pcbar__title">과거 이력 검색</h2>
+    <span class="foms-history-pcbar__sub"><i class="fas fa-lock" aria-hidden="true"></i> 읽기전용{% if total_orders %} · {{ total_orders }}건{% endif %}</span>
+  </div>
+  <div class="foms-history-pcbar__actions">
+    {% set foms_density_target = '.erp-history-mobile-shell' %}
+    {% include 'partials/shared/foms_density_toggle.html' %}
+  </div>
+</div>
+{% endif %}
+<header class="erp-pro-header">
+  <h1 class="erp-pro-header__title">
+    <i class="fas fa-history"></i>
+    <span>과거 이력 검색</span>
+  </h1>
+  <div class="erp-pro-header__actions">
+    {% include 'partials/shared/foms_font_scale_control.html' %}
+    {# 프리랜서는 홈을 눌러도 대시보드로 되돌아오므로 단추를 보이지 않는다. #}
+    {% if not is_sales_freelancer() %}
+    <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('order_pages.index') }}">
+      <i class="fas fa-home"></i>
+      <span class="d-none d-md-inline">홈</span>
+    </a>
+    {% endif %}
+  </div>
+</header>
+
+{% set erp_sub_nav_active = 'history' %}
+{% include 'partials/shared/erp_sub_nav.html' %}
+
+{% set notice_gap = 'mb-3' %}
+{% include 'history/notice.html' %}
+
+<div class="erp-pro-card erp-pro-card--filters">
+  <div class="erp-pro-card__body">
+    <form method="GET" action="{{ history_url }}" class="erp-pro-filters-form">
+      {% if from_search %}<input type="hidden" name="from_search" value="1">{% endif %}
+      <div class="row gx-3 gy-2 align-items-center">
+        <div class="col-12 col-md-3">
+          <label class="erp-pro-filters__label">검색어 (고객명, 전화번호, 주소 등)</label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text"><i class="fas fa-search"></i></span>
+            <input type="text" name="q" class="form-control" placeholder="전체 검색..." value="{{ request.args.get('q') or request.args.get('search') or '' }}">
+          </div>
+        </div>
+        <div class="col-12 col-md-2">
+          <label class="erp-pro-filters__label">단계</label>
+          <select name="stage" class="form-select form-select-sm">
+            <option value="">전체 단계</option>
+            {% for code, label in stages %}
+            <option value="{{ code }}" {% if request.args.get('stage') == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="erp-pro-filters__label">기간 (생성일 기준)</label>
+          <div class="input-group input-group-sm">
+            <input type="date" name="date_from" class="form-control" value="{{ request.args.get('date_from', '') }}">
+            <span class="input-group-text">~</span>
+            <input type="date" name="date_to" class="form-control" value="{{ request.args.get('date_to', '') }}">
+          </div>
+        </div>
+        <div class="col-12 col-md-3 d-flex align-items-end mt-4 mt-md-0">
+          <button type="submit" class="erp-pro-btn erp-pro-btn--primary w-100">
+            <i class="fas fa-search"></i> 검색
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if not has_filter %}
+  <div class="erp-pro-empty">
+    <i class="fas fa-search erp-pro-empty__icon"></i>
+    <p class="erp-pro-empty__text">위 필터를 설정하여 조회를 시작하세요.</p>
+    <p class="text-muted small">과거 이력은 데이터가 방대하므로 조건 없이 전체 조회를 지원하지 않습니다. (레거시·ERP Order 모두 검색 대상)</p>
+  </div>
+{% elif not orders %}
+  <div class="erp-pro-empty">
+    <i class="fas fa-inbox erp-pro-empty__icon"></i>
+    <p class="erp-pro-empty__text">조건에 맞는 이력이 없습니다.</p>
+  </div>
+{% else %}
+  {% include 'history/table.html' %}
+{% endif %}

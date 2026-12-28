@@ -1,0 +1,252 @@
+/* 도면 카드 판과 카드, 내 파트 칸. 카드 판은 가로 태블릿에서만 보인다. 글자는 13px 보다 작게 쓰지 않는다. */
+.foms-prod-home {
+  /* 상태 색의 뜻은 home/bar.css 와 같다. */
+  --fph-need-50: #c5c9ff;
+  --fph-need-700: #3a4490;
+  --fph-taken-50: var(--fph-need-50);
+  --fph-taken-300: var(--fph-brand);
+  --fph-taken-700: var(--fph-need-700);
+  --fph-done-50: #a7f3d0;
+  --fph-done-300: #6ee7b7;
+  --fph-done-700: #047857;
+  --fph-done-800: #065f46;
+  --fph-basic-50: #ccedff;
+  --fph-basic-300: #7dd3fc;
+  --fph-basic-700: #075985;
+  --fph-mid-700: #7c3aed;
+  /* 도면 카드에만 쓰는 색. */
+  --fph-revise-50: var(--fph-hold-50); /* 도면 고치는 중은 막힘 색 */
+  --fph-revise-300: var(--fph-hold-300);
+  --fph-revise-700: var(--fph-hold-700);
+  --fph-taken-10: var(--fph-brand-50);
+  --fph-taken-100: #e8ebff; /* 다른 사람이 맡은 칸을 누른 색 */
+  --fph-old-line: #ef4444; /* 아침 칩의 테두리 */
+  --fph-release-700: var(--fph-holder-none); /* 맡기를 취소하면 미정으로 돌아간다 */
+}
+
+/* 카드 판이 보이는 화면 */
+.fph-parts { display: none; }
+.pp-rotate { margin: 0; padding: 24px 8px; font-size: calc(17px * var(--foms-fs, 1)); color: var(--fph-text3); text-align: center; }
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .fph-parts { display: flex; flex-direction: column; gap: 6px; }
+  .fph-date.has-parts .fph-pane__now { display: none; }
+  .pp-rotate { display: none; }
+}
+.fph-parts [hidden], .pp-view [hidden] { display: none; }
+
+/* 판 머리 */
+.pp-head { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 6px 0 8px; }
+.pp-head .fph-pane__h { padding-top: 0; min-height: 0; align-items: center; }
+.pp-parts { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--fph-surface); border: 1px solid var(--fph-line); }
+.pp-part { min-height: 48px; min-width: 64px; padding: 0 14px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-text2); text-decoration: none; white-space: nowrap; }
+.pp-part:hover, .pp-part:focus-visible { color: var(--fph-brand-dark); text-decoration: none; }
+.pp-part.is-on { background: var(--fph-brand); color: #fff; }
+.pp-part:active { background: var(--fph-brand-50); color: var(--fph-brand-dark); } /* 누른 느낌 */
+.pp-bulk { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pp-unseen { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text2); white-space: nowrap; }
+.pp-unseen b { font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-text); }
+.pp-tabs { margin-left: auto; }
+/* 파트를 고를 수 있는 사람은 날짜 · 파트 · 단추를 한 줄에 둔다. 안 본 도면 수는 [모두 확인] 단추에 있으므로 글은 뺀다. */
+.pp-head--switch { gap: 8px 10px; }
+.pp-head--switch .pp-bulk:has([data-pp-act="bulk"]:not([hidden])) .pp-unseen { display: none; }
+.pp-head--switch .pp-tabs .foms-prod-home__tab { padding: 0 12px; }
+.pp-head--switch .pp-part { min-width: 56px; padding: 0 10px; }
+.pp-tabs .foms-prod-home__tab { min-width: 0; padding: 0 16px; }
+/* 파트가 둘 이상인 사람의 파트 고르기. */
+.pp-picks { display: flex; align-items: stretch; gap: 8px; margin: 0; padding: 0; }
+.pp-pick { position: relative; min-height: 44px; min-width: 80px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px 10px 0 0; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-text2); text-decoration: none; white-space: nowrap; }
+.pp-pick:hover, .pp-pick:focus { color: var(--fph-brand-dark); text-decoration: none; }
+.pp-pick.is-on { color: var(--fph-brand-dark); background: var(--fph-brand-50); }
+.pp-pick.is-on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; border-radius: 3px; background: var(--fph-brand); }
+.pp-pick:active { background: var(--fph-brand-50); }
+.pp-pick:focus-visible { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
+
+/* 도면 한 장의 카드 */
+.pp-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pp-card { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px 10px; background: var(--fph-surface); border: 1px solid var(--fph-line); border-radius: 12px; }
+/* 화면 밖 카드는 그리기를 미룬다. 뒤의 크기는 아직 안 그린 카드의 짐작 키다. */
+.pp-card { content-visibility: auto; contain-intrinsic-size: auto 344px; }
+.pp-card[hidden] { display: none; }
+.pp-card.is-mine { border: 2px solid var(--fph-brand); padding: 7px 9px 9px; }
+/* 알림이나 [보기]로 바로 온 주문의 도면. */
+.pp-card.is-focus { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
+.pp-img { width: 100%; height: 148px; margin: 0 0 4px; padding: 0; background: #fff; border: 1px solid var(--fph-line); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: zoom-in; color: inherit; text-decoration: none; font: inherit; }
+.pp-img:focus-visible { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
+.pp-thumb { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+/* 그림을 못 받은 칸. */
+.pp-img.is-broken, .pp-vimg.is-broken { background: var(--fph-wait-50); border-color: var(--fph-wait-300); }
+.pp-img.is-broken .pp-thumb, .pp-vimg.is-broken img { display: none; }
+.pp-broken { padding: 0 8px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-wait-700); text-align: center; }
+.pp-vimg .pp-broken { font-size: calc(20px * var(--foms-fs, 1)); }
+.pp-file { flex-direction: column; gap: 4px; cursor: pointer; }
+.pp-file b { font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-brand-dark); }
+.pp-file span { max-width: 92%; font-size: calc(14px * var(--foms-fs, 1)); color: var(--fph-text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-ln { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+/* 이름과 '도면 1/3'이 한 줄에 안 들어가면 '도면 1/3'이 다음 줄로 간다. */
+.pp-card .pp-ln { flex-wrap: wrap; row-gap: 0; }
+.pp-card .pp-ln .fph-dr__nm { flex: 0 1 auto; }
+.pp-no { flex-shrink: 0; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-text2); white-space: nowrap; }
+.pp-chg { flex-shrink: 0; font-style: normal; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-danger); }
+.pp-card .fph-dr__pr { -webkit-line-clamp: 1; line-clamp: 1; }
+.pp-replaced { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-danger); } /* 바뀐 도면은 경고 색 */
+/* 방금 도면이 바뀐 카드의 표. 크게 보기를 열면 지워진다. */
+.pp-fresh { align-self: flex-start; margin: 1px 0; padding: 1px 10px; border-radius: 999px; background: var(--fph-need-50); color: var(--fph-need-700); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.5; }
+.pp-by { margin: 1px 0 2px; }
+.fph-parts .fph-by i, .pp-view .fph-by i { font-size: calc(13px * var(--foms-fs, 1)); }
+.fph-parts .fph-wi small { font-size: calc(13px * var(--foms-fs, 1)); }
+/* 다른 파트 줄은 누를 수 없으므로 단추처럼 보이지 않게 한다. */
+.pp-by, .pp-by .fph-by { border: 0; box-shadow: none; background: transparent; cursor: default; user-select: none; }
+.fph-by.pp-w-done { color: var(--fph-done-700); font-weight: 800; }
+.fph-by.pp-w-basic { color: var(--fph-basic-700); font-weight: 800; }
+.fph-by.pp-w-need { color: var(--fph-need-700); font-weight: 800; } /* 작업 중 남색 */
+/* 여러 파트를 맡은 사람이 스스로 맡은 다른 파트. */
+.fph-by.pp-w-mine { color: var(--fph-need-700); font-weight: 800; }
+.fph-by.pp-w-none { color: var(--fph-holder-none); font-weight: 600; } /* 미정 호박색 */
+/* 이름 줄은 작업 시트로 가는 링크다. 줄 키는 그대로 두고 누름 칸만 넓힌다. */
+.pp-sheetlink { position: relative; color: inherit; text-decoration: none; border-radius: 8px; }
+.pp-card .pp-sheetlink:hover, .pp-card .pp-sheetlink:focus { color: inherit; text-decoration: none; }
+.pp-sheetlink::after { content: ""; position: absolute; left: -4px; right: -4px; top: 0; bottom: 0; }
+.pp-sheetlink .fph-dr__nm > b { text-decoration: underline; text-decoration-color: var(--fph-brand); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.pp-sheetlink .fph-dr__nm, .pp-sheetlink .fph-dr__nm > b { padding-bottom: 5px; margin-bottom: -5px; } /* 밑줄이 잘리지 않게 한다 */
+.pp-sheetlink .pp-go { flex-shrink: 0; font-weight: 800; color: var(--fph-brand-dark); }
+.pp-sheetlink:focus-visible { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
+.pp-sheetlink:active { background: var(--fph-brand-50); }
+/* 시공일 줄과 다른 파트 줄. 다른 파트 줄은 한 줄만 쓰고 끝부터 줄인다. */
+.pp-card .pp-duerow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; margin: 1px 0; }
+.pp-card .pp-duerow > .fph-due { margin: 0; }
+/* 영어 카드는 글이 길어 틈을 줄여야 한 줄에 들어간다. */
+.foms-prod-home-page[lang="en"] .pp-card .pp-duerow { column-gap: 4px; }
+.pp-tag { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.3; color: var(--fph-need-700); }
+.pp-tag .is-old { color: var(--fph-old-700); }
+.pp-tag .is-chg { color: var(--fph-danger); } /* 담당이 바뀌었다는 글은 경고 색 */
+.pp-by .pp-tag { flex: 1 1 0; text-align: right; }
+.pp-card .pp-by.has-tag { column-gap: 10px; }
+/* 엣지 카드 맨 위의 색 이름. 자주 쓰는 네 색이 아니면 빨강, 색을 모르면 회색 안내 글이다. 긴 이름은 자르지 않고 낱말에서 꺾는다. */
+.pp-card .pp-colorhd { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; min-width: 0; min-height: calc(22px * 1.25 * var(--foms-fs, 1)); margin: 0 0 1px; padding: 0 2px; }
+.pp-card .pp-colorhd > b { min-width: 0; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.25; color: var(--fph-text); letter-spacing: -.01em;
+  word-break: keep-all; overflow-wrap: anywhere; }
+.pp-card .pp-colorhd .is-rare { color: var(--fph-danger); }
+.pp-card .pp-colorhd.is-none { align-items: center; }
+.pp-card .pp-colorhd.is-none > b { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text2); letter-spacing: 0; }
+.pp-card .pp-colorhd > small { margin-left: auto; flex-shrink: 0; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text2); white-space: nowrap; }
+.pp-card .pp-colorhd > small[hidden], .pp-card .pp-item__c[hidden] { display: none; }
+/* 한 줄에 안 들어가는 이름만 글자를 줄인다. 서버가 글 폭을 어림해 data-pp-cw 로 주고, 이름표의 실제 폭과 여기서 견준다. 1em 이 22px 글자 한 자 폭이다. '같은 색 3장'이 보이는 동안에는 그만큼 더 넓어야 큰 글자를 쓴다. */
+.pp-card .pp-colorhd[data-pp-cw] { container: pp-cw / inline-size; font-size: calc(22px * var(--foms-fs, 1)); }
+@container pp-cw (width < 6em) { .pp-card .pp-colorhd[data-pp-cw="6"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 7em) { .pp-card .pp-colorhd[data-pp-cw="7"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 8em) { .pp-card .pp-colorhd[data-pp-cw="8"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 9em) { .pp-card .pp-colorhd[data-pp-cw="9"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 10em) { .pp-card .pp-colorhd[data-pp-cw="10"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 11em) { .pp-card .pp-colorhd[data-pp-cw="11"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 12em) { .pp-card .pp-colorhd[data-pp-cw="12"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 13em) { .pp-card .pp-colorhd[data-pp-cw="13"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 14em) { .pp-card .pp-colorhd[data-pp-cw="14"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 15em) { .pp-card .pp-colorhd[data-pp-cw="15"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 16em) { .pp-card .pp-colorhd[data-pp-cw="16"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 17em) { .pp-card .pp-colorhd[data-pp-cw="17"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 18em) { .pp-card .pp-colorhd[data-pp-cw="18"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 19em) { .pp-card .pp-colorhd[data-pp-cw="19"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 20em) { .pp-card .pp-colorhd[data-pp-cw="20"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 21em) { .pp-card .pp-colorhd[data-pp-cw="21"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 22em) { .pp-card .pp-colorhd[data-pp-cw="22"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 23em) { .pp-card .pp-colorhd[data-pp-cw="23"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < 24em) { .pp-card .pp-colorhd[data-pp-cw="24"] > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(9.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="6"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(10.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="7"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(11.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="8"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(12.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="9"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(13.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="10"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(14.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="11"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(15.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="12"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(16.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="13"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(17.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="14"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(18.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="15"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(19.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="16"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(20.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="17"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(21.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="18"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(22.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="19"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(23.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="20"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(24.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="21"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(25.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="22"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(26.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="23"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+@container pp-cw (width < calc(27.5em + 10px)) { .pp-card .pp-colorhd[data-pp-cw="24"]:has(> small:not([hidden])) > b { font-size: calc(18px * var(--foms-fs, 1)); } }
+
+/* 내 파트 칸의 단추와 배지 */
+.pp-actbox { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.pp-act { width: 100%; min-height: 56px; justify-content: center; font-size: calc(17px * var(--foms-fs, 1)); }
+.pp-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
+.pp-two .foms-prod-home__btn { min-height: 56px; padding: 0 8px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; }
+/* 칸이 모자라면 '조립 없음'만 두 줄이 된다. */
+.pp-two > .pp-pick-basic { white-space: normal; word-break: keep-all; line-height: 1.05; }
+.fph-wi.pp-st-need { background: var(--fph-need-50); border-color: var(--fph-brand); color: var(--fph-need-700); }
+.fph-wi.pp-st-taken { background: var(--fph-taken-50); border-color: var(--fph-taken-300); color: var(--fph-taken-700); }
+.fph-wi.pp-st-done { background: var(--fph-done-50); border-color: var(--fph-done-300); color: var(--fph-done-800); }
+.fph-wi.pp-st-basic { background: var(--fph-basic-50); border-color: var(--fph-basic-300); color: var(--fph-basic-700); }
+.fph-wi.pp-act:hover { color: inherit; }
+.fph-wi.pp-st-need:hover { color: var(--fph-need-700); border-color: var(--fph-brand); }
+.fph-wi.pp-st-taken:hover { color: var(--fph-taken-700); border-color: var(--fph-taken-300); }
+.fph-wi.pp-st-done:hover { color: var(--fph-done-800); border-color: var(--fph-done-300); }
+.fph-wi.pp-st-basic:hover { color: var(--fph-basic-700); border-color: var(--fph-basic-300); }
+/* 끝난 칸은 단추로 보이지 않게 초록 글만 둔다. */
+.pp-actbox > span.fph-wi.pp-st-done, .pp-actbox > span.fph-wi.pp-st-done:hover { background: transparent; border-color: transparent; }
+/* 재단이 끝난 칸은 상자를 두고 둘째 줄에 끝낸 사람을 쓴다. */
+.pp-actbox > span.fph-wi.pp-donebox, .pp-actbox > span.fph-wi.pp-donebox:hover { justify-content: flex-start; padding: 4px 4px 4px 12px; text-align: left; background: var(--fph-done-50); border-color: var(--fph-done-300); }
+.pp-actbox > span.fph-wi.pp-donebox > span { min-width: 0; text-align: left; line-height: 1.25; word-break: keep-all; }
+.pp-donebox .pp-who { display: block; }
+.pp-donebox .pp-sep { display: none; }
+/* 단추인 상태 칸을 글 칸과 같은 모양으로 맞춘다. 아래의 상태 칸 규칙이 이기게 선택자를 약하게 둔다. */
+button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: left; }
+/* 막힌 칸. 누르면 까닭이 뜬다. 터치한 뒤 남는 색은 되돌린다. */
+.fph-wi.pp-st-hold { background: var(--fph-hold-50); border-color: var(--fph-hold-300); color: var(--fph-hold-700); justify-content: center; }
+.fph-wi.pp-st-revise { background: var(--fph-revise-50); border-color: var(--fph-revise-300); color: var(--fph-revise-700); justify-content: center; }
+.fph-wi.pp-st-pre { background: var(--fph-pre-50); border-color: var(--fph-pre-300); color: var(--fph-pre-700); justify-content: center; }
+.fph-wi.pp-st-hold:hover { color: var(--fph-hold-700); border-color: var(--fph-hold-300); }
+.fph-wi.pp-st-revise:hover { color: var(--fph-revise-700); border-color: var(--fph-revise-300); }
+.fph-wi.pp-st-pre:hover { color: var(--fph-pre-700); border-color: var(--fph-pre-300); }
+.fph-wi.pp-st-hold, .fph-wi.pp-st-revise, .fph-wi.pp-st-pre { white-space: normal; text-align: center; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; } /* 긴 보류 사유는 낱말에서만 꺾인다 */
+/* 다른 사람이 맡은 칸. 누르면 담당 바꾸기 창이 열린다. */
+.fph-wi.pp-held { justify-content: space-between; gap: 8px; padding: 4px 12px; line-height: 1.2; }
+.pp-held__who { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.pp-held__who b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; }
+.fph-wi.pp-held .pp-held__who small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: inherit; }
+.pp-held__go { flex-shrink: 0; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; }
+.fph-wi.pp-held:active { background: var(--fph-taken-100); }
+/* 작업 시트에서 체크한 파트. */
+.fph-wi.pp-hand { flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.2; }
+.fph-wi.pp-hand small { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-done-800); }
+/* 키보드로 고른 칸 */
+.fph-wi.pp-act:focus-visible, .pp-actbox .fph-qr__done:focus-visible { outline: 3px solid var(--fph-text); outline-offset: 2px; }
+/* 까닭 글은 단추 위에 떠서 카드 키를 바꾸지 않는다. */
+.pp-actbox { position: relative; }
+.pp-why { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 2; margin: 0; padding: 8px 10px; border: 1px solid var(--fph-hold-300); border-radius: 9px; background: var(--fph-note-50); color: var(--fph-note-700); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; box-shadow: 0 6px 18px rgba(20, 23, 28, .18); word-break: keep-all; overflow-wrap: anywhere; }
+.pp-why[hidden] { display: none; }
+.foms-prod-home .pp-fin.fph-qr__done { min-height: 72px; background: var(--fph-done-700); border-color: var(--fph-done-700); }
+/* 내가 맡은 칸의 [시작 취소]와 [완료]. */
+.foms-prod-home .pp-fin.fph-qr__done.is-pair { min-height: 56px; font-size: calc(18px * var(--foms-fs, 1)); }
+.foms-prod-home .pp-fin.fph-qr__done:active { background: var(--fph-done-800); border-color: var(--fph-done-800); }
+.pp-undo-row { justify-content: space-between; gap: 6px; padding: 4px 4px 4px 12px; }
+.pp-undo-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pp-undo { flex-shrink: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(--fph-line2); background: var(--fph-surface); font-size: calc(15px * var(--foms-fs, 1)); }
+/* 고른 칸 단추에 따라 같은 카드가 다른 단추를 보인다. */
+/* [완료 취소]가 보이는 칸에서는 완료 글을 숨긴다. */
+.pp-grid:not(.is-need) .pp-only-need, .pp-grid.is-need .pp-not-need,
+.pp-grid.is-need .pp-only-done, .pp-grid:not(.is-need) .pp-not-done { display: none; }
+/* 작업 필요 칸에서는 치수를 읽을 수 있게 그림을 왼쪽에 크게 둔다. */
+.pp-grid.is-need { grid-template-columns: minmax(0, 1fr); }
+.pp-grid.is-need .pp-card { display: grid; grid-template-columns: 56% minmax(0, 1fr); grid-template-rows: repeat(4, min-content) 1fr; column-gap: 14px; padding: 9px; }
+.pp-grid.is-need .pp-card > * { grid-column: 2; }
+.pp-grid.is-need .pp-img { grid-column: 1; grid-row: 1 / -1; height: 280px; margin: 0; }
+.pp-grid.is-need .pp-ln { flex-direction: column; gap: 2px; }
+.pp-grid.is-need .fph-dr__nm { white-space: normal; }
+/* 완료 단추는 카드 바닥에 둔다. */
+.pp-grid.is-need .pp-actbox { grid-row: 5; align-self: end; }
+/* 검수 사진 줄이 있으면 단추는 그 아래에 둔다. */
+.pp-grid.is-need .pp-card:has(> .pp-insp) { grid-template-rows: repeat(4, min-content) 1fr min-content; }
+.pp-grid.is-need .pp-card > .pp-insp { grid-row: 5; align-self: end; }
+.pp-grid.is-need .pp-card:has(> .pp-insp) > .pp-actbox { grid-row: 6; }
+/* 색 이름표가 있으면 맨 위 한 줄을 쓰고 나머지는 한 줄씩 내려간다. */
+.pp-grid.is-need .pp-card:has(> .pp-colorhd) { grid-template-rows: repeat(5, min-content) 1fr; }
+.pp-grid.is-need .pp-card > .pp-colorhd { grid-column: 1 / -1; grid-row: 1; }
+.pp-grid.is-need .pp-card:has(> .pp-colorhd) > .pp-img { grid-row: 2 / -1; }
+.pp-grid.is-need .pp-card:has(> .pp-colorhd) > .pp-actbox { grid-row: 6; }

@@ -1,0 +1,10 @@
+/* 새 주문 마법사 화면의 스타일을 모은다. */
+@import './wizard/page.css';
+@import './wizard/spec-rows.css';
+@import './wizard/fields.css';
+@import './wizard/windows.css';
+@import './wizard/photos.css';
+@import './wizard/confirm.css';
+@import './wizard/flags.css';
+@import './wizard/send.css';
+@import './add/foms-product-item.css';

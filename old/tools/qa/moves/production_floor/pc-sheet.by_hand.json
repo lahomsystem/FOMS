@@ -1,0 +1,146 @@
+{
+  "static/js/production/foms-production-pc-sheet.js:open": {
+    "why": "앞서 연 칸의 내용을 비우는 줄을 clear 로 뺐다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::공정 칸을 누르면 도면 목록과 바뀐 기록을 받아 그린다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:close": {
+    "why": "누른 칸을 찾는 일을 openedCell 로 옮겼다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::바깥이나 Esc 로 닫으면 누른 칸으로 초점이 돌아간다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:cellOf": {
+    "why": "누른 칸이 화면에 남아 있는지까지 보고, 주문과 공정은 지금 연 것을 읽는다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::저장하고 다시 받아 바뀐 줄과 뒤에 있는 줄을 고친다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:onKey": {
+    "why": "Tab 으로 초점을 옮기는 부분을 moveFocus 로 뺐다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::Tab 은 창 안에서만 돈다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:q": {
+    "why": "선택자 대신 창 안 칸의 이름만 받는다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::공정 칸을 누르면 도면 목록과 바뀐 기록을 받아 그린다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:writer": {
+    "why": "저장 부품을 pcSheetWrite 로 찾는다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::저장하고 다시 받아 바뀐 줄과 뒤에 있는 줄을 고친다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:msg": {
+    "why": "창 안의 칸을 이름으로 찾는다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::공정 칸을 누르면 도면 목록과 바뀐 기록을 받아 그린다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:setNote": {
+    "why": "창 안의 칸을 이름으로 찾는다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::줄마다 색 · 공장 · 한 일 · 넘김 · 막힘을 서버 글 그대로 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:getJson": {
+    "why": "답에서 자료와 까닭을 꺼내 돌려준다. success 가 참이고 자료가 있을 때만 자료로 친다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::공정 칸을 누르면 도면 목록과 바뀐 기록을 받아 그린다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:load": {
+    "why": "두 답을 async 로 기다리고, 받지 못한 까닭을 고르는 줄을 안에 적었다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::목록이 %s 그 까닭을 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:actButton": {
+    "why": "단추 만들기를 lib/dom.ts 의 button 에 맡긴다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::줄마다 색 · 공장 · 한 일 · 넘김 · 막힘을 서버 글 그대로 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:colorNode": {
+    "why": "색 이름을 차례로 append 한다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::줄마다 색 · 공장 · 한 일 · 넘김 · 막힘을 서버 글 그대로 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:picNode": {
+    "why": "파일 꼬리말과 못 받은 그림 자리를 만드는 줄만 다르게 적었다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::그림을 못 받으면 그 자리에 글을 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:rowNode": {
+    "why": "이름 · 한 일 · 막힘 · 까닭 칸 · 상태를 저마다 함수로 뺐다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::줄마다 색 · 공장 · 한 일 · 넘김 · 막힘을 서버 글 그대로 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:renderHead": {
+    "why": "창 안의 칸을 이름으로 찾고 자료를 풀어 받는다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::줄마다 색 · 공장 · 한 일 · 넘김 · 막힘을 서버 글 그대로 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:renderRows": {
+    "why": "줄과 지난번에 그린 내용을 Map 에 담는다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::저장하고 다시 받아 바뀐 줄과 뒤에 있는 줄을 고친다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:renderLog": {
+    "why": "도면 번호를 인자로 받은 목록에서 읽는다.",
+    "test": "tests/frontend/production_floor/pc-sheet.test.ts::기록만 %s 목록은 그리고 기록 자리에 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:applyRow": {
+    "why": "줄 하나를 고치는 일을 updateHomeRow 로 빼고, outerHTML 대신 replaceWith 로 끼운다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::저장하고 다시 받아 바뀐 줄과 뒤에 있는 줄을 고친다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:setBusy": {
+    "why": "누른 단추에 저장하는 중이라고 적는 줄을 track 으로 옮겼다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::저장하는 동안에는 두 번 눌러도 한 번만 보내고 닫지 않는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:rowOf": {
+    "why": "filter 대신 find 로 찾는다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::%s 그 줄에 까닭을 적고, 다시 누르면 지운다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:showError": {
+    "why": "까닭을 적을 칸이 없는 경우를 먼저 끝낸다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::줄이 사라졌으면 까닭을 창 위에 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:focusAfter": {
+    "why": "초점을 줄 단추를 ?? 로 고른다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::줄이 사라졌으면 까닭을 창 위에 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:track": {
+    "why": "async 로 기다리고, 제작 완료를 묻는 조건을 asked 로 뺐다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::저장하고 다시 받아 바뀐 줄과 뒤에 있는 줄을 고친다"
+  },
+  "static/js/production/foms-production-pc-sheet.js:act": {
+    "why": "단추마다 보낼 저장을 고르는 부분을 save 로 뺐다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::저장하고 다시 받아 바뀐 줄과 뒤에 있는 줄을 고친다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:post": {
+    "why": "요청은 lib/write.ts 의 write 로 보내고, 공용 저장 함수가 없을 때의 요청과 못 한 까닭을 sendPlainly 와 failure 로 뺐다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::공용 저장 함수가 없는 화면에서 %s 그 까닭을 적는다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:mark": {
+    "why": "시작을 취소할 때만 싣는 seen_by 를 부르는 쪽에서 넘긴다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::이 창에서 시작까지 한 도면이면 시작도 취소한다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:onlyMe": {
+    "why": "첫 사람을 ?. 로 읽는다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::%s 완료만 취소한다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:check": {
+    "why": "인자 이름만 다르다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::저장하고 다시 받아 바뀐 줄과 뒤에 있는 줄을 고친다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:uncheck": {
+    "why": "async 로 기다린다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::이 창에서 시작까지 한 도면이면 시작도 취소한다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:stepSet": {
+    "why": "주소 만들기를 orderUrl 로 뺐다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::통째로 완료한 공정은 한 번에 취소한다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:hideAsk": {
+    "why": "이름과 줄 나눔만 다르다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::[나중에]를 누르거나 다른 칸을 열면 물음을 닫는다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:ask": {
+    "why": "물음의 글 자리나 단추가 없는 경우에도 묻지 않은 것으로 끝낸다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::마지막 검수까지 끝나면 묻고, 0.8초 뒤부터 누를 수 있다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:complete": {
+    "why": "답을 고치지 않고 알림과 다시 받기를 더한 새 답을 돌려준다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::마지막 검수까지 끝나면 묻고, 0.8초 뒤부터 누를 수 있다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:afterClose": {
+    "why": "작업 시트를 다시 받는 일을 refreshSteps 로 뺐다.",
+    "test": "tests/frontend/production_floor/pc-sheet-write.test.ts::[다시 받기]가 없는 화면이면 통째로 다시 읽는다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:copyAttr": {
+    "why": "값을 한 번 읽어 없으면 지운다.",
+    "test": "tests/frontend/production_floor/pc-steps.test.ts::공정 칸과 [제작 완료]를 서버가 가진 모습으로 바꾸고 초점을 되돌린다"
+  },
+  "static/js/production/foms-production-pc-sheet-write.js:swapSheet": {
+    "why": "작업 시트를 받는 일까지 맡고 공정 칸 · 바뀐 기록 · 제작 완료를 저마다 함수로 뺐다. 칸을 못 찾으면 던져 한곳에서 다시 읽는다.",
+    "test": "tests/frontend/production_floor/pc-steps.test.ts::공정 칸과 [제작 완료]를 서버가 가진 모습으로 바꾸고 초점을 되돌린다"
+  }
+}

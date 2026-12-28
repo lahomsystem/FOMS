@@ -1,0 +1,238 @@
+{# 주문 고치기 화면의 견적서 탭. 여는 단추는 #erp-estimate-tab 이다.
+   움직임은 frontend/order_edit/estimate/*.ts, 모양은 같은 폴더의 estimate-*.css 에 있다.
+   사업자 정보와 계좌는 서버가 답을 주면 스크립트가 그 값으로 바꿔 적는다. #}
+{% set company = current_company() %}
+<div class="tab-pane fade" id="erp-estimate" role="tabpanel" aria-labelledby="erp-estimate-tab">
+
+    <!-- 툴바: 컬럼 초기화 + 이미지 저장 -->
+    <div class="d-flex justify-content-end align-items-center gap-2 px-2 pt-2 pb-1 erp-est-hidden" id="est-toolbar">
+        <button id="btn-est-reset-column-widths" type="button"
+                class="erp-pro-btn erp-pro-btn--secondary d-none d-lg-inline-flex"
+                title="계약 내용 테이블 컬럼 폭을 기본값으로 초기화">
+            <i class="fas fa-arrows-alt-h"></i>
+            <span class="ms-1">컬럼 초기화</span>
+        </button>
+        <button id="btn-est-channel-push" type="button" class="erp-pro-btn erp-pro-btn--primary" disabled
+                title="견적서 이미지를 채널톡 견적서 방으로 전송" aria-label="견적서 채널톡 전송">
+            <i class="fas fa-paper-plane"></i>
+            <span class="d-none d-sm-inline ms-1">견적서 PUSH</span>
+        </button>
+        <button id="btn-est-export" type="button" class="erp-pro-btn erp-pro-btn--secondary" disabled
+                title="견적서를 이미지 파일로 저장" aria-label="견적서 이미지 저장">
+            <i class="fas fa-file-image"></i>
+            <span class="d-none d-md-inline ms-1">이미지 저장</span>
+        </button>
+    </div>
+
+    <div id="est-loading" class="text-center py-4 erp-est-hidden">
+        <div class="spinner-border spinner-border-sm text-secondary" role="status">
+            <span class="visually-hidden">로딩 중</span>
+        </div>
+        <span class="ms-2 text-muted">견적서를 불러오는 중...</span>
+    </div>
+
+    <div id="est-empty" class="alert alert-warning py-2 erp-est-hidden">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span id="est-empty-msg">주문을 먼저 저장한 후 견적서를 확인할 수 있습니다.</span>
+    </div>
+
+    <div class="erp-est-mobile-preview-card erp-est-hidden" id="est-mobile-preview" role="button" tabindex="0"
+         aria-label="견적서 크게 보기">
+        <img id="est-mobile-preview-img" class="erp-est-mobile-preview-img" alt="견적서 미리보기">
+        <div class="erp-est-mobile-preview-hint">탭하여 확대 · 두 손가락으로 확대/축소</div>
+    </div>
+
+    <div id="est-mobile-preview-fallback" class="alert alert-info py-2 erp-est-mobile-preview-fallback erp-est-hidden">
+        <i class="fas fa-info-circle"></i>
+        <span id="est-mobile-preview-fallback-msg">이미지 미리보기를 만들 수 없어 원본 견적서를 표시합니다.</span>
+    </div>
+
+    <div class="erp-est-viewport erp-est-hidden" id="est-viewport">
+    <div class="erp-est-viewport-stage" id="est-viewport-stage">
+    <div class="erp-est-viewport-inner" id="est-viewport-inner">
+    <div id="est-document" class="erp-est-doc">
+
+        <!-- 상단 컬러 바 -->
+        <div class="erp-est-topbar"></div>
+
+        <!-- 헤더: 로고 + 웹사이트 -->
+        <div class="erp-est-header">
+            <img id="est-logo-img"
+                 src="{{ asset_url(company.brands[0].logo) }}"
+                 data-lahom-src="{{ asset_url(company.brands[0].logo) }}" {# noqa: FOMS1 — 스크립트가 읽는 속성 이름 #}
+                 data-factory2-src="{{ url_for('static', filename='images/lahom-logo-en.png') }}" {# noqa: FOMS1 — 견적서에 찍는 사업자 정보가 회사 값에 아직 없다. 생기면 바꾼다 #}
+                 data-haud-src="{{ asset_url(company.brands[-1].logo) }}"
+                 alt="{{ company.brands[0].code }}" class="erp-est-logo-img">
+            <div class="erp-est-website">www.haudsystem.com</div>
+        </div>
+
+        <!-- 계약번호 -->
+        <div class="erp-est-num-row">
+            <span class="erp-est-num-label">계약번호</span>
+            <span class="erp-est-num-value" id="est-estimate-number">-</span>
+        </div>
+
+        <!-- 사업자 정보 + 고객 정보 -->
+        <div class="erp-est-info-box">
+            <div class="erp-est-info-left">
+                <div class="erp-est-info-title">사업자 정보</div>
+                <table class="erp-est-info-tbl">
+                    <tbody>
+                        <tr><td class="erp-est-lbl">상호</td><td id="est-company-name">주식회사 하우드시스템</td></tr>
+                        <tr>
+                            <td class="erp-est-lbl">대표자</td>
+                            <td><span id="est-company-ceo">김성일</span></td>
+                        </tr>
+                        <tr><td class="erp-est-lbl">등록번호</td><td id="est-company-biznum">503-88-02558</td></tr> {# noqa: FOMS1 — 견적서에 찍는 사업자 정보가 회사 값에 아직 없다. 생기면 바꾼다 #}
+                        <tr><td class="erp-est-lbl">소재지</td><td id="est-company-address">경기도 김포시 대곶면 오니산로 153번길 82</td></tr>
+                        <tr><td class="erp-est-lbl">업태</td><td id="est-company-industry">제조 도소매 / 목재 가구</td></tr>
+                        <tr class="erp-est-spacer"><td colspan="2"></td></tr>
+                        <tr><td class="erp-est-lbl">전화번호</td><td id="est-company-phone">031-985-4261</td></tr> {# noqa: FOMS1 — 견적서에 찍는 사업자 정보가 회사 값에 아직 없다. 생기면 바꾼다 #}
+                        <tr><td class="erp-est-lbl">고객센터</td><td id="est-company-center">1566-0703</td></tr> {# noqa: FOMS1 — 견적서에 찍는 사업자 정보가 회사 값에 아직 없다. 생기면 바꾼다 #}
+                    </tbody>
+                </table>
+                <!-- 인감 도장: info-left 기준 절대위치 -->
+                <img id="est-stamp-img"
+                     src="{{ url_for('static', filename='images/company-stamp.png') }}"
+                     data-default-src="{{ url_for('static', filename='images/company-stamp.png') }}"
+                     data-factory2-src="{{ url_for('static', filename='images/lahom-company-stamp.png') }}" {# noqa: FOMS1 — 견적서에 찍는 사업자 정보가 회사 값에 아직 없다. 생기면 바꾼다 #}
+                     alt="인감"
+                     class="erp-est-stamp erp-est-hidden">
+            </div>
+            <div class="erp-est-info-right">
+                <div class="erp-est-info-title">고객 정보</div>
+                <table class="erp-est-info-tbl">
+                    <tr><td class="erp-est-lbl">고객명</td><td id="est-customer-name">-</td></tr>
+                    <tr><td class="erp-est-lbl">연락처</td><td id="est-customer-phone">-</td></tr>
+                    <tr><td class="erp-est-lbl">시공현장</td><td id="est-site-address">-</td></tr>
+                    <tr><td class="erp-est-lbl">견적일자</td><td id="est-estimate-date">-</td></tr>
+                    <tr><td class="erp-est-lbl">시공일자</td><td id="est-construction-date">-</td></tr>
+                    <tr class="erp-est-spacer"><td colspan="2"></td></tr>
+                    <tr><td class="erp-est-lbl">담당자</td><td id="est-manager-name">-</td></tr>
+                    <tr><td class="erp-est-lbl">연락처</td><td id="est-manager-phone">-</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 안내 문구 -->
+        <div class="erp-est-notice-text">
+            아래와 같이 계약서를 발부하오니 양지하여 주십시오.
+        </div>
+
+        <!-- 계약 내용 -->
+        <div class="erp-est-contract">
+            <div class="erp-est-contract-title">계약 내용</div>
+            <div class="erp-est-tbl-wrap">
+            <table class="erp-est-tbl" id="erp-estimate-items-table">
+                <colgroup>
+                    <col data-col-key="name">
+                    <col data-col-key="spec">
+                    <col data-col-key="color">
+                    <col data-col-key="qty">
+                    <col data-col-key="amount">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th class="erp-est-th-name" data-col-key="name">품명</th>
+                        <th class="erp-est-th-spec" data-col-key="spec">규격</th>
+                        <th class="erp-est-th-color" data-col-key="color">색상</th>
+                        <th class="erp-est-th-qty" data-col-key="qty">수량</th>
+                        <th class="erp-est-th-amount" data-col-key="amount">금액 <span class="small">(VAT 포함)</span></th>
+                    </tr>
+                </thead>
+                <tbody id="est-items-tbody">
+                    <tr id="est-items-empty">
+                        <td colspan="5" class="text-center erp-est-empty-msg">등록된 제품이 없습니다</td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+        </div>
+
+        <!-- 결제정보 + 합계 -->
+        <div class="erp-est-pay-box">
+            <div class="erp-est-pay-left">
+                <div class="erp-est-pay-title">결제정보</div>
+                <div id="est-pay-accounts">
+                    <div class="erp-est-pay-account-block">
+                        <div class="erp-est-bank-line">
+                            <span class="fw-bold">기업은행</span>
+                            <span class="erp-est-sep">|</span>
+                            <span>461-082990-04-011</span>
+                        </div>
+                        <div class="erp-est-pay-holder">예금주 : 주식회사 하우드시스템</div>
+                    </div>
+                    <div class="erp-est-pay-account-block">
+                        <div class="erp-est-bank-line">
+                            <span class="fw-bold">국민은행</span>
+                            <span class="erp-est-sep">|</span>
+                            <span>818737-00-002568</span>
+                        </div>
+                        <div class="erp-est-pay-holder">예금주 : 주식회사 하우드시스템</div>
+                    </div>
+                </div>
+                <div class="erp-est-pay-warn" id="est-pay-notice">* 입금 시 예약금을 제외한 잔금만 납부 바랍니다.</div>
+            </div>
+            <div class="erp-est-pay-right">
+                <div class="erp-est-sum-row">
+                    <span class="erp-est-sum-label">출고가</span>
+                    <span class="erp-est-sum-value" id="est-total-amount">₩0</span>
+                </div>
+                <div id="est-free-input-rows"></div>
+                <div class="erp-est-sum-row erp-est-sum-deposit erp-est-hidden" id="est-deposit-row">
+                    <span class="erp-est-sum-label">예약금</span>
+                    <span class="erp-est-sum-value erp-est-sum-deposit-val" id="est-deposit-amount">₩0</span>
+                </div>
+                <div class="erp-est-sum-row erp-est-sum-discount erp-est-hidden" id="est-discount-row">
+                    <span class="erp-est-sum-label">할인</span>
+                    <span class="erp-est-sum-value erp-est-sum-discount-val" id="est-discount-amount">₩0</span>
+                </div>
+                <div class="erp-est-sum-row erp-est-sum-balance">
+                    <span class="erp-est-sum-label">잔금</span>
+                    <span class="erp-est-sum-value erp-est-sum-balance-val" id="est-balance-amount">₩0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 하단: 작성일자 + 법적 효력 -->
+        <div class="erp-est-footer">
+            <div class="erp-est-footer-date">
+                <span class="erp-est-lbl">작성 일자</span>
+                <span id="est-created-date">-</span>
+            </div>
+            <div class="erp-est-footer-legal" id="est-legal-notice">
+                본 계약서는 공급자와 계약자간에 법적 효력을 지니고 있습니다.
+            </div>
+        </div>
+
+    </div>
+    </div>
+    </div>
+    </div>
+
+<!-- 모바일 견적서 확대 모달 (첨부 미리보기와 동일 줌 UX) -->
+<div class="modal fade foms-global-preview-modal" id="erpEstimatePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-file-contract"></i> 견적서</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                <div id="erp-estimate-preview-body"></div>
+            </div>
+            <div class="modal-footer">
+                {# 아이폰은 그림을 길게 눌러도 사진 앱에 저장되지 않아 공유 창을 거쳐야 한다.
+                   그림을 뜬 뒤에는 공유 창이 저절로 열리지 않으므로 이 단추를 한 번 더 누르게 한다.
+                   파일을 공유할 수 없는 브라우저에서는 mobile-preview.ts 가 이 단추를 숨긴다. #}
+                <button type="button" class="btn btn-primary" id="btn-est-preview-save" hidden>
+                    <i class="fas fa-download"></i> 사진에 저장
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> 닫기
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+</div>

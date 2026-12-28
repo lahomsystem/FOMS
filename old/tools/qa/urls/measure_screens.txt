@@ -1,0 +1,11 @@
+# 실측 현황의 장면. 저장하거나 보내는 단추는 누르지 않는다.
+/erp/measurement
+@sales /erp/measurement
+@viewer /erp/measurement
+@partner /erp/measurement
+/erp/measurement?date=2026-12-17
+/erp/measurement?date=2026-12-20
+/erp/measurement?date_from=2026-12-10&date_to=2026-12-17
+/erp/measurement?manager_filter=%EC%8B%9C%ED%97%98%EC%83%81%EB%8B%B4%EC%9E%A5
+/erp/measurement?focus_order=14
+/erp/measurement?open_map=1

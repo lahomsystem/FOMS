@@ -1,0 +1,20 @@
+{
+  "moves": {
+    "foms/core/ai.py": {
+      "about": "AI 를 부르는 문.",
+      "from": [
+        "foms/services/cs_agent/brain.py:SDK_BODY_LOGGERS",
+        "foms/services/cs_agent/brain.py:_NEVER_SENT as NEVER_SENT",
+        "foms/services/brain/embeddings.py:MODEL",
+        "foms/services/brain/embeddings.py:API_URL",
+        "foms/services/brain/embeddings.py:KEY_ENV as VOYAGE_KEY_ENV",
+        "foms/services/cs_agent/brain.py:_default_client as new_client",
+        "foms/services/cs_agent/brain.py:_gevent_ssl",
+        "foms/services/cs_agent/brain.py:_body_logging_on as body_logging_on",
+        "foms/services/brain/embeddings.py:EmbedUnavailable",
+        "foms/services/brain/embeddings.py:voyage_embedder"
+      ]
+    }
+  },
+  "lift_imports": true
+}

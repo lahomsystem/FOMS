@@ -1,0 +1,421 @@
+/* 사진 보기 창과 AS 접수 창 */
+
+.foms-cmp-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1090;
+  display: flex;
+  justify-content: center;
+  background: rgba(15, 13, 26, 0.72);
+}
+.foms-cmp-viewer__panel {
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #1f1c30;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+.foms-cmp-viewer__head {
+  height: 60px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 16px;
+}
+.foms-cmp-viewer__titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.foms-cmp-viewer__titles strong {
+  font-size: calc(17px * var(--foms-fs, 1));
+  font-weight: 700;
+}
+.foms-cmp-viewer__titles span {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: #c9c4dc;
+}
+.foms-cmp-viewer__titles span i { font-style: normal; }
+.foms-cmp-viewer__titles span i::before { content: " · "; }
+.foms-cmp-viewer__icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  padding: 0;
+}
+.foms-cmp-viewer__stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+}
+.foms-cmp-viewer__frame {
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #c7d9fb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.foms-cmp-viewer__frame img,
+.foms-cmp-viewer__frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #14121f;
+}
+/* 사진을 누르면 크게 보기 창이 열린다. */
+.foms-cmp-viewer__frame img { cursor: zoom-in; }
+.foms-cmp-viewer__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(46, 42, 68, 0.55);
+}
+.foms-cmp-viewer__nav.is-prev { left: 16px; }
+.foms-cmp-viewer__nav.is-next { right: 16px; }
+.foms-cmp-viewer__strip {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 14px 16px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.foms-cmp-viewer__chip {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+  overflow: hidden;
+  background: #c7d9fb;
+  color: #ffffff;
+}
+.foms-cmp-viewer__chip.is-active { border: 2px solid #ffffff; }
+.foms-cmp-viewer__chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.foms-cmp-viewer__memo {
+  flex: none;
+  margin: 10px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #2e2a44;
+}
+.foms-cmp-viewer__memo-title {
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #c9c4dc;
+}
+.foms-cmp-viewer__memo-body {
+  font-size: calc(15px * var(--foms-fs, 1));
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.foms-cmp-viewer__actions {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 0 16px 20px;
+}
+.foms-cmp-viewer__upload {
+  min-height: 48px;
+  border: 1px solid #565170;
+  border-radius: 12px;
+  background: transparent;
+  color: #ffffff;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 600;
+}
+.foms-cmp-viewer__upload:disabled { opacity: 0.6; }
+
+/* 고객 사인은 검은 선이 보이게 흰 바탕에 둔다. */
+.foms-cmp-viewer__frame.is-sign,
+.foms-cmp-viewer__frame.is-sign img { background: #ffffff; }
+.foms-cmp-viewer__chip.is-sign,
+.foms-cmp-viewer__chip.is-sign img { background: #ffffff; object-fit: contain; }
+.foms-cmp-viewer__strip-label {
+  flex: none;
+  align-self: center;
+  margin-left: 6px;
+  color: #ffffff;
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 700;
+}
+
+/* PC 에서는 사진 오른쪽에 주문 내용을 함께 보여 준다. */
+.foms-cmp-vaside { display: none; }
+@media (min-width: 992px) and (not ((pointer: coarse) and (orientation: portrait))) {
+  .foms-cmp-viewer { background: #15131f; }
+  .foms-cmp-viewer__panel {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: 64px minmax(0, 1fr) 112px;
+    background: #15131f;
+  }
+  .foms-cmp-viewer__head {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1;
+    height: 64px;
+    padding: 0 24px;
+  }
+  .foms-cmp-viewer__head .foms-cmp-viewer__icon,
+  .foms-cmp-viewer__memo,
+  .foms-cmp-viewer__actions,
+  .foms-cmp-viewer__chip.is-sign,
+  .foms-cmp-viewer__strip-label { display: none; }
+  .foms-cmp-viewer__titles {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .foms-cmp-viewer__titles strong {
+    font-size: calc(20px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+  .foms-cmp-viewer__titles span {
+    font-size: calc(15px * var(--foms-fs, 1));
+    color: #b9b4cc;
+  }
+  .foms-cmp-viewer__titles span i::before { content: none; }
+  .foms-cmp-viewer__titles span i {
+    position: absolute;
+    right: 24px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .foms-cmp-viewer__stage {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 0 84px;
+    container-type: size;
+  }
+  .foms-cmp-viewer__frame {
+    width: min(100cqw, calc(100cqh * 4 / 3));  /* 큰 화면에서도 화면 높이를 꽉 채운다. */
+    max-height: none;
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+  }
+  .foms-cmp-viewer__nav {
+    width: 56px;
+    height: 56px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .foms-cmp-viewer__nav svg {
+    width: 24px;
+    height: 24px;
+    stroke-width: 2.4;
+  }
+  .foms-cmp-viewer__nav.is-prev { left: 18px; }
+  .foms-cmp-viewer__nav.is-next { right: 18px; }
+  .foms-cmp-viewer__strip {
+    grid-column: 1;
+    grid-row: 3;
+    height: 112px;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: safe center;
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .foms-cmp-viewer__chip {
+    flex: 0 0 104px;
+    width: 104px;
+    height: 78px;
+    border: 3px solid transparent;
+    border-radius: 8px;
+  }
+  .foms-cmp-viewer__chip.is-active { border-color: #ffffff; }
+  .foms-cmp-viewer__strip::after {
+    content: "← → 키로 넘기기 · 사진을 누르면 크게 · Esc 닫기";
+    flex: none;
+    margin-left: 10px;
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: #b9b4cc;
+    white-space: nowrap;
+  }
+  .foms-cmp-vaside {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px 22px;
+    overflow-y: auto;
+    background: #201d2e;
+  }
+  .foms-cmp-vaside__close {
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 14px;
+    border: 1.5px solid #4a4560;
+    border-radius: 10px;
+    background: transparent;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: calc(15px * var(--foms-fs, 1));
+  }
+  .foms-cmp-vaside__facts {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+    border-radius: 12px;
+    background: #2a2640;
+  }
+  .foms-cmp-vaside__facts dt {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 400;
+    color: #b9b4cc;
+  }
+  .foms-cmp-vaside__facts dd {
+    margin: 0;
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .foms-cmp-vaside__label {
+    margin-bottom: 6px;
+    font-size: calc(14px * var(--foms-fs, 1));
+    color: #b9b4cc;
+  }
+  .foms-cmp-vaside__sign {
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #6c6686;
+    font-size: calc(15px * var(--foms-fs, 1));
+  }
+  .foms-cmp-vaside__sign img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .foms-cmp-vaside .foms-cmp-memo { background: #2a2640; }
+  .foms-cmp-vaside .foms-cmp-memo__title { color: #b9b4cc; }
+  .foms-cmp-vaside .foms-cmp-memo__body { color: #ffffff; }
+  .foms-cmp-vaside__foot {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .foms-cmp-vaside__upload {
+    height: 46px;
+    border: 0;
+    border-radius: 10px;
+    background: #6c5ce7;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+  .foms-cmp-vaside__upload:disabled { opacity: 0.6; }
+  .foms-cmp-vaside__pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .foms-cmp-vaside__btn {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #4a4560;
+    border-radius: 10px;
+    background: transparent;
+    color: #ffffff;
+    font-size: calc(15px * var(--foms-fs, 1));
+    text-decoration: none;
+  }
+  .foms-cmp-vaside__btn:hover { color: #ffffff; }
+  .foms-cmp-vaside__btn.is-off { opacity: 0.5; }
+}
+
+/* AS 접수 창 */
+.foms-cmp-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1095;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(15, 13, 26, 0.45);
+}
+.foms-cmp-sheet__panel {
+  width: 100%;
+  max-width: 480px;
+  display: grid;
+  gap: 12px;
+  padding: 18px 16px 20px;
+  border-radius: 20px 20px 0 0;
+  background: #ffffff;
+  color: var(--cmp-ink);
+}
+@media (min-width: 992px) {
+  .foms-cmp-sheet { align-items: center; }
+  .foms-cmp-sheet__panel { border-radius: 16px; }
+}
+.foms-cmp-sheet__title {
+  margin: 0;
+  font-size: calc(17px * var(--foms-fs, 1));
+  font-weight: 800;
+}
+.foms-cmp-sheet__who {
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--cmp-ink-2);
+}
+.foms-cmp-sheet textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--cmp-line);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: calc(16px * var(--foms-fs, 1));
+  color: var(--cmp-ink);
+  resize: vertical;
+}
+.foms-cmp-sheet__msg {
+  margin: 0;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--cmp-alert-ink);
+}

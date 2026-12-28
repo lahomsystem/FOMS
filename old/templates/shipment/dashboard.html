@@ -1,0 +1,28 @@
+{% extends "shipment/layout.html" %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-shipment-mobile.css') }}">
+{% endblock %}
+
+{% block styles %}
+  {% if erp_mobile_v2_enabled %}
+  {% if area_is_new('packing') %}<link rel="stylesheet" href="{{ asset_url('dist/packing.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">{% endif %}
+  {% endif %}
+  {# AS 타임라인 공용 컴포넌트(SSOT) — AS 일정추천 모달 카드 본문. 셸 변형과 무관하게 항상 필요하다
+     (모달은 dashboard_main.html에 무조건 포함).
+     styles 블록에 두는 이유: 위 head_extra 는 shipment/layout.html 에 대응 블록이 없어 렌더되지
+     않는다(선행 이슈 — foms-shipment-mobile.css 는 foms-mobile-surfaces 묶음으로
+     들어와 무증상). 이 파일은 다른 진입이 없어 head_extra 에 두면 전체 페이지 로드에서
+     타임라인이 미스타일로 뜬다. #}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-timeline.css') }}">
+{% endblock %}
+
+{% block content %}
+{% include 'shipment/partials/dashboard_main.html' %}
+{% endblock %}
+
+{% block scripts %}
+{% include 'shipment/partials/dashboard_scripts.html' %}
+{# 패킹 서랍(foms-packing.js)은 셸 조각 길과 한 길로 목록(js_chains/shipment-entry.html)대로 싣는다 — 여기에만 두면
+   다른 탭에서 스왑으로 들어올 때 [data-foms-packing-trigger] 가 죽는다(2026-11-18). #}
+{% endblock %}

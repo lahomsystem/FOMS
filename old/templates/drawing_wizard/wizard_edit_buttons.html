@@ -1,0 +1,57 @@
+{# 자동 채움부터 표 글자 크기까지, 저장 앞에 놓이는 단추들.
+#}        <button type="button" class="dws-btn dws-edit-ctl" id="dws-btn-autofill" title="주문 데이터로 폼을 채웁니다">자동 채움</button>
+        <button type="button" class="dws-btn dws-edit-ctl" id="dws-btn-arrange" title="그림을 종류에 맞춰 자동으로 배치합니다 (되돌리기 Ctrl+Z)">자동 배치</button>
+        <button type="button" class="dws-btn" id="dws-btn-calc" title="모듈 구성을 넣으면 SR·문·옷봉·마이다 크기를 계산해 보여 줍니다" aria-expanded="false" aria-controls="dws-calc">자재표 계산</button>
+
+        {# 창이 좁아지면 위 세 단추를, 더 좁아지면 표 글자 단추와 맞춤 단추도 이 메뉴로 묶는다. 메뉴는 원래 단추를 대신 눌러 줄 뿐이라 하는 일과 잠금이 같다. #}
+        <div class="dws-dropdown dws-tools-more">
+          <button type="button" class="dws-btn" id="dws-btn-tools" title="자동 채움 · 자동 배치 · 자재표 계산" aria-expanded="false" aria-controls="dws-tools-menu">
+            <span>도구</span>
+            <svg class="dws-caret" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="dws-menu dws-tools-menu" id="dws-tools-menu" hidden>
+            <button type="button" class="dws-menu-item" data-tools-for="dws-btn-autofill">자동 채움</button>
+            <button type="button" class="dws-menu-item" data-tools-for="dws-btn-arrange">자동 배치</button>
+            <button type="button" class="dws-menu-item" data-tools-for="dws-btn-calc" aria-pressed="false">자재표 계산</button>
+            <div class="dws-menu-sep dws-tools-font"></div>
+            <button type="button" class="dws-menu-item dws-tools-font" data-tools-for="dws-btn-font-dec">표 글자 작게 (A−)</button>
+            <button type="button" class="dws-menu-item dws-tools-font" data-tools-for="dws-btn-font-inc">표 글자 크게 (A+)</button>
+            <button type="button" class="dws-menu-item dws-tools-font" data-tools-for="dws-btn-table-reset">표 칸 크기 원상 복구</button>
+            <button type="button" class="dws-menu-item dws-tools-fit" data-tools-for="dws-btn-zoom-fit">화면 폭 맞춤 (Ctrl+0)</button>
+          </div>
+        </div>
+
+        <div class="dws-dropdown">
+          <button type="button" class="dws-btn dws-edit-ctl" id="dws-btn-preset">
+            <span>프리셋</span>
+            <svg class="dws-caret" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          {# 기본 프리셋과 사람이 만든 프리셋은 스크립트가 채운다. #}
+          <div class="dws-menu" id="dws-preset-menu" hidden></div>
+        </div>
+
+        <span class="dws-appbar-sep"></span>
+
+        <button type="button" class="dws-btn dws-icon-btn dws-edit-ctl" id="dws-btn-undo" title="실행취소 (Ctrl+Z)" aria-label="실행취소">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        </button>
+        <button type="button" class="dws-btn dws-icon-btn dws-edit-ctl" id="dws-btn-redo" title="재실행 (Ctrl+Y · Ctrl+Shift+Z)" aria-label="재실행">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+
+        <span class="dws-appbar-sep"></span>
+
+        <div class="dws-zoom">
+          <button type="button" class="dws-btn dws-btn-plain" id="dws-btn-zoom-fit" title="화면 폭 맞춤 (Ctrl+0)">맞춤</button>
+          <input type="range" id="dws-zoom-range" min="50" max="400" step="5" value="100" title="줌 (Ctrl+휠 · Alt+휠)">
+          <span class="dws-zoom-label" id="dws-zoom-label">100%</span>
+          <button type="button" class="dws-btn dws-btn-plain dws-help-btn" id="dws-btn-help" title="단축키 도움말 (?)" aria-label="단축키 도움말" aria-haspopup="dialog" aria-controls="dws-help">?</button>
+        </div>
+
+        <div class="dws-fontctl">
+          <button type="button" class="dws-btn dws-edit-ctl" id="dws-btn-font-dec" title="표 글자 작게" aria-label="표 글자 작게">A−</button>
+          <button type="button" class="dws-btn dws-edit-ctl" id="dws-btn-font-inc" title="표 글자 크게" aria-label="표 글자 크게">A+</button>
+          <button type="button" class="dws-btn dws-icon-btn dws-edit-ctl" id="dws-btn-table-reset" title="표 칸 크기 원상 복구" aria-label="표 칸 크기 원상 복구">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          </button>
+        </div>

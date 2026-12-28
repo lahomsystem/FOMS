@@ -1,0 +1,202 @@
+{
+  "foms/services/notifications/remake_notice.py:_SHIPMENT_TEAM": {
+    "why": "알림을 만드는 파일에서 이름표 파일로 옮기면서 다른 파일이 불러 쓰게 밑줄을 뗀 SHIPMENT_TEAM 이 되었다. 값은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_names_hold_the_same_values"
+  },
+  "foms/services/notifications/remake_notice.py:_DRAWING_TEAM": {
+    "why": "접수 알림을 받는 도면팀 값이다. 이름표 파일의 DRAWING_TEAM 으로 옮겼고 글자는 그대로다.",
+    "test": "tests/domains/test_remake_api.py::test_new_names_hold_the_same_values"
+  },
+  "foms/services/notifications/remake_notice.py:_ADMIN_ROLE": {
+    "why": "관리자 역할 값이다. 이름표 파일의 ADMIN_ROLE 로 옮겼고 글자는 그대로다.",
+    "test": "tests/domains/test_remake_api.py::test_new_names_hold_the_same_values"
+  },
+  "foms/services/notifications/remake_notice.py:_lead_ids": {
+    "why": "자료를 읽는 일이라 queries 의 lead_ids 로 옮겼다. 반장인지 보는 함수는 생산 바탕 구역의 것을 부르고, 고르는 조건은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_notice_tells_the_same_people"
+  },
+  "foms/services/notifications/remake_notice.py:notify": {
+    "why": "받을 사람을 붙이는 fan_out_new_notification 을 foms.core.notify 에서 가져온다. 알림을 만들고 저장하고 보내는 차례는 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_notice_tells_the_same_people"
+  },
+  "foms/services/notifications/remake_notice.py:_push": {
+    "why": "폰 알림과 실시간 알림을 보내는 두 함수를 foms.core.notify 에서 가져온다. 받는 사람과 보내는 내용은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_notice_tells_the_same_people"
+  },
+  "foms/services/orders/remake_service.py:_reproject": {
+    "why": "문서를 따로 받던 도우미를 reproject 하나로 합쳤다. 고친 문서를 주문에 넣은 뒤에 부르므로 상태 칸에 들어가는 값은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_hooks_read_the_document_the_same"
+  },
+  "foms/services/orders/remake_service.py:_run": {
+    "why": "정책 이름, 이벤트 이름, 고치는 함수를 앞자리 인자로 받고 요청 열쇠는 한 묶음으로 받는다. 지금 시각을 고치는 함수에 넘겨주어 명령마다 시각을 따로 구하지 않는다.",
+    "test": "tests/domains/test_remake_api.py::test_new_service_stores_the_same"
+  },
+  "foms/services/orders/remake_service.py:register_remake": {
+    "why": "요청 열쇠 네 개를 한 묶음으로 받고 시각은 _run 이 넘겨준 것을 쓴다. 방문 줄 닫기는 queries 의 close_visit 을 부른다.",
+    "test": "tests/domains/test_remake_api.py::test_new_service_stores_the_same"
+  },
+  "foms/services/orders/remake_service.py:decide_remake": {
+    "why": "요청 열쇠를 한 묶음으로 받고, 정한 때는 _run 이 넘겨준 시각으로 남긴다. 갈 길과 까닭을 살피는 조건은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_service_stores_the_same"
+  },
+  "foms/services/orders/remake_service.py:make_remake": {
+    "why": "요청 열쇠를 한 묶음으로 받고, 제작 시작과 완료 기록에 _run 이 넘겨준 시각을 쓴다. 차례가 틀렸을 때의 거절은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_service_stores_the_same"
+  },
+  "foms/services/orders/remake_service.py:set_remake_visit": {
+    "why": "요청 열쇠를 한 묶음으로 받고, 재방문을 잡은 때를 _run 이 넘겨준 시각으로 남긴다. 날짜와 시공자를 살피는 조건은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_service_stores_the_same"
+  },
+  "foms/services/orders/remake_service.py:set_remake_pay": {
+    "why": "요청 열쇠를 한 묶음으로 받고, 시공비를 정한 때를 _run 이 넘겨준 시각으로 남긴다. 금액을 살피는 조건은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_service_stores_the_same"
+  },
+  "foms/services/orders/remake_service.py:cancel_remake": {
+    "why": "요청 열쇠를 한 묶음으로 받고 닫은 때를 _run 이 넘겨준 시각으로 남긴다. 방문 줄 되살리기는 queries 의 reopen_visit 을 부른다.",
+    "test": "tests/domains/test_remake_api.py::test_new_service_stores_the_same"
+  },
+  "foms/services/orders/remake_service.py:_close_in_tx": {
+    "why": "열린 건이 있는지 먼저 본 다음 공용 editing 안에서 사본을 고친다. 열린 건이 없으면 전처럼 주문을 건드리지 않는다.",
+    "test": "tests/domains/test_remake_api.py::test_new_service_stores_the_same"
+  },
+  "foms/services/orders/remake_service.py:reproject": {
+    "why": "_reproject 를 거치지 않고 주문 문서에서 열린 건을 바로 찾아 상태 칸에 넣는다.",
+    "test": "tests/domains/test_remake_api.py::test_new_hooks_read_the_document_the_same"
+  },
+  "foms/services/orders/remake_service.py:_close_visit": {
+    "why": "방문 줄을 읽고 고치는 일이라 queries 의 close_visit 으로 옮겼다. 하는 일은 한 줄도 바꾸지 않았다.",
+    "test": "tests/domains/test_remake_api.py::test_new_service_stores_the_same"
+  },
+  "foms/services/orders/remake_service.py:_reopen_visit": {
+    "why": "접수 때 닫은 방문 줄을 되살리는 일이라 queries 의 reopen_visit 으로 옮겼다. 되살리는 조건과 값은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_service_stores_the_same"
+  },
+  "foms/services/orders/remake_state.py:STATUSES": {
+    "why": "OPEN_STATUSES 를 이름만 달리한 값이고 부르는 곳이 없어 옮기지 않았다. 같은 값이 OPEN_STATUSES 에 있다.",
+    "test": "tests/domains/test_remake_api.py::test_new_names_hold_the_same_values"
+  },
+  "foms/services/orders/remake_state.py:REASONS": {
+    "why": "까닭 목록을 두 번 적지 않으려고 까닭과 화면 글을 짝지은 REASON_WORDS 에서 이름만 뽑는다. 값과 차례는 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_names_hold_the_same_values"
+  },
+  "foms/services/production/remake_rows.py:_photos": {
+    "why": "첨부를 읽는 일이라 queries 의 read_photos 로 옮겼다. 빈 저장 주소를 빼는 것까지 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_photos_are_the_same"
+  },
+  "foms/services/production/remake_rows.py:_VIEW_PREFIX": {
+    "why": "사진 주소의 앞부분이다. 사진을 읽는 queries 가 쓰도록 schemas 의 VIEW_PREFIX 로 옮겼고 글자는 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_names_hold_the_same_values"
+  },
+  "foms/services/shipment/remake_board.py:KIND": {
+    "why": "같은 글자를 두 곳에 적지 않으려고 상태 파일의 VISIT_KIND 를 가리킨다. 값은 remake_visit 그대로다.",
+    "test": "tests/domains/test_remake_api.py::test_new_names_hold_the_same_values"
+  },
+  "foms/services/shipment/remake_board.py:_STATUS_WORDS": {
+    "why": "출고 화면이 따로 두던 상태 글을 상태 파일의 STATUS_WORDS 하나로 합쳤다. 열린 상태 다섯 개의 글이 모두 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_names_hold_the_same_values"
+  },
+  "foms/services/shipment/remake_board.py:_REASON_WORDS": {
+    "why": "출고 화면이 따로 두던 까닭 글을 REASON_WORDS 하나로 합쳤다. 까닭 네 개의 글이 모두 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_names_hold_the_same_values"
+  },
+  "foms/services/shipment/remake_board.py:_when": {
+    "why": "함수 안에서 하던 date 불러오기를 파일 맨 위로 올렸다. 요일과 시간을 붙이는 법은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_board_row_is_the_same"
+  },
+  "foms/services/shipment/remake_board.py:_row": {
+    "why": "상태 글과 까닭 글을 합친 표에서 읽는다. 줄에 담는 칸과 값은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_board_row_is_the_same"
+  },
+  "foms/api/remake.py:_NOT_FOUND": {
+    "why": "쓰는 곳이 _target 한 곳만 남아 글을 그 자리에 바로 적었다. 화면에 나가는 글은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_views_refuse_the_same"
+  },
+  "foms/api/remake.py:_switch_gate": {
+    "why": "옮기지 않았다. 옛 주소 묶음에 걸린 이 문이 새 view 앞에서도 돌아, 스위치가 꺼지면 전처럼 404 를 낸다.",
+    "test": "tests/domains/test_remake_api.py::test_switch_off_is_404_and_nothing_written"
+  },
+  "foms/api/remake.py:_fail": {
+    "why": "실패 답을 돌려주는 대신 Refusal 을 던지고, answers_refusals 가 그것을 같은 꼴의 실패 답으로 바꾼다.",
+    "test": "tests/domains/test_remake_api.py::test_new_views_refuse_the_same"
+  },
+  "foms/api/remake.py:_ok": {
+    "why": "answers.py 의 ok 로 옮겼다. 본문 꼴과 브라우저에 남기지 말라는 머리글이 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_views_refuse_the_same"
+  },
+  "foms/api/remake.py:_run": {
+    "why": "한 함수가 하던 일을 주문 찾기(_target), 저장(_save), 현황판 캐시 지우기(_forget_dashboards)로 나눴다. 답과 기록과 알림을 내는 차례는 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:_installer": {
+    "why": "쓰지 않는 주문 인자의 이름에 밑줄을 붙였다. 시공 권한을 보는 것은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:_drawing": {
+    "why": "can_fix_production_drawing 을 그대로 다시 부르기만 하던 함수라 없애고, 도면 단추가 그 함수를 바로 넘긴다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:_factory": {
+    "why": "주문은 보지 않고 생산 쓰기 권한만 보므로 쓰지 않는 인자에 밑줄을 붙였다. 권한 함수는 생산 바탕 구역의 것을 부른다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:_shipment": {
+    "why": "출고 권한만 보는 함수라 쓰지 않는 주문 인자를 _order 로 적었다. 판정은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:_accounting": {
+    "why": "협력사 사람을 빼고 회계나 관리자인지 보는 판정은 같다. 쓰지 않는 주문 인자의 이름만 _order 로 바꿨다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:_photo_ids": {
+    "why": "DB 를 인자로 받지 않고 안에서 얻는다. 이 주문의 시공 사진이 아니면 None 을 주는 대신 400 거절을 바로 던진다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:api_remake_form": {
+    "why": "로그인, 주문, 권한을 차례로 보던 세 덩이를 _target 한 번으로 줄였다. 거절하는 차례와 내주는 자료는 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_views_refuse_the_same"
+  },
+  "foms/api/remake.py:api_remake_photos": {
+    "why": "앞의 세 가지 확인을 _target 에 맡기고, 틀린 사진 거절은 _photo_ids 가 던진다. 기록과 답은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:_registered": {
+    "why": "늘 접수 알림 종류만 주던 함수라 접수 view 안의 lambda 로 바꿨다. 접수하면 같은 알림이 간다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:api_remake_register": {
+    "why": "로그인 확인은 _signed_in 이, 권한 없음과 틀린 사진은 Refusal 이 맡는다. 사진 번호보다 로그인과 권한을 먼저 보는 차례는 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_views_refuse_the_same"
+  },
+  "foms/api/remake.py:_cancelled": {
+    "why": "하는 일이 드러나게 _tell_cancelled 로 이름을 바꿨다. 취소 전 건의 회차와 장 이름으로 도면방에 알리는 것은 같다.",
+    "test": "tests/domains/test_remake_cancel_to_as.py::test_cancel_received_reopens_visit_and_tells_drawing_room"
+  },
+  "foms/api/remake.py:api_remake_cancel": {
+    "why": "건이 없거나 도면팀이 이미 정했을 때 실패 답을 돌려주는 대신 Refusal 을 던진다. 코드와 글은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:_decided": {
+    "why": "공장으로 넘어갔을 때만 알림 종류를 주던 함수를 도면 view 안의 lambda 로 바꿨다. 조건은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:api_remake_decide": {
+    "why": "권한 함수로 can_fix_production_drawing 을 바로 넘기고 알림 조건을 lambda 로 적었다. 받는 값과 답은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:_made": {
+    "why": "제작 완료일 때만 알림 종류를 주던 함수를 제작 view 안의 lambda 로 바꿨다. 제작 시작에는 전처럼 알리지 않는다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:api_remake_make": {
+    "why": "_made 대신 lambda 를 넘기고 요청 본문을 그 자리에서 읽는다. 시작과 완료의 답은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:api_remake_visit": {
+    "why": "저장한 사람 이름을 _name(current_user()) 로 얻는다. 날짜, 시간, 시공자를 다듬는 법은 같다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/remake.py:api_remake_pay_line": {
+    "why": "주문 번호가 숫자가 아니면 400 답을 돌려주는 대신 Refusal 을 던지고, 정한 사람 이름은 _name 으로 얻는다.",
+    "test": "tests/domains/test_remake_api.py::test_new_code_answers_and_stores_the_same"
+  }
+}

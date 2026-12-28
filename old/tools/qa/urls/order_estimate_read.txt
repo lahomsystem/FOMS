@@ -1,0 +1,20 @@
+# 주문 견적서 미리 보기. 앞의 `@` 는 로그인할 사람이고 없으면 관리자다.
+# 첫 줄에서 guest 계정을 꺼 로그인을 푼다. `=> 번호` 가 없으면 200번대다. 거절도 대개 200 에 success:false 로 답한다.
+POST /admin/partners/users/6/toggle form {} => 302
+
+/api/orders/1/estimate-preview
+/api/orders/2/estimate-preview
+/api/orders/3/estimate-preview
+/api/orders/4/estimate-preview
+/api/orders/5/estimate-preview
+/api/orders/6/estimate-preview
+/api/orders/0/estimate-preview => 404
+/api/orders/999/estimate-preview => 404
+/api/orders/abc/estimate-preview => 404
+@sales /api/orders/2/estimate-preview
+@other /api/orders/3/estimate-preview
+@freelancer /api/orders/6/estimate-preview
+@freelancer /api/orders/1/estimate-preview => 404
+@freelancer /api/orders/999/estimate-preview => 404
+@partner /api/orders/1/estimate-preview => 403
+@guest /api/orders/1/estimate-preview => 302

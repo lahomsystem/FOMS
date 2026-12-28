@@ -1,0 +1,90 @@
+{
+  "foms/api/partner/__init__.py:_fail": {
+    "why": "여러 파일에 똑같이 있던 도우미라 routes/gate.py 의 fail 하나로 모았다. 답의 모양 · 글 · 상태 번호가 같다.",
+    "test": "tests/security/test_partner_portal.py::test_partner_order_requires_fields"
+  },
+  "foms/api/partner/__init__.py:_own_order": {
+    "why": "여러 파일에 똑같이 있던 도우미라 routes/gate.py 의 own_order 하나로 모았다. 남의 회사 주문이면 없는 것으로 답하는 조건이 같다.",
+    "test": "tests/security/test_partner_portal.py::test_partner_cannot_upload_to_other_or_started_orders"
+  },
+  "foms/api/partner/__init__.py:_refresh_team_badges": {
+    "why": "여러 파일에 똑같이 있던 도우미라 routes/gate.py 의 refresh_team_badges 하나로 모았다. 숫자를 비우는 팀과 받는 사람이 같다.",
+    "test": "tests/security/test_partner_portal_stage3.py::test_new_partner_order_notifies_drawing_and_cs"
+  },
+  "foms/api/partner/__init__.py:create_order": {
+    "why": "팀 숫자 비우기를 gate 의 것으로, DB 를 바탕의 세션으로, 주문 만들기를 새 폴더의 것으로 부른다. 순서와 답은 같다.",
+    "test": "tests/security/test_partner_portal.py::test_partner_order_lands_in_drawing_with_partner_manager"
+  },
+  "foms/api/partner/__init__.py:upload_file": {
+    "why": "받은 파일 검사(_read_upload)와 기록 남기기(_add_attachment)를 밖으로 뺐다. 거절하는 글과 차례, 저장하는 자리는 같다.",
+    "test": "tests/security/test_partner_portal.py::test_partner_upload_goes_to_partner_folders"
+  },
+  "foms/api/partner/__init__.py:update_items": {
+    "why": "오류 둘을 답으로 바꾸는 부분을 _edit_refused 하나로 모았다. 글과 상태 번호는 같다.",
+    "test": "tests/security/test_partner_order_screen.py::test_edit_refused_after_intake_or_for_other_company"
+  },
+  "foms/api/partner/__init__.py:update_info": {
+    "why": "오류 둘을 답으로 바꾸는 부분을 _edit_refused 하나로 모았다. 글과 상태 번호는 같다.",
+    "test": "tests/security/test_partner_info_edit.py::test_info_edit_rejects_other_company_staff_and_empty"
+  },
+  "foms/api/partner/__init__.py:order_logo": {
+    "why": "로고를 협력사 관리 구역의 문(read_partner_logo)과 바탕의 저장소로 읽는다. 볼 수 있는 사람과 내보내는 그림은 같다.",
+    "test": "tests/security/test_partner_portal_stage3.py::test_wizard_logo_partner_none_and_ours_unchanged"
+  },
+  "foms/api/partner/order_delete.py:_fail": {
+    "why": "여러 파일에 똑같이 있던 도우미라 routes/gate.py 의 fail 하나로 모았다. 답의 모양 · 글 · 상태 번호가 같다.",
+    "test": "tests/security/test_partner_order_delete.py::test_confirm_stage_ok_but_production_and_blank_reason_blocked"
+  },
+  "foms/api/partner/order_delete.py:delete_order": {
+    "why": "팀 숫자 비우기를 gate 의 refresh_team_badges 로 부른다. 비우는 팀은 전과 같이 지운 주문의 팀이다.",
+    "test": "tests/security/test_partner_order_delete.py::test_partner_deletes_own_order_with_reason"
+  },
+  "foms/services/partners/orders.py:create_partner_order": {
+    "why": "긴 함수에서 보낸 값 읽기(_read_intake)와 알림(_notify_new_order)을 밖으로 뺐다. 같은 값을 넣어 옛 함수와 저장한 것이 같은지 견준다.",
+    "test": "tests/security/test_partner_portal_split.py::test_create_order_matches_old"
+  },
+  "foms/services/partners/orders.py:notify_partner_teams": {
+    "why": "알림을 받을 사람에게 나눠 주는 함수를 바탕(foms/core/notify)의 문으로 부른다. 알림의 글과 받는 팀은 같다.",
+    "test": "tests/security/test_partner_portal_stage3.py::test_new_partner_order_notifies_drawing_and_cs"
+  },
+  "foms/services/partners/items_edit.py:_notify_cs": {
+    "why": "알림을 받을 사람에게 나눠 주는 함수를 바탕(foms/core/notify)의 문으로 부른다. 알림의 글과 받는 팀은 같다.",
+    "test": "tests/security/test_partner_order_screen.py::test_edit_keeps_uid_and_staff_keys_and_records_original"
+  },
+  "foms/services/partners/info_edit.py:update_partner_info": {
+    "why": "긴 함수를 바꿀 것 고르기, 주문 글 고치기, 저장, 알리기로 나눴다. 같은 값을 넣어 옛 함수와 저장한 것이 같은지 견준다.",
+    "test": "tests/security/test_partner_portal_split.py::test_info_edit_matches_old"
+  },
+  "foms/services/partners/info_edit.py:_notify_cs": {
+    "why": "알림을 받을 사람에게 나눠 주는 함수를 바탕(foms/core/notify)의 문으로 부른다. 알림의 글과 받는 팀은 같다.",
+    "test": "tests/security/test_partner_info_edit.py::test_info_edit_while_intake_open_updates_columns_intake_and_history"
+  },
+  "foms/services/partners/item_options.py:pick_lists": {
+    "why": "제품 묶기와 옵션 줄 만들기를 밖으로 뺐다. 갖가지 단가표를 넣어 옛 함수와 답이 같은지 견준다.",
+    "test": "tests/security/test_partner_portal_split.py::test_pick_lists_and_tree_match_old"
+  },
+  "foms/services/partners/item_options.py:product_tree": {
+    "why": "세 겹 반복을 풀고 제품이 들어갈 자리 정하기를 밖으로 뺐다. 갖가지 단가표를 넣어 옛 함수와 답이 같은지 견준다.",
+    "test": "tests/security/test_partner_portal_split.py::test_pick_lists_and_tree_match_old"
+  },
+  "foms/services/partners/item_options.py:confirm_partner_options": {
+    "why": "상담 뒤 고른 옵션 확인, 요약 글 쓰기, 확정 줄 베끼기를 밖으로 뺐다. 옵션이 있는 승인을 옛 함수와 견준다.",
+    "test": "tests/security/test_partner_portal_split.py::test_approval_with_options_matches_old"
+  },
+  "foms/services/partners/order_delete.py:_notify": {
+    "why": "알림을 받을 사람에게 나눠 주는 함수를 바탕(foms/core/notify)의 문으로 부른다. 알림의 글과 받는 팀은 같다.",
+    "test": "tests/security/test_partner_order_delete.py::test_partner_deletes_own_order_with_reason"
+  },
+  "foms/services/partners/schedule_request.py:notify_shipment_request": {
+    "why": "알림을 받을 사람에게 나눠 주는 함수를 바탕(foms/core/notify)의 문으로 부른다. 알림의 글과 받는 팀은 같다.",
+    "test": "tests/security/test_partner_info_edit.py::test_create_keeps_measure_time_and_request_only_in_intake"
+  },
+  "foms/services/partners/schedule_request.py:pending_request": {
+    "why": "끝의 똑같은 세 줄을 _sent_request 로 모았다. 여러 주문을 넣어 옛 함수와 답이 같은지 견준다.",
+    "test": "tests/security/test_partner_portal_split.py::test_calendar_and_requests_match_old"
+  },
+  "foms/services/partners/schedule_request.py:wish_day_request": {
+    "why": "끝의 똑같은 세 줄을 _sent_request 로 모았다. 여러 주문을 넣어 옛 함수와 답이 같은지 견준다.",
+    "test": "tests/security/test_partner_portal_split.py::test_calendar_and_requests_match_old"
+  }
+}

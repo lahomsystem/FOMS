@@ -1,0 +1,14 @@
+{
+  "moves": {
+    "frontend/as_installer/css/as-installer.css": {
+      "about": "AS 기사 휴대폰 화면의 목록 · 상세 · 완결과 미결을 정하는 창.",
+      "from": [
+        "static/css/components/foms-as-installer.css"
+      ]
+    }
+  },
+  "leave": [],
+  "assets": {
+    "css/components/foms-as-installer.css": "dist/as-installer.css"
+  }
+}

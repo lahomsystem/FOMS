@@ -1,0 +1,20 @@
+{#- 문의 창. 문의 단추의 data-ref · data-what1 · data-what2 · data-reason 을 스크립트가 채워 연다. -#}<div class="foms-ip__dim" data-ip-sheet hidden>
+  <div class="foms-ip__sheet" role="dialog" aria-modal="true" aria-labelledby="foms-ip-sheet-title">
+    <div class="foms-ip__grab" aria-hidden="true"></div>
+    <h3 class="foms-ip__sheet-h" id="foms-ip-sheet-title">사무실에 문의하기</h3>
+    <div class="foms-ip__what"><b data-ip-what1></b><span data-ip-what2></span></div>
+    <div class="foms-ip__label" id="foms-ip-reason-label">어떤 점이 다른지 골라 주세요</div>
+    <div class="foms-ip__opts" role="group" aria-labelledby="foms-ip-reason-label">
+      {% for r in view.reasons %}
+      <button type="button" class="foms-ip__opt" data-ip-reason="{{ r.code }}" aria-pressed="false">{{ polite.get(r.code, r.label) }}</button>
+      {% endfor %}
+    </div>
+    <label class="foms-ip__label" for="foms-ip-message">더 적을 말(안 적어도 됩니다)</label>
+    <textarea class="foms-ip__text" id="foms-ip-message" maxlength="500" data-ip-message></textarea>
+    <p class="foms-ip__err" data-ip-error hidden></p>
+    <button type="button" class="foms-ip__btn is-pri foms-ip__send" data-ip-send><i class="fas fa-paper-plane" aria-hidden="true"></i>문의 보내기</button>
+    {% if view.office_phone %}
+    <a class="foms-ip__btn" href="tel:{{ view.office_phone|replace('-', '')|replace(' ', '') }}"><i class="fas fa-phone" aria-hidden="true"></i>사무실에 전화하기</a>
+    {% endif %}
+  </div>
+</div>

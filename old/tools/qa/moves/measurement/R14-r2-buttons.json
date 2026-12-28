@@ -1,0 +1,12 @@
+{
+ "moves": {
+  "frontend/regional/order-buttons.ts": {
+   "about": "주문 줄의 완료 단추와 도면 단계로 넘기는 단추.",
+   "from": [
+    "static/js/measurement/complete-order-btn.js:completeOrder",
+    "static/js/measurement/complete-order-btn.js:askAdminOverride",
+    "static/js/measurement/drawing-transfer-btn.js:transferToDrawing"
+   ]
+  }
+ }
+}

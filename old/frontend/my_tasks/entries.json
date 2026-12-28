@@ -1,0 +1,4 @@
+{
+  "shared": { "my-tasks": "main.ts" },
+  "styles": { "my-tasks.css": "main.css" }
+}

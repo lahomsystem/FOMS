@@ -1,0 +1,22 @@
+{# 사진과 영상을 화면 가득 보여 주는 창. GlobalImageViewer 가 연다. #}
+<div id="global-image-viewer" aria-hidden="true">
+    <div id="global-viewer-backdrop"></div>
+    <a id="global-viewer-download" href="#" target="_blank" rel="noopener" title="다운로드" aria-label="다운로드">
+        <i class="fas fa-download"></i>
+    </a>
+    <button type="button" id="global-viewer-close" title="닫기" aria-label="닫기">
+        <i class="fas fa-times"></i>
+    </button>
+    <button type="button" id="global-viewer-prev" class="global-viewer-nav" title="이전" aria-label="이전">
+        <i class="fas fa-chevron-left"></i>
+    </button>
+    <button type="button" id="global-viewer-next" class="global-viewer-nav" title="다음" aria-label="다음">
+        <i class="fas fa-chevron-right"></i>
+    </button>
+    <div id="global-viewer-stage">
+        <img id="global-viewer-image" src="" alt="" draggable="false">
+        <video id="global-viewer-video" src="" controls></video>
+    </div>
+    <div id="global-viewer-counter" aria-live="polite"></div>
+    <div id="global-viewer-footer"></div>
+</div>

@@ -1,0 +1,11 @@
+{
+ "moves": {
+  "frontend/company_admin/users/menu-choice.ts": {
+   "about": "사용자 수정 화면의 '보이는 메뉴' 칸.",
+   "from": [
+    "static/js/admin/user-menu-choice.js:bind as startMenuChoice",
+    "static/js/admin/user-menu-choice.js:safeJsonParse as readNames"
+   ]
+  }
+ }
+}

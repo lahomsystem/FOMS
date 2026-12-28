@@ -1,0 +1,34 @@
+{
+  "execute_order_mutation": {
+    "why": "한 함수에 있던 잠금 · 판 확인 · 영수증 · 저장을 단계마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r1.py::test_plain_write"
+  },
+  "OrderNotFoundError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "IdempotencyKeyConflictError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "IdempotencyKeyExpiredError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "RevisionConflictError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "PreconditionRequiredError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "RevisionError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "if_match_enforced": {
+    "why": "함수 안에서 불러오던 것을 파일 맨 위로 옮겼다",
+    "test": "tests/areas/order_save/test_same_if_match.py"
+  }
+}

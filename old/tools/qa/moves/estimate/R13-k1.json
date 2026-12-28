@@ -1,0 +1,128 @@
+{
+  "moves": {
+    "frontend/estimate_catalog/page-data.ts": {
+      "about": "화면에 실려 온 자료.",
+      "from": [
+        "static/js/wdcalculator/product-settings.js:safeParseJson as readList"
+      ]
+    },
+    "frontend/estimate_catalog/numbers.ts": {
+      "about": "금액 칸의 콤마.",
+      "from": [
+        "static/js/wdcalculator/product-settings.js:stripComma",
+        "static/js/wdcalculator/product-settings.js:fmtComma as addComma"
+      ]
+    },
+    "frontend/estimate_catalog/toast.ts": {
+      "about": "알림 상자.",
+      "from": [
+        "static/js/wdcalculator/product-settings.js:showToast",
+        "static/js/wdcalculator/spec-presets-settings.js:showToast as 없앰_showToast"
+      ]
+    },
+    "frontend/estimate_catalog/product-form.ts": {
+      "about": "제품 입력 칸을 채우고 읽는다.",
+      "from": [
+        "static/js/wdcalculator/product-settings.js:syncQuoteMin as showQuoteMin"
+      ]
+    },
+    "frontend/estimate_catalog/notes-list.ts": {
+      "about": "비고 표를 다시 그린다.",
+      "from": [
+        "static/js/wdcalculator/product-settings.js:refreshNotesCategoriesList as refreshNotes",
+        "static/js/wdcalculator/product-settings.js:renderNotesCategoriesList as draw",
+        "static/js/wdcalculator/product-settings.js:escapeHtml as 없앰_escapeHtml"
+      ]
+    },
+    "frontend/estimate_catalog/notes.ts": {
+      "about": "비고를 고치고 지운다.",
+      "from": [
+        "static/js/wdcalculator/product-settings.js:attachNotesCategoryEventListeners as startNotes",
+        "static/js/wdcalculator/product-settings.js:handleEditNotesOption as editNote",
+        "static/js/wdcalculator/product-settings.js:handleDeleteNotesOption as deleteNote",
+        "static/js/wdcalculator/product-settings.js:deleteOptionWithId as askAndDelete"
+      ]
+    },
+    "frontend/estimate_catalog/option-form.ts": {
+      "about": "추가 옵션 입력 칸을 저장한다.",
+      "from": [
+        "static/js/wdcalculator/product-settings.js:updateAdditionalOption as saveOption"
+      ]
+    },
+    "frontend/estimate_catalog/notes-form.ts": {
+      "about": "비고 입력 칸을 저장한다.",
+      "from": [
+        "static/js/wdcalculator/product-settings.js:updateNotesOption as saveNote"
+      ]
+    },
+    "frontend/estimate_catalog/phone/phone.ts": {
+      "about": "좁은 화면이 되면 휴대폰 모양을 입힌다.",
+      "from": [
+        "static/js/wdcalculator/product-settings-mobile.js:onReady as 없앰_onReady",
+        "static/js/wdcalculator/product-settings-mobile.js:buildHeader as buildHead",
+        "static/js/wdcalculator/product-settings-mobile.js:buildShell",
+        "static/js/wdcalculator/product-settings-mobile.js:renderAll as 없앰_renderAll",
+        "static/js/wdcalculator/product-settings-mobile.js:enable as build",
+        "static/js/wdcalculator/product-settings-mobile.js:onChange as startPhone"
+      ]
+    },
+    "frontend/estimate_catalog/phone/cards.ts": {
+      "about": "휴대폰 화면의 카드 목록.",
+      "from": [
+        "static/js/wdcalculator/product-settings-mobile.js:parseData as firstData",
+        "static/js/wdcalculator/product-settings-mobile.js:fmt as won",
+        "static/js/wdcalculator/product-settings-mobile.js:esc as 없앰_esc",
+        "static/js/wdcalculator/product-settings-mobile.js:clickHost as pressInTable",
+        "static/js/wdcalculator/product-settings-mobile.js:panelEl as panel",
+        "static/js/wdcalculator/product-settings-mobile.js:emptyEl as 없앰_emptyEl",
+        "static/js/wdcalculator/product-settings-mobile.js:renderProductPanel as productPanel",
+        "static/js/wdcalculator/product-settings-mobile.js:productCard",
+        "static/js/wdcalculator/product-settings-mobile.js:renderOptionPanel as listPanel",
+        "static/js/wdcalculator/product-settings-mobile.js:optionGroup as groupCard",
+        "static/js/wdcalculator/product-settings-mobile.js:renderNotePanel as 없앰_renderNotePanel",
+        "static/js/wdcalculator/product-settings-mobile.js:noteGroup as 없앰_noteGroup"
+      ]
+    },
+    "frontend/estimate_catalog/phone/tabs.ts": {
+      "about": "휴대폰 화면의 탭.",
+      "from": [
+        "static/js/wdcalculator/product-settings-mobile.js:setTab as showTab",
+        "static/js/wdcalculator/product-settings-mobile.js:setCount as showCount"
+      ]
+    },
+    "frontend/estimate_catalog/phone/sheet.ts": {
+      "about": "아래에서 올라오는 입력 창.",
+      "from": [
+        "static/js/wdcalculator/product-settings-mobile.js:relocateForm as moveForm",
+        "static/js/wdcalculator/product-settings-mobile.js:buildSheets",
+        "static/js/wdcalculator/product-settings-mobile.js:openSheet",
+        "static/js/wdcalculator/product-settings-mobile.js:closeSheet",
+        "static/js/wdcalculator/product-settings-mobile.js:openAdd as openEmptySheet"
+      ]
+    },
+    "frontend/estimate_catalog/spec-presets.ts": {
+      "about": "규격 칸에 미리 넣어 둘 값을 고친다.",
+      "from": [
+        "static/js/wdcalculator/spec-presets-settings.js:ENDPOINT as PRESETS_URL",
+        "static/js/wdcalculator/spec-presets-settings.js:ready as 없앰_ready",
+        "static/js/wdcalculator/spec-presets-settings.js:escapeHtml as 없앰_escapeHtml",
+        "static/js/wdcalculator/spec-presets-settings.js:parseInitial as readPresets",
+        "static/js/wdcalculator/spec-presets-settings.js:chipHtml as drawChip",
+        "static/js/wdcalculator/spec-presets-settings.js:renderChips as drawChips",
+        "static/js/wdcalculator/spec-presets-settings.js:renderAll as 없앰_renderAll",
+        "static/js/wdcalculator/spec-presets-settings.js:addPreset",
+        "static/js/wdcalculator/spec-presets-settings.js:deletePreset",
+        "static/js/wdcalculator/spec-presets-settings.js:bind as startSpecPresets"
+      ]
+    },
+    "frontend/estimate_catalog/missing.ts": {
+      "about": "계산기에 없는 가구를 알린 목록.",
+      "from": [
+        "static/js/wdcalculator/product-missing.js:cell as 없앰_cell",
+        "static/js/wdcalculator/product-missing.js:fillName",
+        "static/js/wdcalculator/product-missing.js:row as drawRow",
+        "static/js/wdcalculator/product-missing.js:load as startMissing"
+      ]
+    }
+  }
+}

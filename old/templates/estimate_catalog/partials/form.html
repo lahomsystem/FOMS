@@ -1,0 +1,113 @@
+{# 제품을 더하고 고치는 칸. #}
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card shadow border-left-primary">
+      <div class="card-header py-3 header-primary">
+        <h6 class="m-0 font-weight-bold">
+          <i class="fas fa-plus-circle me-2"></i>제품 추가
+        </h6>
+      </div>
+      <div class="card-body">
+        <form id="productForm">
+          <input type="hidden" id="productId" name="id" value="">
+
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label for="productName" class="form-label">제품명 <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="productName" name="name" required>
+            </div>
+            <div class="col-md-4">
+              <label for="productCategory" class="form-label">카테고리</label>
+              <input type="text" class="form-control" id="productCategory" name="category" list="productCategoryList" placeholder="예: 붙박이장, 몰딩, 주방">
+              <datalist id="productCategoryList">
+                {% for p in products if p.category %}<option value="{{ p.category }}">{% endfor %}
+              </datalist>
+              <small class="form-text text-muted">같은 카테고리끼리 묶여 표시됩니다 (비우면 '미분류')</small>
+            </div>
+            <div class="col-md-4">
+              <label for="pricingType" class="form-label">가격 산정 옵션 <span class="text-danger">*</span></label>
+              <select class="form-select" id="pricingType" name="pricing_type" data-sheet required>
+                <option value="">선택하세요</option>
+                <option value="1m">1m</option>
+                <option value="30cm">30cm</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label for="productBrand" class="form-label">브랜드</label>
+              <select class="form-select" id="productBrand" name="brand" data-sheet>
+                <option value="">이름으로 자동 ({% for brand in company.brands[1:] %}{{ brand.label }}… = {{ brand.label }}, {% endfor %}나머지 {{ company.brands[0].label }})</option>
+                {% for brand in company.brands %}
+                <option value="{{ brand.code }}">{{ brand.label }}</option>
+                {% endfor %}
+              </select>
+              <small class="form-text text-muted">AI 상담 견적 계산은 {{ company.ai_brand.label }} 제품만 씁니다</small>
+            </div>
+            <div class="col-md-8">
+              <label for="productQuoteRule" class="form-label">견적 규칙 종류 (AI 상담 견적)</label>
+              <select class="form-select" id="productQuoteRule" name="quote_rule" data-sheet>
+                <option value="">자동 (이름에 '슬라이딩'이 있으면 슬라이딩, 그 밖은 모름 — 2400mm 미만은 사람에게)</option>
+                <option value="hinge">여닫이 — 1200mm 미만은 1500mm 값, 1200~1500mm 미만은 1500mm 값 + 반통 추가(이름에 '반통'이 든 추가 옵션)</option>
+                <option value="slide">슬라이딩 — 2400mm 미만은 2400mm 값</option>
+                <option value="linear">cm 비례 — 30cm 값 × cm ÷ 30</option>
+                <option value="none">최소 없음</option>
+                <option value="floor">최소 길이 직접 — 아래 길이 미만은 그 길이 값</option>
+              </select>
+              <small class="form-text text-muted">계산기 화면 값은 바뀌지 않습니다 — AI 상담 견적만 30cm 제품의 남는 mm 를 cm 로 올리고 이 규칙을 씁니다</small>
+            </div>
+          </div>
+          <div class="row mb-3 d-none" id="productQuoteMinGroup">
+            <div class="col-md-4">
+              <label for="productQuoteMin" class="form-label">최소 길이(mm) <span class="text-danger">*</span></label>
+              <input type="text" inputmode="numeric" class="form-control" id="productQuoteMin" name="quote_min_mm" placeholder="예: 1500">
+              <small class="form-text text-muted">이 길이보다 짧으면 이 길이 값으로 견적합니다</small>
+            </div>
+          </div>
+
+          <div class="row mb-3 price-input-group" id="price1mGroup">
+            <div class="col-md-6">
+              <label for="price1m" class="form-label">1m 비용 (원) <span class="text-danger">*</span></label>
+              <input type="text" inputmode="numeric" class="form-control" id="price1m" name="price_1m">
+            </div>
+          </div>
+
+          <div class="row mb-3 price-input-group" id="price30cmGroup">
+            <div class="col-md-6">
+              <label for="price30cm" class="form-label">30cm 비용 (원) <span class="text-danger">*</span></label>
+              <input type="text" inputmode="numeric" class="form-control" id="price30cm" name="price_30cm">
+            </div>
+            <div class="col-md-6">
+              <label for="price1cm" class="form-label">1cm 비용 (원) <span class="text-danger">*</span></label>
+              <input type="text" inputmode="numeric" class="form-control" id="price1cm" name="price_1cm">
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label for="couponType" class="form-label">쿠폰가 타입</label>
+              <select class="form-select" id="couponType" name="coupon_type" data-sheet>
+                <option value="percentage">할인율 (%)</option>
+                <option value="fixed">고정 금액 (원)</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="couponValue" class="form-label">쿠폰가 값</label>
+              <input type="text" inputmode="numeric" class="form-control" id="couponValue" name="coupon_value" value="0">
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-save"></i> 저장
+            </button>
+            <button type="button" class="btn btn-secondary" id="resetFormBtn">
+              <i class="fas fa-redo"></i> 초기화
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,560 @@
+/* 생산 넘어간 주문의 도면 수정 — 보내는 창(작업실 전달 창 · 마법사 [저장] 창) · 보내기 전 확인 창
+   (설계서 docs/specs/2026-11-25-production-stage-drawing-revision_SPEC.md §2-3, D2 — D3 · D4 도 이 파일에 줄을 더한다).
+   인라인 스타일 금지 규칙 때문에 전용 파일로 둔다. 새 글자 크기는 calc(Npx * var(--foms-fs, 1)) — PC 80% 배율에서도 줄이지 않는다.
+   무채색 배지 금지 — 안내 줄은 노랑 · 빨강 바탕. */
+
+/* '바뀐 도면' 줄 — "바뀐 도면: 도면 2 (고침) · 도면 6 (새 도면)" */
+.dfx-changed {
+    margin: 8px 0;
+    padding: 6px 10px;
+    border: 1px solid var(--bs-warning, #f0c36d);
+    border-radius: 6px;
+    background: #fff8e1;
+    color: #5c4300;
+    font-weight: 600;
+    font-size: calc(14px * var(--foms-fs, 1));
+}
+
+/* 메모 꼭 적기 · 안내 · 빈 메모 거절 글 */
+.dfx-must {
+    margin-left: 4px;
+    color: var(--bs-danger, #dc3545);
+    font-weight: 600;
+    font-size: calc(12px * var(--foms-fs, 1));
+}
+
+.dfx-hint {
+    margin-top: 4px;
+    color: #5f6b7a;
+    font-size: calc(12px * var(--foms-fs, 1));
+}
+
+.dfx-error {
+    margin-top: 4px;
+    color: var(--bs-danger, #dc3545);
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+
+.dfx-note-invalid {
+    border-color: var(--bs-danger, #dc3545);
+}
+
+/* 파일로 올린 도면 — 바꿀 도면 고르기(파일마다 한 줄) */
+.dfx-picks {
+    margin: 8px 0 12px;
+}
+
+.dfx-pick-head {
+    margin-bottom: 6px;
+    color: #7a4b00;
+    font-weight: 600;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+
+.dfx-pick-row {
+    margin-bottom: 14px;
+}
+
+.dfx-pick-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    color: #4a5562;
+    font-size: calc(13px * var(--foms-fs, 1));
+    overflow-wrap: anywhere;
+}
+
+.dfx-pick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dfx-chip {
+    min-height: 36px;
+    padding: 4px 14px;
+    border: 1px solid #b8c4d2;
+    border-radius: 8px;
+    background: #fff;
+    color: #24303d;
+    font-weight: 600;
+    font-size: calc(14px * var(--foms-fs, 1));
+    cursor: pointer;
+}
+
+.dfx-chip.is-on {
+    border-color: #1f6feb;
+    background: #e7f0ff;
+    color: #0b4fbf;
+}
+
+/* 전체 교체에서 어느 파일도 이어받지 않는 옛 도면 — 보내면 빠진다(2026-12-15) */
+.dfx-chip.is-dropped {
+    border-color: #e5484d;
+    background: #fdecec;
+    color: #a1262b;
+}
+
+.dfx-chip-drop {
+    margin-left: 4px;
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 700;
+}
+
+/* 다른 파일이 고른 도면 · 고른 대기 시트가 바꾸는 도면 — 못 고른다(D2 검토 D) */
+.dfx-chip:disabled {
+    border-style: dashed;
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* 꺼진 단추 까닭 한 줄(2026-12-15) */
+.dfx-pick-why {
+    margin-top: 4px;
+    color: #4a5562;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+
+/* 보내기 전 확인 창(<dialog> — 맨 위 층에 뜬다) */
+.dfx-dialog {
+    width: min(480px, calc(100vw - 32px));
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(15, 23, 42, 0.28);
+    color: #1f2933;
+}
+
+.dfx-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.45);
+}
+
+.dfx-dialog__head {
+    padding: 14px 18px;
+    border-bottom: 1px solid #e3e8ee;
+    font-weight: 600;
+    font-size: calc(18px * var(--foms-fs, 1));
+}
+
+.dfx-dialog__body {
+    padding: 14px 18px;
+}
+
+.dfx-warn {
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border: 1px solid #f1aeb5;
+    border-radius: 6px;
+    background: #fdecee;
+}
+
+.dfx-warn__text {
+    color: #842029;
+    font-weight: 600;
+    font-size: calc(15px * var(--foms-fs, 1));
+}
+
+.dfx-warn__line {
+    margin-top: 4px;
+    color: #842029;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+
+.dfx-dialog__note {
+    color: #3d4852;
+    font-size: calc(14px * var(--foms-fs, 1));
+    white-space: pre-line;
+}
+
+.dfx-dialog__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid #e3e8ee;
+}
+
+.dfx-btn {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));   /* 누르는 칸 44px — 앱 배율(80% 등)에서도 줄지 않게 */
+    padding: 6px 16px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    cursor: pointer;
+}
+
+.dfx-btn--cancel {
+    background: #6c757d;
+    color: #fff;
+}
+
+.dfx-btn--go {
+    background: #0d6efd;
+    color: #fff;
+}
+
+/* 태블릿 도면 관리 시트 — 생산 · 시공 단계 '시트 전달' 메모 칸(누르는 칸 44px 이상) */
+.dfx-tablet {
+    margin: 12px 0 8px;
+}
+
+.dfx-tablet-memo {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: calc(15px * var(--foms-fs, 1));
+}
+
+.dfx-tablet-note {
+    width: 100%;
+    min-height: 88px;
+    padding: 10px 12px;
+    border: 1px solid #c5ced8;
+    border-radius: 8px;
+    font: inherit;
+    font-size: calc(16px * var(--foms-fs, 1));
+    resize: vertical;
+}
+
+/* 마법사 [저장] 창 — 생산 · 시공 단계 '도면 발송'을 켜면 보이는 칸 */
+.dws-savesend-fix {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #d6dde6;
+}
+
+.dws-savesend-fix .dfx-changed {
+    margin-top: 0;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+
+.dws-savesend-memo {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 600;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+
+.dws-savesend-note {
+    width: 100%;
+    min-height: 64px;
+    padding: 6px 8px;
+    border: 1px solid #c5ced8;
+    border-radius: 6px;
+    font: inherit;
+    font-size: calc(13px * var(--foms-fs, 1));
+    resize: vertical;
+}
+
+/* ------------------------------------------------------------------------------------------------
+   D3 — 도면 작업실 '생산 중' 칸 줄 · 상세 '공장 진행' 칸 · [수정 시작]/[수정 취소] 확인 창
+   (설계서 §2-1 · §2-2, 시안 dfix/mock 01 · 02). 공장 칩은 components/foms-factory-chip.css 그대로(크기 안 정함).
+   ------------------------------------------------------------------------------------------------ */
+
+/* 목록 상태 칸 — 단계 낱말("생산" · "시공 대기") · 공장 진행 요약("재단 5/5 · 엣지 3/5 …", 다 끝난 파트는 초록 굵게) */
+.dw-stage-word {
+    display: block;
+    margin-bottom: 2px;
+    color: #14171c;
+    font-weight: 800;
+    font-size: calc(14px * var(--foms-fs, 1));
+}
+
+.dw-prod-prog {
+    margin-top: 3px;
+    color: #4b525d;
+    font-size: calc(13px * var(--foms-fs, 1));
+    line-height: 1.45;
+    white-space: nowrap;
+}
+
+.dw-prod-prog b {
+    color: #047857;
+    font-weight: 800;
+}
+
+.dw-prod-prog .foms-fac {
+    margin-right: 4px;
+}
+
+/* 목록 주문/고객 칸 아래 표시("수정 요청 · 영업" 빨강 · "수정 요청 · 공장" 주황 · "도면 고치는 중" 파랑 — dw-event-chip 색 그대로) */
+.dw-prod-marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+/* 대상 번호 칸 "도면 2" · "도면 2 · 3" */
+.dw-fix-target {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border: 1px solid #f5a524;
+    border-radius: 6px;
+    background: #fff8e6;
+    color: #5c3d00;
+    font-weight: 600;
+    font-size: calc(12px * var(--foms-fs, 1));
+    white-space: nowrap;
+}
+
+/* 줄 왼쪽 띠 — 열린 요청(영업 빨강 · 공장 주황) · 고치는 중(파랑). 표 hover 칠은 같이 둔다. */
+.dw-req-row > td:first-child {
+    box-shadow: inset 4px 0 0 #ef4444, inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg, transparent)));
+}
+
+.dw-req-row.is-factory > td:first-child {
+    box-shadow: inset 4px 0 0 #f59e0b, inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg, transparent)));
+}
+
+.dw-fix-row > td:first-child {
+    box-shadow: inset 4px 0 0 #3b82f6, inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg, transparent)));
+}
+
+/* 목록 아래 상한 안내 "더 있는 N건은 안 보여요. 찾기로 찾아 주세요." */
+.dw-prod-more {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border: 1px solid #f0c36d;
+    border-radius: 6px;
+    background: #fff8e1;
+    color: #5c4300;
+    font-weight: 600;
+    font-size: calc(14px * var(--foms-fs, 1));
+}
+
+/* 상세 '공장 진행' 칸 — 도면마다 한 줄(완료 초록 · 작업 중 분홍 · 미정 점선 남색, 생산 화면 색과 같은 결) */
+.dwp-wrap {
+    overflow-x: auto;
+}
+
+.dwp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: calc(14px * var(--foms-fs, 1));
+}
+
+.dwp-table th,
+.dwp-table td {
+    padding: 6px;
+    border-bottom: 1px solid #e8eef8;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.dwp-table th {
+    color: #4b525d;
+    font-weight: 700;
+    font-size: calc(13px * var(--foms-fs, 1));
+    white-space: nowrap;
+}
+
+.dwp-no {
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.dwp-no .foms-fac {
+    margin-left: 4px;
+}
+
+.dwp-sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.dwp-cell,
+.dwp-fix,
+.dwp-req {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid;
+    border-radius: 7px;
+    font-weight: 800;
+    font-size: calc(13px * var(--foms-fs, 1));
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.dwp-done {
+    border-color: #6ee7b7;
+    background: #a7f3d0;
+    color: #065f46;
+}
+
+.dwp-taken {
+    border-color: #dca3bb;
+    background: #eecbda;
+    color: #7a3f5c;
+}
+
+.dwp-none {
+    border-color: #c5c9ff;
+    border-style: dashed;
+    background: #fff;
+    color: #3a4490;
+}
+
+/* 고치는 중 · 요청이 걸린 줄 — 빨간 바탕(공장에서 그 도면만 막힘) */
+.dwp-fixrow > td {
+    background: #fef2f2;
+}
+
+.dwp-fix {
+    border-color: #ef4444;
+    background: #fca5a5;
+    color: #7f1d1d;
+}
+
+.dwp-req {
+    border-color: #f59e0b;
+    background: #fffbeb;
+    color: #b45309;
+}
+
+.dwp-act {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.dwp-made {
+    margin-right: 6px;
+    color: #047857;
+    font-weight: 800;
+}
+
+.dwp-err {
+    margin: 8px 0 0;
+    color: var(--bs-danger, #dc3545);
+    font-weight: 600;
+    font-size: calc(14px * var(--foms-fs, 1));
+}
+
+/* [수정 시작] · [수정 취소] 확인 창 — 모양은 위 dfx-dialog, 본문 한 문장 · [수정 취소]는 빨강 */
+.dwp-dialog__text {
+    margin: 0;
+    font-size: calc(15px * var(--foms-fs, 1));
+    line-height: 1.55;
+}
+
+.dwp-btn--stop {
+    background: #dc3545;
+    color: #fff;
+}
+
+/* 요청사항 칸 공장 요청 줄(설계서 2026-11-25 §2-2 · §10, D4) — "수정 요청 · 공장"은 '공장 진행' 칸 표(.dwp-req)와 같은 주황.
+   상태 표 "미완료"는 회색 대신 주황(무채색 금지), "반영 완료"는 지금 초록(bg-success) 그대로. 반려 기록 줄 = 진한 빨강 글.
+   [요청 반려] 창 = 위 dfx-dialog · 사유 칸(꼭 적기) · [요청 반려] 빨강(.dwp-btn--stop). */
+.dfr-src {
+    margin-right: 4px;
+}
+
+.dfr-open {
+    border: 1px solid #f59e0b;
+    background: #fffbeb;
+    color: #b45309;
+}
+
+.dfr-reject {
+    color: #842029;
+    font-weight: 600;
+}
+
+.dfr-note-input {
+    display: block;
+    width: 100%;
+    min-height: 88px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid #c5ced8;
+    border-radius: 8px;
+    font: inherit;
+    font-size: calc(15px * var(--foms-fs, 1));
+    resize: vertical;
+}
+
+.dfr-dialog-error {
+    margin-top: 8px;
+}
+
+/* 사진 줄 맨 앞의 펜 기록 한 장(설계서 2026-12-19 §6-6 · 시안 tablet-pen-final-multi-6 88-90줄) — 딱지는 옆 '수정완료' 딱지와 같은 자리에
+   펜 보라(#7c3aed), 칸 테두리 2px 보라, 아래 이름 "펜 기록 · 요청한 사람"(글 #6d28d9 굵게). 누르면 지금 사진과 같이 크게 보기. */
+.dfr-pen-tag {
+    padding: 0.35em 0.65em; /* 시안 85-88줄 .badge 값 그대로 — style-pro-max.css .badge(6px 10px · 600)를 따르면 23px 로 커진다 */
+    font-size: calc(10.5px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: normal;
+    z-index: 5;
+    background-color: #7c3aed;
+}
+
+.dfr-pen .drawing-gateway-thumb {
+    border: 2px solid #7c3aed;
+}
+
+.dfr-pen-name {
+    color: #6d28d9;
+    font-weight: 700;
+}
+
+/* 공장 요청 카드의 [반영 완료] · [요청 반려] 와 그림 밑 내려받기(시안 tablet-pen-final-multi-6 의 .btn-sm 값 그대로: 여백 4px 8px · 글자 14px ·
+   보통 굵기 · 1px 테두리 · 모서리 4px). 전역 .btn(style-pro-max.css — 여백 10px 20px · 테두리 없음 · 굵게 · 모서리 8px 가 모두 !important)을
+   이기려고 이 카드(.dfr-row) 안 단추만 !important 로 맞춘다. 영업 요청 카드 · 다른 화면 단추는 건드리지 않는다. */
+.dfr-row .btn[data-dfr-act] {
+    padding: 4px 8px !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 400 !important;
+    line-height: 1.5;
+    letter-spacing: normal;
+}
+
+.dfr-row .btn-outline-success[data-dfr-act] {
+    border: 1px solid #198754 !important;
+}
+
+.dfr-row .btn-outline-danger[data-dfr-act] {
+    border: 1px solid #dc3545 !important;
+}
+
+.dfr-dl {
+    color: #6c757d;
+    text-decoration: none;
+}
+
+/* 도면 작은 그림(2026-12-15 사장님 "도면 미리보기를 보여줘") — 올린 파일과 바꿀 도면을 맞대어 본다 */
+.dfx-thumb {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 72px;
+    overflow: hidden;
+    border: 1px solid #d5dde6;
+    border-radius: 6px;
+    background: #f4f6f9;
+    color: #4a5562;
+    font-weight: 700;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+
+.dfx-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.dfx-chip.has-thumb {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+}

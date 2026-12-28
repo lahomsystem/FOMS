@@ -1,0 +1,77 @@
+{
+  "moves": {
+    "frontend/production_floor/pen/native-app.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-native.js:post",
+        "static/js/production/foms-production-pen-rec.js:headers as jsonHeaders"
+      ]
+    },
+    "frontend/production_floor/pen/native-board.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-native.js:mag as magnified",
+        "static/js/production/foms-production-pen-native.js:locked as isLocked",
+        "static/js/production/foms-production-pen-native.js:rectOf as placeOf",
+        "static/js/production/foms-production-pen-native.js:clipOf as visibleOf",
+        "static/js/production/foms-production-pen-native.js:dpr as screenScale",
+        "static/js/production/foms-production-pen-native.js:toolOf",
+        "static/js/production/foms-production-pen-native.js:opened as tellOpen",
+        "static/js/production/foms-production-pen-native.js:sync as tell",
+        "static/js/production/foms-production-pen-native.js:loop as everyFrame",
+        "static/js/production/foms-production-pen-native.js:run as keepTelling"
+      ]
+    },
+    "frontend/production_floor/pen/native-stroke.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-native.js:cleanPts as pointsOf",
+        "static/js/production/foms-production-pen-native.js:stroke as takeStroke",
+        "static/js/production/foms-production-pen-native.js:ackAfterPaint as answerWhenPainted",
+        "static/js/production/foms-production-pen-native.js:feed"
+      ]
+    },
+    "frontend/production_floor/pen/native-diag.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-native.js:cleanVal as cleanValue",
+        "static/js/production/foms-production-pen-native.js:cleanMap as cleanStroke",
+        "static/js/production/foms-production-pen-native.js:diag as sendDiag"
+      ]
+    },
+    "frontend/production_floor/pen/native.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-native.js:recv as receive",
+        "static/js/production/foms-production-pen-native.js:taken as takes",
+        "static/js/production/foms-production-pen-native.js:gate as guardTouch",
+        "static/js/production/foms-production-pen-native.js:attach as join"
+      ]
+    },
+    "frontend/production_floor/pen/rec-band.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-rec.js:btn as press",
+        "static/js/production/foms-production-pen-rec.js:build as buildBand",
+        "static/js/production/foms-production-pen-rec.js:editing as isEditing",
+        "static/js/production/foms-production-pen-rec.js:draw as drawBand"
+      ]
+    },
+    "frontend/production_floor/pen/rec-send.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-rec.js:call as request",
+        "static/js/production/foms-production-pen-rec.js:later",
+        "static/js/production/foms-production-pen-rec.js:pull",
+        "static/js/production/foms-production-pen-rec.js:upload as trySend",
+        "static/js/production/foms-production-pen-rec.js:one as sendPart",
+        "static/js/production/foms-production-pen-rec.js:send as sendTape",
+        "static/js/production/foms-production-pen-rec.js:onChunk as takePart",
+        "static/js/production/foms-production-pen-rec.js:onErr as noParts"
+      ]
+    },
+    "frontend/production_floor/pen/rec.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-rec.js:start",
+        "static/js/production/foms-production-pen-rec.js:next",
+        "static/js/production/foms-production-pen-rec.js:stop",
+        "static/js/production/foms-production-pen-rec.js:onState as takeState",
+        "static/js/production/foms-production-pen-rec.js:boot as askAllowed",
+        "static/js/production/foms-production-pen-rec.js:recv as takeRecording"
+      ]
+    }
+  }
+}

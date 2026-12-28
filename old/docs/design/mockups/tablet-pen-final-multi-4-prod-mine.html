@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>생산 보기 · 내 기록</title>
+<!-- 생산 도면 보기(보는 줄) — 내 기록(김재단)을 고른 상태. 3번과 같고, 내 기록을 골랐을 때만 [도면팀에 수정 요청]이 [내 기록 고치기] 앞에 선다.
+     만든 날 2026-12-19. 지어낸 이름만 쓴다(박반장 · 김재단 · 최조립 · 김도면, 고객 정하늘). 바깥 스크립트 · 글꼴을 불러오지 않는다. -->
+<link rel="stylesheet" href="../../../static/css/foundation/foms-tokens.css">
+<link rel="stylesheet" href="../../../static/css/foundation/foms-tablet-production-kanban.css">
+<link rel="stylesheet" href="../../../static/css/contexts/production/home.css">
+<link rel="stylesheet" href="../../../static/css/contexts/production/parts.css">
+<link rel="stylesheet" href="../../../static/css/contexts/production/pen-record.css">
+<style>
+html, body { margin: 0; }
+body { width: 1280px; height: 800px; overflow: hidden; font-family: var(--foms-font-sans, 'Malgun Gothic', sans-serif); color: #1d1d1f; }
+/* .pp-view 는 parts.css:280 그대로(position: fixed; inset: 0 — 시안 창이 1280×800 이라 그대로 맞는다) */
+</style>
+</head>
+<body class="erp-mobile-v2-layout">
+<div class="foms-prod-home">
+<div class="pp-view pp-view--pen" data-pp-viewer role="dialog" aria-modal="true" aria-labelledby="foms-part-view-title">
+  <header class="pp-pbar" data-pp-pbar>
+    <div class="pp-pset" data-pp-pview>
+      <button type="button" class="pp-pb pp-pb--plain" data-pp-v-close>‹ 닫기</button>
+      <h2 class="pp-pttl" id="foms-part-view-title" data-pp-v-title>정하늘 #2418</h2>
+      <span class="pp-psub" data-pp-v-sub>붙박이장 3칸 · 12/22 출고</span>
+      <span class="pp-seg pp-psheets" role="group" aria-label="도면" data-pp-sheets><button type="button" aria-pressed="false">도면 1</button><button type="button" aria-pressed="true">도면 2<i class="pp-pdot" aria-hidden="true"></i></button><button type="button" aria-pressed="false">도면 3</button></span>
+      <span class="pp-psp"></span>
+      <span class="pp-pmeta" data-pp-pmeta>김재단 12/19 14:20</span>
+      <span class="pp-seg" role="group" aria-label="누구 기록" data-pp-pshow><button type="button" data-pp-show="orig" aria-pressed="false">원본</button><button type="button" data-pp-show="pbj" aria-pressed="false">박반장</button><button type="button" data-pp-show="kjd" aria-pressed="true">김재단</button><button type="button" data-pp-show="cjr" aria-pressed="false">최조립</button></span>
+      <button type="button" class="pp-pb" data-pp-note-req>도면팀에 수정 요청</button><button type="button" class="pp-pb pp-pb--pri" data-pp-pen-open>내 기록 고치기</button>
+    </div>
+  </header>
+  <button type="button" class="pp-vimg" data-pp-v-zoom aria-label="손가락으로 크게 보기"><img data-pp-v-img data-mk-sheet="2" data-mk-ink="kjd" alt=""></button>
+  <div class="pp-vbot">
+    <button type="button" class="foms-prod-home__btn pp-nav" data-pp-v-step="-1" aria-label="앞 장">◀</button>
+    <b class="pp-page" data-pp-v-page>2 / 3</b>
+    <button type="button" class="foms-prod-home__btn pp-nav" data-pp-v-step="1" aria-label="다음 장">▶</button>
+    <span class="fph-dr__by pp-by" data-pp-v-by><span class="fph-by pp-w-need"><i>재단</i> 작업 중</span><span class="fph-by pp-w-none"><i>조립</i> 미정</span><span class="fph-by pp-w-none"><i>검수</i> 미정</span></span>
+    <button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>
+    <button type="button" class="foms-prod-home__btn pp-vreq" data-pp-v-req>도면 수정 요청</button>
+    <span class="pp-vsp"></span>
+    <button type="button" class="foms-prod-home__btn pp-close" data-pp-v-close>닫기</button>
+    <span class="pp-vact" data-pp-v-act><button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri">재단 완료</button></span>
+  </div>
+</div>
+</div>
+
+<script>
+/* 시안 전용: 꾸민 도면(붙박이장 정면도)과 펜 글씨를 SVG 로 그려 <img> 에 넣는다 — 실제 화면도 그림 칸은 <img> 한 장(합친 그림)이다. */
+(function () {
+  function base(no) {
+    var s = '';
+    s += '<rect x="0" y="0" width="1200" height="800" fill="#fff"/>';
+    s += '<g fill="none" stroke="#222" stroke-width="2">';
+    s += '<rect x="250" y="130" width="600" height="460" stroke-width="3"/>';
+    s += '<line x1="450" y1="130" x2="450" y2="590"/><line x1="650" y1="130" x2="650" y2="590"/>';
+    s += '<line x1="250" y1="560" x2="850" y2="560"/><line x1="250" y1="250" x2="450" y2="250"/>';
+    s += '<line x1="250" y1="370" x2="450" y2="370"/><line x1="650" y1="300" x2="850" y2="300"/>';
+    s += '<line x1="550" y1="130" x2="550" y2="560" stroke-dasharray="8 6"/>';
+    s += '<line x1="250" y1="95" x2="850" y2="95" stroke-width="1.5"/><line x1="250" y1="85" x2="250" y2="105" stroke-width="1.5"/><line x1="850" y1="85" x2="850" y2="105" stroke-width="1.5"/>';
+    s += '<line x1="210" y1="130" x2="210" y2="590" stroke-width="1.5"/><line x1="200" y1="130" x2="220" y2="130" stroke-width="1.5"/><line x1="200" y1="590" x2="220" y2="590" stroke-width="1.5"/>';
+    s += '<line x1="250" y1="620" x2="850" y2="620" stroke-width="1.5"/>';
+    [250, 450, 650, 850].forEach(function (x) { s += '<line x1="' + x + '" y1="610" x2="' + x + '" y2="630" stroke-width="1.5"/>'; });
+    s += '<rect x="900" y="700" width="280" height="80" stroke-width="1.5"/><line x1="900" y1="740" x2="1180" y2="740" stroke-width="1.5"/>';
+    s += '</g>';
+    s += '<rect x="436" y="320" width="6" height="60" fill="#222"/><rect x="658" y="320" width="6" height="60" fill="#222"/>';
+    s += '<g fill="#222" font-family="Malgun Gothic, sans-serif">';
+    s += '<text x="40" y="52" font-size="24" font-weight="700">붙박이장 정면도</text>';
+    s += '<text x="550" y="86" font-size="22" text-anchor="middle">2400</text>';
+    s += '<text x="196" y="366" font-size="22" text-anchor="middle" transform="rotate(-90 196 360)">1920</text>';
+    s += '<text x="350" y="648" font-size="20" text-anchor="middle">800</text><text x="550" y="648" font-size="20" text-anchor="middle">800</text><text x="750" y="648" font-size="20" text-anchor="middle">800</text>';
+    s += '<text x="900" y="380" font-size="20">D600</text>';
+    s += '<text x="915" y="728" font-size="18">정하늘 · 정면도</text><text x="915" y="768" font-size="18">도면 ' + no + ' / 3</text>';
+    s += '</g>';
+    return s;
+  }
+  var HAND = 'font-family="Malgun Gothic, sans-serif" font-weight="700"';
+  var INK = {
+    /* 박반장(빨강) — 왼쪽 칸 선반 */
+    pbj: '<g fill="none" stroke="#e11d1d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
+         '<path d="M262 300 C 300 286 410 284 440 300 C 452 318 446 336 430 342 C 380 352 300 350 266 336 C 252 326 252 308 262 300"/>' +
+         '<path d="M120 250 C 170 262 215 280 250 300"/><path d="M236 282 L 252 302 L 228 306"/></g>' +
+         '<text x="40" y="236" fill="#e11d1d" font-size="30" ' + HAND + '>선반 1개 더</text>' +
+         '<text x="40" y="272" fill="#e11d1d" font-size="24" ' + HAND + '>높이 600</text>',
+    /* 김재단(파랑) — 가운데 칸 폭 */
+    kjd: '<g fill="none" stroke="#1c62d6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
+         '<ellipse cx="550" cy="642" rx="52" ry="28"/>' +
+         '<path d="M500 660 C 460 690 400 704 330 708"/><path d="M348 694 L 328 708 L 350 718"/>' +
+         '<path d="M478 196 L 622 196"/><path d="M478 186 L 478 206"/><path d="M622 186 L 622 206"/></g>' +
+         '<text x="150" y="718" fill="#1c62d6" font-size="30" ' + HAND + '>780 맞나요?</text>' +
+         '<text x="490" y="182" fill="#1c62d6" font-size="24" ' + HAND + '>문짝 2장</text>',
+    /* 최조립(파랑) — 오른쪽 칸 */
+    cjr: '<g fill="none" stroke="#1c62d6" stroke-width="5" stroke-linecap="round"><path d="M670 430 L 830 430"/></g>' +
+         '<text x="668" y="470" fill="#1c62d6" font-size="26" ' + HAND + '>봉 높이 확인</text>',
+    /* 김도면(파랑 + 빨강) — 도면팀 최종 확인 */
+    dw: '<g fill="none" stroke="#1c62d6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M670 214 C 700 200 820 200 836 214 C 848 232 838 250 820 254 C 760 262 690 258 672 246 C 660 236 660 222 670 214"/>' +
+        '<path d="M836 232 C 900 224 940 200 960 170"/><path d="M944 178 L 962 168 L 962 190"/></g>' +
+        '<text x="970" y="160" fill="#1c62d6" font-size="28" ' + HAND + '>선반 하나 빼기</text>' +
+        '<g fill="none" stroke="#e11d1d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M520 400 C 490 380 470 366 452 356"/><path d="M466 350 L 450 356 L 460 370"/></g>' +
+        '<text x="466" y="420" fill="#e11d1d" font-size="26" ' + HAND + '>손잡이 가운데로</text>'
+  };
+  function sheet(no, inks) {
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">' + base(no);
+    (inks || '').split(' ').forEach(function (k) { if (INK[k]) { s += INK[k]; } });
+    return s + '</svg>';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('img[data-mk-sheet]'), function (img) {
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sheet(img.getAttribute('data-mk-sheet'), img.getAttribute('data-mk-ink')));
+  });
+})();
+</script>
+</body>
+</html>

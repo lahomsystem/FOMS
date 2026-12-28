@@ -1,0 +1,42 @@
+{
+  "static/js/production/foms-production-parts-swipe.js:listOf": {
+    "why": "판이 없으면 빈 목록을 주고, 자리 번호 읽기를 placeOf 로 뺐다.",
+    "test": "tests/frontend/production_floor/swipe.test.ts::날짜로 거른 장은 빼고, 담아 간 장은 있던 자리에 끼운다"
+  },
+  "static/js/production/foms-production-parts-swipe.js:sheetsOf": {
+    "why": "본 장을 적어 두는 객체를 Set 으로, 거르는 조건을 isNew 로 바꿨다.",
+    "test": "tests/frontend/production_floor/swipe.test.ts::같은 장이 두 번 있으면 지금 보는 손님의 장을 한 번만 센다"
+  },
+  "static/js/production/foms-production-parts-swipe.js:leaveTo": {
+    "why": "판이 없는 경우를 묶음이 없는 경우와 함께 거른다.",
+    "test": "tests/frontend/production_floor/swipe.test.ts::날짜로 거른 장은 빼고, 담아 간 장은 있던 자리에 끼운다"
+  },
+  "static/js/production/foms-production-parts-swipe.js:moved": {
+    "why": "이름표에 쓸 글을 읽는 text 를 lib/dom.ts 의 readText 로 부른다.",
+    "test": "tests/frontend/production_floor/swipe.test.ts::다른 손님으로 넘어가면 이름을 띄우고, 뜰 때까지 앞 그림을 감춘다"
+  },
+  "static/js/production/foms-production-parts-swipe.js:near": {
+    "why": "그림 한 장을 받는 일을 receive 로 뺐다. 다음 장, 앞 장 차례로 받는 것은 같다.",
+    "test": "tests/frontend/production_floor/swipe.test.ts::앞뒤 장을 미리 받고, 받아 둔 것은 다시 받지 않는다"
+  },
+  "static/js/production/foms-production-parts-swipe.js:big": {
+    "why": "확대 부품이 없으면 배율을 1 로 친다.",
+    "test": "tests/frontend/production_floor/swipe.test.ts::키운 그림이나 오른쪽 단추로는 밀지 못하고, 밀다가 키우면 그만둔다"
+  },
+  "static/js/production/foms-production-parts-swipe.js:idle": {
+    "why": "펜으로 쓰는 중인지는 viewer-state.ts 의 isWriting 에 묻는다.",
+    "test": "tests/frontend/production_floor/swipe.test.ts::닫혀 있으면 아무 일도 없다"
+  },
+  "static/js/production/foms-production-parts-swipe.js:slide": {
+    "why": "화면 배율을 공용 pageZoom 으로 읽는다.",
+    "test": "tests/frontend/production_floor/swipe.test.ts::많이 밀면 다음 장으로 미끄러지고, 따라오는 누르기는 막는다"
+  },
+  "static/js/production/foms-production-parts-swipe.js:rest": {
+    "why": "다루는 그림의 이름만 picture 로 바뀌었다.",
+    "test": "tests/frontend/production_floor/swipe.test.ts::넘기는 사이에 닫으면 그림을 제자리에 둔다"
+  },
+  "static/js/production/foms-production-parts-swipe.js:step": {
+    "why": "끝 장인지 보는 일을 isEnd 로, 미끄러지며 넘기는 일을 turn 으로 나눴다. 화면을 떠나면 넘기던 것을 그만둔다.",
+    "test": "tests/frontend/production_floor/swipe.test.ts::잇달아 눌러도 한 장만 넘어간다"
+  }
+}

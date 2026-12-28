@@ -1,0 +1,51 @@
+{
+  "moves": {
+    "frontend/board/bulk-select/tablet.ts": {
+      "about": "태블릿을 가로로 놓고 손가락으로 쓰는 화면인지 본다.",
+      "from": [
+        "static/js/foms/tablet-bulk-select.js:MQ as wideTouchScreen",
+        "static/js/foms/tablet-bulk-select.js:_uiReady as stylesReady",
+        "static/js/foms/tablet-bulk-select.js:tabletUiReady as areStylesReady",
+        "static/js/foms/tablet-bulk-select.js:cohortActive as isTabletScreen"
+      ]
+    },
+    "frontend/board/bulk-select/selection.ts": {
+      "about": "고른 주문을 세어 줄에 색을 칠하고, 화면 위에 '몇 건 선택됨' 바를 띄운다.",
+      "from": [
+        "static/js/foms/tablet-bulk-select.js:GRID_SELECTOR as GRID",
+        "static/js/foms/tablet-bulk-select.js:CHECK_SELECTOR as CHECKBOX",
+        "static/js/foms/tablet-bulk-select.js:SELECT_ALL_ID",
+        "static/js/foms/tablet-bulk-select.js:selectionActive as selecting",
+        "static/js/foms/tablet-bulk-select.js:bar",
+        "static/js/foms/tablet-bulk-select.js:grid as findGrid",
+        "static/js/foms/tablet-bulk-select.js:ensureBar as makeBar",
+        "static/js/foms/tablet-bulk-select.js:onActionClick as goToStageSelect",
+        "static/js/foms/tablet-bulk-select.js:syncSelection",
+        "static/js/foms/tablet-bulk-select.js:activate as startSelecting",
+        "static/js/foms/tablet-bulk-select.js:deactivate as stopSelecting",
+        "static/js/foms/tablet-bulk-select.js:clearSelection",
+        "static/js/foms/tablet-bulk-select.js:@247 as onCheckChange"
+      ]
+    },
+    "frontend/board/bulk-select/touch.ts": {
+      "about": "주문 줄을 길게 누르면 고르기를 시작하고, 고르는 동안에는 줄을 누를 때마다 고르거나 뺀다.",
+      "from": [
+        "static/js/foms/tablet-bulk-select.js:LONG_PRESS_MS",
+        "static/js/foms/tablet-bulk-select.js:MOVE_CANCEL_PX",
+        "static/js/foms/tablet-bulk-select.js:ROW_SELECTOR as ROW",
+        "static/js/foms/tablet-bulk-select.js:INTERACTIVE as CONTROLS",
+        "static/js/foms/tablet-bulk-select.js:pressTimer",
+        "static/js/foms/tablet-bulk-select.js:pressX",
+        "static/js/foms/tablet-bulk-select.js:pressY",
+        "static/js/foms/tablet-bulk-select.js:consumeNextClick as skipNextClick",
+        "static/js/foms/tablet-bulk-select.js:clearPress",
+        "static/js/foms/tablet-bulk-select.js:@176 as onPress",
+        "static/js/foms/tablet-bulk-select.js:@205 as onMove",
+        "static/js/foms/tablet-bulk-select.js:@220 as onClick",
+        "static/js/foms/tablet-bulk-select.js:selectRow as selectByLongPress",
+        "static/js/foms/tablet-bulk-select.js:onMqChange as onScreenChange",
+        "static/js/foms/tablet-bulk-select.js:onSwap as onSwapped"
+      ]
+    }
+  }
+}

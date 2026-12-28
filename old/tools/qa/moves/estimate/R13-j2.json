@@ -1,0 +1,243 @@
+{
+  "moves": {
+    "frontend/estimate/picker/category.ts": {
+      "about": "고르기 칸에 고르기 단추를 붙인다.",
+      "from": [
+        "static/js/wdcalculator/category-picker.js:ENHANCED_ATTR as ENHANCED",
+        "static/js/wdcalculator/category-picker.js:TARGET_SELECTOR as TARGETS",
+        "static/js/wdcalculator/category-picker.js:selectIsHidden as 없앰_selectIsHidden",
+        "static/js/wdcalculator/category-picker.js:currentOption",
+        "static/js/wdcalculator/category-picker.js:triggerLabelText as labelText",
+        "static/js/wdcalculator/category-picker.js:updateTrigger",
+        "static/js/wdcalculator/category-picker.js:mirrorVisibility",
+        "static/js/wdcalculator/category-picker.js:titleFor as createTrigger",
+        "static/js/wdcalculator/category-picker.js:enhance",
+        "static/js/wdcalculator/category-picker.js:enhanceAll",
+        "static/js/wdcalculator/category-picker.js:watch as startCategoryPicker"
+      ]
+    },
+    "frontend/estimate/picker/category-panel.ts": {
+      "about": "고르기 창을 열고 닫는다.",
+      "from": [
+        "static/js/wdcalculator/category-picker.js:overlay",
+        "static/js/wdcalculator/category-picker.js:buildModel as choicesIn",
+        "static/js/wdcalculator/category-picker.js:selectValue as choose",
+        "static/js/wdcalculator/category-picker.js:makeOptionRow as fillBody",
+        "static/js/wdcalculator/category-picker.js:ensureOverlay",
+        "static/js/wdcalculator/category-picker.js:expandGroup as fillGroup",
+        "static/js/wdcalculator/category-picker.js:openPanel",
+        "static/js/wdcalculator/category-picker.js:closePanel"
+      ]
+    },
+    "frontend/estimate/picker/category-position.ts": {
+      "about": "고르기 창을 놓을 자리를 잡는다.",
+      "from": [
+        "static/js/wdcalculator/category-picker.js:PANEL_MARGIN as MARGIN",
+        "static/js/wdcalculator/category-picker.js:PANEL_GAP as GAP",
+        "static/js/wdcalculator/category-picker.js:PANEL_MIN_HEIGHT as MIN_HEIGHT",
+        "static/js/wdcalculator/category-picker.js:PANEL_PREFERRED_MAX as PREFERRED_MAX",
+        "static/js/wdcalculator/category-picker.js:getScrollParents as scrollsInside",
+        "static/js/wdcalculator/category-picker.js:bindScrollListeners as followScroll",
+        "static/js/wdcalculator/category-picker.js:unbindScrollListeners as 없앰_unbindScrollListeners",
+        "static/js/wdcalculator/category-picker.js:positionPanel as placePanel"
+      ]
+    },
+    "frontend/estimate/picker/shell.ts": {
+      "about": "두 고르기 창이 함께 쓰는 껍데기.",
+      "from": [
+        "static/js/wdcalculator/category-picker.js:isMobile as isNarrow",
+        "static/js/wdcalculator/multi-add-picker.js:isMobile as 없앰_isMobile",
+        "static/js/wdcalculator/multi-add-picker.js:expandGroup as setGroupOpen"
+      ]
+    },
+    "frontend/estimate/picker/multi-add.ts": {
+      "about": "여러 개 골라 넣는 창을 열고 닫는다.",
+      "from": [
+        "static/js/wdcalculator/multi-add-picker.js:overlay as view",
+        "static/js/wdcalculator/multi-add-picker.js:state as mode",
+        "static/js/wdcalculator/multi-add-picker.js:addManualRow",
+        "static/js/wdcalculator/multi-add-picker.js:open",
+        "static/js/wdcalculator/multi-add-picker.js:confirm as confirmPicked",
+        "static/js/wdcalculator/multi-add-picker.js:close",
+        "static/js/wdcalculator/multi-add-picker.js:window.WdCalculatorMultiAddPicker.openOptions as openOptionPicker",
+        "static/js/wdcalculator/multi-add-picker.js:window.WdCalculatorMultiAddPicker.openNotes as openNotePicker"
+      ]
+    },
+    "frontend/estimate/picker/multi-add-model.ts": {
+      "about": "고를 거리를 만든다.",
+      "from": [
+        "static/js/wdcalculator/multi-add-picker.js:formatNumberSafe as 없앰_formatNumberSafe",
+        "static/js/wdcalculator/multi-add-picker.js:buildOptionsModel as optionGroups",
+        "static/js/wdcalculator/multi-add-picker.js:buildNotesModel as noteGroups"
+      ]
+    },
+    "frontend/estimate/picker/multi-add-commit.ts": {
+      "about": "고른 것을 입력 칸에 넣는다.",
+      "from": [
+        "static/js/wdcalculator/multi-add-picker.js:commitOptions as addOptions",
+        "static/js/wdcalculator/multi-add-picker.js:triggerRecalc as recalculate",
+        "static/js/wdcalculator/multi-add-picker.js:refreshNotesDisplay as showNotes",
+        "static/js/wdcalculator/multi-add-picker.js:commitNotes as commitPicked"
+      ]
+    },
+    "frontend/estimate/picker/multi-add-sync.ts": {
+      "about": "고치는 중인 견적 카드를 입력 칸에 맞춘다.",
+      "from": [
+        "static/js/wdcalculator/multi-add-picker.js:syncEditingEstimateCard as syncEditingCard",
+        "static/js/wdcalculator/multi-add-picker.js:editingCardSyncTimer as timer",
+        "static/js/wdcalculator/multi-add-picker.js:scheduleEditingCardSync as schedule",
+        "static/js/wdcalculator/multi-add-picker.js:liveCardSyncInitialized as 없앰_liveCardSyncInitialized",
+        "static/js/wdcalculator/multi-add-picker.js:initLiveCardSync as startCardSync"
+      ]
+    },
+    "frontend/estimate/picker/multi-add-view.ts": {
+      "about": "여러 개 고르는 창을 그린다.",
+      "from": [
+        "static/js/wdcalculator/multi-add-picker.js:ensureOverlay as createView",
+        "static/js/wdcalculator/multi-add-picker.js:makeCheckRow as checkRow",
+        "static/js/wdcalculator/multi-add-picker.js:renderGroups",
+        "static/js/wdcalculator/multi-add-picker.js:applyFilter",
+        "static/js/wdcalculator/multi-add-picker.js:updateFooter as showCount"
+      ]
+    },
+    "frontend/estimate/form/notes.ts": {
+      "about": "비고 줄 목록.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:notesList as notes",
+        "static/js/wdcalculator/primary-form.js:notesCategories as 없앰_notesCategories",
+        "static/js/wdcalculator/primary-form.js:loadNotesCategories as 없앰_loadNotesCategories",
+        "static/js/wdcalculator/primary-form.js:addNoteItem",
+        "static/js/wdcalculator/primary-form.js:removeNoteItem as removeNote",
+        "static/js/wdcalculator/primary-form.js:toggleNoteType as 없앰_toggleNoteType",
+        "static/js/wdcalculator/primary-form.js:renderNoteItem as drawNote",
+        "static/js/wdcalculator/primary-form.js:renderAllNotes as drawNotes",
+        "static/js/wdcalculator/primary-form.js:collectNotes",
+        "static/js/wdcalculator/primary-form.js:loadNotes",
+        "static/js/wdcalculator/primary-form.js:formatNotesText",
+        "static/js/wdcalculator/primary-form.js:resetNotesToEmpty as resetNotes",
+        "static/js/wdcalculator/primary-form.js:addNotesBulk",
+        "static/js/wdcalculator/primary-form.js:initNotesUi as startNotes"
+      ]
+    },
+    "frontend/estimate/form/swap.ts": {
+      "about": "고르기 칸과 적는 칸 바꾸기.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:setNoteMode as showSelect",
+        "static/js/wdcalculator/primary-form.js:setOptionMode as 없앰_setOptionMode"
+      ]
+    },
+    "frontend/estimate/form/note-row.ts": {
+      "about": "비고 한 줄.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:createNotesSelectOptions as categoryGroup",
+        "static/js/wdcalculator/primary-form.js:attachNoteItemEvents as listenToRow",
+        "static/js/wdcalculator/primary-form.js:checkIfOptionExists as isStoredNote",
+        "static/js/wdcalculator/primary-form.js:formatNumbersInText"
+      ]
+    },
+    "frontend/estimate/form/base-rows.ts": {
+      "about": "구성품 줄 목록.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:WdCalculatorBaseComponentsUI as 없앰_WdCalculatorBaseComponentsUI",
+        "static/js/wdcalculator/primary-form.js:@386 as 없앰_386",
+        "static/js/wdcalculator/primary-form.js:@389 as 없앰_389",
+        "static/js/wdcalculator/primary-form.js:documentRef@392 as 없앰_documentRef_392",
+        "static/js/wdcalculator/primary-form.js:@398 as 없앰_398",
+        "static/js/wdcalculator/primary-form.js:@410 as 없앰_410",
+        "static/js/wdcalculator/primary-form.js:@549 as ensureBaseRows",
+        "static/js/wdcalculator/primary-form.js:@668 as updateProductOptions",
+        "static/js/wdcalculator/primary-form.js:handleAddBaseComponentClick as addRow",
+        "static/js/wdcalculator/primary-form.js:initBaseComponentsLiveInteractions as startBaseRows"
+      ]
+    },
+    "frontend/estimate/form/base-row-events.ts": {
+      "about": "구성품 줄에서 누르고 적는 것을 받는다.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:liveInteractionsBound as 없앰_liveInteractionsBound",
+        "static/js/wdcalculator/primary-form.js:bindAdditionalFeeEvents as 없앰_bindAdditionalFeeEvents",
+        "static/js/wdcalculator/primary-form.js:ensureDirectFeeInputRow as addFee",
+        "static/js/wdcalculator/primary-form.js:clearEmptyAdditionalFeeRows as removeEmptyFees",
+        "static/js/wdcalculator/primary-form.js:applyBaseMode as changeMode",
+        "static/js/wdcalculator/primary-form.js:handleBaseComponentsContainerClick as onClick",
+        "static/js/wdcalculator/primary-form.js:handleBaseComponentsContainerInput as onInput",
+        "static/js/wdcalculator/primary-form.js:handleBaseComponentsContainerChange as onChange"
+      ]
+    },
+    "frontend/estimate/form/base-row-view.ts": {
+      "about": "구성품 줄을 그린다.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:getProductsOptionsHtml as productOptions",
+        "static/js/wdcalculator/primary-form.js:renderBaseComponentRow as renderBaseRow",
+        "static/js/wdcalculator/primary-form.js:createAdditionalFeeItemEl as renderFee"
+      ]
+    },
+    "frontend/estimate/form/base-row-read.ts": {
+      "about": "구성품 줄을 읽는다.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:readBaseComponentsFromUI as readBaseRows"
+      ]
+    },
+    "frontend/estimate/money/coupon.ts": {
+      "about": "쿠폰 값을 읽고 최종 금액과 할인 글을 칠한다.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:WdCalculatorCouponDisplayHelpers as 없앰_WdCalculatorCouponDisplayHelpers",
+        "static/js/wdcalculator/primary-form.js:defaultCouponValue as DEFAULT_COUPON",
+        "static/js/wdcalculator/primary-form.js:@912 as 없앰_912",
+        "static/js/wdcalculator/primary-form.js:getCouponValue",
+        "static/js/wdcalculator/primary-form.js:applyFinalPriceStyle",
+        "static/js/wdcalculator/primary-form.js:applyCouponDiscountStyle"
+      ]
+    },
+    "frontend/estimate/form/option-row.ts": {
+      "about": "추가 옵션 한 줄.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:WdCalculatorAdditionalOptionsUI as 없앰_WdCalculatorAdditionalOptionsUI",
+        "static/js/wdcalculator/primary-form.js:getCategories as 없앰_getCategories",
+        "static/js/wdcalculator/primary-form.js:@980 as 없앰_980",
+        "static/js/wdcalculator/primary-form.js:@987 as 없앰_987",
+        "static/js/wdcalculator/primary-form.js:@996 as 없앰_996",
+        "static/js/wdcalculator/primary-form.js:getAllOptionsHtml as categoryGroup",
+        "static/js/wdcalculator/primary-form.js:setToggleIcon as choose",
+        "static/js/wdcalculator/primary-form.js:findMatchedValue",
+        "static/js/wdcalculator/primary-form.js:renderAdditionalOptionRowHtml as rowContent",
+        "static/js/wdcalculator/primary-form.js:wireAdditionalOptionRow as listenToRow",
+        "static/js/wdcalculator/primary-form.js:@1192 as appendOptionRow"
+      ]
+    },
+    "frontend/estimate/form/option-rows.ts": {
+      "about": "추가 옵션 줄 목록.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:loadAdditionalOptionRows as loadOptionRows",
+        "static/js/wdcalculator/primary-form.js:readAdditionalOptionRowsFromUI as readOptionRows",
+        "static/js/wdcalculator/primary-form.js:WdCalculatorAddOptionButton as 없앰_WdCalculatorAddOptionButton",
+        "static/js/wdcalculator/primary-form.js:@1284 as 없앰_1284",
+        "static/js/wdcalculator/primary-form.js:@1286 as 없앰_1286",
+        "static/js/wdcalculator/primary-form.js:handleAddOptionButtonClick as 없앰_handleAddOptionButtonClick",
+        "static/js/wdcalculator/primary-form.js:initAddOptionButton as startAddOptionButton"
+      ]
+    },
+    "frontend/estimate/form/products.ts": {
+      "about": "제품 목록을 받는다.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:WdCalculatorCalculateButton as 없앰_WdCalculatorCalculateButton",
+        "static/js/wdcalculator/primary-form.js:calculateEstimate as 없앰_calculateEstimate",
+        "static/js/wdcalculator/primary-form.js:@1333 as 없앰_1333",
+        "static/js/wdcalculator/primary-form.js:handleCalculateButtonClick as 없앰_handleCalculateButtonClick",
+        "static/js/wdcalculator/primary-form.js:initCalculateButton as 없앰_initCalculateButton",
+        "static/js/wdcalculator/primary-form.js:WdCalculatorProductCatalogUI as 없앰_WdCalculatorProductCatalogUI",
+        "static/js/wdcalculator/primary-form.js:@1372 as 없앰_1372",
+        "static/js/wdcalculator/primary-form.js:setProducts as 없앰_setProducts",
+        "static/js/wdcalculator/primary-form.js:@1376 as 없앰_1376",
+        "static/js/wdcalculator/primary-form.js:@1379 as 없앰_1379",
+        "static/js/wdcalculator/primary-form.js:@1380 as 없앰_1380",
+        "static/js/wdcalculator/primary-form.js:@1391 as 없앰_1391",
+        "static/js/wdcalculator/primary-form.js:syncBaseComponentsAfterProductsLoad as showProducts",
+        "static/js/wdcalculator/primary-form.js:loadProducts",
+        "static/js/wdcalculator/primary-form.js:updateProductSelect as 없앰_updateProductSelect",
+        "static/js/wdcalculator/primary-form.js:showProductInfo as 없앰_showProductInfo",
+        "static/js/wdcalculator/primary-form.js:handleProductSelectChange as 없앰_handleProductSelectChange",
+        "static/js/wdcalculator/primary-form.js:bindProductSelect as 없앰_bindProductSelect"
+      ]
+    }
+  }
+}

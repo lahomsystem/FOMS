@@ -1,0 +1,40 @@
+foms/services/estimate_order_link_runtime.py	공용 틀(옮기지 않음)	견적과 주문 연결을 옛 표에서 새 표로 바꾸는 도구다. 요청이나 워커에서 부르는 곳이 없고 마이그레이션 · 관리자 정리 스크립트 · PG 시험만 부른다(확인)
+foms/services/estimate_order_link_backfill.py	공용 틀(옮기지 않음)	위와 같다. 한 번 쓰는 옮김 도구
+foms/services/estimate_order_link_audit.py	공용 틀(옮기지 않음)	위와 같다. 한 번 쓰는 점검 도구
+static/js/orders/estimate-preview.js	주문(20번)	주문 고치기 화면의 견적서 탭이 싣는다. 주문 스크립트와 전역 이름으로 얽혀 있고 채널톡으로 견적서 그림을 보내는 길이 여기 있다
+static/js/orders/estimate-table-columns.js	주문(20번)	견적서 탭의 표 칸 너비. estimate-preview.js 와 한 몸
+templates/orders/estimate_pane.html	주문(20번)	주문 고치기 화면이 끼워 넣는 견적서 탭 조각
+templates/orders/share_estimate_body.html	주문(20번) 또는 고객 공유	고객에게 보내는 공유 화면이 그린다(order_share.py)
+templates/orders/share_estimate_view.html	주문(20번) 또는 고객 공유	위와 같다
+foms/services/estimate_service.py:_parse_money_amount	공용 틀(foms/core/money)	이름은 견적이지만 주문 문서에서 돈을 읽는 도구다. foms/core/money.py 가 이미 기대고 완료 · 정산 · 이력 · 수당이 빌려 쓴다
+foms/services/estimate_service.py:_extract_deposit_amount	공용 틀(foms/core/money)	위와 같다(예약금)
+foms/services/estimate_service.py:_extract_discount_amount	공용 틀(foms/core/money)	위와 같다(할인)
+foms/services/estimate_service.py:_extract_free_input_text	공용 틀(foms/core/money)	위와 같다(자유 입력 글)
+foms/services/estimate_service.py:_parse_free_input_line	공용 틀(foms/core/money)	위와 같다
+foms/services/estimate_service.py:_parse_free_input_lines	공용 틀(foms/core/money)	위와 같다
+foms/services/estimate_service.py:_sum_free_input_amount_from_text	공용 틀(foms/core/money)	위와 같다
+foms/services/estimate_service.py:_extract_free_input_amount	공용 틀(foms/core/money)	위와 같다
+foms/services/estimate_service.py:_balance_after_payments	공용 틀(foms/core/money)	위와 같다(잔금)
+foms/services/estimate_service.py:_overpaid_after_payments	공용 틀(foms/core/money)	위와 같다(더 받은 돈)
+foms/services/estimate_service.py:build_measurement_manager_phone_map	공용 틀(사람 · 연락처)	실측 담당 전화. 생산 · 시공 · 출고 · 현황판이 빌려 쓴다. 견적과 상관없다
+foms/services/estimate_service.py:resolve_manager_phone_from_map	공용 틀(사람 · 연락처)	위와 같다
+foms/services/estimate_service.py:resolve_manager_phone_from_measurement_settings	공용 틀(사람 · 연락처)	위와 같다
+foms/services/orders/estimate_defaults.py:ERP_DRAFT_PLACEHOLDER_CUSTOMER	주문(20번)	쓰다 만 주문의 빈 칸 글자. 견적과 상관없다(PHONE · PRODUCT 도 같다)
+foms/services/orders/estimate_defaults.py:ESTIMATE_COMPANY_INFO	공용 틀(회사 설정)	회사마다 다른 값은 설정에서 읽는다(FACTORY2 · 안내 글 · resolve_estimate_company_info · resolve_estimate_payment_info 도 같다)
+foms/services/freelancer_screens/wdcalculator.py	공용 틀(로그인 · 권한)	프리랜서가 들어갈 수 있는 주소 이름 목록. 로그인 문이 읽는다. 주소 이름(endpoint)을 바꾸지 않으므로 손대지 않는다
+wdcalculator_db.py	공용 틀(foms/core)	계산기 DB 의 엔진 · 세션. 구역 코드는 바탕의 문으로만 쓴다. 파일은 그대로 둔다
+wdcalculator_models.py	공용 틀(모델)	계산기 DB 표. models.py 와 같은 자리로 본다. 그대로 둔다
+foms/api/wdcalculator/__init__.py	남김(지우는 창)	옛 Blueprint 를 내보내는 문. 주소 등록은 옛 그대로
+foms/api/wdcalculator/blueprint.py:wdcalculator_bp	남김(지우는 창)	주소가 달린 옛 Blueprint. 스위치가 이 주소 위에 얹힌다
+foms/api/erp_estimates.py:erp_estimates_bp	남김(지우는 창)	위와 같다
+foms/services/wdcalculator/__init__.py	남김(지우는 창)	상담 AI · 회사 지식이 이 길로 부른다
+foms/services/wdcalculator/pricing.py	견적 계산기(사본만)	상담 AI 와 회사 지식이 워커에서 부른다. 스위치가 닿지 않으니 새 사본만 만들고 옛 파일은 지우는 창까지 둔다
+foms/services/wdcalculator/catalog.py	견적 계산기(사본만)	위와 같다(워커가 단가표를 읽는 길)
+static/js/wdcalculator/spec-width-eval.js	견적 계산기(사본) + 옛 파일은 주문 마법사 몫	templates/orders/wizard/wizard_shell.html 도 싣는다. 옛 파일은 그대로 두고 새 사본을 만든다
+static/css/wdcalculator/category-picker.css	견적 계산기(사본) + 옛 파일은 공용 틀	상담 · 협력사 · 주문 · 도면 화면도 싣는다. 옛 파일은 그대로 둔다
+static/css/wdcalculator/multi-add-picker.css	견적 계산기(사본) + 옛 파일은 공용 틀	위와 같다
+static/js/wdcalculator/wdcalculator-entry.js	옮기지 않음(없앰)	조각을 늦게 싣는 도구. 빌드가 한 묶음으로 내므로 새 코드에는 필요 없다. 옛 화면이 도는 동안은 둔다
+static/js/orders/erp-spec-calc.js	주문(20번) — 이 구역 주소를 부른다	주문 화면이 단가표 읽기 주소 셋을 부른다(아주 자주 부른다). 주소와 답 모양을 바꾸면 안 된다
+templates/orders/edit_order.html	주문(20번) — 이 구역 주소를 부른다	견적 찾기 · 잇기 · 끊기 · 주문 견적 주소 넷을 부른다. 주소와 답 모양을 바꾸면 안 된다
+static/js/orders/erp-wdc-split.js	주문(20번) — 이 구역 화면을 안에 띄운다	계산기를 ?embedded=1 로 띄운다. 이 약속(주소 · 안에서 주고받는 신호)을 지킨다
+data/products.json 들(처음 채우는 파일 넷)	공용 틀(자료 파일)	단가표가 비었을 때 읽는 파일. 길은 바탕의 문으로 받는다

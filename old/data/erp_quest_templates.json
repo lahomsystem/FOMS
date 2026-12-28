@@ -1,0 +1,88 @@
+{
+  "version": 2,
+  "stages": {
+    "RECEIVED": {
+      "title": "접수 확인",
+      "description": "온라인 플랫폼 또는 예약금 입금으로 접수된 주문을 확인하고 FOMS에 입력합니다.",
+      "owner_team": "CS",
+      "required_approvals": [
+        "CS"
+      ],
+      "next_stage": "MEASURE"
+    },
+    "MEASURE": {
+      "title": "실측 완료",
+      "description": "영업팀 직접 방문 또는 고객 셀프 실측을 통해 현장 데이터를 수집합니다.",
+      "owner_team": "SALES",
+      "required_approvals": [
+        "CS",
+        "SALES"
+      ],
+      "next_stage": "DRAWING"
+    },
+    "DRAWING": {
+      "title": "도면 작성",
+      "description": "실측 정보를 바탕으로 스케치업 프로그램으로 3D 도면을 작성하고 FOMS에 업로드합니다.",
+      "owner_team": "DRAWING",
+      "required_approvals": [
+        "DRAWING"
+      ],
+      "next_stage": "CONFIRM"
+    },
+    "CONFIRM": {
+      "title": "고객 컨펌 완료",
+      "description": "도면을 고객에게 전달하고 확인을 받습니다. 수정 필요 시 도면팀에 전달 후 재작업합니다.",
+      "owner_team": "SALES",
+      "required_approvals": [
+        "CS",
+        "SALES"
+      ],
+      "next_stage": "PRODUCTION"
+    },
+    "PRODUCTION": {
+      "title": "생산 확인",
+      "description": "컨펌된 도면을 바탕으로 가구를 생산합니다.",
+      "owner_team": "PRODUCTION",
+      "required_approvals": [
+        "PRODUCTION"
+      ],
+      "next_stage": "CONSTRUCTION"
+    },
+    "CONSTRUCTION": {
+      "title": "시공",
+      "description": "출고팀 일정표에 따라 시공팀이 방문하여 가구를 설치합니다.",
+      "owner_team": "CONSTRUCTION",
+      "required_approvals": [
+        "CONSTRUCTION"
+      ],
+      "next_stage": "COMPLETED"
+    },
+    "CS": {
+      "title": "CS 확인",
+      "description": "시공 완료 후 CS 접수 및 AS 처리를 진행합니다.",
+      "owner_team": "CS",
+      "required_approvals": [
+        "CS"
+      ],
+      "next_stage": "COMPLETED"
+    },
+    "COMPLETED": {
+      "title": "완료",
+      "description": "모든 프로세스가 완료된 최종 상태입니다.",
+      "owner_team": "CS",
+      "required_approvals": [
+        "CS"
+      ],
+      "next_stage": null
+    },
+    "AS": {
+      "title": "AS 확인",
+      "description": "CS 단계에서 AS가 필요한 경우 진행되는 서브 프로세스입니다.",
+      "owner_team": "CS",
+      "required_approvals": [
+        "CS"
+      ],
+      "next_stage": "CS"
+    }
+  }
+}

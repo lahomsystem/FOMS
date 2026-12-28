@@ -1,0 +1,15 @@
+# 서버가 파일을 바로 내주는 저장소. FOMS_QA_LOCAL_FILES=1 로 띄운다. 도면 링크와 바로 올리기는 이때 닫힌다.
+/api/files/view/orders/1/drawing/d1.png
+/api/files/view/orders/1/drawing/memo.pdf
+/api/files/view/orders/3/drawing/gone.png => 404
+/api/files/view/orders/1/attachments/bin1.png => 404
+@freelancer /api/files/view/orders/2/attachments/f1.png
+@a1 /api/files/view/orders/5/drawing/d1.png
+@a1 /api/files/view/orders/1/drawing/d1.png => 403
+/api/files/download/orders/1/drawing/d1.png
+/api/files/download/orders/1/drawing/memo.pdf
+/api/files/download/orders/3/drawing/gone.png => 404
+@freelancer /api/files/download/orders/1/drawing/d1.png => 403
+/api/files/thumb/orders/1/attachments/m1.png?w=320
+/api/files/thumb/orders/1/attachments/m2.png?w=640
+/api/files/thumb/orders/1/drawing/memo.pdf => 404

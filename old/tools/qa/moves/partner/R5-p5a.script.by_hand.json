@@ -1,0 +1,122 @@
+{
+  "static/js/partner/partner-upload-shrink.js:file": {
+    "why": "약속을 잇던 것을 async 함수로 적고, 줄이는 공용 함수는 hub 로 찾는다. 품질과 PNG 를 다루는 규칙은 같다.",
+    "test": "tests/frontend/partner_portal/upload-shrink.test.ts::사진은 직원 화면과 같은 품질로 줄이고 큰 PNG 는 JPG 로 바꾼다"
+  },
+  "static/js/partner/partner-upload-shrink.js:formData": {
+    "why": "폼의 값을 배열에 옮겨 담던 단계를 줄였다. 담는 차례와 파일 이름은 같다.",
+    "test": "tests/frontend/partner_portal/upload-shrink.test.ts::폼의 글은 그대로, 사진은 하나씩 줄여 차례대로 담는다"
+  },
+  "static/js/partner/partner-portal.js:errorText": {
+    "why": "바탕의 reasonText 가 같은 일을 하므로 그것에 맡긴다.",
+    "test": "tests/frontend/partner_portal/upload-send.test.ts::답이 없으면 까닭도 빈 글이다"
+  },
+  "static/js/partner/partner-portal.js:setStatus": {
+    "why": "빈 글을 넘기면 비우는 것까지 같고, 쓰지 않던 빈 값 처리만 뺐다.",
+    "test": "tests/frontend/partner_portal/upload-send.test.ts::상태 글은 오류일 때만 붉게 보이고, 상태 자리가 없는 화면에서는 아무 일도 없다"
+  },
+  "static/js/partner/partner-portal.js:withOrderId": {
+    "why": "글자를 잇는 꼴만 바꿨다. 0 자리를 찾는 식은 같다.",
+    "test": "tests/frontend/partner_portal/upload-send.test.ts::주소의 0 자리만 주문 번호로 바꾼다"
+  },
+  "static/js/partner/partner-portal.js:postJson": {
+    "why": "보내고 답을 읽는 일을 파일 올리기와 함께 쓰는 post 로 모았다. 주소 · 몸통 · 거절 글은 같다.",
+    "test": "tests/frontend/partner_portal/upload-send.test.ts::주문을 JSON 으로 보내고 답의 내용을 돌려준다"
+  },
+  "static/js/partner/partner-portal.js:uploadOne": {
+    "why": "보내고 답을 읽는 일을 주문 보내기와 함께 쓰는 post 로 모았다. 담는 차례와 거절 글은 같다.",
+    "test": "tests/frontend/partner_portal/upload-send.test.ts::파일은 종류와 함께 보내고, 제품 사진에만 제품 차례를 붙인다"
+  },
+  "static/js/partner/partner-portal.js:uploadFiles": {
+    "why": "폼 안의 파일 칸을 읽는 일을 filesInForm 으로 나눴다. 올리는 차례와 상태 글은 같다.",
+    "test": "tests/frontend/partner_portal/upload-send.test.ts::폼에 파일을 바로 고르는 칸이 있으면 그 파일을 먼저 올린다"
+  },
+  "static/js/partner/partner-photo-stage.js:filesOf": {
+    "why": "고른 파일을 화면 요소에 붙이지 않고 따로 적어 둔다(WeakMap). 이름은 pickedIn 이다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::고른 사진은 미리보기로 보이고 수가 적힌다"
+  },
+  "static/js/partner/partner-photo-stage.js:zoneOf": {
+    "why": "찾을 자리가 없을 때 비어 있는 것을 한 줄로 적었다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::제품이 없거나 공통 칸이 없으면 옮기는 단추가 없고, 초안 도면에는 늘 없다"
+  },
+  "static/js/partner/partner-photo-stage.js:cards": {
+    "why": "목록을 배열로 바꾸는 글만 새로 적었다. 찾는 자리는 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::제품 연결 목록은 열 때 지금 제품 이름으로 바뀐다"
+  },
+  "static/js/partner/partner-photo-stage.js:cardName": {
+    "why": "글자를 잇는 꼴만 바꿨다. 보이는 이름은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::제품 연결 목록은 열 때 지금 제품 이름으로 바뀐다"
+  },
+  "static/js/partner/partner-photo-stage.js:button": {
+    "why": "그림표를 HTML 글자로 넣지 않고 요소로 만들어 넣는다. 단추의 모양과 이름은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::공통 사진을 제품에 붙이고 다시 공통으로 돌린다"
+  },
+  "static/js/partner/partner-photo-stage.js:fillLinks": {
+    "why": "목록을 비우고 채우는 꼴만 바꿨다. 고를 것과 값은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::제품 연결 목록은 열 때 지금 제품 이름으로 바뀐다"
+  },
+  "static/js/partner/partner-photo-stage.js:tile": {
+    "why": "미리보기와 이름 줄을 만드는 일을 thumb · nameLine 으로 나눴다. 놓는 차례와 클래스는 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::브라우저가 못 그리는 파일은 그림표로 보인다"
+  },
+  "static/js/partner/partner-photo-stage.js:render": {
+    "why": "미리보기 주소를 화면 요소에 붙이지 않고 따로 적어 둔다(WeakMap). 다시 그릴 때 놓아주는 것은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::다시 그릴 때마다 앞서 만든 미리보기 주소를 놓아준다"
+  },
+  "static/js/partner/partner-photo-stage.js:window.PartnerPhotos.files": {
+    "why": "window 에 걸지 않고 내보낸다. 이름은 filesOf 이고, 베낀 목록을 주는 것은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::돌려받은 파일 목록을 고쳐도 칸은 그대로다. 칸이 없으면 빈 목록이다"
+  },
+  "static/js/partner/partner-photo-stage.js:window.PartnerPhotos.commonJobs": {
+    "why": "window 에 걸지 않고 내보낸다. 공통 사진이 먼저, 초안 도면이 나중인 것은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::올릴 목록은 공통 사진이 먼저, 초안 도면이 나중이다"
+  },
+  "static/js/partner/partner-photo-stage.js:accepts": {
+    "why": "글자 앞뒤를 견주는 것을 startsWith · endsWith 로 적었다. 받는 형식은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::형식이 비어 있는 파일은 이름 끝으로 가린다"
+  },
+  "static/js/partner/partner-photo-stage.js:note": {
+    "why": "너무 큰 파일을 글자 하나에 묶어 세던 것을 한도별로 센다. 보이는 글은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::받지 않는 형식과 너무 큰 파일은 빼고 까닭을 보인다"
+  },
+  "static/js/partner/partner-photo-stage.js:add": {
+    "why": "크기를 보는 일을 한도 둘(동영상 · 그 밖)로 적었다. 빼는 차례와 한 칸의 한도는 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::한 칸에는 50개까지만 들어간다"
+  },
+  "static/js/partner/partner-photo-stage.js:move": {
+    "why": "옮길 칸이 없으면 그만두는 것과 두 칸을 다시 그리는 것은 같고, 한 줄로 옮긴다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::공통 사진을 제품에 붙이고 다시 공통으로 돌린다"
+  },
+  "static/js/partner/partner-photo-stage.js:pasteTarget": {
+    "why": "보이는 제품을 찾는 일을 shownItemZone 으로 나눴다. 찾는 차례는 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::붙여넣은 사진은 커서가 있는 칸이나 그 제품 카드로 간다"
+  },
+  "static/js/partner/partner-photo-stage.js:bind": {
+    "why": "듣는 함수마다 이름을 붙여 밖으로 꺼냈다. 듣는 일과 차례는 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::고른 사진은 미리보기로 보이고 수가 적힌다"
+  },
+  "static/js/partner/partner-photo-stage.js:@180": {
+    "why": "누른 단추의 차례를 읽는 일(indexAt)과 고르기 창을 여는 일(openPicker)을 나눴다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::빼기를 누르면 그 사진만 빠지고, 이어서 누르면 다음 사진이 빠진다"
+  },
+  "static/js/partner/partner-photo-stage.js:@193": {
+    "why": "이름을 붙이고 사진을 옮기는 줄을 합쳤다. 카드가 지워지기 전에 도는 것은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::제품 카드를 빼면 그 사진이 공통으로 돌아간다"
+  },
+  "static/js/partner/partner-photo-stage.js:@201": {
+    "why": "이름을 붙이고 제품 연결 목록을 읽는 줄을 나눴다. 같은 파일을 다시 고를 수 있게 칸을 비우는 것도 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::같은 사진을 두 번 고르면 두 장으로 들어간다"
+  },
+  "static/js/partner/partner-photo-stage.js:@211": {
+    "why": "이름만 붙였다. 받을 칸이 없으면 브라우저에 맡기는 것은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::글을 붙여넣거나 받을 칸이 없으면 브라우저에 맡긴다"
+  },
+  "static/js/partner/partner-photo-stage.js:@221": {
+    "why": "끌기와 놓기를 한 함수(onDrag)로 두고 문서에 두 번 단다. 하는 일은 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::끌고 있는 칸만 밝아지고, 놓으면 들어간다"
+  },
+  "static/js/partner/partner-photo-stage.js:@233": {
+    "why": "이름만 붙였다. 목록을 다시 채우는 때는 같다.",
+    "test": "tests/frontend/partner_portal/upload-photos.test.ts::제품 연결 목록은 열 때 지금 제품 이름으로 바뀐다"
+  }
+}

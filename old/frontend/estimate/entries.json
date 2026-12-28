@@ -1,0 +1,4 @@
+{
+  "screens": { "estimate": "main.ts" },
+  "styles": { "estimate.css": "main.css" }
+}

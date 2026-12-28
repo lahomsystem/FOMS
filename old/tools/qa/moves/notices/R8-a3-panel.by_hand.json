@@ -1,0 +1,98 @@
+{
+  "window.FOMSNotificationWrite.fetch": {
+    "why": "옵션을 합치는 글을 짧게 썼다. 머리글과 로그인 정보는 전과 같다.",
+    "test": "tests/frontend/alerts/write.test.ts::표시와 로그인 정보를 옛것과 똑같이 더해 보낸다: %s"
+  },
+  "deepHref": {
+    "why": "주소를 잇는 글만 바꿨다.",
+    "test": "tests/frontend/alerts/panel.test.ts::목록을 똑같이 그린다: %s"
+  },
+  "CONSULT_LINK_TYPES": {
+    "why": "참만 적힌 묶음을 이름 목록으로 바꿨다. 이름 셋은 같다.",
+    "test": "tests/frontend/alerts/panel.test.ts::상담 알림의 주소를 링크로 바꾼다: %s"
+  },
+  "messageHtml": {
+    "why": "글을 저절로 안전하게 바꾸는 html 로 그린다. 주소마다 같은 링크가 나온다.",
+    "test": "tests/frontend/alerts/panel.test.ts::상담 알림의 주소를 링크로 바꾼다: %s"
+  },
+  "itemHtml": {
+    "why": "55줄짜리 함수를 본문 · 단추 자리로 나누고 html 로 그린다. 나오는 화면은 같다.",
+    "test": "tests/frontend/alerts/panel.test.ts::목록을 똑같이 그린다: %s"
+  },
+  "renderList": {
+    "why": "다 그렸다고 알리는 두 줄짜리 함수를 안으로 합쳤다. 신호는 전처럼 한 번 간다.",
+    "test": "tests/frontend/alerts/panel.test.ts::목록을 똑같이 그린다: %s"
+  },
+  "renderListRows": {
+    "why": "html 로 그리고, 급한 알림을 고르는 조건을 한 곳에 모았다.",
+    "test": "tests/frontend/alerts/panel.test.ts::목록을 똑같이 그린다: %s"
+  },
+  "loadList": {
+    "why": "기다리는 글을 await 로 바꾸고 받는 일을 fetchList 로 뗐다. 요청과 실패 글은 같다.",
+    "test": "tests/frontend/alerts/panel.test.ts::목록을 못 받으면 그렇다고 적고, 다시 열면 또 받는다"
+  },
+  "postWrite": {
+    "why": "보내는 함수를 안으로 합치고, 주소 앞부분을 한 곳에 뒀다. 실패로 보는 조건은 같다.",
+    "test": "tests/frontend/alerts/panel.test.ts::보내는 스크립트가 없으면 실패로 알린다"
+  },
+  "onItemNav": {
+    "why": "await 로 바꿨다. 읽음을 기다렸다 옮겨 가고 실패해도 옮겨 가는 것은 같다.",
+    "test": "tests/frontend/alerts/panel.test.ts::안 읽은 줄은 읽음을 남긴 뒤에 옮겨 간다"
+  },
+  "onReadItem": {
+    "why": "세 단추가 똑같이 하던 막기 · 보내기 · 실패 알림을 pressRow 로 모았다.",
+    "test": "tests/frontend/alerts/panel.test.ts::줄 단추를 누르면 남기고 배지를 맞춘다: %s"
+  },
+  "onArchiveItem": {
+    "why": "세 단추가 똑같이 하던 막기 · 보내기 · 실패 알림을 pressRow 로 모았다.",
+    "test": "tests/frontend/alerts/panel.test.ts::줄 단추를 누르면 남기고 배지를 맞춘다: %s"
+  },
+  "onAck": {
+    "why": "세 단추가 똑같이 하던 막기 · 보내기 · 실패 알림을 pressRow 로 모았다.",
+    "test": "tests/frontend/alerts/panel.test.ts::줄 단추가 실패하면 알리고 다시 누를 수 있다: %s"
+  },
+  "onReadAll": {
+    "why": "두 단추가 똑같이 하던 일을 pressAll 로 모았다.",
+    "test": "tests/frontend/alerts/panel.test.ts::모두 읽음과 모두 삭제: %s"
+  },
+  "onArchiveAll": {
+    "why": "두 단추가 똑같이 하던 일을 pressAll 로 모았다. 묻는 때는 같다.",
+    "test": "tests/frontend/alerts/panel.test.ts::모두 삭제를 물었을 때 그만두면 보내지 않는다"
+  },
+  "renderBadge": {
+    "why": "종이 없으면 돌아가던 줄을 뺐다. 없으면 고칠 것도 없다.",
+    "test": "tests/frontend/alerts/panel.test.ts::안 읽은 수를 종마다 적고, 화면을 갈아 끼우면 다시 적는다"
+  },
+  "currentBadgeCount": {
+    "why": "없으면 0 으로 보는 조건을 짧게 썼다.",
+    "test": "tests/frontend/alerts/panel.test.ts::다른 스크립트가 없어도 하던 만큼 한다: %s"
+  },
+  "subscribeBadge": {
+    "why": "구독할 곳이 없을 때 0 을 적던 줄을 뺐다. 시작할 때 바로 뒤에서 수를 적으므로 화면은 같다.",
+    "test": "tests/frontend/alerts/panel.test.ts::다른 스크립트가 없어도 하던 만큼 한다: %s"
+  },
+  "refreshBadge": {
+    "why": "없으면 넘어가는 조건을 짧게 썼다.",
+    "test": "tests/frontend/alerts/panel.test.ts::다른 스크립트가 없어도 하던 만큼 한다: %s"
+  },
+  "hasOffcanvas": {
+    "why": "있는지 묻고 다시 꺼내던 두 걸음을 하나로 합쳤다.",
+    "test": "tests/frontend/alerts/panel.test.ts::다른 스크립트가 없어도 하던 만큼 한다: %s"
+  },
+  "setExpanded": {
+    "why": "도는 글만 짧게 썼다.",
+    "test": "tests/frontend/alerts/panel.test.ts::종으로 열고 닫고, 다른 곳을 누르면 그대로 둔다"
+  },
+  "openSheet": {
+    "why": "창을 꺼내는 일을 offcanvasOf 로 바꿨다. 차례는 같다.",
+    "test": "tests/frontend/alerts/panel.test.ts::종으로 열고 닫고, 다른 곳을 누르면 그대로 둔다"
+  },
+  "closeSheet": {
+    "why": "창을 꺼내는 일을 offcanvasOf 로 바꿨다. 차례는 같다.",
+    "test": "tests/frontend/alerts/panel.test.ts::종으로 열고 닫고, 다른 곳을 누르면 그대로 둔다"
+  },
+  "window.FOMSNotificationCenter.refreshIfOpen": {
+    "why": "조건을 짧게 썼다.",
+    "test": "tests/frontend/alerts/panel.test.ts::밖에서 부르는 이름으로 열고, 열려 있을 때만 다시 받는다"
+  }
+}

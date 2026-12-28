@@ -1,0 +1,55 @@
+{
+  "moves": {
+    "frontend/ship_board/side-sheet/drawer.ts": {
+      "about": "옆에 뜨는 세부 창 하나를 만들고, 채우고, 닫는다.",
+      "from": [
+        "static/js/shipment/pc-ship-sheet.js:drawer",
+        "static/js/shipment/pc-ship-sheet.js:openRow as opened",
+        "static/js/shipment/pc-ship-sheet.js:loadSeq",
+        "static/js/shipment/pc-ship-sheet.js:el as make",
+        "static/js/shipment/pc-ship-sheet.js:ensureDrawer",
+        "static/js/shipment/pc-ship-sheet.js:body as drawerBody",
+        "static/js/shipment/pc-ship-sheet.js:setMessage as say",
+        "static/js/shipment/pc-ship-sheet.js:setOpenLink as linkOrder",
+        "static/js/shipment/pc-ship-sheet.js:close as closeDrawer"
+      ]
+    },
+    "frontend/ship_board/side-sheet/load.ts": {
+      "about": "누른 줄의 세부를 받아 창에 넣는다.",
+      "from": [
+        "static/js/shipment/pc-ship-sheet.js:sheetUrl",
+        "static/js/shipment/pc-ship-sheet.js:load",
+        "static/js/shipment/pc-ship-sheet.js:open as openDrawer"
+      ]
+    },
+    "frontend/ship_board/side-sheet/for-pc.ts": {
+      "about": "태블릿과 함께 쓰는 세부 글을 PC 에 맞게 고친다.",
+      "from": [
+        "static/js/shipment/pc-ship-sheet.js:adaptForPc as fitForPc",
+        "static/js/shipment/pc-ship-sheet.js:copyText",
+        "static/js/shipment/pc-ship-sheet.js:loadAsLog"
+      ]
+    },
+    "frontend/ship_board/side-sheet/save.ts": {
+      "about": "세부 창에서 고친 시공시간을 저장한다.",
+      "from": [
+        "static/js/shipment/pc-ship-sheet.js:showSaveError as showError",
+        "static/js/shipment/pc-ship-sheet.js:refreshDay",
+        "static/js/shipment/pc-ship-sheet.js:save"
+      ]
+    },
+    "frontend/ship_board/side-sheet/sheet.ts": {
+      "about": "PC 에서 누른 줄의 세부 창을 연다.",
+      "from": [
+        "static/js/shipment/pc-ship-sheet.js:PC_QUERY as PC",
+        "static/js/shipment/pc-ship-sheet.js:ROW_SEL as ROW",
+        "static/js/shipment/pc-ship-sheet.js:SKIP_SEL as OWN_JOB",
+        "static/js/shipment/pc-ship-sheet.js:isPc",
+        "static/js/shipment/pc-ship-sheet.js:hasSelection",
+        "static/js/shipment/pc-ship-sheet.js:@227 as onClick",
+        "static/js/shipment/pc-ship-sheet.js:@243 as onKey",
+        "static/js/shipment/pc-ship-sheet.js:@257 as closeIfGone"
+      ]
+    }
+  }
+}

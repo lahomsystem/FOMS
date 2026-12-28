@@ -1,0 +1,41 @@
+{% extends "wdcalculator/layout.html" %}
+
+{% block title %}가구 견적 계산기{% endblock %}
+
+{% block styles %}
+{{ super() }}
+{% include 'wdcalculator/partials/wdcalculator_styles.html' %}
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/wd-line.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/mobile.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/builder.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/category-picker.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/multi-add-picker.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/tablet-skin.css') }}">
+{% if request.args.get('embedded') == '1' %}
+<link rel="stylesheet" href="{{ asset_url('css/orders/erp-wdc-split.css') }}">
+{% endif %}
+{# 태블릿 v2 FOUC 근본 제거: defer 스킨 빌드 전 PC 마크업 플래시 차단(파싱 시점 선제 은닉).
+   fail-open 은 tablet-skin.css @keyframes wdc2-failopen(3s) — 스킨 JS 사망 시 자동 복귀. #}
+<script>
+(function () {
+  try {
+    if (window.location.search.indexOf('embedded=1') !== -1) { return; }
+    if (window.matchMedia('(min-width: 992px) and (orientation: landscape) and (pointer: coarse)').matches) {
+      document.documentElement.classList.add('wdc-tablet-pending');
+    }
+  } catch (e) { /* fail-open: pending 미부여 = PC 즉시 표시 */ }
+})();
+</script>
+{% endblock %}
+
+{% block content %}
+{% include 'wdcalculator/partials/wdcalculator_body.html' %}
+{% include 'wdcalculator/partials/wdcalculator_scripts_config.html' %}
+{% include 'wdcalculator/partials/wdcalculator_scripts.html' %}
+<script src="{{ asset_url('js/wdcalculator/tablet-skin.js') }}" defer></script>
+{% if request.args.get('embedded') == '1' %}
+<script src="{{ asset_url('js/wdcalculator/embedded-shell.js') }}" defer></script>
+{% else %}
+<script src="{{ asset_url('js/wdcalculator/mobile-enhance.js') }}" defer></script>
+{% endif %}
+{% endblock %}

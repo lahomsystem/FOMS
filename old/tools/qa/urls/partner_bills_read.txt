@@ -1,0 +1,102 @@
+# 거래명세서 구역의 읽기. 명세서 · 입금 번호가 무엇을 가리키는지는 준비물 partner_work · partner_money 의 머리 글에 있다.
+# 화면
+@cs GET /erp/partner-statements
+@cs GET /erp/partner-statements?order=9
+@cs GET /erp/partner-statements?order=99999
+@cs GET /erp/partner-statements?order=%EA%B8%80%EC%9E%90
+@cs GET /erp/partner-statements/1
+@cs GET /erp/partner-statements/2
+@cs GET /erp/partner-statements/9
+@cs GET /erp/partner-statements/99999 => 404
+@cs GET /erp/partner-statements/orders/1/options
+@cs GET /erp/partner-statements/orders/2/options
+@cs GET /erp/partner-statements/orders/9/options
+@cs GET /erp/partner-statements/orders/99999/options => 404
+@cs GET /erp/partner-statements/width-presets
+@cs GET /erp/partner-statements/width-presets?org=1
+@cs GET /erp/partner-statements/width-presets?org=2
+@cs GET /erp/partner-statements/width-presets?org=999
+@admin GET /erp/partner-statements
+@sales GET /erp/partner-statements => 403
+@a1 GET /erp/partner-statements => 302
+# 인쇄 — 초안 · 발행 · 수정본 초안 · 취소 · 양식 정보가 없는 협력사
+@cs GET /erp/partner-statements/1/print
+@cs GET /erp/partner-statements/2/print
+@cs GET /erp/partner-statements/6/print
+@cs GET /erp/partner-statements/7/print
+@cs GET /erp/partner-statements/10/print
+@cs GET /erp/partner-statements/99999/print => 404
+@sales GET /erp/partner-statements/2/print => 403
+# 발행 대기 · 발행함
+@cs GET /api/partner-statements/pending
+@cs GET /api/partner-statements/issued
+@admin GET /api/partner-statements/pending
+@sales GET /api/partner-statements/pending => 403
+@shipment GET /api/partner-statements/issued => 403
+@a1 GET /api/partner-statements/pending => 403
+# 명세서 한 장
+@cs GET /api/partner-statements/1
+@cs GET /api/partner-statements/2
+@cs GET /api/partner-statements/3
+@cs GET /api/partner-statements/6
+@cs GET /api/partner-statements/7
+@cs GET /api/partner-statements/8
+@cs GET /api/partner-statements/10
+@cs GET /api/partner-statements/11
+@cs GET /api/partner-statements/99999 => 404
+@a1 GET /api/partner-statements/2 => 403
+@sales GET /api/partner-statements/2 => 403
+# 확정 옵션 고치기에 쓰는 값
+@cs GET /api/partner-statements/1/options
+@cs GET /api/partner-statements/6/options
+@cs GET /api/partner-statements/2/options
+@cs GET /api/partner-statements/99999/options => 404
+# 빼는 폭 단추
+@cs GET /api/partner-statements/width-presets/1
+@cs GET /api/partner-statements/width-presets/2
+@cs GET /api/partner-statements/width-presets/999 => 404
+@sales GET /api/partner-statements/width-presets/1 => 403
+# 옵션이 빈 옛 주문
+@cs GET /api/partner-statements/fill
+@cs GET /api/partner-statements/orders/1/options
+@cs GET /api/partner-statements/orders/2/options
+@cs GET /api/partner-statements/orders/3/options
+@cs GET /api/partner-statements/orders/22/options => 409
+@cs GET /api/partner-statements/orders/99999/options => 404
+@sales GET /api/partner-statements/fill => 403
+# 직원이 주문에서 보는 협력사 옵션
+@sales GET /api/orders/7/partner-options
+@sales GET /api/orders/9/partner-options
+@shipment GET /api/orders/2/partner-options
+@cs GET /api/orders/22/partner-options
+@cs GET /api/orders/99999/partner-options => 404
+@a1 GET /api/orders/9/partner-options => 403
+# 입금 장부
+@cs GET /api/partner-payments
+@cs GET /api/partner-payments?org_id=1
+@cs GET /api/partner-payments?org_id=2
+@cs GET /api/partner-payments?org_id=3
+@cs GET /api/partner-payments?org_id=999
+@cs GET /api/partner-payments?org_id=%EA%B8%80%EC%9E%90
+@sales GET /api/partner-payments => 403
+@a1 GET /api/partner-payments => 403
+@cs GET /api/partner-payments/export.csv?org_id=1
+@cs GET /api/partner-payments/export.csv?org_id=1&month=2026-12
+@cs GET /api/partner-payments/export.csv?org_id=1&month=2026-11
+@cs GET /api/partner-payments/export.csv?org_id=1&month=2026-13
+@cs GET /api/partner-payments/export.csv?org_id=2&month=2026-12
+@sales GET /api/partner-payments/export.csv?org_id=1 => 403
+# 협력사로 들어간 관리자는 직원 주소를 못 쓴다
+@standin POST /switch-user/5 form {} => 302
+@standin GET /api/partner-statements/pending => 403
+@standin GET /erp/partner-statements => 302
+@standin POST /switch-back form {} => 302
+@standin GET /api/partner-statements/pending
+# 로그인하지 않은 사람
+@admin POST /admin/partners/users/10/toggle form {} => 302
+@guest GET /partner => 302
+@guest GET /erp/partner-statements => 302
+@guest GET /api/partner-statements/pending => 401
+@guest GET /api/partner-statements/2 => 401
+@guest GET /api/partner-payments => 401
+@guest GET /api/orders/9/partner-options => 401

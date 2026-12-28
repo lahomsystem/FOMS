@@ -1,0 +1,10 @@
+{
+  "naver_ingest_create_order": {
+    "why": "함수 안에서 하던 import 둘을 위로 올렸다. 하는 일은 그대로다",
+    "test": "tests/areas/naver/test_twin_a12.py::test_주문_만들기를_두_번_눌러도_주문은_하나다"
+  },
+  "naver_ingest_mark_reviewed": {
+    "why": "연결 줄을 읽는 글을 지우고, 같은 줄을 읽는 _link_by_id 를 부른다",
+    "test": "tests/areas/naver/test_twin_a12.py::test_확인_완료를_누른_기록이_같다"
+  }
+}

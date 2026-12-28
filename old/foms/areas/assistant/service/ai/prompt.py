@@ -1,0 +1,351 @@
+"""AI에 보낼 글을 만들고, 돌아온 답을 읽어 검사한다.
+
+DB와 네트워크를 쓰지 않는다. 부르기는 `ai.call`, 돈 셈은 `ai.price` 가 맡는다.
+
+- 앞부분(`system_blocks`): 지시문과 승인 지식이다. 캐시를 쓰려면 글자 하나까지 같아야 하므로 시각 · 상담 id · 손님 글을 넣지
+  않는다.
+- 뒷부분(`task_text`): 지금 시각, 계산 결과, 비슷한 지난 상담, 사진 설명, 가린 상담 글처럼 부를 때마다 바뀌는 값이다.
+- 말한 사람 표시: 줄 맨 앞의 `[손님]` · `[직원]` 으로 알린다. 글 안에서 줄이 바뀌면 들여 써서, 손님이 쓴 글이 이 표시로 읽히지
+  않게 한다.
+- 답(`output_schema` · `read_output`): 의도 · 근거 id · 넘긴 까닭은 정해 둔 값 가운데서만 고르게 하고, 받은 뒤 다시 검사한다.
+  오류 글에는 칸 이름만 싣는다.
+"""
+
+from __future__ import annotations
+
+import datetime
+import json
+import re
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Any, Optional, Sequence
+
+from foms.areas.assistant.service.ai.brand import ai_brands
+from foms.areas.assistant.schemas.ai.instructions import INSTRUCTIONS, LENGTH_DEFAULT, length_rule
+from foms.areas.assistant.schemas.checks.rules import is_naver_talk
+from foms.areas.assistant.schemas.onto.text import alias_line, extra_lines, head_line, links_line, rule_text
+from foms.areas.assistant.service.ai.cases import case_lines, case_pairs, rewrite_lines, rewrite_pair
+from foms.areas.assistant.service.ai.models import (
+    BRAIN_MODELS,
+    MODEL,
+    MODEL_HAIKU,
+    MODEL_SONNET,
+    SERVER_FALLBACK_MODELS,
+)
+from foms.areas.assistant.service.ai.photos import photo_block, photo_entries, with_rule
+from foms.areas.assistant.service.ai.price import (
+    FALLBACK_ATTEMPTS,
+    FALLBACK_TARGETS,
+    LONG_PROMPT_PRICES,
+    LONG_PROMPT_TOKENS,
+    PRICES,
+    Price,
+    RESERVE_OVERHEAD_TOKENS,
+    Tokens,
+    usage_cost,
+    worst_case_cost,
+)
+from foms.areas.assistant.service.handoff.rule_text import apply as apply_general_rule
+from foms.areas.assistant.service.knowledge_doc import ApprovedKnowledge, KIND_TEMPLATE, KNOWN_BRANDS
+
+__all__ = [
+    "BRAIN_MODELS", "CACHE_CONTROL_DAY", "CACHE_TTLS", "CACHE_TTL_1H", "CACHE_TTL_5M",
+    "FALLBACK_ATTEMPTS", "FALLBACK_TARGETS", "HANDOFF_NONE", "HANDOFF_REASONS",
+    "HANDOFF_UNSURE",
+    "INTENT_OTHER", "LONG_PROMPT_PRICES", "LONG_PROMPT_TOKENS", "MODEL", "MODEL_HAIKU", "MODEL_SONNET", "OUTPUT_FIELDS",
+    "PRICES", "PURPOSES", "PURPOSE_DRAFT", "PURPOSE_INTENT", "RESERVE_OVERHEAD_TOKENS", "ROLE_MANAGER", "ROLE_STORE",
+    "ROLE_USER",
+    "SERVER_FALLBACK_MODELS", "SPEAKERS", "DraftRequest", "DraftResult", "OutputError", "Price", "Tokens",
+    "answer_text", "cache_marked", "evidence_choices", "fallback_served", "instructions", "intent_choices", "knowledge_text",
+    "output_schema", "read_output", "render_conversation", "system_blocks", "task_text", "usage_cost",
+    "worst_case_cost",
+]
+PURPOSE_DRAFT, PURPOSE_INTENT = "draft", "intent"  # 답 초안 · 3a 의도 고르기
+PURPOSES: tuple[str, ...] = (PURPOSE_DRAFT, PURPOSE_INTENT)
+ROLE_USER, ROLE_MANAGER, ROLE_STORE = "user", "manager", "store"
+
+#: 말한 사람 표시(줄 맨 앞). 가림 검사의 이름꼴 · 이름표에 걸리지 않는 낱말이다. ``[스토어 상품 문의]`` 는 사람 말이 아니라
+#: 손님이 네이버 스토어 상품 화면에서 [문의하기]를 누르면 톡톡이 먼저 보내는 상품 이름 줄이다(:mod:`drafting.read`).
+SPEAKERS: dict[str, str] = {ROLE_USER: "[손님]", ROLE_MANAGER: "[직원]", ROLE_STORE: "[스토어 상품 문의]"}
+
+#: 앞부분 캐시 표시(처음 값 1시간). 처음 방침은 운영 시간만이다 — 밤에는 드문 단발이라 표시 없이
+#: 보낸다. 길이는 관리 화면 ``cache_ttl`` 칸(1h · 5m)이 정한다. 1시간 캐시는 베타 머리값 없이
+#: ``cache_control.ttl`` 만으로 되고 5.5 모델 모두 지원한다(공식 prompt caching 문서).
+CACHE_TTL_1H, CACHE_TTL_5M = "1h", "5m"
+CACHE_TTLS: tuple[str, ...] = (CACHE_TTL_1H, CACHE_TTL_5M)
+CACHE_CONTROL_DAY: dict[str, str] = {"type": "ephemeral", "ttl": CACHE_TTL_1H}
+INTENT_OTHER = "other"
+HANDOFF_NONE, HANDOFF_UNSURE = "none", "unsure"
+
+#: 모델이 고르는 넘김 까닭 코드 — 글이 아니라 코드라 기록 · 로그에 손님 글이 섞이지 않는다.
+HANDOFF_REASONS: tuple[str, ...] = (
+    HANDOFF_NONE, HANDOFF_UNSURE, "human_only_amount", "discount_refund", "schedule", "complaint", "order_lookup",
+    "photo", "asked_if_ai", "other",
+)
+OUTPUT_FIELDS: tuple[str, ...] = ("intent", "draft", "evidence_ids", "handoff", "handoff_reason", "staff_note")
+_INDENT = "    "
+_WEEKDAYS = "월화수목금토일"
+
+
+class OutputError(ValueError):
+    """구조화 출력을 쓸 수 없다. 메시지엔 칸 이름만 싣는다(모델 글 · 손님 글은 싣지 않는다)."""
+
+
+# ── 재료 · 결과 꼴 ───────────────────────────────────────────────────────
+_CHAT_ID = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
+_MEDIUM = re.compile(r"[A-Za-z0-9_.-]{1,40}")
+
+
+def _texts(value: Any, name: str) -> tuple[str, ...]:
+    """글 목록 → 튜플. 글 하나(str)는 거절 — 이름이면 글자마다 따로 가리게 된다."""
+    items = () if isinstance(value, (str, bytes)) else tuple(value)
+    if isinstance(value, (str, bytes)) or not all(isinstance(v, str) for v in items):
+        raise ValueError(f"{name} 는 글 목록이다")
+    return items
+
+
+def _turns(value: Any) -> tuple[tuple[str, str], ...]:
+    """(말한 사람, 글) 짝 목록 → 튜플(하나 이상, 말한 사람은 'user' · 'manager' · 'store')."""
+    if isinstance(value, (str, bytes)):
+        raise ValueError("messages 는 (말한 사람, 글) 목록이다")
+    turns = tuple(tuple(turn) for turn in value)
+    if not turns or any(len(t) != 2 or t[0] not in SPEAKERS or not isinstance(t[1], str) for t in turns):
+        raise ValueError("messages 는 ('user' | 'manager' | 'store', 글) 짝 목록이다(하나 이상)")
+    return turns  # type: ignore[return-value]
+
+
+@dataclass(frozen=True, kw_only=True)
+class DraftRequest:
+    """두뇌 한 번의 재료. 손님 글 · 이름 · 지식은 repr 에 싣지 않는다(로그에 따라가지 않게).
+
+    ``messages`` 는 가리기 전 원문(오래된 것부터)이다 — 가림은 두뇌가 한다. ``daytime`` 은 운영 시간(캐시 방침이 '운영
+    시간만'이면 1시간 캐시 표시), ``realtime`` 은 실시간 길(단계 2.7 — 처음 45초), 아니면 15분 루프(처음 90초). 시간은
+    관리 화면 설정이고, 어느 길도 시간 초과는 다시 보내지 않는다.
+    """
+
+    brand: str
+    chat_id: str
+    medium: Optional[str]
+    purpose: str
+    daytime: bool
+    messages: Sequence[tuple[str, str]] = field(repr=False)
+    customer_names: Sequence[str] = field(repr=False)
+    staff_names: Sequence[str] = field(repr=False)
+    knowledge: ApprovedKnowledge = field(repr=False)
+    calculator_lines: Sequence[str] = field(default=(), repr=False)
+    cases: Sequence[tuple[str, str]] = field(default=(), repr=False)  # 비슷한 지난 상담(가린 질문, 사람이 보낸 가린 답)
+    rewrite: Sequence[str] = field(default=(), repr=False)  # [수정하기] 다시 쓰기 — (앞 초안, 고칠 말), 가림은 두뇌가 한다
+    photos: Sequence[Any] = field(default=(), repr=False)  # 손님이 보낸 사진(읽은 것 — :class:`ai.photos.PhotoEntry`)
+    order_lines: Sequence[str] = field(default=(), repr=False)  # 본인 확인된 주문 칸(:func:`.order_block.order_block`)
+    onto_lines: Sequence[str] = field(default=(), repr=False)  # 걸린 물건 칸(:func:`onto.block.onto_block`)
+    realtime: bool = False
+
+    def __post_init__(self) -> None:
+        """꼴을 맞춘다(목록 → 튜플). 틀리면 ``ValueError`` — 칸 이름만 싣는다."""
+        if self.brand not in KNOWN_BRANDS:
+            raise ValueError(f"모르는 브랜드: {self.brand!r}")
+        if not isinstance(self.chat_id, str) or not _CHAT_ID.fullmatch(self.chat_id):
+            raise ValueError("chat_id 꼴이 틀렸다")
+        if self.medium is not None and not (isinstance(self.medium, str) and _MEDIUM.fullmatch(self.medium)):
+            raise ValueError("medium 꼴이 틀렸다")
+        if self.purpose not in PURPOSES:
+            raise ValueError(f"purpose 는 {' / '.join(PURPOSES)} 가운데 하나다")
+        if not isinstance(self.daytime, bool) or not isinstance(self.realtime, bool):
+            raise ValueError("daytime · realtime 은 bool 이다")
+        if not isinstance(self.knowledge, ApprovedKnowledge):
+            raise ValueError("knowledge 는 ApprovedKnowledge 다")
+        object.__setattr__(self, "messages", _turns(self.messages))
+        object.__setattr__(self, "cases", case_pairs(self.cases))
+        object.__setattr__(self, "rewrite", rewrite_pair(self.rewrite))
+        object.__setattr__(self, "photos", photo_entries(self.photos))
+        for name in ("customer_names", "staff_names", "calculator_lines", "order_lines", "onto_lines"):
+            object.__setattr__(self, name, _texts(getattr(self, name), name))
+
+
+@dataclass(frozen=True, kw_only=True)
+class DraftResult:
+    """두뇌 한 번의 결과. 초안 · 직원 참고는 repr 에 싣지 않는다. 토큰 · 돈은 대체 모델까지 넣은 이번 호출 전체다."""
+
+    intent: str
+    draft: str = field(repr=False)  # 손님께 보낼 답(넘김 · 의도 고르기 · 거절이면 빈 글)
+    evidence_ids: tuple[str, ...]
+    handoff: bool
+    handoff_reason: str  # :data:`HANDOFF_REASONS` 또는 거절 ``refused``(코드만 쓰는 까닭)
+    staff_note: str = field(repr=False)
+    model: str  # 답을 낸 모델(대체가 답했으면 그 모델)
+    effort: str
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
+    cost_usd: Decimal
+    latency_ms: int
+    stop_reason: Optional[str]
+    refused: bool
+    fallback_used: bool
+    refusal_category: Optional[str] = None  # 거절이면 ``stop_details.category`` 만
+    cache_marked: bool = False  # 앞부분에 캐시 표시를 실은 요청인가 — 캐시 읽기 0 은 이 요청만 센다
+
+
+# ── 앞부분(캐시) ─────────────────────────────────────────────────────────
+def _lines(text: str) -> list[str]:
+    """줄바꿈을 맞춰 줄 목록으로."""
+    return text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+
+
+def _block(head: str, text: str) -> list[str]:
+    """첫 줄은 머리표 뒤에, 다음 줄부터는 들여 쓴다 — 글 안의 줄이 머리표(``[직원]`` · ``[id]``)를 흉내 내지 못한다."""
+    first, *rest = _lines(text)
+    return [f"{head} {first}".rstrip(), *(f"{_INDENT}{line}".rstrip() for line in rest)]
+
+
+def intent_choices(knowledge: ApprovedKnowledge) -> tuple[str, ...]:
+    """모델이 고를 수 있는 의도 id — 승인된 기준 답 문구의 의도(처음 나온 순서) + :data:`INTENT_OTHER`."""
+    return tuple(dict.fromkeys((*knowledge.template_intents(), INTENT_OTHER)))
+
+
+def evidence_choices(knowledge: ApprovedKnowledge) -> tuple[str, ...]:
+    """근거로 고를 수 있는 항목 id(승인 항목 · 문서 순서)."""
+    return tuple(item.item_id for item in knowledge.items)
+
+
+def instructions(brand: str, length: int = LENGTH_DEFAULT, photos: bool = False, knowledge: Any = None) -> str:
+    """지시문 블록 글(코드에 있는 일반 지시 — 브랜드 이름 · 답 길이 문장만 바뀐다). 켠 브랜드 · 있는 단계가 아니면 ``KeyError``.
+    ``photos`` 면 사진 칸 지시 한 줄(:data:`ai.photos.PHOTO_RULE` — 패널 '사진 · 그림 읽기'가 '초안에 씀'일 때)을 붙인다."""
+    text = INSTRUCTIONS.format(label=ai_brands()[brand], length=length_rule(length))
+    text = rule_text(text, knowledge)  # 바꿔 묻기 대응 '같은 뜻이면 답하기'(끄면 그대로)
+    text = apply_general_rule(text, bool(getattr(knowledge, "general_rule", False)))  # 지식 규칙으로 먼저 답하기(끄면 그대로)
+    return with_rule(text, getattr(knowledge, "photo_rule", None)) if photos else text
+
+
+def knowledge_text(knowledge: ApprovedKnowledge) -> str:
+    """승인 지식 블록 글 — 문서 순서의 ``[id] (종류) 글`` 줄 + 고를 수 있는 의도 id. 같은 묶음이면 같은 바이트."""
+    lines = [head_line(knowledge)]
+    for item in knowledge.items:
+        kind = f"{item.kind}: {', '.join(item.intents)}" if item.kind == KIND_TEMPLATE else item.kind
+        lines += [*_block(f"[{item.item_id}] ({kind})", item.text), *alias_line(knowledge, item.item_id, _INDENT),
+                  *links_line(knowledge, item.item_id, _INDENT)]
+    lines += extra_lines(knowledge, _block)  # 바꿔 묻기 대응 '싣기'(용어 · 규격 · 절차 — 끄면 없음)
+    lines.append("고를 수 있는 의도 id: " + ", ".join(intent_choices(knowledge)))
+    return "\n".join(lines)
+
+
+def cache_marked(blocks: list[dict[str, Any]], cache_ttl: Optional[str]) -> list[dict[str, Any]]:
+    """마지막 블록에만 ``cache_ttl``(1h · 5m) 길이로 캐시 표시를 달아 돌려준다(``None`` 이면 그대로 — 밤 배우기도 같이 쓴다)."""
+    if cache_ttl is not None and cache_ttl not in CACHE_TTLS:
+        raise ValueError("cache_ttl 은 1h · 5m 가운데 하나다")
+    if cache_ttl is not None:
+        blocks[-1]["cache_control"] = {"type": "ephemeral", "ttl": cache_ttl}
+    return blocks
+
+
+def system_blocks(brand: str, knowledge: ApprovedKnowledge, *, cache_ttl: Optional[str],
+                  length: int = LENGTH_DEFAULT, photos: bool = False) -> list[dict[str, Any]]:
+    """``system`` 칸 — [지시문, 승인 지식(교훈 포함)]. ``cache_ttl``(1h · 5m)이면 마지막 블록에만 그 길이로 캐시 표시를 단다.
+
+    표시는 바뀌지 않는 앞부분 끝에 하나만 단다 — 시각 · 상담 id · 손님 글은 ``messages`` (뒷부분, :func:`task_text`)에만 있다.
+    ``None`` 이면(캐시 방침이 끔이거나 운영 시간 밖) 표시 없이 보낸다.
+    """
+    return cache_marked([
+        {"type": "text", "text": instructions(brand, length, photos, knowledge)},
+        {"type": "text", "text": knowledge_text(knowledge)},
+    ], cache_ttl)
+
+
+def output_schema(knowledge: ApprovedKnowledge) -> dict[str, Any]:
+    """``output_config.format`` 의 JSON 스키마 — 의도 · 근거 id · 넘김 까닭은 고른 값만(enum), 칸은 모두 꼭 있어야 한다."""
+    return {
+        "type": "object",
+        "properties": {
+            "intent": {"type": "string", "enum": list(intent_choices(knowledge))},
+            "draft": {"type": "string"},
+            "evidence_ids": {"type": "array",
+                             "items": {"type": "string", "enum": list(evidence_choices(knowledge))}},
+            "handoff": {"type": "boolean"},
+            "handoff_reason": {"type": "string", "enum": list(HANDOFF_REASONS)},
+            "staff_note": {"type": "string"},
+        },
+        "required": list(OUTPUT_FIELDS),
+        "additionalProperties": False,
+    }
+
+
+# ── 뒷부분(바뀌는 값) ───────────────────────────────────────────────────
+def render_conversation(turns: Sequence[tuple[str, str]]) -> str:
+    """(말한 사람, 가린 글) 목록 → 상담 글 덩어리(오래된 것부터). 부르는 쪽이 이 글 전체를 가림 검사에 다시 넣는다."""
+    lines: list[str] = []
+    for role, text in turns:
+        lines += _block(SPEAKERS[role], text.strip())
+    return "\n".join(lines)
+
+
+def task_text(*, purpose: str, chat_id: str, medium: str | None, now: datetime.datetime,
+              calculator_lines: Sequence[str], conversation: str, cases: Sequence[tuple[str, str]] = (),
+              rewrite: Sequence[str] = (), photos: Sequence[Any] = (), order_lines: Sequence[str] = (),
+              onto_lines: Sequence[str] = ()) -> str:
+    """사용자 글 하나 — 마지막 캐시 표시 뒤에 오는 바뀌는 값 전부(``now`` 는 KST 시각). 사례 글은 가림 검사를 다시 지난다.
+    주문 칸(``order_lines``)은 계산 결과 뒤에 오고, 없으면 줄 자체가 없다(예전 그대로)."""
+    task = "답 초안 쓰기" if purpose == PURPOSE_DRAFT else "의도 고르기 — draft 는 빈 글로 둔다"
+    talk = " · 네이버 톡톡 규칙" if not medium or is_naver_talk(medium) else ""
+    calc = [line for raw in calculator_lines for line in _block("-", raw)] or ["- 없음"]
+    return "\n".join([
+        f"이번 일: {task}",
+        f"상담 id: {chat_id} · 매체: {medium or '모름'}{talk}",
+        f"지금(KST): {now:%Y-%m-%d %H:%M} ({_WEEKDAYS[now.weekday()]})",
+        "계산 결과(코드가 낸 값 — 금액은 이 값만 쓴다):",
+        *calc,
+        *order_lines,
+        *onto_lines,
+        *case_lines(cases),
+        *rewrite_lines(rewrite),
+        *photo_block(photos),
+        "상담 글(가린 글 · 오래된 것부터):",
+        conversation,
+    ])
+
+
+# ── 출력 읽기 ────────────────────────────────────────────────────────────
+def read_output(text: str, *, intents: Sequence[str], evidence_ids: Sequence[str]) -> dict[str, Any]:
+    """구조화 출력 글 → 검사한 칸 dict(근거 id 는 겹침을 뺀 튜플, 글 칸은 앞뒤 공백을 걷는다).
+
+    Raises:
+        OutputError: JSON 이 아니거나 칸이 빠졌거나 꼴 · 고른 값이 틀림(칸 이름만 싣는다).
+    """
+    try:
+        data = json.loads(text)
+    except ValueError:
+        raise OutputError("JSON 이 아니다") from None
+    if not isinstance(data, dict):
+        raise OutputError("객체가 아니다")
+    missing = [name for name in OUTPUT_FIELDS if name not in data]
+    if missing:
+        raise OutputError(f"빠진 칸 {missing}")
+    evidence = data["evidence_ids"]
+    checks = {
+        "intent": isinstance(data["intent"], str) and data["intent"] in intents,
+        "draft": isinstance(data["draft"], str),
+        "evidence_ids": isinstance(evidence, list) and all(isinstance(i, str) and i in evidence_ids for i in evidence),
+        "handoff": isinstance(data["handoff"], bool),
+        "handoff_reason": isinstance(data["handoff_reason"], str) and data["handoff_reason"] in HANDOFF_REASONS,
+        "staff_note": isinstance(data["staff_note"], str),
+    }
+    wrong = [name for name, ok in checks.items() if not ok]
+    if wrong:
+        raise OutputError(f"꼴이 틀린 칸 {wrong}")
+    return {
+        "intent": data["intent"], "draft": data["draft"].strip(), "evidence_ids": tuple(dict.fromkeys(evidence)),
+        "handoff": data["handoff"], "handoff_reason": data["handoff_reason"], "staff_note": data["staff_note"].strip(),
+    }
+
+
+def answer_text(response: Any) -> str:
+    """마지막 text 블록 글(대체가 돌았으면 대체 모델의 답이 끝에 온다). 없으면 빈 글."""
+    blocks = getattr(response, "content", None) or []
+    texts = [getattr(b, "text", "") for b in blocks if getattr(b, "type", "") == "text"]
+    return texts[-1] if texts else ""
+
+
+def fallback_served(response: Any) -> bool:
+    """대체 모델이 돌았나 — ``usage.iterations`` 의 ``fallback_message`` 칸(대체 블록은 이어진 차례엔 없어 보지 않는다)."""
+    iterations = getattr(getattr(response, "usage", None), "iterations", None) or []
+    return any(getattr(entry, "type", None) == "fallback_message" for entry in iterations)

@@ -1,0 +1,7 @@
+{# 지난 이력에 더 있는 주문으로 가는 줄.
+#}{# 현황판에 안 나오는 옛 주문이 과거 이력에 더 있을 때 보이는 링크. 받는 값: history_more = {count, href}. #}
+{% if history_more %}
+<a class="erp-history-more" href="{{ history_more.href }}" data-erp-history-more>
+  전체 이력에 {{ history_more.count }}건 더 있어요 · 보기 →
+</a>
+{% endif %}

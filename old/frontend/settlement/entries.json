@@ -1,0 +1,4 @@
+{
+  "screens": { "settlement": "main.ts", "settlement-channel": "channel.ts" },
+  "styles": { "settlement.css": "main.css", "settlement-channel.css": "channel.css" }
+}

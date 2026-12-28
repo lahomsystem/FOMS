@@ -1,0 +1,210 @@
+/* 카카오 지도의 핀과 말풍선, 길 재기 칸. */
+
+/* 카카오 지도를 그리는 칸과 핀. */
+.foms-kmap-canvas {
+    width: 100%;
+    height: 100%;
+}
+
+.foms-kmap-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    border: 2px solid #fff;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: nowrap;
+    max-width: 190px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+}
+
+.foms-kmap-pill__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.foms-kmap-pill__dup {
+    padding: 1px 7px;
+    border-radius: 9999px;
+    background: #fff;
+    color: #5a1f38;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* 말풍선의 방문일이 가깝거나 지났을 때의 색. */
+.foms-kmap-as-danger {
+    color: #e03131;
+    font-weight: 700;
+}
+
+.foms-kmap-as-dday {
+    font-weight: 700;
+}
+
+.foms-kmap-as-undecided {
+    color: #e8590c;
+    font-weight: 700;
+}
+
+/* 방문일이 없는 주문의 핀은 테두리를 점선으로 한다. */
+.foms-kmap-pill--as-undecided {
+    border-style: dashed;
+}
+
+/* 주말에도 갈 수 있는 주문 표시. */
+.foms-kmap-pill__wknd {
+    padding: 1px 5px;
+    border-radius: 9999px;
+    background: #ede9fe;
+    color: #5b21b6;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.foms-kmap-popup {
+    width: 300px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+    font-size: 13px;
+    overflow: hidden;
+    /* 카카오 지도가 줄을 바꾸지 말라는 규칙을 물려준다. 되돌리지 않으면 긴 주소가 잘린다. */
+    white-space: normal;
+}
+
+.foms-kmap-popup__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.foms-kmap-popup__close {
+    border: none;
+    background: none;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    color: #6c757d;
+}
+
+.foms-kmap-popup__table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.foms-kmap-popup__table th {
+    text-align: left;
+    padding: 4px 8px 4px 12px;
+    white-space: nowrap;
+    color: #495057;
+    vertical-align: top;
+}
+
+.foms-kmap-popup__table td {
+    padding: 4px 12px 4px 0;
+    word-break: break-all;
+}
+
+.foms-kmap-popup__actions {
+    padding: 8px 12px;
+    border-top: 1px solid #e9ecef;
+    text-align: right;
+}
+
+/* 한 핀에 모인 주문 목록. */
+.foms-kmap-popup__group {
+    padding: 8px 12px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.foms-kmap-popup__group-addr {
+    color: #6c757d;
+    margin-bottom: 6px;
+    word-break: break-all;
+}
+
+.foms-kmap-popup__group-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    border-top: 1px solid #f1f3f5;
+}
+
+.foms-kmap-popup__group-main {
+    min-width: 0;
+}
+
+/* 상태를 알리는 점. 색은 스크립트가 정한다. */
+.foms-kmap-popup__status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+    flex: none;
+}
+
+/* 두 주문 사이의 길을 재는 칸과, 출발 · 도착으로 고른 핀. */
+/* 앞에 #map-content 를 붙이고 높이를 적는다. 붙이지 않으면 지도 칸의 규칙에 밀려 화면 밖으로 나간다. */
+#map-content .foms-kmap-routecalc,
+.foms-kmap-routecalc {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    height: auto;
+    z-index: 400; /* 카카오 지도가 쓰는 층(300대)보다 위 */
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    font-size: 12.5px;
+    padding: 10px 12px;
+    max-width: 240px;
+}
+
+.foms-kmap-routecalc__head {
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.foms-kmap-routecalc__hint {
+    color: #6c757d;
+    margin-top: 4px;
+}
+
+.foms-kmap-routecalc__error {
+    color: #721c24;
+}
+
+.foms-kmap-routecalc__reset {
+    margin-top: 8px;
+}
+
+.foms-kmap-pill--route-start {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #16a34a, 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.foms-kmap-pill--route-end {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #ff4757, 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 768px) {
+    .foms-kmap-pill {
+        font-size: 16px;
+        padding: 8px 14px;
+        min-height: 40px;
+    }
+}

@@ -1,0 +1,124 @@
+/* 새 화면의 앱바와 세 칸 틀. */
+/* ============================================================================
+   도면 마법사 새 화면 — 칸 자동 배치(1440×900 기준). 새 화면일 때만 싣는다(#dws-root.dws-v2).
+   - 종이 안(.dws-v2-form · .dws-v2-slots)은 종이 좌표(1478×1040) px 이고 PNG 에 찍힌다
+     (html2canvas — 글꼴 · 색을 적는다).
+   - 화면 둘레(.dws-ui)는 내보낼 때 숨는다(export.css .dws-exporting .dws-ui).
+   색: 바탕 #f5f5f7 · 글 #1d1d1f · 흐린 글 #6e6e73(흰 바탕 대비 5.0) · 선 #e5e5ea ·
+       파랑 #0071e3 · 초록 #1a7f37 · 주황 #ff9f0a · 빨강 #d2232a
+   ============================================================================ */
+
+/* ---- 예전 화면 둘레 숨김 · 앱바 묶음 ---------------------------------------------- */
+.dws-v2 .dws-products,
+.dws-v2 .dws-products-backdrop,
+.dws-v2 .dws-appbar-panel-btn,
+.dws-v2 #dws-btn-autofill,
+.dws-v2 #dws-btn-arrange,
+.dws-v2 #dws-btn-calc,
+.dws-v2 .dws-tools-more,
+.dws-v2 .dws-zoom,
+.dws-v2 .dws-fontctl,
+.dws-v2 #dws-btn-save-all,
+.dws-v2 #dws-btn-export { display: none !important; } /* noqa: FOMS1 — 지금은 이 규칙을 이기는 다른 규칙이 없지만, 옛 선언을 그대로 둔다 */
+/* 도구 묶음(선택 · 텍스트 · 도형 · 펜 · 지우개 · 이미지)은 자동 배치 모드에도 보인다 — 메모 · 화살표를
+   쓰려고 자유 배치로 바꾸지 않아도 되게. 그림 밖 메모 · 선은 다시 배치가 비켜 간다(v2/plan.ts).
+   프리셋(자재표 머리 글)은 자유 배치에서만. */
+.dws-v2.dws-v2-auto #dws-btn-preset { display: none !important; } /* noqa: FOMS1 — 지금은 이 규칙을 이기는 다른 규칙이 없지만, 옛 선언을 그대로 둔다 */
+.dws-v2 .dws-appbar-center { display: flex; align-items: center; gap: 10px; }
+.dws-v2 #dws-v2-more-menu .dws-menu-item[hidden] { display: none; }   /* [고정 풀고 모두 다시]는 고정 그림이 있을 때만(v2/right.ts) */
+/* [예전 화면] — 늘 보이는 예전 화면 돌아가기(frame/ui-switch.ts). ⋯ 메뉴 안에만 두면 돌아가는 길을 못 찾는다 */
+.dws-v2-uiback { color: #3a3a3c; }
+
+.dws-v2-modes {
+  display: flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: #e8e8ed;
+}
+.dws-v2-mode {
+  border: 0;
+  background: transparent;
+  color: #6e6e73;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 16px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dws-v2-mode.dws-v2-mode-on {
+  background: #ffffff;
+  color: #1d1d1f;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.dws-v2-mode:focus-visible { outline: 2px solid #0071e3; outline-offset: 1px; }
+/* 앱바 [다시 자동 배치] — 자동 배치 모드에서만(자유 배치는 도구 묶음 자리). 오른쪽 칸이 숨는 좁은 창에서도
+   보인다(v2/right.ts) */
+.dws-v2-rearrange {
+  border: 1px solid #0071e3;
+  background: #ffffff;
+  color: #0062c4;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dws-v2-rearrange:hover { background: #e8f0fc; }
+.dws-v2-rearrange:focus-visible { outline: 2px solid #0071e3; outline-offset: 1px; }
+.dws-v2-rearrange:disabled { opacity: 0.5; cursor: default; background: #ffffff; }
+.dws-v2.dws-v2-free .dws-v2-rearrange { display: none; }
+/* 1180~1279(한 줄 앱바): 도구 묶음 · [예전 화면]이 더해져 1180 에서 오른쪽 끝이 6px 넘친다 — 배치 방식
+   단추 안쪽 여백 · 가운데 틈만 줄인다 */
+@media (min-width: 1180px) and (max-width: 1279px) {
+  .dws-v2 .dws-appbar-center { gap: 6px; }
+  .dws-v2-mode { padding-left: 10px; padding-right: 10px; }
+}
+
+/* ---- 몸통: 왼쪽 316 · 가운데 · 오른쪽 316 ------------------------------------ */
+.dws-v2-left,
+.dws-v2-right {
+  flex: 0 0 316px;
+  width: 316px;
+  box-sizing: border-box;
+  padding: 14px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.dws-v2-left { border-right: 1px solid #e5e5ea; }
+/* 오른쪽 칸 = 굴러가는 몸통 + 늘 보이는 바닥([다시 자동 배치]) */
+.dws-v2-right { border-left: 1px solid #e5e5ea; gap: 0; padding: 0; overflow: hidden; }
+.dws-v2-right-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dws-v2 .dws-calc:not([hidden]) ~ .dws-v2-right { display: none; }   /* 자재표 계산 칸을 열면 그 자리를 쓴다 */
+
+.dws-v2 .dws-canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 11px 24px;
+}
+.dws-v2 .dws-canvas > .dws-stage-wrap,
+.dws-v2-drop,
+.dws-v2-legend { flex: 0 0 auto; margin-left: auto; margin-right: auto; }
+
+/* ---- 탭 줄 오른쪽 · 저장 상태 칩 -------------------------------------------- */
+.dws-v2 .dws-tabrow-side .dws-save-status { font-size: 12px; }
+/* 알림 띠는 탭 바로 오른쪽(v2/chrome.ts). 탭 줄이 좁으면 설명만 '…'로 줄인다 */
+.dws-v2 .dws-tabrow .dws-tabbar { flex: 0 1 auto; min-width: 120px; }
+.dws-v2 .dws-tabrow-side { margin-left: auto; }

@@ -1,0 +1,328 @@
+{
+  "moves": {
+    "templates/order_edit/edit_order.html": {
+      "about": "edit_order 화면 조각.",
+      "from": [
+        "templates/orders/edit_order.html"
+      ]
+    },
+    "templates/order_edit/edit_order_body.html": {
+      "about": "주문서 한 장의 뼈대.",
+      "from": [
+        "templates/orders/partials/edit_order_body.html"
+      ]
+    },
+    "templates/order_edit/edit_tabs.html": {
+      "about": "주문서 탭 이름들.",
+      "from": [
+        "templates/orders/partials/edit_order_body.html:34-103"
+      ]
+    },
+    "templates/order_edit/plain_order_form.html": {
+      "about": "ERP 로 넘기지 않은 주문의 입력 화면.",
+      "from": [
+        "templates/orders/partials/edit_order_body.html:107-479"
+      ]
+    },
+    "templates/order_edit/regional_progress.html": {
+      "about": "지방 주문의 준비 상태와 시공 구분.",
+      "from": [
+        "templates/orders/partials/edit_order_body.html:358-464"
+      ]
+    },
+    "templates/order_edit/blueprint_tab.html": {
+      "about": "도면 탭.",
+      "from": [
+        "templates/orders/partials/edit_order_body.html:515-575"
+      ]
+    },
+    "templates/order_edit/erp_order_js.html": {
+      "about": "erp_order_js 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_order_js.html"
+      ]
+    },
+    "templates/order_edit/erp_order_tab.html": {
+      "about": "PC 에서 쓰는 주문서의 뼈대.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html"
+      ]
+    },
+    "templates/order_edit/order_tab/banners.html": {
+      "about": "주문서 맨 위의 안내 띠. 새 주문의 번호, 쓰던 내용 이어쓰기, 같은 고객의 진행 중인 주문을 알린다.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:42-80"
+      ]
+    },
+    "templates/order_edit/order_tab/intake.html": {
+      "about": "접수인 · 접수 시각과 긴급 · 자가실측 · 지방주문 표시.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:103-162"
+      ]
+    },
+    "templates/order_edit/order_tab/people.html": {
+      "about": "고객과 연락처, 발주사, 담당자, 시공 담당자.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:163-229"
+      ]
+    },
+    "templates/order_edit/order_tab/stage_address.html": {
+      "about": "본공정 단계와 AS 단추, 비고, 주소.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:230-302"
+      ]
+    },
+    "templates/order_edit/order_tab/schedule.html": {
+      "about": "실측 일정 현황과 실측 · 시공 날짜.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:306-399"
+      ]
+    },
+    "templates/order_edit/order_tab/items.html": {
+      "about": "제품 항목 목록과 저장 단추. 항목 한 줄 한 줄은 스크립트가 그린다.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:402-453"
+      ]
+    },
+    "templates/order_edit/order_tab/amounts.html": {
+      "about": "출고가 · 예약금 · 할인 · 잔금 · 현금영수증. 금액은 스크립트가 셈해 넣는다.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:455-522"
+      ]
+    },
+    "templates/order_edit/order_tab/send_card.html": {
+      "about": "변환한 글과 PUSH · 알림톡 단추, 보낸 기록.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:526-577"
+      ]
+    },
+    "templates/order_edit/order_tab/attachments.html": {
+      "about": "공통 첨부를 올리는 상자와 올린 파일들, AS 도면.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:580-617"
+      ]
+    },
+    "templates/order_edit/order_tab/address_search_modal.html": {
+      "about": "주소를 찾아 넣는 창.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:635-668"
+      ]
+    },
+    "templates/order_edit/order_tab/as_receive_modal.html": {
+      "about": "AS 를 접수하거나 접수한 내용을 고치는 창.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html:671-828"
+      ]
+    },
+    "templates/order_edit/erp_order_tab_mobile.html": {
+      "about": "폰에서 쓰는 주문서의 뼈대.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html"
+      ]
+    },
+    "templates/order_edit/order_tab_mobile/banners.html": {
+      "about": "맨 위의 안내 띠. 새 주문의 번호, 자동 저장 표시, 쓰던 내용 이어쓰기를 알린다.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html:31-61"
+      ]
+    },
+    "templates/order_edit/order_tab_mobile/customer.html": {
+      "about": "고객과 연락처, 주소.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html:75-123"
+      ]
+    },
+    "templates/order_edit/order_tab_mobile/schedule.html": {
+      "about": "실측 · 시공 날짜와 시간.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html:125-216"
+      ]
+    },
+    "templates/order_edit/order_tab_mobile/spec.html": {
+      "about": "제품 항목 목록과 금액. 항목 줄은 스크립트가 그리고, 금액도 스크립트가 셈해 넣는다.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html:218-308"
+      ]
+    },
+    "templates/order_edit/order_tab_mobile/photos.html": {
+      "about": "사진과 동영상을 올리는 상자와 올린 파일들, AS 도면.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html:310-361"
+      ]
+    },
+    "templates/order_edit/order_tab_mobile/managers.html": {
+      "about": "발주사와 담당자, 본공정 단계와 AS 단추, 비고.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html:363-473"
+      ]
+    },
+    "templates/order_edit/order_tab_mobile/received.html": {
+      "about": "접수인 · 접수 시각과 긴급 · 자가실측 · 지방주문 표시.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html:475-542"
+      ]
+    },
+    "templates/order_edit/order_tab_mobile/action_bar.html": {
+      "about": "화면 아래에 붙어 있는 단추 묶음과 보낸 기록.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html:547-582"
+      ]
+    },
+    "templates/order_edit/order_tab_mobile/address_search_modal.html": {
+      "about": "주소를 찾아 넣는 창.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html:594-628"
+      ]
+    },
+    "templates/order_edit/order_tab_mobile/as_receive_modal.html": {
+      "about": "AS 를 접수하거나 접수한 내용을 고치는 창.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html:630-787"
+      ]
+    },
+    "templates/order_edit/erp_received_by.html": {
+      "about": "erp_received_by 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_received_by.html"
+      ]
+    },
+    "templates/order_edit/estimate/estimate_pane.html": {
+      "about": "estimate_pane 화면 조각.",
+      "from": [
+        "templates/orders/partials/estimate_pane.html"
+      ]
+    },
+    "templates/order_edit/foms_order_detail_fragment.html": {
+      "about": "foms_order_detail_fragment 화면 조각.",
+      "from": [
+        "templates/partials/shared/foms_order_detail_fragment.html"
+      ]
+    },
+    "templates/order_edit/order_detail_split_panel.html": {
+      "about": "order_detail_split_panel 화면 조각.",
+      "from": [
+        "templates/orders/partials/order_detail_split_panel.html"
+      ]
+    },
+    "templates/order_edit/panels/as_drift_banner.html": {
+      "about": "as_drift_banner 화면 조각.",
+      "from": [
+        "templates/orders/partials/as_drift_banner.html"
+      ]
+    },
+    "templates/order_edit/panels/erp_channel_push_picker_modal.html": {
+      "about": "erp_channel_push_picker_modal 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_channel_push_picker_modal.html"
+      ]
+    },
+    "templates/order_edit/panels/erp_channel_push_resend_modal.html": {
+      "about": "erp_channel_push_resend_modal 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_channel_push_resend_modal.html"
+      ]
+    },
+    "templates/order_edit/panels/erp_partner_requested_construction.html": {
+      "about": "erp_partner_requested_construction 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_partner_requested_construction.html"
+      ]
+    },
+    "frontend/order_edit/autosave/erp-autosave.css": {
+      "about": "erp-autosave 화면 모양.",
+      "from": [
+        "static/css/orders/erp-autosave.css"
+      ]
+    },
+    "frontend/order_edit/autosave/foms-inline-edit.css": {
+      "about": "foms-inline-edit 화면 모양.",
+      "from": [
+        "static/css/components/foms-inline-edit.css"
+      ]
+    },
+    "frontend/order_edit/fields/erp-date-multi.css": {
+      "about": "erp-date-multi 화면 모양.",
+      "from": [
+        "static/css/orders/erp-date-multi.css"
+      ]
+    },
+    "frontend/order_edit/fields/erp-discount-items.css": {
+      "about": "erp-discount-items 화면 모양.",
+      "from": [
+        "static/css/orders/erp-discount-items.css"
+      ]
+    },
+    "frontend/order_edit/fields/erp-name-chips.css": {
+      "about": "erp-name-chips 화면 모양.",
+      "from": [
+        "static/css/orders/erp-name-chips.css"
+      ]
+    },
+    "frontend/order_edit/fields/erp-send-trace.css": {
+      "about": "erp-send-trace 화면 모양.",
+      "from": [
+        "static/css/orders/erp-send-trace.css"
+      ]
+    },
+    "frontend/order_edit/items/erp-items-master-detail.css": {
+      "about": "제품 항목의 틀과 왼쪽 목록 모양.",
+      "from": [
+        "static/css/orders/erp-items-master-detail.css:1-321"
+      ]
+    },
+    "frontend/order_edit/items/erp-items-detail.css": {
+      "about": "제품 항목의 오른쪽 상세 모양.",
+      "from": [
+        "static/css/orders/erp-items-master-detail.css:322-530"
+      ]
+    },
+    "frontend/order_edit/items/erp-spec-calc.css": {
+      "about": "erp-spec-calc 화면 모양.",
+      "from": [
+        "static/css/orders/erp-spec-calc.css"
+      ]
+    },
+    "frontend/order_edit/items/erp-wdc-split.css": {
+      "about": "erp-wdc-split 화면 모양.",
+      "from": [
+        "static/css/orders/erp-wdc-split.css"
+      ]
+    },
+    "frontend/order_edit/items/foms-order-items-md.css": {
+      "about": "foms-order-items-md 화면 모양.",
+      "from": [
+        "static/css/components/foms-order-items-md.css"
+      ]
+    },
+    "frontend/order_edit/page/erp-edit-embedded.css": {
+      "about": "erp-edit-embedded 화면 모양.",
+      "from": [
+        "static/css/orders/erp-edit-embedded.css"
+      ]
+    },
+    "frontend/order_edit/panels/erp-channel-push.css": {
+      "about": "erp-channel-push 화면 모양.",
+      "from": [
+        "static/css/orders/erp-channel-push.css"
+      ]
+    },
+    "frontend/order_edit/panels/erp-construction-only.css": {
+      "about": "erp-construction-only 화면 모양.",
+      "from": [
+        "static/css/orders/erp-construction-only.css"
+      ]
+    },
+    "frontend/order_edit/panels/erp-order-measurement-panel.css": {
+      "about": "erp-order-measurement-panel 화면 모양.",
+      "from": [
+        "static/css/contexts/orders/erp-order-measurement-panel.css"
+      ]
+    },
+    "frontend/order_edit/panels/foms-as-cycle-badge.css": {
+      "about": "foms-as-cycle-badge 화면 모양.",
+      "from": [
+        "static/css/components/foms-as-cycle-badge.css"
+      ]
+    }
+  }
+}

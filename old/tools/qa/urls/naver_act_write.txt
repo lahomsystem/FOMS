@@ -1,0 +1,149 @@
+# 작업대에서 누르는 저장 주소와, 누른 뒤 물어보는 읽기 주소. tools/qa/fixtures/naver_ingest.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 네이버로 가는 일은 대기열이 받아 적기만 한다. 주소마다 되는 요청과 거절되는 요청(권한 없음 · 빈 몸 · 없는 번호)을 함께 적는다.
+
+# 주문 만들기
+POST /admin/naver-ingest/1/create-order {}
+@sales POST /admin/naver-ingest/2/create-order {}
+POST /admin/naver-ingest/1/create-order {}
+POST /admin/naver-ingest/99999/create-order {} => 400
+@outside POST /admin/naver-ingest/6/create-order {}
+@freelancer POST /admin/naver-ingest/4/create-order {} => 403
+@viewer POST /admin/naver-ingest/4/create-order {} => 302
+/admin/naver-ingest/triage/pane?link_id=1
+
+# 확인했다고 적기
+POST /admin/naver-ingest/11/review {}
+@sales POST /admin/naver-ingest/12/review
+POST /admin/naver-ingest/99999/review {} => 404
+@viewer POST /admin/naver-ingest/11/review {} => 302
+
+# 담당 정하기
+POST /admin/naver-ingest/2/assignee {"user_id": 5}
+@sales POST /admin/naver-ingest/5/assignee {"user_id": 4}
+POST /admin/naver-ingest/2/assignee {} => 400
+POST /admin/naver-ingest/2/assignee {"user_id": 99999} => 400
+POST /admin/naver-ingest/99999/assignee {"user_id": 5} => 404
+@viewer POST /admin/naver-ingest/2/assignee {"user_id": 5} => 302
+
+# 네이버에서 다시 읽기
+POST /admin/naver-ingest/4/refresh {}
+@sales POST /admin/naver-ingest/86/refresh {}
+POST /admin/naver-ingest/99999/refresh {} => 404
+@viewer POST /admin/naver-ingest/4/refresh {} => 302
+/admin/naver-ingest/triage/refresh-running
+POST /admin/naver-ingest/refresh-all {}
+@sales POST /admin/naver-ingest/refresh-all {} => 302
+/admin/naver-ingest/triage/refresh-running
+/admin/naver-ingest/triage/refresh-progress?link_ids=4,86&since=2026-12-16T00:00:00
+/admin/naver-ingest/triage/refresh-progress?link_ids=4 => 400
+/admin/naver-ingest/triage/refresh-progress => 400
+/admin/naver-ingest/triage/refresh-progress?link_ids=a&since=b => 400
+@sales /admin/naver-ingest/triage/refresh-progress?link_ids=4&since=2026-12-16T00:00:00 => 302
+@sales /admin/naver-ingest/triage/refresh-running => 302
+POST /admin/naver-ingest/origin-cleanup/refresh {}
+@sales POST /admin/naver-ingest/origin-cleanup/refresh {}
+@viewer POST /admin/naver-ingest/origin-cleanup/refresh {} => 302
+
+# 발주 확인과 발송
+POST /admin/naver-ingest/20/fulfillment {"action": "confirm"}
+@sales POST /admin/naver-ingest/82/fulfillment {"action": "dispatch"}
+POST /admin/naver-ingest/20/fulfillment {} => 400
+POST /admin/naver-ingest/20/fulfillment {"action": "nope"} => 400
+POST /admin/naver-ingest/99999/fulfillment {"action": "confirm"}
+@outside POST /admin/naver-ingest/20/fulfillment {"action": "confirm"}
+@viewer POST /admin/naver-ingest/20/fulfillment {"action": "confirm"} => 302
+/admin/naver-ingest/triage/fulfillment-state?link_id=20
+POST /admin/naver-ingest/9/fulfillment-clear {}
+@sales POST /admin/naver-ingest/10/fulfillment-clear {}
+POST /admin/naver-ingest/99999/fulfillment-clear {} => 404
+@viewer POST /admin/naver-ingest/9/fulfillment-clear {} => 302
+/admin/naver-ingest/triage/fulfillment-state?link_id=9
+
+# 한꺼번에 발송
+/admin/naver-ingest/bulk-dispatch/state
+@cs_manager /admin/naver-ingest/bulk-dispatch/state
+@sales /admin/naver-ingest/bulk-dispatch/state => 302
+POST /admin/naver-ingest/bulk-dispatch {}
+@cs_manager POST /admin/naver-ingest/bulk-dispatch {}
+@sales POST /admin/naver-ingest/bulk-dispatch {} => 302
+/admin/naver-ingest/bulk-dispatch/state
+
+# 취소
+POST /admin/naver-ingest/7/cancel {"reason": "INTENT_CHANGED"}
+@sales POST /admin/naver-ingest/86/cancel {"reason": "INTENT_CHANGED", "detail": "지어낸 까닭", "product_order_ids": ["2026122000008200"]}
+POST /admin/naver-ingest/86/cancel {"reason": "INTENT_CHANGED", "product_order_ids": []} => 400
+POST /admin/naver-ingest/86/cancel {"reason": "INTENT_CHANGED", "product_order_ids": "1"} => 400
+POST /admin/naver-ingest/86/cancel {"reason": "INTENT_CHANGED", "product_order_ids": ["1"]} => 400
+POST /admin/naver-ingest/7/cancel {} => 400
+POST /admin/naver-ingest/7/cancel {"reason": "SOLD_OUT"} => 400
+POST /admin/naver-ingest/99999/cancel {"reason": "INTENT_CHANGED", "product_order_ids": ["1"]} => 404
+@outside POST /admin/naver-ingest/7/cancel {"reason": "INTENT_CHANGED"} => 403
+@viewer POST /admin/naver-ingest/7/cancel {"reason": "INTENT_CHANGED"} => 302
+
+# 반품과 반품 거부 · 승인
+POST /admin/naver-ingest/19/return {"reason": "INTENT_CHANGED"}
+@cs_manager POST /admin/naver-ingest/19/return {"reason": "COLOR_AND_SIZE", "detail": "지어낸 까닭", "approve": true}
+@sales POST /admin/naver-ingest/19/return {"reason": "INTENT_CHANGED", "product_order_ids": ["1"]} => 400
+POST /admin/naver-ingest/19/return {} => 400
+POST /admin/naver-ingest/19/return {"reason": "WRONG_ORDER"} => 400
+@outside POST /admin/naver-ingest/19/return {"reason": "INTENT_CHANGED"} => 403
+@viewer POST /admin/naver-ingest/19/return {"reason": "INTENT_CHANGED"} => 302
+POST /admin/naver-ingest/14/return-reject {"reason": "이미 만들어서 돌려받을 수 없습니다."}
+@cs_manager POST /admin/naver-ingest/93/return-reject {"reason": "만드는 중입니다."}
+POST /admin/naver-ingest/14/return-reject {"reason": ""} => 400
+POST /admin/naver-ingest/99999/return-reject {"reason": "만드는 중입니다."} => 400
+@sales POST /admin/naver-ingest/14/return-reject {"reason": "만드는 중입니다."} => 302
+POST /admin/naver-ingest/13/cancel-approve {}
+@cs_manager POST /admin/naver-ingest/92/cancel-approve {}
+POST /admin/naver-ingest/99999/cancel-approve {} => 400
+@sales POST /admin/naver-ingest/13/cancel-approve {} => 302
+POST /admin/naver-ingest/14/return-approve {}
+@cs_manager POST /admin/naver-ingest/93/return-approve {}
+POST /admin/naver-ingest/99999/return-approve {} => 400
+@sales POST /admin/naver-ingest/14/return-approve {} => 302
+/admin/naver-ingest/triage/pane?link_id=14
+
+# 있는 주문에 붙이기 · 떼기
+POST /admin/naver-ingest/12/attach {"order_id": 2, "relation": "ADDON"}
+@sales POST /admin/naver-ingest/20/attach {"order_id": 3, "relation": "REPAY"}
+POST /admin/naver-ingest/4/attach {} => 400
+POST /admin/naver-ingest/4/attach {"order_id": 2, "relation": "NOPE"} => 400
+POST /admin/naver-ingest/4/attach {"order_id": 99999, "relation": "ADDON"} => 400
+POST /admin/naver-ingest/99999/attach {"order_id": 2, "relation": "ADDON"} => 400
+@viewer POST /admin/naver-ingest/4/attach {"order_id": 2, "relation": "ADDON"} => 302
+/admin/naver-ingest/triage/pane?link_id=12
+POST /admin/naver-ingest/12/detach {"reason": "잘못 붙임"}
+@sales POST /admin/naver-ingest/1/detach {"reason": "잘못 만듦"}
+POST /admin/naver-ingest/99999/detach {"reason": "없는 줄"} => 400
+POST /admin/naver-ingest/7/detach {} => 400
+@viewer POST /admin/naver-ingest/84/detach {"reason": "권한 없음"} => 302
+
+# 다시 결제한 집을 앞 주문에 잇기
+POST /admin/naver-ingest/101/reconcile {} => 400
+POST /admin/naver-ingest/101/reconcile {"order_id": 2, "relation": "REPAY", "fork": "SUCCEED"} => 400
+@outside POST /admin/naver-ingest/101/reconcile {"order_id": 11, "relation": "REPAY", "fork": "SUCCEED"} => 403
+@viewer POST /admin/naver-ingest/101/reconcile {"order_id": 11, "relation": "REPAY", "fork": "SUCCEED"} => 302
+POST /admin/naver-ingest/101/reconcile {"order_id": 11, "relation": "REPAY", "fork": "SUCCEED", "reason": "다시 결제"}
+/admin/naver-ingest/triage/pane?link_id=101
+
+# 취소됐는데 남은 주문
+POST /admin/naver-ingest/ghost/8/discard {"reason": "아직 확정 전"} => 400
+POST /admin/naver-ingest/ghost/99999/discard {"reason": "없는 주문"} => 400
+@sales POST /admin/naver-ingest/ghost/10/discard {"reason": "실측한 주문"} => 403
+POST /admin/naver-ingest/ghost/10/discard {} => 400
+@viewer POST /admin/naver-ingest/ghost/9/discard {"reason": "권한 없음"} => 302
+@sales POST /admin/naver-ingest/ghost/9/repay-expected {"expected": true, "note": "내일 다시 결제"}
+POST /admin/naver-ingest/ghost/9/discard {"reason": "다시 결제를 기다림"} => 400
+POST /admin/naver-ingest/ghost/9/repay-settled {"settled": true} => 400
+POST /admin/naver-ingest/ghost/9/repay-settled {"settled": true, "note": "따로 받음"}
+POST /admin/naver-ingest/ghost/9/repay-settled {"settled": false}
+POST /admin/naver-ingest/ghost/9/repay-expected {"expected": false}
+POST /admin/naver-ingest/ghost/9/repay-settled {"settled": true, "note": "예정이 없음"} => 400
+POST /admin/naver-ingest/ghost/99999/repay-expected {"expected": true} => 400
+@viewer POST /admin/naver-ingest/ghost/9/repay-expected {"expected": true} => 302
+@viewer POST /admin/naver-ingest/ghost/9/repay-settled {"settled": true, "note": "권한 없음"} => 302
+@sales POST /admin/naver-ingest/ghost/9/discard {"reason": "손님이 취소함"}
+POST /admin/naver-ingest/ghost/10/discard {"reason": "손님이 취소함"}
+/admin/naver-ingest/triage?tab=work&f=rel
+/admin/naver-ingest/triage?tab=all

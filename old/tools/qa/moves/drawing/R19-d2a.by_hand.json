@@ -1,0 +1,314 @@
+{
+ "static/js/drawing/foms-drawing-final-pen.js:TEXT": {
+  "why": "PDF 글과 저장 실패 글은 두 곳에서 써서 이름을 붙여 뺐다. 글은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::저장하지 못하면 까닭을 띄운 채 쓰던 것을 그대로 두고, 다시 누르면 저장한다: %s"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:REFUSE": {
+  "why": "저장 실패 글과 PDF 글에 이름을 붙였다. 글은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::저장하지 못하면 까닭을 띄운 채 쓰던 것을 그대로 두고, 다시 누르면 저장한다: %s"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:JS_KEYS": {
+  "why": "확대와 기록은 이 파일에 함께 담겨 따로 받지 않는다. 나머지는 받는 차례가 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::생산 펜을 차례대로 한 번만 받고, 아직 저장하지 않은 첫 장을 연다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:q": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::도구 · 색 · 지우개 · 화이트 · 굵기를 고르고 단추에 보인다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:toArr": {
+  "why": "NodeList 의 forEach 를 바로 써서 필요가 없다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::도구 · 색 · 지우개 · 화이트 · 굵기를 고르고 단추에 보인다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:put": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::되돌리기와 다시 하기는 할 것이 있을 때만 켜지고, 안내 글은 3.2초 뒤에 사라진다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:zoom": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::장을 바꾸거나 닫으면 1배로 돌아오고, 떠난 화면의 손짓은 받지 않는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:notes": {
+  "why": "기록을 다루는 곳이 한 파일에 담겨, 있는지 묻는 대신 기록을 얹는 일만 따로 뺐다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::처음 그림 위에 전에 쓴 것을 얹고, 그 장을 다시 열 때는 또 받지 않는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:say": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::되돌리기와 다시 하기는 할 것이 있을 때만 켜지고, 안내 글은 3.2초 뒤에 사라진다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:addCss": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::생산 펜을 차례대로 한 번만 받고, 아직 저장하지 않은 첫 장을 연다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:addScript": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::생산 펜 %s 를 받지 못하면 알리고 단추를 되살린다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:engines": {
+  "why": "CSS 받기를 따로 빼고, 차례로 받는 일을 await 로 적었다. 받는 차례는 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::생산 펜을 차례대로 한 번만 받고, 아직 저장하지 않은 첫 장을 연다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:send": {
+  "why": "공용 저장은 shell/send.ts 가 부른다. 공용 저장이 없을 때 30초 뒤 끊는 것도 거기서 한다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::저장하지 못하면 까닭을 띄운 채 쓰던 것을 그대로 두고, 다시 누르면 저장한다: %s"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:load": {
+  "why": "읽는 일은 기록 읽기와 함께 쓰게 했다. 받지 못하면 모두 null 이다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::목록을 받지 못하면 알리고 다시 누를 수 있다: %s"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:press": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::도구 · 색 · 지우개 · 화이트 · 굵기를 고르고 단추에 보인다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:sync": {
+  "why": "되풀이되던 조건에 이름을 붙였다. 켜고 끄는 때는 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::도구 · 색 · 지우개 · 화이트 · 굵기를 고르고 단추에 보인다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:drawSheets": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::기록 원본과 그림을 함께 보내고, 저장하면 남은 장을 연다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:bars": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::쓴 것이 있으면 버릴지 묻고, 계속 쓰거나 버린다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:stash": {
+  "why": "조건에 이름을 붙이고 먼저 끝나는 꼴로 적었다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::두 장을 오가도 기록은 한 번만 받고, 다 지운 것도 고친 것으로 들고 있는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:openSheet": {
+  "why": "기록을 얹는 일을 mountNote 로 뺐다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::두 장을 오가도 기록은 한 번만 받고, 다 지운 것도 고친 것으로 들고 있는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:firstTodo": {
+  "why": "남은 장인지 보는 것을 isLeft 로 빼서 저장한 뒤에도 함께 쓴다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::생산 펜을 차례대로 한 번만 받고, 아직 저장하지 않은 첫 장을 연다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:close": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::쓰다가 다 지운 장은 묻지 않고 닫는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:cancel": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::쓴 것이 있으면 버릴지 묻고, 계속 쓰거나 버린다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:pick": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::두 장을 오가도 기록은 한 번만 받고, 다 지운 것도 고친 것으로 들고 있는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:done": {
+  "why": "저장에 성공한 뒤의 일을 onSaved 로, 거절한 까닭의 글을 refusalText 로 뺐다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::저장하지 못하면 까닭을 띄운 채 쓰던 것을 그대로 두고, 다시 누르면 저장한다: %s"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:save": {
+  "why": "약속을 이어 붙인 꼴을 await 로 적었다. 보내는 차례는 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::기록 원본과 그림을 함께 보내고, 저장하면 남은 장을 연다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:bind": {
+  "why": "누름을 단추 이름마다 하는 일의 표로 나눴다. 듣는지는 표시 대신 WeakSet 에 적는다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::도구 · 색 · 지우개 · 화이트 · 굵기를 고르고 단추에 보인다"
+ },
+ "static/js/drawing/foms-drawing-final-pen.js:start": {
+  "why": "받는 일과 여는 일을 loadAll 과 openPen 으로 뺐다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::받는 동안 또 눌러도 한 번만 열고, 열린 뒤에는 다시 열지 않는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-note.js:get": {
+  "why": "읽는 일은 도면 목록 읽기와 함께 쓰게 했다. 받지 못하면 모두 null 이다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::기록을 받지 못하면 쓰지도 저장하지도 못하게 둔다: %s"
+ },
+ "static/js/drawing/foms-drawing-final-pen-note.js:body": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::기록 원본과 그림을 함께 보내고, 저장하면 남은 장을 연다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-note.js:saved": {
+  "why": "조건이 맞을 때만 하던 일을 먼저 끝나는 꼴로 적었다",
+  "test": "tests/frontend/drawing_detail/final-pen.test.ts::기록 원본과 그림을 함께 보내고, 저장하면 남은 장을 연다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:s": {
+  "why": "흩어진 값을 손짓마다 묶고, 지금 대상도 함께 담았다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::아무 손짓이나 이어도 옛것과 같은 자리에 있다: %i"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:el": {
+  "why": "지금 대상은 s.at 에 담는다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::장을 바꾸거나 닫으면 1배로 돌아오고, 떠난 화면의 손짓은 받지 않는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:uiZoom": {
+  "why": "shell/zoom.ts 의 pageZoom 이 같은 값을 준다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::아무 손짓이나 이어도 옛것과 같은 자리에 있다: %i"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:label": {
+  "why": "한 곳에서만 써서 apply 안에 적었다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::두 손가락으로 키우고 가장자리까지만 끌리며, [100%] 를 누르면 되돌아온다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:inking": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::손바닥 거르기에는 손짓마다 물어본다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:usable": {
+  "why": "예 · 아니요 대신 손짓을 받을 화면을 준다. 받지 않는 때는 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::쓰는 중이거나 그림이 없으면 손짓을 받지 않는다: %s"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:apply": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::두 손가락으로 키우고 가장자리까지만 끌리며, [100%] 를 누르면 되돌아온다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:measure": {
+  "why": "대상을 인자로 받고 잰 크기를 돌려준다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::창 크기가 바뀌거나 돋보기가 여닫히면 새 칸에 맞춰 자리를 다시 잡는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:clamp": {
+  "why": "대상을 인자로 받고, 1배로 되돌리는 일을 toOne 으로 뺐다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::두 손가락으로 키우고 가장자리까지만 끌리며, [100%] 를 누르면 되돌아온다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:zoomTo": {
+  "why": "칸 가운데에서 떨어진 거리와 배율의 끝을 재는 일을 뺐다. 셈은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::아무 손짓이나 이어도 옛것과 같은 자리에 있다: %i"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:reset": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::장을 바꾸거나 닫으면 1배로 돌아오고, 떠난 화면의 손짓은 받지 않는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:refit": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::창 크기가 바뀌거나 돋보기가 여닫히면 새 칸에 맞춰 자리를 다시 잡는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:dist": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::아무 손짓이나 이어도 옛것과 같은 자리에 있다: %i"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:startPan": {
+  "why": "대상을 인자로 받는다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::휠로 키우고 줄이며, 키운 뒤에만 마우스로 끌린다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:panTo": {
+  "why": "대상을 인자로 받는다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::휠로 키우고 줄이며, 키운 뒤에만 마우스로 끌린다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:onTouchStart": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::아무 손짓이나 이어도 옛것과 같은 자리에 있다: %i"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:onTouchMove": {
+  "why": "두 손가락의 셈을 pinchTo 로 뺐다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::아무 손짓이나 이어도 옛것과 같은 자리에 있다: %i"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:isTap": {
+  "why": "예 · 아니요 대신 두드린 자리를 준다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::두 번 두드리면 2.5배와 1배를 오가고, 느리거나 멀거나 끌린 두드림은 세지 않는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:onTouchEnd": {
+  "why": "두 번 두드림과 두 손가락 떼기를 onTap 과 endPinch 로 뺐다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::두 번 두드리면 2.5배와 1배를 오가고, 느리거나 멀거나 끌린 두드림은 세지 않는다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:onTouchCancel": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::손짓이 끊기면 키운 모습은 두고, 거의 1배였으면 되돌린다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:onWheel": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::휠로 키우고 줄이며, 키운 뒤에만 마우스로 끌린다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:onMouseDown": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::휠로 키우고 줄이며, 키운 뒤에만 마우스로 끌린다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:onMouseMove": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::휠로 키우고 줄이며, 키운 뒤에만 마우스로 끌린다"
+ },
+ "static/js/drawing/foms-drawing-final-pen-zoom.js:attach": {
+  "why": "듣기를 표로 적었다. 듣는 차례와 passive 는 같다",
+  "test": "tests/frontend/drawing_detail/pen-zoom.test.ts::장을 바꾸거나 닫으면 1배로 돌아오고, 떠난 화면의 손짓은 받지 않는다"
+ },
+ "static/js/drawing/drawing-item-link.js:chosen": {
+  "why": "고른 제품과 바꾸기를 누른 줄을 choices 하나로 묶고 Map 과 Set 에 담았다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::다른 화면으로 갔다가 돌아와도 한 번만 움직이고, 창을 다시 열면 고른 것이 비워진다"
+ },
+ "static/js/drawing/drawing-item-link.js:opened": {
+  "why": "choices.opened 로 옮겼다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::바꾸는 도면의 제품이 하나면 이어받고, 다른 제품이면 바꾼다"
+ },
+ "static/js/drawing/drawing-item-link.js:urls": {
+  "why": "빈 묶음 대신 Map 에 담았다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::뺀 파일의 미리 보기를 놓아주고, 기존 유지로 바꿔도 파일 칸은 그대로 둔다"
+ },
+ "static/js/drawing/drawing-item-link.js:drawn": {
+  "why": "빈 묶음 대신 Map 에 담았다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::다른 코드가 파일 칸을 비우면 다시 그리고, 모양이 같으면 그대로 둔다"
+ },
+ "static/js/drawing/drawing-item-link.js:cfg": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::물을 것이 없으면 아무것도 하지 않는다: %s"
+ },
+ "static/js/drawing/drawing-item-link.js:active": {
+  "why": "묻는 주문인지 보는 일을 linked 로 뺐다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::물을 것이 없으면 아무것도 하지 않는다: %s"
+ },
+ "static/js/drawing/drawing-item-link.js:mode": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::방식마다 남는 도면만 묻는다"
+ },
+ "static/js/drawing/drawing-item-link.js:uploads": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::뺀 파일의 미리 보기를 놓아주고, 기존 유지로 바꿔도 파일 칸은 그대로 둔다"
+ },
+ "static/js/drawing/drawing-item-link.js:checked": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::방식마다 남는 도면만 묻는다"
+ },
+ "static/js/drawing/drawing-item-link.js:fixPicks": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::생산으로 넘어간 주문은 파일마다 고른 도면에서 이어받는다"
+ },
+ "static/js/drawing/drawing-item-link.js:remain": {
+  "why": "설정을 인자로 받는다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::방식마다 남는 도면만 묻는다"
+ },
+ "static/js/drawing/drawing-item-link.js:inherited": {
+  "why": "이미 넣었는지 세던 것을 Set 으로 적었다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::바꾸는 도면의 제품이 하나면 이어받고, 다른 제품이면 바꾼다"
+ },
+ "static/js/drawing/drawing-item-link.js:uploadRows": {
+  "why": "설정과 고른 것을 인자로 받고, 미리 보기 주소 만들기를 previewOf 로 뺐다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::올린 파일과 제품이 정해지지 않은 지금 도면을 묻고, 고른 것을 보낸다"
+ },
+ "static/js/drawing/drawing-item-link.js:currentRows": {
+  "why": "설정과 고른 것을 인자로 받는다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::방식마다 남는 도면만 묻는다"
+ },
+ "static/js/drawing/drawing-item-link.js:el": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::올린 파일과 제품이 정해지지 않은 지금 도면을 묻고, 고른 것을 보낸다"
+ },
+ "static/js/drawing/drawing-item-link.js:button": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::올린 파일과 제품이 정해지지 않은 지금 도면을 묻고, 고른 것을 보낸다"
+ },
+ "static/js/drawing/drawing-item-link.js:thumb": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::올린 파일과 제품이 정해지지 않은 지금 도면을 묻고, 고른 것을 보낸다"
+ },
+ "static/js/drawing/drawing-item-link.js:drawRow": {
+  "why": "이어받은 줄 · 제품 단추 · 빼는 단추를 저마다 함수로 뺐다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::올린 파일과 제품이 정해지지 않은 지금 도면을 묻고, 고른 것을 보낸다"
+ },
+ "static/js/drawing/drawing-item-link.js:fill": {
+  "why": "그릴 것을 인자로 받는다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::다른 코드가 파일 칸을 비우면 다시 그리고, 모양이 같으면 그대로 둔다"
+ },
+ "static/js/drawing/drawing-item-link.js:render": {
+  "why": "미리 보기를 놓아주는 일을 forgetPreviews 로 뺐다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::뺀 파일의 미리 보기를 놓아주고, 기존 유지로 바꿔도 파일 칸은 그대로 둔다"
+ },
+ "static/js/drawing/drawing-item-link.js:check": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::고르지 않은 줄이 있으면 빨갛게 하고 첫 줄로 옮기며, 다 고르면 보낼 수 있다"
+ },
+ "static/js/drawing/drawing-item-link.js:links": {
+  "why": "이름으로 짝을 찾는 일을 rowFinder 로 뺐다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::올리지 못한 파일이 빠졌으면 이름으로 짝을 찾고, 한 번 찾은 줄은 다시 쓰지 않는다"
+ },
+ "static/js/drawing/drawing-item-link.js:soon": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/item-link.test.ts::창 밖을 누르거나 다른 창을 열어서는 바뀌지 않는다"
+ }
+}

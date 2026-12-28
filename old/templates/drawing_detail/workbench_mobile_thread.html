@@ -1,0 +1,96 @@
+{# 휴대폰 상세의 전달 · 수정 요청 대화.
+#}    <section class="foms-drawing-thread" aria-label="도면 대화 스레드">
+      {% if mobile_handoff_thread %}
+      {% for event in mobile_handoff_thread %}
+      <article class="foms-drawing-thread__msg foms-drawing-thread__msg--{{ event.side }}{% if event.is_highlight %} is-highlight{% endif %}{% if event.action == 'ERP_ORDER_CHANGED' and event.acked %} is-acked{% endif %}">
+        <div class="foms-drawing-thread__who">{{ event.by_text }}</div>
+        <div class="foms-drawing-thread__bubble">
+          {# 고객 요청(출처 customer)이면 "고객 요청 · 1차 · 카톡 답장" 처럼 서버가 만든 source_tag 를 그대로 보인다. #}
+          {% if event.source_tag %}
+          <span class="foms-drawing-thread__tag foms-drawing-thread__tag--customer">{{ event.source_tag }}{% if event.target_text %} · {{ event.target_text }}{% endif %}</span>
+          {% else %}
+          <span class="foms-drawing-thread__tag">{{ event.tag }}{% if event.target_text %} · {{ event.target_text }}{% endif %}</span>
+          {% endif %}
+          {% if event.action == 'ERP_ORDER_CHANGED' and event.changes %}
+          <ul class="foms-drawing-thread__changes">
+            {% for c in event.changes %}
+            <li>
+              <strong>{{ c.label or c.path }}</strong>
+              <s>{{ c.from }}</s> → <b>{{ c.to }}</b>
+            </li>
+            {% endfor %}
+          </ul>
+          {% elif event.note %}<p>{{ event.note }}</p>{% endif %}
+          {% if event.cancelled_request_note %}<small>원래 요청: {{ event.cancelled_request_note }}</small>{% endif %}
+          {# 수정요청 참고사진은 이력에 저장된 view_url 을 쓰지 않는다. 서버가 key 로 만든 URL 중
+             이 주문의 drawing_gateway 경로만 링크하고 나머지는 개수만 보인다. #}
+          {% if event.ref_files %}
+          <div class="foms-drawing-thread__refs" data-handoff-ref-group>
+            {% for ref in event.ref_files %}
+            {% if ref.is_image %}
+            <button type="button" class="foms-drawing-thread__ref"
+              data-drawing-handoff-open="reference"
+              data-handoff-view-url="{{ ref.view_url }}"
+              data-handoff-download-url="{{ ref.download_url }}"
+              data-handoff-filename="{{ ref.filename }}"
+              data-handoff-key="{{ ref.key }}"
+              aria-label="참고사진 {{ loop.index }} 크게 보기">
+              <img src="{{ ref.thumb_url or ref.view_url }}" alt="" loading="lazy" decoding="async">
+            </button>
+            {% else %}
+            <a class="foms-drawing-thread__ref foms-drawing-thread__ref--file" href="{{ ref.view_url }}"
+              target="_blank" rel="noopener" aria-label="{{ ref.filename }} 열기">
+              <i class="fas fa-file-lines" aria-hidden="true"></i><span>{{ ref.filename }}</span>
+            </a>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% if event.files %}<small>첨부 {{ event.files|length }}건{% if event.ref_hidden_count %} · {{ event.ref_hidden_count }}건은 여기서 열 수 없음{% endif %}</small>{% endif %}
+          {# 반영 체크는 PC 요청사항 칸의 토글(.js-revision-check)과 같은 API 와 같은 요청 식별값을 쓴다.
+             RETURNED 에서 미체크 요청이 남으면 수정본 전달이 막히므로 휴대폰에서도 여기서 푼다. #}
+          {% if event.revision_check %}
+          {% set rc = event.revision_check %}
+          <div class="foms-drawing-thread__check{% if rc.checked %} is-checked{% endif %}">
+            <span class="foms-drawing-thread__check-state">
+              {%- if rc.checked -%}
+              <i class="fas fa-check" aria-hidden="true"></i> 반영 완료{% if rc.checked_by_name %} · {{ rc.checked_by_name }}{% endif %}{% if rc.checked_at_text %} {{ rc.checked_at_text }}{% endif %}
+              {%- else -%}
+              미완료
+              {%- endif -%}
+            </span>
+            {% if can_toggle_revision_check and rc.request_at %}
+            <button type="button" class="foms-btn foms-btn--sm"
+              data-drawing-handoff-action="revision-check"
+              aria-label="{{ event.at_text }} 수정요청 {{ '반영 완료 해제' if rc.checked else '반영 완료 표시' }}"
+              aria-pressed="{{ 'true' if rc.checked else 'false' }}"
+              data-order-id="{{ order.id }}"
+              data-request-at="{{ rc.request_at }}"
+              data-by-user-id="{{ rc.by_user_id }}"
+              data-next-checked="{{ 'false' if rc.checked else 'true' }}">
+              <i class="fas {{ 'fa-rotate-left' if rc.checked else 'fa-check' }}" aria-hidden="true"></i>
+              <span>{{ '완료 해제' if rc.checked else '반영 완료' }}</span>
+            </button>
+            {% endif %}
+          </div>
+          {% endif %}
+          {# 확인 버튼은 값을 읽은 자리 바로 아래 하나뿐이다. 확인은 건별이 아니라 주문 단위다. #}
+          {% if event.is_ack_target %}
+          <div class="foms-drawing-thread__ack">
+            <button type="button" class="foms-btn foms-btn--sm foms-btn--primary"
+              data-dw-order-change-ack
+              data-order-id="{{ order.id }}"
+              data-ack-url="/api/orders/{{ order.id }}/drawing/ack-order-change">이 주문 변경 {{ order_change_line.line_count }}줄 확인</button>
+            <small>확인은 주문 단위입니다</small>
+          </div>
+          {% elif event.action == 'ERP_ORDER_CHANGED' and event.acked and event.acked_by_name %}
+          <p class="foms-drawing-thread__acked"><i class="fas fa-check" aria-hidden="true"></i> {{ event.acked_by_name }} 확인{% if event.acked_at_text %} · {{ event.acked_at_text }}{% endif %}</p>
+          {% endif %}
+        </div>
+        <time>{{ event.at_text }}</time>
+      </article>
+      {% endfor %}
+      {% else %}
+      <div class="foms-drawing-thread__empty">아직 전달/수정요청 이력이 없습니다.</div>
+      {% endif %}
+    </section>

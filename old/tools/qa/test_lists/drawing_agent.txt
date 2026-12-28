@@ -1,0 +1,7 @@
+# 도면 구역 agent 덩이의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+# 뺀 시험: 생산 구역이 주인인 것(test_production_* · 도면 납기 알림 · 출고 검사), 주문 구역이 주인인 것(단계 · 퀘스트 · AS 취소 ·
+# 거래처 · 알림 권한)과 도면 모듈을 준비물로만 빌리는 것. 그 구역의 목록에서 돌린다.
+tests/domains/test_drawing_agent_digest.py
+tests/domains/test_drawing_agent_fetch_tool.py
+tests/domains/test_drawing_agent_notes.py
+tests/security/test_freelancer_screen_drawing.py

@@ -1,0 +1,16 @@
+이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
+설정 쓰기와 잠그고 읽기(core/settings)	system_settings 한 줄을 쓰고, 고치는 동안 잠그고 읽는다. 지금 core 에는 읽기(read_setting)뿐이다. 11번이 낸 것과 같은 것	service/ask 의 chat_settings · chat_gaps · embeddings(쓴 돈), service/items 의 external, service/propose 의 eval_set, service/change(쓴 돈), service/links 의 case_link	models.SystemSetting 을 바로 읽고 쓰는 곳 9
+환경 값 읽기(core 회사 설정)	뜻으로 찾기 열쇠(VOYAGE_API_KEY)와 물어보기 한도 값을 읽는다. 구역 코드는 os.environ 을 못 쓴다. 11번이 낸 것과 같은 것	service/ask 의 embeddings(53 · 91줄) · chat_settings(137줄)	os.environ.get 세 곳
+AI 문(foms/core/ai.py)과 바깥 막기 스위치	바깥 AI 로 나가는 하나뿐인 자리. 시험 · 견주기 때는 진짜 대신 받은 가짜를 주고, 환경 값 하나로 기록만 하고 안 나가게 한다. 뜻으로 찾기(Voyage HTTP)도 이 문으로 나가게 한다. 11번이 낸 것과 같은 것	service/ask 의 embeddings(voyage_embedder · _embedder · embedder_source)	foms/services/brain/embeddings.py 의 embedder_source 와 requests.post 한 곳
+대기열에 일 넣기(core/jobs)	함수 길 글자와 받는 값으로 일을 넣는다. 일 이름(job_id)은 받은 대로 쓴다. 지금 core/jobs 는 네이버 정산 넣기뿐이다. 11번이 낸 것과 같은 것	service/change 의 change_request_store	foms.services.jobs.queue.get_rq_queue
+요청 밖 DB 세션(core/db)	워커 · 밤 작업이 쓸 세션을 열고 닫는다. 지금 core/db 는 요청 안의 get_db 뿐이다	service/change 의 change_request_job, 운영 교체 때 밤 작업 넷	db.db_session
+프로세스 안 잠금 · 기억(core)	한 번만 만드는 무거운 것(형태소 분석기)을 담아 두고, 시험이 바꿔 끼운 가짜를 담아 둔다. 구역 코드는 threading 과 모듈 전역 그릇을 못 쓴다. 11번이 낸 것과 같은 것	service/items 의 word_search(_kiwi) · metrics, service/ask 의 embeddings(_EMBEDDERS), service/propose 의 ai_gates	threading.Lock + 모듈 전역 넷
+회사 브랜드 표(core/company)	브랜드 코드 · 화면 이름 · 차례 · 사진 키 앞머리를 회사 값으로 준다. 지금 Company 에는 브랜드 낱말 하나와 이름표 둘뿐이다. DB 에 든 브랜드 글자와 키 꼴은 그대로 돌려줘야 한다	service/links 의 bundle_plan · link_recheck · merge_plan, service/items 의 display, service/propose 의 photo_cards, service/inbox 의 inbox_bins, service/ask 의 chat_prompt, frontend/knowledge 의 스크립트 8곳	foms/services/cs_agent/knowledge_doc.py 의 KNOWN_BRANDS · CHANNEL_BRANDS
+구역 스위치를 요청 없이 묻기	워커 일과 밤 작업이 돌 때마다 이 구역이 새 코드인지 묻는다. 11번이 낸 것과 같은 것	운영 교체 때 run_brain_change_request_task 와 밤 작업 넷	foms/platform/area_switch.py(요청 안에서만 묻는다)
+앱 안 알림 보내기(알림 구역 service)	직원에게 새 알림 한 줄과 푸시를 보낸다. 11번이 낸 것과 같은 것	service/ask 의 chat_team_ask, service/change 의 알림	foms/services/notifications/brain_ask_push.py · brain_change_notice.py
+화면에서 자료 받기와 DOM 만들기(frontend/shell)	fetch 를 한 곳에서 하고 답 꼴(success · data · error)을 확인한다. textContent 로만 글을 넣는 el() 도우미. shell 에 이미 있는지는 확인하지 못했다	frontend/knowledge 의 모든 화면(지금은 전역 FOMS_BRAIN_DOM 을 296번 가운데 가장 많이 부른다)	static/js/brain/brain-dom.js(113줄)
+same_code.py: 손본 함수의 옛 지문	손으로 나눈 함수는 '다름'으로 나온다. 그 함수의 옛 글 지문을 적어 두고 옛것이 바뀌면 알려 주면, 다른 창이 옛 코드를 고쳤을 때 새 코드도 고쳐야 통과한다	R10-m0 이 붙이는 자동 검사(손볼 함수 20개 안팎)	없다(지금은 '다름'을 사람이 본다)
+move_script.mjs: 미리 보기 · 감싼 함수의 매개변수 · 파일째 옮기기	돌리면 바로 쓴다(미리 보기가 없다). (function (root) {…})(window) 의 root 를 모른다(세 파일). 이름을 하나하나 적어야 해서 표 만드는 스크립트가 따로 든다. 타입은 달 자리만 알려 준다	R10-f1 ~ f7(78개 파일 · 이름 1,529개)	tools/qa/moves/gen_knowledge_js.mjs 가 표를 만든다
+템플릿 · CSS 옮기는 도구	폴더를 새 자리로 옮기고 include · extends 길과 스크립트 싣는 줄을 바꾼다. 지금은 도구가 없어 복사하고 손으로 바꾼다	R10-f1 ~ f7(템플릿 55 · CSS 14)	없다
+clean_area.py: 온톨로지 표준 이름	'foms:requires' 같은 표준 이름을 캐시 이름으로 잘못 잡는다(9곳). 캐시 · 방 이름만 잡게 좁힌다	service/plan 의 ontology_view, frontend/knowledge 의 쉬운 말 사전	tools/qa/clean_area.py 의 캐시 이름 규칙
+areas.py: 이름에 brain 이 든 상담 AI 파일	('회사 지식', r'brain|ontology') 가 상담 AI 줄보다 앞이라 cs_agent/brain*.py 15개를 10번으로 센다. feature_list.py 도 같이 틀린다	R10-a1	tools/qa/areas.py 의 AREAS

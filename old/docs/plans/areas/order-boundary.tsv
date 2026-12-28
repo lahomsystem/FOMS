@@ -1,0 +1,75 @@
+파일(또는 파일:이름)	가야 할 구역	까닭
+foms/services/auth/freelancer_order_rights.py	21 공용 틀 · 로그인	뺀다. 프리랜서가 볼 수 있는 주문을 가리는 권한 규칙이다. 로그인 · 권한 쪽이 주인이고 주문은 빌려 쓴다
+foms/services/auth/freelancer_orders.py	21 공용 틀 · 로그인	뺀다. 위와 같다
+foms/services/jobs/tasks.py	21 공용 틀 · 로그인	뺀다. 대기열이 부르는 일의 몸이고 여러 구역 일이 섞여 있다. 함수 길(foms.services.jobs.tasks.geocode_order_address 등)은 바꾸지 않는다
+templates/orders/layout.html	21 공용 틀 · 로그인	뺀다. 모든 화면의 틀이다(수당 · 공지 · 현황판 · 내 수수료 화면이 이 파일을 잇는다)
+templates/orders/gnav_swap_shell.html	21 공용 틀 · 로그인	뺀다. 틀의 조각이다
+foms/web/orders/listing.py:order_link_filter	21 공용 틀 · 로그인	뺀다. 모든 템플릿이 쓰는 필터(app_template_filter)라 스위치로 가를 수 없다. 옛 자리에 두고 틀이 가져간다
+foms/web/orders/listing.py:102~103	21 공용 틀 · 로그인	뺀다. 앱 전체에 거는 훅 둘(협력사 거르기 값을 모든 화면에 넣고 응답마다 기억한다). 옛 파일을 읽을 때 한 번 걸리므로 새 구역에서 다시 걸지 않는다
+foms/areas/my_tasks/* · templates/my_tasks/*	내 할 일(my_tasks, 이미 새 구역)	뺀다. 이름의 order 때문에 잡혔을 뿐이다
+foms/core/order_doc.py	바탕(foms/core)	뺀다. 주문 문서를 고치는 하나뿐인 문. 바탕이 주인이고 주문 구역은 쓰기만 한다
+foms/web/orders/dashboard.py(erp_order_mobile_detail · erp_order_label 빼고)	4 현황판	뺀다. 현황판 화면과 그 도우미. 넷째 구역이 옮긴다
+foms/api/orders/__init__.py:update_regional_status · update_regional_memo · api_order_measurement_visit	14 실측	뺀다. 실측 화면의 얇은 주소 셋. 몸(지방 실측 · 방문)이 실측 구역 것이다
+foms/services/erp_policy.py	옛 자리에 둔다	이미 이름만 다시 내보내는 얇은 파일이다(29곳이 이 길로 부른다). 옮기지 않고, 속의 규칙이 새 자리로 가면 이 파일이 새 자리를 가리킨다
+foms/services/erp_actions/notify.py · notice_retry.py	11 AI 직원	뺀다. 알림 구역이 11번으로 보냈다. 제안을 직원에게 알리고 다시 알리는 조각이다
+templates/orders/share_estimate_body.html · share_estimate_view.html	12 파일 · 공유 링크(share)	뺀다. 견적 구역이 주문 또는 고객 공유라고 적었다. 그리는 곳이 고객 공유 주소이고 고객이 보는 화면이라 공유 덩이가 한 일꾼으로 만든다
+static/js/orders/dashboard/erp-dashboard-core.js · -gateway.js · -detail-dom.js · static/js/orders/erp-dashboard-entry.js	20 주문(order_detail)	가져온다(넷째 구역). 이름만 현황판이고 /erp/ 모든 화면에 실리는 주문 상세 묶음이다. 스위치로 가를 수 없어 틀이 골라 싣는다
+static/js/orders/dashboard/erp-dashboard-attachments.js · -drawing.js · -quest.js	20 주문(order_detail)	가져온다(12번 · 19번). 같은 묶음의 나머지 셋이다. 묶음 일곱(2,173줄)을 한 일꾼이 옮긴다
+static/js/orders/order-change-history.js	20 주문(order_changes)	가져온다(넷째 구역). 바뀐 내역 창
+foms/web/orders/dashboard.py:erp_order_mobile_detail · erp_order_label	20 주문(order_detail)	가져온다(넷째 구역). /erp/orders/<id>/mobile · /label
+foms/api/orders/calendar.py	20 주문(order_lookup)	가져온다(넷째 구역). GET /api/orders 의 몸
+foms/services/orders/admin_override.py · foms/api/orders/stage_override_admin.py	20 주문(order_stage)	가져온다(3번). 관리자 강제 진행은 단계 바꾸기의 한 갈래다
+static/js/foms/foms-admin-override.js	20 주문(order_stage)	가져온다(3번). 단계 바꾸기 창과 한 화면이다
+foms/services/orders/erp_flat_audit.py	20 주문(order_upkeep)	가져온다(3번). 주문 칸 맞춤을 점검하는 운영 도구
+static/js/orders/erp-order-shared.js	20 주문(order_edit)	가져온다(12번). 주문 고치기 화면이 쓰는 스크립트(함수 484개). 이름의 shared 때문에 잡혔었다
+foms/web/admin/storage.py · templates/admin/storage_dashboard.html	20 주문(order_lookup)	가져온다(12번). 수납장 주문 현황 화면. 30일 동안 한 번도 안 쓰였다
+foms/services/order_draft_attachments.py	20 주문(order_new)	가져온다(12번). 쓰다 만 주문의 임시 첨부. 부르는 곳이 주문 등록뿐이다
+static/js/foms/mobile-detail-attachments.js · static/css/components/foms-mobile-attach-tabs.css	20 주문(order_detail)	가져온다(12번). 휴대폰 주문 상세 한 화면만 싣는다
+static/js/orders/estimate-preview.js · estimate-table-columns.js · templates/orders/partials/estimate_pane.html	20 주문(order_edit)	가져온다(13번). 주문 고치기 화면의 견적서 탭. 견적서 그림을 채널톡으로 보내는 길이 여기 있다
+foms/services/orders/estimate_defaults.py:ERP_DRAFT_PLACEHOLDER_CUSTOMER · _PHONE · _PRODUCT	20 주문(order_rules)	주문 몫이지만 지금은 옛 자리에서 그대로 부른다. 견적 구역이 파일을 옮길 때 이 상수 셋만 주문 규칙으로 보낸다
+static/js/orders/erp-spec-calc.js · erp-wdc-split.js · templates/orders/edit_order.html	20 주문(order_edit)	주문 것 그대로. 견적 구역 주소 일곱과 계산기 안에 띄우기 약속(?embedded=1)을 부른다. 주소와 답 모양은 견적 구역이 지킨다
+foms/services/orders/measure_progress.py	20 주문(order_rules)	가져온다(14번). 실측이 어디까지 됐는지 가리는 규칙
+foms/services/erp_actions/measure_notice.py	20 주문(order_inbox)	가져온다(14번). 실측 안내를 보내자는 제안. 알림톡으로 나간다
+static/js/orders/erp-measure-done.js · static/css/contexts/orders/erp-order-measurement-panel.css	20 주문(order_edit)	가져온다(14번). 주문 고치기 화면이 싣는다
+foms/api/cs/complete.py	20 주문(order_stage)	가져온다(16번). 주문을 완료 단계로 넘기는 주소
+foms/services/orders/cs_complete_service.py	20 주문(order_rules)	가져온다(16번). 완료로 넘기는 규칙. 시공 · 도면 · 주문이 빌려 쓴다. apply_cs_complete_side_effects 는 완료 구역(2번)도 부른다
+foms/services/erp_actions/as_warranty.py	20 주문(order_inbox)	가져온다(16번). 보증 기간 표시. 실행기 묶음이 부른다
+foms/services/orders/as_round_images.py	20 주문(order_rules)	가져온다(16번). AS 차수 사진 고르기. 실행기와 파일 주소가 쓴다
+static/js/orders/erp-order-as-rounds.js · as-receive-draft.js · as-drift-banner.js · templates/orders/partials/as_drift_banner.html · static/css/components/foms-as-round-images.css · foms-as-drift-banner.css	20 주문(order_edit)	가져온다(16번). 주문 고치기 · 휴대폰 상세만 싣는다
+static/css/components/foms-as-cycle-badge.css	20 주문(order_list)	가져온다(16번). 주문 목록 줄의 AS 표시
+foms/api/quest.py	20 주문(order_quest)	가져온다(19번). 단계 할 일을 읽고 만들고 승인하는 주소 넷
+foms/services/erp_quest_display.py · foms/services/orders/erp_policy_quests.py · quest_approve_authz.py · quest_approve_cta.py · quest_transition_service.py	20 주문(order_rules)	가져온다(19번). 단계 할 일의 규칙. AS · 상담 AI · 생산 · 협력사 · 현황판이 빌려 쓴다
+static/js/foms/erp-quest-approve.js	20 주문(order_quest)	가져온다(19번). 모든 화면에 실리는 승인 단추. 스위치로 가를 수 없어 틀이 골라 싣는다
+static/js/foms/mobile-detail-quest.js	20 주문(order_detail)	가져온다(19번). 휴대폰 주문 상세가 싣는다
+static/js/orders/erp-as-drawing-panel.js	20 주문(order_edit)	가져온다(19번). 주문 고치기 화면이 싣는다. 부르는 주소(AS 도면)는 도면 구역이 주인
+foms/api/orders/open_for_customer.py · foms/services/orders/open_order_lookup.py	20 주문(order_lookup)	가져온다(19번). 고객 이름으로 열린 주문 찾기
+templates/orders/wizard/*.html · static/js/foms/wizard*.js(다섯) · static/css/components/foms-wizard.css	20 주문(order_new)	가져온다(19번). 주문 등록 마법사. 도면 마법사와 이름만 같다
+foms/api/events.py	20 주문(order_changes)	가져온다(21번). 바뀐 내역 · 바꾼 까닭 주소 아홉
+foms/api/fragment.py	20 주문(order_edit · order_detail)	가져온다(21번). 주문 조각 주소 둘. 고치기 조각은 order_edit, 지난 일 조각은 order_detail
+foms/services/erp_display.py	20 주문(order_rules)	가져온다(21번). 주문 한 줄에 보일 값을 붙이는 규칙. 112곳이 빌려 쓴다. _ensure_dict 같은 공용 몫은 바탕(core/order_doc)이 문을 낸다
+foms/services/erp_inline_patch.py	20 주문(order_rules)	가져온다(21번). 줄에서 고친 값을 문서에 넣는 규칙
+static/js/foms/draft.js · draft-device.js · draft_resume.js · static/css/components/foms-draft-resume.css	20 주문(order_new)	가져온다(21번). 쓰다 만 주문 이어 쓰기
+static/js/foms/inline-edit.js · static/css/components/foms-inline-edit.css	20 주문(order_edit)	가져온다(21번). 주문 화면에서 줄을 바로 고치는 스크립트
+static/js/foms/product-item.js · static/css/components/foms-product-item.css	20 주문(order_new)	가져온다(21번). 옛 등록 화면과 마법사의 제품 줄
+static/js/foms/mobile-detail-delete.js · static/css/components/foms-mobile-delete.css	20 주문(order_trash)	가져온다(21번). 휴대폰에서 주문 지우기
+static/js/foms/mobile-detail-products.js · static/css/components/foms-detail-extras.css · foms-detail-hero.css	20 주문(order_detail)	가져온다(21번). 휴대폰 주문 상세
+templates/partials/shared/erp_mobile_order_timeline_sheet.html · foms_order_contact_kv.html	20 주문(order_detail)	가져온다(21번). 주문 상세 조각
+templates/partials/shared/foms_order_detail_fragment.html · status_select_options.html	20 주문(order_edit)	가져온다(21번). 주문 고치기 조각과 단계 고르기 목록
+foms/services/orders/partner_push_marks.py · templates/orders/partials/erp_partner_requested_construction.html	20 주문(order_rules · order_edit)	가져온다(5번). 협력사에 보낸 표시. 템플릿 필터 등록은 틀이 한다
+foms/services/orders/construction_dates.py · construction_schedule.py · construction_note.py · construction_type.py · construction_time_mirror.py · construction_visit.py	20 주문(order_rules)	가져온다(7번). 시공일을 읽고 저장하는 규칙. 생산 · 도면 · 수당 · 협력사 · 밤 작업이 빌려 쓴다
+foms/services/orders/item_construction_done.py · item_construction_view.py · items_construction_gate.py · construction_finish_service.py	20 주문(order_rules)	가져온다(7번). 제품마다의 시공 끝 표시와 단계를 넘길 때의 문지기
+foms/api/orders/item_construction_done.py · foms/api/orders/__init__.py:api_order_item_construction_done_undo	20 주문(order_stage)	가져온다(7번). 제품 시공 끝 되돌리기 주소와 그 몸
+foms/services/erp_actions/construction_notice.py	20 주문(order_inbox)	가져온다(7번). 시공 안내를 보내자는 제안. 알림톡으로 나간다
+static/js/orders/erp-construction-only.js · erp-item-construction-done.js · static/css/orders/erp-construction-only.css	20 주문(order_edit)	가져온다(7번). 주문 고치기 화면이 싣는다
+static/js/orders/erp-same-customer-notice.js	20 주문(order_edit)	가져온다(8번). 같은 고객의 다른 주문을 알려 주는 띠
+static/js/orders/erp-channel-push-confirm.js · static/css/orders/erp-channel-push.css · templates/orders/partials/erp_channel_push_picker_modal.html · erp_channel_push_resend_modal.html	20 주문(order_edit)	가져온다(9번). 보내기 확인 창. 전역 이름 일곱을 실측 · 견적 · 공유 링크 · 도면이 부르니 이름을 그대로 둔다
+foms/services/orders/order_mutation_policy.py:174 · 186(문 이름을 글자로 적은 곳)	20 주문(order_rules)	11번 · 5번이 알렸다. 남의 함수 길을 글자로 적어 둔 줄이다. 옛 모듈과 함수 이름이 남아 있는 동안 그대로 두고, 옛 코드를 지우는 창에서 새 길로 돌린다
+foms/services/order_date_sync.py:786	20 주문(order_rules)	5번이 알렸다. 협력사 시공일 리스너를 거는 한 줄. 등록은 한 번만 한다
+foms/web/orders/edit.py:910~914 · templates/orders/partials/edit_order_body.html:668 · erp_order_js.html:78~82	20 주문(order_edit)	18번이 알렸다. 네이버 창을 부르고 끼우는 줄. 옛 길로 부르다가 네이버 구역이 켜지면 그 구역의 service 로 바꾼다
+foms/api/erp_orders_structured.py:51	20 주문(order_save)	18번이 알렸다. 저장할 때 네이버 자동 배정을 부른다. 옛 길 그대로 둔다
+foms/api/erp_orders_blueprint.py · foms/services/orders/blueprint_projection.py	20 주문(order_lookup) — 도면(19)과 겹칠 수 있다	주문 문서의 도면 파일 칸을 읽고 쓰는 주소 넷. 도면 구역 계획에 없어서 주문이 맡았다. 도면 구역이 가져가겠다면 표(R20-k1)에서 두 줄만 뺀다
+foms/services/erp_actions/*(access · freshness · lifecycle · preview · registry · runners · views) · foms/api/erp_actions.py · erp_action_runners.py	20 주문(order_inbox) — AI 직원(11)과 겹칠 수 있다	AI 제안함. 11번은 registry · levels 를 빌려 주기만 한다고 적었다. ACTIONS 등록부는 다섯 구역이 빌려 쓰니 본체를 하나만 둔다
+foms/services/orders/cs_complete_service.py:apply_cs_complete_side_effects	20 주문(order_rules) — 완료(2)와 겹친다	완료로 넘기며 하는 뒷일. 완료 구역은 이미 새 구역이라 옛 이름으로 부르고 있다. 이름을 그대로 둔다
+templates/orders/partials/sort_header_macro.html · deposit_coin_badge.html · erp_stage_override_modal.html · draft_resume_bar.html · call_log_sheet.html · risk_frame.html	20 주문 — 여럿이 쓰는 화면 조각 자리(바탕)에 둔다	시공 · 실측 · 현황판 템플릿이 끼워 쓴다. 옛 조각은 그대로 두고 새 조각은 여럿이 쓰는 자리에 만든다
+static/js/wdcalculator/spec-width-eval.js	13 견적(사본) — 옛 파일은 주문 마법사가 계속 싣는다	견적 구역이 새 사본을 만든다. 주문 마법사는 견적 구역이 내놓는 이름을 쓴다
+tools/ops · scripts 의 밤 작업(erp_actions_expire · ai_staff_sweep · auto_advance_production · run_domain_side_effect_outbox · delete_retention)	옛 자리에 둔다(order_upkeep 는 몸만 옮긴다)	스위치가 없다. 모든 덩이가 켜진 뒤 맨 마지막에 배포로 돌린다
