@@ -51,8 +51,7 @@
 
   /** 지금 시트 화면(종이 머리 · 왼쪽 · 오른쪽 · 알림 띠)을 다시 그린다 — 여러 사건을 한 번으로 모은다. */
   function refresh() {
-    if (refreshTimer) { return; }
-    refreshTimer = window.setTimeout(function () { refreshTimer = 0; refreshNow(); }, 60);
+    refreshTimer = refreshTimer || window.setTimeout(function () { refreshTimer = 0; refreshNow(); }, 60);
   }
 
   function refreshNow() {
@@ -239,6 +238,7 @@
   function unloaded() { var sh = core.sheet(); return !!(sh && core.image && (sh.objects || []).some(function (x) { return x.type === 'image' && !core.image(x.id); })); }
   function wire() {
     ['render', 'sheet', 'loaded', 'change'].forEach(function (ev) { core.on(ev, refresh); });
+    core.on('export', function () { if (refreshTimer) { window.clearTimeout(refreshTimer); refreshTimer = 0; refreshNow(); } });   // 시트를 바꾸자마자 찍는 그림에 앞 시트의 칸 머리가 남지 않게
     core.on('batch', function (d) {
       var ids = (d && d.ids) || [], sh = core.sheet(), on = ids.length ? sheetWith(ids[ids.length - 1]) : null;
       ids.forEach(function (id) { batched[id] = true; });

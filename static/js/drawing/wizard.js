@@ -5961,7 +5961,7 @@
     if (commitActiveEdit) { commitActiveEdit(); }
     if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
     var prevZoom = zoom;
-    deselect();
+    deselect(); emitCore('export');   // 조금 뒤로 미룬 그리기를 지금 끝내게 한다
     root.classList.add('dws-exporting');
     setZoom(1);
     els.anno.style.visibility = 'hidden';
@@ -7262,7 +7262,7 @@
    * V2 모듈(v2-*.js)은 이 창구(window.FomsWizardCore)로만 마법사 상태를 읽고 바꾼다. V1 화면은 아무도 듣지 않는다.
    * 사건: ready · loaded · sheet(탭을 다시 그림) · render(객체를 다시 그림) · change(markDirty) · added(그림 한 장 놓음 · 붙여넣기 ·
    *       복제 사본) · removed(선택을 지움 — { ids, images }) · trimmed(여백 자르기) · labels(그림 종류가 바뀜)
-   *       · batch(같이 올린 묶음이 끝남) · arrange([자동 배치] — V2 가 받는다) · moved(그림을 끌거나 크기를 바꾸거나 돌리기를 마침 — { ids })
+   *       · batch(같이 올린 묶음이 끝남) · export(시트를 그림으로 찍기 바로 앞) · arrange([자동 배치] — V2 가 받는다) · moved(그림을 끌거나 크기를 바꾸거나 돌리기를 마침 — { ids })
    * ====================================================================== */
   function emitCore(name, data) {
     var list = coreHandlers[name];

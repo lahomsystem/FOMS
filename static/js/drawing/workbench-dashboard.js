@@ -337,6 +337,7 @@
 
     bindPipelineDelegationOnce();
     bindRowNavigationOnce();
+    drawingUsersCache = null;   // 목록을 새로 열면 도면팀을 다시 받는다
 
     if (initAbortController) {
       initAbortController.abort();
