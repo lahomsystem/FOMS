@@ -235,7 +235,7 @@ def phone_shut(tab: Tab) -> None:
     """사무실이 기사님 폰 화면을 막는다."""
     tab.go(TAB)
     tab.click("[data-settlement-ip-settings-open]", name="설정")
-    tab.click('[data-ip-phone-box] input[type=radio][value="hidden"]', name="보이지 않게 고름")
+    tab.click('[data-ip-phone-box] input[type=radio][value="off"]', name="보이지 않게 고름")
     tab.click("[data-ip-phone-box] [data-ip-save]", name="저장", ms=1800)
 
 
