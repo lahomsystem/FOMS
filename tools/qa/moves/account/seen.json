@@ -50,7 +50,7 @@
   "foms/services/auth/freelancer_menu.py": ["8e5261e366cd3b6e", "274a9b4855880454"],
   "foms/services/auth/freelancer_order_rights.py": ["469c301048189976", "40743b7654a414e8"],
   "foms/services/auth/freelancer_orders.py": ["71000d88eb1d6c66", "bbe4e71bfa14a07e"],
-  "foms/services/auth/freelancer_scope.py": ["b8939b86a0b679ed", "59e75dcf3f696620"],
+  "foms/services/auth/freelancer_scope.py": ["111633e0e7a8d365", "1b5c51b3386e082f"],
   "foms/services/auth/freelancer_screens/__init__.py": ["c88717569add3ba1", "3822d40bfd2cf30b"],
   "foms/services/auth/freelancer_screens/completion.py": ["a03bfb8bd7a041c1", "62f3c6889b100e35"],
   "foms/services/auth/freelancer_screens/drawing.py": ["20ed570642d30130", "f48a68a0b2d5eeb7"],
