@@ -55,6 +55,13 @@ test('확인하면 저장하고, 첫 화면 카드의 수도 함께 바뀐다', 
   expect($('.cl-h em').className).toBe('all');
 });
 
+test('확인을 저장하면 앱이 받아 둔 옛 화면을 버린다', async () => {
+  const invalidateFragmentCache = vi.fn();
+  vi.stubGlobal('FOMS_ERP_SHELL', { invalidateFragmentCache });
+  await press('[data-cl-list] [data-cl-tick][data-cl-row="a"]');
+  expect(invalidateFragmentCache).toHaveBeenCalledExactlyOnceWith(true);
+});
+
 test('저장하지 못하면 되돌리고 까닭을 알린다', async () => {
   server.on(CHECK, () => json({ success: false, error: '도면팀이 지운 내용입니다.' }, 409));
   await press('[data-cl-list] [data-cl-tick][data-cl-row="a"]');
