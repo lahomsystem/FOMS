@@ -17,7 +17,7 @@
   var NOTE_MSG = '공장에 남길 메모를 적어 주세요.';
   var PICK_MSG = '바꿀 도면을 골라 주세요.';
   var HOTFIX_TEXT = '생산·시공 단계라 영업 확인 없이 바로 최종 도면이 되고 생산팀에 알림이 갑니다. 전달 취소로 되돌릴 수 없습니다.';
-  var ASK_CODES = { WORKED_DRAWING: true, ORDER_MADE: true };
+  var ASK_CODES = { WORKED_DRAWING: true, ORDER_MADE: true, PEN_FINAL_LOST: true };
 
   /** 보낼 것 → R1 질의 글(sheet · pick · target 은 여러 번). 보낼 것이 없어도 미리 보기는 받는다(sheet=). */
   function query(o) {
@@ -150,7 +150,7 @@
     });
   }
 
-  /** 보내기 — 서버가 409(물어보지 않은 작업된 도면 · 시공 대기)로 물으면 그 글로 창을 띄우고, [그래도 보내기]면 그 도면 열쇠를
+  /** 보내기 — 서버가 409(물어보지 않은 작업된 도면 · 시공 대기 · 빠지는 펜 도면)로 물으면 그 글로 창을 띄우고, [그래도 보내기]면 그 도면 열쇠를
       앞 목록에 더해 다시 보낸다(그사이 또 바뀌면 또 묻는다 — 세 번까지). 취소하면 {success:false, cancelled:true}. */
   function post(url, body, host, round) {
     return postJson(url, body).then(function (data) {

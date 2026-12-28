@@ -79,6 +79,7 @@ from foms.services.orders.final_drawing_gate import (
     keep_current_files,
 )
 from foms.services.orders.drawing_hotfix_factory import apply_hotfix_factory, check_hotfix_factory
+from foms.services.orders.final_pen_guard import pen_loss_refusal
 from foms.services.orders.final_pen_save import keep_picked_identity
 from foms.services.orders.drawing_key_safety import history_referenced_keys, split_deletable_keys
 from foms.services.orders.drawing_remove_one import drop_removed, removed_keys_since_latest_transfer
@@ -412,6 +413,9 @@ def perform_drawing_transfer(
     # 제품마다 시공일이 다른 주문 — 올린 도면마다 어느 제품 도면인지(12-24). 적기는 신원 이어받기 뒤 같은 사본에.
     refused, item_links = check_item_links(order, s_data, item_links, new_files=new_files, updated_files=updated_files)
     if refused is not None:
+        return refused
+    # 펜으로 적어 저장한 최종 도면이 이번 전달로 빠지면 한 번 되묻는다(2026-12-28 주문 6669 — final_pen_guard).
+    if (hotfix or final_upload) and (refused := pen_loss_refusal(old_files, updated_files, new_files, ack_worked)):
         return refused
     # 보내기 전 확인(§2-3) — 시공 단계 409 ORDER_MADE · 작업이 닿은 도면 409 WORKED_DRAWING(ack_worked 면 지나감).
     marks = None

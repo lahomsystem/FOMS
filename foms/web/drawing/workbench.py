@@ -42,6 +42,7 @@ from foms.services.erp_product_items import build_product_items_for_order
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.web.drawing.workbench_handover_badge import handover_badge_fields
 from foms.web.drawing.workbench_board import board_b4_for_request, remake_card_view
+from foms.services.orders.final_pen_guard import mark_older_than_pen
 from foms.services.orders.drawing_customer_send import drawing_round_info, round_text
 from foms.services.orders.drawing_customer_send_view import build_customer_send_view
 from foms.services.orders.drawing_remove_one import can_remove_drawing_before_confirm
@@ -1785,6 +1786,7 @@ def erp_drawing_workbench_detail(order_id):
     stage = _erp_get_stage(order, s_data)
     drawing_status = effective_drawing_status(s_data, default='PENDING')  # 판정 정본(2a-2)
     drawing_files = list(s_data.get('drawing_current_files', []) or [])
+    drawing_pending = mark_older_than_pen(drawing_pending, drawing_files)
     history_raw = list(s_data.get('drawing_transfer_history', []) or [])
     requested_drawing_key = (request.args.get('drawing_key') or '').strip()
 
