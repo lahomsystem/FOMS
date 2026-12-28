@@ -103,9 +103,9 @@ def test_옛_방식으로만_나간_것이_있으면_똑같이_알린다(outside
     monkeypatch.setenv("CHANNEL_PUSH_ENABLED", "true")
     outside.twin.swap(QUEUE, lambda: {**WORKING, "worker_count_known": known})
     for home in ("foms.services.channel_delivery", "foms.areas.channel_push.queries.delivery"):
-        outside.twin.swap(f"{home}:check_legacy_only_success_after_cutover", lambda _db: 2)
+        outside.twin.swap(f"{home}:check_legacy_only_success_after_cutover", lambda _db: 1)
     body = _health(outside, seed_user("ADMIN")).get_json()
-    assert body["readiness"] == readiness and body["legacy_only_success_after_cutover"] == 2
+    assert body["readiness"] == readiness and body["legacy_only_success_after_cutover"] == 1
 
 
 @pytest.mark.parametrize("queue", [lambda: {}, lambda: {"state": "reachable", "worker_count": None}, lambda: 1 / 0])
@@ -141,6 +141,19 @@ def test_센_수가_같다(outside, seeded) -> None:
         "total_count_24h": 5 if seeded else 0, "sent_count_24h": 2 if seeded else 0, "delivery_success_rate": 40.0 if seeded else 100.0,
         "duplicate_rate": 20.0 if seeded else 0.0, "resend_rate": 20.0 if seeded else 0.0, "inbound_total_24h": 3 if seeded else 0,
         "parse_success_rate": 66.67 if seeded else 100.0}
+
+
+def test_하루에_한_건뿐이어도_센_수가_같다(outside) -> None:
+    from db import db_session
+    from models import ChannelDeliveryLog, ChannelInboundEventLog
+
+    now = NOW.replace(tzinfo=None) - dt.timedelta(hours=1)
+    db_session.add(ChannelDeliveryLog(event_key="e", source_type="order", source_id=1, target_type="group", target_id="room-1",
+                                      status="pending", created_at=now))
+    db_session.add(ChannelInboundEventLog(dedupe_key="d", payload_hash="h", status="received", received_at=now))
+    db_session.commit()
+    metrics = _health(outside, seed_user("ADMIN")).get_json()["metrics"]
+    assert (metrics["delivery_success_rate"], metrics["parse_success_rate"]) == (0.0, 0.0)
 
 
 @pytest.mark.parametrize(("limit", "count"), [(None, 7), ("2", 2), ("0", 0), ("abc", 7), ("-1", 7)])
