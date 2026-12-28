@@ -1,0 +1,170 @@
+{
+ "static/js/drawing/workbench-transfer-fix.js:modal": {
+  "why": "짧은 도우미로 창을 찾는다. 찾는 창은 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::창을 열면 고른 것을 보내 셈하고 줄에 적는다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:changedEl": {
+  "why": "창 안의 자리를 찾는 일을 inModal 로 모았다. 찾는 자리는 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::창을 열면 고른 것을 보내 셈하고 줄에 적는다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:cfg": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 읽을 수 없으면 빈 자료로 보는 것도 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::쉰다: %s"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:chosenFiles": {
+  "why": "짧은 꼴로 적었다. 파일 칸이 없으면 빈 목록인 것도 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::파일을 빼도 나머지 파일이 고른 것은 그대로다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:checkedValues": {
+  "why": "체크된 것만 찾는 조건을 안으로 옮겼다. 모으는 값은 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::창을 열면 고른 것을 보내 셈하고 줄에 적는다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:pickWrap": {
+  "why": "고르는 칸만 찾던 것을 창 안의 어느 자리나 찾게 넓혔다. 고르는 칸은 같은 선택자로 찾는다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::파일을 빼도 나머지 파일이 고른 것은 그대로다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:syncTargets": {
+  "why": "짧은 꼴로 적었다. 교체 모드에서만 손대고 감출 때 고른 것을 비우는 것은 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::교체할 때 쓰인다고 할 때만 보이고, 감추면 고른 것도 비운다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:noteError": {
+  "why": "창 안의 자리를 찾는 일을 inModal 로 모았다. 칸과 안내에 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::비었으면 막고 칸을 빨갛게 한다: %j"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:timer": {
+  "why": "처음 값을 null 대신 0 으로 적었다. 둘 다 지울 타이머가 없다는 뜻이다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::이어서 고르면 멈춘 뒤에 한 번만 셈한다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:active": {
+  "why": "다른 묶음이 내놓은 이름을 ask 로 찾는다. 셋이 다 있을 때만 움직이는 것은 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::쉰다: %s"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:pickBox": {
+  "why": "만드는 일을 makePicks 로 나눴다. 한 번만 만들고 주문이 바뀌면 비우는 것은 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::다른 주문으로 옮기면 고른 것을 비운다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:releaseSheet": {
+  "why": "체크를 푸는 일을 uncheckSheet 로 나눴다. 푼 뒤 change 를 알리는 것도 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::전달 대기 시트가 바꿀 도면을 고르면 그 시트를 이번 전달에서 뺀다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:sendPlan": {
+  "why": "체크된 값을 모으는 일을 chosenSheets 와 chosenTargets 로 나눴다. 모으는 값은 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::%s · %s 로 셈한다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:refresh": {
+  "why": "미리 보기를 받아 그리는 일을 showPreview 로 나눴다. 기다리는 시간과 차례는 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::미리 보기가 못 고른다고 한 도면은 지우고, 지웠으면 한 번 더 셈한다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:check": {
+  "why": "다른 묶음이 내놓은 글을 ask 로 찾는다. 막는 조건과 글은 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::비었으면 막고 칸을 빨갛게 한다: %j"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:confirmSend": {
+  "why": "남는 도면이 있을 때 묻는 일을 confirmLeftover 로 나눴다. 묻는 글과 차례는 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::이미 만든 도면이면 전달 창 안에 확인 창을 띄운다: %s"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:picked": {
+  "why": "짧은 꼴로 적었다. 돌려주는 값은 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::파일을 빼도 나머지 파일이 고른 것은 그대로다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:attachPicks": {
+  "why": "짧은 꼴로 적었다. 고르는 칸이 없으면 받은 것을 그대로 돌려주는 것도 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::올릴 도면이 없으면 받은 것을 그대로 돌려준다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:send": {
+  "why": "다른 묶음이 내놓은 보내기를 ask 로 찾는다. 보내는 주소와 값은 같다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::서버가 되물으면 창으로 묻고, 알고도 보낸다고 적어 다시 보낸다"
+ },
+ "static/js/drawing/workbench-transfer-fix.js:renderPicks": {
+  "why": "한 줄이라 부르는 자리에 바로 적었다. 다시 그리고 다시 셈하는 두 줄은 redraw 로 모았다",
+  "test": "tests/frontend/drawing_detail/transfer-fix.test.ts::파일을 빼도 나머지 파일이 고른 것은 그대로다"
+ },
+ "static/js/drawing/workbench-drawing-fix.js:WORDS": {
+  "why": "한 줄에 하나씩 적고 단추 모양 이름을 goClass 로 적었다. 글은 같다",
+  "test": "tests/frontend/drawing_detail/drawing-fix.test.ts::묻고, 저장하고, 새로 읽는다"
+ },
+ "static/js/drawing/workbench-drawing-fix.js:node": {
+  "why": "요소를 하나씩 만들던 것을 html 로 한 번에 만든다. 만들어진 창은 같다",
+  "test": "tests/frontend/drawing_detail/drawing-fix.test.ts::묻고, 저장하고, 새로 읽는다"
+ },
+ "static/js/drawing/workbench-drawing-fix.js:ask": {
+  "why": "창을 만드는 일을 buildDialog 로 나눴다. 묻는 차례와 창을 모르는 브라우저에서 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/drawing-fix.test.ts::창을 모르는 브라우저에서는 확인 창으로 묻는다: %s"
+ },
+ "static/js/drawing/workbench-drawing-fix.js:post": {
+  "why": "보내고 답 읽는 일을 server.ts 로 모았다. 서버가 준 까닭이 묶음이면 그 안의 글을 보인다",
+  "test": "tests/frontend/drawing_detail/drawing-fix.test.ts::저장하지 못하면 칸 아래에 까닭을 적고, 다시 누르면 지운다: %s"
+ },
+ "static/js/drawing/workbench-drawing-fix.js:showError": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/drawing-fix.test.ts::까닭을 적을 자리가 없어도 다시 누를 수 있다"
+ },
+ "static/js/drawing/workbench-drawing-fix.js:onClick": {
+  "why": "단추를 찾는 일만 듣기에 두고 묻고 저장하는 일을 press 로 나눴다. 차례는 같다",
+  "test": "tests/frontend/drawing_detail/drawing-fix.test.ts::다른 단추를 눌러도 묻지 않고, 실패하면 다시 누를 수 있다"
+ },
+ "static/js/foms/drawing-cancel-warn-mobile.js:MODAL_ID": {
+  "why": "찾을 때마다 # 을 붙이던 것을 처음부터 붙여 적었다",
+  "test": "tests/frontend/drawing_detail/cancel-warn.test.ts::주문 번호가 없거나 다른 곳을 누르면 아무 일도 없다"
+ },
+ "static/js/foms/drawing-cancel-warn-mobile.js:notify": {
+  "why": "공용 알림을 ask 로 찾는다. 없으면 브라우저 알림 창으로 알리는 것도 같다",
+  "test": "tests/frontend/drawing_detail/cancel-warn.test.ts::긴급 호출 창이 없으면 알린다: %j"
+ },
+ "static/js/foms/drawing-cancel-warn-mobile.js:showError": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/cancel-warn.test.ts::취소하지 못하면 창에 까닭을 적고 다시 누를 수 있다: %s"
+ },
+ "static/js/foms/drawing-cancel-warn-mobile.js:openUrgentCall": {
+  "why": "공용 긴급 호출 창을 ask 로 찾는다. 넘기는 값은 같다",
+  "test": "tests/frontend/drawing_detail/cancel-warn.test.ts::글이 %i 자면 %i 자만 넘긴다"
+ },
+ "static/js/foms/drawing-cancel-warn-mobile.js:askSalesFirst": {
+  "why": "기다리는 중이라는 표시를 요소 대신 closing 에 적는다. 창을 닫고 여는 차례는 같다",
+  "test": "tests/frontend/drawing_detail/cancel-warn.test.ts::경고 창이 닫힌 뒤에 긴급 호출 창을 한 번만 연다"
+ },
+ "static/js/foms/drawing-cancel-warn-mobile.js:cancelTransferAnyway": {
+  "why": "보내고 답 읽는 일을 server.ts 로 모았다. 서버가 준 까닭이 묶음이면 그 안의 글을 보인다",
+  "test": "tests/frontend/drawing_detail/cancel-warn.test.ts::취소하지 못하면 창에 까닭을 적고 다시 누를 수 있다: %s"
+ },
+ "static/js/foms/drawing-cancel-warn-mobile.js:modalInstance": {
+  "why": "한 줄이라 callSalesFirst 안에 적었다. 부트스트랩이 없으면 바로 여는 것도 같다",
+  "test": "tests/frontend/drawing_detail/cancel-warn.test.ts::닫을 창이 없으면 바로 연다: %s"
+ },
+ "static/js/foms/drawing-handoff.js:handoffFiles": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 읽을 수 없으면 비우는 것도 같다",
+  "test": "tests/frontend/drawing_detail/handoff.test.ts::도면 목록이 %s: 누른 것만 본다"
+ },
+ "static/js/foms/drawing-handoff.js:fileFromTrigger": {
+  "why": "속성을 읽는 일을 한 줄로 모았다. 읽는 값은 같다",
+  "test": "tests/frontend/drawing_detail/handoff.test.ts::이 주문의 도면을 모두 넘겨 누른 도면부터 본다"
+ },
+ "static/js/foms/drawing-handoff.js:openHandoffViewer": {
+  "why": "말풍선의 사진을 모으는 일을 안에 적고, 사진 창은 shell 의 openBigPhotos 로 연다. 넘기는 값은 같다",
+  "test": "tests/frontend/drawing_detail/handoff.test.ts::목록에 없는 도면은 한 장만 본다"
+ },
+ "static/js/foms/drawing-handoff.js:setRevisionTarget": {
+  "why": "타입을 붙이고 짧은 꼴로 적었다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_detail/handoff.test.ts::보던 도면만 골라 두고, 창을 여는 일은 막지 않는다"
+ },
+ "static/js/foms/drawing-handoff.js:proxyLegacyAction": {
+  "why": "누를 단추를 표로 적고, 반영 체크인지 가르는 일을 함께 맡는다. 누르는 단추는 같다",
+  "test": "tests/frontend/drawing_detail/handoff.test.ts::%s"
+ },
+ "static/js/foms/drawing-handoff.js:toggleRevisionCheck": {
+  "why": "보내고 답 읽는 일을 server.ts 로 모았다. 서버가 준 까닭이 묶음이면 그 안의 글을 보인다",
+  "test": "tests/frontend/drawing_detail/handoff.test.ts::저장하지 못하면 까닭을 알리고 다시 누를 수 있다: %s"
+ },
+ "static/js/foms/drawing-handoff.js:scrollToHighlightedRequest": {
+  "why": "짧은 꼴로 적었다. 숨은 화면이면 옮기지 않는 것도 같다",
+  "test": "tests/frontend/drawing_detail/handoff.test.ts::화면이 들어올 때 옮긴다 %#"
+ },
+ "static/js/foms/drawing-handoff.js:refGroupFiles": {
+  "why": "한 줄이라 openPicture 안에 적었다. 주소가 없는 사진을 빼는 것도 같다",
+  "test": "tests/frontend/drawing_detail/handoff.test.ts::참고 사진은 그 말풍선의 사진끼리 넘겨 본다"
+ },
+ "static/js/foms/drawing-handoff.js:notify": {
+  "why": "shell 의 toast 로 알린다. 뜨는 글은 같다",
+  "test": "tests/frontend/drawing_detail/handoff.test.ts::저장하지 못하면 까닭을 알리고 다시 누를 수 있다: %s"
+ }
+}

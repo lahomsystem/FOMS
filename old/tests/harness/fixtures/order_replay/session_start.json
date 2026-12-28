@@ -1,0 +1,10 @@
+{
+  "session_id": "{SID}",
+  "transcript_path": "{REPO}/t.jsonl",
+  "cwd": "{REPO}",
+  "permission_mode": "bypassPermissions",
+  "prompt_id": "p-1",
+  "scratchpad_dir": "{SCRATCH}",
+  "hook_event_name": "SessionStart",
+  "source": "compact"
+}

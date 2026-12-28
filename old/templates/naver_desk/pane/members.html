@@ -1,0 +1,105 @@
+{# 한 집으로 묶인 상품 표.
+#}        <div class="table-responsive">
+        <table class="wb-cmp wb-cmp--members">
+            <thead>
+                <tr>
+                    <th>상품주문번호</th><th>제품 · 옵션 원문</th>
+                    <th>클레임 · 반품</th>
+                    <th class="wb-cmp__num">수량</th><th class="wb-cmp__num">금액</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in member_rows %}
+                <tr>
+                    <td class="wb-cmp__k">
+                        {# 폰에서는 긴 번호를 접어 두고 '상품주문번호 보기'로 편다. PC 는 늘 펼친다. 스크립트가 없으면 펼친 채로 남는다. #}
+                        <details class="wb-mno" open>
+                            <summary class="wb-mno__sum"><span class="wb-mno__show">상품주문번호 보기</span><span class="wb-mno__hide">번호 접기</span></summary>
+                            <span class="wb-mno__v">{{ row.external_id }}</span>
+                        </details>
+                        {# 본품인지 추가 상품인지 적는다. 취소 · 반품은 추가 상품을 먼저 보내야 한다(`fulfillment.claim_call_order`). #}
+                        {# 근거가 없으면 '본품'이라고 잘라 말하지 않는다. `productClass` 가 없는 옛 주문은 판매자센터에서 확인해야 한다. #}
+                        {% if row.product_class_known %}
+                        <div class="small text-muted">{{ '추가구성상품' if row.is_addon else '본품' }}</div>
+                        {% else %}
+                        <div class="small text-warning fw-semibold">구성 미상</div>
+                        <div class="small text-muted">옛 수집분이라 표식이 없습니다</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ row.product }}</div>
+                        {% if row.options %}
+                        <div class="wb-cmp__option">{{ row.options }}</div>
+                        {% endif %}
+                    </td>
+                    {# 상품주문마다 취소 · 반품 상태를 적는다. 추가 상품만 환불된 집을 모두 반품된 것으로 보지 않게 한다. 네이버의 상태와 우리가 접수한 기록을 두 줄로 나눈다. 보이는 글로 가르지 않는다. `text-nowrap` 은 시각 가운데가 꺾이지 않게 한다. #}
+                    <td class="text-nowrap">
+                        {% if row.claim_label %}
+                        {# 끝난 취소 · 반품도 빨강으로 둔다. 회색이면 없는 것과 헷갈린다. #}
+                        <span class="badge bg-{{ 'danger' if row.claim_money_back else 'secondary' }}">{{ row.claim_label }}</span>
+                        {% if row.claim_pending %}
+                        <div class="small text-muted">네이버 확정 전</div>
+                        {% endif %}
+                        {% else %}
+                        <span class="small text-muted">클레임 없음</span>
+                        {% endif %}
+                        {# 우리가 취소를 보냈다는 기록. 다음에 네이버를 읽기 전까지는 이 줄이 있어야 취소한 상품주문을 알 수 있다. #}
+                        {% if row.cancel_requested_at %}
+                        <div class="small text-muted">우리 취소 {{ row.cancel_requested_at }}</div>
+                        {% endif %}
+                        {% if row.return_requested_at %}
+                        <div class="small text-muted">우리 접수 {{ row.return_requested_at }}</div>
+                        {# 접수에 실패한 기록. 실패 띠를 닫아도 남아서 아직 안 보낸 것과 가려 준다. #}
+                        {% elif row.return_failed_at %}
+                        <div class="small text-danger fw-semibold">우리 접수 실패 {{ row.return_failed_at }}</div>
+                        {% if row.return_failed_reason %}
+                        {# 사유는 길어서 줄을 바꿀 수 있게 한다. #}
+                        <div class="small text-muted text-wrap mw-100">{{ row.return_failed_reason }}</div>
+                        {% endif %}
+                        {% else %}
+                        <div class="small text-muted">우리 접수 없음</div>
+                        {% endif %}
+                    </td>
+                    {# 일부만 취소됐을 때 남은 수량. 네이버의 수량(quantity)은 취소해도 줄지 않는다. `quantity_partial` 은 남은 수가 0보다 크고 처음보다 작을 때만 참이다. #}
+                    <td class="wb-cmp__num">
+                        {{ row.quantity if row.quantity is not none else '–' }}
+                        {% if row.partial_cancel.quantity_partial %}
+                        <div class="wb-cmp__remain">남은 {{ row.partial_cancel.remain_quantity }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="wb-cmp__num">
+                        {# '원'은 폰 카드에서만 보인다. #}
+                        {{ '{:,}'.format(row.amount) if row.amount is not none else '–' }}{% if row.amount is not none %}<span class="wb-won">원</span>{% endif %}
+                        {% if row.coupon_known and row.coupon_count %}
+                        <div class="wb-cmp__coupon">쿠폰 −{{ '{:,}'.format(row.coupon_discount) }}</div>
+                        {% endif %}
+                        {# 수량은 그대로이고 금액만 줄어든 때도 있어 따로 본다. 바뀌지 않은 쪽은 적지 않는다. #}
+                        {% if row.partial_cancel.amount_partial %}
+                        <div class="wb-cmp__remain">남은 {{ '{:,}'.format(row.partial_cancel.remain_amount) }}</div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            {# 표의 금액을 더한 값. 하나라도 읽지 못했으면 적지 않는다. #}
+            <tfoot>
+                <tr class="wb-cmp__total">
+                    <td colspan="3">
+                        합계
+                        <span class="wb-cmp-title__sub">상품주문 {{ member_rows|length }}건</span>
+                    </td>
+                    <td class="wb-cmp__num">{{ amount_summary.quantity_total }}</td>
+                    <td class="wb-cmp__num">
+                        {% if amount_summary.known %}
+                        {{ '{:,}'.format(amount_summary.total) }}<span class="wb-won">원</span>
+                        {% if amount_summary.has_remain %}
+                        <div class="wb-cmp__remain">남은 {{ '{:,}'.format(amount_summary.remain_total) }}</div>
+                        {% endif %}
+                        {% else %}
+                        <span class="wb-cmp__total-unknown">일부 금액을 읽지 못해 합계 없음</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+        </div>

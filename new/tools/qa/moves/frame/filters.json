@@ -1,0 +1,11 @@
+{
+  "moves": {
+    "foms/areas/frame/filters.py": {
+      "about": "화면 틀(템플릿)에서 쓰는 필터: 수량 · 규격 폭 · 전화번호 · 일정 · 예약금 · 실측 시간.",
+      "from": [
+        "foms/services/erp_template_filters.py:*"
+      ]
+    }
+  },
+  "lift_imports": true
+}

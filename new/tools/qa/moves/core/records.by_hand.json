@@ -1,0 +1,54 @@
+{
+ "_engine": {
+  "why": "연결과 잠금을 작은 객체(_AuditConnection) 하나에 모았다. 이미 있으면 잠그지 않고 돌려주고, 잠근 뒤 한 번 더 본다.",
+  "test": "tests/domains/test_core_records.py::test_audit_connection_is_made_once"
+ },
+ "_engine_lock": {
+  "why": "연결과 잠금을 작은 객체(_AuditConnection) 하나에 모았다. 이미 있으면 잠그지 않고 돌려주고, 잠근 뒤 한 번 더 본다.",
+  "test": "tests/domains/test_core_records.py::test_audit_connection_is_made_once"
+ },
+ "get_audit_engine": {
+  "why": "연결과 잠금을 작은 객체(_AuditConnection) 하나에 모았다. 이미 있으면 잠그지 않고 돌려주고, 잠근 뒤 한 번 더 본다.",
+  "test": "tests/domains/test_core_records.py::test_audit_connection_is_made_once"
+ },
+ "reset_audit_engine": {
+  "why": "같은 객체의 reset 을 옛 이름으로 부른다. 잠근 채 비우고, 닫는 것은 잠금을 푼 뒤이며, 앱의 연결이면 닫지 않는다.",
+  "test": "tests/domains/test_core_records.py::test_dropped_audit_connection_is_closed_and_made_again"
+ },
+ "_dedupe_cache": {
+  "why": "되풀이를 센 기억과 잠금을 작은 객체(_Repeats) 하나에 모았다. 잠그는 범위와 지우는 차례가 같다.",
+  "test": "tests/domains/test_core_records.py::test_memory_of_repeats_drops_the_longest_unused"
+ },
+ "_dedupe_lock": {
+  "why": "되풀이를 센 기억과 잠금을 작은 객체(_Repeats) 하나에 모았다. 잠그는 범위와 지우는 차례가 같다.",
+  "test": "tests/domains/test_core_records.py::test_memory_of_repeats_drops_the_longest_unused"
+ },
+ "_gc_dedupe_locked": {
+  "why": "되풀이를 센 기억과 잠금을 작은 객체(_Repeats) 하나에 모았다. 잠그는 범위와 지우는 차례가 같다.",
+  "test": "tests/domains/test_core_records.py::test_memory_of_repeats_drops_the_longest_unused"
+ },
+ "_dedupe_decide": {
+  "why": "되풀이를 센 기억과 잠금을 작은 객체(_Repeats) 하나에 모았다. 잠그는 범위와 지우는 차례가 같다.",
+  "test": "tests/domains/test_core_records.py::test_repeated_refusals_become_one_line_with_a_count"
+ },
+ "reset_dedupe_cache": {
+  "why": "같은 객체의 clear 를 옛 이름으로 부른다.",
+  "test": "tests/domains/test_core_records.py::test_memory_of_repeats_drops_the_longest_unused"
+ },
+ "dedupe_cache_size": {
+  "why": "같은 객체의 size 를 옛 이름으로 부른다.",
+  "test": "tests/domains/test_core_records.py::test_memory_of_repeats_drops_the_longest_unused"
+ },
+ "record_access_denied": {
+  "why": "되풀이를 묻는 곳만 _Repeats.decide 로 바뀌었다.",
+  "test": "tests/domains/test_core_records.py::test_repeated_refusals_become_one_line_with_a_count"
+ },
+ "record_file_access": {
+  "why": "덧붙임을 만드는 몫을 _file_access_payload 로 뺐다.",
+  "test": "tests/domains/test_core_records.py::test_file_record_keeps_only_whole_order_numbers"
+ },
+ "format_value": {
+  "why": "참 · 거짓인지 가리는 몫을 _yes_or_no 로 뺐다. 값을 가려 보는 차례가 같다.",
+  "test": "tests/domains/test_core_records.py::test_stored_value_is_shown_in_words"
+ }
+}

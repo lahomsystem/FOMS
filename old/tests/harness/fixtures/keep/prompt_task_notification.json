@@ -1,0 +1,10 @@
+{
+  "session_id": "aaaa1111-0000",
+  "transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000.jsonl",
+  "cwd": "C:/DEV/FOMS",
+  "permission_mode": "bypassPermissions",
+  "prompt_id": "p-1",
+  "scratchpad_dir": "C:/tmp/scratch",
+  "hook_event_name": "UserPromptSubmit",
+  "prompt": "<task-notification>\n<task-id>b1</task-id>\n<tool-use-id>toolu_bg_1</tool-use-id>\n<status>completed</status>\n</task-notification>"
+}

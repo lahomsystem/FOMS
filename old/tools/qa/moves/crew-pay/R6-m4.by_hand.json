@@ -1,0 +1,6 @@
+{
+  "static/js/sales_commission/my-commission-drawings.js:fileOf": {
+    "why": "속성을 읽는 말을 dataset 으로 바꿨다. 넘기는 값은 같다",
+    "test": "tests/frontend/commission/my.test.ts"
+  }
+}

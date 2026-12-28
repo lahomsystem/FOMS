@@ -1,0 +1,125 @@
+{#- 카드 '한눈에' 탭(설계서 7.9 화면 6) — 맨 위는 어디 지식인지 · 글 · 어디에 쓰이나 · 비슷한 말 · 기다리는 수정 · 고치기 단추,
+    나머지(핵심 칸 · 근거 · 만든 이 · 승인자 · 링크 종류별 '관련(수)' · 바깥 정본 칩 · 사본 목록 · 빠진 링크)는 '자세히 보기' 안. -#}
+{#- 유형은 위 칩에 있다 — 여기는 브랜드 · 층만('공통 공통 바탕'처럼 겹치면 층만). -#}
+{% set brand_name = brand_labels.get(it.brand, it.brand) or '' %}{% set layer_name = layer_labels.get(it.layer, it.layer) or '' %}
+<p class="brain-empty mb-1">{{ layer_name if layer_name.startswith(brand_name) else brand_name ~ ' ' ~ layer_name }}</p>
+{% if it.text %}<p class="brain-card__text">{{ it.text }}</p>{% endif %}
+<dl class="brain-fields" data-brain-glance>
+  <dt>어디에 쓰이나</dt><dd>{{ 'AI 상담 · 챗봇이 ' ~ it.usage_count ~ '번 썼어요' if it.usage_count else '아직 안 쓰였어요' }}</dd>
+  <dt>비슷한 말</dt><dd>{% for word in card.labels.aliases %}「{{ word }}」 {% else %}없음{% endfor %}</dd>
+  {% if it.open_changes %}<dt>기다리는 수정</dt><dd><a href="{{ url_for('brain_web.index', tab='inbox') }}">승인 대기에서 보기</a></dd>{% endif %}
+</dl>
+{#- 기본 읽기 거르기(점검 지금 1)가 빼는 항목 — 카드는 보이되 표시를 단다(챗봇 · 찾기 · 이웃 · 수에는 안 나온다). -#}
+{% if not card.effect.effective %}
+<p class="brain-card__effect" data-brain-effect>
+  {%- if it.status == 'draft' %}<span class="brain-badge brain-badge--check">아직 안 쓰여요</span>{% endif -%}
+  {%- if it.status == 'retired' %}<span class="brain-badge">더는 안 쓰여요</span>{% endif -%}
+  {%- if card.effect.not_yet %}<span class="brain-badge brain-badge--check">{{ it.valid_from }}부터 쓰여요</span>{% endif -%}
+  {%- for by in card.effect.superseded_by %}<span class="brain-badge brain-badge--check" data-brain-superseded-by="{{ by }}">사장님 결정으로 대체됐어요</span>{% endfor -%}
+</p>
+{% endif %}
+{% if card.open_conflicts %}<p class="brain-card__effect"><span class="brain-badge brain-badge--check" data-brain-open-conflicts>엇갈림 {{ card.open_conflicts }}건 — 확인해 주세요</span></p>{% endif %}
+
+{% include "brain/partials/card_propose.html" %}
+
+<details class="brain-prop__drawer" data-brain-card-more>
+<summary>자세히 보기</summary>
+<p class="mb-2">
+  <span class="brain-badge brain-badge--{{ it.confidence }}">{{ confidence_labels.get(it.confidence, it.confidence) }}</span>
+  {% for gap in card.missing_links %}<span class="brain-badge brain-badge--missing" data-brain-missing="{{ gap.kind }}">빠진 연결 — {{ link_display.get(gap.kind, (gap.kind,))[0] }} {{ gap.have }}/{{ gap.min }}</span>{% endfor %}
+  {% for warn in card.warnings %}<span class="brain-badge brain-badge--missing" data-brain-warning="{{ warn.code }}">{{ warn.text }}</span>{% endfor %}
+  <span class="brain-card__key">버전 {{ it.version }}</span>{#- 키(영어 자리 이름)는 주소에만 — 점검 F12 -#}
+</p>
+<dl class="brain-fields">
+  <dt>위험 등급</dt><dd>{{ grade_labels.get(it.risk_grade, '—') if it.risk_grade else '—' }}</dd>
+  <dt>유효 기간</dt><dd>{{ it.valid_from or '처음부터' }} ~ {{ it.valid_to or '계속' }}</dd>
+  <dt>마지막 확인</dt><dd>{{ it.checked_at or '없음' }}{% if it.stale_after %} · 다시 볼 날 {{ it.stale_after }}{% endif %}</dd>
+  <dt>볼 수 있는 사람</dt><dd>{{ visibility }}</dd>
+  {#- 한글 이름 · 비슷한 말은 제목 · '비슷한 말' 줄에, 유효 시작 · 끝 · 마지막 확인은 위 두 줄에, 근거 위치는 아래 근거 줄에 이미
+      있다 — 같은 칸을 두 번 보이지 않는다(점검 F12). 고르기 값은 한글 이름표(shown — schemas.CHOICE_LABELS). -#}
+  {% for kf in card.key_fields if kf.path not in ('payload.pref_label', 'payload.aliases', 'valid_from', 'valid_to',
+                                                  'checked_at', 'evidence_ref') %}
+  <dt>{{ kf.label }}</dt><dd data-brain-key-field="{{ kf.path }}">{{ kf.shown or '—' }}</dd>
+  {% endfor %}
+  <dt>바뀐 때</dt><dd>{{ it.recorded_at or '—' }}{% if it.release_no is not none %} · 판 {{ it.release_no }}{% endif %}</dd>
+</dl>
+
+<section class="brain-section" aria-labelledby="brain-card-evidence">
+  <h2 id="brain-card-evidence">근거 · 만든 이 · 승인자</h2>
+  <p class="mb-0">
+    근거 {{ evidence_labels.get(it.evidence_kind, '없음') if it.evidence_kind else '없음' }}{% if it.evidence_count %}({{ it.evidence_count }}개){% endif %}
+    · 만든 이 {{ card.created_by }} · 승인자 {{ card.approver }}{% if card.evidence_place %} · 근거 위치 {{ card.evidence_place }}{% endif %}
+  </p>
+</section>
+
+<section class="brain-section" aria-labelledby="brain-card-links">
+  <h2 id="brain-card-links">연결된 지식</h2>
+  {#- 연결 규칙 줄 — 최소 · 최대가 모두 0 인 규칙(뜻 없는 줄)은 빼고, 최대 수 끝에 '개'. -#}
+  {% set shown_rules = [] %}{% for rule in card.link_rules or [] if rule.min != 0 or rule.max != 0 %}{% set _ = shown_rules.append(rule) %}{% endfor %}
+  {% if shown_rules %}
+  <p class="brain-rules">연결 규칙:
+    {% for rule in shown_rules %}{{ link_display.get(rule.kind, (rule.kind,))[0] }} {{ rule.min }} ~ {{ rule.max ~ '개' if rule.max is not none else '여럿' }}{{ ' · ' if not loop.last }}{% endfor %}
+  </p>
+  {% endif %}
+  {% if card.links %}
+  <div class="brain-linkgroups">
+    {% for group in card.links %}
+    {% set ld = link_display.get(group.kind, (group.kind, '', group.kind, group.kind)) %}
+    <div class="brain-linkgroup brain-link--{{ group.kind }}">
+      <div class="brain-linkgroup__head">
+        <span class="brain-swatch" aria-hidden="true"></span>
+        <span>{{ group.label or (ld[2] if group.direction == 'out' else ld[3]) }}({{ group.count }})</span>
+      </div>
+      <ul class="brain-linkgroup__list">
+        {% for other in group['items'] %}
+        {% set od = type_display.get(other.type, (other.type, '', 'fa-circle')) %}
+        <li class="brain-item brain-type--{{ other.type }}{{ ' brain-state--' ~ other.status if other.status in ('draft', 'retired') else '' }}{{ ' brain-state--stale' if other.stale else '' }}">
+          <span class="brain-chip"><i class="fas {{ od[2] }} brain-chip__icon" aria-hidden="true"></i>{{ od[0] }}</span>
+          <a class="brain-item__name" href="{{ url_for('brain_web.item', key=other.key) }}">{{ other.name }}</a>
+          {% if other.status != 'active' %}<span class="brain-badge brain-badge--{{ other.status }}">{{ status_labels.get(other.status, other.status) }}</span>{% endif %}
+          {% if other.stale %}<span class="brain-badge brain-badge--stale">낡음</span>{% endif %}
+        </li>
+        {% endfor %}
+        {% if group.count > group['items']|length %}<li class="brain-empty">그 밖 {{ group.count - group['items']|length }}개</li>{% endif %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="brain-empty">연결 없음</p>
+  {% endif %}
+</section>
+
+<section class="brain-section" aria-labelledby="brain-card-external">
+  <h2 id="brain-card-external">값을 가져오는 곳</h2>
+  {% if card.external %}
+  <ul class="brain-ext">
+    {% for ext in card.external %}
+    {% set xd = type_display.get(ext.ext_type, (ext.ext_type, '', 'fa-link')) %}
+    <li class="brain-type--{{ ext.ext_type }}{{ ' is-missing' if ext.exists == false else '' }}" data-brain-ext="{{ ext.ref }}">
+      <span class="brain-chip brain-ext__chip" title="{{ xd[0] }}"><i class="fas {{ xd[2] }} brain-chip__icon" aria-hidden="true"></i>{{ ext.ref }}</span>
+      {% if ext.exists == false %}<span class="brain-badge brain-badge--missing">자리가 없어요 — 키를 확인해 주세요</span>
+      {% elif ext.copy_ref %}<span class="brain-badge brain-badge--observed" data-brain-ext-copy>사본 — 자동 확인 안 해요{% if ext.checked_at %} · 마지막 확인 {{ ext.checked_at }}{% endif %}</span>
+      {% elif ext.exists is none %}<span class="brain-badge brain-badge--observed">지금 확인할 수 없어요</span>
+      {% else %}
+      {% if ext.label and ext.label != ext.ref %}<span class="brain-ext__label">{{ ext.label }}</span>{% endif %}
+      {% if ext.value_hidden %}<span class="brain-ext__value is-hidden">지금 값은 볼 수 있는 사람만</span>
+      {% elif ext.value %}<span class="brain-ext__value" data-brain-ext-value>지금 값 {{ ext.value }}</span>{% endif %}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="brain-empty">없음</p>
+  {% endif %}
+</section>
+
+<section class="brain-section" aria-labelledby="brain-card-copies">
+  <h2 id="brain-card-copies">이 값을 베껴 쓰는 곳</h2>
+  {% if card.copies %}
+  <ul class="brain-copies">{% for copy in card.copies %}<li>{{ copy }}</li>{% endfor %}</ul>
+  {% else %}
+  <p class="brain-empty">없음</p>
+  {% endif %}
+</section>
+</details>

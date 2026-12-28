@@ -1,0 +1,111 @@
+{
+  "after": [
+    "R6-c6.json",
+    "R6-c6-table.json"
+  ],
+  "moves": {
+    "frontend/crew_pay/tab/filters/periods.ts": {
+      "about": "연 · 월 · 일 고르기 칸을 채운다.",
+      "from": [
+        "static/js/settlement/installer-pay-filters.js:MONTHS_BACK",
+        "static/js/settlement/installer-pay-filters.js:FIRST_YEAR",
+        "static/js/settlement/installer-pay-filters.js:thisMonth",
+        "static/js/settlement/installer-pay-filters.js:option as fill",
+        "static/js/settlement/installer-pay-filters.js:fillYearMonth",
+        "static/js/settlement/installer-pay-filters.js:fillDays",
+        "static/js/settlement/installer-pay-filters.js:P.defaultDay as defaultDay"
+      ]
+    },
+    "frontend/crew_pay/tab/filters/workers.ts": {
+      "about": "여러 명을 고를 수 있는 시공자 칸.",
+      "from": [
+        "static/js/settlement/installer-pay-filters.js:fillWorkers as syncWorkers",
+        "static/js/settlement/installer-pay-filters.js:workersText as pickedText",
+        "static/js/settlement/installer-pay-filters.js:onWorkerCheck as pickChecked"
+      ]
+    },
+    "frontend/crew_pay/tab/filters/part.ts": {
+      "about": "표 위의 거르기 줄. 기간 · 시공자 · 상태를 고르고 이름을 찾는다.",
+      "from": [
+        "static/js/settlement/installer-pay-filters.js:P.syncFilters as sync",
+        "static/js/settlement/installer-pay-filters.js:P.setMode as setMode",
+        "static/js/settlement/installer-pay-filters.js:setMonth",
+        "static/js/settlement/installer-pay-filters.js:P.bindFilters as listenToBoxes"
+      ]
+    },
+    "frontend/crew_pay/tab/closing/excel.ts": {
+      "about": "한 달 시공비를 엑셀로 내려받는다.",
+      "from": [
+        "static/js/settlement/installer-pay-footbar.js:fileName as nameFrom",
+        "static/js/settlement/installer-pay-footbar.js:P.downloadExcel as downloadExcel"
+      ]
+    },
+    "frontend/crew_pay/tab/closing/bar.ts": {
+      "about": "표 머리의 진행 막대와 마감 알약, 표 아래의 마감 띠.",
+      "from": [
+        "static/js/settlement/installer-pay-footbar.js:button",
+        "static/js/settlement/installer-pay-footbar.js:renderProgress as drawProgress",
+        "static/js/settlement/installer-pay-footbar.js:lastPaidDay",
+        "static/js/settlement/installer-pay-footbar.js:renderBadge as drawBadge",
+        "static/js/settlement/installer-pay-footbar.js:renderFoot as drawFoot",
+        "static/js/settlement/installer-pay-footbar.js:renderNotices as drawNotices",
+        "static/js/settlement/installer-pay-footbar.js:P.renderClose as draw"
+      ]
+    },
+    "frontend/crew_pay/tab/download.ts": {
+      "about": "만든 파일을 내려받게 한다.",
+      "from": [
+        "static/js/settlement/installer-pay-statement-img.js:save as saveFile"
+      ]
+    },
+    "frontend/crew_pay/tab/statement/sheet.ts": {
+      "about": "명세서 한 장에 적을 글과 숫자.",
+      "from": [
+        "static/js/settlement/installer-pay-statement-img.js:TAX_HEAD",
+        "static/js/settlement/installer-pay-statement-img.js:n as whole",
+        "static/js/settlement/installer-pay-statement-img.js:wonText",
+        "static/js/settlement/installer-pay-statement-img.js:unitsText",
+        "static/js/settlement/installer-pay-statement-img.js:orderNo",
+        "static/js/settlement/installer-pay-statement-img.js:counted as isCounted",
+        "static/js/settlement/installer-pay-statement-img.js:joinParts as joined",
+        "static/js/settlement/installer-pay-statement-img.js:productRow as productWork",
+        "static/js/settlement/installer-pay-statement-img.js:dayModel as daySheet",
+        "static/js/settlement/installer-pay-statement-img.js:sheetModel as sheetOf"
+      ]
+    },
+    "frontend/crew_pay/tab/statement/painter.ts": {
+      "about": "그림판에 글과 네모를 그리는 붓.",
+      "from": [
+        "static/js/settlement/installer-pay-statement-img.js:C as COLORS",
+        "static/js/settlement/installer-pay-statement-img.js:painter as painterOn"
+      ]
+    },
+    "frontend/crew_pay/tab/statement/canvas.ts": {
+      "about": "명세서 한 장을 그림판에 그린다.",
+      "from": [
+        "static/js/settlement/installer-pay-statement-img.js:W as WIDTH",
+        "static/js/settlement/installer-pay-statement-img.js:SCALE",
+        "static/js/settlement/installer-pay-statement-img.js:MAX_PX as MAX_SIDE",
+        "static/js/settlement/installer-pay-statement-img.js:paint",
+        "static/js/settlement/installer-pay-statement-img.js:P.statementCanvas as drawStatement"
+      ]
+    },
+    "frontend/crew_pay/tab/statement/save.ts": {
+      "about": "기사님마다 명세서 그림을 한 장씩 만들어 내려받는다.",
+      "from": [
+        "static/js/settlement/installer-pay-statement-img.js:GAP_MS",
+        "static/js/settlement/installer-pay-statement-img.js:fontsReady as waitForFonts",
+        "static/js/settlement/installer-pay-statement-img.js:fileName",
+        "static/js/settlement/installer-pay-statement-img.js:wait",
+        "static/js/settlement/installer-pay-statement-img.js:pickPeople as peopleToSave",
+        "static/js/settlement/installer-pay-statement-img.js:P.statementImages as saveAll",
+        "static/js/settlement/installer-pay-footbar.js:P.runStatementImages as saveStatements"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-filters.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-footbar.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-statement-img.js": "dist/crew-pay.js"
+  }
+}

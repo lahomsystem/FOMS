@@ -1,0 +1,18 @@
+/* 카드를 밀면 나오는 단추. */
+/* 음성 입력 단추(static/js/foms/voice-input.js) */
+.foms-voice-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--erp-mobile-color-surface-alt, #f7f7f7);
+  color: var(--erp-mobile-color-text, #131e29);
+}
+
+.foms-voice-btn.is-active {
+  color: var(--erp-mobile-color-brand, #0070f2);
+}

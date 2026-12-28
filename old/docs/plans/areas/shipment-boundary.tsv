@@ -1,0 +1,30 @@
+파일(또는 파일:이름)	가야 할 구역	까닭
+static/js/measurement/regional-shipping-export.js	실측(14)	뺀다. 이름에 shipping 이 들어 출고로 잡혔지만 실측 지방 화면(templates/measurement/regional_dashboard.html)만 싣는다(확인)
+foms/api/shipment/packing.py · foms/services/shipment/packing_*.py · remake_board.py · templates/shipment/partials/packing_*.html · remake_board.html · static/js/shipment/foms-packing*.js · shipment-remake.js	생산(17)	뺀다(확인만 — 이미 생산으로 잡혀 있다). 주소가 출고의 blueprint erp_shipment 에 달려 있어 blueprint 는 옛 자리(foms/api/shipment/settings.py)에 그대로 둔다. 일정판 템플릿이 remake_board.html 을 include 한다
+foms/api/shipment/partner_request.py · templates/shipment/partials/partner_request_board.html · static/js/shipment/partner-request-board.js	협력사(5)	뺀다(확인만). 주소가 erp_shipment blueprint 에 달려 있다. 일정판 템플릿이 판을 include 하고 출고 묶음(shipment-entry)이 스크립트를 싣는다
+static/js/shipment/tablet-prb-drop.js	협력사(5)	뺀다. 태블릿에서 협력사 희망 판을 서랍으로 여닫는 스크립트다. 하는 일이 협력사 판에 붙어 있다. 협력사가 받지 않으면 ship_board 화면 묶음에 둔다(총괄이 정한다)
+foms/api/shipment/ship_map.py	실측(14) · 지도	뺀다. 주소가 없고 shipment_map_data_response 를 지도 주소(foms/api/erp_map.py)가 부른다. 지도를 옮기는 구역이 가져갈 때까지 옛 자리에 둔다
+foms/auth/freelancer_screens/shipment.py	공용 틀 · 로그인(21)	뺀다. 프리랜서가 볼 수 있는 화면을 정하는 로그인 쪽 표다(50줄)
+foms/services/notifications/shipment_change.py · shipment_change_items.py · shipment_load_change.py · link_target_shipment.py	알림(8)	뺀다. 주문 날짜 맞추기(order_date_sync)가 등록하는 세션 리스너와 푸시 보내기다. 사본이 둘이면 알림이 두 번 나간다. 알림 구역이 받지 않으면 옛 자리에 둔다. 새 출고 코드는 옛 자리를 그대로 부른다
+foms/services/notifications/installer_notices.py	알림(8)	빌려 쓴다(시공 계획과 같다). 쉬는 날을 받아 주거나 돌려보낸 뒤 시공자에게 알림을 넣는다. 옛 자리에서 부른다
+static/js/runtime/save-image.js	공용 틀 · 로그인(21)	빌려 쓴다(파일 구역 계획과 같다). 그림 저장 단추. 출고 묶음이 맨 먼저 싣는다 → frontend/shell 에 문이 있어야 한다
+static/js/foms/tablet-domain-sheets.js	공용 틀(21)	빌려 쓴다. 태블릿 옆 창의 공용 틀이다. 출고 묶음이 싣는다
+static/js/common/foms-schedule-map.js	실측(14) · 지도	빌려 쓴다. 별도 시공 지도를 그린다. 일정판이 싣는다
+static/js/common/inspect-photo-open.js 들	생산(17)	빌려 쓴다(파일 구역 계획과 같다). 검수 사진 열기
+static/js/foms/foms-reason-sheet.js · foms-admin-override.js	공용 틀(21)	빌려 쓴다. 까닭 적는 창과 관리자 넘어가기 창. 주인 구역은 확인하지 못했다
+foms/services/orders/as_content_text.py:current_as_content_text	주문	빌려 쓴다. shipment_dashboard_display 가 shipment_as_content_text 라는 이름으로 다시 내놓기만 한다. 새 코드는 주문의 이름을 바로 부른다
+foms/services/dashboard_cache.py	공용 틀(21) · 현황판	빌려 쓴다. 일정판의 집계 조각 둘을 기억하고, 저장 뒤 가족(DASHBOARD_FAMILY_SHIPMENT · ORDERS)을 비운다. 넷째 구역 계획대로 이번에는 옮기지 않고 foms/core 에 문만 둔다
+foms/services/erp_permissions.py:shipment_edit_required · foms/web/auth/routes.py:role_required · log_access	공용 틀 · 로그인(21)	빌려 쓴다. 바탕(foms/core/auth)에 문이 있어야 한다(docs/plans/areas/shipment-needs.tsv)
+foms/api/construction/dayoff.py · static/js/construction/dayoff-sheet.js · dayoff-mine.js	출고(15) dayoff	가져온다(시공 계획과 같다). 길 이름은 시공이지만 신청 · 처리 · 저장이 한 몸이다. 공용 셸이 시공팀 계정에만 싣는다(확인)
+foms/services/crew/ (workers.py · assignments.py)	출고(15) ship_assign	가져온다. 운영 코드에서는 출고의 as_recommendation.py 만 부른다(확인)
+foms/services/schedule_recommendations.py	출고(15) ship_recommend	가져온다. 가까운 일정 셈. 주문의 nearby 주소와 영업 배송 지도(sales_delivery_map)가 빌려 쓴다 → service 이름으로 내놓는다
+foms/services/installer_dayoff.py · installer_dayoff_schedule.py	출고(15) dayoff	가져온다. 이름은 시공자지만 주인은 출고 설정의 시공자 표다
+foms/services/erp_shipment_settings.py	출고(15) — 옛 자리에 둔다	열세 구역쯤과 공용 context_processors · 뒤에서 도는 일 둘이 부른다. 요청마다 flask.g 에 기억하고 SQLAlchemy 리스너로 지운다. 사본이 둘이면 기억이 어긋난다. 공용 틀로 올릴지는 총괄이 정한다
+foms/services/shipment_as_recommendation_cache.py	출고(15) — 옛 자리에 둔다	AS · 주문 · dashboard_cache 가 비워라를 부른다. 프로세스 안 기억 · Redis 이름 · 잠금이 있어 사본이 둘이면 안 된다. 마지막 작업(R15-x2)에서 배포로 넘긴다
+foms/services/shipment/main_installers.py · item_workers.py · phone_rows.py · load_line.py · tablet_day_sheet.py · separate_install.py · separate_day_counts.py · foms/services/shipment_dashboard_helpers.py · shipment_read_model.py	출고(15)	주인은 출고다(시공 계획과 같다). 시공 · 협력사 · 수당 · 완료 · AS 가 읽는다. 옛 파일은 고치지 않으니 남은 옛 자리를 그대로 부르면 된다. 값 모양은 바꾸지 않는다
+tools/cron/installer_pay_distances.py → shipment_dashboard_helpers	수당(6)	밤 작업이 출고의 날짜 도우미를 읽는다. 스위치가 닿지 않는다. 옛 파일을 지우는 날까지 옛 자리를 부르게 둔다
+templates/shipment/partials/dayoff_admin_home_bar.html	출고(15) dayoff	현황판 휴대폰 홈(templates/orders/partials/dashboard_mobile_tower.html)이 include 한다. 옛 조각은 그대로 두고, 새 조각은 dayoff 스위치를 보고 고른다
+templates/partials/shared/css_bundles/foms-load-split.html · static/css/components/foms-load-split.css	출고(15) ship_board	시공의 태블릿 화면(tablet_first_body.html)이 include 한다. 옛 파일은 그대로 둔다
+static/css/components/foms-shipment-mobile.css	출고(15) ship_board	전역 묶음(foms-mobile-surfaces.html)에 실린다. 옛 파일은 그대로 두고 새 화면은 자기 묶음에서 싣는다. 같은 규칙이 두 번 실려도 값이 같은지 [화면] 으로 본다
+templates/partials/shared/foms_app_shell.html (28~32줄)	공용 틀(21)	시공팀 계정에 쉬는 날 신청 창 스크립트를 싣는 줄이다. dayoff 가 새 코드일 때는 새 묶음을 싣게 한 줄을 고쳐야 한다(R15-d2). 공용 틀 창과 겹친다
+foms/platform/template_warm.py · foms/platform/http.py	공용 틀(21)	일정판 템플릿 둘을 미리 데우고, endpoint 이름 erp_shipment_page.erp_shipment_dashboard 와 /erp/shipment 를 글자로 안다. endpoint 이름은 바꾸지 않고 새 템플릿을 데우는 줄만 더한다(R15-b11)

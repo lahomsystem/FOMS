@@ -1,0 +1,40 @@
+/* 작업실 목록의 생산 넘김 배지와 휴대폰 상태 칩의 색. */
+
+/* 고객이 확인한 도면을 생산에 넘기는 형편. PC 표와 휴대폰 카드가 함께 쓴다. 기다리면 보라, 넘길 수 있으면 초록이다.
+   이 배지가 있으면 도면 상태 배지는 그리지 않는다. */
+.dw-handover-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: calc(14px * var(--foms-fs, 1));
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.dw-handover-badge.is-waiting {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.dw-handover-badge.is-ready {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+/* 휴대폰의 확정 대기 · 최종 도면 기다림 · 생산 중 칩. 다른 칩과 한눈에 갈리게 색을 입힌다.
+   고른 칩은 다른 칩과 똑같이 파랗게 보인다. */
+.foms-chip.dw-chip--sales:not(.is-active) {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.foms-chip.dw-chip--wait:not(.is-active) {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.foms-chip.dw-chip--prod:not(.is-active) {
+    background: #d1fae5;
+    color: #065f46;
+}

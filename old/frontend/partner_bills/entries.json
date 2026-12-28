@@ -1,0 +1,10 @@
+{
+  "screens": {
+    "partner-bills-list": "list/main.ts",
+    "partner-bills-payments": "payments/main.ts",
+    "partner-bills-statement": "statement/main.ts",
+    "partner-bills-option-fill": "option-fill/main.ts",
+    "partner-bills-width-presets": "width-presets/main.ts"
+  },
+  "styles": { "partner-bills.css": "main.css" }
+}

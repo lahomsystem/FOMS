@@ -1,0 +1,126 @@
+{
+ "moves": {
+  "frontend/partner_admin/lib/dom.ts": {
+   "about": "요소를 만든다. 글은 늘 글자로만 넣어 HTML 로 읽히지 않게 한다.",
+   "from": [
+    "static/js/admin/partner-price-list-panel.js:el"
+   ]
+  },
+  "frontend/partner_admin/price-list/kinds.ts": {
+   "about": "줄마다 정하는 계산 방법과 단위.",
+   "from": [
+    "static/js/admin/partner-price-list-panel.js:KINDS",
+    "static/js/admin/partner-price-list-panel.js:UNITS",
+    "static/js/admin/partner-price-list-panel.js:kindHelp",
+    "static/js/admin/partner-price-list.js:KIND_LABEL"
+   ]
+  },
+  "frontend/partner_admin/price-list/page.ts": {
+   "about": "지금 열린 단가표 화면의 자리와 상태, 화면 위쪽에 띄우는 알림 글.",
+   "from": [
+    "static/js/admin/partner-price-list.js:root",
+    "static/js/admin/partner-price-list.js:api",
+    "static/js/admin/partner-price-list.js:state",
+    "static/js/admin/partner-price-list.js:$",
+    "static/js/admin/partner-price-list.js:status",
+    "static/js/admin/partner-price-list.js:message"
+   ]
+  },
+  "frontend/partner_admin/price-list/request.ts": {
+   "about": "단가표 서버에 묻고 답을 읽는다. 실패하면 까닭과 고칠 곳 목록을 함께 돌려준다.",
+   "from": [
+    "static/js/admin/partner-price-list.js:requestJson"
+   ]
+  },
+  "frontend/partner_admin/price-list/values.ts": {
+   "about": "단가표에서 값과 줄을 찾고, 새 줄에 계산 정보를 붙인다.",
+   "from": [
+    "static/js/admin/partner-price-list.js:clone",
+    "static/js/admin/partner-price-list.js:priceOf",
+    "static/js/admin/partner-price-list.js:fmt",
+    "static/js/admin/partner-price-list.js:editable",
+    "static/js/admin/partner-price-list.js:eachItem",
+    "static/js/admin/partner-price-list.js:findRow",
+    "static/js/admin/partner-price-list.js:addItem"
+   ]
+  },
+  "frontend/partner_admin/price-list/sheet.ts": {
+   "about": "단가표를 카테고리 표로 그린다. 편집 중이면 칸을 바로 고치고 줄을 넣거나 뺀다.",
+   "from": [
+    "static/js/admin/partner-price-list.js:ctx",
+    "static/js/admin/partner-price-list.js:setDirty",
+    "static/js/admin/partner-price-list.js:badge",
+    "static/js/admin/partner-price-list.js:cellNode",
+    "static/js/admin/partner-price-list.js:rowTools",
+    "static/js/admin/partner-price-list.js:categoryNode",
+    "static/js/admin/partner-price-list.js:renderSheet"
+   ]
+  },
+  "frontend/partner_admin/price-list/versions.ts": {
+   "about": "저장해 둔 판을 고르고, 고른 판을 화면에 띄운다.",
+   "from": [
+    "static/js/admin/partner-price-list.js:renderVersions",
+    "static/js/admin/partner-price-list.js:show",
+    "static/js/admin/partner-price-list.js:load",
+    "static/js/admin/partner-price-list.js:@265 as openVersion"
+   ]
+  },
+  "frontend/partner_admin/price-list/import.ts": {
+   "about": "HTML 단가표 파일을 불러와 화면에 띄운다. 저장은 하지 않는다.",
+   "from": [
+    "static/js/admin/partner-price-list.js:useImported",
+    "static/js/admin/partner-price-list.js:@245 as readFile"
+   ]
+  },
+  "frontend/partner_admin/price-list/save.ts": {
+   "about": "고친 단가표를 새 판으로 저장한다.",
+   "from": [
+    "static/js/admin/partner-price-list.js:@272 as openSaveForm",
+    "static/js/admin/partner-price-list.js:@279 as closeSaveForm",
+    "static/js/admin/partner-price-list.js:@280 as save"
+   ]
+  },
+  "frontend/partner_admin/price-list/panel-fields.ts": {
+   "about": "오른쪽 칸에 넣는 입력 칸을 만든다.",
+   "from": [
+    "static/js/admin/partner-price-list-panel.js:field",
+    "static/js/admin/partner-price-list-panel.js:select",
+    "static/js/admin/partner-price-list-panel.js:input",
+    "static/js/admin/partner-price-list-panel.js:lines",
+    "static/js/admin/partner-price-list-panel.js:splitLines"
+   ]
+  },
+  "frontend/partner_admin/price-list/panel.ts": {
+   "about": "오른쪽 칸. 표에서 고른 줄의 계산 정보를 고친다. 고친 값은 줄에 바로 넣고, 저장은 화면 위쪽 단추가 한다.",
+   "from": [
+    "static/js/admin/partner-price-list-panel.js:condFields",
+    "static/js/admin/partner-price-list-panel.js:treePair",
+    "static/js/admin/partner-price-list-panel.js:treeFields",
+    "static/js/admin/partner-price-list-panel.js:render as showPanel",
+    "static/js/admin/partner-price-list-panel.js:clear as clearPanel"
+   ]
+  },
+  "frontend/partner_admin/price-list/tree.ts": {
+   "about": "제품 분류로 보기. 협력사 고르기 창과 같은 차례로 대분류와 중분류를 묶어 보인다.",
+   "from": [
+    "static/js/admin/partner-price-list-tree.js:group",
+    "static/js/admin/partner-price-list-tree.js:move",
+    "static/js/admin/partner-price-list-tree.js:render as renderTree"
+   ]
+  },
+  "frontend/partner_admin/statement-profile/form.ts": {
+   "about": "거래명세서 양식 화면의 칸을 그리고, 적은 값을 모아 저장한다.",
+   "from": [
+    "static/js/admin/partner-statement-profile.js:root",
+    "static/js/admin/partner-statement-profile.js:url",
+    "static/js/admin/partner-statement-profile.js:version",
+    "static/js/admin/partner-statement-profile.js:status",
+    "static/js/admin/partner-statement-profile.js:call",
+    "static/js/admin/partner-statement-profile.js:fields",
+    "static/js/admin/partner-statement-profile.js:collect",
+    "static/js/admin/partner-statement-profile.js:draw",
+    "static/js/admin/partner-statement-profile.js:@66 as save"
+   ]
+  }
+ }
+}

@@ -1,0 +1,870 @@
+{
+ "foms/api/drawing/final_pen.py:api_order_final_pen_put": {
+  "why": "긴 함수 하나를 준비 · 바꿔 넣기 · 멈춘 뒤 되돌리기로 나눴다. 답 · 저장 · 올린 파일은 옛것과 같고, 전달이 도중에 멈추면 기록 한 줄을 더 남긴다",
+  "test": "tests/areas/drawing_pen/test_same_save.py::test_save_is_the_same"
+ },
+ "foms/services/orders/drawing_confirm_partial.py:plan_partial_confirm": {
+  "why": "긴 함수에서 취소할 제품 확인 · 고른 key 모으기 · 확정할 것과 뺄 것 가르기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_partial_confirm_is_the_same"
+ },
+ "foms/services/orders/drawing_confirm_partial.py:apply_partial_confirm": {
+  "why": "긴 함수에서 취소한 제품 적기와 뺀 도면 옮기기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_partial_confirm_is_the_same"
+ },
+ "foms/services/orders/final_drawing_gate.py:__all__": {
+  "why": "다른 파일의 이름을 거쳐 내보내던 한 줄(DRAWING_GATED_COMMANDS)을 뺐다. 부르는 쪽이 원래 자리에서 가져온다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_final_gate_names_are_the_same"
+ },
+ "foms/services/orders/drawing_key_safety.py:_attachment_keys_in_use": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_deletable_keys_are_the_same"
+ },
+ "foms/services/orders/drawing_key_safety.py:_inspect_photo_keys_in_use": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_deletable_keys_are_the_same"
+ },
+ "foms/services/drawing_confirm_cleanup.py:superseded_drawing_keys": {
+  "why": "이력에 적힌 key 모으기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_superseded_keys_are_the_same"
+ },
+ "foms/services/drawing_confirm_cleanup.py:_superseded_row_clause": {
+  "why": "조회 조건이라 queries/confirm_cleanup.py 의 _superseded_clause 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_superseded_rows_are_the_same"
+ },
+ "foms/services/drawing_confirm_cleanup.py:exclude_superseded_drawing_rows": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_superseded_rows_are_the_same"
+ },
+ "foms/services/drawing_confirm_cleanup.py:superseded_drawing_row_counts": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_superseded_rows_are_the_same"
+ },
+ "foms/services/drawing_confirm_cleanup.py:stray_drawing_rows": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_stray_rows_are_the_same"
+ },
+ "foms/services/orders/drawing_transfer.py:replace_same_sheet_files": {
+  "why": "빠질 옛 장의 번호 고르기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_same_sheet_replacement_is_the_same"
+ },
+ "foms/services/notifications/drawing_file_removed.py:_customer_name": {
+  "why": "같은 함수가 두 파일에 있어 notice_rows.customer_name 하나로 모았다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_customer_name_is_the_same"
+ },
+ "foms/services/notifications/drawing_file_removed.py:finalize_drawing_file_removed_alert": {
+  "why": "커밋 뒤 보내기가 두 파일에서 같아 notice_rows.send_notice_rows 로 모았다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_sending_after_commit_is_the_same"
+ },
+ "foms/services/notifications/drawing_file_removed.py:send_drawing_room_message": {
+  "why": "도면방 번호 찾기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_room_message_is_the_same"
+ },
+ "foms/services/notifications/drawing_handed_to_production.py:logger": {
+  "why": "기록을 남기던 줄이 notice_rows 로 가서 이 파일에서는 쓰지 않는다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_sending_after_commit_is_the_same"
+ },
+ "foms/services/notifications/drawing_handed_to_production.py:_customer_name": {
+  "why": "같은 함수가 두 파일에 있어 notice_rows.customer_name 하나로 모았다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_customer_name_is_the_same"
+ },
+ "foms/services/notifications/drawing_handed_to_production.py:finalize_drawing_handed_to_production_alert": {
+  "why": "커밋 뒤 보내기가 두 파일에서 같아 notice_rows.send_notice_rows 로 모았다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_sending_after_commit_is_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:apply_drawing_order_change_alert": {
+  "why": "이력 적기와 알림 만들기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_order_change_alert_is_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:format_spec_rows_display": {
+  "why": "규격 한 줄을 글로 바꾸는 부분을 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_display_text_is_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:format_value_for_display": {
+  "why": "글 · 묶음마다 하는 일을 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_display_text_is_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:_append_item_field_changes": {
+  "why": "제품 한 칸의 바뀜 찾기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_order_change_rows_are_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:compute_drawing_relevant_changes": {
+  "why": "견주는 칸을 표로 적고 요청 글 · 표시 · 제품을 저마다 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_order_change_rows_are_the_same"
+ },
+ "foms/web/drawing/workbench.py:_build_drawing_turn": {
+  "why": "차례마다 보일 글 고르기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_turn_label_is_the_same"
+ },
+ "foms/services/drawing_agent_digest.py:token_configured": {
+  "why": "환경 변수를 foms.core.settings.env_text 로 읽는다",
+  "test": "tests/areas/drawing_agent/test_same_digest.py::test_token"
+ },
+ "foms/services/drawing_agent_digest.py:token_ok": {
+  "why": "환경 변수를 foms.core.settings.env_text 로 읽는다",
+  "test": "tests/areas/drawing_agent/test_same_digest.py::test_token"
+ },
+ "foms/services/drawing_agent_digest.py:bom_lines": {
+  "why": "갈래가 많아 묶음 · 한 줄 · 글로 적힌 줄로 나눴다",
+  "test": "tests/areas/drawing_agent/test_same_digest.py::test_bom_lines_reads_every_kind_of_line"
+ },
+ "foms/services/drawing_agent_digest.py:memory_page": {
+  "why": "조회를 queries 로 옮겼다. 걸러 내는 조건과 차례는 그대로다",
+  "test": "tests/areas/drawing_agent/test_same_digest.py::test_memory_page_and_summary"
+ },
+ "foms/services/drawing_agent_digest.py:sheets_page": {
+  "why": "조회를 queries 로 옮겼다. 걸러 내는 조건과 차례는 그대로다. 주문 하나를 줄로 만드는 일은 따로 뗐다",
+  "test": "tests/areas/drawing_agent/test_same_digest.py::test_sheets_page"
+ },
+ "foms/services/drawing_agent_digest.py:summary": {
+  "why": "조회를 queries 로 옮겼다. 걸러 내는 조건과 차례는 그대로다",
+  "test": "tests/areas/drawing_agent/test_same_digest.py::test_memory_page_and_summary"
+ },
+ "foms/services/drawing_agent_digest.py:notes_digest": {
+  "why": "노트의 물음과 답을 짝지어 읽는 일을 노트 화면과 함께 쓴다",
+  "test": "tests/areas/drawing_agent/test_same_digest.py::test_questions_on_the_page_and_in_the_digest"
+ },
+ "foms/services/drawing_agent_notes.py:_CHANGES": {
+  "why": "파일이 있는 자리를 새 폴더에서 찾아간다. 같은 파일을 읽는다",
+  "test": "tests/areas/drawing_agent/test_same_notes.py::test_changes_come_from_the_same_file"
+ },
+ "foms/services/drawing_agent_notes.py:_setting": {
+  "why": "설정 값은 foms.core.settings 의 문으로 읽어 쓸 일이 없어졌다",
+  "test": "tests/areas/drawing_agent/test_same_notes.py::test_load_book"
+ },
+ "foms/services/drawing_agent_notes.py:load_book": {
+  "why": "설정 값을 foms.core.settings.saved_setting 으로 읽는다",
+  "test": "tests/areas/drawing_agent/test_same_notes.py::test_load_book"
+ },
+ "foms/services/drawing_agent_notes.py:_store": {
+  "why": "설정 값을 foms.core.settings.write_setting 으로 쓴다",
+  "test": "tests/areas/drawing_agent/test_same_notes.py::test_store_keeps_only_recent"
+ },
+ "foms/services/drawing_agent_notes.py:label_stats": {
+  "why": "조회를 queries 로 옮겼다. 걸러 내는 조건과 차례는 그대로다",
+  "test": "tests/areas/drawing_agent/test_same_notes.py::test_weekly_note"
+ },
+ "foms/services/drawing_agent_notes.py:review_stats": {
+  "why": "조회를 queries 로 옮겼다. 걸러 내는 조건과 차례는 그대로다. 주문 하나를 세는 일은 따로 뗐다",
+  "test": "tests/areas/drawing_agent/test_same_notes.py::test_review_stats"
+ },
+ "foms/services/drawing_agent_notes.py:find_questions": {
+  "why": "물을 만한 줄 고르기 · 닮은 짝 찾기 · 물을 만한지 보기로 나눴다",
+  "test": "tests/areas/drawing_agent/test_same_notes.py::test_find_questions_with_mixed_pictures"
+ },
+ "foms/services/drawing_agent_notes.py:create_weekly_note": {
+  "why": "알림 줄 만들기를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_agent/test_same_notes.py::test_weekly_note"
+ },
+ "foms/services/drawing_agent_notes.py:answer": {
+  "why": "조회를 queries 로 옮겼다. 걸러 내는 조건과 차례는 그대로다",
+  "test": "tests/areas/drawing_agent/test_same_notes.py::test_answer"
+ },
+ "foms/services/drawing_agent_account.py:ensure_agent_user": {
+  "why": "계정을 찾고 만드는 일을 queries 로 옮겼다",
+  "test": "tests/areas/drawing_agent/test_same_notes.py::test_weekly_note"
+ },
+ "foms/web/drawing/agent_note.py:note_view": {
+  "why": "노트의 물음과 답을 짝지어 읽는 일을 요약과 함께 쓴다",
+  "test": "tests/areas/drawing_agent/test_same_digest.py::test_questions_on_the_page_and_in_the_digest"
+ },
+ "foms/web/drawing/agent_note.py:erp_drawing_agent_note": {
+  "why": "새 템플릿 이름으로 그린다",
+  "test": "tests/areas/drawing_agent/test_same_routes.py::test_note_page"
+ },
+ "foms/services/orders/drawing_fix_marks.py:STAGE_WRITE_HOOKS": {
+  "why": "옛 모듈의 목록을 불러와 함께 쓴다. 두 벌이 되면 등록한 일이 빠진다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_leaving_production"
+ },
+ "foms/services/orders/drawing_fix_marks.py:_table": {
+  "why": "요청 쪽과 같은 코드라 writable_table 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_writable_table"
+ },
+ "foms/services/orders/drawing_fix_marks.py:release_on_stage_exit": {
+  "why": "사람 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_leaving_production"
+ },
+ "foms/services/orders/drawing_fix_requests.py:_table": {
+  "why": "표시 쪽과 같은 코드라 writable_table 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_writable_table"
+ },
+ "foms/services/orders/drawing_fix_transfer.py:expand_hand_parts": {
+  "why": "이벤트 넣기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_hand_checked_parts"
+ },
+ "foms/services/orders/drawing_hotfix_factory.py:_audit": {
+  "why": "공장 지정의 _audit 과 같은 코드라 그것을 불러 쓴다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_hotfix"
+ },
+ "foms/services/orders/drawing_hotfix_factory.py:_items": {
+  "why": "줄 모양 확인을 check_rows 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_row_shapes"
+ },
+ "foms/services/orders/drawing_hotfix_factory.py:_refusal_audit": {
+  "why": "주문 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_hotfix_refusal_is_written_down"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_record": {
+  "why": "이벤트와 감사 남기기를 _record_event 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_picked_drawings"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_write": {
+  "why": "주문 잠금과 저장을 함수로 나눴다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_picked_drawings"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_handle": {
+  "why": "요청 처리와 같은 저장 · 답 코드를 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_who_may_press"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_record_request": {
+  "why": "이벤트와 감사 남기기를 _record_event 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_request_state"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_request_write": {
+  "why": "주문 잠금과 저장을 함수로 나눴다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_request_state"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_handle_request": {
+  "why": "시작 · 취소와 같은 저장 · 답 코드를 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_request_state"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix.py:_reject_notification": {
+  "why": "사람 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_fix.py::test_who_hears_the_reject"
+ },
+ "foms/api/drawing/erp_orders_drawing_fix_read.py:api_drawing_fix_progress": {
+  "why": "주문 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_read.py::test_progress_and_preview"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:api_order_sheet_factory": {
+  "why": "55줄 · 갈래 12라 저장과 답 짓기를 나눴다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_who_may_choose"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:_items": {
+  "why": "줄 모양 확인을 check_rows 로 합쳤다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_row_shapes"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:_refusal_audit": {
+  "why": "주문 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_drawing_with_work"
+ },
+ "foms/api/drawing/as_drawing.py:_run": {
+  "why": "저장은 service 의 run_command 로 내리고 여기는 머리글과 답만 맡는다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:_load_order": {
+  "why": "DB 읽기를 queries/order.py 로 내렸다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:_audit": {
+  "why": "주문 읽기를 queries 의 whole_order 로 내렸다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:api_as_drawing_start": {
+  "why": "접수까지 하는 갈래를 _register_and_start 로 떼었다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:api_as_drawing_request": {
+  "why": "요청 넣는 안쪽 일을 _add_request 로 떼었다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:run_as_transfer": {
+  "why": "보내는 일을 service 의 run_transfer 로 내렸다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:api_as_drawing_request_revision": {
+  "why": "까닭 확인을 _ready_with_reason 으로 모았다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:api_as_drawing_cancel": {
+  "why": "까닭 확인을 _ready_with_reason 으로 모았다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:RECEIPT_POLICY_ID": {
+  "why": "저장하는 일과 함께 service/drawing_run.py 로 갔다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing.py:_invalidate": {
+  "why": "같은 캐시 비우기를 바탕의 문으로 부른다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing_files.py:_delete_unused": {
+  "why": "주문 읽기를 queries 로 내렸다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing_files.py:_delete_keys": {
+  "why": "저장소를 바탕의 문으로 연다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/api/drawing/as_drawing_files.py:_store": {
+  "why": "저장소를 바탕의 문으로 연다",
+  "test": "tests/areas/drawing_as/test_same_commands.py::test_commands_are_the_same"
+ },
+ "foms/services/orders/as_drawing.py:open_round": {
+  "why": "차수 칸 다듬기를 _writable_rounds 로 떼었다",
+  "test": "tests/areas/drawing_as/test_same_rules.py::test_open_round_is_the_same"
+ },
+ "foms/services/orders/as_drawing.py:apply_sheet_lock": {
+  "why": "세 단계를 drawing_sheets.py 로 떼었다",
+  "test": "tests/areas/drawing_as/test_same_rules.py::test_sheet_lock_is_the_same"
+ },
+ "foms/services/orders/as_drawing.py:SHEET_ROUND_KEY": {
+  "why": "시트 잠금과 함께 쓰려고 drawing_sheets.py 로 옮기고 여기서 불러온다",
+  "test": "tests/areas/drawing_as/test_same_rules.py::test_round_sheets_are_the_same"
+ },
+ "foms/services/orders/as_drawing.py:__all__": {
+  "why": "as_drawing_keys 는 바닥 key_safety 가 주인이라 여기서 다시 내보내지 않는다",
+  "test": "tests/areas/drawing_as/test_same_rules.py::test_round_sheets_are_the_same"
+ },
+ "foms/services/orders/as_drawing_notify.py:notify_as_drawing": {
+  "why": "받는 곳 고르기를 _targets 로 떼었다",
+  "test": "tests/areas/drawing_as/test_same_rules.py::test_notices_are_the_same"
+ },
+ "foms/api/drawing/wizard.py:transfer_pending_as": {
+  "why": "요청에서 읽던 두 값을 인자로 받고, 화면 답 대신 답과 상태 번호를 돌려준다. 화면이 받는 답은 옛것과 같다",
+  "test": "tests/areas/drawing_as/test_same_wizard_send.py::test_wizard_send_is_the_same"
+ },
+ "foms/api/drawing/wizard.py:api_post_drawing_wizard_transfer_pending": {
+  "why": "긴 함수에서 권한 확인과 최종 도면 보내기를 떼어 냈다. 답과 저장은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_send_is_the_same"
+ },
+ "foms/services/orders/drawing_fix.py:blocked": {
+  "why": "수정 요청 확인 함수가 바닥의 새 자리에 있다. 하는 일은 같다",
+  "test": "tests/domains/test_drawing_fix_gate.py::test_production_sales_request_blocks_only_the_requested_drawing"
+ },
+ "foms/services/notifications/drawing_file_removed.py:apply_drawing_file_removed_alert": {
+  "why": "알림 줄을 만들어 더하는 코드를 queries 로 내렸다. 칸과 차례는 같다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_notice_rows_are_the_same"
+ },
+ "foms/services/notifications/drawing_handed_to_production.py:apply_drawing_handed_to_production_alert": {
+  "why": "알림 줄을 만들어 더하는 코드를 queries 로 내렸다. 칸과 차례는 같다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_notice_rows_are_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:should_alert_drawing_team": {
+  "why": "부르는 함수가 새 자리에 있다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_order_change_alert_is_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:_alert_facts": {
+  "why": "부르는 함수가 새 자리에 있다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_order_change_alert_is_the_same"
+ },
+ "foms/services/notifications/drawing_order_change.py:finalize_drawing_order_change_alert": {
+  "why": "함수 안에서 불러오던 것을 파일 맨 위에서 바탕의 문으로 불러온다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_order_change_sending_is_the_same"
+ },
+ "foms/services/orders/drawing_fix_marks.py:stage_exit_event": {
+  "why": "이벤트 줄을 만드는 코드를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_marks.py::test_leaving_production"
+ },
+ "foms/services/orders/drawing_hotfix_factory.py:apply_hotfix_factory": {
+  "why": "이벤트 줄을 더하는 코드를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_hotfix"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:_audit": {
+  "why": "감사 기록 줄을 더하는 코드를 queries 로 내렸다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_who_may_choose"
+ },
+ "foms/services/drawing_wizard_bom_rules.py:load_bom_rules": {
+  "why": "설정을 읽는 자리를 foms.core.settings 로 바꿨다. 답은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_bom_rules.py::test_read_stored"
+ },
+ "foms/services/drawing_wizard_bom_rules.py:update_bom_rules": {
+  "why": "설정을 잠그고 저장하는 자리를 foms.core.settings 로 바꿨다. 판 번호가 없으면 428, 다르면 409 인 것과 남기는 기록이 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_bom_rules.py::test_save_over"
+ },
+ "foms/services/drawing_wizard_defaults.py:build_wizard_defaults": {
+  "why": "긴 함수에서 고객 칸 · 제품 칸 · 담당 칸 · 쪽 번호를 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_defaults.py::test_cells"
+ },
+ "foms/services/drawing_wizard_part_memory.py:DEFAULT_POLICY": {
+  "why": "옛 코드와 새 코드가 함께 도는 동안 두 벌이 되지 않게 옛 자리의 것을 빌려 쓴다. 옛 코드를 지울 때 이 자리로 옮긴다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_one_memory_for_both"
+ },
+ "foms/services/drawing_wizard_part_memory.py:_FULL_RELOAD_S": {
+  "why": "옛 자리의 _HumanIndex 만 쓰는 값이라 새 자리에 두지 않았다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_one_memory_for_both"
+ },
+ "foms/services/drawing_wizard_part_memory.py:_HumanIndex": {
+  "why": "옛 코드와 새 코드가 함께 도는 동안 두 벌이 되지 않게 옛 자리의 것을 빌려 쓴다. 옛 코드를 지울 때 이 자리로 옮긴다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_one_memory_for_both"
+ },
+ "foms/services/drawing_wizard_part_memory.py:_INDEX": {
+  "why": "옛 코드와 새 코드가 함께 도는 동안 두 벌이 되지 않게 옛 자리의 것을 빌려 쓴다. 옛 코드를 지울 때 이 자리로 옮긴다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_one_memory_for_both"
+ },
+ "foms/services/drawing_wizard_part_memory.py:load_policy": {
+  "why": "칸 하나의 값을 고르는 일을 _policy_value 로 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_policy"
+ },
+ "foms/services/drawing_wizard_part_memory.py:parse_items": {
+  "why": "칸마다 하는 검사를 작은 함수로 나눴다. 검사하는 차례와 오류 글은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_parse_items"
+ },
+ "foms/services/drawing_wizard_part_memory.py:follow": {
+  "why": "그림 하나를 보는 일과 가장 닮은 기억을 고르는 일을 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_follow"
+ },
+ "foms/services/drawing_wizard_part_memory.py:spread": {
+  "why": "DB 에서 읽는 일을 queries 로 옮겼다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_spread"
+ },
+ "foms/services/drawing_wizard_presets.py:current_presets_version": {
+  "why": "설정을 읽는 자리를 foms.core.settings 로 바꿨다",
+  "test": "tests/areas/drawing_wizard/test_same_presets.py::test_version"
+ },
+ "foms/services/drawing_wizard_presets.py:_write_presets": {
+  "why": "foms.core.settings 의 write_setting 이 하는 일이라 없앴다",
+  "test": "tests/areas/drawing_wizard/test_same_presets.py::test_save_over"
+ },
+ "foms/services/drawing_wizard_presets.py:load_wizard_presets": {
+  "why": "설정을 읽는 자리를 foms.core.settings 로 바꿨다",
+  "test": "tests/areas/drawing_wizard/test_same_presets.py::test_read"
+ },
+ "foms/services/drawing_wizard_presets.py:update_wizard_presets": {
+  "why": "긴 함수에서 판 번호 검사와 저장을 떼어 내고, 저장은 foms.core.settings 로 한다. 답 · 상태 · 저장 값 · 기록은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_presets.py::test_save_over"
+ },
+ "foms/web/drawing/wizard.py:erp_drawing_workbench_wizard": {
+  "why": "주문을 읽는 일을 queries 의 _load_order 로 바꿨다",
+  "test": "tests/areas/drawing_wizard/test_same_page.py::test_page"
+ },
+ "foms/services/drawing_wizard_presets.py:_record_preset_receipt": {
+  "why": "처리 기록과 보안 기록 줄을 만드는 코드를 queries/presets.py 로 내렸다. 남는 줄은 같다",
+  "test": "tests/areas/drawing_wizard/test_same_presets.py::test_save_over"
+ },
+ "foms/api/drawing/erp_orders_revision.py:api_order_request_revision": {
+  "why": "긴 함수를 요청 읽기 · 저장 · 알림으로 나눔. 하는 일과 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_who_may_press"
+ },
+ "foms/api/drawing/erp_orders_revision.py:api_order_edit_revision_request": {
+  "why": "긴 함수를 저장과 알림으로 나눔. 하는 일과 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_who_may_press"
+ },
+ "foms/api/drawing/erp_orders_revision.py:api_order_cancel_revision_request": {
+  "why": "긴 함수를 이유 읽기 · 저장 · 알림으로 나눔. 하는 일과 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/services/orders/drawing_revision_edit.py:apply_revision_edit": {
+  "why": "갈래가 많아 요청 찾기 · 도면 바꾸기 · 내용 바꾸기 · 고치기 전 내용 남기기로 나눔.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_REQUEST_POLICY_ID": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_confirm/service/revision_request.py 로 옮김.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_CANCEL_POLICY_ID": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_confirm/service/revision_cancel.py 로 옮김.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_EDIT_POLICY_ID": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_confirm/service/revision_edit_save.py 로 옮김.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_revision.py:REVISION_CANCEL_REASON_MAX": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_confirm/service/revision_cancel.py 로 옮김.",
+  "test": "tests/areas/drawing_confirm/test_same_revision.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:api_order_confirm_drawing_receipt": {
+  "why": "긴 함수를 본문 읽기 · 확인 · 저장 · 알림으로 나눔. 답과 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_what_is_left"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:receipt_edit_required": {
+  "why": "거절하는 답을 다른 거절과 같은 함수로 만든다. 답은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_who_may_press"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:_customer_confirmed_alert_rows": {
+  "why": "service 는 요청을 읽지 못해 오류 기록에 적을 주소를 인자로 받는다. 기록 글은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_receipt_survives_broken_notice"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:_finalize_customer_confirmed_alert": {
+  "why": "service 는 요청을 읽지 못해 오류 기록에 적을 주소를 인자로 받는다. 기록 글은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_something_breaks"
+ },
+ "foms/services/orders/drawing_receipt_command.py:record_drawing_receipt": {
+  "why": "긴 함수를 확정 적기 · 제품 취소 · 도면 이력으로 나누고 기록 줄은 queries 에서 만든다. 남는 값과 차례는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_partner_uses_the_same_record"
+ },
+ "foms/services/notifications/drawing_customer_confirmed.py:_customer_name": {
+  "why": "같은 일을 하는 drawing_base 의 customer_name 을 쓴다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_order_without_customer_name"
+ },
+ "foms/services/notifications/drawing_customer_confirmed.py:logger": {
+  "why": "알림을 내보내며 오류를 적는 일을 drawing_base 의 send_notice_rows 가 맡아 쓸 곳이 없다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_something_breaks"
+ },
+ "foms/services/notifications/drawing_customer_confirmed.py:apply_drawing_customer_confirmed_alert": {
+  "why": "알림 줄 만들기를 queries 로 내렸다. 받는 사람과 글은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_drawing_people_get_the_notice"
+ },
+ "foms/services/notifications/drawing_customer_confirmed.py:finalize_drawing_customer_confirmed_alert": {
+  "why": "푸시 · 배지 · 실시간으로 내보내는 일을 drawing_base 의 send_notice_rows 에 맡긴다. 보내는 차례는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_something_breaks"
+ },
+ "foms/api/drawing/wizard.py:api_delete_drawing_wizard_pending": {
+  "why": "긴 함수에서 권한 확인과 문서에서 임시본을 빼는 일을 떼어 냈다. 답 · 저장 · 삭제 예약 · 커밋하는 때는 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_delete_is_the_same"
+ },
+ "foms/api/drawing/wizard.py:stage_pending_snapshot": {
+  "why": "보낸 시트를 임시본에서 빼는 일을 작은 함수로 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_snapshot_is_the_same"
+ },
+ "foms/api/drawing/wizard.py:delete_stale_version_files": {
+  "why": "파일을 못 지웠을 때 남기는 기록에 오류가 난 자리를 더했다. 지우는 파일과 차례는 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_old_files_are_removed_the_same"
+ },
+ "foms/api/drawing/wizard.py:_enqueue_pending_export_delete": {
+  "why": "임시본을 찾는 조회를 queries 로 내렸다. 예약 줄은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_booking_one_file_is_the_same"
+ },
+ "foms/api/drawing/wizard.py:_enqueue_attachment_delete": {
+  "why": "주문 기록 줄을 더하는 코드를 queries 로 내렸다. 기록과 예약 줄은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_attachment_goes_with_its_file_booking"
+ },
+ "foms/services/orders/drawing_blank_cleanup.py:scan_order": {
+  "why": "도면 한 줄 판정과 건너뛸 까닭 고르기를 떼어 냈다. 판정과 표에 싣는 줄은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_blank_cleanup.py::test_scan_is_the_same"
+ },
+ "foms/services/orders/drawing_blank_cleanup.py:preview": {
+  "why": "주문을 읽는 조회를 queries 로 내렸다. 읽는 차례와 돌려주는 것은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_blank_cleanup.py::test_whole_table_is_the_same"
+ },
+ "foms/services/orders/drawing_blank_cleanup.py:_exclude_blank": {
+  "why": "바닥(drawing_base)으로 옮긴 빼기 규칙을 부른다. 규칙과 저장은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_blank_cleanup.py::test_apply_and_revert_are_the_same"
+ },
+ "foms/api/drawing/wizard.py:api_get_drawing_wizard_version_content": {
+  "why": "로그인 확인 · DB · 저장소를 바탕의 이름으로 부른다. 답은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_version_content_is_the_same"
+ },
+ "foms/api/drawing/wizard.py:api_put_drawing_wizard": {
+  "why": "긴 함수를 저장할 주문 찾기 · 잠근 뒤 고쳐 쓰기 · 감사 기록 · 답 만들기로 나눴다. 실패하는 차례와 답, 저장 값, 읽고 쓰는 SQL 의 횟수와 차례는 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_state.py::test_first_save"
+ },
+ "foms/api/drawing/wizard.py:_validate_sheet": {
+  "why": "시트 이름 · 제품 번호 같은 머리 칸, 표, 물체 목록 검사를 떼어 냈다. 먼저 걸리는 칸은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py::test_several_wrong_places"
+ },
+ "foms/api/drawing/wizard.py:_validate_object": {
+  "why": "켜고 끄는 칸, 네모 크기, 네모 안에 그리는 물체의 검사를 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py::test_other_kinds"
+ },
+ "foms/api/drawing/wizard.py:_validate_pen_object": {
+  "why": "펜의 점 목록 검사와 선 모양 검사를 나눴다",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py::test_pen_points_come_in_pairs"
+ },
+ "foms/api/drawing/wizard.py:_validate_form": {
+  "why": "확인 칸 검사와 글자 칸 검사를 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py::test_one_wrong_place"
+ },
+ "foms/api/drawing/wizard.py:_validate_calc_inputs": {
+  "why": "자재표 계산에서 고친 칸 목록의 검사를 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py::test_one_wrong_place"
+ },
+ "foms/api/drawing/wizard.py:_validate_wizard_state": {
+  "why": "시트 하나 · 요약 · 자재 계산을 살피는 함수가 다른 파일로 나뉘어 그 이름을 새 자리에서 부른다. 순서와 답은 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_validate.py"
+ },
+ "foms/api/drawing/wizard.py:api_get_drawing_wizard": {
+  "why": "함께 쓰는 규칙과 주문 읽기를 새 자리의 이름으로 부른다. 답은 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_state.py"
+ },
+ "foms/api/drawing/wizard.py:_invalidate_after_auto_assign": {
+  "why": "기록 도구만 새 파일의 것을 쓴다. 비우는 캐시와 실패해도 저장을 살리는 것은 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_state.py"
+ },
+ "foms/api/drawing/wizard.py:_audit_wizard": {
+  "why": "접근 기록을 바탕의 문으로 부른다. 남는 내용은 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_state.py"
+ },
+ "foms/services/orders/drawing_customer_send.py:round_doc_label_enabled": {
+  "why": "환경 값을 직접 읽던 것을 바탕의 env_text 로 읽고, 켜지는 값은 옛것과 같이 1 하나로 두었다.",
+  "test": "tests/areas/drawing_confirm/test_same_customer_send.py::test_round_document_name"
+ },
+ "foms/services/orders/drawing_customer_send_bar.py:_sales_items": {
+  "why": "도면 상태마다 버튼을 고르던 갈래를 상태별 함수 넷으로 나눴다.",
+  "test": "tests/areas/drawing_confirm/test_same_customer_send.py::test_bar_every_way"
+ },
+ "foms/services/orders/drawing_customer_send_bar.py:build_customer_send_bar": {
+  "why": "영업 쪽이 아닌 사람에게 보일 버튼을 고르는 부분을 따로 뺐다.",
+  "test": "tests/areas/drawing_confirm/test_same_customer_send.py::test_bar_every_way"
+ },
+ "foms/services/orders/drawing_customer_send_view.py:build_customer_send_view": {
+  "why": "주문으로 정하는 칸, 발송 기록으로 정하는 칸, 상태 글과 취소 경고를 만드는 부분을 함수로 나눴다.",
+  "test": "tests/areas/drawing_confirm/test_same_customer_send_view.py::test_sent_every_way"
+ },
+ "foms/services/orders/drawing_remove_one.py:apply_remove_one": {
+  "why": "긴 함수에서 마법사 시트를 빼는 부분을 _drop_wizard_sheet 로 나눔. 문서를 고치는 차례와 돌려주는 값은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_remove.py::test_strange_document"
+ },
+ "foms/api/drawing/erp_orders_drawing_remove.py:_hashes": {
+  "why": "이름을 remove_hashes 로 바꾸고 읽은 요청을 통째로 받게 함. 만드는 값은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_remove.py::test_same_key_again"
+ },
+ "foms/api/drawing/erp_orders_drawing_remove.py:_release_wizard_storage": {
+  "why": "삭제 예약을 부르는 함수라 queries 에서 service/remove.py 로 옮기고, 첨부를 찾는 부분만 queries 의 find_attachment 로 나눔.",
+  "test": "tests/areas/drawing_confirm/test_same_remove.py::test_attached_drawing"
+ },
+ "foms/api/drawing/erp_orders_drawing_remove.py:api_drawing_remove_one": {
+  "why": "긴 함수를 요청 읽기 · 저장 · 알림으로 나눔. 하는 일의 차례와 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_remove.py::test_order_of_work"
+ },
+ "foms/api/drawing/erp_orders_item_cancel.py:_hashes": {
+  "why": "이름을 cancel_hashes 로 바꾸고 읽은 요청을 통째로 받게 함. 만드는 값은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_item_cancel.py::test_same_key_again"
+ },
+ "foms/api/drawing/erp_orders_item_cancel.py:_audit": {
+  "why": "주문 기록 줄과 보안 기록 줄을 함께 남기는 queries/order_records.py 의 add_order_records 로 합침. 남기는 줄은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_item_cancel.py::test_what_is_saved"
+ },
+ "foms/api/drawing/erp_orders_item_cancel.py:_cancelled_item_names": {
+  "why": "문서가 dict 인지 다시 묻는 부분을 뺌. 부르기 전에 이미 dict 로 만든 문서만 들어온다.",
+  "test": "tests/areas/drawing_confirm/test_same_item_cancel.py::test_item_name_in_notice"
+ },
+ "foms/api/drawing/erp_orders_item_cancel.py:api_order_item_cancel_after_confirm": {
+  "why": "긴 함수를 요청 읽기 · 저장 · 알림으로 나눔. 하는 일의 차례와 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_item_cancel.py::test_order_of_work"
+ },
+ "foms/api/drawing/wizard.py:api_post_drawing_wizard_asset": {
+  "why": "파일 고르기 · 확장자와 크기 확인 · 여백 자르기 · 답 만들기를 작은 함수로 뗐다. 하는 일과 차례는 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_assets.py::test_asset_margin"
+ },
+ "foms/api/drawing/wizard.py:api_post_drawing_wizard_import_attachment": {
+  "why": "실측 사진을 찾는 SQL 은 queries/assets.py 의 measure_photo 로, 복사해서 답을 만드는 일은 _copy_measure_photo 로 뗐다.",
+  "test": "tests/areas/drawing_wizard/test_same_assets.py::test_import_kind"
+ },
+ "foms/api/drawing/wizard.py:api_post_drawing_wizard_sheet_png": {
+  "why": "파일 확인 · 시트 이름 다듬기 · 올리기 · 잠그고 저장하기 · 옛 그림 지우기를 작은 함수로 뗐다. 그림을 못 지웠을 때 남기는 기록에 오류의 자취가 더 붙는다.",
+  "test": "tests/areas/drawing_wizard/test_same_assets.py::test_sheet_again"
+ },
+ "foms/api/drawing/wizard.py:api_get_drawing_wizard_asset_raw": {
+  "why": "거절하는 답을 _refuse 로, 확장자 읽기를 _extension 으로 모았다.",
+  "test": "tests/areas/drawing_wizard/test_same_assets.py::test_raw"
+ },
+ "foms/api/drawing/wizard.py:_deletable_after": {
+  "why": "같은 구역으로 옮긴 함수를 부른다. 본문은 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_assets.py::test_deletable"
+ },
+ "foms/api/drawing/wizard.py:api_get_drawing_wizard_presets": {
+  "why": "get_db 와 문구 읽기를 새 자리에서 부른다. 본문은 같다.",
+  "test": "tests/areas/drawing_wizard/test_same_preset_routes.py::test_read_saved"
+ },
+ "foms/api/drawing/wizard.py:api_post_drawing_wizard_presets": {
+  "why": "권한 확인을 _setting_editor 로, 저장하지 못한 답을 _setting_refused 로 뗐다.",
+  "test": "tests/areas/drawing_wizard/test_same_preset_routes.py::test_version"
+ },
+ "foms/api/drawing/wizard.py:api_get_drawing_wizard_bom_rules": {
+  "why": "실패한 답을 _fail 로 만든다.",
+  "test": "tests/areas/drawing_wizard/test_same_preset_routes.py::test_read_fails"
+ },
+ "foms/api/drawing/wizard.py:api_post_drawing_wizard_bom_rules": {
+  "why": "권한 확인을 _setting_editor 로, 저장하지 못한 답을 _setting_refused 로 뗐다.",
+  "test": "tests/areas/drawing_wizard/test_same_preset_routes.py::test_version"
+ },
+ "foms/api/drawing/wizard.py:_part_memory_guard": {
+  "why": "거절하는 답 셋을 _fail 로 만든다.",
+  "test": "tests/areas/drawing_wizard/test_same_preset_routes.py::test_memory_who"
+ },
+ "foms/api/drawing/wizard.py:api_post_drawing_wizard_part_memory": {
+  "why": "실패한 답을 _fail 로 만들고, 저장은 queries/part_memory.py 의 save_items 를 바로 부른다.",
+  "test": "tests/areas/drawing_wizard/test_same_preset_routes.py::test_keep"
+ },
+ "foms/api/drawing/wizard.py:api_post_drawing_wizard_part_memory_match": {
+  "why": "실패한 답을 _fail 로 만든다.",
+  "test": "tests/areas/drawing_wizard/test_same_preset_routes.py::test_follow"
+ },
+ "foms/services/image_margin_trim.py:trim_uniform_margins": {
+  "why": "여백을 뺀 자리를 찾는 일을 _content_box 로 뗐다.",
+  "test": "tests/areas/drawing_wizard/test_same_picture.py::test_trim"
+ },
+ "foms/services/drawing/request_drawer.py:applies": {
+  "why": "관리자나 도면팀인지 보는 줄을 drawing_people.py 의 is_drawing_desk_user 로 옮겨 태블릿 화면과 함께 쓴다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_applies"
+ },
+ "foms/services/drawing/tablet_pc_same.py:applies": {
+  "why": "관리자나 도면팀인지 보는 줄을 drawing_people.py 의 is_drawing_desk_user 로 옮겨 요청 서랍과 함께 쓴다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_applies"
+ },
+ "foms/services/drawing/request_drawer.py:_team_notes": {
+  "why": "알림을 읽는 SQL 을 queries 의 team_note_rows 로, 같은 알림을 한 줄로 합치는 일을 merge_team_notes 로 뗐다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_admin_twin_notes"
+ },
+ "foms/services/drawing/request_drawer.py:drawer_data": {
+  "why": "읽을 알림 종류와 주문 기록 조각의 이름을 queries 에 넘긴다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_member_sees_every_kind"
+ },
+ "foms/services/drawing/request_drawer.py:_notes": {
+  "why": "알림 종류를 인자로 받는다. 자료를 읽는 파일이 규칙 파일을 부르지 않게 했다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_member_sql"
+ },
+ "foms/services/drawing/request_drawer.py:_orders": {
+  "why": "주문 기록에서 읽을 조각의 이름을 인자로 받는다. 자료를 읽는 파일이 규칙 파일을 부르지 않게 했다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_member_sees_every_kind"
+ },
+ "foms/services/drawing/request_drawer_as.py:_rounds_of_notes": {
+  "why": "고쳐 달라고 한 때를 모으는 일을 revision_moments 로 뗐다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_rows.py::test_as_rounds_keep_their_notes"
+ },
+ "foms/services/drawing/request_drawer_rows.py:build_items": {
+  "why": "요청을 모아 짝짓는 일을 pair_requests 로, 한 줄로 합치는 일을 group_notes 로, 뺄 줄을 가리는 일을 _is_put_away 로 뗐다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_rows.py::test_mixed"
+ },
+ "foms/services/drawing/request_drawer_rows.py:_item": {
+  "why": "줄의 갈래는 row_source, 상태는 row_state, 시공일은 _row_due 가 정한다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_rows.py::test_note_alone"
+ },
+ "foms/web/drawing/workbench.py:erp_drawing_workbench_detail": {
+  "why": "긴 함수를 요청 카드 · 머리 · 휴대폰 화면 · 주문 변경 · 카드 · 보는 사람 · 보내기 묶음으로 나누고 조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
+ },
+ "foms/web/drawing/workbench.py:_build_handoff_thread": {
+  "why": "긴 함수에서 붙는 쪽 · 바뀐 줄 다듬기 · 말풍선 하나 만들기를 떼어 냈다",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
+ },
+ "foms/web/drawing/workbench.py:_build_detail_history": {
+  "why": "말풍선과 똑같이 적혀 있던 일 이름 표를 _ACTION_LABELS 하나로 모았다",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
+ },
+ "foms/web/drawing/workbench.py:_history_file_names": {
+  "why": "깊이를 줄이려고 이름이 있는 파일 고르기를 한 줄로 떼었다",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
+ },
+ "foms/web/drawing/workbench.py:_detail_button_permissions": {
+  "why": "긴 함수에서 전달을 취소할 수 있는 사람 가리기를 떼고, 답에 이름을 붙였다(DetailButtons)",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
+ },
+ "foms/api/erp_orders_blueprint.py:api_upload_blueprint": {
+  "why": "멈췄을 때 답하는 줄을 _ticket_refused 하나로 모으고 조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_stops_in_the_middle_are_the_same"
+ },
+ "foms/api/erp_orders_blueprint.py:api_blueprint_complete": {
+  "why": "멈췄을 때 답하는 줄을 _ticket_refused 하나로 모으고 조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_stops_in_the_middle_are_the_same"
+ },
+ "foms/api/erp_orders_blueprint.py:api_get_blueprint": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_finishing_the_first_upload_is_the_same"
+ },
+ "foms/api/erp_orders_blueprint.py:api_delete_blueprint": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_replacing_and_deleting_are_the_same"
+ },
+ "foms/api/drawing/erp_orders_sheet_factory.py:_mutation": {
+  "why": "본문은 그대로고 부르는 함수가 바닥으로 옮겨졌다",
+  "test": "tests/areas/drawing_fix/test_same_sheet_factory.py::test_seen_version"
+ },
+ "foms/services/orders/drawing_transfer_plan.py:plan_transfer_files": {
+  "why": "새 파일을 놓는 부분을 _place 로 뗐다. 계산한 자리는 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_parts.py::test_places_of_random_transfers"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:perform_drawing_transfer": {
+  "why": "긴 함수를 검사 · 문서 고치기 · 저장 · 알림 줄 만들기 · 저장한 뒤 할 일로 나눴다. 답 · 남는 줄 · DB 에 묻는 차례 · 커밋하는 때는 옛것과 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_fixed.py::test_fixed_sheet"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:_register_transfer_drawing_files": {
+  "why": "첨부 줄을 맞추는 DB 부분을 queries/transfer.py 의 add_drawing_attachments 로 옮겼다. 남는 줄은 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer.py::test_attachment_rows_are_kept_and_moved_to_drawing"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:api_order_transfer_drawing": {
+  "why": "저장해 둔 시트 모으기와 보내기를 따로 뗐다. AS 도면으로 보낼 때 옛 함수 안에서 읽던 판 번호와 다시 보내기 열쇠를 주소 쪽에서 읽어 넘긴다. 답 · 남는 줄 · 되감는 때는 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_parts.py::test_saved_sheets"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_upload": {
+  "why": "답을 만드는 부분을 두 주소가 함께 쓴다. 답 · 남는 줄은 같고, 넘어지면 기록 한 줄을 더 남긴다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_parts.py::test_storage_breaks_or_no_right"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:api_drawing_gateway_complete": {
+  "why": "답을 만드는 부분을 두 주소가 함께 쓴다. 답과 남는 줄은 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_parts.py::test_file_uploaded_by_browser"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:_audit_drawing_gateway_upload": {
+  "why": "queries/transfer.py 의 add_file_log 로 옮기고, 올린 사람 번호를 부르는 쪽이 넘긴다. 남는 기록은 같다",
+  "test": "tests/areas/drawing_handoff/test_same_transfer_parts.py::test_uploading_reference_file"
+ },
+ "foms/services/orders/drawing_assignee_write.py:maybe_auto_assign_wizard_saver": {
+  "why": "이벤트 줄 만들기를 queries 로 옮겼다. 적는 값과 칸의 차례는 같다",
+  "test": "tests/areas/drawing_handoff/test_same_draftsman.py::test_wizard_saver"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:api_orders_batch_assign_draftsman": {
+  "why": "긴 함수를 사람 · 주문 찾기와 주문마다 지정하기로 나눴다. 답 · 남는 값 · 커밋하는 때는 옛것과 같고, 한 건이 막히면 기록 한 줄을 더 남긴다",
+  "test": "tests/areas/drawing_handoff/test_same_draftsman.py::test_what_many_leave"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:api_order_assign_draftsman": {
+  "why": "거절하는 답을 다른 거절과 같은 함수로 만든다. 답은 같다",
+  "test": "tests/areas/drawing_handoff/test_same_draftsman.py::test_odd_body"
+ },
+ "foms/api/drawing/erp_orders_draftsman.py:assign_draftsman_from_payload": {
+  "why": "긴 함수를 권한 · 사람 찾기 · 지정하기로 나눴다. 답 · 남는 값 · 커밋하는 때는 옛것과 같고, 넘어지면 기록 한 줄을 더 남긴다",
+  "test": "tests/areas/drawing_handoff/test_same_draftsman.py::test_from_payload"
+ },
+ "foms/api/drawing/erp_orders_revision.py:DRAWING_REVISION_CHECK_POLICY_ID": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_handoff/service/revision_check.py 로 옮겼다",
+  "test": "tests/areas/drawing_handoff/test_same_revision_check.py::test_what_check_leaves"
+ },
+ "foms/api/drawing/erp_orders_revision.py:DRAWING_ORDER_CHANGE_ACK_POLICY_ID": {
+  "why": "값은 그대로 두고 쓰는 곳인 foms/areas/drawing_handoff/service/revision_check.py 로 옮겼다",
+  "test": "tests/areas/drawing_handoff/test_same_revision_check.py::test_what_ack_leaves"
+ },
+ "foms/api/drawing/erp_orders_revision.py:api_order_request_revision_check": {
+  "why": "긴 함수를 요청 읽기 · 요청 찾기 · 저장으로 나눴다. 답 · 남는 값 · 커밋하는 때는 같다",
+  "test": "tests/areas/drawing_handoff/test_same_revision_check.py::test_what_check_leaves"
+ },
+ "foms/api/drawing/erp_orders_revision.py:api_ack_drawing_order_change": {
+  "why": "긴 함수에서 저장과 확인한 때 읽기를 떼어 냈다. 답 · 남는 값 · 커밋하는 때는 같다",
+  "test": "tests/areas/drawing_handoff/test_same_revision_check.py::test_what_ack_leaves"
+ },
+ "foms/api/drawing/erp_orders_drawing.py:api_order_cancel_transfer": {
+  "why": "긴 함수를 권한 · 되돌릴 모습 정하기 · 저장 · 알림으로 나눴다. 답 · 남는 값 · 커밋하는 때는 옛것과 같고, 마지막 전달 실행자 번호를 못 읽으면 기록 한 줄을 더 남긴다",
+  "test": "tests/areas/drawing_handoff/test_same_cancel_transfer.py::test_what_is_left"
+ },
+ "foms/web/drawing/workbench_board.py:build_board_b4": {
+  "why": "목록의 줄과 생산으로 넘어간 줄을 만드는 일을 떼어 냈다",
+  "test": "tests/areas/drawing_workbench/test_same_board.py::test_values_the_board_is_made_from"
+ },
+ "foms/web/drawing/workbench_board.py:remake_chip": {
+  "why": "주문을 읽는 SQL 을 queries/remake.py 로 옮겼다",
+  "test": "tests/areas/drawing_workbench/test_same_board.py::test_remake_chip"
+ },
+ "foms/web/drawing/workbench_board.py:_remake_photos": {
+  "why": "첨부를 읽는 SQL 을 queries/remake.py 로 옮겼다",
+  "test": "tests/areas/drawing_workbench/test_same_board.py::test_remake_card"
+ },
+ "foms/web/drawing/workbench.py:_filter_workbench_rows": {
+  "why": "거르개를 표로 적고 칸 판정을 is_in_tab 으로 떼어 냈다",
+  "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_filters_alone_and_in_pairs"
+ },
+ "foms/web/drawing/workbench.py:_build_workbench_rows": {
+  "why": "보는 사람의 권한 판정을 list_row_rights 로 옮겨 넘기는 값이 줄었다",
+  "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_rows_for_every_viewer"
+ },
+ "foms/web/drawing/workbench.py:_build_workbench_row": {
+  "why": "이름 · 도면 칸 · 보는 사람의 권한을 따로 만드는 함수로 나눴다",
+  "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_rows_for_every_viewer"
+ },
+ "foms/web/drawing/workbench.py:_row_latest_fields": {
+  "why": "마지막 전달 줄과 마지막 일의 글 고르기를 떼어 냈다",
+  "test": "tests/areas/drawing_workbench/test_same_list_rows.py::test_latest_event"
+ },
+ "foms/web/drawing/workbench.py:erp_drawing_workbench_dashboard": {
+  "why": "주소를 읽기 · 주문 찾기 · 줄 고르기 · 화면에 넘기기로 나눴다",
+  "test": "tests/areas/drawing_workbench/test_same_list_page.py::test_every_ask"
+ },
+ "foms/services/drawing_workbench_display.py:resolve_row_image_list": {
+  "why": "DB 읽기를 queries/display.py 로 내리고 주소 채우기를 fill_image_urls 로 나눴다. 답과 읽는 횟수는 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_display.py"
+ },
+ "foms/services/drawing_workbench_display.py:build_stray_drawing_files": {
+  "why": "올린 사람 이름 읽기만 queries/display.py 로 내렸다. 답과 읽는 횟수는 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_display.py"
+ },
+ "foms/services/drawing_workbench_read_model.py:build_drawing_queue_filter": {
+  "why": "50줄을 넘어 도면 단계를 지난 주문의 조건을 later_stage_conditions 로 나눴다. 만들어지는 SQL 은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_read_model.py"
+ },
+ "foms/services/drawing/as_search.py:search_ended_orders": {
+  "why": "DB 읽기를 queries/as_search.py 로 내렸다. 답과 SQL 은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_read_model.py"
+ },
+ "foms/web/drawing/tablet_sheet.py:erp_drawing_workbench_tablet_sheet": {
+  "why": "78줄 함수를 주소(routes) · 규칙(service) · 읽기(queries)로 나눴다. 템플릿에 넘기는 값과 SQL 은 같다.",
+  "test": "tests/areas/drawing_workbench/test_same_tablet_sheet.py"
+ }
+}

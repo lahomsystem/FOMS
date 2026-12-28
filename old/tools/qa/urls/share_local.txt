@@ -1,0 +1,6 @@
+# 서명한 주소를 만들지 못하는 저장소. FOMS_QA_LOCAL_FILES=1 로 띄운다. 견적은 열리고 도면은 잠시 닫힌다.
+/s/qa-estimate-1
+/s/qa-drawing-1 => 503
+/s/qa-bundle-1 => 503
+/s/qa-drawing-1/drawings.zip => 503
+/s/qa-drawing-1/drawings-sheet.png => 503

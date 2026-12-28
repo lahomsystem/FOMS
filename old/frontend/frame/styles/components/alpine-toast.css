@@ -1,0 +1,27 @@
+/* 잠깐 떴다 사라지는 알림. */
+/* 새 화면에서 쓰는 알림 */
+.foms-alpine-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--erp-mobile-shell-nav-height, 72px) + 16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 1400;
+  max-width: min(calc(92vw / var(--foms-ui-zoom, 1)), 360px);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.92);
+  color: #fff;
+  font-size: 0.875rem;
+  box-shadow: 0 8px 24px rgba(15, 17, 21, 0.18);
+  pointer-events: none;
+}
+
+[x-cloak] {
+  display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foms-alpine-toast {
+    transition: none !important; /* noqa: FOMS1 — 움직임을 줄이라고 한 기기에서는 모두 멈춘다 */
+  }
+}

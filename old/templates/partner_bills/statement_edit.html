@@ -1,0 +1,43 @@
+{% extends "cs/layout.html" %}
+{% block content %}
+{#- 협력사 거래명세서 한 장 — 우리 CS 고치기 · 발행 · 수정본 · 취소.
+    값은 frontend/partner_bills/statement 가 GET /api/partner-statements/<id> 로 읽는다. 자동 줄은 글자(단가 고치기는
+    이유 필수), 커스텀 줄만 금액 칸이다. 초안 묶음마다 "옵션 고치기"(statement/options.ts).
+    "고치기"는 연필 · 자(가로 고치기, statement/width-panel.ts) 아이콘 단추. 금액 · 합계는 저장할 때 서버가 다시 낸다.
+    도면 50 : 표 50 — 왼쪽에서 도면을 고르면 오른쪽에는 그 도면에 묶인 제품 묶음만 보인다. "전체"는 전부.
+    합계 · 발행은 늘 명세서 전체 기준. -#}
+<link rel="stylesheet" href="{{ asset_url('dist/partner-bills.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/category-picker.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/multi-add-picker.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-item-options.css') }}">
+<div class="container-fluid erp-dashboard erp-pro foms-ps foms-pse" data-pse-root data-api="/api/partner-statements"
+  data-id="{{ statement_id }}" data-list="{{ url_for('erp_partner_statements_page.erp_partner_statements') }}"
+  data-print="{{ url_for('erp_partner_statements_page.erp_partner_statement_print', statement_id=statement_id) }}"
+  data-presets-url="{{ url_for('erp_partner_statements_page.erp_partner_width_presets') }}">
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title"><i class="fas fa-file-invoice"></i><span data-pse-title>협력사 명세서</span></h1>
+    <div class="erp-pro-header__actions">
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('erp_partner_statements_page.erp_partner_statements') }}">목록</a>
+    </div>
+  </header>
+  <p class="foms-pse__meta small" data-pse-meta></p>
+  <div class="foms-pse__grid">
+    <aside class="foms-pse__drawings" aria-label="확정 도면">
+      <div class="foms-pse__dhead"><h2 class="h6 mb-0">협력사가 확정한 도면</h2><span class="small text-muted" data-pse-dcount></span></div>
+      <div class="foms-pse__dthumbs" data-pse-drawings role="group" aria-label="도면 고르기 — 고른 도면의 제품만 오른쪽에 보인다"></div>
+      <div data-pse-dbig></div>
+    </aside>
+    <div class="foms-pse__main">
+      <p class="foms-pse__scope small" data-pse-scope hidden></p>
+      <div class="foms-pse__needs" data-pse-needs hidden></div>
+      <div data-pse-groups><p class="text-muted small">불러오는 중…</p></div>
+      <div class="foms-pse__totals" data-pse-totals></div>
+      <div class="foms-pse__questions" data-pse-questions hidden></div>
+      <div class="foms-pse__actions" data-pse-actions></div>
+      <p class="foms-ps__status small" data-pse-status role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+<script src="{{ asset_url('js/orders/erp-spec-picker.js') }}" defer></script>
+<script src="{{ asset_url('dist/partner-bills-statement.js') }}" defer></script>
+{% endblock %}

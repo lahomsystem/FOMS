@@ -1,0 +1,80 @@
+{#- 도면 파일을 그리는 매크로. 주문 번호를 함께 쓰므로 with context 로 부른다. -#}
+{% from 'drawing_detail/sheet_factory_macros.html' import sf_control -%}
+{% macro dw_target_chips(files, group_key) -%}
+{% set viewer = namespace(index=0) %}
+{% for t in files %}
+{% if t.view_url %}<button type="button" class="dw-target-chip me-1 mt-1"
+  data-group-key="{{ group_key }}" data-index="{{ viewer.index }}"
+  data-view-url="{{ t.view_url }}" data-download-url="{{ t.view_url|replace('/api/files/view/', '/api/files/download/') }}"
+  data-filename="{{ t.name or (t.no ~ '번 도면') }}"
+  data-dw-act="open-picture"
+  title="{{ t.no }}번 · {{ t.name }} 크게 보기"><img src="{{ t.thumb_url or t.view_url }}" alt="{{ t.no }}번 도면" loading="lazy" decoding="async"><span class="dw-target-chip-no">{{ t.no }}번</span>{% if t.name %}<span class="dw-target-chip-name">· {{ t.name }}</span>{% endif %}</button>{% set viewer.index = viewer.index + 1 %}
+{%- else %}<span class="dw-target-chip me-1 mt-1"><span class="dw-target-chip-no">{{ t.no }}번 대상</span>{% if t.name %}<span class="dw-target-chip-name">· {{ t.name }}</span>{% endif %}</span>{% endif %}
+{% endfor %}
+{%- endmacro %}
+{% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false, dl_glyph=false) -%}
+  {% if files %}
+  <div class="d-flex flex-wrap mt-1">
+    {% for f in files %}
+    {% set fkey = (f.get('key') if f is mapping else '') or '' %}
+    {% set fname = (f.get('filename') if f is mapping else '') or '파일' %}
+    {# 저장된 view_url · download_url 은 검사 없이 저장된 옛 값이라(javascript: 가 들어 있을 수 있다) 믿지 않는다.
+       주소는 key 로만 만들고, key 가 없으면 링크를 그리지 않는다. #}
+    {% set view_url = ('/api/files/view/' ~ fkey) if fkey else '' %}
+    {% set download_url = ('/api/files/download/' ~ fkey) if fkey else '' %}
+    {# 이 칸(110x84)에는 320px 작은 그림을 쓴다. 작은 그림을 만들 수 없는 파일(svg · heic · 확장자 없는 것)이면 원본을 쓴다.
+       크게 볼 때는 감싸는 칸의 data-view-url(원본)을 쓴다. 휴대폰에서는 이 칸이 숨어 있으니 lazy 로 두어 그림을 받지 않는다. #}
+    {% set tile_url = (fkey|list_thumb_url) or view_url %}
+    {% set lower = fname|lower %}
+    {% set is_image = lower.endswith('.jpg') or lower.endswith('.jpeg') or lower.endswith('.png') or
+    lower.endswith('.gif') or lower.endswith('.webp') or lower.endswith('.bmp') or lower.endswith('.svg') or
+    lower.endswith('.heic') or lower.endswith('.heif') %}
+    {% set is_rev = f.get('is_revision') if f is mapping else False %}
+    {#- 생산이 요청에 붙여 보낸 '내 펜 기록'이다. 딱지 · 보라 테두리 · 이름 글의 모양은 workbench-fix.css 의 .dfr-pen-* 에 있다. -#}
+    {% set is_pen = f.get('is_pen') if f is mapping else False %}
+    {% set pen_label = (f.get('pen_label') if is_pen else '') or fname %}
+    <div class="drawing-gateway-thumb-wrap me-2 mb-2 position-relative{% if sf and fkey %} dsf-wrap{% endif %}{% if is_pen %} dfr-pen{% endif %}">
+      {% if is_pen %}
+      <span class="badge position-absolute top-0 start-0 m-1 shadow-sm dfr-pen-tag">펜 기록</span>
+      {% endif %}
+      {% if is_rev %}
+      <span class="badge bg-danger position-absolute top-0 start-0 m-1 shadow-sm dw-fixed-mark">수정완료</span>
+      {% endif %}
+      {% if is_image and view_url %}
+      <div class="drawing-gateway-thumb"{% if is_pen %} title="{{ pen_label }} 크게 보기"{% endif %} data-group-key="{{ group_key }}" data-index="{{ loop.index0 }}"
+        data-view-url="{{ view_url }}" data-download-url="{{ download_url }}" data-filename="{{ fname }}"
+        data-key="{{ fkey }}"
+        data-dw-act="open-picture">
+        <img src="{{ tile_url }}" alt="{{ fname }}" loading="lazy" decoding="async" {% if fkey %} data-storage-key="{{ fkey }}" {% endif %}>
+      </div>
+      {% else %}
+      <div class="drawing-gateway-thumb d-flex align-items-center justify-content-center bg-light text-secondary border dw-no-picture">
+        <i class="fas fa-file"></i>
+      </div>
+      {% endif %}
+      <div class="small text-truncate mt-1{% if is_pen %} dfr-pen-name{% endif %}" title="{{ pen_label if is_pen else fname }}">{{ pen_label if is_pen else fname }}</div>
+      {%- if sf and fkey %}{{ sf_control(sf, sf.by_key.get(fkey, 1), key=fkey, label='도면 ' ~ loop.index ~ '/' ~ files|length ~ ' · ' ~ fname) }}{% endif %}
+      {% if download_url %}
+      {#- dl_glyph 는 공장 요청 카드에서만 켠다. 아이콘 대신 "⤓" 글자를 쓴다. -#}
+      {% if dl_glyph %}
+      <a href="{{ download_url }}" target="_blank" rel="noopener" class="small dfr-dl" aria-label="내려받기">⤓</a>
+      {% else %}
+      <a href="{{ download_url }}" target="_blank" rel="noopener" class="small text-muted">
+        <i class="fas fa-download"></i>
+      </a>
+      {% endif %}
+      {% endif %}
+      {# 컨펌 전에 도면 한 장 빼기. 지금 도면 목록에서만, 서버가 허락한 사람과 상태이고 도면이 두 장 이상일 때만 보인다. #}
+      {% if removable and fkey %}
+      <button type="button" class="btn btn-outline-warning btn-sm py-0 ms-1" data-dw-remove-one
+        data-order-id="{{ order.id }}" data-key="{{ fkey }}" data-filename="{{ fname }}"
+        data-mutation-version="{{ order.mutation_version|default('', true) }}"
+        title="이 도면을 지금 도면 목록에서 뺍니다">빼기</button>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-muted small">파일이 없습니다.</div>
+  {% endif %}
+  {%- endmacro %}

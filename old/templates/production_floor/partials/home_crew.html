@@ -1,0 +1,39 @@
+{# 작업 중 탭의 머리.
+#}{# 반장 · 관리자 · 보기 전용이 태블릿에서 본다. 보기 전용은 단추 없이 그린다. 위의 파트 칩은 링크다. #}
+{% set cw = crew %}
+{% set ns = namespace(seen=[]) %}
+{% if cw %}
+<div class="fph-parts fpf-flow fpf-crew" data-flow-screen="crew" data-pp-pane="crew">
+  <div class="pp-head pp-head--switch">
+    <nav class="pp-parts" aria-label="파트 고르기">{% for p in cw.parts %}<a class="pp-part{% if p.key == cw.part %} is-on{% endif %}" href="{{ p.href }}"{% if p.key == cw.part %} aria-current="page"{% endif %}>{{ p.label }}</a>{% endfor %}</nav>
+    {% if cw.factories %}<nav class="pp-parts pp-parts--fac" aria-label="공장 고르기">{% for f in cw.factories %}<a class="pp-part{% if f.key == pb.factory %} is-on{% endif %}" href="{{ f.href }}"{% if f.key == pb.factory %} aria-current="page"{% endif %}>{{ (f.key ~ '공장') | factory_chips }}</a>{% endfor %}</nav>
+    {% endif %}
+  </div>
+  <div class="fpf-crew__groups">
+    {% for g in cw.people %}
+    <section class="fpf-who{% if g.cards | length > 1 %} is-full{% endif %}">
+      <h3 class="fpf-g">{{ g.name }} <small>· {{ g.part_label }} {{ g.cards | length }}장</small></h3>
+      <div class="pp-grid" data-pp-grid>
+        {% for c in g.cards %}{{ pp_flow_card(c, ns) }}{% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+    {% if not cw.people %}<p class="pp-empty is-full">지금 작업 중인 도면이 없어요.</p>{% endif %}
+    {% if cw.hidden %}<p class="pp-cap is-full">{{ cw.hidden }}장이 더 있어요. [찾기]에서 손님 이름으로 찾아 주세요.</p>{% endif %}
+    <section class="fpf-none is-full">
+      {% if cw.none.cards is none %}
+      <h3 class="fpf-g">미정</h3>
+      <div class="fpf-none__btns">{% for p in cw.parts if p.key != 'all' %}<a class="foms-prod-home__btn fpf-none__btn" href="{{ p.href }}">{{ p.label }} 미정 {{ cw.none.counts[p.key] }}장 ›</a>{% endfor %}</div>
+      {% else %}
+      {% set picked = cw.parts | selectattr('key', 'equalto', cw.part) | first %}
+      <h3 class="fpf-g">미정 <small>· {{ picked.label }} {{ cw.none.counts[cw.part] }}장</small></h3>
+      <div class="pp-grid" data-pp-grid>
+        {% for c in cw.none.cards %}{{ pp_flow_card(c, ns) }}{% endfor %}
+      </div>
+      {% if cw.none.hidden %}<p class="pp-cap">{{ cw.none.hidden }}장이 더 있어요. [찾기]에서 손님 이름으로 찾아 주세요.</p>{% endif %}
+      {% endif %}
+    </section>
+  </div>
+</div>
+<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p>
+{% endif %}

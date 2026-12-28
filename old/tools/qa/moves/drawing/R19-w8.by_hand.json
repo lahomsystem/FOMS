@@ -1,0 +1,950 @@
+{
+ "static/js/drawing/v2-layout.js:pk": {
+  "why": "늦게 부르던 창구라 없앴다. v2/pack 을 import 한다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::띠형과 기둥형의 자리 · 점수 · 추천"
+ },
+ "static/js/drawing/v2-layout.js:fillIn": {
+  "why": "채울 칸이 없을 때를 가리는 한 줄이라 부르는 쪽(finish)에 합쳤다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::띠형과 기둥형의 자리 · 점수 · 추천"
+ },
+ "static/js/drawing/v2-layout.js:bigGroups": {
+  "why": "묶음을 감싸는 single 과 칸의 그림을 꺼내는 picsOf 를 함께 쓰게 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::띠형과 기둥형의 자리 · 점수 · 추천"
+ },
+ "static/js/drawing/v2-layout.js:putBig": {
+  "why": "큰 그림 칸 옆에 작은 칸을 세우는 일을 besideBig 로, 칸들을 옮겨 적는 일을 addShelves 로 나누었다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::띠형과 기둥형의 자리 · 점수 · 추천"
+ },
+ "static/js/drawing/v2-layout.js:band": {
+  "why": "글자 열(textColumn), 높이 줄이기(shrink), 띠 놓기(putBand · putStrip), 큰 그림 놓기(finish)로 나누었다. 놓는 차례와 셈은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::띠형과 기둥형의 자리 · 점수 · 추천"
+ },
+ "static/js/drawing/v2-layout.js:column": {
+  "why": "기둥 놓기(putPillar), 구석의 글자(putCorner), 큰 그림 놓기(finish)로 나누었다. 놓는 차례와 셈은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::띠형과 기둥형의 자리 · 점수 · 추천"
+ },
+ "static/js/drawing/v2-layout.js:score": {
+  "why": "그림마다의 비율(pctOf)과 가장 작은 값 찾기(least · isMain · known)를 뺐다. 점수는 받은 틀에 그대로 적는다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::띠형과 기둥형의 자리 · 점수 · 추천"
+ },
+ "static/js/drawing/v2-layout.js:compute": {
+  "why": "넣을 것 갖추기(inputsOf), 틀 재기(tryAll · tryArea), 추천(recommended)으로 나누었다. 같은 틀에 두 번 매기는 차례는 지켰다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::띠형과 기둥형의 자리 · 점수 · 추천"
+ },
+ "static/js/drawing/v2-pack.js:row": {
+  "why": "같은 배율과 줄 높이로 묶음의 그림을 놓는 일을 unitPics 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::묶음 크기 · 한 줄 · 세로 쌓기 · 여러 칸 · 줄 나누기"
+ },
+ "static/js/drawing/v2-pack.js:placeRow": {
+  "why": "같은 배율과 줄 높이로 묶음의 그림을 놓는 일을 unitPics 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::묶음 크기 · 한 줄 · 세로 쌓기 · 여러 칸 · 줄 나누기"
+ },
+ "static/js/drawing/v2-pack.js:shelves": {
+  "why": "높이 하나로 늘어놓아 보는 안쪽 함수를 layShelves 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::묶음 크기 · 한 줄 · 세로 쌓기 · 여러 칸 · 줄 나누기"
+ },
+ "static/js/drawing/v2-pack.js:room": {
+  "why": "자리마다 그림이 얼마나 크게 들어가는지 재는 일을 sizeIn 으로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::장애물을 비켜 갈 자리 · 틀을 잴 칸 · 닿음 · 글자 흐름"
+ },
+ "static/js/drawing/v2-fill.js:hit": {
+  "why": "part/pack 의 hit 와 같은 셈이라 그것을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::작은 칸을 큰 그림 칸 빈자리에 놓기와 빈자리 벌점"
+ },
+ "static/js/drawing/v2-fill.js:place": {
+  "why": "큰 그림의 배율(bigScale)과 가장 크게 들어가는 빈자리 찾기(bestFree)를 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::작은 칸을 큰 그림 칸 빈자리에 놓기와 빈자리 벌점"
+ },
+ "static/js/drawing/v2-slots.js:overlap": {
+  "why": "part/pack 의 hit 와 같은 셈이라 그것을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::남길 것과 풀 것"
+ },
+ "static/js/drawing/v2-slots.js:formatGuess": {
+  "why": "한 칸 한도까지 잇는 일을 joined 로 모아 고정 적기와 함께 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::짐작과 고정을 풀고 다시 적기"
+ },
+ "static/js/drawing/v2-slots.js:formatPins": {
+  "why": "한 칸 한도까지 잇는 일을 joined 로 모아 짐작 적기와 함께 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::짐작과 고정을 풀고 다시 적기"
+ },
+ "static/js/drawing/v2-slots.js:group": {
+  "why": "그림 넣기(addImage · layLabel)와 옮기지 않을 글자 적기(markStay)를 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::묶음 · 고정 · 이름표 · 칸 이름 · 글자 딱지"
+ },
+ "static/js/drawing/v2-slots.js:title": {
+  "why": "이름표를 칸 이름에 쓸 말로 바꾸는 일을 nameOf 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::묶음 · 고정 · 이름표 · 칸 이름 · 글자 딱지"
+ },
+ "static/js/drawing/v2-slots.js:slotBox": {
+  "why": "여러 상자를 감싸는 셈을 boundsOf 로 뺐다. 글자 칸을 넣던 갈래는 부르는 곳이 없어 옮기지 않았다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::묶음 · 고정 · 이름표 · 칸 이름 · 글자 딱지"
+ },
+ "static/js/drawing/v2-plan.js:S": {
+  "why": "늦게 부르던 창구라 없앴다. v2/slots 를 import 한다",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::계획 · 바뀌는 것 · 붙인 시트 · 비율 · 나눌 묶음"
+ },
+ "static/js/drawing/v2-plan.js:bySlot": {
+  "why": "받은 목록을 그대로 돌려주는 한 줄이라 없앴다. 목록은 늘 있다",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::계획 · 바뀌는 것 · 붙인 시트 · 비율 · 나눌 묶음"
+ },
+ "static/js/drawing/v2-plan.js:settingsOf": {
+  "why": "밖에서 부르는 곳이 없어 안쪽 함수로 두고, 문맥 대신 설정만 받는다",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::설정을 적지 않으면 켠 것으로 보고, 계획이 없으면 비율을 비워 둔다"
+ },
+ "static/js/drawing/v2-plan.js:build": {
+  "why": "칸 묶기(groupOf), 그림(pictureOf · picturesOf · bare · boxed), 글자(textsOf), 두고 갈 그림(keptOf), 틀 이름 가리기(picked)로 나누었다",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::계획 · 바뀌는 것 · 붙인 시트 · 비율 · 나눌 묶음"
+ },
+ "static/js/drawing/v2-plan.js:staying": {
+  "why": "메모를 데려가는 그림인지(carries)를 붙이기와 함께 쓰게 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::계획 · 바뀌는 것 · 붙인 시트 · 비율 · 나눌 묶음"
+ },
+ "static/js/drawing/v2-plan.js:follow": {
+  "why": "도형 늘리기를 stretch 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::제자리에 있던 그림만 그 안의 메모를 데려간다"
+ },
+ "static/js/drawing/v2-plan.js:apply": {
+  "why": "점을 품은 가장 작은 그림 찾기를 hostAt 로, 데려가는 그림인지를 carries 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::겹친 그림 안의 메모는 작은 그림을 따라간다"
+ },
+ "static/js/drawing/v2-size.js:el": {
+  "why": "drawing_wizard/el 을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::숨김 · 자동 · 직접 정함 · 고르게"
+ },
+ "static/js/drawing/v2-size.js:apply": {
+  "why": "하는 일대로 setSize 라 부른다",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::고르게에서 끌면 주 그림 크게로 바꾸고, 자동으로는 적은 값을 지운다"
+ },
+ "static/js/drawing/v2-size.js:render": {
+  "why": "'자동으로' 단추 만들기를 autoButton 으로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::숨김 · 자동 · 직접 정함 · 고르게"
+ },
+ "static/js/drawing/v2-text.js:S": {
+  "why": "늦게 부르던 창구라 없앴다. v2/slots 를 import 한다",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::크기 지문 · 열 벌리기 · 고정"
+ },
+ "static/js/drawing/v2-text.js:laid": {
+  "why": "참 · 거짓을 답하므로 isArranged 라 부르고, 자동 배치인지까지 함께 본다",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::배치하지 않는 때"
+ },
+ "static/js/drawing/v2-text.js:run": {
+  "why": "겹친 열을 벌리고 다시 그리는 일을 spread 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::고정한 자재표가 넓어지면 그 자리에서 옆 열을 민다"
+ },
+ "static/js/drawing/v2-text.js:moved": {
+  "why": "그린 자리에서 옮겼는지를 isDragged 로, 열 벌리기를 spread 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::손으로 옮긴 글자를 고정한다"
+ },
+ "static/js/drawing/v2-check.js:el": {
+  "why": "drawing_wizard/el 을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::그릴 것이 있을 때만 보이고, 고를 것이 그대로면 단추를 새로 만들지 않는다"
+ },
+ "static/js/drawing/v2-check.js:isWaiting": {
+  "why": "part/status 의 waiting 을 바로 부른다",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::종이를 읽는 차례와 종류 단추"
+ },
+ "static/js/drawing/v2-check.js:choices": {
+  "why": "짐작한 칸의 종류 고르기를 familyLabels 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::첫 짐작 · 짐작한 칸 · 주방인가에 따라 다른 단추"
+ },
+ "static/js/drawing/v2-check.js:point": {
+  "why": "테 만들기(ringIn)와 자리 맞추기(cover)를 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::초점 · 마우스 · 다시 배치 · 화면 다시 만들기"
+ },
+ "static/js/drawing/v2-check.js:focusRow": {
+  "why": "보이는 데까지 굴리는 일을 reach 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::칩을 거듭 누르면 차례로 돌고, 이름을 주면 그 그림으로 간다"
+ },
+ "static/js/drawing/v2-check.js:row": {
+  "why": "미리보기(preview)와 '그 밖' 목록(moreMenu · option)을 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::종류를 고르면 알리고 다음 그림의 첫 단추로 간다"
+ },
+ "static/js/drawing/v2-check.js:render": {
+  "why": "물어볼 그림(asksOf), 상자 새로 만들기(redraw), 칩 설명(nameChip)을 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::다시 그려도 초점은 같은 그림의 같은 단추에 남는다"
+ },
+ "static/js/drawing/v2-check.js:show": {
+  "why": "보이는 데까지 굴리는 일을 reach 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::칩을 거듭 누르면 차례로 돌고, 이름을 주면 그 그림으로 간다"
+ },
+ "static/js/drawing/v2-chrome.js:TPL": {
+  "why": "오른쪽 칸과 같은 이름표라 v2/parts 의 templateName 으로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::배치 결과를 알리는 글"
+ },
+ "static/js/drawing/v2-chrome.js:$": {
+  "why": "같은 한 줄이 네 파일에 있어 v2/parts 의 byId 로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::더 보기 메뉴 · 끌어 놓는 칸 · 화면 크기 고르기 · 배치 방식"
+ },
+ "static/js/drawing/v2-chrome.js:el": {
+  "why": "drawing_wizard/el 을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::그림 없음 · 예전 그대로 · 작은 그림 · 작은 글자 · 다 됨"
+ },
+ "static/js/drawing/v2-chrome.js:btn": {
+  "why": "단추 만들기를 v2/parts 의 button 으로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::그림 없음 · 예전 그대로 · 작은 그림 · 작은 글자 · 다 됨"
+ },
+ "static/js/drawing/v2-chrome.js:els": {
+  "why": "찾은 자리의 타입을 정하려고 findEls 가 한 번에 찾는다",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::더 보기 메뉴 · 끌어 놓는 칸 · 화면 크기 고르기 · 배치 방식"
+ },
+ "static/js/drawing/v2-chrome.js:wireMore": {
+  "why": "메뉴 항목이 가리키는 단추를 누르는 일을 pressFor 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::더 보기 메뉴 · 끌어 놓는 칸 · 화면 크기 고르기 · 배치 방식"
+ },
+ "static/js/drawing/v2-chrome.js:imageCount": {
+  "why": "왼쪽 칸도 같은 수를 세므로 v2/parts 의 pictureCount 로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::그림 없음 · 예전 그대로 · 작은 그림 · 작은 글자 · 다 됨"
+ },
+ "static/js/drawing/v2-chrome.js:arrangeText": {
+  "why": "덧붙이는 글(keptText), 자리가 없을 때(noRoomText), 저절로 놓았을 때(quietText), 놓았을 때(movedText)로 나누었다. 글은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::배치 결과를 알리는 글"
+ },
+ "static/js/drawing/v2-chrome.js:renderBanner": {
+  "why": "무엇을 알릴지를 noticeOf · crowdedNotice · growNotice 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::그림 없음 · 예전 그대로 · 작은 그림 · 작은 글자 · 다 됨"
+ },
+ "static/js/drawing/v2-chrome.js:scorePhoto": {
+  "why": "색을 재는 셈을 colorScore 로 뺐다. 약속은 한 번만 정해지므로 끝났는지 적던 깃발은 없앴다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::가장 잘 보일 사진 한 장을 고른다"
+ },
+ "static/js/drawing/v2-chrome.js:pickPhoto": {
+  "why": "모든 점수를 받은 뒤 고르게 Promise.all 로 적었다. 점수가 같으면 앞의 것인 것도 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::가장 잘 보일 사진 한 장을 고른다"
+ },
+ "static/js/drawing/v2-hero.js:pk": {
+  "why": "늦게 부르던 창구라 없앴다. v2/pack 을 import 한다",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::칸 모양 · 배율 · 지켜야 할 높이 · 막대로 정한 크기"
+ },
+ "static/js/drawing/v2-hero.js:pack": {
+  "why": "키울 묶음 고르기(chooseHero), 두 가지 방법(waysOf), 더 큰 쪽(largest), 자리 적기(spread)로 나누었다",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::칸 모양 · 배율 · 지켜야 할 높이 · 막대로 정한 크기"
+ },
+ "static/js/drawing/v2-hero.js:refine": {
+  "why": "지금 자리(workOf), 지킬 높이(floors), 막대의 범위(rangeOf · sizeOf), 커진 배수(gainOf · isWorth), 키운 틀(grownOf)로 나누었다",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::시트마다 고른 틀 · 미리보기 · 막대의 범위"
+ },
+ "static/js/drawing/v2-hero.js:lookOf": {
+  "why": "재는 일을 measured 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::시트마다 고른 틀 · 미리보기 · 막대의 범위"
+ },
+ "static/js/drawing/v2-hero.js:better": {
+  "why": "사진과 작은 그림을 너무 줄였는지를 isBalanced 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::시트마다 고른 틀 · 미리보기 · 막대의 범위"
+ },
+ "static/js/drawing/v2-hero.js:heroPick": {
+  "why": "다른 틀에서 키워 보고 고르는 일을 bestToGrow 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::시트마다 고른 틀 · 미리보기 · 막대의 범위"
+ },
+ "static/js/drawing/v2-hero.js:choose": {
+  "why": "빈자리를 채운 틀을 키워 볼지를 evenOut 으로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::시트마다 고른 틀 · 미리보기 · 막대의 범위"
+ },
+ "static/js/drawing/v2-left.js:FRONT_ISO": {
+  "why": "칸에 따라 고를 종류가 달라 FRONT 와 ISO 로 나누었다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드에 끌어 놓으면 종류를 바꾸고, 여럿이면 묻는다"
+ },
+ "static/js/drawing/v2-left.js:$": {
+  "why": "같은 한 줄이 네 파일에 있어 v2/parts 의 byId 로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::제품 종류 · 탭 · 자재표 · 카드의 단추"
+ },
+ "static/js/drawing/v2-left.js:el": {
+  "why": "drawing_wizard/el 을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드 · 제품 종류 · 개수"
+ },
+ "static/js/drawing/v2-left.js:linkBtn": {
+  "why": "단추 만들기를 v2/parts 의 button 으로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::제품 종류 · 탭 · 자재표 · 카드의 단추"
+ },
+ "static/js/drawing/v2-left.js:init": {
+  "why": "목록 옮기기(adoptLists)와 제품 종류 바꾸기(changeKind)를 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::제품 종류 · 탭 · 자재표 · 카드의 단추"
+ },
+ "static/js/drawing/v2-left.js:chooser": {
+  "why": "하는 일대로 askLabel 이라 부른다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드에 끌어 놓으면 종류를 바꾸고, 여럿이면 묻는다"
+ },
+ "static/js/drawing/v2-left.js:dropTo": {
+  "why": "칸마다 고를 수 있는 종류를 labelsFor 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드에 끌어 놓으면 종류를 바꾸고, 여럿이면 묻는다"
+ },
+ "static/js/drawing/v2-left.js:tag": {
+  "why": "물어볼 딱지(askTag)와 아는 딱지(sureTag)로 나누었다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드 · 제품 종류 · 개수"
+ },
+ "static/js/drawing/v2-left.js:lowPct": {
+  "why": "종이의 배율 표시와 같은 셈이라 v2/parts 의 lowestOf 로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드 · 제품 종류 · 개수"
+ },
+ "static/js/drawing/v2-left.js:renderCards": {
+  "why": "카드마다 photoCard · bomCard · pictureCards 로 나누었다. 늘어놓는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드 · 제품 종류 · 개수"
+ },
+ "static/js/drawing/v2-left.js:render": {
+  "why": "개수 적기(setCount)와 치는 중이면 미루기(deferWhileTyping)를 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::특이 사항을 치는 동안에는 카드를 다시 그리지 않고, 더하기 칸에는 커서를 돌려준다"
+ },
+ "static/js/drawing/v2-notes.js:el": {
+  "why": "drawing_wizard/el 을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:button": {
+  "why": "단추 만들기를 v2/parts 의 button 으로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:textObj": {
+  "why": "글자를 만들어 시트에 넣는 일까지 put 이 한다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:clean": {
+  "why": "하는 일대로 tidy 라 부른다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:commitOnEnter": {
+  "why": "하는 일대로 onEnter 라 부르고 v2/parts 에 두었다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:edit": {
+  "why": "글을 바꾸거나 비우면 지우는 일을 rewrite 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:setStamp": {
+  "why": "글을 바꾸거나 비우면 지우는 일을 rewrite 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::강조 문구를 넣고 바꾸고 뺀다. 직접 쓴 것은 단추로 남는다"
+ },
+ "static/js/drawing/v2-notes.js:noteRow": {
+  "why": "쓰는 칸 만들기(textInput)를 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:card": {
+  "why": "특이 사항 더하기 줄을 addRow 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:stampRow": {
+  "why": "강조 문구를 직접 쓰는 칸을 stampInput 으로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::강조 문구를 넣고 바꾸고 뺀다. 직접 쓴 것은 단추로 남는다"
+ },
+ "static/js/drawing/v2-paper.js:HEAD": {
+  "why": "v2/pack 의 같은 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:HEAD_MIN_W": {
+  "why": "v2/layout-base 의 같은 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:NOTES_HEAD_W": {
+  "why": "v2/layout-base 의 NOTE_MIN_W 와 같은 값이라 그것을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:NOTE_PAD_X": {
+  "why": "v2/layout-base 의 같은 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:NOTE_PAD_Y": {
+  "why": "v2/layout-base 의 같은 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:STAMP_PAD": {
+  "why": "v2/layout-base 의 같은 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:COLGAP": {
+  "why": "v2/layout-base 의 같은 값을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:S": {
+  "why": "늦게 부르던 창구라 없앴다. v2/slots 를 import 한다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:el": {
+  "why": "drawing_wizard/el 을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:boxOf": {
+  "why": "v2/slots 의 textBox 와 같은 셈이라 그것을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:bbox": {
+  "why": "v2/slots 의 boundsOf 와 같은 셈이라 그것을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:pctText": {
+  "why": "v2/parts 의 percent 로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:headText": {
+  "why": "큰 그림과 입체 칸의 머리를 bigHead 로, 규격과 색상을 metaOf 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:drawNotes": {
+  "why": "강조 문구와 함께 drawFrames 가 그린다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:drawStamp": {
+  "why": "특이 사항 상자와 함께 drawFrames 가 그린다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:pillOf": {
+  "why": "왼쪽 카드와 같은 셈이라 v2/parts 의 lowestOf 로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:drawPins": {
+  "why": "하나에 다는 표시(pinFor)와 맨 왼쪽 고정 열(firstPin)을 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:problems": {
+  "why": "겹쳤는지(isOver)와 글자 높이(textPx)를 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::겹침은 2px 를 넘어야 하고, 작은 글자는 사진과 종류 모를 그림을 뺀다"
+ },
+ "static/js/drawing/v2-paper.js:render": {
+  "why": "칸 머리 그리기를 drawHeads 로 뺐다. 그리는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-right.js:els": {
+  "why": "찾은 자리의 타입을 정하려고 findEls 가 한 번에 찾는다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::단추마다 하는 일"
+ },
+ "static/js/drawing/v2-right.js:TPL": {
+  "why": "알림 띠와 같은 이름표라 v2/parts 의 templateName 으로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:$": {
+  "why": "같은 한 줄이 네 파일에 있어 v2/parts 의 byId 로 모았다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::단추마다 하는 일"
+ },
+ "static/js/drawing/v2-right.js:el": {
+  "why": "drawing_wizard/el 을 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:detailOpen": {
+  "why": "한 곳에서만 쓰는 한 줄이라 renderPlan 에 합쳤다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:minIn": {
+  "why": "큰 그림에만 쓰므로 bigPct 로 부른다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:renderSummary": {
+  "why": "적을 값(summaryOf), 상태 글(stateText), 단추(fixButton)를 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:renderTemplates": {
+  "why": "틀과 스타일이 함께 쓰는 단추(pickButton), 설명(aboutLayout), 돌아가기(backButton)를 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:renderStyles": {
+  "why": "틀 고르기와 같은 단추를 pickButton 으로 함께 만든다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:reasonOf": {
+  "why": "짐작에 관한 말(guessNote · isRepaired)과 짝에 관한 말(pairNote)로 나누었다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::짝지은 그림은 빗금을 견준 말을 붙인다"
+ },
+ "static/js/drawing/v2-right.js:memText": {
+  "why": "v2/reasons 로 옮기고 part/memory 를 import 한다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:renderSeen": {
+  "why": "짝 찾기(partnersOf)와 한 줄 만들기(seenRow)를 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:render": {
+  "why": "고정 풀기 단추(renderUnpin)와 시트가 있을 때만 그리는 것(renderPlan)을 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-shell.js:lastArranged": {
+  "why": "읽는 곳이 시트 id 뿐이라 arrangedOn 에 id 만 적는다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::배치 방식 · 틀 · 스타일 · 켜고 끄기 · 고정 풀기 · 다시 배치"
+ },
+ "static/js/drawing/v2-shell.js:refreshNow": {
+  "why": "가장 작은 그림 찾기를 smallest 로 뺐다. 그리는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::화면을 다시 그리는 알림은 한 번으로 모은다"
+ },
+ "static/js/drawing/v2-shell.js:hasPhotoImage": {
+  "why": "이름을 hasPhoto 로 줄였다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::가장 잘 보일 사진 한 장을 고른다"
+ },
+ "static/js/drawing/v2-shell.js:say": {
+  "why": "글은 부르는 쪽이 만들고 빈 글자면 말하지 않는다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::배치 방식 · 틀 · 스타일 · 켜고 끄기 · 고정 풀기 · 다시 배치"
+ },
+ "static/js/drawing/v2-shell.js:arrange": {
+  "why": "놓을 틀 고르기를 layoutFor 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::자동 배치면 칸으로 정리하지 않은 시트만 놓는다"
+ },
+ "static/js/drawing/v2-shell.js:setMode": {
+  "why": "그림이 있는지(hasImage)와 정리했는지(laidNow)를 함께 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::자동 배치면 칸으로 정리하지 않은 시트만 놓는다"
+ },
+ "static/js/drawing/v2-shell.js:relabel": {
+  "why": "창구 안의 한 줄로 옮겼다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::사람이 고르면 짐작을 지우고, 자동 배치면 손으로 옮긴 고정도 푼다"
+ },
+ "static/js/drawing/v2-shell.js:sheetWith": {
+  "why": "v2/guess 로 옮기고 마법사 창구를 인자로 받는다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::확신이 충분한 짐작만 양식에 적는다"
+ },
+ "static/js/drawing/v2-shell.js:writeGuess": {
+  "why": "v2/guess 로 옮겼다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::확신이 충분한 짐작만 양식에 적는다"
+ },
+ "static/js/drawing/v2-shell.js:rememberGuess": {
+  "why": "v2/guess 로 옮기고 종류를 정하지 못한 그림인지를 isUnsure 로 뺐다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::확신이 충분한 짐작만 양식에 적는다"
+ },
+ "static/js/drawing/v2-shell.js:release": {
+  "why": "v2/slots 의 release 와 이름이 겹쳐 freeLabeled 라 부르고 v2/guess 로 옮겼다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::사람이 고르면 짐작을 지우고, 자동 배치면 손으로 옮긴 고정도 푼다"
+ },
+ "static/js/drawing/v2-shell.js:split": {
+  "why": "놓을 틀 고르기를 layoutFor 로 함께 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::시트 나누기"
+ },
+ "static/js/drawing/v2-shell.js:unpinAll": {
+  "why": "고정 풀기는 v2/slots 의 release 를 쓴다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::추천 틀로 돌아가기 · 고정한 글자까지 풀기"
+ },
+ "static/js/drawing/v2-shell.js:wire": {
+  "why": "알림마다 할 일을 이름 있는 함수(onBatch · onSheet · onAdded · onRemoved · onMoved · onLabels)로 뺐다. 듣는 차례는 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::올리면 0.45초 뒤 한 번 놓고, 같이 올린 것은 다 올라온 뒤에 놓는다"
+ },
+ "static/js/drawing/v2-shell.js:init": {
+  "why": "스스로 돌지 않고 부르는 쪽이 창구를 넘겨 켠다. window.FomsV2 는 바깥에서 쓰지 않아 없앴다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::자유 배치 · 빈 시트 · 시트 없음 · 고칠 수 없음 · 예전 화면이면 놓지 않는다"
+ },
+ "static/js/drawing/v2-slots.js:FRONT": {
+  "why": "정면 칸에 드는 부품 이름을 객체의 키에서 배열로 바꾸고 slotOf 가 includes 로 찾는다. 담긴 이름 셋이 같아 저장된 부품 이름이 가는 칸은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::이름표마다의 칸과 제품 이름마다의 종류"
+ },
+ "static/js/drawing/v2-slots.js:ISO": {
+  "why": "입체 칸에 드는 부품 이름 둘을 객체에서 배열로 바꿨다. 주방이면 입체 칸, 아니면 큰 그림 칸으로 보내는 판단은 그대로다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::이름표마다의 칸과 제품 이름마다의 종류"
+ },
+ "static/js/drawing/v2-slots.js:DETAIL": {
+  "why": "상세 칸에 드는 부품 이름 둘(서랍 단면 · 부품 상세)을 객체에서 배열로 바꿨을 뿐이라 상세 칸으로 가는 이름은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::이름표마다의 칸과 제품 이름마다의 종류"
+ },
+ "static/js/drawing/v2-slots.js:isBom": {
+  "why": "부르는 쪽이 늘 물건을 넘기므로 물건이 없는지 보던 것을 빼고 String() 감싸기를 없앴다. 첫머리의 [ ] 를 찾는 식은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::쓰임 · 글자 상자 · 옮겼나 · 고정인가 · 특이 사항 종류"
+ },
+ "static/js/drawing/v2-slots.js:role": {
+  "why": "물건이 비었으면 free 를 주던 줄만 뺐다. 시트를 읽을 때 빈 물건을 걸러 내므로 그림 · 도장 · 메모 · 자재표 · 그 밖을 가르는 결과는 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::쓰임 · 글자 상자 · 옮겼나 · 고정인가 · 특이 사항 종류"
+ },
+ "static/js/drawing/v2-slots.js:noteKind": {
+  "why": "id 가 있는 메모만 넘어오므로 빈 값 대비를 뺐다. id 가 nc- 로 시작하면 현장, 아니면 제작으로 보는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::쓰임 · 글자 상자 · 옮겼나 · 고정인가 · 특이 사항 종류"
+ },
+ "static/js/drawing/v2-slots.js:moved": {
+  "why": "부품 정보는 그림에만 붙으므로 그림인지 먼저 보고 저장해 둔 자리를 읽는다. 6px 를 넘게 벗어나야 옮긴 것으로 치는 셈은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::6px 까지 밀린 것은 옮긴 것이 아니다"
+ },
+ "static/js/drawing/v2-slots.js:isFixed": {
+  "why": "설정을 늘 넘기므로 설정이 없을 때의 빈 객체 대신값만 뺐다. 잠금 · 돌림 · 옮김 가운데 하나면 고정인 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::쓰임 · 글자 상자 · 옮겼나 · 고정인가 · 특이 사항 종류"
+ },
+ "static/js/drawing/v2-slots.js:clashes": {
+  "why": "남길 목록의 빈 배열을 인자 기본값으로 옮기고, 겹침 판정은 부품 놓기의 hit 를 가져다 쓴다. 두 식이 글자까지 같아 풀 그림이 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::남길 것과 풀 것"
+ },
+ "static/js/drawing/v2-slots.js:release": {
+  "why": "부르는 쪽이 늘 물건 목록과 id 목록을 넘겨 빈 값 대비를 뺐고, 부품 정보가 붙는 그림인지 확인한 뒤 지금 자리를 적는다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::남길 것과 풀 것"
+ },
+ "static/js/drawing/v2-slots.js:labelOf": {
+  "why": "AI 이름이 '미분류' 인지 따로 보던 조건을 뺐다. 그때는 돌려주는 값이 어느 쪽이든 '미분류' 라서 답이 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::묶음 · 고정 · 이름표 · 칸 이름 · 글자 딱지"
+ },
+ "static/js/drawing/v2-slots.js:slotOf": {
+  "why": "객체의 키를 찾던 것을 배열의 includes 로 바꿨다. 이름마다 가는 칸과 맞는 이름이 없을 때의 unsorted 는 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::이름표마다의 칸과 제품 이름마다의 종류"
+ },
+ "static/js/drawing/v2-slots.js:cut": {
+  "why": "번호로 돌던 반복을 entries() 로 바꿨다. 정렬한 상자 사이에 처음 틈이 나는 곳에서 둘로 가르는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::묶음 · 고정 · 이름표 · 칸 이름 · 글자 딱지"
+ },
+ "static/js/drawing/v2-slots.js:letters": {
+  "why": "칸 키 목록을 펼침 문법으로 만들고 칸이 있는지 보던 것을 뺐다. 묶은 결과는 칸마다 늘 배열이 있어 글자를 받는 칸과 차례가 같다",
+  "test": "tests/frontend/drawing_wizard/v2-slots.test.ts::묶음 · 고정 · 이름표 · 칸 이름 · 글자 딱지"
+ },
+ "static/js/drawing/v2-shell.js:core": {
+  "why": "창의 전역에서 마법사 창구를 집던 것을 init 이 인자로 받아 담는다. 새 화면이 아니면 아무것도 하지 않는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::자동 배치면 칸으로 정리하지 않은 시트만 놓는다"
+ },
+ "static/js/drawing/v2-shell.js:read": {
+  "why": "쓰지 않던 catch 의 오류 이름만 뺐다. 저장소를 읽지 못하면 null 을 주는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::저장해 둔 설정을 읽는다. 망가졌으면 처음 값이다"
+ },
+ "static/js/drawing/v2-shell.js:write": {
+  "why": "쓰지 않던 catch 의 오류 이름과 설명글만 바꿨다. 저장이 막히면 조용히 넘어가는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::저장해 둔 설정을 읽는다. 망가졌으면 처음 값이다"
+ },
+ "static/js/drawing/v2-shell.js:loadSettings": {
+  "why": "읽은 값에 타입을 붙이고 설정 이름 목록을 settingNames 로 뺐다. 참 · 거짓인 값만 덮어쓰고 망가진 글이면 처음 값을 두는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::저장해 둔 설정을 읽는다. 망가졌으면 처음 값이다"
+ },
+ "static/js/drawing/v2-shell.js:baseline": {
+  "why": "새 마법사 본체에는 image 창구가 늘 있어 있는지 보던 것을 뺐다. 그림이 뜬 여부까지 넣은 열쇠가 바뀔 때만 다시 재는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::자동 배치면 칸으로 정리하지 않은 시트만 놓는다"
+ },
+ "static/js/drawing/v2-shell.js:buildPlan": {
+  "why": "전역 FomsV2Plan.build 대신 plan 에서 build 를 import 해 부른다. 넘기는 값 넷은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::자동 배치면 칸으로 정리하지 않은 시트만 놓는다"
+ },
+ "static/js/drawing/v2-shell.js:maybeAutoPhoto": {
+  "why": "시트 · form · 사진 목록은 늘 있고 chrome 은 import 하므로 있는지 보던 것을 뺐다. 사진을 고르는 조건, done 을 적는 때, 시트를 옮기면 넣지 않는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::가장 잘 보일 사진 한 장을 고른다"
+ },
+ "static/js/drawing/v2-shell.js:afterRemove": {
+  "why": "그림이 있는지 보는 일을 hasImage 로 뺐다. 지운 그림이 되살아났거나 그림이 없으면 지운 기록을 비우고 다시 놓지 않는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::지우면 남은 그림을 다시 놓고, 되돌렸으면 두고 본다"
+ },
+ "static/js/drawing/v2-shell.js:scheduleArrange": {
+  "why": "다시 해 본 횟수는 인자 기본값 0 으로, 시트 id 는 ?. 로 읽고 450ms 에 WAIT 이름을 붙였다. 기다리는 조건과 횟수 한도는 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::올리면 0.45초 뒤 한 번 놓고, 같이 올린 것은 다 올라온 뒤에 놓는다"
+ },
+ "static/js/drawing/v2-shell.js:setSetting": {
+  "why": "시트가 칸으로 정리됐는지를 같은 식인 laidNow 로 물어본다. 저장하는 글과, 자동이면 다시 놓고 아니면 다시 그리는 갈래는 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::배치 방식 · 틀 · 스타일 · 켜고 끄기 · 고정 풀기 · 다시 배치"
+ },
+ "static/js/drawing/v2-shell.js:laidNow": {
+  "why": "시트를 읽을 때 form 을 늘 갖추므로 시트가 있는지만 ?. 로 보고 v2_layout 의 참 · 거짓을 준다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::지우면 남은 그림을 다시 놓고, 되돌렸으면 두고 본다"
+ },
+ "static/js/drawing/v2-shell.js:unloaded": {
+  "why": "늘 있는 image 창구와 objects 를 있는지 보던 것을 빼고 ?. 로 줄였다. 아직 안 뜬 그림이 하나라도 있으면 참인 것은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-shell.test.ts::쓰거나 끄는 중이거나 그림이 뜨기 전이면 기다린다"
+ },
+ "static/js/drawing/v2-check.js:ALL": {
+  "why": "배열을 이어 붙이던 것을 펼쳐 쓰고 상세 두 종류에 DETAIL 이름을 붙였을 뿐이라 열한 가지 종류와 차례가 그대로다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::첫 짐작 · 짐작한 칸 · 주방인가에 따라 다른 단추"
+ },
+ "static/js/drawing/v2-check.js:api": {
+  "why": "비워 두던 var 를 타입을 붙인 let 으로 바꿨고, 값은 전과 같이 init 에서 받는다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::종류를 고르면 알리고 다음 그림의 첫 단추로 간다"
+ },
+ "static/js/drawing/v2-check.js:els": {
+  "why": "상자와 짚는 테 자리를 처음부터 null 로 적어 두었을 뿐이라, 값이 없다고 보는 판정은 전과 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::칩을 거듭 누르면 차례로 돌고, 이름을 주면 그 그림으로 간다"
+ },
+ "static/js/drawing/v2-check.js:nice": {
+  "why": "종류 이름은 늘 글자라서 String 으로 감싸던 것만 뺐고, 가운뎃점을 띄우는 일은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::그릴 것이 있을 때만 보이고, 고를 것이 그대로면 단추를 새로 만들지 않는다"
+ },
+ "static/js/drawing/v2-check.js:pending": {
+  "why": "불러온 시트에는 늘 그림 배열이 있고 빈 항목이 없어 그 확인만 뺐으며, 미분류를 고르고 줄과 가로 순서로 세우는 규칙은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::종이를 읽는 차례와 종류 단추"
+ },
+ "static/js/drawing/v2-check.js:findImage": {
+  "why": "거른 뒤 첫 번째를 쓰던 것을 find 로 바꿨고, api 는 init 뒤에만 쓰여 그 확인을 뺐으므로 찾는 그림이 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::초점 · 마우스 · 다시 배치 · 화면 다시 만들기"
+ },
+ "static/js/drawing/v2-check.js:rowOf": {
+  "why": "넘어오는 값이 요소이거나 null 이라 closest 가 있는지 묻던 것만 뺐다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::다시 그려도 초점은 같은 그림의 같은 단추에 남는다"
+ },
+ "static/js/drawing/v2-check.js:focusedId": {
+  "why": "상자가 있는지 먼저 보게 했을 뿐이며, 줄은 상자 안에만 생기므로 돌려주는 값이 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::초점 · 마우스 · 다시 배치 · 화면 다시 만들기"
+ },
+ "static/js/drawing/v2-check.js:draw": {
+  "why": "고를 종류를 미리 셈해 받고 그림 번호 목록은 부르는 redraw 에서 적게 나눴을 뿐, 머리말과 줄을 만드는 화면은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::그릴 것이 있을 때만 보이고, 고를 것이 그대로면 단추를 새로 만들지 않는다"
+ },
+ "static/js/drawing/v2-check.js:onChip": {
+  "why": "closest 가 있는지 묻던 것을 요소인지 묻는 것으로 바꿨고, 상자가 비었으면 칩의 원래 일을 하는 것도 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::물어볼 그림이 없으면 칩은 원래 일을 한다"
+ },
+ "static/js/drawing/v2-check.js:init": {
+  "why": "상자를 지역 이름에 담아 듣는 함수에서 쓰게 했고, 상자가 없으면 그만두는 것과 다는 듣기 두 가지는 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-check.test.ts::상자가 없는 화면에서도 멈추지 않는다"
+ },
+ "static/js/drawing/v2-text.js:api": {
+  "why": "비워 두던 var 를 타입을 붙인 let 으로 바꿨고, 값은 전과 같이 init 에서 받는다.",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::글이 길어지면 마지막으로 고친 뒤 0.45초에 한 번만 다시 배치한다"
+ },
+ "static/js/drawing/v2-text.js:heads": {
+  "why": "역할이 자재표·메모·도장으로 나오는 것은 글자뿐이라 글자이면서 자유 글이 아닌 것으로 고르는 결과가 같고, 불러온 시트에 늘 있는 배열의 확인만 뺐다.",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::크기 지문 · 열 벌리기 · 고정"
+ },
+ "static/js/drawing/v2-text.js:sig": {
+  "why": "글 상자 크기를 창에 걸린 이름 대신 가져온 함수로 재는 것만 달라 지문 글자가 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::크기 지문 · 열 벌리기 · 고정"
+ },
+ "static/js/drawing/v2-text.js:respace": {
+  "why": "열 간격 18 을 창에 걸린 배치 모듈 대신 layout-base 에서 가져오고 늘 있는 배열의 빈 값 대비만 뺐다.",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::크기 지문 · 열 벌리기 · 고정"
+ },
+ "static/js/drawing/v2-text.js:pin": {
+  "why": "부르는 곳이 늘 번호 배열을 넘겨 빈 값 대비만 뺐고, 자재표 하나를 고정하면 열 전체를 고정하는 규칙은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::손으로 옮긴 글자를 고정한다"
+ },
+ "static/js/drawing/v2-text.js:check": {
+  "why": "배치한 시트이면서 자동 모드인지 따로 묻던 것을 같은 뜻의 isArranged 하나로 묶었다.",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::배치하지 않는 때"
+ },
+ "static/js/drawing/v2-text.js:init": {
+  "why": "마법사 객체를 타입을 붙여 받는 것만 달라 화면 알림을 듣는 방식이 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-screen.test.ts::쓰는 중이거나 끄는 중이면 기다렸다가 한다"
+ },
+ "static/js/drawing/v2-fill.js:subsets": {
+  "why": "부르는 쪽이 늘 배열을 넘겨 빈 값 대비만 빼고 타입을 붙였으며, 빈 묶음부터 차례로 만드는 셈은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::모든 묶음"
+ },
+ "static/js/drawing/v2-fill.js:blocks": {
+  "why": "인자로 받던 칸 머리 최소 폭을 같은 값 132 인 상수 HEAD_MIN_W 로 바로 쓰고, 머리 높이도 가져온 상수를 써서 막는 상자 목록이 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::작은 칸을 큰 그림 칸 빈자리에 놓기와 빈자리 벌점"
+ },
+ "static/js/drawing/v2-fill.js:blank": {
+  "why": "빈 사각형 셈을 가져온 함수로 바로 부르니 모듈이 없을 때 0 을 돌려주던 대비가 필요 없어졌고, 벌점 셈은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::작은 칸을 큰 그림 칸 빈자리에 놓기와 빈자리 벌점"
+ },
+ "static/js/drawing/v2-pack.js:asUnits": {
+  "why": "빈 값 대비를 빼고 members 칸이 있는지로 묶음을 가려, 낱장만 묶음으로 감싸는 일은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::묶음 크기 · 한 줄 · 세로 쌓기 · 여러 칸 · 줄 나누기"
+ },
+ "static/js/drawing/v2-pack.js:stack": {
+  "why": "결과에 t 를 나중에 적던 것을 새 객체에 한 번에 담게 바꿨고, 놓지 못하면 null 인 것도 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::묶음 크기 · 한 줄 · 세로 쌓기 · 여러 칸 · 줄 나누기"
+ },
+ "static/js/drawing/v2-pack.js:areas": {
+  "why": "빈 사각형 셈을 가져온 함수로 부르니 모듈이 있는지 묻던 것만 빠졌고, 재 볼 칸을 고르는 차례와 개수는 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::장애물을 비켜 갈 자리 · 틀을 잴 칸 · 닿음 · 글자 흐름"
+ },
+ "static/js/drawing/v2-pack.js:flow": {
+  "why": "늘 배열을 받으므로 빈 값 대비만 빼고 타입을 붙였으며, 글자를 왼쪽부터 놓고 넘치면 줄을 바꾸는 셈은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::장애물을 비켜 갈 자리 · 틀을 잴 칸 · 닿음 · 글자 흐름"
+ },
+ "static/js/drawing/v2-pack.js:corner": {
+  "why": "거른 뒤 첫 번째를 쓰던 것을 find 로 바꾸고 늘 있는 장애물 배열의 빈 값 대비를 빼서, 발주 리스트 칸 몫이 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::장애물을 비켜 갈 자리 · 틀을 잴 칸 · 닿음 · 글자 흐름"
+ },
+ "static/js/drawing/v2-layout.js:best": {
+  "why": "score 가 점수를 담아 돌려준 객체를 받아 쓰게 하고 forEach 를 for 로 바꿨으며, 점수와 동점일 때 더 큰 쪽을 고르는 조건은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::기둥형이 아주 조금만 나으면 띠형을 추천한다"
+ },
+ "static/js/drawing/v2-layout.js:noteFlow": {
+  "why": "pk() 로 꺼내 쓰던 글자 흐름 함수를 바로 가져와 쓰는 것만 달라, 여백을 붙인 크기와 간격 8 이 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::놓을 것이 없는 시트와 글자만 있는 시트"
+ },
+ "static/js/drawing/v2-layout.js:putBom": {
+  "why": "머리 높이를 모듈을 거치지 않고 가져온 상수로 써서 자재표 칸과 열의 자리가 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::놓을 것이 없는 시트와 글자만 있는 시트"
+ },
+ "static/js/drawing/v2-layout.js:putNotes": {
+  "why": "머리 높이를 가져온 상수로 쓰고 메모가 없을 때 먼저 돌아가는 것도 같아 칸과 메모 자리가 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::놓을 것이 없는 시트와 글자만 있는 시트"
+ },
+ "static/js/drawing/v2-layout.js:putStamp": {
+  "why": "띠형과 기둥형 모두 도장이 있을 때만 부르므로 안에서 다시 확인하던 것만 뺐고, 놓는 자리는 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::발주 리스트 칸이 오른쪽 위에 있으면 강조 문구가 비켜 간다"
+ },
+ "static/js/drawing/v2-layout.js:inBand": {
+  "why": "빼는 칸 목록이 늘 배열(기본값 빈 배열)이 되어 있는지 묻던 것을 뺐고, 칸의 그림은 picsOf 로 같은 목록을 읽는다.",
+  "test": "tests/frontend/drawing_wizard/v2-layout.test.ts::띠형과 기둥형의 자리 · 점수 · 추천 (%i)"
+ },
+ "static/js/drawing/v2-plan.js:memo": {
+  "why": "빈 열쇠를 가진 객체 대신 null 로 비워 시작할 뿐, 지난 배치를 하나만 기억하는 것은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::계획 · 바뀌는 것 · 붙인 시트 · 비율 · 나눌 묶음 (%i)"
+ },
+ "static/js/drawing/v2-plan.js:layout": {
+  "why": "배치 함수를 바로 가져와 부르고 기억이 비었는지 먼저 보게 했으며, 입력이 같으면 지난 결과를 돌려주는 것도 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::계획 · 바뀌는 것 · 붙인 시트 · 비율 · 나눌 묶음 (%i)"
+ },
+ "static/js/drawing/v2-plan.js:nowPct": {
+  "why": "기준 크기가 있으면 그 높이, 하나도 없으면 원본 높이로 나누는 두 갈래를 식 하나로 합쳤고, 0 보다 클 때만 적는 것은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::계획 · 바뀌는 것 · 붙인 시트 · 비율 · 나눌 묶음 (%i)"
+ },
+ "static/js/drawing/v2-plan.js:stayBox": {
+  "why": "점 배열을 하나씩 도는 대신 짝수 길이까지만 잘라 가로와 세로를 골라내어, 홀수 끝 점을 버리는 것까지 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::돌린 그림 · 타원 · 점이 홀수인 획"
+ },
+ "static/js/drawing/v2-plan.js:diff": {
+  "why": "번호표를 객체 대신 Map 으로 만들고, 늘 놓인 결과를 받으므로 빈 값 대비를 뺐으며, 옮긴 그림을 세는 조건은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::자리는 그대로이고 크기만 다른 그림도 센다"
+ },
+ "static/js/drawing/v2-plan.js:afterPct": {
+  "why": "놓인 결과가 없으면 먼저 돌아가게 차례를 바꿨고, 고정 그림 가운데 가장 작은 비율을 고르는 조건은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::설정을 적지 않으면 켠 것으로 보고, 계획이 없으면 비율을 비워 둔다"
+ },
+ "static/js/drawing/v2-plan.js:splitGroups": {
+  "why": "묶음과 낱장을 먼저 그림 목록으로 맞춘 뒤 번호와 넓이를 셈하게 합쳤고, 계획에는 늘 입력이 있어 그 확인만 뺐다.",
+  "test": "tests/frontend/drawing_wizard/v2-plan.test.ts::계획 · 바뀌는 것 · 붙인 시트 · 비율 · 나눌 묶음 (%i)"
+ },
+ "static/js/drawing/v2-chrome.js:api": {
+  "why": "비워 두던 var 를 타입을 붙인 let 으로 바꿨고, 값은 전과 같이 init 에서 받는다.",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::더 보기 메뉴 · 끌어 놓는 칸 · 화면 크기 고르기 · 배치 방식"
+ },
+ "static/js/drawing/v2-chrome.js:TALK": {
+  "why": "값이 1 인 객체를 Set 으로 바꿨고, 사람이 누른 배치 이름 일곱 가지는 그대로다.",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::배치 결과를 알리는 글"
+ },
+ "static/js/drawing/v2-chrome.js:FAIL": {
+  "why": "값이 1 인 객체를 Set 으로 바꿨고, 놓을 자리가 없을 때만 말하는 배치 이름 여덟 가지는 그대로다.",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::배치 결과를 알리는 글"
+ },
+ "static/js/drawing/v2-chrome.js:init": {
+  "why": "화면 요소 찾기를 findEls 로 모으고 종이 틀도 여기서 한 번 찾아 두며, 틀은 화면에 고정된 요소라 저장 상태 옮기기와 단추 잇기가 전과 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::더 보기 메뉴 · 끌어 놓는 칸 · 화면 크기 고르기 · 배치 방식"
+ },
+ "static/js/drawing/v2-chrome.js:fitWidths": {
+  "why": "부를 때마다 찾던 종이 틀을 init 에서 찾아 둔 것으로 쓰는데, 틀은 화면에서 바뀌지 않아 같은 폭을 끌어 놓는 칸과 범례에 준다.",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::손님 이름 옆의 제품과 시공일 · 배치 방식 단추 · 화면 크기"
+ },
+ "static/js/drawing/v2-chrome.js:render": {
+  "why": "불러온 시트에는 늘 form 이 있어 빈 객체 대비만 빼고 요소 돌기를 every 로 바꿨으며, 단추 상태와 부제 글은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-chrome.test.ts::손님 이름 옆의 제품과 시공일 · 배치 방식 단추 · 화면 크기"
+ },
+ "static/js/drawing/v2-hero.js:tall": {
+  "why": "지금 자리를 번호표 객체가 아니라 배열로 넘기게 바꿔 객체를 배열로 바꾸던 갈래만 뺐고, 주 그림 가운데 가장 큰 높이를 재는 것은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::시트마다 고른 틀 · 미리보기 · 막대의 범위"
+ },
+ "static/js/drawing/v2-hero.js:strip": {
+  "why": "틀 전체를 복사하던 대신 뒤에서 쓰는 moves 와 slots 만 돌려주며, 옮길 칸의 그림과 칸을 걷는 조건은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::시트마다 고른 틀 · 미리보기 · 막대의 범위"
+ },
+ "static/js/drawing/v2-hero.js:photoOf": {
+  "why": "번호로 찾는 말을 물음표 연결로 줄였고, 사진 칸 그림 가운데 가장 작은 높이를 고르는 것은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::다른 틀이 점수가 높아도 글자가 안 읽히거나 사진과 작은 그림이 너무 줄면 고르지 않는다"
+ },
+ "static/js/drawing/v2-hero.js:smallOf": {
+  "why": "점수를 매긴 틀에는 늘 비율표가 있어 빈 값 대비를 빼고 항목째 돌게 했으며, 상세와 평면의 가장 큰 비율을 고르는 것은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::다른 틀이 점수가 높아도 글자가 안 읽히거나 사진과 작은 그림이 너무 줄면 고르지 않는다"
+ },
+ "static/js/drawing/v2-hero.js:dupe": {
+  "why": "Object.assign 을 펼침 문법으로 바꿨고 moves 와 slots 를 새 배열로 베끼는 것은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::다른 틀이 점수가 높아도 글자가 안 읽히거나 사진과 작은 그림이 너무 줄면 고르지 않는다"
+ },
+ "static/js/drawing/v2-hero.js:readable": {
+  "why": "창에 걸린 배치 모듈 대신 같은 값 8 인 MIN_TEXT 를 가져와 견준다.",
+  "test": "tests/frontend/drawing_wizard/v2-hero.test.ts::다른 틀이 점수가 높아도 글자가 안 읽히거나 사진과 작은 그림이 너무 줄면 고르지 않는다"
+ },
+ "static/js/drawing/v2-left.js:api": {
+  "why": "비워 두던 var 를 타입을 붙인 let 으로 바꿨고, 값은 전과 같이 init 에서 받는다.",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::제품 종류 · 탭 · 자재표 · 카드의 단추"
+ },
+ "static/js/drawing/v2-left.js:els": {
+  "why": "빈 객체에 하나씩 담던 자리를 init 에서 한 번에 만들게 타입만 선언했고, 찾는 요소 셋은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::자리가 없는 화면에서도 멈추지 않는다"
+ },
+ "static/js/drawing/v2-left.js:setTab": {
+  "why": "요소 목록 돌기를 every 로 바꿨을 뿐 고른 탭 표시와 판 숨김은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::제품 종류 · 탭 · 자재표 · 카드의 단추"
+ },
+ "static/js/drawing/v2-left.js:thumb": {
+  "why": "단추를 만드는 세 줄을 공용 button 으로 합치고 고정 여부와 이름표를 먼저 꺼내 쓸 뿐, 제목과 그림과 끌기는 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드 · 제품 종류 · 개수"
+ },
+ "static/js/drawing/v2-left.js:acceptDrop": {
+  "why": "끌어 온 자료 종류에서 찾는 방법을 Array.from 으로 바꿨고, 우리 번호가 있을 때만 놓게 하는 것은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드에 끌어 놓으면 종류를 바꾸고, 여럿이면 묻는다"
+ },
+ "static/js/drawing/v2-left.js:card": {
+  "why": "머리 내용 이름을 head 에서 text 로 바꾸고 변수 선언만 정리해, 만드는 요소와 차례가 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드 · 제품 종류 · 개수"
+ },
+ "static/js/drawing/v2-left.js:addBom": {
+  "why": "마법사 본체에 늘 있는 addPresets 와 시트의 form 을 확인하던 것만 뺐고, 다시 배치와 알림은 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::제품 종류 · 탭 · 자재표 · 카드의 단추"
+ },
+ "static/js/drawing/v2-left.js:bomTools": {
+  "why": "단추 둘을 공용 button 으로 만들고 늘 있는 addPresets 확인을 빼서, 저장할 수 없을 때만 잠그는 결과가 같다.",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::제품 종류 · 탭 · 자재표 · 카드의 단추"
+ },
+ "static/js/drawing/v2-left.js:renderKind": {
+  "why": "제품 종류 목록을 창에 걸린 모듈 대신 가져온 KINDS 에서 읽고, 늘 있는 form 의 확인만 뺐다.",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::카드 · 제품 종류 · 개수"
+ },
+ "static/js/drawing/v2-notes.js:find": {
+  "why": "시트 객체를 손으로 돌던 것을 find 호출로 바꾸고 글 객체만 돌려주게 좁혔는데, 부르는 곳이 넘기는 번호는 모두 특이 사항 글의 것이라 결과가 같다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:after": {
+  "why": "시트를 안에서 다시 읽지 않고 부른 쪽이 쥔 시트를 받아 쓰며, 저장·다시 그리기·배치를 하는 차례는 그대로다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:add": {
+  "why": "글을 다듬는 식을 tidy 로, 글 객체를 만들어 넣는 줄을 put 으로 뺐을 뿐 빈 글을 버리는 조건과 객체 값은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:toggle": {
+  "why": "번호 앞머리를 정규식으로 직접 보던 것을 같은 정규식을 쓰는 noteKind 로 바꿔 현장 메모와 제작 메모가 똑같이 뒤바뀐다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:remove": {
+  "why": "지우는 차례는 같고 뒤처리 함수에 손에 쥔 시트를 함께 넘기게만 바꿨다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::특이 사항을 더하고 고치고 바꾸고 지운다"
+ },
+ "static/js/drawing/v2-notes.js:mine": {
+  "why": "따로 두었던 clean 함수를 같은 식과 같은 길이 제한을 가진 tidy 호출로 합쳐 남긴 문구 목록이 똑같이 걸러진다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::남긴 문구는 여덟 개까지이고, 망가진 값은 없는 것으로 본다"
+ },
+ "static/js/drawing/v2-notes.js:saveMine": {
+  "why": "저장에 실패하면 조용히 넘기는 동작은 그대로이고 쓰지 않던 오류 이름과 설명 글만 손봤다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::강조 문구를 넣고 바꾸고 뺀다. 직접 쓴 것은 단추로 남는다"
+ },
+ "static/js/drawing/v2-notes.js:remember": {
+  "why": "clean 대신 tidy 에 같은 길이 제한을 넘기는 것만 달라 직접 쓴 문구가 같은 모양으로 맨 앞에 남는다",
+  "test": "tests/frontend/drawing_wizard/v2-notes.test.ts::강조 문구를 넣고 바꾸고 뺀다. 직접 쓴 것은 단추로 남는다"
+ },
+ "static/js/drawing/v2-paper.js:drawHead": {
+  "why": "자리 값을 at 하나에 모아 놓기와 돌려주기에 함께 쓰고 안 쓰는 변수를 없앴으며, 넓이 기준 숫자는 이름만 NOTE_MIN_W 로 바뀌어 머리 줄의 자리와 글이 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:drawBomLines": {
+  "why": "네모를 재는 boxOf 가 글 객체에는 textBox 를 그대로 불렀으므로 글만 받는 새 함수에서 textBox 를 바로 불러도 세로줄 자리가 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:drawPill": {
+  "why": "글과 색을 묶음 하나로 받고 반올림해 왼쪽·위를 적던 두 줄을 같은 일을 하는 place 호출로 바꿨다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-paper.js:drawWarns": {
+  "why": "테두리를 사방으로 넓히는 계산을 around 로 빼고 창 전역 대신 stayBox 를 가져다 쓸 뿐, 문제 있는 그림만 고르는 조건과 자리 값은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::칸 머리 · 상자 · 배율 · 고정과 문제 표시"
+ },
+ "static/js/drawing/v2-right.js:api": {
+  "why": "한 줄로 선언하던 api · els · last 를 타입을 붙인 세 선언으로 나눴고, 값은 여전히 init 과 render 가 넣은 뒤에만 읽는다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:pct": {
+  "why": "비율을 백분율 글로 만드는 식을 여러 파일이 함께 쓰는 percent 로 옮겼고, 값이 없으면 줄표를 내는 것은 그대로다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:init": {
+  "why": "요소 찾기를 findEls 로 빼고 다시 배치 단추 둘을 목록 하나로 묶었으며, 자세히 단추나 칸이 없으면 일찍 끝내는 것도 옛 조건과 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::단추마다 하는 일"
+ },
+ "static/js/drawing/v2-right.js:readOpen": {
+  "why": "잡은 오류를 이름 없이 받게만 바꿔 저장된 값이 1 일 때만 펼치는 판단이 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::단추마다 하는 일"
+ },
+ "static/js/drawing/v2-right.js:saveOpen": {
+  "why": "잡은 오류를 이름 없이 받게만 바꿔 펼침 여부를 1 과 0 으로 남기는 동작이 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::단추마다 하는 일"
+ },
+ "static/js/drawing/v2-right.js:showDetail": {
+  "why": "바깥 els 에서 꺼내던 칸과 단추를 인자로 받을 뿐, 숨김 · 펼침 표시 · 단추 글을 적는 세 줄은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::단추마다 하는 일"
+ },
+ "static/js/drawing/v2-right.js:relayout": {
+  "why": "창 전역 대신 clashes 와 release 를 가져다 쓰고 시트의 objects 는 읽을 때 늘 배열로 채워지므로, 겹친 고정을 풀고 다시 배치하는 차례가 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::단추마다 하는 일"
+ },
+ "static/js/drawing/v2-right.js:labelOf": {
+  "why": "view 전체 대신 plan 만 받게 바꿨고 추측한 이름에 물음표를 붙이고 없으면 그림이라 적는 식은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:mini": {
+  "why": "미리보기 결과 대신 칸 목록을 받게 해 없을 때 빈 목록을 넘기는 일을 부르는 쪽으로 옮겼고, 작은 네모의 자리 계산은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:detailPct": {
+  "why": "비율이 있는 상세 · 평면 그림만 모아 Math.min 으로 고르게 바꿨는데 비율 목록에는 숫자만 담기므로 가장 작은 값과 없을 때의 null 이 같고, 결과가 없는 경우는 aboutLayout 이 먼저 거른다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ },
+ "static/js/drawing/v2-right.js:renderToggles": {
+  "why": "단추 만들기를 함께 쓰는 button 으로 바꾸고 칸을 인자로 받을 뿐, 스위치 속성 · 글 · 눌렀을 때 값을 뒤집는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/v2-panels.test.ts::요약 · 틀 · 스타일 · 컴퓨터가 본 것 · 켜고 끄기 · 고정 풀기"
+ }
+}

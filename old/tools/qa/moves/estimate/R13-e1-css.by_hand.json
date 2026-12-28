@@ -1,0 +1,30 @@
+{
+  "static/css/wdcalculator/builder.css:123-254": {
+    "why": "추가 항목 목록이 비었을 때의 규칙을 뺐다. 옛 화면에서는 목록 안에 줄바꿈이 늘 남아 한 번도 걸리지 않았다.",
+    "test": "tests/areas/estimate/test_styles_kept.py::test_every_old_declaration_is_kept"
+  },
+  "static/css/wdcalculator/category-picker.css": {
+    "why": "되풀이되던 줄을 한 규칙으로 묶었다. 선택자마다 받는 값은 같다.",
+    "test": "tests/areas/estimate/test_styles_kept.py::test_every_old_declaration_is_kept"
+  },
+  "static/css/wdcalculator/multi-add-picker.css": {
+    "why": "묶음 머리의 모양은 picker-category.css 에 함께 적었다. 받는 값은 같다.",
+    "test": "tests/areas/estimate/test_styles_kept.py::test_every_old_declaration_is_kept"
+  },
+  "static/css/wdcalculator/tablet-skin.css:1-32": {
+    "why": "꾸미기 전 모습을 감추는 일을 스크립트가 붙이는 클래스 대신 CSS 조건만으로 한다. 3초 뒤에는 저절로 보인다.",
+    "test": "tests/areas/estimate/test_styles_kept.py::test_every_old_declaration_is_kept"
+  },
+  "static/css/wdcalculator/tablet-skin.css:33-315": {
+    "why": "되풀이되던 줄을 한 규칙으로 묶었다. 선택자마다 받는 값은 같다.",
+    "test": "tests/areas/estimate/test_styles_kept.py::test_every_old_declaration_is_kept"
+  },
+  "static/css/wdcalculator/tablet-skin.css:316-613": {
+    "why": "되풀이되던 줄을 한 규칙으로 묶었다. 선택자마다 받는 값은 같다.",
+    "test": "tests/areas/estimate/test_styles_kept.py::test_every_old_declaration_is_kept"
+  },
+  "static/css/orders/erp-wdc-split.css:126-252": {
+    "why": "끼운 화면에서만 걸리게 카드 단추 규칙 앞에 틀 이름을 붙였다. 옛 화면도 그때만 이 파일을 실었다.",
+    "test": "tests/areas/estimate/test_styles_kept.py::test_embedded_card_buttons_keep_their_look"
+  }
+}

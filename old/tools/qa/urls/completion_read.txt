@@ -1,0 +1,192 @@
+# 화면: 계정마다 · 찾는 말 · 주문 하나 짚기 · 내 것만
+/erp/completion
+@accounting /erp/completion
+@accounting_staff /erp/completion
+@cs_manager /erp/completion
+@sales /erp/completion
+@production /erp/completion
+@installer /erp/completion
+@as_installer /erp/completion
+@freelancer /erp/completion
+@viewer /erp/completion
+@partner /erp/completion => 302
+/erp/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%A7%90%EC%9D%BC
+/erp/completion?search=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%A7%90%EC%9D%BC
+/erp/completion?focus_order=513
+/erp/completion?focus_order=%EA%B8%80
+/erp/completion?mine=1
+@installer /erp/completion?focus_order=555
+# 목록: 계정마다 최근 · 지난 것 · 기간 없음
+/api/orders/completion?period=recent
+/api/orders/completion?period=older
+/api/orders/completion
+@accounting /api/orders/completion?period=recent
+@accounting /api/orders/completion?period=older
+@accounting /api/orders/completion
+@accounting_staff /api/orders/completion?period=recent
+@accounting_staff /api/orders/completion?period=older
+@accounting_staff /api/orders/completion
+@cs_manager /api/orders/completion?period=recent
+@cs_manager /api/orders/completion?period=older
+@cs_manager /api/orders/completion
+@sales /api/orders/completion?period=recent
+@sales /api/orders/completion?period=older
+@sales /api/orders/completion
+@production /api/orders/completion?period=recent
+@production /api/orders/completion?period=older
+@production /api/orders/completion
+@installer /api/orders/completion?period=recent
+@installer /api/orders/completion?period=older
+@installer /api/orders/completion
+@as_installer /api/orders/completion?period=recent
+@as_installer /api/orders/completion?period=older
+@as_installer /api/orders/completion
+@freelancer /api/orders/completion?period=recent
+@freelancer /api/orders/completion?period=older
+@freelancer /api/orders/completion
+@viewer /api/orders/completion?period=recent
+@viewer /api/orders/completion?period=older
+@viewer /api/orders/completion
+@partner /api/orders/completion?period=recent => 403
+@partner /api/orders/completion => 403
+/api/orders/completion?period=all
+/api/orders/completion?period=%20RECENT%20
+# 내 것만 · 협력사 거르기(1=시험협력사, 0=모르는 값)
+/api/orders/completion?period=recent&mine=1
+/api/orders/completion?period=recent&mine=0
+/api/orders/completion?period=recent&tower_mine=1
+@cs_manager /api/orders/completion?mine=1&period=recent
+@viewer /api/orders/completion?mine=1&period=recent
+/api/orders/completion?period=recent&partner_org=all
+/api/orders/completion?period=recent&partner_org=1
+/api/orders/completion?period=recent&partner_org=99
+/api/orders/completion?period=recent&partner_org=%EA%B8%80
+@installer /api/orders/completion?period=recent&partner_org=1
+# 관리자가 기사 · 담당을 고른 목록. 다른 계정이 고르면 듣지 않는다
+/api/orders/completion?period=recent&worker=%EC%8B%9C%ED%97%98%EC%8B%9C%EA%B3%B5
+/api/orders/completion?period=recent&worker=%EC%8B%9C%ED%97%98%EA%B8%B0%EC%82%AC
+/api/orders/completion?period=recent&worker=%EC%8B%9C%ED%97%98%EC%A1%B0%EC%88%98
+/api/orders/completion?period=recent&worker=%EC%97%86%EB%8A%94%EA%B8%B0%EC%82%AC
+/api/orders/completion?period=recent&worker=%EC%8B%9C%ED%97%98%EC%8B%9C%EA%B3%B5%2C%20%EC%8B%9C%ED%97%98%EC%A1%B0%EC%88%98
+/api/orders/completion?period=older&worker=%EC%8B%9C%ED%97%98%EA%B8%B0%EC%82%AC
+/api/orders/completion?period=recent&manager=%EC%8B%9C%ED%97%98%EC%98%81%EC%97%85
+/api/orders/completion?period=recent&manager=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+/api/orders/completion?period=recent&manager=%EC%8B%9C%ED%97%98%EB%8B%B4%EB%8B%B9
+/api/orders/completion?period=recent&manager=-
+/api/orders/completion?period=recent&manager=%EC%97%86%EB%8A%94%EB%8B%B4%EB%8B%B9
+/api/orders/completion?period=recent&worker=%EC%8B%9C%ED%97%98%EC%8B%9C%EA%B3%B5&manager=%EC%8B%9C%ED%97%98%EC%98%81%EC%97%85
+@cs_manager /api/orders/completion?period=recent&worker=%EC%8B%9C%ED%97%98%EA%B8%B0%EC%82%AC
+@sales /api/orders/completion?period=recent&worker=%EC%8B%9C%ED%97%98%EA%B8%B0%EC%82%AC&manager=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@installer /api/orders/completion?period=recent&worker=%EC%8B%9C%ED%97%98%EA%B8%B0%EC%82%AC
+# 찾는 말: 이름 · 전화 · 주문 번호 · 품목 · 주소 · 담당 · 낱말 여럿 · 기호만 · 맞는 것 없음
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%A7%90%EC%9D%BC
+/api/orders/completion?q=%EC%B0%BE%EA%B8%B0%EB%AA%A8%ED%89%81%EC%9D%B4
+/api/orders/completion?q=%EB%AA%A8%ED%89%81%EC%9D%B4
+/api/orders/completion?q=%ED%98%84%EA%B4%80%EC%9E%A5
+/api/orders/completion?q=0000-7788
+/api/orders/completion?q=7788
+/api/orders/completion?q=010-0000-7788
+/api/orders/completion?q=551
+/api/orders/completion?q=%23551
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EB%8B%B4%EB%8B%B9
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%98%81%EC%97%85
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%20%EB%B6%99%EB%B0%95%EC%9D%B4%EC%9E%A5
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%20%EB%A7%90%EC%9D%BC%20%EC%97%86%EC%9D%8C
+/api/orders/completion?q=%EC%97%86%EB%8A%94%EC%86%90%EB%8B%98
+/api/orders/completion?q=-
+/api/orders/completion?q=%25
+/api/orders/completion?q=_
+/api/orders/completion?q=%20%20
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%82%98%EB%88%A0
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%82%A8%EC%9D%8C
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%B6%88%EA%B0%809
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%8B%A4%EC%8B%9C%EB%81%9D
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%97%90%EC%9D%B4%EC%99%84%EA%B2%B0
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%97%90%EC%9D%B4%EB%98%90
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%98%9B%EA%B1%B4
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%A7%80%EC%9B%80
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%98%9B%EC%A3%BC%EB%AC%B8
+/api/orders/completion?search=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%A7%90%EC%9D%BC
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98&period=recent
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98&period=older
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98&worker=%EC%8B%9C%ED%97%98%EA%B8%B0%EC%82%AC
+@installer /api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98
+@as_installer /api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98
+@sales /api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98
+@viewer /api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98
+@as_installer /api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%84%98%EA%B9%80
+@installer /api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%84%98%EA%B9%80
+/api/orders/completion?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%ED%98%91%EB%A0%A5&partner_org=1
+# 초성으로 찾기
+/api/orders/completion?q=%E3%85%85%E3%85%8E%E3%85%85%E3%84%B4%E3%85%81%E3%85%87
+/api/orders/completion?q=%E3%85%8A%E3%84%B1%E3%85%81%E3%85%8C%E3%85%87
+/api/orders/completion?q=%E3%85%8E%E3%84%B1%E3%85%88
+/api/orders/completion?q=%E3%85%85%E3%85%87%20%E3%85%81%E3%85%8C%E3%85%87
+/api/orders/completion?q=%E3%85%85%E3%85%8E%E3%84%B7%E3%84%B7
+/api/orders/completion?q=%E3%85%85%E3%85%8E%E3%85%85%E3%84%B4
+/api/orders/completion?q=%E3%85%8B%E3%85%8B%E3%85%8B
+/api/orders/completion?q=%E3%85%85%E3%85%8E%E3%85%85%E3%84%B4%E3%85%87%E3%85%87%E3%84%B8
+@installer /api/orders/completion?q=%E3%85%85%E3%85%8E%E3%85%85%E3%84%B4
+/api/orders/completion?q=%E3%85%85%E3%85%8E%E3%85%85%E3%84%B4&period=older
+/api/orders/completion?q=%E3%85%85%E3%85%8E%E3%85%85%E3%84%B4&period=recent&mine=1
+# 주문 하나 짚기: 시공 끝 · 안 끝남 · 사진 · 일부 완료 · 넘긴 집 · 못 한 날 · 재시공 · AS · 지운 주문 · 없는 번호
+/api/orders/completion?focus_order=511
+/api/orders/completion?focus_order=513
+/api/orders/completion?focus_order=519
+/api/orders/completion?focus_order=522
+/api/orders/completion?focus_order=551
+/api/orders/completion?focus_order=552
+/api/orders/completion?focus_order=553
+/api/orders/completion?focus_order=554
+/api/orders/completion?focus_order=555
+/api/orders/completion?focus_order=556
+/api/orders/completion?focus_order=560
+/api/orders/completion?focus_order=562
+/api/orders/completion?focus_order=567
+/api/orders/completion?focus_order=569
+/api/orders/completion?focus_order=570
+/api/orders/completion?focus_order=571
+/api/orders/completion?focus_order=572
+/api/orders/completion?focus_order=573
+/api/orders/completion?focus_order=577
+/api/orders/completion?focus_order=578
+/api/orders/completion?focus_order=579
+/api/orders/completion?focus_order=586
+/api/orders/completion?focus_order=587
+/api/orders/completion?focus_order=589
+/api/orders/completion?focus_order=590
+/api/orders/completion?focus_order=591
+/api/orders/completion?focus_order=541
+/api/orders/completion?focus_order=542
+/api/orders/completion?focus_order=99999
+/api/orders/completion?focus_order=%EA%B8%80
+/api/orders/completion?focus_order=522&period=recent
+/api/orders/completion?focus_order=573&period=recent
+/api/orders/completion?focus_order=554&period=recent
+/api/orders/completion?focus_order=511&q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%A7%90%EC%9D%BC
+@installer /api/orders/completion?focus_order=555
+@as_installer /api/orders/completion?focus_order=555
+@as_installer /api/orders/completion?focus_order=571
+@installer /api/orders/completion?focus_order=574
+@sales /api/orders/completion?focus_order=533
+@sales /api/orders/completion?focus_order=591
+# 한 번에 보여 주는 수를 넘김: 목록 200 · 찾기 500
+/api/orders/completion?q=%EB%A7%8E%EC%9D%80%EC%86%90%EB%8B%98
+/api/orders/completion?q=%E3%85%81%E3%85%87%E3%85%85%E3%84%B4
+/api/orders/completion?q=%EB%A7%8E%EC%9D%80%EC%86%90%EB%8B%98&period=older
+# 전화 칸의 글이 초성으로 맞음 · 시각이 깨진 옛 재시공 · 봉인 자료가 빈 기록 · 시공 기사가 남긴 AS 기록
+/api/orders/completion?q=%E3%85%82%E3%85%8E%E3%85%87%E3%85%87
+/api/orders/completion?focus_order=592
+/api/orders/completion?focus_order=593
+/api/orders/completion?focus_order=594
+/api/orders/completion?focus_order=597
+@installer /api/orders/completion?focus_order=597
+@installer /api/orders/completion?focus_order=592
+# 화면에서 협력사를 고르면 쿠키가 남아 뒤의 주소가 모두 그 협력사만 보인다. 그래서 맨 끝에 두고, 빈 값으로 푼다
+/erp/completion?partner_org=1
+/api/orders/completion?period=recent&q=
+/api/orders/completion?period=recent&q=&mine=0
+/erp/completion?partner_org=all
+/api/orders/completion?q=&period=older
+/erp/completion?partner_org=
+/api/orders/completion?q=

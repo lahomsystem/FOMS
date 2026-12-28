@@ -1,0 +1,120 @@
+{# 주문 표의 머리 줄과 거르기 줄. #}
+<thead class="table-light">
+    <tr>
+        <th class="th-select">
+            <input type="checkbox" id="select-all" aria-label="전체 주문 선택">
+            <span class="resize-handle"></span>
+        </th>
+        <th class="th-id">
+            <div>번호</div><span class="resize-handle"></span>
+        </th>
+        <th class="th-actions">
+            <div>작업</div><span class="resize-handle"></span>
+        </th>
+        <th class="th-received-date">
+            <div>접수일</div><span class="resize-handle"></span>
+        </th>
+        <th class="th-received-time">
+            <div>접수시간</div><span class="resize-handle"></span>
+        </th>
+        <th class="th-customer-name">
+            <div>고객명</div><span class="resize-handle"></span>
+        </th>
+        <th class="th-phone">
+            <div>전화번호</div><span class="resize-handle"></span>
+        </th>
+        <th class="th-address">
+            <div>주소</div><span class="resize-handle"></span>
+        </th>
+        <th class="th-product">
+            <div>제품</div><span class="resize-handle"></span>
+        </th>
+        <th class="th-options" data-column-name="options">
+            옵션
+            <button type="button" id="toggle-all-options"
+                class="btn btn-xs btn-outline-secondary ms-1 p-0"
+                aria-expanded="false" aria-label="모든 옵션 토글">
+                <i class="fas fa-plus"></i>
+            </button>
+            <span class="resize-handle"></span>
+        </th>
+        <th class="th-notes" data-column-name="notes">
+            비고
+            <button type="button" id="toggle-all-notes" class="btn btn-sm btn-outline-primary ms-2"
+                title="모든 비고 펼치기/접기" aria-expanded="false" aria-label="모든 비고 펼치기 또는 접기">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+            <span class="resize-handle"></span>
+        </th>
+        <th class="th-payment-amount" data-column-name="payment_amount">결제금액<span
+                class="resize-handle"></span></th>
+        <th class="th-measurement-date" data-column-name="measurement_date">실측일<span
+                class="resize-handle"></span></th>
+        <th class="th-measurement-time">
+            <div>실측시간</div><span class="resize-handle"></span>
+        </th>
+        <th class="th-scheduled-date" data-column-name="scheduled_date">설치 예정일<span
+                class="resize-handle"></span></th>
+        <th class="th-manager-name">
+            <div>담당자</div><span class="resize-handle"></span>
+        </th>
+        <th class="th-status">
+            <div>상태</div><span class="resize-handle"></span>
+        </th>
+    </tr>
+    {# 열마다 있는 거르기 칸 #}
+    <tr class="column-filter-row">
+        <th></th>
+        <th><input type="text" name="filter_id" class="form-control form-control-sm column-filter"
+                placeholder="번호" value="{{ active_column_filters.get('id', '') }}"></th>
+        <th class="filter-buttons-cell">&nbsp;</th>
+        <th><input type="text" name="filter_received_date"
+                class="form-control form-control-sm column-filter" placeholder="접수일"
+                value="{{ active_column_filters.get('received_date', '') }}"></th>
+        <th><input type="text" name="filter_received_time"
+                class="form-control form-control-sm column-filter" placeholder="접수시간"
+                value="{{ active_column_filters.get('received_time', '') }}"></th>
+        <th><input type="text" name="filter_customer_name"
+                class="form-control form-control-sm column-filter" placeholder="고객명"
+                value="{{ active_column_filters.get('customer_name', '') }}"></th>
+        <th><input type="text" name="filter_phone"
+                class="form-control form-control-sm column-filter" placeholder="전화번호"
+                value="{{ active_column_filters.get('phone', '') }}"></th>
+        <th><input type="text" name="filter_address"
+                class="form-control form-control-sm column-filter" placeholder="주소"
+                value="{{ active_column_filters.get('address', '') }}"></th>
+        <th><input type="text" name="filter_product"
+                class="form-control form-control-sm column-filter" placeholder="제품"
+                value="{{ active_column_filters.get('product', '') }}"></th>
+        <th><input type="text" name="filter_options"
+                class="form-control form-control-sm column-filter" placeholder="옵션"
+                value="{{ active_column_filters.get('options', '') }}"></th>
+        <th><input type="text" name="filter_notes"
+                class="form-control form-control-sm column-filter" placeholder="비고"
+                value="{{ active_column_filters.get('notes', '') }}"></th>
+        <th><input type="text" name="filter_payment_amount"
+                class="form-control form-control-sm column-filter" placeholder="결제금액"
+                value="{{ active_column_filters.get('payment_amount', '') }}"></th>
+        <th><input type="text" name="filter_measurement_date"
+                class="form-control form-control-sm column-filter" placeholder="실측일"
+                value="{{ active_column_filters.get('measurement_date', '') }}"></th>
+        <th><input type="text" name="filter_measurement_time"
+                class="form-control form-control-sm column-filter" placeholder="실측시간"
+                value="{{ active_column_filters.get('measurement_time', '') }}"></th>
+        <th><input type="text" name="filter_scheduled_date"
+                class="form-control form-control-sm column-filter" placeholder="설치 예정일"
+                value="{{ active_column_filters.get('scheduled_date', '') }}"></th>
+        <th><input type="text" name="filter_manager_name"
+                class="form-control form-control-sm column-filter" placeholder="담당자"
+                value="{{ active_column_filters.get('manager_name', '') }}"></th>
+        <th>
+            <select name="filter_status" class="form-select form-select-sm column-filter">
+                <option value="">상태 전체</option>
+                {% for code, name_val in ALL_STATUS.items() %}
+                <option value="{{ code }}" {% if active_column_filters.get('status')==code
+                    %}selected{% endif %}>{{ name_val }}</option>
+                {% endfor %}
+            </select>
+        </th>
+    </tr>
+</thead>

@@ -1,0 +1,51 @@
+{
+ "moves": {
+  "frontend/drawing_base/fix/as-room-push.ts": {
+   "about": "완료 주문의 AS 도면을 채널톡 도면방으로 보낸다.",
+   "from": [
+    "static/js/drawing/as-room-push.js:post",
+    "static/js/drawing/as-room-push.js:say",
+    "static/js/drawing/as-room-push.js:send"
+   ]
+  },
+  "frontend/drawing_base/fix/picks.ts": {
+   "about": "파일로 올린 도면마다 바꿀 도면을 고르는 칸.",
+   "from": [
+    "static/js/drawing/drawing-fix-picks.js:NEW",
+    "static/js/drawing/drawing-fix-picks.js:fileKeys",
+    "static/js/drawing/drawing-fix-picks.js:create"
+   ]
+  },
+  "frontend/drawing_base/fix/picks-thumb.ts": {
+   "about": "바꿀 도면 고르기에 보이는 작은 그림.",
+   "from": [
+    "static/js/drawing/drawing-fix-picks.js:IMAGE"
+   ]
+  },
+  "frontend/drawing_base/fix/send.ts": {
+   "about": "보내기 미리 보기와 보내기 전 확인 창.",
+   "from": [
+    "static/js/drawing/drawing-fix-send.js:NOTE_MSG",
+    "static/js/drawing/drawing-fix-send.js:PICK_MSG",
+    "static/js/drawing/drawing-fix-send.js:HOTFIX_TEXT",
+    "static/js/drawing/drawing-fix-send.js:ASK_CODES",
+    "static/js/drawing/drawing-fix-send.js:query",
+    "static/js/drawing/drawing-fix-send.js:preview",
+    "static/js/drawing/drawing-fix-send.js:setChanged",
+    "static/js/drawing/drawing-fix-send.js:node",
+    "static/js/drawing/drawing-fix-send.js:ask",
+    "static/js/drawing/drawing-fix-send.js:noAck",
+    "static/js/drawing/drawing-fix-send.js:ackOf",
+    "static/js/drawing/drawing-fix-send.js:gate",
+    "static/js/drawing/drawing-fix-send.js:postJson",
+    "static/js/drawing/drawing-fix-send.js:post"
+   ]
+  },
+  "frontend/drawing_base/css/workbench-fix.css": {
+   "about": "생산으로 넘어간 주문의 도면을 고쳐 보내는 창과 공장 진행 칸.",
+   "from": [
+    "static/css/contexts/drawing/workbench-fix.css"
+   ]
+  }
+ }
+}

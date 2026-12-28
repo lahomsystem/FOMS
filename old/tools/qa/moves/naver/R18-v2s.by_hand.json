@@ -1,0 +1,38 @@
+{
+  "rowOf": {
+    "why": "번호가 같은 줄을 찾는 되풀이를 find 로 줄였다.",
+    "test": "tests/frontend/naver_act/retry.test.ts::보냈으면 끝낸다"
+  },
+  "paintRow": {
+    "why": "상태마다 적을 글을 고르는 일을 함수로 떼고, 늘 켜져 있던 canRun 값을 뺐다. 적는 글과 모양은 전과 같다.",
+    "test": "tests/frontend/naver_act/bulk.test.ts::발송 칸을 고쳐 적는다: %s"
+  },
+  "say": {
+    "why": "띠를 찾는 scopeOf 를 여기에 합쳤다. 띠가 없으면 문서에서 찾고, 적을 자리가 없으면 알림 창을 띄우는 것은 전과 같다.",
+    "test": "tests/frontend/naver_act/bulk.test.ts::글을 적을 자리가 없으면 알림 창을 띄운다"
+  },
+  "scopeOf": {
+    "why": "say 한 곳에서만 써서 그 안에 합쳤다.",
+    "test": "tests/frontend/naver_act/bulk.test.ts::글을 적을 자리가 없으면 알림 창을 띄운다"
+  },
+  "readState": {
+    "why": "then 을 await 로 바꿨다. 못 읽으면 null 을 주는 것은 전과 같다.",
+    "test": "tests/frontend/naver_act/bulk.test.ts::%s"
+  },
+  "watch": {
+    "why": "then 을 await 로 바꾸고 끝났는지를 한 번만 묻는다. 3초 간격 · 스무 번 · 네 번 그대로면 멈추는 것은 전과 같다.",
+    "test": "tests/frontend/naver_act/bulk.test.ts::%s"
+  },
+  "runBulk": {
+    "why": "보내기와 끝 조건을 함수로 떼고 then 을 await 로 바꿨다. 보내는 주소와 몸 · 글 · 단추 잠그기는 전과 같다.",
+    "test": "tests/frontend/naver_act/bulk.test.ts::묻고 나서 한 번만 보낸다"
+  },
+  "retryOne": {
+    "why": "보내기와 끝 조건을 함수로 떼고 then 을 await 로 바꿨다. 보내는 주소와 몸 · 글 · 단추 잠그기는 전과 같다.",
+    "test": "tests/frontend/naver_act/retry.test.ts::묻고 나서 그 집만 한 번 보낸다"
+  },
+  "@304": {
+    "why": "문서 대신 띠에 붙인다. 셸이 화면을 갈아 끼워 스크립트가 여러 번 돌아도 단추를 한 번 누르면 한 번만 보낸다.",
+    "test": "tests/frontend/naver_act/screen.test.ts::나갔다 여러 번 돌아와도 한 번만 보낸다"
+  }
+}

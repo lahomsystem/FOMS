@@ -1,0 +1,1944 @@
+{
+  "version": 1,
+  "policy_ssot": "foms/services/orders/order_mutation_policy.py",
+  "description": "AUTH-01 URL-map inventory: 모든 cookie-auth state-changing route 의 policy_id. mode=guard 는 order_mutation_policy.evaluate_policy 로 §2.1 정책 enforce(before_request enforce_order_mutation_policy). mode=exempt 는 서명 검증 webhook/Function·anonymous RUM 처럼 쿠키 세션 미사용 자기 정책으로 우회. url_map 의 모든 POST/PUT/PATCH/DELETE endpoint 가 여기 등재되어야 하며 미분류=static gate fail(tests/domains/test_auth_enforcement.py).",
+  "exempt_count": 4,
+  "guard_count": 381,
+  "routes": {
+    "admin.discard_sent_unregistered_draft": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/admin/sent-unregistered-drafts/<int:draft_id>/discard"
+    },
+    "admin.naver_ingest_attach_order": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/attach"
+    },
+    "admin.naver_ingest_backfill": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/admin/naver-ingest/backfill"
+    },
+    "admin.naver_ingest_bulk_dispatch": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/admin/naver-ingest/bulk-dispatch"
+    },
+    "admin.naver_ingest_cancel": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/cancel"
+    },
+    "admin.naver_ingest_cancel_approve": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/cancel-approve"
+    },
+    "admin.naver_ingest_create_order": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/create-order"
+    },
+    "admin.naver_ingest_detach_order": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/detach"
+    },
+    "admin.naver_ingest_dock_state": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/dock-state"
+    },
+    "admin.naver_ingest_fulfillment": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/fulfillment"
+    },
+    "admin.naver_ingest_fulfillment_clear": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/fulfillment-clear"
+    },
+    "admin.naver_ingest_ghost_discard": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/ghost/<int:order_id>/discard"
+    },
+    "admin.naver_ingest_ghost_repay_expected": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/ghost/<int:order_id>/repay-expected"
+    },
+    "admin.naver_ingest_ghost_repay_settled": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/ghost/<int:order_id>/repay-settled"
+    },
+    "admin.naver_ingest_mark_reviewed": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/review"
+    },
+    "admin.naver_ingest_origin_cleanup_refresh": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/origin-cleanup/refresh"
+    },
+    "admin.naver_ingest_refresh": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/refresh"
+    },
+    "admin.naver_ingest_refresh_all": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/admin/naver-ingest/refresh-all"
+    },
+    "admin.naver_ingest_repay_reconcile": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/reconcile"
+    },
+    "admin.naver_ingest_return": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/return"
+    },
+    "admin.naver_ingest_return_approve": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/return-approve"
+    },
+    "admin.naver_ingest_return_reject": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:link_id>/return-reject"
+    },
+    "admin.naver_ingest_run_now": {
+      "mode": "guard",
+      "policy_id": "NAVER_INGEST_RUN",
+      "rule": "/admin/naver-ingest/run"
+    },
+    "admin.naver_ingest_save_reject_templates": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/reject-templates"
+    },
+    "admin.naver_ingest_set_app_expiry": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/admin/naver-ingest/app-expiry"
+    },
+    "admin.naver_ingest_set_assignee": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/admin/naver-ingest/<int:order_id>/assignee"
+    },
+    "admin.ops_approval_review": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/admin/ops/approvals/<approval_id>"
+    },
+    "admin.partners_add_user": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/partners/<int:org_id>/users"
+    },
+    "admin.partners_create": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/partners"
+    },
+    "admin.partners_reset_password": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/partners/users/<int:user_id>/password"
+    },
+    "admin.partners_set_user_phone": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/partners/users/<int:user_id>/phone"
+    },
+    "admin.partners_toggle": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/partners/<int:org_id>/toggle"
+    },
+    "admin.partners_toggle_user": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/partners/users/<int:user_id>/toggle"
+    },
+    "admin.partners_upload_logo": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/partners/<int:org_id>/logo"
+    },
+    "admin.turn_area_switch": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/admin/area-switches"
+    },
+    "admin.update_menu": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/admin/update_menu"
+    },
+    "attachments.api_order_attachments_complete": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/attachments/complete"
+    },
+    "attachments.api_order_attachments_delete": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/attachments/<int:attachment_id>"
+    },
+    "attachments.api_order_attachments_patch": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/attachments/<int:attachment_id>"
+    },
+    "attachments.api_order_attachments_reorder": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/attachments/reorder"
+    },
+    "attachments.api_order_attachments_restore": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/attachments/<int:attachment_id>/restore"
+    },
+    "attachments.api_order_attachments_upload": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/attachments"
+    },
+    "attachments.api_upload_session": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/upload/session"
+    },
+    "attachments.api_upload_session_batch": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/upload/session/batch"
+    },
+    "auth.add_user": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/users/add"
+    },
+    "auth.approve_user": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/users/approve/<int:user_id>"
+    },
+    "auth.delete_user": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/users/delete/<int:user_id>"
+    },
+    "auth.edit_user": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/users/edit/<int:user_id>"
+    },
+    "auth.handle_reset_request": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/password-reset/<int:request_id>/handle"
+    },
+    "auth.login": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ANON",
+      "rule": "/login"
+    },
+    "auth.logout": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/logout"
+    },
+    "auth.password_reset_request": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ANON",
+      "rule": "/password-reset/request"
+    },
+    "auth.profile": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/profile"
+    },
+    "auth.register": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ANON",
+      "rule": "/register"
+    },
+    "auth.reject_user": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/users/reject/<int:user_id>"
+    },
+    "auth.switch_back": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/switch-back"
+    },
+    "auth.switch_user": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/switch-user/<int:target_user_id>"
+    },
+    "channel_functions.handle_function": {
+      "mode": "exempt",
+      "reason": "ChannelTalk provider Function - HMAC x-signature 검증이 인증(쿠키 세션 미사용).",
+      "rule": "/api/channel/functions"
+    },
+    "channel_integration.api_channel_push_estimate": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/channel/push-estimate"
+    },
+    "channel_integration.api_channel_push_manual": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/channel/push-manual"
+    },
+    "channel_webhooks.handle_webhook": {
+      "mode": "exempt",
+      "reason": "ChannelTalk provider webhook - HMAC x-signature 검증이 인증(쿠키 세션 미사용).",
+      "rule": "/api/channel/webhooks"
+    },
+    "drawing_request_drawer.api_request_drawer_dismiss": {
+      "mode": "guard",
+      "policy_id": "ARCHIVE_OWN_NOTIFICATION",
+      "rule": "/erp/api/drawing-workbench/request-drawer/dismiss"
+    },
+    "erp_dashboard.erp_dashboard_calendar_colors_save": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/erp/dashboard/calendar-colors"
+    },
+    "erp_estimates.create_order_estimate": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/estimates"
+    },
+    "erp_estimates.delete_estimate": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/estimates/<int:estimate_id>"
+    },
+    "erp_estimates.update_estimate_api": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/estimates/<int:estimate_id>"
+    },
+    "erp_map.api_update_order_address": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/update_address"
+    },
+    "erp_measurement.api_erp_measurement_update": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/erp/measurement/update/<int:order_id>"
+    },
+    "erp_order_draft.api_delete_order_draft": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/erp/order-draft"
+    },
+    "erp_order_draft.api_put_order_draft": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/erp/order-draft"
+    },
+    "erp_order_draft.api_submit_order_draft": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/erp/order-draft/submit"
+    },
+    "erp_order_draft.api_upload_order_draft_attachment": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/erp/order-draft/attachments"
+    },
+    "erp_order_draft_send.api_draft_alimtalk_send": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/erp/order-draft/alimtalk/send"
+    },
+    "erp_order_draft_send.api_draft_channel_push_send": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/erp/order-draft/channel-push/send"
+    },
+    "erp_orders_as.api_as_billing": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/billing"
+    },
+    "erp_orders_as.api_as_cancel": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/cancel"
+    },
+    "erp_orders_as.api_as_close_no_visit": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/close-no-visit"
+    },
+    "erp_orders_as.api_as_complete": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/complete"
+    },
+    "erp_orders_as.api_as_fault": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/fault"
+    },
+    "erp_orders_as.api_as_installer_done": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/installer-done"
+    },
+    "erp_orders_as.api_as_installer_done_cancel": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/installer-done/cancel"
+    },
+    "erp_orders_as.api_as_installer_done_patch": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/installer-done"
+    },
+    "erp_orders_as.api_as_installer_verdict": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/installer-verdict"
+    },
+    "erp_orders_as.api_as_log_append": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/log"
+    },
+    "erp_orders_as.api_as_log_delete": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/log/<log_id>/delete"
+    },
+    "erp_orders_as.api_as_log_patch": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/log/<log_id>"
+    },
+    "erp_orders_as.api_as_register": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/register"
+    },
+    "erp_orders_as.api_as_reopen": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/reopen"
+    },
+    "erp_orders_as.api_as_sales_delivery": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/sales-delivery"
+    },
+    "erp_orders_as.api_as_schedule": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/schedule"
+    },
+    "erp_orders_as.api_as_schedule_link": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/schedule-link"
+    },
+    "erp_orders_as.api_as_start": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/start"
+    },
+    "erp_orders_as.api_as_upload_anchor": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/upload-anchor"
+    },
+    "erp_orders_as.api_as_verdict": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/verdict"
+    },
+    "erp_orders_blueprint.api_blueprint_complete": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/blueprint/complete"
+    },
+    "erp_orders_blueprint.api_delete_blueprint": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/blueprint"
+    },
+    "erp_orders_blueprint.api_upload_blueprint": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/blueprint"
+    },
+    "erp_orders_completion.api_cash_receipt_issue": {
+      "mode": "guard",
+      "policy_id": "FINANCE_MUTATION",
+      "rule": "/api/orders/<int:order_id>/cash-receipt/issue"
+    },
+    "erp_orders_completion.api_settlement_deduction_void": {
+      "mode": "guard",
+      "policy_id": "SALES_COMMISSION_WRITE",
+      "rule": "/api/orders/<int:order_id>/settlement/deductions/<ded_id>/void"
+    },
+    "erp_orders_completion.api_settlement_issue": {
+      "mode": "guard",
+      "policy_id": "FINANCE_MUTATION",
+      "rule": "/api/orders/<int:order_id>/settlement/issue"
+    },
+    "erp_orders_construction.api_construction_complete": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/construction/complete"
+    },
+    "erp_orders_construction.api_construction_evidence": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/construction/evidence"
+    },
+    "erp_orders_construction.api_construction_evidence_remove": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/construction/evidence"
+    },
+    "erp_orders_construction.api_construction_fail": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/construction/fail"
+    },
+    "erp_orders_construction.api_construction_start": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/construction/start"
+    },
+    "erp_orders_construction.api_construction_undo": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/construction/undo"
+    },
+    "erp_orders_cs.api_cs_complete": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/cs/complete"
+    },
+    "erp_orders_draftsman.api_order_assign_draftsman": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/assign-draftsman"
+    },
+    "erp_orders_draftsman.api_order_confirm_drawing_receipt": {
+      "mode": "guard",
+      "policy_id": "DRAWING_RECEIPT",
+      "rule": "/api/orders/<int:order_id>/confirm-drawing-receipt"
+    },
+    "erp_orders_draftsman.api_orders_batch_assign_draftsman": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/batch-assign-draftsman"
+    },
+    "erp_orders_drawing.api_drawing_gateway_complete": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/drawing-gateway/complete"
+    },
+    "erp_orders_drawing.api_drawing_gateway_upload": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/drawing-gateway-upload"
+    },
+    "erp_orders_drawing.api_order_cancel_transfer": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/cancel-transfer"
+    },
+    "erp_orders_drawing.api_order_transfer_drawing": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/transfer-drawing"
+    },
+    "erp_orders_drawing_wizard.api_delete_drawing_wizard_pending": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/drawing-wizard/pending/<sheet_id>"
+    },
+    "erp_orders_drawing_wizard.api_post_drawing_wizard_asset": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/drawing-wizard/asset"
+    },
+    "erp_orders_drawing_wizard.api_post_drawing_wizard_bom_rules": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/drawing-wizard/bom-rules"
+    },
+    "erp_orders_drawing_wizard.api_post_drawing_wizard_import_attachment": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/drawing-wizard/import-attachment"
+    },
+    "erp_orders_drawing_wizard.api_post_drawing_wizard_part_memory": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/drawing-wizard/part-memory"
+    },
+    "erp_orders_drawing_wizard.api_post_drawing_wizard_part_memory_match": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/drawing-wizard/part-memory/match"
+    },
+    "drawing_agent.api_drawing_agent_note_answer": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/drawing-agent/notes/<note_id>/answer"
+    },
+    "erp_orders_drawing_wizard.api_post_drawing_wizard_presets": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/drawing-wizard/presets"
+    },
+    "erp_orders_drawing_wizard.api_post_drawing_wizard_sheet_png": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/drawing-wizard/sheet-png"
+    },
+    "erp_orders_drawing_wizard.api_post_drawing_wizard_transfer_pending": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/drawing-wizard/transfer-pending"
+    },
+    "erp_orders_drawing_wizard.api_put_drawing_wizard": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/drawing-wizard"
+    },
+    "erp_orders_as_drawing.api_as_drawing_cancel": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/drawing/as/cancel"
+    },
+    "erp_orders_as_drawing.api_as_drawing_confirm": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/drawing/as/confirm"
+    },
+    "erp_orders_as_drawing.api_as_drawing_request": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/drawing/as/request"
+    },
+    "erp_orders_as_drawing.api_as_drawing_request_revision": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/drawing/as/request-revision"
+    },
+    "erp_orders_as_drawing.api_as_drawing_start": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/drawing/as/start"
+    },
+    "erp_orders_as_drawing.api_as_drawing_transfer": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/drawing/as/transfer"
+    },
+    "erp_orders_as_drawing_files.api_as_drawing_file_remove": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/drawing/as/files/<file_id>"
+    },
+    "erp_orders_as_drawing_files.api_as_drawing_files_add": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/drawing/as/files"
+    },
+    "erp_orders_item_cancel.api_order_item_cancel_after_confirm": {
+      "mode": "guard",
+      "policy_id": "ITEM_CANCEL",
+      "rule": "/api/orders/<int:order_id>/items/<uid>/cancel"
+    },
+    "erp_orders_drawing_remove.api_drawing_remove_one": {
+      "mode": "guard",
+      "policy_id": "DRAWING_REMOVE_ONE",
+      "rule": "/api/orders/<int:order_id>/drawing/files/remove"
+    },
+    "erp_orders_drawing_fix.api_drawing_fix_start": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/drawing/fix/start"
+    },
+    "erp_orders_drawing_fix.api_drawing_fix_stop": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/drawing/fix/stop"
+    },
+    "erp_orders_drawing_fix.api_drawing_fix_request_reject": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/drawing/fix/requests/<rid>/reject"
+    },
+    "erp_orders_drawing_fix.api_drawing_fix_request_check": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/drawing/fix/requests/<rid>/check"
+    },
+    "erp_orders_sheet_factory.api_order_sheet_factory": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/drawing/sheet-factory"
+    },
+    "erp_orders_production.api_production_cancel": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/cancel"
+    },
+    "erp_orders_production.api_production_change_ack": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_ACK",
+      "rule": "/api/orders/<int:order_id>/production/change-ack"
+    },
+    "erp_orders_as_done.api_production_as_done": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/as-done"
+    },
+    "erp_orders_date_done.api_production_date_done": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/date-done"
+    },
+    "erp_orders_factory_done.api_production_factory_done": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/factory-done"
+    },
+    "erp_orders_final_pen.api_order_final_pen_put": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/final-pen"
+    },
+    "erp_orders_drawing_request.api_production_drawing_request": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/drawing-request"
+    },
+    "erp_orders_drawing_request.api_production_drawing_request_photo": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/drawing-request/photo"
+    },
+    "erp_orders_production.api_production_complete": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/complete"
+    },
+    "erp_orders_production.api_production_defect": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/defect"
+    },
+    "erp_orders_production_defects.api_production_defect_resolve": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/defects/<int:defect_id>/resolve"
+    },
+    "erp_orders_production.api_production_hold": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/hold"
+    },
+    "erp_orders_production.api_production_rework": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/rework"
+    },
+    "erp_orders_production.api_production_start": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/start"
+    },
+    "erp_orders_production.api_production_steps": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/steps"
+    },
+    "erp_orders_production.api_production_uncomplete": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/uncomplete"
+    },
+    "erp_orders_production.api_set_logistics_status": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_EDIT",
+      "rule": "/api/orders/<int:order_id>/logistics"
+    },
+    "erp_orders_revision.api_ack_drawing_order_change": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/drawing/ack-order-change"
+    },
+    "erp_orders_revision.api_order_cancel_revision_request": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/cancel-revision-request"
+    },
+    "erp_orders_revision.api_order_edit_revision_request": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/request-revision/edit"
+    },
+    "erp_orders_revision.api_order_request_revision": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/request-revision"
+    },
+    "erp_orders_revision.api_order_request_revision_check": {
+      "mode": "guard",
+      "policy_id": "DRAWING_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/request-revision-check"
+    },
+    "erp_orders_structured.api_erp_create_draft": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/erp/draft"
+    },
+    "erp_orders_structured.api_erp_discard_draft": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/erp/draft/discard"
+    },
+    "erp_orders_structured.api_erp_draft_autosave": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/erp/draft/autosave"
+    },
+    "erp_orders_structured.api_patch_order_structured_fields": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/structured/fields"
+    },
+    "erp_orders_structured.api_payment_confirm": {
+      "mode": "guard",
+      "policy_id": "FINANCE_MUTATION",
+      "rule": "/api/orders/<int:order_id>/payment-confirm"
+    },
+    "erp_orders_structured.api_put_order_structured": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/structured"
+    },
+    "erp_shipment.api_erp_shipment_settings_save": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_REFERENCE",
+      "rule": "/api/erp/shipment-settings"
+    },
+    "erp_shipment.api_orderer_logos_add": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_REFERENCE",
+      "rule": "/api/erp/orderer-logos"
+    },
+    "erp_shipment.api_orderer_logos_delete": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_REFERENCE",
+      "rule": "/api/erp/orderer-logos/<logo_id>"
+    },
+    "erp_shipment.api_orderer_logos_update": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_REFERENCE",
+      "rule": "/api/erp/orderer-logos/<logo_id>"
+    },
+    "erp_shipment.api_erp_shipment_update": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_ASSIGN",
+      "rule": "/api/erp/shipment/update/<int:order_id>"
+    },
+    "erp_shipment.api_shipment_as_recommendations": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_ASSIGN",
+      "rule": "/api/erp/shipment/as-recommendations"
+    },
+    "erp_shipment.api_shipment_as_recommendations_apply": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_ASSIGN",
+      "rule": "/api/erp/shipment/as-recommendations/apply"
+    },
+    "erp_shipment.api_shipment_as_recommendations_cancel": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_ASSIGN",
+      "rule": "/api/erp/shipment/as-recommendations/cancel"
+    },
+    "erp_shipment.api_shipment_as_recommendations_prewarm": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_ASSIGN",
+      "rule": "/api/erp/shipment/as-recommendations/prewarm"
+    },
+    "erp_shipment.api_confirm_partner_request": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_SCHEDULE_EDIT",
+      "rule": "/api/erp/shipment/partner-requests/<int:order_id>/confirm"
+    },
+    "erp_shipment.api_revert_partner_request": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_SCHEDULE_EDIT",
+      "rule": "/api/erp/shipment/partner-requests/<int:order_id>/revert"
+    },
+    "erp_shipment.api_set_construction_schedule": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_SCHEDULE_EDIT",
+      "rule": "/api/orders/<int:order_id>/construction-schedule"
+    },
+    "erp_shipment.api_shipment_change_ack": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_EDIT",
+      "rule": "/api/orders/<int:order_id>/shipment/change-ack"
+    },
+    "erp_shipment.api_shipment_packing_save": {
+      "mode": "guard",
+      "policy_id": "PACKING_WRITE",
+      "rule": "/api/erp/shipment/packing/<int:order_id>"
+    },
+    "events.api_compensate_change_event": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/change-events/<int:event_id>/compensate"
+    },
+    "events.api_restore_field_change": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/field-changes/<int:change_id>/restore"
+    },
+    "events.api_set_order_change_reason": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/change-reason"
+    },
+    "files.api_image_handoff_put": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/api/files/image-handoff"
+    },
+    "foms_rum.ingest_rum_event": {
+      "mode": "exempt",
+      "reason": "anonymous RUM/Web-Vitals ingest - 무인증·부작용 없음(ingest policy).",
+      "rule": "/api/foms/rum"
+    },
+    "kakao.api_alimtalk_confirm_channel": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/kakao/alimtalk/confirm-channel/<int:order_id>"
+    },
+    "kakao.api_alimtalk_send_manual": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/kakao/alimtalk/send-manual/<int:order_id>"
+    },
+    "notifications.api_notification_ack": {
+      "mode": "guard",
+      "policy_id": "ACK_OWN_NOTIFICATION",
+      "rule": "/erp/api/notifications/<int:notification_id>/ack"
+    },
+    "notifications.api_notification_archive": {
+      "mode": "guard",
+      "policy_id": "ARCHIVE_OWN_NOTIFICATION",
+      "rule": "/erp/api/notifications/<int:notification_id>/archive"
+    },
+    "notifications.api_notification_mark_read": {
+      "mode": "guard",
+      "policy_id": "MARK_OWN_NOTIFICATION_READ",
+      "rule": "/erp/api/notifications/<int:notification_id>/read"
+    },
+    "notifications.api_notifications_archive_all": {
+      "mode": "guard",
+      "policy_id": "ARCHIVE_OWN_NOTIFICATION",
+      "rule": "/erp/api/notifications/archive-all"
+    },
+    "notifications.api_notifications_mark_all_read": {
+      "mode": "guard",
+      "policy_id": "MARK_OWN_NOTIFICATION_READ",
+      "rule": "/erp/api/notifications/read-all"
+    },
+    "notifications.api_notifications_send": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/erp/api/notifications/send"
+    },
+    "notifications.api_urgent_call": {
+      "mode": "guard",
+      "policy_id": "SEND_URGENT_CALL",
+      "rule": "/erp/api/urgent-call"
+    },
+    "notifications_push.push_event": {
+      "mode": "guard",
+      "policy_id": "OWN_PUSH_SELF",
+      "rule": "/erp/api/notifications/push/event"
+    },
+    "notifications_push.push_test": {
+      "mode": "guard",
+      "policy_id": "OWN_PUSH_SELF",
+      "rule": "/erp/api/notifications/push/test"
+    },
+    "notifications_push.subscribe": {
+      "mode": "guard",
+      "policy_id": "CREATE_OWN_PUSH_SUBSCRIPTION",
+      "rule": "/erp/api/notifications/push/subscribe"
+    },
+    "ops_ingest.backup_heartbeat": {
+      "mode": "exempt",
+      "reason": "백업 파이프라인(GitHub Actions) 기계 요청 — HMAC-SHA256 서명(X-FOMS-Backup-Signature)이 인증이며 쿠키 세션을 쓰지 않는다. 비밀 미설정 시 fail-closed(모든 요청 401).",
+      "rule": "/api/ops/backup-heartbeat"
+    },
+    "order_edit.edit_order": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/edit/<int:order_id>"
+    },
+    "order_pages.add_order": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/add"
+    },
+    "order_pages.bulk_action": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/bulk_action"
+    },
+    "order_trash.delete_order": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/delete/<int:order_id>"
+    },
+    "order_trash.restore_orders": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/restore_orders"
+    },
+    "orders.api_bulk_stage_override": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/workflow/stage-override/bulk"
+    },
+    "orders.api_order_call_log": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/call-log"
+    },
+    "orders.api_order_item_construction_done_undo": {
+      "mode": "guard",
+      "policy_id": "ITEM_CONSTRUCTION_DONE_UNDO",
+      "rule": "/api/orders/<int:order_id>/items/<uid>/construction-done/undo"
+    },
+    "orders.api_order_measurement_visit": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/measurement-visit"
+    },
+    "orders.api_order_stage_override": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/workflow/stage-override"
+    },
+    "orders.bulk_update_order_status": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/bulk_update_order_status"
+    },
+    "orders.copy_orders": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/copy"
+    },
+    "orders.mobile_delete_order": {
+      "mode": "guard",
+      "policy_id": "ORDER_SOFT_DELETE",
+      "rule": "/api/orders/<int:order_id>/mobile-delete"
+    },
+    "orders.mobile_restore_order": {
+      "mode": "guard",
+      "policy_id": "ORDER_SOFT_DELETE",
+      "rule": "/api/orders/<int:order_id>/mobile-restore"
+    },
+    "orders.update_order_field": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/update_order_field"
+    },
+    "orders.update_order_status": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/update_order_status"
+    },
+    "orders.update_regional_memo": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/update_regional_memo"
+    },
+    "orders.update_regional_status": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/update_regional_status"
+    },
+    "partner_api.approve_drawing": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/approve-drawing"
+    },
+    "partner_api.change_manager": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/manager"
+    },
+    "partner_api.create_order": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders"
+    },
+    "partner_as.register_as": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/as"
+    },
+    "partner_as.edit_as": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/as/edit"
+    },
+    "partner_as.upload_as_file": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/as/files"
+    },
+    "partner_as.push_as": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/as/push"
+    },
+    "partner_api.request_revision": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/revision"
+    },
+    "partner_api.link_attachment": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/attachments/<int:attachment_id>"
+    },
+    "partner_api.update_info": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/info"
+    },
+    "partner_api.update_items": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/items"
+    },
+    "partner_api.update_my_phone": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/me/phone"
+    },
+    "partner_api.upload_file": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/files"
+    },
+    "production_drawing_notes.api_drawing_note_delete": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/production/drawing-notes"
+    },
+    "production_drawing_notes.api_drawing_note_put": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/production/drawing-notes"
+    },
+    "production_inspect_photos.add_inspect_photo": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_PART_MARK",
+      "rule": "/api/production/inspect-photos"
+    },
+    "production_inspect_photos.delete_inspect_photo": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_PART_MARK",
+      "rule": "/api/production/inspect-photos/<int:photo_id>"
+    },
+    "production_lang.api_production_lang": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/api/production/lang"
+    },
+    "production_materials.api_materials_create": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/production/materials"
+    },
+    "production_materials.api_materials_patch": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/production/materials/<int:material_id>"
+    },
+    "production_materials.api_materials_promote": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/production/materials/promote"
+    },
+    "production_materials.api_materials_reorder": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/production/materials/reorder"
+    },
+    "production_materials.api_order_materials_save": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/production/materials/<path:ident>"
+    },
+    "production_part_marks.api_part_mark": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_PART_MARK",
+      "rule": "/api/production/part-marks"
+    },
+    "production_part_marks.api_part_marks_basic": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_PART_MARK",
+      "rule": "/api/production/part-marks/basic"
+    },
+    "production_pen_log.api_production_pen_log": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/api/production/pen-log"
+    },
+    "production_pen_rec.api_production_pen_rec": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/api/production/pen-rec"
+    },
+    "quest.api_order_quest_approve": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/quest/approve"
+    },
+    "quest.api_order_quest_create": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/quest"
+    },
+    "quest.api_order_quest_update_status": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/orders/<int:order_id>/quest/status"
+    },
+    "installer_pay_api.answer_inquiry": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/inquiries/<int:inquiry_id>"
+    },
+    "installer_pay_api.close_day": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/day-closings"
+    },
+    "installer_pay_api.close_month": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/closings"
+    },
+    "installer_pay_api.create_entry": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/entries"
+    },
+    "installer_pay_api.freight_preview": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/settings/freight-preview"
+    },
+    "installer_pay_api.create_my_inquiry": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/installer-pay/my/inquiries"
+    },
+    "installer_pay_api.manual_distance": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/distances/manual"
+    },
+    "installer_pay_api.mark_paid": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/statements/<int:statement_id>/paid"
+    },
+    "installer_pay_api.refresh_distances": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/distances/refresh"
+    },
+    "installer_pay_api.reopen_month": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/closings/<month>/reopen"
+    },
+    "installer_pay_api.reopen_day": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/day-closings/<day>/reopen"
+    },
+    "installer_pay_api.save_settings": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/settings"
+    },
+    "installer_pay_api.set_check": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/checks"
+    },
+    "installer_pay_api.undo_paid": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/statements/<int:statement_id>/paid/undo"
+    },
+    "installer_pay_api.void_entry": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/entries/<int:entry_id>/void"
+    },
+    "installer_pay_api.create_tick": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/ticks"
+    },
+    "installer_pay_api.void_tick": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/ticks/<int:tick_id>/void"
+    },
+    "installer_pay_api.create_manual_line": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/manual-lines"
+    },
+    "installer_pay_api.void_manual_line": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/manual-lines/<int:entry_id>/void"
+    },
+    "sales_commission_api.cancel_closing": {
+      "mode": "guard",
+      "policy_id": "SALES_COMMISSION_WRITE",
+      "rule": "/api/sales-commission/closings/<int:closing_id>"
+    },
+    "sales_commission_api.close_month": {
+      "mode": "guard",
+      "policy_id": "SALES_COMMISSION_WRITE",
+      "rule": "/api/sales-commission/closings"
+    },
+    "sales_commission_api.mark_closing_paid": {
+      "mode": "guard",
+      "policy_id": "SALES_COMMISSION_WRITE",
+      "rule": "/api/sales-commission/closings/<int:closing_id>/paid"
+    },
+    "sales_commission_api.save_input": {
+      "mode": "guard",
+      "policy_id": "SALES_COMMISSION_WRITE",
+      "rule": "/api/sales-commission/inputs/<int:order_id>"
+    },
+    "sales_freelancers_admin_api.add_rate": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/admin/sales-freelancers/<int:user_id>/rates"
+    },
+    "sales_freelancers_admin_api.save_freelancer": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/admin/sales-freelancers"
+    },
+    "settlement_channel_api.api_settlement_channel_sync": {
+      "mode": "guard",
+      "policy_id": "SETTLEMENT_CHANNEL_SYNC",
+      "rule": "/api/settlement/channel/sync"
+    },
+    "share_api.api_share_create": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/share/create/<int:order_id>"
+    },
+    "share_api.api_share_revoke": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/share/revoke/<int:share_id>"
+    },
+    "regional_share.regional_share_send": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/regional-share/<int:order_id>/send"
+    },
+    "regional_share.regional_share_dismiss": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/regional-share/<int:order_id>/dismiss"
+    },
+    "share_api.api_share_send_alimtalk": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/share/send-alimtalk/<int:share_id>"
+    },
+    "share_api.api_share_send_sms": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/share/send-sms/<int:share_id>"
+    },
+    "storage_dashboard.update_storage_field": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/storage_dashboard/order/<int:order_id>/field"
+    },
+    "team_menus.team_menus_save": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_ADMIN",
+      "rule": "/admin/team-menus/save"
+    },
+    "wdcalculator.api_wdcalculator_delete_category": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/additional-options/categories/<int:category_id>"
+    },
+    "wdcalculator.api_wdcalculator_delete_notes_category": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/notes/categories/<int:category_id>"
+    },
+    "wdcalculator.api_wdcalculator_delete_notes_option": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/notes/categories/<int:category_id>/options/<int:option_id>"
+    },
+    "wdcalculator.api_wdcalculator_delete_option": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/additional-options/categories/<int:category_id>/options/<int:option_id>"
+    },
+    "wdcalculator.api_wdcalculator_delete_product": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/products/<int:product_id>"
+    },
+    "wdcalculator.api_wdcalculator_delete_spec_field_preset": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/spec-field-presets/<field>/<int:preset_id>"
+    },
+    "wdcalculator.api_wdcalculator_estimate": {
+      "mode": "guard",
+      "policy_id": "WDC_ESTIMATE",
+      "rule": "/api/wdcalculator/estimate/<int:estimate_id>"
+    },
+    "wdcalculator.api_wdcalculator_match_order": {
+      "mode": "guard",
+      "policy_id": "WDC_ESTIMATE",
+      "rule": "/api/wdcalculator/match-order"
+    },
+    "wdcalculator.api_wdcalculator_save_category": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/additional-options/categories"
+    },
+    "wdcalculator.api_wdcalculator_save_estimate": {
+      "mode": "guard",
+      "policy_id": "WDC_ESTIMATE",
+      "rule": "/api/wdcalculator/save-estimate"
+    },
+    "wdcalculator.api_wdcalculator_save_notes_category": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/notes/categories"
+    },
+    "wdcalculator.api_wdcalculator_save_notes_option": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/notes/categories/<int:category_id>/options"
+    },
+    "wdcalculator.api_wdcalculator_save_option": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/additional-options/categories/<int:category_id>/options"
+    },
+    "wdcalculator.api_wdcalculator_save_product": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/products"
+    },
+    "wdcalculator.api_wdcalculator_save_spec_field_preset": {
+      "mode": "guard",
+      "policy_id": "WDC_CALCULATE",
+      "rule": "/api/wdcalculator/spec-field-presets"
+    },
+    "wdcalculator.api_wdcalculator_unmatch_order": {
+      "mode": "guard",
+      "policy_id": "WDC_ESTIMATE",
+      "rule": "/api/wdcalculator/unmatch-order"
+    },
+    "partner_api.confirm_drawing_receipt": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/drawing-receipt"
+    },
+    "cs_agent_admin_api.cs_agent_calculator_check": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/admin/cs-agent/calculator-check"
+    },
+    "cs_agent_admin_api.cs_agent_save_settings": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/admin/cs-agent/settings"
+    },
+    "cs_agent_admin_api.cs_agent_switch_draft": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/admin/cs-agent/switch/draft"
+    },
+    "cs_agent_admin_api.cs_agent_switch_loop": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/admin/cs-agent/switch/loop"
+    },
+    "partner_order_delete.delete_order": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/delete"
+    },
+    "partner_channel_push.send_channel_push": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/channel-push"
+    },
+    "partner_channel_push.request_drawing": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/orders/<int:order_id>/request-drawing"
+    },
+    "partner_notice.ack_notice": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/notices/<int:notice_id>/ack"
+    },
+    "notices_admin_api.create_notice": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/admin/notices"
+    },
+    "notices_admin_api.upload_image": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/admin/notices/images"
+    },
+    "notices_admin_api.update_notice": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/admin/notices/<int:notice_id>"
+    },
+    "notices_admin_api.delete_notice": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/admin/notices/<int:notice_id>"
+    },
+    "notices_api.ack_notice": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/api/notices/<int:notice_id>/ack"
+    },
+    "notices_api.read_notice": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/api/notices/<int:notice_id>/read"
+    },
+    "cs_agent_send_api.cs_agent_send": {
+      "mode": "guard",
+      "policy_id": "CS_AGENT_SEND",
+      "rule": "/api/cs-agent/turns/<int:turn_id>/send"
+    },
+    "cs_agent_send_api.cs_agent_discard": {
+      "mode": "guard",
+      "policy_id": "CS_AGENT_SEND",
+      "rule": "/api/cs-agent/turns/<int:turn_id>/discard"
+    },
+    "cs_agent_send_api.cs_agent_rewrite": {
+      "mode": "guard",
+      "policy_id": "CS_AGENT_SEND",
+      "rule": "/api/cs-agent/turns/<int:turn_id>/rewrite"
+    },
+    "cs_agent_send_api.cs_agent_reconcile": {
+      "mode": "guard",
+      "policy_id": "CS_AGENT_SEND",
+      "rule": "/api/cs-agent/turns/<int:turn_id>/reconcile"
+    },
+    "cs_agent_edit_api.cs_agent_edit_detail": {
+      "mode": "guard",
+      "policy_id": "CS_AGENT_SEND",
+      "rule": "/api/cs-agent/turns/<int:turn_id>/edit-detail"
+    },
+    "cs_agent_edit_api.cs_agent_edit_photo_add": {
+      "mode": "guard",
+      "policy_id": "CS_AGENT_SEND",
+      "rule": "/api/cs-agent/turns/<int:turn_id>/edit-photos"
+    },
+    "cs_agent_edit_api.cs_agent_edit_photo_delete": {
+      "mode": "guard",
+      "policy_id": "CS_AGENT_SEND",
+      "rule": "/api/cs-agent/turns/<int:turn_id>/edit-photos/<int:seq>"
+    },
+    "cs_agent_fix_api.cs_agent_fix_decide": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/admin/cs-agent/fix-proposals/<proposal_id>/decide"
+    },
+    "brain_review_api.brain_propose": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals"
+    },
+    "brain_review_api.brain_apply": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals/<int:change_id>/apply"
+    },
+    "brain_review_api.brain_reject": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals/<int:change_id>/reject"
+    },
+    "brain_review_api.brain_unsure": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals/<int:change_id>/unsure"
+    },
+    "brain_review_api.brain_reopen": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals/<int:change_id>/reopen"
+    },
+    "brain_review_api.brain_answer": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals/<int:change_id>/answer"
+    },
+    "brain_review_api.brain_group": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals/group"
+    },
+    "brain_review_api.brain_group_undo": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals/group/undo"
+    },
+    "brain_review_api.brain_bulk_apply": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals/bulk-apply"
+    },
+    "brain_review_api.brain_recheck_confirm": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/recheck/confirm"
+    },
+    "brain_review_api.brain_recheck_link": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/recheck/link"
+    },
+    "brain_review_api.brain_release_rollback": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/brain/releases/<int:number>/rollback"
+    },
+    "brain_review_api.brain_learned_seen": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/brain/learned/<int:change_id>/seen"
+    },
+    "brain_review_api.brain_learned_fix": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/brain/learned/<int:change_id>/fix"
+    },
+    "brain_review_api.brain_learned_undo": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/brain/learned/<int:change_id>/undo"
+    },
+    "brain_review_api.brain_bundle_undo": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/brain/proposals/<int:change_id>/bundle-undo"
+    },
+    "brain_review_api.brain_merge_undo": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/brain/proposals/<int:change_id>/merge-undo"
+    },
+    "brain_review_api.brain_pick": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/brain/proposals/<int:change_id>/pick"
+    },
+    "brain_change_api.brain_change_start": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/change-requests"
+    },
+    "brain_change_api.brain_change_answer": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/change-requests/<int:request_id>/answer"
+    },
+    "brain_change_api.brain_change_apply": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/change-requests/<int:request_id>/apply"
+    },
+    "brain_change_api.brain_change_discard": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/change-requests/<int:request_id>/discard"
+    },
+    "brain_change_api.brain_change_revert": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/change-requests/<int:request_id>/revert"
+    },
+    "brain_chat_api.brain_chat_ask": {
+      "mode": "guard",
+      "policy_id": "BRAIN_ASK",
+      "rule": "/api/brain/chat/ask"
+    },
+    "brain_chat_api.brain_chat_feedback": {
+      "mode": "guard",
+      "policy_id": "BRAIN_ASK",
+      "rule": "/api/brain/chat/questions/<int:question_id>/feedback"
+    },
+    "brain_chat_api.brain_chat_settings_save": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/brain/chat/settings"
+    },
+    "partner_price_list_api.import_price_list": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/admin/partners/<int:org_id>/price-lists/import"
+    },
+    "partner_price_list_api.save_price_list": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/admin/partners/<int:org_id>/price-lists"
+    },
+    "partner_statements_staff_api.open_draft": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/orders/<int:order_id>/draft"
+    },
+    "partner_statements_staff_api.save": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/<int:statement_id>/save"
+    },
+    "partner_statements_staff_api.correct_options": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/<int:statement_id>/options"
+    },
+    "partner_statements_staff_api.recalc": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/<int:statement_id>/recalc"
+    },
+    "partner_statements_staff_api.issue": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/<int:statement_id>/issue"
+    },
+    "partner_statements_staff_api.revise": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/<int:statement_id>/revise"
+    },
+    "partner_statements_staff_api.void": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/<int:statement_id>/void"
+    },
+    "partner_statements_staff_api.discard": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/<int:statement_id>/discard"
+    },
+    "partner_statements_staff_api.issue_complete": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/issue-complete"
+    },
+    "partner_statements_staff_api.save_width_presets": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/width-presets/<int:org_id>"
+    },
+    "partner_price_list_api.save_statement_profile": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/admin/partners/<int:org_id>/statement-profile"
+    },
+    "partner_statements_api.ack": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/statements/<int:statement_id>/ack"
+    },
+    "partner_statements_api.ask": {
+      "mode": "guard",
+      "policy_id": "PARTNER_PORTAL",
+      "rule": "/api/partner/statements/<int:statement_id>/questions"
+    },
+    "partner_statements_staff_api.answer": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/<int:statement_id>/questions/<int:question_id>/answer"
+    },
+    "partner_option_fill_api.fill_save": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/orders/<int:order_id>/options"
+    },
+    "partner_payments_staff_api.record": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-payments"
+    },
+    "partner_payments_staff_api.void": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-payments/<int:payment_id>/void"
+    },
+    "erp_actions_api.erp_actions_approve": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/erp-actions/proposals/<int:proposal_id>/approve"
+    },
+    "erp_actions_api.erp_actions_reject": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/erp-actions/proposals/<int:proposal_id>/reject"
+    },
+    "erp_actions_api.erp_actions_snooze": {
+      "mode": "guard",
+      "policy_id": "STAFF_MUTATION",
+      "rule": "/api/erp-actions/proposals/<int:proposal_id>/snooze"
+    },
+    "ai_staff_api.ai_staff_levels": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/ai-staff/levels"
+    },
+    "ai_staff_api.ai_staff_evals_mark_save": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/ai-staff/evals/marks"
+    },
+    "ai_staff_api.ai_staff_evals_run": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/ai-staff/evals/run"
+    },
+    "ai_staff_api.ai_staff_evals_settings": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/ai-staff/evals/settings"
+    },
+    "ai_staff_api.ai_staff_evals_fix_set": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/ai-staff/evals/fix-set"
+    },
+    "ai_staff_api.ai_staff_evals_grow_save": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/ai-staff/evals/grow"
+    },
+    "brain_chat_api.brain_chat_ask_team": {
+      "mode": "guard",
+      "policy_id": "BRAIN_ASK",
+      "rule": "/api/brain/chat/questions/<int:question_id>/ask-team"
+    },
+    "remake_api.api_remake_photos": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/remake/photos"
+    },
+    "remake_api.api_remake_register": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/remake"
+    },
+    "remake_api.api_remake_cancel": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/remake/cancel"
+    },
+    "remake_api.api_remake_decide": {
+      "mode": "guard",
+      "policy_id": "DRAWING_TEAM",
+      "rule": "/api/orders/<int:order_id>/remake/decide"
+    },
+    "remake_api.api_remake_make": {
+      "mode": "guard",
+      "policy_id": "PRODUCTION_EDIT",
+      "rule": "/api/orders/<int:order_id>/remake/make"
+    },
+    "remake_api.api_remake_visit": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_ASSIGN",
+      "rule": "/api/orders/<int:order_id>/remake/visit"
+    },
+    "remake_api.api_remake_pay_line": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/remake-line"
+    },
+    "installer_dayoff.dayoff_create": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/construction/dayoff"
+    },
+    "installer_dayoff.dayoff_cancel": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_EDIT",
+      "rule": "/api/construction/dayoff/<int:request_id>/cancel"
+    },
+    "shipment_dayoff.dayoff_approve": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_REFERENCE",
+      "rule": "/api/shipment/dayoff/<int:request_id>/approve"
+    },
+    "shipment_dayoff.dayoff_reject": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_REFERENCE",
+      "rule": "/api/shipment/dayoff/<int:request_id>/reject"
+    }
+  }
+}

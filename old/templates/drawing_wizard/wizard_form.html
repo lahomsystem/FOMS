@@ -1,0 +1,67 @@
+{# 종이의 테두리와 아래 표. 새 화면은 wizard_v2_form.html 을 쓴다.
+#}          <div class="dws-form" id="dws-form">
+
+            <div class="dws-outer-border"></div>
+
+            {# 시트 위의 발주 리스트를 켰을 때만 보인다. #}
+            <div class="dws-orderbox" id="dws-orderbox">
+              <div class="dws-orderbox-title">**발주 리스트**</div>
+              <div class="dws-cell-value dws-orderbox-body" data-dws-form-key="order_list"></div>
+            </div>
+
+            <div class="dws-pagebox">
+              <div class="dws-cell-value dws-pageval" data-dws-form-key="page_no"></div>
+            </div>
+
+            <div class="dws-table-frame"></div>
+
+            <div class="dws-hline dws-hline-ab"></div>
+            <div class="dws-hline dws-hline-bc"></div>
+            <div class="dws-hline dws-hline-cd"></div>
+            <div class="dws-vline dws-vline-full dws-v-310"></div>
+            <div class="dws-vline dws-vline-full dws-v-399"></div>
+            <div class="dws-vline dws-vline-full dws-v-728"></div>
+            <div class="dws-vline dws-vline-full dws-v-820"></div>
+            <div class="dws-vline dws-vline-full dws-v-1227"></div>
+            <div class="dws-vline dws-vline-ab dws-v-123"></div>
+            <div class="dws-vline dws-vline-ab dws-v-211"></div>
+            <div class="dws-vline dws-vline-ab dws-v-1330"></div>
+            <div class="dws-vline dws-vline-cd dws-v-89"></div>
+
+            <div class="dws-cell dws-cell-label dws-c-a-l1">시공일자</div>
+            <div class="dws-cell dws-cell-label dws-c-a-l2">고객명</div>
+            <div class="dws-cell dws-cell-label dws-c-a-l3">연락처</div>
+            <div class="dws-cell dws-cell-label dws-c-a-l4">제품명</div>
+            <div class="dws-cell dws-cell-value dws-c-a-product" data-dws-form-key="product_name"></div>
+            <div class="dws-cell dws-cell-label dws-c-a-l5">현장규격</div>
+            <div class="dws-cell dws-cell-value dws-c-a-sitespec" data-dws-form-key="site_spec"></div>
+            <div class="dws-cell dws-cell-label dws-c-a-l6">영 업 담 당</div>
+            <div class="dws-cell dws-cell-value dws-c-a-sales" data-dws-form-key="sales_manager"></div>
+
+            <div class="dws-cell dws-cell-value dws-c-b-cdate" data-dws-form-key="construction_date"></div>
+            <div class="dws-cell dws-cell-value dws-c-b-cname" data-dws-form-key="customer_name"></div>
+            <div class="dws-cell dws-cell-value dws-c-b-phone" data-dws-form-key="phone"></div>
+            <div class="dws-cell dws-cell-label dws-c-b-l1">색 상</div>
+            <div class="dws-cell dws-cell-value dws-cell-red dws-c-b-color" data-dws-form-key="color"></div>
+            <div class="dws-cell dws-cell-label dws-c-b-l2">시공자수</div>
+            <div class="dws-cell dws-cell-value dws-c-b-w300" data-dws-form-key="spec_w300"></div>
+            <div class="dws-cell dws-cell-label dws-c-b-l3">담당연락처</div>
+            <div class="dws-cell dws-cell-value dws-c-b-mphone" data-dws-form-key="manager_phone"></div>
+
+            <div class="dws-cell dws-cell-label dws-c-cd-addrlabel">주 소</div>
+            <div class="dws-cell dws-cell-value dws-cell-addr dws-c-cd-addr" data-dws-form-key="address"></div>
+            <div class="dws-cell dws-cell-label dws-c-c-handlelabel">손잡이</div>
+            <div class="dws-cell dws-cell-value dws-cell-red dws-c-c-handle" data-dws-form-key="handle"></div>
+            <div class="dws-cell dws-cell-label dws-c-d-drawerlabel">서 랍</div>
+            <div class="dws-cell dws-cell-value dws-cell-red dws-c-d-drawer" data-dws-form-key="drawer"></div>
+            <div class="dws-cell dws-cell-label dws-c-cd-etclabel">기타</div>
+            <div class="dws-cell dws-cell-value dws-c-cd-misc" data-dws-form-key="misc"></div>
+
+            <div class="dws-cell dws-c-cd-logo" id="dws-logo-cell" data-dws-logo>
+              <div class="dws-logo-box">
+                <img class="dws-logo-img" id="dws-logo-img" alt="발주사 로고" hidden>
+              </div>
+            </div>
+
+            <div class="dws-drew">DREW :&nbsp;<span class="dws-drew-val" data-dws-form-key="drew"></span></div>
+          </div>

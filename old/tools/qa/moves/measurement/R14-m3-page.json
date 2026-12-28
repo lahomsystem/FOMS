@@ -1,0 +1,136 @@
+{
+  "moves": {
+    "templates/measure/page.html": {
+      "about": "실측 현황 화면의 틀.",
+      "from": [
+        "templates/measurement/dashboard.html"
+      ]
+    },
+    "templates/measure/fragment.html": {
+      "about": "셸이 탭 안에 끼우는 실측 현황 조각.",
+      "from": [
+        "templates/measurement/partials/dashboard_fragment.html"
+      ]
+    },
+    "templates/measure/scripts.html": {
+      "about": "실측 현황 화면이 싣는 스크립트.",
+      "from": [
+        "templates/measurement/partials/dashboard_scripts.html"
+      ]
+    },
+    "templates/measure/body.html": {
+      "about": "실측 현황 화면의 본문.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html"
+      ]
+    },
+    "templates/measure/header.html": {
+      "about": "PC 화면의 머리.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:21-43"
+      ]
+    },
+    "templates/measure/filters.html": {
+      "about": "PC 표 위의 거르기.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:82-126"
+      ]
+    },
+    "templates/measure/days.html": {
+      "about": "날짜별 실측 건수.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:129-166"
+      ]
+    },
+    "templates/measure/notes.html": {
+      "about": "표 위의 요약과 안내.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:757-803"
+      ]
+    },
+    "templates/measure/table_head.html": {
+      "about": "실측 표의 열 너비와 머리 줄.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:805-826"
+      ]
+    },
+    "templates/measure/row.html": {
+      "about": "실측 표의 주문 한 줄.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:854-930"
+      ]
+    },
+    "templates/measure/detail.html": {
+      "about": "주문 줄을 펼치면 나오는 속.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:934-1130"
+      ]
+    },
+    "templates/measure/detail_info.html": {
+      "about": "펼친 줄의 기본 정보와 일정.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:956-986"
+      ]
+    },
+    "templates/measure/detail_products.html": {
+      "about": "펼친 줄의 제품들.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:991-1127"
+      ]
+    },
+    "templates/measure/delivery_rows.html": {
+      "about": "실측 길에 함께 전달할 AS 줄.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:1133-1152"
+      ]
+    },
+    "templates/measure/undated.html": {
+      "about": "실측일이 정해지지 않은 주문을 보여 주는 창.",
+      "from": [
+        "templates/measurement/partials/dashboard_main.html:1174-1222"
+      ]
+    },
+    "templates/measure/delivery_cards.html": {
+      "about": "함께 전달할 AS 카드.",
+      "from": [
+        "templates/measurement/partials/sales_delivery_cards.html"
+      ]
+    },
+    "templates/measure/day_counts.html": {
+      "about": "날짜 한 칸의 전체 · 지방 · 수도권 건수.",
+      "from": [
+        "templates/measurement/partials/scheduler_count_badges.html"
+      ]
+    },
+    "templates/measure/naver_strip.html": {
+      "about": "그날 실측한 네이버 주문의 발송처리 띠.",
+      "from": [
+        "templates/measurement/partials/naver_dispatch_strip.html"
+      ]
+    },
+    "templates/measure/tablet.html": {
+      "about": "태블릿 가로 화면의 목록과 상세.",
+      "from": [
+        "templates/measurement/partials/tablet_split_body.html"
+      ]
+    },
+    "templates/measure/phone_filters.html": {
+      "about": "휴대폰 화면의 거르기.",
+      "from": [
+        "templates/measurement/partials/mobile_filters.html"
+      ]
+    },
+    "templates/measure/phone_days.html": {
+      "about": "휴대폰 화면의 날짜 고르기.",
+      "from": [
+        "templates/measurement/partials/mobile_dates.html"
+      ]
+    },
+    "templates/measure/phone_list.html": {
+      "about": "휴대폰 화면의 주문 목록.",
+      "from": [
+        "templates/measurement/partials/mobile_list.html"
+      ]
+    }
+  }
+}

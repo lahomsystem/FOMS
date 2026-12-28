@@ -1,0 +1,104 @@
+{
+  "moves": {
+    "foms/core/board_cache/connection.py": {
+      "about": "목록 캐시가 쓰는 Redis 연결과 캐시 이름.",
+      "from": [
+        "foms/services/common/dashboard_cache.py:KEY_VERSION",
+        "foms/services/common/dashboard_cache.py:CACHE_KEY_PREFIX",
+        "foms/services/common/dashboard_cache.py:TTL_SUMMARY_COUNTS",
+        "foms/services/common/dashboard_cache.py:TTL_PANEL_ROWS",
+        "foms/services/common/dashboard_cache.py:TTL_ATTACHMENT_COUNT_MAP",
+        "foms/services/common/dashboard_cache.py:TTL_ASSIGNEE_OPTIONS_LOOKUP",
+        "foms/services/common/dashboard_cache.py:TTL_PAYLOAD_ASSEMBLY",
+        "foms/services/common/dashboard_cache.py:_ENV_FLAG",
+        "foms/services/common/dashboard_cache.py:_REDIS_URL_ENV",
+        "foms/services/common/dashboard_cache.py:REDIS_INIT_RETRY_SECONDS",
+        "foms/services/common/dashboard_cache.py:_redis_lock",
+        "foms/services/common/dashboard_cache.py:_redis_client",
+        "foms/services/common/dashboard_cache.py:_redis_retry_at",
+        "foms/services/common/dashboard_cache.py:_env_truthy",
+        "foms/services/common/dashboard_cache.py:is_dashboard_micro_cache_enabled",
+        "foms/services/common/dashboard_cache.py:get_dashboard_redis",
+        "foms/services/common/dashboard_cache.py:reset_dashboard_cache_runtime_for_tests",
+        "foms/services/common/dashboard_cache.py:_fingerprint_hash",
+        "foms/services/common/dashboard_cache.py:build_dashboard_cache_key"
+      ]
+    },
+    "foms/core/board_cache/families.py": {
+      "about": "캐시를 함께 비우는 목록 묶음과, 단계 · 일정에 따라 비울 묶음을 고르는 규칙.",
+      "from": [
+        "foms/services/common/dashboard_cache.py:DASHBOARD_FAMILY_ORDERS",
+        "foms/services/common/dashboard_cache.py:DASHBOARD_FAMILY_MEASUREMENT",
+        "foms/services/common/dashboard_cache.py:DASHBOARD_FAMILY_SHIPMENT",
+        "foms/services/common/dashboard_cache.py:DASHBOARD_FAMILY_CONSTRUCTION",
+        "foms/services/common/dashboard_cache.py:DASHBOARD_FAMILY_HISTORY",
+        "foms/services/common/dashboard_cache.py:DASHBOARD_FAMILY_PRODUCTION",
+        "foms/services/common/dashboard_cache.py:DASHBOARD_FAMILY_DRAWING",
+        "foms/services/common/dashboard_cache.py:ALL_DASHBOARD_FAMILIES",
+        "foms/services/common/dashboard_cache.py:ATTACHMENT_DASHBOARD_FAMILIES",
+        "foms/services/common/dashboard_cache.py:_STAGE_CODE_TO_FAMILY",
+        "foms/services/common/dashboard_cache.py:stage_code_to_dashboard_family",
+        "foms/services/common/dashboard_cache.py:_SCHEDULE_KIND_FAMILIES",
+        "foms/services/common/dashboard_cache.py:dashboard_families_for_schedule_change",
+        "foms/services/common/dashboard_cache.py:MUTATION_CACHE_INTENT_KEY",
+        "foms/services/common/dashboard_cache.py:dashboard_families_for_mutation_intent"
+      ]
+    },
+    "foms/core/board_cache/order_save.py": {
+      "about": "주문 한 건을 저장하기 전과 뒤를 견주어, 비울 목록 묶음을 고른다.",
+      "from": [
+        "foms/services/common/dashboard_cache.py:CONSTRUCTION_SUMMARY_STAGE_CODES",
+        "foms/services/common/dashboard_cache.py:PRODUCTION_SUMMARY_STAGE_CODES",
+        "foms/services/common/dashboard_cache.py:DASHBOARD_DATE_WINDOW_DAYS",
+        "foms/services/common/dashboard_cache.py:_ORDERS_ONLY_STAGE_CODES",
+        "foms/services/common/dashboard_cache.py:_ISO_DATE_PREFIX_RE",
+        "foms/services/common/dashboard_cache.py:_as_dict",
+        "foms/services/common/dashboard_cache.py:_norm_stage",
+        "foms/services/common/dashboard_cache.py:_norm_date",
+        "foms/services/common/dashboard_cache.py:_date_tuple",
+        "foms/services/common/dashboard_cache.py:_frozen",
+        "foms/services/common/dashboard_cache.py:_any_date_in_window",
+        "foms/services/common/dashboard_cache.py:_remake_visit_dates",
+        "foms/services/common/dashboard_cache.py:order_dashboard_cache_axes",
+        "foms/services/common/dashboard_cache.py:dashboard_families_for_order_save"
+      ]
+    },
+    "foms/core/board_cache/slices.py": {
+      "about": "목록 화면이 셈한 것을 Redis 에 담아 두고 읽으며, 주문이 바뀌면 비운다.",
+      "from": [
+        "foms/services/common/dashboard_cache.py:T",
+        "foms/services/common/dashboard_cache.py:_SINGLEFLIGHT_LOCK_TTL_S",
+        "foms/services/common/dashboard_cache.py:_SINGLEFLIGHT_WAIT_MAX_S",
+        "foms/services/common/dashboard_cache.py:_SINGLEFLIGHT_POLL_S",
+        "foms/services/common/dashboard_cache.py:_json_dumps_dto",
+        "foms/services/common/dashboard_cache.py:_json_loads_dto",
+        "foms/services/common/dashboard_cache.py:_release_singleflight_lock",
+        "foms/services/common/dashboard_cache.py:get_or_compute_dashboard_slice",
+        "foms/services/common/dashboard_cache.py:invalidate_dashboard_family",
+        "foms/services/common/dashboard_cache.py:invalidate_dashboard_families",
+        "foms/services/common/dashboard_cache.py:invalidate_order_dashboard_families",
+        "foms/services/common/dashboard_cache.py:invalidate_all_dashboard_slice_caches",
+        "foms/services/common/dashboard_cache.py:invalidate_dashboard_caches_after_delete_transition",
+        "foms/services/common/dashboard_cache.py:invalidate_dashboard_families_for_order_save",
+        "foms/services/common/dashboard_cache.py:register_dashboard_cache_invalidation_listener"
+      ]
+    },
+    "foms/core/board_cache/observe.py": {
+      "about": "요청 하나가 어떤 조각을 캐시에서 읽고 어떤 조각을 다시 셈했는지 적어 두는 진단.",
+      "from": [
+        "foms/services/common/dashboard_cache.py:_SLICE_OBS_KEY",
+        "foms/services/common/dashboard_cache.py:record_slice_observation",
+        "foms/services/common/dashboard_cache.py:format_slice_observations"
+      ]
+    },
+    "foms/core/board_cache/sweep.py": {
+      "about": "Redis 에서 목록 묶음 하나의 캐시를 지운다.",
+      "from": [
+        "foms/services/common/dashboard_cache.py:_INVALIDATE_SCAN_COUNT",
+        "foms/services/common/dashboard_cache.py:_INVALIDATE_DELETE_BATCH",
+        "foms/services/common/dashboard_cache.py:_INVALIDATE_MAX_KEYS"
+      ]
+    }
+  },
+  "lift_imports": true
+}

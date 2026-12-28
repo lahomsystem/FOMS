@@ -1,0 +1,7 @@
+# 실측 현황(휴대폰)에서 눌러야 나오는 것: 갈래 탭, 모두 펴기, 펼친 묶음, 주문 창과 다음 주문
+/erp/measurement >> :nth-match([data-meas-glance-tab], 2)
+/erp/measurement >> [data-meas-glance-all]
+/erp/measurement >> [data-meas-glance-tog]
+/erp/measurement >> [data-meas-glance-all] >> [data-meas-glance-row]
+/erp/measurement >> [data-meas-glance-all] >> :nth-match([data-meas-glance-row], 2)
+/erp/measurement >> [data-meas-glance-all] >> [data-meas-glance-row] >> :nth-match([data-meas-sheet-step], 2)

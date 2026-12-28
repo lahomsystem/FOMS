@@ -1,0 +1,4 @@
+{
+  "screens": { "crew-pay-my": "my.ts", "crew-pay": "main.ts" },
+  "styles": { "crew-pay-my.css": "my.css", "crew-pay.css": "main.css" }
+}

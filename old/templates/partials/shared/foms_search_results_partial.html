@@ -1,0 +1,61 @@
+{# P1-02: HTMX / fetch target — grouped search hits #}
+{% macro _items(items) -%}
+  {% for item in items %}
+    <li>
+      <a class="foms-search-overlay__link" href="{{ item.href }}" data-search-result data-foms-erp-no-shell="1">
+        <span class="foms-search-overlay__link-title">{{ item.title }}</span>
+        {% if item.order_id and item.stage_label %}
+          <span class="foms-search-overlay__link-sub">#{{ item.order_id }} · {{ item.stage_label }}{% if item.schedule_summary %} · {{ item.schedule_summary }}{% endif %}{% if item.phone %} · {{ item.phone }}{% endif %}</span>
+        {% elif item.phone %}
+          <span class="foms-search-overlay__link-sub">{{ item.phone }}</span>
+        {% elif item.subtitle and not item.address %}
+          <span class="foms-search-overlay__link-sub">{{ item.subtitle }}{% if item.schedule_summary %} · {{ item.schedule_summary }}{% endif %}</span>
+        {% endif %}
+        {% if item.address %}
+          <span class="foms-search-overlay__link-meta">{{ item.address }}</span>
+        {% endif %}
+      </a>
+    </li>
+  {% else %}
+    <li class="foms-search-overlay__empty">결과 없음</li>
+  {% endfor %}
+{%- endmacro %}
+
+{% if active_group == 'all' %}
+  {# 전체 탭: 한 주문이 고객·주문·도면 세 묶음에 겹쳐 세 줄로 보이던 것을 한 줄로.
+     앞 묶음이 이긴다(고객 → 주문 → 도면). 줄마다 #번호·단계가 붙어 정보는 남는다. #}
+  {% set _seen = namespace(ids=[], any=false) %}
+  {% for group_id, label in [('customer', '고객'), ('order', '주문'), ('drawing', '도면')] %}
+    {% set items = [] %}
+    {% for item in results.get(group_id, []) %}
+      {% if item.order_id not in _seen.ids %}
+        {% set _ = items.append(item) %}
+        {% set _seen.ids = _seen.ids + [item.order_id] %}
+      {% endif %}
+    {% endfor %}
+    {% if items %}
+      {% set _seen.any = true %}
+      <section class="foms-search-overlay__group" data-group="{{ group_id }}">
+        <h4 class="foms-search-overlay__group-title">{{ label }}</h4>
+        <ul class="foms-search-overlay__items">{{ _items(items) }}</ul>
+      </section>
+    {% endif %}
+  {% endfor %}
+  {% if not _seen.any %}
+    <p class="foms-search-overlay__empty">검색 결과가 없습니다.</p>
+  {% endif %}
+{% else %}
+  <ul class="foms-search-overlay__items">{{ _items(results.get(active_group, [])) }}</ul>
+{% endif %}
+{# 미리보기는 묶음마다 8건까지다. 검색 키·최근 검색과 같은 전체 결과 화면으로 가는 입구. #}
+{# 시공팀은 이력 화면이 없어 '전체 결과 보기'를 내지 않는다(2026-12-12 사장님 결정). #}
+{% if query and not (current_user and (current_user.team or '') == 'CONSTRUCTION') %}
+  <a
+    class="foms-search-overlay__link foms-search-overlay__history-fallback"
+    href="{{ url_for('erp_history.history_dashboard', q=query, from_search=1) }}"
+    data-foms-erp-no-shell="1"
+    data-search-history-fallback>
+    <span class="foms-search-overlay__link-title">전체 결과 보기</span>
+    <span class="foms-search-overlay__link-sub">{{ query }} · 끝난 주문 포함</span>
+  </a>
+{% endif %}

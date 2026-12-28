@@ -1,0 +1,53 @@
+# 지도에서 DB 를 고치는 주소. tools/qa/fixtures/site_map.py 자료와 함께 쓰고, 위에서 아래로 차례대로 돌려야 한다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 좌표 없는 주문은 한 번 맡기면 '찾는 중'이 되어 다시 맡기지 않는다.
+
+# 주소 고치기: 계정마다 · 빈 주소 · 없는 주문 · 좌표가 이미 있는 집과 없는 집
+# 생산팀과 시공팀은 비교 도구가 첫 화면에서 CSRF 토큰을 받지 못해 넣지 않았다. 권한은 시험이 본다.
+POST /api/orders/11/update_address {"address": "서울 시험로 111"}
+@sales POST /api/orders/19/update_address {"address": "  서울 시험로 119  "}
+@measurer POST /api/orders/24/update_address {"address": "서울 시험로 124"}
+POST /api/orders/35/update_address {"address": "서울 시험로 135"}
+POST /api/orders/51/update_address {"address": "서울 시험로 151"}
+POST /api/orders/11/update_address {"address": "서울 시험로 111"}
+POST /api/orders/12/update_address {"address": "   "} => 400
+POST /api/orders/12/update_address {} => 400
+POST /api/orders/999999/update_address {"address": "서울 시험로 1"} => 404
+POST /api/orders/34/update_address {"address": "서울 시험로 134"}
+@viewer POST /api/orders/13/update_address {"address": "권한 viewer"} => 403
+@accounting POST /api/orders/13/update_address {"address": "권한 accounting"}
+@cs_manager POST /api/orders/13/update_address {"address": "권한 cs_manager"}
+@freelancer POST /api/orders/13/update_address {"address": "권한 freelancer"} => 404
+/api/map_data?dashboard=measurement&date=2026-12-16
+
+# 좌표 찾기 맡기기: 처음 맡긴 뒤 다시 열면 더 맡기지 않는다
+/api/map_data?dashboard=measurement&date=2026-12-17&enqueue=1
+/api/map_data?dashboard=measurement&date=2026-12-16&enqueue=1
+/api/map_data?dashboard=measurement&date=2026-12-16&enqueue=1
+/api/map_data?dashboard=as&enqueue=1&bucket=unassigned
+/api/map_data?dashboard=as&enqueue=1
+/api/map_data?dashboard=shipment&date=2026-12-24&enqueue=1
+/api/map_data?dashboard=shipment&o=73-1&enqueue=1
+/api/map_data?enqueue=1&date=2026-12-16
+/api/map_data?enqueue=1
+
+# 서버가 만든 지도: 실측 · AS · 일반 · 핀 없음 · 주문 없음
+/api/generate_map?dashboard=measurement&date=2026-12-16
+/api/generate_map?dashboard=measurement&date=2026-12-16&title=%3C%EC%8B%9C%ED%97%98%3E%20%26%20%EC%A7%80%EB%8F%84
+@sales /api/generate_map?dashboard=measurement&date=2026-12-16&mine=1
+/api/generate_map?dashboard=measurement&date=2026-12-18
+/api/generate_map?dashboard=measurement&date=2030-01-01
+/api/generate_map?dashboard=measurement&date=2026-12-17&manager=%EC%8B%9C%ED%97%98%EC%8B%A4%EC%B8%A1
+/api/generate_map?dashboard=measurement
+/api/generate_map?dashboard=as
+/api/generate_map?dashboard=as&title=
+/api/generate_map?dashboard=as&title=%3C%EC%8B%9C%ED%97%98%3E%20%26%20%EC%A7%80%EB%8F%84&bucket=pending
+/api/generate_map?dashboard=as&q=%EC%97%86%EB%8A%94%EB%A7%90
+/api/generate_map?dashboard=as&q=AS%EC%A2%8C%ED%91%9C%EC%97%86%EC%9D%8C
+/api/generate_map?dashboard=as&avail_days=weekend&limit=2
+/api/generate_map
+/api/generate_map?date=2026-12-16
+/api/generate_map?title=%3C%EC%8B%9C%ED%97%98%3E%20%26%20%EC%A7%80%EB%8F%84&status=DRAWING
+/api/generate_map?status=ZZZ
+/api/generate_map?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%97%86%EB%8A%94%EC%A3%BC%EC%86%8C
+/api/generate_map?dashboard=shipment&date=2026-12-24
+@viewer /api/generate_map?date=2026-12-16

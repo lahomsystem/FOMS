@@ -1,0 +1,147 @@
+{
+  "after": [
+    "R6-c6.json"
+  ],
+  "moves": {
+    "frontend/crew_pay/tab/sums.ts": {
+      "about": "여러 조각이 함께 쓰는 셈.",
+      "from": [
+        "static/js/settlement/installer-pay-detail-manual.js:P.manualSum as manualSum"
+      ]
+    },
+    "frontend/crew_pay/tab/inquiry-list.ts": {
+      "about": "기사가 보낸 문의를 달마다 받아 두고, 답하지 않은 문의가 있으면 확인 끝을 누를 때 묻는다.",
+      "from": [
+        "static/js/settlement/installer-pay-inquiry.js:refresh as refreshInquiries",
+        "static/js/settlement/installer-pay-inquiry.js:mine as inquiriesOf",
+        "static/js/settlement/installer-pay-inquiry.js:P.inquiryGuard as askIfUnanswered",
+        "static/js/settlement/installer-pay-inquiry.js:apiUrl",
+        "static/js/settlement/installer-pay-inquiry.js:monthOf"
+      ]
+    },
+    "frontend/crew_pay/tab/table/people.ts": {
+      "about": "달 표에 보일 사람과 그 사람들의 돈.",
+      "from": [
+        "static/js/settlement/installer-pay-rows.js:groupKey as taxTypeOf",
+        "static/js/settlement/installer-pay-rows.js:nameOf",
+        "static/js/settlement/installer-pay-rows.js:num as numberOr0",
+        "static/js/settlement/installer-pay-rows.js:byName",
+        "static/js/settlement/installer-pay-rows.js:hasCustomer",
+        "static/js/settlement/installer-pay-rows.js:round1 as roundUnits",
+        "static/js/settlement/installer-pay-rows.js:P.pickedPeople as pickedPeople",
+        "static/js/settlement/installer-pay-rows.js:P.visiblePeople as visiblePeople",
+        "static/js/settlement/installer-pay-rows.js:whole as showsEveryone",
+        "static/js/settlement/installer-pay-rows.js:unitsOf",
+        "static/js/settlement/installer-pay-rows.js:taxOf",
+        "static/js/settlement/installer-pay-rows.js:P.ipPartial as showsSomeDays",
+        "static/js/settlement/installer-pay-rows.js:P.ipMoney as moneyOf",
+        "static/js/settlement/installer-pay-rows.js:sumOf as sumMoney"
+      ]
+    },
+    "frontend/crew_pay/tab/table/cells.ts": {
+      "about": "달 표와 한 해 표가 함께 쓰는 칸.",
+      "from": [
+        "static/js/settlement/installer-pay-rows.js:unitsText",
+        "static/js/settlement/installer-pay-rows.js:numTd as numberCell",
+        "static/js/settlement/installer-pay-rows.js:boldTd as boldCell",
+        "static/js/settlement/installer-pay-rows.js:payPill as taxPill",
+        "static/js/settlement/installer-pay-rows.js:extraTd as extrasCell",
+        "static/js/settlement/installer-pay-rows.js:emptyRow",
+        "static/js/settlement/installer-pay-rows.js:groupHead"
+      ]
+    },
+    "frontend/crew_pay/tab/table/rows.ts": {
+      "about": "달과 하루의 사람별 표.",
+      "from": [
+        "static/js/settlement/installer-pay-rows.js:netNote as taxNote",
+        "static/js/settlement/installer-pay-rows.js:netTd as payCell",
+        "static/js/settlement/installer-pay-rows.js:personRow",
+        "static/js/settlement/installer-pay-rows.js:sumRow as moneyCells",
+        "static/js/settlement/installer-pay-rows.js:P.renderRows as drawMonth",
+        "static/js/settlement/installer-pay-rows.js:unitsHead",
+        "static/js/settlement/installer-pay-rows.js:P.markOpenRow as markOpen"
+      ]
+    },
+    "frontend/crew_pay/tab/table/year-rows.ts": {
+      "about": "한 해의 사람별 표.",
+      "from": [
+        "static/js/settlement/installer-pay-rows.js:monthKeys as monthsOf",
+        "static/js/settlement/installer-pay-rows.js:yearCells as sumCells",
+        "static/js/settlement/installer-pay-rows.js:yearSum as sumPeople",
+        "static/js/settlement/installer-pay-rows.js:yearSumRow as sumRow",
+        "static/js/settlement/installer-pay-rows.js:P.renderYearRows as drawYear"
+      ]
+    },
+    "frontend/crew_pay/tab/table/part.ts": {
+      "about": "표 조각을 탭에 끼운다.",
+      "from": [
+        "static/js/settlement/installer-pay-rows.js:swapHead as tablePart"
+      ]
+    },
+    "frontend/crew_pay/tab/table/totals.ts": {
+      "about": "표 위의 숫자 칸.",
+      "from": [
+        "static/js/settlement/installer-pay-kpis.js:num",
+        "static/js/settlement/installer-pay-kpis.js:kpi as fill",
+        "static/js/settlement/installer-pay-kpis.js:sumPeople as sumOf",
+        "static/js/settlement/installer-pay-kpis.js:mainKpi as moneyBox",
+        "static/js/settlement/installer-pay-kpis.js:issuesKpi as checksBox",
+        "static/js/settlement/installer-pay-kpis.js:monthSummary as monthSum",
+        "static/js/settlement/installer-pay-kpis.js:yearSummary as yearSum",
+        "static/js/settlement/installer-pay-kpis.js:P.renderKpis as draw"
+      ]
+    },
+    "frontend/crew_pay/tab/closing/paid.ts": {
+      "about": "돈을 드렸는지 본다.",
+      "from": [
+        "static/js/settlement/installer-pay-close.js:isPaid",
+        "static/js/settlement/installer-pay-close.js:unpaidPeople"
+      ]
+    },
+    "frontend/crew_pay/tab/closing/notices.ts": {
+      "about": "마감을 막는 까닭과 사람별 알림을 글로 바꾼다.",
+      "from": [
+        "static/js/settlement/installer-pay-close.js:blockText",
+        "static/js/settlement/installer-pay-close.js:noticeText",
+        "static/js/settlement/installer-pay-close.js:P.noticesOf as noticesOf"
+      ]
+    },
+    "frontend/crew_pay/tab/closing/buttons.ts": {
+      "about": "마감 띠 · 표 · 내역 창의 단추가 함께 쓰는 속성.",
+      "from": [
+        "static/js/settlement/installer-pay-close.js:btn as actButton"
+      ]
+    },
+    "frontend/crew_pay/tab/closing/check-cell.ts": {
+      "about": "표의 확인 끝 칸과 돈 드림 칸.",
+      "from": [
+        "static/js/settlement/installer-pay-close.js:checkCell",
+        "static/js/settlement/installer-pay-close.js:paidCell",
+        "static/js/settlement/installer-pay-close.js:P.decoratePerson as decoratePerson"
+      ]
+    },
+    "frontend/crew_pay/tab/closing/actions.ts": {
+      "about": "확인 끝 · 마감 · 마감 풀기 · 돈 드림을 저장한다.",
+      "from": [
+        "static/js/settlement/installer-pay-close.js:attr",
+        "static/js/settlement/installer-pay-close.js:P.isAdmin as isAdmin",
+        "static/js/settlement/installer-pay-close.js:q",
+        "static/js/settlement/installer-pay-close.js:isYear",
+        "static/js/settlement/installer-pay-close.js:curMonth",
+        "static/js/settlement/installer-pay-close.js:toast",
+        "static/js/settlement/installer-pay-close.js:toggleCheck",
+        "static/js/settlement/installer-pay-close.js:runClose as closeMonth",
+        "static/js/settlement/installer-pay-close.js:openReopen as askReopen",
+        "static/js/settlement/installer-pay-close.js:openPaid as askPaid",
+        "static/js/settlement/installer-pay-close.js:openPaidAll as askPaidAll",
+        "static/js/settlement/installer-pay-close.js:openUndoPaid as askPaidUndo",
+        "static/js/settlement/installer-pay-close.js:P.bindClose as listenToClosing"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-rows.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-kpis.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-close.js": "dist/crew-pay.js"
+  }
+}

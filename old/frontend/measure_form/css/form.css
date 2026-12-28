@@ -1,0 +1,245 @@
+/* 입력 양식의 카드 · 칸 · 규격 · 사진 · 저장 상태. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 서버에서 받은 주문을 스크립트가 카드로 그린다. 장갑을 끼고도 누르게 치수 칸을 52px 로 크게 둔다. */
+
+  /* 로딩·안내·빈 상태. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__loading,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__notice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--foms-space-3, 0.75rem);
+    min-height: 12rem;
+    color: var(--foms-text-tertiary);
+    font-size: var(--foms-font-size-base, 1rem);
+    text-align: center;
+  }
+
+  /* 폼 컨테이너: 섹션 카드 세로 스택. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-4, 1rem);
+  }
+
+  /* 충돌 배너(다른 곳에서 수정됨). */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--foms-space-3, 0.75rem);
+    padding: var(--foms-space-3, 0.75rem) var(--foms-space-4, 1rem);
+    border: 1px solid var(--foms-color-warning-500, #f59e0b);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-color-warning-50, #fffbeb);
+    color: var(--foms-text-primary);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__banner[hidden] {
+    display: none;
+  }
+
+  /* 도면 단계 이후 수정 안내(자동 통지) — 충돌 경고(warning)와 구분되는 정보 톤. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__banner--notify {
+    border-color: var(--foms-color-info-500, #3b82f6);
+    background: var(--foms-color-info-50, #eff6ff);
+    color: var(--foms-color-info-600, #2563eb);
+  }
+
+  /* 섹션 카드. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-3, 0.75rem);
+    padding: var(--foms-space-4, 1rem);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-lg, 12px);
+    background: var(--foms-surface-base, #fff);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__title {
+    margin: 0;
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-bold, 700);
+    letter-spacing: 0.02em;
+    color: var(--foms-text-secondary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__numlabel {
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    color: var(--foms-text-secondary);
+  }
+
+  /* 여러 줄 입력 칸: 52px 터치 + 16px(iOS 확대 억제). */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__textarea {
+    width: 100%;
+    min-height: calc(52px * 1.6);
+    padding: var(--foms-space-3, 0.75rem);
+    border: 1.5px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary);
+    font-size: var(--foms-font-size-base, 1rem);
+    line-height: 1.6;
+    resize: vertical;
+    box-sizing: border-box;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__textarea:focus,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__num:focus {
+    outline: none;
+    border-color: var(--foms-interactive-primary, #5a67d8);
+    box-shadow: 0 0 0 3px var(--foms-color-brand-100, rgba(90, 103, 216, 0.18));
+  }
+
+  /* 제품 항목 chips. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__chip {
+    min-height: var(--foms-touch-target-comfortable, 44px);
+    padding: var(--foms-space-1, 0.25rem) var(--foms-space-4, 1rem);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-full, 999px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-secondary);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__chip.is-active {
+    background: var(--foms-interactive-primary, #5a67d8);
+    border-color: var(--foms-interactive-primary, #5a67d8);
+    color: var(--foms-text-on-primary, #fff);
+  }
+
+  /* 가로 · 높이 · 깊이를 적는 큰 숫자 칸(52px). */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__spec {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-3, 0.75rem);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__spec-rowlabel {
+    font-size: var(--foms-font-size-xs, 0.75rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    color: var(--foms-text-tertiary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__numgrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--foms-space-3, 0.75rem);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__numfield {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-1, 0.25rem);
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__numwrap {
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__unit {
+    flex: 0 0 auto;
+    font-size: var(--foms-font-size-xs, 0.75rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    color: var(--foms-text-tertiary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__jasu {
+    align-self: flex-end;
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    color: var(--foms-text-secondary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__jasu strong {
+    color: var(--foms-interactive-primary, #5a67d8);
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__jasu[hidden] {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__empty-note {
+    color: var(--foms-text-tertiary);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+  }
+
+  /* 사진(읽기전용 strip). */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: var(--foms-space-3, 0.75rem);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__photo {
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-raised, #f7f8fa);
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__photo-video {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: var(--foms-text-tertiary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__photo-empty,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf__photo-loading {
+    color: var(--foms-text-tertiary);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+  }
+
+  /* 저장 상태 표시(액션바 좌측). */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf-status {
+    margin-right: auto;
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    color: var(--foms-text-secondary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf-status[hidden] {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf-status--saved {
+    color: var(--foms-color-success-600, #16a34a);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf-status--error,
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tmf-status--conflict {
+    color: var(--foms-color-danger-600, #dc2626);
+  }
+}

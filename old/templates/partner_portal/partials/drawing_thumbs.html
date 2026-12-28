@@ -1,0 +1,11 @@
+{# 도면 작업 중 행의 저장·전달 도면. 그림은 화면 안 확대 창(lightbox — 새 탭 아님), 줄의 나머지 클릭은 주문으로 간다. #}
+{% if o.drawing_thumbs %}
+<div class="pp-draw-thumbs" data-foms-lightbox-gallery>
+    {% for t in o.drawing_thumbs %}
+    <a class="pp-draw-thumbs__link" href="{{ t.url }}" data-foms-lightbox-src="{{ t.url }}" title="{{ t.label }}">
+        <img src="{{ t.thumb or t.url }}" alt="{{ t.label }}" loading="lazy" decoding="async" width="96" height="68">
+    </a>
+    {% endfor %}
+    {% if o.drawing_thumbs_more %}<span class="pp-draw-thumbs__more">+{{ o.drawing_thumbs_more }}</span>{% endif %}
+</div>
+{% endif %}

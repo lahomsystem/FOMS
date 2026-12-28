@@ -1,0 +1,153 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+# 화면 코드의 공용 함수 폴더는 저장소에 넣는다
+!/frontend/**/lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# 화면 코드 빌드에 쓰는 npm 패키지
+/node_modules/
+
+# 가상 환경
+venv/
+.venv/
+ENV/
+
+# 데이터베이스
+*.db
+*.sqlite3
+foms.dump
+# 로컬/런타임 DB·코드 백업 (repo 미추적; PTC §2.6.1 루트 allowlist 제외, backup_service 출력 경로)
+backups/
+# Playwright visual tests (regenerated each session; never commit)
+tests/visual/visual_local.sqlite
+tests/visual/visual_local.sqlite-*
+tests/visual/*.sqlite.stale.*
+
+# 환경 변수 파일
+.env
+.env.yaml
+# 비밀값 백업 사본(.env.bak-YYYYMMDD 등) — 커밋 금지. .env.example 은 영향 없음.
+.env.bak*
+
+# 로그 파일
+*.log
+.pytest_cache/
+
+# 업로드 폴더
+static/uploads/*
+!static/uploads/.gitkeep
+
+# IDE 파일
+.idea/
+# .vscode/: canonical tree §2.2.1 — 공유 설정만 버전 관리(클린 worktree에 폴더 존재 보장)
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+.cursor/
+*.swp
+*.swo
+
+# OS 파일
+.DS_Store
+Thumbs.db
+
+# 임시·백업 파일 (파일 정리 Phase 1)
+*.tmp
+*.bak
+temp_*.html
+temp_script.js
+test_scripts.js
+test.html
+
+# 배포/커밋용 임시 메시지 파일 (푸시 후 삭제 규칙 - devops-deploy.md)
+commit_msg*.txt
+commit_msg_*.txt
+_commit_msg*.txt
+.git_commit_msg.txt
+msg.txt 
+
+# Load test secrets / generated accounts
+tests/harness/load/session_cookies.txt
+tests/harness/load/loadtest_users.txt
+tests/harness/load/results/
+
+# 로컬 전용 (배포 제외)
+config/local*
+
+# 훅 payload 디버그 / 런타임 로그
+docs/harness/logs/HOOK_PAYLOAD_DEBUG.jsonl
+docs/harness/logs/.hook_debug_once
+docs/harness/logs/HOOK_RAW_DUMP.txt
+docs/harness/logs/.hook_raw_once
+docs/harness/logs/HOOK_RUNTIME_LOG.txt
+docs/harness/logs/hook_stdin_err.txt
+docs/harness/runtime/.session_stop_idempotency.json
+docs/harness/runtime/.post_task_qc_debounce.json
+docs/harness/runtime/.cursor_ci_gate_pending.json
+docs/harness/runtime/.ci_watch_rerun_state.json
+docs/harness/runtime/.ctx_gate_state.json
+docs/harness/runtime/concurrent_notice_state.json
+docs/harness/runtime/session_commit_ledger.json
+docs/harness/runtime/session_commit_ledger.json.tmp
+docs/harness/runtime/session_commit_ledger.json.broken-*
+docs/harness/runtime/pre_head_*.json
+docs/harness/runtime/session_worktree_usage.log
+# 로그 원자 저장(tmp+os.replace)·파일락 부산물
+docs/harness/runtime/*.lock
+docs/harness/runtime/*.tmp
+docs/harness/logs/*.lock
+docs/harness/logs/*.tmp
+
+# 하네스 런타임 로그 (세션마다 재생성; 커밋 금지 — git rm --cached는 전환 커밋에서)
+# 사장님 지시 장부 · 작업 카드(사장님 말씀 원문이 들어 있어 공개 저장소에 올리지 않는다)
+docs/harness/runtime/tasks/
+# 푸시 도구가 되돌리기 전에 떠 두는 사본 자리
+docs/harness/runtime/rebase-keep/
+# PC 마다 다른 Claude Code 설정 (session_worktree.py create 가 메인 것을 복사해 준다)
+.claude/settings.local.json
+
+docs/harness/runtime/SESSION_LOG.md
+docs/harness/runtime/EDIT_LOG.md
+docs/harness/runtime/COMPACT_CHECKPOINT.md
+docs/harness/logs/SHELL_GUARD_LOG.md
+docs/harness/logs/CLAUDE_HOOK_LOG.md
+docs/context/SHELL_GUARD_LOG.md
+.codex/
+
+# 브라우저 감리 generated 산출물 (§2.2.1: docs/context/analysis/)
+docs/context/analysis/browser_audit_*/
+
+# tools/ runtime noise (§2.2.1: tools/ is harness|smoke|research_center only)
+tools/request_log.txt
+tools/research_center/.tmp_*
+
+# 저장소 쪽 스킬 복사본(.agents/skills/gstack)은 2026-12-01 에 지웠다. PC 에 남은 옛 생성물
+# (node_modules · dist · 만든 SKILL.md)이 변경으로 뜨지 않게 폴더째 무시한다.
+.agents/
+.gstack/
+
+# app AUTO-INIT 생성 KR 공휴일 데이터(런타임 생성물, 커밋 대상 아님)
+data/holidays_kr_*.json
+
+# 페르소나 감사 러너가 만드는 임시 DB(생성물). visual_ci.sqlite 는 워크플로가
+# DATABASE_URL 로 참조하므로 추적을 유지한다 — 이 파일만 무시한다.
+tests/visual/persona_audit_current_*.sqlite

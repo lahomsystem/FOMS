@@ -1,0 +1,11 @@
+{# 휴대폰 화면에서만 쓰는 작은 부품. #}
+{% if flag_mobile_v2 %}
+  {% include 'frame/alpine.html' %}
+  {% include 'frame/toast.html' %}
+  {% include 'frame/pieces/preview_bundle.html' %}
+  <script data-foms-run-once type="module" src="{{ asset_url('dist/frame-lightbox.js') }}"></script>
+  <script data-foms-run-once type="module" src="{{ asset_url('dist/frame-voice-input.js') }}"></script>
+  <script data-foms-run-once type="module" src="{{ asset_url('dist/frame-haptic.js') }}"></script>
+  {# 서비스 워커 등록과 설치 안내는 모든 화면의 맨 아래에서 싣는다. #}
+  <script data-foms-run-once type="module" src="{{ asset_url('dist/frame-bottom-nav.js') }}"></script>
+{% endif %}

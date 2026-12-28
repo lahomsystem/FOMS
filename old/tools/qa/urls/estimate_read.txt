@@ -1,0 +1,108 @@
+# 견적 계산기의 읽기. 앞의 `@` 는 로그인할 사람이고 없으면 관리자다.
+# 첫 줄에서 guest 계정을 꺼 로그인을 푼다. `=> 번호` 가 없으면 200번대다. 거절도 대개 200 에 success:false 로 답한다.
+POST /admin/partners/users/6/toggle form {} => 302
+
+# 화면
+/wdcalculator
+/wdcalculator?embedded=1
+/wdcalculator?estimate_id=1
+/wdcalculator?order_id=1
+/wdcalculator?order_id=999&customer_name=%ED%99%8D%EA%B8%B8%EB%8F%99
+/wdcalculator?estimate_id=%EA%B8%80%EC%9E%90
+@sales /wdcalculator
+@freelancer /wdcalculator
+@freelancer /wdcalculator?estimate_id=12
+@freelancer /wdcalculator?estimate_id=1
+@partner /wdcalculator => 302
+@guest /wdcalculator => 302
+
+# 저장 견적 찾기: 이름 · 금액 · 번호 · 제품 이름 조각
+/api/wdcalculator/search-estimates
+/api/wdcalculator/search-estimates?customer_name=
+/api/wdcalculator/search-estimates?customer_name=%ED%99%8D%EA%B8%B8%EB%8F%99
+/api/wdcalculator/search-estimates?customer_name=%EA%B8%B8
+/api/wdcalculator/search-estimates?customer_name=%EC%97%86%EB%8A%94%20%EC%86%90%EB%8B%98
+/api/wdcalculator/search-estimates?customer_name=%25
+/api/wdcalculator/search-estimates?customer_name=_
+/api/wdcalculator/search-estimates?customer_name=%3Cb%3E
+/api/wdcalculator/search-estimates?q=%ED%99%8D%EA%B8%B8%EB%8F%99
+/api/wdcalculator/search-estimates?q=1%2C625%2C000
+/api/wdcalculator/search-estimates?q=1625000
+/api/wdcalculator/search-estimates?q=844%2C000
+# 견적마다의 금액에는 없고 다 더한 금액에만 있는 수
+/api/wdcalculator/search-estimates?q=1%2C875%2C000
+/api/wdcalculator/search-estimates?q=1925000
+/api/wdcalculator/search-estimates?q=487000
+/api/wdcalculator/search-estimates?q=2
+/api/wdcalculator/search-estimates?q=12
+/api/wdcalculator/search-estimates?q=999
+/api/wdcalculator/search-estimates?q=%EB%AA%B0%EB%94%A9
+/api/wdcalculator/search-estimates?q=%ED%91%B8%EC%89%AC
+/api/wdcalculator/search-estimates?q=%EC%A3%BC%EB%B0%A9%20%EC%83%81%ED%95%98
+/api/wdcalculator/search-estimates?q=TYPE01
+/api/wdcalculator/search-estimates?q=%20%EA%B9%80%EC%B2%A0%EC%88%98%20
+/api/wdcalculator/search-estimates?q=%EC%98%9B%EB%AA%A8%EC%96%91
+/api/wdcalculator/search-estimates?q=%27
+/api/wdcalculator/search-estimates?q=%22%EC%86%90%EB%8B%98%22
+/api/wdcalculator/search-estimates?q=%EC%A7%81%EC%A0%91%20%EB%A7%8C%EB%93%A0
+/api/wdcalculator/search-estimates?q=%ED%99%8D%EA%B8%B8%EB%8F%99%20%EB%AA%B0%EB%94%A9
+/api/wdcalculator/search-estimates?customer_name=%ED%99%8D%EA%B8%B8%EB%8F%99&q=%EA%B9%80%EC%B2%A0%EC%88%98
+@sales /api/wdcalculator/search-estimates?q=%ED%99%8D%EA%B8%B8%EB%8F%99
+@freelancer /api/wdcalculator/search-estimates
+@freelancer /api/wdcalculator/search-estimates?q=%ED%99%8D%EA%B8%B8%EB%8F%99
+@freelancer /api/wdcalculator/search-estimates?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@partner /api/wdcalculator/search-estimates => 403
+@guest /api/wdcalculator/search-estimates => 302
+
+# 견적 한 건
+/api/wdcalculator/estimate/1
+/api/wdcalculator/estimate/2
+/api/wdcalculator/estimate/3
+/api/wdcalculator/estimate/4
+/api/wdcalculator/estimate/5
+/api/wdcalculator/estimate/6
+/api/wdcalculator/estimate/7
+/api/wdcalculator/estimate/8
+/api/wdcalculator/estimate/9
+/api/wdcalculator/estimate/10
+/api/wdcalculator/estimate/11
+/api/wdcalculator/estimate/12
+/api/wdcalculator/estimate/0
+/api/wdcalculator/estimate/999
+/api/wdcalculator/estimate/abc => 404
+/api/wdcalculator/estimate/-1 => 404
+@freelancer /api/wdcalculator/estimate/12
+@freelancer /api/wdcalculator/estimate/1 => 404
+@freelancer /api/wdcalculator/estimate/999 => 404
+@partner /api/wdcalculator/estimate/1 => 403
+@guest /api/wdcalculator/estimate/1 => 302
+
+# 주문에 이어진 견적
+/api/wdcalculator/order-estimates/1
+/api/wdcalculator/order-estimates/2
+/api/wdcalculator/order-estimates/4
+/api/wdcalculator/order-estimates/5
+/api/wdcalculator/order-estimates/6
+/api/wdcalculator/order-estimates/0
+/api/wdcalculator/order-estimates/999
+/api/wdcalculator/order-estimates/abc => 404
+@freelancer /api/wdcalculator/order-estimates/6
+@freelancer /api/wdcalculator/order-estimates/1 => 404
+@partner /api/wdcalculator/order-estimates/6 => 403
+@guest /api/wdcalculator/order-estimates/1 => 302
+
+# 이을 주문 찾기
+/api/wdcalculator/search-orders
+/api/wdcalculator/search-orders?customer_name=
+/api/wdcalculator/search-orders?customer_name=%ED%99%8D%EA%B8%B8%EB%8F%99
+/api/wdcalculator/search-orders?customer_name=%ED%99%8D
+/api/wdcalculator/search-orders?customer_name=%EA%B9%80%EC%B2%A0%EC%88%98
+/api/wdcalculator/search-orders?customer_name=%EC%9D%B4%EC%98%81%ED%9D%AC
+/api/wdcalculator/search-orders?customer_name=%EC%8B%9C%ED%97%98%EC%B4%88%EC%95%88
+/api/wdcalculator/search-orders?customer_name=%25
+/api/wdcalculator/search-orders?customer_name=%20%ED%99%8D%EA%B8%B8%EB%8F%99%20
+/api/wdcalculator/search-orders?customer_name=%EA%B8%B8%20%EB%8F%99
+@freelancer /api/wdcalculator/search-orders?customer_name=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@freelancer /api/wdcalculator/search-orders?customer_name=%ED%99%8D%EA%B8%B8%EB%8F%99
+@partner /api/wdcalculator/search-orders?customer_name=%ED%99%8D => 403
+@guest /api/wdcalculator/search-orders?customer_name=%ED%99%8D => 302

@@ -1,0 +1,5 @@
+/* 협력사 관리 화면들의 스타일을 싣는 차례대로 모은다. */
+@import './css/price-list.css';
+@import './css/statement.css';
+@import './css/product-tree.css';
+@import './css/phone.css';

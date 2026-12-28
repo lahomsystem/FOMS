@@ -1,0 +1,94 @@
+{
+  "foms/api/notifications/__init__.py:api_notifications_list": {
+    "why": "조회는 queries/bell 로, 한 줄 만들기는 service/bell 로 나눴다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_reading_the_bell_same"
+  },
+  "foms/api/notifications/__init__.py:api_notifications_badge": {
+    "why": "세기는 queries/bell 로, 30초 기억은 service/bell 로 나눴다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_reading_the_bell_same"
+  },
+  "foms/api/notifications/__init__.py:_PENDING_INTERRUPT_TYPES": {
+    "why": "조회가 쓰는 값이라 queries/bell 로 옮기고 이름을 줄였다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_reading_the_bell_same"
+  },
+  "foms/api/notifications/__init__.py:_PENDING_INTERRUPT_LIMIT": {
+    "why": "띄울 알림을 고르는 service/bell 과 조회로 옮겼다. 수는 같다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_reading_the_bell_same"
+  },
+  "foms/api/notifications/__init__.py:api_notifications_pending_interrupts": {
+    "why": "조회와 거르기를 나누고 답 꼴은 급한 알림과 함께 쓴다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_reading_the_bell_same"
+  },
+  "foms/api/notifications/__init__.py:_PENDING_URGENT_LIMIT": {
+    "why": "띄울 알림을 고르는 service/bell 과 조회로 옮겼다. 수는 같다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_reading_the_bell_same"
+  },
+  "foms/api/notifications/__init__.py:_PENDING_URGENT_WINDOW": {
+    "why": "띄울 알림을 고르는 service/bell 과 조회로 옮겼다. 시간은 같다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_reading_the_bell_same"
+  },
+  "foms/api/notifications/__init__.py:api_notifications_pending_urgent": {
+    "why": "조회와 거르기를 나누고 답 꼴은 다른 알림과 함께 쓴다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_reading_the_bell_same"
+  },
+  "foms/api/notifications/__init__.py:api_notification_mark_read": {
+    "why": "한 알림 표시하기를 셋이 함께 쓰는 service/bell_marks 로 모았다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_marking_alerts_same"
+  },
+  "foms/api/notifications/__init__.py:api_notifications_mark_all_read": {
+    "why": "모두 표시하기를 둘이 함께 쓰는 service/bell_marks 로 모았다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_read_all_alone_same"
+  },
+  "foms/api/notifications/__init__.py:api_notification_archive": {
+    "why": "한 알림 표시하기를 셋이 함께 쓰는 service/bell_marks 로 모았다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_marking_alerts_same"
+  },
+  "foms/api/notifications/__init__.py:api_notifications_archive_all": {
+    "why": "모두 표시하기를 둘이 함께 쓰는 service/bell_marks 로 모았다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_read_all_alone_same"
+  },
+  "foms/api/notifications/__init__.py:api_notification_ack": {
+    "why": "한 알림 표시하기를 셋이 함께 쓰는 service/bell_marks 로 모았다",
+    "test": "tests/domains/test_alerts_bell_same.py::test_marking_alerts_same"
+  },
+  "foms/api/notifications/__init__.py:_user_can_access_order_urgent": {
+    "why": "같은 함수를 한 번 더 감싸기만 해서 바로 부른다",
+    "test": "tests/domains/test_alerts_send_same.py::test_urgent_call_same"
+  },
+  "foms/api/notifications/__init__.py:api_urgent_targets": {
+    "why": "부를 사람 목록을 service/urgent_targets 에서 받는다",
+    "test": "tests/domains/test_alerts_send_same.py::test_urgent_targets_same"
+  },
+  "foms/api/notifications/__init__.py:_turned_off_sentence": {
+    "why": "한 곳에서만 써서 답을 만드는 자리로 넣었다",
+    "test": "tests/domains/test_alerts_send_same.py::test_urgent_call_limits_same"
+  },
+  "foms/api/notifications/__init__.py:api_urgent_call": {
+    "why": "주문 찾기를 조회로 옮기고 답 만들기를 _call 에 맡긴다",
+    "test": "tests/domains/test_alerts_send_same.py::test_urgent_call_same"
+  },
+  "foms/api/notifications/__init__.py:_urgent_call_response": {
+    "why": "오류 때 되돌리고 답하는 일을 다른 보내기와 함께 쓴다",
+    "test": "tests/domains/test_alerts_send_same.py::test_failing_sends_same"
+  },
+  "foms/api/notifications/__init__.py:api_notifications_send": {
+    "why": "값 읽기 · 받을 사람 고르기 · 저장 · 화면으로 보내기를 나눴다",
+    "test": "tests/domains/test_alerts_send_same.py::test_sending_same"
+  },
+  "foms/api/notifications/__init__.py:_urgent_targets_payload": {
+    "why": "직원 조회를 queries/urgent 로 나눴다",
+    "test": "tests/domains/test_alerts_send_same.py::test_urgent_targets_same"
+  },
+  "foms/api/notifications/__init__.py:_urgent_input": {
+    "why": "받는 사람 번호와 글 읽기를 둘로 나눴다",
+    "test": "tests/domains/test_alerts_send_same.py::test_urgent_call_same"
+  },
+  "foms/api/notifications/__init__.py:_urgent_rate_exceeded": {
+    "why": "세기는 queries/urgent 로 옮기고, 주문이 없을 때는 부르는 쪽에서 건너뛴다",
+    "test": "tests/domains/test_alerts_send_same.py::test_urgent_call_limits_same"
+  },
+  "foms/api/notifications/__init__.py:_send_urgent_call": {
+    "why": "거절하기와 저장하고 보내기를 나눴다. 묻는 차례와 저장 차례는 같다",
+    "test": "tests/domains/test_alerts_send_same.py::test_urgent_call_same"
+  }
+}

@@ -1,0 +1,262 @@
+{% extends "auth/layout.html" %}
+
+{% block head %}
+<title>사용자 정보 수정 - 가구 주문 관리 시스템</title>
+<style>
+    .edit-user-container {
+        max-width: 600px;
+        margin: 2rem auto;
+        padding: 2rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        background-color: #fff;
+    }
+
+    .password-requirements {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+    }
+
+    .user-info-section {
+        border-bottom: 1px solid #dee2e6;
+        padding-bottom: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    /* AS 담당 칸(ASINST-01) — 팀을 시공팀으로 고른 때만 보인다(다른 팀이면 저장할 때 비운다). */
+    [data-as-installer-field] {
+        display: none;
+    }
+
+    form:has(#team option[value="CONSTRUCTION"]:checked) [data-as-installer-field] {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ asset_url('css/contexts/admin/user-notif-choice.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/admin/user-menu-choice.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">사용자 정보 수정: {{ user.username }}</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">사용자명 (ID)</label>
+                        {% if current_user.role == 'ADMIN' %}
+                        <input type="text" class="form-control" id="username" name="username"
+                            value="{{ user.username }}" autocomplete="username" minlength="2" maxlength="64">
+                        <div class="form-text text-primary">관리자는 사용자 아이디를 변경할 수 있습니다. (2~64자, 중복 불가)</div>
+                        {% else %}
+                        <input type="text" class="form-control" id="username" name="username"
+                            value="{{ user.username }}" readonly autocomplete="username">
+                        <div class="form-text">사용자명(ID)은 변경할 수 없습니다.</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="name" class="form-label">이름 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" value="{{ user.name }}" required
+                            autocomplete="name">
+                    </div>
+                    <div class="mb-3">
+                        <label for="role" class="form-label">역할 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="role" name="role" required {% if user.role=='ADMIN' and
+                            count_admin <=1 %}disabled{% endif %} autocomplete="off">
+                            {% for role_code, role_name in ROLES.items() %}
+                            <option value="{{ role_code }}" {% if user.role==role_code %}selected{% endif %}>{{
+                                role_name }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if user.role == 'ADMIN' and count_admin <= 1 %} <div class="form-text text-warning">마지막 관리자의
+                            역할은 변경할 수 없습니다.
+                    </div>
+                    {% endif %}
+            </div>
+            <div class="mb-3">
+                <label for="team" class="form-label">팀 (선택)</label>
+                <select class="form-select" id="team" name="team">
+                    <option value="">팀 없음</option>
+                    {% for team_code, team_name in teams.items() %}
+                    <option value="{{ team_code }}" {% if user.team==team_code %}selected{% endif %}>{{ team_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <div class="form-text">사용자의 소속 팀을 선택합니다.</div>
+                {# 팀을 바꾸면 따로 고른 보이는 메뉴를 지운다는 안내 — 이 사람의 보이는 메뉴가 팀 기본값과 다를 때만(user-menu-choice.js 가 켜고 끈다) #}
+                <div class="form-text foms-menu-choice__team-note" data-menu-team-note{% if not menu_differs %} hidden{% endif %}>팀을 바꾸면 이 사람이 따로 고른 메뉴는 지워지고 새 팀 기본 메뉴를 따릅니다.</div>
+            </div>
+            {# 생산 파트 여럿(설계서 2026-11-23 §8-6, P2) — 체크칸 넷(user_parts = 행에 적힌 파트들). 지금 글(칸 이름 · 아래 안내)은
+               그대로, 둘째 안내만 새 글 #}
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6 mb-2">생산 파트 (선택)</legend>
+                {% for part_key, part_name in production_parts %}
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="production_parts_{{ part_key }}" name="production_parts" value="{{ part_key }}"{% if part_key in user_parts %} checked{% endif %}>
+                    <label class="form-check-label" for="production_parts_{{ part_key }}">{{ part_name }}</label>
+                </div>
+                {% endfor %}
+                <div class="form-text">생산팀일 때만 쓰여요. 다른 팀이면 저장할 때 비워져요.</div>
+                <div class="form-text" data-production-parts-note>여럿 골라도 돼요.</div>
+            </fieldset>
+            {# 공장(설계서 2026-11-23 §6-2 · §8-6, 3단계) — 한 계정 한 공장(고르기 하나). 비면 1공장. 생산팀일 때만 뜻이 있다. #}
+            <div class="mb-3" data-production-factory-field>
+                <label for="production_factory" class="form-label">공장</label>
+                <select class="form-select" id="production_factory" name="production_factory">
+                    {% for f, label in factory_labels.items() %}
+                    <option value="{{ f }}"{% if f == user_factory %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <div class="form-text">생산팀일 때만 쓰여요. 관리자는 두 공장을 모두 처리할 수 있어요.</div>
+            </div>
+            {# 반장(설계서 2026-11-23 '승인 때 고친 것' 5) — 생산팀일 때만 뜻이 있다(다른 팀이면 저장할 때 비운다). #}
+            <div class="mb-3 form-check" data-production-lead-field>
+                <input class="form-check-input" type="checkbox" id="production_lead" name="production_lead"{% if user.production_lead %} checked{% endif %}>
+                <label class="form-check-label" for="production_lead">반장</label>
+                <div class="form-text">반장은 모든 파트 도면을 대신 처리하고 공정을 직접 체크할 수 있어요.</div>
+            </div>
+            {# AS 담당(ASINST-01, 설계서 2026-12-16 §1) — 시공팀일 때만 보이고 뜻이 있다(다른 팀이면 저장할 때 비운다). #}
+            <div class="mb-3 form-check" data-as-installer-field>
+                <input class="form-check-input" type="checkbox" id="as_installer" name="as_installer"{% if user.as_installer %} checked{% endif %}>
+                <label class="form-check-label" for="as_installer">AS 담당</label>
+                <div class="form-text">AS 담당 기사님은 휴대폰에서 AS 탭을 보고, 다녀온 AS 를 완결이나 미결로 정할 수 있어요.</div>
+            </div>
+            {# 펜 기록 칸 둘(설계서 2026-11-28 생산 도면 펜 기록 §4-2) — 스위치(flag_pen_record)가 꺼지면 묶음이 없다(저장은 지금 값을 지킨다).
+               생산팀 · 관리자일 때만 뜻이 있다(13번 답 "관리자도 칸을 켜야 씀" — 그 밖 팀이면 저장할 때 비운다). #}
+            {% if flag_pen_record %}
+            <input type="hidden" name="production_pen_fields" value="1">
+            <div class="mb-3 form-check" data-production-pen-field>
+                <input class="form-check-input" type="checkbox" id="production_pen_write" name="production_pen_write"{% if user.production_pen_write %} checked{% endif %}>
+                <label class="form-check-label" for="production_pen_write">펜 기록 쓰기</label>
+                <div class="form-text">켠 사람만 도면에 펜으로 적을 수 있어요. 생산팀 · 관리자일 때만 쓰여요.</div>
+            </div>
+            <div class="mb-3 form-check" data-production-pen-field>
+                <input class="form-check-input" type="checkbox" id="production_pen_first" name="production_pen_first"{% if user.production_pen_first %} checked{% endif %}>
+                <label class="form-check-label" for="production_pen_first">생산 기록 먼저 보기</label>
+                <div class="form-text">켠 사람은 생산 기록이 든 도면이 먼저 보여요. 생산팀 · 관리자일 때만 쓰여요.</div>
+            </div>
+            {% endif %}
+            {# 생산 화면 언어(설계서 2026-12-03 영어 보기 §4-5) — 스위치(flag_production_lang)가 꺼지면 칸이 없다(저장은 지금 값을 지킨다).
+               팀과 상관없이 생산 화면을 볼 때 쓴다. 본인도 생산 화면 위 줄 [한 | EN] 으로 바꿀 수 있다. #}
+            {% if flag_production_lang %}
+            <div class="mb-3" data-production-lang-field>
+                <label for="production_lang" class="form-label">생산 화면 언어</label>
+                <select class="form-select" id="production_lang" name="production_lang">
+                    <option value="ko"{% if user.production_lang != 'en' %} selected{% endif %}>한글</option>
+                    <option value="en"{% if user.production_lang == 'en' %} selected{% endif %}>영어(English)</option>
+                </select>
+                <div class="form-text">영어를 고르면 이 계정은 생산 화면을 영어로 봐요. 손님 이름 · 품목 · 색 이름은 한글 그대로예요.</div>
+            </div>
+            {% endif %}
+            <div class="mb-3 form-check">
+                <input type="checkbox" class="form-check-input" id="is_active" name="is_active" {% if user.is_active
+                    %}checked{% endif %} autocomplete="off">
+                <label class="form-check-label" for="is_active">계정 활성 상태</label>
+            </div>
+            <div class="mb-3">
+                <label for="sender_phone" class="form-label">문자 발신번호 (선택)</label>
+                <input type="text" class="form-control" id="sender_phone" name="sender_phone"
+                    value="{{ user.sender_phone or '' }}" placeholder="예: 01012345678" autocomplete="off">
+                <div class="form-text">고객 공유 링크 문자를 개인 명의로 보낼 때 씁니다. Solapi에 등록된 번호만 발신되며,
+                    비워두면 회사 대표번호로 발송됩니다.</div>
+            </div>
+            <div class="mb-3">
+                <label for="channel_drawing_group_id" class="form-label">담당자 도면방 (선택)</label>
+                <input type="text" class="form-control" id="channel_drawing_group_id" name="channel_drawing_group_id"
+                    value="{{ user.channel_drawing_group_id or '' }}"
+                    placeholder="예: 567922 또는 방 주소 붙여넣기" autocomplete="off">
+                <div class="form-text">도면방 PUSH 를 누르면 공용 도면방과 <strong>이 담당자의 개인 도면방</strong>으로 함께
+                    나갑니다. 주문의 담당자 이름이 위 <strong>이름</strong>과 같을 때 매칭됩니다. 비워두면 공용 도면방에만
+                    나갑니다. 채널톡 방 주소를 그대로 붙여 넣어도 됩니다.</div>
+            </div>
+            {# 받을 알림(설계서 2026-12-18 사용자 알림 고르기 §5) — 묶음 열한 개, 펼치면 줄마다 체크. 끈 줄 = 체크 안 한 줄(저장은 숨은 칸 notif_form_present 가 있을 때만 이 칸을 다룬다).
+               notification_off = 이 사람이 끈 줄 이름들. 접힘이 기본이고 꺼진 줄이 있는 묶음은 펼친 채로 시작한다. 동작은 static/js/admin/user-notif-choice.js. #}
+            <fieldset class="mb-3 foms-notif-choice" data-notif-choice>
+                <input type="hidden" name="notif_form_present" value="1">
+                <legend class="form-label fs-6 mb-1">받을 알림</legend>
+                <div class="form-text mb-2">끈 알림은 이 사람에게 아예 가지 않습니다. 폰도 울리지 않고 종 목록에도 나오지 않습니다.</div>
+                <div class="mb-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-notif-all-on>모두 받기</button>
+                </div>
+                {% for group in notification_groups %}
+                {% set group_total = group.items | length %}
+                {% set group_off = group.items | selectattr('key', 'in', notification_off) | list | length %}
+                {% set group_open = group_off > 0 %}
+                <div class="foms-notif-choice__group" data-notif-group>
+                    <div class="foms-notif-choice__head">
+                        <input class="form-check-input" type="checkbox" id="notif_group_{{ group.key }}" data-notif-group-check aria-label="{{ group.label }} 묶음 전체 받기"{% if group_off == 0 %} checked{% endif %}>
+                        <label class="form-check-label foms-notif-choice__title" for="notif_group_{{ group.key }}">{{ group.label }}</label>
+                        <span class="form-text foms-notif-choice__count" data-notif-count>{{ group_total }}개 중 {{ group_total - group_off }}개 받음</span>
+                        <button type="button" class="btn btn-link btn-sm foms-notif-choice__toggle" data-notif-toggle aria-expanded="{{ 'true' if group_open else 'false' }}" aria-controls="notif_items_{{ group.key }}">{{ '접기' if group_open else '펼치기' }}</button>
+                    </div>
+                    <div class="foms-notif-choice__items" id="notif_items_{{ group.key }}" data-notif-items{% if not group_open %} hidden{% endif %}>
+                        {% for item in group.items %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="notif_on_{{ group.key }}_{{ loop.index }}" name="notif_on" value="{{ item.key }}" data-notif-item{% if item.key not in notification_off %} checked{% endif %}>
+                            <label class="form-check-label" for="notif_on_{{ group.key }}_{{ loop.index }}">{{ item.label }}</label>
+                            {% if item.note %}<div class="foms-notif-choice__note">{{ item.note }}</div>{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </fieldset>
+            {# 보이는 메뉴(설계서 2026-12-20 팀별 메뉴 고르기 6 · 7-2절, 시안 docs/plans/mockups/2026-12-20-team-menu-choice.html '사용자 수정'). 줄마다 체크 = 보임.
+               저장은 숨은 칸 menu_form_present 가 있을 때만 이 칸을 다룬다. menu_rows = 열한 줄의 모습(못 고르는 줄은 꺼짐 · 체크 없음), menu_default_ids = 이 팀 기본값 가운데
+               이 사람이 고를 수 있는 줄. 동작은 static/js/admin/user-menu-choice.js. #}
+            <fieldset class="mb-3 foms-menu-choice" data-menu-choice data-menu-default='{{ menu_default_ids|tojson }}' data-menu-conditional='{{ menu_conditional|tojson }}' data-menu-total="{{ menu_total }}">
+                <input type="hidden" name="menu_form_present" value="1">
+                <legend class="form-label fs-6 mb-1 foms-menu-choice__legend"><span>보이는 메뉴</span><span class="foms-menu-choice__count" data-menu-count>{{ menu_total }}개 중 {{ menu_shown }}개 보임</span></legend>
+                <div class="form-text">{% if menu_team_name == '팀 없음' %}팀이 없는 사람의{% else %}{{ menu_team_name }}{% endif %} 기본 메뉴를 따릅니다. 이 사람만 다르게 하려면 아래에서 고칩니다.</div>
+                <div class="form-text mb-2">메뉴에서만 숨깁니다. 주소를 직접 열면 지금처럼 열립니다.</div>
+                <div class="mb-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-menu-reset>팀 기본값으로</button>
+                </div>
+                <div class="alert alert-danger alert-dismissible foms-menu-choice__zero" role="alert" data-menu-zero hidden>
+                    보이는 메뉴를 하나 이상 남겨 주세요.
+                    <button type="button" class="btn-close" data-menu-zero-close aria-label="닫기"></button>
+                </div>
+                <div class="foms-menu-choice__rows">
+                    {% for row in menu_rows %}
+                    <div class="foms-menu-choice__row{% if not row.selectable %} is-off{% endif %}">
+                        <label class="foms-menu-choice__label" for="menu_on_{{ row.id }}">
+                            <input class="form-check-input" type="checkbox" id="menu_on_{{ row.id }}" name="menu_on" value="{{ row.id }}" data-menu-item="{{ row.id }}"{% if row.checked %} checked{% endif %}{% if not row.selectable %} disabled{% endif %}>
+                            <span>
+                                <span class="foms-menu-choice__name">{{ row.label }}</span>
+                                {% if row.note %}<span class="foms-menu-choice__note foms-menu-choice__note--{{ row.note_color }}">{{ row.note }}</span>{% endif %}
+                            </span>
+                        </label>
+                        <span class="foms-menu-choice__mark{% if row.mark %} foms-menu-choice__mark--{{ 'plus' if row.mark == 'plus' else 'minus' }}{% endif %}" data-menu-mark{% if not row.mark %} hidden{% endif %}>{% if row.mark == 'plus' %}이 사람만 보임{% elif row.mark == 'minus' %}이 사람만 숨김{% endif %}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <hr>
+            <h6 class="mb-3">비밀번호 변경 (선택 사항)</h6>
+            <div class="mb-3">
+                <label for="new_password" class="form-label">새 비밀번호</label>
+                <input type="password" class="form-control" id="new_password" name="new_password"
+                    autocomplete="new-password">
+                <div class="form-text">새 비밀번호를 입력하지 않으면 기존 비밀번호가 유지됩니다.</div>
+            </div>
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{{ url_for('auth.user_list') }}" class="btn btn-secondary">취소</a>
+                <button type="submit" class="btn btn-primary">정보 수정</button>
+            </div>
+            </form>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/admin/user-notif-choice.js') }}" defer></script>
+<script src="{{ asset_url('js/admin/user-menu-choice.js') }}" defer></script>
+{% endblock %}

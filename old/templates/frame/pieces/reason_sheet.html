@@ -1,0 +1,49 @@
+{# 까닭을 받는 공용 창. 제목 · 고를 까닭 · 단추 글은 frontend/frame/pieces/reason-sheet.ts 가 열 때 채운다.
+   한 화면에 한 번만 끼운다. 겉 글은 T() 를 거쳐, 생산 화면을 영어로 보는 계정에만 영어로 나온다. #}
+<div class="foms-reason-sheet"
+     data-foms-reason-sheet
+     hidden
+     aria-hidden="true">
+  <div class="foms-reason-sheet__backdrop" data-foms-reason-close></div>
+  <div class="foms-reason-sheet__panel"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="foms-reason-sheet-title">
+    <div class="foms-reason-sheet__head">
+      <h2 class="foms-reason-sheet__title" id="foms-reason-sheet-title" data-foms-reason-title>{{ T('사유 입력') }}</h2>
+      <button type="button"
+              class="foms-reason-sheet__close"
+              data-foms-reason-close
+              aria-label="{{ T('닫기') }}">
+        <i class="fas fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    {# 안내 상자. open({notice}) 로 열 때만 보인다. #}
+    <p class="foms-reason-sheet__notice" data-foms-reason-notice hidden></p>
+
+    <fieldset class="foms-reason-sheet__reasons" data-foms-reason-list hidden>
+      <legend class="foms-reason-sheet__legend">{{ T('사유 선택') }}</legend>
+    </fieldset>
+
+    <label class="foms-reason-sheet__field">
+      <span class="foms-reason-sheet__label" data-foms-reason-detail-label>{{ T('상세 사유 (선택)') }}</span>
+      <textarea class="foms-reason-sheet__detail"
+                data-foms-reason-detail
+                rows="3"
+                maxlength="500"
+                placeholder="{{ T('필요하면 자세한 내용을 적어 주세요') }}"></textarea>
+    </label>
+
+    <p class="foms-reason-sheet__error" data-foms-reason-error hidden role="alert"></p>
+
+    <div class="foms-reason-sheet__actions">
+      <button type="button"
+              class="foms-btn foms-btn--secondary foms-reason-sheet__cancel"
+              data-foms-reason-close>{{ T('닫기') if prod_lang() == 'en' else '취소' }}</button>
+      <button type="button"
+              class="foms-btn foms-btn--primary foms-reason-sheet__submit"
+              data-foms-reason-submit>{{ T('확인') }}</button>
+    </div>
+  </div>
+</div>

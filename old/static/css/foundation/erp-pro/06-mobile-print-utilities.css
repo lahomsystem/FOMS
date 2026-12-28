@@ -1,0 +1,70 @@
+/* ===== Mobile-Specific Styles ===== */
+@media (max-width: 576px) {
+
+  .erp-pro-header {
+    padding: var(--erp-space-sm) var(--erp-space-md);
+  }
+  
+  .erp-pro-header__title {
+    font-size: var(--erp-font-size-base);
+    word-break: keep-all;
+  }
+
+  /* 폰에서 오른쪽 단추 묶음(글자 크기 · 주문 생성 · 홈, 약 330px)이 줄지 않아 제목이 한 글자 폭으로 눌려
+     세로로 꺾였다(2026-12-19). 자리가 모자라면 단추 묶음을 제목 아래 줄로 내린다. */
+  .erp-pro-header {
+    flex-wrap: wrap;
+    row-gap: var(--erp-space-sm);
+  }
+
+  .erp-pro-header__actions {
+    flex-wrap: wrap;
+  }
+  
+  .erp-pro-nav {
+    padding: var(--erp-space-xs) var(--erp-space-sm);
+  }
+
+  .erp-pro-alert {
+    padding: var(--erp-space-sm);
+  }
+  
+  .erp-pro-alert__label {
+    font-size: var(--erp-font-size-xs);
+  }
+
+  .erp-pro-pipeline__stage {
+    min-width: 80px;
+    padding: var(--erp-space-sm);
+  }
+  
+  .erp-pro-pipeline__count {
+    font-size: var(--erp-font-size-lg);
+  }
+  
+  .erp-pro-pipeline__label {
+    font-size: var(--erp-font-size-xs);
+  }
+  
+  .erp-pro-card__body {
+    padding: var(--erp-space-md);
+  }
+  
+  .erp-pro-order-card__row {
+    grid-template-columns: 70px 1fr;
+  }
+}
+
+/* ===== Print Styles ===== */
+@media print {
+  .erp-pro-nav,
+  .erp-pro-header__actions,
+  .erp-pro-btn {
+    display: none !important;
+  }
+
+  .erp-pro-card {
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
+}

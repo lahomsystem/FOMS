@@ -1,0 +1,50 @@
+{
+ "get_dashboard_redis": {
+  "why": "붙드는 값 둘을 _held 에 담고, 기다리는지 보는 일과 연결을 시도하는 일을 뺐다. 차례와 로그는 같다.",
+  "test": "tests/domains/test_core_board_cache.py::test_failed_connection_waits_a_minute_then_recovers"
+ },
+ "reset_dashboard_cache_runtime_for_tests": {
+  "why": "전역 이름 둘 대신 _held 의 두 칸을 되돌린다.",
+  "test": "tests/domains/test_core_board_cache.py::test_failed_connection_waits_a_minute_then_recovers"
+ },
+ "order_dashboard_cache_axes": {
+  "why": "축마다 작은 함수로 나눴다. 담는 칸과 차례가 같다.",
+  "test": "tests/domains/test_core_board_cache.py::test_order_snapshot_is_written_the_same_way"
+ },
+ "dashboard_families_for_order_save": {
+  "why": "단계로 고르는 일과 날짜를 보는 일을 뺐다. 고르는 묶음이 같다.",
+  "test": "tests/domains/test_core_board_cache.py::test_order_save_picks_the_families"
+ },
+ "get_or_compute_dashboard_slice": {
+  "why": "읽기, 락 걸기, 기다리기, 셈하기, 담기를 따로 뺐다. Redis 에 시키는 차례와 로그가 같다.",
+  "test": "tests/domains/test_core_board_cache.py::test_first_request_computes_and_stores"
+ },
+ "invalidate_dashboard_family": {
+  "why": "훑어서 묶음째 지우는 일을 sweep.clear_family 로 뺐다. 묶음 크기와 상한이 같다.",
+  "test": "tests/domains/test_core_board_cache.py::test_clearing_deletes_in_batches"
+ },
+ "invalidate_dashboard_caches_after_delete_transition": {
+  "why": "추천 캐시를 부르는 한 줄을 _clear_as_recommendations 로 뺐다.",
+  "test": "tests/domains/test_core_board_cache.py::test_delete_clears_recommendations_too"
+ },
+ "register_dashboard_cache_invalidation_listener": {
+  "why": "sqlalchemy 를 파일 맨 위에서 부르고, 추천 캐시를 부르는 한 줄을 뺐다.",
+  "test": "tests/domains/test_core_board_cache.py::test_committed_mutation_clears_its_families"
+ },
+ "record_slice_observation": {
+  "why": "flask 를 파일 맨 위에서 부른다.",
+  "test": "tests/domains/test_core_board_cache.py::test_every_way_out_is_observed"
+ },
+ "format_slice_observations": {
+  "why": "flask 를 파일 맨 위에서 부른다.",
+  "test": "tests/domains/test_core_board_cache.py::test_every_way_out_is_observed"
+ },
+ "_redis_client": {
+  "why": "connection._held.client 로 옮겼다. 담는 값의 뜻이 같다.",
+  "test": "tests/domains/test_core_board_cache.py::test_failed_connection_waits_a_minute_then_recovers"
+ },
+ "_redis_retry_at": {
+  "why": "connection._held.retry_at 으로 옮겼다. 담는 값의 뜻이 같다.",
+  "test": "tests/domains/test_core_board_cache.py::test_failed_connection_waits_a_minute_then_recovers"
+ }
+}

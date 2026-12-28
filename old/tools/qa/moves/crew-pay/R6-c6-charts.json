@@ -1,0 +1,70 @@
+{
+  "after": [
+    "R6-c6.json",
+    "R6-c6-table.json"
+  ],
+  "moves": {
+    "frontend/crew_pay/tab/charts/shapes.ts": {
+      "about": "그래프를 이루는 SVG 조각과 막대마다의 설명.",
+      "from": [
+        "static/js/settlement/installer-pay-charts.js:svgEl as shape",
+        "static/js/settlement/installer-pay-charts.js:barPath as acrossPath",
+        "static/js/settlement/installer-pay-charts.js:hitGroup",
+        "static/js/settlement/installer-pay-charts.js:svgBox as newCanvas",
+        "static/js/settlement/installer-pay-charts.js:emptyBox as sayEmpty"
+      ]
+    },
+    "frontend/crew_pay/tab/charts/bars.ts": {
+      "about": "가로 막대와 쌓은 세로 막대를 그린다. 폭은 놓인 자리에 맞춘다.",
+      "from": [
+        "static/js/settlement/installer-pay-charts.js:hbar as drawAcross",
+        "static/js/settlement/installer-pay-charts.js:niceStep",
+        "static/js/settlement/installer-pay-charts.js:vbar as drawColumns",
+        "static/js/settlement/installer-pay-charts.js:tickText as drawGrid"
+      ]
+    },
+    "frontend/crew_pay/tab/charts/frame.ts": {
+      "about": "그래프 셋이 들어갈 카드와, 막대에 올리면 뜨는 설명 풍선.",
+      "from": [
+        "static/js/settlement/installer-pay-charts.js:SERIES",
+        "static/js/settlement/installer-pay-charts.js:card",
+        "static/js/settlement/installer-pay-charts.js:frame as addFrame",
+        "static/js/settlement/installer-pay-charts.js:showTip as showBalloon"
+      ]
+    },
+    "frontend/crew_pay/tab/charts/figures.ts": {
+      "about": "받은 자료를 막대로 바꿔 그린다. 서버가 준 금액을 더하기만 한다.",
+      "from": [
+        "static/js/settlement/installer-pay-charts.js:dayParts as partsOf",
+        "static/js/settlement/installer-pay-charts.js:partsTip",
+        "static/js/settlement/installer-pay-charts.js:drawYear",
+        "static/js/settlement/installer-pay-charts.js:drawAll as drawMonth"
+      ]
+    },
+    "frontend/crew_pay/tab/charts/part.ts": {
+      "about": "펴고 접는 그래프. 펴 둔 동안에만 그리고, 창 크기가 바뀌면 폭에 맞춰 다시 그린다.",
+      "from": [
+        "static/js/settlement/installer-pay-charts.js:DAY_SUB as DAY_WORDS",
+        "static/js/settlement/installer-pay-charts.js:bindOnce as listenToBars",
+        "static/js/settlement/installer-pay-charts.js:P.renderCharts as chartsPart"
+      ]
+    },
+    "frontend/crew_pay/tab/panel/adjust.ts": {
+      "about": "내역 창의 확인 끝 · 돈 드림 · 엑셀 단추와 알림, 지난달 조정 상자.",
+      "from": [
+        "static/js/settlement/installer-pay-adjust.js:KIND_TEXT as KINDS",
+        "static/js/settlement/installer-pay-adjust.js:adjustTable as adjustRow",
+        "static/js/settlement/installer-pay-adjust.js:checkBox",
+        "static/js/settlement/installer-pay-adjust.js:checkHint",
+        "static/js/settlement/installer-pay-adjust.js:P.panelState as panelState",
+        "static/js/settlement/installer-pay-adjust.js:P.panelExcel as excelButton",
+        "static/js/settlement/installer-pay-adjust.js:P.panelNotices as panelNotices",
+        "static/js/settlement/installer-pay-adjust.js:P.adjustBox as adjustBox"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-charts.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-adjust.js": "dist/crew-pay.js"
+  }
+}

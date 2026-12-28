@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제품별 시공자 — 시안 B</title>
+<link rel="stylesheet" href="_tokens.css">
+<style>
+  /* =============================================================
+     출고 화면 — 제품별 시공자 지정, 시안 B "세부 창에서 품목마다 고르기" (2026-12-04)
+     표의 시공자 칸 · 이름판은 지금 그대로(주문에 한 번). 품목마다 다를 때만 세부 창 품목 칸에서 바꾼다.
+     어제 들어간 품목마다 [별도 시공] 켜기 자리를 품목 [시공자] 단추가 대신한다.
+     본보기 = shipment-separate-install-count.html(모양 · 글투), 색 = separate-install.css · ready-badge.css · pc-card-table.css 값 그대로.
+     바깥 라이브러리 · 폰트 없음, file:// 로 열어도 돈다.
+     ============================================================= */
+  :root {
+    --text: var(--foms-color-neutral-900); --text2: var(--foms-color-neutral-600); --text3: #5f6672;
+    --line: var(--foms-color-neutral-200); --line2: var(--foms-color-neutral-300); --rowline: #e8ebf0;
+    --base: var(--foms-color-neutral-0); --raised: var(--foms-color-neutral-50); --page: #f1f3f6;
+    --danger: #dc3545; --danger50: #f8d7da; --primary: #0d6efd; --muted: #6c757d;
+    /* 별도 시공 — separate-install.css 값 */
+    --sep: #0f766e; --sep-soft: #f0fdfa; --sep-line: #99d8cf; --sep-ink: #115e59;
+    --note: #0e7490;                                            /* '품목 표시 필요'와 같은 짙은 하늘 */
+    --k1-bg: #f1e4d3; --k1-fg: #6b3a14; --k1-edge: #c9a27a;   /* 지방 상차 */
+    --k2-bg: #e3f5c4; --k2-fg: #365314; --k2-edge: #9ccc4f;   /* 협력사 시공 */
+    --k3-bg: #ece6fd; --k3-fg: #4c1d95; --k3-edge: #b9a5f5;   /* 외주 시공 */
+    /* 준비 배지 — ready-badge.css 값 */
+    --rd-draw-bg: #e9d9ff; --rd-draw-fg: #5b21b6; --rd-make-bg: #ffe1c9; --rd-make-fg: #9a3412;
+    --rd-made-bg: #aac3e4; --rd-made-fg: #1e3a8a; --rd-ready-bg: #aee2a2; --rd-ready-fg: #065f46;
+    --rd-go-bg: #b2e7e6; --rd-go-fg: #155e75; --rd-late-bg: #efc1bd; --rd-late-fg: #991b1b;
+    /* 시공시간 알약 — 지금 PC 표 값 */
+    --am-bg: #dbeafe; --am-fg: #1e4f9c; --am-line: #a9c8f5; --pm-bg: #fde2ec; --pm-fg: #a3245a; --pm-line: #f4b3cb;
+    --as-fg: #6d28d9; --as-bd: #c4b5fd;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: var(--foms-font-sans); font-variant-numeric: tabular-nums; word-break: keep-all; line-height: 1.45; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* 사람 색 — pc-card-table.css 값 */
+  [data-c="1"] { --pc: #B8D4E3; } [data-c="2"] { --pc: #FFE5CC; } [data-c="3"] { --pc: #E8D5E9; }
+  [data-c="4"] { --pc: #D5E9D5; } [data-c="5"] { --pc: #F0D5D5; }
+
+  /* ── 설명 띠(화면 밖) ── */
+  .mk { max-width: 1720px; margin: 0 auto; padding: 20px 24px 0; }
+  .mk h1 { margin: 0 0 4px; font-size: 22px; }
+  .mk p { margin: 0; font-size: 16px; color: var(--text2); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; font-weight: 700; }
+  .flow span { display: inline-flex; align-items: center; min-height: 32px; padding: 2px 12px; border-radius: 999px; background: var(--base); border: 1px solid var(--line2); }
+  .flow i { font-style: normal; color: var(--text3); }
+
+  .sec { max-width: 1720px; margin: 0 auto; padding: 26px 24px 0; }
+  .sec > h2 { margin: 0 0 4px; font-size: 20px; }
+  .sec > .lead { margin: 0 0 12px; font-size: 15px; color: var(--text2); }
+  .scr, .phone, .side, .tabf { position: relative; }
+  .scr { background: var(--base); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; overflow-x: auto; }
+
+  /* ── 배지 ── */
+  .kb { display: inline-flex; align-items: center; height: 24px; padding: 0 7px; border-radius: 6px; border: 1px solid; font-size: 14px; font-weight: 700; white-space: nowrap; vertical-align: middle; line-height: 1.2; }
+  .kb[data-k="1"] { background: var(--k1-bg); color: var(--k1-fg); border-color: var(--k1-edge); }
+  .kb[data-k="2"] { background: var(--k2-bg); color: var(--k2-fg); border-color: var(--k2-edge); }
+  .kb[data-k="3"] { background: var(--k3-bg); color: var(--k3-fg); border-color: var(--k3-edge); }
+  .rb { display: inline-flex; align-items: center; min-height: 26px; padding: 0 8px; border-radius: 6px; background: var(--rb-bg); color: var(--rb-fg); font-size: 15px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+  .rb[data-ready="draw"] { --rb-bg: var(--rd-draw-bg); --rb-fg: var(--rd-draw-fg); }
+  .rb[data-ready="make"] { --rb-bg: var(--rd-make-bg); --rb-fg: var(--rd-make-fg); }
+  .rb[data-ready="made"] { --rb-bg: var(--rd-made-bg); --rb-fg: var(--rd-made-fg); }
+  .rb[data-ready="ready"] { --rb-bg: var(--rd-ready-bg); --rb-fg: var(--rd-ready-fg); }
+  .rb[data-ready="go"] { --rb-bg: var(--rd-go-bg); --rb-fg: var(--rd-go-fg); }
+  .rb[data-ready="late"] { --rb-bg: var(--rd-late-bg); --rb-fg: var(--rd-late-fg); }
+  .tp { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border: 1px solid; border-radius: 999px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .tp--am { background: var(--am-bg); color: var(--am-fg); border-color: var(--am-line); }
+  .tp--pm { background: var(--pm-bg); color: var(--pm-fg); border-color: var(--pm-line); }
+  .tp--none { border: 0; padding: 0; color: var(--text2); }
+  .astag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1.5px solid var(--as-bd); border-radius: 6px; background: var(--base); color: var(--as-fg); font-size: 14px; font-weight: 800; white-space: nowrap; }
+  .bdg { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; padding: 0 7px; border-radius: 6px; font-size: 14px; font-weight: 700; line-height: 1; color: #fff; white-space: nowrap; }
+  .bdg--cnt { background: var(--primary); } .bdg--as { background: var(--danger); } .bdg--sep { background: var(--sep); }
+  .bdg--sec { background: var(--muted); } .bdg--dn { background: var(--danger); }
+  .dot { color: var(--text3); font-weight: 700; }
+  .was { margin-right: 4px; color: var(--text2); font-size: 14px; font-weight: 600; text-decoration: line-through; text-decoration-thickness: 1.5px; white-space: nowrap; }
+  .was--plain { text-decoration: none; }
+
+  /* ── 사람 이름 덩어리 · 시공자 칸 ── */
+  .who { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .who b, .nm { display: inline-block; padding: 2px 10px; border-radius: 8px; font-weight: 800; background: var(--pc, #e3eefc); white-space: nowrap; }
+  .marks { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 4px; }
+  .note { font-size: 14px; font-weight: 700; color: var(--note); white-space: nowrap; }
+  .wcell { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 44px; padding: 4px 6px; border: 2px solid transparent; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; }
+  .wcell:hover { background: var(--raised); }
+  .wcell.is-open { border-color: var(--text); background: var(--raised); }
+  .wcell .add { display: inline-flex; align-items: center; height: 34px; padding: 0 10px; border: 1.5px dashed var(--danger); border-radius: 8px; background: #fff5f5; color: #b02a37; font-weight: 700; }
+
+  /* ── ① PC 출고 표 ── */
+  .asg { position: relative; min-width: 1560px; }
+  table.g { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--base); }
+  table.g col.c-no { width: 56px; } table.g col.c-cu { width: 120px; } table.g col.c-ag { width: 124px; } table.g col.c-pr { width: 15%; }
+  table.g col.c-sp { width: 104px; } table.g col.c-ti { width: 100px; } table.g col.c-rd { width: 136px; } table.g col.c-dr { width: 96px; }
+  table.g col.c-wk { width: 210px; } table.g col.c-mg { width: 84px; }
+  table.g th { height: 38px; padding: 0 8px; border-bottom: 2px solid var(--line2); background: #f8f9fa; text-align: left; font-size: 14px; font-weight: 700; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.g td { padding: 7px 8px; border-bottom: 1px solid var(--rowline); font-size: 15px; line-height: 1.45; vertical-align: middle; overflow-wrap: anywhere; }
+  table.g tbody tr.row { cursor: pointer; }
+  table.g tbody tr.row:hover td { background: #f5f7fb; }
+  table.g tbody tr.row.is-sheet td:first-child { box-shadow: inset 4px 0 0 var(--text); }
+  td.no { text-align: center; color: var(--text3); font-size: 14px; }
+  td.cu b { display: block; font-weight: 600; }
+  td.cu small { display: block; font-size: 14px; color: var(--text3); }
+  td.pr, td.sp { font-weight: 700; }
+  td.pr div, td.sp div { min-height: 26px; }
+  td.ad { color: var(--text2); }
+  td.pr .asx { font-weight: 600; color: var(--text2); }
+  tr.grp td { padding: 6px 10px; background: #eef1f6; font-size: 15px; border-bottom: 1px solid var(--line2); cursor: default; }
+  tr.grp td > span { margin-right: 14px; }
+  tr.grp .t { font-weight: 800; }
+  tr.grp .r { float: right; margin-right: 0; font-weight: 700; color: #1d4ed8; }
+  tr.grp .r.neg { color: #b02a37; }
+  tr.grp--miss td { background: #fff5f5; color: #b02a37; }
+  tr.grp--sep td { background: var(--sep-soft); border-top: 2px solid var(--sep-line); border-bottom-color: var(--sep-line); color: var(--sep-ink); }
+  tr.row--sep td { background: #fbfefd; }
+  tr.row--mix td { background: #fcfbff; }
+  .tnote { margin: 8px 0 0; font-size: 14px; color: var(--text2); }
+
+  /* ① 이름판(지금 그대로) */
+  .names { position: absolute; z-index: 5; width: 560px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--base); box-shadow: 0 12px 32px rgba(20,23,28,.18), 0 2px 6px rgba(20,23,28,.08); }
+  .names[hidden] { display: none; }
+  .names__top { display: flex; align-items: flex-start; gap: 8px; }
+  .names__top > div { flex: 1; min-width: 0; }
+  .names__t { font-size: 14px; font-weight: 600; color: var(--text3); }
+  .names__h { margin: 2px 0 10px; font-size: 16px; font-weight: 700; }
+  .names__x { flex: 0 0 auto; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; font-size: 18px; cursor: pointer; }
+  .names__say { margin: -4px 0 10px; padding: 8px 10px; border-radius: 8px; background: #ecfeff; color: var(--note); font-size: 14px; font-weight: 700; }
+  .names__sub { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 6px; padding-top: 10px; border-top: 1px solid var(--rowline); font-size: 15px; font-weight: 800; }
+  .names__sub.is-first { border-top: 0; padding-top: 0; margin-top: 0; }
+  .names__sub small { font-size: 14px; font-weight: 600; color: var(--text3); }
+  .names__sub--sep { color: var(--sep-ink); }
+  .names__g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .names__g--sep { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nb { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 6px 10px 6px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--base); text-align: left; overflow: hidden; cursor: pointer; }
+  .nb::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--pc, #e8ebf0); }
+  .nb:hover { background: var(--raised); }
+  .nb[aria-pressed="true"] { border: 2px solid var(--text); background: var(--raised); }
+  .nb b { font-size: 16px; font-weight: 800; line-height: 1.25; }
+  .nb small { font-size: 14px; font-weight: 600; color: var(--text3); white-space: nowrap; }
+  .nb small.over { color: #b02a37; }
+  .nb--sep { background: var(--sep-soft); border-color: var(--sep-line); }
+  .nb--sep::before { background: var(--sep); }
+  .nb__k { display: flex; align-items: center; gap: 6px; }
+  .names__f { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rowline); }
+  .names__f button { height: 40px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-size: 15px; font-weight: 600; cursor: pointer; }
+
+  /* ── ② 세부 창 ── */
+  .below { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
+  .side { flex: 0 0 460px; width: 460px; max-width: 100%; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--base); box-shadow: -8px 0 24px rgba(20,23,28,.10); }
+  .side__cap { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--text3); }
+  .side__head { font-size: 20px; font-weight: 800; }
+  .side__head .astag { margin-left: 6px; vertical-align: 2px; }
+  .side__sub { font-size: 14px; color: var(--text3); font-weight: 600; }
+  .sc { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+  .sc h3 { margin: 0 0 6px; font-size: 15px; color: var(--text2); }
+  .sr2 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-height: 34px; font-size: 15px; }
+  .sr2 .k { flex: 0 0 68px; color: var(--text3); font-size: 14px; font-weight: 600; }
+  .sr2 .v { flex: 1; min-width: 0; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .hint { margin: 4px 0 0; font-size: 14px; color: var(--text3); }
+  .muted { margin: 0; font-size: 15px; color: var(--text3); }
+  .si { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 9px 0; border-bottom: 1px solid var(--rowline); font-size: 15px; }
+  .si:last-of-type { border-bottom: 0; }
+  .si > b { font-weight: 700; text-align: right; }
+  .si__n small { margin-left: 6px; font-size: 14px; font-weight: 600; color: var(--text3); }
+  .si__mk { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .si--sep { margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 8px; background: var(--sep-soft); }
+  /* 품목 [시공자] 단추 — 고르기 칸처럼 테두리 + ▾ */
+  .ipk { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-height: 40px; max-width: 100%; padding: 3px 34px 3px 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-size: 15px; text-align: left; cursor: pointer; position: relative; }
+  .ipk::after { content: "▾"; position: absolute; right: 11px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--text2); }
+  .ipk[aria-expanded="true"] { border: 2px solid var(--text); padding: 2px 33px 2px 7px; }
+  .ipk[aria-expanded="true"]::after { content: "▴"; }
+  .ipk:hover { background: var(--raised); }
+  .ipk .nm { padding: 1px 8px; font-size: 15px; }
+  .ipk small { font-size: 14px; font-weight: 600; color: var(--text3); white-space: nowrap; }
+  .ipk .none { color: #b02a37; font-weight: 700; }
+  /* 펼친 고르기 — 이름판과 같은 단추를 작게, 세부 창 안에 펼친다(바깥 누름 없이 [저장]으로 끝) */
+  .ipane { grid-column: 1 / -1; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+  .ipane__g { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ipane__sub { margin: 10px 0 6px; font-size: 14px; font-weight: 800; color: var(--sep-ink); }
+  .ipane__sub small { margin-left: 6px; font-weight: 600; color: var(--text3); }
+  .ipc { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--base); font-size: 15px; font-weight: 800; cursor: pointer; overflow: hidden; }
+  .ipc::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--pc, transparent); }
+  .ipc--same { padding-left: 12px; font-weight: 700; color: var(--text2); }
+  .ipc--sep { background: var(--sep-soft); border-color: var(--sep-line); }
+  .ipc--sep::before { background: var(--sep); }
+  .ipc[aria-pressed="true"] { border: 2px solid var(--text); padding-right: 11px; }
+  .ipc--same[aria-pressed="true"] { padding-left: 11px; color: var(--text); background: var(--base); }
+  .sum { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 700; color: var(--sep-ink); }
+  .chips2 { display: flex; gap: 6px; margin-top: 6px; }
+  .chips2 span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 8px; font-size: 15px; font-weight: 600; }
+  .sfoot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .sfoot button { height: 44px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-size: 15px; font-weight: 600; cursor: pointer; }
+  .sfoot .pri { background: var(--text); border-color: var(--text); color: #fff; }
+  .saved { min-height: 22px; margin: 8px 0 0; font-size: 14px; font-weight: 600; color: #146c43; }
+  .side-say { flex: 1 1 420px; max-width: 720px; font-size: 15px; line-height: 1.6; color: var(--text2); }
+  .side-say p { margin: 0 0 10px; }
+  .side-say b { color: var(--text); }
+  .taps { width: 100%; border-collapse: collapse; margin: 4px 0 12px; background: var(--base); border: 1px solid var(--line); border-radius: 10px; font-size: 15px; }
+  .taps th, .taps td { padding: 8px 10px; border-bottom: 1px solid var(--rowline); text-align: left; vertical-align: top; }
+  .taps th { font-size: 14px; color: var(--text2); background: #f8f9fa; }
+  .taps td:first-child { font-weight: 700; color: var(--text); }
+  .taps td b { color: var(--text); }
+  .taps tr:last-child td { border-bottom: 0; }
+
+  /* ── ③ 태블릿 가로 ── */
+  .tabf { width: 1240px; padding: 14px; border: 12px solid #22262e; border-radius: 26px; background: #f4f6f9; }
+  .tabf__hd { display: flex; align-items: center; gap: 10px; margin: 0 4px 10px; font-size: 18px; font-weight: 800; }
+  .tabf__hd span { font-size: 14px; font-weight: 700; color: var(--text3); }
+  table.tg { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  table.tg col.t-no { width: 4%; } table.tg col.t-ag { width: 10.5%; } table.tg col.t-pr { width: 16%; } table.tg col.t-sp { width: 8%; }
+  table.tg col.t-ad { width: auto; } table.tg col.t-cu { width: 8%; } table.tg col.t-ti { width: 9.5%; } table.tg col.t-mg { width: 8%; } table.tg col.t-wk { width: 13.5%; }
+  table.tg th { padding: 4px 8px; text-align: left; font-size: 14px; font-weight: 700; color: var(--text2); }
+  .tcard { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--base); overflow: hidden; }
+  .tcard--miss { border-color: #f5c2c2; } .tcard--sep { border-color: var(--sep-line); }
+  .tcard--sep td { background: var(--sep-soft); }
+  .tlbl { margin: 12px 4px 0; font-size: 14px; font-weight: 800; color: #b02a37; }
+  .tlbl--sep { color: var(--sep-ink); }
+  table.tg td { height: 46px; padding: 4px 8px; border-top: 1px solid var(--rowline); font-size: 15px; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; }
+  table.tg tr:first-child td { border-top: 0; }
+  table.tg td.t-pr div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+  table.tg td.t-no { color: var(--text3); font-size: 14px; text-align: center; }
+  table.tg td.t-wk { padding: 3px; }
+  .twb { display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%; min-height: 40px; padding: 2px; border: 0; border-radius: 8px; background: transparent; text-align: center; }
+  .twb b { display: block; padding: 2px 6px; border-radius: 6px; background: var(--pc); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .twb .marks { justify-content: center; margin-top: 2px; }
+  .twb .add { color: #b02a37; font-weight: 700; }
+
+  /* ── ④ 폰 ── */
+  .phones { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
+  .phones > div { flex: 0 1 390px; min-width: 0; max-width: 100%; }
+  .phone { width: 100%; max-width: 390px; min-height: 640px; padding: 12px 0 16px; border: 10px solid #22262e; border-radius: 34px; background: var(--foms-surface-overlay); overflow: hidden; }
+  .phcap { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--text3); text-align: center; }
+  .dayh { margin: 4px 16px 6px; font-size: 14px; font-weight: 800; color: var(--foms-color-neutral-700); }
+  .dayh span { color: var(--foms-color-brand-600); margin-right: 6px; }
+  .pcard { margin: 0 12px; overflow: hidden; background: var(--base); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
+  .prow { display: grid; gap: 3px; width: 100%; min-height: 64px; padding: 7px 12px 7px 14px; border: 0; border-top: 1px solid var(--rowline); background: transparent; text-align: left; cursor: pointer; }
+  .prow:first-child { border-top: 0; }
+  .prow.is-on { background: #eceff5; }
+  .prow__l1 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 26px; }
+  .prow__cu { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 800; }
+  .prow__l1 .rb, .prow__l1 .astag { margin-left: auto; font-size: 14px; min-height: 24px; }
+  .prow__l2 { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; line-height: 20px; color: var(--text2); white-space: nowrap; overflow: hidden; }
+  .prow__l2 .kb { height: 22px; }
+  .prow__pr { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
+  .prow__wk { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .prow__wk::before { content: "·"; margin-right: 6px; color: var(--text3); }
+  .unset { color: #b91c1c; font-weight: 700; }
+  .psheet { margin: 0 0 0; padding: 4px 16px 8px; background: var(--base); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 28px rgba(15,17,21,.12); min-height: 600px; }
+  .grab { width: 40px; height: 5px; margin: 8px auto 6px; border-radius: 3px; background: var(--line2); }
+  .pnm { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 20px; font-weight: 800; }
+  .psub { margin: 2px 0 8px; font-size: 14px; font-weight: 600; color: var(--text3); }
+  .kv { margin: 0; border-top: 1px solid var(--rowline); }
+  .kv > div { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 4px 0; border-bottom: 1px solid var(--rowline); }
+  .kv dt { flex: 0 0 64px; font-size: 14px; font-weight: 700; color: var(--text3); }
+  .kv dd { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .kv__btn { flex: 0 0 auto; display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--base); font-size: 15px; font-weight: 700; color: var(--foms-color-brand-700); white-space: nowrap; }
+  .kv__sub { font-size: 14px; color: var(--sep-ink); }
+  .ilines { display: grid; gap: 6px; padding: 4px 0; }
+  .ilines > span { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+  .ilines i { font-style: normal; color: var(--text3); font-weight: 600; }
+  .three { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .three span { font-size: 14px; font-weight: 600; color: var(--text3); }
+  .three b { margin-left: 4px; font-size: 15px; font-weight: 700; color: var(--text); }
+  .three b.is-miss { color: #b91c1c; }
+  .three b.is-note { color: var(--note); }
+
+  /* ── ⑤ 숫자 ── */
+  .nums { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .pn { background: var(--base); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; box-shadow: 0 .125rem .25rem rgba(0,0,0,.075); }
+  .pn__h { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 700; }
+  .pn__f { padding: 4px 10px 8px; font-size: 14px; color: var(--muted); }
+  .dl { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-height: 40px; padding: 6px 10px; font-size: 15px; }
+  .dl__n { margin-left: auto; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+  .pt { width: 100%; border-collapse: collapse; background: var(--base); border: 1px solid var(--line); font-size: 15px; }
+  .pt th, .pt td { padding: 8px 12px; border-bottom: 1px solid var(--rowline); text-align: left; }
+  .pt th { font-size: 14px; color: var(--text2); background: #f8f9fa; }
+  .pt td.n { white-space: nowrap; }
+  .pt td.chg { font-weight: 800; box-shadow: inset 4px 0 0 var(--sep); background: var(--sep-soft); }
+  .pt .over { color: #b02a37; }
+  .pt tr.sepr td:first-child .nm { background: var(--pc); }
+  .pt small { font-size: 14px; color: var(--text3); font-weight: 600; }
+
+  /* ── ⑥ 그림 ── */
+  .img { min-width: 1180px; padding: 16px; border: 1px solid var(--line2); background: #fff; font-family: "Malgun Gothic", var(--foms-font-sans); }
+  .img h3 { margin: 0 0 10px; font-size: 18px; }
+  table.im { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 15px; }
+  table.im col.i-no { width: 52px; } table.im col.i-cu { width: 96px; } table.im col.i-ag { width: 110px; } table.im col.i-pr { width: 17%; }
+  table.im col.i-sp { width: 108px; } table.im col.i-ti { width: 90px; } table.im col.i-wk { width: 210px; }
+  table.im th, table.im td { padding: 5px 8px; border: 1px solid #c9ced6; text-align: left; vertical-align: middle; }
+  table.im th { background: #f1f3f6; font-size: 14px; }
+  table.im td div { min-height: 24px; }
+  table.im tr.ig td { background: #f6f7f9; font-weight: 800; }
+  table.im tr.ig.is-sep td { background: #f3fbf9; color: var(--sep-ink); }
+  table.im td.iw div + div { border-top: 1px dashed #d6dae0; }
+  .imnote { margin: 8px 0 0; font-size: 14px; color: var(--text2); }
+
+  /* ── ⑦ 정하실 것 ── */
+  .ask { margin: 0; padding: 14px 18px 14px 40px; background: var(--base); border: 1px solid #f5c2c2; border-radius: 12px; font-size: 16px; line-height: 1.7; }
+  .ask li { margin: 4px 0; }
+  .ask small { color: var(--text2); font-size: 15px; }
+  .end { height: 48px; }
+
+  /* 사장님 PC 80% 배율(넓은 창) — 지금 PC 처럼 12.5% 키운다(본보기 목업과 같은 값) */
+  @media (min-width: 2000px) { body { zoom: 1.125; } }
+  @media (max-width: 760px) {
+    .mk, .sec { padding-left: 16px; padding-right: 16px; }
+    .scr { padding: 14px 12px; }
+    .side { flex-basis: 100%; }
+    .phone { flex-basis: 100%; border-width: 6px; }
+    .nums { grid-template-columns: minmax(0, 1fr); }
+    .names { width: 340px; }
+    .names__g { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .names__g--sep { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header class="mk">
+  <h1>제품별 시공자 — 시안 B: 세부 창에서 품목마다 고르기</h1>
+  <p>표의 시공자 칸과 이름판은 지금 그대로예요(주문에 한 번 넣기). 품목마다 사람이 다를 때만 줄을 눌러 세부 창을 열고, 품목 칸에서 그 품목의 시공자를 바꿔요. 이름 · 전화 · 주소 · 숫자는 모두 꾸민 값이에요.</p>
+  <div class="flow" aria-label="흐름"><span>표 시공자 칸 — 지금처럼 주문에 한 번</span><i>→</i><span>세부 창 품목 칸 — 다른 품목만 바꾸기</span><i>→</i><span>자수 — 품목마다 그 사람에게, 외주는 아무에게도 안 들어감</span></div>
+</header>
+
+<!-- ① PC 출고표 -->
+<section class="sec" aria-labelledby="s1">
+  <h2 id="s1">① PC 출고표 — 12월 4일(금)</h2>
+  <p class="lead">칸 순서와 글자 크기는 지금 PC 그대로예요. 품목마다 사람이 다른 줄만 시공자 이름 아래에 '품목마다 다름' 한 줄이 붙어요. 시공자 칸을 누르면 지금 이름판이, 줄의 다른 곳을 누르면 ② 세부 창이 열려요.</p>
+  <div class="scr">
+    <div class="asg" id="asg">
+      <table class="g" aria-label="12월 4일 출고 표">
+        <colgroup><col class="c-no"><col class="c-cu"><col class="c-ag"><col class="c-pr"><col class="c-sp"><col class="c-ad"><col class="c-ti"><col class="c-rd"><col class="c-dr"><col class="c-wk"><col class="c-mg"></colgroup>
+        <thead><tr><th>번호</th><th>고객</th><th>대리점(발주사)</th><th>제품</th><th>규격(W/300)</th><th>현장주소</th><th>시공시간</th><th>준비</th><th>도면담당자</th><th>시공자</th><th>담당자</th></tr></thead>
+        <tbody id="gbody"></tbody>
+      </table>
+      <div class="names" id="names" role="dialog" aria-label="시공자 고르기" hidden></div>
+    </div>
+    <p class="tnote">윤서아 · 서민재 줄은 품목마다 사람이 달라요. 오세린 줄은 한 품목에 두 사람이 같이 가서 표시가 없어요(자수는 반씩, 지금과 같아요).</p>
+  </div>
+</section>
+
+<!-- ② 세부 창 -->
+<section class="sec" aria-labelledby="s2">
+  <h2 id="s2">② 세부 창 — 품목마다 시공자 고르기 (이 시안의 핵심)</h2>
+  <p class="lead">품목이 둘 이상인 주문만 품목 줄마다 시공자 단추가 생겨요. 처음엔 모두 '주문과 같음'이라 안 건드리면 지금과 같아요. 외주 이름을 고르면 그 품목은 저절로 별도 시공이 되고 자수에서 빠져요. 고르고 [저장]을 누르면 ① 표와 ⑤ 숫자가 바뀌어요.</p>
+  <div class="below">
+    <div class="side" id="sheet" aria-label="세부 창"></div>
+    <div class="side-say">
+      <p><b>어제 들어간 품목 [별도 시공] 켜기 자리를 시공자 단추가 대신해요.</b> 켜기는 "우리냐 별도냐"만 가를 수 있었는데, 단추는 우리 시공자끼리도 가를 수 있어요. 외주 · 협력사 이름을 고르면 켜기를 켠 것과 같아요.</p>
+      <table class="taps" aria-label="누르는 횟수">
+        <thead><tr><th>할 일</th><th>지금</th><th>시안 B</th></tr></thead>
+        <tbody>
+          <tr><td>품목 하나 · 한 팀 (가장 흔한 일)</td><td>3번 — 칸 · 이름 · 바깥(판 닫기)</td><td><b>3번 — 같아요.</b> 품목 하나인 주문은 세부 창에 단추가 아예 안 나와요</td></tr>
+          <tr><td>품목 둘 · 같은 사람</td><td>3번</td><td><b>3번 — 같아요</b></td></tr>
+          <tr><td>품목 둘 · 사람이 갈림</td><td>할 수 없어요 — 두 이름을 넣으면 자수가 반씩 나뉘어요</td><td><b>3번 + 4번</b> — 주문 시공자를 넣고, 줄 · 품목 단추 · 이름 · 저장</td></tr>
+          <tr><td>품목 둘 · 하나는 외주</td><td>7번 — 칸 · 우리 이름 · 외주 이름 · 바깥, 줄 · 켜기 · 저장</td><td><b>7번 — 같아요.</b> 칸 · 우리 이름 · 바깥, 줄 · 품목 단추 · 외주 이름 · 저장</td></tr>
+        </tbody>
+      </table>
+      <p>단추를 누르면 고르는 칸이 그 품목 바로 아래에 펼쳐져요. 떠 있는 창이 아니라서 따로 닫을 필요 없이 [저장]만 누르면 끝나요. 한 품목에 두 사람이 가면 이름 둘을 누르면 되고, 자수는 반씩 나눠요.</p>
+      <p>표의 이름판은 그대로예요. 품목마다 다른 줄에서 이름판을 열면 맨 위에 "여기서 고르면 '주문과 같음' 품목만 바뀌어요" 한 줄만 더 나와요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 태블릿 -->
+<section class="sec" aria-labelledby="s3">
+  <h2 id="s3">③ 태블릿 가로 — 하루치 출고표</h2>
+  <p class="lead">같은 날 같은 줄이에요. 시공자 칸은 PC 와 같은 규칙으로 '품목마다 다름'이 사람 색 아래에 붙어요. 줄을 누르면 오른쪽 서랍이 열리고, 서랍의 품목 칸은 ②와 같아요.</p>
+  <div class="scr">
+    <div class="tabf" aria-label="태블릿 화면">
+      <div class="tabf__hd">12/4 (금) 출고 <span id="tabSum"></span></div>
+      <table class="tg" aria-hidden="true"><colgroup><col class="t-no"><col class="t-ag"><col class="t-pr"><col class="t-sp"><col class="t-ad"><col class="t-cu"><col class="t-ti"><col class="t-mg"><col class="t-wk"></colgroup>
+        <thead><tr><th>번호</th><th>대리점</th><th>제품명</th><th>규격</th><th>현장주소</th><th>고객</th><th>시공시간</th><th>영업 담당</th><th>시공자</th></tr></thead></table>
+      <div id="tgrid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ④ 폰 -->
+<section class="sec" aria-labelledby="s4">
+  <h2 id="s4">④ 폰 — 줄 · 세부 창 (읽기)</h2>
+  <p class="lead">폰은 읽기만 해요. 줄 둘째 칸에는 지금처럼 시공자 이름이 나오고, 세부 창 '제품' 줄에 품목마다 누가 가는지 적어요. 그래서 '담당'의 시공 자리에는 '품목마다 다름'만 적어요.</p>
+  <div class="phones">
+    <div>
+      <p class="phcap">출고 일정 — 줄을 눌러 보세요</p>
+      <div class="phone" aria-label="휴대폰 출고 일정"><p class="dayh"><span>내일</span>12/4 금</p><div class="pcard" id="prows"></div></div>
+    </div>
+    <div>
+      <p class="phcap" id="psCap">세부 창</p>
+      <div class="phone" aria-label="휴대폰 세부 창"><div class="psheet" id="psheet"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤ 숫자 -->
+<section class="sec" aria-labelledby="s5">
+  <h2 id="s5">⑤ 사람별 자수 · 날짜별 남은 자수 — 지금 → 바뀐 뒤</h2>
+  <p class="lead">지금은 주문의 시공자에게 주문 자수를 통째로 넣어요(두 사람이면 반씩). 바뀐 뒤에는 품목마다 고른 사람에게 그 품목 자수만 넣고, 외주 · 협력사 품목은 아무에게도 안 넣어요. ②에서 고르고 저장하면 숫자가 같이 바뀌어요.</p>
+  <div class="scr">
+    <div class="nums">
+      <div>
+        <div class="pn"><div class="pn__h"><span>날짜별 시공</span></div><div id="dline"></div><div class="pn__f">건수 · AS · 별도</div></div>
+        <div class="pn"><div class="pn__h"><span>날짜별 잔여 시공</span></div><div id="rline"></div><div class="pn__f">하루 자수 70(박성호 25 · 최동욱 25 · 장민규 20)에서 그날 우리 자수를 뺀 값</div></div>
+      </div>
+      <div>
+        <table class="pt" aria-label="사람별 자수">
+          <thead><tr><th>시공자</th><th>지금 <small>(이름판 숫자)</small></th><th>바뀐 뒤</th></tr></thead>
+          <tbody id="pbody"></tbody>
+        </table>
+        <p class="tnote">'지금'의 윤서아 주문은 시공자 칸에 두 사람을 넣어 반씩(8.0 · 8.0) 나눈 모습이에요. 청록 띠가 붙은 칸이 바뀐 숫자예요. 별도 시공 이름은 지금처럼 건수만 세요.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑥ 이미지 저장 -->
+<section class="sec" aria-labelledby="s6">
+  <h2 id="s6">⑥ [이미지 저장] 그림의 시공자 칸</h2>
+  <p class="lead">그림은 눌러 볼 수 없어서, 품목마다 사람이 다른 줄만 시공자 칸을 품목 줄에 맞춰 한 줄씩 적어요. 규격 칸이 품목마다 한 줄씩인 것과 같은 방식이고, 배지는 글로 적어요.</p>
+  <div class="scr">
+    <div class="img" aria-label="이미지 저장 그림">
+      <h3>2026-12-04 (금) 출고 일정</h3>
+      <table class="im"><colgroup><col class="i-no"><col class="i-cu"><col class="i-ag"><col class="i-pr"><col class="i-sp"><col><col class="i-ti"><col class="i-wk"></colgroup>
+        <thead><tr><th>번호</th><th>고객</th><th>대리점</th><th>제품</th><th>규격(W/300)</th><th>현장주소</th><th>시공시간</th><th>시공자</th></tr></thead>
+        <tbody id="ibody"></tbody>
+      </table>
+    </div>
+    <p class="imnote">서민재 줄을 보면 시스템장은 외주가 하는 걸 바로 알 수 있어요.</p>
+  </div>
+</section>
+
+<!-- ⑦ 정하실 것 -->
+<section class="sec" aria-labelledby="s7">
+  <h2 id="s7">⑦ 이 안이면 사장님이 정하셔야 할 것</h2>
+  <ol class="ask">
+    <li>외주로 고른 품목은 우리 공장에서 안 만드나요? <small>안 만들면 생산 탭 '만들 것'에서도 그 품목만 빼야 해요. 지금은 주문 전체가 외주일 때만 빼요.</small></li>
+    <li>표의 시공자 칸에서 사람을 바꾸면 '주문과 같음'인 품목만 따라 바뀌고, 따로 고른 품목은 그대로 둬요. 이대로 괜찮을까요?</li>
+    <li>한 품목을 두 사람이 같이 하면 자수를 반씩 나눠요(지금과 같아요). 사람마다 다르게 나눠야 할 때가 있나요?</li>
+    <li>한 품목에는 우리 시공자와 외주를 같이 고를 수 없게 했어요. 외주를 고르면 그 품목의 우리 시공자는 빠져요. 이대로 괜찮을까요?</li>
+    <li>표에는 '품목마다 다름' 한 줄만 붙이고, 누가 어느 품목을 하는지는 세부 창 · 폰 세부 창 · [이미지 저장] 그림에서 보여요. 표에서도 바로 보여야 하나요?</li>
+  </ol>
+</section>
+<div class="end"></div>
+
+<script>
+(function () {
+  'use strict';
+  // ── 사람 · 별도 시공 이름(출고 설정) ──
+  var OUR = [['박성호', 1, 25], ['최동욱', 2, 25], ['장민규', 3, 20]];
+  var SEPS = [['부산지사', 4, 2], ['행거 외주팀', 5, 3]];
+  var CAP = 70;
+  var KIND = { 1: '지방 상차', 2: '협력사 시공', 3: '외주 시공' };
+  var RD = { draw: '도면 중', make: '제작 중', made: '제작 완료', ready: '출고 준비 완료', go: '출발', late: '도면 늦음' };
+  function find(list, n) { return list.filter(function (p) { return p[0] === n; })[0]; }
+  function isOur(n) { return !!find(OUR, n); }
+  function isSep(n) { return !!find(SEPS, n); }
+  function colorOf(n) { var p = find(OUR, n) || find(SEPS, n); return p ? p[1] : 1; }
+  function kindOf(n) { var p = find(SEPS, n); return p ? p[2] : 0; }
+  function kb(k) { return '<span class="kb" data-k="' + k + '">' + KIND[k] + '</span>'; }
+  function f1(x) { var v = Math.round(x * 10) / 10; return (v < 0 ? '−' : '') + Math.abs(v).toFixed(1); }
+  function nm(n) { return '<span class="nm" data-c="' + colorOf(n) + '">' + n + '</span>'; }
+  function same(a, b) { return a.length === b.length && a.every(function (x) { return b.indexOf(x) >= 0; }); }
+  function ourFirst(a) { return a.filter(isOur).concat(a.filter(function (n) { return !isOur(n); })); }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+
+  // ── 12-04 출고 줄(꾸민 값). who = null 이면 '주문과 같음' ──
+  var TEL = '010-0000-0000';
+  var O = [
+    { id: 'kang', no: 4101, cu: '강다은', ag: '라온', ad: '경기 용인시 수지구 한빛마을 3단지', tm: '오전 8시', rd: 'ready', dr: '김도면', mg: '강영업', names: ['박성호'], items: [{ n: '여닫이 붙박이장', w: 8.0, who: null }] },
+    { id: 'noh', no: 4102, cu: '노유진', ag: '숨고', ad: '경기 성남시 분당구 달빛로', tm: '오전 9시', rd: 'made', dr: '김도면', mg: '강영업', names: ['최동욱'], items: [{ n: '여닫이 붙박이장', w: 9.0, who: null }, { n: '화장대', w: 2.2, who: null }] },
+    { id: 'yoon', no: 4103, cu: '윤서아', ag: '하우드', ad: '인천 연수구 솔빛마을', tm: '오후 1시', rd: 'make', dr: '구도면', mg: '백영업', names: ['박성호'], items: [{ n: '슬라이딩 붙박이장', w: 10.0, who: null }, { n: 'ㄱ자 드레스룸', w: 6.0, who: ['장민규'] }] },
+    { id: 'seo', no: 4104, cu: '서민재', ag: '네이버', ad: '서울 노원구 푸른숲아파트', tm: '오전 10시', rd: 'ready', dr: '구도면', mg: '백영업', names: ['최동욱'], items: [{ n: '로라 몰딩 여닫이', w: 14.7, who: null }, { n: '시스템장', w: 8.5, who: ['행거 외주팀'] }] },
+    { id: 'lim', no: 4105, cu: '임하준', ag: '우드림', ad: '부산 해운대구 바다숲로', tm: '오후 1시', rd: 'make', dr: '구도면', mg: '백영업', names: ['부산지사'], items: [{ n: '여닫이 붙박이장', w: 11.2, who: null }] },
+    { id: 'oh', no: 4106, cu: '오세린', ag: '라온', ad: '경기 화성시 동탄솔빛로', tm: '오전 8시', rd: 'made', dr: '김도면', mg: '강영업', names: ['박성호', '장민규'], items: [{ n: '슬라이딩 붙박이장', w: 12.0, who: null }] },
+    { id: 'han', no: 4107, cu: '한도윤', ag: '숨고', ad: '서울 강서구 하늘길', tm: '', rd: 'late', dr: '김도면', mg: '강영업', names: [], items: [{ n: '화장대', w: 3.0, who: null }] },
+    { id: 'baek', no: 3988, cu: '백지호', ag: '', ad: '경기 고양시 일산동구 호수로', tm: '오후 3시', rd: '', dr: '-', mg: '백영업', names: ['장민규'], items: [], as: '도어 경첩에서 소리가 나요' }
+  ];
+  // '지금' — 품목마다 고를 수 없으니 모두 '주문과 같음', 윤서아는 두 사람을 시공자 칸에 넣는 수밖에 없다.
+  function baseList() {
+    var b = clone(O);
+    b.forEach(function (o) {
+      o.items.forEach(function (it) { it.who = null; });
+      if (o.id === 'yoon') o.names = ['박성호', '장민규'];
+    });
+    return b;
+  }
+
+  // ── 셈 ──
+  function eff(o, it) { return it.who || o.names; }
+  function info(o) {
+    var r = { union: [], split: false, mark: false, ourU: 0, sepU: 0, noneU: 0, share: {}, kinds: [] };
+    function add(n) { if (r.union.indexOf(n) < 0) r.union.push(n); }
+    if (o.as) o.names.forEach(add);
+    o.items.forEach(function (it) {
+      var e = eff(o, it);
+      e.forEach(add);
+      var ours = e.filter(isOur), seps = e.filter(isSep);
+      if (!e.length) r.noneU += it.w;
+      else if (!ours.length) r.sepU += it.w;
+      else {
+        if (seps.length) r.mark = true; // 우리 + 별도가 한 품목에 = '품목 표시 필요'(지금 규칙)
+        ours.forEach(function (n) { r.share[n] = (r.share[n] || 0) + it.w / ours.length; });
+        r.ourU += it.w;
+      }
+    });
+    r.union = ourFirst(r.union);
+    // 품목마다 다름 = 품목 둘 이상에서 실제로 가는 사람이 품목끼리 다를 때만
+    r.split = o.items.length > 1 && o.items.some(function (it) { return !same(eff(o, it), eff(o, o.items[0])); });
+    r.union.forEach(function (n) { var k = kindOf(n); if (k && r.kinds.indexOf(k) < 0) r.kinds.push(k); });
+    r.sepOnly = !o.as && !r.ourU && !r.noneU && r.sepU > 0;
+    var firstOur = r.union.filter(isOur)[0];
+    r.group = firstOur || (r.sepOnly ? 'sep' : 'miss');
+    return r;
+  }
+  function calc(list) {
+    var per = {}, rs = {}, cnt = 0, as = 0, sep = 0, used = 0;
+    OUR.concat(SEPS).forEach(function (p) { per[p[0]] = { n: 0, u: 0 }; });
+    list.forEach(function (o) {
+      var r = info(o); rs[o.id] = r;
+      r.union.forEach(function (n) { if (per[n]) per[n].n++; });
+      Object.keys(r.share).forEach(function (n) { per[n].u += r.share[n]; });
+      if (o.as) as++; else if (r.sepOnly) sep++; else { cnt++; used += r.ourU + r.noneU; }
+    });
+    return { per: per, rs: rs, cnt: cnt, as: as, sep: sep, used: used, rem: CAP - used };
+  }
+  function groups(list, rs) {
+    var g = { miss: [], sep: [] };
+    OUR.forEach(function (p) { g[p[0]] = []; });
+    list.forEach(function (o) { g[rs[o.id].group].push(o); });
+    return ['miss'].concat(OUR.map(function (p) { return p[0]; })).concat(['sep'])
+      .filter(function (k) { return g[k].length; }).map(function (k) { return { k: k, rows: g[k] }; });
+  }
+
+  // ── 그리기 조각 ──
+  function timePill(t) {
+    if (!t) return '<span class="tp tp--none">시간 미정</span>';
+    return '<span class="tp ' + (t.indexOf('오전') === 0 ? 'tp--am' : 'tp--pm') + '">' + t + '</span>';
+  }
+  function ready(o) { return o.rd ? '<span class="rb" data-ready="' + o.rd + '">' + RD[o.rd] + '</span>' : ''; }
+  function marksHtml(r) {
+    var m = r.kinds.map(kb).join('') + (r.split ? '<span class="note">품목마다 다름</span>' : (r.mark ? '<span class="note">품목 표시 필요</span>' : ''));
+    return m ? '<span class="marks">' + m + '</span>' : '';
+  }
+  function blobs(r, tag) {
+    var shown = r.union.slice(0, 2), more = r.union.length - 2;
+    return shown.map(function (n, i) { return '<' + tag + ' data-c="' + colorOf(n) + '">' + n + (i === 1 && more > 0 ? ' 외 ' + more : '') + '</' + tag + '>'; }).join('');
+  }
+  function productText(o) { return o.items.length ? o.items[0].n + (o.items.length > 1 ? ' 외 ' + (o.items.length - 1) : '') : ''; }
+
+  var state = { sheet: 'seo', draft: null, open: -1, board: null, saved: '' };
+  var cur;
+
+  // ── ① PC 표 ──
+  function renderTable() {
+    var no = 0, html = '';
+    groups(O, cur.rs).forEach(function (g) {
+      var sumG = 0;
+      g.rows.forEach(function (o) { var r = cur.rs[o.id]; sumG += g.k === 'sep' ? r.sepU : r.ourU + r.noneU; });
+      if (g.k === 'miss') html += '<tr class="grp grp--miss"><td colspan="11"><span class="t">시공자 미정</span><span>합계 ' + f1(sumG) + '자</span><span>' + g.rows.length + '건</span></td></tr>';
+      else if (g.k === 'sep') html += '<tr class="grp grp--sep"><td colspan="11"><span class="t">별도 시공 ' + g.rows.length + '건 · 건수 제외</span><span>합계 ' + f1(sumG) + '자</span></td></tr>';
+      else {
+        var p = find(OUR, g.k), pr = cur.per[g.k], rem = p[2] - pr.u;
+        html += '<tr class="grp"><td colspan="11"><span class="t">시공 ' + g.k + '</span><span>합계 ' + f1(pr.u) + '자</span><span>' + pr.n + '건</span><span class="r' + (rem < 0 ? ' neg' : '') + '">잔여 ' + f1(rem) + '자</span></td></tr>';
+      }
+      g.rows.forEach(function (o) {
+        var r = cur.rs[o.id]; no++;
+        var cls = 'row' + (g.k === 'sep' ? ' row--sep' : (r.sepU > 0 ? ' row--mix' : '')) + (state.sheet === o.id ? ' is-sheet' : '');
+        var who = r.union.length ? '<span class="who">' + blobs(r, 'b') + '</span>' + marksHtml(r) : (g.k === 'sep' ? '' : '<span class="add">＋ 시공자</span>');
+        html += '<tr class="' + cls + '" data-row="' + o.id + '"><td class="no">' + no + '</td><td class="cu"><b>' + o.cu + '</b><small>' + TEL + '</small></td>'
+          + '<td>' + (o.as ? '<span class="astag">AS</span>' : o.ag) + '</td>'
+          + '<td class="pr">' + (o.as ? '<span class="asx">' + o.as + '</span>' : o.items.map(function (it) { return '<div>' + it.n + '</div>'; }).join('')) + '</td>'
+          + '<td class="sp">' + (o.as ? '-' : o.items.map(function (it) { return '<div>' + it.w.toFixed(1) + '</div>'; }).join('')) + '</td>'
+          + '<td class="ad">' + o.ad + '</td><td>' + timePill(o.tm) + '</td><td>' + ready(o) + '</td><td>' + o.dr + '</td>'
+          + '<td><button type="button" class="wcell' + (state.board === o.id ? ' is-open' : '') + '" data-cell="' + o.id + '" aria-haspopup="true" aria-expanded="' + (state.board === o.id) + '" aria-label="' + o.cu + ' 시공자 고르기">' + who + '</button></td>'
+          + '<td>' + o.mg + '</td></tr>';
+      });
+    });
+    document.getElementById('gbody').innerHTML = html;
+  }
+
+  // ── ① 이름판(지금 그대로 — 누르면 바로 저장) ──
+  function byId(id) { return O.filter(function (o) { return o.id === id; })[0]; }
+  function renderBoard() {
+    var box = document.getElementById('names');
+    if (!state.board) { box.hidden = true; return; }
+    var o = byId(state.board), r = cur.rs[o.id];
+    var on = o.names;
+    var html = '<div class="names__top"><div><div class="names__t">' + o.cu + ' · ' + (o.as ? 'AS' : o.ag + ' · ' + o.items[0].n) + '</div><div class="names__h">시공자를 골라요 (여러 명 가능)</div></div>'
+      + '<button type="button" class="names__x" data-board-close aria-label="닫기">✕</button></div>';
+    if (r.split) html += '<p class="names__say">품목마다 다름 — 여기서 고르면 \'주문과 같음\' 품목만 바뀌어요</p>';
+    html += '<div class="names__sub is-first">우리 시공자 <small>12-04 건수 · 자수</small></div><div class="names__g">'
+      + OUR.map(function (p) {
+        var pr = cur.per[p[0]];
+        return '<button type="button" class="nb" data-c="' + p[1] + '" data-pick="' + p[0] + '" aria-pressed="' + (on.indexOf(p[0]) >= 0) + '"><b>' + p[0] + '</b><small' + (pr.u > p[2] ? ' class="over"' : '') + '>' + pr.n + '건 · ' + f1(pr.u) + ' / ' + p[2] + '자</small></button>';
+      }).join('') + '</div>';
+    if (!o.as) {
+      html += '<div class="names__sub names__sub--sep">별도 시공 <small>고르면 출고 건수에서 빠져요</small></div><div class="names__g names__g--sep">'
+        + SEPS.map(function (p) {
+          return '<button type="button" class="nb nb--sep" data-pick="' + p[0] + '" aria-pressed="' + (on.indexOf(p[0]) >= 0) + '"><b>' + p[0] + '</b><span class="nb__k">' + kb(p[2]) + '<small>' + cur.per[p[0]].n + '건</small></span></button>';
+        }).join('') + '</div>';
+    }
+    html += '<div class="names__f"><button type="button" data-board-clear>비우기</button><button type="button">직접 쓰기</button></div>';
+    box.innerHTML = html;
+    box.hidden = false;
+    // 자리 — 누른 칸 아래, 오른쪽 끝을 칸에 맞춘다
+    var asg = document.getElementById('asg'), cell = asg.querySelector('[data-cell="' + o.id + '"]');
+    if (!cell) return;
+    // 넓은 창은 body 에 zoom 이 걸려 rect 는 배율 뒤 값이다 — 배율로 나눠 style 값(배율 전)으로 바꾼다.
+    var z = asg.offsetWidth ? asg.getBoundingClientRect().width / asg.offsetWidth : 1;
+    var a = asg.getBoundingClientRect(), c = cell.getBoundingClientRect(), w = box.offsetWidth;
+    box.style.top = ((c.bottom - a.top) / z + 6) + 'px';
+    box.style.left = Math.max(0, Math.min((c.right - a.left) / z - w, asg.offsetWidth - w)) + 'px';
+  }
+  function boardPick(n) {
+    var o = byId(state.board), names = o.names.slice(), i = names.indexOf(n);
+    if (i >= 0) names.splice(i, 1); else names.push(n);
+    o.names = ourFirst(names);
+    // 따로 고른 품목이 새 주문 시공자와 같아지면 '주문과 같음'으로
+    o.items.forEach(function (it) { if (it.who && same(it.who, o.names)) it.who = null; });
+    if (state.sheet === o.id) state.draft = null;
+    renderAll();
+  }
+
+  // ── ② 세부 창 ──
+  function draftOrder() {
+    var o = clone(byId(state.sheet));
+    if (state.draft) o.items.forEach(function (it, i) { it.who = state.draft[i]; });
+    return o;
+  }
+  function ipkLabel(o, it) {
+    var e = eff(o, it);
+    var people = e.length ? e.map(nm).join('') : '<span class="none">미정</span>';
+    var k = e.filter(isSep).map(kindOf);
+    return people + (k.length && !e.some(isOur) ? kb(k[0]) : '') + (it.who ? '' : '<small>주문과 같음</small>');
+  }
+  function paneHtml(o, it, i) {
+    var picked = it.who || [];
+    var same0 = !it.who;
+    var h = '<div class="ipane" role="group" aria-label="' + it.n + ' 시공자"><div class="ipane__g">'
+      + '<button type="button" class="ipc ipc--same" data-ipc="" aria-pressed="' + same0 + '">주문과 같음</button>'
+      + OUR.map(function (p) { return '<button type="button" class="ipc" data-c="' + p[1] + '" data-ipc="' + p[0] + '" aria-pressed="' + (picked.indexOf(p[0]) >= 0) + '">' + p[0] + '</button>'; }).join('')
+      + '</div><div class="ipane__sub">별도 시공<small>고르면 자수에서 빠져요</small></div><div class="ipane__g">'
+      + SEPS.map(function (p) { return '<button type="button" class="ipc ipc--sep" data-ipc="' + p[0] + '" aria-pressed="' + (picked.indexOf(p[0]) >= 0) + '">' + p[0] + kb(p[2]) + '</button>'; }).join('')
+      + '</div></div>';
+    return h;
+  }
+  function renderSheet() {
+    var box = document.getElementById('sheet'), base = byId(state.sheet), o = draftOrder(), r = info(o);
+    var multi = !base.as && base.items.length > 1;
+    var h = '<p class="side__cap">' + base.cu + ' 줄을 눌렀을 때 오른쪽 세부 창</p>'
+      + '<div class="side__head">' + base.cu + (base.as ? '<span class="astag">AS</span>' : '') + '<div class="side__sub">#' + base.no + ' · 12/4 ' + (base.as ? 'AS 방문' : '출고') + '</div></div>'
+      + '<div class="sc"><div class="sr2"><span class="k">전화</span><span class="v">' + TEL + '</span></div><div class="sr2"><span class="k">현장주소</span><span class="v">' + base.ad + '</span></div></div>';
+    if (base.as) {
+      h += '<div class="sc"><h3>AS 정보</h3><div class="sr2"><span class="k">접수 내용</span><span class="v">' + base.as + '</span></div></div>'
+        + '<div class="sc"><h3>품목</h3><p class="muted">품목이 없어요 — AS 줄은 지금처럼 주문에 한 번만 넣어요</p></div>';
+    } else {
+      var total = 0; o.items.forEach(function (it) { total += it.w; });
+      h += '<div class="sc"><h3>품목 ' + o.items.length + '개 · 자수 ' + f1(total) + (r.sepU > 0 && r.ourU > 0 ? ' (우리 ' + f1(r.ourU) + ' · 별도 ' + f1(r.sepU) + ')' : '') + '</h3>';
+      o.items.forEach(function (it, i) {
+        var e = eff(o, it), sepItem = e.length && !e.some(isOur);
+        h += '<div class="si' + (sepItem && multi ? ' si--sep' : '') + '"><span class="si__n">' + it.n + '</span><b>' + it.w.toFixed(1) + '자</b>';
+        if (multi) {
+          h += '<div class="si__mk"><button type="button" class="ipk" data-ipk="' + i + '" aria-expanded="' + (state.open === i) + '" aria-label="' + it.n + ' 시공자 고르기">' + ipkLabel(o, it) + '</button></div>';
+          if (state.open === i) h += paneHtml(o, it, i);
+        }
+        h += '</div>';
+      });
+      var ourPeople = Object.keys(r.share);
+      if (multi && (r.sepU > 0 || (r.split && ourPeople.length > 1))) {
+        h += '<p class="sum">남은 자수에서 빼는 자수: ' + f1(r.ourU + r.noneU) + '자' + (r.sepU > 0 ? ' (우리 품목만)' : '')
+          + (ourPeople.length > 1 ? ' — ' + ourFirst(ourPeople).map(function (n) { return n + ' ' + f1(r.share[n]); }).join(' · ') : '') + '</p>';
+      }
+      h += '</div>';
+    }
+    h += '<div class="sc"><h3>시공</h3><div class="sr2"><span class="k">시공자</span><span class="v">' + (base.names.length ? base.names.map(nm).join('') : '아직 없음') + '</span></div>'
+      + '<p class="hint">' + (multi ? '표의 시공자 칸에서 골라요. 품목마다 다르면 위 품목 칸에서 바꿔요.' : '시공자는 표의 시공자 칸에서 골라요') + '</p>'
+      + '<div class="sr2"><span class="k">시공시간</span><span class="v">' + timePill(base.tm) + '</span></div>'
+      + '<div class="chips2" aria-hidden="true"><span>오전 8시</span><span>오후 1시</span><span>직접</span></div></div>'
+      + '<div class="sfoot"><button type="button" data-sheet-cancel>취소</button><button type="button" class="pri" data-sheet-save>저장</button></div>'
+      + '<p class="saved" aria-live="polite">' + state.saved + '</p>';
+    box.innerHTML = h;
+  }
+  function itemPick(v) {
+    var base = byId(state.sheet);
+    if (!state.draft) state.draft = base.items.map(function (it) { return it.who ? it.who.slice() : null; });
+    var i = state.open, w = state.draft[i];
+    if (!v) w = null;
+    else if (!w) w = [v];
+    else if (w.indexOf(v) >= 0) { w = w.filter(function (x) { return x !== v; }); if (!w.length) w = null; }
+    else if (isSep(v)) w = [v];                                   // 외주 · 협력사를 고르면 그 품목은 별도 하나로
+    else w = w.filter(isOur).concat([v]);                          // 우리 시공자를 더하면 별도 이름은 빠진다
+    if (w) w = ourFirst(w);
+    if (w && same(w, base.names)) w = null;                       // 주문 시공자와 같으면 '주문과 같음'
+    state.draft[i] = w;
+    state.saved = '';
+    renderSheet();
+  }
+  function sheetSave() {
+    var base = byId(state.sheet);
+    if (state.draft) base.items.forEach(function (it, i) { it.who = state.draft[i]; });
+    // 품목이 모두 같은 사람으로 바뀌었으면 그게 곧 주문 시공자다(표 시공자 칸도 같이 바뀐다)
+    var first = eff(base, base.items[0] || { who: null });
+    if (base.items.length > 1 && base.items.every(function (it) { return same(eff(base, it), first); })) {
+      base.names = ourFirst(first.slice()); base.items.forEach(function (it) { it.who = null; });
+    }
+    state.draft = null; state.open = -1;
+    state.saved = '저장했어요. ① 표와 ⑤ 숫자를 보세요. (목업이라 실제로 저장되지는 않아요)';
+    renderAll();
+  }
+
+  // ── ③ 태블릿 ──
+  function renderTablet() {
+    var no = 0, html = '';
+    groups(O, cur.rs).forEach(function (g) {
+      if (g.k === 'miss') html += '<div class="tlbl">시공자 없음 ' + g.rows.length + '건</div>';
+      if (g.k === 'sep') {
+        var s = 0; g.rows.forEach(function (o) { s += cur.rs[o.id].sepU; });
+        html += '<div class="tlbl tlbl--sep">별도 시공 ' + g.rows.length + '건 · 건수 제외 · 합계 ' + f1(s) + '자</div>';
+      }
+      html += '<div class="tcard' + (g.k === 'miss' ? ' tcard--miss' : g.k === 'sep' ? ' tcard--sep' : '') + '"><table class="tg"><colgroup><col class="t-no"><col class="t-ag"><col class="t-pr"><col class="t-sp"><col class="t-ad"><col class="t-cu"><col class="t-ti"><col class="t-mg"><col class="t-wk"></colgroup><tbody>';
+      g.rows.forEach(function (o) {
+        var r = cur.rs[o.id]; no++;
+        html += '<tr data-row="' + o.id + '"><td class="t-no">' + no + '</td><td>' + (o.as ? '<span class="astag">AS</span>' : o.ag) + '</td>'
+          + '<td class="t-pr">' + (o.as ? '<div>' + o.as + '</div>' : o.items.map(function (it) { return '<div>' + it.n + '</div>'; }).join('')) + '</td>'
+          + '<td>' + (o.as ? '-' : o.items.map(function (it) { return '<div>' + it.w.toFixed(1) + '</div>'; }).join('')) + '</td>'
+          + '<td>' + o.ad + '</td><td>' + o.cu + '</td><td>' + (o.tm || '') + '</td><td>' + o.mg + '</td>'
+          + '<td class="t-wk"><span class="twb">' + (r.union.length ? blobs(r, 'b') : (g.k === 'sep' ? '' : '<span class="add">＋ 시공자</span>')) + marksHtml(r) + '</span></td></tr>';
+      });
+      html += '</tbody></table></div>';
+    });
+    document.getElementById('tgrid').innerHTML = html;
+    document.getElementById('tabSum').textContent = cur.cnt + '건 · AS ' + cur.as + ' · 별도 ' + cur.sep;
+  }
+
+  // ── ④ 폰 ──
+  function renderPhone() {
+    document.getElementById('prows').innerHTML = O.map(function (o) {
+      var r = cur.rs[o.id];
+      var right = o.as ? '<span class="astag">AS 방문</span>' : (r.sepOnly && r.kinds.indexOf(3) >= 0 ? '' : ready(o));
+      var badges = r.sepOnly ? r.kinds.map(kb).join('') : ''; // 폰 줄은 좁아 주문 전체가 별도일 때만 배지(섞인 주문은 세부 창에서)
+      return '<button type="button" class="prow' + (state.sheet === o.id ? ' is-on' : '') + '" data-row="' + o.id + '"><span class="prow__l1">' + timePill(o.tm) + '<span class="prow__cu">' + o.cu + '</span>' + right + '</span>'
+        + '<span class="prow__l2">' + badges + '<span class="prow__pr">' + (o.as ? 'AS · ' + o.as : productText(o)) + '</span><span class="prow__wk">' + (r.union.length ? r.union.join(', ') : '<span class="unset">시공자 미정</span>') + '</span></span></button>';
+    }).join('');
+    var o = byId(state.sheet), r = cur.rs[o.id], total = 0;
+    o.items.forEach(function (it) { total += it.w; });
+    var prod;
+    if (o.as) prod = '';
+    else if (r.split) {
+      prod = '<dd class="ilines">' + o.items.map(function (it) {
+        var e = eff(o, it), sepItem = e.length && !e.some(isOur);
+        return '<span><b>' + it.n + '</b><i>' + it.w.toFixed(1) + '자 ·</i>' + (e.length ? e.join(', ') : '<span class="unset">미정</span>') + (sepItem ? kb(kindOf(e[0])) : '') + '</span>';
+      }).join('') + '</dd>';
+    } else prod = '<dd>' + productText(o) + ' · ' + f1(total) + '자' + (r.sepU > 0 && r.ourU > 0 ? ' <span class="kv__sub">(우리 ' + f1(r.ourU) + ' · 별도 ' + f1(r.sepU) + ')</span>' : '') + '</dd>';
+    var work = r.split ? '<b class="is-note">품목마다 다름</b>' : (r.union.length ? '<b>' + r.union.join(', ') + '</b>' : '<b class="is-miss">미정</b>');
+    document.getElementById('psCap').textContent = o.cu + ' 줄을 누르면 — 세부 창';
+    document.getElementById('psheet').innerHTML = '<div class="grab"></div><h3 class="pnm">' + o.cu + (o.as ? '<span class="astag">AS 방문</span>' : r.kinds.map(kb).join('')) + '</h3>'
+      + '<p class="psub">12/4 금' + (o.as ? '' : ' 출고') + ' · ' + (o.ag ? o.ag + ' · ' : '') + o.no + (r.sepOnly ? ' · 건수 제외' : '') + '</p>'
+      + '<dl class="kv"><div><dt>전화</dt><dd>' + TEL + '</dd><span class="kv__btn">전화 걸기</span></div>'
+      + '<div><dt>주소</dt><dd>' + o.ad + '</dd><span class="kv__btn">지도</span></div>'
+      + (o.as ? '<div><dt>AS 내용</dt><dd>' + o.as + '</dd></div>' : '<div><dt>제품</dt>' + prod + '</div>')
+      + '<div><dt>시공시간</dt><dd>' + timePill(o.tm) + '</dd></div>'
+      + '<div><dt>담당</dt><dd class="three"><span>영업<b>' + o.mg + '</b></span><span>도면<b>' + o.dr + '</b></span><span>시공' + work + '</span></dd></div></dl>';
+  }
+
+  // ── ⑤ 숫자 ──
+  function renderNums() {
+    var b = calc(baseList());
+    function was(v, show) { return show ? '<s class="was"><span class="sr">지금 </span>' + v + '</s><span class="sr">에서 바뀜, 바뀐 뒤 </span>' : ''; }
+    document.getElementById('dline').innerHTML = '<div class="dl"><span>2026-12-04</span><span>(금)</span><span class="dl__n">' + was(b.cnt, b.cnt !== cur.cnt)
+      + '<span class="bdg bdg--cnt">' + cur.cnt + '</span><span class="dot" aria-hidden="true">·</span><span class="bdg bdg--as">AS ' + cur.as + '</span>'
+      + (cur.sep ? '<span class="dot" aria-hidden="true">·</span>' + was('별도 ' + b.sep, b.sep !== cur.sep) + '<span class="bdg bdg--sep">별도 ' + cur.sep + '</span>' : '') + '</span></div>';
+    var low = cur.rem < 10;
+    document.getElementById('rline').innerHTML = '<div class="dl"><span>2026-12-04 (금)</span><span class="dl__n">'
+      + (Math.abs(b.rem - cur.rem) > 0.05 ? '<span class="was was--plain">지금 ' + f1(b.rem) + ' →</span>' : '')
+      + '<span class="bdg ' + (low ? 'bdg--dn' : 'bdg--sec') + '">자수 ' + f1(cur.rem) + '</span></span></div>';
+    function cell(p, s, cap) {
+      if (!cap) return s.n + '건';
+      return '<span' + (s.u > cap + 0.05 ? ' class="over"' : '') + '>' + s.n + '건 · ' + f1(s.u) + ' / ' + cap + '자</span>';
+    }
+    document.getElementById('pbody').innerHTML = OUR.concat(SEPS).map(function (p) {
+      var sep = isSep(p[0]), cap = sep ? 0 : p[2], a = b.per[p[0]], c = cur.per[p[0]];
+      var chg = a.n !== c.n || Math.abs(a.u - c.u) > 0.05;
+      return '<tr' + (sep ? ' class="sepr"' : '') + '><td class="n">' + nm(p[0]) + (sep ? ' ' + kb(p[2]) : '') + '</td><td class="n">' + cell(p, a, cap) + '</td><td class="n' + (chg ? ' chg' : '') + '">' + cell(p, c, cap) + '</td></tr>';
+    }).join('');
+  }
+
+  // ── ⑥ 그림 ──
+  function renderImage() {
+    var no = 0, html = '';
+    groups(O, cur.rs).forEach(function (g) {
+      var t = g.k === 'miss' ? '시공자 미정' : g.k === 'sep' ? '별도 시공 · 건수 제외' : '시공 ' + g.k + ' · ' + f1(cur.per[g.k].u) + '자';
+      html += '<tr class="ig' + (g.k === 'sep' ? ' is-sep' : '') + '"><td colspan="8">' + t + '</td></tr>';
+      g.rows.forEach(function (o) {
+        var r = cur.rs[o.id]; no++;
+        function label(names) { return names.map(function (n) { return n + (isSep(n) ? ' (' + KIND[kindOf(n)] + ')' : ''); }).join(', '); }
+        var wk = r.split
+          ? o.items.map(function (it) { var e = eff(o, it); return '<div>' + (e.length ? label(e) : '미정') + '</div>'; }).join('')
+          : '<div>' + (r.union.length ? label(r.union) : '미정') + '</div>';
+        html += '<tr><td>' + no + '</td><td>' + o.cu + '</td><td>' + (o.as ? 'AS' : o.ag) + '</td>'
+          + '<td>' + (o.as ? '<div>' + o.as + '</div>' : o.items.map(function (it) { return '<div>' + it.n + '</div>'; }).join('')) + '</td>'
+          + '<td>' + (o.as ? '<div>-</div>' : o.items.map(function (it) { return '<div>' + it.w.toFixed(1) + '</div>'; }).join('')) + '</td>'
+          + '<td>' + o.ad + '</td><td>' + (o.tm || '') + '</td><td class="' + (r.split ? 'iw' : '') + '">' + wk + '</td></tr>';
+      });
+    });
+    document.getElementById('ibody').innerHTML = html;
+  }
+
+  function renderAll() {
+    cur = calc(O);
+    renderTable(); renderSheet(); renderTablet(); renderPhone(); renderNums(); renderImage(); renderBoard();
+  }
+
+  // ── 누름 ──
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var nb = t.closest('[data-pick]'); if (nb) { boardPick(nb.getAttribute('data-pick')); return; }
+    if (t.closest('[data-board-clear]')) { var bo = byId(state.board); bo.names = []; bo.items.forEach(function (it) { if (it.who && !it.who.length) it.who = null; }); renderAll(); return; }
+    if (t.closest('[data-board-close]')) { state.board = null; renderAll(); return; }
+    var cell = t.closest('[data-cell]');
+    if (cell) { var id = cell.getAttribute('data-cell'); state.board = state.board === id ? null : id; renderAll(); return; }
+    if (state.board && !t.closest('#names')) { state.board = null; renderAll(); return; } // 바깥 누름 = 판만 닫기
+    var ipk = t.closest('[data-ipk]');
+    if (ipk) { var i = +ipk.getAttribute('data-ipk'); state.open = state.open === i ? -1 : i; renderSheet(); return; }
+    var ipc = t.closest('[data-ipc]'); if (ipc) { itemPick(ipc.getAttribute('data-ipc')); return; }
+    if (t.closest('[data-sheet-save]')) { sheetSave(); return; }
+    if (t.closest('[data-sheet-cancel]')) { state.draft = null; state.open = -1; state.saved = ''; renderSheet(); return; }
+    var row = t.closest('[data-row]');
+    if (row) {
+      var rid = row.getAttribute('data-row');
+      if (rid !== state.sheet) { state.sheet = rid; state.draft = null; state.open = -1; state.saved = ''; }
+      renderAll();
+      if (row.closest('#gbody') || row.closest('#tgrid')) document.getElementById('s2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.board) { state.board = null; renderAll(); } });
+  window.addEventListener('resize', function () { if (state.board) renderBoard(); });
+
+  // 첫 화면: 서민재 세부 창에서 시스템장 고르기를 펼쳐 둔다(주소 ?open=0 이면 접는다)
+  state.open = /[?&]open=0/.test(location.search) ? -1 : 1;
+  renderAll();
+})();
+</script>
+</body>
+</html>

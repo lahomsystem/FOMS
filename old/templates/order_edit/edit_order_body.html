@@ -1,0 +1,165 @@
+{# 도면 · 견적서 · 이력 탭까지 한 장에 담은 주문서. 온 화면에서도 쓰고, 목록 옆 칸에도 끼운다. 끼울 때는 부르는 쪽이 `order_sheet_in_pane` 을 켠다. #}
+<link rel="stylesheet" href="{{ asset_url('dist/order-edit.css') }}">
+{% from 'order_edit/panels/as_drift_banner.html' import render_as_schedule_drift_banner %}
+{% set is_erp_order_flag = order.is_erp_order %}
+{% set is_erp_order = is_erp_order_flag %}
+{% if is_erp_order and regional_missing_return %}
+<input type="hidden" name="referrer" value="{{ regional_missing_return }}">
+{% endif %}
+{# 맨 위 줄의 긴급 호출 창이 이 주문을 미리 골라 두려고 읽는다. #}
+<span hidden data-urgent-context-order-id="{{ order.id }}" data-urgent-context-order-label="{{ ('#' ~ order.id ~ ' ' ~ order.customer_name) if order.customer_name else '' }}"></span>
+<div class="row erp-edit-shell{% if is_erp_order %} erp-edit-shell--erp-order{% endif %}{% if not order_sheet_in_pane|default(false) %} order-sheet-page{% endif %}" id="erpEditShell">
+    <div class="col-md-8 mx-auto erp-edit-col{% if is_erp_order %} erp-edit-col--split-ready{% endif %}">
+        {# AS 가 기대고 있는 일정이 바뀌었다는 알림. 어느 탭에서나 먼저 보이게 카드 위에 둔다. #}
+        {{ render_as_schedule_drift_banner(as_schedule_drift, order.id) }}
+        <div class="card" data-order-id="{{ order.id }}" data-payment-amount="{{ order.payment_amount or 0 }}"
+            data-erp-order-enabled="{{ 'true' if is_erp_order else 'false' }}">
+            <div id="erp-order-config" class="d-none" data-order-id="{{ order.id }}"
+                data-erp-order-enabled="{{ 'true' if is_erp_order else 'false' }}"
+                data-use-direct-upload="{{ 'true' if use_direct_upload else 'false' }}"
+                data-erp-order-draft-mode="false"
+                data-pay-icon-deposit-confirmed="{{ url_for('static', filename='images/pay-coin.png') }}"
+                data-pay-icon-deposit-unconfirmed="{{ url_for('static', filename='images/pay-coin-gray.png') }}"
+                data-pay-icon-balance-confirmed="{{ url_for('static', filename='images/pay-bill.png') }}"
+                data-pay-icon-balance-unconfirmed="{{ url_for('static', filename='images/pay-bill-gray.png') }}"
+                data-spec-picker-enabled="{{ 'true' if flag_spec_picker else 'false' }}"
+                data-my-role="{{ (current_user.role if current_user is defined and current_user else '') or '' }}"
+                data-default-orderer="{{ current_company().default_orderer }}"
+                data-factory2-label="{{ current_company().factory2_label }}"
+                data-foms-inline-enabled="{{ 'true' if flag_inline else 'false' }}"
+                data-erp-construction-only="{{ 'true' if erp_construction_only|default(false) else 'false' }}"{% if erp_construction_dates|default([]) %}
+                data-erp-construction-dates="{{ erp_construction_dates|tojson|forceescape }}"{% endif %}></div>
+            {% if is_erp_order and erp_bootstrap %}
+            {# 주문 내용을 화면과 함께 보내 두면 처음 열 때 서버에 다시 묻지 않아도 된다. #}
+            <script type="application/json" id="erp-order-bootstrap">{{ erp_bootstrap | tojson }}</script>
+            {% endif %}
+            <div class="card-header erp-mobile-segment-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            {% include 'order_edit/edit_tabs.html' %}
+                <div class="tab-content" id="orderTabContent">
+                    <!-- 주문 정보 탭 -->
+                    {% if not is_erp_order %}
+                    {% include 'order_edit/plain_order_form.html' %}
+                    {% endif %}
+
+                    <!-- 계산기 탭 -->
+                    <div class="tab-pane fade" id="calculator" role="tabpanel">
+                        <div id="calculatorTabContent">
+                            <h6 class="mb-3"><i class="fas fa-calculator"></i> 매칭된 견적</h6>
+                            <div id="matchedEstimatesList">
+                                <p class="text-muted">로딩 중...</p>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <h6 class="mb-3"><i class="fas fa-link"></i> 견적 매칭</h6>
+                            <div class="mb-3">
+                                <label for="matchCustomerName" class="form-label">고객명으로 견적 검색</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="matchCustomerName"
+                                        placeholder="고객명을 입력하세요" value="{{ order.customer_name }}">
+                                    <button class="btn btn-primary" type="button" id="searchEstimatesForMatchBtn">
+                                        <i class="fas fa-search"></i> 검색
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="matchEstimatesResults" class="order-sheet-start-hidden">
+                                <div id="matchEstimatesList"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 견적서 탭 (ERP Order 전용, 계산기 우측 outer 탭) -->
+                    {% if is_erp_order_flag %}
+                    {% include 'order_edit/estimate/estimate_pane.html' %}
+                    {% endif %}
+
+                    {% if not is_erp_order %}
+                    {% include 'order_edit/blueprint_tab.html' %}
+                    {% endif %}
+
+                    <!-- ERP Order 탭 (shared partial) -->
+                    {% if is_erp_order_flag %}
+                    {% set erp_order_active = is_erp_order %}
+                    {# 견적서는 위에 따로 탭이 있으니 주문 탭 안에서는 다시 그리지 않는다. #}
+                    {% set erp_estimate_in_outer_tab = true %}
+                    {% if erp_mobile_v2_enabled %}
+                    {# 화면 너비를 서버가 모르니 PC 용과 폰용을 함께 보내고, 아래 스크립트가 그 자리에서 맞는 것 하나만 남긴다. #}
+                    <div id="erp-order-form-legacy">
+                    {% include "order_edit/erp_order_tab.html" %}
+                    </div>
+                    <div id="erp-order-form-mobile">
+                    {% include "order_edit/erp_order_tab_mobile.html" %}
+                    </div>
+                    <script>{# noqa: FOMS1 — 주문서를 끼울 때마다 화면을 그리기 전에 하나를 지워야 하는데, 파일로 꺼내면 두 번째 주문부터 돌지 않는다 #}
+                    (function () {
+                        // 폰 화면 CSS 와 자동 저장 스크립트가 쓰는 조건과 글자까지 같아야 한다. 다르면 꾸민 쪽을 지우게 된다.
+                        var GATE = '(max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))';
+                        var legacy = document.getElementById('erp-order-form-legacy');
+                        var mobile = document.getElementById('erp-order-form-mobile');
+                        if (!legacy || !mobile) return;
+                        // 두 벌에 같은 id 가 있어 하나만 남긴다.
+                        var kept = window.matchMedia(GATE).matches ? mobile : legacy;
+                        (kept === mobile ? legacy : mobile).remove();
+                        // 두 벌의 라디오가 이름이 같아 한 묶음이 되면서, 뒤엣것이 앞엣것의 선택을 풀어 버린다.
+                        // 남긴 쪽에서 아무것도 안 골라진 묶음은 처음 값으로 되돌린다.
+                        var radioGroups = {};
+                        Array.prototype.forEach.call(kept.querySelectorAll('input[type="radio"][name]'), function (r) {
+                            (radioGroups[r.name] = radioGroups[r.name] || []).push(r);
+                        });
+                        Object.keys(radioGroups).forEach(function (name) {
+                            var group = radioGroups[name];
+                            if (group.some(function (r) { return r.checked; })) return;
+                            group.forEach(function (r) { if (r.defaultChecked) r.checked = true; });
+                        });
+                    })();
+                    </script>
+                    {% include 'partials/shared/foms_attachment_preview_modal.html' %}
+                    {% else %}
+                    {% include "order_edit/erp_order_tab.html" %}
+                    {% include 'partials/shared/foms_attachment_preview_modal.html' %}
+                    {% endif %}
+                    {% endif %}
+                    {# 변경 이력은 빈 틀만 보낸다. 여기서 미리 읽으면 주문서가 그만큼 늦게 뜬다. #}
+                    <div class="tab-pane fade" id="change-history" role="tabpanel"
+                         data-order-id="{{ order.id }}"
+                         data-endpoint="{{ url_for('events.api_order_field_changes', order_id=order.id) }}">
+                        <div class="foms-change-history" data-role="container">
+                            <div class="text-muted small" data-role="placeholder">탭을 열면 변경 이력을 불러옵니다.</div>
+                        </div>
+                    </div>
+                    {% if area_is_new('order_changes') %}<script src="{{ asset_url('dist/order-changes.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-change-history.js') }}" defer></script>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% if is_erp_order %}
+    <div class="col-lg-6 erp-wdc-split-pane d-none" id="erpWdcSplitPane" aria-label="견적 계산기 split pane">
+        <div class="card erp-wdc-split-card">
+            <div class="card-header d-flex align-items-center justify-content-between gap-2">
+                <div>
+                    <h6 class="mb-0"><i class="fas fa-calculator text-info"></i> 견적 계산기</h6>
+                    <small class="text-muted">ERP 고객명 자동 입력 · 저장 시 주문 자동 매칭</small>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="erpWdcSplitClose">
+                    닫기
+                </button>
+            </div>
+            <div class="card-body p-0 erp-wdc-split-frame-wrap">
+                <div class="erp-wdc-split-loading" id="erpWdcSplitLoading">
+                    <div class="spinner-border spinner-border-sm text-info" role="status" aria-hidden="true"></div>
+                    <span>계산기를 불러오는 중...</span>
+                </div>
+                <iframe
+                    id="erpWdcSplitFrame"
+                    title="가구 견적 계산기"
+                    data-src="{{ url_for('wdcalculator.wdcalculator') }}?embedded=1&order_id={{ order.id }}"
+                    loading="lazy"></iframe>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {# 네이버에서 들어온 주문이면 원래 주문 내용을 옆에 띄운다. #}
+    {% if area_is_new('naver_dock') %}{% include 'naver_dock/origin.html' %}{% else %}{% include 'orders/partials/naver_origin_dock.html' %}{% endif %}
+    {# 확정한 뒤에 제품을 취소하는 창. 제품 줄의 × 를 누르면 열리고, 도면 작업실과 같은 창을 쓴다. #}
+    {% include 'drawing/partials/workbench_item_cancel_modal.html' %}
+</div>

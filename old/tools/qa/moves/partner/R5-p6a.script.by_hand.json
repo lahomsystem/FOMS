@@ -1,0 +1,102 @@
+{
+  "static/js/partner/partner-as-receive.js:call": {
+    "why": "아무 데서도 읽지 않던 err.data 를 뺐고, 도면 확인도 함께 쓰도록 까닭이 없을 때의 글을 받는다. 보내는 요청과 보이는 글은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::접수할 수 없거나 서버가 거절하거나 연결이 끊기면 알림만 띄우고 창을 열지 않는다"
+  },
+  "static/js/partner/partner-as-receive.js:postJson": {
+    "why": "형을 적고 까닭이 없을 때의 글을 넘긴다. 부르는 곳이 늘 내용을 주므로 빈 묶음으로 바꾸던 것을 뺐다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::AS방에 보내지 못하면 다시 보내는 단추를 내놓고 바뀐 내용을 함께 다시 보낸다"
+  },
+  "static/js/partner/partner-as-receive.js:say": {
+    "why": "창 묶음을 인자로 받는다. 글과 오류 표시는 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::꼭 적어야 하는 칸이 비어 있으면 보내지 않고 그 칸으로 데려간다"
+  },
+  "static/js/partner/partner-as-receive.js:showFor": {
+    "why": "창을 인자로 받고 dataset 과 includes 로 적었다. 보이는 칸은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::처음 접수하는 창은 주문 이름과 완공 사진을 채우고 처음 접수에 쓰는 칸만 보인다"
+  },
+  "static/js/partner/partner-as-receive.js:fillPrev": {
+    "why": "지난 AS 를 줄로 바꾸는 일을 pastLines 로 나눴다. 값이 없는 줄을 감추는 것은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::다시 접수하는 창은 지난 AS 가운데 값이 있는 줄만 보이고 지난 증상을 불러온다"
+  },
+  "static/js/partner/partner-as-receive.js:fillPicks": {
+    "why": "사진 한 장을 만드는 일을 pickRow · thumbnail · fileName 으로 나눴다. 만들어지는 칸은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::완공 사진은 그림이나 파일 이름으로 늘어놓고 고른 장수를 알려 준다"
+  },
+  "static/js/partner/partner-as-receive.js:countPicks": {
+    "why": "고른 사진을 찾는 일을 pickedPhotoIds 로 나눠 보낼 때도 함께 쓴다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::완공 사진은 그림이나 파일 이름으로 늘어놓고 고른 장수를 알려 준다"
+  },
+  "static/js/partner/partner-as-receive.js:fill": {
+    "why": "제목 자리를 채우는 일을 fillHeading 과 titleOf 로 나눴다. 채우는 값은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::다시 열면 앞서 적던 것을 비우고 고칠 때는 적어 둔 내용을 채운다"
+  },
+  "static/js/partner/partner-as-receive.js:key": {
+    "why": "글자를 잇던 것을 템플릿 글로 적었다. 열쇠의 모양은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::파일 없이 접수하면 한 번에 보내고 잠시 뒤 화면을 새로 읽는다"
+  },
+  "static/js/partner/partner-as-receive.js:uploadAll": {
+    "why": "파일 하나를 올리는 일을 uploadOne 으로 나누고, 사진 줄이기는 upload/shrink 에서 가져온다. 차례와 못 올린 까닭은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::못 올린 파일이 있어도 나머지는 올리고 까닭을 알린 채 창을 남겨 둔다"
+  },
+  "static/js/partner/partner-as-receive.js:push": {
+    "why": "창 묶음을 인자로 받고 형을 적었다. 보내는 내용과 결과는 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::파일이 있으면 접수한 뒤 차례대로 올리고 마지막에 AS방으로 보낸다"
+  },
+  "static/js/partner/partner-as-receive.js:finish": {
+    "why": "창 묶음을 인자로 받고 줄을 한 번에 만든다. 보이는 글과 새로 읽는 때는 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::못 올린 파일이 있어도 나머지는 올리고 까닭을 알린 채 창을 남겨 둔다"
+  },
+  "static/js/partner/partner-as-receive.js:submit": {
+    "why": "빈 칸 확인은 missing, 보낼 내용은 bodyOf, 보내는 차례는 receive 로 나눴다. 요청과 글은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::고친 내용은 고치는 주소로 바뀐 내용과 함께 보낸다"
+  },
+  "static/js/partner/partner-as-receive.js:retry": {
+    "why": "창 묶음을 인자로 받는다. 하는 일은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::AS방에 보내지 못하면 다시 보내는 단추를 내놓고 바뀐 내용을 함께 다시 보낸다"
+  },
+  "static/js/partner/partner-as-receive.js:addFiles": {
+    "why": "카메라와 갤러리 입력을 묶는 bindFiles 가 고른 파일을 바로 담는다. 붙여넣기는 onPaste 가 담는다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::카메라와 갤러리에서 고른 파일을 올릴 칸에 담고 같은 파일을 다시 고를 수 있게 비운다"
+  },
+  "static/js/partner/partner-as-receive.js:open": {
+    "why": "약속을 잇던 것을 async 함수로 적고, focus 옵션을 모르는 옛 브라우저용 갈래를 뺐다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::접수할 수 없거나 서버가 거절하거나 연결이 끊기면 알림만 띄우고 창을 열지 않는다"
+  },
+  "static/js/partner/partner-as-receive.js:close": {
+    "why": "창 묶음을 인자로 받는다. 보내는 동안 닫히지 않고, 접수가 끝났을 때만 새로 읽는 것은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::취소와 Esc 로 닫고 접수하지 않았으면 화면을 새로 읽지 않는다"
+  },
+  "static/js/partner/partner-as-receive.js:clipboardImages": {
+    "why": "반복문을 flatMap 으로 적었다. 고르는 그림과 이름을 붙이는 규칙은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::붙여넣은 그림만 담고 이름이 image.png 면 서로 다른 이름을 붙인다"
+  },
+  "static/js/partner/partner-as-receive.js:@260": {
+    "why": "이름을 붙여 onPaste 로 적었다. 글을 적는 칸에서 가로채지 않는 것은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::글을 적는 칸에서 붙여넣으면 가로채지 않는다"
+  },
+  "static/js/partner/partner-as-receive.js:@271": {
+    "why": "이름을 붙여 loadPrev 로 적었다. 지난 증상이 없으면 그대로 두는 것은 같다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::지난 증상이 없으면 적던 내용을 건드리지 않는다"
+  },
+  "static/js/partner/partner-as-receive.js:@282": {
+    "why": "이름을 붙여 onPageClick 으로 적고, AS방에 다시 보내는 일을 pushAgain 으로 나눴다.",
+    "test": "tests/frontend/partner_portal/as-receive.test.ts::화면에 있는 단추로 AS방에 다시 보내고 실패하면 단추를 되살린다"
+  },
+  "static/js/partner/partner-receive-pick.js:picks": {
+    "why": "고른 것과 뺀 것을 filter 로 나눈다. 도면 번호와 차례는 같다.",
+    "test": "tests/frontend/partner_portal/receive-pick.test.ts::고른 도면만 보내고 빠지는 도면을 먼저 물어본다"
+  },
+  "static/js/partner/partner-receive-pick.js:question": {
+    "why": "값 이름을 풀어 적었다. 묻는 글은 같다.",
+    "test": "tests/frontend/partner_portal/receive-pick.test.ts::모두 골랐으면 빠지는 도면 이야기를 하지 않고 아니라고 하면 보내지 않는다"
+  },
+  "static/js/partner/partner-receive-pick.js:send": {
+    "why": "요청은 AS 접수 창과 같은 postJson 에, 안내 글은 upload/send 의 setStatus 에 맡긴다. 요청과 글은 같다.",
+    "test": "tests/frontend/partner_portal/receive-pick.test.ts::거절당하거나 연결이 끊기면 까닭을 보이고 단추를 되살린다"
+  },
+  "static/js/partner/partner-receive-pick.js:@55": {
+    "why": "이름을 붙여 onClick 으로 적었다. 두 번 묶어도 한 번만 걸린다.",
+    "test": "tests/frontend/partner_portal/receive-pick.test.ts::두 번 묶어도 한 번만 보내고 잠긴 단추와 다른 자리는 무시한다"
+  }
+}

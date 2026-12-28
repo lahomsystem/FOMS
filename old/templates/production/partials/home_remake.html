@@ -1,0 +1,29 @@
+{# 재시공 카드(설계서 docs/specs/2026-12-16-remake-one-item_SPEC.md §6 · 시안 FactoryTablet 21-42줄) — 공장이 다시 만들 장(도면이 공장으로 넘어온 것 · 만드는 중).
+   home_body.html 이 remake_tab.count 가 1 이상일 때만 싣는다(스위치 꺼짐 · 0건이면 바이트 그대로).
+   단추는 쓰기 태블릿만(remake_tab.can_make) — PC 는 보기 전용(시안 메모). 단추는 진행 표시일 뿐 출고를 막지 않는다.
+   단추 동작 = foms-production-remake.js(POST /api/orders/<id>/remake/make {step}). #}
+<section class="fph-rm" id="foms-remake" data-foms-remake aria-label="{{ T('재시공') }}">
+  {% for c in remake_tab.cards %}
+  <article class="fph-rm__card" data-foms-remake-card data-order-id="{{ c.order_id }}" data-status="{{ c.status }}">
+    <div class="fph-rm__head">
+      <span class="fph-rm__no">{{ T('재시공 {n}회', n=c.no) }}</span>
+      <span class="fph-rm__who"><span{{ no_tr() }}>{{ c.customer }}</span> {{ T('고객') }}{% if c.product %} · <span{{ no_tr() }}>{{ c.product }}</span>{% endif %}</span>
+      {% if c.visit_md %}<span class="fph-rm__visit">{{ T('재방문 희망 {md}', md=c.visit_md) }}</span>{% endif %}
+    </div>
+    <div class="fph-rm__grid">
+      <div class="fph-rm__left">
+        <div class="fph-rm__lead">{{ T('이 장만 다시 만듭니다') }}</div>
+        {% for it in c['items'] %}<div class="fph-rm__item"><span{{ no_tr() }}>{{ it.name }}</span>{% if it.spec %} · {{ it.spec }}{% endif %}</div>{% endfor %}
+        {% if c.reason or c.note %}<div class="fph-rm__why">{% if c.reason %}{{ T('까닭') }}: {{ c.reason }}{% endif %}{% if c.reason and c.note %}<br>{% endif %}{% if c.note %}<span{{ no_tr() }}>“{{ c.note }}”</span>{% endif %}</div>{% endif %}
+        {% if c.photos %}<div class="fph-rm__pics">{% for p in c.photos %}<a class="fph-rm__pic" href="{{ p.view_url }}" target="_blank" rel="noopener"><img src="{{ p.thumb_url }}" alt="{{ T('재시공 사진') }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
+      </div>
+      {% if c.drawing %}<a class="fph-rm__draw" href="{{ c.drawing.view_url }}" target="_blank" rel="noopener"><img src="{{ c.drawing.img_url }}" alt="{{ T('확정 도면') }}" loading="lazy"></a>
+      {% else %}<div class="fph-rm__draw is-empty">{{ T('확정 도면이 없어요') }}</div>{% endif %}
+    </div>
+    {% if remake_tab.can_make %}<div class="fph-rm__acts">
+      <button type="button" class="fph-rm__start" data-foms-remake-step="start"{% if c.status != 'TO_FACTORY' %} disabled{% endif %}>{{ T('제작 중') if c.status != 'TO_FACTORY' else T('제작 시작') }}</button>
+      <button type="button" class="fph-rm__done" data-foms-remake-step="done">{{ T('제작 완료 → 출고로') }}</button>
+    </div>{% endif %}
+  </article>
+  {% endfor %}
+</section>

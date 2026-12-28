@@ -1,0 +1,4 @@
+{
+  "screens": { "estimate-catalog": "main.ts" },
+  "styles": { "estimate-catalog.css": "main.css" }
+}

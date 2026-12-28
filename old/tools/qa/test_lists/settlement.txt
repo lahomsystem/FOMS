@@ -1,0 +1,5 @@
+# 정산 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_settlement_*.py
+tests/domains/test_naversettle_expect_axis_index.py
+tests/domains/test_partner_filter_all_tabs.py
+tests/postgres/test_settlement_source_pg.py

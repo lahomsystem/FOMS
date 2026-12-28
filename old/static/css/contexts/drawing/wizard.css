@@ -1,0 +1,3020 @@
+/* ============================================================================
+   도면 마법사 (Drawing Wizard) — 독립 페이지 에디터 스타일
+   - 접두사: dws-
+   - 양식 지오메트리는 스펙 §6(스테이지 1478x1040) 절대 좌표(px)를 명시값으로 구현.
+   - html2canvas 편차 방지를 위해 폰트/색/치수는 상속 대신 명시.
+   - 에디터 chrome 은 .dws-ui 로 일원화(내보내기 시 .dws-exporting 로 숨김).
+   ============================================================================ */
+
+/* ---- base ---------------------------------------------------------------- */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #f5f5f7;
+  /* 에디터 크롬 전용 폰트(시트 내부 .dws-form 은 §2.5 Malgun 유지) */
+  font-family: -apple-system, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif;
+  color: #1d1d1f;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#dws-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ---- 앱바 (반투명 화이트 글래스, 3분할 grid) ----------------------------
+   겹침 원천 차단: 우측 트랙 min = max-content → 콘텐츠 이하로 절대 축소 불가
+   (flex-shrink:0 의 상위 호환). 좌측 트랙 min = min-content = [나가기] + 제목 최소 폭(76px,
+   .dws-appbar-titlewrap 의 contain 으로 제목 글 길이는 빼고 잰다) → 제목은 말줄임으로만 줄고
+   0 이 되지 않으며, 가운데 도구 묶음이 [나가기]를 덮지 않는다(2026-10-25 평가 큼-1: 저장 상태 칩이 생기면
+   좌측 트랙이 0 이 되어 1920 에서 29px·1280 에서 32px 덮였다). 넘칠 몫은 폭 단계(아래 '도구 ▾' 묶음)가 줄인다.
+   좌측 트랙 상한은 제목 글 폭(--dws-left-w, wizard-appbar.js fitLeft)이다 — 남는 자리는 제목 칸이 아니라 도구 묶음
+   뒤(오른쪽 묶음 앞)에 남아서, 오른쪽 묶음 폭이 바뀌어도 가운데 도구 묶음이 제목 칸 따라 옆으로 움직이지 않는다
+   (2026-10-25 실화면 확인 V1: 칩 글이 바뀔 때마다 도구 묶음이 1920 에서 168px·1366 에서 90px 밀렸다). JS 전에는 1fr. */
+.dws-appbar {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(min-content, var(--dws-left-w, 1fr)) auto minmax(max-content, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  height: 52px;
+  padding: 0 16px;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: #1d1d1f;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  /* stacking context 생성: 드롭다운 메뉴(z-index 60)가 캔버스/시트 위로 뜨게 함
+     (static 이면 앱바가 context 를 못 만들어 메뉴가 도면 레이아웃에 가림) */
+  position: relative;
+  z-index: 90;
+}
+
+.dws-appbar-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.18;
+}
+
+/* 나가기 버튼 — 앱바 최좌측, 도면 작업실 복귀(44px 터치 타깃). 타이틀 래퍼가
+   세로 스택을 자체 유지하므로 부모를 row 로 바꿔도 제목/부제는 그대로 스택된다. */
+.dws-appbar-exit {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 980px;
+  background: #ffffff;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background 120ms ease-out, border-color 120ms ease-out;
+}
+.dws-appbar-exit:hover { background: #f5f5f7; }
+.dws-appbar-exit:active { background: #ececef; }
+.dws-appbar-exit .dws-appbar-exit-label { line-height: 1; }
+.dws-appbar-center { display: flex; justify-content: center; }
+.dws-appbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.dws-appbar-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dws-appbar-sub {
+  font-size: 13px;
+  font-weight: 400;
+  color: #6e6e73;   /* #86868b(대비 3.6) → 기준 4.5 이상 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 타이틀 컬럼 래퍼: 좁은 화면에서 햄버거와 가로 배치되어도 제목/부제는 세로 스택 유지.
+   데스크톱에선 .dws-appbar-left(column)의 단일 자식으로 기존 스택 모양 그대로. */
+.dws-appbar-titlewrap {
+  /* 남는 좌측 폭을 다 쓰되 76px('주문 #1234' 한 줄) 밑으로는 줄지 않는다. contain: inline-size 는
+     제목 글 길이를 좌측 트랙 최소 폭 계산에서 빼 준다(긴 고객명이 오른쪽 단추를 화면 밖으로 밀지 않게). */
+  flex: 1 1 auto;
+  min-width: 76px;
+  contain: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.18;
+}
+
+/* 드로어 토글(햄버거) — 좁은 화면(≤900px) 전용. 데스크톱은 display:none 이라 레이아웃 무영향. */
+.dws-appbar-panel-btn {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #1d1d1f;
+  cursor: pointer;
+}
+.dws-appbar-panel-btn:hover { background: rgba(0, 0, 0, 0.06); }
+.dws-appbar-panel-btn:active { background: rgba(0, 0, 0, 0.1); }
+
+.dws-appbar-sep {
+  width: 1px;
+  height: 22px;
+  background: rgba(0, 0, 0, 0.1);
+  margin: 0 2px;
+  flex: 0 0 auto;
+}
+
+/* ---- 도구 세그먼트 컨트롤 (iOS segmented) ------------------------------- */
+.dws-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: #e8e8ed;
+  border-radius: 9px;
+}
+.dws-seg-slot { display: flex; }
+
+.dws-seg-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background 120ms ease-out, box-shadow 120ms ease-out;
+}
+.dws-seg-btn:hover { background: rgba(0, 0, 0, 0.045); }
+.dws-seg-btn.dws-seg-active,
+.dws-seg-btn.dws-seg-active:hover {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.dws-seg-label { line-height: 1; }
+.dws-ico { flex: 0 0 auto; display: block; }
+.dws-caret { flex: 0 0 auto; opacity: 0.5; margin-left: 1px; }
+
+/* ---- 버튼 (pill) --------------------------------------------------------- */
+.dws-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 7px 14px;
+  border-radius: 980px;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background 120ms ease-out, border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+.dws-btn:hover { background: #f5f5f7; }
+.dws-btn:active { background: #ececef; }
+
+.dws-btn-primary {
+  background: #0071e3;
+  border-color: #0071e3;
+  color: #ffffff;
+  font-weight: 500;
+}
+.dws-btn-primary:hover { background: #0077ed; border-color: #0077ed; }
+.dws-btn-primary:active { background: #006edb; border-color: #006edb; }
+
+/* dirty: 파랑 유지 + 우상단 6px 주황 점 (텍스트 '저장 *' 는 JS 가 관리) */
+.dws-btn.dws-dirty {
+  position: relative;
+  background: #0071e3;
+  border-color: #0071e3;
+  color: #ffffff;
+}
+.dws-btn.dws-dirty::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff9f0a;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92);
+}
+
+/* 아이콘 버튼 (undo/redo) 32px 원형 */
+.dws-icon-btn {
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border-color: transparent;
+  background: transparent;
+  color: #1d1d1f;
+  justify-content: center;
+}
+.dws-icon-btn:hover { background: rgba(0, 0, 0, 0.04); }
+.dws-icon-btn:active { background: rgba(0, 0, 0, 0.08); }
+
+/* plain 텍스트 버튼 (맞춤) */
+.dws-btn-plain {
+  border-color: transparent;
+  background: transparent;
+  color: #0071e3;
+  padding: 6px 10px;
+}
+.dws-btn-plain:hover { background: rgba(0, 113, 227, 0.08); }
+.dws-btn-plain:active { background: rgba(0, 113, 227, 0.14); }
+
+.dws-btn:disabled,
+.dws-btn.dws-disabled,
+.dws-seg-btn:disabled,
+.dws-seg-btn.dws-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.dws-file-btn { position: relative; }
+
+/* ---- 드롭다운 메뉴 (라이트, 글래스) ------------------------------------- */
+.dws-dropdown { position: relative; display: inline-flex; }
+
+.dws-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 140px;
+  background: rgba(255, 255, 255, 0.98);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  padding: 5px;
+  z-index: 60;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
+  animation: dws-pop 140ms ease-out;
+}
+.dws-menu-right { left: auto; right: 0; }
+.dws-menu[hidden] { display: none; }
+
+@keyframes dws-pop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.dws-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dws-menu-item:hover { background: rgba(0, 0, 0, 0.05); }
+
+/* ---- 내보내기 메뉴: 기억된 저장 폴더 줄 ------------------------------- */
+.dws-export-dir {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 6px 10px;
+  font-size: 12px;
+  color: #6e6e73;
+  white-space: nowrap;
+}
+.dws-export-dir-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #1d1d1f;
+  font-weight: 500;
+}
+.dws-export-dir-change {
+  flex: 0 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: #fff;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.dws-export-dir-change:hover { background: rgba(0, 0, 0, 0.05); }
+
+/* 메뉴 구분선(내보내기 그룹 ↔ 버전 이력) */
+.dws-menu-sep { height: 1px; background: rgba(0, 0, 0, 0.08); margin: 5px 2px; }
+
+/* ---- 프리셋 메뉴: 사용자 프리셋 행(삽입 + 삭제) / 저장 푸터 ------------- */
+.dws-preset-row { display: flex; align-items: center; gap: 2px; }
+.dws-preset-row .dws-preset-ins {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dws-preset-del {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: #86868b;
+  font-size: 16px;
+  line-height: 1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.dws-preset-del:hover { background: rgba(224, 49, 49, 0.12); color: #e03131; }
+.dws-preset-sep { height: 1px; background: rgba(0, 0, 0, 0.08); margin: 5px 2px; }
+.dws-preset-add { color: #1c62d6; font-weight: 600; }
+
+/* ---- 줌 컨트롤 ----------------------------------------------------------- */
+.dws-zoom { display: flex; align-items: center; gap: 8px; }
+.dws-zoom-label {
+  font-size: 12px;
+  color: #6e6e73;   /* #86868b(대비 3.57) → 기준 4.5 이상 */
+  width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#dws-zoom-range {
+  width: 90px;
+  height: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #d2d2d7;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+#dws-zoom-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.14);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+#dws-zoom-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.14);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+/* ---- 앱바 반응형 컴팩트 (겹침 방지 보조 단계) -----------------------------
+   구조적 보장은 grid minmax(max-content,1fr)가 담당. 아래는 좁은 폭에서
+   세그먼트 중앙 정렬을 유지하기 위한 밀도 축소. 폭 단계 전체 표는 아래 '앱바 도구 ▾ 묶음과 폭 단계'.
+   (자동 배치·자재표 계산 단추와 저장 상태 칩·그림 종류 칩이 늘어 1920 에서도 넘쳤다 — 2026-10-25 평가 큼-1) */
+/* 1단계(≤2399px): 세그 라벨 숨김 — 아이콘만(각 버튼 title 툴팁 유지). 1920 에서 라벨(242px)을 다 두면
+   [자동 채움]·[자동 배치]·[자재표 계산]을 그대로 둘 자리가 없다. 이것은 기본값이고, 한 줄 앱바에서는
+   wizard-appbar.js 가 남는 자리를 재서 '선택'·'텍스트'(또는 전부) 이름을 되살린다(아래 data-seg-names). */
+@media (max-width: 2399px) {
+  .dws-seg-label { display: none; }
+  .dws-seg-btn { padding: 6px 10px; }
+}
+/* 2단계(≤2399px): 우측 컨트롤 밀도 축소 — 저장 상태 칩·도움말(?) 버튼이 늘어 제목이 눌리던 것 방지 */
+@media (max-width: 2399px) {
+  .dws-appbar { padding: 0 12px; column-gap: 10px; }
+  .dws-appbar-right { gap: 6px; }
+  .dws-appbar-right .dws-btn { padding: 7px 11px; }
+  .dws-appbar-right .dws-btn-plain { padding: 6px 8px; }
+  .dws-appbar-right .dws-icon-btn { padding: 0; width: 30px; height: 30px; }
+  #dws-zoom-range { width: 72px; }
+}
+
+/* ============================================================================
+   3단계(≤900px): 모바일/태블릿 세로 반응형 셸 (Phase B)
+   - 좌측 제품 패널 → 오프캔버스 드로어(캔버스 전폭 확보)
+   - 앱바 grid → 가로 스크롤 flex 스트립(세로 줄바꿈 방지). 도구는 아이콘만.
+   - 데스크톱(≥900px) 레이아웃·동작에는 전혀 영향 없음(순수 additive media query).
+   ============================================================================ */
+@media (max-width: 900px) {
+  /* --- 앱바: grid → 가로 스크롤 flex 스트립 --- */
+  .dws-appbar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    height: 50px;
+    padding: 0 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    /* backdrop-filter 제거: 이게 남아 있으면 fixed 드롭다운 메뉴의 containing block 이
+       앱바가 되어 스크롤 컨테이너(overflow-x)에 세로로 잘린다. 제거하면 메뉴 fixed 가
+       뷰포트 기준으로 탈출해 앱바 아래에 정상 노출된다. 좁은 화면은 글래스 블러 불필요. */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.98);
+  }
+  .dws-appbar::-webkit-scrollbar { height: 0; }   /* 스와이프 스크롤 — 스크롤바 숨김 */
+
+  /* 왼쪽 묶음([나가기]·[제품 목록]·제목)은 줄지 않는다 — 줄면 가운데 도구 묶음이 두 단추 위에 겹쳐
+     [나가기]를 누르면 '선택'이, [제품 목록]을 누르면 '텍스트 추가'가 눌렸다(2026-10-25 평가 막힘-2, 세로 태블릿 820).
+     넘치는 몫은 이 줄 전체를 옆으로 밀어 보는 가로 스크롤이 맡는다. */
+  .dws-appbar-left {
+    flex: 0 0 auto;
+    min-width: max-content;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  .dws-appbar-titlewrap { flex: 0 1 auto; min-width: 0; contain: none; }   /* 스크롤 줄에서는 제목을 다 보인다 */
+  .dws-appbar-panel-btn { display: inline-flex; }
+  .dws-appbar-title { max-width: 40vw; font-size: 14px; }
+  /* 나가기: 좁은 화면은 아이콘만(가로 스크롤 스트립 폭 절약), 44px 터치 유지 */
+  .dws-appbar-exit { padding: 8px; min-width: 44px; justify-content: center; }
+  .dws-appbar-exit .dws-appbar-exit-label { display: none; }
+
+  .dws-appbar-center { flex: 0 0 auto; }
+  .dws-appbar-right { flex: 0 0 auto; gap: 6px; }
+
+  /* 도구 세그: 아이콘만(라벨은 ≤1500px 규칙으로 이미 숨김) + 터치 타깃 확대 */
+  .dws-seg-btn {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+    padding: 6px;
+  }
+
+  /* 앱바 드롭다운(도형/프리셋/내보내기/도구): 가로 스크롤 스트립에 잘리지 않도록
+     뷰포트 기준 fixed 로 앱바 아래 고정 노출(한 번에 하나만 열림). 가로 자리는 wizard-appbar.js placeMenu 가
+     연 단추 왼쪽에 맞춘다(화면 밖으로 나갈 때만 오른쪽 끝) — right: 8px 는 JS 전 자리. */
+  #dws-shape-menu,
+  #dws-preset-menu,
+  #dws-export-menu,
+  #dws-tools-menu {
+    position: fixed;
+    top: 54px;
+    right: 8px;
+    left: auto;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 66px);
+    overflow-y: auto;
+  }
+
+  /* --- 좌측 제품 패널 → 오프캔버스 드로어 --- (#dws-products ID 로 접힘 상태보다 우선) */
+  #dws-products {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(300px, 84vw);
+    flex: none;
+    z-index: 120;
+    transform: translateX(-100%);
+    transition: transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    box-shadow: 8px 0 40px rgba(0, 0, 0, 0.18);
+    border-right: 1px solid rgba(0, 0, 0, 0.1);
+  }
+  #dws-root.dws-drawer-open #dws-products { transform: translateX(0); }
+  /* 데스크톱 접기 토글(◂)은 드로어에선 불필요 — 드로어 자체가 열닫 담당 */
+  #dws-products .dws-products-toggle { display: none; }
+
+  /* 드로어 백드롭 — 열림 시에만 노출(캔버스 gesture 차단 겸 탭 닫기) */
+  #dws-root.dws-drawer-open .dws-products-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 115;
+    background: rgba(0, 0, 0, 0.38);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  /* 펜 팔레트 하단 고정은 §미니툴바 근처(기본 .dws-pen-palette 정의 '뒤')로 이동.
+     여기(기본값보다 앞)에 두면 소스 순서상 top:150px 가 이겨 팔레트가 세로로 늘어난다. */
+}
+
+/* ============================================================================
+   4단계(≤600px): 폰 — 제목 최소화 + 터치 타깃 ≥40px + 앱바 과대 방지
+   ============================================================================ */
+@media (max-width: 600px) {
+  .dws-appbar { height: 54px; }
+  .dws-appbar-sub { display: none; }               /* 부제(고객명) 숨김 → 제목 최소화 */
+  .dws-appbar-title { max-width: 32vw; }
+
+  /* 우측 액션 터치 타깃 ≥40px */
+  .dws-appbar-right .dws-btn { min-height: 40px; }
+  .dws-appbar-right .dws-icon-btn { width: 40px; height: 40px; }
+  .dws-fontctl .dws-btn { width: 40px; height: 40px; }
+
+  #dws-shape-menu,
+  #dws-preset-menu,
+  #dws-export-menu,
+  #dws-tools-menu { top: 58px; }
+}
+
+/* ---- 읽기 전용 배너 (애플풍 앰버) --------------------------------------- */
+.dws-readonly-banner {
+  flex: 0 0 auto;
+  background: #fff4dc;
+  color: #8a6d1a;
+  font-size: 13px;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(138, 109, 26, 0.18);
+}
+.dws-readonly-banner[hidden] { display: none; }
+
+/* 자동 저장 중단 경고 — 토스트와 달리 사라지지 않는다(사용자가 모른 채 그리는 것을 막는다). */
+.dws-autosave-banner {
+  padding: 8px 12px;
+  background: #fdecea;
+  border: 1px solid #f5c6cb;
+  border-radius: 6px;
+  color: #842029;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dws-autosave-banner[hidden] { display: none; }
+
+/* ---- 시트 탭 바 (pill 탭) ------------------------------------------------ */
+.dws-tabbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 14px;
+  background: #f5f5f7;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  overflow-x: auto;
+}
+
+.dws-tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: #6e6e73;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 60px 6px 14px;   /* 오른쪽 = ⧉·× 단추(각 24px) 자리 */
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out;
+}
+.dws-tab:hover { background: rgba(0, 0, 0, 0.04); }
+.dws-tab-active,
+.dws-tab-active:hover {
+  background: #ffffff;
+  color: #1d1d1f;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* 탭 ×·⧉ — 누르는 곳 24px(예전 16px, 2026-10-25 평가 '작음'). 글자색 #6e6e73(예전 #86868b 대비 3.6). */
+.dws-tab-x {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 15px;
+  color: #6e6e73;
+}
+.dws-tab-x:hover { background: rgba(0, 0, 0, 0.08); color: #1d1d1f; }
+
+/* 시트 복제 버튼 — × 왼쪽. 탭이 좁으므로 hover(또는 활성 탭)일 때만 표시. */
+.dws-tab-dup {
+  position: absolute;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 13px;
+  color: #6e6e73;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out, background 120ms ease-out, color 120ms ease-out;
+}
+.dws-tab:hover .dws-tab-dup,
+.dws-tab-active .dws-tab-dup { opacity: 1; pointer-events: auto; }
+.dws-tab-dup:hover { background: rgba(0, 0, 0, 0.08); color: #1d1d1f; }
+
+.dws-tab-add {
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 13px;
+  border-radius: 980px;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-left: 4px;
+  transition: background 120ms ease-out;
+}
+.dws-tab-add:hover { background: #f5f5f7; }
+
+/* 탭 줄 묶음 — 왼쪽 탭(가로 스크롤) · 오른쪽 끝 자리(V1 [새 화면 V2 써 보기] · V2 저장 상태 칩, 설계서 2026-10-26 V2 §6) */
+.dws-tabrow {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: #f5f5f7;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+.dws-tabrow .dws-tabbar { flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+.dws-tabrow-side { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 8px; }
+.dws-tabrow-side:empty { display: none; }
+.dws-ui-switch-btn {
+  border: 1px solid #b9cff2;
+  background: #eef3fd;
+  color: #0b3a75;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 980px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dws-ui-switch-btn:hover { background: #e1ebfb; }
+.dws-ui-switch-btn:focus-visible { outline: 2px solid #0a59c9; outline-offset: 2px; }
+
+/* ---- 본문 (좌: 제품 리스트 · 우: 캔버스) -------------------------------- */
+.dws-body {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 드로어 백드롭 — 데스크톱(≥900px)에선 항상 숨김. 노출은 ≤900px 미디어쿼리에서만. */
+.dws-products-backdrop { display: none; }
+
+/* ---- 좌측 제품 리스트 패널(접기 가능) ----------------------------------- */
+.dws-products {
+  flex: 0 0 220px;
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-right: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  transition: flex-basis 140ms ease-out, width 140ms ease-out;
+}
+.dws-products.dws-products-collapsed { flex-basis: 32px; width: 32px; }
+
+.dws-products-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+.dws-products-collapsed .dws-products-head { padding: 0; justify-content: center; }
+.dws-products-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d1d1f;
+  white-space: nowrap;
+}
+.dws-products-collapsed .dws-products-title { display: none; }
+.dws-products-toggle {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: #6e6e73;
+  font-size: 13px;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.dws-products-toggle:hover { background: rgba(0, 0, 0, 0.05); color: #1d1d1f; }
+
+.dws-product-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 6px;
+}
+.dws-products-collapsed .dws-product-list { display: none; }
+
+.dws-product {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 2px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 120ms ease-out, border-color 120ms ease-out;
+}
+.dws-product:hover { background: rgba(0, 0, 0, 0.04); }
+.dws-product-active,
+.dws-product-active:hover { background: #eaf1ff; border-color: rgba(28, 98, 214, 0.35); }
+
+.dws-product-num {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e8e8ed;
+  color: #1d1d1f;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.dws-product-active .dws-product-num { background: #0071e3; color: #ffffff; }
+
+.dws-product-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dws-product-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1d1d1f;
+  word-break: break-word;
+}
+.dws-product-spec { font-size: 11px; color: #86868b; }
+.dws-product-price {
+  font-size: 11px;
+  color: #1c62d6;
+  font-variant-numeric: tabular-nums;
+}
+.dws-product-nodraw .dws-product-num,
+.dws-product-nodraw .dws-product-name,
+.dws-product-nodraw .dws-product-spec,
+.dws-product-nodraw .dws-product-price { opacity: 0.55; }   /* "도면 없음" 품목 — 흐리게(설계서 2026-12-16 (B)) */
+.dws-product-nodraw-tag {
+  align-self: flex-start;
+  font-size: 11px;
+  color: #6e6e73;   /* 흰 바탕 대비 5.07 — 흐린 이름 옆에서도 읽히게 */
+  border: 1px solid #d2d2d7;
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 16px;
+}
+.dws-product-empty {
+  font-size: 12px;
+  color: #6e6e73;   /* '제품 없음' — #86868b(흰 바탕 대비 3.62) → 5.07, 기준 4.5 이상 */
+  padding: 14px 12px;
+  text-align: center;
+}
+
+/* ---- 실측 사진 사이드 참조(클릭 삽입) ----------------------------------- */
+.dws-photos {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  max-height: 46%;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+.dws-products-collapsed .dws-photos { display: none; }
+.dws-photos-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.dws-photos-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d1d1f;
+  white-space: nowrap;
+}
+.dws-photos-toggle {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: #6e6e73;
+  font-size: 13px;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.dws-photos-toggle:hover { background: rgba(0, 0, 0, 0.05); color: #1d1d1f; }
+.dws-photo-grid {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 64px);
+  gap: 6px;
+  align-content: start;
+}
+.dws-photos-collapsed .dws-photo-grid { display: none; }
+.dws-photos-collapsed { max-height: 34px; }
+.dws-photo {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f5f5f7;
+  cursor: pointer;
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+.dws-photo:hover { border-color: rgba(28, 98, 214, 0.55); }
+.dws-photo-match { border-color: rgba(28, 98, 214, 0.45); box-shadow: 0 0 0 1px rgba(28, 98, 214, 0.25); }
+.dws-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.dws-photo-loading { opacity: 0.45; pointer-events: none; }
+.dws-photo-loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-top-color: #1c62d6;
+  border-radius: 50%;
+  animation: dws-photo-spin 0.7s linear infinite;
+}
+@keyframes dws-photo-spin { to { transform: rotate(360deg); } }
+
+/* ---- 저장된 도면(전달 대기) 사이드 미리보기 ------------------------------- */
+.dws-pending {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  max-height: 42%;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+.dws-products-collapsed .dws-pending { display: none; }
+.dws-pending-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.dws-pending-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d1d1f;
+  white-space: nowrap;
+}
+.dws-pending-toggle {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: #6e6e73;
+  font-size: 13px;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.dws-pending-toggle:hover { background: rgba(0, 0, 0, 0.05); color: #1d1d1f; }
+.dws-pending-grid {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 86px);
+  gap: 10px 8px;
+  align-content: start;
+}
+.dws-pending-collapsed .dws-pending-grid { display: none; }
+.dws-pending-collapsed { max-height: 34px; }
+.dws-pending-item {
+  position: relative;                /* .dws-pending-del 절대배치 기준 */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 86px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  text-align: left;
+}
+
+/* 저장분 삭제 미니 × — 썸네일 우상단, 미니멀 빨강 원형(hover/포커스에만 노출). */
+.dws-pending-del {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  line-height: 17px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 13px;
+  color: #ffffff;
+  background: rgba(224, 49, 49, 0.92);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease-out, background-color 120ms ease-out;
+}
+.dws-pending-item:hover .dws-pending-del,
+.dws-pending-del:focus { opacity: 1; }
+.dws-pending-del:hover { background: #c92a2a; }
+.dws-pending-thumb {
+  width: 86px;
+  aspect-ratio: 1478 / 1040;
+  object-fit: cover;
+  display: block;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  background: #ffffff;
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+.dws-pending-item:hover .dws-pending-thumb {
+  border-color: rgba(28, 98, 214, 0.55);
+  box-shadow: 0 0 0 1px rgba(28, 98, 214, 0.2);
+}
+.dws-pending-name {
+  font-size: 11px;
+  font-weight: 500;
+  color: #1d1d1f;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dws-pending-at { font-size: 10px; color: #86868b; line-height: 1.2; }
+
+/* ---- 저장된 도면 확대 미리보기 오버레이(라이트박스) ---------------------- */
+.dws-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4vmin;
+  background: rgba(0, 0, 0, 0.62);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.dws-lightbox[hidden] { display: none; }
+.dws-lightbox-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.5);
+  background: #ffffff;
+}
+.dws-lightbox-close {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 120ms ease-out;
+}
+.dws-lightbox-close:hover { background: rgba(255, 255, 255, 0.28); }
+
+/* ---- 캔버스(스크롤) ------------------------------------------------------ */
+.dws-canvas {
+  position: relative;                /* 빈 상태 오버레이(#dws-empty) 절대배치 기준 */
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  padding: 32px 24px;
+  background: #f5f5f7;
+  touch-action: none;                /* 손가락 팬/핀치는 JS로 구현(네이티브 스크롤·페이지 줌 가로채기 방지) */
+}
+
+/* Alt+드래그 캔버스 팬(hand tool) 커서 피드백 — 인라인 style 없이 클래스 토글로.
+   .dws-panning 을 뒤에 두어 팬 진행 중(grabbing)이 pan-ready(grab)보다 우선. */
+.dws-canvas.dws-pan-ready { cursor: grab; }
+.dws-canvas.dws-panning { cursor: grabbing; }
+
+/* 이미지 파일 드래그앤드롭 대상 하이라이트(HTML5 DnD; drop 지점에 이미지 배치).
+   inset box-shadow 는 스크롤 콘텐츠와 무관하게 뷰포트 테두리에 고정된다. */
+.dws-canvas.dws-dropzone-active {
+  box-shadow: inset 0 0 0 3px #2f6bff;
+  background: #eef3ff;
+}
+
+/* ---- 빈 상태 안내 오버레이(시트 0개) ------------------------------------
+   z-index 50: 스테이지(transform 스택 컨텍스트, z auto)·디바이더(z11)·주석(z10)
+   위를 확실히 덮는다. 시트 ≥1 이면 JS 가 [hidden] 으로 숨김. */
+.dws-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(245, 245, 247, 0.86);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.dws-empty[hidden] { display: none; }
+.dws-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 420px;
+  padding: 34px 40px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+  /* 한글은 띄어쓰기 자리에서만 줄을 바꾼다(제목·설명이 물려받는다) — 예전엔 '만들어 시/작하세요'처럼 낱말 가운데서 끊겼다.
+     띄어쓰기 없이 아주 긴 글만 칸 끝에서 끊어 넘치지 않게 한다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.dws-empty-ico { color: #86868b; margin-bottom: 14px; }
+.dws-empty-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1d1d1f;
+  letter-spacing: -0.01em;
+}
+.dws-empty-sub {
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6e6e73;   /* #86868b(흰 바탕 대비 3.6) → 5.07, 기준 4.5 이상 */
+}
+
+.dws-stage-wrap {
+  position: relative;
+  width: 1478px;
+  height: 1040px;
+  margin: 0 auto;
+}
+
+/* 현재 시트의 전달본(전달 대기함에 넣은 그림) 지우기 — 캔버스 우상단 작은 ×(스테이지 위, z 우선).
+   예전 빨강 동그라미는 저장 직후 오류처럼 보였다 → 흰 바탕·회색 ×로 차분하게, 마우스를 올릴 때만 빨강.
+   뜻은 풍선 말(title '이 시트의 전달본 지우기')과 누를 때 확인 창이 말한다. */
+.dws-del-saved {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 60;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  line-height: 28px;
+  text-align: center;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  border-radius: 50%;
+  font-size: 18px;
+  color: #6e6e73;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+}
+.dws-del-saved:hover { background: #fff3f2; color: #c0261b; border-color: rgba(192, 38, 27, 0.35); }
+.dws-del-saved:focus-visible { outline: 2px solid #0a59c9; outline-offset: 2px; }
+.dws-del-saved[hidden] { display: none; }
+
+/* 시트 이름 바꾸기 — 탭을 두 번 누르면 탭 자리에 뜨는 입력 칸(wizard.js renameSheet). 고치는 동안 탭은 숨긴다. */
+button.dws-sheet-renaming { display: none; }
+.dws-sheet-rename {
+  flex: 0 0 auto;
+  height: 30px;
+  min-width: 120px;
+  max-width: 220px;
+  padding: 0 10px;
+  border: 1px solid #0a59c9;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 0 0 3px rgba(10, 89, 201, 0.15);
+  outline: none;
+}
+
+/* 스테이지: 논리 1478x1040 고정, 줌은 CSS 변수 scale */
+.dws-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1478px;
+  height: 1040px;
+  background: #ffffff;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+  transform: scale(var(--dws-zoom, 1));
+  transform-origin: top left;
+  overflow: hidden;
+}
+
+/* ============================================================================
+   양식 레이어 (§6 지오메트리)
+   ============================================================================ */
+.dws-form {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;             /* 빈 영역 클릭은 스테이지로 전달 */
+  font-family: "Malgun Gothic", "맑은 고딕", "Dotum", "돋움", sans-serif;
+  color: #111418;
+}
+/* 편집 가능한 요소만 포인터 이벤트 회복 */
+.dws-form [data-dws-form-key],
+.dws-form .dws-c-cd-logo { pointer-events: auto; }
+
+/* ---- 시트 외곽 테두리(검정 3px) (40,40)-(1440,1000) --------------------- */
+.dws-outer-border {
+  position: absolute;
+  left: 40px;
+  top: 40px;
+  width: 1400px;
+  height: 960px;
+  border: 3px solid #000;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ---- 발주 리스트(우상) — 빨간 굵은 ㄴ자 칸. 쪽번호 칸이 오른쪽 위 모서리를 파고든다(11-03 체크리스트 자리 대신).
+   .dws-order-on(form.order_list_on='1')일 때만 보인다. ---- */
+.dws-orderbox {
+  position: absolute;
+  left: 1074px;
+  top: 40px;
+  width: 366px;
+  height: 190px;
+  border: 9px solid #dc2626;
+  box-sizing: border-box;
+  background: #fff;
+  display: none;
+  flex-direction: column;
+  z-index: 3;
+}
+.dws-form.dws-order-on .dws-orderbox { display: flex; }
+.dws-orderbox-title {
+  padding: 4px 76px 0 12px;
+  color: #dc2626;
+  font-size: 27px;
+  font-weight: 900;
+  -webkit-text-stroke: 0.75px #dc2626;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.dws-orderbox-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 12px 6px;
+  font-size: 20px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow: hidden;
+  text-align: left;
+  pointer-events: auto;
+}
+.dws-form.dws-order-on .dws-pagebox {
+  height: 58px;
+  border-left: 9px solid #dc2626;
+  border-bottom: 9px solid #dc2626;
+  background: #fff;
+}
+/* 종이 위 여백(V2 는 화면이 줄어 28px 안팎)에 들어가게 낮게 — 칸 테두리를 가리지 않는다 */
+.dws-orderlist-toggle {
+  position: absolute;
+  top: 3px;
+  right: 52px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  border-radius: 7px;
+  background: #fff;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  cursor: pointer;
+}
+.dws-orderlist-toggle input { width: 13px; height: 13px; margin: 0; }
+.dws-orderlist-toggle[hidden] { display: none; }
+
+.dws-check-on { color: #000; }
+
+/* ---- 페이지 박스(우상) (1374,40)-(1440,89) 외곽 테두리와 상변·우변 밀착 - */
+.dws-pagebox {
+  position: absolute;
+  left: 1374px;
+  top: 40px;
+  width: 66px;
+  height: 49px;
+  border: 3px solid #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+.dws-pageval {
+  font-size: 30px;
+  font-weight: 700;
+  text-align: center;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- 하단 표 상단 가로선(좌/우/하변은 외곽 테두리 공유) 40→1440 y899 2px  */
+.dws-table-frame {
+  position: absolute;
+  left: 40px;
+  top: 899px;
+  width: 1400px;
+  height: 2px;
+  background: #000;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ---- 그리드 라인(검정 1px) ---------------------------------------------- */
+.dws-hline { position: absolute; height: 1px; background: #000; z-index: 2; }
+.dws-vline { position: absolute; width: 1px; background: #000; z-index: 2; }
+
+.dws-hline-ab { left: 40px;  top: 924px; width: 1400px; }  /* A|B (전폭 40–1440) */
+.dws-hline-bc { left: 40px;  top: 949px; width: 1400px; }  /* B|C (전폭 40–1440) */
+.dws-hline-cd { left: 310px; top: 974px; width: 418px; }   /* C|D 부분(손잡이/서랍 310–728) */
+
+.dws-vline-full { top: 899px; height: 101px; }             /* 전행 관통 899–1000 */
+.dws-vline-ab   { top: 899px; height: 50px; }              /* A/B 전용 899–949 */
+.dws-vline-cd   { top: 949px; height: 51px; }              /* C/D 전용 949–1000 */
+
+.dws-v-89   { left: 89px; }
+.dws-v-123  { left: 123px; }
+.dws-v-211  { left: 211px; }
+.dws-v-310  { left: 310px; }
+.dws-v-399  { left: 399px; }
+.dws-v-728  { left: 728px; }
+.dws-v-820  { left: 820px; }
+.dws-v-1227 { left: 1227px; }
+.dws-v-1330 { left: 1330px; }
+
+/* ---- 표 셀 공통 ---------------------------------------------------------- */
+.dws-cell {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1.2;
+  color: #111418;
+  overflow: hidden;
+  padding: 0 4px;
+  z-index: 3;
+  text-align: center;
+}
+.dws-cell-label { font-weight: 700; }
+.dws-cell-value { font-weight: 400; }
+.dws-cell-red { color: #c92a2a; font-weight: 700; }
+.dws-cell-addr {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 6px 8px;
+  white-space: normal;
+  line-height: 1.3;
+}
+/* 편집 중 값 셀 표시 */
+.dws-cell[contenteditable]:focus {
+  outline: 2px solid #1c62d6;
+  outline-offset: -2px;
+  background: #eaf1ff;
+}
+
+/* ---- 표 A행 (top 899, h 25) --------------------------------------------- */
+.dws-c-a-l1       { left: 40px;   top: 899px; width: 83px;  height: 25px; }
+.dws-c-a-l2       { left: 123px;  top: 899px; width: 88px;  height: 25px; }
+.dws-c-a-l3       { left: 211px;  top: 899px; width: 99px;  height: 25px; }
+.dws-c-a-l4       { left: 310px;  top: 899px; width: 89px;  height: 25px; }
+.dws-c-a-product  { left: 399px;  top: 899px; width: 329px; height: 25px; }
+.dws-c-a-l5       { left: 728px;  top: 899px; width: 92px;  height: 25px; }
+.dws-c-a-sitespec { left: 820px;  top: 899px; width: 407px; height: 25px; }
+.dws-c-a-l6       { left: 1227px; top: 899px; width: 103px; height: 25px; }
+.dws-c-a-sales    { left: 1330px; top: 899px; width: 110px; height: 25px; }
+
+/* ---- 표 B행 (top 924, h 25) --------------------------------------------- */
+.dws-c-b-cdate    { left: 40px;   top: 924px; width: 83px;  height: 25px; }
+.dws-c-b-cname    { left: 123px;  top: 924px; width: 88px;  height: 25px; }
+.dws-c-b-phone    { left: 211px;  top: 924px; width: 99px;  height: 25px; white-space: pre-line; line-height: 1.1; }
+.dws-c-b-l1       { left: 310px;  top: 924px; width: 89px;  height: 25px; }
+.dws-c-b-color    { left: 399px;  top: 924px; width: 329px; height: 25px; }
+.dws-c-b-l2       { left: 728px;  top: 924px; width: 92px;  height: 25px; }
+.dws-c-b-w300     { left: 820px;  top: 924px; width: 407px; height: 25px; }
+.dws-c-b-l3       { left: 1227px; top: 924px; width: 103px; height: 25px; }
+.dws-c-b-mphone   { left: 1330px; top: 924px; width: 110px; height: 25px; }
+
+/* ---- 표 C/D행 (C top 949, D top 974 / span h 51) ------------------------ */
+.dws-c-cd-addrlabel  { left: 40px;   top: 949px; width: 49px;  height: 51px; }
+.dws-c-cd-addr       { left: 89px;   top: 949px; width: 221px; height: 51px; }
+.dws-c-c-handlelabel { left: 310px;  top: 949px; width: 89px;  height: 25px; }
+.dws-c-c-handle      { left: 399px;  top: 949px; width: 329px; height: 25px; }
+.dws-c-d-drawerlabel { left: 310px;  top: 974px; width: 89px;  height: 26px; }
+.dws-c-d-drawer      { left: 399px;  top: 974px; width: 329px; height: 26px; }
+.dws-c-cd-etclabel   { left: 728px;  top: 949px; width: 92px;  height: 51px; }
+.dws-c-cd-misc       { left: 820px;  top: 949px; width: 407px; height: 51px; }
+.dws-c-cd-logo       { left: 1227px; top: 949px; width: 213px; height: 51px; }
+
+/* ---- 로고 셀 ------------------------------------------------------------- */
+.dws-c-cd-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: pointer;
+  z-index: 3;
+}
+.dws-logo-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.dws-logo-img { max-width: 96%; max-height: 88%; object-fit: contain; }
+.dws-logo-img[hidden] { display: none; }
+
+/* ---- DREW 라인 (right 1440 정렬, y 1006–1029, 18px) --------------------- */
+.dws-drew {
+  position: absolute;
+  right: 38px;
+  top: 1006px;
+  width: 600px;
+  height: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111418;
+}
+.dws-drew-val { min-width: 40px; display: inline-block; }
+.dws-drew-val[contenteditable]:focus {
+  outline: 2px solid #1c62d6;
+  outline-offset: 1px;
+  background: #eaf1ff;
+}
+
+/* ============================================================================
+   자유 객체 레이어 (텍스트/이미지)
+   ============================================================================ */
+.dws-anno {
+  position: absolute;
+  inset: 0;
+  z-index: 10;                       /* Konva Stage 캔버스가 이벤트 수신 → 빈 영역은 JS passthrough */
+  touch-action: none;                /* 펜슬 필기 중 브라우저 스크롤/줌 개입 차단(팜 리젝션 정합) */
+}
+.dws-anno canvas { touch-action: none; }
+/* 그리기 모드 커서 */
+.dws-anno.dws-drawing { cursor: crosshair; }
+.dws-anno.dws-drawing canvas { cursor: crosshair; }
+/* 지우개 모드: 굵은 셀 포인터로 "문질러 지움" 표현(crosshair 대신 cell) */
+.dws-anno.dws-erasing,
+.dws-anno.dws-erasing canvas { cursor: cell; }
+/* Alt+드래그 복제(포토샵 방식): Alt 누른 채 객체 위 = 복사 커서 */
+.dws-anno.dws-alt-copy,
+.dws-anno.dws-alt-copy canvas { cursor: copy; }
+
+/* Konva 텍스트 인라인 편집 오버레이 — contenteditable div (위치/폰트/색은 JS 인라인 지정).
+   리치 편집: 글자 단위 span 색/굵기 유지. wrap 미지원(명시 개행만) → white-space: pre. */
+.dws-text-overlay {
+  position: fixed;
+  z-index: 90;
+  margin: 0;
+  border: 1px solid #1c62d6;
+  padding: 2px 3px;
+  background: #ffffff;
+  color: #111418;
+  outline: none;
+  overflow: visible;
+  box-sizing: border-box;
+  min-width: 40px;
+  min-height: 1.25em;
+  line-height: 1.25;
+  white-space: pre;
+  cursor: text;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+/* ============================================================================
+   미니 툴바 / 팝업 / 다이얼로그 / 토스트 / 모바일
+   ============================================================================ */
+/* ---- 모드 무장 안내 힌트(플로팅 pill, 캔버스 상단 중앙, 다크 캡슐) -------- */
+.dws-mode-hint {
+  position: fixed;
+  top: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 82;
+  padding: 7px 16px;
+  background: rgba(30, 30, 32, 0.85);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: #f5f5f7;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 980px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+.dws-mode-hint.dws-mode-hint-show { opacity: 1; }
+
+/* ---- 펜 팔레트(색·굵기, 펜 모드 시 노출, 힌트 아래 다크 캡슐) --------------
+   터치 타깃을 크게(44px) 잡아 태블릿에서 손가락으로도 조작 가능. */
+.dws-pen-palette {
+  position: fixed;
+  top: 150px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 83;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(30, 30, 32, 0.9);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 980px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.34);
+}
+.dws-pen-palette[hidden] { display: none; }
+.dws-pen-group { display: inline-flex; align-items: center; gap: 6px; }
+.dws-pen-sep { width: 1px; height: 26px; background: rgba(255, 255, 255, 0.18); }
+
+.dws-pen-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.dws-pen-red   { background: #e11d1d; }
+.dws-pen-blue  { background: #1c62d6; }
+.dws-pen-black { background: #000000; }
+.dws-pen-yellow { background: #ffd43b; }
+.dws-pen-white  { background: #ffffff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.dws-pen-swatch.dws-active {
+  box-shadow: 0 0 0 2px rgba(30, 30, 32, 0.9), 0 0 0 4px #ffffff;
+}
+
+.dws-pen-width {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.dws-pen-width.dws-active { background: #0071e3; border-color: #0071e3; }
+.dws-pen-dot { display: block; border-radius: 50%; background: #f5f5f7; }
+.dws-pen-dot-s { width: 4px; height: 4px; }
+.dws-pen-dot-m { width: 8px; height: 8px; }
+.dws-pen-dot-l { width: 13px; height: 13px; }
+.dws-pen-dot-xl { width: 17px; height: 17px; }
+
+/* 펜/형광펜 서브모드 토글(팔레트 좌측) */
+.dws-pen-mode {
+  height: 30px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: #f5f5f7;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+.dws-pen-mode.dws-active { background: #0071e3; border-color: #0071e3; color: #ffffff; }
+
+/* 형광펜 색 스와치 */
+.dws-pen-hl-yellow { background: #ffd400; }
+.dws-pen-hl-green  { background: #a3e635; }
+.dws-pen-hl-pink   { background: #f9a8d4; }
+
+/* penMode 에 따른 일반/형광 컨트롤 전환(JS 가 .dws-pen-hi 토글) */
+.dws-pen-palette .dws-hi-only { display: none; }
+.dws-pen-palette.dws-pen-hi .dws-pen-only { display: none; }
+.dws-pen-palette.dws-pen-hi .dws-hi-only { display: inline-flex; }
+
+/* ============================================================================
+   터치(coarse) 반응형 — 반드시 기본 .dws-pen-palette(top:150px, 위) '뒤'에 온다.
+   기본값보다 앞(≤900 미디어)에 두면 동일 특이도에서 소스 순서상 기본 top:150px 가
+   이겨, bottom 과 겹쳐 팔레트가 세로로 늘어나는 과제약 버그가 난다(구 ≤900 결함의
+   근본원인). 여기서 재정의해 폰·태블릿 모두 실제로 하단 고정되게 한다.
+   ---------------------------------------------------------------------------
+   [A] 펜 팔레트 하단 고정 — 폰(≤900, 포인터 무관) + 가로 태블릿(>900, coarse) 공통.
+       PC/데스크톱(fine)·좁은 fine 창은 아래 조건에 매칭 안 됨 → 기본 top:150 캡슐 유지.
+   ============================================================================ */
+@media (max-width: 900px), (min-width: 901px) and (pointer: coarse) {
+  .dws-pen-palette {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    max-width: calc(100vw - 16px);
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+  }
+}
+
+/* [B] 가로 태블릿(>900, coarse)만: 도구 세그 40px 터치 타깃 + 아이콘 중앙 정렬.
+   좌측 제품 패널은 데스크톱 도킹(기본)을 유지한다 — 여기서 드로어를 강제하지 않는다
+   (넓은 화면이라 도킹이 적합). 폰(≤900)은 위 3단계 블록에서 이미 40px 처리 → 중복 배제.
+   coarse 게이트로 fine-pointer 노트북(1024px 등)은 데스크톱 크기 그대로(무회귀). */
+@media (min-width: 901px) and (pointer: coarse) {
+  .dws-seg-btn {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+    padding: 6px;
+  }
+}
+
+.dws-minitoolbar {
+  position: fixed;
+  /* z-index 95: 텍스트 편집 오버레이(z90) 위 — 편집 중 프리셋 드롭다운이 오버레이에
+     가리지 않게 한다(미니바는 오버레이와 공간이 겹치지 않아 시각 충돌 없음). */
+  z-index: 95;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  /* 폭 상한 — JS(wizard-chrome.js placeFloating)가 '보이는 캔버스' 폭으로 다시 건다. 모자라면 두 줄로 접힌다
+     (2026-10-25 평가 큼-4: 눌린 막대에서 '비/율/고/정'·'잠/금'처럼 한 글자씩 꺾였다). */
+  max-width: calc(100vw - 16px);
+  background: rgba(30, 30, 32, 0.85);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4);
+  animation: dws-pop 140ms ease-out;
+}
+.dws-minitoolbar[hidden] { display: none; }
+.dws-mt-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.dws-mt-group[hidden] { display: none; }
+/* 편집 중 미니바: 삭제 버튼 숨김(입력 중 오삭제 방지 — 색/굵기/크기/정렬만 노출) */
+.dws-minitoolbar.dws-mt-editing #dws-mt-del-text { display: none; }
+/* 예외: 손대지 않은 프리셋 자리표 편집 중엔 삭제 노출(필요 없는 프리셋 바로 지우기) */
+.dws-minitoolbar.dws-mt-editing.dws-mt-placeholder #dws-mt-del-text { display: inline-flex; }
+
+/* 프리셋 삽입 드롭다운: 텍스트 편집 중(.dws-mt-editing)에만 노출 — 선택 모드에선 숨김.
+   메뉴는 아래로 열리며 어두운 미니바 위 라이트 팝오버(.dws-menu 재사용). */
+.dws-mt-preset { display: none; }
+.dws-minitoolbar.dws-mt-editing .dws-mt-preset { display: inline-flex; }
+.dws-mt-preset-menu { min-width: 120px; max-height: 260px; overflow-y: auto; }
+
+.dws-mt-select {
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 5px 6px;
+  cursor: pointer;
+}
+.dws-mt-select option { color: #1d1d1f; }
+/* 그림 종류(미니 툴바) — AI 짐작은 점선, 사람이 고른 것은 초록 실선 */
+.dws-mt-part { min-width: 118px; }
+.dws-mt-part[data-src="ai"] { border-style: dashed; border-color: rgba(255, 255, 255, 0.45); }
+.dws-mt-part[data-src="user"] { border-color: #34c759; }
+.dws-mt-btn {
+  background: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 9px;
+  cursor: pointer;
+  min-width: 30px;
+  white-space: nowrap;   /* 단추 글은 한 줄로 — 자리가 모자라면 막대 자체가 두 줄로 접힌다 */
+  flex-shrink: 0;
+  transition: background 120ms ease-out;
+}
+.dws-mt-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.dws-mt-btn.dws-active { background: #0071e3; border-color: #0071e3; color: #fff; }
+.dws-mt-del { color: #ffc9c2; }   /* 단추 바탕 #555557 대비 5.1(흰 도면 위 반투명 막대로 쳐도 4.9) — #ffb8b0 는 4.49·4.39 로 기준 4.5 에 못 미쳤다 */
+.dws-mt-del:hover { background: rgba(255, 69, 58, 0.22); }
+/* 잠금 / 스포이트(미니 툴바) */
+.dws-mt-btn.dws-mt-lock.dws-active { background: #f59f00; border-color: #f59f00; color: #1d1d1f; }
+.dws-mt-btn.dws-mt-eyedrop.dws-active { background: #0071e3; border-color: #0071e3; color: #fff; }
+.dws-eyedrop-armed, .dws-eyedrop-armed canvas { cursor: crosshair; }
+/* 그림 자르기 막대(image-crop.js) — 미니 툴바와 같은 어두운 막대, 자르기 틀 위에 뜬다 */
+.dws-crop-bar {
+  position: fixed;
+  z-index: 95;   /* 미니 툴바와 같은 층 */
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(40, 40, 42, 0.94);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  color: #f5f5f7;
+  font-size: 13px;
+}
+.dws-crop-bar[hidden] { display: none; }
+.dws-crop-hint { padding: 0 4px; white-space: nowrap; }
+.dws-mt-btn.dws-crop-apply { background: #0071e3; border-color: #0071e3; color: #fff; }
+.dws-mt-btn.dws-crop-apply:disabled { opacity: 0.6; cursor: wait; }
+
+.dws-swatch {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.dws-swatch-black { background: #000000; }
+.dws-swatch-red   { background: #e03131; }
+.dws-swatch-blue  { background: #1c62d6; }
+.dws-swatch-yellow { background: #ffd43b; }
+.dws-swatch-white  { background: #ffffff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.dws-swatch.dws-active {
+  box-shadow: 0 0 0 2px rgba(30, 30, 32, 0.85), 0 0 0 4px rgba(255, 255, 255, 0.9);
+}
+
+/* ---- 정렬 툴바(다중 선택 ≥2 시 플로팅, 미니바와 동일 다크 캡슐) ---------- */
+.dws-aligntoolbar {
+  position: fixed;
+  z-index: 94;   /* 미니바(95) 아래 — 둘은 동시 노출 안 됨 */
+  display: flex;
+  flex-wrap: wrap;                  /* 보이는 캔버스가 좁으면 두 줄로(폭 상한은 JS placeFloating) */
+  max-width: calc(100vw - 16px);
+  gap: 4px;
+  align-items: center;
+  padding: 6px;
+  background: rgba(30, 30, 32, 0.85);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4);
+  animation: dws-pop 140ms ease-out;
+}
+.dws-aligntoolbar[hidden] { display: none; }
+.dws-align-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  cursor: pointer;
+  padding: 0;
+  transition: background 120ms ease-out;
+}
+.dws-align-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.dws-align-sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.18);
+  margin: 0 3px;
+}
+
+.dws-popup {
+  position: fixed;
+  z-index: 85;
+  background: rgba(255, 255, 255, 0.98);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
+  animation: dws-pop 140ms ease-out;
+}
+.dws-popup[hidden] { display: none; }
+.dws-popup-item {
+  display: block;
+  width: 128px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.dws-popup-item:hover { background: rgba(0, 0, 0, 0.05); }
+
+/* ---- 다이얼로그 (macOS 시트) -------------------------------------------- */
+.dws-dialog {
+  border: none;
+  border-radius: 14px;
+  padding: 0;
+  width: 420px;
+  max-width: 92vw;
+  background: #ffffff;
+  color: #1d1d1f;
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.28);
+}
+.dws-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.dws-dialog-body { padding: 22px; }
+.dws-dialog-title { margin: 0 0 16px; font-size: 15px; font-weight: 600; color: #1d1d1f; }
+.dws-dialog-note { font-size: 12px; color: #86868b; margin: 6px 0 18px; }
+
+/* 버전 이력 목록(최신 우선, 각 행 = 메타 + 새 시트로 복원) */
+.dws-version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  padding: 6px;
+  margin-bottom: 18px;
+}
+.dws-version-empty { font-size: 13px; color: #86868b; padding: 14px 8px; margin: 0; text-align: center; }
+.dws-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+.dws-version-row:hover { background: rgba(0, 0, 0, 0.04); }
+.dws-version-meta { min-width: 0; }
+.dws-version-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1d1d1f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dws-version-sub { font-size: 11px; color: #86868b; margin-top: 2px; }
+.dws-version-restore { flex: 0 0 auto; font-size: 12px; padding: 5px 10px; }
+
+.dws-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+/* 취소 = plain, 전달 = 파랑 filled(.dws-btn-primary) */
+.dws-dialog-actions .dws-btn:not(.dws-btn-primary) {
+  border-color: transparent;
+  background: transparent;
+  color: #1d1d1f;
+}
+.dws-dialog-actions .dws-btn:not(.dws-btn-primary):hover { background: rgba(0, 0, 0, 0.05); }
+
+/* 자동 배치 '글자가 작아져요' 선택 창(part-arrange.js) — 본문은 진한 글자로 읽기 쉽게 */
+.dws-arrange-dialog { width: 480px; }
+.dws-arrange-msg { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: #1d1d1f; word-break: keep-all; }
+.dws-arrange-sub { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: #3a3a3c; word-break: keep-all; }
+.dws-arrange-sub:last-of-type { margin-bottom: 20px; }
+/* 단추 셋(시트 N장으로 나누기 · 그래도 이 시트에 · 나중에)은 세로로 쌓고 주 단추를 맨 위에(part-arrange.js ask 가 그 순서로 넣는다).
+   실화면 V3: 가로 한 줄에 안 들어가 1920 화면에서도 주 단추만 둘째 줄로 떨어졌다. 좁은 화면에서는 단추 글을 꺾는다. */
+.dws-arrange-dialog .dws-dialog-actions { flex-direction: column; align-items: stretch; gap: 6px; }
+.dws-arrange-dialog .dws-dialog-actions .dws-btn { justify-content: center; text-align: center; white-space: normal; line-height: 1.3; padding: 9px 14px; }
+.dws-arrange-dialog .dws-dialog-actions .dws-btn:not(.dws-btn-primary) { border-color: #d2d2d7; }
+
+/* 알림 자리. 모달 창(<dialog> showModal — 규칙 창 따위)은 브라우저 맨 위 층이라 z-index 로는 못 이긴다 →
+   창이 열려 있으면 wizard-toast.js 가 같은 클래스의 알림 자리(.dws-toast-host-modal)를 그 창 안에 만들어 거기 띄운다
+   (창에 transform 이 없어 fixed 는 화면 기준 그대로). 창이 닫히면 알림은 이 자리로 돌아온다. */
+.dws-toast-host {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  /* 130: 계산 칸(좁은 화면 120)·도움말(125) 위 — 820 에서 알림 글이 계산 칸 밑에 깔려 잘렸다(2026-10-25 평가 보통-6) */
+  z-index: 130;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  width: max-content;               /* left:50% 라 그냥 두면 폭이 화면 절반에서 꺾인다 */
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+.dws-toast {
+  background: rgba(30, 30, 32, 0.85);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: #f5f5f7;
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: min(560px, calc(100vw - 32px));
+  text-align: center;
+  word-break: keep-all;             /* 긴 알림이 낱말 가운데서 끊기지 않게 */
+  overflow-wrap: break-word;
+  padding: 10px 18px;
+  border-radius: 980px;
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.16s ease-out, transform 0.16s ease-out;
+}
+.dws-toast.dws-toast-show { opacity: 1; transform: translateY(0); }
+/* 시트 삭제 되돌리기 바 — 버튼을 눌러야 하므로 포인터를 받는다 */
+.dws-toast.dws-toast-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 18px;
+  pointer-events: auto;
+}
+.dws-toast-undo-btn {
+  border: 0;
+  border-radius: 980px;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #8ec5ff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dws-toast-undo-btn:hover { background: rgba(255, 255, 255, 0.26); }
+
+/* ---- 재전송 변경 내용 다이얼로그 ---- */
+.dws-note-dialog { width: min(440px, calc(100vw - 32px)); }
+.dws-note-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 110px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid #d2d2d7;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  color: #1d1d1f;
+}
+.dws-note-input:focus { outline: none; border-color: #0071e3; box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18); }
+.dws-note-meta { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 16px; font-size: 12px; }
+.dws-note-error { color: #d70015; }
+.dws-note-count { margin-left: auto; color: #86868b; }
+
+/* ---- 모바일 안내 --------------------------------------------------------- */
+.dws-mobile-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(245, 245, 247, 0.96);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.dws-mobile-notice[hidden] { display: none; }
+.dws-mobile-notice-box { text-align: center; color: #1d1d1f; }
+.dws-mobile-notice-box p { font-size: 16px; margin-bottom: 18px; line-height: 1.5; }
+.dws-mobile-notice-box a { text-decoration: none; }
+
+/* ============================================================================
+   표 글자 크기 컨트롤 (앱바) + 표 경계선 드래그 히트존
+   ============================================================================ */
+/* ---- 표 글자 크기(A− / A+) --------------------------------------------- */
+.dws-fontctl { display: inline-flex; align-items: center; gap: 2px; }
+.dws-fontctl .dws-btn {
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  justify-content: center;
+}
+
+/* ---- 표 경계선 드래그 히트존(열/행 폭 조절) -----------------------------
+   Konva 캔버스(z 10) 위에 얹어 히트존만 이벤트 수신. 컨테이너는 통과시키고
+   7px 히트존만 pointer-events:auto → 빈 영역·셀은 캔버스 passthrough 유지.
+   .dws-ui 라 내보내기(.dws-exporting) 시 display:none 으로 PNG 에 미포함. */
+.dws-dividers {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+}
+.dws-divider {
+  position: absolute;
+  pointer-events: auto;
+  background: transparent;
+  touch-action: none;
+  transition: background 100ms ease-out;
+}
+.dws-divider-col { cursor: col-resize; }
+.dws-divider-row { cursor: row-resize; }
+.dws-divider-col:hover,
+.dws-divider-row:hover { background: rgba(28, 98, 214, 0.30); }
+/* 편집 불가·비select(그리기) 모드에서는 비활성 — 도형 드로잉·셀 편집 방해 금지 */
+.dws-dividers-off .dws-divider { pointer-events: none; }
+
+/* ============================================================================
+   내보내기 모드 — 에디터 chrome 숨김(스테이지 내부 .dws-ui 만 영향)
+   ============================================================================ */
+.dws-exporting .dws-ui { display: none !important; }
+
+/* 자동 채움 다이얼로그 — 방식·범위 선택 */
+.dws-autofill-group { border: 0; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.dws-autofill-group legend { font-size: 12px; font-weight: 600; color: #6e6e73; margin-bottom: 6px; padding: 0; width: 100%; }
+.dws-autofill-group label { font-size: 13px; color: #1d1d1f; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.dws-autofill-count { font-size: 13px; font-weight: 600; color: #1d1d1f; margin: 4px 0 16px; min-height: 18px; }
+.dws-photo[draggable="true"] { cursor: grab; }
+/* ---- 단축키 도움말(#dws-help) — 라이트박스와 같은 오버레이 패턴 ---------- */
+/* 도움말 ? 단추 — 테두리 있는 32px 동그라미(예전 테두리 없는 28px 는 단추로 안 보였다, 2026-10-25 평가) */
+.dws-appbar-right .dws-zoom .dws-help-btn {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  justify-content: center;
+  border: 1px solid rgba(0, 0, 0, 0.22);
+  border-radius: 50%;
+  background: #ffffff;
+  color: #1d1d1f;
+  font-size: 15px;
+  font-weight: 700;
+}
+.dws-appbar-right .dws-zoom .dws-help-btn:hover { background: #f5f5f7; }
+.dws-help-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 125;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4vmin;
+  background: rgba(0, 0, 0, 0.45);
+}
+.dws-help-overlay[hidden] { display: none; }
+.dws-help-card {
+  width: min(760px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #1d1d1f;
+  border-radius: 14px;
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  word-break: keep-all;             /* '창 닫/기'처럼 낱말 가운데서 끊기지 않게(2026-10-25 평가) */
+  overflow-wrap: break-word;
+}
+.dws-help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.dws-help-title { margin: 0; font-size: 16px; font-weight: 700; }
+.dws-help-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.05);
+  color: #1d1d1f;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dws-help-close:hover { background: rgba(0, 0, 0, 0.1); }
+.dws-help-body {
+  overflow-y: auto;
+  padding: 12px 18px 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 6px 24px;
+}
+.dws-help-group-title {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6e6e73;
+}
+.dws-help-list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 12px;
+  font-size: 13px;
+  align-items: baseline;
+}
+.dws-help-list dt { white-space: nowrap; color: #1d1d1f; }
+.dws-help-list dd { margin: 0; color: #424245; }
+.dws-help-list kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  font-family: inherit;
+  font-size: 12px;                  /* 11px → 12px(설명 글 최소 12px, 2026-10-25 평가) */
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ---- 터치(굵은 포인터) 기기: 작은 버튼의 누를 수 있는 범위를 32px 이상으로 ----
+   모양 크기는 그대로 두고 ::before 로 보이지 않는 터치 영역(36px)만 넓혀 배치가 밀리지 않게 한다. */
+@media (pointer: coarse) {
+  .dws-products-toggle,
+  .dws-photos-toggle,
+  .dws-pending-toggle {
+    position: relative;
+  }
+  .dws-tab-x::before,
+  .dws-tab-dup::before,
+  .dws-products-toggle::before,
+  .dws-photos-toggle::before,
+  .dws-pending-toggle::before,
+  .dws-del-saved::before,
+  .dws-swatch::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+  }
+  /* 탭 ×·⧉ 는 그 자체를 40px 로(펜슬·손가락 기준, 2026-10-25 평가 '작음'). 탭은 overflow:hidden 이라
+     높이·오른쪽 여백을 함께 넓혀 누르는 곳이 잘리지 않게 한다. */
+  .dws-tab { min-height: 40px; padding-right: 84px; max-width: 240px; }
+  .dws-tab-x,
+  .dws-tab-dup { width: 40px; height: 40px; line-height: 40px; }
+  .dws-tab-x { right: 0; }
+  /* 탭 복제 버튼은 hover 가 없는 터치 기기에서도 늘 보이게 — ×와 겹치지 않게 바로 왼쪽에 */
+  .dws-tab-dup {
+    right: 40px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .dws-tab-add { min-height: 40px; }
+
+  /* 앱바 단추 40px — 글 단추는 높이, 아이콘·?·표 글자 단추는 가로세로 */
+  .dws-appbar-right .dws-btn { min-height: 40px; }
+  .dws-appbar-right .dws-icon-btn,
+  .dws-appbar-right .dws-fontctl .dws-btn,
+  .dws-appbar-right .dws-zoom .dws-help-btn { width: 40px; height: 40px; min-width: 40px; }
+  .dws-appbar-right .dws-btn-plain { min-width: 40px; justify-content: center; }
+  .dws-tools-menu .dws-menu-item { min-height: 40px; }
+
+  /* 미니 막대·정렬 막대 단추 40px(색 동그라미는 28px 로 보이고 누르는 곳만 40px) */
+  .dws-mt-group { gap: 8px; }
+  .dws-mt-btn,
+  .dws-mt-select { min-height: 40px; }
+  .dws-mt-btn { min-width: 40px; }
+  .dws-swatch { position: relative; width: 28px; height: 28px; }
+  .dws-align-btn { width: 40px; height: 40px; }
+
+  /* 도움말 닫기 40px */
+  .dws-help-close { width: 40px; height: 40px; }
+}
+/* ---- 저장 상태 칩(앱바) · 로컬 백업 복원 배너 · 오류 토스트 ------------------- */
+.dws-save-status {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 980px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.05);
+  color: #6e6e73;
+}
+.dws-save-status[hidden] { display: none; }
+/* 지금 시트 기준(save-status.js chip): 초록 = 전달 대기함에 있음 · 회색 = 작업 내용만 저장(전달본 없음) ·
+   주황 = 고침이 아직 안 들어감(저장 안 됨 · 전달본 예전 것). 예전엔 자동 저장도 초록 '저장됨' 이라 넣은 줄 알았다. */
+.dws-save-status.dws-save-status-queued { background: #e8f5ec; color: #1d7a3a; }
+.dws-save-status.dws-save-status-saved,
+.dws-save-status.dws-save-status-none { background: rgba(0, 0, 0, 0.05); color: #515154; }
+.dws-save-status.dws-save-status-stale { background: #fff6e0; color: #8a5a00; }
+.dws-save-status.dws-save-status-saving { background: #eef4ff; color: #0a59c9; }
+.dws-save-status.dws-save-status-dirty { background: #fff6e0; color: #8a5a00; }
+.dws-save-status.dws-save-status-paused { background: #fff1e0; color: #a14a00; }
+.dws-save-status.dws-save-status-failed { background: #fdecea; color: #c0261b; font-weight: 600; }
+
+/* ---- 앱바 제목 공간 확보(저장 상태 칩·도움말 버튼 추가 뒤 1280~1600px 에서 제목이 0px 로 눌리고
+   1366px 이하에선 오른쪽 버튼이 화면 밖으로 밀리던 것 — 실화면 계측으로 조정) ---- */
+/* 저장 상태 칩 상한 120px — '전달 대기함 09:17'(약 113px)이 시각까지 보이게. 예전 좁은 폭 상한(96·84px)은
+   시각을 잘라 없앴다. 자리는 아래 '도구 ▾' 묶음이 만든다. */
+.dws-save-status { display: inline-block; max-width: 120px; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; line-height: 24px; }
+/* 줌 막대는 1920 이하에서 숨긴다 — 상태 칩 자리를 늘 잡아 두니(아래 '상태 칩 자리') 1920 에서 '선택'·'텍스트' 이름이
+   남을 자리가 모자랐다(2026-10-25 실화면 확인 V1). 줌은 Ctrl/Alt+휠·Ctrl+0/1·맞춤 버튼·배율 숫자로. */
+@media (min-width: 901px) and (max-width: 1920px) {
+  #dws-zoom-range { display: none; }
+}
+/* "도면 마법사 · " 를 빼고 주문 번호부터 — 900px 이하(옆으로 미는 줄)도 같다. 거기서만 남아 820 세로에서
+   '도면 마법사 · 주문 #2919'(152px)로 줄이 그만큼 길어졌다(2026-10-25 실화면 QA). */
+@media (max-width: 2399px) {
+  .dws-appbar-title-prefix { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1440px) {
+  .dws-appbar-exit { padding: 8px; min-width: 40px; justify-content: center; }
+  .dws-appbar-exit .dws-appbar-exit-label { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1366px) {
+  .dws-appbar { column-gap: 8px; }
+  .dws-appbar-right { gap: 4px; }
+  .dws-appbar-right .dws-btn { padding: 6px 8px; }
+  .dws-save-status { padding: 0 8px; }
+}
+@media (min-width: 901px) and (max-width: 1300px) {
+  #dws-zoom-label { display: none; }   /* 배율 숫자는 Ctrl+1(100%)·맞춤으로 대신 — 주문 번호 자리 확보 */
+}
+/* 1180~1279(마우스, 한 줄 앱바): 오른쪽 묶음이 13px 넘쳐 [도면방 PUSH]가 화면 밖으로 밀렸다(2026-10-26 확인).
+   글을 자르지 않고 앱바 양옆 여백·칸 사이·글 단추 안쪽 여백만 줄인다(약 24px, 1180 에서 PUSH 오른쪽 끝이 7px 안쪽). */
+@media (min-width: 1180px) and (max-width: 1279px) {
+  .dws-appbar { padding-left: 8px; padding-right: 8px; column-gap: 6px; }
+  .dws-appbar-right .dws-btn { padding-left: 7px; padding-right: 7px; }
+}
+
+/* ============================================================================
+   앱바 '도구 ▾' 묶음과 폭 단계 (2026-10-25 사용성 평가 큼-1·막힘-2)
+   한 줄에 들어갈 폭은 저장 상태 칩('전달 대기함 09:17')·'미분류 2장 ›' 칩·제목 최소 76px 를 넣고 글자 폭으로 어림했다
+   (보고서 실측 1920·1440·1366·1280 과 ±10px 로 맞춤 — 실화면 QA 에서 다시 잰다).
+     ≥2400  세그 라벨·넓은 여백 그대로
+     ≤2399  세그 아이콘만 · 여백 축소 · 제목 앞말('도면 마법사 · ') 숨김            (위 1·2단계)
+            단, 한 줄 앱바(grid)에서는 wizard-appbar.js 가 남는 자리를 재서 도구 이름을 되살린다(아래 data-seg-names)
+     ≤1920  줌 막대 숨김(상태 칩 자리를 늘 잡아 두는 몫 — 아래 '상태 칩 자리')
+     ≤1900  [자동 채움]·[자동 배치]·[자재표 계산] → '도구 ▾' 하나
+     ≤1700  표 글자 단추(A−·A+·원상 복구)도 '도구 ▾'로 · 구분선 숨김
+     ≤1440  [나가기] 아이콘만 · ≤1366 틈·여백 축소 · ≤1300 배율 숫자 숨김
+     ≤1280  '맞춤'도 '도구 ▾'로 · 세그 단추 여백 축소
+     901~1179(펜슬·손가락은 901~1279)  한 줄에 다 못 담는다 → ≤900 처럼 앱바를 옆으로 밀어 보는 줄
+   그림 종류 칩(part-status.js)은 숨기지 않는다. '미분류'·딱지 단추·저장 칩은 글이 바뀌어도 폭이 그대로인 자리에 두고,
+   '알아보는 중' 칩은 앱바 아래에 떠서 보인다(아래 '상태 칩 자리' — 칩이 뜨고 질 때 단추가 밀리지 않게).
+   ============================================================================ */
+.dws-tools-more { display: none; }                         /* 넓은 화면: 원래 단추가 보인다 */
+.dws-tools-menu .dws-tools-font,
+.dws-tools-menu .dws-tools-fit { display: none; }          /* 더 좁아질 때만 메뉴에 나온다 */
+.dws-tools-menu .dws-menu-item[hidden] { display: none; }  /* 원래 단추가 없거나 숨은 항목(syncToolsMenu) */
+.dws-tools-menu .dws-menu-item:disabled { opacity: 0.4; cursor: not-allowed; }
+.dws-tools-menu .dws-menu-item[aria-pressed="true"]::after { content: "✓"; float: right; margin-left: 14px; color: #0071e3; font-weight: 700; }
+.dws-appbar .dws-btn[hidden] { display: none; }            /* .dws-btn 의 display 가 hidden 을 이기던 것(계산 칸이 없을 때 단추 숨김) */
+/* 도구 이름(선택·텍스트·도형·펜·지우개·이미지) — 폭 단계로 미리 숨기니 1920 에서도 그림만 남았다(2026-10-25 실화면 QA).
+   wizard-appbar.js fitSegNames 가 한 줄 앱바에 남는 자리(주문 번호·고객명 다섯 글자를 남기고)를 재서 고른다:
+   all = 이름 다 · two = 자주 쓰는 '선택'·'텍스트'만 · none = 그림만. 속성이 없으면(옆으로 미는 줄·JS 전) 위 폭 단계 그대로.
+   오른쪽이 넘치면 바로 접고, 다시 펴는 쪽은 16px 더 남아야 편다(경계 폭에서 이름이 들락날락하지 않게). 상태 칩 글은
+   자리 폭을 바꾸지 않으므로(아래 '상태 칩 자리') 칩이 뜨고 져도 이름 단계는 그대로다. */
+.dws-appbar[data-seg-names="all"] .dws-seg-label,
+.dws-appbar[data-seg-names="two"] #dws-btn-select .dws-seg-label,
+.dws-appbar[data-seg-names="two"] #dws-btn-add-text .dws-seg-label { display: inline; }
+.dws-appbar[data-seg-names="none"] .dws-seg-label { display: none; }
+/* ---- 상태 칩 자리 (2026-10-25 실화면 확인 V1) ----------------------------------------
+   칩 글이 바뀔 때마다 그 왼쪽 단추([자동 채움]~[A+])와 가운데 도구 묶음이 옆으로 밀려 누르려던 단추가 손 밑에서 빠졌다
+   (1920 에서 진행 칩이 뜨면 [자동 채움] 658→490 · 새로고침 뒤 첫 편집(칩 없음→'저장 안 됨', '저장'→'저장 *') 780→690 ·
+   탭 바꿈('전달 대기함 14:33'↔'자동 저장 14:41', 딱지 단추 있고 없음) 44px). 그래서 글이 바뀌어도 폭이 그대로다:
+   - '미분류 N장 ›'·딱지 단추 묶음은 124px(미분류 칩 두 자리 장수 92 + 틈 6 + 딱지 단추 26)를 늘 잡아 두고, 비었을 때도
+     자리는 남긴 채 안 보이게만 한다. 단추는 저장 칩 쪽(오른쪽)부터 붙는다.
+   - 저장 칩은 가장 긴 글('전달 대기함 00:00' 약 113px)에 맞춘 118px 고정 폭 · 숨김일 때도 자리는 남긴다.
+   - [저장]은 '저장' 일 때도 ' *' 몫을 안 보이게 붙여 '저장 *' 와 폭이 같다(-5px = .dws-btn 의 틈).
+   - '알아보는 중' 칩은 앱바 안 자리를 쓰지 않고 앱바 바로 아래 오른쪽에 떠서 보인다(누름은 밑의 시트 탭으로 지나간다). */
+.dws-appbar .dws-part-status { min-width: 124px; justify-content: flex-end; }
+.dws-appbar .dws-part-status[hidden] { display: inline-flex; visibility: hidden; }
+.dws-appbar .dws-save-status { flex: 0 0 auto; width: 118px; text-align: center; }
+.dws-appbar .dws-save-status[hidden] { display: inline-block; visibility: hidden; }
+#dws-btn-save:not(.dws-dirty)::after { content: " *"; white-space: pre; visibility: hidden; margin-left: -5px; }
+/* '알아보는 중' 칩 — 앱바(position: relative) 밑에 뜬다. 글이 길면 글 칸만 말줄임하고 장수('3/8')는 늘 보인다
+   (part-status.js 가 글·장수를 두 칸에 나눠 넣는다). */
+.dws-appbar-right .dws-part-status-busy {
+  display: inline-flex;
+  align-items: center;
+  max-width: var(--dws-busy-max, 260px);
+  vertical-align: middle;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 12px;
+  z-index: 2;                        /* 앱바 안 메뉴(60) 밑, 시트 탭·캔버스 위 */
+  pointer-events: none;
+  border-color: #c7d9f7;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+}
+.dws-appbar-right .dws-part-status-busy[hidden] { display: none; }
+.dws-part-status-busy-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 16px; }
+.dws-part-status-busy-count { flex: 0 0 auto; margin-left: 4px; white-space: nowrap; line-height: 16px; font-variant-numeric: tabular-nums; }
+.dws-part-status-busy-count[hidden] { display: none; }
+/* 옆으로 미는 줄(≤1179px, 펜슬·손가락은 ≤1279px)은 앱바가 스크롤 칸이라 그 밑으로 나간 칩이 잘린다 → 화면 기준으로 띄운다
+   (이 폭의 앱바는 backdrop-filter 가 없어 fixed 가 화면 기준이다 — 메뉴와 같은 방법). */
+@media (max-width: 1179px), (max-width: 1279px) and (pointer: coarse) {
+  .dws-appbar-right .dws-part-status-busy { position: fixed; top: 58px; right: 8px; }
+}
+@media (max-width: 1900px) {
+  .dws-tools-more { display: inline-flex; }
+  #dws-btn-autofill,
+  #dws-btn-arrange,
+  #dws-btn-calc { display: none; }
+}
+@media (max-width: 1700px) {
+  .dws-appbar-right .dws-fontctl,
+  .dws-appbar-right .dws-appbar-sep { display: none; }
+  .dws-tools-menu .dws-tools-font { display: block; }
+}
+@media (min-width: 901px) and (max-width: 1280px) {
+  .dws-seg-btn { padding: 6px 8px; }
+  #dws-btn-zoom-fit { display: none; }
+  .dws-tools-menu .dws-tools-fit { display: block; }
+}
+/* 901~1179px(펜슬·손가락은 901~1279px): 한 줄에 다 못 담는 폭 — ≤900 처럼 앱바를 옆으로 밀어 보는 한 줄로.
+   왼쪽 묶음은 줄지 않고, 메뉴는 앱바 스크롤에 잘리지 않게 화면 기준(fixed)으로 앱바 아래에 연다 — 가로 자리는
+   wizard-appbar.js placeMenu 가 단추 왼쪽에 맞춘다(아래 right: 8px 는 JS 전·JS 없을 때 자리). */
+@media (min-width: 901px) and (max-width: 1179px), (min-width: 901px) and (max-width: 1279px) and (pointer: coarse) {
+  .dws-appbar {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.98);
+  }
+  .dws-appbar::-webkit-scrollbar { height: 0; }
+  .dws-appbar-left { flex: 0 0 auto; min-width: max-content; }
+  .dws-appbar-titlewrap { flex: 0 1 auto; min-width: 0; contain: none; }
+  .dws-appbar-title { max-width: 30vw; }
+  .dws-appbar-center,
+  .dws-appbar-right { flex: 0 0 auto; }
+  #dws-shape-menu,
+  #dws-preset-menu,
+  #dws-export-menu,
+  #dws-tools-menu {
+    position: fixed;
+    top: 56px;
+    right: 8px;
+    left: auto;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 68px);
+    overflow-y: auto;
+  }
+}
+/* 마우스로 쓰는 좁은 창: 옆으로 밀 수 있다는 걸 알게 얇은 스크롤 막대를 보인다(손가락은 밀어서 본다) */
+@media (min-width: 901px) and (max-width: 1179px) and (pointer: fine) {
+  .dws-appbar::-webkit-scrollbar { height: 6px; }
+  .dws-appbar::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.22); border-radius: 3px; }
+}
+
+.dws-restore-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: #eef4ff;
+  border: 1px solid #c7d9f7;
+  border-radius: 6px;
+  color: #0a3d8a;
+  font-size: 13px;
+}
+.dws-restore-banner[hidden] { display: none; }
+
+.dws-toast.dws-toast-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, calc(100vw - 32px));
+  border-radius: 12px;
+  background: rgba(176, 32, 24, 0.94);
+  pointer-events: auto;
+}
+.dws-toast-error .dws-toast-text { flex: 1 1 auto; line-height: 1.45; }
+.dws-toast-retry,
+.dws-toast-close {
+  flex: 0 0 auto;
+  border: 0;
+  cursor: pointer;
+  color: #fff;
+  font: inherit;
+}
+.dws-toast-retry {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  font-weight: 600;
+}
+.dws-toast-retry:hover { background: rgba(255, 255, 255, 0.32); }
+.dws-toast-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+}
+.dws-toast-close:hover { background: rgba(255, 255, 255, 0.2); }
+
+/* ---- 오른쪽 자재표 계산 칸(bom-panel.js, 설계서 2026-10-23 §3.6 — 그림자 판, 화면 글 '시험 계산') ----
+   배치 안 A(보고서 2026-10-25): 제목(ⓘ 안내) → 결과·맞춰 보기(고정) → 스크롤 구역(모듈 · 기본 · 근거 · 규칙 줄).
+   글자: 근거 13px #6e6e73 · 소제목 13px 굵은 검정 · 입력 테두리 #8e8e93(대비 3.26) · 칩 12px 굵게(줄바꿈 없음). */
+.dws-btn.dws-btn-on { background: #e8f1fd; border-color: rgba(0, 113, 227, 0.45); color: #0062c4; }
+.dws-calc {
+  position: relative;                /* 왼쪽 폭 손잡이(.dws-calc-grip) 기준 */
+  flex: 0 0 var(--dws-calc-w, 340px);
+  width: var(--dws-calc-w, 340px);   /* 손잡이로 280~420px(bom-panel.js setWidth) */
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  word-break: keep-all;              /* '빼/기'·'이하에/서' 처럼 낱말 가운데서 끊기지 않게 */
+  overflow-wrap: anywhere;
+}
+.dws-calc[hidden] { display: none; }
+.dws-calc-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px 0 14px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+.dws-calc-title { font-size: 14px; font-weight: 700; color: #1d1d1f; white-space: nowrap; }
+.dws-calc-badge {
+  font-size: 12px;
+  color: #424245;
+  background: #f2f2f4;
+  border-radius: 980px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.dws-calc-info,
+.dws-calc-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6e6e73;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dws-calc-close { margin-left: auto; }
+.dws-calc-info[aria-expanded="true"] { background: #e8f1fd; color: #0062c4; }
+.dws-calc-info:hover,
+.dws-calc-close:hover { background: rgba(0, 0, 0, 0.05); color: #1d1d1f; }
+.dws-calc-note {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 10px 14px;
+  background: #f5f7fa;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  color: #424245;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dws-calc-note[hidden] { display: none; }
+
+/* 결과 · 맞춰 보기 — 칸 맨 위에 고정(아래 스크롤 구역과 따로 움직인다).
+   아래 구역(.dws-calc-body)은 flex-basis 0 이라 근거·기본을 펴서 길어져도 이 칸을 줄이지 않는다 — 1366 에서
+   이 칸이 268→130px 로 줄어 결과가 2줄만 보이고 '더 보기'가 잘렸다(실화면 QA 2026-10-25). 칸 높이가 정말 모자라
+   아래 구역이 최소 120px 밑으로 갈 때만 이 칸이 줄어든다. */
+.dws-calc-top {
+  flex: 0 1 auto;
+  max-height: 45vh;                  /* '더 보기'로 펼쳐도 아래 입력 구역이 남게(넘치면 이 칸만 스크롤) */
+  overflow-y: auto;
+  padding: 0 10px 8px 14px;          /* 위 여백은 머리 줄(.dws-calc-top-head) 안에 둔다 — 아래 설명 */
+  background: #f5f5f7;
+  border-bottom: 2px solid #0071e3;
+  font-size: 13px;
+  color: #1d1d1f;
+}
+.dws-calc-top[hidden] { display: none; }
+/* 제목·요약 칩은 칸 위에 붙여 둔다 — 펼친 칸을 내려도 '결과 · 맞춰 보기'와 요약 칩이 보이게(실화면 QA 2026-10-25 V2:
+   1366×657 에서 '더 보기' 뒤 칸이 86px 내려가 제목·요약 칩·첫 줄이 머리 줄 밑에 숨었다). 칸 옆 안쪽 여백만큼 음수 여백으로
+   넓히고 칸과 같은 바탕을 깔아, 밑으로 지나가는 줄이 위·옆 틈으로 비치지 않게 한다.
+   위 여백은 칸이 아니라 이 줄이 가진다: 크롬은 붙는 자리(top:0)를 스크롤 칸의 위 여백 안쪽으로 잡아서, 칸에 위 여백 10px 과
+   이 줄의 음수 여백 -10px 을 함께 두면 이 줄만 10px 내려가 바로 밑의 빈 칸 안내 글·첫 결과 줄을 덮었다(스테이징 2026-10-26). */
+.dws-calc-top-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 -10px 0 -14px;           /* .dws-calc-top 옆 안쪽 여백(10·14)만큼 */
+  padding: 10px 10px 6px 14px;
+  background: #f5f5f7;
+}
+.dws-calc-top-title { font-size: 13px; font-weight: 700; color: #1d1d1f; }
+/* 요약은 길면 줄을 바꾼다 — 폭 상한이 없으면 줄바꿈 대신 칸 오른쪽 밖으로 넘쳐 '시트에만 4'가 잘렸다(1366) */
+.dws-calc-chip.dws-calc-score { white-space: normal; border-radius: 8px; max-width: 100%; box-sizing: border-box; }
+.dws-calc-res {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 28px;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.dws-calc-res:last-child { border-bottom: 0; }
+.dws-calc-res .dws-calc-val { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.dws-calc-res .dws-calc-chip { margin-left: auto; }
+.dws-calc-res-sub .dws-calc-val { font-weight: 500; }
+.dws-calc-res-extra .dws-calc-val { font-weight: 500; color: #424245; }
+.dws-calc-sec-name { flex: 0 0 48px; font-size: 12px; font-weight: 600; color: #6e6e73; }
+.dws-calc-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 2px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #0062c4;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dws-calc-more:hover { background: rgba(0, 113, 227, 0.08); }
+.dws-calc-chip {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  border-radius: 980px;
+  padding: 2px 8px;
+}
+.dws-calc-chip-ok { background: #e7f6ec; color: #1b7f3b; }
+.dws-calc-chip-warn { background: #fff4e0; color: #8f5400; }
+.dws-calc-chip-bad { background: #fdecec; color: #b42318; }
+.dws-calc-chip-todo,
+.dws-calc-chip-extra { background: #ebebef; color: #55555a; }
+
+/* 스크롤 구역 — 모듈(펼침) · 기본(값이 차면 한 줄 요약) · 줄마다 계산 근거(접힘) · 규칙 줄 */
+.dws-calc-body { flex: 1 1 0; min-height: 120px; overflow-y: auto; padding: 2px 12px 24px 14px; font-size: 13px; color: #1d1d1f; }
+.dws-calc-fold { padding: 2px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.07); }
+.dws-calc-fold-head { display: flex; align-items: center; gap: 8px; }
+.dws-calc-fold-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 36px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.dws-calc-fold-mark { flex: 0 0 12px; color: #6e6e73; }
+.dws-calc-fold-label { min-width: 0; }
+.dws-calc-fold-body { padding: 0 0 10px; }
+.dws-calc-fold-body[hidden] { display: none; }
+.dws-calc-add { flex: 0 0 auto; }
+.dws-calc-fold-head .dws-calc-small { margin-top: 0; }
+.dws-calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.dws-calc-field { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #424245; min-width: 0; }
+.dws-calc-field[hidden] { display: none; }
+.dws-calc-field input,
+.dws-calc-field select,
+.dws-calc-mods input,
+.dws-calc-mods select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  box-sizing: border-box;
+  border: 1px solid #8e8e93;         /* 대비 3.26(이전 1.38) — 빈 칸이 어디 있는지 보이게 */
+  border-radius: 6px;
+  padding: 5px 7px;
+  font: inherit;
+  font-size: 14px;
+  color: #1d1d1f;
+  background: #ffffff;
+}
+.dws-calc-field input:focus,
+.dws-calc-field select:focus,
+.dws-calc-mods input:focus,
+.dws-calc-mods select:focus { outline: 2px solid rgba(0, 113, 227, 0.45); outline-offset: 0; border-color: #0071e3; }
+.dws-calc-field input:disabled,
+.dws-calc-field select:disabled,
+.dws-calc-mods input:disabled,
+.dws-calc-mods select:disabled { background: #f5f5f7; color: #6e6e73; border-color: #c7c7cc; }
+.dws-calc-small { margin-top: 8px; min-height: 32px; padding: 6px 12px; font-size: 13px; }
+.dws-calc-mods { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.dws-calc-mods th { font-size: 12px; font-weight: 600; color: #6e6e73; text-align: left; padding: 0 3px 3px; }
+.dws-calc-mods td { padding: 2px 3px; }
+.dws-calc-mods th:first-child, .dws-calc-mods td:first-child { width: 22px; }
+.dws-calc-mods th:last-child, .dws-calc-mods td:last-child { width: 46px; }
+/* 모듈 폭 열 — 네 칸이 똑같이 나뉘어 폭 칸이 55px 일 때 숫자 칸 위아래 화살표(약 15px)와 여백 7px 에 밀려
+   '1000'이 '100'까지만 보였다(실화면 QA 2026-10-25). 폭 열을 62px 로 고정하고(칸 폭 280px 에서도 네 자리가 보임)
+   문 짝·서랍·옷봉이 남은 폭을 나눈다. 화살표는 숨기고(값은 키보드 ↑↓로도 바뀐다) 여백은 4px, 숫자 폭은 고르게. */
+.dws-calc-mods th:nth-child(2), .dws-calc-mods td:nth-child(2) { width: 62px; }
+.dws-calc-mods input,
+.dws-calc-mods select { padding-left: 4px; padding-right: 4px; font-variant-numeric: tabular-nums; }
+.dws-calc-mods input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.dws-calc-mods input[type="number"]::-webkit-inner-spin-button,
+.dws-calc-mods input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.dws-calc-no { color: #6e6e73; font-size: 13px; font-weight: 600; }
+.dws-calc-del {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #b42318;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dws-calc-del:hover:not(:disabled) { background: #fdecec; }
+.dws-calc-del:disabled { color: #aeaeb2; cursor: default; }
+.dws-calc-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.dws-calc-actions .dws-calc-small { margin-top: 0; }
+.dws-calc-sum { font-size: 13px; color: #424245; }
+.dws-calc-split[hidden] { display: none; }   /* .dws-btn 의 inline-flex 가 hidden 을 이기지 않게 */
+.dws-calc-empty { margin: 0; color: #6e6e73; font-size: 13px; line-height: 1.5; }
+.dws-calc-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: #6e6e73; }
+.dws-calc-mods-note { margin: 0 0 6px; }
+.dws-calc-head-line { margin-top: 8px; font-weight: 700; font-size: 13px; }
+.dws-calc-line { display: flex; flex-direction: column; gap: 1px; padding: 3px 0 3px 8px; }
+.dws-calc-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+.dws-calc-why { font-size: 13px; line-height: 1.45; color: #6e6e73; }
+.dws-calc-rules-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 32px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #424245;
+}
+.dws-calc-rules-row .dws-calc-small { margin: 0 0 0 auto; }
+
+/* 칸 폭 손잡이(왼쪽 가장자리, 끌거나 ←/→) */
+.dws-calc-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.dws-calc-grip:hover,
+.dws-calc-grip:focus-visible { background: rgba(0, 113, 227, 0.25); outline: none; }
+
+/* 규칙 창(bom-rules-dialog.js) — 칸 밖 대화 상자에서 18칸을 본다.
+   1366×768 에서 창이 736px 로 막혀 [닫기]·[규칙 저장] 줄이 26px 잘리고 스크롤해야 보였다(실화면 QA 2026-10-25)
+   → 창을 세로 flex 로 놓아 제목·마지막 고침·안내·단추 줄은 늘 보이고 18칸 묶음만 스크롤한다. */
+.dws-calc-rules-dialog { width: 640px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto; }
+.dws-calc-rules-dialog[open] { display: flex; flex-direction: column; }
+.dws-calc-rules-dialog .dws-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 20px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.dws-calc-rules-head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.dws-calc-rules-head .dws-dialog-title { margin: 0; }
+.dws-calc-rules-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.dws-calc-rules-meta { flex: 0 0 auto; margin: 2px 0 0; font-size: 13px; font-weight: 600; color: #424245; }   /* 마지막 고침: 이름 · 시각 */
+.dws-calc-rules-intro { flex: 0 0 auto; margin: 2px 0 12px; }
+.dws-calc-rules-grid {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;                  /* 창이 낮으면 이 묶음만 스크롤 */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px 14px;
+  margin: 0 0 14px;
+  padding: 2px;                      /* 스크롤 칸 가장자리에서 입력 칸 포커스 테두리가 잘리지 않게 */
+}
+.dws-calc-rule { gap: 4px; }
+.dws-calc-rule-wide { grid-column: 1 / -1; }  /* 표준 문 높이 목록이 '…2260, 2' 로 잘리지 않게 */
+.dws-calc-rule-name { font-size: 13px; color: #424245; word-break: keep-all; }
+.dws-calc-rule-input { display: flex; align-items: center; gap: 6px; }
+.dws-calc-rule-input input { flex: 1 1 auto; }
+.dws-calc-unit { flex: 0 0 auto; font-size: 12px; color: #6e6e73; }
+.dws-calc-rule.dws-calc-changed input { border: 2px solid #b35300; padding: 4px 6px; background: #fffaf3; }
+.dws-calc-rule-base { font-size: 12px; font-weight: 600; color: #9a4700; }
+.dws-calc-rule-base[hidden] { display: none; }
+.dws-calc-rules-actions { flex: 0 0 auto; margin-top: 4px; }
+
+/* 굵은 포인터(펜슬·손가락) — 누르는 칸 40px.
+   'screen and' 를 붙인 까닭: test_drawing_wizard_help_zoom_touch 가 파일에서 마지막으로 나오는 굵은 포인터
+   미디어 덩어리(앞에 screen 이 없는 것)를 앱바·탭 터치 규칙으로 읽는다. 계산 칸 규칙은 이 덩어리에 따로 둔다. */
+@media screen and (pointer: coarse) {
+  .dws-calc-info,
+  .dws-calc-close,
+  .dws-calc-del { min-width: 40px; min-height: 40px; }
+  .dws-calc-small,
+  .dws-calc-more,
+  .dws-calc-fold-btn { min-height: 40px; }
+  .dws-calc-mods th:last-child, .dws-calc-mods td:last-child { width: 48px; }
+  .dws-calc-grip { width: 14px; }
+}
+@media (max-width: 900px) {
+  .dws-calc {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 120;   /* 좌측 제품 드로어와 같은 층 */
+    width: min(360px, 100vw);
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+  }
+  .dws-calc-grip { display: none; }   /* 겹쳐 여는 칸이라 폭을 바꾸지 않는다 */
+}
+@media (max-width: 600px) {
+  .dws-calc-rules-grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================================
+   그림 종류 이름 딱지 · 앱바 상태 칩 (part-badges.js — 사용성 평가 큼-7·큼-8·보통-1)
+   - 딱지 층은 줌 배율이 걸린 스테이지(.dws-stage) 안에 두고 딱지만 배율을 되돌린다: 100% 이상은 늘 12px,
+     100% 아래에서는 배율을 따라 80%(9.6px)까지 준다(마지막 실화면 확인 V1 — 1366 맞춤 74% 에서 12px 딱지가 그림보다
+     커 보여 치수를 덮었다. part-badge-spot.js badgeScale 과 같은 식). 누름은 통과(pointer-events: none).
+   - .dws-ui 라 내보내기·저장 그림(.dws-exporting)에는 찍히지 않는다.
+   - AI 짐작 = 점선 흰 바탕, 사람 확인 = 초록 '✓ 종류'(조금 비친다 — 밑의 선이 아주 안 보이지 않게), 미분류 = 주황 채움
+     (글자 대비 4.5 이상 — 초록은 흰 바탕 위에서 5.0).
+   - 자리는 part-badge-spot.js 가 고른다(그림 틀 위 바깥·틀에 걸침·안쪽 위아래 중 글자를 덜 가리는 곳).
+     좁으면 앞 글('AI 72% · ')을 빼고(-short), 마우스를 올린 그림·하나만 고른 그림 위에 걸치면 흐리게(-dim),
+     하나만 고른 그림의 제 딱지는 숨김(-sel).
+   ============================================================================ */
+.dws-pbadges {
+  position: absolute;
+  inset: 0;
+  z-index: 12;                       /* 주석 캔버스(10)·표 경계선 히트존(11) 위 */
+  pointer-events: none;
+  overflow: hidden;
+}
+.dws-pbadges.dws-pbadges-off { display: none; }   /* 앱바 딱지 단추로 모두 숨김 */
+.dws-pbadge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: scale(calc(clamp(0.8, var(--dws-zoom, 1), 1) / var(--dws-zoom, 1)));
+  transform-origin: 0 0;
+  padding: 1px 6px;
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  transition: opacity 0.12s ease;
+}
+.dws-pbadge-ai { background: #ffffff; color: #1d1d1f; border: 1.5px dashed #6e6e73; }
+.dws-pbadge-user { background: rgba(20, 108, 49, 0.88); color: #ffffff; border-color: transparent; }
+.dws-pbadge-unsure { background: #a54a00; color: #ffffff; border-color: #a54a00; }
+.dws-pbadge-short .dws-pbadge-pre { display: none; }   /* 그림 폭보다 길거나 가릴 때 — 종류 이름만 */
+.dws-pbadge-dim { opacity: 0.25; }                     /* 마우스를 올린 그림·하나만 고른 그림 위에 걸친 딱지 — 밑의 치수를 읽게 */
+.dws-pbadge-sel { visibility: hidden; }                /* 하나만 고른 그림 — 미니 막대가 같은 글, 회전 손잡이를 안 가리게 */
+
+/* 미니 막대 종류 칸 옆 짧은 글('AI 72%' · '확인' · '골라 주세요')과 [맞음](= Enter) 단추 */
+.dws-pbadge-hint { font-size: 12px; font-weight: 600; color: #f5f5f7; white-space: nowrap; padding: 0 2px; }
+.dws-pbadge-hint[data-kind="user"] { color: #7ee2a0; }
+.dws-pbadge-hint[data-kind="unsure"] { color: #ffb067; }
+.dws-pbadge-hint[hidden],
+.dws-pbadge-ok[hidden] { display: none; }
+.dws-mt-btn.dws-pbadge-ok { white-space: nowrap; border-color: rgba(52, 199, 89, 0.7); background: rgba(52, 199, 89, 0.2); }
+.dws-mt-btn.dws-pbadge-ok:hover { background: rgba(52, 199, 89, 0.34); }
+
+/* 앱바 칩 묶음(#dws-part-status, 저장 상태 칩 앞) — '그림 종류 알아보는 중 3/8' · '미분류 N장 ›' */
+.dws-part-status { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.dws-part-status[hidden] { display: none; }
+.dws-part-status-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 980px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.dws-part-status-chip[hidden] { display: none; }
+.dws-part-status-busy { background: #eef4ff; color: #0a59c9; }
+/* 모델이 이 브라우저에 있는지 답이 오기 전(0.1초쯤)은 글 없이 장수만 — 글이 바뀌며 깜빡이지 않게(part-status.js loading null) */
+.dws-part-status-busy-text[hidden] { display: none; }
+.dws-part-status-busy-text[hidden] + .dws-part-status-busy-count { margin-left: 0; }
+.dws-part-status-unsure {
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  border-color: rgba(165, 74, 0, 0.45);
+  background: #fff4e5;
+  color: #a54a00;
+  cursor: pointer;
+}
+.dws-part-status-unsure::before { content: ""; position: absolute; inset: -8px -2px; }   /* 펜슬·손가락 누름 자리 42px */
+.dws-part-status-unsure:hover { background: #ffe8cc; }
+.dws-part-status-unsure:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+/* 딱지 숨기기 단추(딱지 모양 26px — 숨긴 동안은 눌린 모양에 빗금). 딱지가 붙은 그림이 있을 때만 보인다. */
+.dws-part-status-eye {
+  position: relative;
+  justify-content: center;
+  width: 26px;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border-color: #d2d2d7;
+  background: #ffffff;
+  color: #424245;
+  cursor: pointer;
+}
+.dws-part-status-eye::before { content: ""; position: absolute; inset: -8px -4px; }   /* 펜슬·손가락 누름 자리 42px */
+.dws-part-status-eye:hover { background: #f5f5f7; color: #1d1d1f; }
+.dws-part-status-eye:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.dws-part-status-eye[aria-pressed="true"] { background: #e8e8ed; border-color: #86868b; color: #1d1d1f; }
+.dws-part-status-eye .dws-part-eye-slash { display: none; }
+.dws-part-status-eye[aria-pressed="true"] .dws-part-eye-slash { display: inline; }
+
+/* AI 도면팀원 검수 메모 카드(review-card.js · 설계서 2026-10-27 A1) — 오른쪽 아래. 알림(가운데 아래 32px, z 130) 아래 층,
+   계산 칸(120)·도움말(125) 위. 좁은 화면에서는 가운데 아래 알림 줄과 겹치지 않게 위로 올린다. */
+.dws-review-card {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 128;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(60vh, 420px);
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  word-break: keep-all;             /* 낱말 가운데서 끊기지 않게 */
+  overflow-wrap: break-word;
+}
+.dws-review-card[hidden] { display: none; }
+.dws-review-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 10px 14px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.dws-review-avatar {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8f1fd;
+  color: #0059b3;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dws-review-title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dws-review-name { font-size: 14px; font-weight: 700; }
+.dws-review-sub { font-size: 12px; color: #6e6e73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dws-review-close {
+  position: relative;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.05);
+  color: #1d1d1f;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dws-review-close::before { content: ""; position: absolute; inset: -5px; }   /* 펜슬·손가락 누름 자리 42px */
+.dws-review-close:hover { background: rgba(0, 0, 0, 0.1); }
+.dws-review-close:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.dws-review-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; }
+.dws-review-sheet { padding: 8px 14px 2px; font-size: 12px; font-weight: 600; color: #6e6e73; }
+.dws-review-item { display: flex; align-items: flex-start; gap: 8px; padding: 9px 14px; font-size: 13px; line-height: 1.45; }
+.dws-review-item + .dws-review-item { border-top: 1px solid rgba(0, 0, 0, 0.05); }
+.dws-review-text { flex: 1 1 auto; min-width: 0; }
+.dws-review-acts { flex: 0 0 auto; display: inline-flex; gap: 6px; }
+.dws-review-acts .dws-btn { position: relative; padding: 6px 11px; font-size: 12px; }
+.dws-review-acts .dws-btn::before { content: ""; position: absolute; inset: -9px -3px; }   /* 누름 자리 42px */
+.dws-review-acts .dws-btn:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.dws-review-off { color: #6e6e73; }
+.dws-review-foot { margin: 0; padding: 8px 14px 12px; font-size: 12px; color: #86868b; border-top: 1px solid rgba(0, 0, 0, 0.06); }
+@media (max-width: 760px) {
+  .dws-review-card { bottom: 88px; }
+}
+
+/* ---- [저장]·[일괄 저장] → 같이 할 일 고르기 창(save-send.js, 설계서 docs/specs/2026-11-05-wizard-save-send-options_SPEC.md) ---- */
+.dws-savesend-anchor { position: relative; display: inline-flex; align-items: center; gap: inherit; }
+.dws-savesend {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: 264px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.98);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  color: #1d1d1f;
+  font-size: 13px;
+  text-align: left;
+}
+.dws-savesend[hidden] { display: none; }
+.dws-savesend-head { font-weight: 600; }
+.dws-savesend-sub { margin: 2px 0 10px; font-size: 12px; color: #6e6e73; }
+.dws-savesend-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 6px;
+  padding: 9px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 9px;
+  cursor: pointer;
+  user-select: none;
+}
+.dws-savesend-opt[hidden] { display: none; }
+.dws-savesend-opt:hover { background: #f7f9fc; }
+.dws-savesend-opt.is-on { border-color: #0071e3; background: #eef5ff; }
+.dws-savesend-opt input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: #0071e3; flex: none; }
+.dws-savesend-opt input:disabled + span { opacity: 0.45; }
+.dws-savesend-name { display: block; font-weight: 500; }
+.dws-savesend-desc { display: block; margin-top: 1px; font-size: 12px; color: #6e6e73; }
+.dws-savesend-lock { margin: 2px 0 6px; font-size: 12px; color: #b25000; }
+.dws-savesend-lock[hidden] { display: none; }
+.dws-savesend-foot { display: flex; gap: 6px; margin-top: 10px; }
+.dws-savesend-foot .dws-btn { flex: 1; justify-content: center; }
+.dws-savesend-remember { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: #6e6e73; cursor: pointer; }

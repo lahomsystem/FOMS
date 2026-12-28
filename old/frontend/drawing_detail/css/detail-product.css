@@ -1,0 +1,267 @@
+/* 제품 정보와 실측 사진, 접어 두는 칸. */
+
+.dw-main-reference-card {
+  border: 1px solid #dce6f5;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fbfdff 0%, #ffffff 100%);
+  padding: 14px;
+}
+
+.dw-main-reference-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dw-main-reference-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1f3f75;
+}
+
+/* 부트스트랩의 h5 는 20px 이라 화면 제목(18px)보다 크다. */
+.dw-legacy-detail h5.card-title {
+  font-size: 1rem;
+}
+
+:where(.dw-legacy-detail) .dw-product-main-card {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin-bottom: 10px;
+}
+
+:where(.dw-legacy-detail) .dw-product-main-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+:where(.dw-legacy-detail) .dw-product-main-name {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #0f2a52;
+}
+
+.dw-product-priority-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dw-product-priority-item {
+  border: 1px solid #cfe0ff;
+  border-radius: 9px;
+  background: #eef4ff;
+  padding: 9px;
+}
+
+.dw-product-priority-item .dw-product-meta-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #315da8;
+}
+
+.dw-product-priority-item .dw-product-meta-value {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #123a79;
+}
+
+:where(.dw-legacy-detail) .dw-product-split {
+  display: grid;
+  /* 왼쪽에 제품 목록(240px)이 있어, 위의 두 카드와 가운데 줄을 맞추려면 반에서 130px 를 뺀다. */
+  grid-template-columns: minmax(0, calc(50% - 130px)) minmax(0, 1fr);
+  gap: 14px;
+}
+
+:where(.dw-legacy-detail) .dw-product-info-form {
+  border-radius: var(--radius-l, 18px);
+  background: var(--bg-surface, #ffffff);
+  box-shadow: var(--shadow-s, 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03));
+  padding: 16px;
+}
+
+:where(.dw-legacy-detail) .dw-product-info-form .form-control {
+  background: #f3f5fa;
+  border-color: #dbe3f0;
+  color: #394b63;
+}
+
+:where(.dw-legacy-detail) .dw-product-info-form .form-control[readonly] {
+  cursor: copy;
+}
+
+:where(.dw-legacy-detail) .dw-product-info-form .form-control[readonly]:hover {
+  border-color: #9fb6db;
+  background: #eef3fb;
+}
+
+:where(.dw-legacy-detail) .dw-attach-panel {
+  border: none;
+  border-radius: var(--radius-l, 18px);
+  background: var(--bg-surface, #ffffff);
+  box-shadow: var(--shadow-s, 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03));
+  padding: 16px;
+  height: 100%;
+}
+
+:where(.dw-legacy-detail) .dw-attach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+:where(.dw-legacy-detail) .dw-attach-grid--single {
+  grid-template-columns: 1fr;
+}
+
+:where(.dw-legacy-detail) .dw-attach-thumb {
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #d4deee;
+  cursor: pointer;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+:where(.dw-legacy-detail) .dw-attach-grid--single .dw-attach-thumb {
+  min-height: 420px;
+}
+
+:where(.dw-legacy-detail) .dw-attach-thumb img {
+  max-width: 100%;
+  max-height: 620px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+:where(.dw-legacy-detail) .dw-attach-name {
+  font-size: 0.78rem;
+  color: #667a94;
+  margin-top: 4px;
+  word-break: break-all;
+}
+
+.dw-product-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dw-product-meta-item {
+  border: 1px solid #edf2fa;
+  border-radius: 8px;
+  background: #f9fbff;
+  padding: 8px;
+}
+
+.dw-product-meta-item--full {
+  grid-column: 1 / -1;
+}
+
+.dw-product-meta-label {
+  font-size: 0.72rem;
+  color: #6c7f99;
+  margin-bottom: 3px;
+}
+
+.dw-product-meta-value {
+  font-size: 0.9rem;
+  color: #2d3f56;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.dw-main-photo-thumb {
+  width: 92px;
+  height: 92px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #dbe5f3;
+  cursor: pointer;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.dw-main-photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dw-secondary-collapse {
+  border: 1px solid #d9e2f0;
+  border-radius: 10px;
+  background: #fff;
+  margin-bottom: 10px;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+.dw-secondary-collapse>summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 10px 12px;
+  background: #f7faff;
+  border-bottom: 1px solid #e8eef8;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #234579;
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.dw-secondary-collapse>summary::-webkit-details-marker {
+  display: none;
+}
+
+.dw-secondary-collapse .dw-secondary-body {
+  padding: 10px;
+}
+
+@media (max-width: 992px) {
+  .dw-detail-grid {
+    padding-bottom: 80px; /* 화면 아래에 붙는 단추에 가리지 않게 */
+  }
+
+  .dw-product-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dw-main-photo-thumb {
+    width: 78px;
+    height: 78px;
+  }
+
+  .dw-product-priority-grid {
+    grid-template-columns: 1fr;
+  }
+
+  :where(.dw-legacy-detail) .dw-product-split {
+    grid-template-columns: 1fr;
+  }
+
+  :where(.dw-legacy-detail) .dw-attach-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,5 @@
+# 완료 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_completion_*.py
+tests/domains/test_cash_receipt_issue_api.py
+tests/domains/test_partner_filter_all_tabs.py
+tests/postgres/test_completion_*.py

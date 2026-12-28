@@ -1,0 +1,186 @@
+{
+  "moves": {
+    "templates/crew_pay/tab.html": {
+      "about": "정산 화면의 설치 시공비 탭. 빈 틀만 내고, 값은 스크립트가 주소 속성에 적힌 곳에서 받아 채운다. 마감 풀기와 돈 드림 되돌리기는 관리자에게만 보인다.",
+      "from": [
+        "templates/cs/partials/settlement_installer_pay_body.html"
+      ]
+    },
+    "templates/crew_pay/tab_settings.html": {
+      "about": "설치 시공비 설정. 창이 아니라 탭 안의 화면이고, 열면 달 화면을 가린다.",
+      "from": [
+        "templates/cs/partials/settlement_installer_pay_settings.html"
+      ]
+    },
+    "templates/crew_pay/tab_dialogs.html": {
+      "about": "설치 시공비의 작은 입력 창. 추가 금액 · 시공비 고치기 · 확인 필요가 한 틀을 함께 쓰고, 제목과 칸은 스크립트가 열 때마다 채운다.",
+      "from": [
+        "templates/cs/partials/settlement_installer_pay_dialogs.html"
+      ]
+    },
+    "frontend/crew_pay/css/page.css": {
+      "about": "설치 시공비 탭의 거르기 줄 · 숫자 칸 · 표 · 마감 띠.",
+      "from": [
+        "static/css/settlement/settlement-installer-pay.css"
+      ]
+    },
+    "frontend/crew_pay/css/panel.css": {
+      "about": "오른쪽 내역 창.",
+      "from": [
+        "static/css/settlement/settlement-installer-pay-panel.css"
+      ]
+    },
+    "frontend/crew_pay/css/dialogs.css": {
+      "about": "작은 입력 창.",
+      "from": [
+        "static/css/settlement/settlement-installer-pay-dialogs.css"
+      ]
+    },
+    "frontend/crew_pay/css/issues.css": {
+      "about": "확인 필요 화면.",
+      "from": [
+        "static/css/settlement/settlement-installer-pay-issues.css"
+      ]
+    },
+    "frontend/crew_pay/css/charts.css": {
+      "about": "그래프.",
+      "from": [
+        "static/css/settlement/settlement-installer-pay-charts.css"
+      ]
+    },
+    "frontend/crew_pay/css/settings.css": {
+      "about": "설정 화면.",
+      "from": [
+        "static/css/settlement/settlement-installer-pay-settings.css"
+      ]
+    },
+    "frontend/crew_pay/css/remake.css": {
+      "about": "재시공 줄.",
+      "from": [
+        "static/css/settlement/settlement-installer-pay-remake.css"
+      ]
+    },
+    "frontend/crew_pay/tab/words.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-core.js:won",
+        "static/js/settlement/installer-pay-core.js:netPay",
+        "static/js/settlement/installer-pay-core.js:units",
+        "static/js/settlement/installer-pay-core.js:shortDay",
+        "static/js/settlement/installer-pay-core.js:weekday",
+        "static/js/settlement/installer-pay-core.js:monthOk as isMonth",
+        "static/js/settlement/installer-pay-core.js:defaultMonth as lastMonth",
+        "static/js/settlement/installer-pay-core.js:daysInMonth",
+        "static/js/settlement/installer-pay-core.js:parseWon as readWon",
+        "static/js/settlement/installer-pay-core.js:parseNum as readDecimal",
+        "static/js/settlement/installer-pay-core.js:sitesText",
+        "static/js/settlement/installer-pay-close.js:signed",
+        "static/js/settlement/installer-pay-close.js:monthLabel",
+        "static/js/settlement/installer-pay-close.js:kstDay as koreanDay",
+        "static/js/settlement/installer-pay-override.js:unitsExact",
+        "static/js/settlement/installer-pay-detail-cells.js:DAY_MIN_UNITS",
+        "static/js/settlement/installer-pay-detail-cells.js:dayMin as dayMinimum",
+        "static/js/settlement/installer-pay-detail-cells.js:dayMinText"
+      ]
+    },
+    "frontend/crew_pay/tab/dom.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-core.js:el as make",
+        "static/js/settlement/installer-pay-core.js:add",
+        "static/js/settlement/installer-pay-core.js:orderLink",
+        "static/js/settlement/installer-pay-core.js:chip"
+      ]
+    },
+    "frontend/crew_pay/tab/server.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-core.js:failure as refusalText",
+        "static/js/settlement/installer-pay-core.js:request"
+      ]
+    },
+    "frontend/crew_pay/tab/fields.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-core.js:input as inputOf",
+        "static/js/settlement/installer-pay-core.js:textarea as textArea",
+        "static/js/settlement/installer-pay-core.js:field",
+        "static/js/settlement/installer-pay-core.js:fieldHelp"
+      ]
+    },
+    "frontend/crew_pay/tab/dialog.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-core.js:openDialog",
+        "static/js/settlement/installer-pay-core.js:askReason",
+        "static/js/settlement/installer-pay-core.js:fillContext as contextRow"
+      ]
+    },
+    "frontend/crew_pay/tab/number-box.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-num.js:numFormat as withCommas",
+        "static/js/settlement/installer-pay-num.js:numValue as numberIn",
+        "static/js/settlement/installer-pay-num.js:onType as tidy",
+        "static/js/settlement/installer-pay-num.js:numBind as groupDigits"
+      ]
+    },
+    "frontend/crew_pay/tab/toast.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-footbar.js:toast"
+      ]
+    },
+    "frontend/crew_pay/tab/address.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-url.js:KEYS as NAMES",
+        "static/js/settlement/installer-pay-url.js:DELAY_MS as WAIT_MS",
+        "static/js/settlement/installer-pay-url.js:urlRead as readAddress",
+        "static/js/settlement/installer-pay-url.js:urlWrite as writeAddress",
+        "static/js/settlement/installer-pay-url.js:urlSync as syncAddress"
+      ]
+    },
+    "frontend/crew_pay/tab/state.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-table.js:collectEls as findBoxes",
+        "static/js/settlement/installer-pay-table.js:filterState as filtersOf",
+        "static/js/settlement/installer-pay-table.js:mount as createTab",
+        "static/js/settlement/installer-pay-core.js:canWrite",
+        "static/js/settlement/installer-pay-close.js:findPerson as personOf",
+        "static/js/settlement/installer-pay-close.js:closeSay as sayClosing"
+      ]
+    },
+    "frontend/crew_pay/tab/draw.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-table.js:showState as show",
+        "static/js/settlement/installer-pay-table.js:sayMsg as drawMessage",
+        "static/js/settlement/installer-pay-table.js:redrawList as drawTable",
+        "static/js/settlement/installer-pay-table.js:redraw as drawAll"
+      ]
+    },
+    "frontend/crew_pay/tab/load.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-table.js:prunePicked as dropMissing",
+        "static/js/settlement/installer-pay-table.js:learnMonth as learnNames",
+        "static/js/settlement/installer-pay-table.js:loadYear",
+        "static/js/settlement/installer-pay-table.js:loadMonth",
+        "static/js/settlement/installer-pay-table.js:P.reload as reload",
+        "static/js/settlement/installer-pay-url.js:urlAfterLoad as finishAddress"
+      ]
+    },
+    "frontend/crew_pay/tab/screen.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-table.js:TAB_KEY as TAB_NAME",
+        "static/js/settlement/installer-pay-table.js:ensureLoaded as loadOnce",
+        "static/js/settlement/installer-pay-table.js:bind as listenToTable",
+        "static/js/settlement/installer-pay-table.js:watchTabActivation as loadWhenActive"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-num.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-core.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-url.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-table.js": "dist/crew-pay.js",
+    "css/settlement/settlement-installer-pay.css": "dist/crew-pay.css",
+    "css/settlement/settlement-installer-pay-panel.css": "dist/crew-pay.css",
+    "css/settlement/settlement-installer-pay-dialogs.css": "dist/crew-pay.css",
+    "css/settlement/settlement-installer-pay-issues.css": "dist/crew-pay.css",
+    "css/settlement/settlement-installer-pay-charts.css": "dist/crew-pay.css",
+    "css/settlement/settlement-installer-pay-settings.css": "dist/crew-pay.css",
+    "css/settlement/settlement-installer-pay-remake.css": "dist/crew-pay.css"
+  }
+}

@@ -1,0 +1,11 @@
+/* 발송 후 미등록 초안 표. 폰에서는 표를 옆으로 밀어 본다. */
+@media (max-width: 575.98px) {
+  .draft-table {
+    min-width: 44rem;
+  }
+
+  .draft-table > thead > tr > th,
+  .draft-table .draft-table__time {
+    white-space: nowrap;
+  }
+}

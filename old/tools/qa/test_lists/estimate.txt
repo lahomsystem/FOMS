@@ -1,0 +1,10 @@
+# 견적 계산기 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_erp_wdc_estimate_sync.py
+tests/domains/test_wdc_auth.py
+tests/domains/test_wdc_order_estimates_query_count.py
+tests/domains/test_wdcalculator_engine_v2_contract.py
+tests/domains/test_wdcalculator_estimates_api.py
+tests/domains/test_wdcalculator_estimate_reset_contract.py
+tests/domains/test_wdcalculator_tablet_skin.py
+tests/domains/test_wdcalculator_unsaved_exit_guard_contract_node.py
+tests/security/test_freelancer_screen_wdcalculator.py

@@ -1,0 +1,68 @@
+{# 다시 결제한 뒤 남은 옛 주문.
+#}    {% if origin_cleanup and origin_cleanup.count %}
+    <details class="wb-ghost wb-origins" data-foms-no-autodismiss data-wb-origin-cleanup="{{ origin_cleanup.count }}">
+        <summary class="wb-ghost__head">
+            <span class="wb-ghost__badge">{{ origin_cleanup.count }}건</span>
+            <b>재결제 뒤 정리 안 된 옛 네이버 주문</b>
+            <span class="wb-ghost__sub">새 결제는 받았는데 옛 주문이 네이버에서 아직 살아 있습니다.
+                {% if origin_cleanup.truncated %}많아서 일부만 보입니다.{% endif %}</span>
+            <button type="button" class="btn btn-sm btn-outline-primary ms-auto"
+                    id="wb-origin-refresh-all">전부 다시 읽기</button>
+        </summary>
+        <div class="wb-scroll">{# 폰에서만 가로로 민다. 표가 화면을 넘지 않게 한다. #}
+        <table class="wb-ghost__list">
+            <thead>
+                <tr><th>주문</th><th>옛 네이버 주문</th><th>할 일</th><th>마지막으로 읽은 때</th><th class="text-end">열기</th></tr>
+            </thead>
+            <tbody>
+                {% for row in origin_cleanup.rows %}
+                <tr data-origin-link-id="{{ row.link_id }}">
+                    <td>
+                        <a href="{{ url_for('order_edit.edit_order', order_id=row.order_id, open='erp-order') }}"
+                           target="_blank" rel="noopener">#{{ row.order_id }}</a>
+                        {{ row.customer_name }}
+                        <div class="wb-ghost__dim">{{ row.status_label }}</div>
+                    </td>
+                    <td>
+                        {{ row.external_order_no }}
+                        <div class="wb-ghost__dim">상품주문 {{ row.product_order_count }}건 ·
+                            {{ '{:,}'.format(row.amount_total) }}원</div>
+                    </td>
+                    <td>
+                        <span class="wb-ghost__claim">{% if row.dispatched %}반품{% else %}취소{% endif %}</span>
+                        <div class="wb-ghost__dim">{% if row.dispatched %}이미 발송 처리된 주문{% else %}발송 전{% endif %}</div>
+                    </td>
+                    <td data-label="마지막으로 읽은 때">
+                        {% if row.stale %}
+                        <span class="wb-ghost__claim wb-ghost__claim--pending">새 결제 뒤로 확인 안 함</span>
+                        <div class="wb-ghost__dim">그 사이 고객이 스스로 취소했을 수 있습니다.</div>
+                        {% else %}
+                        <span class="wb-ghost__dim">{{ row.read_at_text or '아직 없음' }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end wb-ghost__acts">
+                        {# 되돌릴 수 없는 취소 · 반품을 여기서 바로 누른다. 낡은 줄은 누를 수 없고(data-stale), 창에서 대상을 다시 보여 주고, 처리할 집은 서버가 연결 줄 번호로 다시 고른다. #}
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger wb-origin-act"
+                                data-link-id="{{ row.link_id }}"
+                                data-kind="{{ 'return' if row.dispatched else 'cancel' }}"
+                                data-stale="{{ '1' if row.stale else '0' }}"
+                                data-order-no="{{ row.external_order_no }}"
+                                data-count="{{ row.product_order_count }}"
+                                {# 정말 반품될 건수. 일부만 발송한 집은 보낸 것만 반품되므로 집 전체 수를 적지 않는다. 서버의 `fulfillment.is_return_pending` 과 조건이 같다. #}
+                                data-return-count="{{ row.return_pending_count }}"
+                                data-amount="{{ '{:,}'.format(row.amount_total) }}"
+                                data-customer="{{ row.customer_name }}"
+                                data-order-id="{{ row.order_id }}">
+                            {{ '반품 접수' if row.dispatched else '취소' }}
+                        </button>
+                        <a class="btn btn-sm btn-outline-primary"
+                           href="{{ url_for('admin.naver_ingest_triage', tab='work', link_id=row.link_id) }}">옛 주문 열기 →</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </details>
+    {% endif %}

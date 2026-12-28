@@ -1,0 +1,61 @@
+/* 영발 · 발주 PUSH — 파스텔 단추. 영발=하늘(ERP 모바일 PUSH 파스텔과 같은 값),
+   발주=주황(ERP 발주 PUSH 계열), 변환=회색. 아이콘은 글자색을 따른다. */
+.pp-push-btn { border: 1px solid transparent; font-weight: 600; }
+.pp-push-btn:disabled { opacity: 0.55; }
+.pp-push-btn--measure {
+  background: var(--foms-color-info-50, #eff6ff);
+  color: var(--foms-color-info-600, #2563eb);
+  border-color: color-mix(in srgb, var(--foms-color-info-500, #3b82f6) 35%, transparent);
+}
+.pp-push-btn--measure:hover, .pp-push-btn--measure:focus { background: color-mix(in srgb, var(--foms-color-info-500, #3b82f6) 16%, #fff); color: var(--foms-color-info-600, #2563eb); }
+.pp-push-btn--drawing {
+  background: var(--foms-color-warning-50, #fffbeb);
+  color: var(--foms-color-warning-700, #b45309);
+  border-color: color-mix(in srgb, var(--foms-color-warning-500, #f59e0b) 40%, transparent);
+}
+.pp-push-btn--drawing:hover, .pp-push-btn--drawing:focus { background: color-mix(in srgb, var(--foms-color-warning-500, #f59e0b) 18%, #fff); color: var(--foms-color-warning-700, #b45309); }
+.pp-push-btn--convert {
+  background: var(--foms-color-neutral-100, #f3f4f6);
+  color: var(--foms-color-neutral-700, #374151);
+  border-color: var(--foms-color-neutral-300, #d1d5db);
+}
+.pp-push-btn--convert:hover, .pp-push-btn--convert:focus { background: var(--foms-color-neutral-200, #e5e7eb); color: var(--foms-color-neutral-700, #374151); }
+.pp-push-head__icon { color: var(--foms-color-info-600, #2563eb); }
+.pp-push-text { height: 425px; min-height: 425px; }
+
+/* 도면 탭 — 우리 도면 작업실 휴대폰 화면 모양(차례 띠 · 단계 · 주고받은 기록).
+   우리 .foms-drawing-turn · .foms-drawing-thread 는 erp-mobile-v2 몸체에만 걸려 있어 협력사 이름으로 따로 둔다. */
+.pp-dturn { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--foms-border-subtle, #e5e7eb); background: var(--foms-surface-subtle, #f8fafc); }
+.pp-dturn__dot { width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; flex-shrink: 0; background: var(--foms-color-neutral-400, #9ca3af); }
+.pp-dturn__label { margin: 0; font-size: 1rem; font-weight: 700; }
+.pp-dturn__sub { margin: 2px 0 0; font-size: 0.85rem; color: var(--foms-text-secondary, #6b7280); }
+.pp-dturn--mine { background: color-mix(in srgb, var(--foms-color-danger-500, #ef4444) 8%, #fff); border-color: color-mix(in srgb, var(--foms-color-danger-500, #ef4444) 35%, transparent); }
+.pp-dturn--mine .pp-dturn__dot { background: var(--foms-color-danger-500, #ef4444); }
+.pp-dturn--other .pp-dturn__dot { background: var(--pp-primary); }
+.pp-dturn--done { background: color-mix(in srgb, var(--foms-color-success-500, #22c55e) 8%, #fff); }
+.pp-dturn--done .pp-dturn__dot { background: var(--foms-color-success-500, #22c55e); }
+.pp-dsteps { display: flex; gap: 6px; list-style: none; margin: 0 0 14px; padding: 0; }
+.pp-dsteps__item { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.75rem; text-align: center; color: var(--foms-text-secondary, #6b7280); }
+.pp-dsteps__dot { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; border: 2px solid var(--foms-border-default, #d1d5db); background: #fff; }
+.pp-dsteps__item.is-done .pp-dsteps__dot { background: var(--pp-primary); border-color: var(--pp-primary); color: #fff; }
+.pp-dsteps__item.is-now { color: var(--foms-text-primary, #111827); font-weight: 700; }
+.pp-dsteps__item.is-now .pp-dsteps__dot { border-color: var(--pp-primary); color: var(--pp-primary); }
+.pp-dhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.pp-dthread { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--foms-border-subtle, #e5e7eb); }
+.pp-dthread__msg { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 10px; }
+.pp-dthread__msg--right { align-items: flex-end; }
+.pp-dthread__who { font-size: 0.75rem; color: var(--foms-text-secondary, #6b7280); margin-bottom: 2px; }
+.pp-dthread__bubble { max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--foms-surface-subtle, #f1f5f9); }
+.pp-dthread__msg--right .pp-dthread__bubble { background: color-mix(in srgb, var(--pp-primary) 10%, #fff); }
+.pp-dthread__tag { display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--pp-primary); }
+.pp-dthread__note { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; }
+.pp-dthread__refs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pp-dthread__ref { width: 56px; height: 56px; border-radius: 8px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 1px solid var(--foms-border-subtle, #e5e7eb); }
+.pp-dthread__ref img { width: 100%; height: 100%; object-fit: cover; }
+.pp-dthread__time { display: block; margin-top: 4px; font-size: 0.7rem; color: var(--foms-text-secondary, #6b7280); }
+
+/* 도면 갤러리 카드 — 휴대폰 폭(991px 이하)에서 우리 첨부 칸 규칙(body.erp-mobile-v2-layout .foms-attach-item:
+   정사각형 + 보라 그라데이션, foms-detail-extras.css)이 같이 걸려 16:9 도면 아래로 보라가 비친다.
+   크롬만이 아니라 폭 기준이라 실제 휴대폰도 같다 — 도면 카드는 도면 모양(16:9 · 흰 바탕)으로 되돌린다. */
+.pp-drawing-gallery .foms-drawing-card.foms-attach-item { aspect-ratio: 16 / 9; background: #fff; padding: 0; border: 1px solid var(--foms-border-subtle, #e2e8f0); }
+.pp-drawing-gallery .foms-drawing-card.foms-attach-item > img { object-fit: contain; background: #fff; }

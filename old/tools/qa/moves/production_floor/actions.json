@@ -1,0 +1,59 @@
+{
+  "moves": {
+    "frontend/production_floor/actions/as-done.ts": {
+      "from": [
+        "static/js/production/foms-production-as-done.js:setStatus as showFailure",
+        "static/js/production/foms-production-as-done.js:paint",
+        "static/js/production/foms-production-as-done.js:lock",
+        "static/js/production/foms-production-as-done.js:send as save"
+      ]
+    },
+    "frontend/production_floor/actions/refused.ts": {
+      "from": [
+        "static/js/production/foms-production-as-done.js:failText as refusedText"
+      ]
+    },
+    "frontend/production_floor/actions/rq-image.ts": {
+      "from": [
+        "static/js/production/foms-production-rq-image.js:cardOf",
+        "static/js/production/foms-production-rq-image.js:hide",
+        "static/js/production/foms-production-rq-image.js:render",
+        "static/js/production/foms-production-rq-image.js:attr"
+      ]
+    },
+    "frontend/production_floor/actions/defect-report-send.ts": {
+      "from": [
+        "static/js/production/foms-production-defect-report.js:pad as twoDigits",
+        "static/js/production/foms-production-defect-report.js:hm as hourMinute",
+        "static/js/production/foms-production-defect-report.js:fmtAt as whenText",
+        "static/js/production/foms-production-defect-report.js:upload",
+        "static/js/production/foms-production-defect-report.js:post",
+        "static/js/production/foms-production-defect-report.js:failText as failedText",
+        "static/js/production/foms-production-defect-report.js:netLine as showConnection",
+        "static/js/production/foms-production-defect-report.js:reported as showReported",
+        "static/js/production/foms-production-defect-report.js:submit"
+      ]
+    },
+    "frontend/production_floor/actions/defect-report-window.ts": {
+      "from": [
+        "static/js/production/foms-production-defect-report.js:newKey",
+        "static/js/production/foms-production-defect-report.js:q as part",
+        "static/js/production/foms-production-defect-report.js:setError as showError",
+        "static/js/production/foms-production-defect-report.js:setBusy",
+        "static/js/production/foms-production-defect-report.js:pick as chooseReason",
+        "static/js/production/foms-production-defect-report.js:dropUrl as forgetPreview",
+        "static/js/production/foms-production-defect-report.js:showPhoto as setPhoto",
+        "static/js/production/foms-production-defect-report.js:memoText as memoOf"
+      ]
+    },
+    "frontend/production_floor/actions/defect-report.ts": {
+      "from": [
+        "static/js/production/foms-production-defect-report.js:open",
+        "static/js/production/foms-production-defect-report.js:close",
+        "static/js/production/foms-production-defect-report.js:isOpen as openAt",
+        "static/js/production/foms-production-defect-report.js:bindBox as onKey",
+        "static/js/production/foms-production-defect-report.js:takeFile as takePhoto"
+      ]
+    }
+  }
+}

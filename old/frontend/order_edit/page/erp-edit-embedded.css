@@ -1,0 +1,137 @@
+/* 태블릿 실측 화면이 견적서만 끼워 넣을 때(?embedded=1). 메뉴는 바깥 화면에 있으니 숨긴다. */
+
+body.foms-edit-embedded .layout-global-nav,
+body.foms-edit-embedded .foms-tablet-rail,
+body.foms-edit-embedded .erp-mobile-shell-chrome,
+body.foms-edit-embedded .erp-mobile-bottom-nav,
+body.foms-edit-embedded .foms-shell-desktop-only {
+  display: none !important; /* noqa: FOMS1 — 틀이 폰 메뉴와 PC 전용 칸을 important 로 보인다 */
+}
+
+body.foms-edit-embedded #main-content {
+  padding-left: 0;
+  margin: 0;
+}
+
+body.foms-edit-embedded #main-content .foms-detail-page-wrap,
+body.foms-edit-embedded #main-content .erp-edit-shell,
+body.foms-edit-embedded #main-content .erp-edit-col {
+  max-width: 100%;
+  width: 100%;
+  margin: 0 !important; /* noqa: FOMS1 — Bootstrap 의 mx-auto 가 important 다 */
+  padding: 0;
+}
+
+/* 바깥 화면에 같은 탭이 있으니 여기서는 숨긴다. */
+body.foms-edit-embedded #orderTabs,
+body.foms-edit-embedded .erp-mobile-segment-header {
+  display: none !important; /* noqa: FOMS1 — Bootstrap 의 d-flex 가 important 다 */
+}
+
+body.foms-edit-embedded .card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 주문 탭은 한 겹 더 안쪽에 있어서 바로 아래 자식(`>`)으로 고르면 빠진다. 견적서만 남긴다. */
+body.foms-edit-embedded #orderTabContent .tab-pane {
+  display: none;
+}
+
+body.foms-edit-embedded #orderTabContent > #erp-estimate.tab-pane {
+  display: block;
+  opacity: 1;
+}
+
+body.foms-edit-embedded,
+body.foms-edit-embedded html {
+  height: 100%;
+  overflow: auto;
+  background: #fff;
+}
+
+/* 폰 너비에서는 견적서가 700px 로 굳어 왼쪽에 붙으므로 가운데로 옮긴다. */
+body.foms-edit-embedded .erp-est-viewport-inner {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 대시보드 나눠 보기의 옆 칸(?pane=1) — 메뉴는 바깥 화면에 있으니 숨기고, 저장 줄을 맨 아래에 붙인다. */
+body.foms-edit-pane {
+  --foms-shell-header-h: 0px;
+  --foms-shell-bottom-nav-h: 0px;
+}
+
+body.foms-edit-pane .skip-link,
+body.foms-edit-pane .layout-header,
+body.foms-edit-pane .layout-global-nav,
+body.foms-edit-pane .foms-tablet-rail,
+body.foms-edit-pane .erp-mobile-shell-chrome {
+  display: none !important; /* noqa: FOMS1 — 틀이 폰 메뉴와 위쪽 줄을 important 로 보인다 */
+}
+
+/* Bootstrap 은 탭 내용이 바로 아래 자식일 때만 접는다. 주문 탭은 한 겹 더 안쪽이라 접히지 않고 투명한 채 자리를 차지하면서
+   다른 탭 내용을 아래로 밀고 누르는 것까지 가로챈다. 그래서 몇 겹 안에 있든 고르지 않은 탭은 접는다. */
+:where(.order-sheet-page) #orderTabContent .tab-pane:not(.active) {
+  display: none;
+}
+
+/* 변경 이력: 한 번 저장한 것이 카드 한 장이고, 바뀐 칸이 그 안에 한 줄씩 선다. */
+:where(.order-sheet-page) .foms-change-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+:where(.order-sheet-page) .foms-change-set {
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 0.5rem;
+  padding: 0.75rem 0.875rem;
+}
+
+:where(.order-sheet-page) .foms-change-set-head {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color, #6c757d);
+  margin-bottom: 0.375rem;
+}
+
+:where(.order-sheet-page) .foms-change-set-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+:where(.order-sheet-page) .foms-change-set-list > li {
+  overflow-wrap: anywhere;
+}
+
+/* 몇 번째 제품인지 알아보게 곁들이는 이름이라 흐리게 둔다. */
+:where(.order-sheet-page) .foms-change-item-tag {
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+/* 빈칸을 처음 채운 줄은 접어 둔다. 고친 줄이 먼저 눈에 들어온다. */
+:where(.order-sheet-page) .foms-change-set-fold {
+  margin-top: 0.375rem;
+}
+
+:where(.order-sheet-page) .foms-change-set-fold__summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+:where(.order-sheet-page) .foms-change-set-fold[open] > .foms-change-set-fold__summary {
+  margin-bottom: 0.25rem;
+}
+
+/* 왜 고쳤는지는 바뀐 칸보다 먼저 읽도록 굵게 둔다. */
+:where(.order-sheet-page) .foms-change-set-reason {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bs-body-color, #212529);
+  margin-bottom: 0.375rem;
+}

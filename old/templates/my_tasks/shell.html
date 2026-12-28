@@ -1,0 +1,15 @@
+{#- 영업 '내 할 일'이 붙는 자리. 단추와 서랍은 스크립트가 그리고, 목록은 화면이 뜬 뒤에 받는다.
+    처리 창에 쓰는 스크립트와 모양은 창을 처음 열 때 받으므로 주소만 적어 둔다. -#}
+{%- set dialog_scripts = [
+  asset_url('js/foms/drawing-customer-signal.js'),
+  asset_url('js/foms/drawing-customer-send.js'),
+  asset_url('js/foms/drawing-customer-send-self-sms.js'),
+  asset_url('js/foms/drawing-ok-scope.js'),
+  asset_url('js/foms/drawing-customer-ok.js'),
+] -%}
+<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-request-drawer.css') }}" media="(min-width: 992px)">
+<link rel="stylesheet" href="{{ asset_url('dist/my-tasks.css') }}">
+<div id="mytask-root" data-user-id="{{ current_user.id }}"
+  data-dialog-style="{{ asset_url('css/contexts/drawing/workbench-final-handover.css') }}"
+  data-dialog-scripts="{{ dialog_scripts|tojson|forceescape }}"></div>
+<script type="module" src="{{ asset_url('dist/my-tasks.js') }}"></script>

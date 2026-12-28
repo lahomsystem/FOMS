@@ -1,0 +1,328 @@
+[
+ {
+  "name": "objects 가 빈 목록",
+  "sheet": {
+   "id": "s1",
+   "name": "A",
+   "objects": []
+  },
+  "blank": true
+ },
+ {
+  "name": "objects 칸 없음",
+  "sheet": {
+   "id": "s1",
+   "name": "A"
+  },
+  "blank": true
+ },
+ {
+  "name": "objects 가 목록이 아님",
+  "sheet": {
+   "id": "s1",
+   "objects": null
+  },
+  "blank": true
+ },
+ {
+  "name": "자리표 하나만",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[SR]",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": true
+ },
+ {
+  "name": "자리표 다섯 개 모두",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[SR]",
+     "x": 10,
+     "y": 10
+    },
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[EP]",
+     "x": 10,
+     "y": 10
+    },
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[DOOR]",
+     "x": 10,
+     "y": 10
+    },
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[옷봉]",
+     "x": 10,
+     "y": 10
+    },
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[마이다]",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": true
+ },
+ {
+  "name": "자리표 뒤에 줄바꿈(마법사가 넣는 모양)",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[SR]\n",
+     "x": 10,
+     "y": 10
+    },
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[EP]\n",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": true
+ },
+ {
+  "name": "자리표 앞뒤 공백 · 줄바꿈 · 탭",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "  [DOOR] \n\t",
+     "x": 10,
+     "y": 10
+    },
+    {
+     "id": "t",
+     "type": "text",
+     "text": "\r\n[옷봉]\r\n",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": true
+ },
+ {
+  "name": "전각 공백 · 줄바꿈 없는 공백",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "　[마이다] ",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": true
+ },
+ {
+  "name": "제목 칸에 글이 있어도 그림 없으면 빈 시트",
+  "sheet": {
+   "form": {
+    "title": "원포스트 시스템장"
+   },
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[SR]",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": true
+ },
+ {
+  "name": "자리표 + 선 하나",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[SR]\n",
+     "x": 10,
+     "y": 10
+    },
+    {
+     "id": "l",
+     "type": "line",
+     "points": [
+      0,
+      0,
+      10,
+      10
+     ]
+    }
+   ]
+  },
+  "blank": false
+ },
+ {
+  "name": "그림(image) 하나",
+  "sheet": {
+   "objects": [
+    {
+     "id": "i",
+     "type": "image",
+     "x": 0,
+     "y": 0,
+     "w": 100,
+     "h": 100
+    }
+   ]
+  },
+  "blank": false
+ },
+ {
+  "name": "자리표 + 그림",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[EP]",
+     "x": 10,
+     "y": 10
+    },
+    {
+     "id": "i",
+     "type": "image"
+    }
+   ]
+  },
+  "blank": false
+ },
+ {
+  "name": "다른 글 하나",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "거실 장",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": false
+ },
+ {
+  "name": "자리표 글 + 치수 적은 글",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[SR]\n1200",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": false
+ },
+ {
+  "name": "자리표 사이 줄바꿈이 낀 글",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[SR]\n[EP]",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": false
+ },
+ {
+  "name": "자리표와 비슷한 글(대괄호 없음)",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "SR",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": false
+ },
+ {
+  "name": "자리표와 비슷한 글(소문자)",
+  "sheet": {
+   "objects": [
+    {
+     "id": "t",
+     "type": "text",
+     "text": "[sr]",
+     "x": 10,
+     "y": 10
+    }
+   ]
+  },
+  "blank": false
+ },
+ {
+  "name": "글이 문자열이 아님",
+  "sheet": {
+   "objects": [
+    {
+     "type": "text",
+     "text": null
+    }
+   ]
+  },
+  "blank": false
+ },
+ {
+  "name": "object 가 dict 가 아님",
+  "sheet": {
+   "objects": [
+    "[SR]"
+   ]
+  },
+  "blank": false
+ },
+ {
+  "name": "시트가 없음(null)",
+  "sheet": null,
+  "blank": false
+ },
+ {
+  "name": "시트가 목록임",
+  "sheet": [],
+  "blank": false
+ }
+]

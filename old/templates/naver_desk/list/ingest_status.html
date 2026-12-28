@@ -1,0 +1,119 @@
+{# 수집이 잘 돌고 있는지와 관리 단추.
+#}    {% if ingest_status %}
+    {# 폰에서는 아래 카드를 한 줄로 줄이고 [관리] 를 누르면 시트로 보인다. 시트는 같은 카드(#wb-ingest-status)를 옮겨 보였다가 닫을 때 제자리로 돌려놓는다. 복사하면 id 가 겹친다. 시각은 한국 시각으로 바꾸고, 월 · 일 앞의 0 은 `int` 로 뗀다. #}
+    {% set wm = ingest_status.watermark %}
+    {% set ex = ingest_status.expiry %}
+    {% set wm_bits = ((wm.last_success_to | format_datetime_kst('%m %d %H:%M:%S')) or '').split(' ') if wm.last_success_to else [] %}
+    {% set wm_human = (wm_bits[0] | int) ~ '월 ' ~ (wm_bits[1] | int) ~ '일 ' ~ wm_bits[2] if wm_bits | length == 3 else '' %}
+    <div class="wb-icard{{ ' wb-icard--err' if wm.last_error else '' }}{{ ' wb-icard--due' if (ex.days_left is not none and ex.days_left <= 7) else '' }}">
+        <span class="wb-icard__state">{{ '실패' if wm.last_error else '정상' }}</span>
+        {# 두 사실을 한 줄씩 적는다. 좁은 폰에서 한 문장으로 이으면 낱말 가운데가 꺾인다. #}
+        <span class="wb-icard__text">
+            <span class="wb-icard__seg">마지막 수집 {{ wm.last_run_at_text[5:] if wm.last_run_at_text else '아직 없음' }}</span>
+            <span class="wb-icard__seg">인증 만료{% if not ex.expires_on %}일{% endif %} {% if ex.expires_on %}{{ ex.expires_on }}{% if ex.days_left is not none %} ({{ ex.days_left if ex.days_left > 0 else 0 }}일){% endif %}{% else %}<span class="wb-dk">미등록</span><span class="wb-ph">미입력</span>{% endif %}</span>
+        </span>
+        <button type="button" class="wb-icard__manage" id="wb-asheet-open"
+                aria-haspopup="dialog" aria-expanded="false" aria-controls="wb-asheet">관리</button>
+    </div>
+    <dialog class="wb-hsheet wb-asheet" id="wb-asheet" aria-labelledby="wb-asheet-title" aria-modal="true">
+        <div class="wb-hsheet__in">
+            <span class="wb-hsheet__grip" aria-hidden="true"></span>
+            <div class="wb-hsheet__head">
+                <h2 class="wb-hsheet__title" id="wb-asheet-title" tabindex="-1">수집 관리 <span class="wb-asheet__who">{{ '관리자만' if ingest_admin else '지금 받아오기만' }}</span></h2>
+                <button type="button" class="wb-hsheet__close" id="wb-asheet-close" aria-label="닫기">
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="wb-asheet__slot" id="wb-asheet-slot"></div>
+            <div class="wb-hsheet__foot">
+                <button type="button" class="wb-hsheet__dismiss" id="wb-asheet-dismiss">닫기</button>
+            </div>
+        </div>
+    </dialog>
+    <section class="wb-ingest" id="wb-ingest-status">
+        <div class="wb-ingest__cell">
+            <div class="wb-ingest__k wb-ingest__desk">마지막 성공 구간 끝(워터마크)</div>
+            <div class="wb-ingest__v wb-ingest__desk">{{ ingest_status.watermark.last_success_to or '아직 없음' }}</div>
+            {# 폰 시트에서만 보이는 두 줄. 같은 값을 읽기 쉽게 적는다. #}
+            <div class="wb-ingest__k wb-ingest__phone">받아온 시각</div>
+            <div class="wb-ingest__v wb-ingest__phone wb-ingest__human">{{ wm_human ~ '까지 받았어요' if wm_human else '아직 없음' }}</div>
+            <div class="wb-ingest__sub">마지막 실행 {{ ingest_status.watermark.last_run_at_text or '아직 없음' }}</div>
+        </div>
+        <div class="wb-ingest__cell">
+            <div class="wb-ingest__k">마지막 실행 결과</div>
+            {% if ingest_status.watermark.last_error %}
+            <div class="wb-ingest__v text-danger">실패</div>
+            <div class="wb-ingest__sub text-danger">{{ ingest_status.watermark.last_error }}</div>
+            <div class="wb-ingest__sub">워터마크는 전진하지 않았습니다 — 다음 실행이 같은 구간을 다시 수집합니다.</div>
+            {% else %}
+            <div class="wb-ingest__v text-success">정상</div>
+            <div class="wb-ingest__sub">
+                수집 {{ ingest_status.watermark.last_summary.get('collected', 0) }} ·
+                건너뜀 {{ ingest_status.watermark.last_summary.get('skipped', 0) }} ·
+                보류 {{ ingest_status.watermark.last_summary.get('pending_review', 0) }}
+            </div>
+            {% endif %}
+        </div>
+        <div class="wb-ingest__cell">
+            {# 작은 글자를 누르면 달력이 열리고 날짜를 고르면 바로 저장된다. #}
+            <div class="wb-ingest__k">
+                <span class="wb-dk">커머스API 인증 만료일</span><span class="wb-ph">네이버 연결 만료일</span>
+                {% if ingest_admin %}
+                <button type="button" class="wb-ingest__edit" id="wb-expiry-edit"
+                        aria-controls="wb-expiry-input" aria-expanded="false"
+                        title="커머스API센터의 `인증 기한` 끝 날짜를 적습니다">{{ '수정' if ingest_status.expiry.expires_on else '등록' }}</button>
+                {% endif %}
+            </div>
+            {% if ingest_status.expiry.expires_on %}
+            <div class="wb-ingest__v">{{ ingest_status.expiry.expires_on }}</div>
+            {% if ingest_status.expiry.days_left is not none and ingest_status.expiry.days_left <= 7 %}
+            <span class="badge bg-danger">D-{{ ingest_status.expiry.days_left if ingest_status.expiry.days_left > 0 else 0 }} — 갱신 필요</span>
+            <div class="wb-ingest__sub text-danger">만료되면 앱이 자동 휴면되어 수집이 전면 중단됩니다.</div>
+            {% else %}
+            <div class="wb-ingest__sub">{{ ingest_status.expiry.days_left }}일 남음</div>
+            {% endif %}
+            {% else %}
+            {# `wb-expiry-unset` 은 폰 시트에서 날짜를 적지 않았다는 것을 눈에 띄게 한다. #}
+            {# 폰은 '미입력'으로 적는다. 아직 적지 않은 값이다. #}
+            <div class="wb-ingest__v text-warning wb-expiry-unset"><span class="wb-dk">미등록</span><span class="wb-ph">미입력</span></div>
+            <div class="wb-ingest__sub">만료일을 모르면 만료 경고를 보낼 수 없습니다.</div>
+            {% endif %}
+            {# 만료일은 네이버에서 받을 수 없어 커머스API센터의 '인증 기한'을 사람이 보고 적는다. 다시 고르면 바뀌므로 묻지 않는다. #}
+            {% if ingest_admin %}
+            <input type="date" class="wb-expiry__input d-none" id="wb-expiry-input"
+                   value="{{ ingest_status.expiry.expires_on or '' }}"
+                   aria-label="커머스API 인증 만료일">
+            <div class="wb-ingest__sub" id="wb-expiry-note" role="status" aria-live="polite"
+                 data-foms-no-autodismiss></div>
+            {% endif %}
+        </div>
+        <div class="wb-ingest__cell wb-ingest__cell--action">
+            <button type="button" class="btn btn-success btn-sm" id="wb-run-now"><span class="wb-dk">지금 수집</span><span class="wb-ph">지금 받아오기</span></button>
+            {# 폰 시트에서만 보이는 줄. 수집은 마지막으로 성공한 때부터 시작한다. #}
+            {% if wm_human %}
+            <div class="wb-ingest__sub wb-ingest__phone">{{ wm_human }} 뒤에 들어온 주문을 바로 받아와요.</div>
+            {% endif %}
+            <div class="wb-ingest__sub" id="wb-run-result" data-foms-no-autodismiss></div>
+        </div>
+        {# 지난 주문 모아 오기. 저절로 도는 수집은 앞으로만 가서 처음 수집하기 전의 주문은 없다. 그 주문을 한 번 모아 올 때 쓴다. 대기열에 넣기만 하고, 관리자가 아니면(`ingest_admin` 이 거짓) 그리지 않는다. #}
+        {% if ingest_admin %}
+        <div class="wb-ingest__cell wb-ingest__cell--action">
+            <div class="wb-ingest__k"><span class="wb-dk">과거 주문 소급 수집</span><span class="wb-ph">지난 주문 가져오기</span></div>
+            <div class="wb-backfill__range">
+                <input type="date" class="wb-backfill__input" id="wb-backfill-from"
+                       value="{{ backfill_defaults.start }}" max="{{ backfill_defaults.end }}"
+                       aria-label="소급 수집 시작일">
+                <span class="wb-backfill__tilde">~</span>
+                <input type="date" class="wb-backfill__input" id="wb-backfill-to"
+                       value="{{ backfill_defaults.end }}" max="{{ backfill_defaults.end }}"
+                       aria-label="소급 수집 종료일">
+            </div>
+            {# 폰 시트에서만 보이는 확인 줄. 한 번에 90일까지(backfill.MAX_RANGE) 모으고, 이미 받은 주문은 건너뛰고, 마지막으로 성공한 시각은 바꾸지 않는다. #}
+            <div class="wb-ingest__sub wb-ingest__phone wb-backfill__confirm">최대 90일 · 이미 받은 주문은 건너뜀 · ‘받아온 시각’은 바뀌지 않아요</div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="wb-backfill-run"><span class="wb-dk">과거 긁어오기</span><span class="wb-ph">지난 주문 가져오기</span></button>
+            <div class="wb-ingest__sub" id="wb-backfill-note" role="status" aria-live="polite"
+                 data-foms-no-autodismiss></div>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}

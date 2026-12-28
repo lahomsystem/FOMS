@@ -1,0 +1,134 @@
+{
+  "_not_found": {
+    "why": "404 답을 routes/answers.py 의 answered 가 거절 하나로 만든다. 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_first_erp_product_label": {
+    "why": "겹겹이 묻던 갈래를 작은 함수로 나눴다. 화면에 보내는 값은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_order_values_are_the_same"
+  },
+  "_parse_order_payment_amount": {
+    "why": "겹겹이 묻던 갈래를 작은 함수로 나눴다. 화면에 보내는 값은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_order_values_are_the_same"
+  },
+  "_extract_order_payment_amount": {
+    "why": "겹겹이 묻던 갈래를 작은 함수로 나눴다. 화면에 보내는 값은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_order_values_are_the_same"
+  },
+  "_build_order_payment_payload": {
+    "why": "겹겹이 묻던 갈래를 작은 함수로 나눴다. 화면에 보내는 값은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_order_values_are_the_same"
+  },
+  "_build_order_match_payload": {
+    "why": "겹겹이 묻던 갈래를 작은 함수로 나눴다. 화면에 보내는 값은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_order_values_are_the_same"
+  },
+  "_estimate_search_digits": {
+    "why": "조건을 만드는 일과 찾는 일을 queries/estimates.py 한곳에 모았다. 찾아지는 견적과 차례는 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_build_estimate_multi_field_filter": {
+    "why": "조건을 만드는 일과 찾는 일을 queries/estimates.py 한곳에 모았다. 찾아지는 견적과 차례는 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_clear_wdc_estimate_meta_link": {
+    "why": "service/order_link.py 의 _forget_estimate 로 옮겼다. 지우는 때와 지운 뒤의 주문 문서가 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "ORDER_NOT_FOUND_MSG": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "SESSION_KEY": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "SESSION_CAP": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_int_or_none": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "current_freelancer": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "created_ids": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "remember_created": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_matched_order_ids": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_owns": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_allowed": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "can_read_estimate": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "can_write_estimate": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "readable_estimate_ids": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "can_use_order": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "own_order_filters": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "__all__": {
+    "why": "세션을 읽는 일은 routes/freelancer.py 로, 볼 수 있는지 가리는 일은 service/freelancer.py 의 Freelancer 로 나눴다. 볼 수 있는 견적과 답은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "wdcalculator": {
+    "why": "단가표를 estimate_catalog 의 service 로 읽는다. 그쪽이 오류를 기록하고 빈 목록을 주므로 여기서 다시 삼키지 않는다. 화면은 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_save_estimate": {
+    "why": "저장과 잇기는 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장된 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_search_estimates": {
+    "why": "저장과 잇기는 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장된 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_estimate": {
+    "why": "저장과 잇기는 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장된 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_match_order": {
+    "why": "저장과 잇기는 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장된 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_unmatch_order": {
+    "why": "저장과 잇기는 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장된 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_get_order_estimates": {
+    "why": "저장과 잇기는 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장된 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_search_orders": {
+    "why": "저장과 잇기는 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장된 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate/test_same_as_before.py::test_same_answers_rows_and_records"
+  }
+}

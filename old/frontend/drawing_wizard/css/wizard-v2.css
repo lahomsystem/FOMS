@@ -1,0 +1,5 @@
+/* 새 화면(왼쪽 · 오른쪽 칸)의 모양. 차례가 곧 우선순위라 아래 줄의 차례를 바꾸지 않는다. */
+@import './v2-frame.css';
+@import './v2-left.css';
+@import './v2-paper.css';
+@import './v2-right.css';

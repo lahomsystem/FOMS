@@ -1,0 +1,70 @@
+{
+  "COMMAND_REGISTRY": {
+    "why": "옛 모듈들이 읽힐 때 더하던 명령 가운데 주문이 부르는 것을 표에 바로 적었다. 생산 시작 · 완료 · 완료 취소, 시공 재작업 · 되돌리기, 도면 받음 확인은 생산 · 시공 · 도면이 옛 표로 부르므로 여기 없다. 옛 모듈에 이름만 남기기 전에 채운다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_each_command"
+  },
+  "transition_order": {
+    "why": "한 함수에 있던 확인 · 옮기기 · 뒤따르는 일을 단계마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_each_command"
+  },
+  "apply_stage_override": {
+    "why": "한 함수에 있던 확인 · 되돌리기 · 기록을 단계마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_force_every_pair"
+  },
+  "_deeplink": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "_quest_deeplink": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "_order_deeplink": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "_as_deeplink": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "foms/services/orders/complete_path_policy.py:_cs_quest_missing_teams": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "complete_block_reason": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "resolve_initial_workflow_stage": {
+    "why": "발주사 이름을 회사 설정에서 읽는다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_first_stage"
+  },
+  "build_board_state": {
+    "why": "생산 단계의 표시를 함수로 떼었다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_board_cell"
+  },
+  "TransitionError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "StageConflictError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "InvalidTransitionError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "UnknownTransitionCommandError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "DrawingGateBlockedError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "ItemsConstructionOpenError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  }
+}

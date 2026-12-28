@@ -1,0 +1,17 @@
+{
+  "moves": {
+    "frontend/board/queue/more-cards.ts": {
+      "about": "휴대폰 주문 목록을 끝까지 내리면 다음 쪽 카드를 이어 붙인다.",
+      "from": [
+        "static/js/foms/mobile-queue-scroll.js:initMobileQueueScroll as watchListEnd"
+      ]
+    },
+    "frontend/board/queue/focus-card.ts": {
+      "about": "주소의 `focus_order` 가 가리키는 주문을 화면 가운데로 옮기고 잠깐 눈에 띄게 한다.",
+      "from": [
+        "static/js/foms/mobile-queue-focus.js:focusQueueOrderCard",
+        "static/js/foms/mobile-queue-focus.js:init as focusSoon"
+      ]
+    }
+  }
+}

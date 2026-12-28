@@ -1,0 +1,12 @@
+/* AI 직원 'AI 시험' 칸의 '고친 답 시험 문제' 확인(설계서 docs/specs/2026-12-15-ai-eval-grow-from-corrections_SPEC.md 3.4 · 3.5) —
+   templates/brain/ds/partials/agents_evals.html 의 [data-ds-evals-grow] 전용(ADMIN). 줄 모양은 채점 목록 class(fb-evals-marks-list ·
+   fb-evals-mark — brain-ds-agents-evals.css)를 그대로 쓴다. 여기는 'AI 판정' 줄 · 접힌 칸 · 폰 단추 크기만. */
+.fb-evals-grow-count { margin: 0; }
+.fb-evals-grow-verdict { margin: 0; font-weight: 700; }
+.fb-evals-grow-added > summary { cursor: pointer; padding: 8px 0; }
+.fb-evals-grow-added[open] > summary { margin-bottom: 4px; }
+
+@media (max-width: 991.98px) {
+  .f-app .fb-evals-grow .fb-evals-mark-acts .f-btn { min-height: 44px; }  /* 누르는 것 44px 이상(설계서 5.5) */
+  .f-app .fb-evals-grow-added > summary { min-height: 44px; display: flex; align-items: center; }
+}

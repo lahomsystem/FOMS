@@ -1,0 +1,106 @@
+{
+ "moves": {
+  "frontend/site_map/kakao/state.ts": {
+   "about": "카카오 지도가 함께 쓰는 값과 지도 도구 싣기.",
+   "from": [
+    "static/js/measurement/map-view-kakao.js:STATUS_COLORS",
+    "static/js/measurement/map-view-kakao.js:STATUS_FALLBACK_COLOR",
+    "static/js/measurement/map-view-kakao.js:OVERLAP_COLOR",
+    "static/js/measurement/map-view-kakao.js:NAME_MAX_LEN",
+    "static/js/measurement/map-view-kakao.js:DEFAULT_CENTER",
+    "static/js/measurement/map-view-kakao.js:DUPLICATE_EXPAND_MAX_LEVEL",
+    "static/js/measurement/map-view-kakao.js:POPUP_ZINDEX",
+    "static/js/measurement/map-view-kakao.js:SDK_FAILED",
+    "static/js/measurement/map-view-kakao.js:SDK_IDLE",
+    "static/js/measurement/map-view-kakao.js:SDK_LOADING",
+    "static/js/measurement/map-view-kakao.js:SDK_READY",
+    "static/js/measurement/map-view-kakao.js:sdkState",
+    "static/js/measurement/map-view-kakao.js:sdkWaiters",
+    "static/js/measurement/map-view-kakao.js:state",
+    "static/js/measurement/map-view-kakao.js:MOBILE_GATE",
+    "static/js/measurement/map-view-kakao.js:escapeHtml",
+    "static/js/measurement/map-view-kakao.js:isMobileView",
+    "static/js/measurement/map-view-kakao.js:openOrderDetailFromPopup",
+    "static/js/measurement/map-view-kakao.js:sdkReady",
+    "static/js/measurement/map-view-kakao.js:flushSdkWaiters",
+    "static/js/measurement/map-view-kakao.js:loadSdk"
+   ]
+  },
+  "frontend/site_map/kakao/marker-theme.ts": {
+   "about": "핀의 색과 글, 같은 자리에 겹친 주문 표시.",
+   "from": [
+    "static/js/measurement/map-view-kakao.js:AS_BUCKET_COLORS",
+    "static/js/measurement/map-view-kakao.js:AS_BUCKET_PILL_THEME",
+    "static/js/measurement/map-view-kakao.js:isAsPoint",
+    "static/js/measurement/map-view-kakao.js:asBucketColor",
+    "static/js/measurement/map-view-kakao.js:asVisitHtml",
+    "static/js/measurement/map-view-kakao.js:asVisitShort",
+    "static/js/measurement/map-view-kakao.js:markerTheme",
+    "static/js/measurement/map-view-kakao.js:duplicateKey",
+    "static/js/measurement/map-view-kakao.js:annotateDuplicates"
+   ]
+  },
+  "frontend/site_map/kakao/route-calc.ts": {
+   "about": "두 곳 사이 거리와 시간 재기.",
+   "from": [
+    "static/js/measurement/map-view-kakao.js:routeCalcContainer",
+    "static/js/measurement/map-view-kakao.js:ensureRouteCalcPanel",
+    "static/js/measurement/map-view-kakao.js:setRouteCalcPanel",
+    "static/js/measurement/map-view-kakao.js:applyRouteCalcHighlight",
+    "static/js/measurement/map-view-kakao.js:resetRouteCalc",
+    "static/js/measurement/map-view-kakao.js:routeCalcBtnLabel",
+    "static/js/measurement/map-view-kakao.js:onRouteCalcAction",
+    "static/js/measurement/map-view-kakao.js:runRouteCalc"
+   ]
+  },
+  "frontend/site_map/kakao/popup.ts": {
+   "about": "핀을 누르면 뜨는 창.",
+   "from": [
+    "static/js/measurement/map-view-kakao.js:closePopup",
+    "static/js/measurement/map-view-kakao.js:guardPopupEvents",
+    "static/js/measurement/map-view-kakao.js:panPopupIntoView",
+    "static/js/measurement/map-view-kakao.js:mountPopup",
+    "static/js/measurement/map-view-kakao.js:openPopup",
+    "static/js/measurement/map-view-kakao.js:openGroupPopup"
+   ]
+  },
+  "frontend/site_map/kakao/overlaps.ts": {
+   "about": "겹친 핀을 펼치거나 묶어 보이기.",
+   "from": [
+    "static/js/measurement/map-view-kakao.js:isExpandedView",
+    "static/js/measurement/map-view-kakao.js:groupMarkersOf",
+    "static/js/measurement/map-view-kakao.js:applyDuplicateLayout",
+    "static/js/measurement/map-view-kakao.js:CLUSTER_CELL_W",
+    "static/js/measurement/map-view-kakao.js:CLUSTER_CELL_H",
+    "static/js/measurement/map-view-kakao.js:resetScreenClusters",
+    "static/js/measurement/map-view-kakao.js:findScreenCluster",
+    "static/js/measurement/map-view-kakao.js:setClusterBadge",
+    "static/js/measurement/map-view-kakao.js:applyScreenClusters",
+    "static/js/measurement/map-view-kakao.js:applyMarkerLayout"
+   ]
+  },
+  "frontend/site_map/kakao/pill.ts": {
+   "about": "지도에 찍는 핀 하나 만들기.",
+   "from": [
+    "static/js/measurement/map-view-kakao.js:buildPill"
+   ]
+  },
+  "frontend/site_map/kakao/map.ts": {
+   "about": "카카오 지도 그리기.",
+   "from": [
+    "static/js/measurement/map-view-kakao.js:keepMarkersInView",
+    "static/js/measurement/map-view-kakao.js:clearOverlays",
+    "static/js/measurement/map-view-kakao.js:drawMarkers",
+    "static/js/measurement/map-view-kakao.js:bindAutoRelayout",
+    "static/js/measurement/map-view-kakao.js:ensureMap",
+    "static/js/measurement/map-view-kakao.js:renderInto",
+    "static/js/measurement/map-view-kakao.js:@956 as isUsable",
+    "static/js/measurement/map-view-kakao.js:@961 as isActive",
+    "static/js/measurement/map-view-kakao.js:@968 as warm",
+    "static/js/measurement/map-view-kakao.js:@976 as render",
+    "static/js/measurement/map-view-kakao.js:@1000 as updateMarkers",
+    "static/js/measurement/map-view-kakao.js:@1012 as debug"
+   ]
+  }
+ }
+}

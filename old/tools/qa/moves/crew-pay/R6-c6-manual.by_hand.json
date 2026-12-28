@@ -1,0 +1,174 @@
+{
+  "static/js/settlement/installer-pay-detail-edited.js:when": {
+    "why": "받는 시각을 글로 정해 빈 값 다루기를 부르는 쪽으로 옮겼다. 글은 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-edited.js:noteText": {
+    "why": "무엇을 했는지 비었을 때 쓰는 말을 noteOf 로 옮겼다. 글은 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-edited.js:P.editedNote": {
+    "why": "글과 까닭을 먼저 만든 뒤 거르고, 시각 차례를 byTime 으로 나눴다. 차례와 모양은 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-edited.js:P.lineEditVerb": {
+    "why": "줄은 늘 있어 있는지 묻는 말을 뺐다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:todayKst": {
+    "why": "아홉 시간에 이름을 붙였다. 셈은 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:dayRange": {
+    "why": "달의 마지막 날을 daysInMonth 로 얻고, 늘 같던 min·max·start 를 first·last 둘로 줄였다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:place": {
+    "why": "some 으로 찾던 것을 find 로 바꿨다. 끼우는 자리는 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:detTable": {
+    "why": "표가 없으면 빈 표를 만드는 일까지 묶어 표 몸통을 준다. 부르는 두 곳이 늘 그렇게 썼다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:ownTable": {
+    "why": "숫자 칸을 정규식 대신 이름 목록으로 가린다. 만드는 표는 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:stateOf": {
+    "why": "ctx.adv 에 두던 값을 탭마다 따로 두는 WeakMap 으로 옮겼다. 다른 기사님이면 새로 시작하는 것은 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:icon": {
+    "why": "쓰는 그림이 하나라 받는 값을 없앴다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:figure": {
+    "why": "굵게 할지를 참·거짓 대신 클래스 이름으로 받는다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:moneyLine": {
+    "why": "줄마다 붙이던 것을 한 번에 붙인다. 보이는 조건과 글은 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:textInput": {
+    "why": "요소를 만드는 함수만 make 로 바뀌었다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:field": {
+    "why": "뒤에 붙는 글을 부르는 쪽에서 요소로 만들어 준다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:buildBox": {
+    "why": "상자를 클래스로 만들고 날짜 칸과 쓰던 값 적어 두기를 메서드로 나눴다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:say": {
+    "why": "상자의 메서드가 됐다. 하는 일은 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:save": {
+    "why": "상자의 메서드가 됐다. 막는 조건, 보내는 값, 안내 글의 차례는 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:paint": {
+    "why": "단추 만들기를 openButton 으로 나눴다. 그리는 자리와 조건은 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:drop": {
+    "why": "다시 받기에 실패했을 때의 알림을 공용 reload 가 맡는다. 보내는 값은 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:advanceRow": {
+    "why": "날짜 칸과 단추 만들기를 함께 쓰는 함수로 바꿨다. 줄의 모양은 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:P.advancePanel": {
+    "why": "가불 줄을 끼우던 rows 를 이 안에 넣었다. 그리는 차례는 같다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-advance.js:tell": {
+    "why": "공용 toast 를 바로 부른다. 부르는 자리의 글은 비지 않는다",
+    "test": "tests/frontend/crew_pay/advance.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:small": {
+    "why": "요소를 만드는 함수만 make 로 바뀌었다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:button": {
+    "why": "요소를 만드는 함수만 make 로 바뀌었다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:draft": {
+    "why": "새 줄의 빈 값은 emptyDraft, 고치는 줄의 값은 draftOf 로 나눴다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:stateOf": {
+    "why": "ctx.man 에 두던 값을 탭마다 따로 두는 WeakMap 으로 옮겼다. 기사님·달·날로 가르는 것은 같다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:url": {
+    "why": "탭의 root 는 늘 있어 있는지 묻는 말을 뺐다",
+    "test": "tests/frontend/crew_pay/manual-save.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:orderNo": {
+    "why": "글만 받으니 빈 값을 글로 바꾸는 말을 뺐다",
+    "test": "tests/frontend/crew_pay/manual-save.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:findOrder": {
+    "why": "물어보는 일을 lookUp 으로 나눴다. 한 번만 묻기, 끊기면 다시 묻기, 늦은 답 버리기는 같다",
+    "test": "tests/frontend/crew_pay/manual-save.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:read": {
+    "why": "이어진 if 를 차례 있는 표로 바꾸고 보낼 값은 bodyOf 로 나눴다. 빈 시공비는 막고, 비운 자수와 운임은 0 으로 보낸다",
+    "test": "tests/frontend/crew_pay/manual-save.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:dayText": {
+    "why": "날짜와 요일을 words 에서 가져온다. 글은 같다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:whoBox": {
+    "why": "받는 값을 풀어 쓴다. 보이는 글과 차례는 같다",
+    "test": "tests/frontend/crew_pay/manual-save.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:dateSelect": {
+    "why": "고를 날을 만드는 일을 daysOf 로 나눴다. 범위 밖의 날을 맨 끝에 더하는 것은 같다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:formRows": {
+    "why": "입력 줄을 ManualForm 클래스로 만들었다. 칸의 차례, 누르는 법, 350ms 뒤 찾기는 같다. tr.ipWide 는 s-ipm-form 클래스로 알 수 있어 뺐다",
+    "test": "tests/frontend/crew_pay/manual-save.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:save": {
+    "why": "막는 일, 보내기, 거절 보이기, 다음 칸으로 가기를 네 함수로 나눴다. 보내는 값과 차례는 같다",
+    "test": "tests/frontend/crew_pay/manual-save.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:askDrop": {
+    "why": "지우는 요청을 drop 으로 나눴다. 묻는 글, 보내는 값, 409 에 다시 받기는 같다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:savedRow": {
+    "why": "주문 칸, 제품 칸, 단추, 고치기 시작을 따로 나눴다. 줄의 모양은 같다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:P.manualPanel": {
+    "why": "줄을 flatMap 으로 모은다. 끼우는 자리와 입력 줄의 차례는 같다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:monthOf": {
+    "why": "탭의 state.month 를 바로 읽는다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:shownDay": {
+    "why": "한 곳에서만 쓰여 draftsOf 안에 넣었다",
+    "test": "tests/frontend/crew_pay/manual.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:reload": {
+    "why": "공용 reload 가 실패 알림까지 맡는다",
+    "test": "tests/frontend/crew_pay/manual-save.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-manual.js:tell": {
+    "why": "공용 toast 를 바로 부른다. 부르는 자리의 글은 비지 않는다",
+    "test": "tests/frontend/crew_pay/manual-save.test.ts"
+  }
+}

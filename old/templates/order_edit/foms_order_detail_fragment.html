@@ -1,0 +1,12 @@
+{# 태블릿에서 주문 목록 옆 칸에 띄우는 주문서. 머리글이 없어 모양 파일을 함께 싣는다. #}
+{% if flag_inline %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
+{% endif %}
+<link rel="stylesheet" href="{{ asset_url('dist/order-edit-page.css') }}">
+<div class="foms-order-detail-fragment" data-foms-order-fragment="{{ order.id }}">
+  {% set order_sheet_in_pane = true %}{% include 'order_edit/edit_order_body.html' %}
+</div>
+{% include 'order_edit/erp_order_js.html' %}
+<script>{# noqa: FOMS1 — 끼울 때마다 알려야 하는데, 끼우는 쪽이 스크립트 파일은 한 번만 돌리고 이 자리의 글은 매번 돌린다 #}
+  document.dispatchEvent(new CustomEvent('foms:main-content-swapped', { detail: { source: 'split-fragment' } }));
+</script>

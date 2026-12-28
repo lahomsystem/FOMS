@@ -1,0 +1,140 @@
+/* 견적서 위쪽: 로고, 계약번호, 사업자와 고객 정보, 안내 문구, 인감. */
+/* 상단 무지개 바 */
+.erp-est-topbar {
+    height: 4px;
+    background: linear-gradient(90deg,
+        #d32f2f 0%, #d32f2f 12.5%,
+        #f57c00 12.5%, #f57c00 25%,
+        #fbc02d 25%, #fbc02d 37.5%,
+        #388e3c 37.5%, #388e3c 50%,
+        #1976d2 50%, #1976d2 62.5%,
+        #512da8 62.5%, #512da8 75%,
+        #5d4037 75%, #5d4037 87.5%,
+        #616161 87.5%, #616161 100%);
+}
+
+/* 헤더: 로고 + 웹사이트 */
+.erp-est-header {
+    padding: 18px 28px 0;
+}
+/* 로고 크기: 발주사마다 다르다 */
+.erp-est-logo-img {
+    height: 44px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+}
+.erp-est-logo--lahom { /* noqa: FOMS1 — 화면 코드와 함께 쓰는 class 이름 */
+    max-width: 180px;
+}
+.erp-est-logo--haud {
+    max-width: none;
+}
+.erp-est-website {
+    font-size: calc(10px * var(--foms-fs, 1));
+    color: #888;
+    margin-top: 3px;
+    letter-spacing: 0.3px;
+}
+
+/* 계약번호 줄 */
+.erp-est-num-row {
+    padding: 12px 28px 0;
+    font-size: calc(12px * var(--foms-fs, 1));
+}
+.erp-est-num-label {
+    color: #444;
+    font-weight: 600;
+    margin-right: 20px;
+}
+.erp-est-num-value {
+    font-weight: 700;
+    color: #111;
+}
+
+/* 사업자/고객 정보 2단 */
+.erp-est-info-box {
+    margin: 14px 28px 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.erp-est-info-left {
+    position: relative;
+    padding: 10px 14px 12px 18px;
+}
+.erp-est-info-right {
+    position: relative;
+    padding: 10px 14px 12px 18px;
+}
+/* 갈색 bar: padding 제외한 content 높이에만 */
+.erp-est-info-left::before,
+.erp-est-info-right::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 12px;
+    width: 6px;
+    background: #ede8de;
+    border-radius: 1px;
+}
+.erp-est-info-title {
+    font-weight: 700;
+    font-size: calc(12.5px * var(--foms-fs, 1));
+    color: #111;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+}
+.erp-est-info-tbl {
+    width: 100%;
+    border-collapse: collapse;
+}
+.erp-est-info-tbl td {
+    padding: 3px 0;
+    font-size: calc(11px * var(--foms-fs, 1));
+    vertical-align: top;
+    line-height: 1.7;
+    color: #333;
+}
+.erp-est-lbl {
+    color: #555;
+    width: 68px;
+    min-width: 68px;
+    white-space: nowrap;
+    font-weight: 400;
+    padding-right: 10px;
+}
+.erp-est-info-right .erp-est-lbl {
+    width: 62px;
+    min-width: 62px;
+}
+.erp-est-spacer td {
+    height: 8px;
+}
+
+/* 안내 문구 */
+.erp-est-notice-text {
+    text-align: center;
+    padding: 18px 28px 10px;
+    font-size: calc(12px * var(--foms-fs, 1));
+    color: #333;
+    letter-spacing: 0.3px;
+}
+
+/* 인감 도장 */
+.erp-est-stamp {
+    position: absolute;
+    left: 100px;
+    top: 54px;
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    opacity: 0.85;
+    pointer-events: none;
+    z-index: 2;
+}
+.erp-est-stamp.erp-est-stamp--factory2 {
+    width: 30px;
+    height: 30px;
+}

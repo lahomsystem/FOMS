@@ -1,0 +1,33 @@
+{
+ "area": "완료",
+ "files": {
+  "foms/api/cs/dashboard.py": ["c5be40f78bc2e9fa", "f189bbd48a2db597"],
+  "foms/services/cs/completion_as_visits.py": ["e9d9f8110ffe94fa", "61d32a63bec20703"],
+  "foms/services/cs/completion_chosung_scan.py": ["0d6a4d724f890d87", "b5157d62a8bb06cf"],
+  "foms/services/cs/completion_feed.py": ["f4338f768b4d4389", "5a577cd8709a1c1f"],
+  "foms/services/cs/completion_remake_days.py": ["d0056fa214b7be86", "c9a559fd1e80a9b3"],
+  "foms/services/cs/completion_work_days.py": ["f01520ac2d2a6a64", "96a152d4e70a36f2"],
+  "foms/web/cs/completion_dashboard.py": ["9eeb72ba5cc9378f", "3bd8ffcc3225c28b"],
+  "static/css/components/foms-completion-desk.css": ["10f63a44b78044a8", "befa2083c4881b35"],
+  "static/css/components/foms-completion-field.css": ["f84f8701012b2b6f", "f022cd3f361e51b6"],
+  "static/css/components/foms-completion-mobile.css": ["957a8908a3ad18f0", "93ad8b5ccbc8e79f"],
+  "static/css/foundation/foms-tablet-completion-grid.css": ["d24f297517b623e0", "b689e9ab7c66a7b3"],
+  "static/js/cs/completion-as-visit.js": ["eae7906cfdca1053", "ae2e7395a9694a73"],
+  "static/js/cs/completion-cards.js": ["1ac9252071d725a3", "a00a49bca0042fb8"],
+  "static/js/cs/completion-day-rows.js": ["48139eed9ff40ea1", "14ab5cf5aac4c2f6"],
+  "static/js/cs/completion-desk.js": ["ee03ef81a6312b0e", "e77eb35a697ef65c"],
+  "static/js/cs/completion-feed.js": ["5c7ff441335ddfcb", "826a36a75617b792"],
+  "static/js/cs/completion-remake.js": ["191e8a811659550f", "c6e374ecbee95e06"],
+  "static/js/cs/completion-settle.js": ["6bb29c2106b8dde4", "25aba14daad2b4f5"],
+  "static/js/cs/completion-viewer.js": ["a4a705af6d640ef3", "c64dface9b82711a"],
+  "static/js/foms/tablet-completion-sheet.js": ["0cdfdb414f428381", "571a16420800790e"],
+  "templates/cs/completion_dashboard.html": ["42d82339266d6218", "5588444a269ec92c"],
+  "templates/cs/partials/completion_dashboard_body.html": ["0b234f3ec1f1fc81", "d16f7841f184ca1e"],
+  "templates/cs/partials/completion_dashboard_fragment.html": ["72e5430253fa6a57", "2c70cd656a9f1d94"],
+  "templates/cs/partials/completion_scripts.html": ["6cef75aa8fa6c919", "ef2f2acb69fda49b"],
+  "templates/cs/partials/completion_styles.html": ["a94a4e98f6079df6", "0e6ca84084f5b2bd"],
+  "templates/cs/partials/tablet_completion_grid_body.html": ["ed707475820a8f3d", "c7b0a83fb6883d2f"],
+  "templates/cs/partials/tablet_completion_sheet.html": ["a52532017ceaf3ce", "2ba0d6e180edc020"]
+ },
+ "tables": {}
+}

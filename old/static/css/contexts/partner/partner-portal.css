@@ -1,0 +1,618 @@
+/* PARTNER-02 · PARTNER-FOMS 3-1: 협력사 전용 화면(templates/partner/*).
+   우리 CSS(Bootstrap · style-pro-max · foms-tokens · erp-pro)를 먼저 싣고, 여기는 협력사 화면에만 있는 것만 둔다.
+   어두운 화면은 우리 화면처럼 따로 맞추지 않는다(우리 기본도 밝은 화면). 설계서 2026-10-19-partner-foms-mode §5-8 · §12 */
+:root {
+  --pp-bg: #f6f7f9;
+  --pp-surface: #ffffff;
+  --pp-text: #1f2328;
+  --pp-muted: #6b7280;
+  --pp-border: #d9dde3;
+  --pp-primary: #2457d6;
+  --pp-primary-text: #ffffff;
+  --pp-danger: #c62828;
+  --pp-stage-bg: #e8eefc;
+  --pp-stage-text: #1d3f99;
+}
+
+* { box-sizing: border-box; }
+/* .pp-btn 의 display 가 hidden 속성을 덮지 않게(규격 줄 · 항목 빼기 버튼을 하나뿐일 때 숨긴다). */
+[hidden] { display: none !important; }
+
+.pp-body { margin: 0; background: var(--pp-bg); color: var(--pp-text); }
+
+/* 머리줄 · 메뉴 줄은 우리 layout-header · layout-global-nav 모양(Bootstrap). 좁은 화면 규칙은 우리 layout_head 와 같은 값. */
+/* 머리줄이 메뉴 줄보다 위에 쌓여야 "알림 받기" 판이 메뉴 줄에 가려지지 않는다(스테이징 실화면). */
+.pp-header { position: relative; z-index: 1035; padding: 1rem 1.5rem; }
+.pp-brand { min-width: 0; color: inherit; text-decoration: none; }
+.pp-logout, .pp-admin-back { margin: 0; }
+.pp-user { color: var(--pp-muted); font-size: 14px; white-space: nowrap; }
+.pp-header__actions { flex-shrink: 0; }
+.pp-header__actions .btn { white-space: nowrap; }
+.pp-nav .nav-link { font-weight: 600; }
+
+.pp-main { max-width: 860px; margin: 0 auto; padding: 16px; }
+/* 주문 화면은 우리 /edit 처럼 넓게. 아래 고정 단계 줄 자리를 비운다. */
+.pp-main--wide { max-width: none; padding: 16px 24px 24px; }
+
+.pp-help, .pp-empty, .pp-muted { color: var(--pp-muted); }
+.pp-help { font-size: 14px; }
+
+.pp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--pp-border);
+  border-radius: 8px;
+  background: var(--pp-surface);
+  color: var(--pp-text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pp-btn:disabled { opacity: 0.6; cursor: default; }
+
+
+.pp-stage {
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--pp-stage-bg);
+  color: var(--pp-stage-text);
+  font-size: 14px;
+}
+
+.pp-section {
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+
+.pp-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 12px; }
+.pp-dl dt { color: var(--pp-muted); }
+.pp-dl dd { margin: 0; overflow-wrap: anywhere; }
+
+.pp-memo { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--pp-bg); white-space: pre-wrap; }
+.pp-files { margin: 0 0 12px; padding-left: 18px; }
+.pp-files a { color: var(--pp-primary); overflow-wrap: anywhere; }
+
+.pp-form { display: grid; gap: 12px; }
+
+.pp-field { display: grid; gap: 4px; font-size: 14px; color: var(--pp-muted); }
+.pp-field input, .pp-field textarea, .pp-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--pp-border);
+  border-radius: 8px;
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  font: inherit;
+  /* 16px 보다 작으면 아이폰이 누를 때 화면을 키운다. */
+  font-size: 16px;
+}
+
+.pp-spec__no { flex-basis: 100%; font-weight: 600; }
+
+/* 제품 항목 카드(item_card.html) — 주문 화면 · 새 주문 모두 왼쪽 목록 · 오른쪽 상세(우리 ERP 처럼 768px 이상 — 좁은 PC 창 · 태블릿 포함).
+   휴대폰(768px 미만)만 목록 없이 카드를 차례로. */
+.pp-items-md .pp-item + .pp-item { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--pp-border); }
+/* 휴대폰은 왼쪽 목록('+ 항목')이 숨으므로 카드 아래 '제품 항목 더하기'를 쓴다. 목록이 보이면 숨긴다. */
+@media (min-width: 768px) { .pp-items-md .pp-items-md__add { display: none; } }
+.pp-thumb { display: inline-block; font-size: 13px; color: var(--pp-primary); overflow-wrap: anywhere; }
+.pp-thumb img { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 6px; }
+@media (max-width: 767.98px) {
+  .pp-items-md .erp-order-body { display: block; }
+  .pp-items-md .item-rail, .pp-items-md .item-detail__foot { display: none; }
+}
+
+/* 보기만 하는 칸 — 우리 입력 칸 모양 + 자물쇠. */
+.pp-ro { position: relative; }
+.pp-ro .form-control { padding-right: 28px; background-color: var(--pp-bg); }
+.pp-ro__lock { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); font-size: 12px; color: var(--pp-muted); }
+.pp-note b { margin-right: 4px; font-weight: 600; }
+
+/* 진행 단계 — 쉬운 단계 6칸, 지금 칸만 노랗게(목업 7판). */
+.pp-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pp-steps__step { padding: 4px 10px; border: 1px solid var(--pp-border); border-radius: 999px; background: var(--pp-bg); color: var(--pp-muted); font-size: 13px; }
+.pp-steps__step--done { border-color: transparent; background: var(--pp-stage-bg); color: var(--pp-stage-text); }
+.pp-steps__step--now { border-color: transparent; background: #ffc107; color: #1f1a00; font-weight: 700; }
+
+.pp-tabs .nav-link:disabled { opacity: 0.6; }
+.pp-gal { padding: 8px 0; border-top: 1px solid var(--pp-border); }
+.pp-gal__head { margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+/* 실측 · 도면 썸네일(order_files.html) — 제품 실측 사진 칸과 같은 72px 칸. */
+.pp-gal__grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.pp-gal__cell { width: 72px; margin: 0; }
+.pp-gal__cap { margin-top: 2px; font-size: 12px; line-height: 1.3; color: var(--pp-muted); overflow-wrap: anywhere; }
+.pp-thumb__file { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 72px; height: 72px; padding: 4px; border: 1px solid var(--pp-border); border-radius: 6px; background: var(--pp-bg); color: var(--pp-muted); }
+.pp-thumb__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; font-size: 12px; line-height: 1.2; text-align: center; }
+/* 그림 칸 · 파일 칸 아래 번호가 같은 줄에 오게(inline-block 이면 글자 줄 여백이 그림 칸에만 붙는다). */
+.pp-gal__cell .pp-thumb { display: block; }
+.pp-gal .badge { font-size: 12px; }
+
+/* 아래 고정 줄 — 우리 화면 저장 자리의 단계 버튼. */
+.pp-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--pp-border);
+  border-radius: 10px;
+  background: var(--pp-surface);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
+}
+.pp-actions__buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+/* 빈 상태 줄이 사이 띄움을 먹어 단추가 안쪽으로 밀렸다. */
+.pp-actions .pp-status:empty { display: none; }
+/* 주문 명세서 탭 — 뒤 상태 글("새 명세서")이 낱말 가운데서 꺾이지 않게. */
+[data-pp-tab-panel="statements"] li .small { white-space: nowrap; }
+
+/* 주문 목록 — 우리 ERP 대시보드 모양(프로세스 맵 · 필터 줄 · 작업 큐). 우리 화면의 인라인 크기 · 색을 클래스로 옮겼다. */
+.pp-board, .pp-queue { margin-bottom: 16px; }
+.pp-board a.erp-pro-pipeline__stage { color: inherit; text-decoration: none; }
+.pp-board .pp-pipe--turn { border-color: #ffc107; background: #fff3cd; }
+.pp-filters { padding: 0.75rem 1.25rem; border-top: 1px solid #e9ecef; background: #fff; }
+.pp-filters__label { color: #6c757d; font-size: 0.95rem; font-weight: 600; white-space: nowrap; }
+.pp-filters__search { flex: 1; width: auto; min-width: 200px; max-width: 320px; }
+.pp-filters__select { width: auto; min-width: 110px; }
+.pp-grid th { background: #e9ecef; color: #495057; font-weight: 700; white-space: nowrap; }
+.pp-grid__row { cursor: pointer; }
+.pp-grid .pp-stage { white-space: nowrap; }
+.pp-grid__row--turn > td { background: #fffbea; }
+.pp-grid__work { min-width: 220px; }
+.pp-draw-thumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.pp-draw-thumbs__link { display: block; line-height: 0; }
+.pp-draw-thumbs img {
+  display: block; width: 96px; height: 68px; object-fit: cover; object-position: top;
+  border-radius: 6px; border: 1px solid var(--pp-border, #dee2e6); background: var(--pp-bg, #f4f6f8);
+}
+.pp-draw-thumbs__more { font-size: 12px; font-weight: 700; color: var(--pp-muted, #6c757d); }
+.pp-grid__address { min-width: 200px; }
+@media (max-width: 767.98px) {
+  .pp-board .erp-pro-card__header { flex-wrap: wrap; gap: 8px; }
+  .pp-board .erp-pro-card__title .small { display: none; }
+  .pp-filters { padding: 0.75rem; }
+  .pp-filters__search { max-width: none; }
+}
+
+/* 주문 화면 머리의 단계 표시는 한 줄로(휴대폰에서 "접수 확인 중"이 꺾였다). */
+.pp-order .card-header .pp-stage { flex-shrink: 0; white-space: nowrap; }
+
+/* 머리줄 "알림 받기"(웹 푸시) — 버튼 아래로 펼치는 작은 판. */
+.pp-push { position: relative; }
+.pp-push--on .pp-push__btn { border-color: #198754; color: #198754; }
+.pp-push__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: min(320px, calc(calc(100vw / var(--foms-ui-zoom, 1)) - 24px));
+  padding: 12px;
+  border: 1px solid var(--pp-border);
+  border-radius: 10px;
+  background: var(--pp-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.pp-push__msg { margin: 0 0 8px; font-size: 14px; }
+.pp-push__steps { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: var(--pp-muted); }
+
+/* 완공 사진 · AS 사진 — 눌러 고르면 AS 접수에 붙는다(설계서 2026-10-19 §3.6). */
+.pp-photos { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.pp-photo { position: relative; display: grid; gap: 4px; }
+.pp-photo__pick { position: relative; display: block; cursor: pointer; border: 2px solid transparent; border-radius: 10px; overflow: hidden; }
+.pp-photo__pick:has(input:checked) { border-color: var(--pp-primary); }
+.pp-photo img { display: block; width: 100%; max-width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 8px; background: var(--pp-bg); }
+.pp-photo__file { display: grid; place-items: center; aspect-ratio: 1 / 1; padding: 6px; border: 1px solid var(--pp-border); border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.pp-photo__pick input { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; accent-color: var(--pp-primary); }
+.pp-photo__open { font-size: 13px; color: var(--pp-primary); }
+.pp-as-progress { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--pp-border); }
+/* "AS 완료" 배지 — 그냥 완료(회색) · AS 진행 중(빨강)과 다른 청록(흰 글씨 대비 5:1 넘음, 2026-11-13) */
+.foms-stage-badge--as-done { background: #0f766e; }
+.pp-stage.pp-stage--as-done { background: #ccfbf1; color: #0f5e57; }
+/* AS 내역(지난 건 — 접수 내역 · 완료 내역, 2026-11-13) */
+.pp-as-history__item { padding: 8px 0; border-bottom: 1px dashed var(--pp-border); }
+.pp-as-history__item > summary { cursor: pointer; }
+.pp-as-content { white-space: pre-line; }
+
+/* 한 칸 + 버튼(담당 바꾸기 · 내 연락처). 상태 줄은 아랫줄 전체. */
+.pp-form--inline { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.pp-form--inline .pp-status { grid-column: 1 / -1; }
+.pp-form--inline .pp-status:empty { display: none; }
+
+.pp-status { min-height: 1.5em; margin: 0; color: var(--pp-muted); }
+.pp-status--error { color: var(--pp-danger); }
+
+@media (min-width: 993px) {
+  .pp-brand { font-size: 20px; font-weight: 700; }
+}
+@media (max-width: 992px) {
+  .pp-header { padding: 0.5rem 0.75rem; }
+  .pp-brand { overflow: hidden; font-size: 1rem; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+}
+
+@media (max-width: 575.98px) {
+  /* 접수 3칸은 휴대폰에서 한 칸씩(한 줄 3칸이면 날짜 · 이름이 잘린다). */
+  .pp-order .erp-received-trio { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .pp-user { display: none; }
+  .pp-push__btn span { display: none; }
+  .pp-main--wide { padding: 12px 12px 24px; }
+  .pp-actions__buttons { margin-left: 0; flex: 1 1 100%; }
+  .pp-actions__buttons .btn { flex: 1 1 auto; min-height: 44px !important; }
+  /* 휴대폰 작은 단추(btn-sm)도 손가락 칸 44px — 전역 .btn 이 !important 라 같이 쓴다. */
+  .pp-order .btn-sm { min-height: 44px !important; }
+  /* 본사 보내기 — 단추 셋을 한 줄 같은 폭으로("변환"만 아래로 떨어졌다), 머리 · 본문 왼쪽 선을 8px 로 맞춘다. */
+  [data-pp-channel-push] .card-header { padding-left: 8px !important; padding-right: 8px !important; }
+  [data-pp-channel-push] .card-header > .d-flex { flex: 1 1 100%; flex-wrap: nowrap !important; }
+  [data-pp-channel-push] .pp-push-btn { flex: 1 1 0; min-width: 0; padding-left: 6px !important; padding-right: 6px !important; white-space: nowrap; }
+}
+
+/* 3-3 도면 갤러리 — 고객 공유 화면과 같은 카드(우리 조각), 저장 단추 규칙은 공유 화면 것을 협력사 칸에 가둬 옮겼다. */
+.pp-drawing-gallery .foms-drawing-mobile-v2 { padding: 0 0 8px; }
+.pp-drawing-gallery .foms-drawing-card-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.pp-drawing-gallery .foms-share-card-wrap { position: relative; min-width: 0; }
+.pp-drawing-gallery .foms-share-card-wrap > .foms-drawing-card { width: 100%; }
+.pp-drawing-gallery .foms-drawing-card-grid > .foms-share-card-wrap:only-child { grid-column: 1 / -1; width: fit-content; max-width: 100%; }
+.pp-drawing-gallery .foms-drawing-card-grid > .foms-share-card-wrap:only-child > .foms-drawing-card { aspect-ratio: auto; min-width: 160px; min-height: 160px; max-height: 72vh; }
+.pp-drawing-gallery .foms-drawing-card-grid > .foms-share-card-wrap:only-child .foms-drawing-card__img { width: auto; height: auto; max-width: 100%; max-height: 72vh; }
+.pp-drawing-gallery .foms-share-card-save {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(17, 24, 39, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #374151;
+}
+.pp-drawing-gallery .foms-share-card-save::after { content: ''; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.pp-drawing-gallery .foms-share-card-save__icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 3-3 이력 탭 — 세로 줄(최근이 위). */
+.pp-history { margin: 0; padding: 0; list-style: none; }
+.pp-history__row { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--pp-border); }
+.pp-history__row:last-child { border-bottom: 0; }
+.pp-history__icon { display: inline-flex; flex: 0 0 32px; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--pp-bg); color: var(--pp-muted); }
+.pp-history__row--approve .pp-history__icon { background: var(--pp-stage-bg); color: var(--pp-stage-text); }
+.pp-history__row--revision .pp-history__icon { background: #fff4d6; color: #8a5a00; }
+.pp-history__body { min-width: 0; }
+.pp-history__title { font-weight: 600; }
+.pp-history__who { color: var(--pp-muted); font-size: 13px; }
+.pp-history__detail { margin-top: 2px; overflow-wrap: anywhere; white-space: pre-line; }
+.pp-history__at { display: block; margin-top: 2px; color: var(--pp-muted); font-size: 12px; }
+
+@media (max-width: 575.98px) {
+  /* 탭 4개 — 휴대폰 한 줄에 다 보이게 안내 글을 빼고 여백을 줄인다(넘치면 옆으로 민다). */
+  .pp-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .pp-tabs .nav-link { padding: 0.5rem 0.6rem; white-space: nowrap; }
+  .pp-tabs__hint { display: none; }
+  .pp-drawing-gallery .foms-drawing-card-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 4-1 휴대폰 틀 — 우리 위 줄 · 아래 탭(foms-mobile-surfaces 묶음)에 협력사 몫만 더한다. 조건은 우리 틀과 같다. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  /* 알림 칸은 위 줄 오른쪽 칸(우리 알림 자리). 판은 위 줄 아래로 펼친다. */
+  .pp-push--m { grid-column: 4; display: flex; justify-content: center; }
+  .pp-push--m .pp-push__panel { top: calc(100% + 2px); right: 4px; }
+  .pp-push--on .erp-mobile-shell-header__notify { color: #198754; }
+  /* 아래 고정 줄(단계 버튼)은 아래 탭 위에 앉는다. */
+  .pp-actions { bottom: calc(var(--foms-shell-bottom-nav-h) + var(--foms-safe-area-bottom)); }
+  .pp-main { padding: 12px; }
+  .pp-mnav .erp-mobile-bottom-nav__item { position: relative; }
+}
+
+.pp-sheet__who { margin: 0 0 4px; font-weight: 600; }
+body.pp-sheet-open { overflow: hidden; }
+
+/* 4-2 휴대폰 목록 — 우리 검색 줄 · 칩 줄 · 큐 카드(foms-mobile-surfaces 묶음). PC 에서는 숨긴다. */
+.pp-mlist { display: none; }
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .pp-mlist { display: grid; }
+  .pp-mlist .erp-mobile-queue-filters { display: block; padding: 0; }
+  .pp-main--list { padding: 0; }
+  .pp-main--list .pp-queue { display: none; }
+  .pp-main--list .pp-me { margin: 0 16px 16px; }
+  .pp-chip--turn:not(.is-active) { background: #fff4d6; color: #8a5a00; }
+  .pp-mlist__group { margin-top: 4px; }
+}
+
+/* 4-3 휴대폰 주문 화면 — 우리 상세 위 카드(foms-detail-hero) · 칩 줄 탭 · AS 아래 시트. PC 는 카드 머리 · 탭 · 펼친 AS 칸 그대로. */
+.pp-mhero, .pp-mtabs { display: none; }
+/* 카드 머리(PC) — d-flex 대신 이 클래스로 펼친다(휴대폰에서 숨길 수 있게, 유틸리티 !important 를 피함). */
+.pp-order__head { display: flex; justify-content: space-between; align-items: center; }
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .pp-mhero { display: block; margin-bottom: 8px; }
+  .pp-mhero__id { margin-left: auto; color: var(--foms-text-tertiary); font-size: var(--foms-font-size-sm); }
+  .pp-mtabs {
+    position: sticky;
+    top: calc(var(--foms-shell-header-h) + var(--foms-safe-area-top));
+    z-index: calc(var(--foms-z-sticky) - 1);
+    display: flex;
+    gap: var(--foms-space-2);
+    margin: 0 -12px 8px;
+    padding: var(--foms-space-2) 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--foms-surface-base);
+    border-bottom: 1px solid var(--foms-border-subtle);
+  }
+  .pp-mtabs .foms-chip:disabled { opacity: 0.5; }
+  body.erp-mobile-v2-layout .pp-mtabs .foms-chip { flex: 1 1 0; justify-content: center; min-width: 0; min-height: 44px; font-size: 15px; white-space: nowrap; }
+  .pp-order > .card-header, .pp-order > .pp-tabs { display: none; }
+  .pp-order { border: 0; }
+}
+
+/* 5-1 주소 찾기 창 — 우리 Bootstrap 모달 모양. Bootstrap JS 를 싣지 않아 hidden 으로 여닫는다(partner-shell.js). */
+.pp-modal:not([hidden]) { display: block; background: rgba(15, 23, 42, 0.45); }
+.pp-modal .list-group { max-height: 50vh; overflow-y: auto; }
+@media (max-width: 991.98px) {
+  /* 제품명 ▾ 단추 — 우리 휴대폰 입력 칸과 같은 큰 터치 칸. */
+  .pp-items-md .erp-calc-trigger { width: 2.75rem; font-size: 1rem; }
+  .pp-items-md .erp-calc-field .erp-calc-has-trigger { padding-right: 2.9rem; }
+}
+
+/* 5-2 사진 칸 — 우리 품목 사진 칸 모양. 휴대폰은 찍기 · 앨범, PC 는 즉시 추가 · Ctrl+V · 끌어놓기. */
+.pp-drop { transition: border-color 0.15s, background-color 0.15s; }
+.pp-drop--over { border-color: var(--pp-primary) !important; background-color: var(--pp-stage-bg) !important; }
+.pp-drop__count { font-weight: 400; }
+.pp-tile { max-width: 260px; }
+.pp-tile__thumb { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 4px; object-fit: cover; }
+.pp-tile__thumb--file { display: inline-flex; align-items: center; justify-content: center; background: var(--pp-bg); color: var(--pp-muted); }
+.pp-tile__name { max-width: 90px; }
+.pp-tile__link { width: auto; max-width: 110px; }
+.pp-drop .pp-drop__m { display: none; }
+@media (max-width: 991.98px) {
+  .pp-drop .pp-drop__m { display: inline-block; }
+  .pp-drop .pp-drop__pc { display: none; }
+  .pp-tile { max-width: 100%; flex: 1 1 100%; }
+  .pp-tile__name { max-width: none; }
+}
+
+/* 18-2 시공 달력 — 우리 모바일 홈 달력 칸(foms-tower__cal-*). PC 는 칸에 건수만, 금액은 위 줄 합계. 휴대폰은 칸마다 금액. */
+.pp-cal-wrap { margin-bottom: 16px; }
+.pp-cal .foms-tower__cal-arrow.is-off { opacity: 0.35; }
+/* 칸을 누르면 그날 내 회사 주문 시트(2026-10-30). 내 회사 주문 수 = 파란 원(전체 시공 = 주황 네모). */
+.pp-cal .foms-tower__cal-cell { height: 76px; cursor: pointer; }
+.pp-cal .foms-tower__cal-cell.is-today { height: 82px; }
+.pp-cal .foms-tower__cal-legend { font-size: 12px; }
+.pp-cal__own, .pp-cal__own-mark { color: var(--pp-primary); }
+.pp-cal__own-mark { border-radius: 50%; }
+.pp-cal__cell--own { background: color-mix(in srgb, var(--pp-primary) 7%, transparent); }
+/* 그날 목록 줄 아래칸 — 우리 시트는 칩 하나라 한 줄이지만 협력사 줄은 단계 · 희망 칩 둘이라 접어 내린다. */
+.pp-day-sheet .foms-tower__field-foot { flex-wrap: wrap; row-gap: 4px; }
+.pp-day-sheet .foms-tower__field-foot .foms-tower__chip { margin-left: 0; }
+/* PC 에는 달력을 두지 않는다(사용자 2026-10-21) — 희망 시공일 고르기 달력 칸에 건수가 뜬다. */
+@media (min-width: 992px) {
+  .pp-cal-wrap { display: none; }
+}
+@media (max-width: 991.98px) {
+  .pp-main--list .pp-cal-wrap { margin: 12px; }
+}
+/* 희망 시공일 고르기(flatpickr) 칸의 그날 시공 건수 · 내 회사 출고가. */
+.flatpickr-day { position: relative; }
+.flatpickr-day .pp-fp-count { position: absolute; left: 0; right: 0; bottom: 1px; font-size: 9px; line-height: 1; color: var(--pp-primary); white-space: nowrap; overflow: hidden; pointer-events: none; }
+.flatpickr-day.selected .pp-fp-count { color: #fff; }
+
+/* 5-3 보낸 제품 사진 — 사진 옆 "공통으로" 단추. */
+.pp-sent { display: inline-flex; align-items: flex-start; gap: 2px; }
+.pp-sent__unlink { padding: 2px 6px; }
+
+/* 영발 · 발주 PUSH(2026-10-29) — 파스텔 단추(사용자 요청). 영발=하늘(ERP 모바일 PUSH 파스텔과 같은 값),
+   발주=주황(ERP 발주 PUSH 계열), 변환=회색. 아이콘은 글자색을 따른다. */
+.pp-push-btn { border: 1px solid transparent; font-weight: 600; }
+.pp-push-btn:disabled { opacity: 0.55; }
+.pp-push-btn--measure {
+  background: var(--foms-color-info-50, #eff6ff);
+  color: var(--foms-color-info-600, #2563eb);
+  border-color: color-mix(in srgb, var(--foms-color-info-500, #3b82f6) 35%, transparent);
+}
+.pp-push-btn--measure:hover, .pp-push-btn--measure:focus { background: color-mix(in srgb, var(--foms-color-info-500, #3b82f6) 16%, #fff); color: var(--foms-color-info-600, #2563eb); }
+.pp-push-btn--drawing {
+  background: var(--foms-color-warning-50, #fffbeb);
+  color: var(--foms-color-warning-700, #b45309);
+  border-color: color-mix(in srgb, var(--foms-color-warning-500, #f59e0b) 40%, transparent);
+}
+.pp-push-btn--drawing:hover, .pp-push-btn--drawing:focus { background: color-mix(in srgb, var(--foms-color-warning-500, #f59e0b) 18%, #fff); color: var(--foms-color-warning-700, #b45309); }
+.pp-push-btn--convert {
+  background: var(--foms-color-neutral-100, #f3f4f6);
+  color: var(--foms-color-neutral-700, #374151);
+  border-color: var(--foms-color-neutral-300, #d1d5db);
+}
+.pp-push-btn--convert:hover, .pp-push-btn--convert:focus { background: var(--foms-color-neutral-200, #e5e7eb); color: var(--foms-color-neutral-700, #374151); }
+.pp-push-head__icon { color: var(--foms-color-info-600, #2563eb); }
+.pp-push-text { height: 425px; min-height: 425px; }
+
+/* 도면 탭 — 우리 도면 작업실 휴대폰 화면 모양(차례 띠 · 단계 · 주고받은 기록, 2026-10-30).
+   우리 .foms-drawing-turn · .foms-drawing-thread 는 erp-mobile-v2 몸체에만 걸려 있어 협력사 이름으로 따로 둔다. */
+.pp-dturn { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--foms-border-subtle, #e5e7eb); background: var(--foms-surface-subtle, #f8fafc); }
+.pp-dturn__dot { width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; flex-shrink: 0; background: var(--foms-color-neutral-400, #9ca3af); }
+.pp-dturn__label { margin: 0; font-size: 1rem; font-weight: 700; }
+.pp-dturn__sub { margin: 2px 0 0; font-size: 0.85rem; color: var(--foms-text-secondary, #6b7280); }
+.pp-dturn--mine { background: color-mix(in srgb, var(--foms-color-danger-500, #ef4444) 8%, #fff); border-color: color-mix(in srgb, var(--foms-color-danger-500, #ef4444) 35%, transparent); }
+.pp-dturn--mine .pp-dturn__dot { background: var(--foms-color-danger-500, #ef4444); }
+.pp-dturn--other .pp-dturn__dot { background: var(--pp-primary); }
+.pp-dturn--done { background: color-mix(in srgb, var(--foms-color-success-500, #22c55e) 8%, #fff); }
+.pp-dturn--done .pp-dturn__dot { background: var(--foms-color-success-500, #22c55e); }
+.pp-dsteps { display: flex; gap: 6px; list-style: none; margin: 0 0 14px; padding: 0; }
+.pp-dsteps__item { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.75rem; text-align: center; color: var(--foms-text-secondary, #6b7280); }
+.pp-dsteps__dot { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; border: 2px solid var(--foms-border-default, #d1d5db); background: #fff; }
+.pp-dsteps__item.is-done .pp-dsteps__dot { background: var(--pp-primary); border-color: var(--pp-primary); color: #fff; }
+.pp-dsteps__item.is-now { color: var(--foms-text-primary, #111827); font-weight: 700; }
+.pp-dsteps__item.is-now .pp-dsteps__dot { border-color: var(--pp-primary); color: var(--pp-primary); }
+.pp-dhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.pp-dthread { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--foms-border-subtle, #e5e7eb); }
+.pp-dthread__msg { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 10px; }
+.pp-dthread__msg--right { align-items: flex-end; }
+.pp-dthread__who { font-size: 0.75rem; color: var(--foms-text-secondary, #6b7280); margin-bottom: 2px; }
+.pp-dthread__bubble { max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--foms-surface-subtle, #f1f5f9); }
+.pp-dthread__msg--right .pp-dthread__bubble { background: color-mix(in srgb, var(--pp-primary) 10%, #fff); }
+.pp-dthread__tag { display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--pp-primary); }
+.pp-dthread__note { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; }
+.pp-dthread__refs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pp-dthread__ref { width: 56px; height: 56px; border-radius: 8px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 1px solid var(--foms-border-subtle, #e5e7eb); }
+.pp-dthread__ref img { width: 100%; height: 100%; object-fit: cover; }
+.pp-dthread__time { display: block; margin-top: 4px; font-size: 0.7rem; color: var(--foms-text-secondary, #6b7280); }
+
+/* 도면 갤러리 카드 — 휴대폰 폭(991px 이하)에서 우리 첨부 칸 규칙(body.erp-mobile-v2-layout .foms-attach-item:
+   정사각형 + 보라 그라데이션, foms-detail-extras.css)이 같이 걸려 16:9 도면 아래로 보라가 비쳤다(2026-10-30 실화면).
+   크롬만이 아니라 폭 기준이라 실제 휴대폰도 같다 — 도면 카드는 도면 모양(16:9 · 흰 바탕)으로 되돌린다. */
+.pp-drawing-gallery .foms-drawing-card.foms-attach-item { aspect-ratio: 16 / 9; background: #fff; padding: 0; border: 1px solid var(--foms-border-subtle, #e2e8f0); }
+.pp-drawing-gallery .foms-drawing-card.foms-attach-item > img { object-fit: contain; background: #fff; }
+
+/* 휴대폰 한 줄 목록 · 정렬 단추 · "도면 확인" 작업대(사용자 2026-10-30 목업). */
+.pp-sort { display: flex; align-items: center; gap: 6px; margin: 0 12px; }
+.pp-sort__label { font-size: 12px; color: var(--foms-text-secondary, #6b7280); flex-shrink: 0; }
+.pp-sort__seg { display: flex; flex: 1; gap: 2px; padding: 3px; border-radius: 10px; background: var(--foms-color-neutral-200, #e5e7eb); }
+.pp-sort__btn { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; font-size: 12.5px; color: #374151; text-decoration: none; white-space: nowrap; }
+.pp-sort__btn.is-on { background: #fff; color: var(--pp-primary); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.pp-rows { background: #fff; border-top: 1px solid var(--pp-border); border-bottom: 1px solid var(--pp-border); }
+.pp-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f0f1f4; color: inherit; text-decoration: none; }
+.pp-row:last-child { border-bottom: 0; }
+.pp-row:active { background: #f9fafb; }
+.pp-row--turn { background: #fffaf0; }
+.pp-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pp-row__l1 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pp-row__l1 .foms-stage-badge { margin-left: auto; flex-shrink: 0; }
+.pp-row__name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-row__no { font-size: 11.5px; color: var(--foms-text-secondary, #6b7280); flex-shrink: 0; }
+.pp-row__l2 { font-size: 12.5px; color: #4b5563; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-row__l3 { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--foms-text-secondary, #6b7280); min-width: 0; }
+.pp-row__now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-row__now.is-turn { color: #dc2626; font-weight: 700; }
+.pp-row__now.is-fix { color: #be185d; font-weight: 600; }
+.pp-row__thumb { width: 36px; height: 26px; object-fit: contain; border: 1px solid var(--pp-border); border-radius: 3px; background: #fff; flex-shrink: 0; }
+.pp-row__chev { color: #c0c4cc; flex-shrink: 0; font-size: 12px; }
+.pp-date { width: 52px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; border-radius: 10px; background: #f3f4f6; padding: 5px 0 4px; line-height: 1.15; }
+.pp-date__md { font-weight: 800; font-size: 15px; text-align: center; }
+.pp-date__dw { font-size: 11px; color: var(--foms-text-secondary, #6b7280); }
+.pp-date__dd { font-size: 10.5px; font-weight: 700; color: var(--pp-primary); margin-top: 1px; }
+.pp-date--soon .pp-date__dd { color: #dc2626; }
+.pp-date--req { background: #fff7e6; }
+.pp-date--req .pp-date__dd { color: #b45309; }
+.pp-date--none .pp-date__md { font-size: 11.5px; font-weight: 600; color: var(--foms-text-secondary, #6b7280); padding: 6px 0; }
+/* 시공일 확정 · 미정 뱃지(사용자 2026-11-14, partials/sched_badge.html) — 출고 탭 · 목록 · 달력 · 주문 위 카드 같은 색.
+   확정 = 꽉 찬 초록(정해짐), 미정 = 옅은 주황 테두리(아직) — 색약이어도 밝기로 갈린다. */
+.pp-sched { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.45; white-space: nowrap; vertical-align: middle; }
+.pp-sched--ok { background: #15803d; color: #fff; }
+.pp-sched--wait { background: #ffedd5; color: #9a3412; box-shadow: inset 0 0 0 1px #fdba74; }
+.pp-date .pp-sched { margin-top: 3px; padding: 0 6px; font-size: 11px; }
+.pp-tb__head { padding: 4px 14px 0; }
+.pp-tb__title { margin: 0; font-size: 18px; font-weight: 800; }
+.pp-tb__sub { margin: 3px 0 0; font-size: 12.5px; color: var(--foms-text-secondary, #6b7280); }
+.pp-tb__status { margin: 0 14px; }
+.pp-tcard { margin: 4px 10px; background: #fff; border: 1px solid #fca5a5; border-radius: 14px; box-shadow: 0 0 0 2px #fee2e2; overflow: hidden; }
+.pp-tcard__steps { display: flex; gap: 4px; list-style: none; margin: 0; padding: 8px 12px 0; }
+.pp-tcard__steps li { flex: 1; text-align: center; font-size: 11px; color: var(--foms-text-secondary, #6b7280); border-top: 3px solid #d1d5db; padding-top: 4px; }
+.pp-tcard__steps li.is-done { border-color: var(--pp-primary); }
+.pp-tcard__steps li.is-now { border-color: #dc2626; color: #dc2626; font-weight: 700; }
+.pp-tcard__head { display: flex; gap: 10px; align-items: center; padding: 10px 12px 4px; }
+.pp-tcard__who { flex: 1; min-width: 0; }
+.pp-tcard__strip { display: flex; gap: 6px; padding: 6px 12px; overflow-x: auto; text-decoration: none; }
+.pp-tcard__sheet { position: relative; width: 120px; height: 82px; flex-shrink: 0; border: 1px solid var(--pp-border); border-radius: 8px; background: #fff; overflow: hidden; }
+.pp-tcard__sheet img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pp-tcard__sheet b { position: absolute; left: 4px; top: 4px; background: rgba(17, 24, 39, 0.75); color: #fff; font-size: 10px; border-radius: 4px; padding: 1px 5px; }
+.pp-tcard__tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 12px 8px; }
+.pp-tag { font-size: 11px; border-radius: 6px; padding: 2px 7px; background: #f3f4f6; color: #374151; }
+.pp-tag--new { background: #fff1f1; color: #dc2626; font-weight: 700; }
+.pp-tag--ok { background: #ecfdf5; color: #15803d; font-weight: 600; }
+.pp-tcard__ask { margin: 0 12px 8px; background: #fdf2f8; border-radius: 8px; padding: 7px 9px; font-size: 12px; color: #831843; }
+.pp-tcard__ask b { display: block; font-size: 11px; color: #be185d; }
+.pp-tcard__acts { display: flex; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid #f0f1f4; }
+/* 단추 세 개 한 줄 · 글자 가운데(사용자 2026-11-14 "css 정렬 맞춰") — 전역 style-pro-max.css 의
+   .btn{padding:10px 20px !important; border:none !important} 가 여백을 덮어 '확인했어요'가 두 줄로 꺾이고
+   a 단추 글자가 위로 붙었다. 같은 !important 로 여백 · 테두리를 되돌리고 flex 로 가운데 맞춘다. */
+.pp-tcard__acts .btn { flex: 1 1 0; min-width: 0; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13.5px; line-height: 1.2; text-align: center; text-wrap: balance; word-break: keep-all; padding: 8px 6px !important; }
+.pp-tcard__acts .btn-outline-secondary { flex: 0 0 auto; padding: 8px 14px !important; }
+.pp-tcard__acts .btn-outline-primary { background: #fff !important; border: 1px solid var(--pp-primary, #2563eb) !important; }
+.pp-tcard__note { margin: -4px 12px 10px; font-size: 11.5px; color: #15803d; }
+/* 휴대폰 목록 칸 폭 — .pp-mlist 는 grid 라 줄바꿈 없는 칸(정렬 단추 · 줄 글)이 칸 폭을 밀어 화면이 옆으로 넘쳤다(431px). */
+.pp-mlist { grid-template-columns: minmax(0, 1fr); }
+.pp-sort__btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* 도면 갤러리 — 우리 셸 본문 여백(위 12 · 옆 16 · 아래 탭 자리 76px, body.erp-mobile-v2-layout .foms-shell-body)이
+   갤러리에도 붙어 그림이 안쪽으로 들어가고 아래가 비었다. 그쪽 우선순위를 넘어야 먹는다. 도면은 두 줄 칸으로 크게. */
+body.erp-mobile-v2-layout .pp-drawing-gallery .foms-drawing-mobile-v2,
+.pp-drawing-gallery .foms-drawing-mobile-v2 { padding: 0 0 4px; }
+.pp-drawing-gallery .foms-drawing-card-grid.foms-attach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* PC 는 두 칸 고정이면 그림 하나가 676px 로 커지고 셋째가 혼자 내려간다 — 한 줄에 여러 칸. */
+@media (min-width: 992px) {
+  .pp-drawing-gallery .foms-drawing-card-grid.foms-attach-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+}
+/* PC 작업 큐 위 정렬 단추 — 휴대폰 단추와 같은 모양, 폭만 줄인다. */
+.pp-sort--pc { margin: 8px 16px; max-width: 480px; }
+/* 홈 대시보드 — 오늘 요약(우리 foms-tower__today) 아래 바로 가기 세 칸(2026-10-30). */
+.pp-today { margin-top: 10px; }
+.pp-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.pp-quick__item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 14px; background: #fff; border: 1px solid var(--pp-border); color: inherit; text-decoration: none; }
+.pp-quick__item.is-turn { border-color: #fca5a5; background: #fff1f1; }
+.pp-quick__n { font-size: 20px; font-weight: 800; color: var(--pp-primary); }
+.pp-quick__item.is-turn .pp-quick__n { color: #dc2626; }
+.pp-quick__label { font-size: 12px; color: #374151; }
+/* 도면 갤러리 PC 숨김 해제 — 공용 규칙(foms-mobile-v2-surfaces-hide.css · foms-shell.css)이 넓은 화면에서
+   휴대폰 갤러리(.foms-drawing-mobile-v2)를 !important 로 숨겨, 협력사 PC 주문 화면에 도면이 하나도 안 보였다
+   (운영 #5888 2026-10-30). 협력사 도면 칸은 PC 에서도 이 갤러리 하나뿐이다. */
+@media ((min-width: 992px) and (orientation: landscape)), ((min-width: 992px) and (pointer: fine)), ((min-width: 992px) and (pointer: none)) {
+  body.erp-mobile-v2-layout .pp-drawing-gallery .foms-drawing-mobile-v2 { display: block !important; }
+}
+/* 그림 확대 창 — 새 탭 대신 화면 안(lightbox). 바깥은 흐리게, 그림은 흰 바탕 · 그림자로 강조(사용자 2026-10-30). */
+.pp-body .foms-lightbox { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.pp-body .foms-lightbox__img { background: #fff; border-radius: 12px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45); }
+.pp-tcard__sheet { padding: 0; cursor: zoom-in; }
+.pp-draw-thumbs__link { cursor: zoom-in; }
+
+/* 협력사 공지 창(2026-11-02) — "확인"으로만 닫힌다(partner-notice.js). 우리 모달처럼 가운데 카드 + 흐린 배경.
+   머리줄 · 아래 탭(1080)보다 위에 둔다. 글은 줄바꿈을 그대로 보인다. */
+.pp-notice { position: fixed; inset: 0; z-index: 1090; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.pp-notice__backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .45); backdrop-filter: blur(3px); }
+.pp-notice__panel {
+  position: relative; width: min(30rem, 100%); max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 2rem); overflow-y: auto;
+  padding: 1.25rem; border-radius: 1rem; background: var(--foms-surface, #fff);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, .25);
+}
+.pp-notice__kicker { margin: 0 0 .35rem; font-size: .8rem; font-weight: 700; color: var(--foms-text-link, #1d3f99); }
+.pp-notice__title { margin: 0 0 .75rem; font-size: 1.15rem; font-weight: 700; line-height: 1.4; }
+.pp-notice__body { margin-bottom: 1rem; font-size: .95rem; line-height: 1.6; white-space: pre-line; word-break: keep-all; }
+body.pp-notice-open { overflow: hidden; }
+
+/* 휴대폰: 제품 속성 다섯 칸 두 줄(옵션 칸 모양은 components/foms-item-options.css). */
+@media (max-width: 767.98px) {
+  /* 휴대폰: 제품 속성 이름은 작은 글씨로 위, 입력 칸은 아래 한 줄 꽉(이름이 왼쪽이면 칸이 너무 작다 — 사용자 2026-11-03).
+     협력사 화면에만 둔다(우리 직원 화면은 그대로). */
+  .pp-items-md .erp-preset-sheet .erp-preset-row { display: block !important; grid-template-columns: none !important; padding: 6px 8px 8px !important; }
+  .pp-items-md .erp-preset-sheet .erp-preset-row__label { display: block !important; width: auto !important; min-width: 0 !important; max-width: none !important; font-size: 13px !important; font-weight: 600 !important; line-height: 1.35 !important; color: var(--foms-color-neutral-700, #353a44) !important; padding: 0 0 3px !important; margin: 0 !important; }
+  /* 항목 칸이 바깥 칸보다 16px 더 들어가 세 겹이 됐다 — 항목 칸을 바깥 선에 맞춘다. */
+  .pp-items-md .item-detail__scroll { padding: 12px 0 !important; }
+  .pp-items-md .erp-preset-sheet .erp-preset-row__value { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .pp-items-md .erp-preset-sheet .erp-preset-row__value .form-control { width: 100% !important; }
+}
+
+/* 항목 제목("항목 1")을 칸 이름("제품명" 14px 굵게)보다 한 단계 크게. */
+.pp-items-md .erp-item-title { font-size: 16px; }
+/* PC 제품 속성 줄 — 이름을 옆 48px 입력 칸 가운데 높이에 맞춘다(우리 직원 화면은 그대로). */
+@media (min-width: 768px) {
+  .pp-items-md .erp-preset-sheet .erp-preset-row { align-items: center !important; }
+  .pp-items-md .erp-preset-sheet .erp-preset-row__label { padding-top: 0 !important; }
+}
+
+/* "도면 확인했어요" 때 진행할 도면 고르기(설계서 2026-11-09) — 도면 목록 바로 아래 체크 줄. */
+.pp-dpick { margin: 0 0 12px; padding: 0; border: 0; }
+.pp-dpick__title { margin: 0 0 4px; font-size: inherit; font-weight: 700; }
+.pp-dpick__row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.pp-dpick__row .form-check-input { margin: 0; flex: none; }

@@ -1,0 +1,111 @@
+# 시공비 구역의 읽는 주소. 준비물 installer_pay 로 부른다. 쓰는 법은 tools/qa/before_after.py 맨 위에 있다.
+
+# ---- 달 표: 마감만 한 달 · 돈까지 드린 달 · 마감 전 달 · 까다로운 줄이 모인 달 · 지난달 · 이번 달
+/api/installer-pay/month?month=2026-07
+/api/installer-pay/month?month=2026-08
+/api/installer-pay/month?month=2026-09
+/api/installer-pay/month?month=2026-10
+/api/installer-pay/month?month=2026-11
+/api/installer-pay/month?month=2026-12
+/api/installer-pay/month
+/api/installer-pay/month?month=2026-01
+/api/installer-pay/month?month=2027-03
+# 기사님 · 날 · 확인 끝 여부로 거르기 (마루, 다래, 없는 이름)
+/api/installer-pay/month?month=2026-10&worker=%EB%A7%88%EB%A3%A8
+/api/installer-pay/month?month=2026-10&worker=%EB%8B%A4%EB%9E%98
+/api/installer-pay/month?month=2026-10&worker=%EC%97%86%EB%8A%94%EC%9D%B4%EB%A6%84
+/api/installer-pay/month?month=2026-10&day=2026-10-05
+/api/installer-pay/month?month=2026-10&day=2026-10-05&worker=%EC%9D%B4%EB%93%A0
+/api/installer-pay/month?month=2026-09&status=done
+/api/installer-pay/month?month=2026-09&status=notdone
+/api/installer-pay/month?month=2026-10&status=all
+# 없는 날짜는 거르지 않고 그 달을 다 보인다
+/api/installer-pay/month?month=2026-10&day=2026-10-99
+# 틀린 값
+/api/installer-pay/month?month=2026-13 => 400
+/api/installer-pay/month?month=abc => 400
+/api/installer-pay/month?month=2026-10&status=maybe => 400
+
+# ---- 확인 필요 모음
+/api/installer-pay/issues?month=2026-09
+/api/installer-pay/issues?month=2026-10
+/api/installer-pay/issues?month=2026-11
+/api/installer-pay/issues
+/api/installer-pay/issues?month=2026-00 => 400
+
+# ---- 한 해
+/api/installer-pay/year?year=2026
+/api/installer-pay/year?year=2025
+/api/installer-pay/year
+/api/installer-pay/year?year=26 => 400
+
+# ---- 설정 · 마감 미리 보기
+/api/installer-pay/settings
+/api/installer-pay/closings/preview?month=2026-07
+/api/installer-pay/closings/preview?month=2026-08
+/api/installer-pay/closings/preview?month=2026-09
+/api/installer-pay/closings/preview?month=2026-10
+/api/installer-pay/closings/preview?month=2026-12
+/api/installer-pay/closings/preview?month=2026-1 => 400
+
+# ---- 엑셀로 내려받기 (한 달 전체, 한 분, 없는 분)
+/api/installer-pay/export?month=2026-08
+/api/installer-pay/export?month=2026-10
+/api/installer-pay/export?month=2026-10&worker=%EB%A7%88%EB%A3%A8
+/api/installer-pay/export?month=2026-10&worker=%EC%97%86%EB%8A%94%EC%9D%B4%EB%A6%84 => 404
+/api/installer-pay/export?month=2026-99 => 400
+
+# ---- 문의 · 직접 넣는 줄
+/api/installer-pay/inquiries?month=2026-11
+/api/installer-pay/inquiries?month=2026-11&worker=%EB%A7%88%EB%A3%A8
+/api/installer-pay/inquiries?month=2026-10
+/api/installer-pay/manual-lines/order/217
+/api/installer-pay/manual-lines/order/231
+/api/installer-pay/manual-lines/order/999999 => 404
+
+# ---- 회계 직원도 관리자와 같은 답을 받는다
+@accounting /api/installer-pay/month?month=2026-08
+@accounting /api/installer-pay/month?month=2026-10
+@accounting /api/installer-pay/closings/preview?month=2026-09
+@accounting /api/installer-pay/settings
+@accounting /api/installer-pay/year?year=2026
+@accounting /api/installer-pay/inquiries?month=2026-11
+
+# ---- 기사님 두 분은 제 줄만 본다 (마루, 나래)
+@installer /erp/my-installer-pay
+@installer /erp/my-installer-pay?month=2026-07
+@installer /erp/my-installer-pay?month=2026-08
+@installer /erp/my-installer-pay?month=2026-09
+@installer /erp/my-installer-pay?month=2026-10
+@installer /erp/my-installer-pay?month=2026-11
+@installer /erp/my-installer-pay?month=2026-12
+@installer /erp/my-installer-pay?month=2027-05
+@installer /erp/my-installer-pay?month=abc
+@installer /erp/my-installer-pay?month=2026-11&ask=1
+@installer /api/installer-pay/my/inquiries?month=2026-11
+@installer /api/installer-pay/my/inquiries?month=2026-10
+@installer2 /erp/my-installer-pay?month=2026-08
+@installer2 /erp/my-installer-pay?month=2026-10
+@installer2 /api/installer-pay/my/inquiries?month=2026-11
+@installer /api/installer-pay/month?month=2026-10 => 403
+@installer /api/installer-pay/issues?month=2026-10 => 403
+@installer /api/installer-pay/year?year=2026 => 403
+@installer /api/installer-pay/settings => 403
+@installer /api/installer-pay/closings/preview?month=2026-09 => 403
+@installer /api/installer-pay/export?month=2026-10 => 403
+@installer /api/installer-pay/inquiries?month=2026-11 => 403
+@installer /api/installer-pay/manual-lines/order/217 => 403
+
+# ---- 기사님 줄에 안 붙은 시공팀 직원 · 영업 직원 · 협력사 · 관리자
+@unlinked /erp/my-installer-pay
+@unlinked /api/installer-pay/my/inquiries?month=2026-11 => 403
+@unlinked /api/installer-pay/month?month=2026-10 => 403
+@sales /erp/my-installer-pay
+@sales /api/installer-pay/month?month=2026-10 => 403
+@sales /api/installer-pay/my/inquiries?month=2026-11 => 403
+@partner /erp/my-installer-pay => 302
+@partner /api/installer-pay/month?month=2026-10 => 403
+@partner /api/installer-pay/my/inquiries?month=2026-11 => 403
+@partner /api/installer-pay/export?month=2026-10 => 403
+/erp/my-installer-pay
+/api/installer-pay/my/inquiries?month=2026-11 => 403

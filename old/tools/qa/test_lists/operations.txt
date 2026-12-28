@@ -1,0 +1,13 @@
+# 운영 점검 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_operations_*.py
+tests/domains/test_backup_status.py
+tests/domains/test_ops_approvals_id_guard.py
+tests/domains/test_ops_drift_endpoint.py
+tests/domains/test_ops_worker_heartbeat_endpoint.py
+tests/domains/test_sidefx_readiness_kinds.py
+tests/domains/test_db_connect_timeouts.py
+tests/domains/test_rum_ingest.py
+tests/domains/test_rum_aggregate.py
+tests/domains/test_rum_scroll_stuck.py
+tests/postgres/test_ops_approval.py
+tests/postgres/test_db_connect_timeouts_pg.py

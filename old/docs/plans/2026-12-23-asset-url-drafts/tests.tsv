@@ -1,0 +1,409 @@
+파일	줄	시험	갈래	줄 수	초	버전 숫자 자동화하면
+tests/contracts/assets/test_asset_manifest.py		test_one_byte_change_changes_url_in_debug	동작 시험 속 버전 숫자	22	0.89	둠: 자동 버전 자체를 지키는 시험
+tests/contracts/assets/test_asset_manifest.py		test_same_content_gives_same_url_across_static_roots	동작 시험 속 버전 숫자	16	0.67	둠: 자동 버전 자체를 지키는 시험
+tests/contracts/assets/test_asset_manifest.py		test_content_hash_url_keeps_one_day_cache_policy	동작 시험 속 버전 숫자	14	0.17	둠: 자동 버전 자체를 지키는 시험
+tests/contracts/assets/test_asset_manifest.py		test_pilot_template_source_uses_asset_url_for_every_css_js	동작 시험 속 버전 숫자	12	0.01	둠: 자동 버전 자체를 지키는 시험
+tests/contracts/assets/test_asset_manifest.py		test_rendered_pilot_assets_are_all_content_hash_urls	동작 시험 속 버전 숫자	17	0.09	둠: 자동 버전 자체를 지키는 시험
+tests/contracts/assets/test_asset_manifest.py		test_violation_checker_catches_date_pin_and_stale_hash_negative_control	동작 시험 속 버전 숫자	15	0.07	둠: 자동 버전 자체를 지키는 시험
+tests/domains/test_admin_audit_table_columns.py		test_assets_carry_cache_busting_version	동작 시험 속 버전 숫자	7	0.09	통째
+tests/domains/test_admin_override_ui.py		test_재시도_배선_페이지의_자산_핀이_올라가_있다	동작 시험 속 버전 숫자	9	0.02	통째
+tests/domains/test_admin_override_ui.py		test_재시도_핀_판정기_음성_대조	동작 시험 속 버전 숫자	11	0.0	몇 줄 2/5
+tests/domains/test_ai_staff_evals_api.py		test_the_screen_places_the_evals_block_admin_only_controls	동작 시험 속 버전 숫자	18	0.42	몇 줄 2/10
+tests/domains/test_as_cancel.py		test_as_round_chart_draws_cancel_button_only_when_allowed	동작 시험 속 버전 숫자	18	0.42	몇 줄 1/6
+tests/domains/test_as_dashboard_sales_delivery_render.py	343	test_touched_asset_pins_are_bumped_and_in_sync	버전 숫자	7	0.0	통째
+tests/domains/test_as_dashboard_schedule_link_render.py	222	test_touched_asset_cache_pins_are_in_sync	코드 글자	16	8.03	통째
+tests/domains/test_as_drawing_dashboard_request.py		test_dashboard_cell_offers_request_only_when_allowed	동작 시험 속 버전 숫자	27	0.21	몇 줄 2/9
+tests/domains/test_as_overlay_stage_preserve.py		test_erp_shared_js_pin_bumped	동작 시험 속 버전 숫자	11	0.0	통째
+tests/domains/test_as_timeline_wiring.py	659	test_dashboard_css_links_are_version_pinned	버전 숫자	7	0.0	통째
+tests/domains/test_as_timeline_wiring.py	911	test_dashboard_js_link_is_version_pinned	버전 숫자	7	0.0	몇 줄 1/3
+tests/domains/test_as_timeline_wiring.py	920	test_as_push_confirm_script_is_version_pinned_and_deferred	버전 숫자	10	0.0	몇 줄 1/4
+tests/domains/test_as_timeline_wiring.py	932	test_as_attachment_order_script_is_version_pinned_and_deferred	버전 숫자	7	0.0	몇 줄 1/3
+tests/domains/test_as_timeline_wiring.py	1079	test_body_css_link_is_version_pinned	버전 숫자	6	0.0	통째
+tests/domains/test_as_timeline_wiring.py	1146	test_column_resizer_is_wired	코드 글자	19	0.0	몇 줄 1/12
+tests/domains/test_attachment_list_include_superseded.py	171	test_changed_assets_are_pinned	버전 숫자	25	0.0	통째
+tests/domains/test_attachment_preview_fullscreen.py		test_asset_pins_bumped_together	동작 시험 속 버전 숫자	31	0.0	통째
+tests/domains/test_brain_ds_agents.py		test_admin_screen_has_its_places	동작 시험 속 버전 숫자	20	0.27	몇 줄 2/8
+tests/domains/test_brain_ds_ask.py		test_switch_on_admin_draws_the_ask_screen_in_its_places	동작 시험 속 버전 숫자	32	0.18	몇 줄 1/15
+tests/domains/test_brain_ds_inbox.py		test_switch_on_admin_draws_the_three_views_with_their_nav	동작 시험 속 버전 숫자	18	0.57	몇 줄 1/10
+tests/domains/test_brain_ds_inbox_erp.py		test_actions_on_draws_the_section_nav_and_pinned_scripts	동작 시험 속 버전 숫자	18	0.3	몇 줄 1/8
+tests/domains/test_brain_ds_item.py		test_switch_on_draws_the_new_card_with_its_places	동작 시험 속 버전 숫자	26	0.63	몇 줄 2/16
+tests/domains/test_brain_ds_onto.py		test_switch_on_draws_the_onto_view_in_its_places	동작 시험 속 버전 숫자	20	0.4	몇 줄 1/11
+tests/domains/test_brain_ds_onto.py		test_map_view_loads_the_old_map_part_as_is	동작 시험 속 버전 숫자	14	0.28	몇 줄 2/9
+tests/domains/test_brain_ds_request.py		test_inbox_top_input_only_for_people_who_can_use_it	동작 시험 속 버전 숫자	13	0.37	몇 줄 1/9
+tests/domains/test_brain_ds_request.py		test_bundle_page_preview_then_report_then_revert	동작 시험 속 버전 숫자	38	0.36	몇 줄 1/20
+tests/domains/test_brain_ds_search.py		test_switch_on_admin_draws_search_and_table_in_one_template	동작 시험 속 버전 숫자	20	0.49	몇 줄 1/10
+tests/domains/test_brain_ds_shell.py		test_new_frame_has_its_places_and_no_global_bundle	동작 시험 속 버전 숫자	30	0.38	몇 줄 3/18
+tests/domains/test_brain_ds_shell.py		test_urgent_red_popup_and_notice_popup_are_wired	동작 시험 속 버전 숫자	12	0.44	몇 줄 2/6
+tests/domains/test_brain_ds_shell.py	160	test_urgent_alert_css_pin_is_bound_to_the_global_head	이름(id·class·변수)	6	0.0	몇 줄 0/1
+tests/domains/test_completion_phone_focus.py	41	test_completion_scripts_pins_bumped_and_feed_stays_under_ratchet	버전 숫자	5	0.0	통째
+tests/domains/test_confirm_drawing_gate_screens.py	215	test_asset_pins_bumped_to_20260929i	버전 숫자	15	0.01	통째
+tests/domains/test_confirm_wording_leftovers.py	38	test_script_pins_bumped	버전 숫자	7	0.0	통째
+tests/domains/test_construction_dashboard_mobile.py		test_construction_shell_fragment_includes_page_local_css	동작 시험 속 버전 숫자	44	0.21	몇 줄 5/17
+tests/domains/test_construction_dashboard_mobile.py		test_construction_reason_sheet_set_renders_exactly_once	동작 시험 속 버전 숫자	14	0.82	몇 줄 1/6
+tests/domains/test_construction_tablet_d43.py	304	test_workmode_js_reveals_active_card_in_detail_list_only	코드 글자	15	0.0	몇 줄 1/5
+tests/domains/test_construction_tablet_first_screen.py	170	test_assets_pinned_gated_and_scaled	버전 숫자	15	0.01	몇 줄 1/6
+tests/domains/test_contract_company_label.py		test_drawing_change_alert_audit_and_tablet_form_labels	동작 시험 속 버전 숫자	9	0.0	몇 줄 1/4
+tests/domains/test_cs_edit_detail_wiring.py	50	test_the_edit_screen_places_the_section_under_the_reason_and_pins_the_scripts	버전 숫자	12	0.0	몇 줄 2/6
+tests/domains/test_cs_send_edit_screen.py	126	test_the_screen_script_no_longer_demands_a_reason_and_reveals_the_notice	버전 숫자	10	0.0	몇 줄 1/5
+tests/domains/test_cs_send_parts.py	226	test_the_screen_follows_the_frontend_rules	코드 글자	9	0.0	몇 줄 1/5
+tests/domains/test_cs_wam_graft.py		test_switches_off_keep_get_send_and_the_frame_as_today	동작 시험 속 버전 숫자	11	0.07	몇 줄 1/5
+tests/domains/test_cs_wam_graft.py		test_the_frame_draws_as_today_when_the_settings_read_fails	동작 시험 속 버전 숫자	15	0.02	몇 줄 1/5
+tests/domains/test_cs_wam_graft.py		test_the_frame_adds_two_empty_slots_and_the_script_only_when_on	동작 시험 속 버전 숫자	12	0.03	몇 줄 1/6
+tests/domains/test_dashboard_channel_mark.py	111	test_grid_and_styles_wire_the_mark	버전 숫자	13	0.02	몇 줄 2/6
+tests/domains/test_dashboard_channel_mark.py	126	test_mark_css_is_delivered_globally_with_the_same_pin	버전 숫자	9	0.01	통째
+tests/domains/test_drawing_as_search_api.py	198	test_template_has_panel_pinned_script_and_no_inline_style	코드 글자	9	0.0	몇 줄 1/4
+tests/domains/test_drawing_bom_calc.py	387	test_template_and_wizard_wiring	HTML 조각	12	0.01	몇 줄 1/6
+tests/domains/test_drawing_bom_panel_ui.py	385	test_calc_panel_word_scripts_are_repinned	버전 숫자	5	0.0	통째
+tests/domains/test_drawing_collab_frontend_contract.py	39	test_detail_dom_cachebuster_cascade_bumped	버전 숫자	16	0.0	통째
+tests/domains/test_drawing_customer_js_contract.py	153	test_scripts_are_deferred_outside_v2_block_with_pin	버전 숫자	9	0.0	몇 줄 1/3
+tests/domains/test_drawing_customer_js_contract.py	164	test_js_body_and_pin_move_together	버전 숫자	9	0.01	통째
+tests/domains/test_drawing_final_handover_screen.py	230	test_css_linked_once_with_pin	버전 숫자	5	0.01	통째
+tests/domains/test_drawing_final_pen_reopen.py		test_note_js_size_and_safe_fetch	동작 시험 속 버전 숫자	7	0.0	몇 줄 1/4
+tests/domains/test_drawing_fix_picks_replace_all_text.py	78	test_css_and_pins	코드 글자	5	0.0	몇 줄 1/3
+tests/domains/test_drawing_image_crop.py	18	test_crop_button_bar_and_script_order	버전 숫자	4	0.0	몇 줄 1/3
+tests/domains/test_drawing_image_smooth.py	91	test_image_nodes_use_the_smooth_scene_and_keep_the_original_source	버전 숫자	7	0.0	몇 줄 1/3
+tests/domains/test_drawing_mobile_asset_pin_freshness.py	56	test_drawing_mobile_css_pins_are_one_fresh_value	버전 숫자	7	0.34	몇 줄 1/3
+tests/domains/test_drawing_mobile_asset_pin_freshness.py	65	test_order_change_banner_js_pins_are_one_fresh_value	버전 숫자	7	0.22	몇 줄 1/3
+tests/domains/test_drawing_mobile_asset_pin_freshness.py	74	test_parent_bundle_pin_moves_with_its_child	버전 숫자	25	0.0	통째
+tests/domains/test_drawing_mobile_asset_pin_freshness.py	101	test_focus_fix_forces_js_pin_bump	그 밖	11	0.0	통째
+tests/domains/test_drawing_mobile_asset_pin_freshness.py	134	test_asset_body_and_pin_move_together	그 밖	21	0.57	통째
+tests/domains/test_drawing_part_ai_contract.py	69	test_template_loads_part_scripts_deferred_with_pin	코드 글자	13	0.0	몇 줄 1/5
+tests/domains/test_drawing_part_badges.py	36	test_template_loads_part_badges_after_pair	코드 글자	9	0.0	몇 줄 1/4
+tests/domains/test_drawing_request_drawer_screen.py		test_drawer_on_for_drawing_team_and_admin	동작 시험 속 버전 숫자	8	0.18	몇 줄 2/3
+tests/domains/test_drawing_request_drawer_screen.py	67	test_partial_pins_and_no_inline_style	코드 글자	10	0.0	몇 줄 2/5
+tests/domains/test_drawing_review_memo.py	237	test_template_loads_review_scripts_before_wizard_and_css	버전 숫자	11	0.0	몇 줄 3/5
+tests/domains/test_drawing_revision_files_contract.py		test_screens_block_too_many_revision_files_before_upload	동작 시험 속 버전 숫자	17	0.02	몇 줄 1/4
+tests/domains/test_drawing_room_push_wizard_ui.py	62	test_wizard_js_asset_pin_bumped	버전 숫자	18	0.0	통째
+tests/domains/test_drawing_room_push_workbench_ui.py	101	test_drawing_room_push_does_not_move_static_asset_pins	버전 숫자	15	0.0	통째
+tests/domains/test_drawing_sheet_factory_screens.py	269	test_css_fonts_scale_and_factory_two_is_not_grey	크기·색·CSS	14	0.0	몇 줄 1/8
+tests/domains/test_drawing_stored_url_not_trusted.py	148	test_erp_gateway_js_builds_urls_from_key_only	버전 숫자	7	0.0	몇 줄 1/3
+tests/domains/test_drawing_stored_url_not_trusted.py	157	test_cancel_guidance_no_longer_claims_files_are_deleted	버전 숫자	16	0.01	몇 줄 3/8
+tests/domains/test_drawing_stored_url_not_trusted.py	175	test_detail_summary_latest_event_labels_cover_cancel_and_confirm	화면 문구	18	0.0	몇 줄 1/2
+tests/domains/test_drawing_tab_send_mobile.py		test_mobile_cancel_transfer_opens_warning_sheet_when_sent	동작 시험 속 버전 숫자	26	0.12	몇 줄 1/12
+tests/domains/test_drawing_transfer_replace_leftover_notice.py	74	test_submit_transfer_adds_the_notice_for_both_paths	코드 글자	6	0.0	몇 줄 1/5
+tests/domains/test_drawing_upload_goes_to_drawing_folder.py	284	test_upload_progress_default_folder_follows_drawing_category_and_pin	버전 숫자	5	0.0	통째
+tests/domains/test_drawing_wizard_appbar_menus.py	45	test_appbar_script_loads_before_wizard_and_is_wired	코드 글자	8	0.0	몇 줄 1/4
+tests/domains/test_drawing_wizard_appbar_tools.py	81	test_chrome_script_loads_deferred_before_wizard	코드 글자	4	0.0	몇 줄 1/2
+tests/domains/test_drawing_wizard_autosave_guard.py	132	test_wizard_js_asset_pin_bumped_for_autosave_guard	버전 숫자	10	0.0	통째
+tests/domains/test_drawing_wizard_factory_fold.py	84	test_pins_moved_with_the_files	버전 숫자	7	0.0	통째
+tests/domains/test_drawing_wizard_order_list.py	173	test_v2_waits_for_pictures_uses_the_column_under_the_box_and_pins_are_bumped	코드 글자	13	0.01	몇 줄 0/4
+tests/domains/test_drawing_wizard_page.py		test_wizard_image_toolbar_exposes_trim_button	동작 시험 속 버전 숫자	14	0.03	몇 줄 1/4
+tests/domains/test_drawing_wizard_save_send.py	59	test_save_send_script_loads_after_wizard_core	버전 숫자	4	0.0	몇 줄 1/2
+tests/domains/test_drawing_wizard_save_status.py	312	test_template_loads_save_status_before_wizard	코드 글자	4	0.0	몇 줄 1/2
+tests/domains/test_drawing_wizard_sheet_integrity.py		test_wizard_splits_dup_ids_on_load_and_before_save	동작 시험 속 버전 숫자	13	0.0	몇 줄 2/8
+tests/domains/test_drawing_wizard_toast_stack.py	34	test_stack_script_loads_before_wizard	코드 글자	4	0.0	몇 줄 1/2
+tests/domains/test_drawing_wizard_v2_layout.py		test_pinned_pictures_are_obstacles_when_rearranging	동작 시험 속 버전 숫자	24	3.31	몇 줄 0/3
+tests/domains/test_drawing_wizard_v2_layout.py		test_pinned_picture_does_not_shrink_the_rest_much	동작 시험 속 버전 숫자	43	39.12	몇 줄 0/3
+tests/domains/test_drawing_wizard_v2_left_ux.py	171	test_assets_pinned_and_check_module_loaded_before_shell	버전 숫자	7	0.0	통째
+tests/domains/test_drawing_wizard_v2_paper_ux.py		test_overlapping_and_small_text_pictures_get_orange_marks_only_on_screen_in_auto_mode	동작 시험 속 버전 숫자	32	0.86	몇 줄 0/7
+tests/domains/test_drawing_wizard_v2_paper_ux.py	256	test_screen_layer_hides_on_export_and_assets_are_pinned	버전 숫자	15	0.0	몇 줄 3/9
+tests/domains/test_drawing_wizard_v2_rearrange.py		test_paper_head_skips_pinned_member_and_pill_floats_above_head_text	동작 시험 속 버전 숫자	24	0.88	몇 줄 1/5
+tests/domains/test_drawing_wizard_v2_right_ux.py	265	test_templates_css_tools_sticky_banner_and_pins	HTML 조각	26	0.0	몇 줄 2/16
+tests/domains/test_drawing_wizard_v2_size.py	124	test_slider_wiring_template_css_and_pins	버전 숫자	14	0.0	몇 줄 1/8
+tests/domains/test_drawing_wizard_v2_text.py		test_banner_lives_in_tab_row_with_full_text_on_hover_and_pin_message	동작 시험 속 버전 숫자	14	0.22	통째
+tests/domains/test_drawing_wizard_v2_text.py		test_pure_signature_respace_and_pin	동작 시험 속 버전 숫자	26	0.12	몇 줄 1/7
+tests/domains/test_drawing_wizard_v2_text.py		test_moved_header_text_is_pinned_kept_on_rearrange_and_unpinned_by_unpin_all	동작 시험 속 버전 숫자	28	0.6	몇 줄 2/5
+tests/domains/test_drawing_wizard_v2_text.py	189	test_engine_reports_text_moves_and_measures_rich_text_width	크기·색·CSS	8	0.0	몇 줄 1/4
+tests/domains/test_drawing_wizard_v2_ui.py	179	test_v2_assets_pinned_after_rearrange_fix	버전 숫자	8	0.0	몇 줄 1/3
+tests/domains/test_drawing_wizard_v2_ui.py	189	test_engine_emits_moved_after_drag_or_resize_and_v2_rearranges_around_it	코드 글자	23	0.03	몇 줄 1/11
+tests/domains/test_drawing_workbench_board_b4.py	125	test_pins_and_defer	버전 숫자	13	0.0	몇 줄 1/5
+tests/domains/test_drawing_workbench_pc_dashboard.py	125	test_dashboard_js_tag_carries_version_bump	버전 숫자	7	0.0	몇 줄 1/3
+tests/domains/test_drawing_workbench_pc_dashboard.py	377	test_my_todo_pin_is_gated_on_explicit_sort	코드 글자	12	0.0	몇 줄 1/4
+tests/domains/test_drawing_workbench_production_tab.py		test_detail_loads_the_fix_stylesheet_once	동작 시험 속 버전 숫자	5	0.05	통째
+tests/domains/test_drawing_zoom_sharp.py	83	test_wizard_wires_zoom_sharp_into_stage_and_set_zoom	버전 숫자	8	0.0	몇 줄 1/3
+tests/domains/test_erp_add_order_autosave.py		test_autosave_local_storage_key_scoped_by_user	동작 시험 속 버전 숫자	20	0.02	몇 줄 1/7
+tests/domains/test_erp_as_intake_entry.py		test_shared_js_pin_moved_past_the_removal_commit	동작 시험 속 버전 숫자	13	0.0	몇 줄 1/3
+tests/domains/test_erp_measurement_mobile_render.py		test_measurement_shell_fragment_includes_page_local_css	동작 시험 속 버전 숫자	40	0.18	몇 줄 4/12
+tests/domains/test_erp_order_draft_list.py	192	test_dashboard_registers_assets_with_pins	버전 숫자	36	0.0	통째
+tests/domains/test_erp_order_draft_wizard.py	826	test_wizard_submit_is_guarded_on_client	코드 글자	11	0.0	몇 줄 1/5
+tests/domains/test_erp_order_shared_form_scripts.py		test_wdcalculator_embedded_mode_renders_pc_split_contract	동작 시험 속 버전 숫자	16	0.12	몇 줄 1/11
+tests/domains/test_erp_order_shared_form_scripts.py	1452	test_mobile_attachment_preview_uses_viewport_sized_modal	크기·색·CSS	34	0.0	몇 줄 2/20
+tests/domains/test_erp_quest_display.py	404	test_list_approve_restores_place_instead_of_removing_the_card	버전 숫자	24	0.0	몇 줄 1/6
+tests/domains/test_erp_runtime_shell_js_contract.py	202	test_runtime_shell_script_url_is_versioned_for_service_worker_cache	버전 숫자	5	0.01	통째
+tests/domains/test_erp_shell_style_warm.py		test_negative_control_missing_or_sync_or_no_document_check	동작 시험 속 버전 숫자	6	0.74	몇 줄 1/3
+tests/domains/test_erp_spec_calc_followup.py		test_shared_integration_script_is_cache_busted	동작 시험 속 버전 숫자	19	0.0	몇 줄 0/2
+tests/domains/test_erp_spec_calc_followup.py	232	test_form_field_css_chain_cache_busted_for_redesign	버전 숫자	8	0.0	통째
+tests/domains/test_err_ux.py	141	test_all_four_scripts_wired_deferred_with_bumped_cachebuster	버전 숫자	17	0.0	몇 줄 1/4
+tests/domains/test_factory_chip_colors.py	127	test_one_url_for_the_chip_file_and_no_factory_colours_elsewhere	코드 글자	11	0.0	몇 줄 1/3
+tests/domains/test_floor_alarm_screen.py	53	test_스위치_참이면_소리_단추_하나_CSS_스크립트_문서당_한_번	HTML 조각	12	0.02	몇 줄 2/8
+tests/domains/test_floor_alarm_screen.py	75	test_긴급_창_자산_핀_네_곳이_같이_올라갔다	버전 숫자	8	0.01	통째
+tests/domains/test_foms_p1_remaining.py	33	test_token_alias_bridge	버전 숫자	38	0.24	몇 줄 1/8
+tests/domains/test_foms_p1_remaining.py	79	test_foms_tokens_body_and_pin_move_together	버전 숫자	14	0.0	통째
+tests/domains/test_foms_rum_baseline.py	73	test_inp_daily_cap_per_device	코드 글자	14	0.0	몇 줄 1/5
+tests/domains/test_foms_theme.py	230	test_changed_foundation_css_assets_carry_a_cache_pin	버전 숫자	9	0.0	통째
+tests/domains/test_freelancer_menus.py		test_normal_staff_prefetch_unrestricted	동작 시험 속 버전 숫자	5	0.11	몇 줄 1/2
+tests/domains/test_graft_cells.py		test_slots_follow_the_global_switch_only_and_sit_in_their_cells	동작 시험 속 버전 숫자	29	1.15	몇 줄 2/12
+tests/domains/test_graft_cells_fix2.py		test_sheet_foot_stays_at_the_panel_bottom	동작 시험 속 버전 숫자	8	0.0	몇 줄 1/2
+tests/domains/test_graft_cells_fix3.py		test_tablet_workqueue_box_scrolls_sideways_instead_of_cutting_columns	동작 시험 속 버전 숫자	20	0.01	몇 줄 1/8
+tests/domains/test_item_construction_screens.py	378	test_new_js_files_under_ratchet_and_wired	코드 글자	15	0.0	몇 줄 1/6
+tests/domains/test_item_construction_screens_final.py	62	test_pins_and_partner_layout_follow_erp_pro	버전 숫자	6	0.0	통째
+tests/domains/test_item_no_drawing_wizard_factory.py	107	test_template_pins_follow_the_changed_assets	버전 숫자	3	0.0	통째
+tests/domains/test_items_construction_gate_legacy.py	284	test_override_js_asks_and_resends_with_close_remaining_items	코드 글자	8	0.01	몇 줄 1/4
+tests/domains/test_list_thumb_more_slots.py	172	test_changed_dashboard_and_tablet_scripts_are_repinned	버전 숫자	13	0.0	통째
+tests/domains/test_list_thumb_screens.py	55	test_tablet_workmode_stage_uses_original_view	HTML 조각	11	0.0	몇 줄 1/3
+tests/domains/test_measure_same_day_alert_ui.py	268	test_layout_scripts_loads_sync_module_deferred	버전 숫자	9	0.0	몇 줄 1/4
+tests/domains/test_measurement_drawing_transfer_button.py		test_templates_pin_transfer_assets	동작 시험 속 버전 숫자	16	0.0	통째
+tests/domains/test_measurement_mobile_glance.py	249	test_measurement_entry_pin_and_chain_order	코드 글자	11	0.0	몇 줄 1/8
+tests/domains/test_measurement_mobile_glance.py	262	test_dashboard_scripts_pin_and_single_script	버전 숫자	4	0.0	통째
+tests/domains/test_measurement_mobile_unified.py	299	test_quest_approve_announces_before_restore_scroll	코드 글자	9	0.0	몇 줄 1/6
+tests/domains/test_measurement_mobile_unified.py	310	test_erp_shell_popstate_skips_overlay_entries	크기·색·CSS	10	0.0	몇 줄 1/2
+tests/domains/test_measurement_sales_delivery_render.py	278	test_touched_asset_cache_pins_are_in_sync	버전 숫자	18	5.24	통째
+tests/domains/test_measurement_undated_ui_contract.py	153	test_measurement_js_version_pins_are_synced_and_bumped	코드 글자	18	0.0	몇 줄 1/4
+tests/domains/test_mid_thumb_screens.py	338	test_changed_assets_repinned	버전 숫자	19	0.0	통째
+tests/domains/test_mobile_select_ios_contract.py	48	test_load_pin_bumped_off_pre_fix_version	버전 숫자	5	0.0	통째
+tests/domains/test_mobile_width_surfaces.py	370	test_complete_gate_reads_customer_name_from_pc_row_when_mobile_card_is_omitted	버전 숫자	10	0.0	몇 줄 1/2
+tests/domains/test_notices_admin_pages.py		test_form_page_has_chip_count_mode_period_and_preview_hooks	동작 시험 속 버전 숫자	16	0.03	몇 줄 2/5
+tests/domains/test_notices_admin_pages.py		test_list_and_status_pages_load_their_scripts	동작 시험 속 버전 숫자	15	0.05	몇 줄 2/8
+tests/domains/test_notices_images.py		test_popup_summary_and_list_carry_image_urls_only	동작 시험 속 버전 숫자	11	0.24	몇 줄 1/4
+tests/domains/test_order_change_history_tab.py		test_change_history_assets_are_pinned_together	동작 시험 속 버전 숫자	11	0.02	통째
+tests/domains/test_order_detail_drift_banner.py	190	test_banner_asset_cache_pins_are_in_sync	이름(id·class·변수)	16	5.22	통째
+tests/domains/test_order_items_master_detail_contract.py	35	test_every_surface_loads_helper_js_and_css	코드 글자	17	0.0	몇 줄 1/3
+tests/domains/test_order_share_view.py		test_view_estimate_has_copy_and_png_and_amount_and_asset_pins	동작 시험 속 버전 숫자	19	0.04	몇 줄 2/8
+tests/domains/test_order_share_view.py		test_view_bundle_uses_same_contract_partial	동작 시험 속 버전 숫자	15	0.05	몇 줄 2/7
+tests/domains/test_order_share_view.py	858	test_share_pages_pin_shared_assets_to_same_version	그 밖	14	0.02	몇 줄 1/3
+tests/domains/test_order_tab_pane_visibility.py		test_edit_page_pins_the_bumped_stylesheet	동작 시험 속 버전 숫자	10	0.05	통째
+tests/domains/test_p2_gate.py	60	test_p2_mobile_queue_attachment_preview_bundle	코드 글자	25	0.01	몇 줄 1/11
+tests/domains/test_packing.py	343	test_packing_js_version_bumped_in_dashboards	버전 숫자	15	0.0	통째
+tests/domains/test_packing_factory_screens.py		test_phone_cards_swap_trigger_only_for_mixed_and_load_assets_once	동작 시험 속 버전 숫자	13	0.71	통째
+tests/domains/test_packing_factory_screens.py		test_construction_hero_and_tablet_text	동작 시험 속 버전 숫자	8	0.31	몇 줄 1/3
+tests/domains/test_packing_factory_screens.py		test_construction_phone_home_has_packing_trigger	동작 시험 속 버전 숫자	9	0.18	몇 줄 1/4
+tests/domains/test_packing_factory_screens.py		test_production_sheet_entry	동작 시험 속 버전 숫자	10	0.15	몇 줄 1/5
+tests/domains/test_packing_factory_screens.py	316	test_css_contracts	크기·색·CSS	10	0.0	몇 줄 1/6
+tests/domains/test_pg_driver_single_source.py		test_production_bare_url_builders_pin_the_canonical_driver	동작 시험 속 버전 숫자	11	0.01	몇 줄 0/1
+tests/domains/test_phone_viewport_surfaces.py	298	test_marker_ships_recover_script_run_once	HTML 조각	6	0.0	몇 줄 1/3
+tests/domains/test_photo_capture.py	56	test_layout_includes_photo_capture_assets	버전 숫자	7	0.0	통째
+tests/domains/test_production_assemble_none_screen_1128.py	110	test_js_keeps_no_assemble_words_and_cut_words_come_from_the_same_setting	버전 숫자	29	0.01	몇 줄 3/12
+tests/domains/test_production_cancel_notice_1127.py	446	test_source_contract_one_line_one_judge_and_sizes	코드 글자	27	0.01	몇 줄 1/15
+tests/domains/test_production_cancelled_drawing_log_1202.py	146	test_두_화면이_취소된_도면_key를_renderLog에_넘기고_핀을_올렸다	버전 숫자	12	0.0	몇 줄 3/7
+tests/domains/test_production_card_height_1127.py	67	test_핀	버전 숫자	2	0.0	통째
+tests/domains/test_production_change_more_1201.py	234	test_같은_매크로_글_꼴_핀_래칫	크기·색·CSS	21	0.01	몇 줄 2/14
+tests/domains/test_production_crit_b_css.py		test_안_쓰는_규칙_화면_높이_틀_인라인_style	동작 시험 속 버전 숫자	22	0.02	몇 줄 2/11
+tests/domains/test_production_date_polish_1202.py		test_pc_date_row_has_rework_tag	동작 시험 속 버전 숫자	13	0.3	몇 줄 1/5
+tests/domains/test_production_date_polish_1202.py		test_light_piece_color_is_existing_wait_tint	동작 시험 속 버전 숫자	8	0.0	몇 줄 1/3
+tests/domains/test_production_date_split_sheet.py		test_6385_sheet_has_one_button_per_date	동작 시험 속 버전 숫자	25	0.12	몇 줄 1/11
+tests/domains/test_production_dead_front_cleanup_1127.py	68	test_고친_파일_핀은_싣는_곳마다_같다	버전 숫자	14	0.0	통째
+tests/domains/test_production_defect_board_resolve_screen.py		test_lead_tablet_sees_buttons_dim_line_and_undo	동작 시험 속 버전 숫자	17	0.12	몇 줄 2/10
+tests/domains/test_production_defect_board_screen.py		test_list_groups_order_nth_outside_and_cancelled	동작 시험 속 버전 숫자	25	0.19	몇 줄 1/13
+tests/domains/test_production_defect_list_tag.py		test_color_is_existing_danger_red_far_from_neighbours_and_no_inline_style	동작 시험 속 버전 숫자	31	0.02	몇 줄 1/10
+tests/domains/test_production_defect_list_tag.py	330	test_card_tag_tap_area_is_44px_but_looks_the_same	크기·색·CSS	23	0.03	몇 줄 1/9
+tests/domains/test_production_drawing_live_swap_1219.py	201	test_client_files_are_wired_and_pinned	코드 글자	15	0.0	몇 줄 1/6
+tests/domains/test_production_drawing_request_api.py		test_board_button_only_on_own_factory_unblocked_cards_and_dialog_only_for_requesters	동작 시험 속 버전 숫자	16	0.82	몇 줄 1/7
+tests/domains/test_production_drawing_revision_badge.py	147	test_shell_does_not_hold_production_board_for_primary_ttl	코드 글자	17	0.01	몇 줄 1/4
+tests/domains/test_production_edge_color_1202.py	254	test_이름표_꼴은_시안대로_22px_굵게_빨강은_경고_토큰_작업_중_칸은_맨_위_한_줄	버전 숫자	14	0.0	몇 줄 2/9
+tests/domains/test_production_factory_account.py		test_edit_form_selects_saved_factory_and_list_says_second_factory_only	동작 시험 속 버전 숫자	16	0.08	몇 줄 1/7
+tests/domains/test_production_factory_done.py		test_work_sheet_factory_buttons	동작 시험 속 버전 숫자	22	0.13	몇 줄 2/9
+tests/domains/test_production_flow_1126_g1.py	169	test_pins_bumped	버전 숫자	5	0.0	통째
+tests/domains/test_production_flow_1126_g2.py	90	test_5_search_text_is_kept_in_the_url_and_restored_on_open	코드 글자	9	0.0	몇 줄 1/5
+tests/domains/test_production_flow_1126_g3.py	98	test_스크립트_핀은_싣는_곳_전부_같이_올랐다	버전 숫자	5	0.0	통째
+tests/domains/test_production_flow_screen.py		test_tab_rows_part_four_lead_admin_readonly_five_with_counts	동작 시험 속 버전 숫자	19	0.82	몇 줄 1/6
+tests/domains/test_production_flow_screen.py		test_my_steps_order_groups_sit_in_three_columns_like_crew	동작 시험 속 버전 숫자	18	0.13	몇 줄 1/4
+tests/domains/test_production_give_holder_screen_1128.py	143	test_give_script_is_loaded_between_crew_and_parts_with_fresh_pins	버전 숫자	9	0.0	통째
+tests/domains/test_production_home_day_pick.py		test_home_serves_shell_fragment_with_its_css_and_scripts	동작 시험 속 버전 숫자	19	0.16	몇 줄 2/7
+tests/domains/test_production_home_day_pick.py		test_shell_swaps_and_prefetches_production_home	동작 시험 속 버전 숫자	27	0.0	몇 줄 1/12
+tests/domains/test_production_home_fixes.py		test_제목_줄_탭은_보드_없이_찾기로_끝나고_레일_생산이_첫_화면	동작 시험 속 버전 숫자	29	0.1	몇 줄 1/9
+tests/domains/test_production_home_fixes.py		test_곧_올_것_긴_이름은_이름만_줄고_번호는_늘_보인다	동작 시험 속 버전 숫자	15	0.05	몇 줄 1/6
+tests/domains/test_production_home_fixes.py		test_전체_화면_시트_가로_태블릿은_머리_줄_한_줄이고_몸통이_남은_높이를_채운다	동작 시험 속 버전 숫자	14	0.0	몇 줄 1/7
+tests/domains/test_production_home_fixes.py		test_가로_터치_화면_시공일_띠는_늘_한_줄씩이고_칸을_채우거나_48px_로_굴린다	동작 시험 속 버전 숫자	46	0.0	몇 줄 1/19
+tests/domains/test_production_home_step_panel.py		test_보류_판은_끝_자리에_보류_중_사유_보류_해제	동작 시험 속 버전 숫자	20	0.07	몇 줄 1/11
+tests/domains/test_production_home_step_panel.py		test_order_가_선_탭이_첫_탭이고_없는_번호는_무시	동작 시험 속 버전 숫자	11	0.3	몇 줄 2/4
+tests/domains/test_production_home_step_panel.py		test_확인_창은_없고_실을_것	동작 시험 속 버전 숫자	26	0.14	몇 줄 4/12
+tests/domains/test_production_home_step_panel_wiring.py		test_핀과_화면_HTML	동작 시험 속 버전 숫자	9	0.09	통째
+tests/domains/test_production_home_tabs.py	344	test_액션_JS_게이트와_핀이_같다	코드 글자	15	0.01	몇 줄 1/3
+tests/domains/test_production_item_cancel_more_1202.py	123	test_작은_칸_표_꼴	버전 숫자	7	0.0	몇 줄 1/3
+tests/domains/test_production_lead_direct_done_1127.py	360	test_pins_bumped	버전 숫자	3	0.01	통째
+tests/domains/test_production_lead_start_picker_1128.py	270	test_source_wiring_and_limits	버전 숫자	17	0.01	몇 줄 1/7
+tests/domains/test_production_legacy_board_removed_1127.py	265	test_확인_창_꼴_CSS는_남고_칸반_선택자는_없다	크기·색·CSS	9	0.0	몇 줄 2/4
+tests/domains/test_production_legacy_board_removed_1127.py	276	test_도메인_시트_JS_핀은_싣는_곳이_같은_값	버전 숫자	6	0.0	통째
+tests/domains/test_production_long_color_label_1202.py		test_css_긴_이름표는_실제_폭과_견줘_22px_아니면_18px	동작 시험 속 버전 숫자	20	0.0	몇 줄 1/10
+tests/domains/test_production_marks_words_1129.py	218	test_note_leaves_a_card_that_left_the_board	코드 글자	7	0.0	몇 줄 1/4
+tests/domains/test_production_my_steps_confirm.py		test_tablet_finish_buttons_carry_the_work_sheet_value_only_on_drawn_rows	동작 시험 속 버전 숫자	21	0.39	몇 줄 1/9
+tests/domains/test_production_my_steps_confirm.py		test_phone_and_pc_rows_use_the_same_data_and_dialog	동작 시험 속 버전 숫자	11	0.24	몇 줄 1/3
+tests/domains/test_production_my_steps_confirm.py		test_viewers_get_no_button_no_dialog_and_no_extra_query	동작 시험 속 버전 숫자	11	0.11	몇 줄 2/3
+tests/domains/test_production_nav_home_only_1127.py	149	test_PC_보드_링크_조각과_CSS_규칙이_없다	코드 글자	7	0.0	몇 줄 1/3
+tests/domains/test_production_nav_home_only_1127.py	158	test_셸_JS에_옛_보드_하위_조각이_없다	버전 숫자	4	0.0	몇 줄 1/2
+tests/domains/test_production_part_marks_sync.py		test_home_loads_sync_js_with_server_since	동작 시험 속 버전 숫자	18	0.2	몇 줄 1/6
+tests/domains/test_production_part_named_buttons_1127.py	145	test_css_fits_longer_words_without_new_font_sizes_and_pins	버전 숫자	12	0.0	몇 줄 3/7
+tests/domains/test_production_part_start_label_1127.py		test_js_written_event_drops_tab_copies_and_recounts_only_on_order_change	동작 시험 속 버전 숫자	24	0.51	몇 줄 1/8
+tests/domains/test_production_part_start_label_1127.py	262	test_source_contract_written_event_and_script_order	버전 숫자	14	0.0	몇 줄 2/8
+tests/domains/test_production_parts_screen.py		test_cut_account_sees_cards_view_buttons_bulk_and_one_modal	동작 시험 속 버전 숫자	33	0.14	몇 줄 3/19
+tests/domains/test_production_parts_screen.py		test_admin_parts_tab_has_picker_and_chosen_part_buttons	동작 시험 속 버전 숫자	22	0.19	몇 줄 1/9
+tests/domains/test_production_parts_screen.py		test_readonly_staff_sees_badges_only_no_modal_no_write_binding	동작 시험 속 버전 숫자	14	0.09	몇 줄 2/6
+tests/domains/test_production_parts_screen.py	320	test_home_template_pins_parts_assets	버전 숫자	11	0.0	통째
+tests/domains/test_production_pc_edge_color_1202.py	234	test_핀을_올렸다	버전 숫자	6	0.0	통째
+tests/domains/test_production_pc_open_sheet_1202.py	151	test_js_opens_once_per_history_entry_and_pin_bumped	버전 숫자	7	0.0	몇 줄 1/4
+tests/domains/test_production_pc_sheet_screen.py		test_창_틀_스크립트는_PC_날짜_찾기만_쓰기는_고치기_켬만	동작 시험 속 버전 숫자	18	0.22	몇 줄 3/8
+tests/domains/test_production_pc_sheet_screen.py		test_PC_로_연_작업_시트_공정_칸은_같은_창_태블릿은_그대로	동작 시험 속 버전 숫자	26	0.14	몇 줄 2/10
+tests/domains/test_production_pc_viewer.py		test_쿠키_없는_첫_요청의_쓰기_팀만_단추_자리에_되돌림_표식	동작 시험 속 버전 숫자	18	2.12	몇 줄 1/5
+tests/domains/test_production_pc_viewer.py		test_PC_에는_ERP_둘째_줄_메뉴_하나이고_보드_길은_없다	동작 시험 속 버전 숫자	13	0.34	몇 줄 1/4
+tests/domains/test_production_pc_viewer.py	328	test_되돌림_JS_는_터치_기기에서만_쓰기_표식을_다시_받는다	코드 글자	18	0.0	몇 줄 1/8
+tests/domains/test_production_pc_viewer.py	491	test_pc_css_바로가기_테두리는_태블릿과_같은_꼴이고_핀을_올렸다	크기·색·CSS	9	0.0	몇 줄 1/4
+tests/domains/test_production_pen_eraser_size.py		test_표시_세_단추는_기존_단추_꼴이고_인라인_스타일이_없다	동작 시험 속 버전 숫자	11	0.0	몇 줄 2/6
+tests/domains/test_production_pen_mag_1216.py	34	test_markup_button_after_tools_and_pad_starts_off	버전 숫자	14	0.0	몇 줄 2/7
+tests/domains/test_production_pen_rec_web.py	15	test_녹화_JS_는_기록_쓰기_단추_옆에서_핀과_함께_받는다	버전 숫자	3	0.0	통째
+tests/domains/test_production_pen_record_off.py		test_꺼짐_화면은_새_마크업_0_이고_도면_보기가_바탕과_같다	동작 시험 속 버전 숫자	12	0.13	몇 줄 1/4
+tests/domains/test_production_pen_record_screen.py		test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_note_old	동작 시험 속 버전 숫자	41	0.55	몇 줄 8/23
+tests/domains/test_production_pen_record_screen.py		test_켬_작업_시트_작은_그림_딱지	동작 시험 속 버전 숫자	10	0.24	몇 줄 1/2
+tests/domains/test_production_pen_record_screen.py		test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠김_풀림_PUT	동작 시험 속 버전 숫자	36	0.85	몇 줄 1/23
+tests/domains/test_production_pen_record_screen.py	478	test_수정_요청_창에_고른_도면_큰_그림_칸이_있고_고른_도면에_따라_그림이_바뀐다	HTML 조각	13	0.01	몇 줄 1/6
+tests/domains/test_production_pen_white_1220.py		test_두_화면_모두_화이트_단추와_형광_세_색	동작 시험 속 버전 숫자	7	0.01	몇 줄 1/4
+tests/domains/test_production_per_sheet_only_1127.py	201	test_work_sheet_js_contract	버전 숫자	10	0.0	몇 줄 2/6
+tests/domains/test_production_polish_days_1201.py		test_d4_control_new_and_finished_rework_rows_have_no_tag	동작 시험 속 버전 숫자	12	0.07	몇 줄 1/3
+tests/domains/test_production_polish_days_1201.py	57	test_d1_control_unpressed_line_and_button_text_unchanged	버전 숫자	6	0.0	몇 줄 1/3
+tests/domains/test_production_readonly_log_heads_1202.py	169	test_목록_칸에서_번호_자료를_읽고_핀을_올렸다	버전 숫자	14	0.0	몇 줄 3/7
+tests/domains/test_production_record_words_tone_1127.py	170	test_고친_파일_핀은_싣는_곳마다_같다	버전 숫자	11	0.18	통째
+tests/domains/test_production_restart_card_screen_1201.py		test_date_board_has_no_restart_button_and_assets	동작 시험 속 버전 숫자	21	0.24	몇 줄 2/8
+tests/domains/test_production_rework_pick_screen_1128.py		test_작업_시트에_도면_고르기_창이_실린다	동작 시험 속 버전 숫자	27	0.11	몇 줄 1/16
+tests/domains/test_production_rework_pick_screen_1128.py	212	test_files_contract	코드 글자	25	0.01	몇 줄 1/12
+tests/domains/test_production_selfclaim_css.py	269	test_네_파일_핀	버전 숫자	7	0.01	통째
+tests/domains/test_production_selfclaim_screens.py		test_작업_시트_카드_진행_글_막힘_글_바뀐_기록_까닭_손_체크_창	동작 시험 속 버전 숫자	26	0.07	몇 줄 1/9
+tests/domains/test_production_selfclaim_screens.py	292	test_새_JS_는_화면마다_한_번_싣는_차례	버전 숫자	24	0.01	몇 줄 1/10
+tests/domains/test_production_sheet_app_confirm_1127.py		test_작업_시트_생산_단추는_앱_창으로_묻고_같은_주소로_한_번_저장한다_Node	동작 시험 속 버전 숫자	34	8.7	몇 줄 1/5
+tests/domains/test_production_sheet_app_confirm_1127.py		test_작업_시트_공장_단추도_앱_창으로_묻는다_Node	동작 시험 속 버전 숫자	13	2.15	몇 줄 1/2
+tests/domains/test_production_sheet_app_confirm_1127.py		test_남은_공정_판_보류_해제도_앱_창_공정을_안_체크하는_계정은_기본_창_Node	동작 시험 속 버전 숫자	24	2.22	몇 줄 1/3
+tests/domains/test_production_sheet_app_confirm_1127.py	198	test_핀은_싣는_곳마다_같다	버전 숫자	13	0.01	통째
+tests/domains/test_production_sheet_swipe_1127.py		test_도면_1장_주문도_화면이_열리고_넘김_단추가_없다	동작 시험 속 버전 숫자	9	0.04	몇 줄 1/4
+tests/domains/test_production_sheet_swipe_1127.py		test_도면_여러_장_주문은_넘김_단추와_밀기_스크립트가_같이_있다	동작 시험 속 버전 숫자	12	0.04	몇 줄 1/4
+tests/domains/test_production_sheet_swipe_1127.py	62	test_작업_시트가_밀기_스크립트와_새_CSS_핀을_싣는다	버전 숫자	7	0.0	몇 줄 1/3
+tests/domains/test_production_side_sheet_p2.py	20	test_시트_공통_JS_를_싣고_도메인_시트_핀이_같다	버전 숫자	12	0.0	통째
+tests/domains/test_production_side_sheet_p2.py	34	test_브리핑_목록_60vh_보정과_번들_핀	버전 숫자	6	0.0	통째
+tests/domains/test_production_start_strong_viewer_1127.py	183	test_source_contract_viewer_copies_card_text_only	코드 글자	11	0.0	몇 줄 2/7
+tests/domains/test_production_status_palette_g6.py	219	test_d12_pc_날짜_탭_띠_12px_글은_13_14px	버전 숫자	17	0.01	몇 줄 2/6
+tests/domains/test_production_steps_view_only_1127.py	329	test_files_contract	버전 숫자	12	0.0	몇 줄 2/6
+tests/domains/test_production_strip_legend_pre_1202.py	35	test_pre_measure_swatch_uses_the_bar_piece_token	크기·색·CSS	5	0.0	몇 줄 1/2
+tests/domains/test_production_team_p1.py	64	test_fragment_loader_403_문구와_상세_링크_핀	버전 숫자	7	0.0	몇 줄 1/4
+tests/domains/test_production_thumb_names_1129.py	91	test_핀	버전 숫자	4	0.0	통째
+tests/domains/test_production_ui_modals_1129.py	297	test_D14_꼴_싣는_차례_저장_중_잠금	버전 숫자	22	0.01	몇 줄 2/11
+tests/domains/test_production_ui_review_1128.py	104	test_b1_late_line_css_is_red_and_tight_red_like_pc	크기·색·CSS	13	0.0	몇 줄 1/7
+tests/domains/test_production_ui_review_1128.py	196	test_b3_home_js_reveals_after_showing_the_step_tab_and_pins_moved	버전 숫자	9	0.0	통째
+tests/domains/test_production_ui_review_1129_sheet.py	148	test_D15_위_닫기_글은_아래_닫기와_같은_크기	크기·색·CSS	9	0.0	몇 줄 1/4
+tests/domains/test_production_ui_review_1129_sheet.py	192	test_D1_D2_원문_계약과_핀	버전 숫자	11	0.01	몇 줄 2/7
+tests/domains/test_production_viewer_bottom_1129.py	184	test_원문_계약과_핀	버전 숫자	19	0.0	몇 줄 2/11
+tests/domains/test_production_viewer_zoom_1127.py	215	test_핀	버전 숫자	8	0.0	몇 줄 1/3
+tests/domains/test_production_wording_1126.py		test_no_pan_word_loading_text_and_replaced_label_say_drawing	동작 시험 속 버전 숫자	9	0.39	몇 줄 1/4
+tests/domains/test_production_wording_1126.py		test_factory_request_notice_uses_the_reject_notice_voice_and_numbers	동작 시험 속 버전 숫자	8	0.0	몇 줄 1/4
+tests/domains/test_production_wording_1126.py	258	test_big_button_default_dialog_texts_match_production_buttons	화면 문구	13	0.0	몇 줄 1/9
+tests/domains/test_production_wording_1127_z1.py		test_도면_없는_주문_안내_글은_한_글	동작 시험 속 버전 숫자	8	0.0	몇 줄 2/5
+tests/domains/test_production_wording_1127_z1.py	37	test_도메인_시트_JS_핀은_싣는_곳마다_새_값	버전 숫자	8	0.21	통째
+tests/domains/test_quest_surfaces_retransition_and_team_buttons.py	445	test_asset_pins_current	버전 숫자	19	0.01	통째
+tests/domains/test_regional_share_status_ui.py		test_ask_badge_and_button	동작 시험 속 버전 숫자	7	0.08	몇 줄 1/4
+tests/domains/test_remake_drawing_screen.py	117	test_assets_are_external_and_pinned	버전 숫자	9	0.0	몇 줄 1/4
+tests/domains/test_remake_factory_screen.py		test_tablet_card_and_buttons	동작 시험 속 버전 숫자	9	0.13	몇 줄 1/6
+tests/domains/test_requirements_pinned.py		test_lock_holds_the_pinned_versions	동작 시험 속 버전 숫자	6	0	몇 줄 0/1
+tests/domains/test_requirements_pinned.py	21	test_every_requirement_is_exactly_pinned	그 밖	3	0.0	몇 줄 0/2
+tests/domains/test_review_followup_1108.py	33	test_calculator_dark_theme_amounts_and_fixed_light_backgrounds	크기·색·CSS	7	0.0	몇 줄 1/2
+tests/domains/test_review_followup_1108.py	81	test_status_text_script_pins_bumped	버전 숫자	3	0.0	통째
+tests/domains/test_sales_freelancer_settings.py		test_page_admin_has_edit_controls	동작 시험 속 버전 숫자	7	0.04	몇 줄 1/3
+tests/domains/test_same_customer_notice_wiring.py		test_wizard_page_renders_the_slot	동작 시험 속 버전 숫자	8	0.1	몇 줄 1/2
+tests/domains/test_same_customer_notice_wiring.py	152	test_wizard_shell_pins_css_and_loads_the_script	버전 숫자	11	0.0	몇 줄 1/3
+tests/domains/test_send_trace.py		test_assets_loaded_once_and_old_push_trace_removed	동작 시험 속 버전 숫자	10	0.0	몇 줄 1/6
+tests/domains/test_settlement_channel_render.py		test_channel_asset_pins_are_single_repo_wide	동작 시험 속 버전 숫자	14	8.43	통째
+tests/domains/test_settlement_commission_render.py		test_commission_chain_shares_one_pin	동작 시험 속 버전 숫자	5	0.0	통째
+tests/domains/test_settlement_commission_render.py		test_asset_pin_is_single_repo_wide	동작 시험 속 버전 숫자	5	28.97	통째
+tests/domains/test_settlement_commission_render.py		test_rendered_page_carries_pinned_deferred_assets	동작 시험 속 버전 숫자	10	0.05	통째
+tests/domains/test_settlement_commission_render.py		test_asset_is_linked_once_with_the_commission_pin	동작 시험 속 버전 숫자	4	0.02	몇 줄 0/1
+tests/domains/test_settlement_dashboard_render.py		test_settlement_asset_pins_are_single_repo_wide	동작 시험 속 버전 숫자	14	8.39	통째
+tests/domains/test_settlement_dashboard_render.py		test_rendered_fragment_carries_pinned_assets	동작 시험 속 버전 숫자	12	0.28	통째
+tests/domains/test_settlement_dashboard_render.py		test_full_document_render_also_carries_pinned_assets	동작 시험 속 버전 숫자	9	0.17	통째
+tests/domains/test_settlement_dashboard_render.py	424	test_settlement_assets_are_pinned_in_template	이름(id·class·변수)	12	0.01	통째
+tests/domains/test_settlement_font_scale.py		test_shell_pins_are_single_per_chain	동작 시험 속 버전 숫자	23	0.0	몇 줄 1/4
+tests/domains/test_settlement_operations_render.py		test_asset_pins_are_single_repo_wide_and_match_the_screen	동작 시험 속 버전 숫자	21	8.27	통째
+tests/domains/test_settlement_operations_render.py	1001	test_wired_shell_includes_the_partial_once_with_pinned_deferred_assets	코드 글자	21	0.0	몇 줄 0/6
+tests/domains/test_settlement_products_render.py		test_products_asset_pin_is_single_repo_wide	동작 시험 속 버전 숫자	6	15.51	통째
+tests/domains/test_settlement_products_render.py		test_products_asset_is_linked_once_with_the_shell_pin	동작 시험 속 버전 숫자	6	0.02	몇 줄 0/2
+tests/domains/test_shell_fragment_css_fouc_audit.py		test_orders_dashboard_fragment_runtime_css	동작 시험 속 버전 숫자	39	0.13	몇 줄 2/6
+tests/domains/test_shell_fragment_css_fouc_audit.py		test_shipment_dashboard_fragment_runtime_css	동작 시험 속 버전 숫자	33	0.08	몇 줄 2/4
+tests/domains/test_shipment_as_note_and_map.py		test_decorate_labels_numbers_and_pin_colors	동작 시험 속 버전 숫자	13	0.0	몇 줄 2/6
+tests/domains/test_shipment_as_note_and_map.py	111	test_map_pin_counts_only_name_toward_length_limit	버전 숫자	4	0.0	통째
+tests/domains/test_shipment_asrec_prewarm_perf.py	347	test_client_prewarm_has_inflight_guard_before_run	코드 글자	10	0.0	몇 줄 1/4
+tests/domains/test_shipment_change_alert_render.py	417	test_extras_css_pin_bumped_and_unique	버전 숫자	17	0.0	통째
+tests/domains/test_shipment_change_alert_render.py	452	test_touched_asset_pins_are_unique_repo_wide	버전 숫자	17	0.76	통째
+tests/domains/test_shipment_change_alert_render.py	471	test_shipment_entry_chain_keeps_pin_and_excludes_ack_client	버전 숫자	12	0.0	통째
+tests/domains/test_shipment_change_alert_render.py	485	test_tablet_bundle_pin_untouched	버전 숫자	4	0.0	통째
+tests/domains/test_shipment_date_button_as_count_1201.py	207	test_css_widens_buttons_keeps_font_and_uses_as_row_colors	크기·색·CSS	17	0.01	몇 줄 2/8
+tests/domains/test_shipment_focus_order.py	35	test_짚은_줄에_깜빡임이_끝난_뒤에도_옅은_테두리가_남고_다른_줄을_누르면_사라진다	버전 숫자	15	0.0	몇 줄 1/9
+tests/domains/test_shipment_image_export_load.py	22	test_load_summary_line_in_header_and_pins	코드 글자	3	0.0	통째
+tests/domains/test_shipment_item_workers_screens.py	283	test_assets_pins_and_js_rules	버전 숫자	19	0.01	몇 줄 4/10
+tests/domains/test_shipment_load_split_screens.py	194	test_css_font_sizes_scale_and_no_achromatic	크기·색·CSS	11	0.0	몇 줄 1/3
+tests/domains/test_shipment_pc_card_table.py	174	test_js_pc_카드에서는_줄을_옮기지_않고_이름판은_표에서도_열린다	버전 숫자	11	0.0	몇 줄 2/5
+tests/domains/test_shipment_pc_ready_column.py		test_스위치_켜면_시공시간_뒤_준비_칸	동작 시험 속 버전 숫자	22	0.12	몇 줄 1/9
+tests/domains/test_shipment_pc_ready_column.py	202	test_pc_세부_창_js_가_face_pc_를_붙인다	버전 숫자	9	0.0	몇 줄 3/5
+tests/domains/test_shipment_phone_schedule.py	417	test_JS_는_300줄_아래_싱글턴_jQuery_없음_entry_핀	코드 글자	10	0.0	통째
+tests/domains/test_shipment_separate_items_screens.py	243	test_entry_chain_loads_new_files_with_pins_in_order	버전 숫자	9	0.03	통째
+tests/domains/test_shipment_separate_settings.py		test_settings_page_renders_the_box	동작 시험 속 버전 숫자	20	0.13	몇 줄 1/12
+tests/domains/test_shipment_tablet_columns_contract.py	155	test_day_sheet_assets_pinned_where_shipment_css_loads	버전 숫자	7	0.0	통째
+tests/domains/test_shipment_tablet_columns_contract.py	336	test_cap_strip_js_contract	코드 글자	10	0.0	몇 줄 1/7
+tests/domains/test_shipment_tablet_date_buttons.py	176	test_js_css_contract	크기·색·CSS	21	0.0	몇 줄 1/12
+tests/domains/test_shipment_tablet_drawer.py		test_drawer_as_row_has_as_info_and_lazy_as_tab_log	동작 시험 속 버전 숫자	15	0.05	몇 줄 1/9
+tests/domains/test_shipment_tablet_drawer.py	236	test_entry_chain_loads_ship_sheet_js	버전 숫자	4	0.0	통째
+tests/domains/test_shipment_tablet_drawer.py	265	test_as_log_font_floor_scoped_to_drawer	크기·색·CSS	8	0.0	몇 줄 1/3
+tests/domains/test_shipment_tablet_partner_drop.py	198	test_drop_js_contract_and_pins	버전 숫자	12	0.03	몇 줄 1/8
+tests/domains/test_sqlalchemy_pin_and_rendering.py	23	test_requirements_pin_sqlalchemy_to_one_exact_2_0_release	코드 글자	8	0.02	통째
+tests/domains/test_tablet_as_compare_contract.py	166	test_tablet_bundle_imports_compare_css	버전 숫자	7	0.0	통째
+tests/domains/test_tablet_as_compare_contract.py	175	test_tablet_bundle_imports_compare_css_pinned_version	버전 숫자	5	0.0	통째
+tests/domains/test_tablet_dashboard_sheet_contract.py	66	test_side_sheet_cachebuster_bumped_to_20260713a	버전 숫자	11	0.0	통째
+tests/domains/test_tablet_dashboard_sheet_contract.py	93	test_density_toggle_wired_in_layout_scripts_deferred	버전 숫자	7	0.0	몇 줄 1/3
+tests/domains/test_tablet_day_strip_shared.py	49	test_shipment_and_construction_load_same_pins	코드 글자	17	0.0	몇 줄 1/6
+tests/domains/test_tablet_drawing_workshop_contract.py	120	test_gallery_wires_workshop_js_deferred_with_cachebuster	버전 숫자	7	0.0	몇 줄 1/3
+tests/domains/test_tablet_drawing_workshop_contract.py	285	test_gallery_wires_review_js_deferred_with_cachebuster	버전 숫자	7	0.0	몇 줄 1/3
+tests/domains/test_tablet_rail_contract.py	148	test_bundle_imports_rail_css	버전 숫자	4	0.0	통째
+tests/domains/test_tablet_rail_contract.py	157	test_cache_chain_versions_bumped	버전 숫자	24	0.0	통째
+tests/domains/test_tablet_rail_contract.py	344	test_레일_동기_JS는_강조_접두어를_먼저_본다	버전 숫자	5	0.01	몇 줄 1/3
+tests/domains/test_tablet_t2_contract.py	97	test_mobile_surfaces_imports_landscape_and_side_sheet	버전 숫자	14	0.0	몇 줄 2/4
+tests/domains/test_tablet_t2_contract.py	113	test_mobile_surfaces_parent_cachebuster_bumped	버전 숫자	8	0.0	통째
+tests/domains/test_tablet_t2_contract.py	225	test_side_sheet_js_wired_in_layout_scripts_deferred	버전 숫자	9	0.0	몇 줄 1/3
+tests/domains/test_tablet_t2_contract.py	380	test_mobile_surfaces_imports_measurement_and_kanban_reserved	버전 숫자	9	0.0	몇 줄 2/4
+tests/domains/test_tablet_t2_contract.py	437	test_tablet_measurement_form_wired_in_layout_scripts_deferred	코드 글자	12	0.0	몇 줄 1/4
+tests/domains/test_tablet_t2_contract.py	451	test_split_and_loader_and_measure_js_wired_deferred	코드 글자	13	0.0	몇 줄 1/4
+tests/domains/test_tablet_t2_contract.py	572	test_w16_layout_head_loads_bundle_for_v2_and_v3_cohort	버전 숫자	15	0.0	몇 줄 1/5
+tests/domains/test_tablet_t2_contract.py	741	test_drawing_gallery_bundle_import	버전 숫자	3	0.0	통째
+tests/domains/test_tablet_t2_contract.py	980	test_completion_grid_bundle_import	버전 숫자	4	0.0	통째
+tests/domains/test_tablet_t2_contract.py	1088	test_calc_skin_wired_in_calculator_template_with_cachebuster	버전 숫자	6	0.0	통째
+tests/domains/test_tablet_t2_contract.py	1375	test_drawing_detail_bundle_import	버전 숫자	4	0.0	통째
+tests/domains/test_tablet_t2_contract.py	1410	test_measure_form_stage_options_have_no_letter_prefix	버전 숫자	6	0.0	몇 줄 1/3
+tests/domains/test_tablet_touch_targets_zoom.py	323	test_2차_바뀐_파일_핀은_20261122w	버전 숫자	18	0.0	통째
+tests/domains/test_tablet_touch_targets_zoom.py	392	test_3차_바뀐_파일_핀은_20261123a	버전 숫자	8	0.0	통째
+tests/domains/test_tablet_touch_targets_zoom.py	445	test_4차_바뀐_파일_핀은_20261123b	버전 숫자	11	0.0	통째
+tests/domains/test_urgent_alert_wiring.py	158	test_sound_loaded_before_alert_and_all_asset_versions_match	버전 숫자	9	0.0	몇 줄 1/3
+tests/domains/test_wdcalculator_engine_v2_contract.py	46	test_t4_direct_mode_three_buttons	화면 문구	8	0.0	통째
+tests/domains/test_wdcalculator_engine_v2_contract.py	83	test_wd_line_container_query_primitive	버전 숫자	8	0.0	몇 줄 1/5
+tests/domains/test_wdcalculator_tablet_skin.py	97	test_calculator_template_wiring_defer	버전 숫자	5	0.0	통째
+tests/domains/test_wizard_blank_draft_guard.py	280	test_shell_pins_bumped	버전 숫자	5	0.0	통째
+tests/domains/test_wizard_draft_submit_stops_autosave.py	44	test_shell_pins_bumped_draft_js	버전 숫자	5	0.0	통째
+tests/domains/test_wizard_pending_submit_guard.py	104	test_changed_assets_have_bumped_pins	버전 숫자	10	0.0	몇 줄 1/3
+tests/domains/test_wizard_push_register_safety.py	345	test_wizard_channel_button_registers_then_pushes	코드 글자	19	0.0	몇 줄 1/9
+tests/domains/test_workbench_handover_badge.py	64	test_both_lists_render_badge_and_css_matches_mockup	크기·색·CSS	10	0.0	몇 줄 1/5
+tests/harness/test_order_atomic_write.py		test_pin_write_retries	동작 시험 속 버전 숫자	7	0	통째
+tests/harness/test_orderkeep_root_pin.py		test_project_dir_wins_on_first_pin	동작 시험 속 버전 숫자	6	0	몇 줄 0/1
+tests/harness/test_orderkeep_root_pin.py		test_explicit_start_beats_pin	동작 시험 속 버전 숫자	8	0	몇 줄 0/2
+tests/harness/test_promote_completeness.py		test_pin_only_difference_is_complete	동작 시험 속 버전 숫자	15	0	몇 줄 0/5
+tests/harness/test_promote_own_to_production.py		test_pin_only_conflict_auto_resolved_with_max_token	동작 시험 속 버전 숫자	27	0	몇 줄 1/5
+tests/harness/test_promote_own_to_production.py		test_non_pin_conflict_exits_3_and_keeps_worktree	동작 시험 속 버전 숫자	22	0	몇 줄 0/3
+tests/performance/test_entry_chain_parallel_contract.py	258	test_negative_control_shipment_wiring_is_caught	그 밖	8	0.0	몇 줄 1/3
+tests/performance/test_static_cache_headers.py		test_versioned_css_gets_maxage	동작 시험 속 버전 숫자	6	0.03	몇 줄 0/3
+tests/performance/test_static_cache_headers.py		test_versioned_js_gets_maxage	동작 시험 속 버전 숫자	5	0.02	몇 줄 0/2
+tests/performance/test_static_cache_headers.py	65	test_erp_pro_css_imports_are_all_versioned	그 밖	16	0.0	통째
+tests/security/test_partner_construction_calendar.py	82	test_weather_band_colors_reach_partner_calendar_outside_tower	버전 숫자	11	0.0	몇 줄 2/4
+tests/security/test_partner_mobile_shell.py	73	test_mobile_surfaces_pin_matches_staff_layout	버전 숫자	5	0.0	통째
+tests/services/integrations/test_naver_backfill_route.py	165	test_workbench_asset_pins_move_together	버전 숫자	4	0.0	통째
+tests/services/integrations/test_naver_dock.py		test_dock_js_says_repay_separately_and_asset_pin_moved	동작 시험 속 버전 숫자	16	0.01	몇 줄 1/5
+tests/services/integrations/test_naver_dock.py		test_dock_js_renders_workbench_anchor_and_asset_pin_moved	동작 시험 속 버전 숫자	17	0.02	몇 줄 1/6
+tests/services/integrations/test_naver_dock_household_split.py		test_dock_asset_pin_moved_for_household_split	동작 시험 속 버전 숫자	11	0.0	통째
+tests/services/integrations/test_naver_fulfillment_err_at.py	117	test_the_asset_pin_moved	버전 숫자	3	0.0	통째
+tests/services/integrations/test_naver_origin_cleanup.py	543	test_template_pins_moved_together	버전 숫자	5	0.0	통째
+tests/services/integrations/test_naver_partial_claim_ui.py		test_workbench_pins_moved_to_20260930b	동작 시험 속 버전 숫자	6	0.0	통째
+tests/services/integrations/test_naver_post_action_refresh.py	103	test_the_asset_pin_moved	버전 숫자	3	0.0	통째
+tests/services/integrations/test_naver_repay_followup.py	129	test_workbench_asset_pin_moved_for_the_followup_change	버전 숫자	8	0.0	통째
+tests/services/integrations/test_naver_workbench_async_result.py	406	test_bulk_note_exists_and_asset_pin_moved	버전 숫자	10	0.0	몇 줄 1/3
+tests/services/integrations/test_naver_workbench_mobile.py	166	test_asset_pins_moved_together	버전 숫자	8	0.0	통째
+tests/services/integrations/test_naver_workbench_mobile_p1.py		test_workbench_pins_moved_to_20260930b	동작 시험 속 버전 숫자	5	0.0	통째
+tests/services/integrations/test_naver_workbench_mobile_p2b.py		test_workbench_pins_moved_to_20261108a	동작 시험 속 버전 숫자	6	0.0	통째
+tests/services/integrations/test_naver_workbench_mobile_partials.py		test_to_top_button_is_wired_hidden_by_default_and_desktop_never_shows_it	동작 시험 속 버전 숫자	12	0.04	몇 줄 1/7
+tests/services/integrations/test_naver_workbench_mobile_reaudit.py		test_pretendard_is_loaded_for_phone_width_only_and_pins_moved	동작 시험 속 버전 숫자	9	0.0	몇 줄 1/5
+tests/services/integrations/test_naver_workbench_pc_polish.py		test_pc_pipe_grey_only_touches_the_not_yet_step	동작 시험 속 버전 숫자	10	0.0	몇 줄 1/4
+tests/visual/test_alimtalk_ui_contract.py		test_share_trace_assets_pinned_together	동작 시험 속 버전 숫자	25	0.0	통째
+tests/visual/test_alimtalk_ui_contract.py		test_send_js_wired_in_erp_order_script_chain_with_version	동작 시험 속 버전 숫자	8	0.0	몇 줄 0/3
+tests/visual/test_alimtalk_ui_contract.py		test_trace_js_loaded_globally_exactly_once	동작 시험 속 버전 숫자	15	0.0	몇 줄 1/3
+tests/visual/test_p1_mockup_structure.py		test_p1_shell_hides_desktop_chrome_on_mobile_v2	동작 시험 속 버전 숫자	16	0.0	몇 줄 1/10
+tests/visual/test_share_ui_contract.py		test_share_js_wired_in_erp_order_script_chain_with_version	동작 시험 속 버전 숫자	8	0.0	몇 줄 0/3
+tests/visual/test_wizard_send_ui_contract.py		test_changed_assets_have_bumped_pins	동작 시험 속 버전 숫자	6	0.0	통째
+tests/visual/test_wizard_send_ui_contract.py		test_shell_registers_send_js_with_version_pin	동작 시험 속 버전 숫자	13	0.0	몇 줄 1/4

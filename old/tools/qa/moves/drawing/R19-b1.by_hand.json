@@ -1,0 +1,42 @@
+{
+ "foms/services/orders/drawing_confirm_partial.py:plan_partial_confirm": {
+  "why": "긴 함수에서 취소할 제품 확인 · 고른 key 모으기 · 확정할 것과 뺄 것 가르기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_partial_confirm_is_the_same"
+ },
+ "foms/services/orders/drawing_confirm_partial.py:apply_partial_confirm": {
+  "why": "긴 함수에서 취소한 제품 적기와 뺀 도면 옮기기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_partial_confirm_is_the_same"
+ },
+ "foms/services/orders/final_drawing_gate.py:__all__": {
+  "why": "다른 파일의 이름을 거쳐 내보내던 한 줄(DRAWING_GATED_COMMANDS)을 뺐다. 부르는 쪽이 원래 자리에서 가져온다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_final_gate_names_are_the_same"
+ },
+ "foms/services/orders/drawing_key_safety.py:_attachment_keys_in_use": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_deletable_keys_are_the_same"
+ },
+ "foms/services/orders/drawing_key_safety.py:_inspect_photo_keys_in_use": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_deletable_keys_are_the_same"
+ },
+ "foms/services/drawing_confirm_cleanup.py:superseded_drawing_keys": {
+  "why": "이력에 적힌 key 모으기를 떼어 냈다",
+  "test": "tests/areas/drawing_base/test_same_rules.py::test_superseded_keys_are_the_same"
+ },
+ "foms/services/drawing_confirm_cleanup.py:_superseded_row_clause": {
+  "why": "조회 조건이라 queries/confirm_cleanup.py 의 _superseded_clause 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_superseded_rows_are_the_same"
+ },
+ "foms/services/drawing_confirm_cleanup.py:exclude_superseded_drawing_rows": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_superseded_rows_are_the_same"
+ },
+ "foms/services/drawing_confirm_cleanup.py:superseded_drawing_row_counts": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_superseded_rows_are_the_same"
+ },
+ "foms/services/drawing_confirm_cleanup.py:stray_drawing_rows": {
+  "why": "조회를 queries 로 옮겼다",
+  "test": "tests/areas/drawing_base/test_same_db.py::test_stray_rows_are_the_same"
+ }
+}

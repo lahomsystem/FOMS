@@ -1,0 +1,74 @@
+{
+  "static/js/admin/notices-list.js:el": {
+    "why": "목록과 현황에 똑같이 있던 것을 하나로 모았다. 클래스를 안 주면 빈 글로 본다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::공지마다 상태 · 보이는 방식 · 받는 쪽 · 확인한 사람 수를 보인다"
+  },
+  "static/js/admin/notices-list.js:message": {
+    "why": "두 화면에 똑같이 있던 것을 하나로 모으고, 글을 띄울 칸을 받게 했다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::물어본 뒤에 지우고 목록을 다시 받는다"
+  },
+  "static/js/admin/notices-list.js:requestJson": {
+    "why": "두 화면에 따로 있던 요청 함수를 하나로 모으고, 까닭이 없을 때 보일 글을 받게 했다. 주소 · 머리글 · 오류 글은 전과 같다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::목록을 받지 못하면 까닭을 옛것과 같게 보인다 (%s)"
+  },
+  "static/js/admin/notices-list.js:shortTime": {
+    "why": "두 화면에 똑같이 있던 것을 하나로 모으고 글 잇는 꼴만 바꿨다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::공지마다 상태 · 보이는 방식 · 받는 쪽 · 확인한 사람 수를 보인다"
+  },
+  "static/js/admin/notices-list.js:toDate": {
+    "why": "Number.isNaN 을 쓴다. 늘 숫자를 넣으므로 답은 전과 같다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::공지마다 상태 · 보이는 방식 · 받는 쪽 · 확인한 사람 수를 보인다"
+  },
+  "static/js/admin/notices-list.js:audienceChips": {
+    "why": "글 잇는 꼴과 앞 글자를 보는 법만 바꿨다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::공지마다 상태 · 보이는 방식 · 받는 쪽 · 확인한 사람 수를 보인다"
+  },
+  "static/js/admin/notices-list.js:periodText": {
+    "why": "글 잇는 꼴만 바꿨다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::공지마다 상태 · 보이는 방식 · 받는 쪽 · 확인한 사람 수를 보인다"
+  },
+  "static/js/admin/notices-list.js:renderRow": {
+    "why": "한 줄을 제목 쪽 · 배지 · 단추 · 옆 칸으로 나눠 그린다. 만드는 요소와 차례는 전과 같다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::공지마다 상태 · 보이는 방식 · 받는 쪽 · 확인한 사람 수를 보인다"
+  },
+  "static/js/admin/notices-list.js:render": {
+    "why": "빈 목록일 때의 글을 load 와 함께 쓰는 showEmpty 로 뺐다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::목록을 옛것과 같게 그린다 (%s)"
+  },
+  "static/js/admin/notices-list.js:load": {
+    "why": "목록 화면을 묶음(ListScreen)으로 만들고 async 로 쓴다. 답에서 목록을 꺼내는 일은 itemsIn 이 한다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::목록을 받지 못하면 까닭을 옛것과 같게 보인다 (%s)"
+  },
+  "static/js/admin/notices-list.js:onDelete": {
+    "why": "목록 화면을 묶음(ListScreen)으로 만들고 async 로 쓴다. 묻는 글과 요청은 전과 같다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::물어본 뒤에 지우고 목록을 다시 받는다"
+  },
+  "static/js/admin/notices-status.js:clearMessage": {
+    "why": "현황 화면을 묶음(StatusScreen)으로 만들며 글 칸을 그때 찾는다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::현황을 받지 못하면 까닭을 보이고, 다시 받으면 지운다 (%s)"
+  },
+  "static/js/admin/notices-status.js:num": {
+    "why": "Number.isFinite 를 쓴다. 늘 숫자를 넣으므로 답은 전과 같다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::확인 현황을 옛것과 같게 그린다 (%s)"
+  },
+  "static/js/admin/notices-status.js:renderSummary": {
+    "why": "글 넣는 일을 write 로 모으고, 본사와 협력사를 한 번에 돈다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::확인 현황을 옛것과 같게 그린다 (%s)"
+  },
+  "static/js/admin/notices-status.js:personRow": {
+    "why": "확인 · 읽기만 · 아직을 고르는 일을 stateOf 로 뺐다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::탭 · 안 한 사람만 · 새로 보기를 차례로 눌러도 같다"
+  },
+  "static/js/admin/notices-status.js:renderPeople": {
+    "why": "비었을 때의 글을 emptyText 로 뺐다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::탭 · 안 한 사람만 · 새로 보기를 차례로 눌러도 같다"
+  },
+  "static/js/admin/notices-status.js:selectTab": {
+    "why": "고른 탭을 화면 묶음이 들고 있다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::탭 · 안 한 사람만 · 새로 보기를 차례로 눌러도 같다"
+  },
+  "static/js/admin/notices-status.js:load": {
+    "why": "현황 화면을 묶음(StatusScreen)으로 만들고 async 로 쓴다. 단추를 막고 푸는 때는 전과 같다.",
+    "test": "tests/frontend/notice_board/admin.test.ts::현황을 받지 못하면 까닭을 보이고, 다시 받으면 지운다 (%s)"
+  }
+}

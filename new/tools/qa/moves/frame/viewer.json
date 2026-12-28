@@ -1,0 +1,93 @@
+{
+ "moves": {
+  "frontend/frame/viewer/addresses.ts": {
+   "about": "보관함 파일의 앱 주소.",
+   "from": [
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.open.state.files.isSignedStorageUrl as isSignedAddress",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.open.state.files.encodePath",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.open.state.files.decodePath",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.open.state.files.appStorageKey as keyAfter"
+   ]
+  },
+  "frontend/frame/viewer/arrows.ts": {
+   "about": "이전 · 다음 화살표와 몇 번째인지 보여 주는 표시.",
+   "from": [
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.positionNavButtons as placeArrows",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.updateCounter as markPlace"
+   ]
+  },
+  "frontend/frame/viewer/files.ts": {
+   "about": "받은 파일 정보 맞추기.",
+   "from": [
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.isVideoFile as isVideo"
+   ]
+  },
+  "frontend/frame/viewer/index.ts": {
+   "about": "창을 내놓고 단추와 손짓을 잇는다.",
+   "from": [
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.init",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleKey as onKey",
+    "templates/partials/shared/layout_scripts.html#3:window.fomsIsMobileImageViewer as opensOnThisDevice"
+   ]
+  },
+  "frontend/frame/viewer/open.ts": {
+   "about": "창 열기와 닫기.",
+   "from": [
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.open",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.close"
+   ]
+  },
+  "frontend/frame/viewer/pan-zoom.ts": {
+   "about": "키우고 옮기기.",
+   "from": [
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.updateTransform as draw",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.stageCenter as fromCenter",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.zoomToFocal as zoomAt",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleWheel as onWheel",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.startDrag as onMouseDown",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.doDrag as onMouseMove",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.endDrag as onMouseUp",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.setGestureTransition as followFinger",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.clampPan as keepInside"
+   ]
+  },
+  "frontend/frame/viewer/pool.ts": {
+   "about": "앞뒤 사진 미리 받기와 바꿔 끼우기.",
+   "from": [
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.resetPool as emptyPool",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.ensureImageEl as load",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.setActiveImage as showImage",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.preloadNeighbors as loadNeighbors",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.prunePool as dropFarImages"
+   ]
+  },
+  "frontend/frame/viewer/show.ts": {
+   "about": "지금 차례의 사진이나 영상 보이기.",
+   "from": [
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.render as show",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.prev as showPrevious",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.next as showNext"
+   ]
+  },
+  "frontend/frame/viewer/thumbnails.ts": {
+   "about": "작은 그림 주소 바꾸기.",
+   "from": [
+    "templates/partials/shared/layout_scripts.html#3:window.erpReplaceThumbnailsWithPresigned as keepThumbnailsLasting"
+   ]
+  },
+  "frontend/frame/viewer/touch.ts": {
+   "about": "손가락 손짓.",
+   "from": [
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.beginTouchPan as startPan",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleTouchStart as onStart",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleTouchMove as onMove",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleTouchEnd as onEnd",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleTouchCancel as onCancel",
+    "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.touchDistance as twoFingers"
+   ]
+  }
+ },
+ "screens": [
+  "templates/frame/scripts/image_viewer.html"
+ ]
+}

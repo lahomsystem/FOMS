@@ -1,0 +1,211 @@
+/* 오른쪽 자재표 계산 칸. */
+/* ---- 오른쪽 자재표 계산 칸(bom/panel.ts, 화면 글 '시험 계산') ----
+   제목(ⓘ 안내) → 결과·맞춰 보기(고정) → 스크롤 구역(모듈 · 기본 · 근거 · 규칙 줄).
+   글자: 근거 13px #6e6e73 · 소제목 13px 굵은 검정 · 입력 테두리 #8e8e93(대비 3.26) · 칩 12px 굵게(줄바꿈 없음). */
+.dws-btn.dws-btn-on { background: #e8f1fd; border-color: rgba(0, 113, 227, 0.45); color: #0062c4; }
+.dws-calc {
+  position: relative;                /* 왼쪽 폭 손잡이(.dws-calc-grip) 기준 */
+  flex: 0 0 var(--dws-calc-w, 340px);
+  width: var(--dws-calc-w, 340px);   /* 손잡이로 280~420px(bom/panel.ts setWidth) */
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  word-break: keep-all;              /* '빼/기'·'이하에/서' 처럼 낱말 가운데서 끊기지 않게 */
+  overflow-wrap: anywhere;
+}
+.dws-calc[hidden] { display: none; }
+.dws-calc-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px 0 14px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+.dws-calc-title { font-size: 14px; font-weight: 700; color: #1d1d1f; white-space: nowrap; }
+.dws-calc-badge {
+  font-size: 12px;
+  color: #424245;
+  background: #f2f2f4;
+  border-radius: 980px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.dws-calc-info,
+.dws-calc-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6e6e73;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dws-calc-close { margin-left: auto; }
+.dws-calc-info[aria-expanded="true"] { background: #e8f1fd; color: #0062c4; }
+.dws-calc-info:hover,
+.dws-calc-close:hover { background: rgba(0, 0, 0, 0.05); color: #1d1d1f; }
+.dws-calc-note {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 10px 14px;
+  background: #f5f7fa;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  color: #424245;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dws-calc-note[hidden] { display: none; }
+
+/* 결과 · 맞춰 보기 — 칸 맨 위에 고정(아래 스크롤 구역과 따로 움직인다). 아래 구역(.dws-calc-body)은
+   flex-basis 0 이라 근거·기본을 펴서 길어져도 이 칸을 줄이지 않는다. 그렇지 않으면 1366 에서 이 칸이
+   268→130px 로 줄어 결과가 2줄만 보이고 '더 보기'가 잘린다. 칸 높이가 정말 모자라 아래 구역이 최소
+   120px 밑으로 갈 때만 이 칸이 줄어든다. */
+.dws-calc-top {
+  flex: 0 1 auto;
+  max-height: 45vh;                  /* '더 보기'로 펼쳐도 아래 입력 구역이 남게(넘치면 이 칸만 스크롤) */
+  overflow-y: auto;
+  padding: 0 10px 8px 14px;          /* 위 여백은 머리 줄(.dws-calc-top-head) 안에 둔다 — 아래 설명 */
+  background: #f5f5f7;
+  border-bottom: 2px solid #0071e3;
+  font-size: 13px;
+  color: #1d1d1f;
+}
+.dws-calc-top[hidden] { display: none; }
+/* 제목·요약 칩은 칸 위에 붙여 둔다 — 펼친 칸을 내려도 '결과 · 맞춰 보기'와 요약 칩이 보이게.
+   칸 옆 안쪽 여백만큼 음수 여백으로 넓히고 칸과 같은 바탕을 깔아, 밑으로 지나가는 줄이 위·옆 틈으로
+   비치지 않게 한다. 위 여백은 칸이 아니라 이 줄이 가진다: 크롬은 붙는 자리(top:0)를 스크롤 칸의 위 여백
+   안쪽으로 잡아서, 칸에 위 여백 10px 과 이 줄의 음수 여백 -10px 을 함께 두면 이 줄만 10px 내려가 바로
+   밑의 빈 칸 안내 글 · 첫 결과 줄을 덮는다. */
+.dws-calc-top-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 -10px 0 -14px;           /* .dws-calc-top 옆 안쪽 여백(10·14)만큼 */
+  padding: 10px 10px 6px 14px;
+  background: #f5f5f7;
+}
+.dws-calc-top-title { font-size: 13px; font-weight: 700; color: #1d1d1f; }
+/* 요약은 길면 줄을 바꾼다 — 폭 상한이 없으면 줄바꿈 대신 칸 오른쪽 밖으로 넘쳐 '시트에만 4'가 잘렸다(1366) */
+.dws-calc-chip.dws-calc-score { white-space: normal; border-radius: 8px; max-width: 100%; box-sizing: border-box; }
+.dws-calc-res {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 28px;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.dws-calc-res:last-child { border-bottom: 0; }
+.dws-calc-res .dws-calc-val { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.dws-calc-res .dws-calc-chip { margin-left: auto; }
+.dws-calc-res-sub .dws-calc-val { font-weight: 500; }
+.dws-calc-res-extra .dws-calc-val { font-weight: 500; color: #424245; }
+.dws-calc-sec-name { flex: 0 0 48px; font-size: 12px; font-weight: 600; color: #6e6e73; }
+.dws-calc-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 2px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #0062c4;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dws-calc-more:hover { background: rgba(0, 113, 227, 0.08); }
+.dws-calc-chip {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  border-radius: 980px;
+  padding: 2px 8px;
+}
+.dws-calc-chip-ok { background: #e7f6ec; color: #1b7f3b; }
+.dws-calc-chip-warn { background: #fff4e0; color: #8f5400; }
+.dws-calc-chip-bad { background: #fdecec; color: #b42318; }
+.dws-calc-chip-todo,
+.dws-calc-chip-extra { background: #ebebef; color: #55555a; }
+
+/* 스크롤 구역 — 모듈(펼침) · 기본(값이 차면 한 줄 요약) · 줄마다 계산 근거(접힘) · 규칙 줄 */
+.dws-calc-body { flex: 1 1 0; min-height: 120px; overflow-y: auto; padding: 2px 12px 24px 14px; font-size: 13px; color: #1d1d1f; }
+.dws-calc-fold { padding: 2px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.07); }
+.dws-calc-fold-head { display: flex; align-items: center; gap: 8px; }
+.dws-calc-fold-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 36px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.dws-calc-fold-mark { flex: 0 0 12px; color: #6e6e73; }
+.dws-calc-fold-label { min-width: 0; }
+.dws-calc-fold-body { padding: 0 0 10px; }
+.dws-calc-fold-body[hidden] { display: none; }
+.dws-calc-add { flex: 0 0 auto; }
+.dws-calc-fold-head .dws-calc-small { margin-top: 0; }
+.dws-calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.dws-calc-field { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #424245; min-width: 0; }
+.dws-calc-field[hidden] { display: none; }
+.dws-calc-field input,
+.dws-calc-field select,
+.dws-calc-mods input,
+.dws-calc-mods select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  box-sizing: border-box;
+  border: 1px solid #8e8e93;         /* 대비 3.26(이전 1.38) — 빈 칸이 어디 있는지 보이게 */
+  border-radius: 6px;
+  padding: 5px 7px;
+  font: inherit;
+  font-size: 14px;
+  color: #1d1d1f;
+  background: #ffffff;
+}
+.dws-calc-field input:focus,
+.dws-calc-field select:focus,
+.dws-calc-mods input:focus,
+.dws-calc-mods select:focus { outline: 2px solid rgba(0, 113, 227, 0.45); outline-offset: 0; border-color: #0071e3; }
+.dws-calc-field input:disabled,
+.dws-calc-field select:disabled,
+.dws-calc-mods input:disabled,
+.dws-calc-mods select:disabled { background: #f5f5f7; color: #6e6e73; border-color: #c7c7cc; }
+.dws-calc-small { margin-top: 8px; min-height: 32px; padding: 6px 12px; font-size: 13px; }
+.dws-calc-mods { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.dws-calc-mods th { font-size: 12px; font-weight: 600; color: #6e6e73; text-align: left; padding: 0 3px 3px; }
+.dws-calc-mods td { padding: 2px 3px; }
+.dws-calc-mods th:first-child, .dws-calc-mods td:first-child { width: 22px; }
+.dws-calc-mods th:last-child, .dws-calc-mods td:last-child { width: 46px; }

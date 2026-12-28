@@ -1,0 +1,70 @@
+{% extends parent_template|default("orders/layout.html") %}
+
+{% block head %}
+<title>가구 주문 목록 - 가구 주문 관리 시스템</title>
+<link rel="stylesheet" href="{{ asset_url('dist/order-list.css') }}">
+{% endblock %}
+
+{% block content %}
+<script defer src="{{ asset_url('dist/order-list.js') }}"></script>
+{% from 'partials/shared/channel_mark.html' import channel_mark %}
+{% from 'partials/shared/channel_mark.html' import partner_mark %}
+<div class="erp-pro order-list-container">
+    {# 확인을 기다리는 네이버 주문이 있을 때만 보인다. #}
+    {% if naver_triage_pending %}
+    <div class="naver-inbox-strip" role="status">
+        <span class="naver-inbox-strip__count">{{ naver_triage_pending }}</span>
+        <div class="naver-inbox-strip__text">
+            <div class="naver-inbox-strip__title">네이버 새 수집</div>
+            {# 네이버는 본품과 옵션을 따로 주므로, 상품이 아니라 묶음(집)으로 센 수다. #}
+            <div class="naver-inbox-strip__sub">주문 만들기·확인 대기 {{ naver_triage_pending }}집</div>
+        </div>
+        <a href="{{ url_for('admin.naver_ingest_triage') }}"
+           class="btn btn-success btn-sm naver-inbox-strip__btn">확인하기</a>
+    </div>
+    {% endif %}
+
+    <header class="order-list-page-header">
+        <h1 class="order-list-page-header__title">
+            <i class="fas fa-list-alt"></i>
+            <span>주문 관리</span>
+        </h1>
+        <div class="order-list-page-header__actions">
+            {% include 'partials/shared/foms_font_scale_control.html' %}
+            <a href="{{ url_for('order_pages.add_order') }}" class="erp-pro-btn erp-pro-btn--primary">
+                <i class="fas fa-plus"></i>
+                <span>새 주문</span>
+            </a>
+        </div>
+    </header>
+
+    {# 도구바의 검색 칸과 열 거르기가 이 폼으로 보낸다. 보이는 것은 없다. #}
+    <form method="get" action="{{ url_for('order_pages.index') }}" id="main-filter-form" class="d-none"
+        data-current-status="{{ current_status or '' }}" data-current-region="{{ current_region or '' }}">
+    </form>
+
+    {% include 'order_list/toolbar.html' %}
+
+    <form action="{{ url_for('order_pages.bulk_action') }}" method="post" id="bulk-action-form">
+        <div class="order-list-table-container">
+            <div class="table-responsive table-fixed-header">
+                <table class="table table-bordered table-hover erp-mobile-card-table">
+                    {% include 'order_list/table_head.html' %}
+                    <tbody>
+                        {% set ns = namespace(copy_counters={}) %}
+                        {% for order in orders %}
+                        {% include 'order_list/order_row.html' %}
+                        {% else %}
+                        <tr>
+                            <td colspan="16" class="text-center">주문 내역이 없습니다.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+    {# 줄마다 있는 휴지통 단추가 이 폼으로 보낸다. 어느 주문인지는 단추의 formaction 에 있다. #}
+    <form id="order-trash-move-form" method="post"></form>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{
+  "collect_shipment_change_alerts": {"why": "이벤트 읽기를 queries 의 events_of_orders 로 옮겼다.", "test": "tests/areas/ship_assign/test_change_events.py::test_내가_확인한_뒤에_바뀐_것만_미확인이다"},
+  "_invalidate_shipment_after_workers": {"why": "service/after_save.py 로 옮겼다. 저장 뒤에 하는 일은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_캐시를_못_비워도_저장은_끝난다"},
+  "_sync_linked_as_workers": {"why": "service/after_save.py 로 옮겼다. 저장 뒤에 하는 일은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_묶인_AS_의_시공자도_같이_바뀐다"},
+  "_notify_load_change": {"why": "service/after_save.py 로 옮겼다. 저장 뒤에 하는 일은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_상차지를_바꿨다가_되돌리면_알림도_따라간다"},
+  "_ITEM_LOAD_KEY": {"why": "읽은 본문을 확인하는 service/save_request.py 로 옮겼다. 글자와 답은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_상차지"},
+  "_LOAD_SHAPE_MESSAGE": {"why": "읽은 본문을 확인하는 service/save_request.py 로 옮겼다. 글자와 답은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_상차지"},
+  "_LOAD_UNKNOWN_MESSAGE": {"why": "읽은 본문을 확인하는 service/save_request.py 로 옮겼다. 글자와 답은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_상차지"},
+  "_LOAD_NO_ITEM_MESSAGE": {"why": "읽은 본문을 확인하는 service/save_request.py 로 옮겼다. 글자와 답은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_상차지"},
+  "_LOAD_FREELANCER_MESSAGE": {"why": "읽은 본문을 확인하는 service/save_request.py 로 옮겼다. 글자와 답은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_프리랜서는_상차지만_못_바꾼다"},
+  "_MAIN_ROW_KEY": {"why": "읽은 본문을 확인하는 service/save_request.py 로 옮겼다. 글자와 답은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_본_시공자_줄"},
+  "_MAIN_ROW_ONLY_WORKERS_MESSAGE": {"why": "읽은 본문을 확인하는 service/save_request.py 로 옮겼다. 글자와 답은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_본_시공자_줄"},
+  "_MAIN_ROW_MISSING_MESSAGE": {"why": "읽은 본문을 확인하는 service/save_request.py 로 옮겼다. 글자와 답은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_본_시공자_줄"},
+  "_MAIN_ROW_OTHER_KEYS": {"why": "읽은 본문을 확인하는 service/save_request.py 로 옮겼다. 글자와 답은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_본_시공자_줄"},
+  "_ItemWorkersRefused": {"why": "거절 하나로 모은 SaveRefused 가 대신한다. 답의 번호와 글은 같다.", "test": "tests/areas/ship_assign/test_save_address.py::test_시공자"},
+  "_workers_sep_map": {"why": "저장을 맡은 service 로 옮겼다.", "test": "tests/areas/ship_assign/test_save_address.py::test_시공자"},
+  "_shipment_edit_decision": {"why": "두 파일에 똑같이 있던 권한 판단을 routes/guards.py 의 shipment_edit_gate 로 모았다.", "test": "tests/areas/ship_assign/test_save_address.py::test_권한"},
+  "api_erp_shipment_update": {"why": "본문 읽기 · 저장 · 저장 뒤 일 · 답 만들기로 나눴다.", "test": "tests/areas/ship_assign/test_save_address.py::test_시공자"},
+  "_stored_ack_response": {"why": "영수증 읽기를 queries 의 stored_answer 로 옮겼다.", "test": "tests/areas/ship_assign/test_change_ack.py::test_같은_열쇠로_두_번_오면_처음_답을_다시_준다"},
+  "_ack_permission_gate": {"why": "두 파일에 똑같이 있던 권한 판단을 routes/guards.py 의 shipment_edit_gate 로 모았다.", "test": "tests/areas/ship_assign/test_change_ack.py::test_권한"},
+  "_invalidate_shipment_dashboard_cache": {"why": "화면 캐시를 새 자리의 같은 함수로 비운다.", "test": "tests/areas/ship_assign/test_change_ack.py::test_캐시를_못_비워도_확인은_끝난다"},
+  "api_shipment_change_ack": {"why": "확인을 적는 부분을 _write_ack 로 나눴다.", "test": "tests/areas/ship_assign/test_change_ack.py::test_확인하면_미확인이_모두_사라진다"}
+}

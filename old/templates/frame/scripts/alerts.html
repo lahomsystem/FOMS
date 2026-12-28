@@ -1,0 +1,25 @@
+{# 로그인한 사람에게만 싣는 알림 · 긴급 호출 · 공지 · 내 할 일.
+   나눠 보기의 옆 칸(?pane=1)은 바깥 화면의 것을 쓴다. #}
+{% if current_user and request.args.get('pane') != '1' %}
+{% if area_is_new('alerts') %}{% include 'alerts/panel.html' %}{% else %}{% include 'partials/shared/erp_mobile_notification_panel.html' %}{% endif %}
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-panel.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-notification.js') }}" defer></script>{% endif %}
+{# 알림을 눌러 들어온 주소(?open_notif=번호)면 알림 목록이 뜬 뒤에 그 줄을 짚는다. #}
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-focus.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-notification-focus.js') }}" defer></script>{% endif %}
+{% if area_is_new('alerts') %}{% include 'alerts/urgent_call.html' %}{% else %}{% include 'partials/shared/urgent_call.html' %}{% endif %}
+{% if area_is_new('alerts') %}
+<script type="module" src="{{ asset_url('dist/alerts-urgent-call.js') }}"></script>
+{% else %}
+<script src="{{ asset_url('js/foms/urgent-call-order.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/urgent-call.js') }}" defer></script>
+{% endif %}
+{# 도면 수정 요청은 종 표시만으로는 놓치기 쉬워 확인 창으로 알린다. #}
+<link rel="stylesheet" href="{{ asset_url('dist/frame-drawing-alert.css') }}">
+<script type="module" src="{{ asset_url('dist/frame-drawing-alert.js') }}"></script>
+{% if area_is_new('notice_board') %}{% include 'notice_board/popup.html' %}{% else %}{% include 'partials/shared/notice_popup.html' %}{% endif %}
+<script type="module" src="{{ asset_url('dist/overlay-fab.js') }}"></script>
+{% if flag_my_tasks %}{% include 'my_tasks/shell.html' %}{% endif %}
+{# 당일 실측 확인 창은 영업 팀만 다시 불러온다. 받는 사람 규칙은 recipients.expand_team_codes('SALES') 와 같아야 한다. #}
+{% set _alert_sync_target = ((current_user.team or '')|string|trim|upper) in ('SALES', 'MEASURE') %}
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-alert-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}" defer></script>{% endif %}
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-push.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-push.js') }}" defer></script>{% endif %}
+{% endif %}

@@ -1,0 +1,20 @@
+/* 이미지 섹션 AS — 도면팀 AS 도면 · AS 사진 카드(시안 2026-12-24-as-request-drawer-flow ③). 주문 화면과 폰 주문 상세가 함께 쓴다. */
+.erp-attachment-tile-grid > .foms-as-img { grid-column: 1 / -1; min-width: 0; }
+.foms-as-img__sub { margin: 8px 0 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; color: #be185d; }
+.foms-as-img__sub small { color: #64748b; font-weight: 500; }
+.foms-as-img__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 10px; }
+.foms-as-img__card { display: block; min-width: 0; padding: 8px; border: 1px solid #dee2e6; border-radius: 8px; background: #fff; color: inherit; font: inherit; text-align: left; text-decoration: none; }
+.foms-as-img__badge { display: inline-block; margin-bottom: 4px; padding: 1px 8px; border-radius: 6px; background: #fce7f3; border: 1px solid #f472b6; color: #be185d; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 800; }
+.foms-as-img__card .foms-as-kind-tag { margin-bottom: 4px; }
+.foms-as-img__pic { display: grid; place-items: center; width: 100%; height: 150px; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: #fff; }
+button.foms-as-img__pic { cursor: zoom-in; }
+.foms-as-img__pic img,
+.foms-as-img__pic video { display: block; width: 100%; height: 150px; object-fit: contain; }
+.foms-as-img__pic--pdf { background: #fff5f5; color: #b91c1c; font-weight: 800; font-size: calc(24px * var(--foms-fs, 1)); }
+.foms-as-img__pic--file { background: #f8fafc; color: #64748b; font-weight: 800; font-size: calc(24px * var(--foms-fs, 1)); }
+button.foms-as-img__pic--pdf,
+button.foms-as-img__pic--file { cursor: pointer; }
+.foms-as-img__row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; font-size: calc(13px * var(--foms-fs, 1)); }
+.foms-as-img__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foms-as-img__btns { display: flex; flex: none; gap: 4px; }
+.foms-as-img__btn { flex: none; padding: 5px 11px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.5; cursor: pointer; text-decoration: none; }

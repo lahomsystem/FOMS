@@ -1,0 +1,17 @@
+{% extends "orders/layout.html" %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-v2-cs-hero.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-call-log.css') }}">
+{# MOBILE-DELETE-01: 삭제 후 목록 복귀 시 되돌리기 토스트 스타일(셸 변형 무관). #}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">
+{% if area_is_new('order_new') %}<link rel="stylesheet" href="{{ asset_url('dist/order-new-resume.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-draft-resume.css') }}">{% endif %}
+{% endblock %}
+
+{% block content %}
+{% include 'orders/partials/dashboard_main.html' %}
+{% endblock %}
+
+{# 이 화면 JS(통화 기록 · 부재중 칩 · 단계 강제 변경 · 관리자 강제 진행 사유 시트 · 삭제 되돌리기)와 그 마크업은
+   scripts 블록이 아니라 orders/partials/dashboard_main.html 끝에 둔다 — 여기에만 두면 다른 탭에서 셸 스왑으로
+   들어올 때 [부재중] 칩 등이 죽었다(2026-11-18, tests/contracts/test_shell_fragment_script_parity.py). #}

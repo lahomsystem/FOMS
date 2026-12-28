@@ -1,0 +1,4 @@
+/* 승인 화면은 표가 짧아 넓게 펼치면 읽기 어렵다. 부트스트랩의 폭보다 좁게 잡는다. */
+.container.operations-approval {
+  max-width: 640px;
+}

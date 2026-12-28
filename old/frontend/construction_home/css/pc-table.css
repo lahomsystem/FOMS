@@ -1,0 +1,148 @@
+/* PC 주문 표: 머리줄, 칸의 바탕, 칸마다의 폭. */
+#erp-grid {
+  font-size: 1rem;
+}
+
+/* 머리줄은 목록을 내려도 위에 붙어 있다. */
+#erp-grid thead {
+  position: relative;
+  z-index: 11;
+}
+
+#erp-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background-color: #f8f9fa !important; /* noqa: FOMS1 — 공통 표 모양이 머리줄 바탕을 !important 로 투명하게 만들어, 붙어 있는 머리줄 뒤로 글자가 비친다 */
+  box-shadow: inset 0 -1px 0 #dee2e6, 0 2px 6px rgba(15, 23, 42, 0.06);
+  color: #495057;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 칸의 바탕. */
+#erp-grid tbody td {
+  padding: 1rem 0.75rem;
+  border-right: 1px solid #e9ecef;
+  border-bottom: 1px solid #e9ecef;
+  font-size: 1rem;
+  vertical-align: middle;
+}
+
+#erp-grid tbody td:last-child {
+  border-right: none;
+}
+
+/* 경보 · 단계 칸은 배지만 들어가 위아래를 좁힌다. */
+#erp-grid tbody td:nth-child(1),
+#erp-grid tbody td:nth-child(2) {
+  padding: 0.5rem 0.75rem;
+}
+
+#erp-grid tbody td:nth-child(1) {
+  vertical-align: top;
+}
+
+/* 바탕과 같은 값이지만 적어 둔다. 주문 현황을 거쳐 오면 그 화면의 스타일이 이 칸을 위로 붙이기 때문이다. */
+#erp-grid tbody td:nth-child(2) {
+  vertical-align: middle;
+}
+
+@media (min-width: 993px) {
+  #erp-grid {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  #erp-grid thead th,
+  #erp-grid tbody td {
+    font-size: 0.875rem;
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  #erp-grid tbody td {
+    padding: 0.75rem 0.5rem;
+    border-right-color: #f0f0f0;
+  }
+
+  /* 칸마다의 폭. 머리줄과 줄에 함께 쓴다. 주문 현황을 거쳐 오면 그 화면의 표 스타일이 남아 있어, 선택자의 힘이 그보다 약하면 폭이 달라진다. */
+  #erp-grid :is(thead th, tbody td):nth-child(1) { /* 경보 */
+    width: 90px;
+    min-width: 90px;
+  }
+
+  #erp-grid :is(thead th, tbody td):nth-child(2) { /* 단계 */
+    width: 80px;
+    min-width: 80px;
+  }
+
+  #erp-grid :is(thead th, tbody td):nth-child(3) { /* 현재 작업 */
+    width: 180px;
+    min-width: 180px;
+  }
+
+  /* 고객 · 연락처. 더 좁히면 이름이 한 글자씩 꺾인다. */
+  #erp-grid :is(thead th, tbody td):nth-child(4),
+  #erp-grid :is(thead th, tbody td):nth-child(5) {
+    width: 120px;
+    min-width: 120px;
+  }
+
+  #erp-grid :is(thead th, tbody td):nth-child(6) { /* 주소 */
+    width: 280px;
+    min-width: 280px;
+    max-width: 350px;
+  }
+
+  #erp-grid :is(thead th, tbody td):nth-child(7) { /* 제품 */
+    width: 200px;
+    min-width: 200px;
+    max-width: 250px;
+  }
+
+  /* 실측일 · 시공일 */
+  #erp-grid :is(thead th, tbody td):nth-child(8),
+  #erp-grid :is(thead th, tbody td):nth-child(9) {
+    width: 100px;
+    min-width: 100px;
+  }
+
+  #erp-grid :is(thead th, tbody td):nth-child(10) { /* 담당 */
+    width: 70px;
+    min-width: 70px;
+  }
+
+  /* 첨부 · 상세 */
+  #erp-grid :is(thead th, tbody td):nth-child(11),
+  #erp-grid :is(thead th, tbody td):nth-child(12) {
+    width: 60px;
+    min-width: 60px;
+    text-align: center;
+  }
+
+  #erp-grid :is(thead th, tbody td):nth-child(13) { /* 열기 */
+    width: 50px;
+    min-width: 50px;
+    text-align: center;
+  }
+
+  /* 제품이 여럿이면 한 줄에 하나씩 놓는다. */
+  #erp-grid tbody td:nth-child(7) div {
+    margin-bottom: 2px;
+    line-height: 1.4;
+  }
+
+  #erp-grid tbody td:nth-child(7) div:last-child {
+    margin-bottom: 0;
+  }
+
+  /* 날짜 배지는 단계 · 경보 배지와 크기가 같다. */
+  #erp-grid tbody td:nth-child(8) .badge,
+  #erp-grid tbody td:nth-child(9) .badge {
+    font-size: 0.85rem;
+  }
+}

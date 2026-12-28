@@ -1,0 +1,14 @@
+/* 실측을 마친 주문 카드에 붙는 표시. */
+.foms-measure-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #15803d;
+  background: rgba(21, 128, 61, 0.1);
+  border-radius: 999px;
+}
+.foms-measure-done i { font-size: 0.82rem; }

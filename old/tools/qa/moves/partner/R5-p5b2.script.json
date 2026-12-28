@@ -1,0 +1,39 @@
+{
+  "moves": {
+    "frontend/partner_portal/items/items.ts": {
+      "about": "제품 항목 카드를 더하고 빼고, 저장할 때 적힌 값과 사진을 모은다.",
+      "from": [
+        "static/js/partner/partner-items.js:MAX_ITEMS",
+        "static/js/partner/partner-items.js:MAX_SPEC_ROWS",
+        "static/js/partner/partner-items.js:cloneTemplate",
+        "static/js/partner/partner-items.js:renumber",
+        "static/js/partner/partner-items.js:refreshSpecs",
+        "static/js/partner/partner-items.js:refreshItems",
+        "static/js/partner/partner-items.js:onWidthPaste",
+        "static/js/partner/partner-items.js:addSpecRow",
+        "static/js/partner/partner-items.js:addItem",
+        "static/js/partner/partner-items.js:onClick",
+        "static/js/partner/partner-items.js:readSpecRows",
+        "static/js/partner/partner-items.js:readItem",
+        "static/js/partner/partner-items.js:collect as collectItems",
+        "static/js/partner/partner-items.js:init as initItems"
+      ]
+    },
+    "frontend/partner_portal/items/rail.ts": {
+      "about": "제품 항목의 왼쪽 목록.",
+      "from": [
+        "static/js/partner/partner-items-rail.js:WIDE",
+        "static/js/partner/partner-items-rail.js:text as valueOf",
+        "static/js/partner/partner-items-rail.js:firstSpec",
+        "static/js/partner/partner-items-rail.js:Rail",
+        "static/js/partner/partner-items-rail.js:@35 as cards",
+        "static/js/partner/partner-items-rail.js:@39 as select",
+        "static/js/partner/partner-items-rail.js:@45 as render",
+        "static/js/partner/partner-items-rail.js:@72 as setText",
+        "static/js/partner/partner-items-rail.js:@77 as summary",
+        "static/js/partner/partner-items-rail.js:@88 as bind",
+        "static/js/partner/partner-items-rail.js:@113 as bindRail"
+      ]
+    }
+  }
+}

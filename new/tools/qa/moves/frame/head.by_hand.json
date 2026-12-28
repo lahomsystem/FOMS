@@ -1,0 +1,142 @@
+{
+  "templates/partials/shared/layout_head.html#9:initGlobalSocketIO": {
+    "why": "설정 읽기 · 파일 기다리기 · 듣기 달기를 함수로 나눴다. 새 스크립트는 Socket.IO 파일 다음에 돌아 못 받았다는 이벤트를 놓칠 수 있어, 문서를 다 읽은 뒤에도 한 번 확인해 알린다.",
+    "test": "tests/frontend/frame/socket.test.ts::못 받았다는 이벤트가 먼저 지나갔어도 문서를 다 읽으면 알린다"
+  },
+  "templates/partials/shared/layout_head.html#9:@720": {
+    "why": "설정을 인자로 받고, 폴링만 쓸 때의 두 값을 덮어쓴 새 객체를 돌려준다. 값은 같다.",
+    "test": "tests/frontend/frame/socket.test.ts::설정에 맞는 방법으로 연결을 한 번 연다: %s"
+  },
+  "templates/partials/shared/layout_head.html#9:@738": {
+    "why": "타입을 붙인 page 로 io 와 전역 이름을 읽는다.",
+    "test": "tests/frontend/frame/socket.test.ts::Socket.IO 가 사라진 뒤 연결을 찾으면 null 을 준다"
+  },
+  "templates/partials/shared/layout_head.html#9:initGlobalSocketIO.clearSocketAndScheduleReconnect": {
+    "why": "늘 2000 으로만 부르던 시간을 상수로 바꾸고, 겹쳐 있던 조건을 뒤집어 먼저 끝낸다.",
+    "test": "tests/frontend/frame/socket.test.ts::기다리는 사이 달라졌으면 그때의 연결을 본다: %s"
+  },
+  "templates/partials/shared/layout_head.html#9:initGlobalSocketIO.refreshErpNotificationUI": {
+    "why": "묶음으로 받던 두 값을 인자로 받고, 배지를 새로 읽는 갈래를 refreshBadge 로 떼었다.",
+    "test": "tests/frontend/frame/socket.test.ts::배지 도구가 없으면 옛 함수로 새로 읽고, 펼친 목록만 다시 부른다: %s"
+  },
+  "templates/partials/shared/layout_head.html#9:initGlobalSocketIO.globalHandlers.onConnect": {
+    "why": "개발용 기록을 debug 로 남기고 있는지 묻는 조건을 짧게 썼다. 부르는 차례는 같다.",
+    "test": "tests/frontend/frame/socket.test.ts::연결되면 종과 알림 창을 맞춘다"
+  },
+  "templates/partials/shared/layout_head.html#9:initGlobalSocketIO.globalHandlers.onConnectError": {
+    "why": "다시 이을 시간이 상수라 넘기지 않는다.",
+    "test": "tests/frontend/frame/socket.test.ts::기다리는 사이 달라졌으면 그때의 연결을 본다: %s"
+  },
+  "templates/partials/shared/layout_head.html#9:initGlobalSocketIO.globalHandlers.onDisconnect": {
+    "why": "다시 이을 까닭 셋을 목록으로 바꿨다.",
+    "test": "tests/frontend/frame/socket.test.ts::끊긴 까닭에 따라 2초 뒤 다시 잇는다: %s"
+  },
+  "templates/partials/shared/layout_head.html#9:initGlobalSocketIO.globalHandlers.onConnected": {
+    "why": "개발용 기록을 debug 로 남긴다.",
+    "test": "tests/frontend/frame/socket.test.ts::연결되면 종과 알림 창을 맞춘다"
+  },
+  "templates/partials/shared/layout_head.html#9:initGlobalSocketIO.globalHandlers.onErpNotification": {
+    "why": "값이 없으면 먼저 끝내고, 급한 창과 도면 창만 가른다.",
+    "test": "tests/frontend/frame/socket.test.ts::알림이 오면 알맞은 창에 넘긴다: %s"
+  },
+  "static/js/foms/theme.js:systemTheme": {
+    "why": "어느 브라우저에나 있는 matchMedia 가 있는지 묻던 줄을 뺐다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::저장한 테마가 %s 일 때 기기 색 · 화면 폭 · 화면 바뀜을 따라간다"
+  },
+  "static/js/foms/theme.js:isMobileThemeViewport": {
+    "why": "어느 브라우저에나 있는 matchMedia 가 있는지 묻던 줄을 뺐다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::저장한 테마가 %s 일 때 기기 색 · 화면 폭 · 화면 바뀜을 따라간다"
+  },
+  "static/js/foms/theme.js:readStoredPreference": {
+    "why": "쓰지 않는 오류 이름만 뺐다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::저장소가 막혀도 화면은 바꾼다: %s"
+  },
+  "static/js/foms/theme.js:resolveAppliedTheme": {
+    "why": "한 군데서만 부르던 preferenceToTheme 을 안에 넣었다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::밖에서 부르는 테마 함수가 같다"
+  },
+  "static/js/foms/theme.js:syncToggleUi": {
+    "why": "찾은 단추를 변수에 담지 않고 바로 돈다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::테마를 고르면 저장하고 바로 바꾼다: %s"
+  },
+  "static/js/foms/theme.js:applyTheme": {
+    "why": "어두운지를 한 번만 따지고 meta 가 있는지 묻는 조건을 짧게 썼다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::색을 알리는 meta 가 없어도 테마를 바꾼다"
+  },
+  "static/js/foms/theme.js:setTheme": {
+    "why": "쓰지 않는 오류 이름만 뺐다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::저장소가 막혀도 화면은 바꾼다: %s"
+  },
+  "static/js/foms/theme.js:bindThemeClickDelegation": {
+    "why": "듣는 일만 남기고 한 번만 거는 표시는 bindOnce 로 모았다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::옛 스크립트가 이미 듣고 있으면 다시 걸지 않는다"
+  },
+  "static/js/foms/theme.js:bindOffcanvasResync": {
+    "why": "듣는 일만 남기고 한 번만 거는 표시는 bindOnce 로 모았다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::옛 스크립트가 이미 듣고 있으면 다시 걸지 않는다"
+  },
+  "static/js/foms/theme.js:bindMainContentResync": {
+    "why": "듣는 일만 남기고 한 번만 거는 표시는 bindOnce 로 모았다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::옛 스크립트가 이미 듣고 있으면 다시 걸지 않는다"
+  },
+  "static/js/foms/theme.js:bindViewportThemeListener": {
+    "why": "한 번만 거는 표시 넷을 한 함수에 모았다. 거는 차례는 같다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::옛 스크립트가 이미 듣고 있으면 다시 걸지 않는다"
+  },
+  "static/js/foms/theme.js:init": {
+    "why": "나뉘어 있던 네 함수를 bindOnce 하나로 부르고, matchMedia 가 있는지 묻던 줄을 뺐다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::저장한 테마가 %s 일 때 기기 색 · 화면 폭 · 화면 바뀜을 따라간다"
+  },
+  "static/js/foms/font-scale.js:current": {
+    "why": "속성 이름을 상수로 썼다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::머리가 붙여 둔 글자 크기를 보여 준다: %s"
+  },
+  "static/js/foms/font-scale.js:render": {
+    "why": "조절기를 그리는 일을 화면 크기와 함께 쓰는 showPercent 로 옮겼다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::글자 크기는 70~150% 안에서 바뀌고 100% 면 저장을 지운다"
+  },
+  "static/js/foms/font-scale.js:reapply": {
+    "why": "타입을 붙인 page 로 전역 이름을 읽는다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::탭을 옮기거나 뒤로 가면 그 탭의 글자 크기를 다시 붙인다"
+  },
+  "static/js/foms/font-scale.js:save": {
+    "why": "저장 열쇠와 처음 값을 인자로 받아 화면 크기도 함께 쓴다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::저장 열쇠나 머리의 함수가 없으면 저장하지 않는다"
+  },
+  "static/js/foms/ui-zoom.js:currentPct": {
+    "why": "속성 이름을 상수로 썼다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::머리가 붙여 둔 화면 크기에서 이어 간다: %s"
+  },
+  "static/js/foms/ui-zoom.js:apply": {
+    "why": "저장은 글자 크기와 함께 쓰는 savePercent 로 옮기고, 어느 브라우저에나 있는 Event 를 감싸던 try 를 뺐다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::화면 크기는 70~130% 안에서 10% 씩 바뀌고 100% 면 저장을 지운다"
+  },
+  "static/js/foms/ui-zoom.js:render": {
+    "why": "조절기를 그리는 일을 글자 크기와 함께 쓰는 showPercent 로 옮겼다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::화면 크기는 70~130% 안에서 10% 씩 바뀌고 100% 면 저장을 지운다"
+  },
+  "static/js/foms/tablet-density-toggle.js:readStored": {
+    "why": "저장한 값이 없는 때를 타입에 맞게 먼저 가른다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::화면이 바뀌면 저장한 행 높이를 새 표에 적는다: %s"
+  },
+  "static/js/foms/tablet-density-toggle.js:writeStored": {
+    "why": "쓰지 않는 오류 이름만 뺐다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::저장소가 막혀도 화면은 바꾼다: %s"
+  },
+  "static/js/foms/tablet-density-toggle.js:applyToTargets": {
+    "why": "찾기와 적기를 한 try 안에 두었다. 적는 일은 오류를 내지 않는다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::행 높이 단추가 잘못 적혀 있어도 멈추지 않는다: %s"
+  },
+  "static/js/foms/tablet-density-toggle.js:syncButtons": {
+    "why": "찾은 단추를 변수에 담지 않고 바로 돈다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::행 높이를 고르면 표에 적고 저장한다: %s"
+  },
+  "static/js/foms/tablet-density-toggle.js:restoreAll": {
+    "why": "찾은 묶음을 변수에 담지 않고 바로 돈다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::행 높이를 고르면 표에 적고 저장한다: %s"
+  },
+  "static/js/foms/visual-viewport.js:syncKeyboardInset": {
+    "why": "듣기를 거는 줄까지 한 함수에 담고, 높이를 못 재면 처음에 끝내므로 돌 일이 없던 안쪽 갈래를 뺐다.",
+    "test": "tests/frontend/frame/view-settings.test.ts::자판이 가린 높이를 화면 크기 배율로 나눠 적는다"
+  }
+}

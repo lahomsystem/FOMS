@@ -1,0 +1,475 @@
+/* 태블릿 가로 화면의 할인 · 배송 띠와 진행 견적 칸. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.wdc-tablet-v2 .wdc2-strip {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+    margin-bottom: 10px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill {
+    background: var(--wdc2-surface);
+    border: 1px solid var(--wdc2-line);
+    border-radius: 12px;
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill__l {
+    font-size: calc(11px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-muted);
+    letter-spacing: 0.04em;
+    flex: none;
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill__sign {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-danger);
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill__sign--plus {
+    color: #3A6291;
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill__field .mb-3 {
+    margin: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+  }
+
+  body.wdc-tablet-v2 .wdc2-strip .form-label,
+  body.wdc-tablet-v2 .wdc2-strip .form-text {
+    display: none !important; /* noqa: FOMS1 — 부트스트랩의 .d-block 이 !important 라서 */
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill__field .form-control {
+    height: 36px;
+    min-height: 36px;
+    width: 104px;
+    border: 1.5px solid var(--wdc2-border-strong);
+    border-radius: 8px;
+    text-align: right;
+    padding: 0 10px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill__chk {
+    display: flex;
+    align-items: center;
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill__chk .mb-3 {
+    margin: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill__chk .form-check {
+    padding-left: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill__chk .form-check-input {
+    margin: 0;
+    width: 19px;
+    height: 19px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-pill__chk .form-check-label {
+    font-size: calc(12px * var(--foms-fs, 1));
+    color: #54595F;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  body.wdc-tablet-v2 .wdc2-abar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    height: 64px;
+    padding: 0 18px calc(0px + env(safe-area-inset-bottom, 0px));
+    background: var(--wdc2-surface);
+    border-top: 1px solid var(--wdc2-line);
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  body.wdc-tablet-v2 .wdc2-abar__grow {
+    flex: 1 1 auto;
+  }
+
+  body.wdc-tablet-v2 .wdc2-abar__label {
+    font-size: calc(11px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-muted);
+    letter-spacing: 0.05em;
+  }
+
+  body.wdc-tablet-v2 .wdc2-abar__row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-abar__val {
+    font-size: calc(25px * var(--foms-fs, 1));
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--wdc2-accent-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  body.wdc-tablet-v2 .wdc2-abar__live {
+    font-size: calc(10.5px * var(--foms-fs, 1));
+    color: #9AA0A9;
+  }
+
+  body.wdc-tablet-v2 .wdc2-abar__add {
+    height: 46px;
+    border-radius: 10px;
+    border: none;
+    background: var(--wdc2-accent);
+    color: #fff;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 800;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--wdc2-panel-w);
+    z-index: 1020;
+    background: var(--wdc2-panel-bg);
+    border-left: 1px solid var(--wdc2-line);
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__cur {
+    flex: none;
+    background: var(--wdc2-surface);
+    border-bottom: 1px solid var(--wdc2-line);
+    padding: 13px 16px 11px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__curhd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__curhd b {
+    font-size: calc(12.5px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--wdc2-accent);
+  }
+
+  body.wdc-tablet-v2 .wdc2-bl {
+    display: flex;
+    justify-content: space-between;
+    font-size: calc(12.5px * var(--foms-fs, 1));
+    color: #54595F;
+    padding: 3px 0;
+  }
+
+  body.wdc-tablet-v2 .wdc2-bl b {
+    font-weight: 700;
+    color: var(--wdc2-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.wdc-tablet-v2 .wdc2-bl--minus b {
+    color: var(--wdc2-danger);
+  }
+
+  body.wdc-tablet-v2 .wdc2-mut {
+    color: #9AA0A9;
+    font-size: calc(11px * var(--foms-fs, 1));
+  }
+
+  body.wdc-tablet-v2 .wdc2-bl--total {
+    border-top: 1px solid #EFEDE7;
+    margin-top: 6px;
+    padding-top: 8px;
+    font-size: calc(13px * var(--foms-fs, 1));
+  }
+
+  body.wdc-tablet-v2 .wdc2-bl--total b {
+    font-size: calc(19px * var(--foms-fs, 1));
+    font-weight: 900;
+    color: var(--wdc2-accent-ink);
+    letter-spacing: -0.01em;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__list {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 11px 14px 0;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__lh {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__lh b {
+    font-size: calc(12.5px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__cnt {
+    font-size: calc(11px * var(--foms-fs, 1));
+    color: var(--wdc2-muted);
+    font-weight: 700;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__grow {
+    flex: 1 1 auto;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__toggle .wd-unit-price-toggle-wrap {
+    gap: 5px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__toggle .form-check-input {
+    margin: 0;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__toggle label {
+    font-size: calc(10.5px * var(--foms-fs, 1));
+    color: var(--wdc2-muted);
+    font-weight: 700;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 8px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel #estimatesListContainer {
+    display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard {
+    background: var(--wdc2-surface);
+    border: 1px solid var(--wdc2-line);
+    border-radius: 11px;
+    padding: 10px 13px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__r1 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__grow {
+    flex: 1 1 auto;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__no {
+    flex: none;
+    font-size: calc(11px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-muted);
+    white-space: nowrap;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__r2 {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    margin-top: 2px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__nm {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: calc(12.5px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--wdc2-ink);
+    line-height: 1.45;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__pen {
+    flex: none;
+    border: none;
+    background: transparent;
+    color: #B4B0A6;
+    font-size: calc(11px * var(--foms-fs, 1));
+    padding: 2px 5px;
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__amt {
+    flex: none;
+    margin-left: auto;
+    font-size: calc(15.5px * var(--foms-fs, 1));
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--wdc2-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__ln {
+    font-size: calc(11.5px * var(--foms-fs, 1));
+    color: var(--wdc2-sub);
+    margin-top: 4px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__unit {
+    font-size: calc(10.5px * var(--foms-fs, 1));
+    color: var(--wdc2-muted);
+    margin-top: 3px;
+    line-height: 1.4;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__opt {
+    font-size: calc(11px * var(--foms-fs, 1));
+    color: var(--wdc2-sub);
+    margin-top: 3px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__note {
+    font-size: calc(10.5px * var(--foms-fs, 1));
+    color: var(--wdc2-muted);
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px dashed #E6E4DE;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__note + .wdc2-qcard__note {
+    margin-top: 2px;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__acts {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__act {
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid #E0DDD5;
+    background: var(--wdc2-subtle);
+    font-size: calc(11.5px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: #54595F;
+    padding: 0 14px;
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-qcard__act--danger {
+    color: var(--wdc2-danger);
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__foot {
+    flex: none;
+    background: var(--wdc2-surface);
+    border-top: 1px solid var(--wdc2-line);
+    padding: 12px 16px 13px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__sum {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__suml {
+    font-size: calc(11.5px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-muted);
+    letter-spacing: 0.04em;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__sumv {
+    font-size: calc(21px * var(--foms-fs, 1));
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--wdc2-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__btns {
+    display: flex;
+    gap: 8px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__new {
+    flex: 1 1 0;
+    height: 44px;
+    border-radius: 10px;
+    border: 1.5px solid var(--wdc2-border-strong);
+    background: var(--wdc2-surface);
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: #54595F;
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__save {
+    flex: 1.4 1 0;
+    height: 44px;
+    border-radius: 10px;
+    border: none;
+    background: var(--wdc2-ink);
+    color: #fff;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-panel__new:disabled,
+  body.wdc-tablet-v2 .wdc2-panel__save:disabled {
+    opacity: 0.45;
+  }
+}

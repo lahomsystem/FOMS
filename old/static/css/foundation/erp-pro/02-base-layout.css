@@ -1,0 +1,107 @@
+/* ===== Base Styles ===== */
+.erp-pro {
+  font-family: var(--erp-font-family);
+  background-color: var(--erp-bg-main);
+  color: var(--erp-text-primary);
+  min-height: calc(100vh / var(--foms-ui-zoom, 1));
+}
+
+:where(a[href], button, [role="button"], input, select, textarea, .btn, .erp-pro-btn):focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+/* ===== Page Header ===== */
+.erp-pro-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--erp-space-md) var(--erp-space-lg);
+  background: var(--erp-bg-card);
+  border-bottom: 1px solid var(--erp-border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.erp-pro-header__title {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-sm);
+  font-size: var(--erp-font-size-lg);
+  font-weight: 600;
+  color: var(--erp-text-primary);
+  margin: 0;
+}
+
+.erp-pro-header__title svg,
+.erp-pro-header__title i {
+  color: var(--erp-primary);
+  font-size: 1.25rem;
+}
+
+.erp-pro-header__actions {
+  display: flex;
+  gap: var(--erp-space-sm);
+}
+
+/* ===== Sub Navigation (Tabs) ===== */
+.erp-pro-nav {
+  display: flex;
+  gap: var(--erp-space-xs);
+  padding: var(--erp-space-sm) var(--erp-space-lg);
+  background: var(--erp-bg-card);
+  border-bottom: 1px solid var(--erp-border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  /* 스크롤해도 전역 메뉴 바로 밑에 붙어 있는다(2026-11-04). 전역 메뉴 높이는
+     erp-sub-nav-sticky.js 가 --foms-global-nav-sticky-h 로 넣는다. */
+  position: sticky;
+  top: var(--foms-global-nav-sticky-h, 0px);
+  z-index: 101;
+}
+
+/* 머리+탭을 감싼 짧은 상자 안에서는 sticky 가 상자 끝에서 풀린다 — 상자를 풀어
+   탭이 페이지 본문 상자 기준으로 붙게 한다. 숨김 규칙은 !important 라 그대로 이긴다. */
+.foms-shell-desktop-only:has(> .erp-pro-nav) {
+  display: contents;
+}
+
+.erp-pro-nav::-webkit-scrollbar {
+  height: 4px;
+}
+
+.erp-pro-nav::-webkit-scrollbar-thumb {
+  background: var(--erp-border-dark);
+  border-radius: var(--erp-radius-full);
+}
+
+.erp-pro-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-xs);
+  padding: var(--erp-space-sm) var(--erp-space-md);
+  font-size: var(--erp-font-size-sm);
+  font-weight: 500;
+  color: var(--erp-text-secondary);
+  text-decoration: none;
+  border-radius: var(--erp-radius);
+  white-space: nowrap;
+  transition: all var(--erp-transition-fast);
+}
+
+.erp-pro-nav-item:hover {
+  color: var(--erp-primary);
+  background: var(--erp-bg-hover);
+}
+
+.erp-pro-nav-item.active {
+  color: var(--erp-primary);
+  background: var(--erp-primary-bg);
+  font-weight: 600;
+}
+
+.erp-pro-nav-item i {
+  font-size: 0.875rem;
+}

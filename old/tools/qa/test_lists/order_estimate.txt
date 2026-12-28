@@ -1,0 +1,4 @@
+# 주문 견적서 미리 보기의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_erp_estimate.py
+tests/domains/test_estimate_service.py
+tests/domains/test_order_share_estimate.py

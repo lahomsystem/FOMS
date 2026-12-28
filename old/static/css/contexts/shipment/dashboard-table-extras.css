@@ -1,0 +1,1426 @@
+.shipment-row {
+                border-bottom: 1px solid #e9ecef;
+              }
+
+              /* 칸 세로 선 — 예전엔 칸마다 인라인 스타일이었다(2026-11-23 여기로 옮김). PC 카드 모양(pc-card-table.css)은 이 선을 지운다. */
+              #shipment-dashboard-table > thead > tr > th:not(:last-child),
+              #shipment-dashboard-table > tbody > tr.shipment-row > td:not(:last-child) {
+                border-right: 1px solid #e0e0e0;
+              }
+
+              /* PC 카드 모양 전용 마크업(틈 줄 · 번호 · 시공자 칸 단추) — PC 문지기(pc-card-table.css) 밖에서는 숨긴다. */
+              #shipment-dashboard-table .shipment-card-gap,
+              #shipment-dashboard-table .shipment-card-no,
+              #shipment-dashboard-table .shipment-th-no,
+              #shipment-dashboard-table .shipment-wk-btn {
+                display: none;
+              }
+
+              .shipment-customer-done {
+                background-color: #cfe2ff;
+              }
+
+              .erp-shipment-mobile-summary {
+                display: none;
+              }
+
+              @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #btn-reset-column-widths,
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #btn-export-image {
+                  display: none !important;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary {
+                  display: grid;
+                  gap: 0.75rem;
+                  margin-bottom: 1rem;
+                  padding: 1rem;
+                  border: 1px solid #dfe7f3;
+                  border-radius: 16px;
+                  background: linear-gradient(180deg, #f7fbff 0%, #ffffff 100%);
+                  box-shadow: 0 2px 12px rgba(17, 24, 39, 0.08);
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary__eyebrow {
+                  display: block;
+                  margin-bottom: 0.125rem;
+                  color: #556b82;
+                  font-size: 0.75rem;
+                  font-weight: 700;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary__title-row {
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 0.75rem;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary__title {
+                  margin: 0;
+                  color: #131e29;
+                  font-size: 1rem;
+                  font-weight: 700;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary__count {
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  min-height: 32px;
+                  padding: 0.25rem 0.75rem;
+                  border-radius: 999px;
+                  background: #ebf8ff;
+                  color: #0057d2;
+                  font-size: 0.75rem;
+                  font-weight: 700;
+                  white-space: nowrap;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary__chips {
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 0.5rem;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary__chip,
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary__action {
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  min-height: 44px;
+                  padding: 0.5rem 0.875rem;
+                  border-radius: 12px;
+                  font-size: 0.875rem;
+                  font-weight: 700;
+                  text-decoration: none;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary__chip {
+                  background: #f3f6fb;
+                  color: #556b82;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary__action {
+                  gap: 0.375rem;
+                  border: 1px solid rgba(0, 112, 242, 0.2);
+                  background: #f7fbff;
+                  color: #0057d2;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-shipment-mobile-summary__action--secondary {
+                  border-color: #dfe7f3;
+                  background: #fff;
+                  color: #131e29;
+                }
+              }
+
+              .measurement-panel-list {
+                max-height: 260px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                padding: 4px 14px 4px 4px;
+                scrollbar-gutter: stable;
+              }
+
+              .erp-scheduler-panel-col {
+                --erp-scheduler-panel-width: 380px;
+                flex: 0 0 auto;
+                width: min(var(--erp-scheduler-panel-width), 100%);
+                max-width: 100%;
+              }
+
+              .erp-scheduler-card {
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
+              }
+
+              .erp-shipment-table-col {
+                min-width: 0;
+              }
+
+              .measurement-panel-item {
+                display: block;
+                padding: 10px 12px;
+                border-radius: 10px;
+                text-decoration: none;
+                color: #212529;
+                border: 1px solid #f1f3f5;
+                background: #fff;
+                margin-bottom: 6px;
+              }
+
+              .measurement-panel-item-oneline {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
+                padding: 5px 6px;
+                margin-bottom: 4px;
+                border-radius: 6px;
+              }
+
+              .erp-scheduler-panel-row {
+                display: flex;
+                align-items: center;
+                gap: 2px;
+                width: 100%;
+                max-width: 100%;
+                min-width: 0;
+                flex-wrap: nowrap;
+              }
+
+              .erp-scheduler-panel-row .badge {
+                flex: 0 0 auto;
+              }
+
+              .measurement-panel-item-oneline .measurement-panel-date {
+                font-size: 0.85rem;
+                white-space: nowrap;
+              }
+
+              .measurement-panel-item-oneline .measurement-panel-day {
+                font-size: 0.8rem;
+                color: #6c757d;
+              }
+
+              .measurement-panel-item-oneline .badge-count {
+                font-size: 0.85rem;
+                min-width: 24px;
+                padding: 2px 5px;
+                margin-left: auto !important;
+                background: #0d6efd;
+                color: #fff;
+              }
+
+              .measurement-panel-item.is-selected {
+                border-color: #0d6efd;
+                box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.2);
+              }
+
+              .measurement-panel-item.is-weekend {
+                background: #fff7e6;
+              }
+
+              .measurement-panel-item.is-holiday {
+                background: #fff1f1;
+              }
+
+              .measurement-panel-item.is-today {
+                border-color: #198754;
+              }
+
+              @media (max-width: 991.98px) {
+                .measurement-panel-list {
+                  max-height: 120px;
+                }
+              }
+
+              .remaining-panel-table {
+                max-height: 260px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                padding-right: 14px;
+                scrollbar-gutter: stable;
+              }
+
+              .remaining-panel-table .table {
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
+                table-layout: fixed;
+              }
+
+              .remaining-panel-table .text-end {
+                text-align: right !important;
+                white-space: nowrap;
+              }
+
+              .remaining-panel-table th:first-child,
+              .remaining-panel-table td:first-child {
+                width: 112px;
+                min-width: 112px;
+                white-space: nowrap;
+              }
+
+              .remaining-panel-table th:last-child,
+              .remaining-panel-table td:last-child {
+                white-space: nowrap;
+              }
+
+              .remaining-panel-date {
+                display: inline-block;
+                white-space: nowrap;
+              }
+
+              .remaining-panel-table .table> :not(caption)>*>* {
+                padding: 0.35rem 0.4rem;
+              }
+
+              .remaining-panel-table .table tr.table-danger {
+                background: #fff1f1;
+              }
+
+              .remaining-panel-table .badge {
+                display: inline-block;
+                font-size: 0.75rem;
+              }
+
+              .shipment-table .badge-count {
+                background: #0d6efd;
+                color: #fff;
+                font-size: 0.95rem;
+                min-width: 42px;
+                text-align: center;
+                padding: 6px 10px;
+              }
+
+              .shipment-table {
+                min-width: 1020px;
+                font-size: 0.875rem;
+              }
+
+              .shipment-table th,
+              .shipment-table td {
+                white-space: nowrap;
+                vertical-align: middle;
+                font-size: 0.875rem;
+              }
+
+              .shipment-table tbody tr {
+                transition: none !important;
+              }
+
+              .shipment-table tbody tr:hover {
+                box-shadow: none !important;
+                position: static !important;
+                z-index: auto !important;
+                background-color: transparent !important;
+              }
+
+              .shipment-table.table-hover>tbody>tr:hover>* {
+                background-color: inherit !important;
+              }
+
+              .shipment-table .shipment-address-cell {
+                /* width/min-width/max-width → colgroup + shipment-dashboard-columns.css 에서 관리 */
+                white-space: normal;
+                vertical-align: top;
+              }
+
+              .shipment-table .shipment-address-text {
+                font-size: 0.875rem;
+                color: #212529;
+                line-height: 1.25;
+              }
+
+              .shipment-table .cell-wrap {
+                white-space: normal;
+                word-break: break-word;
+              }
+
+              /* .shipment-table .shipment-product-cell: width/min-width/max-width → colgroup + shipment-dashboard-columns.css 에서 관리 */
+
+              .shipment-address-block {
+                max-width: 100%;
+              }
+
+              .shipment-site-extra-list {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                width: 100%;
+              }
+
+              .shipment-site-extra-list li.shipment-site-extra-row {
+                display: flex;
+                gap: 2px;
+                margin-bottom: 0;
+                min-height: 0;
+                align-items: flex-start;
+              }
+
+              .shipment-site-extra-list li.shipment-site-extra-row+li.shipment-site-extra-row {
+                margin-top: 0;
+              }
+
+              .shipment-workers-list {
+                display: flex;
+                flex-direction: column;
+                flex-wrap: nowrap;
+                gap: 4px;
+              }
+
+              .shipment-worker-cell {
+                font-weight: 500;
+                text-align: center;
+              }
+
+              .shipment-worker-cell[style*="background-color"] {
+                color: #000000 !important;
+              }
+
+              .shipment-table tbody tr:hover td.shipment-worker-cell,
+              .shipment-table tbody tr:hover td.shipment-worker-cell[style*="background-color"],
+              td.shipment-worker-cell[style*="background-color"]:hover {
+                background-color: inherit !important;
+                background: inherit !important;
+                color: #000000 !important;
+              }
+
+              .shipment-table tbody tr:hover td.shipment-worker-cell[data-worker-bg-color] {
+                background-color: var(--worker-bg-color, inherit) !important;
+                background: var(--worker-bg-color, inherit) !important;
+                color: #000000 !important;
+              }
+
+              .shipment-saved-dropdown {
+                background: #fff;
+                border: 1px solid #dee2e6;
+                border-radius: 6px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                padding: 4px 0;
+              }
+
+              .shipment-saved-dropdown .dropdown-item {
+                display: block;
+                padding: 6px 12px;
+                white-space: nowrap;
+                cursor: pointer;
+              }
+
+              .shipment-saved-dropdown .dropdown-item:hover {
+                background: #f8f9fa;
+              }
+
+              .site-extra-color-black {
+                color: #000 !important;
+              }
+
+              .site-extra-color-red {
+                color: #c00 !important;
+              }
+
+              .site-extra-color-blue {
+                color: #06c !important;
+              }
+
+              .site-extra-color-green {
+                color: #080 !important;
+              }
+
+              .site-extra-color-orange {
+                color: #f80 !important;
+              }
+
+              .site-extra-color-purple {
+                color: #609 !important;
+              }
+
+              .site-extra-color-brown {
+                color: #840 !important;
+              }
+
+              .site-extra-color-navy {
+                color: #006 !important;
+              }
+
+
+              .shipment-address-block .address-row-actions {
+                opacity: 0;
+                max-height: 0;
+                overflow: hidden;
+                margin: 0;
+                padding: 0;
+                min-height: 0;
+                border: none;
+                transition: opacity 0.15s;
+              }
+
+              .shipment-address-block.show-add-actions .address-row-actions {
+                opacity: 1;
+                max-height: 2.5em;
+                overflow: visible;
+                margin-bottom: 4px;
+              }
+
+              .shipment-site-extra-row .site-extra-view {
+                display: none;
+                line-height: 1.25;
+                cursor: pointer;
+                padding: 1px 0;
+                white-space: pre-wrap;
+                word-break: break-word;
+                overflow-wrap: anywhere;
+                min-width: 0;
+                flex: 1 1 auto;
+              }
+
+              .shipment-site-extra-row .site-extra-edit {
+                display: none !important;
+              }
+
+              .shipment-site-extra-row.has-value .site-extra-view {
+                display: block !important;
+              }
+
+              .shipment-site-extra-row.has-value .site-extra-edit {
+                display: none !important;
+              }
+
+              .shipment-site-extra-static {
+                display: flex;
+                gap: 4px;
+                align-items: flex-start;
+                margin-bottom: 2px;
+              }
+
+              .shipment-site-extra-static .shipment-site-extra-static-icon {
+                flex: 0 0 auto;
+                font-size: 0.6em;
+                line-height: 1;
+                margin-top: 4px;
+              }
+
+              .shipment-site-extra-static .shipment-site-extra-static-text {
+                flex: 1 1 auto;
+                min-width: 0;
+                line-height: 1.25;
+                padding: 1px 0;
+                white-space: pre-wrap;
+                word-break: break-word;
+                overflow-wrap: anywhere;
+              }
+
+              .shipment-as-material-line {
+                white-space: pre-wrap;
+              }
+
+              .shipment-site-extra-row .line-remove-btn {
+                display: none;
+                margin-left: 2px;
+                padding: 0 4px;
+                height: auto;
+                line-height: 1.2;
+                font-size: 0.9em;
+                border: none;
+                background: transparent;
+                color: #dc3545;
+              }
+
+              .shipment-site-extra-row .line-remove-btn:hover {
+                background: #fee2e2;
+              }
+
+              .shipment-site-extra-row.editing:not(.has-value) .site-extra-edit {
+                display: flex !important;
+              }
+              .shipment-edit-list {
+                --shipment-edit-action-size: 2rem;
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                min-height: 1.5em;
+              }
+
+              .shipment-text-row {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                min-width: 0;
+              }
+
+              .shipment-text-row .shipment-text-view {
+                display: none;
+                line-height: 1.25;
+                cursor: pointer;
+                padding: 1px 0;
+                white-space: pre-wrap;
+                word-break: break-word;
+                overflow-wrap: anywhere;
+                min-width: 0;
+                flex: 1 1 auto;
+              }
+
+              .shipment-text-row .shipment-text-edit {
+                display: none !important;
+                width: 100%;
+                min-width: 0;
+                flex: 1 1 auto;
+                align-items: center;
+              }
+
+              .shipment-text-row.has-value .shipment-text-view {
+                display: block !important;
+              }
+
+              .shipment-text-row.is-empty .shipment-text-view {
+                display: block !important;
+                color: #6c757d;
+              }
+
+              .shipment-text-row.is-empty .shipment-text-view:empty::before {
+                content: attr(data-empty-placeholder);
+              }
+
+              .shipment-text-row.editing .shipment-text-view {
+                display: none !important;
+              }
+
+              .shipment-text-row.editing .shipment-text-edit {
+                display: flex !important;
+              }
+
+              .shipment-text-input {
+                min-width: 7.5rem;
+                width: 1%;
+              }
+
+              .shipment-text-edit .shipment-btn-load-saved-text-row,
+              .shipment-text-edit .btn-remove-shipment-text-row {
+                width: var(--shipment-edit-action-size);
+                height: var(--shipment-edit-action-size);
+                padding: 0;
+                flex: 0 0 var(--shipment-edit-action-size);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+              }
+
+              .shipment-text-list-single {
+                width: 100%;
+              }
+
+              .shipment-text-list-single .shipment-text-row,
+              .shipment-text-list-single .shipment-text-view,
+              .shipment-text-list-single .shipment-text-edit {
+                width: 100%;
+              }
+
+              /* --- 편집 오버레이 v2(데스크톱 전용): table-layout:fixed + td overflow:hidden 때문에
+                 좁은 컬럼에서 input-group이 짓눌린다. 편집 중인 행만 카드형 에디터로 셀 위에 띄운다
+                 (스프레드시트 셀 에디터 패턴). 우측 끝 편집 컬럼(시공자)은 우측 기준으로 펼쳐
+                 표/화면 밖 이탈을 막는다. 모바일 카드 뷰는 기존 동작 유지. --- */
+              @media (min-width: 993px) {
+                #shipment-dashboard-table td.shipment-field-cell:has(.shipment-text-row.editing) {
+                  overflow: visible;
+                }
+                #shipment-dashboard-table .shipment-text-row.editing {
+                  position: relative;
+                  min-height: var(--shipment-edit-action-size, 2rem);
+                }
+                #shipment-dashboard-table .shipment-text-row.editing .shipment-text-edit {
+                  position: absolute;
+                  left: -6px;
+                  top: 50%;
+                  transform: translateY(-50%);
+                  width: max-content;
+                  min-width: 17rem;
+                  max-width: 24rem;
+                  z-index: 40;
+                  background: #fff;
+                  border: 1px solid #cbd5e1;
+                  border-radius: 8px;
+                  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.16);
+                  padding: 4px;
+                  gap: 4px;
+                }
+                #shipment-dashboard-table td[data-col-key="construction_workers"] .shipment-text-row.editing .shipment-text-edit {
+                  left: auto;
+                  right: -6px;
+                }
+                #shipment-dashboard-table .shipment-text-row.editing .shipment-text-input {
+                  border: 1px solid transparent;
+                  background: #f8fafc;
+                  border-radius: 6px !important;
+                  height: var(--shipment-edit-action-size, 2rem);
+                }
+                #shipment-dashboard-table .shipment-text-row.editing .shipment-text-input:focus {
+                  background: #fff;
+                  border-color: #86b7fe;
+                  box-shadow: none;
+                }
+                #shipment-dashboard-table .shipment-text-row.editing .shipment-btn-load-saved-text-row,
+                #shipment-dashboard-table .shipment-text-row.editing .btn-remove-shipment-text-row {
+                  border: 0;
+                  border-radius: 6px !important;
+                  color: #64748b;
+                  background: transparent;
+                }
+                #shipment-dashboard-table .shipment-text-row.editing .shipment-btn-load-saved-text-row:hover {
+                  background: #eef2f7;
+                  color: #0d6efd;
+                }
+                #shipment-dashboard-table .shipment-text-row.editing .btn-remove-shipment-text-row:hover {
+                  background: #fee2e2;
+                  color: #dc2626;
+                }
+              }
+
+              .shipment-table td[data-label="시공시간"],
+              .shipment-table td[data-label="도면담당자"],
+              .shipment-table td[data-label="시공자"] {
+                min-width: 10rem;
+              }
+
+              .shipment-edit-list .actions-on-hover {
+                opacity: 0;
+                max-height: 0;
+                overflow: hidden;
+                margin: 0;
+                padding: 0;
+                transition: opacity 0.15s;
+              }
+
+              .shipment-edit-list.show-add-actions .actions-on-hover {
+                opacity: 1;
+                max-height: 2.5em;
+                overflow: visible;
+                margin-top: 4px;
+              }
+
+              @media (hover: none) {
+                @media (min-width: 769px) {
+                  .shipment-edit-list .actions-on-hover {
+                    opacity: 1 !important;
+                    max-height: 2.5em !important;
+                    overflow: visible !important;
+                    margin-top: 4px !important;
+                  }
+                }
+              }
+
+              .shipment-site-extra-row.editing:not(.has-value) .site-extra-placeholder {
+                display: inline;
+                color: #6c757d;
+                font-size: 0.9rem;
+              }
+
+              .shipment-site-extra-row.editing .site-extra-placeholder {
+                display: none;
+              }
+
+              @media (hover: none) {
+                .shipment-site-extra-row .site-extra-edit {
+                  display: flex !important;
+                }
+
+                .shipment-site-extra-row.has-value .site-extra-view {
+                  display: none !important;
+                }
+
+                /* 모바일이 아닌 터치 디바이스에서만 현장주소 + 버튼 항상 표시 (모바일은 빈곳 클릭 시 표시) */
+                @media (min-width: 769px) {
+                  .shipment-address-block .address-row-actions {
+                    opacity: 1;
+                    max-height: 2.5em;
+                    overflow: visible;
+                    margin-bottom: 4px;
+                  }
+                }
+              }
+
+              .shipment-product-list .shipment-product-line {
+                white-space: normal;
+                overflow-wrap: anywhere;
+              }
+
+              .shipment-spec-list .shipment-spec-line {
+                white-space: nowrap;
+              }
+
+              /* ???: ????/?????/??? ?? row ?? ?? ?? */
+              @media (max-width: 991.98px) {
+                .shipment-edit-list {
+                  --shipment-edit-action-size: 2.25rem;
+                }
+
+                .shipment-edit-list .shipment-text-view,
+                .shipment-edit-list .shipment-text-input {
+                  font-size: 0.75rem !important;
+                }
+
+                .shipment-edit-list .shipment-text-row {
+                  gap: 2px !important;
+                  min-height: 0 !important;
+                }
+
+                .shipment-edit-list .shipment-text-input {
+                  padding: 0.5rem 0.625rem !important;
+                  min-width: 8rem !important;
+                  min-height: 44px !important;
+                  height: 44px !important;
+                }
+
+                .shipment-edit-list .shipment-text-edit {
+                  gap: 2px !important;
+                }
+
+                .shipment-edit-list {
+                  gap: 0.375rem !important;
+                  min-height: 44px !important;
+                  cursor: pointer;
+                }
+
+                .shipment-edit-list .shipment-text-view {
+                  display: inline-flex;
+                  align-items: center;
+                  min-height: 44px;
+                  padding: 0.5rem 0.625rem;
+                  line-height: 1.4;
+                }
+
+                .shipment-edit-list .btn-add-shipment-text-row,
+                .shipment-edit-list .btn-remove-shipment-text-row,
+                .shipment-edit-list .shipment-btn-load-saved-text-row {
+                  padding: 0 !important;
+                  font-size: 0.75rem !important;
+                  width: 44px !important;
+                  min-width: 44px !important;
+                  min-height: 44px !important;
+                  height: 44px !important;
+                }
+
+                .shipment-edit-list .actions-on-hover {
+                  opacity: 0 !important;
+                  max-height: 0 !important;
+                  overflow: hidden !important;
+                  margin: 0 !important;
+                  padding: 0 !important;
+                }
+
+                .shipment-edit-list.show-add-actions .actions-on-hover {
+                  opacity: 1 !important;
+                  max-height: 2em !important;
+                  overflow: visible !important;
+                  margin-top: 2px !important;
+                }
+              }
+
+              /* 모바일: 현장주소 + 버튼 기본 숨김, 빈곳 클릭 시에만 표시 */
+              @media (max-width: 991.98px) {
+                .shipment-address-block .address-row-actions {
+                  opacity: 0 !important;
+                  max-height: 0 !important;
+                  overflow: hidden !important;
+                  margin: 0 !important;
+                  padding: 0 !important;
+                }
+
+                .shipment-address-block.show-add-actions .address-row-actions {
+                  opacity: 1 !important;
+                  max-height: 2.5em !important;
+                  overflow: visible !important;
+                  margin-bottom: 4px !important;
+                }
+
+                .shipment-address-block {
+                  cursor: pointer;
+                }
+              }
+
+              /* AS 주문 시각적 강조 */
+              .bg-light-danger {
+                background-color: #fff5f5;
+              }
+
+              .text-danger {
+                color: #e53e3e !important;
+              }
+
+              /* 모바일: 카드 전환은 erp-pro.css .erp-mobile-card-table 적용, 터치 영역 확보 */
+              @media (max-width: 992px) {
+                .shipment-table {
+                  min-width: 0 !important;
+                  width: 100% !important;
+                }
+
+                .shipment-table th,
+                .shipment-table td {
+                  white-space: normal !important;
+                }
+
+                .measurement-panel-item {
+                  min-height: 44px;
+                  display: flex;
+                  align-items: center;
+                }
+
+                .erp-pro .row.g-3>[class*="col-"] {
+                  flex: 0 0 100%;
+                  max-width: 100%;
+                }
+
+                .erp-pro .row.g-3>.erp-scheduler-panel-col {
+                  flex: 0 0 auto;
+                  width: min(var(--erp-scheduler-panel-width), 100%);
+                  max-width: 100%;
+                }
+
+                .erp-pro .row.g-3>.erp-shipment-table-col {
+                  flex: 0 0 100%;
+                  max-width: 100%;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table {
+                  display: block;
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  table-layout: auto !important;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table colgroup,
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table col {
+                  display: none !important;
+                  width: auto !important;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table tbody {
+                  display: block;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table tbody tr {
+                  display: block !important;
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  padding: 0.875rem 1rem !important;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table tbody td {
+                  display: block !important;
+                  width: 100% !important;
+                  padding: 0 0 0.875rem !important;
+                  margin: 0 !important;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table tbody td:last-child {
+                  padding-bottom: 0 !important;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table tbody td::before {
+                  display: block !important;
+                  margin: 0 0 0.375rem !important;
+                  font-size: 0.75rem !important;
+                  line-height: 1.3;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table tbody td > *:first-of-type {
+                  margin-left: 0 !important;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table tbody td > * {
+                  width: 100%;
+                  text-align: left !important;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table .shipment-spec-list .shipment-spec-line {
+                  white-space: normal !important;
+                }
+
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table .shipment-edit-list,
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table .shipment-text-row,
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table .shipment-text-edit,
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table .shipment-address-block,
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table .shipment-product-list,
+                .erp-mobile-shell[data-erp-mobile-v2='true'] #shipment-dashboard-table .shipment-spec-list {
+                  width: 100%;
+                }
+              }
+
+/* =============================================================
+   시공일 변경 알림 — 배너 · 점프 칩 · 행 배지 (2026-07-30 T4/T5)
+   ------------------------------------------------------------
+   톤 규약은 오늘 배포한 AS 기준일정 알림과 **같다**: 파스텔 채움 + 좌측 진한 띠 배너,
+   흰 알약 점프 칩, 단색 채움 행 배지. 두 화면이 한 시스템으로 읽혀야 하기 때문이다.
+   그런데도 cs/as-dashboard-body.css 를 import 하지 않는 이유: 컨텍스트 CSS 는 페이지
+   경계를 넘지 않는다(AS 시트를 출고 페이지에 실으면 AS 전용 셀/행 배경 규칙까지 따라와
+   출고 표를 오염시킨다). 같은 토큰으로 여기서 다시 쓴다.
+   단색 빨강 블록을 쓰지 않는 이유도 AS 와 같다 — 목록 상단을 통째로 덮어 "너무 빨갛다"는
+   신고를 받았고, 눈에 띄는 역할은 띠·아이콘·굵은 제목이 가져가고 면적은 순하게 둔다.
+   마크업 SSOT = templates/shipment/partials/shipment_change_macros.html.
+   ============================================================= */
+
+/* 2026-12-19 사장님 시안 A — 큰 상자를 재시공 띠와 같은 높이의 한 줄 띠로 줄였다
+   (제목 · 건수 · 이름표 · 안내를 한 줄에, 많으면 다음 줄로 넘어간다). */
+.erp-ship-change-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 0.75rem;
+  padding: 6px 14px;
+  border: 1px solid #fca5a5;
+  border-radius: var(--erp-radius-lg, 0.75rem);
+  background: #fef2f2;
+  color: var(--erp-danger-dark, #dc2626);
+}
+
+.erp-ship-change-banner__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.erp-ship-change-banner__icon {
+  flex: none;
+  font-size: calc(14px * var(--foms-fs, 1));
+}
+
+.erp-ship-change-banner__title {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.erp-ship-change-banner__n {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--erp-danger-dark, #dc2626);
+  color: var(--erp-text-white, #fff);
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* 이름표 줄 — 좁은 폭에서도 가로 스크롤 없이 띠 안에서 접힌다(wrap). */
+.erp-ship-change-banner__chips {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.erp-ship-change-banner__hint {
+  margin-left: auto;
+  color: var(--erp-text-muted, #6b7280);
+  font-size: calc(12px * var(--foms-fs, 1));
+  white-space: nowrap;
+}
+
+.erp-ship-change-banner__overflow {
+  font-size: 0.86rem;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+/* 점프 칩 = 흰 알약 + 빨간 글자. 파스텔 배너 위에서는 흰 배경만으로 경계가 흐려지므로
+   테두리를 줘 "누를 수 있는 것"으로 읽히게 한다. */
+.erp-ship-change-chip {
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 10px;
+  border: 1px solid #fca5a5;
+  border-radius: 999px;
+  background: var(--erp-text-white, #fff);
+  color: var(--erp-danger-dark, #dc2626);
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.erp-ship-change-chip:hover,
+.erp-ship-change-chip:focus-visible {
+  color: var(--erp-danger-dark, #dc2626);
+  filter: brightness(0.94);
+}
+
+.erp-ship-change-chip__id {
+  opacity: 0.75;
+  font-weight: 600;
+}
+
+.erp-ship-change-chip__old,
+.erp-ship-change-chip__arrow {
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.erp-ship-change-chip__new {
+  font-weight: 800;
+}
+
+/* 표면별 칩: 기본(PC/폰)은 PC 표 행을 가리키는 칩만 보인다. 태블릿 가로 코호트에서는
+   PC 표가 래퍼째 은닉되므로(shipment-dashboard-columns.css) 클린 그리드 행을 가리키는
+   칩으로 교대한다 — 같은 코호트 게이트를 그대로 쓴다(신규 게이트 없음). */
+.erp-ship-change-chip--pc {
+  display: inline-flex;
+}
+
+.erp-ship-change-chip--tablet {
+  display: none;
+}
+
+/* 점프 착지 하이라이트 — 칩 클릭은 shipment-change-alert.js 가 플래시 클래스를 다시 심는다.
+   `:target` 만으로는 (1) 키프레임이 없어 정적 2px 테두리만 보이고 (2) 같은 해시 재클릭은
+   브라우저가 no-op 이라 애니메이션이 안 나온다. 배경색 대신 inset box-shadow: 출고 표는
+   시공팀 파스텔·완료 배경이 셀에 이미 깔려 있어 배경 애니메이션이 묻힌다(AS 와 같은 처방).
+   td 는 컬럼 리사이즈 때문에 overflow:hidden 이라, 착지 순간에만 visible 로 풀어 플래시가
+   잘리지 않게 한다. sticky thead 높이만큼 스크롤 여백. */
+#shipment-dashboard-table tbody tr[id^='shipment-row-'],
+#foms-tablet-ship-grid tbody tr[id^='shipment-tgrid-row-'] {
+  scroll-margin-top: 56px;
+}
+
+#shipment-dashboard-table tbody tr:target > td,
+#shipment-dashboard-table tbody tr.erp-ship-change-flash > td,
+#foms-tablet-ship-grid tbody tr:target > td,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td {
+  overflow: visible;
+  box-shadow:
+    inset 0 3px 0 var(--erp-danger-dark, #dc2626),
+    inset 0 -3px 0 var(--erp-danger-dark, #dc2626);
+}
+
+/* 깜빡임 · 남는 테두리는 칸 위에 덮는 얇은 막(td::after)으로 칠한다.
+   칸의 box-shadow 는 칸 안쪽 덩어리(시공자 칸의 사람 색 단추 · 흰 바탕 칸)에 가려 몇 칸이 하얗게 남았다.
+   막은 칸 안의 것 위에 한 장으로 깔리므로 모든 칸이 같은 색으로 고르게 물든다.
+   - erp-ship-change-flash: 알림으로 들어온 줄이 1.8초 깜빡인다(shipment-change-alert.js 가 달았다 뗀다).
+   - erp-ship-focus-mark: 깜빡임이 끝난 뒤에도 그 줄에 옅은 테두리를 남긴다. 다른 줄을 누르면 shipment-focus-mark.js 가 뗀다. */
+#shipment-dashboard-table tbody tr.erp-ship-change-flash > td,
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td {
+  position: relative;
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-change-flash > td::after,
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td::after {
+  border-top: 2px solid rgba(220, 38, 38, 0.55);
+  border-bottom: 2px solid rgba(220, 38, 38, 0.55);
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td:first-child::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td:first-child::after {
+  border-left: 2px solid rgba(220, 38, 38, 0.55);
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td:last-child::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td:last-child::after {
+  border-right: 2px solid rgba(220, 38, 38, 0.55);
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-change-flash > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td::after {
+  animation: erp-ship-change-target-flash 0.9s ease-out 2;
+}
+
+/* 막의 바탕색만 옅어진다(끝난 뒤에는 바탕 없음 — 테두리만 남는다). */
+@keyframes erp-ship-change-target-flash {
+  from {
+    background-color: rgba(220, 38, 38, 0.32);
+  }
+
+  to {
+    background-color: rgba(220, 38, 38, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #shipment-dashboard-table tbody tr.erp-ship-change-flash > td::after,
+  #foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td::after {
+    animation: none;
+    background-color: rgba(220, 38, 38, 0.18);
+  }
+}
+
+/* 재시공 알림으로 들어온 띠 줄 — 그 줄에 옅은 붉은 테두리를 더한다. */
+.ship-rmk__row.erp-ship-focus-mark {
+  box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.55);
+}
+
+/* ── 행 배지 + [확인] --------------------------------------------------------
+   inline-flex + wrap: 좁은 셀(고객 열)에서 아이콘·날짜가 옆으로 넘치지 않고 배지 안에서
+   줄바꿈한다(max-width:100% 로 열 폭을 절대 넘지 않는다). */
+.erp-ship-change {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-top: 4px;
+}
+
+/* PC 표의 고객 셀에서는 배지를 **자기 줄**로 내린다.
+   그 셀은 전화번호 <small> 다음에 배지가 오는데 td 가 `white-space: nowrap; overflow: hidden`
+   이라, inline-flex 인 배지가 전화번호와 같은 줄에서 시작해 셀 오른쪽 밖으로 밀려 잘렸다
+   (실측 1600px: 배지 폭 113px 중 35px 만 보임). `max-width:100%` 는 **남은 줄 폭이 아니라
+   셀 폭** 기준이라 이 겹침을 막지 못한다 — 블록 레벨로 내려야 상한이 실제로 걸린다.
+   태블릿 클린 그리드(#foms-tablet-ship-grid)는 셀이 넓고 고객명 옆 배치가 의도라 제외한다. */
+#shipment-dashboard-table .erp-ship-change {
+  display: flex;
+}
+
+.erp-ship-change__badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 5px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--erp-danger-dark, #dc2626);
+  color: var(--erp-text-white, #fff);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.erp-ship-change__icon {
+  font-size: 0.92em;
+}
+
+/* 옛 시공일 = 더 이상 유효하지 않음 → 취소선 + 낮춘 명도로 시선에서 물러나게. */
+.erp-ship-change__old,
+.erp-ship-change__arrow {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+/* 새 시공일 = 지금 맞춰야 할 값 → 굵게. */
+.erp-ship-change__new {
+  font-weight: 800;
+}
+
+/* 여러 번 옮겨진 건: 배지는 최초→최신만 내고 중간 경유는 횟수로만 알린다. */
+.erp-ship-change__count {
+  padding-left: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.erp-ship-change__ack {
+  padding: 2px 8px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: #fff;
+  color: #495057;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.erp-ship-change__ack:hover:not(:disabled) {
+  background: #f1f3f5;
+}
+
+.erp-ship-change__ack:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* 실패 메시지 — 무음 실패 금지. 비어 있을 때만 접는다(성공 시엔 노드째 사라진다). */
+.erp-ship-change__msg {
+  color: var(--erp-danger-dark, #dc2626);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.erp-ship-change__msg:empty {
+  display: none;
+}
+
+/* 배정 시트 스트립 — 팀 라디오 카드 위, 헤더 바로 아래. */
+.foms-ship-sheet__change {
+  margin: 8px 0 4px;
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* 태블릿 가로 코호트: PC 표가 은닉되므로 점프 칩을 클린 그리드 행 앵커로 교대한다.
+     게이트 문자열은 shipment-dashboard-columns.css 의 코어 코호트 MQ 와 동일(신규 게이트
+     아님) — 표시 전환이 PC 표 은닉과 반드시 같은 조건에서 일어나야 하기 때문이다. */
+  body.erp-mobile-v2-layout .erp-ship-change-chip--pc {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-ship-change-chip--tablet {
+    display: inline-flex;
+  }
+}
+
+/* --- 터치 태블릿 누름 칸 44px 4차(보이는 크기, 2026-11-23) ---
+   위 '시공일이 변경된 건' 배너의 점프 칩(.erp-ship-change-chip--tablet)이 화면 크기 80% 에서 보이는 23px 높이였다
+   (실데이터 측정이 잡음 — 준비물엔 시공일 변경 이벤트가 없었다). AS 배너 칩(3차)과 같은 처방:
+   알약 모양 · 배너 높이는 그대로 두고 투명 누름 칸(::after)만 위아래로 '44px ÷ 배율'까지 늘린다(배너가 커져 표가 밀리지 않게).
+   칩 사이는 100% 에서 8px · 100% 미만에서 보이는 8px(원래 6px — 80% 에서 4.8px 로 보였다). 줄이 꺾일 때 위아래 누름 칸이
+   겹치지 않게 줄 사이를 넓힌다(알약 높이 28px 안팎 → '52px ÷ 배율 − 27px' 이면 누름 칸 사이가 보이는 8px 넘는다). */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .erp-ship-change-banner__chips {
+    column-gap: 8px;
+    row-gap: calc(52px / var(--foms-ui-zoom, 1) - 27px);
+  }
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-ship-change-banner__chips {
+    column-gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout a.erp-ship-change-chip--tablet {
+    position: relative;
+  }
+  body.erp-mobile-v2-layout a.erp-ship-change-chip--tablet::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: calc(44px / var(--foms-ui-zoom, 1));
+    transform: translateY(-50%);
+  }
+}
+
+/* 시공시간 오전 · 오후 배지(2026-12-02 사장님 요청) — 오전 파스텔 파랑 · 오후 파스텔 핑크 */
+.shipment-text-row.has-value .shipment-text-view[data-time-tone="am"],
+.shipment-text-row.has-value .shipment-text-view[data-time-tone="pm"] {
+  width: fit-content;
+  height: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+  align-self: center;
+  line-height: 1.4;
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.shipment-text-row.has-value .shipment-text-view[data-time-tone="am"] {
+  background: #dbeafe;
+  color: #1e4f9c;
+  border: 1px solid #a9c8f5;
+}
+.shipment-text-row.has-value .shipment-text-view[data-time-tone="pm"] {
+  background: #fde2ec;
+  color: #a3245a;
+  border: 1px solid #f4b3cb;
+}
+
+/* 시공시간이 비어 있으면 옅은 '입력' 글자도 보이지 않게(2026-12-02 사장님 요청) — 칸을 누르면 그대로 입력된다 */
+.shipment-construction-time-list .shipment-text-row.is-empty .shipment-text-view:empty::before {
+  content: none;
+}
+
+/* AS 내용 칸 · AS 순서 · AS 내용 창(2026-12-08 — 출고 AS 손보기, 시안 GL1M7Vy9). 동작은 shipment-as-note.js */
+.ship-as-note {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1px dashed #c4ccd8;
+  border-radius: 6px;
+  background: transparent;
+  color: #5b6577;
+  font: inherit;
+  text-align: center;
+  white-space: pre-line;
+  cursor: pointer;
+}
+.ship-as-note:hover { border-color: #b42318; color: #b42318; }
+.ship-as-note.has-text {
+  border-style: solid;
+  border-color: transparent;
+  color: #1f2937;
+  text-align: left;
+}
+.ship-as-note.has-text:hover { border-color: #f0b4ae; }
+.ship-as-note-text { white-space: pre-line; }
+.ship-as-seq { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: middle; }
+.ship-as-seq__btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #d6dbe3;
+  border-radius: 4px;
+  background: #fff;
+  color: #475467;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ship-as-seq__btn:hover { border-color: #b42318; color: #b42318; }
+.ship-as-seq__btn:disabled { opacity: 0.4; cursor: wait; }
+
+.ship-as-modal { position: fixed; inset: 0; z-index: 1080; display: flex; align-items: center; justify-content: center; }
+.ship-as-modal[hidden] { display: none; }
+.ship-as-modal__back { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.4); }
+.ship-as-modal__box {
+  position: relative;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ship-as-modal__head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ship-as-modal__title { font-size: 1rem; color: #1f2937; }
+.ship-as-modal__x { border: 0; background: transparent; color: #667085; font-size: 1rem; cursor: pointer; padding: 4px 6px; }
+.ship-as-modal__text {
+  /* 지난 접수 목록이 길어도 입력 칸은 줄지 않는다 — 목록(__picks)만 따로 스크롤 */
+  flex: none;
+  min-height: calc(6.5em + 18px);
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.ship-as-modal__text:focus { outline: 2px solid #f0b4ae; border-color: #b42318; }
+.ship-as-modal__picks { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.ship-as-modal__picks[hidden] { display: none; }
+.ship-as-modal__pick {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #f9fafb;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ship-as-modal__pick:hover { border-color: #b42318; background: #fef3f2; }
+.ship-as-modal__pick-lbl { flex: none; color: #b42318; font-weight: 700; }
+.ship-as-modal__pick-text { color: #344054; white-space: pre-line; }
+.ship-as-modal__foot { flex: none; display: flex; justify-content: flex-end; }
+.ship-as-modal__save {
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #b42318;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ship-as-modal__save:disabled { opacity: 0.6; cursor: wait; }

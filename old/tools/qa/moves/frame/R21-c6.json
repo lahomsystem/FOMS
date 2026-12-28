@@ -1,0 +1,26 @@
+{
+  "moves": {
+    "foms/core/outbox.py": {
+      "about": "주문을 저장한 뒤에 할 일을 적어 두었다가 워커가 하게 한다.",
+      "from": ["foms/services/sidefx_outbox.py:*"]
+    },
+    "foms/core/fragments/shell.py": {
+      "about": "화면 틀이 본문만 달라고 했는지 가리고 답에 표시를 단다.",
+      "from": ["foms/services/common/erp_shell_http.py:*"]
+    },
+    "foms/core/fragments/timing.py": {
+      "about": "화면을 그리는 데 걸린 시간을 답에 적는다.",
+      "from": ["foms/services/common/ept_b7_profile.py:*"]
+    },
+    "foms/core/fragments/fresh.py": {
+      "about": "받아 둔 화면 조각이 아직 쓸 만한지 가린다.",
+      "from": ["foms/services/common/fragment_revalidation.py:*"]
+    },
+    "foms/core/fragments/versions.py": {
+      "about": "표가 바뀔 때마다 번호를 올려 둔다.",
+      "from": ["foms/services/common/table_version_counter.py:*"]
+    }
+  },
+  "keep_calling": {"db:get_db": "foms.core.db:get_db"},
+  "lift_imports": true
+}

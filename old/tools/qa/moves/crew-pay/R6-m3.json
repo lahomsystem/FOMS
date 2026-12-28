@@ -1,0 +1,195 @@
+{
+  "moves": {
+    "templates/commission/tab.html": {
+      "about": "정산 화면의 영업 수수료 탭.",
+      "from": [
+        "templates/cs/partials/settlement_commission_body.html"
+      ]
+    },
+    "frontend/commission/main.css": {
+      "about": "정산 화면 영업 수수료 탭의 꾸밈.",
+      "from": [
+        "static/css/settlement/settlement-commission.css"
+      ]
+    },
+    "frontend/commission/tab/words.ts": {
+      "from": [
+        "static/js/settlement/commission.js:NO_FREELANCER",
+        "static/js/settlement/commission.js:EMPTY_TEXT"
+      ]
+    },
+    "frontend/commission/tab/format.ts": {
+      "from": [
+        "static/js/settlement/commission-core.js:won",
+        "static/js/settlement/commission-core.js:ratePct",
+        "static/js/settlement/commission-core.js:shortDay",
+        "static/js/settlement/commission-core.js:parseWon",
+        "static/js/settlement/commission-core.js:parseRateBp",
+        "static/js/settlement/commission-core.js:monthOk"
+      ]
+    },
+    "frontend/commission/tab/server.ts": {
+      "from": [
+        "static/js/settlement/commission-core.js:failure as reasonOf",
+        "static/js/settlement/commission-core.js:request"
+      ]
+    },
+    "frontend/commission/tab/state.ts": {
+      "from": [
+        "static/js/settlement/commission.js:collectEls",
+        "static/js/settlement/commission-edit.js:rowOf",
+        "static/js/settlement/commission-edit.js:notice",
+        "static/js/settlement/commission-deduct.js:freelancerName"
+      ]
+    },
+    "frontend/commission/tab/row.ts": {
+      "from": [
+        "static/js/settlement/commission-table.js:ORDER_URL",
+        "static/js/settlement/commission-table.js:td",
+        "static/js/settlement/commission-table.js:orderLink",
+        "static/js/settlement/commission-table.js:inputText",
+        "static/js/settlement/commission-table.js:sameAsSaved",
+        "static/js/settlement/commission-table.js:numberInput",
+        "static/js/settlement/commission-table.js:commissionCell",
+        "static/js/settlement/commission-table.js:rateCell",
+        "static/js/settlement/commission-table.js:selfEditCell",
+        "static/js/settlement/commission-table.js:rowEl as rowElement"
+      ]
+    },
+    "frontend/commission/tab/table.ts": {
+      "from": [
+        "static/js/settlement/commission-table.js:summarize",
+        "static/js/settlement/commission-table.js:renderTotal",
+        "static/js/settlement/commission-table.js:renderNear",
+        "static/js/settlement/commission-table.js:renderRows",
+        "static/js/settlement/commission-table.js:replaceRow"
+      ]
+    },
+    "frontend/commission/tab/load.ts": {
+      "from": [
+        "static/js/settlement/commission.js:showState",
+        "static/js/settlement/commission.js:syncControls",
+        "static/js/settlement/commission.js:load",
+        "static/js/settlement/commission.js:fillFreelancers",
+        "static/js/settlement/commission.js:start",
+        "static/js/settlement/commission.js:ensureLoaded",
+        "static/js/settlement/commission.js:reload"
+      ]
+    },
+    "frontend/commission/tab/row-save.ts": {
+      "from": [
+        "static/js/settlement/commission-edit.js:INSTALL_COST_MAX",
+        "static/js/settlement/commission-edit.js:BAD_VALUE",
+        "static/js/settlement/commission-edit.js:markCell",
+        "static/js/settlement/commission-edit.js:queueOf as slotOf",
+        "static/js/settlement/commission-edit.js:run",
+        "static/js/settlement/commission-edit.js:commit",
+        "static/js/settlement/commission-edit.js:focusNext",
+        "static/js/settlement/commission-edit.js:bindEdit as bindRowSave"
+      ]
+    },
+    "frontend/commission/tab/controls.ts": {
+      "from": [
+        "static/js/settlement/commission.js:bindControls"
+      ]
+    },
+    "frontend/commission/main.ts": {
+      "from": [
+        "static/js/settlement/commission.js:watchTabActivation as watchTab",
+        "static/js/settlement/commission.js:mount as start"
+      ]
+    },
+    "frontend/commission/tab/deduct.ts": {
+      "from": [
+        "static/js/settlement/commission-deduct.js:els as partsOf",
+        "static/js/settlement/commission-deduct.js:say",
+        "static/js/settlement/commission-deduct.js:close",
+        "static/js/settlement/commission-deduct.js:open",
+        "static/js/settlement/commission-deduct.js:setBusy",
+        "static/js/settlement/commission-deduct.js:send",
+        "static/js/settlement/commission-deduct.js:addDeduction",
+        "static/js/settlement/commission-deduct.js:voidDeduction",
+        "static/js/settlement/commission-deduct.js:C.bindDeduct as bindDeduct"
+      ]
+    },
+    "frontend/commission/tab/close.ts": {
+      "from": [
+        "static/js/settlement/commission-close.js:dialogEls as dialogParts",
+        "static/js/settlement/commission-close.js:say",
+        "static/js/settlement/commission-close.js:C.syncClose as syncCloseButton",
+        "static/js/settlement/commission-close.js:sumRow",
+        "static/js/settlement/commission-close.js:signedWon",
+        "static/js/settlement/commission-close.js:skippedText",
+        "static/js/settlement/commission-close.js:fillPreview",
+        "static/js/settlement/commission-close.js:openDialog as openConfirm",
+        "static/js/settlement/commission-close.js:closeDialog as closeConfirm",
+        "static/js/settlement/commission-close.js:confirmClose",
+        "static/js/settlement/commission-close.js:C.bindClose as bindClose"
+      ]
+    },
+    "frontend/commission/tab/closings.ts": {
+      "from": [
+        "static/js/settlement/commission-close.js:STATUS_LABELS",
+        "static/js/settlement/commission-close.js:actionButton",
+        "static/js/settlement/commission-close.js:closingRow",
+        "static/js/settlement/commission-close.js:closingOf",
+        "static/js/settlement/commission-close.js:C.loadClosings as loadClosings",
+        "static/js/settlement/commission-close.js:markPaid",
+        "static/js/settlement/commission-close.js:cancelClosing"
+      ]
+    },
+    "frontend/commission/tab/closing-detail.ts": {
+      "from": [
+        "static/js/settlement/commission-closing-detail.js:HEADS",
+        "static/js/settlement/commission-closing-detail.js:lineRow",
+        "static/js/settlement/commission-closing-detail.js:summaryText",
+        "static/js/settlement/commission-closing-detail.js:detailTable",
+        "static/js/settlement/commission-closing-detail.js:C.closingDetailButton as detailButton",
+        "static/js/settlement/commission-closing-detail.js:C.toggleClosingDetail as toggleDetail"
+      ]
+    },
+    "frontend/commission/tab/mix.ts": {
+      "from": [
+        "static/js/settlement/commission-peek.js:DEALS",
+        "static/js/settlement/commission-peek.js:pct",
+        "static/js/settlement/commission-peek.js:C.renderMix as renderMix"
+      ]
+    },
+    "frontend/commission/tab/peek-view.ts": {
+      "from": [
+        "static/js/settlement/commission-peek.js:IMAGE_RE",
+        "static/js/settlement/commission-peek.js:drawingsOf",
+        "static/js/settlement/commission-peek.js:currentRow",
+        "static/js/settlement/commission-peek.js:viewerFiles",
+        "static/js/settlement/commission-peek.js:openBig",
+        "static/js/settlement/commission-peek.js:renderSheet",
+        "static/js/settlement/commission-peek.js:nextWaiting",
+        "static/js/settlement/commission-peek.js:tableRateInput as rateInputInTable",
+        "static/js/settlement/commission-peek.js:renderDecide",
+        "static/js/settlement/commission-peek.js:markRow"
+      ]
+    },
+    "frontend/commission/tab/peek.ts": {
+      "from": [
+        "static/js/settlement/commission-peek.js:els",
+        "static/js/settlement/commission-peek.js:C.peekButton as peekButton",
+        "static/js/settlement/commission-peek.js:C.peekOpen as peekOpen",
+        "static/js/settlement/commission-peek.js:C.peekClose as peekClose",
+        "static/js/settlement/commission-peek.js:C.peekSync as peekSync",
+        "static/js/settlement/commission-peek.js:commitRate",
+        "static/js/settlement/commission-peek.js:C.bindPeek as bindPeek"
+      ]
+    }
+  },
+  "assets": {
+    "css/settlement/settlement-commission.css": "dist/commission.css",
+    "js/settlement/commission-core.js": "dist/commission.js",
+    "js/settlement/commission-table.js": "",
+    "js/settlement/commission-edit.js": "",
+    "js/settlement/commission-deduct.js": "",
+    "js/settlement/commission-close.js": "",
+    "js/settlement/commission-closing-detail.js": "",
+    "js/settlement/commission-peek.js": "",
+    "js/settlement/commission.js": ""
+  }
+}

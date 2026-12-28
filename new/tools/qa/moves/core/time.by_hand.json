@@ -1,0 +1,14 @@
+{
+ "get_today_kst": {
+  "why": "시간대를 이미 불러 둔 뒤라 지금 시각을 구하는 데 실패할 일이 없다. 닿지 않는 예외 처리를 걷었다.",
+  "test": "tests/domains/test_core_time_reads.py::test_today_and_now_are_in_korea"
+ },
+ "now_kst": {
+  "why": "get_today_kst 와 같다. 닿지 않는 예외 처리를 걷었다.",
+  "test": "tests/domains/test_core_time_reads.py::test_today_and_now_are_in_korea"
+ },
+ "parse_datetime_utc": {
+  "why": "글을 읽는 세 가지 꼴을 _read 로 뺐다. 읽어 보는 차례와 시간대를 붙이는 규칙이 같다.",
+  "test": "tests/domains/test_core_time_reads.py::test_written_time_is_read"
+ }
+}

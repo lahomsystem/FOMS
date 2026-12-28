@@ -1,0 +1,52 @@
+{# 모든 견적에 함께 걸리는 쿠폰과 배송비.
+#}<div class="row mt-4">
+  <div class="col-12">
+    <div class="card shadow border-left-info">
+      <div class="card-header py-3 header-info">
+        <h6 class="m-0 font-weight-bold">
+          <i class="fas fa-tag me-2"></i>쿠폰가 설정
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label for="globalCouponValue" class="form-label">할인 금액 (원)</label>
+          <input type="text" inputmode="numeric" class="form-control" id="globalCouponValue" value="11,000" placeholder="할인 금액을 입력하세요">
+          <small class="form-text text-muted">
+            <i class="fas fa-info-circle"></i> 최종 견적에 적용될 고정 할인 금액입니다.
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="row mt-4">
+  <div class="col-12">
+    <div class="card shadow border-left-warning">
+      <div class="card-header py-3 header-warning">
+        <h6 class="m-0 font-weight-bold">
+          <i class="fas fa-truck me-2"></i>배송비 설정
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label for="shippingCost" class="form-label">배송비 (원)</label>
+          <input type="text" inputmode="numeric" class="form-control" id="shippingCost" value="0" placeholder="배송비를 입력하세요">
+          <small class="form-text text-muted">
+            <i class="fas fa-info-circle"></i> 지방시공, 자가실측 또는 특정 지역의 경우 배송비를 입력하세요.
+          </small>
+        </div>
+        <div class="mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="shippingIncluded" checked>
+            <label class="form-check-label" for="shippingIncluded">
+              <strong>최종 금액에 배송비 포함</strong>
+            </label>
+            <small class="form-text text-muted d-block ms-4">
+              <i class="fas fa-info-circle"></i> 체크 해제 시 배송비는 별도 표기만 되고 최종 금액에는 포함되지 않습니다.
+            </small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

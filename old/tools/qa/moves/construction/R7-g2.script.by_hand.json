@@ -1,0 +1,134 @@
+{
+  "static/js/construction/foms-complete-gate.js:refreshLabel": {
+    "why": "창 요소에 붙이던 값을 WeakMap 에서 읽는다. 단추를 끄는 조건과 글은 같다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::올려 둔 증빙대로 단추와 안내 글을 맞춘다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:gateMessage": {
+    "why": "남은 사진이 있는지부터 가르게 순서만 바꿨다. 나오는 문장은 같다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::올려 둔 증빙대로 단추와 안내 글을 맞춘다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:paintGate": {
+    "why": "사진 수와 서명을 인자로 받고, 서명 칸 글을 signText 로 나눴다. 켜지는 칸은 같다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::올려 둔 증빙대로 단추와 안내 글을 맞춘다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:setError": {
+    "why": "글이 있을 때와 없을 때를 한 줄로 합쳤다. 보이고 감추는 조건은 같다.",
+    "test": "tests/frontend/construction_home/gate-complete.test.ts::거절되면 까닭을 보이고 다시 누를 수 있다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:setCount": {
+    "why": "필요한 장수 2 에 이름을 붙이고 글 잇는 꼴을 바꿨다. 글은 같다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::올려 둔 증빙대로 단추와 안내 글을 맞춘다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:updateGate": {
+    "why": "창 요소에 붙이던 세 값을 WeakMap 하나로 모았다. 완료할 수 있는지는 그릴 때 셈한다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::올려 둔 증빙대로 단추와 안내 글을 맞춘다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:applyEvidence": {
+    "why": "받은 묶음을 먼저 풀어 읽는다. 문서에 알리는 이름과 내용은 같다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::올려 둔 증빙대로 단추와 안내 글을 맞춘다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:resetSheet": {
+    "why": "비우는 일을 공용 setHtml 로, 제품 목록 지우기를 모듈 부르기로 바꿨다. 지우는 것은 같다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::다시 열면 앞 주문의 글과 사진을 지운다"
+  },
+  "static/js/construction/foms-complete-gate.js:openSheet": {
+    "why": "이름 찾기 · 남은 시공 · 증빙 읽기 · 앨범 형식을 함수로 나눴다. 하는 차례는 같다. 증빙을 읽는 요청에는 공용 읽기가 Accept 머리글을 더한다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::손님 이름을 정해진 차례로 찾는다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:closeSheet": {
+    "why": "끌던 자국을 지우는 일을 stopDrag 로 나눴다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::닫기 단추와 뒤 배경, Escape 로 닫는다"
+  },
+  "static/js/construction/foms-complete-gate.js:@558": {
+    "why": "문서 대신 화면 뿌리에서 듣고, 단추 셋을 표로 훑는다. 닫기를 먼저 보는 것은 같다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::닫기 단추와 뒤 배경, Escape 로 닫는다"
+  },
+  "static/js/construction/foms-complete-gate.js:@602": {
+    "why": "조건 둘을 한 줄로 합쳤다. 열려 있을 때만 닫는 것은 같다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::닫기 단추와 뒤 배경, Escape 로 닫는다"
+  },
+  "static/js/construction/foms-complete-gate.js:swipe": {
+    "why": "이름과 타입만 바뀌었다. 손짓이 시작되기 전에는 비어 있다.",
+    "test": "tests/frontend/construction_home/gate-drag.test.ts::쓸어내린 만큼과 빠르기로 닫을지 정한다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:swipePanel": {
+    "why": "조건을 적는 꼴만 바꿨다. 끌지 않는 칸은 같다.",
+    "test": "tests/frontend/construction_home/gate-drag.test.ts::%s 에서 시작한 손짓으로는 닫히지 않는다"
+  },
+  "static/js/construction/foms-complete-gate.js:@249": {
+    "why": "손가락 하나를 먼저 꺼내 읽는다. 끌지 않는 조건은 같다.",
+    "test": "tests/frontend/construction_home/gate-drag.test.ts::창 안을 올려 둔 채이거나 손가락이 둘이면 끌지 않는다"
+  },
+  "static/js/construction/foms-complete-gate.js:onSwipeMove": {
+    "why": "겹친 조건을 폈다. 8px 부터 끌고 4px 넘게 올리면 놓는 것은 같다.",
+    "test": "tests/frontend/construction_home/gate-drag.test.ts::위로 먼저 밀면 그 손짓은 창 안 움직이기로 본다"
+  },
+  "static/js/construction/foms-complete-gate.js:endSwipe": {
+    "why": "제자리로 돌리는 일을 settle 로 나누고 닫는 함수를 인자로 받는다. 거리와 빠르기는 같다.",
+    "test": "tests/frontend/construction_home/gate-drag.test.ts::쓸어내린 만큼과 빠르기로 닫을지 정한다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:mutationFetch": {
+    "why": "보내기는 공용 send 가 맡고, 공용 저장 스크립트가 없을 때 보이던 글만 남겼다. send 는 되풀이를 막는 열쇠 머리글을 더한다.",
+    "test": "tests/frontend/construction_home/gate-complete.test.ts::거절되면 까닭을 보이고 다시 누를 수 있다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:registerEvidence": {
+    "why": "공용 send 로 보낸다. 주소와 본문은 같다.",
+    "test": "tests/frontend/construction_home/gate-photos.test.ts::여섯 장을 한꺼번에 골라도 모두 올라가고, 증빙에는 한 장씩 차례로 들어간다"
+  },
+  "static/js/construction/foms-complete-gate.js:ALBUM_ACCEPT": {
+    "why": "안드로이드인지 보는 값을 안에 바로 적었다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::안드로이드에서만 앨범 형식을 섞는다: %s"
+  },
+  "static/js/construction/foms-complete-gate.js:isVideo": {
+    "why": "파일이 없는 경우는 타입이 막아 그 확인을 뺐다.",
+    "test": "tests/frontend/construction_home/gate-photos.test.ts::바로 올리기 설정과 동영상 표시를 그대로 넘긴다"
+  },
+  "static/js/construction/foms-complete-gate.js:directUploadOn": {
+    "why": "설정 칸이 없을 때를 ?. 로 적었다.",
+    "test": "tests/frontend/construction_home/gate-photos.test.ts::바로 올리기 설정과 동영상 표시를 그대로 넘긴다"
+  },
+  "static/js/construction/foms-complete-gate.js:handlePhotoUpload": {
+    "why": "한 묶음의 상태와 실패 처리를 PhotoBatch 로 나눴다. 넘기는 인자와 한 장씩 넣는 차례는 같다.",
+    "test": "tests/frontend/construction_home/gate-photos.test.ts::여섯 장을 한꺼번에 골라도 모두 올라가고, 증빙에는 한 장씩 차례로 들어간다"
+  },
+  "static/js/construction/foms-complete-gate.js:@587": {
+    "why": "문서 대신 화면 뿌리에서 듣는다. 고른 칸을 비우는 것은 같다.",
+    "test": "tests/frontend/construction_home/gate-photos.test.ts::여섯 장을 한꺼번에 골라도 모두 올라가고, 증빙에는 한 장씩 차례로 들어간다"
+  },
+  "static/js/construction/foms-complete-gate.js:clearCanvas": {
+    "why": "그린 표시를 WeakSet 에서 뺀다. 지우는 넓이는 같다.",
+    "test": "tests/frontend/construction_home/gate-signature.test.ts::지우면 그리기 전으로 돌아가고, 저장해 둔 서명은 그대로 받음이다"
+  },
+  "static/js/construction/foms-complete-gate.js:uploadAttachment": {
+    "why": "서명만 올리므로 파일 이름을 안에서 만들고 공용 send 로 보낸다. 주소와 폼 칸은 같다.",
+    "test": "tests/frontend/construction_home/gate-signature.test.ts::흰 바탕에 옮긴 그림을 올리고 서명 증빙에 넣는다"
+  },
+  "static/js/construction/foms-complete-gate.js:saveSignature": {
+    "why": "그림 만들기와 보내기를 toPng · sendSignature 로 나눴다. 단추를 끄고 켜는 때는 같다.",
+    "test": "tests/frontend/construction_home/gate-signature.test.ts::흰 바탕에 옮긴 그림을 올리고 서명 증빙에 넣는다"
+  },
+  "static/js/construction/foms-complete-gate.js:canvasPoint": {
+    "why": "이름만 풀어 적었다. 자리 셈은 같다.",
+    "test": "tests/frontend/construction_home/gate-signature.test.ts::화면 크기에 맞춰 선을 긋고, 뗀 뒤에는 따라 그리지 않는다"
+  },
+  "static/js/construction/foms-complete-gate.js:@518": {
+    "why": "문서 대신 화면 뿌리에서 듣고, 손가락 붙들기를 holdPointer 로 나눴다. 붓 값은 같다.",
+    "test": "tests/frontend/construction_home/gate-signature.test.ts::화면 크기에 맞춰 선을 긋고, 뗀 뒤에는 따라 그리지 않는다"
+  },
+  "static/js/construction/foms-complete-gate.js:@541": {
+    "why": "칸과 붓을 drawing 하나에서 읽는다.",
+    "test": "tests/frontend/construction_home/gate-signature.test.ts::화면 크기에 맞춰 선을 긋고, 뗀 뒤에는 따라 그리지 않는다"
+  },
+  "static/js/construction/foms-complete-gate.js:endStroke": {
+    "why": "칸과 붓을 drawing 하나로 묶어 한 번에 비운다.",
+    "test": "tests/frontend/construction_home/gate-signature.test.ts::화면 크기에 맞춰 선을 긋고, 뗀 뒤에는 따라 그리지 않는다"
+  },
+  "static/js/construction/foms-complete-gate.js:mountVisitItems": {
+    "why": "전역 이름 대신 제품 목록 모듈을 부른다. 넘기는 것은 같다.",
+    "test": "tests/frontend/construction_home/gate-open.test.ts::제품 목록을 읽는 동안에는 완료를 막고, 그사이 다른 주문을 열면 늦은 답을 버린다"
+  },
+  "static/js/construction/foms-complete-gate.js:submitComplete": {
+    "why": "거절 처리를 showRefusal 로 나누고 공용 send 로 보낸다. 본문과 기다리는 시간은 같다.",
+    "test": "tests/frontend/construction_home/gate-complete.test.ts::제품 일부만 끝낸 날은 고른 제품을 함께 보내고, 알림을 읽을 틈을 둔다"
+  }
+}

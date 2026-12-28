@@ -1,0 +1,12 @@
+# 메뉴와 보기 설정(PC · 태블릿). tools/qa/fixtures/board.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py frame <새 코드 폴더> screens --only 'screens-desk-*'
+
+# 계정마다 보이는 메뉴
+@sales /erp/dashboard
+@drawing /erp/dashboard
+@production /erp/dashboard
+@shipment /erp/dashboard
+@measure /erp/dashboard
+@viewer /erp/dashboard
+@freelancer /erp/dashboard
+@cs_manager /erp/dashboard

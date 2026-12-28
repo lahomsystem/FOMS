@@ -1,0 +1,29 @@
+# 작업실에서 도면을 보내고 확인하는 장면. tools/qa/fixtures/drawing.py 자료와 함께 쓴다.
+# 저장은 여기서 하지 않는다. drawing_confirm_api.txt 가 본다. 단추는 창이 뜨는 데까지만 누른다. 단추는 PC · 태블릿 크기에만 있다.
+# 주문: 14 전달 · 16 수정 요청 · 17 요청 취소 · 18 다시 전달 · 19 한 장 빠짐 · 20 고객 확인 · 21 확정 · 22 제품 하나를 취소함 ·
+#       23 공장 둘 · 44 제품 둘 확정 · 28 AS 도면 전달 · 30 AS 도면 확정.
+
+# 갈래마다, 보는 사람마다
+@sales /erp/drawing-workbench/14
+@sales /erp/drawing-workbench/16
+@sales /erp/drawing-workbench/17
+@sales /erp/drawing-workbench/18
+@sales /erp/drawing-workbench/19
+@sales /erp/drawing-workbench/20
+@sales /erp/drawing-workbench/21
+@sales /erp/drawing-workbench/22
+@sales /erp/drawing-workbench/23
+@drawing /erp/drawing-workbench/14
+@drawing /erp/drawing-workbench/21
+@drawing /erp/drawing-workbench/22
+@cs_manager /erp/drawing-workbench/28
+@cs_manager /erp/drawing-workbench/30
+@viewer /erp/drawing-workbench/14
+/erp/drawing-workbench/16
+
+# 수정 요청 · 한 장 빼기 · 제품 취소 창까지
+@sales /erp/drawing-workbench/14 >> [data-bar-key][data-bs-target="#dwRevisionModal"]
+@drawing /erp/drawing-workbench/14 >> [data-dw-remove-one]
+@sales /erp/drawing-workbench/44
+@sales /erp/drawing-workbench/44 >> .dw-confirm-result__cancel > summary
+@sales /erp/drawing-workbench/44 >> .dw-confirm-result__cancel > summary >> [data-item-cancel-uid]

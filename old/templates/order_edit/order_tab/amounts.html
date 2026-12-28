@@ -1,0 +1,69 @@
+{# 출고가 · 예약금 · 할인 · 잔금 · 현금영수증. 금액은 스크립트가 셈해 넣는다. #}
+<div class="d-flex flex-column align-items-end gap-2 mt-2 erp-amount-block">
+    <div class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row">
+        <span class="fw-bold text-nowrap">출고가</span>
+        <div class="badge bg-primary text-end erp-amount-value" id="erp-items-total">0원</div>
+    </div>
+    <div id="erp-deposit-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row">
+        <div class="d-flex align-items-center gap-1">
+            <button type="button" class="erp-payment-confirm-btn order-tab-coin-btn" data-payment-type="deposit" data-confirmed="0"{% if policy_can('FINANCE_MUTATION') %} data-payment-toggle="deposit" title="미확인 - 클릭하여 확인 완료 처리"{% else %} title="예약금 확인 상태(변경 권한 없음)" aria-disabled="true"{% endif %}>
+                <img src="{{ url_for('static', filename='images/pay-coin-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" alt="예약금">
+            </button>
+            <button type="button" id="erp-coupon-icon" class="erp-coupon-icon-btn" aria-expanded="false" aria-controls="erp-coupon-box" title="쿠폰 내역 보기" aria-label="쿠폰 내역 보기" hidden></button>
+            <label for="erp-deposit-amount" class="form-label mb-0 fw-bold text-nowrap">예약금(선금)</label>
+        </div>
+        <input type="text" id="erp-deposit-amount" data-erp="deposit_amount" inputmode="numeric" placeholder="0원" maxlength="24" class="erp-amount-value erp-amount-value--deposit" title="숫자 입력 시 1,000단위 쉼표가 적용됩니다.">
+    </div>
+    {# 쿠폰을 쓴 네이버 주문에서만 채워지고, 보기만 한다. #}
+    <div id="erp-coupon-line" class="erp-coupon-line" hidden></div>
+    <div id="erp-coupon-box" class="erp-coupon-box" hidden></div>
+    {% if deposit_last_change %}<div class="erp-deposit-who">{{ deposit_last_change.by }} {{ deposit_last_change.at }} 고침</div>{% endif %}
+    <div id="erp-free-input-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row">
+        <input type="text" id="erp-free-input-text" maxlength="128" placeholder="항목명" class="erp-amount-value erp-amount-value--free-input-text text-end" title="항목명 등 자유 텍스트">
+        <input type="text" id="erp-free-input-amount" inputmode="numeric" maxlength="24" placeholder="0원" class="erp-amount-value erp-amount-value--free-input text-end" title="금액. 총 견적·잔금에 합산됩니다.">
+    </div>
+    {# 할인을 이름과 금액으로 여러 줄 적는다. 합계는 감춘 칸에 넣고, 잔금은 그 칸을 읽어 셈한다. #}
+    <div id="erp-discount-section" class="erp-discount-box w-100 order-tab-start-hidden">
+        <div class="erp-discount-head">
+            <span class="form-label mb-0 fw-bold text-nowrap">할인</span>
+            <span id="erp-discount-sum" class="erp-discount-sum foms-tabular" hidden></span>
+            <button type="button" id="erp-discount-add" class="erp-discount-add-btn">+ 추가</button>
+        </div>
+        <div id="erp-discount-list" class="erp-discount-list"></div>
+        <input type="hidden" id="erp-discount-amount" value="">
+    </div>
+    <div id="erp-remaining-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row">
+        <div class="d-flex align-items-center gap-1">
+            <button type="button" class="erp-payment-confirm-btn order-tab-coin-btn" data-payment-type="balance" data-confirmed="0"{% if policy_can('FINANCE_MUTATION') %} data-payment-toggle="balance" title="미확인 - 클릭하여 확인 완료 처리"{% else %} title="잔금 확인 상태(변경 권한 없음)" aria-disabled="true"{% endif %}>
+                <img src="{{ url_for('static', filename='images/pay-bill-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" alt="잔금">
+            </button>
+            <label class="form-label mb-0 fw-bold text-nowrap">잔금</label>
+        </div>
+        <div class="erp-amount-value erp-amount-value--balance text-end" id="erp-remaining-amount">0원</div>
+    </div>
+    <div id="erp-balance-method-section" class="erp-balance-method-section" data-editable="{{ '1' if policy_can('FINANCE_MUTATION') else '0' }}" hidden>
+        <div class="erp-balance-method-row">
+            <label for="erp-balance-method" class="form-label mb-0 text-nowrap erp-balance-method-label">결제수단</label>
+            <select id="erp-balance-method" class="erp-balance-method-select" aria-label="잔금 결제수단">
+                <option value="">선택</option>
+                <option value="네이버">네이버</option>
+                <option value="카드">카드</option>
+                <option value="계좌입금">계좌입금</option>
+                <option value="custom">직접입력</option>
+            </select>
+        </div>
+        <div id="erp-balance-method-text-row" class="erp-balance-method-row" hidden>
+            <input type="text" id="erp-balance-method-text" class="erp-balance-method-text" maxlength="20" placeholder="예: 현금" aria-label="잔금 결제수단 직접입력">
+        </div>
+    </div>
+    <div id="erp-balance-note-toggle-row" class="d-flex justify-content-end w-100 erp-balance-note-toggle-row order-tab-amount-row" hidden>
+        <button type="button" id="erp-balance-note-toggle" class="erp-balance-note-add-btn" title="잔금 메모 추가" aria-label="잔금 메모 추가" aria-expanded="false" aria-controls="erp-balance-note-section">+</button>
+    </div>
+    <div id="erp-balance-note-section" class="d-flex justify-content-end align-items-center gap-2 w-100 erp-balance-note-section order-tab-amount-row" hidden>
+        <input type="text" id="erp-balance-note" inputmode="text" placeholder="잔금 메모" maxlength="512" class="erp-amount-value erp-amount-value--balance-note text-end" title="잔금 관련 메모. 비어 있으면 PUSH·변환 텍스트에 표시되지 않습니다.">
+    </div>
+    <div id="erp-cash-receipt-section" class="d-flex justify-content-end align-items-center gap-2 w-100 order-tab-amount-row">
+        <label for="erp-cash-receipt" class="form-label mb-0 fw-bold text-nowrap">현금영수증</label>
+        <input type="text" id="erp-cash-receipt" inputmode="text" placeholder="연락처 입력" maxlength="512" class="erp-amount-value erp-amount-value--cash-receipt text-end" title="현금영수증 발급 연락처(휴대폰 등). 비어 있으면 PUSH·변환 텍스트에 표시되지 않습니다.">
+    </div>
+</div>

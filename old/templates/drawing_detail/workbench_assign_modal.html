@@ -1,0 +1,21 @@
+{#- 도면 담당을 바꾸는 창. -#}
+<div class="modal fade" id="detailAssignModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-users-cog"></i> 도면 담당자 변경</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3">도면 담당자를 변경합니다. <strong>도면팀 소속 직원만</strong> 선택 가능합니다. (다중 선택 가능)</p>
+        <div id="detail-draftsman-list" class="list-group">
+          <div class="text-center text-muted">로딩 중...</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+        <button type="button" class="btn btn-primary" id="btn-save-detail-assign">저장</button>
+      </div>
+    </div>
+  </div>
+</div>

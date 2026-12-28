@@ -1,0 +1,138 @@
+{
+  "static/js/settlement/installer-pay-detail-as.js:chipRow": {
+    "why": "하나씩 넣던 것을 한꺼번에 넣는다. 빈 것을 거르는 것과 칩 사이의 빈칸은 같다",
+    "test": "tests/frontend/crew_pay/lines.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-as.js:stateChip": {
+    "why": "확인했는지를 월급 기사님인지보다 먼저 묻는다. 나오는 칩은 같다",
+    "test": "tests/frontend/crew_pay/lines.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-as.js:billingChips": {
+    "why": "고객 금액 칩은 있을 때만 넣는다. 부르는 쪽이 빈 것을 걸러 화면은 같다",
+    "test": "tests/frontend/crew_pay/lines.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-as.js:small": {
+    "why": "small-table.ts 의 smallText 를 같이 쓴다",
+    "test": "tests/frontend/crew_pay/lines.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-as.js:checkChips": {
+    "why": "한 줄짜리라 제품 칸 안으로 합쳤다",
+    "test": "tests/frontend/crew_pay/lines.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-as.js:faultButton": {
+    "why": "request 가 실패를 늘 던지고 글을 주므로 답을 다시 살피지 않는다. 다시 받기는 스스로 실패를 알려 저장 실패와 나눴다",
+    "test": "tests/frontend/crew_pay/lines.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-as.js:P.asProdCell": {
+    "why": "시공 잘못 줄을 faultRow 로 나눴다. 모양과 차례는 같다",
+    "test": "tests/frontend/crew_pay/lines.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-pending.js:P.withPending": {
+    "why": "마지막 줄을 뒤에서부터 찾는다. 끼우는 자리는 같다",
+    "test": "tests/frontend/crew_pay/lines.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-pending.js:P.pendingProd": {
+    "why": "도우미 이름만 바뀌었다",
+    "test": "tests/frontend/crew_pay/lines.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-pending.js:P.pendingUnits": {
+    "why": "창을 닫고 확인할 것을 여는 일을 tab.parts 로 부른다. 확인할 것 화면은 늘 있어 있는지 묻지 않는다",
+    "test": "tests/frontend/crew_pay/lines.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:remakeLines": {
+    "why": "flatMap 으로 모은다. 차례는 같다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:chg": {
+    "why": "도우미 이름만 바뀌었다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:paidElsewhere": {
+    "why": "받는 값에서 두 칸만 꺼내 쓴다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:hitsFor": {
+    "why": "고친 품목인지 묻는 말을 covers 로 나눴다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:openFor": {
+    "why": "고친 품목인지 묻는 말을 covers 로 나눴다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:partName": {
+    "why": "이름 뒤만 남기는 갈래를 한 식으로 줄였다. 글은 같다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:P.remakeKeep": {
+    "why": "칸에 넣지 않고 글을 돌려준다. 넣는 일은 부르는 쪽이 한다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:scrollToOpen": {
+    "why": "있는지 묻는 말을 물음표 점으로 줄였다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:small": {
+    "why": "small-table.ts 의 smallText 를 같이 쓴다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:wrap": {
+    "why": "다른 함수를 바꿔 끼우던 도우미를 없앴다. 제품 칸의 표시는 remakeMarks, 창 머리는 undecidedChip, 이름 옆은 remakeCountChip 을 그 자리에서 바로 부른다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:P.withRemake": {
+    "why": "완료 표시를 끄던 done 칸을 뺐다. 재시공 줄에는 완료 표시를 그리지 않는다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:itemsText": {
+    "why": "한 줄짜리라 제품 칸 안으로 합쳤다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:P.remakeProd": {
+    "why": "상태 칩과 처음 시공 글을 stateChips · firstWorkText 로 나눴다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:decide": {
+    "why": "request 가 실패 글을 늘 주므로 예비 글을 뺐다. 다시 받기는 스스로 실패를 알려 저장 실패와 나눴다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-remake.js:P.remakeMoney": {
+    "why": "금액 칸을 amountInput 으로 나누고, 쓰지 않던 사람과 날을 받지 않는다",
+    "test": "tests/frontend/crew_pay/lines-remake.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-check.js:when": {
+    "why": "edited.ts 의 shortTime 을 같이 쓴다. 빈 값은 부르는 쪽이 빈 글로 바꾼다",
+    "test": "tests/frontend/crew_pay/lines-ticks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-check.js:tell": {
+    "why": "알림 글과 toast 가 늘 있어 살피던 도우미를 없앴다",
+    "test": "tests/frontend/crew_pay/lines-ticks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-check.js:url": {
+    "why": "템플릿이 늘 주소를 적어 두므로 기본 주소를 뺐다. 주소는 tab.urls.ticks 에서 읽는다",
+    "test": "tests/frontend/crew_pay/lines-ticks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-check.js:colorOf": {
+    "why": "체크가 있을 때만 부르므로 비었는지 묻지 않는다",
+    "test": "tests/frontend/crew_pay/lines-ticks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-check.js:send": {
+    "why": "보내는 값을 saveTick 으로 나눴다. 다시 받기는 스스로 실패를 알린다",
+    "test": "tests/frontend/crew_pay/lines-ticks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-check.js:staleNote": {
+    "why": "시각을 줄여 적는 함수를 같이 쓰고 이름을 한 번만 모은다. 글은 같다",
+    "test": "tests/frontend/crew_pay/lines-ticks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-check.js:tickCell": {
+    "why": "체크한 사람 표를 badge 로 나누고, 줄에 색을 넣는 일은 addTickCell 이 한다",
+    "test": "tests/frontend/crew_pay/lines-ticks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-check.js:P.tickCount": {
+    "why": "줄을 모은 뒤 센다. 글은 같다",
+    "test": "tests/frontend/crew_pay/lines-ticks.test.ts"
+  },
+  "static/js/settlement/installer-pay-detail-check.js:P.tickPanel": {
+    "why": "줄마다 하는 일을 addTickCell 로 나누고, 품목 줄은 markItemLine 으로 적어 둔 것을 읽는다. 직접 넣는 줄은 클래스로 안다",
+    "test": "tests/frontend/crew_pay/lines-ticks.test.ts"
+  }
+}

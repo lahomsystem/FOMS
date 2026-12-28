@@ -1,0 +1,77 @@
+{
+  "moves": {
+    "frontend/order_list/page/phone.ts": {
+      "about": "표의 전화번호에 줄표를 넣는다.",
+      "screens": [
+        "templates/order_list/index.html"
+      ],
+      "from": [
+        "templates/orders/index.html#1:formatKoreanPhoneNumber as formatPhone"
+      ]
+    },
+    "frontend/order_list/page/row-select.ts": {
+      "about": "주문 줄을 고른다.",
+      "screens": [
+        "templates/order_list/index.html"
+      ],
+      "from": [
+        "templates/orders/index.html#1:setupRowClickToSelect as startRowSelect",
+        "templates/orders/index.html#1:updateSelectAllCheckbox as updateSelectAll",
+        "templates/orders/index.html#1:@1187 as selectEvery",
+        "templates/orders/index.html#1:@1712 as listenForCheckboxes"
+      ]
+    },
+    "frontend/order_list/page/bulk-action.ts": {
+      "about": "고른 주문을 한꺼번에 바꾼다.",
+      "screens": [
+        "templates/order_list/index.html"
+      ],
+      "from": [
+        "templates/orders/index.html#1:@1200 as maySend",
+        "templates/orders/index.html#1:@1241 as showFieldFor"
+      ]
+    },
+    "frontend/order_list/page/column-filter.ts": {
+      "about": "열마다 거르는 칸에 적은 것을 검색 폼에 실어 보낸다.",
+      "screens": [
+        "templates/order_list/index.html"
+      ],
+      "from": [
+        "templates/orders/index.html#1:@1481 as applyFilters",
+        "templates/orders/index.html#1:@1512 as startColumnFilter"
+      ]
+    },
+    "frontend/order_list/page/long-text.ts": {
+      "about": "길게 적힌 옵션과 비고를 펼치고 접는다.",
+      "screens": [
+        "templates/order_list/index.html"
+      ],
+      "from": [
+        "templates/orders/index.html#1:jqToggleDisplay as toggleDisplay",
+        "templates/orders/index.html#1:isElVisible as isShown",
+        "templates/orders/index.html#1:updateToggleAllOptionsButtonState as updateAllButton",
+        "templates/orders/index.html#1:@1279 as toggleOne",
+        "templates/orders/index.html#1:@1335 as toggleAll"
+      ]
+    },
+    "frontend/order_list/page/column-width.ts": {
+      "about": "열 너비를 글에 맞추고 끌어서 바꾸게 한다.",
+      "screens": [
+        "templates/order_list/index.html"
+      ],
+      "from": [
+        "templates/orders/index.html#1:autoFitColumnWidth as fitColumn",
+        "templates/orders/index.html#1:setupColumnResizing as startResizing"
+      ]
+    },
+    "frontend/order_list/page/tools.ts": {
+      "about": "주문 표에서 쓰는 기능을 차례로 켠다.",
+      "screens": [
+        "templates/order_list/index.html"
+      ],
+      "from": [
+        "templates/orders/index.html#1:@1139 as startListTools"
+      ]
+    }
+  }
+}

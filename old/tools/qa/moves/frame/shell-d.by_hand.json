@@ -1,0 +1,98 @@
+{
+ "refreshFreshTtlSurfaces": {
+  "why": "화면 하나를 다시 받는 일을 refresh 로 떼었다.",
+  "test": "tests/frontend/frame/shell-heartbeat.test.ts::숨은 창은 때가 되어도 받지 않고, 돌아오면 바로 받되 15초 안에는 되풀이하지 않는다"
+ },
+ "lastActivityTs": {
+  "why": "파일을 읽을 때가 아니라 묶을 때 지금 시각을 적는다. 둘은 같은 순간이다.",
+  "test": "tests/frontend/frame/shell-heartbeat.test.ts::문서를 연 뒤 한 번 미리 받고, 손대지 않은 지 10분이 되면 쉰다"
+ },
+ "heartbeatActive": {
+  "why": "창이 보이는지와 손댄 지 얼마나 됐는지를 Sweep.repeat 안에서 함께 본다.",
+  "test": "tests/frontend/frame/shell-heartbeat.test.ts::문서를 연 뒤 한 번 미리 받고, 손대지 않은 지 10분이 되면 쉰다"
+ },
+ "runPrimaryHeartbeat": {
+  "why": "거의 같던 두 함수를 Sweep 하나로 모으고, 받을 화면만 따로 고른다.",
+  "test": "tests/frontend/frame/shell-heartbeat.test.ts::%s초에 화면을 옮기면 비켜섰다가 같은 화면부터 잇는다"
+ },
+ "runFreshHeartbeat": {
+  "why": "거의 같던 두 함수를 Sweep 하나로 모았다.",
+  "test": "tests/frontend/frame/shell-heartbeat.test.ts::답이 늦어도 앞 차례가 끝나기 전에는 새 차례를 시작하지 않는다"
+ },
+ "onShellActivity": {
+  "why": "식었는지 보고 받는 일을 Sweep.runIfCold 로 옮겼다.",
+  "test": "tests/frontend/frame/shell-heartbeat.test.ts::10분 넘게 두었다가 %s 하면 때를 기다리지 않고 받는다"
+ },
+ "MOBILE_SURFACE_HIDDEN_MQ": {
+  "why": "세 줄로 이어 붙이던 글을 한 줄로 적었다. 글은 같다.",
+  "test": "tests/frontend/frame/shell-omitted-surface.test.ts::넓은 창에서는 두었다가, 좁아지면 받아 둔 화면을 버리고 다시 받는다"
+ },
+ "recoverOmittedMobileSurface": {
+  "why": "한 번만 새로 읽는 일을 넓은 창 화면과 함께 쓰는 reloadOnce 로 옮겼다.",
+  "test": "tests/frontend/frame/shell-omitted-surface.test.ts::셸로 한 번 다시 받고, 그래도 없으면 한 번 새로 읽고, 그래도 없으면 알리고 멈춘다"
+ },
+ "mobileSurfaceReloadGuard": {
+  "why": "저장소에 적는 일을 sessionNote 에 맡겼다.",
+  "test": "tests/frontend/frame/shell-omitted-surface.test.ts::저장소를 못 쓰면 한 번 알리고 새로 읽지 않는다"
+ },
+ "mobileSurfaceReloadedRecently": {
+  "why": "이름만 바꿨다. 넓은 창 화면과 함께 쓴다.",
+  "test": "tests/frontend/frame/shell-omitted-surface.test.ts::1분이 지나면 다시 새로 읽는다"
+ },
+ "isWideMousePc": {
+  "why": "늘 있는 matchMedia 가 있는지 묻던 줄을 뺐다.",
+  "test": "tests/frontend/frame/phone-shell.test.ts::%j 이면 %s"
+ },
+ "writeNavHeight": {
+  "why": "먼저 끝내던 조건을 뒤집어 한 줄로 적었다.",
+  "test": "tests/frontend/frame/phone-shell.test.ts::아래 탭 높이를 바뀔 때만 적는다"
+ },
+ "onNavResize": {
+  "why": "borderBoxSize 를 읽는 말을 짧게 적었다.",
+  "test": "tests/frontend/frame/phone-shell.test.ts::아래 탭 높이를 바뀔 때만 적는다"
+ },
+ "observeMobileShellNav": {
+  "why": "크기를 지켜보는 도구를 바깥 변수 대신 인자로 받는다.",
+  "test": "tests/frontend/frame/phone-shell.test.ts::화면을 갈아 끼우면 새 아래 탭을 지켜본다"
+ },
+ "initMobileDrawerLinks": {
+  "why": "전역 bootstrap 을 공용 ask 로 찾는다.",
+  "test": "tests/frontend/frame/phone-shell.test.ts::서랍의 링크를 누르면 서랍을 한 번 닫는다"
+ },
+ "initMobileShellBackButtons": {
+  "why": "뒤로 가는 일을 goBack 으로 떼고, 갈 곳을 고르는 세 갈래를 한 줄로 적었다.",
+  "test": "tests/frontend/frame/phone-shell.test.ts::뒤로: 기록 %i · 적힌 주소 %j · 온 곳 %j"
+ },
+ "initMobileShell": {
+  "why": "ResizeObserver 가 없는 브라우저를 위한 갈래를 뺐다. 받쳐 주는 브라우저에는 늘 있다.",
+  "test": "tests/frontend/frame/phone-shell.test.ts::아래 탭 높이를 바뀔 때만 적는다"
+ },
+ "activatedFragmentSrc": {
+  "why": "객체 대신 Set 에 담았다.",
+  "test": "tests/frontend/frame/fragment-loader.test.ts::파일은 문서마다 한 번, 줄 안 스크립트는 매번 새로 만든다"
+ },
+ "srcAlreadyLive": {
+  "why": "for 문을 some 으로 적었다.",
+  "test": "tests/frontend/frame/fragment-loader.test.ts::파일은 문서마다 한 번, 줄 안 스크립트는 매번 새로 만든다"
+ },
+ "activateScripts": {
+  "why": "script 를 만드는 일을 셸과 함께 쓰는 copyScript 에 맡겼다.",
+  "test": "tests/frontend/frame/fragment-loader.test.ts::파일은 문서마다 한 번, 줄 안 스크립트는 매번 새로 만든다"
+ },
+ "renderLoading": {
+  "why": "html 도구로 그린다. 글 속의 꺾쇠를 글자로 바꾸는 것만 다르고, 지금 쓰는 글에는 꺾쇠가 없다.",
+  "test": "tests/frontend/frame/fragment-loader.test.ts::받는 동안 글을 보이고, 받으면 넣고 맨 위로 올린다"
+ },
+ "renderForbidden": {
+  "why": "html 도구로 그린다.",
+  "test": "tests/frontend/frame/fragment-loader.test.ts::볼 권한이 없으면 까닭을 적는다: %s"
+ },
+ "renderError": {
+  "why": "html 도구로 그리고, 다시 부르는 일과 403 인지 가리는 일을 load 로 옮겼다.",
+  "test": "tests/frontend/frame/fragment-loader.test.ts::답이 %i 이면 다시 시도할 단추를 보인다"
+ },
+ "load": {
+  "why": "async 로 적고 받기와 넣기를 나눴다. 요청 번호는 칸의 속성 대신 WeakMap 에 적는다.",
+  "test": "tests/frontend/frame/fragment-loader.test.ts::늦게 온 앞 답과 앞 실패를 버린다"
+ }
+}

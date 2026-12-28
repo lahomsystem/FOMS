@@ -1,0 +1,81 @@
+{
+ "moves": {
+  "frontend/remake/report/state.ts": {
+   "from": [
+    "static/js/construction/foms-remake-report.js:st as state",
+    "static/js/construction/foms-remake-report.js:seq as nextNumber",
+    "static/js/construction/foms-remake-report.js:dimEl as sheet",
+    "static/js/construction/foms-remake-report.js:q as find",
+    "static/js/construction/foms-remake-report.js:showMsg as showMessage"
+   ]
+  },
+  "frontend/remake/lib/server.ts": {
+   "from": [
+    "static/js/construction/foms-remake-report.js:NET_ERR as OFFLINE",
+    "static/js/construction/foms-remake-report.js:api as settle"
+   ]
+  },
+  "frontend/remake/report/items.ts": {
+   "from": [
+    "static/js/construction/foms-remake-report.js:pickedRefs",
+    "static/js/construction/foms-remake-report.js:itemLabel as labelOf",
+    "static/js/construction/foms-remake-report.js:drawItems"
+   ]
+  },
+  "frontend/remake/report/photos.ts": {
+   "from": [
+    "static/js/construction/foms-remake-report.js:clearPhotos",
+    "static/js/construction/foms-remake-report.js:onFilesChosen as addPhotos",
+    "static/js/construction/foms-remake-report.js:removePhoto",
+    "static/js/construction/foms-remake-report.js:uploadPhotos as sendPhotos"
+   ]
+  },
+  "frontend/remake/report/sheet.ts": {
+   "from": [
+    "static/js/construction/foms-remake-report.js:SERVER_ERR as REFUSED",
+    "static/js/construction/foms-remake-report.js:errText as reasonOf",
+    "static/js/construction/foms-remake-report.js:refresh",
+    "static/js/construction/foms-remake-report.js:openSheet",
+    "static/js/construction/foms-remake-report.js:closeSheet",
+    "static/js/construction/foms-remake-report.js:submit"
+   ]
+  },
+  "frontend/remake/cancel/main.ts": {
+   "from": [
+    "static/js/construction/foms-remake-cancel.js:ASK as QUESTION",
+    "static/js/construction/foms-remake-cancel.js:FAIL as REFUSED",
+    "static/js/construction/foms-remake-cancel.js:busy",
+    "static/js/construction/foms-remake-cancel.js:openAs",
+    "static/js/construction/foms-remake-cancel.js:cancelRemake as cancel"
+   ]
+  },
+  "frontend/remake/visit/workers.ts": {
+   "from": [
+    "static/js/shipment/shipment-remake.js:chosen as chosenWorkers",
+    "static/js/shipment/shipment-remake.js:closePops as closeWorkers",
+    "static/js/shipment/shipment-remake.js:syncWorkerButton as toggleWorker"
+   ]
+  },
+  "frontend/remake/visit/main.ts": {
+   "from": [
+    "static/js/shipment/shipment-remake.js:save"
+   ]
+  },
+  "frontend/remake/factory/words.ts": {
+   "from": [
+    "static/js/production/foms-production-remake.js:T"
+   ]
+  },
+  "frontend/remake/factory/main.ts": {
+   "from": [
+    "static/js/production/foms-production-remake.js:OFFLINE_TEXT as OFFLINE",
+    "static/js/production/foms-production-remake.js:FAIL_TEXT as REFUSED",
+    "static/js/production/foms-production-remake.js:send as saveStep",
+    "static/js/production/foms-production-remake.js:markMaking",
+    "static/js/production/foms-production-remake.js:setStatus",
+    "static/js/production/foms-production-remake.js:dropCard",
+    "static/js/production/foms-production-remake.js:act"
+   ]
+  }
+ }
+}

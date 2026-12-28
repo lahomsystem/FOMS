@@ -1,0 +1,58 @@
+{#- 표 위의 찾기와 거르기. -#}
+    <div class="erp-pro-card__header erp-pro-card__header--filter{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
+      <form class="erp-pro-filter-form erp-pro-filter-form--inline-mobile" method="get">
+        {#- 주소에 list=1 이 있으면 조회한 뒤에도 남긴다. #}
+        {%- if request.args.get('list') %}<input type="hidden" name="list" value="1">{% endif %}
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">검색</label>
+          <input type="text" class="erp-pro-input" name="q" value="{{ filters.get('q') or '' }}"
+            placeholder="전체 검색...">
+        </div>
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">상태</label>
+          <select class="erp-pro-input" name="status">
+            <option value="">전체</option>
+            <option value="WAITING" {% if filters.get('status') == 'WAITING' %}selected{% endif %}>대기중</option>
+            <option value="IN_PROGRESS" {% if filters.get('status') == 'IN_PROGRESS' %}selected{% endif %}>작업중</option>
+            <option value="RETURNED" {% if filters.get('status') == 'RETURNED' %}selected{% endif %}>수정 요청됨</option>
+            <option value="TRANSFERRED" {% if filters.get('status') == 'TRANSFERRED' %}selected{% endif %}>확정 대기</option>
+            <option value="CONFIRMED" {% if filters.get('status') == 'CONFIRMED' %}selected{% endif %}>완료</option>
+            {%- if filters.get('status') == 'PRODUCTION' %}
+            <option value="PRODUCTION" selected>생산 중</option>{# '생산 중' 칸을 보는 사람이 다른 거르기를 바꿔도 이 칸에 남게 한다. #}
+            {%- endif %}
+          </select>
+        </div>
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">도면 담당자</label>
+          <input type="text" class="erp-pro-input" name="assignee" value="{{ filters.get('assignee') or '' }}"
+            placeholder="담당자 이름 포함">
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <label class="form-check form-switch mb-0">
+            <input class="form-check-input auto-submit-checkbox" type="checkbox" name="mine" value="1" {% if filters.get('mine') == '1' %}checked{% endif %}>
+            <span class="small ms-1">내 할 일</span>
+          </label>
+          <label class="form-check form-switch mb-0">
+            <input class="form-check-input auto-submit-checkbox" type="checkbox" name="unread" value="1" {% if filters.get('unread') == '1' %}checked{% endif %}>
+            <span class="small ms-1">미확인만</span>
+          </label>
+          <label class="form-check form-switch mb-0">
+            <input class="form-check-input auto-submit-checkbox" type="checkbox" name="due_today" value="1" {% if filters.get('due_today') == '1' %}checked{% endif %}>
+            <span class="small ms-1">오늘 마감</span>
+          </label>
+          <label class="form-check form-switch mb-0">
+            {# 켜면 고객 컨펌 단계의 주문도 목록에 넣는다. #}
+            <input class="form-check-input auto-submit-checkbox" type="checkbox" name="include_confirmed" value="1" {% if filters.get('include_confirmed') == '1' %}checked{% endif %}>
+            <span class="small ms-1">컨펌 포함</span>
+          </label>
+        </div>
+        <div class="erp-pro-filter-actions">
+          <button class="erp-pro-btn erp-pro-btn--primary" type="submit">
+            <i class="fas fa-search"></i><span>조회</span>
+          </button>
+          <a class="erp-pro-btn erp-pro-btn--outline" href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard', list=1) if request.args.get('list') else url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard') }}">
+            <i class="fas fa-undo"></i><span>초기화</span>
+          </a>
+        </div>
+      </form>
+    </div>

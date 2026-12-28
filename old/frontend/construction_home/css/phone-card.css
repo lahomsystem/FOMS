@@ -1,0 +1,463 @@
+/* 휴대폰의 현장 카드 · 배지 · 단추 · 다음 일정. */
+@media (max-width: 991.98px) {
+
+  /* ── 현장 카드(가) ── */
+  .erp-construction-mobile-v2 .fld-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fld-s3);
+    min-width: 0;
+    padding: 14px;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    color: var(--fld-ink);
+  }
+
+  /* 윗변의 색 띠 4px. 단계는 카드 뿌리의 클래스(fld-card--wait · doing · done · production, AS 방문은 alert)를 따른다.
+     안쪽 그림자로 그려 카드의 둥근 모서리를 그대로 따라간다. */
+  .erp-construction-mobile-v2 .fld-card {
+    position: relative;
+    --fld-stripe: var(--fld-line);
+    box-shadow: inset 0 4px 0 var(--fld-stripe), var(--fld-shadow-card);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--wait {
+    --fld-stripe: var(--fld-wait);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--doing {
+    --fld-stripe: var(--fld-doing);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--done {
+    --fld-stripe: var(--fld-done);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--production {
+    --fld-stripe: var(--fld-prod);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--alert {
+    --fld-stripe: var(--fld-alert);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--doing {
+    box-shadow: inset 0 4px 0 var(--fld-stripe), 0 0 0 1.5px var(--fld-action), var(--fld-shadow-card);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--compact {
+    gap: var(--fld-s2);
+    padding: var(--fld-s3) 14px;
+  }
+
+  .erp-construction-mobile-v2 .fld-card--compact .fld-card__name {
+    font-size: calc(17px * var(--foms-fs, 1));
+    line-height: 1.4;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px var(--fld-s2);
+    min-width: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__time {
+    font-size: calc(17px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    color: var(--fld-ink);
+  }
+
+  /* 협력사 희망 시공일로 든 카드 — 시간 글 옆 하늘색 알약(출고 탭 '협력사 희망' 칩과 같은 색). 우리 시공일이 잡히면 사라진다. */
+  .erp-construction-mobile-v2 .fld-card__wish {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border: 1px solid #a9d3f2;
+    border-radius: 999px;
+    background: #e8f4fd;
+    color: #0b5a8f;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 800;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__no {
+    margin-left: auto;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__name {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fld-touch);
+    margin: 0;
+    text-decoration: none;
+    font-size: calc(20px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+    color: var(--fld-ink);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__addr {
+    margin: 0;
+    font-size: calc(15px * var(--foms-fs, 1));
+    line-height: 1.45;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__crew {
+    display: flex;
+    align-items: baseline; /* 이름이 여러 줄이면 아이콘은 첫 줄 옆에 둔다. */
+    gap: 6px;
+    margin: 0;
+    font-size: calc(14px * var(--foms-fs, 1));
+    line-height: 1.45;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__crew > i,
+  .erp-construction-mobile-v2 .fld-card__crew > svg {
+    flex: none;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__quick {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--fld-s2);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__quick .fld-btn {
+    padding: 0 4px;
+    gap: 5px;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__main {
+    box-sizing: border-box; /* AS 방문 카드의 [AS 처리 완료]는 링크(a)라 폭 100% 에 안쪽 여백이 더해져 넘친다 */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--fld-touch-lg);
+    padding: 0 var(--fld-s4);
+    border: 0;
+    border-radius: var(--fld-r-m);
+    background: var(--fld-action);
+    color: var(--fld-on-action);
+    font-family: inherit;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    box-shadow: var(--fld-shadow-action);
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__main:disabled,
+  .erp-construction-mobile-v2 .fld-card__main[aria-disabled="true"] {
+    background: var(--fld-surface-2);
+    color: var(--fld-ink-3);
+    box-shadow: none;
+    cursor: default;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin: -4px 0 -6px;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub a,
+  .erp-construction-mobile-v2 .fld-card__sub button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fld-touch);
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: var(--fld-ink-3);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.2;
+    gap: 6px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* 상세 쪽 단추(아이콘 + 글)와 같은 모양 — 아이콘은 템플릿에 없어 글머리 그림 글자로 붙인다 */
+  .erp-construction-mobile-v2 .fld-card__sub button::before {
+    content: "\f7d9";
+    flex: none;
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub button[data-foms-packing-open]::before {
+    content: "\f49e";
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub button[data-insp-photos] {
+    color: #4a34c4;
+    font-weight: 700;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub button[data-insp-photos]::before {
+    color: inherit;
+    content: "\f030";
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub button[data-cons-undo]::before {
+    content: "\f2ea";
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub button[data-action="constructionFail"]::before {
+    content: "\f071";
+  }
+
+  /* ── 배지 ── */
+  .erp-construction-mobile-v2 .fld-badge,
+  .foms-cgate-sheet .fld-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 26px;
+    padding: 0 10px 0 8px;
+    border-radius: var(--fld-r-pill);
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .erp-construction-mobile-v2 .fld-badge > i,
+  .erp-construction-mobile-v2 .fld-badge > svg,
+  .foms-cgate-sheet .fld-badge > i,
+  .foms-cgate-sheet .fld-badge > svg {
+    flex: none;
+    font-size: calc(12px * var(--foms-fs, 1));
+  }
+
+  .erp-construction-mobile-v2 .fld-badge--wait,
+  .foms-cgate-sheet .fld-badge--wait {
+    background: var(--fld-wait-soft);
+    color: var(--fld-wait-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-badge--doing,
+  .foms-cgate-sheet .fld-badge--doing {
+    background: var(--fld-doing-soft);
+    color: var(--fld-doing-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-badge--done,
+  .foms-cgate-sheet .fld-badge--done {
+    background: var(--fld-done-soft);
+    color: var(--fld-done-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-badge--alert,
+  .foms-cgate-sheet .fld-badge--alert {
+    background: var(--fld-alert-soft);
+    color: var(--fld-alert-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-badge--prod,
+  .foms-cgate-sheet .fld-badge--prod {
+    background: var(--fld-prod-soft);
+    color: var(--fld-prod-text);
+  }
+
+  /* ── 단추 ── */
+  .erp-construction-mobile-v2 .fld-btn,
+  .foms-cgate-sheet .fld-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: var(--fld-touch);
+    padding: 0 14px;
+    border: 1px solid var(--fld-line);
+    border-radius: var(--fld-r-m);
+    background: var(--fld-surface);
+    color: var(--fld-ink);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  /* 도면 바뀜(최근 바로 반영) — 도면 단추를 파스텔 노랑으로(무채색 금지) */
+  .erp-construction-mobile-v2 .fld-btn.fld-btn--changed {
+    border-color: var(--fld-doing);
+    background: var(--fld-doing-soft);
+    color: var(--fld-doing-text);
+    font-weight: 700;
+  }
+
+  /* '도면 바뀜' + 날짜를 두 줄로 — 세 칸 단추 줄에서 글자가 칸 밖으로 나가지 않게(글자 크기는 그대로) */
+  .erp-construction-mobile-v2 .fld-card__quick .fld-btn .fld-btn__two {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__quick .fld-btn .fld-btn__two > small {
+    font-size: inherit;
+    font-weight: 600;
+  }
+
+  .erp-construction-mobile-v2 .fld-btn > i,
+  .erp-construction-mobile-v2 .fld-btn > svg,
+  .foms-cgate-sheet .fld-btn > i,
+  .foms-cgate-sheet .fld-btn > svg {
+    flex: none;
+    color: var(--fld-action);
+  }
+
+  .erp-construction-mobile-v2 .fld-btn--primary,
+  .foms-cgate-sheet .fld-btn--primary {
+    min-height: var(--fld-touch-lg);
+    border-color: transparent;
+    background: var(--fld-action);
+    color: var(--fld-on-action);
+    font-size: calc(15px * var(--foms-fs, 1));
+    box-shadow: var(--fld-shadow-action);
+  }
+
+  .erp-construction-mobile-v2 .fld-btn--soft,
+  .foms-cgate-sheet .fld-btn--soft {
+    border-color: transparent;
+    background: var(--fld-action-soft);
+    color: var(--fld-action-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-btn--ghost,
+  .foms-cgate-sheet .fld-btn--ghost {
+    border-color: transparent;
+    background: none;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-btn--primary > i,
+  .erp-construction-mobile-v2 .fld-btn--primary > svg,
+  .erp-construction-mobile-v2 .fld-btn--soft > i,
+  .erp-construction-mobile-v2 .fld-btn--soft > svg,
+  .foms-cgate-sheet .fld-btn--primary > i,
+  .foms-cgate-sheet .fld-btn--primary > svg,
+  .foms-cgate-sheet .fld-btn--soft > i,
+  .foms-cgate-sheet .fld-btn--soft > svg {
+    color: inherit;
+  }
+
+  .erp-construction-mobile-v2 .fld-btn:disabled,
+  .erp-construction-mobile-v2 .fld-btn[aria-disabled="true"],
+  .foms-cgate-sheet .fld-btn:disabled,
+  .foms-cgate-sheet .fld-btn[aria-disabled="true"] {
+    border-color: transparent;
+    background: var(--fld-surface-2);
+    color: var(--fld-ink-3);
+    box-shadow: none;
+    cursor: default;
+  }
+
+  /* ── 다음 일정 · 더 있음 · 전체 목록 ── */
+  .erp-construction-mobile-v2 .fld-next {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 56px;
+    padding: var(--fld-s2) var(--fld-s3) var(--fld-s2) 14px;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-action-soft);
+    color: var(--fld-ink);
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-next__k {
+    flex: none;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--fld-action-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-next__v {
+    flex: 1;
+    min-width: 0;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  .erp-construction-mobile-v2 .fld-next > i,
+  .erp-construction-mobile-v2 .fld-next > svg {
+    flex: none;
+    color: var(--fld-action-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: var(--fld-touch);
+    padding: 0 var(--fld-s3);
+    border: 1px dashed var(--fld-line-strong);
+    border-radius: var(--fld-r-m);
+    background: none;
+    color: var(--fld-ink-2);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-listlink {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: var(--fld-touch-lg);
+    padding: 0 var(--fld-s4);
+    border: 1px solid var(--fld-line);
+    border-radius: var(--fld-r-m);
+    background: var(--fld-surface);
+    color: var(--fld-ink-2);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+}

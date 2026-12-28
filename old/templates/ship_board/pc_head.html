@@ -1,0 +1,31 @@
+{# PC 표의 칸 너비와 제목 줄. pc_table 안에서만 부른다. _ready_col 이 참이면 준비 칸이 하나 늘어난다.
+#}              <colgroup>
+                <col data-col-key="detail">
+                <col data-col-key="customer">
+                <col data-col-key="orderer">
+                <col data-col-key="product">
+                <col data-col-key="spec">
+                <col data-col-key="load">
+                <col data-col-key="address">
+                <col data-col-key="construction_time">{% if _ready_col %}
+                <col data-col-key="ready">{% endif %}
+                <col data-col-key="drawing_managers">
+                <col data-col-key="construction_workers">
+                <col data-col-key="manager">
+              </colgroup>
+              <thead class="table-light">
+                <tr>
+                  <th data-col-key="detail"><span class="shipment-th-detail">상세</span><span class="shipment-th-no">번호</span><button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th data-col-key="customer">고객<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th data-col-key="orderer">대리점(발주사)<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th class="shipment-product-cell" data-col-key="product">제품<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th data-col-key="spec">규격(W/300)<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th class="shipment-load-th" data-col-key="load">{{ load_head() }}<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th data-col-key="address">현장주소<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th data-col-key="construction_time">시공시간<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>{% if _ready_col %}
+                  <th data-col-key="ready">준비<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>{% endif %}
+                  <th data-col-key="drawing_managers">도면담당자<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th data-col-key="construction_workers">시공자<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th data-col-key="manager">담당자<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                </tr>
+              </thead>

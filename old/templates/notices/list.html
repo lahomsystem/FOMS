@@ -1,0 +1,21 @@
+{% extends "orders/layout.html" %}
+{# 본사 직원 공지 목록 /notices — 설계서 docs/specs/2026-11-02-foms-notices_SPEC.md §5. 목록 CSS · 읽음 표시 JS 는
+   공용 레이아웃이 싣는 공지 창 묶음(partials/shared/notice_popup.html)과 같은 파일이다. #}
+{% block head %}<title>공지사항 - 가구 주문 관리 시스템</title>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-notice.css') }}">{% endblock %}
+{% block content %}
+{% set filter_url = url_for('notices_web.notice_list') %}
+{% if erp_mobile_v2_enabled %}
+{# 모바일 v2 코호트: 주문 수정 화면처럼 셸(뒤로 가기 줄 + 아래 탭)로 감싼다 — PC 넓이(>=992px)는 CSS 가 셸을 숨긴다. #}
+<div class="container-fluid erp-pro erp-mobile-shell foms-detail-page-wrap" data-erp-mobile-v2="true">
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+    <div class="foms-notice-wrap foms-notice-wrap--shell">
+        {% include "notices/_items.html" %}
+    </div>
+</div>
+{% else %}
+<div class="foms-notice-wrap">
+    {% include "notices/_items.html" %}
+</div>
+{% endif %}
+{% endblock %}

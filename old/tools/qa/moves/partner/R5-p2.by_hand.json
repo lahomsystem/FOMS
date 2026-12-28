@@ -1,0 +1,94 @@
+{
+  "foms/web/partner/__init__.py:notices": {
+    "why": "새 폴더의 템플릿을 그린다. 넘기는 값과 볼 수 있는 사람은 같다.",
+    "test": "tests/security/test_partner_notice.py::test_popup_shows_until_ok_then_next_notice"
+  },
+  "foms/web/partner/__init__.py:order_detail": {
+    "why": "주문 찾기를 gate 의 own_order 로 하고 도면 단추를 보일지 정하는 부분을 _drawing_buttons 로 뺐다. 화면에 넘기는 값은 같다.",
+    "test": "tests/security/test_partner_order_screen.py::test_editable_only_while_intake_is_checked"
+  },
+  "foms/web/partner/__init__.py:_final_drawings": {
+    "why": "작은 사진 주소를 바탕(foms/core/files)의 문으로 만든다. 만들어지는 주소는 같다.",
+    "test": "tests/security/test_partner_list_thumb_more_slots.py::test_order_detail_small_slots_and_lightbox_original"
+  },
+  "foms/web/partner/__init__.py:_drawing_tab": {
+    "why": "작은 사진 주소를 바탕(foms/core/files)의 문으로 만든다. 만들어지는 주소는 같다.",
+    "test": "tests/security/test_partner_history.py::test_drawing_tab_gallery_for_images_and_file_rows_for_pdf"
+  },
+  "foms/web/partner/__init__.py:_partner_files": {
+    "why": "작은 사진 주소를 바탕(foms/core/files)의 문으로 만든다. 만들어지는 주소는 같다.",
+    "test": "tests/security/test_partner_list_thumb_more_slots.py::test_order_detail_small_slots_and_lightbox_original"
+  },
+  "foms/web/partner/__init__.py:_with_urls": {
+    "why": "작은 사진 주소를 바탕(foms/core/files)의 문으로 만든다. 만들어지는 주소는 같다.",
+    "test": "tests/security/test_partner_mid_thumb.py::test_completion_photo_tile_640_and_lightbox_original"
+  },
+  "foms/web/partner/statements.py:ledger": {
+    "why": "새 폴더의 템플릿을 그린다. 넘기는 값과 볼 수 있는 사람은 같다.",
+    "test": "tests/security/test_partner_payments.py::test_partner_ledger_shows_payments_carry_and_csv"
+  },
+  "foms/web/partner/statements.py:view": {
+    "why": "새 폴더의 템플릿을 그린다. 넘기는 값과 볼 수 있는 사람은 같다.",
+    "test": "tests/security/test_partner_statement_portal.py::test_partner_sees_only_own_issued_statements"
+  },
+  "foms/web/partner/statements.py:print_form": {
+    "why": "새 폴더의 템플릿을 그린다. 넘기는 값과 볼 수 있는 사람은 같다.",
+    "test": "tests/security/test_partner_statement_portal.py::test_partner_sees_only_own_issued_statements"
+  },
+  "foms/api/partner/statements.py:_fail": {
+    "why": "여러 파일에 똑같이 있던 도우미라 routes/gate.py 의 fail 하나로 모았다. 답의 모양 · 글 · 상태 번호가 같다.",
+    "test": "tests/security/test_partner_statement_portal.py::test_ack_once_and_void_refused"
+  },
+  "foms/api/partner/statements.py:api_ack": {
+    "why": "오류 둘을 받는 곳을 한 줄로 합치고 답은 _refused 가 만든다. 되돌리기와 글 · 상태 번호는 같다.",
+    "test": "tests/security/test_partner_statement_portal.py::test_ack_once_and_void_refused"
+  },
+  "foms/api/partner/statements.py:api_ask": {
+    "why": "오류 둘을 받는 곳을 한 줄로 합치고 답은 _refused 가 만든다. 되돌리기와 글 · 상태 번호는 같다.",
+    "test": "tests/security/test_partner_statement_portal.py::test_question_with_line_and_cs_answer"
+  },
+  "foms/services/partners/view.py:_dict": {
+    "why": "똑같은 도우미가 여러 파일에 있어 service/values.py 의 as_dict 하나로 모았다. 하는 일은 같다.",
+    "test": "tests/security/test_partner_order_screen.py::test_projection_keys_are_an_allowlist"
+  },
+  "foms/services/partners/view.py:_text": {
+    "why": "똑같은 도우미가 여러 파일에 있어 service/values.py 의 as_text 하나로 모았다. 하는 일은 같다.",
+    "test": "tests/security/test_partner_order_screen.py::test_projection_keys_are_an_allowlist"
+  },
+  "foms/services/partners/calendar_day_orders.py:_dict": {
+    "why": "똑같은 도우미가 여러 파일에 있어 service/values.py 의 as_dict 하나로 모았다. 하는 일은 같다.",
+    "test": "tests/security/test_partner_portal_split.py::test_calendar_and_requests_match_old"
+  },
+  "foms/services/partners/calendar_day_orders.py:_text": {
+    "why": "똑같은 도우미가 여러 파일에 있어 service/values.py 의 as_text 하나로 모았다. 하는 일은 같다.",
+    "test": "tests/security/test_partner_portal_split.py::test_calendar_and_requests_match_old"
+  },
+  "foms/services/partners/construction_calendar.py:partner_construction_calendar": {
+    "why": "달력 칸 만들기를 _month_weeks 로 뺐다. 한 주문 묶음으로 옛 함수와 달력이 같은지 견준다.",
+    "test": "tests/security/test_partner_portal_split.py::test_calendar_and_requests_match_old"
+  },
+  "foms/services/partners/shipment_board.py:_dict": {
+    "why": "똑같은 도우미가 여러 파일에 있어 service/values.py 의 as_dict 하나로 모았다. 하는 일은 같다.",
+    "test": "tests/security/test_partner_shipment_tab.py::test_day_lists_own_orders_grouped_by_worker"
+  },
+  "foms/services/partners/shipment_board.py:_text": {
+    "why": "똑같은 도우미가 여러 파일에 있어 service/values.py 의 as_text 하나로 모았다. 하는 일은 같다.",
+    "test": "tests/security/test_partner_shipment_tab.py::test_day_lists_own_orders_grouped_by_worker"
+  },
+  "foms/services/partners/notices.py:create_partner_notice": {
+    "why": "알림을 받을 사람에게 나눠 주는 함수를 바탕(foms/core/notify)의 문으로 부른다. 알림의 글과 받는 팀은 같다.",
+    "test": "tests/security/test_partner_notice.py::test_notice_goes_to_partner_staff_only_once"
+  },
+  "foms/web/partner/__init__.py:home": {
+    "why": "새 폴더의 템플릿을 그린다. 넘기는 값은 같다. 설명 글에서 결정 날짜만 뺐다.",
+    "test": "tests/security/test_partner_list_sort.py::test_home_is_calendar_dashboard_and_orders_tab_is_list"
+  },
+  "foms/web/partner/__init__.py:shipments": {
+    "why": "새 폴더의 템플릿을 그린다. 넘기는 값은 같다. 설명 글에서 결정 날짜만 뺐다.",
+    "test": "tests/security/test_partner_shipment_tab.py::test_page_shows_only_own_company_and_no_internal_memo"
+  },
+  "foms/web/partner/__init__.py:new_order": {
+    "why": "새 폴더의 템플릿을 그린다. 넘기는 값은 같다. 설명 글에서 결정 날짜만 뺐다.",
+    "test": "tests/security/test_partner_new_order.py::test_new_order_uses_our_item_frame_picker_and_address_window"
+  }
+}

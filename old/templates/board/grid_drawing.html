@@ -1,0 +1,51 @@
+{# 주문 줄의 '현재 작업' 칸에 뜨는 도면 창구 카드.
+#}                    <div class="erp-drawing-gateway-card">
+                      <div class="erp-drawing-gateway-head">
+                        <span class="erp-drawing-gateway-title">
+                          <i class="fas fa-drafting-compass"></i> 도면 창구
+                        </span>
+                        <span class="badge {{ drawing_status_badge }}">{{ drawing_status_label }}</span>
+                      </div>
+                      <div class="erp-drawing-quest-todo">
+                        <i class="fas fa-bolt text-primary"></i> {{ todo_text }}
+                      </div>
+                      <div class="erp-drawing-gateway-meta">
+                        도면 담당: <strong>{{ draftsman_text }}</strong><br />
+                        주문 담당:
+                        {% if o.is_unassigned_intake %}
+                        <span class="badge bg-warning text-dark" title="담당자 배정 전">담당 미지정</span>
+                        {% else %}<strong>{{ (o|manager_label) or '-' }}</strong>{% endif %}
+                        {% if drawing_transferred and drawing_files %}
+                        <br />전달 파일: <strong>{{ drawing_files|length }}개</strong>
+                        {% endif %}
+                      </div>
+                      {% if latest_history %}
+                      {% set h = latest_history %}
+                      {% set h_action = h.get('action') or '' %}
+                      {% set h_action_label = '기타' %}
+                      {% if h_action == 'TRANSFER' %}
+                      {% set h_action_label = '도면 전달' %}
+                      {% elif h_action == 'REQUEST_REVISION' %}
+                      {% set h_action_label = '수정 요청' %}
+                      {% elif h_action == 'REVISION_CANCELLED' %}
+                      {% set h_action_label = '수정요청 취소' %}
+                      {% elif h_action == 'CANCEL_TRANSFER' %}
+                      {% set h_action_label = '전달 취소' %}
+                      {% endif %}
+                      <div class="erp-drawing-quest-recent">
+                        <i class="fas fa-history"></i>
+                        최근: <strong>{{ h_action_label }}</strong>
+                        · {{ h.get('by_user_name') or '-' }}
+                        · {{ h.get('transferred_at') or h.get('at') or '-' }}
+                      </div>
+                      {% endif %}
+                      <div class="small text-muted mb-1">
+                        첨부 요약: 최신본 {{ drawing_files|length }}개
+                      </div>
+                      <div class="erp-drawing-gateway-actions">
+                        <a class="btn btn-primary"
+                          href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=o.id) }}?tab=timeline">
+                          <i class="fas fa-comments"></i> 도면 창구 열기
+                        </a>
+                      </div>
+                    </div>

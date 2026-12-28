@@ -1,0 +1,885 @@
+{
+ "moves": {
+  "foms/areas/knowledge/service/items/constants.py": {
+   "about": "master brain 유형 · 층 · 링크 · 허용 짝 · 값 목록 — 설계서 -haud-master-brain 4절 · 5절 · 6절 · 3.1 · 7.8.",
+   "from": [
+    "foms/services/brain/constants.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/errors.py": {
+   "about": "master brain 오류 — 부르는 쪽이 code 로 가른다. 글에는 키 · 칸 이름 · 까닭만 싣고 항목 글은 싣지 않는다.",
+   "from": [
+    "foms/services/brain/errors.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/store.py": {
+   "about": "brain 표 공통 도움 — 지금 줄 찾기 · 줄 ↔ 값 칸. 쓰기는 하지 않는다.",
+   "from": [
+    "foms/services/brain/store.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/scope.py": {
+   "about": "보기 범위 — 묻는 사람이 볼 수 있는 항목만 찾는 단계에서 거른다.",
+   "from": [
+    "foms/services/brain/scope.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/labels.py": {
+   "about": "SKOS 꼴 이름표 — 대표 · 다른 · 숨은 이름 · 위 낱말.",
+   "from": [
+    "foms/services/brain/labels.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/schemas.py": {
+   "about": "유형별 속성 틀 — 유형마다 칸 · 자료형 · 꼭 있어야 함 · 고른 값 · 범위 · 단위.",
+   "from": [
+    "foms/services/brain/schemas.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/display.py": {
+   "about": "회사 지식 화면 표시 표 — 유형마다 색 · 아이콘 · 이름 하나를 모든 화면이 같이 쓴다.",
+   "from": [
+    "foms/services/brain/display.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/read.py": {
+   "about": "읽기 — 지금 항목 · 이력 · 이웃 · 찾기 · 개수. 모든 읽기는 보는 사람의 범위를 받아 질의 단계에서 거른다.",
+   "from": [
+    "foms/services/brain/read.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/access.py": {
+   "about": "'회사 지식' 화면 · API 를 여는 사람과 결정할 수 있는 사람.",
+   "from": [
+    "foms/services/brain/access.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/conflicts.py": {
+   "about": "열린 엇갈림 — 항목에 대한 엇갈림이 열린 동안 그 항목은 '확인 필요'.",
+   "from": [
+    "foms/services/brain/conflicts.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/external.py": {
+   "about": "바깥 정본 가리킴 — 실재 확인과 카드의 지금 값.",
+   "from": [
+    "foms/services/brain/external.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/interfaces.py": {
+   "about": "brain 인터페이스 — 여러 유형이 함께 지키는 모양.",
+   "from": [
+    "foms/services/brain/interfaces.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/usage.py": {
+   "about": "쓰인 횟수 — 판 행이 아니라 따로 센다.",
+   "from": [
+    "foms/services/brain/usage.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/usage_events.py": {
+   "about": "쓰인 곳 기록 — 한 번 쓰일 때마다 한 줄.",
+   "from": [
+    "foms/services/brain/usage_events.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/usage_view.py": {
+   "about": "지식 카드 '쓰인 곳' — 읽기만.",
+   "from": [
+    "foms/services/brain/usage_view.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/releases.py": {
+   "about": "하루 판 — 반영마다 그날 판에 붙인다.",
+   "from": [
+    "foms/services/brain/releases.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/release_view.py": {
+   "about": "판 화면 — 판 목록 · 판 차이 요약 · 층마다 되돌림 표시. 되돌리기 동작은 rollback.",
+   "from": [
+    "foms/services/brain/release_view.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/browse.py": {
+   "about": "'회사 지식' 화면 읽기 — 찾기 · 지식 표 · 유형 지도.",
+   "from": [
+    "foms/services/brain/browse.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/card.py": {
+   "about": "항목 카드 — 이름 · 유형 · 상태 · 확신, 핵심 칸, 링크 종류 · 방향별 '관련', 근거 · 만든 이 · 승인자,.",
+   "from": [
+    "foms/services/brain/card.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/card_pending.py": {
+   "about": "지식 카드 오른쪽 '승인 대기' 상자의 누가 · 언제 · 무엇 — 읽기만.",
+   "from": [
+    "foms/services/brain/card_pending.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/around.py": {
+   "about": "이웃 찾기 · 뇌 보기 바탕 점 — 이웃 지도 탭 · 뇌 보기 탭이 읽는다.",
+   "from": [
+    "foms/services/brain/around.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/table_export.py": {
+   "about": "회사 지식 표 내려받기.",
+   "from": [
+    "foms/services/brain/table_export.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/metrics.py": {
+   "about": "제안 결정 숫자 — ADMIN 만 보는 요약.",
+   "from": [
+    "foms/services/brain/metrics.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/items/word_search.py": {
+   "about": "한글 낱말 찾기 — 형태소로 나눈 낱말 + BM25 점수. 설계서.",
+   "from": [
+    "foms/services/brain/word_search.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/proposals.py": {
+   "about": "제안 만들기 — 에이전트 · 사람은 제안만 만든다. 정본은 apply 가 쓴다.",
+   "from": [
+    "foms/services/brain/proposals.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/gates.py": {
+   "about": "꼴 · 글 관문 — 설계서 6절 자동 관문 ① '꼴 · 가림' + 항목 꼴 검사.",
+   "from": [
+    "foms/services/brain/gates.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/ai_gates.py": {
+   "about": "안 돌던 관문 셋 — 에이전트 제안에서 실제로 돈다. 사람 · 옮기기 제안은.",
+   "from": [
+    "foms/services/brain/ai_gates.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/link_rules.py": {
+   "about": "링크 제약 — 허용 짝 표 위에서 항목 값 · 이미 있는 링크를.",
+   "from": [
+    "foms/services/brain/link_rules.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/retired_guard.py": {
+   "about": "은퇴한 항목 막이 — 은퇴 항목에는 글 고침 · 연결 더하기 제안을 받지 않는다.",
+   "from": [
+    "foms/services/brain/retired_guard.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/apply.py": {
+   "about": "반영 동작 — 정본 줄을 쓰는 유일한 길.",
+   "from": [
+    "foms/services/brain/apply.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/born_apply.py": {
+   "about": "딸린 연결 반영 — 만들기 하나를 반영한 바로 뒤, 같은 저장점에서 딸린 연결을 넣는다.",
+   "from": [
+    "foms/services/brain/born_apply.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/born_links.py": {
+   "about": "딸린 연결 — 만들기 제안이 제 연결을 근거 줄에 싣는 꼴 · 거르기 · 찾기.",
+   "from": [
+    "foms/services/brain/born_links.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/doc_bridge.py": {
+   "about": "지식 문서 ↔ brain 항목 — 짝 바꾸기 · 표에서 다시 만들기 · 그림자 견주기.",
+   "from": [
+    "foms/services/brain/doc_bridge.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/doc_sync.py": {
+   "about": "반영 때 상담 지식 문서 다시 쓰기 — 표가 정본이고, 상담 두뇌가 읽는 지식 문서는 반영마다 표에서 같은 꼴로 다시 만든다.",
+   "from": [
+    "foms/services/brain/doc_sync.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/doc_import.py": {
+   "about": "지식 문서 → brain 표 옮기기.",
+   "from": [
+    "foms/services/brain/doc_import.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/rollback.py": {
+   "about": "판 되돌리기 — ADMIN 만.",
+   "from": [
+    "foms/services/brain/rollback.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/quality.py": {
+   "about": "연결 개수 규칙 — 최대는 반영 때 막고, 최소는 '빠진 링크'로 알린다. 품질 수.",
+   "from": [
+    "foms/services/brain/quality.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/quality_day_effect.py": {
+   "about": "낮 연결을 켜기 전 · 켠 뒤 비교.",
+   "from": [
+    "foms/services/brain/quality_day_effect.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/eval_set.py": {
+   "about": "평가 질문 묶음 — 질문마다 기대 항목 키를 단 실행되는 시험.",
+   "from": [
+    "foms/services/brain/eval_set.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/template_fix.py": {
+   "about": "주간 고침 안 승인 → 회사 지식 반영.",
+   "from": [
+    "foms/services/brain/template_fix.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/propose/photo_cards.py": {
+   "about": "다시 배운 사진 교훈 카드 → 승인 대기 제안.",
+   "from": [
+    "foms/services/brain/photo_cards.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/inbox.py": {
+   "about": "제안함 '내 승인 대기' — 읽기만. 결정은 decide.",
+   "from": [
+    "foms/services/brain/inbox.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/inbox_bins.py": {
+   "about": "'승인 대기' 네 묶음 — 제안 하나가 어느 묶음인지 서버가 정한다.",
+   "from": [
+    "foms/services/brain/inbox_bins.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/inbox_groups.py": {
+   "about": "제안함 묶음 — 같은 물음을 한 번에 묻는 카드 묶음.",
+   "from": [
+    "foms/services/brain/inbox_groups.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/about_fresh.py": {
+   "about": "③ 질문 카드 — 카드가 생긴 뒤 다루는 지식이 바뀌었나.",
+   "from": [
+    "foms/services/brain/about_fresh.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/about_items.py": {
+   "about": "③ 질문 카드가 다루는 지식 찾기 — 읽기만.",
+   "from": [
+    "foms/services/brain/about_items.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/answers.py": {
+   "about": "③ 승인자이 정해 주실 것 — 질문 카드에 남는 승인자 답.",
+   "from": [
+    "foms/services/brain/answers.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/question_answer.py": {
+   "about": "③ 승인자이 정해 주실 것 — 질문 카드 답 한 번에 저장.",
+   "from": [
+    "foms/services/brain/question_answer.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/card_ask.py": {
+   "about": "카드마다 '질문 하나 · 예 / 아니요 / 모르겠음'.",
+   "from": [
+    "foms/services/brain/card_ask.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/card_evidence.py": {
+   "about": "승인 대기 카드 근거 한 줄 · 고를 곳 · 다시 보기 재료.",
+   "from": [
+    "foms/services/brain/card_evidence.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/card_rank.py": {
+   "about": "승인 대기 카드 차례 = 쓰임 × 위험.",
+   "from": [
+    "foms/services/brain/card_rank.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/link_words.py": {
+   "about": "연결 카드 맨 위 한 문장 — '무엇을 어디에 잇는지, 승인하면 무엇이 달라지는지'를 승인자 말로.",
+   "from": [
+    "foms/services/brain/link_words.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/sure.py": {
+   "about": "카드 가르기 — 이 카드를 '혼자 넣어도 되나 · 묶어서 한 번에 묻나 · 한 장씩 보나'.",
+   "from": [
+    "foms/services/brain/sure.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/lane_facts.py": {
+   "about": "카드 가르기 재료 센 것 — 카드 전부를 질의 두 번으로.",
+   "from": [
+    "foms/services/brain/lane_facts.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/review_rules.py": {
+   "about": "제안함 · 결정의 순수 규칙 — 제안함 화면과 결정 동작이 같은 판정을 쓴다.",
+   "from": [
+    "foms/services/brain/review_rules.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/reject_notes.py": {
+   "about": "승인자이 적은 거절 · 고르기 까닭 한 줄.",
+   "from": [
+    "foms/services/brain/reject_notes.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/decide.py": {
+   "about": "제안함 결정 — 넣기 · 고쳐 넣기 · 거절 · 한꺼번에 넣기 · AI 제안 저절로 닫기.",
+   "from": [
+    "foms/services/brain/decide.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/direct_save.py": {
+   "about": "승인자 바로 저장 — 지식 카드에서 승인자이 고친 글은 승인 대기를 거치지 않고 같은 승인 함수로 바로 반영한다.",
+   "from": [
+    "foms/services/brain/direct_save.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/group_decide.py": {
+   "about": "제안함 묶음 결정 — 묶음 한 번에 '맞습니다' 승인하고, 틀린 줄만 거절한다.",
+   "from": [
+    "foms/services/brain/group_decide.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/group_undo.py": {
+   "about": "제안함 묶음 승인 되돌리기 — 묶음으로 한꺼번에 승인한 연결 줄을 도로 빼고 그 제안을 다시 연다.",
+   "from": [
+    "foms/services/brain/group_undo.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/unsure.py": {
+   "about": "[모르겠음] — 카드를 닫지 않고 '맨 뒤로 미뤄 두기'.",
+   "from": [
+    "foms/services/brain/unsure.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/link_pick.py": {
+   "about": "⑥ 규칙 잇기 · 다시 보기 카드 고르기 한 번에 저장.",
+   "from": [
+    "foms/services/brain/link_pick.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/actions.py": {
+   "about": "이름 있는 액션 유형 — 화면 단추마다 하나. 선언만 있는 작은 목록이다.",
+   "from": [
+    "foms/services/brain/actions.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/action_runner.py": {
+   "about": "액션 이름 → 서비스 — actions 목록의 얇은 실행 층. 엔진은 그대로 apply.apply_change.",
+   "from": [
+    "foms/services/brain/action_runner.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/learned.py": {
+   "about": "AI 가 배운 것 — 사람 승인 없이 바로 반영된 학습을 승인자이 나중에 살펴보고 '맞아요' · 고치기 · 지우기.",
+   "from": [
+    "foms/services/brain/learned.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/inbox/recheck.py": {
+   "about": "다시 확인 — 낡음 날이 지났거나 다가오는 항목 묶음, 쓰인 횟수 순, '아직 맞음' 한 번.",
+   "from": [
+    "foms/services/brain/recheck.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/link_life.py": {
+   "about": "회사 지식 연결 수명 — 읽기만.",
+   "from": [
+    "foms/services/brain/link_life.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/link_life_act.py": {
+   "about": "연결 다시 보기 정하기 — 그대로 두기 · 닫기.",
+   "from": [
+    "foms/services/brain/link_life_act.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/link_recheck.py": {
+   "about": "11-13 연결 다시 보기 표본 — 측정 계정이 11-13 에.",
+   "from": [
+    "foms/services/brain/link_recheck.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/merge_plan.py": {
+   "about": "회사 지식 합치기 카드 — 막기 · 연결 가름 · 다른 이름 · 숫자 · 카드 만들기.",
+   "from": [
+    "foms/services/brain/merge_plan.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/merge_apply.py": {
+   "about": "합치기 카드 반영 · 되돌리기.",
+   "from": [
+    "foms/services/brain/merge_apply.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/merge_view.py": {
+   "about": "승인 대기 합치기 카드 재료 — 읽기만.",
+   "from": [
+    "foms/services/brain/merge_view.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/bundle_plan.py": {
+   "about": "묶음 · 결정 기록 카드 — 이을 것 · 못 잇는 것 · 카드 만들기 · 금액 자리.",
+   "from": [
+    "foms/services/brain/bundle_plan.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/bundle_apply.py": {
+   "about": "묶음 · 결정 기록 카드 반영 · 되돌리기.",
+   "from": [
+    "foms/services/brain/bundle_apply.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/bundle_view.py": {
+   "about": "승인 대기 묶음 · 결정 기록 카드 재료 — 읽기만.",
+   "from": [
+    "foms/services/brain/bundle_view.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/auto_lane.py": {
+   "about": "제안함 '저절로' 카드를 밤마다 사람 손 없이 넣는다.",
+   "from": [
+    "foms/services/brain/auto_lane.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/auto_recheck.py": {
+   "about": "저절로 넣은 연결 한 주 다시 확인.",
+   "from": [
+    "foms/services/brain/auto_recheck.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/auto_switch.py": {
+   "about": "'저절로 넣기' 종류별 끔 표시.",
+   "from": [
+    "foms/services/brain/auto_switch.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/case_link.py": {
+   "about": "상담 사례가 기댄 회사 지식 잇기 — 15분 바퀴의 학습 몫 한 걸음.",
+   "from": [
+    "foms/services/brain/case_link.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/case_link_judge.py": {
+   "about": "상담 사례 하나가 기댄 회사 지식 고르기 — AI 확인 한 번.",
+   "from": [
+    "foms/services/brain/case_link_judge.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/case_backrefs.py": {
+   "about": "지식 카드의 '받침 상담' · '기다리는 말' 수 — 읽기만.",
+   "from": [
+    "foms/services/brain/case_backrefs.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/judge_neighbours.py": {
+   "about": "판정자에게 보이는 한 걸음 이웃 — 후보 지식마다 그 지식에서 나가는 살아 있는 잇기를 한 줄로.",
+   "from": [
+    "foms/services/brain/judge_neighbours.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/links/orphan_candidates.py": {
+   "about": "외톨이 지식마다 이을 후보를 뽑는다 — 읽기 전용.",
+   "from": [
+    "foms/services/brain/orphan_candidates.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/plan/plan_links.py": {
+   "about": "자료 계획 제안의 바탕 — 한 번 돌리기 상태 · 제안 하나 넣고 세기 · 만들기 제안 · 링크.",
+   "from": [
+    "foms/services/brain/plan_links.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/plan/plan_labels.py": {
+   "about": "자료 계획의 '다른 이름' · '규칙 → 제품 잇기' · '꼭 같이 · 같이 못 함' 칸.",
+   "from": [
+    "foms/services/brain/plan_labels.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/plan/plan_rules.py": {
+   "about": "자료 계획의 제작 조건 · 속성 칸.",
+   "from": [
+    "foms/services/brain/plan_rules.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/plan/plan_proposals.py": {
+   "about": "자료 계획 → 열린 제안 — 승인자이 승인한 자료 계획 파일을 읽어.",
+   "from": [
+    "foms/services/brain/plan_proposals.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/plan/catalog_plan.py": {
+   "about": "견적 계산기 정본 → 제품 라인 · 옵션 자료 계획.",
+   "from": [
+    "foms/services/brain/catalog_plan.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/plan/ontology_cqs.py": {
+   "about": "능력 질문 — 온톨로지 시험지.",
+   "from": [
+    "foms/services/brain/ontology_cqs.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/plan/ontology_view.py": {
+   "about": "온톨로지 탭 자료 — Palantir Ontology Manager 꼴. 읽기만.",
+   "from": [
+    "foms/services/brain/ontology_view.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_access.py": {
+   "about": "물어보기를 여는 사람 — 여는 단계 설정.",
+   "from": [
+    "foms/services/brain/chat_access.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_answer.py": {
+   "about": "회사 지식 물어보기 — 답하는 길 한 곳.",
+   "from": [
+    "foms/services/brain/chat_answer.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_gaps.py": {
+   "about": "빈 지식 찾기 — '모름' · '틀림' 질문을 뜻으로 묶어 층별 '빈 지식' 목록을 만든다.",
+   "from": [
+    "foms/services/brain/chat_gaps.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_log.py": {
+   "about": "챗봇 기록 — brain_questions 한 줄 · 사람마다 하루 질문 수 · 피드백 · 보관 1년.",
+   "from": [
+    "foms/services/brain/chat_log.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_model.py": {
+   "about": "회사 지식 AI 부르기 한 곳 — 직원 챗봇 · 빈 지식 묶기 · AI 제안 부딪침 판정.",
+   "from": [
+    "foms/services/brain/chat_model.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_prompt.py": {
+   "about": "챗봇 두뇌 글 · 출력 꼴 — 지시문 · 구조화 출력 꼴 하나 · 출력 읽기 · 누구에게 물을지.",
+   "from": [
+    "foms/services/brain/chat_prompt.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_reports.py": {
+   "about": "챗봇 '틀림' 신고 — 근거 항목에 '엇갈림 후보'로 붙고, 서로 다른 사람 둘 이상이면 승인자에게 제안이 간다.",
+   "from": [
+    "foms/services/brain/chat_reports.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_retrieve.py": {
+   "about": "챗봇 찾기 — 가린 질문 → 묻는 사람의 보기 범위 안 후보 묶음.",
+   "from": [
+    "foms/services/brain/chat_retrieve.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_settings.py": {
+   "about": "회사 지식 물어보기 설정 — SystemSetting 한 줄 SETTINGS_KEY.",
+   "from": [
+    "foms/services/brain/chat_settings.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_team_ask.py": {
+   "about": "물어보기 '모름' 답의 [○○팀에 묻기] — 그 질문을 답이 가리킨 팀의 켜진.",
+   "from": [
+    "foms/services/brain/chat_team_ask.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/chat_tools.py": {
+   "about": "유형 있는 읽기 도구 셋 — search_objects · get_object · neighbours.",
+   "from": [
+    "foms/services/brain/chat_tools.py:*"
+   ]
+  },
+  "foms/areas/knowledge/queries/vectors.py": {
+   "about": "뜻으로 찾기 벡터 한 줄을 넣거나 바꾼다.",
+   "from": [
+    "foms/services/brain/embeddings.py:MODEL",
+    "foms/services/brain/embeddings.py:_literal",
+    "foms/services/brain/embeddings.py:_PG_UPDATE",
+    "foms/services/brain/embeddings.py:_PG_INSERT",
+    "foms/services/brain/embeddings.py:store_vector"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/embeddings.py": {
+   "about": "의미 찾기 — Voyage AI 벡터. 처음 끔.",
+   "from": [
+    "foms/services/brain/embeddings.py:logger",
+    "foms/services/brain/embeddings.py:PRICE_PER_MILLION",
+    "foms/services/brain/embeddings.py:API_URL",
+    "foms/services/brain/embeddings.py:KEY_ENV",
+    "foms/services/brain/embeddings.py:SPEND_KEY",
+    "foms/services/brain/embeddings.py:SOURCE_ITEM",
+    "foms/services/brain/embeddings.py:SOURCE_QUESTION",
+    "foms/services/brain/embeddings.py:SOURCE_CASE",
+    "foms/services/brain/embeddings.py:SOURCE_HELD",
+    "foms/services/brain/embeddings.py:MAX_BATCH",
+    "foms/services/brain/embeddings.py:DOC_CHARS",
+    "foms/services/brain/embeddings.py:HELD_SCOPES",
+    "foms/services/brain/embeddings.py:Embedder",
+    "foms/services/brain/embeddings.py:EmbedUnavailable",
+    "foms/services/brain/embeddings.py:voyage_embedder",
+    "foms/services/brain/embeddings.py:_EMBEDDERS",
+    "foms/services/brain/embeddings.py:embedder_source",
+    "foms/services/brain/embeddings.py:_embedder",
+    "foms/services/brain/embeddings.py:table_ready",
+    "foms/services/brain/embeddings.py:daily_cap",
+    "foms/services/brain/embeddings.py:off_reason",
+    "foms/services/brain/embeddings.py:estimate_cost",
+    "foms/services/brain/embeddings.py:embed_texts",
+    "foms/services/brain/embeddings.py:query_vector",
+    "foms/services/brain/embeddings.py:_DIGITS",
+    "foms/services/brain/embeddings.py:account_like",
+    "foms/services/brain/embeddings.py:safe_text",
+    "foms/services/brain/embeddings.py:doc_text",
+    "foms/services/brain/embeddings.py:text_hash",
+    "foms/services/brain/embeddings.py:stored",
+    "foms/services/brain/embeddings.py:drop_vectors",
+    "foms/services/brain/embeddings.py:store_question_vector",
+    "foms/services/brain/embeddings.py:_cosine",
+    "foms/services/brain/embeddings.py:nearest",
+    "foms/services/brain/embeddings.py:nearest_where",
+    "foms/services/brain/embeddings.py:nearest_rows"
+   ]
+  },
+  "foms/areas/knowledge/service/ask/embed_sources.py": {
+   "about": "의미 찾기 근원별 넣기 — brain_item · chatbot_question · cs_case.",
+   "from": [
+    "foms/services/brain/embed_sources.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/change/change_request.py": {
+   "about": "문장으로 고치기 — 묶음 일 한 곳.",
+   "from": [
+    "foms/services/brain/change_request.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/change/change_request_apply.py": {
+   "about": "문장으로 고치기 — 이대로 고치기 · 묶음 되돌리기.",
+   "from": [
+    "foms/services/brain/change_request_apply.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/change/change_request_check.py": {
+   "about": "문장으로 고치기 — 줄마다 검사.",
+   "from": [
+    "foms/services/brain/change_request_check.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/change/change_request_hints.py": {
+   "about": "문장으로 채우기 안내 — 능력 질문의 모자란 재료 → 쉬운 말 한 줄.",
+   "from": [
+    "foms/services/brain/change_request_hints.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/change/change_request_job.py": {
+   "about": "문장으로 고치기 분석 — WORKER 줄 일.",
+   "from": [
+    "foms/services/brain/change_request_job.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/change/change_request_model.py": {
+   "about": "문장으로 고치기 — 재료 모으기 · AI 한 번 · 답 읽기.",
+   "from": [
+    "foms/services/brain/change_request_model.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/change/change_request_props.py": {
+   "about": "문장으로 고치기 — 세부 칸 고치기 · 새 항목의 세부 칸.",
+   "from": [
+    "foms/services/brain/change_request_props.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/change/change_request_store.py": {
+   "about": "문장으로 고치기 — 누가 쓰나 · 묶음 줄 읽기 · 감사 줄 · 묶음 화면 값 · 목록.",
+   "from": [
+    "foms/services/brain/change_request_store.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/change/change_request_words.py": {
+   "about": "문장으로 고치기 — 화면 값의 사람 말.",
+   "from": [
+    "foms/services/brain/change_request_words.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/erp/objects.py": {
+   "about": "물어보기가 읽는 ERP 물건 종류와 주문 속성 표.",
+   "from": [
+    "foms/services/erp_ontology/objects.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/erp/read.py": {
+   "about": "주문 한 줄에서 허용한 칸만 읽는 도구.",
+   "from": [
+    "foms/services/erp_ontology/read.py:*"
+   ]
+  },
+  "foms/areas/knowledge/service/erp/ask.py": {
+   "about": "물어보기와 ERP 주문 읽기를 잇는다.",
+   "from": [
+    "foms/services/erp_ontology/ask.py:*"
+   ]
+  },
+  "foms/areas/knowledge/routes/read_api.py": {
+   "about": "회사 지식 읽기 주소(찾기 · 표 · 카드 · 판 · 이웃 · 온톨로지).",
+   "from": [
+    "foms/api/brain.py:logger",
+    "foms/api/brain.py:EXPORT_AUDIT_ACTION",
+    "foms/api/brain.py:NOT_FOUND",
+    "foms/api/brain.py:BAD_QUERY",
+    "foms/api/brain.py:_ok",
+    "foms/api/brain.py:_fail",
+    "foms/api/brain.py:_viewer",
+    "foms/api/brain.py:_read",
+    "foms/api/brain.py:brain_search",
+    "foms/api/brain.py:brain_table",
+    "foms/api/brain.py:brain_table_export",
+    "foms/api/brain.py:_erp_on",
+    "foms/api/brain.py:brain_item",
+    "foms/api/brain.py:_usage_or_card",
+    "foms/api/brain.py:brain_item_usage",
+    "foms/api/brain.py:brain_type_map",
+    "foms/api/brain.py:brain_releases",
+    "foms/api/brain.py:brain_release_diff",
+    "foms/api/brain.py:brain_around",
+    "foms/api/brain.py:brain_points_api",
+    "foms/api/brain.py:brain_quality",
+    "foms/api/brain.py:brain_ontology",
+    "foms/api/brain.py:brain_ontology_erp",
+    "foms/api/brain.py:brain_ontology_type"
+   ]
+  },
+  "foms/areas/knowledge/routes/review_api.py": {
+   "about": "제안함 · 다시 확인 · 판 되돌리기 주소.",
+   "from": [
+    "foms/api/brain_review.py:logger",
+    "foms/api/brain_review.py:NOT_FOUND",
+    "foms/api/brain_review.py:_reply",
+    "foms/api/brain_review.py:_viewer",
+    "foms/api/brain_review.py:_body",
+    "foms/api/brain_review.py:_error_reply",
+    "foms/api/brain_review.py:_act",
+    "foms/api/brain_review.py:_read",
+    "foms/api/brain_review.py:routed",
+    "foms/api/brain_review.py:brain_inbox",
+    "foms/api/brain_review.py:brain_inbox_count",
+    "foms/api/brain_review.py:brain_recheck",
+    "foms/api/brain_review.py:brain_actions",
+    "foms/api/brain_review.py:brain_metrics",
+    "foms/api/brain_review.py:brain_learned",
+    "foms/api/brain_review.py:brain_propose",
+    "foms/api/brain_review.py:brain_apply",
+    "foms/api/brain_review.py:brain_reject",
+    "foms/api/brain_review.py:brain_unsure",
+    "foms/api/brain_review.py:brain_reopen",
+    "foms/api/brain_review.py:brain_group",
+    "foms/api/brain_review.py:brain_group_undo",
+    "foms/api/brain_review.py:brain_bulk_apply",
+    "foms/api/brain_review.py:brain_recheck_confirm",
+    "foms/api/brain_review.py:brain_recheck_link",
+    "foms/api/brain_review.py:brain_release_rollback",
+    "foms/api/brain_review.py:brain_learned_seen",
+    "foms/api/brain_review.py:brain_learned_fix",
+    "foms/api/brain_review.py:brain_learned_undo",
+    "foms/api/brain_review.py:brain_answer",
+    "foms/api/brain_review.py:brain_pick",
+    "foms/api/brain_review.py:brain_merge_undo",
+    "foms/api/brain_review.py:brain_bundle_undo"
+   ]
+  },
+  "foms/areas/knowledge/routes/ask_api.py": {
+   "about": "물어보기 주소.",
+   "from": [
+    "foms/api/brain_chat.py:logger",
+    "foms/api/brain_chat.py:NOT_FOUND",
+    "foms/api/brain_chat.py:MESSAGES",
+    "foms/api/brain_chat.py:_reply",
+    "foms/api/brain_chat.py:_body",
+    "foms/api/brain_chat.py:_opened",
+    "foms/api/brain_chat.py:brain_chat_state",
+    "foms/api/brain_chat.py:brain_chat_ask",
+    "foms/api/brain_chat.py:brain_chat_feedback",
+    "foms/api/brain_chat.py:brain_chat_settings_save",
+    "foms/api/brain_chat.py:brain_chat_history",
+    "foms/api/brain_chat.py:_graft_screen",
+    "foms/api/brain_chat.py:brain_chat_question",
+    "foms/api/brain_chat.py:brain_chat_ask_team",
+    "foms/api/brain_chat.py:brain_chat_tools"
+   ]
+  },
+  "foms/areas/knowledge/routes/change_api.py": {
+   "about": "문장으로 고치기 주소.",
+   "from": [
+    "foms/api/brain_change_requests.py:logger",
+    "foms/api/brain_change_requests.py:NOT_FOUND",
+    "foms/api/brain_change_requests.py:MESSAGES",
+    "foms/api/brain_change_requests.py:_reply",
+    "foms/api/brain_change_requests.py:_body",
+    "foms/api/brain_change_requests.py:_run",
+    "foms/api/brain_change_requests.py:brain_change_start",
+    "foms/api/brain_change_requests.py:brain_change_list",
+    "foms/api/brain_change_requests.py:brain_change_view",
+    "foms/api/brain_change_requests.py:brain_change_answer",
+    "foms/api/brain_change_requests.py:brain_change_apply",
+    "foms/api/brain_change_requests.py:brain_change_discard",
+    "foms/api/brain_change_requests.py:brain_change_revert"
+   ]
+  },
+  "foms/areas/knowledge/routes/pages.py": {
+   "about": "회사 지식 화면 주소(목록 · 카드 · 물어보기 · 고치기 묶음).",
+   "from": [
+    "foms/web/brain.py:TABS",
+    "foms/web/brain.py:DS_TABS",
+    "foms/web/brain.py:DS_SECTIONS",
+    "foms/web/brain.py:REQUEST_STATUS_TONES",
+    "foms/web/brain.py:REQUEST_LINE_TONES",
+    "foms/web/brain.py:_DS_NAV_TABS",
+    "foms/web/brain.py:_DS_PHONE_TABS",
+    "foms/web/brain.py:_G_CHAT_PAGE",
+    "foms/web/brain.py:chat_page_open",
+    "foms/web/brain.py:_viewer_or_404",
+    "foms/web/brain.py:_filter_options",
+    "foms/web/brain.py:_screen_actions",
+    "foms/web/brain.py:_chat_open",
+    "foms/web/brain.py:_lazy_inbox_count",
+    "foms/web/brain.py:_ds_on",
+    "foms/web/brain.py:_change_on",
+    "foms/web/brain.py:_agents_open",
+    "foms/web/brain.py:_ds_nav",
+    "foms/web/brain.py:_render_ds_index",
+    "foms/web/brain.py:_actions_only_inbox",
+    "foms/web/brain.py:index",
+    "foms/web/brain.py:item",
+    "foms/web/brain.py:ask_page",
+    "foms/web/brain.py:change_request_page"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "brain_api_bp.route",
+  "brain_review_api_bp.route",
+  "brain_chat_api_bp.route",
+  "brain_change_api_bp.route",
+  "brain_web_bp.route"
+ ]
+}

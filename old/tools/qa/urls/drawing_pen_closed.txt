@@ -1,0 +1,8 @@
+# 펜 최종 저장을 끈 서버. 표가 FOMS_DRAWING_FINAL_PEN=0 을 준다. 주소는 404 이고 작업실에 펜 단추가 없다.
+@drawing /api/orders/1/final-pen => 404
+@admin /api/orders/2/final-pen => 404
+@drawing /api/orders/2/final-pen?key=orders/2/drawing/plan-2.png => 404
+@sales /api/orders/2/final-pen => 404
+@drawing PUT /api/orders/1/final-pen form {"payload": "{}", "ink": "@png"} => 404
+@drawing /erp/drawing-workbench/1
+@drawing /erp/drawing-workbench/2

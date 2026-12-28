@@ -1,0 +1,137 @@
+{
+  "moves": {
+    "frontend/naver_dock/lib/dom.ts": {
+      "about": "화면 조각과 돈 글씨를 만드는 작은 도구.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:el",
+        "static/js/orders/erp-naver-dock.js:formatAmount"
+      ]
+    },
+    "frontend/naver_dock/dock.ts": {
+      "about": "지금 보고 있는 주문의 네이버 원본.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:state as shown",
+        "static/js/orders/erp-naver-dock.js:readBootstrap",
+        "static/js/orders/erp-naver-dock.js:extraPaymentBucket",
+        "static/js/orders/erp-naver-dock.js:effectiveMain",
+        "static/js/orders/erp-naver-dock.js:householdFact",
+        "static/js/orders/erp-naver-dock.js:liveRows",
+        "static/js/orders/erp-naver-dock.js:blockers",
+        "static/js/orders/erp-naver-dock.js:checkedCount",
+        "static/js/orders/erp-naver-dock.js:allReviewed",
+        "static/js/orders/erp-naver-dock.js:findRow"
+      ]
+    },
+    "frontend/naver_dock/panel/amounts.ts": {
+      "about": "줄마다의 금액과 묶음의 합계.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:sumRows",
+        "static/js/orders/erp-naver-dock.js:buildAmountChip",
+        "static/js/orders/erp-naver-dock.js:buildGroupAmount"
+      ]
+    },
+    "frontend/naver_dock/panel/width.ts": {
+      "about": "본품과 길이추가를 더한 총폭.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:widthTerm",
+        "static/js/orders/erp-naver-dock.js:computeWidthHint",
+        "static/js/orders/erp-naver-dock.js:widthHintFor",
+        "static/js/orders/erp-naver-dock.js:buildWidthHint"
+      ]
+    },
+    "frontend/naver_dock/panel/info.ts": {
+      "about": "받는 사람 · 결제 · 쿠폰 · 배송메모.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:buildInfo",
+        "static/js/orders/erp-naver-dock.js:buildDepositCard"
+      ]
+    },
+    "frontend/naver_dock/panel/row.ts": {
+      "about": "원본 상품 한 줄.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:buildHouseholdChip",
+        "static/js/orders/erp-naver-dock.js:buildRow"
+      ]
+    },
+    "frontend/naver_dock/panel/panel.ts": {
+      "about": "네이버 원본 창 하나를 그린다.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:buildPanel",
+        "static/js/orders/erp-naver-dock.js:render"
+      ]
+    },
+    "frontend/naver_dock/panel/status.ts": {
+      "about": "몇 줄을 반영했는지와 확인 완료 단추.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:completing as saving",
+        "static/js/orders/erp-naver-dock.js:mounts",
+        "static/js/orders/erp-naver-dock.js:syncStatus",
+        "static/js/orders/erp-naver-dock.js:applyRowChecked"
+      ]
+    },
+    "frontend/naver_dock/layout.ts": {
+      "about": "넓으면 옆에 붙이고 좁으면 서랍으로 연다.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:DOCK_MIN_SHELL_WIDTH",
+        "static/js/orders/erp-naver-dock.js:resizeObserver as sizeWatcher",
+        "static/js/orders/erp-naver-dock.js:shell as watchLayout",
+        "static/js/orders/erp-naver-dock.js:applyLayout",
+        "static/js/orders/erp-naver-dock.js:openDrawer",
+        "static/js/orders/erp-naver-dock.js:closeDrawer"
+      ]
+    },
+    "frontend/naver_dock/fill/items.ts": {
+      "about": "값을 넣을 제품 줄과 칸을 찾는다.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:dockFieldLabel as fieldLabel",
+        "static/js/orders/erp-naver-dock.js:dockIsBlankValue as isBlank",
+        "static/js/orders/erp-naver-dock.js:dockItemLabel as itemLabel",
+        "static/js/orders/erp-naver-dock.js:dockPickItemRow as pickItemRow",
+        "static/js/orders/erp-naver-dock.js:dockSpecRowCount as specRowCount",
+        "static/js/orders/erp-naver-dock.js:dockFieldFor as fieldFor",
+        "static/js/orders/erp-naver-dock.js:erpDockItemRows as itemRows",
+        "static/js/orders/erp-naver-dock.js:erpDockMainsInItemOrder as mainsInItemOrder"
+      ]
+    },
+    "frontend/naver_dock/fill/chips.ts": {
+      "about": "원본의 값을 제품 칸에 넣는다.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:dockChipsOf",
+        "static/js/orders/erp-naver-dock.js:dockFillConfirmText as fillConfirmText",
+        "static/js/orders/erp-naver-dock.js:dockApplyValue as applyValue",
+        "static/js/orders/erp-naver-dock.js:dockFillFromChip as fillFromChip",
+        "static/js/orders/erp-naver-dock.js:dockBulkTargets as bulkTargets",
+        "static/js/orders/erp-naver-dock.js:dockBulkConfirmText as bulkConfirmText",
+        "static/js/orders/erp-naver-dock.js:dockFillAll as fillAll"
+      ]
+    },
+    "frontend/naver_dock/save.ts": {
+      "about": "줄마다의 표시와 본품, 확인 완료를 저장한다.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:postDockState as saveRow"
+      ]
+    },
+    "frontend/naver_dock/events.ts": {
+      "about": "창 안의 단추와 칸을 누를 때 하는 일.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:lastItemRow",
+        "static/js/orders/erp-naver-dock.js:flashButton"
+      ]
+    },
+    "frontend/naver_dock/main.ts": {
+      "about": "주문 고치기 화면의 네이버 원본 창과 쿠폰 표시를 켠다.",
+      "from": [
+        "static/js/orders/erp-naver-dock.js:init as showDock"
+      ]
+    },
+    "frontend/naver_dock/coupon.ts": {
+      "about": "예약금 옆의 쿠폰 그림과 내역.",
+      "from": [
+        "static/js/orders/erp-naver-coupon.js:TONES",
+        "static/js/orders/erp-naver-coupon.js:TICKET_SVG as ticket",
+        "static/js/orders/erp-naver-coupon.js:fillBox",
+        "static/js/orders/erp-naver-coupon.js:init as showCoupon"
+      ]
+    }
+  }
+}

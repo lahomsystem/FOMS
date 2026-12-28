@@ -1,0 +1,51 @@
+{
+  "moves": {
+    "frontend/measure/board/column-widths.ts": {
+      "about": "표의 열 너비를 재고 · 맞추고 · 브라우저에 남긴다.",
+      "from": [
+        "static/js/measurement/dashboard-columns.js:DESKTOP_STORAGE_KEY",
+        "static/js/measurement/dashboard-columns.js:MEASUREMENT_COLUMN_SCHEMA",
+        "static/js/measurement/dashboard-columns.js:getColumnElements",
+        "static/js/measurement/dashboard-columns.js:getColumnWidth",
+        "static/js/measurement/dashboard-columns.js:setColumnWidth",
+        "static/js/measurement/dashboard-columns.js:applyWidthsToCols",
+        "static/js/measurement/dashboard-columns.js:collectCurrentWidths",
+        "static/js/measurement/dashboard-columns.js:applySchemaMinimums",
+        "static/js/measurement/dashboard-columns.js:loadDesktopWidths",
+        "static/js/measurement/dashboard-columns.js:saveDesktopWidths",
+        "static/js/measurement/dashboard-columns.js:clearDesktopWidths"
+      ]
+    },
+    "frontend/measure/board/columns.ts": {
+      "about": "넓은 화면에서 표의 열 너비를 끌어 바꾼다.",
+      "from": [
+        "static/js/measurement/dashboard-columns.js:TABLE_ID",
+        "static/js/measurement/dashboard-columns.js:DESKTOP_BREAKPOINT",
+        "static/js/measurement/dashboard-columns.js:DESKTOP_POINTER_QUERY",
+        "static/js/measurement/dashboard-columns.js:RESIZER_SESSION_KEY",
+        "static/js/measurement/dashboard-columns.js:viewportTimer",
+        "static/js/measurement/dashboard-columns.js:lastViewportMode",
+        "static/js/measurement/dashboard-columns.js:desktopResizer",
+        "static/js/measurement/dashboard-columns.js:desktopResizeListener",
+        "static/js/measurement/dashboard-columns.js:isDesktopResizeListenerAttached",
+        "static/js/measurement/dashboard-columns.js:resizerTable",
+        "static/js/measurement/dashboard-columns.js:getTable",
+        "static/js/measurement/dashboard-columns.js:canUseDesktopResize",
+        "static/js/measurement/dashboard-columns.js:clearLibrarySessionStore",
+        "static/js/measurement/dashboard-columns.js:normalizeTableInlineWidths",
+        "static/js/measurement/dashboard-columns.js:getResizerConstructor",
+        "static/js/measurement/dashboard-columns.js:syncDesktopGripPositions",
+        "static/js/measurement/dashboard-columns.js:attachDesktopResizeListener",
+        "static/js/measurement/dashboard-columns.js:detachDesktopResizeListener",
+        "static/js/measurement/dashboard-columns.js:destroyDesktopResizer",
+        "static/js/measurement/dashboard-columns.js:initDesktopResizer",
+        "static/js/measurement/dashboard-columns.js:applyDesktopState",
+        "static/js/measurement/dashboard-columns.js:applyStaticTableState",
+        "static/js/measurement/dashboard-columns.js:bindResetButton",
+        "static/js/measurement/dashboard-columns.js:syncViewportState",
+        "static/js/measurement/dashboard-columns.js:onViewportResize",
+        "static/js/measurement/dashboard-columns.js:init"
+      ]
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+ "runOnceScriptKey": {
+  "why": "넘겨받는 것이 script 요소라고 타입으로 적어, 요소인지 묻는 말을 뺐다.",
+  "test": "tests/frontend/frame/shell-swap.test.ts::조각의 script 는 옛것과 같은 값으로 다시 만들고, 한 번만 돌릴 것은 건너뛴다"
+ },
+ "ensureExecutedScriptRegistry": {
+  "why": "모으는 일을 한 번에 적었다.",
+  "test": "tests/frontend/frame/shell-swap.test.ts::적어 두기 전에 돌리면 한 번만 돌릴 것도 그대로 돌린다"
+ },
+ "activateScripts": {
+  "why": "script 를 만드는 일, 주소를 옮기는 일, 돌린 것으로 적는 일을 따로 나눴다.",
+  "test": "tests/frontend/frame/shell-swap.test.ts::조각의 script 는 옛것과 같은 값으로 다시 만들고, 한 번만 돌릴 것은 건너뛴다"
+ },
+ "teardownOpenOverlays": {
+  "why": "Bootstrap 에서 창을 찾는 일을 함수 하나로 모았다.",
+  "test": "tests/frontend/frame/shell-overlays.test.ts::닫혀 있는 것까지 붙어 있는 것은 모두 치운다"
+ },
+ "openOverlayOutside": {
+  "why": "창이 보이는지 가리는 말을 따로 나눴다.",
+  "test": "tests/frontend/frame/shell-overlays.test.ts::화면 잠금 — %s"
+ },
+ "clearOrphanPageLocks": {
+  "why": "잠금 class 를 떼는 일을 짧게 적었다.",
+  "test": "tests/frontend/frame/shell-overlays.test.ts::화면 잠금 — %s"
+ },
+ "clearBodyOverlayState": {
+  "why": "되풀이하던 말을 줄였다.",
+  "test": "tests/frontend/frame/shell-overlays.test.ts::새 화면에 열린 창이 있으면 1초 뒤에 치울 때 화면 잠금을 풀지 않는다"
+ },
+ "overlayTransitioning": {
+  "why": "Bootstrap 의 안쪽 값을 타입으로 적었다.",
+  "test": "tests/frontend/frame/shell-overlays.test.ts::%s"
+ },
+ "disposeOverlaySafely": {
+  "why": "기다렸다 치우는 일을 따로 나누고, 기다리는 중이라는 표시를 요소가 아니라 이 파일 안에 적는다.",
+  "test": "tests/frontend/frame/shell-overlays.test.ts::%s"
+ },
+ "BOOTSTRAP_DISPOSE_COMPONENTS": {
+  "why": "모달과 옆에서 나오는 창은 치우는 법이 달라 목록에서 뺐다.",
+  "test": "tests/frontend/frame/shell-overlays.test.ts::닫혀 있는 것까지 붙어 있는 것은 모두 치운다"
+ },
+ "disposeBootstrapInstances": {
+  "why": "창과 나머지 부품을 치우는 일을 따로 나눴다.",
+  "test": "tests/frontend/frame/shell-overlays.test.ts::Bootstrap 이 없거나 일부만 있어도, 치울 곳이 없어도 옛것과 같다"
+ },
+ "finishErpShellFragmentSwap": {
+  "why": "듣는 쪽의 오류는 브라우저가 이쪽으로 던지지 않으므로 오류를 받던 말을 뺐다.",
+  "test": "tests/frontend/frame/shell-swap.test.ts::치우기 · 끼우기 · 적기 · 돌리기 · htmx · 알리기 차례가 같다"
+ },
+ "processHtmxIn": {
+  "why": "htmx 의 꼴을 타입으로 적었다.",
+  "test": "tests/frontend/frame/shell-swap.test.ts::htmx 가 없거나 오류를 내도, 주소나 본문이 없어도 옛것과 같다"
+ },
+ "noteRenderedStillCurrent": {
+  "why": "묻는 차례를 짧게 적었다.",
+  "test": "tests/frontend/frame/shell-swap.test.ts::다시 물어본 화면이 지금 그려진 것과 같을 때만 확인한 때를 새로 적는다"
+ },
+ "shouldKeepOnPop": {
+  "why": "기록에 담긴 값을 타입으로 적었다.",
+  "test": "tests/frontend/frame/shell-swap.test.ts::뒤로 가기는 창이 쌓은 기록이고 그려진 화면이 지금 주소와 같을 때만 그대로 둔다"
+ },
+ "applyFragmentToMain": {
+  "why": "HTML 을 넣는 일을 공용 도구에 맡겼다.",
+  "test": "tests/frontend/frame/shell-swap.test.ts::치우기 · 끼우기 · 적기 · 돌리기 · htmx · 알리기 차례가 같다"
+ },
+ "extractStylesheetHrefs": {
+  "why": "link 하나를 읽는 일을 따로 나눴다.",
+  "test": "tests/frontend/frame/shell-stylesheets.test.ts::head 에 없는 CSS 만 적힌 차례대로 넣고, 1.5초가 지나면 기다리지 않는다"
+ },
+ "headHasStylesheetHref": {
+  "why": "같은 것이 있는지 찾는 말을 짧게 적었다.",
+  "test": "tests/frontend/frame/shell-stylesheets.test.ts::head 에 없는 CSS 만 적힌 차례대로 넣고, 1.5초가 지나면 기다리지 않는다"
+ },
+ "preloadStylesheetHref": {
+  "why": "다 받기를 기다리는 일만 남겼다.",
+  "test": "tests/frontend/frame/shell-stylesheets.test.ts::모두 %s 되면 바로 넘어간다"
+ },
+ "preloadFragmentStylesheets": {
+  "why": "기다리는 말을 async 로 적었다.",
+  "test": "tests/frontend/frame/shell-stylesheets.test.ts::head 에 없는 CSS 만 적힌 차례대로 넣고, 1.5초가 지나면 기다리지 않는다"
+ },
+ "warmedStyleHrefs": {
+  "why": "주소를 객체의 이름으로 적던 것을 Set 으로 바꿨다.",
+  "test": "tests/frontend/frame/shell-stylesheets.test.ts::미리 받은 조각의 CSS 는 받아만 두고, 같은 주소는 다시 살피지 않는다"
+ },
+ "warmFragmentStylesheets": {
+  "why": "이미 있는 link 를 찾는 일을 따로 나눴다.",
+  "test": "tests/frontend/frame/shell-stylesheets.test.ts::미리 받은 조각의 CSS 는 받아만 두고, 같은 주소는 다시 살피지 않는다"
+ },
+ "lastRenderedKey": {
+  "why": "다른 파일에서 읽는 함수에 이 이름을 주고, 값은 renderedKey 로 부른다.",
+  "test": "tests/frontend/frame/shell-swap.test.ts::뒤로 가기는 창이 쌓은 기록이고 그려진 화면이 지금 주소와 같을 때만 그대로 둔다"
+ },
+ "syncRenderedUrl": {
+  "why": "값의 이름이 renderedKey 로 바뀐 것만 다르다.",
+  "test": "tests/frontend/frame/shell-swap.test.ts::뒤로 가기는 창이 쌓은 기록이고 그려진 화면이 지금 주소와 같을 때만 그대로 둔다"
+ }
+}

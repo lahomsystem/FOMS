@@ -1,0 +1,58 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+*.egg-info
+.eggs
+
+# 화면 코드 빌드 (이미지 안에서 새로 만든다)
+node_modules/
+static/dist/
+
+# IDE / 로컬
+.idea
+.vscode
+.cursor
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# 문서/백업 (배포 불필요)
+docs/
+# 단, 런타임 로드 매니페스트 4종은 이미지 필수 (write_guard·mutation_policy 는 부팅 치명,
+# cutover modes·ops approval 은 ops 사용 시점 로드) — docs/ 제외의 예외로 재포함한다.
+!docs/harness/foms_write_guard_manifest.json
+!docs/harness/foms_order_mutation_policy_manifest.json
+!docs/harness/foms_feature_cutover_modes.json
+!docs/harness/foms_ops_approval_operations.json
+backups/
+*.dump
+*.bak
+*.tmp
+
+# 테스트/스크립트 (선택적 - 필요 시 제거)
+# tests/
+# scripts/
+
+# 로컬 설정
+.env
+.env.*
+config/local*
+
+# Cursor/개발 도구
+.cursor
+*.log
+
+# 안드로이드 태블릿 앱 (서버 이미지에 불필요)
+android/

@@ -1,0 +1,40 @@
+{# 저장 단추와, 누르면 뜨는 저장하면서 같이 할 일 창.
+#}        {# 그림 종류를 알아보는 중인지와 미분류가 몇 장인지 스크립트가 채운다. 채워질 때 옆 단추가 밀리지 않도록 자리를 미리 잡아 둔다. #}
+        <span class="dws-part-status" id="dws-part-status" hidden></span>
+        {# 지금 시트가 저장됐는지 알려 주는 표시. 글은 save/status.ts 가 정한다. #}
+        <span class="dws-save-status" id="dws-save-status" role="status" aria-live="polite" hidden></span>
+        {# 저장이나 일괄 저장을 누르면 도면 발송과 도면방 PUSH 를 함께 할지 묻는 창이 뜬다. Ctrl+S 는 묻지 않고 저장만 한다. #}
+        <div class="dws-savesend-anchor">
+        <button type="button" class="dws-btn dws-btn-primary dws-edit-ctl" id="dws-btn-save" title="지금 시트를 전달 대기함에 넣기 (Ctrl+S)" aria-haspopup="dialog" aria-controls="dws-savesend">저장</button>
+        <button type="button" class="dws-btn dws-edit-ctl" id="dws-btn-save-all" title="모든 시트를 전달 대기함에 저장" aria-haspopup="dialog" aria-controls="dws-savesend">일괄 저장</button>
+        <div class="dws-savesend" id="dws-savesend" role="dialog" aria-labelledby="dws-savesend-head" hidden>
+          <div class="dws-savesend-head" id="dws-savesend-head">지금 시트 저장</div>
+          <div class="dws-savesend-sub">저장하면서 같이 할 일을 골라요</div>
+          <label class="dws-savesend-opt" data-savesend-row="send">
+            <input type="checkbox" data-savesend="send">
+            <span><span class="dws-savesend-name">도면 발송</span><span class="dws-savesend-desc">영업에게 전달해요 (전달본으로 올려요)</span></span>
+          </label>
+          <label class="dws-savesend-opt" data-savesend-row="push">
+            <input type="checkbox" data-savesend="push">
+            <span><span class="dws-savesend-name">도면방 PUSH</span><span class="dws-savesend-desc">채널톡 도면방에도 올려요 · 켜면 발송도 같이 켜져요</span></span>
+          </label>
+          {% if wizard_config.save_send.hotfix_stage %}
+          {#- 생산이나 시공 단계의 주문은 발송을 켜면 바뀐 도면과 전달 메모 칸이 나온다. 메모는 꼭 적어야 한다. -#}
+          <div class="dws-savesend-fix" data-savesend-fix hidden>
+            <div class="dfx-changed" data-savesend-changed role="status" hidden></div>
+            {#- 보낼 시트마다 공장을 고르는 줄. 창이 열릴 때 drawing_base/ 의 공장 고르기가 채운다. -#}
+            {% if wizard_config.save_send.can_set_factory %}<div class="hfp-rows" data-hfp-rows data-by-sheet='{{ ((wizard_config.factory or {}).by_sheet or {})|tojson }}' hidden></div>{% endif %}
+            <label class="dws-savesend-memo" for="dws-savesend-note">전달 메모<span class="dfx-must">꼭 적기</span></label>
+            <textarea class="dws-savesend-note" id="dws-savesend-note" data-savesend-note rows="3"></textarea>
+            <div class="dfx-error" data-savesend-note-error role="alert" hidden>공장에 남길 메모를 적어 주세요.</div>
+            <div class="dfx-hint">생산으로 넘어간 주문은 메모를 적어야 보낼 수 있어요.</div>
+          </div>
+          {% endif %}
+          <div class="dws-savesend-lock" data-savesend-lock hidden>도면 담당자만 전달할 수 있어요</div>
+          <div class="dws-savesend-foot">
+            <button type="button" class="dws-btn" data-savesend-cancel>취소</button>
+            <button type="button" class="dws-btn dws-btn-primary" data-savesend-go>저장만</button>
+          </div>
+          <label class="dws-savesend-remember"><input type="checkbox" data-savesend-remember checked> 다음에도 이대로 고르기</label>
+        </div>
+        </div>

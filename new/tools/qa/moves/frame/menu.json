@@ -1,0 +1,92 @@
+{
+ "moves": {
+  "foms/areas/frame/nav_rules.py": {
+   "about": "ERP 화면 주소와 탭 이름, 셸이 화면 조각을 받을 때 주고받는 약속.",
+   "from": [
+    "foms/services/common/erp_navigation_contract.py:MICRO_CACHE_READ_SLICES_RETAINED",
+    "foms/services/common/erp_navigation_contract.py:ERP_PRIMARY_NAV_PATHS",
+    "foms/services/common/erp_navigation_contract.py:ERP_FRAGMENT_READY_PATHS",
+    "foms/services/common/erp_navigation_contract.py:ERP_CANONICAL_TAB_PATHS",
+    "foms/services/common/erp_navigation_contract.py:ERP_TAB_IDS",
+    "foms/services/common/erp_navigation_contract.py:ERP_PATH_TO_TAB_ID",
+    "foms/services/common/erp_navigation_contract.py:ERP_SHELL_REQUEST_HEADER",
+    "foms/services/common/erp_navigation_contract.py:ERP_SHELL_REQUEST_HEADER_ACTIVE",
+    "foms/services/common/erp_navigation_contract.py:ERP_VIEW_QUERY_PARAM",
+    "foms/services/common/erp_navigation_contract.py:ERP_SHELL_FRAGMENT_QUERY_PARAM",
+    "foms/services/common/erp_navigation_contract.py:VIEW_FRAGMENT",
+    "foms/services/common/erp_navigation_contract.py:VIEW_CRITICAL",
+    "foms/services/common/erp_navigation_contract.py:VIEW_HEAVY",
+    "foms/services/common/erp_navigation_contract.py:ERP_VIEW_MODES_KNOWN",
+    "foms/services/common/erp_navigation_contract.py:ERP_FRAGMENT_RESPONSE_HEADER",
+    "foms/services/common/erp_navigation_contract.py:ERP_FRAGMENT_RESPONSE_ACTIVE",
+    "foms/services/common/erp_navigation_contract.py:ERP_FRAGMENT_VIEW_TIER_HEADER"
+   ]
+  },
+  "foms/areas/frame/menu_items.py": {
+   "about": "메뉴 열한 줄의 이름과 차례, 팀 가르기, 사람이 따로 고른 줄.",
+   "from": [
+    "foms/services/common/menu_choice.py:MENU_IDS",
+    "foms/services/common/menu_choice.py:MENU_LABELS",
+    "foms/services/common/menu_choice.py:MENU_PC_LABELS",
+    "foms/services/common/menu_choice.py:TEAM_KEYS",
+    "foms/services/common/menu_choice.py:NO_TEAM",
+    "foms/services/common/menu_choice.py:_ALL_TEAM_KEYS",
+    "foms/services/common/menu_choice.py:FIRST_TEAM_HIDDEN",
+    "foms/services/common/menu_choice.py:_CONSTRUCTION_LOCKED",
+    "foms/services/common/menu_choice.py:_CONDITIONAL_IDS",
+    "foms/services/common/menu_choice.py:_MENU_ID_SET",
+    "foms/services/common/menu_choice.py:MenuChoice",
+    "foms/services/common/menu_choice.py:_ordered",
+    "foms/services/common/menu_choice.py:_known",
+    "foms/services/common/menu_choice.py:team_key_of",
+    "foms/services/common/menu_choice.py:countable_menu_ids",
+    "foms/services/common/menu_choice.py:first_default_ids",
+    "foms/services/common/menu_choice.py:read_choice",
+    "foms/services/common/menu_choice.py:normalize_choice"
+   ]
+  },
+  "foms/areas/frame/menu.py": {
+   "about": "이 사람에게 보이는 메뉴를 고르고, 팀 기본값을 읽고 저장한다.",
+   "from": [
+    "foms/services/common/menu_choice.py:SETTINGS_KEY",
+    "foms/services/common/menu_choice.py:_VALUE_VERSION",
+    "foms/services/common/menu_choice.py:_TTL_SEC",
+    "foms/services/common/menu_choice.py:_G_MEMO",
+    "foms/services/common/menu_choice.py:_parse_defaults",
+    "foms/services/common/menu_choice.py:_read_state",
+    "foms/services/common/menu_choice.py:_state",
+    "foms/services/common/menu_choice.py:clear_cache",
+    "foms/services/common/menu_choice.py:team_defaults_fingerprint",
+    "foms/services/common/menu_choice.py:team_default_ids",
+    "foms/services/common/menu_choice.py:team_defaults_snapshot",
+    "foms/services/common/menu_choice.py:_is_defaults_row",
+    "foms/services/common/menu_choice.py:_WROTE_KEY",
+    "foms/services/common/menu_choice.py:_mark_written",
+    "foms/services/common/menu_choice.py:_on_row_written",
+    "foms/services/common/menu_choice.py:_on_value_changed",
+    "foms/services/common/menu_choice.py:_on_session_commit",
+    "foms/services/common/menu_choice.py:_on_session_rollback",
+    "foms/services/common/menu_choice.py:allowed_menu_ids",
+    "foms/services/common/menu_choice.py:_choice_signature",
+    "foms/services/common/menu_choice.py:_compute_visible",
+    "foms/services/common/menu_choice.py:visible_menu_ids",
+    "foms/services/common/menu_choice.py:_row",
+    "foms/services/common/menu_choice.py:_clean_hidden",
+    "foms/services/common/menu_choice.py:CONFLICT_MESSAGE",
+    "foms/services/common/menu_choice.py:version_matches",
+    "foms/services/common/menu_choice.py:save_team_defaults",
+    "foms/services/common/menu_choice.py:visible_menu_ids_for_current_user"
+   ]
+  },
+  "foms/areas/frame/gnav.py": {
+   "about": "주문 목록이 이어받을 바탕을 고른다.",
+   "from": [
+    "foms/services/gnav_contract.py:_GNAV_SWAP_SHELL",
+    "foms/services/gnav_contract.py:_ORDERS_LAYOUT",
+    "foms/services/gnav_contract.py:wants_gnav_fragment",
+    "foms/services/gnav_contract.py:gnav_orders_layout_parent"
+   ]
+  }
+ },
+ "lift_imports": true
+}

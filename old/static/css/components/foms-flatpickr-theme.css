@@ -1,0 +1,55 @@
+/**
+ * Flatpickr calendar surfaces follow FOMS tokens (no third-party dark plugin).
+ */
+[data-theme='dark'] .flatpickr-calendar {
+  background: var(--foms-surface-base);
+  border-color: var(--foms-border-default);
+  box-shadow: var(--foms-shadow-md);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-months,
+[data-theme='dark'] .flatpickr-calendar .flatpickr-weekdays {
+  background: var(--foms-surface-raised);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day,
+[data-theme='dark'] .flatpickr-calendar .flatpickr-monthDropdown-months,
+[data-theme='dark'] .flatpickr-calendar .numInputWrapper input,
+[data-theme='dark'] .flatpickr-calendar .flatpickr-current-month .flatpickr-monthDropdown-months,
+[data-theme='dark'] .flatpickr-calendar span.flatpickr-weekday {
+  color: var(--foms-text-primary);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day:hover,
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day:focus {
+  background: var(--foms-surface-muted);
+  border-color: var(--foms-border-subtle);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.selected,
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.startRange,
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.endRange {
+  background: var(--foms-interactive-primary);
+  border-color: var(--foms-interactive-primary);
+  color: var(--foms-text-inverse);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.today {
+  border-color: var(--foms-interactive-primary);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.flatpickr-disabled,
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.prevMonthDay,
+[data-theme='dark'] .flatpickr-calendar .flatpickr-day.nextMonthDay {
+  color: var(--foms-text-disabled);
+}
+
+[data-theme='dark'] .flatpickr-calendar .flatpickr-time input,
+[data-theme='dark'] .flatpickr-calendar .flatpickr-time .flatpickr-am-pm {
+  color: var(--foms-text-primary);
+  background: var(--foms-surface-base);
+}
+
+/* 주문 화면 시공일 달력: 날짜 아래 그날 시공 건수(협력사 달력 .pp-fp-count 와 같은 모양) */
+.flatpickr-day .erp-fp-count { position: absolute; left: 0; right: 0; bottom: 1px; font-size: 9px; line-height: 1; color: var(--foms-primary, #2563eb); white-space: nowrap; overflow: hidden; pointer-events: none; }
+.flatpickr-day.selected .erp-fp-count { color: #fff; }

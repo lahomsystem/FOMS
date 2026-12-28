@@ -1,0 +1,558 @@
+{
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorSaveEstimate": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@1792": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@1795": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@1796": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@1799": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@1802": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@1805": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@1808": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@1811": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@1818": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@1826": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:readShippingState": {
+    "why": "배송비와 포함 여부를 읽는 일은 estimateData 안으로 들어갔다. 칸이 없을 때 0원 · 포함으로 보는 것은 같다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:buildEstimatesToSave": {
+    "why": "담은 견적이 없으면 지금 입력을 한 건으로 만든다. 받은 객체에 번호를 적는 대신 번호를 붙인 새 객체를 만든다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:buildEstimateData": {
+    "why": "쿠폰 · 배송비 · 비고를 인자로 받지 않고 안에서 읽는다. 담는 칸과 값은 같다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:restoreSaveButton": {
+    "why": "save 안의 release 가 맡는다. 글자 대신 원래 자식 노드를 되붙인다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:readOrderIdFromUrl": {
+    "why": "save 안에서 주소를 바로 읽는다. 값이 없으면 주문 번호를 싣지 않는 것은 같다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문에서 열어 저장하면 이어서 그 견적을 고친다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:handleSaveEstimate": {
+    "why": "then 사슬 대신 await 를 쓴다. 알림 글, 보내는 몸, 주문에서 열었을 때 이어 고치는 것은 같다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:initSaveEstimateButton": {
+    "why": "단추를 복제해 앞서 달린 것을 떼던 일이 없다. 단추가 없을 때 남기던 경고도 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorAddEstimate": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2036": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2039": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2040": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2043": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2046": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2049": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2052": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2055": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2056": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2057": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2062": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:getBaseComponents": {
+    "why": "구성품 배열을 꺼내는 일은 isSameMakeup 안의 한 줄이 됐다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::제품이나 가로가 그대로면 고쳐 둔 이름을 지키고, 바뀌면 새로 짓는다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:compareEstimateIdentity": {
+    "why": "제품이 바뀌었는지와 가로가 바뀌었는지를 따로 돌려주던 것을 하나의 참 · 거짓으로 합쳤다. 비교하는 값은 같다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::제품이나 가로가 그대로면 고쳐 둔 이름을 지키고, 바뀌면 새로 짓는다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:updateExistingEstimate": {
+    "why": "구성이 바뀌면 새 이름, 그대로면 고쳐 둔 이름을 쓰는 것은 같다. 두 갈래를 한 줄로 합치고 기록용 console.log 를 뺐다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::제품이나 가로가 그대로면 고쳐 둔 이름을 지키고, 바뀌면 새로 짓는다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:handleAddEstimate": {
+    "why": "담기와 고치기는 put 으로 나눴다. 알림 글과 순서는 같고, 못 찾은 번호를 콘솔에 남기던 줄은 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::고치던 견적이 목록에서 사라졌으면 알린다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:bindFollowUpSaveButtonVisibility": {
+    "why": "저장 단추를 보이는 일은 startAddButton 의 누름 처리 한 곳에 합쳤다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::적은 것이 없으면 알리고, 담아 둔 견적이 있으면 저장 단추를 보인다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:initAddEstimateButton": {
+    "why": "누름 처리를 한 번만 달아 견적을 담은 뒤 저장 단추를 보인다. 단추 값을 돌려주지 않는다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::적은 것이 없으면 알리고, 담아 둔 견적이 있으면 저장 단추를 보인다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:fallbackFormatNumber@2273": {
+    "why": "불러온 함수가 없을 때를 대비한 예비 함수다. 새 모듈은 formatNumber 를 바로 쓴다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEstimateListEvents": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2280": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2283": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2286": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2287": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2290": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2291": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2292": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2314": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:cleanupInlineNameEdit": {
+    "why": "창을 닫는 일은 openRenameWindow 안의 close 한 줄이 됐다. 고치는 중인지 적어 두던 표시는 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::취소 · 바깥 · Escape 는 닫기만 하고, 글자 조합과 줄 바꿈은 닫지 않는다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:commitInlineNameEdit": {
+    "why": "창을 닫은 뒤 이름을 바꾼다. 빈 이름이면 그대로 두고 10밀리초 뒤에 다시 그리는 것은 같고, 두 번 저장을 막던 표시는 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::저장 단추와 Enter 로 바꾸고, 비워 두면 앞 이름이 남는다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:makeNameModalEl": {
+    "why": "요소를 하나씩 만들던 함수다. 지금은 rename.ts 의 html 틀 하나로 창을 만든다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::저장 단추와 Enter 로 바꾸고, 비워 두면 앞 이름이 남는다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:openDisplayNameEditor": {
+    "why": "카드 안에서 눌렀는지 보지 않고 번호만 받는다. 창 모양과 글, Enter · Escape · 바깥 누름은 같다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::취소 · 바깥 · Escape 는 닫기만 하고, 글자 조합과 줄 바꿈은 닫지 않는다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:deleteEstimate": {
+    "why": "단추 대신 견적 번호를 받는다. 묻는 글과 고치던 견적을 지웠을 때 단추를 되돌리는 것은 같다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:copyEstimate": {
+    "why": "새 배열을 만들지 않고 지금 목록에 끼워 넣는다. 번호는 불러온 generateEstimateId 로만 짓는다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::바로 뒤에 베끼고, 베낀 것을 고쳐도 원래 견적은 그대로다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:handleEstimateListClick": {
+    "why": "단추마다 따로 쓰던 갈래를 ACTIONS 표 하나로 합쳤다. 누름이 위로 번지는 것과 기본 동작은 막지 않는다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::카드 바탕을 눌러도 열리고, 고치는 중에 다른 견적을 누르면 묻는다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:initEstimateListEvents": {
+    "why": "화면을 떠나면 떼어지도록 hear 로 단다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::카드 바탕을 눌러도 열리고, 고치는 중에 다른 견적을 누르면 묻는다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorRefreshAfterSave": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2658": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2659": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2660": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2661": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2662": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2672": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:clearLocalEstimates": {
+    "why": "refreshAfterSave 안에서 setEstimates([]) 를 바로 부른다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:clearSavedRowHighlight": {
+    "why": "3초 뒤 표시를 지우는 일은 markSavedRow 안으로 들어갔다. style 대신 class 를 뗀다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:stripEstimateIdFromUrl": {
+    "why": "estimate_id 만 지우는 것은 같다. 넘어짐을 잡는 처리와 창 제목 넘기기는 없앴다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:highlightSavedSidebarRow": {
+    "why": "style 을 직접 적지 않고 class 를 붙인다. 저장 완료 표시와 3초는 같다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2768": {
+    "why": "setTimeout 을 겹치던 것을 await 로 폈다. 넘어졌을 때 한 번 더 그리던 예비 갈래는 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::저장: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEstimateMutationBridge": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2837": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2838": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2841": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2842": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2843": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2845": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2846": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2849": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2852": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2855": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2858": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2859": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2860": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2862": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2863": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2864": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2867": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2870": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2871": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2873": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2876": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2877": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2878": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2881": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2887": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2890": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2893": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2896": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2903": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@2915": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:requireMethod": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:initEstimateMutationBridge": {
+    "why": "새 모듈끼리 바로 불러오므로 이어 주던 껍데기가 없다. 켜는 차례는 main.ts 가 정한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::하나 · 둘 · 셋 · 넷을 담는 동안 목록과 전체 합계가 같다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorUrlBootstrap": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주소로 열기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3202": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주소로 열기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3205": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주소로 열기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3206": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주소로 열기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3223": {
+    "why": "조각마다 빈 함수를 두고 configure 로 갈아 끼우던 자리다. 새 모듈은 필요한 함수를 바로 불러오므로 이 자리가 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주소로 열기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:ensureBackToOrderButton": {
+    "why": "끼운 화면인지와 주문 번호는 부르는 쪽이 본다. 이미 있는 단추를 찾지 않고 한 번만 붙인다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주소로 열기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:loadEstimateFromUrl": {
+    "why": "제품 목록을 1초 뒤 한 번만 보던 것을 0.1초마다 최대 1초 본다. 알림 글은 같고 응답을 콘솔에 남기던 줄은 없다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주소로 열기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:setCustomerNameFromExternal": {
+    "why": "앞뒤 빈칸을 지우고 값이 다를 때만 적고 input · change 를 알리는 것은 같다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주소로 열기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:initEmbeddedBridge": {
+    "why": "두 번 달림을 막던 window 표시 대신 hear 로 단다. 같은 출처의 고객명 메시지만 받는 것은 같다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주소로 열기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:initUrlBootstrap": {
+    "why": "setInterval 대신 productsWithin 으로 제품을 최대 5초 기다린다. 처리 순서는 같다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주소로 열기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorOrderMatchUI": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문과 잇기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:escapeHtml@3411": {
+    "why": "글자를 바꾸는 일은 html 틀이 한다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문과 잇기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:showOrderSelectionModal": {
+    "why": "글 잇기 대신 html 틀로 창을 만들고, 고른 줄의 주문 번호는 받은 목록에서 바로 읽는다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문과 잇기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:matchEstimateToOrder": {
+    "why": "then 사슬 대신 await 를 쓴다. 보내는 몸과 알림 글은 같고 답을 돌려주지 않는다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문과 잇기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:handleMatchOrderButtonClick": {
+    "why": "누른 곳을 찾지 않고 견적 번호와 고객명을 받는다. 주문이 없음 · 하나 · 여럿인 갈래는 같다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문과 잇기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:bindOrderMatchButtons": {
+    "why": "document 에 한 번 걸던 것을 견적 줄을 그릴 때 단추마다 단다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문과 잇기: %s"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorLoadingState": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::옮겨 적다 넘어지면 까닭을 알리고 다시 누를 수 있다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3569": {
+    "why": "처음 값을 바꿔 끼우던 configure 다. 값은 state.ts 안에서 바로 시작한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::옮겨 적다 넘어지면 까닭을 알리고 다시 누를 수 있다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3576": {
+    "why": "이름만 바뀌었다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::옮겨 적다 넘어지면 까닭을 알리고 다시 누를 수 있다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3580": {
+    "why": "받은 값을 참 · 거짓으로 바꾸거나 돌려주지 않는다. 형식이 참 · 거짓만 받는다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::옮겨 적다 넘어지면 까닭을 알리고 다시 누를 수 있다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorCurrentDatabaseEstimateId": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문에서 열어 저장하면 이어서 그 견적을 고친다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3600": {
+    "why": "처음 값을 바꿔 끼우던 configure 다. 값은 state.ts 안에서 바로 시작한다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문에서 열어 저장하면 이어서 그 견적을 고친다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3607": {
+    "why": "이름만 바뀌었다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문에서 열어 저장하면 이어서 그 견적을 고친다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3611": {
+    "why": "넣은 값을 돌려주지 않는다.",
+    "test": "tests/frontend/estimate/saved/saved.test.ts::주문에서 열어 저장하면 이어서 그 견적을 고친다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorProductsState": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/stored.test.ts::제품 목록이 카드보다 늦게 오면 단가 줄을 채운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3632": {
+    "why": "처음 값을 바꿔 끼우던 configure 다. 값은 state.ts 안에서 바로 시작한다.",
+    "test": "tests/frontend/estimate/list/stored.test.ts::제품 목록이 카드보다 늦게 오면 단가 줄을 채운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3639": {
+    "why": "바뀐 것이 없다.",
+    "test": "tests/frontend/estimate/list/stored.test.ts::제품 목록이 카드보다 늦게 오면 단가 줄을 채운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:setProducts": {
+    "why": "배열이 아닌 값을 빈 배열로 바꾸던 일은 형식 검사에 맡긴다. 듣는 쪽을 차례로 부르는 것은 같다.",
+    "test": "tests/frontend/estimate/list/stored.test.ts::제품 목록이 카드보다 늦게 오면 단가 줄을 채운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:onProductsChange": {
+    "why": "함수인지 보던 확인은 형식 검사에 맡긴다.",
+    "test": "tests/frontend/estimate/list/stored.test.ts::제품 목록이 카드보다 늦게 오면 단가 줄을 채운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEditingEstimateId": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::고치던 견적을 지우면 새로 추가하는 단추로 돌아온다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3679": {
+    "why": "처음 값을 바꿔 끼우던 configure 다. 값은 state.ts 안에서 바로 시작한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::고치던 견적을 지우면 새로 추가하는 단추로 돌아온다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3686": {
+    "why": "바뀐 것이 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::고치던 견적을 지우면 새로 추가하는 단추로 돌아온다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3690": {
+    "why": "넣은 값을 돌려주지 않는다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::고치던 견적을 지우면 새로 추가하는 단추로 돌아온다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEstimatesState": {
+    "why": "window 에 이름 묶음을 만들던 자리다. 새 모듈은 함수를 바로 내보낸다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:normalizeEstimates": {
+    "why": "배열이 아닌 값을 거르던 일은 형식 검사에 맡긴다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:replaceEstimates": {
+    "why": "setEstimates 한 함수로 합쳤다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3721": {
+    "why": "처음 값을 바꿔 끼우던 configure 다. 값은 state.ts 안에서 바로 시작한다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3728": {
+    "why": "바뀐 것이 없다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3732": {
+    "why": "부르던 곳은 getEstimates().length 를 바로 쓴다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  },
+  "static/js/wdcalculator/estimate-lifecycle.js:@3736": {
+    "why": "넘겨받은 배열이 지금 배열이어도 되도록 splice 한 번으로 갈아 끼운다.",
+    "test": "tests/frontend/estimate/list/list.test.ts::지우면 그 견적만 빠지고, 마지막 하나까지 지운다"
+  }
+}

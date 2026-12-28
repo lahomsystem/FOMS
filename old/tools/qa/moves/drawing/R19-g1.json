@@ -1,0 +1,73 @@
+{
+  "moves": {
+    "foms/areas/drawing_agent/service/account.py": {
+      "about": "AI 도면팀원 계정의 규칙.",
+      "from": [
+        "foms/services/drawing_agent_account.py:*"
+      ]
+    },
+    "foms/areas/drawing_agent/service/digest.py": {
+      "about": "AI 도면팀원이 읽어 갈 요약의 규칙.",
+      "from": [
+        "foms/services/drawing_agent_digest.py:*"
+      ]
+    },
+    "foms/areas/drawing_agent/service/notes.py": {
+      "about": "AI 도면팀원 노트의 규칙.",
+      "from": [
+        "foms/services/drawing_agent_notes.py:*"
+      ]
+    },
+    "foms/areas/drawing_agent/routes/agent.py": {
+      "about": "AI 도면팀원의 주소.",
+      "from": [
+        "foms/api/drawing_agent.py:_NOTE_ID",
+        "foms/api/drawing_agent.py:_QID",
+        "foms/api/drawing_agent.py:_reply",
+        "foms/api/drawing_agent.py:_fail",
+        "foms/api/drawing_agent.py:_int_arg",
+        "foms/api/drawing_agent.py:api_drawing_agent_digest",
+        "foms/api/drawing_agent.py:api_drawing_agent_note_answer"
+      ]
+    },
+    "foms/areas/drawing_agent/routes/note_page.py": {
+      "about": "AI 도면팀원 노트 화면의 주소.",
+      "from": [
+        "foms/web/drawing/agent_note.py:SHOW_NOTES",
+        "foms/web/drawing/agent_note.py:erp_drawing_agent_note"
+      ]
+    },
+    "foms/areas/drawing_agent/service/note_page.py": {
+      "about": "AI 도면팀원 노트 화면의 규칙.",
+      "from": [
+        "foms/web/drawing/agent_note.py:CHOICE_TEXT",
+        "foms/web/drawing/agent_note.py:RULE_TEXT",
+        "foms/web/drawing/agent_note.py:can_answer",
+        "foms/web/drawing/agent_note.py:_side_view",
+        "foms/web/drawing/agent_note.py:note_view"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "moves": {
+    "foms/core/scope/freelancer_scope.py": {
+      "about": "프리랜서가 볼 수 있는 범위.",
+      "from": [
+        "foms/services/auth/freelancer_scope.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_designation.py": {
+      "about": "프리랜서로 정해진 사람.",
+      "from": [
+        "foms/services/auth/freelancer_designation.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_edit.py": {
+      "about": "프리랜서가 고칠 수 있는 것.",
+      "from": [
+        "foms/services/auth/freelancer_edit_guards.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_menu.py": {
+      "about": "프리랜서에게 보일 메뉴.",
+      "from": [
+        "foms/services/auth/freelancer_menu.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_screens/__init__.py": {
+      "about": "프리랜서 화면 규칙 — 화면마다 프리랜서가 볼 수 있는 것을 모은다.",
+      "from": [
+        "foms/services/auth/freelancer_screens/__init__.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_screens/completion.py": {
+      "about": "프리랜서 화면 규칙 — 완료 화면.",
+      "from": [
+        "foms/services/auth/freelancer_screens/completion.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_screens/drawing.py": {
+      "about": "프리랜서 화면 규칙 — 도면 화면.",
+      "from": [
+        "foms/services/auth/freelancer_screens/drawing.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_screens/history.py": {
+      "about": "프리랜서 화면 규칙 — 이력 화면.",
+      "from": [
+        "foms/services/auth/freelancer_screens/history.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_screens/naver_history.py": {
+      "about": "프리랜서 화면 규칙 — 네이버 이력 화면.",
+      "from": [
+        "foms/services/auth/freelancer_screens/naver_history.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_screens/production.py": {
+      "about": "프리랜서 화면 규칙 — 생산 화면.",
+      "from": [
+        "foms/services/auth/freelancer_screens/production.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_screens/shipment.py": {
+      "about": "프리랜서 화면 규칙 — 출고 화면.",
+      "from": [
+        "foms/services/auth/freelancer_screens/shipment.py:*"
+      ]
+    },
+    "foms/core/scope/freelancer_screens/wdcalculator.py": {
+      "about": "프리랜서 화면 규칙 — 견적 계산기 화면.",
+      "from": [
+        "foms/services/auth/freelancer_screens/wdcalculator.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}

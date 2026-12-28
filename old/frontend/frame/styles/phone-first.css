@@ -1,0 +1,23 @@
+/* 휴대폰 셸의 나머지 CSS 보다 먼저 실려, PC 머리줄과 표가 휴대폰에서 잠깐 보이는 일을 막는다. */
+@media (max-width: 991.98px) {
+  body.erp-mobile-v2-layout {
+    background: var(--foms-surface-overlay, #eef0f3);
+  }
+
+  body.erp-mobile-v2-layout .layout-header,
+  body.erp-mobile-v2-layout .layout-global-nav--erp-v2-suppressed,
+  body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] .foms-shell-desktop-only,
+  body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-pro-header,
+  body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-pro-nav,
+  body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] [class~="erp-dashboard\00002d layout"],
+  body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] .dw-process-map,
+  body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-drawing-dashboard-desktop-card,
+  body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] .table-responsive.d-none.d-lg-block {
+    display: none !important; /* noqa: FOMS1 — 부트스트랩의 d-lg-block 을 이긴다 */
+  }
+
+  /* 메뉴 서랍은 뒤를 덮는 막(1040)보다 위, 창(1070)보다 아래에 둔다. */
+  #erp-mobile-menu-drawer.offcanvas.show {
+    z-index: var(--foms-z-menu-drawer, 1060);
+  }
+}

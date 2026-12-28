@@ -1,0 +1,10 @@
+# 태블릿 화면 · 요청 서랍 · 최종 펜 켬끔 값을 끈 쪽에서 도면을 넘기는 주소. 자료와 시각은 drawing_handoff_api.txt 와 같다.
+@drawing POST /api/orders/10/transfer-drawing {"note": "첫 도면이에요", "files": [{"key": "orders/10/drawing/a.png", "filename": "a.png"}]}
+@drawing POST /api/orders/14/cancel-transfer {"note": "잘못 보냈어요"}
+@drawing POST /api/orders/16/request-revision-check {"request_at": "2026-12-14 00:30:00", "by_user_id": 5, "checked": true}
+@drawing POST /api/orders/21/transfer-drawing {"note": "최종이에요", "files": [{"key": "orders/21/drawing/x.png", "filename": "x.png", "replace_of": "orders/21/drawing/plan-1.png"}]}
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/check {"checked": true}
+@drawing POST /api/orders/24/transfer-drawing {"note": "고쳤어요", "files": [{"key": "orders/24/drawing/x.png", "filename": "x.png", "replace_of": "orders/24/drawing/plan-1.png"}]}
+/erp/drawing-workbench/10
+/erp/drawing-workbench/21
+/erp/drawing-workbench/24

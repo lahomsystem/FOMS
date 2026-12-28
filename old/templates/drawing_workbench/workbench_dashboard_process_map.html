@@ -1,0 +1,65 @@
+{#- 단계마다 주문이 몇 건인지 보여 주고, 누르면 그 단계만 거른다. -#}
+  {# 휴대폰 화면은 위쪽의 칩 줄이 이 일을 한다. #}
+  <div class="erp-pro-card mb-2 dw-process-map{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
+    <div class="erp-pro-card__header py-2">
+      <h3 class="erp-pro-card__title mb-0">
+        <i class="fas fa-project-diagram"></i>
+        프로세스 맵
+      </h3>
+    </div>
+    <div class="erp-pro-card__body">
+      {% set is_all_active = not (filters.get('status') or '') %}
+      <div class="erp-pro-pipeline">
+        <div class="erp-pro-pipeline__stage {% if is_all_active %}erp-pro-pipeline__stage--active{% endif %}" data-status="" role="button" tabindex="0" title="전체 보기">
+          <div class="erp-pro-pipeline__count">{{ stats.total }}</div>
+          <div class="erp-pro-pipeline__label">전체</div>
+        </div>
+        <div class="erp-pro-pipeline__connector"><i class="fas fa-chevron-right"></i></div>
+
+        <div class="erp-pro-pipeline__stage {% if (filters.get('status') or '') == 'WAITING' %}erp-pro-pipeline__stage--active{% endif %}" data-status="WAITING" role="button" tabindex="0" title="대기중만 보기">
+          <div class="erp-pro-pipeline__count">{{ stats.WAITING }}</div>
+          <div class="erp-pro-pipeline__label">대기중</div>
+        </div>
+        <div class="erp-pro-pipeline__connector"><i class="fas fa-chevron-right"></i></div>
+
+        <div class="erp-pro-pipeline__stage {% if (filters.get('status') or '') == 'IN_PROGRESS' %}erp-pro-pipeline__stage--active{% endif %}" data-status="IN_PROGRESS" role="button" tabindex="0" title="작업중만 보기">
+          <div class="erp-pro-pipeline__count">{{ stats.IN_PROGRESS }}</div>
+          <div class="erp-pro-pipeline__label">작업중</div>
+        </div>
+        <div class="erp-pro-pipeline__connector"><i class="fas fa-chevron-right"></i></div>
+
+        <div class="erp-pro-pipeline__stage {% if (filters.get('status') or '') == 'RETURNED' %}erp-pro-pipeline__stage--active{% endif %}" data-status="RETURNED" role="button" tabindex="0" title="수정 요청만 보기">
+          <div class="erp-pro-pipeline__count">{{ stats.RETURNED }}</div>
+          <div class="erp-pro-pipeline__label">수정 요청됨</div>
+        </div>
+        <div class="erp-pro-pipeline__connector"><i class="fas fa-chevron-right"></i></div>
+
+        <div class="erp-pro-pipeline__stage {% if (filters.get('status') or '') == 'TRANSFERRED' %}erp-pro-pipeline__stage--active{% endif %}" data-status="TRANSFERRED" role="button" tabindex="0" title="확정 대기만 보기">
+          <div class="erp-pro-pipeline__count">{{ stats.TRANSFERRED }}</div>
+          <div class="erp-pro-pipeline__label">확정 대기</div>
+        </div>
+
+        {# 누적 완료는 '전체'(대기중 · 작업중 · 수정 요청됨 · 확정 대기)에 더하지 않는 수라 화살표 없이 떨어뜨려 놓는다. #}
+        <div class="erp-pro-pipeline__stage erp-pro-pipeline__stage--detached ms-2 {% if (filters.get('status') or '') == 'CONFIRMED' %}erp-pro-pipeline__stage--active{% endif %}" data-status="CONFIRMED" role="button" tabindex="0" title="누적 완료만 보기(전체에 포함되지 않음)">
+          <div class="erp-pro-pipeline__count">{{ stats.CONFIRMED }}</div>
+          <div class="erp-pro-pipeline__label">누적 완료</div>
+        </div>
+
+        <div class="erp-pro-pipeline__stage ms-2" data-filter="overdue" role="button" tabindex="0" title="지연만 보기">
+          <div class="erp-pro-pipeline__count text-danger">{{ stats.overdue }}</div>
+          <div class="erp-pro-pipeline__label"><i class="fas fa-exclamation-triangle me-1 text-danger"></i>지연</div>
+        </div>
+
+        <div class="erp-pro-pipeline__stage" data-filter="unread" role="button" tabindex="0" title="미확인 요청만 보기">
+          <div class="erp-pro-pipeline__count text-warning">{{ stats.unread }}</div>
+          <div class="erp-pro-pipeline__label"><i class="fas fa-bell me-1 text-warning"></i>미확인</div>
+        </div>
+
+        {# 생산 단계이거나, 시공을 기다리면서 시공일이 아직 지나지 않은 주문. '전체'에는 더하지 않는다. #}
+        <div class="erp-pro-pipeline__stage erp-pro-pipeline__stage--detached ms-2 {% if (filters.get('status') or '') == 'PRODUCTION' %}erp-pro-pipeline__stage--active{% endif %}" data-status="PRODUCTION" role="button" tabindex="0">
+          <div class="erp-pro-pipeline__count">{{ stats.PRODUCTION|default(0) }}</div>
+          <div class="erp-pro-pipeline__label">생산 중</div>
+        </div>
+      </div>
+    </div>
+  </div>

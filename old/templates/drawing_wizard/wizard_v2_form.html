@@ -1,0 +1,38 @@
+{# 새 화면의 종이 양식.
+   칸 이름(data-dws-form-key)과 로고 · 발주 리스트의 id 가 예전 양식과 같아, 자동 채움과 글 고치기가 두 화면에서 똑같이 돈다. 위쪽 칸의 머리글은 v2/paper.ts 가 그림 자리를 보고 그린다.
+#}<div class="dws-form dws-v2-form" id="dws-form">
+  <div class="dws-outer-border"></div>
+  {# 시트 위의 발주 리스트를 켰을 때만 보인다. 켜면 그림 칸이 이 자리를 비켜 간다. #}
+  <div class="dws-orderbox dws-v2-orderbox" id="dws-orderbox">
+    <div class="dws-orderbox-title">**발주 리스트**</div>
+    <div class="dws-cell-value dws-orderbox-body" data-dws-form-key="order_list"></div>
+  </div>
+  <div class="dws-v2-strip">
+    <div class="dws-v2-info">
+      <div class="dws-v2-row dws-v2-row1">
+        <div class="dws-v2-cell"><span class="dws-v2-lab">시공일자</span><span class="dws-v2-val dws-v2-val-big" data-dws-form-key="construction_date"></span></div>
+        <div class="dws-v2-cell"><span class="dws-v2-lab">고객명</span><span class="dws-v2-val dws-v2-val-big" data-dws-form-key="customer_name"></span></div>
+        <div class="dws-v2-cell"><span class="dws-v2-lab">연락처</span><span class="dws-v2-val dws-v2-val-mid" data-dws-form-key="phone"></span></div>
+        <div class="dws-v2-cell"><span class="dws-v2-lab">주소</span><span class="dws-v2-val dws-v2-val-mid" data-dws-form-key="address"></span></div>
+        <div class="dws-v2-cell dws-v2-cell-last"><span class="dws-v2-lab">영업담당</span><span class="dws-v2-val dws-v2-val-sm dws-v2-val-half" data-dws-form-key="sales_manager"></span><span class="dws-v2-val dws-v2-val-sm dws-v2-val-half" data-dws-form-key="manager_phone"></span></div>
+      </div>
+      <div class="dws-v2-row dws-v2-row2">
+        <div class="dws-v2-cell"><span class="dws-v2-lab">제품명</span><span class="dws-v2-val dws-v2-val-mid" data-dws-form-key="product_name"></span></div>
+        <div class="dws-v2-cell"><span class="dws-v2-lab">현장규격</span><span class="dws-v2-val dws-v2-val-mid" data-dws-form-key="site_spec"></span></div>
+        <div class="dws-v2-cell"><span class="dws-v2-lab">색상</span><span class="dws-v2-val dws-v2-val-sm" data-dws-form-key="color"></span></div>
+        <div class="dws-v2-cell"><span class="dws-v2-lab">손잡이</span><span class="dws-v2-val dws-v2-val-sm" data-dws-form-key="handle"></span></div>
+        <div class="dws-v2-cell"><span class="dws-v2-lab">서랍</span><span class="dws-v2-val dws-v2-val-xs" data-dws-form-key="drawer"></span></div>
+        <div class="dws-v2-cell dws-v2-cell-last"><span class="dws-v2-lab">시공자수</span><span class="dws-v2-w300"><span class="dws-v2-val dws-v2-val-num" data-dws-form-key="spec_w300"></span><span class="dws-v2-unit">자</span></span></div>
+      </div>
+    </div>
+    <div class="dws-v2-misc"><span class="dws-v2-lab">기타 · 부자재</span><span class="dws-v2-val dws-v2-val-misc" data-dws-form-key="misc"></span></div>
+    <div class="dws-v2-sign">
+      <div class="dws-v2-logo" id="dws-logo-cell" data-dws-logo>
+        <div class="dws-logo-box"><img class="dws-logo-img" id="dws-logo-img" alt="발주사 로고" hidden></div>
+      </div>
+      <div class="dws-v2-page"><span class="dws-v2-lab">장</span><span class="dws-v2-val dws-v2-pageval" data-dws-form-key="page_no"></span><span class="dws-v2-pagetotal" id="dws-v2-pagetotal">/ 1</span></div>
+      <div class="dws-v2-no"><span class="dws-v2-no-order">No.{{ order.id }}</span><span class="dws-v2-drew">DREW <span class="dws-v2-val dws-v2-drew-val" data-dws-form-key="drew"></span></span></div>
+    </div>
+  </div>
+</div>
+<div class="dws-v2-slots" id="dws-v2-slots" aria-hidden="true"></div>

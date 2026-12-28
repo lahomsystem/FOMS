@@ -1,0 +1,52 @@
+{
+  "session_id": "aaaa1111-0000",
+  "transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000.jsonl",
+  "cwd": "C:/DEV/FOMS",
+  "permission_mode": "bypassPermissions",
+  "prompt_id": "p-1",
+  "scratchpad_dir": "C:/tmp/scratch",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "AskUserQuestion",
+  "tool_use_id": "toolu_ask_1",
+  "tool_input": {
+    "questions": [
+      {
+        "question": "[카드 w-1211-aaaa1111 #1 #2] 1번과 2번을 줄여서 해도 됩니까? 12월 11일까지 3건",
+        "header": "승인",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "시안 그대로 하기",
+            "description": "설명"
+          },
+          {
+            "label": "줄여서 하기",
+            "description": "설명"
+          }
+        ]
+      }
+    ]
+  },
+  "tool_response": {
+    "questions": [
+      {
+        "question": "[카드 w-1211-aaaa1111 #1 #2] 1번과 2번을 줄여서 해도 됩니까? 12월 11일까지 3건",
+        "header": "승인",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "시안 그대로 하기",
+            "description": "설명"
+          },
+          {
+            "label": "줄여서 하기",
+            "description": "설명"
+          }
+        ]
+      }
+    ],
+    "answers": {
+      "[카드 w-1211-aaaa1111 #1 #2] 1번과 2번을 줄여서 해도 됩니까? 12월 11일까지 3건": "줄여서 하기"
+    }
+  }
+}

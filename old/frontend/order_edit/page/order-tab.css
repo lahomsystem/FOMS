@@ -1,0 +1,43 @@
+/* PC 주문서 안쪽의 모양. 부트스트랩의 단추 모양을 이기려고 주문서 뿌리의 id 로 좁힌다. */
+
+/* 처음에는 숨겨 두고, 쓸 때 스크립트가 이 클래스를 떼어 켠다. */
+#erp-order .order-tab-start-hidden {
+  display: none;
+}
+
+#erp-order .order-tab-amount-row {
+  max-width: 16rem;
+}
+
+#erp-order .order-tab-coin-btn {
+  padding: 0.1rem;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+#erp-order .order-tab-coin-btn[aria-disabled="true"] {
+  cursor: default;
+}
+
+#erp-order .order-tab-attach-box {
+  border-style: dashed !important; /* noqa: FOMS1 — Bootstrap 의 border 가 important 다 */
+  background-color: #f8f9fa;
+}
+
+#erp-order .order-tab-attach-kind {
+  max-width: 140px;
+}
+
+#erp-order .order-tab-attach-file {
+  max-width: 420px;
+}
+
+#erp-order .order-tab-attach-progress {
+  height: 18px;
+}
+
+/* 올리는 동안 스크립트가 style.width 로 늘린다. */
+#erp-order .order-tab-attach-bar {
+  width: 0%;
+}

@@ -1,0 +1,52 @@
+/* 휴대폰에서 고치는 중이라 안쪽만 다시 그린 카드. 옛 화면은 이때 PC 모양으로 돌아갔고, 목록을 다시 그리면 휴대폰 모양이 된다. */
+@media (max-width: 991.98px) {
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-header-base,
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-header-options,
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-header-notes {
+    display: block !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    margin-bottom: 0.25rem !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    color: #0d6efd !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    font-size: 1.08rem !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    font-weight: 800 !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+  }
+
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-detail-base,
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-detail-options > div,
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-detail-notes > div {
+    color: #0d7a3d !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    font-size: 1.02rem !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    font-weight: 700 !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+  }
+
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-detail-base {
+    margin-top: 0.25rem !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    line-height: 1.5 !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+  }
+
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-detail-options > div,
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-detail-notes > div {
+    line-height: 1.6 !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+  }
+
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-detail-options,
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-detail-notes {
+    margin-top: 0.25rem !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+  }
+
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-price {
+    color: #212529 !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    font-size: 1.32rem !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    font-weight: 700 !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+  }
+
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .mt-3 > small {
+    font-size: 1.05rem !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+  }
+
+  :is(body.wd-builder, body.wd-calc-mobile) #estimatesListContainer .card[data-estimate-id] .quote-redrawn .estimate-total-price {
+    margin-top: 0.5rem !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    color: #0d6efd !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    font-size: 1.56rem !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+    font-weight: 800 !important; /* noqa: FOMS1 — 옛 화면은 이 모양을 태그 안에 못 박았다 */
+  }
+}

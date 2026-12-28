@@ -1,0 +1,42 @@
+# 영업 수수료 화면에서 누르는 장면. tools/qa/fixtures/commission.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py commission <새 코드 폴더> screens
+# 저장하거나 내려받는 단추(넣기 · 취소 · 마감하기 · 지급 완료 · CSV)는 누르지 않는다. 저장은 다른 목록이 본다.
+
+# 내 수수료: 본인
+@freelancer /erp/my-commission
+@freelancer /erp/my-commission >> .foms-mc__sum
+@freelancer /erp/my-commission?month=2026-11 >> .foms-mc__item:has(.foms-mc__ded) .foms-mc__sum
+@freelancer /erp/my-commission?month=2026-11 >> .foms-mc__item:has([data-foms-mc-drawing]) .foms-mc__sum
+@freelancer /erp/my-commission?month=2026-11 >> .foms-mc__item:has([data-foms-mc-drawing]) .foms-mc__sum >> .foms-mc__item[open] [data-foms-mc-drawing]
+@freelancer /erp/my-commission?month=2026-11 >> .foms-mc__basis-btn:not(.is-active)
+@freelancer /erp/my-commission?month=2026-11 >> .foms-mc__step
+@freelancer /erp/my-commission?month=2026-12
+@freelancer /erp/my-commission?month=2026-02
+@freelancer /erp/my-commission?order=22
+@freelancer_two /erp/my-commission
+# 마감한 달: 굳힌 숫자와, 그 뒤에 출고가가 바뀌었다는 안내
+@freelancer /erp/my-commission?month=2026-10 >> .foms-mc__item:has(.foms-mc__changed) .foms-mc__sum
+@freelancer /erp/my-commission?month=2026-09
+@freelancer /erp/my-commission >> .foms-mc__recent-month
+# 회계와 관리자가 대신 보는 화면
+@accounting /erp/my-commission?user_id=9&month=2026-11
+/erp/my-commission?user_id=9&month=2026-10
+@accounting_staff /erp/my-commission?user_id=13&month=2026-11
+
+# 정산 화면의 수수료 탭: 처음에는 첫 프리랜서의 지난달이 열린다
+@accounting /erp/settlement?tab=commission
+@accounting /erp/settlement >> [data-settlement-tab="commission"]
+@accounting /erp/settlement?tab=commission >> [data-settlement-cm-basis="measurement"]
+@accounting /erp/settlement?tab=commission >> [data-settlement-cm-near] summary
+@accounting /erp/settlement?tab=commission >> [data-settlement-cm-ded]
+@accounting /erp/settlement?tab=commission >> [data-settlement-cm-peek-open]
+@accounting /erp/settlement?tab=commission >> [data-settlement-cm-close-open]
+@accounting /erp/settlement?tab=commission >> [data-settlement-cm-closing-detail]
+
+# 프리랜서 설정: 관리자는 고칠 칸까지, 회계는 목록과 요율 이력만 본다
+/admin/sales-freelancers
+/admin/sales-freelancers >> [data-sf-list] .btn-link
+/admin/sales-freelancers >> [data-sf-list] .btn-outline-secondary
+/admin/sales-freelancers >> [data-sf-list] .btn-outline-secondary >> [data-sf-cancel]
+/admin/sales-freelancers >> [data-sf-form] [type="submit"]
+@accounting /admin/sales-freelancers >> [data-sf-list] .btn-link

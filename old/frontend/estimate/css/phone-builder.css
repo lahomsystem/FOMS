@@ -1,0 +1,354 @@
+/* 휴대폰 견적 작성 화면의 목록과 편집 칸. */
+@media (max-width: 991.98px) {
+  body.wd-builder .layout-header,
+  body.wd-builder .layout-global-nav {
+    display: none !important; /* noqa: FOMS1 — 부트스트랩의 .d-flex 가 !important 라서 */
+  }
+
+  body.wd-builder {
+    background: var(--foms-surface-overlay, #eef0f3);
+    padding-top: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    padding-bottom: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wd-builder .wdcalculator-container {
+    display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  .wd-master {
+    padding: 70px 14px 96px;
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+
+  .wd-cust {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--foms-surface-base);
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: 14px;
+    padding: 10px 14px;
+  }
+
+  .wd-cust__ic {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: var(--foms-color-brand-50);
+    color: var(--foms-color-brand-600);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(16px * var(--foms-fs, 1));
+    flex-shrink: 0;
+  }
+
+  body.wd-builder .wd-cust #customerName,
+  body.wd-builder .wd-cust input {
+    flex: 1;
+    border: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    background: transparent !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    box-shadow: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--foms-text-primary);
+    padding: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    min-height: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  .wd-hero {
+    background: var(--foms-surface-base);
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: 18px;
+    padding: 18px;
+    color: var(--foms-text-primary);
+    box-shadow: 0 2px 8px rgba(15,17,21,.06);
+  }
+
+  .wd-hero__label {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: var(--foms-text-secondary);
+    font-weight: 600;
+  }
+
+  .wd-hero__val {
+    font-size: calc(34px * var(--foms-fs, 1));
+    font-weight: 800;
+    line-height: 1.05;
+    margin: 2px 0 8px;
+    font-variant-numeric: tabular-nums;
+    display: inline-block;
+    color: var(--foms-color-brand-700);
+  }
+
+  [data-theme='dark'] .wd-hero__val {
+    color: var(--foms-color-brand-300);
+  }
+
+  [data-theme='dark'] body.wd-builder .wd-esec .wd-bc-price,
+  [data-theme='dark'] body.wd-builder .wd-esec .wd-bc-subval,
+  [data-theme='dark'] body.wd-builder #estimatesListContainer .wd-estimate-unit-meta,
+  [data-theme='dark'] .wd-fab__sum-v {
+    color: var(--foms-color-brand-300);
+  }
+
+  [data-theme='dark'] body.wd-builder #estimatesListContainer .estimate-total-price {
+    color: var(--foms-color-brand-300) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  [data-theme='dark'] .wd-editor__close,
+  [data-theme='dark'] .wd-esec__head,
+  [data-theme='dark'] body.wd-builder #estimatesListContainer .card[data-estimate-id] .estimate-card-item,
+  [data-theme='dark'] body.wd-builder #estimatesListContainer .card[data-estimate-id]:active {
+    background: var(--foms-surface-muted);
+  }
+
+  .wd-hero__val.wd-pulse {
+    animation: wdHeroPulse .5s ease-out;
+  }
+
+  @keyframes wdHeroPulse {
+    0% { transform: scale(1.08); } 100% { transform: scale(1); }
+  }
+
+  .wd-hero__meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .wd-hero__pill {
+    background: var(--foms-surface-muted);
+    color: var(--foms-text-secondary);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 600;
+  }
+
+  .wd-editor-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .28s ease, margin .28s ease, opacity .2s ease;
+    margin: 0;
+    opacity: 0;
+  }
+
+  body.wd-editing .wd-editor-wrap {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .wd-editor {
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .wd-editor__inner {
+    background: var(--foms-surface-base);
+    border: 1.5px solid var(--foms-color-brand-300);
+    border-radius: 18px;
+    box-shadow: 0 8px 22px rgba(13,110,253,.12);
+    padding: 12px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .wd-editor__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .wd-editor__title {
+    font-size: calc(17px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+
+  .wd-editor__sub {
+    font-size: calc(12px * var(--foms-fs, 1));
+    color: var(--foms-text-tertiary);
+    font-weight: 600;
+    margin-top: 1px;
+  }
+
+  .wd-editor__close {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: var(--foms-color-neutral-100);
+    color: var(--foms-text-secondary);
+    border-radius: 10px;
+    font-size: calc(16px * var(--foms-fs, 1));
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .wd-esec {
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--foms-surface-base);
+  }
+
+  .wd-esec__head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 12px;
+    background: var(--foms-color-neutral-50);
+    border-bottom: 1px solid var(--foms-border-subtle);
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--foms-text-primary);
+  }
+
+  .wd-esec__badge {
+    margin-left: auto;
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--foms-text-secondary);
+    background: var(--foms-surface-muted);
+    border-radius: 999px;
+    padding: 1px 9px;
+  }
+
+  .wd-esec__badge:empty {
+    display: none;
+  }
+
+  .wd-esec--collapsible .wd-esec__head {
+    cursor: pointer;
+  }
+
+  .wd-esec--collapsible .wd-esec__head::after {
+    content: "▾";
+    margin-left: 2px;
+    color: var(--foms-text-tertiary);
+    transition: transform .15s ease;
+  }
+
+  .wd-esec--collapsible.wd-esec--collapsed .wd-esec__head::after {
+    transform: rotate(-90deg);
+  }
+
+  .wd-esec--collapsible.wd-esec--collapsed > :not(.wd-esec__head) {
+    display: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+  }
+
+  body.wd-builder .wd-esec > .mb-3 {
+    margin: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    padding: 10px 12px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wd-builder .wd-esec > .mb-3 > .form-label:first-child {
+    display: none;
+  }
+
+  .wd-esheet-settings {
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--foms-surface-base);
+  }
+
+  .wd-esheet-settings > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 12px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--foms-text-secondary);
+  }
+
+  .wd-esheet-settings > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .wd-esheet-settings[open] > summary {
+    border-bottom: 1px solid var(--foms-border-subtle);
+  }
+
+  .wd-esheet-settings__chev {
+    transition: transform .15s;
+    color: var(--foms-text-tertiary);
+  }
+
+  .wd-esheet-settings[open] .wd-esheet-settings__chev {
+    transform: rotate(180deg);
+  }
+
+  .wd-esheet-settings__body {
+    padding: 13px;
+  }
+
+  body.wd-builder .wd-esheet-settings__body .card {
+    border: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    box-shadow: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    margin: 0 0 10px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wd-builder .wd-esheet-settings__body .card:last-child {
+    margin-bottom: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wd-builder .wd-esheet-settings__body .card > .card-header {
+    display: none !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wd-builder .wd-esheet-settings__body .card > .card-body {
+    padding: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wd-builder .wd-esec #addBaseComponentBtn,
+  body.wd-builder .wd-esec #addOptionBtn,
+  body.wd-builder .wd-esec #btnAddNote {
+    width: 100%;
+    border-style: dashed !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    min-height: 44px;
+    border-radius: 12px;
+  }
+
+  body.wd-builder .wd-esec .d-flex.gap-2.mt-2 {
+    display: block !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+  }
+
+  body.wd-builder .wd-esec .form-control,
+  body.wd-builder .wd-esec .form-select {
+    min-height: 46px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    font-size: calc(16px * var(--foms-fs, 1)) !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    border-radius: 12px !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+  }
+
+  body.wd-builder .wd-esec .wd-cat-trigger {
+    min-height: 46px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    padding: 0 12px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    border-radius: 12px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    font-size: calc(16px * var(--foms-fs, 1)) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wd-builder .wd-esec .form-label {
+    font-size: calc(12px * var(--foms-fs, 1)) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    font-weight: 700 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    color: var(--foms-text-secondary) !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    margin-bottom: 4px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wd-builder .wd-esec .wd-seg {
+    display: grid !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+    grid-template-columns: repeat(2, minmax(72px, 1fr));
+    width: min(180px, 100%);
+    margin-bottom: 10px !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wd-builder .wd-esec .wd-seg__btn {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: calc(14px * var(--foms-fs, 1));
+  }
+}

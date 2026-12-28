@@ -1,0 +1,46 @@
+{
+  "static/js/cs-agent/send-screen.js:call": {
+    "why": "두 파일에 똑같이 있던 요청 · 답 읽기를 ask 하나로 모으고, 여기에는 보내는 꼴과 못 읽었을 때의 글만 남겼다.",
+    "test": "tests/frontend/assistant/send.test.ts::보내기의 답: %s"
+  },
+  "static/js/cs-agent/send-screen.js:grows": {
+    "why": "권한이 없는 사람의 화면과 [보내기] 화면에는 이 칸이 없으므로, 뿌리가 아니라 문서에서 찾아 읽는 순간 멈추지 않게 했다.",
+    "test": "tests/frontend/assistant/send.test.ts::글 칸은 글에 맞춰 늘어나다가 최대 높이에서 멈춘다"
+  },
+  "static/js/cs-agent/send-screen.js:handleSend": {
+    "why": "갈래가 많아 경고를 보여 주는 부분을 askConfirm 으로 나누고, 더 보낼 수 없는 까닭 넷은 목록에서 찾게 했다.",
+    "test": "tests/frontend/assistant/send.test.ts::보내기의 답: %s"
+  },
+  "static/js/cs-agent/edit-detail.js:text": {
+    "why": "권한이 없는 사람의 화면과 [보내기] 화면에는 이 칸이 없으므로, 뿌리가 아니라 문서에서 찾아 읽는 순간 멈추지 않게 했다.",
+    "test": "tests/frontend/assistant/send.test.ts::%s 에서도 멈추지 않는다"
+  },
+  "static/js/cs-agent/edit-detail.js:list": {
+    "why": "권한이 없는 사람의 화면과 [보내기] 화면에는 이 칸이 없으므로, 뿌리가 아니라 문서에서 찾아 읽는 순간 멈추지 않게 했다.",
+    "test": "tests/frontend/assistant/send.test.ts::%s 에서도 멈추지 않는다"
+  },
+  "static/js/cs-agent/edit-detail.js:again": {
+    "why": "권한이 없는 사람의 화면과 [보내기] 화면에는 이 칸이 없으므로, 뿌리가 아니라 문서에서 찾아 읽는 순간 멈추지 않게 했다.",
+    "test": "tests/frontend/assistant/send.test.ts::%s 에서도 멈추지 않는다"
+  },
+  "static/js/cs-agent/edit-detail.js:call": {
+    "why": "두 파일에 똑같이 있던 요청 · 답 읽기를 ask 하나로 모으고, 여기에는 보내는 꼴과 못 읽었을 때의 글만 남겼다.",
+    "test": "tests/frontend/assistant/edit_detail.test.ts::이유와 사진이 덜 올라가면 다시 저장할 수 있다: %s"
+  },
+  "static/js/cs-agent/edit-detail.js:saveAll": {
+    "why": "사진을 한 장씩 올리며 실패를 세는 부분을 savePhotos 로 나눴다.",
+    "test": "tests/frontend/assistant/edit_detail.test.ts::이유와 사진이 덜 올라가면 다시 저장할 수 있다: %s"
+  },
+  "static/js/cs-agent/edit-detail.js:limits": {
+    "why": "이 칸이 없는 화면에서도 파일을 읽는 순간 멈추지 않게 뿌리가 없으면 기본값을 쓴다.",
+    "test": "tests/frontend/assistant/edit_detail.test.ts::사진 제한을 읽지 못하면 다섯 장까지 받는다"
+  },
+  "static/js/cs-agent/edit-detail.js:photosOn": {
+    "why": "이 칸이 없는 화면에서도 파일을 읽는 순간 멈추지 않게 뿌리가 없으면 꺼진 것으로 본다.",
+    "test": "tests/frontend/assistant/edit_detail.test.ts::사진 스위치가 꺼진 화면은 이유만 저장하고 붙여넣기를 받지 않는다"
+  },
+  "static/js/cs-agent/send-screen.js:setBusy": {
+    "why": "관리 화면과 보내기 화면에 똑같이 있던 단추 잠그기 · 풀기를 busy.ts 의 함수 둘로 모았다.",
+    "test": "tests/frontend/assistant/send.test.ts::보내기의 답: %s"
+  }
+}

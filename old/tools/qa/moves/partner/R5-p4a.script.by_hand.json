@@ -1,0 +1,110 @@
+{
+  "static/js/partner/partner-shell.js:opener": {
+    "why": "창을 연 단추를 모듈 변수 대신 함께 보는 자리(hub)에 둔다. 화면마다 따로 묶이는 새 스크립트는 모듈 변수를 서로 못 본다.",
+    "test": "tests/frontend/partner_portal/shell-sheet.test.ts::따로 묶인 화면 스크립트가 닫아도 초점이 연 단추로 돌아간다"
+  },
+  "static/js/partner/partner-shell.js:open": {
+    "why": "연 단추를 함께 보는 자리(hub)에 적는다. 여는 차례와 초점을 두는 곳은 같다.",
+    "test": "tests/frontend/partner_portal/shell-sheet.test.ts::더보기를 누르면 창이 열리고 바깥을 누르면 닫히며 초점이 단추로 돌아간다"
+  },
+  "static/js/partner/partner-shell.js:close": {
+    "why": "초점을 돌려줄 단추를 함께 보는 자리(hub)에서 찾는다. 닫는 차례는 같다.",
+    "test": "tests/frontend/partner_portal/shell-sheet.test.ts::따로 묶인 화면 스크립트가 닫아도 초점이 연 단추로 돌아간다"
+  },
+  "static/js/partner/partner-shell.js:setSheet": {
+    "why": "장수를 적을 자리가 없으면 먼저 돌아가게 뒤집었다. 적는 글은 같다.",
+    "test": "tests/frontend/partner_portal/shell-sheet.test.ts::사진을 고르면 창이 올라오고 고른 장수를 적는다"
+  },
+  "static/js/partner/partner-shell.js:@25": {
+    "why": "이름 없던 함수에 이름을 붙이고, 닫는 단추가 창 안에 없으면 아무 일도 하지 않게 했다. 틀의 닫는 단추는 모두 창 안에 있다.",
+    "test": "tests/frontend/partner_portal/shell-sheet.test.ts::더보기를 누르면 창이 열리고 바깥을 누르면 닫히며 초점이 단추로 돌아간다"
+  },
+  "static/js/partner/partner-shell.js:@55": {
+    "why": "닫는 단추를 못 찾았을 때 그냥 돌아가는 일을 setSheet 에 맡겼다. 하는 일은 같다.",
+    "test": "tests/frontend/partner_portal/shell-sheet.test.ts::사진을 고르면 창이 올라오고 고른 장수를 적는다"
+  },
+  "static/js/partner/partner-shell.js:@62": {
+    "why": "이름 없던 함수에 이름을 붙였다. 하는 일은 같다.",
+    "test": "tests/frontend/partner_portal/shell-sheet.test.ts::사진을 고르면 창이 올라오고 고른 장수를 적는다"
+  },
+  "static/js/partner/partner-portal.js:bindBoard": {
+    "why": "목록을 도는 글과 누른 자리를 담는 변수만 새로 적었다. 고르면 보내는 칸과 줄을 누르면 가는 곳은 같다.",
+    "test": "tests/frontend/partner_portal/shell-sheet.test.ts::거르는 줄은 고르면 바로 보내고 글 칸은 보내지 않는다"
+  },
+  "static/js/partner/partner-portal.js:revealActiveChip": {
+    "why": "목록을 도는 글만 새로 적었다. 미는 자리를 셈하는 식은 같다.",
+    "test": "tests/frontend/partner_portal/shell-sheet.test.ts::고른 칩이 화면 밖에 있으면 가운데로 민다"
+  },
+  "static/js/partner/partner-push.js:IS_IOS": {
+    "why": "스크립트가 실릴 때 한 번 재던 값을 물을 때마다 재는 함수로 바꿨다. 찾는 글은 같다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::아이폰은 홈 화면에 추가하는 차례를 보여 준다"
+  },
+  "static/js/partner/partner-push.js:ua": {
+    "why": "한 번만 쓰는 말이 되어, 기기를 가리는 함수 안에서 바로 읽는다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::아이폰은 홈 화면에 추가하는 차례를 보여 준다"
+  },
+  "static/js/partner/partner-push.js:standalone": {
+    "why": "matchMedia 가 있는지 묻던 것을 뺐다. 지금 쓰는 브라우저에는 모두 있다. 이름은 openedAsApp 이다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::아이폰은 홈 화면에 추가하는 차례를 보여 준다"
+  },
+  "static/js/partner/partner-push.js:write": {
+    "why": "약속을 잇던 것을 await 로 바꾸고 오류 글은 바탕의 reasonText 로 읽는다. 보내는 머리글과 몸통은 같다. 몸통 없이 부르는 곳은 없다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::알림을 켜면 이 기기를 서버에 올리고 켜짐으로 바뀐다"
+  },
+  "static/js/partner/partner-push.js:vapidKey": {
+    "why": "약속을 잇던 것을 await 로 바꿨다. 열쇠를 못 받으면 비어 있는 것도 같다. 이름은 serverKey 다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::알림을 켜면 이 기기를 서버에 올리고 켜짐으로 바뀐다"
+  },
+  "static/js/partner/partner-push.js:toBytes": {
+    "why": "빈 자리를 채우고 바이트로 바꾸는 것을 브라우저가 가진 함수로 적었다. 나온 바이트는 같다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::알림을 켜면 이 기기를 서버에 올리고 켜짐으로 바뀐다"
+  },
+  "static/js/partner/partner-push.js:currentSubscription": {
+    "why": "약속을 잇던 것을 await 로 바꿨다. 알림을 못 받는 기기에서 비어 있는 것도 같다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::알림을 끄면 서버가 거절해도 이 기기에서는 끊는다"
+  },
+  "static/js/partner/partner-push.js:errorText": {
+    "why": "바탕의 reasonText 가 같은 일을 하므로 그것을 쓴다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::켜지 못하면 다시 눌러 달라고 하고, 직원이 거절했으면 그 글을 보이지 않는다"
+  },
+  "static/js/partner/partner-push.js:registration": {
+    "why": "한 곳에서만 부르던 한 줄이라 subscribe 안에 적었다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::알림을 켜면 이 기기를 서버에 올리고 켜짐으로 바뀐다"
+  },
+  "static/js/partner/partner-push.js:Push.prototype.say": {
+    "why": "단추와 글을 들고 있던 객체 대신 판을 받는 함수로 바꿨다. 보이는 글과 차례는 같다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::아이폰은 홈 화면에 추가하는 차례를 보여 준다"
+  },
+  "static/js/partner/partner-push.js:Push.prototype.show": {
+    "why": "단추를 감추는 한 줄을 render 안에 적었다. 틀이 단추 셋을 늘 함께 그린다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::알림을 켜면 이 기기를 서버에 올리고 켜짐으로 바뀐다"
+  },
+  "static/js/partner/partner-push.js:Push.prototype.render": {
+    "why": "꺼져 있을 때의 글을 고르는 일을 sayOff 로 나눴다. 글과 고르는 차례는 같다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::알림을 받을 수 없으면 까닭과 푸는 길을 알려 준다"
+  },
+  "static/js/partner/partner-push.js:Push.prototype.enable": {
+    "why": "직원이 거절한 경우를 오류로 던졌다가 다시 가리던 것을 조건으로 바꿨다. 보이는 글은 같다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::켜지 못하면 다시 눌러 달라고 하고, 직원이 거절했으면 그 글을 보이지 않는다"
+  },
+  "static/js/partner/partner-push.js:Push.prototype.disable": {
+    "why": "서버에서 내리고 기기에서 끊는 일을 unsubscribe 로 나눴다. 차례는 같다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::알림을 끄면 서버가 거절해도 이 기기에서는 끊는다"
+  },
+  "static/js/partner/partner-push.js:Push.prototype.test": {
+    "why": "약속을 잇던 것을 await 로 바꿨다. 세 가지 글은 같다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::시험 알림은 간 것과 못 간 것과 실패를 다르게 알린다"
+  },
+  "static/js/partner/partner-push.js:Push.prototype.bind": {
+    "why": "판에서 한꺼번에 듣던 것을 단추마다 따로 듣는다. 단추는 틀이 처음부터 그려 둔다.",
+    "test": "tests/frontend/partner_portal/shell-push.test.ts::종 단추로 판을 펴고 접는다"
+  },
+  "static/js/partner/partner-notice.js:parseQueue": {
+    "why": "옛 공용 함수(ERPUtils)를 거치지 않고 바로 읽는다. 못 읽으면 빈 차례가 되는 것은 같다.",
+    "test": "tests/frontend/partner_portal/shell-notice.test.ts::차례를 못 읽어도 화면에 있는 공지는 확인할 수 있다"
+  },
+  "static/js/partner/partner-notice.js:bind": {
+    "why": "한 함수 안에 있던 차례 · 사진 · 초점 가두기 · 확인 저장을 함수로 나눴다. 하는 일은 같다.",
+    "test": "tests/frontend/partner_portal/shell-notice.test.ts::확인을 누르면 다음 공지로 바뀌고 마지막에 닫힌다"
+  }
+}

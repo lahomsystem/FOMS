@@ -1,0 +1,87 @@
+{# 첫 그림 전에 html 에 화면 크기(--foms-ui-zoom)와 글자 크기(--foms-fs)를 붙인다. 값은 계정과 기기 종류(PC · 터치)마다
+   이 브라우저에 남는다. 화면 크기는 70~130% 이고 100% 면 아무것도 붙이지 않는다.
+   단추와 저장은 frontend/frame/head/ui-zoom.ts · font-scale.ts 가 맡는다. #}
+    <script>{# noqa: FOMS1 — 첫 그림보다 먼저 돌아야 화면이 깜빡이지 않는다 #}
+    (function () {
+      var root = document.documentElement;
+      var uid = '{{ current_user.id if current_user else "" }}';
+      var kind = (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) ? 'pc' : 'touch';
+      var key = 'foms-ui-zoom:' + (uid || 'anon') + ':' + kind;
+      root.setAttribute('data-foms-ui-zoom-key', key);
+      window.fomsUiZoom = function () {
+        var z = parseFloat(root.getAttribute('data-foms-ui-zoom') || '');
+        return z > 0 ? z : 1;
+      };
+      /* html2canvas 는 CSS zoom 을 모른다. 배율이 걸린 채로 찍으면 내용이 한쪽에 몰리고 글자가 겹친다.
+         그래서 찍을 때만 복사본 문서에서 배율을 뺀다. */
+      window.fomsH2cOptions = function (opts) {
+        opts = opts || {};
+        var z = window.fomsUiZoom();
+        if (z === 1) return opts;
+        var out = {};
+        for (var k in opts) {
+          if (Object.prototype.hasOwnProperty.call(opts, k)) out[k] = opts[k];
+        }
+        var userOnclone = opts.onclone;
+        out.onclone = function (doc, el) {
+          doc.documentElement.removeAttribute('data-foms-ui-zoom');
+          doc.documentElement.style.removeProperty('--foms-ui-zoom');
+          if (typeof userOnclone === 'function') return userOnclone(doc, el);
+        };
+        if (out.windowWidth == null) out.windowWidth = Math.round(window.innerWidth / z);
+        if (out.windowHeight == null) out.windowHeight = Math.round(window.innerHeight / z);
+        return out;
+      };
+      try {
+        var pct = parseInt(localStorage.getItem(key) || '', 10);
+        /* 나눠 보기의 옆 칸(?pane=1)에는 바깥 화면의 배율이 이미 걸려 있다. 또 붙이면 80% 가 64% 가 된다. */
+        var inPane = new URLSearchParams(window.location.search).get('pane') === '1';
+        if (!inPane && pct >= 70 && pct <= 130 && pct !== 100) {
+          root.setAttribute('data-foms-ui-zoom', String(pct / 100));
+          root.style.setProperty('--foms-ui-zoom', String(pct / 100));
+        }
+      } catch (e) { /* 저장소가 막혀 있으면 100% 로 본다. */ }
+      /* 글자 크기는 계정 · 기기 종류 · 탭(주소)마다 따로 남는다. 70~150% 를 10% 씩 고르고, 그 밖의 값은 100% 로 본다.
+         네이버 수집 화면은 글자 크기를 스스로 조절하므로 뺀다. */
+      var FS_TABS = [
+        ['/regional_dashboard', 'regional'], ['/self_measurement_dashboard', 'self-measure'], ['/trash', 'trash'],
+        ['/wdcalculator', 'calc'], ['/erp/dashboard', 'erp-dashboard'], ['/erp/measurement', 'erp-measurement'],
+        ['/erp/drawing-workbench', 'erp-drawing'], ['/erp/production', 'erp-production'], ['/erp/shipment', 'erp-shipment'],
+        ['/erp/as', 'erp-as'], ['/erp/construction', 'erp-construction'], ['/erp/completion', 'erp-completion'],
+        ['/erp/partner-statements', 'erp-partner-statements'], ['/erp/history', 'erp-history'], ['/admin', 'admin']
+      ];
+      window.fomsFsKey = function (href) {
+        var u;
+        try { u = new URL(href || window.location.href, window.location.origin); } catch (e) { return null; }
+        var p = u.pathname.replace(/\/+$/, '') || '/';
+        var tab = null;
+        if (p === '/') {
+          var st = u.searchParams.get('status');
+          tab = st === 'RECEIVED' ? 'received' : (st === 'MEASURE' ? 'measured' : 'orders');
+        } else if (p.indexOf('/admin/naver-ingest') !== 0) {
+          for (var i = 0; i < FS_TABS.length; i++) {
+            if (p === FS_TABS[i][0] || p.indexOf(FS_TABS[i][0] + '/') === 0) { tab = FS_TABS[i][1]; break; }
+          }
+          /* 주문 수정 옆에 열린 계산기는 칸이 좁아 계산기 탭과 값을 따로 둔다. */
+          if (tab === 'calc' && u.searchParams.get('embedded') === '1') tab = 'calc-side';
+        }
+        return tab ? 'foms-fs:' + (uid || 'anon') + ':' + kind + ':' + tab : null;
+      };
+      window.fomsApplyFs = function (href) {
+        var fsKey = window.fomsFsKey(href);
+        var fs = 1;
+        try { fs = parseFloat(fsKey ? (localStorage.getItem(fsKey) || '') : '') || 1; } catch (e) { fs = 1; }
+        if ([0.7, 0.8, 0.9, 1.1, 1.2, 1.3, 1.4, 1.5].indexOf(fs) < 0) fs = 1;
+        if (fsKey) root.setAttribute('data-foms-fs-key', fsKey); else root.removeAttribute('data-foms-fs-key');
+        if (fs === 1) {
+          root.removeAttribute('data-foms-fs');
+          root.style.removeProperty('--foms-fs');
+        } else {
+          root.setAttribute('data-foms-fs', String(fs));
+          root.style.setProperty('--foms-fs', String(fs));
+        }
+        return fs;
+      };
+      window.fomsApplyFs();
+    })();
+    </script>

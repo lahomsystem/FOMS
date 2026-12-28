@@ -1,0 +1,66 @@
+{% extends "orders/layout.html" %}
+{#- 기사님 폰 '내 시공비' /erp/my-installer-pay — 설계서 docs/specs/2026-12-19-installer-pay-phone-dashboard_SPEC.md §3,
+    시안 C:/tmp/installer-pay-mock/installer-pay-dashboard.html 292~455줄(screen1 이번 달 · screen4 지난 달 · screen5 문의 · overlay5 문의 창).
+    화면 자료는 라우트가 넘기는 `view` 하나다(foms/services/installer_pay/phone_view.py build 머리글). 공개 수준이 '한 일 · 금액만'이면
+    서버가 단가 · 나누기 전 자수 · 세금 줄 키를 빼고 주니, 여기서는 키가 없으면 그 줄을 그리지 않는다.
+    폰 틀 · 머리 줄 · 아래 탭은 실제 모바일 셸 것이고, 셸 안의 내용만 시안대로 그린다.
+    날짜 칸은 <details>(서버가 open 을 준 날만 펼친 채), 문의 창 · 문의한 줄로 내려가기는 js/installer_pay/my-statement.js. -#}
+{% block head %}<title>내 시공비 - 가구 주문 관리 시스템</title>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ asset_url('css/contexts/installer_pay/my-statement.css') }}">{% endblock %}
+{% block content %}
+<div class="erp-dashboard erp-pro erp-mobile-shell foms-ip-page"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% set erp_sub_nav_active = 'my_installer_pay' %}
+  {# 계정이 안 이어진 사람은 서랍에 이 칸이 없어 머리 제목이 첫 칸(출고)으로 떨어진다 — 제목을 직접 박는다. #}
+  {% set mobile_shell_title = '내 시공비' %}
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  <div class="foms-shell-desktop-only">
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title"><i class="fas fa-receipt"></i><span>내 시공비</span></h1>
+  </header>
+  {% include 'partials/shared/erp_sub_nav.html' %}
+  </div>
+  {#- 문의 사유 칩 글(합니다체). 열쇠는 view.reasons 의 code 와 같다. 서버 글(해요체)은 칩 순서 · 열쇠로만 쓴다. -#}
+  {% set polite = {'UNITS': '자수가 다릅니다', 'MATE': '같이 간 사람이 다릅니다', 'MISSING_DAY': '빠진 날이 있습니다',
+                   'FREIGHT_EXTRA': '운임 · 추가', 'OTHER': '기타'} %}
+  {% set reason_text = {} %}
+  {% for r in view.reasons %}{% set _ = reason_text.update({r.label: polite.get(r.code, r.label)}) %}{% endfor %}
+<div class="foms-ip" data-ip-root data-api="{{ view.inquiry_api }}" data-month="{{ view.month }}"
+  data-focus-id="{{ view.focus_ask.id if view.focus_ask else '' }}">
+  {% if view.state == 'hidden' %}
+    <section class="foms-ip__notice" aria-label="안내">{{ view.notice }}</section>
+  {% elif view.state == 'unlinked' %}
+    <section class="foms-ip__notice" aria-label="안내">이 아이디가 아직 기사님 명세서와 연결되지 않았습니다. 사무실에 말씀해 주세요.</section>
+  {% else %}
+    <nav class="foms-ip__month" aria-label="달 바꾸기">
+      {% if view.prev_url %}<a class="foms-ip__nav" href="{{ view.prev_url }}" aria-label="지난 달"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__nav is-off" aria-hidden="true"><i class="fas fa-chevron-left"></i></span>{% endif %}
+      <span class="foms-ip__month-label">{{ view.month_label }}</span>
+      {% if view.next_url %}<a class="foms-ip__nav" href="{{ view.next_url }}" aria-label="다음 달"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__nav is-off" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>{% endif %}
+    </nav>
+    {% if view.hero %}
+      {% if view.state == 'daily' %}{% include 'installer_pay/partials/my_day_top.html' %}{% else %}{% include 'installer_pay/partials/my_top.html' %}{% endif %}
+      {% include 'installer_pay/partials/my_days.html' %}
+    {% else %}
+    <section class="foms-ip__notice" aria-label="안내">{{ view.notice or '이 달에는 시공비 내역이 없습니다.' }}</section>
+    {% endif %}
+    {% if view.past %}
+    <div class="foms-ip__sec">지난 달 <small>누르면 그 달 명세서</small></div>
+    <nav class="foms-ip__past" aria-label="지난 달 명세서">
+      {% for p in view.past %}
+      <a href="{{ p.url }}"{% if p.active %} class="is-on" aria-current="page"{% endif %}>
+        <span class="foms-ip__mm">{{ p.label }}</span>
+        <span class="foms-ip__badge is-{{ p.badge.kind }}">{{ p.badge.text }}</span>
+        <span class="foms-ip__nn">{{ p.net }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    {% include 'installer_pay/partials/my_month_asks.html' %}
+    {% include 'installer_pay/partials/my_sheet.html' %}
+  {% endif %}
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ asset_url('js/installer_pay/my-statement.js') }}" defer></script>{% endblock %}

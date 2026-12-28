@@ -1,0 +1,32 @@
+파일(또는 파일:이름)	가야 할 구역	까닭
+templates/cs/layout.html	공용 틀(21번)	완료 · 정산 · 협력사 · 기사 AS 화면 아홉이 함께 물려받는 틀이다. AS 화면만의 것이 아니다
+foms/api/cs/__init__.py	공용 틀(21번)	cs 폴더의 묶음 파일. 시공 · 완료 · 협력사 주소도 이 폴더에 있다
+foms/web/cs/__init__.py	공용 틀(21번)	위와 같다
+foms/services/cs/__init__.py	공용 틀(21번)	빈 묶음 파일(1줄)
+foms/services/orders/order_as_owner_view.py	공용 틀(21번)	모든 화면에 값을 실어 주는 자리(context_processors)가 부른다. 스위치로 가를 수 없다
+static/css/cs-wam.css	채널톡 · 상담	채널톡 작은 창의 CSS. 이름에 cs 가 들어 잘못 잡혔다
+static/css/foms-v2-cs-hero.css	현황판 · 검색	휴대폰 홈 위쪽 띠의 CSS. AS 화면이 싣지 않는다
+foms/api/cs/as_map.py	실측	지도 화면에 AS 방문을 찍어 주는 주소. 지도 화면만 부른다
+foms/services/erp_actions/as_warranty.py	주문(20번)	주문 화면의 보증 기간 표시. 주문 실행기 묶음이 부른다
+foms/services/orders/audit_as_axis_drift.py	관리자 · 기록	운영 점검용 손 도구. 화면에서 부르지 않는다
+foms/api/cs/complete.py	주문(20번)	주문 단계를 '완료'로 넘기는 주소. 누르는 곳은 실측 화면 단추 하나이고 AS 기록을 쓰지 않는다
+foms/services/orders/cs_complete_service.py	주문(20번)	위 주소의 몸. 시공 · 도면 · 주문이 빌려 쓴다
+foms/services/orders/as_round_images.py	주문(20번)	AS 구역 파일은 하나도 부르지 않는다. 주문 실행기와 파일 주소가 쓴다
+static/js/orders/erp-order-as-rounds.js	주문(20번)	주문 고치기 화면만 싣는다(전역 이름 erpAsRounds)
+static/css/foms-as-round-images.css	주문(20번)	위 스크립트의 짝
+static/js/orders/as-receive-draft.js	주문(20번)	주문 화면의 AS 접수 창이 쓰는 임시 저장. AS 화면은 싣지 않는다
+static/js/orders/as-drift-banner.js	주문(20번)	주문 고치기 · 휴대폰 상세만 싣는다
+static/css/foms-as-drift-banner.css	주문(20번)	위와 같다
+templates/orders/partials/as_drift_banner.html	주문(20번)	위와 같다
+static/css/foms-as-cycle-badge.css	주문(20번)	주문 목록 줄의 AS 표시. AS 화면이 싣지 않는다
+static/js/foms/as-photo-input.js	시공	기사 화면 셋과 생산의 재제작 보고가 쓴다. AS 화면은 싣지 않는다
+static/js/foms/as-kind-toggle.js	공용 틀(21번)	모든 화면에 실리는 스크립트 묶음(layout_scripts)에 들어 있다. 스위치로 가를 수 없어 옛 자리에 둔다
+static/css/foms-as-camera.css	공용 틀(21번)	휴대폰 화면 공통 CSS 묶음에 들어 있다. 옛 자리에 둔다
+static/css/foundation/foms-tablet-as-compare.css	공용 틀(21번)	태블릿 공통 CSS 묶음에 들어 있다. 옛 자리에 둔다
+foms/api/cs/as_installer_done.py · as_installer_verdict.py · as_construction_push.py	시공(그대로 둠)	기사 폰의 완료 · 판정과 시공방 알림. AS 저장 주소와 같은 blueprint 에 붙지만 주소 단위로 스위치를 달므로 시공에 두어도 된다
+foms/web/cs/as_installer_page.py · templates/cs/as_installer*.html	시공(그대로 둠)	기사 폰 AS 화면. /erp/as 첫 줄에서 기사이면 이 화면으로 넘긴다
+static/js/cs/as-dashboard-drawing-request.js	도면(그대로 둠)	AS 화면이 싣지만 도면 부탁 창이다. 도면 구역이 옮길 때 frontend/shell 에 내놓는 길로 받는다
+foms/services/orders/completion_as_visits.py · frontend/completion/as-visit.ts	완료(그대로 둠)	완료 화면의 AS 방문 줄. AS 기록을 읽기만 한다
+foms/services/production/as_production_done.py	생산(17번, 그대로 둠)	생산 탭의 [AS 생산 완료]. 기록에 한 줄 쓰는 함수(append_production_log)의 주인은 AS, 부르는 자리의 주인은 생산
+foms/services/installer_pay/as_cases.py · as_duty.py	수당(그대로 둠)	AS 나간 사람의 수당 셈. AS 구역은 돈을 세지 않는다
+foms/services/erp_template_filters.py:as_cancel_allowed · as_close_no_visit_allowed · as_no_visit_closed	공용 틀(21번, 그대로 둠)	모든 템플릿이 쓰는 거름 이름. 몸은 AS 규칙을 부르므로 AS 를 지울 때 부르는 자리만 돌린다

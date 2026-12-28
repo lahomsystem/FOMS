@@ -1,0 +1,18 @@
+{
+  "static/js/partner/partner-calendar.js:label": {
+    "why": "빈 값 처리와 타입만 붙였다. 날짜 글은 옛것과 같다.",
+    "test": "tests/frontend/partner_portal/home-calendar.test.ts::날짜를 누르면 그날 주문과 건수, 출고가를 보이고 닫기 단추로 초점을 옮긴다"
+  },
+  "static/js/partner/partner-calendar.js:init": {
+    "why": "함수 하나에 있던 여닫기 · 넘기기 · 그리기를 나누었다.",
+    "test": "tests/frontend/partner_portal/home-calendar.test.ts::앞날과 뒷날로 넘기고, 달력의 끝에서는 더 넘기지 못한다"
+  },
+  "static/js/partner/partner-portal.js:bindApprove": {
+    "why": "then 사슬을 await 로 바꾸고, 보내는 중 표시를 단추 잠금 하나로 합쳤다.",
+    "test": "tests/frontend/partner_portal/order-forms.test.ts::보내는 동안 단추를 잠그고, 끝나면 화면을 새로 연다"
+  },
+  "static/js/partner/partner-portal.js:bindJsonForm": {
+    "why": "then 사슬을 await 로 바꾸고, 보내는 중 표시를 단추 잠금 하나로 합쳤다.",
+    "test": "tests/frontend/partner_portal/order-forms.test.ts::앞뒤 빈칸을 떼어 한 번만 저장하고 화면을 새로 연다"
+  }
+}

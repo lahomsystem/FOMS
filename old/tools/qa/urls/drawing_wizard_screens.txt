@@ -1,0 +1,7 @@
+# 도면 마법사 화면. tools/qa/fixtures/drawing.py 자료와 함께 쓴다.
+@drawing /erp/drawing-workbench/10/wizard
+@drawing /erp/drawing-workbench/31/wizard
+@drawing /erp/drawing-workbench/32/wizard
+@drawing /erp/drawing-workbench/33/wizard
+@drawing /erp/drawing-workbench/34/wizard
+@drawing /erp/drawing-workbench/28/wizard

@@ -1,0 +1,46 @@
+/* 다시 그리기 카드의 모양. */
+/* 도면 한 장만 다시 만들 때 쓰는 도면 작업실 칩과 상세 카드다. */
+
+/* 첫 화면 칩 — 단계 칩 줄(.b2-st)과 같은 틀에 재시공 색만 */
+.b4-root .b2-st.b4-remake { --s: #d9573b; --b: #ffe3dc; --t: #a12f17; }
+/* 2건 이상 — 칩을 누르면 아래로 주문 목록이 펼쳐진다(12-21) */
+.b4-root .b4-remake-dd { position: relative; display: inline-flex; }
+.b4-root .b4-remake-dd > summary { list-style: none; cursor: pointer; }
+.b4-root .b4-remake-dd > summary::-webkit-details-marker { display: none; }
+.b4-root .b4-remake-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 200px; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: #ffffff; border: 1px solid #d9573b; border-radius: 12px; box-shadow: 0 8px 24px rgba(161, 47, 23, 0.16); }
+.b4-root .b4-remake-it { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 8px; color: #2e2a44; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.b4-root .b4-remake-it span { color: #a12f17; font-weight: 500; }
+.b4-root .b4-remake-it:hover, .b4-root .b4-remake-it:focus-visible { background: #ffe3dc; }
+
+/* 상세 카드 */
+.rmk-wrap { display: flex; gap: 20px; margin: 16px 0; color: #2e2a44; }
+.rmk-card { flex: 3; min-width: 0; background: #ffffff; border-radius: 16px; border: 1px solid #ece7df; padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+.rmk-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rmk-badge { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; color: #a12f17; background: #ffe3dc; border-radius: 6px; padding: 4px 8px; }
+.rmk-title { font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; }
+.rmk-sub { font-size: calc(14px * var(--foms-fs, 1)); color: #5b5670; }
+.rmk-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rmk-cell { background: #faf8f5; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.rmk-label { font-size: calc(13px * var(--foms-fs, 1)); color: #5b5670; }
+.rmk-value { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; }
+.rmk-note { font-size: calc(15px * var(--foms-fs, 1)); line-height: 1.6; background: #faf8f5; border-radius: 12px; padding: 14px; }
+.rmk-photos { display: flex; gap: 10px; flex-wrap: wrap; }
+.rmk-photo { display: block; width: 140px; height: 100px; border-radius: 10px; overflow: hidden; background: #e6e0d6; }
+.rmk-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rmk-actions { margin-top: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rmk-btn { flex: none; white-space: nowrap; height: 48px; padding: 0 20px; border-radius: 12px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; font-family: inherit; cursor: pointer; }
+.rmk-btn--go { border: 0; background: #6c5ce7; color: #ffffff; }
+.rmk-btn--fix { border: 1px solid #6c5ce7; background: #ffffff; color: #4b3cc4; }
+.rmk-btn:disabled { opacity: 0.6; cursor: wait; }
+.rmk-hint { flex: 1 1 220px; min-width: 0; font-size: calc(13px * var(--foms-fs, 1)); color: #5b5670; }
+.rmk-hint.is-error { color: #a12f17; font-weight: 700; }
+.rmk-state { font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; color: #4b3cc4; background: #f1edff; border-radius: 6px; padding: 4px 8px; }
+.rmk-side { flex: 2; min-width: 0; background: #ffffff; border-radius: 16px; border: 1px solid #ece7df; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.rmk-side-title { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+.rmk-side-box { flex: 1; min-height: 120px; border-radius: 12px; background: #f3f0ea; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; font-size: calc(14px * var(--foms-fs, 1)); color: #5b5670; }
+.rmk-side-text { font-size: calc(14px * var(--foms-fs, 1)); line-height: 1.6; color: #5b5670; }
+
+@media (max-width: 991.98px) {
+  .rmk-wrap { flex-direction: column; }
+  .rmk-cells { grid-template-columns: minmax(0, 1fr); }
+}

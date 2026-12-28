@@ -1,0 +1,57 @@
+{
+  "moves": {
+    "foms/areas/notify/schemas/brain_ask_push.py": {
+      "about": "회사 지식에 답이 필요할 때 알린다.",
+      "from": [
+        "foms/services/notifications/brain_ask_push.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/brain_change_notice.py": {
+      "about": "회사 지식이 바뀌었다고 알린다.",
+      "from": [
+        "foms/services/notifications/brain_change_notice.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/drawing_factory_request_push.py": {
+      "about": "공장이 도면을 고쳐 달라고 하면 알린다.",
+      "from": [
+        "foms/services/notifications/drawing_factory_request_push.py:*"
+      ]
+    },
+    "foms/areas/notify/service/link_target_shipment.py": {
+      "about": "출고 알림을 누르면 열 자리.",
+      "from": [
+        "foms/services/notifications/link_target_shipment.py:*"
+      ]
+    },
+    "foms/areas/notify/service/measure_same_day_payload.py": {
+      "about": "당일 실측 알림에 담을 글.",
+      "from": [
+        "foms/services/notifications/measure_same_day_payload.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/partner_push.py": {
+      "about": "협력사 폰으로 보내는 알림.",
+      "from": [
+        "foms/services/notifications/partner_push.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "admin_bp.route",
+    "kakao_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_api_bp.route",
+    "notices_web_bp.route",
+    "notification_open_bp.route",
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route"
+  ]
+}

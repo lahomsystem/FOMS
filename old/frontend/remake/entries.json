@@ -1,0 +1,13 @@
+{
+  "screens": {
+    "remake-report": "report/main.ts",
+    "remake-cancel": "cancel/main.ts",
+    "remake-visit": "visit/main.ts",
+    "remake-factory": "factory/main.ts"
+  },
+  "styles": {
+    "remake-report.css": "css/report.css",
+    "remake-visit.css": "css/visit.css",
+    "remake-factory.css": "css/factory.css"
+  }
+}

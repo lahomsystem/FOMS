@@ -1,0 +1,8 @@
+{
+  "shared": { "drawing-wizard": "main.ts" },
+  "styles": {
+    "drawing-wizard.css": "css/wizard.css",
+    "drawing-wizard-v2.css": "css/wizard-v2.css",
+    "drawing-wizard-as.css": "css/wizard-as.css"
+  }
+}

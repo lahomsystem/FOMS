@@ -1,0 +1,27 @@
+{
+  "moves": {
+    "frontend/partner_portal/items/product-picker.ts": {
+      "about": "제품 고르기 창을 열고 닫는다. 대분류 › 중분류 › 제품을 차례로 고르거나 찾고, 목록에 없으면 이름을 직접 적는다. 이름만 다루고 금액은 보이지 않는다.",
+      "from": [
+        "static/js/partner/partner-product-picker.js:state",
+        "static/js/partner/partner-product-picker.js:close",
+        "static/js/partner/partner-product-picker.js:pick",
+        "static/js/partner/partner-product-picker.js:locate",
+        "static/js/partner/partner-product-picker.js:build",
+        "static/js/partner/partner-product-picker.js:open as openProductPicker"
+      ]
+    },
+    "frontend/partner_portal/items/product-picker-list.ts": {
+      "about": "제품 고르기 창의 세 칸을 그린다.",
+      "from": [
+        "static/js/partner/partner-product-picker.js:CUSTOM_HINT",
+        "static/js/partner/partner-product-picker.js:norm",
+        "static/js/partner/partner-product-picker.js:narrow",
+        "static/js/partner/partner-product-picker.js:button",
+        "static/js/partner/partner-product-picker.js:drawCustom",
+        "static/js/partner/partner-product-picker.js:drawSearch",
+        "static/js/partner/partner-product-picker.js:draw"
+      ]
+    }
+  }
+}

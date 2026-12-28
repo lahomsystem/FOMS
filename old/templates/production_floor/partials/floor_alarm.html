@@ -1,0 +1,5 @@
+{# 현장 알람 소리 단추.
+#}{#- 종 옆의 소리 단추와 알람 띠. 기능이 꺼져 있으면 한 글자도 그리지 않는다. 누르는 일은 급한 알림 소리 스크립트가 받는다. -#}
+{%- if flag_floor_alarm -%}
+<link rel="stylesheet" href="{{ asset_url('dist/production-floor-alarm.css') }}"><button type="button" class="{{ foms_prod_bell_ns }}__btn foms-floor-sound is-locked" data-foms-floor-sound data-foms-urgent-sound-toggle aria-pressed="false"{% if foms_prod_sound_words %} data-foms-floor-sound-on="{{ foms_prod_sound_words.on }}" data-foms-floor-sound-locked="{{ foms_prod_sound_words.locked }}" data-foms-floor-sound-off="{{ foms_prod_sound_words.off }}"{% endif %}><i class="fas fa-volume-up" aria-hidden="true"></i><span data-foms-floor-sound-label>{{ foms_prod_sound_words.locked if foms_prod_sound_words else '소리 켜기' }}</span></button><script src="{{ asset_url('js/foms/foms-floor-alarm.js') }}" defer data-foms-run-once="floor-alarm"></script>
+{%- endif -%}

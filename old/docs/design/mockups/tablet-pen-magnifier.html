@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>기록 쓰기 돋보기 시안</title>
+<!-- 생산 태블릿(가로 1280×800) "기록 쓰기" 화면에 돋보기 쓰기 칸을 더한 시안. 2026-12-16.
+     바탕 = 지금 화면 그대로: 머리 줄 마크업 templates/production/partials/home_parts_overlays.html 82~103줄,
+     모양 값 static/css/contexts/production/pen-record.css · parts.css · home.css(줄은 아래 주석마다).
+     새로 더한 것: 머리 줄 [돋보기] 단추 · 도면 위 점선 틀 · 쓰기 칸(큰 칸 + 다음 칸 · 줄 바꿈 · 2배/3배/4배). 그 밖에는 없다.
+     꾸민 도면 · 이름("샘플")만 쓴다. 바깥 스크립트 · 글꼴을 불러오지 않는다. -->
+<style>
+/* ── 시안 문서 띠(앱 화면 아님) ── */
+html, body { margin: 0; }
+body { background: #d7dae0; font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', sans-serif; /* foms-tokens.css:106 --foms-font-sans */ color: #1d1d1f; }
+.mk-band { width: 1280px; height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #fff; border-bottom: 1px solid #c9ccd3; }
+.mk-band b { font-size: 15px; margin-right: 8px; }
+.mk-band small { margin-left: auto; font-size: 13px; color: #5f5f64; }
+.mk-tab { height: 32px; padding: 0 14px; border: 1px solid #c9ccd3; border-radius: 8px; background: #f5f5f7; font: inherit; font-size: 14px; font-weight: 600; color: #1d1d1f; cursor: pointer; }
+.mk-tab[aria-selected="true"] { background: #1d1d1f; border-color: #1d1d1f; color: #fff; }
+.mk-app { position: relative; width: 1280px; height: 800px; overflow: hidden; }
+
+/* ── 생산 화면 색 토큰 — home.css:5~9 · pen-record.css:7~22 그대로 ── */
+.foms-prod-home {
+  --foms-fs: 1;
+  --fph-bg: #eef0f3;
+  --fph-surface: #ffffff;
+  --fph-line: #dde1e6;
+  --pp-pen: #5a67d8;
+  --pp-pen-50: #f3f4ff;
+  --pp-pen-bar: #fbfbfd;
+  --pp-pen-line: #d9d9de;
+  --pp-pen-canvas: #f5f5f7;
+  --pp-pen-track: #e8e8ed;
+  --pp-pen-fg: #1d1d1f;
+  --pp-pen-fg2: #5f5f64;
+  --pp-pen-hair: rgba(0, 0, 0, .14);
+  --pp-pen-danger: #b91c1c;
+  --pp-ink-red: #e11d1d;
+  --pp-ink-blue: #1c62d6;
+  --pp-ink-black: #000000;
+}
+
+/* ── 크게 보기 틀 — parts.css:280 (position: fixed; inset: 0 을 시안 틀 1280×800 안으로) ── */
+.pp-view { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--fph-bg); }
+[hidden] { display: none !important; }
+.pp-view--pen { background: var(--pp-pen-canvas); } /* pen-record.css:28 */
+
+/* ── 머리 줄 — pen-record.css:29~42 ── */
+.pp-pbar { flex: 0 0 52px; height: 52px; box-sizing: border-box; display: flex; align-items: center; padding: 0 10px; background: var(--pp-pen-bar); border-bottom: 1px solid var(--pp-pen-line); color: var(--pp-pen-fg); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.pp-pbar::-webkit-scrollbar { display: none; }
+.pp-pset { flex: 1 1 auto; min-width: 0; height: 44px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pp-pttl { flex: 0 1 auto; min-width: 2em; margin: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.3; color: var(--pp-pen-fg); }
+.pp-psub { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(13px * var(--foms-fs, 1)); color: var(--pp-pen-fg2); }
+.pp-psp { flex: 1 1 8px; min-width: 4px; }
+.pp-pask .pp-pttl { flex: 0 0 auto; }
+
+/* ── 단추 — pen-record.css:45~59 ── */
+.pp-pbar button, .mg-pad button { font-family: inherit; margin: 0; -webkit-tap-highlight-color: transparent; }
+.pp-pb { position: relative; isolation: isolate; flex: 0 0 auto; height: 44px; min-width: 44px; padding: 0 12px; border: 0; background: none; color: var(--pp-pen-fg); font-size: calc(13px * var(--foms-fs, 1)); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+.pp-pb::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 5px; bottom: 5px; border: 1px solid var(--pp-pen-hair); border-radius: 8px; background: #fff; }
+.pp-pb--plain::before { border-color: transparent; background: transparent; }
+.pp-pb--pri { color: #fff; }
+.pp-pb--pri::before { border-color: var(--pp-pen); background: var(--pp-pen); }
+.pp-pb--danger { color: var(--pp-pen-danger); }
+.pp-pb--icon { width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.pp-pb--icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pp-pb:disabled { cursor: default; opacity: .4; }
+.pp-pbar button:focus-visible, .mg-pad button:focus-visible { outline: none; }
+.pp-pbar button:focus-visible::before, .mg-pad button:focus-visible::before { box-shadow: 0 0 0 2px var(--pp-pen); }
+
+/* ── 조각 단추 묶음 — pen-record.css:62~68 ── */
+.pp-seg { position: relative; isolation: isolate; flex: 0 0 auto; display: inline-flex; align-items: center; height: 44px; padding: 0 2px; gap: 2px; }
+.pp-seg::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 4px; bottom: 4px; border-radius: 9px; background: var(--pp-pen-track); }
+.pp-seg button { position: relative; isolation: isolate; flex: 0 0 auto; height: 44px; min-width: 44px; padding: 0 11px; border: 0; background: none; color: var(--pp-pen-fg); font-size: calc(13px * var(--foms-fs, 1)); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; }
+.pp-seg button::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 6px; bottom: 6px; border-radius: 7px; }
+.pp-seg button[aria-pressed="true"] { font-weight: 700; }
+.pp-seg button[aria-pressed="true"]::before { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+
+/* ── 색 셋 · 굵기 밀대 — pen-record.css:75~87 ── */
+.pp-pkit { flex: 0 0 auto; display: inline-flex; align-items: center; }
+.pp-pkit.is-off { visibility: hidden; }
+.pp-sw { position: relative; flex: 0 0 auto; width: 40px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pp-sw::before { content: ''; position: absolute; left: 5px; top: 7px; width: 30px; height: 30px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--pp-sw); box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); }
+.pp-sw[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--pp-pen); }
+.pp-sw--red { --pp-sw: var(--pp-ink-red); }
+.pp-sw--blue { --pp-sw: var(--pp-ink-blue); }
+.pp-sw--black { --pp-sw: var(--pp-ink-black); }
+.pp-wkit { width: 120px; gap: 4px; }
+.pp-wr { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--pp-pen); cursor: pointer; touch-action: none; }
+.pp-wdot { flex: 0 0 24px; width: 24px; height: 24px; }
+.pp-wdot circle { fill: var(--pp-pen-fg); }
+
+/* ── 쓰는 상태 그림 칸 — parts.css:283 · 287 + pen-record.css:90~96 ── */
+.pp-vimg { flex: 1; min-width: 0; min-height: 0; margin: 12px 16px; padding: 0; background: #fff; border: 1px solid var(--fph-line); border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: default; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.pp-view--pen .pp-vimg { position: relative; }
+.pp-view.is-pen-edit .pp-vimg { margin: 0; border: 0; border-radius: 0; background: var(--pp-pen-canvas); cursor: crosshair; }
+.pp-view.is-pen-edit { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.mg-sheet { display: block; width: 100%; height: 100%; }
+
+/* ══ 새로 더한 것: 돋보기 쓰기 칸 ══ */
+/* [돋보기] 켜짐 = 고른 도구와 같은 보라(--pp-pen) 테두리 + 옅은 보라 바탕(--pp-pen-50, pen-record.css:109 펜 누름 빛과 같은 값) */
+.pp-pb.mg-tog[aria-pressed="true"] { color: var(--pp-pen); font-weight: 700; }
+.pp-pb.mg-tog[aria-pressed="true"]::before { border-color: var(--pp-pen); background: var(--pp-pen-50); }
+/* 머리 줄 아래 = 그림 칸 + 쓰기 칸. 돋보기를 끄면 그림 칸이 지금처럼 다 쓴다 */
+.mg-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.mg-right .mg-body { flex-direction: row; }
+/* 도면 위 점선 틀 — 손가락 · 펜 · 마우스로 끈다 */
+.mg-frame { fill: rgba(90, 103, 216, .07); stroke: var(--pp-pen); stroke-width: 2; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; cursor: move; touch-action: none; }
+.mg-frame.is-drag { fill: rgba(90, 103, 216, .14); }
+/* 쓰기 칸 — 1안: 아래 320px(화면의 40%) · 2안: 오른쪽 512px(화면의 40%) */
+.mg-pad { flex: 0 0 320px; box-sizing: border-box; display: flex; gap: 10px; padding: 10px; background: var(--pp-pen-bar); border-top: 1px solid var(--pp-pen-line); }
+.mg-right .mg-pad { flex: 0 0 512px; flex-direction: column; border-top: 0; border-left: 1px solid var(--pp-pen-line); }
+.mg-box { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; background: #fff; border: 2px solid var(--pp-pen); border-radius: 8px; overflow: hidden; touch-action: none; cursor: crosshair; }
+.mg-box svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.mg-ctl { flex: 0 0 150px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.mg-ctl .pp-pb { width: 100%; font-size: calc(15px * var(--foms-fs, 1)); }
+.mg-ctl .pp-seg { justify-content: space-between; }
+.mg-right .mg-ctl { flex: 0 0 auto; flex-direction: row; align-items: center; }
+.mg-right .mg-ctl .pp-pb { width: auto; min-width: 120px; }
+.mg-right .mg-ctl .pp-seg { margin-left: auto; }
+</style>
+</head>
+<body>
+<nav class="mk-band" role="tablist" aria-label="시안 고르기">
+  <b>기록 쓰기 · 돋보기 시안</b>
+  <button type="button" class="mk-tab" role="tab" aria-selected="true" data-mk-tab="bottom">1안 · 아래에 크게 쓰기</button>
+  <button type="button" class="mk-tab" role="tab" aria-selected="false" data-mk-tab="right">2안 · 오른쪽에 크게 쓰기</button>
+  <small>큰 칸에 크게 쓰면 도면에는 작게 들어갑니다.</small>
+</nav>
+<div class="mk-app foms-prod-home">
+  <div class="pp-view pp-view--pen is-pen-edit mg-bottom" id="mgView">
+    <header class="pp-pbar" data-pp-pbar>
+      <div class="pp-pset" data-pp-pedit>
+        <button type="button" class="pp-pb pp-pb--plain" data-pp-pen="cancel">취소</button>
+        <span class="pp-pttl" data-pp-pen-title>샘플 #1</span>
+        <span class="pp-psp"></span>
+        <span class="pp-seg" role="group" data-pp-tools><button type="button" data-pp-tool="pen" aria-pressed="true">펜</button><button type="button" data-pp-tool="marker" aria-pressed="false">형광펜</button><button type="button" data-pp-tool="text" aria-pressed="false">텍스트</button><button type="button" data-pp-tool="arrow" aria-pressed="false">화살표</button><button type="button" data-pp-tool="erase" aria-pressed="false">지우개</button></span>
+        <button type="button" class="pp-pb mg-tog" data-mg-toggle aria-pressed="true">돋보기</button>
+        <button type="button" class="pp-pb pp-pb--icon" data-pp-pen="undo" aria-label="되돌리기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button>
+        <button type="button" class="pp-pb pp-pb--icon" data-pp-pen="redo" aria-label="다시 하기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/></svg></button>
+        <span class="pp-pkit" data-pp-colors><button type="button" class="pp-sw pp-sw--red" data-pp-color="#e11d1d" aria-label="빨강" aria-pressed="true"></button><button type="button" class="pp-sw pp-sw--blue" data-pp-color="#1c62d6" aria-label="파랑" aria-pressed="false"></button><button type="button" class="pp-sw pp-sw--black" data-pp-color="#000000" aria-label="검정" aria-pressed="false"></button></span>
+        <span class="pp-pkit pp-wkit" data-pp-widths><input type="range" class="pp-wr" data-pp-width-range min="1" max="9" step="0.5" value="5" aria-label="펜 굵기"><svg class="pp-wdot" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5" data-pp-width-dot></circle></svg></span>
+        <span class="pp-psp"></span>
+        <button type="button" class="pp-pb" data-pp-pen="fit">100%</button>
+        <button type="button" class="pp-pb pp-pb--pri" data-pp-pen="save" disabled>저장</button>
+      </div>
+      <div class="pp-pset pp-pask" data-pp-pask hidden>
+        <b class="pp-pttl">쓴 것을 버릴까요?</b>
+        <span class="pp-psub">저장하지 않은 기록이 사라져요.</span>
+        <span class="pp-psp"></span>
+        <button type="button" class="pp-pb" data-pp-pen="keep">계속 쓰기</button>
+        <button type="button" class="pp-pb pp-pb--danger" data-pp-pen="drop">버리기</button>
+      </div>
+    </header>
+    <div class="mg-body">
+      <div class="pp-vimg" id="mgSheetBox">
+        <svg class="mg-sheet" id="mgSheet" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet" aria-label="도면">
+          <g id="mgArt" fill="none" stroke="#222" stroke-width="2" font-family="'Malgun Gothic', 'Noto Sans KR', sans-serif">
+            <rect x="0" y="0" width="1200" height="800" fill="#fff" stroke="none"/>
+            <text x="40" y="52" fill="#222" stroke="none" font-size="24" font-weight="700">샘플 붙박이장 정면도</text>
+            <!-- 몸통 · 칸 셋 · 문 · 선반 · 손잡이 · 걸레받이 -->
+            <rect x="250" y="130" width="600" height="460" stroke-width="3"/>
+            <line x1="450" y1="130" x2="450" y2="590"/>
+            <line x1="650" y1="130" x2="650" y2="590"/>
+            <line x1="250" y1="560" x2="850" y2="560"/>
+            <line x1="250" y1="250" x2="450" y2="250"/>
+            <line x1="250" y1="370" x2="450" y2="370"/>
+            <line x1="650" y1="300" x2="850" y2="300"/>
+            <line x1="550" y1="130" x2="550" y2="560" stroke-dasharray="8 6"/>
+            <rect x="436" y="320" width="6" height="60" fill="#222"/>
+            <rect x="658" y="320" width="6" height="60" fill="#222"/>
+            <!-- 치수: 전체 너비 · 높이 · 칸 너비 -->
+            <line x1="250" y1="95" x2="850" y2="95" stroke-width="1.5"/>
+            <line x1="250" y1="85" x2="250" y2="105" stroke-width="1.5"/>
+            <line x1="850" y1="85" x2="850" y2="105" stroke-width="1.5"/>
+            <text x="550" y="86" fill="#222" stroke="none" font-size="22" text-anchor="middle">2400</text>
+            <line x1="210" y1="130" x2="210" y2="590" stroke-width="1.5"/>
+            <line x1="200" y1="130" x2="220" y2="130" stroke-width="1.5"/>
+            <line x1="200" y1="590" x2="220" y2="590" stroke-width="1.5"/>
+            <text x="196" y="366" fill="#222" stroke="none" font-size="22" text-anchor="middle" transform="rotate(-90 196 360)">1920</text>
+            <line x1="250" y1="620" x2="850" y2="620" stroke-width="1.5"/>
+            <line x1="450" y1="610" x2="450" y2="630" stroke-width="1.5"/>
+            <line x1="650" y1="610" x2="650" y2="630" stroke-width="1.5"/>
+            <line x1="250" y1="610" x2="250" y2="630" stroke-width="1.5"/>
+            <line x1="850" y1="610" x2="850" y2="630" stroke-width="1.5"/>
+            <text x="350" y="648" fill="#222" stroke="none" font-size="20" text-anchor="middle">800</text>
+            <text x="550" y="648" fill="#222" stroke="none" font-size="20" text-anchor="middle">800</text>
+            <text x="750" y="648" fill="#222" stroke="none" font-size="20" text-anchor="middle">800</text>
+            <text x="900" y="380" fill="#222" stroke="none" font-size="20">D600</text>
+            <!-- 표제란 -->
+            <rect x="900" y="700" width="280" height="80" stroke-width="1.5"/>
+            <line x1="900" y1="740" x2="1180" y2="740" stroke-width="1.5"/>
+            <text x="915" y="728" fill="#222" stroke="none" font-size="18">샘플 도면 · 정면도</text>
+            <text x="915" y="768" fill="#222" stroke="none" font-size="18">1 / 1</text>
+          </g>
+          <g id="mgInk" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>
+          <rect class="mg-frame" id="mgFrame" x="250" y="660" width="300" height="100"/>
+        </svg>
+      </div>
+      <section class="mg-pad" id="mgPad" aria-label="돋보기 쓰기 칸">
+        <div class="mg-box" id="mgBox">
+          <svg id="mgPadSvg" viewBox="250 660 300 100" preserveAspectRatio="none" aria-hidden="true"><use href="#mgArt"/><use href="#mgInk"/></svg>
+        </div>
+        <div class="mg-ctl">
+          <button type="button" class="pp-pb" data-mg-next>다음 칸 →</button>
+          <button type="button" class="pp-pb" data-mg-line>줄 바꿈 ↵</button>
+          <span class="pp-seg" role="group" aria-label="배율" data-mg-zooms><button type="button" data-mg-zoom="2" aria-pressed="false">2배</button><button type="button" data-mg-zoom="3" aria-pressed="true">3배</button><button type="button" data-mg-zoom="4" aria-pressed="false">4배</button></span>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  var W = 1200, H = 800;                       // 도면 크기(그림 단위)
+  var view = document.getElementById('mgView');
+  var sheet = document.getElementById('mgSheet');
+  var ink = document.getElementById('mgInk');
+  var frameEl = document.getElementById('mgFrame');
+  var pad = document.getElementById('mgPad');
+  var box = document.getElementById('mgBox');
+  var padSvg = document.getElementById('mgPadSvg');
+  var bar = view.querySelector('[data-pp-pbar]');
+  var q = function (s) { return view.querySelector(s); };
+  var st = { on: true, zoom: 3, tool: 'pen', color: '#e11d1d', width: 5, fx: 250, fy: 660, fw: 300, fh: 100, lineX: 250, done: [], undone: [] };
+
+  // 돋보기를 껐을 때(그림 칸이 머리 줄 아래를 다 쓸 때) 화면 1px 당 그림 단위 — "3배" 는 이 크기의 3배
+  function baseScale() {
+    var r = view.getBoundingClientRect();
+    return Math.min(r.width / W, (r.height - bar.offsetHeight) / H);
+  }
+  function clampFrame() {
+    st.fx = Math.max(0, Math.min(W - st.fw, st.fx));
+    st.fy = Math.max(0, Math.min(H - st.fh, st.fy));
+  }
+  function layout() {
+    var k = baseScale() * st.zoom;              // 쓰기 칸 1px = 그림 1 / k 단위
+    st.fw = Math.min(W, box.clientWidth / k);
+    st.fh = Math.min(H, box.clientHeight / k);
+    clampFrame();
+    draw();
+  }
+  function draw() {
+    frameEl.setAttribute('x', st.fx); frameEl.setAttribute('y', st.fy);
+    frameEl.setAttribute('width', st.fw); frameEl.setAttribute('height', st.fh);
+    padSvg.setAttribute('viewBox', st.fx + ' ' + st.fy + ' ' + st.fw + ' ' + st.fh);
+  }
+  function toSvg(svg, e) {
+    var m = svg.getScreenCTM().inverse();
+    var p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+    return [p.x, p.y];
+  }
+  function smooth(pts) {
+    var d = 'M' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
+    if (pts.length === 1) { return d + 'l0.01 0'; }
+    for (var i = 1; i < pts.length - 1; i++) {
+      var mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      d += 'Q' + pts[i][0].toFixed(2) + ' ' + pts[i][1].toFixed(2) + ' ' + mx.toFixed(2) + ' ' + my.toFixed(2);
+    }
+    var z = pts[pts.length - 1];
+    return d + 'L' + z[0].toFixed(2) + ' ' + z[1].toFixed(2);
+  }
+
+  // ── 획 긋기: 쓰기 칸이든 도면이든 같은 그림 단위로 #mgInk 에 넣는다(쓰기 칸은 <use> 로 같은 획을 크게 보여 준다) ──
+  var cur = null;
+  function startStroke(svg, e, pxPerUnit) {
+    if (e.pointerType === 'touch') { return false; }   // 손가락 · 손날은 긋지 않는다(지금 화면과 같음)
+    if (st.tool !== 'pen' && st.tool !== 'marker') { return false; }
+    var path = document.createElementNS(NS, 'path'); path.setAttribute('data-mock-line', '272');
+    var mk = st.tool === 'marker';
+    path.setAttribute('stroke', mk ? '#ffd400' : st.color);          // 형광펜 값 = foms-production-pen-ink.js:18
+    path.setAttribute('stroke-width', ((mk ? 24 : st.width) / pxPerUnit).toFixed(3));
+    if (mk) { path.setAttribute('stroke-opacity', '0.4'); }
+    ink.appendChild(path);
+    cur = { svg: svg, path: path, pts: [toSvg(svg, e)], id: e.pointerId };
+    path.setAttribute('d', smooth(cur.pts));
+    return true;
+  }
+  function moveStroke(e) {
+    if (!cur || e.pointerId !== cur.id) { return; }
+    var list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    if (!list.length) { list = [e]; }
+    for (var i = 0; i < list.length; i++) { cur.pts.push(toSvg(cur.svg, list[i])); }
+    cur.path.setAttribute('d', smooth(cur.pts));
+  }
+  function endStroke(e) {
+    if (!cur || e.pointerId !== cur.id) { return; }
+    st.done.push(cur.path); st.undone = [];
+    cur = null; sync();
+  }
+  function bindDraw(el, svg, pxPerUnit) {
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target === frameEl) { return; }
+      if (startStroke(svg, e, pxPerUnit())) { el.setPointerCapture(e.pointerId); e.preventDefault(); }
+    });
+    el.addEventListener('pointermove', moveStroke);
+    el.addEventListener('pointerup', endStroke);
+    el.addEventListener('pointercancel', endStroke);
+  }
+  bindDraw(box, padSvg, function () { return baseScale() * st.zoom; });          // 쓰기 칸: 칸에서 보이는 굵기 그대로
+  bindDraw(sheet, sheet, function () { return sheet.getScreenCTM().a; });          // 도면에 바로 쓰기: 지금 화면 그대로
+
+  // ── 틀 끌기(손가락 · 펜 · 마우스) — 놓은 자리가 줄 바꿈의 왼쪽 시작 자리 ──
+  var drag = null;
+  frameEl.addEventListener('pointerdown', function (e) {
+    var p = toSvg(sheet, e);
+    drag = { id: e.pointerId, dx: p[0] - st.fx, dy: p[1] - st.fy };
+    frameEl.setPointerCapture(e.pointerId); frameEl.classList.add('is-drag'); e.preventDefault();
+  });
+  frameEl.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) { return; }
+    var p = toSvg(sheet, e);
+    st.fx = p[0] - drag.dx; st.fy = p[1] - drag.dy; clampFrame(); draw();
+  });
+  function dropFrame(e) {
+    if (!drag || e.pointerId !== drag.id) { return; }
+    drag = null; st.lineX = st.fx; frameEl.classList.remove('is-drag');
+  }
+  frameEl.addEventListener('pointerup', dropFrame);
+  frameEl.addEventListener('pointercancel', dropFrame);
+
+  // ── 다음 칸(틀 너비 80% 오른쪽) · 줄 바꿈(왼쪽 시작 자리, 한 줄 아래) · 배율 ──
+  q('[data-mg-next]').addEventListener('click', function () { st.fx += st.fw * 0.8; clampFrame(); draw(); });
+  q('[data-mg-line]').addEventListener('click', function () { st.fx = st.lineX; st.fy += st.fh; clampFrame(); draw(); });
+  view.querySelectorAll('[data-mg-zoom]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      st.zoom = Number(b.getAttribute('data-mg-zoom'));
+      view.querySelectorAll('[data-mg-zoom]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      layout();
+    });
+  });
+  // ── [돋보기] 켜고 끄기 ──
+  var tog = q('[data-mg-toggle]');
+  function setOn(on) {
+    st.on = on;
+    tog.setAttribute('aria-pressed', String(on));
+    pad.hidden = !on; frameEl.setAttribute('display', on ? 'inline' : 'none');
+    if (on) { layout(); }
+  }
+  tog.addEventListener('click', function () { setOn(!st.on); });
+
+  // ── 지금 화면 그대로 도는 것: 도구 · 색 · 굵기 · 되돌리기 · 다시 하기 · 저장 · 취소(버릴까요 줄) ──
+  view.querySelectorAll('[data-pp-tool]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      st.tool = b.getAttribute('data-pp-tool');
+      view.querySelectorAll('[data-pp-tool]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      var off = st.tool === 'erase' || st.tool === 'marker';            // foms-production-pen.js:82~83
+      q('[data-pp-colors]').classList.toggle('is-off', off);
+      q('[data-pp-widths]').classList.toggle('is-off', off);
+    });
+  });
+  view.querySelectorAll('[data-pp-color]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      st.color = b.getAttribute('data-pp-color');
+      view.querySelectorAll('[data-pp-color]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+    });
+  });
+  var range = q('[data-pp-width-range]');
+  range.addEventListener('input', function () {
+    st.width = Number(range.value);
+    q('[data-pp-width-dot]').setAttribute('r', String(Math.max(0.5, st.width / 2)));
+  });
+  function sync() {
+    q('[data-pp-pen="undo"]').disabled = !st.done.length;
+    q('[data-pp-pen="redo"]').disabled = !st.undone.length;
+    q('[data-pp-pen="save"]').disabled = !st.done.length;
+  }
+  q('[data-pp-pen="undo"]').addEventListener('click', function () {
+    var p = st.done.pop(); if (p) { ink.removeChild(p); st.undone.push(p); } sync();
+  });
+  q('[data-pp-pen="redo"]').addEventListener('click', function () {
+    var p = st.undone.pop(); if (p) { ink.appendChild(p); st.done.push(p); } sync();
+  });
+  q('[data-pp-pen="save"]').addEventListener('click', function () { st.done = []; st.undone = []; sync(); });
+  function ask(on) { q('[data-pp-pedit]').hidden = on; q('[data-pp-pask]').hidden = !on; }
+  q('[data-pp-pen="cancel"]').addEventListener('click', function () { if (st.done.length) { ask(true); } });
+  q('[data-pp-pen="keep"]').addEventListener('click', function () { ask(false); });
+  q('[data-pp-pen="drop"]').addEventListener('click', function () {
+    st.done.forEach(function (p) { ink.removeChild(p); }); st.done = []; st.undone = []; sync(); ask(false);
+  });
+
+  // ── 시안 탭: 1안 아래 · 2안 오른쪽(같은 화면, 쓴 획은 그대로) ──
+  document.querySelectorAll('[data-mk-tab]').forEach(function (t) {
+    t.addEventListener('click', function () {
+      var right = t.getAttribute('data-mk-tab') === 'right';
+      view.classList.toggle('mg-right', right); view.classList.toggle('mg-bottom', !right);
+      document.querySelectorAll('[data-mk-tab]').forEach(function (o) { o.setAttribute('aria-selected', String(o === t)); });
+      if (st.on) { layout(); }
+    });
+  });
+  if (window.ResizeObserver) { new ResizeObserver(function () { if (st.on) { layout(); } }).observe(box); }
+  layout();
+}());
+</script>
+</body>
+</html>

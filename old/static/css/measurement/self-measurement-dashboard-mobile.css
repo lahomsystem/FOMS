@@ -1,0 +1,38 @@
+/*
+ * 자가실측 대시보드 — 폰 폭(575px 이하) 다듬기 (2026-12-18 사장님 "모바일 > 최적화 해")
+ *
+ * 원인: 한글은 글자 사이 어디서나 줄이 바뀌니, 좁은 화면에서 제목 줄은 단추에 밀려
+ * "자 / 가 / 실 / 측"으로, 표 칸은 글자 한 자 폭까지 줄어 세로로 쪼개졌다.
+ * → 제목과 단추를 두 줄로 나누고, 표의 머리 칸·짧은 칸은 한 줄로 둔 채 옆으로 밀어서 본다.
+ *   메모 칸만 정해진 폭 안에서 줄을 바꾼다(PC 화면은 그대로).
+ */
+@media (max-width: 575.98px) {
+    .self-measurement-dashboard .erp-pro-header {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .self-measurement-dashboard .erp-pro-header__title {
+        white-space: nowrap;
+    }
+
+    .self-measurement-dashboard .card-header.d-flex {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .self-measurement-dashboard .card-header .btn {
+        white-space: nowrap;
+    }
+
+    .self-measurement-dashboard .table > thead th,
+    .self-measurement-dashboard .table > tbody td,
+    .self-measurement-dashboard .table .form-check-label,
+    .self-measurement-dashboard .table > tbody td .btn {
+        white-space: nowrap;
+    }
+    .self-measurement-dashboard .table > tbody td:has(> .self-measurement-memo) {
+        min-width: 10rem;
+    }
+    .self-measurement-dashboard .card-body {
+        padding: 0.5rem;
+    }
+}

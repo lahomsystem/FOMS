@@ -1,0 +1,44 @@
+# 운영 점검에서 저장하는 주소. 위에서 아래로 차례대로 돌려야 한다. tools/qa/fixtures/operations.py 자료와 함께 쓴다.
+# 승인: 틀린 비밀번호, 빈 비밀번호, 승인, 이미 승인한 것, 기한이 지난 것, 상태마다, 없는 번호, 모양이 틀린 번호
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000001 form {"current_password": "wrong"} => 403
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000001 form {"current_password": ""} => 403
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000001 form {"nothing": "1"} => 403
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000001 form {"current_password": "qa-pass-1"} => 302
+/admin/ops/approvals/00000000-0000-4000-8000-000000000001
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000001 form {"current_password": "qa-pass-1"} => 409
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000002 form {"current_password": "qa-pass-1", "approver_user_id": "999", "approved_by_user_id": "999"} => 302
+/admin/ops/approvals/00000000-0000-4000-8000-000000000002
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000003 form {"current_password": "qa-pass-1"} => 409
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000004 form {"current_password": "qa-pass-1"} => 409
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000005 form {"current_password": "qa-pass-1"} => 409
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000006 form {"current_password": "qa-pass-1"} => 409
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000007 form {"current_password": "qa-pass-1"} => 409
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000008 form {"current_password": "qa-pass-1"} => 409
+POST /admin/ops/approvals/00000000-0000-4000-8000-000000000099 form {"current_password": "qa-pass-1"} => 404
+POST /admin/ops/approvals/abc form {"current_password": "qa-pass-1"} => 404
+@cs_manager POST /admin/ops/approvals/00000000-0000-4000-8000-000000000003 form {"current_password": "qa-pass-1"} => 302
+@sales POST /admin/ops/approvals/00000000-0000-4000-8000-000000000003 form {"current_password": "qa-pass-1"} => 302
+@partner POST /admin/ops/approvals/00000000-0000-4000-8000-000000000003 form {"current_password": "qa-pass-1"} => 403
+# 백업 심박: 서명이 없으면 누가 보내도 거절한다. 맞는 서명은 시험이 본다
+POST /api/ops/backup-heartbeat {"key": "db/x.age"} => 401
+@cs_manager POST /api/ops/backup-heartbeat {"key": "db/x.age"} => 401
+@sales POST /api/ops/backup-heartbeat {"key": "db/x.age"} => 401
+@partner POST /api/ops/backup-heartbeat {"key": "db/x.age"} => 403
+# 속도 측정: 받는 값과 거르는 값
+POST /api/foms/rum {"metric": "LCP", "value": 1200, "path": "/erp", "viewport": "1920x1080", "mobile_v2": false}
+POST /api/foms/rum {"metric": "INP", "value": 0}
+POST /api/foms/rum {"metric": "LOAD", "value": 9000, "path": "/erp", "nav": {"dns": 0, "conn": 120, "ttfb": 310, "resp": 40, "dcl": 900, "redir": 0}, "slow": [{"h": "cdn.jsdelivr.net", "p": ".css", "d": 4800, "s": 120, "c": 0, "k": "link"}]}
+@cs_manager POST /api/foms/rum {"metric": "INP", "value": 0}
+@sales POST /api/foms/rum {"metric": "INP", "value": 0}
+@partner POST /api/foms/rum {"metric": "INP", "value": 0} => 403
+POST /api/foms/rum {"metric": "STUCK", "value": 300, "path": "/erp", "stuck": {"html": "a", "body": "b", "hov": "hidden", "bov": "visible", "ov": ["div#x.y"], "under": "a.z", "y": 0, "max": 800, "dy": -300}}
+POST /api/foms/rum {"metric": "XXX", "value": 1} => 400
+POST /api/foms/rum {"metric": "LCP"} => 400
+POST /api/foms/rum {"metric": "LCP", "value": -1} => 400
+POST /api/foms/rum {"metric": "LCP", "value": 120001} => 400
+POST /api/foms/rum {"metric": "LCP", "value": 1, "path": "//evil"} => 400
+POST /api/foms/rum {"metric": "LCP", "value": 1, "viewport": "0x1"} => 400
+POST /api/foms/rum {"metric": "LCP", "value": 1, "more": 1} => 400
+POST /api/foms/rum {"metric": "LCP", "value": 1, "mobile_v2": "yes"} => 400
+POST /api/foms/rum {"metric": "LCP", "value": 1, "nav": {"dns": 0, "conn": 120, "ttfb": 310, "resp": 40, "dcl": 900, "redir": 0}} => 400
+POST /api/foms/rum {} => 400

@@ -1,0 +1,17 @@
+/* 견적 카드 머리. 휴대폰 견적 작성 화면은 제 모양을 따로 쓰므로 뺀다. */
+body:not(.wd-builder) .card[data-estimate-id] > .card-header > div:first-child {
+  min-width: 0;
+}
+
+body:not(.wd-builder) .card[data-estimate-id] > .card-header > div:first-child strong,
+body:not(.wd-builder) .card[data-estimate-id] > .card-header > div:first-child .text-muted {
+  white-space: nowrap;
+}
+
+body:not(.wd-builder) .card[data-estimate-id] .estimate-display-name {
+  max-width: 180px;
+}
+
+body:not(.wd-builder) .card[data-estimate-id] .card-body > .mt-3 > small {
+  font-size: 1.05rem;
+}

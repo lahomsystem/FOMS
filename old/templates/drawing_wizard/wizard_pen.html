@@ -1,0 +1,35 @@
+{# 펜과 형광펜의 색과 굵기를 고르는 막대.
+#}    <div class="dws-pen-palette dws-ui" id="dws-pen-palette" role="group" aria-label="펜 색·굵기" hidden>
+      <div class="dws-pen-group dws-pen-modeseg" role="group" aria-label="펜 종류">
+        <button type="button" class="dws-pen-mode dws-active" data-pen-mode="pen" title="펜">펜</button>
+        <button type="button" class="dws-pen-mode" data-pen-mode="hi" title="형광펜">형광펜</button>
+      </div>
+      <span class="dws-pen-sep"></span>
+      {# 펜 색 #}
+      <div class="dws-pen-group dws-pen-only">
+        <button type="button" class="dws-pen-swatch dws-pen-red dws-active" data-pen-color="#e11d1d" title="빨강" aria-label="빨강"></button>
+        <button type="button" class="dws-pen-swatch dws-pen-blue" data-pen-color="#1c62d6" title="파랑" aria-label="파랑"></button>
+        <button type="button" class="dws-pen-swatch dws-pen-black" data-pen-color="#000000" title="검정" aria-label="검정"></button>
+        <button type="button" class="dws-pen-swatch dws-pen-yellow" data-pen-color="#ffd43b" title="노랑" aria-label="노랑"></button>
+        <button type="button" class="dws-pen-swatch dws-pen-white" data-pen-color="#ffffff" title="하양" aria-label="하양"></button>
+      </div>
+      {# 형광펜 색 #}
+      <div class="dws-pen-group dws-hi-only">
+        <button type="button" class="dws-pen-swatch dws-pen-hl-yellow dws-active" data-hi-color="#ffd400" title="노랑" aria-label="노랑"></button>
+        <button type="button" class="dws-pen-swatch dws-pen-hl-green" data-hi-color="#a3e635" title="연두" aria-label="연두"></button>
+        <button type="button" class="dws-pen-swatch dws-pen-hl-pink" data-hi-color="#f9a8d4" title="분홍" aria-label="분홍"></button>
+      </div>
+      <span class="dws-pen-sep"></span>
+      {# 펜 굵기 #}
+      <div class="dws-pen-group dws-pen-only">
+        <button type="button" class="dws-pen-width" data-pen-width="2" title="가늘게" aria-label="가늘게"><span class="dws-pen-dot dws-pen-dot-s"></span></button>
+        <button type="button" class="dws-pen-width dws-active" data-pen-width="4" title="보통" aria-label="보통"><span class="dws-pen-dot dws-pen-dot-m"></span></button>
+        <button type="button" class="dws-pen-width" data-pen-width="7" title="굵게" aria-label="굵게"><span class="dws-pen-dot dws-pen-dot-l"></span></button>
+      </div>
+      {# 형광펜 굵기 #}
+      <div class="dws-pen-group dws-hi-only">
+        <button type="button" class="dws-pen-width" data-hi-width="12" title="가늘게" aria-label="가늘게"><span class="dws-pen-dot dws-pen-dot-m"></span></button>
+        <button type="button" class="dws-pen-width dws-active" data-hi-width="16" title="보통" aria-label="보통"><span class="dws-pen-dot dws-pen-dot-l"></span></button>
+        <button type="button" class="dws-pen-width" data-hi-width="20" title="굵게" aria-label="굵게"><span class="dws-pen-dot dws-pen-dot-xl"></span></button>
+      </div>
+    </div>

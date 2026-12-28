@@ -1,0 +1,67 @@
+{# 예전 주문 양식의 결제금액 · 비고 · 날짜 · 담당자 칸. #}
+<div class="mb-3">
+    <label for="payment_amount" class="form-label">결제금액</label>
+    <input type="text" class="form-control" id="payment_amount" name="payment_amount"
+        placeholder="숫자만 입력하세요" inputmode="numeric" autocomplete="off">
+</div>
+
+<div class="mb-3">
+    <label for="notes" class="form-label">비고</label>
+    <textarea class="form-control auto-resize" id="notes" name="notes" rows="1"
+        autocomplete="off"></textarea>
+</div>
+
+<h5 class="mt-4">추가 정보</h5>
+<div class="row mb-3">
+    <div class="col-md-4">
+        <label for="measurement_date" class="form-label">실측일</label>
+        <input type="date" class="form-control" id="measurement_date"
+            name="measurement_date" autocomplete="off">
+    </div>
+    <div class="col-md-4">
+        <label for="measurement_time_select" class="form-label">실측시간</label>
+        <select class="form-select" id="measurement_time_select"
+            name="measurement_time_select">
+            <option value="__direct__" selected>직접 입력</option>
+            <option value="오전">오전</option>
+            <option value="오후">오후</option>
+            <option value="종일">종일</option>
+        </select>
+        <input type="text" class="form-control mt-2" id="measurement_time"
+            name="measurement_time" placeholder="예: 10:30 / 오전 / 오후 / 종일"
+            autocomplete="off">
+    </div>
+    <div class="col-md-4">
+        <label for="scheduled_date" class="form-label">설치 예정일</label>
+        <input type="date" class="form-control" id="scheduled_date" name="scheduled_date"
+            autocomplete="off">
+    </div>
+</div>
+<div class="row mb-3">
+    <div class="col-md-4">
+        <label for="completion_date" class="form-label">설치완료일</label>
+        <input type="date" class="form-control" id="completion_date" name="completion_date"
+            autocomplete="off">
+    </div>
+    <div class="col-md-4">
+        <label for="as_received_date" class="form-label">AS 접수일</label>
+        <input type="date" class="form-control" id="as_received_date"
+            name="as_received_date" autocomplete="off">
+    </div>
+    <div class="col-md-4">
+        <label for="as_completed_date" class="form-label">AS 완료일</label>
+        <input type="date" class="form-control" id="as_completed_date"
+            name="as_completed_date" autocomplete="off">
+    </div>
+</div>
+<div class="mb-3">
+    <label for="manager_name" class="form-label">담당자</label>
+    <input type="text" class="form-control" id="manager_name" name="manager_name"
+        list="manager_name_options" autocomplete="off"
+        placeholder="목록에서 고르거나 직접 입력">
+    <datalist id="manager_name_options">
+        {% for name in foms_manager_name_options() %}
+        <option value="{{ name }}"></option>
+        {% endfor %}
+    </datalist>
+</div>

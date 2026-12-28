@@ -1,0 +1,184 @@
+# 시공비 구역의 저장하는 주소. 준비물 installer_pay 로 부른다. 시각은 2026-12-16T14:00:00+09:00 하나만 쓴다.
+# 앞의 저장이 뒤의 장면에 영향을 주므로 차례를 바꾸지 않는다. 번호와 확인 표(fingerprint)는 이 준비물에서 정해진 값이다.
+# 준비물의 주문이나 설정을 고치면 확인 표가 달라진다. 그때는 closings/preview 가 주는 값으로 바꿔 적는다.
+# 요청마다 시각이 1분씩 가서 10초 안에 두 번 누른 409 는 여기서 볼 수 없다. 그 장면은 눌러 보기(tools/qa/behave/crew_pay.py)에 있다.
+
+# ---- 확인 끝 → 마감 → 돈 드림 → 되돌리기 → 마감 풀기 (2026-09)
+# 확인 끝을 안 누른 분이 남아 마감이 안 된다. 낡은 화면에서 누르면 409, 틀린 달과 없는 분은 막힌다
+POST /api/installer-pay/closings {"month": "2026-09"} => 409
+PUT /api/installer-pay/checks {"month": "2026-09", "worker_key": "마루", "checked": true, "fingerprint": "0000"} => 409
+PUT /api/installer-pay/checks {"month": "2026-9", "worker_key": "마루", "checked": true, "fingerprint": ""} => 400
+PUT /api/installer-pay/checks {"month": "2026-09", "worker_key": "슬기", "checked": true, "fingerprint": ""} => 404
+@installer PUT /api/installer-pay/checks {"month": "2026-09", "worker_key": "마루", "checked": true, "fingerprint": ""} => 403
+@accounting PUT /api/installer-pay/checks {"month": "2026-09", "worker_key": "마루", "checked": true, "fingerprint": "a78ebbcbd50848a14cae474035aed26197ea8b2351898f086055312602c52167"}
+@accounting PUT /api/installer-pay/checks {"month": "2026-09", "worker_key": "마루", "checked": true, "fingerprint": "a78ebbcbd50848a14cae474035aed26197ea8b2351898f086055312602c52167"}
+@accounting PUT /api/installer-pay/checks {"month": "2026-09", "worker_key": "마루", "checked": false}
+@accounting PUT /api/installer-pay/checks {"month": "2026-09", "worker_key": "마루", "checked": true, "fingerprint": "a78ebbcbd50848a14cae474035aed26197ea8b2351898f086055312602c52167"}
+@accounting PUT /api/installer-pay/checks {"month": "2026-09", "worker_key": "나래", "checked": true, "fingerprint": "b6126a2d581f1b92f63432bfa318b39512aa08a0656bbdbd95bc475ff1e2ff2c"}
+@accounting PUT /api/installer-pay/checks {"month": "2026-09", "worker_key": "아름", "checked": true, "fingerprint": "f856942ab3ed180520482db47f1fe2e2ddf12e75fafe170292291a6a66b696e8"}
+/api/installer-pay/closings/preview?month=2026-09
+# 마감: 틀린 달, 권한 없음, 아직 안 지난 달, 확인 필요가 남은 달, 그리고 마감. 한 번 더 누르면 409
+POST /api/installer-pay/closings {"month": "9월"} => 400
+@sales POST /api/installer-pay/closings {"month": "2026-09"} => 403
+POST /api/installer-pay/closings {"month": "2026-12"} => 409
+POST /api/installer-pay/closings {"month": "2026-10"} => 409
+@accounting POST /api/installer-pay/closings {"month": "2026-09"} => 201
+@accounting POST /api/installer-pay/closings {"month": "2026-09"} => 409
+/api/installer-pay/month?month=2026-09
+/api/installer-pay/month?month=2026-10
+@installer /erp/my-installer-pay?month=2026-09
+# 마감한 달에는 확인 끝도 줄도 고칠 수 없다
+PUT /api/installer-pay/checks {"month": "2026-09", "worker_key": "마루", "checked": false} => 409
+POST /api/installer-pay/entries {"kind": "EXTRA", "work_date": "2026-09-02", "worker_name": "마루", "order_id": 207, "extra_key": "etc", "amount": 5000, "reason": "늦은 줄"} => 409
+POST /api/installer-pay/ticks {"work_date": "2026-09-02", "worker_name": "마루", "order_id": 207, "item_ref": "idx:0"} => 409
+POST /api/installer-pay/manual-lines {"work_date": "2026-09-02", "worker_name": "마루", "order_id": 207, "item_name": "늦은 줄", "units": 0, "work_amount": 1000, "freight_amount": 0} => 409
+# 돈 드림: 두 번 누르면 409, 없는 명세는 404. 되돌리기는 관리자만, 까닭이 있어야 한다
+@accounting POST /api/installer-pay/statements/7/paid {}
+@accounting POST /api/installer-pay/statements/7/paid {} => 409
+POST /api/installer-pay/statements/999/paid {} => 404
+@installer POST /api/installer-pay/statements/8/paid {} => 403
+# 돈을 드린 분이 있으면 마감을 풀 수 없다
+POST /api/installer-pay/closings/2026-09/reopen {"reason": "다시 볼 것"} => 409
+@accounting POST /api/installer-pay/statements/7/paid/undo {"reason": "잘못 누름"} => 403
+POST /api/installer-pay/statements/7/paid/undo {"reason": " "} => 400
+POST /api/installer-pay/statements/7/paid/undo {"reason": "잘못 누름"}
+POST /api/installer-pay/statements/7/paid/undo {"reason": "잘못 누름"} => 409
+POST /api/installer-pay/statements/999/paid/undo {"reason": "없는 명세"} => 404
+@accounting POST /api/installer-pay/closings/2026-09/reopen {"reason": "다시 볼 것"} => 403
+POST /api/installer-pay/closings/2026-09/reopen {"reason": ""} => 400
+POST /api/installer-pay/closings/2026-09/reopen {"reason": "다시 볼 것"}
+POST /api/installer-pay/closings/2026-09/reopen {"reason": "다시 볼 것"} => 409
+/api/installer-pay/month?month=2026-09
+# 돈까지 드린 달은 못 푼다. 마감만 한 달은 풀린다
+POST /api/installer-pay/closings/2026-08/reopen {"reason": "다시 볼 것"} => 409
+POST /api/installer-pay/closings/2026-07/reopen {"reason": "바뀐 자수를 넣으려고"}
+/api/installer-pay/month?month=2026-07
+
+# ---- 손으로 넣는 줄 (2026-10)
+# 추가 금액: 수량 × 값, 직접 적은 금액, 틀린 값, 없는 주문, 권한 없음
+@accounting POST /api/installer-pay/entries {"kind": "EXTRA", "work_date": "2026-10-05", "worker_name": "이든", "order_id": 219, "extra_key": "ladder", "qty": 2, "unit_price": 30000, "reason": "두 번 올림"} => 201
+POST /api/installer-pay/entries {"kind": "EXTRA", "work_date": "2026-10-05", "worker_name": "이든", "order_id": 219, "extra_key": "etc", "amount": 7000, "reason": "주차비"} => 201
+POST /api/installer-pay/entries {"kind": "EXTRA", "work_date": "2026-10-05", "worker_name": "이든", "order_id": 219, "extra_key": "etc", "reason": "금액 없음"} => 400
+POST /api/installer-pay/entries {"kind": "EXTRA", "work_date": "2026-10-05", "worker_name": "이든", "order_id": 999999, "extra_key": "etc", "amount": 7000, "reason": "없는 주문"} => 404
+POST /api/installer-pay/entries {"kind": "NOPE", "work_date": "2026-10-05", "worker_name": "이든", "order_id": 219} => 400
+@installer POST /api/installer-pay/entries {"kind": "EXTRA", "work_date": "2026-10-05", "worker_name": "마루", "order_id": 231, "extra_key": "etc", "amount": 7000, "reason": "기사님이 넣음"} => 403
+@partner POST /api/installer-pay/entries {"kind": "EXTRA", "work_date": "2026-10-05", "worker_name": "마루", "order_id": 231, "extra_key": "etc", "amount": 7000, "reason": "협력사가 넣음"} => 403
+# 품목 값 고침: 금액으로, 자수와 단가로, 까닭 없음, 살아 있는 줄에 또 넣기(409), 앞 줄을 바꿔 넣기, 자수 0 품목
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "AMOUNT", "work_date": "2026-10-01", "worker_name": "마루", "order_id": 231, "item_ref": "idx:0", "amount": 125000, "auto_amount": 110000, "reason": "어려운 자리", "snapshot": {"item_name": "붙박이장", "item_units": 10}} => 201
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "AMOUNT", "work_date": "2026-10-01", "worker_name": "마루", "order_id": 231, "item_ref": "idx:0", "amount": 126000, "auto_amount": 110000, "reason": "낡은 화면", "snapshot": {"item_name": "붙박이장", "item_units": 10}} => 409
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "RATE_UNITS", "override_units": 11, "override_rate": 12000, "work_date": "2026-10-01", "worker_name": "마루", "order_id": 231, "item_ref": "idx:0", "amount": 132000, "auto_amount": 110000, "reason": "자수 고침", "snapshot": {"item_name": "붙박이장", "item_units": 10}, "replaces": 10} => 201
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "AMOUNT", "work_date": "2026-10-06", "worker_name": "나래", "order_id": 217, "item_ref": "idx:0", "amount": 60000, "auto_amount": 50000, "reason": "", "snapshot": {"item_name": "홈바 수납", "item_units": 3}} => 400
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "AMOUNT", "work_date": "2026-10-02", "worker_name": "마루", "order_id": 211, "item_ref": "idx:0", "amount": 60000, "auto_amount": 0, "reason": "자수 없음", "snapshot": {"item_name": "붙박이장", "item_units": 0}} => 400
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "RATE_UNITS", "override_units": 8, "override_rate": 11000, "work_date": "2026-10-02", "worker_name": "마루", "order_id": 211, "item_ref": "idx:0", "amount": 88000, "auto_amount": 0, "reason": "자수를 적음", "snapshot": {"item_name": "붙박이장", "item_units": 0}} => 201
+# 함께 시공한 두 분을 한 번에 고침, 이미 고친 뒤 또 '처음' 으로 보내면 409
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "AMOUNT", "work_date": "2026-10-05", "worker_name": "이든", "order_id": 219, "item_ref": "idx:0", "amount": 70000, "auto_amount": 66000, "reason": "둘 다 고침", "snapshot": {"item_name": "붙박이장", "item_units": 12}, "together": "FIRST"} => 201
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "AMOUNT", "work_date": "2026-10-05", "worker_name": "한결", "order_id": 219, "item_ref": "idx:0", "amount": 71000, "auto_amount": 66000, "reason": "낡은 화면", "snapshot": {"item_name": "붙박이장", "item_units": 12}, "together": "FIRST"} => 409
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "AMOUNT", "work_date": "2026-10-05", "worker_name": "이든", "order_id": 219, "item_ref": "idx:1", "amount": 60000, "auto_amount": 52000, "reason": "한 분만", "snapshot": {"item_name": "하프장 수납", "item_units": 8}, "together": "ONE"} => 201
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "AMOUNT", "work_date": "2026-10-05", "worker_name": "이든", "order_id": 219, "item_ref": "idx:1", "amount": 60000, "auto_amount": 52000, "reason": "틀린 값", "snapshot": {"item_name": "하프장 수납", "item_units": 8}, "together": "BOTH"} => 400
+# 하루 채움 · 운임 고침
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "FILL", "override_mode": "AMOUNT", "work_date": "2026-10-05", "worker_name": "슬기", "amount": 15000, "auto_amount": 22000, "reason": "반만 채움"} => 201
+POST /api/installer-pay/entries {"kind": "OVERRIDE", "override_target": "FREIGHT", "override_mode": "AMOUNT", "work_date": "2026-10-07", "worker_name": "라온", "amount": 30000, "auto_amount": 0, "reason": "거리를 못 재서 적음"} => 201
+# AS: 확정, 안 간 것으로, 이미 확정한 자리(409), 유상 건
+POST /api/installer-pay/entries {"kind": "AS_VISIT", "work_date": "2026-10-08", "worker_name": "누리", "slot_worker": "누리", "order_id": 226, "amount": 50000} => 201
+POST /api/installer-pay/entries {"kind": "AS_VISIT", "work_date": "2026-10-09", "worker_name": "가람", "slot_worker": "가람", "order_id": 227, "as_item_key": "as_basic"} => 409
+POST /api/installer-pay/entries {"kind": "AS_VISIT", "work_date": "2026-10-13", "worker_name": "다온", "slot_worker": "다온", "order_id": 230, "absent": true} => 201
+# 확인 필요 줄 지우기. 같은 줄을 또 지우면 409
+POST /api/installer-pay/entries {"kind": "DISMISS", "issue_kind": "NO_WORKER", "work_date": "2026-10-03", "order_id": 212, "item_ref": "idx:0", "reason": "시공비 없는 주문", "snapshot": {"item_name": "붙박이장", "item_units": 10}} => 201
+POST /api/installer-pay/entries {"kind": "DISMISS", "issue_kind": "NO_WORKER", "work_date": "2026-10-03", "order_id": 212, "item_ref": "idx:0", "reason": "시공비 없는 주문", "snapshot": {"item_name": "붙박이장", "item_units": 10}} => 409
+# 시공자 정하기: 설정에 없는 이름은 막힌다
+POST /api/installer-pay/entries {"kind": "WORKER", "work_date": "2026-10-03", "order_id": 212, "item_ref": "idx:0", "workers": ["누구세요"], "snapshot": {"item_name": "붙박이장", "item_units": 10}} => 400
+POST /api/installer-pay/entries {"kind": "WORKER", "work_date": "2026-10-03", "order_id": 212, "item_ref": "idx:0", "workers": ["소담", "이든"], "snapshot": {"item_name": "붙박이장", "item_units": 10}} => 201
+# 분류 정하기: 단가표에 없는 분류는 막힌다
+POST /api/installer-pay/entries {"kind": "CATEGORY", "work_date": "2026-10-02", "order_id": 213, "item_ref": "idx:0", "category": "없는분류", "snapshot": {"item_name": "맞춤선반", "item_units": 10}} => 400
+POST /api/installer-pay/entries {"kind": "CATEGORY", "work_date": "2026-10-02", "order_id": 213, "item_ref": "idx:0", "category": "주문가구", "snapshot": {"item_name": "맞춤선반", "item_units": 10}} => 201
+# 가불: 넣기, 앞날, 0원, 다음 달에 낸 가불은 마감 전 달에만
+POST /api/installer-pay/entries {"kind": "ADVANCE", "work_date": "2026-10-20", "worker_name": "나래", "amount": 900000, "reason": "먼저 드림"} => 201
+POST /api/installer-pay/entries {"kind": "ADVANCE", "work_date": "2027-01-20", "worker_name": "나래", "amount": 10000, "reason": "앞날"} => 400
+POST /api/installer-pay/entries {"kind": "ADVANCE", "work_date": "2026-10-20", "worker_name": "나래", "amount": 0, "reason": "0원"} => 400
+# 지우기: 까닭이 있어야 하고 두 번은 안 된다
+POST /api/installer-pay/entries/1/void {"reason": ""} => 400
+@accounting POST /api/installer-pay/entries/1/void {"reason": "잘못 넣음"}
+POST /api/installer-pay/entries/1/void {"reason": "잘못 넣음"} => 409
+POST /api/installer-pay/entries/99999/void {"reason": "없는 줄"} => 404
+@installer POST /api/installer-pay/entries/2/void {"reason": "기사님이 지움"} => 403
+/api/installer-pay/month?month=2026-10
+/api/installer-pay/issues?month=2026-10
+@installer /erp/my-installer-pay?month=2026-10
+
+# ---- 넣음 표시
+POST /api/installer-pay/ticks {"work_date": "2026-10-05", "worker_name": "도담", "order_id": 234, "item_ref": "idx:0", "snapshot": {"item_name": "붙박이장", "units": 10, "amount": 110000}} => 201
+POST /api/installer-pay/ticks {"work_date": "2026-10-05", "worker_name": "도담", "order_id": 234, "item_ref": "idx:0", "snapshot": {"item_name": "붙박이장", "units": 10, "amount": 110000}} => 409
+POST /api/installer-pay/ticks {"work_date": "2026-10-05", "worker_name": "도담", "order_id": 999999, "item_ref": "idx:0"} => 404
+POST /api/installer-pay/ticks {"worker_name": "도담"} => 400
+@installer POST /api/installer-pay/ticks {"work_date": "2026-10-05", "worker_name": "마루", "order_id": 231, "item_ref": "idx:0"} => 403
+POST /api/installer-pay/ticks/5/void {}
+POST /api/installer-pay/ticks/5/void {} => 409
+POST /api/installer-pay/ticks/99999/void {} => 404
+
+# ---- 직접 넣는 줄
+@accounting POST /api/installer-pay/manual-lines {"work_date": "2026-10-09", "worker_name": "도담", "order_id": 234, "item_name": "문짝 손보기", "units": 1.5, "work_amount": 20000, "freight_amount": 15000} => 201
+POST /api/installer-pay/manual-lines {"work_date": "2026-10-09", "worker_name": "도담", "order_id": 234, "item_name": "", "units": 1, "work_amount": 20000, "freight_amount": 0} => 400
+POST /api/installer-pay/manual-lines {"work_date": "2026-10-09", "worker_name": "도담", "order_id": 999999, "item_name": "문짝", "units": 1, "work_amount": 20000, "freight_amount": 0} => 404
+POST /api/installer-pay/manual-lines {"work_date": "2026-10-08", "worker_name": "나래", "order_id": 217, "item_name": "손잡이 교체", "units": 0, "work_amount": 40000, "freight_amount": 0, "replaces": 6} => 201
+POST /api/installer-pay/manual-lines {"work_date": "2026-10-08", "worker_name": "나래", "order_id": 217, "item_name": "손잡이 교체", "units": 0, "work_amount": 41000, "freight_amount": 0, "replaces": 6} => 409
+/api/installer-pay/manual-lines/order/217
+/api/installer-pay/manual-lines/order/234
+POST /api/installer-pay/manual-lines/6/void {} => 409
+POST /api/installer-pay/manual-lines/99999/void {} => 404
+POST /api/installer-pay/manual-lines/7/void {}
+POST /api/installer-pay/manual-lines/7/void {} => 409
+@installer POST /api/installer-pay/manual-lines/6/void {} => 403
+
+# ---- 재시공 금액 정하기(회계 화면에서 부르는 재시공 구역의 주소)
+@accounting POST /api/installer-pay/remake-line {"order_id": 223, "cycle_id": "re1", "amount": 45000}
+POST /api/installer-pay/remake-line {"order_id": 223, "cycle_id": "re1", "amount": -1} => 400
+POST /api/installer-pay/remake-line {"cycle_id": "re1", "amount": 45000} => 400
+@installer POST /api/installer-pay/remake-line {"order_id": 223, "cycle_id": "re1", "amount": 45000} => 403
+
+# ---- 거리
+POST /api/installer-pay/distances/refresh {"order_ids": [231, 234, 235, 236, 237]}
+POST /api/installer-pay/distances/refresh {"order_ids": []} => 400
+POST /api/installer-pay/distances/refresh {"order_ids": ["가"]} => 400
+@sales POST /api/installer-pay/distances/refresh {"order_ids": [231]} => 403
+@accounting POST /api/installer-pay/distances/manual {"order_id": 235, "km": 72.5, "reason": "섬이라 길이 없음"}
+POST /api/installer-pay/distances/manual {"order_id": 235, "km": -1, "reason": "틀린 값"} => 400
+POST /api/installer-pay/distances/manual {"order_id": 999999, "km": 10, "reason": "없는 주문"} => 404
+@installer POST /api/installer-pay/distances/manual {"order_id": 235, "km": 10, "reason": "기사님이 넣음"} => 403
+/api/installer-pay/month?month=2026-10
+
+# ---- 문의: 기사님이 묻고 회계가 답한다
+@installer POST /api/installer-pay/my/inquiries {"month": "2026-10", "line_ref": {}, "reason": "MISSING_DAY", "message": "14일이 빠졌습니다"} => 201
+@installer POST /api/installer-pay/my/inquiries {"month": "2026-10", "line_ref": {}, "reason": "MISSING_DAY", "message": "14일이 빠졌습니다"} => 400
+@installer2 POST /api/installer-pay/my/inquiries {"month": "2026-10", "line_ref": {"day": "2026-10-03", "kind": "item", "order_id": 214, "item_ref": "idx:0", "item_name": "공틀도어", "amount": 110000}, "reason": "UNITS", "message": "가로가 다릅니다"} => 201
+@installer2 POST /api/installer-pay/my/inquiries {"month": "2026-10", "line_ref": {"day": "2026-10-01", "kind": "item", "order_id": 231, "item_ref": "idx:0", "item_name": "붙박이장", "amount": 110000}, "reason": "UNITS", "message": "남의 줄"} => 400
+@installer POST /api/installer-pay/my/inquiries {"month": "2026-10", "line_ref": {}, "reason": "WHAT", "message": "틀린 까닭"} => 400
+@unlinked POST /api/installer-pay/my/inquiries {"month": "2026-10", "line_ref": {}, "reason": "OTHER", "message": "안 붙은 직원"} => 403
+@partner POST /api/installer-pay/my/inquiries {"month": "2026-10", "line_ref": {}, "reason": "OTHER", "message": "협력사"} => 403
+/api/installer-pay/inquiries?month=2026-10
+@accounting PUT /api/installer-pay/inquiries/3 {"answer": " "} => 400
+@accounting PUT /api/installer-pay/inquiries/3 {"answer": "14일은 다음 달에 넣습니다"}
+@accounting PUT /api/installer-pay/inquiries/3 {"answer": "한 번 더"} => 409
+PUT /api/installer-pay/inquiries/999 {"answer": "없는 문의"} => 404
+@installer PUT /api/installer-pay/inquiries/4 {"answer": "기사님이 답함"} => 403
+@installer /api/installer-pay/my/inquiries?month=2026-10
+@installer2 /erp/my-installer-pay?month=2026-10
+
+# ---- 설정: 운임 미리 셈, 틀린 값, 낡은 화면(409), 기준 주소 찾기, 기사님 폰 화면 막기
+POST /api/installer-pay/settings/freight-preview {"km": 95, "rule": {"free_km": 80, "base": 30000, "step_km": 10, "step_pay": 5000, "round_up_km": 5}}
+POST /api/installer-pay/settings/freight-preview {"km": 10, "rule": {}}
+POST /api/installer-pay/settings/freight-preview {"km": "멀다", "rule": {}} => 400
+POST /api/installer-pay/settings/freight-preview {"km": 95, "rule": {"step_km": 0}} => 400
+@installer POST /api/installer-pay/settings/freight-preview {"km": 95, "rule": {}} => 403
+PUT /api/installer-pay/settings {"base_version": 0, "settings": {"phone_level": "all"}} => 409
+PUT /api/installer-pay/settings {"base_version": 1, "settings": {"origin": {"address": "없는 길 1", "lat": null, "lng": null}}} => 400
+PUT /api/installer-pay/settings {"base_version": 1, "settings": {"workers": [{"name": "마루", "aliases": [], "tax_type": "NONE", "user_id": 2}, {"name": "나래", "aliases": [], "tax_type": "NONE", "user_id": 2}]}} => 400
+PUT /api/installer-pay/settings {"base_version": 1, "settings": {"workers": [{"name": "마루", "aliases": [], "tax_type": "NONE", "user_id": 6}]}} => 400
+@installer PUT /api/installer-pay/settings {"base_version": 1, "settings": {"phone_level": "all"}} => 403
+@accounting PUT /api/installer-pay/settings {"base_version": 1, "settings": {"phone_level": "hidden", "office_phone": "02-000-0000", "pay_day": 10, "origin": {"address": "시험도 새본사길 2", "lat": null, "lng": null}, "price_versions": [{"effective_date": "2026-01-01", "min_day_units": 5, "rates": {"붙박이장": 12000}, "extras": [], "as_items": []}], "category_rules": [{"contains": "붙박이", "category": "붙박이장"}], "workers": [{"name": "마루", "aliases": ["마루기사"], "tax_type": "VAT_10", "user_id": 2}]}}
+@accounting PUT /api/installer-pay/settings {"base_version": 1, "settings": {"phone_level": "all"}} => 409
+@installer /erp/my-installer-pay?month=2026-10
+@installer POST /api/installer-pay/my/inquiries {"month": "2026-10", "line_ref": {}, "reason": "OTHER", "message": "막힌 화면"} => 403
+/api/installer-pay/month?month=2026-10
+# 모르는 폰 화면 값과 빠진 칸은 처음 값으로 채워 저장한다
+PUT /api/installer-pay/settings {"base_version": 2, "settings": {"phone_level": "loud"}}
+/api/installer-pay/settings

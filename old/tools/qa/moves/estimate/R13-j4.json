@@ -1,0 +1,193 @@
+{
+  "moves": {
+    "frontend/estimate/saved/save.ts": {
+      "about": "견적 저장.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorSaveEstimate as 없앰_WdCalculatorSaveEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1792 as 없앰_1792",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1795 as 없앰_1795",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1796 as 없앰_1796",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1799 as 없앰_1799",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1802 as 없앰_1802",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1805 as 없앰_1805",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1808 as 없앰_1808",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1811 as 없앰_1811",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1818 as 없앰_1818",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1826 as 없앰_1826",
+        "static/js/wdcalculator/estimate-lifecycle.js:readShippingState as 없앰_readShippingState",
+        "static/js/wdcalculator/estimate-lifecycle.js:buildEstimatesToSave as estimatesToSave",
+        "static/js/wdcalculator/estimate-lifecycle.js:buildEstimateData as estimateData",
+        "static/js/wdcalculator/estimate-lifecycle.js:restoreSaveButton as 없앰_restoreSaveButton",
+        "static/js/wdcalculator/estimate-lifecycle.js:readOrderIdFromUrl as 없앰_readOrderIdFromUrl",
+        "static/js/wdcalculator/estimate-lifecycle.js:handleSaveEstimate as save",
+        "static/js/wdcalculator/estimate-lifecycle.js:initSaveEstimateButton as startSaveButton"
+      ]
+    },
+    "frontend/estimate/list/add.ts": {
+      "about": "견적 추가 · 고치기.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorAddEstimate as 없앰_WdCalculatorAddEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2036 as 없앰_2036",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2039 as 없앰_2039",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2040 as 없앰_2040",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2043 as 없앰_2043",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2046 as 없앰_2046",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2049 as 없앰_2049",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2052 as 없앰_2052",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2055 as 없앰_2055",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2056 as 없앰_2056",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2057 as 없앰_2057",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2062 as 없앰_2062",
+        "static/js/wdcalculator/estimate-lifecycle.js:getBaseComponents as 없앰_getBaseComponents",
+        "static/js/wdcalculator/estimate-lifecycle.js:compareEstimateIdentity as isSameMakeup",
+        "static/js/wdcalculator/estimate-lifecycle.js:updateExistingEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:handleAddEstimate as addEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:bindFollowUpSaveButtonVisibility as 없앰_bindFollowUpSaveButtonVisibility",
+        "static/js/wdcalculator/estimate-lifecycle.js:initAddEstimateButton as startAddButton"
+      ]
+    },
+    "frontend/estimate/list/events.ts": {
+      "about": "담은 견적 카드의 누름.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:fallbackFormatNumber@2273 as 없앰_fallbackFormatNumber_2273",
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEstimateListEvents as 없앰_WdCalculatorEstimateListEvents",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2280 as 없앰_2280",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2283 as 없앰_2283",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2286 as 없앰_2286",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2287 as 없앰_2287",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2290 as 없앰_2290",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2291 as 없앰_2291",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2292 as 없앰_2292",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2314 as 없앰_2314",
+        "static/js/wdcalculator/estimate-lifecycle.js:deleteEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:copyEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:handleEstimateListClick as onClick",
+        "static/js/wdcalculator/estimate-lifecycle.js:initEstimateListEvents as startListEvents"
+      ]
+    },
+    "frontend/estimate/list/rename.ts": {
+      "about": "견적 이름 고치기 창.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:cleanupInlineNameEdit as 없앰_cleanupInlineNameEdit",
+        "static/js/wdcalculator/estimate-lifecycle.js:commitInlineNameEdit as rename",
+        "static/js/wdcalculator/estimate-lifecycle.js:makeNameModalEl as 없앰_makeNameModalEl",
+        "static/js/wdcalculator/estimate-lifecycle.js:openDisplayNameEditor as openRenameWindow"
+      ]
+    },
+    "frontend/estimate/saved/after-save.ts": {
+      "about": "저장한 뒤 화면 되돌리기.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorRefreshAfterSave as 없앰_WdCalculatorRefreshAfterSave",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2658 as 없앰_2658",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2659 as 없앰_2659",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2660 as 없앰_2660",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2661 as 없앰_2661",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2662 as 없앰_2662",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2672 as 없앰_2672",
+        "static/js/wdcalculator/estimate-lifecycle.js:clearLocalEstimates as 없앰_clearLocalEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:clearSavedRowHighlight as 없앰_clearSavedRowHighlight",
+        "static/js/wdcalculator/estimate-lifecycle.js:stripEstimateIdFromUrl as forgetEstimateInUrl",
+        "static/js/wdcalculator/estimate-lifecycle.js:highlightSavedSidebarRow as markSavedRow",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2768 as refreshAfterSave"
+      ]
+    },
+    "frontend/estimate/main.ts": {
+      "about": "켜는 차례.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEstimateMutationBridge as 없앰_WdCalculatorEstimateMutationBridge",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2837 as 없앰_2837",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2838 as 없앰_2838",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2841 as 없앰_2841",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2842 as 없앰_2842",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2843 as 없앰_2843",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2845 as 없앰_2845",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2846 as 없앰_2846",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2849 as 없앰_2849",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2852 as 없앰_2852",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2855 as 없앰_2855",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2858 as 없앰_2858",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2859 as 없앰_2859",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2860 as 없앰_2860",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2862 as 없앰_2862",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2863 as 없앰_2863",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2864 as 없앰_2864",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2867 as 없앰_2867",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2870 as 없앰_2870",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2871 as 없앰_2871",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2873 as 없앰_2873",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2876 as 없앰_2876",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2877 as 없앰_2877",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2878 as 없앰_2878",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2881 as 없앰_2881",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2887 as 없앰_2887",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2890 as 없앰_2890",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2893 as 없앰_2893",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2896 as 없앰_2896",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2903 as 없앰_2903",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2915 as 없앰_2915",
+        "static/js/wdcalculator/estimate-lifecycle.js:requireMethod as 없앰_requireMethod",
+        "static/js/wdcalculator/estimate-lifecycle.js:initEstimateMutationBridge as startCalculator"
+      ]
+    },
+    "frontend/estimate/saved/from-url.ts": {
+      "about": "주소에 적힌 것으로 시작하기.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorUrlBootstrap as 없앰_WdCalculatorUrlBootstrap",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3202 as 없앰_3202",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3205 as 없앰_3205",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3206 as 없앰_3206",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3223 as 없앰_3223",
+        "static/js/wdcalculator/estimate-lifecycle.js:ensureBackToOrderButton as addBackToOrder",
+        "static/js/wdcalculator/estimate-lifecycle.js:loadEstimateFromUrl as openById",
+        "static/js/wdcalculator/estimate-lifecycle.js:setCustomerNameFromExternal as writeCustomerName",
+        "static/js/wdcalculator/estimate-lifecycle.js:initEmbeddedBridge as listenOrderPage",
+        "static/js/wdcalculator/estimate-lifecycle.js:initUrlBootstrap as startFromUrl"
+      ]
+    },
+    "frontend/estimate/saved/order-match.ts": {
+      "about": "견적과 주문 잇기.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorOrderMatchUI as 없앰_WdCalculatorOrderMatchUI",
+        "static/js/wdcalculator/estimate-lifecycle.js:escapeHtml@3411 as 없앰_escapeHtml_3411",
+        "static/js/wdcalculator/estimate-lifecycle.js:showOrderSelectionModal as chooseOrder",
+        "static/js/wdcalculator/estimate-lifecycle.js:matchEstimateToOrder as linkOrder",
+        "static/js/wdcalculator/estimate-lifecycle.js:handleMatchOrderButtonClick as matchOrder"
+      ]
+    },
+    "frontend/estimate/saved/sidebar.ts": {
+      "about": "저장된 견적 목록.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:bindOrderMatchButtons as listenRow"
+      ]
+    },
+    "frontend/estimate/state.ts": {
+      "about": "화면이 함께 보는 값.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorLoadingState as 없앰_WdCalculatorLoadingState",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3569 as 없앰_3569",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3576 as isLoadingEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3580 as setLoadingEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorCurrentDatabaseEstimateId as 없앰_WdCalculatorCurrentDatabaseEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3600 as 없앰_3600",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3607 as getDatabaseEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3611 as setDatabaseEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorProductsState as 없앰_WdCalculatorProductsState",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3632 as 없앰_3632",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3639 as getProducts",
+        "static/js/wdcalculator/estimate-lifecycle.js:setProducts",
+        "static/js/wdcalculator/estimate-lifecycle.js:onProductsChange",
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEditingEstimateId as 없앰_WdCalculatorEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3679 as 없앰_3679",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3686 as getEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3690 as setEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEstimatesState as 없앰_WdCalculatorEstimatesState",
+        "static/js/wdcalculator/estimate-lifecycle.js:normalizeEstimates as 없앰_normalizeEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:replaceEstimates as 없앰_replaceEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3721 as 없앰_3721",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3728 as getEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3732 as 없앰_3732",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3736 as setEstimates"
+      ]
+    }
+  }
+}

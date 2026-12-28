@@ -1,0 +1,47 @@
+{
+ "moves": {
+  "foms/areas/operations/routes/backup.py": {
+   "about": "백업 상황판 화면과, 백업이 성공했다고 알려 오는 주소.",
+   "from": [
+    "foms/web/admin/backup_status.py:backup_status",
+    "foms/web/admin/backup_status.py:backup_heartbeat"
+   ]
+  },
+  "foms/areas/operations/service/backup.py": {
+   "about": "마지막 백업 기록을 읽어 상황판에 띄울 판정을 만든다.",
+   "from": [
+    "foms/services/backup_status.py:STALE_AFTER_HOURS",
+    "foms/services/backup_status.py:_parse",
+    "foms/services/backup_status.py:evaluate_backup_status",
+    "foms/services/backup_status.py:load_heartbeat"
+   ]
+  },
+  "foms/areas/operations/routes/approvals.py": {
+   "about": "위험한 운영 작업을 관리자가 확인하고 승인하는 화면.",
+   "from": [
+    "foms/web/admin/ops_approvals.py:_normalize_approval_id",
+    "foms/web/admin/ops_approvals.py:ops_approval_review"
+   ]
+  },
+  "foms/areas/operations/service/approvals.py": {
+   "about": "승인 화면에 내보일 값을 가려서 추린다.",
+   "from": [
+    "foms/web/admin/ops_approvals.py:_mask",
+    "foms/web/admin/ops_approvals.py:_masked_detail as masked_detail"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.datetime_kst:now_utc_naive": "foms.core.clock:now_utc_naive",
+  "foms.services.common.dashboard_cache:get_dashboard_redis": "foms.core.cache:get_dashboard_redis",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route",
+  "ops_ingest_bp.route"
+ ]
+}

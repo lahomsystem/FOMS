@@ -1,0 +1,121 @@
+/* ==========================================================================
+   WAM Tokens
+   File: static/css/wam/tokens.css
+   ========================================================================== */
+
+:root {
+  --wam-ref-neutral-0: #ffffff;
+  --wam-ref-neutral-50: #f7f9fc;
+  --wam-ref-neutral-100: #eef2f7;
+  --wam-ref-neutral-200: #e2e8f0;
+  --wam-ref-neutral-500: #64748b;
+  --wam-ref-neutral-700: #334155;
+  --wam-ref-neutral-900: #0f172a;
+
+  --wam-ref-brand-600: #1d4ed8;
+
+  --wam-ref-red-500: #dc2626;
+
+  --wam-ref-overlay-glass: rgba(255, 255, 255, 0.92);
+  --wam-ref-backdrop-blur: blur(16px);
+
+  --wam-ref-status-danger-bg: #fee2e2;
+  --wam-ref-status-danger-fg: #991b1b;
+}
+
+:root {
+  --wam-ref-font-sans: "Segoe UI Variable Text", "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
+
+  --wam-ref-text-xs: 0.75rem;
+  --wam-ref-text-md: 0.875rem;
+  --wam-ref-text-lg: 1rem;
+
+  --wam-ref-leading-xs: 1.3334;
+  --wam-ref-leading-md: 1.4286;
+  --wam-ref-leading-lg: 1.375;
+}
+
+:root {
+  --wam-ref-space-2: 0.5rem;
+  --wam-ref-space-3: 0.75rem;
+  --wam-ref-space-4: 1rem;
+  --wam-ref-space-5: 1.25rem;
+  --wam-ref-space-6: 1.5rem;
+  --wam-ref-space-8: 2rem;
+  --wam-ref-space-10: 2.5rem;
+
+  --wam-ref-radius-lg: 1.125rem;
+  --wam-ref-radius-xl: 1.5rem;
+  --wam-ref-radius-pill: 999px;
+
+  --wam-ref-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+:root {
+  --wam-ref-size-badge-height: 1.75rem;
+  --wam-ref-size-header-min: 5rem;
+  --wam-ref-size-content-max: 60rem;
+
+  --wam-ref-transition-fast: 140ms ease-out;
+
+  --wam-ref-z-header: 20;
+  --wam-ref-z-sticky: 30;
+}
+
+:root {
+  --wam-sys-font-family: var(--wam-ref-font-sans);
+  --wam-sys-bg-page: var(--wam-ref-neutral-50);
+  --wam-sys-surface-card: var(--wam-ref-neutral-0);
+  --wam-sys-surface-subtle: var(--wam-ref-neutral-100);
+  --wam-sys-surface-overlay: var(--wam-ref-overlay-glass);
+
+  --wam-sys-border-subtle: var(--wam-ref-neutral-200);
+
+  --wam-sys-text-primary: var(--wam-ref-neutral-900);
+  --wam-sys-text-secondary: var(--wam-ref-neutral-700);
+  --wam-sys-text-tertiary: var(--wam-ref-neutral-500);
+
+  --wam-sys-action-primary: var(--wam-ref-brand-600);
+
+  --wam-sys-status-danger-bg: var(--wam-ref-status-danger-bg);
+  --wam-sys-status-danger-fg: var(--wam-ref-status-danger-fg);
+
+  --wam-sys-state-error-bg: var(--wam-ref-status-danger-bg);
+  --wam-sys-state-error-border: var(--wam-ref-red-500);
+  --wam-sys-state-error-fg: var(--wam-ref-status-danger-fg);
+
+  --wam-sys-motion-fast: var(--wam-ref-transition-fast);
+
+  --wam-sys-z-header: var(--wam-ref-z-header);
+  --wam-sys-z-sticky: var(--wam-ref-z-sticky);
+}
+
+:root {
+  --wam-comp-header-bg: var(--wam-sys-surface-overlay);
+  --wam-comp-header-backdrop: var(--wam-ref-backdrop-blur);
+  --wam-comp-header-min-height: var(--wam-ref-size-header-min);
+  --wam-comp-header-padding-x: var(--wam-ref-space-5);
+  --wam-comp-header-padding-y: var(--wam-ref-space-4);
+  --wam-comp-header-gap: var(--wam-ref-space-3);
+  --wam-comp-header-shadow: var(--wam-ref-shadow-sm);
+
+  --wam-comp-card-gap: var(--wam-ref-space-4);
+  --wam-comp-card-radius: var(--wam-ref-radius-lg);
+  --wam-comp-section-max-width: var(--wam-ref-size-content-max);
+
+  --wam-comp-badge-radius: var(--wam-ref-radius-pill);
+  --wam-comp-badge-height: var(--wam-ref-size-badge-height);
+  --wam-comp-badge-padding-x: var(--wam-ref-space-3);
+  --wam-comp-badge-font-size: var(--wam-ref-text-xs);
+
+  --wam-comp-state-padding: var(--wam-ref-space-6);
+  --wam-comp-state-gap: var(--wam-ref-space-3);
+  --wam-comp-state-title-size: var(--wam-ref-text-lg);
+  --wam-comp-state-body-max-width: 32rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --wam-comp-header-padding-x: var(--wam-ref-space-6);
+  }
+}

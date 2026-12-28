@@ -1,0 +1,90 @@
+{% extends "admin/layout.html" %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ asset_url('css/contexts/brain/brain.css') }}">
+{% endblock %}
+
+{% block content %}
+{#- HAUD master brain 설계서 7.5 화면 3 항목 카드 — 서버가 그린다(탭은 Bootstrap). '고칠 말 제안' · 은퇴 · 지우기 · 옛 판으로
+    되돌리기 제안만 brain-item-actions.js 가 POST /api/brain/proposals 로 보낸다(제안함으로 — 정본은 승인 뒤 반영 동작이 쓴다).
+    탭 '이웃 지도'(7.5 화면 9 — 1걸음 목록은 서버가 그리고 그림은 brain-neighbours.js 가 탭을 열 때 Cytoscape 를 import()) ·
+    '뇌 보기'(7.6 — 서버가 숨겨 그리고 brain3d-tab.js 가 PC · 하드웨어 WebGL 일 때만 보인다, 열 때만 three.js 를 import()).
+    링크 끝 · 이력 · 이웃은 내 보기 범위 안의 것만. 끝 날이 지난 항목은 '기간 끝남'으로 흐리게(D105). -#}
+{% set it = card.item %}
+{% set td = type_display.get(it.type, (it.type, '', 'fa-circle')) %}
+{% set state = ('brain-state--' ~ it.status if it.status in ('draft', 'retired') else '') ~ (' brain-state--stale' if it.stale else '') ~ (' brain-state--ended' if it.ended else '') %}
+<div class="container-fluid mt-3 mb-5 brain-card brain-type--{{ it.type }}" data-brain-card data-brain-key="{{ it.key }}"
+     data-brain-version="{{ it.version }}" data-current="{{ current|tojson|forceescape }}"
+     data-proposals-url="{{ url_for('brain_review_api.brain_propose') }}"
+     data-inbox-page="{{ url_for('brain_web.index', tab='inbox') }}"
+     data-rollback-action="item_rollback"
+     data-display="{{ display|tojson|forceescape }}"
+     data-item-base="{{ url_for('brain_web.index') }}/items/">
+  <a class="brain-back" href="{{ url_for('brain_web.index') }}"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i>회사 지식</a>
+
+  <div class="brain-card__frame {{ state }}">
+    <div class="brain-card__head">
+      <a class="brain-chip" href="{{ url_for('brain_web.index', tab='table', type=it.type) }}"
+         title="{{ td[0] }} 지식 표로"><i class="fas {{ td[2] }} brain-chip__icon" aria-hidden="true"></i>{{ td[0] }}</a>
+      <h1 class="brain-card__title">{{ card.labels.pref or it.name }}</h1>
+    </div>
+    {#- 설계서 7.9 화면 6 — 맨 위는 사람이 읽는 것만(사용 중 · 기간 끝남 · 낡음 · 기다리는 수정). 확신 · 빠진 링크 · 키 · 판은
+        '한눈에' 탭의 '자세히 보기' 안. -#}
+    <p class="mb-2">
+      <span class="brain-badge brain-badge--{{ it.status }}">{{ '사용 중' if it.status == 'active' else status_labels.get(it.status, it.status) }}</span>
+      {% if it.ended %}<span class="brain-badge brain-badge--ended">기간 끝남 — 찾기 · 표 · 연결에서 빠져요</span>{% endif %}
+      {% if it.stale %}<span class="brain-badge brain-badge--stale">낡음 — 다시 확인할 때</span>{% endif %}
+      {% if it.needs_check %}<span class="brain-badge brain-badge--check">승인을 기다리는 수정 {{ it.open_changes }}개</span>{% endif %}
+      {% if it.internal %}<span class="brain-badge brain-badge--internal">손님에게 말하지 않음 — AI 는 판단에만 써요</span>{% endif %}
+    </p>
+  </div>
+
+  <ul class="nav nav-tabs brain-tabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" id="brain-card-main-btn" data-bs-toggle="tab" data-bs-target="#brain-card-main"
+              type="button" role="tab" aria-controls="brain-card-main" aria-selected="true">한눈에</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="brain-card-history-btn" data-bs-toggle="tab" data-bs-target="#brain-card-history"
+              type="button" role="tab" aria-controls="brain-card-history" aria-selected="false">수정 기록({{ card.history|length }})</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="brain-card-neighbours-btn" data-bs-toggle="tab" data-bs-target="#brain-card-neighbours"
+              type="button" role="tab" aria-controls="brain-card-neighbours" aria-selected="false"
+              data-brain-tab-name="neighbours">연결된 지식({{ around.total }})</button>
+    </li>
+    {#- 뇌 보기 — 휴대폰 · WebGL 없음 · 소프트웨어 그리기면 숨긴 채(brain3d-tab.js 가 판정해 보인다). -#}
+    <li class="nav-item" role="presentation" hidden data-brain3d-tab-item>
+      <button class="nav-link" id="brain-card-brain3d-btn" data-bs-toggle="tab" data-bs-target="#brain-card-brain3d"
+              type="button" role="tab" aria-controls="brain-card-brain3d" aria-selected="false"
+              data-brain-tab-name="brain3d">뇌 보기</button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+    <section class="tab-pane fade show active brain-pane" id="brain-card-main" role="tabpanel" aria-labelledby="brain-card-main-btn" tabindex="0">
+      {% include "brain/partials/card_main.html" %}
+    </section>
+    <section class="tab-pane fade brain-pane" id="brain-card-history" role="tabpanel" aria-labelledby="brain-card-history-btn" tabindex="0">
+      {% include "brain/partials/card_history.html" %}
+    </section>
+    <section class="tab-pane fade brain-pane" id="brain-card-neighbours" role="tabpanel" aria-labelledby="brain-card-neighbours-btn" tabindex="0">
+      {% include "brain/partials/card_neighbours.html" %}
+    </section>
+    <section class="tab-pane fade brain-pane" id="brain-card-brain3d" role="tabpanel" aria-labelledby="brain-card-brain3d-btn" tabindex="0">
+      {% include "brain/partials/card_brain3d.html" %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/brain/brain-view.js') }}" defer></script>
+<script src="{{ asset_url('js/brain/brain-dom.js') }}" defer></script>
+<script src="{{ asset_url('js/brain/brain-review-view.js') }}" defer></script>
+<script src="{{ asset_url('js/brain/brain-item-actions.js') }}" defer></script>
+<script src="{{ asset_url('js/brain/brain-graph-view.js') }}" defer></script>
+<script src="{{ asset_url('js/brain/brain-neighbours.js') }}" defer></script>
+<script src="{{ asset_url('js/brain/brain3d-core.js') }}" defer></script>
+<script src="{{ asset_url('js/brain/brain3d-tab.js') }}" defer></script>
+{% endblock %}

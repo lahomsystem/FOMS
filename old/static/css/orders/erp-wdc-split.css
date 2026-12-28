@@ -1,0 +1,252 @@
+/* PC ERP Order + WDCalculator split view. Mobile keeps the existing tab flow. */
+@media (min-width: 992px) {
+  /* 2026-11-05 점검 A3: 편집 칸이 col-md-8(66%)이라 1440 화면에서 카드 936px · 제품 상세 510px 로
+     안이 비좁았다(좌우 252px 빈 바탕). 1200px 까지 넓히고 좁은 창 · 태블릿 분할 조각에서는 칸을 다 쓴다.
+     계산기 같이 보기(50%) · 네이버 도크는 아래 더 센 선택자가 그대로 덮는다.
+     2026-11-09 사용자: PC 80% 배율(CSS 폭 2400px)에서 1200px 상한이 옛 col-md-8(1600px)보다 좁아
+     "기존주문 변환" 단추가 두 줄로 꺾였다 — 넓은 화면에서는 옛 66.67% 폭을 되살린다(둘 중 큰 쪽). */
+  .erp-edit-shell > .erp-edit-col {
+    flex: 0 0 auto;
+    width: min(100%, max(1200px, 66.6667%));
+    max-width: none;
+  }
+
+  .erp-edit-shell--erp-order.is-wdc-split-open {
+    --erp-wdc-split-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 126px);
+    align-items: stretch;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .erp-edit-shell--erp-order.is-wdc-split-open .erp-edit-col--split-ready {
+    flex: 0 0 50%;
+    max-width: 50%;
+    width: 50%;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .erp-edit-shell--erp-order.is-wdc-split-open .erp-edit-col--split-ready > .card,
+  .erp-edit-shell--erp-order.is-wdc-split-open .erp-wdc-split-card {
+    height: var(--erp-wdc-split-height);
+    min-height: 640px;
+    overflow: hidden;
+  }
+
+  .erp-edit-shell--erp-order.is-wdc-split-open .erp-edit-col--split-ready > .card > .card-body,
+  .erp-wdc-split-frame-wrap {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .erp-edit-shell--erp-order.is-wdc-split-open .erp-edit-col--split-ready > .card > .card-body {
+    height: calc(var(--erp-wdc-split-height) - 55px);
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .erp-wdc-split-pane {
+    flex: 0 0 50%;
+    max-width: 50%;
+    width: 50%;
+  }
+
+  .erp-wdc-split-card {
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.10);
+  }
+
+  .erp-wdc-split-frame-wrap {
+    position: relative;
+    height: calc(var(--erp-wdc-split-height) - 65px);
+    background: #f8fafc;
+  }
+
+  .erp-wdc-split-frame-wrap iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #f8fafc;
+  }
+
+  .erp-wdc-split-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    color: #64748b;
+    background: #f8fafc;
+  }
+
+  .erp-wdc-split-frame-wrap.is-loaded .erp-wdc-split-loading {
+    display: none;
+  }
+
+  .erp-wdc-split-toggle[aria-expanded="true"] {
+    color: #fff;
+    background: #0dcaf0;
+    border-color: #0dcaf0;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .erp-wdc-split-pane,
+  .erp-wdc-split-toggle {
+    display: none !important;
+  }
+}
+
+/* 태블릿 가로(하이브리드 밴드) "계산기 같이 보기" — coarse landscape arm (프레임 13, 2026-07-13).
+   토글/pane 은 이미 ≥992 게이트로 진짜 터치 태블릿 가로에서도 표시·동작한다(데스크톱 전용
+   아님): 토글은 마크업의 `d-lg-inline-flex`(≥992 표시), split 레이아웃은 위 `@media
+   (min-width:992px)` 블록, JS(erp-wdc-split.js)는 matchMedia 게이트 없이 요소 존재만으로 배선.
+   이 arm 은 (1) coarse landscape 에서 그 지원을 명시적으로 못박고(base 게이트 축소 회귀 방지),
+   (2) 토글·닫기 버튼을 44px 터치 타깃으로 보정한다. split pane 로직·postMessage 는 무변경.
+   foms 토큰 소비(미로드 시 44px 폴백). */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .erp-wdc-split-toggle {
+    display: inline-flex !important; /* coarse landscape 에서 토글 표시를 명시 유지(게이트 arm) */
+    align-items: center;
+    min-height: var(--foms-touch-target-comfortable, 44px);
+  }
+  #erpWdcSplitClose {
+    min-height: var(--foms-touch-target-comfortable, 44px);
+  }
+}
+
+/* Embedded WDCalculator: PC calculator is fixed even when iframe width is below Bootstrap lg. */
+.wdcalculator-container--embedded {
+  --wdcalculator-shell-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 1.5rem);
+  padding: 0.75rem !important;
+}
+
+.wdcalculator-embedded-layout > .container-fluid {
+  min-height: calc(100vh / var(--foms-ui-zoom, 1));
+  overflow: hidden !important;
+}
+
+.wdcalculator-container--embedded .wdcalculator-shell {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  height: var(--wdcalculator-shell-height);
+  min-height: var(--wdcalculator-shell-height);
+  max-height: var(--wdcalculator-shell-height);
+  overflow: hidden;
+}
+
+.wdcalculator-container--embedded .wdcalculator-main-column {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+.wdcalculator-container--embedded .wdcalculator-main-scroll {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 0;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.wdcalculator-container--embedded .wdcalculator-main-scroll > .d-flex:first-child {
+  margin-bottom: 0.75rem !important;
+}
+
+.wdcalculator-container--embedded .wdcalculator-main-scroll > .d-flex:first-child h1 {
+  font-size: 1.15rem;
+}
+
+.wdcalculator-container--embedded .wdcalculator-main-scroll > .d-flex:first-child a[href*="product-settings"] {
+  display: none;
+}
+
+.wdcalculator-container--embedded .wdcalculator-main-scroll > .row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.wdcalculator-container--embedded .wdcalculator-main-scroll > .row > .col-lg-7 {
+  flex: 0 0 58.333333%;
+  max-width: 58.333333%;
+}
+
+.wdcalculator-container--embedded .wdcalculator-main-scroll > .row > .col-lg-5 {
+  flex: 0 0 41.666667%;
+  max-width: 41.666667%;
+}
+
+.wdcalculator-container--embedded .wdcalculator-main-scroll > .row > .col-lg-12,
+.wdcalculator-container--embedded .wdcalculator-main-scroll > .row.mt-4 > .col-12 {
+  flex: 0 0 100%;
+  max-width: 100%;
+}
+
+.wdcalculator-container--embedded .card {
+  box-shadow: none !important;
+}
+
+.wdcalculator-container--embedded .saved-estimates-sidebar {
+  display: none !important;
+}
+
+.wdcalculator-container--embedded.is-saved-estimates-open .saved-estimates-sidebar {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 1060;
+  display: flex !important;
+  width: min(360px, calc(calc(100vw / var(--foms-ui-zoom, 1)) - 2rem));
+  height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 2rem);
+  max-width: calc(calc(100vw / var(--foms-ui-zoom, 1)) - 2rem);
+  margin: 0 !important;
+}
+
+.wdcalculator-container--embedded.is-saved-estimates-open .saved-estimates-card {
+  width: 100%;
+  max-height: none !important;
+  border: 0;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.28) !important;
+}
+
+.wd-embedded-saved-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(15, 23, 42, 0.36);
+}
+
+.wdcalculator-container--embedded:not(.is-saved-estimates-open) .wd-embedded-saved-backdrop,
+.wd-embedded-saved-backdrop[hidden] {
+  display: none !important;
+}
+
+/* 진행 중인 견적 카드 — 아이콘 4개(이름·수정·복사·삭제) 2x2 정렬 */
+.estimate-card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 30px);
+    gap: 4px;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+.estimate-card-actions .btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    line-height: 1;
+    margin: 0;
+}
