@@ -17,6 +17,7 @@ from sqlalchemy import and_, exists, func, or_
 
 from foms.services.orders.as_drawing import AS_DRAWING_STATUS_KEY, OPEN_STATUSES as AS_DRAWING_OPEN_STATUSES
 from foms.services.orders.drawing_factory import DRAWING_FIX_KEY
+from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.production.ship_dates import window_condition
 from models import Order, OrderConstructionAttempt
 
@@ -131,6 +132,30 @@ def build_drawing_queue_filter(*, include_confirmed: bool = False, as_search_cla
     if as_search_clause is not None:
         conditions.append(and_(Order.erp_stage_code.in_(AS_DRAWING_STAGE_CODES), as_search_clause))
     return or_(*conditions)
+
+
+def sees_unassigned_in_mine(user: Any) -> bool:
+    """'내 것만'을 켜도 도면 담당이 없는 주문까지 봐야 하는 사람인지. 담당을 정하는 도면팀이 그렇다."""
+    return bool(user) and user.role != 'ADMIN' and normalize_team(user.team) == 'DRAWING'
+
+
+def is_unassigned_for(user: Any, document: Any, assignee_ids: Any) -> bool:
+    """도면 담당이 없어서 이 사람의 '내 것만'에 드는 주문인지."""
+    return not assignee_ids and not document.get('drawing_assignees') and sees_unassigned_in_mine(user)
+
+
+def unassigned_queue_filter():
+    """도면 담당을 아직 안 정한 도면 작업실 주문(SQL)."""
+    paths = (('assignments', 'drawing_assignee_user_ids'), ('assignments', 'drawing_assignees'), ('drawing_assignees',))
+    values = [Order.structured_data[path].as_string() for path in paths]
+    return and_(build_drawing_queue_filter(), *[or_(value.is_(None), value.in_(('', '[]'))) for value in values])
+
+
+def with_unassigned(user: Any, mine_clause: Any | None) -> Any | None:
+    """'내 것만' 조건(SQL)에 담당이 없는 주문을 더한다. 도면팀이 아니거나 조건이 없으면 그대로 돌려준다."""
+    if mine_clause is None or not sees_unassigned_in_mine(user):
+        return mine_clause
+    return or_(mine_clause, unassigned_queue_filter())
 
 
 def fetch_drawing_seed_order_ids(
