@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 import itertools
 import re
+from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any
 
@@ -29,8 +30,18 @@ class FrozenDatetime(datetime.datetime):
         return CLOCK[0]
 
 
+def stamp(mapper: Any, connection: Any, draft: OrderDraft) -> None:
+    """저장 시각을 비워 둔 새 줄에 고정한 시계의 시각을 적는다.
+
+    모델의 기본값 함수를 바꿔치기하면 안 된다. SQLAlchemy 는 그 표에 처음 쓸 때 기본값을 외워 두므로,
+    앞서 다른 시험이 같은 표에 쓴 적이 있으면 바꾼 값이 쓰이지 않는다.
+    """
+    if draft.updated_at is None:
+        draft.updated_at = CLOCK[0]
+
+
 @pytest.fixture(autouse=True)
-def frozen(monkeypatch: pytest.MonkeyPatch) -> None:
+def frozen(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     CLOCK[0] = NOW
     clock = SimpleNamespace(datetime=FrozenDatetime, timedelta=datetime.timedelta)
     for module in (old_drafts, new_drafts):
@@ -38,8 +49,9 @@ def frozen(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(module, "get_today_kst", lambda: datetime.date(2026, 1, 2))
     for module in (old_blank, new_blank):
         monkeypatch.setattr(module, "orderer_select_options", lambda: ["첫발주사", "둘째"])
-    # 새 줄의 저장 시각은 모델 기본값이 적으므로 그것도 같은 시계로 맞춘다.
-    monkeypatch.setattr(OrderDraft.__table__.c.updated_at.default, "arg", lambda context: CLOCK[0])
+    event.listen(OrderDraft, "before_insert", stamp)
+    yield
+    event.remove(OrderDraft, "before_insert", stamp)
 
 
 USER_IDS = itertools.count(790_001)
