@@ -1,0 +1,11 @@
+{
+  "screens": {
+    "account-profile": "main.ts"
+  },
+  "styles": {
+    "account-login.css": "login.css",
+    "account-register.css": "register.css",
+    "account-password-reset.css": "password-reset.css",
+    "account-profile.css": "profile.css"
+  }
+}

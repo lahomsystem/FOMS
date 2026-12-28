@@ -1,0 +1,9 @@
+{
+  "moves": {
+    "templates/account/layout.html": {"about": "로그인 구역 화면의 바깥 틀.", "from": ["templates/auth/layout.html"]},
+    "templates/account/login.html": {"about": "로그인 화면.", "from": ["templates/auth/login.html"]},
+    "templates/account/register.html": {"about": "가입 신청 화면.", "from": ["templates/auth/register.html"]},
+    "templates/account/password_reset_request.html": {"about": "비밀번호 재설정 요청 화면.", "from": ["templates/auth/password_reset_request.html"]},
+    "templates/account/profile.html": {"about": "내 정보 화면.", "from": ["templates/auth/profile.html"]}
+  }
+}

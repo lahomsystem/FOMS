@@ -1,0 +1,10 @@
+{# Page-local CSS must live in the shell fragment (not only dashboard.html
+   {% block styles %}). erp-shell preloadFragmentStylesheets scans fragment
+   HTML for <link rel=stylesheet> and injects them into document.head *before*
+   #main-content swap — without these links, bottom-tab first entry FOUC's the
+   visit hero styles. Same URL as dashboard.html styles block. #}
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-heroes.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-v2-domain-heroes.css') }}">{% endif %}
+<link rel="stylesheet" href="{{ asset_url('css/measurement/foms-route-strip.css') }}">
+{% if area_is_new('alimtalk') %}<link rel="stylesheet" href="{{ asset_url('dist/alimtalk-trace.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/orders/erp-alimtalk-trace.css') }}">{% endif %}
+{% include 'measurement/partials/dashboard_main.html' %}
+{% include 'measurement/partials/dashboard_scripts.html' %}

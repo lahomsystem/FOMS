@@ -1,0 +1,53 @@
+{# 주문서에 딸린 창 · 모양 · 스크립트. #}
+{% include "orders/partials/erp_stage_override_modal.html" %}
+{% include "cs/partials/as_push_confirm_modal.html" %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-attachment-order.css') }}">
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-preview-zoom.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>{% endif %}
+{# 알림톡을 보낸 흔적의 모양. 태블릿 실측 화면도 같은 파일을 쓴다. #}
+{% if area_is_new('alimtalk') %}<link rel="stylesheet" href="{{ asset_url('dist/alimtalk-trace.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/orders/erp-alimtalk-trace.css') }}">{% endif %}
+{% if area_is_new('alimtalk') %}<script src="{{ asset_url('dist/alimtalk-send.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/erp-alimtalk-send.js') }}" defer></script>{% endif %}
+{% if area_is_new('share') %}<link rel="stylesheet" href="{{ asset_url('dist/share-send.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/orders/erp-share.css') }}">{% endif %}
+{% if area_is_new('share') %}<script src="{{ asset_url('dist/share-send.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/erp-share.js') }}" defer></script>{% endif %}
+<script src="{{ asset_url('js/foms/drawing-item-cancel.js') }}" defer></script>
+{# 컨펌하기 전에 도면 한 장을 빼는 창. 첨부의 도면 카드에 있는 단추가 연다. #}
+<script src="{{ asset_url('js/foms/drawing-remove-one.js') }}" defer></script>
+<script src="{{ asset_url('js/cs/as-attachment-order.js') }}" defer></script>
+<script src="{{ asset_url('js/cs/as-push-confirm.js') }}" defer></script>
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-images.css') }}">
+{# AS 를 접수하기 전에 시공 완료로 처리할지 묻는 창. #}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-finish-ask.css') }}">
+<script src="{{ asset_url('js/cs/as-finish-ask.js') }}" defer></script>
+<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-as.css') }}">
+{% if area_is_new('order_changes') %}<script src="{{ asset_url('dist/order-changes-reason.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-change-reason.js') }}" defer></script>{% endif %}
+{# AS 접수를 고치는 창의 접수 취소 단추. 까닭은 아래 까닭 창에서 받는다. #}
+<script src="{{ asset_url('js/orders/erp-as-cancel.js') }}" defer></script>
+{# 같은 창의 방문 없이 종료 단추. 까닭을 받고 AS 를 완료로 닫는다. #}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-close-no-visit.css') }}">
+<script src="{{ asset_url('js/orders/erp-as-close-no-visit.js') }}" defer></script>
+{# 관리자가 막힌 일을 까닭을 적고 진행하는 창. 창과 두 스크립트 가운데 하나라도 빠지면 눌러도 아무 일이 없다. #}
+{% include 'partials/shared/foms_reason_sheet.html' %}
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
+{% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
+{# 네이버에서 들어온 주문의 원래 내용을 옆에 띄운다. #}
+{% if area_is_new('naver_dock') %}{% include 'naver_dock/assets.html' %}{% else %}<link rel="stylesheet" href="{{ asset_url('css/orders/erp-naver-dock.css') }}">
+<script src="{{ asset_url('js/orders/erp-naver-dock.js') }}" defer></script>
+{# 예약금 옆에 네이버 쿠폰을 보여 준다. 값은 화면에 함께 온 #naver-origin-data 에서 읽는다. #}
+<link rel="stylesheet" href="{{ asset_url('css/orders/erp-naver-coupon.css') }}">
+<script src="{{ asset_url('js/orders/erp-naver-coupon.js') }}" defer></script>{% endif %}
+{% if flag_spec_picker %}
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/category-picker.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/multi-add-picker.css') }}">
+{% endif %}
+{% if flag_inline %}
+{% if flag_offline_sw %}
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-sync.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/sync.js') }}" defer></script>{% endif %}
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-offline-queue.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/offline-queue.js') }}" defer></script>{% endif %}
+{% endif %}
+{% if area_is_new('order_new') %}<script src="{{ asset_url('dist/order-new-product-rows.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/product-item.js') }}" defer></script>{% endif %}
+{% endif %}
+<script src="{{ asset_url('js/runtime/column-resizer.js') }}" defer></script>
+{# 주문서 묶음은 위 스크립트들이 내놓은 것을 찾아 쓰므로 맨 끝에 싣는다. #}
+<script src="{{ asset_url('dist/order-edit.js') }}" defer></script>
+{# 실리자마자 내 역할을 보고 단계 옮기기 단추를 숨길지 정한다. 역할은 바로 위 묶음이 내놓으니 그 뒤에 둔다. #}
+{% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/erp-stage-override.js') }}" defer></script>{% endif %}

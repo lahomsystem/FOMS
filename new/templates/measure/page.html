@@ -1,0 +1,15 @@
+{# 실측 현황 화면의 틀.
+#}{% extends "measurement/layout.html" %}
+
+{% block styles %}
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-heroes.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-v2-domain-heroes.css') }}">{% endif %}
+{% if area_is_new('alimtalk') %}<link rel="stylesheet" href="{{ asset_url('dist/alimtalk-trace.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/orders/erp-alimtalk-trace.css') }}">{% endif %}
+{% endblock %}
+
+{% block content %}
+{% include 'measure/body.html' %}
+{% endblock %}
+
+{% block scripts %}
+{% include 'measure/scripts.html' %}
+{% endblock %}

@@ -1,0 +1,129 @@
+{#- 휴대폰 작업 목록의 주문 카드. 주소 · 연락처 특이사항(address_note · phone_note)은 넘긴 화면에서만 그 줄 바로 밑에 나온다. -#}
+{% from 'frame/pieces/channel_mark.html' import channel_mark %}
+{% from 'frame/pieces/channel_mark.html' import partner_mark, partner_push_marks %}
+{% macro render_queue_card_v2(order, can_edit=false, task_action=None, badge_modifier=None, badge_text=None, task_actions=None, edit_return_to=None, detail_return_to=None, edit_label='주문 수정', show_last_call=false, detail_slot=None, aux_slot=None, address_note=None, phone_note=None) -%}
+  {% set primary_alerts = [] %}
+  {% if order.alerts.urgent %}
+    {% set _ = primary_alerts.append({'label': '긴급', 'class': 'foms-badge--alert'}) %}
+  {% endif %}
+  {% if order.alerts.drawing_overdue %}
+    {% set _ = primary_alerts.append({'label': '도면 지연', 'class': 'foms-badge--alert'}) %}
+  {% endif %}
+  {% if order.alerts.measurement_d4 %}
+    {% set _ = primary_alerts.append({'label': '실측 임박', 'class': 'foms-badge--alert'}) %}
+  {% endif %}
+  {% if order.alerts.construction_d3 %}
+    {% set _ = primary_alerts.append({'label': '시공 임박', 'class': 'foms-badge--alert'}) %}
+  {% endif %}
+  {% if order.alerts.production_d2 %}
+    {% set _ = primary_alerts.append({'label': '생산 임박', 'class': 'foms-badge--alert'}) %}
+  {% endif %}
+
+  {% set schedule = order | queue_card_schedule %}
+  {% set schedule_label = schedule.label %}
+  {% set schedule_value = schedule.value %}
+
+  {% set safe_phone = (order.phone or '')|replace('-', '')|replace(' ', '') %}
+  {% set has_phone = safe_phone and safe_phone != '-' %}
+  {% set safe_manager_phone = (order.manager_phone or '')|replace('-', '')|replace(' ', '') %}
+  {% set has_manager_phone = safe_manager_phone and safe_manager_phone != '-' %}
+  {% set has_address = order.address and order.address != '-' %}
+  {% set badge_mod = badge_modifier or order.stage_badge_modifier|default('--received') %}
+  {% set badge_label = badge_text or order.stage_badge_label|default(order.stage or '-') %}
+  {% set workflow_stage = order.stage_code|default(order.stage|default('')) %}
+
+  {#- 고객 '부재중' 거르기: 마지막 통화 결과에서 뽑는다. 이미 읽어 온 줄만 보므로 DB 를 더 읽지 않는다.
+      show_last_call 을 넘긴 화면(주문 CS 목록)에만 속성과 배지가 생긴다. -#}
+  {% set _lc_calls = (order.structured_data or {}).get('calls') if show_last_call else None %}
+  {% set _last_call = _lc_calls[-1] if _lc_calls else None %}
+  {% set _last_call_result = _last_call.result if _last_call else '' %}
+
+  <article class="queue-card foms-queue-card-v2" data-order-id="{{ order.id }}" data-workflow-stage="{{ workflow_stage }}"{% if show_last_call %} data-foms-last-call="{{ _last_call_result }}"{% endif %}{% if order.remaining_construction_note %} data-remaining-construction="{{ order.remaining_construction_note }}"{% endif %}{% if order.production_split_note %} data-production-split-note="{{ order.production_split_note }}"{% endif %}{% if order.item_done_visit_date %} data-visit-date="{{ order.item_done_visit_date }}"{% endif %}>
+{% include 'frame/pieces/queue_card_head.html' %}
+
+    {# 지금 할 일 칩은 두지 않는다. 머리의 단계 배지와 같은 말이 겹친다. #}
+
+    {% if order.attachments_count is defined and order.attachments_count > 0 %}
+      {% set preview_items = order.attachment_preview_items or [] %}
+      {% set preview_urls = order.attachment_preview_urls or order.attachment_previews or [] %}
+      {% set attach_aria_prefix = '도면' if order.drawing_preview_only|default(false) else '첨부' %}
+      {# 미리보기는 5장까지 보인다. 나머지는 큰 화면 보기에서 넘겨 볼 수 있게 그림 없이 자리만 둔다. #}
+      {% set _visible_thumbs = 5 %}
+      <div
+        class="queue-card__attachments foms-queue-card-v2__attachments"
+        aria-label="{{ attach_aria_prefix }} {{ order.attachments_count }}건"
+        data-foms-erp-attachment-preview-gallery
+        data-foms-erp-attachment-preview-readonly="true">
+        {% if preview_items %}
+          {% for item in preview_items %}
+            {% if loop.index0 < _visible_thumbs %}
+            <img
+              class="queue-card__attach-thumb foms-queue-card-v2__attach-thumb"
+              src="{{ item.thumb }}"
+              alt="{{ item.label|default('첨부') }}"
+              loading="lazy"
+              decoding="async"
+              data-foms-erp-attachment-view-url="{{ item.view }}"
+              data-foms-erp-attachment-download-url="{{ item.download|default(item.view) }}"
+              data-foms-erp-attachment-label="{{ item.label|default('첨부') }}">
+            {% else %}
+            <span
+              class="queue-card__attach-thumb queue-card__attach-thumb--gallery-only foms-queue-card-v2__attach-thumb foms-queue-card-v2__attach-thumb--gallery-only"
+              aria-hidden="true"
+              data-foms-erp-attachment-view-url="{{ item.view }}"
+              data-foms-erp-attachment-download-url="{{ item.download|default(item.view) }}"
+              data-foms-erp-attachment-label="{{ item.label|default('첨부') }}"></span>
+            {% endif %}
+          {% endfor %}
+          {% set _more_n = preview_items|length - _visible_thumbs %}
+          {% if not order.drawing_preview_only|default(false) and order.attachments_count > preview_items|length %}
+            {% set _more_n = order.attachments_count - _visible_thumbs %}
+          {% endif %}
+          {% if _more_n > 0 %}
+            <span class="queue-card__attach-more foms-queue-card-v2__attach-more" role="button" tabindex="0" data-foms-erp-attachment-preview-more="+{{ _more_n }}">+{{ _more_n }}</span>
+          {% endif %}
+        {% elif preview_urls %}
+          {% for url in preview_urls %}
+            {% if loop.index0 < _visible_thumbs %}
+            <img
+              class="queue-card__attach-thumb foms-queue-card-v2__attach-thumb"
+              src="{{ url }}"
+              alt="첨부"
+              loading="lazy"
+              decoding="async"
+              data-foms-erp-attachment-view-url="{{ url }}"
+              data-foms-erp-attachment-download-url="{{ url }}"
+              data-foms-erp-attachment-label="첨부">
+            {% else %}
+            <span
+              class="queue-card__attach-thumb queue-card__attach-thumb--gallery-only foms-queue-card-v2__attach-thumb foms-queue-card-v2__attach-thumb--gallery-only"
+              aria-hidden="true"
+              data-foms-erp-attachment-view-url="{{ url }}"
+              data-foms-erp-attachment-download-url="{{ url }}"
+              data-foms-erp-attachment-label="첨부"></span>
+            {% endif %}
+          {% endfor %}
+          {% set _more_n = preview_urls|length - _visible_thumbs %}
+          {% if not order.drawing_preview_only|default(false) and order.attachments_count > preview_urls|length %}
+            {% set _more_n = order.attachments_count - _visible_thumbs %}
+          {% endif %}
+          {% if _more_n > 0 %}
+            <span class="queue-card__attach-more foms-queue-card-v2__attach-more" role="button" tabindex="0" data-foms-erp-attachment-preview-more="+{{ _more_n }}">+{{ _more_n }}</span>
+          {% endif %}
+        {% else %}
+          {% set _thumb_n = [order.attachments_count, _visible_thumbs]|min %}
+          {% for _ in range(_thumb_n) %}
+            <span class="queue-card__attach-thumb foms-queue-card-v2__attach-thumb"></span>
+          {% endfor %}
+          {% if order.attachments_count > _visible_thumbs %}
+            <span class="queue-card__attach-more foms-queue-card-v2__attach-more">+{{ order.attachments_count - _visible_thumbs }}</span>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endif %}
+
+{% include 'frame/pieces/queue_card_body.html' %}
+
+{% include 'frame/pieces/queue_card_footer.html' %}
+  </article>
+{%- endmacro %}

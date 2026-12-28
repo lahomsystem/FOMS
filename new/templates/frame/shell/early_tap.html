@@ -1,0 +1,114 @@
+{# 화면이 보인 뒤 스크립트가 다 실릴 때까지, 그사이 누른 단추가 헛눌리지 않게 한다. 다 실린 뒤에는 뒤로 단추만 맡는다.
+   뒤로와 통합 검색은 여기서 바로 하고, 나머지는 기억해 두었다가 그 단추가 준비되면 한 번만 다시 누른다. #}
+<script data-foms-run-once="erp-mobile-early-tap">{# noqa: FOMS1 — 다른 스크립트가 실리기 전에 누른 것을 잡아야 한다 #}
+(() => {
+  if (window.__FOMS_EARLY_TAP_BOUND) return;
+  window.__FOMS_EARLY_TAP_BOUND = true;
+
+  const MAX_WAIT_MS = 4000;
+  let domReady = false;
+  let pending = null;
+
+  function goBack(button) {
+    if (window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+    const fallback = (button.getAttribute('data-foms-shell-back-href') || '').trim();
+    window.location.href = fallback || document.referrer || '/erp/dashboard';
+  }
+
+  function emptyInput() {
+    const input = document.getElementById('foms-search-input');
+    if (!input) return false;
+    input.value = '';
+    input.focus();
+    return true;
+  }
+
+  // 여기서 열었다는 표시를 남기면 검색 스크립트가 이어받는다.
+  function openSearch(dialog) {
+    if (dialog.open) return;
+    dialog.showModal();
+    dialog.setAttribute('data-foms-early-open', '1');
+    emptyInput();
+  }
+
+  function closeSearch(dialog) {
+    dialog.close();
+    dialog.removeAttribute('data-foms-early-open');
+  }
+
+  function earlySearch(target) {
+    const dialog = window.__FOMS_SEARCH_OVERLAY_BOUND ? null : document.getElementById('foms-search-overlay');
+    if (!dialog || !dialog.showModal) return false;
+    if (target.closest('[data-foms-search-open]')) {
+      openSearch(dialog);
+      return true;
+    }
+    if (!dialog.open || !dialog.contains(target)) return false;
+    if (target.closest('[data-foms-search-close]')) {
+      closeSearch(dialog);
+      return true;
+    }
+    return !!target.closest('[data-foms-search-clear]') && emptyInput();
+  }
+
+  const click = (button) => button.click();
+  const KINDS = [
+    {
+      selector: '[data-bs-toggle="offcanvas"][data-bs-target="#erp-mobile-menu-drawer"]',
+      ready: () => !!(window.bootstrap && window.bootstrap.Offcanvas),
+      // 다시 누르면 그사이 열린 서랍이 닫히므로 열기만 한다.
+      replay: (button) => {
+        const drawer = document.getElementById('erp-mobile-menu-drawer');
+        if (drawer) window.bootstrap.Offcanvas.getOrCreateInstance(drawer).show(button);
+      },
+    },
+    { selector: '[data-foms-day-tile]', ready: (button) => !!button.closest('[data-foms-tower][data-foms-tower-bound="1"]'), replay: click },
+    // 더보기는 준비됐다는 표시가 없어, 문서를 다 읽었으면 준비된 것으로 본다.
+    { selector: '[data-foms-more-open]', ready: () => domReady, replay: click },
+  ];
+
+  function flush() {
+    if (!pending) return;
+    const { kind, button, at, url } = pending;
+    const stale = Date.now() - at > MAX_WAIT_MS || window.location.href !== url || !button.isConnected;
+    if (!stale && !kind.ready(button)) return;
+    pending = null;
+    if (stale) return;
+    try {
+      kind.replay(button);
+    } catch (error) {
+      console.warn('[erp-mobile-early-tap] 다시 누르기 실패', error);
+    }
+  }
+
+  document.addEventListener('click', ({ target }) => {
+    if (!target.closest) return;
+    pending = null;
+    const back = target.closest('[data-foms-shell-back]');
+    if (back) {
+      goBack(back);
+      return;
+    }
+    if (earlySearch(target)) return;
+    const kind = KINDS.find(({ selector }) => target.closest(selector));
+    if (!kind) return;
+    const button = target.closest(kind.selector);
+    if (!kind.ready(button)) pending = { kind, button, at: Date.now(), url: window.location.href };
+  }, true);
+
+  // 스크립트가 하나 돌 때마다 준비됐는지 본다. load 는 위로 올라오지 않아 내려가는 길에서 듣는다.
+  document.addEventListener('load', flush, true);
+  document.addEventListener('DOMContentLoaded', () => {
+    domReady = true;
+    window.setTimeout(flush, 0);
+  });
+  window.addEventListener('load', () => {
+    document.removeEventListener('load', flush, true);
+    flush();
+  });
+  window.addEventListener('pagehide', () => { pending = null; });
+})();
+</script>
