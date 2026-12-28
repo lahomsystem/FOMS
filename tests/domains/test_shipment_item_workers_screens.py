@@ -283,7 +283,7 @@ def test_assets_pins_and_js_rules() -> None:
     assert pins["ship-item-workers.js"] == "20261207b" and pins["tablet-ship-assign.js"] == "20261224a"
     assert entry.index("ship-item-workers.js") < entry.index("tablet-ship-assign.js?")
     assert "'/static/js/shipment/ship-sep-items.js" not in entry and not (ROOT / "static/js/shipment/ship-sep-items.js").exists()
-    assert "SHIP_JS_V = '20261225b'" in entry
+    assert "SHIP_JS_V = '20261228a'" in entry
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
     assert "shipment-entry.js') }}?v=20261228a" in scripts
     main = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
