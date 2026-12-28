@@ -1,5 +1,6 @@
 /** 한 줄을 확인하거나 취소한다. 누르는 즉시 바꿔 보이고, 저장하지 못하면 되돌린다. */
 import { postData, reasonOf, reasonText } from '../../shell/api';
+import { shell } from '../../shell/bridges/shell';
 import { toast } from '../../shell/shared-scripts';
 import { keepList, listOf, type Checklist, type Row } from './lists';
 
@@ -32,6 +33,8 @@ export async function toggle(orderId: number, sheetId: string, rowId: string, re
   try {
     await postData(`/api/orders/${orderId}/install-checklist/check`,
       { sheet_id: sheetId, item_id: rowId, checked: !before.done }, (_, body) => reasonText(body?.error) || FAILED);
+    // 받아 둔 화면에는 누르기 전 값이 있다. 나갔다 다시 들어와도 확인한 것이 그대로 보이게 버린다.
+    shell()?.invalidateFragmentCache(true);
   } catch (error) {
     mark(orderId, sheetId, rowId, before);
     redraw();
