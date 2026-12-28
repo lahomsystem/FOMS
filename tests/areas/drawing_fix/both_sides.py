@@ -11,6 +11,7 @@ import datetime
 import itertools
 import json
 import logging
+import threading
 import uuid
 from types import ModuleType
 from typing import Any, Callable, Iterable
@@ -43,6 +44,9 @@ from tests.support.drawing_new_names import found_names
 MODULES = (old_fix, old_read, old_factory, old_marks, old_requests, old_transfer, old_hotfix, new_fix_routes, new_fix, new_read,
            new_factory_routes, new_factory, new_marks, new_requests, new_transfer, new_hotfix)
 NOW = datetime.datetime(2026, 11, 28, 3, 0, 0, 123456)
+
+#: 앞선 시험이 돌려놓지 않은 DB 연결을 파이썬이 거둘 때 나는 알림. 언제 거두는지는 견주는 요청과 상관이 없다.
+NOT_OURS = "foms.platform.db_leak_trace"
 
 Call = Callable[[], Any]
 
@@ -80,10 +84,12 @@ class _LogKeeper(logging.Handler):
 
     def __init__(self, trace: list[Any]) -> None:
         super().__init__(logging.WARNING)
-        self.trace = trace
+        self.trace, self.owner = trace, threading.get_ident()
 
     def emit(self, record: logging.LogRecord) -> None:
-        """글과 함께 붙은 예외의 이름을 적는다."""
+        """글과 함께 붙은 예외의 이름을 적는다. 앞선 시험이 남긴 스레드의 로그는 뺀다."""
+        if record.thread != self.owner or record.name == NOT_OURS:
+            return
         error = record.exc_info[0].__name__ if record.exc_info and record.exc_info[0] else None
         self.trace.append(["log", record.levelname, record.getMessage(), error])
 
@@ -148,7 +154,8 @@ class BothSides:
         session, keeper = db_session(), _LogKeeper(trace)
 
         def on_sql(_conn: Any, _cursor: Any, statement: str, *_rest: Any) -> None:
-            trace.append(["sql", " ".join(statement.split())])
+            if threading.get_ident() == keeper.owner:  # 앞선 시험이 남긴 스레드가 물은 것은 이 요청이 한 일이 아니다
+                trace.append(["sql", " ".join(statement.split())])
 
         def on_commit(current: Any) -> None:
             if current.in_nested_transaction():  # 안쪽 구간만 닫는 것이라 아직 저장되지 않았다
