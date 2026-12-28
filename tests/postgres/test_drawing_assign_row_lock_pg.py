@@ -8,20 +8,44 @@
 """
 from __future__ import annotations
 
+import copy
 import threading
+import time
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.orm import Query
+from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 from models import Order, User
 from tests.postgres._helpers import pg_session, time_suffix
-from tests.support.pg_row_lock_race import final_state, hold_and_write, pg_app  # noqa: F401
+from tests.support.pg_row_lock_race import final_state, pg_app  # noqa: F401
 
 ASKER = "담당 지정"
 OLD_FILES = [{"key": "orders/0/drawing_wizard/exports/v1.png", "filename": "v1.png"}]
 NEW_FILES = [{"key": "orders/0/drawing_wizard/exports/v2.png", "filename": "v2.png"}]
+SOMEONE_WAITS = text("SELECT count(*) FROM pg_stat_activity WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid))")
+
+
+def _hold_and_write(pg_engine, order_id, write, started, has_read, out) -> None:
+    """주문을 잠그고 도면 일을 적은 채, 담당 지정이 읽거나(대조) 이 잠금에 막힐 때까지 기다렸다가 저장한다."""
+    with pg_session(pg_engine) as db:
+        order = db.query(Order).filter(Order.id == order_id).with_for_update().one()
+        doc = copy.deepcopy(order.structured_data)
+        write(doc)
+        order.structured_data = doc
+        flag_modified(order, "structured_data")
+        db.flush()
+        started.set()
+        if has_read is not None:
+            assert has_read.wait(10.0), "담당 지정이 읽지 않았다"
+        else:
+            until = time.monotonic() + 10.0
+            while not (blocked := bool(db.execute(SOMEONE_WAITS).scalar())) and time.monotonic() < until:
+                time.sleep(0.02)
+            out["blocked"] = blocked
+        db.commit()
 
 
 def _send(doc: dict) -> None:
@@ -97,7 +121,7 @@ def _race(pg_engine, app, order_id, write, signed, ask, has_read=None) -> dict:
         answer = client.post(url, json=body)
         out["status"], out["json"] = answer.status_code, answer.get_json()
 
-    holder = threading.Thread(target=hold_and_write, args=(pg_engine, order_id, write, started, has_read, out))
+    holder = threading.Thread(target=_hold_and_write, args=(pg_engine, order_id, write, started, has_read, out))
     asker = threading.Thread(target=call, name=ASKER)
     holder.start()
     assert started.wait(5.0), "먼저 적는 쪽이 주문을 잠그지 못했다"
