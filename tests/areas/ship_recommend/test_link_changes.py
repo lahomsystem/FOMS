@@ -154,6 +154,7 @@ APPLY_CASES = {
     "번호가 글자": ({}, {"shipment_order_id": "글자"}, 400),
     "시공팀": ({"team": "CONSTRUCTION", "role": "ADMIN"}, {}, 403),
     "권한 없음": ({"role": "VIEWER"}, {}, 403),
+    "매니저": ({"role": "MANAGER"}, {}, 200),
 }
 
 
