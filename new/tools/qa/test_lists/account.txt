@@ -1,0 +1,22 @@
+# 로그인 · 가입 신청 · 비밀번호 재설정 · 내 정보 · 다른 사람으로 보기의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_auth_*.py
+tests/domains/test_login_*.py
+tests/domains/test_session_*.py
+tests/domains/test_post_auth_navigation.py
+tests/domains/test_password_*.py
+tests/domains/test_inactive_user_session_gate.py
+tests/domains/test_account_request_admin_notification.py
+tests/domains/test_admin_switch_users_cache.py
+tests/domains/test_admin_switch_cache_test_isolation.py
+tests/domains/test_request_user_reuse.py
+tests/domains/test_client_ip_trust.py
+# 로그인 · 로그아웃 · 내 정보 주소를 부르거나 그 기록을 보는 시험
+tests/domains/test_admin_user_team_blank.py
+tests/domains/test_admin_secret_and_error_leaks.py
+tests/domains/test_admin_audit_trail.py
+tests/domains/test_security_log_structured.py
+tests/domains/test_response_headers.py
+tests/domains/test_menu_choice_edit_user.py
+tests/domains/test_user_delete.py
+tests/security/test_partner_gate.py
+tests/security/test_freelancer_gate.py

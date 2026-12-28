@@ -1,0 +1,44 @@
+{
+  "moves": {
+    "templates/frame/nav/top.html": {
+      "about": "모든 화면의 머리줄과 위 메뉴.",
+      "from": [
+        "templates/partials/shared/layout_nav.html"
+      ]
+    },
+    "templates/frame/nav/sub.html": {
+      "about": "업무 화면의 둘째 줄 메뉴. erp_sub_nav_active 로 지금 화면을 받는다.",
+      "from": [
+        "templates/partials/shared/erp_sub_nav.html"
+      ]
+    },
+    "templates/frame/nav/phone_drawer.html": {
+      "about": "휴대폰의 더보기 서랍.",
+      "from": [
+        "templates/partials/shared/erp_mobile_menu_drawer.html"
+      ]
+    },
+    "templates/frame/nav/phone_tabs.html": {
+      "about": "휴대폰 아래 메뉴.",
+      "from": [
+        "templates/partials/shared/erp_mobile_bottom_nav.html"
+      ]
+    },
+    "templates/frame/nav/tablet_rail.html": {
+      "about": "태블릿 왼쪽 메뉴.",
+      "from": [
+        "templates/partials/shared/foms_tablet_rail.html"
+      ]
+    },
+    "templates/frame/nav/side_tab.html": {
+      "about": "태블릿에서 목록과 주문을 나란히 볼 때의 옆 메뉴.",
+      "from": [
+        "templates/partials/shared/foms_side_tab.html"
+      ]
+    }
+  },
+  "keep_calling": {
+    "templates/partials/shared/foms_ui_zoom_control.html": "templates/frame/head/ui_zoom.html",
+    "templates/partials/shared/foms_theme_toggle.html": "templates/frame/head/theme_toggle.html"
+  }
+}

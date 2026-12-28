@@ -1,0 +1,357 @@
+{#- address_note / phone_note: 실측 카드 옵트인 — 주소·연락처 줄 바로 밑 특이사항(기본 None → 무변경). -#}
+{% from 'partials/shared/channel_mark.html' import channel_mark %}
+{% from 'partials/shared/channel_mark.html' import partner_mark, partner_push_marks %}
+{% macro render_queue_card_v2(order, can_edit=false, task_action=None, badge_modifier=None, badge_text=None, task_actions=None, edit_return_to=None, detail_return_to=None, edit_label='주문 수정', show_last_call=false, detail_slot=None, aux_slot=None, address_note=None, phone_note=None) -%}{% if area_is_new('frame') %}{% from 'frame/pieces/queue_card.html' import render_queue_card_v2 as new_one %}{{ new_one(order, can_edit, task_action, badge_modifier, badge_text, task_actions, edit_return_to, detail_return_to, edit_label, show_last_call, detail_slot, aux_slot, address_note, phone_note) }}{% else -%}
+  {% set primary_alerts = [] %}
+  {% if order.alerts.urgent %}
+    {% set _ = primary_alerts.append({'label': '긴급', 'class': 'foms-badge--alert'}) %}
+  {% endif %}
+  {% if order.alerts.drawing_overdue %}
+    {% set _ = primary_alerts.append({'label': '도면 지연', 'class': 'foms-badge--alert'}) %}
+  {% endif %}
+  {% if order.alerts.measurement_d4 %}
+    {% set _ = primary_alerts.append({'label': '실측 임박', 'class': 'foms-badge--alert'}) %}
+  {% endif %}
+  {% if order.alerts.construction_d3 %}
+    {% set _ = primary_alerts.append({'label': '시공 임박', 'class': 'foms-badge--alert'}) %}
+  {% endif %}
+  {% if order.alerts.production_d2 %}
+    {% set _ = primary_alerts.append({'label': '생산 임박', 'class': 'foms-badge--alert'}) %}
+  {% endif %}
+
+  {% set schedule = order | queue_card_schedule %}
+  {% set schedule_label = schedule.label %}
+  {% set schedule_value = schedule.value %}
+
+  {% set safe_phone = (order.phone or '')|replace('-', '')|replace(' ', '') %}
+  {% set has_phone = safe_phone and safe_phone != '-' %}
+  {% set safe_manager_phone = (order.manager_phone or '')|replace('-', '')|replace(' ', '') %}
+  {% set has_manager_phone = safe_manager_phone and safe_manager_phone != '-' %}
+  {% set has_address = order.address and order.address != '-' %}
+  {% set badge_mod = badge_modifier or order.stage_badge_modifier|default('--received') %}
+  {% set badge_label = badge_text or order.stage_badge_label|default(order.stage or '-') %}
+  {% set workflow_stage = order.stage_code|default(order.stage|default('')) %}
+
+  {#- CS '부재중' 페이지 필터(B2): sd.calls[-1].result 파생. 로드된 rows만이라 서버 쿼리 없음.
+      show_last_call 을 넘긴 호출자(주문 CS 큐)만 속성/배지를 렌더 → 타 도메인 큐는 무영향. -#}
+  {% set _lc_calls = (order.structured_data or {}).get('calls') if show_last_call else None %}
+  {% set _last_call = _lc_calls[-1] if _lc_calls else None %}
+  {% set _last_call_result = _last_call.result if _last_call else '' %}
+
+  <article class="queue-card foms-queue-card-v2" data-order-id="{{ order.id }}" data-workflow-stage="{{ workflow_stage }}"{% if show_last_call %} data-foms-last-call="{{ _last_call_result }}"{% endif %}{% if order.remaining_construction_note %} data-remaining-construction="{{ order.remaining_construction_note }}"{% endif %}{% if order.production_split_note %} data-production-split-note="{{ order.production_split_note }}"{% endif %}{% if order.item_done_visit_date %} data-visit-date="{{ order.item_done_visit_date }}"{% endif %}>
+    <header class="queue-card__head foms-queue-card-v2__head">
+      <span class="foms-stage-badge foms-stage-badge{{ badge_mod }}">{{ badge_label }}</span>
+      {#- '보류' 표(사장님 답 2026-11-29) — 주문 목록 행 DTO(build_orders_row_dtos)만 is_on_hold 를 채운다. 다른 도메인 행엔 키가 없어 무변경. #}
+      {%- if order.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
+      {#- 생산 '불량' 표(설계서 2026-12-01 불량 모아 보기 §13, 답 175 ~ 178) — 처리 전 불량이 있는 주문. 대시보드 큐 · 더 보기만
+          has_open_defect 를 채운다(defect_board_read.mark_open_defects). 다른 화면 줄엔 키가 없어 무변경. 누르면 생산 '불량' 탭. #}
+      {%- if order.has_open_defect %}<a class="foms-defect-tag" href="{{ url_for('erp_production_page.erp_production_home', tab='defects') }}">불량</a>{% endif %}
+      {#- AI 제안 칩 묶음(접목판 점검 3차): 칩 자리와 함께만 — 단계 배지 뒤 배지들과 칩을 한 상자에(꾸밈 foms-graft-cells.css,
+          칩이 숨으면 상자 없음). 단계 배지는 밖에 둔다(실측 압축 시트가 '머리 > 단계 배지'로 고른다). #}
+      {%- if graft_cell_slot('mobile') %}
+      <span class="foms-graft-chip-row">
+      {%- endif %}
+      {% if order.alerts.drawing_overdue or order.alerts.urgent %}
+        <span class="alert-dot" aria-label="주의"></span>
+      {% endif %}
+      {% for alert in primary_alerts[:2] %}
+        <span class="foms-badge {{ alert.class }}">{{ alert.label }}</span>
+      {% endfor %}
+      {#- 도면 수정 중 배지(Q2, 2a-2) — 생산 행 DTO(attach_production_drawing_gate)만 채운다.
+          다른 도메인 행에는 키가 없어 렌더 바이트 무변경. -#}
+      {% if order.drawing_badge %}
+        <span class="foms-badge foms-badge--alert foms-drawing-revision-badge" data-drawing-revision-badge title="{{ order.drawing_badge.title }}">{{ order.drawing_badge.label }}</span>
+      {% endif %}
+      {% if _last_call %}
+        {% set _lc_labels = {'connected': '통화됨', 'no_answer': '부재중', 'callback': '콜백', 'schedule_confirmed': '일정확정'} %}
+        {% set _lc_md = (_last_call.at[5:7]|int ~ '/' ~ _last_call.at[8:10]|int) if (_last_call.at and _last_call.at|length >= 10) else '' %}
+        <span class="foms-lastcall-badge foms-lastcall-badge--{{ _last_call_result|replace('_', '-') }}">{{ _lc_labels.get(_last_call_result, '통화') }}{% if _lc_md %} · {{ _lc_md }}{% endif %}</span>
+      {% endif %}
+      {#- AI 제안 배지(접목판 — 폰 목록 줄에서도 보인다): 전역 스위치가 켜졌을 때만 빈 자리(숨김), graft-cells.js 가 /open 한 번으로
+          채운다. 꺼지면 한 글자도 안 나간다. 묶음의 맨 끝 — 앞 배지 자리는 끈 화면과 같다(점검 3차). #}
+      {%- if graft_cell_slot('mobile') %}
+      <a class="foms-graft-chip foms-graft-chip--card" data-graft-slot="{{ order.id }}" data-graft-cell="mobile" hidden></a></span>
+      {%- endif %}
+      {% if order.id %}
+        <span class="queue-card__time foms-queue-card-v2__time">#{{ order.id }}</span>
+      {% endif %}
+      {% if order.id %}
+        <button type="button" class="foms-tl-trigger" data-foms-tl-open="{{ order.id }}" aria-label="주문 진행 타임라인 열기" title="주문 진행 360°">
+          <i class="fas fa-timeline" aria-hidden="true"></i>
+        </button>
+      {% endif %}
+    </header>
+
+    <h3 class="queue-card__title foms-queue-card-v2__title">
+      <span class="foms-queue-card-v2__customer">{{ order.customer_name or '-' }}</span>
+      {# 이 카드는 6곳이 공유한다(대시보드·이력·시공·실측·생산·출고). channel_source 를
+         채우는 건 대시보드 DTO(build_orders_row_dtos) 하나뿐이라 나머지 5곳에서는
+         아무것도 렌더되지 않는다 - 그 5곳의 행 DTO 는 전부 dict 이고 없는 키 접근은
+         Undefined 라 터지지 않는다. 전파할 때는 foms-channel-mark.css 부터 실어야 한다. #}
+      {{ channel_mark(order.channel_source|default(none, true)) }} {{ partner_mark(order.partner_name|default(none, true)) }}
+      {#- 협력사만. 이름·발주사 다음 줄, 제품명 앞. 보낸 것만. 없으면 줄을 만들지 않는다. -#}
+      {%- if order.partner_name -%}{{ partner_push_marks(order.structured_data) }}{%- endif -%}
+      {% if order.product_subtitle %}
+        <span class="queue-card__subtitle foms-queue-card-v2__subtitle">
+          {{ order.product_subtitle }}
+        </span>
+      {% endif %}
+    </h3>
+
+    {# A2 current_quest 칩은 2026-09-21 사용자 요청으로 뺐다 — 머리의 단계 뱃지와 같은 말을
+       한 번 더 하는 중복 정보였다(실측/실측, 고객 컨펌/컨펌). #}
+
+    {% if order.attachments_count is defined and order.attachments_count > 0 %}
+      {% set preview_items = order.attachment_preview_items or [] %}
+      {% set preview_urls = order.attachment_preview_urls or order.attachment_previews or [] %}
+      {% set attach_aria_prefix = '도면' if order.drawing_preview_only|default(false) else '첨부' %}
+      {# Visible chrome = 5 thumbs; remaining stay in DOM (no thumb src) for GlobalImageViewer. #}
+      {% set _visible_thumbs = 5 %}
+      <div
+        class="queue-card__attachments foms-queue-card-v2__attachments"
+        aria-label="{{ attach_aria_prefix }} {{ order.attachments_count }}건"
+        data-foms-erp-attachment-preview-gallery
+        data-foms-erp-attachment-preview-readonly="true">
+        {% if preview_items %}
+          {% for item in preview_items %}
+            {% if loop.index0 < _visible_thumbs %}
+            <img
+              class="queue-card__attach-thumb foms-queue-card-v2__attach-thumb"
+              src="{{ item.thumb }}"
+              alt="{{ item.label|default('첨부') }}"
+              loading="lazy"
+              decoding="async"
+              data-foms-erp-attachment-view-url="{{ item.view }}"
+              data-foms-erp-attachment-download-url="{{ item.download|default(item.view) }}"
+              data-foms-erp-attachment-label="{{ item.label|default('첨부') }}">
+            {% else %}
+            <span
+              class="queue-card__attach-thumb queue-card__attach-thumb--gallery-only foms-queue-card-v2__attach-thumb foms-queue-card-v2__attach-thumb--gallery-only"
+              aria-hidden="true"
+              data-foms-erp-attachment-view-url="{{ item.view }}"
+              data-foms-erp-attachment-download-url="{{ item.download|default(item.view) }}"
+              data-foms-erp-attachment-label="{{ item.label|default('첨부') }}"></span>
+            {% endif %}
+          {% endfor %}
+          {% set _more_n = preview_items|length - _visible_thumbs %}
+          {% if not order.drawing_preview_only|default(false) and order.attachments_count > preview_items|length %}
+            {% set _more_n = order.attachments_count - _visible_thumbs %}
+          {% endif %}
+          {% if _more_n > 0 %}
+            <span class="queue-card__attach-more foms-queue-card-v2__attach-more" role="button" tabindex="0" data-foms-erp-attachment-preview-more="+{{ _more_n }}">+{{ _more_n }}</span>
+          {% endif %}
+        {% elif preview_urls %}
+          {% for url in preview_urls %}
+            {% if loop.index0 < _visible_thumbs %}
+            <img
+              class="queue-card__attach-thumb foms-queue-card-v2__attach-thumb"
+              src="{{ url }}"
+              alt="첨부"
+              loading="lazy"
+              decoding="async"
+              data-foms-erp-attachment-view-url="{{ url }}"
+              data-foms-erp-attachment-download-url="{{ url }}"
+              data-foms-erp-attachment-label="첨부">
+            {% else %}
+            <span
+              class="queue-card__attach-thumb queue-card__attach-thumb--gallery-only foms-queue-card-v2__attach-thumb foms-queue-card-v2__attach-thumb--gallery-only"
+              aria-hidden="true"
+              data-foms-erp-attachment-view-url="{{ url }}"
+              data-foms-erp-attachment-download-url="{{ url }}"
+              data-foms-erp-attachment-label="첨부"></span>
+            {% endif %}
+          {% endfor %}
+          {% set _more_n = preview_urls|length - _visible_thumbs %}
+          {% if not order.drawing_preview_only|default(false) and order.attachments_count > preview_urls|length %}
+            {% set _more_n = order.attachments_count - _visible_thumbs %}
+          {% endif %}
+          {% if _more_n > 0 %}
+            <span class="queue-card__attach-more foms-queue-card-v2__attach-more" role="button" tabindex="0" data-foms-erp-attachment-preview-more="+{{ _more_n }}">+{{ _more_n }}</span>
+          {% endif %}
+        {% else %}
+          {% set _thumb_n = [order.attachments_count, _visible_thumbs]|min %}
+          {% for _ in range(_thumb_n) %}
+            <span class="queue-card__attach-thumb foms-queue-card-v2__attach-thumb"></span>
+          {% endfor %}
+          {% if order.attachments_count > _visible_thumbs %}
+            <span class="queue-card__attach-more foms-queue-card-v2__attach-more">+{{ order.attachments_count - _visible_thumbs }}</span>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <dl class="queue-card__meta foms-queue-card-v2__meta">
+      {% if has_address %}
+        <div class="foms-queue-card-v2__meta-full"{% if address_note %} data-queue-card-has-note{% endif %}>
+          <dt>주소</dt>
+          <dd data-queue-card-field="address"><a data-queue-card-map-link href="https://map.kakao.com/?q={{ order.address|urlencode }}" target="_blank" rel="noopener">{{ order.address }}</a></dd>
+          {%- if address_note %}
+          <dd class="foms-queue-card-v2__row-note" data-queue-card-field="address-note"><b>주소 특이사항</b> {{ address_note }}</dd>
+          {%- endif %}
+        </div>
+      {% endif %}
+      {% if has_phone %}
+        <div{% if phone_note %} data-queue-card-has-note{% endif %}>
+          <dt>연락처</dt>
+          <dd data-queue-card-field="phone"><a data-queue-card-call-link href="tel:{{ safe_phone }}">{{ order.phone }}</a></dd>
+          {%- if phone_note %}
+          <dd class="foms-queue-card-v2__row-note" data-queue-card-field="phone-note"><b>연락처 특이사항</b> {{ phone_note }}</dd>
+          {%- endif %}
+        </div>
+      {% endif %}
+      {% if schedule_value %}
+        <div>
+          <dt>{{ schedule_label }}</dt>
+          <dd class="foms-tabular">{{ schedule_value }}</dd>
+        </div>
+      {% endif %}
+      {% set role_assignees = order.role_assignees or {} %}
+      {% if (order.stage_code == 'DRAWING' or order.stage in ['도면', 'DRAWING']) %}
+        <div>
+          <dt>실측 담당</dt>
+          <dd data-queue-card-field="measurement-assignee">{{ role_assignees.get('measurement_assignee') or (order|manager_label) or '-' }}</dd>
+        </div>
+        <div>
+          <dt>도면 담당</dt>
+          <dd data-queue-card-field="drawing-assignee">{{ role_assignees.get('drawing_assignee') or '-' }}</dd>
+        </div>
+      {% else %}
+      <div>
+        <dt>담당</dt>
+        <dd data-queue-card-field="manager">
+          {% if has_manager_phone %}
+            <a data-queue-card-call-link href="tel:{{ safe_manager_phone }}">{{ (order|manager_label) or '-' }}</a>
+          {% else %}
+            {{ (order|manager_label) or '-' }}
+          {% endif %}
+        </dd>
+      </div>
+      {% endif %}
+    </dl>
+    {%- if detail_slot and detail_slot|trim %}{{ detail_slot }}{% endif %}
+
+    {% set action_list = task_actions if task_actions is not none else [] %}
+    {% if task_actions is none and task_action %}
+      {% set _ = action_list.append(task_action) %}
+    {% endif %}
+
+    {% set quest = order.current_quest %}
+    {# approve_label 이 비면 버튼 없음(도면·시공·완료 단계). 끝난 작업은 완료 배지.
+       팀 방식은 누를 수 있는 팀(approvable_teams)이 있을 때만. #}
+    {% set quest_actionable = (not action_list) and quest and quest.title
+        and quest.approve_label
+        and (not quest.all_approved)
+        and (not quest.is_done)
+        and (quest.can_assignee_approve or quest.approvable_teams)
+        and (not order.board_state) %}
+    {# 접수·실측만 카드에서 바로 승인한다(단계가 실제로 넘어가고, 판단에 필요한 정보가 카드에 있다).
+       나머지 단계는 지금처럼 상세로 보내 맥락·권한을 다시 확인하게 한다. #}
+    {% set quest_inline_approve = quest_actionable and quest.advances_stage %}
+    {#- 생산 단계에 새 도면이 와 [제작 시작]이 막힌 주문(board_state 가 도면 작업실로 보냄, 주문 5625)도
+        카드에서 도면 작업실로 바로 보낸다 — PC '현재 작업' 칸·휴대폰 상세와 같은 판정. -#}
+    {% set board_drawing_open = order.board_state
+        and order.board_state.link_endpoint == 'erp_drawing_workbench.erp_drawing_workbench_detail' %}
+    {% set drawing_actionable = (not action_list) and (not quest_actionable)
+        and (order.stage_code == 'DRAWING' or order.stage in ['도면', 'DRAWING'] or board_drawing_open) %}
+    {# 고객컨펌을 상세로만 보내던 전용 링크는 뺐다 — 이제 quest_inline_approve 가 승인 버튼을 그린다. #}
+    {% set workflow_actionable = quest_actionable or drawing_actionable %}
+    {% set detail_href = url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id, return_to=detail_return_to) if detail_return_to else url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id) %}
+    {%- if aux_slot and aux_slot|trim %}{{ aux_slot }}{% endif %}
+    {#- 도면 게이트(2a-2): 고객컨펌 승인이 도면 고객컨펌 완료 전이라 막히면 이유 한 줄(서버와 같은 판정).
+        비관리자는 버튼이 빠지고, 관리자는 아래 경고 모양 버튼 → 409 → 사유 시트로 뚫는다. -#}
+    {% if (not action_list) and quest and quest.approve_blocked %}
+    <p class="foms-gate-blocked-reason" data-quest-approve-blocked>{{ quest.approve_blocked_reason }}</p>
+    {% endif %}
+    {% if drawing_actionable and board_drawing_open and order.board_state.title %}
+    <p class="foms-gate-blocked-reason" data-board-drawing-reason>{{ order.board_state.title }}</p>
+    {% endif %}
+    {%- set footer_flow_pre %}{% if order.risk_cta %}
+        <a
+          class="foms-btn foms-btn--sm foms-queue-card-v2__risk-cta foms-queue-card-v2__risk-cta--{{ order.risk_cta.tone }}"
+          href="{{ order.risk_cta.href }}"
+          {% if order.risk_cta.external %}target="_blank" rel="noopener"{% endif %}
+          aria-label="{{ order.risk_cta.label }}">
+          {% if order.risk_cta.icon %}<i class="{{ order.risk_cta.icon }}" aria-hidden="true"></i> {% endif %}{{ order.risk_cta.label }}
+        </a>
+      {% endif %}{% endset %}
+    {%- set footer_flow_post %}{% for action in action_list %}
+        {% if action.badge_only %}
+          <span class="foms-btn foms-btn--secondary foms-btn--sm {{ action.button_class or '' }}" role="status">
+            {% if action.icon %}<i class="{{ action.icon }}" aria-hidden="true"></i> {% endif %}{{ action.label }}
+          </span>
+        {% else %}
+          <button
+            class="foms-btn foms-btn--primary foms-btn--sm {{ action.button_class or '' }}"
+            type="button"
+            data-order-id="{{ order.id }}"
+            {% if action.data_action %}data-action="{{ action.data_action }}"{% endif %}
+            {% if action.disabled %}disabled aria-disabled="true"{% endif %}>
+            {% if action.icon %}<i class="{{ action.icon }}" aria-hidden="true"></i> {% endif %}{{ action.label }}
+          </button>
+        {% endif %}
+      {% endfor %}
+      {% if quest_inline_approve %}
+        <button
+          type="button"
+          class="foms-btn foms-btn--primary{% if quest.approve_blocked %} foms-btn--warning{% endif %} foms-btn--sm erp-queue-card__quest-approve"
+          data-order-id="{{ order.id }}"
+          {% if quest.approval_mode != 'assignee' and quest.approvable_teams %}data-team="{{ quest.approvable_teams[0] }}"{% endif %}
+          data-approve-label="{{ quest.approve_label }}"
+          data-confirm="{{ quest.approve_confirm }}"
+          aria-label="{{ quest.approve_label }}">
+          <i class="fas fa-check-circle" aria-hidden="true"></i> {{ quest.approve_label }}
+        </button>
+      {% elif quest_actionable %}
+        <a
+          class="foms-btn foms-btn--primary{% if quest.approve_blocked %} foms-btn--warning{% endif %} foms-btn--sm erp-queue-card__quest-approve"
+          href="{{ detail_href }}#foms-detail-quest"
+          aria-label="{{ quest.approve_label }}">
+          <i class="fas fa-check-circle" aria-hidden="true"></i> {{ quest.approve_label }}
+        </a>
+      {% elif drawing_actionable %}
+        <a
+          class="foms-btn foms-btn--primary foms-btn--sm erp-queue-card__drawing-open"
+          href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=order.id) }}"
+          aria-label="{{ order.board_state.link_label if board_drawing_open else '도면 창구 열기' }}">
+          <i class="fas fa-drafting-compass" aria-hidden="true"></i> {{ order.board_state.link_label if board_drawing_open else '도면 창구' }}
+        </a>
+      {% elif quest and quest.is_done and not order.board_state %}
+        {# 완료 quest 인데 단계가 그대로인 막다른 길 — 승인 버튼과 같은 모양·이름으로 다시 넘긴다
+           (서버는 재전이 경로로 승인 기록을 건드리지 않고 전이만 건다). 완료 배지는 같은 이름이
+           둘로 보이지 않게 넘길 수 없을 때만. #}
+        {% if quest.can_retransition %}
+        <button
+          type="button"
+          class="foms-btn foms-btn--primary{% if quest.approve_blocked %} foms-btn--warning{% endif %} foms-btn--sm erp-queue-card__quest-retransition"
+          data-order-id="{{ order.id }}"
+          data-approve-label="{{ quest.retransition_label }}"
+          data-confirm="{{ quest.retransition_confirm }}"
+          aria-label="{{ quest.retransition_label }}">
+          <i class="fas fa-check-circle" aria-hidden="true"></i> {{ quest.retransition_label }}
+        </button>
+        {% else %}
+        <span class="foms-btn foms-btn--secondary foms-btn--sm erp-queue-card__quest-done" role="status"><i class="fas fa-check-circle" aria-hidden="true"></i> {{ quest.done_label }}</span>
+        {% endif %}
+      {% endif %}{% endset %}
+
+    <footer class="queue-card__action foms-queue-card-v2__action">
+      {{ footer_flow_pre }}
+      <a
+        class="foms-btn foms-btn--ghost foms-btn--sm"
+        href="{{ detail_href }}">
+        상세
+      </a>
+      {{ footer_flow_post }}
+      {% if can_edit or (order.current_quest and order.current_quest.title) %}
+        <a
+          class="foms-btn {% if action_list or workflow_actionable %}foms-btn--secondary{% else %}foms-btn--primary{% endif %} foms-btn--sm"
+          href="{% if edit_return_to %}{{ url_for('order_edit.edit_order', order_id=order.id, open='erp-order', return_to=edit_return_to) }}{% else %}{{ url_for('order_edit.edit_order', order_id=order.id, open='erp-order') }}{% endif %}"
+          aria-label="{{ edit_label }}">
+          {{ edit_label }}
+        </a>
+      {% elif has_phone %}
+        <a class="foms-btn foms-btn--primary foms-btn--sm" href="tel:{{ safe_phone }}">전화</a>
+      {% endif %}
+    </footer>
+  </article>
+{%- endif %}{%- endmacro %}

@@ -1,0 +1,546 @@
+{
+  "_packet": "REV-99",
+  "_comment": "Allowlist for the order-mutation writer scan gate (tools/harness/order_mutation_writer_scan.py). An entry marks a FILE as a versioned write path: CANONICAL (routes through REV-00 execute_order_mutation or is a canonical mutator the engine drives) or VERSIONED_DIRECT (direct mutation_version bump under FOR UPDATE — canonical-equivalent metadata). Every order-mutation writer OUTSIDE these files is EXTERNAL (a residual direct writer with no version/If-Match contract, to migrate to the canonical engine). Adding an EXTERNAL file here is forbidden without confirming the site genuinely carries the REV-00 contract — canonical-equivalence, not convenience.",
+  "allow": [
+    {
+      "path": "foms/services/orders/revision.py",
+      "classification": "CANONICAL",
+      "owner": "REV-00",
+      "reason": "REV-00 정본 helper. execute_order_mutation 이 If-Match 검증·FOR UPDATE 직렬화·mutation_version bump·idempotency receipt 를 소유한다. 모든 canonical order mutation 의 유일한 버전 write 경로."
+    },
+    {
+      "path": "foms/services/orders/order_transition_service.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CORE-00",
+      "reason": "다축 전이 정본 엔진. execute_order_mutation 경유로 workflow.stage/structured_data 를 원자 변경하며 하류 transition_order 호출자에 version/If-Match 계약을 전달한다."
+    },
+    {
+      "path": "foms/services/orders/stage_override.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-OVERLAY-01",
+      "reason": "관리자 stage override 정본 mutator — REV-00 route(api/orders/stage_override) 의 execute_order_mutation callback 안에서 structured_data 를 원자 변경한다(STATE-GUARD-01 CANONICAL 과 동일 파일)."
+    },
+    {
+      "path": "foms/services/orders/as_cycle_service.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "AS lifecycle overlay 정본 mutator — execute_order_mutation 경유로 structured_data 를 변경한다(STATE-GUARD-01 CANONICAL 과 동일 파일)."
+    },
+    {
+      "path": "foms/services/orders/soft_delete.py",
+      "classification": "CANONICAL",
+      "owner": "DELETE-CORE-00",
+      "reason": "soft-delete/restore 를 REV-00 execute_order_mutation 경유로 수행(version bump + receipt)."
+    },
+    {
+      "path": "foms/services/shipment/as_recommendation.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "AS 추천 반영을 REV-00 execute_order_mutation 경유로 structured_data 에 원자 기록한다."
+    },
+    {
+      "path": "foms/areas/ship_recommend/service/as_link.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "foms/services/shipment/as_recommendation.py 를 새 구역 폴더로 옮긴 사본 — REV-00 execute_order_mutation 콜백 안에서만 쓰는 것까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/api/erp_orders_structured.py",
+      "classification": "CANONICAL",
+      "owner": "DATA-01",
+      "reason": "ERP 구조화 폼 저장을 REV-00 execute_order_mutation 경유로 If-Match + version bump + receipt 로 수행한다."
+    },
+    {
+      "path": "foms/api/production/orders.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "생산 단계 전이/증빙을 REV-00 execute_order_mutation 경유로 수행한다."
+    },
+    {
+      "path": "foms/api/construction/orders.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "시공 시작/재작업/증빙을 REV-00 execute_order_mutation 경유로 수행한다."
+    },
+    {
+      "path": "foms/areas/construction_work/service/evidence.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "foms/api/construction/orders.py 의 시공 사진 · 서명 올리기와 빼기를 새 구역 폴더로 옮긴 사본 — 주소 함수가 lock_order_row(FOR UPDATE)로 잠근 주문만 고치고 커밋은 주소 함수가 한다. 버전을 올리지 않는 것도 옛 코드와 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/construction_work/service/fail.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "foms/api/construction/orders.py 의 시공 불가 뒤처리를 새 구역 폴더로 옮긴 사본 — 같은 거래의 transition_order(CONSTRUCTION_REWORK) 나 execute_order_mutation(방문만 닫을 때)이 잠그고 version bump · receipt 를 한 주문에 이력과 다시 잡은 날을 남긴다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/construction_work/service/visit_finish.py",
+      "classification": "CANONICAL",
+      "owner": "ITEM-CONSTRUCTION-DONE-02",
+      "reason": "foms/api/construction/item_done.py 의 마지막 방문을 새 구역 폴더로 옮긴 사본 — 잠근 행에 '시공 끝' 표시를 찍고 flush 한 뒤 같은 거래의 transition_order 가 version bump · receipt 를 한다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/api/construction/item_done.py",
+      "classification": "CANONICAL",
+      "owner": "ITEM-CONSTRUCTION-DONE-02",
+      "reason": "나눠 시공 주문의 [시공 완료] — 부분 방문은 REV-00 execute_order_mutation 한 거래, 마지막 방문은 잠근 행에 '시공 끝' 표시를 찍고 flush 한 뒤 같은 거래의 transition_order(CONSTRUCTION→CS)가 version bump · receipt 를 한다."
+    },
+    {
+      "path": "foms/api/drawing/wizard.py",
+      "classification": "CANONICAL",
+      "owner": "WIZ-01",
+      "reason": "도면 마법사 저장을 REV-00 execute_order_mutation 경유로 If-Match + version bump 으로 수행한다."
+    },
+    {
+      "path": "foms/api/measurement/routes.py",
+      "classification": "CANONICAL",
+      "owner": "DATA-MEASUREMENT-01",
+      "reason": "실측 저장을 REV-00 execute_order_mutation 경유로 수행한다."
+    },
+    {
+      "path": "foms/areas/measure/service/field_update.py",
+      "classification": "CANONICAL",
+      "owner": "DATA-MEASUREMENT-01",
+      "reason": "실측 저장을 REV-00 execute_order_mutation 경유로 수행한다(새 자리)."
+    },
+    {
+      "path": "foms/api/orders/call_log.py",
+      "classification": "CANONICAL",
+      "owner": "CALL-LOG-01",
+      "reason": "통화 로그 append 를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다."
+    },
+    {
+      "path": "foms/api/orders/measurement_visit.py",
+      "classification": "CANONICAL",
+      "owner": "MEASUREMENT-VISIT-01",
+      "reason": "실측 방문 체크를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다."
+    },
+    {
+      "path": "foms/areas/measure/service/visits.py",
+      "classification": "CANONICAL",
+      "owner": "MEASUREMENT-VISIT-01",
+      "reason": "실측 방문 체크를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다(새 자리)."
+    },
+    {
+      "path": "foms/api/orders/item_construction_done.py",
+      "classification": "CANONICAL",
+      "owner": "ITEM-CONSTRUCTION-DONE-02",
+      "reason": "제품 '시공 끝' 되돌리기를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다."
+    },
+    {
+      "path": "foms/api/shipment/packing.py",
+      "classification": "CANONICAL",
+      "owner": "PACK-01",
+      "reason": "패킹/출고 반영을 REV-00 execute_order_mutation 경유로 수행한다."
+    },
+    {
+      "path": "foms/api/shipment/settings.py",
+      "classification": "CANONICAL",
+      "owner": "SHIPMENT-REFERENCE-01",
+      "reason": "출고 설정 반영을 REV-00 execute_order_mutation 경유로 수행한다."
+    },
+    {
+      "path": "foms/areas/ship_assign/service/save_order.py",
+      "classification": "CANONICAL",
+      "owner": "SHIPMENT-REFERENCE-01",
+      "reason": "foms/api/shipment/settings.py 를 새 구역 폴더로 옮긴 사본 — REV-00 execute_order_mutation 콜백 안에서만 쓰는 것까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/api/cs/as_orders.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "AS 주문 mutation 을 REV-00 execute_order_mutation 경유로 수행한다."
+    },
+    {
+      "path": "foms/api/channel/channel_integration.py",
+      "classification": "CANONICAL",
+      "owner": "CHANNEL-WRITER-01",
+      "reason": "채널 push 반영을 REV-00 execute_order_mutation 한 transaction 으로 묶어 version bump 하며 수행한다."
+    },
+    {
+      "path": "foms/services/orders/upload_ticket.py",
+      "classification": "VERSIONED_DIRECT",
+      "owner": "UPLOAD-01",
+      "reason": "upload ticket 확정 — 확정 시에만 mutation_version 을 1회 직접 bump 한다(REV-00 계약 동등 metadata, helper 미경유)."
+    },
+    {
+      "path": "foms/areas/attachments/service/upload_ticket.py",
+      "classification": "VERSIONED_DIRECT",
+      "owner": "UPLOAD-01",
+      "reason": "foms/services/orders/upload_ticket.py 를 새 구역 폴더로 옮긴 사본 — 주문 줄을 잠근 채 확정할 때만 판 번호를 한 번 올리는 것까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/api/drawing/erp_orders_drawing.py",
+      "classification": "VERSIONED_DIRECT",
+      "owner": "WIZ-TRANSFER-01",
+      "reason": "도면 전달·작업실 대기 전달(perform_drawing_transfer)은 lock_order_row 로 첫 조회를 잠그고 REV-00 execute_order_mutation 콜백(execute_single_order_write) 안에서 쓴다. 전달 취소는 같은 FOR UPDATE 잠금 아래에서 mutation_version 을 직접 bump 한다(회수 파일 유무와 무관, OrderEvent source outbox 예약과 같은 business tx — REV-00 계약 동등 metadata)."
+    },
+    {
+      "path": "foms/api/drawing/erp_orders_revision.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "수정요청·취소·반영 체크를 REV-00 execute_order_mutation 경유로 수행한다 — 세 라우트 모두 첫 조회를 lock_order_row(FOR UPDATE)로 잠그고, structured_data 재대입·flag_modified 는 execute_single_order_write 콜백 안에서만 한다(version bump + receipt)."
+    },
+    {
+      "path": "foms/services/orders/drawing_receipt_command.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "도면 수령 확정 쓰기(write_receipt_structured) — 단계 유지면 REV-00 execute_order_mutation 콜백 안에서 쓰고(version bump), 단계 이동이면 transition_order(→ execute_order_mutation) 반환 직후 같은 트랜잭션에서만 쓴다(FOR UPDATE 잠금 유지·버전 이미 bump, 선례 foms/api/cs/complete.py)."
+    },
+    {
+      "path": "foms/services/order_geocode.py",
+      "classification": "CANONICAL",
+      "owner": "DATA-01",
+      "reason": "주소 변경 helper — 자체 트랜잭션을 열지 않고 호출자 소유 세션에서만 동작한다. 주소 축 호출자 3곳(api/erp_map.py:793·api/erp_orders_structured.py:1074·api/measurement/routes.py:245)이 모두 execute_order_mutation 의 mutation 콜러블 내부라 FOR UPDATE + version bump 아래에서 실행된다(C3-a 트리아지 18번). 무lock 문맥의 유일한 호출자 web/orders/edit.py 는 그 파일 자체가 EXTERNAL 로 남아 별도 계수된다."
+    },
+    {
+      "path": "foms/api/cs/complete.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "CS 완료 부수효과 — transition_order(→ execute_order_mutation) 반환 직후 같은 트랜잭션에서만 쓴다(:204). FOR UPDATE row lock 이 commit 까지 유지되고 mutation_version 은 이미 bump 된 상태라 stale If-Match 요청은 거부된다(C3-a 트리아지 19번). replay 인 경우 부수효과를 건너뛴다."
+    },
+    {
+      "path": "foms/services/orders/field_restore.py",
+      "classification": "CANONICAL",
+      "owner": "RESTORE-GUI-01",
+      "reason": "필드 단위 복원 정본 mutator — REV-00 route(api/events field-changes restore) 의 execute_order_mutation callback 안에서 structured_data 를 원자 변경한다. 경로는 RESTORABLE_PATHS 화이트리스트로 고정이며 요청이 target 을 지정할 수 없다."
+    },
+    {
+      "path": "foms/services/partners/items_edit.py",
+      "classification": "CANONICAL",
+      "owner": "PARTNER-FOMS-3",
+      "reason": "협력사 접수 확인 중 품목 고치기(update_partner_items) — 첫 조회를 lock_order_row(FOR UPDATE)로 잠그고, structured_data 재대입·flag_modified 는 execute_single_order_write 콜백(→ REV-00 execute_order_mutation, version bump + receipt) 안에서만 한다."
+    },
+    {
+      "path": "foms/services/partners/info_edit.py",
+      "classification": "CANONICAL",
+      "owner": "PARTNER-FOMS-18",
+      "reason": "협력사 주문 정보 고치기(update_partner_info — 고객 · 주소 · 실측 · 희망 시공일) — items_edit 와 같은 틀: lock_order_row(FOR UPDATE) 뒤 structured_data 재대입·flag_modified 는 execute_single_order_write 콜백 안에서만 한다."
+    },
+    {
+      "path": "foms/areas/as_visits/routes/answers.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "foms/api/cs/as_orders.py 의 _run_sd_mutation 를 새 구역 폴더로 옮긴 사본 — 행 잠금 · 쓰는 값 · 차례까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/as_visits/routes/register_run.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "foms/api/cs/as_orders.py 의 AS 접수(임시 주문 표시 정리) 를 새 구역 폴더로 옮긴 사본 — 행 잠금 · 쓰는 값 · 차례까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/as_visits/service/cycle_run.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-AS-01",
+      "reason": "foms/services/orders/as_cycle_service.py 의 AS 등록 · 상태 전이 를 새 구역 폴더로 옮긴 사본 — 행 잠금 · 쓰는 값 · 차례까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/partner_portal/service/items_edit.py",
+      "classification": "CANONICAL",
+      "owner": "PARTNER-FOMS-3",
+      "reason": "foms/services/partners/items_edit.py 를 새 구역 폴더로 옮긴 사본 — 잠금 · execute_single_order_write 콜백까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/partner_portal/service/info_edit.py",
+      "classification": "CANONICAL",
+      "owner": "PARTNER-FOMS-18",
+      "reason": "foms/services/partners/info_edit.py 를 새 구역 폴더로 옮긴 사본 — 잠금 · execute_single_order_write 콜백까지 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/services/settlement_deduction_service.py",
+      "classification": "CANONICAL",
+      "owner": "FCOMM-01",
+      "reason": "정산 차감 넣기 · 취소(issue_deduction · void_deduction) — 첫 조회를 lock_order_row(FOR UPDATE)로 잠그고, structured_data 깊은 복사 · 재대입 · flag_modified 는 execute_order_mutation 콜백 안에서만 한다(version bump + receipt, If-Match 는 보내면 확인). 예전 api/cs/dashboard.py 무잠금 통째 저장(검수 A12)을 대체한다."
+    },
+    {
+      "path": "foms/api/drawing/erp_orders_sheet_factory.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "도면 장의 공장 지정(설계서 2026-11-23-production-self-claim-and-factory2 §6-3 · §7) — 서버 소유 칸 structured_data.drawing_factory 를 REV-00 execute_order_mutation 콜백 안에서만 deepcopy → 재대입 → flag_modified 로 쓴다(If-Match · 행 잠금 · 버전 +1 · 멱등 영수증). 같은 값이면 쓰지 않고 되감는다."
+    },
+    {
+      "path": "foms/api/drawing/erp_orders_drawing_fix.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "도면팀 [수정 시작] · [수정 취소](설계서 2026-11-25 N1 · N2) — 서버 소유 칸 structured_data.drawing_fix 를 첫 조회부터 lock_order_row(FOR UPDATE)로 잠그고, deepcopy 사본 재대입 · flag_modified 는 execute_single_order_write 콜백 안에서만 한다(버전 +1 · 영수증). 바뀐 장이 없으면 쓰지 않고 되감는다."
+    },
+    {
+      "path": "foms/api/production/drawing_request.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "공장 [도면 수정 요청](설계서 2026-11-25 N3) — 서버 소유 칸 structured_data.drawing_fix.requests 를 첫 조회부터 lock_order_row(FOR UPDATE)로 잠그고, deepcopy 사본 재대입 · flag_modified 는 REV-00 execute_order_mutation 콜백 안에서만 한다(버전 +1 · Idempotency-Key 멱등 영수증). 같은 열쇠로 다시 오면 쓰지 않고 같은 요청을 돌려준다."
+    },
+    {
+      "path": "foms/services/production/part_mark_write.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "생산 파트 표시가 주문 공정 칸을 바꾸거나 첫 카드로 제작을 시작할 때(설계서 tablet-production-ui §15.5 동기화 · 2026-11-23 self-claim §4-8) REV-00 execute_order_mutation 콜백 안에서 deepcopy → 재대입 → flag_modified 로만 쓴다. 2026-11-23 에 foms/api/production/part_marks.py 몸통을 옮겨 왔다(API 는 얇게)."
+    },
+    {
+      "path": "foms/areas/production_base/service/start_run.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/services/production/start_run.py 를 옮긴 새 코드. 제작 시작 곁일(단계 기록 · 회차 열기)을 부르는 쪽의 execute_order_mutation 콜백이나 transition_order 뒤 같은 트랜잭션 안에서만 쓴다. 부르는 쪽이 deepcopy 한 사본을 재대입 → flag_modified 한다."
+    },
+    {
+      "path": "foms/areas/production_base/service/complete_order.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/services/production/complete_order.py 를 옮긴 새 코드. transition_order(PRODUCTION_COMPLETE) 뒤 같은 트랜잭션에서 deepcopy → 재대입 → flag_modified 로 쓴다."
+    },
+    {
+      "path": "foms/areas/production_base/service/as_production_done.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/services/production/as_production_done.py 를 옮긴 새 코드. deepcopy 사본 재대입 · flag_modified 는 execute_order_mutation 콜백 안에서만 한다(행 잠금 · 버전 +1 · 영수증). 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
+      "path": "foms/areas/production_base/service/part_mark_orders.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/services/production/part_mark_write.py 의 주문 쓰기를 떼어 옮긴 새 코드. 부르는 쪽이 여는 execute_order_mutation 콜백 안에서 잠근 주문에만 쓴다."
+    },
+    {
+      "path": "foms/areas/packing/service/packing_save.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/api/shipment/packing.py 의 저장을 떼어 옮긴 새 코드. execute_order_mutation 콜백 안에서 잠근 주문에만 쓴다(행 잠금 · 버전 +1 · 멱등 키 · 영수증)."
+    },
+    {
+      "path": "foms/areas/production_steps/service/hold.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/api/production/orders.py 의 보류를 옮긴 새 코드. transition_order(HOLD_ORDER · RELEASE_HOLD) 뒤 같은 트랜잭션에서만 불리고 deepcopy → 재대입 → flag_modified 로 쓴다."
+    },
+    {
+      "path": "foms/areas/production_steps/service/order_changes.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/api/production/orders.py 의 주문 고치기를 옮긴 새 코드. transition_order 뒤 같은 트랜잭션에서만 불리고 deepcopy → 재대입 → flag_modified 로 쓴다."
+    },
+    {
+      "path": "foms/areas/remake/service/remake_service.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/services/orders/remake_service.py 를 옮긴 새 코드. 옛것처럼 _run 이 execute_order_mutation 콜백 안에서만(행 잠금 · 버전 +1 · 멱등 키 · 영수증) deepcopy → 재대입 → flag_modified 로 쓴다. 글자로 담긴 옛 문서를 풀지 않으려고 공용 editing 대신 직접 적었다."
+    },
+    {
+      "path": "foms/services/production/start_run.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "제작 시작 곁일(단계 기록 · 회차 열기, 2026-11-23 self-claim §4-8) — [제작 시작] 라우트(foms/api/production/orders.py — execute_order_mutation 콜백 또는 transition_order 뒤 같은 tx)와 첫 카드 맡기(part_mark_write.py execute_order_mutation 콜백), 그 콜백 안의 도면 시작 취소 되돌리기(start_rollback.py, 2026-11-27 — 단계 기록만)가 부른다. 호출자가 deepcopy 한 사본을 재대입 → flag_modified 한다."
+    },
+    {
+      "path": "foms/services/production/complete_order.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "제작 완료 본문(설계서 2026-11-23-production-self-claim-and-factory2 §4-14 — foms/api/production/orders.py 에서 옮김). transition_order(PRODUCTION_COMPLETE) 뒤 같은 tx 곁일이 deepcopy → 재대입 → flag_modified 로 쓴다(섞인 주문은 남은 공장 완료 표지를 같은 사본에)."
+    },
+    {
+      "path": "foms/services/production/date_complete.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "날짜별 제작 완료 · 완료 취소(설계서 2026-12-17-split-date-production §9 date-done) — 서버 소유 칸 structured_data.production.date_done 을 REV-00 execute_order_mutation 콜백 안에서 deepcopy → 재대입 → flag_modified 로 쓴다. 마지막 날은 complete_order 의 제작 완료 길(transition_order) 뒤 같은 tx 에서 누른 날 표시를 쓰고 곁일이 남은 날을 이어 쓴다."
+    },
+    {
+      "path": "foms/services/production/date_done_clear.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "날짜 완료 표시 하나 지우기 운영 도구(tools/ops/clear_production_date_done.py) — 첫 조회를 lock_order_row(FOR UPDATE)로 잠그고, structured_data 깊은 복사 · 재대입 · flag_modified 는 execute_single_order_write 콜백 안에서만 한다(버전 +1 · 영수증). 기본은 미리 보기, --apply 때만 쓰고 주문 이력에 source=ops_cli 한 줄을 남긴다."
+    },
+    {
+      "path": "foms/services/production/auto_advance.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "밤 자동 넘김의 날짜 나눔 주문(설계서 2026-12-17-split-date-production §6) — 시공일이 다가온 묶음의 날짜 완료 표시(structured_data.production.date_done, source=auto · batch)를 REV-00 execute_order_mutation 콜백 안에서만 deepcopy → 재대입 → flag_modified 로 쓴다. 남은 묶음이 없어지면 주문은 transition_order(PRODUCTION_COMPLETE) 길 그대로."
+    },
+    {
+      "path": "foms/services/production/factory_complete.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "공장마다 제작 완료 · 완료 취소(설계서 2026-11-23 §4-14 · §7 factory-done) — 서버 소유 칸 structured_data.production.factory_done 을 REV-00 execute_order_mutation 콜백 안에서만 deepcopy → 재대입 → flag_modified 로 쓴다. 마지막 공장은 complete_order 의 제작 완료 길(transition_order) 그대로."
+    },
+    {
+      "path": "foms/services/orders/construction_note.py",
+      "classification": "CANONICAL",
+      "owner": "GRAFT-T7",
+      "reason": "시공 메모 한 줄 더하기(add_construction_note — 설계서 2026-11-14-foms-graft 3.3) — 실행기가 첫 조회를 lock_order_row(FOR UPDATE)로 잠그고, structured_data 깊은 복사 · 재대입 · flag_modified 는 execute_single_order_write 콜백(→ REV-00 execute_order_mutation, version bump + receipt) 안에서만 한다."
+    },
+    {
+      "path": "foms/services/orders/items_construction_gate.py",
+      "classification": "CANONICAL",
+      "owner": "ITEM-CONSTRUCTION-DONE-E2",
+      "reason": "CS · 완료 문지기의 '남은 제품도 시공 끝으로 찍고 넘기기'(close_remaining_items — 설계서 2026-11-21-item-construction-done N4). 강제 단계 변경 apply_stage_override 가 REV-00 execute_order_mutation 콜백 안에서, 또는 CS 완료 정본 complete_order_as_cs 가 행을 FOR UPDATE 로 다시 읽은 뒤 같은 거래의 transition_order(version bump + receipt) 바로 앞에서만 부른다. structured_data 깊은 복사 · 재대입 · flag_modified 로만 쓰고 커밋하지 않는다."
+    },
+    {
+      "path": "foms/api/drawing/erp_orders_drawing_remove.py",
+      "classification": "CANONICAL",
+      "owner": "DRAWING-REMOVE-ONE",
+      "reason": "컨펌 전 도면 한 장 빼기(설계서 2026-12-08-drawing-remove-one-before-confirm) — structured_data 깊은 복사 · 재대입 · flag_modified 는 REV-00 execute_order_mutation(DRAWING_REMOVE_ONE 정책 + If-Match + version bump + receipt) 콜백 안에서만 한다."
+    },
+    {
+      "path": "foms/services/orders/drawing_blank_cleanup.py",
+      "classification": "CANONICAL",
+      "owner": "DRAWING-BLANK-SHEET",
+      "reason": "이미 뜬 빈 도면 장 치우기 · 되돌리기(설계서 2026-12-16-blank-drawing-sheets, 운영 도구 tools/ops/exclude_blank_drawing_sheets.py) — structured_data 깊은 복사 · 재대입 · flag_modified 는 REV-00 execute_single_order_write(DRAWING_REMOVE_ONE 정책 + FOR UPDATE + version bump + receipt) 콜백 안에서만 한다."
+    },
+    {
+      "path": "foms/services/orders/remake_service.py",
+      "classification": "CANONICAL",
+      "owner": "REMAKE-ONE-ITEM",
+      "reason": "재시공(장 하나만 다시 만들기, 설계서 2026-12 재시공) — 명령 여섯 가지는 _run 이 REV-00 execute_order_mutation(정책 id + FOR UPDATE + version bump + 멱등 키 + receipt) 콜백 안에서만 structured_data 를 고친다. close_on_complete(_close_in_tx)는 재방문 시공 완료 REV-00 전이(execute_order_mutation, 같은 거래 · 이미 잠근 행 · version 은 그 전이가 올림) 직후 같은 거래에서 건을 닫을 뿐이라 따로 버전을 올리지 않는다."
+    },
+    {
+      "path": "foms/services/production/as_production_done.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "생산 탭 AS 줄 [AS 생산 완료] · [취소](사장님 2026-12-22) — AS 기록에 production 한 줄을 쌓는다. deepcopy 사본 재대입 · flag_modified 는 REV-00 execute_order_mutation 콜백 안에서만 한다(행 잠금 · 버전 +1 · 영수증). 지금 상태와 같으면 콜백을 부르지 않는다."
+    },
+    {
+      "path": "foms/services/construction/undo.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "시공 탭 처리 취소(설계서 2026-12-22-construction-undo) — undo_last 는 REV-00 execute_order_mutation(STATE_CONSTRUCTION_UNDO 정책 + 행 잠금 + version bump + receipt) 콜백 안에서만 고친다. record 는 시공 시작 · 끝 · 불가 단추의 REV-00 콜백 안이거나 같은 거래의 transition_order(version bump + receipt) 바로 뒤에서 취소용 한 줄만 쌓는다. 둘 다 structured_data 깊은 복사 · 재대입 · flag_modified 로 쓰고 커밋하지 않는다."
+    },
+    {
+      "path": "foms/areas/construction_work/service/undo_record.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "시공 처리의 취소 기록(foms/services/construction/undo.py 의 record 를 옮긴 것) — 시공 시작 · 끝 · 불가의 REV-00 execute_order_mutation 콜백 안이거나 같은 거래의 transition_order(version bump + receipt) 바로 뒤에서 취소용 한 줄만 쌓는다. structured_data 깊은 복사 · 재대입 · flag_modified 로 쓰고 커밋하지 않는다."
+    },
+    {
+      "path": "foms/core/order_doc.py",
+      "classification": "CANONICAL",
+      "owner": "CLEAN-CORE",
+      "reason": "새 코드 구역이 함께 쓰는 editing — 주문 문서의 깊은 복사 · 재대입 · flag_modified 를 한곳에 모았다. REV-00 execute_order_mutation(정책 + 행 잠금 + version bump + receipt) 콜백 안에서만 쓰고 커밋하지 않는다. 잠그지 않고 쓰는 파일은 test_rev_99.py 의 test_editing_is_only_used_where_the_order_is_locked 가 막는다."
+    },
+    {
+      "path": "foms/areas/order_changes/service/field_restore.py",
+      "classification": "CANONICAL",
+      "owner": "RESTORE-GUI-01",
+      "reason": "foms/services/orders/field_restore.py 를 글자 그대로 옮긴 새 자리. 필드 단위 복원 정본 mutator — REV-00 route(api/events field-changes restore) 의 execute_order_mutation callback 안에서 structured_data 를 원자 변경한다. 경로는 RESTORABLE_PATHS 화이트리스트로 고정이며 요청이 target 을 지정할 수 없다."
+    },
+    {
+      "path": "foms/areas/order_detail/service/call_log.py",
+      "classification": "CANONICAL",
+      "owner": "CALL-LOG-01",
+      "reason": "foms/api/orders/call_log.py 를 글자 그대로 옮긴 새 자리. 통화 로그 append 를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다."
+    },
+    {
+      "path": "foms/areas/order_rules/service/construction_note.py",
+      "classification": "CANONICAL",
+      "owner": "GRAFT-T7",
+      "reason": "foms/services/orders/construction_note.py 를 글자 그대로 옮긴 새 자리. 시공 메모 한 줄 더하기(add_construction_note — 설계서 2026-11-14-foms-graft 3.3) — 실행기가 첫 조회를 lock_order_row(FOR UPDATE)로 잠그고, structured_data 깊은 복사 · 재대입 · flag_modified 는 execute_single_order_write 콜백(→ REV-00 execute_order_mutation, version bump + receipt) 안에서만 한다."
+    },
+    {
+      "path": "foms/areas/order_rules/service/items_construction_gate.py",
+      "classification": "CANONICAL",
+      "owner": "ITEM-CONSTRUCTION-DONE-E2",
+      "reason": "foms/services/orders/items_construction_gate.py 를 글자 그대로 옮긴 새 자리. CS · 완료 문지기의 '남은 제품도 시공 끝으로 찍고 넘기기'(close_remaining_items — 설계서 2026-11-21-item-construction-done N4). 강제 단계 변경 apply_stage_override 가 REV-00 execute_order_mutation 콜백 안에서, 또는 CS 완료 정본 complete_order_as_cs 가 행을 FOR UPDATE 로 다시 읽은 뒤 같은 거래의 transition_order(version bump + receipt) 바로 앞에서만 부른다. structured_data 깊은 복사 · 재대입 · flag_modified 로만 쓰고 커밋하지 않는다."
+    },
+    {
+      "path": "foms/areas/order_rules/service/mutation.py",
+      "classification": "CANONICAL",
+      "owner": "REV-00",
+      "reason": "foms/services/orders/revision.py 를 글자 그대로 옮긴 새 자리. REV-00 정본 helper. execute_order_mutation 이 If-Match 검증·FOR UPDATE 직렬화·mutation_version bump·idempotency receipt 를 소유한다. 모든 canonical order mutation 의 유일한 버전 write 경로."
+    },
+    {
+      "path": "foms/areas/order_rules/service/stage_override.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-OVERLAY-01",
+      "reason": "foms/services/orders/stage_override.py 를 글자 그대로 옮긴 새 자리. 관리자 stage override 정본 mutator — REV-00 route(api/orders/stage_override) 의 execute_order_mutation callback 안에서 structured_data 를 원자 변경한다(STATE-GUARD-01 CANONICAL 과 동일 파일)."
+    },
+    {
+      "path": "foms/areas/order_rules/service/transition.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CORE-00",
+      "reason": "foms/services/orders/order_transition_service.py 를 글자 그대로 옮긴 새 자리. 다축 전이 정본 엔진. execute_order_mutation 경유로 workflow.stage/structured_data 를 원자 변경하며 하류 transition_order 호출자에 version/If-Match 계약을 전달한다."
+    },
+    {
+      "path": "foms/areas/order_save/routes/put.py",
+      "classification": "CANONICAL",
+      "owner": "DATA-01",
+      "reason": "foms/api/erp_orders_structured.py 를 글자 그대로 옮긴 새 자리. ERP 구조화 폼 저장을 REV-00 execute_order_mutation 경유로 If-Match + version bump + receipt 로 수행한다."
+    },
+    {
+      "path": "foms/areas/order_stage/service/item_done_undo.py",
+      "classification": "CANONICAL",
+      "owner": "ITEM-CONSTRUCTION-DONE-02",
+      "reason": "foms/api/orders/item_construction_done.py 를 글자 그대로 옮긴 새 자리. 제품 '시공 끝' 되돌리기를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다."
+    },
+    {
+      "path": "foms/areas/order_trash/service/soft_delete.py",
+      "classification": "CANONICAL",
+      "owner": "DELETE-CORE-00",
+      "reason": "foms/services/orders/soft_delete.py 를 글자 그대로 옮긴 새 자리. soft-delete/restore 를 REV-00 execute_order_mutation 경유로 수행(version bump + receipt)."
+    },
+    {
+      "path": "foms/areas/drawing_confirm/service/remove.py",
+      "classification": "CANONICAL",
+      "owner": "DRAWING-REMOVE-ONE",
+      "reason": "foms/api/drawing/erp_orders_drawing_remove.py 의 도면 한 장 빼기를 옮긴 새 자리. remove_drawing 이 주문 문서의 깊은 사본을 고쳐 다시 넣고 flag_modified 를 부른다. routes/order_write.py 의 save_order_write 가 execute_order_mutation(DRAWING_REMOVE_ONE 정책 · 잠금 · 판 번호 · 영수증) 콜백 안에서만 부르고, 저장(commit)도 거기서 한다."
+    },
+    {
+      "path": "foms/areas/drawing_confirm/service/revision.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "foms/api/drawing/erp_orders_revision.py 의 수정 요청 · 요청 취소 · 요청 고치기를 옮긴 새 자리. 세 길 모두 주문을 lock_order_row 로 잠근 채 읽고, put_document 가 execute_single_order_write 콜백 안에서만 structured_data 를 다시 넣고 flag_modified 를 부른다(판 번호와 영수증이 함께 남는다)."
+    },
+    {
+      "path": "foms/areas/drawing_confirm/service/receipt_command.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "foms/services/orders/drawing_receipt_command.py 를 옮긴 새 자리. 적을 값은 receipt_document.py 가 만들고 저장은 여기서만 한다. 도면 수령 확정 쓰기(write_receipt_structured) — 단계 유지면 REV-00 execute_order_mutation 콜백 안에서 쓰고(version bump), 단계 이동이면 transition_order(→ execute_order_mutation) 반환 직후 같은 트랜잭션에서만 쓴다(FOR UPDATE 잠금 유지·버전 이미 bump, 선례 foms/api/cs/complete.py)."
+    },
+    {
+      "path": "foms/areas/drawing_fix/service/fix.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "foms/api/drawing/erp_orders_drawing_fix.py 를 글자 그대로 옮긴 새 자리. 도면팀 [수정 시작] · [수정 취소](설계서 2026-11-25 N1 · N2) — 서버 소유 칸 structured_data.drawing_fix 를 첫 조회부터 lock_order_row(FOR UPDATE)로 잠그고, deepcopy 사본 재대입 · flag_modified 는 execute_single_order_write 콜백 안에서만 한다(버전 +1 · 영수증). 바뀐 장이 없으면 쓰지 않고 되감는다."
+    },
+    {
+      "path": "foms/areas/drawing_fix/service/sheet_factory.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-DRAWING-01",
+      "reason": "foms/api/drawing/erp_orders_sheet_factory.py 를 글자 그대로 옮긴 새 자리. 도면 장의 공장 지정(설계서 2026-11-23-production-self-claim-and-factory2 §6-3 · §7) — 서버 소유 칸 structured_data.drawing_factory 를 REV-00 execute_order_mutation 콜백 안에서만 deepcopy → 재대입 → flag_modified 로 쓴다(If-Match · 행 잠금 · 버전 +1 · 멱등 영수증). 같은 값이면 쓰지 않고 되감는다."
+    },
+    {
+      "path": "foms/areas/drawing_handoff/service/cancel_transfer_save.py",
+      "classification": "VERSIONED_DIRECT",
+      "owner": "WIZ-TRANSFER-01",
+      "reason": "foms/api/drawing/erp_orders_drawing.py 의 전달 취소를 나눈 새 자리. routes/cancel_transfer.py 가 lock_order_row 로 잠근 주문을 넘기고, save_cancel 이 그 잠금 아래에서 문서를 다시 넣고 판 번호(mutation_version)를 직접 1 올린다. 거둬들인 파일이 없어도 올리며, 파일 지우기 예약도 같은 저장에 묶인다."
+    },
+    {
+      "path": "foms/areas/drawing_handoff/service/transfer.py",
+      "classification": "VERSIONED_DIRECT",
+      "owner": "WIZ-TRANSFER-01",
+      "reason": "foms/api/drawing/erp_orders_drawing.py 를 글자 그대로 옮긴 새 자리. 도면 전달·작업실 대기 전달(perform_drawing_transfer)은 lock_order_row 로 첫 조회를 잠그고 REV-00 execute_order_mutation 콜백(execute_single_order_write) 안에서 쓴다. 전달 취소는 같은 FOR UPDATE 잠금 아래에서 mutation_version 을 직접 bump 한다(회수 파일 유무와 무관, OrderEvent source outbox 예약과 같은 business tx — REV-00 계약 동등 metadata)."
+    },
+    {
+      "path": "foms/areas/drawing_wizard/service/state.py",
+      "classification": "CANONICAL",
+      "owner": "WIZ-01",
+      "reason": "foms/api/drawing/wizard.py 저장에서 나눈 새 자리. 도면 마법사 저장(save_locked_state)은 routes/state.py 가 부르는 REV-00 execute_order_mutation 콜백 안에서만 문서를 바꾼다(If-Match + version bump)."
+    },
+    {
+      "path": "foms/areas/drawing_wizard/service/blank_cleanup.py",
+      "classification": "CANONICAL",
+      "owner": "DRAWING-BLANK-SHEET",
+      "reason": "foms/services/orders/drawing_blank_cleanup.py 를 글자 그대로 옮긴 새 자리. 이미 뜬 빈 도면 장 치우기 · 되돌리기(설계서 2026-12-16-blank-drawing-sheets, 운영 도구 tools/ops/exclude_blank_drawing_sheets.py) — structured_data 깊은 복사 · 재대입 · flag_modified 는 REV-00 execute_single_order_write(DRAWING_REMOVE_ONE 정책 + FOR UPDATE + version bump + receipt) 콜백 안에서만 한다."
+    },
+    {
+      "path": "foms/areas/drawing_wizard/service/common.py",
+      "classification": "CANONICAL",
+      "owner": "WIZ-01",
+      "reason": "foms/api/drawing/wizard.py 를 글자 그대로 옮긴 새 자리. 도면 마법사 저장을 REV-00 execute_order_mutation 경유로 If-Match + version bump 으로 수행한다."
+    },
+    {
+      "path": "foms/areas/channel_push/service/push_record.py",
+      "classification": "CANONICAL",
+      "owner": "CHANNEL-WRITER-01",
+      "reason": "foms/api/channel/channel_integration.py 의 _record_push_metadata 를 옮긴 새 자리. 채널톡으로 보낸 이력을 REV-00 execute_order_mutation 한 transaction 으로 묶어 version bump 하며 적는다."
+    }
+  ]
+}

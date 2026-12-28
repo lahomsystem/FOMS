@@ -1,0 +1,178 @@
+/* 까닭을 고르는 창. */
+/* 까닭을 입력하는 아래 창(foms-reason-sheet.js 가 다룬다). 토큰이 없는 옛 화면을 위해 var() 에 대신할 값을 둔다. */
+
+.foms-reason-sheet[hidden] {
+  display: none;
+}
+
+.foms-reason-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1090;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.foms-reason-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.foms-reason-sheet__panel {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  max-height: calc(92vh / var(--foms-ui-zoom, 1));
+  overflow-y: auto;
+  background: var(--foms-surface, #fff);
+  color: var(--foms-text, #1f2937);
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.24);
+  animation: foms-reason-slide-up 0.18s ease-out;
+}
+
+@keyframes foms-reason-slide-up {
+  from { transform: translateY(16px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.foms-reason-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.foms-reason-sheet__title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.foms-reason-sheet__close {
+  border: 0;
+  background: transparent;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--foms-text-muted, #6b7280);
+  padding: 6px;
+  cursor: pointer;
+}
+
+.foms-reason-sheet__reasons[hidden] {
+  display: none;
+}
+
+.foms-reason-sheet__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.foms-reason-sheet__legend {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--foms-text-muted, #6b7280);
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.foms-reason-sheet__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--foms-border, #e5e7eb);
+  border-radius: 12px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.foms-reason-sheet__option.is-selected {
+  border-color: var(--foms-primary, #2563eb);
+  background: var(--foms-primary-soft, rgba(37, 99, 235, 0.08));
+}
+
+/* 안내 상자(open({notice})) */
+.foms-reason-sheet__notice[hidden] {
+  display: none;
+}
+
+.foms-reason-sheet__notice {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3edff;
+  color: #3d2a80;
+  font-size: calc(13px * var(--foms-fs, 1));
+  line-height: 1.5;
+}
+
+.foms-reason-sheet__field {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.foms-reason-sheet__label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--foms-text-muted, #6b7280);
+  margin-bottom: 4px;
+}
+
+.foms-reason-sheet__detail {
+  width: 100%;
+  border: 1px solid var(--foms-border, #e5e7eb);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  resize: vertical;
+  background: var(--foms-surface, #fff);
+  color: inherit;
+}
+
+.foms-reason-sheet__error[hidden] {
+  display: none;
+}
+
+.foms-reason-sheet__error {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: var(--foms-danger, #dc2626);
+}
+
+.foms-reason-sheet__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.foms-reason-sheet__actions > .foms-btn {
+  flex: 1 1 0;
+  min-height: 46px;
+}
+
+body.foms-reason-sheet-open {
+  overflow: hidden;
+}
+
+/* 터치 태블릿에서는 화면 크기를 80% 로 줄여도 [닫기] 누르는 칸이 44px 로 보이게 '44px ÷ 배율'로 잡는다.
+   그림 크기는 그대로이고 PC(마우스)와 폰에는 적용하지 않는다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .foms-reason-sheet__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(44px / var(--foms-ui-zoom, 1));
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+}

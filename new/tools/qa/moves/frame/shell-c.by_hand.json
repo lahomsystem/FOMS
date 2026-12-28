@@ -1,0 +1,62 @@
+{
+ "inflightFetches": {
+  "why": "받는 중인 약속을 객체 대신 Map 에 담았다.",
+  "test": "tests/frontend/frame/shell-navigate.test.ts::같은 곳을 또 누르면 가던 것을 함께 기다린다"
+ },
+ "noteServerRelease": {
+  "why": "전역 이름을 허브에서 읽고, 늘 있는 답 머리글을 확인하던 말을 뺐다.",
+  "test": "tests/frontend/frame/shell-navigate.test.ts::배포 번호를 듣는 쪽이 없거나 오류를 내도 옛것과 같다"
+ },
+ "fetchFragment": {
+  "why": "끊을 신호를 바깥 변수로 넘기던 것을 인자로 받고, 부탁하기 · 읽기 · 담아 두기를 따로 나눴다.",
+  "test": "tests/frontend/frame/shell-navigate.test.ts::서버 답: %s"
+ },
+ "scrollMemory": {
+  "why": "화면마다의 스크롤 자리를 객체 대신 Map 에 담았다.",
+  "test": "tests/frontend/frame/shell-anchors.test.ts::뒤로 가면 기록을 쌓지 않고 떠날 때 보던 자리로 돌아간다"
+ },
+ "navigateByShell": {
+  "why": "한 함수가 하던 일을 나누고, 못 옮겼을 때와 오류가 났을 때 문서를 새로 여는 두 갈래를 하나로 모았다.",
+  "test": "tests/frontend/frame/shell-navigate.test.ts::받아서 끼우고, 다시 가면 받아 둔 것으로 바로 끼운다"
+ },
+ "prefetchShellFragment": {
+  "why": "늘 참인 확인을 빼고, 끊을 수 있는지를 인자로 넘긴다.",
+  "test": "tests/frontend/frame/shell-prefetch.test.ts::미리 받을지 가리는 일과 돌려주는 값이 같다"
+ },
+ "settlePrefetch": {
+  "why": "같은 일을 짧게 적었다.",
+  "test": "tests/frontend/frame/shell-prefetch.test.ts::직원이 화면을 옮기면 미리 받던 것을 끊고, 가려는 화면의 것은 이어받는다"
+ },
+ "visibleBottomNavTargets": {
+  "why": "링크를 읽는 일을 서랍과 함께 쓰는 함수로 모았다.",
+  "test": "tests/frontend/frame/shell-prefetch.test.ts::문서를 연 뒤 한가할 때 미리 받는 차례: %s"
+ },
+ "drawerShellTargets": {
+  "why": "링크를 읽는 일을 아래 탭과 함께 쓰는 함수로 모았다.",
+  "test": "tests/frontend/frame/shell-prefetch.test.ts::메뉴 서랍을 열면 그 안의 화면을 미리 받는다: %s"
+ },
+ "prewarmDrawerOnOpen": {
+  "why": "뒤에서 미리 받는 일을 함수 하나로 모았다.",
+  "test": "tests/frontend/frame/shell-prefetch.test.ts::메뉴 서랍을 열면 그 안의 화면을 미리 받는다: %s"
+ },
+ "scheduleIdlePrimaryPrefetch": {
+  "why": "받을 차례를 정하는 일과 하나씩 받는 일을 나누고, 늘 비어 있던 목록을 뺐다.",
+  "test": "tests/frontend/frame/shell-prefetch.test.ts::화면을 옮기는 동안에는 쉬고, 끊긴 것은 세 번까지 다시 받는다"
+ },
+ "hoverTimer": {
+  "why": "타이머가 없을 때의 값을 null 대신 0 으로 두었다.",
+  "test": "tests/frontend/frame/shell-anchors.test.ts::여러 링크를 스쳐 지나가면 마지막에 머문 것만 받는다"
+ },
+ "onAnchorHoverFocus": {
+  "why": "셸로 열 링크인지 가리는 일을 클릭 · 누름과 함께 쓰는 함수로 모았다.",
+  "test": "tests/frontend/frame/shell-anchors.test.ts::누르기 시작할 때와 머물 때: %s"
+ },
+ "onAnchorPressPrefetch": {
+  "why": "셸로 열 링크인지 가리는 일을 클릭 · 머묾과 함께 쓰는 함수로 모았다.",
+  "test": "tests/frontend/frame/shell-anchors.test.ts::누르기 시작할 때와 머물 때: %s"
+ },
+ "shellNavigateFromAnchor": {
+  "why": "클릭을 듣는 함수와 하나로 합치고, 링크를 가리는 일은 함께 쓰는 함수로 옮겼다.",
+  "test": "tests/frontend/frame/shell-anchors.test.ts::클릭: %s"
+ }
+}
