@@ -109,15 +109,23 @@ def api_reopen_month(month: str):
                 message=lambda d: f"설치 시공비 마감 풀기: {d['month']} {d['people']}명")
 
 
+def _day_closed_text(done: dict) -> str:
+    """감사 기록에 남길 글. 강제로 마감했으면 무엇이 남아 있었는지도 적는다."""
+    forced = done.get("forced") or []
+    name = "일 강제 마감" if forced else "일 마감"
+    return " ".join([f"설치 시공비 {name}: {done['day']} {done['people']}명 합계 {done['total']:,}원", *forced])
+
+
 def api_close_day():
-    """하루 마감 — 그날 줄에 체크가 모두 있어야 한다. 마감하면 기사님 폰에 그날 내역이 보인다."""
+    """하루 마감 — 그날 줄에 체크가 모두 있거나 강제로 마감한다고 해야 한다. 마감하면 기사님 폰에 그날 내역이 보인다."""
     actor, denied = accounting_user()
     if denied:
         return denied
-    day = request_body().get("day")
-    return _run(actor, lambda db: close_day(db, day, actor_user_id=int(actor.id)),
+    body = request_body()
+    day, force = body.get("day"), body.get("force") is True
+    return _run(actor, lambda db: close_day(db, day, actor_user_id=int(actor.id), force=force),
                 action="INSTALLER_PAY_DAY_CLOSED", target_id=None, status=201,
-                message=lambda d: f"설치 시공비 일 마감: {d['day']} {d['people']}명 합계 {d['total']:,}원")
+                message=_day_closed_text)
 
 
 def api_reopen_day(day: str):

@@ -1,5 +1,6 @@
-/** 날짜로 볼 때의 일 마감. 그날 줄을 모두 체크하면 마감하고, 마감한 날은 기사님 폰에 보인다. */
+/** 날짜로 볼 때의 일 마감. 그날 줄을 모두 체크했거나 강제로 하면 마감하고, 마감한 날은 기사님 폰에 보인다. */
 
+import { openDialog } from '../dialog';
 import { add, chip, make, need } from '../dom';
 import { reload } from '../load';
 import { request } from '../server';
@@ -23,11 +24,11 @@ function drawProgress({ root }: Tab, status: DayCloseStatus | null): void {
   bar.setAttribute('aria-valuenow', String(ticked));
 }
 
-function closedMark(label: string, { at, by }: DayClosed): HTMLElement {
+function closedMark(label: string, { at, by, forced }: DayClosed): HTMLElement {
   const button = make('button', 's-ip-btn s-ip-btn--sm', '일 마감 풀기');
   button.type = 'button';
   button.setAttribute(ACT, 'reopen-day');
-  return add(make('span', 's-ip-closebar'), chip([`${label} 일 마감함`, by].filter(Boolean).join(' · '), 'ok', at || ''), button);
+  return add(make('span', 's-ip-closebar'), chip([`${label} ${forced ? '강제' : '일'} 마감함`, by].filter(Boolean).join(' · '), 'ok', at || ''), button);
 }
 
 function footText(status: DayCloseStatus | null, isClosed: boolean): string {
@@ -54,8 +55,8 @@ export function drawDayClose(tab: Tab): void {
   badge.textContent = '';
   badge.append(closed ? closedMark(label, closed) : chip(`${label} 일 마감 전`, 'warn'));
   need(root, 'footmsg').textContent = footText(status, !!closed);
-  button.textContent = `${label} 일 마감`;
-  button.disabled = !status?.can_close;
+  button.textContent = `${label} ${status?.can_force ? '강제' : '일'} 마감`;
+  button.disabled = !status?.can_close && !status?.can_force;
 }
 
 async function send(tab: Tab, button: HTMLButtonElement, path: string, body: object, done: string): Promise<void> {
@@ -70,9 +71,32 @@ async function send(tab: Tab, button: HTMLButtonElement, path: string, body: obj
   await reload(tab);
 }
 
-/** 묻지 않고 바로 마감한다. */
+/** 남은 것을 보여 주고 한 번 물은 뒤 그대로 마감한다. */
+function askForce(tab: Tab, day: string, left: readonly string[]): void {
+  const label = shortDay(day);
+  openDialog(tab, {
+    title: `${label} 강제 마감`,
+    okText: '강제 마감',
+    context: [left.join(' ')],
+    build: (body) => {
+      add(body, make('p', 's-ip-hint', '남은 것을 그대로 두고 마감합니다. 기사님 폰에는 지금 금액이 보입니다. 고칠 것이 있으면 [일 마감 풀기]로 풀어 주세요.'));
+    },
+    onOk: async () => {
+      await request('POST', tab.urls.dayClosings, { day, force: true });
+      sayClosing(tab, '');
+      toast(tab.root, `${label} 강제 마감했습니다. 기사님 폰에 이 날 금액이 보입니다.`);
+    },
+  });
+}
+
+/** 다 확인했으면 묻지 않고 바로 마감하고, 남은 것이 있으면 한 번 묻는다. */
 export async function closeDay(tab: Tab, button: HTMLButtonElement): Promise<void> {
-  const { day } = tab.state;
+  const { day, data } = tab.state;
+  const status = data?.day_close;
+  if (day && status?.can_force) {
+    askForce(tab, day, status.blocked ?? []);
+    return;
+  }
   if (day) await send(tab, button, '', { day }, `${shortDay(day)} 일 마감했습니다. 기사님 폰에 이 날 금액이 보입니다.`);
 }
 

@@ -22,6 +22,7 @@ const line = (ref: string, by = '', color: number | null = 1): object => ({
   tick: by ? { id: 9, by, at: '2026-11-06 10:00', color, done: true, second: { by: '박회계', at: '2026-11-06 11:00', color: 2 } } : null, tick_stale: null,
 });
 const PEOPLE = [person('하늘', { days: [day(DAY, { lines: [line('a', '김회계'), line('b')], extras: [{ entry_id: 5, order_id: 31, item_ref: 'a', amount: 10, label: '기타' }] })] })];
+const LEFT = { lines: 2, ticked: 1, can_close: false, can_force: true, blocked: ['두 분이 모두 체크하지 않은 줄이 1줄 남아 있습니다.', '확인 필요가 2건 남아 있습니다.'] };
 const READY = { lines: 2, ticked: 2, can_close: true, blocked: [], changed: [] };
 
 const setup = (extra: object, replies: Record<string, Reply> = {}) => (): Setup => (
@@ -39,6 +40,8 @@ async function band({ root }: Opened): Promise<unknown> {
 describe('띠', () => {
   it.each([
     ['체크가 남았다', { day_close: { lines: 2, ticked: 1, can_close: false, blocked: ['체크하지 않은 줄이 1줄 남아 있습니다.', '확인 필요가 2건 남아 있습니다.'] } }, '체크하지 않은 줄이 1줄'],
+    ['남았지만 강제로 할 수 있다', { day_close: LEFT }, '강제 마감'],
+    ['강제로 마감했다', { day_close: READY, day_closes: { [DAY]: { by: '김회계', forced: true } } }, '강제 마감함'],
     ['모두 체크했다', { day_close: READY }, '체크가 모두 끝났습니다'],
     ['거른 화면', { day_close: null }, "'전체'로 두면"],
     ['마감했다', { day_close: READY, day_closes: { [DAY]: { at: '2026-11-06 18:00', by: '김회계' } } }, '일 마감했습니다'],
@@ -70,6 +73,25 @@ describe('마감과 풀기', () => {
       return band(opened);
     });
     expect(requests.filter(({ method }) => method === 'POST')).toMatchObject([{ path: DAYS, body: { day: DAY } }]);
+  });
+  it.each(replies)('강제 마감은 남은 것을 보여 주고 물은 뒤에 보낸다: %s', async (_name, reply) => {
+    const { requests, seen } = await expectSame(setup({ day_close: LEFT }, { [`POST ${DAYS}`]: reply }), async (opened) => {
+      await press(opened.root, CLOSE);
+      const asked = need(opened.root, at('dbackdrop')).textContent;
+      await press(opened.root, at('dok'));
+      await settled();
+      return [asked, await band(opened)];
+    });
+    expect(String((seen as unknown[])[0])).toContain('확인 필요가 2건');
+    expect(requests.filter(({ method }) => method === 'POST')).toMatchObject([{ path: DAYS, body: { day: DAY, force: true } }]);
+  });
+  it('강제 마감을 취소하면 보내지 않는다', async () => {
+    const { requests } = await expectSame(setup({ day_close: LEFT }), async (opened) => {
+      await press(opened.root, CLOSE);
+      await press(opened.root, at('dcancel'));
+      return band(opened);
+    });
+    expect(requests.filter(({ method }) => method === 'POST')).toEqual([]);
   });
   it.each(replies)('풀기: %s', async (_name, reply) => {
     const closed = { day_close: READY, day_closes: { [DAY]: { by: '김회계' } } };

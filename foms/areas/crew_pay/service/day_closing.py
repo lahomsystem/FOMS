@@ -61,11 +61,15 @@ def _people_of_day(people: Optional[list], day: str) -> dict[str, tuple[Mapping[
     return {p["worker_key"]: (p, d) for p in people or [] for d in p.get("days") or [] if d.get("day") == day}
 
 
-def _blocked(day: str, today: date, people: int, left: int, checks: int) -> list[str]:
+def _never(day: str, today: date, people: int) -> list[str]:
+    """강제로도 마감할 수 없는 까닭."""
     if day > today.isoformat():
         return ["아직 오지 않은 날은 마감할 수 없습니다."]
-    if not people:
-        return ["이 날은 시공 내역이 없습니다."]
+    return [] if people else ["이 날은 시공 내역이 없습니다."]
+
+
+def _left(left: int, checks: int) -> list[str]:
+    """남은 확인. 강제 마감하면 그대로 두고 마감한다."""
     out = []
     if left:
         out.append(f"두 분이 모두 체크하지 않은 줄이 {left}줄 남아 있습니다.")
@@ -80,10 +84,12 @@ def day_status(data: Mapping[str, Any], day: str, saved: Optional[Mapping[str, A
     lines = [ln for _p, d in rows.values() for ln in d.get("lines") or []]
     ticked = sum(1 for ln in lines if (ln.get("tick") or {}).get("done"))
     checks = sum(1 for c in data.get("checks") or [] if c.get("day") == day)
-    blocked = _blocked(day, today, len(rows), len(lines) - ticked, checks)
+    never = _never(day, today, len(rows))
+    blocked = never or _left(len(lines) - ticked, checks)
+    is_open = saved is None and not data.get("closed")
     out = {"day": day, "closed": saved is not None, "at": "", "by": "", "people": len(rows), "lines": len(lines),
            "ticked": ticked, "checks": checks, "blocked": blocked, "changed": [],
-           "can_close": saved is None and not blocked and not data.get("closed")}
+           "can_close": is_open and not blocked, "can_force": is_open and bool(blocked) and not never}
     if saved is None:
         return out
     kept = saved.get("people") or {}
@@ -101,7 +107,8 @@ def attach_day_closes(db: Any, month: str, data: dict[str, Any], day: Optional[s
     기사님이나 시공 끝으로 거른 화면이면 그날 줄이 다 있지 않아 ``day_close`` 를 붙이지 않는다(``whole=False``).
     """
     saved = closed_days(db, month)
-    data["day_closes"] = {one: {"at": v.get("at") or "", "by": v.get("by_name") or ""} for one, v in saved.items()}
+    data["day_closes"] = {one: {"at": v.get("at") or "", "by": v.get("by_name") or "", "forced": bool(v.get("forced"))}
+                          for one, v in saved.items()}
     data["day_close"] = (day_status(data, day, saved.get(day), today=today or datetime_kst.get_today_kst())
                          if day and whole else None)
 
@@ -125,8 +132,8 @@ def _save(db: Any, day: str, value: dict[str, Any], people: dict[str, Any]) -> N
         raise ClosingError("그사이 다른 사람이 같은 날을 마감했습니다. 화면을 새로 고쳐 주세요.", 409) from None
 
 
-def close_day(db: Any, day: Any, *, actor_user_id: int, today: Optional[date] = None) -> dict[str, Any]:
-    """그날을 마감하고 기사님마다 그날 내역을 굳힌다. 체크가 남았으면 409."""
+def close_day(db: Any, day: Any, *, actor_user_id: int, force: bool = False, today: Optional[date] = None) -> dict[str, Any]:
+    """그날을 마감하고 기사님마다 그날 내역을 굳힌다. 확인할 것이 남았으면 409 이고, ``force`` 면 남은 것을 적어 두고 마감한다."""
     when = _day(day)
     text, month = when.isoformat(), when.strftime("%Y-%m")
     today = today or datetime_kst.get_today_kst()
@@ -136,16 +143,19 @@ def close_day(db: Any, day: Any, *, actor_user_id: int, today: Optional[date] = 
     data = month_view(db, month, today=today)
     attach_ticks(db, month, data.get("people"), settings)
     status = day_status(data, text, None, today=today)
-    if not status["can_close"]:
+    if not (status["can_close"] or (force and status["can_force"])):
         raise ClosingError(" ".join(status["blocked"]) or "아직 마감할 수 없습니다.", 409, {"day_close": status})
     rows = _people_of_day(data["people"], text)
     actor = db.get(User, int(actor_user_id))
     value = {**_stamp(actor_user_id), "closed": True, "by_name": str(getattr(actor, "name", "") or ""),
              "people": {key: {"worker": p.get("worker"), "print": _print(d)} for key, (p, d) in rows.items()}}
+    if status["blocked"]:
+        value["forced"] = status["blocked"]
     frozen = {key: {"worker": p.get("worker"), "day": _frozen_day(d)} for key, (p, d) in rows.items()}
     _save(db, text, value, frozen)
     return {"day": text, "people": len(rows), "lines": status["lines"],
-            "total": sum(int(d.get("total") or 0) for _p, d in rows.values())}
+            "total": sum(int(d.get("total") or 0) for _p, d in rows.values()),
+            **({"forced": status["blocked"]} if status["blocked"] else {})}
 
 
 def reopen_day(db: Any, day: Any, *, actor_user_id: int) -> dict[str, Any]:
