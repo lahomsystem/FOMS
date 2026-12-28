@@ -44,6 +44,10 @@ const ROW = /<tr class="erp-workbench-row[\s\S]*?<\/tr>/;
 const PIECE = /\{% include 'drawing_workbench\/(workbench_dashboard_\w+)\.html' %\}/g;
 const BODIES = [oldBody, newBody.replace(PIECE, (_, name) => readFileSync(`templates/drawing_workbench/${name}.html`, 'utf8'))] as const;
 
+/** 템플릿이 `data-foms-run-once` 를 달아 부르는 스크립트. 셸은 이런 것을 탭마다 한 번만 돌린다. */
+const ONCE_TAG = /<script src="[^>]*workbench-dashboard\.js'\) \}\}" defer data-foms-run-once>/;
+const RUN_ONCE: ReadonlySet<Run> = new Set([runOld, runNew].filter((_, fresh) => ONCE_TAG.test(BODIES[fresh]!)));
+
 /** 서버가 그린 목록. */
 export function listHtml(ids: readonly number[], fresh = false): string {
   const body = BODIES[fresh ? 1 : 0];
@@ -181,7 +185,7 @@ export class Tab {
   async enterList(ids?: readonly number[]): Promise<void> {
     this.showList(ids);
     this.announce();
-    await this.run();
+    if (!RUN_ONCE.has(this.run)) await this.run();
   }
 
   /** 목록에서 다른 화면으로 간다. */

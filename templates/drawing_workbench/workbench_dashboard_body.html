@@ -82,5 +82,7 @@
 
 {% include 'drawing_workbench/workbench_dashboard_assign_modals.html' %}
 
-<script src="{{ asset_url('dist/drawing-workbench-dashboard.js') }}" defer></script>
+{# 셸이 화면을 갈아 끼울 때마다 스스로 다시 켜지므로 탭마다 한 번만 싣는다. 또 실으면 앞서 담당 창을 연 주문을 기억하는 것이
+   하나 더 남아, 담당이 그 주문에도 저장된다. #}
+<script src="{{ asset_url('dist/drawing-workbench-dashboard.js') }}" defer data-foms-run-once></script>
 {% if drawing_request_drawer_on %}{% include 'drawing_base/workbench_request_drawer.html' %}{% endif %}

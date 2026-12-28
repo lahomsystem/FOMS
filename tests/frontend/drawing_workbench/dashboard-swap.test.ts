@@ -1,4 +1,4 @@
-/** 셸이 화면을 갈아 끼울 때. 옛 스크립트처럼 목록을 열 때마다 다시 돌고, 앞서 돈 것도 남아 함께 움직인다. */
+/** 셸이 화면을 갈아 끼울 때. 목록의 스크립트는 탭마다 한 번만 돌고, 다시 온 목록은 셸이 보내는 신호로 켜진다. */
 import { expect, it, vi } from 'vitest';
 import { need } from '../support/screen';
 import { delayed, json } from '../support/server';
@@ -25,7 +25,7 @@ async function readySingle(tab: Tab, id: number): Promise<void> {
   tab.take();
 }
 
-it('목록을 두 번째 열면 일괄 지정을 두 번 묻고 두 번 보낸다', async () => {
+it('목록을 두 번째 열어도 일괄 지정은 한 번만 묻고 한 번만 보낸다', async () => {
   const { log } = await same(async (tab) => {
     tab.server.on(BATCH_POST, () => json({ success: false, message: '안 됨' }));
     tab.leaveList();
@@ -35,10 +35,10 @@ it('목록을 두 번째 열면 일괄 지정을 두 번 묻고 두 번 보낸�
   });
   const sent = `${BATCH_POST} {"order_ids":[1],"user_ids":[11]} ${HEAD}`;
   const asked = '물음 선택한 1건의 주문에 담당자를 일괄 지정하시겠습니까?';
-  expect(log).toEqual([asked, sent, asked, sent, '알림 오류: 안 됨', '알림 오류: 안 됨']);
+  expect(log).toEqual([asked, sent, '알림 오류: 안 됨']);
 });
 
-it('앞서 담당 창을 열어 둔 주문이 있으면 다시 온 목록에서 저장할 때 그 주문에도 보낸다', async () => {
+it('앞서 다른 주문의 담당 창을 열어 봤어도 다시 온 목록에서는 고른 주문에만 보낸다', async () => {
   const { log } = await same(async (tab) => {
     await readySingle(tab, 1);
     tab.leaveList();
@@ -46,9 +46,7 @@ it('앞서 담당 창을 열어 둔 주문이 있으면 다시 온 목록에서 
     await readySingle(tab, 2);
     await tab.press(SINGLE_SAVE);
   });
-  expect(log.filter((line) => line.startsWith('POST'))).toEqual([
-    `POST /api/orders/1/assign-draftsman {"user_ids":[11]} ${HEAD}`, `POST /api/orders/2/assign-draftsman {"user_ids":[11]} ${HEAD}`,
-  ]);
+  expect(log.filter((line) => line.startsWith('POST'))).toEqual([`POST /api/orders/2/assign-draftsman {"user_ids":[11]} ${HEAD}`]);
 });
 
 it('담당 창을 처음 연 것이면 목록을 여러 번 열었어도 한 번만 보낸다', async () => {
@@ -116,7 +114,7 @@ it('저장이 끝나기 전에 다른 화면으로 갔다가 돌아오면 아무
   expect(log).toHaveLength(1);
 });
 
-it('목록을 여러 번 열어도 줄과 단계는 한 번만 옮기고, 카드는 연 만큼 거듭 옮긴다', async () => {
+it('목록을 여러 번 열어도 줄 · 단계 · 카드는 한 번 연 것과 똑같이 옮긴다', async () => {
   const { log } = await same(async (tab) => {
     await tab.enterList();
     await tab.enterList();
@@ -126,7 +124,7 @@ it('목록을 여러 번 열어도 줄과 단계는 한 번만 옮기고, 카드
     tab.click('.erp-drawing-mobile-card .foms-drawing-queue-card__name');
   });
   expect(log.slice(0, 3)).toEqual([`링크 ${HOME}/1?tab=timeline`, `옮김 ${HOME}?status=WAITING`, '카드']);
-  expect(log.slice(3)).toEqual(Array(4).fill(`옮김 ${HOME}/1`));
+  expect(log.slice(3)).toEqual(Array(2).fill(`옮김 ${HOME}/1`));   // 문서와 카드가 한 번씩 듣는다
 });
 
 it('신호만 거듭 오면 카드 · 스위치 · 단계 고르기도 한 번씩만 듣는다', async () => {

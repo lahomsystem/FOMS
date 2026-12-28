@@ -86,6 +86,17 @@ test('PNG 하나를 내려받는 이름과 알림이 옛것과 같다', async ()
   expect(names).toEqual(['CLAUDE-TEST-손님7.png', 'CLAUDE-TEST-손님2.png', 'CLAUDE-TEST-손님12.png']);
 });
 
+test('시트마다 찍기 바로 앞에 화면에 알려, 앞 시트의 칸 머리가 찍히지 않는다', async () => {
+  const [turns] = await sameSaving(TWO(), async (hands) => {
+    const seen: string[] = [], shoot = Reflect.get(window, 'html2canvas') as (...given: unknown[]) => unknown;
+    hands.get<Record<string, (() => void)[]>>('coreHandlers').export = [() => { seen.push('알림'); }];
+    Reflect.set(window, 'html2canvas', (...given: unknown[]) => { seen.push('찍음'); return shoot(...given); });
+    await done(hands, 'exportAll');
+    return [seen];
+  });
+  expect(turns).toBe(exact(['알림', '찍음', '알림', '찍음', '알림', '찍음']));
+});
+
 test('고객 이름과 쪽 번호가 어떻든 파일과 폴더 이름이 옛것과 같다', async () => {
   for (const name of ['가/나:다*?"<>|\n\r\t라', ' 홍길동 ', '///']) {
     const options = TWO();

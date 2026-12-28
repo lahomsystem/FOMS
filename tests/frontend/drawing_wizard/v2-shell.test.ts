@@ -142,6 +142,24 @@ describe('마법사가 알리는 일', () => {
     expect(answer).toBe(false);
   });
 
+  test('시트를 바꾸자마자 찍어도 그 시트의 칸 머리가 나오고, 미룬 그리기가 없으면 아무것도 안 한다', async () => {
+    const { answer } = await play((page) => {
+      const drawn = (): string => document.body.innerHTML;
+      page.wait();
+      const first = drawn();
+      page.tell('export');
+      const idle = drawn();
+      page.now.sheet = two(page);
+      page.tell('sheet');
+      const late = drawn();
+      page.tell('export');
+      const told = drawn();
+      page.wait();
+      return { idle: idle === first, late: late === first, told: told !== late, after: drawn() === told };
+    });
+    expect(answer).toEqual({ idle: true, late: true, told: true, after: true });
+  });
+
   test('다른 시트에 올린 묶음은 그 시트를 열 때 놓는다', async () => {
     const { answer } = await play((page) => {
       const other = two(page, {}), first = page.now.sheet;

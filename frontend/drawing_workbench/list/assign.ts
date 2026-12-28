@@ -42,6 +42,9 @@ interface Save {
 let drawingUsersCache: User[] | null | undefined = null;
 let singleAssignOrderId = 0;
 
+/** 목록을 새로 열었을 때 부른다. */
+export function forgetDraftsmen(): void { drawingUsersCache = null; }
+
 function draftsmanRow(user: User, uid: number, checkboxName: string, checked: boolean): HTMLElement {
   const label = document.createElement('label');
   label.className = 'list-group-item d-flex gap-2';

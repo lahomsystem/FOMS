@@ -3,6 +3,7 @@ import { drop } from '../frame/toast';
 import { queueFailToast, queuedToast, sheetSig, tagSig } from '../save/status';
 import { succeeded, type Reply } from './answer';
 import { API_BASE, HTML2CANVAS_SRC, ORDER_ID, STAGE_H, STAGE_W, root } from './config';
+import { emitCore } from './core-events';
 import { els } from './els';
 import { currentSheet } from './history';
 import { customerName } from './load';
@@ -174,6 +175,7 @@ export function withExportMode(): Promise<HTMLCanvasElement> {
   finishTyping();
   const prevZoom = zoom;
   deselect();
+  emitCore('export'); // 조금 뒤로 미룬 그리기를 지금 끝내게 한다
   root!.classList.add('dws-exporting');
   setZoom(1);
   els.anno.style.visibility = 'hidden';

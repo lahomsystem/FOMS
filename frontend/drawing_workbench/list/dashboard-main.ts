@@ -1,11 +1,10 @@
 /**
- * 작업실 목록 화면을 켠다. 목록을 열 때마다 처음부터 다시 돈다.
+ * 작업실 목록 화면을 켠다. 탭마다 한 번만 돌고, 목록을 다시 열면 셸이 보내는 신호로 새 목록을 켠다.
  *
- * 앞서 돈 것도 남아서 새로 온 목록을 함께 켠다. 그래서 목록을 두 번째 열면 담당 저장 단추를 두 스크립트가 듣는다.
- * 옛 화면이 그렇게 움직이므로 똑같이 둔다.
+ * 열 때마다 돌게 하면 앞서 돈 것이 남아 담당 저장 단추를 함께 듣고, 앞서 담당 창을 연 주문에도 담당을 저장한다.
  */
 import { ask, offer, oldScriptRan } from '../../shell/hub';
-import { openBatchAssignModal, openSingleAssignModal, saveBatchAssign, saveSingleAssign } from './assign';
+import { forgetDraftsmen, openBatchAssignModal, openSingleAssignModal, saveBatchAssign, saveSingleAssign } from './assign';
 import { bindFilterForm, bindPipelineDelegation, buildPageUrl, buildSortUrl } from './go';
 import { newListeners } from './listen';
 import { clearAllSelections, toggleSelectAll, updateBatchBar } from './pick-rows';
@@ -58,6 +57,7 @@ function init(): void {
   bindOnce('__DW_WORKBENCH_PIPELINE_BOUND', bindPipelineDelegation);
   bindOnce('__DW_WORKBENCH_ROW_NAV_BOUND', bindRowNavigation);
   bindOnce('__DW_WORKBENCH_TABLE_BOUND', bindTablePresses);
+  forgetDraftsmen();
 
   stopAll();
   saving?.abort();
@@ -70,4 +70,4 @@ function init(): void {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); // perf-ok: 문서를 읽는 동안 한 번만 불린다
 else init();
-document.addEventListener('foms:erp-shell-fragment-swapped', init); // perf-ok: 옛 화면도 열 때마다 쌓인다. 동작을 같게 두려고 그대로 옮겼다
+document.addEventListener('foms:erp-shell-fragment-swapped', init); // perf-ok: 템플릿의 data-foms-run-once 로 탭마다 한 번만 도는 파일이다

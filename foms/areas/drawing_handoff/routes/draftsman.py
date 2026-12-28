@@ -10,7 +10,6 @@ from flask.typing import ResponseReturnValue
 from werkzeug.exceptions import HTTPException
 
 from foms.areas.drawing_confirm.service.revision import Refusal, is_drawing_team
-from foms.areas.drawing_handoff.queries.draftsman import order_by_id
 from foms.areas.drawing_handoff.service.draftsman import (
     assign_batch,
     assign_one,
@@ -21,6 +20,7 @@ from foms.areas.drawing_handoff.service.draftsman import (
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.cache import DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS, invalidate_dashboard_families
 from foms.core.db import get_db
+from foms.core.order_doc import lock_order_row
 from foms.services.error_logging import log_handled_exception
 
 logger = logging.getLogger(__name__)
@@ -107,7 +107,7 @@ def assign_draftsman_from_payload(order_id: int, data: dict[str, Any], user_id: 
         if not user_ids:
             return _refused('담당자를 선택해주세요.', 400)
         db = get_db()
-        order = order_by_id(db, order_id)
+        order = lock_order_row(db, order_id)  # 저장하는 중인 전달 · 고객컨펌을 기다렸다가 그 뒤의 문서를 읽는다
         if not order:
             return _refused('주문을 찾을 수 없습니다.', 404)
         user = get_user_by_id(user_id)

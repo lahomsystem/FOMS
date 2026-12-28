@@ -17,14 +17,13 @@ def active_users(db: Session, user_ids: list[int]) -> list[User]:
     return db.query(User).filter(User.id.in_(user_ids), User.is_active == True).all()  # noqa: E712 — 칸과 견주는 SQL 이다 · perf-ok: 요청에 든 번호만 한 번에 읽는다
 
 
-def orders_by_id(db: Session, order_ids: list[int]) -> list[Order]:
-    """번호가 ``order_ids`` 에 드는 주문."""
-    return db.query(Order).filter(Order.id.in_(order_ids)).all()  # perf-ok: 요청에 든 번호만 한 번에 읽는다
+def lock_orders(db: Session, order_ids: list[int]) -> list[Order]:
+    """번호가 ``order_ids`` 에 드는 주문을 번호 차례로 잠그고 읽는다.
 
-
-def order_by_id(db: Session, order_id: int) -> Order | None:
-    """주문 하나. 잠그지 않는다."""
-    return db.query(Order).filter(Order.id == order_id).first()
+    잠그지 않고 읽으면, 그 사이 저장된 전달이나 고객컨펌을 옛 문서로 덮는다.
+    """
+    return (db.query(Order).filter(Order.id.in_(order_ids)).order_by(Order.id)  # perf-ok: 요청에 든 번호만 한 번에 읽는다
+            .populate_existing().with_for_update().all())
 
 
 def add_assignee_event(db: Session, order_id: int, actor_id: int | None, details: dict[str, Any]) -> None:

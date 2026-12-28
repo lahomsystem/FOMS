@@ -21,7 +21,7 @@
  },
  "static/js/drawing/workbench-dashboard.js:initDrawingWorkbenchDashboard": {
   "why": "230줄짜리 함수를 저장(assign.ts) · 카드(row-open.ts) · 거르기(go.ts)로 나누고 init 이 차례로 부른다",
-  "test": "tests/frontend/drawing_workbench/dashboard-swap.test.ts::목록을 두 번째 열면 일괄 지정을 두 번 묻고 두 번 보낸다"
+  "test": "tests/frontend/drawing_workbench/dashboard-swap.test.ts::목록을 두 번째 열어도 일괄 지정은 한 번만 묻고 한 번만 보낸다"
  },
  "static/js/drawing/workbench-dashboard.js:scheduleInit": {
   "why": "한 번만 부르는 짧은 함수라 파일 맨 아래에 풀어 적었다",

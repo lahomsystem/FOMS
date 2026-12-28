@@ -188,8 +188,9 @@ def test_what_one_leaves(both: HandoffSides, staff: Any) -> None:
     assert seen["tables"]["security_logs"][0]["action"] == "DRAFTSMAN_ASSIGNED"
     assert not seen["tables"]["notifications"]
     names = [step if isinstance(step, str) else step[0] for step in seen["trace"]]
-    assert "lock_order_row" not in names  # 옛것처럼 주문을 잠그지 않는다
-    assert names.count("commit") == 1 and names.index("commit") < names.index("invalidate_dashboard_families")
+    # 다른 사람이 같은 주문을 저장하는 중이면 끝나기를 기다렸다가 새로 읽고 적는다
+    assert names.index("lock_order_row") < names.index("commit") < names.index("invalidate_dashboard_families")
+    assert names.count("commit") == 1
 
 
 def test_what_many_leave(both: HandoffSides, staff: Any) -> None:

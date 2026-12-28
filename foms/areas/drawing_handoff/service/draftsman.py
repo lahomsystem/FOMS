@@ -14,7 +14,7 @@ from foms.areas.drawing_handoff.queries.draftsman import (
     active_users,
     add_assignee_event,
     audit_draftsman_assign,
-    orders_by_id,
+    lock_orders,
 )
 from foms.areas.drawing_handoff.service.assignee_write import apply_drawing_assignees
 from foms.services.erp_display import _ensure_dict
@@ -49,11 +49,11 @@ def find_draftsmen(db: Session, user_ids: list[int]) -> list[User] | Refusal:
 
 
 def find_batch(db: Session, order_ids: list[int], user_ids: list[int]) -> tuple[list[Order], list[User]] | Refusal:
-    """한꺼번에 지정할 주문들과 담당들. 하나라도 찾지 못하면 거절한다."""
+    """한꺼번에 지정할 주문들과 담당들. 주문은 잠가 둔다. 하나라도 찾지 못하면 거절한다."""
     users = find_draftsmen(db, user_ids)
     if isinstance(users, Refusal):
         return users
-    orders = orders_by_id(db, order_ids)
+    orders = lock_orders(db, order_ids)
     if len(orders) != len(order_ids):
         return Refusal('일부 주문을 찾을 수 없습니다.', 400)
     return orders, users

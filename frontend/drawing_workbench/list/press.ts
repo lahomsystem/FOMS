@@ -1,7 +1,7 @@
 /** 목록에서 주문을 고르고 담당을 바꾸는 단추를 듣는다. 담당 단추는 PC 표와 휴대폰 카드가 함께 쓴다. */
 import { ask } from '../../shell/hub';
 
-/** 목록을 열 때마다 스크립트가 새로 돌므로, 누를 때 가장 나중에 내놓은 것을 찾아 부른다. */
+/** 목록이 켜지며 내놓은 이름을 누를 때 찾아 부른다. */
 function call(name: string, ...given: unknown[]): void {
   ask<(...given: unknown[]) => unknown>(name)?.(...given);
 }

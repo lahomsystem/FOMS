@@ -269,6 +269,7 @@ function onLabels(d?: CoreEvent): void {
 
 function wire(): void {
   ['render', 'sheet', 'loaded', 'change'].forEach(function (name) { core.on(name, refresh); });
+  core.on('export', function () { if (refreshTimer) { window.clearTimeout(refreshTimer); refreshTimer = 0; refreshNow(); } }); // 시트를 바꾸자마자 찍는 그림에 앞 시트의 칸 머리가 남지 않게
   core.on('batch', onBatch);
   core.on('sheet', onSheet);
   core.on('added', onAdded);
