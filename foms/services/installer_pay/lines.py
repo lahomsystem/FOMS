@@ -29,6 +29,7 @@ from foms.services.installer_pay.as_cases import (
     auto_as_line,
     case_for,
     fault_own_line,
+    follow_worker,
     main_keys,
     no_visit_day,
     with_case,
@@ -416,7 +417,7 @@ class _Builder:
         for c in confirms or ():
             if _in_month(c.day, self.month) and not no_visit_day(by_id.get(int(c.order_id)), c.day):
                 confirmed.setdefault((c.day, int(c.order_id), norm_name(self.roster.canon(c.slot_worker))), []).append(c)
-        used: set[tuple[str, int, str]] = set()
+        confirmed, used = follow_worker(auto, confirmed, self.roster.canon), set()
         for line in auto:
             k = (line.day, line.order_id, norm_name(line.slot_worker))
             if k in confirmed:
