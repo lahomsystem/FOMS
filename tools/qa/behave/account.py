@@ -4,19 +4,13 @@
 
 준비물 역할 계정의 비밀번호는 서버를 띄울 때마다 달라 화면에 적을 수 없다. 그래서 들어갈 때는 관리자 계정을 쓰고,
 비밀번호를 바꾸는 장면은 그 자리에서 만든 계정으로 한다. 자료는 묶음마다 되돌아가지 않아, 새 계정은 화면 너비마다 따로 만든다.
+손으로 돌릴 때는 `tools/qa/profiles/account.py` 의 `WIDE` 에 적힌 환경 값을 함께 준다.
 """
 from __future__ import annotations
-
-import os
 
 from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.fixtures import LOGIN_PASSWORD, LOGIN_USER
 from tools.qa.page_text import Screen
-
-# 준비물 서버는 시계가 멈춰 있어 횟수 한도가 풀리지 않는다. 묶음을 이어 돌리면 화면과 상관없는 한도에 걸려 넓혀 둔다.
-# 로그인에 여러 번 틀려 잠기는 것은 이 값과 상관없다.
-os.environ.setdefault("FOMS_ACCOUNT_REQUEST_RATE_LIMIT", "1000 per hour")
-os.environ.setdefault("FLASK_DEFAULT_RATE_LIMITS", "100000 per hour")
 
 PAGE = "/profile"
 LOOK = Look(page=PAGE, screen=Screen(

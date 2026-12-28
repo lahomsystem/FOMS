@@ -16,6 +16,10 @@ PRESSES = (
     fill("#current_password", "wrong-password"),
 )
 
+#: 준비물 서버는 시계가 멈춰 있어 횟수 한도가 풀리지 않는다. 묶음을 이어 돌리면 화면과 상관없는 한도에 걸려 넓혀 둔다.
+#: 로그인에 여러 번 틀려 잠기는 것은 이 값과 상관없다.
+WIDE = ("FOMS_ACCOUNT_REQUEST_RATE_LIMIT=1000/hour", "FLASK_DEFAULT_RATE_LIMITS=100000/hour")
+
 PROFILE = AreaProfile(
     page=PAGE,
     root=ROOT,
@@ -26,8 +30,8 @@ PROFILE = AreaProfile(
     presses=PRESSES,
     phone_presses=PRESSES,
     behave=(
-        BehaveRun("login", "account", ("login_logout", "login_wrong", "login_locked", "next_address")),
-        BehaveRun("requests", "account", ("signup", "password_reset")),
-        BehaveRun("me", "account", ("profile_edit", "switch_user")),
+        BehaveRun("login", "account", ("login_logout", "login_wrong", "login_locked", "next_address"), env=WIDE),
+        BehaveRun("requests", "account", ("signup", "password_reset"), env=WIDE),
+        BehaveRun("me", "account", ("profile_edit", "switch_user"), env=WIDE),
     ),
 )
