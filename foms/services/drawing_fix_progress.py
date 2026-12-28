@@ -127,6 +127,19 @@ def worked_sentence(no: int, parts: dict[str, dict[str, Any]], people: Optional[
     return f"{head} {who + ' ' if who else ''}{PRODUCTION_PART_LABELS[working[0]]} 작업 중인 도면입니다. {AGAIN}"
 
 
+def worked_short(no: int, parts: dict[str, dict[str, Any]], people: Optional[dict[str, list[str]]] = None) -> str:
+    """경고의 짧은 글. "도면 1은 이미 재단 작업 중입니다 · 이름"(펜 화면의 보내기 창이 쓴다)."""
+    head = f"도면 {no}{number_topic(no)} 이미"
+    finished = [PRODUCTION_PART_LABELS[p] for p, info in parts.items() if info["state"] in (DONE, BASIC)]
+    if finished:
+        return f"{head} {subject_particle(' · '.join(finished))} 완료됐습니다"
+    working = next(((p, info) for p, info in parts.items() if info["state"] == WORKING), None)
+    if working is None:
+        return ""
+    who = mc.name_sentence((people or {}).get(working[0]) or [working[1]["name"]])
+    return f"{head} {PRODUCTION_PART_LABELS[working[0]]} 작업 중입니다" + (f" · {who}" if who else "")
+
+
 def progress_context(sd: Any, marks: Iterable[Any]) -> dict[str, Any]:
     """도면마다 진행을 계산할 재료(한 번만) — 파트별 줄 · 손 처리 파트 · 칸 이름."""
     marks = list(marks)
@@ -140,7 +153,7 @@ def entry_parts(sd: Any, entry: dict[str, Any], ctx: dict[str, Any]) -> dict[str
 
 
 def worked_warnings(sd: Any, marks: Iterable[Any], changed: Iterable[tuple[int, dict[str, Any]]]) -> list[dict[str, Any]]:
-    """바뀌거나 빠지는 옛 도면 중 작업이 닿은 것의 경고 ``[{no, ident, text, line}]``(옛 번호 순 — 409 ``WORKED_DRAWING`` 자료).
+    """바뀌거나 빠지는 옛 도면 중 작업이 닿은 것의 경고 ``[{no, ident, text, short, line}]``(옛 번호 순 — 409 ``WORKED_DRAWING`` 자료).
 
     ``ident`` 는 화면이 [그래도 보내기] 뒤 ``ack_worked`` 목록으로 돌려보내는 열쇠다(물어본 도면만 지나간다 — D2 검토 I).
     """
@@ -149,8 +162,9 @@ def worked_warnings(sd: Any, marks: Iterable[Any], changed: Iterable[tuple[int, 
     for no, entry in changed:
         parts = entry_parts(sd, entry, ctx)
         if is_worked(parts):
-            out.append({"no": no, "ident": fix_ident(entry), "text": worked_sentence(no, parts, working_people(entry, ctx["rows"])),
-                        "line": progress_line(no, parts)})
+            people = working_people(entry, ctx["rows"])
+            out.append({"no": no, "ident": fix_ident(entry), "text": worked_sentence(no, parts, people),
+                        "short": worked_short(no, parts, people), "line": progress_line(no, parts)})
     return out
 
 

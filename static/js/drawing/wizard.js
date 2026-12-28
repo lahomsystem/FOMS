@@ -5440,7 +5440,7 @@
         state = { v: 1, sheets: [] };
         baseUpdatedAt = (d.state && d.state.updated_at) || null;
       }
-      current = 0;
+      current = sheetFromAddress();
       resetAllHistories();
       hideSheetUndoBar();
       rememberLoadedSheets();   // 저장 상태 칩: 불러온 그대로의 그림 지문(아래 drew·쪽 번호 자동 채움 전) — 다시 열어 고친 전달본 시트를 가린다
@@ -7115,6 +7115,14 @@
    *  order id 가 없으면 history.back → 작업실 대시보드 순으로 폴백한다. */
   /** [저장]·[일괄 저장] 단추 → 같이 할 일 고르기 창(save-send.js, 설계서 2026-11-05-wizard-save-send-options). 창을 열었으면 true. */
   function openSaveSend(kind) { return !!(window.FomsSaveSend && window.FomsSaveSend.open(kind)); }
+
+  /** 주소가 가리킨 시트(?sheet=시트 id — 작업실 [마법사에서 고치기])의 자리. 처음 열 때 한 번만 보고, 없으면 첫 시트. */
+  var wantedSheet = new URLSearchParams(window.location.search).get('sheet') || '';
+  function sheetFromAddress() {
+    var i = wantedSheet ? state.sheets.findIndex(function (s) { return s.id === wantedSheet; }) : -1;
+    wantedSheet = '';
+    return Math.max(0, i);
+  }
 
   function exitWizard() {
     if (dirty && !confirm('저장하지 않은 변경사항이 있습니다. 저장하지 않고 나가시겠습니까?')) { return; }
