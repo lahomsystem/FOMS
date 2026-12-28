@@ -29,10 +29,18 @@ from tests.support.production_open_sheet import SHEET
 
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
 PARTS = WORK_PART_KEYS  # 엣지는 보기 전용 — 완료 판정에 안 든다
-#: 오늘에 기대 날짜를 잡는다(오늘 묶음은 '지난 7일' 장으로 가니 내일 · 모레).
-A = (get_today_kst() + datetime.timedelta(days=1)).isoformat()
-B = (get_today_kst() + datetime.timedelta(days=2)).isoformat()
 UIDS = tuple(f"00000000-0000-4000-8000-{n:012d}" for n in range(1, 7))
+
+
+def setup_function() -> None:
+    """오늘에 기대는 값을 셈한다. 시험을 모은 뒤 자정이 지날 수 있어 시험마다 다시 부른다."""
+    global A, B
+    # 오늘 묶음은 '지난 7일' 장으로 가니 내일과 모레를 쓴다.
+    A = (get_today_kst() + datetime.timedelta(days=1)).isoformat()
+    B = (get_today_kst() + datetime.timedelta(days=2)).isoformat()
+
+
+setup_function()
 
 
 def _label(day: str) -> str:

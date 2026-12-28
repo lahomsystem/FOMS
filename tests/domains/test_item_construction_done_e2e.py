@@ -33,14 +33,21 @@ from tests.support.order_test_helpers import make_construction_attachment as _at
 
 FLAG = "FOMS_ITEM_CONSTRUCTION_DONE_ENABLED"
 UID_A, UID_B, UID_C = (str(uuid.uuid4()) for _ in range(3))
-_TODAY = get_today_kst()
-DAY1 = (_TODAY - datetime.timedelta(days=1)).isoformat()   # 첫 방문(어제)
-DAY2 = _TODAY.isoformat()                                   # 둘째 방문(오늘)
-L1, L2 = short_date_label(DAY1), short_date_label(DAY2)
-REMAINING = f"{L2} 부엌가구"
-BLOCKED = f"{REMAINING} 시공이 남아 있어요"
 _PUNCH = {"admin_override": True, "override_reason": "관리자 뚫기"}
 _counter = itertools.count(1)
+
+
+def setup_function() -> None:
+    """오늘에 기대는 값을 셈한다. 시험을 모은 뒤 자정이 지날 수 있어 시험마다 다시 부른다."""
+    global DAY1, DAY2, L1, L2, REMAINING, BLOCKED
+    DAY1 = (get_today_kst() - datetime.timedelta(days=1)).isoformat()  # 첫 방문(어제)
+    DAY2 = get_today_kst().isoformat()  # 둘째 방문(오늘)
+    L1, L2 = short_date_label(DAY1), short_date_label(DAY2)
+    REMAINING = f"{L2} 부엌가구"
+    BLOCKED = f"{REMAINING} 시공이 남아 있어요"
+
+
+setup_function()
 
 
 # --------------------------------------------------------------------------- #

@@ -25,9 +25,17 @@ from foms.services.erp_actions.runners import RunOutcome
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from models import Order, SecurityLog, SystemSetting, User
 
-NOW = now_utc_naive()
 CUSTOMER = "합성손님"
 REASON = "손님이 오전 방문을 원한다고 적음"
+
+
+def setup_function() -> None:
+    """지금을 셈한다. 시험을 모은 뒤 자정이 지날 수 있어 시험마다 다시 부른다."""
+    global NOW
+    NOW = now_utc_naive()
+
+
+setup_function()
 
 
 def _day(offset: int) -> str:

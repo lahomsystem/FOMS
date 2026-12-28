@@ -37,10 +37,16 @@ def _md(day: datetime.date) -> str:
     return f"{day.month}/{day.day}"
 
 
-FIRST, SECOND = _day(0), _day(12)
-TWO_DATES = f"{FIRST.isoformat()}, {SECOND.isoformat()}"
-REMAIN_TEXT = f"{_md(SECOND)} 시공이 남아 있어요"
-SPLIT_TEXT = f"시공일이 {_md(FIRST)} · {_md(SECOND)} 두 번이에요. 제품이 모두 제작됐나요?"
+def setup_function() -> None:
+    """오늘에 기대는 값을 셈한다. 시험을 모은 뒤 자정이 지날 수 있어 시험마다 다시 부른다."""
+    global FIRST, SECOND, TWO_DATES, REMAIN_TEXT, SPLIT_TEXT
+    FIRST, SECOND = _day(0), _day(12)
+    TWO_DATES = f"{FIRST.isoformat()}, {SECOND.isoformat()}"
+    REMAIN_TEXT = f"{_md(SECOND)} 시공이 남아 있어요"
+    SPLIT_TEXT = f"시공일이 {_md(FIRST)} · {_md(SECOND)} 두 번이에요. 제품이 모두 제작됐나요?"
+
+
+setup_function()
 
 
 def _order(customer: str, cons_text: str, *, stage: str, with_run: bool = False,

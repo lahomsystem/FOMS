@@ -25,9 +25,17 @@ from foms.services.erp_actions.lifecycle import approve, propose
 from foms.services.erp_actions.runners import SERVICE_RUNNERS
 from tests.domains.test_construction_alimtalk import _admin, _order, _ready, quiet  # noqa: F401 — quiet 은 바깥 가짜 fixture
 
-NOW = now_utc_naive()
 RETRY = "send_construction_alimtalk"
 _KST = datetime.timedelta(hours=9)
+
+
+def setup_function() -> None:
+    """지금을 셈한다. 시험을 모은 뒤 자정이 지날 수 있어 시험마다 다시 부른다."""
+    global NOW
+    NOW = now_utc_naive()
+
+
+setup_function()
 
 
 def _day(offset: int) -> str:
