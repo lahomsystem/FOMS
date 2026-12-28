@@ -305,9 +305,9 @@ def test_ready_card_keeps_pen_button_and_host(client, monkeypatch, people):
 def test_p2_mockup_pen_bar_order_and_no_inline_style():
     """시안 ② 22-41줄 — 머리 줄: 취소 · 최종 확인 · 도면 단추 · 도구 · 돋보기 · 되돌리기 · 다시 하기 · 색 · 굵기 · 배율 · [최종 도면으로 저장]."""
     text = PEN_PARTIAL.read_text(encoding="utf-8")
-    order = ['data-pp-pen="cancel"', ">최종 확인<", "data-dw-fp-sheets", "data-pp-tools", "data-pp-mag-toggle",
+    order = ['data-pp-pen="cancel"', ">{{ '도면 수정' if pen_fix_on else '최종 확인' }}<", "data-dw-fp-sheets", "data-pp-tools", "data-pp-mag-toggle",
              'data-pp-pen="undo"', 'data-pp-pen="redo"', "data-pp-colors", "data-pp-widths", 'data-pp-pen="fit"',
-             ">최종 도면으로 저장<"]
+             ">{{ '저장하고 공장에 보내기' if pen_fix_on else '최종 도면으로 저장' }}<"]
     spots = [text.index(s) for s in order]
     assert spots == sorted(spots)
     assert "style=" not in text and "<script>" not in text

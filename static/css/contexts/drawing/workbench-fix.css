@@ -421,6 +421,38 @@
     white-space: nowrap;
 }
 
+/* 고치는 중인 줄 끝 단추 셋 — 펜으로 이어서 고치기 · 마법사에서 고치기 · 수정 취소(시안 production-pen-continue.html) */
+.dwp-go {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+/* 전역 .btn 은 !important 로 크기를 키우고 테두리를 지운다. 이 줄에서는 작은 단추와 테두리를 되돌린다. */
+.dwp-go .btn {
+    padding: 4px 8px !important;
+    border: 1px solid var(--bs-btn-border-color) !important;
+}
+
+@media (pointer: coarse) {
+    .dwp-go .btn {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
+/* 자리가 모자라면 '고치는 중' 글이 먼저 접히고, 좁은 화면에서는 단추도 여러 줄이 된다. */
+.dwp-sub .dwp-fix {
+    white-space: normal;
+}
+
+@media (max-width: 1199.98px) {
+    .dwp-go {
+        flex-wrap: wrap;
+    }
+}
+
 .dwp-made {
     margin-right: 6px;
     color: #047857;

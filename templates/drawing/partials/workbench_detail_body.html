@@ -1101,7 +1101,9 @@
     </div>
   </div>
   {% endif %}
-  {% if hv_card and drawing_final_pen_on() and can_transfer and can_open_transfer %}{% include 'drawing/partials/workbench_final_pen.html' %}{% endif %}
+  {# 생산 · 시공 단계에서 고치는 중인 도면이 있으면 같은 펜 화면이 '고쳐서 공장에 보내기'로 열린다(2026-12-28). #}
+  {% set pen_fix_on = drawing_hotfix_stage and drawing_final_pen_on() and can_transfer and can_open_transfer and fix_progress and fix_progress.rows|selectattr('can_stop')|list|length > 0 %}
+  {% if pen_fix_on or (hv_card and drawing_final_pen_on() and can_transfer and can_open_transfer) %}{% include 'drawing/partials/workbench_final_pen.html' %}{% endif %}
 
   {% if order_change_events %}
   <section class="dw-order-change-feed" id="dwOrderChangeFeed" aria-label="ERP 주문 변경 이력">

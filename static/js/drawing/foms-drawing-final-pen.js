@@ -1,13 +1,7 @@
 /* 도면팀 펜 최종 확인(설계서 2026-12-19 태블릿 펜 §5, 시안 ② tablet-pen-final-multi-2-drawing-pen.html 22-41줄).
- * 기다림 칸의 [펜으로 확인하고 저장](data-handover-pen)을 처음 누를 때 생산 펜 화면의 CSS 두 장과 펜 엔진 JS 를 받는다(첫 화면 값 0) —
- * 엔진(foms-production-pen-ink.js)은 생산과 같은 것을 그대로 쓰고, 이 파일은 머리 줄 단추 · 장 고르기 · 저장 길만 맡는다.
- * 길: 열 때 GET /api/orders/<id>/final-pen(장 목록 {n, key, url, is_image, saved, pen, base_url}) → [최종 도면으로 저장] = PUT multipart
- * (payload JSON {key, seen_key, objects, base_w, base_h} + ink 투명 PNG). 서버가 원본과 합친 그림을 그 장 자리에 최종 도면으로 바꿔 끼운다.
- * 펜으로 저장한 장을 다시 열면 처음 원본 위에 전에 쓴 기록을 다시 얹어 지우고 고친다(foms-drawing-final-pen-note.js, 사장님 12-21).
- * 저장하면 다음 안 한 장을 열고, 다 저장했으면 화면을 다시 읽는다([생산으로 넘기기]가 켜진 칸이 나온다).
- * PDF 장은 펜으로 저장하지 못한다 — 단추를 꺼 두고 안내 글을 띄운다. 장을 바꿀 때는 묻지 않는다 — 저장하지 않은 기록을 장마다(cur.drafts)
- * 들고 있다가 그 장으로 돌아오면 다시 얹는다. [취소]는 생산 펜처럼 쓴 것이 있으면 [계속 쓰기 · 버리기]를 묻는다.
- * 확대 · 이동 · [100%] 배율 글은 foms-drawing-final-pen-zoom.js(window.FomsPartsZoom — 엔진과 같이 받는다).
+ * 단추(data-handover-pen)를 처음 누를 때 생산 펜의 CSS 두 장과 엔진 JS 를 받는다. 이 파일은 머리 줄 단추 · 장 고르기 · 저장 길만 맡는다.
+ * 길: GET /api/orders/<id>/final-pen(장 목록) → PUT multipart(payload JSON + ink 투명 PNG). 다시 열면 처음 원본 위에 전에 쓴 기록을 얹는다(note.js). 저장하면 다음 안 한 장을 열고, 다 저장했으면 화면을 다시 읽는다. PDF 장은 단추를 꺼 두고 안내 글을 띄운다. 장을 바꿀 때는 묻지 않고 저장 안 한 기록을 장마다(cur.drafts) 들고 있는다. [취소]만 [계속 쓰기 · 버리기]를 묻는다.
+ * 생산 · 시공 단계(data-pen-fix)는 단추가 가리킨 한 장(data-pen-key)만 열고, 저장 = 메모를 받아 공장에 보내기(…-final-pen-fix.js).
  * window.FomsPen(editing · inking)은 pen-touch.js 가 손바닥 · 길게 누르기를 거를 때 본다. 이 파일은 문서에 한 번만 돈다. */
 (function () {
   'use strict';
@@ -20,15 +14,15 @@
     NOT_FINAL_STEP: '지금은 최종 도면을 저장하는 단계가 아니에요. 화면을 새로 읽어 주세요.', NOTE_CHANGED: '다른 곳에서 도면이 바뀌었어요. 화면을 새로 읽어 주세요.',
     DRAWING_NOT_CURRENT: '도면이 바뀌었어요. 화면을 새로 읽어 주세요.', NOT_AN_IMAGE: TEXT.pdf, BAD_REQUEST: '보낸 값이 올바르지 않아요.',
     NOTE_TOO_LARGE: '기록이 너무 많아요. 조금 지우고 다시 저장해 주세요.', SAVE_FAILED: '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
-  var JS_KEYS = ['data-js-live', 'data-js-erase', 'data-js-white', 'data-js-ink', 'data-js-touch', 'data-js-mag', 'data-js-mag-fwd', 'data-js-native', 'data-js-zoom', 'data-js-note'];
+  var JS_KEYS = ['data-js-live', 'data-js-erase', 'data-js-white', 'data-js-ink', 'data-js-touch', 'data-js-mag', 'data-js-mag-fwd', 'data-js-native', 'data-js-zoom', 'data-js-note', 'data-js-fix'];
   var cur = null; // {host, v, img, order, sheets, idx, ink, busy, ready, seen, drafts: {장 번호: 저장 안 한 기록}}
-  var loading = null;
-  var toastTimer = 0;
+  var loading = null, toastTimer = 0;
 
   function q(v, sel) { return v.querySelector(sel); }
   function toArr(list) { return [].slice.call(list || []); }
   function put(el, k, val) { if (el && el[k] !== val) { el[k] = val; } }
   function zoom() { var z = window.FomsPartsZoom; return z && z.attach ? z : null; } // 이 화면 확대(생산 확대 파일이 아닌 것만)
+  function fixing(host) { return host.hasAttribute('data-pen-fix'); }
   function notes() { return window.FomsFinalPenNote; } // 다시 연 장의 원본 · 전에 쓴 기록(foms-drawing-final-pen-note.js)
   function say(text, stay) {
     var box = cur && q(cur.v, '[data-pp-ptoast]');
@@ -54,9 +48,9 @@
     });
   }
   function engines(host) { // 엔진을 차례로(live → erase → ink → touch → mag → mag-fwd → native → zoom → note) — 못 받으면 다음 누름에 다시
-    if (window.FomsPenInk && window.FomsPenErase && zoom() && notes()) { return Promise.resolve(); }
+    if (window.FomsPenInk && window.FomsPenErase && zoom() && notes() && (window.FomsFinalPenFix || !fixing(host))) { return Promise.resolve(); }
     loading = loading || JS_KEYS.reduce(function (p, k) { return p.then(function () { return addScript(host.getAttribute(k)); }); }, Promise.resolve());
-    return loading.catch(function (err) { loading = null; throw err; });
+    return loading.then(function () { loading = null; }, function (err) { loading = null; throw err; });
   }
   function send(url, opts) { // 공용 window.fomsMutationFetch(생산 펜과 같은 길) — 없으면 fetch. 끊기면 network 꼴
     var offline = { ok: false, kind: 'network', status: 0, data: {} };
@@ -69,11 +63,11 @@
     if (typeof window.fomsCsrfToken === 'function') { opts.headers['X-CSRFToken'] = window.fomsCsrfToken(); }
     try { return call(url, opts).catch(function () { return offline; }); } catch (e) { return Promise.resolve(offline); }
   }
-  function load(orderId) { // 장 목록 — 못 받으면 null
+  function load(orderId) { // {sheets: 장 목록, blocked: 고쳐도 못 보내는 까닭} — 못 받으면 null
     try {
       return fetch('/api/orders/' + encodeURIComponent(orderId) + '/final-pen', { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
         .then(function (res) { return res.json().catch(function () { return null; }); })
-        .then(function (body) { return body && body.success === true && body.data && Array.isArray(body.data.sheets) ? body.data.sheets : null; })
+        .then(function (body) { return body && body.success === true && body.data && Array.isArray(body.data.sheets) ? body.data : null; })
         .catch(function () { return null; });
     } catch (e) { return Promise.resolve(null); }
   }
@@ -92,7 +86,7 @@
     put(q(v, '[data-pp-pen="redo"]'), 'disabled', !idle || !ink.canRedo());
     var save = q(v, '[data-pp-pen="save"]');
     put(save, 'disabled', !idle || !sheet.is_image);
-    put(save, 'textContent', cur.busy ? TEXT.saving : TEXT.save);
+    put(save, 'textContent', cur.busy ? TEXT.saving : (cur.host.getAttribute('data-save-text') || TEXT.save));
     put(q(v, '[data-pp-pen="cancel"]'), 'disabled', cur.busy);
     press('data-pp-tool', tool);
     press('data-pp-color', ink.get('color'));
@@ -190,25 +184,30 @@
       delete mine.drafts[mine.idx]; // 저장한 기록은 합친 그림 · 그 장 기록(sheet.note)에 들어갔다
       notes().saved(sheet, sent, data.current_key);
       var left = mine.sheets.filter(function (s) { return !s.saved && s.is_image; }).length;
-      if (!left || (data.handover && data.handover.ready)) { say(TEXT.allDone, true); window.location.reload(); return; }
+      if (!left || (data.handover && data.handover.ready)) { say(fixing(mine.host) ? window.FomsFinalPenFix.SENT : TEXT.allDone, true); window.location.reload(); return; }
       openSheet(firstTodo());
       say(TEXT.saved);
       return;
     }
     mine.ink.enable(true);
     sync();
+    if (fixing(mine.host) && data.warnings) { askFactory(mine, data.warnings); return; } // 그사이 공장 작업이 나아갔다 — 그 글로 다시 묻는다
     if (result.status === 0 || result.kind === 'network' || result.kind === 'timeout') { say(TEXT.offline, true); return; }
     var text = [body.error, body.message].filter(function (t) { return typeof t === 'string' && t; })[0];
     say(text || REFUSE[data.code || body.code] || REFUSE.SAVE_FAILED, true);
   }
-  function save() {
+  function askFactory(mine, warnings) { // 메모를 받고 보내겠다고 하면 저장한다
+    window.FomsFinalPenFix.ask(mine, mine.sheets[mine.idx].key, warnings).then(function (extra) { if (extra && cur === mine) { save(extra); } });
+  }
+  function save(extra) { // extra = 공장에 보낼 때 함께 싣는 메모 · 물어본 것
     if (!cur || cur.busy || !cur.ready || !cur.ink) { return; }
     var mine = cur, sheet = mine.sheets[mine.idx];
     if (!sheet.is_image) { say(TEXT.pdf, true); return; }
+    if (fixing(mine.host) && !extra) { askFactory(mine); return; }
     mine.ink.commitText(); mine.busy = true; mine.ink.enable(false);
     say('');
     sync();
-    var sent = notes().body(sheet, mine.seen, mine.ink); // 기록 원본도 같이 — 다시 열면 이것을 얹는다
+    var sent = Object.assign(notes().body(sheet, mine.seen, mine.ink), extra); // 기록 원본도 같이 — 다시 열면 이것을 얹는다
     mine.ink.toPng().then(function (blob) {
       if (!blob) { return { ok: false, kind: 'error', status: 500, data: {} }; }
       var form = new FormData();
@@ -269,7 +268,9 @@
     addCss(host.getAttribute('data-css-pen'));
     Promise.all([engines(host), load(orderId)]).then(function (got) {
       btn.disabled = false;
-      var list = got[1];
+      var data = got[1] || {}, only = btn.getAttribute('data-pen-key'), list = data.sheets;
+      if (only && data.blocked) { window.alert(data.blocked); return; }
+      if (only && list) { list = list.filter(function (s) { return s.key === only; }).map(function (s) { return Object.assign(s, { saved: false }); }); }
       if (!list || !list.length || !window.FomsPenInk) { window.alert(TEXT.loadFail); return; }
       cur = { host: host, btn: btn, v: q(host, '[data-pp-viewer]'), img: q(host, '[data-pp-v-img]'), order: orderId, sheets: list, idx: 0,
         ink: null, busy: false, ready: false, seen: '', drafts: {} };
@@ -288,7 +289,7 @@
     if (btn) { e.preventDefault(); start(btn); }
   });
   window.addEventListener('resize', function () { if (cur && cur.ink) { cur.ink.fit(); } });
-  document.addEventListener('keydown', function (e) { if (cur && e.key === 'Escape' && !(e.target && e.target.hasAttribute && e.target.hasAttribute('data-pp-ptext'))) { cancel(); } });
+  document.addEventListener('keydown', function (e) { if (cur && e.key === 'Escape' && !document.querySelector('dialog[open]') && !(e.target && e.target.hasAttribute && e.target.hasAttribute('data-pp-ptext'))) { cancel(); } });
 
   window.FomsDrawingFinalPen = { start: start, cancel: cancel };
   if (!window.FomsPen) { // pen-touch.js · pen-mag.js 가 보는 이름(생산 펜 JS 가 없는 도면 화면에서만)
