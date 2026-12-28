@@ -87,7 +87,7 @@ def test_휴지통_주문은_취소로_보이고_고칠_수_없다(pc) -> None:
     body = _body(pc, f"q={NAME}&date={_day(0)}")
     row = re.search(rf'<tr[^>]*data-ship-cancelled="{trashed}".*?</tr>', body, re.S).group(0)
     assert ">취소</span>" in row and f"{NAME}버림" in row and _shown(5) in row
-    assert _row_ids(body) == [] and "데이터가 없습니다." not in body
+    assert _row_ids(body) == [] and "찾는 주문이 없습니다." not in body
     assert "<a " not in row and "<button" not in row and "shipment-row" not in row
     assert "취소 <strong>1건</strong>" in body
 
@@ -98,7 +98,9 @@ def test_쓰다_만_초안은_휴지통에_있어도_안_나온다(pc) -> None:
 
 
 def test_맞는_주문이_없으면_없다고_한다(pc) -> None:
-    assert "데이터가 없습니다." in _body(pc, "q=세상에없는손님")
+    body = _body(pc, "q=세상에없는손님")
+    assert "찾는 주문이 없습니다." in body and "데이터가 없습니다." not in body
+    assert "데이터가 없습니다." in _body(pc, f"date={_day(300)}")
 
 
 def test_검색_중에도_왼쪽_날짜는_그날_전체를_세고_누르면_검색을_끝낸다(pc) -> None:
