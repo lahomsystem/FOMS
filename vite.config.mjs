@@ -19,6 +19,7 @@ const SCREEN_SCRIPTS = {
   'settlement': 'frontend/settlement/main.ts',
   'settlement-channel': 'frontend/settlement/channel.ts',
   'completion': 'frontend/completion/main.ts',
+  'order-extras': 'frontend/order_extras/main.ts',
 };
 
 const STYLES = {
@@ -26,6 +27,7 @@ const STYLES = {
   'settlement.css': 'frontend/settlement/main.css',
   'settlement-channel.css': 'frontend/settlement/channel.css',
   'completion.css': 'frontend/completion/main.css',
+  'order-extras.css': 'frontend/order_extras/css/main.css',
 };
 
 /** 화면 스크립트 하나를 빌드하는 환경. iife 는 한 번에 엔트리 하나만 낼 수 있어 파일마다 따로 둔다. */

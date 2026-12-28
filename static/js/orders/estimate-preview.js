@@ -1516,7 +1516,8 @@
             var target = e.target;
             if (!target) return;
             var isErpField = target.dataset && 'erp' in target.dataset;
-            var isFreeInputField = target.id === 'erp-free-input-text' || target.id === 'erp-free-input-amount';
+            var isFreeInputField = target.id === 'erp-free-input-text' || target.id === 'erp-free-input-amount'
+                || !!(target.closest && target.closest('#erp-extra-items .order-extras__rows'));
             if (isErpField || isFreeInputField) {
                 _dirty = true;
                 _setMobilePreviewUrl('');
