@@ -1,6 +1,6 @@
 {# 시공일 변경 알림 매크로(PC 행·태블릿 그리드 행·배정 시트 공용 SSOT). #}
 {% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge, render_shipment_change_banner %}
-{% from 'shipment/partials/separate_marks.html' import sep_marks %}{% from 'shipment/partials/ready_marks.html' import ready_badge %}{% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}{% from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head %}{% from 'shipment/partials/balance_marks.html' import paid_badge, pay_attr %}
+{% from 'shipment/partials/separate_marks.html' import sep_marks %}{% from 'shipment/partials/ready_marks.html' import ready_badge %}{% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}{% from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head %}{% from 'shipment/partials/balance_marks.html' import paid_badge, pay_attr %}{% from 'shipment/partials/search_marks.html' import search_note, cancelled_badge, row_days, cancelled_table_rows, cancelled_list %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/shipment-dashboard-columns.css') }}?v=20261201s">
 {# 날짜 버튼 띠 · 사람 색 모양(출고 · 시공 탭 공용, 설계서 §13 P13-1). #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-tablet-day-strip.css') }}?v=20261122w">
@@ -96,8 +96,10 @@
      14일 가운데 하나라도 있으면 띠 단추를 모두 같이 넓힌다(.has-sep — separate-install.css). 별도 0 이면 지금 모양 그대로. #}
   {% set _ship_has_sep = (_ship_days | selectattr('separate_count') | list | length) > 0 %}
   {% set _ship_wdn = ['월','화','수','목','금','토','일'] %}
+  {# 전체 검색 중에는 고른 날이 없다. 날짜를 누르면 검색을 끝내고 그날로 간다. #}
+  {% set _ship_sel = '' if search_all|default(false) else selected_date %}
   {% macro _ship_day_url(d) -%}
-    {{ url_for('erp_shipment_page.erp_shipment_dashboard', date=d, q=search_q or '') }}{% if erp_mine_only %}&mine=1{% endif %}
+    {{ url_for('erp_shipment_page.erp_shipment_dashboard', date=d, q='' if search_all|default(false) else (search_q or '')) }}{% if erp_mine_only %}&mine=1{% endif %}
   {%- endmacro %}
   {# 폰(터치 + 992 미만 창)엔 이 위 줄과 아래 하루치 출고표를 안 그린다 — 둘 다 base-hidden 이고 표시는 코호트 가로(≥992) 식뿐이다
      (판정 feature_flags.wants_wide_viewport_surfaces, 표식 wide_surface_omitted_marker.html 한 개: 창이 992 이상이 되면
@@ -108,11 +110,11 @@
       <div class="foms-ship-days{% if _ship_has_as %} has-as{% endif %}{% if _ship_has_sep %} has-sep{% endif %}" role="group" aria-label="출고 날짜 고르기">
         <button type="button" class="foms-ship-days__nav" data-ship-days-nav="-1" aria-label="앞 7일">&#9664;</button>
         <div class="foms-ship-days__track" data-ship-days-track>
-          {% if selected_date and selected_date not in _ship_day_set %}
+          {% if _ship_sel and _ship_sel not in _ship_day_set %}
           <a class="foms-ship-day is-selected is-outside" href="{{ _ship_day_url(selected_date) }}" aria-current="date" data-ship-day="{{ selected_date }}" title="{{ selected_date }}"><b>{{ selected_date[5:7]|int }}/{{ selected_date[8:10]|int }}</b></a>
           {% endif %}
           {% for d in _ship_days %}
-          <a class="foms-ship-day{% if d.date == selected_date %} is-selected{% endif %}{% if d.date == today_date %} is-today{% endif %}{% if d.is_holiday or d.is_weekend %} is-off{% endif %}" href="{{ _ship_day_url(d.date) }}"{% if d.date == selected_date %} aria-current="date"{% endif %} data-ship-day="{{ d.date }}" title="{{ d.date }} {{ _ship_wdn[d.weekday] }}요일{% if d.is_holiday %} 휴일{% endif %}{% if d.date == today_date %} 오늘{% endif %}"><b>{{ d.date[8:10]|int }} {{ _ship_wdn[d.weekday] }}</b>{% if d.as_count or d.separate_count %}<em>{{ d.count }}{% if d.as_count %} · <span class="foms-ship-day__as">AS {{ d.as_count }}</span>{% endif %}{% if d.separate_count %} · <span class="foms-ship-day__sep">별도 {{ d.separate_count }}</span>{% endif %}</em>{% else %}<em>{{ d.count }}건</em>{% endif %}</a>
+          <a class="foms-ship-day{% if d.date == _ship_sel %} is-selected{% endif %}{% if d.date == today_date %} is-today{% endif %}{% if d.is_holiday or d.is_weekend %} is-off{% endif %}" href="{{ _ship_day_url(d.date) }}"{% if d.date == _ship_sel %} aria-current="date"{% endif %} data-ship-day="{{ d.date }}" title="{{ d.date }} {{ _ship_wdn[d.weekday] }}요일{% if d.is_holiday %} 휴일{% endif %}{% if d.date == today_date %} 오늘{% endif %}"><b>{{ d.date[8:10]|int }} {{ _ship_wdn[d.weekday] }}</b>{% if d.as_count or d.separate_count %}<em>{{ d.count }}{% if d.as_count %} · <span class="foms-ship-day__as">AS {{ d.as_count }}</span>{% endif %}{% if d.separate_count %} · <span class="foms-ship-day__sep">별도 {{ d.separate_count }}</span>{% endif %}</em>{% else %}<em>{{ d.count }}건</em>{% endif %}</a>
           {% endfor %}
         </div>
         <button type="button" class="foms-ship-days__nav" data-ship-days-nav="1" aria-label="뒤 7일">&#9654;</button>
@@ -136,7 +138,7 @@
       {% if selected_date %}
       <button type="button" class="foms-ship-pcbar__btn" data-ship-map-open data-date="{{ selected_date }}"><i class="fas fa-map-marked-alt" aria-hidden="true"></i><span>지도</span></button>
       {% endif %}
-      {% if can_edit_shipment and not shipment_freelancer_view and selected_date %}
+      {% if can_edit_shipment and not shipment_freelancer_view and selected_date and not search_all|default(false) %}
       <button type="button" class="foms-ship-pcbar__btn" data-as-seq-fast data-date="{{ selected_date }}" title="AS 를 시공 시간 빠른 순으로"><i class="far fa-clock" aria-hidden="true"></i><span>AS 빠른 순</span></button>
       {% endif %}
       {% if can_edit_shipment and not shipment_freelancer_view %}
@@ -147,11 +149,11 @@
       {% endif %}
       <div class="foms-ship-more" data-ship-pop data-ship-more>
         <button type="button" class="foms-ship-pcbar__btn" data-ship-more-toggle aria-expanded="false" aria-controls="foms-ship-more-menu">더보기 &#9662;</button>
-        <div class="foms-ship-more__menu" id="foms-ship-more-menu" aria-label="더보기">
+        <div class="foms-ship-more__menu" id="foms-ship-more-menu" aria-label="더보기">{% if search_all|default(false) %}<form id="foms-ship-pcbar-day" method="get"></form>{% endif %}
           <div class="foms-ship-more__item foms-ship-more__row">
             <label class="foms-ship-more__label" for="foms-ship-pcbar-date">다른 날짜 고르기</label>
-            <input type="date" id="foms-ship-pcbar-date" class="foms-ship-pcbar__filter-date" name="date" form="foms-ship-pcbar-filter" value="{{ selected_date or '' }}" aria-label="기준 날짜">
-            <button type="submit" class="foms-ship-more__go" form="foms-ship-pcbar-filter">열기</button>
+            <input type="date" id="foms-ship-pcbar-date" class="foms-ship-pcbar__filter-date" name="date" form="{{ 'foms-ship-pcbar-day' if search_all|default(false) else 'foms-ship-pcbar-filter' }}" value="{{ selected_date or '' }}" aria-label="기준 날짜">
+            <button type="submit" class="foms-ship-more__go" form="{{ 'foms-ship-pcbar-day' if search_all|default(false) else 'foms-ship-pcbar-filter' }}">열기</button>
           </div>
           {# 왼쪽 '날짜별 남은 자수' 띠 여닫기(2026-11-11 사용자 "단추로 여닫기"). 평소엔 띠를 숨겨 표가 폭을 다 쓴다.
              열림 기억 · 클래스 붙이기 = static/js/shipment/tablet-ship-capstrip.js. 띠가 없는 켜진 프리랜서 화면엔 단추도 없다. #}
@@ -191,7 +193,7 @@
           {% if selected_date %}
           <button type="button" class="erp-pro-btn erp-pro-btn--secondary ms-2" data-ship-map-open data-date="{{ selected_date }}"><i class="fas fa-map-marked-alt"></i><span>지도</span></button>
           {% endif %}
-          {% if can_edit_shipment and not shipment_freelancer_view and selected_date %}
+          {% if can_edit_shipment and not shipment_freelancer_view and selected_date and not search_all|default(false) %}
           <button type="button" class="erp-pro-btn erp-pro-btn--secondary ms-2" data-as-seq-fast data-date="{{ selected_date }}" title="AS 를 시공 시간 빠른 순으로"><i class="far fa-clock"></i><span>AS 빠른 순</span></button>
           {% endif %}
           {% if can_edit_shipment and not shipment_freelancer_view %}
@@ -281,12 +283,12 @@
         </div>
         <div class="erp-shipment-mobile-summary__chips">
           <span class="erp-shipment-mobile-summary__chip">
-            {% if use_date_range %}{{ date_from }} ~ {{ date_to }}{% else %}{{ selected_date }}{% endif %}
+            {% if search_all|default(false) %}전체 기간{% elif use_date_range %}{{ date_from }} ~ {{ date_to }}{% else %}{{ selected_date }}{% endif %}
           </span>
           {% if search_q %}
           <span class="erp-shipment-mobile-summary__chip">검색 {{ search_q }}</span>
           {% endif %}
-          <a class="erp-shipment-mobile-summary__action" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }}">
+          <a class="erp-shipment-mobile-summary__action" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q='' if search_all|default(false) else (search_q or '')) }}">
             <i class="fas fa-calendar-day"></i>
             <span>오늘</span>
           </a>
@@ -305,9 +307,9 @@
               <div class="d-flex align-items-center gap-1 flex-shrink-0">
                 <a href="{{ url_for('erp_shipment_page.erp_shipment_dashboard') }}"
                   class="btn btn-sm btn-outline-secondary py-0 px-1" title="기본값으로 초기화">초기화</a>
-                <a href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }}"
+                <a href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q='' if search_all|default(false) else (search_q or '')) }}"
                   class="btn btn-sm btn-outline-primary py-0 px-1" title="오늘">오늘</a>
-                <span class="badge bg-primary">{% if use_date_range %}{{ date_from }} ~ {{ date_to }}{% else %}{{
+                <span class="badge bg-primary">{% if search_all|default(false) %}전체 검색{% elif use_date_range %}{{ date_from }} ~ {{ date_to }}{% else %}{{
                   selected_date }}{% endif %}</span>
               </div>
             </div>
@@ -317,7 +319,7 @@
                 {% set day_label = ['월','화','수','목','금','토','일'][item.weekday] %}
                 <a id="date-{{ item.date }}"
                   class="measurement-panel-item measurement-panel-item-oneline {% if item.is_selected %}is-selected{% endif %} {% if item.is_weekend %}is-weekend{% endif %} {% if item.is_holiday %}is-holiday{% endif %} {% if item.date == today_date %}is-today{% endif %}"
-                  href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q=search_q or '') }}#date-{{ item.date }}">
+                  href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q='' if search_all|default(false) else (search_q or '')) }}#date-{{ item.date }}">
                   <div class="erp-scheduler-panel-row">
                     <span class="measurement-panel-date">{{ item.date }}</span>
                     <span class="measurement-panel-day">({{ day_label }})</span>
@@ -395,7 +397,7 @@
             {% set _state = 'off' if _off else ('warn' if item.alert_capacity else 'ok') %}
             {% set _wd = construction_panel_dates[loop.index0].weekday if loop.index0 < construction_panel_dates|length else none %}
             <a class="foms-ship-cap-card is-{{ _state }}{% if item.is_selected %} is-selected{% endif %}"
-               href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q=search_q or '') }}#date-{{ item.date }}">
+               href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q='' if search_all|default(false) else (search_q or '')) }}#date-{{ item.date }}">
               <span class="foms-ship-cap-card__top">
                 <span class="foms-ship-cap-card__date">{{ item.date[5:7]|int }}/{{ item.date[8:10]|int }}{% if _wd is not none %} ({{ ['월','화','수','목','금','토','일'][_wd] }}){% endif %}</span>
                 <span class="foms-ship-cap-card__val">{{ item.used_capacity }}/{{ item.total_capacity }}</span>
@@ -421,7 +423,7 @@
           {% set _pc_rows = pc_card_rows if pc_card_rows is defined and pc_card_rows else none %}
           {% set _pc_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}{% set _ready_col = ship_ready_col|default(false) %}{% set _ncol = 12 if _ready_col else 11 %}
           {% set _ls = load_summary if load_summary is defined and load_summary else ((tablet_day_sheet or {}).get('load_summary') if _pc_rows else none) %}
-          {% if _ls and _ls.homes %}
+          {% if _ls and _ls.homes and not search_all|default(false) %}
           <div class="shipment-load-summary" data-load-summary aria-label="오늘 상차 요약">
             <div class="shipment-load-summary__title"><span class="shipment-load-summary__day">{{ (selected_date or today_date)[5:7]|int }}월 {{ (selected_date or today_date)[8:10]|int }}일 · 상차</span><strong><span data-ls="homes">{{ _ls.homes }}</span>건 · 제품 <span data-ls="items">{{ _ls['items'] }}</span>개</strong></div>
             <span class="shipment-load-summary__sep" aria-hidden="true"></span>
@@ -432,8 +434,9 @@
           </div>
           {% endif %}
           <div class="table-responsive shipment-table-wrapper"{% if _pc_rows %} data-ship-people='{{ ((tablet_day_sheet or {}).get('people') or [])|tojson }}' data-ship-can-assign="{{ 'true' if _pc_assign else 'false' }}"{% endif %}>
+            {# 태블릿은 이 칸째 숨기고 제 표에 안내 줄을 따로 둔다. #}{% if search_all|default(false) %}{{ search_note(search_q, rows|length, search_cancelled|length, search_capped) }}{% endif %}
             <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/dashboard-table-extras.css') }}?v=20261224a">
-            <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}>
+            <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}{% if search_all|default(false) %} data-ship-search="{{ search_q }}"{% endif %}>
               <colgroup>
                 <col data-col-key="detail">
                 <col data-col-key="customer">
@@ -651,6 +654,7 @@
                     {% if r.phone %}
                     <small class="text-muted">{{ r.phone|format_phone }}</small>
                     {% endif %}
+                    {% if search_all|default(false) %}{{ row_days(r) }}{% endif %}
                     {% if r.partner_request_text is defined and r.partner_request_text %}
                     <div class="small text-primary" data-shipment-partner-request><i class="fas fa-handshake" aria-hidden="true"></i> 협력사 희망 {{ r.partner_request_text }} · 확정 대기</div>
                     {% endif %}
@@ -887,12 +891,15 @@
                   </td>
                 </tr>
                 {% endfor %}
-                {% else %}
+                {% elif not search_cancelled|default([]) %}
                 <tr>
                   <td colspan="{{ _ncol }}" class="text-center text-muted py-4">데이터가 없습니다.</td>
                 </tr>
                 {% endif %}
               </tbody>
+              {% if search_all|default(false) and search_cancelled %}
+              <tbody>{{ cancelled_table_rows(search_cancelled, _ready_col) }}</tbody>
+              {% endif %}
             </table>
           </div>
         </div>

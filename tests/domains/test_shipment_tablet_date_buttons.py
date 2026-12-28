@@ -76,7 +76,7 @@ def test_fourteen_day_buttons_selected_today_and_url(client) -> None:
     pick = (today + datetime.timedelta(days=2)).isoformat()
     _login(client)
     _order(today.isoformat())
-    bar = _bar(_get(client, f"?date={pick}&q=%EA%B0%80%EC%A7%9C"))
+    bar = _bar(_get(client, f"?date={pick}"))
     days = DAY_RE.findall(bar)
     assert len(days) == 14
     assert [re.search(r'data-ship-day="([^"]+)"', d).group(1) for d in days][0] == today.isoformat()
@@ -87,14 +87,22 @@ def test_fourteen_day_buttons_selected_today_and_url(client) -> None:
     assert "<em>1건</em>" in tod[0]  # 그날 건수 = construction_panel_dates.count
     wd = "월화수목금토일"[today.weekday()]
     assert f"<b>{today.day} {wd}</b>" in tod[0]
-    # 주소 = 지금 날짜 입력칸과 같은 ?date= (검색어 유지)
-    assert _href(sel[0]) == {"date": [pick], "q": ["가짜"]}
+    assert _href(sel[0])["date"] == [pick]
     # 제목 · N건 은 위 줄에서 뺐다(고른 날 버튼이 대신)
     assert "foms-ship-pcbar__title" not in bar and " 출고</h2>" not in bar
     assert "foms-ship-pcbar__sub" not in bar
     # ◀ ▶
     assert 'data-ship-days-nav="-1"' in bar and 'data-ship-days-nav="1"' in bar
     assert bar.index('data-ship-days-nav="-1"') < bar.index("data-ship-days-track") < bar.index('data-ship-days-nav="1"')
+
+
+def test_search_selects_no_day_and_buttons_end_the_search(client) -> None:
+    """검색은 전체 기간에서 찾으므로 고른 날이 없고, 날짜를 누르면 검색을 끝내고 그날로 간다."""
+    today = get_today_kst().isoformat()
+    _login(client)
+    days = DAY_RE.findall(_bar(_get(client, f"?date={today}&q=%EA%B0%80%EC%A7%9C")))
+    assert len(days) == 14 and not [d for d in days if "is-selected" in d]
+    assert _href(days[0]) == {"date": [today], "q": [""]}
 
 
 def test_weekend_buttons_are_grey_class_only(client) -> None:

@@ -2,13 +2,15 @@
     날짜 머리("오늘 12/3 목")는 위에 붙고, 날 안은 시공시간 차례. 줄을 누르면 그날 세부 창. 찾는 동안은 날짜 칩 · 요약을 숨긴다.
     찾는 범위는 보는 탭을 따른다('내 주문' 탭은 내 주문만 — 라우트 mine_only). -#}
 {%- from 'shipment/partials/shipment_phone_rows.html' import ph_find_day -%}
+{%- from 'shipment/partials/search_marks.html' import cancelled_list -%}
 <div class="ship-ph-list is-find">
-  {%- if not _sp.days %}
+  {%- if not _sp.days and not search_cancelled|default([]) %}
   <p class="ship-ph-empty"><b>찾는 주문이 없어요</b>이름 · 주소 · 전화 번호로 찾아 보세요.</p>
   {%- endif %}
   {%- for d in _sp.days %}
   {{ ph_find_day(d) }}
   {%- endfor %}
+  {{- cancelled_list(search_cancelled|default([])) }}
   {%- if _sp.capped %}
   <p class="ship-ph-note">가까운 날부터 50건까지 보여요. 더 좁혀 찾아 보세요.</p>
   {%- endif %}

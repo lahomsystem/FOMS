@@ -278,7 +278,7 @@ def search_days(pairs: Iterable[tuple[Any, str]], *, today: datetime.date, sep_m
     out = []
     for day, rows in by_day.items():
         rows.sort(key=lambda r: (time_sort_key(r['time']), r['id']))
-        out.append({'day': day, 'label': day_label(day, today), 'rows': rows})
+        out.append({'day': day, 'label': day_label(day or '시공일 미정', today), 'rows': rows})
     return out
 
 
