@@ -73,7 +73,7 @@ Flask 3.1 + PostgreSQL + R2 + Railway (Web×2, Worker×1)
 - [2026-10-29] **AI 도면팀원·V2(PR #632~#651)** — 실계정 점검·루틴·§9 거르기 끝. V2 주 그림 크게~빈자리 채우기·글자 고정 운영. 주 그림 크게 틀 견주기·같은 그림 빈 틀·띠형 위 띠 빈자리 운영(PR #651). 잔여: 루틴 11-02
 - [2026-10-22] **Railway 사고(env 유출)·배포 정지** — 복원 리허설 OK(pgvector)·SIDEFX 백업·Redis 문 닫음. 재개 전 DB Regenerate 금지. 가드 반영·대피 초안 준비됨
 - [2026-12-01] **하네스 걷어내기 3차 · CI 운영 #958** — 잔여: PC 훅 · 12-06 사용량 절반, 12-13 재기
-- [12-28] **시공 체크리스트**(도면 마법사 → 기사님 폰) deploy, 스위치 FOMS_INSTALL_CHECKLIST. 운영은 말씀하실 때
+- [12-28] **시공 체크리스트**(도면 마법사 → 기사님 폰) 운영에 켬(12-29 #1456), 스위치 FOMS_INSTALL_CHECKLIST. V2 화면은 나중
 
 ## 알려진 이슈
 - 차단 이슈 없음. 구조 부채 `WR-B1`/`WR-J1`/`WR-H1` 은 future-batch 조건만. `wdcalculator_scripts_config.html` JS lint false-positive 는 기존과 동일.
