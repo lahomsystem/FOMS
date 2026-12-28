@@ -1,0 +1,43 @@
+{
+  "moves": {
+    "frontend/partner_portal/dom.ts": {
+      "about": "요소를 만들고 찾는다.",
+      "from": [
+        "static/js/partner/partner-statement.js:el"
+      ]
+    },
+    "frontend/partner_portal/statement/post.ts": {
+      "about": "확인과 문의를 서버로 보낸다. 보내는 일은 바탕의 postData 가 한다.",
+      "from": [
+        "static/js/partner/partner-statement.js:post"
+      ]
+    },
+    "frontend/partner_portal/statement/questions.ts": {
+      "about": "금액 문의를 보내고 다시 그린다.",
+      "from": [
+        "static/js/partner/partner-statement.js:drawQuestions",
+        "static/js/partner/partner-statement.js:@59 as listenAsk"
+      ]
+    },
+    "frontend/partner_portal/statement/fold.ts": {
+      "about": "휴대폰에서 제품 묶음을 접는다.",
+      "from": [
+        "static/js/partner/partner-statement.js:@77 as foldGroup"
+      ]
+    },
+    "frontend/partner_portal/statement/main.ts": {
+      "about": "확인 단추와 계좌 복사, 화면 시작.",
+      "from": [
+        "static/js/partner/partner-statement.js:status",
+        "static/js/partner/partner-statement.js:@49 as listenAck",
+        "static/js/partner/partner-statement.js:@94 as listenCopy"
+      ]
+    },
+    "frontend/partner_portal/statement/print.ts": {
+      "about": "인쇄 단추.",
+      "from": [
+        "static/js/partner/partner-statement-form.js:@6 as print"
+      ]
+    }
+  }
+}

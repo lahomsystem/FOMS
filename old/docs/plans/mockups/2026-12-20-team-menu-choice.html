@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팀별 메뉴 고르기 시안</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 설계서 docs/specs/2026-12-20-team-menu-choice_SPEC.md 7절 · 4-3 · 3절.
+   글꼴 · 색 · 크기는 로컬 서버의 /admin/users, /admin/users/edit/<번호>, ERP 대시보드에서 잰 값 그대로다. */
+:root{
+  --app-font:-apple-system, BlinkMacSystemFont, Pretendard, Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --erp-font:"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
+  --page:#eef0f3; --ink:#14171c; --body-ink:#212529; --muted:rgba(33,37,41,.75);
+  --line:#dde1e6; --btn-line:#e5e5ea; --field:#f2f2f7;
+  --primary:#007aff; --check:#0d6efd; --link:#0d6efd; --admin-note:#0d6efd;
+  --note-red:#b91c1c; --note-blue:#0a58ca;
+  --ok-ink:#146c43; --ok-bg:#d1e7dd; --ok-line:#a3cfbb;
+  --bad-ink:#b02a37; --bad-bg:#f8d7da; --bad-line:#f1aeb5;
+  --warn-ink:#997404; --warn-bg:#fff3cd; --warn-line:#ffe69c;
+  --teamhead:#e8f1fb;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7fb;color:#1f2430;font-family:"Pretendard Variable","Pretendard","Malgun Gothic",system-ui,sans-serif;font-size:15px}
+
+/* ---------- 시안 틀(실제 화면 아님) ---------- */
+.top{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #e3e6ee;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:17px;margin:0 12px 0 0}
+.tab{border:1px solid #e3e6ee;background:#fff;border-radius:10px;padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.tab.on{background:#3b5bdb;color:#fff;border-color:#3b5bdb}
+.topnote{color:#6b7280;font-size:13px;margin-left:auto}
+.view{display:none;padding:16px}
+.view.on{display:block}
+.persona{background:#fffbe6;border:1px solid #f3e3a1;border-radius:10px;padding:10px 14px;margin:0 auto 14px;font-size:14px;line-height:1.6;max-width:1440px}
+.persona b{color:#7a5a00}
+.persona ul{margin:4px 0 0;padding-left:20px}
+.newbox{position:relative;outline:2px dashed #f08c00;outline-offset:6px;border-radius:4px}
+.newtag{white-space:nowrap;position:absolute;top:-30px;right:-6px;background:#f08c00;color:#fff;font-size:12px;font-weight:700;border-radius:5px;padding:1px 7px;font-family:"Pretendard Variable","Malgun Gothic",sans-serif;z-index:2}
+.newtag.side{top:50%;right:auto;left:calc(100% + 12px);transform:translateY(-50%)}
+.gapnote{margin-top:16px}
+.gapnote[hidden]{display:none}
+.gapfield{margin:36px 0 22px}
+.fold{border:1px dashed #c9cfdb;border-radius:10px;color:#6b7280;font-size:13px;padding:8px 12px;margin:0 0 16px;background:#fafbfd;font-family:"Pretendard Variable","Malgun Gothic",sans-serif}
+.sec-title{font-size:16px;font-weight:800;margin:22px auto 10px;max-width:1440px;color:#1f2430}
+.sec-title small{font-weight:600;color:#6b7280;font-size:13px;margin-left:6px}
+.shot{max-width:1440px;margin:0 auto;border:1px solid #d6dae2;border-radius:6px;overflow:hidden;background:var(--page)}
+
+/* ---------- 관리자 화면 틀(잰 값) ---------- */
+.app{font-family:var(--app-font);font-size:16px;line-height:1.5;color:var(--ink);background:var(--page)}
+.app-head{background:#f8f9fa;padding:16px 24px;display:flex;align-items:center;gap:14px;min-height:86px}
+.app-head h1{font-size:28px;font-weight:500;margin:0;flex:1 1 auto;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hicon{width:80px;height:52px;border-radius:10px;background:#f8f9fa;box-shadow:0 1px 2px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;font-size:27px;color:#212529}
+.hicon.bolt{color:#dc3545}
+.hicon.grey{color:#6c757d}
+.zoom{display:flex;align-items:center;border:1px solid #dee2e6;border-radius:999px;background:#fff;font-size:13px;font-weight:600;height:34px}
+.zoom span{padding:0 10px}
+.zoom span.v{border-left:1px solid #dee2e6;border-right:1px solid #dee2e6;line-height:32px}
+.ubtn{background:#fff;border:1px solid var(--btn-line);border-radius:8px;padding:10px 20px;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-nav{background:#fff;padding:12px 24px;display:flex;align-items:center;min-height:65px}
+.app-nav a{color:rgba(0,0,0,.65);padding:8px;font-size:16px;text-decoration:none;white-space:nowrap}
+.app-nav .sep{margin-left:auto;border-left:1px solid #dee2e6;height:41px;margin-right:16px}
+.nbadge{display:inline-flex;width:14px;height:14px;border-radius:3px;background:#03c75a;color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;vertical-align:1px;margin-right:4px}
+.container{max-width:1320px;margin:0 auto;padding:24px 12px 40px}
+h2.ph{font-size:32px;font-weight:700;margin:0 0 12px;line-height:1.2}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:10px 20px;font-size:16px;font-weight:600;line-height:24px;border:1px solid transparent;cursor:pointer;font-family:inherit;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-secondary{background:#6c757d;color:#fff}
+.btn-outline{background:#fff;color:var(--body-ink);border-color:var(--btn-line)}
+.btn-sm{font-size:14px;padding:10px 20px;line-height:21px}
+.card{background:#fff;border-radius:18px;box-shadow:0 10px 15px -3px rgba(0,0,0,.08),0 4px 6px -2px rgba(0,0,0,.04)}
+.card-h{padding:16px;border-bottom:1px solid rgba(0,0,0,.05)}
+.card-h h5{font-size:20px;font-weight:700;margin:0;line-height:1.2}
+.card-b{padding:16px}
+.form-label{display:block;margin-bottom:8px;font-size:16px}
+.req{color:#dc3545}
+.form-control{display:block;width:100%;background:var(--field);border:1px solid var(--btn-line);border-radius:12px;padding:12px 16px;font-size:16px;line-height:24px;color:var(--body-ink);font-family:inherit;min-height:50px}
+.form-select{position:relative}
+.form-select::after{content:"\f078";font-family:"Font Awesome 6 Free";font-weight:900;font-size:12px;position:absolute;right:18px;top:50%;transform:translateY(-50%);color:#343a40}
+.form-text{font-size:14px;color:var(--muted);margin-top:4px;line-height:1.5}
+.form-text.admin{color:var(--admin-note)}
+.form-text.warn{color:var(--warn-ink)}
+.mb-3{margin-bottom:16px}
+hr{border:0;border-top:1px solid rgba(0,0,0,.25);margin:16px 0}
+h6.pw{font-size:16px;font-weight:700;margin:0 0 16px}
+.form-actions{display:flex;justify-content:space-between;margin-top:24px}
+
+/* 체크칸: 부트스트랩 form-check-input 그대로(16px · 테두리 #dee2e6 · 둥글기 4 · 켜면 #0d6efd) */
+.ck{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin:4px 0 0;flex:0 0 16px;border:1px solid #dee2e6;border-radius:4px;background:#fff center/contain no-repeat;cursor:pointer;vertical-align:top}
+.ck:checked{background-color:var(--check);border-color:var(--check);background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e")}
+.ck:disabled{opacity:.5;cursor:default}
+
+/* 받을 알림 칸(static/css/contexts/admin/user-notif-choice.css 그대로) */
+fieldset{border:0;padding:0;margin:0 0 16px;min-width:0}
+legend{font-size:16px;margin-bottom:4px;padding:0;float:none;width:100%}
+.ngroup{border-top:1px solid var(--line);padding:6px 0}
+.ngroup:last-of-type{border-bottom:1px solid var(--line)}
+.nhead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.nhead .ck{margin-top:0}
+.ntitle{flex:1 1 7rem;font-weight:600;font-size:14px}
+.ncount{white-space:nowrap;font-size:14px;color:var(--muted)}
+.ntoggle{padding:10px 20px;font-size:13px;font-weight:600;color:var(--link);text-decoration:underline;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.05);background:#fff}
+.intro-gap{margin-bottom:8px}
+
+/* ---------- 새 칸: 메뉴 줄(받을 알림 묶음 줄 모양을 따름) ---------- */
+.mrows{margin-top:8px}
+.mrow{border-top:1px solid var(--line);padding:8px 0;display:flex;align-items:flex-start;gap:10px;min-height:41px}
+.mrows .mrow:last-child{border-bottom:1px solid var(--line)}
+.mrow label{display:flex;gap:8px;flex:1 1 auto;cursor:pointer;min-width:0}
+.mrow .mname{font-size:16px;line-height:24px}
+.mrow.off .mname{opacity:.5}
+.mrow.off label{cursor:default}
+.mnote{display:block;font-size:12px;line-height:1.4;margin-top:1px}
+.mnote.red{color:var(--note-red)}
+.mnote.blue{color:var(--note-blue)}
+.mark{flex:0 0 auto;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;margin-top:2px;white-space:nowrap;border:1px solid transparent}
+.mark.minus{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line)}
+.mark.plus{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok-line)}
+.legend-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.legend-row .cnt{font-size:14px;color:var(--muted)}
+
+/* 알림 상자(부트스트랩 alert 잰 값) */
+.alert{border:1px solid;border-radius:6px;padding:16px;font-size:16px;line-height:1.5;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
+.alert .x{margin-left:auto;opacity:.5;font-size:14px;padding-top:3px}
+.alert-success{color:var(--ok-ink);background:var(--ok-bg);border-color:var(--ok-line)}
+.alert-danger{color:var(--bad-ink);background:var(--bad-bg);border-color:var(--bad-line)}
+.alert-cap{font-size:12px;font-weight:700;color:#9a6200;font-family:"Pretendard Variable","Malgun Gothic",sans-serif;margin:0 0 4px}
+
+/* ---------- 사용자 목록 머리(들어가는 길) ---------- */
+.listtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.listtop .btns{display:flex;gap:8px;flex-wrap:wrap}
+.utable{width:100%;border-collapse:collapse;font-size:16px}
+.utable th{font-size:13.6px;font-weight:700;color:#4b525d;text-align:left;padding:12px}
+.utable td{padding:14px 12px;color:var(--body-ink)}
+.utable tr.teamhead th{background:var(--teamhead);font-size:14px;font-weight:700;color:var(--ink);padding:8px 12px}
+.teamhead a{font-weight:600;color:var(--link);margin-left:10px;font-size:14px}
+.sbadge{display:inline-block;background:#198754;color:#fff;border-radius:6px;font-size:12px;font-weight:700;padding:3px 8px}
+.ubadge{display:inline-block;border:1px solid #dee2e6;border-radius:6px;font-size:12px;padding:3px 8px;background:#f8f9fa}
+.tact a{font-size:14px;font-weight:600;text-decoration:none;margin-right:16px}
+
+/* ---------- 팀 기본 메뉴 화면 ---------- */
+.lead1{margin:0;font-size:16px}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px;align-items:start}
+.tbox .card-h{padding:14px 16px}
+.tname{font-size:20px;font-weight:700}
+.tmeta{font-size:16px;color:var(--muted)}
+[data-tcount]{white-space:nowrap}
+.town{font-size:14px;color:var(--warn-ink);font-weight:600;margin-top:2px}
+.tbox .card-b{padding:12px 16px 4px}
+.tfoot{display:flex;justify-content:space-between;gap:8px;padding:12px 16px 16px}
+
+/* ---------- 사용자 수정 ---------- */
+.editwrap{max-width:720px;margin:0 auto;padding:0 12px 40px}
+
+/* ---------- 폰 틀 ---------- */
+.phones{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.phonecol{display:flex;flex-direction:column;gap:8px;align-items:center}
+.phonecap{font-size:14px;font-weight:800;color:#1f2430}
+.phone{width:410px;padding:10px;background:#23262d;border-radius:34px;box-shadow:0 10px 30px rgba(0,0,0,.16)}
+.screen{width:390px;border-radius:24px;overflow:hidden;background:var(--page)}
+.ph .app-head{padding:12px;gap:8px;min-height:60px}
+.ph .app-head h1{font-size:16px;font-weight:400;flex:0 1 auto;max-width:26px}
+.ph .hicon{width:44px;height:44px;font-size:20px}
+.ph .ubtn{padding:8px 12px;font-size:15px;max-width:136px}
+.ph .zoom{display:none}
+.ph .app-nav{padding:12px}
+.burger{border:1px solid #dee2e6;border-radius:8px;width:56px;height:40px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#6c757d}
+.ph .container{padding:16px 12px 24px}
+.ph h2.ph{font-size:24px}
+.ph .tgrid{grid-template-columns:1fr}
+.ph .listtop .btns{width:100%}
+.ph .editwrap{padding:12px 12px 24px}
+.ph .card-b{padding:16px}
+
+/* ---------- ERP 화면(숨긴 뒤 모습) ---------- */
+.erp{font-family:var(--erp-font);color:var(--ink)}
+.erp-head{background:#fff;border-radius:12px 12px 0 0;padding:16px 24px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #d5d9e0}
+.erp-head .t{font-size:18px;font-weight:600}
+.erp-head .t i{color:#2563eb;margin-right:6px}
+.erp-head .r{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px;color:#4b525d}
+.erp-head .r .b1{background:#2563eb;color:#fff;border-radius:8px;padding:8px 16px;font-weight:600;font-size:14px}
+.erp-head .r .b2{border:1px solid #d5d9e0;border-radius:8px;padding:8px 16px;font-weight:600;font-size:14px;color:#14171c}
+.erp-nav{background:#fff;border-radius:0 0 12px 12px;padding:8px 24px;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #d5d9e0}
+.erp-nav span{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#4b525d;padding:8px 16px;border-radius:8px;height:37px}
+.erp-nav span.on{font-weight:600;color:#2563eb;background:#f3f4ff}
+.erp-nav span.gone{outline:2px dashed #e8590c;outline-offset:-2px;color:#c2410c}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:1440px;margin:0 auto}
+.cmp h3{font-size:15px;margin:0 0 8px;font-weight:800}
+.cmp h3.after{color:#c2410c}
+.pc-cmp{max-width:1440px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.pc-cmp .lab{font-size:14px;font-weight:800;margin-bottom:6px}
+.m-head{background:#fff;height:56px;display:flex;align-items:center;gap:18px;padding:0 16px;font-size:20px}
+.m-head .tt{font-size:19px;font-weight:700;flex:1}
+.m-dim{background:#8a8f98;height:120px}
+.drawer{background:#fff;border-radius:20px 20px 0 0;margin-top:-20px;position:relative}
+.drawer .dh{padding:16px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.drawer .dh b{font-size:15px;font-weight:700}
+.drawer .dh i{margin-left:auto;font-size:20px;color:#6b7380}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+.dtile{background:var(--page);border:1px solid var(--line);border-radius:8px;padding:14px;height:95px;display:flex;flex-direction:column;justify-content:space-between}
+.dtile .ic{width:36px;height:36px;border-radius:50%;background:rgba(0,112,242,.08);color:#5a67d8;display:flex;align-items:center;justify-content:center;font-size:16px}
+.dtile .ic.nv{background:rgba(3,199,90,.12)}
+.dtile .ic.nv span{background:#03c75a;color:#fff;font-weight:800;font-size:12px;border-radius:3px;width:18px;height:18px;display:flex;align-items:center;justify-content:center}
+.dtile .lb{font-size:16px}
+.dtile.on{border-color:rgba(0,112,242,.28)}
+.dtile.on .lb{font-weight:600;color:#3a4490}
+.dtile.gone{border:2px dashed #e8590c;background:#fff4e6}
+.dtile.gone .lb{color:#c2410c}
+.dme{border-top:1px solid var(--line);margin:4px 16px 0;padding:14px 0 18px;font-size:17px;font-weight:700}
+.dme small{font-size:13px;color:#6b7380;font-weight:400;margin-left:6px}
+.bnav{background:#fff;height:60px;display:flex;border-top:1px solid var(--line)}
+.bnav span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:#6b7380}
+.bnav span i{font-size:15.2px}
+.bnav span.on{color:#5a67d8;font-weight:600}
+.same{font-size:13px;color:#127a4a;font-weight:700;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>팀별 메뉴 고르기 시안</h1>
+  <button class="tab on" data-v="v1">팀 기본 메뉴</button>
+  <button class="tab" data-v="v2">사용자 수정 – 보이는 메뉴 칸</button>
+  <button class="tab" data-v="v3">폰 폭</button>
+  <button class="tab" data-v="v4">숨긴 뒤 메뉴 모습</button>
+  <span class="topnote">설계서 2026-12-20-team-menu-choice_SPEC.md 7절 · 2026-12-20</span>
+</div>
+
+<!-- ============ 1. 팀 기본 메뉴 (PC) ============ -->
+<section class="view on" id="v1">
+  <div class="persona">
+    <b>누가 쓰나:</b> 관리자(사장님 · 관리 담당)가 PC 에서 팀마다 직원에게 보여 줄 메뉴를 고릅니다.
+    <b>들어가는 길:</b> 사용자 목록 위 [팀 기본 메뉴] 단추, 또는 목록의 팀 머리 줄 "메뉴 고르기" 링크(설계서 7-1 자리).
+    체크를 바꾸면 머리의 셈이 바로 바뀌고, [처음 값으로]는 체크만 4-3 처음 기본값으로 되돌립니다. [저장]을 눌러야 저장됩니다.
+  </div>
+
+  <div class="sec-title">① 들어가는 길 — 사용자 목록 <small>주황 점선이 새로 생기는 곳입니다</small></div>
+  <div class="shot app" id="entryPc"></div>
+
+  <div class="sec-title">② 팀 기본 메뉴 화면 <small>영업팀 상자 위 빨강 · 초록 상자는 저장 뒤 뜨는 글의 예시입니다</small></div>
+  <div class="shot app" id="teamPc"></div>
+</section>
+
+<!-- ============ 2. 사용자 수정 (PC) ============ -->
+<section class="view" id="v2">
+  <div class="persona">
+    <b>예시 사람:</b> 홍길동(영업팀 · 직원). 영업팀 기본 메뉴를 따르되 이 사람만 <b>이력</b>을 숨겼습니다.
+    영업 직원은 정산 · 협력사 명세서 권한이 없어서 두 줄이 흐리게 나오고 고를 수 없습니다(지금 코드의 권한 그대로).
+    그래서 셈이 "11개 중 8개 보임"입니다. 체크를 바꾸면 셈 · 표시 · 팀 칸 아래 안내가 바로 바뀌고, [팀 기본값으로]는 체크를 영업팀 기본값으로 되돌립니다.
+  </div>
+  <div class="shot app" id="editPc"></div>
+</section>
+
+<!-- ============ 3. 폰 폭 ============ -->
+<section class="view" id="v3">
+  <div class="persona">
+    <b>폭 390px</b>에서 본 두 화면입니다. 관리자 화면은 폰에서도 PC 와 같은 글자 크기(본문 16px)로 나옵니다(실제 화면에서 잰 값).
+    팀 상자는 한 줄에 하나씩 위아래로 이어집니다.
+  </div>
+  <div class="phones">
+    <div class="phonecol"><div class="phonecap">팀 기본 메뉴</div><div class="phone"><div class="screen ph app" id="teamPh"></div></div></div>
+    <div class="phonecol"><div class="phonecap">사용자 수정 – 보이는 메뉴</div><div class="phone"><div class="screen ph app" id="editPh"></div></div></div>
+  </div>
+</section>
+
+<!-- ============ 4. 숨긴 뒤 메뉴 모습 ============ -->
+<section class="view" id="v4">
+  <div class="persona">
+    <b>예시:</b> 영업 직원 홍길동의 <b>이력</b>을 숨긴 앞뒤입니다. 주황 점선이 사라지는 칸입니다.
+    폰 아래 탭에는 영업팀이 처음부터 이력이 없어서 바뀌지 않고, 더보기 메뉴에서 이력 칸이 빠지며 뒤 칸이 한 칸씩 당겨집니다.
+    PC 둘째 줄에서는 "과거 이력 검색"이 빠집니다. 메뉴에서만 숨기므로 주소(/erp/history/)를 직접 열면 지금처럼 열립니다.
+  </div>
+
+  <div class="sec-title">폰 — 아래 탭</div>
+  <div class="cmp">
+    <div><h3>숨기기 전</h3><div class="phone"><div class="screen erp" id="bnBefore"></div></div></div>
+    <div><h3 class="after">이력을 숨긴 뒤</h3><div class="phone"><div class="screen erp" id="bnAfter"></div></div><div class="same">아래 탭은 그대로입니다</div></div>
+  </div>
+
+  <div class="sec-title">폰 — 더보기 메뉴</div>
+  <div class="cmp">
+    <div><h3>숨기기 전 — 주황 점선이 숨길 칸</h3><div class="phone"><div class="screen erp" id="drBefore"></div></div></div>
+    <div><h3 class="after">이력을 숨긴 뒤</h3><div class="phone"><div class="screen erp" id="drAfter"></div></div></div>
+  </div>
+
+  <div class="sec-title">PC — 둘째 줄 메뉴</div>
+  <div class="pc-cmp erp">
+        <div><div class="lab">숨기기 전 — 주황 점선이 숨길 칸</div><div id="pcGone"></div></div>
+    <div><div class="lab" style="color:#c2410c">이력을 숨긴 뒤</div><div id="pcAfter"></div></div>
+  </div>
+</section>
+
+<script>
+/* 설계서 3절 열한 줄(차례 · 폰 이름 · PC 둘째 줄 이름) */
+const ROWS=[
+  {id:'dashboard',n:'대시보드',pc:'대시보드',ic:'fa-layer-group'},
+  {id:'measurement',n:'실측',pc:'실측',ic:'fa-ruler-combined'},
+  {id:'drawing_workbench',n:'도면',pc:'도면작업실',ic:'fa-drafting-compass'},
+  {id:'production',n:'생산',pc:'생산',ic:'fa-industry'},
+  {id:'shipment',n:'출고',pc:'출고',ic:'fa-truck-loading'},
+  {id:'as',n:'AS',pc:'AS',ic:'fa-wrench'},
+  {id:'construction',n:'시공',pc:'시공',ic:'fa-hammer'},
+  {id:'completion',n:'완료',pc:'시공 완료',ic:'fa-clipboard-check'},
+  {id:'history',n:'이력',pc:'과거 이력 검색',ic:'fa-history'},
+  {id:'settlement',n:'정산',pc:'정산',ic:'fa-coins'},
+  {id:'partner_statements',n:'협력사 명세서',pc:'협력사 명세서',ic:'fa-file-invoice'},
+];
+/* 팀 이름은 foms/web/auth/routes.py TEAMS 그대로. 사람 수 · 따로 고친 사람 수는 예시 */
+const TEAMS=[
+  {k:'CS',name:'CS(라홈팀/하우드팀)',n:3},
+  {k:'SALES',name:'영업팀',n:4,own:2},
+  {k:'DRAWING',name:'도면팀',n:3},
+  {k:'PRODUCTION',name:'생산팀',n:12},
+  {k:'CONSTRUCTION',name:'시공팀',n:9},
+  {k:'SHIPMENT',name:'출고팀',n:2},
+  {k:'ACCOUNTING',name:'회계팀',n:1},
+  {k:'NONE',name:'팀 없음',n:2},
+];
+/* 4-3 처음 기본값 */
+const FIRST_HIDDEN={
+  PRODUCTION:['dashboard','measurement','history'],
+  CONSTRUCTION:['dashboard','measurement','drawing_workbench','production','history','settlement','partner_statements'],
+};
+/* 3절: 시공팀이 고를 수 없는 여섯 줄 */
+const CONS_LOCKED=['dashboard','measurement','drawing_workbench','history','settlement','partner_statements'];
+const T7={
+  title:'팀 기본 메뉴',
+  intro:"팀마다 보여 줄 메뉴를 고릅니다. 그 팀 사람 모두에게 적용됩니다. 한 사람만 다르게 하려면 사용자 수정 화면의 '보이는 메뉴'에서 고칩니다.",
+  intro2:'메뉴에서만 숨깁니다. 주소를 직접 열면 지금처럼 열립니다.',
+  locked:'시공팀은 열 수 없는 화면입니다.',
+  asTeam:'AS 담당이거나 본인에게 온 AS 가 있는 사람에게만 보입니다.',
+  perm:'권한이 있는 사람에게만 보입니다.',
+  saved:t=>`${t} 기본 메뉴를 저장했습니다. 직원 화면에는 30초쯤 뒤부터 바뀝니다.`,
+  zero:'메뉴를 하나 이상 골라 주세요.',
+  someoneZero:"이렇게 저장하면 홍길동 님에게 보이는 메뉴가 하나도 없습니다. 그 사람의 '보이는 메뉴'를 먼저 고쳐 주세요.",
+  race:'그사이 다른 사람이 팀 기본 메뉴를 저장했습니다. 화면을 새로 고친 뒤 다시 해 주세요.',
+};
+const P7={
+  legend:'보이는 메뉴',
+  intro:'영업팀 기본 메뉴를 따릅니다. 이 사람만 다르게 하려면 아래에서 고칩니다.',
+  intro2:'메뉴에서만 숨깁니다. 주소를 직접 열면 지금처럼 열립니다.',
+  plus:'이 사람만 보임', minus:'이 사람만 숨김',
+  noPerm:'권한이 없어 보이지 않습니다.',
+  reset:'팀 기본값으로',
+  teamNote:'팀을 바꾸면 이 사람이 따로 고른 메뉴는 지워지고 새 팀 기본 메뉴를 따릅니다.',
+  zero:'보이는 메뉴를 하나 이상 남겨 주세요.',
+  teamChanged:'팀이 바뀌어 따로 고른 메뉴를 지웠습니다. 새 팀 기본 메뉴를 따릅니다.',
+};
+const $=id=>document.getElementById(id);
+const firstOn=(k,id)=>!(FIRST_HIDDEN[k]||[]).includes(id);
+const locked=(k,id)=>k==='CONSTRUCTION'&&CONS_LOCKED.includes(id);
+
+/* ---------- 관리자 화면 머리 ---------- */
+function appHead(){
+  return `<div class="app-head"><h1>가구 주문 관리 시스템</h1>
+  <div class="hicon bolt"><i class="fas fa-bolt"></i></div><div class="hicon"><i class="fas fa-user-check"></i></div>
+  <div class="hicon grey"><i class="fas fa-handshake"></i></div><div class="hicon grey"><i class="fas fa-bell"></i></div>
+  <div class="zoom"><span>−</span><span class="v">100%</span><span>+</span></div>
+  <div class="ubtn"><i class="fas fa-user-circle"></i> 관리자 (관리자) <i class="fas fa-caret-down"></i></div></div>`;
+}
+function appNav(ph){
+  if(ph) return `<div class="app-nav"><div class="burger"><i class="fas fa-bars"></i></div></div>`;
+  return `<div class="app-nav"><a>전체 주문</a><a>접수</a><a>실측</a><a><span class="nbadge">N</span>네이버 수집</a><a>자가실측 대시보드</a><a>지방 주문 대시보드</a><a>휴지통</a><a><i class="fas fa-cog"></i> 관리자</a>
+  <span class="sep"></span><a><i class="fas fa-layer-group"></i> ERP 대시보드</a><a><i class="fas fa-calculator"></i> WDCalculator</a></div>`;
+}
+
+/* ---------- ① 들어가는 길 ---------- */
+function entry(){
+  return appHead()+appNav(false)+`<div class="container">
+  <div class="listtop"><h2 class="ph">사용자 목록</h2>
+    <div class="btns"><span class="newbox"><span class="newtag">새 단추</span><button class="btn btn-outline">팀 기본 메뉴</button></span>
+    <button class="btn btn-primary"><i class="fas fa-user-plus"></i> 새 사용자 추가</button></div></div>
+  <div class="card" style="margin-top:12px;padding:8px 0 12px"><table class="utable">
+    <tr><th>사용자명</th><th>이름</th><th>역할</th><th>팀</th><th>발신번호</th><th>담당자 도면방</th><th>상태</th><th>최근 접속</th><th>생성일</th><th>작업</th></tr>
+    <tr class="teamhead"><th colspan="10">영업팀 · 2명 <span class="newbox"><span class="newtag side">새 링크</span><a href="#" data-go="team">메뉴 고르기</a></span></th></tr>
+    <tr><td>qa_sales2</td><td>김영업</td><td>매니저</td><td>영업팀</td><td><span class="ubadge">미등록</span></td><td><span class="ubadge">미등록</span></td><td><span class="sbadge">활성</span></td><td>-</td><td>2026-12-21</td><td class="tact"><a style="color:#0d6efd"><i class="fas fa-edit"></i> 수정</a><a style="color:#dc3545"><i class="fas fa-trash"></i> 삭제</a></td></tr>
+  </table></div></div>`;
+}
+
+/* ---------- ② 팀 기본 메뉴 ---------- */
+const teamState={};
+TEAMS.forEach(t=>{teamState[t.k]={};ROWS.forEach(r=>teamState[t.k][r.id]=!locked(t.k,r.id)&&firstOn(t.k,r.id));});
+let teamMsg={SALES:'demo'};
+function teamNote(k,id){
+  if(locked(k,id)) return `<span class="mnote red">${T7.locked}</span>`;
+  if(k==='CONSTRUCTION'&&id==='as') return `<span class="mnote blue">${T7.asTeam}</span>`;
+  if(id==='settlement'||id==='partner_statements') return `<span class="mnote blue">${T7.perm}</span>`;
+  return '';
+}
+function teamCount(k){return ROWS.filter(r=>teamState[k][r.id]).length;}
+function teamBox(t,ph){
+  const k=t.k,uid=(ph?'p':'d')+k;
+  let msg='';
+  if(teamMsg[k]==='demo'){
+    msg=`<div class="alert-cap">시안 보기용 — 실제로는 저장한 뒤 아래 넷 가운데 하나만 뜹니다</div>
+    <div class="alert alert-success"><span>${T7.saved(t.name)}</span><i class="fas fa-times x"></i></div>
+    <div class="alert alert-danger"><span>${T7.zero}</span><i class="fas fa-times x"></i></div>
+    <div class="alert alert-danger"><span>${T7.someoneZero}</span><i class="fas fa-times x"></i></div>
+    <div class="alert alert-danger"><span>${T7.race}</span><i class="fas fa-times x"></i></div>`;
+  }else if(teamMsg[k]==='ok'){
+    msg=`<div class="alert alert-success"><span>${T7.saved(t.name)}</span><i class="fas fa-times x"></i></div>`;
+  }else if(teamMsg[k]==='zero'){
+    msg=`<div class="alert alert-danger"><span>${T7.zero}</span><i class="fas fa-times x"></i></div>`;
+  }
+  const rows=ROWS.map(r=>{
+    const off=locked(k,r.id);
+    return `<div class="mrow${off?' off':''}"><label><input type="checkbox" class="ck" data-team="${k}" data-row="${r.id}"${teamState[k][r.id]?' checked':''}${off?' disabled':''}>
+      <span><span class="mname">${r.n}</span>${teamNote(k,r.id)}</span></label></div>`;
+  }).join('');
+  return `<div class="card tbox" id="${uid}">
+    <div class="card-h"><span class="tname">${t.name}</span><span class="tmeta"> · ${t.n}명 · <span data-tcount="${k}">11개 중 ${teamCount(k)}개 보임</span></span>
+    ${t.own?`<div class="town">따로 고친 사람 ${t.own}명</div>`:''}</div>
+    <div class="card-b">${msg}<div class="mrows">${rows}</div></div>
+    <div class="tfoot"><button class="btn btn-outline" data-first="${k}">처음 값으로</button><button class="btn btn-primary" data-save="${k}">저장</button></div>
+  </div>`;
+}
+function teamPage(ph){
+  return appHead()+appNav(ph)+`<div class="container">
+    <h2 class="ph">${T7.title}</h2>
+    <p class="lead1">${T7.intro}</p>
+    <div class="form-text">${T7.intro2}</div>
+    <div class="tgrid">${TEAMS.map(t=>teamBox(t,ph)).join('')}</div></div>`;
+}
+
+/* ---------- 사용자 수정 ---------- */
+const NOTIF=[['긴급',3],['도면',9],['생산',4],['출고 · 시공',6],['재시공 · AS',3],['영업 · 실측',5],['상담',5],['네이버',3],['협력사 주문',2],['공지 · 물어보기',5],['관리',3]];
+const PERSON_NOPERM=['settlement','partner_statements']; /* 영업 직원: 두 권한 모두 없음 */
+const teamDefault=id=>firstOn('SALES',id);
+const person={}; ROWS.forEach(r=>person[r.id]=PERSON_NOPERM.includes(r.id)?false:teamDefault(r.id)); person.history=false;
+function personDiffers(){return ROWS.some(r=>!PERSON_NOPERM.includes(r.id)&&person[r.id]!==teamDefault(r.id));}
+function personCount(){return ROWS.filter(r=>!PERSON_NOPERM.includes(r.id)&&person[r.id]).length;}
+function personRows(){
+  return ROWS.map(r=>{
+    const off=PERSON_NOPERM.includes(r.id);
+    let mark='';
+    if(!off&&person[r.id]!==teamDefault(r.id)) mark=person[r.id]?`<span class="mark plus">${P7.plus}</span>`:`<span class="mark minus">${P7.minus}</span>`;
+    return `<div class="mrow${off?' off':''}"><label><input type="checkbox" class="ck" data-person="${r.id}"${(!off&&person[r.id])?' checked':''}${off?' disabled':''}>
+      <span><span class="mname">${r.n}</span>${off?`<span class="mnote red">${P7.noPerm}</span>`:''}</span></label>${mark}</div>`;
+  }).join('');
+}
+let personMsg='';
+function editPage(ph){
+  const notif=NOTIF.map(([n,c])=>`<div class="ngroup"><div class="nhead"><input type="checkbox" class="ck" checked><span class="ntitle">${n}</span><span class="ncount">${c}개 중 ${c}개 받음</span><span class="ntoggle">펼치기</span></div></div>`).join('');
+  const msg=personMsg==='zero'?`<div class="alert alert-danger"><span>${P7.zero}</span><i class="fas fa-times x"></i></div>`:'';
+  return appHead()+appNav(ph)+`<div class="container" style="padding-left:0;padding-right:0"><div class="editwrap">
+  <div class="alert-cap">시안 보기용 — 저장했을 때 화면 맨 위에 뜨는 글의 예시입니다</div>
+  <div class="alert alert-danger"><span>${P7.zero}</span><i class="fas fa-times x"></i></div>
+  <div class="alert alert-success"><span>${P7.teamChanged}</span><i class="fas fa-times x"></i></div>
+  <div class="card"><div class="card-h"><h5>사용자 정보 수정: qa_sales1</h5></div><div class="card-b">
+    <div class="mb-3"><label class="form-label">사용자명 (ID)</label><div class="form-control">qa_sales1</div><div class="form-text admin">관리자는 사용자 아이디를 변경할 수 있습니다. (2~64자, 중복 불가)</div></div>
+    <div class="mb-3"><label class="form-label">이름 <span class="req">*</span></label><div class="form-control">홍길동</div></div>
+    <div class="mb-3"><label class="form-label">역할 <span class="req">*</span></label><div class="form-control form-select">직원</div></div>
+    <div class="mb-3"><label class="form-label">팀 (선택)</label><div class="form-control form-select">영업팀</div>
+      <div class="form-text">사용자의 소속 팀을 선택합니다.</div>
+      <div class="newbox gapnote" data-teamnote${personDiffers()?'':' hidden'}><span class="newtag">새 안내</span><div class="form-text warn">${P7.teamNote}</div></div></div>
+    <div class="fold">생산 파트 · 공장 · 반장 · 계정 활성 상태 · 문자 발신번호 · 담당자 도면방 칸은 지금 그대로라 시안에서 줄였습니다.</div>
+    <fieldset><legend>받을 알림</legend>
+      <div class="form-text intro-gap">끈 알림은 이 사람에게 아예 가지 않습니다. 폰도 울리지 않고 종 목록에도 나오지 않습니다.</div>
+      <button type="button" class="btn btn-outline btn-sm" style="margin-bottom:8px">모두 받기</button>
+      ${notif}</fieldset>
+    <div class="newbox gapfield"><span class="newtag">새 칸</span>
+    <fieldset style="margin-bottom:0"><legend class="legend-row"><span>${P7.legend}</span><span class="cnt" data-pcount>11개 중 ${personCount()}개 보임</span></legend>
+      <div class="form-text">${P7.intro}</div>
+      <div class="form-text intro-gap">${P7.intro2}</div>
+      <button type="button" class="btn btn-outline btn-sm" data-preset>${P7.reset}</button>
+      ${msg}
+      <div class="mrows">${personRows()}</div></fieldset></div>
+    <hr>
+    <h6 class="pw">비밀번호 변경 (선택 사항)</h6>
+    <div class="mb-3"><label class="form-label">새 비밀번호</label><div class="form-control"></div><div class="form-text">새 비밀번호를 입력하지 않으면 기존 비밀번호가 유지됩니다.</div></div>
+    <div class="form-actions"><button class="btn btn-secondary">취소</button><button class="btn btn-primary" data-psave>정보 수정</button></div>
+  </div></div></div></div>`;
+}
+
+/* ---------- 4. 숨긴 뒤 ---------- */
+const SALES_TABS=[['dashboard','대시보드','fa-layer-group'],['measurement','실측','fa-ruler-combined'],['drawing_workbench','도면','fa-drafting-compass'],['shipment','출고','fa-truck-loading'],['calc','계산기','fa-calculator'],['more','더보기','fa-ellipsis-h']];
+function bottomNav(){
+  return `<div class="m-head"><i class="fas fa-bars"></i><span class="tt">대시보드</span><i class="fas fa-handshake"></i><i class="fas fa-bolt" style="color:#dc3545"></i><i class="fas fa-user-check"></i><i class="fas fa-search"></i><i class="fas fa-bell"></i></div>
+  <div class="m-dim" style="background:#dfe3ea;height:180px"></div>
+  <div class="bnav">${SALES_TABS.map(([id,n,ic])=>`<span class="${id==='dashboard'?'on':''}"><i class="fas ${ic}"></i>${n}</span>`).join('')}</div>`;
+}
+function drawer(mode){
+  const ids=ROWS.slice(0,9).filter(r=>mode!=='after'||r.id!=='history');
+  const tiles=ids.map(r=>`<div class="dtile${r.id==='dashboard'?' on':''}${mode==='gone'&&r.id==='history'?' gone':''}"><div class="ic"><i class="fas ${r.ic}"></i></div><div class="lb">${r.n}</div></div>`).join('')
+    +`<div class="dtile"><div class="ic nv"><span>N</span></div><div class="lb">네이버 수집</div></div>`;
+  return `<div class="m-head"><i class="fas fa-bars"></i><span class="tt">대시보드</span><i class="fas fa-handshake"></i><i class="fas fa-bolt" style="color:#dc3545"></i><i class="fas fa-user-check"></i><i class="fas fa-search"></i><i class="fas fa-bell"></i></div>
+  <div class="m-dim"></div>
+  <div class="drawer"><div class="dh"><b>메뉴</b><i class="fas fa-times"></i></div><div class="dgrid">${tiles}</div><div class="dme">홍길동<small>직원</small></div></div>`;
+}
+function pcNav(mode){
+  const items=ROWS.slice(0,9).filter(r=>mode!=='after'||r.id!=='history');
+  return `<div class="erp-head"><span class="t"><i class="fas fa-layer-group"></i>ERP 프로세스 대시보드</span>
+    <span class="r">글자 <span class="zoom"><span>−</span><span class="v">100%</span><span>+</span></span><span class="b1"><i class="fas fa-plus"></i> 주문 생성</span><span class="b2"><i class="fas fa-home"></i> 홈</span></span></div>
+  <div class="erp-nav">${items.map(r=>`<span class="${r.id==='dashboard'?'on':''}${mode==='gone'&&r.id==='history'?' gone':''}"><i class="fas ${r.ic}"></i>${r.pc}</span>`).join('')}</div>`;
+}
+
+/* ---------- 그리기 · 동작 ---------- */
+function renderTeams(){ $('teamPc').innerHTML=teamPage(false); $('teamPh').innerHTML=teamPage(true); }
+function renderEdit(){ $('editPc').innerHTML=editPage(false); $('editPh').innerHTML=editPage(true); }
+function renderAll(){
+  $('entryPc').innerHTML=entry();
+  renderTeams(); renderEdit();
+  $('bnBefore').innerHTML=bottomNav(); $('bnAfter').innerHTML=bottomNav();
+  $('drBefore').innerHTML=drawer('gone'); $('drAfter').innerHTML=drawer('after');
+  $('pcGone').innerHTML=pcNav('gone'); $('pcAfter').innerHTML=pcNav('after');
+}
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.team){ teamState[t.dataset.team][t.dataset.row]=t.checked; if(teamMsg[t.dataset.team]!=='demo') delete teamMsg[t.dataset.team]; renderTeams(); }
+  if(t.dataset.person){ person[t.dataset.person]=t.checked; personMsg=''; renderEdit(); }
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,a'); if(!b) return;
+  if(b.classList.contains('tab')){
+    document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+    document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
+    window.scrollTo(0,0); return;
+  }
+  if(b.dataset.go==='team'){ e.preventDefault(); $('teamPc').scrollIntoView({behavior:'smooth'}); return; }
+  if(b.dataset.first){ const k=b.dataset.first; ROWS.forEach(r=>teamState[k][r.id]=!locked(k,r.id)&&firstOn(k,r.id)); delete teamMsg[k]; renderTeams(); }
+  if(b.dataset.save){ const k=b.dataset.save; teamMsg[k]=teamCount(k)===0?'zero':'ok'; renderTeams(); }
+  if(b.hasAttribute('data-preset')){ ROWS.forEach(r=>{ if(!PERSON_NOPERM.includes(r.id)) person[r.id]=teamDefault(r.id); }); personMsg=''; renderEdit(); }
+  if(b.hasAttribute('data-psave')){ e.preventDefault(); personMsg=personCount()===0?'zero':''; renderEdit(); }
+});
+renderAll();
+</script>
+</body>
+</html>

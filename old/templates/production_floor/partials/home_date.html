@@ -1,0 +1,44 @@
+{# 날짜 탭 — 2주 띠와 고른 날.
+#}{# 왼쪽은 출고일마다 막대와 만들 것 수를 그린 2주 띠, 오른쪽은 고른 날이다. #}
+{% from 'production_floor/partials/home_date_macros.html' import home_href %}
+
+<div class="fph-date{% if part_board %} has-parts{% endif %}" data-foms-home-date>
+  {# fph-stripbox: 가로 터치 화면에서만 상자가 되어 띠가 왼쪽 칸 키를 채우고, 띠가 쓸 수 있는 키를 잰다(home.css 컨테이너 fph-strip —
+     날 13줄이 줄마다 44px 로 들어가면 칸을 나눠 채우고, 안 들어가면 48px 그대로 띠 안에서 굴린다). 그 밖에는 display: contents 라 없는 것과 같다. #}
+  <div class="fph-stripbox">
+  <aside class="fph-strip" aria-label="{{ T('출고일 2주') }}">
+    <div class="fph-strip__h">{{ T('출고일 2주') }}<small>{{ T('만들 것 / 전체') }}</small></div>
+    {% for d in days.strip %}
+    <a class="fph-sd{% if d.key == days.selected %} is-on{% endif %}{% if d.is_weekend %} is-wk{% endif %}{% if not d.total %} is-zero{% endif %}"
+       href="{{ home_href(tab, part_board.url_part if part_board else nav_part, d.key, factory=part_board.url_factory if part_board else None) }}" data-foms-erp-no-shell="1" data-foms-home-daybtn="{{ d.key }}"{% if d.key == days.selected %} aria-current="true"{% endif %}>
+      {%- set sub = d.sub ~ (' · ' ~ T('없음') if not d.total and not d.show_day else '') %}
+      <span class="fph-sd__d"><b>{{ d.label }}</b><small>{{ sub }}</small></span>
+      {%- set _bar %}<svg class="fph-sd__bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">{% for s in d.segs %}<rect class="is-{{ s.k }}" x="{{ s.x }}" y="0" width="{{ s.w }}" height="10"/>{% endfor %}</svg>{% endset %}
+      {%- if pc_view %}{# PC 는 막대와 도면 글을 함께 그린다. #}
+      {% if d.arrival %}<span class="fph-sd__mid">{{ _bar }}<span class="fph-sd__dw is-{{ d.arrival.state }}">{{ d.arrival.strip }}</span></span>{% else %}{{ _bar }}{% endif %}
+      {%- elif flow %}{# 태블릿은 도면 글 없이 색 막대만 그린다. 완료는 초록, 작업 중은 보라, 미정은 주황, 안 온 도면은 빨강이다. #}
+      <span class="fph-sd__mid">{% if d.segs %}{{ _bar }}{% endif %}</span>
+      {%- else %}{# 폰 · 문 밖 터치 화면: 막대를 빼고 도면 글 · 숫자만(11-27 그대로) — 가운데 칸은 비어도 자리를 지킨다(숫자가 가운데 칸으로 밀리지 않게) #}
+      <span class="fph-sd__mid">{% if d.arrival %}<span class="fph-sd__dw is-{{ d.arrival.state }}">{{ d.arrival.strip }}</span>{% endif %}</span>
+      {%- endif %}
+      {#- 뒤 숫자에는 상차 주문을 세고 지방 '시공만' 줄은 뺀다. 칸이 좁으면 조각 사이에서만 줄이 꺾이게 안 꺾이는 빈칸을 쓴다. #}
+      <span class="fph-sd__n">{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.whole }}</small>{% endif %}{% if d.tags %}<small class="fph-sd__ld">{% for t in d.tags %}{% if not loop.first %} {% endif %}{% if t.k %}<span class="is-{{ t.k }}">{% endif %}{{ T(t.w) }}&nbsp;{{ t.n }}{% if t.k %}</span>{% endif %}{% endfor %}</small>{% endif %}</span>{# 빈 날에 "0 / 0"까지 쓰면 겹쳐서 '없음'만 쓴다. #}
+    </a>
+    {% endfor %}
+    <div class="fph-strip__f">
+      {% for d in days.footer %}
+      <a class="fph-sf{% if d.key == days.selected %} is-on{% endif %}" href="{{ home_href(tab, part_board.url_part if part_board else nav_part, d.key, factory=part_board.url_factory if part_board else None) }}" data-foms-erp-no-shell="1" data-foms-home-daybtn="{{ d.key }}"{% if d.key == days.selected %} aria-current="true"{% endif %}>{{ T('{label} {n}건', label=d.label, n=d.total) }}{% if d.hidden %}<small>{{ T('{n}건 더', n=d.hidden) }}</small>{% endif %}{% if d.cancel_rows %}<small class="is-cancel">{{ T('취소 {n}', n=d.cancel_rows | length) }}</small>{% endif %}</a>
+      {% endfor %}
+    </div>
+    {%- if flow %}{# 막대 색 설명. 띠가 굴러도 바닥에 붙어 늘 보인다. 그림 설명이라 읽기 도구에는 숨긴다. #}
+    <p class="fph-lg" aria-hidden="true"><span><i class="is-f"></i>{{ T('완료') }}</span><span><i class="is-p"></i>{{ T('작업 중') }}</span><span><i class="is-w"></i>{{ T('미정') }}</span><span><i class="is-x"></i>{{ T('안 온 도면') }}</span><span><i class="is-m"></i>{{ T('실측 전') }}</span></p>
+    {%- endif %}
+  </aside>
+  </div>
+
+  <div class="fph-panes" data-foms-home-panes>
+    <p class="fph-pane__load" data-foms-home-dayload role="status" hidden>{{ T('그날을 받는 중이에요…') }}</p>
+    <p class="fph-pane__err" data-foms-home-dayerr role="alert" hidden></p>
+    {% with d = pane %}{% include ('production_floor/partials/home_pc_day_pane.html' if pc_view else 'production_floor/partials/home_day_pane.html') %}{% endwith %}
+  </div>
+</div>

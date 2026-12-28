@@ -1,0 +1,33 @@
+{
+ "moves": {
+  "frontend/frame/write/speed.ts": {"about": "화면 빠르기를 재어 서버에 보낸다.", "from": [
+   "static/js/foms/rum-baseline.js:ENDPOINT", "static/js/foms/rum-baseline.js:sendMetric", "static/js/foms/rum-baseline.js:basePayload",
+   "static/js/foms/rum-baseline.js:worstInp", "static/js/foms/rum-baseline.js:INP_DAILY_CAP", "static/js/foms/rum-baseline.js:INP_DAILY_KEY",
+   "static/js/foms/rum-baseline.js:takeInpDailySlot", "static/js/foms/rum-baseline.js:flushInp",
+   "static/js/foms/rum-baseline.js:SLOW_LOAD_MS", "static/js/foms/rum-baseline.js:clampMs", "static/js/foms/rum-baseline.js:navBreakdown",
+   "static/js/foms/rum-baseline.js:slowResources", "static/js/foms/rum-baseline.js:sendLoadMetric", "static/js/foms/rum-baseline.js:lastPressAt"]},
+  "frontend/frame/write/scroll-stuck.ts": {"about": "위아래로 밀어도 화면이 안 움직이는 순간을 적어 보낸다.", "from": [
+   "static/js/foms/scroll-stuck-probe.js:ENDPOINT", "static/js/foms/scroll-stuck-probe.js:MIN_SWIPE_PX", "static/js/foms/scroll-stuck-probe.js:SESSION_KEY",
+   "static/js/foms/scroll-stuck-probe.js:SESSION_MAX", "static/js/foms/scroll-stuck-probe.js:OVERLAYS", "static/js/foms/scroll-stuck-probe.js:NAME_BAD",
+   "static/js/foms/scroll-stuck-probe.js:sentThisPage", "static/js/foms/scroll-stuck-probe.js:start", "static/js/foms/scroll-stuck-probe.js:clean",
+   "static/js/foms/scroll-stuck-probe.js:nameOf", "static/js/foms/scroll-stuck-probe.js:visible", "static/js/foms/scroll-stuck-probe.js:openOverlays",
+   "static/js/foms/scroll-stuck-probe.js:inFixed", "static/js/foms/scroll-stuck-probe.js:scrollParents", "static/js/foms/scroll-stuck-probe.js:sessionCount",
+   "static/js/foms/scroll-stuck-probe.js:send"]},
+  "frontend/frame/write/add-to-home.ts": {"about": "홈 화면에 추가하라는 안내 줄.", "from": [
+   "static/js/foms/a2hs-prompt.js:deferredPrompt", "static/js/foms/a2hs-prompt.js:registerPwaServiceWorker", "static/js/foms/a2hs-prompt.js:maybePrompt"]},
+  "frontend/frame/nav/bottom-nav.ts": {"about": "폰 아래 탭 줄.", "from": [
+   "static/js/foms/bottom-nav-shell.js:NAV_PATH_MAP", "static/js/foms/bottom-nav-shell.js:NAV_LABELS", "static/js/foms/bottom-nav-shell.js:pathToNavId",
+   "static/js/foms/bottom-nav-shell.js:prefersReducedMotion", "static/js/foms/bottom-nav-shell.js:playTapAck",
+   "static/js/foms/bottom-nav-shell.js:initBottomNavTapFeedback", "static/js/foms/bottom-nav-shell.js:syncMobileChrome",
+   "static/js/foms/bottom-nav-shell.js:onFragmentSwapped"]},
+  "frontend/frame/nav/tablet-rail.ts": {"about": "태블릿 왼쪽 메뉴 줄의 강조.", "from": [
+   "static/js/foms/tablet-rail-nav.js:rail", "static/js/foms/tablet-rail-nav.js:menu", "static/js/foms/tablet-rail-nav.js:menuShown",
+   "static/js/foms/tablet-rail-nav.js:onMenuResize", "static/js/foms/tablet-rail-nav.js:revealActive", "static/js/foms/tablet-rail-nav.js:normalizePath",
+   "static/js/foms/tablet-rail-nav.js:isSegmentPrefix", "static/js/foms/tablet-rail-nav.js:syncActive"]},
+  "frontend/frame/nav/triage-badge.ts": {"about": "메뉴의 네이버 수집 확인 대기 숫자.", "from": [
+   "static/js/foms/foms-nav-triage-badge.js:ENDPOINT", "static/js/foms/foms-nav-triage-badge.js:SELECTOR", "static/js/foms/foms-nav-triage-badge.js:lastCount",
+   "static/js/foms/foms-nav-triage-badge.js:paint", "static/js/foms/foms-nav-triage-badge.js:load"]},
+  "frontend/frame/nav/sub-nav-sticky.ts": {"about": "탭 줄이 전체 메뉴 바로 밑에 붙게 메뉴 높이를 알려 준다.", "from": [
+   "static/js/erp-sub-nav-sticky.js:syncGlobalNavHeight", "static/js/erp-sub-nav-sticky.js:init"]}
+ }
+}

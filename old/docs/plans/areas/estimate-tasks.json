@@ -1,0 +1,720 @@
+{
+ "area": "estimate",
+ "switches": [
+  "estimate_catalog",
+  "order_estimate",
+  "estimate"
+ ],
+ "tasks": [
+  {
+   "id": "R13-a0",
+   "title": "스크립트 옮기는 도구가 두 겹으로 감싼 조각의 안쪽 변수를 옮기게 고친다",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 60,
+   "old_files": [
+    "tools/qa/same_script/units.mjs",
+    "tools/qa/same_script/tree.mjs"
+   ],
+   "new_files": [
+    "tests/harness/test_same_script_nested_wrapper.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "두 겹으로 감싼 본보기 조각에서 안쪽 변수가 '바깥 값'으로 잡히고, 파일:@줄 로 변수도 가리킬 수 있다는 시험이 초록",
+    "node tools/qa/move_script.mjs <표 R13-j5.json> 뒤 same_script 의 다름이 '줄 · 갈래 · 깊이 넘음' 함수뿐",
+    "도구의 기존 시험 초록"
+   ],
+   "watch": [
+    "다른 구역도 쓰는 도구다. 지금까지 '같음'이던 판정이 달라지지 않는지 넷째 구역 표로 다시 돌려 본다",
+    "안쪽 겹이 받는 인자(ns)에 걸던 줄(ns.configure = configure)은 옮기지 않고 '읽자마자 돌던 줄'에 남긴다"
+   ]
+  },
+  {
+   "id": "R13-a1",
+   "title": "구역 이름 셋을 도구와 스위치 목록에 올린다",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 40,
+   "old_files": [
+    "tools/qa/areas.py",
+    "foms/platform/new_areas.py"
+   ],
+   "new_files": [
+    "foms/areas/estimate_catalog/__init__.py",
+    "foms/areas/estimate/__init__.py",
+    "foms/areas/order_estimate/__init__.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py estimate_catalog · estimate · order_estimate 가 '없는 구역'이 아니라 종료 0",
+    "python -X utf8 tools/qa/feature_list.py \"견적 계산기\" 의 주소 31개가 세 구역으로 빠짐없이 갈린다"
+   ],
+   "watch": [
+    "docs/plans/areas/estimate-boundary.tsv 의 빼는 파일이 이 구역으로 세어지지 않게 한다",
+    "빈 틀은 스위치를 old 로 둔 채 올린다. 운영 동작이 달라지면 안 된다"
+   ]
+  },
+  {
+   "id": "R13-p1",
+   "title": "준비물: 계산기 DB 자료 심기 · 견주기 표 셋 · 주소와 누를 장면",
+   "depends": [
+    "R13-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 700,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/fixtures/estimate.py",
+    "tools/qa/profiles/estimate_catalog.py",
+    "tools/qa/profiles/estimate.py",
+    "tools/qa/profiles/order_estimate.py",
+    "tools/qa/urls/estimate.py",
+    "tools/qa/behave/estimate.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 대 옛으로 python -X utf8 tools/qa/before_after.py <세 구역> 다른 것 0",
+    "옛 대 옛으로 python -X utf8 tools/qa/side_by_side.py <세 구역> 다른 것 0 (PC · 태블릿 · 휴대폰 · 주문 화면 안)",
+    "docs/plans/2026-12-25-r13-estimate-plan.md 5절 장면마다 누르는 묶음이 있고, 저장 요청 본문이 적힌다",
+    "준비물 서버를 두 번 새로 띄워도 같은 자료가 선다"
+   ],
+   "watch": [
+    "계산기 DB 는 주 DB 와 문이 다르다. 준비물이 두 DB 에 다 심어야 한다",
+    "실제 고객 이름 · 전화를 준비물에 쓰지 않는다",
+    "프리랜서 계정 장면을 꼭 넣는다(자기 견적만 보인다)"
+   ]
+  },
+  {
+   "id": "R13-p2",
+   "title": "시험 목록과 node 검사 58개의 길 표",
+   "depends": [
+    "R13-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 250,
+   "old_files": [
+    "tests/support/wdcalculator_*node*.js (58개, 길 한 줄씩)",
+    "tests/contracts/wdcalculator/_node_runner.py"
+   ],
+   "new_files": [
+    "tests/support/wdcalculator_script_paths.js",
+    "tools/qa/test_lists/estimate.txt",
+    "tools/qa/test_lists/estimate_catalog.txt",
+    "tools/qa/test_lists/order_estimate.txt"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "node 검사 58개가 길 표를 읽고 옛 길에서 모두 초록(고치기 전과 통과 수가 같다)",
+    "WDC_SCRIPTS=new 로 돌리면 아직 없는 조각은 '아직 없음'으로 건너뛰고 그 수를 알린다",
+    "python -m pytest tests/contracts/wdcalculator -q 초록"
+   ],
+   "watch": [
+    "검사 본문은 고치지 않는다. 파일 길을 정하는 줄만 표로 바꾼다",
+    "한 개로 먼저 해 보고 나머지를 한꺼번에 바꾼다"
+   ]
+  },
+  {
+   "id": "R13-t1",
+   "title": "돈 셈 쌍둥이 시험의 틀(옛 스크립트 · 새 스크립트 · 옛 서버 셈 · 새 서버 셈 네 쪽)",
+   "depends": [
+    "R13-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 600,
+   "old_files": [
+    "tests/contracts/wdcalculator/test_server_pricing_contract.py",
+    "tests/support/wdcalculator_server_pricing_contract_node.js"
+   ],
+   "new_files": [
+    "tests/frontend/estimate/twin/old-script.ts",
+    "tests/frontend/estimate/twin/cases.ts",
+    "tests/frontend/estimate/twin/money.test.ts",
+    "tests/support/wdcalculator_twin_cases.json",
+    "tests/contracts/wdcalculator/test_four_way_pricing.py",
+    "tests/areas/test_estimate_same_as_old.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 대 옛으로 npm test -- tests/frontend/estimate/twin 초록, 넣은 값이 3,000건을 넘고 씨가 고정돼 두 번 돌려 같은 결과",
+    "python -m pytest tests/contracts/wdcalculator/test_four_way_pricing.py -q 초록(새 쪽이 아직 없으면 옛 두 쪽만)",
+    "옛 pricing-core.js 의 올림 한 줄을 일부러 바꾸면 빨개진다(되돌린다)",
+    "tests/areas/test_estimate_same_as_old.py 가 표에 적힌 옛 함수가 달라지면 빨개진다"
+   ],
+   "watch": [
+    "견주는 값은 화면 글자가 아니라 셈이 돌려준 값 전체를 글자 그대로",
+    "옛 파일을 시험 때마다 저장소에서 읽는다. 사본을 떠 두면 옛 코드가 바뀌어도 모른다",
+    "실제 견적 숫자를 쓰는 것은 사장님이 허락하신 뒤에만"
+   ]
+  },
+  {
+   "id": "R13-c0",
+   "title": "바탕: 계산기 DB 문 · 견적서 회사와 계좌 읽기 · 빌드 엔트리",
+   "depends": [
+    "R13-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 350,
+   "old_files": [
+    "vite.config.mjs",
+    "foms/core/money.py",
+    "foms/core/company.py",
+    "wdcalculator_db.py (읽기만)"
+   ],
+   "new_files": [
+    "foms/core/calc_db.py",
+    "frontend/estimate/main.ts",
+    "frontend/estimate_catalog/main.ts",
+    "tests/core/test_calc_db.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "빈 엔트리로 npm run build 와 npm test 초록",
+    "계산기 DB 문이 옛 get_wdcalculator_db 와 같은 세션을 주는 시험 초록(요청 안 · 요청 밖)",
+    "docs/plans/areas/estimate-needs.tsv 의 이름마다 시험이 하나씩 있다"
+   ],
+   "watch": [
+    "엔진을 새로 만들지 않는다. 옛 엔진을 그대로 내주는 문만 만든다(두 벌이면 연결 수가 는다)",
+    "회사마다 다른 값은 설정에서 읽고 구역 코드에 옮겨 적지 않는다",
+    "vite.config.mjs 는 다른 구역 창도 고친다. 엔트리 줄만 더한다"
+   ]
+  },
+  {
+   "id": "R13-s1",
+   "title": "단가표 서버(제품 · 옵션 · 비고 · 규격 값, 제품 설정 화면 주소)",
+   "depends": [
+    "R13-p1",
+    "R13-c0"
+   ],
+   "old_lines": 997,
+   "by_hand": 171,
+   "old_files": [
+    "foms/api/wdcalculator/blueprint.py",
+    "foms/services/wdcalculator/catalog.py",
+    "foms/services/wdcalculator/display_order.py"
+   ],
+   "new_files": [
+    "foms/areas/estimate_catalog/queries/seed.py",
+    "foms/areas/estimate_catalog/queries/settings.py",
+    "foms/areas/estimate_catalog/queries/worker_read.py",
+    "foms/areas/estimate_catalog/routes/audit.py",
+    "foms/areas/estimate_catalog/routes/notes.py",
+    "foms/areas/estimate_catalog/routes/options.py",
+    "foms/areas/estimate_catalog/routes/page.py",
+    "foms/areas/estimate_catalog/routes/presets.py",
+    "foms/areas/estimate_catalog/routes/products.py",
+    "foms/areas/estimate_catalog/schemas/catalog.py",
+    "foms/areas/estimate_catalog/service/display_order.py",
+    "foms/areas/estimate_catalog/routes/__init__.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py estimate_catalog 종료 0",
+    "python -X utf8 tools/qa/same_code.py <표 R13-s1.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=estimate_catalog python -m pytest tests/test_wdcalculator_product_settings.py tests/test_wdc_spec_field_presets.py tests/test_wdc_auth.py -q 초록",
+    "before_after.py 다른 것 0(주소 17개, 주문 화면이 부르는 읽기 셋의 답이 글자 그대로)",
+    "저장 넷을 하나로 합친 뒤에도 둘이 함께 저장하는 장면에서 옛것과 같은 한 줄이 남는다"
+   ],
+   "watch": [
+    "답 꼴은 옛 그대로 둔다(success · message)",
+    "처음 채우는 파일 길을 __file__ 로 셈한다. 옮기면 깊이가 달라진다 — 바탕의 길 문으로 바꾼다",
+    "단가표는 한 줄을 통째로 덮어쓴다. 되돌려도 옛 코드가 읽는 모양 그대로여야 한다",
+    "단가표 고친 기록(log_access)이 옛것과 같은 글자로 남는다"
+   ]
+  },
+  {
+   "id": "R13-s2",
+   "title": "계산기 서버(화면 주소 · 견적 저장 · 찾기 · 열기 · 지우기 · 주문에 잇기와 끊기)",
+   "depends": [
+    "R13-p1",
+    "R13-c0"
+   ],
+   "old_lines": 723,
+   "by_hand": 180,
+   "old_files": [
+    "foms/api/wdcalculator/blueprint.py",
+    "foms/services/wdcalculator/freelancer_estimates.py"
+   ],
+   "new_files": [
+    "foms/areas/estimate/queries/estimates.py",
+    "foms/areas/estimate/queries/order_link.py",
+    "foms/areas/estimate/routes/answers.py",
+    "foms/areas/estimate/routes/order_link.py",
+    "foms/areas/estimate/routes/page.py",
+    "foms/areas/estimate/routes/saved.py",
+    "foms/areas/estimate/service/freelancer.py",
+    "foms/areas/estimate/service/order_payload.py",
+    "foms/areas/estimate/routes/__init__.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py estimate 종료 0",
+    "python -X utf8 tools/qa/same_code.py <표 R13-s2.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=estimate python -m pytest tests/test_wdc_auth.py tests/test_erp_wdc_estimate_sync.py tests/security/test_freelancer_screen_wdcalculator.py -q 초록",
+    "before_after.py 다른 것 0(주소 8개 · 프리랜서 계정 · 주문 화면이 부르는 넷)",
+    "옛 코드가 저장한 견적을 새 코드가 열고, 새 코드가 저장한 견적을 옛 코드가 연다",
+    "끊기 주소를 주문 문서 고치는 자리 목록과 tests/domains/test_rev_99.py 에 올렸다"
+   ],
+   "watch": [
+    "저장하는 estimate_data 를 서버가 다듬지 않는다(화면 계산이 정본)",
+    "프리랜서 범위를 하나라도 빠뜨리면 남의 견적이 보인다",
+    "화면 주소는 단가표 읽기를 부른다. 단가표가 옛 자리에 있는 동안은 옛 자리에서 부른다",
+    "고칠 때 이력 한 줄이 남는 차례가 옛것과 같아야 한다"
+   ]
+  },
+  {
+   "id": "R13-s3",
+   "title": "주문 견적서 서버(주문 화면 견적서 탭이 부르는 주소와 만들어 둔 견적서)",
+   "depends": [
+    "R13-p1",
+    "R13-c0"
+   ],
+   "old_lines": 814,
+   "by_hand": 335,
+   "old_files": [
+    "foms/api/erp_estimates.py",
+    "foms/services/estimate_service.py",
+    "foms/services/orders/estimate_defaults.py"
+   ],
+   "new_files": [
+    "foms/areas/order_estimate/queries/numbers.py",
+    "foms/areas/order_estimate/routes/issued.py",
+    "foms/areas/order_estimate/routes/preview.py",
+    "foms/areas/order_estimate/schemas/status.py",
+    "foms/areas/order_estimate/service/from_order.py",
+    "foms/areas/order_estimate/service/issued.py",
+    "foms/areas/order_estimate/routes/__init__.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py order_estimate 종료 0",
+    "python -X utf8 tools/qa/same_code.py <표 R13-s3.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=order_estimate python -m pytest tests/test_estimate_service.py tests/test_erp_estimate.py tests/test_order_share_estimate.py -q 초록",
+    "before_after.py 다른 것 0(견적서 미리 보기 답이 준비물 주문마다 글자 그대로)",
+    "옛 extract_estimate_data_from_order 와 새것에 준비물 주문을 모두 넣어 결과가 같다"
+   ],
+   "watch": [
+    "돈 도우미와 회사 · 계좌 읽기는 옛 자리에 남는다(공용 틀 몫). 옛 자리에서 부른다",
+    "고객 공유 화면(order_share.py)이 같은 함수를 빌려 쓴다. 옛 함수는 지우지 않는다",
+    "사장님이 빼라고 하시면 routes/issued.py · service/issued.py · queries/numbers.py 는 만들지 않는다(docs/plans/2026-12-25-r13-estimate-plan.md 10절)"
+   ]
+  },
+  {
+   "id": "R13-j1-py",
+   "title": "서버 쪽 계산(pricing.py)의 새 사본",
+   "depends": [
+    "R13-t1",
+    "R13-c0"
+   ],
+   "old_lines": 343,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/wdcalculator/pricing.py"
+   ],
+   "new_files": [
+    "foms/areas/estimate/service/pricing.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/same_code.py <표 R13-j1-py.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐",
+    "python -m pytest tests/contracts/wdcalculator/test_four_way_pricing.py -q 에서 옛 서버 셈과 새 서버 셈이 3,000건 모두 같다",
+    "python -X utf8 tools/qa/clean_area.py estimate 종료 0"
+   ],
+   "watch": [
+    "상담 AI 와 회사 지식이 옛 pricing.py 를 워커에서 부른다. 부르는 쪽은 바꾸지 않는다",
+    "R13-j1 과 한 일꾼이 이어서 해도 된다(파일은 겹치지 않는다)"
+   ]
+  },
+  {
+   "id": "R13-j1",
+   "title": "돈 셈 스크립트(견적 한 건 셈 · 합계 · 쿠폰과 운임 · 단가 풀이)와 작은 도구",
+   "depends": [
+    "R13-a0",
+    "R13-p2",
+    "R13-t1",
+    "R13-c0"
+   ],
+   "old_lines": 1580,
+   "by_hand": 500,
+   "old_files": [
+    "static/js/wdcalculator/pricing-core.js",
+    "static/js/wdcalculator/shared.js",
+    "static/js/wdcalculator/spec-width-eval.js"
+   ],
+   "new_files": [
+    "frontend/estimate/base/shared.ts",
+    "frontend/estimate/base/spec-width-eval.ts",
+    "frontend/estimate/money/calculation-resolvers.ts",
+    "frontend/estimate/money/coupon-shipping-wiring.ts",
+    "frontend/estimate/money/current-estimate-math.ts",
+    "frontend/estimate/money/current-estimate-orchestration.ts",
+    "frontend/estimate/money/estimate-totals.ts",
+    "frontend/estimate/money/total-estimates-display.ts",
+    "frontend/estimate/money/unit-price-meta.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표 R13-j1.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐 · 없어짐 0",
+    "npm test -- tests/frontend/estimate/twin 에서 옛 스크립트와 새 스크립트가 3,000건 모두 같다",
+    "WDC_SCRIPTS=new 로 pricing-core · shared 를 읽는 node 검사 17개 초록",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py estimate 종료 0"
+   ],
+   "watch": [
+    "computeBaseLayer(156줄 · 갈래 53)를 나눌 때 올림 · 최소 가로 · 30cm 경계의 차례를 바꾸지 않는다. 한 덩이씩 떼고 그때마다 쌍둥이 시험을 돌린다",
+    "shared.js 의 도구는 'window 에 이미 있으면 그것을 쓴다'는 꼴이다. 새 모듈에서는 늘 자기 것을 쓰게 되므로 먼저 실리는 다른 스크립트가 같은 이름을 걸어 두는지 확인한다",
+    "spec-width-eval.js 는 주문 마법사도 싣는다. 옛 파일은 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R13-j2",
+   "title": "입력 칸(기본 구성 · 추가 옵션 · 비고 · 제품 고르기 · 묶음 고르는 창)",
+   "depends": [
+    "R13-j1"
+   ],
+   "old_lines": 2491,
+   "by_hand": 908,
+   "old_files": [
+    "static/js/wdcalculator/category-picker.js",
+    "static/js/wdcalculator/multi-add-picker.js",
+    "static/js/wdcalculator/primary-form.js"
+   ],
+   "new_files": [
+    "frontend/estimate/form/add-option-button.ts",
+    "frontend/estimate/form/additional-options-ui.ts",
+    "frontend/estimate/form/base-components-ui.ts",
+    "frontend/estimate/form/calculate-button.ts",
+    "frontend/estimate/form/category-picker.ts",
+    "frontend/estimate/form/coupon-display-helpers.ts",
+    "frontend/estimate/form/multi-add-picker.ts",
+    "frontend/estimate/form/notes-ui.ts",
+    "frontend/estimate/form/product-catalog-ui.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표 R13-j2.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐 · 없어짐 0",
+    "WDC_SCRIPTS=new 로 primary-form 을 읽는 node 검사 18개 초록",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py estimate 종료 0"
+   ],
+   "watch": [
+    "300줄 넘는 새 파일 넷(category-picker · multi-add-picker · notes-ui · base-components-ui)은 뜻대로 둘로 나눈다",
+    "renderBaseComponentRow · wireAdditionalOptionRow 를 나눌 때 듣는 움직임을 거는 차례를 지킨다",
+    "화면 글자를 만드는 함수의 글자를 한 자도 바꾸지 않는다"
+   ]
+  },
+  {
+   "id": "R13-j3",
+   "title": "저장한 견적 목록 · 찾기 · 불러와 입력 칸에 넣기",
+   "depends": [
+    "R13-j1"
+   ],
+   "old_lines": 1786,
+   "by_hand": 1275,
+   "old_files": [
+    "static/js/wdcalculator/estimate-lifecycle.js"
+   ],
+   "new_files": [
+    "frontend/estimate/saved/load-estimate-to-input-form.ts",
+    "frontend/estimate/saved/load-saved-estimate-to-form.ts",
+    "frontend/estimate/saved/render-estimates-list.ts",
+    "frontend/estimate/saved/reset-input-form-keep-customer.ts",
+    "frontend/estimate/saved/search-results-load.ts",
+    "frontend/estimate/saved/sidebar-estimates.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표 R13-j3.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐 · 없어짐 0",
+    "WDC_SCRIPTS=new 로 estimate-lifecycle 앞 절반을 읽는 node 검사 초록",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py estimate 종료 0",
+    "옛 코드가 저장한 견적 준비물을 모두 불러와 다시 셈한 합계가 옛 화면과 같다(쌍둥이 시험에 더한다)"
+   ],
+   "watch": [
+    "initWdCalculatorSidebarEstimates 는 419줄 한 함수 안에 함수가 들어 있다. 안의 함수를 밖으로 꺼낼 때 함께 쓰던 변수를 모듈 값으로 올린다",
+    "불러오기는 옛 저장 값의 빈 칸 · 옛 이름을 받아 준다. 그 갈래를 지우지 않는다"
+   ]
+  },
+  {
+   "id": "R13-j4",
+   "title": "견적 저장 · 더하기 · 목록에서 누르기 · 저장 뒤 새로 고침 · 주문에 잇기 · 화면이 기억하는 값",
+   "depends": [
+    "R13-j1"
+   ],
+   "old_lines": 1956,
+   "by_hand": 917,
+   "old_files": [
+    "static/js/wdcalculator/estimate-lifecycle.js"
+   ],
+   "new_files": [
+    "frontend/estimate/save/add-estimate.ts",
+    "frontend/estimate/save/current-database-estimate-id.ts",
+    "frontend/estimate/save/editing-estimate-id.ts",
+    "frontend/estimate/save/estimate-list-events.ts",
+    "frontend/estimate/save/estimate-mutation-bridge.ts",
+    "frontend/estimate/save/estimates-state.ts",
+    "frontend/estimate/save/loading-state.ts",
+    "frontend/estimate/save/order-match-ui.ts",
+    "frontend/estimate/save/products-state.ts",
+    "frontend/estimate/save/refresh-after-save.ts",
+    "frontend/estimate/save/save-estimate.ts",
+    "frontend/estimate/save/url-bootstrap.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표 R13-j4.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐 · 없어짐 0",
+    "WDC_SCRIPTS=new 로 estimate-lifecycle 뒤 절반을 읽는 node 검사 초록",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py estimate 종료 0",
+    "같은 입력에서 저장 요청 본문(estimate_data)이 옛 스크립트와 글자 그대로 같다(쌍둥이 시험에 더한다)"
+   ],
+   "watch": [
+    "저장 본문의 칸 차례까지 같아야 한다(옛 코드가 되돌림 뒤에 읽는다)",
+    "화면이 기억하는 값 넷(불러오는 중 · 지금 견적 번호 · 제품 · 고치는 견적)은 모듈마다 한 벌만 둔다",
+    "estimate-mutation-bridge 의 configure 133줄은 갈래 43 — 이름 붙은 작은 함수로만 나눈다"
+   ]
+  },
+  {
+   "id": "R13-j5",
+   "title": "조각을 잇는 곳(composition 조각 22 · 창 크기 · 나갈 때 묻기 · 주문 화면 안 서랍)과 화면 안 스크립트",
+   "depends": [
+    "R13-j2",
+    "R13-j3",
+    "R13-j4"
+   ],
+   "old_lines": 2693,
+   "by_hand": 1111,
+   "old_files": [
+    "static/js/wdcalculator/composition.js",
+    "static/js/wdcalculator/embedded-shell.js",
+    "static/js/wdcalculator/layout-sync-wiring.js",
+    "static/js/wdcalculator/unsaved-exit-guard.js",
+    "static/js/wdcalculator/wdcalculator-entry.js",
+    "templates/wdcalculator/wdcalculator_scripts.html",
+    "templates/wdcalculator/wdcalculator_scripts_config.html"
+   ],
+   "new_files": [
+    "frontend/estimate/wiring/catalog-buttons-bootstrap.ts",
+    "frontend/estimate/wiring/catalog-buttons-host-bootstrap.ts",
+    "frontend/estimate/wiring/coupon-search-render-bootstrap.ts",
+    "frontend/estimate/wiring/coupon-search-render-host-bootstrap.ts",
+    "frontend/estimate/wiring/early-bootstrap.ts",
+    "frontend/estimate/wiring/embedded-shell.ts",
+    "frontend/estimate/wiring/estimates-early-bootstrap.ts",
+    "frontend/estimate/wiring/estimates-early-host-bootstrap.ts",
+    "frontend/estimate/wiring/late-bootstrap.ts",
+    "frontend/estimate/wiring/layout-sync-wiring.ts",
+    "frontend/estimate/wiring/loading-database-bootstrap.ts",
+    "frontend/estimate/wiring/loading-database-host-bootstrap.ts",
+    "frontend/estimate/wiring/notes-ui-bootstrap.ts",
+    "frontend/estimate/wiring/notes-ui-host-bootstrap.ts",
+    "frontend/estimate/wiring/post-mutation-ui-bootstrap.ts",
+    "frontend/estimate/wiring/post-mutation-ui-host-bootstrap.ts",
+    "frontend/estimate/wiring/primary-ui-bootstrap.ts",
+    "frontend/estimate/wiring/products-editing-bootstrap.ts",
+    "frontend/estimate/wiring/products-editing-host-bootstrap.ts",
+    "frontend/estimate/wiring/sidebar-bootstrap.ts",
+    "frontend/estimate/wiring/startup-init.ts",
+    "frontend/estimate/wiring/terminal-init.ts",
+    "frontend/estimate/wiring/totals-startup-terminal-bootstrap.ts",
+    "frontend/estimate/wiring/totals-startup-terminal-host-bootstrap.ts",
+    "frontend/estimate/wiring/unsaved-exit-guard.ts",
+    "frontend/estimate/main.ts (잇는 곳)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표 R13-j5.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐 · 없어짐 0",
+    "WDC_SCRIPTS=new 로 composition 을 읽는 node 검사 22개 초록",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py estimate 종료 0",
+    "frontend/estimate/main.ts 가 옛 화면 안 스크립트와 같은 차례로 잇는다(옛 대 새 open_tabs.py 에서 듣는 움직임 수와 차례가 같다)"
+   ],
+   "watch": [
+    "전역 이름으로 잇던 것을 모듈이 내보내는 이름으로 바꾼다. configure(deps) 로 잇는 꼴과 차례는 그대로 둔다",
+    "wdcalculator-entry.js(조각을 늦게 싣는 도구)는 옮기지 않는다. 빌드가 한 묶음으로 낸다",
+    "주문 화면 안(?embedded=1)에서 window.loadSidebarEstimates 를 부르던 것을 놓치지 않는다",
+    "쿠폰 기본값 같은 화면 안 값은 조각 안 JSON 으로 넘긴다"
+   ]
+  },
+  {
+   "id": "R13-j6",
+   "title": "태블릿 판 모양과 휴대폰 손보기 스크립트",
+   "depends": [
+    "R13-j1"
+   ],
+   "old_lines": 2346,
+   "by_hand": 732,
+   "old_files": [
+    "static/js/wdcalculator/mobile-enhance.js",
+    "static/js/wdcalculator/tablet-skin.js"
+   ],
+   "new_files": [
+    "frontend/estimate/skin/phone.ts",
+    "frontend/estimate/skin/tablet.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표 R13-j6.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐 · 없어짐 0",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py estimate 종료 0",
+    "side_by_side.py 태블릿 · 휴대폰 다른 것 0(R13-e1 과 함께 본다)"
+   ],
+   "watch": [
+    "node 검사가 없는 파일이다. 화면 견주기와 누르는 묶음이 유일한 증명이다",
+    "1,000줄쯤 되는 새 파일 둘을 뜻대로 넷씩 나눈다",
+    "태블릿에서 깜빡임을 막으려고 먼저 도는 줄이 있다. 도는 때를 바꾸지 않는다"
+   ]
+  },
+  {
+   "id": "R13-e1",
+   "title": "계산기 화면의 보이는 것 전부(템플릿 다섯 · CSS · 화면 안 style)",
+   "depends": [
+    "R13-s2",
+    "R13-j5",
+    "R13-j6"
+   ],
+   "old_lines": 3536,
+   "by_hand": 1400,
+   "old_files": [
+    "templates/wdcalculator/calculator.html",
+    "templates/wdcalculator/layout.html",
+    "templates/wdcalculator/wdcalculator_body.html",
+    "templates/wdcalculator/wdcalculator_styles.html",
+    "static/css/wdcalculator/*.css (제품 설정 것 빼고 여섯)"
+   ],
+   "new_files": [
+    "templates/estimate/calculator.html",
+    "templates/estimate/_body.html",
+    "frontend/estimate/styles/builder.css",
+    "frontend/estimate/styles/phone.css",
+    "frontend/estimate/styles/tablet.css",
+    "frontend/estimate/styles/pickers.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py estimate 종료 0",
+    "npm run build 와 npm test 초록",
+    "side_by_side.py 다른 것 0(PC · 태블릿 · 휴대폰 · 주문 화면 안, 빈 화면 · 줄 여섯 개 · 견적 여섯 개 · 긴 이름)",
+    "python -X utf8 tools/qa/same_styles.py 에서 요소마다 셈된 모양이 같다",
+    "누르는 묶음 전부에서 옛 화면과 같은 요청 · 같은 글자"
+   ],
+   "watch": [
+    "!important 262개와 화면 안 style 135개를 걷어낼 때 셈된 모양이 같아야 한다. 선택자 무게로 푼다(@layer 는 못 쓴다)",
+    "전역 .btn !important 와 부딪히는 곳은 선택자를 구역 뿌리 아래로 묶는다",
+    "PC 글자 · 단추를 줄이지 않는다. 글자 크기는 calc(Npx * var(--foms-fs, 1))",
+    "category-picker.css · multi-add-picker.css 는 남의 화면도 싣는다. 옛 파일은 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R13-k1",
+   "title": "제품 설정 화면 전부(스크립트 넷 · 템플릿 · CSS)",
+   "depends": [
+    "R13-s1",
+    "R13-a0",
+    "R13-c0"
+   ],
+   "old_lines": 2948,
+   "by_hand": 806,
+   "old_files": [
+    "static/js/wdcalculator/product-missing.js",
+    "static/js/wdcalculator/product-settings-mobile.js",
+    "static/js/wdcalculator/product-settings.js",
+    "static/js/wdcalculator/spec-presets-settings.js",
+    "templates/wdcalculator/product_settings.html",
+    "static/css/wdcalculator/product-settings-mobile.css"
+   ],
+   "new_files": [
+    "frontend/estimate_catalog/missing.ts",
+    "frontend/estimate_catalog/phone.ts",
+    "frontend/estimate_catalog/products.ts",
+    "frontend/estimate_catalog/spec-presets.ts",
+    "templates/estimate_catalog/product_settings.html",
+    "frontend/estimate_catalog/styles/settings.css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs <표 R13-k1.json> 에서 다름이 docs/plans/2026-12-25-r13-estimate-plan.md 3절의 손볼 것뿐 · 없어짐 0",
+    "python -X utf8 tools/qa/clean_area.py estimate_catalog 종료 0",
+    "npm run build 와 npm test 초록",
+    "side_by_side.py 다른 것 0(PC · 휴대폰, 탭 넷)",
+    "누르는 묶음(제품 · 옵션 · 비고 · 규격 값을 더하고 고치고 지우기)에서 옛 화면과 같은 요청 본문"
+   ],
+   "watch": [
+    "product-settings.js 는 함수 122개가 큰 함수 몇 개 안에 들어 있다. 도구가 겉 함수만 옮긴다 — 안의 함수를 꺼내는 것이 이 작업의 손일이다",
+    "비고 고치기 · 지우기는 100줄짜리 함수 셋이 거의 같다. 하나로 합칠 때 저장 본문이 달라지지 않게 한다",
+    "화면 안 style= 15곳과 !important 11곳을 걷어낸다"
+   ]
+  },
+  {
+   "id": "R13-z1",
+   "title": "세 구역 전체 견주기와 일부러 틀리기",
+   "depends": [
+    "R13-s1",
+    "R13-s2",
+    "R13-s3",
+    "R13-j1-py",
+    "R13-e1",
+    "R13-k1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py estimate_catalog · order_estimate · estimate 모두 다른 것 0",
+    "python -X utf8 tools/qa/wrong_copies.py 로 올림 · 최소 가로 · 쿠폰 빼기 · 운임 포함 · 옵션 수량 곱 · 프리랜서 범위를 하나씩 틀리게 해 모두 빨개진다",
+    "python -X utf8 tools/qa/switch_moment.py 로 견적을 쓰는 도중 스위치를 켜고 꺼도 저장이 된다",
+    "python -X utf8 tools/qa/feature_match.py 로 docs/plans/areas/estimate.md 의 줄이 새 코드에 모두 있다",
+    "스위치 셋을 old 로 되돌린 뒤 새 코드가 저장한 견적 · 단가표를 옛 화면이 연다"
+   ],
+   "watch": [
+    "다름을 잡음으로 넘기지 않는다. 까닭을 끝까지 찾는다",
+    "돈이 다른 것이 하나라도 있으면 켜지 않는다"
+   ]
+  }
+ ]
+}

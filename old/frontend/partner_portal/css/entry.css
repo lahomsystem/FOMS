@@ -1,0 +1,54 @@
+/* 주소 찾기 창 — 우리 Bootstrap 모달 모양. Bootstrap JS 를 싣지 않아 hidden 으로 여닫는다. */
+.pp-modal:not([hidden]) { display: block; background: rgba(15, 23, 42, 0.45); }
+.pp-modal .list-group { max-height: 50vh; overflow-y: auto; }
+@media (max-width: 991.98px) {
+  /* 제품명 ▾ 단추 — 우리 휴대폰 입력 칸과 같은 큰 터치 칸. */
+  .pp-items-md .erp-calc-trigger { width: 2.75rem; font-size: 1rem; }
+  .pp-items-md .erp-calc-field .erp-calc-has-trigger { padding-right: 2.9rem; }
+}
+
+/* 사진 칸 — 우리 품목 사진 칸 모양. 휴대폰은 찍기 · 앨범, PC 는 즉시 추가 · Ctrl+V · 끌어놓기. */
+.pp-drop { transition: border-color 0.15s, background-color 0.15s; }
+.pp-drop--over { border-color: var(--pp-primary) !important; background-color: var(--pp-stage-bg) !important; } /* noqa: FOMS1 — Bootstrap 의 border · bg-light 가 !important 다 */
+.pp-drop__count { font-weight: 400; }
+.pp-tile { max-width: 260px; }
+.pp-tile__thumb { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 4px; object-fit: cover; }
+.pp-tile__thumb--file { display: inline-flex; align-items: center; justify-content: center; background: var(--pp-bg); color: var(--pp-muted); }
+.pp-tile__name { max-width: 90px; }
+.pp-tile__link { width: auto; max-width: 110px; }
+.pp-drop .pp-drop__m { display: none; }
+@media (max-width: 991.98px) {
+  .pp-drop .pp-drop__m { display: inline-block; }
+  .pp-drop .pp-drop__pc { display: none; }
+  .pp-tile { max-width: 100%; flex: 1 1 100%; }
+  .pp-tile__name { max-width: none; }
+}
+
+/* 시공 달력 — 우리 모바일 홈 달력 칸(foms-tower__cal-*). PC 는 칸에 건수만, 금액은 위 줄 합계. 휴대폰은 칸마다 금액. */
+.pp-cal-wrap { margin-bottom: 16px; }
+.pp-cal .foms-tower__cal-arrow.is-off { opacity: 0.35; }
+/* 칸을 누르면 그날 내 회사 주문 시트. 내 회사 주문 수 = 파란 원(전체 시공 = 주황 네모). */
+.pp-cal .foms-tower__cal-cell { height: 76px; cursor: pointer; }
+.pp-cal .foms-tower__cal-cell.is-today { height: 82px; }
+.pp-cal .foms-tower__cal-legend { font-size: 12px; }
+.pp-cal__own, .pp-cal__own-mark { color: var(--pp-primary); }
+.pp-cal__own-mark { border-radius: 50%; }
+.pp-cal__cell--own { background: color-mix(in srgb, var(--pp-primary) 7%, transparent); }
+/* 그날 목록 줄 아래칸 — 우리 시트는 칩 하나라 한 줄이지만 협력사 줄은 단계 · 희망 칩 둘이라 접어 내린다. */
+.pp-day-sheet .foms-tower__field-foot { flex-wrap: wrap; row-gap: 4px; }
+.pp-day-sheet .foms-tower__field-foot .foms-tower__chip { margin-left: 0; }
+/* PC 에는 달력을 두지 않는다 — 희망 시공일 고르기 달력 칸에 건수가 뜬다. */
+@media (min-width: 992px) {
+  .pp-cal-wrap { display: none; }
+}
+@media (max-width: 991.98px) {
+  .pp-main--list .pp-cal-wrap { margin: 12px; }
+}
+/* 희망 시공일 고르기(flatpickr) 칸의 그날 시공 건수 · 내 회사 출고가. */
+.flatpickr-day { position: relative; }
+.flatpickr-day .pp-fp-count { position: absolute; left: 0; right: 0; bottom: 1px; font-size: 9px; line-height: 1; color: var(--pp-primary); white-space: nowrap; overflow: hidden; pointer-events: none; }
+.flatpickr-day.selected .pp-fp-count { color: #fff; }
+
+/* 보낸 제품 사진 — 사진 옆 "공통으로" 단추. */
+.pp-sent { display: inline-flex; align-items: flex-start; gap: 2px; }
+.pp-sent__unlink { padding: 2px 6px; }

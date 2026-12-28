@@ -1,0 +1,238 @@
+/* 넓은 화면의 단계 칸과 주문 표. */
+
+/* 좁아지면 표를 옆으로 민다. */
+.erp-drawing-workbench-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 30px;
+}
+.erp-drawing-workbench-table-wrap table {
+  min-width: 62.5rem;
+}
+
+.erp-drawing-dashboard-desktop-card .card-body {
+  overflow: visible;
+}
+
+/* 표 감싸개에 여백이 따로 있어, 이보다 넓히면 다음 액션 칸이 좁아진다. */
+.erp-drawing-workbench-table-wrap th:last-child,
+.erp-drawing-workbench-table-wrap td:last-child {
+  padding-right: 12px !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
+  white-space: nowrap;
+}
+
+/* 주문을 하나라도 고르면 보이는 막대. 아래로 내려도 따라온다. */
+.erp-drawing-dashboard-desktop-card #batch-action-bar {
+  position: sticky;
+  top: 70px;
+  z-index: 100;
+}
+.erp-drawing-workbench-table-wrap th:first-child {
+  width: 40px;
+}
+.erp-drawing-workbench-table-wrap .erp-workbench-row {
+  cursor: pointer;
+}
+.erp-drawing-dashboard-desktop-card .fa-inbox {
+  font-size: 1.6rem;
+}
+
+/* 단계 칸 */
+.dw-process-map .erp-pro-card__body {
+  padding: 10px 12px;
+}
+.dw-process-map .erp-pro-pipeline {
+  gap: 8px;
+}
+.dw-process-map .erp-pro-pipeline__stage {
+  min-width: 92px;
+  padding: 0.45rem 0.5rem !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
+  cursor: pointer;
+}
+.dw-process-map .erp-pro-pipeline__count {
+  font-size: 1rem;
+  line-height: 1.05;
+}
+.dw-process-map .erp-pro-pipeline__label {
+  font-size: 0.76rem;
+  line-height: 1.1;
+  margin-top: 3px;
+}
+.dw-process-map .erp-pro-pipeline__connector {
+  opacity: 0.45;
+}
+/* '전체'에 더하지 않는 칸은 점선으로 두른다. */
+.dw-process-map .erp-pro-pipeline__stage--detached {
+  border-style: dashed;
+  border-color: var(--erp-border);
+}
+.dw-process-map .erp-pro-pipeline__stage--detached.erp-pro-pipeline__stage--active {
+  border-color: var(--erp-primary);
+}
+
+.dw-order-change-badge {
+  font-weight: 600;
+  background: #fce7f3 !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
+  color: #9d174d !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
+  border: 1px solid #f9a8d4;
+}
+
+.dw-order-unassigned-badge {
+  font-weight: 600;
+  background: #fee2e2 !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
+  color: #b91c1c !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
+  border: 1px solid #fca5a5;
+}
+
+/* 최근 이벤트가 무엇인지 알리는 칩 */
+.dw-event-chip {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid #d9d9d9;
+  background: #f4f4f5;
+  color: #52525b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.dw-event-chip.is-order-change {
+  background: var(--foms-color-warning-50, #fffbeb);
+  border-color: var(--foms-color-warning-500, #f59e0b);
+  color: var(--foms-color-warning-700, #b45309);
+}
+.dw-event-chip.is-revision {
+  background: var(--foms-color-danger-50, #fef2f2);
+  border-color: var(--foms-color-danger-500, #ef4444);
+  color: var(--foms-color-danger-600, #dc2626);
+}
+.dw-event-chip.is-transfer {
+  background: var(--foms-color-info-50, #eff6ff);
+  border-color: var(--foms-color-info-500, #3b82f6);
+  color: var(--foms-color-info-600, #2563eb);
+}
+
+/* 시공일. 가까울수록 눈에 띄는 색이다. */
+.dw-cdate-cell {
+  font-size: 1rem;
+  color: #495057;
+}
+/* 날짜가 없는 줄의 '-' 는 다른 칸의 글자와 크기를 맞춘다. 칸의 글자 크기는 배지가 따라 쓰므로 줄이지 않는다. */
+.dw-cdate-cell > .text-muted {
+  font-size: 0.875rem;
+}
+.dw-cdate-badge {
+  border: 1px solid transparent;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dw-cdate-badge.is-none {
+  background: #f4f4f5;
+  border-color: #d9d9d9;
+  color: #52525b;
+}
+.dw-cdate-badge.is-danger {
+  background: var(--foms-color-danger-50, #fef2f2);
+  border-color: var(--foms-color-danger-500, #ef4444);
+  color: var(--foms-color-danger-600, #dc2626);
+}
+.dw-cdate-badge.is-warn {
+  background: var(--foms-color-warning-50, #fffbeb);
+  border-color: var(--foms-color-warning-500, #f59e0b);
+  color: var(--foms-color-warning-700, #b45309);
+}
+.dw-cdate-badge.is-info {
+  background: var(--foms-color-info-50, #eff6ff);
+  border-color: var(--foms-color-info-500, #3b82f6);
+  color: var(--foms-color-info-600, #2563eb);
+}
+
+/* 바뀐 것을 한 줄에 하나씩 적고, 셋부터는 접는다. */
+.dw-event-part {
+  line-height: 1.35;
+  word-break: break-word;
+}
+.dw-event-part + .dw-event-part {
+  margin-top: 0.1rem;
+}
+.dw-event-more {
+  margin-top: 0.15rem;
+}
+.dw-event-more > summary {
+  cursor: pointer;
+  color: var(--foms-color-info-600, #2563eb);
+  font-weight: 600;
+}
+.dw-event-more[open] > summary {
+  color: #6c757d;
+}
+
+/* 거르거나 정렬해 내용이 바뀌어도 좁은 칸이 흔들리지 않게 너비를 정해 둔다.
+   표 전체의 폭을 묶어 두면 긴 최근 이벤트 칸이 깨진다.
+   칸 차례: 1 고르기 · 2 주문/고객 · 3 시공일 · 4 다음 액션 · 5 도면 담당 · 6 상태 · 7 대상 번호 · 8 최근 이벤트 · 9 SLA · 10 미확인 · 11 열기 */
+.erp-drawing-workbench-table-wrap th:nth-child(3),
+.erp-drawing-workbench-table-wrap td:nth-child(3) {
+  width: 110px;
+}
+.erp-drawing-workbench-table-wrap th:nth-child(5),
+.erp-drawing-workbench-table-wrap td:nth-child(5) {
+  width: 90px;
+}
+/* 도면 담당 이름도 다른 칸의 글자와 크기를 맞춘다. */
+.erp-drawing-workbench-table-wrap td:nth-child(5) > span {
+  font-size: 0.875rem;
+}
+.erp-drawing-workbench-table-wrap th:nth-child(6),
+.erp-drawing-workbench-table-wrap td:nth-child(6) {
+  width: 110px;
+}
+.erp-drawing-workbench-table-wrap th:nth-child(7),
+.erp-drawing-workbench-table-wrap td:nth-child(7) {
+  width: 70px;
+}
+.erp-drawing-workbench-table-wrap th:nth-child(9),
+.erp-drawing-workbench-table-wrap td:nth-child(9) {
+  width: 80px;
+}
+.erp-drawing-workbench-table-wrap th:nth-child(10),
+.erp-drawing-workbench-table-wrap td:nth-child(10) {
+  width: 70px;
+}
+.erp-drawing-workbench-table-wrap th:nth-child(11),
+.erp-drawing-workbench-table-wrap td:nth-child(11) {
+  width: 100px;
+}
+/* 3번 칸은 날짜가 여럿이면 아래로 쌓여야 하므로 머리글만 줄을 바꾸지 않는다. */
+.erp-drawing-workbench-table-wrap th:nth-child(3),
+.erp-drawing-workbench-table-wrap th:nth-child(5),
+.erp-drawing-workbench-table-wrap td:nth-child(5),
+.erp-drawing-workbench-table-wrap th:nth-child(6),
+.erp-drawing-workbench-table-wrap td:nth-child(6),
+.erp-drawing-workbench-table-wrap th:nth-child(7),
+.erp-drawing-workbench-table-wrap td:nth-child(7),
+.erp-drawing-workbench-table-wrap th:nth-child(9),
+.erp-drawing-workbench-table-wrap td:nth-child(9),
+.erp-drawing-workbench-table-wrap th:nth-child(10),
+.erp-drawing-workbench-table-wrap td:nth-child(10) {
+  white-space: nowrap;
+}
+
+/* 최근 이벤트 칸에 밀려 낱말 가운데서 꺾이지 않게 한다. */
+.erp-drawing-workbench-table-wrap td.dw-next-action {
+  min-width: 9.5rem;
+  word-break: keep-all;
+}
+
+/* 내 차례는 진하게, 상대 차례는 흐리게, 담당이 없으면 빨갛게 적는다. */
+.dw-next-action.is-mine {
+  color: #131e29;
+  font-weight: 700;
+}
+.dw-next-action.is-other {
+  color: #6c757d;
+}
+.dw-next-action.is-assign {
+  color: #b91c1c;
+  font-weight: 700;
+}

@@ -1,0 +1,347 @@
+/* 태블릿 가로의 하루 출고표(시공자마다 묶은 카드).
+   그리는 템플릿은 templates/ship_board/tablet_grid.html 이다. 이름판은 tablet-name-board.css 에 있다.
+   모든 규칙은 태블릿 가로 조건 안에만 둔다. 표를 보이고 숨기는 것은 tablet-frame.css 가 맡는다.
+   세로 선 없이 왼쪽에 맞추고, 줄은 46px 에 가는 가로 선을 둔다. 바탕색은 시공자 칸의 사람 색(1~10)뿐이다.
+   글자 크기는 화면의 글자 배율(--foms-fs)을 곱하고, 가장 작은 글자는 13px 이다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* --- 바깥 틀: 흰 판 없이 머리 줄과 카드 묶음만 --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid-wrap {
+    --ship-rh: 46px;
+    --ship-line: var(--foms-border-subtle, #dde1e6);
+    --ship-rowline: #e8ebf0;
+    --ship-text: var(--foms-text-primary, #14171c);
+    --ship-text2: var(--foms-text-secondary, #4b525d);
+    --ship-text3: var(--foms-text-tertiary, #6b7380);
+    --ship-danger: var(--foms-color-danger-600, #dc2626);
+    --ship-danger-50: var(--foms-color-danger-50, #fef2f2);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    color: var(--ship-text);
+    font-variant-numeric: tabular-nums;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  /* --- 칸 너비(모든 카드가 같다): 왼쪽 띠가 있거나 없거나 같은 비율이 되게 백분율로 적는다.
+     상차 칸만 36 × 44 단추 두 개가 들어가게 80px 로 고정하고, 현장주소가 남는 너비(19% 쯤)를 쓴다. --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-no { width: 4%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-agency { width: 9.5%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-product { width: 17%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-spec { width: 7%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-load { width: 80px; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-customer { width: 8%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-time { width: 8.5%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-sales { width: 7.5%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-worker { width: 12.5%; }
+
+  /* --- 머리 한 줄(카드 밖) --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--foms-surface-base, #fff);
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__head th {
+    height: 36px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--foms-border-default, #c1c7d0);
+    text-align: left;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--ship-text3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__head th.foms-tablet-shipgrid__no {
+    padding: 0;
+    text-align: center;
+  }
+  /* 상차 칸의 제목(공장 그림과 "상차")은 눈에 띄게 다른 제목보다 짙게 쓴다. */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__head th.foms-tablet-shipgrid__loadh {
+    padding: 0 3px;
+    color: var(--ship-text);
+  }
+
+  /* --- 카드 묶음 --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 0;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__lbl {
+    margin-bottom: -4px;
+    padding: 0 10px;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--ship-text3);
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__card {
+    background: var(--foms-surface-base, #fff);
+    border: 1px solid var(--ship-line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__card--miss {
+    border-color: #f5c2c2;
+  }
+
+  /* --- 줄 · 칸 --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row {
+    height: var(--ship-rh);
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td {
+    height: var(--ship-rh);
+    padding: 0 8px;
+    border-bottom: 1px solid var(--ship-rowline);
+    vertical-align: middle;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: calc(15px * var(--foms-fs, 1));
+    color: var(--ship-text);
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row:last-child > td {
+    border-bottom: 0;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__no {
+    padding: 0;
+    text-align: center;
+    font-size: calc(14px * var(--foms-fs, 1));
+    color: var(--ship-text3);
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__agency { font-weight: 600; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__product,
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__spec {
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__addr,
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__sales {
+    color: var(--ship-text2);
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__as-head {
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__dim { color: var(--ship-text3); }
+  /* AS 줄은 대리점 칸의 검은 배지 하나로만 표시한다. 줄에는 바탕색이 없다. */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__as {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: #2b303a;
+    color: #fff;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 800;
+    line-height: 1;
+    vertical-align: middle;
+  }
+
+  /* --- 고객 칸: 이름과, 있을 때만 협력사 희망 · 입금 대기 · 시공일 변경 표시 --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__customer { line-height: 1.2; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__customer-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__flag {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--foms-interactive-primary, #4a55b8);
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__flag--danger { color: var(--ship-danger); }
+  /* 시공일 변경 [확인]: 표 안의 글자는 13px 이상으로 한다. */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__customer .erp-ship-change__ack { font-size: calc(13px * var(--foms-fs, 1)); }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__customer .erp-ship-change__label,
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__customer .erp-ship-change__old,
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__customer .erp-ship-change__arrow,
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__customer .erp-ship-change__count {
+    display: none;
+  }
+
+  /* --- 세부 창이 열린 줄 --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.foms-tablet-sheet-active > td {
+    background: var(--foms-surface-raised, #f7f8fa);
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.foms-tablet-sheet-active > td.foms-tablet-shipgrid__no {
+    box-shadow: inset 3px 0 0 var(--ship-text);
+    color: var(--ship-text);
+    font-weight: 700;
+  }
+
+  /* --- 시공자 칸: 사람 색 덩어리. 같은 구성의 이어지는 줄은 위아래로 붙는다(is-top · is-bottom 만 둥글게). --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__worker {
+    position: relative;
+    padding: 0;
+    border-bottom: 0;
+    overflow: visible;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__wbtn {
+    position: absolute;
+    top: 0;
+    right: 6px;
+    bottom: 0;
+    left: 6px;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ship-text);
+    font: inherit;
+    overflow: hidden;
+  }
+  body.erp-mobile-v2-layout button.foms-tablet-shipgrid__wbtn { cursor: pointer; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__wbtn.is-top { top: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__wbtn.is-bottom { bottom: 5px; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__wbtn.is-empty { top: 5px; bottom: 5px; border-radius: 10px; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__wbtn.is-open { box-shadow: inset 0 0 0 2px var(--ship-text); }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__wbtn.is-open .foms-tablet-shipgrid__add { border: 2px solid var(--ship-text); }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__who {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 0 4px;
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* 두 명이면 위아래로 반씩 나누고 두 이름을 같은 크기로 쓴다. */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__who:not(:only-child) { font-size: calc(15px * var(--foms-fs, 1)); }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__add {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px dashed var(--ship-danger);
+    border-radius: 10px;
+    background: var(--ship-danger-50);
+    color: var(--ship-danger);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* --- 상차 칸 ---
+     평소에는 주문 줄의 [1][2]를 보인다. 제품명을 눌러 제품 줄이 열리면(.is-items) 그 단추를 감추고 제품마다 [1][2]를 보인다.
+     단추(load-pick.css 의 .ship-load--tab)는 36 × 44 이고 묶음 높이가 50px 이라, 상차 단추가 있는 줄은 기본 줄(46px)보다 조금 높다.
+     펼친 줄은 한 줄을 56px 로 두어 제품 · 규격 · 상차 · 만든 공장 · 시공자의 높이를 맞춘다. --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.has-load.is-items { --ship-rh: 56px; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__load {
+    padding: 0;
+    overflow: visible;
+  }
+  body.erp-mobile-v2-layout .ship-ld__items { display: none; }
+  body.erp-mobile-v2-layout .is-items .ship-ld__all { display: none; }
+  body.erp-mobile-v2-layout .is-items .ship-ld__items { display: block; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td.foms-tablet-shipgrid__load,
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td.foms-tablet-shipgrid__addr { vertical-align: top; }
+  body.erp-mobile-v2-layout .ship-iw-line.ship-ld__line {
+    display: flex;
+    align-items: center;
+    line-height: normal;
+    overflow: visible;
+  }
+  /* --- 제품명 단추(제품이 여럿인 접힌 줄): 누르면 제품 줄이 열린다. 줄을 눌러 세부 창을 여는 일과 겹치지 않게 단추로 둔다. --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__pname {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  /* 펼친 뒤에는 제품 줄 전체가 접는 단추 하나가 된다. */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__pname.is-open {
+    display: block;
+    width: 100%;
+    min-height: 0;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__pname-t {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__caret {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    background: #f1f3f7;
+    color: #475569;
+  }
+
+  /* 사람 색 1~10(`data-ship-color` → `--ship-pc`)은 시공 화면과 함께 쓰는 static/css/components/foms-tablet-day-strip.css 에 있다. 여기서는 칠하는 곳만 정한다. */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__who[data-ship-color] { background: var(--ship-pc); }
+
+  /* --- 빈 날 · 표 아래 AS 넣기 단추 --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__empty {
+    padding: 24px 16px;
+    border: 1px solid var(--ship-line);
+    border-radius: 12px;
+    background: var(--foms-surface-base, #fff);
+    text-align: center;
+    font-size: calc(15px * var(--foms-fs, 1));
+    color: var(--ship-text3);
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__addas {
+    min-height: 44px;
+    border: 1.5px dashed var(--foms-border-default, #c1c7d0);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ship-text2);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* --- 줄 높이 고르기 40 · 46(기본) · 56: 공용 density-toggle.js 가 #foms-tablet-ship-grid 에 data-foms-density 를 붙인다. --- */
+  body.erp-mobile-v2-layout #foms-tablet-ship-grid[data-foms-density="40"] { --ship-rh: 40px; }
+  body.erp-mobile-v2-layout #foms-tablet-ship-grid[data-foms-density="56"] { --ship-rh: 56px; }
+
+  /* --- 위 줄 요약 알약(시공자 없음 n) --- */
+  body.erp-mobile-v2-layout .foms-ship-pcbar__miss {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--foms-color-danger-50, #fef2f2);
+    color: var(--foms-color-danger-600, #dc2626);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}

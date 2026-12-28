@@ -1,0 +1,28 @@
+/* ── 태블릿 가로 AS 전/후 대조 ──
+   PC AS 표(.erp-pro-table-wrapper)를 '접수 사진 → 조치 후' 카드 격자(.foms-as-compare)로 바꾼다.
+   요약 4칸 · 작은 탭 · 거르기 · 쪽 넘김은 그대로 쓴다. 서버 데이터는 바꾸지 않는다.
+   
+   조건: body.erp-mobile-v2-layout, (min-width: 992px) and (orientation: landscape) and (pointer: coarse), .erp-as-dashboard.
+   세로는 휴대폰 셸이라 여기에 세로 방향 조건을 쓰지 않는다.
+   불러오는 곳은 css_bundles/foms-tablet-bundle.html 이라 PC · 폰에는 영향이 없다.
+   
+   어느 화면에서도 둘 다 숨지 않는다
+   휴대폰: 카드 목록 / PC: 표 / 태블릿 가로: 대조 격자 / 태블릿 가로(기능 끔): 표
+   '표 숨김'과 '대조 보임'은 같은 조건 안에 두어 함께 바뀐다. 기본은 대조 숨김 · 표 보임이다.
+   표는 Bootstrap d-md-block(강제 표시)이라 숨길 때도 강제 표시가 필요하다.
+   색은 foms 토큰만 쓴다. */
+
+/* 어디서나 먼저 숨기고 태블릿 조건에서만 보인다. 이 규칙은 @media 보다 앞에 있어야 한다. */
+.foms-as-compare {
+  display: none;
+}
+
+/* 방문일 덮개의 표시 글자도 먼저 숨긴다. 태블릿 밖에서는 원래 날짜 입력이 보인다. */
+.foms-as-compare-visit__datetext {
+  display: none;
+}
+
+/* 위에 붙는 머리 상자(위 막대와 작은 탭)도 먼저 숨기고 태블릿 조건에서만 보인다. */
+.foms-as-compare-head {
+  display: none;
+}

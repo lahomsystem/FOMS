@@ -1,0 +1,63 @@
+{# 예전 주문 양식의 접수일 · 고객 · 주소 · 제품 칸. #}
+<div class="row mb-3">
+    <div class="col-md-4">
+        <label for="received_date" class="form-label">접수일 <span
+                class="text-danger">*</span></label>
+        <input type="date" class="form-control" id="received_date" name="received_date"
+            value="{{ today }}" required autocomplete="off">
+    </div>
+    <div class="col-md-4">
+        <label for="received_time" class="form-label">접수시간</label>
+        <input type="time" class="form-control" id="received_time" name="received_time"
+            value="{{ current_time }}" autocomplete="off">
+    </div>
+    <div class="col-md-4">
+        <label for="status" class="form-label">상태</label>
+        <select class="form-select" id="status" name="status" autocomplete="off">
+            {% for code, name_val in STATUS.items() %}
+            <option value="{{ code }}" {% if code=='RECEIVED' %}selected{% endif %}>{{
+                name_val }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <label for="customer_name" class="form-label">고객명 <span
+                class="text-danger">*</span></label>
+        <input type="text" class="form-control" id="customer_name" name="customer_name"
+            required autocomplete="name">
+    </div>
+    <div class="col-md-6">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+            <label for="phone" class="form-label mb-0">전화번호 <span
+                    class="text-danger">*</span></label>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="manual_phone_input"
+                    autocomplete="off">
+                <label class="form-check-label" for="manual_phone_input">
+                    수동입력
+                </label>
+            </div>
+        </div>
+        <input type="tel" class="form-control" id="phone" name="phone" required
+            autocomplete="tel">
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <label for="address" class="form-label">주소 <span
+                class="text-danger">*</span></label>
+        <textarea class="form-control" id="address" name="address" rows="10"
+            required></textarea>
+        <div id="address-info" class="mt-2"></div>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label for="product" class="form-label">제품 <span class="text-danger">*</span></label>
+    <input type="text" class="form-control" id="product" name="product" required
+        autocomplete="off">
+</div>

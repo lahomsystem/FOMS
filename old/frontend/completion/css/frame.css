@@ -1,0 +1,130 @@
+/* 완료 화면의 색과 바탕, 폰 · PC 나누기, 폰의 머리 줄과 아래 메뉴 */
+
+.foms-cmp {
+  --cmp-bg: #fbf8f4;
+  --cmp-surface: #ffffff;
+  --cmp-surface-2: #f5f2fb;
+  --cmp-line: #e7e2ee;
+  --cmp-row-line: #efeaf3;
+  --cmp-ink: #2e2a44;
+  --cmp-ink-2: #565170;
+  --cmp-ink-3: #6c6686;
+  --cmp-title: #1d1b26;
+  --cmp-primary: #6c5ce7;
+  --cmp-primary-soft: #f1eeff;
+  --cmp-primary-ink: #5443cf;
+  --cmp-done: #3dd3ae;
+  --cmp-done-soft: #d2f8ea;
+  --cmp-done-ink: #027a51;
+  --cmp-alert: #ee6a86;
+  --cmp-alert-soft: #ffc4ce;
+  --cmp-alert-ink: #9e1a60;
+  --cmp-alert-box: #fff3f5;
+  --cmp-wait: #6fa3ee;
+  --cmp-remake: #f5a524;
+  --cmp-remake-soft: #ffe6bf;
+  --cmp-remake-ink: #8a4b00;
+  --cmp-shadow: 0 1px 2px rgba(76, 62, 140, 0.06), 0 6px 18px rgba(76, 62, 140, 0.07);
+  color: var(--cmp-ink);
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif;
+}
+
+.erp-completion.foms-cmp-root {
+  background: #fbf8f4;
+  min-height: 100%;
+}
+
+.foms-cmp button,
+.foms-cmp select,
+.foms-cmp input {
+  font-family: inherit;
+}
+
+.foms-cmp [hidden] {
+  display: none;
+}
+
+/* 폰 칸과 PC 칸 가운데 하나만 보인다. */
+.foms-cmp-phone {
+  display: none;
+}
+
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .foms-cmp-phone {
+    display: flex;
+  }
+  .foms-cmp .foms-cmp-desk {
+    display: none;
+  }
+  .erp-completion.foms-cmp-root {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  /* 바탕색은 화면 끝까지 채우고, 옆 여백은 몸통의 12px 만 둔다. */
+  body.erp-mobile-v2-layout:has(.erp-completion.foms-cmp-root),
+  body.erp-mobile-v2-layout .erp-completion.foms-cmp-root {
+    background: #fbf8f4;
+  }
+  body.erp-mobile-v2-layout .erp-completion .foms-completion-photo-review.foms-shell-body {
+    padding: 0;
+    /* 칸 너비를 화면에 맞춘다. 그러지 않으면 옆으로 미는 날짜 단추 줄만큼 화면이 넓어진다. */
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 바깥 여백이 없으므로 머리 줄을 밖으로 펴던 -12px 도 없앤다. 남겨 두면 화면이 옆으로 밀린다. */
+  body.erp-mobile-v2-layout
+    .container-fluid.erp-mobile-shell.erp-completion.foms-cmp-root
+    > .erp-mobile-shell-chrome
+    > .erp-mobile-shell-header {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  /* 머리 줄에는 메뉴 · 제목 · 찾기만 둔다. 시공팀은 알림을 받지 않아 종도 없다. */
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__urgent,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__mytasks,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__notify,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__partner,
+  body.erp-mobile-v2-layout .erp-completion .foms-sync-badge {
+    display: none;
+  }
+  body.erp-mobile-v2-layout .erp-completion header.erp-mobile-shell-header.has-urgent,
+  body.erp-mobile-v2-layout .erp-completion header.erp-mobile-shell-header.has-urgent.has-mytasks,
+  body.erp-mobile-v2-layout .erp-completion header.erp-mobile-shell-header.has-urgent.has-more {
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0 6px 0 4px;
+    background: #ffffff;
+    box-shadow: 0 1px 0 #e3e1ea;
+  }
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header.has-urgent .erp-mobile-shell-header__search,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header.has-urgent.has-mytasks .erp-mobile-shell-header__search {
+    grid-column: 3;
+  }
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__menu,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__search {
+    width: 48px;
+    height: 48px;
+    color: #1d1b26;
+    font-size: calc(20px * var(--foms-fs, 1));
+  }
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__context {
+    padding-left: 30px;
+    text-align: left;
+  }
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__title {
+    font-size: calc(20px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: #1d1b26;
+  }
+
+  /* 아래 메뉴 */
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-bottom-nav__item.is-active,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-bottom-nav__item[aria-current='page'] {
+    color: #5443cf;
+    font-weight: 600;
+    background: #eef3ff;
+  }
+}

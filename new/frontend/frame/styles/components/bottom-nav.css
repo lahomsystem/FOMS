@@ -1,0 +1,69 @@
+/* 휴대폰 아래 메뉴. */
+/* 휴대폰 ERP 아래 메뉴와 단계 배지 */
+/* 누를 때 반응. 화면이 버벅이지 않게 transform 과 opacity 만 움직인다 */
+
+.erp-mobile-bottom-nav__item {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.erp-mobile-bottom-nav__item:active:not(.is-nav-pending) i,
+.erp-mobile-bottom-nav__item:active:not(.is-nav-pending) > span:not(.erp-mobile-bottom-nav__badge) {
+  transform: scale(0.88);
+  opacity: 0.82;
+}
+
+.erp-mobile-bottom-nav__item.is-tap-ack i,
+.erp-mobile-bottom-nav__item.is-tap-ack > span:not(.erp-mobile-bottom-nav__badge) {
+  animation: erp-nav-tap-ack 280ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes erp-nav-tap-ack {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-mobile-bottom-nav__item.is-tap-ack i,
+  .erp-mobile-bottom-nav__item.is-tap-ack > span:not(.erp-mobile-bottom-nav__badge) {
+    animation: none !important; /* noqa: FOMS1 — 움직임을 줄이라고 한 기기에서는 모두 멈춘다 */
+  }
+
+  .erp-mobile-bottom-nav__item:active i,
+  .erp-mobile-bottom-nav__item:active > span:not(.erp-mobile-bottom-nav__badge) {
+    transform: none;
+    opacity: 0.6;
+  }
+}
+
+.erp-mobile-bottom-nav__badge {
+  position: absolute;
+  top: 4px;
+  right: calc(50% - 20px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  background: var(--foms-color-danger-500, #ef4444);
+  color: #fff;
+  font-size: calc(11px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1;
+  border-radius: var(--foms-radius-full, 999px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* 직원 화면의 아래 메뉴 건수는 읽기 좋게 12px. 협력사 화면(.pp-body)은 그대로 둔다. */
+body:not(.pp-body) .erp-mobile-bottom-nav__badge {
+  font-size: calc(12px * var(--foms-fs, 1));
+}

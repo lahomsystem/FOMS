@@ -1,0 +1,60 @@
+{# 주문 맨 위에 뜨는 AS 기준 일정 알림. 기준으로 삼은 주문의 날짜가 바뀌면 AS 방문일을 확인하라고 알린다.
+   drift 는 build_schedule_link_drift() 의 결과이고, AS 목록의 배지와 같은 판정을 쓴다.
+   state 가 none 이면 아무것도 그리지 않는다.
+   태블릿 옆 칸처럼 머리 부분이 없는 조각에도 들어가므로 CSS 와 스크립트를 이 안에서 싣는다.
+   스크립트는 여러 번 실려도 단추 듣기를 한 번만 건다. #}
+
+{% macro render_as_schedule_drift_banner(drift, order_id) -%}
+{% set d = drift or {} %}
+{%- if d.state and d.state != 'none' -%}
+{% set is_warn = d.state in ('ref_moved', 'both_moved') %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-drift-banner.css') }}">
+<div class="foms-as-drift-banner foms-as-drift-banner--{{ d.state }}"
+  id="fomsAsDriftBanner"
+  data-as-order-id="{{ order_id }}"
+  data-ref-current-date="{{ d.ref_current_date or '' }}"
+  data-drift-state="{{ d.state }}"
+  role="{{ 'alert' if is_warn else 'status' }}">
+  <div class="foms-as-drift-banner__main">
+    {%- if is_warn %}
+    <i class="fas fa-triangle-exclamation foms-as-drift-banner__icon" aria-hidden="true"></i>
+    {%- elif d.state == 'ref_gone' %}
+    <i class="fas fa-link-slash foms-as-drift-banner__icon" aria-hidden="true"></i>
+    {%- else %}
+    <i class="fas fa-link foms-as-drift-banner__icon" aria-hidden="true"></i>
+    {%- endif %}
+    <div>
+      {%- if is_warn %}
+      <div class="foms-as-drift-banner__title">기준 일정이 변경됐습니다 — AS 방문일 확인 필요</div>
+      {# 보기: "기준 홍길동 8/11 → 8/12" #}
+      <div class="foms-as-drift-banner__detail">기준 {{ d.ref_label }}
+        <s class="foms-as-drift-banner__old">{{ d.ref_date_md }}</s><span class="foms-as-drift-banner__arrow" aria-hidden="true">→</span><strong class="foms-as-drift-banner__new">{{ d.ref_current_date_md }}</strong>
+        {%- if d.state == 'both_moved' %} · AS 방문일도 따로 변경돼 있습니다{% endif %}</div>
+      {%- elif d.state == 'ref_gone' %}
+      <div class="foms-as-drift-banner__title">기준 {{ d.ref_label }} 주문을 찾을 수 없습니다 (연결 끊김)</div>
+      <div class="foms-as-drift-banner__detail">AS 방문일은 그대로입니다. 연결만 정리하세요.</div>
+      {%- elif d.state == 'acked' %}
+      <div class="foms-as-drift-banner__title">기준 {{ d.ref_label }} 일정 변경을 확인함 ({{ d.ref_current_date_md }})</div>
+      {%- else %}
+      <div class="foms-as-drift-banner__title">기준 {{ d.ref_label }} {{ d.ref_date_md }} 일정과 맞춰져 있습니다 · 조치 불필요</div>
+      {%- endif %}
+    </div>
+  </div>
+  {%- if d.state in ('ref_moved', 'both_moved', 'ref_gone') %}
+  <div class="foms-as-drift-banner__actions">
+    {%- if is_warn %}
+    <button type="button" class="foms-as-drift-banner__action foms-as-drift-banner__action--relink js-as-banner-drift-relink"
+      title="기준 주문의 새 일정으로 AS 방문일만 맞춥니다 (시공자 복제 없음)">재적용</button>
+    <button type="button" class="foms-as-drift-banner__action js-as-banner-drift-ack"
+      title="이 변경은 확인했으니 경고를 숨깁니다">무시</button>
+    {%- endif %}
+    <button type="button" class="foms-as-drift-banner__action foms-as-drift-banner__action--unlink js-as-banner-drift-unlink"
+      title="기준 일정 연결을 해제합니다 (방문일은 유지)">연결 해제</button>
+  </div>
+  {# 실패했을 때의 글. 바깥이 이미 role=alert 라 여기는 aria-live 로 읽힌다. #}
+  <p class="foms-as-drift-banner__msg" data-as-drift-banner-msg aria-live="polite"></p>
+  <script src="{{ asset_url('dist/order-edit-as-drift.js') }}" defer></script>
+  {%- endif %}
+</div>
+{%- endif -%}
+{%- endmacro %}

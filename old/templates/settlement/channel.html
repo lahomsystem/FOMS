@@ -1,0 +1,73 @@
+{# 네이버 정산 탭. 숫자 · 그래프 · 장부는 스크립트가 채운다. 이 탭을 볼 권한이 있는 사람에게만 나간다. #}
+<section class="s-ch" id="foms-settle-channel-root"
+  data-settlement-ch-root
+  data-settlement-ch-api="/api/settlement/channel"
+  data-settlement-ch-sync-api="/api/settlement/channel/sync"
+  data-settlement-ch-progress-api="/api/settlement/channel/sync/progress"
+  data-settlement-ch-channel="NAVER">
+
+  {# 언제 받아온 자료인지와 받아오기 단추. 받아오는 일은 워커가 한다. #}
+  <div class="s-ch-sync" id="foms-settle-ch-sync">
+    <div class="s-ch-sync-state" data-settlement-ch-sync-state></div>
+    <button type="button" class="s-ch-btn" data-settlement-ch-sync-btn>지금 동기화</button>
+    <div class="s-ch-export" id="foms-settle-ch-export"
+      data-settlement-ch-export
+      data-settlement-ch-export-api="/api/settlement/channel/export.csv">
+      <button type="button" class="s-ch-swbtn" data-settlement-ch-export-btn
+        aria-haspopup="true" aria-expanded="false">CSV 내보내기 ▾</button>
+    </div>
+  </div>
+
+  {# 기간은 화면 위쪽의 기간 바에서 고른다. 시작 · 종료 칸은 감춘 채 지금 조회하는 기간을 담아 둔다. #}
+  <div class="s-ch-bar" id="foms-settle-ch-bar">
+    <label class="s-ch-field" hidden>
+      <span class="s-ch-field-name">시작</span>
+      <input type="date" class="s-ch-input" data-settlement-ch-from aria-label="조회 시작일">
+    </label>
+    <label class="s-ch-field" hidden>
+      <span class="s-ch-field-name">종료</span>
+      <input type="date" class="s-ch-input" data-settlement-ch-to aria-label="조회 종료일">
+    </label>
+    <label class="s-ch-field">
+      <span class="s-ch-field-name">단위</span>
+      <select class="s-ch-select" data-settlement-ch-granularity aria-label="집계 단위">
+        <option value="day" selected>일</option>
+        <option value="week">주</option>
+        <option value="month">월</option>
+      </select>
+    </label>
+    <p class="s-ch-axisnote" data-settlement-ch-axis-note>정산 예정일 기준 · 매출 인식(완료일)과 다릅니다</p>
+  </div>
+
+  <div class="s-ch-state s-ch-state--loading" data-settlement-ch-loading hidden>정산 자료를 불러오는 중입니다…</div>
+  <div class="s-ch-state s-ch-state--error" data-settlement-ch-error hidden>
+    <span class="s-ch-state-msg" data-settlement-ch-error-detail>정산 자료를 불러오지 못했습니다.</span>
+  </div>
+  <div class="s-ch-state s-ch-state--empty" data-settlement-ch-empty hidden>이 기간에 해당하는 정산 자료가 없습니다.</div>
+
+  <div class="s-ch-kpi" id="foms-settle-ch-kpi"></div>
+  <div class="s-ch-card s-ch-daily" id="foms-settle-ch-daily"></div>
+  <div class="s-ch-card s-ch-waterfall" id="foms-settle-ch-waterfall"></div>
+  <div class="s-ch-card s-ch-deposit" id="foms-settle-ch-deposit"></div>
+  <div class="s-ch-card s-ch-reconcile" id="foms-settle-ch-reconcile"></div>
+
+  <div class="s-ch-ledger-switch" id="foms-settle-ch-ledger-switch" role="group" aria-label="정산 원장 선택">
+    <button type="button" class="s-ch-swbtn" data-settlement-ch-ledger="case" aria-pressed="true">건별 정산</button>
+    <button type="button" class="s-ch-swbtn" data-settlement-ch-ledger="commission" aria-pressed="false">수수료</button>
+    <button type="button" class="s-ch-swbtn" data-settlement-ch-ledger="vat" aria-pressed="false">부가세</button>
+    <button type="button" class="s-ch-swbtn" data-settlement-ch-ledger="exceptions" aria-pressed="false">예외<span
+      class="s-ch-switch-count" data-settlement-ch-exception-count></span></button>
+    <div class="s-ch-switch-tools" data-settlement-ch-switch-tools>
+      <label class="s-ch-field">
+        <span class="s-ch-field-name">표 날짜 축</span>
+        <select class="s-ch-select" data-settlement-ch-basis aria-label="원장 표 날짜 축">
+          <option value="expect" selected>정산 예정일</option>
+          <option value="complete">정산 완료일</option>
+          <option value="basis">정산 기준일</option>
+          <option value="pay">결제일</option>
+        </select>
+      </label>
+    </div>
+  </div>
+  <div class="s-ch-ledger" id="foms-settle-ch-ledger"></div>
+</section>

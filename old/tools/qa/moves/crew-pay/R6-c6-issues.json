@@ -1,0 +1,99 @@
+{
+  "after": [
+    "R6-c6.json",
+    "R6-c6-settings.json",
+    "R6-c6-entries.json"
+  ],
+  "moves": {
+    "frontend/crew_pay/tab/issues/cards.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues.js:LEFT_OUT",
+        "static/js/settlement/installer-pay-issues.js:TONE as TONES",
+        "static/js/settlement/installer-pay-issues.js:WHY as REASONS",
+        "static/js/settlement/installer-pay-issues.js:whyOf as reasonOf",
+        "static/js/settlement/installer-pay-issues.js:infoSpan as orderAndPlace",
+        "static/js/settlement/installer-pay-issues.js:card as issueCard",
+        "static/js/settlement/installer-pay-issues.js:moreButton"
+      ]
+    },
+    "frontend/crew_pay/tab/issues/part.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues.js:keyOf",
+        "static/js/settlement/installer-pay-issues.js:FOLD as SHOWN",
+        "static/js/settlement/installer-pay-issues.js:lead"
+      ]
+    },
+    "frontend/crew_pay/tab/issues/visit.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues.js:openAsConfirm as confirmVisit"
+      ]
+    },
+    "frontend/crew_pay/tab/issues/fix-kit.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues-fix.js:btn as cardButton",
+        "static/js/settlement/installer-pay-issues-fix.js:pick as picker",
+        "static/js/settlement/installer-pay-issues-fix.js:box as textBox",
+        "static/js/settlement/installer-pay-issues-fix.js:row as fixRow",
+        "static/js/settlement/installer-pay-issues-fix.js:say",
+        "static/js/settlement/installer-pay-issues-fix.js:run as saveOnce",
+        "static/js/settlement/installer-pay-issues-fix2.js:finish"
+      ]
+    },
+    "frontend/crew_pay/tab/issues/settings-cache.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues-fix.js:ipSettings as settingsOf",
+        "static/js/settlement/installer-pay-issues-fix.js:saveSettings as changeSettings",
+        "static/js/settlement/installer-pay-issues-fix.js:settings as keptSettings",
+        "static/js/settlement/installer-pay-issues-fix.js:priceFor",
+        "static/js/settlement/installer-pay-issues-fix.js:categories as categoriesFor"
+      ]
+    },
+    "frontend/crew_pay/tab/issues/find.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues-fix.js:siteId",
+        "static/js/settlement/installer-pay-issues-fix.js:eachDay",
+        "static/js/settlement/installer-pay-issues-fix.js:ipFindLine as findLine",
+        "static/js/settlement/installer-pay-issues-fix.js:findDay",
+        "static/js/settlement/installer-pay-issues-fix.js:workersAt",
+        "static/js/settlement/installer-pay-issues-fix.js:siteAddress",
+        "static/js/settlement/installer-pay-issues-fix.js:orderIdsFor as sitesToMeasure"
+      ]
+    },
+    "frontend/crew_pay/tab/issues/amounts.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues-fix.js:dismissButton"
+      ]
+    },
+    "frontend/crew_pay/tab/issues/distance.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues-fix.js:openDistance as typeDistance"
+      ]
+    },
+    "frontend/crew_pay/tab/issues/fix.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues-fix.js:FIX as FIXES",
+        "static/js/settlement/installer-pay-issues-fix.js:ipFixCell as fillFixCell"
+      ]
+    },
+    "frontend/crew_pay/tab/issues/pickers.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues-fix2.js:WORKERS_MAX",
+        "static/js/settlement/installer-pay-issues-fix2.js:pickPayload as pickEntry",
+        "static/js/settlement/installer-pay-issues-fix2.js:ipPickWorker as pickWorker",
+        "static/js/settlement/installer-pay-issues-fix2.js:ipPickCategory as pickCategory",
+        "static/js/settlement/installer-pay-issues-fix2.js:ipAsPayDecide as decideAsPay"
+      ]
+    },
+    "frontend/crew_pay/tab/issues/types.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-issues-fix2.js:hasUnits"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-issues.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-issues-fix.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-issues-fix2.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-issues-region.js": "dist/crew-pay.js"
+  }
+}

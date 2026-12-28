@@ -1,0 +1,82 @@
+{
+  "after": [
+    "R6-c6.json"
+  ],
+  "moves": {
+    "frontend/crew_pay/tab/settings/kit.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-rules.js:newKey",
+        "static/js/settlement/installer-pay-settings-rules.js:inp as marked",
+        "static/js/settlement/installer-pay-settings-rules.js:btn as button",
+        "static/js/settlement/installer-pay-settings-rules.js:box as settingBox",
+        "static/js/settlement/installer-pay-settings-rules.js:table as settingTable",
+        "static/js/settlement/installer-pay-settings-rules.js:td as cell",
+        "static/js/settlement/installer-pay-settings-rules.js:acts as actions",
+        "static/js/settlement/installer-pay-settings-rules.js:val as valueOf",
+        "static/js/settlement/installer-pay-settings-rules.js:money as moneyOf"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/rates.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-rules.js:heightText",
+        "static/js/settlement/installer-pay-settings-rules.js:rateRow",
+        "static/js/settlement/installer-pay-settings-rules.js:rateBox",
+        "static/js/settlement/installer-pay-settings-rules.js:MIN_DAY_UNITS as DEFAULT_MIN_UNITS",
+        "static/js/settlement/installer-pay-settings-rules.js:catNames as categoriesIn"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/extras.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-rules.js:extraRow",
+        "static/js/settlement/installer-pay-settings-rules.js:extraBox",
+        "static/js/settlement/installer-pay-settings-rules.js:EXTRA_UNIT as DEFAULT_UNIT"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/rules.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-rules.js:NOT_PAY as NOT_PAID",
+        "static/js/settlement/installer-pay-settings-rules.js:fillCats as fillCategories",
+        "static/js/settlement/installer-pay-settings-rules.js:ruleRow",
+        "static/js/settlement/installer-pay-settings-rules.js:ruleBox"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/form.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-rules.js:MAIN_CATS as MAIN_CATEGORIES",
+        "static/js/settlement/installer-pay-settings-rules.js:buildSettingsForm as drawForm",
+        "static/js/settlement/installer-pay-settings-rules.js:onBodyClick as onClick",
+        "static/js/settlement/installer-pay-settings-rules.js:collectSettingsForm as collectForm"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/phone.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-phone.js:LEVELS",
+        "static/js/settlement/installer-pay-settings-phone.js:RADIO_NAME",
+        "static/js/settlement/installer-pay-settings-phone.js:levelOption",
+        "static/js/settlement/installer-pay-settings-phone.js:fieldRow as line",
+        "static/js/settlement/installer-pay-settings-phone.js:buildPhoneBox as phoneBox",
+        "static/js/settlement/installer-pay-settings-phone.js:collectPhone"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/regions.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings-regions.js:LEAD",
+        "static/js/settlement/installer-pay-settings-regions.js:line as regionLine",
+        "static/js/settlement/installer-pay-settings-regions.js:regionRow",
+        "static/js/settlement/installer-pay-settings-regions.js:collectRegions"
+      ]
+    },
+    "frontend/crew_pay/tab/settings/part.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-settings.js:LEAVE_ASK as LEAVE_QUESTION",
+        "static/js/settlement/installer-pay-settings.js:bindSettings as settingsPart"
+      ]
+    }
+  },
+  "assets": {
+    "js/settlement/installer-pay-settings.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-settings-rules.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-settings-phone.js": "dist/crew-pay.js",
+    "js/settlement/installer-pay-settings-regions.js": "dist/crew-pay.js"
+  }
+}

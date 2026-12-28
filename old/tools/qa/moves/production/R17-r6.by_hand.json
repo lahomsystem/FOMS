@@ -1,0 +1,66 @@
+{
+  "mine_other": {
+    "why": "본문은 그대로이고, 몫을 나타내는 상수가 새 구역의 mark_crew.py 것으로 바뀌었다. 값은 같다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_card_words_are_the_same"
+  },
+  "_share": {
+    "why": "본문은 그대로이고, 몫을 나타내는 상수가 새 구역의 mark_crew.py 것으로 바뀌었다. 값은 같다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_card_words_are_the_same"
+  },
+  "crew_view": {
+    "why": "함수 본문은 그대로이고, 부르는 함수만 까닭을 따로 적은 새 것으로 바뀌었다: _share.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_card_words_are_the_same"
+  },
+  "card_crew": {
+    "why": "함수 본문은 그대로이고, 부르는 함수만 까닭을 따로 적은 새 것으로 바뀌었다: crew_view.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_card_words_are_the_same"
+  },
+  "held_counts": {
+    "why": "함수가 길어 세는 일을 나눴다. 탭마다 나오는 수는 같다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_tab_counts_are_the_same"
+  },
+  "PRODUCTION_PART_LABELS": {
+    "why": "dict(...) 로 만들던 것을 dict 풀이로 적었다. 열쇠와 글, 차례는 같다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_share_values_and_part_labels_are_the_same"
+  },
+  "_undone_already": {
+    "why": "본문은 그대로이고, 부르는 함수와 상수가 까닭을 따로 적은 새 것으로 바뀌었다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_undo_decides_the_same"
+  },
+  "_decide_undo": {
+    "why": "함수가 길어 판단을 작은 함수로 나눴다. 되돌리는 조건과 답은 같다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_undo_decides_the_same"
+  },
+  "_left_already": {
+    "why": "본문은 그대로이고, 부르는 함수와 상수가 까닭을 따로 적은 새 것으로 바뀌었다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_press_decides_the_same"
+  },
+  "_same_result": {
+    "why": "본문은 그대로이고, 부르는 함수와 상수가 까닭을 따로 적은 새 것으로 바뀌었다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_press_decides_the_same"
+  },
+  "_decide_done": {
+    "why": "본문은 그대로이고, 부르는 함수와 상수가 까닭을 따로 적은 새 것으로 바뀌었다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_press_decides_the_same"
+  },
+  "_decide_release": {
+    "why": "본문은 그대로이고, 부르는 함수와 상수가 까닭을 따로 적은 새 것으로 바뀌었다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_press_decides_the_same"
+  },
+  "_remove_one": {
+    "why": "본문은 그대로이고, 부르는 함수와 상수가 까닭을 따로 적은 새 것으로 바뀌었다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_press_decides_the_same"
+  },
+  "_decide_remove": {
+    "why": "본문은 그대로이고, 부르는 함수와 상수가 까닭을 따로 적은 새 것으로 바뀌었다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_press_decides_the_same"
+  },
+  "_decide_takeover": {
+    "why": "본문은 그대로이고, 부르는 함수와 상수가 까닭을 따로 적은 새 것으로 바뀌었다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_press_decides_the_same"
+  },
+  "decide_mark": {
+    "why": "본문은 그대로이고, 부르는 함수와 상수가 까닭을 따로 적은 새 것으로 바뀌었다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_press_decides_the_same"
+  }
+}

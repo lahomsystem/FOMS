@@ -1,0 +1,146 @@
+# 영업 수수료의 읽기 주소와 내 수수료 화면. tools/qa/fixtures/commission.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 과 2027-01-01T00:30:00+09:00 두 번이다(달을 적지 않은 장면은 지난달을 연다).
+# 번호: 첫 프리랜서 9, 둘째 프리랜서 13, 영업 직원 5, 회계 2 · 3, 꺼진 계정 12. 마감은 9월(지급 완료)과 10월이다.
+# 여기서 보낼 수 없는 장면: 로그인하지 않은 401.
+
+# 프리랜서 고르기 목록: 회계와 관리자만 본다
+/api/sales-commission/freelancers
+@accounting /api/sales-commission/freelancers
+@accounting_staff /api/sales-commission/freelancers
+@sales /api/sales-commission/freelancers => 403
+@cs_manager /api/sales-commission/freelancers => 403
+@freelancer /api/sales-commission/freelancers => 403
+@viewer /api/sales-commission/freelancers => 403
+@partner /api/sales-commission/freelancers => 403
+
+# 완료 기준: 원가를 기다리는 줄, 요율을 기다리는 줄, 차감이 있는 주문, 옛 요율(10월)과 새 요율(11월)이 한 달에 섞인 줄
+/api/sales-commission/rows?user_id=9&month=2026-11&basis=completion
+@accounting /api/sales-commission/rows?user_id=9&month=2026-11&basis=completion
+@accounting_staff /api/sales-commission/rows?user_id=9&month=2026-12&basis=completion
+/api/sales-commission/rows?user_id=9&month=2026-10&basis=completion
+/api/sales-commission/rows?user_id=9&month=2026-09&basis=completion
+/api/sales-commission/rows?user_id=9&month=2027-01&basis=completion
+/api/sales-commission/rows?user_id=9&month=2025-11&basis=completion
+# 실측 기준: 끝나지 않은 주문과 이미 마감한 주문도 나온다
+/api/sales-commission/rows?user_id=9&month=2026-11&basis=measurement
+/api/sales-commission/rows?user_id=9&month=2026-10&basis=measurement
+/api/sales-commission/rows?user_id=9&month=2026-09&basis=measurement
+/api/sales-commission/rows?user_id=9&month=2026-12&basis=measurement
+/api/sales-commission/rows?user_id=9&month=2025-12&basis=measurement
+# 둘째 프리랜서
+/api/sales-commission/rows?user_id=13&month=2026-11&basis=completion
+/api/sales-commission/rows?user_id=13&month=2026-12&basis=completion
+/api/sales-commission/rows?user_id=13&month=2026-10&basis=measurement
+/api/sales-commission/rows?user_id=13&month=2026-11&basis=measurement
+# 달이나 기준을 비우면 지난달 · 완료 기준
+/api/sales-commission/rows?user_id=9
+/api/sales-commission/rows?user_id=9&month=&basis=
+/api/sales-commission/rows?user_id=%209%20&month=%202026-11%20
+# 거절: 권한, 숫자가 아닌 사람, 달 모양, 기준 이름, 프리랜서가 아닌 사람
+@sales /api/sales-commission/rows?user_id=9&month=2026-11 => 403
+@freelancer /api/sales-commission/rows?user_id=9&month=2026-11 => 403
+@partner /api/sales-commission/rows?user_id=9&month=2026-11 => 403
+/api/sales-commission/rows?month=2026-11 => 400
+/api/sales-commission/rows?user_id=abc => 400
+/api/sales-commission/rows?user_id=9&month=2026-13 => 400
+/api/sales-commission/rows?user_id=9&month=2026-1 => 400
+/api/sales-commission/rows?user_id=9&month=2026-11&basis=paid => 400
+/api/sales-commission/rows?user_id=5&month=2026-11 => 404
+/api/sales-commission/rows?user_id=12&month=2026-11 => 404
+/api/sales-commission/rows?user_id=99999&month=2026-11 => 404
+
+# 마감 기록: 지급이 끝난 달과 마감만 한 달. 마감한 적이 없거나 프리랜서가 아니면 빈 목록이다
+/api/sales-commission/closings?user_id=9
+@accounting /api/sales-commission/closings?user_id=9
+/api/sales-commission/closings?user_id=13
+/api/sales-commission/closings?user_id=5
+/api/sales-commission/closings => 400
+@freelancer /api/sales-commission/closings?user_id=9 => 403
+@sales /api/sales-commission/closings?user_id=9 => 403
+
+# 마감 미리 보기: 11월에는 10월을 마감한 뒤 금액이 바뀐 조정 줄과, 다시 셈할 수 없어 빠진 주문이 까닭과 함께 나온다
+/api/sales-commission/closings/preview?user_id=9&month=2026-11
+@accounting /api/sales-commission/closings/preview?user_id=9&month=2026-11
+/api/sales-commission/closings/preview?user_id=9
+/api/sales-commission/closings/preview?user_id=9&month=2026-12
+/api/sales-commission/closings/preview?user_id=9&month=2026-10
+/api/sales-commission/closings/preview?user_id=9&month=2026-08
+/api/sales-commission/closings/preview?user_id=9&month=2027-03
+/api/sales-commission/closings/preview?user_id=13&month=2026-11
+/api/sales-commission/closings/preview?user_id=13&month=2026-10
+/api/sales-commission/closings/preview?user_id=9&month=202611 => 400
+/api/sales-commission/closings/preview?user_id=x&month=2026-11 => 400
+/api/sales-commission/closings/preview?user_id=5&month=2026-11 => 404
+@freelancer /api/sales-commission/closings/preview?user_id=9&month=2026-11 => 403
+
+# CSV: 마감한 달만 내려받는다
+/api/sales-commission/export.csv?user_id=9&month=2026-10
+@accounting /api/sales-commission/export.csv?user_id=9&month=2026-09
+/api/sales-commission/export.csv?user_id=9&month=2026-11 => 404
+/api/sales-commission/export.csv?user_id=13&month=2026-11 => 404
+/api/sales-commission/export.csv?user_id=5&month=2026-10 => 404
+/api/sales-commission/export.csv?user_id=9&month=10 => 400
+/api/sales-commission/export.csv?month=2026-10 => 400
+@freelancer /api/sales-commission/export.csv?user_id=9&month=2026-10 => 403
+@sales /api/sales-commission/export.csv?user_id=9&month=2026-10 => 403
+
+# 내 수수료: 프리랜서 본인. 남의 번호를 적어도 자기 것이 열린다
+@freelancer /erp/my-commission
+@freelancer /erp/my-commission?month=2026-12
+@freelancer /erp/my-commission?month=2026-11
+@freelancer /erp/my-commission?month=2026-11&basis=measurement
+@freelancer /erp/my-commission?month=2026-12&basis=measurement
+@freelancer /erp/my-commission?month=2027-01
+@freelancer /erp/my-commission?month=2026-02
+@freelancer /erp/my-commission?user_id=13&month=2026-11
+@freelancer_two /erp/my-commission
+@freelancer_two /erp/my-commission?month=2026-12
+@freelancer_two /erp/my-commission?month=2026-11&basis=measurement
+# 마감한 달: 굳힌 숫자를 보여 주고, 그 뒤에 출고가가 바뀐 줄에는 안내가 붙는다
+@freelancer /erp/my-commission?month=2026-10
+@freelancer /erp/my-commission?month=2026-09
+@freelancer /erp/my-commission?month=2026-10&basis=measurement
+# 달이나 기준을 잘못 적으면 지난달 · 완료 기준으로 연다
+@freelancer /erp/my-commission?month=2026-99&basis=paid
+# 주문 번호로 열기: 그 주문이 든 달. 볼 수 없는 주문이나 없는 번호는 무시한다. 달을 함께 적으면 달이 먼저다
+@freelancer /erp/my-commission?order=3
+@freelancer /erp/my-commission?order=22
+@freelancer /erp/my-commission?order=42
+@freelancer /erp/my-commission?order=38
+@freelancer /erp/my-commission?order=34
+@freelancer /erp/my-commission?order=45
+@freelancer /erp/my-commission?order=99999
+@freelancer /erp/my-commission?order=abc
+@freelancer /erp/my-commission?order=3&month=2026-12
+# 회계와 관리자가 대신 보는 화면
+@accounting /erp/my-commission?user_id=9
+@accounting /erp/my-commission?user_id=9&month=2026-11
+@accounting /erp/my-commission?user_id=9&month=2026-10
+@accounting_staff /erp/my-commission?user_id=13&month=2026-11
+/erp/my-commission?user_id=9&month=2026-11&basis=measurement
+/erp/my-commission?user_id=9&order=22
+/erp/my-commission => 404
+@accounting /erp/my-commission?user_id=5 => 404
+@accounting /erp/my-commission?user_id=abc => 404
+# 그 밖의 계정은 막힌다. 협력사와 시공팀은 자기 첫 화면으로 돌려보낸다
+@sales /erp/my-commission => 403
+@sales /erp/my-commission?user_id=9 => 403
+@cs_manager /erp/my-commission?user_id=9 => 403
+@production /erp/my-commission => 403
+@viewer /erp/my-commission => 403
+@partner /erp/my-commission => 302
+@installer /erp/my-commission => 302
+
+# 프리랜서 설정: 보기는 회계와 관리자, 고칠 칸은 관리자에게만 나온다
+/api/admin/sales-freelancers
+@accounting /api/admin/sales-freelancers
+@accounting_staff /api/admin/sales-freelancers
+@sales /api/admin/sales-freelancers => 403
+@cs_manager /api/admin/sales-freelancers => 403
+@freelancer /api/admin/sales-freelancers => 403
+@partner /api/admin/sales-freelancers => 403
+/admin/sales-freelancers
+@accounting /admin/sales-freelancers
+@accounting_staff /admin/sales-freelancers
+@sales /admin/sales-freelancers => 403
+@freelancer /admin/sales-freelancers => 302

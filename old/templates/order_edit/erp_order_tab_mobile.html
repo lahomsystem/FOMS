@@ -1,0 +1,68 @@
+{# 폰에서 쓰는 주문서. 자리마다 order_tab_mobile/ 의 조각을 부른다. 새 주문이면 order 가 없을 수 있다. #}
+{% set erp_order_default_stage_received = erp_order_default_stage_received if erp_order_default_stage_received is defined else false %}
+{% set erp_order_active = erp_order_active or false %}
+{% set erp_as_status_label = {'AS_RECEIVED': '접수', 'AS': '처리', 'AS_COMPLETED': '완료'}.get(order.status) if order is defined and order else none %}
+{% set erp_as_can_reregister = order is defined and order and order.status in ['AS_RECEIVED', 'AS'] %}
+{# 첫 AS 를 접수하는 단추는 저장한 주문이고 열린 AS 가 없을 때만 나온다. #}
+{% set erp_as_can_receive = order is defined and order and order.id and not erp_as_can_reregister and order.status != 'AS_COMPLETED' %}
+{# 네이버 수집분이 이어져 있다는 표시다. 나중에 붙인 주문에도 있을 수 있어 자동으로 들어온 주문이라고 적지 않는다. #}
+{% set erp_is_naver_intake = order is defined and order and (order.structured_data or {}).get('source') == 'NAVER_SMARTSTORE' %}
+<div class="tab-pane fade{% if erp_order_active %} show active{% endif %}" id="erp-order" role="tabpanel" lang="ko" data-erp-surface="1"{% if erp_order_active %} data-erp-ready="1"{% endif %}>
+    <div class="card erp-order-mobile-card" data-erp-order-id="{{ order.id if order is defined and order else 0 }}">
+        <div class="card-body foms-page-form erp-order-mobile-form">
+            {% if erp_is_naver_intake %}
+            {# 폰에서는 이 표시를 누르면 네이버 원본 서랍이 열린다. 남은 항목 수도 여기에 함께 보인다. #}
+            <div class="mb-2">
+                <button type="button" class="badge erp-naver-source-chip" data-erp-order-source="NAVER_SMARTSTORE"
+                    data-naver-dock-open aria-controls="erpNaverDockDrawer"
+                    title="네이버 스마트스토어에서 자동 수집된 주문입니다 — 눌러서 원본 보기">
+                    <i class="fas fa-store" aria-hidden="true"></i> 네이버 수집
+                    <span class="badge rounded-pill bg-danger erp-naver-dock-fab-badge d-none"></span>
+                    <i class="fas fa-chevron-right erp-naver-source-chip__arrow" aria-hidden="true"></i>
+                </button>
+            </div>
+            {% endif %}
+            {% include 'order_edit/order_tab_mobile/banners.html' %}
+
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="erp-form" role="tabpanel">
+                    <nav class="erp-mobile-secnav" id="erp-mobile-secnav" aria-label="섹션 이동">
+                        <div class="erp-mobile-secnav-track">
+                            <button type="button" class="erp-mobile-secnav-chip" data-erp-secnav-target="erp-mobile-sec-customer">고객</button>
+                            <button type="button" class="erp-mobile-secnav-chip" data-erp-secnav-target="erp-mobile-sec-schedule">일정</button>
+                            <button type="button" class="erp-mobile-secnav-chip is-active" data-erp-secnav-target="erp-mobile-sec-spec">스펙</button>
+                            <button type="button" class="erp-mobile-secnav-chip" data-erp-secnav-target="erp-mobile-sec-photo">사진</button>
+                            <button type="button" class="erp-mobile-secnav-chip" data-erp-secnav-target="erp-mobile-sec-order">발주</button>
+                            <button type="button" class="erp-mobile-secnav-chip" data-erp-secnav-target="erp-mobile-sec-received">접수</button>
+                        </div>
+                    </nav>
+                    {% include 'order_edit/order_tab_mobile/customer.html' %}
+
+                    {% include 'order_edit/order_tab_mobile/schedule.html' %}
+
+                    {% include 'order_edit/order_tab_mobile/spec.html' %}
+
+                    {% include 'order_edit/order_tab_mobile/photos.html' %}
+
+                    {% include 'order_edit/order_tab_mobile/managers.html' %}
+
+                    {% include 'order_edit/order_tab_mobile/received.html' %}
+
+                </div>
+
+            </div>
+            {% include 'order_edit/order_tab_mobile/action_bar.html' %}
+        </div>
+    </div>
+</div>
+
+{% include 'order_edit/panels/erp_channel_push_resend_modal.html' %}
+{% include 'order_edit/panels/erp_channel_push_picker_modal.html' %}
+{% if area_is_new('alimtalk') %}{% include 'alimtalk/picker_modal.html' %}{% else %}{% include 'orders/partials/erp_alimtalk_picker_modal.html' %}{% endif %}
+{% if area_is_new('alimtalk') %}{% include 'alimtalk/send_modal.html' %}{% else %}{% include 'orders/partials/erp_alimtalk_modal.html' %}{% endif %}
+{% if area_is_new('alimtalk') %}{% include 'alimtalk/trace_modal.html' %}{% else %}{% include 'orders/partials/erp_alimtalk_trace_modal.html' %}{% endif %}
+{% if area_is_new('share') %}{% include 'share/send_modal.html' %}{% else %}{% include 'orders/partials/erp_share_modal.html' %}{% endif %}
+
+{% include 'order_edit/order_tab_mobile/address_search_modal.html' %}
+
+{% include 'order_edit/order_tab_mobile/as_receive_modal.html' %}

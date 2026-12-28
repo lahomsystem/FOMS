@@ -1,0 +1,97 @@
+{% set _shell_show_back = mobile_shell_show_back|default(false) %}
+{% set _shell_show_mytasks = (mobile_shell_show_mytasks|default(false)) or (not _shell_show_back) %}
+{% set _shell_mytasks_active = (request.args.get('mine') == '1') or (request.args.get('tower_mine') == '1') or ((request.cookies.get('erp_mine_only') or '').strip() == '1') %}
+{% set _shell_mytasks_href = mobile_shell_mytasks_href|default(request.full_path, true) %}
+{% set _shell_show_more = mobile_shell_more|default(false) %}
+<header class="erp-mobile-shell-header foms-shell-header has-urgent{% if _shell_show_mytasks %} has-mytasks{% endif %}{% if _shell_show_more %} has-more{% endif %}" aria-label="ERP 모바일 셸">
+  <div class="erp-mobile-shell-header__inner">
+    {% if _shell_show_back %}
+    <button
+      class="erp-mobile-shell-header__home foms-icon-btn"
+      type="button"
+      data-foms-shell-back
+      {% if mobile_shell_back_href %}data-foms-shell-back-href="{{ mobile_shell_back_href }}"{% endif %}
+      aria-label="뒤로 가기">
+      <i class="fas fa-arrow-left" aria-hidden="true"></i>
+    </button>
+    {% else %}
+    <button
+      class="erp-mobile-shell-header__menu foms-icon-btn"
+      type="button"
+      data-bs-toggle="offcanvas"
+      data-bs-target="#erp-mobile-menu-drawer"
+      aria-controls="erp-mobile-menu-drawer"
+      aria-label="ERP 메뉴 열기">
+      <i class="fas fa-bars" aria-hidden="true"></i>
+    </button>
+    {% endif %}
+    <div class="erp-mobile-shell-header__context">
+      <div class="erp-mobile-shell-header__title-row">
+      <strong class="erp-mobile-shell-header__title foms-shell-title">{{ mobile_shell_title or (_current.item.label if _current.item else '홈') }}</strong>
+      {% if current_user and current_user.role != 'PARTNER' and not is_sales_freelancer() and not partner_filter_off_for(current_user) %}{# 켜진 프리랜서 · 시공팀: 협력사 거르기 숨김(FCOMM-01 QA · 2026-12-14) #}
+      {% set _partner_active = partner_filter_current() %}
+      <button class="foms-icon-btn erp-mobile-shell-header__partner{{ ' is-active' if _partner_active else '' }}"
+        type="button" data-foms-partner-open aria-label="협력사 주문 필터"
+        aria-pressed="{{ 'true' if _partner_active else 'false' }}"
+        aria-haspopup="dialog" aria-controls="foms-partner-filter-sheet">
+        <i class="fas fa-handshake" aria-hidden="true"></i>
+      </button>
+      {% endif %}
+      </div>
+      {# B7 sync 배지: 헤더 그리드 칼럼 무변경 — 타이틀 옆 인라인 소형 배지(foms-write.js 제어). #}
+      <span class="foms-sync-badge" data-foms-sync-badge hidden aria-live="polite" aria-label="동기화 대기 상태"></span>
+    </div>
+    {# 긴급 호출 ⚡ — 내 할 일 왼쪽(SPEC 2026-10-01). 칸 배치는 erp-pro.css 의 has-urgent 규칙. #}
+    <button
+      class="erp-mobile-shell-header__urgent foms-icon-btn"
+      type="button"
+      data-foms-urgent-open
+      aria-label="긴급 호출"
+      aria-haspopup="dialog"
+      aria-controls="fomsUrgentCallModal">
+      <i class="fas fa-bolt" aria-hidden="true"></i>
+    </button>
+    {% if _shell_show_mytasks %}
+    <a
+      class="erp-mobile-shell-header__mytasks foms-icon-btn{% if _shell_mytasks_active %} is-active{% endif %}"
+      href="{{ _shell_mytasks_href }}"
+      data-foms-mytasks-toggle
+      data-foms-erp-no-shell
+      aria-label="내 작업만 보기"
+      aria-pressed="{{ 'true' if _shell_mytasks_active else 'false' }}">
+      <i class="fas fa-user-check" aria-hidden="true"></i>
+    </a>
+    {% endif %}
+    {#- 켜진 프리랜서도 같다 — 검색 결과는 서비스가 내 주문으로 좁힌다(11-08 점검으로 엶). -#}
+    <button
+      class="erp-mobile-shell-header__search foms-icon-btn"
+      type="button"
+      data-foms-search-open
+      aria-label="통합 검색">
+      <i class="fas fa-search" aria-hidden="true"></i>
+    </button>
+    <button
+      class="erp-mobile-shell-header__notify foms-icon-btn"
+      type="button"
+      data-foms-notif-open
+      aria-label="알림"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-controls="erp-mobile-notification-sheet">
+      <i class="fas fa-bell" aria-hidden="true"></i>
+      <span class="erp-mobile-shell-header__notify-badge" data-foms-notif-badge hidden aria-hidden="true">0</span>
+    </button>
+    {# MOBILE-DELETE-01: 페이지 더보기(⋯). 노출은 서버가 mobile_shell_more 로 결정(권한 게이트와 같은 값). #}
+    {% if _shell_show_more %}
+    <button
+      class="erp-mobile-shell-header__more foms-icon-btn"
+      type="button"
+      data-foms-more-open
+      aria-label="더보기"
+      aria-haspopup="dialog"
+      aria-expanded="false">
+      <i class="fas fa-ellipsis-h" aria-hidden="true"></i>
+    </button>
+    {% endif %}
+  </div>
+</header>

@@ -1,0 +1,6 @@
+{
+  "reasonOrStatus": {
+    "why": "서버가 까닭을 글이 아니라 code 와 message 묶음으로 보내기도 해서, 묶음이면 message 를 꺼내 보여 준다. 글로 온 까닭은 전과 똑같이 보인다.",
+    "test": "tests/frontend/shell/api.test.ts::까닭을 직원이 읽을 글로 바꾼다"
+  }
+}

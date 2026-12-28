@@ -1,0 +1,207 @@
+{
+  "moves": {
+    "frontend/partner_bills/list/rows.ts": {
+      "about": "표와 줄을 만든다. 줄마다 찾는 글과 주문 번호를 달아 둔다.",
+      "from": [
+        "static/js/cs/partner-statements.js:won",
+        "static/js/cs/partner-statements.js:table",
+        "static/js/cs/partner-statements.js:cell",
+        "static/js/cs/partner-statements.js:norm",
+        "static/js/cs/partner-statements.js:row"
+      ]
+    },
+    "frontend/partner_bills/list/search.ts": {
+      "about": "찾는 말이 없는 줄을 숨기고, 알림이 짚은 주문 줄로 옮겨 간다.",
+      "from": [
+        "static/js/cs/partner-statements.js:applySearch",
+        "static/js/cs/partner-statements.js:focusOrder"
+      ]
+    },
+    "frontend/partner_bills/list/pending.ts": {
+      "about": "발행 대기 표. 출고일이 가까운 차례로 묶어 보이고, 초안을 만들어 명세서 화면으로 간다.",
+      "from": [
+        "static/js/cs/partner-statements.js:BUCKETS",
+        "static/js/cs/partner-statements.js:drawPending"
+      ]
+    },
+    "frontend/partner_bills/list/issued.ts": {
+      "about": "발행함과 옵션 채울 주문 표.",
+      "from": [
+        "static/js/cs/partner-statements.js:drawIssued",
+        "static/js/cs/partner-statements.js:drawFill"
+      ]
+    },
+    "frontend/partner_bills/list/load.ts": {
+      "about": "발행 대기, 옵션 채울 주문, 발행함을 차례로 받아 그리고, 다 찬 주문을 한꺼번에 발행한다.",
+      "from": [
+        "static/js/cs/partner-statements.js:load",
+        "static/js/cs/partner-statements.js:@181 as issueComplete"
+      ]
+    },
+    "frontend/partner_bills/payments/ledger.ts": {
+      "about": "협력사 입금 장부. 잔액과 최근 입금을 보이고, 입금을 기록하거나 지운다.",
+      "from": [
+        "static/js/cs/partner-payments.js:status",
+        "static/js/cs/partner-payments.js:@105 as record"
+      ]
+    },
+    "frontend/partner_bills/statement/icon.ts": {
+      "about": "연필, 자, 톱니 아이콘 단추. 누르는 동안 잠가 두 번 눌리지 않게 한다.",
+      "from": [
+        "static/js/cs/partner-statement-width.js:icon"
+      ]
+    },
+    "frontend/partner_bills/statement/page.ts": {
+      "about": "지금 열린 명세서와 고치는 중인 값, 화면 아래쪽 알림 글.",
+      "from": [
+        "static/js/cs/partner-statement-edit.js:won",
+        "static/js/cs/partner-statement-edit.js:status",
+        "static/js/cs/partner-statement-edit.js:input",
+        "static/js/cs/partner-statement-edit.js:editList",
+        "static/js/cs/partner-statement-edit.js:act",
+        "static/js/cs/partner-statement-edit.js:button"
+      ]
+    },
+    "frontend/partner_bills/statement/drawings.ts": {
+      "about": "확정 도면. 고른 도면에 묶인 제품만 오른쪽에 보이게 한다.",
+      "from": [
+        "static/js/cs/partner-statement-edit.js:thumb",
+        "static/js/cs/partner-statement-edit.js:drawDrawings"
+      ]
+    },
+    "frontend/partner_bills/statement/groups.ts": {
+      "about": "제품 묶음마다 줄과 금액을 표로 그린다. 초안이면 단가와 금액을 고칠 수 있다.",
+      "from": [
+        "static/js/cs/partner-statement-edit.js:drawGroups"
+      ]
+    },
+    "frontend/partner_bills/statement/actions.ts": {
+      "about": "저장, 다시 계산, 발행, 수정본, 취소 단추와 협력사 금액 문의.",
+      "from": [
+        "static/js/cs/partner-statement-edit.js:drawActions"
+      ]
+    },
+    "frontend/partner_bills/statement/width-save.ts": {
+      "about": "가로에서 뺄 폭을 저장한다. 한 줄은 한 번에 하나만 보내고, 그사이 고친 값은 마지막 것만 이어서 보낸다.",
+      "from": [
+        "static/js/cs/partner-statement-width.js:whenIdle",
+        "static/js/cs/partner-statement-width.js:endCompose",
+        "static/js/cs/partner-statement-width.js:saveWidth",
+        "static/js/cs/partner-statement-width.js:busy as showBusy"
+      ]
+    },
+    "frontend/partner_bills/statement/width.ts": {
+      "about": "가로 고치기. 자로 세는 줄에 배지와 펼침 칸을 붙인다.",
+      "from": [
+        "static/js/cs/partner-statement-width.js:drawingWidth",
+        "static/js/cs/partner-statement-width.js:canAdjust",
+        "static/js/cs/partner-statement-width.js:decorate"
+      ]
+    },
+    "frontend/partner_bills/statement/options.ts": {
+      "about": "확정한 옵션 고치기.",
+      "from": [
+        "static/js/cs/partner-statement-options.js:summary",
+        "static/js/cs/partner-statement-options.js:open as openEditor"
+      ]
+    },
+    "frontend/partner_bills/option-fill/fill.ts": {
+      "about": "단가표가 생기기 전 주문의 품목마다 단가표 제품과 옵션을 고른다.",
+      "from": [
+        "static/js/cs/partner-option-fill.js:SPECIAL",
+        "static/js/cs/partner-option-fill.js:pickBase",
+        "static/js/cs/partner-option-fill.js:pickOptions",
+        "static/js/cs/partner-option-fill.js:itemNode",
+        "static/js/cs/partner-option-fill.js:draw",
+        "static/js/cs/partner-option-fill.js:collect"
+      ]
+    },
+    "frontend/partner_bills/width-presets/rows.ts": {
+      "about": "단추 줄의 이름, 폭, 품목 칸.",
+      "from": [
+        "static/js/cs/partner-width-presets.js:productSelect",
+        "static/js/cs/partner-width-presets.js:input",
+        "static/js/cs/partner-width-presets.js:addRow",
+        "static/js/cs/partner-width-presets.js:collect"
+      ]
+    },
+    "frontend/partner_bills/lib/dom.ts": {
+      "about": "요소와 단추를 만든다. 글은 늘 글자로만 넣어 HTML 로 읽히지 않게 한다.",
+      "from": [
+        "static/js/cs/partner-option-fill.js:el",
+        "static/js/cs/partner-option-fill.js:button"
+      ]
+    },
+    "frontend/partner_bills/lib/request.ts": {
+      "about": "거래명세서 서버에 묻고 답을 읽는다.",
+      "from": [
+        "static/js/cs/partner-option-fill.js:call"
+      ]
+    },
+    "frontend/partner_bills/lib/option-rows.ts": {
+      "about": "고른 옵션과 커스텀을 한 줄씩 보인다. 수와 위치를 고치고 지울 수 있다.",
+      "from": [
+        "static/js/cs/partner-option-fill.js:lineRow",
+        "static/js/cs/partner-option-fill.js:customRow",
+        "static/js/cs/partner-option-fill.js:fixState"
+      ]
+    },
+    "frontend/partner_bills/payments/draw.ts": {
+      "about": "입금 장부의 잔액과 줄, 고르는 칸을 그린다.",
+      "from": [
+        "static/js/cs/partner-payments.js:won",
+        "static/js/cs/partner-payments.js:today",
+        "static/js/cs/partner-payments.js:drawList",
+        "static/js/cs/partner-payments.js:draw as drawLedger"
+      ]
+    },
+    "frontend/partner_bills/statement/scope.ts": {
+      "about": "고른 도면에 묶인 제품 묶음을 찾는다.",
+      "from": [
+        "static/js/cs/partner-statement-edit.js:linked",
+        "static/js/cs/partner-statement-edit.js:scopeUids"
+      ]
+    },
+    "frontend/partner_bills/statement/questions.ts": {
+      "about": "협력사가 남긴 물음과 답하는 칸.",
+      "from": [
+        "static/js/cs/partner-statement-edit.js:drawQuestions"
+      ]
+    },
+    "frontend/partner_bills/statement/head.ts": {
+      "about": "명세서 머리글과 합계.",
+      "from": [
+        "static/js/cs/partner-statement-edit.js:drawHead"
+      ]
+    },
+    "frontend/partner_bills/statement/width-panel.ts": {
+      "about": "가로를 고치는 펼침 칸.",
+      "from": [
+        "static/js/cs/partner-statement-width.js:field",
+        "static/js/cs/partner-statement-width.js:chips",
+        "static/js/cs/partner-statement-width.js:panel as widthPanel"
+      ]
+    },
+    "frontend/partner_bills/width-presets/main.ts": {
+      "about": "협력사마다 빼는 폭 단추를 불러오고 저장한다.",
+      "from": [
+        "static/js/cs/partner-width-presets.js:load",
+        "static/js/cs/partner-width-presets.js:draw",
+        "static/js/cs/partner-width-presets.js:lock",
+        "static/js/cs/partner-width-presets.js:status"
+      ]
+    },
+    "frontend/partner_bills/list/status.ts": {
+      "about": "목록 화면 위쪽의 알림 글.",
+      "from": [
+        "static/js/cs/partner-statements.js:status"
+      ]
+    },
+    "frontend/partner_bills/statement/price.ts": {
+      "about": "표의 단가 칸.",
+      "from": [
+        "static/js/cs/partner-statement-edit.js:priceCell"
+      ]
+    }
+  }
+}

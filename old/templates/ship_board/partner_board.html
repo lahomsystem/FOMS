@@ -1,0 +1,59 @@
+{# 협력사 희망 시공일 두 주 판.
+   협력사가 고른 날은 희망일이다. 주문을 누르거나 다른 날로 끌어 놓고 [확정]하면 시공일이 정해지고 판에서 빠진다.
+   [되돌리기]는 시공일을 지우고 다시 이 판으로 돌린다. 남은 자수에는 희망일도 이미 들어가 있다.
+   태블릿 가로 화면에서는 평소에 숨겨 두고, 위 줄의 [협력사 희망] 단추를 누르면 위에서 내려온다. #}
+{% set b = partner_request_board %}
+{% if b and (b.count or b.history) %}
+<link rel="stylesheet" href="{{ asset_url('dist/ship-board-partner.css') }}">{% if b.has_factory_tag %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">{% endif %}
+<div class="card border-0 shadow-sm erp-scheduler-card prb mb-3" id="foms-prb-drop" data-partner-pending-requests data-prb
+  data-can-set="{{ '1' if can_set_construction_schedule else '0' }}"
+  data-partner="{{ b.single_partner }}" data-tight="{{ b.tight_units }}">
+  <div class="card-header bg-white py-1 px-2 d-flex justify-content-between align-items-center flex-wrap gap-2 prb-head" data-prb-fold role="button" tabindex="0" aria-expanded="true">
+    <div class="fw-bold small text-nowrap"><i class="fas fa-handshake" aria-hidden="true"></i> 협력사 희망 시공일 · 확정 대기<span class="badge bg-primary ms-1" data-prb-count>{{ b.count }}</span></div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="prb-note prb-when-open">{% if can_set_construction_schedule and b.count %}주문을 누르거나 다른 날로 끌어 놓으면 시공일을 정해요{% elif b.count %}주문을 누르면 주문 화면으로 가요{% endif %}</span>
+      {% if b.earliest %}<span class="prb-note prb-when-folded">가장 빠른 날 {{ b.earliest.label }}{% if b.earliest.is_tomorrow %} 내일{% endif %} {{ b.earliest['items']|length }}건</span>{% endif %}
+      <span class="prb-textbtn"><span class="prb-when-open">접기 ▴</span><span class="prb-when-folded">펼치기 ▾</span></span>
+    </div>
+  </div>
+  <div class="card-body p-0 prb-body">
+    {% if b.count %}
+    <div class="prb-board">
+      {% for day in b.days %}
+      {% set _rem = day.remaining|round|int %}
+      <div class="prb-cell{% if day.is_off %} is-off{% endif %}" data-prb-cell="{{ day.date }}" data-label="{{ day.label }}"
+        data-remaining="{{ day.remaining }}" data-holiday="{{ '1' if day.is_holiday else '0' }}">
+        <div class="prb-cell__head">
+          <b>{{ day.date[5:7]|int }}/{{ day.date[8:10]|int }}</b> {{ day.label[-2:-1] }}{% if day.is_tomorrow %}<span class="prb-soon">내일</span>{% endif %}
+          <span class="prb-cell__rem {{ 'text-danger fw-semibold' if day.tight else 'prb-muted' }}">{% if _rem < 0 %}넘침 {{ -_rem }}{% else %}남은 {{ _rem }}{% endif %}</span>
+        </div>
+        <div class="prb-cell__body">
+          {% for p in day['items'] %}{% include 'ship_board/partner_chip.html' %}{% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% set _hist = b.history + b.history_more %}
+    {% if _hist %}
+    <div class="prb-log" data-prb-log>
+      {% for h in _hist %}
+      <div class="prb-log__row{% if not loop.first %} prb-log__more{% endif %}">
+        {% if loop.first %}<b class="me-1">최근 정한 기록</b>{% endif %}
+        <span class="prb-muted">{{ h.at_text }}</span>
+        <a class="prb-link" href="{{ url_for('order_edit.edit_order', order_id=h.order_id, open='erp-order') }}">#{{ h.order_id }} {{ h.customer_name }}</a>
+        {% if not h.after %}{{ h.before_text }} → <b>확정 대기로 되돌림</b>
+        {% elif h.before %}{{ h.before_text }} → <b>{{ h.after_text }}{% if h.time %} {{ h.time }}{% endif %}</b> 바뀜
+        {% else %}{% if h.hope %}희망 {{ h.hope_text }}{% else %}희망 날짜 없음{% endif %} → <b>{{ h.after_text }}{% if h.time %} {{ h.time }}{% endif %}</b>{% if h.moved %} <span class="prb-moved">옮김</span>{% endif %}{% endif %}
+        {% if h.actor %}· {{ h.actor }}{% endif %}
+        {% if can_set_construction_schedule and h.after %}<button type="button" class="prb-textbtn" data-prb-revert="{{ h.order_id }}" data-name="{{ h.customer_name }}" data-when="{{ h.after_text }}" title="시공일을 지우고 확정 대기로 돌려요">되돌리기</button>{% endif %}
+        {% if loop.first and _hist|length > 1 %}<button type="button" class="prb-textbtn ms-auto" data-prb-log-toggle aria-expanded="false"><span class="prb-when-log-closed">{{ _hist|length }}건 보기 ▾</span><span class="prb-when-log-open">접기 ▴</span></button>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <button type="button" class="prb-drop-close" data-prb-drop-close>닫기 ▴</button>
+</div>
+<div class="prb-drop-scrim" data-prb-drop-scrim aria-hidden="true"></div>
+{% endif %}

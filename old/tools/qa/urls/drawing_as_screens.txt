@@ -1,0 +1,24 @@
+# 작업실의 AS 도면 칸이 뜨는 장면. tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 저장은 여기서 하지 않는다. drawing_as_api.txt 가 본다.
+# 주문: 27 도면 요청 · 28 보냄 · 29 고쳐 달라고 함 · 30 확인함 · 35 AS 접수 없음 · 36 접수만 · 37 올린 그림이 하나. 휴대폰에는 단추가 없어 PC · 태블릿 크기로만 돌린다.
+
+# 갈래마다, 보는 사람마다
+@drawing /erp/drawing-workbench/27
+@drawing /erp/drawing-workbench/28
+@drawing /erp/drawing-workbench/29
+@drawing /erp/drawing-workbench/30
+@drawing /erp/drawing-workbench/35
+@drawing /erp/drawing-workbench/36
+@drawing /erp/drawing-workbench/37
+@cs_manager /erp/drawing-workbench/28
+@cs_manager /erp/drawing-workbench/37
+@sales /erp/drawing-workbench/28
+/erp/drawing-workbench/28
+
+# 시작 칸을 열고 닫기: 접수가 없는 주문 · 접수만 한 주문
+@drawing /erp/drawing-workbench/35 >> [data-dw-as-start-open]
+@drawing /erp/drawing-workbench/35 >> [data-dw-as-start-open] >> [data-dw-as-start-close]
+@drawing /erp/drawing-workbench/36 >> [data-dw-as-start-open]
+
+# 고쳐 달라고 하는 칸 열기
+@cs_manager /erp/drawing-workbench/28 >> [data-dw-as-act="revision-open"]
+/erp/drawing-workbench/28 >> [data-dw-as-act="revision-open"]

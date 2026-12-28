@@ -1,0 +1,512 @@
+<div class="container-fluid" data-settings-version="{{ settings_version if settings_version is not none else 0 }}">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="fas fa-cog text-primary"></i> ERP 출고 설정</h1>
+    <div>
+      <a href="{{ url_for('erp_shipment_page.erp_shipment_dashboard') }}" class="btn btn-primary">
+        <i class="fas fa-truck-loading"></i> 출고 대시보드
+      </a>
+    </div>
+  </div>
+  <p class="text-muted small mb-3">출고 대시보드와 주문 화면에서 쓰는 기준 목록(시공시간·도면담당자·실측담당자·현장주소·시공자·발주사)을 관리합니다.</p>
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-shipment-worker-calendar.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('dist/dayoff-admin.css' if area_is_new('dayoff') else 'css/components/foms-dayoff.css') }}">
+
+  <ul class="nav nav-tabs mb-3" id="shipmentSettingsTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" id="tab-basic" data-bs-toggle="tab" data-bs-target="#tab-settings-basic" type="button" role="tab" aria-controls="tab-settings-basic" aria-selected="true">기본 설정</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="tab-workers" data-bs-toggle="tab" data-bs-target="#tab-settings-workers" type="button" role="tab" aria-controls="tab-settings-workers" aria-selected="false">시공자</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="tab-orderer-logos" data-bs-toggle="tab" data-bs-target="#tab-settings-orderer-logos" type="button" role="tab" aria-controls="tab-settings-orderer-logos" aria-selected="false">발주사 로고</button>
+    </li>
+  </ul>
+  <div class="tab-content">
+    <div class="tab-pane fade show active" id="tab-settings-basic" role="tabpanel" aria-labelledby="tab-basic">
+  <div class="row">
+    <div class="col-12 col-lg-6 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-clock me-2"></i>시공시간</div>
+        <div class="card-body">
+          <ul id="list-construction_time" class="list-group list-group-flush mb-2">
+            {% for v in (settings.construction_time or []) %}
+            <li class="list-group-item d-flex gap-2 align-items-center px-0">
+              <input type="text" class="form-control form-control-sm setting-input" data-key="construction_time" value="{{ v }}" placeholder="예: 10:00">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="construction_time"><i class="fas fa-plus me-1"></i>추가</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-user-tie me-2"></i>도면담당자</div>
+        <div class="card-body">
+          <ul id="list-drawing_manager" class="list-group list-group-flush mb-2">
+            {% for v in (settings.drawing_manager or []) %}
+            <li class="list-group-item d-flex gap-2 align-items-center px-0 drawing-manager-row">
+              <input type="text" class="form-control form-control-sm setting-input setting-dm-name" data-key="drawing_manager" value="{{ v }}" placeholder="도면담당자">
+              <input type="text" class="form-control form-control-sm setting-dm-en" value="{{ (settings.drawing_manager_en or {}).get(v, '') }}" placeholder="영문 이름 (DREW 표기)">
+              <input type="text" class="form-control form-control-sm setting-dm-phone" value="{{ (settings.drawing_manager_phone or {}).get(v, '') }}" placeholder="전화번호" inputmode="tel" autocomplete="tel">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="drawing_manager"><i class="fas fa-plus me-1"></i>추가</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-ruler-combined me-2"></i>실측담당자</div>
+        <div class="card-body">
+          <ul id="list-measurement_manager" class="list-group list-group-flush mb-2">
+            {% for v in (settings.measurement_manager or []) %}
+            <li class="list-group-item d-flex gap-2 align-items-center px-0 measurement-mm-row">
+              <input type="text" class="form-control form-control-sm setting-input setting-mm-name" data-key="measurement_manager" value="{{ v.name if v is mapping else v }}" placeholder="담당자">
+              <input type="text" class="form-control form-control-sm setting-mm-phone" value="{{ v.get('phone', '') if v is mapping else '' }}" placeholder="전화번호" inputmode="tel" autocomplete="tel">
+              <input type="number" class="form-control form-control-sm setting-mm-sort" value="{{ v.sort_order if v is mapping else '' }}" placeholder="순서" min="0" step="1" title="정렬순서 (숫자가 작을수록 위)">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="measurement_manager"><i class="fas fa-plus me-1"></i>추가</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-map-marker-alt me-2"></i>현장주소 추가 (저장 목록)</div>
+        <div class="card-body">
+          <ul id="list-site_extra" class="list-group list-group-flush mb-2">
+            {% for v in (settings.site_extra or []) %}
+            <li class="list-group-item d-flex gap-2 align-items-center px-0">
+              <input type="text" class="form-control form-control-sm setting-input" data-key="site_extra" value="{{ v.get('text', '') if v is mapping else (v|string) }}" placeholder="추가 주소">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="site_extra"><i class="fas fa-plus me-1"></i>추가</button>
+        </div>
+      </div>
+    </div>
+    {# 발주사 — 주문 화면 · 태블릿 실측의 발주사 선택지(foms/services/erp_shipment_settings.py normalize_orderer_options). #}
+    <div class="col-12 col-lg-6 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-building me-2"></i>발주사</div>
+        <div class="card-body">
+          <p class="text-muted small mb-2">주문의 발주사 칸에서 고를 수 있는 이름입니다. 목록을 다 지우면 기본 이름(라홈 · 하우드 · 숨고 · AHWI · 최진호)으로 돌아갑니다. 발주사 칸에는 이 목록에 있는 이름만 나옵니다.</p>
+          <ul id="list-orderer_options" class="list-group list-group-flush mb-2">
+            {% for v in (settings.orderer_options or []) %}
+            <li class="list-group-item d-flex gap-2 align-items-center px-0">
+              <input type="text" class="form-control form-control-sm setting-input" data-key="orderer_options" value="{{ v }}" placeholder="발주사 이름" maxlength="40">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="orderer_options"><i class="fas fa-plus me-1"></i>추가</button>
+        </div>
+      </div>
+    </div>
+  </div>
+    </div>
+    <div class="tab-pane fade" id="tab-settings-workers" role="tabpanel" aria-labelledby="tab-workers">
+      <div class="row">
+        {#- 시공팀 휴무 신청 칸(시안 2026-12-17-installer-dayoff 404~410줄) — 받을 수 있는 사람에게만 dayoff-admin.js 가 채워 보인다. -#}
+        <div class="col-12 mb-4 fdo-pc" data-fdo-admin-settings hidden></div>
+        <div class="col-12 mb-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="fas fa-hard-hat me-2"></i>시공자</div>
+            <div class="card-body">
+              <ul id="list-construction_workers" class="list-group list-group-flush mb-2 worker-settings-grid">
+                {% for v in (settings.construction_workers or []) %}
+                {% if v is mapping %}
+                  {% set worker_name = v.get('name') or '' %}
+                  {% set worker_capacity = v.get('capacity') %}
+                  {% set worker_off_dates = v.get('off_dates') or [] %}
+                  {% set worker_phone = v.get('phone') or '' %}
+                {% else %}
+                  {% set worker_name = v|string %}
+                  {% set worker_capacity = none %}
+                  {% set worker_off_dates = [] %}
+                  {% set worker_phone = '' %}
+                {% endif %}
+                <li class="list-group-item">
+                  <div class="worker-row-compact">
+                    <div class="worker-top">
+                      <input type="text" class="form-control form-control-sm setting-input setting-worker-name" data-key="construction_workers" value="{{ worker_name }}" placeholder="시공자">
+                      <input type="number" class="form-control form-control-sm setting-worker-capacity" value="{% if worker_capacity is not none %}{{ worker_capacity }}{% endif %}" placeholder="자수" min="0" step="1">
+                      <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+                    </div>
+                    <input type="text" class="form-control form-control-sm setting-worker-phone" value="{{ worker_phone }}" placeholder="전화번호" inputmode="tel" autocomplete="tel">
+                    <input type="hidden" class="setting-worker-off-dates" value="{{ worker_off_dates|join(', ') }}">
+                    <div class="worker-calendar-panel d-flex flex-column gap-1">
+                      <div class="worker-cal-toolbar">
+                        <button type="button" class="worker-cal-nav btn-cal-prev" title="이전 달">&lsaquo;</button>
+                        <span class="worker-cal-label"></span>
+                        <button type="button" class="worker-cal-nav btn-cal-next" title="다음 달">&rsaquo;</button>
+                      </div>
+                      <div class="worker-cal-grid"></div>
+                      <div class="small text-muted worker-off-count">휴무 0일</div>
+                    </div>
+                  </div>
+                </li>
+                {% endfor %}
+              </ul>
+              <div class="fdo-set-legend">빨강 = 휴무(지금처럼 칸을 눌러 바로 넣고 뺄 수도 있음) · 노랑 = 기사님이 신청해서 기다리는 날</div>
+              <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="construction_workers"><i class="fas fa-plus me-1"></i>추가</button>
+            </div>
+          </div>
+        </div>
+        {# AS 기사 — 시공자와 따로(이름만). 출고 스케줄 AS 줄의 이름판 · AS 탭 고르기 목록에 나온다. 자수 · 잔여 인원에는 안 든다. #}
+        <div class="col-12 col-lg-6 mb-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="fas fa-tools me-2"></i>AS 기사</div>
+            <div class="card-body">
+              <p class="text-muted small mb-2">AS 줄에서 고를 수 있어요. 시공자도 AS 줄에서 고를 수 있어서 여기엔 AS 만 가는 분만 적으면 돼요.</p>
+              <ul id="list-as_technicians" class="list-group list-group-flush mb-2">
+                {% for v in (settings.as_technicians or []) %}
+                <li class="list-group-item d-flex gap-2 align-items-center px-0">
+                  <input type="text" class="form-control form-control-sm setting-input" data-key="as_technicians" value="{{ v }}" placeholder="AS 기사 이름">
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+                </li>
+                {% endfor %}
+              </ul>
+              <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="as_technicians"><i class="fas fa-plus me-1"></i>추가</button>
+            </div>
+          </div>
+        </div>
+        {# 별도 시공 — 우리 시공팀이 안 가는 시공(이름 + 종류). 이 이름을 시공자로 고른 주문은 출고 건수 · 남은 자수에서 빠진다
+           (설계서 docs/specs/2026-12-03-separate-install-count_SPEC.md §5). 지방 상차는 저절로 판정해 여기 없다. #}
+        <div class="col-12 col-lg-6 mb-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="fas fa-handshake me-2"></i>별도 시공</div>
+            <div class="card-body">
+              <p class="text-muted small mb-1">우리 시공팀이 가지 않는 시공을 적어요. 여기 이름을 시공자로 고른 주문은 출고 건수와 남은 자수에서 빠지고 따로 모여요.</p>
+              <p class="small mb-2 sep-auto-note">지방 상차는 적지 않아도 돼요. 지방 주문에 상차 예정일이 있으면 저절로 별도 시공으로 들어가요.</p>
+              <ul id="list-separate_installers" class="list-group list-group-flush mb-2">
+                {% for v in (settings.separate_installers or []) %}
+                <li class="list-group-item d-flex gap-2 align-items-center px-0 separate-installer-row">
+                  <input type="text" class="form-control form-control-sm setting-input setting-sep-name" data-key="separate_installers" value="{{ v.name }}" placeholder="이름 (예: 행거 외주팀)" aria-label="별도 시공 이름">
+                  <fieldset class="sep-kind-choice">
+                    <legend class="visually-hidden">종류</legend>
+                    <label class="sep-kind" data-kind="partner"><input type="radio" name="sep-kind-{{ loop.index }}" value="partner"{% if v.kind == 'partner' %} checked{% endif %}>협력사 지방 시공</label>
+                    <label class="sep-kind" data-kind="outsource"><input type="radio" name="sep-kind-{{ loop.index }}" value="outsource"{% if v.kind == 'outsource' %} checked{% endif %}>외주 시공</label>
+                  </fieldset>
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+                </li>
+                {% endfor %}
+              </ul>
+              <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="separate_installers"><i class="fas fa-plus me-1"></i>추가</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tab-pane fade" id="tab-settings-orderer-logos" role="tabpanel" aria-labelledby="tab-orderer-logos">
+      {% include 'shipment/partials/orderer_logos_tab.html' %}
+    </div>
+  </div>
+
+  <div class="mb-4">
+    <button type="button" class="btn btn-primary" id="btn-save-settings">
+      <i class="fas fa-save me-1"></i> 저장
+    </button>
+    <span id="save-status" class="ms-2 small text-muted"></span>
+  </div>
+</div>
+
+<script>
+(function() {
+  var root = document.querySelector('[data-settings-version]');
+  var settingsVersion = root ? parseInt(root.dataset.settingsVersion, 10) || 0 : 0;
+
+  function parseOffDates(raw) {
+    var out = [];
+    (raw || '').split(',').forEach(function(s) {
+      var ds = s.trim();
+      if (ds && out.indexOf(ds) < 0) out.push(ds);
+    });
+    return out;
+  }
+
+  function collectSettings() {
+    // exact list schema (UPDATE_SHIPMENT_REFERENCE_LISTS).
+    var out = { construction_time: [], drawing_managers: [], measurement_managers: [], site_extra: [] };
+    ['construction_time', 'site_extra'].forEach(function(key) {
+      var ul = document.getElementById('list-' + key);
+      if (!ul) return;
+      ul.querySelectorAll('input.setting-input').forEach(function(inp) {
+        var v = inp.value.trim();
+        if (v) out[key].push(v);
+      });
+    });
+    var dmUl = document.getElementById('list-drawing_manager');
+    if (dmUl) {
+      dmUl.querySelectorAll('li').forEach(function(li) {
+        var nameInp = li.querySelector('.setting-dm-name');
+        var enInp = li.querySelector('.setting-dm-en');
+        var nameVal = nameInp ? nameInp.value.trim() : '';
+        if (!nameVal) return;
+        var dmPhoneInp = li.querySelector('.setting-dm-phone');
+        out.drawing_managers.push({ name: nameVal, english_name: enInp ? enInp.value.trim() : '', phone: dmPhoneInp ? dmPhoneInp.value.trim() : '' });
+      });
+    }
+    var mmUl = document.getElementById('list-measurement_manager');
+    if (mmUl) {
+      mmUl.querySelectorAll('li').forEach(function(li) {
+        var nameInp = li.querySelector('.setting-mm-name');
+        var phoneInp = li.querySelector('.setting-mm-phone');
+        var sortInp = li.querySelector('.setting-mm-sort');
+        var nameVal = nameInp ? nameInp.value.trim() : '';
+        if (!nameVal) return;
+        var sortRaw = sortInp ? sortInp.value.trim() : '';
+        var sortVal = sortRaw !== '' ? (parseInt(sortRaw, 10) || 999) : 999;
+        out.measurement_managers.push({ name: nameVal, phone: phoneInp ? phoneInp.value.trim() : '', sort_order: sortVal });
+      });
+    }
+    // 시공자 목록이 렌더되지 않았으면 key 자체를 보내지 않는다 — 빈 배열을 보내면
+    // 서버 merge 가 삭제로 해석해 마스터가 통째로 지워진다(서버는 key 부재를 보존으로 처리).
+    var workerUl = document.getElementById('list-construction_workers');
+    if (workerUl) {
+      out.construction_workers = [];
+      workerUl.querySelectorAll('li').forEach(function(li) {
+        var nameInp = li.querySelector('.setting-worker-name');
+        var capInp = li.querySelector('.setting-worker-capacity');
+        var offInp = li.querySelector('.setting-worker-off-dates');
+        var nameVal = nameInp ? nameInp.value.trim() : '';
+        if (!nameVal) return;
+        var capRaw = capInp ? capInp.value.trim() : '';
+        // 빈 값/비수는 null 로 보내고 서버가 기본 자수로 떨어뜨린다(DEFAULT_ERP_WORKER_CAPACITY).
+        var capVal = capRaw === '' ? null : parseInt(capRaw, 10);
+        if (isNaN(capVal)) capVal = null;
+        var wPhoneInp = li.querySelector('.setting-worker-phone');
+        out.construction_workers.push({
+          name: nameVal,
+          capacity: capVal,
+          off_dates: parseOffDates(offInp ? offInp.value : ''),
+          phone: wPhoneInp ? wPhoneInp.value.trim() : ''
+        });
+      });
+    }
+    // AS 기사도 같은 규칙 — 목록이 렌더됐을 때만 key 를 보낸다.
+    var asUl = document.getElementById('list-as_technicians');
+    if (asUl) {
+      out.as_technicians = [];
+      asUl.querySelectorAll('input.setting-input').forEach(function(inp) {
+        var v = inp.value.trim();
+        if (v && out.as_technicians.indexOf(v) === -1) out.as_technicians.push(v);
+      });
+    }
+    // 발주사 선택지도 같은 규칙 — 목록이 렌더됐을 때만 key 를 보낸다.
+    var ordUl = document.getElementById('list-orderer_options');
+    if (ordUl) {
+      out.orderer_options = [];
+      ordUl.querySelectorAll('input.setting-input').forEach(function(inp) {
+        var v = inp.value.trim();
+        if (v && out.orderer_options.indexOf(v) === -1) out.orderer_options.push(v);
+      });
+    }
+    // 별도 시공도 같은 규칙 — 목록이 렌더됐을 때만 key 를 보낸다(종류 = 고른 단추 값).
+    var sepUl = document.getElementById('list-separate_installers');
+    if (sepUl) {
+      out.separate_installers = [];
+      sepUl.querySelectorAll('li').forEach(function(li) {
+        var nameInp = li.querySelector('.setting-sep-name');
+        var kindInp = li.querySelector('input[type="radio"]:checked');
+        var nameVal = nameInp ? nameInp.value.trim() : '';
+        if (nameVal) out.separate_installers.push({ name: nameVal, kind: kindInp ? kindInp.value : '' });
+      });
+    }
+    return out;
+  }
+
+  var sepSeq = 0;
+  function separateRowHtml() {
+    sepSeq += 1;
+    var group = 'sep-kind-new-' + sepSeq;
+    return '<input type="text" class="form-control form-control-sm setting-input setting-sep-name" data-key="separate_installers" value="" placeholder="이름 (예: 행거 외주팀)" aria-label="별도 시공 이름">' +
+      '<fieldset class="sep-kind-choice"><legend class="visually-hidden">종류</legend>' +
+      '<label class="sep-kind" data-kind="partner"><input type="radio" name="' + group + '" value="partner">협력사 지방 시공</label>' +
+      '<label class="sep-kind" data-kind="outsource"><input type="radio" name="' + group + '" value="outsource" checked>외주 시공</label>' +
+      '</fieldset>' +
+      '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>';
+  }
+
+  document.querySelectorAll('.btn-add-setting').forEach(function(btn) {
+    var key = btn.dataset.key;
+    var ul = document.getElementById('list-' + key);
+    if (!ul) return;
+    btn.addEventListener('click', function() {
+      var li = document.createElement('li');
+      if (key === 'construction_workers') {
+        li.className = 'list-group-item';
+        li.innerHTML = '<div class="worker-row-compact">' +
+          '<div class="worker-top">' +
+          '<input type="text" class="form-control form-control-sm setting-input setting-worker-name" data-key="construction_workers" value="" placeholder="시공자">' +
+          '<input type="number" class="form-control form-control-sm setting-worker-capacity" value="" placeholder="자수" min="0" step="1">' +
+          '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>' +
+          '</div>' +
+          '<input type="text" class="form-control form-control-sm setting-worker-phone" value="" placeholder="전화번호" inputmode="tel" autocomplete="tel">' +
+          '<input type="hidden" class="setting-worker-off-dates" value="">' +
+          '<div class="worker-calendar-panel d-flex flex-column gap-1">' +
+          '<div class="worker-cal-toolbar">' +
+          '<button type="button" class="worker-cal-nav btn-cal-prev" title="이전 달">&lsaquo;</button>' +
+          '<span class="worker-cal-label"></span>' +
+          '<button type="button" class="worker-cal-nav btn-cal-next" title="다음 달">&rsaquo;</button>' +
+          '</div>' +
+          '<div class="worker-cal-grid"></div>' +
+          '<div class="small text-muted worker-off-count">휴무 0일</div>' +
+          '</div>' +
+          '</div>';
+      } else if (key === 'measurement_manager') {
+        li.className = 'list-group-item d-flex gap-2 align-items-center px-0 measurement-mm-row';
+        li.innerHTML = '<input type="text" class="form-control form-control-sm setting-input setting-mm-name" data-key="measurement_manager" value="" placeholder="담당자">' +
+          '<input type="text" class="form-control form-control-sm setting-mm-phone" value="" placeholder="전화번호" inputmode="tel" autocomplete="tel">' +
+          '<input type="number" class="form-control form-control-sm setting-mm-sort" value="" placeholder="순서" min="0" step="1" title="정렬순서 (숫자가 작을수록 위)">' +
+          '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>';
+      } else if (key === 'drawing_manager') {
+        li.className = 'list-group-item d-flex gap-2 align-items-center px-0 drawing-manager-row';
+        li.innerHTML = '<input type="text" class="form-control form-control-sm setting-input setting-dm-name" data-key="drawing_manager" value="" placeholder="도면담당자">' +
+          '<input type="text" class="form-control form-control-sm setting-dm-en" value="" placeholder="영문 이름 (DREW 표기)">' +
+          '<input type="text" class="form-control form-control-sm setting-dm-phone" value="" placeholder="전화번호" inputmode="tel" autocomplete="tel">' +
+          '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>';
+      } else if (key === 'separate_installers') {
+        li.className = 'list-group-item d-flex gap-2 align-items-center px-0 separate-installer-row';
+        li.innerHTML = separateRowHtml();
+      } else {
+        li.className = 'list-group-item d-flex gap-2 align-items-center px-0';
+        li.innerHTML = '<input type="text" class="form-control form-control-sm setting-input" data-key="' + key + '" value="" placeholder="' + (key === 'construction_time' ? '예: 10:00' : (key === 'as_technicians' ? 'AS 기사 이름' : (key === 'orderer_options' ? '발주사 이름' : '추가 주소'))) + '">' +
+          '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>';
+      }
+      ul.appendChild(li);
+      li.querySelector('.btn-remove-setting').addEventListener('click', function() { li.remove(); });
+      if (key === 'construction_workers') initWorkerCalendar(li);
+    });
+  });
+
+  document.querySelectorAll('.btn-remove-setting').forEach(function(btn) {
+    btn.addEventListener('click', function() { btn.closest('li').remove(); });
+  });
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  // 휴무일 인라인 월력: 셀 클릭 = 휴무 토글. 값은 hidden input(.setting-worker-off-dates)에
+  // 'YYYY-MM-DD, ...' 로 보관하고 collectSettings 가 그대로 읽는다.
+  function renderWorkerCalendar(li, year, month) {
+    var grid = li.querySelector('.worker-cal-grid');
+    var label = li.querySelector('.worker-cal-label');
+    var offInp = li.querySelector('.setting-worker-off-dates');
+    var offCount = li.querySelector('.worker-off-count');
+    if (!grid || !label || !offInp || !offCount) return;
+
+    var offDates = parseOffDates(offInp.value);
+    var first = new Date(year, month, 1);
+    var daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    grid.innerHTML = '';
+    ['일', '월', '화', '수', '목', '금', '토'].forEach(function(d) {
+      var hd = document.createElement('div');
+      hd.className = 'worker-cal-cell is-header';
+      hd.textContent = d;
+      grid.appendChild(hd);
+    });
+    for (var i = 0; i < first.getDay(); i++) {
+      var empty = document.createElement('div');
+      empty.className = 'worker-cal-cell is-empty';
+      grid.appendChild(empty);
+    }
+    for (var day = 1; day <= daysInMonth; day++) {
+      var ds = year + '-' + pad2(month + 1) + '-' + pad2(day);
+      var cell = document.createElement('div');
+      cell.className = 'worker-cal-cell' + (offDates.indexOf(ds) >= 0 ? ' is-off' : '');
+      cell.textContent = day;
+      cell.dataset.date = ds;
+      cell.addEventListener('click', function() {
+        var current = parseOffDates(offInp.value);
+        var idx = current.indexOf(this.dataset.date);
+        if (idx >= 0) current.splice(idx, 1); else current.push(this.dataset.date);
+        offInp.value = current.join(', ');
+        renderWorkerCalendar(li, year, month);
+      });
+      grid.appendChild(cell);
+    }
+    label.textContent = year + '-' + pad2(month + 1);
+    // 화면에 보이는 달의 휴무만 센다(다른 달 것은 넘겨 보아야 센다).
+    var monthPrefix = year + '-' + pad2(month + 1) + '-';
+    var inMonth = offDates.filter(function(d) { return d.indexOf(monthPrefix) === 0; });
+    offCount.textContent = '휴무 ' + inMonth.length + '일';
+  }
+
+  function initWorkerCalendar(li) {
+    if (li.dataset.calInitialized) return;
+    var today = new Date();
+    li.dataset.calYear = String(today.getFullYear());
+    li.dataset.calMonth = String(today.getMonth());
+    li.dataset.calInitialized = '1';
+    [['.btn-cal-prev', -1], ['.btn-cal-next', 1]].forEach(function(pair) {
+      var btn = li.querySelector(pair[0]);
+      if (!btn) return;
+      btn.addEventListener('click', function() {
+        var y = parseInt(li.dataset.calYear, 10);
+        var m = parseInt(li.dataset.calMonth, 10) + pair[1];
+        if (m < 0) { m = 11; y -= 1; } else if (m > 11) { m = 0; y += 1; }
+        li.dataset.calYear = String(y);
+        li.dataset.calMonth = String(m);
+        renderWorkerCalendar(li, y, m);
+      });
+    });
+    renderWorkerCalendar(li, today.getFullYear(), today.getMonth());
+  }
+
+  // 숨은 탭 안에서도 DOM 은 정상 구성되므로 즉시 초기화한다(전역 shown.bs.tab 리스너 불필요
+  // — fragment 재실행마다 document 에 리스너가 누적되는 것을 피한다).
+  document.querySelectorAll('#list-construction_workers > li').forEach(initWorkerCalendar);
+
+  document.getElementById('btn-save-settings').addEventListener('click', function() {
+    var payload = collectSettings();
+    payload.settings_version = settingsVersion;
+    var status = document.getElementById('save-status');
+    status.textContent = '저장 중...';
+    status.classList.remove('text-danger', 'text-success');
+    fetch('/api/erp/shipment-settings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'If-Match': String(settingsVersion)
+      },
+      body: JSON.stringify(payload)
+    }).then(function(r) {
+      return r.json().then(function(data) { return { ok: r.ok, status: r.status, data: data }; });
+    }).then(function(res) {
+      if (res.ok && res.data && res.data.success) {
+        var next = res.data.data && typeof res.data.data.version === 'number' ? res.data.data.version : settingsVersion + 1;
+        settingsVersion = next;
+        if (root) root.dataset.settingsVersion = String(next);
+        status.textContent = '저장되었습니다.';
+        status.classList.add('text-success');
+      } else if (res.status === 409) {
+        status.textContent = '다른 사용자가 먼저 저장했습니다. 새로고침 후 다시 시도하세요.';
+        status.classList.add('text-danger');
+      } else {
+        status.textContent = (res.data && (res.data.error || res.data.message)) || '저장 실패';
+        status.classList.add('text-danger');
+      }
+    }).catch(function() {
+      status.textContent = '오류가 발생했습니다.';
+      status.classList.add('text-danger');
+    });
+  });
+})();
+</script>
+{#- 시공팀 휴무 신청(받아 주기 · 안 됨 · 달력 노랑) — 셸 조각으로 다시 들어와도 문서당 한 번만 싣는다. -#}
+{% if area_is_new('dayoff') %}
+<script data-foms-run-once type="module" src="{{ asset_url('dist/dayoff-admin.js') }}"></script>
+{% else %}
+<script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin-views.js') }}" defer></script>
+<script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin.js') }}" defer></script>
+{% endif %}

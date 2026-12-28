@@ -1,0 +1,73 @@
+{
+  "moves": {
+    "frontend/production_floor/pc/sheet.ts": {
+      "from": [
+        "static/js/production/foms-production-pc-sheet.js:open",
+        "static/js/production/foms-production-pc-sheet.js:close",
+        "static/js/production/foms-production-pc-sheet.js:cellOf as openedCell",
+        "static/js/production/foms-production-pc-sheet.js:onKey"
+      ]
+    },
+    "frontend/production_floor/pc/sheet-page.ts": {
+      "from": [
+        "static/js/production/foms-production-pc-sheet.js:q as piece",
+        "static/js/production/foms-production-pc-sheet.js:writer as canWrite",
+        "static/js/production/foms-production-pc-sheet.js:msg as say",
+        "static/js/production/foms-production-pc-sheet.js:setNote"
+      ]
+    },
+    "frontend/production_floor/pc/sheet-load.ts": {
+      "from": [
+        "static/js/production/foms-production-pc-sheet.js:getJson as receive",
+        "static/js/production/foms-production-pc-sheet.js:load"
+      ]
+    },
+    "frontend/production_floor/pc/sheet-row.ts": {
+      "from": [
+        "static/js/production/foms-production-pc-sheet.js:actButton",
+        "static/js/production/foms-production-pc-sheet.js:colorNode",
+        "static/js/production/foms-production-pc-sheet.js:picNode as pictureNode",
+        "static/js/production/foms-production-pc-sheet.js:rowNode"
+      ]
+    },
+    "frontend/production_floor/pc/sheet-draw.ts": {
+      "from": [
+        "static/js/production/foms-production-pc-sheet.js:renderHead as drawHead",
+        "static/js/production/foms-production-pc-sheet.js:renderRows as drawRows",
+        "static/js/production/foms-production-pc-sheet.js:renderLog as drawHistory",
+        "static/js/production/foms-production-pc-sheet.js:applyRow as updateHomeRows"
+      ]
+    },
+    "frontend/production_floor/pc/sheet-act.ts": {
+      "from": [
+        "static/js/production/foms-production-pc-sheet.js:setBusy",
+        "static/js/production/foms-production-pc-sheet.js:rowOf",
+        "static/js/production/foms-production-pc-sheet.js:showError",
+        "static/js/production/foms-production-pc-sheet.js:focusAfter",
+        "static/js/production/foms-production-pc-sheet.js:track",
+        "static/js/production/foms-production-pc-sheet.js:act as press"
+      ]
+    },
+    "frontend/production_floor/pc/write.ts": {
+      "from": [
+        "static/js/production/foms-production-pc-sheet-write.js:post",
+        "static/js/production/foms-production-pc-sheet-write.js:mark",
+        "static/js/production/foms-production-pc-sheet-write.js:onlyMe",
+        "static/js/production/foms-production-pc-sheet-write.js:check",
+        "static/js/production/foms-production-pc-sheet-write.js:uncheck",
+        "static/js/production/foms-production-pc-sheet-write.js:stepSet",
+        "static/js/production/foms-production-pc-sheet-write.js:askBox",
+        "static/js/production/foms-production-pc-sheet-write.js:hideAsk",
+        "static/js/production/foms-production-pc-sheet-write.js:ask",
+        "static/js/production/foms-production-pc-sheet-write.js:complete",
+        "static/js/production/foms-production-pc-sheet-write.js:afterClose"
+      ]
+    },
+    "frontend/production_floor/pc/write-steps.ts": {
+      "from": [
+        "static/js/production/foms-production-pc-sheet-write.js:copyAttr as copyAttribute",
+        "static/js/production/foms-production-pc-sheet-write.js:swapSheet as refreshSteps"
+      ]
+    }
+  }
+}

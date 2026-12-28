@@ -1,0 +1,245 @@
+/* 종이의 테두리와 아래 표. */
+/* ---- 시트 외곽 테두리(검정 3px) (40,40)-(1440,1000) --------------------- */
+.dws-outer-border {
+  position: absolute;
+  left: 40px;
+  top: 40px;
+  width: 1400px;
+  height: 960px;
+  border: 3px solid #000;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 발주 리스트(우상) — 빨간 굵은 ㄴ자 칸. 쪽번호 칸이 오른쪽 위 모서리를 파고든다.
+   .dws-order-on(form.order_list_on='1')일 때만 보인다. */
+.dws-orderbox {
+  position: absolute;
+  left: 1074px;
+  top: 40px;
+  width: 366px;
+  height: 190px;
+  border: 9px solid #dc2626;
+  box-sizing: border-box;
+  background: #fff;
+  display: none;
+  flex-direction: column;
+  z-index: 3;
+}
+.dws-form.dws-order-on .dws-orderbox { display: flex; }
+.dws-orderbox-title {
+  padding: 4px 76px 0 12px;
+  color: #dc2626;
+  font-size: 27px;
+  font-weight: 900;
+  -webkit-text-stroke: 0.75px #dc2626;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.dws-orderbox-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 12px 6px;
+  font-size: 20px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow: hidden;
+  text-align: left;
+  pointer-events: auto;
+}
+.dws-form.dws-order-on .dws-pagebox {
+  height: 58px;
+  border-left: 9px solid #dc2626;
+  border-bottom: 9px solid #dc2626;
+  background: #fff;
+}
+/* 종이 위 여백(V2 는 화면이 줄어 28px 안팎)에 들어가게 낮게 — 칸 테두리를 가리지 않는다 */
+.dws-orderlist-toggle {
+  position: absolute;
+  top: 3px;
+  right: 52px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  border-radius: 7px;
+  background: #fff;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  cursor: pointer;
+}
+.dws-orderlist-toggle input { width: 13px; height: 13px; margin: 0; }
+.dws-orderlist-toggle[hidden] { display: none; }
+
+.dws-check-on { color: #000; }
+
+/* ---- 페이지 박스(우상) (1374,40)-(1440,89) 외곽 테두리와 상변·우변 밀착 - */
+.dws-pagebox {
+  position: absolute;
+  left: 1374px;
+  top: 40px;
+  width: 66px;
+  height: 49px;
+  border: 3px solid #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+.dws-pageval {
+  font-size: 30px;
+  font-weight: 700;
+  text-align: center;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- 하단 표 상단 가로선(좌/우/하변은 외곽 테두리 공유) 40→1440 y899 2px  */
+.dws-table-frame {
+  position: absolute;
+  left: 40px;
+  top: 899px;
+  width: 1400px;
+  height: 2px;
+  background: #000;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ---- 그리드 라인(검정 1px) ---------------------------------------------- */
+.dws-hline { position: absolute; height: 1px; background: #000; z-index: 2; }
+.dws-vline { position: absolute; width: 1px; background: #000; z-index: 2; }
+
+.dws-hline-ab { left: 40px;  top: 924px; width: 1400px; }  /* A|B (전폭 40–1440) */
+.dws-hline-bc { left: 40px;  top: 949px; width: 1400px; }  /* B|C (전폭 40–1440) */
+.dws-hline-cd { left: 310px; top: 974px; width: 418px; }   /* C|D 부분(손잡이/서랍 310–728) */
+
+.dws-vline-full { top: 899px; height: 101px; }             /* 전행 관통 899–1000 */
+.dws-vline-ab   { top: 899px; height: 50px; }              /* A/B 전용 899–949 */
+.dws-vline-cd   { top: 949px; height: 51px; }              /* C/D 전용 949–1000 */
+
+.dws-v-89   { left: 89px; }
+.dws-v-123  { left: 123px; }
+.dws-v-211  { left: 211px; }
+.dws-v-310  { left: 310px; }
+.dws-v-399  { left: 399px; }
+.dws-v-728  { left: 728px; }
+.dws-v-820  { left: 820px; }
+.dws-v-1227 { left: 1227px; }
+.dws-v-1330 { left: 1330px; }
+
+/* ---- 표 셀 공통 ---------------------------------------------------------- */
+.dws-cell {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1.2;
+  color: #111418;
+  overflow: hidden;
+  padding: 0 4px;
+  z-index: 3;
+  text-align: center;
+}
+.dws-cell-label { font-weight: 700; }
+.dws-cell-value { font-weight: 400; }
+.dws-cell-red { color: #c92a2a; font-weight: 700; }
+.dws-cell-addr {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 6px 8px;
+  white-space: normal;
+  line-height: 1.3;
+}
+/* 편집 중 값 셀 표시 */
+.dws-cell[contenteditable]:focus {
+  outline: 2px solid #1c62d6;
+  outline-offset: -2px;
+  background: #eaf1ff;
+}
+
+/* ---- 표 A행 (top 899, h 25) --------------------------------------------- */
+.dws-c-a-l1       { left: 40px;   top: 899px; width: 83px;  height: 25px; }
+.dws-c-a-l2       { left: 123px;  top: 899px; width: 88px;  height: 25px; }
+.dws-c-a-l3       { left: 211px;  top: 899px; width: 99px;  height: 25px; }
+.dws-c-a-l4       { left: 310px;  top: 899px; width: 89px;  height: 25px; }
+.dws-c-a-product  { left: 399px;  top: 899px; width: 329px; height: 25px; }
+.dws-c-a-l5       { left: 728px;  top: 899px; width: 92px;  height: 25px; }
+.dws-c-a-sitespec { left: 820px;  top: 899px; width: 407px; height: 25px; }
+.dws-c-a-l6       { left: 1227px; top: 899px; width: 103px; height: 25px; }
+.dws-c-a-sales    { left: 1330px; top: 899px; width: 110px; height: 25px; }
+
+/* ---- 표 B행 (top 924, h 25) --------------------------------------------- */
+.dws-c-b-cdate    { left: 40px;   top: 924px; width: 83px;  height: 25px; }
+.dws-c-b-cname    { left: 123px;  top: 924px; width: 88px;  height: 25px; }
+.dws-c-b-phone    { left: 211px;  top: 924px; width: 99px;  height: 25px; white-space: pre-line; line-height: 1.1; }
+.dws-c-b-l1       { left: 310px;  top: 924px; width: 89px;  height: 25px; }
+.dws-c-b-color    { left: 399px;  top: 924px; width: 329px; height: 25px; }
+.dws-c-b-l2       { left: 728px;  top: 924px; width: 92px;  height: 25px; }
+.dws-c-b-w300     { left: 820px;  top: 924px; width: 407px; height: 25px; }
+.dws-c-b-l3       { left: 1227px; top: 924px; width: 103px; height: 25px; }
+.dws-c-b-mphone   { left: 1330px; top: 924px; width: 110px; height: 25px; }
+
+/* ---- 표 C/D행 (C top 949, D top 974 / span h 51) ------------------------ */
+.dws-c-cd-addrlabel  { left: 40px;   top: 949px; width: 49px;  height: 51px; }
+.dws-c-cd-addr       { left: 89px;   top: 949px; width: 221px; height: 51px; }
+.dws-c-c-handlelabel { left: 310px;  top: 949px; width: 89px;  height: 25px; }
+.dws-c-c-handle      { left: 399px;  top: 949px; width: 329px; height: 25px; }
+.dws-c-d-drawerlabel { left: 310px;  top: 974px; width: 89px;  height: 26px; }
+.dws-c-d-drawer      { left: 399px;  top: 974px; width: 329px; height: 26px; }
+.dws-c-cd-etclabel   { left: 728px;  top: 949px; width: 92px;  height: 51px; }
+.dws-c-cd-misc       { left: 820px;  top: 949px; width: 407px; height: 51px; }
+.dws-c-cd-logo       { left: 1227px; top: 949px; width: 213px; height: 51px; }
+
+/* ---- 로고 셀 ------------------------------------------------------------- */
+.dws-c-cd-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: pointer;
+  z-index: 3;
+}
+.dws-logo-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.dws-logo-img { max-width: 96%; max-height: 88%; object-fit: contain; }
+.dws-logo-img[hidden] { display: none; }
+
+/* ---- DREW 라인 (right 1440 정렬, y 1006–1029, 18px) --------------------- */
+.dws-drew {
+  position: absolute;
+  right: 38px;
+  top: 1006px;
+  width: 600px;
+  height: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111418;
+}
+.dws-drew-val { min-width: 40px; display: inline-block; }
+.dws-drew-val[contenteditable]:focus {
+  outline: 2px solid #1c62d6;
+  outline-offset: 1px;
+  background: #eaf1ff;
+}

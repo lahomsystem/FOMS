@@ -1,0 +1,12 @@
+/* 출고 일정판이 늘 싣는 모양. 뒤의 것이 앞의 것을 이기므로 차례를 바꾸지 않는다.
+   상차 줄 · 준비 배지 · 휴대폰 일정 · PC 표 · 협력사 희망 판은 필요한 화면에서만 싣도록 따로 내보낸다(entries.json). */
+@import './styles/phone-cards.css';
+@import './styles/pc-columns.css';
+@import './styles/tablet-frame.css';
+@import './styles/tablet-grid.css';
+@import './styles/name-board.css';
+@import './styles/tablet-name-board.css';
+@import './styles/load-pick.css';
+@import './styles/pc-cards.css';
+@import './styles/side-sheet.css';
+@import './styles/separate-install.css';

@@ -1,0 +1,10 @@
+{
+  "moves": {
+    "frontend/measure/board/dashboard.ts": {
+      "about": "실측 현황 표에서 칸을 고치고 줄을 펼친다.",
+      "from": [
+        "static/js/measurement/dashboard.js:initMeasurementDashboard"
+      ]
+    }
+  }
+}

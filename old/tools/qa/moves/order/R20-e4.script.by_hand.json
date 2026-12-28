@@ -1,0 +1,270 @@
+{
+  "purgeLegacyLocalStorage": {
+    "why": "지우다 난 오류를 삼키는 일을 removeKey 하나로 모았다. 지우는 자리는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::직원을 가리지 않던 옛 자리를 지운다"
+  },
+  "isAddDraftMode": {
+    "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다. 돌려주는 값은 참 · 거짓으로만 맞췄다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::손을 멈추고 0.7초 뒤 이 기기에, 2.5초 뒤 서버에 적는다"
+  },
+  "resolvedEditOrderId": {
+    "why": "카드가 없을 때와 번호가 0 이하일 때를 한 줄로 적었다. 두 때 모두 전처럼 0 을 준다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::주문 번호가 화면에만 적혀 있어도 그 주문의 자리에 적는다"
+  },
+  "isEditMode": {
+    "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::고친 것만 0.7초 뒤 이 기기에 적고 서버에는 보내지 않는다"
+  },
+  "saveEditLocal": {
+    "why": "빈 값을 건너뛰는 글만 새 꼴로 적었다. 적는 때와 적는 값은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::고친 것만 0.7초 뒤 이 기기에 적고 서버에는 보내지 않는다"
+  },
+  "readLocal": {
+    "why": "읽다 난 오류를 null 로 바꾸는 일을 readJson 하나로 모았다. 글이 없거나 깨졌으면 전처럼 null 이다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::끊긴 동안 이 기기에만 쓴 글을 묻고, 이어쓰면 이어서 저장한다"
+  },
+  "clearLocal": {
+    "why": "지우다 난 오류를 삼키는 일을 removeKey 하나로 모았다. 지우는 자리는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::빈 양식은 어디에도 적지 않고, 쓰던 것을 지우면 이 기기의 것도 지운다"
+  },
+  "editedParts": {
+    "why": "값을 펼치고 없는 칸을 건너뛰는 글만 새 꼴로 적었다. 나오는 값은 같다. 확인 표시와 잔금 방법을 뺀 결제 칸은 하나씩 옮겨 담지 않고 걸러 담는다. 견줄 때 빼는 칸은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::제품 단가가 붙은 주문은 열어만 봐도 덮지 말라고 답하되, 작업본은 남기지 않는다"
+  },
+  "editCompareJson": {
+    "why": "값을 펼치고 없는 칸을 건너뛰는 글만 새 꼴로 적었다. 나오는 값은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::고친 것만 0.7초 뒤 이 기기에 적고 서버에는 보내지 않는다"
+  },
+  "hasItemPricing": {
+    "why": "값을 펼치고 없는 칸을 건너뛰는 글만 새 꼴로 적었다. 나오는 값은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::제품 단가가 붙은 주문은 열어만 봐도 덮지 말라고 답하되, 작업본은 남기지 않는다"
+  },
+  "draftToken": {
+    "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::같은 초안에 이어 적고, 첫 버전 번호를 그대로 둔다"
+  },
+  "getVal": {
+    "why": "id 로 찾던 것을 형을 줄 수 있는 querySelector 로 바꿨다. 찾는 칸은 같고, 없으면 전처럼 빈 글이다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::손을 멈추고 0.7초 뒤 이 기기에, 2.5초 뒤 서버에 적는다"
+  },
+  "getCheck": {
+    "why": "id 로 찾던 것을 형을 줄 수 있는 querySelector 로 바꿨다. 찾는 칸은 같고, 없으면 전처럼 거짓이다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::손을 멈추고 0.7초 뒤 이 기기에, 2.5초 뒤 서버에 적는다"
+  },
+  "constructionType": {
+    "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::손을 멈추고 0.7초 뒤 이 기기에, 2.5초 뒤 서버에 적는다"
+  },
+  "collectPayload": {
+    "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다. 모으다 오류가 나면 전처럼 빈 채로 간다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::손을 멈추고 0.7초 뒤 이 기기에, 2.5초 뒤 서버에 적는다"
+  },
+  "autosaveCoerceAmount": {
+    "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다. 부르는 곳마다 붙이던 0 보다 큰지 묻는 말도 안으로 옮겨 hasAmount 가 됐다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::빈 양식은 어디에도 적지 않고, 쓰던 것을 지우면 이 기기의 것도 지운다"
+  },
+  "hasPaymentContent": {
+    "why": "묶음이 아니면 빈 묶음으로 보는 일을 group 하나로 모으고, 차례로 묻던 것을 한 줄로 이었다. 보는 칸과 차례는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::빈 양식은 어디에도 적지 않고, 쓰던 것을 지우면 이 기기의 것도 지운다"
+  },
+  "hasEstimatePreviewContent": {
+    "why": "줄마다 칸을 살피는 일을 anyFilled 로 나눴다. 보는 칸은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::빈 양식은 어디에도 적지 않고, 쓰던 것을 지우면 이 기기의 것도 지운다"
+  },
+  "hasMeaningfulContent": {
+    "why": "처음부터 적혀 있던 글을 가려내는 일을 isTyped 로, 품목 칸을 살피는 일을 anyFilled 로 나눴다. 보는 칸은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::빈 양식은 어디에도 적지 않고, 쓰던 것을 지우면 이 기기의 것도 지운다"
+  },
+  "sameValue": {
+    "why": "안에 있던 함수를 값으로 적었다. 단가를 빼고 견주는 것은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::답을 안 한 작업본에는 방금 저장한 것과 번호를 옮겨 적는다"
+  },
+  "takeSavedCells": {
+    "why": "셋 모두 묶음인지 묻는 일을 isGroup 으로 나눴다. 칸마다 고르는 값은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::같은 칸을 둘 다 고쳤으면 번호를 옮기지 않아 다음에 묻게 한다"
+  },
+  "_localTimer": {
+    "why": "처음 값을 적지 않았다. 멈추기 전에는 쓰지 않으니 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::손을 멈추고 0.7초 뒤 이 기기에, 2.5초 뒤 서버에 적는다"
+  },
+  "_serverTimer": {
+    "why": "처음 값을 적지 않았다. 멈추기 전에는 쓰지 않으니 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::손을 멈추고 0.7초 뒤 이 기기에, 2.5초 뒤 서버에 적는다"
+  },
+  "serverBody": {
+    "why": "값을 펼치고 없는 칸을 건너뛰는 글만 새 꼴로 적었다. 나오는 값은 같다. 덮어쓰는 차례도 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::같은 초안에 이어 적고, 첫 버전 번호를 그대로 둔다"
+  },
+  "saveServer": {
+    "why": "보내는 일을 postDraft 로, 저장된 초안의 번호와 버전을 받는 일을 takeSavedDraft 로 나눴다. 보내는 주소 · 글 · 차례는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::앞 저장의 답이 늦어도 다음 글을 이어 보내고, 저장 약속은 둘 다 끝나야 끝난다"
+  },
+  "beaconFlush": {
+    "why": "보내는 일을 postDraft 로 나누고, 떠나도 끊기지 않게 하는 표시만 넘긴다. 보내는 글과 차례는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::빈 양식이면 떠날 때 보내지 않는다"
+  },
+  "schedule": {
+    "why": "타이머 둘을 멈추는 일을 stopTimers 로 나눴다. 기다리는 시간은 0.7초와 2.5초 그대로다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::손을 멈추고 0.7초 뒤 이 기기에, 2.5초 뒤 서버에 적는다"
+  },
+  "updateWaiting": {
+    "why": "바꾸고 빈 것을 걸러 내던 두 번을 한 번에 한다. 남는 것과 차례는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::끊긴 채 여러 번 새로 써도 셋까지 남기고, 하나씩 버리며 다음 것을 묻는다"
+  },
+  "collectWaiting": {
+    "why": "목록을 잇는 글만 새 꼴로 적었다. 모으는 것과 차례는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::끊긴 채 여러 번 새로 써도 셋까지 남기고, 하나씩 버리며 다음 것을 묻는다"
+  },
+  "offerWaiting": {
+    "why": "맨 앞 것을 먼저 꺼내 있는지 본다. 묻는 것과 돌려주는 값은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::끊긴 채 여러 번 새로 써도 셋까지 남기고, 하나씩 버리며 다음 것을 묻는다"
+  },
+  "addWaiting": {
+    "why": "목록을 잇는 글만 새 꼴로 적었다. 맨 앞에 넣는 것은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::끊긴 채 새로 쓰던 글을 두고 이어쓰면 새로 쓴 글도 다음에 묻는다"
+  },
+  "dropWaiting": {
+    "why": "안에 있던 함수를 값으로 적었다. 빼는 것은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::끊긴 채 여러 번 새로 써도 셋까지 남기고, 하나씩 버리며 다음 것을 묻는다"
+  },
+  "followRecordVersion": {
+    "why": "저장된 주문에서만 도는 자리라 작업본 자리를 workStorageKey 로 찾는다. 그때 두 이름이 가리키는 자리는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::올라간 버전 번호를 쓰던 작업본과 기다리는 작업본에 옮긴다"
+  },
+  "showRestoreBanner": {
+    "why": "띠를 감추는 한 줄을 안에 바로 적고, 이어쓰기와 버리기를 resume · discard 로 나눴다. 단추마다 하는 일과 차례는 같다. 처음에 숨기던 스타일이 클래스로 바뀌어, 켤 때 그 클래스도 뗀다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::버릴지 물을 때 아니라고 하면 그대로 둔다"
+  },
+  "setTypedAside": {
+    "why": "타이머 둘을 멈추는 일을 stopTimers 로 나눴다. 따로 두는 글과 차례는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::안내를 둔 채 새로 쓴 글은 따로 두고, 먼저 쓰던 초안을 불러온다"
+  },
+  "findOpenDraft": {
+    "why": "불러오는 중 표시를 setLoading 으로 바꾼다. 묻는 주소와 돌려주는 번호는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::이 기기의 글에 서버 초안이 있으면 그 초안에 이어 적는다"
+  },
+  "resumeServerDraft": {
+    "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다. 불러오는 중 표시는 setLoading 으로 바꾼다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::못 불러오면 안내를 다시 띄우고 쓰던 초안으로 돌아간다"
+  },
+  "settleEditSnaps": {
+    "why": "안에 있던 함수를 새 꼴로 적었다. 작업본마다 옮겨 적는 값과 남기는 것은 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::답을 안 한 작업본에는 방금 저장한 것과 번호를 옮겨 적는다"
+  },
+  "start": {
+    "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다. 서버 내용을 기다리는 일을 waitLoaded 로, 저장 단추를 지켜보는 일을 pauseWhileSaving 과 settleAfterSave 로 나눴다. 기다리는 횟수와 묶는 듣기는 같다.",
+    "test": "tests/frontend/order_edit/e4a.test.ts::주문서를 쓰지 않는 화면에서는 시작하지 않는다"
+  },
+  "parseAttachmentsPayload": {
+    "why": "목록인지 묻는 말을 짧게 적고, 끝에서 두 번 빈 목록을 주던 것을 한 번으로 모았다. 주는 값과 경고는 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::첨부 답을 꼴마다 읽는다"
+  },
+  "orderDetailIsImageFile": {
+    "why": "잠깐 담아 두던 값을 바로 읽는다. 가리는 기준은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::그림인지와 열어도 되는 주소인지 가린다"
+  },
+  "sanitizeAttachmentUrl": {
+    "why": "안에서 쓰는 이름만 알아보기 쉽게 바꿨다. 거르는 기준은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::그림인지와 열어도 되는 주소인지 가린다"
+  },
+  "buildDwAttachPanelHtml": {
+    "why": "첨부 하나를 그리는 일을 itemFileHtml 로, 문서를 눌렀을 때 부를 글을 openFileCall 로 나눴다. 만드는 화면 글은 한 글자도 다르지 않다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::품목마다 실측 첨부 칸을 그린다"
+  },
+  "buildMainAttachThumbsHtml": {
+    "why": "첨부 하나를 그리는 일을 thumbHtml 로 나눴다. 만드는 화면 글은 한 글자도 다르지 않다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::첨부를 작은 그림으로 늘어놓는다"
+  },
+  "isViewerType": {
+    "why": "누르는 일을 맡은 함수 안에 있던 것을 밖으로 꺼냈다. 그림과 영상을 가리는 기준은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::첨부를 누르면 함께 넘겨 보거나 하나만 연다"
+  },
+  "registerOrderDetailDrawingViewerGroups": {
+    "why": "크게 보기 창의 그릇이 없으면 먼저 돌아가고, 있으면 그 주문의 그림만 건다. 거는 값은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::품목 그림을 크게 보기 창의 이름으로도 건다"
+  },
+  "resetOrderDetailContainerState": {
+    "why": "다섯 줄로 지우던 표시를 목록으로 돌며 지운다. 지우는 표시는 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::다시 열 때 새로 받도록 남은 표시를 지운다"
+  },
+  "invalidateOrderDetailRuntimeState": {
+    "why": "세 그릇에서 똑같이 지우던 일을 한 번에 돌며 한다. 지우는 것은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::다시 열 때 새로 받도록 남은 표시를 지운다"
+  },
+  "erpNormalizeConstructionWorkerNames": {
+    "why": "이름 하나를 읽는 일을 workerName 으로 나누고, 겹친 이름은 Set 으로 뺀다. 차례와 값은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::시공자 이름을 겹치지 않게 모은다"
+  },
+  "resolveOrderRoleAssignees": {
+    "why": "실측 담당과 도면 담당을 찾는 일을 measurementNames 와 drawingNames 로 나눴다. 찾는 차례와 보이는 글은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::담당자를 주문 내용에서 찾는다"
+  },
+  "buildOrderRoleAssigneesHtml": {
+    "why": "세 번 적던 줄을 line 하나로 모았다. 만드는 화면 글은 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::담당 카드를 그린다"
+  },
+  "patchOrderDetailAttachments": {
+    "why": "위쪽 채우기, 품목 채우기, 걸린 시간 재기, 실패 알리기를 따로 나눴다. 이름으로 찾은 요소는 늘 문서에 붙어 있어 다시 묻지 않는다. 묻고 채우는 차례는 같다.",
+    "test": "tests/frontend/order_edit/e4c.test.ts::첨부를 받아 개수와 칸을 채운다"
+  },
+  "bindInputs": {
+    "why": "누른 것이 요소일 때만 closest 를 부르게 했다. 화면을 누르면 늘 요소가 오므로 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::입금 확인을 눌러도 저장하고, 표시는 2.2초 뒤 감춘다"
+  },
+  "relTime": {
+    "why": "오류를 받아 놓고 쓰지 않던 이름을 뺐다. 적는 글은 같다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::%d 밀리초 전 글은 언제 쓴 것인지 짧게 적는다"
+  },
+  "applyLocalSnapshot": {
+    "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 견적 비우기만 다른 파일의 것이라 있을 때 부른다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::입금 확인은 서버에서 막 받은 것을 두고, 손으로 넣은 견적 줄은 작업본에서 살린다"
+  },
+  "restoredStage": {
+    "why": "돌려줄 단계가 하나도 없으면 빈 글자를 준다. 단계 칸을 채우는 쪽은 둘을 똑같이 다룬다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::입금 확인은 서버에서 막 받은 것을 두고, 손으로 넣은 견적 줄은 작업본에서 살린다"
+  },
+  "offerAddDraft": {
+    "why": "서버가 고친 때를 비워 보내면 0 으로 본다고 드러내 적었다. 옛 코드도 빈 값을 0 과 견줬다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::숫자가 없으면 서버가 준 글 %s 로 읽는다"
+  },
+  "mql": {
+    "why": "불러오기만 해서는 아무 일도 하지 않게 함수로 바꿨다. 주문서인지 확인한 뒤 한 번만 부르는 것은 같다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::두 폼을 싣지 않는 화면에서는 지켜보지 않다가, 주문서로 옮기면 한 번만 묶는다"
+  },
+  "isDirtyNow": {
+    "why": "저절로 저장하기가 있는지 묻는 갈래를 ?. 로 줄였다. 없으면 고친 것이 없다고 보는 것은 같다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::고친 것이 없으면 바로 새로 고친다"
+  },
+  "FIELD_MAP": {
+    "why": "네 칸 모두 켜져 있어 아무것도 가르지 못하던 critical 을 빼고 서버 자리만 남겼다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::[저장]을 누르면 저장하고 5초 안에 되돌릴 수 있다"
+  },
+  "toast": {
+    "why": "띠를 찾거나 만드는 일을 toastBox 로 나누고, 값을 읽지 않던 undoTimer 를 뺐다. 뜨는 글과 시간은 같다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::[저장]을 누르면 저장하고 5초 안에 되돌릴 수 있다"
+  },
+  "patchField": {
+    "why": "화면이 열린 주문의 번호와 고친 때를 스크립트 값이 아니라 화면마다 만드는 묶음(OpenOrder)으로 넘긴다. 옛 스크립트가 다시 실릴 때마다 새 값을 만들던 것과 같다. 답을 받는 일을 takeAnswer 로, 알리는 일을 tellSaved 로 나누고, 되돌릴 값이 있는지와 늘 같던 critical 과 아무도 읽지 않던 참 · 거짓을 뺐다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::저장이 끝나기 전에 다른 주문으로 옮겨도 늦은 답과 실행 취소는 처음 주문의 것이다"
+  },
+  "itemIndexFromRow": {
+    "why": "목록을 배열로 바꾸는 말만 Array.from 으로 바꿨다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::품목 줄의 [저장]은 그 줄의 금액과 날짜만 저장한다"
+  },
+  "bindHeaderFields": {
+    "why": "화면이 열린 주문의 번호와 고친 때를 스크립트 값이 아니라 화면마다 만드는 묶음(OpenOrder)으로 넘긴다. 옛 스크립트가 다시 실릴 때마다 새 값을 만들던 것과 같다. 네 칸 모두 [저장]을 눌러야 하므로, 돌지 않던 바로 저장하는 갈래를 뺐다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::[저장]을 누르면 저장하고 5초 안에 되돌릴 수 있다"
+  },
+  "bindItemDelegation": {
+    "why": "화면이 열린 주문의 번호와 고친 때를 스크립트 값이 아니라 화면마다 만드는 묶음(OpenOrder)으로 넘긴다. 옛 스크립트가 다시 실릴 때마다 새 값을 만들던 것과 같다. 칸을 떠날 때를 saveOnLeave 로, 줄의 [저장]을 saveRow 로 나눴다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::칸을 떠나면 0.4초 뒤 저장하고, 그 안에 다시 떠나면 한 번만 보낸다"
+  },
+  "loadUpdatedAt": {
+    "why": "화면이 열린 주문의 번호와 고친 때를 스크립트 값이 아니라 화면마다 만드는 묶음(OpenOrder)으로 넘긴다. 옛 스크립트가 다시 실릴 때마다 새 값을 만들던 것과 같다. 못 받아도 그냥 넘어가는 것은 같다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::고친 때를 못 받아도 저장한다 %#"
+  },
+  "init": {
+    "why": "화면이 열린 주문의 번호와 고친 때를 스크립트 값이 아니라 화면마다 만드는 묶음(OpenOrder)으로 넘긴다. 옛 스크립트가 다시 실릴 때마다 새 값을 만들던 것과 같다. 안내를 적는 일을 showGuide 로 나눴다.",
+    "test": "tests/frontend/order_edit/e4b.test.ts::안내는 한 번만 적고, 늦게 온 품목 스크립트도 부른다"
+  }
+}

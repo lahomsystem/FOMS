@@ -1,0 +1,27 @@
+{# 맨 위 줄 아래에 뜨는 알림 띠와 시트 탭.
+#}    <div class="dws-readonly-banner dws-ui" id="dws-readonly-banner" hidden>
+      열람 전용 — 도면 담당자·도면팀 또는 관리자만 편집할 수 있습니다.
+    </div>
+
+    {# 서버에 저장하기 전에 탭이 닫혔을 때, 이 브라우저에 남은 작업을 되살릴지 묻는다. #}
+    <div class="dws-restore-banner dws-ui" id="dws-restore-banner" role="status" hidden>
+      <span id="dws-restore-text">저장되지 않은 작업이 있습니다</span>
+      <button type="button" class="dws-btn dws-btn-primary" id="dws-btn-restore">복원</button>
+      <button type="button" class="dws-btn" id="dws-btn-restore-discard">버리기</button>
+    </div>
+    {# 자동 저장이 멈춘 동안 계속 보인다. 몇 초 뒤 사라지는 알림만 띄우면 저장되지 않는 줄 모르고 계속 그릴 수 있다. #}
+    <div class="dws-autosave-banner dws-ui" id="dws-autosave-banner" role="alert" hidden>
+      <strong>자동 저장이 멈췄습니다.</strong>
+      <span id="dws-autosave-banner-reason"></span>
+      지금 그리는 내용은 저장되지 않고 있습니다 — <strong>저장 버튼</strong>을 눌러 확인해 주세요.
+    </div>
+
+    <div class="dws-tabrow dws-ui">
+      <div class="dws-tabbar" id="dws-tabbar"></div>
+      {# 새 화면의 알림 띠는 종이 자리를 차지하지 않도록 탭 오른쪽에 둔다. #}
+      {% if wizard_ui == 'v2' %}<div class="dws-v2-banner dws-ui" id="dws-v2-banner" role="status" aria-live="polite" hidden></div>{% endif %}
+      {# 예전 화면에는 새 화면으로 가는 단추가 있고, 새 화면에서는 스크립트가 저장 상태 표시를 여기로 옮겨 온다. #}
+      <div class="dws-tabrow-side" id="dws-v2-tabstatus">
+        {% if wizard_ui != 'v2' and can_save %}<button type="button" class="dws-ui-switch-btn" data-dws-ui-switch="v2" title="그림을 칸에 저절로 넣는 새 화면 — 언제든 예전 화면으로 돌아올 수 있어요">새 화면 V2 써 보기</button>{% endif %}
+      </div>
+    </div>

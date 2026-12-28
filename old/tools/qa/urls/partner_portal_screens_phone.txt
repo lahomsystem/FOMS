@@ -1,0 +1,11 @@
+# 휴대폰에만 나오는 것: 홈의 시공 달력과 날 창, 아래 메뉴의 더보기. tools/qa/fixtures/partner_work.py 자료와 함께 돌린다.
+#   python -X utf8 tools/qa/compare_area.py partner_portal <새 코드 폴더> screens
+# 넓은 화면에서는 이 단추들이 숨어 있어 누르지 못한다. 프로필에는 sizes=("phone",) 로 적는다.
+@a2 /partner
+@a2 /partner?cal=2027-01
+@a2 /partner >> [data-pp-day-tile]
+@a2 /partner >> [data-pp-day-open]
+@a2 /partner >> [data-pp-day-tile] >> [data-pp-day-step="1"]
+@a2 /partner >> [data-pp-day-tile] >> [data-pp-day-step="-1"] >> .foms-tower__sheet-icon[data-pp-sheet-close]
+@a2 /partner >> [data-pp-sheet-open="ppMoreSheet"]
+@a2 /partner >> [data-pp-sheet-open="ppMoreSheet"] >> #ppMoreSheet button[data-pp-sheet-close]

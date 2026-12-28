@@ -1,0 +1,111 @@
+{
+  "moves": {
+    "frontend/production_floor/pen/white.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-white.js:MARKERS",
+        "static/js/production/foms-production-pen-white.js:WHITE",
+        "static/js/production/foms-production-pen-white.js:RANGE",
+        "static/js/production/foms-production-pen-white.js:ALPHA as MARKER_OPACITY",
+        "static/js/production/foms-production-pen-white.js:MIN_BOX",
+        "static/js/production/foms-production-pen-white.js:r1 as round",
+        "static/js/production/foms-production-pen-white.js:okWidth",
+        "static/js/production/foms-production-pen-white.js:own as sizedBy",
+        "static/js/production/foms-production-pen-white.js:widthKey",
+        "static/js/production/foms-production-pen-white.js:saved as savedWidths",
+        "static/js/production/foms-production-pen-white.js:keep as keepWidth",
+        "static/js/production/foms-production-pen-white.js:init",
+        "static/js/production/foms-production-pen-white.js:get",
+        "static/js/production/foms-production-pen-white.js:set",
+        "static/js/production/foms-production-pen-white.js:start",
+        "static/js/production/foms-production-pen-white.js:box",
+        "static/js/production/foms-production-pen-white.js:ok",
+        "static/js/production/foms-production-pen-white.js:small",
+        "static/js/production/foms-production-pen-white.js:shape",
+        "static/js/production/foms-production-pen-white.js:drag",
+        "static/js/production/foms-production-pen-white.js:svg",
+        "static/js/production/foms-production-pen-white.js:fill2d",
+        "static/js/production/foms-production-pen-white.js:hit",
+        "static/js/production/foms-production-pen-white.js:sync"
+      ]
+    },
+    "frontend/production_floor/pen/distance.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-erase.js:segDist as toSegment"
+      ]
+    },
+    "frontend/production_floor/pen/erase.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-erase.js:SIZES",
+        "static/js/production/foms-production-pen-erase.js:KEY",
+        "static/js/production/foms-production-pen-erase.js:has",
+        "static/js/production/foms-production-pen-erase.js:load",
+        "static/js/production/foms-production-pen-erase.js:save",
+        "static/js/production/foms-production-pen-erase.js:touchLine as touchesLine",
+        "static/js/production/foms-production-pen-erase.js:touchText as touchesText",
+        "static/js/production/foms-production-pen-erase.js:hits",
+        "static/js/production/foms-production-pen-erase.js:at",
+        "static/js/production/foms-production-pen-erase.js:sync",
+        "static/js/production/foms-production-pen-erase.js:width"
+      ]
+    },
+    "frontend/production_floor/pen/touch-contact.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-touch.js:P_ON",
+        "static/js/production/foms-production-pen-touch.js:P_KEEP",
+        "static/js/production/foms-production-pen-touch.js:P_PART",
+        "static/js/production/foms-production-pen-touch.js:KEY",
+        "static/js/production/foms-production-pen-touch.js:editing",
+        "static/js/production/foms-production-pen-touch.js:inking",
+        "static/js/production/foms-production-pen-touch.js:keep as keepStrongest",
+        "static/js/production/foms-production-pen-touch.js:gate as threshold",
+        "static/js/production/foms-production-pen-touch.js:rub",
+        "static/js/production/foms-production-pen-touch.js:contact"
+      ]
+    },
+    "frontend/production_floor/pen/touch-strokes.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-touch.js:DEBUG",
+        "static/js/production/foms-production-pen-touch.js:LOG_FROM",
+        "static/js/production/foms-production-pen-touch.js:LOG_UNTIL",
+        "static/js/production/foms-production-pen-touch.js:LOG",
+        "static/js/production/foms-production-pen-touch.js:log",
+        "static/js/production/foms-production-pen-touch.js:pt as sample",
+        "static/js/production/foms-production-pen-touch.js:take",
+        "static/js/production/foms-production-pen-touch.js:open",
+        "static/js/production/foms-production-pen-touch.js:rel as since",
+        "static/js/production/foms-production-pen-touch.js:shut",
+        "static/js/production/foms-production-pen-touch.js:drain"
+      ]
+    },
+    "frontend/production_floor/pen/touch-strip.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-touch.js:ROWS",
+        "static/js/production/foms-production-pen-touch.js:n as counts",
+        "static/js/production/foms-production-pen-touch.js:rows",
+        "static/js/production/foms-production-pen-touch.js:strip",
+        "static/js/production/foms-production-pen-touch.js:verdict",
+        "static/js/production/foms-production-pen-touch.js:span as measure",
+        "static/js/production/foms-production-pen-touch.js:extra as pressureLine",
+        "static/js/production/foms-production-pen-touch.js:f2 as two",
+        "static/js/production/foms-production-pen-touch.js:size",
+        "static/js/production/foms-production-pen-touch.js:line as describe",
+        "static/js/production/foms-production-pen-touch.js:note",
+        "static/js/production/foms-production-pen-touch.js:head as deviceLine",
+        "static/js/production/foms-production-pen-touch.js:render",
+        "static/js/production/foms-production-pen-touch.js:sync as show"
+      ]
+    },
+    "frontend/production_floor/pen/touch.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-touch.js:NEAR_MS",
+        "static/js/production/foms-production-pen-touch.js:PALM_R",
+        "static/js/production/foms-production-pen-touch.js:down as judgeDown",
+        "static/js/production/foms-production-pen-touch.js:move as judgeMove",
+        "static/js/production/foms-production-pen-touch.js:wide as isWide",
+        "static/js/production/foms-production-pen-touch.js:refuse as judgeTouch",
+        "static/js/production/foms-production-pen-touch.js:onPointer",
+        "static/js/production/foms-production-pen-touch.js:onMenu"
+      ]
+    }
+  }
+}

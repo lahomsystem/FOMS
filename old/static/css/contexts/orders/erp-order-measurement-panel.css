@@ -1,0 +1,398 @@
+/* ERP Order 실측 일정 미러링 패널 — 실측 대시보드 scheduler geometry 계승 */
+
+/* Shared: measurement dashboard + ERP order panel count badges */
+.erp-scheduler-count-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.erp-scheduler-count-group .badge.erp-scheduler-count--total {
+  background-color: #0d6efd;
+  color: #fff;
+}
+
+.erp-scheduler-count-group .badge.erp-scheduler-count--regional {
+  background-color: #fd7e14;
+  color: #fff;
+}
+
+.erp-scheduler-count-group .badge.erp-scheduler-count--metro {
+  background-color: #198754;
+  color: #fff;
+}
+
+.erp-scheduler-count--total:not(.badge) {
+  background-color: #0d6efd;
+  color: #fff;
+}
+
+.erp-scheduler-count--regional:not(.badge) {
+  background-color: #fd7e14;
+  color: #fff;
+}
+
+.erp-scheduler-count--metro:not(.badge) {
+  background-color: #198754;
+  color: #fff;
+}
+
+/* 실측 일정 아래 '전체 · 지방 · 수도권' 안내 배지 10.5→12px(디자인 점검 2026-11-06). 주문 수정 · 실측 대시보드가 같이 쓴다.
+   주문 수정 화면에서는 바탕색이 없어 흰 글자가 흰 바탕에 묻혀 안 보였다 — 실측 대시보드와 같은 색을 준다. */
+.small > .badge.erp-scheduler-count--total,
+.small > .badge.erp-scheduler-count--regional,
+.small > .badge.erp-scheduler-count--metro {
+  font-size: 0.75rem;
+  color: #fff;
+}
+
+.small > .badge.erp-scheduler-count--total {
+  background-color: #0d6efd;
+}
+
+.small > .badge.erp-scheduler-count--regional {
+  background-color: #fd7e14;
+}
+
+.small > .badge.erp-scheduler-count--metro {
+  background-color: #198754;
+}
+
+#erp-order-measurement-panel.measurement-panel-list {
+  max-height: 360px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 14px 4px 4px;
+  scrollbar-gutter: stable;
+}
+
+#erp-order-measurement-panel .measurement-panel-item {
+  display: block;
+  padding: 5px 8px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  border: 1px solid #f1f3f5;
+  background: #fff;
+  color: #212529;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+#erp-order-measurement-panel .measurement-panel-item:hover {
+  background: #f8f9fa;
+  border-color: #dee2e6;
+}
+
+#erp-order-measurement-panel .measurement-panel-item.is-selected {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.2);
+}
+
+#erp-order-measurement-panel .measurement-panel-item.is-weekend {
+  background: #fff7e6;
+}
+
+#erp-order-measurement-panel .measurement-panel-item.is-holiday {
+  background: #fff1f1;
+}
+
+#erp-order-measurement-panel .measurement-panel-item.is-today {
+  border-color: #198754;
+  box-shadow: 0 0 0 1px rgba(25, 135, 84, 0.25);
+}
+
+#erp-order-measurement-panel .measurement-panel-item-oneline {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#erp-order-measurement-panel .erp-scheduler-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+#erp-order-measurement-panel .erp-scheduler-panel-row .badge {
+  flex: 0 0 auto;
+}
+
+#erp-order-measurement-panel .measurement-panel-date {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+#erp-order-measurement-panel .measurement-panel-day {
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+
+#erp-order-measurement-panel .measurement-panel-item-oneline .badge-count {
+  font-size: 0.85rem;
+  min-width: 24px;
+  padding: 2px 5px;
+}
+
+#erp-order-measurement-panel .erp-scheduler-count-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+#erp-order-measurement-panel .erp-scheduler-count--total {
+  background-color: #0d6efd;
+  color: #fff;
+}
+
+#erp-order-measurement-panel .erp-scheduler-count--regional {
+  background-color: #fd7e14;
+  color: #fff;
+}
+
+#erp-order-measurement-panel .erp-scheduler-count--metro {
+  background-color: #198754;
+  color: #fff;
+}
+
+.erp-order-mobile-form #erp-order-measurement-panel.measurement-panel-list {
+  max-height: 340px;
+}
+
+/* ── 날짜별 실측 건 목록 모달 (화면 정중앙 · 주변 블러) ─────────────────────── */
+.erp-measure-day-modal[hidden] {
+  display: none;
+}
+
+.erp-measure-day-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1085; /* Bootstrap modal(1055) 위 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.erp-measure-day-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.erp-measure-day-modal__dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  max-height: min(calc(80vh / var(--foms-ui-zoom, 1)), 720px);
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+
+.erp-measure-day-modal__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e9ecef;
+  background: #f8f9fa;
+}
+
+.erp-measure-day-modal__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #212529;
+}
+
+.erp-measure-day-modal__day {
+  color: #6c757d;
+  font-weight: 500;
+}
+
+.erp-measure-day-modal__body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.erp-measure-day-modal .erp-scheduler-count-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.erp-measure-day-modal .erp-scheduler-count--total {
+  background-color: #0d6efd;
+  color: #fff;
+}
+
+.erp-measure-day-modal .erp-scheduler-count--regional {
+  background-color: #fd7e14;
+  color: #fff;
+}
+
+.erp-measure-day-modal .erp-scheduler-count--metro {
+  background-color: #198754;
+  color: #fff;
+}
+
+body.erp-measure-day-modal-open {
+  overflow: hidden;
+}
+
+/* 계층: 권역(수도권/지방) > 지역(시·군·구) > 건. 회색 일변도였던 목록에
+   대비를 넣어 훑어볼 때 구분선이 먼저 읽히게 한다. */
+.erp-measure-day-modal .erp-measure-day-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 6px;
+  padding: 3px 11px;
+  border: 1px solid #d7dee9;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+/* 색점은 패널 건수 뱃지 범례와 같은 색(수도권=초록, 지방=주황) — 칩은 밝게 두고
+   의미만 점으로 실어 목록 위에서 무게가 튀지 않게 한다. */
+.erp-measure-day-modal .erp-measure-day-scope::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #198754;
+}
+
+.erp-measure-day-modal .erp-measure-day-scope--regional::before {
+  background: #fd7e14;
+}
+
+.erp-measure-day-modal .erp-measure-day-scope:first-child {
+  margin-top: 0;
+}
+
+.erp-measure-day-modal .erp-measure-day-scope__count {
+  font-weight: 600;
+  font-size: 0.7rem;
+  color: #475569;
+}
+
+.erp-measure-day-modal .erp-measure-day-region {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 12px 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #cfe0ff;
+  color: #1d4ed8;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.erp-measure-day-modal .erp-measure-day-scope + .erp-measure-day-region {
+  margin-top: 6px;
+}
+
+.erp-measure-day-modal .erp-measure-day-region__count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e7f0ff;
+  color: #1d4ed8;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.erp-measure-day-modal .erp-measure-day-case {
+  display: grid;
+  /* 시각 열은 고정 폭 — 문구 길이가 제각각이라도 이름·주소 왼쪽선이 한 줄로 선다. */
+  grid-template-columns: 92px minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 1px;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+
+.erp-measure-day-modal .erp-measure-day-case:hover {
+  background: #f8fafc;
+}
+
+.erp-measure-day-modal .erp-measure-day-time {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  border-color: #c8d8f2;
+  background: #e9f1fd;
+  color: #17427a;
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+  line-height: 1.2;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+/* 시각 미상은 "값이 없음"이라 같은 검정으로 두면 확정 시각과 구분이 안 된다. */
+.erp-measure-day-modal .erp-measure-day-time--unknown {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #9a3412;
+  font-weight: 600;
+}
+
+.erp-measure-day-modal .erp-measure-day-case__name {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  min-width: 0;
+  color: #111827;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.erp-measure-day-modal .erp-measure-day-case__addr {
+  grid-column: 2;
+  grid-row: 2;
+  color: #4b5563;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* 좁은 화면에선 주소가 뱃지 열까지 써서 가로 폭을 온전히 쓴다. */
+@media (max-width: 575.98px) {
+  .erp-measure-day-modal .erp-measure-day-case__addr {
+    grid-column: 1 / -1;
+  }
+}

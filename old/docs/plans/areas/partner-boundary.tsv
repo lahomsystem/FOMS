@@ -1,0 +1,32 @@
+파일(또는 파일:이름)	가야 할 구역	까닭
+foms/services/auth/partner_scope.py	공용 틀 · 로그인(21번)	뺀다. 모든 요청 앞에서 도는 문지기(partner_gate)와 허용 주소 목록이다. 서른 곳이 빌려 쓰고 http.py 가 건다. 새 코드는 옛 자리에서 그대로 부른다
+foms/services/common/partner_order_filter.py	공용 틀 · 로그인(21번)	뺀다. 직원 화면의 주문 목록마다 협력사 주문을 거르는 공용 함수다(완료 구역도 옛 자리에서 부른다)
+static/js/foms/partner-order-filter.js	공용 틀 · 로그인(21번)	뺀다. 직원 화면 여러 곳이 싣는 거르기 단추 스크립트다
+foms/services/notifications/partner_push.py	알림	뺀다. 웹 푸시를 보내는 쪽 코드다
+foms/services/orders/partner_push_marks.py	주문(20번)	뺀다. 주문 화면 템플릿 필터다
+templates/orders/partials/erp_partner_requested_construction.html	주문(20번)	뺀다. 주문 상세에 끼워 넣는 조각이다
+foms/api/shipment/partner_request.py	출고	뺀다. erp_shipment_bp 에 실린 주소 셋(희망일 확인 · 시공 일정 넣기 · 되돌리기)이다. 권한도 출고팀 것이고 출고 화면과 따로 켤 수 없다
+foms/services/partners/request_board.py	출고	뺀다. 출고 화면의 협력사 요청 판을 만든다
+templates/shipment/partials/partner_request_board.html	출고	뺀다. 출고 화면 조각
+templates/shipment/partials/partner_request_chip.html	출고	뺀다. 출고 화면 조각
+templates/shipment/partials/partner_request_drop_button.html	출고	뺀다. 출고 화면 조각
+static/js/shipment/partner-request-board.js	출고	뺀다. 출고 화면 스크립트
+static/css/contexts/shipment/partner-request-board.css	출고	뺀다. 출고 화면 CSS
+static/js/drawing/partner-option-review.js	도면	뺀다. 도면 작업실이 싣는 스크립트다(부르는 주소 /api/orders/<id>/partner-options 는 이 구역 partner_bills 에 남는다)
+foms/web/partner/__init__.py:_partner_nav	협력사(옛 자리에 남김)	섞인 곳. blueprint 에 건 context_processor 라 스위치로 못 가른다. 새 템플릿이 이 값(partner_turn_count · partner_notices · partner_notice_unread)을 그대로 쓴다. blueprint 를 지우는 창에서 partner_portal 로 옮긴다
+foms/web/partner/__init__.py:_pending_notice_queue	협력사(옛 자리에 남김)	섞인 곳. 위 함수가 부른다. 함께 남긴다
+foms/web/admin/partners.py	협력사(partner_admin)	섞인 곳. 관리자 구역의 admin_bp 에 주소 11개를 얹었다. 주소 이름(admin.partners…)은 그대로 두고 이 11개만 partner_admin 스위치에 단다. admin_bp 자체는 관리자 · 기록 구역 것이다
+foms/api/partner/__init__.py:order_logo	협력사(partner_portal)	섞인 곳. 직원 화면(도면)이 부르는 주소인데 협력사 주소 파일에 있다. 허용 목록 밖이라 협력사 계정은 문지기가 막는다. 그대로 옮기고 새 코드도 허용 목록에 넣지 않는다
+foms/services/orders/order_mutation_policy.py:186	주문(20번)	남이 글자로 적은 길(foms.services.partners.statements:can_manage_statements). 옛 파일을 남겨 두고 지우는 창에서 새 길로 돌린다
+foms/services/orders/order_date_sync.py:786	주문(20번)	남이 거는 등록 한 줄(register_partner_construction_date_listener). 옛 것 하나만 건다. 지우는 창에서 새 길로 돌린다
+scripts/maintenance/run_notification_escalation.py	알림(밤 작업)	남이 부르는 밤 작업(remind_unissued_partner_statements). 옛 함수를 그대로 부른다. 지우는 창에서 새 길로 돌린다
+dashboard_control_tower 의 밑줄 이름 일곱	현황판 · 검색(넷째 구역 board)	가져온다. 협력사 시공 달력이 빌려 쓴다. 옛 자리에서 그대로 부르고, 넷째 구역이 지울 때 밑줄 없는 이름으로 내주면 옛 · 새 construction_calendar 를 함께 돌린다
+foms/api/channel/channel_integration.py:run_manual_push	채널톡	가져온다. 발주방 · AS방에 글을 보낸다(바깥으로 나감). 구역 코드는 foms.api 를 못 부르니 바탕의 창구가 있어야 한다
+foms/api/cs/as_orders.py:register_as_from_payload	AS	가져온다. 협력사가 넣은 AS 를 직원 AS 접수와 같은 길로 저장한다. AS 구역이 service 로 내주기 전에는 바탕의 창구로 부른다
+foms/api/files/common.py:get_erp_media_max_size · DRAWING_ATTACHMENT_EXTRA_EXTENSIONS · parse_attachment_item_index	파일 · 공유 링크	가져온다. 올리는 파일의 크기 한도 · 확장자 · 제품 번호 읽기
+foms/api/files/order_routes.py:ATTACHMENT_ADDED · ATTACHMENT_META_UPDATED · emit_attachment_event	파일 · 공유 링크	가져온다. 첨부가 붙었다는 신호를 낸다
+foms/api/files/routes.py:build_file_view_url · build_file_download_url	공용 틀(21번)	가져온다. foms/core/files.py 에 file_view_url · file_download_url 이 이미 있다. 답이 같은지 확인하고 그것으로 바꾼다
+foms/api/notifications:invalidate_badge_cache_for_user_ids · resolve_notification_recipient_user_ids	알림	가져온다. 알림 배지 캐시 비우기 · 받는 사람 찾기
+foms/api/wdcalculator/blueprint.py:load_products	견적 계산기	가져온다. 새 주문 화면의 제품 목록
+foms/web/auth:log_access · role_required	공용 틀(21번)	가져온다. 관리자 화면 11개가 쓴다. 셋째 구역 R3-c0 이 만드는 foms.core.auth.roles_required 로 바꾼다(부르는 꼴이 같은지는 확인 못 함)
+templates/notices/_items.html	알림 · 공지	가져온다. 협력사 공지 화면이 끼워 넣는다. 옛 자리 것을 그대로 쓴다

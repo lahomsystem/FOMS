@@ -1,0 +1,576 @@
+{# 정산 대시보드 body (SETTLE-DASH-01 M3).
+
+   ERP 셸 탭 요청은 이 partial 만 받고, 전체 문서 요청은 cs/settlement_dashboard.html 이
+   같은 partial 을 감싼다(완료 대시보드와 같은 3종 세트 관례).
+
+   **자산 링크가 이 파일 안에 있는 이유(옮기지 마라)**: 이 화면은 ERP 셸 프래그먼트로도
+   들어온다(`wants_erp_shell_tab_body`). full 템플릿의 styles/scripts 블록에 두면
+   프래그먼트 경로에서 **통째로 빠져** 스타일도 기능도 없는 화면이 된다.
+   as_dashboard_body.html:18-25,629-642 · completion_dashboard_body.html:1,108 과 같은 배치다.
+   주소는 `asset_url` 로만 적는다 — Service Worker(staticCacheFirst)가 static 을 캐시하므로
+   버전(`?v=`)이 파일 내용을 따라 바뀌어야 고친 것이 보인다. 자산마다 부르는 곳은 여기 하나다.
+
+   데이터는 전부 `data-aggregates-url` 의 집계 API 에서 fetch 로 가져온다. 템플릿이 JSON 을
+   스크립트로 심는 방식은 금지라 초기 페이로드를 마크업에 넣지 않는다.
+
+   **탭 3종(SETTLE-TABS-01)**: 한 화면·한 라우트 안에서 요약(경영진) · 실무(경리·수금) · 분석을
+   탭으로 가른다. 새 메뉴도 새 URL 도 만들지 않는다. 탭 1 은 기존 화면을 **그대로** 옮긴 것이다.
+   숨은 pane 은 `clientWidth === 0` 이라 그 사이에 그린 차트는 폴백 폭(400px)으로 눌린다 —
+   재렌더 책임은 `dashboard.js` 의 `activateTab()` 에 있다(실측 수치까지 그쪽 주석에 있다). #}
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-dashboard.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-operations.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-products.css') }}">
+{% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-channel.css') }}">{% endif %}
+{% if area_is_new('commission') %}<link rel="stylesheet" href="{{ asset_url('dist/commission.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-commission.css') }}">{% endif %}
+{% if area_is_new('crew_pay') %}<link rel="stylesheet" href="{{ asset_url('dist/crew-pay.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-panel.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-dialogs.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-issues.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-charts.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-settings.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-remake.css') }}">{% endif %}
+<div class="container-fluid erp-dashboard erp-pro erp-settlement erp-mobile-shell"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% if erp_mobile_v2_enabled %}
+    {% set erp_sub_nav_active = 'settlement' %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title">
+      <i class="fas fa-coins"></i>
+      <span>정산 대시보드</span>
+    </h1>
+    <div class="erp-pro-header__actions">
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('erp_completion_page.erp_completion_dashboard') }}">
+        <i class="fas fa-clipboard-check"></i>
+        <span class="d-none d-md-inline">시공 완료</span>
+      </a>
+      {% if not is_sales_freelancer() %}{# 프리랜서는 '/' 가 대시보드로 돌아온다 — 홈 단추 숨김(11-08) #}
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('order_pages.index') }}">
+        <i class="fas fa-home"></i>
+        <span class="d-none d-md-inline">홈</span>
+      </a>
+      {% endif %}
+    </div>
+  </header>
+  {% set erp_sub_nav_active = 'settlement' %}
+  {% include 'partials/shared/erp_sub_nav.html' %}
+  {% if partner_channel_scope %}
+  <div class="alert alert-info" role="status" data-partner-channel-notice data-foms-no-autodismiss>
+    협력사 주문의 정산 자료를 보고 있습니다. 네이버 채널 원장은 전체 채널 자료로,
+    협력사 필터를 해제하면 볼 수 있습니다.
+  </div>
+  {% endif %}
+
+  <div id="foms-settlement-root" class="foms-settle foms-settlement-root"
+    data-foms-settlement-dashboard="1"
+    data-settlement-active-tab="summary"
+    data-aggregates-url="{{ url_for('settlement_api.api_settlement_aggregates') }}">
+
+    {# 탭바는 스트립·필터바보다 **위**다 — 탭이 화면을 가르는 축이고, 스트립(권한·기준시각)과
+       필터바(기간)는 그 아래에서 탭에 딸린다. `role=tab` 버튼 3개 ↔ `role=tabpanel` 3개가
+       id/aria-controls 로 1:1 이고, 좌우 화살표 이동은 JS(onTabKeydown)가 담당한다.
+       선택 상태의 SSOT 는 버튼의 `aria-selected` 와 루트의 `data-settlement-active-tab` 이다
+       — CSS 는 후자만 보고 필터바 노출을 가른다(아래 필터바 주석). #}
+    {# 집중 모드 머리줄(2026-09-02 폭·높이 개편). 평소엔 display:none. 집중 모드에서 공용 크롬
+       (글로벌 헤더·nav·ERP 헤더·서브탭 ≈ 270px)이 접히면 이 한 줄이 화면 이름과 복귀 버튼을 댄다.
+       숨김·표시는 dashboard.js setFocusMode() 의 body 클래스 + CSS `:has()` 스코프가 담당한다. #}
+    <div class="s-focusbar" data-settlement-focusbar>
+      <b>정산 대시보드</b>
+      <span class="s-fb-hint">집중 모드 — 상단 메뉴를 접었습니다. Esc 또는 오른쪽 버튼으로 돌아갑니다.</span>
+      <button type="button" class="s-fb-exit" data-settlement-focus-exit>메뉴 펼치기 (Esc)</button>
+    </div>
+
+    {# 접근성(2026-09-03 리뷰 R4): `role=tablist` 는 `role=tab` 만 자식으로 가져야 한다. 집중 모드
+       버튼·글자 크기 조절기·권한 메타는 같은 탭줄에 살지만 tablist **밖**이라, 안쪽 래퍼가 탭만 감싼다
+       (보조기기가 탭 개수·순회 문맥을 제대로 센다). 겉 `.s-tabs` 는 줄 배치만 맡는다. #}
+    <div class="s-tabs">
+      <div class="s-tabs-list" role="tablist" aria-label="정산 대시보드 화면">
+      <button type="button" class="s-tab" role="tab"
+        id="foms-settle-tab-summary" data-settlement-tab="summary"
+        aria-controls="foms-settle-pane-summary" aria-selected="true" tabindex="0">
+        <span class="s-tab-name">요약</span>
+        <span class="s-tab-hint">경영진</span>
+      </button>
+      <button type="button" class="s-tab" role="tab"
+        id="foms-settle-tab-ops" data-settlement-tab="ops"
+        aria-controls="foms-settle-pane-ops" aria-selected="false" tabindex="-1">
+        <span class="s-tab-name">실무</span>
+        <span class="s-tab-hint">경리·수금</span>
+      </button>
+      <button type="button" class="s-tab" role="tab"
+        id="foms-settle-tab-analytics" data-settlement-tab="analytics"
+        aria-controls="foms-settle-pane-analytics" aria-selected="false" tabindex="-1">
+        <span class="s-tab-name">분석</span>
+      </button>
+      {# 탭 · 제품별(제품군 · 시리즈별 매출, 2026-10-07 승인). 정산 대시보드와 같은 권한이라 게이트가
+         따로 없다 — 내용은 settlement_products_body.html, 동작은 products*.js 가 소유한다. #}
+      <button type="button" class="s-tab" role="tab"
+        id="foms-settle-tab-products" data-settlement-tab="products"
+        aria-controls="foms-settle-pane-products" aria-selected="false" tabindex="-1">
+        <span class="s-tab-name">제품별</span>
+      </button>
+      {# 탭 4 · 채널(네이버) 정산 — ADMIN·회계팀만 본다(NAVER-SETTLE-01 §1). 서버가 마크업째
+         빼므로 그 밖의 사용자에겐 버튼도 pane 도 존재하지 않는다(클라 숨김 금지 원칙).
+         힌트 "정산 예정일 기준" 은 네이버 settleExpectDate 축을 말하는 도메인 문구다 —
+         목업 잔재 배지(같은 낱말)와 무관하다(계약 테스트가 채널 표면을 따로 본다). #}
+      {% if can_view_channel_settlement %}<button type="button" class="s-tab" role="tab"
+        id="foms-settle-tab-channel" data-settlement-tab="channel"
+        aria-controls="foms-settle-pane-channel" aria-selected="false" tabindex="-1">
+        <span class="s-tab-name">네이버 정산</span>
+        <span class="s-tab-hint">정산 예정일 기준</span>
+      </button>{% endif %}
+      {# 탭 · 영업 수수료(FCOMM-01 §2.1, 2026-11-06 승인). 화면 전체가 이미 회계팀 · 관리자 전용이라 게이트가
+         따로 없다 — 내용은 settlement_commission_body.html, 동작은 commission*.js 가 소유한다. #}
+      <button type="button" class="s-tab" role="tab"
+        id="foms-settle-tab-commission" data-settlement-tab="commission"
+        aria-controls="foms-settle-pane-commission" aria-selected="false" tabindex="-1">
+        <span class="s-tab-name">영업 수수료</span>
+      </button>
+      {# 탭 · 설치 시공비(설계서 docs/specs/2026-12-09-installer-pay_SPEC.md §5.4). 내용은 settlement_installer_pay_body.html. #}
+      <button type="button" class="s-tab" role="tab"
+        id="foms-settle-tab-installer-pay" data-settlement-tab="installer-pay"
+        aria-controls="foms-settle-pane-installer-pay" aria-selected="false" tabindex="-1">
+        <span class="s-tab-name">설치 시공비</span>
+      </button>
+      </div>
+      {# 집중 모드 토글 — role=tab 이 아니고 data-settlement-tab 도 없다(탭 순회·activateTab 대상 아님).
+         720px 이하에서는 CSS 가 감춘다(모바일 셸은 접을 크롬이 다르다). #}
+      <button type="button" class="s-tab s-tab--focus" data-settlement-focus aria-pressed="false"
+        title="상단 메뉴를 접고 화면 전체를 씁니다 (Esc 로 복귀)">
+        <span class="s-tab-name">⤢ 집중 모드</span>
+      </button>
+      {# 글자 크기 조절 — 브라우저를 80% 로 축소해 쓰면 11~12px 가 9~10px 로 보인다. 브라우저 확대는
+         화면 전체를 키워 KPI 5열이 잘리므로 이 화면 글자만 단계로 키운다(배율은 루트 CSS 변수 --s-fs,
+         정산 CSS 3파일의 모든 font-size 가 그 변수를 문다). 선택은 localStorage 에 남는다.
+         id 대신 data-settlement-* 훅 — 프래그먼트 스왑 뒤 문서에 id 가 두 벌 생기지 않는다.
+         role=tab 이 아니라 탭 순회·activateTab 대상이 아니다. 720px 이하에서도 보인다. #}
+      <span class="s-fs" role="group" aria-label="글자 크기" data-settlement-fs>
+        <button type="button" class="s-fs__btn" data-settlement-fs-step="-1" aria-label="글자 작게" title="글자 작게">−</button>
+        <span class="s-fs__now" data-settlement-fs-now aria-live="polite">100%</span>
+        <button type="button" class="s-fs__btn" data-settlement-fs-step="1" aria-label="글자 크게" title="글자 크게">+</button>
+      </span>
+      {# 권한 부제는 실제 허용 집합이다. 2026-09-03 사용자 결정으로 열람 집합이
+         **관리자(ADMIN) + 회계팀**으로 좁혀졌다(판정 SSOT: settlement_channel_access
+         .is_accounting_or_admin). 문구를 집합보다 넓게 적으면 화면이 거짓말을 한다.
+         2026-09-02: 별도 `.s-strip` 한 줄(40px)을 없애고 탭줄 오른쪽 메타로 합쳤다 — 크롬이 본문
+         시작을 400px 아래로 밀던 문제. 기준 시각 훅 `data-settlement-stamp` 은 그대로다. #}
+      <span class="s-tabs-meta">
+        <span class="s-who">관리자 · 회계팀 열람 · 매출 인식: 시공일 기준 · 예상 = 시공일 있는 주문 전부 · 실제 = 시공완료(완료 · AS접수 · AS완료)</span>
+        <span class="s-stamp" data-settlement-stamp></span>
+      </span>
+    </div>
+
+    {# 필터바는 **한 벌만** 둔다(탭별 복제 금지). 기간(날짜 범위)은 **네 탭 모두**가 공유하는
+       하나의 상태다(사용자 결정 2026-10-06 — "기간 설정 가능하게, 모든 정산 탭").
+       복제하면 `aria-pressed` 짝이 두 벌이 되어 탭을 오갈 때 조용히 갈리고, JS 쪽
+       `collectEls()` 의 `.s-filterbar`·`granButtons` 단일 배선도 깨진다.
+
+       실무·제품별·네이버 정산 탭은 다른 스크립트(operations.js · products.js · channel.js)라, dashboard.js 가 고른
+       범위를 루트의 `data-settlement-date-range`("시작..끝") 속성 하나에 적고 세 스크립트가 그 속성을
+       관찰한다(탭 활성화 신호 `data-settlement-active-tab` 과 같은 방식 — 새 이벤트를 만들지 않는다).
+       그래프 전용 조작(단위·비교·누적)은 `.s-fb-chart` 로 묶여 요약·분석 밖 세 탭에서 CSS 로 감춘다.
+       `s-hidden` 을 쓰지 않는 이유: 그 클래스는 showState() 의 권한거부 분기가 쓰는 자리다. #}
+    <nav class="s-filterbar" aria-label="기간 설정">
+      <span class="s-fb-label" id="foms-settle-fb-label">기간</span>
+      <span class="s-seg" role="group" aria-labelledby="foms-settle-fb-label">
+        <button type="button" data-settlement-preset="this_month" aria-pressed="true">이번 달</button>
+        <button type="button" data-settlement-preset="last_month" aria-pressed="false">지난 달</button>
+        <button type="button" data-settlement-preset="last_3_months" aria-pressed="false">최근 3개월</button>
+        <button type="button" data-settlement-preset="this_year" aria-pressed="false">올해</button>
+      </span>
+      <span class="s-daterange">
+        <input type="date" class="s-date" data-settlement-date-from aria-label="조회 시작일">
+        <span aria-hidden="true">~</span>
+        <input type="date" class="s-date" data-settlement-date-to aria-label="조회 종료일">
+      </span>
+      <span class="s-fb-chart">
+        <span class="s-seg" role="group" aria-label="그래프 단위">
+          <button type="button" data-settlement-granularity="day" aria-pressed="true">일별</button>
+          <button type="button" data-settlement-granularity="week" aria-pressed="false">주별</button>
+          <button type="button" data-settlement-granularity="month" aria-pressed="false">월별</button>
+        </span>
+        <button type="button" class="s-toggle" data-settlement-compare aria-pressed="true">이전 기간 비교 <span class="s-knob" aria-hidden="true"></span></button>
+        <button type="button" class="s-toggle" data-settlement-cumulative aria-pressed="false">누적 보기 <span class="s-knob" aria-hidden="true"></span></button>
+      </span>
+      <span class="s-scope" data-settlement-range>조회 기간을 불러오는 중입니다.</span>
+      {# 날짜 칸에 잘못된 범위(역전·366일 초과)를 넣으면 조회하지 않고 여기서 이유를 말한다. #}
+      <span class="s-range-error" data-settlement-range-error role="alert" hidden></span>
+      {# 목업 문구("모든 카드가 같은 기간 스코프를 따릅니다")는 실구현에서 사실이 아니다 —
+         미수·aging 은 기간 무관 모집단 전체이고, 단계 카드는 현재 시점 스냅샷이다(SPEC §4.4). #}
+      <span class="s-note s-fb-chart">미수·aging 은 기간과 무관한 전체 집계 · 단계 카드는 현재 시점 스냅샷</span>
+    </nav>
+
+    {# 상태 3종은 서로 다른 노드·다른 문구다. 무음 실패 금지, 권한 실패와 통신 실패 혼동 금지.
+       Bootstrap `.alert` 를 쓰지 않는다 — script.js 가 5초 뒤 자동으로 닫는다.
+
+       **pane 밖 · 루트 직속인 이유**: 집계 fetch 는 요약·분석 두 탭이 **공유**하는 하나의
+       요청이다(필터바와 같은 축). 이 세 노드가 요약 pane 안에 있으면, 분석 탭을 보는 동안
+       fetch 가 실패해도 실패 문구가 `display:none` 인 pane 안에서 켜져 **분석 탭은 아무 설명
+       없이 빈 화면**이 된다 — 이 저장소가 금지하는 무음 실패다. 툴팁과 같은 이유로 여기 둔다.
+       (권한거부는 showState() 가 탭바까지 감추고 요약 탭으로 되돌리므로 어느 탭에서도 보인다.) #}
+    <div class="s-state s-state--loading" data-settlement-loading aria-live="polite">
+      <div class="s-state-title">집계를 불러오는 중입니다…</div>
+      <div class="s-state-detail">시공일 기준 전량 집계라 첫 조회에 몇 초가 걸릴 수 있습니다.</div>
+    </div>
+    <div class="s-state s-state--error s-hidden" data-settlement-error role="alert">
+      <div class="s-state-title">집계를 불러오지 못했습니다.</div>
+      <div class="s-state-detail" data-settlement-error-detail>네트워크 또는 서버 오류입니다.</div>
+      <button type="button" class="s-retry" data-settlement-retry>다시 시도</button>
+    </div>
+    <div class="s-state s-state--denied s-hidden" data-settlement-denied role="alert">
+      <div class="s-state-title">정산 대시보드 열람 권한이 없습니다.</div>
+      <div class="s-state-detail">이 화면은 ADMIN · MANAGER · CS/영업 담당만 볼 수 있습니다. 권한이 필요하면 관리자에게 요청하세요.</div>
+    </div>
+
+    {# ── 탭 1 · 요약(경영진) ────────────────────────────────────────────────────
+       기존 화면을 **한 줄도 고치지 않고** 이 pane 안으로 옮긴 것이다(그리드 · 각주).
+       숨겨질 때 `hidden` 이 붙어 `display:none` 이 되므로 이 안의 차트 호스트는
+       `clientWidth === 0` 이 된다 — 다시 보일 때 JS 가 renderAll 로 되그린다. #}
+    <div class="s-pane" role="tabpanel" id="foms-settle-pane-summary"
+      data-settlement-pane="summary" aria-labelledby="foms-settle-tab-summary" tabindex="0">
+
+      <div class="s-grid" data-settlement-grid>
+
+        <div class="s-kpis s-kpis--3" id="foms-settle-kpis"></div>
+        {% if can_view_channel_settlement %}<div id="foms-settle-ch-strip" data-settlement-ch-strip hidden></div>{% endif %}
+
+        <div class="s-card s-card--main">
+          <div class="s-card-head">
+            <span class="s-card-title">예상 vs 실제 매출</span>
+            <span class="s-card-sub" data-settlement-main-sub>시공일 기준 · 출고가</span>
+            <span class="s-head-right"><span class="s-legend" id="foms-settle-main-legend"></span></span>
+          </div>
+          <div class="s-chart-host" id="foms-settle-main-chart"></div>
+          <div class="s-empty s-hidden" data-settlement-empty="buckets">
+            이 기간에 시공일이 잡힌 주문이 <b>없습니다</b>.<br>
+            기간을 넓히거나 다른 단위(주별 · 월별)로 보세요.
+          </div>
+          {# 완료일 미상 건은 어느 기간 버킷에도 못 들어간다. 암묵 drop 하지 않고 반드시 각주로 낸다. #}
+          <p class="s-cardnote s-hidden" data-settlement-unknown-completion>완료일 미상 건은 기간 합계에서 제외됩니다.</p>
+          <details class="s-tblv">
+            <summary>표로 보기</summary>
+            <div class="s-tblwrap"><table class="s-dt" id="foms-settle-main-table"></table></div>
+          </details>
+        </div>
+
+        <div class="s-side">
+          <div class="s-card" id="foms-settle-settle-status">
+            <div class="s-card-head">
+              <span class="s-card-title">정산 처리 현황</span>
+              <span class="s-card-sub" data-settlement-status-sub>기간 완료 건 기준</span>
+            </div>
+            <div data-settlement-status-body></div>
+            {# 운영 실데이터는 이 카드가 **전부 0** 이다. 0 을 막대/원으로 그리면 빈 카드로 보인다. #}
+            <div class="s-empty s-hidden" data-settlement-empty="settlement_status">
+              이 기간에 기록된 <b>정산 처리 내역이 없습니다</b>.<br>
+              청구 · 현금영수증 발행 · AS 유상 확정 · 부서 귀속 차감이 모두 0건입니다.
+            </div>
+          </div>
+        </div>
+
+        <div class="s-card s-card--aging">
+          <div class="s-card-head">
+            <span class="s-card-title">미수금 aging</span>
+            <span class="s-card-sub" data-settlement-aging-sub>잔금 입금 미확인 · 기간 무관 전체</span>
+          </div>
+          <div class="s-chart-host" id="foms-settle-aging-chart"></div>
+          <p class="s-aging-note s-hidden" data-settlement-aging-critical><i class="s-fdot"></i><span data-settlement-aging-critical-text></span></p>
+          {# aging 은 완료일이 있어야 경과일이 나온다. 완료일 미상 미수는 버킷 밖에 따로 센다. #}
+          <p class="s-cardnote s-hidden" data-settlement-aging-unknown>완료일 미상 미수는 경과일을 산출할 수 없어 버킷 밖에서 따로 셉니다.</p>
+          <div class="s-empty s-hidden" data-settlement-empty="aging">
+            잔금 입금이 확인되지 않은 <b>미수 건이 없습니다</b>.
+          </div>
+        </div>
+
+        <div class="s-card s-card--stages">
+          <div class="s-card-head">
+            <span class="s-card-title">진행 단계별 물린 금액</span>
+            {# 단계 라벨은 API 가 주는 stages[].label(= STAGE_LABELS) 을 그대로 쓴다. 화면에 단계
+               이름을 하드코딩하지 않는다 — 목업이 지어낸 단계가 실화면에 남는 사고를 막는다. #}
+            <span class="s-card-sub" data-settlement-stages-sub>완료 전 주문의 출고가 합 · 현재 시점 스냅샷(기간 스코프 밖)</span>
+          </div>
+          <div class="s-stages" id="foms-settle-stages"></div>
+          <div class="s-empty s-hidden" data-settlement-empty="stages">
+            완료 전 단계에 남아 있는 주문이 <b>없습니다</b>.
+          </div>
+        </div>
+
+        <div class="s-card s-card--channel">
+          <div class="s-card-head">
+            <span class="s-card-title">채널별 매출 비중</span>
+            <span class="s-card-sub" data-settlement-channel-sub>일반 · 라홈</span>
+          </div>
+          {# 두 줄 막대: 실제(시공완료) / 예상(시공일 있는 주문 전부). 칸 이름·순서는 API 의
+             `brand_channels[].label` 그대로다 — 화면이 채널 이름을 정하지 않는다. #}
+          {# 빈 기간이면 이 묶음째 감춘다 — 막대 자리만 비어 남으면 고장으로 읽힌다(스테이징 실화면). #}
+          <div data-settlement-channel-body>
+            <div class="s-chhead"><b>실제 매출</b><span data-settlement-channel-total="actual"></span></div>
+            <div class="s-chbar" id="foms-settle-channel-bar"></div>
+            <div class="s-chhead"><b>예상 매출</b><span data-settlement-channel-total="expected"></span></div>
+            <div class="s-chbar s-chbar--plan" id="foms-settle-channel-plan-bar"></div>
+            <div class="s-chlegend" id="foms-settle-channel-legend"></div>
+          </div>
+          <p class="s-cardnote">라홈 = 발주사 이름에 '라홈'이 들어간 주문 + 네이버 주문 전부 · 일반 = 나머지(하우드 · 숨고 · 대리점 등)</p>
+          <div class="s-empty s-hidden" data-settlement-empty="channels">
+            이 기간에 채널별로 집계할 <b>매출이 없습니다</b>.
+          </div>
+        </div>
+
+      </div>
+
+      <div class="s-foot">
+        출고가 = 품목합 + 배송 − 할인 · 잔금 = 출고가 − 예약금 ·
+        예상 매출 = 진행 단계와 무관하게 시공일이 들어가 있는 주문의 출고가 합(날짜가 아닌 시공일은 제외) ·
+        실제 매출 = 그중 시공완료(완료 · AS 접수 · AS 완료) 주문의 출고가 합 · 달성률 = 실제 ÷ 예상 ·
+        수금은 입금 확인 토글 기반 근사치입니다.
+      </div>
+
+    </div>{# /탭 1 요약 pane #}
+
+    {# ── 탭 2 · 실무(경리·수금) ─────────────────────────────────────────────────
+       이 셸은 자리만 만든다. 내용은 별도 작업이 `#foms-settle-ops-mount` **안쪽**을 채운다
+       (자리표시 <p> 는 그때 지운다). pane 자체와 `role`/`aria-*`/`hidden` 배선은 셸 소유라
+       건드리지 않는다. 이 탭은 기간 스코프 화면이 아니라 필터바가 CSS 로 감춰진다. #}
+    <div class="s-pane" role="tabpanel" id="foms-settle-pane-ops"
+      data-settlement-pane="ops" aria-labelledby="foms-settle-tab-ops" tabindex="0" hidden>
+      <div class="s-pane-mount" id="foms-settle-ops-mount" data-settlement-mount="ops">
+        {% include 'cs/partials/settlement_operations_body.html' %}
+      </div>
+    </div>
+
+    {# ── 탭 3 · 분석 ───────────────────────────────────────────────────────────
+       요약과 같은 기간 스코프 화면이라 필터바를 **공유**한다. 차트를 붙일 때는
+       `#foms-settle-analytics-mount` 안쪽만 채우고, 렌더 함수는 `renderAll()` 에 등록한다 —
+       그래야 탭 활성화·리사이즈 재렌더 경로를 그대로 탄다(숨은 pane 폭 0 함정). #}
+    <div class="s-pane" role="tabpanel" id="foms-settle-pane-analytics"
+      data-settlement-pane="analytics" aria-labelledby="foms-settle-tab-analytics" tabindex="0" hidden>
+      <div class="s-pane-mount" id="foms-settle-analytics-mount" data-settlement-mount="analytics">
+        {# 카드 골격만 서버 렌더다. 값은 요약 탭과 **같은 한 번의 fetch**(집계 API)가 채운다 —
+           탭마다 따로 부르지 않는다. 그리드는 상태 3종과 짝이라 ready 가 아니면 통째로 감춘다
+           (dashboard.js showState). 여기 막대는 전부 CSS % 폭(`--s-bar-pct`)이라 SVG 차트와
+           달리 숨은 pane 폭 0 함정을 타지 않는다 — 그래도 렌더 진입점은 renderAll 하나다. #}
+        <div class="s-agrid" data-settlement-analytics-grid>
+
+          <p class="s-anote">
+            기간 스코프는 위 필터바 한 벌을 요약 탭과 공유합니다 · 미수·aging 은 기간과 무관한
+            전체 집계이고 단계 카드는 현재 시점 스냅샷입니다.
+          </p>
+
+          <div class="s-kpis" id="foms-settle-an-kpis"></div>
+
+          {# ── 매출 추이 비교(목업 v3 의 span8 메인 카드) ────────────────────────
+             요약 탭의 같은 이름 카드와 **같은 데이터·같은 기간 스코프**를 쓴다. 분석 화면만
+             보는 사람이 추세를 보려고 탭을 옮기지 않아도 되게 목업 확정본대로 둔다.
+             복제가 아니라 **같은 렌더 함수를 다른 호스트로 한 번 더 부르는** 구조다
+             (`renderMainChart(ctx, els)` — 요약/분석이 els 묶음만 다르다). 그래야 한쪽만
+             고치는 회귀가 구조적으로 불가능하다. #}
+          <div class="s-card s-span8" id="foms-settle-an-trend-card">
+            <div class="s-card-head">
+              <span class="s-card-title">매출 추이 비교</span>
+              <span class="s-card-sub" data-settlement-an-main-sub>완료일 기준</span>
+              <span class="s-head-right"><span class="s-legend" id="foms-settle-an-main-legend"></span></span>
+            </div>
+            <div class="s-chart-host" id="foms-settle-an-main-chart"></div>
+            <div class="s-empty s-hidden" data-settlement-empty="an_buckets">
+              이 기간에 완료된 주문이 <b>없습니다</b>.<br>
+              기간을 넓히거나 다른 단위(주별 · 월별)로 보세요.
+            </div>
+            <p class="s-cardnote s-hidden" data-settlement-an-unknown-completion>완료일 미상 건은 기간 합계에서 제외됩니다.</p>
+            <details class="s-tblv">
+              <summary>표로 보기</summary>
+              <div class="s-tblwrap"><table class="s-dt" id="foms-settle-an-main-table"></table></div>
+            </details>
+          </div>
+
+          {# ── 채널 비교: 매출 · 건수 · 건당 평균 · 비중 스택 ─────────────────── #}
+          <div class="s-card s-span4" id="foms-settle-an-channel-card">
+            <div class="s-card-head">
+              <span class="s-card-title">채널 비교</span>
+              <span class="s-card-sub" data-settlement-an-channel-sub>일반 · 라홈 · 실제 매출</span>
+            </div>
+            <div class="s-chbar" id="foms-settle-an-channel-bar"></div>
+            <div class="s-tblwrap s-atbl">
+              <table class="s-dt" id="foms-settle-an-channel-table"></table>
+            </div>
+            <div class="s-empty s-hidden" data-settlement-empty="an_channels">
+              이 기간에 채널별로 집계할 <b>완료 주문이 없습니다</b>.
+            </div>
+          </div>
+
+          {# ── 담당자별 매출: ADMIN·MANAGER 전용(SPEC §13.6) ─────────────────────
+             STAFF 에게는 API 가 `managers`/`managers_total` 키를 **payload 에서 빼고** 준다.
+             그래서 이 카드는 "값이 0"이 아니라 **키가 없는** 상태를 만나며, 그때는 빈 카드를
+             그리지 않고 카드째 감춘다(dashboard.js renderAnalyticsManagers). #}
+          <div class="s-card s-span4 s-hidden" id="foms-settle-an-manager-card" data-settlement-manager-card>
+            <div class="s-card-head">
+              <span class="s-card-title">담당자별 매출</span>
+              <span class="s-card-sub" data-settlement-an-manager-sub>기간 · 출고가</span>
+              <span class="s-head-right"><span class="s-legend" id="foms-settle-an-manager-legend"></span></span>
+            </div>
+            <div class="s-blist" id="foms-settle-an-managers"></div>
+            <p class="s-cardnote" data-settlement-an-manager-total></p>
+            <div class="s-empty s-hidden" data-settlement-empty="managers">
+              이 기간에 <b>담당자별로 집계할 완료 주문이 없습니다</b>.
+            </div>
+          </div>
+
+          {# ── 단계별 파이프라인 금액: 라벨은 API `stages[].label` 그대로 ───────── #}
+          <div class="s-card s-span4" id="foms-settle-an-stage-card">
+            <div class="s-card-head">
+              <span class="s-card-title">단계별 파이프라인 금액</span>
+              <span class="s-card-sub">완료 전 주문의 출고가 합 · 현재 시점 스냅샷(기간 스코프 밖)</span>
+              <span class="s-head-right"><span class="s-legend" id="foms-settle-an-stage-legend"></span></span>
+            </div>
+            <div class="s-blist" id="foms-settle-an-stages"></div>
+            <div class="s-empty s-hidden" data-settlement-empty="an_stages">
+              완료 전 단계에 남아 있는 주문이 <b>없습니다</b>.
+            </div>
+          </div>
+
+          {# ── 부서별 정산 차감: 부서명·순서 SSOT 도 API(label) ─────────────────── #}
+          <div class="s-card s-span4" id="foms-settle-an-deduction-card">
+            <div class="s-card-head">
+              <span class="s-card-title">부서별 정산 차감</span>
+              <span class="s-card-sub">기간 완료 건에 기록된 귀속 차감</span>
+            </div>
+            <div class="s-blist" id="foms-settle-an-deductions"></div>
+            <p class="s-cardnote" data-settlement-an-deduction-total></p>
+            <div class="s-empty s-hidden" data-settlement-empty="an_deductions">
+              이 기간 완료 건에 기록된 <b>부서 귀속 차감이 없습니다</b>.
+            </div>
+          </div>
+
+          {# ── 수금 · 미수: 수금은 완료월 귀속 근사치다(실제 입금일 시계열이 아니다) ─ #}
+          <div class="s-card s-span4" id="foms-settle-an-collect-card">
+            <div class="s-card-head">
+              <span class="s-card-title">수금 · 미수 현황</span>
+              <span class="s-card-sub" data-settlement-an-collect-sub>수금=기간 근사 · 미수=기간 무관 전체</span>
+            </div>
+            <div class="s-duo" id="foms-settle-an-collect"></div>
+            <p class="s-cardnote">
+              수금액은 입금 확인 토글 기반 근사치를 <b>완료월에 귀속</b>시킨 값입니다 — 실제 입금일 시계열이 아닙니다.
+            </p>
+            <p class="s-cardnote s-hidden" data-settlement-an-overpaid></p>
+            <div class="s-mrow">
+              <div class="s-mlab"><span data-settlement-an-receivable></span><span>경과일 구간</span></div>
+              <div class="s-blist" id="foms-settle-an-aging"></div>
+            </div>
+            <div class="s-empty s-hidden" data-settlement-empty="an_aging">
+              잔금 입금이 확인되지 않은 <b>미수 건이 없습니다</b>.
+            </div>
+          </div>
+
+          {# ── AS · 정산 처리: 유상/무상/미확정 3분할(합 = as_total_count) ───────── #}
+          <div class="s-card s-span4" id="foms-settle-an-as-card">
+            <div class="s-card-head">
+              <span class="s-card-title">AS · 정산 처리 현황</span>
+              <span class="s-card-sub" data-settlement-an-as-sub>기간 완료 건 기준</span>
+            </div>
+            <div class="s-duo s-duo--3" id="foms-settle-an-as"></div>
+            {# 빈 상태는 3분할 자리 **바로 아래**다 — 그 아래 '정산 청구완료' 미터는 AS 와
+               무관한 지표라 AS 가 0건이어도 계속 그린다(빈 안내가 미터를 설명하지 않게). #}
+            <div class="s-empty s-hidden" data-settlement-empty="an_as">
+              이 기간 완료 건에 <b>AS 로 잡힌 주문이 없습니다</b>.
+            </div>
+            <div id="foms-settle-an-as-meters"></div>
+            <p class="s-cardnote">유상 AS 청구액은 출고가 매출 합계와 별개의 청구 흐름입니다.</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    {# 제품별 pane. 내용물은 별도 파셜이 소유한다(실무·채널 탭과 같은 관례) — pane 의 role/aria-*/hidden
+       배선은 셸 소유라 파셜이 건드리지 않는다. 기간 바는 공유하고 그래프 단위 조작만 CSS 로 감춘다. #}
+    <div class="s-pane" role="tabpanel" id="foms-settle-pane-products"
+      data-settlement-pane="products" aria-labelledby="foms-settle-tab-products" tabindex="0" hidden>
+      <div class="s-pane-mount" id="foms-settle-products-mount" data-settlement-mount="products">
+        {% include 'cs/partials/settlement_products_body.html' %}
+      </div>
+    </div>
+
+    {# 탭 4 pane · 채널(네이버) 정산. 내용물은 별도 파셜이 소유한다(실무 탭과 같은 관례).
+       pane 의 role/aria-*/hidden 배선은 셸 소유라 파셜이 건드리지 않는다. #}
+    {% if can_view_channel_settlement %}<div class="s-pane" role="tabpanel" id="foms-settle-pane-channel"
+      data-settlement-pane="channel" aria-labelledby="foms-settle-tab-channel" tabindex="0" hidden>
+      {% include 'cs/partials/settlement_channel_body.html' %}
+    </div>{% endif %}
+
+    {# 영업 수수료 pane. 내용물은 별도 파셜이 소유한다(실무·채널 탭과 같은 관례) — pane 의 role/aria-*/hidden
+       배선은 셸 소유라 파셜이 건드리지 않는다. 기간 바는 이 탭에서 CSS 로 감춘다(달 하나 단위). #}
+    <div class="s-pane" role="tabpanel" id="foms-settle-pane-commission"
+      data-settlement-pane="commission" aria-labelledby="foms-settle-tab-commission" tabindex="0" hidden>
+      <div class="s-pane-mount" id="foms-settle-commission-mount">
+        {% if area_is_new('commission') %}{% include 'commission/tab.html' %}{% else %}{% include 'cs/partials/settlement_commission_body.html' %}{% endif %}
+      </div>
+    </div>
+
+    {# 설치 시공비 pane — 내용물은 별도 파셜, 동작은 installer-pay-*.js. 기간 바는 CSS 로 감춘다(달 하나 단위). #}
+    <div class="s-pane" role="tabpanel" id="foms-settle-pane-installer-pay"
+      data-settlement-pane="installer-pay" aria-labelledby="foms-settle-tab-installer-pay" tabindex="0" hidden>
+      <div class="s-pane-mount" id="foms-settle-installer-pay-mount">
+        {% if area_is_new('crew_pay') %}{% include 'crew_pay/tab.html' %}{% else %}{% include 'cs/partials/settlement_installer_pay_body.html' %}{% endif %}
+      </div>
+    </div>
+
+    {# 툴팁은 pane 밖 루트 직속이다 — `position: fixed` 라 어느 탭에서든 같은 노드를 쓴다. #}
+    <div class="s-tt" id="foms-settle-tooltip" role="tooltip"></div>
+  </div>
+</div>
+<script src="{{ asset_url('js/settlement/dashboard.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/operations.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-core.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-cards.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-charts.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products-quality.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/products.js') }}" defer></script>
+{% if can_view_channel_settlement %}<script src="{{ asset_url('js/settlement/channel.js') }}" defer></script>{% endif %}
+{% if area_is_new('commission') %}<script src="{{ asset_url('dist/commission.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/settlement/commission-core.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-table.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-edit.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-deduct.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-close.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-closing-detail.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission-peek.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission.js') }}" defer></script>{% endif %}
+{# 설치 시공비 탭 — 조각 12개(파일당 300줄 래칫). 진입점은 installer-pay-table.js, 마지막에 싣는다. #}
+{% if area_is_new('crew_pay') %}<script src="{{ asset_url('dist/crew-pay.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/settlement/installer-pay-num.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-core.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-rules.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-regions.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-extra.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-settings-phone.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-extra.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-override.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues-fix.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues-fix2.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues-region.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-issues.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-edited.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-picks.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-as.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-pending.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-cells.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-check.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-inquiry.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-advance.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail-manual.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-detail.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-close.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-footbar.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-day-close.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-row-menu.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-statement-img.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-adjust.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-charts.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-filters.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-kpis.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-rows.js') }}" defer></script>
+{# 재시공 줄은 detail-cells · adjust · close 의 함수를 감싸므로 rows 다음, 진입점 table 앞에 싣는다. #}
+<script src="{{ asset_url('js/settlement/installer-pay-detail-remake.js') }}" defer></script>
+{# 화면 상태를 주소에 담는다(F5 · 주문 화면 갔다 오기) — url 은 진입점 table 앞, 탭 주소는 맨 끝에 싣는다. #}
+<script src="{{ asset_url('js/settlement/installer-pay-url.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/installer-pay-table.js') }}" defer></script>{% endif %}
+<script src="{{ asset_url('js/settlement/settlement-url-state.js') }}" defer></script>

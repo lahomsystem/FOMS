@@ -1,0 +1,217 @@
+/* 머리 줄 · 탭 · 거르는 칩 · 고른 것을 모아 처리하는 막대. */
+/* 이 화면에만 있는 색과 크기는 여기서 정하고, 나머지는 공용 값을 쓴다. */
+
+.naver-workbench {
+    --wb-line: #dbe1ea;
+    --wb-line-soft: #edf1f6;
+    --wb-muted: #6b7280;
+    --wb-surface-soft: #f6f8fb;
+    /* 이 화면의 강조색 셋. 파랑은 되돌릴 수 있는 것(고름 · 거르기 · 열린 집), 빨강은 되돌릴 수 없는 것(확정된 취소와 반품), 노랑은 아직 확정되지 않은 것(네이버
+       승인 대기)이다. 승인 전의 취소를 빨강으로 칠하면 담당자가 확정된 줄 알고 주문을 접는다. */
+    --wb-accent: #2563eb;
+    --wb-accent-soft: #eaf1ff;
+    --wb-accent-line: #b9d0ff;
+    --wb-danger: #b91c1c;
+    --wb-danger-soft: #fdeaea;
+    --wb-danger-line: #f3c2c2;
+    --wb-warn: #a16207;
+    --wb-warn-soft: #fef6e0;
+    --wb-warn-line: #f0d79a;
+
+    /* 이력의 상태 칸이 더 쓰는 색 셋. 초록은 끝난 일, 보라는 다른 결제와의 관계, 짙은 회색은 앞으로도 할 일이 없는 것이다. 색만으로 가르지 않도록 늘 글자와 함께 쓴다. */
+    --wb-green: #15803d;
+    --wb-green-soft: #e7f6ec;
+    --wb-green-line: #bfe3ca;
+    --wb-violet: #6d28d9;
+    --wb-violet-soft: #f1ebfd;
+    --wb-violet-line: #ddcbfa;
+    --wb-slate: #475569;
+    --wb-slate-soft: #eef2f6;
+    --wb-slate-line: #dfe6ee;
+    /* 화면 위에 이미 붙어 있는 공용 메뉴의 높이. 비켜 주지 않으면 이 화면의 두 줄이 그 밑에 깔려 사라진 것처럼 보인다. 높이가 너비마다 달라 스크립트가 재서 넣고, 여기
+       값은 재기 전에 쓴다. */
+    --wb-nav-h: 67px;
+    /* 글자 크기 배율. 이 화면의 글자 크기는 모두 이 값을 곱한다. 글자 크기 단추가 바꾸고 브라우저에 적어 둔다. */
+    --wb-fs: 1;
+}
+
+/* 글자 크기 단추. 공용 .btn 은 좌우 여백이 커서 좁은 칸에서 글자가 세로로 쪼개지므로 쓰지 않는다. */
+.wb-fs { display: inline-flex; align-items: center; gap: 2px; }
+
+.wb-fs__btn {
+    width: 22px;
+    height: 22px;
+    line-height: 1;
+    padding: 0;
+    border: 1px solid var(--wb-line);
+    border-radius: 5px;
+    background: #fff;
+    color: var(--wb-muted);
+    font-size: 13px;          /* 이 단추는 글자 크기를 따라 커지지 않는다. 커지면 누르던 자리가 움직인다. */
+    cursor: pointer;
+}
+
+.wb-fs__btn:hover:not(:disabled) { background: var(--wb-surface-soft); color: #111827; }
+.wb-fs__btn:disabled { opacity: .35; cursor: default; }
+
+.wb-fs__now {
+    min-width: 34px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--wb-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 머리줄(이름 · 탭 · 사실)과 도구줄(거르기 · 정렬 · 찾기). 아래로 내려가도 몇 집 남았는지와 무엇으로 걸렀는지 보이게 둘 다 위에 붙인다. */
+.wb-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    position: sticky;
+    z-index: 3;
+    background: #fff;
+    border-bottom: 1px solid var(--wb-line);
+    font-size: calc(12px * var(--wb-fs, 1));
+}
+
+.wb-bar--head {
+    top: var(--wb-nav-h, 67px);
+    gap: 14px;
+    padding: 6px 0 0;
+}
+
+/* 도구줄은 머리줄 바로 아래에 붙는다. 글자를 키우면 머리줄도 높아지므로 배율을 곱해 셈한다. 겹치는 순간에는 머리줄이 위로 온다. */
+.wb-bar--tools {
+    top: calc(var(--wb-nav-h, 67px) + 26px + 20px * var(--wb-fs, 1));
+    z-index: 2;
+    padding: 7px 0;
+    margin-bottom: 10px;
+}
+
+.wb-bar__title { font-size: calc(15px * var(--wb-fs, 1)); font-weight: 700; white-space: nowrap; }
+.wb-bar__spacer { flex: 1; }
+
+/* 탭의 숫자가 못 말하는 사실만 흐리게 적는다. */
+.wb-bar__fact { color: var(--wb-muted); white-space: nowrap; }
+.wb-bar__fact b { color: #111827; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wb-bar__fact--quiet { font-size: calc(11px * var(--wb-fs, 1)); }
+
+.wb-bar__locked {
+    font-size: calc(11.5px * var(--wb-fs, 1));
+    color: var(--wb-muted);
+    background: var(--wb-surface-soft);
+    border: 1px solid var(--wb-line);
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.wb-bar__locked b { color: #111827; font-weight: 600; }
+
+/* 두 묶음을 가르는 선 */
+.wb-bar__sep {
+    width: 1px;
+    align-self: stretch;
+    margin: 2px 2px;
+    background: var(--wb-line);
+}
+
+/* 탭. 위에 붙는 것과 바탕은 머리줄이 맡는다. */
+.wb-tabs { display: flex; gap: 2px; }
+
+.wb-tab {
+    display: inline-block;
+    padding: 9px 14px;
+    font-size: calc(13px * var(--wb-fs, 1));
+    font-weight: 600;
+    color: var(--wb-muted);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+}
+
+.wb-tab:hover { color: #111827; text-decoration: none; }
+.wb-tab[aria-selected="true"] { color: var(--wb-accent, #2563eb); border-bottom-color: var(--wb-accent, #2563eb); }
+
+.wb-tab__n {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: var(--wb-surface-soft);
+    font-size: calc(11px * var(--wb-fs, 1));
+    font-weight: 700;
+}
+
+.wb-tab[aria-selected="true"] .wb-tab__n { background: var(--wb-accent-soft, #eaf1ff); color: var(--wb-accent, #2563eb); }
+
+/* 거르는 칩. 같은 목록을 거를 뿐이라 탭처럼 보이지 않게 알약 모양으로 그린다. */
+.wb-chips {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.wb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--wb-line);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: calc(11.5px * var(--wb-fs, 1));
+    color: var(--wb-muted);
+    background: #fff;
+    text-decoration: none;
+}
+
+.wb-chip:hover { background: var(--wb-surface-soft); color: #111827; text-decoration: none; }
+
+.wb-chip[aria-pressed="true"] {
+    background: var(--wb-accent-soft, #eaf1ff);
+    border-color: var(--wb-accent-line, #b9d0ff);
+    color: var(--wb-accent, #2563eb);
+    font-weight: 600;
+}
+
+/* 취소 · 반품 칩은 켰을 때만 붉다. 꺼져 있을 때도 붉으면 사고가 난 것처럼 보인다. */
+.wb-chip--danger[aria-pressed="true"] {
+    background: var(--wb-danger-soft, #fdeaea);
+    border-color: var(--wb-danger-line, #f3c2c2);
+    color: var(--wb-danger, #b91c1c);
+}
+
+/* 칩 안의 집 수 */
+.wb-chip b,
+.wb-chip__n { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* 처리 탭의 칩은 이력 탭의 것보다 한 치수 크다. */
+.wb-chips .wb-chip { padding: 5px 12px; font-size: calc(12px * var(--wb-fs, 1)); }
+
+/* 고른 것이 있을 때만 나타나는 막대. 늘 보이면 여러 집에 한꺼번에 보내는 것이 보통 하는 일처럼 보인다. */
+#wb-bulk {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    padding: 9px 14px;
+    border: 1px solid var(--wb-accent-line, #b9d0ff);
+    border-radius: 8px;
+    background: var(--wb-accent-soft, #eaf1ff);
+    font-size: calc(12.5px * var(--wb-fs, 1));
+}
+
+#wb-bulk.on { display: flex; }
+#wb-bulk-n { font-weight: 700; color: var(--wb-accent, #2563eb); font-variant-numeric: tabular-nums; }
+.wb-bulk__spacer { flex: 1; }
+/* 보내는 중에 적는 글. 비어 있으면 자리를 차지하지 않는다. */
+.wb-bulk__note { font-size: calc(11px * var(--wb-fs, 1)); color: var(--wb-accent, #2563eb); }
+.wb-bulk__note:empty { display: none; }
+
+/* 잠긴 칸을 누르면 줄이 대신 받아 상세가 열린다. 잠긴 칸은 누름을 받지 않아, 마우스가 없는 기기에서는 왜 못 고르는지 읽을 길이 없었다. */
+.wb-pick:disabled { pointer-events: none; }
+/* 공용 .btn 의 여백이 커서 좁은 칸에서 글자가 쪼개진다. 줄바꿈만 막는다. */
+.naver-workbench #wb-bulk .btn { white-space: nowrap; font-size: calc(12px * var(--wb-fs, 1)); }

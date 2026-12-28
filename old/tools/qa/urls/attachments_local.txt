@@ -1,0 +1,7 @@
+# 바로 올리기를 받지 않는 저장소. FOMS_QA_LOCAL_FILES=1 로 띄운다.
+@sales POST /api/upload/session {"filename": "a.png", "size": 1000, "folder": "orders/1/attachments", "category": "measurement"} => 400
+@sales POST /api/upload/session/batch {"files": [{"filename": "a.png", "size": 1000, "client_id": "1"}], "folder": "orders/1/attachments"}
+@sales POST /api/orders/1/attachments/complete {"key": "orders/1/attachments/direct.png", "filename": "direct.png", "category": "measurement", "size": 1000}
+@sales POST /api/orders/1/attachments form {"file": "@png", "category": "measurement"}
+@sales DELETE /api/orders/1/attachments/12
+/api/orders/1/attachments

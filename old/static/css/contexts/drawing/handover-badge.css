@@ -1,0 +1,39 @@
+/* 도면 작업실 목록 — 고객컨펌 뒤 생산 넘김 배지 두 가지(PC 표 · 휴대폰 카드 공용).
+   시안 Dashboard.dc.html L29·L39·L45·L49: 둥근 알약, 굵은 14px 글자, 보라(기다림) · 초록(준비됨). 무채색 금지.
+   배지가 있으면 도면 상태 배지 대신 이것만 그린다(시안 "지금 '고객컨펌' 배지 자리") — 앞 여백은 두지 않는다. */
+.dw-handover-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: calc(14px * var(--foms-fs, 1));
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.dw-handover-badge.is-waiting {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.dw-handover-badge.is-ready {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+/* 휴대폰 도면 목록 칩 셋(확정 대기 · 최종 도면 기다림 · 생산 중) — 색을 입혀 다른 칩과 한눈에 가른다. 무채색 금지.
+   고른 칩(.is-active)은 기본 칩의 파란 고른 모양을 그대로 따른다. */
+.foms-chip.dw-chip--sales:not(.is-active) {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.foms-chip.dw-chip--wait:not(.is-active) {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.foms-chip.dw-chip--prod:not(.is-active) {
+    background: #d1fae5;
+    color: #065f46;
+}

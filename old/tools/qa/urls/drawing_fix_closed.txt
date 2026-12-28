@@ -1,0 +1,14 @@
+# 생산 현장 알람을 끈 서버. 표가 FOMS_PRODUCTION_FLOOR_ALARM=0 을 준다. 저장은 그대로 되고 현장 알람만 가지 않는다.
+# tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 주문: 23 공장 둘 · 24 고치기 요청 · 25 고치는 중.
+@drawing POST /api/orders/24/drawing/fix/start {"targets": [{"key": "orders/24/drawing/plan-1.png"}]}
+@drawing /api/orders/24/drawing/fix/progress
+@drawing POST /api/orders/24/drawing/fix/stop {"targets": [{"key": "orders/24/drawing/plan-1.png"}]}
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/check {"checked": true}
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/check {"checked": false}
+@drawing POST /api/orders/25/drawing/fix/requests/fr_000000000000/reject {"note": "치수가 맞아요"}
+@drawing /api/orders/25/drawing/fix/progress
+@drawing POST /api/orders/23/drawing/sheet-factory {"confirmed": true, "items": [{"key": "orders/23/drawing/plan-1.png", "factory": 2}], "idempotency_key": "qa-move"}
+@drawing /erp/drawing-workbench/23
+@drawing /erp/drawing-workbench/24
+@drawing /erp/drawing-workbench/25

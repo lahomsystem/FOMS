@@ -1,0 +1,40 @@
+# 명세서 화면 넷(목록 · 한 장 · 옵션 채우기 · 빼는 폭 단추)에서 누르는 장면. tools/qa/fixtures/partner_work.py 자료와 함께 돌린다.
+#   python -X utf8 tools/qa/compare_area.py partner_bills <새 코드 폴더> screens
+# 저장하는 단추는 누르지 않는다(서버 자료가 바뀌면 다음 장면이 달라진다). 저장은 behave/partner_bills.py 에서 누른다.
+
+# 목록과 입금
+@cs /erp/partner-statements
+@cs /erp/partner-statements?order=9
+@cs /erp/partner-statements?order=11
+@cs /erp/partner-statements >> [data-ps-issued] .foms-ps__btn
+
+# 한 장: 초안 · 발행 · 수정본 · 취소 · 출고일 없음
+@cs /erp/partner-statements/1
+@cs /erp/partner-statements/2
+@cs /erp/partner-statements/3
+@cs /erp/partner-statements/5
+@cs /erp/partner-statements/6
+@cs /erp/partner-statements/7
+@cs /erp/partner-statements/9
+@cs /erp/partner-statements/11
+@cs /erp/partner-statements/999
+@cs /erp/partner-statements/1 >> [data-pse-drawings] button
+@cs /erp/partner-statements/1 >> [data-pse-groups] button[aria-label="단가 고치기"]
+@cs /erp/partner-statements/1 >> [data-pse-groups] button[aria-label="가로 고치기"]
+@cs /erp/partner-statements/1 >> [data-pse-groups] button[aria-label="옵션 고치기"]
+@cs /erp/partner-statements/1 >> [data-pse-groups] button[aria-label="옵션 고치기"] >> .foms-pse__optfix .pp-optmore
+
+# 옵션 채우기: 빈 주문 둘과 이미 고른 주문
+@cs /erp/partner-statements/orders/1/options
+@cs /erp/partner-statements/orders/2/options
+@cs /erp/partner-statements/orders/9/options
+@cs /erp/partner-statements/orders/1/options >> .foms-pof__base
+@cs /erp/partner-statements/orders/1/options >> .foms-pof__item .pp-optmore
+@cs /erp/partner-statements/orders/1/options >> .foms-pof__item .pp-optmore >> .wd-madd-group__head
+@cs /erp/partner-statements/orders/1/options >> .foms-pof__item .pp-optmore >> .wd-madd-group__head >> .wd-madd-panel__close
+
+# 빼는 폭 단추
+@cs /erp/partner-statements/width-presets
+@cs /erp/partner-statements/width-presets?org=2
+@cs /erp/partner-statements/width-presets >> [data-pwp-add]
+@cs /erp/partner-statements/width-presets >> [data-pwp-rows] .foms-ps__btn--danger

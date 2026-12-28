@@ -1,0 +1,9 @@
+{
+  "moves": {
+    "foms/core/auth.py": {
+      "about": "주문 이력에 남길 사람과 들어온 길을 구한다. 옛 날짜 맞추기 코드에서 그대로 옮겼다.",
+      "from": ["foms/services/order_date_sync.py:_resolve_event_actor_and_source as event_actor_and_source"]
+    }
+  },
+  "lift_imports": true
+}

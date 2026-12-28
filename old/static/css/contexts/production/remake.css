@@ -1,0 +1,95 @@
+/* 생산 첫 화면 재시공 칩 · 카드 — 설계서 docs/specs/2026-12-16-remake-one-item_SPEC.md §6 · 시안 FactoryTablet.dc.html 17-43줄 수치 그대로.
+   home_styles.html 이 재시공이 1건 이상일 때만 싣는다(스위치 꺼짐 · 0건이면 이 파일이 없다).
+   색: 칩 · 배지 = 연한 주황 바탕 + 진한 주황 글(무채색 배지 금지), 카드 테두리 #d9573b, 회색 글 #5b5670, 주 단추 #6c5ce7. */
+
+/* 칩 "재시공 N" — 머리 줄 제목 옆(시안 19줄) */
+.fph-rm-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #ffe3dc;
+  border: 2px solid #d9573b;
+  color: #a12f17;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.fph-rm-chip:hover, .fph-rm-chip:focus-visible { color: #a12f17; background: #ffd5ca; text-decoration: none; }
+
+/* 카드 묶음 — 상태 줄 아래, 탭 본문 위 */
+.fph-rm { display: flex; flex-direction: column; gap: 16px; margin: 0 0 16px; color: #2e2a44; }
+.fph-rm__card {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 2px solid #d9573b;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fph-rm__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fph-rm__no {
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #a12f17;
+  background: #ffe3dc;
+  border-radius: 6px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.fph-rm__who { font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.3; }
+.fph-rm__visit { margin-left: auto; font-size: calc(15px * var(--foms-fs, 1)); color: #5b5670; white-space: nowrap; }
+
+.fph-rm__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fph-rm__left { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.fph-rm__lead { font-size: calc(15px * var(--foms-fs, 1)); color: #5b5670; }
+.fph-rm__item { font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.fph-rm__why {
+  font-size: calc(16px * var(--foms-fs, 1));
+  line-height: 1.6;
+  background: #faf8f5;
+  border-radius: 12px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.fph-rm__pics { display: flex; gap: 10px; flex-wrap: wrap; }
+.fph-rm__pic { display: block; width: 120px; height: 90px; border-radius: 10px; overflow: hidden; background: #e6e0d6; }
+.fph-rm__pic:nth-child(even) { background: #ddd5c8; }
+.fph-rm__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* 확정 도면 칸 — 첫 장 전체(누르면 크게 보기) */
+.fph-rm__draw {
+  border-radius: 12px;
+  background: #f3f0ea;
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: #5b5670;
+}
+.fph-rm__draw img { display: block; max-width: 100%; max-height: 360px; object-fit: contain; }
+
+/* 단추 두 개 — 높이 60 · 18px, [제작 완료 → 출고로]가 두 배 폭 */
+.fph-rm__acts { display: flex; gap: 12px; }
+.fph-rm__start, .fph-rm__done {
+  height: 60px;
+  border-radius: 14px;
+  font-size: calc(18px * var(--foms-fs, 1));
+  font-family: inherit;
+  cursor: pointer;
+}
+.fph-rm__start { flex: 1; border: 1px solid #e0d9ef; background: #ffffff; color: #2e2a44; }
+.fph-rm__done { flex: 2; border: 0; background: #6c5ce7; color: #ffffff; font-weight: 700; }
+.fph-rm__start:disabled { cursor: default; background: #f1eefb; color: #5b4fc4; border-color: #d7d0f3; }
+.fph-rm__done:disabled { cursor: progress; opacity: .6; }
+.fph-rm__card.is-busy { opacity: .75; }
+
+/* 세로 태블릿 · 좁은 화면: 도면 칸을 아래로 */
+@media (max-width: 760px) {
+  .fph-rm__grid { grid-template-columns: minmax(0, 1fr); }
+}

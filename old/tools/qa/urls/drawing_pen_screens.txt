@@ -1,0 +1,30 @@
+# 확정한 도면에 펜으로 쓰는 창을 여는 장면. tools/qa/fixtures/drawing.py 자료와 함께 쓴다.
+# 주문: 1 펜 없음 · 2 펜 있음 · 3 옛 저장 · 4 기록 파일이 깨짐 · 5 그림이 아닌 도면 · 6 담당이 다른 도면팀 · 14 전달만 함 · 23 생산 단계.
+# 저장은 여기서 하지 않는다. drawing_pen_api.txt 가 본다. 휴대폰에는 펜 단추가 없어 PC · 태블릿 크기로만 돌린다.
+
+# 도면팀 칸: 펜 단추가 있는 주문과 없는 주문, 볼 수 있는 사람
+@drawing /erp/drawing-workbench/1
+@drawing /erp/drawing-workbench/2
+@drawing /erp/drawing-workbench/5
+@drawing /erp/drawing-workbench/14
+@drawing /erp/drawing-workbench/23
+@sales /erp/drawing-workbench/2
+/erp/drawing-workbench/2
+
+# 펜 창 열기: 갈래마다
+@drawing /erp/drawing-workbench/1 >> [data-handover-pen]
+@drawing /erp/drawing-workbench/2 >> [data-handover-pen]
+@drawing /erp/drawing-workbench/3 >> [data-handover-pen]
+@drawing /erp/drawing-workbench/4 >> [data-handover-pen]
+@drawing /erp/drawing-workbench/6 >> [data-handover-pen]
+/erp/drawing-workbench/2 >> [data-handover-pen]
+
+# 장 고르기 · 도구 고르기 · 닫기
+@drawing /erp/drawing-workbench/1 >> [data-handover-pen] >> [data-dw-fp-sheet="1"]
+@drawing /erp/drawing-workbench/2 >> [data-handover-pen] >> [data-dw-fp-sheet="1"] >> [data-dw-fp-sheet="0"]
+@drawing /erp/drawing-workbench/1 >> [data-handover-pen] >> [data-pp-tool="marker"]
+@drawing /erp/drawing-workbench/1 >> [data-handover-pen] >> [data-pp-tool="text"]
+@drawing /erp/drawing-workbench/1 >> [data-handover-pen] >> [data-pp-tool="arrow"]
+@drawing /erp/drawing-workbench/1 >> [data-handover-pen] >> [data-pp-tool="white"]
+@drawing /erp/drawing-workbench/2 >> [data-handover-pen] >> [data-pp-tool="erase"]
+@drawing /erp/drawing-workbench/1 >> [data-handover-pen] >> [data-pp-pen="cancel"]

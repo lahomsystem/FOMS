@@ -1,0 +1,230 @@
+{
+  "P.won": {
+    "why": "값이 없을 때 쓰는 '—' 를 상수로 뺐다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.netPay": {
+    "why": "사람이 없을 때 먼저 돌려준다. 고르는 값은 같다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.units": {
+    "why": "값이 없을 때 쓰는 '—' 를 상수로 뺐다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.shortDay": {
+    "why": "글만 받게 꼴을 정하고, 글을 잇는 방법을 바꿨다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.weekday": {
+    "why": "글만 받게 꼴을 정하고, 요일 글자를 상수로 뺐다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.monthOk": {
+    "why": "글만 받게 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.defaultMonth": {
+    "why": "두 자리로 채우는 일을 함수로 뺐다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.daysInMonth": {
+    "why": "변수를 거치지 않고 한 줄로 셈한다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.parseWon": {
+    "why": "입력 칸의 글만 받게 꼴을 정하고, 갈림을 한 줄로 썼다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.parseNum": {
+    "why": "입력 칸의 글만 받게 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.sitesText": {
+    "why": "받는 꼴을 정하고, 글로 온 현장을 먼저 돌려준다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "signed": {
+    "why": "부호 고르는 일을 변수로 나눴다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "monthLabel": {
+    "why": "받는 꼴을 정하고, 글을 잇는 방법을 바꿨다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.kstDay": {
+    "why": "아홉 시간을 상수로 빼고, 글만 받게 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.unitsExact": {
+    "why": "값이 없을 때 쓰는 '—' 를 상수로 뺐다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "dayMin": {
+    "why": "그날 값이 없을 때를 물음표 점으로 읽는다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.dayMinText": {
+    "why": "글을 잇는 방법을 바꿨다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.el": {
+    "why": "태그마다 요소의 형이 정해지게 했다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.add": {
+    "why": "고리를 for…of 로 썼다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.orderLink": {
+    "why": "글을 잇는 방법을 바꿨다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.chip": {
+    "why": "색 이름을 정해 둔 것만 받는다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "failure": {
+    "why": "오류를 만드는 일과 글을 고르는 일을 나눴다. 여기서는 글만 고른다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.request": {
+    "why": "머리글과 본문을 만드는 일, 거절 글을 고르는 일을 함수로 나눴다. 오류에 붙던 status 와 body 는 오류 클래스의 칸이 됐다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.input": {
+    "why": "종류를 글로 받던 것을 글·날짜·숫자마다 함수 하나로 나눴다. 이 함수는 셋이 함께 쓰는 앞부분이다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.textarea": {
+    "why": "빈 값을 고르는 방법을 바꿨다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.field": {
+    "why": "이름표를 칸에 잇는 일을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.fieldHelp": {
+    "why": "글과 막힘 여부의 기본값을 받는 자리에 적었다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.numFormat": {
+    "why": "빈 값을 고르는 방법을 바꿨다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.numValue": {
+    "why": "칸은 늘 있고 그 값은 늘 글이라, 빈 값 살피기를 뺐다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "onType": {
+    "why": "커서를 놓을 자리를 세는 일을 함수로 나눴다. 이 칸은 늘 글 칸이라 커서를 못 옮길 때의 처리는 뺐다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.numBind": {
+    "why": "쓰는 곳이 없던 돌려주는 값을 뺐다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.toast": {
+    "why": "알림 자리는 템플릿이 늘 그리므로 없을 때를 살피지 않는다. 지우는 때는 알림 자리마다 기억한다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.filterState": {
+    "why": "상태를 한 번에 풀어 읽는다. 해는 늘 글이라 글로 바꾸지 않는다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.canWrite": {
+    "why": "물음표 점으로 읽는다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "findPerson": {
+    "why": "고리를 find 로 바꿨다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "say.P.closeSay": {
+    "why": "안내 자리는 템플릿이 늘 그리므로 없을 때를 살피지 않는다",
+    "test": "tests/frontend/crew_pay/tools.test.ts"
+  },
+  "P.openDialog": {
+    "why": "창을 채우기 · 막기 · 저장 · 닫기를 작은 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/dialog.test.ts"
+  },
+  "P.askReason": {
+    "why": "까닭 칸을 창보다 먼저 만든다. 빈칸은 창의 check 가 막으므로 저장할 때 다시 살피지 않는다",
+    "test": "tests/frontend/crew_pay/dialog.test.ts"
+  },
+  "fillContext": {
+    "why": "줄 하나를 만드는 함수로 바꾸고, 줄마다 부르는 일은 창이 한다",
+    "test": "tests/frontend/crew_pay/dialog.test.ts"
+  },
+  "P.urlRead": {
+    "why": "기간과 거르기를 읽는 일을 함수 둘로 나눴다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "P.urlWrite": {
+    "why": "적을 값을 모으는 일을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "P.urlSync": {
+    "why": "기다리는 때를 탭 밖에 기억한다. 다른 화면으로 옮겼으면 적지 않는 것은 같다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "P.urlAfterLoad": {
+    "why": "고른 시공자를 되돌리고 내역 창을 여는 순서는 같다. 조각은 이음 자리로 부른다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "collectEls": {
+    "why": "없는 자리를 그냥 두지 않고 바로 알린다. 다른 조각만 쓰는 자리는 그 조각이 찾는다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "mount": {
+    "why": "화면마다 한 번만 켜는 일은 startScreen 이 하고, 주소 읽기와 누르기 잇기는 main.ts 가 한다. 여기서는 탭만 만든다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "showState": {
+    "why": "보일 것 하나의 이름을 받아 나머지를 숨긴다. 칸마다 바로 숨긴다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "sayMsg": {
+    "why": "마감 안내 글을 상수로 뺐다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "P.redrawList": {
+    "why": "조각을 이음 자리로 부른다. 부르는 차례는 같다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "P.redraw": {
+    "why": "조각을 이음 자리로 부른다. 부르는 차례는 같다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "prunePicked": {
+    "why": "거른 것을 변수에 담아 한 번만 넣는다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "learnMonth": {
+    "why": "거르지 않은 달인지 묻는 일을 함수로 나누고, 날짜는 Set 으로 모은다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "loadYear": {
+    "why": "늦은 답인지 묻는 함수를 받는다. 조각은 이음 자리로 부른다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "loadMonth": {
+    "why": "주소 만들기를 나누고, 늦은 답인지 묻는 함수를 받는다. 조각은 이음 자리로 부른다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "P.reload": {
+    "why": "load 와 하나로 합치고, 못 받았을 때 하는 일을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "ensureLoaded": {
+    "why": "답을 기다리지 않는다는 것을 드러냈다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "bind": {
+    "why": "누른 자리에서 할 일과 사람 찾기를 나눴다. 조각이 스스로 잇던 일은 main.ts 가 조각을 만들 때 한다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  },
+  "watchTabActivation": {
+    "why": "화면이 사라지면 지켜보기를 멈추는 일을 탭의 stops 에 맡긴다",
+    "test": "tests/frontend/crew_pay/tab.test.ts"
+  }
+}

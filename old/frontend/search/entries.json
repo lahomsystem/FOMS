@@ -1,0 +1,4 @@
+{
+  "shared": { "search": "start.ts" },
+  "styles": { "search.css": "main.css" }
+}

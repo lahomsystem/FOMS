@@ -1,0 +1,24 @@
+/* 사용자 수정 화면 '보이는 메뉴' 칸(설계서 2026-12-20 팀별 메뉴 고르기 7-2절 · 시안 docs/plans/mockups/2026-12-20-team-menu-choice.html).
+   기존 양식의 체크 · 작은 안내 글 · 알림 상자를 그대로 쓰고, 열한 줄 배치 · 줄 끝 표시 · 줄 아래 작은 글만 여기서 잡는다. 받을 알림 칸 줄 모양을 따른다. */
+.foms-menu-choice{min-width:0}
+.foms-menu-choice__legend{float:none;width:100%;padding:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.foms-menu-choice__count{font-size:calc(14px * var(--foms-fs, 1));font-weight:400;color:rgba(33,37,41,.75)}
+.foms-menu-choice__team-note{color:#997404}
+.foms-menu-choice__team-note[hidden]{display:none}
+.foms-menu-choice__zero{margin-bottom:12px}
+.foms-menu-choice__zero[hidden]{display:none}
+.foms-menu-choice__rows{margin-top:8px}
+.foms-menu-choice__row{display:flex;align-items:flex-start;gap:10px;min-height:41px;padding:8px 0;border-top:1px solid var(--foms-color-neutral-200,#dde1e6)}
+.foms-menu-choice__row:last-child{border-bottom:1px solid var(--foms-color-neutral-200,#dde1e6)}
+.foms-menu-choice__label{display:flex;flex:1 1 auto;gap:8px;min-width:0;margin:0;cursor:pointer}
+.foms-menu-choice__label .form-check-input{flex:0 0 16px;float:none;margin:4px 0 0}
+.foms-menu-choice__name{font-size:calc(16px * var(--foms-fs, 1));line-height:24px}
+.foms-menu-choice__row.is-off .foms-menu-choice__name{opacity:.5}
+.foms-menu-choice__row.is-off .foms-menu-choice__label{cursor:default}
+.foms-menu-choice__note{display:block;margin-top:1px;font-size:calc(12px * var(--foms-fs, 1));line-height:1.4}
+.foms-menu-choice__note--red{color:var(--foms-color-danger-700,#b91c1c)}
+.foms-menu-choice__note--blue{color:#0a58ca}
+.foms-menu-choice__mark{flex:0 0 auto;margin-top:2px;padding:2px 8px;border:1px solid transparent;border-radius:6px;font-size:calc(12px * var(--foms-fs, 1));font-weight:600;white-space:nowrap}
+.foms-menu-choice__mark[hidden]{display:none}
+.foms-menu-choice__mark--minus{background:#fff3cd;color:#997404;border-color:#ffe69c}
+.foms-menu-choice__mark--plus{background:#d1e7dd;color:#146c43;border-color:#a3cfbb}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+{% include 'partials/shared/layout_head.html' %}
+{% block head %}{% endblock %}
+{% block styles %}{% endblock %}
+</head>
+
+{% set _body_classes = [] %}
+{# Order edit (/edit/<id>) is the canonical ERP order surface reached from mobile
+   queue cards, so it joins the erp-mobile-v2 shell cohort alongside the /erp/* pages.
+   공지사항(/notices)도 모바일 서랍에서 들어오는 화면이라 같은 셸을 쓴다(뒤로 가기 줄 · 아래 탭, 11-11). #}
+{% set _erp_mobile_v2_surface = request.path.startswith('/erp') or request.endpoint in ('order_edit.edit_order', 'notices_web.notice_list') %}
+{% if erp_mobile_v2_enabled and _erp_mobile_v2_surface %}{% set _ = _body_classes.append('erp-mobile-v2-layout') %}{% endif %}
+{% if show_new_order_wizard %}{% set _ = _body_classes.append('foms-wizard-active') %}{% endif %}
+{# 태블릿 실측 견적 iframe: ?embedded=1 → 글로벌 네비·모바일 크롬 은닉. #}
+{% if request.args.get('embedded') == '1' %}{% set _ = _body_classes.append('foms-edit-embedded') %}{% endif %}
+{# 대시보드 나눠 보기의 옆 칸(split-shell.js): ?pane=1 → 메뉴와 알림은 바깥 화면이 맡는다. #}
+{% if request.args.get('pane') == '1' %}{% set _ = _body_classes.append('foms-edit-pane') %}{% endif %}
+<body
+    class="{{ _body_classes|join(' ') }}"
+    style="width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box;">
+{% include 'partials/shared/layout_nav.html' %}
+
+        <div class="container-fluid py-0 px-0"
+            style="width: 100% !important; max-width: 100% !important; margin: 0 !important; padding-left: 0 !important; padding-right: 0 !important; box-sizing: border-box;">
+{% include 'partials/shared/layout_flash.html' %}
+
+            <!-- Content block -->
+            <main id="main-content" tabindex="-1">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+{% include 'partials/shared/layout_scripts.html' %}
+{% block scripts %}{% endblock %}
+</body>
+
+</html>

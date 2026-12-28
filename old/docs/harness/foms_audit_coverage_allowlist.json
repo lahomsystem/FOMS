@@ -1,0 +1,166 @@
+{
+  "packet": "AUDIT-LOG-P4-C2",
+  "summary": "쓰기 라우트 중 감사 원장에 기록하지 않기로 판단한 것들. 기준은 스펙 §3-3 — '운영자가 나중에 \"누가 이거 했어?\" 라고 물을 수 있는 행위'만 기록한다. 계산 프리뷰·자동저장 draft·텔레메트리처럼 물어볼 일이 없는 것을 남기면 원장이 도배돼 진짜 신호가 묻힌다(운영 실측: 거부 로그 32%가 첫 페이지를 덮었다). 여기 없는 미기록 라우트는 인벤토리에 UNAUDITED 로 핀 되고, 집합이 커지면 게이트가 red 다.",
+  "exempt": [
+    {
+      "key": "foms/api/erp_orders_structured.py::api_erp_draft_autosave",
+      "reason": "자동저장 — 사용자가 한 '행위'가 아니라 타이머가 부르는 저장이다. 한 주문 작성에 수십 행이 쌓인다."
+    },
+    {
+      "key": "foms/api/erp_orders_structured.py::api_erp_create_draft",
+      "reason": "draft 발급(주문번호 선점) — 실제 생성은 승격 시점에 ORDER_CREATED 로 기록된다(T3)."
+    },
+    {
+      "key": "foms/api/erp_orders_structured.py::api_erp_discard_draft",
+      "reason": "승격 전 draft 폐기 — 업무 대상이 아직 존재하지 않는다(ORDER_DRAFT_CREATED 로만 남는다)."
+    },
+    {
+      "key": "foms/api/wdcalculator/blueprint.py::api_wdcalculator_estimate",
+      "reason": "견적 계산 프리뷰 — 저장은 save_estimate 소관."
+    },
+    {
+      "key": "foms/api/foms_rum.py::ingest_rum_event",
+      "reason": "브라우저 성능 텔레메트리 수집 — 사람의 업무 행위가 아니다."
+    },
+    {
+      "key": "foms/api/channel/channel_webhooks.py::handle_webhook",
+      "reason": "외부 시스템(채널톡) 인바운드 훅 — 행위자가 FOMS 사용자가 아니다. 배달 이력은 channel_delivery_logs 소관."
+    },
+    {
+      "key": "foms/api/channel/channel_functions.py::handle_function",
+      "reason": "채널톡 함수 호출 인바운드 — 위 훅과 같은 이유."
+    },
+    {
+      "key": "foms/api/notifications/__init__.py::api_notification_mark_read",
+      "reason": "알림 읽음 표시 — 본인 화면 상태이고 notification_user_states 가 이미 SSOT 다."
+    },
+    {
+      "key": "foms/api/notifications/__init__.py::api_notifications_mark_all_read",
+      "reason": "알림 일괄 읽음 — 위와 같은 이유."
+    },
+    {
+      "key": "foms/api/notifications/__init__.py::api_notification_ack",
+      "reason": "알림 확인 응답 — notification_events 가 이미 시각·행위자를 남긴다."
+    },
+    {
+      "key": "foms/api/notices/__init__.py::ack_notice",
+      "reason": "FOMS 공지 확인 — notice_acks 줄이 사람 · 확인 시각을 이미 남기고, 관리자 확인 현황 화면이 그 줄을 보여 준다. 공지 하나에 받는 사람 수만큼 쌓여 원장을 덮는다."
+    },
+    {
+      "key": "foms/api/notices/__init__.py::read_notice",
+      "reason": "FOMS 공지 읽음 — 위와 같은 이유(notice_acks.read_at)."
+    },
+    {
+      "key": "foms/api/notifications/push.py::subscribe",
+      "reason": "웹푸시 구독 등록 — 기기 등록이지 업무 행위가 아니다."
+    },
+    {
+      "key": "foms/api/notifications/push.py::push_test",
+      "reason": "푸시 발송 테스트 — 진단용."
+    },
+    {
+      "key": "foms/api/notifications/push.py::push_event",
+      "reason": "푸시 전달 결과 콜백 — 브라우저가 부른다."
+    },
+    {
+      "key": "foms/api/shipment/recommendations.py::api_shipment_as_recommendations",
+      "reason": "AS 추천 조회(POST 는 필터 본문 때문) — 읽기 경로다."
+    },
+    {
+      "key": "foms/api/shipment/recommendations.py::api_shipment_as_recommendations_prewarm",
+      "reason": "추천 캐시 예열 — 데이터를 바꾸지 않는다."
+    },
+    {
+      "key": "foms/api/files/direct_upload.py::api_upload_session",
+      "reason": "presigned PUT 세션 발급 — 아직 아무것도 등록되지 않았다. 실제 등록은 attachments complete 가 FILE_UPLOADED 로 기록한다(준비 단계까지 남기면 파일 1건당 2~3행)."
+    },
+    {
+      "key": "foms/api/files/direct_upload.py::api_upload_session_batch",
+      "reason": "다중 업로드 세션 발급 — 위와 같은 이유(등록 시점에 파일별로 기록된다)."
+    },
+    {
+      "key": "foms/api/erp_orders_blueprint.py::api_upload_blueprint",
+      "reason": "도면 업로드 ticket 발급 — 확정(blueprint/complete)이 BLUEPRINT_UPLOADED 로 기록한다."
+    },
+    {
+      "key": "foms/api/erp_order_draft.py::api_put_order_draft",
+      "reason": "주문 마법사 자동저장(idempotent autosave) — 타이머가 부르는 저장이라 한 주문에 수십 행이 쌓인다. 제출(submit)만 기록한다."
+    },
+    {
+      "key": "foms/api/erp_order_draft.py::api_delete_order_draft",
+      "reason": "제출 전 마법사 draft 폐기 — 주문이 아직 존재하지 않는다(첨부 정리는 STORAGE_DELETE outbox 가 남긴다)."
+    },
+    {
+      "key": "foms/api/erp_order_draft.py::api_upload_order_draft_attachment",
+      "reason": "제출 전 임시 첨부 업로드 — 제출 시 실제 첨부로 승격되며 그때 기록된다."
+    },
+    {
+      "key": "foms/api/drawing/wizard.py::api_post_drawing_wizard_import_attachment",
+      "reason": "실측 첨부를 마법사 에셋 폴더로 복사(원본 불변·OrderAttachment 미생성) — 저장 시 마법사 기록이 남는다."
+    },
+    {
+      "key": "foms/api/drawing/wizard.py::api_post_drawing_wizard_part_memory",
+      "reason": "AI 학습용 그림 특징·이름표 사본(실시간 학습) — 잦은 자동 쓰기, 줄마다 쓴 사람·시각을 남기고 이름표 원본은 마법사 저장(감사됨)에 있다."
+    },
+    {
+      "key": "foms/api/drawing/wizard.py::api_post_drawing_wizard_part_memory_match",
+      "reason": "그림 종류 기억 찾기(읽기만) — 아무것도 쓰지 않는다."
+    },
+    {
+      "key": "foms/api/drawing_agent.py::api_drawing_agent_note_answer",
+      "reason": "AI 도면팀원 노트 질문 답 — 학습 기억 이름표만 맞추고(주문·고객 데이터 아님) 답한 사람·시각·고른 답은 노트(SystemSetting)에 남는다."
+    },
+    {
+      "key": "foms/api/cs_agent_send.py::cs_agent_reconcile",
+      "reason": "AI 상담 [보내기] 결과 확인 — '확인 중' 화면이 몇 초마다 부르는 조회성 POST(서명 표를 본문에 싣느라 POST). 상태를 바꾸는 것은 채널톡 글로 이미 정해진 사실(보냄 · 못 보냄)을 적는 것뿐이고, 누른 행위는 CS_AGENT_SEND 로 남는다."
+    },
+    {
+      "key": "foms/api/brain_chat.py::brain_chat_ask",
+      "reason": "회사 지식 물어보기 질문 — 질문 기록 표(brain_questions)가 묻는 사람 번호 · 가린 질문 · 답 · 근거를 이미 남긴다. 감사 원장에 같은 줄을 또 남기지 않는다(직원별 모아 보기를 만들지 않는다 — 설계서 10.3 · 원장 Q20). 지식 정본은 쓰지 않는다."
+    },
+    {
+      "key": "foms/api/brain_chat.py::brain_chat_feedback",
+      "reason": "회사 지식 물어보기 피드백 — 묻는 사람 자기 질문 줄(brain_questions)에 도움 됨 · 안 됨 · 틀림과 가린 고칠 말을 적고, 틀림은 신고 표(brain_wrong_reports)에 남는다. 지식을 바꾸는 것은 제안함 결정(BRAIN_APPLY)뿐이라 그쪽이 감사 원장에 남는다."
+    },
+    {
+      "key": "foms/api/partner_price_list.py::api_import_price_list",
+      "reason": "협력사 단가표 HTML 불러오기 — 파일을 읽어 화면에 띄울 판 초안만 돌려주고 아무것도 저장하지 않는다(조회성 POST). 판 저장은 save_price_list 가 PARTNER_PRICE_LIST_SAVED 로 감사 원장에 남긴다."
+    },
+    {
+      "key": "foms/api/installer_pay/settings_api.py::api_freight_preview",
+      "reason": "설정 창 [바로 계산해 보기] — km 와 운임 규칙으로 운임만 셈해 돌려준다. DB 를 바꾸지 않는다(POST 인 이유는 규칙 본문)."
+    },
+    {
+      "key": "foms/api/files/image_handoff.py::api_image_handoff_put",
+      "reason": "태블릿 기존 앱 [이미지 저장] — 화면이 만든 PNG 를 Redis 에 10분만 맡았다가 본인에게 돌려준다. DB · R2 를 바꾸지 않는다."
+    },
+    {
+      "key": "foms/api/production/pen_log.py::api_production_pen_log",
+      "reason": "펜 진단 로그 — ?pendebug=1 주소에서만 획 요약 숫자를 서버 로그(foms.pen)로 남긴다. DB 를 바꾸지 않고 주문·도면 데이터에 손대지 않는다."
+    },
+    {
+      "key": "foms/api/production/pen_rec.py::api_production_pen_rec",
+      "reason": "펜 점 단위 녹화 — 정해 둔 계정이 보낸 조각을 검사해 R2 비공개 diag/pen-rec/ 에 두고 30일 뒤 지운다. DB 를 바꾸지 않고 주문·도면 데이터에 손대지 않는다."
+    },
+    {
+      "key": "foms/api/production/materials.py::api_materials_create",
+      "reason": "자재 새로 넣기 — 주문에 매인 행위가 아니다. 줄마다 updated_by_user_id · updated_by_name · updated_at 이 남는다. 주문에 자재를 적는 쪽(api_order_materials_save)은 주문 이력과 감사 원장에 남긴다."
+    },
+    {
+      "key": "foms/api/production/materials.py::api_materials_patch",
+      "reason": "자재 고치기(이름 · 단위 · 끄기) — 주문에 매인 행위가 아니다. 줄마다 updated_by_user_id · updated_by_name · updated_at 이 남는다. 주문에 자재를 적는 쪽(api_order_materials_save)은 주문 이력과 감사 원장에 남긴다."
+    },
+    {
+      "key": "foms/api/production/materials.py::api_materials_promote",
+      "reason": "자유 입력 이름을 목록에 올리기 — 주문에 매인 행위가 아니다. 줄마다 updated_by_user_id · updated_by_name · updated_at 이 남는다. 주문에 자재를 적는 쪽(api_order_materials_save)은 주문 이력과 감사 원장에 남긴다."
+    },
+    {
+      "key": "foms/api/production/materials.py::api_materials_reorder",
+      "reason": "자재 순서 바꾸기(순서 숫자만 바뀐다) — 주문에 매인 행위가 아니다. 줄마다 updated_by_user_id · updated_by_name · updated_at 이 남는다. 주문에 자재를 적는 쪽(api_order_materials_save)은 주문 이력과 감사 원장에 남긴다."
+    },
+    {
+      "key": "foms/api/ai_staff.py::ai_staff_evals_grow_save",
+      "reason": "기록은 남긴다 — 서비스 함수(evals_grow.approve · reject · remove_added)가 security_logs 에 '번호 · 상태'만(글 없음) 적는다. 스캐너가 그 함수의 속성 호출(store._audit)을 따라가지 못해 여기 올렸다."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "readTargetId": {
+    "why": "쓰지 않는 오류 이름만 뺐다. 받는 번호는 같다.",
+    "test": "tests/frontend/alerts/focus.test.ts::알림 번호가 아니면 아무것도 하지 않는다: %s"
+  },
+  "cleanUrl": {
+    "why": "쓰지 않는 오류 이름만 뺐다. 주소를 못 고쳐도 넘어가는 것은 같다.",
+    "test": "tests/frontend/alerts/focus.test.ts::주소를 고치지 못해도 줄은 짚는다"
+  },
+  "markRow": {
+    "why": "선택자를 잇는 글을 바꾸고, 어느 브라우저에나 있는 scrollIntoView 가 있는지 묻던 줄을 뺐다. 다시 맞추는 시간 400 에는 이름을 붙였다.",
+    "test": "tests/frontend/alerts/focus.test.ts::창을 열고 줄을 짚은 뒤 주소에서 알림 번호만 지운다"
+  },
+  "canOpen": {
+    "why": "있는지 묻는 조건을 짧게 썼다.",
+    "test": "tests/frontend/alerts/focus.test.ts::5초를 기다려도 열 수 없으면 주소만 정리하고 그만둔다: %s"
+  },
+  "openWhenReady": {
+    "why": "타입을 붙인 page 로 전역 이름을 읽는다. 차례와 기다리는 시간은 같다.",
+    "test": "tests/frontend/alerts/focus.test.ts::%s 이(가) 늦으면 기다렸다가 연다"
+  }
+}

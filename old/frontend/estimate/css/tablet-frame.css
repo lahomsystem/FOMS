@@ -1,0 +1,315 @@
+/* 태블릿 가로 화면의 틀과 윗줄. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.wdc-tablet-v2 {
+    --wdc2-desk: #EDEBE4;
+    --wdc2-ink: #1C1E22;
+    --wdc2-line: #E6E4DE;
+    --wdc2-accent: #0F7B52;
+    --wdc2-accent-ink: #0B5C3E;
+    --wdc2-accent-tint: #EFF7F2;
+    --wdc2-mine-tint: #FFF8EC;
+    --wdc2-mine-ink: #8A6A1F;
+    --wdc2-danger: #C2453B;
+    --wdc2-surface: #FFFFFF;
+    --wdc2-subtle: #FAF9F6;
+    --wdc2-border-strong: #D9D6CE;
+    --wdc2-muted: #8A8F98;
+    --wdc2-sub: #6E7480;
+    --wdc2-panel-bg: #F7F6F2;
+    --wdc2-panel-w: 312px;
+    --wdc2-overlay-w: 392px;
+  }
+
+  body.wdc-tablet-v2 {
+    background: #E4E1D8;
+  }
+
+  body.wdc-tablet-v2 .wdcalculator-container:not(.wdcalculator-container--embedded) .wdcalculator-shell {
+    position: relative;
+    background: var(--wdc2-desk);
+    margin: 0 14px;
+    border: 1px solid #DDDACF;
+    border-radius: 18px;
+    overflow: hidden;
+  }
+
+  body.wdc-tablet-v2 .saved-estimates-sidebar {
+    display: none;
+  }
+
+  body.wdc-tablet-v2 .wdcalculator-main-column {
+    flex: 0 0 calc(100% - var(--wdc2-panel-w));
+    width: calc(100% - var(--wdc2-panel-w));
+    max-width: calc(100% - var(--wdc2-panel-w));
+    padding: 0;
+  }
+
+  body.wdc-tablet-v2 .wdcalculator-main-scroll {
+    background: var(--wdc2-desk);
+    padding: 0;
+  }
+
+  body.wdc-tablet-v2 .wdcalculator-main-scroll > :not(.wdc2-topbar):not(.wdc2-sheet) {
+    display: none !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 60px;
+    padding: 0 18px;
+    background: var(--wdc2-surface);
+    border-bottom: 1px solid var(--wdc2-line);
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar__title {
+    flex: none;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--wdc2-ink);
+    white-space: nowrap;
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar__grow {
+    flex: 1 1 auto;
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar__cust {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 420px;
+    flex: 0 1 auto;
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar__cust .mb-3 {
+    margin: 0 !important; /* noqa: FOMS1 — 공통 꾸밈의 !important 를 이겨야 한다 */
+    width: min(320px, 30vw);
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar__cust .form-label {
+    display: none;
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar__cust .form-control {
+    height: 44px;
+    min-height: 44px;
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 700;
+    border: 0;
+    border-bottom: 2px solid var(--wdc2-ink);
+    border-radius: 0;
+    background: transparent;
+    padding: 0 2px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar__search,
+  body.wdc-tablet-v2 .wdc2-topbar__settings .btn {
+    height: 40px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid var(--wdc2-border-strong);
+    border-radius: 9px;
+    background: var(--wdc2-surface);
+    color: #3A3E45;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar__search {
+    flex: none;
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-topbar__settings .btn {
+    min-height: 40px;
+    margin: 0 !important; /* noqa: FOMS1 — 옛 규칙과 센 차례가 같아야 한다 */
+  }
+
+  body.wdc-tablet-v2 .wdc2-sheet {
+    display: block;
+    padding: 12px 18px 8px;
+    background: var(--wdc2-desk);
+  }
+
+  body.wdc-tablet-v2 .wdc2-sec {
+    background: var(--wdc2-surface);
+    border: 1px solid var(--wdc2-line);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sec__hd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px 0;
+  }
+
+  body.wdc-tablet-v2 .wdc2-sec__t {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--wdc2-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-sec__c {
+    font-size: calc(11px * var(--foms-fs, 1));
+    color: var(--wdc2-muted);
+    font-weight: 600;
+  }
+
+  body.wdc-tablet-v2 .wdc2-colhead--base,
+  body.wdc-tablet-v2 .wdc2-brow {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 0.7fr) minmax(180px, 0.5fr) 156px 40px;
+    gap: 0 12px;
+    align-items: center;
+  }
+
+  body.wdc-tablet-v2 .wdc2-colhead {
+    padding: 7px 16px 2px;
+    color: #9AA0A9;
+    font-size: calc(10.5px * var(--foms-fs, 1));
+    font-weight: 700;
+    letter-spacing: 0.07em;
+  }
+
+  body.wdc-tablet-v2 .wdc2-colhead > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.wdc-tablet-v2 .wdc2-colhead .r {
+    text-align: right;
+  }
+
+  body.wdc-tablet-v2 .wdc2-brow-wrap {
+    border-top: 1px solid #F0EEE8;
+    padding: 7px 16px;
+  }
+
+  body.wdc-tablet-v2 .wdc2-brow {
+    min-height: 52px;
+    align-items: start;
+  }
+
+  body.wdc-tablet-v2 .wdc2-modesel {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+    min-width: 0;
+  }
+
+  body.wdc-tablet-v2 .wdc2-modesel__n {
+    flex: none;
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: var(--wdc2-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-modesel__select {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 34px;
+    appearance: auto;
+    -webkit-appearance: menulist;
+    border: 1px solid #E0DDD5;
+    border-radius: 8px;
+    background: var(--wdc2-subtle);
+    padding: 0 6px;
+    font-size: calc(11.5px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--wdc2-sub);
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-modesel--mine .wdc2-modesel__select {
+    background: var(--wdc2-mine-tint);
+    border-color: #EAD9B8;
+    color: var(--wdc2-mine-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-modesel--direct .wdc2-modesel__select {
+    background: #F2F6FB;
+    border-color: #D8E2EE;
+    color: #3A6291;
+  }
+
+  body.wdc-tablet-v2 .wdc2-prodbtn {
+    height: 44px;
+    border: 1px solid var(--wdc2-border-strong);
+    border-radius: 10px;
+    background: var(--wdc2-surface);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  body.wdc-tablet-v2 .wdc2-prodbtn__nm {
+    font-size: calc(15.5px * var(--foms-fs, 1));
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--wdc2-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-caret {
+    margin-left: auto;
+    color: #B4B0A6;
+    flex: none;
+    font-size: calc(11px * var(--foms-fs, 1));
+  }
+
+  body.wdc-tablet-v2 .wdc2-dname {
+    height: 44px;
+    width: 100%;
+    border: 1.5px solid var(--wdc2-border-strong);
+    border-radius: 10px;
+    background: var(--wdc2-surface);
+    padding: 0 13px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--wdc2-ink);
+  }
+
+  body.wdc-tablet-v2 .wdc2-win {
+    min-height: 44px;
+    height: 44px;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1.5px solid var(--wdc2-border-strong);
+    border-radius: 10px;
+    background: var(--wdc2-surface);
+    text-align: right;
+    padding: 9px 12px;
+    font-family: inherit;
+    font-size: calc(18px * var(--foms-fs, 1));
+    line-height: 24px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--wdc2-ink);
+    resize: none;
+    overflow: hidden;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}

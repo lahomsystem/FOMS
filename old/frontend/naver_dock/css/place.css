@@ -1,0 +1,151 @@
+/* 옆에 붙은 창 · 떠 있는 단추 · 서랍의 자리. */
+/* 주문 화면은 창보다 좁은 틀에도 뜨므로 @media 로 너비를 재지 않는다. 어디에 둘지는 스크립트가 주문 틀의 너비로 정한다. */
+
+/* 옆에 붙었을 때 */
+/* 틀에 맞춰 넓어지되 720px 을 넘지 않는다. 고정하면 좁은 틀에서 주문 폼이 눌린다. */
+.erp-edit-shell--erp-order.is-naver-dock-open .erp-edit-col--split-ready {
+  flex: 1 1 auto;
+  max-width: calc(100% - clamp(436px, 46%, 736px));
+  margin-left: 0 !important; /* noqa: FOMS1 — 부트스트랩의 .mx-auto 가 !important 다 */
+  margin-right: 0 !important; /* noqa: FOMS1 — 부트스트랩의 .mx-auto 가 !important 다 */
+}
+
+.erp-naver-dock-pane {
+  flex: 0 0 clamp(420px, 46%, 720px);
+  max-width: 720px;
+  width: auto;
+}
+
+.erp-naver-dock-card {
+  position: sticky;
+  top: 14px;
+  border: 1px solid #059a54;
+  border-radius: 12px;
+  overflow: hidden;
+  max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 40px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 떠 있는 동그란 단추. 휴대폰 아래쪽 단추 줄과 겹치지 않게 작게 두고, 글은 화면 읽기 프로그램에만 들리게 한다. */
+.erp-naver-dock-fab {
+  position: fixed;
+  right: 14px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  /* 부트스트랩의 `.row > *` 가 너비를 100% 로 늘리므로 고정한 값으로 되돌린다. */
+  width: 48px;
+  height: 48px;
+  max-width: none;
+  padding: 0;
+  border-radius: 50%;
+  z-index: 1055;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #059669;
+  border-color: #059669;
+  color: #fff;
+  font-size: 1.15rem;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+}
+
+.erp-naver-dock-fab__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.erp-naver-dock-fab-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  font-size: 0.65rem;
+  line-height: 1;
+  padding: 3px 5px;
+  border: 2px solid #fff;
+}
+
+.erp-naver-dock-fab:hover,
+.erp-naver-dock-fab:focus {
+  background: #047857;
+  color: #fff;
+}
+
+/* 휴대폰에서는 떠 있는 단추 대신 폼 위의 '네이버 수집' 표시를 눌러 서랍을 연다. */
+body.erp-mobile-v2-layout .erp-naver-dock-fab {
+  display: none !important; /* noqa: FOMS1 — 휴대폰에서는 자리를 다시 정해 단추를 켜도 늘 숨긴다 */
+}
+
+/* 네이버의 초록. 누를 수 있는 자리임을 색으로도 알린다. */
+.erp-naver-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px 0 10px;
+  border: 1px solid #02A34A;
+  background: #03C75A;
+  color: #fff;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.erp-naver-source-chip:hover,
+.erp-naver-source-chip:focus {
+  background: #02b351;
+  color: #fff;
+}
+.erp-naver-source-chip .erp-naver-dock-fab-badge {
+  background: #fff !important; /* noqa: FOMS1 — 부트스트랩의 .bg-danger 가 !important 다 */
+  color: #d6303b;
+}
+.erp-naver-source-chip .erp-naver-dock-fab-badge {
+  position: static;
+  border: 0;
+  font-size: 0.65rem;
+  padding: 3px 6px;
+}
+.erp-naver-source-chip__arrow {
+  font-size: 0.7em;
+  opacity: 0.8;
+}
+
+/* 서랍 */
+.erp-naver-dock-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(720px, calc(92vw / var(--foms-ui-zoom, 1)));
+  max-width: none;
+  padding: 0; /* 부트스트랩 `.row > *` 의 안쪽 여백을 없앤다. */
+  background: #fff;
+  border-left: 1px solid #059a54;
+  box-shadow: -12px 0 30px rgba(15, 23, 42, 0.18);
+  transform: translateX(105%);
+  transition: transform 0.28s;
+  z-index: 1056;
+  display: flex;
+  flex-direction: column;
+}
+
+.erp-naver-dock-drawer.is-open {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-naver-dock-drawer {
+    transition: none;
+  }
+}
+
+/* 옆에 붙은 창과 서랍이 함께 쓰는 안쪽 */
+.erp-naver-dock-mount {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}

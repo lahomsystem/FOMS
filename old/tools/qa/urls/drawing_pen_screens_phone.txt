@@ -1,0 +1,8 @@
+# 휴대폰에서 연 주문 화면. 휴대폰 화면에는 펜 단추가 없어 열어 보기만 한다. 주문의 뜻은 drawing_pen_screens.txt 에 있다.
+@drawing /erp/drawing-workbench/1
+@drawing /erp/drawing-workbench/2
+@drawing /erp/drawing-workbench/5
+@drawing /erp/drawing-workbench/14
+@drawing /erp/drawing-workbench/23
+@sales /erp/drawing-workbench/2
+/erp/drawing-workbench/2

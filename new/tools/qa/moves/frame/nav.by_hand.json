@@ -1,0 +1,18 @@
+{
+ "onNavClick": {
+  "why": "위 메뉴 링크를 찾는 같은 줄이 두 함수에 있어 navLink() 하나로 모았다.",
+  "test": "tests/frontend/frame/nav.test.ts::누르면 주문 목록은 본문만 갈아 끼우고 나머지는 그대로 둔다"
+ },
+ "warmTarget": {
+  "why": "위 메뉴 링크를 찾는 같은 줄이 두 함수에 있어 navLink() 하나로 모았다.",
+  "test": "tests/frontend/frame/nav.test.ts::마우스를 올리거나 초점이 가면 미리 받는다"
+ },
+ "navigateG1A": {
+  "why": "화면 조각을 받는 같은 줄이 두 함수에 있어 fetchFragment() 하나로 모았다.",
+  "test": "tests/frontend/frame/nav.test.ts::받지 못하거나 조각이 아니면 통째로 연다"
+ },
+ "onPopState": {
+  "why": "화면 조각을 받는 같은 줄이 두 함수에 있어 fetchFragment() 하나로 모았다.",
+  "test": "tests/frontend/frame/nav.test.ts::뒤로 간 화면이 없으면 다시 받고, 못 받으면 새로 읽는다: %o"
+ }
+}

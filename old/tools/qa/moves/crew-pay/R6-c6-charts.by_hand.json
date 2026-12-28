@@ -1,0 +1,110 @@
+{
+  "svgEl": {
+    "why": "속성을 늘 받게 꼴을 정하고 이름을 shape 로 바꿨다. 만드는 조각과 속성은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "barPath": {
+    "why": "가로와 세로를 한 함수에서 가르던 것을 acrossPath 와 uprightPath 로 나눴다. 그리는 길의 글은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "hitGroup": {
+    "why": "설명을 요소에 바로 매달지 않고 따로 짝지어 둔다. 읽어 주는 글과 속성은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "svgBox": {
+    "why": "이름을 newCanvas 로 바꾸고 속성을 한 번에 적었다. 만드는 그림판은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "emptyBox": {
+    "why": "이름을 sayEmpty 로 바꾸고 공용 make 를 쓴다. 적는 글과 클래스는 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "hbar": {
+    "why": "이름 자리의 폭을 재는 셈을 labelWidthOf 로 떼어 냈다. 막대 길이와 글 자리는 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "niceStep": {
+    "why": "1 · 2 · 5 · 10 을 차례로 묻던 것을 목록에서 찾게 했다. 나오는 간격은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "vbar": {
+    "why": "눈금 간격, 눈금 줄, 쌓기를 stepOf · drawGrid · stack 으로 나눴다. 막대와 눈금의 자리는 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "tickText": {
+    "why": "눈금 줄을 긋는 drawGrid 안에서 바로 적는다. 0 은 0, 나머지는 만 단위로 적는 것은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "SERIES": {
+    "why": "바뀌지 않는 목록으로 꼴만 굳혔다. 이름과 차례는 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "card": {
+    "why": "글 대신 만들어 둔 제목과 설명을 받는다. 만드는 상자는 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "frame": {
+    "why": "자리마다 이름을 붙여 돌려주고 이름을 addFrame 으로 바꿨다. 화면에 놓는 차례와 글은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "showTip": {
+    "why": "글 채우기와 자리 잡기를 fillBalloon · placeBalloon 으로 나눴다. 뜨는 글과 자리는 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "dayParts": {
+    "why": "이름을 partsOf 로 바꾸고 꼴을 정했다. 시공비 · 운임 · 추가를 더하는 셈은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "partsTip": {
+    "why": "더하는 일을 이미 있는 addUp 에 맡긴다. 설명에 적는 줄은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "drawYear": {
+    "why": "달 막대와 사람 막대를 만드는 일을 yearColumn · yearPersonBar 로 떼어 냈다. 그리는 것은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "drawAll": {
+    "why": "사람 · 날 · 분류를 따로 만들고 이름을 drawMonth 로 바꿨다. 해 보기는 부르는 쪽에서 가른다. 그리는 것은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "DAY_SUB": {
+    "why": "보기마다 다른 제목도 함께 담아 DAY_WORDS 로 바꿨다. 보이는 글은 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "bindOnce": {
+    "why": "막대 · 창 크기 · 단추를 듣는 일을 나누고 첫 그리기 전에 한 번만 건다. 화면을 닫으면 창 크기 듣기도 멈춘다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "P.renderCharts": {
+    "why": "펴 둔 상태와 틀을 조각 안에 두고 draw 를 돌려준다. 단추 글과 그리는 때는 같다",
+    "test": "tests/frontend/crew_pay/charts.test.ts"
+  },
+  "adjustTable": {
+    "why": "표 틀은 adjustBox 가 만들고 여기서는 한 줄만 만든다. 칸의 차례와 글은 같다",
+    "test": "tests/frontend/crew_pay/adjust.test.ts"
+  },
+  "checkBox": {
+    "why": "사람의 값을 풀어서 받고, 되풀이되는 안내 글은 표의 확인 끝과 함께 쓴다. 상자와 글은 같다",
+    "test": "tests/frontend/crew_pay/adjust.test.ts"
+  },
+  "checkHint": {
+    "why": "누를 수 있는지를 상자에서 읽지 않고 can_check 로 바로 본다. 확인한 사람은 앞에서 갈리니 나오는 글은 같다",
+    "test": "tests/frontend/crew_pay/adjust.test.ts"
+  },
+  "P.panelState": {
+    "why": "마감한 뒤의 돈 드림을 paidState 로 떼어 냈다. 돌려주는 것과 차례는 같다",
+    "test": "tests/frontend/crew_pay/adjust.test.ts"
+  },
+  "P.panelExcel": {
+    "why": "이름을 excelButton 으로 바꾸고 사람의 이름만 받는다. 단추는 같다",
+    "test": "tests/frontend/crew_pay/adjust.test.ts"
+  },
+  "P.panelNotices": {
+    "why": "알림을 고르고 적는 일을 마감 조각의 함수에 맡긴다. 보이는 글은 같다",
+    "test": "tests/frontend/crew_pay/adjust.test.ts"
+  },
+  "P.adjustBox": {
+    "why": "표 머리와 몸을 여기서 바로 만든다. 접는 상자의 글과 차례는 같다",
+    "test": "tests/frontend/crew_pay/adjust.test.ts"
+  }
+}

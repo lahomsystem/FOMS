@@ -1,0 +1,468 @@
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 옛 작업 표를 숨기고 작업 모드를 보인다(같은 조건) */
+  body.erp-mobile-v2-layout .foms-construction-legacy-queue {
+    display: none;
+  }
+  body.erp-mobile-v2-layout .foms-construction-workmode {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: var(--foms-space-4);
+    /* 세 칸이 각자 안에서 스크롤한다(페이지는 넘치지 않는다). 옆 메뉴와 여백 약 2rem 만 뺀다. */
+    min-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 2rem);
+    max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 2rem);
+    padding: var(--foms-space-3) var(--foms-space-4) var(--foms-space-3);
+  }
+
+  /* 작업 모드 위에 남는 PC 머리 · 작은 메뉴 · 흐름도 · 거르기 줄을 숨겨 작업 모드가 화면을 다 쓴다(위 막대는 가운데 칸이 갖는다).
+     이 묶음은 모든 화면에 실리므로 .erp-construction-dashboard 로 좁힌다.
+     .foms-shell-desktop-only 숨김은 데스크톱 강제 고르기(foms-shell.css)에 양보한다. */
+  body.erp-mobile-v2-layout .erp-construction-dashboard .foms-shell-desktop-only,
+  body.erp-mobile-v2-layout .erp-construction-dashboard .erp-pro-card--process-map {
+    display: none;
+  }
+
+  /* 왼쪽: 시간 순 목록(폭 300px, 안에서 스크롤) */
+  body.erp-mobile-v2-layout .foms-cwork-timeline,
+  body.erp-mobile-v2-layout .foms-cwork-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-3);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: var(--foms-space-3);
+    background: var(--foms-surface-subtle);
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-xl);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-timeline {
+    flex: 0 0 300px;
+    width: 300px;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-timeline__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--foms-space-2);
+    font-size: var(--foms-font-size-lg);
+    font-weight: var(--foms-font-weight-bold);
+    color: var(--foms-text-primary);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-timeline__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 28px;
+    padding: 0 var(--foms-space-2);
+    border-radius: var(--foms-radius-full);
+    background: var(--foms-surface-muted);
+    color: var(--foms-text-secondary);
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-bold);
+  }
+
+  /* 목록 머리(제목과 건수 배지) */
+  body.erp-mobile-v2-layout .foms-cwork-timeline__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--foms-space-2);
+  }
+  /* 기간 거르기 칩 줄 */
+  body.erp-mobile-v2-layout .foms-cwork-chips {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--foms-space-2);
+  }
+  /* 카드를 세로로 쌓고 사이를 띄운다(없으면 붙어 보인다). */
+  body.erp-mobile-v2-layout .foms-cwork-timeline__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-3);
+  }
+
+  /* 빈 목록 안내(JS 가 켠다). :not([hidden]) 로 hidden 을 지킨다. */
+  body.erp-mobile-v2-layout .foms-cwork-timeline__empty:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--foms-space-2);
+    padding: var(--foms-space-6) var(--foms-space-4);
+    text-align: center;
+    color: var(--foms-text-tertiary);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-timeline__empty i {
+    font-size: var(--foms-font-size-2xl);
+    color: var(--foms-text-tertiary);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-timeline__empty-title {
+    margin: 0;
+    font-size: var(--foms-font-size-base);
+    font-weight: var(--foms-font-weight-bold);
+    color: var(--foms-text-secondary);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-timeline__empty-hint {
+    margin: 0;
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-medium);
+    color: var(--foms-text-tertiary);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-timeline__empty-hint:empty {
+    display: none;
+  }
+
+  /* 단계 칩(거르기 · 이동), 누름 칸 44px 이상 */
+  body.erp-mobile-v2-layout .foms-cwork-chip,
+  body.erp-mobile-v2-layout .foms-cwork-sheet-chip {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--foms-space-2);
+    min-height: var(--foms-touch-target-comfortable);
+    padding: 0 var(--foms-space-4);
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-full);
+    background: var(--foms-surface-base);
+    color: var(--foms-text-secondary);
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-bold);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-chip:focus-visible {
+    outline: none;
+    box-shadow: var(--foms-shadow-focus-ring);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-chip.is-active {
+    background: var(--foms-interactive-primary);
+    border-color: var(--foms-interactive-primary);
+    color: var(--foms-text-inverse);
+  }
+
+  /* 주문 카드: 크게 누를 수 있고 기본은 회색 톤 */
+  body.erp-mobile-v2-layout .foms-cwork-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-2);
+    min-height: var(--foms-touch-target-comfortable);
+    padding: var(--foms-space-4);
+    background: var(--foms-surface-base);
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-lg);
+    box-shadow: var(--foms-shadow-sm);
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-card:focus-visible {
+    outline: none;
+    box-shadow: var(--foms-shadow-focus-ring);
+  }
+  /* 고른 카드는 브랜드 테두리와 옅은 바탕(경보 아님). */
+  body.erp-mobile-v2-layout .foms-cwork-card.is-active {
+    border-color: var(--foms-interactive-primary);
+    background: var(--foms-surface-accent);
+    box-shadow: inset 3px 0 0 var(--foms-interactive-primary), var(--foms-shadow-sm);
+  }
+
+  /* 카드 글자: 상태 · 시간 줄, 고객명, 지역, 품목 */
+  body.erp-mobile-v2-layout .foms-cwork-card__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--foms-space-2);
+    width: 100%;
+  }
+  /* 시간은 작고 옅게 둔다. 카드의 중심은 고객명이다. */
+  body.erp-mobile-v2-layout .foms-cwork-card__time {
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-semibold);
+    color: var(--foms-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  /* 협력사 희망일로 잡힌 집은 시간 옆에 하늘색 알약(첫 화면 '협력사 희망'과 같은 색). */
+  body.erp-mobile-v2-layout .foms-cwork-card__wish {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 8px;
+    border: 1px solid #a9d3f2;
+    border-radius: 999px;
+    background: #e8f4fd;
+    color: #0b5a8f;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-card__time--none {
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-medium);
+    color: var(--foms-text-tertiary);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-card__name {
+    font-size: var(--foms-font-size-lg);
+    font-weight: var(--foms-font-weight-bold);
+    color: var(--foms-text-primary);
+    line-height: 1.25;
+    text-align: left;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-card__region {
+    font-size: var(--foms-font-size-sm);
+    color: var(--foms-text-secondary);
+    line-height: 1.3;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-card__product {
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-medium);
+    color: var(--foms-text-tertiary);
+    line-height: 1.3;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 상태 배지: 기본 회색, 진행 · 완료만 구분 */
+  body.erp-mobile-v2-layout .foms-cwork-status {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 28px;
+    padding: 0 var(--foms-space-3);
+    border-radius: var(--foms-radius-full);
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-bold);
+    white-space: nowrap;
+  }
+  /* 완료는 흐린 회색으로 뒤로 물린다. */
+  body.erp-mobile-v2-layout .foms-cwork-status--done {
+    background: var(--foms-surface-muted);
+    color: var(--foms-text-tertiary);
+  }
+  /* 진행 중은 시공 단계 초록색(지금 하는 일). */
+  body.erp-mobile-v2-layout .foms-cwork-status--active {
+    background: var(--foms-stage-construction);
+    color: var(--foms-text-inverse);
+  }
+  /* 대기는 회색 */
+  body.erp-mobile-v2-layout .foms-cwork-status--wait {
+    background: var(--foms-surface-subtle);
+    border: 1px solid var(--foms-border-subtle);
+    color: var(--foms-text-secondary);
+  }
+
+  /* 가운데: 도면 · 현장 사진 보기(남은 폭, 안에서 스크롤) */
+  body.erp-mobile-v2-layout .foms-cwork-viewer {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-3);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: var(--foms-space-3);
+    background: var(--foms-surface-base);
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-xl);
+  }
+  /* 고른 주문 창은 세로로 쌓아 보기 화면이 높이를 다 쓴다(다른 창은 hidden 으로 숨긴다). */
+  body.erp-mobile-v2-layout .foms-cwork-viewer__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-3);
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  /* 시공 건이 하나도 없을 때 가운데 안내(JS 가 켠다). */
+  body.erp-mobile-v2-layout .foms-cwork-viewer__empty:not([hidden]) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--foms-space-2);
+    color: var(--foms-text-tertiary);
+    font-size: var(--foms-font-size-base);
+    font-weight: var(--foms-font-weight-medium);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-viewer__empty i {
+    font-size: var(--foms-font-size-2xl);
+    color: var(--foms-text-tertiary);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-viewer__empty p {
+    margin: 0;
+  }
+  /* 보기 위 줄: 주문 요약과 전화 · 내비. 위에 붙는다. */
+  body.erp-mobile-v2-layout .foms-cwork-pcbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--foms-space-3);
+    padding: var(--foms-space-3) var(--foms-space-4);
+    background: var(--foms-surface-subtle);
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-lg);
+    position: sticky;
+    top: 0;
+    z-index: var(--foms-z-sticky);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-pcbar__meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-pcbar__title {
+    font-size: var(--foms-font-size-lg);
+    font-weight: var(--foms-font-weight-bold);
+    color: var(--foms-text-primary);
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-pcbar__sub {
+    font-size: var(--foms-font-size-sm);
+    color: var(--foms-text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 전화 · 내비 단추(48px 이상) */
+  body.erp-mobile-v2-layout .foms-cwork-links {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: var(--foms-space-2);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-link {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--foms-space-2);
+    min-height: var(--foms-touch-target-min);
+    padding: 0 var(--foms-space-5);
+    border: 1px solid var(--foms-border-default);
+    border-radius: var(--foms-radius-md);
+    background: var(--foms-surface-base);
+    color: var(--foms-text-primary);
+    font-size: var(--foms-font-size-base);
+    font-weight: var(--foms-font-weight-bold);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-link:focus-visible {
+    outline: none;
+    box-shadow: var(--foms-shadow-focus-ring);
+  }
+  /* 전화와 내비는 색 없는 테두리 단추. 크기와 자리로 강조한다(hover 만 회색 강조). */
+  body.erp-mobile-v2-layout .foms-cwork-link--call:hover,
+  body.erp-mobile-v2-layout .foms-cwork-link--nav:hover {
+    background: var(--foms-surface-muted);
+  }
+
+  /* 도면 여러 장을 바꾸는 칩 */
+  body.erp-mobile-v2-layout .foms-cwork-sheets {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--foms-space-2);
+  }
+
+  body.erp-mobile-v2-layout .foms-cwork-sheet-chip:focus-visible {
+    outline: none;
+    box-shadow: var(--foms-shadow-focus-ring);
+  }
+  body.erp-mobile-v2-layout .foms-cwork-sheet-chip.is-active {
+    background: var(--foms-interactive-primary);
+    border-color: var(--foms-interactive-primary);
+    color: var(--foms-text-inverse);
+  }
+
+  /* 큰 도면 화면: 전달본을 크게 보이고 누르면 사진 보기(확대 · 넘기기)가 열린다. */
+  body.erp-mobile-v2-layout .foms-cwork-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-height: 260px;
+    padding: var(--foms-space-3);
+    background: var(--foms-surface-subtle);
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-lg);
+    overflow: hidden;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-stage__img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: var(--foms-radius-sm);
+    background: var(--foms-color-neutral-0, #fff);
+    cursor: zoom-in;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-stage__img:focus-visible {
+    outline: none;
+    box-shadow: var(--foms-shadow-focus-ring);
+  }
+  /* 확대 안내 배지(오른쪽 위, 누름은 아래로 지나간다). */
+  body.erp-mobile-v2-layout .foms-cwork-zoomhint {
+    position: absolute;
+    top: var(--foms-space-3);
+    right: var(--foms-space-3);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--foms-space-1);
+    padding: var(--foms-space-1) var(--foms-space-3);
+    border-radius: var(--foms-radius-full);
+    background: rgba(15, 17, 21, 0.72);
+    color: #fff;
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-bold);
+    pointer-events: none;
+    z-index: 1;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-stage__empty {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--foms-space-2);
+    color: var(--foms-text-tertiary);
+    font-size: var(--foms-font-size-base);
+    font-weight: var(--foms-font-weight-medium);
+  }
+  /* 숨긴 그림 목록: 칩과 화면을 누르면 여기의 그림으로 보기를 연다. */
+  body.erp-mobile-v2-layout .foms-cwork-drawings {
+    display: none;
+  }
+
+  /* 전달본 버전 배지(전달 차수와 날짜) */
+  body.erp-mobile-v2-layout .foms-cwork-xfer {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--foms-space-2);
+    min-height: 28px;
+    padding: var(--foms-space-1) var(--foms-space-3);
+    border-radius: var(--foms-radius-full);
+    background: var(--foms-surface-muted);
+    color: var(--foms-text-secondary);
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-bold);
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-cwork-xfer--none {
+    background: transparent;
+    border: 1px dashed var(--foms-border-subtle);
+    color: var(--foms-text-tertiary);
+    font-weight: var(--foms-font-weight-medium);
+  }
+}

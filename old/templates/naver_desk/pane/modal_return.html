@@ -1,0 +1,116 @@
+{# 반품을 접수하기 전에 묻는 창.
+#}{% if can_return %}
+<div class="modal fade" id="wb-modal-return" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">반품을 접수하기 전에 확인하세요</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+            </div>
+            <div class="modal-body">
+                {# 서버가 정말 보낼 건수. 일부만 발송한 집은 집 전체 건수보다 적다. #}
+                {# 골라서 반품하는 기능이 켜져 있으면 서버의 계획을 그대로 보인다. `partial_claim_enabled and return_plan` 의 차례를 지킨다. #}
+                {% if partial_claim_enabled and return_plan %}
+                <p class="fw-semibold mb-2">
+                    {{ selected.naver.recipient_name }}님의 상품주문 <b id="wb-return-selected-count">{{ return_plan.todo|length }}</b>건을
+                    네이버에 <b>판매자 반품 접수</b> 합니다.
+                    <span class="d-block small text-muted fw-normal">대상 상품주문: <span id="wb-return-selected-list">{{ return_plan.todo|join(', ') }}</span></span>
+                </p>
+                <ul class="wb-scope list-unstyled mb-2" id="wb-return-scope" data-wb-scope="return" data-link-id="{{ target_id }}">
+                    {% for row in return_plan.rows %}
+                    <li class="wb-scope__row{% if not row.sendable %} wb-scope__row--off{% endif %}" data-po="{{ row.external_id }}">
+                        <input type="checkbox" class="form-check-input wb-scope-pick" name="po" value="{{ row.external_id }}"
+                               id="wb-return-po-{{ row.link_id }}" data-link-id="{{ row.link_id }}"
+                               data-addon="{{ 1 if row.is_addon else 0 }}" data-sendable="{{ 1 if row.sendable else 0 }}"
+                               data-auto="{{ 1 if row.auto else 0 }}"
+                               {% if row.selected or row.auto %}checked{% endif %}
+                               {% if not row.sendable or row.auto %}disabled{% endif %}>
+                        <label class="form-check-label" for="wb-return-po-{{ row.link_id }}">
+                            {# 폰은 구성 · 제품 · 금액을 앞에 두고 긴 번호를 작게 맨 뒤에 둔다. PC 는 한 줄이다. #}
+                            <span class="fw-semibold wb-scope__no">{{ row.external_id }}</span>
+                            <span class="wb-scope__main"><span class="wb-scope__lead">· </span>{% if row.product_class_known %}{{ '추가구성상품' if row.is_addon else '본품' }}{% else %}구성 미상{% endif %}
+                            · {{ row.product }}
+                            · {{ '{:,}'.format(row.amount) if row.amount is not none else '–' }}원</span>
+                            <span class="wb-scope__note" data-po-note="{{ row.external_id }}">{% if row.auto %}본품과 함께 자동 포함{% else %}{{ row.reason }}{% endif %}</span>
+                        </label>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <div class="alert alert-warning py-2 mb-2" id="wb-return-scope-auto" data-foms-no-autodismiss {% if not return_plan.auto_added %}hidden{% endif %}>
+                    본품과 함께 가야 하는 추가구성상품 <b id="wb-return-auto-count">{{ return_plan.auto_added|length }}</b>건이 자동으로 포함됩니다(네이버 규격).
+                </div>
+                <div class="alert alert-danger py-2 mb-2" id="wb-return-scope-error" data-foms-no-autodismiss {% if return_plan.ok %}hidden{% endif %}>{{ return_plan.message }}</div>
+                <p class="small text-muted mb-2" id="wb-return-scope-rest">고르지 않은 <b id="wb-return-rest-count">{{ member_count - (return_plan.todo|length) }}</b>건은 그대로 남습니다.</p>
+                {% else %}
+                <p class="fw-semibold mb-2">
+                    {{ selected.naver.recipient_name }}님의 상품주문 <b>{{ return_sendable_count }}건</b>을
+                    네이버에 <b>판매자 반품 접수</b> 합니다.
+                    {# 건수는 `return_sendable_count` 를 쓴다. 이미 취소 · 반품에 걸린 상품주문은 서버가 보내지 않으므로 빼고 적는다. #}
+                    {% if return_sendable_count != member_count %}
+                    <span class="d-block small text-muted fw-normal">
+                        이 집은 상품주문 {{ member_count }}건인데 <b>발송된 {{ return_sendable_count }}건만</b> 나갑니다
+                        {%- if return_requested_count %}(이미 접수한 {{ return_requested_count }}건 제외){% endif %}
+                        {%- if return_pending_count > return_sendable_count %}(이미 클레임이 걸린 {{ return_pending_count - return_sendable_count }}건 제외){% endif %} —
+                        아직 안 나간 물건은 반품이 아니라 취소입니다.
+                    </span>
+                    {% endif %}
+                </p>
+                {% endif %}
+                {# 되돌릴 수 없다는 것 #}
+                <div class="alert alert-danger py-2 mb-2" data-foms-no-autodismiss>
+                    네이버로 나가는 호출이라 <b>되돌릴 수 없습니다</b>. 접수하면 구매자에게
+                    <b>반품 진행이 보이고</b>, 커머스API 로는 수거 정보를 다시 바꿀 수 없습니다.
+                    {# 승인까지 고르면 보이는 경고. 환불까지 끝난다고 알린다. #}
+                    {# `d-block` 을 쓰면 `hidden` 이 듣지 않아 경고가 늘 보인다. 보이는 모양은 `wb-approve-warn` 이 정한다. #}
+                    <span class="wb-approve-warn mt-1" id="wb-return-approve-warn" hidden>
+                        <b>승인까지 켰습니다 — 환불이 즉시 확정됩니다.</b>
+                        승인은 되돌리는 방법이 아예 없습니다.
+                    </span>
+                </div>
+                {# 반품 사유. 네이버가 아는 코드만 보내고 서버가 다시 확인한다. 취소 사유와 목록이 다르다. 손님이 취소할 뜻이 없는데 우리가 접수하면 네이버의 제재를 받을 수 있다. #}
+                <label class="form-label small fw-semibold mb-1" for="wb-return-reason">반품 사유</label>
+                <select class="form-select form-select-sm mb-2" id="wb-return-reason">
+                    {% for code, label in return_reasons.items() %}
+                    <option value="{{ code }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                {# 승인까지 한 번에 할지 고른다. 처음에는 꺼져 있다. 켜면 환불이 확정되고 되돌릴 수 없다. #}
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="wb-return-approve">
+                    <label class="form-check-label small" for="wb-return-approve">
+                        <b>승인까지 한 번에</b> — 접수만 하지 않고 <b>환불을 확정</b>합니다.
+                        <span class="d-block text-muted">
+                            네이버가 보류를 걸어 둔 건은 승인하지 않고 사유를 남깁니다.
+                        </span>
+                    </label>
+                </div>
+                <label class="form-label small fw-semibold mb-1" for="wb-return-detail">
+                    상세 사유 <span class="text-muted fw-normal">(선택, 500자)</span>
+                </label>
+                <textarea class="form-control form-control-sm mb-2" id="wb-return-detail"
+                          rows="2" maxlength="500"
+                          placeholder="예: 고객 통화 확인 — 색상 교환 요청"></textarea>
+                {# 자세한 사유는 손님에게 그대로 보인다. #}
+                <p class="small text-danger mb-2" data-foms-no-autodismiss>
+                    여기 쓴 내용은 <b>고객에게 그대로 보입니다</b> — 네이버페이 결제내역과
+                    네이버톡톡에 그대로 뜹니다. 정중하게 써 주세요. (줄바꿈은 안 됩니다)
+                </p>
+                {# 접수한 뒤의 일. 시공하기 전이라 회수할 물건이 없다. 그래도 회수 방법을 RETURN_INDIVIDUAL 로 보내야 네이버가 택배 기사를 손님 집에 보내지 않는다. #}
+                <p class="small text-muted mb-0">
+                    <b>물건은 오가지 않습니다</b> — <b>주문(금액)만 반품</b>됩니다.
+                    접수는 <b>반품 요청</b>까지입니다 —
+                    <b>위 '승인까지 한 번에' 를 켜지 않으면 이 버튼으로 환불이 나가지 않습니다</b>.
+                    <b>FOMS 주문은 그대로입니다</b>.
+                    실패하면 화면 위 실패 목록에 사유가 남습니다.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">그만두기</button>
+                <button type="button" class="btn btn-danger" id="wb-return-confirm"
+                        data-link-id="{{ target_id }}"
+                        {% if partial_claim_enabled and return_plan and not return_plan.ok %}disabled{% endif %}>반품 접수 보내기</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}

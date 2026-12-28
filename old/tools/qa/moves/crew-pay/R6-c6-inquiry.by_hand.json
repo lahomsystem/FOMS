@@ -1,0 +1,54 @@
+{
+  "findRow": {
+    "why": "그날의 줄을 자르는 일과 조건에 맞는 줄만 남기는 일을 작은 함수로 나눴다. 고르는 줄은 같다",
+    "test": "tests/frontend/crew_pay/inquiry.test.ts"
+  },
+  "findLine": {
+    "why": "함수를 넘겨 찾던 것을 목록에서 바로 찾게 했다. 맞춰 보는 차례와 고르는 품목은 같다",
+    "test": "tests/frontend/crew_pay/inquiry.test.ts"
+  },
+  "when": {
+    "why": "다른 파일에도 있는 이름이라 stampText 로 바꾸고 오늘 날짜는 가불이 쓰는 koreanToday 로 구한다. 글은 같다",
+    "test": "tests/frontend/crew_pay/inquiry.test.ts"
+  },
+  "icon": {
+    "why": "창 파일도 쓰게 내보냈다. 만드는 것은 같다",
+    "test": "tests/frontend/crew_pay/inquiry.test.ts"
+  },
+  "say": {
+    "why": "칸과 단추를 묶은 값을 받는다. 글과 감추는 때는 같다",
+    "test": "tests/frontend/crew_pay/inquiry-send.test.ts"
+  },
+  "phoneOf": {
+    "why": "쓰는 글자만 남기는 식을 짧게 적었다. 번호를 읽는 자리와 여덟 자리 조건은 같다",
+    "test": "tests/frontend/crew_pay/inquiry.test.ts"
+  },
+  "send": {
+    "why": "저장하는 일을 save 로, 단추 잠그기를 lock 으로 나눴다. 안내 글, 잠그는 때, 409 에 다시 받는 것은 같다",
+    "test": "tests/frontend/crew_pay/inquiry-send.test.ts"
+  },
+  "fixButton": {
+    "why": "누르는 단추와 막힌 단추를 따로 만든다. 막는 조건과 설명은 같다",
+    "test": "tests/frontend/crew_pay/inquiry-send.test.ts"
+  },
+  "buildBox": {
+    "why": "답 적는 칸과 답한 글을 함수로 나누고, 쓰던 답은 탭마다 WeakMap 에 둔다. 만드는 것은 같다",
+    "test": "tests/frontend/crew_pay/inquiry.test.ts"
+  },
+  "redrawNow": {
+    "why": "열린 창을 찾는 일을 openPanel 로 나눴다. 다시 그리는 조건은 같다",
+    "test": "tests/frontend/crew_pay/inquiry-send.test.ts"
+  },
+  "clear": {
+    "why": "노란 줄도 창에서 찾는다. 표는 창 몸통에만 있어 지우는 것은 같다",
+    "test": "tests/frontend/crew_pay/inquiry.test.ts"
+  },
+  "draw": {
+    "why": "띠, 상자 자리, 내려가기를 함수로 나눴다. 그리는 것과 차례는 같다",
+    "test": "tests/frontend/crew_pay/inquiry.test.ts"
+  },
+  "P.inquiryPanel": {
+    "why": "다른 기사님의 문의를 잊는 일과 열린 창 찾기를 함수로 나눴다. 다시 받는 때와 늦은 답을 버리는 조건은 같다",
+    "test": "tests/frontend/crew_pay/inquiry.test.ts"
+  }
+}

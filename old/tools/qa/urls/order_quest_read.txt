@@ -1,0 +1,18 @@
+# 지금 단계의 할 일. 할 일이 있는 주문 · 없는 주문 · 도면 단계 · 휴지통 · 초안 · 없는 주문
+/api/orders/38/quest
+/api/orders/39/quest
+/api/orders/37/quest
+/api/orders/1/quest
+/api/orders/3/quest
+/api/orders/15/quest
+/api/orders/18/quest
+/api/orders/25/quest
+/api/orders/999999/quest => 404
+@sales /api/orders/38/quest
+@drawing /api/orders/3/quest
+@installer /api/orders/6/quest
+@viewer /api/orders/38/quest
+@partner /api/orders/20/quest => 403
+@partner /api/orders/38/quest => 403
+@freelancer /api/orders/22/quest
+@freelancer /api/orders/38/quest => 404

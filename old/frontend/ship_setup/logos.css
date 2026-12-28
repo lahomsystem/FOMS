@@ -1,0 +1,12 @@
+/* 발주사 로고 탭의 그림과 칸 너비. */
+.orderer-logo-thumb {
+  width: 96px;
+  height: 36px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 4px;
+  flex: none;
+}
+.orderer-logo-name { max-width: 240px; }
+.orderer-logo-file { max-width: 280px; }

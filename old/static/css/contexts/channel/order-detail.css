@@ -1,0 +1,120 @@
+.wam-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--wam-sys-z-header);
+  padding:
+    var(--wam-ref-space-3)
+    var(--wam-ref-space-4)
+    0;
+}
+
+.wam-header__surface {
+  display: grid;
+  gap: var(--wam-comp-header-gap);
+  min-height: var(--wam-comp-header-min-height);
+  padding:
+    var(--wam-comp-header-padding-y)
+    var(--wam-comp-header-padding-x);
+  background: var(--wam-comp-header-bg);
+  backdrop-filter: var(--wam-comp-header-backdrop);
+  border: 1px solid var(--wam-sys-border-subtle);
+  border-radius: var(--wam-ref-radius-xl);
+  box-shadow: var(--wam-comp-header-shadow);
+}
+
+.wam-header__eyebrow {
+  font-size: var(--wam-ref-text-xs);
+  line-height: var(--wam-ref-leading-xs);
+  color: var(--wam-sys-text-tertiary);
+  letter-spacing: 0.02em;
+}
+
+.wam-header__topline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wam-ref-space-3);
+  flex-wrap: wrap;
+}
+
+.wam-header__customer {
+  font-size: clamp(1.55rem, 5vw, 2.25rem);
+  line-height: 1.05;
+  color: var(--wam-sys-text-primary);
+  letter-spacing: -0.02em;
+}
+
+.wam-header__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wam-ref-space-2);
+  justify-content: flex-end;
+}
+
+.wam-header__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wam-ref-space-3);
+  flex-wrap: wrap;
+}
+
+.wam-header__status {
+  display: inline-flex;
+  align-items: center;
+}
+
+.wam-header__action-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wam-ref-space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wam-header__action-row::-webkit-scrollbar {
+  display: none;
+}
+
+.wam-header__quick-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--wam-ref-space-2);
+  flex-wrap: nowrap;
+  min-width: max-content;
+}
+
+@media (min-width: 48rem) {
+  .wam-header {
+    padding-inline: var(--wam-ref-space-5);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .wam-header {
+    padding-inline: var(--wam-ref-space-3);
+  }
+
+  .wam-header__surface {
+    gap: var(--wam-ref-space-3);
+    padding:
+      var(--wam-ref-space-4)
+      var(--wam-ref-space-4)
+      var(--wam-ref-space-3);
+  }
+
+  .wam-header__topline,
+  .wam-header__title-row,
+  .wam-header__action-row {
+    align-items: flex-start;
+  }
+
+  .wam-header__meta {
+    justify-content: flex-start;
+  }
+
+  .wam-header__action-row {
+    margin-inline: calc(var(--wam-ref-space-4) * -1);
+    padding-inline: var(--wam-ref-space-4);
+  }
+}

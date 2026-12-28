@@ -1,0 +1,3 @@
+# 제품 설정 화면. tools/qa/fixtures/estimate.py 자료와 함께 쓴다. 더하기 · 고치기 · 지우기는 tools/qa/behave/estimate_catalog.py 가 누른다.
+/wdcalculator/product-settings
+@sales /wdcalculator/product-settings

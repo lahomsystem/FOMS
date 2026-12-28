@@ -1,0 +1,41 @@
+# 운영 점검에서 읽는 주소. tools/qa/fixtures/operations.py 자료와 함께 쓴다.
+# 백업 심박의 갈래(없음 · 방금 · 늦음)는 FOMS_FIXTURE_BACKUP 으로 고른다.
+/admin/backup-status
+@cs_manager /admin/backup-status => 302
+@sales /admin/backup-status => 302
+@partner /admin/backup-status => 302
+# 승인 화면: 상태마다 하나씩, 번호를 다르게 적은 것, 없는 번호, 번호 모양이 아닌 것
+/admin/ops/approvals/00000000-0000-4000-8000-000000000001
+/admin/ops/approvals/00000000-0000-4000-8000-000000000002
+/admin/ops/approvals/00000000-0000-4000-8000-000000000003
+/admin/ops/approvals/00000000-0000-4000-8000-000000000004
+/admin/ops/approvals/00000000-0000-4000-8000-000000000005
+/admin/ops/approvals/00000000-0000-4000-8000-000000000006
+/admin/ops/approvals/00000000-0000-4000-8000-000000000007
+/admin/ops/approvals/00000000-0000-4000-8000-000000000008
+/admin/ops/approvals/00000000000040008000000000000001
+/admin/ops/approvals/00000000-0000-4000-8000-000000000099 => 404
+/admin/ops/approvals/abc => 404
+/admin/ops/approvals/123 => 404
+@cs_manager /admin/ops/approvals/00000000-0000-4000-8000-000000000001 => 302
+@sales /admin/ops/approvals/00000000-0000-4000-8000-000000000001 => 302
+@partner /admin/ops/approvals/00000000-0000-4000-8000-000000000001 => 302
+# 날마다 보는 점검
+/api/foms/ops/drift-audit
+/api/foms/ops/worker-heartbeats
+@cs_manager /api/foms/ops/drift-audit => 403
+@sales /api/foms/ops/drift-audit => 403
+@partner /api/foms/ops/drift-audit => 403
+@cs_manager /api/foms/ops/worker-heartbeats => 403
+@sales /api/foms/ops/worker-heartbeats => 403
+@partner /api/foms/ops/worker-heartbeats => 403
+@cs_manager /api/foms/rum/report => 403
+@sales /api/foms/rum/report => 403
+@partner /api/foms/rum/report => 403
+# 속도 보고: 견주는 서버에는 Redis 가 없어 503 까지만 본다. 쌓인 값은 시험이 본다
+/api/foms/rum/report => 503
+/api/foms/rum/report?days=35 => 503
+/api/foms/rum/report?days=0 => 400
+/api/foms/rum/report?days=36 => 400
+/api/foms/rum/report?days=abc => 400
+/api/foms/rum/report?days= => 400

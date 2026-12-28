@@ -1,0 +1,115 @@
+{
+  "moves": {
+    "frontend/frame/head/socket.ts": {
+      "about": "어느 화면에서나 알림을 바로 받도록 서버와 실시간 연결을 하나만 연다. 다른 화면도 이 연결을 함께 쓴다.",
+      "from": [
+        "templates/partials/shared/layout_head.html#9:initGlobalSocketIO",
+        "templates/partials/shared/layout_head.html#9:@727 as makeOptions",
+        "templates/partials/shared/layout_head.html#9:@745 as openSocket"
+      ]
+    },
+    "frontend/frame/head/socket-events.ts": {
+      "about": "실시간 연결에서 온 소식을 종과 알림 창에 전하고, 끊기면 다시 잇는다.",
+      "from": [
+        "templates/partials/shared/layout_head.html#9:clearSocketAndScheduleReconnect",
+        "templates/partials/shared/layout_head.html#9:refreshErpNotificationUI",
+        "templates/partials/shared/layout_head.html#9:onConnect",
+        "templates/partials/shared/layout_head.html#9:onConnectError",
+        "templates/partials/shared/layout_head.html#9:onDisconnect",
+        "templates/partials/shared/layout_head.html#9:onConnected",
+        "templates/partials/shared/layout_head.html#9:onErpNotification"
+      ]
+    },
+    "frontend/frame/head/theme.ts": {
+      "about": "화면 테마(라이트 · 다크 · 시스템). 다크는 폰과 태블릿 폭에서만 켜지고 PC 는 늘 라이트다.",
+      "from": [
+        "static/js/foms/theme.js:STORAGE_KEY",
+        "static/js/foms/theme.js:MOBILE_THEME_MQ",
+        "static/js/foms/theme.js:ALLOWED",
+        "static/js/foms/theme.js:systemTheme",
+        "static/js/foms/theme.js:isMobileThemeViewport",
+        "static/js/foms/theme.js:readStoredPreference",
+        "static/js/foms/theme.js:resolveAppliedTheme",
+        "static/js/foms/theme.js:syncToggleUi",
+        "static/js/foms/theme.js:applyTheme",
+        "static/js/foms/theme.js:setTheme",
+        "static/js/foms/theme.js:bindThemeClickDelegation as onClick",
+        "static/js/foms/theme.js:bindOffcanvasResync as onDrawerShown",
+        "static/js/foms/theme.js:bindMainContentResync as applyStored",
+        "static/js/foms/theme.js:bindViewportThemeListener as bindOnce",
+        "static/js/foms/theme.js:init"
+      ]
+    },
+    "frontend/frame/head/font-scale.ts": {
+      "about": "탭마다 따로 정하는 글자 크기.",
+      "from": [
+        "static/js/foms/font-scale.js:STEPS",
+        "static/js/foms/font-scale.js:root",
+        "static/js/foms/font-scale.js:current",
+        "static/js/foms/font-scale.js:render",
+        "static/js/foms/font-scale.js:reapply"
+      ]
+    },
+    "frontend/frame/head/ui-zoom.ts": {
+      "about": "화면 크기 조절기. 70~130% 를 10% 씩 바꾼다.",
+      "from": [
+        "static/js/foms/ui-zoom.js:MIN",
+        "static/js/foms/ui-zoom.js:MAX",
+        "static/js/foms/ui-zoom.js:STEP",
+        "static/js/foms/ui-zoom.js:root",
+        "static/js/foms/ui-zoom.js:currentPct as currentPercent",
+        "static/js/foms/ui-zoom.js:apply",
+        "static/js/foms/ui-zoom.js:render"
+      ]
+    },
+    "frontend/frame/head/percent-control.ts": {
+      "about": "`− 100% +` 꼴의 조절기. 화면 크기와 글자 크기가 함께 쓴다.",
+      "from": [
+        "static/js/foms/font-scale.js:save as savePercent"
+      ]
+    },
+    "frontend/frame/head/density.ts": {
+      "about": "태블릿 표의 행 높이(40 · 48 · 56)를 고른다.",
+      "from": [
+        "static/js/foms/tablet-density-toggle.js:STORAGE_KEY",
+        "static/js/foms/tablet-density-toggle.js:ALLOWED",
+        "static/js/foms/tablet-density-toggle.js:DEFAULT_DENSITY",
+        "static/js/foms/tablet-density-toggle.js:readStored",
+        "static/js/foms/tablet-density-toggle.js:writeStored",
+        "static/js/foms/tablet-density-toggle.js:applyToTargets",
+        "static/js/foms/tablet-density-toggle.js:syncButtons",
+        "static/js/foms/tablet-density-toggle.js:restoreAll"
+      ]
+    },
+    "frontend/frame/head/visual-viewport.ts": {
+      "about": "화면 자판이 가린 높이를 CSS 변수로 알려, 아래에 붙은 단추 줄이 자판 위로 올라오게 한다.",
+      "from": [
+        "static/js/foms/visual-viewport.js:syncKeyboardInset as startKeyboardInset"
+      ]
+    },
+    "templates/frame/head/theme_toggle.html": {
+      "about": "화면 테마를 고르는 단추 셋.",
+      "from": [
+        "templates/partials/shared/foms_theme_toggle.html"
+      ]
+    },
+    "templates/frame/head/font_scale.html": {
+      "about": "탭마다 따로 정하는 글자 크기 조절기.",
+      "from": [
+        "templates/partials/shared/foms_font_scale_control.html"
+      ]
+    },
+    "templates/frame/head/ui_zoom.html": {
+      "about": "화면 크기 조절기.",
+      "from": [
+        "templates/partials/shared/foms_ui_zoom_control.html"
+      ]
+    },
+    "templates/frame/head/density.html": {
+      "about": "태블릿 표의 행 높이를 고르는 단추.",
+      "from": [
+        "templates/partials/shared/foms_density_toggle.html"
+      ]
+    }
+  }
+}

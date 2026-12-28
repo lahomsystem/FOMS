@@ -1,0 +1,112 @@
+/* 계산기 탭에 보여 주는 매칭된 견적서의 모양. */
+
+/* 휴대폰에서 계산기 탭의 표 글씨를 줄이는 공용 규칙(#calculatorTabContent .table)보다 앞서야 한다. */
+#calculatorTabContent #matchedEstimatesList .order-match-table {
+  font-size: 0.9rem;
+}
+
+.order-match-table th:nth-child(1) {
+  width: 25%;
+}
+
+.order-match-table th:nth-child(2) {
+  width: 15%;
+}
+
+.order-match-table th:nth-child(3) {
+  width: 40%;
+}
+
+.order-match-table th:nth-child(4) {
+  width: 20%;
+}
+
+.order-match-line {
+  color: #0d7a3d;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.order-match-item-note {
+  font-size: 0.85rem;
+}
+
+.order-match-base {
+  background-color: #2c3e50;
+}
+
+.order-match-extra {
+  background-color: #d35400;
+}
+
+.order-match-part-name,
+.order-match-part-sum {
+  color: #ffffff;
+}
+
+.order-match-part-name {
+  font-size: 0.95rem;
+}
+
+.order-match-part-sum {
+  font-size: 1rem;
+}
+
+.order-match-final {
+  background-color: #d1e7dd;
+}
+
+.order-match-final-name {
+  font-size: 1.1rem;
+}
+
+.order-match-final-sum {
+  color: #0f5132 !important; /* noqa: FOMS1 — Bootstrap 의 text-success 가 important 다 */
+}
+
+.order-match-paid {
+  background-color: #cfe2ff;
+}
+
+.order-match-pay-name {
+  font-size: 1rem;
+}
+
+.order-match-paid-sum {
+  color: #084298 !important; /* noqa: FOMS1 — Bootstrap 의 text-info 가 important 다 */
+}
+
+.order-match-left {
+  background-color: #fff3cd;
+}
+
+.order-match-left-how {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.order-match-left-sum {
+  color: #856404 !important; /* noqa: FOMS1 — Bootstrap 의 text-warning 이 important 다 */
+}
+
+.order-match-note-icon {
+  font-size: 1.1rem;
+}
+
+.order-match-foot-title {
+  font-size: 0.95rem;
+}
+
+.order-match-shipping {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) !important; /* noqa: FOMS1 — Bootstrap 의 bg-light 가 important 다 */
+}
+
+.order-match-shipping-icon {
+  font-size: 1.2rem;
+}
+
+.order-match-shipping-cost {
+  font-size: 1rem;
+  font-weight: 600;
+}

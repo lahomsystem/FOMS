@@ -1,0 +1,65 @@
+{
+  "moves": {
+    "frontend/production_floor/pen/owners-notes.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-owners.js:me",
+        "static/js/production/foms-production-pen-owners.js:notes as notesOf",
+        "static/js/production/foms-production-pen-owners.js:seen as shownNotes",
+        "static/js/production/foms-production-pen-owners.js:owner as noteOf",
+        "static/js/production/foms-production-pen-owners.js:mineOf as hasMine",
+        "static/js/production/foms-production-pen-owners.js:sameCards",
+        "static/js/production/foms-production-pen-owners.js:mark as markNote",
+        "static/js/production/foms-production-pen-owners.js:done"
+      ]
+    },
+    "frontend/production_floor/pen/owners.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-owners.js:first",
+        "static/js/production/foms-production-pen-owners.js:src",
+        "static/js/production/foms-production-pen-owners.js:button as choice",
+        "static/js/production/foms-production-pen-owners.js:render",
+        "static/js/production/foms-production-pen-owners.js:penPick as attached",
+        "static/js/production/foms-production-pen-owners.js:penNote",
+        "static/js/production/foms-production-pen-owners.js:renderRq as drawAttached",
+        "static/js/production/foms-production-pen-owners.js:penUrl"
+      ]
+    },
+    "frontend/production_floor/pen/request-window.ts": {
+      "from": [
+        "static/js/production/foms-production-drawing-request.js:q as part",
+        "static/js/production/foms-production-drawing-request.js:showError",
+        "static/js/production/foms-production-drawing-request.js:renderPicks as drawPicks",
+        "static/js/production/foms-production-drawing-request.js:renderThumbs as drawPhotos",
+        "static/js/production/foms-production-drawing-request.js:setBusy",
+        "static/js/production/foms-production-drawing-request.js:open",
+        "static/js/production/foms-production-drawing-request.js:close"
+      ]
+    },
+    "frontend/production_floor/pen/request-photos.ts": {
+      "from": [
+        "static/js/production/foms-production-drawing-request.js:shrink",
+        "static/js/production/foms-production-drawing-request.js:upload",
+        "static/js/production/foms-production-drawing-request.js:onFiles as takePhotos"
+      ]
+    },
+    "frontend/production_floor/pen/request-cards.ts": {
+      "from": [
+        "static/js/production/foms-production-drawing-request.js:blockCards",
+        "static/js/production/foms-production-drawing-request.js:pruneOpts as removeSent"
+      ]
+    },
+    "frontend/production_floor/pen/request-send.ts": {
+      "from": [
+        "static/js/production/foms-production-drawing-request.js:newKey",
+        "static/js/production/foms-production-drawing-request.js:body as bodyOf",
+        "static/js/production/foms-production-drawing-request.js:send",
+        "static/js/production/foms-production-drawing-request.js:setStatus as showSent"
+      ]
+    },
+    "frontend/production_floor/pen/request.ts": {
+      "from": [
+        "static/js/production/foms-production-drawing-request.js:openFromViewer"
+      ]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{# 불량 탭.
+#}{# 최근 14일 동안 알린 불량을 날짜마다 묶어 한 줄씩, 새것부터 그린다. #}
+{% from 'production_floor/partials/home_date_macros.html' import fph_due %}{% from 'production_floor/partials/home_pc_macros.html' import pc_due_cell %}
+{% macro fdf_end(it, can) %}{% if can or it.resolved %}<span class="fdf-end">{% if it.resolved %}<span class="fdf-ok"><b>{{ T('{name} 처리', name=it.resolved.by) if it.resolved.by else T('처리') }}</b><small>{{ it.resolved.at_label }}</small></span>{% if can %}<button type="button" class="foms-prod-home__btn" data-foms-defect-act="unresolve">{{ T('처리 취소') }}</button>{% endif %}{% else %}<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-foms-defect-act="resolve">{{ T('처리했어요') }}</button>{% endif %}</span>{% endif %}{% endmacro %}
+{% set dv = defect_tab.view %}{% set can = can_resolve_defects %}
+<div class="foms-prod-home__list fdf-list{% if pc_view %} fpc-list{% endif %}" aria-label="{{ T('불량') }}" data-foms-defect-list{% if can %} data-foms-defect-me="{{ dv.me }}"{% endif %}>
+  <h2 class="fph-pane__h">{% if dv.capped %}{{ T('최근 {days}일 {total}건 넘음 · 앞 {total}건만 보여요', days=dv.days, total=dv.total) }}{% else %}{{ T('최근 {days}일', days=dv.days) }} <small>{% if prod_lang() == 'en' %}{{ T('불량 {n}건', n=dv.total) }}{% else %}{{ dv.total }}건{% endif %}</small>{% endif %}</h2>
+  {% for g in dv.groups %}
+  <h3 class="fph-pane__g{% if g.is_today %} is-today{% endif %}">{{ g.label }} <small>{% if prod_lang() == 'en' %}{{ T('불량 {n}건', n=g.lines | length) }}{% else %}{{ g.lines | length }}건{% endif %}</small></h3>
+  {% for it in g.lines %}{% set r = it.row %}{% set nm = r.customer_name if r else it.customer_name %}{% set fcls = ' is-focus' if (dv.focus_order and it.order_id | int == dv.focus_order) else '' %}
+  {% set prod %}{% if r %}{% if r.v3_product_label %}{{ r.v3_product_label | no_tr }}{% else %}{{ T('품목 없음') }}{% endif %}{% if r.v3_spec_display %} · {{ r.v3_spec_display | no_tr }}{% endif %}{% elif it.product_label %}{{ it.product_label | no_tr }}{% else %}{{ T('품목 없음') }}{% endif %}{% endset %}
+  {% set who %}{% if it.factory_chip %}<span>{{ it.factory_chip | factory_chips }}</span>{% endif %}{% if it.photo %}<a class="fdf-ph" href="{{ it.photo.view_url }}" target="_blank" rel="noopener" data-foms-defect-photo data-download-url="{{ it.photo.download_url }}" aria-label="{{ T('{name} 불량 사진 크게 보기', name=nm) }}"><img src="{{ it.photo.thumb_url }}" alt="" width="48" height="48" loading="lazy" decoding="async"></a>{% endif %}<span class="fph-by"><i>{{ it.by_label }}</i> {{ it.by_name | no_tr }}</span><b>{{ it.time }}</b>{% endset %}
+  {% if pc_view %}
+  <div class="fpc-r fpc-r--mini fdf-pr{% if it.resolved %} is-done{% endif %}{{ fcls }}" data-foms-defect="{{ it.id }}"{% if can %} data-order-id="{{ it.order_id }}" data-foms-defect-name="{{ nm }}"{% endif %}>
+    {% if r and r.pc_due %}{% filter tr_html %}{{ pc_due_cell(r) }}{% endfilter %}{% elif it.cancelled %}<span class="fpc-due fdf-cancel"><b>{{ T('취소') }}</b></span>{% else %}<span class="fpc-due is-none"></span>{% endif %}
+    <span class="fpc-st"><span class="fdf-tag is-{{ it.rk }}">{{ T(it.reason) }}</span>{% if it.nth_label %}<small>{{ it.nth_label }}</small>{% endif %}</span>
+    <span class="fpc-who">{% if it.cancelled %}<span class="fpc-nm"><b{{ no_tr() }}>{{ nm }}</b><small>#{{ it.order_id }}</small></span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}"><b{{ no_tr() }}>{{ nm }}</b><small>#{{ it.order_id }}</small></a>{% endif %}<span class="fpc-pr">{{ prod }}</span>{% if it.memo %}<span class="fpc-pr fdf-memo"{{ no_tr() }}>{{ it.memo }}</span>{% endif %}</span>
+    <span class="fpc-by fdf-by">{{ who }}</span>{{ fdf_end(it, can) }}
+  </div>
+  {% else %}
+  <div class="fph-dr fdf-r{% if it.resolved %} is-done{% endif %}{{ fcls }}" data-foms-defect="{{ it.id }}"{% if can %} data-order-id="{{ it.order_id }}" data-foms-defect-name="{{ nm }}"{% endif %}>
+    <span class="fph-dr__sg"><span class="fdf-tag is-{{ it.rk }}">{{ T(it.reason) }}</span>{% if it.nth_label %}<small>{{ it.nth_label }}</small>{% endif %}</span>
+    <span class="fph-dr__who">
+      <span class="fph-dr__ln"><span class="fph-dr__nm"><b{{ no_tr() }}>{% if it.cancelled %}{{ nm }}{% else %}<a class="fdf-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}">{{ nm }}</a>{% endif %}</b> <small>#{{ it.order_id }}</small>{% if r %}{{ fph_due(r, ship=False) }}{% elif it.cancelled %}<span class="fph-due is-past"><b>{{ T('취소') }}</b></span>{% endif %}</span></span>
+      <span class="fph-dr__pr">{{ prod }}</span>{% if it.memo %}{% if it.cancelled %}<span class="fdf-memo"{{ no_tr() }}>{{ it.memo }}</span>{% else %}<a class="fdf-memo"{{ no_tr() }} href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}">{{ it.memo }}</a>{% endif %}{% endif %}
+    </span>
+    <span class="fph-dr__steps fdf-by">{{ who }}</span>{{ fdf_end(it, can) }}
+  </div>
+  {% endif %}
+  {% endfor %}
+  {% else %}
+  <p class="foms-prod-home__empty">{{ T('최근 {days}일 동안 알린 불량이 없어요.', days=dv.days) }}</p>
+  {% endfor %}
+</div>

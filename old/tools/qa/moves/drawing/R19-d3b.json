@@ -1,0 +1,108 @@
+{
+ "moves": {
+  "templates/drawing_detail/sheet_factory_macros.html": {
+   "about": "도면 장의 공장을 고르는 칸을 그리는 매크로.",
+   "from": [
+    "templates/drawing/partials/sheet_factory_macros.html"
+   ]
+  },
+  "templates/drawing_detail/workbench_as_card.html": {
+   "about": "완료한 주문의 AS 도면 카드.",
+   "from": [
+    "templates/drawing/partials/workbench_as_card.html"
+   ]
+  },
+  "templates/drawing_detail/workbench_confirm_result.html": {
+   "about": "확정 뒤의 취소 제품 · 견적 수정 · 제외 도면.",
+   "from": [
+    "templates/drawing/partials/workbench_confirm_result.html"
+   ]
+  },
+  "templates/drawing_detail/workbench_final_pen.html": {
+   "about": "도면팀이 펜으로 최종 도면을 확인하는 화면.",
+   "from": [
+    "templates/drawing/partials/workbench_final_pen.html"
+   ]
+  },
+  "templates/drawing_detail/workbench_fix_progress.html": {
+   "about": "도면마다 공장 진행을 보이는 접는 칸.",
+   "from": [
+    "templates/drawing/partials/workbench_fix_progress.html"
+   ]
+  },
+  "templates/drawing_detail/workbench_fix_requests.html": {
+   "about": "요청사항 칸의 공장 수정 요청 줄.",
+   "from": [
+    "templates/drawing/partials/workbench_fix_requests.html"
+   ]
+  },
+  "templates/drawing_detail/workbench_mobile_handoff.html": {
+   "about": "휴대폰 도면 상세.",
+   "from": [
+    "templates/drawing/partials/workbench_mobile_handoff.html"
+   ]
+  },
+  "templates/drawing_detail/workbench_remake_card.html": {
+   "about": "재시공 접수 카드.",
+   "from": [
+    "templates/drawing/partials/workbench_remake_card.html"
+   ]
+  },
+  "frontend/drawing_detail/css/item-link.css": {
+   "about": "도면 전달 창의 교체 대상 그림과 제품 고르기.",
+   "from": [
+    "static/css/contexts/drawing/drawing-item-link.css"
+   ]
+  },
+  "frontend/drawing_detail/css/stray-files.css": {
+   "about": "도면 칸에 따로 올라온 파일 카드.",
+   "from": [
+    "static/css/contexts/drawing/workbench-stray-files.css"
+   ]
+  },
+  "templates/drawing_detail/workbench_mobile_head.html": {
+   "about": "휴대폰 상세의 머리. 지금 차례와 주문, 생산으로 넘기는 칸.",
+   "from": [
+    "templates/drawing/partials/workbench_mobile_handoff.html:52-165"
+   ]
+  },
+  "templates/drawing_detail/workbench_mobile_sheet.html": {
+   "about": "휴대폰 상세에서 고른 도면 한 장과 제작 자료.",
+   "from": [
+    "templates/drawing/partials/workbench_mobile_handoff.html:200-290"
+   ]
+  },
+  "templates/drawing_detail/workbench_mobile_thread.html": {
+   "about": "휴대폰 상세의 전달 · 수정 요청 대화.",
+   "from": [
+    "templates/drawing/partials/workbench_mobile_handoff.html:292-386"
+   ]
+  },
+  "templates/drawing_detail/workbench_mobile_action_bar.html": {
+   "about": "휴대폰 상세의 아래 단추 줄.",
+   "from": [
+    "templates/drawing/partials/workbench_mobile_handoff.html:390-483"
+   ]
+  },
+  "templates/drawing_detail/workbench_mobile_cancel_warn.html": {
+   "about": "고객에게 보낸 도면을 전달 취소할 때 묻는 창.",
+   "from": [
+    "templates/drawing/partials/workbench_mobile_handoff.html:485-519"
+   ]
+  }
+ },
+ "assets": {
+  "css/contexts/drawing/workbench-fix.css": "dist/drawing-base-workbench-fix.css",
+  "css/contexts/drawing/workbench-as.css": "dist/drawing-base-workbench-as.css",
+  "css/contexts/drawing/workbench-remake.css": "dist/drawing-base-workbench-remake.css",
+  "css/contexts/drawing/workbench-stray-files.css": "dist/drawing-detail-stray-files.css",
+  "css/contexts/drawing/drawing-item-link.css": "dist/drawing-detail-item-link.css",
+  "js/drawing/foms-drawing-final-pen.js": "dist/drawing-detail-final-pen.js",
+  "js/drawing/workbench-as-files.js": "dist/drawing-detail-as-files.js",
+  "js/drawing/workbench-factory-request.js": "dist/drawing-detail-factory-request.js",
+  "js/drawing/workbench-remake.js": "dist/drawing-detail-remake.js",
+  "js/drawing/workbench-drawing-fix.js": "dist/drawing-detail-fix.js",
+  "js/foms/drawing-cancel-warn-mobile.js": "dist/drawing-detail-cancel-warn-mobile.js",
+  "js/drawing/workbench-as.js": "dist/drawing-detail-as.js"
+ }
+}

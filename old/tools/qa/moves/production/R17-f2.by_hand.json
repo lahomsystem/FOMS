@@ -1,0 +1,18 @@
+{
+ "foms/web/production/home_flow.py:flow_tab": {
+  "why": "긴 함수를 머리 칸 · 오늘 끝낸 것 · 내 작업 · 반장 화면 넷으로 나눴다. 답은 같다.",
+  "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
+ },
+ "foms/web/production/part_thumb.py:_thumb_bytes": {
+  "why": "저장소를 바탕이 주는 문에서 받는다. 저장소는 같은 것이다.",
+  "test": "tests/domains/test_production_parts_thumb_switch.py::test_thumb_switch_off_by_default_renders_in_web"
+ },
+ "foms/web/production/part_thumb.py:_worker_thumb_response": {
+  "why": "저장소를 바탕이 주는 문에서 받는다. 저장소는 같은 것이다.",
+  "test": "tests/domains/test_production_parts_thumb_switch.py::test_thumb_switch_on_serves_stored_thumb_immutable"
+ },
+ "foms/web/production/part_thumb.py:erp_production_part_thumb": {
+  "why": "주문 찾기를 작업 시트와 같은 함수로 한다. 거르는 조건과 404 답이 같다.",
+  "test": "tests/domains/test_production_parts_thumb_switch.py::test_thumb_switch_on_keeps_gatekeeping_404"
+ }
+}

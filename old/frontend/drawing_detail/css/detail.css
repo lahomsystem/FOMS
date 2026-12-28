@@ -1,0 +1,7 @@
+/* 작업실 상세의 모양. 뒤의 것이 앞의 것을 이기므로 차례를 바꾸지 않는다. */
+@import './detail-frame.css';
+@import './detail-product.css';
+@import './detail-items.css';
+@import './detail-pending.css';
+@import './detail-order-change.css';
+@import './detail-modals.css';

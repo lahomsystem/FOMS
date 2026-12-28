@@ -1,0 +1,5 @@
+{# 모바일 주문 카드에서 붙임 사진을 열고 확대하는 스크립트. 미리 보기 창은 화면마다 따로 넣는다. #}
+{% if flag_mobile_v2 %}
+  <script data-foms-run-once type="module" src="{{ asset_url('dist/frame-preview-zoom.js') }}"></script>
+  <script data-foms-run-once type="module" src="{{ asset_url('dist/frame-preview-open.js') }}"></script>
+{% endif %}

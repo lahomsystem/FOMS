@@ -1,0 +1,198 @@
+{
+  "static/js/production/foms-production-lang.js:load": {
+    "why": "표를 푸는 parse, 쓸 열쇠를 고르는 canMatch · closerFirst, 견줄 꼴을 만드는 patternOf 로 나눴다. 전역 칸 대신 table 에 담는다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::표의 열쇠와 화면에 있는 글을 옛것과 똑같이 바꾼다"
+  },
+  "static/js/production/foms-production-lang.js:L.t": {
+    "why": "표를 Map 으로 읽어, 물려받은 이름인지 따로 묻지 않는다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::이름 끝의 외 n명과 자리를 채우고, 사람이 적은 글에 표시를 단다"
+  },
+  "static/js/production/foms-production-lang.js:L.on": {
+    "why": "표가 없다는 것을 null 하나로만 본다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::한글 화면이거나 표가 깨졌으면 받은 글 그대로 둔다"
+  },
+  "static/js/production/foms-production-lang.js:host": {
+    "why": "화면에는 늘 querySelector 가 있어 있는지 묻지 않는다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::%s 에 스크립트가 그린 글과 읽기 글을 바꾼다"
+  },
+  "static/js/production/foms-production-lang.js:bare": {
+    "why": "자리를 찾는 식을 SLOT 하나로 함께 쓴다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::표의 열쇠와 화면에 있는 글을 옛것과 똑같이 바꾼다"
+  },
+  "static/js/production/foms-production-lang.js:free": {
+    "why": "열쇠에서 자리 이름을 뽑는 slotsIn 을 함께 쓴다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::표의 열쇠와 화면에 있는 글을 옛것과 똑같이 바꾼다"
+  },
+  "static/js/production/foms-production-lang.js:SLOT": {
+    "why": "글을 더해 잇던 것을 한 줄 글로 적었다. 값은 같다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::표의 열쇠와 화면에 있는 글을 옛것과 똑같이 바꾼다"
+  },
+  "static/js/production/foms-production-lang.js:PI": {
+    "why": "글을 더해 잇던 것을 한 줄 글로 적었다. 값은 같다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::표의 열쇠와 화면에 있는 글을 옛것과 똑같이 바꾼다"
+  },
+  "static/js/production/foms-production-lang.js:slot": {
+    "why": "공정 묶음 하나를 바꾸는 일을 partItem 으로 나눴다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::표의 열쇠와 화면에 있는 글을 옛것과 똑같이 바꾼다"
+  },
+  "static/js/production/foms-production-lang.js:find": {
+    "why": "열쇠 꼴로 찾기는 byPattern, 조각으로 나눠 찾기는 byPieces 로 나눴다. 찾아본 글은 Map 에 적는다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::표의 열쇠와 화면에 있는 글을 옛것과 똑같이 바꾼다"
+  },
+  "static/js/production/foms-production-lang.js:L.text": {
+    "why": "찾은 글이 없으면 받은 글을 그대로 주는 차례는 같고, 한글인지는 hasKorean 에 묻는다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::표의 열쇠와 화면에 있는 글을 옛것과 똑같이 바꾼다"
+  },
+  "static/js/production/foms-production-lang.js:L.raw": {
+    "why": "화면 요소만 받으므로 setAttribute 가 있는지 묻지 않는다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::이름 끝의 외 n명과 자리를 채우고, 사람이 적은 글에 표시를 단다"
+  },
+  "static/js/production/foms-production-lang.js:L.name": {
+    "why": "'외 n명' 을 줄이는 일을 lang-find.ts 의 shortenRest 와 함께 쓴다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::이름 끝의 외 n명과 자리를 채우고, 사람이 적은 글에 표시를 단다"
+  },
+  "static/js/production/foms-production-lang.js:kept": {
+    "why": "위로 하나씩 올라가던 것을 closest 로 찾는다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::사람이 적은 글은 처음에도, 나중에 바뀌어도 그대로 둔다"
+  },
+  "static/js/production/foms-production-lang.js:L.tree": {
+    "why": "읽기 글과 풍선 글을 바꾸는 일을 translateAttributes 로 나눴다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::%s 에 스크립트가 그린 글과 읽기 글을 바꾼다"
+  },
+  "static/js/production/foms-production-lang.js:watch": {
+    "why": "바뀐 것을 받아 처리하는 일을 translateChanges 로 나눴다.",
+    "test": "tests/frontend/production_floor/lang.test.ts::몇 번을 옮겨도 하나만 지켜보고, 떠나면 놓는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:actOf": {
+    "why": "화면 요소인지 instanceof 로 보고, 잠겼는지는 isLocked 에 묻는다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::틈에 떨어지면 가까운 단추를 누르고, 단추 아닌 곳에 온 click 을 막는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:gapTo": {
+    "why": "갈림을 Math.max 와 Math.hypot 으로 적었다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::제 상자가 없는 카드 링크는 카드로 재고 누른다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:nearest": {
+    "why": "둘레 여덟 쪽을 방향으로 적고 거리를 곱한다. 짚는 차례는 같다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::틈에 떨어지면 가까운 단추를 누르고, 단추 아닌 곳에 온 click 을 막는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:rolls": {
+    "why": "칸의 모습을 한 번만 읽어 세로 · 가로 · 고정 창 차례로 본다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::굴러가지 않는 창은 닿을 때부터, 굴러가는 자리는 찍기 거리까지만 끌기를 막는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:count": {
+    "why": "이름을 여럿 받고, 세지 않는 화면이면 tally 가 null 이라 바로 그친다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::주소에 표시가 있을 때만 세고, 걸린 시간을 글로 보여 준다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:track": {
+    "why": "숫자를 tally 에 적는다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::주소에 표시가 있을 때만 세고, 걸린 시간을 글로 보여 준다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:window.FomsPenTapStat.line": {
+    "why": "숫자를 tally 에서 읽고, 글은 한 줄로 적었다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::주소에 표시가 있을 때만 세고, 걸린 시간을 글로 보여 준다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:window.FomsPenTapStat.counts": {
+    "why": "tally 를 베껴서 준다. 세지 않는 화면이면 전과 같이 null 이다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::주소에 표시가 있을 때만 세고, 걸린 시간을 글로 보여 준다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:press": {
+    "why": "늘 단추를 받으므로 있는지 묻지 않는다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::떨려도 뗀 때 바로 누르고, 뒤따라온 click 은 한 번만 막는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:drop": {
+    "why": "대고 있는 펜이 있을 때만 모습을 되돌리는 것은 같고, 이름만 pen 으로 바뀌었다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::떨려도 뗀 때 바로 누르고, 뒤따라온 click 은 한 번만 막는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:onDown": {
+    "why": "어디를 눌렀는지 보고 펜을 적는 일을 touch 로, 단추를 고르는 일을 stylus-tap-hit.ts 의 aimAt · isOffLimits 로 나눴다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::잠긴 단추 · 글 칸 · 그림 칸에서는 옆 단추로 옮기지 않는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:retarget": {
+    "why": "단추를 고르는 일을 onDown 과 같은 aimAt 으로 한다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::뜬 채 온 누름은 진짜로 눌린 자리의 단추로 다시 잡는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:onMove": {
+    "why": "필압으로 뗐는지 보는 일을 liftedAt 으로 나눴다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::눌렀다 약해지면 뗀 것으로 보고, 떠서 멀어지는 움직임은 세지 않는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:finish": {
+    "why": "찍기가 아닌 까닭을 고르는 일을 whyNot 으로 나눴다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::오래 댔다 떼도 누르고 메뉴는 막지만, 너무 오래 대거나 멀리 끌거나 밖에서 떼면 누르지 않는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:onUp": {
+    "why": "대고 있는 펜을 finish 에 넘긴다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::떨려도 뗀 때 바로 누르고, 뒤따라온 click 은 한 번만 막는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:onCancel": {
+    "why": "이름만 바뀌었다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::끌기로 끝나도 손끝을 뗀 자리로 누르고, 자리를 모르면 그만둔다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:onTouchStart": {
+    "why": "끌기를 막는 줄을 keepFromDragging 으로 모았다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::굴러가지 않는 창은 닿을 때부터, 굴러가는 자리는 찍기 거리까지만 끌기를 막는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:onTouchMove": {
+    "why": "끌기를 막는 줄을 keepFromDragging 으로 모았다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::굴러가지 않는 창은 닿을 때부터, 굴러가는 자리는 찍기 거리까지만 끌기를 막는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:onTouchEnd": {
+    "why": "대고 있는 펜을 finish 에 넘긴다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::끌기로 끝나도 손끝을 뗀 자리로 누르고, 자리를 모르면 그만둔다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:onClick": {
+    "why": "막기를 푸는 줄을 dropGuard 로 모았다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::떨려도 뗀 때 바로 누르고, 뒤따라온 click 은 한 번만 막는다"
+  },
+  "static/js/production/foms-production-stylus-tap.js:onMenu": {
+    "why": "이름만 바뀌었다.",
+    "test": "tests/frontend/production_floor/stylus-tap.test.ts::오래 댔다 떼도 누르고 메뉴는 막지만, 너무 오래 대거나 멀리 끌거나 밖에서 떼면 누르지 않는다"
+  },
+  "static/js/production/foms-production-row-return.js:read": {
+    "why": "이름만 바뀌었다. 못 읽으면 null 인 것은 같다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::기억 칸을 못 쓰는 브라우저에서도 줄은 눌린다"
+  },
+  "static/js/production/foms-production-row-return.js:drop": {
+    "why": "이름만 바뀌었다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::기억 칸을 못 쓰는 브라우저에서도 줄은 눌린다"
+  },
+  "static/js/production/foms-production-row-return.js:linksTo": {
+    "why": "목록을 Array.from 으로 만든다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::바로 여는 중으로 보이고 몇째 줄인지와 높이를 적는다"
+  },
+  "static/js/production/foms-production-row-return.js:bindBack": {
+    "why": "적는 일을 remember 로 함께 쓴다. 받은 것을 고치지 않고 돌아왔다는 표를 더해 적는다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::시트의 돌아가기를 처음 화면 주소로 바꾸고, 누르면 돌아왔다고 적는다"
+  },
+  "static/js/production/foms-production-row-return.js:cameBack": {
+    "why": "performance 는 늘 있어 있는지 묻지 않는다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::앞 화면이 그 시트였거나 브라우저의 뒤로 가기로 왔어도 줄로 간다"
+  },
+  "static/js/production/foms-production-row-return.js:restore": {
+    "why": "접힌 묶음을 펴는 일은 unfold, 줄을 맞추는 일은 holdAt 으로 나눴다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::줄이 하나 줄었으면 첫 줄로, 접힌 묶음이면 펴고 간다"
+  },
+  "static/js/production/foms-production-row-return.js:restore.go": {
+    "why": "다시 맞추는 때와 손대면 그만두는 일까지 한 함수로 모았다. 손댔는지 듣던 것은 화면을 떠나면 뗀다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::누른 줄을 같은 높이로 맞추고, 화면이 자리를 잡는 동안 다시 맞춘다"
+  },
+  "static/js/production/foms-production-row-return.js:clearOpening": {
+    "why": "class 이름을 OPENING 하나로 함께 쓴다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::뒤로 가기로 되살린 화면이면 표시와 적은 것을 지운다"
+  },
+  "static/js/production/foms-production-row-return.js:onTouch": {
+    "why": "닿은 손가락이 하나일 때만 적는 것은 같고, 이름만 바뀌었다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::줄에 닿았으면 줄을 연다"
+  },
+  "static/js/production/foms-production-row-return.js:gap": {
+    "why": "상자의 네 변을 풀어 적었다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::줄에 닿았으면 줄을 연다"
+  },
+  "static/js/production/foms-production-row-return.js:onPulled": {
+    "why": "손가락이 닿은 줄의 링크를 찾는 일을 rowLinkUnder 로 나눴다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::줄에 닿았으면 줄을 연다"
+  },
+  "static/js/production/foms-production-row-return.js:onClick": {
+    "why": "새 창으로 여는 누르기인지 보는 일은 opensHere, 적는 일은 remember 로 나눴다.",
+    "test": "tests/frontend/production_floor/row-return.test.ts::여는 중에 또 누르면 막고, 5초가 지나면 다시 누를 수 있다"
+  }
+}

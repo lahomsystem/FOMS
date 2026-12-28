@@ -1,0 +1,182 @@
+{#- 주문을 고르는 막대와 주문 표. -#}
+{% import 'drawing_workbench/workbench_dashboard_macros.html' as wb -%}
+      {# 주문을 하나라도 고르면 보이는 막대. #}
+      <div id="batch-action-bar" class="alert alert-primary d-none align-items-center justify-content-between mb-3" data-foms-no-autodismiss>
+        <div>
+          <i class="fas fa-check-square me-2"></i>
+          <strong><span id="selected-count">0</span>건 선택됨</strong>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-primary" data-dw-assign-picked>
+            <i class="fas fa-user-cog"></i> 담당자 일괄 지정
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-dw-pick-none>
+            <i class="fas fa-times"></i> 선택 해제
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive d-none d-lg-block erp-drawing-workbench-table-wrap">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>
+                <input type="checkbox" class="form-check-input" id="select-all" data-dw-pick-all>
+              </th>
+              <th>
+                <a href="?{{ wb.build_sort_url('id') }}" class="text-decoration-none text-dark">
+                  주문/고객
+                  {% if sort_by == 'id' %}<i class="fas fa-sort-down"></i>{% elif sort_by == '-id' %}<i class="fas fa-sort-up"></i>{% else %}<i class="fas fa-sort text-muted"></i>{% endif %}
+                </a>
+              </th>
+              <th>시공일</th>
+              <th>다음 액션</th>
+              <th>도면 담당</th>
+              <th>
+                <a href="?{{ wb.build_sort_url('status') }}" class="text-decoration-none text-dark">
+                  상태
+                  {% if sort_by == 'status' %}<i class="fas fa-sort-down"></i>{% elif sort_by == '-status' %}<i class="fas fa-sort-up"></i>{% else %}<i class="fas fa-sort text-muted"></i>{% endif %}
+                </a>
+              </th>
+              <th>대상 번호</th>
+              <th>
+                <a href="?{{ wb.build_sort_url('updated_at') }}" class="text-decoration-none text-dark">
+                  최근 이벤트
+                  {% if sort_by == 'updated_at' %}<i class="fas fa-sort-down"></i>{% elif sort_by == '-updated_at' %}<i class="fas fa-sort-up"></i>{% else %}<i class="fas fa-sort text-muted"></i>{% endif %}
+                </a>
+              </th>
+              <th>
+                <a href="?{{ wb.build_sort_url('sla') }}" class="text-decoration-none text-dark">
+                  SLA
+                  {% if sort_by == 'sla' %}<i class="fas fa-sort-down"></i>{% elif sort_by == '-sla' %}<i class="fas fa-sort-up"></i>{% else %}<i class="fas fa-sort text-muted"></i>{% endif %}
+                </a>
+              </th>
+              <th>
+                <a href="?{{ wb.build_sort_url('unread') }}" class="text-decoration-none text-dark">
+                  미확인
+                  {% if sort_by == 'unread' %}<i class="fas fa-sort-down"></i>{% elif sort_by == '-unread' %}<i class="fas fa-sort-up"></i>{% else %}<i class="fas fa-sort text-muted"></i>{% endif %}
+                </a>
+              </th>
+              <th class="text-end">열기</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+            <tr class="erp-workbench-row{% if r.prod_row_class %} {{ r.prod_row_class }}{% endif %}" data-href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=r.id) }}?tab=timeline">
+              <td data-dw-stay>
+                <input type="checkbox" class="form-check-input order-checkbox" value="{{ r.id }}" data-pending="{{ r.pending_count|default(0) }}" data-dw-pick>
+              </td>
+              <td>
+                <div class="fw-bold">{{ r.customer_name }}{% if r.is_self_measurement|default(false) %}
+                  <span class="badge bg-info text-white ms-1" title="자가실측"><i class="fas fa-ruler-combined"></i> 자가실측</span>{% endif %}</div>
+                <div class="small text-muted">#{{ r.id }}</div>
+                <div class="small text-muted">주문 담당: {{ (r|manager_label) }}</div>
+                {% if r.my_todo %}
+                <span class="badge bg-primary mt-1">내 할 일</span>
+                {% endif %}
+                {% if r.order_change_pending %}
+                <span class="badge dw-order-change-badge mt-1" title="ERP 주문 내용이 변경되었습니다">
+                  <i class="fas fa-exclamation-triangle"></i> 주문변경
+                </span>
+                {% endif %}
+                {% if r.no_assignee|default(false) %}
+                <span class="badge dw-order-unassigned-badge mt-1" title="도면 담당자가 지정되지 않았습니다">
+                  <i class="fas fa-user-slash"></i> 담당 미지정
+                </span>
+                {% endif %}
+                {%- if r.prod_markers %}
+                <div class="dw-prod-marks">{% for m in r.prod_markers %}<span class="dw-event-chip is-{{ m.tone }}">{{ m.text }}</span>{% endfor %}</div>
+                {%- endif %}
+              </td>
+              <td class="fw-semibold dw-cdate-cell">
+                {% set _c = (r.construction_date or '') %}
+                {% set _cparts = (_c.split(',')|map('trim')|list)|select|list %}
+                {% set _clevel = r.construction_badge_level|default('none') %}
+                {% for _d in _cparts %}<span class="badge dw-cdate-badge is-{{ _clevel }} me-1">{{ _d }}</span>{% endfor %}
+                {% if not _cparts and r.construction_requested %}<span class="badge dw-cdate-badge is-{{ r.construction_requested_level|default('info') }} me-1" title="협력사 희망 시공일 · 확정 대기">희망 {{ r.construction_requested }}</span>
+                {% elif not _cparts %}<span class="text-muted">-</span>{% endif %}
+              </td>
+              <td class="small dw-next-action is-{{ r.next_action_tone|default('mine') if not r.prod_next_action else 'mine' }}">{{ r.prod_next_action or r.next_action }}</td>
+              <td>
+                <span>{{ r.assignee_text }}</span>
+                <button type="button" class="btn btn-sm btn-outline-primary ms-1" data-dw-assign-order="{{ r.id }}" title="담당자 변경">
+                  <i class="fas fa-user-edit"></i>
+                </button>
+              </td>
+              <td>
+                {% set badge_cls = 'bg-secondary' %}
+                {% if r.drawing_status == 'PENDING' %}{% set badge_cls = 'bg-warning text-dark' %}{% endif %}
+                {% if r.drawing_status == 'TRANSFERRED' %}{% set badge_cls = 'bg-info text-dark' %}{% endif %}
+                {% if r.drawing_status == 'RETURNED' %}{% set badge_cls = 'bg-danger' %}{% endif %}
+                {% if r.drawing_status == 'CONFIRMED' %}{% set badge_cls = 'bg-success' %}{% endif %}
+                {%- if r.in_production_tab %}
+                <span class="dw-stage-word">{{ r.prod_stage_word }}</span>
+                {%- endif %}
+                {% if r.handover_badge %}<span class="dw-handover-badge is-{{ r.handover_badge }}">{{ r.handover_badge_label }}</span>{% else %}<span class="badge {{ badge_cls }}">{{ r.drawing_status_label }}</span>{% endif %}{% if r.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
+                <div class="small text-muted mt-1">파일 {{ r.file_count }}건</div>
+                {% if r.pending_count and r.pending_count > 0 %}
+                <div class="mt-1">
+                  <span class="badge bg-primary" title="마법사에서 저장한 전달 대기 도면">
+                    <i class="fas fa-paper-plane me-1"></i>대기 {{ r.pending_count }}장
+                  </span>
+                </div>
+                {% endif %}
+                {%- for line in r.prod_progress|default([]) %}
+                <div class="dw-prod-prog">{% if line.made %}<b>제작 완료</b>{% else %}{% if line.label %}{{ line.label|factory_chips }}{% endif %}{% for p in line.parts %}{% if not loop.first %} · {% endif %}{{ p.label }} {% if p.full %}<b>{{ p.done }}/{{ p.total }}</b>{% else %}{{ p.done }}/{{ p.total }}{% endif %}{% endfor %}{% endif %}</div>
+                {%- endfor %}
+              </td>
+              <td>
+                {% if r.prod_targets %}<span class="dw-fix-target">{{ r.prod_targets }}</span>{% elif r.target_no %}
+                <span class="badge bg-light text-dark border">{{ r.target_no }}번</span>
+                {% else %}
+                <span class="text-muted small">-</span>
+                {% endif %}
+              </td>
+              <td>
+                {% set _evt_tone = {'ERP_ORDER_CHANGED': ' is-order-change', 'REQUEST_REVISION': ' is-revision', 'TRANSFER': ' is-transfer'}.get(r.latest_event_action, '') %}
+                <div class="small text-muted">{{ r.latest_event_at }}
+                  <span class="dw-event-chip{{ _evt_tone }}">{{ r.latest_event_label }}</span>
+                </div>
+                {% if r.latest_event_parts %}
+                {# 바뀐 것을 한 줄에 하나씩 적고, 셋부터는 접어서 줄이 높아지지 않게 한다. #}
+                <div class="small" title="{{ r.latest_event_note_full }}">
+                  {% for _p in r.latest_event_parts[:2] %}<div class="dw-event-part">{{ _p }}</div>{% endfor %}
+                  {% if r.latest_event_parts|length > 2 %}
+                  <details class="dw-event-more" data-dw-stay>
+                    <summary>외 {{ r.latest_event_parts|length - 2 }}건 펼치기</summary>
+                    {% for _p in r.latest_event_parts[2:] %}<div class="dw-event-part">{{ _p }}</div>{% endfor %}
+                  </details>
+                  {% endif %}
+                </div>
+                {% elif r.latest_event_note %}
+                <div class="small" title="{{ r.latest_event_note_full }}">{{ r.latest_event_note }}</div>
+                {% else %}
+                <div class="small text-muted">-</div>
+                {% endif %}
+              </td>
+              <td>
+                {% if r.sla_level == '지연' %}
+                <span class="badge bg-danger">지연</span>
+                {% elif r.sla_level == '임박' %}
+                <span class="badge bg-warning text-dark">임박</span>
+                {% else %}
+                <span class="badge bg-success">정상</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if r.unread_count > 0 %}
+                <span class="badge bg-danger">{{ r.unread_count }}건</span>
+                {% else %}
+                <span class="text-muted small">-</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-primary js-row-link" href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=r.id) }}?tab=timeline">
+                  <i class="fas fa-door-open"></i> 창구 열기
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>

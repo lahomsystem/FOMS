@@ -1,0 +1,13 @@
+{
+  "session_id": "aaaa1111-0000",
+  "transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000.jsonl",
+  "cwd": "C:/DEV/FOMS",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a1b2c3d4e5f6a7b8c",
+  "agent_type": "mockup-judge",
+  "agent_transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000/subagents/agent-a1b2c3d4e5f6a7b8c.jsonl",
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "last_assistant_message": "말씀 둘을 매겼습니다.\n\n```judge-json\n{\n \"items\": [\n  {\n   \"n\": 1,\n   \"said\": \"단추는 오른쪽에 두세요\",\n   \"result\": \"됐다\",\n   \"why\": \"오른쪽 끝에 있습니다\",\n   \"where\": \"templates/demo/a.html:12\",\n   \"shot\": \"C:/tmp/a.png\"\n  },\n  {\n   \"n\": 2,\n   \"said\": \"글자는 크게\",\n   \"result\": \"안 됐다\",\n   \"why\": \"그대로 13px 입니다\",\n   \"where\": \"static/css/demo.css:40\",\n   \"shot\": \"\"\n  }\n ],\n \"broken\": [],\n \"looked\": [\n  \"http://127.0.0.1:5000/demo\"\n ]\n}\n```",
+  "background_tasks": []
+}

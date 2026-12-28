@@ -1,0 +1,184 @@
+/* 주문 표의 칸에 들어가는 것: 배지, 단추, 펼친 주문 상세, 제품 항목. */
+
+/* 글자. 굵기 값은 좁은 창의 카드가 바꿔 쓴다. */
+#erp-grid .fw-bold {
+  color: #212529;
+  font-size: 1rem;
+  font-weight: var(--foms-cons-bold, 600) !important; /* noqa: FOMS1 — 부트스트랩의 .fw-bold 가 굵기를 !important 로 정한다 */
+}
+
+/* 부트스트랩의 .text-muted 는 이 값을 읽어 칠한다. */
+#erp-grid .text-muted {
+  --bs-secondary-color: #6c757d;
+
+  font-size: 0.95rem;
+}
+
+#erp-grid .small {
+  font-size: 0.9rem;
+}
+
+/* 배지. */
+#erp-grid .badge {
+  padding: 0.5em 0.75em;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+#erp-grid .badge.bg-danger,
+#erp-grid .badge.bg-success,
+#erp-grid .badge.bg-secondary,
+#erp-grid .badge.bg-primary {
+  color: #fff;
+}
+
+/* 밝은 배지의 글자는 검정이다. 부트스트랩의 .text-dark · .text-white 는 아래 두 값을 읽어 칠한다. */
+#erp-grid .badge.bg-warning,
+#erp-grid .badge.bg-info {
+  --bs-dark-rgb: 0, 0, 0;
+  --bs-white-rgb: 0, 0, 0;
+
+  color: #000;
+}
+
+/* 경보 · 단계 배지. */
+#erp-grid .erp-c-alert-badge,
+#erp-grid .erp-c-stage-badge {
+  width: fit-content;
+  margin: 0;
+  padding: 0.35em 0.6em;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+#erp-grid .erp-c-stage-badge {
+  display: block;
+}
+
+#erp-grid .btn-sm {
+  font-size: 1rem;
+}
+
+/* 고객 · 연락처 · 주소 · 제품 · 날짜 · 담당 칸의 글자. */
+#erp-grid .erp-c-cell {
+  color: #495057;
+}
+
+#erp-grid .erp-c-cell--wrap {
+  word-break: break-word;
+}
+
+#erp-grid .erp-c-muted {
+  font-size: 1.1rem;
+}
+
+@media (min-width: 993px) {
+  #erp-grid .erp-c-cell--strong,
+  #erp-grid .erp-c-muted {
+    font-size: 0.875rem;
+  }
+}
+
+/* 첨부 · 상세를 여는 배지. */
+#erp-grid .erp-c-openbadge {
+  display: inline-block;
+  padding: 0.4em 0.7em;
+  font-size: 1rem;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#erp-grid .erp-c-openbadge .fas {
+  font-size: 1rem;
+}
+
+/* 줄을 펼치는 단추. 아이콘만 보인다. */
+#erp-grid .erp-open-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #6c757d;
+  white-space: nowrap;
+}
+
+/* 마우스로 쓰는 PC 는 누르는 자리를 28px 로 넓힌다. 바깥 여백을 그만큼 빼서 아이콘 자리와 줄 높이는 그대로다. */
+@media (min-width: 992px) and (hover: hover) and (pointer: fine) {
+  #erp-grid .erp-open-btn-icon {
+    min-width: 28px;
+    min-height: 28px;
+    margin: -6.5px;
+  }
+}
+
+/* 펼친 주문 상세. 이름과 값의 글자 크기를 하나로 맞춘다. */
+#erp-grid .order-detail-content {
+  font-size: 1.2rem;
+}
+
+#erp-grid .erp-order-detail {
+  --erp-detail-font: 1.2rem;
+}
+
+#erp-grid .erp-detail-label,
+#erp-grid .erp-detail-value,
+#erp-grid .erp-detail-text {
+  font-size: var(--erp-detail-font);
+}
+
+/* 펼친 상세의 제품 항목. 넓은 창에서는 두 줄로 놓는다. */
+#erp-grid .erp-product-items-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  width: 100%;
+}
+
+@media (min-width: 993px) {
+  #erp-grid .erp-product-items-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#erp-grid .erp-product-items-card {
+  padding: 1rem;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* 이름 칸의 폭은 함께 쓰는 제품 항목 스타일이 정한다. */
+#erp-grid .erp-product-items-row {
+  display: grid;
+  column-gap: 4px;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+#erp-grid .erp-product-items-row:last-child {
+  border-bottom: none;
+}
+
+#erp-grid .erp-product-items-label,
+#erp-grid .erp-product-items-value {
+  font-size: var(--erp-detail-font, 1.1rem);
+  font-weight: 700;
+}
+
+#erp-grid .erp-product-items-label {
+  color: #0d6efd;
+  white-space: nowrap;
+}
+
+#erp-grid .erp-product-items-value {
+  min-width: 0;
+  color: #212529;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+}

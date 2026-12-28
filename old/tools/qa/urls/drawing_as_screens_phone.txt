@@ -1,0 +1,12 @@
+# 휴대폰에서 연 주문 화면. 휴대폰 화면에는 AS 도면 칸의 단추가 없어 열어 보기만 한다. 주문의 뜻은 drawing_as_screens.txt 에 있다.
+@drawing /erp/drawing-workbench/27
+@drawing /erp/drawing-workbench/28
+@drawing /erp/drawing-workbench/29
+@drawing /erp/drawing-workbench/30
+@drawing /erp/drawing-workbench/35
+@drawing /erp/drawing-workbench/36
+@drawing /erp/drawing-workbench/37
+@cs_manager /erp/drawing-workbench/28
+@cs_manager /erp/drawing-workbench/37
+@sales /erp/drawing-workbench/28
+/erp/drawing-workbench/28

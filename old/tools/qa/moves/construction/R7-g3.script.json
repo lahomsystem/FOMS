@@ -1,0 +1,140 @@
+{
+ "moves": {
+  "frontend/construction_home/phone/tabs.ts": {
+   "about": "현장 상세의 탭.",
+   "from": [
+    "static/js/construction/foms-field-home.js:TABS",
+    "static/js/construction/foms-field-home.js:setTab",
+    "static/js/construction/foms-field-home.js:syncTabInUrl",
+    "static/js/construction/foms-field-home.js:onTabClick",
+    "static/js/construction/foms-field-home.js:onTabKeydown"
+   ]
+  },
+  "frontend/construction_home/phone/drawings.ts": {
+   "about": "현장 상세의 도면.",
+   "from": [
+    "static/js/construction/foms-field-home.js:selectDrawing",
+    "static/js/construction/foms-field-home.js:openDrawingViewer"
+   ]
+  },
+  "frontend/construction_home/phone/evidence.ts": {
+   "about": "사진 · 서명 글 고치기.",
+   "from": [
+    "static/js/construction/foms-field-home.js:PHOTOS_NEED_DEFAULT",
+    "static/js/construction/foms-field-home.js:sameOrder",
+    "static/js/construction/foms-field-home.js:photosNeed",
+    "static/js/construction/foms-field-home.js:applyEvidence"
+   ]
+  },
+  "frontend/construction_home/phone/week.ts": {
+   "about": "주간 띠 밀기.",
+   "from": [
+    "static/js/construction/foms-field-home.js:WEEK_SWIPE_PX",
+    "static/js/construction/foms-field-home.js:LEAVE_MS",
+    "static/js/construction/foms-field-home.js:weekDragStart as dragFrom",
+    "static/js/construction/foms-field-home.js:weekDragMove as follow",
+    "static/js/construction/foms-field-home.js:weekDragEnd as letGo",
+    "static/js/construction/foms-field-home.js:swallowClickUntil as swallow",
+    "static/js/construction/foms-field-home.js:@224 as swallowClick",
+    "static/js/construction/foms-field-home.js:@232 as putBack"
+   ]
+  },
+  "frontend/construction_home/phone/home.ts": {
+   "about": "휴대폰 화면 묶기.",
+   "from": [
+    "static/js/construction/foms-field-home.js:@240 as onClick"
+   ]
+  },
+  "frontend/construction_home/site/as-form.ts": {
+   "about": "AS 처리 칸.",
+   "from": [
+    "static/js/construction/foms-as-done.js:SERVER_ERR",
+    "static/js/construction/foms-as-done.js:rootOf as detailOf",
+    "static/js/construction/foms-as-done.js:showMsg",
+    "static/js/construction/foms-as-done.js:errText",
+    "static/js/construction/foms-as-done.js:stateOf",
+    "static/js/construction/foms-as-done.js:actBtnFor as sendButtonOf",
+    "static/js/construction/foms-as-done.js:refresh",
+    "static/js/construction/foms-as-left.js:textOf as writtenIn"
+   ]
+  },
+  "frontend/construction_home/site/as-photos.ts": {
+   "about": "AS 사진.",
+   "from": [
+    "static/js/construction/foms-as-done.js:seq as numbers",
+    "static/js/construction/foms-as-done.js:addChip",
+    "static/js/construction/foms-as-done.js:onFilesChosen as addChosen",
+    "static/js/construction/foms-as-done.js:removePhoto"
+   ]
+  },
+  "frontend/construction_home/site/as-dialog.ts": {
+   "about": "완료 취소 창.",
+   "from": [
+    "static/js/construction/foms-as-done.js:openDialog",
+    "static/js/construction/foms-as-done.js:closeDialog",
+    "static/js/construction/foms-as-done.js:@274 as bindDialogKeys"
+   ]
+  },
+  "frontend/construction_home/site/as-send.ts": {
+   "about": "AS 처리 보내기.",
+   "from": [
+    "static/js/construction/foms-as-done.js:MSG_KEY",
+    "static/js/construction/foms-as-done.js:reloadDone",
+    "static/js/construction/foms-as-done.js:uploadPhotos as uploadNew",
+    "static/js/construction/foms-as-done.js:sendForm",
+    "static/js/construction/foms-as-done.js:cancelDone"
+   ]
+  },
+  "frontend/construction_home/site/as-done.ts": {
+   "about": "AS 처리 완료.",
+   "from": [
+    "static/js/construction/foms-as-done.js:openEdit",
+    "static/js/construction/foms-as-done.js:goToDoneTab",
+    "static/js/construction/foms-as-done.js:@238 as onClick",
+    "static/js/construction/foms-as-done.js:init as bindAsDone"
+   ]
+  },
+  "frontend/construction_home/site/as-left.ts": {
+   "about": "추가AS 접수.",
+   "from": [
+    "static/js/construction/foms-as-left.js:HINT_NEED",
+    "static/js/construction/foms-as-left.js:HINT_OK",
+    "static/js/construction/foms-as-left.js:partsOf",
+    "static/js/construction/foms-as-left.js:refresh",
+    "static/js/construction/foms-as-left.js:pick",
+    "static/js/construction/foms-as-left.js:lock",
+    "static/js/construction/foms-as-left.js:upload",
+    "static/js/construction/foms-as-left.js:goBack",
+    "static/js/construction/foms-as-left.js:send",
+    "static/js/construction/foms-as-left.js:@144 as bindAsLeft"
+   ]
+  },
+  "frontend/construction_home/lib/plain-save.ts": {
+   "about": "저장 요청.",
+   "from": [
+    "static/js/construction/foms-as-done.js:NET_ERR",
+    "static/js/construction/foms-as-done.js:api as plainSave"
+   ]
+  },
+  "frontend/construction_home/undo.ts": {
+   "about": "처리 취소.",
+   "from": [
+    "static/js/construction/foms-cons-undo.js:ASK",
+    "static/js/construction/foms-cons-undo.js:FAIL",
+    "static/js/construction/foms-cons-undo.js:busy as state",
+    "static/js/construction/foms-cons-undo.js:post",
+    "static/js/construction/foms-cons-undo.js:undo",
+    "static/js/construction/foms-cons-undo.js:@54 as bindUndo"
+   ]
+  }
+ },
+ "screens": [
+  "templates/construction_home/phone/home.html",
+  "templates/construction_home/phone/card.html",
+  "templates/construction_home/phone/queue.html",
+  "templates/construction_home/site/detail.html",
+  "templates/construction_home/site/as_done.html",
+  "templates/construction_home/pc/queue.html",
+  "templates/construction_home/tablet/work.html"
+ ]
+}

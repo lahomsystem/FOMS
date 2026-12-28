@@ -1,0 +1,14 @@
+/* 사용자 수정 화면 '받을 알림' 칸(설계서 2026-12-18 사용자 알림 고르기 §5) — 묶음 한 줄 + 펼치면 줄마다 체크.
+   기존 양식의 체크 줄(.form-check) · 작은 안내 글(.form-text)을 그대로 쓰고, 묶음 줄 배치와 접힘만 여기서 잡는다. 폰 폭에서는 줄이 감겨 쌓인다. */
+.foms-notif-choice{min-width:0}
+.foms-notif-choice__group{border-top:1px solid var(--foms-color-neutral-200,#dde1e6);padding:6px 0}
+.foms-notif-choice__group:last-of-type{border-bottom:1px solid var(--foms-color-neutral-200,#dde1e6)}
+.foms-notif-choice__head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.foms-notif-choice__head .form-check-input{margin:0;flex:0 0 auto}
+.foms-notif-choice__title{flex:1 1 7rem;min-width:0;margin:0;font-weight:600;font-size:calc(14px * var(--foms-fs, 1))}
+.foms-notif-choice__count{margin:0;white-space:nowrap}
+.foms-notif-choice__toggle{padding:0 4px;font-size:calc(13px * var(--foms-fs, 1))}
+.foms-notif-choice__items{padding:6px 0 2px 26px}
+.foms-notif-choice__items[hidden]{display:none}
+.foms-notif-choice__items .form-check{margin-bottom:4px}
+.foms-notif-choice__note{color:var(--foms-color-danger-700,#b91c1c);font-size:calc(12px * var(--foms-fs, 1));line-height:1.4}

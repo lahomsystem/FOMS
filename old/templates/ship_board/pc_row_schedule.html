@@ -1,0 +1,53 @@
+{# PC 표 한 줄의 시공시간 · 준비 · 도면담당자 칸. pc_table 의 줄 안에서만 부른다.
+#}                  <td class="shipment-field-cell" data-label="시공시간">
+                    <ul
+                      class="shipment-edit-list shipment-text-list-single shipment-construction-time-list mb-0"
+                      data-order-id="{{ r.id }}" data-field="construction_time" data-list-key="construction_time"
+                      data-storage-key="construction_time" data-datalist-id="datalist-construction-time"
+                      data-placeholder="예: 10:00" data-single="true" data-empty-placeholder="입력">
+                      <li class="shipment-text-row {% if construction_time %}has-value{% else %}is-empty{% endif %}">
+                        <span class="shipment-text-view" data-empty-placeholder="입력" data-time-tone="{{ 'pm' if '오후' in construction_time else ('am' if '오전' in construction_time else '') }}">{{ construction_time }}</span>
+                        {% if can_edit_shipment %}
+                        <div class="shipment-text-edit input-group input-group-sm flex-nowrap">
+                          <input type="text" class="form-control form-control-sm shipment-text-input"
+                            data-order-id="{{ r.id }}" data-field="construction_time" value="{{ construction_time }}"
+                            placeholder="예: 10:00" list="datalist-construction-time">
+                          <button type="button" class="btn btn-sm btn-outline-secondary shipment-btn-load-saved-text-row"
+                            title="저장된 값 불러오기"><i class="fas fa-list"></i></button>
+                          <button type="button" class="btn btn-sm btn-outline-danger btn-remove-shipment-text-row"
+                            title="삭제">&times;</button>
+                        </div>
+                        {% endif %}
+                      </li>
+                    </ul>
+                    {% if _row_as_visit_text %}<small class="text-muted d-block" data-shipment-as-too>{{ _row_as_visit_text }}</small>{% endif %}
+                  </td>{% if _ready_col %}{#- AS 줄 · 바깥 시공 줄 · 단계를 모르는 줄은 빈칸이다. [이미지 저장] 그림에는 나가지 않는다. #}
+                  <td class="shipment-ready-cell" data-col-key="ready" data-label="준비">{% if r.ship_ready %}{{ ready_badge(r.ship_ready) }}{% endif %}</td>{% endif %}
+                  <td class="shipment-field-cell" data-label="도면담당자">
+                    <ul class="shipment-edit-list shipment-drawing-managers-list mb-0" data-order-id="{{ r.id }}"
+                      data-field="drawing_managers" data-list-key="drawing_manager" data-storage-key="drawing_manager"
+                      data-datalist-id="datalist-drawing-manager" data-placeholder="도면담당자">
+                      {% for dm in drawing_managers %}
+                      <li class="shipment-text-row {% if dm %}has-value{% else %}editing{% endif %}">
+                        <span class="shipment-text-view drawing-manager-view">{{ dm }}</span>
+                        {% if can_edit_shipment %}
+                        <div class="shipment-text-edit input-group input-group-sm flex-nowrap">
+                          <input type="text" class="form-control form-control-sm shipment-text-input"
+                            data-order-id="{{ r.id }}" data-field="drawing_managers" value="{{ dm }}"
+                            placeholder="도면담당자" list="datalist-drawing-manager">
+                          <button type="button" class="btn btn-sm btn-outline-secondary shipment-btn-load-saved-text-row"
+                            title="저장된 도면담당자 불러오기"><i class="fas fa-list"></i></button>
+                          <button type="button" class="btn btn-sm btn-outline-danger btn-remove-shipment-text-row"
+                            title="삭제">&times;</button>
+                        </div>
+                        {% endif %}
+                      </li>
+                      {% endfor %}
+                      {% if can_edit_shipment %}
+                      <li class="actions-on-hover d-inline-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-outline-success btn-add-shipment-text-row"
+                          data-order-id="{{ r.id }}" title="도면담당자 추가">+</button>
+                      </li>
+                      {% endif %}
+                    </ul>
+                  </td>

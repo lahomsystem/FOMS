@@ -1,0 +1,615 @@
+[
+ {
+  "id": "1",
+  "title": "공정 차례에서 재단과 엣지를 바꾼다",
+  "file": "foms/services/production/part_constants.py",
+  "old": "    (PART_CUT, \"재단\"),\n    (PART_EDGE, \"엣지\"),",
+  "new": "    (PART_EDGE, \"엣지\"),\n    (PART_CUT, \"재단\"),",
+  "guards": [
+   "tests/domains/test_production_edge_view_only_1210.py",
+   "tests/domains/test_production_part_marks_model.py",
+   "tests/domains/test_production_steps_api.py",
+   "tests/domains/test_production_sheet_page.py",
+   "tests/domains/test_production_home_step_panel.py"
+  ],
+  "pin": true,
+  "extra": []
+ },
+ {
+  "id": "2",
+  "title": "엣지를 '보기만 하는 공정'에서 뺀다",
+  "file": "foms/services/production/part_constants.py",
+  "old": "VIEW_ONLY_PARTS: tuple[str, ...] = (PART_EDGE,)",
+  "new": "VIEW_ONLY_PARTS: tuple[str, ...] = ()",
+  "guards": [
+   "tests/domains/test_production_edge_view_only_1210.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "3",
+  "title": "'기본' 처리를 할 수 있는 공정에 검수를 더한다",
+  "file": "foms/services/production/part_constants.py",
+  "old": "BASIC_ALLOWED_PARTS: tuple[str, ...] = (PART_CUT, PART_ASSEMBLE)",
+  "new": "BASIC_ALLOWED_PARTS: tuple[str, ...] = (PART_CUT, PART_ASSEMBLE, PART_INSPECT)",
+  "guards": [
+   "tests/domains/test_production_part_marks_model.py"
+  ],
+  "pin": false,
+  "extra": [
+   "tests/domains/test_production_assemble_none_1128.py",
+   "tests/domains/test_production_part_marks_api.py",
+   "tests/domains/test_production_seams_1128.py"
+  ]
+ },
+ {
+  "id": "4",
+  "title": "엣지 쓰기를 거절하는 줄을 뺀다",
+  "file": "foms/api/production/part_marks.py",
+  "old": "    if part in VIEW_ONLY_PARTS:\n        raise MarkRefusal(403, PART_VIEW_ONLY, PART_VIEW_ONLY_MESSAGE)\n    return part",
+  "new": "    return part",
+  "guards": [
+   "tests/domains/test_production_edge_view_only_1210.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "5",
+  "title": "누구나 생산 일을 쓸 수 있게 한다",
+  "file": "foms/services/production/write_access.py",
+  "old": "로그인 없음)은 False.\n    \"\"\"\n",
+  "new": "로그인 없음)은 False.\n    \"\"\"\n    return True\n",
+  "guards": [
+   "tests/domains/test_production_write_access.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "6a",
+  "title": "보류 걸기 · 풀기에서 반장 검사를 뺀다",
+  "file": "foms/api/production/orders.py",
+  "old": "@lead_or_admin_required(lambda body: HOLD_LEAD_ONLY_MESSAGE if body.get(\"active\") else RELEASE_LEAD_ONLY_MESSAGE)\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_hold_lead_only_1129.py",
+   "tests/domains/test_production_lead_gate_1129.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "6b",
+  "title": "[제작 완료]로 보류까지 푸는 요청에서 반장 검사를 뺀다",
+  "file": "foms/services/production/complete_order.py",
+  "old": "    if release_hold and not may_release and _hold_active(sd)[0]:\n        return jsonify({\"success\": False, \"code\": LEAD_ONLY_STEPS_CODE, \"message\": RELEASE_LEAD_ONLY_MESSAGE}), 403\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_hold_lead_only_1129.py",
+   "tests/domains/test_production_lead_gate_1129.py",
+   "tests/domains/test_production_complete_release_hold_lead_only_1129.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "6c",
+  "title": "공장 완료 취소에서 반장 검사를 뺀다",
+  "file": "foms/services/production/factory_complete.py",
+  "old": "    if not done and not can_revert_completed(user):",
+  "new": "    if False:",
+  "guards": [
+   "tests/domains/test_production_factory_undo_lead_only_1128.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "6d",
+  "title": "제작 완료 취소에서 반장 검사를 뺀다",
+  "file": "foms/api/production/orders.py",
+  "old": "@lead_or_admin_required(UNCOMPLETE_LEAD_ONLY_MESSAGE)\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_lead_gate_1129.py",
+   "tests/domains/test_production_revert_lead_only_1128.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "6e",
+  "title": "수정 제작에서 반장 검사를 뺀다",
+  "file": "foms/api/production/orders.py",
+  "old": "@lead_or_admin_required(REWORK_LEAD_ONLY_MESSAGE)\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_lead_gate_1129.py",
+   "tests/domains/test_production_revert_lead_only_1128.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "6f",
+  "title": "제작 시작 취소에서 반장 검사를 뺀다",
+  "file": "foms/api/production/orders.py",
+  "old": "@lead_or_admin_required(CANCEL_LEAD_ONLY_MESSAGE)\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_lead_gate_1129.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "6g",
+  "title": "작업 시트의 [제작 완료] 단추에서 '보류를 못 푸는 사람' 표시를 뺀다",
+  "file": "templates/production/sheet.html",
+  "old": "data-foms-sheet-complete{% if not order.can_revert %} data-foms-sheet-no-release{% endif %}",
+  "new": "data-foms-sheet-complete",
+  "guards": [
+   "tests/domains/test_production_hold_lead_only_1129.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "6h",
+  "title": "날짜별 완료 취소에서 반장 검사를 뺀다",
+  "file": "foms/services/production/date_complete.py",
+  "old": "    if not done and not can_revert_completed(user):",
+  "new": "    if False:",
+  "guards": [
+   "tests/domains/test_production_date_done_api.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "7a",
+  "title": "[제작 완료]에서 검수까지 끝났는지 보는 조건을 뺀다",
+  "file": "foms/services/production/complete_order.py",
+  "old": "    return _punch_or_return(_steps_incomplete_block(sd, marks), GATE_STEPS_INCOMPLETE, override, punched)",
+  "new": "    return None",
+  "guards": [
+   "tests/domains/test_production_complete_requires_inspect.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "7b",
+  "title": "다른 화면에서 시공으로 넘길 때 보는 검수 조건을 뺀다",
+  "file": "foms/services/production/complete_move.py",
+  "old": "    return complete_block_body(getattr(order, \"structured_data\", None), marks)",
+  "new": "    return None",
+  "guards": [
+   "tests/domains/test_production_complete_requires_inspect.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "7c",
+  "title": "공장 완료에서 검수까지 끝났는지 보는 조건을 뺀다",
+  "file": "foms/services/production/factory_complete.py",
+  "old": "        if not state[\"ready\"]:",
+  "new": "        if False:",
+  "guards": [
+   "tests/domains/test_production_complete_requires_inspect.py",
+   "tests/domains/test_production_factory_done.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "8a",
+  "title": "도면 고치는 중에도 [제작 완료]가 되게 한다",
+  "file": "foms/services/production/complete_order.py",
+  "old": "    blocked = _punch_or_return(_revising_block_response(sd), DRAWING_REVISING, override, punched)\n    if blocked is not None:\n        return blocked\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_revising_blocks_complete.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "8b",
+  "title": "도면 고치는 중에도 공장 완료가 되게 한다",
+  "file": "foms/services/production/factory_complete.py",
+  "old": "        if revising is not None:\n            return revising\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_revising_blocks_complete.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "8c",
+  "title": "도면 고치는 중에도 공정 칸을 켤 수 있게 한다",
+  "file": "foms/services/production/part_mark_gates.py",
+  "old": "    if done and drawing_revision_in_progress(sd):\n        return Gate(409, DRAWING_REVISING, REVISING_MESSAGE, {\"part\": part})\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_revising_blocks_steps.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "8d",
+  "title": "도면 고치는 중에도 도면 카드를 누를 수 있게 한다",
+  "file": "foms/services/production/part_mark_gates.py",
+  "old": "    if drawing_revision_in_progress(sd):\n        return Gate(409, DRAWING_REVISING, REVISING_MESSAGE)\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_revising_blocks_steps.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "9a",
+  "title": "[제작 완료]를 같은 키로 다시 보낼 때 지금 단계를 넘긴다",
+  "file": "foms/services/production/complete_order.py",
+  "old": "_replay_from(\"PRODUCTION_COMPLETE\", from_stage, replay)",
+  "new": "from_stage",
+  "guards": [
+   "tests/domains/test_production_same_key_replay_1129.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "9b",
+  "title": "[완료 취소]를 같은 키로 다시 보낼 때 지금 단계를 넘긴다",
+  "file": "foms/api/production/orders.py",
+  "old": "expected_from=_replay_from(\"PRODUCTION_UNCOMPLETE\", from_stage, replay)",
+  "new": "expected_from=from_stage",
+  "guards": [
+   "tests/domains/test_production_same_key_replay_1129.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "9c",
+  "title": "마지막 날 완료를 같은 키로 다시 보낼 때 지금 단계를 넘긴다",
+  "file": "foms/services/production/date_complete.py",
+  "old": "_replay_from(\"PRODUCTION_COMPLETE\", read_main_stage(order), True)",
+  "new": "read_main_stage(order)",
+  "guards": [
+   "tests/domains/test_production_date_done_replay.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "10a",
+  "title": "첫 화면을 그릴 때 주문마다 한 번씩 더 조회한다",
+  "file": "foms/web/production/home.py",
+  "old": "pre_orders=pre_orders, outsource_rows=out_rows)\n",
+  "new": "pre_orders=pre_orders, outsource_rows=out_rows)\n    for row in rows:\n        db.query(Order.id).filter(Order.id == row['id']).first()\n",
+  "guards": [
+   "tests/domains/test_production_home_query_count.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "10b",
+  "title": "첫 화면 줄을 만드는 함수에서 주문마다 한 번씩 더 조회한다",
+  "file": "foms/services/production_home_read_model.py",
+  "old": "        order = by_id[row['id']]\n        row['construction_date']",
+  "new": "        order = by_id[row['id']]\n        db.query(Order.id).filter(Order.id == row['id']).first()\n        row['construction_date']",
+  "guards": [
+   "tests/domains/test_production_home_query_count.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "11a",
+  "title": "펜 기록을 저장할 때 잠근 뒤 버전을 다시 보는 줄을 뺀다",
+  "file": "foms/services/production/drawing_note_write.py",
+  "old": "    _compare(row, job.seen_version)\n    now, name =",
+  "new": "    now, name =",
+  "guards": [
+   "tests/domains/test_production_drawing_notes_save_race.py",
+   "tests/domains/test_production_drawing_notes_api.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "11b",
+  "title": "펜 기록의 버전 확인을 통째로 끈다",
+  "file": "foms/services/production/drawing_note_write.py",
+  "old": "    if now != seen:",
+  "new": "    if False:",
+  "guards": [
+   "tests/domains/test_production_drawing_notes_save_race.py",
+   "tests/domains/test_production_drawing_notes_api.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "11c",
+  "title": "펜 그림을 합치기 전에 버전을 먼저 보는 줄을 뺀다",
+  "file": "foms/services/production/drawing_note_write.py",
+  "old": "    _compare(_note_row(db, job.order_id, job.key, int(user.id)), job.seen_version)\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_drawing_notes_save_race.py",
+   "tests/domains/test_production_drawing_notes_api.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "11d",
+  "title": "펜 기록을 지울 때 버전을 보는 줄을 뺀다",
+  "file": "foms/services/production/drawing_note_write.py",
+  "old": "    _compare(row, job.seen_version)\n    if row is None:",
+  "new": "    if row is None:",
+  "guards": [
+   "tests/domains/test_production_drawing_notes_save_race.py",
+   "tests/domains/test_production_drawing_notes_api.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "12",
+  "title": "'조립 없음'을 '조립 안 함'으로 바꾼다",
+  "file": "foms/services/production/part_constants.py",
+  "old": "{\"full\": \"조립 없음\"",
+  "new": "{\"full\": \"조립 안 함\"",
+  "guards": [
+   "tests/domains/test_production_part_marks_model.py",
+   "tests/domains/test_production_assemble_none_1128.py",
+   "tests/domains/test_production_assemble_none_screen_1128.py",
+   "tests/domains/test_production_parts_screen.py",
+   "tests/domains/test_production_wording_1126.py"
+  ],
+  "pin": true,
+  "extra": []
+ },
+ {
+  "id": "13a",
+  "title": "도면 카드의 '재단 완료' 단추를 '재단 완성'으로 바꾼다",
+  "file": "templates/production/partials/home_parts.html",
+  "old": "is-pair\" data-pp-act=\"done\">{{ pb.part_label }} 완료</button>",
+  "new": "is-pair\" data-pp-act=\"done\">{{ pb.part_label }} 완성</button>",
+  "guards": [],
+  "pin": true,
+  "extra": []
+ },
+ {
+  "id": "13b",
+  "title": "도면 카드의 '재단 시작' 단추(혼자 있는 것)를 '재단 시각'으로 바꾼다",
+  "file": "templates/production/partials/home_parts.html",
+  "old": "pp-act\" data-pp-act=\"take\">{{ pb.part_label }} 시작</button>",
+  "new": "pp-act\" data-pp-act=\"take\">{{ pb.part_label }} 시각</button>",
+  "guards": [],
+  "pin": true,
+  "extra": []
+ },
+ {
+  "id": "13c",
+  "title": "크게 보기의 '도면 수정 요청' 단추를 '도면 수정 요망'으로 바꾼다",
+  "file": "templates/production/partials/home_parts_overlays.html",
+  "old": "data-pp-v-req hidden>도면 수정 요청</button>",
+  "new": "data-pp-v-req hidden>도면 수정 요망</button>",
+  "guards": [],
+  "pin": true,
+  "extra": []
+ },
+ {
+  "id": "14a",
+  "title": "날짜 띠를 내일이 아니라 오늘부터 시작한다",
+  "file": "foms/services/production_home_days.py",
+  "old": "range(1, PRODUCTION_HOME_STRIP_DAYS + 1)",
+  "new": "range(0, PRODUCTION_HOME_STRIP_DAYS)",
+  "guards": [
+   "tests/domains/test_production_home_day_pick.py",
+   "tests/domains/test_production_home_ship_dates.py",
+   "tests/domains/test_production_home_ship_dates_r3.py",
+   "tests/domains/test_production_regional_day_1129.py",
+   "tests/domains/test_production_ship_day_rules_1129.py"
+  ],
+  "pin": true,
+  "extra": []
+ },
+ {
+  "id": "14b",
+  "title": "처음 여는 날을 고를 때 오늘이 든 '지난 7일'부터 본다",
+  "file": "foms/services/production_home_days.py",
+  "old": "nearest = strip[1:] + [strip[0]] + footer",
+  "new": "nearest = strip + footer",
+  "guards": [
+   "tests/domains/test_production_home_day_pick.py",
+   "tests/domains/test_production_home_ship_dates.py",
+   "tests/domains/test_production_home_ship_dates_r3.py",
+   "tests/domains/test_production_regional_day_1129.py",
+   "tests/domains/test_production_ship_day_rules_1129.py"
+  ],
+  "pin": true,
+  "extra": []
+ },
+ {
+  "id": "15a",
+  "title": "생산 주문 일(시작 · 완료 · 보류 따위)의 감사 기록을 남기지 않는다",
+  "file": "foms/api/production/orders.py",
+  "old": "    log_access(message, actor, **fields)\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_factory_done_fixes.py",
+   "tests/domains/test_production_lead_admin.py",
+   "tests/domains/test_production_hold_api.py"
+  ],
+  "pin": false,
+  "extra": [
+   "tests/domains/test_audit_action_coverage.py",
+   "tests/domains/test_production_start_rollback_1127.py",
+   "tests/domains/test_production_step_expand.py",
+   "tests/domains/test_production_steps_view_only_1127.py",
+   "tests/domains/test_production_part_handover.py",
+   "tests/domains/test_production_complete_release_hold_lead_only_1129.py",
+   "tests/domains/test_production_defect_board_base.py",
+   "tests/domains/test_production_release_hold_paths_clear_axis_1129.py"
+  ]
+ },
+ {
+  "id": "15b",
+  "title": "도면 카드를 누른 감사 기록을 남기지 않는다",
+  "file": "foms/services/production/part_mark_write.py",
+  "old": "    db.add(SecurityLog(user_id=user.id, action=PART_MARK_EVENT, target_type=\"order\", target_id=target_id,\n                       message=message, detail={**detail, **context}))\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_part_marks_api.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "15c",
+  "title": "도면 카드를 누른 사건 줄을 쓰지 않는다",
+  "file": "foms/services/production/part_mark_write.py",
+  "old": "    if writes:\n        db.execute(insert(OrderEvent), [w.event for w in writes])\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_part_marks_api.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "15d",
+  "title": "펜 기록의 감사 기록을 남기지 않는다",
+  "file": "foms/services/production/drawing_note_write.py",
+  "old": "    db.add(SecurityLog(user_id=user.id, action=kind, target_type=\"order\", target_id=int(order.id),\n                       message=describe_order_action(order_id=order.id, action=kind, note=note, **context),\n                       detail={**payload, **context}))\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_drawing_notes_api.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "15e",
+  "title": "공장 완료 · 완료 취소의 사건 줄을 쓰지 않는다",
+  "file": "foms/services/production/factory_complete.py",
+  "old": "        sess.add(OrderEvent(order_id=order_id, event_type=payload[\"action\"], payload=payload, created_by_user_id=user_id))\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_factory_done.py",
+   "tests/domains/test_production_factory_done_fixes.py",
+   "tests/domains/test_production_factory_undo_lead_only_1128.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "15f",
+  "title": "공정 칸을 누른 사건 줄을 쓰지 않는다",
+  "file": "foms/api/production/orders.py",
+  "old": "            sess.add(OrderEvent(order_id=o.id, event_type=\"PRODUCTION_STEP_CHECKED\", created_by_user_id=user_id,\n                                payload={\"key\": key, \"done\": done, \"domain\": \"PRODUCTION_DOMAIN\",\n                                         \"action\": \"PRODUCTION_STEP_CHECKED\", \"via\": STEP_VIA_SHEET, \"by_name\": name}))\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_steps_api.py",
+   "tests/domains/test_production_steps_view_only_1127.py"
+  ],
+  "pin": false,
+  "extra": []
+ },
+ {
+  "id": "15g",
+  "title": "보류 걸기 · 풀기의 감사 기록만 남기지 않는다",
+  "file": "foms/api/production/orders.py",
+  "old": "        _audit_production(\n            order,\n            \"PRODUCTION_HOLD_SET\" if active else \"PRODUCTION_HOLD_RELEASED\",\n            user_id, note=reason or None, extra={\"active\": bool(active), \"reason\": reason or None},\n        )\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_audit_action_coverage.py"
+  ],
+  "pin": false,
+  "extra": [
+   "tests/domains/test_production_hold_api.py",
+   "tests/domains/test_production_start_rollback_1127.py",
+   "tests/domains/test_production_step_expand.py",
+   "tests/domains/test_production_steps_view_only_1127.py",
+   "tests/domains/test_production_part_handover.py",
+   "tests/domains/test_production_complete_release_hold_lead_only_1129.py",
+   "tests/domains/test_production_defect_board_base.py",
+   "tests/domains/test_production_release_hold_paths_clear_axis_1129.py"
+  ]
+ },
+ {
+  "id": "15h",
+  "title": "제작 시작의 감사 기록만 남기지 않는다",
+  "file": "foms/api/production/orders.py",
+  "old": "    _audit_production(order, \"PRODUCTION_STARTED\", user_id,\n                      extra={\"hold_released\": bool(release_hold and hold_was_active)})\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_audit_action_coverage.py"
+  ],
+  "pin": false,
+  "extra": [
+   "tests/domains/test_production_part_handover.py",
+   "tests/domains/test_production_start_rollback_1127.py",
+   "tests/domains/test_production_step_expand.py",
+   "tests/domains/test_production_steps_view_only_1127.py",
+   "tests/domains/test_production_complete_release_hold_lead_only_1129.py",
+   "tests/domains/test_production_defect_board_base.py",
+   "tests/domains/test_production_release_hold_paths_clear_axis_1129.py"
+  ]
+ },
+ {
+  "id": "15i",
+  "title": "공정 칸을 누른 감사 기록만 남기지 않는다",
+  "file": "foms/api/production/orders.py",
+  "old": "        _audit_production(order, \"PRODUCTION_STEP_CHECKED\", user_id,\n                          note=f\"{key}: {'완료' if done else '해제'}\",\n                          extra={\"step\": key, \"done\": bool(done)})\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_steps_api.py",
+   "tests/domains/test_production_step_expand.py"
+  ],
+  "pin": false,
+  "extra": [
+   "tests/domains/test_audit_action_coverage.py",
+   "tests/domains/test_production_start_rollback_1127.py",
+   "tests/domains/test_production_steps_view_only_1127.py",
+   "tests/domains/test_production_part_handover.py",
+   "tests/domains/test_production_complete_release_hold_lead_only_1129.py",
+   "tests/domains/test_production_defect_board_base.py",
+   "tests/domains/test_production_release_hold_paths_clear_axis_1129.py"
+  ]
+ },
+ {
+  "id": "15j",
+  "title": "제작 완료의 감사 기록만 남기지 않는다",
+  "file": "foms/services/production/complete_order.py",
+  "old": "    audit(order, \"PRODUCTION_COMPLETED\", user_id,\n                      extra={\"is_rework\": bool(is_rework), \"new_stage\": \"CONSTRUCTION\"})\n",
+  "new": "",
+  "guards": [
+   "tests/domains/test_production_factory_done_fixes.py",
+   "tests/domains/test_production_complete_release_hold_lead_only_1129.py"
+  ],
+  "pin": false,
+  "extra": [
+   "tests/domains/test_audit_action_coverage.py",
+   "tests/domains/test_production_start_rollback_1127.py",
+   "tests/domains/test_production_step_expand.py",
+   "tests/domains/test_production_steps_view_only_1127.py",
+   "tests/domains/test_production_part_handover.py",
+   "tests/domains/test_production_defect_board_base.py",
+   "tests/domains/test_production_release_hold_paths_clear_axis_1129.py"
+  ]
+ }
+]

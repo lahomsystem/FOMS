@@ -1,0 +1,370 @@
+{
+  "C.won": {
+    "why": "var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 인자에 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.ratePct": {
+    "why": "var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 인자에 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.shortDay": {
+    "why": "var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 인자에 꼴을 붙였다. 잡힌 월-일은 글로 감싼다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.parseWon": {
+    "why": "var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 인자에 꼴을 붙였다. 빈 값 거르기를 ?? 로 쓴다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.parseRateBp": {
+    "why": "var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 인자에 꼴을 붙였다. 빈 값 거르기를 ?? 로 쓴다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.monthOk": {
+    "why": "var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 인자에 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "failure": {
+    "why": "var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 인자에 꼴을 붙였다. 실패 까닭 고르기만 하는 함수 이름을 reasonOf 로 했다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.request": {
+    "why": "보내기를 send 로 나누고, status 와 body 를 붙이던 Error 를 RequestError 하나로 바꿨다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "collectEls": {
+    "why": "칸 찾기를 need · find 로 바꿔 꼴을 정했다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "rowOf": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. filter 첫 값 대신 find 를 쓴다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.notice": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. hide 도우미 대신 hidden 을 바로 쓴다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "td": {
+    "why": "요소를 만드는 도우미를 바탕의 make · td 로 바꿨다. 옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "orderLink": {
+    "why": "요소를 만드는 도우미를 바탕의 make · td 로 바꿨다. 옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.inputText": {
+    "why": "var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 인자에 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.sameAsSaved": {
+    "why": "var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 인자에 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "numberInput": {
+    "why": "요소를 만드는 도우미를 바탕의 make · td 로 바꿨다. 옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "commissionCell": {
+    "why": "요소를 만드는 도우미를 바탕의 make · td 로 바꿨다. 옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "rateCell": {
+    "why": "요소를 만드는 도우미를 바탕의 make · td 로 바꿨다. 옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "selfEditCell": {
+    "why": "요소를 만드는 도우미를 바탕의 make · td 로 바꿨다. 옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.rowEl": {
+    "why": "요소를 만드는 도우미를 바탕의 make · td 로 바꿨다. 옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. 칸마다 함수로 나눴고 도면 단추는 이음(parts.peek.button)에 묻는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "summarize": {
+    "why": "고리를 for…of 로, 기다림 건수는 flatMap 으로 센다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.renderTotal": {
+    "why": "요소를 만드는 도우미를 바탕의 make · td 로 바꿨다. 옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. 도면 판 맞추기는 이음(parts.peek.sync)으로 부른다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.renderNear": {
+    "why": "요소를 만드는 도우미를 바탕의 make · td 로 바꿨다. 옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. 목록을 비우고 채우는 일은 바탕 refill 에 맡긴다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.renderRows": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.replaceRow": {
+    "why": "줄 값 바꾸기 · 커서 적어 두기 · 커서 돌려놓기를 함수 셋으로 나눴다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "showState": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. 거래구분 합계는 이음(parts.mix.render)으로 부른다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "syncControls": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. 마감 단추는 이음(parts.closeBar.sync)으로 부른다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.load": {
+    "why": "받은 줄을 담는 부분을 takeRows 로 나눴다. 늦은 답을 버리는 차례 번호는 그대로다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "fillFreelancers": {
+    "why": "요소를 만드는 도우미를 바탕의 make · td 로 바꿨다. 옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "start": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. 마감 기록은 이음(parts.closings.load)으로 부른다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "ensureLoaded": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "reload": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. 도면 판 닫기는 이음(parts.peek.close)으로 부른다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "markCell": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "queueOf": {
+    "why": "줄 세우는 자리를 객체에서 Map 으로 바꾸고 이름을 slotOf 로 했다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "run": {
+    "why": "저장 성공 · 409 · 다른 실패를 takeSaved · takeStale · takeFailure 로 나눴다. 보내는 차례는 그대로다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "commit": {
+    "why": "마지막으로 보낸 값 고르기를 lastValue 로 나눴다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "focusNext": {
+    "why": "var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 인자에 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.bindEdit": {
+    "why": "이벤트가 난 칸 찾기를 inputAt 으로 모았다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "bindControls": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. 사람을 바꾸면 이음(parts.closings.load)으로 마감 기록을 부른다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "watchTabActivation": {
+    "why": "옛 ctx 대신 형이 있는 탭 상태(tab)를 받는다. 탭 껍데기가 빠지면 지켜보기를 stopWhenRemoved 로 멈춘다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "mount": {
+    "why": "한 번만 붙이는 표시는 바탕 startScreen 이 맡고, 여기서는 상태를 만들어 일을 붙인다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  },
+  "C.bindClose": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 누름을 가르는 부분을 onClick 과 onRecordClick 으로 뺐다. 가르는 차례는 그대로다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "C.loadClosings": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 그리기(showClosings)와 실패 보이기(showFailure)를 나눴다. 늦은 답을 버리는 번호는 그대로다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "C.syncClose": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "actionButton": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "cancelClosing": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "closeDialog": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 창을 닫는 일은 dialog.ts 로 모았다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "closingOf": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "closingRow": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 상태 칸(statusCell)과 내려받기 단추(downloadLink)를 나눴다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "confirmClose": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "dialogEls": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "fillPreview": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 합계 줄(fillSum)과 넘어가는 안내 글(waitingText)을 나눴다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "markPaid": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "openDialog": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 창을 여는 일은 dialog.ts 로 모았다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "static/js/settlement/commission-close.js:say": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "signedWon": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "skippedText": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "sumRow": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "C.closingDetailButton": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "C.toggleClosingDetail": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 펼친 줄 만들기(detailRow)와 단추 글 바꾸기(mark)를 나눴다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "detailTable": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 머리줄을 headRow 로 뺐고 make 로 짓는다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "lineRow": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 이름 칸을 nameCell 로 뺐고 주문 링크와 칸 만들기는 표의 것을 함께 쓴다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "summaryText": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-close.test.ts"
+  },
+  "C.bindDeduct": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 누름을 가르는 부분을 onClick 으로 뺐다",
+    "test": "tests/frontend/commission/tab-deduct.test.ts"
+  },
+  "addDeduction": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 주소를 만드는 일을 orderUrl 로 뺐다. 묻는 글과 본문은 그대로다",
+    "test": "tests/frontend/commission/tab-deduct.test.ts"
+  },
+  "close": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 창을 닫는 일은 dialog.ts 로 모았다",
+    "test": "tests/frontend/commission/tab-deduct.test.ts"
+  },
+  "static/js/settlement/commission-deduct.js:els": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 창의 자리를 찾아 둔다. 없는 자리는 화면 틀이 늘 갖고 있어 따로 보지 않는다",
+    "test": "tests/frontend/commission/tab-deduct.test.ts"
+  },
+  "freelancerName": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 차감 창과 마감 창이 저마다 갖던 같은 함수를 하나로 합쳤다",
+    "test": "tests/frontend/commission/tab-deduct.test.ts"
+  },
+  "open": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 차감 한 줄을 그리는 일(deductionItem)과 창을 여닫는 일(dialog.ts)을 나눴다",
+    "test": "tests/frontend/commission/tab-deduct.test.ts"
+  },
+  "static/js/settlement/commission-deduct.js:say": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-deduct.test.ts"
+  },
+  "send": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 주소를 만드는 일을 orderUrl 로 뺐다. 잠금과 요청의 차례는 그대로다",
+    "test": "tests/frontend/commission/tab-deduct.test.ts"
+  },
+  "setBusy": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-deduct.test.ts"
+  },
+  "voidDeduction": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 주소를 만드는 일을 orderUrl 로 뺐다. 묻는 글과 본문은 그대로다",
+    "test": "tests/frontend/commission/tab-deduct.test.ts"
+  },
+  "C.bindPeek": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 누름을 가르는 부분을 onClick 과 onPanelClick 으로 뺐다. 가르는 차례는 그대로다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "C.peekButton": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "C.peekClose": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "C.peekOpen": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 판의 머리 채우기를 fillHead 로 뺐다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "C.peekSync": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "C.renderMix": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 거래구분마다 더하는 일(summarize)과 칸 그리기(cellOf)를 나눴다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "IMAGE_RE": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. peek-view.ts 의 IMAGE_NAME 으로 이름을 바꿨다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "commitRate": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "currentRow": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "static/js/settlement/commission-peek.js:els": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 한 번 찾아 담아 두던 자리 모음을 쓸 때마다 이름으로 찾게 바꿨다(peekPart)",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "markRow": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "nextWaiting": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "openBig": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "pct": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. mix.ts 의 percent 로 이름을 바꿨다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "renderDecide": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 요율 칸(renderRate), 수수료 글(feeText), 이전과 다음 단추(step)를 나눴다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "renderSheet": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. 장 단추(sheetChip)와 종이 칸(paperOf)을 나눴다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "tableRateInput": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "viewerFiles": {
+    "why": "창 객체의 함수를 모듈 함수로 옮기고 var 를 const 로, 짧은 이름을 뜻이 보이는 이름으로 바꾸고 꼴을 붙였다. openBig 안에서 바로 만든다",
+    "test": "tests/frontend/commission/tab-peek.test.ts"
+  },
+  "static/js/settlement/commission-peek.js:DEALS": {
+    "why": "거래구분 코드 목록을 코드마다 색 클래스를 적은 표로 바꿨다. 클래스 이름을 이어 붙이지 않고 글자 그대로 두려는 것이고, 화면에 붙는 클래스와 차례는 같다",
+    "test": "tests/frontend/commission/tab.test.ts"
+  }
+}

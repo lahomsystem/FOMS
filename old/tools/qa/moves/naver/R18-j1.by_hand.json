@@ -1,0 +1,66 @@
+{
+  "_snapshot_keys": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_한_집의_사실이_같다"
+  },
+  "household_facts": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_한_집의_사실이_같다"
+  },
+  "_add_alive_row": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_한_집의_사실이_같다"
+  },
+  "_claim_facts": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_한_집의_사실이_같다"
+  },
+  "_dispatch_facts": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_주문의_네이버_사실이_같다"
+  },
+  "_naver_facts": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_주문의_네이버_사실이_같다"
+  },
+  "origin_facts": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_옛_주문의_사실이_같다"
+  },
+  "pending_origin_cleanup": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_정리할_옛_주문이_같다"
+  },
+  "_order_view": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_후보_주문이_같다"
+  },
+  "find_order_candidates": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_후보_주문이_같다"
+  },
+  "_search_views": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_직접_찾은_주문이_같다"
+  },
+  "search_orders_for_attach": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_직접_찾은_주문이_같다"
+  },
+  "_return_pending": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_한_집의_사실이_같다"
+  },
+  "_approve_group_key": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_한_집의_사실이_같다"
+  },
+  "aggregate_claim": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_한_집의_사실이_같다"
+  },
+  "_approve_groups_view": {
+    "why": "몸은 그대로고, 함수 안에 있던 import 를 파일 맨 위로 올렸다",
+    "test": "tests/areas/naver/test_attach_candidates_same.py::test_주문의_네이버_사실이_같다"
+  }
+}

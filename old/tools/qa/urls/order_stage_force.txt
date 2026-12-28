@@ -1,0 +1,211 @@
+# 단계 강제 변경. 단계 쌍 백 개
+# 지금 단계 RECEIVED: 한 건씩 옮기고, 그다음 한꺼번에 고치는 주소로 제자리에 돌린다
+POST /api/orders/100/workflow/stage-override {"confirm":true,"to_stage":"RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/101/workflow/stage-override {"confirm":true,"to_stage":"MEASURE","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/102/workflow/stage-override {"confirm":true,"to_stage":"DRAWING","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/103/workflow/stage-override {"confirm":true,"to_stage":"CONFIRM","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/104/workflow/stage-override {"confirm":true,"to_stage":"PRODUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/105/workflow/stage-override {"confirm":true,"to_stage":"CONSTRUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/106/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/107/workflow/stage-override {"confirm":true,"to_stage":"COMPLETED","reason":"단계를 잘못 눌렀어요"} => 409
+POST /api/orders/108/workflow/stage-override {"confirm":true,"to_stage":"AS_RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/109/workflow/stage-override {"confirm":true,"to_stage":"AS_COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[100],"to_stage":"RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[101],"to_stage":"RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[102],"to_stage":"RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[103],"to_stage":"RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[104],"to_stage":"RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[105],"to_stage":"RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[106],"to_stage":"RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[107],"to_stage":"RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[108],"to_stage":"RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[109],"to_stage":"RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+# 지금 단계 MEASURE: 한 건씩 옮기고, 그다음 한꺼번에 고치는 주소로 제자리에 돌린다
+POST /api/orders/110/workflow/stage-override {"confirm":true,"to_stage":"RECEIVED","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/111/workflow/stage-override {"confirm":true,"to_stage":"MEASURE","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/112/workflow/stage-override {"confirm":true,"to_stage":"DRAWING","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/113/workflow/stage-override {"confirm":true,"to_stage":"CONFIRM","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/114/workflow/stage-override {"confirm":true,"to_stage":"PRODUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/115/workflow/stage-override {"confirm":true,"to_stage":"CONSTRUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/116/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/117/workflow/stage-override {"confirm":true,"to_stage":"COMPLETED","reason":"단계를 잘못 눌렀어요"} => 409
+POST /api/orders/118/workflow/stage-override {"confirm":true,"to_stage":"AS_RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/119/workflow/stage-override {"confirm":true,"to_stage":"AS_COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[110],"to_stage":"MEASURE","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[111],"to_stage":"MEASURE","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[112],"to_stage":"MEASURE","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[113],"to_stage":"MEASURE","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[114],"to_stage":"MEASURE","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[115],"to_stage":"MEASURE","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[116],"to_stage":"MEASURE","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[117],"to_stage":"MEASURE","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[118],"to_stage":"MEASURE","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[119],"to_stage":"MEASURE","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+# 지금 단계 DRAWING: 한 건씩 옮기고, 그다음 한꺼번에 고치는 주소로 제자리에 돌린다
+POST /api/orders/120/workflow/stage-override {"confirm":true,"to_stage":"RECEIVED","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/121/workflow/stage-override {"confirm":true,"to_stage":"MEASURE","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/122/workflow/stage-override {"confirm":true,"to_stage":"DRAWING","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/123/workflow/stage-override {"confirm":true,"to_stage":"CONFIRM","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/124/workflow/stage-override {"confirm":true,"to_stage":"PRODUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/125/workflow/stage-override {"confirm":true,"to_stage":"CONSTRUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/126/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/127/workflow/stage-override {"confirm":true,"to_stage":"COMPLETED","reason":"단계를 잘못 눌렀어요"} => 409
+POST /api/orders/128/workflow/stage-override {"confirm":true,"to_stage":"AS_RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/129/workflow/stage-override {"confirm":true,"to_stage":"AS_COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[120],"to_stage":"DRAWING","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[121],"to_stage":"DRAWING","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[122],"to_stage":"DRAWING","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[123],"to_stage":"DRAWING","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[124],"to_stage":"DRAWING","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[125],"to_stage":"DRAWING","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[126],"to_stage":"DRAWING","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[127],"to_stage":"DRAWING","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[128],"to_stage":"DRAWING","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[129],"to_stage":"DRAWING","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+# 지금 단계 CONFIRM: 한 건씩 옮기고, 그다음 한꺼번에 고치는 주소로 제자리에 돌린다
+POST /api/orders/130/workflow/stage-override {"confirm":true,"to_stage":"RECEIVED","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/131/workflow/stage-override {"confirm":true,"to_stage":"MEASURE","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/132/workflow/stage-override {"confirm":true,"to_stage":"DRAWING","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/133/workflow/stage-override {"confirm":true,"to_stage":"CONFIRM","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/134/workflow/stage-override {"confirm":true,"to_stage":"PRODUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/135/workflow/stage-override {"confirm":true,"to_stage":"CONSTRUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/136/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/137/workflow/stage-override {"confirm":true,"to_stage":"COMPLETED","reason":"단계를 잘못 눌렀어요"} => 409
+POST /api/orders/138/workflow/stage-override {"confirm":true,"to_stage":"AS_RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/139/workflow/stage-override {"confirm":true,"to_stage":"AS_COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[130],"to_stage":"CONFIRM","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[131],"to_stage":"CONFIRM","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[132],"to_stage":"CONFIRM","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[133],"to_stage":"CONFIRM","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[134],"to_stage":"CONFIRM","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[135],"to_stage":"CONFIRM","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[136],"to_stage":"CONFIRM","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[137],"to_stage":"CONFIRM","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[138],"to_stage":"CONFIRM","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[139],"to_stage":"CONFIRM","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+# 지금 단계 PRODUCTION: 한 건씩 옮기고, 그다음 한꺼번에 고치는 주소로 제자리에 돌린다
+POST /api/orders/140/workflow/stage-override {"confirm":true,"to_stage":"RECEIVED","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/141/workflow/stage-override {"confirm":true,"to_stage":"MEASURE","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/142/workflow/stage-override {"confirm":true,"to_stage":"DRAWING","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/143/workflow/stage-override {"confirm":true,"to_stage":"CONFIRM","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/144/workflow/stage-override {"confirm":true,"to_stage":"PRODUCTION","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/145/workflow/stage-override {"confirm":true,"to_stage":"CONSTRUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/146/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/147/workflow/stage-override {"confirm":true,"to_stage":"COMPLETED","reason":"단계를 잘못 눌렀어요"} => 409
+POST /api/orders/148/workflow/stage-override {"confirm":true,"to_stage":"AS_RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/149/workflow/stage-override {"confirm":true,"to_stage":"AS_COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[140],"to_stage":"PRODUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[141],"to_stage":"PRODUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[142],"to_stage":"PRODUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[143],"to_stage":"PRODUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[144],"to_stage":"PRODUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[145],"to_stage":"PRODUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[146],"to_stage":"PRODUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[147],"to_stage":"PRODUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[148],"to_stage":"PRODUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[149],"to_stage":"PRODUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+# 지금 단계 CONSTRUCTION: 한 건씩 옮기고, 그다음 한꺼번에 고치는 주소로 제자리에 돌린다
+POST /api/orders/150/workflow/stage-override {"confirm":true,"to_stage":"RECEIVED","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/151/workflow/stage-override {"confirm":true,"to_stage":"MEASURE","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/152/workflow/stage-override {"confirm":true,"to_stage":"DRAWING","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/153/workflow/stage-override {"confirm":true,"to_stage":"CONFIRM","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/154/workflow/stage-override {"confirm":true,"to_stage":"PRODUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/155/workflow/stage-override {"confirm":true,"to_stage":"CONSTRUCTION","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/156/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/157/workflow/stage-override {"confirm":true,"to_stage":"COMPLETED","reason":"단계를 잘못 눌렀어요"} => 409
+POST /api/orders/158/workflow/stage-override {"confirm":true,"to_stage":"AS_RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/159/workflow/stage-override {"confirm":true,"to_stage":"AS_COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[150],"to_stage":"CONSTRUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[151],"to_stage":"CONSTRUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[152],"to_stage":"CONSTRUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[153],"to_stage":"CONSTRUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[154],"to_stage":"CONSTRUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[155],"to_stage":"CONSTRUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[156],"to_stage":"CONSTRUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[157],"to_stage":"CONSTRUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[158],"to_stage":"CONSTRUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[159],"to_stage":"CONSTRUCTION","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+# 지금 단계 CS: 한 건씩 옮기고, 그다음 한꺼번에 고치는 주소로 제자리에 돌린다
+POST /api/orders/160/workflow/stage-override {"confirm":true,"to_stage":"RECEIVED","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/161/workflow/stage-override {"confirm":true,"to_stage":"MEASURE","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/162/workflow/stage-override {"confirm":true,"to_stage":"DRAWING","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/163/workflow/stage-override {"confirm":true,"to_stage":"CONFIRM","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/164/workflow/stage-override {"confirm":true,"to_stage":"PRODUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/165/workflow/stage-override {"confirm":true,"to_stage":"CONSTRUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/166/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/167/workflow/stage-override {"confirm":true,"to_stage":"COMPLETED","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/168/workflow/stage-override {"confirm":true,"to_stage":"AS_RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/169/workflow/stage-override {"confirm":true,"to_stage":"AS_COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[160],"to_stage":"CS","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[161],"to_stage":"CS","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[162],"to_stage":"CS","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[163],"to_stage":"CS","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[164],"to_stage":"CS","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[165],"to_stage":"CS","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[166],"to_stage":"CS","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[167],"to_stage":"CS","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[168],"to_stage":"CS","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[169],"to_stage":"CS","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+# 지금 단계 COMPLETED: 한 건씩 옮기고, 그다음 한꺼번에 고치는 주소로 제자리에 돌린다
+POST /api/orders/170/workflow/stage-override {"confirm":true,"to_stage":"RECEIVED","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/171/workflow/stage-override {"confirm":true,"to_stage":"MEASURE","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/172/workflow/stage-override {"confirm":true,"to_stage":"DRAWING","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/173/workflow/stage-override {"confirm":true,"to_stage":"CONFIRM","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/174/workflow/stage-override {"confirm":true,"to_stage":"PRODUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/175/workflow/stage-override {"confirm":true,"to_stage":"CONSTRUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/176/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/177/workflow/stage-override {"confirm":true,"to_stage":"COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/178/workflow/stage-override {"confirm":true,"to_stage":"AS_RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/179/workflow/stage-override {"confirm":true,"to_stage":"AS_COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[170],"to_stage":"COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[171],"to_stage":"COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[172],"to_stage":"COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[173],"to_stage":"COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[174],"to_stage":"COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[175],"to_stage":"COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[176],"to_stage":"COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"}
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[177],"to_stage":"COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[178],"to_stage":"COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[179],"to_stage":"COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+# 지금 단계 AS_RECEIVED: 한 건씩 옮기고, 그다음 한꺼번에 고치는 주소로 제자리에 돌린다
+POST /api/orders/180/workflow/stage-override {"confirm":true,"to_stage":"RECEIVED","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/181/workflow/stage-override {"confirm":true,"to_stage":"MEASURE","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/182/workflow/stage-override {"confirm":true,"to_stage":"DRAWING","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/183/workflow/stage-override {"confirm":true,"to_stage":"CONFIRM","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/184/workflow/stage-override {"confirm":true,"to_stage":"PRODUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/185/workflow/stage-override {"confirm":true,"to_stage":"CONSTRUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/186/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/187/workflow/stage-override {"confirm":true,"to_stage":"COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/188/workflow/stage-override {"confirm":true,"to_stage":"AS_RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/189/workflow/stage-override {"confirm":true,"to_stage":"AS_COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[180],"to_stage":"AS_RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[181],"to_stage":"AS_RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[182],"to_stage":"AS_RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[183],"to_stage":"AS_RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[184],"to_stage":"AS_RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[185],"to_stage":"AS_RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[186],"to_stage":"AS_RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[187],"to_stage":"AS_RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[188],"to_stage":"AS_RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[189],"to_stage":"AS_RECEIVED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+# 지금 단계 AS_COMPLETED: 한 건씩 옮기고, 그다음 한꺼번에 고치는 주소로 제자리에 돌린다
+POST /api/orders/190/workflow/stage-override {"confirm":true,"to_stage":"RECEIVED","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/191/workflow/stage-override {"confirm":true,"to_stage":"MEASURE","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/192/workflow/stage-override {"confirm":true,"to_stage":"DRAWING","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/193/workflow/stage-override {"confirm":true,"to_stage":"CONFIRM","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/194/workflow/stage-override {"confirm":true,"to_stage":"PRODUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/195/workflow/stage-override {"confirm":true,"to_stage":"CONSTRUCTION","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/196/workflow/stage-override {"confirm":true,"to_stage":"CS","reason":"단계를 잘못 눌렀어요"}
+POST /api/orders/197/workflow/stage-override {"confirm":true,"to_stage":"COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/198/workflow/stage-override {"confirm":true,"to_stage":"AS_RECEIVED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/199/workflow/stage-override {"confirm":true,"to_stage":"AS_COMPLETED","reason":"단계를 잘못 눌렀어요"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[190],"to_stage":"AS_COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[191],"to_stage":"AS_COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[192],"to_stage":"AS_COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[193],"to_stage":"AS_COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[194],"to_stage":"AS_COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[195],"to_stage":"AS_COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[196],"to_stage":"AS_COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[197],"to_stage":"AS_COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[198],"to_stage":"AS_COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400
+POST /api/orders/workflow/stage-override/bulk {"confirm":true,"order_ids":[199],"to_stage":"AS_COMPLETED","reason":"한꺼번에 고침","include_as":true,"admin_override":true,"override_reason":"급함"} => 400

@@ -1,0 +1,8 @@
+{#- 작업실 목록 화면. -#}
+{% extends "drawing/layout.html" %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ asset_url('dist/drawing-workbench-dashboard.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/drawing-workbench-after-first-open.css') }}">
+{% endblock %}
+{% block content %}{% include 'drawing_workbench/workbench_dashboard_body.html' %}{% endblock %}

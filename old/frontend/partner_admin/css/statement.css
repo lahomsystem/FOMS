@@ -1,0 +1,5 @@
+/* 거래명세서 양식 정보 화면. */
+.foms-sp { max-width: 760px; }
+.foms-sp__box { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--erp-border, #e5e7eb); border-radius: 8px; }
+.foms-sp__box > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 12px; }
+.foms-sp__field textarea { min-height: 64px; }

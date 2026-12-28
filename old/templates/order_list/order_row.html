@@ -1,0 +1,111 @@
+{# 주문 표의 한 줄. 좁은 화면에서는 data-label 이 칸 이름이 되어 카드처럼 보인다. #}
+<tr data-order-id="{{ order.id }}">
+    <td class="th-select" data-label="선택">
+        <input type="checkbox" name="selected_order" value="{{ order.id }}"
+            class="order-checkbox">
+    </td>
+    <td class="th-id" data-label="번호">
+        {% set is_copied = order.customer_name.startswith('[복사: 원본 #') %}
+        {% if is_copied %}
+        {% set parts = order.customer_name.split('#', 1)[1].split(']', 1) %}
+        {% set original_id = parts[0] | int %}
+        {# 같은 주문의 복사본에는 위에서부터 1 · 2 · 3 을 붙인다. #}
+        {% set counter = ns.copy_counters.get(original_id, 0) + 1 %}
+        {% set _ = ns.copy_counters.update({original_id: counter}) %}
+        <span class="badge bg-info text-dark ms-1">{{ original_id }}-{{ counter }}</span>
+        {% else %}
+        {{ order.id }}
+        {% endif %}
+    </td>
+    <td class="th-actions" data-label="작업">
+        <div class="btn-group">
+            <a href="{{ url_for('order_edit.edit_order', order_id=order.id) }}"
+                class="btn btn-sm btn-outline-primary" title="수정" aria-label="주문 {{ order.id }} 수정">
+                <i class="fas fa-edit"></i>
+            </a>
+            {# 이 줄은 한꺼번에 바꾸는 폼 안에 있어서, 휴지통 단추는 form= 으로 따로 있는 폼에 잇는다.
+               취소하는 까닭은 보내기 전에 묻는다. 스크립트가 실려야 보내는 단추가 된다. #}
+            <button type="button" form="order-trash-move-form"
+                data-foms-delete-reason="{{ order.id }}"
+                formaction="{{ url_for('order_trash.delete_order', order_id=order.id) }}"
+                class="btn btn-sm btn-outline-danger" title="휴지통으로 이동"
+                aria-label="주문 {{ order.id }} 휴지통으로 이동"
+                data-ask-first="이 주문을 휴지통으로 이동하시겠습니까?">
+                <i class="fas fa-trash"></i>
+            </button>
+        </div>
+    </td>
+    <td class="th-received-date" data-label="접수일">{{ order.received_date }}</td>
+    <td class="th-received-time" data-label="접수시간">{{ order.received_time or '' }}</td>
+    <td class="th-customer-name customer-name-cell" data-label="고객명">
+        {% set is_copied = order.customer_name.startswith('[복사:') %}
+        {% set display_name = order.customer_name %}
+        {% if is_copied %}
+        {# 이름 앞의 '[복사: 원본 #번호] ' 는 떼고 보인다. #}
+        {% set display_name = order.customer_name.split('] ', 1)[1] if '] ' in
+        order.customer_name else order.customer_name %}
+        {% endif %}
+        <span class="d-inline-flex align-items-center gap-1 flex-nowrap erp-customer-name-wrap" title="{{ order.customer_name }}">
+            <span class="text-truncate erp-customer-name-text">{{ display_name }}</span>
+            {{ channel_mark(order.channel_source) }} {{ partner_mark(order.partner_name|default(none, true)) }}
+            {% if current_company().brand_keyword in (order.orderer_name|default('', true)) %}
+            {% set brand = current_company().brands[0] %}
+            <img src="{{ asset_url(brand.logo) }}" alt="{{ brand.label }}" class="order-list-brand-logo ms-1" title="{{ brand.label }} 주문">
+            {% endif %}
+            {% if order.is_regional %}
+            <i class="fas fa-map-marker-alt text-warning ms-1 order-list-region-mark" title="지방 주문"></i>
+            {% endif %}
+        </span>
+        {% if is_copied %}
+        <span class="badge bg-info text-dark ms-1">복사</span>
+        {% endif %}
+    </td>
+    <td class="th-phone" data-label="전화번호">{{ order.phone|format_phone }}</td>
+    <td class="th-address td-address" data-label="주소" title="{{ order.address }}">{{ order.address }}</td>
+    <td class="th-product" data-label="제품" title="{{ order.product }}">{{ order.product }}</td>
+    {% include 'order_list/options_cell.html' %}
+    <td class="th-notes td-notes notes-cell" data-label="비고">
+        {% if order.happy_call %}<span class="badge bg-warning text-dark me-1" data-happy-call="{{ order.happy_call }}">{{ order.happy_call }}</span>{% endif %}
+        {% if order.notes %}
+        {% set notes_content = order.notes | string %}
+
+        <div class="notes-summary-container">
+            <span class="notes-summary">{{ notes_content }}</span>
+            <button type="button" class="toggle-notes" title="펼치기/접기" aria-expanded="false"
+                aria-controls="notes-full-{{ order.id }}" aria-label="비고 상세 내용 보기">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+        </div>
+
+        <div id="notes-full-{{ order.id }}" class="notes-full-content">
+            <div class="notes-content-text">{{ notes_content }}</div>
+        </div>
+        {% endif %}
+    </td>
+    <td class="td-payment-amount" data-label="결제금액">
+        {% if order.payment_amount is not none %}
+        {{ "{:,.0f}".format(order.payment_amount) }}원
+        {% endif %}
+    </td>
+    <td class="td-measurement-date" data-label="실측일">{{ order.measurement_date if order.measurement_date else ''
+        }}</td>
+    <td class="th-measurement-time" data-label="실측시간">{{ order.measurement_time or '' }}</td>
+    <td class="th-scheduled-date" data-label="설치 예정일">{{ order.scheduled_date or '' }}</td>
+    <td class="th-manager-name" data-label="담당자">{{ (order|manager_label) or '' }}</td>
+    <td class="th-status" data-label="상태">
+        <span class="badge 
+        {% if order.status == 'RECEIVED' %}bg-primary
+        {% elif order.status == 'MEASURED' %}bg-warning
+        {% elif order.status == 'REGIONAL_MEASURED' %}bg-purple
+        {% elif order.status == 'SCHEDULED' %}bg-danger
+        {% elif order.status == 'SHIPPED_PENDING' %}bg-info
+        {% elif order.status == 'COMPLETED' %}bg-success
+        {% elif order.status == 'AS_RECEIVED' %}bg-dark
+        {% elif order.status == 'AS_COMPLETED' %}bg-secondary
+        {% elif order.status == 'ON_HOLD' %}bg-purple
+        {% else %}bg-secondary
+        {% endif %}">
+            {{ STATUS.get(order.status, order.status) }}
+        </span>
+    </td>
+</tr>

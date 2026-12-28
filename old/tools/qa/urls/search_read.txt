@@ -1,0 +1,345 @@
+# 통합 검색에서 부르는 읽기 주소. tools/qa/fixtures/board.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py search <새 코드 폴더> api
+# 자료 답은 /api/foms/search, 화면 조각 답은 /api/foms/search/fragment 다.
+
+# 한 글자
+/api/foms/search?q=%EC%8B%9C
+/api/foms/search/fragment?q=%EC%8B%9C
+/api/foms/search?q=%EA%B0%80
+/api/foms/search/fragment?q=%EA%B0%80
+/api/foms/search?q=%EA%B9%80
+/api/foms/search/fragment?q=%EA%B9%80
+/api/foms/search?q=1
+/api/foms/search/fragment?q=1
+/api/foms/search?q=b
+/api/foms/search/fragment?q=b
+
+# 두 글자
+/api/foms/search?q=%EA%B0%80%EB%82%98
+/api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+/api/foms/search?q=%EC%8B%9C%ED%97%98
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+/api/foms/search?q=%EA%B9%80%EC%8B%9C
+/api/foms/search/fragment?q=%EA%B9%80%EC%8B%9C
+/api/foms/search?q=12
+/api/foms/search/fragment?q=12
+
+# 초성: 이름 앞에서부터 맞는 것만. 지난 주문만 걸리는 것도 있다
+/api/foms/search?q=%E3%84%B1
+/api/foms/search/fragment?q=%E3%84%B1
+/api/foms/search?q=%E3%84%B1%E3%84%B4
+/api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+/api/foms/search?q=%E3%84%B1%E3%84%B4%E3%84%B7
+/api/foms/search/fragment?q=%E3%84%B1%E3%84%B4%E3%84%B7
+/api/foms/search?q=%E3%85%85%E3%85%8E
+/api/foms/search/fragment?q=%E3%85%85%E3%85%8E
+/api/foms/search?q=%E3%85%8E%E3%84%B4%E3%85%83%E3%85%85%E3%85%8E
+/api/foms/search/fragment?q=%E3%85%8E%E3%84%B4%E3%85%83%E3%85%85%E3%85%8E
+/api/foms/search?q=%E3%85%8B%E3%85%8B%E3%85%8B
+/api/foms/search/fragment?q=%E3%85%8B%E3%85%8B%E3%85%8B
+/api/foms/search?q=%E3%84%B1%20%E3%84%B4
+/api/foms/search/fragment?q=%E3%84%B1%20%E3%84%B4
+/api/foms/search?q=%E3%84%B1%EB%82%98
+/api/foms/search/fragment?q=%E3%84%B1%EB%82%98
+
+# 전화 뒤 네 자리 · 가운데 네 자리 · 통째로
+/api/foms/search?q=7788
+/api/foms/search/fragment?q=7788
+/api/foms/search?q=9911
+/api/foms/search/fragment?q=9911
+/api/foms/search?q=6655
+/api/foms/search/fragment?q=6655
+/api/foms/search?q=0000
+/api/foms/search/fragment?q=0000
+/api/foms/search?q=2026
+/api/foms/search/fragment?q=2026
+/api/foms/search?q=010-0000-7788
+/api/foms/search/fragment?q=010-0000-7788
+/api/foms/search?q=01000007788
+/api/foms/search/fragment?q=01000007788
+/api/foms/search?q=010%200000%209911
+/api/foms/search/fragment?q=010%200000%209911
+/api/foms/search?q=02-000-1234
+/api/foms/search/fragment?q=02-000-1234
+/api/foms/search?q=1234
+/api/foms/search/fragment?q=1234
+
+# 주문 번호
+/api/foms/search?q=%23146
+/api/foms/search/fragment?q=%23146
+/api/foms/search?q=146
+/api/foms/search/fragment?q=146
+/api/foms/search?q=%23121
+/api/foms/search/fragment?q=%23121
+/api/foms/search?q=%23%20121
+/api/foms/search/fragment?q=%23%20121
+/api/foms/search?q=%2399999
+/api/foms/search/fragment?q=%2399999
+/api/foms/search?q=99999
+/api/foms/search/fragment?q=99999
+/api/foms/search?q=%23163
+/api/foms/search/fragment?q=%23163
+/api/foms/search?q=0146
+/api/foms/search/fragment?q=0146
+/api/foms/search?q=2147483648
+/api/foms/search/fragment?q=2147483648
+/api/foms/search?q=99999999999999999999
+/api/foms/search/fragment?q=99999999999999999999
+
+# 주소: 낱말 차례가 바뀌어도 걸린다
+/api/foms/search?q=%EB%B6%80%EC%82%B0
+/api/foms/search/fragment?q=%EB%B6%80%EC%82%B0
+/api/foms/search?q=%EB%B6%80%EC%82%B0%20%EC%96%B8%EB%8D%95%EA%B8%B8
+/api/foms/search/fragment?q=%EB%B6%80%EC%82%B0%20%EC%96%B8%EB%8D%95%EA%B8%B8
+/api/foms/search?q=%EC%96%B8%EB%8D%95%EA%B8%B8%20%EB%B6%80%EC%82%B0
+/api/foms/search/fragment?q=%EC%96%B8%EB%8D%95%EA%B8%B8%20%EB%B6%80%EC%82%B0
+/api/foms/search?q=%EB%B0%94%EB%8B%B7%EA%B0%80%207
+/api/foms/search/fragment?q=%EB%B0%94%EB%8B%B7%EA%B0%80%207
+/api/foms/search?q=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80
+/api/foms/search/fragment?q=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80
+
+# 없는 말 · 빈 말 · 특수 글자
+/api/foms/search?q=%EC%97%86%EB%8A%94%EB%A7%90%EC%97%86%EB%8A%94%EB%A7%90
+/api/foms/search/fragment?q=%EC%97%86%EB%8A%94%EB%A7%90%EC%97%86%EB%8A%94%EB%A7%90
+/api/foms/search?q=
+/api/foms/search/fragment?q=
+/api/foms/search?q=%20%20%20
+/api/foms/search/fragment?q=%20%20%20
+/api/foms/search?q=%25
+/api/foms/search/fragment?q=%25
+/api/foms/search?q=_
+/api/foms/search/fragment?q=_
+/api/foms/search?q=%27
+/api/foms/search/fragment?q=%27
+/api/foms/search?q=%3Cb%3E
+/api/foms/search/fragment?q=%3Cb%3E
+/api/foms/search?q=%26
+/api/foms/search/fragment?q=%26
+/api/foms/search?q=%5C
+/api/foms/search/fragment?q=%5C
+/api/foms/search?q=%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80
+/api/foms/search/fragment?q=%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80%EA%B0%80
+/api/foms/search
+/api/foms/search/fragment
+
+# 지난 주문만 걸리는 말
+/api/foms/search?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98
+/api/foms/search/fragment?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98
+/api/foms/search?q=%EC%A0%9C%EC%A3%BC
+/api/foms/search/fragment?q=%EC%A0%9C%EC%A3%BC
+/api/foms/search?q=%EC%A0%9C%EC%A3%BC%20%EC%98%9B%EC%A7%91
+/api/foms/search/fragment?q=%EC%A0%9C%EC%A3%BC%20%EC%98%9B%EC%A7%91
+/api/foms/search?q=%EC%8B%9C%ED%97%98%EC%A7%80%EB%82%9C%EB%8B%A8%EA%B3%84DRAWING
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%EC%A7%80%EB%82%9C%EB%8B%A8%EA%B3%84DRAWING
+/api/foms/search?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%AC%B4%EB%A6%AC
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%AC%B4%EB%A6%AC
+
+# 이름 · 품목 · 담당 · 날짜 · 협력사 · 지운 주문
+/api/foms/search?q=%EA%B0%80%EB%82%98%EB%8B%A4%EC%8B%9C%ED%97%98
+/api/foms/search/fragment?q=%EA%B0%80%EB%82%98%EB%8B%A4%EC%8B%9C%ED%97%98
+/api/foms/search?q=%20%20%EA%B0%80%EB%82%98%EB%8B%A4%EC%8B%9C%ED%97%98%20%20
+/api/foms/search/fragment?q=%20%20%EA%B0%80%EB%82%98%EB%8B%A4%EC%8B%9C%ED%97%98%20%20
+/api/foms/search?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%20%EB%8B%A8%EA%B3%84%20DRAWING
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%20%EB%8B%A8%EA%B3%84%20DRAWING
+/api/foms/search?q=%EC%8B%A0%EB%B0%9C%EC%9E%A5
+/api/foms/search/fragment?q=%EC%8B%A0%EB%B0%9C%EC%9E%A5
+/api/foms/search?q=%EB%B6%99%EB%B0%95%EC%9D%B4%EC%9E%A5%202
+/api/foms/search/fragment?q=%EB%B6%99%EB%B0%95%EC%9D%B4%EC%9E%A5%202
+/api/foms/search?q=%EC%8B%9C%ED%97%98%EB%8B%A4%EB%A5%B8%EB%8B%B4%EB%8B%B9
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%EB%8B%A4%EB%A5%B8%EB%8B%B4%EB%8B%B9
+/api/foms/search?q=%EC%8B%9C%ED%97%98%EC%98%81%EC%97%85
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%EC%98%81%EC%97%85
+/api/foms/search?q=2026-12-18
+/api/foms/search/fragment?q=2026-12-18
+/api/foms/search?q=%EC%8B%9C%ED%97%98%ED%98%91%EB%A0%A5
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%98%91%EB%A0%A5
+/api/foms/search?q=%EC%8B%9C%ED%97%98%EC%A7%80%EC%9A%B4%EC%86%90%EB%8B%98
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%EC%A7%80%EC%9A%B4%EC%86%90%EB%8B%98
+/api/foms/search?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%8B%B4%EB%8B%B9%EC%97%86%EC%9D%8C
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%8B%B4%EB%8B%B9%EC%97%86%EC%9D%8C
+/api/foms/search?q=DRAWING
+/api/foms/search/fragment?q=DRAWING
+
+# 묶음을 고름
+/api/foms/search?q=%EC%8B%9C%ED%97%98&group=all
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=all
+/api/foms/search?q=%EA%B0%80%EB%82%98&group=all
+/api/foms/search/fragment?q=%EA%B0%80%EB%82%98&group=all
+/api/foms/search?q=146&group=all
+/api/foms/search/fragment?q=146&group=all
+/api/foms/search?q=%E3%84%B1%E3%84%B4&group=all
+/api/foms/search/fragment?q=%E3%84%B1%E3%84%B4&group=all
+/api/foms/search?q=%EC%97%86%EB%8A%94%EB%A7%90&group=all
+/api/foms/search/fragment?q=%EC%97%86%EB%8A%94%EB%A7%90&group=all
+/api/foms/search?q=%EC%8B%9C%ED%97%98&group=customer
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=customer
+/api/foms/search?q=%EA%B0%80%EB%82%98&group=customer
+/api/foms/search/fragment?q=%EA%B0%80%EB%82%98&group=customer
+/api/foms/search?q=146&group=customer
+/api/foms/search/fragment?q=146&group=customer
+/api/foms/search?q=%E3%84%B1%E3%84%B4&group=customer
+/api/foms/search/fragment?q=%E3%84%B1%E3%84%B4&group=customer
+/api/foms/search?q=%EC%97%86%EB%8A%94%EB%A7%90&group=customer
+/api/foms/search/fragment?q=%EC%97%86%EB%8A%94%EB%A7%90&group=customer
+/api/foms/search?q=%EC%8B%9C%ED%97%98&group=order
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=order
+/api/foms/search?q=%EA%B0%80%EB%82%98&group=order
+/api/foms/search/fragment?q=%EA%B0%80%EB%82%98&group=order
+/api/foms/search?q=146&group=order
+/api/foms/search/fragment?q=146&group=order
+/api/foms/search?q=%E3%84%B1%E3%84%B4&group=order
+/api/foms/search/fragment?q=%E3%84%B1%E3%84%B4&group=order
+/api/foms/search?q=%EC%97%86%EB%8A%94%EB%A7%90&group=order
+/api/foms/search/fragment?q=%EC%97%86%EB%8A%94%EB%A7%90&group=order
+/api/foms/search?q=%EC%8B%9C%ED%97%98&group=drawing
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=drawing
+/api/foms/search?q=%EA%B0%80%EB%82%98&group=drawing
+/api/foms/search/fragment?q=%EA%B0%80%EB%82%98&group=drawing
+/api/foms/search?q=146&group=drawing
+/api/foms/search/fragment?q=146&group=drawing
+/api/foms/search?q=%E3%84%B1%E3%84%B4&group=drawing
+/api/foms/search/fragment?q=%E3%84%B1%E3%84%B4&group=drawing
+/api/foms/search?q=%EC%97%86%EB%8A%94%EB%A7%90&group=drawing
+/api/foms/search/fragment?q=%EC%97%86%EB%8A%94%EB%A7%90&group=drawing
+/api/foms/search?q=%EC%8B%9C%ED%97%98&group=DRAWING
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=DRAWING
+/api/foms/search?q=%EC%8B%9C%ED%97%98&group=%20order%20
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=%20order%20
+/api/foms/search?q=%EC%8B%9C%ED%97%98&group=xyz
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=xyz
+/api/foms/search?q=%EC%8B%9C%ED%97%98&group=
+/api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=
+
+# 계정마다. 시공팀과 프리랜서는 자기 주문만 나온다
+@cs_manager /api/foms/search?q=%EC%8B%9C%ED%97%98
+@cs_manager /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@cs_manager /api/foms/search?q=%EA%B0%80%EB%82%98
+@cs_manager /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@cs_manager /api/foms/search?q=%E3%84%B1%E3%84%B4
+@cs_manager /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@cs_manager /api/foms/search?q=6655
+@cs_manager /api/foms/search/fragment?q=6655
+@cs_manager /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@cs_manager /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@sales /api/foms/search?q=%EC%8B%9C%ED%97%98
+@sales /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@sales /api/foms/search?q=%EA%B0%80%EB%82%98
+@sales /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@sales /api/foms/search?q=%E3%84%B1%E3%84%B4
+@sales /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@sales /api/foms/search?q=6655
+@sales /api/foms/search/fragment?q=6655
+@sales /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@sales /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@drawing /api/foms/search?q=%EC%8B%9C%ED%97%98
+@drawing /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@drawing /api/foms/search?q=%EA%B0%80%EB%82%98
+@drawing /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@drawing /api/foms/search?q=%E3%84%B1%E3%84%B4
+@drawing /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@drawing /api/foms/search?q=6655
+@drawing /api/foms/search/fragment?q=6655
+@drawing /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@drawing /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@production /api/foms/search?q=%EC%8B%9C%ED%97%98
+@production /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@production /api/foms/search?q=%EA%B0%80%EB%82%98
+@production /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@production /api/foms/search?q=%E3%84%B1%E3%84%B4
+@production /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@production /api/foms/search?q=6655
+@production /api/foms/search/fragment?q=6655
+@production /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@production /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@shipment /api/foms/search?q=%EC%8B%9C%ED%97%98
+@shipment /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@shipment /api/foms/search?q=%EA%B0%80%EB%82%98
+@shipment /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@shipment /api/foms/search?q=%E3%84%B1%E3%84%B4
+@shipment /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@shipment /api/foms/search?q=6655
+@shipment /api/foms/search/fragment?q=6655
+@shipment /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@shipment /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@measure /api/foms/search?q=%EC%8B%9C%ED%97%98
+@measure /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@measure /api/foms/search?q=%EA%B0%80%EB%82%98
+@measure /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@measure /api/foms/search?q=%E3%84%B1%E3%84%B4
+@measure /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@measure /api/foms/search?q=6655
+@measure /api/foms/search/fragment?q=6655
+@measure /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@measure /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@viewer /api/foms/search?q=%EC%8B%9C%ED%97%98
+@viewer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@viewer /api/foms/search?q=%EA%B0%80%EB%82%98
+@viewer /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@viewer /api/foms/search?q=%E3%84%B1%E3%84%B4
+@viewer /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@viewer /api/foms/search?q=6655
+@viewer /api/foms/search/fragment?q=6655
+@viewer /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@viewer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@accounting /api/foms/search?q=%EC%8B%9C%ED%97%98
+@accounting /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@accounting /api/foms/search?q=%EA%B0%80%EB%82%98
+@accounting /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@accounting /api/foms/search?q=%E3%84%B1%E3%84%B4
+@accounting /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@accounting /api/foms/search?q=6655
+@accounting /api/foms/search/fragment?q=6655
+@accounting /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@accounting /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@freelancer /api/foms/search?q=%EC%8B%9C%ED%97%98
+@freelancer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@freelancer /api/foms/search?q=%EA%B0%80%EB%82%98
+@freelancer /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@freelancer /api/foms/search?q=%E3%84%B1%E3%84%B4
+@freelancer /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@freelancer /api/foms/search?q=6655
+@freelancer /api/foms/search/fragment?q=6655
+@freelancer /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@freelancer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@installer /api/foms/search?q=%EC%8B%9C%ED%97%98
+@installer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@installer /api/foms/search?q=%EA%B0%80%EB%82%98
+@installer /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@installer /api/foms/search?q=%E3%84%B1%E3%84%B4
+@installer /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@installer /api/foms/search?q=6655
+@installer /api/foms/search/fragment?q=6655
+@installer /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@installer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@as_installer /api/foms/search?q=%EC%8B%9C%ED%97%98
+@as_installer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98
+@as_installer /api/foms/search?q=%EA%B0%80%EB%82%98
+@as_installer /api/foms/search/fragment?q=%EA%B0%80%EB%82%98
+@as_installer /api/foms/search?q=%E3%84%B1%E3%84%B4
+@as_installer /api/foms/search/fragment?q=%E3%84%B1%E3%84%B4
+@as_installer /api/foms/search?q=6655
+@as_installer /api/foms/search/fragment?q=6655
+@as_installer /api/foms/search?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@as_installer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98%ED%94%84%EB%A6%AC
+@installer /api/foms/search?q=%EC%8B%9C%ED%97%98&group=all
+@installer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=all
+@installer /api/foms/search?q=%EC%8B%9C%ED%97%98&group=customer
+@installer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=customer
+@installer /api/foms/search?q=%EC%8B%9C%ED%97%98&group=order
+@installer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=order
+@installer /api/foms/search?q=%EC%8B%9C%ED%97%98&group=drawing
+@installer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=drawing
+@freelancer /api/foms/search?q=%EC%8B%9C%ED%97%98&group=all
+@freelancer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=all
+@freelancer /api/foms/search?q=%EC%8B%9C%ED%97%98&group=customer
+@freelancer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=customer
+@freelancer /api/foms/search?q=%EC%8B%9C%ED%97%98&group=order
+@freelancer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=order
+@freelancer /api/foms/search?q=%EC%8B%9C%ED%97%98&group=drawing
+@freelancer /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98&group=drawing
+
+# 협력사 계정
+@partner /api/foms/search?q=%EC%8B%9C%ED%97%98 => 403
+@partner /api/foms/search/fragment?q=%EC%8B%9C%ED%97%98 => 403
+@partner /api/foms/search?q=%EC%97%86%EB%8A%94%EB%A7%90 => 403
+@partner /api/foms/search/fragment?q=%EC%97%86%EB%8A%94%EB%A7%90 => 403

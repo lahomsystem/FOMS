@@ -1,0 +1,285 @@
+/* 새 화면의 탭 줄과 종이. */
+/* 확인할 그림 미리보기를 가리키면(또는 그 줄에 초점) 종이에서 그 그림을 짚는 파란 테 — 종이 안이라 줌을
+   따라가고, .dws-ui 라 PNG · 저장 그림에는 안 찍힌다(v2/check.ts point). 칸 머리 · 배율 표시(12) 위 */
+.dws-v2-point {
+  position: absolute;
+  z-index: 13;
+  box-sizing: border-box;
+  border: 4px solid #0071e3;
+  border-radius: 6px;
+  background: rgba(0, 113, 227, 0.08);
+  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.22);
+  pointer-events: none;
+}
+
+/* ---- 탭 줄: 알림 띠(v2/chrome.ts) — 탭 바로 오른쪽 ----------------------------------
+   종이 위에 띄우면 세로 자리를 먹는다. 탭 줄은 종이를 내려도 그대로라 결과 · [되돌리기]가 늘 보인다.
+   좁으면 설명만 '…'로 줄인다(마우스를 올리면 다 보인다 — title). */
+.dws-v2-banner {
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 30px;
+  margin: 0 8px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.dws-v2-banner[hidden] { display: none; }
+.dws-v2-banner-strong,
+.dws-v2-banner-btn { flex: none; }
+.dws-v2-banner-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dws-v2-banner-green { background: #e9f7ee; border-color: #b6e3c4; color: #14532d; }
+.dws-v2-banner-blue { background: #eef3fd; border-color: #b9cff2; color: #0b3a75; }
+.dws-v2-banner-orange { background: #fff4e0; border-color: #f5cf8a; color: #6b3d00; }
+.dws-v2-banner-gray { background: #ffffff; border-color: #e5e5ea; color: #3a3a3c; }
+.dws-v2-banner-strong { font-weight: 800; }
+.dws-v2-banner-btn {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.dws-v2-banner-btn:first-of-type { margin-left: auto; }
+.dws-v2-banner-main {
+  text-decoration: none;
+  background: #0071e3;
+  color: #ffffff;
+  border-radius: 7px;
+  padding: 4px 10px;
+}
+
+/* ---- 가운데: 끌어 놓기 · 범례 ------------------------------------------------ */
+.dws-v2-drop {
+  box-sizing: border-box;
+  height: 64px;
+  border: 2px dashed #b9c7dc;
+  border-radius: 12px;
+  background: #f9fbff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font: inherit;
+  color: #1d1d1f;
+  cursor: pointer;
+  text-align: left;
+}
+.dws-v2-drop:hover,
+.dws-v2-drop.dws-v2-drop-on { border-color: #0071e3; background: #eef3fd; }
+.dws-v2-drop-ico { color: #0071e3; flex: none; }
+.dws-v2-drop-text { display: flex; flex-direction: column; gap: 2px; }
+.dws-v2-drop-main { font-size: 13px; font-weight: 700; }
+.dws-v2-drop-sub { font-size: 11px; color: #6e6e73; }
+.dws-v2-legend { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #6e6e73; flex-wrap: wrap; }
+.dws-v2-legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.dws-v2-dot { width: 10px; height: 10px; border-radius: 5px; }
+.dws-v2-dot-blue { background: #0071e3; }
+.dws-v2-dot-orange { background: #ff9f0a; }
+.dws-v2-dot-green { background: #1a7f37; }
+.dws-v2-zoom-label { margin-left: auto; }
+.dws-v2-zoom {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e5e5ea;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 11px;
+}
+
+/* ---- 종이: 아래 띠(01 정돈 표준형, 스테이지 좌표) ------------------------------ */
+.dws-v2-form { color: #111111; }
+.dws-v2-strip {
+  position: absolute;
+  left: 43px;
+  top: 858px;
+  width: 1394px;
+  height: 139px;
+  box-sizing: border-box;
+  border-top: 2px solid #111111;
+  display: grid;
+  grid-template-columns: 984px 297px minmax(0, 1fr);   /* 정보 칸은 체크 칸이 없는 만큼 넓게 쓴다 */
+  background: #ffffff;
+}
+/* 발주 리스트(우상) — 새 화면은 쪽번호가 아래 띠에 있어 ㄴ자 홈 없이 네모. 칸 모양 · 글자는
+   sheet-paper.css .dws-orderbox */
+.dws-v2-orderbox { z-index: 3; }
+.dws-v2-orderbox .dws-orderbox-title { padding-right: 12px; }
+.dws-v2-info { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); border-right: 2px solid #111111; min-width: 0; }
+.dws-v2-row { display: grid; min-height: 0; }
+.dws-v2-row1 { grid-template-columns: 134px 114px 183px minmax(0, 1fr) 183px; border-bottom: 1.5px solid #111111; }
+.dws-v2-row2 { grid-template-columns: 150px 170px 209px 157px 203px minmax(0, 1fr); }
+.dws-v2-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px 9px;
+  border-right: 1.5px solid #111111;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.dws-v2-cell-last { border-right: 0; }
+.dws-v2-lab { font-size: 13px; line-height: 15px; font-weight: 600; color: #555555; flex: none; }
+.dws-v2-val {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.dws-v2-val:focus { box-shadow: inset 0 0 0 2px rgba(0, 113, 227, 0.35); }
+.dws-v2-val-big { font-size: 18px; line-height: 22px; font-weight: 800; max-height: 44px; }
+.dws-v2-val-mid { font-size: 16px; line-height: 20px; font-weight: 700; max-height: 40px; }
+.dws-v2-val-sm { font-size: 15px; line-height: 19px; font-weight: 800; max-height: 38px; }
+.dws-v2-val-xs { font-size: 14px; line-height: 18px; font-weight: 800; max-height: 36px; }
+.dws-v2-val-half { max-height: 19px; white-space: nowrap; }
+.dws-v2-w300 { display: flex; align-items: baseline; gap: 3px; min-width: 0; }
+.dws-v2-val-num { font-size: 20px; line-height: 24px; font-weight: 800; max-height: 24px; white-space: nowrap; min-width: 12px; }
+.dws-v2-unit { font-size: 13px; font-weight: 600; color: #555555; }
+.dws-v2-val-num:empty + .dws-v2-unit { visibility: hidden; }   /* 시공자수가 비면 '자'도 숨긴다 */
+.dws-v2-misc {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 10px;
+  border-right: 2px solid #111111;
+  min-width: 0;
+  overflow: hidden;
+}
+.dws-v2-val-misc { font-size: 15px; line-height: 18px; font-weight: 700; max-height: 108px; }
+.dws-v2-sign { display: flex; flex-direction: column; justify-content: space-between; padding: 8px 9px; min-width: 0; }
+.dws-v2-form #dws-logo-cell { height: 34px; pointer-events: auto; cursor: pointer; }
+.dws-v2-logo .dws-logo-box { width: 100%; height: 100%; display: flex; align-items: center; justify-content: flex-start; }
+.dws-v2-logo .dws-logo-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.dws-v2-page { display: flex; align-items: baseline; gap: 4px; }
+.dws-v2-pageval { font-size: 22px; line-height: 25px; font-weight: 800; max-height: 25px; min-width: 14px; white-space: nowrap; }
+.dws-v2-pagetotal { font-size: 14px; font-weight: 700; color: #555555; }
+.dws-v2-no { display: flex; flex-direction: column; font-size: 13px; line-height: 17px; color: #333333; white-space: nowrap; }
+.dws-v2-no-order { font-weight: 800; color: #111111; }
+.dws-v2-drew { display: flex; gap: 4px; min-width: 0; }
+.dws-v2-drew-val { display: inline-block; max-width: 72px; max-height: 17px; white-space: nowrap; }
+
+/* ---- 종이: 칸 머리 · 특이 상자 · 강조 테두리 · 자재표 칸 선(PNG 에 찍힘) ------------ */
+.dws-v2-slots {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+  color: #111111;
+}
+.dws-v2-head {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1.5px solid #111111;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.dws-v2-head-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background: #111111;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+}
+.dws-v2-head-badge-word { width: auto; padding: 0 5px; font-size: 12.5px; font-weight: 800; }
+.dws-v2-head-name { font-size: 14.5px; font-weight: 800; }
+.dws-v2-head-meta { font-size: 13px; font-weight: 600; color: #555555; }
+.dws-v2-head-side { margin-left: auto; padding-left: 8px; font-size: 12.5px; color: #555555; }
+.dws-v2-head-name,
+.dws-v2-head-meta,
+.dws-v2-head-side { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dws-v2-head-meta,
+.dws-v2-head-side { flex-shrink: 4; }   /* 좁으면 곁글부터 줄인다 — 칸 이름이 먼저 보이게 */
+.dws-v2-bom-line { position: absolute; background: #dddddd; }
+.dws-v2-note { position: absolute; box-sizing: border-box; border: 1.5px solid #111111; }
+.dws-v2-note-site { border-style: dashed; }
+.dws-v2-stamp { position: absolute; box-sizing: border-box; border: 3px solid #d2232a; }
+
+/* ---- 종이 위 배율 · 고정 · 문제 표시 · 종류 확인 머리(화면에만) ------------------------ */
+.dws-v2-badges { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+/* 칸 머리 오른쪽 끝 위에 뜬다(v2/paper.ts PILL_UP 18) — 아래 끝이 머리 글 윗선이라 칸 이름을 가리지 않는다 */
+.dws-v2-pill {
+  position: absolute;
+  transform: translateX(-100%);
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+/* 고정 그림 표시(그림 왼쪽 위) — 다시 자동 배치해도 그 자리에 남는 그림(손으로 옮김 · 잠금 · 돌림) */
+.dws-v2-pin {
+  position: absolute;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(29, 29, 31, 0.78);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.dws-v2-pin-text { padding: 0 5px; font-size: 10px; line-height: 14px; }   /* 손으로 옮겨 고정한 칸 머리 위 글자(v2/text.ts) — 글자 윗선에 걸친 작은 딱지 */
+.dws-v2-pill-blue { background: #0071e3; color: #ffffff; }
+.dws-v2-pill-orange { background: #ff9f0a; color: #1d1d1f; }
+.dws-v2-pill-green { background: #1a7f37; color: #ffffff; }
+.dws-v2-pill-gray { background: #6e6e73; color: #ffffff; }
+/* 종류 모르는 그림 칸 머리(v2/paper.ts) — 전달 도면에 '기타 그림'을 찍지 않고 화면에서만 사람이 종류를
+   고르게 부른다 */
+.dws-v2-head-check {
+  padding-right: 6px;
+  border-bottom: 2px solid #ff9f0a;
+  background: #fff4e0;
+  color: #1d1d1f;
+  font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+}
+.dws-v2-head-check .dws-v2-head-badge { background: #ff9f0a; color: #1d1d1f; }
+/* 문제 표시(자동 배치 모드) — 서로 겹친 그림 · 치수 글자가 8px 밑인 그림: 주황 테두리 + 왼쪽 위 딱지('고정' 표시 아래 줄) */
+.dws-v2-warn {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2.5px solid #ff9f0a;
+  border-radius: 4px;
+}
+.dws-v2-warn-tag {
+  position: absolute;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #ff9f0a;
+  color: #1d1d1f;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 18px;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}

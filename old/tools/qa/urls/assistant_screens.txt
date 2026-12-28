@@ -1,0 +1,36 @@
+# 상담 AI 화면에서 누르는 장면. tools/qa/fixtures/assistant.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py assistant <새 코드 폴더> screens --here 3 --out <폴더>
+# 저장하거나 보내는 단추는 누르지 않는다. 그 단추는 tools/qa/behave/assistant.py 가 누른다.
+
+# 관리 화면의 탭 셋
+/admin/cs-agent
+/admin/cs-agent >> #cs-tab-brain-btn
+/admin/cs-agent >> #cs-tab-records-btn
+/admin/cs-agent >> #cs-tab-brain-btn >> #cs-tab-switch-btn
+
+# 상담 직원의 보내기 · 수정하기 화면: 차례의 상태마다
+@cs /cs-agent/turns/1/send?c=uc-1
+@cs /cs-agent/turns/1/edit?c=uc-1
+@cs /cs-agent/turns/2/send?c=uc-2
+@cs /cs-agent/turns/2/edit?c=uc-2
+@cs /cs-agent/turns/3/send?c=uc-3
+@cs /cs-agent/turns/3/edit?c=uc-3
+@cs /cs-agent/turns/4/send?c=uc-4
+@cs /cs-agent/turns/4/edit?c=uc-4
+@cs /cs-agent/turns/5/send?c=uc-5
+@cs /cs-agent/turns/5/edit?c=uc-5
+@cs /cs-agent/turns/6/send?c=uc-6
+@cs /cs-agent/turns/6/edit?c=uc-6
+@cs /cs-agent/turns/7/send?c=uc-7
+@cs /cs-agent/turns/7/edit?c=uc-7
+@cs /cs-agent/turns/8/send?c=uc-8
+@cs /cs-agent/turns/8/edit?c=uc-8
+@cs /cs-agent/turns/9/send?c=uc-9
+@cs /cs-agent/turns/9/edit?c=uc-9
+@cs /cs-agent/turns/10/send?c=uc-10
+@cs /cs-agent/turns/10/edit?c=uc-10
+@cs /cs-agent/turns/11/send?c=uc-11
+@cs /cs-agent/turns/11/edit?c=uc-11
+@cs /cs-agent/turns/11/edit?c=uc-11 >> [data-cs-detail] summary
+@cs /cs-agent/turns/11/edit?c=uc-11 >> .cs-send__actions a.btn
+@cs /cs-agent/turns/11/send?c=uc-11 >> .cs-send__actions a.btn

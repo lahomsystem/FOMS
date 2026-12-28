@@ -1,0 +1,14 @@
+{% extends "partner_portal/layout.html" %}
+{# 이 협력사가 받는 공지 목록. 모양과 읽음 표시는 본사 공지 화면과 같은 조각 · 같은 파일을 쓴다. #}
+{% block title %}공지사항{% endblock %}
+{% block mobile_title %}공지사항{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-notice.css') }}">{% endblock %}
+{% block content %}
+<div class="foms-notice-wrap foms-notice-wrap--shell">
+    {% set filter_url = url_for('partner_portal.notices') %}
+    {% include "notices/_items.html" %}
+</div>
+<script src="{{ asset_url('js/foms/foms-notice-gallery-zoom.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/foms-notice-gallery.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/foms-notice-popup.js') }}" defer></script>
+{% endblock %}

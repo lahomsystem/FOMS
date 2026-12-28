@@ -1,0 +1,9 @@
+# 태블릿 도면 창과 요청 서랍의 켬끔 값을 끈 쪽. 자료와 시각은 drawing_workbench_api.txt 와 같다.
+@drawing /erp/drawing-workbench
+@drawing /erp/drawing-workbench?list=1
+/erp/drawing-workbench
+@drawing /erp/api/drawing-workbench/request-drawer => 404
+@drawing POST /erp/api/drawing-workbench/request-drawer/dismiss {"note_ids": [1]} => 403
+@drawing /erp/drawing-workbench/tablet-sheet/14
+@drawing /erp/drawing-workbench/tablet-sheet/21
+/erp/api/drawing-workbench/as-search?q=CLAUDE

@@ -1,0 +1,108 @@
+{
+  "moves": {
+    "frontend/dayoff/send.ts": {
+      "about": "휴무 신청 · 취소 · 처리를 서버로 보낸다.",
+      "from": [
+        "static/js/shipment/dayoff-admin.js:post as send"
+      ]
+    },
+    "frontend/dayoff/layers.ts": {
+      "about": "화면 위에 덮는 휴무 창과 아래쪽 알림 띠.",
+      "from": [
+        "static/js/shipment/dayoff-admin.js:toast as showNotice"
+      ]
+    },
+    "frontend/dayoff/days.ts": {
+      "about": "휴무 창에서 쓰는 날짜 글자와 달 번호.",
+      "from": [
+        "static/js/shipment/dayoff-admin-views.js:WD as WEEKDAYS",
+        "static/js/shipment/dayoff-admin-views.js:mon as monthDay",
+        "static/js/shipment/dayoff-admin-views.js:wd as weekdayName"
+      ]
+    },
+    "frontend/dayoff/admin/data.ts": {
+      "about": "출고팀이 처리할 휴무 신청을 받아 두고, 받아 주기와 안 됨을 보낸다.",
+      "from": [
+        "static/js/shipment/dayoff-admin.js:API as ADDRESS",
+        "static/js/shipment/dayoff-admin.js:state as RequestBook",
+        "static/js/shipment/dayoff-admin.js:getData as readRequests",
+        "static/js/shipment/dayoff-admin.js:find as RequestBook.find",
+        "static/js/shipment/dayoff-admin.js:load as RequestBook.load",
+        "static/js/shipment/dayoff-admin.js:loadPast as RequestBook.loadPast",
+        "static/js/shipment/dayoff-admin.js:togglePast as RequestBook.togglePast"
+      ]
+    },
+    "frontend/dayoff/admin/words.ts": {
+      "about": "휴무 신청 한 건을 화면 글로 바꾼다. 휴대폰 목록 · 컴퓨터 창 · 설정 칸이 함께 쓴다.",
+      "from": [
+        "static/js/shipment/dayoff-admin-views.js:STATUS as BADGES",
+        "static/js/shipment/dayoff-admin-views.js:day as dayOnly",
+        "static/js/shipment/dayoff-admin-views.js:dates as datesWithWeekday",
+        "static/js/shipment/dayoff-admin-views.js:count as daysOff",
+        "static/js/shipment/dayoff-admin-views.js:totalHtml as alertWhenMany",
+        "static/js/shipment/dayoff-admin-views.js:countLong as longSum",
+        "static/js/shipment/dayoff-admin-views.js:countShort as shortSum",
+        "static/js/shipment/dayoff-admin-views.js:created as askedDay",
+        "static/js/shipment/dayoff-admin-views.js:memoLine as askedLine",
+        "static/js/shipment/dayoff-admin-views.js:clashLong as clashLines",
+        "static/js/shipment/dayoff-admin-views.js:clashShort as shortClashes"
+      ]
+    },
+    "frontend/dayoff/admin/phone-list.ts": {
+      "about": "휴대폰의 휴무 신청 목록. 화면을 가득 덮는다.",
+      "from": [
+        "static/js/shipment/dayoff-admin-views.js:datesCard as dateWords",
+        "static/js/shipment/dayoff-admin-views.js:phoneCard as card",
+        "static/js/shipment/dayoff-admin-views.js:phoneList"
+      ]
+    },
+    "frontend/dayoff/admin/tables.ts": {
+      "about": "컴퓨터의 휴무 신청 표: 머리 단추로 여는 작은 창과 출고 설정의 시공자 칸.",
+      "from": [
+        "static/js/shipment/dayoff-admin-views.js:RULES",
+        "static/js/shipment/dayoff-admin-views.js:buttons as decision",
+        "static/js/shipment/dayoff-admin-views.js:pcRow as popRow",
+        "static/js/shipment/dayoff-admin-views.js:pcPop as popTable",
+        "static/js/shipment/dayoff-admin-views.js:setRow as settingsRow",
+        "static/js/shipment/dayoff-admin-views.js:settingsCard"
+      ]
+    },
+    "frontend/dayoff/admin/reject-sheet.ts": {
+      "about": "안 됨으로 보내기 전에 까닭을 적는 창.",
+      "from": [
+        "static/js/shipment/dayoff-admin-views.js:rejectSheet"
+      ]
+    },
+    "frontend/dayoff/admin/worker-calendar.ts": {
+      "about": "출고 설정의 시공자 달력에 기다리는 휴무를 표시한다. 달력은 설정 화면이 그린다.",
+      "from": [
+        "static/js/shipment/dayoff-admin.js:norm as cleanName",
+        "static/js/shipment/dayoff-admin.js:paintWaits as calendarPainter"
+      ]
+    },
+    "frontend/dayoff/admin/windows.ts": {
+      "about": "휴무 처리 창을 열고 닫고, 받은 신청으로 화면을 칠한다.",
+      "from": [
+        "static/js/shipment/dayoff-admin.js:paintCounts as paintButtons",
+        "static/js/shipment/dayoff-admin.js:render as paintWindows",
+        "static/js/shipment/dayoff-admin.js:closeLayer",
+        "static/js/shipment/dayoff-admin.js:openList",
+        "static/js/shipment/dayoff-admin.js:closePop",
+        "static/js/shipment/dayoff-admin.js:togglePop",
+        "static/js/shipment/dayoff-admin.js:openReject",
+        "static/js/shipment/dayoff-admin.js:@233 as closeTopWindow"
+      ]
+    },
+    "frontend/dayoff/admin/start.ts": {
+      "about": "휴무 신청을 여는 길 · 받아 주기 · 안 됨과, 화면이 바뀔 때 다시 받는 때.",
+      "from": [
+        "static/js/shipment/dayoff-admin.js:MARKS as PLACES",
+        "static/js/shipment/dayoff-admin.js:approve",
+        "static/js/shipment/dayoff-admin.js:sendReject as reject",
+        "static/js/shipment/dayoff-admin.js:openSettingsTab as openWorkersTab",
+        "static/js/shipment/dayoff-admin.js:boot as startAdminDayoff",
+        "static/js/shipment/dayoff-admin.js:@208 as pressHandler"
+      ]
+    }
+  }
+}

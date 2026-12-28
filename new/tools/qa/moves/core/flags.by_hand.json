@@ -1,0 +1,22 @@
+{
+ "pointer_hint": {
+  "why": "받은 요청이 없으면 지금 요청을 쓰는 머리가 다섯 함수에 되풀이돼 _given_or_current 하나로 모았다. 답은 같다.",
+  "test": "tests/domains/test_core_flags.py::test_outside_a_request_everything_is_drawn"
+ },
+ "wants_wide_only_surfaces": {
+  "why": "받은 요청이 없으면 지금 요청을 쓰는 머리가 다섯 함수에 되풀이돼 _given_or_current 하나로 모았다. 답은 같다.",
+  "test": "tests/domains/test_core_flags.py::test_long_side_of_the_screen"
+ },
+ "wants_mobile_width_surfaces": {
+  "why": "받은 요청이 없으면 지금 요청을 쓰는 머리가 다섯 함수에 되풀이돼 _given_or_current 하나로 모았다. 답은 같다.",
+  "test": "tests/domains/test_core_flags.py::test_three_answers_by_pointer_and_window"
+ },
+ "wants_desktop_queue_surfaces": {
+  "why": "받은 요청이 없으면 지금 요청을 쓰는 머리가 다섯 함수에 되풀이돼 _given_or_current 하나로 모았다. 답은 같다.",
+  "test": "tests/domains/test_core_flags.py::test_measurement_image_gets_the_pc_table"
+ },
+ "wants_wide_viewport_surfaces": {
+  "why": "받은 요청이 없으면 지금 요청을 쓰는 머리가 다섯 함수에 되풀이돼 _given_or_current 하나로 모았다. 답은 같다.",
+  "test": "tests/domains/test_core_flags.py::test_three_answers_by_pointer_and_window"
+ }
+}

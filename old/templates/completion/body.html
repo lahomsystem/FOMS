@@ -1,0 +1,130 @@
+{# 고르는 칸은 PC 와 폰에 하나씩 있다. #}
+{% macro people_picks() -%}
+<label>시공 기사
+  <select data-cmp-worker><option value="">전체</option></select>
+</label>
+<label>영업 담당
+  <select data-cmp-manager><option value="">전체</option></select>
+</label>
+{%- endmacro %}
+<link rel="stylesheet" href="{{ asset_url('dist/completion.css') }}">
+{% set cmp_view = completion_view|default('boss', true) %}
+<div class="container-fluid erp-dashboard erp-pro erp-completion erp-mobile-shell foms-cmp foms-cmp-root"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}"
+  data-is-construction-team="{{ 'true' if is_construction_team|default(false) else 'false' }}"
+  data-as-installer="{{ 'true' if g.current_user and g.current_user.as_installer is sameas true else 'false' }}"
+  data-can-finance="{{ 'true' if policy_can('FINANCE_MUTATION') else 'false' }}"
+  data-completion-view="{{ cmp_view }}"
+  data-can-upload="{{ 'true' if can_upload_construction|default(false) else 'false' }}"
+  data-direct-upload="{{ 'true' if use_direct_upload|default(false) else 'false' }}"
+  data-search-q="{{ search_q|default('', true) }}"
+  data-focus-order="{{ focus_order_id|default('', true) }}">
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  {% set erp_sub_nav_active = 'completion' %}
+  {% include 'partials/shared/erp_sub_nav.html' %}
+
+  {# 목록은 완료 화면 스크립트가 /api/orders/completion 에서 받아 그린다. #}
+  <section class="foms-completion-photo-review foms-shell-body" aria-label="완료된 시공 사진">
+    <div class="foms-cmp-desk">
+      <div class="foms-cmp-desk__head">
+        <h1>완료 — 시공 사진 보기</h1>
+        <span class="foms-cmp-chip foms-cmp-desk__count" data-cmp-today-count>오늘 끝남 0건</span>
+        <div class="foms-cmp-desk__tools">
+          {% if cmp_view == 'boss' %}
+          {{ people_picks()|indent(10) }}
+          {% endif %}
+          <input type="search" data-cmp-search aria-label="고객 이름 · 주문 번호" placeholder="고객 이름 · 주문 번호">
+        </div>
+      </div>
+      <div class="foms-cmp-desk__days" data-cmp-desk-days></div>
+      <div class="foms-cmp-desk__body">
+        <section class="foms-cmp-queue" data-cmp-queue aria-label="완료 목록" aria-live="polite"></section>
+        <section class="foms-cmp-detail" data-cmp-detail aria-label="자세히"></section>
+        <section class="foms-cmp-asbox" data-cmp-asbox aria-label="AS 목록"></section>
+      </div>
+    </div>
+
+    <div class="foms-cmp-phone">
+      {% if cmp_view == 'sales' %}
+      <div class="foms-cmp-note">내가 맡은 고객만 보입니다.</div>
+      {% endif %}
+      {% if cmp_view == 'boss' %}
+      <div class="foms-cmp-pick">
+        {{ people_picks()|indent(8) }}
+      </div>
+      {% else %}
+      <div class="foms-cmp-tabs" data-cmp-tabs>
+        {% set cmp_tabs = [('week', '이번 주'), ('as', 'AS'), ('remake', '재시공'), ('done', '끝남')]
+          if cmp_view == 'sales'
+          else [('today', '오늘'), ('done', '끝남'), ('as', 'AS'), ('remake', '재시공')] %}
+        {% for key, label in cmp_tabs %}
+        <button type="button" class="foms-cmp-tab{{ ' is-active' if loop.first else '' }}" data-tab="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+          <span class="foms-cmp-tab__label">{{ label }}</span>
+          <span class="foms-cmp-tab__num">0</span>
+          <span class="foms-cmp-tab__dot" aria-hidden="true"></span>
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <section class="foms-cmp-ring" data-cmp-ring{{ ' hidden' if cmp_view == 'sales' else '' }} aria-label="이번 주 요약"></section>
+      <div id="erp-completion-list" class="foms-mobile-queue-list foms-cmp-sections" aria-live="polite">
+        <p class="foms-cmp-empty">불러오는 중입니다</p>
+      </div>
+      <button type="button" class="foms-cmp-more" data-cmp-more hidden>
+        <svg width="16" height="14" viewBox="0 0 20 16" fill="#565170" aria-hidden="true"><circle cx="1.8" cy="2" r="1.8"/><circle cx="1.8" cy="8" r="1.8"/><circle cx="1.8" cy="14" r="1.8"/><rect x="6" y="0.8" width="14" height="2.4" rx="1.2"/><rect x="6" y="6.8" width="14" height="2.4" rx="1.2"/><rect x="6" y="12.8" width="14" height="2.4" rx="1.2"/></svg>더 지난 것 보기
+      </button>
+    </div>
+  </section>
+  {# 태블릿에서도 PC 세 칸 화면을 그대로 보여 준다. #}
+</div>
+
+{# 비용 청구 창은 돈을 다룰 권한이 있는 사람에게만 보인다. #}
+{% if policy_can('FINANCE_MUTATION') %}
+<div class="modal fade" id="erp-settlement-modal" tabindex="-1" aria-labelledby="erp-settlement-modal-label" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="erp-settlement-modal-label"><i class="fas fa-file-invoice-dollar me-2"></i>비용 청구</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-2">귀속 대상과 차감 금액·사유를 입력하세요. (금액은 차감액으로 저장됩니다)</p>
+        <input type="hidden" id="erp-settlement-order-id" value="">
+        <div class="mb-3">
+          <label class="form-label" for="erp-settlement-department">귀속 대상</label>
+          <select class="form-select" id="erp-settlement-department" required>
+            <option value="">선택</option>
+            <option value="SALES">영업</option>
+            <option value="DRAWING">도면</option>
+            <option value="PRODUCTION">공장(생산)</option>
+            <option value="CONSTRUCTION">시공팀</option>
+            <option value="CUSTOMER">고객</option>
+          </select>
+        </div>
+        <div class="mb-3 d-none" id="erp-settlement-charge-to-wrapper">
+          <label class="form-label" for="erp-settlement-charge-to-user">귀속 인원 (선택)</label>
+          <select class="form-select" id="erp-settlement-charge-to-user">
+            <option value="">부서만</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="erp-settlement-amount">차감 금액 (원)</label>
+          <input type="number" class="form-control" id="erp-settlement-amount" min="1" placeholder="예: 50000" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="erp-settlement-reason">사유</label>
+          <textarea class="form-control" id="erp-settlement-reason" rows="3" placeholder="예: 도면 치수 오기로 인한 재방문" required></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+        <button type="button" class="btn btn-primary" id="erp-settlement-submit"><i class="fas fa-check me-1"></i>등록</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script src="{{ asset_url('dist/completion.js') }}" defer></script>

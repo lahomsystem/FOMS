@@ -1,0 +1,38 @@
+{
+ "templates/drawing/workbench_dashboard.html": {
+  "why": "머리에 싣던 <style> 을 dist/drawing-workbench-dashboard.css 로 옮겨 본문에서 싣는다. 나머지는 안에 넣는 본문의 차이다",
+  "test": "tests/areas/drawing_workbench/test_same_r3e_html.py::test_every_device"
+ },
+ "templates/drawing/partials/workbench_dashboard_fragment.html": {
+  "why": "조각 앞에 싣던 <style> 을 dist/drawing-workbench-dashboard.css 로 옮겨 본문에서 싣는다. 나머지는 안에 넣는 본문의 차이다",
+  "test": "tests/areas/drawing_workbench/test_same_r3e_html.py::test_shell_pieces"
+ },
+ "templates/drawing/partials/workbench_dashboard_body.html": {
+  "why": "한 파일을 여섯으로 나눴고, <style> · style= 은 CSS 로, onclick · onchange 는 data-dw-* 로 옮겨 frontend/drawing_workbench/list/press.ts 가 듣는다. HTML 주석을 화면에 나가지 않는 Jinja 주석으로 바꿨다",
+  "test": "tests/areas/drawing_workbench/test_same_r3e_html.py::test_every_device"
+ },
+ "templates/drawing/partials/workbench_dashboard_body.html:28-92": {
+  "why": "HTML 주석을 화면에 나가지 않는 Jinja 주석으로 바꿨다",
+  "test": "tests/areas/drawing_workbench/test_same_r3e_html.py::test_every_device"
+ },
+ "templates/drawing/partials/workbench_dashboard_body.html:113-169": {
+  "why": "HTML 주석을 화면에 나가지 않는 Jinja 주석으로 바꿨다",
+  "test": "tests/areas/drawing_workbench/test_same_r3e_html.py::test_every_device"
+ },
+ "templates/drawing/partials/workbench_dashboard_body.html:178-357": {
+  "why": "style= 넷은 css/dashboard-table.css 로, onclick · onchange 일곱은 data-dw-* 로 옮겨 list/press.ts 가 듣는다. 주소를 만드는 매크로를 이 조각에서 부른다. HTML 주석을 화면에 나가지 않는 Jinja 주석으로 바꿨다",
+  "test": "tests/frontend/drawing_workbench/dashboard-rows.test.ts::고르는 자리 · 담당 단추 · 접힌 글을 누른 것은 문서에서 듣는 다른 것도 모른다"
+ },
+ "templates/drawing/partials/workbench_dashboard_body.html:359-406": {
+  "why": "주소를 만드는 매크로를 이 조각에서 부른다. HTML 주석을 화면에 나가지 않는 Jinja 주석으로 바꿨다",
+  "test": "tests/areas/drawing_workbench/test_same_r3e_html.py::test_pages"
+ },
+ "templates/drawing/partials/workbench_dashboard_body.html:439-481": {
+  "why": "HTML 주석을 화면에 나가지 않는 Jinja 주석으로 바꿨다",
+  "test": "tests/areas/drawing_workbench/test_same_r3e_html.py::test_every_device"
+ },
+ "templates/drawing/partials/workbench_board_b4.html": {
+  "why": "스크립트 넷을 한 묶음 dist/drawing-workbench-board.js 로 싣고 type=module 로 적었다. HTML 주석을 화면에 나가지 않는 Jinja 주석으로 바꿨다",
+  "test": "tests/areas/drawing_workbench/test_same_r3e_html.py::test_board"
+ }
+}

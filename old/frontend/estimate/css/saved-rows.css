@@ -1,0 +1,19 @@
+/* 저장된 견적 한 줄. */
+/* 휴대폰에서 이름 너비를 푸는 규칙보다 뒤에서 이겨야 한다. */
+.list-group-item h6.saved-estimate-customer-name {
+  max-width: 140px;
+}
+
+.list-group-item.saved-estimate-row--fading {
+  transition: box-shadow 0.3s, border-color 0.3s;
+}
+
+.list-group-item.saved-estimate-row--just-saved {
+  box-shadow: 0 0 0 3px #28a745aa;
+  border-color: #28a745;
+}
+
+.badge.saved-estimate-badge {
+  font-size: 0.7rem;
+  vertical-align: middle;
+}

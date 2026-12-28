@@ -1,0 +1,145 @@
+{# 완료 묶음.
+#}            <!-- 완료된 주문 -->
+            <div class="row regional-section" id="section-completed">
+                <div class="col-12">
+                    <div class="card shadow border-left-completed">
+                        <div class="card-header py-3 d-flex justify-content-between align-items-center header-completed">
+                    <h6 class="m-0 font-weight-bold" id="completed-orders-title">
+                                <i class="fas fa-check-circle me-2"></i>완료된 주문 ({{ completed_orders|length }}건)
+                            </h6>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-info" data-regional-filter="completed" data-choice="하우드 시공">
+                            <i class="fas fa-home"></i> 하우드
+                        </button>
+                        <button type="button" class="btn btn-sm btn-warning" data-regional-filter="completed" data-choice="협력사 시공">
+                            <i class="fas fa-handshake"></i> 협력사
+                        </button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-regional-filter="completed" data-choice="all">
+                            <i class="fas fa-eye"></i> 전체
+                        </button>
+                            <button class="btn btn-sm btn-light" data-regional-fold>
+                                <i class="fas fa-eye-slash" id="toggle-icon"></i> <span id="toggle-text">숨기기</span>
+                            </button>
+                    </div>
+                        </div>
+                        <div class="card-body" id="completed-orders-section">
+                            {% if completed_orders %}
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                    <th class="regional-w-60">번호</th>
+                                    <th class="regional-w-120">메모</th>
+                                    <th class="regional-w-120">고객명</th>
+                                    <th class="regional-w-200">주소</th>
+                                    <th class="regional-w-200">제품</th>
+                                    <th class="regional-w-100">상태</th>
+                                    <th class="regional-w-90">실측일</th>
+                                            <th class="regional-w-200">완료된 체크리스트</th>
+                                    <th class="regional-w-90">시공 구분</th>
+                                    <th class="regional-w-90">설치일</th>
+                                    <th class="regional-w-90">상차일</th>
+                                    <th class="regional-w-80">작업</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for order in completed_orders %}
+                                <tr class="table-completed construction-row" data-construction-type="{{ order.construction_type or '미지정' }}">
+                                            <td>{{ order.id }}</td>
+                                    <td>
+                                        <textarea class="form-control form-control-sm auto-resize-textarea regional-memo" 
+                                                  rows="1" 
+                                                  placeholder="메모 입력..." 
+                                                  data-order-id="{{ order.id }}">{{ order.regional_memo or '' }}</textarea>
+                                    </td>
+                                            <td>
+                                                <div>
+                                                    {{ order.customer_name }}
+                                                    <i class="fas fa-map-marker-alt text-warning ms-1" title="지방 주문"></i>
+                                                    {{ factory2_badge(order) }}
+                                                </div>
+                                                <small class="text-muted">{{ order.phone }}</small>
+                                            </td>
+                                    <td class="cell-wrap regional-address" title="{{ order.address }}">
+                                                {{ order.address }}
+                                            </td>
+                                            <td class="cell-wrap regional-product" title="{{ order.product }}">
+                                                {{ order.product }}
+                                            </td>
+                                            <td>
+                                                {{ board_status_badge('완료', 'completed') }}
+                                            </td>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm editable-date regional-date"
+                                               value="{{ order.measurement_date or '' }}" 
+                                               data-order-id="{{ order.id }}"
+                                               data-field="measurement_date">
+                                            </td>
+                                            <td>
+                                                <div class="d-flex flex-column regional-steps">
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="fas fa-check-circle text-success me-2"></i>
+                                                        <small class="text-muted">0. 실측완료</small>
+                                                    </div>
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="fas fa-check-circle text-success me-2"></i>
+                                                        <small class="text-muted">1. 영업발주 업로드</small>
+                                                    </div>
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="fas fa-check-circle text-success me-2"></i>
+                                                        <small class="text-muted">2. 도면 발송</small>
+                                                    </div>
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="fas fa-check-circle text-success me-2"></i>
+                                                        <small class="text-muted">3. 발주 업로드</small>
+                                                    </div>
+                                                    {% if order.construction_type == '협력사 시공' %}
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="fas fa-check-circle text-success me-2"></i>
+                                                        <small class="text-muted">4. 화물 발송</small>
+                                                    </div>
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="fas fa-check-circle text-success me-2"></i>
+                                                        <small class="text-muted">5. 시공정보 발송</small>
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge {% if order.construction_type == '하우드 시공' %}bg-info text-dark{% elif order.construction_type == '협력사 시공' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                                    {{ order.construction_type or '미지정' }}
+                                                </span>
+                                            </td>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm editable-date regional-date" 
+                                               value="{{ order.scheduled_date or '' }}" 
+                                               data-order-id="{{ order.id }}"
+                                               data-field="scheduled_date">
+                                    </td>
+                                                                        <td class="{% if order.shipping_scheduled_date == today %}emphasized-date{% endif %}">
+                                        <input type="date" class="form-control form-control-sm editable-date regional-date {% if order.shipping_scheduled_date == today %}blinking-red-date{% elif order.shipping_scheduled_date == tomorrow %}blinking-yellow-date{% endif %}"
+                                               value="{{ order.shipping_scheduled_date or '' }}"
+                                               data-order-id="{{ order.id }}"
+                                               data-field="shipping_scheduled_date">
+                                    </td>
+                                            <td>
+                                                <a href="{{ url_for('order_edit.edit_order', order_id=order.id, return_to='regional_dashboard') }}" 
+                                                   class="btn btn-sm btn-outline-success" title="수정">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-inbox text-muted fa-3x mb-3"></i>
+                                <h5 class="text-muted">완료된 지방 주문이 없습니다.</h5>
+                            </div>
+                            {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>

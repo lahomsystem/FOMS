@@ -1,0 +1,50 @@
+# 휴대폰 주문 화면. 단계마다 · 돈 · 휴지통 · 초안 · AS · 지방 · 협력사 주문
+/erp/orders/1/mobile
+/erp/orders/2/mobile
+/erp/orders/3/mobile
+/erp/orders/4/mobile
+/erp/orders/5/mobile
+/erp/orders/6/mobile
+/erp/orders/7/mobile
+/erp/orders/8/mobile
+/erp/orders/9/mobile
+/erp/orders/10/mobile
+/erp/orders/11/mobile
+/erp/orders/13/mobile
+/erp/orders/14/mobile
+/erp/orders/18/mobile
+/erp/orders/21/mobile
+/erp/orders/23/mobile
+/erp/orders/27/mobile
+/erp/orders/31/mobile
+/erp/orders/6/mobile?return_to=/erp/construction
+/erp/orders/6/mobile?return_to=https://example.com/
+/erp/orders/15/mobile => 302
+/erp/orders/999999/mobile => 302
+@sales /erp/orders/4/mobile
+@viewer /erp/orders/4/mobile
+@installer /erp/orders/6/mobile => 302
+@freelancer /erp/orders/22/mobile
+@freelancer /erp/orders/4/mobile => 404
+@partner /erp/orders/20/mobile => 302
+@partner /erp/orders/4/mobile => 302
+# 라벨
+/erp/orders/1/label
+/erp/orders/23/label
+/erp/orders/27/label
+/erp/orders/15/label => 404
+/erp/orders/999999/label => 404
+@production /erp/orders/5/label
+@partner /erp/orders/4/label => 302
+# 지난 일 조각
+/api/foms/fragment/order/1/timeline
+/api/foms/fragment/order/9/timeline
+/api/foms/fragment/order/31/timeline
+/api/foms/fragment/order/15/timeline => 404
+/api/foms/fragment/order/999999/timeline => 404
+@freelancer /api/foms/fragment/order/31/timeline => 404
+@partner /api/foms/fragment/order/31/timeline => 403
+# QR 그림
+/api/orders/1/qr.svg
+/api/orders/999999/qr.svg => 404
+@partner /api/orders/1/qr.svg => 403

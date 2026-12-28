@@ -1,0 +1,14 @@
+{# 생산 첫 화면. #}
+{% extends "production_base/layout.html" %}
+{% block styles %}
+{% include 'production_floor/partials/home_styles.html' %}
+{% include 'production_floor/partials/home_early.html' %}
+{% endblock %}
+
+{% block content %}
+{% include 'production_floor/partials/home_body.html' %}
+{% endblock %}
+
+{% block scripts %}
+{% include 'production_floor/partials/home_scripts.html' %}
+{% endblock %}

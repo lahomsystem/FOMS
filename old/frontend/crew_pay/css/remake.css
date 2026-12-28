@@ -1,0 +1,25 @@
+/* 재시공 줄. */
+.foms-settle .s-ip-chip--remake { background: #ffe3dc; color: #a12f17; border-color: #d9573b; }
+
+.foms-settle .s-ipp-row.is-remake td { background: #fff7f4; }
+.foms-settle .s-ipp-row.is-remake td:first-child { box-shadow: inset 4px 0 0 #d9573b; }
+.foms-settle .s-ipp-row.is-remake { outline: 2px solid #d9573b; outline-offset: -2px; }
+
+.foms-settle .s-ipp-rmk-what { margin-top: 4px; font-weight: 700; }
+.foms-settle .s-ipp-rmk-in { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.foms-settle .s-ipp-rmk-in input {
+  width: 84px; height: 34px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d9573b; border-radius: 8px;
+  background: #ffffff; color: #14171c; font-size: calc(14px * var(--s-fs, 1)); font-family: inherit; text-align: right;
+}
+.foms-settle .s-ipp-rmk-act { margin-top: 6px; text-align: right; }
+.foms-settle .s-ipp-rmk-btn {
+  height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: #d9573b; color: #ffffff;
+  font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; font-family: inherit; cursor: pointer;
+}
+.foms-settle .s-ipp-rmk-btn:disabled { opacity: 0.6; cursor: default; }
+.foms-settle .s-ipp-rmk .s-ipp-small { margin-top: 4px; }
+
+/* 노란 바탕에 노란 테를 두른 칸 */
+.foms-settle .s-ip-chip--remake.s-ipp-chg { background: #fff4d6; box-shadow: 0 0 0 2px #f3cf6b; border-radius: 6px; }
+.foms-settle .s-ip-chip--remake.s-ipp-chg[role="button"] { cursor: pointer; }
+.foms-settle .s-ipp-rmk-why { margin-top: 4px; }

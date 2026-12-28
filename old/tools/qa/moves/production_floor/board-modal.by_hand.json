@@ -1,0 +1,170 @@
+{
+  "static/js/production/foms-production-parts-modal.js:LABEL": {
+    "why": "비었을 때의 대비를 || 에서 ?? 로 적었다. 서버가 늘 글을 주므로 답이 같다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::%s 의 카드마다 옛것과 같은 글과 목록 줄을 만든다"
+  },
+  "static/js/production/foms-production-parts-modal.js:NAME": {
+    "why": "비었을 때의 대비를 || 에서 ?? 로 적었다. 이름이 없으면 옛것처럼 빈 글이다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::%s 의 카드마다 옛것과 같은 글과 목록 줄을 만든다"
+  },
+  "static/js/production/foms-production-parts-modal.js:BASIC": {
+    "why": "비었을 때의 대비를 || 에서 ?? 로 적었다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::%s 의 카드마다 옛것과 같은 글과 목록 줄을 만든다"
+  },
+  "static/js/production/foms-production-parts-modal.js:LEAD": {
+    "why": "cfg 를 lib/home 에서 가져와 견준다. ownerNote 도 같은 값을 쓴다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::%s 옛것과 같이 정한다"
+  },
+  "static/js/production/foms-production-parts-modal.js:crewOf": {
+    "why": "전역 FomsPartsCrew 를 crew() 로 찾고, 부르는 곳이 늘 카드를 넘기므로 카드가 없을 때의 대비를 뺐다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::%s 의 카드마다 옛것과 같은 글과 목록 줄을 만든다"
+  },
+  "static/js/production/foms-production-parts-modal.js:who": {
+    "why": "lib/dom 의 attr 을 쓴다. 하는 일은 같다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::%s 의 카드마다 옛것과 같은 글과 목록 줄을 만든다"
+  },
+  "static/js/production/foms-production-parts-modal.js:subj": {
+    "why": "이름에 이나 가를 붙이는 일을 withSubject 로 꺼내 finishedNote 와 함께 쓰고, claim-block 의 josa 를 바로 부른다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::내가 시작한 것과 남이 시작한 것을 옛것처럼 달리 적는다"
+  },
+  "static/js/production/foms-production-parts-modal.js:toward": {
+    "why": "글자 더하기의 var 를 const 로 바꾸고 fin 을 final 로 이름 지었다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::이름 끝 받침에 맞춰 옛것처럼 로나 으로를 붙인다"
+  },
+  "static/js/production/foms-production-parts-modal.js:plan": {
+    "why": "누름마다 이어지던 if 를 PLANS 표로 바꾸고 갈래마다 함수로 나눴다. 표에 없는 누름은 옛것처럼 완료 취소 창이다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::%s 의 카드마다 옛것과 같은 글과 목록 줄을 만든다"
+  },
+  "static/js/production/foms-production-parts-modal.js:bulkPlan": {
+    "why": "두 번 쓰던 장수 글을 템플릿 글로 적었다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::여러 장을 한 번에 처리하는 글에는 장수를 적는다"
+  },
+  "static/js/production/foms-production-parts-modal.js:heldSince": {
+    "why": "언제부터인지 적는 글을 fromText 로 꺼내 heldTitle 과 함께 쓰고, 맡은 사람이 없으면 먼저 빈 글을 돌려준다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::시작한 때를 넘겨받거나 모를 때도 옛것과 같다"
+  },
+  "static/js/production/foms-production-parts-modal.js:heldTitle": {
+    "why": "fromText 를 쓰고, 부르는 곳이 늘 카드를 넘기므로 카드가 없을 때의 대비를 뺐다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::시작한 때를 넘겨받거나 모를 때도 옛것과 같다"
+  },
+  "static/js/production/foms-production-parts-modal.js:newPlan": {
+    "why": "시작 취소 · 담당 바꾸기 · 고르기를 releasePlan · takeoverPlan · heldPlan 으로 나눠 PLANS 표에 넣었다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::담당을 바꿀 때 맡은 사람을 알면 옛것처럼 말해 달라고 적는다"
+  },
+  "static/js/production/foms-production-parts-modal.js:ownerNote": {
+    "why": "끝난 카드의 글을 finishedNote 로 꺼내 상태마다 한 갈래만 보게 했다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::%s인 카드"
+  },
+  "static/js/production/foms-production-parts-modal.js:firstLine": {
+    "why": "제작도 시작되는 일을 STARTS 로 이름 붙이고 indexOf 를 includes 로 바꿨다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::%s 의 카드마다 옛것과 같은 글과 목록 줄을 만든다"
+  },
+  "static/js/production/foms-production-parts-modal.js:nowLine": {
+    "why": "이름을 붙이는 글을 by 로 묶고, 작업한 사람과 끝낸 사람을 crew 에서 한 번에 꺼낸다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::거절됐을 때의 지금 모습을 옛것처럼 적는다"
+  },
+  "static/js/production/foms-production-parts-modal.js:q": {
+    "why": "창을 box 로 부르고 찾은 요소의 타입을 적는다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::뒤쪽을 막고 닫기에 초점을 두었다가, 닫으면 옛것처럼 연 단추로 돌아온다"
+  },
+  "static/js/production/foms-production-parts-modal.js:setText": {
+    "why": "part 로 자리를 찾고 받는 글의 타입을 적었다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::여러 장이면 장수를 적고, 옛것처럼 창 글이 바뀔 때마다 차례를 올린다"
+  },
+  "static/js/production/foms-production-parts-modal.js:listItem": {
+    "why": "그림과 머리 줄을 picture 와 heading 으로 나누고, 세 겹 고르기를 if 로 풀었다. Object.assign 대신 loading 과 decoding 에 바로 넣는다.",
+    "test": "tests/frontend/production_floor/modal-words.test.ts::그림이 깨졌거나 파일뿐인 카드도 옛것처럼 목록에 적는다"
+  },
+  "static/js/production/foms-production-parts-modal.js:direct": {
+    "why": "한 번 받아 두던 것을 쓸 때 찾는 함수로 바꿨다. 창의 단추는 바뀌지 않아 늘 같은 것이 나온다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::반장이 [바로 완료]를 누르면 옛것처럼 완료로 한 번만 저장한다"
+  },
+  "static/js/production/foms-production-parts-modal.js:setDirect": {
+    "why": "finish 단추를 함수 안에서 찾는다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::반장이 [바로 완료]를 누르면 옛것처럼 완료로 한 번만 저장한다"
+  },
+  "static/js/production/foms-production-parts-modal.js:@141": {
+    "why": "대신 누를 단추를 choiceButton 으로 만들고, 막혀 있으면 만들기 전에 돌아간다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::반장이 [바로 완료]를 누르면 옛것처럼 완료로 한 번만 저장한다"
+  },
+  "static/js/production/foms-production-parts-modal.js:renderChoices": {
+    "why": "한 고리 안에서 갈리던 두 단추를 choiceButton 과 seatButton 으로 나누고 한꺼번에 붙인다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::할 일 단추를 옛것처럼 그린다"
+  },
+  "static/js/production/foms-production-parts-modal.js:pick": {
+    "why": "고리를 for…of 로 바꾸고, 실행 단추를 여는 일은 lockRun 이 한다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::사람을 고르면 바뀔 모습을 적고 옛것처럼 실행 단추를 연다"
+  },
+  "static/js/production/foms-production-parts-modal.js:fill": {
+    "why": "실행 단추를 그리는 일을 fillRun 으로 꺼내고 목록을 한꺼번에 붙인다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::여러 장이면 장수를 적고, 옛것처럼 창 글이 바뀔 때마다 차례를 올린다"
+  },
+  "static/js/production/foms-production-parts-modal.js:busy": {
+    "why": "실행 · 닫기 · 고르기 단추를 한 목록에 모아 막는다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::저장하는 동안 단추를 막아 두 번 눌러도 옛것처럼 한 번만 보낸다"
+  },
+  "static/js/production/foms-production-parts-modal.js:error": {
+    "why": "한 줄에 몰아 쓴 것을 세 줄로 풀고 part 로 찾는다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::%s 옛것처럼 창에 알린다"
+  },
+  "static/js/production/foms-production-parts-modal.js:lost": {
+    "why": "글 칸을 el 로 만들고, 고르기는 빈 계획을 넘겨 비운다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::그사이 바뀌었으면 까닭과 지금 모습을 보이고 옛것처럼 닫기만 남긴다"
+  },
+  "static/js/production/foms-production-parts-modal.js:complete": {
+    "why": "도면 장수를 적는 글을 sheetsText 로 꺼내고 손님 이름은 customerOf 로 읽는다. 실행을 막고 여는 일은 lockRun 이 한다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::%s, 옛것처럼 0.8초 동안 실행을 막는다"
+  },
+  "static/js/production/foms-production-parts-modal.js:setInert": {
+    "why": "막는 일만 남기고 막은 요소를 돌려준다. 다시 여는 일은 close 안에 적었다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::뒤쪽을 막고 닫기에 초점을 두었다가, 닫으면 옛것처럼 연 단추로 돌아온다"
+  },
+  "static/js/production/foms-production-parts-modal.js:open": {
+    "why": "뒤쪽을 막은 결과까지 한 번에 opened 에 담는다. 이미 떠 있으면 옛것처럼 그대로 둔다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::이어서 다른 창을 열어도 옛것처럼 처음 연 단추로 돌아온다"
+  },
+  "static/js/production/foms-production-parts-modal.js:shown": {
+    "why": "화살표 함수로 바꾸고 받는 값의 타입을 적었다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::%s 옛것처럼 초점을 돌린다"
+  },
+  "static/js/production/foms-production-parts-modal.js:refocus": {
+    "why": "열린 창의 기록을 인자로 받고, 카드 안에서 찾을 자리 셋을 목록으로 돌린다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::%s 옛것처럼 초점을 돌린다"
+  },
+  "static/js/production/foms-production-parts-modal.js:close": {
+    "why": "열린 적이 없으면 먼저 돌아가고, 뒤쪽을 다시 여는 일을 안에 적었다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::뒤쪽을 막고 닫기에 초점을 두었다가, 닫으면 옛것처럼 연 단추로 돌아온다"
+  },
+  "static/js/production/foms-production-parts-modal.js:@286": {
+    "why": "앞쪽과 뒤쪽으로 갈리던 두 갈래를 끝 요소 하나를 견주는 한 갈래로 합쳤다.",
+    "test": "tests/frontend/production_floor/modal.test.ts::Tab 은 옛것처럼 창 안에서만 돈다"
+  },
+  "static/js/production/foms-production-parts-cancel.js:keyOf": {
+    "why": "빈 값의 대비를 ?? 로 적었다.",
+    "test": "tests/frontend/production_floor/cancel.test.ts::단추가 여럿이면 옛것처럼 하나씩 묻고, 고른 사람까지 가려서 기억한다"
+  },
+  "static/js/production/foms-production-parts-cancel.js:ask": {
+    "why": "then 을 이어 쓰던 것을 async 로 풀었다. 부르는 순간의 오류도 같은 catch 가 받는다.",
+    "test": "tests/frontend/production_floor/cancel.test.ts::%s 옛것처럼 줄 없이 열고, 보이지 않았다고 보낸다"
+  },
+  "static/js/production/foms-production-parts-cancel.js:lineOf": {
+    "why": "겹친 고르기를 먼저 돌아가는 if 로 풀었다.",
+    "test": "tests/frontend/production_floor/cancel.test.ts::바로 취소하는 창에서는 옛것처럼 시작한 도면이라고 적는다"
+  },
+  "static/js/production/foms-production-parts-cancel.js:round": {
+    "why": "창과 물어본 것을 인자로 받고, 보인 단추를 객체 대신 Set 에 담는다.",
+    "test": "tests/frontend/production_floor/cancel.test.ts::3초가 지나면 옛것처럼 줄 없이 쓰게 하고, 그 뒤에 온 답은 버린다"
+  },
+  "static/js/production/foms-production-parts-cancel.js:cancelLine": {
+    "why": "창을 인자로 받고, asks 와 seen 을 choices 와 shown 으로 이름 지었다.",
+    "test": "tests/frontend/production_floor/cancel.test.ts::고르는 창에서는 옛것처럼 어느 단추인지 말하고, 다른 일에는 값을 싣지 않는다"
+  },
+  "static/js/production/foms-production-parts-cancel.js:seenCancel": {
+    "why": "보인 단추를 Set 에서 찾는다.",
+    "test": "tests/frontend/production_floor/cancel.test.ts::단추가 여럿이면 옛것처럼 하나씩 묻고, 고른 사람까지 가려서 기억한다"
+  },
+  "static/js/production/foms-production-parts-cancel.js:staleCancel": {
+    "why": "창과 물어본 것을 인자로 넘겨 다시 묻는다.",
+    "test": "tests/frontend/production_floor/cancel.test.ts::%s 옛것처럼 다시 물어 고치고, 한 번 더 눌러야 보낸다"
+  }
+}

@@ -1,0 +1,36 @@
+/* 화면의 처음 모습. */
+.saved-estimates-card {
+  max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 40px);
+  display: flex;
+  flex-direction: column;
+}
+
+.saved-estimates-card > .card-body {
+  overflow: hidden;
+}
+
+#savedEstimatesListContainer {
+  min-height: 0;
+}
+
+/* 화면 코드가 style.display 를 block · none 으로 바꿔 여닫는다. */
+#noSavedEstimates,
+#productInfo,
+#baseEstimateSection,
+#notesDisplaySection {
+  display: none;
+}
+
+#baseEstimateDetail,
+#additionalOptionsDetail {
+  padding-left: 0.5rem;
+}
+
+#notesDisplay {
+  white-space: pre-wrap;
+}
+
+#addEstimateBtn,
+#saveEstimateBtn {
+  display: block;
+}

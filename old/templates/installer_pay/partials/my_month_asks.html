@@ -1,0 +1,26 @@
+{#- 달 전체 문의 — 날짜 줄이 아닌 문의("금액이 이상하면 사무실에 문의하기")의 보낸 글 · 답. 날짜 줄 문의 칸(my_days.html 34~43줄)과 같은 마크업.
+    내역이 없는 달에도 그린다. 비어 있으면 숨겨 두고(카드 모양 class 도 없이), 보낸 직후 js/installer_pay/my-statement.js 가 채운다. reason_text 는 my_statement.html 이 만든다. -#}
+<div class="foms-ip__sec" data-ip-month-head{% if not view.month_asks %} hidden{% endif %}>이 달 문의 <small>달 전체</small></div>
+<section{% if view.month_asks %} class="foms-ip__card"{% endif %} data-ip-month-asks aria-label="달 전체 문의"{% if not view.month_asks %} hidden{% endif %}>
+  {% for q in view.month_asks %}
+  <div class="foms-ip__ln" data-inq-id="{{ q.id }}">
+    <div class="foms-ip__reply">
+      <div class="foms-ip__rq"><span class="foms-ip__badge is-check"><i class="far fa-comment-dots" aria-hidden="true"></i>문의함{% if q.asked_at %} · {{ q.asked_at }}{% endif %}</span>
+        {{ reason_text.get(q.reason_label, q.reason_label) }}{% if q.message %} — "{{ q.message }}"{% endif %}</div>
+      {% if q.answer %}
+      <div class="foms-ip__ra"><span class="foms-ip__badge is-paid"><i class="fas fa-reply" aria-hidden="true"></i>답 옴{% if q.answered_at %} · {{ q.answered_at }}{% endif %}</span>
+        {{ q.answer }} — 회계팀</div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% if view.month_waiting %}
+<div class="foms-ip__reply" data-ip-month-wait>
+  <div class="foms-ip__rq"><span class="foms-ip__badge is-check"><i class="far fa-comment-dots" aria-hidden="true"></i>문의함 · 답을 기다립니다</span></div>
+</div>
+{% else %}
+<button type="button" class="foms-ip__btn" data-ip-ask data-ip-month
+  data-ref="{}" data-what1="{{ view.month_label }} · 달 전체" data-what2="" data-reason="MISSING_DAY">
+  <i class="far fa-comment-dots" aria-hidden="true"></i>금액이 이상하면 사무실에 문의하기</button>
+{% endif %}

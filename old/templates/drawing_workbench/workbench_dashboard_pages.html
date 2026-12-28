@@ -1,0 +1,50 @@
+{#- 표 아래의 쪽 넘김. -#}
+{% import 'drawing_workbench/workbench_dashboard_macros.html' as wb -%}
+      {# 휴대폰 화면은 아래로 내리면 이어서 나오므로 넓은 화면에만 보인다. #}
+      {% if pagination.total_pages > 1 %}
+      <nav aria-label="Page navigation" class="mt-3{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
+        <ul class="pagination justify-content-center mb-0">
+          <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="?{{ wb.build_page_url(pagination.page - 1) }}" aria-label="이전">
+              <span aria-hidden="true">&laquo;</span>
+            </a>
+          </li>
+          
+          {% set start_page = [1, pagination.page - 2]|max %}
+          {% set end_page = [pagination.total_pages, pagination.page + 2]|min %}
+          
+          {% if start_page > 1 %}
+          <li class="page-item">
+            <a class="page-link" href="?{{ wb.build_page_url(1) }}">1</a>
+          </li>
+          {% if start_page > 2 %}
+          <li class="page-item disabled"><span class="page-link">...</span></li>
+          {% endif %}
+          {% endif %}
+          
+          {% for p in range(start_page, end_page + 1) %}
+          <li class="page-item {% if p == pagination.page %}active{% endif %}">
+            <a class="page-link" href="?{{ wb.build_page_url(p) }}">{{ p }}</a>
+          </li>
+          {% endfor %}
+          
+          {% if end_page < pagination.total_pages %}
+          {% if end_page < pagination.total_pages - 1 %}
+          <li class="page-item disabled"><span class="page-link">...</span></li>
+          {% endif %}
+          <li class="page-item">
+            <a class="page-link" href="?{{ wb.build_page_url(pagination.total_pages) }}">{{ pagination.total_pages }}</a>
+          </li>
+          {% endif %}
+          
+          <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="?{{ wb.build_page_url(pagination.page + 1) }}" aria-label="다음">
+              <span aria-hidden="true">&raquo;</span>
+            </a>
+          </li>
+        </ul>
+        <div class="text-center text-muted small mt-2">
+          전체 {{ pagination.total_count }}건 중 {{ (pagination.page - 1) * pagination.per_page + 1 }}-{{ [pagination.page * pagination.per_page, pagination.total_count]|min }}건 표시
+        </div>
+      </nav>
+      {% endif %}

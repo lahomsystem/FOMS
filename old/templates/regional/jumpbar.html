@@ -1,0 +1,36 @@
+{# 묶음으로 바로 건너뛰는 줄.
+#}    <!-- 요약·섹션 점프바 (스크롤 시 sticky) -->
+    <div id="regional-jumpbar-sentinel" aria-hidden="true"></div>
+    <nav class="regional-jumpbar" id="regional-jumpbar" aria-label="섹션 바로가기">
+        <div class="regional-jumpbar-inner">
+            {% if shipping_alerts %}
+            <a class="regional-jump regional-jump--shipping" href="#section-shipping" data-jump-target="section-shipping" title="상차 예정 알림으로 이동">
+                <i class="fas fa-shipping-fast" aria-hidden="true"></i>
+                <span class="regional-jump-text">상차 예정</span>
+                <span class="regional-jump-count">{{ shipping_alerts|length }}건</span>
+            </a>
+            {% endif %}
+            <a class="regional-jump regional-jump--pending" href="#section-pending" data-jump-target="section-pending" title="진행 중인 주문으로 이동">
+                <i class="fas fa-clock" aria-hidden="true"></i>
+                <span class="regional-jump-text">진행 중</span>
+                <span class="regional-jump-count">{{ pending_orders|length }}건</span>
+            </a>
+            {% if as_orders %}
+            <a class="regional-jump regional-jump--as" href="#section-as" data-jump-target="section-as" title="AS 접수로 이동">
+                <i class="fas fa-tools" aria-hidden="true"></i>
+                <span class="regional-jump-text">AS 접수</span>
+                <span class="regional-jump-count">{{ as_orders|length }}건</span>
+            </a>
+            {% endif %}
+            <a class="regional-jump regional-jump--scheduled" href="#section-scheduled" data-jump-target="section-scheduled" title="설치 예정으로 이동">
+                <i class="fas fa-calendar-check" aria-hidden="true"></i>
+                <span class="regional-jump-text">설치 예정</span>
+                <span class="regional-jump-count">{{ scheduled_orders|length }}건</span>
+            </a>
+            <a class="regional-jump regional-jump--completed" href="#section-completed" data-jump-target="section-completed" title="완료된 주문으로 이동">
+                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                <span class="regional-jump-text">완료</span>
+                <span class="regional-jump-count">{{ completed_orders|length }}건</span>
+            </a>
+        </div>
+    </nav>

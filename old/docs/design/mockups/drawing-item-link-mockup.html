@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도면 전달 창 · 제품 고르기</title>
+<!-- 도면 전달 창(templates/drawing/partials/workbench_detail_body.html 1912-2110줄 #dwTransferModal)에 '어느 제품 도면인가요?' 한 줄을 더한 시안.
+     모양은 실제 CSS 를 그대로 불러온다. 주문 · 제품 · 그림은 모두 지어낸 것이다. -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../../../static/css/foundation/foms-tokens.css">
+<link rel="stylesheet" href="../../../static/css/foundation/style-pro-max.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../../../static/css/contexts/drawing/workbench-fix.css">
+<style>
+/* ── 시안 바깥 틀(실제 화면에는 없음) ── */
+body{background:#dfe7f1;font-family:"Pretendard Variable",Pretendard,sans-serif;margin:0;color:#1f2933}
+.mk-top{background:#173a63;color:#fff;padding:14px 20px}
+.mk-top h1{font-size:19px;margin:0 0 10px;font-weight:700;color:#fff}
+.mk-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.mk-tabs button{border:1px solid #7fa3cc;background:transparent;color:#fff;border-radius:8px;padding:8px 14px;font-size:15px;font-weight:600}
+.mk-tabs button.on{background:#fff;color:#173a63;border-color:#fff}
+.mk-say{max-width:1240px;margin:16px auto 0;padding:0 16px;font-size:16px;line-height:1.6}
+.mk-body{display:grid;grid-template-columns:minmax(0,800px) minmax(0,400px);gap:20px;max-width:1252px;margin:14px auto 60px;padding:0 16px;align-items:start}
+.mk-body .modal-content{box-shadow:0 10px 34px rgba(20,50,90,.22)}
+.mk-side{background:#fff;border-radius:10px;padding:16px;position:sticky;top:16px}
+.mk-side h2{font-size:16px;font-weight:700;margin:0 0 4px}
+.mk-side p{font-size:14px;color:#4a5562;margin:0 0 12px}
+.mk-day{border:1px solid #b9cdea;border-radius:8px;padding:10px;margin-bottom:10px}
+.mk-day b{display:block;font-size:15px;margin-bottom:6px;color:#0b4fbf}
+.mk-imgs{display:flex;flex-wrap:wrap;gap:8px}
+.mk-imgs figure{margin:0;width:104px;font-size:13px;overflow-wrap:anywhere}
+.mk-imgs .dfx-thumb{width:104px;height:78px}
+.mk-none{font-size:14px;color:#8a5300}
+@media(max-width:1000px){.mk-body{grid-template-columns:minmax(0,1fr)}.mk-side{position:static}}
+.mk-modal{position:static;display:block;height:auto;overflow:visible;z-index:auto}
+/* ── 실제 화면에서 옮긴 것(workbench_detail_body.html 187-207줄) ── */
+.drawing-target-card{cursor:pointer}
+.drawing-target-card.selected{background-color:#cfe2ff;border-color:#0d6efd!important;border-width:2px!important}
+.drawing-target-card.selected .fw-bold{color:#0d6efd}
+/* 교체 대상 그림: 잘리지 않고 도면 전체가 보이게(12-24 사장님) — 실제 화면은 80px · cover 라 위아래가 잘렸다 */
+.drawing-target-preview{height:170px;overflow:hidden;border-radius:6px;background:#f8f9fa}
+.drawing-target-preview img{width:100%;height:100%;object-fit:contain}
+#drop{border-color:#adb5bd;cursor:pointer}
+/* ── 새로 더하는 것 ── */
+.dip-row{display:flex;gap:12px;align-items:flex-start;border:1px solid #dee2e6;border-radius:6px;padding:10px;margin-bottom:8px;background:#fff}
+.dip-row.is-missing{border:2px solid #e5484d}
+.dip-main{flex:1;min-width:0}
+.dip-name{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.dip-ask{font-size:14px;font-weight:600;color:#7a4b00;margin:6px 0}
+.dip-ok{font-size:14px;font-weight:600;color:#0b6b3a;margin:6px 0 0}
+.dip-ok button{border:0;background:none;color:#0b4fbf;text-decoration:underline;font-size:14px;padding:4px 6px}
+.dip-chip{text-align:left;line-height:1.35;padding:6px 14px}
+.dip-chip small{display:block;font-size:13px;font-weight:600;color:#a1460b}
+.dip-chip.is-on small{color:#0b4fbf}
+.dip-chip.is-on::before{content:"✓ "}
+.dip-chip.is-on small::before{content:""}
+</style>
+</head>
+<body>
+<div class="mk-top"><h1>도면 전달 창 · 제품 고르기 시안 (눌러 볼 수 있습니다)</h1><div class="mk-tabs" id="tabs"></div></div>
+<div class="mk-say" id="say"></div>
+<div class="mk-body">
+  <div class="modal mk-modal"><div class="modal-content" id="win"></div></div>
+  <aside class="mk-side" id="side"></aside>
+</div>
+<script>
+const COLORS={'붙박이장':['#dbeafe','M20 15h120v80H20zM60 15v80M100 15v80'],'신발장':['#fde8d3','M35 15h90v80H35zM80 15v80M35 42h90M35 68h90'],'화장대':['#dcf5e5','M25 50h110v45H25zM50 10h60v34H50zM80 50v45']};
+function pic(kind,ver){const c=COLORS[kind];return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="${c[0]}"/><path d="${c[1]}" fill="#fff" stroke="#24303d" stroke-width="2"/><text x="80" y="113" font-size="13" font-weight="700" text-anchor="middle" fill="#24303d">${kind}${ver||''}</text></svg>`);}
+const P=[{id:'a',name:'안방 붙박이장',day:'12/28(월)'},{id:'b',name:'현관 신발장',day:'12/28(월)'},{id:'c',name:'작은방 화장대',day:'1/8(금)'}];
+const cur=(k,n,item)=>({name:n,kind:k,items:item?[item]:[]});
+const up=(k,n)=>({name:n,kind:k,items:[],ver:/수정|새도면/.test(n)?' 수정':''});
+const OLD=()=>[cur('붙박이장','홍길동1.jpg','a'),cur('신발장','홍길동2.jpg','b'),cur('화장대','홍길동3.jpg','c')];
+const S={
+ first:{t:'① 최종 도면 처음 올리기',say:'제품마다 시공일이 다른 주문입니다. 파일을 올리면 파일 바로 옆에서 <b>어느 제품 도면인지</b> 묻습니다. 도면을 보고 제품을 누르면 됩니다.',mode:'APPEND',cur:()=>[],up:()=>[up('붙박이장','홍길동1.jpg'),up('신발장','홍길동2.jpg'),up('화장대','홍길동3.jpg')]},
+ rep:{t:'② 도면 한 장 교체',say:'바꿀 도면을 고르면 <b>그 도면의 제품을 그대로 이어받습니다.</b> 다시 고를 필요가 없습니다. 아래에서 다른 도면을 눌러 보세요.',mode:'REPLACE',cur:OLD,sel:[2],up:()=>[up('화장대','홍길동3_수정.jpg')]},
+ all:{t:'③ 전체 교체',say:'지금 도면이 모두 빠지고 새 파일만 남으므로, <b>새 파일마다</b> 제품을 고릅니다.',mode:'REPLACE_ALL',cur:OLD,up:()=>[up('화장대','새도면1.jpg'),up('붙박이장','새도면2.jpg'),up('신발장','새도면3.jpg')]},
+ keep:{t:'④ 이미 올린 도면 그대로 쓰기',say:'예전에 올려서 제품이 정해지지 않은 도면입니다. [기존 유지]로 올릴 때 <b>파일을 다시 올리지 않고</b> 제품만 고릅니다.',mode:'KEEP',cur:()=>[cur('붙박이장','홍길동1.jpg'),cur('신발장','홍길동2.jpg'),cur('화장대','홍길동3.jpg')],up:()=>[]},
+ same:{t:'⑤ 시공일이 모두 같은 주문',say:'시공일이 하루뿐이면 나눌 것이 없으므로 <b>아무것도 묻지 않습니다.</b> 지금 쓰는 창과 똑같습니다.',mode:'APPEND',same:true,cur:()=>[],up:()=>[up('붙박이장','홍길동1.jpg'),up('신발장','홍길동2.jpg')]}
+};
+let k,st;
+const esc=s=>s.replace(/</g,'&lt;');
+function load(key){k=key;const s=S[key];st={mode:s.mode,same:!!s.same,cur:s.cur(),up:s.up(),sel:new Set(s.sel||[]),tried:false,edit:new Set(),sent:false,note:''};draw();}
+const item=id=>P.find(p=>p.id===id);
+const inherit=()=>st.mode==='REPLACE'?[...new Set([...st.sel].flatMap(i=>st.cur[i].items))]:[];
+// 바꿀 도면의 제품이 하나로 정해지면 이어받고, 여럿이면 묻는다
+function itemsOf(f){if(f.items.length||f.touched)return f.items;const h=inherit();return st.up.includes(f)&&h.length===1?h:[];}
+function remain(){if(st.mode==='KEEP'||st.mode==='APPEND')return st.cur;if(st.mode==='REPLACE')return st.cur.filter((_,i)=>!st.sel.has(i));return[];}
+const finals=()=>[...remain(),...(st.mode==='KEEP'?[]:st.up)];
+function row(f,ref,isUp){
+  const it=itemsOf(f),auto=isUp&&!f.touched&&!f.items.length&&it.length===1&&!st.edit.has(f);
+  const miss=st.tried&&!st.same&&!it.length;
+  let ask='';
+  if(!st.same)ask=auto?`<div class="dip-ok">바꾸는 도면과 같은 제품: ${item(it[0]).name} · 시공 ${item(it[0]).day}<button data-edit="${ref}">다른 제품이면 바꾸기</button></div>`
+   :`<div class="dip-ask">어느 제품 도면인가요?</div><div class="dfx-pick-chips">${P.map(p=>`<button type="button" aria-pressed="${it.includes(p.id)}" class="dfx-chip dip-chip${it.includes(p.id)?' is-on':''}" data-pick="${ref}|${p.id}">${p.name}<small>시공 ${p.day}</small></button>`).join('')}</div>${miss?'<div class="dfx-error">제품을 골라 주세요.</div>':''}`;
+  return `<div class="dip-row${miss?' is-missing':''}"><span class="dfx-thumb"><img src="${pic(f.kind,f.ver)}" alt=""></span><div class="dip-main"><div class="dip-name">${esc(f.name)}</div>${ask}</div>${isUp?`<button type="button" class="btn btn-sm btn-outline-danger" data-del="${ref}" aria-label="파일 빼기"><i class="fas fa-times"></i></button>`:''}</div>`;
+}
+function draw(){
+  const y=scrollY;
+  tabs.innerHTML=Object.entries(S).map(([a,s])=>`<button data-tab="${a}" class="${a===k?'on':''}">${s.t}</button>`).join('');
+  say.innerHTML=S[k].say;
+  const opt=(v,t)=>`<option value="${v}"${st.mode===v?' selected':''}>${t}</option>`;
+  const has=st.cur.length>0;
+  const loose=st.same?[]:remain().filter(f=>!f.items.length||f.touched);
+  win.innerHTML=`<div class="modal-header"><h5 class="modal-title"><i class="fas fa-paper-plane"></i> 도면 전달</h5><button type="button" class="btn-close" aria-label="닫기"></button></div>
+  <div class="modal-body">
+   <div class="mb-3 small text-muted"><strong>추가:</strong> 기존 도면 유지, 새 도면 추가<br><strong>교체:</strong> 선택한 도면만 새 파일로 교체 (다중 선택 가능)<br><strong>전체 교체:</strong> 기존 도면 전부 삭제 후 새 파일로 대체<br>${has?'<strong>기존 유지:</strong> 고객컨펌 받은 지금 도면을 그대로 최종 도면으로 올림<br>':''}<strong>도면 마법사 시트:</strong> 방식과 상관없이 같은 시트의 옛 판은 이번 판으로 바뀝니다. 다른 시트 도면은 그대로 남습니다.</div>
+   <div class="mb-3"><label class="form-label fw-bold" for="mode">전달 모드</label><select class="form-select" id="mode">${opt('APPEND','추가 (Append)')}${opt('REPLACE','교체 (Replace)')}${opt('REPLACE_ALL','전체 교체 (Replace All)')}${has?opt('KEEP','기존 유지'):''}</select></div>
+   ${st.mode==='REPLACE'&&has?`<div class="mb-3"><label class="form-label fw-bold">교체 대상 도면 선택 (다중 선택 가능)</label><div class="row g-2 mb-2">${st.cur.map((f,i)=>`<div class="col-6 col-md-4"><div class="drawing-target-card border rounded p-2 text-center${st.sel.has(i)?' selected':''}" data-sel="${i}"><div class="drawing-target-preview mb-2"><img src="${pic(f.kind)}" alt=""></div><div class="fw-bold small">${i+1}번</div><div class="small text-muted text-truncate">${f.name}</div></div></div>`).join('')}</div><button type="button" class="btn btn-sm btn-outline-secondary" data-all><i class="fas fa-check-square"></i> 전체 선택</button></div>`:''}
+   ${loose.length?`<div class="mb-3"><label class="form-label fw-bold">지금 도면</label>${loose.map(f=>row(f,'c'+st.cur.indexOf(f),false)).join('')}</div>`:''}
+   <div class="mb-3"><label class="form-label fw-bold" for="note">메모</label><textarea class="form-control" id="note" rows="3" placeholder="전달 메모">${esc(st.note)}</textarea></div>
+   ${st.mode==='KEEP'?'':`<div class="mb-3"><label class="form-label fw-bold">도면 파일 (다중 선택 가능)</label><div id="drop" class="border rounded p-4 text-center mb-2"><i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2"></i><div class="text-muted">파일을 드래그하거나 클릭하여 선택하세요 · Ctrl+V 붙여넣기 가능</div></div>${st.up.map((f,i)=>row(f,'u'+i,true)).join('')}</div>`}
+  </div>
+  <div class="modal-footer">${st.sent?'<span class="dip-ok me-auto">시안에서는 여기까지입니다. 실제로는 도면이 전달됩니다.</span>':''}<button type="button" class="btn btn-secondary">취소</button><button type="button" class="btn btn-primary" id="send">전달하기</button></div>`;
+  const days=st.same?['12/28(월)']:[...new Set(P.map(p=>p.day))];
+  const fig=f=>`<figure><span class="dfx-thumb"><img src="${pic(f.kind,f.ver)}" alt=""></span>${esc(f.name)}</figure>`;
+  const un=st.same?[]:finals().filter(f=>!itemsOf(f).length);
+  side.innerHTML=`<h2>보낸 뒤 생산 탭에 보이는 도면</h2><p>이 칸은 이해를 돕는 그림이고 실제 전달 창에는 없습니다.</p>${days.map(d=>{const fs=finals().filter(f=>st.same||itemsOf(f).some(i=>item(i).day===d));return `<div class="mk-day"><b>${d}을 눌렀을 때</b><div class="mk-imgs">${fs.map(fig).join('')||'<span class="mk-none">아직 없음</span>'}</div></div>`}).join('')}${un.length?`<div class="mk-none">아직 제품을 고르지 않은 도면 ${un.length}장</div>`:''}`;
+  scrollTo(0,y);
+}
+const get=r=>(r[0]==='u'?st.up:st.cur)[+r.slice(1)];
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tab],[data-pick],[data-edit],[data-del],[data-sel],[data-all],#send,#drop');if(!b)return;const d=b.dataset;
+  if(d.tab)return load(d.tab);
+  if(b.id!=='send')st.sent=false;
+  if(d.pick){const[r,p]=d.pick.split('|'),f=get(r),now=itemsOf(f);f.items=now.includes(p)?now.filter(x=>x!==p):[...now,p];f.touched=true;}
+  else if(d.edit)st.edit.add(get(d.edit));
+  else if(d.del)st.up.splice(+d.del.slice(1),1);
+  else if(d.sel){const i=+d.sel;st.sel.has(i)?st.sel.delete(i):st.sel.add(i);}
+  else if('all'in d)st.sel=st.sel.size===st.cur.length?new Set():new Set(st.cur.map((_,i)=>i));
+  else if(b.id==='drop'){const q=Object.keys(COLORS)[st.up.length%3];st.up.push(up(q,'추가도면'+(st.up.length+1)+'.jpg'));}
+  else if(b.id==='send'){st.tried=true;st.sent=st.same||finals().every(f=>itemsOf(f).length);}
+  draw();
+  if(b.id==='send'&&!st.sent)document.querySelector('.is-missing')?.scrollIntoView({block:'center'});
+});
+document.addEventListener('input',e=>{if(e.target.id==='note')st.note=e.target.value;});
+document.addEventListener('change',e=>{if(e.target.id==='mode'){st.mode=e.target.value;st.sent=false;draw();}});
+load('first');
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{# PC 표 한 줄의 현장주소 칸. pc_table 의 줄 안에서만 부른다.
+   덧붙인 주소 줄은 frontend/ship_board/board/extra-row.ts 도 같은 모양으로 만든다. 여기를 고치면 그쪽도 함께 고친다.
+#}                  <td class="shipment-address-cell" data-col-key="address" data-label="현장주소">
+                    <div class="shipment-address-block">
+                      <div class="cell-wrap shipment-address-text mb-1" title="기본 주소">{{ address or '-' }}</div>
+                      <ul class="shipment-site-extra-list mb-0" data-order-id="{{ r.id }}" data-field="site_extra">
+                        {# 시공 특이사항은 보여 주기만 한다. 여기서 고치지 못하고 저장하지도 않는다. #}
+                        {% set _notes = sd.get('notes') %}
+                        {% set construction_note = ((_notes.get('construction_note') or '')|string|trim) if _notes is mapping else '' %}
+                        {% if construction_note %}
+                        <li class="shipment-site-extra-static">
+                          <i class="fas fa-asterisk text-black-50 shipment-site-extra-static-icon" aria-hidden="true"></i>
+                          <div class="site-extra-color-blue fw-semibold shipment-site-extra-static-text" title="시공 특이사항 연동">{{ construction_note }}</div>
+                        </li>
+                        {% endif %}
+
+                        {% for line in site_extra %}
+                        {% if line is mapping %}
+                        {% set line_text = line.get('text', '') %}
+                        {% set line_color = line.get('color') or 'black' %}
+                        {% else %}
+                        {% set line_text = line|string %}
+                        {% set line_color = 'black' %}
+                        {% endif %}
+                        <li
+                          class="shipment-site-extra-row d-flex gap-1 align-items-center flex-wrap {% if line_text %}has-value{% else %}editing{% endif %}"
+                          data-color="{{ line_color }}">
+                          <span class="site-extra-view site-extra-color-{{ line_color }}">{{ line_text }}</span>
+                          {% if not line_text and can_edit_shipment %}<span class="site-extra-placeholder">+ 호버하여
+                            추가</span>{% endif %}
+                          {% if can_edit_shipment %}
+                          <button type="button" class="btn btn-sm btn-outline-danger line-remove-btn"
+                            title="삭제">&times;</button>
+                          <div class="site-extra-edit d-flex gap-1 align-items-center flex-wrap flex-grow-1">
+                            <input type="text"
+                              class="form-control form-control-sm shipment-input site-extra-input flex-grow-1 site-extra-color-{{ line_color }}"
+                              data-key="erp_shipment_site_extra" data-color="{{ line_color }}" value="{{ line_text }}"
+                              placeholder="추가 주소">
+                            <select class="form-select form-select-sm site-extra-color"
+                              title="글자색">
+                              <option value="black" {% if line_color=='black' %}selected{% endif %}>검정</option>
+                              <option value="red" {% if line_color=='red' %}selected{% endif %}>빨강</option>
+                              <option value="blue" {% if line_color=='blue' %}selected{% endif %}>파랑</option>
+                              <option value="green" {% if line_color=='green' %}selected{% endif %}>초록</option>
+                              <option value="orange" {% if line_color=='orange' %}selected{% endif %}>주황</option>
+                              <option value="purple" {% if line_color=='purple' %}selected{% endif %}>보라</option>
+                              <option value="brown" {% if line_color=='brown' %}selected{% endif %}>갈색</option>
+                              <option value="navy" {% if line_color=='navy' %}selected{% endif %}>남색</option>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-remove-site-extra"
+                              title="삭제">&times;</button>
+                          </div>
+                          {% endif %}
+                        </li>
+                        {% endfor %}
+                        {% if can_edit_shipment %}
+                        <li class="d-flex gap-1 align-items-center address-row-actions">
+                          <button type="button" class="btn btn-sm btn-outline-success btn-add-site-extra"
+                            data-order-id="{{ r.id }}" title="추가">+</button>
+                        </li>
+                        {% endif %}
+                      </ul>
+                    </div>
+                  </td>

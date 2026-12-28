@@ -1,0 +1,11 @@
+# AI 직원의 읽는 주소. tools/qa/fixtures/ai_staff.py 자료와 함께 쓴다.
+/api/ai-staff
+/api/ai-staff/cs
+/api/ai-staff/cs/instructions
+/api/ai-staff/none => 404
+/api/ai-staff/none/instructions => 404
+/api/ai-staff/evals/marks
+/api/ai-staff/evals/grow
+/brain?tab=agents
+@staff /api/ai-staff => 404
+@staff /api/ai-staff/evals/marks => 404

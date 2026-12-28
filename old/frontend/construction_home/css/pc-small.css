@@ -1,0 +1,63 @@
+/* 창 폭이 576px 이하일 때: 주문 카드를 더 촘촘하게 보여 준다. */
+@media (max-width: 576px) {
+  .erp-construction-dashboard .erp-dashboard-workqueue .card-body {
+    padding: 0.75rem;
+  }
+
+  #erp-grid tr.erp-main-row {
+    margin-bottom: 0.875rem;
+    padding: 0.875rem;
+  }
+
+  /* 펼친 상세 칸. 보이는 모양에는 영향이 없고, 옛 화면과 값을 맞춘 것이다. */
+  #erp-grid tr:not(.erp-main-row) td {
+    gap: 2px;
+  }
+
+  /* 고객부터 담당까지는 이름 자리를 좁혀 값에 자리를 더 준다. */
+  #erp-grid tr.erp-main-row td:nth-child(n+4):nth-child(-n+10) {
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  #erp-grid tr.erp-main-row td::before {
+    width: 70px;
+    min-width: 70px;
+    max-width: 70px;
+    font-size: 0.9rem;
+  }
+
+  #erp-grid tr.erp-main-row td.erp-quest-cell {
+    align-items: center;
+  }
+
+  #erp-grid tr.erp-main-row td.erp-quest-cell::before {
+    flex-shrink: 0;
+  }
+
+  /* 경보 · 단계 배지는 더 작게 둔다. */
+  #erp-grid tr.erp-main-row .erp-c-alert-badge,
+  #erp-grid tr.erp-main-row .erp-c-stage-badge {
+    padding: 0.2em 0.45em 0.2em 0;
+    line-height: 1.1;
+  }
+
+  #erp-grid tr.erp-main-row .erp-c-alert-badge {
+    font-size: 0.7rem;
+  }
+
+  /* 첨부 · 상세를 여는 배지는 안쪽 여백을 없앤다. */
+  #erp-grid tr.erp-main-row td > .erp-c-openbadge,
+  #erp-grid tr.erp-main-row td[data-label="상세"] > .erp-c-openbadge {
+    display: inline-flex;
+    width: fit-content;
+    min-width: auto;
+    max-width: none;
+    padding: 0;
+  }
+
+  #erp-grid tr.erp-main-row .erp-c-openbadge i {
+    display: inline-flex;
+    font-size: 1rem;
+  }
+}

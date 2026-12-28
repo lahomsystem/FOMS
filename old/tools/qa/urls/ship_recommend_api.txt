@@ -1,0 +1,46 @@
+# 시공 갈 때 함께 들를 AS 추천. 23번이 기준 시공 주문, 27 · 28번이 가까운 AS, 29번은 먼 AS 다.
+POST /api/erp/shipment/as-recommendations {"order_ids": [23], "selected_date": "2026-12-16"}
+@shipper POST /api/erp/shipment/as-recommendations {"order_ids": [23, 1, 7], "selected_date": "2026-12-16"}
+POST /api/erp/shipment/as-recommendations {"order_ids": [23]}
+POST /api/erp/shipment/as-recommendations {"order_ids": [99999], "selected_date": "2026-12-16"}
+POST /api/erp/shipment/as-recommendations {"order_ids": [], "selected_date": "2026-12-16"} => 400
+POST /api/erp/shipment/as-recommendations {"order_ids": "23"} => 400
+POST /api/erp/shipment/as-recommendations {"order_ids": ["글"]} => 400
+@installer POST /api/erp/shipment/as-recommendations {"order_ids": [23]} => 403
+@sales POST /api/erp/shipment/as-recommendations {"order_ids": [23]} => 403
+@viewer POST /api/erp/shipment/as-recommendations {"order_ids": [23]} => 403
+POST /api/erp/shipment/as-recommendations/prewarm {"order_ids": [23], "selected_date": "2026-12-16"}
+POST /api/erp/shipment/as-recommendations/prewarm {"order_ids": []} => 400
+@installer POST /api/erp/shipment/as-recommendations/prewarm {"order_ids": [23]} => 403
+# 넣기가 거절될 때: 권한 · 번호가 글자 · 같은 주문 · 없는 주문 · 판 번호 · AS 가 아님 · 시공일 없음 · 끝난 AS · 다른 회차
+@installer POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 27} => 403
+POST /api/erp/shipment/as-recommendations/apply {} => 400
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": "글", "as_order_id": 27} => 400
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 23} => 400
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 99999, "as_order_id": 27} => 404
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 99999} => 404
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 27, "shipment_version": 99} => 409
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 27, "as_version": 99} => 409
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 24, "as_order_id": 27} => 409
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 16, "as_order_id": 27} => 409
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 31, "as_order_id": 27} => 409
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 1} => 409
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 26} => 409
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 27, "cycle_id": "다른 회차"} => 409
+# 넣기 · 같은 요청 다시 · 이미 날이 잡힌 AS(그냥, 그래도 넣기) · 빼기 · 같은 빼기 다시
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 27}
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 27}
+@shipper POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 28}
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 30} => 409
+POST /api/erp/shipment/as-recommendations/apply {"shipment_order_id": 23, "as_order_id": 30, "force": true}
+POST /api/erp/shipment/as-recommendations {"order_ids": [23], "selected_date": "2026-12-16"}
+/erp/shipment?date=2026-12-16
+@installer POST /api/erp/shipment/as-recommendations/cancel {"shipment_order_id": 23, "as_order_id": 27} => 403
+POST /api/erp/shipment/as-recommendations/cancel {} => 400
+POST /api/erp/shipment/as-recommendations/cancel {"shipment_order_id": 23, "as_order_id": 99999} => 404
+POST /api/erp/shipment/as-recommendations/cancel {"shipment_order_id": 23, "as_order_id": 27, "as_version": 99} => 409
+POST /api/erp/shipment/as-recommendations/cancel {"shipment_order_id": 23, "as_order_id": 27, "recommendation_transition_id": 99999} => 409
+POST /api/erp/shipment/as-recommendations/cancel {"shipment_order_id": 23, "as_order_id": 27}
+POST /api/erp/shipment/as-recommendations/cancel {"shipment_order_id": 23, "as_order_id": 27} => 409
+POST /api/erp/shipment/as-recommendations/cancel {"shipment_order_id": 23, "as_order_id": 28}
+/erp/shipment?date=2026-12-16

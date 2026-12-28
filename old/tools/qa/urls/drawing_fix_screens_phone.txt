@@ -1,0 +1,13 @@
+# 휴대폰에서 연 주문 화면. 휴대폰 화면에는 수정 시작 · 수정 취소 · 요청 반려 단추가 없어 열어 보기만 한다. 주문의 뜻은 drawing_fix_screens.txt 에 있다.
+@drawing /erp/drawing-workbench/21
+@drawing /erp/drawing-workbench/23
+@drawing /erp/drawing-workbench/24
+@drawing /erp/drawing-workbench/25
+@drawing /erp/drawing-workbench/26
+@drawing /erp/drawing-workbench/40
+@drawing /erp/drawing-workbench/41
+@drawing /erp/drawing-workbench/42
+@drawing /erp/drawing-workbench/43
+@sales /erp/drawing-workbench/24
+/erp/drawing-workbench/25
+@drawing /erp/drawing-workbench/24?tab=requests

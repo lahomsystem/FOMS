@@ -1,0 +1,132 @@
+/* 팀 기본 메뉴 화면. 글자 크기는 화면 배율(--foms-fs)을 따르고, 폰에서는 팀 상자를 한 줄에 하나씩 쌓는다. */
+.foms-team-menus__title {
+  font-size: calc(32px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 12px;
+}
+.foms-team-menus__lead {
+  margin: 0;
+  font-size: calc(16px * var(--foms-fs, 1));
+}
+.foms-team-menus__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+  align-items: start;
+}
+.foms-team-menus__box {
+  background: #fff;
+  border-radius: 18px;
+  border: 0;
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.08),
+    0 4px 6px -2px rgba(0, 0, 0, 0.04);
+}
+.foms-team-menus__head {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+.foms-team-menus__tname {
+  font-size: calc(20px * var(--foms-fs, 1));
+  font-weight: 700;
+}
+.foms-team-menus__tmeta {
+  font-size: calc(16px * var(--foms-fs, 1));
+  color: rgba(33, 37, 41, 0.75);
+}
+.foms-team-menus__tmeta [data-team-menu-count] {
+  white-space: nowrap;
+}
+.foms-team-menus__own {
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: #997404;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.foms-team-menus__body {
+  padding: 12px 16px 4px;
+}
+.foms-team-menus__rows {
+  margin-top: 8px;
+}
+.foms-team-menus__row {
+  border-top: 1px solid var(--foms-color-neutral-200, #dde1e6);
+  padding: 8px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 41px;
+}
+.foms-team-menus__rows .foms-team-menus__row:last-child {
+  border-bottom: 1px solid var(--foms-color-neutral-200, #dde1e6);
+}
+.foms-team-menus__row label {
+  display: flex;
+  gap: 8px;
+  flex: 1 1 auto;
+  cursor: pointer;
+  min-width: 0;
+  margin: 0;
+}
+.foms-team-menus__row .form-check-input {
+  flex: 0 0 16px;
+  margin: 4px 0 0;
+  float: none;
+}
+.foms-team-menus__name {
+  font-size: calc(16px * var(--foms-fs, 1));
+  line-height: 24px;
+}
+.foms-team-menus__row.is-off .foms-team-menus__name {
+  opacity: 0.5;
+}
+.foms-team-menus__row.is-off label {
+  cursor: default;
+}
+.foms-team-menus__note {
+  display: block;
+  font-size: calc(12px * var(--foms-fs, 1));
+  line-height: 1.4;
+  margin-top: 1px;
+}
+.foms-team-menus__note.is-red {
+  color: var(--foms-color-danger-700, #b91c1c);
+}
+.foms-team-menus__note.is-blue {
+  color: #0a58ca;
+}
+.foms-team-menus__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px 16px;
+}
+.foms-team-menus__btn {
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.foms-team-menus__box .alert {
+  margin-bottom: 12px;
+}
+@media (max-width: 991.98px) {
+  .foms-team-menus__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767.98px) {
+  .foms-team-menus__title {
+    font-size: calc(24px * var(--foms-fs, 1));
+  }
+  .foms-team-menus__grid {
+    grid-template-columns: 1fr;
+  }
+  .foms-team-menus__body {
+    padding: 16px;
+  }
+}

@@ -1,0 +1,17 @@
+# 보안 로그: 펼침 줄 · 빈 결과 · 거르기 · 쪽 넘김
+/security_logs
+/security_logs?date_from=2026-12-16&date_to=2026-12-16 >> .audit-detail-toggle summary
+/security_logs?changed_value=2700 >> td:nth-child(4) details summary >> .audit-cell-detail summary
+/security_logs?search=%EC%97%86%EB%8A%94%EB%A7%90
+/security_logs?include_denied=1&page=2
+@sales /security_logs
+# 파일 열람 기록
+/admin/file-access-logs
+/admin/file-access-logs?include_legacy=1&page=2
+/admin/file-access-logs?order_id=77
+# 변경 로그: 되돌리기 창
+/change-logs
+@sales /change-logs
+@cs_manager /change-logs
+@sales /change-logs >> .btn-outline-warning
+@sales /change-logs >> #btn-refresh-events

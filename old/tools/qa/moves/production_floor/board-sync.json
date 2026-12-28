@@ -1,0 +1,71 @@
+{
+  "moves": {
+    "frontend/production_floor/board/sync-request.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-sync.js:SYNC_URL",
+        "static/js/production/foms-production-parts-sync.js:MAX_IDS",
+        "static/js/production/foms-production-parts-sync.js:orderIds",
+        "static/js/production/foms-production-parts-sync.js:chunks",
+        "static/js/production/foms-production-parts-sync.js:fetchChunk"
+      ]
+    },
+    "frontend/production_floor/board/sync-marks.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-sync.js:sameMark",
+        "static/js/production/foms-production-parts-sync.js:setOther",
+        "static/js/production/foms-production-parts-sync.js:elsewhereLine",
+        "static/js/production/foms-production-parts-sync.js:applyElsewhere",
+        "static/js/production/foms-production-parts-sync.js:applyMarks",
+        "static/js/production/foms-production-parts-sync.js:applyBlocks",
+        "static/js/production/foms-production-parts-sync.js:applyFinish"
+      ]
+    },
+    "frontend/production_floor/board/sync.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-sync.js:SYNC_EVERY_MS",
+        "static/js/production/foms-production-parts-sync.js:since",
+        "static/js/production/foms-production-parts-sync.js:running",
+        "static/js/production/foms-production-parts-sync.js:canSync",
+        "static/js/production/foms-production-parts-sync.js:tick as syncTick"
+      ]
+    },
+    "frontend/production_floor/board/live-fresh.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-live.js:STORE_KEY",
+        "static/js/production/foms-production-parts-live.js:KEEP_MS",
+        "static/js/production/foms-production-parts-live.js:ORDER_KEY as NO_DRAWING",
+        "static/js/production/foms-production-parts-live.js:readStore",
+        "static/js/production/foms-production-parts-live.js:writeStore",
+        "static/js/production/foms-production-parts-live.js:freshStore",
+        "static/js/production/foms-production-parts-live.js:entryKey",
+        "static/js/production/foms-production-parts-live.js:remember",
+        "static/js/production/foms-production-parts-live.js:cardsOf",
+        "static/js/production/foms-production-parts-live.js:paint",
+        "static/js/production/foms-production-parts-live.js:paintTimer as timer",
+        "static/js/production/foms-production-parts-live.js:paintSoon"
+      ]
+    },
+    "frontend/production_floor/board/live-socket.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-live.js:SOCKET_WAIT_MS as WAIT_MS",
+        "static/js/production/foms-production-parts-live.js:SOCKET_WAIT_MAX as MOST_TRIES",
+        "static/js/production/foms-production-parts-live.js:bindSocket as onDrawingChanged",
+        "static/js/production/foms-production-parts-live.js:joinFloor as listen"
+      ]
+    },
+    "frontend/production_floor/board/live.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-live.js:RETRY_MS",
+        "static/js/production/foms-production-parts-live.js:RETRY_MAX as MOST_RETRIES",
+        "static/js/production/foms-production-parts-live.js:seen",
+        "static/js/production/foms-production-parts-live.js:handled",
+        "static/js/production/foms-production-parts-live.js:sigOf as signature",
+        "static/js/production/foms-production-parts-live.js:check as drawingsChanged",
+        "static/js/production/foms-production-parts-live.js:bound.liveSeen as liveSeen",
+        "static/js/production/foms-production-parts-live.js:waiting",
+        "static/js/production/foms-production-parts-live.js:kick as syncNow",
+        "static/js/production/foms-production-parts-live.js:onScreen as onSignal"
+      ]
+    }
+  }
+}

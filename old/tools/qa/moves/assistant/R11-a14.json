@@ -1,0 +1,28 @@
+{
+  "moves": {
+    "frontend/assistant/panel.ts": {
+      "about": "AI 상담팀원 관리 화면의 단추와 저장. 화면은 서버가 그리고, 여기서는 바꾼 값을 보낸 뒤 같은 탭으로 다시 읽는다.",
+      "from": [
+        "static/js/admin/cs-agent-panel.js:root",
+        "static/js/admin/cs-agent-panel.js:busy",
+        "static/js/admin/cs-agent-panel.js:FLASH_KEY",
+        "static/js/admin/cs-agent-panel.js:message",
+        "static/js/admin/cs-agent-panel.js:keepFlash",
+        "static/js/admin/cs-agent-panel.js:showFlash",
+        "static/js/admin/cs-agent-panel.js:reloadAt",
+        "static/js/admin/cs-agent-panel.js:setBusy",
+        "static/js/admin/cs-agent-panel.js:postJson",
+        "static/js/admin/cs-agent-panel.js:send",
+        "static/js/admin/cs-agent-panel.js:onLoopClick",
+        "static/js/admin/cs-agent-panel.js:onDraftClick",
+        "static/js/admin/cs-agent-panel.js:fieldValue",
+        "static/js/admin/cs-agent-panel.js:markInvalid",
+        "static/js/admin/cs-agent-panel.js:onSettingsSubmit",
+        "static/js/admin/cs-agent-panel.js:showTabFromHash",
+        "static/js/admin/cs-agent-panel.js:@177 as onClick",
+        "static/js/admin/cs-agent-panel.js:@190 as onSubmit",
+        "static/js/admin/cs-agent-panel.js:@197 as onTabShown"
+      ]
+    }
+  }
+}

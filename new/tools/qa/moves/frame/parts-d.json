@@ -1,0 +1,142 @@
+{
+ "moves": {
+  "frontend/frame/pieces/drawing-alert-sound.ts": {
+   "about": "도면 알림의 소리.",
+   "from": [
+    "static/js/foms/foms-drawing-alert.js:audioCtx",
+    "static/js/foms/foms-drawing-alert.js:PRIME_EVENTS",
+    "static/js/foms/foms-drawing-alert.js:unbindPrime",
+    "static/js/foms/foms-drawing-alert.js:primeAudio",
+    "static/js/foms/foms-drawing-alert.js:beep"
+   ]
+  },
+  "frontend/frame/pieces/drawing-alert-data.ts": {
+   "about": "도면 알림이 받는 값.",
+   "from": [
+    "static/js/foms/foms-drawing-alert.js:MEASURE_KIND",
+    "static/js/foms/foms-drawing-alert.js:esc",
+    "static/js/foms/foms-drawing-alert.js:safeOrderUrl",
+    "static/js/foms/foms-drawing-alert.js:deepLink",
+    "static/js/foms/foms-drawing-alert.js:shortTime"
+   ]
+  },
+  "frontend/frame/pieces/drawing-alert-post.ts": {
+   "about": "확인 · 읽음 적기.",
+   "from": [
+    "static/js/foms/foms-drawing-alert.js:postState"
+   ]
+  },
+  "frontend/frame/pieces/drawing-alert-view.ts": {
+   "about": "가운데 확인 창.",
+   "from": [
+    "static/js/foms/foms-drawing-alert.js:ROOT_ID",
+    "static/js/foms/foms-drawing-alert.js:ensureRoot",
+    "static/js/foms/foms-drawing-alert.js:fill"
+   ]
+  },
+  "frontend/frame/pieces/drawing-alert-notice.ts": {
+   "about": "쪽지.",
+   "from": [
+    "static/js/foms/foms-drawing-alert.js:NOTICE_STACK_ID",
+    "static/js/foms/foms-drawing-alert.js:ensureNoticeStack",
+    "static/js/foms/foms-drawing-alert.js:notice as addNotice"
+   ]
+  },
+  "frontend/frame/pieces/drawing-alert.ts": {
+   "about": "도면 알림.",
+   "from": [
+    "static/js/foms/foms-drawing-alert.js:shown",
+    "static/js/foms/foms-drawing-alert.js:queue",
+    "static/js/foms/foms-drawing-alert.js:currentKey",
+    "static/js/foms/foms-drawing-alert.js:emit",
+    "static/js/foms/foms-drawing-alert.js:render",
+    "static/js/foms/foms-drawing-alert.js:showNext",
+    "static/js/foms/foms-drawing-alert.js:hideRoot",
+    "static/js/foms/foms-drawing-alert.js:acknowledge",
+    "static/js/foms/foms-drawing-alert.js:show",
+    "static/js/foms/foms-drawing-alert.js:dismiss",
+    "static/js/foms/foms-drawing-alert.js:markShown",
+    "static/js/foms/foms-drawing-alert.js:handle",
+    "static/js/foms/foms-drawing-alert.js:bindSocket"
+   ]
+  },
+  "frontend/frame/pieces/graft-cells-data.ts": {
+   "about": "서버에 묻기.",
+   "from": [
+    "static/js/foms/graft-cells.js:API",
+    "static/js/foms/graft-cells.js:CHUNK",
+    "static/js/foms/graft-cells.js:badge",
+    "static/js/foms/graft-cells.js:badgeAsk",
+    "static/js/foms/graft-cells.js:known",
+    "static/js/foms/graft-cells.js:asking",
+    "static/js/foms/graft-cells.js:request",
+    "static/js/foms/graft-cells.js:postJson",
+    "static/js/foms/graft-cells.js:loadBadge"
+   ]
+  },
+  "frontend/frame/pieces/graft-cells-paint.ts": {
+   "about": "빈 자리 채우기.",
+   "from": [
+    "static/js/foms/graft-cells.js:INBOX",
+    "static/js/foms/graft-cells.js:SLOT_SEL",
+    "static/js/foms/graft-cells.js:scanTimer",
+    "static/js/foms/graft-cells.js:all",
+    "static/js/foms/graft-cells.js:on",
+    "static/js/foms/graft-cells.js:countText",
+    "static/js/foms/graft-cells.js:setText",
+    "static/js/foms/graft-cells.js:paintBadges",
+    "static/js/foms/graft-cells.js:paintSlot",
+    "static/js/foms/graft-cells.js:waiting",
+    "static/js/foms/graft-cells.js:fillSlots",
+    "static/js/foms/graft-cells.js:scan",
+    "static/js/foms/graft-cells.js:scanSoon"
+   ]
+  },
+  "frontend/frame/pieces/graft-cells-box.ts": {
+   "about": "AI 제안 상자.",
+   "from": [
+    "static/js/foms/graft-cells.js:boxStatus",
+    "static/js/foms/graft-cells.js:settled",
+    "static/js/foms/graft-cells.js:approve",
+    "static/js/foms/graft-cells.js:reject"
+   ]
+  },
+  "frontend/frame/pieces/graft-cells.ts": {
+   "about": "AI 제안 칸.",
+   "from": [
+    "static/js/foms/graft-cells.js:bringsSlot"
+   ]
+  },
+  "frontend/frame/pieces/photo-capture.ts": {
+   "about": "사진 찍기.",
+   "from": [
+    "static/js/foms/photo-capture.js:acceptsImages",
+    "static/js/foms/photo-capture.js:shouldUseEnvironmentCapture",
+    "static/js/foms/photo-capture.js:applyEnvironmentCapture",
+    "static/js/foms/photo-capture.js:isCoarsePointer",
+    "static/js/foms/photo-capture.js:showDesktopPasteControls",
+    "static/js/foms/photo-capture.js:bindPhotoCaptureWidget",
+    "static/js/foms/photo-capture.js:bindPhotoCaptureWidgets",
+    "static/js/foms/photo-capture.js:initAsReceiveModalFocus",
+    "static/js/foms/photo-capture.js:initPhotoCapture"
+   ]
+  },
+  "frontend/frame/pieces/as-kind-toggle.ts": {
+   "about": "AS 첨부 두 칸 단추.",
+   "from": [
+    "static/js/foms/as-kind-toggle.js:findGroup",
+    "static/js/foms/as-kind-toggle.js:window.fomsAsKindValue as valueOf",
+    "static/js/foms/as-kind-toggle.js:syncCategoryLinked"
+   ]
+  },
+  "frontend/frame/pieces/partner-filter.ts": {
+   "about": "협력사 고르기.",
+   "from": [
+    "static/js/foms/partner-order-filter.js:paths as PATHS",
+    "static/js/foms/partner-order-filter.js:resetKeys as RESET_KEYS",
+    "static/js/foms/partner-order-filter.js:refreshLinks",
+    "static/js/foms/partner-order-filter.js:openMobileSheet"
+   ]
+  }
+ }
+}

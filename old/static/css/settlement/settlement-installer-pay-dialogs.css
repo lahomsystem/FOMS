@@ -1,0 +1,107 @@
+/*
+ * 정산 대시보드 · 탭 "설치 시공비" — ② 작은 입력 창(추가 금액 · 시공비 직접 고치기 · 확인 필요 처리 · 마감 · 돈 드림).
+ * 승인 시안 docs/design/mockups/settlement-installer-pay.html 200~223줄(작은 창) · 181~198줄(고치기 창) 을 옮겼다.
+ * 틀: templates/cs/partials/settlement_installer_pay_dialogs.html(.s-ip-dlg). 칸은 installer-pay-core.js 의 P.field 가 만든다 —
+ * 이름표는 칸 위, 입력 칸 높이 44px. 모든 규칙이 `.foms-settle .s-ip-dlg` 아래라 설정 화면의 .s-ip-in 은 건드리지 않는다.
+ * 글자 크기는 셸 배율(`--s-fs`)을 문다.
+ */
+
+/* ── 틀 ── */
+.foms-settle .s-ip-dlg {
+  width: min(560px, calc(94vw / var(--foms-ui-zoom, 1))); max-height: calc(92vh / var(--foms-ui-zoom, 1));
+  border-radius: 14px;
+}
+.foms-settle .s-ip-dlg .s-ip-modal-head { padding: 16px 20px 10px; border-bottom: 0; background: var(--s-surface); }
+.foms-settle .s-ip-dlg .s-ip-modal-head h3 { font-size: calc(20px * var(--s-fs, 1)); }
+.foms-settle .s-ip-dlg .s-ip-x {
+  min-width: 40px; min-height: 40px; border: 0; background: none; border-radius: 8px; font-size: calc(22px * var(--s-fs, 1));
+}
+.foms-settle .s-ip-dlg .s-ip-x:hover { background: var(--s-surface-soft); }
+.foms-settle .s-ip-dlg .s-ip-modal-body { display: block; padding: 0 20px 6px; }
+.foms-settle .s-ip-dlg .s-ip-dbody > .s-ip-hint { margin-top: 10px; padding: 0; font-size: calc(14px * var(--s-fs, 1)); line-height: 1.6; }
+.foms-settle .s-ip-dlg .s-ip-modal-foot { gap: 10px; padding: 14px 20px 18px; border-top: 0; flex-wrap: wrap; }
+.foms-settle .s-ip-dlg .s-ip-modal-msg { font-size: calc(14px * var(--s-fs, 1)); }
+.foms-settle .s-ip-dlg .s-ip-modal-foot .s-ops-btn {
+  min-height: 44px; min-width: 96px; padding: 8px 16px; font-size: calc(15px * var(--s-fs, 1)); font-weight: 700; border-radius: 8px;
+}
+.foms-settle .s-ip-dlg .s-ip-modal-foot .s-ops-btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* ── 현장 상자(시안 .ctx) ── */
+.foms-settle .s-ip-dctx {
+  padding: 10px 12px; border-radius: 8px; background: var(--s-surface-soft); border: 1px solid var(--s-line);
+  font-size: calc(15px * var(--s-fs, 1)); line-height: 1.5;
+}
+
+/* ── 입력 칸(시안 .field) — 이름표 위, 칸 높이 44px ── */
+.foms-settle .s-ip-dlg .s-ip-fld { margin-top: 14px; }
+.foms-settle .s-ip-dlg .s-ip-fld-lb { display: block; margin: 0 0 6px; font-weight: 700; font-size: calc(15px * var(--s-fs, 1)); color: var(--s-text); }
+.foms-settle .s-ip-dlg .s-ip-fld-row { display: flex; align-items: center; gap: 10px; }
+.foms-settle .s-ip-dlg .s-ip-fld-row > .s-ip-in { flex: 1; }
+.foms-settle .s-ip-dlg .s-ip-unit { font-size: calc(15px * var(--s-fs, 1)); color: var(--s-muted); }
+.foms-settle .s-ip-dlg .s-ip-in {
+  width: 100%; max-width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #c9d1dd; border-radius: 8px;
+  background: var(--s-surface); font-size: calc(16px * var(--s-fs, 1)); text-align: left;
+}
+.foms-settle .s-ip-dlg .s-ip-in--area { min-height: 76px; resize: vertical; line-height: 1.5; }
+.foms-settle .s-ip-dlg .s-ip-fld-help { margin: 4px 0 0; font-size: calc(14px * var(--s-fs, 1)); color: var(--s-muted); }
+.foms-settle .s-ip-dlg .s-ip-fld-help.is-need { color: var(--s-bad); font-weight: 700; }
+.foms-settle .s-ip-dlg .s-ip-fld-help:empty { display: none; }
+.foms-settle .s-ip-dlg .s-ip-fld-cols { display: flex; gap: 10px; }
+.foms-settle .s-ip-dlg .s-ip-fld-cols > .s-ip-fld { flex: 1; min-width: 0; margin-top: 0; }
+
+/* ── [−] 개수 [+] (시안 .stepper) ── */
+.foms-settle .s-ip-dlg .s-ip-stepper { display: inline-flex; border: 1px solid #c9d1dd; border-radius: 8px; overflow: hidden; }
+.foms-settle .s-ip-dlg .s-ip-step-btn {
+  width: 44px; min-height: 44px; border: 0; background: var(--s-surface-soft); color: var(--s-text);
+  font-size: calc(20px * var(--s-fs, 1)); font-weight: 700; cursor: pointer;
+}
+.foms-settle .s-ip-dlg .s-ip-step-btn:hover { background: var(--s-line-soft); }
+.foms-settle .s-ip-dlg .s-ip-stepper .s-ip-in.s-ip-step-in {
+  flex: none; width: 64px; border: 0; border-left: 1px solid #c9d1dd; border-right: 1px solid #c9d1dd; border-radius: 0;
+  text-align: center; font-size: calc(18px * var(--s-fs, 1)); font-weight: 700;
+}
+
+/* ── 금액 상자(시안 .amtbox) · 자동 계산 상자(.autobox) · 차이 줄(.difrow) ── */
+.foms-settle .s-ip-dlg .s-ip-amtbox {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px; display: flex; align-items: baseline; gap: 8px;
+  background: var(--foms-color-brand-50, #f3f4ff); border: 1px solid var(--foms-color-brand-200, #c5c9ff);
+}
+.foms-settle .s-ip-dlg .s-ip-amtbox-l { font-weight: 700; font-size: calc(15px * var(--s-fs, 1)); }
+.foms-settle .s-ip-dlg .s-ip-amtbox-sub { font-size: calc(14px * var(--s-fs, 1)); color: var(--s-muted); }
+.foms-settle .s-ip-dlg .s-ip-amtbox-a {
+  margin-left: auto; font-size: calc(26px * var(--s-fs, 1)); font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.foms-settle .s-ip-dlg .s-ip-autobox {
+  margin-top: 10px; padding: 10px 12px; border: 1px solid #c9d1dd; border-radius: 8px;
+  display: flex; align-items: baseline; gap: 8px; font-size: calc(15px * var(--s-fs, 1));
+}
+.foms-settle .s-ip-dlg .s-ip-autobox-a { margin-left: auto; font-size: calc(18px * var(--s-fs, 1)); font-weight: 800; font-variant-numeric: tabular-nums; }
+.foms-settle .s-ip-dlg .s-ip-difrow { margin-top: 8px; font-size: calc(15px * var(--s-fs, 1)); font-variant-numeric: tabular-nums; }
+.foms-settle .s-ip-dlg .s-ip-difrow b { font-size: calc(16px * var(--s-fs, 1)); }
+
+/* ── 고치는 방법(시안 .modes) ── */
+.foms-settle .s-ip-dlg .s-ip-modes { display: grid; gap: 8px; width: 100%; }
+.foms-settle .s-ip-dlg .s-ip-mode {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; margin: 0;
+  border: 1px solid #c9d1dd; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: calc(15px * var(--s-fs, 1));
+}
+.foms-settle .s-ip-dlg .s-ip-mode:has(input:checked) {
+  border-color: var(--foms-color-brand-500, #5a67d8); background: var(--foms-color-brand-50, #f3f4ff); color: var(--foms-color-brand-700, #3a4490);
+}
+.foms-settle .s-ip-dlg .s-ip-mode input { width: 18px; height: 18px; margin: 0; }
+
+/* ── 이미 넣은 것 · 기록(시안 .logbox) ── */
+.foms-settle .s-ip-dlg .s-ip-logbox {
+  margin: 14px 0 0; padding: 10px 0 0; list-style: none; border-top: 1px solid var(--s-line);
+  font-size: calc(14px * var(--s-fs, 1)); color: var(--s-muted);
+}
+.foms-settle .s-ip-dlg .s-ip-logbox li,
+.foms-settle .s-ip-dlg .s-ip-logbox p { margin: 3px 0; }
+.foms-settle .s-ip-dlg .s-ip-logbox-h { font-weight: 700; color: var(--s-text); }
+.foms-settle .s-ip-dlg .s-ip-logbox li.s-ip-logbox-gap { margin-top: 8px; }
+
+/* ── 폰 · 좁은 창 ── */
+@media (max-width: 520px) {
+  .foms-settle .s-ip-dlg .s-ip-fld-cols { flex-direction: column; }
+  .foms-settle .s-ip-dlg .s-ip-fld-cols > .s-ip-fld + .s-ip-fld { margin-top: 14px; }
+}

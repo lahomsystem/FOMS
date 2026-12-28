@@ -1,0 +1,169 @@
+{# 가로로 든 태블릿에서 표 대신 보이는 도면 작업실. 위에서부터 단추 줄 · 거르기 · 요약 숫자 넷 · 도면 카드 모음이다.
+   카드를 누르면 공용 스크립트 tablet-side-sheet.js 가 data-foms-sheet-url 의 창을 옆에서 연다. 링크 주소는 그 스크립트가 없을 때 쓰인다.
+   이 화면을 보이고 숨기는 일은 foms-tablet-drawing-gallery.css 가 한다.
+   누르는 일은 frontend/drawing_workbench/list/ 의 tablet-gallery-main.ts(크기 · 일괄 배정 · 보내기)와
+   tablet-review-main.ts(그림 크게 보기)가 맡는다. #}
+{% import 'drawing_workbench/workbench_dashboard_macros.html' as wb %}
+{% set _dw_base = url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard') %}
+{% set _dw_q = ('&q=' ~ (filters.get('q')|urlencode)) if filters.get('q') else '' %}
+<section class="foms-drawing-workshop" aria-label="도면 작업실">
+
+  {# 제목과 단추 #}
+  <header class="foms-drawing-workshop__bar">
+    <div class="foms-drawing-workshop__titlewrap">
+      <h2 class="foms-drawing-workshop__title">도면 작업실</h2>
+      <span class="foms-drawing-workshop__sub">{{ pagination.total_count if pagination else (rows|length) }}건</span>
+    </div>
+    <div class="foms-drawing-workshop__tools">
+      <div class="foms-drawing-workshop__sizes" role="group" aria-label="갤러리 카드 크기">
+        <button type="button" class="foms-drawing-workshop__size" data-foms-gallery-size="sm">작게</button>
+        <button type="button" class="foms-drawing-workshop__size is-active" data-foms-gallery-size="md" aria-pressed="true">보통</button>
+        <button type="button" class="foms-drawing-workshop__size" data-foms-gallery-size="lg">크게</button>
+      </div>
+      <button type="button" class="foms-drawing-workshop__btn foms-drawing-workshop__btn--ghost" data-foms-drawing-bulk-assign>
+        <i class="fas fa-users-cog" aria-hidden="true"></i> 도면공 일괄 배정
+      </button>
+      {% if rows %}
+      <a class="foms-drawing-workshop__btn foms-drawing-workshop__btn--primary"
+         href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_wizard', order_id=rows[0].id) }}"
+         title="가장 임박한 도면 마법사 열기">
+        도면 마법사 <span aria-hidden="true">↗</span>
+      </a>
+      {% else %}
+      <button type="button" class="foms-drawing-workshop__btn foms-drawing-workshop__btn--primary" disabled>
+        도면 마법사 <span aria-hidden="true">↗</span>
+      </button>
+      {% endif %}
+    </div>
+  </header>
+
+  {# 거르기 #}
+  <form class="foms-drawing-workshop__filters" method="get" role="search">
+    {% if filters.get('status') %}<input type="hidden" name="status" value="{{ filters.status }}">{% endif %}
+    {% if filters.get('mine') == '1' %}<input type="hidden" name="mine" value="1">{% endif %}
+    <select class="foms-drawing-workshop__sort erp-pro-input foms-drawing-workshop__autofilter" name="sort" aria-label="정렬">
+      <option value="schedule" {% if (sort_by or '') in ('', 'schedule') %}selected{% endif %}>시공일 임박순</option>
+      <option value="status" {% if sort_by == 'status' %}selected{% endif %}>상태순</option>
+      <option value="updated_at" {% if sort_by == 'updated_at' %}selected{% endif %}>최근 이벤트순</option>
+      <option value="unread" {% if sort_by == 'unread' %}selected{% endif %}>미확인 많은순</option>
+    </select>
+    <label class="foms-drawing-workshop__check">
+      <input type="checkbox" class="foms-drawing-workshop__autofilter" name="dday3" value="1" {% if filters.get('dday3') == '1' %}checked{% endif %}>
+      <span>D-3 이내만</span>
+    </label>
+    <label class="foms-drawing-workshop__check">
+      <input type="checkbox" class="foms-drawing-workshop__autofilter" name="pending" value="1" {% if filters.get('pending') == '1' %}checked{% endif %}>
+      <span>전달 대기만</span>
+    </label>
+    <input type="search" inputmode="search" class="erp-pro-input foms-drawing-workshop__search" name="q"
+           value="{{ filters.get('q') or '' }}" placeholder="고객명·주문번호·담당자 검색" autocomplete="off">
+    <button type="submit" class="foms-drawing-workshop__btn foms-drawing-workshop__btn--ghost" aria-label="검색">
+      <i class="fas fa-search" aria-hidden="true"></i>
+    </button>
+    <a class="foms-drawing-workshop__btn foms-drawing-workshop__btn--ghost" href="{{ _dw_base }}">
+      <i class="fas fa-undo" aria-hidden="true"></i> 초기화
+    </a>
+  </form>
+
+  {# 요약 숫자. 거른 결과가 아니라 전체를 센 값이고, 누르면 그 조건으로 거른다. #}
+  <div class="foms-drawing-workshop__kpis" aria-label="도면 요약">
+    <a class="foms-drawing-kpi" href="{{ _dw_base }}{% if _dw_q %}?{{ _dw_q[1:] }}{% endif %}">
+      <span class="foms-drawing-kpi__label">전체</span>
+      <span class="foms-drawing-kpi__value">{{ stats.total }}</span>
+    </a>
+    <a class="foms-drawing-kpi foms-drawing-kpi--danger" href="{{ _dw_base }}?dday3=1{{ _dw_q }}">
+      <span class="foms-drawing-kpi__label">D-3 이내</span>
+      <span class="foms-drawing-kpi__value">{{ stats.d3 }}</span>
+    </a>
+    <a class="foms-drawing-kpi foms-drawing-kpi--warning" href="{{ _dw_base }}?pending=1{{ _dw_q }}">
+      <span class="foms-drawing-kpi__label">전달 대기</span>
+      <span class="foms-drawing-kpi__value">{{ stats.pending_transfer }}</span>
+    </a>
+    <a class="foms-drawing-kpi foms-drawing-kpi--danger" href="{{ _dw_base }}?status=RETURNED{{ _dw_q }}">
+      <span class="foms-drawing-kpi__label">수정 요청</span>
+      <span class="foms-drawing-kpi__value">{{ stats.RETURNED }}</span>
+    </a>
+  </div>
+
+  {# 도면 카드 #}
+  <section class="foms-drawing-gallery" aria-label="도면 시트 갤러리">
+    {% if rows %}
+      {% for r in rows %}
+      {# 남은 날과 시공일은 카드와 크게 보기 화면이 함께 쓰므로 먼저 구해 둔다. #}
+      {% set _dday = '' %}
+      {% if r.construction_days is not none %}
+        {% if r.construction_days == 0 %}{% set _dday = 'D-DAY' %}
+        {% elif r.construction_days > 0 %}{% set _dday = 'D-' ~ r.construction_days %}
+        {% else %}{% set _dday = 'D+' ~ (r.construction_days * -1) %}{% endif %}
+      {% endif %}
+      {% set _cparts = (r.construction_date or '').split(',') | map('trim') | select | list %}
+      <a class="foms-drawing-gallery-card{% if r.my_todo %} is-active{% endif %}{% if r.construction_days is not none and r.construction_days <= 1 %} is-due-soon{% endif %}"
+         data-order-id="{{ r.id }}"
+         {# 그림을 크게 볼 때 뜨는 단추 줄이 읽는 값. 권한 값은 단추를 보일지만 정하고,
+            정말 할 수 있는지는 서버가 다시 확인한다. #}
+         data-foms-drawing-status="{{ r.drawing_status }}"
+         data-foms-can-confirm="{{ '1' if r.can_confirm_receipt_perm else '' }}"
+         data-foms-can-revise="{{ '1' if r.can_request_revision else '' }}"
+         data-foms-order-change="{{ '1' if r.order_change_pending else '' }}"
+         data-foms-customer="{{ r.customer_name }}"
+         data-foms-dday="{{ _dday }}"
+         data-foms-install="{{ _cparts|join(' · ') if _cparts else '시공일 미정' }}"
+         data-foms-sheet-url="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_tablet_sheet', order_id=r.id) }}"
+         data-foms-erp-no-shell
+         href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=r.id) }}?tab=timeline"
+         aria-label="{{ r.customer_name }} 관리 시트 열기">
+        {# 그림을 누르면 크게 본다. 링크 안에 또 누를 것을 둘 수 없어 role 과 tabindex 는 주지 않는다.
+           키보드로는 카드 링크를 따라 상세 화면에서 본다. 그림이 없는 카드는 눌러도 옆 창만 열린다. #}
+        <div class="foms-drawing-gallery-card__thumb"
+             {% if r.thumbnail_url %}data-foms-drawing-viewer data-foms-drawing-files='{{ r.drawing_files|tojson }}'{% endif %}>
+          {% if r.thumbnail_url %}
+          {# 폭 320px 짜리 작은 그림은 태블릿에서 흐리게 보여 640px 짜리(mid_url)를 쓴다. 없으면 원본(view_url)을 쓴다.
+             크게 볼 때는 늘 원본을 쓴다. #}
+          <img class="foms-drawing-gallery-card__img" src="{{ (r.drawing_files[0].mid_url or r.drawing_files[0].view_url) if r.drawing_files else r.thumbnail_url }}" alt="{{ r.customer_name }} 도면 미리보기" loading="lazy">
+          {% else %}
+          <span class="foms-drawing-gallery-card__thumb-empty">도면 없음</span>
+          {% endif %}
+          <span class="foms-drawing-gallery-card__thumb-label">시트 {{ r.file_count }}{% set _round_text = r.round_text|default(('%d차' % r.transfer_round) if r.transfer_round else '') %}{% if _round_text %} · {{ _round_text }}{% endif %} · {% if r.drawing_status in ('TRANSFERRED', 'CONFIRMED') %}전달본{% elif r.pending_count %}전달 대기{% else %}{{ r.drawing_status_label }}{% endif %}</span>
+        </div>
+        <div class="foms-drawing-gallery-card__meta">
+          <div class="foms-drawing-gallery-card__top">
+            {% if r.drawing_status == 'RETURNED' %}<span class="foms-drawing-gallery-chip is-urgent">수정 요청</span>{% endif %}
+            {% if r.order_change_pending %}<span class="foms-drawing-gallery-chip is-order-change">주문변경</span>{% endif %}
+            {% if _dday %}
+              <span class="foms-drawing-gallery-chip{% if r.sla_level == '지연' %} is-overdue{% elif r.construction_d3 %} is-imminent{% endif %}">{{ _dday }}</span>
+            {% endif %}
+            <span class="foms-drawing-gallery-card__id">#{{ r.id }}</span>
+          </div>
+          <div class="foms-drawing-gallery-card__name">{{ r.customer_name }}</div>
+          {% if r.product_summary %}<div class="foms-drawing-gallery-card__product">{{ r.product_summary }}</div>{% endif %}
+          <div class="foms-drawing-gallery-card__dates">
+            {% if _cparts %}{% for _d in _cparts %}<span class="foms-drawing-gallery-badge">시공 {{ _d }}</span>{% endfor %}{% else %}<span class="foms-drawing-gallery-badge is-muted">시공일 미정</span>{% endif %}
+          </div>
+          <div class="foms-drawing-gallery-card__foot">
+            <span class="foms-drawing-gallery-status foms-drawing-gallery-status--{{ r.drawing_status|lower }}">{{ r.drawing_status_label }}</span>
+            <span class="foms-drawing-gallery-card__sub">{{ r.next_action }} · {{ r.assignee_text }}</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+      {% if pagination and pagination.has_next %}
+      <a class="foms-drawing-gallery-card foms-drawing-gallery-card--more" href="?{{ wb.build_page_url(pagination.page + 1) }}">
+        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        <span class="foms-drawing-gallery-card__more-title">다음 페이지</span>
+        <span class="foms-drawing-gallery-card__more-sub">전체 {{ pagination.total_count }}건 중 {{ [pagination.page * pagination.per_page, pagination.total_count]|min }}건 표시</span>
+      </a>
+      {% endif %}
+    {% else %}
+      <div class="foms-mobile-empty foms-drawing-gallery__empty">
+        <i class="fas fa-drafting-compass" aria-hidden="true"></i>
+        <p class="mb-1">조건에 맞는 도면 작업 건이 없습니다.</p>
+        <small>날짜/검색 조건을 바꿔 보세요.</small>
+      </div>
+    {% endif %}
+  </section>
+</section>
+{#- 생산 · 시공 단계에서 시트를 보낼 때 뜨는 확인 창과 메모 칸의 모양 -#}
+<link rel="stylesheet" href="{{ asset_url('dist/drawing-base-workbench-fix.css') }}">
+<script type="module" src="{{ asset_url('dist/drawing-base-fix-send.js') }}"></script>
+<script type="module" src="{{ asset_url('dist/drawing-workbench-tablet-gallery.js') }}"></script>
+<script type="module" src="{{ asset_url('dist/drawing-workbench-tablet-review.js') }}"></script>

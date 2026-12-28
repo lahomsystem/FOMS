@@ -1,0 +1,306 @@
+{# 도면 탭 '고객에게 보내기' 시트 모음(설계서 2026-09-29 §3.5 · §3.4 · 사용자 결정 Q5) — PC·모바일 공용.
+   workbench_detail_body.html 의 기존 모달 자리(#dwRevisionModal 옆)에서 include 한다.
+   - 서버 값은 data-* 로만 넘기고 JS 는 safeJsonParse 로 읽는다. 인라인 스타일·인라인 핸들러 금지(부트스트랩 클래스만).
+   - 여는 버튼은 customer_send.bar 항목(PC 결정 바 · 모바일 하단 바)이다. 시트는 그 키가 있을 때만 그린다.
+   - 동작 JS: drawing-customer-send.js(가·라) · drawing-customer-ok.js(나) ·
+     drawing-revision-edit.js(요청 고치기) · drawing-urgent-call-pc.js(PC 긴급 호출 버튼 → 공용 창 · 전달 취소 경고). #}
+{% set cs = customer_send|default({}) %}
+{% set cs_keys = cs.bar|default([])|map(attribute='key')|list %}
+{% set cs_round_label = cs.round_text|default('') %}
+{# 상세 ctx customer_name 은 이름이 없으면 '-' 다 — '- 고객님께' 가 되지 않게 빈 값으로 본다. #}
+{% set cs_customer = '' if (customer_name or '-')|trim == '-' else customer_name %}
+{% set cs_stamp = order.structured_updated_at.strftime('%Y-%m-%d %H:%M:%S') if order.structured_updated_at else '' %}
+
+{% if 'send' in cs_keys or 'resend' in cs_keys %}
+{# (가) 고객에게 보내기 #}
+<div class="modal fade" id="dwCustomerSendModal" tabindex="-1" aria-hidden="true" aria-labelledby="dwCustomerSendTitle"
+  data-order-id="{{ order.id }}"
+  data-round="{{ cs.round|default(0) }}"
+  data-round-label="{{ cs_round_label }}"
+  data-customer-name="{{ cs_customer }}"
+  data-structured-updated-at="{{ cs_stamp }}"
+  data-has-phone="{{ 'true' if cs.has_phone else 'false' }}"
+  data-phone-masked="{{ cs.phone_masked|default('') }}"
+  data-can-change-phone="{{ 'true' if cs.can_change_phone else 'false' }}"
+  data-can-save-phone="{{ 'true' if cs.can_save_phone else 'false' }}"
+  data-sent-this-round="{{ 'true' if cs.sent_this_round else 'false' }}"
+  data-sent-text="{{ cs.sent_text|default('') }}"
+  data-doc-label-drawing="{{ cs.doc_label_drawing|default('도면') }}"
+  data-doc-label-bundle="{{ cs.doc_label_bundle|default('도면·계약서') }}"
+  data-doc-label-estimate="계약서"
+  data-bundle-both-template="{{ 'true' if cs.bundle_both_template else 'false' }}"
+  data-consult-template="{{ 'true' if cs.consult_template else 'false' }}">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="dwCustomerSendTitle"><i class="fas fa-paper-plane"></i>
+          {% if cs_customer %}{{ cs_customer }} {% endif %}고객님께 {{ cs_round_label }} 도면 보내기</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+      </div>
+      <div class="modal-body">
+        {% if (cs.round|default(0)) >= 2 %}
+        <div class="alert alert-primary py-2 small mb-2" data-foms-no-autodismiss>고객이 예전 링크를 눌러도 이제 {{ cs_round_label }}만 보여요.</div>
+        {% endif %}
+        <div class="alert alert-warning py-2 small mb-2 d-none" data-send-again data-foms-no-autodismiss>
+          <span data-send-again-text>{{ cs.sent_text|default('') }}</span> — 한 번 더 보낼까요? 새 링크가 가지만 예전 링크도 똑같이 최신 도면을 보여 줘요.
+        </div>
+        {% if cs.failed_text %}
+        <div class="small text-danger mb-2">{{ cs.failed_text }}</div>
+        {% endif %}
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">받는 분</div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span data-send-phone-label>{% if cs.has_phone %}{{ cs_customer or '고객' }} · {{ cs.phone_masked }}{% else %}고객 휴대폰 번호가 없어요{% endif %}</span>
+            {% if cs.can_change_phone %}
+            <button type="button" class="btn btn-link btn-sm p-0" data-send-phone-toggle aria-expanded="false">번호 바꾸기</button>
+            {% else %}
+            <a class="small" href="{{ url_for('order_edit.edit_order', order_id=order.id) }}">번호가 틀리면 주문 화면에서 고쳐요</a>
+            {% endif %}
+          </div>
+          {% if cs.can_change_phone %}
+          <div class="border rounded p-2 mt-2 d-none" data-send-phone-edit>
+            <label class="form-label small mb-1" for="dw-send-phone">이번에 보낼 번호</label>
+            <input type="tel" class="form-control form-control-sm" id="dw-send-phone" inputmode="tel" autocomplete="off"
+              maxlength="20" placeholder="010-0000-0000">
+            <div class="form-text">이번 발송에만 이 번호로 보내요.</div>
+            {% if cs.can_save_phone %}
+            <div class="form-check mt-1">
+              <input class="form-check-input" type="checkbox" id="dw-send-save-phone">
+              <label class="form-check-label small" for="dw-send-save-phone">주문 고객 번호도 이 번호로 저장</label>
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">보낼 것</div>
+          {% if drawing_files %}
+          <div class="d-flex gap-2 flex-wrap mb-2">
+            {% for f in drawing_files %}
+            {% set fkey = (f.get('key') if f is mapping else '') or '' %}
+            {% set fname = (f.get('filename') if f is mapping else '') or '-' %}
+            {% set lower = fname|lower %}
+            {% if fkey and (lower.endswith('.jpg') or lower.endswith('.jpeg') or lower.endswith('.png') or lower.endswith('.webp') or lower.endswith('.gif')) %}
+            <img class="img-thumbnail" src="/api/files/view/{{ fkey }}" alt="{{ loop.index }}번 도면" height="64" loading="lazy">
+            {% else %}
+            <span class="badge text-bg-light border">{{ loop.index }}번 · {{ fname }}</span>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+          {# 상담 먼저: 도면만 · 계약서만 · 도면+계약서(한 글에 버튼 둘). 따로따로는 뺐다(사용자 2026-10-24). 고객이 받는 모습 문구는
+             고른 칸의 data-consult-preview 를 그대로 보여 준다(drawing-customer-send.js refresh). #}
+          <div class="btn-group flex-wrap dw-send-choice" role="group" aria-label="보낼 것">
+            <input type="radio" class="btn-check" name="dw-send-kind" id="dw-send-kind-drawing" value="drawing" autocomplete="off" checked
+                   data-consult-preview="링크 없는 알림톡이 가요. 고객이 [문서 받기]를 누르면 상담방에 [도면 보기] 버튼이 가요.">
+            <label class="btn btn-outline-primary btn-sm" for="dw-send-kind-drawing">도면만</label>
+            {% if cs.consult_template %}
+            <input type="radio" class="btn-check" name="dw-send-kind" id="dw-send-kind-estimate" value="estimate" autocomplete="off"
+                   data-consult-preview="링크 없는 알림톡이 가요. 고객이 [문서 받기]를 누르면 상담방에 [계약서 보기] 버튼이 가요.">
+            <label class="btn btn-outline-primary btn-sm" for="dw-send-kind-estimate">계약서만</label>
+            {% endif %}
+            <input type="radio" class="btn-check" name="dw-send-kind" id="dw-send-kind-bundle" value="bundle" autocomplete="off"
+                   data-consult-preview="링크 없는 알림톡이 가요. 고객이 [문서 받기]를 누르면 상담방에 [도면 보기][계약서 보기] 버튼이 함께 가요.">
+            <label class="btn btn-outline-primary btn-sm" for="dw-send-kind-bundle">도면+계약서</label>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">보내는 방법</div>
+          <div class="btn-group flex-wrap" role="group" aria-label="보내는 방법">
+            <input type="radio" class="btn-check" name="dw-send-channel" id="dw-send-channel-kakao" value="kakao" autocomplete="off" checked>
+            <label class="btn btn-outline-secondary btn-sm" for="dw-send-channel-kakao">카카오 알림톡</label>
+            {# 내 폰 문자: 휴대폰은 문자 앱을 바로 열고, PC 는 아래 [data-self-sms-box] 에 문자 내용·복사·문자 앱 열기를
+               보여 준다(사용자 2026-10-25, drawing-customer-send-self-sms.js). #}
+            <input type="radio" class="btn-check" name="dw-send-channel" id="dw-send-channel-mine" value="mine" autocomplete="off">
+            <label class="btn btn-outline-secondary btn-sm" for="dw-send-channel-mine">내 폰 문자</label>
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <div class="small fw-semibold text-muted mb-1">고객이 받는 모습</div>
+          <div class="small border rounded p-2 bg-light" data-send-preview>문서 이름: {{ cs.doc_label_drawing|default('도면') }}</div>
+        </div>
+        <div class="small text-danger d-none" data-send-nophone>고객 휴대폰 번호가 없어요</div>
+        <div class="alert alert-danger py-2 small mt-2 mb-0 d-none" role="alert" data-send-error data-foms-no-autodismiss></div>
+        <div class="alert alert-success py-2 small mt-2 mb-0 d-none" role="status" data-send-status data-foms-no-autodismiss></div>
+        <div class="border rounded p-2 mt-2 d-none" data-self-sms-box>
+          <div class="small fw-semibold mb-1">내 휴대폰으로 보낼 문자 · 받는 분 <span data-self-sms-to></span></div>
+          <label class="visually-hidden" for="dw-self-sms-text">보낼 문자 내용</label>
+          <textarea class="form-control form-control-sm" id="dw-self-sms-text" rows="8" readonly></textarea>
+          <div class="d-flex gap-2 flex-wrap mt-2">
+            <button type="button" class="btn btn-primary btn-sm" data-self-sms-copy>문자 내용 복사</button>
+            <a class="btn btn-outline-secondary btn-sm" href="#" data-self-sms-open>문자 앱 열기</a>
+          </div>
+          <div class="form-text">PC 에 '휴대폰과 연결'이 있으면 [문자 앱 열기]로 바로 보낼 수 있어요. 없으면 복사해서 휴대폰 문자로 보내 주세요.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+        <button type="button" class="btn btn-primary" data-send-submit>알림톡 보내기</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if 'ok' in cs_keys or 'ok_no_customer' in cs_keys or can_confirm_receipt %}
+{# (나) 고객컨펌 완료 — [고객컨펌 완료](보내기 전 · 보낸 뒤)가 같은 시트를 연다. #}
+<div class="modal fade" id="dwCustomerOkModal" tabindex="-1" aria-hidden="true" aria-labelledby="dwCustomerOkTitle"
+  data-order-id="{{ order.id }}"
+  data-round-label="{{ cs_round_label }}"
+  data-mode="{{ 'customer' if cs.sent_this_round else 'no_customer' }}">
+  <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down{{ ' modal-lg modal-dialog-scrollable' if (ok_scope is defined and ok_scope.show) else '' }}">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title dw-fh-ok-title" id="dwCustomerOkTitle" data-ok-title>고객컨펌 완료</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+      </div>
+      <div class="modal-body">
+        {# ①제품 ②최종 생산 도면(설계서 2026-10-12 §5) — 고를 거리가 있을 때만. 줄은 drawing-ok-scope.js 가 data-ok-scope 로 그린다. #}
+        {% if ok_scope is defined and ok_scope.show %}
+        <div class="dw-ok-scope" data-ok-scope="{{ ok_scope|tojson|forceescape }}">
+          <div class="dw-ok-scope__cols">
+            <section><h6 class="dw-ok-scope__head">① 제품 — 생산할까요?</h6><div class="dw-ok-scope__list" data-ok-items></div></section>
+            <section><h6 class="dw-ok-scope__head">② 최종 생산 도면 — 공장으로 갈 것만</h6><div class="dw-ok-scope__list" data-ok-drawings></div></section>
+          </div>
+          <div class="dw-ok-scope__sum" data-ok-sum aria-live="polite"></div>
+        </div>
+        {% endif %}
+        {# 고객이 어떻게 확인했는지(경로) 칸은 뺐다 — 메모만 남긴다(2026-12-15 사장님). #}
+        <div class="dw-fh-ok-field">
+          <label class="dw-fh-ok-label" for="dw-ok-note">메모</label>
+          <input type="text" class="dw-fh-ok-input" id="dw-ok-note" maxlength="200" autocomplete="off" placeholder="예: 이대로 해 주세요">
+        </div>
+        {# 확정 = 고객컨펌 완료까지. 생산 넘기기는 도면팀이 최종 도면을 올린 뒤 한다(2026-12-15 사장님 · 시안 Sales). #}
+        <div class="dw-fh-ok-notice" data-ok-no-approve>누르면 도면팀에 알림이 가요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.</div>
+        <div class="alert alert-danger py-2 small mt-2 mb-0 d-none" role="alert" data-ok-error data-foms-no-autodismiss></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="dw-fh-btn dw-fh-btn--quiet" data-bs-dismiss="modal">닫기</button>
+        <button type="button" class="dw-fh-btn dw-fh-btn--confirm" data-ok-submit>고객컨펌 완료</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% set hv = cs.handover|default({}) %}
+{% if hv.show and hv.ready and 'approve_confirm' in cs_keys %}
+{# 생산으로 넘기기 확인 창(시안 Handover · 2026-12-15) — 도면팀이 최종 도면을 다 올린 뒤 [생산으로 넘기기]가 연다.
+   값은 drawing_handover_view 뿐, 작은 그림은 휴대폰 도면 목록(mobile_handoff_files)을 그대로 쓴다. 경로는 보이지 않는다. #}
+{% set hv_files = mobile_handoff_files|default([]) %}
+<div class="modal fade" id="dwHandoverModal" tabindex="-1" aria-hidden="true" aria-labelledby="dwHandoverTitle"
+  data-order-id="{{ order.id }}">
+  <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down dw-fh-dialog">
+    <div class="modal-content dw-fh-modal">
+      <h2 class="dw-fh-modal__title" id="dwHandoverTitle">③ 생산으로 넘길까요?</h2>
+      <div class="dw-fh-modal__facts" data-handover-facts>
+        <div>#{{ order.id }}{% if cs_customer %} {{ cs_customer }}{% endif %}</div>
+        <div><span class="dw-fh-label">고객 컨펌</span> · {{ hv.confirmed_day }}{% if hv.confirmed_by %} {{ hv.confirmed_by }}{% endif %}</div>
+        <div><span class="dw-fh-label">최종 도면</span> · {{ hv.total }}장 모두 올림{% if hv.uploaded_day %} · {{ hv.uploaded_day }}{% if hv.uploaded_by %} {{ hv.uploaded_by }}{% endif %}{% endif %}</div>
+      </div>
+      {% if hv_files %}
+      <div class="dw-fh-thumbs" data-handover-thumbs>
+        {% for f in hv_files[:4] %}
+        <span class="dw-fh-thumb">{% if f.is_image and f.view_url %}<img src="{{ f.thumb_url or f.view_url }}" alt="{{ f.no }}번 도면" loading="lazy" decoding="async">{% endif %}</span>
+        {% endfor %}
+        {% if hv_files|length > 4 %}<span class="dw-fh-thumb dw-fh-thumb--more" data-handover-more>+{{ hv_files|length - 4 }}</span>{% endif %}
+      </div>
+      {% endif %}
+      <div class="dw-fh-modal__note" data-handover-note>넘기면 생산 단계로 바뀌고 영업 담당에게 알림이 가요. 생산 화면에는 이 최종 도면 {{ hv.total }}장만 보여요.</div>
+      <div class="alert alert-danger py-2 mb-0 d-none dw-fh-modal__error" role="alert" data-handover-error data-foms-no-autodismiss></div>
+      <div class="dw-fh-actions">
+        <button type="button" class="dw-fh-btn dw-fh-btn--quiet" data-bs-dismiss="modal">아직이요</button>
+        <button type="button" class="dw-fh-btn dw-fh-btn--go" data-handover-submit>생산으로 넘기기</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if 'edit_revision' in cs_keys %}
+{# 요청 고치기(Q5-③) — 도면팀이 반영 체크하기 전의 마지막 수정요청을 고친다. POST request-revision/edit. #}
+<div class="modal fade" id="dwRevisionEditModal" tabindex="-1" aria-hidden="true" aria-labelledby="dwRevisionEditTitle"
+  data-order-id="{{ order.id }}"
+  data-drawing-count="{{ drawing_files|length if drawing_files else 0 }}"
+  data-edit-revision="{{ (cs.edit_revision or {})|tojson|forceescape }}">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="dwRevisionEditTitle"><i class="fas fa-pen"></i> 수정요청 고치기</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-primary py-2 small" data-foms-no-autodismiss>도면팀이 아직 확인하기 전이라 고칠 수 있어요. 고친 내용은 도면팀에 다시 알려요.</div>
+        {% if drawing_files and drawing_files|length > 1 %}
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">어느 도면이요? <span class="fw-normal">도면이 2장 이상이면 꼭 골라요</span></div>
+          {% for f in drawing_files %}
+          {% set fkey = (f.get('key') if f is mapping else '') or '' %}
+          {% if fkey %}
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="dw-edit-target" id="dw-edit-target-{{ loop.index }}" value="{{ fkey }}">
+            <label class="form-check-label small" for="dw-edit-target-{{ loop.index }}">{{ loop.index }}번 · {{ (f.get('filename') if f is mapping else '') or '-' }}</label>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-muted mb-1" for="dw-edit-note">요청 내용 (필수)</label>
+          <textarea class="form-control" id="dw-edit-note" rows="4"></textarea>
+        </div>
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">지금 붙어 있는 사진·파일 <span class="fw-normal">(빼려면 체크를 풀어요)</span></div>
+          <div class="small" data-edit-files></div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold text-muted mb-1" for="dw-edit-new-files">사진·파일 더 붙이기 (선택)</label>
+          <input type="file" class="form-control form-control-sm" id="dw-edit-new-files" multiple>
+        </div>
+        {# 올리는 동안 보이는 줄 — 공용 업로드의 진행 막대(#dw-revision-progress)는 닫힌 수정요청 창 안이라 안 보인다. #}
+        <div class="small text-primary mt-2 d-none" role="status" aria-live="polite" data-edit-status></div>
+        <div class="alert alert-danger py-2 small mt-2 mb-0 d-none" role="alert" data-edit-error data-foms-no-autodismiss></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+        <button type="button" class="btn btn-primary" data-edit-submit>고친 요청 보내기</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if can_cancel_transfer and (cs.cancel_warning_text_pc or cs.cancel_warning_text_mobile) %}
+{# 전달 취소 경고(§3.4 · Q4 경고만 · Q5-④) — 인라인 cancelTransfer 가 폭에 맞는 문구를 넣고 연다.
+   모바일 [전달 취소]도 PC #btn-cancel-transfer 를 대신 누르므로 같은 시트가 뜬다. #}
+<div class="modal fade" id="dwCancelWarnModal" tabindex="-1" aria-hidden="true" aria-labelledby="dwCancelWarnTitle"
+  data-order-id="{{ order.id }}">
+  <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="dwCancelWarnTitle">전달을 취소할까요?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-warning small mb-2" data-cancel-warn-text data-foms-no-autodismiss>{{ cs.cancel_warning_text_pc or cs.cancel_warning_text_mobile }}</div>
+        <div class="alert alert-danger py-2 small mb-0 d-none" role="alert" data-cancel-warn-error data-foms-no-autodismiss></div>
+      </div>
+      <div class="modal-footer flex-wrap">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+        <button type="button" class="btn btn-outline-danger" data-cancel-transfer-confirm>그래도 취소</button>
+        <button type="button" class="btn btn-danger" data-dw-urgent-call data-order-id="{{ order.id }}"
+          data-urgent-team="SALES"
+          data-urgent-message="고객에게 보낸 {{ cs_round_label }} 도면을 전달 취소하려고 해요. 확인 부탁드려요.">
+          <i class="fas fa-bolt"></i> 영업에게 먼저 알리기 (긴급 호출)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{# PC 긴급 호출 창(#dwUrgentCallModal)은 지웠다 — [data-dw-urgent-call] 은 공용 긴급 호출 창(partials/shared/urgent_call.html)을 연다(SPEC 2026-10-01). #}

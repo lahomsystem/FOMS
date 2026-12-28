@@ -1,0 +1,135 @@
+/* 작성 중인 주문(초안)을 되찾는 줄. 휴대폰 홈 화면 맨 위에 보인다. */
+@import './notice-box.css';
+
+.foms-draft-resume {
+  margin: var(--foms-space-2, 8px) var(--foms-space-3, 12px) 0;
+  /* 홈 본문은 격자라, 이 줄이 없으면 안에 든 것의 가장 좁은 폭보다 줄어들지 못한다. 주소는 한 줄로 길게
+     놓이므로 주소가 긴 초안이 있으면 격자가 넓어져 홈 화면 전체가 오른쪽으로 밀린다. */
+  min-width: 0;
+  max-width: 100%;
+}
+
+.foms-draft-resume[hidden] {
+  display: none;
+}
+
+.foms-draft-resume__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--foms-space-2, 8px);
+  width: 100%;
+  min-height: 44px; /* 터치 영역 기준 */
+  padding: var(--foms-space-2, 8px) var(--foms-space-3, 12px);
+  font-size: var(--foms-font-size-sm, 13px);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.foms-draft-resume__hint {
+  font-weight: 400;
+  color: var(--foms-color-warning-700, #b45309);
+}
+
+.foms-draft-resume__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--foms-space-2, 8px);
+  margin-top: var(--foms-space-2, 8px);
+}
+
+.foms-draft-resume__sheet[hidden] {
+  display: none;
+}
+
+.foms-draft-resume__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--foms-space-2, 8px) var(--foms-space-3, 12px);
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--foms-radius-md, 8px);
+  background: var(--foms-surface-raised, #ffffff);
+  color: inherit;
+  text-decoration: none;
+}
+
+.foms-draft-resume__row-head {
+  display: flex;
+  align-items: center;
+  gap: var(--foms-space-2, 8px);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* 고객명이 아주 길어도 줄 폭을 밀지 않게 한다(주소와 같은 이유). */
+.foms-draft-resume__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foms-draft-resume__name {
+  font-size: var(--foms-font-size-sm, 13px);
+  font-weight: 600;
+}
+
+.foms-draft-resume__badge {
+  padding: 1px 6px;
+  border-radius: var(--foms-radius-sm, 4px);
+  background: var(--foms-color-warning-500, #f59e0b);
+  color: #ffffff;
+  font-size: var(--foms-font-size-xs, 12px);
+  font-weight: 600;
+}
+
+.foms-draft-resume__meta,
+.foms-draft-resume__address {
+  font-size: var(--foms-font-size-xs, 12px);
+  color: var(--foms-text-tertiary, #6b7280);
+}
+
+.foms-draft-resume__address {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 행(이어쓰기 링크) + 지우기 버튼을 한 줄에 세운다. 버튼을 링크 안에 넣으면 휴대폰에서
+   누를 때 링크까지 눌리므로 나란히 둔다. */
+.foms-draft-resume__item {
+  display: flex;
+  align-items: stretch;
+  gap: var(--foms-space-2, 8px);
+}
+
+.foms-draft-resume__item .foms-draft-resume__row {
+  flex: 1 1 auto;
+  min-width: 0; /* 없으면 긴 주소가 줄지 않아 목록이 옆으로 삐져나온다 */
+}
+
+/* 지우면 되돌릴 수 없어서 빨간색으로 구분한다. */
+.foms-draft-resume__delete {
+  flex: 0 0 auto;
+  width: 44px;
+  min-height: 44px; /* 터치 영역 기준 */
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--foms-radius-md, 8px);
+  background: var(--foms-surface-raised, #ffffff);
+  color: var(--foms-color-danger-600, #dc2626);
+  font-size: var(--foms-font-size-sm, 13px);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.foms-draft-resume__delete:active {
+  background: var(--foms-color-danger-50, #fef2f2);
+}
+
+.foms-draft-resume__delete[disabled],
+.foms-draft-resume__delete[aria-busy="true"] {
+  opacity: 0.5;
+  cursor: default;
+}

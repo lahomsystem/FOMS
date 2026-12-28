@@ -1,0 +1,58 @@
+{
+  "read_repay_expected": {
+    "why": "표시를 읽고 적는 되풀이를 한 함수로 모았다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_표시를_읽고_적고_지우는_것이_같다"
+  },
+  "set_repay_expected": {
+    "why": "표시를 읽고 적는 되풀이를 한 함수로 모았다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_표시를_읽고_적고_지우는_것이_같다"
+  },
+  "clear_repay_expected": {
+    "why": "표시를 읽고 적는 되풀이를 한 함수로 모았다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_표시를_읽고_적고_지우는_것이_같다"
+  },
+  "read_repay_settled": {
+    "why": "표시를 읽고 적는 되풀이를 한 함수로 모았다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_표시를_읽고_적고_지우는_것이_같다"
+  },
+  "set_repay_settled": {
+    "why": "표시를 읽고 적는 되풀이를 한 함수로 모았다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_표시를_읽고_적고_지우는_것이_같다"
+  },
+  "clear_repay_settled": {
+    "why": "표시를 읽고 적는 되풀이를 한 함수로 모았다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_표시를_읽고_적고_지우는_것이_같다"
+  },
+  "_claim_of": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_난수_가게의_목록이_같다"
+  },
+  "_discard_verdict": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_난수_가게의_휴지통_판정이_같다"
+  },
+  "find_ghost_orders": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_모두_취소된_주문의_목록과_판정이_같다"
+  },
+  "find_partial_claim_orders": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_일부만_취소된_주문의_목록과_까닭이_같다"
+  },
+  "find_repay_candidate_links": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_재결제일_수_있는_집이_같다"
+  },
+  "judge_order_discard": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_난수_가게의_휴지통_판정이_같다"
+  },
+  "run_reconcile": {
+    "why": "긴 함수를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_정리한_결과가_같다"
+  },
+  "_alive_house_text": {
+    "why": "몸은 그대로고, 관계 이름표를 axes.py 에서 가져온다",
+    "test": "tests/areas/naver/test_twin_j2.py::test_모두_취소된_주문의_목록과_판정이_같다"
+  }
+}

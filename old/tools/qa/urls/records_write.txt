@@ -1,0 +1,10 @@
+# 되돌리기: 사유 없음 · 남의 기록 · 되돌릴 수 없는 종류 · 없는 기록 · 되돌림
+POST /api/orders/4/change-events/3/compensate {"reason": " "} => 400
+@cs_manager POST /api/orders/4/change-events/3/compensate {"reason": "남의 것"} => 403
+@sales POST /api/orders/1/change-events/1/compensate {"reason": "종류가 다름"} => 400
+@sales POST /api/orders/1/change-events/999/compensate {"reason": "없는 기록"} => 404
+@sales POST /api/orders/4/change-events/3/compensate {"reason": "잘못 골랐음"}
+@sales POST /api/orders/4/change-events/3/compensate {"reason": "한 번 더"} => 409
+@sales /change-logs
+@sales /api/me/change-events?limit=200
+/security_logs?search=%EB%90%98%EB%8F%8C%EB%A6%AC%EA%B8%B0

@@ -1,0 +1,96 @@
+{
+  "moves": {
+    "foms/core/records/security.py": {
+      "about": "누가 무엇을 했는지 보안 기록에 남긴다.",
+      "from": [
+        "foms/services/security_log_writer.py:*"
+      ]
+    },
+    "foms/core/records/audit.py": {
+      "about": "기록에 남길 내용을 다듬어 적는다.",
+      "from": [
+        "foms/services/audit_writer.py:*"
+      ]
+    },
+    "foms/core/records/errors.py": {
+      "about": "잡아서 넘긴 오류를 기록한다.",
+      "from": [
+        "foms/services/error_logging.py:*"
+      ]
+    },
+    "foms/core/records/activity.py": {
+      "about": "직원이 마지막으로 쓴 때를 적는다.",
+      "from": [
+        "foms/services/user_activity.py:*"
+      ]
+    },
+    "foms/core/records/order_context.py": {
+      "about": "주문 기록에 함께 적을 주문 정보를 모은다.",
+      "from": [
+        "foms/services/orders/audit_order_context.py:*"
+      ]
+    },
+    "foms/core/records/order_action.py": {
+      "about": "주문에 한 일을 기록에 남긴다.",
+      "from": [
+        "foms/services/orders/order_action_audit.py:*"
+      ]
+    },
+    "foms/core/records/labels.py": {
+      "about": "기록에 남은 행동과 칸의 이름을 직원이 쓰는 말로 적어 둔다.",
+      "from": [
+        "foms/services/audit_message_display.py:FIELD_LABELS",
+        "foms/services/audit_message_display.py:ACTION_LABELS",
+        "foms/services/audit_message_display.py:field_label",
+        "foms/services/audit_message_display.py:action_label"
+      ]
+    },
+    "foms/core/records/words.py": {
+      "about": "기록 한 줄을 사람이 읽는 글로 바꾼다.",
+      "from": [
+        "foms/services/audit_message_display.py:_CODE_LABEL_MAPS",
+        "foms/services/audit_message_display.py:_CHECKLIST_FIELDS",
+        "foms/services/audit_message_display.py:_EMPTY_TOKENS",
+        "foms/services/audit_message_display.py:_EMPTY_DISPLAY",
+        "foms/services/audit_message_display.py:_EMPTY_BEFORE_DISPLAY",
+        "foms/services/audit_message_display.py:_EMPTY_CONTENT_DISPLAY",
+        "foms/services/audit_message_display.py:_LONG_TEXT_LIMIT",
+        "foms/services/audit_message_display.py:_LEGACY_FIELD_CHANGE_RE",
+        "foms/services/audit_message_display.py:_LEGACY_STATUS_CHANGE_RE",
+        "foms/services/audit_message_display.py:_ORDER_MENTION_RE",
+        "foms/services/audit_message_display.py:_summarize_text",
+        "foms/services/audit_message_display.py:_format_availability",
+        "foms/services/audit_message_display.py:_format_structured_text",
+        "foms/services/audit_message_display.py:_salvage_clipped_json",
+        "foms/services/audit_message_display.py:format_value",
+        "foms/services/audit_message_display.py:order_label",
+        "foms/services/audit_message_display.py:describe_field_change",
+        "foms/services/audit_message_display.py:describe_action",
+        "foms/services/audit_message_display.py:describe_order_action",
+        "foms/services/audit_message_display.py:extract_order_ids",
+        "foms/services/audit_message_display.py:_annotate_order_mentions",
+        "foms/services/audit_message_display.py:humanize_message",
+        "foms/services/audit_message_display.py:collect_order_ids"
+      ]
+    },
+    "foms/core/records/changes.py": {
+      "about": "주문에서 바뀐 자리를 \"무엇이 무엇에서 무엇으로\" 꼴로 적는다.",
+      "from": [
+        "foms/services/audit_message_display.py:PATH_LABELS",
+        "foms/services/audit_message_display.py:_ITEM_PATH_RE",
+        "foms/services/audit_message_display.py:_PATH_VALUE_FIELD",
+        "foms/services/audit_message_display.py:path_label",
+        "foms/services/audit_message_display.py:MIRROR_DERIVED_TO_INPUT",
+        "foms/services/audit_message_display.py:resolve_mirror_rows",
+        "foms/services/audit_message_display.py:is_first_fill_row",
+        "foms/services/audit_message_display.py:_format_money_text",
+        "foms/services/audit_message_display.py:describe_change",
+        "foms/services/audit_message_display.py:summarize_changes"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}

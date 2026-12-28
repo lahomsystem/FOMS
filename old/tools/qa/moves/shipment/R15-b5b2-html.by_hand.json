@@ -1,0 +1,26 @@
+{
+  "templates/shipment/dashboard.html": {
+    "why": "겉 틀을 옛 출고 틀을 거치지 않고 바로 쓴다. 옛 출고 스크립트 묶음을 부르던 줄은 본문 끝의 새 묶음 하나로 바뀌었다. 옛 틀에 자리가 없어 실리지 않던 덩이는 옮기지 않았다",
+    "test": "tests/areas/ship_board/test_page_html.py::test_싣는_파일은_정해_둔_차례대로다"
+  },
+  "templates/shipment/partials/dashboard_fragment.html": {
+    "why": "본문을 새 파일로 부르고 옛 출고 스크립트 묶음은 부르지 않는다. 나머지 싣는 파일과 차례는 같다",
+    "test": "tests/areas/ship_board/test_page_html.py::test_싣는_파일은_정해_둔_차례대로다"
+  },
+  "templates/shipment/partials/dashboard_main.html": {
+    "why": "큰 덩이를 새 파일 여섯으로 나눠 부르고, 옛 출고 CSS 와 스크립트를 새 묶음으로 싣는다. 그린 화면의 글과 태그는 같다",
+    "test": "tests/areas/ship_board/test_page_html.py::test_틀이_옛것과_같다"
+  },
+  "templates/shipment/partials/dashboard_main.html:81-172": {
+    "why": "그릴지 정하는 조건은 부르는 쪽(body.html)으로 옮기고, 안에서 부르는 협력사 단추는 새 파일로 바꿨다. 그린 화면의 글과 태그는 같다",
+    "test": "tests/areas/ship_board/test_page_html.py::test_틀이_옛것과_같다"
+  },
+  "templates/shipment/partials/dashboard_main.html:207-254": {
+    "why": "진행 막대 두 곳의 태그에 적던 높이와 처음 폭을 같은 값으로 표 CSS 파일에 옮겼다",
+    "test": "tests/areas/ship_board/test_page_html.py::test_진행_막대의_모양은_CSS_파일에_같은_값으로_있다"
+  },
+  "templates/shipment/partials/dashboard_main.html:375-410": {
+    "why": "막대의 폭을 태그의 모양 글로 적지 않으려고 span 을 폭 속성이 있는 svg 로 바꿨다. 폭의 셈은 같다",
+    "test": "tests/areas/ship_board/test_page_html.py::test_남은_자수_막대의_폭은_옛것과_같다"
+  }
+}

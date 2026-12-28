@@ -1,0 +1,74 @@
+{# 도면 탭 — 우리 도면 작업실 휴대폰 화면과 같은 차례: 차례 띠 → 단계 → 도면 목록(번호) →
+   수정 요청 → 주고받은 기록(최신이 위, 왼쪽 저희 · 오른쪽 이 회사). 값은 foms/services/partners/drawing_tab.py 가
+   협력사에게 보여도 되는 것만 고른다. "도면 확인했어요" · "이대로 만들어 주세요"는 아래 고정 줄(order_actions.html).
+   그림 도면은 고객 공유 화면과 같은 갤러리(우리 조각 · lightbox), PDF 등은 파일 줄. #}
+{% set dt = drawing_tab %}
+<section class="pp-dturn pp-dturn--{{ dt.turn.tone }}" data-pp-drawing-turn="{{ dt.turn.tone }}">
+    <span class="pp-dturn__dot" aria-hidden="true"></span>
+    <div>
+        <h3 class="pp-dturn__label">{{ dt.turn.label }}</h3>
+        <p class="pp-dturn__sub">{{ dt.turn.sub }}</p>
+    </div>
+</section>
+{% if revision_pending %}
+<div class="alert alert-warning py-2 small" role="status" data-pp-revision-wait>
+    <div class="fw-bold">{% if revision_pending.by_partner %}수정 요청을 보냈어요{% else %}저희 쪽에서 도면을 고치고 있어요{% endif %}{% if revision_pending.at %} <span class="fw-normal text-muted">{{ revision_pending.at }}</span>{% endif %}</div>
+    {% if revision_pending.note %}<div class="mt-1">“{{ revision_pending.note }}”</div>{% endif %}
+</div>
+{% endif %}
+<ol class="pp-dsteps" aria-label="도면 진행">
+    {% for s in dt.steps %}<li class="pp-dsteps__item is-{{ s.state }}"><span class="pp-dsteps__dot" aria-hidden="true">{% if s.state == 'done' %}<i class="fas fa-check"></i>{% else %}{{ loop.index }}{% endif %}</span><span class="pp-dsteps__label">{{ s.label }}</span></li>{% endfor %}
+</ol>
+<div class="pp-dhead"><span class="fw-bold"><i class="fas fa-compass-drafting"></i> 최종 도면{% if dt.count %} {{ dt.count }}장{% endif %}</span>{% if drawing_round %}<span class="text-muted small">{{ drawing_round }}</span>{% endif %}</div>
+{% if final_drawings %}
+{% if drawing_cards %}
+<div class="pp-drawing-gallery" data-pp-drawing-gallery>
+{% with drawing_preview_cards = drawing_cards, share_mode = True %}{% include 'drawing/partials/drawing_mobile_v2_gallery.html' %}{% endwith %}
+<p class="small text-muted mb-2">그림을 누르면 크게 보고 옆으로 넘길 수 있습니다. 오른쪽 위 단추로 저장합니다.</p>
+</div>
+{% endif %}
+{% if drawing_files %}
+<ul class="pp-files" data-pp-drawing-files>
+    {% for f in drawing_files %}<li><a href="{{ f.url }}" target="_blank" rel="noopener">{{ f.label }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+{% if can_receive and final_drawings|length > 1 %}
+{# 진행할 도면 고르기 — 우리 영업 확정 창처럼. 체크를 푼 도면은 최종 도면에서 빠진다. #}
+<fieldset class="pp-dpick" data-pp-receive-pick>
+    <legend class="pp-dpick__title">진행할 도면</legend>
+    <p class="small text-muted mb-1">진행하지 않을 도면은 체크를 풀어 주세요. 뺀 도면은 만들지 않습니다.</p>
+    {% for f in final_drawings %}<label class="pp-dpick__row"><input type="checkbox" class="form-check-input" value="{{ f.key }}" data-pp-pick-no="{{ f.no }}" checked> {{ f.label }}</label>{% endfor %}
+</fieldset>
+{% endif %}
+{% if can_receive %}<p class="small text-muted">고칠 곳이 있으면 "수정 요청 보내기"를, 괜찮으면 아래 "도면 확인했어요"를 눌러 주세요.</p>{% endif %}
+{% if can_approve %}<p class="small text-muted">"이대로 만들어 주세요"를 누르면 {{ '이 도면과 옵션대로' if option_review else '이 도면대로' }} 제작을 시작합니다. 누른 사람과 시각이 남습니다.</p>{% endif %}
+{% if option_review %}{% include "partner_portal/partials/order_options.html" %}{% endif %}
+{% else %}
+<p class="small text-muted">아직 최종 도면이 없습니다. 저희 도면팀이 올리면 여기에 보입니다.</p>
+{% endif %}
+{% if can_revise %}
+<form class="mt-3" data-pp-post-url="{{ url_for('partner_api.request_revision', order_id=view.id) }}" data-pp-confirm="도면팀에 수정 요청을 보낼까요?" novalidate>
+    <div class="row g-2">
+        <div class="col-12"><label class="form-label mb-1" for="ppRevisionNote">고칠 곳{% if dt.count > 1 %} <span class="text-muted small">(몇 번 도면인지 적어 주세요)</span>{% endif %}</label><textarea id="ppRevisionNote" class="form-control form-control-sm" name="note" rows="3" maxlength="2000" required placeholder="예: 2번 도면 화장대 서랍 2단을 3단으로"></textarea></div>
+        <div class="col-md-8"><label class="form-label mb-1" for="ppRevisionPhotos">참고 사진(선택, 10장까지)</label><input id="ppRevisionPhotos" class="form-control form-control-sm" type="file" name="photos" multiple accept="image/*"></div>
+        <div class="col-md-4 d-flex align-items-end"><button type="submit" class="btn btn-sm btn-outline-primary w-100">수정 요청 보내기</button></div>
+    </div>
+    <p class="pp-status" data-pp-status role="status" aria-live="polite"></p>
+</form>
+{% endif %}
+<section class="pp-dthread" aria-label="도면 주고받은 기록" data-pp-drawing-thread>
+    <div class="pp-dhead"><span class="fw-bold"><i class="fas fa-comments"></i> 주고받은 기록</span></div>
+    {% for e in dt.thread %}
+    <article class="pp-dthread__msg pp-dthread__msg--{{ e.side }}">
+        <div class="pp-dthread__who">{{ e.who }}</div>
+        <div class="pp-dthread__bubble">
+            <span class="pp-dthread__tag">{{ e.tag }}</span>
+            {% if e.note %}<p class="pp-dthread__note">{{ e.note }}</p>{% endif %}
+            {% if e.refs %}<div class="pp-dthread__refs" data-foms-lightbox-gallery>{% for r in e.refs %}<a class="pp-dthread__ref" href="{{ r.url }}"{% if r.is_image %} data-foms-lightbox-src="{{ r.url }}"{% else %} target="_blank" rel="noopener"{% endif %} aria-label="참고 사진 {{ loop.index }} 열기">{% if r.is_image %}<img src="{{ r.thumb_url or r.url }}" alt="" loading="lazy" decoding="async">{% else %}<i class="fas fa-file-lines" aria-hidden="true"></i>{% endif %}</a>{% endfor %}</div>{% endif %}
+            {% if e.at_text %}<time class="pp-dthread__time">{{ e.at_text }}</time>{% endif %}
+        </div>
+    </article>
+    {% else %}
+    <p class="small text-muted mb-0">아직 주고받은 기록이 없습니다.</p>
+    {% endfor %}
+</section>

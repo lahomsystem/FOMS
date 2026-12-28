@@ -1,0 +1,50 @@
+# 생산 첫 화면과 작업 시트를 열기만 하는 장면. 모든 크기에서 연다.
+#   python -X utf8 tools/qa/compare_area.py production_floor <새 코드 폴더> screens --only 'screens-pages-*'
+
+# 태블릿은 첫 화면을 한 번 연 뒤에야 저장 단추가 나온다.
+@lead /erp/production/home
+@lead /erp/production/home
+@lead /erp/production/home?day=2026-12-17
+@lead /erp/production/home?day=2026-12-18
+@lead /erp/production/home?day=2026-12-19
+@lead /erp/production/home?day=2026-12-21
+@lead /erp/production/home?view=day&day=2026-12-17
+@lead /erp/production/home?factory=2&day=2026-12-18
+@lead /erp/production/home?tab=parts
+@lead /erp/production/home?tab=crew
+@lead /erp/production/home?tab=mine
+@lead /erp/production/home?tab=steps
+@lead /erp/production/home?tab=changes
+@lead /erp/production/home?tab=all
+@lead /erp/production/home?tab=all&done=1
+@lead /erp/production/home?tab=defects
+@lead /erp/production/home?focus_order=7
+@admin /erp/production/home
+@admin /erp/production/home?tab=parts
+@cutter /erp/production/home
+@cutter /erp/production/home?tab=mine
+@cutter /erp/production/home?tab=parts
+@assembler /erp/production/home?tab=parts
+@inspector /erp/production/home?tab=parts
+@english /erp/production/home
+@english /erp/production/home?tab=mine
+@english /erp/production/home?tab=parts
+@viewer /erp/production/home
+@viewer /erp/production/home?tab=parts
+@freelancer /erp/production/home
+@lead /erp/production/sheet/1
+@lead /erp/production/sheet/3
+@lead /erp/production/sheet/4
+@lead /erp/production/sheet/6
+@lead /erp/production/sheet/7
+@lead /erp/production/sheet/10
+@lead /erp/production/sheet/12
+@lead /erp/production/sheet/15
+@lead /erp/production/sheet/17
+@lead /erp/production/sheet/24
+@lead /erp/production/sheet/36
+@lead /erp/production/sheet/37
+@cutter /erp/production/sheet/1
+@english /erp/production/sheet/29
+@viewer /erp/production/sheet/1
+@sales /erp/production/sheet/7

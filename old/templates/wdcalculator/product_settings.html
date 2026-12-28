@@ -1,0 +1,672 @@
+{% extends "wdcalculator/layout.html" %}
+
+{% block title %}제품 설정 - 가구 견적 계산기{% endblock %}
+
+{% block styles %}
+{{ super() }}
+<style>
+    /* 참조 파일 스타일 반영 */
+    .card-header button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .card-header button.active {
+        font-weight: bold;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    
+    .header-primary {
+        background: linear-gradient(135deg, #0dcaf0 0%, #0aa2c0 100%);
+        color: white;
+    }
+    
+    .border-left-primary {
+        border-left: 4px solid #0dcaf0;
+    }
+    
+    .product-row {
+        background-color: rgba(13, 202, 240, 0.03) !important;
+        border-left: 3px solid #0dcaf0;
+    }
+    
+    .product-row:hover {
+        background-color: rgba(13, 202, 240, 0.08) !important;
+    }
+    
+    .price-input-group {
+        display: none;
+    }
+    
+    .price-input-group.show {
+        display: block;
+    }
+    
+    .additional-option-item {
+        background-color: #f8f9fa;
+        padding: 0.5rem;
+        margin-bottom: 0.5rem;
+        border-radius: 4px;
+        border: 1px solid #dee2e6;
+    }
+    
+    /* 작업 버튼 스타일 */
+    .d-flex.gap-1 {
+        gap: 0.25rem;
+    }
+    
+    .d-flex.gap-1 .btn {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    
+    /* 테이블 작업 컬럼 스타일 */
+    table th:last-child,
+    table td:last-child {
+        min-width: 180px;
+    }
+    
+    /* 비고 카테고리 목록 컨테이너 스타일 */
+    #notesCategoriesListContainer {
+        width: 100%;
+        overflow-x: auto;
+    }
+    
+    #notesCategoriesListContainer .table-responsive {
+        display: block !important;
+        width: 100% !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    #notesCategoriesListContainer table {
+        display: table !important;
+        width: 100% !important;
+        margin-bottom: 0;
+    }
+    
+    #notesCategoriesListContainer table tbody {
+        display: table-row-group !important;
+    }
+    
+    #notesCategoriesListContainer table tr {
+        display: table-row !important;
+    }
+    
+    #notesCategoriesListContainer table td,
+    #notesCategoriesListContainer table th {
+        display: table-cell !important;
+    }
+    /* WDCalculator 모바일: 테이블 → 카드 전환 (2026-03 계획) */
+    @media (max-width: 992px) {
+        .wdcalc-mobile-card-table thead { display: none; }
+        .wdcalc-mobile-card-table tbody tr {
+            display: block;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+            padding: 0.75rem;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,.06);
+        }
+        .wdcalc-mobile-card-table tbody td {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.4rem 0;
+            border: none;
+            border-bottom: 1px solid #f5f5f5;
+            font-size: 0.95rem;
+        }
+        .wdcalc-mobile-card-table tbody td:last-child { border-bottom: none; }
+        .wdcalc-mobile-card-table tbody td::before {
+            content: attr(data-label);
+            font-weight: 600;
+            color: #6c757d;
+            flex: 0 0 auto;
+            margin-right: 8px;
+            font-size: 0.85rem;
+        }
+        .wdcalc-mobile-card-table .form-control,
+        .wdcalc-mobile-card-table .btn { min-height: 44px; }
+    }
+</style>
+<link rel="stylesheet" href="{{ asset_url('css/wdcalculator/product-settings-mobile.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="fas fa-cog text-info"></i> 제품 설정</h1>
+        <div>
+            <a href="{{ url_for('wdcalculator.wdcalculator') }}" class="btn btn-info">
+                <i class="fas fa-calculator"></i> 견적 계산기
+            </a>
+        </div>
+    </div>
+
+    {% if current_user and current_user.role == 'ADMIN' %}
+    <!-- 계산기에 없어 담당자에게 넘긴 가구(관리자만 — 설계서 2026-12-16-quote-missing-product-admin-add, 목록이 비면 숨김) -->
+    <div class="row mb-4 d-none" id="missingProductsCard" data-url="{{ url_for('cs_agent_admin_api.cs_agent_missing_products') }}">
+        <div class="col-12">
+            <div class="card shadow border-left-warning">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-inbox me-2"></i>AI 상담에서 계산기에 없어 담당자에게 넘긴 가구 (최근 30일)
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-2">
+                            <thead>
+                                <tr><th>가구 이름</th><th>건수</th><th>마지막 날짜</th><th></th></tr>
+                            </thead>
+                            <tbody id="missingProductsBody"></tbody>
+                        </table>
+                    </div>
+                    <small class="form-text text-muted">[계산기에 넣기]를 누르면 아래 제품 추가 칸에 이름이 채워집니다. 값과 견적 규칙을 넣고 저장해 주세요.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 제품 추가 폼 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow border-left-primary">
+                <div class="card-header py-3 header-primary">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-plus-circle me-2"></i>제품 추가
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <form id="productForm">
+                        <input type="hidden" id="productId" name="id" value="">
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="productName" class="form-label">제품명 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="productName" name="name" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="productCategory" class="form-label">카테고리</label>
+                                <input type="text" class="form-control" id="productCategory" name="category" list="productCategoryList" placeholder="예: 붙박이장, 몰딩, 주방">
+                                <datalist id="productCategoryList">
+                                    {% for p in products if p.category %}<option value="{{ p.category }}">{% endfor %}
+                                </datalist>
+                                <small class="form-text text-muted">같은 카테고리끼리 묶여 표시됩니다 (비우면 '미분류')</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="pricingType" class="form-label">가격 산정 옵션 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="pricingType" name="pricing_type" data-sheet required>
+                                    <option value="">선택하세요</option>
+                                    <option value="1m">1m</option>
+                                    <option value="30cm">30cm</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 브랜드(AI 상담 견적이 라홈 제품만 쓴다 — 플랜 C10-6) -->
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="productBrand" class="form-label">브랜드</label>
+                                <select class="form-select" id="productBrand" name="brand" data-sheet>
+                                    <option value="">이름으로 자동 (하우드… = 하우드, 나머지 라홈)</option>
+                                    <option value="LAHOM">라홈</option>
+                                    <option value="HAUD">하우드</option>
+                                </select>
+                                <small class="form-text text-muted">AI 상담 견적 계산은 라홈 제품만 씁니다</small>
+                            </div>
+                            <div class="col-md-8">
+                                <label for="productQuoteRule" class="form-label">견적 규칙 종류 (AI 상담 견적)</label>
+                                <select class="form-select" id="productQuoteRule" name="quote_rule" data-sheet>
+                                    <option value="">자동 (이름에 '슬라이딩'이 있으면 슬라이딩, 그 밖은 모름 — 2400mm 미만은 사람에게)</option>
+                                    <option value="hinge">여닫이 — 1200mm 미만은 1500mm 값, 1200~1500mm 미만은 1500mm 값 + 반통 추가(이름에 '반통'이 든 추가 옵션)</option>
+                                    <option value="slide">슬라이딩 — 2400mm 미만은 2400mm 값</option>
+                                    <option value="linear">cm 비례 — 30cm 값 × cm ÷ 30</option>
+                                    <option value="none">최소 없음</option>
+                                    <option value="floor">최소 길이 직접 — 아래 길이 미만은 그 길이 값</option>
+                                </select>
+                                <small class="form-text text-muted">계산기 화면 값은 바뀌지 않습니다 — AI 상담 견적만 30cm 제품의 남는 mm 를 cm 로 올리고 이 규칙을 씁니다</small>
+                            </div>
+                        </div>
+                        <div class="row mb-3 d-none" id="productQuoteMinGroup">
+                            <div class="col-md-4">
+                                <label for="productQuoteMin" class="form-label">최소 길이(mm) <span class="text-danger">*</span></label>
+                                <input type="text" inputmode="numeric" class="form-control" id="productQuoteMin" name="quote_min_mm" placeholder="예: 1500">
+                                <small class="form-text text-muted">이 길이보다 짧으면 이 길이 값으로 견적합니다</small>
+                            </div>
+                        </div>
+
+                        <!-- 1m 옵션 가격 입력 -->
+                        <div class="row mb-3 price-input-group" id="price1mGroup">
+                            <div class="col-md-6">
+                                <label for="price1m" class="form-label">1m 비용 (원) <span class="text-danger">*</span></label>
+                                <input type="text" inputmode="numeric" class="form-control" id="price1m" name="price_1m">
+                            </div>
+                        </div>
+
+                        <!-- 30cm 옵션 가격 입력 -->
+                        <div class="row mb-3 price-input-group" id="price30cmGroup">
+                            <div class="col-md-6">
+                                <label for="price30cm" class="form-label">30cm 비용 (원) <span class="text-danger">*</span></label>
+                                <input type="text" inputmode="numeric" class="form-control" id="price30cm" name="price_30cm">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="price1cm" class="form-label">1cm 비용 (원) <span class="text-danger">*</span></label>
+                                <input type="text" inputmode="numeric" class="form-control" id="price1cm" name="price_1cm">
+                            </div>
+                        </div>
+
+                        <!-- 쿠폰가 설정 -->
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="couponType" class="form-label">쿠폰가 타입</label>
+                                <select class="form-select" id="couponType" name="coupon_type" data-sheet>
+                                    <option value="percentage">할인율 (%)</option>
+                                    <option value="fixed">고정 금액 (원)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="couponValue" class="form-label">쿠폰가 값</label>
+                                <input type="text" inputmode="numeric" class="form-control" id="couponValue" name="coupon_value" value="0">
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> 저장
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="resetFormBtn">
+                                <i class="fas fa-redo"></i> 초기화
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 제품 목록 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow border-left-primary">
+                <div class="card-header py-3 header-primary">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-list me-2"></i>제품 목록 ({{ products|length }}개)
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if products %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover wdcalc-mobile-card-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 60px;">ID</th>
+                                    <th>제품명</th>
+                                    <th>카테고리</th>
+                                    <th>가격 옵션</th>
+                                    <th>비용 정보</th>
+                                    <th>쿠폰가</th>
+                                    <th style="width: 180px;">작업</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in products %}
+                                <tr class="product-row" data-product-id="{{ product.id }}">
+                                    <td data-label="ID">{{ product.id }}</td>
+                                    <td data-label="제품명"><strong>{{ product.name }}</strong></td>
+                                    <td data-label="카테고리">
+                                        {% if product.category %}
+                                            <span class="badge bg-secondary">{{ product.category }}</span>
+                                        {% else %}
+                                            <span class="text-muted">미분류</span>
+                                        {% endif %}
+                                    </td>
+                                    <td data-label="가격 옵션">
+                                        {% if product.pricing_type == '1m' %}
+                                            <span class="badge bg-info">1m</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">30cm</span>
+                                        {% endif %}
+                                    </td>
+                                    <td data-label="비용 정보">
+                                        {% if product.pricing_type == '1m' %}
+                                            1m: {{ "{:,}".format(product.price_1m) }}원
+                                        {% else %}
+                                            30cm: {{ "{:,}".format(product.price_30cm) }}원<br>
+                                            1cm: {{ "{:,}".format(product.price_1cm) }}원
+                                        {% endif %}
+                                    </td>
+                                    <td data-label="쿠폰가">
+                                        {% if product.coupon_type == 'percentage' %}
+                                            {{ product.coupon_value }}%
+                                        {% elif product.coupon_type == 'fixed' %}
+                                            {{ "{:,}".format(product.coupon_value) }}원
+                                        {% else %}
+                                            <span class="text-muted">없음</span>
+                                        {% endif %}
+                                    </td>
+                                    <td data-label="작업">
+                                        <div class="d-flex gap-1">
+                                            <button class="btn btn-sm btn-outline-primary edit-product-btn" data-product-id="{{ product.id }}" title="수정">
+                                                <i class="fas fa-edit"></i> 수정
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger delete-product-btn" data-product-id="{{ product.id }}" title="삭제">
+                                                <i class="fas fa-trash"></i> 삭제
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-box-open text-muted fa-3x mb-3"></i>
+                        <h5 class="text-muted">등록된 제품이 없습니다.</h5>
+                        <p class="text-muted">위 폼을 사용하여 제품을 추가해주세요.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 구분선 -->
+    <hr class="my-5" style="border-top: 3px solid #0dcaf0;">
+
+    <!-- 추가 옵션 관리 섹션 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow" style="border-left: 4px solid #198754;">
+                <div class="card-header py-3" style="background: linear-gradient(135deg, #198754 0%, #157347 100%); color: white;">
+                    <h5 class="m-0 font-weight-bold">
+                        <i class="fas fa-list-ul me-2"></i>추가 옵션 관리
+                        <small class="ms-2">({{ categories|length }}개 카테고리)</small>
+                    </h5>
+                    <small class="d-block mt-1 opacity-75">
+                        <i class="fas fa-info-circle"></i> 추가 옵션은 견적 계산 시 독립적으로 선택할 수 있습니다.
+                    </small>
+                </div>
+                <div class="card-body">
+                    <!-- 추가 옵션 추가 폼 (제품 추가 폼과 동일한 구조) -->
+                    <form id="additionalOptionForm">
+                        <input type="hidden" id="additionalOptionId" name="id" value="">
+                        <input type="hidden" id="additionalOptionCategoryId" name="category_id" value="">
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="additionalOptionCategoryName" class="form-label">카테고리명 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="additionalOptionCategoryName" name="category_name" required placeholder="예: 화장대, EP마감">
+                                <small class="form-text text-muted">대분류 카테고리명을 입력하세요</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="additionalOptionName" class="form-label">옵션명 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="additionalOptionName" name="option_name" required placeholder="예: 화장대A, EP마감-흰색">
+                                <small class="form-text text-muted">세부 옵션명을 입력하세요</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="additionalOptionPrice" class="form-label">가격 (원) <span class="text-danger">*</span></label>
+                                <input type="text" inputmode="numeric" class="form-control" id="additionalOptionPrice" name="option_price" required placeholder="가격을 입력하세요">
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-save"></i> 저장
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="resetAdditionalOptionFormBtn">
+                                <i class="fas fa-redo"></i> 초기화
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- 추가 옵션 목록 -->
+                    <div class="mt-4">
+                        <h6 class="mb-3">추가 옵션 목록</h6>
+                        {% if categories %}
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover wdcalc-mobile-card-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 60px;">ID</th>
+                                        <th>카테고리명</th>
+                                        <th>옵션명</th>
+                                        <th>가격</th>
+                                        <th style="width: 180px;">작업</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                        {% for category in categories %}
+                                        {% if category.options %}
+                                        {% for option in category.options %}
+                                        {% if option.id %}
+                                        <tr data-category-id="{{ category.id }}" data-option-id="{{ option.id }}">
+                                            <td data-label="ID">{{ option.id }}</td>
+                                            <td data-label="카테고리명"><strong>{{ category.name }}</strong></td>
+                                            <td data-label="옵션명">{{ option.name }}</td>
+                                            <td data-label="가격">{{ "{:,}".format(option.price|int) }}원</td>
+                                            <td data-label="작업">
+                                                <div class="d-flex gap-1">
+                                                    <button class="btn btn-sm btn-outline-primary edit-additional-option-btn" data-category-id="{{ category.id }}" data-option-id="{{ option.id }}" data-category-name="{{ category.name }}" title="수정">
+                                                        <i class="fas fa-edit"></i> 수정
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger delete-additional-option-btn" data-category-id="{{ category.id }}" data-option-id="{{ option.id }}" title="삭제">
+                                                        <i class="fas fa-trash"></i> 삭제
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endif %}
+                                        {% endfor %}
+                                        {% endif %}
+                                        {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-folder-open text-muted fa-3x mb-3"></i>
+                            <h5 class="text-muted">등록된 추가 옵션이 없습니다.</h5>
+                            <p class="text-muted">위 폼을 사용하여 추가 옵션을 추가해주세요.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 구분선 -->
+    <hr class="my-5" style="border-top: 3px solid #ffc107;">
+
+    <!-- 비고 카테고리 관리 섹션 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow" style="border-left: 4px solid #ffc107;">
+                <div class="card-header py-3" style="background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%); color: white;">
+                    <h5 class="m-0 font-weight-bold">
+                        <i class="fas fa-sticky-note me-2"></i>비고 카테고리 관리
+                        <small class="ms-2">({{ notes_categories|length }}개 카테고리)</small>
+                    </h5>
+                    <small class="d-block mt-1 opacity-75">
+                        <i class="fas fa-info-circle"></i> 비고는 견적서에 표시되는 메모입니다.
+                    </small>
+                </div>
+                <div class="card-body">
+                    <!-- 비고 카테고리 추가 폼 -->
+                    <form id="notesCategoryForm">
+                        <input type="hidden" id="notesCategoryId" name="id" value="">
+                        <input type="hidden" id="notesCategoryCategoryId" name="category_id" value="">
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="notesCategoryName" class="form-label">카테고리명 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="notesCategoryName" name="category_name" required placeholder="예: 배송, 설치, 기타">
+                                <small class="form-text text-muted">대분류 카테고리명을 입력하세요</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="notesOptionName" class="form-label">옵션명 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="notesOptionName" name="option_name" required placeholder="예: 배송비 별도, 설치비 포함">
+                                <small class="form-text text-muted">세부 옵션명을 입력하세요</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-warning flex-grow-1">
+                                        <i class="fas fa-save"></i> 저장
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="resetNotesCategoryFormBtn">
+                                        <i class="fas fa-redo"></i> 초기화
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- 비고 카테고리 목록 -->
+                    <div class="mt-4">
+                        <h6 class="mb-3">비고 카테고리 목록</h6>
+                        <div id="notesCategoriesListContainer">
+                            <!-- 서버 사이드 렌더링: 데이터가 있으면 테이블 표시 -->
+                            {% if notes_categories and notes_categories|length > 0 %}
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover wdcalc-mobile-card-table" id="notesCategoriesTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 60px;">ID</th>
+                                            <th>카테고리명</th>
+                                            <th>옵션명</th>
+                                            <th style="width: 180px;">작업</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="notesCategoriesTableBody">
+                                        {% set ns = namespace(global_index=0) %}
+                                        {% for category in notes_categories %}
+                                        {% if category and category.options and category.options|length > 0 %}
+                                        {% for option in category.options %}
+                                        {% if option and option.name %}
+                                        {% set ns.global_index = ns.global_index + 1 %}
+                                        <tr data-category-id="{{ category.id }}" data-option-id="{{ option.id if option.id else '' }}" data-option-name="{{ option.name }}" data-option-index="{{ loop.index0 }}">
+                                            <td data-label="ID">{{ ns.global_index }}</td>
+                                            <td data-label="카테고리명"><strong>{{ category.name }}</strong></td>
+                                            <td data-label="옵션명">{{ option.name }}</td>
+                                            <td data-label="작업">
+                                                <div class="d-flex gap-1">
+                                                    <button class="btn btn-sm btn-outline-primary edit-notes-option-btn" data-category-id="{{ category.id }}" data-option-id="{{ option.id if option.id else '' }}" data-option-name="{{ option.name }}" data-option-index="{{ loop.index0 }}" data-category-name="{{ category.name }}" title="수정">
+                                                        <i class="fas fa-edit"></i> 수정
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger delete-notes-option-btn" data-category-id="{{ category.id }}" data-option-id="{{ option.id if option.id else '' }}" data-option-name="{{ option.name }}" data-option-index="{{ loop.index0 }}" title="삭제">
+                                                        <i class="fas fa-trash"></i> 삭제
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endif %}
+                                        {% endfor %}
+                                        {% endif %}
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4" id="noNotesCategories">
+                                <i class="fas fa-sticky-note text-muted fa-3x mb-3"></i>
+                                <h5 class="text-muted">등록된 비고 카테고리가 없습니다.</h5>
+                                <p class="text-muted">위 폼을 사용하여 비고 카테고리를 추가해주세요.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 구분선 -->
+    <hr class="my-5" style="border-top: 3px solid #6f42c1;">
+
+    <!-- 현장 스펙 프리셋 관리 (ERP 주문 즉시견적 드롭다운 소스) -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow" style="border-left: 4px solid #6f42c1;">
+                <div class="card-header py-3" style="background: linear-gradient(135deg, #6f42c1 0%, #59359a 100%); color: white;">
+                    <h5 class="m-0 font-weight-bold">
+                        <i class="fas fa-sliders-h me-2"></i>현장 스펙 프리셋 관리
+                    </h5>
+                    <small class="d-block mt-1 opacity-75">
+                        <i class="fas fa-info-circle"></i> ERP 주문의 현장 스펙 입력 시 색상·손잡이·기타 칸에서 빠르게 고르는 드롭다운 값입니다. (담당자는 직접입력도 항상 가능) ‘내부’ 칸은 위 <b>추가옵션 ‘내부구성’</b> 값을 자동으로 불러옵니다.
+                    </small>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4" id="specPresetGroups">
+                        <div class="col-md-6 col-lg-4 spec-preset-group" data-spec-field="color">
+                            <label class="form-label fw-bold mb-2">색상</label>
+                            <div class="input-group mb-2">
+                                <input type="text" class="form-control spec-preset-input" placeholder="예: 화이트" maxlength="40" aria-label="색상 프리셋 추가">
+                                <button type="button" class="btn btn-outline-primary spec-preset-add-btn"><i class="fas fa-plus"></i> 추가</button>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 spec-preset-chips"></div>
+                        </div>
+                        <div class="col-md-6 col-lg-4 spec-preset-group" data-spec-field="handle">
+                            <label class="form-label fw-bold mb-2">손잡이</label>
+                            <div class="input-group mb-2">
+                                <input type="text" class="form-control spec-preset-input" placeholder="예: 히든손잡이" maxlength="40" aria-label="손잡이 프리셋 추가">
+                                <button type="button" class="btn btn-outline-primary spec-preset-add-btn"><i class="fas fa-plus"></i> 추가</button>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 spec-preset-chips"></div>
+                        </div>
+                        <div class="col-md-6 col-lg-4 spec-preset-group" data-spec-field="misc">
+                            <label class="form-label fw-bold mb-2">기타/설치위치</label>
+                            <div class="input-group mb-2">
+                                <input type="text" class="form-control spec-preset-input" placeholder="예: 주방" maxlength="40" aria-label="기타 프리셋 추가">
+                                <button type="button" class="btn btn-outline-primary spec-preset-add-btn"><i class="fas fa-plus"></i> 추가</button>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 spec-preset-chips"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast 컨테이너 -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="status-toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header">
+            <strong class="me-auto">알림</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body"></div>
+    </div>
+</div>
+
+<!-- 초기 데이터 안전 주입 -->
+<script type="application/json" id="initial-products">
+{{ products|tojson }}
+</script>
+<script type="application/json" id="initial-categories">
+{{ (categories|default([]))|tojson }}
+</script>
+<script type="application/json" id="initial-notes-categories">
+{{ (notes_categories|default([]))|tojson }}
+</script>
+<script type="application/json" id="initial-spec-presets">
+{{ (spec_field_presets|default({}))|tojson }}
+</script>
+
+<script src="{{ asset_url('js/wdcalculator/product-settings.js') }}" defer></script>
+{% if current_user and current_user.role == 'ADMIN' %}
+<script src="{{ asset_url('js/wdcalculator/product-missing.js') }}" defer></script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/wdcalculator/product-settings-mobile.js') }}" defer></script>
+<script src="{{ asset_url('js/wdcalculator/spec-presets-settings.js') }}" defer></script>
+{% endblock %}
+

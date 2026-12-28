@@ -1,0 +1,24 @@
+{# CSS 를 받지 못하면 한 번 더 받는다. 새 판을 배포하는 동안 서버가 잠깐 502 · 503 을 돌려주면 모양 없는 화면이 뜨기 때문이다. #}
+    <script>{# noqa: FOMS1 — 뒤에 오는 CSS 가 실패하기 전에 지켜보고 있어야 한다 #}
+    (function () {
+      if (window.__fomsCssRetryBootBound) return;
+      window.__fomsCssRetryBootBound = true;
+      document.addEventListener('error', function (e) {
+        var el = e.target;
+        if (!el || el.tagName !== 'LINK') return;
+        if (el.rel !== 'stylesheet') return;
+        var href = el.getAttribute('href');
+        if (!href || href.indexOf('cssretry=1') !== -1) return; // 다시 받은 것도 실패했으면 그만둔다.
+        var retry = document.createElement('link');
+        retry.rel = 'stylesheet';
+        if (el.crossOrigin) retry.crossOrigin = el.crossOrigin;
+        retry.href = href + (href.indexOf('?') === -1 ? '?' : '&') + 'cssretry=1';
+        // 싣는 차례가 곧 이기는 차례라, 실패한 줄 바로 뒤에 넣는다.
+        if (el.parentNode) {
+          el.parentNode.insertBefore(retry, el.nextSibling);
+        } else {
+          document.head.appendChild(retry);
+        }
+      }, true);
+    })();
+    </script>

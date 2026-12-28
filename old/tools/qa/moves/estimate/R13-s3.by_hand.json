@@ -1,0 +1,26 @@
+{
+  "extract_estimate_data_from_order": {
+    "why": "95줄이던 함수를 손님 · 품목 · 자유 입력 · 합계로 나눴다. 주문 4,000가지로 값이 같은지 본다.",
+    "test": "tests/areas/order_estimate/test_from_order.py::test_same_estimate_for_many_orders"
+  },
+  "_is_factory2": {
+    "why": "공급자와 계좌를 네 함수가 되풀이해 읽던 것을 하나로 합쳤다. 답은 글자까지 같다.",
+    "test": "tests/areas/order_estimate/test_same_answers.py::test_same_answer"
+  },
+  "_company_info_for_order": {
+    "why": "공급자와 계좌를 네 함수가 되풀이해 읽던 것을 하나로 합쳤다. 답은 글자까지 같다.",
+    "test": "tests/areas/order_estimate/test_same_answers.py::test_same_answer"
+  },
+  "_payment_info_for_order": {
+    "why": "공급자와 계좌를 네 함수가 되풀이해 읽던 것을 하나로 합쳤다. 답은 글자까지 같다.",
+    "test": "tests/areas/order_estimate/test_same_answers.py::test_same_answer"
+  },
+  "_estimate_info_variants": {
+    "why": "공급자와 계좌를 네 함수가 되풀이해 읽던 것을 하나로 합쳤다. 답은 글자까지 같다.",
+    "test": "tests/areas/order_estimate/test_same_answers.py::test_same_answer"
+  },
+  "get_estimate_preview": {
+    "why": "공급자와 계좌를 네 함수가 되풀이해 읽던 것을 하나로 합쳤다. 답은 글자까지 같다.",
+    "test": "tests/areas/order_estimate/test_same_answers.py::test_same_answer"
+  }
+}

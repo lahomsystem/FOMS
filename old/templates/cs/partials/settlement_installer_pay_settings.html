@@ -1,0 +1,15 @@
+{# 설치 시공비 설정 화면 (설계서 §5.6.1 1-E · 시안 settlement-installer-pay.html 1201~1283 "④ 설정").
+   창이 아니라 탭 안의 화면이다 — 톱니를 누르면 P.openSettings(ctx) 가 이 칸을 보이고 root 에 is-ip-settings 를 달아
+   달 화면(data-settlement-ip-main)을 가린다. [돌아가기]는 P.closeSettings(ctx) — 저장하지 않은 것이 있으면 먼저 묻는다.
+   칸은 installer-pay-settings-rules.js(①②④) · installer-pay-settings-extra.js(③⑤ · 기사님 · 지난 버전)가 서버 설정으로 채운다.
+   저장은 PUT /api/installer-pay/settings (base_version 이 어긋나면 409 — 최신 설정을 다시 불러온다). #}
+<section class="s-ip-set" data-settlement-ip-settings-view hidden aria-labelledby="foms-settle-ip-settings-title">
+  <div class="s-ip-set-head">
+    <h3 id="foms-settle-ip-settings-title" tabindex="-1">설치 시공비 설정</h3>
+    <span class="s-ip-set-sub">바꾸면 새 버전으로 저장되고, 이미 마감한 달은 그때 단가를 그대로 씁니다.</span>
+    <span class="s-ip-chip s-ip-chip--warn" data-settlement-ip-settings-dirty hidden>저장하지 않은 내용이 있습니다</span>
+    <button type="button" class="s-ip-btn s-ip-set-back" data-settlement-ip-settings-back>← 설치 시공비 탭으로 돌아가기</button>
+  </div>
+  <p class="s-ip-set-msg" data-settlement-ip-settings-msg role="status" aria-live="polite" hidden></p>
+  <div class="s-ip-set-grid" data-settlement-ip-settings-body></div>
+</section>

@@ -1,0 +1,142 @@
+{
+ "moves": {
+  "frontend/drawing_detail/screen/page.ts": {
+   "about": "상세 화면이 함께 쓰는 자리와 값.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:_cfg as readDetail",
+    "templates/drawing/partials/workbench_detail_body.html#1:MAX_REVISION_FILES"
+   ]
+  },
+  "frontend/drawing_detail/screen/viewer.ts": {
+   "about": "도면을 크게 본다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:openDrawingGatewayImageViewer as openGroup",
+    "templates/drawing/partials/workbench_detail_body.html#1:dwIsDrawingImageFilename as isImageName",
+    "templates/drawing/partials/workbench_detail_body.html#1:openDwRevisionDrawingViewer as openRevisionDrawings"
+   ]
+  },
+  "frontend/drawing_detail/screen/choose-cards.ts": {
+   "about": "전달 창과 수정 요청 창에서 도면을 고른다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:window.toggleDrawingTargetCard as toggleTarget",
+    "templates/drawing/partials/workbench_detail_body.html#1:window.selectAllTargetCards as toggleAllTargets",
+    "templates/drawing/partials/workbench_detail_body.html#1:window.toggleAllPendingCards as toggleAllPending",
+    "templates/drawing/partials/workbench_detail_body.html#1:window.toggleRevisionTargetCard as toggleRevisionTarget",
+    "templates/drawing/partials/workbench_detail_body.html#1:window.selectAllRevisionCards as toggleAllRevisionTargets",
+    "templates/drawing/partials/workbench_detail_body.html#1:window.toggleTransferTargetCards as followMode"
+   ]
+  },
+  "frontend/drawing_detail/screen/revision-preview.ts": {
+   "about": "수정 요청 창의 큰 그림.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:previewRevisionTargetCard as previewCard",
+    "templates/drawing/partials/workbench_detail_body.html#1:initDwRevisionPreview as startRevisionPreview",
+    "templates/drawing/partials/workbench_detail_body.html#1:previewFirstSelectedRevisionCard as previewFirstCard"
+   ]
+  },
+  "frontend/drawing_detail/screen/file-preview.ts": {
+   "about": "고른 파일을 목록으로 보이고 하나씩 뺀다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:window.handleTransferFilesChange as showTransferFiles",
+    "templates/drawing/partials/workbench_detail_body.html#1:window.handleRevisionFilesChange as showRevisionFiles",
+    "templates/drawing/partials/workbench_detail_body.html#1:renderFilePreview as render",
+    "templates/drawing/partials/workbench_detail_body.html#1:window.removeFileFromPreview as removeFile"
+   ]
+  },
+  "frontend/drawing_detail/screen/file-input.ts": {
+   "about": "파일 칸에 넣고 뺀다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:buildClipboardFileName as nameOf",
+    "templates/drawing/partials/workbench_detail_body.html#1:getDropzoneClipboardFiles as pastedFiles",
+    "templates/drawing/partials/workbench_detail_body.html#1:setDropzoneInputFiles as setFiles",
+    "templates/drawing/partials/workbench_detail_body.html#1:appendFilesToDropzoneInput as addFiles"
+   ]
+  },
+  "frontend/drawing_detail/screen/dropzone.ts": {
+   "about": "끌어 놓기와 붙여넣기.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:setDropzoneActive as light",
+    "templates/drawing/partials/workbench_detail_body.html#1:setupDropzone as startDropzone"
+   ]
+  },
+  "frontend/drawing_detail/screen/notice.ts": {
+   "about": "화면 위쪽의 안내 글.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:showWorkbenchToast as notify"
+   ]
+  },
+  "frontend/drawing_detail/screen/copy-value.ts": {
+   "about": "읽기만 하는 칸을 누르면 값을 복사한다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:copyTextWithFallback as copyByHand",
+    "templates/drawing/partials/workbench_detail_body.html#1:setupReadonlyValueCopy as startValueCopy"
+   ]
+  },
+  "frontend/drawing_detail/screen/upload-drawings.ts": {
+   "about": "전달 창에서 고른 도면을 올린다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:uploadToDrawingCategory as uploadDrawings"
+   ]
+  },
+  "frontend/drawing_detail/screen/upload-references.ts": {
+   "about": "수정 요청에 붙일 참고 파일을 올린다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:uploadRevisionGatewayFiles as uploadReferences"
+   ]
+  },
+  "frontend/drawing_detail/screen/transfer-words.ts": {
+   "about": "전달하기 전에 묻는 글.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:leftoverNotice as leftoverText"
+   ]
+  },
+  "frontend/drawing_detail/screen/transfer.ts": {
+   "about": "도면을 전달한다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:submitTransfer"
+   ]
+  },
+  "frontend/drawing_detail/screen/revision.ts": {
+   "about": "수정 요청을 보내고 거둔다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:submitRevision",
+    "templates/drawing/partials/workbench_detail_body.html#1:cancelRevisionRequest as cancelRevision",
+    "templates/drawing/partials/workbench_detail_body.html#1:toggleRevisionCheck"
+   ]
+  },
+  "frontend/drawing_detail/screen/cancel-transfer.ts": {
+   "about": "전달을 취소한다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:cancelTransfer"
+   ]
+  },
+  "frontend/drawing_detail/screen/room-push.ts": {
+   "about": "도면을 도면방으로 보낸다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:MANAGER_ROOM_STOP_HINT as NO_MANAGER",
+    "templates/drawing/partials/workbench_detail_body.html#1:sendDrawingRoomPush as push",
+    "templates/drawing/partials/workbench_detail_body.html#1:pushDrawingRoom as pushToRoom"
+   ]
+  },
+  "frontend/drawing_detail/screen/assign.ts": {
+   "about": "도면 담당자를 정한다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:detailDrawingUsersCache as members",
+    "templates/drawing/partials/workbench_detail_body.html#1:renderDetailDraftsmanCheckboxList as memberRow",
+    "templates/drawing/partials/workbench_detail_body.html#1:window.openDetailAssignModal as openAssign"
+   ]
+  },
+  "frontend/drawing_detail/screen/look.ts": {
+   "about": "제품을 고르고, 주소가 짚은 카드로 옮기고, 기록을 내려받는다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:initDwItemsMasterDetail as startItems"
+   ]
+  },
+  "frontend/drawing_detail/screen/screen.ts": {
+   "about": "상세 화면의 움직임을 잇는다.",
+   "from": [
+    "templates/drawing/partials/workbench_detail_body.html#1:warnIfSheetJsMissing as warnIfDead"
+   ]
+  }
+ }
+}

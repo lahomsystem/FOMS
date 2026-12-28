@@ -1,0 +1,111 @@
+/*
+ * 관리자 감사 표(보안 로그·파일 열람 기록) 표시 규칙.
+ *
+ * 한 행에 시간·행위·대상·문장·JSON이 함께 들어가서 기본 폭으로는 시간이 세 줄로 접히고
+ * 문장 칸이 좁았다(2026-08-10 운영 실측). 기본 폭을 업무 축에 맞게 주고, 폭 조절은
+ * js/admin/audit-table-columns.js 가 헤더 경계 드래그로 제공한다.
+ */
+
+.admin-audit-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+/* 폭이 좁아져도 표가 깨지지 않게 셀 내용은 칸 안에서 처리한다. */
+.admin-audit-table > thead > tr > th,
+.admin-audit-table > tbody > tr > td {
+  overflow: hidden;
+  vertical-align: top;
+  word-break: break-word;
+}
+
+/* 시간은 한 줄로 — "2026-08-10 15:51:52"가 세 줄로 접히면 표가 세로로 늘어난다. */
+.admin-audit-table .audit-cell-time {
+  white-space: nowrap;
+}
+
+/* 행위 배지는 칸 안에서 줄바꿈한다 — ``ORDER_CHECKLIST_UPDATED`` 처럼 긴 action 이
+   기본 폭(≈168px)을 넘어 잘리고 옆 칸 글자와 붙어 보였다(2026-08-11 운영 실측).
+   폭을 더 주면 문장 칸을 빼앗기므로 접어서 보여준다. */
+.admin-audit-table > tbody > tr > td .badge {
+  white-space: normal;
+  word-break: break-all;
+  text-align: left;
+}
+
+/* 부가정보 JSON은 칸을 넘기지 않고 자체 스크롤한다. */
+.admin-audit-table .audit-cell-detail pre {
+  max-height: 8.5rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* 접힘 상태의 부가정보는 한 줄만 차지한다(펼치면 위 pre 규칙이 적용된다). */
+.admin-audit-table .audit-detail-toggle > summary {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* 시간 칸만 고정 폭(rem)인 이유: 내용 길이가 "2026-08-11 11:36:12"로 항상 같은데 %로 주면
+   화면이 좁아질수록 폭이 같이 줄어 초 자리가 잘렸다(운영 실측: 필요 152px, 11%=143px).
+   나머지 칸은 화면 폭에 비례해야 하므로 %를 유지한다 — 합이 100%가 아닌 것은 의도다. */
+.admin-audit-table .audit-cell-time,
+.admin-audit-table > thead > tr > th:nth-child(1) {
+  width: 10rem;
+}
+
+/* --- 기본 폭: 보안 로그 --------------------------------------------------- */
+.admin-audit-table--security > thead > tr > th:nth-child(2) { width: 13%; }  /* 행위 */
+.admin-audit-table--security > thead > tr > th:nth-child(3) { width: 9%; }   /* 대상 */
+.admin-audit-table--security > thead > tr > th:nth-child(4) { width: 32%; }  /* 상세 내용 */
+.admin-audit-table--security > thead > tr > th:nth-child(5) { width: 19%; }  /* 부가정보 */
+.admin-audit-table--security > thead > tr > th:nth-child(6) { width: 12%; }  /* 사용자 */
+
+/* --- 기본 폭: 파일 열람 기록 ---------------------------------------------- */
+.admin-audit-table--file > thead > tr > th:nth-child(2) { width: 11%; }  /* 행위 */
+.admin-audit-table--file > thead > tr > th:nth-child(3) { width: 12%; }  /* 열람자 */
+.admin-audit-table--file > thead > tr > th:nth-child(4) { width: 27%; }  /* 파일 */
+.admin-audit-table--file > thead > tr > th:nth-child(5) { width: 7%; }   /* 주문 */
+.admin-audit-table--file > thead > tr > th:nth-child(6) { width: 10%; }  /* IP */
+.admin-audit-table--file > thead > tr > th:nth-child(7) { width: 18%; }  /* 브라우저(UA) */
+
+/* 좁은 화면에서는 폭 조절을 켜지 않는다(손잡이가 방해). 표는 가로 스크롤로 본다. */
+@media (max-width: 991.98px) {
+  .admin-audit-table {
+    table-layout: auto;
+    min-width: 56rem;
+  }
+}
+
+/* --- 변경표(ORDER-DIFF-00) ------------------------------------------------
+   저장 1건이 필드 N개를 바꾼다. 목록을 기본 노출하면 표 한 행이 화면을 덮으므로 접어 두고,
+   펼쳤을 때만 줄 단위로 읽는다. 값은 서버가 절단(120자)해 오므로 여기서 또 자르지 않는다. */
+.audit-change-list {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.audit-change-list > li {
+  overflow-wrap: anywhere;
+}
+
+/* 품목명은 인덱스만으로 헤매지 않게 붙이는 보조 표기라 본문보다 흐리게 둔다. */
+.audit-change-item {
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+/* --- 폭 조절 없는 감사 표(.audit-table — 못 간 안내·보낸 미등록 초안) ----------------
+   폰에서 "무 / 슨 / 안 / 내"처럼 한글이 글자 한 자씩 세로로 쪼개졌다(2026-12-18 사장님
+   "모바일 > 최적화 해"). 머리 칸은 한 줄로 두고, 표는 정해진 최소 폭에서 옆으로 밀어서 본다. */
+@media (max-width: 575.98px) {
+  .audit-table {
+    min-width: 44rem;
+  }
+  .audit-table > thead > tr > th,
+  .audit-table .audit-cell-time {
+    white-space: nowrap;
+  }
+}

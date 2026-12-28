@@ -1,0 +1,56 @@
+{# 견적 입력 칸. 구성 · 옵션 · 비고 줄은 화면 코드가 그린다.
+#}<div class="col-lg-7 mb-4">
+  <div class="card shadow border-left-primary">
+    <div class="card-header py-3 header-primary">
+      <h6 class="m-0 font-weight-bold">
+        <i class="fas fa-edit me-2"></i>견적 정보 입력
+      </h6>
+    </div>
+    <div class="card-body">
+      <div class="mb-3">
+        <label for="customerName" class="form-label">고객명</label>
+        <input type="text" class="form-control" id="customerName" placeholder="고객명을 입력하세요">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">기본 구성 <span class="text-danger">*</span></label>
+        <div id="baseComponentsContainer">
+        </div>
+        <div class="d-flex gap-2 mt-2">
+          <button type="button" class="btn btn-sm btn-outline-info" id="addBaseComponentBtn">
+            <i class="fas fa-plus"></i> 기본 구성 추가
+          </button>
+        </div>
+      </div>
+      <div id="productInfo" class="mb-3">
+        <div class="alert alert-info">
+          <strong>선택된 제품 정보</strong>
+          <div id="productInfoContent"></div>
+        </div>
+      </div>
+      <div id="baseEstimateSection" class="mb-3">
+        <div class="card estimate-card">
+          <div class="card-body">
+            <h6 class="card-title">기본 견적</h6>
+            <div class="price-display" id="basePriceDisplay">0원</div>
+          </div>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">추가 옵션</label>
+        <div id="additionalOptionsContainer">
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-info" id="addOptionBtn">
+          <i class="fas fa-plus"></i> 옵션 추가
+        </button>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">비고</label>
+        <div id="notesContainer">
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="btnAddNote">
+          <i class="fas fa-plus"></i> 비고 추가
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

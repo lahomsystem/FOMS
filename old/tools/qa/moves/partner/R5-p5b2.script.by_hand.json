@@ -1,0 +1,90 @@
+{
+  "static/js/partner/partner-items.js:cloneTemplate": {
+    "why": "조건을 적는 꼴만 바꿨다. 본이 없으면 비어 있는 것도 같다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::새 주문은 규격 한 줄이 든 빈 항목 하나로 시작하고, 하나뿐일 때는 빼기 단추가 없다"
+  },
+  "static/js/partner/partner-items.js:renumber": {
+    "why": "줄을 찾아 세던 일을 부르는 쪽으로 옮겼다. 매기는 번호는 같다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::항목을 빼면 번호를 다시 매기고, 마지막 하나는 빼지 않는다"
+  },
+  "static/js/partner/partner-items.js:refreshSpecs": {
+    "why": "단추를 감추는 일을 setHidden 으로 나눴다. 감추고 막는 조건은 같다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::규격 줄은 그 항목에만 20줄까지 더하고, 다 차면 단추를 누를 수 없다"
+  },
+  "static/js/partner/partner-items.js:refreshItems": {
+    "why": "단추를 감추는 일을 setHidden 으로 나누고, 아무도 쓰지 않던 돌려주는 수를 뺐다. 알리는 내용은 같다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::두 더하기 단추 모두 항목을 끝에 더하고, 더한 카드를 알린다"
+  },
+  "static/js/partner/partner-items.js:onWidthPaste": {
+    "why": "곱하기 표가 있는지 따로 묻던 것을 나눈 조각의 수로 본다. 채우는 칸과 막는 때는 같다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::가로 칸에 '%s' 를 붙여넣으면 같은 줄에 나눠 넣는다"
+  },
+  "static/js/partner/partner-items.js:addItem": {
+    "why": "아무도 쓰지 않던 돌려주는 카드를 뺐다. 30개까지만 더하는 것은 같다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::항목은 30개까지만 더한다"
+  },
+  "static/js/partner/partner-items.js:onClick": {
+    "why": "항목 밖을 눌렀을 때 먼저 돌아가게 뒤집었다. 더하고 빼는 조건은 같다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::누른 규격 줄을 빼고, 마지막 한 줄은 빼지 않는다"
+  },
+  "static/js/partner/partner-items.js:readSpecRows": {
+    "why": "칸의 값을 모으는 일을 readFields 로 나눴다. 모으는 값은 같다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::적힌 값은 앞뒤 빈칸을 떼어 모으고, 서버가 준 번호를 돌려보낸다"
+  },
+  "static/js/partner/partner-items.js:readItem": {
+    "why": "옵션은 window 대신 들여온 함수로 읽고, 칸의 값은 readFields 로 모은다. 보내는 값은 같다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::고른 옵션이 있는 항목에만 options 를 싣는다"
+  },
+  "static/js/partner/partner-items.js:collect": {
+    "why": "사진은 window 대신 들여온 함수로 찾고, 아무도 쓰지 않던 제품 이름을 사진 묶음에서 뺐다. 이름은 collectItems 다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::이름 없는 항목은 빼고, 사진은 남은 항목의 차례에 붙인다"
+  },
+  "static/js/partner/partner-items.js:init": {
+    "why": "카드가 있을 때와 없을 때를 한 조건으로 나눴다. 이름은 initItems 다.",
+    "test": "tests/frontend/partner_portal/items-items.test.ts::서버가 그린 카드가 있으면 새 카드를 더하지 않고 번호와 빼기 단추만 맞춘다"
+  },
+  "static/js/partner/partner-items-rail.js:WIDE": {
+    "why": "스크립트가 실릴 때 재던 것을 목록을 만들 때 재도록 Rail 안으로 옮겼다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::휴대폰에서는 카드를 모두 보이고 글쇠로 옮기지 않는다. 화면이 넓어지면 하나만 펼친다"
+  },
+  "static/js/partner/partner-items-rail.js:text": {
+    "why": "칸이 없을 때를 한 줄로 적었다. 이름은 valueOf 다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::항목마다 번호 · 제품명 · 첫 규격을 한 줄로 보이고, 첫 항목만 펼친다"
+  },
+  "static/js/partner/partner-items-rail.js:firstSpec": {
+    "why": "세 치수를 읽는 일을 sizesOf 로 나눴다. 이어 붙이는 꼴은 같다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::항목마다 번호 · 제품명 · 첫 규격을 한 줄로 보이고, 첫 항목만 펼친다"
+  },
+  "static/js/partner/partner-items-rail.js:Rail": {
+    "why": "class 로 적고, 목록 · 수 · 자리는 그릴 때 찾는다. 틀이 늘 함께 그리는 자리다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::항목마다 번호 · 제품명 · 첫 규격을 한 줄로 보이고, 첫 항목만 펼친다"
+  },
+  "static/js/partner/partner-items-rail.js:Rail.prototype.cards": {
+    "why": "배열로 바꾸는 글만 새로 적었다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::항목마다 번호 · 제품명 · 첫 규격을 한 줄로 보이고, 첫 항목만 펼친다"
+  },
+  "static/js/partner/partner-items-rail.js:Rail.prototype.select": {
+    "why": "처음과 끝에서 멈추는 셈을 render 한곳에 모았다. 멈추는 자리는 같다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::이전 · 다음 단추는 처음과 끝에서 멈춘다"
+  },
+  "static/js/partner/partner-items-rail.js:Rail.prototype.render": {
+    "why": "줄을 만드는 일을 buildRow 로 나누고 HTML 글자 대신 요소로 만든다. 줄의 모양과 글은 같다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::항목마다 번호 · 제품명 · 첫 규격을 한 줄로 보이고, 첫 항목만 펼친다"
+  },
+  "static/js/partner/partner-items-rail.js:Rail.prototype.summary": {
+    "why": "한 줄을 만드는 일을 summaryLine 으로 나눴다. 알리는 글은 같다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::전체 항목 요약은 모든 규격을 한 줄씩 보여 준다"
+  },
+  "static/js/partner/partner-items-rail.js:Rail.prototype.bind": {
+    "why": "누르기 · 글쇠 · 항목이 바뀐 때의 일에 이름을 붙여 나눴다. 듣는 일은 같다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::항목을 더하면 그 항목을 펼치고, 빼면 같은 자리의 항목을 펼친다"
+  },
+  "static/js/partner/partner-items-rail.js:@72": {
+    "why": "제품 이름과 규격을 읽는 줄을 summaryLine 안에 적었다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::전체 항목 요약은 모든 규격을 한 줄씩 보여 준다"
+  },
+  "static/js/partner/partner-items-rail.js:@113": {
+    "why": "화면을 시작하는 코드가 bindRail 을 부른다. 자리가 없으면 아무 일도 하지 않는 것은 같다.",
+    "test": "tests/frontend/partner_portal/items-rail.test.ts::항목마다 번호 · 제품명 · 첫 규격을 한 줄로 보이고, 첫 항목만 펼친다"
+  }
+}

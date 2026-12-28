@@ -1,0 +1,92 @@
+{# 제품 항목 목록과 금액. 항목 줄은 스크립트가 그리고, 금액도 스크립트가 셈해 넣는다. #}
+<section class="erp-form-section erp-form-section--primary" id="erp-mobile-sec-spec" aria-label="현장 제품 스펙">
+    <div class="erp-mobile-section-head">
+        <h3 class="erp-form-section__title"><i class="fas fa-ruler-combined erp-sec-ico" aria-hidden="true"></i>현장 스펙</h3>
+    </div>
+    {% set _icd = item_construction_done_view(order, current_user if current_user is defined else none) if (order is defined and order) else none %}<div id="erp-items" class="erp-items-mobile-stack"{% if _icd %} data-item-construction-done='{{ _icd|tojson }}'{% endif %}></div>
+    <button class="foms-btn foms-btn--secondary erp-mobile-add-item-btn" type="button" id="erp-add-item-btn">
+        <i class="fas fa-plus"></i> 항목 추가
+    </button>
+    <div class="erp-mobile-amounts erp-mobile-amounts--field">
+        <div class="erp-mobile-amount-row">
+            <span class="erp-mobile-amount-label">출고가</span>
+            <div class="erp-mobile-amount-chip erp-amount-value" id="erp-items-total">0원</div>
+        </div>
+        <div id="erp-deposit-section" class="erp-mobile-amount-row">
+            <div class="erp-mobile-amount-label">
+                <button type="button" class="erp-payment-confirm-btn order-tab-coin-btn" data-payment-type="deposit" data-confirmed="0"{% if policy_can('FINANCE_MUTATION') %} data-payment-toggle="deposit" title="미확인 - 클릭하여 확인 완료 처리"{% else %} title="예약금 확인 상태(변경 권한 없음)" aria-disabled="true"{% endif %}>
+                    <img src="{{ url_for('static', filename='images/pay-coin-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" alt="예약금">
+                </button>
+                <label for="erp-deposit-amount">예약금(선금)</label>
+            </div>
+            <input type="text" id="erp-deposit-amount" inputmode="numeric" placeholder="0원" maxlength="24" class="foms-input foms-tabular erp-amount-value erp-amount-value--deposit" title="숫자 입력 시 1,000단위 쉼표가 적용됩니다.">
+        </div>
+        {# 쿠폰을 쓴 네이버 주문에서만 채워지고, 보기만 한다. #}
+        {# 폰은 예약금 줄이 좁아 쿠폰 그림을 글 앞에 둔다. #}
+        <div class="erp-coupon-row" hidden>
+            <button type="button" id="erp-coupon-icon" class="erp-coupon-icon-btn" aria-expanded="false" aria-controls="erp-coupon-box" title="쿠폰 내역 보기" aria-label="쿠폰 내역 보기" hidden></button>
+            <div id="erp-coupon-line" class="erp-coupon-line" hidden></div>
+        </div>
+        <div id="erp-coupon-box" class="erp-coupon-box" hidden></div>
+        {% if deposit_last_change %}<div class="erp-deposit-who">{{ deposit_last_change.by }} {{ deposit_last_change.at }} 고침</div>{% endif %}
+        <div id="erp-free-input-section" class="erp-mobile-amount-row erp-mobile-amount-row--free-input order-tab-start-hidden">
+            <div class="erp-mobile-amount-label">
+                <label for="erp-free-input-text">자유입력</label>
+            </div>
+            <div class="erp-mobile-free-input-fields">
+                <input type="text" id="erp-free-input-text" maxlength="128" placeholder="항목명" class="foms-input foms-tabular erp-amount-value erp-amount-value--free-input-text text-start" title="항목명 등 자유 텍스트">
+                <input type="text" id="erp-free-input-amount" inputmode="numeric" maxlength="24" placeholder="0원" class="foms-input foms-tabular erp-amount-value erp-amount-value--free-input text-end" title="금액. 총 견적·잔금에 합산됩니다.">
+            </div>
+        </div>
+        {# 할인을 이름과 금액으로 여러 줄 적는다. 폰에서는 줄마다 카드로 쌓인다. #}
+        <div id="erp-discount-section" class="erp-discount-box erp-discount-box--mobile order-tab-start-hidden">
+            <div class="erp-discount-head">
+                <span class="erp-mobile-amount-label">할인</span>
+                <span id="erp-discount-sum" class="erp-discount-sum foms-tabular" hidden></span>
+                <button type="button" id="erp-discount-add" class="erp-discount-add-btn">+ 추가</button>
+            </div>
+            <div id="erp-discount-list" class="erp-discount-list"></div>
+            <input type="hidden" id="erp-discount-amount" value="">
+        </div>
+        <div id="erp-remaining-section" class="erp-mobile-amount-row order-tab-start-hidden">
+            <div class="erp-mobile-amount-label">
+                <button type="button" class="erp-payment-confirm-btn order-tab-coin-btn" data-payment-type="balance" data-confirmed="0"{% if policy_can('FINANCE_MUTATION') %} data-payment-toggle="balance" title="미확인 - 클릭하여 확인 완료 처리"{% else %} title="잔금 확인 상태(변경 권한 없음)" aria-disabled="true"{% endif %}>
+                    <img src="{{ url_for('static', filename='images/pay-bill-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" alt="잔금">
+                </button>
+                <span>잔금</span>
+            </div>
+            <div class="erp-mobile-amount-chip erp-amount-value erp-amount-value--balance" id="erp-remaining-amount">0원</div>
+        </div>
+        <div id="erp-balance-method-section" class="erp-balance-method-section erp-balance-method-section--mobile" data-editable="{{ '1' if policy_can('FINANCE_MUTATION') else '0' }}" hidden>
+            <div class="erp-balance-method-seg" role="group" aria-label="잔금 결제수단">
+                <button type="button" data-balance-method="네이버" aria-pressed="false">네이버</button>
+                <button type="button" data-balance-method="카드" aria-pressed="false">카드</button>
+                <button type="button" data-balance-method="계좌입금" aria-pressed="false">계좌입금</button>
+                <button type="button" data-balance-method="custom" aria-pressed="false">직접입력</button>
+            </div>
+            <div id="erp-balance-method-text-row" class="erp-mobile-amount-row" hidden>
+                <div class="erp-mobile-amount-label">
+                    <label for="erp-balance-method-text">직접입력</label>
+                </div>
+                <input type="text" id="erp-balance-method-text" class="foms-input erp-balance-method-text" maxlength="20" placeholder="예: 현금">
+            </div>
+        </div>
+        <div id="erp-balance-note-toggle-row" class="erp-mobile-amount-row erp-balance-note-toggle-row" hidden>
+            <span class="erp-mobile-amount-label" aria-hidden="true"></span>
+            <button type="button" id="erp-balance-note-toggle" class="erp-balance-note-add-btn" title="잔금 메모 추가" aria-label="잔금 메모 추가" aria-expanded="false" aria-controls="erp-balance-note-section">+</button>
+        </div>
+        <div id="erp-balance-note-section" class="erp-mobile-amount-row erp-balance-note-section" hidden>
+            <div class="erp-mobile-amount-label">
+                <label for="erp-balance-note">잔금 메모</label>
+            </div>
+            <textarea id="erp-balance-note" inputmode="text" placeholder="잔금 메모" maxlength="512" rows="1" data-erp-min-height="40" class="foms-textarea foms-tabular erp-amount-value erp-amount-value--balance-note erp-autosize-textarea erp-flex-textarea text-end" title="잔금 관련 메모. 비어 있으면 PUSH·변환 텍스트에 표시되지 않습니다."></textarea>
+        </div>
+        <div id="erp-cash-receipt-section" class="erp-mobile-amount-row order-tab-start-hidden">
+            <div class="erp-mobile-amount-label">
+                <label for="erp-cash-receipt">현금영수증</label>
+            </div>
+            <textarea id="erp-cash-receipt" inputmode="text" placeholder="연락처 입력" maxlength="512" rows="1" data-erp-min-height="40" class="foms-textarea foms-tabular erp-amount-value erp-amount-value--cash-receipt erp-autosize-textarea erp-flex-textarea text-end" title="현금영수증 발급 연락처(휴대폰 등). 비어 있으면 PUSH·변환 텍스트에 표시되지 않습니다."></textarea>
+        </div>
+    </div>
+    <div class="field__hint" id="erp-status-text"></div>
+</section>

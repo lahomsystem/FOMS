@@ -1,0 +1,104 @@
+{
+  "moves": {
+    "foms/areas/order_list/routes/page.py": {
+      "about": "주문 목록 화면의 주소.",
+      "from": [
+        "foms/web/orders/listing.py:_legacy_orders_list_redirect",
+        "foms/web/orders/listing.py:orders_index_alias",
+        "foms/web/orders/listing.py:index"
+      ]
+    },
+    "foms/areas/order_list/routes/bulk.py": {
+      "about": "주문 목록에서 여러 건을 한꺼번에 처리하는 주소.",
+      "from": [
+        "foms/web/orders/listing.py:bulk_action"
+      ]
+    },
+    "foms/areas/order_list/service/listing.py": {
+      "about": "주문 목록 한 줄에 보일 값을 고른다.",
+      "from": [
+        "foms/web/orders/listing.py:HAPPY_CALL_BADGE_STAGES",
+        "foms/web/orders/listing.py:_extract_orderer_from_options"
+      ]
+    },
+    "foms/areas/order_list/routes/copy.py": {
+      "about": "고른 주문을 복사하는 주소.",
+      "from": [
+        "foms/api/orders/__init__.py:copy_orders"
+      ]
+    },
+    "foms/areas/order_list/service/copy_request.py": {
+      "about": "복사해 달라는 요청을 읽고 답한다.",
+      "from": [
+        "foms/api/orders/copy.py:_valid_order_ids",
+        "foms/api/orders/copy.py:_requested_owner_user_id",
+        "foms/api/orders/copy.py:copy_orders_response"
+      ]
+    },
+    "foms/areas/order_list/service/copy.py": {
+      "about": "주문을 복사해 새 주문을 만든다.",
+      "from": [
+        "foms/services/order_copy.py:_PARTY_COPY_KEYS",
+        "foms/services/order_copy.py:_SITE_COPY_KEYS",
+        "foms/services/order_copy.py:_ITEM_COPY_KEYS",
+        "foms/services/order_copy.py:_NOTES_COPY_KEYS",
+        "foms/services/order_copy.py:_FLAGS_COPY_KEYS",
+        "foms/services/order_copy.py:_PAYMENT_COPY_KEYS",
+        "foms/services/order_copy.py:OrderCopyError",
+        "foms/services/order_copy.py:_ensure_dict",
+        "foms/services/order_copy.py:_first_product_name",
+        "foms/services/order_copy.py:_flat_customer_name",
+        "foms/services/order_copy.py:_flat_phone",
+        "foms/services/order_copy.py:_flat_address",
+        "foms/services/order_copy.py:_flat_product",
+        "foms/services/order_copy.py:_pick",
+        "foms/services/order_copy.py:_copy_parties",
+        "foms/services/order_copy.py:_copy_structured_data",
+        "foms/services/order_copy.py:_common_form_fields",
+        "foms/services/order_copy.py:_copy_one",
+        "foms/services/order_copy.py:copy_orders_batch"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
+    "foms.services.common.dashboard_cache": "foms.core.cache",
+    "foms.web.orders.listing:_form_owner_user_id": "foms.areas.order_new.service.page_form:form_owner_user_id",
+    "foms.services.orders.order_create:create_order": "foms.areas.order_new.service.create:create_order",
+    "foms.services.orders.order_create:resolve_order_owner": "foms.areas.order_new.service.create:resolve_order_owner",
+    "foms.services.erp_order_flags:is_erp_order_record": "foms.areas.order_rules.service.order_flags:is_erp_order_record",
+    "foms.services.orders.items_construction_gate:items_gate_blocks_locked": "foms.areas.order_rules.service.items_construction_gate:items_gate_blocks_locked",
+    "foms.services.orders.logistics_overlay:close_logistics_before_main": "foms.areas.order_rules.service.logistics_overlay:close_logistics_before_main",
+    "foms.services.orders.state_axes:open_as_outranks_main_status_write": "foms.areas.order_rules.service.state_axes:open_as_outranks_main_status_write",
+    "foms.services.orders.status_constants:STATUS": "foms.areas.order_rules.service.status_constants:STATUS",
+    "foms.services.erp_display:erp_deposit_amount_from_structured": "foms.areas.order_rules.service.display_fields:erp_deposit_amount_from_structured",
+    "foms.services.erp_display:manager_display_name": "foms.areas.order_rules.service.display_names:manager_display_name",
+    "foms.services.order_display_utils:_ensure_dict": "foms.areas.order_rules.service.shared:ensure_dict",
+    "foms.services.order_display_utils:format_options_for_display": "foms.areas.order_rules.service.display_utils:format_options_for_display"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}

@@ -1,0 +1,23 @@
+# 구역 틀마다 화면의 HTML. 끈 상태에서는 글자까지 옛것과 같아야 한다. tools/qa/fixtures/board.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py frame <새 코드 폴더> api
+
+/admin
+/profile
+/erp/construction/dashboard
+/erp/completion
+/erp/drawing-workbench
+/erp/measurement
+/erp/dashboard
+/add
+/edit/121
+/edit/121?embedded=1
+/erp/production/home
+/erp/shipment
+/wdcalculator
+@sales /erp/dashboard
+@drawing /erp/dashboard
+@production /erp/dashboard
+@shipment /erp/dashboard
+@measure /erp/dashboard
+@viewer /erp/dashboard
+@freelancer /erp/dashboard

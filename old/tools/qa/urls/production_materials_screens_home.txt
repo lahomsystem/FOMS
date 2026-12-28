@@ -1,0 +1,7 @@
+# 생산 첫 화면에서 여는 자재 입력 창(PC · 태블릿). 휴대폰 화면에는 자재 칸이 없다.
+#   python -X utf8 tools/qa/compare_area.py production_materials <새 코드 폴더> screens --only 'screens-home-*'
+
+# 창 열기: 고치는 계정 · 보기만 하는 계정
+@lead /erp/production/home?day=2026-12-19 >> [data-foms-mat="9"]
+@viewer /erp/production/home?day=2026-12-19 >> [data-foms-mat="9"]
+@lead /erp/production/home?day=2026-12-19 >> [data-foms-mat="9"] >> [data-mat-close]

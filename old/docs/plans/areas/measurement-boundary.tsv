@@ -1,0 +1,37 @@
+foms/services/common/address_converter.py	공용 틀(21)	주소를 좌표로 바꾸는 변환기. 수당 · 주문 · 출고 · 도면 · 시공 · 네이버가 함께 쓴다. 바깥(카카오)으로 나가는 곳이라 한 번에 옮겨야 한다
+foms/services/common/address_query.py	공용 틀(21)	주소 글 다듬기. 변환기와 한 벌이다
+foms/services/common/address_region.py	공용 틀(21)	주소에서 시 · 도 읽기. 여러 구역이 쓴다
+foms/services/common/address_ai_ops_loader.py	공용 틀(21)	주소 변환 설정 읽기. 변환기와 한 벌이다
+foms/services/common/geocode_config.py	공용 틀(21)	카카오 열쇠와 지도 기본값. 회사마다 다른 값이라 core 의 회사 설정으로 가야 한다
+foms/services/geocode_helpers.py	공용 틀(21)	좌표 칸 읽고 쓰기. 여러 구역이 쓴다
+foms/services/geocode_retry.py	공용 틀(21)	좌표 다시 찾기 규칙. SIDEFX 워커에서 돈다
+foms/services/geocode_candidates.py	공용 틀(21)	좌표를 찾을 주문 고르기. 워커에서 돈다
+foms/services/geocode_delivery_handler.py	공용 틀(21)	outbox 의 GEOCODE 를 처리한다. SIDEFX 워커에서 돌아 스위치로 못 가른다
+foms/services/order_geocode.py	공용 틀(21)	주문 한 건의 좌표 찾기. 대기열 작업이 부른다
+foms/services/order_geocode_outbox.py	공용 틀(21)	좌표 찾기를 outbox 에 넣는다. 주문 저장이 부른다
+foms/api/erp_map.py:api_erp_users_list	공용 틀(21)	주소 /erp/api/users. 지도 말고도 여러 화면이 담당 고르기에 쓴다(가끔 쓰임)
+foms/api/address.py	공용 틀(21)	주소 /api/address/search. 주문 쓰기 · 지도 · 태블릿 양식이 함께 쓴다. 바깥으로 바로 나간다. 주문 구역에 둘지는 총괄이 정한다
+foms/services/common/map_generator.py	실측(14) site_map	지도 쪽을 서버가 만드는 도구. 부르는 곳은 지도 주소 둘과 AS 지도(foms/api/cs/as_map.py)다(확인). 가져오되 옛 파일은 그대로 두어 AS 가 옛 자리에서 계속 부른다
+foms/api/orders/regional.py	실측(14) regional	주문 blueprint 에 걸려 있지만 지방 주문판만 쓴다. endpoint 이름 orders.update_regional_status · orders.update_regional_memo 는 그대로 두고 새 view 만 갈아 끼운다
+foms/api/orders/measurement_visit.py	실측(14) measure	주문 blueprint 에 걸려 있지만 실측 현황만 쓴다. endpoint 이름 orders.api_order_measurement_visit 는 그대로
+foms/services/map_snapshot.py:AS_MAP_BUCKET_LABELS · _AS_MAP_BUCKET_PRECEDENCE · build_as_incomplete_map_query · _load_as_bucket_id_sets · _truncate_preview · _as_content_preview · _as_recent_log_preview · apply_as_map_display_fields	AS	AS 지도만 쓴다. 옛 파일에 남긴다
+foms/api/measurement/map.py:_enqueue_missing_measurement_geocodes	실측(14) site_map	AS 지도(foms/api/cs/as_map.py)도 부른다. 옛 이름은 옛 자리에 그대로 두고 AS 는 옛 자리에서 부른다
+foms/services/notifications/measure_same_day.py	알림(8)	실측 당일 알림을 만드는 쪽. 주문 날짜 저장에 걸린 듣는 함수다
+foms/services/notifications/measure_same_day_delivery.py	알림(8)	outbox 의 MEAS_SAME_DAY_ALERT 를 처리한다(채널톡 · 푸시). 워커에서 돈다
+foms/services/notifications/measure_same_day_payload.py	알림(8)	알림 자료 모양. 실측 현황은 알림 종류 이름만 읽는다
+foms/services/notifications/regional_missing_alert.py	알림(8)	밤 작업(run_notification_escalation)이 부른다. 지방 주문 찾기는 실측 것을 옛 자리에서 부른다
+foms/services/orders/regional_auto_share.py	파일 · 공유(12)	지방 주문 도면 자동 공유. 도면 · 파일 · 주문 저장이 부른다. 워커에서 돌아 옛 자리에 둔다. 공용 틀에 둘지는 총괄이 정한다
+foms/services/orders/regional_auto_share_worker.py	파일 · 공유(12)	outbox 처리기. SIDEFX 워커에서 돈다
+foms/services/orders/measure_progress.py	주문(20)	실측 진행 판정. 네이버 둘만 빌려 쓰고 실측 화면은 안 쓴다(확인)
+foms/services/erp_actions/measure_notice.py	주문(20)	주문 상세의 실측 안내 발송. 바깥(알림톡)으로 나간다
+static/js/orders/erp-measure-done.js	주문(20)	주문 상세 스크립트 묶음이 싣는다
+static/css/contexts/orders/erp-order-measurement-panel.css	주문(20)	주문 상세 묶음이 싣는다
+foms/services/measurement/drawing_transfer_cta.py	도면	도면 넘기기 단추. 도면 구역 것이다
+templates/measurement/partials/naver_dispatch_strip.html	네이버	네이버 일괄 발송 띠. 실측 현황은 끼워 넣기만 한다. 새 템플릿도 옛 조각을 그대로 끼운다
+static/js/measurement/image-export.js	실측(14) measure	파일 · 공유의 share-contract.js 가 빌려 쓴다. 옛 파일을 지우지 않는다
+static/js/measurement/map-urgent-bridge.js	실측(14) site_map	회사 지식 화면 틀이 빌려 싣는다. 옛 파일을 지우지 않는다
+static/js/measurement/complete-order-btn.js · static/css/measurement/complete-order-btn.css	공용 틀(21)	공용 조각 status_select_options.html 이 싣는다. 주문판은 옛 파일을 그대로 부른다(총괄이 주문 구역으로 볼 수도 있다)
+foms/services/measurement_time.py:measurement_glance_time_key	실측(14) measure	템플릿 필터와 현황판(넷째 구역)이 빌려 쓴다. 옛 자리에서 계속 부르게 옛 파일을 둔다
+foms/services/measurement_undated.py	실측(14) measure	새 구역 my_tasks 둘이 빌려 쓴다. 옛 자리에서 계속 부른다
+foms/services/measurement_read_model.py	실측(14) measure	네이버 일괄 발송 · AI 직원이 빌려 쓴다. 옛 자리에서 계속 부른다
+static/js/foms/tablet-measure-form.js · tablet-measurement.js · static/css/foundation/foms-tablet-measurement.css	실측(14) measure_form	모든 화면에 실린다. 서버 코드는 없다. 주문 저장 주소는 주문 구역 것을 부른다

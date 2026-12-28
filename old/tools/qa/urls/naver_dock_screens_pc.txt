@@ -1,0 +1,16 @@
+# 주문 고치기의 네이버 창에서 누르는 장면(PC). tools/qa/fixtures/naver_ingest.py 자료와 함께 pc 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py naver_dock <새 코드 폴더> screens --only 'screens-pc-*'
+# 반영 표시와 '확인 완료'는 저장이라 behave/naver_dock.py 에서 누른다.
+
+# 네이버 창: 집마다 · 계정마다
+/edit/5
+/edit/6
+/edit/12
+/edit/15
+@cs_manager /edit/5
+@accounting /edit/6
+@freelancer /edit/12
+
+# 칩을 눌러 칸에 넣기 · 전부 넣기
+/edit/5 >> [data-naver-dock-target=color] >> [data-naver-dock-target=spec_width] >> [data-naver-dock-target=product_name]
+/edit/5 >> [data-naver-dock-fill-all]

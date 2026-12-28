@@ -1,0 +1,677 @@
+/* 네이버 원본 도크 (T14-B) — 주문 편집 셸 우측 독립 패널.
+   폼 불가침: 기존 폼 셀렉터를 일절 건드리지 않는다. 셸 좁은 폭에서는 pane 대신
+   FAB + 슬라이드 서랍으로 전환하며, 판정은 JS(ResizeObserver, 셸 폭 기준)가 한다
+   — 뷰포트 미디어쿼리 금지(공용 부품 규칙: 같은 부품이 다른 폭 컨테이너에 실린다). */
+
+/* ── 도킹 pane (셸 넓을 때, is-naver-dock-open 이 form col 을 좁힌다) ── */
+/* 폭: 2026-08-19 사용자 요청으로 종전 360px 의 약 2배까지 넓힌다. 고정 720px 로 두면
+   1400px 셸(도킹 최소 폭)에서 폼이 굶으므로 셸 폭에 비례시키고 상한만 720px 로 잡는다
+   — 1565px 이상이면 720px(=2배), 1400px 에서도 644px 로 종전보다 훨씬 넓다.
+   뷰포트 미디어쿼리는 쓰지 않는다(공용 부품 규칙 — 판정은 셸 폭). */
+.erp-edit-shell--erp-order.is-naver-dock-open .erp-edit-col--split-ready {
+  flex: 1 1 auto;
+  max-width: calc(100% - clamp(436px, 46%, 736px));
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.erp-naver-dock-pane {
+  flex: 0 0 clamp(420px, 46%, 720px);
+  max-width: 720px;
+  width: auto;
+}
+
+.erp-naver-dock-card {
+  position: sticky;
+  top: 14px;
+  border: 1px solid #059a54;
+  border-radius: 12px;
+  overflow: hidden;
+  max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 40px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── FAB (좁은 셸) ──
+   2026-09-21: 글자 달린 알약 버튼이 모바일 하단 고정 바(저장·PUSH·알림톡)·자동저장
+   토스트와 겹쳐 서로 가렸다. 48px 동그라미(아이콘만) 로 줄이고, 모바일 v2 셸에서는
+   하단 액션 영역을 아예 떠나 헤더 바로 아래 우측 상단에 띄운다(마법사 FAB 처럼
+   편집 동선 밖). 글자는 시각적으로만 숨기고 aria-label 로 남긴다. */
+.erp-naver-dock-fab {
+  position: fixed;
+  right: 14px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  /* .row 직계 자식이라 Bootstrap `.row > * { width:100% }` 가 걸린다 — fixed 여도
+     지정 너비는 적용되므로 반드시 고정값으로 되돌린다(실사고: 1366px 풀폭 바). */
+  width: 48px;
+  height: 48px;
+  max-width: none;
+  padding: 0;
+  border-radius: 50%;
+  z-index: 1055;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #059669;
+  border-color: #059669;
+  color: #fff;
+  font-size: 1.15rem;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+}
+
+.erp-naver-dock-fab__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.erp-naver-dock-fab-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  font-size: 0.65rem;
+  line-height: 1;
+  padding: 3px 5px;
+  border: 2px solid #fff;
+}
+
+.erp-naver-dock-fab:hover,
+.erp-naver-dock-fab:focus {
+  background: #047857;
+  color: #fff;
+}
+
+/* 모바일 v2 셸(2026-09-21 사용자 결정): 플로팅 FAB 를 아예 띄우지 않고, 폼 상단의
+   '네이버 수집' 칩이 서랍 입구가 된다(빨간 배지도 그 칩에). 탭 줄·편집 동선과 안 겹친다. */
+body.erp-mobile-v2-layout .erp-naver-dock-fab {
+  display: none !important;
+}
+
+/* 네이버 시그니처 그린(채널 마크 #03C75A 와 같은 값) — 눌리는 입구임을 색으로도 말한다. */
+.erp-naver-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px 0 10px;
+  border: 1px solid #02A34A;
+  background: #03C75A;
+  color: #fff;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.erp-naver-source-chip:hover,
+.erp-naver-source-chip:focus {
+  background: #02b351;
+  color: #fff;
+}
+.erp-naver-source-chip .erp-naver-dock-fab-badge {
+  background: #fff !important;
+  color: #d6303b;
+}
+.erp-naver-source-chip .erp-naver-dock-fab-badge {
+  position: static;
+  border: 0;
+  font-size: 0.65rem;
+  padding: 3px 6px;
+}
+.erp-naver-source-chip__arrow {
+  font-size: 0.7em;
+  opacity: 0.8;
+}
+
+/* ── 슬라이드 서랍 ── */
+.erp-naver-dock-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(720px, calc(92vw / var(--foms-ui-zoom, 1)));
+  max-width: none;
+  padding: 0; /* .row > * 거터 패딩 무효화 */
+  background: #fff;
+  border-left: 1px solid #059a54;
+  box-shadow: -12px 0 30px rgba(15, 23, 42, 0.18);
+  transform: translateX(105%);
+  transition: transform 0.28s;
+  z-index: 1056;
+  display: flex;
+  flex-direction: column;
+}
+
+.erp-naver-dock-drawer.is-open {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-naver-dock-drawer {
+    transition: none;
+  }
+}
+
+/* ── 패널 내부 (pane·서랍 공용 — JS 가 같은 마크업을 양쪽에 렌더) ── */
+.erp-naver-dock-mount {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.naver-dock-hd {
+  background: #e4f6ec;
+  padding: 10px 14px;
+  border-bottom: 1px solid #059a54;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.naver-dock-hd .naver-dock-title {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #059a54;
+}
+
+.naver-dock-hd .naver-dock-orderno {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: #94a3b8;
+}
+
+/* 집이 둘 이상인 주문에서 **링크가 여는 집**만 진하게. 예전에는 머리말이 첫 집
+   번호만 말하는데 링크는 나중 집을 열어 둘이 어긋났다(2026-08-25). 색을 더 쓰지
+   않는다 — 같은 회색 계열에서 무게만 올린다. */
+.naver-dock-hd .naver-dock-orderno-open {
+  color: #475569;
+  font-weight: 600;
+}
+
+/* 워크벤치 처리 탭으로 돌아가는 평범한 앵커(R2) — 버튼처럼 보이면 안 된다.
+   불가역 동작이 아니라 "그 집을 여는 링크"라는 뜻이 생김새로도 읽혀야 한다. */
+.naver-dock-hd .naver-dock-wb {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: #059a54;
+  text-decoration: underline;
+}
+
+/* 네 칸을 한 번에 채우는 버튼(2026-09-08). 진행 표시(`margin-left:auto`) 바로 앞에 서므로
+   머리말 오른쪽 무리에 붙는다. 잠긴 상태(본품 2개 이상)는 흐리게 — 왜 잠겼는지는 title 과
+   눌렀을 때의 글자가 말한다. */
+.naver-dock-hd .naver-dock-fillall {
+  font-size: calc(12.5px * var(--foms-fs, 1));
+  font-weight: 700;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.naver-dock-hd .naver-dock-fillall:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* 결과 글자는 칩과 같은 규칙으로 읽힌다 — 넣었으면 채운 초록, 못 넣었으면 테두리만. */
+.naver-dock-hd .naver-dock-fillall.is-filled {
+  border-color: #059669;
+  background: #059669;
+  color: #fff;
+}
+
+.naver-dock-hd .naver-dock-fillall.is-copied {
+  border-color: #059669;
+  color: #059669;
+}
+
+.naver-dock-hd .naver-dock-prog {
+  margin-left: auto;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #475569;
+}
+
+/* ── 머리말 정보 (수취인·주문자 다름·배송메모) ── */
+.naver-dock-info {
+  padding: 8px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+/* 취소·반품 표식 — 규격 입력 전에 반드시 걸려야 하는 경고라 가장 강한 색을 쓴다. */
+.naver-dock-claim {
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+/* 거부·철회된 클레임 — 사실은 남기되 경고 색을 뗀다. 주문도 결제도 살아 있다(R-8). */
+.naver-dock-claim--settled {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+  font-weight: 700;
+}
+
+.naver-dock-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* 대리주문일 때만 뜨는 표식 — 해피콜 대상이 갈리므로 눈에 걸려야 한다. */
+.naver-dock-who .naver-dock-who-diff {
+  font-size: calc(12.5px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #b45309;
+  background: #fef3c7;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.naver-dock-fact {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: calc(13px * var(--foms-fs, 1));
+}
+
+.naver-dock-fact .naver-dock-fact-k {
+  color: #94a3b8;
+  font-weight: 700;
+  min-width: 4.4rem;
+}
+
+.naver-dock-fact .naver-dock-fact-v {
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 재결제 줄(R1) — "출고가·잔금에 더하지 마세요"가 눈에 걸려야 한다.
+   문구가 길어 한 줄에 안 들어가므로 위 정렬로 바꾸고 줄바꿈을 허용한다. */
+.naver-dock-fact.naver-dock-fact-warn {
+  align-items: flex-start;
+}
+
+.naver-dock-fact-warn .naver-dock-fact-k,
+.naver-dock-fact-warn .naver-dock-fact-v {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.naver-dock-memo {
+  margin-top: 7px;
+}
+
+.naver-dock-memo .naver-dock-memo-hd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: #b45309;
+}
+
+.naver-dock-memo .naver-dock-memo-body {
+  margin-top: 3px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: #78350f;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 5px 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.naver-dock-pbar {
+  height: 5px;
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.naver-dock-pbar i {
+  display: block;
+  height: 100%;
+  background: #059669;
+  width: 0;
+  transition: width 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .naver-dock-pbar i {
+    transition: none;
+  }
+}
+
+.naver-dock-bd {
+  overflow-y: auto;
+  padding: 2px 0 4px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.naver-dock-grp {
+  padding: 8px 14px 2px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: #2563eb;
+  letter-spacing: 0.03em;
+  border-top: 1px solid #e2e8f0;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.naver-dock-grp:first-child {
+  border-top: 0;
+  margin-top: 0;
+}
+
+.naver-dock-grp .naver-dock-grp-sub {
+  font-weight: 600;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 집(네이버 주문번호) 표식 — 이전 주문 / 이번 주문(재결제) / 추가결제분 (N2)
+   집이 둘 붙은 주문에서 본품 두 개가 같은 톤으로 나란히 서던 자리다. 관계에 따라
+   색이 다르다: 재결제로 **대체된** 옛 집만 회색으로 내려앉고, 추가결제로 붙은 집은
+   살아 있으므로 내려앉히지 않는다(원 결제가 유효하다 — repay_reconcile 근거). */
+.naver-dock-hh {
+  font-size: calc(11.5px * var(--foms-fs, 1));
+  font-weight: 700;
+  letter-spacing: 0;
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.naver-dock-hh.is-superseded {
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #cbd5e1;
+}
+
+.naver-dock-row-title .naver-dock-hh {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* 대체된 집 머리말 아래 한 줄 — 왜 흐린지 말한다(색만으로는 이유가 안 읽힌다). */
+.naver-dock-hh-note {
+  margin: 2px 14px 4px;
+  font-size: calc(12.5px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* 총폭 힌트 — CS 가 손으로 하던 계산(모듈 × 수량 + 1cm × 수량)을 보여준다. */
+.naver-dock-width {
+  margin: 4px 14px 6px;
+  padding: 6px 9px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  border-radius: 7px;
+}
+
+.naver-dock-width .naver-dock-width-hd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: #1d4ed8;
+  font-variant-numeric: tabular-nums;
+}
+
+.naver-dock-width .naver-dock-width-formula {
+  margin-top: 2px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.naver-dock-width .naver-dock-width-warn {
+  margin-top: 4px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.naver-dock-row {
+  display: flex;
+  gap: 9px;
+  padding: 9px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  /* 행 전체가 체크 버튼이다 — 작은 체크박스만 노리지 않아도 된다. */
+  cursor: pointer;
+}
+
+.naver-dock-row:hover {
+  background: #f8fafc;
+}
+
+.naver-dock-row:last-child {
+  border-bottom: 0;
+}
+
+.naver-dock-row input[type="checkbox"] {
+  margin-top: 2px;
+  width: 15px;
+  height: 15px;
+  accent-color: #059669;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.naver-dock-row .naver-dock-row-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.naver-dock-row .naver-dock-row-title {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+}
+
+.naver-dock-row .naver-dock-zero {
+  font-size: calc(12.5px * var(--foms-fs, 1));
+  font-weight: 800;
+  background: #fef3c7;
+  color: #d97706;
+  border-radius: 4px;
+  padding: 0 5px;
+  margin-left: 4px;
+}
+
+.naver-dock-row .naver-dock-src {
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: #475569;
+  background: #f8fafc;
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-top: 4px;
+  word-break: break-all;
+}
+
+.naver-dock-row.is-checked .naver-dock-src {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+/* ── 이전 주문(재결제로 대체된 집) 행 — 흐리게, 그러나 살아 있다 (N2)
+   접지 않는 이유: 재결제는 "같은 주문을 다시 결제"라 옛 옵션 원문이 여전히 유효한
+   규격일 수 있고, 담당자는 새 집과 **비교**해야 무엇이 바뀌었는지 안다.
+   행 전체에 opacity 를 걸지 않는 이유: 복사 버튼·체크박스까지 흐려지면 못 누르는 것으로
+   읽힌다. 원문 글자만 내려앉히고 조작부는 또렷하게 둔다. */
+.naver-dock-row.is-superseded {
+  background: #f8fafc;
+  border-left: 3px solid #cbd5e1;
+}
+
+.naver-dock-row.is-superseded .naver-dock-row-title,
+.naver-dock-row.is-superseded .naver-dock-src {
+  color: #94a3b8;
+}
+
+.naver-dock-row.is-superseded .naver-dock-src {
+  background: #f1f5f9;
+}
+
+.naver-dock-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+  align-items: center;
+}
+
+.naver-dock-copy {
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 600;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 1px 8px;
+  color: #475569;
+  background: #fff;
+  cursor: pointer;
+}
+
+.naver-dock-copy:hover {
+  border-color: #059a54;
+  color: #059a54;
+}
+
+.naver-dock-copy.is-copied {
+  border-color: #059669;
+  color: #059669;
+}
+
+/* 넣기 성공 — 복사됨(테두리만 초록)과 눈으로 구분되어야 "넣었다"가 사실로 읽힌다. */
+.naver-dock-copy.is-filled {
+  border-color: #059669;
+  background: #059669;
+  color: #fff;
+}
+
+/* 넣을 수 있는 칩임을 누르기 전에 알린다(글자 `⤵` 와 같은 뜻의 약한 표식). */
+.naver-dock-copy[data-naver-dock-target] {
+  border-color: #059a54;
+}
+
+.naver-dock-guess {
+  font-size: calc(12.5px * var(--foms-fs, 1));
+  color: #94a3b8;
+}
+
+.naver-dock-assign {
+  font-size: calc(14px * var(--foms-fs, 1));
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 1px 5px;
+  color: #475569;
+  background: #fff;
+  max-width: 100%;
+}
+
+/* 귀속 미정만 경고색 — 지정/추정된 행까지 노랗게 하면 신호가 죽는다. */
+.naver-dock-assign.is-unset {
+  border-color: #d97706;
+  color: #d97706;
+  background: #fef3c7;
+}
+
+.naver-dock-ft {
+  border-top: 1px solid #e2e8f0;
+  padding: 10px 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.naver-dock-ft .naver-dock-hint {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: #94a3b8;
+}
+
+/* ── 행 금액 칩 — 머리말 합계를 사람이 **검산**할 수 있게 (D2 · 2026-08-27)
+   0원 칩(.naver-dock-zero)은 담당자가 이미 아는 신호라 표기를 그대로 두고, 그 옆에
+   두 갈래를 더한다: 숫자와 **모름**. 모름을 0원과 같은 톤으로 그리면 안 된다 —
+   "원본에 값이 없다"와 "0원을 받았다"는 다른 사실이고, 뒤엣것만 합계에 들어간다. */
+.naver-dock-row .naver-dock-amt {
+  font-size: calc(12.5px * var(--foms-fs, 1));
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #475569;
+  border-radius: 4px;
+  padding: 0 5px;
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.naver-dock-row .naver-dock-amt.is-unknown {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* ── 그룹 머리말 합계 (D2) — 라벨(`본품+옵션`/`옵션 합`)이 붙은 숫자.
+   모르는 행이 섞이면 색으로도 말한다: 숫자만 보면 다 센 값으로 읽힌다. */
+.naver-dock-grp .naver-dock-grp-sub.is-partial {
+  color: #b45309;
+}
+
+/* 환불된 옛 집(재결제로 대체) — 합계는 보여주되 유효한 돈이 아니라고 못박는다.
+   `.naver-dock-row.is-superseded` 와는 다른 자리다(그쪽은 행, 이쪽은 머리말). */
+.naver-dock-grp .naver-dock-grp-sub.is-superseded {
+  color: #94a3b8;
+}
+
+.naver-dock-grp .naver-dock-grp-sub.is-superseded .naver-dock-grp-amt {
+  text-decoration: line-through;
+}
+
+/* ── 네이버 결제 금액 카드(2026-09-10) — 관계 집(추가 결제·재결제)이 있을 때 낱말 + 돈 한 줄.
+   정보 블록과 진행바 사이(스크롤 영역 밖)라 행을 훑는 동안에도 계속 보인다. 폼 불가침 계약 그대로. */
+.naver-dock-deposit {
+  margin: 8px 14px;
+  padding: 8px 10px;
+  border: 1px solid #fcd34d;
+  background: #fffbeb;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.naver-dock-deposit .naver-dock-deposit-hd {
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: #b45309;
+}
+
+/* 옮겨 적는 숫자다 — 재결제 계획 카드(.wb-fork__won)와 같은 크기로 세운다.
+   문장 안에 섞여 있으면 눈이 한 번 더 훑어야 하고, 그 사이 자릿수를 잘못 읽는다. */
+.naver-dock-deposit .naver-dock-deposit-won {
+  margin-top: 2px;
+  font-size: calc(18px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.25;
+  color: #78350f;
+  font-variant-numeric: tabular-nums;
+}

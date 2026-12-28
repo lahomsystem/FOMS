@@ -1,0 +1,383 @@
+/* 휴대폰 셸 안의 업무 화면. */
+/* ── 휴대폰 ERP 셸(데스크톱에는 영향 없음) ── */
+:root {
+  /* 옛 --erp-mobile-* 이름을 --foms-* 값에 잇는다 */
+  --erp-mobile-shell-nav-height: var(--foms-shell-bottom-nav-h, 72px);
+  --erp-mobile-font-family: var(--foms-font-sans, "Pretendard", "Segoe UI", sans-serif);
+  --erp-mobile-font-xs: var(--foms-font-size-xs, 0.75rem);
+  --erp-mobile-font-sm: var(--foms-font-size-sm, 0.8125rem);
+  --erp-mobile-font-base: var(--foms-font-size-base, 0.875rem);
+  --erp-mobile-font-md: var(--foms-font-size-md, 0.9375rem);
+  --erp-mobile-font-lg: var(--foms-font-size-lg, 1rem);
+  --erp-mobile-color-app-bg: var(--foms-surface-overlay, #f5f6f7);
+  --erp-mobile-color-surface: var(--foms-surface-base, #ffffff);
+  --erp-mobile-color-surface-alt: var(--foms-surface-muted, #f7f7f7);
+  --erp-mobile-color-selected: var(--foms-interactive-secondary, #ebf8ff);
+  --erp-mobile-color-border: var(--foms-border-default, #d9d9d9);
+  --erp-mobile-color-border-soft: var(--foms-border-subtle, #e5e5e5);
+  --erp-mobile-color-text: var(--foms-text-primary, #131e29);
+  --erp-mobile-color-text-muted: var(--foms-text-secondary, #556b82);
+  --erp-mobile-color-brand: var(--foms-interactive-primary, #0070f2);
+  --erp-mobile-color-brand-strong: var(--foms-color-brand-700, #0057d2);
+  --erp-mobile-color-shadow: rgba(17, 24, 39, 0.08);
+  --erp-mobile-radius-sm: var(--foms-radius-sm, 0.5rem);
+  --erp-mobile-radius-md: var(--foms-radius-md, 0.75rem);
+  --erp-mobile-radius-lg: var(--foms-radius-lg, 1rem);
+}
+
+.erp-mobile-shell-chrome {
+  display: none;
+}
+
+/* 휴대폰 틀은 폰(992px 미만)과 세로로 든 태블릿(992px 이상, 손가락)에서 켠다. foms-shell.css 의 조건과 같다.
+   여기서 display: contents 와 아래 메뉴 고정 위치를 주므로, 세로 태블릿까지 넣지 않으면 틀이 숨은 채로 남는다. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .erp-mobile-shell[data-erp-mobile-v2='true'] {
+    background: var(--erp-mobile-color-app-bg);
+    padding-bottom: calc(var(--erp-mobile-shell-nav-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* block 이 아니라 display: contents 다. 감싼 상자가 있으면 셸 머리의 sticky 가 그 낮은 상자 끝에서 풀린다.
+     상자를 없애면 머리가 목록 전체 높이의 .erp-mobile-shell 에 붙어 끝까지 남는다. */
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-mobile-shell-chrome {
+    display: contents;
+  }
+
+  /* foms-shell.css 가 켜지면(body.erp-mobile-v2-layout) 옛 erp-pro-header 를 숨긴다 */
+  body:not(.erp-mobile-v2-layout) .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-pro-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    position: relative;
+    top: auto;
+    z-index: auto;
+    padding: 0.875rem 1rem;
+    background: var(--erp-mobile-color-surface);
+    border-bottom: 1px solid var(--erp-mobile-color-border-soft);
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-pro-header__title {
+    font-family: var(--erp-mobile-font-family);
+    font-size: var(--erp-mobile-font-lg);
+    line-height: 1.3;
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-pro-header__actions {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-pro-header__actions .erp-pro-btn,
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-pro-header__actions button {
+    min-height: 44px;
+  }
+
+  .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-pro-nav {
+    display: none;
+  }
+
+  .erp-mobile-shell-header {
+    position: sticky;
+    top: 0;
+    z-index: 120;
+    background: var(--foms-shell-glass-chrome, rgba(255, 255, 255, 0.98));
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--erp-mobile-color-border-soft);
+  }
+
+  .erp-mobile-shell-header__inner {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 56px;
+    padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 1rem 0.5rem;
+  }
+
+  .erp-mobile-shell-header__home,
+  .erp-mobile-shell-header__menu {
+    width: 2.5rem;
+    height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid var(--erp-mobile-color-border-soft);
+    background: var(--erp-mobile-color-surface-alt);
+    color: var(--erp-mobile-color-text);
+    text-decoration: none;
+  }
+
+  .erp-mobile-shell-header__context {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .erp-mobile-shell-header__title {
+    font-family: var(--erp-mobile-font-family);
+    font-size: var(--erp-mobile-font-md);
+    line-height: 1.3;
+    color: var(--erp-mobile-color-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .erp-mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 125;
+    display: grid;
+    /* 항목 수(메뉴 5 + 계산기 + 더보기)에 맞춰 한 줄에 고르게 나눈다 */
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    background: var(--foms-shell-glass-chrome, rgba(255, 255, 255, 0.98));
+    border-top: 1px solid var(--erp-mobile-color-border-soft);
+    box-shadow: 0 -0.5rem 1.5rem var(--erp-mobile-color-shadow);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .erp-mobile-bottom-nav__item {
+    min-height: 64px;
+    padding: 0.5rem 0.25rem 0.375rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--erp-mobile-color-text-muted);
+    text-decoration: none;
+    font-family: var(--erp-mobile-font-family);
+    font-size: var(--erp-mobile-font-xs);
+    line-height: 1.2;
+  }
+
+  .erp-mobile-bottom-nav__item i {
+    font-size: 1rem;
+  }
+
+  .erp-mobile-bottom-nav__item.is-active {
+    color: var(--erp-mobile-color-brand-strong);
+    background: linear-gradient(to top, rgba(0, 112, 242, 0.08), rgba(0, 112, 242, 0));
+  }
+
+  .erp-mobile-bottom-nav__item.is-active span {
+    font-weight: 700;
+  }
+
+  .erp-mobile-menu-drawer {
+    /* 서랍이 열리면 뒤 막(1040)과 떠 있는 단추(1050)보다 위에 있어야 메뉴가 눌린다. 감싼 상자가 display: contents 라 id 로 잡는다. */
+    z-index: var(--foms-z-menu-drawer, 1060);
+    display: flex;
+    flex-direction: column;
+    min-height: min(76vh, 700px);
+    max-height: min(calc(90vh / var(--foms-ui-zoom, 1)), 840px);
+    height: auto;
+    background: var(--erp-mobile-color-surface);
+    border-radius: 1.25rem 1.25rem 0 0;
+    border: 1px solid var(--erp-mobile-color-border-soft);
+    border-bottom: 0;
+  }
+
+  .erp-mobile-menu-drawer .offcanvas-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .erp-mobile-menu-drawer .offcanvas-header {
+    padding: 1rem 1rem 0.75rem;
+    border-bottom: 1px solid var(--erp-mobile-color-border-soft);
+  }
+
+  .erp-mobile-menu-drawer__title {
+    font-family: var(--erp-mobile-font-family);
+    font-size: var(--erp-mobile-font-md);
+    color: var(--erp-mobile-color-text);
+  }
+
+  .erp-mobile-menu-drawer__subtitle {
+    font-family: var(--erp-mobile-font-family);
+    font-size: var(--erp-mobile-font-xs);
+    color: var(--erp-mobile-color-text-muted);
+  }
+
+  .erp-mobile-menu-drawer__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .erp-mobile-menu-drawer__link {
+    min-height: 72px;
+    padding: 0.875rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--erp-mobile-radius-md);
+    border: 1px solid var(--erp-mobile-color-border-soft);
+    background: var(--erp-mobile-color-surface-alt);
+    color: var(--erp-mobile-color-text);
+    text-decoration: none;
+    box-shadow: 0 0.125rem 0.5rem var(--erp-mobile-color-shadow);
+  }
+
+  .erp-mobile-menu-drawer__link.is-active {
+    border-color: rgba(0, 112, 242, 0.28);
+    background: var(--erp-mobile-color-selected);
+    color: var(--erp-mobile-color-brand-strong);
+  }
+
+  .erp-mobile-menu-drawer__icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgba(0, 112, 242, 0.08);
+    color: var(--erp-mobile-color-brand);
+  }
+
+  .erp-mobile-menu-drawer__label {
+    font-family: var(--erp-mobile-font-family);
+    font-size: var(--erp-mobile-font-base);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  /* 계정 구역: 옛 머리(휴대폰에서 숨김)에 있던 프로필 · 관리자 · 로그아웃. 로그아웃할 길을 남긴다. */
+  .erp-mobile-menu-drawer__account {
+    margin-top: 1rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--erp-mobile-color-border-soft);
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .erp-mobile-menu-drawer__account-id {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .erp-mobile-menu-drawer__account-name {
+    font-family: var(--erp-mobile-font-family);
+    font-size: var(--erp-mobile-font-base);
+    font-weight: 700;
+    color: var(--erp-mobile-color-text);
+  }
+
+  .erp-mobile-menu-drawer__account-role {
+    font-family: var(--erp-mobile-font-family);
+    font-size: var(--erp-mobile-font-xs);
+    color: var(--erp-mobile-color-text-muted);
+  }
+
+  .erp-mobile-menu-drawer__account-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .erp-mobile-menu-drawer__account-link {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--erp-mobile-radius-md);
+    border: 1px solid var(--erp-mobile-color-border-soft);
+    background: var(--erp-mobile-color-surface);
+    color: var(--erp-mobile-color-text);
+    font-family: var(--erp-mobile-font-family);
+    font-size: var(--erp-mobile-font-base);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .erp-mobile-menu-drawer__account-link i {
+    color: var(--erp-mobile-color-brand);
+  }
+
+  .erp-mobile-menu-drawer__account-link--danger,
+  .erp-mobile-menu-drawer__account-link--danger i {
+    color: #c0392b;
+  }
+
+  /* 로그아웃 · 사용자 바꾸기는 POST 만 받아 form + button 이다.
+     form 은 display: contents 로 격자 칸을 지키고, button 은 브라우저 기본 모양만 없애 링크와 똑같이 보이게 한다. */
+  .erp-mobile-menu-drawer__account-form {
+    display: contents;
+  }
+
+  button.erp-mobile-menu-drawer__account-link {
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  /* 시공팀 서랍의 '휴무 신청' 한 줄 */
+  .erp-mobile-menu-drawer__mi {
+    margin-top: 1rem;
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 16px;
+    background: #EFEBFF;
+    color: #5443CF;
+    font-family: var(--erp-mobile-font-family);
+    font-size: calc(16px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: normal;
+    text-decoration: none;
+  }
+
+  .erp-mobile-menu-drawer__mi-cnt {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #FFF1D6;
+    color: #B7791F;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: normal;
+  }
+
+  .erp-mobile-menu-drawer__mi-cnt[hidden] {
+    display: none;
+  }
+
+  /* display: contents 밖으로 옮겨도 Bootstrap 뒤 막(1040)보다 확실히 위에 둔다. */
+  #erp-mobile-menu-drawer.offcanvas.show {
+    z-index: var(--foms-z-menu-drawer, 1060);
+  }
+}
+
+/* 992px 이상에서 휴대폰 틀(아래 메뉴)과 서랍을 숨기는 것은 가로 · 마우스 화면에만 적용한다.
+   세로로 든 태블릿은 휴대폰 화면이라 틀을 남긴다. 폭 조건만 쓰면 태블릿 세로의 아래 메뉴가 사라진다. */
+@media
+  ((min-width: 992px) and (orientation: landscape)),
+  ((min-width: 992px) and (pointer: fine)),
+  ((min-width: 992px) and (pointer: none)) {
+  .erp-mobile-shell-chrome,
+  .erp-mobile-menu-drawer {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+}

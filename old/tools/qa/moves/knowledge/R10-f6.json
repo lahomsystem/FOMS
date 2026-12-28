@@ -1,0 +1,149 @@
+{
+ "moves": {
+  "frontend/knowledge/map3d/core.ts": {
+   "about": "뇌 보기 — core.",
+   "from": [
+    "static/js/brain/brain3d-core.js:hashKey",
+    "static/js/brain/brain3d-core.js:seededRandom",
+    "static/js/brain/brain3d-core.js:randomForKey",
+    "static/js/brain/brain3d-core.js:REGIONS",
+    "static/js/brain/brain3d-core.js:TYPE_REGION",
+    "static/js/brain/brain3d-core.js:LAYER_REGION",
+    "static/js/brain/brain3d-core.js:regionOf",
+    "static/js/brain/brain3d-core.js:FLAG_DRAFT",
+    "static/js/brain/brain3d-core.js:FLAG_RETIRED",
+    "static/js/brain/brain3d-core.js:FLAG_STALE",
+    "static/js/brain/brain3d-core.js:STALE",
+    "static/js/brain/brain3d-core.js:RETIRED",
+    "static/js/brain/brain3d-core.js:FALLBACK",
+    "static/js/brain/brain3d-core.js:hexRgb",
+    "static/js/brain/brain3d-core.js:lighten",
+    "static/js/brain/brain3d-core.js:flagsOf",
+    "static/js/brain/brain3d-core.js:pointColor",
+    "static/js/brain/brain3d-core.js:linkColor",
+    "static/js/brain/brain3d-core.js:glow",
+    "static/js/brain/brain3d-core.js:decodePoints",
+    "static/js/brain/brain3d-core.js:SOFTWARE",
+    "static/js/brain/brain3d-core.js:isSoftwareRenderer",
+    "static/js/brain/brain3d-core.js:isPhone",
+    "static/js/brain/brain3d-core.js:canShow3d",
+    "static/js/brain/brain3d-core.js:api"
+   ]
+  },
+  "frontend/knowledge/map3d/labels.ts": {
+   "about": "뇌 보기 — labels.",
+   "from": [
+    "static/js/brain/brain3d-labels.js:SVG",
+    "static/js/brain/brain3d-labels.js:MAX_LABELS",
+    "static/js/brain/brain3d-labels.js:PAD_X",
+    "static/js/brain/brain3d-labels.js:HEIGHT",
+    "static/js/brain/brain3d-labels.js:create"
+   ]
+  },
+  "frontend/knowledge/map3d/layout.ts": {
+   "about": "뇌 보기 — layout.",
+   "from": [
+    "static/js/brain/brain3d-layout.js:core",
+    "static/js/brain/brain3d-layout.js:HEMI",
+    "static/js/brain/brain3d-layout.js:clamp",
+    "static/js/brain/brain3d-layout.js:smoothstep",
+    "static/js/brain/brain3d-layout.js:bump",
+    "static/js/brain/brain3d-layout.js:smax",
+    "static/js/brain/brain3d-layout.js:sylvianY",
+    "static/js/brain/brain3d-layout.js:centralZ",
+    "static/js/brain/brain3d-layout.js:temporalWeight",
+    "static/js/brain/brain3d-layout.js:hemiPoint",
+    "static/js/brain/brain3d-layout.js:fissureWeight",
+    "static/js/brain/brain3d-layout.js:randomDir",
+    "static/js/brain/brain3d-layout.js:CORTEX",
+    "static/js/brain/brain3d-layout.js:CORTEX_DEPTH",
+    "static/js/brain/brain3d-layout.js:BASE",
+    "static/js/brain/brain3d-layout.js:TYPE_PULL",
+    "static/js/brain/brain3d-layout.js:sampleCortex",
+    "static/js/brain/brain3d-layout.js:cortexPoint",
+    "static/js/brain/brain3d-layout.js:basePoint",
+    "static/js/brain/brain3d-layout.js:hippoPoint",
+    "static/js/brain/brain3d-layout.js:lerp3",
+    "static/js/brain/brain3d-layout.js:normalize",
+    "static/js/brain/brain3d-layout.js:anchors",
+    "static/js/brain/brain3d-layout.js:typeAnchor",
+    "static/js/brain/brain3d-layout.js:positionFor",
+    "static/js/brain/brain3d-layout.js:layoutAll",
+    "static/js/brain/brain3d-layout.js:BEND_TO",
+    "static/js/brain/brain3d-layout.js:BEND",
+    "static/js/brain/brain3d-layout.js:curvePoint",
+    "static/js/brain/brain3d-layout.js:perm",
+    "static/js/brain/brain3d-layout.js:GRAD",
+    "static/js/brain/brain3d-layout.js:fade",
+    "static/js/brain/brain3d-layout.js:grad",
+    "static/js/brain/brain3d-layout.js:mix",
+    "static/js/brain/brain3d-layout.js:noise3",
+    "static/js/brain/brain3d-layout.js:api"
+   ]
+  },
+  "frontend/knowledge/map3d/nodes.ts": {
+   "about": "뇌 보기 — nodes.",
+   "from": [
+    "static/js/brain/brain3d-nodes.js:NODE_VS",
+    "static/js/brain/brain3d-nodes.js:NODE_FS",
+    "static/js/brain/brain3d-nodes.js:PULSE_VS",
+    "static/js/brain/brain3d-nodes.js:PULSE_FS",
+    "static/js/brain/brain3d-nodes.js:SEGMENTS",
+    "static/js/brain/brain3d-nodes.js:PULSES_PER_LINK",
+    "static/js/brain/brain3d-nodes.js:create"
+   ]
+  },
+  "frontend/knowledge/map3d/scene.ts": {
+   "about": "뇌 보기 — scene.",
+   "from": [
+    "static/js/brain/brain3d-scene.js:PICK_RADIUS_PX",
+    "static/js/brain/brain3d-scene.js:CLICK_MOVE_PX",
+    "static/js/brain/brain3d-scene.js:create"
+   ]
+  },
+  "frontend/knowledge/map3d/shell.ts": {
+   "about": "뇌 보기 — shell.",
+   "from": [
+    "static/js/brain/brain3d-shell.js:VS",
+    "static/js/brain/brain3d-shell.js:FS",
+    "static/js/brain/brain3d-shell.js:icosphere",
+    "static/js/brain/brain3d-shell.js:create"
+   ]
+  },
+  "frontend/knowledge/map3d/tab.ts": {
+   "about": "뇌 보기 — tab.",
+   "from": [
+    "static/js/brain/brain3d-tab.js:root",
+    "static/js/brain/brain3d-tab.js:card",
+    "static/js/brain/brain3d-tab.js:core",
+    "static/js/brain/brain3d-tab.js:dom",
+    "static/js/brain/brain3d-tab.js:view",
+    "static/js/brain/brain3d-tab.js:graph",
+    "static/js/brain/brain3d-tab.js:display",
+    "static/js/brain/brain3d-tab.js:modules",
+    "static/js/brain/brain3d-tab.js:tabItem",
+    "static/js/brain/brain3d-tab.js:button",
+    "static/js/brain/brain3d-tab.js:status",
+    "static/js/brain/brain3d-tab.js:panel",
+    "static/js/brain/brain3d-tab.js:startKey",
+    "static/js/brain/brain3d-tab.js:reduced",
+    "static/js/brain/brain3d-tab.js:stage",
+    "static/js/brain/brain3d-tab.js:loading",
+    "static/js/brain/brain3d-tab.js:cache",
+    "static/js/brain/brain3d-tab.js:items",
+    "static/js/brain/brain3d-tab.js:index",
+    "static/js/brain/brain3d-tab.js:selected",
+    "static/js/brain/brain3d-tab.js:probe",
+    "static/js/brain/brain3d-tab.js:decide",
+    "static/js/brain/brain3d-tab.js:hideTab",
+    "static/js/brain/brain3d-tab.js:aroundUrl",
+    "static/js/brain/brain3d-tab.js:loadAround",
+    "static/js/brain/brain3d-tab.js:buildItems",
+    "static/js/brain/brain3d-tab.js:renderPanel",
+    "static/js/brain/brain3d-tab.js:select",
+    "static/js/brain/brain3d-tab.js:open",
+    "static/js/brain/brain3d-tab.js:close"
+   ]
+  }
+ }
+}

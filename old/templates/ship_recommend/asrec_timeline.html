@@ -1,0 +1,4 @@
+{# 추천 카드에 든 AS 이력. 읽기만 하는 자리라 비용 판정 · 빠른 입력 · 고치고 지우는 단추를 뺀다.
+   더보기 단추도 뺀다. 그 단추를 움직이는 스크립트는 AS 현황판에만 실린다. #}
+{% from 'cs/partials/as_card_macros.html' import render_as_timeline %}
+{{ render_as_timeline(order_id, view, false, show_more=false) }}

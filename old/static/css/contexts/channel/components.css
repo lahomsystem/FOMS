@@ -1,0 +1,61 @@
+.wam-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--wam-comp-badge-height);
+  padding-inline: var(--wam-comp-badge-padding-x);
+  border-radius: var(--wam-comp-badge-radius);
+  font-size: var(--wam-comp-badge-font-size);
+  line-height: var(--wam-ref-leading-xs);
+  white-space: nowrap;
+}
+
+.wam-badge--neutral {
+  background: var(--wam-sys-surface-subtle);
+  color: var(--wam-sys-text-secondary);
+}
+
+.wam-badge--danger {
+  background: var(--wam-sys-status-danger-bg);
+  color: var(--wam-sys-status-danger-fg);
+}
+
+.wam-error-state {
+  display: grid;
+  justify-items: start;
+  gap: var(--wam-comp-state-gap);
+  padding: var(--wam-comp-state-padding);
+  border-radius: var(--wam-comp-card-radius);
+}
+
+.wam-error-state {
+  background: var(--wam-sys-state-error-bg);
+  border: 1px solid var(--wam-sys-state-error-border);
+  color: var(--wam-sys-state-error-fg);
+}
+
+.wam-error-state__eyebrow {
+  font-size: var(--wam-ref-text-xs);
+  line-height: var(--wam-ref-leading-xs);
+  color: var(--wam-sys-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.wam-error-state__eyebrow {
+  color: var(--wam-sys-state-error-fg);
+}
+
+.wam-error-state__title {
+  font-size: var(--wam-comp-state-title-size);
+  line-height: var(--wam-ref-leading-lg);
+}
+
+.wam-error-state__body {
+  max-width: var(--wam-comp-state-body-max-width);
+  color: var(--wam-sys-text-secondary);
+}
+
+.wam-error-state__body {
+  color: var(--wam-sys-state-error-fg);
+}

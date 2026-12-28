@@ -1,0 +1,450 @@
+/* 회차 차트의 머리 · 상태 카드 · 회차 묶음. */
+/* AS 회차 차트. AS 화면과 지도의 카드가 같은 모양을 쓴다.
+   유형 칩 · 수정 · 삭제 단추 · 비고는 timeline.css 의 모양을 그대로 받는다. */
+
+/* 같은 부품이 폭이 전혀 다른 3표면에 실린다: PC 확장(~720px)·지도 우측 패널(358px)·
+   모바일 카드 상세. 좁은 표면 분기를 뷰포트 미디어쿼리로 잡으면 틀린다 — PC 1920px
+   에서도 지도 패널은 358px 다. 기준은 언제나 부품 자신의 폭이므로 컨테이너 쿼리를 쓴다. */
+.as-rchart {
+  container-type: inline-size;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 0.86rem;
+}
+
+.as-rchart-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.as-rchart-head__round {
+  margin-right: auto;
+  font-weight: 800;
+  color: #475569;
+}
+
+/* 머리글의 항목은 글자를 접지 않는다. 폭이 모자랄 때 모든 항목이 함께 눌리면
+   "진행 중" 이 "진행 / 중" 처럼 두 줄로 갈라진다. 말줄임이 되는 지난 AS 요약만 줄어들게 한다. */
+.as-rchart-head > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.as-rchart-head > .as-rchart-cycle-prev {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* [A] 상태 카드 — 3필드 그리드, summary 클릭 = 이력 details 토글 */
+.as-rchart-state {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid #eef2f7;
+}
+
+.as-rchart-field {
+  border-right: 1px solid #f1f5f9;
+  min-width: 0;
+}
+
+.as-rchart-field:last-child { border-right: none; }
+
+/* 기타 이력(4번째 details)은 아래 줄 전체 폭 */
+.as-rchart-field--etc { grid-column: 1 / -1; border-top: 1px dashed #eef2f7; }
+
+/* 옛 주문의 '모르는 값' 줄(목업 3-B ③) — 3열 그리드를 깨지 않도록 아래 줄 전체 폭.
+   위 3칸(방문일·가능시간·비용)에 끼우면 비용이 혼자 다음 줄로 밀린다. */
+.as-rchart-field--unknown {
+  grid-column: 1 / -1;
+  border-top: 1px dashed #eef2f7;
+  border-right: none;
+}
+
+.as-rchart-field > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 8px 12px;
+}
+
+.as-rchart-field > summary::-webkit-details-marker { display: none; }
+
+.as-rchart-field > summary:hover { background: #f8fafc; }
+
+.as-rchart-field__k {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.as-rchart-field__v {
+  display: block;
+  font-weight: 800;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.as-rchart-field__v--overdue { color: #dc2626; }
+
+.as-rchart-field__m {
+  display: block;
+  font-size: 0.74rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.as-rchart-hist {
+  background: #f8fafc;
+  border-top: 1px dashed #e2e8f0;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.as-rchart-hist__ts { color: #94a3b8; margin-right: 6px; }
+
+.as-rchart-hist__line { padding: 1px 0; }
+
+.as-rchart-hist__empty { color: #cbd5e1; }
+
+/* 증상 요약 줄 — 전화 응대 즉답용 상단 고정 */
+.as-rchart-symptom {
+  padding: 6px 12px;
+  background: #fbfdff;
+  border-bottom: 1px solid #eef2f7;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+/* [B] 회차 아코디언 */
+.as-rchart-round--open {
+  background: #fffdf5;
+  border-left: 4px solid #facc15;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.as-rchart-round__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  min-width: 0;
+}
+
+.as-rchart-round--closed > .as-rchart-round__head {
+  list-style: none;
+  cursor: pointer;
+  color: #64748b;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.as-rchart-round--closed > .as-rchart-round__head::-webkit-details-marker { display: none; }
+
+.as-rchart-round--closed > .as-rchart-round__head:hover { background: #f8fafc; }
+
+.as-rchart-round__num {
+  background: #e2e8f0;
+  color: #475569;
+  font-weight: 800;
+  font-size: 0.74rem;
+  border-radius: 6px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.as-rchart-round__num--on { background: #facc15; color: #713f12; }
+
+.as-rchart-round__next {
+  font-size: 0.78rem;
+  color: #a16207;
+  font-weight: 700;
+}
+
+.as-rchart-round__summary {
+  font-size: 0.8rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-rchart-verdict-flag {
+  font-size: 0.74rem;
+  font-weight: 800;
+  border-radius: 6px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.as-rchart-verdict-flag--unresolved { background: #fee2e2; color: #b91c1c; }
+
+.as-rchart-verdict-flag--resolved { background: #dcfce7; color: #15803d; }
+
+/* 슬롯 칩 — done/next/wait */
+.as-rchart-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 12px 8px;
+}
+
+.as-rchart-slot {
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 2px 9px;
+  background: #f8fafc;
+  color: #94a3b8;
+}
+
+.as-rchart-slot--done { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+
+.as-rchart-slot--next {
+  background: #fef9c3;
+  border-color: #fde047;
+  color: #a16207;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.25);
+}
+
+/* 기록 밀도 행 — .as-tl-item 계약 클래스를 겸해 기존 수정/삭제 위임을 받는다 */
+.as-rchart-rows { padding: 2px 0 6px; }
+
+.as-rchart-rows__empty, .as-rchart-empty { padding: 8px 12px; }
+
+.as-rchart-row {
+  display: grid;
+  grid-template-columns: 92px 64px 1fr auto;
+  gap: 6px;
+  align-items: start;
+  /* 우측 여백을 좌측보다 크게 — 마지막 열(수정/삭제 버튼)이 컨테이너 가장자리에
+     붙는 구조라, 환경별 몇 px 기하 오차(줌·OS 배율·셸 래퍼)의 첫 희생자가 휴지통
+     아이콘이었다(T15f 실사용 잘림 보고 2회). 끝단에서 한 발 안쪽으로 고정한다. */
+  padding: 5px 24px 5px 12px;
+  border-top: 1px solid #f6f8fa;
+  background: #fff;
+}
+
+.as-rchart-row:hover { background: #f8fafc; }
+
+.as-rchart-row__date {
+  font-size: 0.76rem;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.as-rchart-row__text { min-width: 0; }
+
+.as-rchart-row__text .as-tl-item__body { display: inline; }
+
+.as-rchart-row__by {
+  font-size: 0.78rem;
+  color: #64748b;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 긴 표시명(측정 계정 등)이 행 폭을 밀어 우측 버튼이 잘리는 것 방어 — 이름만 말줄임 */
+.as-rchart-row__name {
+  max-width: 6.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 좁은 자리(지도 옆 칸 · 휴대폰 카드)에서는 네 칸을 두 줄로 접는다.
+   날짜 · 유형 · 작성자가 고정 폭이라 한 줄로 두면 본문이 한 글자씩 세로로 선다.
+   560px 부터는 본문에 220px 넘게 남아 한 줄로 읽힌다. */
+@container (max-width: 560px) {
+  .as-rchart-row {
+    grid-template-columns: auto auto 1fr;
+    grid-template-areas:
+      "date type by"
+      "text text text";
+    row-gap: 3px;
+    align-items: center;
+  }
+
+  .as-rchart-row__date { grid-area: date; }
+
+  .as-rchart-row__type { grid-area: type; }
+
+  /* 작성자·수정/삭제는 메타 줄 오른쪽 끝(기존 4열 배치의 위치 감각 유지) */
+  .as-rchart-row__by {
+    grid-area: by;
+    justify-self: end;
+  }
+
+  /* 윗줄로 올라가면 이름이 본문 폭을 잠식하지 않는다 — 6.5rem 상한을 푼다 */
+  .as-rchart-row__name { max-width: 12rem; }
+
+  .as-rchart-row__text {
+    grid-area: text;
+    align-self: start;
+  }
+
+  /* 차트 헤더: 여기서는 말줄임만으로 못 버틴다(모바일 카드 상세 실측 292px — 버튼 2개만
+     167px). 좁을 때는 줄바꿈을 허용해 **항목 단위로** 아랫줄에 내린다. 글자를 접지 않는
+     것(nowrap)은 기본 규칙이 이미 보장하므로 여기서 다시 선언하지 않는다. */
+  .as-rchart-head { flex-wrap: wrap; row-gap: 4px; }
+
+  /* 회차 헤더: 판정 플래그(nowrap)가 폭을 독점해 요약이 "테…" 한 글자로 뭉개지던 것.
+     flex-wrap 만으로는 안 접힌다 — 요약이 min-width:0 이라 0까지 줄어들며 "다 들어간"
+     상태가 되어 줄바꿈 조건이 성립하지 않는다. 그래서 요약에 basis 100% 를 줘 강제로
+     아랫줄로 내리고, 윗줄은 회차 번호 + 판정 결과(둘 다 nowrap 소형)로 고정한다. */
+  .as-rchart-round--closed > .as-rchart-round__head { flex-wrap: wrap; }
+
+  .as-rchart-round--closed > .as-rchart-round__head > .as-rchart-round__num { order: -2; }
+
+  .as-rchart-round--closed > .as-rchart-round__head > .as-rchart-verdict-flag { order: -1; }
+
+  .as-rchart-round--closed > .as-rchart-round__head > .as-rchart-round__summary {
+    flex: 1 1 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  /* 건 구분선: 좁은 표면에서 점선 양날개가 남은 폭을 먹으면 문구가 min-content 까지
+     눌려 세로로 선다(회차 헤더와 같은 실패 모양). 좁을 때는 날개를 접고 문구에 전폭을
+     준다 — 구분 기능은 위아래 여백·배경이 대신한다. */
+  .as-rchart-cycle-divider { flex-wrap: wrap; gap: 6px; }
+
+  .as-rchart-cycle-divider__line { display: none; }
+
+  .as-rchart-cycle-divider__text { flex: 1 1 100%; white-space: normal; }
+
+  .as-rchart-cycle-prev { white-space: normal; }
+}
+
+/* 상태 카드 가능시간 편집 칩 — 목록 칩(erp-as-avail-chip 컨텍스트 스타일)과 달리
+   카드 라벨 옆 소형 배치만 여기서 잡는다(팝오버 스타일은 기존 SSOT 그대로). */
+.as-rchart-avail-edit {
+  margin-left: 6px;
+  font-size: 0.7rem;
+  vertical-align: middle;
+}
+
+/* 접수 원문(맨 아래 고정) — 시간상 시작점. legacy 는 더 옅게 */
+.as-rchart-reception {
+  background: #f0f9ff;
+  border-top: 1px solid #e0f2fe;
+  padding: 4px 0;
+}
+
+.as-rchart-reception__label {
+  display: block;
+  padding: 4px 12px 0;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #075985;
+}
+
+/* 기사님 AS 완료 내역 — 증상 줄 뒤 · 회차 앞의 초록 블록 */
+.as-rchart-done {
+  background: #f0fdf4;
+  border-bottom: 1px solid #dcfce7;
+  padding: 4px 0;
+}
+
+.as-rchart-done__label {
+  display: block;
+  padding: 4px 12px 0;
+  font-size: calc(11.8px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: #166534;
+}
+
+.as-rchart-done .as-rchart-row { background: transparent; border-top: none; }
+
+.as-rchart-reception--legacy { background: #f8fafc; border-top-color: #e2e8f0; }
+
+.as-rchart-reception--legacy .as-rchart-reception__label { color: #94a3b8; }
+
+.as-rchart-reception .as-rchart-row { background: transparent; border-top: none; }
+
+/* ── AS 건(cycle) 구분 — 헤더 배지 · 지난 건 구분선 · 예전 기록 블록 ────────────
+   건(cycle) = "N번째 AS"(보라), 처리 회차 = "N차"(회색 .as-rchart-round__num).
+   둘이 같은 헤더에 나란히 서므로 **생김새를 확실히 다르게** 잡는다: 건은 꽉 찬 보라
+   알약, 회차는 회색 네모. 색은 시안에서 정한 값이다. */
+.as-rchart-cycle-badge {
+  display: inline-block;
+  background: #f1ebfd;
+  color: #6d28d9;
+  border: 1px solid #ddd0fa;
+  border-radius: 999px;
+  padding: 1px 10px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 이력 시작 전(LEGACY_BRIDGE): '몇 번째 AS'를 셀 수 없다 — 순번 배지 대신 회색으로. */
+.as-rchart-cycle-badge--unknown {
+  background: #eef2f7;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.as-rchart-cycle-recur {
+  display: inline-block;
+  background: #fdeaea;
+  color: #b91c1c;
+  border: 1px solid #f6cfcf;
+  border-radius: 6px;
+  padding: 0 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 시공 잘못 표시 — 재발(붉은색)과 겹치지 않게 보라 계열. 회색 금지(상태 배지 색 규칙). */
+.as-rchart-cycle-fault {
+  display: inline-block;
+  background: #f3e8ff;
+  color: #7e22ce;
+  border: 1px solid #e4ccfb;
+  border-radius: 6px;
+  padding: 0 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.as-fault-toggle {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* 직전 건 한 줄 요약 — 헤더 오른쪽(비용/버튼 앞). 값이 없으면 템플릿이 줄을 안 낸다. */
+.as-rchart-cycle-prev {
+  font-size: 0.74rem;
+  color: #6b7280;
+  background: #f6f8fb;
+  border: 1px solid #edf1f6;
+  border-radius: 999px;
+  padding: 1px 10px;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* '모르는 값'은 회색 점선 — 아는 척하지 않는다는 표시(추정 날짜 금지). */
+.as-rchart-cycle-unknown {
+  color: #64748b;
+  font-weight: 700;
+  border-bottom: 1px dashed #94a3b8;
+}

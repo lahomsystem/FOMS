@@ -1,0 +1,58 @@
+{
+  "focusAsked": {
+    "why": "타입을 붙였다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "el": {
+    "why": "class 는 늘 주므로 빈 값 갈림을 뺐다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "icon": {
+    "why": "이름을 맞추고 타입을 붙였다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "stampText": {
+    "why": "두 자리로 채우는 일을 함수로 떼고 글을 틀 글자로 적었다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "init.buildReply": {
+    "why": "'말풍선 + 문의함' 줄을 askedLine 으로 떼어 함께 쓴다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "init.markMonthAsked": {
+    "why": "목록 칸에 더하는 일을 addToMonthList 로 떼고 뿌리를 받는다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "init.markAsked": {
+    "why": "뿌리를 받고 타입을 붙였다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "safeJsonParse": {
+    "why": "빈 객체를 대신 주는 쓰임 하나만 남겼다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "init.pick": {
+    "why": "문의 창 객체의 메서드로 바꿨다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "init.picked": {
+    "why": "문의 창 객체의 메서드로 바꾸고 find 로 찾는다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "init.showError": {
+    "why": "문의 창 객체의 메서드로 바꿨다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "init.open": {
+    "why": "문의 창 객체의 메서드로 바꿨다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "init.close": {
+    "why": "문의 창 객체의 메서드로 바꿨다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  },
+  "init.submit": {
+    "why": "보내기는 공통 postData 를 쓰고, 보내는 일과 단추 잠그기를 send · setBusy 로 떼었다",
+    "test": "tests/frontend/crew_pay/my.test.ts"
+  }
+}

@@ -1,0 +1,42 @@
+{#- 옛 휴대폰 화면의 맨 아래에 붙는 단추. -#}
+<div class="dw-mobile-action-bar{% if erp_mobile_v2_enabled %} d-none{% endif %}">
+  {% if can_transfer %}
+  {% if can_open_transfer %}
+  <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#dwTransferModal">
+    <i class="fas fa-paper-plane"></i> {% if drawing_status == 'RETURNED' %}수정본{% else %}전달{% endif %}
+  </button>
+  {% else %}
+  <button class="btn btn-primary" type="button" disabled
+    title="모든 수정 요청을 반영 완료 처리한 뒤 전달할 수 있습니다.">
+    <i class="fas fa-paper-plane"></i> {% if drawing_status == 'RETURNED' %}수정본{% else %}전달{% endif %}
+  </button>
+  {% endif %}
+  {% elif show_transfer_assignee_only_hint %}
+  <button class="btn btn-outline-secondary" type="button" disabled title="담당자만 전달할 수 있어요.">
+    <i class="fas fa-user-lock"></i> 담당자만 전달
+  </button>
+  {% endif %}
+  {% if can_request_revision and drawing_status in ['TRANSFERRED', 'CONFIRMED'] %}
+  <button class="btn btn-warning" type="button" data-bs-toggle="modal" data-bs-target="#dwRevisionModal">
+    <i class="fas fa-undo"></i> 수정
+  </button>
+  {% endif %}
+  {% if can_confirm_receipt %}
+  <button class="btn btn-success" type="button" id="btn-confirm-receipt-mobile" data-bs-toggle="modal"
+    data-bs-target="#dwCustomerOkModal" data-customer-ok-mode="{{ 'customer' if cs.sent_this_round else 'no_customer' }}">
+    <i class="fas fa-check-double"></i> 확정
+  </button>
+  {% endif %}
+  {% if can_cancel_revision_request and drawing_status == 'RETURNED' %}
+  <button class="btn btn-warning" type="button" id="btn-cancel-revision-mobile">
+    <i class="fas fa-rotate-left"></i> 요청취소
+  </button>
+  {% endif %}
+  {# 좁은 화면이라 이름이 짧다. PC 단추와 id 가 겹치면 안 된다. #}
+  {% if can_toggle_revision_check %}
+  <button class="btn btn-outline-info" type="button" id="dw-btn-drawing-room-push-mobile"
+    {% if not drawing_files %}disabled title="전달된 도면이 없습니다. 도면을 먼저 전달해주세요."{% endif %}>
+    <i class="fas fa-comment-dots"></i> 도면방
+  </button>
+  {% endif %}
+</div>

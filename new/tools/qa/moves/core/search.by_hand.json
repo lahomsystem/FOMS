@@ -1,0 +1,26 @@
+{
+ "_REPO_ROOT": {
+  "why": "파일이 한 단계 얕은 곳으로 왔다. 저장소 뿌리를 그대로 가리키게 거슬러 오르는 단계를 하나 줄였다.",
+  "test": "tests/domains/test_core_workdays_search.py::test_holiday_files_are_read_from_the_repository_data_folder"
+ },
+ "_write_json_atomic": {
+  "why": "바꿔 끼우기를 다시 해 보는 반복을 _replace_retrying 으로 뺐다. 시도 횟수와 기다리는 시간, 임시 파일 지우기가 같다.",
+  "test": "tests/domains/test_business_calendar_cache_atomicity.py::test_cache_write_leaves_no_temp_file_behind"
+ },
+ "erp_order_dashboard_search_predicate": {
+  "why": "가지 목록을 만드는 곳을 _contact_clauses 와 _visible_clauses 로 뺐다. 가지의 차례와 묶이는 값이 같다.",
+  "test": "tests/domains/test_erp_dashboard_search_service.py::test_erp_order_dashboard_search_predicate_customer_contact_only_omits_manager"
+ },
+ "_probe_engine": {
+  "why": "시험이 지정한 엔진을 모듈 전역 변수 대신 _override.engine 에서 읽는다.",
+  "test": "tests/domains/test_erp_dashboard_search_service.py::test_short_term_env_flag_off_forces_old_path"
+ },
+ "set_probe_engine": {
+  "why": "global 문을 없애고 _override.engine 에 담는다. 담은 뒤 기억을 지우는 것은 같다.",
+  "test": "tests/domains/test_erp_dashboard_search_service.py::test_short_term_env_flag_off_forces_old_path"
+ },
+ "_probe_engine_override": {
+  "why": "_override 객체의 engine 칸으로 바뀌었다. 옛 이름으로 바꿔 끼우는 시험과 코드는 없다.",
+  "test": "tests/domains/test_erp_dashboard_search_service.py::test_short_term_env_flag_off_forces_old_path"
+ }
+}

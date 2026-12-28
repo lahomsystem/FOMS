@@ -1,0 +1,50 @@
+# 시공 처리 구역이 저장하기 전후에 읽는 주소
+# tools/qa/fixtures/construction.py 자료와 함께 쓴다. 오늘은 2026-12-16 이고 주문 번호는 준비물 맨 위에 있다.
+
+/api/orders/1/structured
+/api/orders/1/attachments?category=construction
+/api/orders/1/construction/visit-items
+/api/orders/1/construction/visit-items?date=2026-12-16
+/api/orders/75/structured
+/api/orders/75/attachments?category=construction
+/api/orders/75/construction/visit-items
+/api/orders/75/construction/visit-items?date=2026-12-16
+/api/orders/78/structured
+/api/orders/78/attachments?category=construction
+/api/orders/78/construction/visit-items
+/api/orders/78/construction/visit-items?date=2026-12-16
+/api/orders/79/structured
+/api/orders/79/attachments?category=construction
+/api/orders/79/construction/visit-items
+/api/orders/79/construction/visit-items?date=2026-12-16
+/api/orders/84/structured
+/api/orders/84/attachments?category=construction
+/api/orders/84/construction/visit-items
+/api/orders/84/construction/visit-items?date=2026-12-16
+/api/orders/85/structured
+/api/orders/85/attachments?category=construction
+/api/orders/85/construction/visit-items
+/api/orders/85/construction/visit-items?date=2026-12-16
+/api/orders/86/structured
+/api/orders/86/attachments?category=construction
+/api/orders/86/construction/visit-items
+/api/orders/86/construction/visit-items?date=2026-12-16
+/api/orders/87/structured
+/api/orders/87/attachments?category=construction
+/api/orders/87/construction/visit-items
+/api/orders/87/construction/visit-items?date=2026-12-16
+
+# 날짜 값 · 계정 · 없는 주문
+/api/orders/85/construction/visit-items?date=bad => 400
+/api/orders/85/construction/visit-items?date=2026-12-15
+/api/orders/999999/construction/visit-items => 404
+/api/orders/15/construction/visit-items => 404
+@accounting /api/orders/85/construction/visit-items
+@cs_manager /api/orders/85/construction/visit-items
+@sales /api/orders/85/construction/visit-items
+@production /api/orders/85/construction/visit-items => 403
+@installer /api/orders/85/construction/visit-items
+@as_installer /api/orders/85/construction/visit-items
+@freelancer /api/orders/85/construction/visit-items => 404
+@viewer /api/orders/85/construction/visit-items => 403
+@partner /api/orders/85/construction/visit-items => 403

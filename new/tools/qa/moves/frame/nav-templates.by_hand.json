@@ -1,0 +1,6 @@
+{
+  "templates/partials/shared/layout_nav.html": {
+    "why": "화면 안에 적힌 꾸밈은 frame-nav-extra.css 로, onclick 은 data-foms-mine-only 로 옮기고 HTML 주석은 지웠다. 나온 글과 링크, 배지는 같다.",
+    "test": "tests/areas/frame/test_nav_templates.py::test_same_for_every_role_and_team"
+  }
+}

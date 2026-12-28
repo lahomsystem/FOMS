@@ -1,0 +1,37 @@
+{
+  "moves": {
+    "frontend/production_floor/sheet-more/swipe.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-swipe.js:SWIPE_MIN as TURN_PX",
+        "static/js/production/foms-production-sheet-swipe.js:FLICK_MIN as FLICK_PX",
+        "static/js/production/foms-production-sheet-swipe.js:FLICK_MS",
+        "static/js/production/foms-production-sheet-swipe.js:RATIO as SIDEWAYS",
+        "static/js/production/foms-production-sheet-swipe.js:SWALLOW_MS",
+        "static/js/production/foms-production-sheet-swipe.js:pageZoomed as isZoomed",
+        "static/js/production/foms-production-sheet-swipe.js:bindAll as takeStage"
+      ]
+    },
+    "frontend/production_floor/lib/send-plain.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-factory.js:post as sendPlain"
+      ]
+    },
+    "frontend/production_floor/sheet-more/save.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-factory.js:bind.say",
+        "static/js/production/foms-production-sheet-factory.js:bind.run as askAndSave"
+      ]
+    },
+    "frontend/production_floor/sheet-more/factory.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-factory.js:bind as startSheetFactory"
+      ]
+    },
+    "frontend/production_floor/sheet-more/date.ts": {
+      "from": [
+        "static/js/production/foms-production-sheet-date.js:idemKey as newKey",
+        "static/js/production/foms-production-sheet-date.js:bind as startSheetDate"
+      ]
+    }
+  }
+}

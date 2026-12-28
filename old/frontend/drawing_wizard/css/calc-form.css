@@ -1,0 +1,131 @@
+/* 계산 칸의 모듈 폭 열과 규칙 창. */
+/* 모듈 폭 열 — 네 칸을 똑같이 나누면 폭 칸이 55px 일 때 숫자 칸 위아래 화살표(약 15px)와 여백 7px 에
+   밀려 '1000'이 '100'까지만 보인다. 폭 열을 62px 로 고정하고(칸 폭 280px 에서도 네 자리가 보임) 문 짝 ·
+   서랍 · 옷봉이 남은 폭을 나눈다. 화살표는 숨기고(값은 키보드 ↑↓로도 바뀐다) 여백은 4px, 숫자 폭은 고르게. */
+.dws-calc-mods th:nth-child(2), .dws-calc-mods td:nth-child(2) { width: 62px; }
+.dws-calc-mods input,
+.dws-calc-mods select { padding-left: 4px; padding-right: 4px; font-variant-numeric: tabular-nums; }
+.dws-calc-mods input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.dws-calc-mods input[type="number"]::-webkit-inner-spin-button,
+.dws-calc-mods input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.dws-calc-no { color: #6e6e73; font-size: 13px; font-weight: 600; }
+.dws-calc-del {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #b42318;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dws-calc-del:hover:not(:disabled) { background: #fdecec; }
+.dws-calc-del:disabled { color: #aeaeb2; cursor: default; }
+.dws-calc-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.dws-calc-actions .dws-calc-small { margin-top: 0; }
+.dws-calc-sum { font-size: 13px; color: #424245; }
+.dws-calc-split[hidden] { display: none; }   /* .dws-btn 의 inline-flex 가 hidden 을 이기지 않게 */
+.dws-calc-empty { margin: 0; color: #6e6e73; font-size: 13px; line-height: 1.5; }
+.dws-calc-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: #6e6e73; }
+.dws-calc-mods-note { margin: 0 0 6px; }
+.dws-calc-head-line { margin-top: 8px; font-weight: 700; font-size: 13px; }
+.dws-calc-line { display: flex; flex-direction: column; gap: 1px; padding: 3px 0 3px 8px; }
+.dws-calc-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+.dws-calc-why { font-size: 13px; line-height: 1.45; color: #6e6e73; }
+.dws-calc-rules-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 32px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #424245;
+}
+.dws-calc-rules-row .dws-calc-small { margin: 0 0 0 auto; }
+
+/* 칸 폭 손잡이(왼쪽 가장자리, 끌거나 ←/→) */
+.dws-calc-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.dws-calc-grip:hover,
+.dws-calc-grip:focus-visible { background: rgba(0, 113, 227, 0.25); outline: none; }
+
+/* 규칙 창(bom/rules-dialog.ts) — 칸 밖 대화 상자에서 18칸을 본다. 1366×768 에서 창이 736px 로 막혀
+   [닫기]·[규칙 저장] 줄이 잘리지 않게, 창을 세로 flex 로 놓아 제목 · 마지막 고침 · 안내 · 단추 줄은 늘
+   보이고 18칸 묶음만 스크롤한다. */
+.dws-calc-rules-dialog { width: 640px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto; }
+.dws-calc-rules-dialog[open] { display: flex; flex-direction: column; }
+.dws-calc-rules-dialog .dws-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 20px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.dws-calc-rules-head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.dws-calc-rules-head .dws-dialog-title { margin: 0; }
+.dws-calc-rules-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.dws-calc-rules-meta { flex: 0 0 auto; margin: 2px 0 0; font-size: 13px; font-weight: 600; color: #424245; }   /* 마지막 고침: 이름 · 시각 */
+.dws-calc-rules-intro { flex: 0 0 auto; margin: 2px 0 12px; }
+.dws-calc-rules-grid {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;                  /* 창이 낮으면 이 묶음만 스크롤 */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px 14px;
+  margin: 0 0 14px;
+  padding: 2px;                      /* 스크롤 칸 가장자리에서 입력 칸 포커스 테두리가 잘리지 않게 */
+}
+.dws-calc-rule { gap: 4px; }
+.dws-calc-rule-wide { grid-column: 1 / -1; }  /* 표준 문 높이 목록이 '…2260, 2' 로 잘리지 않게 */
+.dws-calc-rule-name { font-size: 13px; color: #424245; word-break: keep-all; }
+.dws-calc-rule-input { display: flex; align-items: center; gap: 6px; }
+.dws-calc-rule-input input { flex: 1 1 auto; }
+.dws-calc-unit { flex: 0 0 auto; font-size: 12px; color: #6e6e73; }
+.dws-calc-rule.dws-calc-changed input { border: 2px solid #b35300; padding: 4px 6px; background: #fffaf3; }
+.dws-calc-rule-base { font-size: 12px; font-weight: 600; color: #9a4700; }
+.dws-calc-rule-base[hidden] { display: none; }
+.dws-calc-rules-actions { flex: 0 0 auto; margin-top: 4px; }
+
+/* 굵은 포인터(펜슬·손가락) — 누르는 칸 40px.
+   'screen and' 를 붙인 까닭: test_drawing_wizard_help_zoom_touch 가 파일에서 마지막으로 나오는 굵은 포인터
+   미디어 덩어리(앞에 screen 이 없는 것)를 앱바·탭 터치 규칙으로 읽는다. 계산 칸 규칙은 이 덩어리에 따로 둔다. */
+@media screen and (pointer: coarse) {
+  .dws-calc-info,
+  .dws-calc-close,
+  .dws-calc-del { min-width: 40px; min-height: 40px; }
+  .dws-calc-small,
+  .dws-calc-more,
+  .dws-calc-fold-btn { min-height: 40px; }
+  .dws-calc-mods th:last-child, .dws-calc-mods td:last-child { width: 48px; }
+  .dws-calc-grip { width: 14px; }
+}
+@media (max-width: 900px) {
+  .dws-calc {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 120;   /* 좌측 제품 드로어와 같은 층 */
+    width: min(360px, 100vw);
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+  }
+  .dws-calc-grip { display: none; }   /* 겹쳐 여는 칸이라 폭을 바꾸지 않는다 */
+}
+@media (max-width: 600px) {
+  .dws-calc-rules-grid { grid-template-columns: 1fr; }
+}

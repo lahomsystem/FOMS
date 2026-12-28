@@ -1,0 +1,132 @@
+/* PC 화면의 틀: 목록이 놓이는 자리와 스크롤, 찾기 줄의 입력칸, 공정 단계, 종 단추. */
+
+/* 목록 자리. 화면 폭을 다 쓴다. */
+.erp-construction-dashboard .erp-dashboard-layout {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.erp-construction-dashboard .erp-dashboard-workqueue {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 스크롤은 아래 .erp-grid-scroll-wrap 한 곳에서만 한다. 카드나 표 자리가 넘친 것을 자르면 머리줄이 위에 붙어 있지 못한다. */
+.erp-construction-dashboard .erp-dashboard-workqueue .card,
+.erp-construction-dashboard .erp-grid-scroll-wrap .table-responsive {
+  overflow: visible;
+}
+
+.erp-construction-dashboard .erp-grid-scroll-wrap {
+  overflow: auto;
+  max-height: min(calc(calc(100vh / var(--foms-ui-zoom, 1)) - 280px), 72vh);
+  -webkit-overflow-scrolling: touch;
+}
+
+.erp-construction-dashboard .table-responsive {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* 카드 안의 글자 크기. */
+.erp-construction-dashboard .card-body {
+  font-size: 0.95rem;
+}
+
+.erp-construction-dashboard .card-body h5,
+.erp-construction-dashboard .card-body h6 {
+  font-size: 1.1rem;
+}
+
+.erp-construction-dashboard .card-body .fw-bold {
+  font-size: 1rem;
+}
+
+.erp-construction-dashboard .card-body .small {
+  font-size: 0.9rem;
+}
+
+.erp-construction-dashboard .fas,
+.erp-construction-dashboard .far {
+  font-size: 0.95rem;
+}
+
+/* 고객 이름 옆의 발주사 로고. */
+.erp-construction-dashboard .foms-cons-brand-logo {
+  flex-shrink: 0;
+  width: auto;
+  height: 1.25em;
+  vertical-align: middle;
+}
+
+/* 찾기 줄. */
+#erp-filters-form .btn {
+  font-size: 0.85rem;
+}
+
+#erp-filters-form .form-control {
+  min-width: 120px;
+  max-width: 160px;
+}
+
+/* 공정 단계. 한 줄에 다 들어가게 좁힌다. */
+.erp-construction-dashboard .erp-pro-pipeline__stage {
+  min-width: 100px;
+  box-shadow: none;
+  transition: all 0.2s ease;
+}
+
+/* 가로로 든 태블릿의 공통 모양이 안쪽 여백을 넓히므로, 그보다 센 선택자로 좁힌 값을 지킨다. */
+.erp-construction-dashboard .erp-pro-card.erp-pro-card--process-map .erp-pro-pipeline__stage {
+  padding: 0.4rem;
+}
+
+.erp-construction-dashboard .erp-pro-pipeline__stage:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+/* 머리줄의 종 단추. 옆의 [홈] 단추와 같은 색이다. */
+.erp-construction-dashboard .erp-pro-btn--icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--erp-border);
+  border-radius: 50%;
+  background: var(--erp-bg-card);
+  color: var(--erp-text-primary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.erp-construction-dashboard .erp-pro-btn--icon:hover {
+  background: var(--erp-bg-sidebar);
+}
+
+/* 종 위의 안 읽은 알림 수. 화면을 갈아 끼운 뒤에는 다음 수를 받을 때 보인다. */
+.erp-construction-dashboard .notification-badge {
+  display: none;
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: #ff4757;
+  color: white;
+  font-size: calc(10px * var(--foms-fs, 1));
+  font-weight: bold;
+  text-align: center;
+}
+
+.erp-construction-dashboard .notification-badge.is-counted:not([hidden]) {
+  display: block;
+}
