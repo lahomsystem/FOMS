@@ -191,8 +191,8 @@
   function transfer(sheetIds) {
     var HFP = window.FomsHotfixFactory, body = { note: sendNote, files: [], pending_sheet_ids: sheetIds, mode: kind === 'one' ? 'APPEND' : '',
       ack_worked: sendAck.idents, ack_order_made: sendAck.orderMade, sheet_factories: HFP ? HFP.wizardPicks(sheetIds) : undefined };   // 공장은 바로 반영 창에서만(hotfix-factory-pick.js)
-    var url = '/api/orders/' + ORDER_ID + '/transfer-drawing';
-    return (CFG.hotfix_stage === true && window.FomsFixSend ? window.FomsFixSend.post(url, body) : postJson(url, body)).then(function (data) {
+    var url = '/api/orders/' + ORDER_ID + '/transfer-drawing', PF = window.FomsPenFinal, plain = function (b) { return postJson(url, b); };   // 펜으로 적은 최종 도면이 빠지면 묻는다(pen-final-ask.js)
+    return (CFG.hotfix_stage === true && window.FomsFixSend ? window.FomsFixSend.post(url, body) : (PF ? PF.send(plain, body) : plain(body))).then(function (data) {
       var c = core();
       if (c && c.refreshPending) { c.refreshPending(); }   // 전달한 시트는 대기함에서 빠진다
       if (data.success === true) { if (HFP) { HFP.wizardSent(body.sheet_factories); } if (noteEl) { noteEl.value = ''; } return true; }   // 전달 메모는 보낸 뒤 비운다
