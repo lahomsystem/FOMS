@@ -228,7 +228,7 @@ def _drawing_handoff_due_once(db) -> dict:
 
 
 def _drawing_deadline_alert_once(db) -> dict:
-    """도면 마감 알림(마감 날 아침 · 저녁 · 마감 뒤 일하는 날 아침) — 같은 루프, 실패는 그 단계만 되돌리고 기록.
+    """도면 마감 알림(일하는 날 아침 하루 한 번, 사람마다 한 줄) — 같은 루프, 실패는 그 단계만 되돌리고 기록.
 
     설계서 docs/specs/2026-11-22-production-drawing-arrival-upgrade_SPEC.md §9. 스위치
     ``FOMS_DRAWING_DEADLINE_ALERT_ENABLED`` 가 꺼져 있으면(기본) 쿼리 0 · 안 보냄.
@@ -236,6 +236,7 @@ def _drawing_deadline_alert_once(db) -> dict:
     try:
         alert = drawing_deadline_alert.run_drawing_deadline_alerts(db)
         db.commit()
+        drawing_deadline_alert.remember_committed(alert)
     except IntegrityError:
         # 기록 줄이 아직 없을 때 WORKER 둘이 같은 바퀴에 처음 만들면 늦은 쪽이 여기 온다 — 그쪽 알림은 함께 되돌아간다.
         db.rollback()

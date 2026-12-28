@@ -222,16 +222,15 @@ def test_도면_종류_알림_제목은_무슨_일_뒤에_고객_이름(staff):
 # --------------------------------------------------------------------------- #
 def test_도면_마감_폰_글(app):
     from foms.services.notifications.drawing_deadline_push import (
-        TITLE_EVENING, TITLE_LATE, TITLE_MORNING, drawing_deadline_push_text,
+        TITLE_LATE, TITLE_MORNING, drawing_deadline_push_text,
     )
 
     assert drawing_deadline_push_text(TITLE_MORNING, 7, "김가짜") == (
         "오늘 도면 마감입니다", "김가짜 #7 · 오늘까지 도면이 생산으로 내려와야 합니다")
-    assert drawing_deadline_push_text(TITLE_EVENING, 7, "김가짜")[1] == "김가짜 #7 · 도면이 아직 생산으로 안 내려왔습니다"
     assert drawing_deadline_push_text(TITLE_LATE, 7, "김가짜")[1] == "김가짜 #7 · 도면 마감이 지났습니다"
     # 이름이 없으면 주문 #번호 · 로 시작하고, 모르는 제목은 일반 글(알림 글은 싣지 않는다).
     assert drawing_deadline_push_text("아무 글 010-0000-0000", 7, "") == ("도면 마감 알림", "주문 #7 · 도면 마감 확인이 필요합니다")
-    for text in (TITLE_MORNING, TITLE_EVENING, TITLE_LATE, "x"):
+    for text in (TITLE_MORNING, TITLE_LATE, "x"):
         body = drawing_deadline_push_text(text, 7, "김가짜")[1]
         assert body.endswith("니다") and not body.endswith(("요", "요."))  # 합니다체 — 해요체가 남지 않는다
 

@@ -4,8 +4,11 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from foms.services.notifications import drawing_deadline_alert as alert
 from foms.services.notifications import push_sender
+from foms.services.notifications.drawing_deadline_push import drawing_deadline_push_text
 from foms.services.notifications.link_target import open_target
 
 # --------------------------------------------------------------------------- #
@@ -27,3 +30,23 @@ def test_폰_P1_목록과_링크_두_곳(app):
     notif.title = "아무 글 010-0000-0000"  # 알려진 제목이 아니면 일반 제목(알림 글은 배너에 안 싣는다)
     assert push_sender._build_payload(notif, "")["title"] == "도면 마감 알림"
     assert "010" not in json.dumps(push_sender._build_payload(notif, ""), ensure_ascii=False)
+
+
+def test_모은_알림은_주문_번호_없이_작업실_목록을_연다(app):
+    from foms.api.notifications import _resolve_notification_deep_link as bell_link
+
+    notif = SimpleNamespace(id=6, notification_type="DRAWING_DEADLINE_DUE", is_urgent=False, order_id=None,
+                            title="도면이 안 내려온 주문 12건", message="오늘 마감 12건이에요.\n#7 김가짜 — 010-1234-5678")
+    assert open_target(notif, None, None, phone=True).url == "/erp/drawing-workbench"
+    assert open_target(notif, None, None, phone=False).url == "/erp/drawing-workbench"
+    assert bell_link(notif, {})["deep_link_url"] == "/erp/drawing-workbench"
+    payload = push_sender._build_payload(notif, "")
+    assert payload["title"] == "도면이 안 내려온 주문 12건"
+    assert payload["body"] == "오늘 마감이거나 마감이 지났습니다. 눌러서 도면 작업실을 여세요"
+    assert "김가짜" not in json.dumps(payload, ensure_ascii=False)
+
+
+@pytest.mark.parametrize("title", ["도면이 안 내려온 주문 3건 010-0000-0000", "김가짜 도면이 안 내려온 주문 3건",
+                                   "도면이 안 내려온 주문 3건\n", "도면이 안 내려온 주문 0건", "도면이 안 내려온 주문 건"])
+def test_모은_제목은_정해진_꼴일_때만_폰에_싣는다(title):
+    assert drawing_deadline_push_text(title, None, "")[0] == "도면 마감 알림"

@@ -39,13 +39,13 @@ def _order(people, construction, *, regional=False, loading=None, partner=None, 
     return oid
 
 
-def _dues(today: str, slot: str = "am") -> dict[int, tuple[str, D, D]]:
-    _checked, dues = plan.due_alerts(db_session, D.fromisoformat(today), slot)
+def _dues(today: str) -> dict[int, tuple[str, D, D]]:
+    _checked, dues = plan.due_alerts(db_session, D.fromisoformat(today))
     return {d.order_id: (d.kind, d.deadline, d.day) for d in dues}
 
 
-def _texts(today: str, slot: str = "am") -> dict[int, str]:
-    _checked, dues = plan.due_alerts(db_session, D.fromisoformat(today), slot)
+def _texts(today: str) -> dict[int, str]:
+    _checked, dues = plan.due_alerts(db_session, D.fromisoformat(today))
     return {d.order_id: plan.alert_text(d, D.fromisoformat(today))[1] for d in dues}
 
 
@@ -67,7 +67,6 @@ def test_알림_글의_날_이름은_놓인_날_보통_주문은_글자까지_�
     assert "을 1일 넘겼어요. 11/26 (목) 상차예요. 지금: " in late[load]
     assert "을 1일 넘겼어요. 11/26 (목) 희망일이에요. 지금: " in late[wish]
     assert late[plain].startswith(f"#{plain} 김가짜 도면이 마감(11/24 화)을 1일 넘겼어요. 11/26 (목) 시공이에요. 지금: ")
-    assert _texts("2026-11-24", "pm")[load].startswith("저녁 6시인데 ")  # 저녁 글은 날 이름이 없다 — 그대로
 
 
 def test_지방_주문은_상차_예정일로_마감을_센다(people):
@@ -103,8 +102,8 @@ def test_보통_주문은_전과_같은_날_같은_열쇠_다시_보기도_같�
     load = _order(people, "2026-11-30", regional=True, loading="2026-11-25")
     assert run(at("2026-11-23", 8, 2))["sent"] == 2
     assert {f"{plain}:2026-11-23:am", f"{load}:2026-11-23:am"} <= set(state())
-    assert run(at("2026-11-23", 8, 30))["sent"] == 0  # 같은 칸 두 번은 없다
-    _c, dues = plan.due_alerts(db_session, D(2026, 11, 23), "pm")
+    assert run(at("2026-11-23", 8, 30))["sent"] == 0  # 하루 두 번은 없다
+    _c, dues = plan.due_alerts(db_session, D(2026, 11, 23))
     assert sorted(d.order_id for d in plan.still_waiting(db_session, dues)) == sorted([plain, load])
     order = db_session.get(Order, load)
     order.shipping_scheduled_date = "2026-11-27"  # 상차 예정일이 바뀌면 보내기 직전 다시 보기에서 빠진다

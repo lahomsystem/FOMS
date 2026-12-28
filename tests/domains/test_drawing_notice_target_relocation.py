@@ -32,8 +32,8 @@ def test_규칙은_서비스_층_한_함수이고_부르는_곳_넷이_같은_�
     assert ("sales_target = drawing_notice_target(sess, order_manager_label(sd), partner=is_partner_sd(sd),\n"
             "                                             order_id=order_id)") in (
         inspect.getsource(as_drawing_api.run_as_transfer))
-    assert "drawing_notice_target(db, due.sales_label, partner=due.partner, order_id=due.order_id)" in (
-        inspect.getsource(plan.recipients_for))
+    assert "drawing_notice_target(db, label, partner=due.partner, order_id=due.order_id)" in (
+        inspect.getsource(plan._sales_side))
 
 
 def test_api_층에_옛_이름이나_사본이_없다() -> None:
