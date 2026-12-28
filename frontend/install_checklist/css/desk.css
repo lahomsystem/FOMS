@@ -30,8 +30,9 @@
 .ck-foldbtn{display:none;flex:1;border:0;background:#fff;cursor:pointer;writing-mode:vertical-rl;font-size:13px;font-weight:700;color:#5443cf;padding:14px 0;text-align:left}
 .ck-panel.fold .ck-foldbtn{display:block}
 
-/* 자리가 좁아 도구 이름을 줄일 때도 [체크]는 그림만으로 알기 어려워 이름을 남긴다 */
+/* 도구 이름을 줄일 때도 [체크]는 그림만으로 알기 어려워 이름을 남긴다. 더 좁으면 오른쪽 단추가 화면 밖으로 밀려 그림만 둔다 */
 .dws-appbar[data-seg-names="two"] #dws-btn-check .dws-seg-label{display:inline}
+@media (min-width:1600px){.dws-appbar[data-seg-names="none"] #dws-btn-check .dws-seg-label{display:inline}}
 
 /* 도면이 줄어 보여도 번호는 늘 같은 크기로 보인다 */
 .ck-layer{position:absolute;inset:0;z-index:40;pointer-events:none}

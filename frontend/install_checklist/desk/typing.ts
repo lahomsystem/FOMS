@@ -23,8 +23,10 @@ function addWritten(panel: HTMLElement, wizard: Wizard, redraw: Redraw): void {
 function copyRows(wizard: Wizard, redraw: Redraw): void {
   const sheet = wizard.sheet();
   if (!sheet) return;
-  const left = copyToOthers(sheet, wizard.state().sheets, () => wizard.rid('c-'));
-  wizard.toast(left ? `${FULL} ${left}줄은 넣지 못했습니다.` : '다른 시트에도 넣었습니다.');
+  const { added, left } = copyToOthers(sheet, wizard.state().sheets, () => wizard.rid('c-'));
+  const said = added ? '다른 시트에도 넣었습니다.' : '다른 시트에 이미 모두 들어 있습니다.';
+  wizard.toast(left ? `${FULL} ${left}줄은 넣지 못했습니다.` : said);
+  if (!added) return;
   wizard.markDirty();
   redraw();
 }
