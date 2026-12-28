@@ -9,6 +9,7 @@ from sqlalchemy import and_
 from foms.areas.drawing_workbench.queries.read_model import (
     count_confirmed_drawing_orders,
     fetch_drawing_seed_order_ids,
+    with_unassigned,
 )
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.erp_dashboard_search import visible_order_search_clause
@@ -24,7 +25,8 @@ def workbench_orders(db: Any, current_user: Any, *, partner_org: str, mine_only:
     )
     if not mine_only:
         return orders_query
-    mine_clause = mine_membership_clause(build_mine_sql_filter(current_user, scope=mine_scope))
+    mine_clause = with_unassigned(
+        current_user, mine_membership_clause(build_mine_sql_filter(current_user, scope=mine_scope)))
     return orders_query.filter(mine_clause if mine_clause is not None else Order.id == -1)
 
 

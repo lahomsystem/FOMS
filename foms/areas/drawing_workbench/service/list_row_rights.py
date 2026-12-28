@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from foms.areas.drawing_fix.service.transfer import can_upload_final_drawing
+from foms.areas.drawing_workbench.queries.read_model import is_unassigned_for
 from foms.services.erp_display import _can_modify_sales_domain
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.erp_policy import can_transfer_drawing, get_assignee_ids
@@ -48,7 +49,7 @@ def row_rights(o: Any, sd: Mapping[str, Any], current_user: Any, mine_scope: Any
     assignee_ids = get_assignee_ids(o, 'DRAWING_DOMAIN')
     user_id = current_user.id if current_user else None
     is_sales_owner = is_order_related_to_user(o, current_user, scope='sales')
-    include_for_mine = is_order_related_to_user(o, current_user, scope=mine_scope)
+    include_for_mine = is_order_related_to_user(o, current_user, scope=mine_scope) or is_unassigned_for(current_user, sd, assignee_ids)
     can_sales = _can_modify_sales_domain(current_user, o, sd, False, None)
     is_admin = bool(current_user and current_user.role == 'ADMIN')
     # 도면팀은 뺀다. 빼지 않으면 상세 화면에서는 숨는 단추가 태블릿 목록에만 보인다.
