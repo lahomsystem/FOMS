@@ -8,10 +8,32 @@
  */
 (function () {
   // 싣는 파일 목록의 정본은 templates/partials/shared/js_chains/measurement-entry.html 이다(주소는 서버가 파일 내용에서 만든다).
+  // 예비 목록. 배포 전에 받아 둔 화면 조각에는 위 목록이 없다 — 그 조각이 배포 뒤에 열려도 단추가 듣게 이것으로 싣는다.
+  // 파일과 차례는 위 목록과 같다(tests/performance/test_entry_chain_parallel_contract.py 가 견준다).
+  var SPARE = [
+    'js/runtime/common_utils.js',
+    'js/measurement/manager-rows.js',
+    'js/measurement/dashboard.js',
+    'js/measurement/mobile.js',
+    'js/runtime/column-resizer.js',
+    'js/measurement/dashboard-columns.js',
+    'js/measurement/manual-rows.js',
+    'js/runtime/save-image.js',
+    'js/measurement/image-save-sheet.js',
+    'js/measurement/image-export-table.js',
+    'js/measurement/image-export.js',
+    'js/measurement/mobile-glance.js',
+    'js/measurement/mobile-glance-tabs.js',
+    'js/measurement/mobile-glance-sheet-parts.js',
+    'js/measurement/mobile-glance-sheet.js'
+  ];
+
   function chainUrls() {
     var holder = document.getElementById('foms-chain-measurement-entry');
     var raw = holder ? (holder.getAttribute('data-urls') || '').trim() : '';
-    return raw ? raw.split(/\s+/) : [];
+    if (raw) { return raw.split(/\s+/); }
+    console.warn('[measurement-entry] 목록 조각이 없어 예비 목록으로 싣습니다.');
+    return SPARE.map(function (path) { return '/static/' + path; });
   }
 
   // 파일마다 로드 Promise 를 기억한다. 실패 뒤 다시 부를 때 이미 실행됐거나 받는 중인
@@ -58,11 +80,6 @@
       return Promise.resolve();
     }
     var urls = chainUrls();
-    if (!urls.length) {
-      // 목록 조각이 빠진 화면이다. 다 실은 것으로 치지 않고, 화면이 다시 바뀔 때 또 읽는다.
-      console.error('[measurement-entry] 싣는 파일 목록이 없습니다: #foms-chain-measurement-entry');
-      return Promise.resolve();
-    }
     // 하나씩 기다리며 넣으면 파일 수만큼 왕복이 줄 선다(스테이징 콜드 12개 약 1.3초).
     // 한꺼번에 넣고 전부 끝나기를 기다린다. 실행 순서는 async=false 가 지킨다.
     window.__fomsMeasurementBundlePromise = Promise.all(urls.map(loadScript)).then(function () {

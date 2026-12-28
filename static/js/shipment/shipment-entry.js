@@ -13,10 +13,35 @@
  */
 (function () {
   // 싣는 파일 목록의 정본은 templates/partials/shared/js_chains/shipment-entry.html 이다(주소는 서버가 파일 내용에서 만든다).
+  // 예비 목록. 배포 전에 받아 둔 화면 조각에는 위 목록이 없다 — 그 조각이 배포 뒤에 열려도 단추가 듣게 이것으로 싣는다.
+  // 파일과 차례는 위 목록과 같다(tests/performance/test_entry_chain_parallel_contract.py 가 견준다).
+  var SPARE = [
+    'js/runtime/save-image.js',
+    'js/shipment/image-export.js',
+    'js/shipment/dashboard-columns.js',
+    'js/foms/tablet-domain-sheets.js',
+    'js/shipment/partner-request-board.js',
+    'js/shipment/ship-item-load.js',
+    'js/shipment/ship-item-load-both.js',
+    'js/shipment/tablet-ship-expand.js',
+    'js/shipment/tablet-prb-drop.js',
+    'js/shipment/tablet-ship-assign-sep.js',
+    'js/shipment/ship-item-workers.js',
+    'js/shipment/tablet-ship-assign.js',
+    'js/shipment/tablet-ship-capstrip.js',
+    'js/shipment/tablet-ship-datebar.js',
+    'js/shipment/tablet-ship-sheet.js',
+    'js/shipment/pc-ship-sheet.js',
+    'js/shipment/phone-ship-sheet.js',
+    'js/shipment/foms-packing.js'
+  ];
+
   function chainUrls() {
     var holder = document.getElementById('foms-chain-shipment-entry');
     var raw = holder ? (holder.getAttribute('data-urls') || '').trim() : '';
-    return raw ? raw.split(/\s+/) : [];
+    if (raw) { return raw.split(/\s+/); }
+    console.warn('[shipment-entry] 목록 조각이 없어 예비 목록으로 싣습니다.');
+    return SPARE.map(function (path) { return '/static/' + path; });
   }
 
   // 파일마다 로드 Promise 를 기억한다. 실패 뒤 다시 부를 때 이미 실행됐거나 받는 중인
@@ -64,11 +89,6 @@
       return Promise.resolve();
     }
     var urls = chainUrls();
-    if (!urls.length) {
-      // 목록 조각이 빠진 화면이다. 다 실은 것으로 치지 않고, 화면이 다시 바뀔 때 또 읽는다.
-      console.error('[shipment-entry] 싣는 파일 목록이 없습니다: #foms-chain-shipment-entry');
-      return Promise.resolve();
-    }
     // 하나씩 기다리며 넣으면 파일 수만큼 왕복이 줄 선다.
     // 한꺼번에 넣고 전부 끝나기를 기다린다. 실행 순서는 async=false 가 지킨다.
     window.__fomsShipmentBundlePromise = Promise.all(urls.map(loadScript)).then(function () {

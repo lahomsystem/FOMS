@@ -38,7 +38,7 @@
   "static/css/measurement/regional-dashboard-mobile.css": ["57103fd534b0e917", "4ecf73ac5e54f14b"],
   "static/css/measurement/regional-missing-orders.css": ["4355a4af0f680c1d", "423243149c00a1c8"],
   "static/css/measurement/self-measurement-dashboard-mobile.css": ["513d6beeaad612c8", "47179a78e0c9e4da"],
-  "static/js/measurement/measurement-entry.js": ["7422725f782770a9", "0a6d2aa1920b0b12"],
+  "static/js/measurement/measurement-entry.js": ["c4057b878780af30", "859757902220fb27"],
   "static/js/runtime/common_utils.js": ["a83adb5c8539a039", "66bc350a0bd1f3ab"],
   "templates/measurement/dashboard.html": ["173af7bdfcf9d310", "1df0bab46f35d477"],
   "templates/measurement/layout.html": ["f264e27790c8ffbc", "8de2f8d3c64b7afe"],
@@ -57,7 +57,7 @@
   "templates/measurement/partials/tablet_split_body.html": ["3475a7a84c0281d0", "a1c90a64b83be381"],
   "templates/measurement/regional_dashboard.html": ["58bf0e06e937a4fc", "7ef35142a91053cb"],
   "templates/measurement/self_measurement_dashboard.html": ["592854c087e51456", "418106ddf50c98e2"],
-  "templates/partials/shared/js_chains/measurement-entry.html": ["fe4ad8a53dcc78ea", "be72930de6bdb384"]
+  "templates/partials/shared/js_chains/measurement-entry.html": ["c1208774c79d1907", "022824c782c04887"]
  },
  "tables": {
   "R14-added-measure": {
@@ -446,7 +446,7 @@
     "foms/core/db.py": "44a3f55293981a0a",
     "foms/core/jobs.py": "38856cd72bd8920f",
     "foms/core/old_place.py": "f9219564998741ce",
-    "foms/core/settings.py": "4559e5679684024c",
+    "foms/core/settings.py": "1fc71e08cf02aa68",
     "foms/persistence/main/models.py": "d09b6863d4a6f068",
     "foms/services/as_content_safety.py": "a4fa9655ea1f55b7",
     "foms/services/as_dashboard_display.py": "59f14182b9205e40",
@@ -967,7 +967,7 @@
     "foms/services/orders/drawing_confirm_partial.py": "0a06b37bb47a3b37",
     "foms/services/orders/erp_policy_constants.py": "9b7c3dd548fe2eb1",
     "foms/services/orders/manager_names.py": "c4dd3ba44be3045c",
-    "foms/services/orders/order_mutation_policy.py": "2b40b0763374b00a",
+    "foms/services/orders/order_mutation_policy.py": "8cc05eff390de339",
     "foms/services/orders/revision.py": "cdbfd08603e0937e",
     "foms/services/orders/sales_delivery_map.py": "475afc79ec50240e",
     "foms/services/orders/sales_delivery_staff.py": "a6209cc3ab31b5cc",
@@ -1346,7 +1346,7 @@
    },
    "reads": {
     "db.py": "e5b0397c25164962",
-    "foms/api/drawing/erp_orders_drawing.py": "0f2dcade49094032",
+    "foms/api/drawing/erp_orders_drawing.py": "8d52673d53cb0079",
     "foms/api/orders/regional.py": "c9b8229b019790e6",
     "foms/api/regional_share.py": "0fe5351704d7b71e",
     "foms/areas/regional/queries/missing.py": "05b72bedd02f4f06",
@@ -1380,7 +1380,7 @@
     "foms/services/orders/order_create.py": "9114737205981bd6",
     "foms/services/orders/order_field_change_writer.py": "1e5690e49223ad83",
     "foms/services/orders/order_flag_permissions.py": "8b8bf2b2e920db8c",
-    "foms/services/orders/order_mutation_policy.py": "2b40b0763374b00a",
+    "foms/services/orders/order_mutation_policy.py": "8cc05eff390de339",
     "foms/services/orders/regional_auto_share.py": "eef2cf22004fa1e4",
     "foms/services/orders/regional_checklist.py": "03c402103e8f6bfb",
     "foms/services/orders/regional_missing_orders.py": "990a58542aa37d29",

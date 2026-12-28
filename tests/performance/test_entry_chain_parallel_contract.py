@@ -10,9 +10,11 @@
   - 탭 스왑·조각 재실행 때 다시 넣지 않는지(기존 singleton 동작)
   - 받는 중 스왑해도 겹쳐 넣지 않는지, 하나가 실패한 뒤 재시도는 실패한 파일만 다시 넣는지
   - 실패한 뒤 배포가 끼어 파일마다 ?v= 가 바뀌어도, 이미 실행된 파일을 새 주소로 또 넣지 않는지
-  - 목록이 비어 있으면 아무것도 넣지 않고 완료 표식도 세우지 않는지, 나중에 목록이 생기면 그때 싣는지
+  - 현황판은 목록이 비어 있으면 아무것도 넣지 않고 완료 표식도 세우지 않는지, 나중에 목록이 생기면 그때 싣는지
+  - 실측 · 출고는 목록 조각이 없으면 예비 목록으로 같은 파일을 같은 차례로 싣는지, 그 뒤 목록이 있는 조각으로
+    바뀌어도 이미 실은 파일을 또 넣지 않는지. 배포 전에 받아 둔 조각에는 목록이 없어 이 길이 아니면 단추가 듣지 않는다
 음성 대조군: 같은 검사기로 옛 순차 루프·async=true·재사용 가드 제거본·주소 전체로 기억하는 본·빈 목록을 완료로 치는 본을
-돌려 각각 잡히는지 본다.
+돌려 각각 잡히는지 본다. 예비 목록에서 한 줄을 빼거나 두 줄의 차례를 바꾼 본도 잡혀야 한다.
 
 싣는 파일 목록은 templates/partials/shared/js_chains/<엔트리 이름>.html 에 있다. 가짜 DOM 에는 그 조각을
 실제로 그린 결과(id 와 data-urls)를 넣는다. 그래서 엔트리가 찾는 id 와 조각의 id 가 어긋나도 여기서 걸린다.
@@ -69,6 +71,10 @@ ENTRIES = {
         True,
     ),
 }
+
+#: 조각 안에서 다시 실행되는 엔트리는 예비 목록을 지닌다(배포 전에 받아 둔 조각에는 목록이 없다).
+SPARED = sorted(name for name, entry in ENTRIES.items() if entry[3])
+UNSPARED = sorted(set(ENTRIES) - set(SPARED))
 
 # 가짜 DOM: head.appendChild 로 들어온 script 를 기록하고, onload/onerror 는 드라이버가 직접 부른다.
 HARNESS = r"""
@@ -190,6 +196,31 @@ DRIVERS = {
   process.stdout.write(JSON.stringify(out));
 })();
 """,
+    # 목록 조각이 없는 화면에서 시작 → 하나만 실패 → 목록이 있는 화면으로 바뀜 → 또 바뀜.
+    "spare": r"""
+(async () => {
+  holder = EMPTY_HOLDER;
+  runEntry(); await tick();
+  out.srcs = inserted.map((s) => s.src);
+  out.async_flags = inserted.map((s) => s.async);
+  const n = inserted.length;
+  const failed = inserted[n - 1];
+  inserted.forEach((s) => { if (s !== failed) s.onload(); });
+  if (failed) { failed.onerror(); }
+  await tick();
+  out.flag_after_fail = !!window[FLAG];
+  holder = HOLDER;
+  swap(); await tick();
+  out.retry_srcs = inserted.slice(n).map((s) => s.src);
+  inserted.slice(n).forEach((s) => s.onload());
+  await tick();
+  out.flag_after_all = !!window[FLAG];
+  const all = inserted.length;
+  swap(); await tick();
+  out.after_done = inserted.length - all;
+  process.stdout.write(JSON.stringify(out));
+})();
+""",
 }
 
 
@@ -286,6 +317,23 @@ def _empty_list_problems(name: str, source: str, missing: bool) -> list[str]:
     return probs
 
 
+def _spare_problems(name: str, source: str, missing: bool) -> list[str]:
+    """목록이 없는 조각에서 시작했을 때 예비 목록이 제 몫을 하는지 본다(``missing`` 은 위와 같다)."""
+    empty = None if missing else {"id": _holder(name)["id"], "urls": "\n"}
+    r = _run(name, source, "spare", empty)
+    probs: list[str] = []
+    want = ["/static/" + rel for rel in entry_chain(_chain_name(name))]
+    if r["srcs"] != want:
+        probs.append(f"spare-list: 예비 목록이 목록 조각과 다르다 {sorted(set(r['srcs']) ^ set(want)) or '차례가 다르다'}")
+    if any(flag_ is not False for flag_ in r["async_flags"]):
+        probs.append("spare-async: 예비 목록이 차례대로 실행되지 않는다")
+    if r["flag_after_fail"] or not r["flag_after_all"]:
+        probs.append("spare-done: 완료 표식이 제때 서지 않았다")
+    if r["retry_srcs"] != _chain_urls(name)[-1:] or r["after_done"]:
+        probs.append(f"spare-reload: 실패한 하나만 새 주소로 넣어야 하는데 {len(r['retry_srcs'])}개를 넣었다")
+    return probs
+
+
 def _read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
@@ -343,13 +391,13 @@ def test_negative_control_remember_by_versioned_url_is_caught(name: str) -> None
 
 
 @pytest.mark.parametrize("missing", [True, False], ids=["no-fragment", "blank-list"])
-@pytest.mark.parametrize("name", sorted(ENTRIES))
+@pytest.mark.parametrize("name", UNSPARED)
 def test_empty_list_is_not_done_and_loads_after_swap(name: str, missing: bool) -> None:
     """목록이 비면 다 실은 것으로 치지 않는다. 목록이 있는 화면으로 바뀌면 그때 모두 싣는다."""
     assert _empty_list_problems(name, _read(ENTRIES[name][0]), missing) == []
 
 
-@pytest.mark.parametrize("name", sorted(ENTRIES))
+@pytest.mark.parametrize("name", UNSPARED)
 def test_negative_control_empty_list_marked_done_is_caught(name: str) -> None:
     """완료 표식을 먼저 세우거나 빈 목록 확인을 빼면, 목록이 생겨도 영영 싣지 않는다 — 검사에 걸린다."""
     source, guard = _read(ENTRIES[name][0]), "    if (!urls.length) {\n"
@@ -361,6 +409,35 @@ def test_negative_control_empty_list_marked_done_is_caught(name: str) -> None:
             probs = _empty_list_problems(name, broken, missing)
             assert any(p.startswith("empty-flag:") for p in probs), probs
             assert any(p.startswith("empty-recover:") for p in probs), probs
+
+
+@pytest.mark.parametrize("missing", [True, False], ids=["no-fragment", "blank-list"])
+@pytest.mark.parametrize("name", SPARED)
+def test_fragment_without_list_loads_the_spare_list(name: str, missing: bool) -> None:
+    """배포 전에 받아 둔 조각이 배포 뒤에 열려도 모든 파일을 같은 차례로 싣는다."""
+    assert _spare_problems(name, _read(ENTRIES[name][0]), missing) == []
+
+
+@pytest.mark.parametrize("name", SPARED)
+def test_negative_control_wrong_spare_list_is_caught(name: str) -> None:
+    """예비 목록에서 한 줄을 빼거나, 두 줄의 차례를 바꾸거나, 예비 목록을 아예 안 쓰면 검사에 걸린다."""
+    source = _read(ENTRIES[name][0])
+    first, second = (f"    '{rel}',\n" for rel in entry_chain(_chain_name(name))[:2])
+    for broken in (
+        _mutate(source, first, ""),
+        _mutate(source, first + second, second + first),
+        _mutate(source, "return SPARE.map(function (path) { return '/static/' + path; });", "return [];"),
+    ):
+        probs = _spare_problems(name, broken, missing=True)
+        assert any(p.startswith("spare-list:") for p in probs), probs
+
+
+@pytest.mark.parametrize("name", SPARED)
+def test_negative_control_spare_files_loaded_twice_is_caught(name: str) -> None:
+    """실은 파일을 ?v= 까지 붙은 주소로 기억하면, 목록이 있는 조각으로 바뀔 때 모두 또 실행된다."""
+    source = _mutate(_read(ENTRIES[name][0]), "var path = src.split('?')[0];", "var path = src;")
+    probs = _spare_problems(name, source, missing=True)
+    assert any(p.startswith("spare-reload:") for p in probs), probs
 
 
 SHIP_PARTIAL = "templates/shipment/partials/dashboard_scripts.html"
