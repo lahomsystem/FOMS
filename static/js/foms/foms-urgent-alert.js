@@ -119,7 +119,7 @@
     overlay.setAttribute('data-ntype', item.notification_type ? String(item.notification_type) : ''); // 생산 알람 색(CSS)
     refs.title.textContent = item.title ? String(item.title) : '긴급 알림';
     refs.message.textContent = item.message ? String(item.message) : '상세 내용은 알림 패널을 확인하세요.';
-    refs.sender.textContent = item.created_by_name ? ('보낸 사람: ' + String(item.created_by_name)) : '';
+    refs.sender.textContent = item.created_by_name ? ((item.notification_type === 'DRAWING_DATE_CHANGED' ? '바꾼 사람: ' : '보낸 사람: ') + String(item.created_by_name)) : '';
     refs.sender.hidden = !item.created_by_name;
     refs.error.textContent = '';
     refs.error.hidden = true;
