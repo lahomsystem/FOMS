@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from typing import Any, Iterable, Mapping, Optional
 from urllib.parse import quote
 
+from foms.services.notifications.type_catalog import DRAWING_DATE_CHANGED as T_DATE
 from foms.services.common.business_calendar import business_days_until
 from foms.services.datetime_kst import md_hm, parse_datetime_utc
 from foms.services.files.list_thumb import list_thumb_url
@@ -41,7 +42,7 @@ T_DEADLINE = ("DRAWING_DEADLINE_DUE", "DRAWING_HANDOFF_DUE")
 T_REMAKE = "REMAKE_REGISTERED"  # 재시공 접수(사장님 12-21 "요청 알림에 재시공건도 받을 수 있게")
 #: 서랍이 읽는 알림 — 요청만(사장님 12-21 "주문 내용 변경 이런 잡스러운건 다 빼고, 수정 요청 등만" → 긴급 · AS 도 남김).
 #: 주문 내용 변경(T_ORDER_CHANGED) · 고객컨펌 완료(T_CONFIRMED) · 마감(T_DEADLINE)은 읽지 않는다.
-TYPES: tuple[str, ...] = (T_URGENT, T_FACTORY, T_REVISION, T_CANCELLED, *T_AS, T_REMAKE)
+TYPES: tuple[str, ...] = (T_URGENT, T_FACTORY, T_REVISION, T_CANCELLED, *T_AS, T_REMAKE, T_DATE)
 
 #: 주문 기록에서 읽는 JSONB 조각(쿼리 2 — 통째로 읽지 않는다).
 #: 마지막 셋은 AS 방문일을 읽는 데 쓴다(``as_round_visit.round_visit_date``).
@@ -246,7 +247,7 @@ def build_items(notes: Iterable[Mapping[str, Any]], orders: Mapping[int, Mapping
     ``open_url_of(note)`` = 주문 없는 알림을 열 주소.
     """
     notes = [dict(n, t=_ts(n.get("created_at"))) for n in notes]
-    notes = [n for n in notes if n["type"] not in T_AS and (n.get("order_id") is None or n["order_id"] in orders)]
+    notes = [n for n in notes if n["type"] not in (*T_AS, T_DATE) and (n.get("order_id") is None or n["order_id"] in orders)]
     factory_c, sales_c, cancel_c = [], [], []
     for oid, order in orders.items():
         factory_c += _factory_requests(oid, order)

@@ -107,6 +107,8 @@ DEFAULT_P1_TYPES = frozenset(
 
 #: 폰 글을 만드는 종류가 아닌데 글이 따로 있는 긴급 종류(목록에는 없고 긴급 표시로 나간다).
 URGENT_CALL_TYPE = "URGENT_MENTION"
+#: 시공일이 바뀌면 도면팀 화면에 뜨는 파란 전체 화면 알림. 화면에만 띄우고 폰은 울리지 않는다.
+DRAWING_DATE_CHANGED = "DRAWING_DATE_CHANGED"
 
 DRAWING_GROUP = "drawing"
 DATE_GROUP = "date"
@@ -165,7 +167,9 @@ def production_change_kind(title: Any, facts: Optional[Mapping[str, Any]]) -> Op
 
 
 def is_list_only(ntype: Any, title: Any, facts: Optional[Mapping[str, Any]]) -> bool:
-    """종 목록에만 남기고 폰은 울리지 않는 알림 — 도면 바로 반영(영업 · CS 가 받는 도면 전달 알림)."""
+    """폰은 울리지 않는 알림 — 도면 바로 반영(영업 · CS 가 받는 도면 전달 알림)과 도면팀 시공일 변경."""
+    if normalize_type(ntype) == DRAWING_DATE_CHANGED:
+        return True
     if normalize_type(ntype) != "DRAWING_TRANSFERRED":
         return False
     return (facts or {}).get("kind") == "drawing_hotfix" or str(title or "").strip().startswith(HOTFIX_TITLE_HEAD)

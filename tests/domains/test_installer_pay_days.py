@@ -129,6 +129,17 @@ def test_checks_are_left_out_of_totals():
     assert day_of(c, "모르는분").freight_held == REASON_FREIGHT_HELD
 
 
+def test_cost_item_without_worker_is_not_asked():
+    """운임 · 배송비처럼 자수 없는 비용 품목은 시공자가 비어도 묻지 않는다. 같은 주문의 시공 품목 돈은 그대로다."""
+    alone = calc([od(1, it("a", 5))])
+    c = calc([od(1, it("a", 5), it("b", 0, (), name="운임"), it("c", 0, (), name="배송비"))])
+    assert not c.lines.checks
+    assert person(c, "김일").total == person(alone, "김일").total
+    # 자수가 적힌 품목 · 시공 품목은 그대로 묻는다
+    for item in (it("b", 3, (), name="붙박이장 철거"), it("b", 0, ())):
+        assert [ch.reason for ch in calc([od(1, item)]).lines.checks] == [REASON_NO_WORKER]
+
+
 def test_worker_without_tax_type_is_checked():
     p = person(calc([od(1, it("a", 5, ("최사",)))]), "최사")
     assert p.total == 50_000 and p.pay is None and REASON_NO_TAX_TYPE in p.checks

@@ -292,6 +292,18 @@
     }
     return { text: first, amount: 0 };
   }
+  // 둘째 줄부터의 추가 항목. 이 화면에서는 고치지 않고 그대로 다시 저장한다(버리면 주문 금액이 줄어든다).
+  function freeInputRest(stored) {
+    return String(stored || "").split(/\r\n|\r|\n/).map(function (l) { return l.trim(); }).filter(Boolean).slice(1).join("\n");
+  }
+  function freeInputTotal(a) {
+    return String(a.freeRest || "").split("\n").reduce(function (sum, line) {
+      return sum + coerceAmount(line.replace(/^[^:：]+[:：]/, ""));
+    }, coerceAmount(a.freeAmount));
+  }
+  function freeInputStored(a) {
+    return [buildFreeInputStored(a.freeText, a.freeAmount), a.freeRest].filter(Boolean).join("\n");
+  }
   // 폼 {text, amount} → 저장 free_input 문자열. PC erpBuildFreeInputStoredValue 미러.
   function buildFreeInputStored(text, amount) {
     var label = String(text || "").trim();
@@ -511,13 +523,13 @@
   function recomputeTotals() {
     if (!state) return buildTotals(0, 0, 0, 0);
     var a = state.amounts || {};
-    var totals = buildTotals(sumItemsTotal(), a.deposit, a.discount, a.freeAmount);
+    var totals = buildTotals(sumItemsTotal(), a.deposit, a.discount, freeInputTotal(a));
     var base = state.paymentBase || {};
     state.structured.totals = totals;
     state.structured.payment = {
       deposit: totals.deposit_amount,
       discount: totals.discount_amount,
-      free_input: buildFreeInputStored(a.freeText, a.freeAmount),
+      free_input: freeInputStored(a),
       cash_receipt: String(a.cashReceipt || ""),
       balance_note: String(a.balanceNote || "").trim(),
       deposit_confirmed: !!base.deposit_confirmed,
@@ -1182,6 +1194,9 @@
       textField("현금영수증", "__cash_receipt__", a.cashReceipt, { placeholder: "발행 정보/번호" }) +
       "</div>" +
       textAreaField("잔금 메모", "__balance_note__", a.balanceNote, { full: true, rows: 2 }) +
+      (a.freeRest
+        ? '<p class="foms-tmf__amount-note">그 밖의 추가 항목: ' + escapeHtml(a.freeRest.split("\n").join(" · ")) + "</p>"
+        : "") +
       '<p class="foms-tmf__amount-note">출고가·잔금은 항목 금액·예약금·자유입력·할인으로 자동 계산됩니다.</p>' +
       "</section>"
     );
@@ -1980,8 +1995,8 @@
     // 푸터: 담당자 + 출고가 + 예약금 + 자유입력 + 잔금(+메모/현금영수증).
     var manager = partyValue("manager", "name");
     var a = state.amounts || {};
-    var totals = buildTotals(sumItemsTotal(), a.deposit, a.discount, a.freeAmount);
-    var freeInputVal = buildFreeInputStored(a.freeText, a.freeAmount);
+    var totals = buildTotals(sumItemsTotal(), a.deposit, a.discount, freeInputTotal(a));
+    var freeInputVal = freeInputStored(a);
 
     var footerStart = text.length;
     text = convAppendLine(text, "담당자", manager);
@@ -2428,6 +2443,7 @@
             discount: resolveDiscountAmount(sd),
             freeText: freeParts.text,
             freeAmount: freeParts.amount,
+            freeRest: freeInputRest(resolveFreeInputText(sd)),
             cashReceipt: resolveCashReceipt(sd),
             balanceNote: resolveBalanceNote(sd),
           },

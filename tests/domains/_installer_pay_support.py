@@ -15,6 +15,8 @@ D = "2026-12-03"
 CONFIG = {
     "category_rules": [
         {"contains": "철거", "category": "시공비 아님"},
+        {"contains": "운임", "category": "시공비 아님"},
+        {"contains": "배송비", "category": "시공비 아님"},
         {"contains": "붙박이", "category": "붙박이장"},
         {"contains": "하프", "category": "하프장"},
     ],

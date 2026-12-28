@@ -1,18 +1,18 @@
 /* 도면 작업실 "요청 · 알림" 서랍 — 받아 오기 · 정렬 · 거르기 · 묶음 · 그리기(설계서 2026-12-20-drawing-request-drawer §2 · §3 · §6).
  * 시안 docs/design/mockups/2026-12-20-drawing-request-drawer-mockup.html 272-421줄을 dwrd- 이름으로 옮겼다.
- * 묶음 순서 = 긴급 상자 → AS 칸(-as.js) → 시공일 지남(미완료만) → 시공일별(가까운 순) → 시공일 미정. 같은 날은 받은 시각 새것부터.
+ * 묶음 순서 = 시공일 변경(-date.js) → 긴급 상자 → AS 칸(-as.js) → 시공일 지남(미완료만) → 시공일별(가까운 순) → 시공일 미정. 같은 날은 받은 시각 새것부터.
  * 순수 함수는 module.exports 로도 내보낸다(node 시험). 새 신호를 듣는 일은 workbench-request-drawer-live.js, [확인]은 -dismiss.js 몫. */
 (function (root, factory) {
   'use strict';
   var node = typeof module === 'object' && module.exports;
-  var api = factory(node ? require('./workbench-request-drawer-as.js') : root.FOMSRequestDrawerAS);
+  var api = factory(node ? require('./workbench-request-drawer-as.js') : root.FOMSRequestDrawerAS, node ? require('./workbench-request-drawer-date.js') : root.FOMSRequestDrawerDate);
   if (node) { module.exports = api; return; }
   root.FOMSRequestDrawer = api;
   api.boot();
-})(typeof window !== 'undefined' ? window : this, function (AS) {
+})(typeof window !== 'undefined' ? window : this, function (AS, DATE) {
   'use strict';
   var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
-  var SRC = { urgent: '긴급', factory: '공장', sales: '영업', partner: '협력사', as: 'AS', remake: '재시공', deadline: '마감' };
+  var SRC = { urgent: '긴급', factory: '공장', sales: '영업', partner: '협력사', as: 'AS', remake: '재시공', deadline: '마감', date: '시공일' };
   var CHIPS = ['all', 'urgent', 'factory', 'sales', 'partner', 'as', 'remake', 'done']; // 마감 알림은 뺐고, 끝난 요청은 '끝남' 칩에만(사장님 12-21)
   var ST = { open: '미완료', done: '반영 완료', cancel: '요청 취소됨', 'new': '확인 전', seen: '확인함' };
   var REQ_SRC = { factory: 1, sales: 1, partner: 1, remake: 1 };
@@ -60,12 +60,13 @@
   // [{kind:'urgent'|'as'|'as-done'|'late'|'due'|'none', due, items}] — 긴급이 먼저, 그다음 AS, 지난 것은 미완료만
   function groups(items, st) {
     var list = items.filter(function (it) { return visible(it, st) && (!it.late || unfinished(it)); }).slice().sort(byDue);
-    var out = [], urg = [], late = [], last = null, as = AS.group(list, st);
-    list = list.filter(function (it) { return !AS.isAs(it); });
+    var out = [], urg = [], late = [], last = null, as = AS.group(list, st), dates = list.filter(DATE.isDate);
+    list = list.filter(function (it) { return !AS.isAs(it) && !DATE.isDate(it); });
     list.forEach(function (it) {
       if (it.urgent) urg.push(it);
       else if (isLate(it)) late.push(it);
     });
+    if (dates.length) out.push({ kind: 'date', items: dates });
     if (urg.length) out.push({ kind: 'urgent', items: urg });
     if (as) out.push(as);
     if (late.length) out.push({ kind: 'late', items: late });
@@ -111,7 +112,7 @@
       (it.target ? '<span class="dwrd-target">대상: ' + esc(it.target) + '</span>' : '') + esc(it.text || '') + '</div>' : '';
     var sub = it.sub && it.sub[1] ? '<div class="dwrd-it-sub' + (it.sub[0] === 'ok' ? ' is-ok' : ' is-note') + '">' + esc(it.sub[1]) + '</div>' : '';
     var acts = '<div class="dwrd-it-acts"><button type="button" class="dwrd-ab dwrd-ab--open" data-dwrd-open="' + esc(it.id) + '">작업실에서 열기 →</button>' +
-      (isLate(it) || AS.confirmable(it) ? '<button type="button" class="dwrd-ab dwrd-ab--ok" data-dwrd-dismiss="' + esc(it.id) + '" title="' + AS.okTitle(it) + '">확인</button>' : '') + '</div>';
+      (isLate(it) || AS.confirmable(it) || DATE.isDate(it) ? '<button type="button" class="dwrd-ab dwrd-ab--ok" data-dwrd-dismiss="' + esc(it.id) + '" title="' + AS.okTitle(it) + '">확인</button>' : '') + '</div>';
     var pen = '';
     if (it.pen && it.pen.url) {
       var by = it.pen.by ? ' · ' + esc(it.pen.by) : '';
@@ -126,6 +127,7 @@
 
   function listHtml(items, st, today) {
     var h = groups(items, st).map(function (g) {
+      if (g.kind === 'date') return DATE.boxHtml(g.items, function (it) { return card(it, today, true); });
       if (g.kind === 'urgent') {
         return '<div class="dwrd-urgent-box"><div class="dwrd-ub-head">⚠ 긴급 ' + g.items.length + '건 — 먼저 봐 주세요</div>' +
           g.items.map(function (it) { return card(it, today, true); }).join('') + '</div>';

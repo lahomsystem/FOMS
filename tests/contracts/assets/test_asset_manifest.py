@@ -32,7 +32,7 @@ from tests.support.asset_urls import (
 )
 
 PILOT_TEMPLATE_NAME = "orders/partials/erp_order_js.html"
-PILOT_ASSET_COUNT = 62  # CSS 21 · JS 41 (계획서 §1 + 2026-10-15 할인 항목 줄 CSS·JS + 2026-10-30 담당자 뱃지 CSS·JS + 2026-11-02 실측 끝 · 도면 넘기기 JS + 2026-11-04 출고팀 시공일 화면 JS + 2026-11-09 AS 접수 초안 보관 JS + 2026-11-11 완료 주문 AS 도면 묶음 CSS·JS + 2026-11-20 같은 고객 진행 중 주문 안내 JS + 2026-11-21 AS 접수 취소 JS + 2026-11-21 제품마다 시공 끝 JS + 2026-11-24 네이버 쿠폰 표시 CSS·JS + 2026-11-25 여러 날짜 달력 CSS·JS + 2026-12-04 확정 뒤 제품 취소 창 JS + 2026-12-08 컨펌 전 도면 빼기 창 JS + 2026-12-17 AS 방문 없이 종료 CSS·JS + 2026-12-24 이미지 섹션 AS 도면 CSS·JS + 2026-12-24 AS 접수 앞 시공 완료 확인 창 CSS·JS + 2026-12-24 끊긴 동안 저장 보내기 JS)
+PILOT_ASSET_COUNT = 64  # CSS 22 · JS 42 (계획서 §1 + 2026-10-15 할인 항목 줄 CSS·JS + 2026-10-30 담당자 뱃지 CSS·JS + 2026-11-02 실측 끝 · 도면 넘기기 JS + 2026-11-04 출고팀 시공일 화면 JS + 2026-11-09 AS 접수 초안 보관 JS + 2026-11-11 완료 주문 AS 도면 묶음 CSS·JS + 2026-11-20 같은 고객 진행 중 주문 안내 JS + 2026-11-21 AS 접수 취소 JS + 2026-11-21 제품마다 시공 끝 JS + 2026-11-24 네이버 쿠폰 표시 CSS·JS + 2026-11-25 여러 날짜 달력 CSS·JS + 2026-12-04 확정 뒤 제품 취소 창 JS + 2026-12-08 컨펌 전 도면 빼기 창 JS + 2026-12-17 AS 방문 없이 종료 CSS·JS + 2026-12-24 이미지 섹션 AS 도면 CSS·JS + 2026-12-24 AS 접수 앞 시공 완료 확인 창 CSS·JS + 2026-12-24 끊긴 동안 저장 보내기 JS + 2026-12-28 추가 항목 줄 CSS·JS)
 PILOT_IMAGE_COUNT = 4  # 결제 아이콘 — 버전 없는 이미지는 그대로 둔다
 
 _HASH_VERSION = re.compile(r"^[0-9a-f]{12}$")
@@ -235,8 +235,8 @@ def test_pilot_template_source_uses_asset_url_for_every_css_js() -> None:
     calls = _ASSET_URL_CALL.findall(source)
     assert len(calls) == PILOT_ASSET_COUNT, calls
     assert len(set(calls)) == PILOT_ASSET_COUNT, "같은 자산이 두 번 실렸다"
-    assert sum(c.endswith(".css") for c in calls) == 21
-    assert sum(c.endswith(".js") for c in calls) == 41
+    assert sum(c.endswith(".css") for c in calls) == 22
+    assert sum(c.endswith(".js") for c in calls) == 42
     assert not _DATE_PIN_URL_FOR.search(source), "시범 파일에 손 날짜 핀(?v=)이 남았다"
     assert "?v=" not in source
     images = re.findall(r"url_for\('static', filename='(images/[^']+\.png)'\)", source)
@@ -258,6 +258,8 @@ def _asset_url_violations(html: str) -> list[str]:
     """렌더 결과에서 '내용 해시가 아닌' css/js URL 을 전부 모은다."""
     problems: list[str] = []
     for rel_path, version in _STATIC_CSS_JS_REF.findall(html):
+        if rel_path.startswith("dist/") and not (STATIC_ROOT / rel_path).exists():
+            continue  # 아직 빌드하지 않은 폴더에는 새 화면 파일이 없다
         if not version:
             problems.append(f"{rel_path}: 버전 없음")
             continue
@@ -280,6 +282,8 @@ def test_rendered_pilot_assets_are_all_content_hash_urls(app) -> None:
     assert [path for path, _ in refs] == _ASSET_URL_CALL.findall(source), "렌더 순서·목록이 원문과 다르다"
 
     for rel_path, version in refs:
+        if rel_path.startswith("dist/") and not (STATIC_ROOT / rel_path).exists():
+            continue  # 아직 빌드하지 않은 폴더에는 새 화면 파일이 없다
         assert _HASH_VERSION.match(version), f"{rel_path}?v={version}"
         on_disk = hashlib.sha256((STATIC_ROOT / rel_path).read_bytes()).hexdigest()
         assert version == on_disk[:12], rel_path

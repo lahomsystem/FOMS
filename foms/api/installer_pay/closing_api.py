@@ -6,8 +6,8 @@
 - ``POST /closings`` ``{month}`` → ``{month, people, total, pay, settings_version, notices}``. 막히면 409 ·
   ``data.closing`` 에 막힌 까닭.
 - ``POST /closings/<month>/reopen`` ``{reason}`` → ``{month, people, total, pay, reason}``. **관리자만**(회계 403).
-- ``POST /day-closings`` ``{day}`` → ``{day, people, lines, total}`` · ``POST /day-closings/<day>/reopen`` → ``{day, people}``.
-  체크가 남았으면 409 · ``data.day_close`` 에 까닭(:mod:`foms.services.installer_pay.day_closing`).
+- ``POST /day-closings`` ``{day, force}`` → ``{day, people, lines, total}`` · ``POST /day-closings/<day>/reopen`` → ``{day, people}``.
+  체크가 남았는데 ``force`` 가 아니면 409 · ``data.day_close`` 에 까닭(:mod:`foms.services.installer_pay.day_closing`).
 - ``POST /statements/<id>/paid`` → ``{statement_id, month, worker, worker_key, status, paid, paid_at, paid_by_user_id,
   pay}`` (회계 · 관리자).
 - ``POST /statements/<id>/paid/undo`` ``{reason}`` → 위와 같은 꼴. **관리자만**.
@@ -134,16 +134,24 @@ def api_reopen_month(month: str):
                 message=lambda d: f"설치 시공비 마감 풀기: {d['month']} {d['people']}명")
 
 
+def _day_closed_text(done: dict) -> str:
+    """감사 기록에 남길 글. 강제로 마감했으면 무엇이 남아 있었는지도 적는다."""
+    forced = done.get("forced") or []
+    name = "일 강제 마감" if forced else "일 마감"
+    return " ".join([f"설치 시공비 {name}: {done['day']} {done['people']}명 합계 {done['total']:,}원", *forced])
+
+
 @installer_pay_api_bp.route("/day-closings", methods=["POST"], endpoint="close_day")
 def api_close_day():
     """하루 마감 — 그날 줄에 체크가 모두 있어야 한다. 마감하면 기사님 폰에 그날 내역이 보인다."""
     actor, denied = accounting_user()
     if denied:
         return denied
-    day = _body().get("day")
-    return _run(actor, lambda db: close_day(db, day, actor_user_id=int(actor.id)),
+    body = _body()
+    day, force = body.get("day"), body.get("force") is True
+    return _run(actor, lambda db: close_day(db, day, actor_user_id=int(actor.id), force=force),
                 action="INSTALLER_PAY_DAY_CLOSED", target_id=None, status=201,
-                message=lambda d: f"설치 시공비 일 마감: {d['day']} {d['people']}명 합계 {d['total']:,}원")
+                message=_day_closed_text)
 
 
 @installer_pay_api_bp.route("/day-closings/<day>/reopen", methods=["POST"], endpoint="reopen_day")
