@@ -81,7 +81,7 @@
   "foms/services/common/jsonb_projection.py": ["f85c13f95afc3d14", "159665a58cd97218"],
   "foms/services/common/menu_choice.py": ["11cb5ca66e52e87a", "ef6e75684fce15df"],
   "foms/services/common/partner_order_filter.py": ["e3f4e4d359d072ce", "d2c8598603b40538"],
-  "foms/services/common/release_watch.py": ["11c407cd106e8944", "80b0d8389922c0b1"],
+  "foms/services/common/release_watch.py": ["55949afe6c8d9967", "bd177fe1ea57e68e"],
   "foms/services/common/request_phase_profile.py": ["de4d59fe628b597c", "510d3ec1c020e35c"],
   "foms/services/common/table_version_counter.py": ["ce3fdf3f4cc335e2", "a54ac91ab48fcb51"],
   "foms/services/common/template_warm.py": ["c9b2edf0d82b5c66", "9e76cac47531bd87"],

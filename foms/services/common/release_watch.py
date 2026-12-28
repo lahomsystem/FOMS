@@ -59,7 +59,9 @@ def attach_release_header(response: Any) -> Any:
     Returns:
         같은 응답 객체.
     """
+    if response.mimetype != "text/html" and response.status_code != 304:
+        return response  # 값을 알아보려면 DB 를 읽기도 하니, 싣지 않을 응답(`/healthz` · 알림 폴링)은 묻지도 않는다
     release = public_release_id()
-    if release and (response.mimetype == "text/html" or response.status_code == 304):
+    if release:
         response.headers.setdefault(RELEASE_HEADER, release)
     return response

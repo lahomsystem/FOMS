@@ -23,7 +23,7 @@ from foms.core.files import get_storage
 __all__ = ["build_files", "choose_attachments"]
 
 logger = logging.getLogger("foms.api.channel.channel_integration")
-_FILENAME_FORBIDDEN = '\/:*?"<>|'
+_FILENAME_FORBIDDEN = '\\/:*?"<>|'
 
 
 def _rename_drawing_room_files(files: list[dict], customer_name: str | None) -> list[dict]:

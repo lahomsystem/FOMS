@@ -6,6 +6,12 @@ perf-gate 의 배포 완료 대기(tools/perf/wait_staging_deploy.py)가 이 com
 
 from __future__ import annotations
 
+from sqlalchemy import event
+
+import db
+from foms.platform import area_switch
+from foms.services.common import fragment_revalidation
+
 
 def test_healthz_ok_and_commit_field(client) -> None:
     """status=ok(200) + commit 키 존재(기존 최소 응답 계약 보존)."""
@@ -28,3 +34,20 @@ def test_healthz_commit_empty_without_env(client, monkeypatch) -> None:
     monkeypatch.delenv("RAILWAY_GIT_COMMIT_SHA", raising=False)
     resp = client.get("/healthz")
     assert resp.get_json()["commit"] == ""
+
+
+def test_healthz_asks_no_database(client, monkeypatch) -> None:
+    """DB 가 멈춘 동안에도 바로 답한다. 모든 요청의 앞뒤에서 도는 코드가 구역 스위치를 물으면 여기서 드러난다."""
+    monkeypatch.setattr(fragment_revalidation, "RELEASE_ID_SOURCE", "env")
+    monkeypatch.setattr(area_switch, "_remembered", area_switch.Remembered(float("-inf"), {}))
+    asked: list[str] = []
+
+    def note(_connection, _cursor, statement, *_rest) -> None:
+        asked.append(statement)
+
+    event.listen(db.engine, "before_cursor_execute", note)
+    try:
+        assert client.get("/healthz").status_code == 200
+    finally:
+        event.remove(db.engine, "before_cursor_execute", note)
+    assert asked == []

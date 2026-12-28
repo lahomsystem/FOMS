@@ -702,12 +702,12 @@ def enforce_order_mutation_policy() -> Any:
     Returns:
         차단 시 응답, 통과 시 ``None``.
     """
+    if request.method not in _WRITE_METHODS:  # 읽기만 하는 요청은 스위치도 묻지 않는다. `/healthz` 는 DB 가 멈춰도 답해야 한다
+        return None
     if uses_new("order_save"):
         # 새 문지기가 이 모듈을 쓰는 코드를 불러오므로 맨 위에서 부르면 서로 물린다.
         from foms.areas.order_save.routes import policy_guard
         return policy_guard.enforce_order_mutation_policy()
-    if request.method not in _WRITE_METHODS:
-        return None
     if not _policy_active():
         return None
     endpoint = request.endpoint
