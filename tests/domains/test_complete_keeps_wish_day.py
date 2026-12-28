@@ -73,6 +73,38 @@ def test_no_date_change_alert_for_a_finished_job(client) -> None:
     assert db_session.query(OrderEvent).filter_by(order_id=oid, event_type="CONSTRUCTION_DATE_CHANGED").count() == 1
 
 
+def _date_alerts(oid: int) -> list[str]:
+    rows = db_session.query(Notification).filter_by(order_id=oid)
+    return [n.notification_type for n in rows if "DATE" in n.notification_type or "SHIPMENT" in n.notification_type]
+
+
+def _undo(client, oid: int) -> None:
+    undo_id = _reload(oid).structured_data["construction"]["undo"][-1]["id"]
+    resp = client.post(f"/api/orders/{oid}/construction/undo", json={"undo_id": undo_id})
+    assert resp.status_code == 200, resp.get_data(as_text=True)
+
+
+def test_undo_sends_no_date_change_alert(client) -> None:
+    """완료를 취소해 채운 날이 빠질 때도 시공일 알림을 보내지 않는다(사장님 2026-12-28)."""
+    _login(client, _user())
+    oid = _wish()
+    _complete(client, oid)
+    _undo(client, oid)
+    assert not _construction(oid).get("date") and _date_alerts(oid) == []
+
+
+def test_clearing_our_own_date_still_alerts(app) -> None:
+    """직원이 정한 시공일을 지우면 희망일과 같은 날이어도 전처럼 알린다."""
+    oid = _wish(build=DAY)
+    order = db_session.get(Order, oid)
+    sd = copy.deepcopy(order.structured_data)
+    sd["schedule"]["construction"]["date"] = ""
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    assert _date_alerts(oid)
+
+
 @pytest.mark.parametrize("given", [{"build": OTHER}, {"item_day": OTHER}])
 def test_our_own_date_wins(client, given) -> None:
     _login(client, _user())
@@ -94,9 +126,7 @@ def test_undo_takes_the_date_back(client) -> None:
     _login(client, _user())
     oid = _wish()
     _complete(client, oid)
-    undo_id = _reload(oid).structured_data["construction"]["undo"][-1]["id"]
-    resp = client.post(f"/api/orders/{oid}/construction/undo", json={"undo_id": undo_id})
-    assert resp.status_code == 200, resp.get_data(as_text=True)
+    _undo(client, oid)
     assert not _construction(oid).get("date") and _days(oid) == []
     assert next(c for c in _home(selected=DAY)["cards"] if c["id"] == oid)["is_wish"] is True
 
