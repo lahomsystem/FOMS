@@ -40,8 +40,16 @@
             <td class="dwp-act">
               {%- if row.made_text %}<span class="dwp-made">{{ row.made_text|factory_chips if fix_progress.two_factories else row.made_text }}</span>{% endif %}
               {%- if row.can_stop %}
-              <button type="button" class="btn btn-sm btn-outline-danger" data-dwp-act="stop" data-sheet-id="{{ row.sheet_id }}"
-                data-key="{{ row.key }}" data-confirm="{{ row.confirm_stop }}">수정 취소</button>
+              <div class="dwp-go">
+                {%- if pen_fix_on and row.pen_key %}
+                <button type="button" class="btn btn-sm btn-primary" data-handover-pen data-order-id="{{ fix_progress.order_id }}"
+                  data-pen-key="{{ row.pen_key }}">펜으로 이어서 고치기</button>
+                {%- endif %}
+                <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener"
+                  href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_wizard', order_id=fix_progress.order_id, sheet=row.sheet_id or none) }}">마법사에서 고치기</a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-dwp-act="stop" data-sheet-id="{{ row.sheet_id }}"
+                  data-key="{{ row.key }}" data-confirm="{{ row.confirm_stop }}">수정 취소</button>
+              </div>
               {%- elif row.can_start %}
               <button type="button" class="btn btn-sm btn-outline-primary" data-dwp-act="start" data-sheet-id="{{ row.sheet_id }}"
                 data-key="{{ row.key }}" data-confirm="{{ row.confirm_start }}">수정 시작</button>

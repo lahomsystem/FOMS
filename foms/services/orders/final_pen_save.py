@@ -30,6 +30,10 @@ from foms.services.error_logging import log_handled_exception
 from foms.services.feature_flags import env_bool
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status, is_confirm_stage
 from foms.services.orders.drawing_factory import DRAWING_FACTORY_KEY, sheet_factory
+from foms.services.orders.drawing_fix import unhandled_requests
+from foms.services.orders.drawing_fix_transfer import FACTORY_REQUEST_OPEN, NOTE_REQUIRED
+from foms.services.orders.drawing_fix_transfer import MESSAGES as FIX_MESSAGES
+from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage
 from foms.services.orders.final_drawing_gate import final_upload_keys
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.drawing_note_write import (
@@ -62,10 +66,12 @@ MESSAGES = {
     "SAVE_FAILED": "저장하지 못했어요. 잠시 뒤 다시 해 주세요.",
     "NOTE_READ_FAILED": "전에 쓴 기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.",
     "NOT_FOUND": "주문을 찾을 수 없어요.",
+    NOTE_REQUIRED: FIX_MESSAGES[NOTE_REQUIRED],
+    FACTORY_REQUEST_OPEN: FIX_MESSAGES[FACTORY_REQUEST_OPEN],
 }
 _STATUS = {"PEN_FORBIDDEN": 403, "NOTE_CHANGED": 409, "DRAWING_NOT_CURRENT": 409, "NOT_FINAL_STEP": 409,
            "NOT_AN_IMAGE": 400, "NOTE_TOO_LARGE": 413, "BAD_REQUEST": 400, "SAVE_FAILED": 500,
-           "NOTE_READ_FAILED": 500, "NOT_FOUND": 404}
+           "NOTE_READ_FAILED": 500, "NOT_FOUND": 404, NOTE_REQUIRED: 400, FACTORY_REQUEST_OPEN: 400}
 
 
 class FinalPenRefusal(Exception):
@@ -92,6 +98,38 @@ def is_final_step(order: Any) -> bool:
     if not is_confirm_stage(read_main_stage(order)):
         return False
     return not (is_partner_order(order) or is_partner_sd(sd))
+
+
+def is_fix_step(order: Any) -> bool:
+    """생산 · 시공 단계에서 최종 도면을 펜으로 이어서 고치는 때인가(2026-12-28 사장님 "고쳐").
+
+    저장하면 바로 반영 전달과 같은 규칙(메모 꼭 적기 · 작업 중 되묻기 · 영업 확인 없이 최종 도면)을 따른다.
+    """
+    sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
+    return is_drawing_hotfix_stage(order) and effective_drawing_status(sd, default="PENDING") in ("CONFIRMED", "RETURNED")
+
+
+def can_open(order: Any) -> bool:
+    """펜 화면을 여는 단계인가 — 최종 도면을 확인하는 때이거나, 생산 · 시공 단계에서 고치는 때."""
+    return is_final_step(order) or is_fix_step(order)
+
+
+def fix_note(order: Any, body: dict[str, Any]) -> str:
+    """전달 메모. 고치는 때는 공장에 남길 메모를 꼭 받고, 열린 공장 요청이 있으면 그림을 올리기 전에 거절한다."""
+    if not is_fix_step(order):
+        return TRANSFER_NOTE
+    note = body.get("note")
+    note = note.strip() if isinstance(note, str) else ""
+    if not note:
+        raise FinalPenRefusal(NOTE_REQUIRED)
+    if unhandled_requests(order.structured_data):
+        raise FinalPenRefusal(FACTORY_REQUEST_OPEN)
+    return note
+
+
+def blocked_text(order: Any) -> str:
+    """고쳐도 보낼 수 없는 까닭(다 쓴 뒤에 막히지 않게 펜 화면을 열기 전에 알린다). 없으면 빈 글."""
+    return MESSAGES[FACTORY_REQUEST_OPEN] if is_fix_step(order) and unhandled_requests(order.structured_data) else ""
 
 
 def sheets(order: Any) -> list[dict[str, Any]]:
@@ -141,7 +179,7 @@ def check_sheet(order: Any, key: str, seen_key: str) -> int:
         key: 펜으로 적은 장의 key(연 순간의 지금 도면).
         seen_key: 화면이 연 순간의 key(빈 글이면 ``key`` 와 같다고 본다).
     """
-    if not is_final_step(order):
+    if not can_open(order):
         raise FinalPenRefusal("NOT_FINAL_STEP")
     if seen_key and seen_key != key:
         raise FinalPenRefusal("NOTE_CHANGED")
@@ -308,6 +346,31 @@ def keep_identity(old_entry: dict[str, Any], new_key: str) -> Callable[[dict[str
     return _prepare
 
 
+def fix_prepare(order: Any, old_key: str, new_key: str,
+                mark: Optional[Callable[[dict[str, Any]], None]]) -> Optional[Callable[[dict[str, Any]], None]]:
+    """전달 쓰기 직전 콜백. 고치는 때는 펜 표시에 더해 옛 장의 신원(마법사 시트 · 품목)과 공장을 새 줄이 이어받는다.
+
+    최종 도면을 확인하는 때는 전달 길이 신원을 잇는다. 전달 이력의 파일 줄에도 같은 신원을 적어야 공장의 '도면 바뀜'이
+    그 장 카드에만 붙는다.
+    """
+    if not is_fix_step(order):
+        return mark
+    old_entry = current_entry(order.structured_data, old_key)
+    same = {name: copy.deepcopy(old_entry[name]) for name in IDENTITY_FIELDS if old_entry.get(name) not in (None, "", [], {})}
+
+    def _prepare(sd: dict[str, Any]) -> None:
+        if mark is not None:
+            mark(sd)
+        keep_identity(old_entry, new_key)(sd)
+        history = sd.get("drawing_transfer_history") or []
+        for line in [*history[-2:], sd.get("last_drawing_transfer")]:
+            if isinstance(line, dict) and isinstance(line.get("files"), list):
+                line["files"] = [{**row, **same} if isinstance(row, dict) and row.get("key") == new_key else row
+                                 for row in line["files"]]
+
+    return _prepare
+
+
 def keep_picked_identity(picks: dict[str, str], old_files: list[Any]) -> Callable[[dict[str, Any]], None]:
     """최종 도면 올림 전체(손 파일 · 펜 저장 공통)의 신원 잇기 — 파일마다 고른 도면(``replace_of``)의 신원 · 공장을 새 줄이 이어받는다.
 
@@ -351,13 +414,18 @@ __all__ = [
     "PEN_NOTE_FIELD",
     "FinalPenRefusal",
     "base_of",
+    "blocked_text",
+    "can_open",
     "check_sheet",
     "clean_key",
     "clean_note",
     "current_entry",
     "discard_picture",
     "enabled",
+    "fix_note",
+    "fix_prepare",
     "is_final_step",
+    "is_fix_step",
     "keep_identity",
     "keep_picked_identity",
     "mark_pen",

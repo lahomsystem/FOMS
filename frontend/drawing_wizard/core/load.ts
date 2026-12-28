@@ -103,9 +103,19 @@ function takeSheets(saved: RawState | null): number {
   return 0;
 }
 
+/** 주소가 가리킨 시트(`?sheet=` 시트 id). 작업실의 [마법사에서 고치기]가 붙인다. */
+let wantedSheet = new URLSearchParams(window.location.search).get('sheet') ?? '';
+
+/** 처음 열 때 한 번만 주소를 보고, 없는 시트면 첫 시트를 연다. */
+function sheetFromAddress(): number {
+  const at = wantedSheet ? wiz.state.sheets.findIndex(({ id }) => id === wantedSheet) : -1;
+  wantedSheet = '';
+  return Math.max(0, at);
+}
+
 /** 방금 받은 도면 위에서 처음부터 시작한다. */
 function startClean(): void {
-  wiz.current = 0;
+  wiz.current = sheetFromAddress();
   resetAllHistories();
   hideSheetUndoBar();
   rememberLoadedSheets();   // 아래에서 칸을 채우기 전에 지문을 잰다. 다시 열어 고친 전달본 시트를 이것으로 가린다

@@ -114,13 +114,18 @@
     "static/js/drawing/foms-drawing-final-pen.js:bars as showBar"
    ]
   },
+  "frontend/drawing_detail/cards/final-pen-send.ts": {
+   "about": "펜으로 쓴 그림과 기록을 서버에 보낸다.",
+   "from": [
+    "static/js/drawing/foms-drawing-final-pen.js:send as sendPicture"
+   ]
+  },
   "frontend/drawing_detail/cards/final-pen.ts": {
    "about": "확정 도면을 펜으로 확인하고 저장하는 화면.",
    "from": [
     "static/js/drawing/foms-drawing-final-pen.js:cur as pen",
     "static/js/drawing/foms-drawing-final-pen.js:toArr",
     "static/js/drawing/foms-drawing-final-pen.js:notes as mountNote",
-    "static/js/drawing/foms-drawing-final-pen.js:send as sendPicture",
     "static/js/drawing/foms-drawing-final-pen.js:stash",
     "static/js/drawing/foms-drawing-final-pen.js:openSheet",
     "static/js/drawing/foms-drawing-final-pen.js:firstTodo as firstLeft",

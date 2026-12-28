@@ -42,10 +42,22 @@ async function read<T>(url: string): Promise<T | null> {
 
 export const penUrl = (orderId: string): string => `/api/orders/${encodeURIComponent(orderId)}/final-pen`;
 
+/** 도면 목록과, 고쳐도 공장에 보내지 못하는 까닭. */
+export interface SheetList {
+  sheets: Sheet[];
+  blocked?: string;
+}
+
 /** 도면 목록. 받지 못했으면 null 이다. */
-export async function readSheets(orderId: string): Promise<Sheet[] | null> {
-  const data = await read<{ sheets?: Sheet[] }>(penUrl(orderId));
-  return Array.isArray(data?.sheets) ? data.sheets : null;
+export async function readSheets(orderId: string): Promise<SheetList | null> {
+  const data = await read<Partial<SheetList>>(penUrl(orderId));
+  return Array.isArray(data?.sheets) ? { sheets: data.sheets, blocked: data.blocked } : null;
+}
+
+/** 펜 화면에 띄울 장. 고칠 도면을 가리킨 단추면 그 장만 새로 저장할 장으로 띄운다. */
+export function sheetsFor(opener: HTMLElement, sheets: Sheet[]): Sheet[] {
+  const { penKey } = opener.dataset;
+  return penKey ? sheets.filter(({ key }) => key === penKey).map((sheet) => ({ ...sheet, saved: false })) : sheets;
 }
 
 /** 전에 쓴 기록. 받지 못했으면 null 이고, 그 장은 쓰지 못하게 둔다. 빈 기록으로 저장하면 전에 쓴 것이 사라진다. */

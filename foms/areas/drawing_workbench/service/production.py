@@ -21,6 +21,7 @@ from foms.areas.drawing_fix.service.transfer import can_fix_production_drawing, 
 from foms.services.datetime_kst import md_hm, parse_datetime_utc
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.factory_constants import FACTORIES, factory_label
+from foms.services.production.part_board import is_part_thumb_image
 from foms.services.production.part_constants import PRODUCTION_PART_LABELS, WORK_PART_KEYS
 from foms.services.production.part_marks_query import marks_by_order
 
@@ -219,6 +220,8 @@ def _detail_row(sd: Any, row: dict[str, Any], *, entry: dict[str, Any], fixing: 
         "requests": asks, "blocked": bool(fix or asks),
         # [수정 시작]은 생산 단계만(시공 대기 없음), [수정 취소]는 고치는 중인 도면이면 시공 대기에도("둘 다")
         "can_start": can_fix and not made and not fix, "can_stop": can_fix and bool(fix),
+        # 고치는 중인 도면을 이어서 고치러 가는 두 길 — 펜(그림만) · 마법사(그 도면의 시트)
+        "pen_key": row["key"] if is_part_thumb_image(entry) else "",
         "confirm_start": confirm_text([row["no"]], starting=True), "confirm_stop": confirm_text([row["no"]], starting=False),
     }
 

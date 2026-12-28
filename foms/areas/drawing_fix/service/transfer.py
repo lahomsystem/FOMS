@@ -231,7 +231,9 @@ def apply_fix_writes(db: Any, order: Any, sd: dict[str, Any], *, plan: FilePlan,
     touched = touched_idents(old_files, plan.updated_files)
     released = release_fixing_on_transfer(sd, touched, by_name=by_name, at=at_iso)
     closed = close_requests_on_transfer(sd, touched, by_name=by_name, at=at_iso)
-    inherit_file_successors(sd, {new: old for new, old in plan.pairs.items() if picks.get(new) == old}, old_files)
+    # 옛 장의 시트 신원을 이미 이어받은 줄(생산 단계 펜 저장)은 시트 열쇠가 공장 · '바뀐 도면' 짝을 이어 준다. 파일 줄을 또 적지 않는다.
+    same_sheet = {str(f.get("key") or "") for f in sd.get("drawing_current_files") or [] if isinstance(f, dict) and f.get("sheet_id")}
+    inherit_file_successors(sd, {new: old for new, old in plan.pairs.items() if picks.get(new) == old and new not in same_sheet}, old_files)
     expanded: list[str] = []
     carried: list[str] = []
     old_keys = {str((f or {}).get("key") or "") for f in old_files if isinstance(f, dict)}

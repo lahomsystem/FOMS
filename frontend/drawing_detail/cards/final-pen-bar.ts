@@ -60,7 +60,7 @@ export function sync(pen: Pen): void {
   setOff(viewer, 'save', !isIdle || !pen.sheets[pen.index]?.is_image);
   setOff(viewer, 'cancel', isSaving);
   const save = q(viewer, '[data-pp-pen="save"]');
-  const label = isSaving ? TEXT.saving : TEXT.save;
+  const label = isSaving ? TEXT.saving : pen.host.dataset.saveText || TEXT.save;
   if (save && save.textContent !== label) save.textContent = label;
   press(viewer, 'data-pp-tool', tool);
   press(viewer, 'data-pp-color', ink.get('color'));

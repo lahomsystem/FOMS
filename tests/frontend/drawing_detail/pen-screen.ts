@@ -8,12 +8,12 @@ import { calm, hung, runOldFile, same, type Side } from './document';
 export type Stroke = Record<string, unknown>;
 
 export const NAMES = ['FomsDrawingFinalPen', 'FomsFinalPenNote', 'FomsPartsZoom', 'FomsPen', 'FomsPenInk', 'FomsPenErase', 'FomsPenWhite',
-  'FomsPenTouch', 'fomsMutationFetch', 'fomsWriteFetch', 'fomsUiZoom', 'FOMS_MUTATION_TIMEOUT_MS'];
+  'FomsPenTouch', 'FomsFinalPenFix', 'FomsFixSend', 'fomsMutationFetch', 'fomsWriteFetch', 'fomsUiZoom', 'FOMS_MUTATION_TIMEOUT_MS'];
 export const URL_7 = '/api/orders/7/final-pen';
 
 const SCRIPTS = ['live', 'erase', 'white', 'ink', 'touch', 'mag', 'mag-fwd', 'native', 'zoom', 'note'];
-/** 새 코드는 이 둘을 따로 받지 않고 한 파일에 담는다. */
-const BUNDLED = ['js-zoom', 'js-note'];
+/** 새 코드는 이것들을 따로 받지 않고 한 파일에 담는다. */
+const BUNDLED = ['js-zoom', 'js-note', 'js-fix'];
 
 export const line = (x: number): Stroke => ({ type: 'pen', points: [x, 2, 3, 4], stroke: '#e11d1d', strokeWidth: 5 });
 export const sheet = (n: number, more: object = {}): object => (
@@ -91,13 +91,19 @@ export interface PenPage {
 
 const NEEDED = '<button type="button" data-handover-pen data-order-id="7"><i>펜으로 확인하고 저장</i></button>';
 
-function fragment(): string {
+/** 생산 · 시공 단계의 '공장 진행' 줄에 있는 단추. 두 번째 장을 가리킨다. */
+const TO_FIX = '<button type="button" data-handover-pen data-order-id="7" data-pen-key="k2"><i>펜으로 이어서 고치기</i></button>';
+
+function fragment(isFix: boolean): string {
   const box = document.createElement('div');
-  box.innerHTML = NEEDED + plainHtml(template);
+  box.innerHTML = (isFix ? TO_FIX : NEEDED) + plainHtml(template);
   const host = need(box, '[data-dw-final-pen]');
   host.setAttribute('data-order-id', '7');
   ['parts', 'pen'].forEach((name) => host.setAttribute(`data-css-${name}`, `/css-${name}.css`));
   SCRIPTS.forEach((name) => host.setAttribute(`data-js-${name}`, `/js-${name}.js`));
+  // 조건문을 걷어 낸 템플릿에는 고치는 때의 표시가 늘 남는다.
+  if (isFix) host.setAttribute('data-js-fix', '/js-fix.js');
+  else ['data-pen-fix', 'data-save-text'].forEach((name) => host.removeAttribute(name));
   return box.innerHTML;
 }
 
@@ -115,6 +121,7 @@ function serveScripts(page: { log: unknown[]; broken: Set<string> }, makeInk: (o
     'js-ink': () => { hung.FomsPenInk = { create: makeInk }; },
     'js-zoom': () => runOldFile('drawing/foms-drawing-final-pen-zoom'),
     'js-note': () => runOldFile('drawing/foms-drawing-final-pen-note'),
+    'js-fix': () => runOldFile('drawing/foms-drawing-final-pen-fix'),
   };
   const add = Node.prototype.appendChild;
   // 옛 스크립트는 태그를 붙인 다음에 주소를 적으므로 한 박자 뒤에 읽는다.
@@ -147,7 +154,7 @@ async function readForm(form: FormData): Promise<object> {
 
 function serveAnswers(log: unknown[], answers: Map<string, Answer>): void {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
-    const route = `${init.method} ${url}`;
+    const route = `${init.method ?? 'GET'} ${url}`;
     // 새 코드의 공용 저장은 같은 저장을 알아보는 열쇠를 하나 더 붙인다. 이 주소의 서버는 읽지 않는다.
     const headers = Object.keys(init.headers ?? {}).filter((name) => name !== 'Idempotency-Key');
     log.push(['보낸다', route, headers, init.credentials, init.cache, init.body instanceof FormData ? await readForm(init.body) : null]);
@@ -157,7 +164,7 @@ function serveAnswers(log: unknown[], answers: Map<string, Answer>): void {
   });
 }
 
-async function openPage(side: Side, hasSender: boolean): Promise<PenPage> {
+async function openPage(side: Side, hasSender: boolean, isFix: boolean): Promise<PenPage> {
   const log: unknown[] = [];
   const answers = new Map<string, Answer>();
   const inks: FakeInk[] = [];
@@ -173,7 +180,8 @@ async function openPage(side: Side, hasSender: boolean): Promise<PenPage> {
     append.apply(this, args);
   } as FormData['append']);
   if (hasSender) runOldFile('foms/foms-write');
-  document.body.innerHTML = fragment();
+  if (isFix) runOldFile('drawing/drawing-fix-send');
+  document.body.innerHTML = fragment(isFix);
   serveScripts({ log, broken }, (options) => {
     const ink = new FakeInk(log, options);
     inks.push(ink);
@@ -199,16 +207,16 @@ async function openPage(side: Side, hasSender: boolean): Promise<PenPage> {
     },
     swap: async () => {
       document.body.innerHTML = '<main>다른 화면</main>';
-      document.body.innerHTML = fragment();
+      document.body.innerHTML = fragment(isFix);
       await start(side);
     },
   };
 }
 
 /** 펜 장면을 옛것과 새것으로 돌리고, 적힌 일을 견준다. 돌려주는 것은 새것이 적은 일이다. */
-export function samePen(scene: (page: PenPage) => Promise<void>, { hasSender = true } = {}): Promise<unknown[]> {
+export function samePen(scene: (page: PenPage) => Promise<void>, { hasSender = true, isFix = false } = {}): Promise<unknown[]> {
   return same(NAMES, async (side) => {
-    const page = await openPage(side, hasSender);
+    const page = await openPage(side, hasSender, isFix);
     await scene(page);
     await calm();
     page.look('끝');

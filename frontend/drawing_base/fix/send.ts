@@ -23,8 +23,10 @@ export interface SendPlan {
   retransfer?: boolean;
 }
 
-interface Warning {
+export interface Warning {
   text?: string;
+  /** 한 줄로 줄인 글. 펜 화면의 보내기 창이 쓴다. */
+  short?: string;
   /** 공장이 어디까지 했는지 적은 줄. */
   line?: string;
   /** 이미 작업한 도면의 열쇠. */

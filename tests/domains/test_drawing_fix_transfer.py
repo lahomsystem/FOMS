@@ -236,9 +236,12 @@ def test_worked_drawings_are_asked_once_with_progress_then_ack_sends(client, qui
     res = send(client, path, oid, "s1", "s2", "s3")
     assert res.status_code == 409 and _code(res) == "WORKED_DRAWING"
     assert res.get_json()["data"]["warnings"] == [
-        {"no": 2, "ident": "sheet:s1", "text": f"도면 2는 재단이 완료된 도면입니다. {AGAIN}", "line": "도면 2 · 재단 완료 · 엣지 작업 중"},
-        {"no": 3, "ident": "sheet:s2", "text": f"도면 3은 박엣지가 엣지 작업 중인 도면입니다. {AGAIN}", "line": "도면 3 · 엣지 작업 중"},
-        {"no": 4, "ident": "sheet:s3", "text": f"도면 4는 재단이 완료된 도면입니다. {AGAIN}", "line": "도면 4 · 재단 기본"},
+        {"no": 2, "ident": "sheet:s1", "text": f"도면 2는 재단이 완료된 도면입니다. {AGAIN}", "line": "도면 2 · 재단 완료 · 엣지 작업 중",
+         "short": "도면 2는 이미 재단이 완료됐습니다"},
+        {"no": 3, "ident": "sheet:s2", "text": f"도면 3은 박엣지가 엣지 작업 중인 도면입니다. {AGAIN}", "line": "도면 3 · 엣지 작업 중",
+         "short": "도면 3은 이미 엣지 작업 중입니다 · 박엣지"},
+        {"no": 4, "ident": "sheet:s3", "text": f"도면 4는 재단이 완료된 도면입니다. {AGAIN}", "line": "도면 4 · 재단 기본",
+         "short": "도면 4는 이미 재단이 완료됐습니다"},
     ]
     assert _names(sd_of(oid)) == ["s0.png", "s1.png", "s2.png", "s3.png"]
     res = send(client, path, oid, "s1", "s2", "s3", ack_worked=["sheet:s1", "sheet:s2", "sheet:s3"])

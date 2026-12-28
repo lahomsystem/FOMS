@@ -2,7 +2,7 @@
 #}{#- 기다림 칸의 [펜으로 확인하고 저장]을 처음 누를 때 생산 펜의 CSS 와 엔진을 받는다(첫 화면에서는 받지 않는다).
     겉틀 .foms-prod-page 안에 pp-view pp-view--pen 을 두어 생산 펜 화면과 같은 색 · 모양을 받는다. 장 목록은 GET /api/orders/<id>/final-pen.
     인라인 style 과 인라인 script 는 두지 않는다. -#}
-<div class="dw-fp-host" data-dw-final-pen data-order-id="{{ order.id }}" hidden
+<div class="dw-fp-host" data-dw-final-pen data-order-id="{{ order.id }}"{% if pen_fix_on %} data-pen-fix data-save-text="저장하고 공장에 보내기"{% endif %} hidden
   data-css-parts="{{ asset_url('css/contexts/production/parts.css') }}"
   data-css-pen="{{ asset_url('css/contexts/production/pen-record.css') }}"
   data-js-live="{{ asset_url('js/production/foms-production-pen-live.js') }}"
@@ -14,11 +14,11 @@
   data-js-mag-fwd="{{ asset_url('js/production/foms-production-pen-mag-fwd.js') }}"
   data-js-native="{{ asset_url('js/production/foms-production-pen-native.js') }}">
 <div class="foms-prod-page">
-<div class="pp-view pp-view--pen is-pen-edit" role="dialog" aria-modal="true" aria-label="최종 도면 확인" data-pp-viewer>
+<div class="pp-view pp-view--pen is-pen-edit" role="dialog" aria-modal="true" aria-label="{{ '도면 수정' if pen_fix_on else '최종 도면 확인' }}" data-pp-viewer>
   <header class="pp-pbar" data-pp-pbar>
     <div class="pp-pset" data-pp-pedit>
       <button type="button" class="pp-pb pp-pb--plain" data-pp-pen="cancel">취소</button>
-      <span class="pp-pttl">최종 확인</span>
+      <span class="pp-pttl">{{ '도면 수정' if pen_fix_on else '최종 확인' }}</span>
       <span class="pp-seg pp-psheets" role="group" aria-label="도면" data-dw-fp-sheets></span>
       <span class="pp-psp"></span>
       <span class="pp-seg" role="group" data-pp-tools><button type="button" data-pp-tool="pen" aria-pressed="true">펜</button><button type="button" data-pp-tool="marker" aria-pressed="false">형광펜</button><button type="button" data-pp-tool="text" aria-pressed="false">텍스트</button><button type="button" data-pp-tool="arrow" aria-pressed="false">화살표</button><button type="button" data-pp-tool="erase" aria-pressed="false">지우개</button><button type="button" data-pp-tool="white" aria-pressed="false">화이트</button></span>
@@ -29,7 +29,7 @@
       <span class="pp-pkit pp-wkit" data-pp-widths><span class="pp-wsl" data-pp-width-slider><input type="range" class="pp-wr" data-pp-width-range min="1" max="9" step="0.5" value="5" aria-label="펜 굵기"><svg class="pp-wdot" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5" data-pp-width-dot></circle></svg></span><span class="pp-seg" role="group" aria-label="지우개 크기" data-pp-eraser-sizes hidden><button type="button" data-pp-eraser="small" aria-pressed="false">작게</button><button type="button" data-pp-eraser="normal" aria-pressed="true">보통</button><button type="button" data-pp-eraser="large" aria-pressed="false">크게</button></span><span class="pp-seg" role="group" aria-label="화이트" data-pp-white-modes hidden><button type="button" data-pp-wmode="brush" aria-pressed="true">붓</button><button type="button" data-pp-wmode="rect" aria-pressed="false">네모</button></span></span>
       <span class="pp-psp"></span>
       <button type="button" class="pp-pb" data-pp-pen="fit">100%</button>
-      <button type="button" class="pp-pb pp-pb--pri" data-pp-pen="save" disabled>최종 도면으로 저장</button>
+      <button type="button" class="pp-pb pp-pb--pri" data-pp-pen="save" disabled>{{ '저장하고 공장에 보내기' if pen_fix_on else '최종 도면으로 저장' }}</button>
     </div>
     <div class="pp-pset pp-pask" data-pp-pask hidden>
       <b class="pp-pttl">쓴 것을 버릴까요?</b>

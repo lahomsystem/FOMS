@@ -169,6 +169,38 @@
     white-space: nowrap;
 }
 
+/* 고치는 중인 줄 끝 단추 셋 — 펜으로 이어서 고치기 · 마법사에서 고치기 · 수정 취소 */
+.dwp-go {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+/* 전역 .btn 이 테두리를 없애고 안쪽 여백을 키우는 강한 규칙이라, 이 줄의 값도 강하게 되돌린다. */
+.dwp-go .btn {
+    padding: 4px 8px !important; /* noqa: FOMS1 — 전역 .btn 이 !important 로 덮는다 */
+    border: 1px solid var(--bs-btn-border-color) !important; /* noqa: FOMS1 — 전역 .btn 이 !important 로 덮는다 */
+}
+
+@media (pointer: coarse) {
+    .dwp-go .btn {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
+/* 자리가 모자라면 '고치는 중' 글이 먼저 접히고, 좁은 화면에서는 단추도 여러 줄이 된다. */
+.dwp-sub .dwp-fix {
+    white-space: normal;
+}
+
+@media (max-width: 1199.98px) {
+    .dwp-go {
+        flex-wrap: wrap;
+    }
+}
+
 .dwp-made {
     margin-right: 6px;
     color: #047857;

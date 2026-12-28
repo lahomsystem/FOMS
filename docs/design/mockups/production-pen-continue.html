@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생산 단계 최종 도면 이어서 고치기</title>
+<!-- 2026-12-28 시안. 이름은 모두 지어낸 것이다. 모양은 실제 화면 CSS 를 그대로 불러 쓴다. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="../../../static/css/foundation/foms-tokens.css">
+<link rel="stylesheet" href="../../../static/css/components/foms-factory-chip.css">
+<link rel="stylesheet" href="../../../static/css/contexts/drawing/workbench-fix.css">
+<link rel="stylesheet" href="../../../static/css/contexts/production/parts.css">
+<link rel="stylesheet" href="../../../static/css/contexts/production/pen-record.css">
+<style>
+body{margin:0;background:#eef2f7;color:#1f2933;font-family:var(--foms-font-sans,'Malgun Gothic',sans-serif)}
+.mk-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;background:#234579}
+.mk-tabs button{padding:8px 14px;border:1px solid #9db7de;border-radius:8px;background:#fff;color:#234579;font-weight:700}
+.mk-tabs button[aria-selected=true]{background:#ffd966;border-color:#ffd966}
+.mk-page{padding:20px;max-width:1320px;margin:auto} .mk-page[hidden]{display:none}
+.mk-page h2{font-size:18px;font-weight:800;margin:0 0 8px} .mk-page h2+p{margin:0 0 12px} .mk-gap{height:26px}
+.dw-secondary-collapse{border:1px solid #d9e2f0;border-radius:10px;background:#fff;overflow:hidden}
+.dw-secondary-collapse>summary{list-style:none;padding:10px 12px;background:#f7faff;border-bottom:1px solid #e8eef8;display:flex;justify-content:space-between;font-weight:600;color:#234579}
+.dw-secondary-body{padding:10px}
+.dwp-go{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.mk-pen{position:relative;height:760px;transform:translateZ(0);overflow:hidden;border-radius:10px;border:1px solid #c5ced8}
+.mk-memo{width:100%;min-height:88px;padding:10px 12px;border:1px solid #c5ced8;border-radius:8px;font:inherit}
+</style></head><body>
+<nav class="mk-tabs"><button data-tab="0">1. 공장 진행 칸</button><button data-tab="1">2. 수정 시작을 누른 뒤</button><button data-tab="2">3. 펜으로 고치는 화면</button></nav>
+<section class="mk-page"><h2>수정 시작 전 (지금과 같음)</h2><p>[수정 시작]을 누르면 공장에서 이 도면 작업이 막힙니다.</p><details class="dw-secondary-collapse" open><summary><span>공장 진행</span><span class="badge bg-light text-dark border">1</span></summary><div class="dw-secondary-body"><div class="dwp-wrap"><table class="dwp-table"><thead><tr><th>도면</th><th>재단</th><th>조립</th><th>검수</th><th></th></tr></thead><tbody><tr><td class="dwp-no">도면 1<span class="foms-fac foms-fac--2">2공장</span></td><td><span class="dwp-cell dwp-taken">재단 작업 중 · 김재단</span></td><td><span class="dwp-cell dwp-none">조립 미정</span></td><td><span class="dwp-cell dwp-none">검수 미정</span></td><td class="dwp-act"><button class="btn btn-sm btn-outline-primary" data-start>수정 시작</button></td></tr></tbody></table></div></div></details><div class="mk-gap"></div><h2>지금은 누른 뒤에 이렇게만 나옵니다</h2><p>어디에서 고치는지 나오지 않습니다.</p><details class="dw-secondary-collapse" open><summary><span>공장 진행</span><span class="badge bg-light text-dark border">1</span></summary><div class="dw-secondary-body"><div class="dwp-wrap"><table class="dwp-table"><thead><tr><th>도면</th><th>재단</th><th>조립</th><th>검수</th><th></th></tr></thead><tbody><tr class="dwp-fixrow"><td class="dwp-no">도면 1<span class="foms-fac foms-fac--2">2공장</span><span class="dwp-sub"><span class="dwp-fix">도면 고치는 중 · 김도면 · 12/28 14:53</span></span></td><td><span class="dwp-cell dwp-taken">재단 작업 중 · 김재단</span></td><td><span class="dwp-cell dwp-none">조립 미정</span></td><td><span class="dwp-cell dwp-none">검수 미정</span></td><td class="dwp-act"><button class="btn btn-sm btn-outline-danger">수정 취소</button></td></tr></tbody></table></div></div></details></section>
+<section class="mk-page" hidden><h2>고친 뒤 — 고치러 가는 단추 두 개가 생깁니다</h2><p>펜으로 이어서 고치기: 최종 도면이 손글씨까지 그대로 열립니다. 마법사에서 고치기: 그 도면의 마법사 시트가 새 창으로 열립니다.</p><details class="dw-secondary-collapse" open><summary><span>공장 진행</span><span class="badge bg-light text-dark border">1</span></summary><div class="dw-secondary-body"><div class="dwp-wrap"><table class="dwp-table"><thead><tr><th>도면</th><th>재단</th><th>조립</th><th>검수</th><th></th></tr></thead><tbody><tr class="dwp-fixrow"><td class="dwp-no">도면 1<span class="foms-fac foms-fac--2">2공장</span><span class="dwp-sub"><span class="dwp-fix">도면 고치는 중 · 김도면 · 12/28 14:53</span></span></td><td><span class="dwp-cell dwp-taken">재단 작업 중 · 김재단</span></td><td><span class="dwp-cell dwp-none">조립 미정</span></td><td><span class="dwp-cell dwp-none">검수 미정</span></td><td class="dwp-act"><div class="dwp-go"><button class="btn btn-sm btn-primary" data-to="2">펜으로 이어서 고치기</button><button class="btn btn-sm btn-outline-primary" data-wiz>마법사에서 고치기</button><button class="btn btn-sm btn-outline-danger" data-to="0">수정 취소</button></div></td></tr></tbody></table></div></div></details></section>
+<section class="mk-page" hidden><h2>펜으로 고치는 화면</h2><p>전에 쓴 손글씨를 지우거나 더 적을 수 있습니다. 저장을 누르면 공장에 남길 메모를 적는 창이 나옵니다.</p><div class="mk-pen"><div class="foms-prod-page">
+<div class="pp-view pp-view--pen is-pen-edit" role="dialog" aria-modal="true" aria-label="최종 도면 확인">
+  <header class="pp-pbar">
+    <div class="pp-pset">
+      <button type="button" class="pp-pb pp-pb--plain" data-to="1">취소</button>
+      <span class="pp-pttl">도면 수정</span>
+      <span class="pp-seg pp-psheets" role="group" aria-label="도면"><button type="button" aria-pressed="true">도면 1</button></span>
+      <span class="pp-psp"></span>
+      <span class="pp-seg" role="group"><button type="button" aria-pressed="true">펜</button><button type="button" aria-pressed="false">형광펜</button><button type="button" aria-pressed="false">텍스트</button><button type="button" aria-pressed="false">화살표</button><button type="button" aria-pressed="false">지우개</button></span>
+      <button type="button" class="pp-pb pp-mag-tog" aria-pressed="false">돋보기</button>
+      <button type="button" class="pp-pb pp-pb--icon" aria-label="되돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button>
+      <button type="button" class="pp-pb pp-pb--icon" aria-label="다시 하기" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/></svg></button>
+      <span class="pp-pkit"><button type="button" class="pp-sw pp-sw--red" aria-label="빨강" aria-pressed="false"></button><button type="button" class="pp-sw pp-sw--blue" aria-label="파랑" aria-pressed="true"></button><button type="button" class="pp-sw pp-sw--black" aria-label="검정" aria-pressed="false"></button></span>
+      <span class="pp-pkit pp-wkit"><input type="range" class="pp-wr" min="1" max="9" step="0.5" value="5" aria-label="펜 굵기"><svg class="pp-wdot" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"></circle></svg></span>
+      <span class="pp-psp"></span>
+      <button type="button" class="pp-pb">100%</button>
+      <button type="button" class="pp-pb pp-pb--pri" data-memo>저장하고 공장에 보내기</button>
+    </div>
+  </header>
+  <button type="button" class="pp-vimg" aria-label="도면"><img data-mk-sheet="1" data-mk-ink="dw" alt=""></button>
+</div>
+</div>
+
+</div></section>
+<dialog class="dfx-dialog" id="memo"><div class="dfx-dialog__head">고친 도면을 공장에 보낼까요?</div><div class="dfx-dialog__body">
+<div class="dfx-warn"><div class="dfx-warn__text">도면 1은 이미 재단 작업 중입니다 · 김재단</div></div>
+<label class="dfx-tablet-memo" for="mm">공장에 남길 메모<span class="dfx-must">꼭 적기</span></label><textarea class="mk-memo" id="mm" placeholder="예: 우측 EP 깊이를 600으로 바꿨습니다"></textarea>
+<div class="dfx-error" id="me" hidden>공장에 남길 메모를 적어 주세요.</div>
+<div class="dfx-dialog__note">보내면 영업 확인 없이 바로 최종 도면이 되고, 생산팀에 알림이 갑니다. 되돌릴 수 없습니다.</div></div>
+<div class="dfx-dialog__foot"><button class="dfx-btn dfx-btn--cancel" data-close>계속 고치기</button><button class="dfx-btn dfx-btn--go" data-send>보내기</button></div></dialog>
+<script>
+/* 시안 전용: 꾸민 도면(붙박이장 정면도)과 펜 글씨를 SVG 로 그려 <img> 에 넣는다 — 실제 화면도 그림 칸은 <img> 한 장(합친 그림)이다. */
+(function () {
+  function base(no) {
+    var s = '';
+    s += '<rect x="0" y="0" width="1200" height="800" fill="#fff"/>';
+    s += '<g fill="none" stroke="#222" stroke-width="2">';
+    s += '<rect x="250" y="130" width="600" height="460" stroke-width="3"/>';
+    s += '<line x1="450" y1="130" x2="450" y2="590"/><line x1="650" y1="130" x2="650" y2="590"/>';
+    s += '<line x1="250" y1="560" x2="850" y2="560"/><line x1="250" y1="250" x2="450" y2="250"/>';
+    s += '<line x1="250" y1="370" x2="450" y2="370"/><line x1="650" y1="300" x2="850" y2="300"/>';
+    s += '<line x1="550" y1="130" x2="550" y2="560" stroke-dasharray="8 6"/>';
+    s += '<line x1="250" y1="95" x2="850" y2="95" stroke-width="1.5"/><line x1="250" y1="85" x2="250" y2="105" stroke-width="1.5"/><line x1="850" y1="85" x2="850" y2="105" stroke-width="1.5"/>';
+    s += '<line x1="210" y1="130" x2="210" y2="590" stroke-width="1.5"/><line x1="200" y1="130" x2="220" y2="130" stroke-width="1.5"/><line x1="200" y1="590" x2="220" y2="590" stroke-width="1.5"/>';
+    s += '<line x1="250" y1="620" x2="850" y2="620" stroke-width="1.5"/>';
+    [250, 450, 650, 850].forEach(function (x) { s += '<line x1="' + x + '" y1="610" x2="' + x + '" y2="630" stroke-width="1.5"/>'; });
+    s += '<rect x="900" y="700" width="280" height="80" stroke-width="1.5"/><line x1="900" y1="740" x2="1180" y2="740" stroke-width="1.5"/>';
+    s += '</g>';
+    s += '<rect x="436" y="320" width="6" height="60" fill="#222"/><rect x="658" y="320" width="6" height="60" fill="#222"/>';
+    s += '<g fill="#222" font-family="Malgun Gothic, sans-serif">';
+    s += '<text x="40" y="52" font-size="24" font-weight="700">붙박이장 정면도</text>';
+    s += '<text x="550" y="86" font-size="22" text-anchor="middle">2400</text>';
+    s += '<text x="196" y="366" font-size="22" text-anchor="middle" transform="rotate(-90 196 360)">1920</text>';
+    s += '<text x="350" y="648" font-size="20" text-anchor="middle">800</text><text x="550" y="648" font-size="20" text-anchor="middle">800</text><text x="750" y="648" font-size="20" text-anchor="middle">800</text>';
+    s += '<text x="900" y="380" font-size="20">D600</text>';
+    s += '<text x="915" y="728" font-size="18">정하늘 · 정면도</text><text x="915" y="768" font-size="18">도면 ' + no + ' / 3</text>';
+    s += '</g>';
+    return s;
+  }
+  var HAND = 'font-family="Malgun Gothic, sans-serif" font-weight="700"';
+  var INK = {
+    /* 박반장(빨강) — 왼쪽 칸 선반 */
+    pbj: '<g fill="none" stroke="#e11d1d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
+         '<path d="M262 300 C 300 286 410 284 440 300 C 452 318 446 336 430 342 C 380 352 300 350 266 336 C 252 326 252 308 262 300"/>' +
+         '<path d="M120 250 C 170 262 215 280 250 300"/><path d="M236 282 L 252 302 L 228 306"/></g>' +
+         '<text x="40" y="236" fill="#e11d1d" font-size="30" ' + HAND + '>선반 1개 더</text>' +
+         '<text x="40" y="272" fill="#e11d1d" font-size="24" ' + HAND + '>높이 600</text>',
+    /* 김재단(파랑) — 가운데 칸 폭 */
+    kjd: '<g fill="none" stroke="#1c62d6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
+         '<ellipse cx="550" cy="642" rx="52" ry="28"/>' +
+         '<path d="M500 660 C 460 690 400 704 330 708"/><path d="M348 694 L 328 708 L 350 718"/>' +
+         '<path d="M478 196 L 622 196"/><path d="M478 186 L 478 206"/><path d="M622 186 L 622 206"/></g>' +
+         '<text x="150" y="718" fill="#1c62d6" font-size="30" ' + HAND + '>780 맞나요?</text>' +
+         '<text x="490" y="182" fill="#1c62d6" font-size="24" ' + HAND + '>문짝 2장</text>',
+    /* 최조립(파랑) — 오른쪽 칸 */
+    cjr: '<g fill="none" stroke="#1c62d6" stroke-width="5" stroke-linecap="round"><path d="M670 430 L 830 430"/></g>' +
+         '<text x="668" y="470" fill="#1c62d6" font-size="26" ' + HAND + '>봉 높이 확인</text>',
+    /* 김도면(파랑 + 빨강) — 도면팀 최종 확인 */
+    dw: '<g fill="none" stroke="#1c62d6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M670 214 C 700 200 820 200 836 214 C 848 232 838 250 820 254 C 760 262 690 258 672 246 C 660 236 660 222 670 214"/>' +
+        '<path d="M836 232 C 900 224 940 200 960 170"/><path d="M944 178 L 962 168 L 962 190"/></g>' +
+        '<text x="970" y="160" fill="#1c62d6" font-size="28" ' + HAND + '>선반 하나 빼기</text>' +
+        '<g fill="none" stroke="#e11d1d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M520 400 C 490 380 470 366 452 356"/><path d="M466 350 L 450 356 L 460 370"/></g>' +
+        '<text x="466" y="420" fill="#e11d1d" font-size="26" ' + HAND + '>손잡이 가운데로</text>'
+  };
+  function sheet(no, inks) {
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">' + base(no);
+    (inks || '').split(' ').forEach(function (k) { if (INK[k]) { s += INK[k]; } });
+    return s + '</svg>';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('img[data-mk-sheet]'), function (img) {
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sheet(img.getAttribute('data-mk-sheet'), img.getAttribute('data-mk-ink')));
+  });
+})();
+</script>
+<script>
+var P=[].slice.call(document.querySelectorAll('.mk-page')),T=[].slice.call(document.querySelectorAll('[data-tab]')),M=document.getElementById('memo');
+function go(i){P.forEach(function(p,n){p.hidden=n!==i});T.forEach(function(t,n){t.setAttribute('aria-selected',n===i)})}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+if(b.dataset.tab)go(+b.dataset.tab);if(b.dataset.to)go(+b.dataset.to);if('start' in b.dataset)go(1);
+if('wiz' in b.dataset)alert('실제 화면에서는 도면 마법사가 새 창으로 열립니다.');
+if('memo' in b.dataset)M.showModal();if('close' in b.dataset)M.close();
+if('send' in b.dataset){var ok=document.getElementById('mm').value.trim();document.getElementById('me').hidden=!!ok;if(ok){M.close();alert('보냈습니다. 공장 막힘이 풀리고 새 도면이 보입니다.');go(0)}}});go(0);
+</script></body></html>

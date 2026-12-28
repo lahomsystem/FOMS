@@ -57,7 +57,9 @@
   {% else %}
   {% include 'drawing_detail/workbench_order_head.html' %}
   {% endif %}
-  {% if hv_card and drawing_final_pen_on() and can_transfer and can_open_transfer %}{% include 'drawing_detail/workbench_final_pen.html' %}{% endif %}
+  {# 생산 · 시공 단계에서 고치는 중인 도면이 있으면 같은 펜 화면이 '고쳐서 공장에 보내기'로 열린다. #}
+  {% set pen_fix_on = drawing_hotfix_stage and drawing_final_pen_on() and can_transfer and can_open_transfer and fix_progress and fix_progress.rows|selectattr('can_stop')|list|length > 0 %}
+  {% if pen_fix_on or (hv_card and drawing_final_pen_on() and can_transfer and can_open_transfer) %}{% include 'drawing_detail/workbench_final_pen.html' %}{% endif %}
 
   {% if order_change_events %}
   {% include 'drawing_detail/workbench_order_change.html' %}

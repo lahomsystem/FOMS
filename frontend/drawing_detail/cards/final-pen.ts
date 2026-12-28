@@ -3,32 +3,16 @@
  *
  * 장을 바꿀 때는 묻지 않고, 저장하지 않은 기록을 장마다 들고 있다가 돌아오면 다시 얹는다. 저장하면 남은 장을 이어서 열고,
  * 다 저장했으면 화면을 다시 읽어 [생산으로 넘기기]가 켜진 모습을 보인다. PDF 장은 펜으로 저장하지 못한다.
+ * 생산 · 시공 단계(`data-pen-fix`)에서는 누른 단추가 가리킨 한 장만 열고, 저장하면 메모를 받아 바로 공장에 보낸다.
  */
-import { send } from '../../shell/send';
 import { drawSheets, q, say, showBar, sync, type Pen } from './final-pen-bar';
 import { loadScripts, loadStyles, penInk } from './final-pen-engines';
+import { askFactory, forgetDraft, SENT, type FactoryNote, type Warning } from './final-pen-fix';
 import { penZoom, startZoom } from './final-pen-gestures';
-import { markSaved, noteToSend, penUrl, readNote, readSheets, type Sheet, type SheetNote } from './final-pen-note';
-import { refusalText, TEXT, type Refusal } from './final-pen-words';
+import { markSaved, noteToSend, readNote, readSheets, sheetsFor, type Sheet, type SheetList, type SheetNote } from './final-pen-note';
+import { sendPicture, type SavedData, type SaveResult } from './final-pen-send';
+import { refusalText, TEXT } from './final-pen-words';
 
-interface SavedData {
-  code?: string;
-  current_key?: string;
-  handover?: { ready?: boolean } | null;
-}
-
-interface SaveAnswer extends Refusal {
-  success?: boolean;
-  data?: SavedData | null;
-}
-
-interface SaveResult {
-  ok: boolean;
-  status: number;
-  data: SaveAnswer;
-}
-
-const TIMEOUT_MS = 30000;
 const IS_OPEN = 'dw-fp-open';
 
 /** 지금 열려 있는 펜 화면. */
@@ -39,6 +23,8 @@ const listening = new WeakSet<Element>();
 
 export const isEditing = (viewer?: Element): boolean => Boolean(pen?.ink) && (!viewer || pen?.viewer === viewer);
 export const isInking = (): boolean => pen?.ink?.inking() ?? false;
+
+const isFixing = ({ host }: Pen): boolean => host.hasAttribute('data-pen-fix');
 
 const redraw = (): void => { if (pen) sync(pen); };
 
@@ -134,7 +120,7 @@ function onSaved(mine: Pen, data: SavedData, sent: SheetNote): void {
   mine.drafts.delete(mine.index);
   markSaved(sheet, sent, data.current_key);
   if (!mine.sheets.some(isLeft) || data.handover?.ready) {
-    say(mine, TEXT.allDone, true);
+    say(mine, isFixing(mine) ? SENT : TEXT.allDone, true);
     window.location.reload();
     return;
   }
@@ -152,19 +138,20 @@ function showResult(mine: Pen, { ok, status, data }: SaveResult, sent: SheetNote
   }
   mine.ink?.enable(true);
   sync(mine);
+  if (isFixing(mine) && data.data?.warnings) {
+    void sendToFactory(mine, data.data.warnings);
+    return;
+  }
   say(mine, status === 0 ? TEXT.offline : refusalText(data), true);
 }
 
-/** 쓴 그림과 기록을 함께 보낸다. 기록은 글 칸의 크기 한도에 걸리지 않게 파일로 싣는다. */
-async function sendPicture(orderId: string, picture: Blob | null, note: SheetNote): Promise<SaveResult> {
-  if (!picture) return { ok: false, status: 500, data: {} };
-  const form = new FormData();
-  form.append('payload', new Blob([JSON.stringify(note)], { type: 'application/json' }), 'payload.json');
-  form.append('ink', picture, 'ink.png');
-  return send<SaveAnswer>(penUrl(orderId), { method: 'PUT', credentials: 'same-origin', body: form, timeoutMs: TIMEOUT_MS });
+/** 메모를 받고, 보내겠다고 하면 저장한다. `asked` 는 서버가 되물은 것이다. */
+async function sendToFactory(mine: Pen, asked?: Warning[]): Promise<void> {
+  const extra = await askFactory(mine.orderId, mine.sheets[mine.index]?.key ?? '', asked);
+  if (extra && pen === mine) await save(mine, extra);
 }
 
-async function save(mine: Pen): Promise<void> {
+async function save(mine: Pen, extra?: FactoryNote): Promise<void> {
   const { ink } = mine;
   const sheet = mine.sheets[mine.index];
   if (mine.isSaving || !mine.isReady || !ink || !sheet) return;
@@ -172,12 +159,16 @@ async function save(mine: Pen): Promise<void> {
     say(mine, TEXT.pdf, true);
     return;
   }
+  if (isFixing(mine) && !extra) {
+    await sendToFactory(mine);
+    return;
+  }
   ink.commitText();
   mine.isSaving = true;
   ink.enable(false);
   say(mine, '');
   sync(mine);
-  const sent = noteToSend(sheet, mine.seenKey, ink);
+  const sent = { ...noteToSend(sheet, mine.seenKey, ink), ...extra };
   const picture = await ink.toPng().catch(() => null);
   showResult(mine, await sendPicture(mine.orderId, picture, sent), sent);
 }
@@ -254,6 +245,7 @@ function openPen(host: HTMLElement, opener: HTMLButtonElement, orderId: string, 
   const img = q<HTMLImageElement>(host, '[data-pp-v-img]');
   if (!viewer || !img) return;
   pen = { host, viewer, img, opener, orderId, sheets, index: 0, ink: null, isSaving: false, isReady: false, seenKey: '', drafts: new Map() };
+  forgetDraft();
   listen(host);
   host.hidden = false;
   document.documentElement.classList.add(IS_OPEN);
@@ -263,7 +255,7 @@ function openPen(host: HTMLElement, opener: HTMLButtonElement, orderId: string, 
 }
 
 /** 펜 스크립트와 도면 목록을 함께 받는다. 하나라도 받지 못했으면 null 이다. */
-async function loadAll(host: HTMLElement, orderId: string): Promise<Sheet[] | null> {
+async function loadAll(host: HTMLElement, orderId: string): Promise<SheetList | null> {
   try {
     const [sheets] = await Promise.all([readSheets(orderId), loadScripts(host).then(startZoom)]);
     return sheets;
@@ -279,8 +271,13 @@ export async function start(opener: HTMLButtonElement): Promise<void> {
   if (pen || !host || opener.disabled) return;
   opener.disabled = true;
   loadStyles(host);
-  const sheets = await loadAll(host, orderId);
+  const list = await loadAll(host, orderId);
   opener.disabled = false;
+  if (opener.dataset.penKey && list?.blocked) {
+    window.alert(list.blocked);
+    return;
+  }
+  const sheets = list && sheetsFor(opener, list.sheets);
   if (sheets?.length && penInk()) openPen(host, opener, orderId, sheets);
   else window.alert(TEXT.loadFail);
 }
@@ -294,6 +291,6 @@ export function startFinalPen(): void {
   });
   window.addEventListener('resize', () => pen?.ink?.fit());
   document.addEventListener('keydown', ({ key, target }) => {
-    if (key === 'Escape' && !(target instanceof Element && target.hasAttribute('data-pp-ptext'))) cancel();
+    if (key === 'Escape' && !document.querySelector('dialog[open]') && !(target instanceof Element && target.hasAttribute('data-pp-ptext'))) cancel();
   });
 }

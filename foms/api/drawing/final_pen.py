@@ -3,6 +3,8 @@
 * ``GET /api/orders/<id>/final-pen`` — 펜 화면을 처음 열 때 한 번. ``data.sheets`` = ``[{n, key, url, is_image, saved, pen[, base_url]}]``.
 * ``GET /api/orders/<id>/final-pen?key=<장 key>`` — 펜으로 저장한 장(``pen``)을 열 때 그 장 하나. ``data.note`` = 전에 쓴 기록
   ``{objects, base_w, base_h}``(표시 없는 장이면 null). 화면은 ``base_url``(처음 원본) 위에 이 기록을 다시 얹는다(사장님 12-21).
+* 생산 · 시공 단계(2026-12-28)에도 같은 두 길로 최종 도면을 이어서 고친다 — ``payload`` 에 ``note``(공장에 남길 메모, 꼭) ·
+  ``ack_worked`` · ``ack_order_made`` 를 더 싣고, 되물을 것이 있으면 409 ``data.warnings`` 로 답한다. 규칙은 바로 반영 전달 그대로다.
 * ``PUT /api/orders/<id>/final-pen`` — 저장. ``multipart/form-data``: ``payload``(JSON 글 ``{key, seen_key, objects, base_w, base_h}``
   — 폼 칸 또는 파일 칸) + ``ink``(펜 기록만 그린 투명 PNG). 바탕(펜 표시가 있는 장은 처음 원본, 없으면 그 장) + 펜 기록을 합친 그림을
   그 장 자리에 최종 도면으로 바꿔 끼우고(전달 길 ``perform_drawing_transfer`` · ``replace_of`` — 이력 ``final_upload`` ·
@@ -48,8 +50,9 @@ def _ok(data: dict[str, Any]):
     return response, 200
 
 
-def _fail(status: int, code: str, message: str):
-    return jsonify({"success": False, "data": {"code": code}, "error": message}), status
+def _fail(status: int, code: str, message: str, warnings: Any = None):
+    data = {"code": code, **({"warnings": warnings} if warnings else {})}
+    return jsonify({"success": False, "data": data, "error": message}), status
 
 
 def _refused(refusal: pen.FinalPenRefusal):
@@ -124,13 +127,13 @@ def api_order_final_pen_get(order_id: int):
     db = get_db()
     try:
         _user, order = _gate(db, order_id, lock=False)  # 읽기만 — 행 잠금을 쥐지 않는다
-        if not pen.is_final_step(order):
+        if not pen.can_open(order):
             raise pen.FinalPenRefusal("NOT_FINAL_STEP")
         sheet_key = request.args.get("key")
         if sheet_key is not None:
             data = {"note": pen.read_note(order, pen.clean_key(sheet_key))}
         else:
-            data = {"sheets": pen.sheets(order)}
+            data = {"sheets": pen.sheets(order), "blocked": pen.blocked_text(order)}
     except _Unauthorized:
         db.rollback()
         return _fail(401, "AUTH_REQUIRED", "로그인이 필요해요.")
@@ -155,6 +158,7 @@ def api_order_final_pen_put(order_id: int):
         key = pen.clean_key(body.get("key"))
         seen = body.get("seen_key")
         number = pen.check_sheet(order, key, seen.strip() if isinstance(seen, str) else "")
+        memo = pen.fix_note(order, body)
         note = pen.clean_note(body)
         base = pen.base_of(order, key) if note is not None else key  # 다시 고친 장은 처음 원본 위에 다시 합친다
         ink_file = request.files.get("ink")
@@ -174,9 +178,10 @@ def api_order_final_pen_put(order_id: int):
         if pen.check_sheet(order, key, "") != number:
             raise pen.FinalPenRefusal("DRAWING_NOT_CURRENT")
         payload, status = perform_drawing_transfer(
-            db, order, order_id, user, user.id, note=pen.TRANSFER_NOTE, mode="",
+            db, order, order_id, user, user.id, note=memo, mode="",
             files=pen.transfer_files(new_key, number, key),   # 신원 · 공장 잇기는 전달 길(최종 도면 올림)이 한 곳에서 한다
-            prepare_structured=mark)                          # 펜 표시는 같은 쓰기에 싣는다
+            prepare_structured=pen.fix_prepare(order, key, new_key, mark),  # 펜 표시는 같은 쓰기에 싣는다
+            ack_worked=body.get("ack_worked"), ack_order_made=body.get("ack_order_made") is True)
     except _Unauthorized:
         db.rollback()
         pen.discard_picture(*uploaded)
@@ -197,8 +202,9 @@ def api_order_final_pen_put(order_id: int):
     if not payload.get("success"):
         db.rollback()
         pen.discard_picture(*uploaded)
-        return _fail(status, str(payload.get("error") or payload.get("code") or "TRANSFER_REFUSED"),
-                     str(payload.get("message") or pen.MESSAGES["SAVE_FAILED"]))
+        why = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        return _fail(status, str(why.get("code") or payload.get("error") or payload.get("code") or "TRANSFER_REFUSED"),
+                     str(payload.get("message") or pen.MESSAGES["SAVE_FAILED"]), why.get("warnings"))
     return _ok({"handover": final_drawing_progress(order.structured_data), "current_key": new_key})
 
 

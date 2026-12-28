@@ -32,8 +32,9 @@ def _ok(data: dict[str, Any]):
     return response, 200
 
 
-def _fail(status: int, code: str, message: str):
-    return jsonify({"success": False, "data": {"code": code}, "error": message}), status
+def _fail(status: int, code: str, message: str, warnings: Any = None):
+    data = {"code": code, **({"warnings": warnings} if warnings else {})}
+    return jsonify({"success": False, "data": data, "error": message}), status
 
 
 def _refused(refusal: pen.FinalPenRefusal):
@@ -81,13 +82,13 @@ def api_order_final_pen_get(order_id: int):
     db = get_db()
     try:
         _user, order = _gate(db, order_id, lock=False)  # 읽기만 — 행 잠금을 쥐지 않는다
-        if not pen.is_final_step(order):
+        if not pen.can_open(order):
             raise pen.FinalPenRefusal("NOT_FINAL_STEP")
         sheet_key = request.args.get("key")
         if sheet_key is not None:
             data = {"note": pen.read_note(order, pen.clean_key(sheet_key))}
         else:
-            data = {"sheets": pen.sheets(order)}
+            data = {"sheets": pen.sheets(order), "blocked": pen.blocked_text(order)}
     except Unauthorized:
         db.rollback()
         return _fail(401, "AUTH_REQUIRED", "로그인이 필요해요.")
@@ -113,6 +114,8 @@ class _Prepared(NamedTuple):
     number: int
     version: Any
     mark: Optional[Callable[[dict[str, Any]], None]]
+    #: 전달 메모와, 직원이 알고도 보내겠다고 한 것.
+    sending: dict[str, Any]
 
 
 def _prepare_pictures(db: Any, order_id: int, made: _Made) -> _Prepared:
@@ -122,6 +125,7 @@ def _prepare_pictures(db: Any, order_id: int, made: _Made) -> _Prepared:
     key = pen.clean_key(body.get("key"))
     seen = body.get("seen_key")
     number = pen.check_sheet(order, key, seen.strip() if isinstance(seen, str) else "")
+    memo = pen.fix_note(order, body)
     note = pen.clean_note(body)
     base = pen.base_of(order, key) if note is not None else key  # 다시 고친 장은 처음 원본 위에 다시 합친다
     ink_file = request.files.get("ink")
@@ -135,7 +139,8 @@ def _prepare_pictures(db: Any, order_id: int, made: _Made) -> _Prepared:
         note_key = pen.store_note(order_id, number, made.new_key, base, note)
         made.uploaded.append(note_key)
         mark = pen.mark_pen(made.new_key, base, note_key)
-    return _Prepared(key, number, version, mark)
+    sending = {"note": memo, "ack_worked": body.get("ack_worked"), "ack_order_made": body.get("ack_order_made") is True}
+    return _Prepared(key, number, version, mark, sending)
 
 
 def _swap_in(db: Any, order_id: int, ready: _Prepared, new_key: str) -> tuple[Any, dict[str, Any], int]:
@@ -146,9 +151,9 @@ def _swap_in(db: Any, order_id: int, ready: _Prepared, new_key: str) -> tuple[An
     if pen.check_sheet(order, ready.key, "") != ready.number:
         raise pen.FinalPenRefusal("DRAWING_NOT_CURRENT")
     payload, status = perform_drawing_transfer(
-        db, order, order_id, user, user.id, note=pen.TRANSFER_NOTE, mode="",
+        db, order, order_id, user, user.id, **ready.sending, mode="",
         files=pen.transfer_files(new_key, ready.number, ready.key),  # 신원 · 공장 잇기는 전달 길이 한 곳에서 한다
-        prepare_structured=ready.mark)  # 펜 표시는 같은 쓰기에 싣는다
+        prepare_structured=pen.fix_prepare(order, ready.key, new_key, ready.mark))  # 펜 표시는 같은 쓰기에 싣는다
     return order, payload, status
 
 
@@ -187,6 +192,7 @@ def api_order_final_pen_put(order_id: int):
     if not payload.get("success"):
         db.rollback()
         pen.discard_picture(*made.uploaded)
-        return _fail(status, str(payload.get("error") or payload.get("code") or "TRANSFER_REFUSED"),
-                     str(payload.get("message") or pen.MESSAGES["SAVE_FAILED"]))
+        why = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        return _fail(status, str(why.get("code") or payload.get("error") or payload.get("code") or "TRANSFER_REFUSED"),
+                     str(payload.get("message") or pen.MESSAGES["SAVE_FAILED"]), why.get("warnings"))
     return _ok({"handover": final_drawing_progress(order.structured_data), "current_key": made.new_key})
