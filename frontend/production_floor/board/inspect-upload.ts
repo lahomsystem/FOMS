@@ -3,6 +3,7 @@
 import { reasonText } from '../../shell/api';
 import { ask, offer } from '../../shell/hub';
 import { attr } from '../lib/dom';
+import { shrink } from '../lib/shrink';
 import { CAM, drawCells } from './inspect-upload-cells';
 import { type Draft, type FreshPhoto, type Photo, type SavedPhoto, isDirty } from './inspect-upload-draft';
 
@@ -49,13 +50,13 @@ function newKey(): string {
   return `insp-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-/** 나중에 다툼이 생기면 증거로 쓰는 사진이라 줄이지 않고 그대로 보낸다. */
 async function upload(card: Element, photo: FreshPhoto): Promise<SavedPhoto> {
-  const form = new FormData();
   photo.key = photo.key || newKey();
+  const file = await shrink(photo.file);
+  const form = new FormData();
   form.append('order_id', attr(card, 'data-order-id'));
   form.append('drawing_key', attr(card, 'data-key'));
-  form.append('file', photo.file, photo.file.name);
+  form.append('file', file, file.name);
   const data = await call(API, { method: 'POST', body: form, headers: { 'Idempotency-Key': photo.key } });
   return data.photo as SavedPhoto;
 }

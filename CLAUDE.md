@@ -25,6 +25,7 @@
 ## 코딩 규약 (프로젝트 고유)
 - structured_data(JSONB) 수정은 `copy.deepcopy` → 수정 → 재대입 → `flag_modified(order, 'structured_data')` → commit (코드 전문 AGENTS.md).
 - API 응답 `{'success', 'data', 'error'}`. 프런트: jQuery 금지, `fetch` 는 try/catch + `data.success` 검증, Jinja→JS 는 `data-*` + `safeJsonParse`. 인라인 스타일 금지 → `static/css/foundation/erp-pro.css`(ratchet 테스트가 강제).
+- 사진 · 동영상을 올리는 기능은 새로 만들든 고치든 반드시 줄여서(리사이징) 올린다. 증거용 사진도 예외가 아니다. 쓰는 도구와 줄이지 않는 것(도면 · 로고 · 서명)은 AGENTS.md §코딩 규약.
 - 성능 가드(pre_push_smoke 가 강제)·문제 수정 정책(근본 원인만)·마이그레이션 규약 전문: `AGENTS.md`. 디버깅은 `diagnosing-bugs` 스킬부터.
 
 ## 작업 방식

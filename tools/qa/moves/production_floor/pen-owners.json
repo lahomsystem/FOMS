@@ -35,9 +35,13 @@
         "static/js/production/foms-production-drawing-request.js:close"
       ]
     },
+    "frontend/production_floor/lib/shrink.ts": {
+      "from": [
+        "static/js/production/foms-production-drawing-request.js:shrink"
+      ]
+    },
     "frontend/production_floor/pen/request-photos.ts": {
       "from": [
-        "static/js/production/foms-production-drawing-request.js:shrink",
         "static/js/production/foms-production-drawing-request.js:upload",
         "static/js/production/foms-production-drawing-request.js:onFiles as takePhotos"
       ]

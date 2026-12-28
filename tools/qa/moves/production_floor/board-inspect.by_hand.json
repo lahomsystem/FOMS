@@ -23,6 +23,10 @@
     "why": "randomUUID 가 있으면 먼저 돌려주고, 없을 때만 때와 난수로 만든다.",
     "test": "tests/frontend/production_floor/inspect-upload.test.ts::randomUUID 가 없는 브라우저도 번호를 만든다"
   },
+  "static/js/production/foms-production-inspect-upload.js:shrink": {
+    "why": "async 로 적고, 줄이는 스크립트는 ask 로 찾는다. 수정 요청 사진과 한 함수를 쓴다.",
+    "test": "tests/frontend/production_floor/inspect-upload.test.ts::%s"
+  },
   "static/js/production/foms-production-inspect-upload.js:upload": {
     "why": "답을 await 로 받아 photo 만 꺼낸다. 보내는 본문과 헤더는 같다.",
     "test": "tests/frontend/production_floor/inspect-upload.test.ts::고른 사진을 한 장씩 올리고 카드에 적는다"

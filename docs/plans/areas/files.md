@@ -203,7 +203,7 @@
 | foms/services/production/drawing_note_write.py → purge_policy.ATTACHMENT_PURGE_GRACE | foms/services/production/drawing_note_write.py | 도면 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | foms/services/production/drawing_note_write.py → storage.get_storage | foms/services/production/drawing_note_write.py | 도면 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | foms/services/production/home_step_panel.py → list_thumb.mid_thumb_url | foms/services/production/home_step_panel.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
-| foms/services/production/inspect_photo_write.py → heic_convert.full_size_jpeg_if_heic | foms/services/production/inspect_photo_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
+| foms/services/production/inspect_photo_write.py → heic_convert.jpeg_if_heic_inside | foms/services/production/inspect_photo_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | foms/services/production/inspect_photo_write.py → purge_policy.ATTACHMENT_PURGE_GRACE | foms/services/production/inspect_photo_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | foms/services/production/inspect_photo_write.py → storage.get_storage | foms/services/production/inspect_photo_write.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |
 | foms/services/production/inspect_photos.py → list_thumb.list_thumb_source_key | foms/services/production/inspect_photos.py | 생산 | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 쓰는 쪽과 옛 자리가 그대로 이어져 있음 |

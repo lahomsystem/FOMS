@@ -123,14 +123,13 @@ def test_remaining_photo_upload_paths_shrink_photos() -> None:
     assert "window.PartnerShrink.file(file, { photo: kind === 'photo' })" in portal
 
 
-# 사진이 아니라 원본 그대로 올리는 게 맞는 길(단가표 · 도면 · 로고). 새 길이 생기면 줄이기를 붙이거나 여기 까닭을 적는다.
+# 사진이 아니라 원본 그대로 올리는 게 맞는 길(단가표 · 도면 · 로고). 사진 · 동영상은 증거로 쓰더라도 줄인다(AGENTS.md §코딩 규약).
+# 새 길이 생기면 줄이기를 붙인다. 이 목록에 더하려면 사장님께 먼저 여쭙는다.
 _RAW_UPLOAD_ALLOWED = {
     "static/js/admin/partner-price-list.js",  # 협력사 단가표 파일
     "static/js/drawing/wizard.js",  # 도면(가는 선 보존)
     "static/js/drawing/workbench-as-files.js",  # AS 도면 파일(가는 선 보존 · PDF, 2026-12-24)
     "static/js/shipment/orderer-logos.js",  # 발주처 로고
-    "static/js/production/foms-production-inspect-upload.js",  # 최종 검수 사진(하자 다툼 때 볼 사진이라 원본 그대로, 2026-12-23)
-    "frontend/production_floor/board/inspect-upload.ts",  # 위 최종 검수 사진의 새 코드
     "frontend/order_edit/page/blueprint-send.ts",  # 예전 방식 주문의 도면(가는 선 보존)
     "frontend/drawing_detail/cards/as-files.ts",  # AS 도면 파일(위 workbench-as-files.js 를 옮긴 것)
     "frontend/drawing_wizard/core/sheet-png.ts",  # 도면 마법사가 그린 시트(위 wizard.js 를 옮긴 것)
@@ -143,6 +142,8 @@ _SHRUNK_BY_CALLER = {
     "frontend/my_tasks/actions/call.ts": "frontend/my_tasks/actions/upload.ts",
     "frontend/drawing_detail/screen/upload-drawings.ts": "frontend/drawing_detail/screen/upload.ts",
     "frontend/drawing_detail/screen/upload-references.ts": "frontend/drawing_detail/screen/upload.ts",
+    "frontend/production_floor/board/inspect-upload.ts": "frontend/production_floor/lib/shrink.ts",
+    "frontend/production_floor/pen/request-photos.ts": "frontend/production_floor/lib/shrink.ts",
 }
 _SHRINK_TOKENS = ("compressImageFile", "PartnerShrink", "fomsPrepareUploadFiles", "fomsUploadOrderAttachmentsBatch",
                   "shrinkFile(", "shrinkForm(")
@@ -207,6 +208,9 @@ _SENDS_SHRUNK = {
     "static/js/foms/wizard-attachments.js": ({"file"}, [r"compressImageFile\(raw,", r"shrink\s*\.then\(function \(file\)"]),
     "static/js/orders/erp-order-shared.js": ({"upFile"}, [r"upFile = await window\.compressImageFile\(files\[i\]"]),
     "static/js/production/foms-production-drawing-request.js": ({"file"}, [r"return shrink\(original\)\.then\(function \(file\)"]),
+    "static/js/production/foms-production-inspect-upload.js": ({"file"}, [r"return shrink\(item\.file\)\.then\(function \(file\)"]),
+    "frontend/production_floor/board/inspect-upload.ts": ({"file"}, [r"const file = await shrink\(photo\.file\)", r"import \{ shrink \} from '\.\./lib/shrink'"]),
+    "frontend/production_floor/pen/request-photos.ts": ({"file"}, [r"const file = await shrink\(original\)", r"import \{ shrink \} from '\.\./lib/shrink'"]),
     "static/js/partner/partner-as-receive.js": ({"small"}, [r"var small = window\.PartnerShrink \? await window\.PartnerShrink\.file\(f\)"]),
     "static/js/partner/partner-portal.js": ({"file"}, [r"file = await window\.PartnerShrink\.file\(file"]),
     "static/js/orders/dashboard/erp-dashboard-drawing.js": ({"file"}, [r"let file = entry\.file;", r"fallbackFormData\(entry\.file\)|fallbackFormData\(file\)"]),

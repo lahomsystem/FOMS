@@ -1,9 +1,7 @@
 /** 수정 요청에 붙일 사진. 고르는 즉시 한 장씩 줄여 올리고, 다시 고르면 바꿔 넣는다. */
 
-import { ask } from '../../shell/hub';
+import { shrink } from '../lib/shrink';
 import { type PartRequestDraft, type Photo, drawPhotos, opened, setBusy, showError } from './request-window';
-
-type Shrink = (file: File, options: { quality: number; pngToJpeg: boolean }) => Promise<File>;
 
 interface Answer {
   success?: boolean;
@@ -17,12 +15,6 @@ interface Uploaded {
 }
 
 const MAX_PHOTOS = 3;
-
-/** 주문 화면과 같은 공용 스크립트로 줄인다. 줄이지 못하면 원본을 올린다. */
-async function shrink(file: File): Promise<File> {
-  const compress = ask<Shrink>('compressImageFile');
-  return compress ? compress(file, { quality: 0.8, pngToJpeg: true }).catch(() => file) : file;
-}
 
 async function upload({ orderId }: PartRequestDraft, original: File): Promise<Uploaded> {
   try {

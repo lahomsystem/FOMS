@@ -23,6 +23,17 @@ describe('올리기 창', () => {
     expect(seen.log.filter(([kind]) => kind === 'revoke')).toEqual([['revoke', 'blob:1'], ['revoke', 'blob:2']]);
   });
 
+  it.each<[string, () => Promise<File>, string]>([
+    ['줄인 사진을 보낸다', async () => new File(['s'], 'small.jpg', { type: 'image/jpeg' }), 'small.jpg'],
+    ['줄이지 못하면 원본을 보낸다', () => Promise.reject(new Error('x')), '1.jpg'],
+  ])('%s', async (_name, answer, sent) => {
+    const compress = vi.fn((_file: File, _options: object) => answer());
+    const seen = await inspected([listed(), uploaded('a')], [open, pick('1.jpg'), save], { before: () => vi.stubGlobal('compressImageFile', compress) });
+    expect(compress.mock.calls.map(([file, options]) => [file.name, options])).toContainEqual(['1.jpg', { quality: 0.8, pngToJpeg: true }]);
+    expect(requests(seen)[1]?.[2]).toContainEqual(['file', sent]);
+    expect(shownPhotos('1/1')).toEqual(['a']);
+  });
+
   it('새 사진을 다 올린 뒤에 뺀 사진을 지운다', async () => {
     const seen = await inspected([listed('old', 'keep'), uploaded('new'), ok({})], [
       open, click(`${UP} [data-pp-insp-rm]`), pick('1.jpg', '2.jpg'), click(`${UP} [data-pp-insp-rm]`, 2), save,

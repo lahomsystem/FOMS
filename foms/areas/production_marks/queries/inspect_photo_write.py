@@ -32,7 +32,7 @@ from foms.areas.production_marks.schemas.inspect_photo_write import (
 )
 from foms.core.files import get_storage
 from foms.core.clock import now_utc_naive
-from foms.services.files.heic_convert import full_size_jpeg_if_heic
+from foms.services.files.heic_convert import jpeg_if_heic_inside
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.orders.order_mutation_policy import user_can_read_order
@@ -83,7 +83,7 @@ def _image_ext(file: Any) -> str:
 def _store(job: PhotoJob) -> tuple[str, str, int]:
     """파일 검사 · HEIC 변환 · 저장소 올리기 — ``(저장 key, 원래 이름, 크기)``."""
     original = os.path.basename(str(job.file.filename or "").replace("\\", "/")) or "photo"
-    file, error = full_size_jpeg_if_heic(job.file)
+    file, error = jpeg_if_heic_inside(job.file)
     if error:
         raise MarkRefusal(400, "NOT_AN_IMAGE", error)
     ext = _image_ext(file)

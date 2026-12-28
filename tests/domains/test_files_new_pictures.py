@@ -44,14 +44,13 @@ def phone_photo():
     return _heic()
 
 
-@pytest.mark.parametrize("full_size, wide", [((), 1920), ((False,), 1920), ((True,), 2400)])
-def test_phone_photo_becomes_the_same_jpeg(phone_photo, full_size, wide):
-    made = new_heic.heic_to_jpeg(phone_photo, *full_size)
-    assert made == old_heic.heic_to_jpeg(phone_photo, *full_size)
-    assert Image.open(io.BytesIO(made)).size == (wide, wide // 2)
+def test_phone_photo_becomes_the_same_jpeg(phone_photo):
+    made = new_heic.heic_to_jpeg(phone_photo)
+    assert made == old_heic.heic_to_jpeg(phone_photo)
+    assert Image.open(io.BytesIO(made)).size == (1920, 960)
 
 
-@pytest.mark.parametrize("work", ["jpeg_if_heic", "full_size_jpeg_if_heic"])
+@pytest.mark.parametrize("work", ["jpeg_if_heic", "jpeg_if_heic_inside"])
 @pytest.mark.parametrize("name", ["a.heic", "A.HEIF", "photo.jpg", "a.b.heic", "heic", "", None])
 @pytest.mark.parametrize("inside", ["photo", "broken", "empty", "png"])
 def test_uploaded_file_is_handled_the_same_way(app, phone_photo, work, name, inside):
@@ -61,16 +60,16 @@ def test_uploaded_file_is_handled_the_same_way(app, phone_photo, work, name, ins
     with app.app_context():
         for module in HEIC:
             given = FileStorage(stream=io.BytesIO(data), filename=name)
-            if work.startswith("full"):
+            if work.endswith("inside"):
                 given.stream.seek(5)  # 앞에서 조금 읽은 파일도 처음부터 다시 본다
             kept, message = getattr(module, work)(given)
             seen.append((kept is given, kept.filename, kept.content_type, message, kept.stream.tell(), kept.read()))
     assert seen[0] == seen[1]
-    if inside == "photo" and work.startswith("full"):
+    if inside == "photo" and work.endswith("inside"):
         same, _name, kind, message, at, made = seen[1]
         assert (same, kind, message, at) == (False, "image/jpeg", None, 0)
-        assert Image.open(io.BytesIO(made)).size == (2400, 1200)
-    if inside == "png" and work.startswith("full"):
+        assert Image.open(io.BytesIO(made)).size == (1920, 960)
+    if inside == "png" and work.endswith("inside"):
         assert seen[1][0] and seen[1][4] == 0
 
 

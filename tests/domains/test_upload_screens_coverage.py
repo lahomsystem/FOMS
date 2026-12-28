@@ -27,14 +27,13 @@ _SENDS_FILE = re.compile("|".join("(?:%s)" % p for p in (
     r"new FormData\(\s*[a-zA-Z]",
 )))
 
-# 사진을 줄이지 않고 보내도 되는 곳 — 까닭은 코드에서 확인한 것만 적는다.
+# 사진을 줄이지 않고 보내도 되는 곳 — 까닭은 코드에서 확인한 것만 적는다. 사진 · 동영상은 증거로 쓰더라도 줄인다(AGENTS.md §코딩 규약).
 EXEMPT = {
     "static/js/admin/notices-images.js": "공지 그림은 서버가 다시 그린다(foms/services/notices/images.py 가 긴 변 맞춰 LANCZOS 로 줄임)",
     "static/js/admin/partner-price-list.js": "협력사 단가표 HTML 파일만 받는다(accept .html)",
     "static/js/drawing/wizard.js": "도면 마법사가 그린 시트 PNG · 그림 조각이다(가는 선을 지키려고 줄이지 않는다)",
     "static/js/drawing/workbench-as-files.js": "AS 도면(그림 · PDF)이다. 가는 치수선이 흐려지지 않게 원본 그대로 보낸다(설계서 2026-12-24)",
     "static/js/orders/estimate-preview.js": "견적서 화면을 갈무리한 PNG 한 장이다(서버도 image/png 만 받는다)",
-    "static/js/production/foms-production-inspect-upload.js": "최종 검수 사진은 하자 다툼 때 보는 증거라 줄이지 않고 원본을 보낸다(설계서 2026-12-23)",
     "static/js/shipment/orderer-logos.js": "발주사 로고 파일이다(서버가 2MB 넘으면 거절한다)",
     "static/js/runtime/erp-shell.js": "검색 폼 값을 주소 뒤에 붙일 뿐 파일을 보내지 않는다",
     "static/js/runtime/save-image.js": "화면을 갈무리한 PNG 한 장을 10분 맡겼다 그대로 내려받는다(줄이면 저장한 그림이 흐려진다, 서버도 PNG 만 받는다)",
@@ -45,9 +44,9 @@ EXEMPT = {
     "frontend/drawing_detail/cards/as-files.ts": "AS 도면(그림 · PDF)이다. 가는 치수선이 흐려지지 않게 원본 그대로 보낸다",
     "frontend/drawing_wizard/core/sheet-png.ts": "도면 마법사가 그린 시트 PNG 다(가는 선을 지키려고 줄이지 않는다)",
     "frontend/partner_admin/price-list/import.ts": "협력사 단가표 HTML 파일만 받는다(accept .html)",
-    "frontend/production_floor/board/inspect-upload.ts": "최종 검수 사진은 하자 다툼 때 보는 증거라 줄이지 않고 원본을 보낸다(설계서 2026-12-23)",
     "frontend/production_floor/board/inspect-upload-cells.ts": "사진 고르는 칸을 그리기만 한다(보내는 일은 inspect-upload.ts)",
     "frontend/ship_setup/logos.ts": "발주사 로고 파일이다(서버가 2MB 넘으면 거절한다)",
+    "frontend/production_floor/lib/shrink.ts": "생산 새 화면의 줄이기 조각 자신이다(부르는 곳은 SHRUNK_NOT_DRIVEN 에 있다)",
     "frontend/partner_portal/upload/shrink.ts": "협력사 새 화면의 줄이기 조각 자신이다(부르는 곳은 SHRUNK_NOT_DRIVEN 에 있다)",
     "frontend/frame/files/save-image.ts": "화면을 갈무리한 PNG 한 장이다(static/js/runtime/save-image.js 를 옮긴 것이라 까닭이 같다)",
     "frontend/frame/shell/anchors.ts": "검색 폼 값을 주소 뒤에 붙일 뿐 파일을 보내지 않는다(static/js/runtime/erp-shell.js 를 옮긴 것)",
@@ -75,6 +74,7 @@ SHRUNK_NOT_DRIVEN = {
     "frontend/my_tasks/actions/call.ts": ("frontend/my_tasks/actions/upload.ts", r"await uploadOne\(orderId, folder, file,"),
     "frontend/my_tasks/actions/upload.ts": ("frontend/my_tasks/actions/upload.ts", r"const shrink = window\.fomsPrepareUploadFiles;"),
     "frontend/production_floor/actions/defect-report-send.ts": ("frontend/production_floor/actions/defect-report-send.ts", r"await uploadPhotos\(\{"),
+    "frontend/production_floor/board/inspect-upload.ts": ("frontend/production_floor/board/inspect-upload.ts", r"const file = await shrink\(photo\.file\)"),
     "frontend/production_floor/pen/request-photos.ts": ("frontend/production_floor/pen/request-photos.ts", r"const file = await shrink\(original\)"),
     "frontend/remake/report/photos.ts": ("frontend/remake/report/photos.ts", r"await uploadPhotos\(\{"),
     "frontend/partner_portal/order/as-receive-send.ts": ("frontend/partner_portal/order/as-receive-send.ts", r"await shrinkFile\(file\)"),

@@ -14,6 +14,11 @@
         "static/js/production/foms-production-inspect-upload.js:draw as drawCells"
       ]
     },
+    "frontend/production_floor/lib/shrink.ts": {
+      "from": [
+        "static/js/production/foms-production-inspect-upload.js:shrink"
+      ]
+    },
     "frontend/production_floor/board/inspect-upload.ts": {
       "from": [
         "static/js/production/foms-production-inspect-upload.js:API",
