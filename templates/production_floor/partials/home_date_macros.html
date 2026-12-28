@@ -110,7 +110,7 @@
 {% for r in d.as_nodate_rows %}{{ fph_revisit(r, can) }}{% endfor %}
 {%- endif %}
 {%- if d.as_delivery_rows %}{# 영업이 전하거나 택배로 보내는 AS. 출고 표에 없는 주문이라 숫자에는 넣지 않는다. #}
-<h3 class="fph-pane__g is-asdelivery">{{ T('AS · 영업/택배') }} {{ d.as_delivery_rows | length }} <small>{{ T('전달일에 보이고, 날짜가 없으면 매일 보입니다') }}</small></h3>
+<h3 class="fph-pane__g is-asdelivery">{{ T('AS · 영업/택배') }} {{ d.as_delivery_rows | length }} <small>{{ T('전달일에 보이고, 날짜가 없으면 매일 보여요') }}</small></h3>
 {% for r in d.as_delivery_rows %}{{ fph_revisit(r, can) }}{% endfor %}
 {%- endif %}
 {% endmacro %}

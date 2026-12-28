@@ -272,7 +272,7 @@ def test_delivery_screen_shows_assigned_on_its_day_and_unassigned_everywhere(cli
     _open(client, cookies)
     group = _dv_group(_pane(client, _day()))
     text = " ".join(re.sub(r"<[^>]+>", " ", group.split(">", 1)[1]).split())
-    assert text.startswith("AS · 영업/택배 2 전달일에 보이고, 날짜가 없으면 매일 보입니다")
+    assert text.startswith("AS · 영업/택배 2 전달일에 보이고, 날짜가 없으면 매일 보여요")
     assert group.index(f'data-foms-home-revisit="{oid}"') < group.index(f'data-foms-home-revisit="{free}"')
     for part in ("정가상", "정리장 옷봉", "강가상", "오른쪽 문짝이 바닥에 닿음", "AS 도면 없음", "전달일 미정", "전달 담당 미정", "AS 생산 완료"):
         assert part in group, part
