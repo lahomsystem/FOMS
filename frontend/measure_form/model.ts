@@ -49,6 +49,8 @@ export interface Amounts {
   discount: Loose;
   freeText: string;
   freeAmount: Loose;
+  /** 둘째 줄부터의 추가 항목. 저장된 글 그대로다. */
+  freeRest?: string;
   cashReceipt: string;
   balanceNote: string;
 }

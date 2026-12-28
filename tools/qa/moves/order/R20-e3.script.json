@@ -157,8 +157,8 @@
         "static/js/orders/erp-order-shared.js:erpCalculateRemaining",
         "static/js/orders/erp-order-shared.js:erpBindPriceInput",
         "static/js/orders/erp-order-shared.js:erpBindAllPriceInputs",
-        "static/js/orders/erp-order-shared.js:@4391 as bindErpFreeInputTextField",
-        "static/js/orders/erp-order-shared.js:@4401 as bindErpBalanceNoteControls"
+        "static/js/orders/erp-order-shared.js:@4400 as bindErpFreeInputTextField",
+        "static/js/orders/erp-order-shared.js:@4410 as bindErpBalanceNoteControls"
       ]
     },
     "frontend/order_edit/shared/item-rows.ts": {
@@ -280,7 +280,7 @@
     "frontend/order_edit/shared/as-receive-form.ts": {
       "about": "AS 접수 창의 값을 확인하고 보낸다.",
       "from": [
-        "static/js/orders/erp-order-shared.js:@3983 as initAsReceiveModal"
+        "static/js/orders/erp-order-shared.js:@3992 as initAsReceiveModal"
       ]
     },
     "frontend/order_edit/shared/as-receive-files.ts": {
@@ -429,7 +429,7 @@
     "frontend/order_edit/shared/sections.ts": {
       "about": "휴대폰에서 주문서의 구획으로 옮겨 간다.",
       "from": [
-        "static/js/orders/erp-order-shared.js:@3926 as initErpMobileSecNav"
+        "static/js/orders/erp-order-shared.js:@3935 as initErpMobileSecNav"
       ]
     },
     "frontend/order_edit/shared/address-search.ts": {

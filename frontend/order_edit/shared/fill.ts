@@ -10,7 +10,7 @@ import { erpApplyAsStageDisplay, erpSyncRegionalConstructionTypeVisibility, togg
 import { erpNormalizePaymentData } from './payment-marks';
 import { erpSetReceivedTimeControlValue, erpSetScheduleTimeControlValue, erpSyncUrgentReasonVisibility } from './times';
 import { erpPhoneHasMemo, formatPhoneAuto } from './words';
-import type { AmountValue, DiscountLine, FlagValue, OrderDocument } from './types';
+import type { AmountValue, DiscountLine, ExtraItems, FlagValue, OrderDocument } from './types';
 import { erpLockSplitWorkers } from './workers';
 
 /** 주문서의 칸을 채우는 데 쓰는 값. 서버의 답과 작성하던 내용(자동 저장)이 같은 모양이다. */
@@ -172,6 +172,7 @@ function erpFillPayment(sd: OrderDocument): void {
     const freeInput = erpSplitFreeInputForForm(paymentData.free_input);
     erpFillCell('erp-free-input-text', freeInput.text);
     erpFillCell('erp-free-input-amount', freeInput.amount > 0 ? erpFormatDepositDisplay(freeInput.amount) : '');
+    ask<ExtraItems>('erpExtraItems')?.fill(paymentData.free_input);
     erpFillCell('erp-cash-receipt', paymentData.cash_receipt || '');
     if (document.getElementById('erp-balance-note')) {
         erpFillCell('erp-balance-note', paymentData.balance_note || '');

@@ -20,6 +20,13 @@ export interface DiscountLine {
   amount?: AmountValue;
 }
 
+/** 추가 항목 묶음(`frontend/order_extras`)이 내놓는 것. 첫 줄은 주문서의 자유 입력 칸이고 둘째 줄부터 맡는다. */
+export interface ExtraItems {
+  fill(stored: string): void;
+  text(): string;
+  total(): number;
+}
+
 export type PaymentKind = 'deposit' | 'balance';
 
 /** 주문에 저장된 결제 칸. */

@@ -6,6 +6,7 @@ import {
   resolveCashReceipt,
   resolveDepositAmount,
   resolveDiscountAmount,
+  freeInputRest,
   resolveFreeInputText,
   splitFreeInputForForm,
 } from './amounts';
@@ -46,6 +47,7 @@ function amountsOf(sd: OrderDoc): Amounts {
     discount: resolveDiscountAmount(sd),
     freeText: freeParts.text,
     freeAmount: freeParts.amount,
+    freeRest: freeInputRest(resolveFreeInputText(sd)),
     cashReceipt: resolveCashReceipt(sd),
     balanceNote: resolveBalanceNote(sd),
   };

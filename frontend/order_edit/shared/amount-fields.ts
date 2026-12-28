@@ -121,8 +121,10 @@ export function erpRecalcItemsTotal(): void {
         freeStartHidden(section);
         section.style.display = showAmountRows ? '' : 'none';
     });
-    const balanceNoteToggleRow = document.getElementById('erp-balance-note-toggle-row');
-    if (balanceNoteToggleRow) balanceNoteToggleRow.hidden = !showAmountRows;
+    ['erp-extra-items', 'erp-balance-note-toggle-row'].forEach(function (id) {
+        const row = document.getElementById(id);
+        if (row) row.hidden = !showAmountRows;
+    });
     const balanceNoteSection = document.getElementById('erp-balance-note-section');
     if (balanceNoteSection) balanceNoteSection.hidden = !showAmountRows || !erpIsBalanceNoteSectionOpen();
     erpUpdateBalanceNoteToggleUi();

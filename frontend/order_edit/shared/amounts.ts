@@ -1,6 +1,7 @@
 /** 저장된 값에서 예약금 · 할인 · 직접 입력 금액을 읽고 합계를 만든다. */
+import { ask } from '../../shell/hub';
 import { erpParseFreeInputAmountFromField } from './amount-text';
-import type { AmountValue, OrderDocument, OrderTotals } from './types';
+import type { AmountValue, ExtraItems, OrderDocument, OrderTotals } from './types';
 
 export function erpCoerceAmount(value: AmountValue): number {
     if (value == null) return 0;
@@ -87,7 +88,7 @@ export function erpSumFreeInputAmountFromText(text: string | null | undefined): 
 }
 
 export function erpParseFreeInputAmount(): number {
-    return erpParseFreeInputAmountFromField();
+    return erpParseFreeInputAmountFromField() + (ask<ExtraItems>('erpExtraItems')?.total() ?? 0);
 }
 
 export function erpBuildTotals(

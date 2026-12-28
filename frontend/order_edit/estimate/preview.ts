@@ -194,7 +194,9 @@ async function openTab(view: EstimateView): Promise<void> {
 function noticeEdit(e: Event): void {
   const target = e.target as HTMLElement;
   const isErpField = !!target.dataset && 'erp' in target.dataset;
-  if (!isErpField && target.id !== 'erp-free-input-text' && target.id !== 'erp-free-input-amount') return;
+  const isExtraItem = target.id === 'erp-free-input-text' || target.id === 'erp-free-input-amount'
+    || !!target.closest?.('#erp-extra-items .order-extras__rows');
+  if (!isErpField && !isExtraItem) return;
   if (!current) return;
   current.dirty = true;
   dropImage(current);

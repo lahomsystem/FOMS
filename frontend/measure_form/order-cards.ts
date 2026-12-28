@@ -1,5 +1,5 @@
 /** 사진 · 메모 · 일정 · 주문 정보 · 금액 칸을 그린다. */
-import { html, setHtml } from '../shell/html';
+import { html, NOTHING, setHtml } from '../shell/html';
 import type { Html } from '../shell/html';
 import { formatWon, recomputeTotals } from './amounts';
 import {
@@ -179,6 +179,7 @@ export function renderAmountsCard(): Html {
       ${textField("현금영수증", "__cash_receipt__", a.cashReceipt, { placeholder: "발행 정보/번호" })}
     </div>
     ${textAreaField("잔금 메모", "__balance_note__", a.balanceNote, { full: true, rows: 2 })}
+    ${a.freeRest ? html`<p class="foms-tmf__amount-note">그 밖의 추가 항목: ${a.freeRest.split("\n").join(" · ")}</p>` : NOTHING}
     <p class="foms-tmf__amount-note">출고가·잔금은 항목 금액·예약금·자유입력·할인으로 자동 계산됩니다.</p>
   </section>`;
 }

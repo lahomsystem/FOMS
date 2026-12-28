@@ -1,5 +1,7 @@
 /** 금액 칸의 글을 읽고 보여 줄 글로 바꾼다. */
+import { ask } from '../../shell/hub';
 import { erpCoerceAmount } from './amounts';
+import type { ExtraItems } from './types';
 
 /** `항목 : 금액` 한 줄에서 앞은 항목, 뒤는 금액이다. */
 const LABEL_AND_AMOUNT = /^(.+?)[:：]\s*(.+)$/;
@@ -61,7 +63,12 @@ export function erpSplitFreeInputForForm(stored: string | null | undefined): { t
     return { text: first, amount: 0 };
 }
 
+/** 자유 입력 칸과 그 아래 추가 항목을 저장할 글 하나로 잇는다. 항목마다 한 줄이다. */
 export function erpBuildFreeInputStoredValue(): string {
+    return [firstFreeInputLine(), ask<ExtraItems>('erpExtraItems')?.text()].filter(Boolean).join('\n');
+}
+
+function firstFreeInputLine(): string {
     const label = erpParseFreeInputLabelText();
     const amount = erpParseFreeInputAmountFromField();
     if (!label && amount <= 0) return "";

@@ -1800,6 +1800,11 @@
       "policy_id": "PARTNER_STATEMENT",
       "rule": "/api/partner-statements/width-presets/<int:org_id>"
     },
+    "order_extras.presets_save": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/order-extras/presets"
+    },
     "partner_price_list_api.save_statement_profile": {
       "mode": "guard",
       "policy_id": "ADMIN_OPS",

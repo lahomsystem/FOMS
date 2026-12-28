@@ -22,6 +22,7 @@
         <input type="text" id="erp-free-input-text" maxlength="128" placeholder="항목명" class="erp-amount-value erp-amount-value--free-input-text text-end" title="항목명 등 자유 텍스트">
         <input type="text" id="erp-free-input-amount" inputmode="numeric" maxlength="24" placeholder="0원" class="erp-amount-value erp-amount-value--free-input text-end" title="금액. 총 견적·잔금에 합산됩니다.">
     </div>
+    {% include 'order_extras/extra_items.html' %}
     {# 할인을 이름과 금액으로 여러 줄 적는다. 합계는 감춘 칸에 넣고, 잔금은 그 칸을 읽어 셈한다. #}
     <div id="erp-discount-section" class="erp-discount-box w-100 order-tab-start-hidden">
         <div class="erp-discount-head">

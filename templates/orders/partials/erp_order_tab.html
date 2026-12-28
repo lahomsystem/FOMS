@@ -475,6 +475,7 @@ ERP Order Tab Pane (shared between add_order and edit_order)
                             <input type="text" id="erp-free-input-text" maxlength="128" placeholder="항목명" class="erp-amount-value erp-amount-value--free-input-text text-end" title="항목명 등 자유 텍스트">
                             <input type="text" id="erp-free-input-amount" inputmode="numeric" maxlength="24" placeholder="0원" class="erp-amount-value erp-amount-value--free-input text-end" title="금액. 총 견적·잔금에 합산됩니다.">
                         </div>
+                        {% include 'order_extras/extra_items.html' %}
                         {# 할인 항목 줄(이름+금액) — erp-discount-items.js. 합계는 숨은 #erp-discount-amount 에 써서 기존 잔금 계산이 그대로 읽는다. #}
                         <div id="erp-discount-section" class="erp-discount-box w-100" style="display: none;">
                             <div class="erp-discount-head">

@@ -1,5 +1,5 @@
 /** 주문을 손님과 현장에 보낼 글로 바꾸고 복사한다. */
-import { buildFreeInputStored, buildTotals, defaultConsult, sumItemsTotal } from './amounts';
+import { buildTotals, defaultConsult, freeInputStored, freeInputTotal, sumItemsTotal } from './amounts';
 import {
   convAppendExtraInputLine,
   convAppendFreeInputBlock,
@@ -105,12 +105,12 @@ function allItemLines(): string {
 
 function amountLines(): string {
   const a = state.amounts;
-  const totals = buildTotals(sumItemsTotal(), a.deposit, a.discount, a.freeAmount);
+  const totals = buildTotals(sumItemsTotal(), a.deposit, a.discount, freeInputTotal(a));
   let text = convAppendLine("", "담당자", partyValue("manager", "name"));
   if (text) text += "\n";
   text = convAppendMoneyLine(text, "출고가", totals.shipping_price);
   text = convAppendMoneyLine(text, "예약금(선금)", totals.deposit_amount);
-  text = convAppendFreeInputBlock(text, buildFreeInputStored(a.freeText, a.freeAmount));
+  text = convAppendFreeInputBlock(text, freeInputStored(a));
   text = convAppendMoneyLine(text, "잔금", totals.final_amount, erpBalanceConfirmedSuffix(state.paymentBase));
   text = convAppendLine(text, "잔금메모", a.balanceNote);
   if (convHasValue(a.cashReceipt) && totals.final_amount > 0) text += "\n";

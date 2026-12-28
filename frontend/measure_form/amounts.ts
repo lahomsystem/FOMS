@@ -1,5 +1,5 @@
 /** 금액 셈과 자유 입력 글. */
-import type { Fields, Item, Loose, OrderDoc } from './model';
+import type { Amounts, Fields, Item, Loose, OrderDoc } from './model';
 import { itemsList } from './order-values';
 import { state } from './state';
 
@@ -144,6 +144,19 @@ export function splitFreeInputForForm(stored: unknown): { text: string; amount: 
   return { text: first, amount: 0 };
 }
 
+// 둘째 줄부터의 추가 항목. 이 화면에서는 고치지 않고 그대로 다시 저장한다. 버리면 주문 금액이 줄어든다.
+export function freeInputRest(stored: unknown): string {
+  return String(stored || "").split(/\r\n|\r|\n/).map((line) => line.trim()).filter(Boolean).slice(1).join("\n");
+}
+
+export function freeInputTotal(a: Pick<Amounts, "freeAmount" | "freeRest">): number {
+  return (a.freeRest || "").split("\n").reduce((sum, line) => sum + coerceAmount(line.replace(/^[^:：]+[:：]/, "")), coerceAmount(a.freeAmount));
+}
+
+export function freeInputStored(a: Pick<Amounts, "freeText" | "freeAmount" | "freeRest">): string {
+  return [buildFreeInputStored(a.freeText, a.freeAmount), a.freeRest].filter(Boolean).join("\n");
+}
+
 // 이름과 금액을 저장할 자유 입력 글 하나로 잇는다.
 export function buildFreeInputStored(text: unknown, amount: unknown): string {
   const label = String(text || "").trim();
@@ -216,12 +229,12 @@ export function confirmationsOf(payment: Fields): Fields {
 export function recomputeTotals(): Totals {
   if (!state) return buildTotals(0, 0, 0, 0);
   const a = state.amounts || {};
-  const totals = buildTotals(sumItemsTotal(), a.deposit, a.discount, a.freeAmount);
+  const totals = buildTotals(sumItemsTotal(), a.deposit, a.discount, freeInputTotal(a));
   state.structured.totals = totals;
   state.structured.payment = {
     deposit: totals.deposit_amount,
     discount: totals.discount_amount,
-    free_input: buildFreeInputStored(a.freeText, a.freeAmount),
+    free_input: freeInputStored(a),
     cash_receipt: String(a.cashReceipt || ""),
     balance_note: String(a.balanceNote || "").trim(),
     ...confirmationsOf(state.paymentBase || {}),
