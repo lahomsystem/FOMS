@@ -237,8 +237,13 @@ function openEstimate(view: EstimateView): void {
   }
 }
 
+/** 주소가 견적서를 열라고 해서 탭이 저절로 열리는 화면. */
+const opensByAddress = (): boolean => new URLSearchParams(window.location.search).get('open') === 'erp-estimate';
+
 export function startEstimatePreview(): void {
   const view = newEstimateView();
+  // 저절로 열릴 때는 사람이 고친 것이 없다. 들여다보기만 했는데 주문이 저장되면 안 된다.
+  if (opensByAddress()) view.dirty = false;
   const changeFactory2 = (factory2: unknown): void => applyFactory2(view, factory2);
   offer('erpApplyEstimateFactory2Variant', changeFactory2, { forOldScripts: true });
   // 계좌만 바꾸던 때의 이름으로 부르는 곳이 있어 함께 내놓는다.

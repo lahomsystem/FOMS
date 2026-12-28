@@ -3,10 +3,11 @@ import { ask } from '../../shell/hub';
 import { afterFirstFill } from '../shared/first-fill';
 import { focusAsDrawing, focusAssignee, focusAttachments, type Bootstrap } from './open-tab-focus';
 
-function openTab(): void {
-  const asked = new URLSearchParams(window.location.search);
+const ESTIMATE = 'erp-estimate';
+
+function openTab(asked: URLSearchParams): void {
   const target = asked.get('open');
-  if (target !== 'erp-order' && target !== 'erp-estimate') return;
+  if (target !== 'erp-order' && target !== ESTIMATE) return;
   const tabs = ask<Partial<Bootstrap>>('bootstrap')?.Tab;
   const button = document.getElementById(`${target}-tab`);
   if (!tabs || !button) return;
@@ -23,11 +24,14 @@ function openTab(): void {
 export function startOpenTab(): void {
   if (!document.getElementById('edit-order-page')) return;
   document.addEventListener('DOMContentLoaded', () => { // perf-ok: 문서마다 한 번만 울린다
-    // 견적서는 주문서에 채운 값을 읽어 먼저 저장하고 그리므로, 값이 다 채워진 뒤에 연다.
-    afterFirstFill(() => {
+    const asked = new URLSearchParams(window.location.search);
+    const open = (): void => {
       try {
-        openTab();
+        openTab(asked);
       } catch { /* 탭을 못 열어도 주문서는 그대로 쓸 수 있어야 한다 */ }
-    });
+    };
+    // 견적서는 서버에 있는 것을 받아 보이므로 바로 연다. 주문서는 데려갈 칸에 값이 채워진 뒤에 연다.
+    if (asked.get('open') === ESTIMATE) open();
+    else afterFirstFill(open);
   });
 }
