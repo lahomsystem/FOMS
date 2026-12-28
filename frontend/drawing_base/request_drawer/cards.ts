@@ -2,10 +2,10 @@
 import { html, NOTHING, type Html } from '../../shell/html';
 import { confirmable, headHtml, isAs, okTitle, visitHtml } from './as';
 import type { Filters, Group, Item } from './item';
-import { dueLabel, groups, isLate } from './rows';
+import { dueLabel, groups, isDateChange, isLate } from './rows';
 
 export const SOURCES: Record<string, string> = {
-  urgent: '긴급', factory: '공장', sales: '영업', partner: '협력사', as: 'AS', remake: '재시공', deadline: '마감',
+  urgent: '긴급', factory: '공장', sales: '영업', partner: '협력사', as: 'AS', remake: '재시공', deadline: '마감', date: '시공일',
 };
 const STATUSES: Record<string, string> = {
   open: '미완료', done: '반영 완료', cancel: '요청 취소됨', new: '확인 전', seen: '확인함',
@@ -39,7 +39,7 @@ function subHtml({ sub }: Item): Html {
 }
 
 function actionsHtml(it: Item): Html {
-  const ok = isLate(it) || confirmable(it)
+  const ok = isLate(it) || confirmable(it) || isDateChange(it)
     ? html`<button type="button" class="dwrd-ab dwrd-ab--ok" data-dwrd-dismiss="${it.id}" title="${okTitle(it)}">확인</button>`
     : NOTHING;
   return html`<div class="dwrd-it-acts">
@@ -70,7 +70,10 @@ function sectionHead({ kind, items }: Group, today: string): Html {
 
 function groupHtml(group: Group, today: string): Html {
   const { kind, items } = group;
-  const cards = items.map((it) => card(it, today, kind === 'urgent' || kind === 'late'));
+  const cards = items.map((it) => card(it, today, kind === 'date' || kind === 'urgent' || kind === 'late'));
+  if (kind === 'date') {
+    return html`<div class="dwrd-date-box"><div class="dwrd-date-head">시공일 변경 ${items.length}건</div>${cards}</div>`;
+  }
   if (kind === 'urgent') {
     return html`<div class="dwrd-urgent-box"><div class="dwrd-ub-head">⚠ 긴급 ${items.length}건 — 먼저 봐 주세요</div>${cards}</div>`;
   }

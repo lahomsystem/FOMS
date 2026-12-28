@@ -56,16 +56,19 @@ function visible(it: Item, st: Filters): boolean {
   return !st.mine || !!it.mine;
 }
 
-/** 긴급이 먼저, 그다음 AS 다. 시공일이 지난 것은 미완료만 남긴다. */
+export function isDateChange(it: Item): boolean { return it.src === 'date'; }
+
+/** 시공일 변경이 맨 위, 그다음 긴급, 그다음 AS 다. 시공일이 지난 것은 미완료만 남긴다. */
 export function groups(items: Item[], st: Filters): Group[] {
   let list = items.filter(function (it) { return visible(it, st) && (!it.late || unfinished(it)); }).slice().sort(byDue);
-  const out: Group[] = [], urg: Item[] = [], late: Item[] = [], as = group(list, st);
+  const out: Group[] = [], urg: Item[] = [], late: Item[] = [], as = group(list, st), dates = list.filter(isDateChange);
   let last: Group | null = null;
-  list = list.filter(function (it) { return !isAs(it); });
+  list = list.filter(function (it) { return !isAs(it) && !isDateChange(it); });
   list.forEach(function (it) {
     if (it.urgent) urg.push(it);
     else if (isLate(it)) late.push(it);
   });
+  if (dates.length) out.push({ kind: 'date', items: dates });
   if (urg.length) out.push({ kind: 'urgent', items: urg });
   if (as) out.push(as);
   if (late.length) out.push({ kind: 'late', items: late });

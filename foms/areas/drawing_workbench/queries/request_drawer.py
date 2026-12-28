@@ -6,12 +6,15 @@ import datetime
 from collections.abc import Collection, Iterable
 from typing import Any
 
+from sqlalchemy import or_
+
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.notifications.type_catalog import DRAWING_DATE_CHANGED as T_DATE
 from foms.services.orders.erp_policy_permissions import is_drawing_team_member
 from models import Notification, NotificationUserState, Order, User
 
 LOOKBACK_DAYS = 45
-MAX_NOTES = 200
+MAX_NOTES = 500  # 시공일 변경 알림이 쌓여도 도면 요청이 밀려나지 않을 만큼
 
 
 def load_notes(db: Any, user_id: int, types: Collection[str]) -> list[dict[str, Any]]:
@@ -21,6 +24,7 @@ def load_notes(db: Any, user_id: int, types: Collection[str]) -> list[dict[str, 
          .join(NotificationUserState, NotificationUserState.notification_id == Notification.id)
          .filter(NotificationUserState.user_id == user_id,
                  Notification.notification_type.in_(types),
+                 or_(Notification.notification_type != T_DATE, NotificationUserState.archived_at.is_(None)),
                  Notification.created_at >= since)
          .order_by(Notification.created_at.desc(), Notification.id.desc())
          .limit(MAX_NOTES))

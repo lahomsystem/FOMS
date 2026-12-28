@@ -48,6 +48,7 @@ GROUPS: tuple[ChoiceGroup, ...] = (
         _item("drawing_file_removed", "도면 한 장 빠짐", "DRAWING_FILE_REMOVED"),
         _item("drawing_handed_to_production", "생산으로 넘김 · 넘김 늦음",
               "DRAWING_HANDED_TO_PRODUCTION", "DRAWING_HANDOFF_DUE"),
+        _item("drawing_date_changed", "시공일 변경(파란 전체 화면)", "DRAWING_DATE_CHANGED"),
         _item("drawing_deadline_due", "도면 마감", "DRAWING_DEADLINE_DUE"),
         _item("erp_order_changed", "도면 있는 주문 내용 바뀜", "ERP_ORDER_CHANGED"),
         _item("drawing_agent_note", "AI 도면팀원 노트", "DRAWING_AGENT_NOTE"),

@@ -33,6 +33,8 @@ const EVERY: Item[] = [
   as(27, { status: 'done', sent_at: '2026-03-01' }), as(28, { status: 'done', visit: '2026-03-05' }), as(29, { status: 'new', visit: '틀린 날짜' }),
   as(30, { visit: 'a-b-c' }), as(31, { visit: '2026-03-14', at: '2026-03-04T09:00' }), as(32, { urgent: true, late: true, visit: '2026-03-14' }),
   as(36, { visit: '' }),
+  row(41, { src: 'date', status: 'new', title: '시공일 변경', due: '2026-03-20', order_id: 11, text: '8/5 → 8/12', unseen: true }),
+  row(42, { src: 'date', status: 'new', title: '시공일 변경', due: '2026-03-11', order_id: 12, mine: true }),
 ];
 
 describe('칩과 스위치를 어떻게 골라도', () => {
@@ -65,9 +67,9 @@ describe.each(BOTH)('%s 요청 서랍 화면', (_, run) => {
   it('닫힌 채로 떠서 탭에 숫자만 적는다', async () => {
     const { root } = await showDrawer(run, EVERY);
     expect(isOpen()).toBe(false);
-    expect(textOf(root, '[data-dwrd-cnt]')).toBe('6');
+    expect(textOf(root, '[data-dwrd-cnt]')).toBe('7');
     expect(textOf(root, '[data-dwrd-urg]')).toBe('긴급2');
-    expect(textOf(root, '[data-dwrd-sum]')).toBe('안 본 것 6 · 미완료 17');
+    expect(textOf(root, '[data-dwrd-sum]')).toBe('안 본 것 7 · 미완료 19');
     expect(need(root, '[data-dwrd-body]').innerHTML).toBe('');
   });
 
@@ -187,6 +189,27 @@ describe.each(BOTH)('%s 요청 서랍 화면', (_, run) => {
     api().open();
     expect(need(root, '[data-dwrd-src="all"]').getAttribute('aria-pressed')).toBe('true');
     expect(shownIds(root).length).toBeGreaterThan(5);
+  });
+});
+
+describe.each(BOTH)('%s 시공일 변경 칸', (_, run) => {
+  it('긴급보다도 위에 파란 칸을 따로 두고, 줄마다 [확인]이 있다', async () => {
+    const { root } = await showDrawer(run, [
+      row(1, { urgent: true, due: '2026-03-10' }), as(2, { visit: '2026-03-12' }),
+      row(3, { src: 'date', status: 'new', due: '2026-03-20' }), row(4, { src: 'date', status: 'new', due: '2026-03-11' }),
+    ]);
+    api().open();
+    expect(shownIds(root).slice(0, 3)).toEqual([4, 3, 1]);
+    const box = need(root, '.dwrd-date-box');
+    expect(textOf(box, '.dwrd-date-head')).toBe('시공일 변경 2건');
+    expect(shownIds(box)).toEqual([4, 3]);
+    expect(box.querySelectorAll(OK)).toHaveLength(2);
+  });
+
+  it('바뀐 것이 없으면 칸도 없다', async () => {
+    const { root } = await showDrawer(run, [row(1)]);
+    api().open();
+    expect(root.querySelector('.dwrd-date-box')).toBeNull();
   });
 });
 

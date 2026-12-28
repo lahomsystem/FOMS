@@ -352,7 +352,7 @@ def test_as_box_lasts_a_week(drawer: DrawerSides, staff: Any, name: str) -> None
 
 
 @pytest.mark.parametrize("body", [None, [], {}, {"note_ids": []}, {"note_ids": "1"}, {"note_ids": ["1"]}, {"note_ids": [True]}, {"note_ids": [1, "2"]},
-                                  {"note_ids": [1.0]}, {"note_ids": list(range(1, 202))}])
+                                  {"note_ids": [1.0]}, {"note_ids": list(range(1, 502))}])
 def test_dismiss_bad_body(drawer: DrawerSides, staff: Any, body: Any) -> None:
     assert drawer.dismiss(staff.me, body, 400)["said"]["error"] == "확인할 알림이 없습니다."
 

@@ -12,9 +12,9 @@ export const DISMISS_URL = 'POST /erp/api/drawing-workbench/request-drawer/dismi
 export const TODAY = '2026-03-10';
 
 const NAMES = ['BOUND', 'LIVE_BOUND', 'DISMISS_BOUND'].map((name) => `__FOMS_REQUEST_DRAWER_${name}`)
-  .concat('FOMSRequestDrawer', 'FOMSRequestDrawerAS', 'FOMSNotificationWrite', 'FOMSNotificationCenter', 'FOMSNotificationBadge', '__appSocket');
+  .concat('FOMSRequestDrawer', 'FOMSRequestDrawerAS', 'FOMSRequestDrawerDate', 'FOMSNotificationWrite', 'FOMSNotificationCenter', 'FOMSNotificationBadge', '__appSocket');
 /** 옛 템플릿이 싣던 차례. */
-const OLD = ['-as', '', '-live', '-dismiss'].map((name) => readFileSync(`static/js/drawing/workbench-request-drawer${name}.js`, 'utf8'));
+const OLD = ['-as', '-date', '', '-live', '-dismiss'].map((name) => readFileSync(`static/js/drawing/workbench-request-drawer${name}.js`, 'utf8'));
 
 export async function runOld(): Promise<void> {
   await Promise.resolve();

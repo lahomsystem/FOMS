@@ -19,10 +19,20 @@ test.each<[string, Record<string, unknown>]>([
   ['번호가 빈 글', { notification_id: '', order_id: 3 }],
   ['네이버 클레임', { notification_id: 2, notification_type: 'NAVER_ORDER_CLAIMED' }],
   ['생산 알람', { ...first, notification_type: 'PRODUCTION_FLOOR_STOP' }],
+  ['시공일 변경', { ...first, notification_type: 'DRAWING_DATE_CHANGED' }],
   ['글이 아닌 값', { notification_id: 3, title: 12, message: 34, created_by_name: 5, notification_type: 6 }],
 ])('창을 똑같이 그린다: %s', async (_, item) => {
   const now = await same((player) => { expect(player.alert.show(item)).toBe(true); player.note('띄움'); });
   expect(noted(now, 'foms:urgent-shown')).toEqual([['foms:urgent-shown', item]]);
+});
+
+test('시공일 변경은 누가 바꿨는지 적는다', async () => {
+  const seen: unknown[] = [];
+  await same((player) => {
+    player.alert.show({ ...first, notification_type: 'DRAWING_DATE_CHANGED' });
+    seen.push(document.querySelector('.foms-urgent-alert__sender')?.textContent, document.querySelector(WINDOW)?.getAttribute('data-ntype'));
+  });
+  expect(seen).toEqual(['바꾼 사람: 홍길동', 'DRAWING_DATE_CHANGED', '바꾼 사람: 홍길동', 'DRAWING_DATE_CHANGED']);
 });
 
 test('주문 열기는 열 곳이 있을 때만 보인다', async () => {

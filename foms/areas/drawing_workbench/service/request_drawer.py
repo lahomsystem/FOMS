@@ -16,10 +16,12 @@ from foms.areas.drawing_workbench.service import request_drawer_as as as_rows
 from foms.areas.drawing_workbench.service import request_drawer_rows as rows
 from foms.areas.drawing_workbench.service.drawing_people import is_drawing_desk_user
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from foms.services.drawing.request_drawer_date import build_date_items
 from foms.services.feature_flags import env_bool
 from foms.services.notifications.badge_cache import record_event
 from foms.services.notifications.link_target import open_target
 from foms.services.notifications.open_path import mark_alert_entry
+from foms.services.notifications.type_catalog import DRAWING_DATE_CHANGED as T_DATE
 from foms.services.orders.erp_policy_permissions import is_drawing_team_member
 from models import Notification, NotificationEventType, NotificationRecipientSource, NotificationUserState
 
@@ -39,7 +41,8 @@ def applies(user: Any) -> bool:
 def _twin_key(note: Any) -> tuple[Any, ...]:
     """사람마다 따로 만든 같은 알림(마감 알림 등)을 알아보는 열쇠 — 같은 종류 · 주문 · 제목 · 2분 안."""
     minutes = int(note.created_at.timestamp() // 120) if note.created_at else None
-    return note.notification_type, note.order_id, note.title, minutes
+    own = note.id if note.notification_type == T_DATE else None  # 시공일 변경은 한 번에 한 건이라 합치지 않는다
+    return note.notification_type, note.order_id, note.title, minutes, own
 
 
 def _add_state(line: dict[str, Any], state: Any) -> None:
@@ -108,6 +111,7 @@ def drawer_data(db: Any, user: Any) -> dict[str, Any]:
     today = get_today_kst()
     items = rows.build_items(notes, orders, me_id=user.id, today=today, open_url_of=_open_url)
     items += as_rows.build_as_items(notes, orders, me_id=user.id, today=today, now=now_utc_naive(), open_url_of=_open_url)
+    items += build_date_items(notes, orders, rows.request_row, me_id=user.id, today=today, open_url_of=_open_url)
     items.sort(key=lambda it: (it["at"], it["id"]), reverse=True)
     return {"today": today.isoformat(), "watch": watch, "items": items}
 

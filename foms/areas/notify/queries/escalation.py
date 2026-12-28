@@ -11,6 +11,7 @@ from foms.areas.notify.schemas.escalation_rules import (
     _TARGETS_META_KEY,
     _exempt_types,
 )
+from foms.areas.notify.schemas.types import DRAWING_DATE_CHANGED
 from models import (
     Notification,
     NotificationEvent,
@@ -31,6 +32,7 @@ def _urgent_pending_query(db: Any):
             NotificationUserState.resolved_at.is_(None),
             # 생산 현장 알람은 늘 뺀다(환경 변수로 못 푼다) — 기계 앞이라 못 누른 알람마다 매니저 · 관리자 폰이 울리면 안 된다.
             ~Notification.notification_type.like(_FLOOR_ALARM_LIKE, escape=chr(92)),  # 칸은 NOT NULL
+            Notification.notification_type != DRAWING_DATE_CHANGED,  # 도면팀 화면에만 띄우는 알림이라 윗사람에게 올리지 않는다
         )
     )
     exempt = _exempt_types()

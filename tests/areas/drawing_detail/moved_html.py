@@ -27,7 +27,7 @@ _SAME_SCRIPT = {
 }
 #: 다른 스크립트와 한 묶음이 되어 태그가 없어진 것.
 _FOLDED = {"drawing-customer-send", "drawing-customer-send-self-sms", "drawing-ok-scope", "drawing-remove-one", "drawing-customer-ok",
-           "drawing-revision-edit", "drawing-urgent-call-pc", "workbench-request-drawer-as", "workbench-request-drawer",
+           "drawing-revision-edit", "drawing-urgent-call-pc", "workbench-request-drawer-as", "workbench-request-drawer-date", "workbench-request-drawer",
            "workbench-request-drawer-live"}
 _LINK = re.compile(r'<link rel="stylesheet" href="[^"]*/(?:css/contexts/drawing|dist)/(?P<name>[^"/?]+)\.css[^"]*">')
 _SCRIPT = re.compile(r'[ \t]*<script[^>]*\ssrc="[^"]*/(?:js/drawing|js/foms|dist)/(?P<name>[^"/?]+)\.js[^"]*"[^>]*></script>\n?')

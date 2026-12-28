@@ -86,7 +86,8 @@ export function writeItem({ overlay, refs }: UrgentWindow, item: UrgentItem): vo
   overlay.setAttribute('data-ntype', String(item.notification_type || ''));
   refs.title.textContent = String(item.title || '긴급 알림');
   refs.message.textContent = String(item.message || '상세 내용은 알림 패널을 확인하세요.');
-  refs.sender.textContent = item.created_by_name ? `보낸 사람: ${item.created_by_name}` : '';
+  const senderName = item.notification_type === 'DRAWING_DATE_CHANGED' ? '바꾼 사람' : '보낸 사람';
+  refs.sender.textContent = item.created_by_name ? `${senderName}: ${item.created_by_name}` : '';
   refs.sender.hidden = !item.created_by_name;
   refs.error.textContent = '';
   refs.error.hidden = true;

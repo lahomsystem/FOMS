@@ -41,7 +41,7 @@ export interface Filters {
 }
 
 export interface Group {
-  kind: 'urgent' | 'as' | 'as-done' | 'late' | 'due' | 'none';
+  kind: 'date' | 'urgent' | 'as' | 'as-done' | 'late' | 'due' | 'none';
   due?: string;
   items: Item[];
 }
