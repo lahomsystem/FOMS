@@ -1,0 +1,8 @@
+{# 탭마다 따로 정하는 글자 크기. 가운데 숫자를 누르면 100% 로 돌아간다.
+   위 막대의 화면 크기와 헷갈리지 않게 ‘글자’라고 적는다. #}
+<span class="foms-fs" role="group" aria-label="{{ T('글자 크기') }}" data-foms-fs-ctl>
+  <span class="foms-fs__label" aria-hidden="true">{{ T('글자') }}</span>
+  <button type="button" class="foms-fs__btn" data-foms-fs-step="-1" aria-label="{{ T('글자 작게') }}" title="{{ T('글자 작게') }}">−</button>
+  <button type="button" class="foms-fs__now" data-foms-fs-reset aria-live="polite" title="{{ T('글자 크기 — 누르면 100%') }}">100%</button>
+  <button type="button" class="foms-fs__btn" data-foms-fs-step="1" aria-label="{{ T('글자 크게') }}" title="{{ T('글자 크게') }}">+</button>
+</span>

@@ -1,0 +1,146 @@
+{
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.open.state.files.isSignedStorageUrl": {
+    "why": "빈 주소는 부르는 쪽이 먼저 거른다",
+    "test": "tests/frontend/frame/viewer.test.ts::파일 주소를 다듬는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.open.state.files.encodePath": {
+    "why": "받는 값이 늘 글이라 글로 바꾸는 일을 뺐다",
+    "test": "tests/frontend/frame/viewer.test.ts::파일 주소를 다듬는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.open.state.files.decodePath": {
+    "why": "주소 조각 하나를 푸는 일을 따로 떼었다",
+    "test": "tests/frontend/frame/viewer.test.ts::파일 주소를 다듬는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.open.state.files.appStorageKey": {
+    "why": "주소에서 경로만 떼는 일을 따로 나누고, 보기 주소와 내려받기 주소가 함께 쓴다",
+    "test": "tests/frontend/frame/viewer.test.ts::파일 주소를 다듬는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.positionNavButtons": {
+    "why": "화살표는 틀에 늘 있어 있는지 묻지 않는다",
+    "test": "tests/frontend/frame/viewer.test.ts::마우스를 올리면 화살표가 보이고, 사진이 다 오면 화살표 자리를 잡는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.updateCounter": {
+    "why": "화살표를 흐리게 하는 updateEdgeState 를 한 함수로 합쳤다",
+    "test": "tests/frontend/frame/viewer.test.ts::열고 넘기고 닫는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.isVideoFile": {
+    "why": "정리를 마친 파일만 받아 빈 값 확인을 뺐다",
+    "test": "tests/frontend/frame/viewer.test.ts::사진과 영상을 섞어 넘긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.init": {
+    "why": "화면 요소를 찾는 일과 마우스·손가락을 듣는 일을 저마다의 파일로 나눴다",
+    "test": "tests/frontend/frame/viewer.test.ts::여러 번 준비해도 단추는 한 번만 묶인다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleKey": {
+    "why": "새 템플릿에는 display 가 적혀 있지 않아 빈 값도 닫힌 것으로 읽는다",
+    "test": "tests/frontend/frame/viewer.test.ts::닫힌 창은 키보드와 화면 크기 변화에 움직이지 않는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.fomsIsMobileImageViewer": {
+    "why": "지원하는 브라우저에는 matchMedia 가 늘 있어 확인과 try 를 뺐다",
+    "test": "tests/frontend/frame/viewer.test.ts::휴대폰과 터치 기기에서만 이 창으로 보라고 알려 준다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.open": {
+    "why": "파일 목록 정리를 files.ts 로 나눴다",
+    "test": "tests/frontend/frame/viewer.test.ts::보여 줄 것이 없으면 열지 않는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.close": {
+    "why": "상태와 화면 요소를 state.ts 에서 읽는다",
+    "test": "tests/frontend/frame/viewer.test.ts::덧붙인 글과 단추는 닫을 때 지운다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.updateTransform": {
+    "why": "화면 배율을 shell/zoom 에서 읽는다",
+    "test": "tests/frontend/frame/viewer.test.ts::휠로 키우고 끌어서 옮긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.stageCenter": {
+    "why": "가운데를 돌려주지 않고 가운데에서 떨어진 거리를 바로 돌려준다",
+    "test": "tests/frontend/frame/viewer.test.ts::휠로 키우고 끌어서 옮긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.zoomToFocal": {
+    "why": "배율 범위와 거리 셈을 함께 쓰는 함수로 뺐다",
+    "test": "tests/frontend/frame/viewer.test.ts::휠로 키우고 끌어서 옮긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleWheel": {
+    "why": "상태를 state.ts 에서 읽는다",
+    "test": "tests/frontend/frame/viewer.test.ts::휠로 키우고 끌어서 옮긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.startDrag": {
+    "why": "짚은 자리를 손가락 옮기기와 함께 쓴다",
+    "test": "tests/frontend/frame/viewer.test.ts::휠로 키우고 끌어서 옮긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.doDrag": {
+    "why": "옮기는 셈을 손가락 옮기기와 함께 쓴다",
+    "test": "tests/frontend/frame/viewer.test.ts::휠로 키우고 끌어서 옮긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.endDrag": {
+    "why": "그림은 늘 있어 있는지 묻지 않는다",
+    "test": "tests/frontend/frame/viewer.test.ts::휠로 키우고 끌어서 옮긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.setGestureTransition": {
+    "why": "그림은 늘 있어 있는지 묻지 않는다",
+    "test": "tests/frontend/frame/viewer.test.ts::두 번 두드리면 키우고 다시 두드리면 되돌린다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.clampPan": {
+    "why": "범위 안으로 줄이는 셈을 함수로 뺐다",
+    "test": "tests/frontend/frame/viewer.test.ts::아직 그려지지 않은 사진은 화면에서 잰 크기로 막는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.resetPool": {
+    "why": "그림을 감추는 세 줄을 함수로 뺐다",
+    "test": "tests/frontend/frame/viewer.test.ts::연 채로 다른 목록을 열면 앞의 그림을 모두 버린다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.ensureImageEl": {
+    "why": "이미 받은 그림인지는 부르는 쪽이 먼저 본다",
+    "test": "tests/frontend/frame/viewer.test.ts::열고 넘기고 닫는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.setActiveImage": {
+    "why": "그림을 감추는 세 줄을 함수로 뺐다",
+    "test": "tests/frontend/frame/viewer.test.ts::열고 넘기고 닫는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.preloadNeighbors": {
+    "why": "이미 받은 그림을 거르는 일이 이리로 왔다",
+    "test": "tests/frontend/frame/viewer.test.ts::열고 넘기고 닫는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.prunePool": {
+    "why": "받아 둔 그림을 Map 으로 들고 있다",
+    "test": "tests/frontend/frame/viewer.test.ts::열고 넘기고 닫는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.render": {
+    "why": "영상과 사진을 고르는 일과 내려받기 단추를 함수로 나눴다",
+    "test": "tests/frontend/frame/viewer.test.ts::사진과 영상을 섞어 넘긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.prev": {
+    "why": "앞뒤로 넘기는 두 함수를 하나로 묶었다",
+    "test": "tests/frontend/frame/viewer.test.ts::열고 넘기고 닫는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.next": {
+    "why": "앞뒤로 넘기는 두 함수를 하나로 묶었다",
+    "test": "tests/frontend/frame/viewer.test.ts::열고 넘기고 닫는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.erpReplaceThumbnailsWithPresigned": {
+    "why": "서명 주소인지 보는 일을 사진 창과 함께 쓴다",
+    "test": "tests/frontend/frame/viewer.test.ts::작은 그림의 끊길 주소를 앱 주소로 바꾼다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.beginTouchPan": {
+    "why": "짚은 자리를 마우스 끌기와 함께 쓴다",
+    "test": "tests/frontend/frame/viewer.test.ts::두 손가락으로 키우고 옮긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleTouchStart": {
+    "why": "손가락 수를 세는 일을 함수로 나눴다",
+    "test": "tests/frontend/frame/viewer.test.ts::손가락 수가 바뀌어도 이어진다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleTouchMove": {
+    "why": "두 손가락 셈을 함수로 나눴다",
+    "test": "tests/frontend/frame/viewer.test.ts::두 손가락으로 키우고 옮긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleTouchEnd": {
+    "why": "두드리기·두 손가락·밀기를 저마다의 함수로 나눴다",
+    "test": "tests/frontend/frame/viewer.test.ts::밀어서 넘긴다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.handleTouchCancel": {
+    "why": "상태를 state.ts 에서 읽는다",
+    "test": "tests/frontend/frame/viewer.test.ts::끊긴 손짓은 사진을 넘기지 않는다"
+  },
+  "templates/partials/shared/layout_scripts.html#3:window.GlobalImageViewer.touchDistance": {
+    "why": "두 손가락의 거리와 가운데를 한 번에 돌려준다",
+    "test": "tests/frontend/frame/viewer.test.ts::두 손가락으로 키우고 옮긴다"
+  }
+}

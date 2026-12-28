@@ -1,0 +1,166 @@
+{
+ "decorateShellUrl": {
+  "why": "붙이기와 떼기를 작은 함수로 나누고, 켜짐 여부는 부르는 쪽이 넘긴다. 고친 주소는 같다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::옮겨 갈 주소를 고친다"
+ },
+ "buildToggleUrl": {
+  "why": "주소에 붙이고 떼는 일을 decorateShellUrl 과 함께 쓴다. 만드는 주소는 같다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::%s 에서 단추로 바꾸면"
+ },
+ "updateGlobalButton": {
+  "why": "있는지 묻는 if 를 짧게 썼다. 단추 모양은 같다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::%s 에서 단추로 바꾸면"
+ },
+ "updateMobileMytasksButton": {
+  "why": "주소를 고치는 일까지 한 함수에 담았다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::%s 에서 단추로 바꾸면"
+ },
+ "updateMobileMytasksHref": {
+  "why": "updateTaskButtons 안으로 넣었다. 링크 주소를 바꾸는 법은 같다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::%s 에서 단추로 바꾸면"
+ },
+ "dispatchChanged": {
+  "why": "빈 catch 를 둘 수 없어 try 를 뺐다. 알림을 보내는 일은 오류를 던지지 않는다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::%s 에서 단추로 바꾸면"
+ },
+ "invalidateErpFragmentCache": {
+  "why": "셸은 window 대신 shell() 로 찾는다. 버리는 차례는 같다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::%s 에서 단추로 바꾸면"
+ },
+ "installShellHooks": {
+  "why": "주소 고치는 함수를 부르는 쪽에서 받는다. 거는 법은 같다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::셸이 옮겨 가고 미리 받는 주소에도 붙고, 두 번 걸지 않는다"
+ },
+ "getCookie": {
+  "why": "변수 이름을 바꿨다. 읽는 쿠키는 같다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::옛 스크립트가 이미 듣고 있으면 또 달지 않는다"
+ },
+ "setCookie": {
+  "why": "30일을 이름 붙인 값으로 뺐다. 적는 쿠키 글은 같다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::옛 스크립트가 이미 듣고 있으면 또 달지 않는다"
+ },
+ "refreshCurrentErpPage": {
+  "why": "화면을 가리는 일을 isErpPath 로 하고 셸은 shell() 로 찾는다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::셸이 없으면 주소를 바꿔 새로 읽는다"
+ },
+ "syncUrlFromCookieWithoutReload": {
+  "why": "빠진 값이 있는지 가리는 식을 정리했다. 주소를 바꾸는 때와 결과는 같다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::%s 에서 처음 실릴 때"
+ },
+ "onAnchorMineSync": {
+  "why": "누른 링크 찾기와 바라는 상태 읽기를 작은 함수로 나눴다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::링크와 내 할 일 단추를 누르면"
+ },
+ "onMytasksClick": {
+  "why": "누른 곳을 찾는 일을 linkOf 와 함께 쓴다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::링크와 내 할 일 단추를 누르면"
+ },
+ "boot": {
+  "why": "표시는 hub 로 읽고 세우며, 셸에 거는 일은 hookShell 로 뺐다. history.replaceState 가 있는지 묻던 줄은 뺐다.",
+  "test": "tests/frontend/frame/mine-only.test.ts::%s 에서 처음 실릴 때"
+ },
+ "stageCatalog": {
+  "why": "타입을 붙이며 읽는 식을 정리했다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::단계 목록이 %j 이면 단계 줄을 감춘다"
+ },
+ "renderPipe": {
+  "why": "한 칸 그리기와 비우기를 작은 함수로 나눴다. 그려지는 글은 같다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::줄과 카드를 누르면 열고, 줄 안의 단추와 링크는 그대로 둔다"
+ },
+ "resolveSheetUrl": {
+  "why": "주소와 제 머리가 있는지를 contentOf 한 함수가 함께 돌려준다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::줄과 카드를 누르면 열고, 줄 안의 단추와 링크는 그대로 둔다"
+ },
+ "fragmentUrl": {
+  "why": "주소와 제 머리가 있는지를 contentOf 한 함수가 함께 돌려준다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::줄과 카드를 누르면 열고, 줄 안의 단추와 링크는 그대로 둔다"
+ },
+ "rowHasCustomSheet": {
+  "why": "주소와 제 머리가 있는지를 contentOf 한 함수가 함께 돌려준다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::줄과 카드를 누르면 열고, 줄 안의 단추와 링크는 그대로 둔다"
+ },
+ "ensureSheet": {
+  "why": "서랍 조각들을 객체 하나에 담아 돌려주고, 마크업은 파일 위 상수로 뺐다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::줄과 카드를 누르면 열고, 줄 안의 단추와 링크는 그대로 둔다"
+ },
+ "headerTitle": {
+  "why": "sheet 객체의 title · pipe · body 로 모았다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::줄과 카드를 누르면 열고, 줄 안의 단추와 링크는 그대로 둔다"
+ },
+ "pipeEl": {
+  "why": "sheet 객체의 title · pipe · body 로 모았다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::줄과 카드를 누르면 열고, 줄 안의 단추와 링크는 그대로 둔다"
+ },
+ "bodyEl": {
+  "why": "sheet 객체의 title · pipe · body 로 모았다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::줄과 카드를 누르면 열고, 줄 안의 단추와 링크는 그대로 둔다"
+ },
+ "load": {
+  "why": "FomsFragmentLoader 를 ask 로 찾고 넣을 칸을 받는다. 없을 때 남기는 오류 글은 같다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::내용을 받는 코드가 없으면 오류만 남긴다"
+ },
+ "markActiveRow": {
+  "why": "고른 줄을 여기서 함께 기억한다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::주문 현황에서는 펴 두고, 닫히지 않으며, 다른 화면에 가면 거둔다"
+ },
+ "open": {
+  "why": "포커스 주기를 focusSheet 로 뺐다. 여는 차례는 같다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::줄과 카드를 누르면 열고, 줄 안의 단추와 링크는 그대로 둔다"
+ },
+ "close": {
+  "why": "접는 일은 fold 로 빼서 펴 둔 서랍을 거둘 때도 쓴다. 빈 catch 를 둘 수 없어 포커스 돌려주기의 try 를 뺐다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::Esc 와 닫기 단추로 닫고, 밀려 나간 뒤에 감추고, 포커스를 돌려준다"
+ },
+ "isDocked": {
+  "why": "타입에 맞춰 참 · 거짓만 돌려준다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::주문 현황에서는 펴 두고, 닫히지 않으며, 다른 화면에 가면 거둔다"
+ },
+ "autoSelectFirstRow": {
+  "why": "고른 줄이 그대로인지 묻는 일을 isShowingSelection 으로 뺐다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::PC 표만 있으면 그 첫 줄을 고르고, 줄이 없으면 빈 채로 둔다"
+ },
+ "applyDock": {
+  "why": "서랍 조각을 객체로 받아 쓴다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::주문 현황에서는 펴 두고, 닫히지 않으며, 다른 화면에 가면 거둔다"
+ },
+ "removeDock": {
+  "why": "접는 일을 fold 로 함께 쓴다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::주문 현황에서는 펴 두고, 닫히지 않으며, 다른 화면에 가면 거둔다"
+ },
+ "reevaluateDock": {
+  "why": "화면 조건은 부르는 쪽이 넘긴다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::주문 현황에서는 펴 두고, 닫히지 않으며, 다른 화면에 가면 거둔다"
+ },
+ "shouldDock": {
+  "why": "reevaluateDock 의 조건식으로 넣었다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::주문 현황에서는 펴 두고, 닫히지 않으며, 다른 화면에 가면 거둔다"
+ },
+ "cohortActive": {
+  "why": "start 안 함수로 두고 CSS 표식 확인을 함께 본다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::화면 조건에서 벗어나면 닫고, 조건 밖에서는 줄을 눌러도 아무 일도 없다"
+ },
+ "ROW_SELECTOR": {
+  "why": "이어 붙인 글을 배열로 적었다. 고르는 줄은 같다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::줄과 카드를 누르면 열고, 줄 안의 단추와 링크는 그대로 둔다"
+ },
+ "MQ": {
+  "why": "start 안의 변수로 옮겼다. 화면 조건 글은 같다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::화면 조건에서 벗어나면 닫고, 조건 밖에서는 줄을 눌러도 아무 일도 없다"
+ },
+ "_uiReady": {
+  "why": "start 안의 변수로 옮겼다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::CSS 표식이 없으면 움직이지 않는다"
+ },
+ "tabletUiReady": {
+  "why": "start 안의 uiReady 로 옮겼다. 표식을 읽는 법은 같다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::CSS 표식이 없으면 움직이지 않는다"
+ },
+ "onMqChange": {
+  "why": "start 안의 onMediaChange 로 옮겼다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::화면 조건에서 벗어나면 닫고, 조건 밖에서는 줄을 눌러도 아무 일도 없다"
+ },
+ "initDock": {
+  "why": "start 안의 dockWhenStyled 로 옮겼다. 기다리는 최대 횟수는 같다.",
+  "test": "tests/frontend/frame/side-sheet.test.ts::CSS 가 %i번 그린 뒤에 먹으면 그때까지 기다려 펴 둔다"
+ }
+}

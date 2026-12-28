@@ -1,0 +1,202 @@
+{
+ "openDb": {
+  "why": "var 를 const 로, 함수를 화살표로 바꿨다. foms-write 에 있던 같은 함수도 이것으로 합쳤다.",
+  "test": "tests/frontend/frame/write.test.ts::새것이 만든 저장소를 옛것이 읽고, 옛것이 만든 저장소를 새것이 읽는다"
+ },
+ "currentSubject": {
+  "why": "요소가 없을 때의 갈래를 ?. 와 ?? 로 줄였다.",
+  "test": "tests/frontend/frame/write-device.test.ts::아직 있는 것에만 표시하고, 내 것 가운데 가장 나중 것을 준다"
+ },
+ "closeKept": {
+  "why": "있는지 묻는 말을 ?. 로 줄였다.",
+  "test": "tests/frontend/frame/write-device.test.ts::열어 둔 저장소를 쓰고, 끊기면 새로 연다"
+ },
+ "keepDbOpen": {
+  "why": "기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-device.test.ts::열어 둔 저장소를 쓰고, 끊기면 새로 연다"
+ },
+ "begin": {
+  "why": "기다리는 일을 async/await 로 폈다. tx · db 이름을 뜻이 보이는 말로 바꿨다.",
+  "test": "tests/frontend/frame/write-device.test.ts::열어 둔 저장소를 쓰고, 끊기면 새로 연다"
+ },
+ "inStore": {
+  "why": "기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-device.test.ts::아직 있는 것에만 표시하고, 내 것 가운데 가장 나중 것을 준다"
+ },
+ "within": {
+  "why": "시간이 다 되면 오류를 그때 만든다.",
+  "test": "tests/frontend/frame/write-device.test.ts::답하지 않는 저장소는 1초 뒤에 실패로 친다"
+ },
+ "dropKey": {
+  "why": "주지 않은 upto · since 를 끝없는 값으로 적었다.",
+  "test": "tests/frontend/frame/write-device.test.ts::지우기 — %s"
+ },
+ "readAll": {
+  "why": "화살표 함수로 바꿨다.",
+  "test": "tests/frontend/frame/write-device.test.ts::아직 있는 것에만 표시하고, 내 것 가운데 가장 나중 것을 준다"
+ },
+ "remove": {
+  "why": "화살표 함수로 바꿨다.",
+  "test": "tests/frontend/frame/write-device.test.ts::아직 있는 것에만 표시하고, 내 것 가운데 가장 나중 것을 준다"
+ },
+ "mark": {
+  "why": "읽은 것을 고치지 않고 새 객체로 합친다.",
+  "test": "tests/frontend/frame/write-device.test.ts::아직 있는 것에만 표시하고, 내 것 가운데 가장 나중 것을 준다"
+ },
+ "newest": {
+  "why": "기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-device.test.ts::아직 있는 것에만 표시하고, 내 것 가운데 가장 나중 것을 준다"
+ },
+ "heldHere": {
+  "why": "객체로 만든 표를 Set 으로 바꿨다.",
+  "test": "tests/frontend/frame/write-device.test.ts::맡은 key 는 다른 탭에서도 맡은 것으로 보인다"
+ },
+ "window.fomsOfflineHold": {
+  "why": "표를 Set 으로 바꾸고 잠금이 없을 때의 갈래를 ?. 로 줄였다.",
+  "test": "tests/frontend/frame/write-device.test.ts::맡은 key 는 다른 탭에서도 맡은 것으로 보인다"
+ },
+ "isHeld": {
+  "why": "기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-device.test.ts::맡은 key 는 다른 탭에서도 맡은 것으로 보인다"
+ },
+ "plainHeaders": {
+  "why": "화살표 함수로 바꿨다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::서버가 받았는지 모르면 남겼다가 앞 본문부터 새 표식으로 다시 보낸다"
+ },
+ "notify": {
+  "why": "CustomEvent 가 없는 브라우저는 더 쓰지 않아 감싼 것을 뺐다.",
+  "test": "tests/frontend/frame/write.test.ts::남은 수 · 전송 실패 · 숨김으로 바뀐다"
+ },
+ "window.fomsOfflineQueueWrite": {
+  "why": "기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-device.test.ts::같은 key 의 옛것은 갈아 끼우고, since 앞의 것과 남의 것은 남긴다"
+ },
+ "window.fomsOfflineEnabled": {
+  "why": "window 를 타입을 붙인 이름 page 로 읽는다.",
+  "test": "tests/frontend/frame/write-device.test.ts::꺼져 있으면 넣지 않는다"
+ },
+ "window.fomsOfflineEnqueueRequest": {
+  "why": "기다리는 일을 async/await 로 폈다. 넣는 함수는 같은 파일의 것을 바로 부른다.",
+  "test": "tests/frontend/frame/write-device.test.ts::꺼져 있으면 넣지 않는다"
+ },
+ "window.fomsOfflineForget": {
+  "why": "기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-device.test.ts::지우지 못하면 적어 두고 넘어간다"
+ },
+ "window.fomsRegisterServiceWorker": {
+  "why": "등록하는 일을 register 로 떼고 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-device.test.ts::등록하지 못하면 null 이고 다음에 다시 해 본다"
+ },
+ "fomsPostSubjectToSw": {
+  "why": "controller 가 없을 때의 갈래를 ?. 로 줄였다.",
+  "test": "tests/frontend/frame/write-device.test.ts::지금 로그인한 사람을 서비스 워커에 알린다"
+ },
+ "isExpired": {
+  "why": "넘겨받는 이름만 바꿨다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::충돌한 것은 남기고, 거절된 것은 지우고, 어느 주문인지 알린다"
+ },
+ "bodyOf": {
+  "why": "쓰지 않는 오류 이름을 뺐다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::이름을 모르거나 하루가 지난 것도 한 번에 알린다"
+ },
+ "joinOldDrafts": {
+  "why": "넘겨받은 것을 고치지 않고 새로 만든다. 옛 초안인지 가리는 일은 oldDraftKey 로 뗐다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::옛 화면이 사람 표시 없이 쌓은 초안은 초안마다 하나로 묶어 앞 본문부터 보낸다"
+ },
+ "readAnswer": {
+  "why": "기다리는 일을 async/await 로 폈다. 나중에 다시 보낼 답인지는 shouldTryLater 로 뗐다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::%s — 남기고 멈추며 뒤의 것도 보내지 않는다"
+ },
+ "send": {
+  "why": "기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::15초 안에 답이 없으면 그만두고 1분 뒤에 다시 보낸다"
+ },
+ "sendInOrder": {
+  "why": "이어 붙이던 약속을 for 문으로 폈다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::서버가 받았는지 모르면 남겼다가 앞 본문부터 새 표식으로 다시 보낸다"
+ },
+ "customerName": {
+  "why": "차례로 묻던 것을 ?. 로 줄였다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::이름을 모르거나 하루가 지난 것도 한 번에 알린다"
+ },
+ "notSavedText": {
+  "why": "# 을 바꿔 끼우던 글을 줄마다 그대로 적었다. 어느 주문인지는 whichOrders 로 뗐다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::충돌한 것은 남기고, 거절된 것은 지우고, 어느 주문인지 알린다"
+ },
+ "tellNotSaved": {
+  "why": "기다리는 일을 async/await 로 폈다. 하나만 보낼 때 알리지 않는 갈래는 부르는 쪽으로 옮겼다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::충돌하면 알림 없이 남은 사본을 준다"
+ },
+ "settle": {
+  "why": "한 바퀴의 값을 Round 가 쥐고, 저장한 수는 부르는 쪽이 센다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::묶은 초안이 남의 것이면 묶은 것 모두를 알리고 지운다"
+ },
+ "sendIfStillThere": {
+  "why": "한 바퀴의 값을 Round 가 쥔다. 기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::보내는 사이에 지운 것은 보내지 않는다"
+ },
+ "handle": {
+  "why": "누구 것인지 모르는 것은 dropNameless 로 뗐다. 기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::다른 사람 것은 보내지 않고 하루가 지나면 말없이 지운다"
+ },
+ "drain": {
+  "why": "이어 붙이던 약속을 for 문으로 폈다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::다시 이어지면 넣은 차례대로 하나씩 보내고 지운다"
+ },
+ "tellSent": {
+  "why": "보이는지 묻는 말을 isVisible 로 모았다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::보내는 사이에 가린 탭은 저장했다는 글을 다시 볼 때 띄운다"
+ },
+ "retryLater": {
+  "why": "이미 걸어 둔 시계가 있는지 묻는 말을 ??= 로 줄였다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::안 보이는 탭은 1분 뒤에 다시 보내지 않고, 다시 보면 보낸다"
+ },
+ "retryTimer": {
+  "why": "비어 있음을 undefined 로 적는다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::안 보이는 탭은 1분 뒤에 다시 보내지 않고, 다시 보면 보낸다"
+ },
+ "run": {
+  "why": "잠금을 잡는 일을 drainAlone 으로 뗐다. 기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::보내는 사이에 여러 번 다시 이어져도 한 번만 나간다"
+ },
+ "flush": {
+  "why": "기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::모두 보내는 중이면 끝난 뒤에 보낸다"
+ },
+ "window.fomsOfflineSendKey": {
+  "why": "기다리는 일을 async/await 로 폈다. 다른 탭이 열어 두었는지 보고 보내는 일은 sendUnlessOpenElsewhere 로 뗐다.",
+  "test": "tests/frontend/frame/write-queue.test.ts::정한 시간 안에 못 보내면 그만두고 사본을 준다"
+ },
+ "window.fomsSyncPendingCount": {
+  "why": "기다리는 일을 async/await 로 폈다. 저장소 열기와 사람 읽기는 sync 와 같은 함수를 쓴다.",
+  "test": "tests/frontend/frame/write.test.ts::기기를 읽지 못하면 0 이다"
+ },
+ "window.fomsWriteFetch": {
+  "why": "기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/write.test.ts::끊겼을 때 넣겠다고 한 저장만 기기에 넣는다"
+ },
+ "extractServerMessage": {
+  "why": "까닭을 읽는 일은 모든 구역이 쓰는 reasonText 에 맡긴다.",
+  "test": "tests/frontend/frame/write.test.ts::%s"
+ },
+ "window.fomsMutationFetch": {
+  "why": "시간을 재는 일은 writeInTime, 답을 가르는 일은 sortAnswer 로 뗐다.",
+  "test": "tests/frontend/frame/write.test.ts::답이 없으면 그만둔다 — %s"
+ },
+ "paint": {
+  "why": "표시마다 갈래를 타던 것을 글과 class 하나씩 정하게 바꿨다.",
+  "test": "tests/frontend/frame/write.test.ts::남은 수 · 전송 실패 · 숨김으로 바뀐다"
+ },
+ "refresh": {
+  "why": "같은 묶음의 함수를 바로 부른다.",
+  "test": "tests/frontend/frame/write.test.ts::남은 수 · 전송 실패 · 숨김으로 바뀐다"
+ },
+ "refreshUnlessSending": {
+  "why": "window 를 타입을 붙인 이름 page 로 읽는다.",
+  "test": "tests/frontend/frame/write.test.ts::보내는 스크립트가 없으면 이어졌을 때와 다시 볼 때 바로 센다"
+ },
+ "onSyncChanged": {
+  "why": "빈 값의 갈래를 ?. 로 줄였다.",
+  "test": "tests/frontend/frame/write.test.ts::남은 수 · 전송 실패 · 숨김으로 바뀐다"
+ }
+}
