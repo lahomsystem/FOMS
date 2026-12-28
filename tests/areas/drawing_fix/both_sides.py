@@ -68,6 +68,13 @@ def _text(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, default=lambda v: "<때>" if isinstance(v, datetime.datetime) else repr(v))
 
 
+def _where_they_part(old: list[str], new: list[str]) -> str:
+    """두 자취가 처음 갈라진 곳과 그 바로 앞 두 걸음."""
+    at = next((n for n, (left, right) in enumerate(zip(old, new)) if left != right), min(len(old), len(new)))
+    return "\n".join([f"{at + 1}번째 걸음부터 다르다(옛것 {len(old)} · 새것 {len(new)})", *(f"  같음 {step[:300]}" for step in old[max(0, at - 2):at]),
+                      *(f"  옛것 {step[:600]}" for step in old[at:at + 3]), *(f"  새것 {step[:600]}" for step in new[at:at + 3])])
+
+
 class _LogKeeper(logging.Handler):
     """남긴 로그를 차례대로 적는다. 로그를 낸 파일 이름은 옛것과 새것이 다를 수밖에 없어 뺀다."""
 
@@ -178,7 +185,7 @@ class BothSides:
         _put_back(before)
         got = self._observe(new, first_uuid)
         assert got["answer"] == want["answer"]
-        assert got["trace"] == want["trace"]
+        assert got["trace"] == want["trace"], _where_they_part(want["trace"], got["trace"])
         for name, rows in want["tables"].items():
             assert got["tables"][name] == rows, name
         return {"answer": json.loads(want["answer"]), "trace": [json.loads(step) for step in want["trace"]],
