@@ -36,6 +36,7 @@ from foms.core.notify_people import resolve_notification_recipient_user_ids
 from foms.core.realtime import has_app_context
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.order_date_sync import pending_construction_date_changes
+from foms.services.partners.schedule_request import wish_kept_after_finish
 from foms.services.shipment_change_alerts import (
     _dates_to_md,
     _is_initial_date_assignment,
@@ -374,7 +375,7 @@ def _apply_pending_alerts(session: Session) -> None:
     pending = session.info.setdefault(_PENDING_DISPATCH, {})
     for order_id, change in changes.items():
         order = session.get(Order, order_id)
-        if order is None or order in session.deleted:
+        if order is None or order in session.deleted or wish_kept_after_finish(order, change):
             continue
         apply_date_change(session, order, change, (actor_user_id, actor_name))  # 도면팀 파란 전체 화면
         dispatch = apply_shipment_change_alert(

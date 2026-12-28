@@ -25,6 +25,7 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.remake_service import close_on_forced_complete as close_remake_on_forced_complete
 from foms.services.orders.remake_state import REMAKE_ACTIVE_CODE, remake_open
 from foms.services.orders.state_axes import read_as_status
+from foms.services.partners.schedule_request import set_construction_from_wish
 from models import Order, OrderConstructionAttempt, SecurityLog
 
 #: 완료를 막을 때의 답 — ``(본문, 상태 번호)``. 응답으로 바꾸는 일은 라우트가 한다.
@@ -112,6 +113,7 @@ def apply_cs_complete_side_effects(db: Any, order: Order, user: Any, user_id: An
                  "updated_at": wf.get("stage_updated_at") or now_utc_naive().isoformat(),
                  "updated_by": wf["stage_updated_by"], "note": note})
     wf["history"] = hist
+    set_construction_from_wish(sd)  # 시공일이 빈 협력사 주문은 희망일을 시공일로 남긴다(목록 · 정산에서 빠지지 않게)
     order.structured_data = sd
     flag_modified(order, "structured_data")
     sync_erp_flat_columns(order, sd)

@@ -10,6 +10,7 @@ from sqlalchemy import and_, or_
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.core.notify import fan_out_new_notification
+from foms.services.orders.construction_dates import all_construction_dates
 from models import Notification, Order, OrderFieldChange, OrderScheduleDate, PartnerOrg, User
 
 TIME_LIMIT = 20
@@ -94,6 +95,43 @@ def _sent_request(sd: dict[str, Any]) -> dict[str, Any] | None:
     intake = sd.get("partner_intake") if isinstance(sd.get("partner_intake"), dict) else {}
     request = intake.get("requested_construction")
     return request if request_text(request) else None
+
+
+def set_construction_from_wish(sd: dict[str, Any]) -> str:
+    """시공을 마칠 때 우리 시공일이 비어 있으면 협력사 희망일을 시공일로 적는다(이미 복사한 ``sd`` 를 고친다).
+
+    희망일은 시공을 마치면 그 날로 세지 않으므로(:data:`WISH_DAY_DROPPED_STAGES`), 적지 않으면 끝난 주문이 시공 목록 ·
+    완료 탭 · 시공비 정산에서 빠진다. 주문 칸이나 제품 칸에 시공일이 하나라도 있으면 그대로 둔다.
+
+    Returns:
+        적은 날(``YYYY-MM-DD``). 적지 않았으면 빈 글.
+    """
+    request = _sent_request(sd) or {}
+    day = clean_date(request.get("date"))
+    if not day or all_construction_dates(sd):
+        return ""
+    if not isinstance(sd.get("schedule"), dict):
+        sd["schedule"] = {}
+    if not isinstance(sd["schedule"].get("construction"), dict):
+        sd["schedule"]["construction"] = {}
+    construction = sd["schedule"]["construction"]
+    construction["date"] = day
+    if not str(construction.get("time") or "").strip():
+        construction["time"] = clean_time(request.get("time"))
+    return day
+
+
+def wish_kept_after_finish(order: Any, change: dict[str, str]) -> bool:
+    """끝난 주문의 빈 시공일에 협력사 희망일을 그대로 적은 변경인가. 이미 끝난 시공이라 시공일 알림을 보내지 않는다.
+
+    Args:
+        order: 시공일이 바뀐 주문.
+        change: ``{"from", "to"}`` 시공일 글.
+    """
+    if change["from"] or not change["to"] or str(order.erp_stage_code or "").upper() != "COMPLETED":
+        return False
+    sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    return change["to"] == clean_date((_sent_request(sd) or {}).get("date"))
 
 
 def pending_request(sd: Any, stage: str) -> dict[str, Any] | None:

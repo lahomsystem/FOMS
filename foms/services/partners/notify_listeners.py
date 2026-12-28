@@ -17,6 +17,7 @@ from foms.services.error_logging import log_handled_exception
 from foms.services.notifications.partner_push import PARTNER_CONSTRUCTION_DATE
 from foms.services.notifications.push_sender import enqueue_push_for_notification
 from foms.services.partners.notify import create_partner_notifications
+from foms.services.partners.schedule_request import wish_kept_after_finish
 from models import Order
 
 _PENDING = "partner_construction_date_notification_ids"
@@ -38,6 +39,8 @@ def _apply_pending(session: Session) -> None:
         order = session.get(Order, order_id)
         # 시공일을 지운 것(출고 판 [되돌리기])도 알린다 — 이미 받은 '정해졌습니다' 를 바로잡는다(사용자 결정 11-10).
         if order is None or order in session.deleted or not order.partner_org_id or not (change["to"] or change["from"]):
+            continue
+        if wish_kept_after_finish(order, change):
             continue
         rows = create_partner_notifications(
             session, order, PARTNER_CONSTRUCTION_DATE, {"before": change["from"], "after": change["to"]},
