@@ -212,3 +212,30 @@ def test_month_view_reinstall_after_reception_uses_current_workers():
                           shipping_scheduled_date=None, scheduled_date=None)
     order = _order_in(row, {})
     assert [(i.dates, i.workers) for i in order.items] == [((D,), ("김일",)), (("2026-12-20",), ("이이",))]
+
+
+# ── 확정한 뒤 시공자 칸이 바뀐 AS ─────────────────────────────
+def test_confirm_on_empty_slot_follows_worker_written_later():
+    """시공자 칸이 빈 채로 확정하고 나중에 그 기사님을 넣어도 AS 한 건은 한 줄이다."""
+    for slot in ("", "이이"):   # 빈 칸 · 다른 이름이 적혀 있던 칸
+        out = _build([_as_order(as_workers=("김일",), as_cases=(_case(),))],
+                     confirms=[AsConfirm(AS_DAY, 9, slot, "김일", amount=50_000, entry_id=51)])
+        [line] = out.as_lines
+        assert (line.worker, line.slot_worker, line.amount, line.confirmed, line.checks, line.entry_id) == (
+            "김일", "김일", 50_000, True, (), 51)
+
+
+def test_confirm_for_someone_else_keeps_both_lines():
+    """확정한 기사님과 나중에 적은 기사님이 다르면 누구 몫인지 모르므로 둘 다 보인다."""
+    out = _build([_as_order(as_workers=("김일",), as_cases=(_case(),))],
+                 confirms=[AsConfirm(AS_DAY, 9, "", "박삼", amount=50_000)])
+    lines = _as_lines(out)
+    assert (lines["박삼"].amount, lines["박삼"].confirmed) == (50_000, True)
+    assert (lines["김일"].confirmed, lines["김일"].checks) == (False, (REASON_AS_CHECK,))
+
+
+def test_confirm_stays_when_its_slot_is_still_there():
+    """확정한 칸이 그대로 있으면 옮기지 않는다 — 대신 간 기사님의 줄도 따로 선다."""
+    out = _build([_as_order(as_workers=("김일", "박삼"), as_cases=(_case(),))],
+                 confirms=[AsConfirm(AS_DAY, 9, "김일", "박삼", amount=50_000)])
+    assert sorted((ln.slot_worker, ln.confirmed) for ln in out.as_lines) == [("김일", True), ("박삼", False)]
