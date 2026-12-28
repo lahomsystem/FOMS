@@ -87,6 +87,10 @@ def _normalize_file_entry(entry: dict[str, Any]) -> dict[str, str]:
     item_uids = [u.strip() for u in (entry.get("item_uids") or []) if isinstance(u, str) and u.strip()]
     if item_uids:
         out["item_uids"] = item_uids
+    # 펜으로 고친 도면은 처음 원본과 펜 기록이 어디 있는지도 남긴다. 이것이 빠지면 다시 열었을 때 손글씨가 그림에 굳어 지워지지 않는다.
+    for name in ("pen_base_key", "pen_note_key"):
+        if entry.get(name):
+            out[name] = str(entry[name])
     return out
 
 

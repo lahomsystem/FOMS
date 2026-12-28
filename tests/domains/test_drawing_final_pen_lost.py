@@ -120,4 +120,4 @@ def test_transfer_window_leaves_the_older_pending_unchecked(client, quiet, team)
     assert 'value="s0" data-older-than-pen="1">' in html
     assert 'value="s1" data-older-than-pen="" checked>' in html
     assert html.count("펜으로 저장하기 전 도면입니다") == 2          # 대기 패널 한 번 · 전달 창 한 번
-    assert "js/drawing/pen-final-ask" in html
+    assert "js/drawing/pen-final-ask" in html or "dist/drawing-base-pen-final" in html   # 새 화면은 묶은 파일 이름이 다르다
