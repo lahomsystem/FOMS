@@ -152,6 +152,38 @@ def test_fixed_drawing_goes_straight_to_factory_and_keeps_identity(client, quiet
     assert _row(oid, again)[PEN_BASE_FIELD] == original and _row(oid, again)["sheet_id"] == "s0"
 
 
+def test_sending_one_drawing_keeps_pen_notes_of_the_others(client, quiet, team, storage):
+    """도면 1 을 펜으로 고쳐 보낸 뒤 도면 2 를 보내도, 도면 1 의 손글씨를 다시 지울 수 있어야 한다."""
+    oid = _order(storage)
+    original = key(oid, "s0")
+    login(client, team.drawer)
+    _start(client, oid, "s0")
+    first = _fix(client, oid, original).get_json()["data"]["current_key"]
+    before = _row(oid, first)
+
+    _start(client, oid, "s1")
+    assert _fix(client, oid, key(oid, "s1")).status_code == 200
+
+    after = _row(oid, first)
+    assert after["pen_base_key"] == before["pen_base_key"] == original
+    assert after["pen_note_key"] == before["pen_note_key"]
+    note = client.get(f"/api/orders/{oid}/final-pen?key={first}").get_json()["data"]["note"]
+    assert note["objects"] == [LINE]
+
+
+def test_customer_confirm_keeps_pen_notes():
+    """고객컨펌 완료가 최종 도면 목록을 다시 적을 때도 펜 기록 표시를 남긴다."""
+    from foms.services.drawing_confirm_cleanup import finalize_drawing_files_on_confirm
+
+    row = {"key": "orders/1/drawing/a_final_pen.png", "filename": "a.png", "sheet_id": "s0",
+           "pen_base_key": "orders/1/drawing/a.png", "pen_note_key": "orders/1/drawing/a_final_pen.json"}
+    sd = {"drawing_current_files": [row, {"key": "orders/1/drawing/b.png", "filename": "b.png"}]}
+    files, _deleted = finalize_drawing_files_on_confirm(None, 0, sd)
+    for rows in (files, sd["drawing_current_files"]):
+        assert (rows[0]["pen_base_key"], rows[0]["pen_note_key"]) == (row["pen_base_key"], row["pen_note_key"])
+        assert "pen_base_key" not in rows[1] and "pen_note_key" not in rows[1]
+
+
 def test_pdf_drawing_is_not_fixed_by_pen(client, quiet, team, storage):
     oid = _order(storage, manual=(0,))
     login(client, team.drawer)

@@ -51,8 +51,10 @@
                   data-key="{{ row.key }}" data-confirm="{{ row.confirm_stop }}">수정 취소</button>
               </div>
               {%- elif row.can_start %}
-              <button type="button" class="btn btn-sm btn-outline-primary" data-dwp-act="start" data-sheet-id="{{ row.sheet_id }}"
-                data-key="{{ row.key }}" data-confirm="{{ row.confirm_start }}">수정 시작</button>
+              <div class="dwp-go">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-dwp-act="start" data-sheet-id="{{ row.sheet_id }}"
+                  data-key="{{ row.key }}" data-confirm="{{ row.confirm_start }}">수정 시작</button>
+              </div>
               {%- endif %}
             </td>
           </tr>

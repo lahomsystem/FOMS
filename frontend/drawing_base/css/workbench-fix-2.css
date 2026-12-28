@@ -180,6 +180,8 @@
 .dwp-go .btn {
     padding: 4px 8px !important; /* noqa: FOMS1 — 전역 .btn 이 !important 로 덮는다 */
     border: 1px solid var(--bs-btn-border-color) !important; /* noqa: FOMS1 — 전역 .btn 이 !important 로 덮는다 */
+    border-radius: 4px !important; /* noqa: FOMS1 — 전역 .btn 이 !important 로 덮는다 */
+    font-weight: 400 !important; /* noqa: FOMS1 — 전역 .btn 이 !important 로 덮는다 */
 }
 
 @media (pointer: coarse) {
