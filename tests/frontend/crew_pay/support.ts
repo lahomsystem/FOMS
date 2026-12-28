@@ -207,10 +207,15 @@ export async function addressWritten(): Promise<void> {
   await new Promise((resolve) => { setTimeout(resolve, 300); });
 }
 
+/** 오늘을 같은 날로 멈춘다. 시험 도중에 `vi.useRealTimers()` 를 부르면 이것도 풀리니 다시 부른다. */
+export function stopAtToday(): void {
+  vi.setSystemTime(new Date('2026-12-20T10:00:00+09:00'));
+}
+
 /** 시험마다 오늘을 같은 날로 둔다. */
 export function fixToday(): void {
   beforeEach(() => {
-    vi.setSystemTime(new Date('2026-12-20T10:00:00+09:00'));
+    stopAtToday();
     return () => { vi.useRealTimers(); };
   });
 }

@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { need, press, settled } from '../support/screen';
 import type { Opened, Setup } from './support';
-import { fixToday, good, monthData, openNew, openOld } from './support';
+import { fixToday, good, monthData, openNew, openOld, stopAtToday } from './support';
 import { watchDownloads } from './download-support';
 import type { Log } from './download-support';
 import { PEOPLE, day, expectSame, monthReply, person } from './table-support';
@@ -177,6 +177,7 @@ describe('파일', () => {
       } finally {
         box()?.remove();
         vi.useRealTimers();
+        stopAtToday();   // 새 화면도 같은 날에 연다
       }
     };
     const { seen } = await expectSame(month([], {}, '?ip_mode=day&ip_month=2026-11&ip_day=2026-11-05'), noticeAfter);
