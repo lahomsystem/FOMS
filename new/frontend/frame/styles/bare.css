@@ -1,0 +1,9 @@
+/* 메뉴 없이 따로 뜨는 짧은 화면도 싣는 바탕. 위에서 아래 차례가 이기는 차례라 바꾸지 않는다. */
+@import './foundation/tokens.css';
+@import './erp-pro/intro.css';
+@import './erp-pro/base.css';
+@import './erp-pro/cards.css';
+@import './erp-pro/tables.css';
+@import './erp-pro/dates.css';
+@import './erp-pro/print.css';
+@import './erp-pro/forms.css';

@@ -1,0 +1,260 @@
+/* 위쪽 머리줄 · 전역 메뉴 · 화면을 넘기는 동안의 표시. */
+.skip-link {
+    position: absolute;
+    left: 12px;
+    top: -48px;
+    z-index: 11000;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #1d4ed8;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+    top: 12px;
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.layout-global-nav {
+    isolation: isolate;
+    transition: box-shadow 0.18s ease;
+}
+
+.layout-global-nav::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    opacity: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg,
+            rgba(13, 110, 253, 0) 0%,
+            rgba(13, 110, 253, 0.22) 18%,
+            rgba(13, 110, 253, 0.92) 50%,
+            rgba(13, 110, 253, 0.22) 82%,
+            rgba(13, 110, 253, 0) 100%);
+    transform: translateX(-110%);
+}
+
+@keyframes layoutNavLoadingSlide {
+    0% {
+        transform: translateX(-110%);
+    }
+
+    100% {
+        transform: translateX(110%);
+    }
+}
+
+@keyframes layoutNavLoadingSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+body.is-nav-loading {
+    cursor: progress;
+}
+
+body.is-nav-loading .layout-global-nav {
+    box-shadow: inset 0 -1px 0 rgba(13, 110, 253, 0.18);
+}
+
+body.is-nav-loading .layout-global-nav::after {
+    opacity: 1;
+    animation: layoutNavLoadingSlide 1s linear infinite;
+}
+
+.layout-global-nav .nav-link {
+    transition: color 0.16s ease, opacity 0.16s ease;
+}
+
+body.is-nav-loading #main-content {
+    opacity: 0.78;
+    transition: opacity 0.12s ease;
+}
+
+body.is-nav-loading .layout-global-nav .nav-link.is-nav-loading-target {
+    color: #0d6efd;
+    font-weight: 600;
+}
+
+body.is-nav-loading .layout-global-nav .nav-link.is-nav-loading-target::after {
+    content: '';
+    display: inline-block;
+    width: 0.88rem;
+    height: 0.88rem;
+    margin-left: 0.45rem;
+    vertical-align: -0.12rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: layoutNavLoadingSpin 0.72s linear infinite;
+}
+
+/* 알림 배지의 절반이 벨 단추 밖으로 나와 옆 계정 단추를 덮는다. 그만큼 오른쪽을 비운다. */
+@media (min-width: 993px) {
+    .layout-header #global-notification-btn {
+        margin-right: 0.625rem;
+    }
+}
+
+/* 좁은 화면의 머리줄과 메뉴 */
+@media (max-width: 992px) {
+    .layout-header {
+        padding-top: 0.5rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        padding-bottom: 0.5rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        min-height: 0;
+        flex-wrap: nowrap;
+        gap: 0.25rem;
+    }
+
+    .layout-header__title {
+        font-size: 1rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+        line-height: 1.25;
+        flex: 0 1 auto;
+        max-width: 38%;
+    }
+
+    .layout-header .d-flex.align-items-center.gap-3 {
+        flex-shrink: 0;
+        min-width: 0;
+    }
+
+    /* 좁은 화면에서는 배지를 벨 단추 안쪽 모서리에 붙여 옆 단추를 덮지 않게 한다. */
+    .layout-header #global-notification-badge {
+        top: 0 !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        right: 0;
+        left: auto !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        transform: none !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        padding: 0.2em 0.4em;
+        font-size: 0.625rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        line-height: 1;
+    }
+
+    .layout-header .d-flex.align-items-center.gap-3 .btn-link {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .layout-nav-collapse .nav-link {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+    }
+
+    body.is-nav-loading .layout-global-nav .nav-link.is-nav-loading-target::after {
+        margin-left: auto;
+    }
+}
+
+/* 휴대폰에서는 머리줄을 한 줄로 줄인다. */
+@media (max-width: 576px) {
+    .layout-header {
+        padding-left: 0.75rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        padding-right: 0.75rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        gap: 0.25rem;
+    }
+
+    .layout-header__title {
+        font-size: 0.875rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        max-width: 32%;
+    }
+
+    .layout-header .d-flex.align-items-center.gap-3 {
+        gap: 0.35rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+    }
+
+    .layout-header .d-flex.align-items-center.gap-3 .btn-link,
+    .layout-header .d-flex.align-items-center.gap-3 .position-relative .btn-link {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0.25rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        color: #495057 !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+    }
+
+    .layout-header .d-flex.align-items-center.gap-3 .fa-2x {
+        font-size: 1.25rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+    }
+
+    .layout-header .d-flex.align-items-center.gap-3>.position-relative,
+    .layout-header .d-flex.align-items-center.gap-3>.dropdown {
+        display: flex;
+        align-items: center;
+    }
+
+    .layout-header #userDropdown {
+        padding: 0.35rem 0.5rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        font-size: 0.8rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+        max-width: 140px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .layout-header #userDropdown .dropdown-toggle::after {
+        margin-left: 0.25rem;
+    }
+}
+
+@media (max-width: 380px) {
+    .layout-header__title {
+        max-width: 28%;
+    }
+
+    .layout-header #userDropdown {
+        max-width: 100px;
+        font-size: 0.75rem !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+    }
+
+    .layout-header #userDropdown .fa-user-circle {
+        margin-right: 0 !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+    }
+}
+
+@media (max-width: 991.98px) {
+[data-theme='dark'] .layout-global-nav,
+[data-theme='dark'] .layout-header {
+    background: var(--foms-surface-base) !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+    color: var(--foms-text-primary) !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+    border-color: var(--foms-border-subtle) !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+}
+
+[data-theme='dark'] .layout-global-nav .nav-link {
+    color: var(--foms-text-secondary) !important; /* noqa: FOMS1 — 부트스트랩의 도움 클래스를 이긴다 */
+}
+
+[data-theme='dark'] .table {
+    --bs-table-bg: var(--foms-surface-base);
+    --bs-table-color: var(--foms-text-primary);
+    --bs-table-border-color: var(--foms-border-subtle);
+    --bs-table-striped-bg: var(--foms-surface-raised);
+    --bs-table-hover-bg: var(--foms-interactive-secondary);
+}
+
+[data-theme='dark'] .form-control,
+[data-theme='dark'] .form-select {
+    background-color: var(--foms-surface-raised);
+    color: var(--foms-text-primary);
+    border-color: var(--foms-border-default);
+}
+}

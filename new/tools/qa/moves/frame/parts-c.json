@@ -1,0 +1,136 @@
+{
+  "moves": {
+    "frontend/frame/pieces/lightbox-view.ts": {
+      "about": "사진 넘겨 보기의 크기와 자리와 돌림.",
+      "from": [
+        "static/js/foms/lightbox.js:_applyTransform as applyTransform",
+        "static/js/foms/lightbox.js:_resetTransform as resetTransform",
+        "static/js/foms/lightbox.js:@64 as rotate",
+        "static/js/foms/lightbox.js:_clampPan as clampPan",
+        "static/js/foms/lightbox.js:movePan as moveTo",
+        "static/js/foms/lightbox.js:@159 as scaleBy",
+        "static/js/foms/lightbox.js:@217 as toggleDoubleSize"
+      ]
+    },
+    "frontend/frame/pieces/lightbox-gestures.ts": {
+      "about": "사진 넘겨 보기의 휠과 손가락과 마우스.",
+      "from": [
+        "static/js/foms/lightbox.js:startPan as start",
+        "static/js/foms/lightbox.js:_enableZoom as enableZoom",
+        "static/js/foms/lightbox.js:_enableSwipeNav as enableSwipe"
+      ]
+    },
+    "frontend/frame/pieces/lightbox-window.ts": {
+      "about": "사진 넘겨 보기 창과 그 안의 단추.",
+      "from": [
+        "static/js/foms/lightbox.js:_ensureShell as makeWindow",
+        "static/js/foms/lightbox.js:_wireShell",
+        "static/js/foms/lightbox.js:FomsLightbox.prototype.close as close"
+      ]
+    },
+    "frontend/frame/pieces/lightbox.ts": {
+      "about": "사진 넘겨 보기. 묶음을 찾아 잇고 연다.",
+      "from": [
+        "static/js/foms/lightbox.js:FomsLightbox as PhotoRow",
+        "static/js/foms/lightbox.js:_bindTriggers as constructor",
+        "static/js/foms/lightbox.js:FomsLightbox.prototype.open as open",
+        "static/js/foms/lightbox.js:mountAll",
+        "static/js/foms/lightbox.js:openLightboxUrl"
+      ]
+    },
+    "frontend/frame/pieces/preview-scale.ts": {
+      "about": "미리 보기 사진의 크기와 자리.",
+      "from": [
+        "static/js/foms/attachment-preview-zoom.js:resetZoom",
+        "static/js/foms/attachment-preview-zoom.js:measureBaseDisplaySize",
+        "static/js/foms/attachment-preview-zoom.js:clampPan",
+        "static/js/foms/attachment-preview-zoom.js:applyZoom",
+        "static/js/foms/attachment-preview-zoom.js:setScale as scaleBy",
+        "static/js/foms/attachment-preview-zoom.js:toggleTapZoom"
+      ]
+    },
+    "frontend/frame/pieces/preview-fullscreen.ts": {
+      "about": "미리 보기에서 전체 화면으로 이어 보기.",
+      "from": [
+        "static/js/foms/attachment-preview-zoom.js:viewerIsOpen as isViewerOpen",
+        "static/js/foms/attachment-preview-zoom.js:normalizeFullscreenFiles as openable",
+        "static/js/foms/attachment-preview-zoom.js:endFullscreenSession as giveBack",
+        "static/js/foms/attachment-preview-zoom.js:onKeydown as startSession",
+        "static/js/foms/attachment-preview-zoom.js:onFocusin",
+        "static/js/foms/attachment-preview-zoom.js:openAttachmentPreviewFullscreen"
+      ]
+    },
+    "frontend/frame/pieces/preview-tap.ts": {
+      "about": "미리 보기 사진을 누르는 일.",
+      "from": [
+        "static/js/foms/attachment-preview-zoom.js:resolveFullscreenPayload as requestFrom",
+        "static/js/foms/attachment-preview-zoom.js:tryOpenFullscreen as openOrZoom"
+      ]
+    },
+    "frontend/frame/pieces/preview-gestures.ts": {
+      "about": "미리 보기 사진의 휠과 손가락과 끌기.",
+      "from": [
+        "static/js/foms/attachment-preview-zoom.js:cancelPanPointer as letGo",
+        "static/js/foms/attachment-preview-zoom.js:finishPanPointer as onEnd",
+        "static/js/foms/attachment-preview-zoom.js:onPanPointerEnd"
+      ]
+    },
+    "frontend/frame/pieces/preview-zoom.ts": {
+      "about": "미리 보기 사진에 확대를 묶는다.",
+      "from": [
+        "static/js/foms/attachment-preview-zoom.js:bindImageZoom"
+      ]
+    },
+    "frontend/frame/pieces/preview-modal.ts": {
+      "about": "미리 보기 창이 여닫힐 때 하는 일.",
+      "from": [
+        "static/js/foms/attachment-preview-zoom.js:bindModalZoomReset"
+      ]
+    },
+    "frontend/frame/pieces/preview-window.ts": {
+      "about": "붙임 미리 보기 창을 채워 연다.",
+      "from": [
+        "static/js/foms/erp-attachment-preview-open.js:syncFooterActions",
+        "static/js/foms/erp-attachment-preview-open.js:bindBodyZoom",
+        "static/js/foms/erp-attachment-preview-open.js:openErpAttachmentPreviewModal",
+        "static/js/foms/erp-attachment-preview-open.js:ensureModalLifecycle",
+        "static/js/foms/erp-attachment-preview-open.js:showModal"
+      ]
+    },
+    "frontend/frame/pieces/preview-gallery.ts": {
+      "about": "사진 카드 묶음을 눌러 미리 본다.",
+      "from": [
+        "static/js/foms/erp-attachment-preview-open.js:openErpAttachmentPreview",
+        "static/js/foms/erp-attachment-preview-open.js:galleryFilesFromNodes as photosOf",
+        "static/js/foms/erp-attachment-preview-open.js:openGalleryAt",
+        "static/js/foms/erp-attachment-preview-open.js:bindGallery",
+        "static/js/foms/erp-attachment-preview-open.js:mountAll as mountGalleries",
+        "static/js/foms/erp-attachment-preview-open.js:openFromMore as bindMore"
+      ]
+    },
+    "frontend/frame/pieces/preview-bridge.ts": {
+      "about": "붙임 기록 하나로 미리 보기를 연다.",
+      "from": [
+        "static/js/foms/attachment-preview-modal-bridge.js:openAttachmentPreviewModal",
+        "static/js/foms/attachment-preview-modal-bridge.js:isViewerRecord",
+        "static/js/foms/attachment-preview-modal-bridge.js:openAttachmentPreviewFromRecord"
+      ]
+    },
+    "templates/frame/pieces/preview_window.html": {
+      "about": "붙임 미리 보기 창.",
+      "from": [
+        "templates/partials/shared/foms_attachment_preview_modal.html"
+      ]
+    },
+    "templates/frame/pieces/preview_bundle.html": {
+      "about": "휴대폰 카드에서 붙임을 미리 볼 때 싣는 묶음.",
+      "from": [
+        "templates/partials/shared/foms_mobile_queue_attachment_preview_bundle.html"
+      ]
+    }
+  },
+  "assets": {
+    "js/foms/attachment-preview-zoom.js": "dist/frame-preview-zoom.js",
+    "js/foms/erp-attachment-preview-open.js": "dist/frame-preview-open.js"
+  }
+}

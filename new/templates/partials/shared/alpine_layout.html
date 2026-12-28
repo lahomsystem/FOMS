@@ -1,0 +1,4 @@
+{% if area_is_new('frame') %}{% include 'frame/alpine.html' %}{% else %}{# P2-02: Alpine.js vendor for new surfaces only (D06). Legacy erp-shell.js untouched. #}
+{# alpine-store MUST load before alpine.min (defer order) so alpine:init registers fomsToast. #}
+<script data-foms-run-once defer src="{{ asset_url('js/foms/alpine-store.js') }}"></script>
+<script data-foms-run-once defer src="{{ asset_url('js/vendor/alpine.min.js') }}"></script>{% endif %}

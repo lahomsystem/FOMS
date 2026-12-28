@@ -1,0 +1,376 @@
+/* 휴대폰 목록 카드. */
+/* 휴대폰 작업 카드 목록 */
+
+/* 보이는 조건은 foms-shell.css 의 휴대폰 화면 조건과 같다(폰 991.98px 이하 또는 세로로 든 992px 이상 손가락 태블릿).
+   폭 조건만 쓰면 세로 태블릿에서 데스크톱 화면도 이 목록도 안 보여 빈 화면이 된다.
+   foms-tablet-measurement.css 의 표 조건과도 맞춘다. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout .foms-mobile-queue-list {
+    display: grid;
+    gap: var(--foms-space-4);
+    /* 긴 제품명이나 주소 때문에 목록이 화면 폭을 넘지 않게 칸이 내용보다 줄어들 수 있게 한다. */
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-queue-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--foms-space-3);
+    padding: var(--foms-space-1) 0 var(--foms-space-2);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-queue-toolbar__summary {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-queue-toolbar__summary strong {
+    font-size: var(--foms-font-size-base);
+    line-height: var(--foms-line-height-tight);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-queue-toolbar__summary span {
+    font-size: var(--foms-font-size-xs);
+    color: var(--foms-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-trigger {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 var(--foms-space-3);
+    border-radius: var(--foms-radius-md);
+    border: 1px solid var(--foms-border-subtle);
+    background: var(--foms-surface-base);
+    color: var(--foms-text-primary);
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-semibold);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-trigger__count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: var(--foms-radius-full);
+    background: var(--foms-interactive-primary);
+    color: #fff;
+    font-size: calc(11px * var(--foms-fs, 1));
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet {
+    --bs-offcanvas-height: min(76dvh, 640px);
+    border-radius: var(--foms-radius-xl) var(--foms-radius-xl) 0 0;
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet__form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--foms-space-3);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet__field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet__field--full,
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet__toggles,
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet__actions {
+    grid-column: 1 / -1;
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet label {
+    margin: 0;
+    font-size: var(--foms-font-size-xs);
+    font-weight: var(--foms-font-weight-semibold);
+    color: var(--foms-text-secondary);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet__toggles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--foms-space-2);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet__check {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-2);
+    padding: 0 var(--foms-space-3);
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-md);
+    background: var(--foms-surface-base);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet__check input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet__check span {
+    color: var(--foms-text-primary);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-filter-sheet__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--foms-space-2);
+    padding-top: var(--foms-space-2);
+  }
+
+  body.erp-mobile-v2-layout [data-foms-mobile-queue-chunk] {
+    display: grid;
+    gap: var(--foms-space-4);
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .queue-card,
+  body.erp-mobile-v2-layout .foms-queue-card-v2 {
+    display: grid;
+    gap: var(--foms-space-1);
+    padding: var(--foms-space-3);
+    background: var(--foms-surface-base);
+    border-radius: var(--foms-radius-lg);
+    box-shadow: var(--foms-shadow-sm);
+    border: 1px solid var(--foms-border-subtle);
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__head,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__head {
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-2);
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__time,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__time {
+    margin-left: auto;
+    font-size: var(--foms-font-size-xs);
+    color: var(--foms-text-tertiary);
+  }
+
+  body.erp-mobile-v2-layout .queue-card__title,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__title {
+    margin: 0;
+    font-size: var(--foms-font-size-base);
+    font-weight: var(--foms-font-weight-semibold);
+    line-height: var(--foms-line-height-snug);
+    /* 띄어쓰기 없는 긴 고객명 · 회사명도 카드 안에서 줄바꿈한다. */
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__subtitle,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__subtitle {
+    display: block;
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-normal);
+    color: var(--foms-text-secondary);
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__meta,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__meta {
+    display: grid;
+    /* 1fr 의 기본 최소값은 내용 폭이라 minmax(0, 1fr) 로 긴 값이 칸을 넓히지 않게 한다. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--foms-space-1) var(--foms-space-3);
+    margin: 0;
+    font-size: var(--foms-font-size-sm);
+  }
+
+  /* 직원 작업 카드: 왼쪽 주소가 두 줄에서 잘리지 않게 1.4 : 1 로 나눈다. 협력사(pp-body)와 출고(주소가 한 줄 전체)는 반반. */
+  body.erp-mobile-v2-layout:not(.pp-body) .foms-queue-card-v2__meta {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  body.erp-mobile-v2-layout .erp-shipment-mobile-v2 .foms-queue-card-v2__meta {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  body.erp-mobile-v2-layout .queue-card__meta > div,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__meta > div {
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__meta dt,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__meta dt {
+    font-size: var(--foms-font-size-xs);
+    color: var(--foms-text-tertiary);
+    margin: 0;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__meta dd,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__meta dd {
+    margin: 0;
+    color: var(--foms-text-primary);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__meta > div:first-child dd,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__meta > div:first-child dd {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__meta a,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__meta a {
+    color: var(--foms-text-link);
+  }
+
+  body.erp-mobile-v2-layout .queue-card__action,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__action {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--foms-space-2);
+    padding-top: var(--foms-space-2);
+    border-top: 1px solid var(--foms-border-subtle);
+  }
+
+  body.erp-mobile-v2-layout .queue-card__action .foms-btn,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__action .foms-btn {
+    flex: 1 1 calc(50% - var(--foms-space-2));
+    min-height: var(--foms-touch-target-min);
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  /* 화면 크기 · 글자 배율을 키우면 한 줄로 고정한 단추 글이 카드보다 길어져 화면이 옆으로 밀린다.
+     키운 경우에만 낱말 사이에서 줄을 바꾼다. min-width: min-content 라서 반 칸에 낱말이 안 들어가는 단추는 한 줄을 다 쓴다
+     (0 이면 한 글자씩 꺾인다). 기본 배율에서는 한 줄 그대로다. */
+  html:is([data-foms-fs]:not([data-foms-fs^="0."]), [data-foms-ui-zoom]:not([data-foms-ui-zoom^="0."])) body.erp-mobile-v2-layout .foms-queue-card-v2__action .foms-btn {
+    min-width: min-content;
+    white-space: normal;
+    word-break: keep-all;
+    text-align: center;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__attachments,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__attachments {
+    position: relative;
+    display: flex;
+    /* 사진 5장과 '+N' 을 한 줄에 고정하면 큰 배율의 폰에서 화면이 옆으로 넘친다. 안 들어가면 다음 줄로 내린다. */
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: var(--foms-space-2);
+    align-items: center;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__attach-thumb,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__attach-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--foms-radius-md);
+    background: linear-gradient(135deg, var(--foms-color-neutral-300), var(--foms-color-neutral-500));
+    flex-shrink: 0;
+  }
+
+  /* 4번째부터는 화면에서만 숨긴다. 사진 보기가 전체를 묶어야 해서 DOM 에는 남긴다. */
+  body.erp-mobile-v2-layout .queue-card__attach-thumb--gallery-only,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__attach-thumb--gallery-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+    pointer-events: none;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__attach-more,
+  body.erp-mobile-v2-layout .foms-queue-card-v2__attach-more {
+    font-size: var(--foms-font-size-xs);
+    color: var(--foms-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.erp-mobile-v2-layout .queue-card__attach-more[data-foms-erp-attachment-preview-more],
+  body.erp-mobile-v2-layout .foms-queue-card-v2__attach-more[data-foms-erp-attachment-preview-more] {
+    cursor: pointer;
+    min-height: var(--foms-touch-target-min, 44px);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  body.erp-mobile-v2-layout .section-header,
+  body.erp-mobile-v2-layout .foms-section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: var(--foms-space-2) 0;
+  }
+
+  body.erp-mobile-v2-layout .section-header__title,
+  body.erp-mobile-v2-layout .foms-section-header__title {
+    font-size: var(--foms-font-size-xs);
+    font-weight: var(--foms-font-weight-bold);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--foms-text-tertiary);
+    margin: 0;
+  }
+
+  body.erp-mobile-v2-layout .section-header__count,
+  body.erp-mobile-v2-layout .foms-section-header__count {
+    font-size: var(--foms-font-size-xs);
+    color: var(--foms-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-empty {
+    text-align: center;
+    padding: var(--foms-space-8) var(--foms-space-4);
+    color: var(--foms-text-secondary);
+    background: var(--foms-surface-base);
+    border-radius: var(--foms-radius-lg);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-empty i {
+    font-size: 2rem;
+    color: var(--foms-text-tertiary);
+    margin-bottom: var(--foms-space-3);
+  }
+}
+
+/* 승인하면 목록을 다시 읽으므로 방금 처리한 카드를 눈으로 찾을 수 있게 강조한다.
+   erp-quest-approve.js 가 2.4초 동안 붙였다 뗀다. */
+.foms-queue-card-v2.is-foms-just-approved {
+  outline: 2px solid var(--foms-color-primary, #0b57d0);
+  outline-offset: 2px;
+  animation: foms-queue-card-just-approved 2.4s ease-out both;
+}
+
+@keyframes foms-queue-card-just-approved {
+  0% { outline-color: var(--foms-color-primary, #0b57d0); }
+  70% { outline-color: var(--foms-color-primary, #0b57d0); }
+  100% { outline-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foms-queue-card-v2.is-foms-just-approved {
+    animation: none;
+  }
+}

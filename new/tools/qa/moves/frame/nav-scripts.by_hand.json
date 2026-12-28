@@ -1,0 +1,38 @@
+{
+ "slowResources": {
+  "why": "목록 한 줄을 만드는 일과 경로를 가리는 일을 resourceRow · shownPath · resourceUrl 로 나눴다. 함수가 길고 갈래가 많았다.",
+  "test": "tests/frontend/frame/speed-and-add.test.ts::첫 그림 · 느린 반응 · 화면 읽기를 옛것처럼 보낸다"
+ },
+ "registerPwaServiceWorker": {
+  "why": "window 를 직접 읽지 않고 ask 로 같은 함수를 찾는다.",
+  "test": "tests/frontend/frame/speed-and-add.test.ts::안내 줄에서 설치를 누르거나 나중에를 누른다"
+ },
+ "maybePrompt": {
+  "why": "닫았는지 보는 일 · 줄 만들기 · 단추 두 개의 일을 dismissed · buildBar · install · dismiss 로 나눴다.",
+  "test": "tests/frontend/frame/speed-and-add.test.ts::안내 줄에서 설치를 누르거나 나중에를 누른다"
+ },
+ "syncMobileChrome": {
+  "why": "강조를 옮기는 일을 markActive 로 나눠 겹을 줄였다.",
+  "test": "tests/frontend/frame/nav-bars.test.ts::주소에 맞는 칸을 강조하고 제목을 바꾼다"
+ },
+ "onFragmentSwapped": {
+  "why": "주소를 읽는 긴 && 를 detail 한 번 읽기로 줄였다.",
+  "test": "tests/frontend/frame/nav-bars.test.ts::주소에 맞는 칸을 강조하고 제목을 바꾼다"
+ },
+ "menu": {
+  "why": "메뉴 줄이 없는 화면에서도 모듈이 읽히도록 rail && 를 붙였다. 옛것은 함수에서 먼저 빠져나갔다.",
+  "test": "tests/frontend/frame/nav-bars.test.ts::줄이 없는 화면에서는 아무것도 하지 않는다"
+ },
+ "menuShown": {
+  "why": "처음 재는 일을 메뉴 줄이 있을 때만 도는 watchRail 로 옮겼다. 재는 때는 같다.",
+  "test": "tests/frontend/frame/nav-bars.test.ts::줄이 안 보이면 화면이 바뀌어도 굴리지 않는다"
+ },
+ "syncActive": {
+  "why": "가장 길게 맞는 칸을 고르는 일을 longestMatch 로 나눴다.",
+  "test": "tests/frontend/frame/nav-bars.test.ts::가장 길게 맞는 칸을 강조하고, 안 보이는 칸까지만 굴린다"
+ },
+ "syncGlobalNavHeight": {
+  "why": "window.fomsUiZoom 대신 같은 값을 읽는 frontend/shell/zoom 의 pageZoom 을 쓴다.",
+  "test": "tests/frontend/frame/nav-bars.test.ts::붙어 있는 메뉴의 높이를 배율로 나눠 넣고, 크기가 바뀌면 다시 넣는다"
+ }
+}

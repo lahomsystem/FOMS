@@ -1,0 +1,34 @@
+{
+ "moves": {
+  "templates/frame/shell/app_shell.html": {
+   "about": "셸이 화면마다 싣는 조각과 스크립트.",
+   "from": [
+    "templates/partials/shared/foms_app_shell.html"
+   ]
+  },
+  "templates/frame/shell/phone_shell.html": {
+   "about": "휴대폰 셸.",
+   "from": [
+    "templates/partials/shared/erp_mobile_shell.html"
+   ]
+  },
+  "templates/frame/shell/phone_header.html": {
+   "about": "휴대폰 머리줄.",
+   "from": [
+    "templates/partials/shared/erp_mobile_shell_header.html"
+   ]
+  },
+  "templates/frame/shell/small_parts.html": {
+   "about": "작은 부품이 함께 쓰는 것.",
+   "from": [
+    "templates/partials/shared/foms_p2_surface_bundle.html"
+   ]
+  },
+  "templates/frame/shell/early_tap.html": {
+   "about": "스크립트가 실리기 전에 누른 단추를 잡아 둔다.",
+   "from": [
+    "templates/partials/shared/erp_mobile_early_tap.html"
+   ]
+  }
+ }
+}
