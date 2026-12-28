@@ -145,7 +145,9 @@ def api_orders_batch_assign_draftsman():
 
         assignee_names = ", ".join([u.name for u in assigned_users])
 
-        orders = db.query(Order).filter(Order.id.in_(order_ids)).all()  # perf-ok: request-scoped id.in_ batch
+        # 잠그고 읽는다. 전달이나 고객컨펌이 저장되는 사이에 읽은 옛 문서를 되쓰면 그 저장이 사라진다.
+        orders = (db.query(Order).filter(Order.id.in_(order_ids)).order_by(Order.id)  # perf-ok: request-scoped id.in_ batch
+                  .populate_existing().with_for_update().all())
         if len(orders) != len(order_ids):
             return jsonify({'success': False, 'message': '일부 주문을 찾을 수 없습니다.'}), 400
 
@@ -261,7 +263,7 @@ def assign_draftsman_from_payload(order_id, data, user_id):
             return jsonify({'success': False, 'message': '담당자를 선택해주세요.'}), 400
 
         db = get_db()
-        order = db.query(Order).filter(Order.id == order_id).first()
+        order = lock_order_row(db, order_id)  # 저장하는 중인 전달 · 고객컨펌을 기다렸다가 그 뒤의 문서를 읽는다
         if not order:
             return jsonify({'success': False, 'message': '주문을 찾을 수 없습니다.'}), 404
 
