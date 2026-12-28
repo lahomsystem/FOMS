@@ -47,6 +47,7 @@ from models import (
 )
 from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.recipients import fan_out_new_notification
+from foms.services.notifications.type_catalog import DRAWING_DATE_CHANGED
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +99,7 @@ def _urgent_pending_query(db: Any):
             NotificationUserState.resolved_at.is_(None),
             # 생산 현장 알람은 늘 뺀다(환경 변수로 못 푼다) — 기계 앞이라 못 누른 알람마다 매니저 · 관리자 폰이 울리면 안 된다.
             ~Notification.notification_type.like(_FLOOR_ALARM_LIKE, escape=chr(92)),  # 칸은 NOT NULL
+            Notification.notification_type != DRAWING_DATE_CHANGED,  # 도면팀 화면에만 띄우는 알림이라 윗사람에게 올리지 않는다
         )
     )
     exempt = _exempt_types()

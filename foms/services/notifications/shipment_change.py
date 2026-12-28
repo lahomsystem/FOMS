@@ -39,6 +39,11 @@ from flask import session as flask_session
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
+from foms.services.notifications.drawing_date_change import (
+    apply_date_change,
+    forget_date_changes,
+    send_date_changes,
+)
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
 from foms.services.notifications.date_change import date_change_fields
@@ -520,6 +525,7 @@ def _apply_pending_alerts(session: Session) -> None:
         order = session.get(Order, order_id)
         if order is None or order in session.deleted:
             continue
+        apply_date_change(session, order, change, (actor_user_id, actor_name))  # 도면팀 파란 전체 화면
         dispatch = apply_shipment_change_alert(
             session,
             order,
@@ -596,9 +602,11 @@ def register_shipment_change_alert_listener() -> None:
     def _shipment_alert_after_commit(session):
         forget_item_dates(session)
         _finalize_pending_alerts(session)
+        send_date_changes(session)
 
     @event.listens_for(Session, "after_soft_rollback")
     def _shipment_alert_after_soft_rollback(session, previous_transaction):
         # 롤백된 트랜잭션의 알림 id 는 존재하지 않는다 — 다음 커밋으로 새어가면 안 된다.
         session.info.pop(_PENDING_DISPATCH, None)
+        forget_date_changes(session)
         forget_item_dates(session)

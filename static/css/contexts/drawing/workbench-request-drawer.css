@@ -73,6 +73,12 @@
 .dwrd-as-head span { margin-left: auto; color: #198754; }
 .dwrd-as-box .dwrd-it { border-color: #fbcfe8; }
 .dwrd-visit { color: #be185d; font-weight: 700; white-space: nowrap; }
+/* 시공일 변경 칸 — 맨 위, 긴급 상자와 같은 꼴의 파랑 */
+.dwrd-date-box { border: 2px solid #3b82f6; border-radius: 14px; background: #eff6ff; padding: 10px 10px 4px; margin-bottom: 14px; }
+.dwrd-date-head { margin: 0 2px 8px; color: #1d4ed8; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; }
+.dwrd-date-box .dwrd-it { border-color: #bfdbfe; }
+.dwrd-date-box .dwrd-it-txt { color: #1d4ed8; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; }
+.dwrd-src--date { background: #dbeafe; border-color: #60a5fa; color: #1d4ed8; }
 .dwrd-sec { font-size: calc(12.5px * var(--foms-fs, 1)); font-weight: 800; color: var(--dwrd-ink3); margin: 4px 2px 8px; letter-spacing: .3px; }
 .dwrd-sec--late { color: var(--dwrd-u-fg); } /* 시공일 지남 묶음(사장님 12-20 — 시안 밖, 긴급 빨강 글만 빌림) */
 

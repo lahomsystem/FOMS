@@ -12,6 +12,10 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
+from sqlalchemy import or_
+
+from foms.services.notifications.type_catalog import DRAWING_DATE_CHANGED as T_DATE
+from foms.services.drawing.request_drawer_date import build_date_items
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.drawing import request_drawer_as as as_rows
 from foms.services.drawing import request_drawer_rows as rows
@@ -25,7 +29,7 @@ from models import (Notification, NotificationEventType, NotificationRecipientSo
 
 SWITCH_ENV = "FOMS_DRAWING_REQUEST_DRAWER"
 LOOKBACK_DAYS = 45
-MAX_NOTES = 200
+MAX_NOTES = 500  # 시공일 변경 알림이 쌓여도 도면 요청이 밀려나지 않을 만큼
 
 
 def enabled() -> bool:
@@ -51,6 +55,7 @@ def _notes(db: Any, user_id: int) -> list[dict[str, Any]]:
          .join(NotificationUserState, NotificationUserState.notification_id == Notification.id)
          .filter(NotificationUserState.user_id == user_id,
                  Notification.notification_type.in_(rows.TYPES),
+                 or_(Notification.notification_type != T_DATE, NotificationUserState.archived_at.is_(None)),
                  Notification.created_at >= since)
          .order_by(Notification.created_at.desc(), Notification.id.desc())
          .limit(MAX_NOTES))
@@ -95,7 +100,8 @@ def _team_notes(db: Any, team_ids: list[int], me_id: int) -> list[dict[str, Any]
             if state.archived_at:
                 dismissed[n.id] = state.archived_at
             continue
-        key = (n.notification_type, n.order_id, n.title, int(n.created_at.timestamp() // 120) if n.created_at else None)
+        key = (n.notification_type, n.order_id, n.title, int(n.created_at.timestamp() // 120) if n.created_at else None,
+               n.id if n.notification_type == T_DATE else None)  # 시공일 변경은 한 번에 한 건이라 합치지 않는다
         nid = n.id if n.id in by_id else twin.get(key, n.id)
         cur = by_id.get(nid)
         if cur is None:
@@ -161,6 +167,7 @@ def drawer_data(db: Any, user: Any) -> dict[str, Any]:
     today = get_today_kst()
     items = rows.build_items(notes, orders, me_id=user.id, today=today, open_url_of=_open_url)
     items += as_rows.build_as_items(notes, orders, me_id=user.id, today=today, now=now_utc_naive(), open_url_of=_open_url)
+    items += build_date_items(notes, orders, rows._item, me_id=user.id, today=today, open_url_of=_open_url)
     items.sort(key=lambda it: (it["at"], it["id"]), reverse=True)
     return {"today": today.isoformat(), "watch": watch, "items": items}
 
