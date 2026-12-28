@@ -22,6 +22,8 @@
 - AS 줄마다 ``as_workers``(배정된 AS 기사 — 사장님 2026-12-23 "as 섹션에는 배정 된 기사도 표기 해 줘"). 비면 화면이 '미정'.
 - AS 도면을 보냈는데 방문일이 없는 주문은 날 없는 줄(``as_nodate`` 켬 · ``build_day`` None)로 맨 뒤에 낸다 — 날짜 장마다 'AS · 날짜 미정' 묶음
   (:mod:`foms.services.production.as_nodate_rows`, 2026-12-24). 후보는 같은 쿼리에 조건만 더해 읽는다.
+- 영업/택배 전달 AS 는 출고 표에 없어 위 규칙으로는 안 선다 — ``as_delivery`` 줄로 따로 내 'AS · 영업/택배' 묶음에 세운다
+  (:mod:`foms.services.production.as_delivery_rows`, 2026-12-28). 영업에게 배정한 건이 있으면 전달하는 날을 읽는 쿼리 +1.
 - AS 가 별도 시공(출고 설정의 별도 상자)이면 출고 건수가 아니라 '별도'로 센다(출고 탭도 별도 시공 묶음 줄 수로 센다) — 줄 ``sep_count`` 켬.
 """
 from __future__ import annotations
@@ -38,7 +40,10 @@ from foms.services.construction_read_model import CONSTRUCTION_ALL_STAGE_CODES
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders import remake_state as rs
 from foms.services.orders.as_content_text import as_factory_text, without_money
-from foms.services.production.as_nodate_rows import NODATE_WORD, is_nodate_as, nodate_candidate_clause
+from foms.services.production.as_delivery_rows import (
+    Handed, delivery_candidate_clause, delivery_day, delivery_fields, is_delivery_as, read_handed,
+)
+from foms.services.production.as_nodate_rows import NODATE_WORD, done_and_gone, is_nodate_as, nodate_candidate_clause
 from foms.services.production.as_production_done import as_production_state
 from foms.services.orders.schedule_row_kind import (
     AS_ORDER_STATUSES, SHIPMENT_OPEN_STAGE_CODES, as_hides_main_flow, is_as_status,
@@ -80,7 +85,8 @@ def revisit_candidates(db: Any, user: Any, today: datetime.date, *, partner_org:
     def _on(*kinds: str) -> Any:
         return Order.schedule_dates.any(and_(OrderScheduleDate.kind.in_(kinds), OrderScheduleDate.date >= start))
 
-    conds = [and_(Order.status.in_(AS_ORDER_STATUSES), _on("construction", "as_visit")), nodate_candidate_clause()]
+    conds = [and_(Order.status.in_(AS_ORDER_STATUSES), _on("construction", "as_visit")), nodate_candidate_clause(),
+             delivery_candidate_clause()]
     if rs.enabled():
         conds.append(_on(rs.VISIT_KIND))
     query = build_production_orders_query(db, user, "", "", production_home_mine_only(user), partner_org,
@@ -199,8 +205,28 @@ def _nodate_row(order: Order, today: datetime.date, lang: str) -> dict[str, Any]
     return row
 
 
+def _delivery_row(order: Order, handed: Handed | None, today: datetime.date, lang: str) -> dict[str, Any]:
+    """'AS · 영업/택배' 줄. AS 줄과 같고 날 칸이 시공일이 아니라 전달하는 날이다. 품목은 주문의 모든 품목."""
+    day = delivery_day(order, handed, today)
+    row = _as_row(order, None, today, lang)
+    head = production_home_day(day, today)
+    row.update(delivery_fields(order, handed, day, today), ship_days=[day] if day else [], ship_due=day, build_day=day,
+               day_label=head["label"], day_sub=head["sub"], day_is_today=head["is_today"])
+    row["pc_due"] = pc_due(row, today) if day else {**row["pc_due"], "md": row["due_none"], "state": "none"}
+    return row
+
+
+def _delivery_rows(orders: Iterable[Order], handed: dict[int, Handed], stood: dict[int, set[datetime.date]],
+                   today: datetime.date, lang: str) -> list[dict[str, Any]]:
+    """영업/택배 줄. 전달하는 날 순이고 날이 없는 줄은 뒤에 최근 주문부터다. 날마다 보이는 줄은 [AS 생산 완료]를 누른 다음 날 빠진다."""
+    rows = [_delivery_row(o, handed.get(o.id), today, lang) for o in sorted(orders, key=lambda o: o.id, reverse=True) if is_delivery_as(o)]
+    gone = {o.id for o in orders if done_and_gone(o.structured_data, today)}
+    rows = [r for r in rows if r["build_day"] not in stood.get(r["id"], ()) and not (r["as_every_day"] and r["id"] in gone)]
+    return sorted(rows, key=lambda r: r["build_day"] or datetime.date.max)
+
+
 def build_revisit_rows(orders: Iterable[Order], today: datetime.date, *, sep_map: dict[str, str] | None = None,
-                       lang: str = KO) -> list[dict[str, Any]]:
+                       lang: str = KO, handed: dict[int, Handed] | None = None) -> list[dict[str, Any]]:
     """후보 주문에서 줄 만들기(쿼리 0). 재시공 · AS 모두 그날 장 · 지난 7일 장 · 그 뒤 장에
     (사장님 2026-12-21 "다 넣는데" · 2026-12-22 시안 ② · ③). 날 순 · 재시공 → AS 순으로 낸다. AS 방문 줄(``as_visit`` 켬)은 출고 탭 'AS n' 과 같은 판정.
 
@@ -209,9 +235,10 @@ def build_revisit_rows(orders: Iterable[Order], today: datetime.date, *, sep_map
         today: KST 오늘.
         sep_map: 출고 설정 별도 시공 지도(AS 줄의 별도 판정용 — 없으면 요청 설정을 읽는다. AS 후보가 없으면 안 읽는다).
         lang: ``'ko'`` · ``'en'`` — 까닭 · 상태 낱말.
+        handed: 영업에게 배정한 주문의 전달하는 날과 사람(:func:`as_delivery_rows.read_handed`).
 
     Returns:
-        줄 목록(``home_view`` = ``'remake'`` · ``'asvisit'``, ``build_day`` = 그 줄의 날). 맨 뒤는 '날짜 미정' 줄(``as_nodate``, 최근 주문부터).
+        줄 목록(``home_view`` = ``'remake'`` · ``'asvisit'``, ``build_day`` = 그 줄의 날). 그 뒤는 '날짜 미정' 줄(``as_nodate``, 최근 주문부터) · 영업/택배 줄(``as_delivery``).
     """
     remakes: list[tuple[datetime.date, int, dict[str, Any]]] = []
     asses: list[tuple[datetime.date, int, dict[str, Any]]] = []
@@ -251,13 +278,14 @@ def build_revisit_rows(orders: Iterable[Order], today: datetime.date, *, sep_map
         stood.setdefault(oid, set()).add(day)
     nodates = [_nodate_row(o, today, lang) for o in sorted(orders, key=lambda o: o.id, reverse=True) if is_nodate_as(o, today, stood.get(o.id, ()))]
     return ([row for _d, _i, row in sorted(remakes, key=lambda x: x[:2])]
-            + [row for _d, _i, row in sorted(asses, key=lambda x: x[:2])] + nodates)
+            + [row for _d, _i, row in sorted(asses, key=lambda x: x[:2])] + nodates
+            + _delivery_rows(orders, handed or {}, stood, today, lang))
 
 
 def read_revisit_rows(db: Any, user: Any, today: datetime.date, *, partner_org: str = "", lang: str = KO) -> list[dict[str, Any]]:
     """후보 읽기 + 줄 만들기 — 첫 화면 라우트가 날짜 · 도면 카드 탭에서만 부른다(쿼리 +1 — 일정 줄은 같은 쿼리에 붙여 읽는다; AS 줄이 있으면 사무실 AS 도면 +1)."""
     orders = revisit_candidates(db, user, today, partner_org=partner_org)
-    rows = build_revisit_rows(orders, today, lang=lang)
+    rows = build_revisit_rows(orders, today, lang=lang, handed=read_handed(db, user, orders))
     as_ids = sorted({r["id"] for r in rows if r["home_view"] == AS_VIEW})
     if as_ids:  # 사무실이 올린 AS 도면 — AS 줄이 있을 때만 한 번(쿼리 +1)
         office = office_as_drawings(db, as_ids)

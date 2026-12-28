@@ -29,7 +29,7 @@ from foms.services.production_home_days import bucket_words, ship_head_parts, sh
 
 #: 장 안 줄 묶음(그리는 차례와 상관없이 모두).
 ROW_GROUPS = ('wait_rows', 'make_rows', 'elsewhere_rows', 'done_rows', 'notice_rows', 'remake_rows', 'as_rows', 'as_nodate_rows',
-              'cancel_rows')
+              'as_delivery_rows', 'cancel_rows')
 
 
 def localize_date(days: Optional[dict[str, Any]], pane: Optional[dict[str, Any]], marks: Optional[list[Any]],
