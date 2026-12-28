@@ -28,15 +28,17 @@ export function removeRow(sheet: Sheet, id: string): void {
   sheet.checklist = rowsOf(sheet).filter((row) => row.id !== id);
 }
 
-/** 지금 시트의 글을 같은 글이 없는 다른 시트에 넣는다. 위치는 넣지 않는다. 자리가 모자라 못 넣은 줄 수를 준다. */
-export function copyToOthers(from: Sheet, sheets: readonly Sheet[], newId: () => string): number {
-  let left = 0;
+/** 지금 시트의 글을 같은 글이 없는 다른 시트에 넣는다. 위치는 넣지 않는다. 넣은 줄 수와, 자리가 모자라 못 넣은 줄 수를 준다. */
+export function copyToOthers(from: Sheet, sheets: readonly Sheet[], newId: () => string): { added: number; left: number } {
+  let added = 0, left = 0;
   for (const sheet of sheets) {
     if (sheet === from) continue;
     for (const { text } of written(from)) {
       const isThere = rowsOf(sheet).some((row) => row.text.trim() === text.trim());
-      if (!isThere && !addRow(sheet, { id: newId(), text })) left += 1;
+      if (isThere) continue;
+      if (addRow(sheet, { id: newId(), text })) added += 1;
+      else left += 1;
     }
   }
-  return left;
+  return { added, left };
 }

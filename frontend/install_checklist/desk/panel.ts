@@ -11,7 +11,7 @@ export function buildPanel(panel: HTMLElement, canEdit: boolean): void {
     <div class="ck-in ck-head">시공 체크리스트<em data-ck-count></em>
       <button type="button" class="dws-products-toggle" data-ck-fold title="접기" aria-label="접기">▸</button></div>
     <p class="ck-in ck-sub">저장하면 시공 기사님 휴대폰에 보입니다. 고객과 공장에 나가는 도면에는 나오지 않습니다.</p>
-    <p class="ck-in ck-sub ck-warn" data-ck-hidden hidden>고친 도면을 전달하면 위치가 보입니다</p>
+    <p class="ck-in ck-sub ck-warn" data-ck-hidden hidden>고친 도면을 전달해야 기사님 휴대폰에 위치가 보입니다.</p>
     <ul class="ck-in ck-list" data-ck-rows></ul>
     ${canEdit ? html`
       <div class="ck-in ck-add"><textarea data-ck-new rows="1" maxlength="${MOST_LETTERS}" aria-label="새로 확인할 내용" placeholder="확인할 내용을 적고 Enter"></textarea>
@@ -39,6 +39,16 @@ function rowHtml(sheet: Sheet, row: Row, number: number, canEdit: boolean): Html
 export function growToText(box: HTMLTextAreaElement): void {
   box.style.height = 'auto';
   if (box.scrollHeight) box.style.height = `${box.scrollHeight + 2}px`;
+}
+
+/** 창 크기가 바뀌어 칸이 좁아지면 글이 더 여러 줄이 된다. 그때도 끝까지 보이게 한다. */
+export function growWithPanel(panel: HTMLElement): void {
+  let width = panel.clientWidth;
+  new ResizeObserver(() => {
+    if (panel.clientWidth === width) return;
+    width = panel.clientWidth;
+    panel.querySelectorAll('textarea').forEach(growToText);
+  }).observe(panel);
 }
 
 /** 다시 그려도 적고 있던 칸과 글자 자리를 지킨다. */

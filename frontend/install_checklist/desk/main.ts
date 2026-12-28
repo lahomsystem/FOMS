@@ -5,7 +5,7 @@ import { board, findRow, NEW, type Wizard } from './board';
 import { readChecked } from './checked';
 import { keepFitted } from './fit';
 import { followCalc } from './fold';
-import { buildPanel, drawPanel, textBox } from './panel';
+import { buildPanel, drawPanel, growWithPanel, textBox } from './panel';
 import { buildHint, buildLayer, drawPins, listenToLayer } from './pins';
 import { drawProductTags } from './product-tags';
 import { addRow, MOST_ROWS } from './rows';
@@ -55,6 +55,7 @@ function start(wizard: Wizard, panel: HTMLElement, stage: HTMLElement, canvas: H
   });
 
   followCalc(redraw);
+  growWithPanel(panel);
   listenToTools(wizard, redraw);
   listenToPanel(panel, wizard, redraw);
   listenToLayer(layer, wizard, {

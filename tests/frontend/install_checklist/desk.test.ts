@@ -84,9 +84,13 @@ test('다른 시트에는 없는 글만, 위치 없이 들어간다', async () =
   const sheets: Sheet[] = [
     { id: 's-1', product_index: 0, checklist: [{ id: 'a', text: '폐자재 가져오기', x: 1, y: 2 }, { id: 'b', text: '벽 확인' }] },
     { id: 's-2', product_index: 1, checklist: [{ id: 'c', text: '벽 확인' }] }];
-  await open(sheets);
+  const { wizard: { toast } } = await open(sheets);
   $('[data-ck-copy]').click();
   expect(sheets[1]!.checklist).toEqual([{ id: 'c', text: '벽 확인' }, { id: 'c-1', text: '폐자재 가져오기' }]);
+  expect(toast).toHaveBeenLastCalledWith('다른 시트에도 넣었습니다.');
+  $('[data-ck-copy]').click();
+  expect(sheets[1]!.checklist).toHaveLength(2);
+  expect(toast).toHaveBeenLastCalledWith('다른 시트에 이미 모두 들어 있습니다.');
 });
 
 test('기사님이 확인한 줄을 표시하고, 그 뒤로 글을 고치면 표시를 뺀다', async () => {
