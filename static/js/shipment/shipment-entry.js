@@ -12,7 +12,7 @@
  * 여기 CHAIN 이나 dashboard_main.html 에 둔다(tests/contracts/test_shell_fragment_script_parity.py 가 강제).
  */
 (function () {
-  var SHIP_JS_V = '20261225b';
+  var SHIP_JS_V = '20261228a';
   var CHAIN = [
     '/static/js/runtime/save-image.js?v=20261223a',
     '/static/js/shipment/image-export.js?v=' + SHIP_JS_V,
