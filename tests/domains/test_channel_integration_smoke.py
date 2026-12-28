@@ -4,8 +4,8 @@ import io
 
 import pytest
 
-import foms.api.channel.channel_integration as channel_integration
-import foms.services.channel_policy as channel_policy
+from tests.support.channel_push_paths import patch_push
+from tests.support.channel_push_paths import policy as channel_policy
 from db import db_session
 from models import Order, OrderAttachment, User
 from foms.services.jobs import queue as queue_module
@@ -48,8 +48,8 @@ def test_channel_health_uses_runtime_worker_status(client, monkeypatch):
     _login_admin(client)
     monkeypatch.setenv("FOMS_BASE_URL", "https://example.com")
     monkeypatch.setenv("CHANNEL_PUSH_ENABLED", "true")
-    monkeypatch.setattr(
-        channel_integration,
+    patch_push(
+        monkeypatch,
         "get_rq_runtime_status",
         lambda: {"state": "reachable", "worker_count": 2},
     )
@@ -76,8 +76,8 @@ def test_channel_health_unknown_worker_count_does_not_fail(client, monkeypatch):
     _login_admin(client)
     monkeypatch.setenv("FOMS_BASE_URL", "https://example.com")
     monkeypatch.setenv("CHANNEL_PUSH_ENABLED", "true")
-    monkeypatch.setattr(
-        channel_integration,
+    patch_push(
+        monkeypatch,
         "get_rq_runtime_status",
         lambda: {"state": "reachable", "worker_count": 0, "worker_count_known": False},
     )
@@ -101,8 +101,8 @@ def test_channel_health_confirmed_zero_workers_still_fails(client, monkeypatch):
     _login_admin(client)
     monkeypatch.setenv("FOMS_BASE_URL", "https://example.com")
     monkeypatch.setenv("CHANNEL_PUSH_ENABLED", "true")
-    monkeypatch.setattr(
-        channel_integration,
+    patch_push(
+        monkeypatch,
         "get_rq_runtime_status",
         lambda: {"state": "reachable", "worker_count": 0, "worker_count_known": True},
     )
@@ -122,7 +122,7 @@ def test_channel_health_returns_json_when_runtime_probe_fails(client, monkeypatc
     def _raise_probe():
         raise RuntimeError("worker probe failed")
 
-    monkeypatch.setattr(channel_integration, "get_rq_runtime_status", _raise_probe)
+    patch_push(monkeypatch, "get_rq_runtime_status", _raise_probe)
 
     r = client.get("/api/channel/health")
 
@@ -190,8 +190,8 @@ def test_push_manual_builds_image_and_video_files_and_dispatches(client, monkeyp
     """수동 푸쉬 API는 첨부 URL/MIME을 모아 dispatch_order_event('manual')로 전달한다."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-1")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
 
     captured = {}
 
@@ -201,7 +201,7 @@ def test_push_manual_builds_image_and_video_files_and_dispatches(client, monkeyp
         captured["raise_on_error"] = raise_on_error
         return {"success": True, "message_id": "msg-manual-1"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
 
     order = Order(
         received_date="2026-03-27",
@@ -259,12 +259,12 @@ def test_push_manual_rejects_retired_group_before_dispatch(client, monkeypatch):
     """554075 방으로 라우팅되면 수동 PUSH 기능은 삭제 상태(410)로 끝난다."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "554075")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
+    patch_push(monkeypatch, "is_configured", lambda: True)
 
     def _dispatch_should_not_run(event_type, data, raise_on_error=False):
         raise AssertionError("retired group must be blocked before dispatch")
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _dispatch_should_not_run)
+    patch_push(monkeypatch, "dispatch_order_event", _dispatch_should_not_run)
 
     response = client.post(
         "/api/channel/push-manual",
@@ -281,12 +281,12 @@ def test_push_manual_rejects_retired_drawing_group_before_dispatch(client, monke
     """발주 PUSH도 554075 방으로 라우팅되면 dispatch 전에 차단된다."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_DRAWING", "554075")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
+    patch_push(monkeypatch, "is_configured", lambda: True)
 
     def _dispatch_should_not_run(event_type, data, raise_on_error=False):
         raise AssertionError("retired drawing group must be blocked before dispatch")
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _dispatch_should_not_run)
+    patch_push(monkeypatch, "dispatch_order_event", _dispatch_should_not_run)
 
     response = client.post(
         "/api/channel/push-manual",
@@ -304,8 +304,8 @@ def test_push_manual_drawing_kind_filters_drawing_attachments_and_routes_drawing
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-measure")
     monkeypatch.setenv("CHANNEL_GROUP_DRAWING", "group-draw")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
 
     captured = {}
 
@@ -313,7 +313,7 @@ def test_push_manual_drawing_kind_filters_drawing_attachments_and_routes_drawing
         captured["data"] = data
         return {"success": True, "message_id": "msg-draw-1"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
 
     order = Order(
         received_date="2026-03-27",
@@ -371,8 +371,8 @@ def test_push_manual_measure_room_kind_reuses_measurement_attachments_with_own_h
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-measure")
     monkeypatch.setenv("CHANNEL_GROUP_MEASURE_ROOM", "group-room")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
 
     captured = {}
 
@@ -380,7 +380,7 @@ def test_push_manual_measure_room_kind_reuses_measurement_attachments_with_own_h
         captured["data"] = data
         return {"success": True, "message_id": "msg-room-1"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
 
     order = Order(
         received_date="2026-08-21",
@@ -437,8 +437,8 @@ def test_push_manual_as_kind_filters_as_attachments_and_routes_as_group(client, 
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-measure")
     monkeypatch.setenv("CHANNEL_GROUP_AS", "group-as")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
 
     captured = {}
 
@@ -446,7 +446,7 @@ def test_push_manual_as_kind_filters_as_attachments_and_routes_as_group(client, 
         captured["data"] = data
         return {"success": True, "message_id": "msg-as-1"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
 
     order = Order(
         received_date="2026-03-27",
@@ -515,8 +515,8 @@ def test_push_manual_as_resend_marks_corrected_reception_as_modified(client, mon
     """AS 재접수 후 재전송은 공통 [수정] 헤더와 AS 전용 변경 이력을 남긴다."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_AS", "group-as")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
 
     captured = {}
 
@@ -524,7 +524,7 @@ def test_push_manual_as_resend_marks_corrected_reception_as_modified(client, mon
         captured["data"] = data
         return {"success": True, "message_id": "msg-as-corrected"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
 
     order = Order(
         received_date="2026-03-27",
@@ -569,13 +569,13 @@ def test_push_manual_as_kind_rejects_order_without_as_content(client, monkeypatc
     """AS 접수 내용이 없으면 전송을 거부한다(내용 없는 AS 알림 방지)."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_AS", "group-as")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
 
     def _fail_dispatch(event_type, data, raise_on_error=False):
         raise AssertionError("dispatch must not run without AS content")
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fail_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fail_dispatch)
 
     order = Order(
         received_date="2026-03-27",
@@ -609,7 +609,7 @@ def test_routing_group_as_kind_uses_as_env(monkeypatch):
 
 def test_push_manual_rejects_unknown_push_kind(client, monkeypatch):
     _login_admin(client)
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
+    patch_push(monkeypatch, "is_configured", lambda: True)
 
     order = Order(
         received_date="2026-03-27",
@@ -633,10 +633,10 @@ def test_push_manual_resend_requires_change_note(client, monkeypatch):
     """재전송(prev pushed) 시 change_note 없으면 400."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-1")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
-    monkeypatch.setattr(
-        channel_integration,
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
+    patch_push(
+        monkeypatch,
         "dispatch_order_event",
         lambda event_type, data, raise_on_error=False: {"success": True, "message_id": "msg-1"},
     )
@@ -665,8 +665,8 @@ def test_push_manual_resend_stores_change_log_and_dispatches_note(client, monkey
     """재전송 시 change_note를 dispatch에 전달하고 change_log에 저장한다."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-1")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
 
     captured = {}
 
@@ -674,7 +674,7 @@ def test_push_manual_resend_stores_change_log_and_dispatches_note(client, monkey
         captured["data"] = data
         return {"success": True, "message_id": "msg-resend-1"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
 
     order = Order(
         received_date="2026-03-27",
@@ -726,9 +726,9 @@ def test_push_estimate_uploads_image_and_dispatches_estimate_group(client, monke
     """견적서 푸쉬는 업로드 PNG의 presigned URL을 push_kind='estimate'로 dispatch한다."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_ESTIMATE", "group-estimate")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
+    patch_push(monkeypatch, "is_configured", lambda: True)
     fake_storage = _FakeEstimateStorage()
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: fake_storage)
+    patch_push(monkeypatch, "get_storage", lambda: fake_storage)
 
     captured = {}
 
@@ -738,7 +738,7 @@ def test_push_estimate_uploads_image_and_dispatches_estimate_group(client, monke
         captured["raise_on_error"] = raise_on_error
         return {"success": True, "message_id": "msg-est-1"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
 
     order = Order(
         received_date="2026-07-03",
@@ -789,9 +789,9 @@ def test_push_estimate_rejects_retired_group_before_upload(client, monkeypatch):
     """견적서 PUSH 대상이 554075면 스토리지 업로드도 시작하지 않는다."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_ESTIMATE", "554075")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
+    patch_push(monkeypatch, "is_configured", lambda: True)
     fake_storage = _FakeEstimateStorage()
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: fake_storage)
+    patch_push(monkeypatch, "get_storage", lambda: fake_storage)
 
     response = client.post(
         "/api/channel/push-estimate",
@@ -809,7 +809,7 @@ def test_push_estimate_rejects_retired_group_before_upload(client, monkeypatch):
 def test_push_estimate_rejects_non_png(client, monkeypatch):
     """PNG가 아닌 이미지는 400으로 거부한다."""
     _login_admin(client)
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
+    patch_push(monkeypatch, "is_configured", lambda: True)
 
     order = Order(
         received_date="2026-07-03",
@@ -837,9 +837,9 @@ def test_push_estimate_rejects_non_png(client, monkeypatch):
 def test_push_estimate_rejects_spoofed_png_magic_bytes(client, monkeypatch):
     """mimetype이 image/png여도 실제 PNG 시그니처가 아니면 400으로 거부한다."""
     _login_admin(client)
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
+    patch_push(monkeypatch, "is_configured", lambda: True)
     fake_storage = _FakeEstimateStorage()
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: fake_storage)
+    patch_push(monkeypatch, "get_storage", lambda: fake_storage)
 
     order = Order(
         received_date="2026-07-03",
@@ -871,14 +871,14 @@ def test_push_estimate_cleans_up_upload_when_dispatch_fails(client, monkeypatch)
     """채널톡 전송 실패 시 방금 업로드한 오브젝트를 정리(고아 방지)하고 502를 반환한다."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_ESTIMATE", "group-estimate")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
+    patch_push(monkeypatch, "is_configured", lambda: True)
     fake_storage = _FakeEstimateStorage()
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: fake_storage)
+    patch_push(monkeypatch, "get_storage", lambda: fake_storage)
 
     def _boom(event_type, data, raise_on_error=False):
         raise RuntimeError("channel 502")
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _boom)
+    patch_push(monkeypatch, "dispatch_order_event", _boom)
 
     order = Order(
         received_date="2026-07-03",
@@ -912,10 +912,10 @@ def test_push_estimate_resend_requires_change_note(client, monkeypatch):
     """재전송(prev pushed) 시 change_note 없으면 400."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_ESTIMATE", "group-estimate")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeEstimateStorage())
-    monkeypatch.setattr(
-        channel_integration,
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeEstimateStorage())
+    patch_push(
+        monkeypatch,
         "dispatch_order_event",
         lambda event_type, data, raise_on_error=False: {"success": True, "message_id": "msg-x"},
     )
@@ -945,8 +945,8 @@ def test_push_estimate_resend_stores_change_log_and_dispatches_note(client, monk
     """재전송 시 change_note를 dispatch에 전달하고 change_log에 저장한다."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_ESTIMATE", "group-estimate")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeEstimateStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeEstimateStorage())
 
     captured = {}
 
@@ -954,7 +954,7 @@ def test_push_estimate_resend_stores_change_log_and_dispatches_note(client, monk
         captured["data"] = data
         return {"success": True, "message_id": "msg-est-resend"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
 
     order = Order(
         received_date="2026-07-03",
@@ -1075,8 +1075,8 @@ def _as_order_with_attachments(count: int, *, structured_extra=None):
 def _capture_as_push(monkeypatch):
     """AS PUSH 전송을 가로채는 공통 배선. 반환 dict 의 'data' 에 dispatch payload."""
     monkeypatch.setenv("CHANNEL_GROUP_AS", "group-as")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
     captured = {"calls": 0}
 
     def _fake_dispatch(event_type, data, raise_on_error=False):
@@ -1084,7 +1084,7 @@ def _capture_as_push(monkeypatch):
         captured["data"] = data
         return {"success": True, "message_id": f"msg-fresh-{captured['calls']}"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
     return captured
 
 
@@ -1333,10 +1333,10 @@ def test_push_manual_reports_502_when_dispatch_did_not_send(client, monkeypatch)
     """
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASUREMENT", "group-1")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
-    monkeypatch.setattr(
-        channel_integration,
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
+    patch_push(
+        monkeypatch,
         "dispatch_order_event",
         lambda event_type, data, raise_on_error=False: {"success": False, "message_id": None},
     )
@@ -1372,11 +1372,11 @@ def test_push_estimate_cleans_up_upload_when_dispatch_did_not_send(client, monke
     """CH-LATENT-01(견적서): 미전송도 예외와 똑같이 업로드 정리 + 502."""
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_ESTIMATE", "group-estimate")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
+    patch_push(monkeypatch, "is_configured", lambda: True)
     fake_storage = _FakeEstimateStorage()
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: fake_storage)
-    monkeypatch.setattr(
-        channel_integration,
+    patch_push(monkeypatch, "get_storage", lambda: fake_storage)
+    patch_push(
+        monkeypatch,
         "dispatch_order_event",
         lambda event_type, data, raise_on_error=False: {"success": False, "message_id": None},
     )

@@ -6,7 +6,7 @@ import pytest
 
 from db import db_session
 from foms.api.notifications import _resolve_notification_deep_link
-from foms.services import channel_inbound
+from tests.support import channel_inbound_paths as channel_inbound
 from foms.services.cs_agent.report import DESK_CHAT_URL
 from foms.services.notifications import haud_consult_alert as hca
 from foms.services.notifications import push_sender

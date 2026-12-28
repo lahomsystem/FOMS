@@ -541,6 +541,12 @@
       "classification": "CANONICAL",
       "owner": "WIZ-01",
       "reason": "foms/api/drawing/wizard.py 를 글자 그대로 옮긴 새 자리. 도면 마법사 저장을 REV-00 execute_order_mutation 경유로 If-Match + version bump 으로 수행한다."
+    },
+    {
+      "path": "foms/areas/channel_push/service/push_record.py",
+      "classification": "CANONICAL",
+      "owner": "CHANNEL-WRITER-01",
+      "reason": "foms/api/channel/channel_integration.py 의 _record_push_metadata 를 옮긴 새 자리. 채널톡으로 보낸 이력을 REV-00 execute_order_mutation 한 transaction 으로 묶어 version bump 하며 적는다."
     }
   ]
 }

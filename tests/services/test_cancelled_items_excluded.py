@@ -46,7 +46,7 @@ def test_alimtalk_product_list_skips_cancelled():
 
 
 def test_channel_measure_items_block_skips_cancelled():
-    from foms.services.channel_measure_message import _items_block
+    from tests.support.channel_push_paths import _items_block
     out = _items_block("", _sd())
     assert "몰딩 여닫이장" in out and "보테가" not in out
 

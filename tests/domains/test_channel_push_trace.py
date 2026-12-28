@@ -37,9 +37,9 @@ def test_channeltalk_push_event_has_korean_label() -> None:
 
 def test_channeltalk_push_label_matches_server_event_type() -> None:
     """라벨 키는 서버가 실제로 쓰는 event_type 과 같아야 한다(오타면 조용히 기타 변경)."""
-    from foms.api.channel import channel_integration
+    from tests.support.channel_push_paths import _PUSH_EVENT_TYPE
 
-    assert channel_integration._PUSH_EVENT_TYPE == "CHANNELTALK_PUSH"
+    assert _PUSH_EVENT_TYPE == "CHANNELTALK_PUSH"
 
 
 @pytest.mark.parametrize(
@@ -74,14 +74,14 @@ def test_channeltalk_push_description_unknown_kind_is_safe() -> None:
 
 def test_server_push_kinds_all_have_labels() -> None:
     """서버에 종류가 늘면 라벨·칩 표기도 함께 늘어야 한다."""
-    from foms.api.channel import channel_integration
+    from tests.support.channel_push_paths import _ESTIMATE_PUSH_HISTORY_KEY, _PUSH_KIND_CONFIG
     from foms.services import order_event_display
 
-    kinds = set(channel_integration._PUSH_KIND_CONFIG) | {"estimate"}
+    kinds = set(_PUSH_KIND_CONFIG) | {"estimate"}
     assert kinds <= set(order_event_display._CHANNEL_PUSH_KIND_LABELS)
     js = _read(TRACE_JS)
-    history_keys = {cfg["history_key"] for cfg in channel_integration._PUSH_KIND_CONFIG.values()}
-    history_keys.add(channel_integration._ESTIMATE_PUSH_HISTORY_KEY)
+    history_keys = {cfg["history_key"] for cfg in _PUSH_KIND_CONFIG.values()}
+    history_keys.add(_ESTIMATE_PUSH_HISTORY_KEY)
     for key in history_keys:
         assert f"key: '{key}'" in js, key
 

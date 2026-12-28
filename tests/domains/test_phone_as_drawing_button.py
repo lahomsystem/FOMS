@@ -116,7 +116,7 @@ def test_site_detail_drawing_tab_puts_as_drawing_first(client, monkeypatch) -> N
 
 def test_pdf_as_drawing_is_not_drawn_as_broken_image(client, monkeypatch) -> None:
     """도면팀이 올린 PDF — 그림 칸에는 'PDF' 글자 그림, 크게 보기 창에는 넣지 않고 링크로 연다."""
-    from foms.services.channel_draft_push import _infer_mime
+    from tests.support.channel_push_paths import _infer_mime
     from tests.support.as_installer_paths import _as_drawings
 
     sd = {"as_drawing": {"rounds": [{"round_id": "r1", "status": as_drawing.STATUS_TRANSFERRED,

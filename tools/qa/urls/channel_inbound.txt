@@ -1,0 +1,205 @@
+# 채널톡 받기 구역의 주소. 준비물 tools/qa/fixtures/channel_inbound.py 의 접수 이름 · 주문 번호와 ?qa= 낱말을 쓴다.
+# 줄마다 시계가 1분씩 간다. 접수 표는 저장 요청마다 모든 줄을 견주고, 가짜 채널톡이 받은 글은 맨 끝 줄이 돌려준다.
+# 다시 온 접수: 처리하다 멈춘 지 10분이 넘으면 되살린다. 10분 언저리를 보려고 맨 앞에 둔다
+POST /api/channel/webhooks?qa=hook {"id": "stuck", "n": 1}
+POST /api/channel/webhooks?qa=hook {"id": "working", "n": 1}
+POST /api/channel/webhooks?qa=hook {"id": "stuck_untimed", "n": 1}
+POST /api/channel/webhooks?qa=hook {"id": "working", "n": 2}
+POST /api/channel/webhooks?qa=hook {"id": "working", "n": 3}
+POST /api/channel/webhooks?qa=hook {"id": "working", "n": 4}
+POST /api/channel/webhooks?qa=hook {"id": "working", "n": 5}
+# 이미 끝난 접수는 그대로 두고, 못 넣은 접수는 다시 넣는다
+POST /api/channel/webhooks?qa=hook {"id": "created"}
+POST /api/channel/webhooks?qa=hook {"id": "accepted"}
+POST /api/channel/webhooks?qa=hook {"id": "parse_failed"}
+POST /api/channel/webhooks?qa=hook {"id": "rejected_signature"}
+POST /api/channel/webhooks?qa=hook {"id": "rejected_replay"}
+POST /api/channel/webhooks?qa=hook {"id": "rejected_group"}
+POST /api/channel/webhooks?qa=hook {"id": "ignored_duplicate"}
+POST /api/channel/webhooks?qa=hook {"id": "user_chat_handled"}
+POST /api/channel/webhooks?qa=hook {"id": "dry_run_completed"}
+POST /api/channel/webhooks?qa=hook {"id": "worker_processing_failed"}
+POST /api/channel/webhooks?qa=hook {"id": "received"}
+POST /api/channel/webhooks?qa=hook {"id": "queue_enqueue_failed"}
+POST /api/channel/webhooks?qa=no_queue,hook {"id": "received", "n": 2}
+POST /api/channel/webhooks?qa=queue_broken,hook {"id": "received", "n": 3}
+# 직원방 글: 처음 · 똑같은 글 다시 · 같은 번호에 다른 내용 · 번호가 없는 글
+POST /api/channel/webhooks?qa=hook {"id": "a", "type": "message", "entity": {"id": "g-a", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "고객명: 홍길동\n연락처: 010-0000-0000\n주소: 서울 어딘가 1\n수주제품: 붙박이장"}}
+POST /api/channel/webhooks?qa=hook {"id": "same", "type": "message", "entity": {"id": "g-same", "chatType": "group", "chatId": "900101", "plainText": "같은 글"}}
+POST /api/channel/webhooks?qa=hook {"id": "same", "type": "message", "entity": {"id": "g-same", "chatType": "group", "chatId": "900101", "plainText": "같은 글"}}
+POST /api/channel/webhooks?qa=hook.haud {"id": "same", "type": "message", "entity": {"id": "g-same", "chatType": "group", "chatId": "900101", "plainText": "같은 글"}}
+POST /api/channel/webhooks?qa=hook {"id": "same", "type": "message", "entity": {"id": "g-same", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "내용이 다름"}}
+POST /api/channel/webhooks?qa=hook.lahom {"type": "message", "entity": {"id": "g-1", "chatType": "group", "channelId": "100001", "plainText": "고객명: 홍길동\n연락처: 010-0000-0000\n주소: 서울 어딘가 1\n수주제품: 붙박이장"}}
+POST /api/channel/webhooks?qa=hook {"eventId": "other-name", "ref": {"id": 77}, "type": "group"}
+POST /api/channel/webhooks?qa=hook {"type": "group", "entity": {"plainText": "고객명: 홍길동\n연락처: 010-0000-0000\n주소: 서울 어딘가 1\n수주제품: 붙박이장"}}
+POST /api/channel/webhooks?qa=hook {"메모": "종류도 번호도 없음"}
+POST /api/channel/webhooks?qa=hook {"id": "odd-ref", "ref": "글자"}
+POST /api/channel/webhooks?qa=hook {"id": "unknown", "type": "처음 보는 종류", "entity": {"id": "g-unknown", "chatType": "group", "chatId": "900101", "createdAt": "@now"}}
+# 직원방 글을 일꾼이 처리한 결과
+POST /__qa__/work {"key": "evt_a"}
+POST /__qa__/work {"key": "evt_a"}
+POST /__qa__/work {"key": "evt_\uc5c6\uc74c"}
+POST /__qa__/work {"key": "evt_other-name"}
+POST /__qa__/work?qa=CHANNEL_INBOUND_CREATE_ENABLED:true {"key": "msg_message_g-1"}
+POST /api/channel/webhooks?qa=hook {"type": "group", "entity": {"plainText": "고객명: 홍길동\n연락처: 010-0000-0000\n주소: 서울 어딘가 1\n수주제품: 붙박이장", "n": 2}}
+POST /__qa__/work?qa=CHANNEL_INBOUND_CREATE_ENABLED:true {"key": ""}
+POST /api/channel/webhooks?qa=hook {"id": "b", "type": "group", "entity": {"id": "g-b", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "고객명 : 홍"}}
+POST /__qa__/work {"key": "evt_b"}
+POST /api/channel/webhooks?qa=hook {"id": "c", "type": "group", "entity": {"id": "g-c", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "연락처 - 01000000000\n주소 - 서울"}}
+POST /__qa__/work {"key": "evt_c"}
+POST /api/channel/webhooks?qa=hook {"id": "d", "type": "group", "entity": {"id": "g-d", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "고객명 홍길동\n연락처 02-000-0000"}}
+POST /__qa__/work {"key": "evt_d"}
+POST /api/channel/webhooks?qa=hook {"id": "e", "type": "group", "entity": {"id": "g-e", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "고객명: 김철수\n연락처: 010.0000.0000"}}
+POST /__qa__/work {"key": "evt_e"}
+POST /api/channel/webhooks?qa=hook {"id": "f", "type": "group", "entity": {"id": "g-f", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "빠진 글"}}
+POST /__qa__/work?qa=no_secret {"key": "evt_f"}
+POST /api/channel/webhooks?qa=hook {"id": "g", "type": "group", "entity": {"id": "g-g", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "빠진 글"}}
+POST /__qa__/work?qa=refused {"key": "evt_g"}
+POST /api/channel/webhooks?qa=hook {"id": "h", "type": "message", "entity": {"id": "g-h", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "빠진 글"}}
+POST /__qa__/work {"key": "evt_h"}
+POST /api/channel/webhooks?qa=hook {"id": "i", "type": "group", "entity": {"id": "g-i", "chatType": "group", "chatId": "", "createdAt": "@now", "message": "빠진 글"}}
+POST /__qa__/work {"key": "evt_i"}
+POST /__qa__/work {"key": "evt_odd_body"}
+POST /__qa__/work {"key": "evt_no_body"}
+POST /__qa__/work {"key": "evt_queue_enqueue_failed"}
+# 허락한 방만 받기: 다른 방은 거절하고, 고객 상담 글은 방을 보지 않는다
+POST /api/channel/webhooks?qa=CHANNEL_ALLOWED_GROUP_IDS:900101,hook {"id": "k", "type": "message", "entity": {"id": "g-k", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "허락한 방"}}
+POST /api/channel/webhooks?qa=CHANNEL_ALLOWED_GROUP_IDS:900101,hook {"id": "l", "type": "message", "entity": {"id": "g-l", "chatType": "group", "chatId": "900999", "createdAt": "@now", "plainText": "다른 방"}}
+POST /api/channel/webhooks?qa=CHANNEL_ALLOWED_GROUP_IDS:900101,hook {"id": "m", "type": "message", "entity": {"id": "g-m", "chatType": "group", "chatId": "", "createdAt": "@now", "plainText": "방 번호가 없음"}}
+POST /api/channel/webhooks?qa=CHANNEL_ALLOWED_GROUP_IDS:900101,hook {"id": "n", "ref": {"id": "900999"}}
+POST /api/channel/webhooks?qa=CHANNEL_ALLOWED_GROUP_IDS:900101,hook {"id": "o", "type": "message", "entity": {"id": "g-o", "chatType": "userChat", "chatId": "chat-1", "createdAt": "@now", "personType": "user", "plainText": "안녕하세요"}}
+POST /__qa__/work {"key": "evt_o"}
+POST /__qa__/work {"key": "evt_l"}
+# 고객 상담 글: 직원이 쓴 글 · 이어진 상담방 · 문서 받기 코드 맞음 · 틀림
+POST /api/channel/webhooks?qa=hook {"id": "p", "type": "message", "entity": {"id": "g-p", "chatType": "userChat", "chatId": "chat-1", "createdAt": "@now", "channelId": "100001", "personType": "manager", "personId": "p-1", "plainText": "직원 글"}}
+POST /__qa__/work {"key": "evt_p"}
+POST /api/channel/webhooks?qa=hook {"id": "q", "type": "message", "entity": {"id": "g-q", "chatType": "userChat", "chatId": "chat-5", "createdAt": "@now", "channelId": "100001", "personType": "user", "personId": "p-1", "plainText": "문의드려요"}}
+POST /__qa__/work {"key": "evt_q"}
+POST /api/channel/webhooks?qa=hook {"id": "r", "type": "message", "entity": {"id": "g-r", "chatType": "userChat", "chatId": "chat-5", "createdAt": "@now", "channelId": "100001", "personType": "user", "personId": "p-1", "plainText": "한 번 더"}}
+POST /__qa__/work {"key": "evt_r"}
+POST /api/channel/webhooks?qa=hook {"id": "s", "type": "message", "entity": {"id": "g-s", "chatType": "userChat", "chatId": "chat-1", "createdAt": "@now", "channelId": "100001", "personType": "user", "personId": "p-1", "plainText": "주문번호: 6\n확인코드: ABC234"}}
+POST /__qa__/work {"key": "evt_s"}
+POST /api/channel/webhooks?qa=hook {"id": "t", "type": "message", "entity": {"id": "g-t", "chatType": "userChat", "chatId": "chat-1", "createdAt": "@now", "channelId": "100001", "personType": "user", "personId": "p-1", "plainText": "주문번호: 6\n확인코드: ZZZ999"}}
+POST /__qa__/work {"key": "evt_t"}
+POST /api/channel/webhooks?qa=hook {"id": "u", "type": "message", "entity": {"id": "g-u", "chatType": "userChat", "chatId": "chat-1", "createdAt": "@now", "channelId": "100001", "personType": "user", "personId": "p-1", "plainText": "주문번호: 99\n확인코드: ABC234"}}
+POST /__qa__/work {"key": "evt_u"}
+# 시각: 5분 넘게 묵었거나 1분 넘게 앞서면 거절. 글자로 적힌 시각은 보지 않는다
+POST /api/channel/webhooks?qa=hook {"id": "t1", "type": "message", "entity": {"id": "g-t1", "chatType": "group", "chatId": "900101", "createdAt": "@now-300s", "plainText": "시각"}}
+POST /api/channel/webhooks?qa=hook {"id": "t2", "type": "message", "entity": {"id": "g-t2", "chatType": "group", "chatId": "900101", "createdAt": "@now-301s", "plainText": "시각"}} => 403
+POST /api/channel/webhooks?qa=hook {"id": "t3", "type": "message", "entity": {"id": "g-t3", "chatType": "group", "chatId": "900101", "createdAt": "@now+60s", "plainText": "시각"}}
+POST /api/channel/webhooks?qa=hook {"id": "t4", "type": "message", "entity": {"id": "g-t4", "chatType": "group", "chatId": "900101", "createdAt": "@now+61s", "plainText": "시각"}} => 403
+POST /api/channel/webhooks?qa=CHANNEL_REPLAY_WINDOW_SECONDS:10,hook {"id": "t5", "type": "message", "entity": {"id": "g-t5", "chatType": "group", "chatId": "900101", "createdAt": "@now-30s", "plainText": "시각"}} => 403
+POST /api/channel/webhooks?qa=CHANNEL_REPLAY_WINDOW_SECONDS:0,hook {"id": "t6", "type": "message", "entity": {"id": "g-t6", "chatType": "group", "chatId": "900101", "createdAt": "@now-299s", "plainText": "시각"}}
+POST /api/channel/webhooks?qa=hook {"id": "t7", "type": "message", "entity": {"id": "g-t7", "chatType": "group", "chatId": "900101", "createdAt": "2020-01-01", "plainText": "시각"}}
+# 서명 틀림 · 서명 없음 · 주소에 붙은 토큰 · 끔
+POST /api/channel/webhooks?qa=hook.wrong {"id": "w", "type": "message", "entity": {"id": "g-w", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "서명"}} => 401
+POST /api/channel/webhooks?qa=times {"id": "w", "type": "message", "entity": {"id": "g-w", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "서명"}} => 401
+POST /api/channel/webhooks?qa=hook,broken {"id": "w", "type": "message", "entity": {"id": "g-w", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "서명"}} => 401
+POST /api/channel/webhooks?token=fixture-hook-key&qa=times {"id": "w1", "type": "message", "entity": {"id": "g-w1", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "토큰"}}
+POST /api/channel/webhooks?token=fixture-hook-key-haud&qa=times {"id": "w2", "type": "message", "entity": {"id": "g-w2", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "토큰"}}
+POST /api/channel/webhooks?token=fixture-hook-key-lahom&qa=times {"id": "w3", "type": "message", "entity": {"id": "g-w3", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "토큰"}}
+POST /api/channel/webhooks?token=fixture-unknown&qa=times {"id": "w", "type": "message", "entity": {"id": "g-w", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "서명"}} => 401
+POST /api/channel/webhooks?token=fixture-hook-key&qa=hook.wrong {"id": "w", "type": "message", "entity": {"id": "g-w", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "서명"}} => 401
+POST /api/channel/webhooks?token=&qa=times {"id": "w", "type": "message", "entity": {"id": "g-w", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "서명"}} => 401
+POST /api/channel/webhooks?qa=CHANNEL_INBOUND_ENABLED:false,hook {"id": "w", "type": "message", "entity": {"id": "g-w", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "서명"}} => 404
+POST /api/channel/webhooks?qa=CHANNEL_INBOUND_ENABLED:,hook {"id": "w4", "type": "message", "entity": {"id": "g-w4", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "비워 두면 켬"}}
+/api/channel/webhooks => 405
+# 본문이 깨짐 · 빔 · 목록 · 자리가 틀림
+POST /api/channel/webhooks?qa=broken,hook {} => 400
+POST /api/channel/webhooks?qa=blank,hook {} => 400
+POST /api/channel/webhooks?qa=list,hook {} => 400
+POST /api/channel/webhooks?qa=filled_list,hook {} => 500
+POST /api/channel/webhooks?qa=hook {} => 400
+POST /api/channel/webhooks?qa=hook {"id": "z", "entity": "글자"} => 500
+# 대기열에 못 넣음 · 봉투 열쇠가 없거나 틀림 · 저장하지 못함
+POST /api/channel/webhooks?qa=no_queue,hook {"id": "q1", "type": "message", "entity": {"id": "g-q1", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "고객명: 홍길동\n연락처: 010-0000-0000\n주소: 서울 어딘가 1\n수주제품: 붙박이장"}}
+POST /api/channel/webhooks?qa=hook {"id": "q1", "type": "message", "entity": {"id": "g-q1", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "다시 보냄"}}
+POST /api/channel/webhooks?qa=queue_broken,hook {"id": "q2", "type": "message", "entity": {"id": "g-q2", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "고객명: 홍길동\n연락처: 010-0000-0000\n주소: 서울 어딘가 1\n수주제품: 붙박이장"}}
+POST /__qa__/work {"key": "evt_q2"}
+POST /api/channel/webhooks?qa=CHANNEL_WEBHOOK_ENVELOPE_KEY:,hook {"id": "v1", "type": "message", "entity": {"id": "g-v1", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "봉투"}} => 503
+POST /api/channel/webhooks?qa=CHANNEL_WEBHOOK_ENVELOPE_KEY:zz,hook {"id": "v1", "type": "message", "entity": {"id": "g-v1", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "봉투"}} => 503
+POST /api/channel/webhooks?qa=CHANNEL_WEBHOOK_ENVELOPE_KEY:abcd,hook {"id": "v1", "type": "message", "entity": {"id": "g-v1", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "봉투"}} => 503
+POST /api/channel/webhooks?qa=db_down.select.channel_webhook_receipts,hook {"id": "v2", "type": "message", "entity": {"id": "g-v2", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "저장"}} => 503
+POST /api/channel/webhooks?qa=db_down.insert.channel_webhook_receipts,hook {"id": "v3", "type": "message", "entity": {"id": "g-v3", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "저장"}} => 503
+POST /api/channel/webhooks?qa=db_down.insert.channel_webhook_jobs,hook {"id": "v4", "type": "message", "entity": {"id": "g-v4", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "저장"}} => 503
+POST /api/channel/webhooks?qa=db_down.insert.channel_webhook_conflicts,hook {"id": "same", "type": "message", "entity": {"id": "g-same", "chatType": "group", "chatId": "900101", "plainText": "같은 글"}}
+POST /api/channel/webhooks?qa=db_down.insert.channel_inbound_event_logs,hook {"id": "v5", "type": "message", "entity": {"id": "g-v5", "chatType": "group", "chatId": "900101", "createdAt": "@now", "plainText": "저장"}}
+# 명령 주소: 끔 · 다른 방법 · 서명 · 본문 · 채널
+PUT /api/channel/functions?qa=CHANNEL_FUNCTION_ENABLED:false,command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}} => 404
+PUT /api/channel/functions?qa=CHANNEL_FUNCTION_ENABLED:,command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}} => 404
+/api/channel/functions => 405
+/api/channel/functions?qa=CHANNEL_FUNCTION_ENABLED:false => 404
+POST /api/channel/functions?qa=command {"method": "foms", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}} => 405
+POST /api/channel/functions/v1?qa=command {"method": "foms", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}} => 405
+PUT /api/channel/functions?qa=command.wrong {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}} => 401
+PUT /api/channel/functions?qa=hook {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}} => 401
+PUT /api/channel/functions {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}} => 401
+PUT /api/channel/functions?qa=command,broken {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}} => 401
+PUT /api/channel/functions?qa=broken,command {"method": "foms", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}} => 400
+PUT /api/channel/functions?qa=list,command {"method": "foms", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}} => 400
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100002"}, "caller": {"type": "manager", "id": "m-sales"}}} => 401
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 1"}, "context": {}} => 401
+PUT /api/channel/functions?qa=CHANNEL_FUNCTION_CHANNEL_ID:100002,command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100002"}, "caller": {"type": "manager", "id": "m-sales"}}}
+# 함수 목록 · 모르는 명령
+PUT /api/channel/functions?qa=command {"method": "extension.core.function.getFunctions", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions/v1?qa=command {"method": "extension.core.function.getFunctions", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "없는명령", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": null, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "cs.draft.nothing", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+# /foms: 주문 · 일정 · 담당 · 쓰는 법
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "일정 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "담당 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 2"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "일정 2"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "담당 2"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "담당 3"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 3"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "일정 3"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 4"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 999"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "  주문   1  덧붙인 말"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "도움말 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 일번"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": ""}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": 5}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": "주문 1", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+# 누가 불렀나: 짝이 없음 · 짝을 끔 · 나간 직원 · 짝의 직원이 지워짐 · 고객이 부름 · 부른 사람이 없음
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-none"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-off"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-left"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-nobody"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": ""}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "user", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": 100001}}}
+PUT /api/channel/functions?qa=db_down.select.channel_manager_links,command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=db_down.select.orders,command {"method": "foms", "params": {"text": "주문 1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+# 작은 창 함수는 다른 구역이 답한다. 여기서는 넘겨주는 것까지 본다
+PUT /api/channel/functions?qa=command {"method": "cs.draft.ping", "params": {"turn": 7}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "cs.draft.ping", "params": {"turn": 7}, "context": {"channel": {"id": "100001"}, "caller": {"type": "user", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "cs.draft.get", "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "cs.draft.get", "params": {"turn": 7, "chat": "chat-1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=command {"method": "cs.handoff.get", "params": {"turn": 7, "chat": "chat-1"}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+PUT /api/channel/functions?qa=wam_broken,command {"method": "cs.draft.ping", "params": {"turn": 7}, "context": {"channel": {"id": "100001"}, "caller": {"type": "manager", "id": "m-sales"}}}
+# 짧은 링크와 문 닫은 작은 창
+/w/x?qa=link.number => 302
+/w/x?qa=link.text => 302
+/w/x?qa=link.old => 302
+/w/x?qa=link.short => 302
+/w/x?qa=link.odd => 302
+/w/x?qa=link.full => 302
+/w/x?qa=link.expired => 401
+/w/x?qa=link.word => 401
+/w/x?qa=link.no_order => 401
+/w/x?qa=link.bad_order => 401
+/w/x?qa=link.list => 401
+/w/broken-token => 401
+/w/x?qa=guest,link.number => 302
+/w/x?qa=guest,link.expired => 401
+/channel/wam/ => 410
+/channel/wam/?qa=guest => 410
+/channel/wam/?launch_token=abc => 410
+# 가짜 채널톡이 받은 글. 하나도 없거나 바깥으로 나가려던 요청이 있으면 500
+/__qa__/channeltalk

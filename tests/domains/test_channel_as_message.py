@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from foms.services.channel_as_message import build_as_push_text, format_schedule_date_korean
+from tests.support.channel_push_paths import build_as_push_text, format_schedule_date_korean
 
 
 def _order(structured_data: dict, **flat) -> SimpleNamespace:

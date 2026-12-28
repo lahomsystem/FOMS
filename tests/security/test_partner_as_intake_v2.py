@@ -15,9 +15,9 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 import foms.api.channel.channel_integration as channel_integration
-import foms.services.channel_policy as channel_policy
+from tests.support.channel_push_paths import policy as channel_policy
 from db import db_session
-from foms.services.channel_as_push_cycle import judge_as_push
+from tests.support.channel_push_paths import judge_as_push
 from models import Notification, Order, OrderAttachment, OrderFieldChange, SecurityLog, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _client,

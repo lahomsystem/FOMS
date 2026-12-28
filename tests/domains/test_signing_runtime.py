@@ -179,7 +179,7 @@ def test_active_missing_active_root_fails_closed(app, monkeypatch):
 # 4. WAM 런타임 — derived sign/legacy verify
 # --------------------------------------------------------------------------- #
 def test_wam_short_link_active_bridge_compat_and_derived(app, monkeypatch):
-    import foms.services.channel_security as cs
+    from tests.support import channel_inbound_paths as cs
 
     root_b64 = _root_b64()
     kid = key_id_from_root(decode_root_key(root_b64))

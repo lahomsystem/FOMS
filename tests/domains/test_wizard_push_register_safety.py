@@ -13,9 +13,8 @@ from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
-import foms.api.channel.channel_integration as channel_integration
+from tests.support.channel_push_paths import build_measure_push_text, patch_push
 from db import db_session
-from foms.services.channel_measure_message import build_measure_push_text
 from foms.services.notifications import draft_send_reminder as reminder
 from foms.services.order_draft_service import list_open_drafts
 from models import Notification, Order, OrderDraft, User
@@ -90,8 +89,8 @@ class _FakeStorage:
 def _push_setup(client, monkeypatch) -> dict:
     _login_admin(client)
     monkeypatch.setenv("CHANNEL_GROUP_MEASURE_ROOM", "group-room")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
     captured: dict = {}
 
     def _fake_dispatch(event_type, data, raise_on_error=False):
@@ -99,7 +98,7 @@ def _push_setup(client, monkeypatch) -> dict:
         captured["count"] = captured.get("count", 0) + 1
         return {"success": True, "message_id": f"msg-room-{captured['count']}"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
     return captured
 
 

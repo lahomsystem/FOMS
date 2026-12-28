@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import foms.services.channel_dispatch as channel_dispatch
+from tests.support.channel_push_paths import dispatch as channel_dispatch
 
 
-import foms.services.channel_policy as channel_policy
+from tests.support.channel_push_paths import policy as channel_policy
 
 
 def test_get_routing_group_id_branches_on_push_kind(monkeypatch) -> None:

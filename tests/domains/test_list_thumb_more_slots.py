@@ -316,9 +316,9 @@ class _SignedStorage:
 
 
 def test_as_push_preview_image_uses_app_small_route(client, monkeypatch):
-    import foms.api.channel.channel_integration as ci
+    from tests.support.channel_push_paths import patch_push
 
-    monkeypatch.setattr(ci, "get_storage", lambda: _SignedStorage())
+    patch_push(monkeypatch, "get_storage", lambda: _SignedStorage())
     order = _order()
     img = _attach(order.id, "as1.jpg", category="as", thumbnail_key=f"orders/{order.id}/as/thumb_as1.jpg")
     pdf = _attach(order.id, "as1.pdf", category="as", file_type="file")

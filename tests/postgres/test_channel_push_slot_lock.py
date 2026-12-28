@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import sessionmaker
 
-from foms.api.channel.channel_integration import _try_claim_push_slot
+from tests.support.channel_push_paths import _try_claim_push_slot
 
 ORDER_A = 940_001
 ORDER_B = 940_002

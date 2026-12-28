@@ -24,6 +24,7 @@ __all__ = [
     "SettingConflictError",
     "data_file",
     "env_bool",
+    "env_is_set",
     "env_text",
     "flag",
     "is_production",
@@ -244,6 +245,11 @@ def data_file(name: str) -> Path:
 def env_text(name: str, default: str = "") -> str:
     """환경 값을 앞뒤 빈칸을 떼고 돌려준다. 없거나 빈칸뿐이면 `default` 다."""
     return (os.environ.get(name) or "").strip() or default
+
+
+def env_is_set(name: str) -> bool:
+    """환경 값이 적혀 있는지. `env_text` 와 달리 빈칸만 적혀 있어도 적힌 것으로 본다."""
+    return bool(os.environ.get(name))
 
 
 def is_production() -> bool:

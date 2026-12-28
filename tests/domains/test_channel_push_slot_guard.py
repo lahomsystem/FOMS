@@ -8,18 +8,17 @@ PostgreSQL 자문 잠금 자체는 `tests/postgres/test_channel_push_slot_lock.p
 """
 from __future__ import annotations
 
-import inspect
 import logging
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from foms.api.channel.channel_integration import (
+from tests.support.channel_push_paths import (
     _PUSH_KIND_CONFIG,
     _PUSH_SLOT_BUSY_MESSAGE,
     _try_claim_push_slot,
-    api_channel_push_estimate,
-    run_manual_push,
+    flow_source,
+    word,
 )
 
 
@@ -59,18 +58,18 @@ def test_kind_key_does_not_collide_across_push_kinds() -> None:
 
 def test_both_push_entrypoints_claim_a_slot() -> None:
     """수동 push(ERP · 협력사가 같이 쓰는 run_manual_push)와 견적서 push 모두 판정 전에 슬롯을 잡는다."""
-    for route in (run_manual_push, api_channel_push_estimate):
-        source = inspect.getsource(route)
-        assert "_try_claim_push_slot" in source, f"{route.__name__} 에 가드가 없다"
+    for route, resend in (("run_manual_push", "manual_resend"), ("push_estimate_flow", "estimate_resend")):
+        source = flow_source(route)
+        assert "_try_claim_push_slot" in source, f"{route} 에 가드가 없다"
         claim_at = source.index("_try_claim_push_slot")
-        resend_at = source.index("is_resend = bool(prev_push")
+        resend_at = source.index(word(resend))
         assert claim_at < resend_at, (
-            f"{route.__name__}: is_resend 판정 뒤에 슬롯을 잡으면 경합 창이 그대로 남는다"
+            f"{route}: is_resend 판정 뒤에 슬롯을 잡으면 경합 창이 그대로 남는다"
         )
-        assert "409" in source, f"{route.__name__}: 슬롯 실패 응답 코드가 없다"
+        assert "409" in source, f"{route}: 슬롯 실패 응답 코드가 없다"
     # AS 는 다시 보내기 판정을 AS 건으로 한다(compose_as_push) — 그 판정도 슬롯을 잡은 뒤여야 한다.
-    manual = inspect.getsource(run_manual_push)
-    assert manual.index("_try_claim_push_slot") < manual.index("compose_as_push(order)")
+    manual = flow_source("run_manual_push")
+    assert manual.index("_try_claim_push_slot") < manual.index(word("compose_as"))
 
 
 def test_busy_message_is_actionable() -> None:

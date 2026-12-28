@@ -10,9 +10,9 @@ from __future__ import annotations
 import inspect
 from pathlib import Path
 
-import foms.services.channel_dispatch as dispatch_mod
+from tests.support.channel_push_paths import dispatch as dispatch_mod
 # 라우트 몸통은 ERP · 협력사 API 가 같이 쓰는 run_manual_push 로 옮겼다(2026-10-29).
-from foms.api.channel.channel_integration import run_manual_push as api_channel_push_manual
+from tests.support.channel_push_paths import flow_source, word
 from tests.support.company_admin_paths import _AUDITED_USER_FIELDS, template_source
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -61,7 +61,7 @@ def test_dispatch_falls_back_to_policy_without_group(monkeypatch) -> None:
 
 def test_route_sends_manager_room_after_the_shared_room() -> None:
     """공용방 전송이 끝난 뒤에 개인방을 시도한다 — 순서가 뒤집히면 부분 실패 의미가 달라진다."""
-    source = inspect.getsource(api_channel_push_manual)
+    source = flow_source("run_manual_push")
     assert "resolve_manager_room" in source, "라우트가 담당자 개인방을 찾지 않는다"
     first_send = source.index("result = dispatch_order_event")
     room_send = source.index("resolve_manager_room")
@@ -71,17 +71,17 @@ def test_route_sends_manager_room_after_the_shared_room() -> None:
 
 def test_manager_room_failure_does_not_fail_the_whole_push() -> None:
     """개인방 실패는 공용방 성공을 뒤집지 않는다 — 이미 나간 메시지는 되돌릴 수 없다."""
-    source = inspect.getsource(api_channel_push_manual)
+    source = flow_source("run_manual_push")
     room_block = source[source.index("resolve_manager_room"):]
-    assert "manager_room_note = (" in room_block, "실패 사유를 응답에 담지 않는다"
+    assert word("room_note") in room_block, "실패 사유를 응답에 담지 않는다"
     # 개인방 실패 경로가 500 으로 빠지면 공용방 성공이 실패로 보고된다.
-    assert "raise" not in room_block.split("manager_room_note = (")[0].split("except")[-1]
+    assert "raise" not in room_block.split(word("room_note"))[0].split("except")[-1]
 
 
 def test_preview_reports_the_manager_room_without_sending() -> None:
     """미리보기가 개인방까지 말한다 — 누르기 전에 어디로 가는지 알아야 하고,
     발송 없이 매칭을 확인할 수 있는 유일한 자리다."""
-    from foms.api.channel.channel_integration import _drawing_room_preview_payload
+    from tests.support.channel_push_paths import _drawing_room_preview_payload
 
     source = inspect.getsource(_drawing_room_preview_payload)
     assert "resolve_manager_room" in source, "미리보기가 전송과 다른 방식으로 방을 정한다"
@@ -110,8 +110,8 @@ def test_push_stops_before_sending_when_manager_is_unresolved() -> None:
     운영 실측(2026-10-20~30): 개인방을 놓친 건은 전부 누른 순간 담당자가 비었던 주문이었다.
     멈춤이 슬롯 잡기·발송보다 뒤에 있으면 이미 공용방에 나간 뒤라 소용이 없다.
     """
-    source = inspect.getsource(api_channel_push_manual)
-    stop = source.index("_manager_room_stop_message(db, order)")
+    source = flow_source("run_manual_push")
+    stop = source.index(word("stop_call"))
     assert stop < source.index("_try_claim_push_slot"), "멈춤이 슬롯을 잡은 뒤에 있다"
     assert stop < source.index("result = dispatch_order_event"), "멈춤이 발송 뒤에 있다"
     assert "allow_without_manager_room" in source, "확인 뒤 그래도 보내는 길이 없다"
@@ -120,14 +120,14 @@ def test_push_stops_before_sending_when_manager_is_unresolved() -> None:
 
 def test_push_sends_to_every_manager_room() -> None:
     """담당자 여럿이면 찾은 방 전부로 보낸다."""
-    source = inspect.getsource(api_channel_push_manual)
-    assert "for room_group_id in lookup.group_ids" in source
+    source = flow_source("run_manual_push")
+    assert word("room_loop") in source
 
 
 def test_stop_message_covers_empty_and_unknown_manager(monkeypatch) -> None:
     """멈춤 대상은 도면팀이 담당자 칸만 고치면 풀리는 두 경우뿐이다."""
-    import foms.api.channel.channel_integration as mod
-    from foms.services.channel_manager_room import ManagerRoomLookup
+    from tests.support.channel_push_paths import push_checks as mod
+    from tests.support.channel_push_paths import ManagerRoomLookup
 
     cases = {
         "empty": ManagerRoomLookup(None, "", "no_manager", "x"),

@@ -38,6 +38,17 @@ def _row(db, key: str = KEY) -> tuple[Any, int, str | None] | None:
     return None if row is None else (copy.deepcopy(row.setting_value), row.version, row.description)
 
 
+# --- 환경 값 ---------------------------------------------------------------
+
+@pytest.mark.parametrize("given, is_set, text", [(None, False, "기본"), ("", False, "기본"), (" ", True, "기본"), (" 값 ", True, "값")], ids=repr)
+def test_blank_only_value_counts_as_given(monkeypatch, given, is_set, text):
+    if given is None:
+        monkeypatch.delenv("CORE_SETTINGS_TEST", raising=False)
+    else:
+        monkeypatch.setenv("CORE_SETTINGS_TEST", given)
+    assert (settings.env_is_set("CORE_SETTINGS_TEST"), settings.env_text("CORE_SETTINGS_TEST", "기본")) == (is_set, text)
+
+
 # --- 읽기 ------------------------------------------------------------------
 
 @pytest.mark.parametrize("stored", [{"state": "ok"}, [1, 2], None, "글", 0])

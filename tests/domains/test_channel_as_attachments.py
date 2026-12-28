@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from foms.services.channel_as_attachments import (
+from tests.support.channel_push_paths import (
     last_pushed_max_attachment_id,
     select_as_push_attachments,
 )

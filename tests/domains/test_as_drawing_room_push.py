@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import copy
 
-import foms.api.channel.channel_integration as channel_integration
+from tests.support.channel_push_paths import patch_push
 from db import db_session
 from models import Order
 from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 함께 가져온다
@@ -34,15 +34,15 @@ class _FakeStorage:
 
 def _capture(monkeypatch):
     monkeypatch.setenv("CHANNEL_GROUP_DRAWING_ROOM", "group-drawing-room")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
     captured = {"calls": []}
 
     def _fake_dispatch(event_type, data, raise_on_error=False):
         captured["calls"].append(data)
         return {"success": True, "message_id": f"msg-{len(captured['calls'])}"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
     return captured
 
 

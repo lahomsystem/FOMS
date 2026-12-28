@@ -8,8 +8,8 @@ category='drawing' 첨부 전량이 아니라 ``structured_data['drawing_current
 
 import pytest
 
-import foms.api.channel.channel_integration as channel_integration
-import foms.services.channel_policy as channel_policy
+from tests.support.channel_push_paths import patch_push
+from tests.support.channel_push_paths import policy as channel_policy
 from db import db_session
 from models import Order, OrderAttachment
 from functools import partial
@@ -30,8 +30,8 @@ def _capture_push(monkeypatch):
     """채널톡 전송을 가짜로 바꾸고 dispatch payload 를 잡는다."""
     monkeypatch.setenv("CHANNEL_GROUP_DRAWING", "group-drawing")
     monkeypatch.setenv("CHANNEL_GROUP_DRAWING_ROOM", "group-drawing-room")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _FakeStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _FakeStorage())
 
     captured = {"calls": 0}
 
@@ -40,7 +40,7 @@ def _capture_push(monkeypatch):
         captured["data"] = data
         return {"success": True, "message_id": f"msg-room-{captured['calls']}"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
     return captured
 
 

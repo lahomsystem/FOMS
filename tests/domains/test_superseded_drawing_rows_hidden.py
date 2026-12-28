@@ -18,7 +18,7 @@ from __future__ import annotations
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-import foms.api.channel.channel_integration as channel_integration
+from tests.support.channel_push_paths import patch_push
 from db import db_session, engine
 from foms.services import erp_mobile_order_display as mobile
 from tests.support.construction_home_paths import (
@@ -170,15 +170,15 @@ def test_order_push_to_ordering_room_skips_replaced_drawing(client, monkeypatch)
     oid, keys = _seed_confirmed_after_retransfer()
     _login_admin(client, "superseded_push_admin")
     monkeypatch.setenv("CHANNEL_GROUP_DRAWING", "group-draw")
-    monkeypatch.setattr(channel_integration, "is_configured", lambda: True)
-    monkeypatch.setattr(channel_integration, "get_storage", lambda: _PushStorage())
+    patch_push(monkeypatch, "is_configured", lambda: True)
+    patch_push(monkeypatch, "get_storage", lambda: _PushStorage())
     captured: dict = {}
 
     def _fake_dispatch(event_type, data, raise_on_error=False):
         captured["data"] = data
         return {"success": True, "message_id": "msg-superseded-1"}
 
-    monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
+    patch_push(monkeypatch, "dispatch_order_event", _fake_dispatch)
 
     res = client.post("/api/channel/push-manual",
                       json={"order_id": oid, "text": "발주 텍스트", "push_kind": "drawing"})

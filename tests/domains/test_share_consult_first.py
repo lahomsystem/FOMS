@@ -9,7 +9,8 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services import channel_client, channel_inbound
+from foms.services import channel_client
+from tests.support import channel_inbound_paths as channel_inbound
 from foms.services import kakao_alimtalk as ka
 from models import ChannelInboundEventLog, Order, OrderEvent, OrderShareToken, User
 from tests.support import share_paths as osvc

@@ -2,7 +2,7 @@
 
 import app  # noqa: F401  - 순환 import 회피용 선적재
 
-from foms.api.channel.channel_integration import _rename_drawing_room_files
+from tests.support.channel_push_paths import _rename_drawing_room_files
 
 
 def test_single_file_gets_number_one():
@@ -24,7 +24,7 @@ def test_blank_customer_name_keeps_original():
 
 
 def test_disposition_carries_korean_name():
-    from foms.api.channel.channel_integration import _attachment_disposition
+    from tests.support.channel_push_paths import _attachment_disposition
 
     value = _attachment_disposition('홍길동1.pdf')
     assert value.startswith('attachment; filename="')
@@ -34,7 +34,7 @@ def test_disposition_carries_korean_name():
 def test_drawing_room_url_signed_with_customer_disposition():
     import inspect
 
-    from foms.api.channel import channel_integration as ci
+    from tests.support.channel_push_paths import push_files
 
-    src = inspect.getsource(ci)
+    src = inspect.getsource(push_files)
     assert 'response_content_disposition=_attachment_disposition(' in src

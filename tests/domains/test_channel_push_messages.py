@@ -1,7 +1,7 @@
 
 from db import db_session
 from models import ChannelDeliveryLog, Order
-import foms.services.channel_policy as channel_policy
+from tests.support.channel_push_paths import policy as channel_policy
 from functools import partial
 from tests.support.session_login import login_admin_form
 
@@ -310,7 +310,7 @@ def test_measurement_manager_update_does_not_create_channel_delivery_log(client)
 
 def test_manual_push_blocks_escape_html_special_chars():
     """'<', '&' in ERP text made ChannelTalk reject the block (422 block value not parsable)."""
-    from foms.services.channel_policy import build_message_blocks
+    from tests.support.channel_push_paths import build_message_blocks
 
     blocks = build_message_blocks("manual", {"order_id": 1, "text": "W<1500 & H>2400", "detail_url": "http://x"})
     assert blocks[0]["value"] == "W＜1500 & H＞2400"
