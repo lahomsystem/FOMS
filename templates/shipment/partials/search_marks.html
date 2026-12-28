@@ -20,7 +20,7 @@
 <tr class="table-light text-muted" data-ship-cancelled="{{ c.id }}">
   <td data-col-key="detail" data-label="상세">{{ cancelled_badge() }}</td>
   <td data-label="고객">
-    <div><del>{{ c.customer }}</del></div>
+    <div class="text-wrap text-break"><del>{{ c.customer }}</del></div>
     {% if c.phone %}<small>{{ c.phone|format_phone }}</small>{% endif %}
     <div class="small text-wrap">{{ c.days|join(' · ') or '시공일 미정' }}</div>
   </td>
@@ -28,7 +28,7 @@
   <td data-label="제품">{% for name in c.products %}<div>{{ name }}</div>{% endfor %}</td>
   <td data-col-key="spec"></td>
   <td data-col-key="load"></td>
-  <td data-col-key="address" data-label="현장주소">{{ c.address }}</td>
+  <td data-col-key="address" data-label="현장주소"><div class="text-wrap text-break">{{ c.address }}</div></td>
   <td data-label="시공시간"></td>
   {%- if ready_col %}
   <td data-col-key="ready"></td>
