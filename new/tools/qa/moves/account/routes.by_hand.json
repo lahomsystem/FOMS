@@ -1,0 +1,46 @@
+{
+  "_normalize_next_url": {
+    "why": "영어 설명을 지우고 한국어 한 줄로 바꿨다.",
+    "test": "tests/areas/account/test_login_same.py::test_sign_in"
+  },
+  "_login_locked_response": {
+    "why": "안내 글은 service.py 의 _locked 가 만들고, 여기서는 상태 코드와 Retry-After 만 붙인다.",
+    "test": "tests/areas/account/test_login_same.py::test_locked_after_wrong_passwords"
+  },
+  "_note_login_failure": {
+    "why": "service.py 로 옮기고, 계정 기준과 접속 위치 기준의 기준 횟수와 글을 한 번에 고르게 했다.",
+    "test": "tests/areas/account/test_login_same.py::test_locked_for_the_whole_account"
+  },
+  "update_last_login": {
+    "why": "service.py 로 옮기고, DB 를 여는 줄을 try 밖으로 뺐다. 옛것은 DB 를 못 열면 되감는 줄에서 또 오류가 났다.",
+    "test": "tests/areas/account/test_login_same.py::test_last_login_not_saved"
+  },
+  "login": {
+    "why": "백 줄이 넘어, 로그인해도 되는지 가리는 일은 service.py 의 check_login 으로, 세션을 여는 일은 _sign_in 으로 나눴다.",
+    "test": "tests/areas/account/test_login_same.py::test_refused"
+  },
+  "logout": {
+    "why": "세션을 못 쓰게 하고 저장하는 일을 service.py 의 end_sessions 로 나눴다.",
+    "test": "tests/areas/account/test_login_same.py::test_logout"
+  },
+  "switch_user": {
+    "why": "막는 까닭 고르기 · 세션 바꾸기 · 첫 화면 고르기를 작은 함수로 나눴다.",
+    "test": "tests/areas/account/test_switch_same.py::test_cannot_switch"
+  },
+  "switch_back": {
+    "why": "세션 값을 바꾸는 줄이 switch_user 와 같아 _become 하나로 모았다.",
+    "test": "tests/areas/account/test_switch_same.py::test_switch_and_back"
+  },
+  "register": {
+    "why": "백 줄이 넘어, 검사와 저장은 service.py 의 join 으로 옮기고 주소에는 안내 글과 화면만 남겼다.",
+    "test": "tests/areas/account/test_join_same.py::test_wrong_form"
+  },
+  "password_reset_request": {
+    "why": "요청을 저장하는 일을 service.py 의 ask_password_reset 으로 나눴다.",
+    "test": "tests/areas/account/test_join_same.py::test_reset_request"
+  },
+  "profile": {
+    "why": "이름과 비밀번호를 바꾸는 일을 service.py 의 save_profile 로 나눴다.",
+    "test": "tests/areas/account/test_profile_same.py::test_password"
+  }
+}

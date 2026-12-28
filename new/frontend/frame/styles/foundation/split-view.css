@@ -1,0 +1,219 @@
+/* 목록과 상세를 나란히 놓는 화면. */
+/* 좌우 나눔 화면. 휴대폰 목록, 이 나눔 화면, 옛 데스크톱 화면 셋이 한 DOM 에 있고 CSS 가 하나만 고른다.
+   이 파일은 나눔 화면을 맡는다. 처음에는 숨기고 아래 조건에서만 켜서 다른 화면에 '좌측에서 주문을 선택하세요' 안내가 새지 않게 한다.
+   
+   폭 · 방향 · 입력 장치 → 화면
+   992 미만: 휴대폰
+   992 이상, 세로, 손가락: 휴대폰(12.9인치 세로 1024 포함)
+   992 이상, 가로, 손가락: 옛 PC 화면 + 72px 옆 메뉴(태블릿)
+   992~1365.98, 마우스나 없음: 나눔(좁은 데스크톱 창)
+   1366 이상, 마우스나 없음: 데스크톱(FHD 125% 노트북 포함)
+   
+   켜는 조건에는 방향 조건을 넣지 않는다. 세로 방향 글자는 tests/domains/test_p2_gate.py 가 막는다.
+   세로 화면을 가리는 덮개는 두지 않는다. html[data-foms-shell] 로 손수 고르면 이 표보다 앞선다(파일 끝). */
+
+.foms-split-shell {
+  display: block;
+  /* 격자 모양은 기본 규칙에 둔다. 손으로 나눔 화면을 골라도 바르게 놓인다. 아래에서 display: grid 를 주기 전에는 아무 일도 안 한다. */
+  grid-template-columns: 72px 360px minmax(0, 1fr);
+  /* 줄 높이를 화면에 묶는다. auto 로 두면 목록이 긴 만큼 줄이 늘어나, 목록도 못 굴리고 옆 칸의 [저장]도 화면 아래로 잘린다. */
+  grid-template-rows: minmax(0, 1fr);
+  min-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 4rem);
+  background: var(--foms-surface-overlay, #f3f4f6);
+}
+
+/* 옆 칸의 주문 화면(iframe). 스스로 구르고, 다 열릴 때까지는 그 자리에 주문 요약을 보여 준다. */
+.foms-split-detail__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  visibility: hidden;
+}
+
+.foms-split-detail.is-loaded .foms-split-detail__frame {
+  visibility: visible;
+}
+
+.foms-split-detail.is-loaded .foms-split-detail-placeholder {
+  display: none;
+}
+
+.foms-split-enabled {
+  width: 100%;
+  min-width: 0;
+  /* 처음에는 숨기고 아래 조건에서만 켠다. 휴대폰 · 데스크톱 · 세로 화면이 한꺼번에 숨는다.
+     이 규칙은 켜는 @media 보다 반드시 앞에 있어야 한다. 선택자 세기가 같아 뒤에 두면 992~1365px 가 빈 화면이 된다
+     (test_tablet_shell_t0_contract.py::test_split_base_hide_precedes_opt_in 이 지킨다). */
+  display: none;
+}
+
+/* 좁은 데스크톱 창(992~1365.98px, 마우스나 입력 장치 없음)에서만 켠다. 방향 조건은 쓰지 않는다.
+   손가락 태블릿은 가로면 PC 화면 + 옆 메뉴, 세로면 휴대폰 화면이다. */
+@media
+  (min-width: 992px) and (max-width: 1365.98px) and (pointer: fine),
+  (min-width: 992px) and (max-width: 1365.98px) and (pointer: none) {
+  .foms-split-enabled {
+    display: block;
+  }
+
+  .foms-split-shell {
+    display: grid;
+    /* 셸 높이를 화면에 맞추고 넘치는 것은 잘라, 각 칸(옆 메뉴 · 목록 · 상세)이 자기 안에서 스크롤하게 한다.
+       그러지 않으면 격자 줄이 가장 긴 칸만큼 커져 옆 메뉴의 overflow-y 가 듣지 않고, 긴 권한 메뉴가 페이지를 민다. */
+    height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 4rem);
+    overflow: hidden;
+  }
+
+  .foms-split-shell .erp-mobile-shell-chrome .erp-mobile-bottom-nav {
+    display: none;
+  }
+
+  .foms-split-side-tab {
+    border-right: 1px solid var(--foms-border-subtle, #e5e7eb);
+    background: var(--foms-surface-raised, #fff);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: var(--foms-space-3, 12px);
+    gap: 4px;
+    /* 권한 메뉴가 다 나오면(최대 10개) 낮은 가로 화면을 넘는다. 셸을 늘리지 않고 옆 메뉴 안에서 스크롤한다. */
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .foms-split-side-tab__item {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+
+  .foms-split-side-tab__item.is-active {
+    color: var(--foms-interactive-primary, #2563eb);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    background: var(--foms-color-brand-50, #eff6ff);
+  }
+
+  .foms-split-side-tab__item.is-active::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--foms-interactive-primary, #2563eb);
+    border-radius: 0 4px 4px 0;
+  }
+
+  .foms-split-side-tab__icon {
+    font-size: calc(22px * var(--foms-fs, 1));
+  }
+
+  .foms-split-master__head {
+    flex-shrink: 0;
+    padding: var(--foms-space-3, 12px) var(--foms-space-4, 16px);
+    border-bottom: 1px solid var(--foms-border-subtle, #e5e7eb);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--foms-space-2, 8px);
+  }
+
+  .foms-split-master__title {
+    font-size: var(--foms-font-size-lg, 1.125rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    margin: 0;
+  }
+
+  .foms-split-master__count {
+    font-size: 0.8125rem;
+    color: var(--foms-text-tertiary, #6b7280);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .foms-split-master {
+    display: block; /* 카드를 세로로 쌓는다. 물려받은 가로 배치를 덮는다. */
+    border-right: 1px solid var(--foms-border-subtle, #e5e7eb);
+    /* min-height: 0 이어야 격자 칸이 내용보다 작아져 목록 칸 안에서 스크롤된다. */
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--foms-surface-base, #fff);
+  }
+
+  .foms-split-detail {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--foms-surface-base, #fff);
+  }
+
+  .foms-master-card {
+    display: block;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--foms-border-subtle, #e5e7eb);
+    text-decoration: none;
+    color: inherit;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+  }
+
+  .foms-master-card__topline,
+  .foms-master-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .foms-master-card__stage {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--foms-interactive-primary, #2563eb);
+  }
+
+  .foms-master-card__id {
+    font-size: 0.75rem;
+    color: var(--foms-text-tertiary, #6b7280);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .foms-master-card.is-active {
+    background: var(--foms-color-brand-50, #eff6ff);
+    border-left-color: var(--foms-interactive-primary, #2563eb);
+  }
+
+  .foms-master-card__title {
+    font-weight: 600;
+    font-size: 0.9375rem;
+    margin-top: 4px;
+  }
+
+  .foms-master-card__subtitle {
+    margin-top: 2px;
+    font-size: 0.8125rem;
+    color: var(--foms-text-secondary, #4b5563);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .foms-master-card__meta {
+    margin-top: 6px;
+    font-size: 0.8125rem;
+    color: var(--foms-text-tertiary, #6b7280);
+  }
+}
+
+/* 손으로 화면 고르기(html[data-foms-shell]). foms-shell-mode-boot.js 가 localStorage 의 foms_shell_mode 를 첫 그림 전에 붙인다.
+   강제 표시로 화면 크기와 상관없이 고른 것이 이긴다. 이 파일은 나눔 화면만 맡고 휴대폰 · 데스크톱은 foms-shell.css 가 맡는다. */
+html[data-foms-shell="desktop"] .foms-split-enabled {
+  display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+}
+
+html[data-foms-shell="split"] .foms-split-enabled {
+  display: block !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+
+html[data-foms-shell="split"] .foms-split-shell {
+  display: grid !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}

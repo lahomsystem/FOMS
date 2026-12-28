@@ -1,0 +1,49 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}구역 스위치{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h1 class="h4 mb-3">구역 스위치</h1>
+  <p class="text-muted">새로 쓴 코드에 문제가 있으면 [옛 코드]로 바꿔 주세요. 배포하지 않아도 몇 초 안에 되돌아갑니다.</p>
+
+  {% if broken %}
+  <div class="alert alert-danger" role="alert">
+    <p class="mb-1">새 코드를 불러오지 못한 구역이 있습니다. 이 구역은 스위치와 상관없이 옛 코드로 돕니다.</p>
+    <ul class="mb-0">
+      {% for area, error in broken.items() %}
+      <li>{{ area }}: {{ error }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% for area, title, now in switches %}
+  <form method="post" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <input type="hidden" name="area" value="{{ area }}">
+    <strong class="me-2">{{ title }}</strong>
+    {% for mode, label in modes.items() %}
+    <button name="mode" value="{{ mode }}" class="btn {{ 'btn-primary' if mode == now else 'btn-outline-primary' }}"
+            {% if mode == now %}aria-current="true"{% endif %}>{{ label }}</button>
+    {% endfor %}
+    {% if not has_page(area) %}
+    <p class="w-100 mb-0 text-muted">화면이 따로 없는 구역입니다. [관리자만 새 코드]로 두면 관리자가 화면에서 하는 일에만 새 코드를 쓰고, 밤 작업처럼 저절로 도는 일은 옛 코드로 돕니다. 저절로 도는 일에만 쓰는 구역이라면 [옛 코드]와 다르지 않습니다.</p>
+    {% endif %}
+  </form>
+  {% else %}
+  <p>아직 새 코드로 바꿀 구역이 없습니다.</p>
+  {% endfor %}
+
+  {% if has_new_login or is_login_previewed %}
+  <form method="post" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <strong class="me-2">새 로그인 화면 먼저 보기</strong>
+    {% if is_login_previewed %}
+    <button name="login_preview" value="off" class="btn btn-outline-primary">그만 보기</button>
+    {% else %}
+    <button name="login_preview" value="on" class="btn btn-outline-primary">이 브라우저에서 하루 동안 보기</button>
+    {% endif %}
+    <p class="w-100 mb-0 text-muted">로그인하기 전에는 누가 관리자인지 알 수 없어서, [관리자만 새 코드]로 두어도 로그인 화면은 옛 화면 그대로 나옵니다. 단추를 누르면 이 브라우저에서만 새 로그인 화면이 나오고, 하루가 지나면 저절로 옛 화면으로 돌아갑니다.</p>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

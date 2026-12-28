@@ -1,0 +1,18 @@
+{
+ "templates/auth/login.html": {
+  "why": "화면 안 모양은 frontend/account/login.css 로 옮기고 싣는 줄만 남겼다. 주석 한 줄뿐이던 script 덩이는 뺐다.",
+  "test": "tests/areas/account/test_templates_same.py::test_new_screen_matches_old"
+ },
+ "templates/auth/register.html": {
+  "why": "화면 안 모양은 frontend/account/register.css 로 옮기고 싣는 줄만 남겼다.",
+  "test": "tests/areas/account/test_templates_same.py::test_new_screen_matches_old"
+ },
+ "templates/auth/password_reset_request.html": {
+  "why": "화면 안 모양은 frontend/account/password-reset.css 로 옮기고 싣는 줄만 남겼다.",
+  "test": "tests/areas/account/test_templates_same.py::test_new_screen_matches_old"
+ },
+ "templates/auth/profile.html": {
+  "why": "화면 안 모양은 frontend/account/profile.css 로, 스크립트는 frontend/account/main.ts 로 옮기고 싣는 줄만 남겼다.",
+  "test": "tests/areas/account/test_templates_same.py::test_new_screen_matches_old"
+ }
+}

@@ -1,0 +1,16 @@
+{# 화면 아래에 잠깐 떴다 사라지는 안내 글. #}
+<div
+  id="foms-alpine-toast-root"
+  x-data
+  x-cloak
+  aria-live="polite"
+  aria-atomic="true"
+>
+  <div
+    class="foms-alpine-toast"
+    x-show="$store.fomsToast.visible"
+    x-transition.opacity
+    x-text="$store.fomsToast.message"
+    role="status"
+  ></div>
+</div>

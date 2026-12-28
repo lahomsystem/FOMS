@@ -1,0 +1,182 @@
+{
+  "static/js/foms/foms-reason-sheet.js:PT": {
+    "why": "영어 화면용 글 바꾸기를 translated 로 이름을 바꿨고, 영어 도구는 ask 로 찾는다.",
+    "test": "tests/frontend/frame/pieces-reason-sheet.test.ts::열고 고르고 확인하는 일이 옛것과 같다"
+  },
+  "static/js/foms/foms-reason-sheet.js:setError": {
+    "why": "타입을 붙이고 translated 를 부른다. 안내 상자는 textContent 를 비워 지운다.",
+    "test": "tests/frontend/frame/pieces-reason-sheet.test.ts::열고 고르고 확인하는 일이 옛것과 같다"
+  },
+  "static/js/foms/foms-reason-sheet.js:setNotice": {
+    "why": "타입을 붙이고 translated 를 부른다. 안내 상자는 textContent 를 비워 지운다.",
+    "test": "tests/frontend/frame/pieces-reason-sheet.test.ts::열고 고르고 확인하는 일이 옛것과 같다"
+  },
+  "static/js/foms/foms-reason-sheet.js:setText": {
+    "why": "타입을 붙이고 translated 를 부른다. 안내 상자는 textContent 를 비워 지운다.",
+    "test": "tests/frontend/frame/pieces-reason-sheet.test.ts::열고 고르고 확인하는 일이 옛것과 같다"
+  },
+  "static/js/foms/foms-reason-sheet.js:renderReasons": {
+    "why": "고를 칸 하나를 만드는 일을 option 으로 나눴다.",
+    "test": "tests/frontend/frame/pieces-reason-sheet.test.ts::열고 고르고 확인하는 일이 옛것과 같다"
+  },
+  "static/js/foms/foms-reason-sheet.js:syncSelection": {
+    "why": "창의 상태를 직접 고치지 않고 고른 값을 돌려준다.",
+    "test": "tests/frontend/frame/pieces-reason-sheet.test.ts::열고 고르고 확인하는 일이 옛것과 같다"
+  },
+  "static/js/foms/foms-reason-sheet.js:SHEET_SEL": {
+    "why": "이름을 SHEET 로 바꿨다.",
+    "test": "tests/frontend/frame/pieces-reason-sheet.test.ts::열고 고르고 확인하는 일이 옛것과 같다"
+  },
+  "static/js/foms/foms-reason-sheet.js:getSheet": {
+    "why": "타입을 붙인 한 줄 함수다.",
+    "test": "tests/frontend/frame/pieces-reason-sheet.test.ts::열고 고르고 확인하는 일이 옛것과 같다"
+  },
+  "static/js/foms/foms-reason-sheet.js:open": {
+    "why": "영어 글 바꾸기 · 적는 칸 비우기 · 창 보이기를 함수로 나눴다. 초점 주기를 감싸던 빈 catch 는 뺐다.",
+    "test": "tests/frontend/frame/pieces-reason-sheet.test.ts::열고 고르고 확인하는 일이 옛것과 같다"
+  },
+  "static/js/foms/foms-reason-sheet.js:submit": {
+    "why": "타입을 붙였고, 초점 주기를 감싸던 빈 catch 는 뺐다.",
+    "test": "tests/frontend/frame/pieces-reason-sheet.test.ts::열고 고르고 확인하는 일이 옛것과 같다"
+  },
+  "static/js/foms/foms-qr-scan.js:revealTriggers": {
+    "why": "타입을 붙이고 틀 글을 MARKUP 으로 뺐다.",
+    "test": "tests/frontend/frame/pieces-qr-scan.test.ts::읽은 글을 옛것과 똑같이 다룬다"
+  },
+  "static/js/foms/foms-qr-scan.js:buildOverlay": {
+    "why": "타입을 붙이고 틀 글을 MARKUP 으로 뺐다.",
+    "test": "tests/frontend/frame/pieces-qr-scan.test.ts::읽은 글을 옛것과 똑같이 다룬다"
+  },
+  "static/js/foms/foms-qr-scan.js:setHint": {
+    "why": "타입을 붙이고 틀 글을 MARKUP 으로 뺐다.",
+    "test": "tests/frontend/frame/pieces-qr-scan.test.ts::읽은 글을 옛것과 똑같이 다룬다"
+  },
+  "static/js/foms/foms-qr-scan.js:stopScan": {
+    "why": "타입을 붙이고 틀 글을 MARKUP 으로 뺐다.",
+    "test": "tests/frontend/frame/pieces-qr-scan.test.ts::읽은 글을 옛것과 똑같이 다룬다"
+  },
+  "static/js/foms/foms-qr-scan.js:handleResult": {
+    "why": "열 주소를 가리는 일을 orderPath 로 나눴다.",
+    "test": "tests/frontend/frame/pieces-qr-scan.test.ts::읽은 글을 옛것과 똑같이 다룬다"
+  },
+  "static/js/foms/foms-qr-scan.js:detectLoop": {
+    "why": "인식기 만들기를 makeDetector 로 나누고, 인식기를 인자로 넘긴다.",
+    "test": "tests/frontend/frame/pieces-qr-scan.test.ts::읽은 글을 옛것과 똑같이 다룬다"
+  },
+  "static/js/foms/foms-qr-scan.js:startScan": {
+    "why": "인식기 만들기를 makeDetector 로 나누고, 인식기를 인자로 넘긴다.",
+    "test": "tests/frontend/frame/pieces-qr-scan.test.ts::읽은 글을 옛것과 똑같이 다룬다"
+  },
+  "static/js/foms/voice-input.js:SpeechRecognition": {
+    "why": "이름을 speech 로 바꿨다. 인식기가 있을 때만 install 을 부른다.",
+    "test": "tests/frontend/frame/pieces-voice.test.ts::로 옛것과 똑같이 붙이고 적는다"
+  },
+  "static/js/foms/voice-input.js:resolveWrap": {
+    "why": "타입을 붙이고, 단추 만들기 · 듣기 · 적기를 함수로 나눴다.",
+    "test": "tests/frontend/frame/pieces-voice.test.ts::로 옛것과 똑같이 붙이고 적는다"
+  },
+  "static/js/foms/voice-input.js:attachMic": {
+    "why": "타입을 붙이고, 단추 만들기 · 듣기 · 적기를 함수로 나눴다.",
+    "test": "tests/frontend/frame/pieces-voice.test.ts::로 옛것과 똑같이 붙이고 적는다"
+  },
+  "static/js/foms/voice-input.js:isWizardVoiceTarget": {
+    "why": "타입을 붙이고, 단추 만들기 · 듣기 · 적기를 함수로 나눴다.",
+    "test": "tests/frontend/frame/pieces-voice.test.ts::로 옛것과 똑같이 붙이고 적는다"
+  },
+  "static/js/foms/voice-input.js:attachWizard": {
+    "why": "인식기가 있을 때만 도는 install 안에 두었다.",
+    "test": "tests/frontend/frame/pieces-voice.test.ts::로 옛것과 똑같이 붙이고 적는다"
+  },
+  "static/js/foms/voice-input.js:init": {
+    "why": "인식기가 있을 때만 도는 install 안에 두었다.",
+    "test": "tests/frontend/frame/pieces-voice.test.ts::로 옛것과 똑같이 붙이고 적는다"
+  },
+  "static/js/foms/kv-copy.js:toast": {
+    "why": "상자 만들기를 makeBox 로 나누고, 안내 글 도구는 ask 로 찾는다.",
+    "test": "tests/frontend/frame/pieces-taps.test.ts::클립보드 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:MQ": {
+    "why": "이름을 small 로 바꿨다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:COARSE": {
+    "why": "이름을 coarse 로 바꿨다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:sheet": {
+    "why": "창의 네 요소를 panel 하나로 묶고 ensurePanel 이 돌려준다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:backdrop": {
+    "why": "창의 네 요소를 panel 하나로 묶고 ensurePanel 이 돌려준다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:titleEl": {
+    "why": "창의 네 요소를 panel 하나로 묶고 ensurePanel 이 돌려준다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:bodyEl": {
+    "why": "창의 네 요소를 panel 하나로 묶고 ensurePanel 이 돌려준다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:ensureSheet": {
+    "why": "창의 네 요소를 panel 하나로 묶고 ensurePanel 이 돌려준다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:currentSel": {
+    "why": "이름을 current 로 바꿨다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:touchSel": {
+    "why": "손가락이 닿은 칸과 자리를 touched 하나로 묶었다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:touchX": {
+    "why": "손가락이 닿은 칸과 자리를 touched 하나로 묶었다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:touchY": {
+    "why": "손가락이 닿은 칸과 자리를 touched 하나로 묶었다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:isTarget": {
+    "why": "고를 칸을 가리는 두 함수를 targetOf 하나로 모았다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:isVisible": {
+    "why": "고를 칸을 가리는 두 함수를 targetOf 하나로 모았다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:onEsc": {
+    "why": "이름을 onEscape 로 바꿨다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:labelFor": {
+    "why": "글을 뽑는 일을 textOf 로 모았다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:open": {
+    "why": "고를 칸 단추 만들기를 optionButton 과 choose 로 나눴다. 초점 빼기를 감싸던 빈 catch 는 뺐다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:close": {
+    "why": "panel 을 쓰고, 초점 주기를 감싸던 빈 catch 는 뺐다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:onPointer": {
+    "why": "타입을 붙이고 targetOf 를 부른다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:onTouchStart": {
+    "why": "타입을 붙이고 targetOf 를 부른다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:onTouchEnd": {
+    "why": "타입을 붙이고 targetOf 를 부른다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  },
+  "static/js/components/foms-mobile-select.js:onKey": {
+    "why": "타입을 붙이고 targetOf 를 부른다.",
+    "test": "tests/frontend/frame/pieces-mobile-select.test.ts::좁은 화면 %s, 터치 %s: 옛것과 같다"
+  }
+}

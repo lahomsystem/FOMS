@@ -1,0 +1,186 @@
+{
+ "static/js/foms/foms-drawing-alert.js:unbindPrime": {
+  "why": "타입을 붙이고 화살표 함수로 썼다. 떼는 듣기는 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::%s 인 소리 장치로 울린다"
+ },
+ "static/js/foms/foms-drawing-alert.js:primeAudio": {
+  "why": "소리 내는 일을 tone 으로 떼고, 빈 catch 는 까닭을 적고 끝낸다. 음 높이 · 크기 · 길이와 다시 시도하는 때는 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::%s 인 소리 장치로 울린다"
+ },
+ "static/js/foms/foms-drawing-alert.js:beep": {
+  "why": "소리 내는 일을 tone 으로 떼고, 빈 catch 는 까닭을 적고 끝낸다. 음 높이 · 크기 · 길이와 다시 시도하는 때는 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::%s 인 소리 장치로 울린다"
+ },
+ "static/js/foms/foms-drawing-alert.js:esc": {
+  "why": "새 코드의 html 꼬리표로 바꿔 쓴다. 바꾸는 글자는 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::확인창을 띄우고 차례로 확인한다"
+ },
+ "static/js/foms/foms-drawing-alert.js:deepLink": {
+  "why": "타입을 붙였다. 만드는 주소와 시각 글은 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::확인창을 띄우고 차례로 확인한다"
+ },
+ "static/js/foms/foms-drawing-alert.js:shortTime": {
+  "why": "타입을 붙였다. 만드는 주소와 시각 글은 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::확인창을 띄우고 차례로 확인한다"
+ },
+ "static/js/foms/foms-drawing-alert.js:postState": {
+  "why": "알림 쓰기 창구와 종 배지는 ask 로 찾는다. 부르는 주소 · 머리글 · 순서는 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::소켓은 한 번만 잇고, 적는 길이 막혀도 넘어간다"
+ },
+ "static/js/foms/foms-drawing-alert.js:ensureRoot": {
+  "why": "창을 만들고 채우는 일을 따로 두고 작은 함수로 나눴다. 단추가 할 일은 받아서 건다. 보이는 글과 속성은 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::확인창을 띄우고 차례로 확인한다"
+ },
+ "static/js/foms/foms-drawing-alert.js:fill": {
+  "why": "창을 만들고 채우는 일을 따로 두고 작은 함수로 나눴다. 단추가 할 일은 받아서 건다. 보이는 글과 속성은 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::확인창을 띄우고 차례로 확인한다"
+ },
+ "static/js/foms/foms-drawing-alert.js:render": {
+  "why": "창을 만들고 채우는 일을 따로 두고 작은 함수로 나눴다. 단추가 할 일은 받아서 건다. 보이는 글과 속성은 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::확인창을 띄우고 차례로 확인한다"
+ },
+ "static/js/foms/foms-drawing-alert.js:ensureNoticeStack": {
+  "why": "타입을 붙였다. 만드는 칸은 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::쪽지는 닫거나 열면 읽음으로 적는다"
+ },
+ "static/js/foms/foms-drawing-alert.js:notice": {
+  "why": "카드 만드는 일을 addNotice 로 떼고, 이미 뜬 것을 거르는 일은 도면 알림 파일이 한다. 글과 읽음 적기는 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::쪽지는 닫거나 열면 읽음으로 적는다"
+ },
+ "static/js/foms/foms-drawing-alert.js:emit": {
+  "why": "빈 catch 를 둘 수 없어 try 를 뺐다. 알림을 보내는 일은 오류를 던지지 않는다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::확인창을 띄우고 차례로 확인한다"
+ },
+ "static/js/foms/foms-drawing-alert.js:acknowledge": {
+  "why": "닫을지는 객체 대신 참 · 거짓으로 받는다. 확인 · 읽음을 적는 순서는 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::확인창을 띄우고 차례로 확인한다"
+ },
+ "static/js/foms/foms-drawing-alert.js:show": {
+  "why": "열쇠 뽑기와 거르기를 keyOf · claim 으로 나눴다. 덮는 때와 줄 세우는 때는 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::도면끼리는 덮고, 다른 탭에서 확인한 것은 닫는다"
+ },
+ "static/js/foms/foms-drawing-alert.js:dismiss": {
+  "why": "타입을 붙였다. 닫고 거르는 일은 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::도면끼리는 덮고, 다른 탭에서 확인한 것은 닫는다"
+ },
+ "static/js/foms/foms-drawing-alert.js:handle": {
+  "why": "타입을 붙였다. 갈림은 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::쪽지는 닫거나 열면 읽음으로 적는다"
+ },
+ "static/js/foms/foms-drawing-alert.js:bindSocket": {
+  "why": "타입을 붙였다. 한 번만 잇는 표시는 같다.",
+  "test": "tests/frontend/frame/pieces-drawing-alert.test.ts::소켓은 한 번만 잇고, 적는 길이 막혀도 넘어간다"
+ },
+ "static/js/foms/graft-cells.js:request": {
+  "why": "타입을 붙이고 머리글 합치기를 펼침으로 썼다. 돌려주는 모양과 오류 글은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::%s에게는 보이지 않는다"
+ },
+ "static/js/foms/graft-cells.js:loadBadge": {
+  "why": "흩어져 있던 값을 kept 한 곳에 담았다. 배지를 한 번만 묻는 것은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:badge": {
+  "why": "흩어져 있던 값을 kept 한 곳에 담았다. 배지를 한 번만 묻는 것은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:badgeAsk": {
+  "why": "흩어져 있던 값을 kept 한 곳에 담았다. 배지를 한 번만 묻는 것은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:known": {
+  "why": "흩어져 있던 값을 kept 한 곳에 담았다. 배지를 한 번만 묻는 것은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:all": {
+  "why": "타입을 붙이고 kept 에서 읽는다. 보이는 수와 글은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:on": {
+  "why": "타입을 붙이고 kept 에서 읽는다. 보이는 수와 글은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:countText": {
+  "why": "타입을 붙이고 kept 에서 읽는다. 보이는 수와 글은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:paintBadges": {
+  "why": "타입을 붙이고 kept 에서 읽는다. 보이는 수와 글은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:paintSlot": {
+  "why": "칩 글 만들기를 chipText · fillChip 으로 나눴다. 칸마다 보이는 글과 속성은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:waiting": {
+  "why": "타입을 붙였다. 고르는 자리는 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:fillSlots": {
+  "why": "서버에 묻는 일을 loadProposals 로 떼었다. 겹치는 번호를 빼고 100개씩 묻는 것은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::백 개씩 묻는다"
+ },
+ "static/js/foms/graft-cells.js:scanSoon": {
+  "why": "타입을 붙였다. 150밀리초 모았다가 훑는 것은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/graft-cells.js:settled": {
+  "why": "kept 의 배지를 비운다. 거두는 단추와 칩은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::승인 답이 %s"
+ },
+ "static/js/foms/graft-cells.js:approve": {
+  "why": "거절된 답을 가르는 일을 approveRefused 로 나눴다. 갈림과 글은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::승인 답이 %s"
+ },
+ "static/js/foms/graft-cells.js:reject": {
+  "why": "주소 만들기를 proposalUrl 로 함께 쓴다. 보내는 값은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::거절 답이 %s"
+ },
+ "static/js/foms/graft-cells.js:bringsSlot": {
+  "why": "타입을 붙였다. 새 자리를 알아보는 법은 같다.",
+  "test": "tests/frontend/frame/pieces-graft-cells.test.ts::배지와 칩을 채우고 새 자리만 다시 묻는다"
+ },
+ "static/js/foms/photo-capture.js:acceptsImages": {
+  "why": "카메라가 아닌 확장자 목록을 NOT_CAMERA 로 올리고 함께 쓴다. 거르는 차례와 답은 같다.",
+  "test": "tests/frontend/frame/pieces-photo-capture.test.ts::손가락 화면 %s 에서 단추와 칸이 같게 움직인다"
+ },
+ "static/js/foms/photo-capture.js:shouldUseEnvironmentCapture": {
+  "why": "카메라가 아닌 확장자 목록을 NOT_CAMERA 로 올리고 함께 쓴다. 거르는 차례와 답은 같다.",
+  "test": "tests/frontend/frame/pieces-photo-capture.test.ts::손가락 화면 %s 에서 단추와 칸이 같게 움직인다"
+ },
+ "static/js/foms/photo-capture.js:applyEnvironmentCapture": {
+  "why": "타입을 붙였다. 붙이는 칸은 같다.",
+  "test": "tests/frontend/frame/pieces-photo-capture.test.ts::손가락 화면 %s 에서 단추와 칸이 같게 움직인다"
+ },
+ "static/js/foms/photo-capture.js:isCoarsePointer": {
+  "why": "빈 값을 잡는 catch 를 짧게 썼다. 답은 같다.",
+  "test": "tests/frontend/frame/pieces-photo-capture.test.ts::손가락을 못 물으면 마우스로 본다"
+ },
+ "static/js/foms/photo-capture.js:showDesktopPasteControls": {
+  "why": "더하기 · 빼기 if 를 classList.toggle 로 썼다. 결과 class 는 같다.",
+  "test": "tests/frontend/frame/pieces-photo-capture.test.ts::손가락 화면 %s 에서 단추와 칸이 같게 움직인다"
+ },
+ "static/js/foms/photo-capture.js:bindPhotoCaptureWidget": {
+  "why": "고른 파일을 넘기는 일을 handOver 로 떼고 받을 창은 ask 로 찾는다. 단추가 하는 일은 같다.",
+  "test": "tests/frontend/frame/pieces-photo-capture.test.ts::손가락 화면 %s 에서 단추와 칸이 같게 움직인다"
+ },
+ "static/js/foms/photo-capture.js:initAsReceiveModalFocus": {
+  "why": "있는지 묻는 if 를 ?. 로 썼다. 초점이 가는 단추는 같다.",
+  "test": "tests/frontend/frame/pieces-photo-capture.test.ts::손가락 화면 %s 에서 단추와 칸이 같게 움직인다"
+ },
+ "static/js/foms/photo-capture.js:initPhotoCapture": {
+  "why": "새 칸을 지켜보는 일을 watchNewFields 로 나눴다. 지켜보는 범위는 같다.",
+  "test": "tests/frontend/frame/pieces-photo-capture.test.ts::손가락 화면 %s 에서 단추와 칸이 같게 움직인다"
+ },
+ "static/js/foms/as-kind-toggle.js:syncCategoryLinked": {
+  "why": "타입을 붙였다. 숨기는 조건은 같다.",
+  "test": "tests/frontend/frame/pieces-as-kind.test.ts::누른 칸을 돌려주고 분류에 따라 보인다"
+ },
+ "static/js/foms/partner-order-filter.js:refreshLinks": {
+  "why": "타입을 붙였다. 만드는 링크 주소는 같다.",
+  "test": "tests/frontend/frame/pieces-partner-filter.test.ts::%s 에서 링크를 지금 주소로 고친다"
+ },
+ "static/js/foms/partner-order-filter.js:openMobileSheet": {
+  "why": "창 만들기를 header · body · buildSheet 로 나눴다. 속성 적는 차례만 다르고 모양과 글은 같다.",
+  "test": "tests/frontend/frame/pieces-partner-filter.test.ts::%s 에서 링크를 지금 주소로 고친다"
+ }
+}

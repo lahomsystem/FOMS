@@ -1,0 +1,16 @@
+/* ── 태블릿 가로 시공 작업 모드 ──
+   옛 시공 작업 표(.foms-construction-legacy-queue)를 3칸 작업 화면(.foms-construction-workmode)으로 바꾼다.
+   왼쪽 시간 순 목록, 가운데 도면 · 현장 보기, 오른쪽 완료 확인. 서버 데이터는 그대로 쓴다.
+   숨길 창은 HTML hidden 속성으로 바꾸므로 이 파일은 [hidden] 을 덮지 않는다.
+   
+   조건: body.erp-mobile-v2-layout, (min-width: 992px) and (orientation: landscape) and (pointer: coarse).
+   세로 방향 조건은 쓰지 않는다(세로는 휴대폰 셸). 불러오는 곳은 css_bundles/foms-tablet-bundle.html.
+   
+   어느 화면에서도 둘 다 숨지 않는다
+   휴대폰: 둘 다 숨고 셸 화면 / PC: 표 / 태블릿 가로: 작업 모드 / 태블릿 가로(기능 끔): 표
+   '표 숨김'과 '작업 모드 보임'은 같은 조건 안에 둔다. 기본 display: none 은 보이는 display: flex 보다 앞에 적는다. */
+
+/* 태블릿 조건 밖에서는 작업 모드를 숨긴다. 표는 원래대로 보인다. */
+.foms-construction-workmode {
+  display: none;
+}

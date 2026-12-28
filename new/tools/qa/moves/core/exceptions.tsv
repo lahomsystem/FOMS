@@ -1,0 +1,4 @@
+손으로 나눔	foms/services/request_write_guard.py:_REPO_ROOT	파일이 한 층 더 깊은 폴더로 가서 저장소 맨 위까지 올라가는 층을 하나 늘렸다. 가리키는 폴더는 같다 (tests/domains/test_core_guard.py::test_the_list_of_unguarded_addresses_is_the_one_in_the_repository)
+손으로 나눔	foms/services/request_write_guard.py:_MANIFEST_PATH	_REPO_ROOT 를 고친 까닭과 같다. 읽는 파일이 같다 (tests/domains/test_core_guard.py::test_the_list_of_unguarded_addresses_is_the_one_in_the_repository)
+손으로 나눔	foms/services/request_write_guard.py:load_write_guard_manifest	_REPO_ROOT 를 고친 까닭과 같다. 읽는 파일이 같다 (tests/domains/test_core_guard.py::test_the_list_of_unguarded_addresses_is_the_one_in_the_repository)
+손으로 나눔	foms/services/request_write_guard.py:register_write_guard	_REPO_ROOT 를 고친 까닭과 같다. 읽는 파일이 같다 (tests/domains/test_core_guard.py::test_the_list_of_unguarded_addresses_is_the_one_in_the_repository)

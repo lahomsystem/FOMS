@@ -1,0 +1,290 @@
+{
+ "_REPO_ROOT": {
+  "why": "파일이 한 층 더 깊은 폴더로 가서 저장소 맨 위까지 올라가는 층을 하나 늘렸다. 가리키는 폴더는 같다.",
+  "test": "tests/domains/test_core_guard.py::test_the_list_of_unguarded_addresses_is_the_one_in_the_repository"
+ },
+ "_MANIFEST_PATH": {
+  "why": "_REPO_ROOT 를 고친 까닭과 같다. 읽는 파일이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_the_list_of_unguarded_addresses_is_the_one_in_the_repository"
+ },
+ "load_write_guard_manifest": {
+  "why": "_REPO_ROOT 를 고친 까닭과 같다. 읽는 파일이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_the_list_of_unguarded_addresses_is_the_one_in_the_repository"
+ },
+ "register_write_guard": {
+  "why": "_REPO_ROOT 를 고친 까닭과 같고, 토큰 없이 받는 주소를 _exempt 에 담는다. 거는 확인과 넘기는 이름이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_every_saving_address_is_blocked_without_a_token"
+ },
+ "F": {
+  "why": "화면 함수의 꼴을 적는 타입 이름이다. Callable 을 collections.abc 에서 부르는 것만 다르고 돌 때 하는 일은 없다.",
+  "test": "tests/domains/test_core_guard.py::test_the_old_way_of_guarding_still_guards"
+ },
+ "_EXEMPT_ENDPOINTS": {
+  "why": "함수 안에서 global 로 바꾸던 값을 _exempt.endpoints 에 담았다. 켜질 때 한 번 채우고 요청마다 읽는 것이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_every_saving_address_is_blocked_without_a_token"
+ },
+ "_same_origin": {
+  "why": "두 줄로 나눠 견주던 것을 한 줄로 적었다. 견주는 두 글이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_a_right_token_still_needs_the_right_place"
+ },
+ "_session_user_id": {
+  "why": "칸 이름을 받는 _session_id_of 로 바꾸어 바꿔 보는 관리자 번호도 같은 함수로 읽는다. 숫자가 아니면 None 인 것이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_whose_token_is_taken"
+ },
+ "_audit_block": {
+  "why": "사용자 번호를 읽는 함수의 이름만 바뀌었다. 로그 글과 보안 기록의 칸이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_a_right_token_still_needs_the_right_place"
+ },
+ "require_same_origin_write": {
+  "why": "남의 곳에서 온 요청인지 보는 줄을 _foreign_source 로, 막는 글을 _refusal 로 뺐다. 보는 차례와 답이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_the_old_way_of_guarding_still_guards"
+ },
+ "_derived_seed": {
+  "why": "둘을 _seed_for 하나로 합쳤다. 씨앗을 만드는 셈이 같아 이미 내준 토큰을 그대로 받는다.",
+  "test": "tests/domains/test_core_guard.py::test_tokens_already_on_open_screens_keep_working"
+ },
+ "_derive_seed_for": {
+  "why": "둘을 _seed_for 하나로 합쳤다. 씨앗을 만드는 셈이 같아 이미 내준 토큰을 그대로 받는다.",
+  "test": "tests/domains/test_core_guard.py::test_tokens_already_on_open_screens_keep_working"
+ },
+ "_csrf_principal_id": {
+  "why": "_seed_owner 로 이름을 바꾸고 _session_id_of 로 읽는다. 바꿔 보는 동안 관리자를 주인으로 보는 것이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_whose_token_is_taken"
+ },
+ "_ensure_csrf_seed": {
+  "why": "씨앗을 만드는 함수의 이름이 바뀐 것을 따랐다. 같은 사람에게 같은 토큰을 내준다.",
+  "test": "tests/domains/test_core_guard.py::test_tokens_already_on_open_screens_keep_working"
+ },
+ "generate_csrf_token": {
+  "why": "씨앗을 만드는 함수의 이름이 바뀐 것을 따랐다. 같은 사람에게 같은 토큰을 내준다.",
+  "test": "tests/domains/test_core_guard.py::test_tokens_already_on_open_screens_keep_working"
+ },
+ "validate_csrf_token": {
+  "why": "차례로 견주고 돌아가던 줄들을 씨앗 목록 하나를 훑는 것으로 바꿨다. 견주는 씨앗 셋이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_whose_token_is_taken"
+ },
+ "_request_csrf_token": {
+  "why": "머리글 둘을 or 로 잇고 JSON 을 읽는 줄을 줄였다. 찾는 자리와 차례가 같다.",
+  "test": "tests/domains/test_core_guard.py::test_where_a_token_may_be"
+ },
+ "_guard_active": {
+  "why": "설정을 읽는 줄을 하나로 모았다. 따로 정한 값이 먼저이고 없으면 시험할 때만 끄는 것이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_the_guard_is_off_only_when_testing_or_told_so"
+ },
+ "_block": {
+  "why": "막는 글을 만드는 줄을 _refusal 로 뺐다. 상태 번호 · 글 · 머리글이 같다.",
+  "test": "tests/domains/test_core_guard.py::test_every_saving_address_is_blocked_without_a_token"
+ },
+ "enforce_csrf_origin": {
+  "why": "지나가도 되는 까닭을 두 줄로 모으고 _foreign_source 를 쓴다. 보는 차례가 같다.",
+  "test": "tests/domains/test_core_guard.py::test_a_right_token_still_needs_the_right_place"
+ },
+ "_gc_hooked": {
+  "why": "한 번만 걸었는지 따로 적어 두던 값이다. 이제 gc.callbacks 에 이미 있는지를 본다.",
+  "test": "tests/domains/test_request_phase_profile.py::test_install_is_idempotent"
+ },
+ "_format_ctxp": {
+  "why": "느린 것을 고르는 줄을 짧게 적었다. 5ms 라는 기준, 줄 세우는 차례, 글 꼴이 같다.",
+  "test": "tests/domains/test_request_phase_profile.py::test_ctxp_names_slow_processor_even_if_registered_after_install"
+ },
+ "format_request_diag": {
+  "why": "느린 것을 고르는 줄을 짧게 적었다. 5ms 라는 기준, 줄 세우는 차례, 글 꼴이 같다.",
+  "test": "tests/domains/test_request_phase_profile.py::test_ctxp_names_slow_processor_even_if_registered_after_install"
+ },
+ "_record_ctxp": {
+  "why": "칸이 없으면 만드는 줄들을 setdefault 로 바꿨다. 더하는 값이 같다.",
+  "test": "tests/domains/test_request_phase_profile.py::test_ctxp_attributes_sql_wait_to_the_processor_that_ran_it"
+ },
+ "_timed_context_processor": {
+  "why": "functools.wraps 를 쓰고 시간을 재는 셈을 _ms_since 로 뺐다. 감싼 함수의 답과 예외를 그대로 넘기는 것이 같다.",
+  "test": "tests/domains/test_request_phase_profile.py::test_ctxp_does_not_swallow_processor_errors"
+ },
+ "_wrap_context_processors": {
+  "why": "감쌀 묶음을 this_request 로 고르고 이름이 겹치지 않게 하는 줄을 _unused_label 로 뺐다. 감싸는 함수와 이름이 같다.",
+  "test": "tests/domains/test_request_phase_profile.py::test_ctxp_covers_blueprint_processors_only_of_the_blueprint_that_rendered"
+ },
+ "_gc_callback": {
+  "why": "걸린 시간을 셈하는 줄을 _ms_since 로 뺐다. 전체 청소만 세는 것이 같다.",
+  "test": "tests/domains/test_request_phase_profile.py::test_full_gc_counted_but_young_gc_is_not"
+ },
+ "_on_rendered": {
+  "why": "걸린 시간을 셈하는 줄을 _ms_since 로 뺐다. 가장 바깥 것만 더하는 것이 같다.",
+  "test": "tests/domains/test_request_phase_profile.py::test_render_counts_outer_render_once"
+ },
+ "_hook_sql": {
+  "why": "안에 있던 함수 셋을 _on_sql_start · _on_sql_end · _on_connect 로 뺐다. 거는 자리와 한 번만 거는 것이 같다.",
+  "test": "tests/domains/test_request_phase_profile.py::test_sql_statements_counted_in_request"
+ },
+ "install_request_phase_profile": {
+  "why": "안에 있던 함수들을 _timed · _time_before_request · _time_template_values 로 뺐다. 감싸는 자리와 차례가 같다.",
+  "test": "tests/domains/test_request_phase_profile.py::test_html_page_carries_diag_header_with_render_and_sql"
+ },
+ "_StorageFallbackAlert": {
+  "why": "설명글과 타입을 고치고 줄을 줄였다. 처음 한 번만 알리는 것과 로그 글이 같다.",
+  "test": "tests/domains/test_login_rate_limit_lockout.py::test_dead_storage_reports_in_memory_fallback_once"
+ },
+ "_install_storage_fallback_alert": {
+  "why": "설명글과 타입을 고치고 줄을 줄였다. 처음 한 번만 알리는 것과 로그 글이 같다.",
+  "test": "tests/domains/test_login_rate_limit_lockout.py::test_dead_storage_reports_in_memory_fallback_once"
+ },
+ "_bind_login_rate_limit": {
+  "why": "환경 값을 읽는 줄을 _limit_from_env 로 뺐다. 한도, 세는 이름, 성공한 로그인을 빼는 것이 같다.",
+  "test": "tests/domains/test_login_rate_limit_lockout.py::test_login_rate_limit_caps_post_volume_and_spares_the_form"
+ },
+ "_bind_pc_switch_rate_limit": {
+  "why": "환경 값을 읽는 줄을 _limit_from_env 로 뺐다. 한도와 손님 주소로만 세는 것이 같다.",
+  "test": "tests/domains/test_cs_pc_switch.py::test_the_ip_limit_counts_every_request_whatever_cookie_it_carries"
+ },
+ "_bind_share_sheet_rate_limit": {
+  "why": "환경 값을 읽는 줄을 _limit_from_env 로 뺐다. 토큰과 손님 주소 두 가지로 세는 것이 같다.",
+  "test": "tests/domains/test_share_download_connection_and_sheet.py::test_sheet_token_limit_ignores_cookie_rotation"
+ },
+ "init_limiter": {
+  "why": "안에 있던 함수를 _visitor_key 로, 기본 한도를 읽는 줄을 _default_limits 로 뺐다. 누구로 세는지 고르는 차례가 같다.",
+  "test": "tests/domains/test_rate_limit.py::test_init_limiter_rate_limit_key_precedence"
+ },
+ "_exempt_liveness_probe": {
+  "why": "설명글을 고치고 줄을 줄였다. 빼는 주소가 같다.",
+  "test": "tests/domains/test_rate_limit.py::test_healthz_is_exempt_from_default_limits_but_other_routes_are_not"
+ },
+ "_env_int": {
+  "why": "1 보다 작을 때 올리는 줄을 max 로 적었다. 기본값과 로그 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_the_number_of_tries_can_be_changed_from_outside"
+ },
+ "login_lockout_threshold": {
+  "why": "1 보다 작을 때 올리는 줄을 max 로 적었다. 기본값과 로그 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_the_number_of_tries_can_be_changed_from_outside"
+ },
+ "login_account_lockout_threshold": {
+  "why": "1 보다 작을 때 올리는 줄을 max 로 적었다. 기본값과 로그 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_the_number_of_tries_can_be_changed_from_outside"
+ },
+ "login_lockout_window_seconds": {
+  "why": "1 보다 작을 때 올리는 줄을 max 로 적었다. 기본값과 로그 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_the_number_of_tries_can_be_changed_from_outside"
+ },
+ "login_lockout_seconds": {
+  "why": "1 보다 작을 때 올리는 줄을 max 로 적었다. 기본값과 로그 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_the_number_of_tries_can_be_changed_from_outside"
+ },
+ "login_bucket_key": {
+  "why": "해시를 만드는 줄을 _short_hash 로 뺐다. 저장소에 적는 이름이 같다.",
+  "test": "tests/domains/test_core_login.py::test_someone_locked_by_the_old_code_stays_locked"
+ },
+ "_account_key": {
+  "why": "해시를 만드는 줄을 _short_hash 로 뺐다. 저장소에 적는 이름이 같다.",
+  "test": "tests/domains/test_core_login.py::test_someone_locked_by_the_old_code_stays_locked"
+ },
+ "_fail_key": {
+  "why": "둘을 _pair_key 하나로 합치고 끝에 붙일 말을 받는다. 저장소에 적는 이름이 같다.",
+  "test": "tests/domains/test_core_login.py::test_someone_locked_by_the_old_code_stays_locked"
+ },
+ "_lock_key": {
+  "why": "둘을 _pair_key 하나로 합치고 끝에 붙일 말을 받는다. 저장소에 적는 이름이 같다.",
+  "test": "tests/domains/test_core_login.py::test_someone_locked_by_the_old_code_stays_locked"
+ },
+ "_storage_failed_this_request": {
+  "why": "_ask_storage 안으로 넣었다. 한 요청에서 한 번 실패하면 더 묻지 않는 것이 같다.",
+  "test": "tests/domains/test_login_account_lockout.py::test_storage_failure_logs_once_per_request_and_fails_open"
+ },
+ "_mark_storage_failed": {
+  "why": "_ask_storage 안으로 넣었다. 한 요청에서 한 번 실패하면 더 묻지 않는 것이 같다.",
+  "test": "tests/domains/test_login_account_lockout.py::test_storage_failure_logs_once_per_request_and_fails_open"
+ },
+ "_incr": {
+  "why": "셋에 똑같이 있던 예외 처리를 _ask_storage 로 모았다. 잡는 예외와 로그 글이 같다.",
+  "test": "tests/domains/test_login_account_lockout.py::test_storage_failure_logs_once_per_request_and_fails_open"
+ },
+ "_get": {
+  "why": "셋에 똑같이 있던 예외 처리를 _ask_storage 로 모았다. 잡는 예외와 로그 글이 같다.",
+  "test": "tests/domains/test_login_account_lockout.py::test_storage_failure_logs_once_per_request_and_fails_open"
+ },
+ "_clear": {
+  "why": "셋에 똑같이 있던 예외 처리를 _ask_storage 로 모았다. 잡는 예외와 로그 글이 같다.",
+  "test": "tests/domains/test_login_account_lockout.py::test_storage_failure_logs_once_per_request_and_fails_open"
+ },
+ "_lock_on_threshold": {
+  "why": "횟수를 올리고 잠그는 줄을 _count_and_lock 으로 모아 두 번 부른다. 올리고 견주고 잠그고 지우는 차례가 같다.",
+  "test": "tests/domains/test_core_login.py::test_the_eighth_wrong_password_locks_for_fifteen_minutes"
+ },
+ "register_login_failure": {
+  "why": "횟수를 올리고 잠그는 줄을 _count_and_lock 으로 모아 두 번 부른다. 올리고 견주고 잠그고 지우는 차례가 같다.",
+  "test": "tests/domains/test_core_login.py::test_the_eighth_wrong_password_locks_for_fifteen_minutes"
+ },
+ "is_login_locked": {
+  "why": "두 이름을 any 로 차례로 본다. 앞의 것이 잠겨 있으면 뒤를 보지 않는 것까지 같다.",
+  "test": "tests/domains/test_core_login.py::test_the_twentieth_wrong_password_locks_the_account_everywhere"
+ },
+ "clear_login_failures": {
+  "why": "이름을 만드는 함수가 _pair_key 로 바뀐 것을 따랐다. 지우는 이름 셋이 같다.",
+  "test": "tests/domains/test_core_login.py::test_logging_in_clears_the_counts_but_not_the_account_lock"
+ },
+ "_decrypt_slot": {
+  "why": "줄을 줄이고 타입을 적었다. 풀지 못할 때의 답이 같다.",
+  "test": "tests/postgres/test_auth_account.py::test_rotation_dual_accept_then_finalize"
+ },
+ "load_singleton_for_update": {
+  "why": "줄을 찾는 것을 _the_row 로, 없을 때 멈추는 것을 _found 로 뺐다. 예외 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_a_missing_row_is_told_apart"
+ },
+ "read_state": {
+  "why": "줄을 찾는 것을 _the_row 로, 없을 때 멈추는 것을 _found 로 뺐다. 예외 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_a_missing_row_is_told_apart"
+ },
+ "_check_version": {
+  "why": "_lock_row_in 안으로 넣었다. 번호를 먼저 보고 상태를 보는 차례와 예외 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_a_step_stops_when_someone_changed_the_row_first"
+ },
+ "_validate_envelope": {
+  "why": "_stage_pending 안으로 넣었다. 보는 차례와 예외 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_a_refused_step_changes_nothing"
+ },
+ "_bump": {
+  "why": "_finish 로 모았다. 번호를 올리고 적은 뒤 결과를 만드는 차례와 결과 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_each_step_changes_only_its_own_slots"
+ },
+ "_canonical": {
+  "why": "_finish 로 모았다. 번호를 올리고 적은 뒤 결과를 만드는 차례와 결과 글이 같다.",
+  "test": "tests/domains/test_core_login.py::test_each_step_changes_only_its_own_slots"
+ },
+ "bootstrap_prepare": {
+  "why": "다섯 단계에 겹치던 줄을 _lock_row_in · _stage_pending · _promote_pending · _finish 로 뺐다. 보는 차례와 바꾸는 칸이 같다.",
+  "test": "tests/domains/test_core_login.py::test_each_step_changes_only_its_own_slots"
+ },
+ "bootstrap_activate": {
+  "why": "다섯 단계에 겹치던 줄을 _lock_row_in · _stage_pending · _promote_pending · _finish 로 뺐다. 보는 차례와 바꾸는 칸이 같다.",
+  "test": "tests/domains/test_core_login.py::test_each_step_changes_only_its_own_slots"
+ },
+ "rotation_prepare": {
+  "why": "다섯 단계에 겹치던 줄을 _lock_row_in · _stage_pending · _promote_pending · _finish 로 뺐다. 보는 차례와 바꾸는 칸이 같다.",
+  "test": "tests/domains/test_core_login.py::test_each_step_changes_only_its_own_slots"
+ },
+ "rotation_activate": {
+  "why": "다섯 단계에 겹치던 줄을 _lock_row_in · _stage_pending · _promote_pending · _finish 로 뺐다. 보는 차례와 바꾸는 칸이 같다.",
+  "test": "tests/domains/test_core_login.py::test_each_step_changes_only_its_own_slots"
+ },
+ "rotation_finalize": {
+  "why": "다섯 단계에 겹치던 줄을 _lock_row_in · _stage_pending · _promote_pending · _finish 로 뺐다. 보는 차례와 바꾸는 칸이 같다.",
+  "test": "tests/domains/test_core_login.py::test_each_step_changes_only_its_own_slots"
+ },
+ "_revoked_ids": {
+  "why": "목록을 꺼내는 줄을 줄이고 이름을 바꿨다. 끊은 세션을 가리는 것이 같다.",
+  "test": "tests/domains/test_session_revoke.py::test_logout_revokes_copied_cookie_but_not_other_devices"
+ },
+ "session_is_current": {
+  "why": "목록을 꺼내는 줄을 줄이고 이름을 바꿨다. 끊은 세션을 가리는 것이 같다.",
+  "test": "tests/domains/test_session_revoke.py::test_logout_revokes_copied_cookie_but_not_other_devices"
+ },
+ "revoke_session": {
+  "why": "변수 이름을 바꾸고 줄을 줄였다. 남기는 목록과 그 길이가 같다.",
+  "test": "tests/domains/test_session_revoke.py::test_legacy_session_logout_kills_copies"
+ },
+ "notify_admins_account_event": {
+  "why": "기다리는 요청을 찾는 줄을 _waiting_reset 으로 빼고 줄을 줄였다. 알림 글과 받는 사람이 같다.",
+  "test": "tests/domains/test_account_request_admin_notification.py::test_password_reset_request_notifies_admins_with_one_row"
+ },
+ "submit_password_reset_request": {
+  "why": "기다리는 요청을 찾는 줄을 _waiting_reset 으로 빼고 줄을 줄였다. 알림 글과 받는 사람이 같다.",
+  "test": "tests/domains/test_account_request_admin_notification.py::test_password_reset_request_notifies_admins_with_one_row"
+ }
+}

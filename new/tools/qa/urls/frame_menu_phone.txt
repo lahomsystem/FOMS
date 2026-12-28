@@ -1,0 +1,15 @@
+# 메뉴 서랍과 아래 줄(휴대폰). tools/qa/fixtures/board.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py frame <새 코드 폴더> screens --only 'screens-hand-*'
+
+# 계정마다 보이는 메뉴
+@sales /erp/dashboard
+@drawing /erp/dashboard
+@production /erp/dashboard
+@shipment /erp/dashboard
+@measure /erp/dashboard
+@viewer /erp/dashboard
+@freelancer /erp/dashboard
+
+# 서랍 열기
+@viewer /erp/dashboard >> .erp-mobile-shell-header [data-bs-toggle="offcanvas"]
+@drawing /erp/dashboard >> .erp-mobile-shell-header [data-bs-toggle="offcanvas"]

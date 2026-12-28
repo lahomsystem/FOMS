@@ -1,0 +1,7 @@
+{# 태블릿 가로 화면의 CSS. 위에서 아래 차례가 이기는 차례라 바꾸지 않는다. frame-* 사이에 낀 줄은 다른 구역의 것이다.
+   다른 화면은 frame-tablet.css 가 정하는 --foms-tablet-ui 값을 보고 태블릿 모양이 실렸는지 안다. #}
+<link rel="stylesheet" href="{{ asset_url('dist/frame-tablet.css') }}">
+<link rel="stylesheet" href="{% if area_is_new('measure_form') %}{{ asset_url('dist/measure-form.css') }}{% else %}{{ asset_url('css/foundation/foms-tablet-measurement.css') }}{% endif %}">
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-production-kanban.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tablet-completion-grid.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/frame-tablet-screens.css') }}">
