@@ -1,0 +1,55 @@
+{#- 출고 전체 검색 표시 — 결과 안내 줄 · 줄마다 시공 날짜 · 휴지통에 버린 '취소' 줄. PC 표 · 태블릿 출고표 · 휴대폰이 같이 쓴다.
+    '취소' 줄은 읽기만 한다. 줄을 누르거나 시공자를 정할 수 없고, 이미지 저장과 엑셀에도 싣지 않는다. -#}
+{%- macro search_note(q, found, cancelled, capped) -%}
+<div class="small text-muted px-1 pb-2" data-ship-search-note>전체 기간에서 '{{ q }}' 검색 결과 <strong>{{ found }}건</strong>{% if cancelled %} · 취소 <strong>{{ cancelled }}건</strong>{% if cancelled >= 50 %} 이상(늦게 받은 주문부터 50건만 보입니다){% endif %}{% endif %}{% if capped %} · 가까운 날부터 {{ found }}건까지만 보입니다. 검색어를 더 자세히 적어 주세요.{% endif %}</div>
+{%- endmacro -%}
+
+{%- macro cancelled_badge() -%}
+<span class="badge bg-danger" data-ship-cancelled-badge>취소</span>
+{%- endmacro -%}
+
+{%- macro row_days(r) -%}
+<div class="small fw-bold text-primary text-wrap" data-ship-search-day>
+  {%- for d in r.search_days[:3] %}<div>{{ d.text }}</div>{% else %}시공일 미정{% endfor -%}
+  {%- if r.search_days|length > 3 %}<div>외 {{ r.search_days|length - 3 }}일</div>{% endif -%}
+</div>
+{%- endmacro -%}
+
+{%- macro cancelled_table_rows(rows, ready_col) -%}
+{%- for c in rows %}
+<tr class="table-light text-muted" data-ship-cancelled="{{ c.id }}">
+  <td data-col-key="detail" data-label="상세">{{ cancelled_badge() }}</td>
+  <td data-label="고객">
+    <div><del>{{ c.customer }}</del></div>
+    {% if c.phone %}<small>{{ c.phone|format_phone }}</small>{% endif %}
+    <div class="small text-wrap">{{ c.days|join(' · ') or '시공일 미정' }}</div>
+  </td>
+  <td data-label="대리점(발주사)">{{ c.orderer }}</td>
+  <td data-label="제품">{% for name in c.products %}<div>{{ name }}</div>{% endfor %}</td>
+  <td data-col-key="spec"></td>
+  <td data-col-key="load"></td>
+  <td data-col-key="address" data-label="현장주소">{{ c.address }}</td>
+  <td data-label="시공시간"></td>
+  {%- if ready_col %}
+  <td data-col-key="ready"></td>
+  {%- endif %}
+  <td data-label="도면담당자"></td>
+  <td data-label="시공자">{{ c.workers|join(', ') }}</td>
+  <td data-col-key="manager" data-label="담당자">{{ c.manager }}</td>
+</tr>
+{%- endfor %}
+{%- endmacro -%}
+
+{%- macro cancelled_list(rows) -%}
+{%- if rows %}
+<ul class="list-unstyled small text-muted p-2 mb-0" aria-label="취소된 주문">
+  {%- for c in rows %}
+  <li class="border-bottom py-2" data-ship-cancelled="{{ c.id }}">
+    <div>{{ cancelled_badge() }} <del class="fw-bold">{{ c.customer }}</del> · {{ c.days|join(' · ') or '시공일 미정' }}</div>
+    <div>{{ c.products|join(', ') }} · {{ c.address }}</div>
+  </li>
+  {%- endfor %}
+</ul>
+{%- if rows|length >= 50 %}<p class="small text-muted px-2">취소된 주문은 늦게 받은 주문부터 50건만 보입니다.</p>{% endif %}
+{%- endif %}
+{%- endmacro -%}

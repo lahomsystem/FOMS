@@ -148,7 +148,9 @@ def test_mine_search_and_partner_filters_keep_the_sum(app, client, monkeypatch) 
 
     _check("mine=", (3, 3))
     _check("mine=1", (1, 1))  # 내 것 = 일반 시공 · 완료 + AS 방문
-    _check("mine=&q=가짜단추옛", (0, 1))  # 검색: 옛 CS + AS 하나(검색 중엔 표를 따로 읽는 길)
+    # 검색은 표만 거른다. 날짜 단추는 누르면 검색이 풀리므로 그날 전체를 센다.
+    html = client.get(f"{URL}?date={_d(1)}&mine=&q=가짜단추옛").get_data(as_text=True)
+    assert _pc_rows(html) == (1, 1) and _strip_numbers(html, _d(1))["pc"] == (3, 3)
     _check(f"mine=&partner_org={org_id}", (0, 2))  # 협력사: 완료 방문 · 옛 CS
 
 

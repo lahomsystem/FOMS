@@ -153,13 +153,17 @@ def test_shipment_fragment_is_scoped(w, app):
 
 
 def test_shipment_search_and_out_of_panel_range_are_scoped(w, app):
-    """검색어로 날짜를 고르는 쿼리 · 14일 밖 기간 조회(별도 쿼리)도 남의 주문을 싣지 않는다."""
+    """전체 기간 검색(휴지통의 '취소' 주문까지) · 14일 밖 기간 조회(별도 쿼리)도 남의 주문을 싣지 않는다."""
+    trashed = _order(OTHER_FAR + "버림", manager="남의담당", day=_day(2))
+    order = db_session.get(Order, trashed)
+    order.status, order.original_status, order.deleted_at = "DELETED", "CONSTRUCTION", _day()
+    db_session.commit()
     term = OTHER_FAR[:3]  # 검색창 · 칩이 검색어를 되돌려 싣으므로 고객명 앞부분으로 찾는다
     body = _get(app, w.fl, f"/erp/shipment?q={term}")
     assert OTHER_FAR not in body and f'data-order-id="{w.far}"' not in body
-    assert _day(20) not in body  # 남의 주문 날짜로 기준일이 옮겨 가지 않는다
+    assert "data-ship-cancelled=" not in body and "data-ship-search-day" not in body
     control = _get(app, w.staff, f"/erp/shipment?q={term}")
-    assert f'data-order-id="{w.far}"' in control and _day(20) in control
+    assert f'data-order-id="{w.far}"' in control and f'data-ship-cancelled="{trashed}"' in control
 
     span = f"?date_from={_day(15)}&date_to={_day(25)}"
     assert f'data-order-id="{w.far}"' not in _get(app, w.fl, f"/erp/shipment{span}")
