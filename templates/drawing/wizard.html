@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>도면 마법사 — 주문 #{{ order.id }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard.css') }}?v=20261223a">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard.css') }}?v=20261229a">
   {% if wizard_ui == 'v2' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard-v2.css') }}?v=20261103a">{% endif %}
   {% if flag_install_checklist and wizard_ui != 'v2' %}<link rel="stylesheet" href="{{ asset_url('dist/install-checklist-desk.css') }}">{% endif %}
   {% if wizard_config.as_drawing %}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/wizard-as.css') }}?v=20261112a">{% endif %}

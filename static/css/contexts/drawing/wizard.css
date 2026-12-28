@@ -2919,6 +2919,13 @@ button.dws-sheet-renaming { display: none; }
   overflow-wrap: break-word;
 }
 .dws-review-card[hidden] { display: none; }
+/* 시공 체크리스트 칸의 단추를 가리지 않게 칸 옆으로 비킨다. */
+@media (min-width: 701px) {
+  body:has(.ck-panel:not([hidden], .fold)) .dws-review-card { right: 356px; }
+}
+@media (min-width: 701px) and (max-width: 1300px) {
+  body:has(.ck-panel:not([hidden], .fold)) .dws-review-card { right: 306px; }
+}
 .dws-review-head {
   display: flex;
   align-items: center;
