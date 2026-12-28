@@ -18,7 +18,7 @@ from tests.support.asset_urls import REPO_ROOT, STATIC_ROOT
 from tests.support.frame_paths import INLINE_BEFORE, OLD_FILES, with_old_tags
 from tests.support.v3_shell_cohort import login_cohort_admin
 
-SRC = re.compile(r'<(?:script|link)\b[^>]*?\b(?:src|href)="/static/([^"?]+)\?v=')
+SRC = re.compile(r'<(?:script|link)\b[^>]*?\b(?:src|href)="/static/([^"?]+)["?]')
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "915"}
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1180"}
 

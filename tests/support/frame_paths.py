@@ -108,7 +108,8 @@ INLINE_BEFORE = frozenset({
 })
 
 _TAG = re.compile(r"<script\b[^>]*\bsrc=\"[^\"]*\"[^>]*></script>|<link\b[^>]*\brel=\"stylesheet\"[^>]*>")
-_ADDRESS = re.compile(r'(src|href)="/static/dist/frame-([a-z-]+\.(?:js|css))\?v=[0-9a-f]{12}"')
+#: 묶음을 아직 만들지 않은 곳(CI 의 둘째 토막부터)에서는 버전 숫자가 붙지 않는다.
+_ADDRESS = re.compile(r'(src|href)="/static/dist/frame-([a-z-]+\.(?:js|css))(?:\?v=[0-9a-f]{12})?"')
 
 
 def with_old_tags(html: str) -> str:
