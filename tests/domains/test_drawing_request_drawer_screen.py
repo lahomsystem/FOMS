@@ -23,7 +23,7 @@ CSS = ROOT / "static" / "css" / "contexts" / "drawing" / "workbench-request-draw
 JS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer.js"
 LIVE = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-live.js"
 PIN = "?v=20261221d"
-JS_PIN = "?v=20261224a"  # AS 요청 칸을 넣은 판(12-24)
+JS_PIN = "?v=20261228a"  # AS 요청 칸을 넣은 판(12-24)
 CSS_PIN = "?v=20261228a"  # 재시공 출처 색을 더한 판(12-21)
 DISMISS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-dismiss.js"
 AS = ROOT / "static" / "js" / "drawing" / "workbench-request-drawer-as.js"
