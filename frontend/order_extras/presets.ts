@@ -49,14 +49,27 @@ class PresetMenu {
     // 프리셋을 만들며 적는 글은 주문 내용이 아니다. 주문이 고쳐진 것으로 보고 자동 저장하지 않게 막는다.
     ['input', 'change'].forEach((name) => this.menu.addEventListener(name, (event) => event.stopPropagation()));
     void this.load();
+    this.watchReturn();
+  }
+
+  /** 다른 화면에 갔다 돌아오면 목록을 다시 읽는다. 열어 둔 주문에도 그사이 만든 프리셋이 보이게 한다. */
+  private watchReturn(): void {
+    const onReturn = (): void => {
+      if (!this.opener.isConnected) document.removeEventListener('visibilitychange', onReturn);
+      else if (!document.hidden && this.menu.hidden) void this.load();
+    };
+    document.addEventListener('visibilitychange', onReturn); // perf-ok: 주문 화면이 사라지면 스스로 뗀다
   }
 
   /** 고를 것이 없고 만들 수도 없는 사람에게는 단추를 보이지 않는다. */
-  private async load(): Promise<void> {
+  private async load(evenIfOpen = false): Promise<void> {
+    const before = this.presets;
     try {
-      this.show(await call());
+      const read = await call();
+      // 읽는 사이 목록을 열었거나 고쳤으면 그대로 둔다. 적던 글이 지워지거나 옛 목록으로 돌아가지 않게 한다.
+      if (this.presets === before && (evenIfOpen || !before || this.menu.hidden)) this.show(read);
     } catch {
-      this.opener.hidden = true; // 프리셋을 못 읽어도 항목은 손으로 적을 수 있다.
+      if (!before) this.opener.hidden = true; // 프리셋을 못 읽어도 항목은 손으로 적을 수 있다.
     }
   }
 
@@ -96,7 +109,7 @@ class PresetMenu {
   }
 
   private remover(item: Line): HTMLElement {
-    const remove = button('order-extras__remove', '×', () => {
+    const remove = button('order-extras__delete', '삭제', () => {
       if (window.confirm(`'${item.label}' 프리셋을 지울까요?`)) void this.save((items) => items.filter((one) => one !== item));
     });
     remove.setAttribute('aria-label', `${item.label} 프리셋 지우기`);
@@ -135,7 +148,7 @@ class PresetMenu {
       this.show(await call({ method: 'POST', body }));
     } catch (error) {
       window.alert((error as Error).message);
-      void this.load();
+      void this.load(true);
     }
   }
 }

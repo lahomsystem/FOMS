@@ -333,6 +333,15 @@ def test_order_form_catalog_reads_open_for_freelancer(app):
         assert _is_gate_response(resp), (method, path, resp.status_code)
 
 
+def test_order_extra_presets_can_be_picked_but_not_saved(app):
+    """주문 폼 추가 항목 프리셋은 고르기만 열린다. 만들기 · 지우기는 문지기가 막는다."""
+    client = _client(app, _freelancer())
+    seen = client.get("/api/order-extras/presets")
+    assert seen.status_code == 200
+    assert seen.get_json()["data"]["can_edit"] is False
+    assert _is_gate_response(client.post("/api/order-extras/presets", json={"items": [], "version": 0}))
+
+
 def test_catalog_reads_unchanged_for_normal_sales(app):
     """대조군: 프리랜서 아닌 영업 직원은 전과 같이 열린다(문지기가 상관하지 않는다)."""
     _freelancer()

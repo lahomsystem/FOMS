@@ -83,7 +83,7 @@ describe('프리셋', () => {
     startPresets($('#erp-extra-items'));
     await settle();
     expect($('[data-extras-presets]').hidden).toBe(false);
-    expect(document.querySelectorAll('.order-extras__maker, .order-extras__menu .order-extras__remove').length).toBe(0);
+    expect(document.querySelectorAll('.order-extras__maker, .order-extras__delete').length).toBe(0);
   });
 
   it('관리자는 만들 수 있고, 만들며 적은 글은 주문을 고친 것으로 치지 않는다', async () => {
@@ -100,5 +100,57 @@ describe('프리셋', () => {
     expect(heard).not.toHaveBeenCalled();
     expect(JSON.parse(String(fetched.mock.calls[1]?.[1]?.body))).toEqual({ items: [{ label: '운임비', amount: 0 }], version: 3 });
     expect($('.order-extras__pick').textContent).toBe('운임비');
+    expect($('.order-extras__delete').textContent).toBe('삭제');
+  });
+
+  it('열어 둔 주문으로 돌아오면 그사이 만든 프리셋이 보인다', async () => {
+    serve([], false);
+    startPresets($('#erp-extra-items'));
+    await settle();
+    serve([{ label: '배송비', amount: 30000 }], false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect($('[data-extras-presets]').hidden).toBe(false);
+    expect($('.order-extras__pick').textContent).toContain('배송비');
+  });
+
+  it('목록을 열어 둔 채 돌아오면 적던 글을 지우지 않는다', async () => {
+    serve([], true);
+    startPresets($('#erp-extra-items'));
+    await settle();
+    $<HTMLButtonElement>('[data-extras-presets]').click();
+    $('.order-extras__maker input').value = '적던 글';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect($('.order-extras__maker input').value).toBe('적던 글');
+  });
+
+  it('다른 관리자와 저장이 겹치면 열린 채로 새 목록을 보여 준다', async () => {
+    serve([], true);
+    startPresets($('#erp-extra-items'));
+    await settle();
+    $<HTMLButtonElement>('[data-extras-presets]').click();
+    vi.stubGlobal('alert', vi.fn());
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => ({
+      json: async () => (init?.body
+        ? { success: false, error: '다른 분이 먼저 프리셋을 고쳤습니다.' }
+        : { success: true, data: { items: [{ label: '배송비', amount: 0 }], version: 4, can_edit: true } }),
+    })));
+    $('.order-extras__maker input').value = '운임비';
+    $<HTMLButtonElement>('.order-extras__maker button').click();
+    await settle();
+    await settle();
+    expect($('.order-extras__pick').textContent).toBe('배송비');
+  });
+
+  it('주문 화면을 갈아 끼우면 새 화면에서도 켜진다', async () => {
+    serve([{ label: '배송비', amount: 30000 }], false);
+    await import('../../../frontend/order_extras/main');
+    document.body.innerHTML = PAGE;
+    document.dispatchEvent(new CustomEvent('foms:main-content-swapped'));
+    await settle();
+    expect($('[data-extras-presets]').hidden).toBe(false);
+    $<HTMLButtonElement>('[data-extras-add]').click();
+    expect(rows()).toBe(1);
   });
 });
