@@ -41,8 +41,10 @@ from tools.harness import pg_test_server
 TEST_DB_PREFIX = "foms_test_"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
-# Tracks the live session-scoped PG engine so the module-teardown reset below
-# can no-op when the PG lane was never activated (pure/no-DSN test runs).
+# 이 프로세스가 만든 시험용 데이터베이스의 주소와 엔진. PostgreSQL 을 쓴 적이 없으면 비어 있다.
+# 다른 폴더의 conftest 가 아래 fixture 를 가져다 쓰면 pytest 는 그 폴더 몫으로 한 번 더 부른다. 그때마다 새로
+# 만들면 파일이 끝나고 비우는 곳이 방금 쓴 곳과 달라져, 남은 줄이 다음 파일로 넘어간다. 그래서 하나를 함께 쓴다.
+_ACTIVE_PG_URL: URL | None = None
 _ACTIVE_PG_ENGINE: Engine | None = None
 
 # 갓 만든 시험 DB 의 스키마 지문(`_schema_fingerprint`). 시험 파일이 끝날 때마다 견준다.
@@ -190,6 +192,11 @@ def pg_test_database(pg_admin_url: URL) -> Iterator[URL]:
     Yields:
         A ``postgresql+<PG_SQLALCHEMY_DRIVER>`` URL for the per-session test database.
     """
+    global _ACTIVE_PG_URL
+    if _ACTIVE_PG_URL is not None:
+        yield _ACTIVE_PG_URL
+        return
+
     worker = os.environ.get("PYTEST_XDIST_WORKER", "main")
     db_name = assert_test_db_name(f"{TEST_DB_PREFIX}{worker}_{uuid.uuid4().hex[:12]}")
     admin_dbname = pg_admin_url.database or "postgres"
@@ -217,9 +224,11 @@ def pg_test_database(pg_admin_url: URL) -> Iterator[URL]:
     finally:
         engine.dispose()
 
+    _ACTIVE_PG_URL = test_url
     try:
         yield test_url
     finally:
+        _ACTIVE_PG_URL = None
         assert_test_db_name(db_name)  # defense in depth before DROP
         conn = _raw_connect(pg_admin_url, admin_dbname)
         conn.autocommit = True
@@ -247,6 +256,10 @@ def pg_engine(pg_test_database: URL):
         A SQLAlchemy Engine bound to the throwaway test database.
     """
     global _ACTIVE_PG_ENGINE
+    if _ACTIVE_PG_ENGINE is not None:
+        yield _ACTIVE_PG_ENGINE
+        return
+
     # NullPool: conn.close() 가 실제로 커넥션을 닫아 세션 advisory lock/idle tx 가
     # 풀 반납 후에도 잔존해 후속 테스트를 무한 블록시키는 leak 계급을 원천 차단한다
     # (localhost 재접속 비용은 테스트 lane 에서 무시 가능).

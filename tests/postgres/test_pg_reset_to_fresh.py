@@ -13,6 +13,10 @@ from sqlalchemy.orm import Session
 
 from models import Order, OrderEvent, User
 from tests.postgres import conftest as lane
+from tests.postgres.conftest import pg_engine as engine_of_another_folder
+from tests.postgres.conftest import pg_test_database as database_of_another_folder
+
+__all__ = ["database_of_another_folder", "engine_of_another_folder"]
 
 SEEDED_TABLES = (
     "feature_cutover_fences",
@@ -57,6 +61,12 @@ def test_rows_ids_and_seeds_go_back_to_fresh(pg_engine: Engine) -> None:
     assert _counts(pg_engine, ("orders", "order_events", "users")) == [0, 0, 0]
     assert _counts(pg_engine, SEEDED_TABLES) == seeds
     assert _add_order(pg_engine, "reset_c") == 1
+
+
+def test_folders_share_one_database(pg_test_database, database_of_another_folder, pg_engine, engine_of_another_folder):
+    """다른 폴더가 준비물을 빌려 써도 데이터베이스는 하나다. 둘이면 파일이 끝나고 엉뚱한 쪽을 비운다."""
+    assert database_of_another_folder == pg_test_database
+    assert engine_of_another_folder is pg_engine is lane._ACTIVE_PG_ENGINE
 
 
 def test_foreign_keys_work_again_after_reset(pg_engine: Engine) -> None:

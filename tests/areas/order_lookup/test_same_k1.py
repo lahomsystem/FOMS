@@ -22,9 +22,9 @@ from foms.areas.order_lookup.service import nearby as new_nearby
 from foms.areas.order_lookup.service import open_for_customer as new_open
 from models import Order, OrderScheduleDate
 from tests.postgres._helpers import pg_session
-from tests.postgres.conftest import pg_admin_url, pg_engine, pg_test_database
+from tests.postgres.conftest import _pg_module_data_reset, pg_admin_url, pg_engine, pg_test_database
 
-__all__ = ["pg_admin_url", "pg_engine", "pg_test_database"]
+__all__ = ["_pg_module_data_reset", "pg_admin_url", "pg_engine", "pg_test_database"]
 
 FIRST, LAST = 920_001, 920_999
 _ids = itertools.count(FIRST)
