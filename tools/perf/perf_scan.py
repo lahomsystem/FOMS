@@ -326,7 +326,8 @@ def _collect_fragment_replayed_js_paths() -> set[str]:
 
 
 def _js_from_template_line(text: str) -> str | None:
-    match = _STATIC_FILENAME_RE.search(text)
+    """조각이 끼워질 때마다 다시 도는 파일. 모듈은 다시 끼워져도 문서에서 한 번만 도니 뺀다."""
+    match = None if 'type="module"' in text else _STATIC_FILENAME_RE.search(text)
     return match.group(1).replace("\\", "/") if match else None
 
 
@@ -453,6 +454,11 @@ def _scan_mobile_queue_row_no_batch(
             "build_mobile_queue_batch_context 후 batch_ctx 전달.",
             guard_mode=guard_mode,
         )
+
+
+def _script_lines(text: str) -> int:
+    """파일을 부르는 줄 수. 한 줄에 옛것과 새것이 갈려 있으면 그중 하나만 실리니 한 줄로 센다."""
+    return sum(bool(_SCRIPT_SRC_RE.search(line)) for line in text.splitlines())
 
 
 def _scan_fragment_multi_script(path: str, text: str, findings: list[Finding], *, guard_mode: bool) -> None:
@@ -768,7 +774,7 @@ def guard(base: str) -> list[Finding]:
         _scan_shell_polling(path, text, findings, replayed_js, guard_mode=True)
         _scan_shared_inline_scripts(path, text, findings, guard_mode=True)
         _scan_new_script(path, findings, guard_mode=True)
-        if _is_fragment_scripts_partial(path):
+        if _is_fragment_scripts_partial(path) and _script_lines(text) > _script_lines(_run(["git", "show", f"{base}:{path}"])):
             _scan_fragment_multi_script(path, text, findings, guard_mode=True)
     _scan_sw_network_first_timeout(findings, guard_mode=True)
     return _filter_baseline(findings, baseline, guard_mode=True)

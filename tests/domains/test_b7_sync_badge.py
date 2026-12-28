@@ -13,6 +13,7 @@ import pytest
 
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.frame_paths import with_old_tags
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -113,7 +114,7 @@ def test_b7_dashboard_renders_sync_badge_and_write_js(
 
     resp = client.get("/erp/dashboard")
     assert resp.status_code == 200
-    html = resp.get_data(as_text=True)
+    html = with_old_tags(resp.get_data(as_text=True))
     assert 'class="erp-mobile-v2-layout"' in html
     assert "data-foms-sync-badge" in html
     assert "js/foms/foms-write.js" in html

@@ -1,0 +1,94 @@
+{# 기기 모양을 쿠키 셋으로 남긴다. 서버는 이 쿠키를 보고 그 기기에서 보이지 않을 조각을 보내지 않는다.
+   쿠키가 없거나 값이 이상하면 서버는 모두 보낸다. 읽는 곳은 foms/services/feature_flags.py 다. #}
+{# foms_ptr: 손가락으로 쓰는 기기(coarse)인지 마우스 PC(fine)인지. 키보드를 붙인 태블릿도 coarse 로 본다. 화면 폭은 여기서 알 수 없다. #}
+    <script>{# noqa: FOMS1 — 서버가 다음 화면을 고를 때 쓰는 쿠키라 첫 요청 전에 남아야 한다 #}
+    (function () {
+      var NAME = 'foms_ptr';
+      try {
+        if (!window.matchMedia) return;
+        var primary = window.matchMedia('(pointer: coarse)');
+        var any = window.matchMedia('(any-pointer: coarse)');
+        var detect = function () {
+          if (primary.matches) return 'coarse';
+          if (!any.matches) return 'fine';
+          var ua = navigator.userAgent || '';
+          var touches = navigator.maxTouchPoints > 1;
+          return /Android|iPhone|iPad|iPod/.test(ua) || (touches && /Macintosh|X11; Linux/.test(ua)) ? 'coarse' : 'fine';
+        };
+        var sync = function () {
+          var value = detect();
+          try {
+            if (document.cookie.indexOf(NAME + '=' + value) === -1) {
+              document.cookie =
+                NAME + '=' + value + ';path=/;max-age=31536000;SameSite=Lax' +
+                (location.protocol === 'https:' ? ';Secure' : '');
+            }
+          } catch (e) {
+            console.warn('[foms-pointer-hint-boot] pointer hint write failed:', e);
+          }
+          return value;
+        };
+        sync();
+        window.__fomsPointerHint = sync;
+        [primary, any].forEach(function (m) {
+          if (m.addEventListener) {
+            m.addEventListener('change', sync);
+          } else if (m.addListener) {
+            m.addListener(sync);
+          }
+        });
+      } catch (e) {
+        console.warn('[foms-pointer-hint-boot] pointer hint unavailable:', e);
+      }
+    })();
+    </script>
+{# foms_scr: 화면의 긴 변. 창 크기를 바꾸거나 기기를 돌려도 그대로라, 992 보다 작으면 휴대폰으로 볼 수 있다. #}
+    <script>{# noqa: FOMS1 — 서버가 다음 화면을 고를 때 쓰는 쿠키라 첫 요청 전에 남아야 한다 #}
+    (function () {
+      var NAME = 'foms_scr';
+      try {
+        if (!window.screen || !window.screen.width || !window.screen.height) return;
+        var value = String(Math.max(window.screen.width, window.screen.height));
+        if (document.cookie.indexOf(NAME + '=' + value) !== -1) return;
+        document.cookie =
+          NAME + '=' + value + ';path=/;max-age=31536000;SameSite=Lax' +
+          (location.protocol === 'https:' ? ';Secure' : '');
+      } catch (e) {
+        console.warn('[foms-screen-hint-boot] screen hint unavailable:', e);
+      }
+    })();
+    </script>
+{# foms_vw: 지금 창의 폭과 방향(narrow · wide = 992 이상 가로 · tall = 992 이상 세로). 경계를 넘을 때마다 다시 쓴다.
+   보여야 할 조각이 빠진 화면이 되면 셸이 화면을 다시 받는다. #}
+    <script>{# noqa: FOMS1 — 서버가 다음 화면을 고를 때 쓰는 쿠키라 첫 요청 전에 남아야 한다 #}
+    (function () {
+      var NAME = 'foms_vw';
+      try {
+        if (!window.matchMedia) return;
+        var mq = window.matchMedia('(min-width: 992px)');
+        var portrait = window.matchMedia('(orientation: portrait)');
+        var sync = function () {
+          try {
+            var value = !mq.matches ? 'narrow' : portrait.matches ? 'tall' : 'wide';
+            if (document.cookie.indexOf(NAME + '=' + value) !== -1) return;
+            document.cookie =
+              NAME + '=' + value + ';path=/;SameSite=Lax' +
+              (location.protocol === 'https:' ? ';Secure' : '');
+          } catch (e) {
+            console.warn('[foms-viewport-hint-boot] viewport hint write failed:', e);
+          }
+        };
+        sync();
+        window.__fomsViewportHintSync = sync;
+        [mq, portrait].forEach(function (m) {
+          if (m.addEventListener) {
+            m.addEventListener('change', sync);
+          } else if (m.addListener) {
+            m.addListener(sync);
+          }
+        });
+      } catch (e) {
+        console.warn('[foms-viewport-hint-boot] viewport hint unavailable:', e);
+      }
+    })();
+    </script>

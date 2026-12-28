@@ -21,6 +21,7 @@ KEPT = {
     "템플릿의 손 번호": {  # manifest 를 부르는 주소 2 + favicon 주소 2(url_for('favicon', v=…))
         "templates/brain/ds/layout.html": 2,
         "templates/partials/shared/layout_head.html": 2,
+        "templates/frame/head/identity.html": 2,
     },
     # three.js — 폴더 이름이 판이고, 주소가 달라지면 같은 모듈이 두 벌 실린다.
     "템플릿에서 번호 없이 부르는 css · js": {"templates/brain/partials/card_brain3d.html": 2},

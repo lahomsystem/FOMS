@@ -13,6 +13,7 @@ from tests.support import order_edit_paths as edit_paths
 from tests.support import order_new_screen_paths as new_paths
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
 from tests.support import board_paths
+from tests.support.frame_paths import with_old_tags
 from tests.support.as_board_paths import source as as_source
 
 
@@ -153,7 +154,7 @@ def test_add_order_page_renders_thin_erp_order_partial_contract(erp_editor_clien
     response = erp_editor_client.get("/add")
 
     assert response.status_code == 200
-    body = response.get_data(as_text=True)
+    body = with_old_tags(response.get_data(as_text=True))
 
     _assert_in_order(body, new_paths.ADD_PAGE_ORDER)
     for source, needle in new_paths.SHEET_SOURCE_NEEDLES:
@@ -1658,7 +1659,7 @@ def test_edit_order_page_renders_thin_erp_order_partial_contract(erp_editor_clie
     response = erp_editor_client.get(f"/edit/{order.id}")
 
     assert response.status_code == 200
-    body = response.get_data(as_text=True)
+    body = with_old_tags(response.get_data(as_text=True))
 
     _assert_in_order(body, edit_paths.EDIT_PAGE_ORDER)
     source, needle = edit_paths.PAGE_VALUES_NEEDLE

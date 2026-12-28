@@ -1,0 +1,454 @@
+.erp-order-mobile-form .erp-mobile-amount-row > .erp-amount-value {
+  width: 100%;
+  justify-self: stretch;
+  text-align: right;
+}
+
+/* 자유입력: 우측 칸에 항목명+금액 2칸 — 기본 amount-row(9.25rem) 폭으로는 겹침 */
+.erp-order-mobile-form .erp-mobile-amount-row--free-input {
+  grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr);
+}
+
+.erp-order-mobile-form .erp-mobile-free-input-fields {
+  display: grid !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  grid-template-columns: minmax(0, 1fr) minmax(6.25rem, 8.5rem);
+  gap: var(--foms-space-2);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.erp-order-mobile-form .erp-mobile-free-input-fields > .erp-amount-value {
+  display: block !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  width: 100% !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  max-width: 100% !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  min-width: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  height: auto !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  min-height: var(--foms-touch-target-min, 44px);
+  line-height: 1.25 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  padding: 6px var(--foms-space-2) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  font-size: max(16px, var(--foms-font-size-base)) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  font-weight: var(--foms-font-weight-semibold) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  border-radius: var(--foms-radius-md);
+}
+
+.erp-order-mobile-form .erp-mobile-free-input-fields > .erp-amount-value--free-input-text {
+  text-align: left;
+}
+
+/* ── 금액 칸이 좁아지면 이름과 값을 위아래로 놓는다(감싼 칸 폭 기준) ──
+   값 칸 9.25rem 은 글자 배율만큼 커지는데(150% = 222px) 칸 폭은 화면 배율만큼 줄어든다. media 조건은 화면 크기를 못 본다.
+   그대로 두면 큰 글자에서 줄이 칸을 넘어 화면이 옆으로 밀린다.
+   이름 칸이 7.5rem('예약금(선금)' + 확인 단추)보다 좁아지는 폭에서만 위아래로 놓는다. 할인 줄과 자유 입력 줄도 같은 식이다.
+   여기서 1rem = 16px × 글자 배율이다. 기본 배율의 360px 이상 폰에서는 모양이 바뀌지 않는다. */
+.erp-order-mobile-form .erp-mobile-amounts--field {
+  container: erp-amounts / inline-size;
+}
+
+@container erp-amounts (max-width: calc(17.25rem - 0.02px)) {
+  .erp-order-mobile-form .erp-mobile-amount-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--foms-space-1);
+  }
+  /* 값 칸은 전체 규칙 .erp-amount-value 의 9rem 강제 표시 때문에 칸보다 넓을 수 있다. 칸 폭까지만 쓰고 오른쪽 끝에 붙인다. */
+  .erp-order-mobile-form .erp-mobile-amount-row > .erp-amount-value {
+    max-width: 100%;
+    justify-self: end;
+  }
+  .erp-order-mobile-form .erp-discount-box--mobile .erp-discount-row {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+  }
+  .erp-order-mobile-form .erp-discount-row .erp-discount-row__amount {
+    grid-column: 1 / -1;
+  }
+}
+
+@container erp-amounts (max-width: calc(14rem - 0.02px)) {
+  /* erp-discount-items.css 의 같은 선택자(1,2,0)가 뒤에 읽히므로 금액 칸 클래스를 하나 더 붙인다. */
+  .erp-order-mobile-form .erp-mobile-amounts--field #erp-free-input-section .erp-mobile-free-input-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.erp-order-mobile-form .erp-amount-value--free-input-text:focus,
+.erp-order-mobile-form .erp-amount-value--free-input:focus {
+  background-color: #FFE8CC !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  border-color: var(--foms-border-focus, #2563eb) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  box-shadow: var(--foms-shadow-focus-ring, 0 0 0 3px rgba(37, 99, 235, 0.2));
+}
+
+.erp-mobile-attachment-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--foms-space-2);
+}
+
+.erp-mobile-attachment-controls {
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.erp-mobile-attachment-controls--field {
+  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+  align-items: end;
+}
+
+.erp-mobile-attachment-controls--field .field {
+  margin-bottom: 0;
+}
+
+.erp-mobile-attachment-trigger {
+  width: 100%;
+  min-height: 52px;
+}
+
+/* '사진/동영상 추가' 단추 글이 큰 글자에서 한 글자씩 세로로 꺾이지 않게 한다.
+   keep-all 로 낱말 사이에서만 꺾고, flex-wrap 으로 글이 안 들어가면 아이콘을 윗줄로 올려 글이 단추 폭을 다 쓰게 한다.
+   한 줄에 들어가는 기본 배율에서는 모양이 그대로다. */
+.erp-order-mobile-form .erp-mobile-attachment-trigger {
+  flex-wrap: wrap;
+  word-break: keep-all;
+  text-align: center;
+}
+
+.erp-mobile-push-btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+.erp-mobile-dropzone {
+  padding: var(--foms-space-3);
+  border: 1px dashed var(--foms-border-default);
+  border-radius: var(--foms-radius-md);
+  background: var(--foms-surface-base);
+}
+
+.erp-mobile-dropzone--camera {
+  background: var(--foms-surface-subtle, #f8fafc);
+}
+
+/* ── 사진 칸 [분류 8rem][사진/동영상 추가]: 칸이 좁으면 위아래로(감싼 칸 폭 기준) ──
+   화면 폭 조건만으로는 큰 글자에서 분류 칸이 폭을 다 써 추가 단추가 화면 밖으로 나간다.
+   추가 단추 칸이 7.5rem 보다 좁아지는 폭에서만 한 칸으로 쌓는다. */
+.erp-order-mobile-form .erp-mobile-dropzone {
+  container: erp-dropzone / inline-size;
+}
+
+@container erp-dropzone (max-width: calc(16rem - 0.02px)) {
+  .erp-order-mobile-form .erp-mobile-attachment-controls--field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.erp-order-mobile-form #erp-attachments-gallery.erp-attachment-tile-grid,
+.erp-order-mobile-form #erp-items .erp-item-attachments-gallery.erp-attachment-tile-grid {
+  display: grid !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: var(--foms-space-2) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  align-items: start;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.erp-order-mobile-form #erp-items .erp-item-attachments-gallery.erp-attachment-tile-grid {
+  margin-top: var(--foms-space-2) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+
+.erp-order-mobile-form .erp-attachment-group-header,
+.erp-order-mobile-form .erp-attachment-empty {
+  grid-column: 1 / -1;
+}
+
+.erp-order-mobile-form .erp-attachment-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--foms-space-2);
+  margin-top: var(--foms-space-1);
+}
+
+.erp-order-mobile-form .erp-attachment-empty {
+  padding: var(--foms-space-2);
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--foms-radius-md);
+  background: var(--foms-surface-muted, #f8fafc);
+}
+
+.erp-order-mobile-form .erp-attachment-tile {
+  position: relative;
+  display: grid;
+  gap: var(--foms-space-1);
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--foms-radius-md);
+  background: var(--foms-surface-base);
+  box-shadow: var(--foms-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.08));
+  color: var(--foms-text-primary);
+  text-align: left;
+}
+
+.erp-order-mobile-form .erp-attachment-tile:focus-visible {
+  outline: 2px solid var(--foms-ring, #2563eb);
+  outline-offset: 2px;
+}
+
+.erp-order-mobile-form .erp-attachment-tile__media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: calc(var(--foms-radius-md) - 2px);
+  background: var(--foms-surface-muted, #f8fafc);
+}
+
+.erp-order-mobile-form .erp-attachment-tile__media img,
+.erp-order-mobile-form .erp-attachment-tile__media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.erp-order-mobile-form .erp-attachment-tile__media--file,
+.erp-order-mobile-form .erp-attachment-tile__media--video {
+  color: var(--foms-text-secondary);
+}
+
+.erp-order-mobile-form .erp-attachment-tile__type,
+.erp-order-mobile-form .erp-attachment-tile__badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #fff;
+  font-size: calc(11px * var(--foms-fs, 1));
+  line-height: 1;
+}
+
+.erp-order-mobile-form .erp-attachment-tile__badge {
+  top: 4px;
+  bottom: auto;
+  background: var(--foms-interactive-primary, #2563eb);
+}
+
+.erp-order-mobile-form .erp-attachment-tile__name {
+  display: -webkit-box;
+  min-height: 2.4em;
+  overflow: hidden;
+  color: var(--foms-text-primary);
+  font-size: calc(11px * var(--foms-fs, 1));
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* 창은 .erp-order-mobile-form 밖에 있어서 창 id 로 범위를 잡는다 */
+#erpAttachmentPreviewModal #erp-attachment-preview-body,
+#erpEstimatePreviewModal #erp-estimate-preview-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+}
+
+#erpAttachmentPreviewModal .erp-attachment-preview-zoom-stage,
+#erpEstimatePreviewModal .erp-attachment-preview-zoom-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  touch-action: none;
+  max-height: min(60vh, 520px);
+}
+
+#erpAttachmentPreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img,
+#erpEstimatePreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img {
+  cursor: zoom-in;
+  max-height: min(60vh, 520px);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  background: var(--foms-surface-base);
+  padding: 4px;
+  transition: transform 0.15s ease-out;
+}
+
+#erpAttachmentPreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img:focus-visible,
+#erpEstimatePreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img:focus-visible {
+  outline: 2px solid var(--foms-border-focus);
+  outline-offset: 2px;
+}
+
+#erpAttachmentPreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img--expanded,
+#erpEstimatePreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img--expanded {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#erpAttachmentPreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img--dragging,
+#erpEstimatePreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img--dragging {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #erpAttachmentPreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img,
+  #erpEstimatePreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img {
+    transition: none;
+  }
+}
+
+/* 휴대폰 첨부 미리보기: 크게 보기 화면처럼 보여 주고 아래 ERP 단추 줄은 남긴다. */
+@media (max-width: 992px) {
+  #erpAttachmentPreviewModal.foms-global-preview-modal,
+  #erpEstimatePreviewModal.foms-global-preview-modal {
+    background: rgba(15, 23, 42, 0.22);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+  }
+
+  #erpAttachmentPreviewModal .modal-dialog,
+  #erpEstimatePreviewModal .modal-dialog {
+    width: calc(100vw / var(--foms-ui-zoom, 1));
+    max-width: calc(100vw / var(--foms-ui-zoom, 1));
+    height: calc(100dvh / var(--foms-ui-zoom, 1));
+    min-height: calc(100dvh / var(--foms-ui-zoom, 1));
+    margin: 0;
+  }
+
+  #erpAttachmentPreviewModal .modal-content,
+  #erpEstimatePreviewModal .modal-content {
+    position: relative;
+    height: calc(100dvh / var(--foms-ui-zoom, 1));
+    min-height: calc(100dvh / var(--foms-ui-zoom, 1));
+    max-height: calc(100dvh / var(--foms-ui-zoom, 1));
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  #erpAttachmentPreviewModal .modal-header,
+  #erpEstimatePreviewModal .modal-header {
+    display: none;
+  }
+
+  #erpAttachmentPreviewModal .modal-body,
+  #erpEstimatePreviewModal .modal-body {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+    background: transparent;
+  }
+
+  #erpAttachmentPreviewModal #erp-attachment-preview-body,
+  #erpEstimatePreviewModal #erp-estimate-preview-body {
+    position: absolute;
+    inset: 0;
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-height: 0;
+    color: #e5e7eb;
+  }
+
+  #erpAttachmentPreviewModal .erp-attachment-preview-zoom-stage,
+  #erpEstimatePreviewModal .erp-attachment-preview-zoom-stage {
+    position: absolute;
+    inset: 0;
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-height: 0;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  #erpAttachmentPreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img,
+  #erpEstimatePreviewModal .erp-attachment-preview-zoom-stage .erp-attachment-preview-img {
+    display: block;
+    cursor: grab;
+    max-width: calc(95vw / var(--foms-ui-zoom, 1));
+    max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 5rem - env(safe-area-inset-bottom));
+    width: auto;
+    height: auto;
+    padding: 0;
+    background: transparent;
+    box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.1s linear;
+  }
+
+  #erpAttachmentPreviewModal .erp-attachment-preview-caption,
+  #erpAttachmentPreviewModal .erp-attachment-preview-zoom-stage + .small,
+  #erpEstimatePreviewModal .erp-attachment-preview-zoom-stage + .small {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+
+  #erpAttachmentPreviewModal .modal-footer,
+  #erpEstimatePreviewModal .modal-footer {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    flex: 0 0 auto;
+    min-height: 64px;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(15, 23, 42, 0.86);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+  }
+
+  #erpAttachmentPreviewModal .erp-attachment-preview-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--foms-space-2, 8px);
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  #erpEstimatePreviewModal .modal-footer {
+    justify-content: flex-end;
+  }
+
+  /* 아이폰에서 '사진에 저장' · '닫기' 가 글자 중간에서 줄바꿈되지 않게 한다.
+     Bootstrap 기본값으로는 글꼴이 조금만 넓어도 단추가 눌려 한글이 글자 단위로 끊긴다.
+     내용 폭보다 줄지 않게 하고, 한 줄에 못 넣으면 아래 단추 줄이 두 줄로 내려간다. */
+  #erpEstimatePreviewModal .modal-footer .btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--foms-touch-target-min, 44px);
+    white-space: nowrap;
+  }
+}
+
+.erp-order-mobile-form .erp-attachment-preview-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--foms-space-2, 8px);
+  align-items: center;
+  justify-content: flex-end;
+}

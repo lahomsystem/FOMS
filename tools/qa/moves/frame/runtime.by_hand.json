@@ -1,0 +1,94 @@
+{
+ "applyConditionalPhoneFormatting": {
+  "why": "번호를 끊는 일만 남기고, 수동입력을 켰는지는 부르는 쪽이 본다.",
+  "test": "tests/frontend/frame/common-form.test.ts::전화번호는 숫자만 남겨 3 · 4 · 4 자리로 끊는다"
+ },
+ "applyStatusColor": {
+  "why": "떼어 낼 class 를 목록 하나로 모았다. 이미 있는 class 는 브라우저가 두 번 붙이지 않으므로 묻지 않는다.",
+  "test": "tests/frontend/frame/common-form.test.ts::상태 고르기 칸은 고른 값에 맞춰 색을 바꾼다"
+ },
+ "inputType": {
+  "why": "넘겨받는 것이 입력 칸이라고 타입으로 적었다.",
+  "test": "tests/frontend/frame/release-watch-work.test.ts::고친 칸 — %s"
+ },
+ "isTextEntry": {
+  "why": "화면 요소인지 가리는 말을 instanceof 로 바꿨다.",
+  "test": "tests/frontend/frame/release-watch-work.test.ts::글 칸에 커서가 있으면 쓰는 중이다"
+ },
+ "countsAsEdit": {
+  "why": "갈래 둘을 하나로 합쳤다.",
+  "test": "tests/frontend/frame/release-watch-work.test.ts::고친 칸 — %s"
+ },
+ "selectChanged": {
+  "why": "한 바퀴에 섞여 있던 여러 개 고르기와 하나 고르기를 나눴다.",
+  "test": "tests/frontend/frame/release-watch-work.test.ts::여러 개 고르는 칸과 파일 칸"
+ },
+ "stillChanged": {
+  "why": "입력 칸은 종류마다 갈래를 나눠 inputChanged 로 뺐다.",
+  "test": "tests/frontend/frame/release-watch-work.test.ts::고친 칸 — %s"
+ },
+ "hasUnsavedEdits": {
+  "why": "화살표 함수로 바꿨다.",
+  "test": "tests/frontend/frame/release-watch-work.test.ts::글을 바로 쓰는 자리는 한 번 고치면 화면에서 사라질 때까지 고친 칸이다"
+ },
+ "onEdit": {
+  "why": "이벤트는 늘 있으므로 있는지 묻지 않는다.",
+  "test": "tests/frontend/frame/release-watch-work.test.ts::고친 칸은 쉰 개까지 기억한다"
+ },
+ "isWrite": {
+  "why": "견줄 방법 셋을 목록으로 적었다.",
+  "test": "tests/frontend/frame/release-watch-work.test.ts::fetch — %s"
+ },
+ "trackWrites": {
+  "why": "fetch 와 XHR 을 따로 감싸게 나눴다. 우리가 받쳐 주는 브라우저에는 둘 다 있어 있는지 묻지 않는다.",
+  "test": "tests/frontend/frame/release-watch-work.test.ts::XHR 로 올리는 것도 끝날 때까지 센다"
+ },
+ "shown": {
+  "why": "화면 안에 있는지 보는 일을 isOnScreen 으로 뺐다.",
+  "test": "tests/frontend/frame/release-watch.test.ts::화면 밖으로 밀어 둔 창은 닫힌 것으로 본다"
+ },
+ "overlayOpen": {
+  "why": "스크립트가 돌 때 body 는 늘 있으므로 있는지 묻지 않는다.",
+  "test": "tests/frontend/frame/release-watch.test.ts::열린 창 — %s"
+ },
+ "unsafeReason": {
+  "why": "차례대로 적은 if 를 까닭과 조건의 목록으로 바꿨다. 보는 차례는 같다.",
+  "test": "tests/frontend/frame/release-watch.test.ts::까닭은 정해진 차례로 하나만 알린다"
+ },
+ "guard": {
+  "why": "두 스크립트가 저마다 갖고 있던 표식 읽고 쓰기를 한 파일로 모았다.",
+  "test": "tests/frontend/frame/release-watch.test.ts::저장소를 못 쓰면 한 번만 알리고 새로 읽지 않는다"
+ },
+ "readGuard": {
+  "why": "표식을 읽는 일을 sessionNote 에 맡기고 풀기만 한다.",
+  "test": "tests/frontend/frame/release-watch.test.ts::남은 표식이 %s 일 때"
+ },
+ "schedule": {
+  "why": "기다리는 버전 · 시계 · 물었는지를 함께 쓰는 네 함수를 ReleaseWatch 하나로 묶었다.",
+  "test": "tests/frontend/frame/release-watch.test.ts::새로 읽어도 그대로면 5분 뒤 한 번만 더 해 보고 멈춘다"
+ },
+ "servedFromCache": {
+  "why": "받쳐 주는 브라우저에 늘 있는 performance 를 있는지 묻지 않는다.",
+  "test": "tests/frontend/frame/release-watch.test.ts::%s"
+ },
+ "reloadedRecently": {
+  "why": "이름만 바꿨다.",
+  "test": "tests/frontend/frame/wide-surface.test.ts::%s 새로 읽었을 때"
+ },
+ "touchDevice": {
+  "why": "머리 스크립트의 판정 함수를 공용 ask 로 찾는다.",
+  "test": "tests/frontend/frame/wide-surface.test.ts::%s"
+ },
+ "omittedNow": {
+  "why": "변수 이름만 바꿨다.",
+  "test": "tests/frontend/frame/wide-surface.test.ts::%s"
+ },
+ "recover": {
+  "why": "셸로 다시 받는 일과 새로 읽는 일을 refetchByShell 과 reloadOnce 로 나눴다.",
+  "test": "tests/frontend/frame/wide-surface.test.ts::셸로 한 번 다시 받고, 그래도 없으면 한 번 새로 읽고, 그래도 없으면 알리고 멈춘다"
+ },
+ "onWideChange": {
+  "why": "뒤쪽이 포인터가 바뀔 때 하는 일과 같아 그것을 부른다.",
+  "test": "tests/frontend/frame/wide-surface.test.ts::창이 넓어지면 받아 둔 화면을 버리고 다시 받고, 좁아지면 버리지 않는다"
+ }
+}

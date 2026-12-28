@@ -1,0 +1,87 @@
+{
+  "moves": {
+    "frontend/frame/pieces/mine-address.ts": {
+      "about": "내 것만 보기가 주소에 붙이고 떼는 법.",
+      "from": [
+        "static/js/foms/erp-mine-only.js:ERP_PREFIX",
+        "static/js/foms/erp-mine-only.js:ORDERS_DASHBOARD",
+        "static/js/foms/erp-mine-only.js:isErpPath",
+        "static/js/foms/erp-mine-only.js:ordersDashboardHasDrill",
+        "static/js/foms/erp-mine-only.js:decorateShellUrl as decorateUrl",
+        "static/js/foms/erp-mine-only.js:buildToggleUrl as currentUrlFor"
+      ]
+    },
+    "frontend/frame/pieces/mine-screen.ts": {
+      "about": "내 것만 단추 모양과 셸에 거는 일.",
+      "from": [
+        "static/js/foms/erp-mine-only.js:updateGlobalButton as updateTopButton",
+        "static/js/foms/erp-mine-only.js:updateMobileMytasksButton as updateTaskButtons",
+        "static/js/foms/erp-mine-only.js:syncChrome",
+        "static/js/foms/erp-mine-only.js:dispatchChanged as announceMine",
+        "static/js/foms/erp-mine-only.js:invalidateErpFragmentCache as dropKeptScreens",
+        "static/js/foms/erp-mine-only.js:installShellHooks"
+      ]
+    },
+    "frontend/frame/pieces/mine-only.ts": {
+      "about": "내 것만 보기. 쿠키와 누름.",
+      "from": [
+        "static/js/foms/erp-mine-only.js:COOKIE_NAME",
+        "static/js/foms/erp-mine-only.js:getCookie",
+        "static/js/foms/erp-mine-only.js:setCookie",
+        "static/js/foms/erp-mine-only.js:isActive",
+        "static/js/foms/erp-mine-only.js:refreshCurrentErpPage as reloadScreen",
+        "static/js/foms/erp-mine-only.js:toggleGlobalMineOnly as toggle",
+        "static/js/foms/erp-mine-only.js:syncUrlFromCookieWithoutReload as matchUrlToCookie",
+        "static/js/foms/erp-mine-only.js:onAnchorMineSync as followLink",
+        "static/js/foms/erp-mine-only.js:onMytasksClick as toggleFromTaskButton",
+        "static/js/foms/erp-mine-only.js:boot"
+      ]
+    },
+    "frontend/frame/pieces/side-sheet-pipe.ts": {
+      "about": "서랍 머리의 단계 줄.",
+      "from": [
+        "static/js/foms/tablet-side-sheet.js:_stageCatalog as kept",
+        "static/js/foms/tablet-side-sheet.js:stageCatalog",
+        "static/js/foms/tablet-side-sheet.js:renderPipe"
+      ]
+    },
+    "frontend/frame/pieces/side-sheet-panel.ts": {
+      "about": "서랍 열고 닫기.",
+      "from": [
+        "static/js/foms/tablet-side-sheet.js:DOCK_SHEET_CLASS",
+        "static/js/foms/tablet-side-sheet.js:HEADLESS_SHEET_CLASS",
+        "static/js/foms/tablet-side-sheet.js:resolveSheetUrl as contentOf",
+        "static/js/foms/tablet-side-sheet.js:sheet",
+        "static/js/foms/tablet-side-sheet.js:lastFocus",
+        "static/js/foms/tablet-side-sheet.js:currentOrderId",
+        "static/js/foms/tablet-side-sheet.js:hideTimer",
+        "static/js/foms/tablet-side-sheet.js:selectedRow",
+        "static/js/foms/tablet-side-sheet.js:ensureSheet",
+        "static/js/foms/tablet-side-sheet.js:load",
+        "static/js/foms/tablet-side-sheet.js:markActiveRow",
+        "static/js/foms/tablet-side-sheet.js:open",
+        "static/js/foms/tablet-side-sheet.js:close",
+        "static/js/foms/tablet-side-sheet.js:isDocked"
+      ]
+    },
+    "frontend/frame/pieces/side-sheet-dock.ts": {
+      "about": "주문 현황에서 펴 두기.",
+      "from": [
+        "static/js/foms/tablet-side-sheet.js:DOCK_BODY_CLASS",
+        "static/js/foms/tablet-side-sheet.js:isOrdersDashboard as isOrdersScreen",
+        "static/js/foms/tablet-side-sheet.js:autoSelectFirstRow as selectFirstRow",
+        "static/js/foms/tablet-side-sheet.js:applyDock",
+        "static/js/foms/tablet-side-sheet.js:removeDock",
+        "static/js/foms/tablet-side-sheet.js:reevaluateDock"
+      ]
+    },
+    "frontend/frame/pieces/side-sheet.ts": {
+      "about": "서랍이 듣는 일.",
+      "from": [
+        "static/js/foms/tablet-side-sheet.js:cohortActive",
+        "static/js/foms/tablet-side-sheet.js:ROW_SELECTOR",
+        "static/js/foms/tablet-side-sheet.js:INTERACTIVE"
+      ]
+    }
+  }
+}

@@ -773,7 +773,7 @@
    열 폭(as-dashboard-columns.js)은 교체 이벤트 · PC 표 늦게 받기 이벤트를 스스로 듣는다. #}
 {# 기준↔시공지 지도 공용 모듈(출고 AS 일정추천 모달과 공유). 클릭 시점 호출이라 순서 의존은
    없지만 프래그먼트 경로에도 함께 실려야 지도 버튼이 죽지 않는다. #}
-<script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer data-foms-run-once="foms-schedule-map"></script>
+{% if area_is_new('frame') %}<script src="{{ asset_url('dist/frame-schedule-map.js') }}" defer data-foms-run-once="foms-schedule-map"></script>{% else %}<script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer data-foms-run-once="foms-schedule-map"></script>{% endif %}
 <script src="{{ asset_url('js/cs/as-attachment-order.js') }}" defer data-foms-run-once="as-attachment-order"></script>
 <script src="{{ asset_url('js/cs/as-push-confirm.js') }}" defer data-foms-run-once="as-push-confirm"></script>
 <script src="{{ asset_url('js/cs/as-dashboard.js') }}" defer></script>
@@ -792,8 +792,8 @@
 {# 완료일 칸의 [방문 없이 종료] 단추(문서 위임 · 싱글턴 가드). 주문 화면과 같은 파일이다.
    사유는 주문 화면과 같은 공용 사유 시트로 묻는다(2026-12-17 시안 m2 — 안내 상자 notice 옵션이 든 판이라 핀을 새로 쓴다). #}
 {% include 'partials/shared/foms_reason_sheet.html' %}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
-<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/orders/erp-as-close-no-visit.js') }}" defer data-foms-run-once="erp-as-close-no-visit"></script>
 {# 태블릿 가로 대조 표면 CTA(일정 변경·AS 완료) 배선 — v2 코호트(폰+태블릿)만 로드.
    표시 게이트는 CSS(coarse landscape)가 소유하므로 폰에선 버튼 은닉·무동작(문서 위임+싱글턴 가드). #}

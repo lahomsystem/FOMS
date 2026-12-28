@@ -7,6 +7,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.frame_paths import with_old_tags
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -81,7 +82,7 @@ def test_edit_order_body_legacy_form_sticky_footer() -> None:
 def test_add_order_page_renders_sticky_bar(erp_editor_client) -> None:
     response = erp_editor_client.get("/add")
     assert response.status_code == 200
-    body = response.get_data(as_text=True)
+    body = with_old_tags(response.get_data(as_text=True))
     assert "foms-sticky-action-bar" in body
     assert "foms-page-form" in body
     assert "visual-viewport.js" in body

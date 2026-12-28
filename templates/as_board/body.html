@@ -246,9 +246,9 @@
 {# AS 묶음(as-board.js)은 셸이 화면을 갈아 끼울 때마다 다시 돌아 새 화면을 켠다. data-foms-run-once 가 붙은 나머지는 문서에 한 번만 싣는다. #}
 {# 기준↔시공지 지도 공용 모듈(출고 AS 일정추천 모달과 공유). 클릭 시점 호출이라 순서 의존은
    없지만 프래그먼트 경로에도 함께 실려야 지도 버튼이 죽지 않는다. #}
-<script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer data-foms-run-once="foms-schedule-map"></script>
+{% if area_is_new('frame') %}<script src="{{ asset_url('dist/frame-schedule-map.js') }}" defer data-foms-run-once="foms-schedule-map"></script>{% else %}<script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer data-foms-run-once="foms-schedule-map"></script>{% endif %}
 <script src="{{ asset_url('dist/as-board.js') }}" defer></script>
 {# 완료일 칸의 [방문 없이 종료]와 회차 차트의 [AS 접수 취소]는 주문 화면과 같은 시트로 까닭을 묻는다. #}
 {% include 'partials/shared/foms_reason_sheet.html' %}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
-<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}

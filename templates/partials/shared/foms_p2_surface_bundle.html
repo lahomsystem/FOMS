@@ -1,4 +1,4 @@
-{# P2 bundle — new ERP mobile surfaces only (D06). #}
+{% if area_is_new('frame') %}{% include 'frame/shell/small_parts.html' %}{% else %}{# P2 bundle — new ERP mobile surfaces only (D06). #}
 {% if flag_mobile_v2 %}
   {% include 'partials/shared/alpine_layout.html' %}
   {% include 'partials/shared/foms_alpine_toast.html' %}
@@ -11,4 +11,4 @@
   {# a2hs-prompt.js는 layout_scripts.html로 승격(전 페이지 SW 등록). A2HS 배너 노출은
      스크립트 내부 [data-erp-mobile-shell] 게이트로 모바일 shell 한정 유지. #}
   <script data-foms-run-once src="{{ asset_url('js/foms/bottom-nav-shell.js') }}" defer></script>
-{% endif %}
+{% endif %}{% endif %}

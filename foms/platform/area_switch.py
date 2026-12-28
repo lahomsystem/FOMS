@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 import db
 from foms.core.threads import Lock
-from foms.platform import area_job
+from foms.platform import area_job, login_preview
 from foms.services.railway_env import is_railway
 from models import SystemSetting
 
@@ -112,7 +112,7 @@ def _choose(area: str) -> bool:
     if not is_railway() and area in os.environ.get(LOCAL_ENV, "").split(","):
         return True
     mode = _modes().get(area)
-    return mode == "all" or (mode == "admin" and _asked_by_admin())
+    return mode == "all" or (mode == "admin" and _asked_by_admin(area))
 
 
 def _attached(area: str) -> bool:
@@ -122,13 +122,18 @@ def _attached(area: str) -> bool:
     return not has_app_context() or area in current_app.extensions.get(_EXTENSION, {})
 
 
-def _asked_by_admin() -> bool:
-    """관리자이거나, 관리자가 대신 들어간 계정인가. 협력사 화면처럼 그 계정으로만 열리는 곳도 먼저 확인할 수 있어야 한다."""
+def _asked_by_admin(area: str) -> bool:
+    """관리자이거나, 관리자가 대신 들어간 계정이거나, 관리자가 로그인 화면을 먼저 보기로 한 브라우저인가.
+
+    협력사 화면은 그 계정으로만 열리고 로그인 화면은 로그인하기 전에만 열린다. 이런 화면도 관리자가 먼저 확인할 수 있어야 한다.
+    """
     if not has_request_context():
         return False
     if getattr(g.get("current_user"), "role", None) == "ADMIN":
         return True
-    return bool(login_session.get("impersonating_from"))  # 대신 들어가기는 관리자만 할 수 있다
+    if login_session.get("impersonating_from"):  # 대신 들어가기는 관리자만 할 수 있다
+        return True
+    return login_preview.shows(area)
 
 
 def _modes() -> Mapping[str, str]:

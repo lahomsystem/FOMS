@@ -49,6 +49,8 @@ EXEMPT = {
     "frontend/production_floor/board/inspect-upload-cells.ts": "사진 고르는 칸을 그리기만 한다(보내는 일은 inspect-upload.ts)",
     "frontend/ship_setup/logos.ts": "발주사 로고 파일이다(서버가 2MB 넘으면 거절한다)",
     "frontend/partner_portal/upload/shrink.ts": "협력사 새 화면의 줄이기 조각 자신이다(부르는 곳은 SHRUNK_NOT_DRIVEN 에 있다)",
+    "frontend/frame/files/save-image.ts": "화면을 갈무리한 PNG 한 장이다(static/js/runtime/save-image.js 를 옮긴 것이라 까닭이 같다)",
+    "frontend/frame/shell/anchors.ts": "검색 폼 값을 주소 뒤에 붙일 뿐 파일을 보내지 않는다(static/js/runtime/erp-shell.js 를 옮긴 것)",
     "frontend/shell/bridges/photos.ts": "공용 올리기 스크립트로 넘기는 다리라 줄이기는 그 스크립트가 한다",
     "frontend/order_edit/estimate/send.ts": "견적서 화면을 갈무리한 PNG 한 장이다(서버도 image/png 만 받는다)",
 }

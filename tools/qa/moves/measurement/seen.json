@@ -40,11 +40,11 @@
   "static/css/measurement/self-measurement-dashboard-mobile.css": ["513d6beeaad612c8", "47179a78e0c9e4da"],
   "static/js/measurement/measurement-entry.js": ["7422725f782770a9", "0a6d2aa1920b0b12"],
   "static/js/runtime/common_utils.js": ["a83adb5c8539a039", "66bc350a0bd1f3ab"],
-  "templates/measurement/dashboard.html": ["5179d4699adcb893", "3b36fdc7e34caf16"],
+  "templates/measurement/dashboard.html": ["173af7bdfcf9d310", "1df0bab46f35d477"],
   "templates/measurement/layout.html": ["f264e27790c8ffbc", "8de2f8d3c64b7afe"],
   "templates/measurement/map_view.html": ["9772582a7a62c4d6", "75d8a022e8a3bc3d"],
-  "templates/measurement/metropolitan_dashboard.html": ["86ade790c29dc87c", "c1db8afb32e37d0c"],
-  "templates/measurement/partials/dashboard_fragment.html": ["b4a38809108ad99e", "eb3c917f4be69c8a"],
+  "templates/measurement/metropolitan_dashboard.html": ["2a3d5085ee57aa32", "529cb9bd1e329119"],
+  "templates/measurement/partials/dashboard_fragment.html": ["32e74f89159085b0", "6d5505a99aca1f54"],
   "templates/measurement/partials/dashboard_main.html": ["79a19d5c07888633", "9b4af973817e4429"],
   "templates/measurement/partials/dashboard_scripts.html": ["0d31160a51837b10", "b04b9ce81671e5e3"],
   "templates/measurement/partials/mobile_dates.html": ["9dcdafe89064658f", "c7c10747e1c26690"],
@@ -55,9 +55,9 @@
   "templates/measurement/partials/sales_delivery_cards.html": ["1c702269b4bcafe6", "35a0689620b51f39"],
   "templates/measurement/partials/scheduler_count_badges.html": ["61f40b8cb16e46e0", "d22d93bff3cd7bc8"],
   "templates/measurement/partials/tablet_split_body.html": ["3475a7a84c0281d0", "a1c90a64b83be381"],
-  "templates/measurement/regional_dashboard.html": ["f68a698307fac542", "78c30e79548ee8cc"],
-  "templates/measurement/self_measurement_dashboard.html": ["0939634a18fc85ac", "681a774991c6db13"],
-  "templates/partials/shared/js_chains/measurement-entry.html": ["2338dc3347d93124", "c7ab9d61e7f6ad0d"]
+  "templates/measurement/regional_dashboard.html": ["58bf0e06e937a4fc", "7ef35142a91053cb"],
+  "templates/measurement/self_measurement_dashboard.html": ["592854c087e51456", "418106ddf50c98e2"],
+  "templates/partials/shared/js_chains/measurement-entry.html": ["fe4ad8a53dcc78ea", "be72930de6bdb384"]
  },
  "tables": {
   "R14-added-measure": {
@@ -1492,7 +1492,7 @@
     "static/js/measurement/regional-mobile-cards.js": "16117505abb37eea",
     "static/js/measurement/regional-share-status.js": "41d065ae206a242d",
     "static/js/measurement/regional-shipping-export.js": "bb5b6dc2640cfa59",
-    "templates/measurement/regional_dashboard.html": "f68a698307fac542"
+    "templates/measurement/regional_dashboard.html": "58bf0e06e937a4fc"
    },
    "rest": {
     "static/js/measurement/regional-jumpbar.js": "7a367e3a5ccdc239",
@@ -1571,7 +1571,7 @@
     "frontend/regional/self/memo-toggle.ts": "2255f6468f8e2e36",
     "frontend/regional/self/status-check.ts": "172d226420146f81",
     "frontend/regional/status-check.ts": "0c9dd2d17d587c5e",
-    "templates/measurement/self_measurement_dashboard.html": "0939634a18fc85ac"
+    "templates/measurement/self_measurement_dashboard.html": "592854c087e51456"
    },
    "rest": {},
    "text": "d740d744caa9feba"

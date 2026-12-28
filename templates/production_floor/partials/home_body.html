@@ -58,8 +58,8 @@
   {% endif %}{% if step_panel and can_act %}
   {# [보류] 사유 창과 [불량] 칩. 작업 시트와 같은 조각을 쓴다. #}
   {% include 'partials/shared/foms_reason_sheet.html' %}
-  <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+  {% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}
   <script src="{{ asset_url('dist/production-floor-sheet-page.js') }}" defer></script>
-  <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
   {% if flag_defect_extra %}{# 판의 [불량 알리기]가 여는 창. #}{% include 'production_floor/partials/defect_report_sheet.html' %}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-defect-report.css') }}"><script src="{{ asset_url('dist/production-floor-defect-report.js') }}" defer></script>{% endif %}{% endif %}{% if step_panel_omitted %}{# 좁은 세로 화면이라 판을 뺐다. 가로로 돌리면 화면을 다시 받는다. #}{% include 'partials/shared/wide_surface_omitted_marker.html' %}{% endif %}{% if write_omitted and tab == 'steps' %}{# 기기를 아직 몰라 [끝]을 뺐다. 터치 기기면 화면을 다시 받는다. #}{% include 'production_floor/partials/write_omitted_marker.html' %}{% endif %}
 </div>

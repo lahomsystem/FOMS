@@ -17,7 +17,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>
+{% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-preview-zoom.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/foms/mobile-detail-attachments.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/mobile-detail-products.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/mobile-detail-quest.js') }}" defer></script>

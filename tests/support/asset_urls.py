@@ -41,19 +41,44 @@ _JINJA_COMMENT_RE = re.compile(r"\{#.*?#\}", re.S)
 _ASSET_CALL_RE = re.compile(r"asset_url\(\s*['\"]([^'\"]+)['\"]\s*\)")
 
 #: 새 코드와 옛 코드의 파일을 가르는 줄: {% if area_is_new('이름') %}새것{% else %}옛것{% endif %}
-_AREA_BRANCH_RE = re.compile(
-    r"\{%-?\s*if area_is_new\(['\"](\w+)['\"]\)\s*-?%\}(.*?)(?:\{%-?\s*else\s*-?%\}(.*?))?\{%-?\s*endif\s*-?%\}", re.S)
+_AREA_IF_RE = re.compile(r"\{%-?\s*if area_is_new\(['\"](\w+)['\"]\)\s*-?%\}")
+_IF_TAG_RE = re.compile(r"\{%-?\s*(if|for|else|endif|endfor)\b.*?%\}", re.S)
 
 
-def _branch_in_use(match: re.Match[str]) -> str:
-    """갈림 줄에서 지금 스위치대로 화면에 나갈 쪽만 남긴다."""
-    area, new, old = match.groups()
-    return new if area in os.environ.get("FOMS_NEW_AREAS", "").split(",") else old or ""
+def _close_branch(source: str, start: int) -> tuple[re.Match[str] | None, re.Match[str] | None]:
+    """start 바로 앞에서 연 갈림 줄의 else 와 endif. 안에 든 다른 if 는 건너뛴다."""
+    depth, middle = 0, None
+    for tag in _IF_TAG_RE.finditer(source, start):
+        word = tag.group(1)
+        if word in ("if", "for"):
+            depth += 1
+        elif depth == 0 and word == "else":
+            middle = tag
+        elif word in ("endif", "endfor"):
+            if depth == 0:
+                return middle, tag
+            depth -= 1
+    return None, None
 
 
 def in_use(source: str) -> str:
-    """템플릿 원문에서 설명을 지우고, 갈림 줄은 지금 스위치대로 화면에 나갈 쪽만 남긴 글."""
-    return _AREA_BRANCH_RE.sub(_branch_in_use, strip_jinja_comments(source))
+    """템플릿 원문에서 설명을 지우고, 갈림 줄은 지금 스위치대로 화면에 나갈 쪽만 남긴 글.
+
+    파일을 통째로 감싼 갈림 줄처럼 갈림 줄 안에 다른 if 가 들어 있어도 제 짝을 찾는다.
+    """
+    text = strip_jinja_comments(source)
+    switched_on = os.environ.get("FOMS_NEW_AREAS", "").split(",")
+    start = 0
+    while opened := _AREA_IF_RE.search(text, start):
+        middle, end = _close_branch(text, opened.end())
+        if end is None:
+            start = opened.end()
+            continue
+        new = text[opened.end():(middle or end).start()]
+        old = text[middle.end():end.start()] if middle else ""
+        text = text[:opened.start()] + (new if opened.group(1) in switched_on else old) + text[end.end():]
+        start = opened.start()
+    return text
 
 
 def expected_asset_version(rel_path: str) -> str:

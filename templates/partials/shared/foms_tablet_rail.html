@@ -1,4 +1,4 @@
-{# 태블릿 가로(coarse landscape ≥992px) 전역 메뉴 레일 — 2026-07-12 T2 목업 정합 공사.
+{% if area_is_new('frame') %}{% include 'frame/nav/tablet_rail.html' %}{% else %}{# 태블릿 가로(coarse landscape ≥992px) 전역 메뉴 레일 — 2026-07-12 T2 목업 정합 공사.
    /erp 전 페이지에서 좌측 72px 아이콘 레일을 제공한다. split 셸(/erp/dashboard)은
    자체 레일(foms_side_tab.html)을 보유하므로 layout_nav.html 의 include 게이트에서
    /erp/dashboard 를 제외한다(이중 레일 방지).
@@ -73,4 +73,4 @@
     aria-label="내 정보"
   >{{ (current_user.name or '?')[:2] }}</a>
   {% endif %}
-</nav>
+</nav>{% endif %}

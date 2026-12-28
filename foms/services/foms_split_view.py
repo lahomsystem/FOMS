@@ -6,6 +6,8 @@ from typing import Any
 
 from flask import has_request_context, request
 
+from foms.areas.frame import split_view as new_split_view
+from foms.core.area import uses_new
 from foms.services.auth.freelancer_menu import freelancer_menu_items
 from foms.services.auth.freelancer_scope import could_be_freelancer, is_freelancer_user
 from foms.services.common.erp_navigation_contract import (
@@ -57,6 +59,8 @@ def build_split_master_cards(
 
     ``can_open`` 이 거짓이면(주문 화면을 열 권한이 없는 사용자) 옆 칸 주소를 비워, 옆 칸에 요약만 보여 준다.
     """
+    if uses_new("frame"):
+        return new_split_view.build_split_master_cards(orders, active_order_id=active_order_id, can_open=can_open)
     cards: list[dict[str, Any]] = []
     for row in orders[:30]:
         oid = int(row.get("id") or 0)
@@ -154,6 +158,10 @@ def build_split_side_items(user: Any = None, *, active_id: str = "dashboard") ->
     Returns:
         Side-tab descriptors with ``id``/``label``/``icon``/``href``/``active``.
     """
+    if uses_new("frame"):
+        return new_split_view.build_split_side_items(
+            user, active_id=active_id, here=request.path if has_request_context() else None,
+        )
     if _is_active_freelancer(user):
         # 켜진 프리랜서는 문지기가 여는 화면만(PC 메뉴와 같은 목록 — 판 화면 · 견적 계산기 · 내 수수료).
         return [
@@ -203,6 +211,8 @@ def resolve_tablet_rail_active_id(path: str) -> str:
         ``partner_statements``), ``"calculator"`` for the calculator page,
         or ``""`` when nothing matches.
     """
+    if uses_new("frame"):
+        return new_split_view.resolve_tablet_rail_active_id(path)
     normalized = (path or "").rstrip("/")
     # Calculator is not an ERP_PRIMARY_NAV_PATHS entry; map it explicitly (segment
     # boundary so /wdcalculatorx does not falsely match).
@@ -244,6 +254,8 @@ def build_tablet_rail_items(user: Any = None, path: str = "") -> list[dict[str, 
     Returns:
         Rail item descriptors (``id``/``label``/``icon``/``href``/``active``; 생산 칸은 ``match`` 도).
     """
+    if uses_new("frame"):
+        return new_split_view.build_tablet_rail_items(user, path, here=request.path if has_request_context() else None)
     items = build_split_side_items(user, active_id=resolve_tablet_rail_active_id(path))
     for item in items:
         if item["id"] == "production":

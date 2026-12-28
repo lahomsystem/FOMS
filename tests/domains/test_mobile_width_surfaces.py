@@ -33,6 +33,7 @@ from tests.support.measure_paths import patch_target
 from tests.support.drawing_workbench_paths import LIST_BODY, template_text
 from tests.support.v3_shell_cohort import login_cohort_admin as _login_v2_cohort
 from tests.support import board_paths
+from tests.support.asset_urls import in_use
 from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -187,8 +188,10 @@ def test_dashboard_template_gates_surface_and_leaves_marker(_path, tpl, _markers
 
 def test_marker_partial_emits_inert_marker() -> None:
     text = (ROOT / "templates" / MARKER_PARTIAL).read_text(encoding="utf-8")
-    code = re.sub(r"\{#.*?#\}", "", text, flags=re.S).strip()
-    assert code == f"<template {MARKER_ATTR}></template>"
+    shown = in_use(text)
+    if new := re.search(r"{% include '([^']+)' %}", shown):
+        shown = (ROOT / "templates" / new[1]).read_text(encoding="utf-8")
+    assert re.sub(r"{#.*?#}", "", shown, flags=re.S).strip() == f"<template {MARKER_ATTR}></template>"
 
 
 # --- 3. ETag · 프래그먼트 버전 키 ------------------------------------------------

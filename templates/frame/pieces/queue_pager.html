@@ -1,0 +1,71 @@
+{# 휴대폰 작업 목록 아래의 쪽 번호(1, 2, 3, 4).
+   render_mobile_pager: base_url 과 query_prefix 로 주소를 만든다(시공 · 생산 · AS · 이력).
+   render_mobile_pager_relative: 지금 주소의 조건을 그대로 두고 쪽만 바꾼다(도면 작업실). #}
+
+{% macro _relative_page_query(target_page) -%}
+{%- set params = {} -%}
+{%- for key, value in request.args.items() -%}
+  {%- if key != 'page' -%}
+    {%- set _ = params.update({key: value}) -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- if target_page > 1 -%}
+  {%- set _ = params.update({'page': target_page|string}) -%}
+{%- endif -%}
+{{- params|urlencode -}}
+{%- endmacro %}
+
+{% macro render_mobile_pager(base_url, query_prefix, page, total_pages) %}
+{% if total_pages and total_pages > 1 %}
+{% set _qp = (query_prefix ~ '&') if query_prefix else '' %}
+{% set _start = [1, page - 2] | max %}
+{% set _end = [total_pages, page + 2] | min %}
+<nav class="foms-mobile-pager" aria-label="페이지 이동" data-foms-mobile-pager>
+  <a class="foms-mobile-pager__nav{% if page <= 1 %} is-disabled{% endif %}"
+     href="{{ base_url }}?{{ _qp }}page={{ page - 1 if page > 1 else 1 }}"
+     {% if page <= 1 %}aria-disabled="true" tabindex="-1"{% endif %} aria-label="이전 페이지">‹</a>
+  {% if _start > 1 %}
+  <a class="foms-mobile-pager__num" href="{{ base_url }}?{{ _qp }}page=1">1</a>
+  {% if _start > 2 %}<span class="foms-mobile-pager__gap">…</span>{% endif %}
+  {% endif %}
+  {% for p in range(_start, _end + 1) %}
+  <a class="foms-mobile-pager__num{% if p == page %} is-current{% endif %}"
+     href="{{ base_url }}?{{ _qp }}page={{ p }}"{% if p == page %} aria-current="page"{% endif %}>{{ p }}</a>
+  {% endfor %}
+  {% if _end < total_pages %}
+  {% if _end < total_pages - 1 %}<span class="foms-mobile-pager__gap">…</span>{% endif %}
+  <a class="foms-mobile-pager__num" href="{{ base_url }}?{{ _qp }}page={{ total_pages }}">{{ total_pages }}</a>
+  {% endif %}
+  <a class="foms-mobile-pager__nav{% if page >= total_pages %} is-disabled{% endif %}"
+     href="{{ base_url }}?{{ _qp }}page={{ page + 1 if page < total_pages else total_pages }}"
+     {% if page >= total_pages %}aria-disabled="true" tabindex="-1"{% endif %} aria-label="다음 페이지">›</a>
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro render_mobile_pager_relative(page, total_pages) %}
+{% if total_pages and total_pages > 1 %}
+{% set _start = [1, page - 2] | max %}
+{% set _end = [total_pages, page + 2] | min %}
+<nav class="foms-mobile-pager" aria-label="페이지 이동" data-foms-mobile-pager>
+  <a class="foms-mobile-pager__nav{% if page <= 1 %} is-disabled{% endif %}"
+     href="?{{ _relative_page_query(page - 1 if page > 1 else 1) }}"
+     {% if page <= 1 %}aria-disabled="true" tabindex="-1"{% endif %} aria-label="이전 페이지">‹</a>
+  {% if _start > 1 %}
+  <a class="foms-mobile-pager__num" href="?{{ _relative_page_query(1) }}">1</a>
+  {% if _start > 2 %}<span class="foms-mobile-pager__gap">…</span>{% endif %}
+  {% endif %}
+  {% for p in range(_start, _end + 1) %}
+  <a class="foms-mobile-pager__num{% if p == page %} is-current{% endif %}"
+     href="?{{ _relative_page_query(p) }}"{% if p == page %} aria-current="page"{% endif %}>{{ p }}</a>
+  {% endfor %}
+  {% if _end < total_pages %}
+  {% if _end < total_pages - 1 %}<span class="foms-mobile-pager__gap">…</span>{% endif %}
+  <a class="foms-mobile-pager__num" href="?{{ _relative_page_query(total_pages) }}">{{ total_pages }}</a>
+  {% endif %}
+  <a class="foms-mobile-pager__nav{% if page >= total_pages %} is-disabled{% endif %}"
+     href="?{{ _relative_page_query(page + 1 if page < total_pages else total_pages) }}"
+     {% if page >= total_pages %}aria-disabled="true" tabindex="-1"{% endif %} aria-label="다음 페이지">›</a>
+</nav>
+{% endif %}
+{% endmacro %}

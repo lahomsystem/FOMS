@@ -1,6 +1,6 @@
 {# 온 화면과 갈아 끼우는 조각이 함께 쓰는 출고 일정판의 몸. 모양과 스크립트를 모두 여기서 실어, 다른 탭에서 넘어와도 빠지는 것이 없다. #}
 {% from 'ship_board/row_change.html' import render_shipment_change_banner %}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-tablet-day-strip.css') }}">
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-day-strip.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-tablet-day-strip.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ asset_url('dist/ship-board.css') }}">
 {% if rows|selectattr('shipment_load_text')|first is defined %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">
@@ -11,7 +11,7 @@
 {% endif %}
 {% if ship_phone|default(none) %}
 <link rel="stylesheet" href="{{ asset_url('dist/ship-board-phone.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-inspect-viewer.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">{% endif %}
 {% endif %}
 {#- 시공팀 휴무 신청을 받는 사람(관리자 · 매니저 · 출고팀)에게만 단추를 보인다. 휴대폰 화면도 이 값을 읽는다. -#}
 {%- set _dayoff_admin = (current_user is defined and current_user and not is_construction_team|default(false) and not shipment_freelancer_view|default(false)
@@ -118,14 +118,14 @@
   <datalist id="datalist-construction-workers"></datalist>
 
   <div id="shipment-dashboard-config" class="d-none" data-can-edit="{{ 'true' if can_edit_shipment and not shipment_freelancer_view else 'false' }}" data-selected-date="{{ selected_date|default('', true)|e }}"></div>
-  <script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script src="{{ asset_url('dist/frame-schedule-map.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer></script>{% endif %}
   {# 여러 화면이 함께 쓰는 스크립트는 문서마다 한 번만 돌린다. 사유 창과 아래 두 스크립트는 셋이 함께 있어야 한다. #}
   {% if ship_phone|default(none) %}
-  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
-  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script data-foms-run-once src="{{ asset_url('dist/frame-inspect-viewer.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>{% endif %}
+  {% if area_is_new('frame') %}<script type="module" data-foms-run-once src="{{ asset_url('dist/frame-inspect-open.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>{% endif %}
   {% endif %}
   {% include 'partials/shared/foms_reason_sheet.html' %}
-  <script data-foms-run-once src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script type="module" data-foms-run-once src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
   {% if area_is_new('order_stage') %}<script data-foms-run-once src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
   {% if _dayoff_admin %}
   {% if area_is_new('dayoff') %}
@@ -135,7 +135,7 @@
   <script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin.js') }}" defer></script>
   {% endif %}
   {% endif %}
-  <script data-foms-run-once src="{{ asset_url('js/runtime/save-image.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script data-foms-run-once src="{{ asset_url('dist/frame-save-image.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/runtime/save-image.js') }}" defer></script>{% endif %}
   <script data-foms-run-once src="{{ asset_url('js/foms/tablet-domain-sheets.js') }}" defer></script>
   {% if area_is_new('packing') %}<script data-foms-run-once src="{{ asset_url('dist/packing.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>{% endif %}
 </div>

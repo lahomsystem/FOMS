@@ -33,5 +33,17 @@
   {% else %}
   <p>아직 새 코드로 바꿀 구역이 없습니다.</p>
   {% endfor %}
+
+  {% if has_new_login or is_login_previewed %}
+  <form method="post" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <strong class="me-2">새 로그인 화면 먼저 보기</strong>
+    {% if is_login_previewed %}
+    <button name="login_preview" value="off" class="btn btn-outline-primary">그만 보기</button>
+    {% else %}
+    <button name="login_preview" value="on" class="btn btn-outline-primary">이 브라우저에서 하루 동안 보기</button>
+    {% endif %}
+    <p class="w-100 mb-0 text-muted">로그인하기 전에는 누가 관리자인지 알 수 없어서, [관리자만 새 코드]로 두어도 로그인 화면은 옛 화면 그대로 나옵니다. 단추를 누르면 이 브라우저에서만 새 로그인 화면이 나오고, 하루가 지나면 저절로 옛 화면으로 돌아갑니다.</p>
+  </form>
+  {% endif %}
 </div>
 {% endblock %}

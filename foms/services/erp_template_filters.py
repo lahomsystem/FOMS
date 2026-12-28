@@ -2,6 +2,8 @@
 
 import re
 
+from foms.areas.frame import filters as new_filters
+from foms.core.area import uses_new
 from foms.services.erp_mobile_order_display import resolve_queue_card_schedule
 from foms.services.files.list_thumb import list_thumb_url, mid_thumb_url
 from foms.services.orders.as_cancel_policy import as_cancel_allowed
@@ -46,6 +48,8 @@ __all__ = [
 
 def split_count_filter(s, sep=','):
     """문자열을 sep로 나눈 비어있지 않은 항목 개수 (출고 대시보드 제품 수 fallback용)"""
+    if uses_new("frame"):
+        return new_filters.split_count_filter(s, sep)
     if not s:
         return 0
     return max(1, len([x for x in str(s).split(sep) if str(x).strip()]))
@@ -53,6 +57,8 @@ def split_count_filter(s, sep=','):
 
 def split_list_filter(s, sep=','):
     """문자열을 sep로 나눈 리스트 (공백 제거, 출고 대시보드 제품 가로 스태킹용)"""
+    if uses_new("frame"):
+        return new_filters.split_list_filter(s, sep)
     if not s:
         return []
     return [x.strip() for x in str(s).split(sep) if x.strip()]
@@ -62,6 +68,8 @@ def strip_product_w_filter(value):
     """제품 표시에서 뒤에 붙는 숫자(W) 및 넓이 추종 숫자 제거.
     예: '제품명 120W' -> '제품명', '몰딩여닫이 3600 3600' -> '몰딩여닫이 3600'
     """
+    if uses_new("frame"):
+        return new_filters.strip_product_w_filter(value)
     if value is None or (isinstance(value, str) and not value.strip()):
         return value
     s = str(value).strip()
@@ -94,6 +102,8 @@ def eval_spec_width_mm(value) -> float:
     Returns:
         총 폭(mm) float. 파싱 불가 시 0.0.
     """
+    if uses_new("frame"):
+        return new_filters.eval_spec_width_mm(value)
     if value is None or value == '':
         return 0.0
     s = str(value).strip()
@@ -118,6 +128,8 @@ def eval_spec_width_mm(value) -> float:
 
 def spec_w300_filter(value):
     """실제 길이(W)/300 숫자로 표시 (예: 3600 -> 12). 복합규격은 eval_spec_width_mm 기준."""
+    if uses_new("frame"):
+        return new_filters.spec_w300_filter(value)
     n = eval_spec_width_mm(value)
     return round(n / 300, 1) if n else ''
 
@@ -138,6 +150,8 @@ def _format_seoul_02(digits: str) -> str | None:
 
 def format_phone_filter(value):
     """전화번호 포맷 (01012345678 -> 010-1234-5678, 0212345678 -> 02-1234-5678)"""
+    if uses_new("frame"):
+        return new_filters.format_phone_filter(value)
     if not value:
         return '-'
     digits = re.sub(r'[^0-9]', '', str(value))
@@ -168,6 +182,8 @@ def format_phone_no_prefix(value) -> str:
         - 빈 값: '' (format_phone_filter의 '-'와 달리 빈 문자열)
         - 그 밖의 길이: 원문 그대로.
     """
+    if uses_new("frame"):
+        return new_filters.format_phone_no_prefix(value)
     if not value:
         return ''
     # 번호 여러 개('010-1111-2222 /010-3333-4444')는 각각 포맷해 줄바꿈으로 잇는다.
@@ -189,12 +205,16 @@ def format_phone_no_prefix(value) -> str:
 
 def spec_w300_value(value):
     """규격(W)/300 수치 계산 (숫자 반환). 복합규격은 eval_spec_width_mm 기준."""
+    if uses_new("frame"):
+        return new_filters.spec_w300_value(value)
     n = eval_spec_width_mm(value)
     return round(n / 300, 1) if n else 0.0
 
 
 def item_spec_w300_display(item):
     """항목(item)의 가로 규격 W 합 / 300 표시. spec_rows 있으면 각 W 합산 후 /300."""
+    if uses_new("frame"):
+        return new_filters.item_spec_w300_display(item)
     if not item or not isinstance(item, dict):
         return ''
     spec_rows = item.get('spec_rows')
@@ -215,6 +235,8 @@ def item_spec_w300_display(item):
 
 def item_spec_w300_value(item):
     """항목(item)의 W합/300 수치 (출고 단위 합산용)."""
+    if uses_new("frame"):
+        return new_filters.item_spec_w300_value(item)
     if not item or not isinstance(item, dict):
         return 0.0
     spec_rows = item.get('spec_rows')
@@ -233,6 +255,8 @@ def item_spec_w300_value(item):
 
 def schedule_datetime_display(date_val, time_val=None):
     """실측/시공 일정 한 줄 표시: 날짜 + 선택 시간 (Jinja와 JS formatScheduleDateTimeDisplay 규칙 동일)."""
+    if uses_new("frame"):
+        return new_filters.schedule_datetime_display(date_val, time_val)
     d = str(date_val or '').strip()
     t = str(time_val or '').strip() if time_val is not None else ''
     if not d or d == '-':
@@ -246,6 +270,8 @@ def payment_confirmed_bool(val) -> bool:
     Jinja `{% if x %}`는 비어 있지 않은 문자열을 참으로 취급해 ``"false"``가 오탐될 수 있음.
     프론트 `_erpBoolConfirmed`와 동일한 참/거짓 규칙을 유지할 것.
     """
+    if uses_new("frame"):
+        return new_filters.payment_confirmed_bool(val)
     if val is True:
         return True
     if val is False or val is None:
@@ -266,6 +292,8 @@ LAHOM_STANDARD_DEPOSIT_AMOUNTS: frozenset[int] = frozenset(
 
 def coerce_deposit_amount(value) -> int:
     """예약금 표시용 금액 정규화(프론트 erpCoerceAmount와 동일 취지)."""
+    if uses_new("frame"):
+        return new_filters.coerce_deposit_amount(value)
     if value is None:
         return 0
     if isinstance(value, dict):
@@ -291,6 +319,8 @@ def lahom_deposit_gold(orderer, amount=0) -> bool:
     Jinja: ``{{ orderer_name|lahom_deposit_gold(deposit_val) }}``
     프론트 ``_erpShouldShowLahomDepositGold`` 와 동일 규칙(확정 상태와 무관).
     """
+    if uses_new("frame"):
+        return new_filters.lahom_deposit_gold(orderer, amount)
     if str(orderer or "").strip() != "라홈":
         return False
     n = coerce_deposit_amount(amount)
@@ -301,6 +331,8 @@ def lahom_deposit_gold(orderer, amount=0) -> bool:
 
 def queue_card_schedule_filter(order) -> dict[str, str | None]:
     """Jinja filter: mobile v2 queue card schedule label/value (SSOT)."""
+    if uses_new("frame"):
+        return new_filters.queue_card_schedule_filter(order)
     if isinstance(order, dict):
         return resolve_queue_card_schedule(
             stage=order.get("stage"),
@@ -341,6 +373,8 @@ def meas_daypart(value: str | None) -> str | None:
     Returns:
         'am' | 'pm' | 'allday' | None(판정 불가).
     """
+    if uses_new("frame"):
+        return new_filters.meas_daypart(value)
     if value is None:
         return None
     s = str(value).strip()

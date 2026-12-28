@@ -1,4 +1,4 @@
-{% set _endpoint = request.endpoint | default('', true) %}
+{% if area_is_new('frame') %}{% include 'frame/shell/phone_shell.html' %}{% else %}{% set _endpoint = request.endpoint | default('', true) %}
 {% if erp_sub_nav_active is defined %}
   {% set _active = erp_sub_nav_active %}
 {% elif 'erp_measurement_dashboard' in _endpoint %}
@@ -121,4 +121,4 @@
   {% set _current.item = _drawer_items[0] %}
 {% endif %}
 {% set _home_href = (_primary_items[0].href if _primary_items else url_for('erp_dashboard.erp_dashboard')) %}
-{% include 'partials/shared/foms_app_shell.html' %}
+{% include 'partials/shared/foms_app_shell.html' %}{% endif %}

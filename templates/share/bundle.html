@@ -32,7 +32,7 @@
       {% include 'share/partials/contract_body.html' %}
     </section>
   </main>
-  <script src="{{ asset_url('js/foms/lightbox.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-lightbox.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/lightbox.js') }}" defer></script>{% endif %}
   <script src="{{ asset_url('dist/share-drawing.js') }}" defer></script>
   <script src="{{ asset_url('dist/share-contract.js') }}" defer></script>
 </body>

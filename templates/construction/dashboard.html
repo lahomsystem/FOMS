@@ -5,10 +5,10 @@
 {% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-v2-domain-heroes.css') }}">
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-heroes.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-v2-domain-heroes.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-complete-gate.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-field-construction.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-inspect-viewer.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">{% endif %}
 {% if flag_install_checklist %}<link rel="stylesheet" href="{{ asset_url('dist/install-checklist-phone.css') }}">{% endif %}
 {% if area_is_new('remake') %}<link rel="stylesheet" href="{{ asset_url('dist/remake-report.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-remake-phone.css') }}">{% endif %}
 {% if area_is_new('packing') %}<link rel="stylesheet" href="{{ asset_url('dist/packing.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">{% endif %}

@@ -1,0 +1,98 @@
+{
+ "loadKakaoSdk": {
+  "why": "window.__fomsKakaoSdkPromise 를 ask/offer 로 읽고 쓴다.",
+  "test": "tests/frontend/frame/files-schedule-map.test.ts::지도 도구를 한 번만 부른다: %s"
+ },
+ "gen": {
+  "why": "gen 과 activeMap 을 shown.turn · shown.map 한 덩이로 묶었다. 두 파일이 같이 써야 해서다.",
+  "test": "tests/frontend/frame/files-schedule-map.test.ts::창을 연달아 열면 늦게 온 답은 버리고, 받아 둔 길은 다시 묻지 않는다"
+ },
+ "truncateAddr": {
+  "why": "이름을 shorten 으로 바꾸고 조건 하나로 줄였다.",
+  "test": "tests/frontend/frame/files-schedule-map.test.ts::경로를 %s 보이고 길을 긋는다"
+ },
+ "addPin": {
+  "why": "var 를 const 로 바꾸고 타입을 붙였다.",
+  "test": "tests/frontend/frame/files-schedule-map.test.ts::경로를 %s 보이고 길을 긋는다"
+ },
+ "renderMap": {
+  "why": "길 긋기를 drawRoute 로 나눴다.",
+  "test": "tests/frontend/frame/files-schedule-map.test.ts::경로를 %s 보이고 길을 긋는다"
+ },
+ "routeCacheKey": {
+  "why": "받는 값에 타입을 붙이고 화살표로 바꿨다.",
+  "test": "tests/frontend/frame/files-schedule-map.test.ts::창을 연달아 열면 늦게 온 답은 버리고, 받아 둔 길은 다시 묻지 않는다"
+ },
+ "loadRoute": {
+  "why": "받기(fetchRoute)와 보이기(showRoute · showFailure)로 나누고 async/await 로 폈다.",
+  "test": "tests/frontend/frame/files-schedule-map.test.ts::%s 까닭을 보인다"
+ },
+ "esc": {
+  "why": "따로 있던 글자 바꾸기 대신 shell/html 의 html 틀을 쓴다. 바꾸는 글자는 같다.",
+  "test": "tests/frontend/frame/files-schedule-map.test.ts::경로를 %s 보이고 길을 긋는다"
+ },
+ "button": {
+  "why": "var 를 const 로 바꾸고 타입을 붙였다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::열고 넘기고 키를 눌러도 화면이 같다"
+ },
+ "slide": {
+  "why": "사진 한 장 칸을 만드는 함수에 타입을 붙이고 갈래를 줄였다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::열고 넘기고 키를 눌러도 화면이 같다"
+ },
+ "caption": {
+  "why": "var 를 const 로 바꿨다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::열고 넘기고 키를 눌러도 화면이 같다"
+ },
+ "put": {
+  "why": "now 가 없을 때의 갈래를 타입에 맞게 고쳤다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::열고 넘기고 키를 눌러도 화면이 같다"
+ },
+ "to": {
+  "why": "이름을 go 로 바꾸고 기본값 smooth 를 매개변수에 두었다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::열고 넘기고 키를 눌러도 화면이 같다"
+ },
+ "settle": {
+  "why": "var 를 const 로 바꿨다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::열고 넘기고 키를 눌러도 화면이 같다"
+ },
+ "onKey": {
+  "why": "초점 가두기를 keepFocusInside 로 나눴다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::지우기 단추 · 초점 가두기 · 화면 잠금 · 영어 보기"
+ },
+ "onResize": {
+  "why": "now 가 없을 때의 갈래를 타입에 맞게 고쳤다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::열고 넘기고 키를 눌러도 화면이 같다"
+ },
+ "close": {
+  "why": "타입을 붙이고 있는지 묻는 말을 줄였다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::지우기 단추 · 초점 가두기 · 화면 잠금 · 영어 보기"
+ },
+ "@7": {
+  "why": "이름 없는 누름 처리기에 openPressed 라는 이름을 붙였다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::%s 를 누르면 같은 화면이 된다"
+ },
+ "needsServer": {
+  "why": "읽는 값에 타입을 붙였다.",
+  "test": "tests/frontend/frame/files-save-image.test.ts::%s"
+ },
+ "handOff": {
+  "why": "기다리는 일을 async/await 로 폈다.",
+  "test": "tests/frontend/frame/files-save-image.test.ts::%s"
+ },
+ "fromBlob": {
+  "why": "타입을 붙이고 화살표로 바꿨다.",
+  "test": "tests/frontend/frame/files-save-image.test.ts::%s"
+ },
+ "fromCanvas": {
+  "why": "갈래를 타입에 맞게 다시 적었다.",
+  "test": "tests/frontend/frame/files-save-image.test.ts::%s"
+ },
+ "static/js/common/foms-schedule-map.js:open": {
+  "why": "확인 · 열기 · 그리기로 함수를 나눴다. replaceChildren 은 textContent 비우기로 바꿨다(Chrome 80).",
+  "test": "tests/frontend/frame/files-schedule-map.test.ts::창을 연달아 열면 늦게 온 답은 버리고, 받아 둔 길은 다시 묻지 않는다"
+ },
+ "static/js/common/inspect-photo-viewer.js:open": {
+  "why": "창 안 모양 만들기를 inspect-window 로 나눴다.",
+  "test": "tests/frontend/frame/files-inspect.test.ts::열고 넘기고 키를 눌러도 화면이 같다"
+ }
+}

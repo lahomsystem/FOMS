@@ -35,6 +35,7 @@
     "foms.web.auth.routes:TEAMS": "foms.core.auth:TEAMS",
     "foms.web.auth.routes:ROLES": "foms.core.auth:ROLES"
   },
+  "after": ["../core/people.json"],
   "lift_imports": true,
   "drop_decorators": ["auth_bp.route"]
 }

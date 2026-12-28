@@ -1,0 +1,371 @@
+/* 휴대폰 셸의 머리줄 · 본문 · 떠 있는 단추. */
+/* 휴대폰 셸(목록 화면, 주문 상세, 단계별 입력)의 머리 격자.
+   erp-mobile-v2-layout 에만 적용한다. 데스크톱(1366px 이상 가로, 마우스)은 그대로다. */
+
+/* 휴대폰 셸은 폰(992px 미만)과 세로로 든 태블릿(992px 이상, 손가락)에 적용한다.
+   셸 모양을 켜는 조건일 뿐 내용을 가리는 덮개가 아니다. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout {
+    font-family: var(--foms-font-sans);
+    background: var(--foms-surface-overlay);
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell[data-erp-mobile-v2='true'] {
+    background: var(--foms-surface-overlay);
+    padding-bottom: calc(
+      var(--foms-shell-bottom-nav-h) + var(--foms-safe-area-bottom)
+    );
+  }
+
+  /* 휴대폰 셸에서는 옛 데스크톱 머리와 메뉴를 모두 숨긴다(.foms-shell-desktop-only 만이 아니라) */
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .foms-shell-desktop-only,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-pro-header,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-pro-nav,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-dashboard-layout,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .table-responsive.d-none.d-lg-block {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+
+  /* 셸 머리: 44 × 1 × 44 × 44 격자 */
+  body.erp-mobile-v2-layout .foms-shell-header,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header {
+    height: calc(var(--foms-shell-header-h) + var(--foms-safe-area-top));
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px 44px;
+    align-items: center;
+    padding: var(--foms-safe-area-top) var(--foms-space-2) 0;
+    background: var(--foms-surface-base);
+    border-bottom: 1px solid var(--foms-border-subtle);
+    position: sticky;
+    top: 0;
+    z-index: var(--foms-z-sticky);
+  }
+
+  /* 바깥 틀이 .container-fluid(좌우 12px)인 화면은 머리 줄이 좁아져 탭을 오갈 때 폭이 들썩인다.
+     머리 줄만 그만큼 밖으로 펴서 화면 폭에 맞추고 본문 여백 12px 는 둔다.
+     고정(fixed) 머리를 쓰는 주문 상세 · 편집(.foms-detail-page-wrap)은 여백을 주면 왼쪽으로 밀려 뺀다. */
+  body.erp-mobile-v2-layout
+    .container-fluid.erp-mobile-shell:not(.foms-detail-page-wrap)
+    > .erp-mobile-shell-chrome
+    > .erp-mobile-shell-header {
+    margin-left: calc(var(--bs-gutter-x, 1.5rem) * -0.5);
+    margin-right: calc(var(--bs-gutter-x, 1.5rem) * -0.5);
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__inner {
+    display: contents;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__home,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__search,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__menu,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__notify,
+  body.erp-mobile-v2-layout .foms-icon-btn {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--foms-radius-md);
+    color: var(--foms-text-primary);
+    text-decoration: none;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__home:active,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__search:active,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__menu:active,
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__notify:active,
+  body.erp-mobile-v2-layout .foms-icon-btn:active {
+    background: var(--foms-interactive-secondary);
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__context {
+    grid-column: 2;
+    min-width: 0;
+    text-align: center;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__title,
+  body.erp-mobile-v2-layout .foms-shell-title {
+    font-size: var(--foms-font-size-lg);
+    font-weight: var(--foms-font-weight-semibold);
+    line-height: var(--foms-line-height-tight);
+    margin: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__search {
+    grid-column: 3;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__menu {
+    grid-column: 1;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__notify {
+    grid-column: 4;
+    position: relative;
+  }
+
+  /* 머리 종 위에 겹치는 안 읽은 수 배지. */
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__notify-badge {
+    position: absolute;
+    top: 3px; /* 원이 종을 많이 덮지 않게 위 · 오른쪽으로 둔다 */
+    right: 3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: var(--foms-radius-full);
+    background: var(--foms-status-danger, #dc3545);
+    color: #fff;
+    font-size: calc(12px * var(--foms-fs, 1)); /* 폰의 보조 글은 12px 이상: 원 18px */
+    font-weight: var(--foms-font-weight-bold);
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 0 0 2px var(--foms-surface-base);
+    pointer-events: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__notify-badge[hidden] {
+    display: none;
+  }
+
+  /* 알림 창과 푸시 안내 단추의 모양은 components/foms-notification-center.css 에 있다(layout_head 가 늘 싣는다).
+     여기(휴대폰 조건 안)에 두면 데스크톱과 태블릿 가로에서 모양 없이 뜬다. */
+
+  body.erp-mobile-v2-layout .foms-drawing-action-bar__btn--urgent {
+    color: var(--foms-status-danger, #dc3545);
+  }
+
+  /* '내작업' 단추가 있는 머리만 5칸으로 늘리고 오른쪽 아이콘을 다시 놓는다. 기본 4칸(44px 1fr 44px 44px)은 그대로다. */
+  body.erp-mobile-v2-layout .erp-mobile-shell-header.has-mytasks,
+  body.erp-mobile-v2-layout .foms-shell-header.has-mytasks {
+    grid-template-columns: 44px 1fr 44px 44px 44px;
+  }
+  body.erp-mobile-v2-layout .erp-mobile-shell-header__mytasks {
+    grid-column: 3;
+  }
+  body.erp-mobile-v2-layout .has-mytasks .erp-mobile-shell-header__search {
+    grid-column: 4;
+  }
+  body.erp-mobile-v2-layout .has-mytasks .erp-mobile-shell-header__notify {
+    grid-column: 5;
+  }
+
+  /* 더보기(⋯) 단추가 있는 머리는 마지막에 한 칸을 더한다. grid-column 을 정하지 않아 has-mytasks 와 함께여도 맨 오른쪽에 놓인다. */
+  body.erp-mobile-v2-layout .erp-mobile-shell-header.has-more,
+  body.erp-mobile-v2-layout .foms-shell-header.has-more {
+    grid-template-columns: 44px 1fr 44px 44px 44px;
+  }
+  body.erp-mobile-v2-layout .erp-mobile-shell-header.has-mytasks.has-more,
+  body.erp-mobile-v2-layout .foms-shell-header.has-mytasks.has-more {
+    grid-template-columns: 44px 1fr 44px 44px 44px 44px;
+  }
+
+  /* 본문 스크롤 구역 */
+  body.erp-mobile-v2-layout .foms-shell-body {
+    padding: var(--foms-space-3) var(--foms-space-4)
+      calc(var(--foms-shell-bottom-nav-h) + var(--foms-space-4));
+    display: grid;
+    gap: var(--foms-space-3);
+  }
+
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-pro-card--process-map,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-measurement-desktop-shell,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-as-desktop-nav,
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .erp-as-desktop-filters {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+
+  body.erp-mobile-v2-layout .foms-section-header,
+  body.erp-mobile-v2-layout .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--foms-space-1);
+  }
+
+  body.erp-mobile-v2-layout .foms-section-header__title,
+  body.erp-mobile-v2-layout .section-header__title {
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-bold);
+    margin: 0;
+    color: var(--foms-text-secondary);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-empty {
+    text-align: center;
+    padding: var(--foms-space-8) var(--foms-space-4);
+    color: var(--foms-text-tertiary);
+  }
+
+  body.erp-mobile-v2-layout .foms-mobile-empty i {
+    font-size: 2rem;
+    margin-bottom: var(--foms-space-3);
+    opacity: 0.5;
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-bottom-nav {
+    height: calc(var(--foms-shell-bottom-nav-h) + var(--foms-safe-area-bottom));
+    padding-bottom: var(--foms-safe-area-bottom);
+    background: var(--foms-surface-base);
+    border-top: 1px solid var(--foms-border-subtle);
+    box-shadow: 0 -2px 12px rgba(15, 17, 21, 0.06);
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-bottom-nav__item {
+    font-size: calc(12px * var(--foms-fs, 1));
+    color: var(--foms-text-tertiary);
+  }
+
+  body.erp-mobile-v2-layout .erp-mobile-bottom-nav__item.is-active {
+    color: var(--foms-interactive-primary);
+    font-weight: var(--foms-font-weight-semibold);
+  }
+
+  /* 어두운 화면: brand-500 글자는 아래 탭 바탕 위에서 12px 기준 대비 4.5 에 못 미쳐 brand-400 을 쓴다(5.82). */
+  [data-theme='dark'] body.erp-mobile-v2-layout .erp-mobile-bottom-nav__item.is-active {
+    color: var(--foms-color-brand-400);
+  }
+
+  /* 떠 있는 단추 */
+  body.erp-mobile-v2-layout .foms-shell-fab {
+    position: fixed;
+    bottom: calc(var(--foms-shell-bottom-nav-h) + var(--foms-space-4) + var(--foms-safe-area-bottom));
+    right: var(--foms-space-4);
+    width: var(--foms-shell-fab-size);
+    height: var(--foms-shell-fab-size);
+    border-radius: var(--foms-radius-full);
+    background: var(--foms-interactive-primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--foms-shadow-lg);
+    border: none;
+    font-size: calc(24px * var(--foms-fs, 1));
+    z-index: var(--foms-z-fab);
+    cursor: pointer;
+    text-decoration: none;
+  }
+}
+
+/* 아래 창(offcanvas)이나 팝업(modal)이 열린 동안 + 단추를 숨긴다(frontend/shell/overlay-fab.ts 가 html 에 foms-overlay-open 을 단다).
+   + 단추(1050)가 offcanvas(1045)보다 위라서 그냥 두면 거르기 창의 날짜 칸을 가린다. */
+html.foms-overlay-open body.erp-mobile-v2-layout .foms-shell-fab {
+  display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+}
+
+/* AS 촬영 막대는 AS 대시보드의 768px 경계를 따른다. 태블릿 세로의 휴대폰 화면에서도 이 규칙에 따라 숨는다. */
+@media (min-width: 768px) {
+  body.erp-mobile-v2-layout .foms-as-camera-bar {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+}
+
+/* 좌우 나눔 화면(992~1365.98px, 마우스)에서 옛 데스크톱 화면을 숨긴다. 조건은 foms-split-view.css 와 같다.
+   나눔 구조(.foms-split-enabled)가 앞 형제로 있을 때만 숨긴다. 그 구조가 없는 화면(시공 · 생산 · 실측 · 출고 · 이력)에서는
+   데스크톱 화면이 남아야 빈 화면이 되지 않는다. 도면 작업대가 여기에 기댄다.
+   손가락 태블릿 가로는 나눔 화면을 쓰지 않아 옛 PC 화면과 옆 메뉴가 그대로 보인다.
+   안쪽 머리와 메뉴는 감싼 상자 안에 있어 따로 숨기지 않는다. */
+@media
+  ((min-width: 992px) and (max-width: 1365.98px) and (pointer: fine)),
+  ((min-width: 992px) and (max-width: 1365.98px) and (pointer: none)) {
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .foms-split-enabled ~ .foms-shell-desktop-only {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+}
+
+/* 세로로 든 태블릿(992px 이상, 손가락)은 휴대폰 화면이다. 이 상자를 쓰는 화면에는 모두 휴대폰용 본문이 있어
+   조건 없이 옛 데스크톱 화면을 숨긴다. 파일 위의 휴대폰 규칙과 같고, 화면 고르기 시험이 이 규칙을 확인한다. */
+@media ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout
+    .erp-mobile-shell[data-erp-mobile-v2='true']
+    .foms-shell-desktop-only {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+}
+
+/* 손으로 화면 고르기(html[data-foms-shell], foms-shell-mode-boot.js 가 localStorage 값을 첫 그림 전에 붙인다).
+   선택자 앞부분을 다 쓰고 강제 표시를 붙여 화면 크기와 상관없이 고른 것이 이긴다.
+   감싼 상자와 함께 아래 규칙이 안쪽 머리 · 메뉴 · 표도 되살려야 세로 태블릿에서 빈 상자가 되지 않는다.
+   폰에서 나눔 화면을 강제하는 것은 다루지 않는다. */
+html[data-foms-shell="desktop"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .foms-shell-desktop-only {
+  display: block !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+
+/* 데스크톱을 강제하면 파일 위 휴대폰 규칙이 숨긴 안쪽 것들을 하나씩 되살린다. 값은 데스크톱의 원래 display 다:
+   .erp-pro-header / .erp-pro-nav = flex, .erp-dashboard-layout = block, .table-responsive.d-none.d-lg-block = block */
+html[data-foms-shell="desktop"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .erp-pro-header,
+html[data-foms-shell="desktop"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .erp-pro-nav {
+  display: flex !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+
+html[data-foms-shell="desktop"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .erp-dashboard-layout,
+html[data-foms-shell="desktop"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .table-responsive.d-none.d-lg-block {
+  display: block !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+}
+
+html[data-foms-shell="desktop"] body.erp-mobile-v2-layout .foms-mobile-v2-dashboard,
+html[data-foms-shell="desktop"] body.erp-mobile-v2-layout .foms-drawing-mobile-v2,
+html[data-foms-shell="desktop"] body.erp-mobile-v2-layout .foms-shell-fab,
+html[data-foms-shell="desktop"] body.erp-mobile-v2-layout .erp-mobile-shell-chrome,
+html[data-foms-shell="desktop"] body.erp-mobile-v2-layout .erp-mobile-menu-drawer {
+  display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+}
+
+/* 나눔 화면을 강제하면 옛 데스크톱 화면을 숨긴다. 나눔 격자는 foms-split-view.css 의 같은 규칙이 보인다. */
+html[data-foms-shell="split"]
+  body.erp-mobile-v2-layout
+  .erp-mobile-shell[data-erp-mobile-v2='true']
+  .foms-shell-desktop-only {
+  display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+}
+
+/* 나눔 화면을 강제하면 휴대폰 화면과 아래 메뉴도 숨긴다. 그러지 않으면 세로 태블릿에서 휴대폰 틀이 새어 나온다. */
+html[data-foms-shell="split"] body.erp-mobile-v2-layout .foms-mobile-v2-dashboard,
+html[data-foms-shell="split"] body.erp-mobile-v2-layout .foms-drawing-mobile-v2,
+html[data-foms-shell="split"] body.erp-mobile-v2-layout .foms-shell-fab,
+html[data-foms-shell="split"] body.erp-mobile-v2-layout .erp-mobile-shell-chrome,
+html[data-foms-shell="split"] body.erp-mobile-v2-layout .erp-mobile-menu-drawer {
+  display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+}

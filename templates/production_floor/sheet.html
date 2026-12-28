@@ -3,7 +3,7 @@
 
 {% block styles %}
 <link rel="stylesheet" href="{{ asset_url('dist/production-floor-sheet.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% if pc_view %}
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}{% if pc_view %}
 {# PC 의 보기 전용 표 · [고치기] · 띠 · 남은 날. #}
 <link rel="stylesheet" href="{{ asset_url('dist/production-floor-pc.css') }}">{% endif %}{% if order.factory_sheet %}{# 두 공장이 섞인 주문에만 붙는 공장 칩. #}<link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}">{% endif %}{% if flag_pen_record and order.drawing_files | selectattr('note') | list %}{# 펜 기록이 있는 장에만 붙는 딱지. #}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-pen.css') }}">{% endif %}{% if can_act and flag_defect_extra %}{# 불량 알리기 창. #}<link rel="stylesheet" href="{{ asset_url('dist/production-floor-defect-report.css') }}">{% endif %}
 {% endblock %}
@@ -229,7 +229,7 @@
   {# 단추를 눌렀을 때 일하는 공용 스크립트. 셋 가운데 하나라도 빠지면 관리자의 다시 시도가 아무 말 없이 실패한다. #}
   {% if can_act or (can_ack and order.has_changes) %}<script src="{{ asset_url('js/foms/tablet-domain-sheets.js') }}" defer></script>{% endif %}
   {% if can_act %}{% include 'partials/shared/foms_reason_sheet.html' %}{% include 'production_floor/partials/sheet_step_confirm.html' %}{% if flag_defect_extra %}{% include 'production_floor/partials/defect_report_sheet.html' %}{% endif %}
-  <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
   {% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}{% endif %}{% if write_omitted %}{# 기기를 아직 모르는 첫 요청이라 단추 줄을 뺐다. 터치 기기면 화면을 다시 받는다. #}{% include 'production_floor/partials/write_omitted_marker.html' %}{% endif %}
 </div>
 {% endblock %}

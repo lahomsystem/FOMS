@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 PERF_SCAN = ROOT / "tools" / "perf" / "perf_scan.py"
 
@@ -77,6 +79,21 @@ def test_replayed_js_follows_includes_into_chain_lists(tmp_path):
     findings = []
     mod._scan_file_full(chain, findings, replayed, guard_mode=True)
     assert [f.fid for f in findings] == [f"fragment-replayed-global-listener|{chain}|2"]
+
+
+def test_a_module_in_the_shell_is_not_replayed(tmp_path):
+    """모듈은 조각이 다시 끼워져도 문서에서 한 번만 돈다."""
+    mod = _load_module()
+    mod.ROOT = tmp_path
+    shell = "templates/partials/shared/foms_app_shell.html"
+    line = "<script {kind}src=\"{{{{ asset_url('dist/new.js') }}}}\"></script>\n"
+    for name, text in {shell: line.format(kind='type="module" ') + line.format(kind="defer "),
+                       "static/dist/new.js": "document.addEventListener('click', go);\n"}.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    findings = []
+    mod._scan_file_full(shell, findings, mod._collect_fragment_replayed_js_paths(), guard_mode=True)
+    assert [f.fid for f in findings] == [f"fragment-replayed-global-listener|{shell}|2"]
 
 
 def test_baseline_debt_file_exists_and_valid_json():
@@ -160,6 +177,23 @@ def test_fragment_multi_script_ignores_single_src():
         "templates/orders/partials/dashboard_scripts.html", text, findings, guard_mode=False
     )
     assert findings == []
+
+
+@pytest.mark.parametrize(("line", "found"), [
+    ("{% if area_is_new('frame') %}<script src=\"new.js\"></script>{% else %}<script src=\"b.js\"></script>{% endif %}\n", False),
+    ('<script src="b.js"></script>\n<script src="c.js"></script>\n', True),
+])
+def test_guard_flags_a_fragment_only_when_it_loads_more_files(tmp_path, line, found):
+    """이미 여러 개를 싣던 조각에서 한 줄만 바꾼 것은 새 빚이 아니다."""
+    mod = _load_module()
+    mod.ROOT = tmp_path
+    page = tmp_path / "templates/production/partials/home_scripts.html"
+    page.parent.mkdir(parents=True)
+    page.write_text('<script src="a.js"></script>\n<script src="b.js"></script>\n', encoding="utf-8")
+    for words in (["init", "-q"], ["add", "."], ["-c", "user.name=a", "-c", "user.email=a@b", "commit", "-qm", "a"]):
+        subprocess.run(["git", *words], cwd=tmp_path, check=True, capture_output=True)
+    page.write_text('<script src="a.js"></script>\n' + line, encoding="utf-8")
+    assert ("fragment-multi-script" in _rules(mod.guard("HEAD"))) is found
 
 
 def test_fragment_multi_script_excludes_layout_delivery_file():

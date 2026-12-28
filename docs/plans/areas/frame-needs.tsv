@@ -15,3 +15,4 @@ clean_area.py: foms/platform 도 보기	앱 뼈대의 긴 함수(register_http_b
 견주기: 로그인 전 주소와 쿠키	세션 없이 보내는 요청과, 답이 굽는 쿠키 · 돌려보내는 주소까지 견준다	account 의 견주기(R21-k0)	tools/qa/compare_area.py · before_after.py — 쿠키를 견주는지 확인 못 함
 견주기: 워커 한 바퀴	대기 장부에 줄을 넣고 워커를 한 바퀴 돌려 장부 상태와 바깥으로 보내려던 것을 견준다	R21-w0 · w1	tools/qa/same_actions.py 의 장면 · compare_server.py 의 effects.jsonl
 시험: 앱 뼈대를 못 박기	요청 훅의 차례, 주소 표(url_map) 전체, 템플릿에 내놓는 이름을 떠서 고치기 전과 뒤를 견준다	R21-s0	tests/domains/test_new_areas.py 의 옛 · 새 답 견주기
+템플릿 미리 데우기에 새 틀 넣기	foms/services/common/template_warm.py 74~75줄이 옛 layout_head · layout_scripts 를 미리 읽어 둔다. 새 틀도 함께 데워야 배포 직후 첫 화면이 느려지지 않는다	frame 을 켤 때(R21-f11)	foms/services/common/template_warm.py 에 frame/head.html · frame/scripts.html 두 줄

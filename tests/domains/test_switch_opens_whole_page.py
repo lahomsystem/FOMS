@@ -78,7 +78,8 @@ def test_the_head_listens_before_the_first_module(client: FlaskClient) -> None:
 
 @pytest.fixture()
 def turn(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
-    """배포 식별자를 붙들어 두고 스위치만 바꾼다."""
+    """배포 식별자를 붙들어 두고 스위치만 바꾼다. 환경변수로 켜 둔 구역은 끄고, 켤 구역은 시험이 직접 정한다."""
+    monkeypatch.delenv(area_switch.LOCAL_ENV, raising=False)
     monkeypatch.setattr(fr, "RELEASE_ID", RELEASE)
     monkeypatch.setattr(fr, "RELEASE_ID_SOURCE", "env")
     monkeypatch.setattr(release_watch, "new_areas_mark", area_switch.new_areas_mark)  # tests/conftest.py 가 재워 둔 것을 깨운다
@@ -125,6 +126,16 @@ def test_the_value_changes_with_the_switches(client: FlaskClient, turn: Callable
     assert _told(client) == two, "켠 차례와는 상관없다"
     turn(completion="all")
     assert _told(client) == one, "되돌리면 앞의 값으로 돌아온다"
+
+
+def test_the_new_frame_tells_the_same_value(client: FlaskClient, turn: Callable[..., None]) -> None:
+    _login(client, "STAFF")
+    turn(frame="all")
+    told = _told(client)
+    assert re.fullmatch(RELEASE + r"\.areas-[0-9a-f]{8}", told)
+    page = client.get("/erp/dashboard").get_data(as_text=True)
+    assert "dist/frame" in page, "새 틀로 그린 화면이어야 한다"
+    assert page.index("window.FOMS_LOST_MODULE = true") < page.index('type="module"')
 
 
 def test_an_admin_sees_the_admin_only_switch(client: FlaskClient, turn: Callable[..., None]) -> None:

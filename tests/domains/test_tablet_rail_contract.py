@@ -279,9 +279,9 @@ def test_레일_규칙은_첫_화면_문지기와_한_곳() -> None:
 
 def test_시공팀_레일에는_생산_단추가_없다(monkeypatch) -> None:
     """이력은 시공팀 메뉴에서 빠졌다(설계서 2026-12-20-team-menu-choice 4-2 다)."""
-    from foms.services.common import menu_choice
+    from tests.support.frame_paths import menu_code
 
-    monkeypatch.setattr(menu_choice, "account_sees_as_tab", lambda u, db=None: False)
+    monkeypatch.setattr(menu_code(), "account_sees_as_tab", lambda u, db=None: False)
     items = build_tablet_rail_items(SimpleNamespace(team="CONSTRUCTION", role="STAFF"), "/erp/shipment")
     assert [it["id"] for it in items] == ["shipment", "construction", "completion"]
 

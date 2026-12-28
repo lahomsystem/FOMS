@@ -1,0 +1,20 @@
+/* 사진을 찍어 올리는 단추. */
+/* AS 창과 파일 입력에서 함께 쓰는 사진 촬영 */
+.foms-photo-capture__actions .btn-lg {
+    min-height: 48px;
+}
+
+@media (max-width: 575.98px) {
+    #asReceiveModal .modal-dialog {
+        max-width: min(100%, 390px);
+        margin: 0.75rem auto;
+    }
+
+    #asReceiveModal .modal-footer {
+        position: sticky;
+        bottom: 0;
+        background: var(--bs-body-bg, #fff);
+        z-index: 2;
+        border-top: 1px solid var(--bs-border-color, #dee2e6);
+    }
+}

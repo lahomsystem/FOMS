@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import asset_calls, in_use
-from tests.support import board_paths, search_paths
+from tests.support import board_paths, frame_paths, search_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 ERP_SHELL_JS = ROOT / "static/js/runtime/erp-shell.js"
@@ -31,15 +31,11 @@ _FILENAME_RE = re.compile(r"filename\s*=\s*['\"]([^'\"]+\.js)['\"]")
 # 셸 공용 스크립트 정본 목록. 늘거나 줄면 이 목록과 아래 재연결 표를 같이 고친다.
 EXPECTED_SHELL_SCRIPTS = {
     "js/vendor/htmx.min.js",
-    "js/foms/alpine-store.js",
     "js/vendor/alpine.min.js",
     "js/foms/attachment-preview-zoom.js",
     "js/foms/erp-attachment-preview-open.js",
-    "js/foms/lightbox.js",
-    "js/foms/voice-input.js",
-    "js/foms/haptic.js",
     # sync.js 는 셸이 아니라 layout_scripts.html 이 전 페이지에 1회 싣는다(P3-8, 이중 실행 제거).
-    "js/foms/bottom-nav-shell.js",
+    *frame_paths.old_shell_scripts(),
     search_paths.OVERLAY_SCRIPT_LINK,
     "js/foms/kv-copy.js",
     *board_paths.PHONE_SHELL_SCRIPTS,
@@ -52,6 +48,15 @@ EXPECTED_SHELL_SCRIPTS = {
     "js/construction/dayoff-mine.js",
     # 휴무 스위치를 켜면 위의 둘 대신 싣는 새 묶음.
     "dist/dayoff-worker.js",
+    # 공용 틀 스위치를 켜면 옛 파일 대신 싣는 새 묶음.
+    "dist/frame-toast.js",
+    "dist/frame-htmx.js",
+    "dist/frame-bottom-nav.js",
+    "dist/frame-haptic.js",
+    "dist/frame-lightbox.js",
+    "dist/frame-preview-open.js",
+    "dist/frame-preview-zoom.js",
+    "dist/frame-voice-input.js",
 }
 
 # 셸 조각 DOM(스왑마다 새로 들어옴)에 직접 붙는 스크립트는 다시 실행되지 않으므로 스왑 이벤트에서
@@ -198,6 +203,9 @@ def test_shell_dom_scripts_rebind_on_swap_instead_of_rerun() -> None:
     assert not missing, missing
     # 새 현황판을 켜면 셸은 휴대폰 현황판의 옛 스크립트 대신 새 묶음 하나를 싣는다.
     replaced = {rel for rel in SWAP_REBIND_TOKENS if "js/foms/mobile-" in rel and "dist/board-phone.js" in EXPECTED_SHELL_SCRIPTS}
+    # 새 공용 틀을 켜면 아래 둘도 새 묶음이 대신한다. 새것이 다시 이어지는지는 tests/frontend/frame 이 본다.
+    if not frame_paths.old_shell_scripts():
+        replaced |= {"js/foms/voice-input.js", "js/foms/bottom-nav-shell.js"}
     assert set(SWAP_REBIND_TOKENS) - replaced <= EXPECTED_SHELL_SCRIPTS
     nav = _read(ROOT / "static/js/foms/bottom-nav-shell.js")
     swapped = nav.split("function onFragmentSwapped(ev) {", 1)[1].split("\n  }\n", 1)[0]

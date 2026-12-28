@@ -31,6 +31,7 @@ from foms.services.graft_flags import FLAGS
 from models import Order, User
 from tests.domains.test_brain_fix_inbox_js import HARNESS
 from tests.support import board_paths
+from tests.support.frame_paths import with_old_tags
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
@@ -90,12 +91,12 @@ def world(app, monkeypatch):
 def _pages(world, monkeypatch) -> dict[str, str]:
     """견줄 화면 넷 — PC 대시보드 · 셸 대시보드(폰 홈 · 태블릿 표 · 레일) · 폰 작업 목록 · 태블릿 상세."""
     client = world["client"]
-    out = {"pc": client.get("/erp/dashboard").get_data(as_text=True)}
+    out = {"pc": with_old_tags(client.get("/erp/dashboard").get_data(as_text=True))}
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(world["admin"]))
-    out["shell"] = client.get("/erp/dashboard").get_data(as_text=True)
-    out["queue"] = client.get("/erp/dashboard?view=queue").get_data(as_text=True)
-    out["sheet"] = client.get(f"/erp/dashboard/tablet-sheet/{world['orders'][0]}").get_data(as_text=True)
+    out["shell"] = with_old_tags(client.get("/erp/dashboard").get_data(as_text=True))
+    out["queue"] = with_old_tags(client.get("/erp/dashboard?view=queue").get_data(as_text=True))
+    out["sheet"] = with_old_tags(client.get(f"/erp/dashboard/tablet-sheet/{world['orders'][0]}").get_data(as_text=True))
     monkeypatch.delenv("ERP_MOBILE_V2_ENABLED")
     monkeypatch.delenv("FOMS_V3_SHELL_COHORT")
     return out

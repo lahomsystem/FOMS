@@ -14,7 +14,7 @@
   {% if wizard_config.save_send.hotfix_stage %}<link rel="stylesheet" href="{{ asset_url('dist/drawing-base-workbench-fix.css') }}">{% endif %}
   {% if wizard_config.save_send.hotfix_stage and wizard_config.save_send.can_set_factory %}{% if not wizard_config.factory %}{% include 'drawing_wizard/wizard_factory_css.html' %}{% endif %}<link rel="stylesheet" href="{{ asset_url('dist/drawing-base-hotfix-factory-pick.css') }}">{% endif %}
   {# 공용 맨 위 줄을 쓰지 않는 문서라 수정 요청 창과 긴급 알림 창을 여기서 따로 싣는다. 맨 위 줄까지 실으면 그리기 단축키와 부딪힌다. #}
-  <link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-alert.css') }}">
+  {% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-drawing-alert.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-alert.css') }}">{% endif %}
   {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-urgent.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">{% endif %}
     {# 저장할 때 함께 보내는 보안 값. 빠지면 저장 · 그림 올리기 · 실측 사진 넣기가 모두 403 으로 거절된다. #}
     {% include "partials/shared/csrf_bootstrap.html" %}
@@ -68,7 +68,7 @@
   {# 알림 소켓과 알림 창. 둘을 잇는 일은 마법사 묶음의 frame/alert-bridge.ts 가 한다. notification-write.js 는 알림을 봤다고 서버에 알릴 때 쓴다. #}
   <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>
   {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-write.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>{% endif %}
-  <script src="{{ asset_url('js/foms/foms-drawing-alert.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-drawing-alert.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-drawing-alert.js') }}" defer></script>{% endif %}
   {% if area_is_new('alerts') %}
   <script type="module" src="{{ asset_url('dist/alerts-urgent.js') }}"></script>
   {% else %}

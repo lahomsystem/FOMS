@@ -20,6 +20,7 @@ from functools import partial
 from tests.support.session_login import login_admin_user
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.packing_paths import PATHS as PACKING
+from tests.support.frame_paths import with_old_tags
 
 
 _login_as_admin = partial(login_admin_user, username="erp_construction_mobile_admin", name="ERP Construction Mobile Admin", team="CONSTRUCTION")
@@ -539,7 +540,7 @@ def test_construction_team_mobile_card_renders_drawing_lightbox(mock_url, client
     response = client.get("/erp/construction/dashboard?stage=시공완료")
 
     assert response.status_code == 200
-    body = response.get_data(as_text=True)
+    body = with_old_tags(response.get_data(as_text=True))
     assert 'id="erpAttachmentPreviewModal"' in body
     assert 'data-foms-erp-attachment-preview-gallery' in body
     assert 'data-foms-erp-attachment-view-url="/files/orders/1/drawing/plan.png"' in body
@@ -569,13 +570,13 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
         assert token in dash
         assert token in frag_src
 
-    full = client.get("/erp/construction/dashboard").get_data(as_text=True)
+    full = with_old_tags(client.get("/erp/construction/dashboard").get_data(as_text=True))
     frag_resp = client.get(
         "/erp/construction/dashboard?view=fragment",
         headers={"X-FOMS-ERP-SHELL": "1"},
     )
     assert frag_resp.status_code == 200
-    frag = frag_resp.get_data(as_text=True)
+    frag = with_old_tags(frag_resp.get_data(as_text=True))
     # 완료 확인 창 · 카드 · 폰 첫 화면 CSS 는 새 화면이면 묶음 하나에 들어 있다.
     own = (
         "css/components/foms-complete-gate.css",
@@ -633,7 +634,7 @@ def _cons_render(client, fragment: bool, list_view: bool = False) -> str:
     else:
         resp = client.get("/erp/construction/dashboard" + suffix)
     assert resp.status_code == 200
-    return resp.get_data(as_text=True)
+    return with_old_tags(resp.get_data(as_text=True))
 
 
 def _cons_section_span(body: str) -> tuple[int, int]:

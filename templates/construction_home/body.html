@@ -171,24 +171,24 @@
     {% include 'construction_home/gate/sheet.html' %}
   {% endif %}
   {% include 'construction_home/pc/modals.html' %}
-  <script src="{{ asset_url('js/foms/attachment-preview-modal-bridge.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script src="{{ asset_url('dist/frame-preview-bridge.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/attachment-preview-modal-bridge.js') }}" defer></script>{% endif %}
   {% if area_is_new('order_edit') %}<script src="{{ asset_url('dist/order-edit-detail.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-detail-fragment.js') }}" defer></script>{% endif %}
   {# 태블릿 첫 화면의 날짜 단추 넘기기. 출고 화면과 같은 파일이다. #}
   <script src="{{ asset_url('js/shipment/tablet-ship-datebar.js') }}" defer></script>
   {% include 'construction_home/pc/scripts.html' %}
   {# 관리자가 까닭을 적고 막힌 저장을 다시 하는 창. 창과 두 스크립트는 한 벌이라 하나라도 빠지면 다시 하기가 아무 말 없이 실패한다. #}
   {% include 'partials/shared/foms_reason_sheet.html' %}
-  <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
-  <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  {% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-reason-sheet.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">{% endif %}
+  {% if area_is_new('frame') %}<script type="module" src="{{ asset_url('dist/frame-reason-sheet.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>{% endif %}
   {% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
   {# 아래 스크립트는 옛 화면과 같이 한 문서에서 한 번만 돈다. 셸이 끼우는 조각에도 있어야 하므로 page.html 이 아니라 여기에 둔다. #}
   {# AS 접수 창의 '시공 완료로 처리할까요?' 확인 창. 사무실과 관리자가 접수할 때만 나온다. #}
   <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-finish-ask.css') }}">
   <script data-foms-run-once src="{{ asset_url('js/cs/as-finish-ask.js') }}" defer></script>
   {# 휴대폰 카드와 현장 상세의 공장 검수 사진 크게 보기. 출고 화면과 같은 파일이다. #}
-  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script data-foms-run-once src="{{ asset_url('dist/frame-inspect-viewer.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>{% endif %}
   {% if flag_install_checklist %}<script data-foms-run-once src="{{ asset_url('dist/install-checklist-phone.js') }}" defer></script>{% endif %}
-  <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
+  {% if area_is_new('frame') %}<script type="module" data-foms-run-once src="{{ asset_url('dist/frame-inspect-open.js') }}"></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>{% endif %}
   {% if area_is_new('packing') %}<script data-foms-run-once src="{{ asset_url('dist/packing.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>{% endif %}
   <script src="{{ asset_url('dist/construction-home.js') }}" defer></script>
 </div>

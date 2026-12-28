@@ -1,4 +1,4 @@
-{# P1-05 side tab rail (tablet split-view) #}
+{% if area_is_new('frame') %}{% include 'frame/nav/side_tab.html' %}{% else %}{# P1-05 side tab rail (tablet split-view) #}
 <nav class="foms-split-side-tab" aria-label="ERP 단계">
   <div class="foms-split-side-tab__brand" aria-hidden="true">F</div>
   {% for item in side_items | default([]) %}
@@ -11,4 +11,4 @@
     <span>{{ item.label }}</span>
   </a>
   {% endfor %}
-</nav>
+</nav>{% endif %}
