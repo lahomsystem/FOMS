@@ -1,0 +1,454 @@
+/* 휴대폰 도면 카드. */
+/* 휴대폰 도면 작업 카드(16:9 작은 그림 + 조작 단추) */
+
+.erp-drawing-mobile-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+  margin-bottom: 0.75rem;
+}
+
+.erp-drawing-mobile-controls__search {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.erp-drawing-mobile-controls__search .erp-pro-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.erp-drawing-mobile-controls__filter-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.erp-drawing-mobile-filter-drawer .offcanvas-body {
+  padding-bottom: 1.5rem;
+}
+
+/* 도면 작업 목록의 납작한 카드: 왼쪽 작은 그림 + 차례 띠 + 칩 + 한 번에 누르는 단추 */
+.foms-drawing-queue {
+  display: grid;
+  gap: 0.625rem;
+}
+
+/* '내 차례 N건' / '상대 차례 N건' 그룹 구분 (서버에서 my_todo 우선 정렬) */
+.foms-drawing-queue__group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.125rem 0.05rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--foms-text-tertiary, #6b7380);
+}
+
+.foms-drawing-queue__group::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.foms-drawing-queue__group--mine {
+  color: var(--foms-color-warning-600, #d97706);
+}
+
+.foms-drawing-queue__empty {
+  border: 1px dashed var(--foms-border-default, #c1c7d0);
+  border-radius: 8px;
+  padding: 0.875rem;
+  color: var(--foms-text-secondary, #4b525d);
+  background: var(--foms-surface-base, #fff);
+}
+
+.foms-drawing-queue-card {
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid var(--foms-border-subtle, #dde1e6);
+  background: var(--foms-surface-base);
+  color: var(--foms-text-primary);
+  overflow: hidden;
+}
+
+.foms-drawing-queue-card--mine {
+  border-color: color-mix(in srgb, var(--foms-color-warning-500, #f59e0b) 45%, var(--foms-border-subtle, #dde1e6));
+  box-shadow: inset 3px 0 0 var(--foms-color-warning-500, #f59e0b);
+}
+
+.foms-drawing-queue-card__grid {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.75rem;
+}
+
+.foms-drawing-queue-card__thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.75rem;
+  height: 4.75rem;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--foms-border-subtle, #dde1e6);
+  background: var(--foms-surface-base);
+  color: var(--foms-text-tertiary, #6b7380);
+}
+
+.foms-drawing-queue-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--foms-surface-base);
+}
+
+.foms-drawing-queue-card__thumb.is-placeholder i {
+  font-size: 1.3rem;
+  opacity: 0.55;
+}
+
+.foms-drawing-queue-card__main {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.foms-drawing-queue-card__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.foms-drawing-queue-card__name {
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--foms-text-primary, #14171c);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foms-drawing-queue-card__id {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foms-text-tertiary, #6b7380);
+}
+
+.foms-drawing-queue-card__sub {
+  font-size: 0.8125rem;
+  color: var(--foms-text-secondary, #4b525d);
+}
+
+.foms-drawing-queue-card__turn {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  background: var(--foms-color-info-50, #eff6ff);
+  color: var(--foms-color-info-600, #2563eb);
+}
+
+.foms-drawing-queue-card--mine .foms-drawing-queue-card__turn {
+  background: var(--foms-color-warning-50, #fffbeb);
+  color: var(--foms-color-warning-600, #d97706);
+}
+
+.foms-drawing-queue-card--done .foms-drawing-queue-card__turn {
+  background: var(--foms-color-success-50, #ecfdf5);
+  color: var(--foms-color-success-600, #059669);
+}
+
+.foms-drawing-queue-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.foms-drawing-queue-card__chip {
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--foms-surface-overlay, #eef0f3);
+  color: var(--foms-text-secondary, #4b525d);
+}
+
+.foms-drawing-queue-card__chip.is-alert {
+  background: var(--foms-color-danger-50, #fef2f2);
+  color: var(--foms-color-danger-600, #dc2626);
+}
+
+.foms-drawing-queue-card__chip.is-warn,
+.foms-drawing-queue-card__chip.is-mine {
+  background: var(--foms-color-warning-50, #fffbeb);
+  color: var(--foms-color-warning-600, #d97706);
+}
+
+/* 상태 칩과 버전 칩(vN, 전달 횟수로 정한다) */
+.foms-drawing-queue-card__chip--status {
+  background: var(--foms-color-info-50, #eff6ff);
+  color: var(--foms-color-info-700, #1d4ed8);
+}
+
+.foms-drawing-queue-card__chip--version {
+  background: color-mix(in srgb, var(--foms-color-brand-500, #6366f1) 14%, var(--foms-surface-base, #fff));
+  color: var(--foms-color-brand-700, #434190);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 최신 전달 요약 1줄('vN 전달 · M/D HH:MM · 이름') */
+.foms-drawing-queue-card__xfer {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--foms-text-tertiary, #6b7380);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foms-drawing-queue-card__xfer > i {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+/* 반려/수정요청 메모 1줄(길면 말줄임) */
+.foms-drawing-queue-card__memo {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.28rem 0.5rem;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: var(--foms-color-warning-50, #fffbeb);
+  color: var(--foms-color-warning-700, #b45309);
+}
+
+.foms-drawing-queue-card__memo > i {
+  flex-shrink: 0;
+}
+
+.foms-drawing-queue-card__memo-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foms-drawing-queue-card__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: var(--foms-space-2, 8px);
+  width: 100%;
+  margin: 0;
+  padding-top: var(--foms-space-2, 8px);
+  border-top: 1px solid var(--foms-border-subtle, #dde1e6);
+}
+
+.foms-drawing-queue-card__actions .foms-btn {
+  flex: 1 1 auto;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  min-height: var(--foms-touch-target-min, 2.5rem);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.foms-drawing-queue-card__actions .foms-btn > i {
+  flex-shrink: 0;
+}
+
+.foms-drawing-queue-card__action-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foms-drawing-queue-card__actions .foms-drawing-queue-card__open-work {
+  flex: 2 1 auto;
+}
+
+.foms-drawing-queue-card__actions .foms-drawing-queue-card__erp-edit {
+  border-color: var(--foms-color-brand-200, #c3d0ff);
+  color: var(--foms-color-brand-700, #434190);
+  background: var(--foms-color-brand-50, #f0f2ff);
+}
+
+.foms-drawing-queue-card__actions .foms-drawing-queue-card__erp-edit:active {
+  background: var(--foms-color-brand-100, #e0e7ff);
+}
+
+.foms-drawing-queue-card__actions:has(.foms-drawing-queue-card__erp-edit) .foms-btn {
+  font-size: 0.875rem;
+  padding-inline: 0.45rem;
+}
+
+/* 휴대폰(<992px)과 세로로 든 태블릿(992px 이상, 손가락 입력)에서 보이는 목록. foms-shell.css 의 휴대폰 화면 조건과 같다.
+   작업대는 좌우 나눔 화면이 없어서 가로 태블릿과 PC 는 데스크톱 표를 쓴다.
+   조건에 not 을 쓰지 않고 하나씩 적는다. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard {
+    padding: var(--foms-space-3, 12px) var(--foms-space-4, 16px)
+      calc(var(--foms-shell-bottom-nav-h, 72px) + var(--foms-space-4, 16px));
+    display: grid;
+    gap: var(--foms-space-3, 12px);
+    background: var(--foms-surface-overlay, #eef0f3);
+  }
+
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-mobile-filter-bar__toolbar.erp-drawing-mobile-controls {
+    display: flex;
+    margin: 0;
+    gap: var(--foms-space-2, 8px);
+    align-items: center;
+  }
+
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .erp-drawing-mobile-controls__search {
+    gap: var(--foms-space-2, 8px);
+  }
+
+  /* 검색 줄은 누름 칸 44px, 글자 16px(아이폰 자동 확대 방지). */
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .erp-drawing-mobile-controls__search .erp-pro-input {
+    min-height: 44px;
+    border-radius: 8px;
+    font-size: calc(16px * var(--foms-fs, 1));
+    text-overflow: ellipsis; /* 16px 에서 긴 안내 글이 낱말 가운데서 잘리지 않게 '…' 로 끝낸다. */
+    background: var(--foms-surface-base, #fff);
+  }
+
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .erp-drawing-mobile-controls__search .erp-pro-btn {
+    flex: 0 0 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 8px;
+  }
+
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .erp-drawing-mobile-controls__filter-btn {
+    min-height: 44px;
+    border-radius: 8px;
+    background: var(--foms-surface-base, #fff);
+  }
+
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-drawing-queue {
+    gap: var(--foms-space-3, 12px);
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-drawing-queue__list,
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard [data-foms-mobile-queue-chunk] {
+    display: grid;
+    gap: 0.625rem;
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-drawing-queue-card {
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(15, 17, 21, 0.06);
+  }
+
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-drawing-queue-card__grid {
+    padding: 0.75rem;
+  }
+
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-drawing-queue-card__actions .foms-btn {
+    min-height: var(--foms-touch-target-min, 40px);
+  }
+}
+
+/* 그 밖의 화면(992px 이상의 가로 · 마우스 화면)에서는 휴대폰 목록을 숨기고 데스크톱 표를 쓴다.
+   폭만 보는 d-lg-none 은 세로 태블릿에서 목록까지 지우므로 여기서 화면 조건으로 정한다.
+   세로 태블릿은 조건에서 빠져 목록이 남는다. */
+@media
+  ((min-width: 992px) and (orientation: landscape)),
+  ((min-width: 992px) and (pointer: fine)),
+  ((min-width: 992px) and (pointer: none)) {
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+}
+
+/* 세로 태블릿에서는 데스크톱용 공정 그림과 대시보드 카드(검색 칸 · 표 · 쪽 번호)를 숨겨 휴대폰 목록 위로 새어 나오지 않게 한다.
+   안쪽 표는 foms-shell.css 가 숨기지만 감싼 카드는 남는다.
+   가로 태블릿과 PC 는 데스크톱 화면을 쓰고, 휴대폰은 d-none 이 이미 숨긴다. */
+@media ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout .dw-process-map,
+  body.erp-mobile-v2-layout .erp-drawing-dashboard-desktop-card {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+
+  /* 목록의 두 자식(조작 줄 + 카드 목록)에는 폭만 보는 d-lg-none 이 붙어 있다. 이 조각을 옛 화면과 함께 써서 클래스를 뗄 수 없다.
+     다시 보이게 하지 않으면 세로 태블릿 화면이 빈 상자가 된다.
+     .foms-drawing-mobile-dashboard 안에서만 적용한다. */
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-mobile-filter-bar--drawing,
+  body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-drawing-queue {
+    display: grid !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+}
+
+/* 어두운 화면에서 따로 정하지 않으면 Bootstrap .card 가 밝은 바탕색을 물려받는다. */
+[data-theme='dark'] body.erp-mobile-v2-layout .foms-drawing-mobile-dashboard .foms-drawing-queue-card.card {
+  --bs-card-bg: var(--foms-surface-base);
+  --bs-card-border-color: var(--foms-border-subtle);
+  --bs-card-color: var(--foms-text-primary);
+  background: var(--foms-surface-base);
+  border-color: var(--foms-border-subtle);
+  color: var(--foms-text-primary);
+}
+
+[data-theme='dark'] .foms-drawing-queue-card__actions .foms-drawing-queue-card__erp-edit {
+  border-color: color-mix(in srgb, var(--foms-interactive-primary) 35%, transparent);
+  background: var(--foms-interactive-primary-soft);
+  color: var(--foms-text-link);
+}
+
+[data-theme='dark'] .foms-drawing-queue-card__chip {
+  background: var(--foms-surface-muted);
+}
+
+[data-theme='dark'] .foms-drawing-queue-card__chip.is-alert {
+  background: rgba(239, 68, 68, 0.18);
+  color: var(--foms-color-danger-400, #f87171);
+}
+
+[data-theme='dark'] .foms-drawing-queue-card__chip.is-warn,
+[data-theme='dark'] .foms-drawing-queue-card__chip.is-mine {
+  background: rgba(245, 158, 11, 0.18);
+  color: var(--foms-color-warning-400, #fbbf24);
+}
+
+[data-theme='dark'] .foms-drawing-queue-card__chip--status {
+  background: rgba(59, 130, 246, 0.18);
+  color: var(--foms-color-info-300, #93c5fd);
+}
+
+[data-theme='dark'] .foms-drawing-queue-card__chip--version {
+  background: rgba(99, 102, 241, 0.2);
+  color: var(--foms-color-brand-300, #a5b4fc);
+}
+
+[data-theme='dark'] .foms-drawing-queue-card__memo {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--foms-color-warning-300, #fcd34d);
+}

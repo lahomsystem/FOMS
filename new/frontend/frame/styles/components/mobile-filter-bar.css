@@ -1,0 +1,65 @@
+/* 휴대폰 거르개 줄. */
+/* 휴대폰 ERP 거르개 줄. 검색 · 도구 줄은 여백을 두고, 칩 띠는 화면 폭 끝까지 흰색으로 편다.
+   모든 업무 탭(대시보드 · 실측 · 생산 · 시공 · 출고 · 도면 · AS)이 같은 규칙을 쓴다.
+   음수 여백만으로는 부모의 여백과 overflow-x: hidden 때문에 흰 띠가 잘려, 폭을 calc(100vw / var(--foms-ui-zoom, 1)) 로 잡는다. */
+
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout .foms-shell-body .foms-mobile-filter-bar {
+    display: grid;
+    gap: var(--foms-space-2);
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  body.erp-mobile-v2-layout .foms-shell-body .foms-mobile-filter-bar__toolbar {
+    min-width: 0;
+  }
+
+  /* 칩 띠: 감싼 상자의 여백을 뚫고 화면 폭 끝까지(머리와 같다) */
+  body.erp-mobile-v2-layout .foms-shell-body .foms-chip-strip {
+    position: sticky;
+    top: calc(var(--foms-shell-header-h) + var(--foms-safe-area-top));
+    z-index: calc(var(--foms-z-sticky) - 1);
+    display: flex;
+    gap: var(--foms-space-2);
+    justify-content: safe center;
+    overflow-x: auto;
+    overflow-y: visible;
+    scrollbar-width: none;
+    box-sizing: border-box;
+    width: calc(100vw / var(--foms-ui-zoom, 1));
+    max-width: calc(100vw / var(--foms-ui-zoom, 1));
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    padding: var(--foms-space-3) var(--foms-space-4);
+    background: var(--foms-surface-base);
+    border-bottom: 1px solid var(--foms-border-subtle);
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .foms-shell-body .foms-chip-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 셸 안 조작 줄: 좌우 여백이 겹치지 않게 없애고 칩이 잘리지 않게 한다 */
+  body.erp-mobile-v2-layout .foms-shell-body .erp-measurement-mobile-filters,
+  body.erp-mobile-v2-layout .foms-shell-body .erp-mobile-queue-filters,
+  body.erp-mobile-v2-layout .foms-shell-body .erp-history-mobile-filters,
+  body.erp-mobile-v2-layout .foms-shell-body .erp-as-mobile-controls,
+  body.erp-mobile-v2-layout .foms-shell-body .foms-mobile-filter-bar--dashboard-queue,
+  body.erp-mobile-v2-layout .foms-shell-body .foms-mobile-filter-bar--drawing {
+    padding-left: 0;
+    padding-right: 0;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  /* AS · 도면: 옛 빠른 단추 줄의 flex-wrap 이 칩 띠의 옆으로 밀기를 깨지 않게 한다 */
+  body.erp-mobile-v2-layout .foms-shell-body .foms-chip-strip.erp-as-mobile-controls__quick-actions {
+    flex-wrap: nowrap;
+    margin-top: 0;
+  }
+}
+

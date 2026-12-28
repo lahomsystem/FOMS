@@ -1,0 +1,21 @@
+{# 탭 이름과 아이콘, 홈 화면에 붙였을 때의 이름. #}
+<title>하우드 ERP</title>
+<link rel="icon" type="image/svg+xml" href="{{ asset_url('favicon.svg') }}">
+<link rel="icon" type="image/png" href="{{ url_for('favicon', v='20260902h') }}">
+<link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('icons/foms-icon-192.png') }}">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('icons/foms-icon-180.png') }}">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json', v='20260902h') }}">
+<meta name="application-name" content="FOMS">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FOMS">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+{# 바깥 서버와 미리 연결해 첫 화면을 앞당긴다. 지도 쪽은 지도를 쓰는 화면에서만 연결한다. #}
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.socket.io" crossorigin>
+{% if kakao_js_key is defined and kakao_js_key %}
+<link rel="preconnect" href="https://dapi.kakao.com" crossorigin>
+<link rel="preconnect" href="https://mts.daumcdn.net" crossorigin>
+<link rel="preconnect" href="https://t1.daumcdn.net" crossorigin>
+{% endif %}

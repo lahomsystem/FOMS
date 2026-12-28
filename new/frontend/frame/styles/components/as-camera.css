@@ -1,0 +1,73 @@
+/* AS 카메라 줄. */
+/* 휴대폰의 AS 촬영 막대. 위에 붙이면(sticky) 셸 머리에 늘 가려지고, 촬영은 한 번 하는 접수라
+   일반 흐름으로 흘려 사건 목록이 더 빨리 보이게 한다. */
+.foms-as-camera-bar {
+  position: static;
+  background: var(--foms-surface-base);
+  border-bottom: 1px solid var(--foms-color-border, #e2e8f0);
+  padding: var(--foms-space-2, 8px) var(--foms-space-3, 12px);
+}
+
+.foms-as-camera-bar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--foms-space-3, 12px);
+}
+
+.foms-as-camera-bar__eyebrow {
+  display: block;
+  font-size: calc(11px * var(--foms-fs, 1));
+  color: var(--foms-color-text-muted, #64748b);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.foms-as-camera-bar__title {
+  margin: 0;
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 700;
+}
+
+.foms-as-camera-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.foms-as-camera-modal[hidden] {
+  display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+}
+
+.foms-as-camera-modal__panel {
+  width: min(100%, 480px);
+  background: var(--foms-surface-base);
+  border-radius: 16px 16px 0 0;
+  padding: var(--foms-space-4, 16px);
+}
+
+.foms-as-camera-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--foms-space-3, 12px);
+}
+
+.foms-as-camera-modal__head h3 {
+  margin: 0;
+  font-size: calc(18px * var(--foms-fs, 1));
+}
+
+.foms-as-camera-modal__hint {
+  margin: var(--foms-space-3, 12px) 0 0;
+  font-size: calc(12px * var(--foms-fs, 1));
+  color: var(--foms-color-text-muted, #64748b);
+}
+
+body.foms-as-camera-open {
+  overflow: hidden;
+}

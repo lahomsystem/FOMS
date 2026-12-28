@@ -1,0 +1,116 @@
+{% set _endpoint = request.endpoint | default('', true) %}
+{% if erp_sub_nav_active is defined %}
+  {% set _active = erp_sub_nav_active %}
+{% elif 'erp_measurement_dashboard' in _endpoint %}
+  {% set _active = 'measurement' %}
+{% elif 'erp_drawing_workbench' in _endpoint %}
+  {% set _active = 'drawing_workbench' %}
+{% elif 'erp_production' in _endpoint %}
+  {% set _active = 'production' %}
+{% elif 'erp_shipment' in _endpoint %}
+  {% set _active = 'shipment' %}
+{% elif 'erp_as' in _endpoint %}
+  {% set _active = 'as' %}
+{% elif 'erp_construction' in _endpoint %}
+  {% set _active = 'construction' %}
+{% elif 'erp_completion' in _endpoint %}
+  {% set _active = 'completion' %}
+{% elif 'erp_history' in _endpoint %}
+  {% set _active = 'history' %}
+{% else %}
+  {% set _active = 'dashboard' %}
+{% endif %}
+{% set _construction_only = current_user and (current_user.team or '') == 'CONSTRUCTION' %}
+{# 생산팀은 휴대폰에서도 생산이 첫 탭이다. 협력사 직원은 여기 들지 않는다. -#}
+{% set _production_team = current_user and (current_user.team or '') == 'PRODUCTION' and not (current_user.partner_org_id if current_user.partner_org_id is defined else none) -%}
+{# 프리랜서는 회사 영업과 같은 탭에 내 수수료를 더해 보고, 서랍에는 열 수 있는 화면만 나온다. -#}
+{% set _sales_freelancer = current_user and is_sales_freelancer() -%}
+{# 영업과 도면은 도면 화면을 날마다 쓰므로 아래 탭에 둔다. 실측팀은 예전 계정이 남아 있어 함께 둔다. #}
+{% set _sales_drawing_cohort = current_user and (current_user.team or '') in ['SALES', 'DRAWING', 'MEASURE'] %}
+{# 보이는 줄은 foms_visible_menu_ids() 가 정한다. 머리 줄 제목은 보이지 않는 줄까지 이 목록에서 찾는다. #}
+{% set _all_items = [
+  {'id': 'dashboard', 'label': '대시보드', 'icon': 'fas fa-layer-group', 'href': url_for('erp_dashboard.erp_dashboard')},
+  {'id': 'measurement', 'label': '실측', 'icon': 'fas fa-ruler-combined', 'href': url_for('erp_measurement_dashboard.erp_measurement_dashboard')},
+  {'id': 'drawing_workbench', 'label': '도면', 'icon': 'fas fa-drafting-compass', 'href': url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard')},
+  {'id': 'production', 'label': '생산', 'icon': 'fas fa-industry', 'href': production_nav_href()},
+  {'id': 'shipment', 'label': '출고', 'icon': 'fas fa-truck-loading', 'href': url_for('erp_shipment_page.erp_shipment_dashboard')},
+  {'id': 'as', 'label': 'AS', 'icon': 'fas fa-wrench', 'href': url_for('erp_as_page.erp_as_dashboard')},
+  {'id': 'construction', 'label': '시공', 'icon': 'fas fa-hammer', 'href': url_for('erp_construction_page.erp_construction_dashboard')},
+  {'id': 'completion', 'label': '완료', 'icon': 'fas fa-clipboard-check', 'href': url_for('erp_completion_page.erp_completion_dashboard')},
+  {'id': 'history', 'label': '이력', 'icon': 'fas fa-history', 'href': url_for('erp_history.history_dashboard')},
+  {'id': 'settlement', 'label': '정산', 'icon': 'fas fa-coins', 'href': url_for('erp_settlement_page.erp_settlement_dashboard')},
+  {'id': 'partner_statements', 'label': '협력사 명세서', 'icon': 'fas fa-file-invoice', 'href': url_for('erp_partner_statements_page.erp_partner_statements')}
+] %}
+{% if _sales_freelancer %}
+  {# 프리랜서의 메뉴는 열 수 있는 화면 목록이 따로 정한다. #}
+  {% set _primary_ids = ['dashboard', 'measurement', 'drawing_workbench', 'shipment', 'my_commission'] %}
+  {% set _allowed_ids = [] %}
+  {% for _fl_item in freelancer_nav_items() %}
+    {% set _ = _allowed_ids.append('drawing_workbench' if _fl_item.id == 'drawing' else _fl_item.id) %}
+  {% endfor %}
+{% else %}
+  {% set _visible_ids = foms_visible_menu_ids() %}
+  {% if _visible_ids is none %}
+    {# 협력사 직원처럼 메뉴를 따로 정하지 않은 사람: 주문 아홉 줄과, 권한이 있으면 정산과 명세서. #}
+    {% set _allowed_ids = ['dashboard', 'measurement', 'drawing_workbench', 'production', 'shipment', 'as', 'construction', 'completion', 'history'] %}
+    {% if policy_can('SETTLEMENT_DASHBOARD_READ') %}{% set _ = _allowed_ids.append('settlement') %}{% endif %}
+    {% if policy_can('PARTNER_STATEMENT') %}{% set _ = _allowed_ids.append('partner_statements') %}{% endif %}
+  {% else %}
+    {% set _allowed_ids = _visible_ids | list %}
+  {% endif %}
+  {# 아래 탭에 둘 줄. 팀마다 다르고, 보이지 않는 줄은 아래에서 뺀다. #}
+  {% if _construction_only %}
+  {% set _primary_ids = ['shipment', 'construction', 'as', 'completion'] %}
+  {% elif _production_team %}
+  {% set _primary_ids = ['production', 'shipment', 'construction', 'dashboard'] %}
+  {% elif _sales_drawing_cohort %}
+  {% set _primary_ids = ['dashboard', 'measurement', 'drawing_workbench', 'shipment'] %}
+  {% else %}
+  {% set _primary_ids = ['dashboard', 'measurement', 'construction', 'shipment'] %}
+  {% endif %}
+{% endif %}
+{% set _primary_items = [] %}
+{# 내 수수료는 프리랜서만 본다. #}
+{% if _sales_freelancer %}
+  {% set _ = _all_items.append({'id': 'my_commission', 'label': '내 수수료', 'icon': 'fas fa-coins', 'href': url_for('sales_commission_web.my_commission')}) %}
+  {% set _ = _allowed_ids.append('my_commission') %}
+{% endif %}
+{# 내 시공비는 시공비 설정에 계정이 이어진 기사님만 본다. -#}
+{% if not _sales_freelancer and is_linked_installer() -%}
+  {% set _ = _all_items.append({'id': 'my_installer_pay', 'label': '내 시공비', 'icon': 'fas fa-receipt', 'href': url_for('installer_pay_web.my_installer_pay')}) -%}
+  {% set _ = _allowed_ids.append('my_installer_pay') -%}
+{% endif -%}
+{# 휴무 신청은 시공팀만 본다. 누르면 신청 창이 뜨고, 주소는 스크립트가 없을 때 쓴다. -#}
+{% if _construction_only -%}
+  {% set _ = _all_items.append({'id': 'dayoff', 'label': '휴무 신청', 'icon': 'fas fa-moon', 'href': url_for('erp_construction_page.erp_construction_dashboard', dayoff='1')}) -%}
+  {% set _ = _allowed_ids.append('dayoff') -%}
+{% endif -%}
+{% set _drawer_items = [] %}
+{% set _current = namespace(item=None) %}
+{% for item in _all_items %}
+  {% if item.id in _allowed_ids %}
+    {% if item.id in _primary_ids %}
+      {% set _ = _primary_items.append(item) %}
+    {% endif %}
+    {% set _ = _drawer_items.append(item) %}
+  {% endif %}
+  {% if item.id == _active %}
+    {% set _current.item = item %}
+  {% endif %}
+{% endfor %}
+{% if _production_team or (_construction_only and is_as_installer) -%}
+{# 생산팀과 AS 를 맡은 기사님만 위에서 정한 차례대로 탭을 세운다. 다른 팀은 메뉴 목록 차례다. -#}
+{% set _ordered = [] -%}
+{% for _pid in _primary_ids %}{% for item in _primary_items %}{% if item.id == _pid %}{% set _ = _ordered.append(item) %}{% endif %}{% endfor %}{% endfor -%}
+{% set _primary_items = _ordered -%}
+{% endif -%}
+{% if not _primary_items and _drawer_items -%}
+{# 아래 탭에 둘 줄이 없으면 보이는 첫 줄을 둔다. 홈 주소가 첫 탭을 따른다. -#}
+{% set _primary_items = [_drawer_items[0]] -%}
+{% set _primary_ids = [_drawer_items[0].id] -%}
+{% endif -%}
+{% if not _current.item and _drawer_items %}
+  {% set _current.item = _drawer_items[0] %}
+{% endif %}
+{% set _home_href = (_primary_items[0].href if _primary_items else url_for('erp_dashboard.erp_dashboard')) %}
+{% include 'frame/shell/app_shell.html' %}

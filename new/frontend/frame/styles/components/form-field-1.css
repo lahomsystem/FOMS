@@ -1,0 +1,492 @@
+/* ── 휴대폰 맨 위 탭: 주문 / 계산기 / 견적서 ──
+   데스크톱 카드 머리의 탭을 휴대폰(erp-mobile-v2, <992px)에서만 둥근 단추 모양으로 바꾼다.
+   탭 전환은 Bootstrap 탭 그대로다. */
+.erp-mobile-seg-label { display: none; }
+.erp-desktop-seg-label { display: inline; }
+
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  body.erp-mobile-v2-layout .erp-mobile-seg-label { display: inline; }
+  body.erp-mobile-v2-layout .erp-desktop-seg-label { display: none; }
+
+  body.erp-mobile-v2-layout .erp-mobile-segment-header {
+    padding: var(--foms-space-2) var(--foms-space-3);
+    border-bottom: 1px solid var(--foms-border-default);
+    background: var(--foms-surface-base);
+  }
+  /* 탭은 화면 종류와 설정에 따라 3~5개라 칸 수를 고정하지 않는다.
+     가로로 차례차례 놓아 늘 한 줄을 지킨다. */
+  body.erp-mobile-v2-layout .erp-mobile-segment.nav-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    width: 100%;
+    border-bottom: 0;
+    margin: 0;
+    padding: 3px;
+    border-radius: var(--foms-radius-lg, 12px);
+    background: var(--foms-surface-subtle, #f1f5f9);
+  }
+  body.erp-mobile-v2-layout .erp-mobile-segment .nav-item { margin: 0; min-width: 0; }
+  body.erp-mobile-v2-layout .erp-mobile-segment .nav-link {
+    width: 100%;
+    min-width: 0;
+    /* 누르는 칸 기준(--foms-touch-target-min: 44px). 카드 머리는 화면에 붙어 있지 않아 기준값을 그대로 쓴다. */
+    min-height: var(--foms-touch-target-min, 44px);
+    margin: 0;
+    padding: 0 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    border: 0;
+    border-radius: var(--foms-radius-md, 8px);
+    background: transparent;
+    color: var(--foms-text-secondary);
+    font-weight: var(--foms-font-weight-medium, 500);
+    font-size: calc(13px * var(--foms-fs, 1));
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  /* 한 줄 유지가 목적 — 좁은 폭에서 라벨을 지키기 위해 아이콘을 버린다. */
+  body.erp-mobile-v2-layout .erp-mobile-segment .nav-link > i { display: none; }
+  body.erp-mobile-v2-layout .erp-mobile-segment .nav-link.active {
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-interactive-primary, #2563eb);
+    font-weight: var(--foms-font-weight-bold, 700);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .12);
+  }
+  /* 계산기 칸: 휴대폰에서 읽기 좋게(견적 표는 옆으로 밀고 글자를 줄인다) */
+  body.erp-mobile-v2-layout #calculatorTabContent { padding: 0 2px; }
+  body.erp-mobile-v2-layout #calculatorTabContent .table { font-size: calc(12px * var(--foms-fs, 1)); }
+  body.erp-mobile-v2-layout #calculatorTabContent .table-responsive { -webkit-overflow-scrolling: touch; }
+}
+
+/* 휴대폰 입력 화면의 기본 요소 */
+.field {
+  display: grid;
+  gap: var(--foms-space-2);
+  margin-bottom: var(--foms-space-4);
+}
+
+.field__label {
+  font-size: var(--foms-font-size-sm);
+  font-weight: var(--foms-font-weight-medium);
+  color: var(--foms-text-secondary);
+}
+
+.field__label--required::after {
+  content: " *";
+  color: var(--foms-color-danger-500);
+}
+
+.field__hint {
+  font-size: var(--foms-font-size-xs);
+  color: var(--foms-text-tertiary);
+}
+
+.field__addon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--foms-space-2);
+  align-items: center;
+}
+
+.field__addon .foms-btn {
+  min-height: var(--foms-touch-target-min);
+}
+
+.field-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--foms-space-2) var(--foms-space-3);
+  margin-bottom: var(--foms-space-3);
+}
+
+.field-grid-2 .field {
+  margin-bottom: 0;
+}
+
+.foms-input,
+.foms-textarea,
+.foms-select {
+  width: 100%;
+  min-height: var(--foms-touch-target-min);
+  padding: var(--foms-space-2) var(--foms-space-3);
+  font-family: inherit;
+  font-size: max(16px, var(--foms-font-size-base));
+  color: var(--foms-text-primary);
+  background-color: var(--foms-surface-base);
+  border: 1px solid var(--foms-border-default);
+  border-radius: var(--foms-radius-md);
+  appearance: none;
+  line-height: 1.2;
+}
+
+.foms-select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7380' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right var(--foms-space-3) center;
+  background-repeat: no-repeat;
+  background-size: 1.125em 1.125em;
+  padding-right: calc(var(--foms-space-3) + 1.25rem);
+}
+
+.foms-input:focus,
+.foms-textarea:focus,
+.foms-select:focus {
+  outline: none;
+  border-color: var(--foms-border-focus);
+  box-shadow: var(--foms-shadow-focus-ring);
+  background-color: var(--foms-surface-base);
+}
+
+.foms-textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.foms-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-order-mobile-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.erp-order-mobile-card > .card-header {
+  display: none;
+}
+
+.erp-order-mobile-form {
+  padding: 0;
+}
+
+.erp-order-mobile-form .field {
+  gap: var(--foms-space-1);
+  margin-bottom: var(--foms-space-3);
+}
+
+/* 휴대폰 ERP 입력 화면의 선택 칸: 폭 전체, 누르는 높이 48px */
+body.erp-mobile-v2-layout .erp-order-mobile-form .foms-select,
+body.erp-mobile-v2-layout .erp-order-mobile-form select.foms-select,
+body.erp-mobile-v2-layout .erp-order-mobile-form .form-select {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--foms-touch-target-min);
+  margin: 0;
+  padding: var(--foms-space-2) var(--foms-space-3);
+  padding-right: calc(var(--foms-space-3) + 1.25rem);
+  appearance: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+  background-color: var(--foms-surface-base);
+  border: 1px solid var(--foms-border-default);
+  border-radius: var(--foms-radius-md);
+  color: var(--foms-text-primary);
+  font-size: max(16px, var(--foms-font-size-base));
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7380' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right var(--foms-space-3) center;
+  background-repeat: no-repeat;
+  background-size: 1.125em 1.125em;
+}
+
+body.erp-mobile-v2-layout .erp-order-mobile-form .erp-mobile-attachment-controls .foms-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.erp-form-section {
+  padding: var(--foms-space-3) 0;
+  border-top: 1px solid var(--foms-border-subtle, #e5e7eb);
+}
+
+.erp-form-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.erp-form-section--primary {
+  padding-top: var(--foms-space-4);
+}
+
+.erp-form-section__title {
+  margin: 0 0 var(--foms-space-3);
+  font-size: var(--foms-font-size-base);
+  font-weight: var(--foms-font-weight-semibold);
+  color: var(--foms-text-primary);
+}
+
+.erp-mobile-time-inline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--foms-space-2);
+  align-items: center;
+}
+
+/* 직접 입력 모드: 시간 필드를 한 줄 전체로 펼쳐 셀렉트·입력 텍스트가 잘리지 않게 한다 */
+.erp-order-mobile-form .field-grid-2 .field:has(.erp-mobile-time-inline.is-direct) {
+  grid-column: 1 / -1;
+}
+
+.erp-mobile-time-inline.is-direct {
+  grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+}
+
+/* ── 접수 3칸(접수인 | 접수일 | 접수시간) ──
+   라벨은 위에 두고 한 줄을 셋으로 나눈다. 라벨을 옆에 두면 1/3 칸에 입력이 안 들어간다.
+   좌우 여백을 줄여 'YYYY-MM-DD' 와 '오전/오후' 가 잘리지 않게 한다.
+   바탕 · 아이콘 · 말줄임 같은 기본 모양은 erp-pro.css 의 .erp-received-by 에서 정한다. */
+.erp-order-mobile-form .erp-received-trio {
+  /* 폰(본문 약 300px)에서 똑같이 셋으로 나누면 97px 이라 날짜(16px 글자)가 빠듯하다.
+     날짜 칸만 넓게 1 : 1.2 : 1 로 나눈다. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 6px;
+  margin-bottom: var(--foms-space-3);
+}
+
+/* .field 는 기본이 내용 폭 grid 라 그대로 두면 날짜 입력이 옆 칸과 겹친다. */
+.erp-order-mobile-form .erp-received-trio > .field {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+/* 세 칸 높이를 누르는 높이 하나로 맞춘다. */
+.erp-order-mobile-form .erp-received-trio .foms-input,
+.erp-order-mobile-form .erp-received-trio .foms-select,
+.erp-order-mobile-form .erp-received-trio .erp-received-by {
+  box-sizing: border-box;
+  height: var(--foms-touch-target-min);
+  min-height: var(--foms-touch-target-min);
+}
+
+.erp-order-mobile-form .erp-received-trio .foms-input,
+.erp-order-mobile-form .erp-received-trio .foms-select {
+  min-width: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.erp-order-mobile-form .erp-received-by {
+  min-height: var(--foms-touch-target-min);
+  gap: 4px;
+  padding: 0 6px;
+  font-size: var(--foms-font-size-sm);
+  border-radius: var(--foms-radius-md);
+}
+
+/* 선택 칸 화살표 자리(32px)가 1/3 칸에서 '14:30' 을 가린다. 화살표를 오른쪽 끝에 붙이고 자리를 22px 로 줄인다.
+   휴대폰 입력 화면 규칙보다 세야 해서 같은 접두 선택자를 붙인다. */
+.erp-order-mobile-form .erp-received-trio .foms-select,
+body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select {
+  padding-left: 6px;
+  padding-right: 22px;
+  background-position: right 4px center;
+  background-size: 14px 14px;
+}
+
+/* 374px 이하는 안드로이드에만 있는 폭이다(아이폰은 375px 부터라 16px 미만 글자의 자동 확대와 상관없다).
+   날짜 · 시간 글자를 15px 로 줄여 1/3 칸에 넣는다. */
+@media (max-width: 374.98px) {
+  .erp-order-mobile-form .erp-received-trio .foms-input,
+  body.erp-mobile-v2-layout .erp-order-mobile-form .erp-received-trio .foms-select {
+    font-size: calc(15px * var(--foms-fs, 1));
+  }
+}
+
+/* 크롬 계열의 달력 아이콘은 1/3 칸에서 날짜 끝을 가린다. 아이콘을 투명하게 칸 전체로 펼쳐
+   어디를 눌러도 달력이 열리게 한다(사파리는 아이콘이 없다). */
+.erp-order-mobile-form .erp-received-trio input[type="date"] {
+  position: relative;
+}
+
+.erp-order-mobile-form .erp-received-trio input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* 접수시간 직접 입력: 시간 칸만 한 줄 전체로 펼친다(접수인·접수일은 윗줄 그대로). */
+.erp-order-mobile-form .erp-received-trio > .field:has(.erp-mobile-time-inline.is-direct) {
+  grid-column: 1 / -1;
+}
+
+.erp-mobile-time-inline .foms-input,
+.erp-mobile-time-inline .foms-select {
+  min-width: 0;
+}
+
+.erp-mobile-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--foms-space-2);
+  margin-bottom: var(--foms-space-3);
+}
+
+.erp-mobile-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--foms-space-2);
+  min-height: 40px;
+  padding: 0 var(--foms-space-3);
+  border: 1px solid var(--foms-border-default);
+  border-radius: var(--foms-radius-full);
+  background: var(--foms-surface-base);
+  color: var(--foms-text-secondary);
+  font-size: var(--foms-font-size-sm);
+}
+
+.erp-mobile-check .form-check-input {
+  margin: 0;
+}
+
+.erp-mobile-date-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--foms-touch-target-min);
+  gap: var(--foms-space-2);
+}
+
+.erp-mobile-date-field .foms-btn {
+  padding: 0;
+}
+
+.erp-mobile-square-action {
+  width: var(--foms-touch-target-min);
+  min-width: var(--foms-touch-target-min);
+  height: var(--foms-touch-target-min);
+  min-height: var(--foms-touch-target-min);
+  padding: 0;
+  border-radius: var(--foms-radius-md);
+}
+
+.erp-mobile-collapse-toggle {
+  width: 100%;
+  min-height: var(--foms-touch-target-min);
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  gap: var(--foms-space-2);
+  align-items: center;
+  padding: 0 var(--foms-space-3);
+  border: 1px solid var(--foms-border-default);
+  border-radius: var(--foms-radius-md);
+  background: var(--foms-surface-subtle, #f8fafc);
+  color: var(--foms-text-primary);
+  text-align: left;
+}
+
+.erp-mobile-collapse-toggle > span:last-child {
+  color: var(--foms-text-tertiary);
+  font-size: var(--foms-font-size-xs);
+  white-space: nowrap;
+}
+
+/* 접기 안내 글은 지금 누르면 무슨 일이 생기는지를 알려 준다. aria-expanded 에 따라 CSS 가 글을 바꾼다.
+   화면 낭독기는 aria-expanded 로 알므로 span 은 aria-hidden 이다. */
+.erp-mobile-collapse-toggle[aria-expanded="false"] .erp-mobile-collapse-hint::after {
+  content: "펼치기";
+}
+
+.erp-mobile-collapse-toggle[aria-expanded="true"] .erp-mobile-collapse-hint::after {
+  content: "접기";
+}
+
+.erp-mobile-collapse-toggle[aria-expanded="true"] .fa-chevron-right {
+  transform: rotate(90deg);
+}
+
+.erp-form-section > .erp-mobile-collapse-toggle {
+  margin-bottom: 0;
+}
+
+.erp-form-section > .collapse.show,
+.erp-form-section > .collapse.collapsing {
+  margin-top: var(--foms-space-3);
+}
+
+/* 저장/불러오기 막대 바로 앞의 마지막 구역: 내용을 접어도 접기 단추는 보이게 한다. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .erp-order-mobile-form .erp-mobile-pre-sticky-footer {
+    margin-bottom: 4.75rem;
+  }
+
+  .erp-order-mobile-form .erp-mobile-pre-sticky-footer > .erp-mobile-collapse-toggle {
+    scroll-margin-bottom: 5rem;
+  }
+}
+
+.erp-mobile-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--foms-space-2);
+  margin-bottom: var(--foms-space-3);
+}
+
+.erp-mobile-section-head .erp-form-section__title {
+  margin: 0;
+}
+
+.erp-items-mobile-stack {
+  display: grid;
+  gap: var(--foms-space-3);
+}
+
+.erp-mobile-amounts {
+  display: grid;
+  gap: var(--foms-space-1);
+  margin-top: var(--foms-space-4);
+  padding-top: var(--foms-space-2);
+  border-top: 1px solid var(--foms-border-subtle, #e5e7eb);
+}
+
+.erp-mobile-amount-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9.25rem, 9.25rem);
+  gap: var(--foms-space-2);
+  align-items: center;
+  min-height: var(--foms-touch-target-min);
+}
+
+.erp-mobile-amount-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--foms-space-1);
+  color: var(--foms-text-secondary);
+  font-size: var(--foms-font-size-sm);
+  font-weight: var(--foms-font-weight-medium);
+  min-width: 0;
+}
+
+.erp-mobile-amount-chip {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 var(--foms-space-3);
+  border-radius: var(--foms-radius-md);
+  background: var(--foms-interactive-secondary);
+  color: var(--foms-text-primary);
+  font-weight: var(--foms-font-weight-semibold);
+}
+
+.erp-order-mobile-form input.erp-amount-value {
+  text-align: right;
+}

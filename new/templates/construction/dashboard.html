@@ -1,0 +1,20 @@
+{% extends "construction/layout.html" %}
+
+{% block head %}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-construction-mobile-card.css') }}">
+{% endblock %}
+
+{% block styles %}
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-heroes.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-v2-domain-heroes.css') }}">{% endif %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-complete-gate.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-field-construction.css') }}">
+{% if area_is_new('frame') %}<link rel="stylesheet" href="{{ asset_url('dist/frame-inspect-viewer.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">{% endif %}
+{% if area_is_new('remake') %}<link rel="stylesheet" href="{{ asset_url('dist/remake-report.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-remake-phone.css') }}">{% endif %}
+{% if area_is_new('packing') %}<link rel="stylesheet" href="{{ asset_url('dist/packing.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">{% endif %}
+{% endblock %}
+
+{% block content %}{% include 'construction/partials/dashboard_body.html' %}{% endblock %}
+
+{# 이 화면 JS(완료 게이트 · 태블릿 작업 모드 · 출발 전 자재 확인)는 scripts 블록이 아니라
+   construction/partials/dashboard_body.html 이 싣는다 — 여기에만 두면 다른 탭에서 셸 스왑으로
+   들어올 때 셋 다 죽었다(2026-11-18, tests/contracts/test_shell_fragment_script_parity.py). #}

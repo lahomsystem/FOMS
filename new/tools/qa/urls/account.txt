@@ -1,0 +1,23 @@
+# 로그인 구역의 주소. tools/qa/fixtures/account.py 자료와 함께 쓴다. 부르는 손님은 늘 로그인한 채라,
+# 로그인하지 않은 사람이 하는 일은 tools/qa/behave/account.py 가 본다.
+#   python -X utf8 tools/qa/before_after.py --old . --new . --data account --as admin --urls tools/qa/urls/account.txt
+
+/profile
+@sales /profile
+/login => 302
+/login?next=/profile => 302
+/register => 302
+/password-reset/request => 302
+
+POST /profile form {"name": ""}
+POST /profile form {"name": "시험관리", "current_password": "wrong-pass-1", "new_password": "Qa-pass-2027x", "confirm_password": "Qa-pass-2027x"}
+POST /profile form {"name": "시험관리", "new_password": "Qa-pass-2027x"} => 302
+POST /profile form {"name": "시험관리"} => 302
+
+POST /switch-user/999999 => 302
+@sales POST /switch-user/1 => 302
+POST /switch-back => 302
+
+# 로그아웃은 그 계정의 로그인을 끊으므로 맨 뒤에 둔다.
+@viewer POST /logout => 302
+@viewer /profile => 302

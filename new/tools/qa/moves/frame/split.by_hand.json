@@ -1,0 +1,26 @@
+{
+ "_is_active_freelancer": {
+  "why": "지금 주소를 요청에서 읽지 않고 here 로 받는다.",
+  "test": "tests/areas/frame/test_split_and_nav_same.py::test_side_menu_for_a_freelancer"
+ },
+ "_freelancer_item_active": {
+  "why": "지금 주소를 요청에서 읽지 않고 here 로 받는다.",
+  "test": "tests/areas/frame/test_split_and_nav_same.py::test_side_menu_for_a_freelancer"
+ },
+ "build_split_side_items": {
+  "why": "지금 주소를 요청에서 읽지 않고 here 로 받는다.",
+  "test": "tests/areas/frame/test_split_and_nav_same.py::test_side_menu_for_a_freelancer"
+ },
+ "build_tablet_rail_items": {
+  "why": "지금 주소를 요청에서 읽지 않고 here 로 받는다.",
+  "test": "tests/areas/frame/test_split_and_nav_same.py::test_side_menu_for_every_user"
+ },
+ "build_split_master_cards": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ },
+ "resolve_tablet_rail_active_id": {
+  "why": "옛 함수 맨 위에 새 함수로 가는 갈림 줄이 들어갔다. 나머지 몸은 같다.",
+  "test": "tests/areas/frame/test_old_names_lead_here.py::test_switch_off_stays_with_the_old_one"
+ }
+}
