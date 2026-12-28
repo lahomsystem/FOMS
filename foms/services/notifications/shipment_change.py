@@ -54,6 +54,7 @@ from foms.services.notifications.shipment_change_items import (
     remember_item_dates,
 )
 from foms.services.orders.drawing_confirm_partial import active_items
+from foms.services.partners.schedule_request import wish_kept_after_finish
 from foms.services.shipment_change_alerts import (
     _chip_customer_name,
     _dates_to_md,
@@ -523,7 +524,7 @@ def _apply_pending_alerts(session: Session) -> None:
     pending = session.info.setdefault(_PENDING_DISPATCH, {})
     for order_id, change in changes.items():
         order = session.get(Order, order_id)
-        if order is None or order in session.deleted:
+        if order is None or order in session.deleted or wish_kept_after_finish(order, change):
             continue
         apply_date_change(session, order, change, (actor_user_id, actor_name))  # 도면팀 파란 전체 화면
         dispatch = apply_shipment_change_alert(

@@ -53,6 +53,7 @@ from foms.services.orders.state_axes import (
     read_main_stage,
     read_logistics,
 )
+from foms.services.partners.schedule_request import set_construction_from_wish
 from models import Order, OrderConstructionAttempt, SecurityLog
 
 POLICY_CS_COMPLETE = "STATE_CS_COMPLETE"
@@ -183,6 +184,7 @@ def _apply_cs_complete_side_effects(db: Any, order: Order, user: Any, user_id: A
                  "updated_at": wf.get("stage_updated_at") or now_utc_naive().isoformat(),
                  "updated_by": wf["stage_updated_by"], "note": note})
     wf["history"] = hist
+    set_construction_from_wish(sd)  # 시공일이 빈 협력사 주문은 희망일을 시공일로 남긴다(목록 · 정산에서 빠지지 않게)
     order.structured_data = sd
     flag_modified(order, "structured_data")
     sync_erp_flat_columns(order, sd)
