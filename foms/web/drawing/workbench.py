@@ -94,6 +94,8 @@ from foms.services.drawing_workbench_read_model import (
     fetch_production_tab_order_ids,
     hydrate_with_production_count,
     count_confirmed_drawing_orders,
+    is_unassigned_for,
+    with_unassigned,
 )
 from foms.services.drawing_workbench_production import (
     PRODUCTION_TAB_STATUS,
@@ -1085,7 +1087,8 @@ def erp_drawing_workbench_dashboard():
         .filter(Order.active_filter(), Order.is_erp_order.is_(True), partner_order_clause(partner_org))
     )
     if mine_only:
-        mine_clause = mine_membership_clause(build_mine_sql_filter(current_user, scope=mine_scope))
+        mine_clause = with_unassigned(
+            current_user, mine_membership_clause(build_mine_sql_filter(current_user, scope=mine_scope)))
         orders_query = (
             orders_query.filter(mine_clause)
             if mine_clause is not None
@@ -1322,7 +1325,7 @@ def _build_workbench_row(
     user_id = current_user.id if current_user else None
     is_drawing_assignee = bool(user_id and user_id in draw_assignee_ids)
     is_sales_owner = is_order_related_to_user(o, current_user, scope='sales')
-    include_for_mine = is_order_related_to_user(o, current_user, scope=mine_scope)
+    include_for_mine = is_order_related_to_user(o, current_user, scope=mine_scope) or is_unassigned_for(current_user, sd, draw_assignee_ids)
     can_sales = _can_modify_sales_domain(current_user, o, sd, False, None)
     # 판정 권한(순수 — 상태 미포함). 상세 라우트 can_confirm_receipt(상태 합성형)와 이름 분리.
     can_review_perm = bool(is_admin or (can_sales and not is_drawing_team))
