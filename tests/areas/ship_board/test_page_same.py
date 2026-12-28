@@ -392,17 +392,19 @@ def test_주문이_없어도_같은_화면이다(board, phone_shell, query, on_p
     assert run.given["rows"] == []
 
 
-@pytest.mark.parametrize("hope, shown", [(DAY, DAY), (FAR_DAY, TODAY)])
-def test_희망일만_있는_검색은_그날을_고른다(board, hope, shown) -> None:
-    assert board("q=가짜손님", seed=lambda: _hoped_order(hope)).given["selected_date"] == shown
+@pytest.mark.parametrize("hope", [DAY, FAR_DAY])
+def test_희망일만_있는_주문도_날을_옮기지_않고_찾는다(board, hope) -> None:
+    given = board("q=가짜손님", seed=lambda: _hoped_order(hope)).given
+    assert given["selected_date"] == TODAY
+    assert [bool(row.partner_request_text) for row in given["rows"]] == [True]
 
 
-def test_별도_시공만_있는_날도_검색이_고른다(board) -> None:
+def test_검색은_별도_시공_주문까지_모두_찾는다(board) -> None:
     def seed() -> None:
         _hoped_order(NEXT_DAY, construction_workers=[OUTSOURCE])
         _hoped_order(LAST_DAY)
 
-    assert board("q=가짜손님", seed=seed).given["selected_date"] == NEXT_DAY
+    assert len(board("q=가짜손님", seed=seed).given["rows"]) == 2
 
 
 @pytest.mark.parametrize("many, day", [(303, DAY), (303, FAR_DAY)])

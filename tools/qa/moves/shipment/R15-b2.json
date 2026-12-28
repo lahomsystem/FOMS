@@ -17,7 +17,6 @@
         "foms/web/shipment/dashboard.py:_ship_phone_v2_on",
         "foms/web/shipment/dashboard.py:_panel_off_names as panel_off_names",
         "foms/web/shipment/dashboard.py:_date_span as date_span",
-        "foms/web/shipment/dashboard.py:_pick_shipment_search_focus_date as pick_shipment_search_focus_date",
         "foms/web/shipment/dashboard.py:_elsewhere_text as elsewhere_text"
       ]
     },

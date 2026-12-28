@@ -17,7 +17,7 @@
     {% set _state = 'off' if _off else ('warn' if item.alert_capacity else 'ok') %}
     {% set _wd = construction_panel_dates[loop.index0].weekday if loop.index0 < construction_panel_dates|length else none %}
     <a class="foms-ship-cap-card is-{{ _state }}{% if item.is_selected %} is-selected{% endif %}"
-       href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q=search_q or '') }}#date-{{ item.date }}">
+       href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q='' if search_all|default(false) else (search_q or '')) }}#date-{{ item.date }}">
       <span class="foms-ship-cap-card__top">
         <span class="foms-ship-cap-card__date">{{ item.date[5:7]|int }}/{{ item.date[8:10]|int }}{% if _wd is not none %} ({{ ['월','화','수','목','금','토','일'][_wd] }}){% endif %}</span>
         <span class="foms-ship-cap-card__val">{{ item.used_capacity }}/{{ item.total_capacity }}</span>

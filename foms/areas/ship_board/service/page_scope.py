@@ -84,9 +84,19 @@ class PageAsk:
         return self.searching and not self.phone_v2
 
     @property
-    def picks_search_day(self) -> bool:
-        """검색 결과에 맞춰 볼 날을 골라 주나. 사람이 날짜나 기간을 정했으면 그대로 둔다."""
-        return self.search_list and not self.use_range and not self.day_locked
+    def search_all(self) -> bool:
+        """날짜와 상관없이 전체에서 찾나. 기간을 적은 주소는 그 기간 안에서만 찾는다."""
+        return self.search_list and not self.use_range
+
+    @property
+    def panel_search(self) -> str:
+        """14일 패널을 거를 검색어. 전체 검색 중에는 거르지 않는다 — 날짜를 누르면 그날 출고 표로 간다."""
+        return '' if self.search_all else self.search_q
+
+    @property
+    def panel_day(self) -> str:
+        """패널에서 고른 날로 보일 날. 전체 검색 중에는 없다."""
+        return '' if self.search_all else self.selected_date
 
     @property
     def phone_mine_list(self) -> bool:
@@ -100,12 +110,12 @@ class PageAsk:
 
     @property
     def day(self) -> str | None:
-        """하루 보기의 그날. 기간 보기면 None."""
-        return None if self.use_range else self.selected_date
+        """하루 보기의 그날. 기간 보기와 전체 검색이면 None."""
+        return None if self.use_range or self.search_all else self.selected_date
 
     @property
     def span(self) -> tuple[str, str] | None:
-        """기간 보기의 (첫날, 끝 날). 하루 보기면 None."""
+        """기간 보기의 (첫날, 끝 날). 하루 보기와 전체 검색이면 None."""
         return (self.date_from, self.date_to) if self.use_range else None
 
     @property

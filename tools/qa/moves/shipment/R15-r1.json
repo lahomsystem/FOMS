@@ -618,7 +618,6 @@
     "foms.web.shipment.dashboard:_ship_phone_v2_on": "foms.areas.ship_board.service.page_parts:ship_phone_v2_on",
     "foms.web.shipment.dashboard:_panel_off_names": "foms.areas.ship_board.service.page_parts:panel_off_names",
     "foms.web.shipment.dashboard:_date_span": "foms.areas.ship_board.service.page_parts:date_span",
-    "foms.web.shipment.dashboard:_pick_shipment_search_focus_date": "foms.areas.ship_board.service.page_parts:pick_shipment_search_focus_date",
     "foms.web.shipment.dashboard:_elsewhere_text": "foms.areas.ship_board.service.page_parts:elsewhere_text",
     "foms.web.shipment.dashboard:_compute_shipment_team_group_meta": "foms.areas.ship_board.service.team_groups:compute_shipment_team_group_meta",
     "foms.web.shipment.dashboard:compute_team_remaining_units_for_date": "foms.areas.ship_board.service.team_groups:compute_team_remaining_units_for_date",

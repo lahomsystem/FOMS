@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy.orm import Query
@@ -20,7 +20,6 @@ from foms.areas.ship_board.queries.panel import (
     hydrate_structured_data,
     partner_pending_orders,
 )
-from foms.areas.ship_board.service.page_parts import pick_shipment_search_focus_date
 from foms.areas.ship_board.service.page_scope import PageAsk
 from foms.areas.ship_board.service.read_model import (
     compute_shipment_derived_template_payloads,
@@ -109,26 +108,19 @@ class PanelPart:
     remaining_dates: list[dict[str, Any]]
 
 
-def build_panel(db: Any, ask: PageAsk) -> tuple[PageAsk, PanelPart]:
-    """14일 패널을 만든다.
-
-    Returns:
-        ``(볼 것, 패널)``. 검색 결과에 맞춰 볼 날을 골랐으면 볼 것의 ``selected_date`` 가 그날이다.
-    """
+def build_panel(db: Any, ask: PageAsk) -> PanelPart:
+    """14일 패널을 만든다."""
     scoped = board_orders(db, partner_org=ask.partner_org, freelancer=ask.user if ask.freelancer else None,
-                          search_q=ask.search_q)
-    found = pick_shipment_search_focus_date(scoped, ask.today) if ask.picks_search_day else None
+                          search_q=ask.panel_search)
     orders = _panel_orders(db, scoped, ask)
     crew = _read_crew()
     counts_key, counts = _count_days(db, ask, orders, crew)
     hoped = partner_pending_orders(scoped, ask.panel_days, ask.user, ask.mine_only)
     counts = _add_hoped(counts, hoped, crew)
-    if ask.picks_search_day:
-        ask = replace(ask, selected_date=found or _first_busy_day(counts) or ask.selected_date)
     dates = _panel_dates(ask, crew, counts, hoped, counts_key)
-    return ask, PanelPart(scoped=scoped, orders=orders, crew=crew, hoped=hoped,
-                          construction_dates=dates["construction_panel_dates"],
-                          remaining_dates=dates["remaining_panel_dates"])
+    return PanelPart(scoped=scoped, orders=orders, crew=crew, hoped=hoped,
+                     construction_dates=dates["construction_panel_dates"],
+                     remaining_dates=dates["remaining_panel_dates"])
 
 
 def _panel_orders(db: Any, scoped: Query, ask: PageAsk) -> list[Any]:
@@ -165,7 +157,7 @@ def _shared_marks(ask: PageAsk, crew: CrewSettings, version: int) -> dict[str, A
         "partner_org": ask.partner_org,
         "user": list_user_visibility_fingerprint(ask.user),
         "filters": {
-            "q": ask.search_q,
+            "q": ask.panel_search,
             "mine_only": ask.mine_only,
             "is_construction": bool(ask.is_construction),
             "panel_range_start": ask.today_text,
@@ -215,21 +207,16 @@ def _add_hoped(counts: DayCounts, hoped: list[tuple[Any, str]], crew: CrewSettin
     return counts
 
 
-def _first_busy_day(counts: DayCounts) -> str | None:
-    """패널에서 시공이나 별도 시공이 있는 첫날. 패널은 오늘부터라 지난날은 없다."""
-    return min(counts.construction.keys() | counts.separate.keys(), default=None)
-
-
 def _panel_dates(ask: PageAsk, crew: CrewSettings, counts: DayCounts, hoped: list[tuple[Any, str]],
                  counts_key: str) -> dict[str, Any]:
     """날짜 단추 칸과 남은 자수 칸(담아 둔 값이 있으면 그것)."""
     marks = _shared_marks(ask, crew, _DATES_VERSION)
     marks["filters"].update({
-        "selected_date": ask.selected_date,
+        "selected_date": ask.panel_day,
         "date_from": ask.date_from,
         "date_to": ask.date_to,
         "use_range": ask.use_range,
-        "use_single_day": not ask.use_range,
+        "use_single_day": ask.day is not None,
     })
     marks.update({
         "aggregates_key_suffix": counts_key.rsplit(":", 1)[-1],
@@ -241,7 +228,7 @@ def _panel_dates(ask: PageAsk, crew: CrewSettings, counts: DayCounts, hoped: lis
     return get_or_compute_dashboard_slice(
         build_dashboard_cache_key("shipment", name, marks), TTL_PANEL_ROWS,
         lambda: compute_shipment_derived_template_payloads(
-            ask.today, ask.panel_last, _holidays(ask), counts.construction, ask.selected_date, crew.workers,
+            ask.today, ask.panel_last, _holidays(ask), counts.construction, ask.panel_day, crew.workers,
             counts.workers, counts.units, as_visit_counts=counts.as_visits, separate_counts=counts.separate),
         page="shipment", slice_name=name)
 

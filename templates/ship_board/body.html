@@ -50,7 +50,7 @@
           {% if selected_date %}
           <button type="button" class="erp-pro-btn erp-pro-btn--secondary ms-2" data-ship-map-open data-date="{{ selected_date }}"><i class="fas fa-map-marked-alt"></i><span>지도</span></button>
           {% endif %}
-          {% if can_edit_shipment and not shipment_freelancer_view and selected_date %}
+          {% if can_edit_shipment and not shipment_freelancer_view and selected_date and not search_all|default(false) %}
           <button type="button" class="erp-pro-btn erp-pro-btn--secondary ms-2" data-as-seq-fast data-date="{{ selected_date }}" title="AS 를 시공 시간 빠른 순으로"><i class="far fa-clock"></i><span>AS 빠른 순</span></button>
           {% endif %}
           {% if can_edit_shipment and not shipment_freelancer_view %}
@@ -84,12 +84,12 @@
         </div>
         <div class="erp-shipment-mobile-summary__chips">
           <span class="erp-shipment-mobile-summary__chip">
-            {% if use_date_range %}{{ date_from }} ~ {{ date_to }}{% else %}{{ selected_date }}{% endif %}
+            {% if search_all|default(false) %}전체 기간{% elif use_date_range %}{{ date_from }} ~ {{ date_to }}{% else %}{{ selected_date }}{% endif %}
           </span>
           {% if search_q %}
           <span class="erp-shipment-mobile-summary__chip">검색 {{ search_q }}</span>
           {% endif %}
-          <a class="erp-shipment-mobile-summary__action" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }}">
+          <a class="erp-shipment-mobile-summary__action" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q='' if search_all|default(false) else (search_q or '')) }}">
             <i class="fas fa-calendar-day"></i>
             <span>오늘</span>
           </a>

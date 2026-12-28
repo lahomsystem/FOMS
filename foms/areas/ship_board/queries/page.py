@@ -14,13 +14,14 @@ from foms.areas.ship_board.queries.panel import (
 from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.shipment.remake_board import kind_condition as remake_kind_condition
+from foms.services.shipment.search_list import trashed_only
 from models import Order, OrderScheduleDate
 
 #: 14일 패널 밖의 날을 볼 때 읽는 줄 수의 끝.
 _FAR_ROWS_LIMIT = 500
 
 
-def board_orders(db: Any, *, partner_org: str, freelancer: Any, search_q: str) -> Query:
+def board_orders(db: Any, *, partner_org: str, freelancer: Any, search_q: str, trashed: bool = False) -> Query:
     """이 사람이 볼 수 있는 출고 주문. 화면이 읽는 목록은 모두 이 쿼리에서 나온다.
 
     Args:
@@ -28,11 +29,13 @@ def board_orders(db: Any, *, partner_org: str, freelancer: Any, search_q: str) -
         partner_org: 협력사 거르기 값.
         freelancer: 제 주문만 보는 프리랜서. 아니면 None.
         search_q: 검색어.
+        trashed: 휴지통에 버린 주문만 고르나.
     """
-    query = db.query(Order).filter(Order.active_filter(), partner_order_clause(partner_org))
+    query = db.query(Order).filter(partner_order_clause(partner_org))
     if freelancer is not None:
         query = query.filter(*freelancer_mine_sql_filter(freelancer))
-    return erp_order_search_filter(query, search_q).filter(dashboard_orders_only())
+    query = erp_order_search_filter(query.filter(dashboard_orders_only()), search_q)
+    return query.filter(trashed_only() if trashed else Order.active_filter())
 
 
 def panel_orders(orders: Query, first_day: str, last_day: str) -> list[Order]:

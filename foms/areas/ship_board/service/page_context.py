@@ -68,6 +68,7 @@ def _asked_values(ask: PageAsk) -> dict[str, Any]:
     return {
         "selected_date": ask.selected_date,
         "search_q": ask.search_q,
+        "search_all": ask.search_all,
         "date_from": ask.date_from,
         "date_to": ask.date_to,
         "use_date_range": ask.use_range,
@@ -103,6 +104,8 @@ def _row_values(rows: RowsPart, tablet: TabletPart) -> dict[str, Any]:
     """표의 줄과 넓은 화면의 묶음."""
     return {
         "rows": rows.rows,
+        "search_capped": rows.capped,
+        "search_cancelled": rows.cancelled,
         "shipment_change_banner": rows.change_banner,
         "ship_omit_pc_table": rows.omit_pc_table,
         "ship_ready_col": not rows.omit_pc_table,

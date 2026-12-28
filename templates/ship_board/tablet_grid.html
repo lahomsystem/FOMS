@@ -14,6 +14,7 @@
 {# 상차지 단추 · 읽기만 하는 칩 · 칸 제목. PC · 휴대폰과 같은 매크로를 쓴다. #}
 {% from 'ship_board/row_load.html' import load_pick, load_all, load_chip, load_head %}
 {% from 'ship_board/row_paid.html' import paid_badge, pay_attr %}
+{% from 'shipment/partials/search_marks.html' import search_note, cancelled_badge, row_days, cancelled_table_rows, cancelled_list %}
 {%- macro _ship_cols() -%}
 <colgroup>
   <col class="foms-tablet-shipgrid__col-no"><col class="foms-tablet-shipgrid__col-agency"><col class="foms-tablet-shipgrid__col-product">
@@ -44,6 +45,7 @@
   </table>
   {# 화면 촘촘하기를 바꾸면 이 id 에 data-foms-density 가 붙는다. #}
   <div id="foms-tablet-ship-grid" class="foms-tablet-shipgrid__list">
+    {% if search_all|default(false) %}{{ search_note(search_q, rows|length, search_cancelled|length, search_capped) }}{% endif %}
     {% for g in _sheet.groups %}
     {#- '시공자 없음 3건 · 1건은 홍길동 묶음에'처럼 적는다. 빈 품목이 있어 다른 사람 묶음에 들어간 주문도 센다. -#}
     {% set _ew = (g.elsewhere if g.elsewhere is defined and g.elsewhere and not g.as_unassigned else []) %}
@@ -117,6 +119,7 @@
         </td>
         <td class="foms-tablet-shipgrid__customer">
           <span class="foms-tablet-shipgrid__customer-name">{{ r.customer_name or '-' }}</span>{{ paid_badge(r.balance_paid|default(none)) }}
+          {%- if search_all|default(false) %}<span class="foms-tablet-shipgrid__flag text-wrap" data-ship-search-day>{{ r.search_days[0].text if r.search_days else '시공일 미정' }}{% if r.search_days|length > 1 %} 외 {{ r.search_days|length - 1 }}일{% endif %}</span>{% endif %}
           {#- 시공하는 날에 AS 방문도 있는 주문. 시공시간 칸은 좁아 글이 잘리므로 고객 칸에 적는다. -#}
           {%- if row.as_visit_too %}<span class="foms-tablet-shipgrid__flag" data-ship-as-too>AS 방문도</span>{% endif %}
           {%- if r.partner_request_text is defined and r.partner_request_text %}<span class="foms-tablet-shipgrid__flag" data-shipment-partner-request>협력사 희망 · 확정 대기</span>{% endif %}
@@ -152,9 +155,10 @@
       </tbody>
     </table>
     {% else %}
-    <div class="foms-tablet-shipgrid__empty">이 날 출고가 없어요</div>
+    {% if not search_cancelled|default([]) %}<div class="foms-tablet-shipgrid__empty">{{ '찾는 주문이 없습니다' if search_all|default(false) else '이 날 출고가 없어요' }}</div>{% endif %}
     {% endfor %}
-    {% if _can_assign %}
+    {% if search_all|default(false) %}{{ cancelled_list(search_cancelled) }}{% endif %}
+    {% if _can_assign and not search_all|default(false) %}
     {# 날짜 없는 AS 를 추천하는 창을 연다. #}
     <button type="button" class="foms-tablet-shipgrid__addas" data-shipment-as-recommend-open>＋ 날짜 없는 AS — 이 날에 넣기</button>
     {% endif %}

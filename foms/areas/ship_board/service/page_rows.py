@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
+
+from sqlalchemy.orm import Query
 
 from foms.areas.ship_assign.service.change_alerts import (
     build_shipment_change_banner,
@@ -15,8 +18,9 @@ from foms.areas.ship_assign.service.order_days import (
     visible_items_for_dates,
 )
 from foms.areas.ship_assign.service.separate_install import row_names_sd, row_shows_main
-from foms.areas.ship_board.queries.page import far_rows
+from foms.areas.ship_board.queries.page import board_orders, far_rows
 from foms.areas.ship_board.queries.panel import (
+    SHIPMENT_ROW_COLUMNS,
     hydrate_structured_data,
     partner_pending_orders,
     preload_schedule_dates,
@@ -42,6 +46,11 @@ from foms.services.feature_flags import (
 )
 from foms.services.partners.payments import unpaid_order_ids
 from foms.services.shipment.remake_board import attach_remake_visit_text
+from foms.services.shipment.search_list import (
+    attach_search_days,
+    cancelled_rows,
+    found_orders,
+)
 
 #: 한 화면에 그리는 줄 수의 끝.
 _ROWS_LIMIT = 300
@@ -57,6 +66,8 @@ class RowsPart:
         hoped_only: ``hoped`` 가운데 희망일 때문에만 줄에 든 것.
         omit_pc_table: 휴대폰이라 PC 표를 그리지 않나.
         change_banner: 시공일이 바뀐 주문을 알리는 위쪽 띠.
+        cancelled: 검색어에 맞는 휴지통 주문('취소' 줄).
+        capped: 전체 검색 결과가 더 있나.
     """
 
     rows: list[Any]
@@ -64,11 +75,14 @@ class RowsPart:
     hoped_only: list[tuple[Any, str]]
     omit_pc_table: bool
     change_banner: Any
+    cancelled: list[dict[str, Any]]
+    capped: bool
 
 
 def build_rows(db: Any, ask: PageAsk, panel: PanelPart) -> RowsPart:
     """보는 날(또는 기간)의 줄을 뽑아 값을 붙이고 차례를 세운다."""
-    rows = _rows_from_panel(db, ask, panel) if _panel_covers(ask) else _rows_from_db(ask, panel)
+    rows, capped = _picked_rows(db, ask, panel)
+    order_of = {row.id: number for number, row in enumerate(rows)}
     hoped = _hoped_on_shown_days(ask, panel)
     already = {row.id for row in rows}
     hoped_only = [(order, day) for order, day in hoped if order.id not in already]
@@ -77,18 +91,49 @@ def build_rows(db: Any, ask: PageAsk, panel: PanelPart) -> RowsPart:
     rows = _with_day_values(db, ask, rows, panel.crew)
     _attach_cell_values(db, ask, rows)
     sort_shipment_rows(rows, target_date=ask.day)
+    if ask.search_all:
+        # 시공자 묶음 안에서 가까운 날부터 선다.
+        rows.sort(key=lambda row: order_of[row.id])
+    cancelled = _cancelled(db, ask)
     omit = _omits_pc_table(ask)
     # 휴대폰 새 화면도 같은 준비 배지를 읽는다.
     if ask.phone_v2 or not omit:
         attach_ship_readiness(rows, today=ask.today, **ask.day_args)
     return RowsPart(rows=rows, hoped=hoped, hoped_only=hoped_only, omit_pc_table=omit,
-                    change_banner=_attach_change_alerts(db, ask, rows, omit=omit))
+                    change_banner=_attach_change_alerts(db, ask, rows, omit=omit), cancelled=cancelled, capped=capped)
 
 
 def crew_names(document: Any) -> list[str]:
     """주문 문서의 시공자 칸에 적힌 이름. 빈 칸은 뺀다."""
     names = (document.get('shipment') or {}).get('construction_workers') or []
     return [str(name).strip() for name in names if str(name or '').strip()]
+
+
+def _picked_rows(db: Any, ask: PageAsk, panel: PanelPart) -> tuple[list[Any], bool]:
+    """표에 설 주문과, 전체 검색 결과가 더 있는지."""
+    if ask.search_all:
+        rows, capped = found_orders(_searched(db, ask), today=ask.today, columns=SHIPMENT_ROW_COLUMNS, mine=_mine_check(ask))
+        attach_search_days(rows, ask.today)
+        return rows, capped
+    return (_rows_from_panel(db, ask, panel) if _panel_covers(ask) else _rows_from_db(ask, panel)), False
+
+
+def _cancelled(db: Any, ask: PageAsk) -> list[dict[str, Any]]:
+    """검색어에 맞는 휴지통 주문. 검색하지 않을 때와 기간 안에서 찾을 때는 읽지 않는다."""
+    if not ask.search_all and not (ask.searching and ask.phone_v2):
+        return []
+    return cancelled_rows(_searched(db, ask, trashed=True), today=ask.today, columns=SHIPMENT_ROW_COLUMNS, mine=_mine_check(ask))
+
+
+def _searched(db: Any, ask: PageAsk, *, trashed: bool = False) -> Query:
+    """이 사람이 볼 수 있는 주문 가운데 검색어에 맞는 것."""
+    return board_orders(db, partner_org=ask.partner_org, freelancer=ask.user if ask.freelancer else None,
+                        search_q=ask.search_q, trashed=trashed)
+
+
+def _mine_check(ask: PageAsk) -> Callable[[Any], bool] | None:
+    """'내 주문'만 볼 때 거르는 함수. 거르지 않으면 None."""
+    return (lambda order: is_order_related_to_user(order, ask.user)) if ask.mine_user else None
 
 
 def _panel_covers(ask: PageAsk) -> bool:
@@ -112,7 +157,9 @@ def _rows_from_db(ask: PageAsk, panel: PanelPart) -> list[Any]:
 
 
 def _hoped_on_shown_days(ask: PageAsk, panel: PanelPart) -> list[tuple[Any, str]]:
-    """보는 날의 협력사 희망일. 패널이 이미 읽은 날이면 다시 읽지 않는다."""
+    """보는 날의 협력사 희망일. 패널이 이미 읽은 날이면 다시 읽지 않는다. 전체 검색은 검색 결과에 이미 들어 있다."""
+    if ask.search_all:
+        return []
     days = date_span(*ask.span) if ask.span else [ask.selected_date]
     if set(days) <= set(ask.panel_days):
         return [(order, day) for order, day in panel.hoped if day in days]

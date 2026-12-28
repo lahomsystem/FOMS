@@ -10,12 +10,13 @@
 {% from 'ship_board/row_ready.html' import ready_badge -%}
 {% from 'ship_board/row_workers.html' import iw_attrs, iw_stack -%}
 {% from 'ship_board/row_load.html' import load_pick, load_chip, load_head -%}
-{% from 'ship_board/row_paid.html' import paid_badge, pay_attr %}          {# 줄 순서 · 번호 · 사람 색은 서버가 줄에 붙인 pc_card 를 그리기만 한다. 태블릿 표와 같은 값이다.
+{% from 'ship_board/row_paid.html' import paid_badge, pay_attr -%}
+{% from 'shipment/partials/search_marks.html' import search_note, cancelled_badge, row_days, cancelled_table_rows, cancelled_list %}          {# 줄 순서 · 번호 · 사람 색은 서버가 줄에 붙인 pc_card 를 그리기만 한다. 태블릿 표와 같은 값이다.
              시공자 이름판은 아래 표를 감싼 칸의 data-ship-people 을 읽는다. #}
           {% set _pc_rows = pc_card_rows if pc_card_rows is defined and pc_card_rows else none %}
           {% set _pc_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}{% set _ready_col = ship_ready_col|default(false) %}{% set _ncol = 12 if _ready_col else 11 %}
           {% set _ls = load_summary if load_summary is defined and load_summary else ((tablet_day_sheet or {}).get('load_summary') if _pc_rows else none) %}
-          {% if _ls and _ls.homes %}
+          {% if _ls and _ls.homes and not search_all|default(false) %}
           <div class="shipment-load-summary" data-load-summary aria-label="오늘 상차 요약">
             <div class="shipment-load-summary__title"><span class="shipment-load-summary__day">{{ (selected_date or today_date)[5:7]|int }}월 {{ (selected_date or today_date)[8:10]|int }}일 · 상차</span><strong><span data-ls="homes">{{ _ls.homes }}</span>건 · 제품 <span data-ls="items">{{ _ls['items'] }}</span>개</strong></div>
             <span class="shipment-load-summary__sep" aria-hidden="true"></span>
@@ -26,6 +27,7 @@
           </div>
           {% endif %}
           <div class="table-responsive shipment-table-wrapper"{% if _pc_rows %} data-ship-people='{{ ((tablet_day_sheet or {}).get('people') or [])|tojson }}' data-ship-can-assign="{{ 'true' if _pc_assign else 'false' }}"{% endif %}>
+            {# 태블릿은 이 칸째 숨기고 제 표에 안내 줄을 따로 둔다. #}{% if search_all|default(false) %}{{ search_note(search_q, rows|length, search_cancelled|length, search_capped) }}{% endif %}
             <link rel="stylesheet" href="{{ asset_url('dist/ship-board-table.css') }}">
             <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}>
 {% include 'ship_board/pc_head.html' %}
@@ -162,11 +164,14 @@
                   </td>
                 </tr>
                 {% endfor %}
-                {% else %}
+                {% elif not search_cancelled|default([]) %}
                 <tr>
                   <td colspan="{{ _ncol }}" class="text-center text-muted py-4">데이터가 없습니다.</td>
                 </tr>
                 {% endif %}
               </tbody>
+              {% if search_all|default(false) and search_cancelled %}
+              <tbody>{{ cancelled_table_rows(search_cancelled, _ready_col) }}</tbody>
+              {% endif %}
             </table>
           </div>

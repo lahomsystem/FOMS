@@ -6,9 +6,9 @@
       <div class="d-flex align-items-center gap-1 flex-shrink-0">
         <a href="{{ url_for('erp_shipment_page.erp_shipment_dashboard') }}"
           class="btn btn-sm btn-outline-secondary py-0 px-1" title="기본값으로 초기화">초기화</a>
-        <a href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }}"
+        <a href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q='' if search_all|default(false) else (search_q or '')) }}"
           class="btn btn-sm btn-outline-primary py-0 px-1" title="오늘">오늘</a>
-        <span class="badge bg-primary">{% if use_date_range %}{{ date_from }} ~ {{ date_to }}{% else %}{{
+        <span class="badge bg-primary">{% if search_all|default(false) %}전체 검색{% elif use_date_range %}{{ date_from }} ~ {{ date_to }}{% else %}{{
           selected_date }}{% endif %}</span>
       </div>
     </div>
@@ -18,7 +18,7 @@
         {% set day_label = ['월','화','수','목','금','토','일'][item.weekday] %}
         <a id="date-{{ item.date }}"
           class="measurement-panel-item measurement-panel-item-oneline {% if item.is_selected %}is-selected{% endif %} {% if item.is_weekend %}is-weekend{% endif %} {% if item.is_holiday %}is-holiday{% endif %} {% if item.date == today_date %}is-today{% endif %}"
-          href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q=search_q or '') }}#date-{{ item.date }}">
+          href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q='' if search_all|default(false) else (search_q or '')) }}#date-{{ item.date }}">
           <div class="erp-scheduler-panel-row">
             <span class="measurement-panel-date">{{ item.date }}</span>
             <span class="measurement-panel-day">({{ day_label }})</span>

@@ -44,7 +44,7 @@ def erp_shipment_dashboard():
     """날마다 나갈 시공과 AS 를 보는 출고 일정판. 주소에 ``export=xlsx`` 가 있으면 같은 줄을 엑셀로 준다."""
     db = get_db()
     ask = _page_ask()
-    ask, panel = build_panel(db, ask)
+    panel = build_panel(db, ask)
     rows = build_rows(db, ask, panel)
     tablet = build_tablet(rows, panel.crew, ask.day)
     phone = _phone_part(db, ask, panel, rows)
@@ -100,14 +100,19 @@ def _shipment_xlsx_response(rows: list, day: str | None, span: tuple | None, pen
     def _day_of(order) -> str:
         if day:
             return day
+        if span is None:  # 전체 검색 — 가장 가까운 날
+            found = getattr(order, 'search_days', None)
+            return found[0]['day'] if found else ''
         lo, hi = span or ('', '')
         dates = sorted(str(d) for d in extract_dashboard_target_dates(order) if lo <= str(d) <= hi)
         return dates[0] if dates else str(pending_days.get(order, '') or lo)
 
     if day:
         korean, ascii_name = export_file_names(day)
+    elif span:
+        korean, ascii_name = export_file_names(*span)
     else:
-        korean, ascii_name = export_file_names(*(span or ('', '')))
+        korean, ascii_name = '출고_검색결과.xlsx', 'shipment-search.xlsx'
     response = make_response(build_shipment_xlsx(rows, _day_of))
     response.mimetype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     response.headers['Content-Disposition'] = (

@@ -100,10 +100,8 @@ from foms.services.shipment_change_alerts import (
     build_shipment_change_banner,
     collect_shipment_change_alerts,
 )
-from foms.services.erp_dashboard_search import (
-    SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS,
-    erp_order_dashboard_search_predicate,
-)
+from foms.services.shipment.search_list import attach_search_days, cancelled_rows, found_orders, trashed_only
+from foms.services.erp_dashboard_search import erp_order_dashboard_search_predicate
 # 실행 계획 §3.1.1 shipment — read-model slices:
 # - ``panel_aggregates``: construction_counts / assigned_workers / spec_units (JSON)
 # - ``shipment_panel_derived_template_payloads``: 상단 패널 stat 카드 리스트 2종 (JSON)
@@ -246,50 +244,6 @@ def _date_span(start: str, end: str) -> list[str]:
     except (TypeError, ValueError):
         return []
     return [(d0 + datetime.timedelta(days=i)).isoformat() for i in range((d1 - d0).days + 1)]
-
-
-def _pick_shipment_search_focus_date(scoped_orders_query, today_kst):
-    """
-    검색어가 있을 때 14일 패널 밖의 시공·AS 방문 일정도 포함해 포커스 날짜를 고른다.
-
-    Args:
-        scoped_orders_query: active_filter + 검색 + _shipment_dashboard_order_scope()까지 적용된 쿼리.
-        today_kst: 오늘(KST) 기준 datetime.
-
-    Returns:
-        'YYYY-MM-DD' 또는 매칭 일정이 없으면 None.
-    """
-    from models import OrderScheduleDate
-
-    half = SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS
-    past = (today_kst - datetime.timedelta(days=half)).strftime('%Y-%m-%d')
-    future = (today_kst + datetime.timedelta(days=half)).strftime('%Y-%m-%d')
-    q = scoped_orders_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id).filter(
-        or_(
-            shipment_as_visit_condition(OrderScheduleDate.kind),
-            OrderScheduleDate.kind == 'construction',
-            remake_kind_condition(OrderScheduleDate.kind),  # 재시공 재방문(스위치 꺼지면 거짓)
-        ),
-        OrderScheduleDate.date >= past,
-        OrderScheduleDate.date <= future,
-    ).with_entities(OrderScheduleDate.date).distinct()
-    rows = q.all()
-    dates = sorted({str(r[0]) for r in rows if r and r[0]})
-    if not dates:
-        return None
-    # get_today_kst()는 datetime.date를 반환하므로 .date() 호출 없이 그대로 비교한다.
-    today_d = today_kst
-    future_or_today = [
-        d for d in dates
-        if datetime.datetime.strptime(d, '%Y-%m-%d').date() >= today_d
-    ]
-    past_only = [
-        d for d in dates
-        if datetime.datetime.strptime(d, '%Y-%m-%d').date() < today_d
-    ]
-    if future_or_today:
-        return min(future_or_today)
-    return max(past_only)
 
 
 def _elsewhere_text(entries: list | None) -> str:
@@ -475,35 +429,28 @@ def erp_shipment_dashboard():
         selected_date = today_date
 
     partner_org = partner_filter_value(request)
-    base_query = db.query(Order).filter(Order.active_filter(), partner_order_clause(partner_org))
+    # PC · 태블릿 검색은 기준 날짜와 상관없이 전체에서 찾는다. 기간을 적은 주소는 그 기간 안에서 찾는다.
+    # 왼쪽 날짜 칸은 검색어로 거르지 않는다 — 날짜를 누르면 그날 출고 표로 간다.
+    search_all = bool(search_q and search_q.strip()) and not phone_search and not use_range
+    if search_all:
+        use_single_day = False
+    visible_query = db.query(Order).filter(partner_order_clause(partner_org))
     if freelancer_viewer:
-        base_query = base_query.filter(*freelancer_mine_sql_filter(current_user))
-    base_query = _erp_order_search_filter(base_query, search_q)
+        visible_query = visible_query.filter(*freelancer_mine_sql_filter(current_user))
+    visible_query = visible_query.filter(_shipment_dashboard_order_scope())
+    found_query = _erp_order_search_filter(visible_query, search_q)
+    panel_q = '' if search_all else search_q
+    base_query = (visible_query if search_all else found_query).filter(Order.active_filter())
+    mine_check = (lambda o: is_order_related_to_user(o, current_user)) if (mine_only and current_user) else None
 
-    scoped_for_search = base_query.filter(_shipment_dashboard_order_scope())
-    # 폰 새 화면(③ 하루 출고표) — 검색은 날을 고르지 않고 맞는 일정을 날짜별로 모두 보인다(사장님 답 15, 쿼리 한 번).
-    # 그래서 검색 날짜 고르기 · 검색 전용 목록 쿼리를 건너뛰고, 그날 표는 지금처럼 14일 패널에서 뽑는다.
-    search_auto_date_applied = False
-    if (
-        search_q
-        and search_q.strip()
-        and not use_range
-        and use_single_day
-        and not user_locked_calendar_date
-        and not phone_search
-    ):
-        picked = _pick_shipment_search_focus_date(scoped_for_search, today_kst)
-        if picked:
-            selected_date = picked
-            search_auto_date_applied = True
-
+    scoped_for_search = base_query
+    # 폰 새 화면(③ 하루 출고표) — 검색은 맞는 일정을 날짜별로 모두 보인다(사장님 답 15, 쿼리 한 번).
+    # 그날 표는 지금처럼 14일 패널에서 뽑는다.
     from models import OrderScheduleDate
     from sqlalchemy.orm import selectinload
 
     # 시공/출고 대시보드는 AS 및 시공 관련이므로 Order.status 필터를 적용
-    panel_query = base_query.filter(_shipment_dashboard_order_scope())
-
-    panel_query = panel_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
+    panel_query = base_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
     panel_query = panel_query.filter(
         or_(
             shipment_as_visit_condition(OrderScheduleDate.kind),
@@ -559,7 +506,7 @@ def erp_shipment_dashboard():
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
         "filters": {
-            "q": search_q,
+            "q": panel_q,
             "mine_only": mine_only,
             "is_construction": bool(is_construction),
             "panel_range_start": panel_range_start,
@@ -618,34 +565,7 @@ def erp_shipment_dashboard():
                 if _wk in worker_name_map:
                     assigned_workers_by_date.setdefault(_day, set()).add(_wk)
 
-    # 검색 시 광범위 일정 조회가 실패했을 때만 14일 패널 집계로 포커스 날짜 보조
-    if (
-        search_q
-        and search_q.strip()
-        and not use_range
-        and use_single_day
-        and not user_locked_calendar_date
-        and not search_auto_date_applied
-        and not phone_search
-    ):
-        # 출고 + 별도 > 0 인 날(설계서 2026-12-03-separate-install-count §7 6번 줄) — 별도 줄만 있는 날도 그 표가 보인다.
-        dates_with_counts = [d for d in set(construction_counts) | set(separate_counts)
-                             if construction_counts.get(d, 0) + separate_counts.get(d, 0) > 0]
-        if dates_with_counts:
-            today_d = today_kst  # datetime.date (get_today_kst)
-            future_or_today = [
-                d for d in dates_with_counts
-                if datetime.datetime.strptime(d, '%Y-%m-%d').date() >= today_d
-            ]
-            past = [
-                d for d in dates_with_counts
-                if datetime.datetime.strptime(d, '%Y-%m-%d').date() < today_d
-            ]
-            if future_or_today:
-                selected_date = min(future_or_today)
-            else:
-                selected_date = max(past)
-
+    panel_day = '' if search_all else selected_date  # 전체 검색은 고른 날이 없다
     _ws_canon = json.dumps(worker_settings, sort_keys=True, ensure_ascii=False, default=str)
     _worker_settings_fp = hashlib.sha256(_ws_canon.encode("utf-8")).hexdigest()[:20]
     _derived_fp = {
@@ -655,12 +575,12 @@ def erp_shipment_dashboard():
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
         "filters": {
-            "q": search_q,
+            "q": panel_q,
             "mine_only": mine_only,
             "is_construction": bool(is_construction),
             "panel_range_start": panel_range_start,
             "panel_range_end": panel_range_end,
-            "selected_date": selected_date,
+            "selected_date": panel_day,
             "date_from": date_from,
             "date_to": date_to,
             "use_range": use_range,
@@ -683,7 +603,7 @@ def erp_shipment_dashboard():
         TTL_PANEL_ROWS,
         lambda: compute_shipment_derived_template_payloads(
             range_start, range_end, holiday_dates, construction_counts,
-            selected_date, worker_settings, assigned_workers_by_date, spec_units_by_date,
+            panel_day, worker_settings, assigned_workers_by_date, spec_units_by_date,
             as_visit_counts=as_visit_counts, separate_counts=separate_counts,
         ),
         page="shipment",
@@ -693,7 +613,6 @@ def erp_shipment_dashboard():
     remaining_panel_dates = _derived_blob["remaining_panel_dates"]
 
     # 패널 데이터에서 rows 추출 (쿼리 2회→1회 통합: panel_orders가 이미 14일치 + mine_only 필터 적용됨)
-    # 검색 중에는 매칭이 14일 밖에 있어도 전체 rows 쿼리로 통합 (전체 검색 의미 유지)
     _derive_from_panel = False
     _search_active = bool(search_q and search_q.strip()) and not phone_search
     if not _search_active:
@@ -702,7 +621,13 @@ def erp_shipment_dashboard():
         elif use_range and date_from >= panel_range_start and date_to <= panel_range_end:
             _derive_from_panel = True
 
-    if _derive_from_panel:
+    search_capped = False
+    if search_all:
+        rows, search_capped = found_orders(found_query.filter(Order.active_filter()), today=today_kst,
+                                           columns=_SHIPMENT_ROW_COLUMNS, mine=mine_check)
+        attach_search_days(rows, today_kst)
+        search_order = {o.id: n for n, o in enumerate(rows)}
+    elif _derive_from_panel:
         # AS 주문은 as_visit 스케줄이 없으면 extract_as_visit_dates가 structured_data로
         # 폴백하므로(N+1 방지) 파생 필터 전에 AS 주문만 배치 하이드레이트. 비AS는
         # schedule_dates(DB 관계)만 쓰므로 structured_data 불필요.
@@ -716,7 +641,7 @@ def erp_shipment_dashboard():
                            for d in extract_dashboard_target_dates(o))]
     else:
         # Edge case: 패널 범위(14일) 밖 날짜 → 별도 쿼리 (fallback)
-        rows_query = base_query.filter(_shipment_dashboard_order_scope())
+        rows_query = base_query
         if use_range or use_single_day:
             rows_query = rows_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
             rows_query = rows_query.filter(
@@ -736,11 +661,8 @@ def erp_shipment_dashboard():
             selectinload(Order.schedule_dates)
         ).order_by(Order.id.desc()).limit(500)
         rows = rows_query.all()
-        if mine_only and current_user:
-            rows = [
-                r for r in rows
-                if is_order_related_to_user(r, current_user)
-            ]
+        if mine_check:
+            rows = [r for r in rows if mine_check(r)]
     # 확정 대기 협력사 희망 시공일도 그날 목록에 넣는다 — 자수 · 팀 합계 · KPI 가 rows 에서 같이 따라온다
     # (사용자 결정 2026-10-29). 우리 시공 일정 행이 없어 위 패널/일정 조인에는 안 잡힌다.
     _row_pending: list[tuple] = []
@@ -817,6 +739,12 @@ def erp_shipment_dashboard():
     apply_erp_display_fields_to_orders(rows)
 
     sort_shipment_rows(rows, target_date=selected_date if use_single_day else None)
+    if search_all:
+        rows.sort(key=lambda o: search_order[o.id])  # 시공자 묶음 안에서 가까운 날부터
+    search_cancelled = (
+        cancelled_rows(found_query.filter(trashed_only()), today=today_kst, columns=_SHIPMENT_ROW_COLUMNS, mine=mine_check)
+        if search_all or phone_search else []
+    )
 
     # 폰(모바일 셸 · 터치 + 992 미만 창)엔 PC 출고 표면(.erp-shipment-desktop-shell 안 필터 · 날짜 패널 · 변경 배너 ·
     # 협력사 판 · PC 표)을 그리지 않는다 — 셸 CSS(foms-shipment-mobile.css 의 max-width 991.98px)가 그 표면째 숨겨
@@ -945,6 +873,10 @@ def erp_shipment_dashboard():
         template_name,
         selected_date=selected_date,
         search_q=search_q,
+        # 전체 검색(PC · 태블릿) 결과인지, 더 있는지, 휴지통에 버린 '취소' 주문.
+        search_all=search_all,
+        search_capped=search_capped,
+        search_cancelled=search_cancelled,
         date_from=date_from,
         date_to=date_to,
         use_date_range=use_range,
@@ -1009,14 +941,19 @@ def _shipment_xlsx_response(rows: list, day: str | None, span: tuple | None, pen
     def _day_of(order) -> str:
         if day:
             return day
+        if span is None:  # 전체 검색 — 가장 가까운 날
+            found = getattr(order, 'search_days', None)
+            return found[0]['day'] if found else ''
         lo, hi = span or ('', '')
         dates = sorted(str(d) for d in extract_dashboard_target_dates(order) if lo <= str(d) <= hi)
         return dates[0] if dates else str(pending_days.get(order, '') or lo)
 
     if day:
         korean, ascii_name = export_file_names(day)
+    elif span:
+        korean, ascii_name = export_file_names(*span)
     else:
-        korean, ascii_name = export_file_names(*(span or ('', '')))
+        korean, ascii_name = '출고_검색결과.xlsx', 'shipment-search.xlsx'
     response = make_response(build_shipment_xlsx(rows, _day_of))
     response.mimetype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     response.headers['Content-Disposition'] = (
