@@ -21,6 +21,7 @@ from sqlalchemy import and_, or_
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.notifications.recipients import fan_out_new_notification
+from foms.services.orders.construction_dates import all_construction_dates
 from models import Notification, Order, OrderFieldChange, OrderScheduleDate, PartnerOrg, User
 
 TIME_LIMIT = 20
@@ -34,6 +35,8 @@ REQUEST_CLOSED_STAGES = frozenset({"CONSTRUCTION", "CS", "COMPLETED", "AS", "AS_
 # 시공을 마친 뒤 단계 — 희망일을 그 날 시공 · 출고로 더 세지 않는다. 시공 단계(= 제작 완료, 아직 안 나감)는 고치기는
 # 닫혀도 그 날에 센다(사장님 2026-11-29 답 62 "협력사 주문 사라짐" — 출고 날에 [제작 완료]를 누르면 그 날에서 빠졌다).
 WISH_DAY_DROPPED_STAGES = REQUEST_CLOSED_STAGES - {"CONSTRUCTION"}
+#: 시공을 마칠 때 희망일로 채운 시공일이라는 표시(``schedule.construction`` 안, 값은 채운 날). 완료를 취소해 비울 때 알림을 가리는 데 쓴다.
+FROM_WISH_KEY = "from_wish"
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -97,13 +100,63 @@ def notify_shipment_request(db, user: Any, order_id: int, customer: str, request
     fan_out_new_notification(db, notification, actor_user_id=user.id)
 
 
+def _sent_request(sd: dict[str, Any]) -> dict[str, Any] | None:
+    """협력사가 보낸 희망 시공일 묶음(날짜 · 시간이 모두 비면 None)."""
+    intake = sd.get("partner_intake") if isinstance(sd.get("partner_intake"), dict) else {}
+    request = intake.get("requested_construction")
+    return request if request_text(request) else None
+
+
+def set_construction_from_wish(sd: dict[str, Any]) -> str:
+    """시공을 마칠 때 우리 시공일이 비어 있으면 협력사 희망일을 시공일로 적는다(이미 복사한 ``sd`` 를 고친다).
+
+    희망일은 시공을 마치면 그 날로 세지 않으므로(:data:`WISH_DAY_DROPPED_STAGES`), 적지 않으면 끝난 주문이 시공 목록 ·
+    완료 탭 · 시공비 정산에서 빠진다. 주문 칸이나 제품 칸에 시공일이 하나라도 있으면 그대로 둔다.
+
+    Returns:
+        적은 날(``YYYY-MM-DD``). 적지 않았으면 빈 글.
+    """
+    request = _sent_request(sd) or {}
+    day = clean_date(request.get("date"))
+    if not day or all_construction_dates(sd):
+        return ""
+    if not isinstance(sd.get("schedule"), dict):
+        sd["schedule"] = {}
+    if not isinstance(sd["schedule"].get("construction"), dict):
+        sd["schedule"]["construction"] = {}
+    construction = sd["schedule"]["construction"]
+    construction["date"] = day
+    construction[FROM_WISH_KEY] = day
+    if not str(construction.get("time") or "").strip():
+        construction["time"] = clean_time(request.get("time"))
+    return day
+
+
+def wish_kept_after_finish(order: Any, change: dict[str, str]) -> bool:
+    """시공을 마칠 때 희망일로 채운 시공일이 들어가거나 빠지기만 한 변경인가. 일정이 바뀐 것이 아니라 알리지 않는다.
+
+    들어감은 끝난 주문의 빈 시공일에 희망일을 적은 것이고, 빠짐은 [시공 완료 취소]로 그 날이 다시 빈 것이다.
+    직원이 정한 시공일을 지운 것은 표시(:data:`FROM_WISH_KEY`)가 없어 전처럼 알린다.
+
+    Args:
+        order: 시공일이 바뀐 주문.
+        change: ``{"from", "to"}`` 시공일 글.
+    """
+    sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    if change["from"] and not change["to"]:
+        schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
+        construction = schedule.get("construction") if isinstance(schedule.get("construction"), dict) else {}
+        return construction.get(FROM_WISH_KEY) == change["from"]
+    if change["from"] or not change["to"] or str(order.erp_stage_code or "").upper() != "COMPLETED":
+        return False
+    return change["to"] == clean_date((_sent_request(sd) or {}).get("date"))
+
+
 def pending_request(sd: Any, stage: str) -> dict[str, Any] | None:
     """우리가 아직 확정하지 않은 희망 시공일 묶음(없으면 None) — 목록 · 대시보드 · 출고 화면 표시용."""
     if not isinstance(sd, dict) or not request_open(sd, stage):
         return None
-    intake = sd.get("partner_intake") if isinstance(sd.get("partner_intake"), dict) else {}
-    request = intake.get("requested_construction")
-    return request if request_text(request) else None
+    return _sent_request(sd)
 
 
 def wish_day_request(sd: Any, stage: str) -> dict[str, Any] | None:
@@ -114,9 +167,7 @@ def wish_day_request(sd: Any, stage: str) -> dict[str, Any] | None:
     """
     if not isinstance(sd, dict) or construction_confirmed(sd) or (stage or "").upper() in WISH_DAY_DROPPED_STAGES:
         return None
-    intake = sd.get("partner_intake") if isinstance(sd.get("partner_intake"), dict) else {}
-    request = intake.get("requested_construction")
-    return request if request_text(request) else None
+    return _sent_request(sd)
 
 
 def _no_build_conds() -> tuple:
