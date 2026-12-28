@@ -1,0 +1,55 @@
+/* 시공 기사님 휴대폰의 체크리스트 */
+.cl{background:#fff;border-radius:16px;box-shadow:var(--fld-shadow-card);overflow:hidden}
+.cl[hidden]{display:none}
+.cl-h{display:flex;align-items:center;padding:13px 14px 9px;font-size:calc(16px * var(--foms-fs, 1));font-weight:700;color:var(--fld-ink)}
+.cl-h em{margin-left:auto;font-style:normal;font-size:calc(13px * var(--foms-fs, 1));font-weight:700;padding:4px 10px;border-radius:99px;background:var(--fld-wait-soft);color:var(--fld-wait-text)}
+.cl-h em.all{background:var(--fld-done-soft);color:var(--fld-done-text)}
+.cl-r{display:flex;align-items:stretch;border-top:1px solid var(--fld-line)}
+.cl-t{flex:1;min-width:0;display:flex;gap:11px;align-items:center;text-align:left;border:0;background:none;padding:10px 4px 10px 14px;min-height:56px;font-size:calc(16px * var(--foms-fs, 1));line-height:1.45;color:var(--fld-ink);cursor:pointer;word-break:keep-all;overflow-wrap:anywhere}
+.cl-t>span:last-child{white-space:pre-line}
+.cl-t small{display:block;font-size:calc(13px * var(--foms-fs, 1));color:var(--fld-ink-3)}
+.cl-t[aria-disabled="true"]{cursor:default}
+.cl-c{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--fld-line-strong);display:grid;place-items:center;color:transparent;font-weight:800;font-size:16px;line-height:1}
+.cl-r.done .cl-c{background:#12a878;border-color:#12a878;color:#fff}
+.cl-r.done .cl-t{color:var(--fld-ink-3)}
+.cl-g{flex:none;align-self:center;margin-right:10px;min-width:56px;height:44px;border:0;border-radius:10px;background:var(--fld-action-soft);color:var(--fld-action-text);font-size:calc(13px * var(--foms-fs, 1));font-weight:700;cursor:pointer}
+.cl-new{display:inline-block;margin-right:6px;font-size:calc(12px * var(--foms-fs, 1));font-weight:700;border-radius:6px;padding:1px 7px;background:var(--fld-doing-soft);color:var(--fld-doing-text)}
+.cl-th{position:relative}
+.cl-th small{position:absolute;right:5px;top:5px;font-size:calc(12px * var(--foms-fs, 1));font-weight:700;border-radius:99px;padding:2px 7px;background:var(--fld-wait-soft);color:var(--fld-wait-text)}
+.cl-th small.all{background:var(--fld-done-soft);color:var(--fld-done-text)}
+.cl-line{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border-radius:12px;background:var(--fld-wait-soft);color:var(--fld-wait-text);font-size:calc(14.5px * var(--foms-fs, 1));font-weight:700;padding:0 14px;text-decoration:none}
+.cl-line.all{background:var(--fld-done-soft);color:var(--fld-done-text)}
+.cl-line span{margin-left:auto}
+.foms-cgate-body .cl{flex:none;box-shadow:none;border:1px solid var(--fld-line)}
+
+/* 도면 위 번호 */
+.cl-draw{position:relative;width:fit-content;max-width:100%;margin:20px auto 0}
+.erp-construction-mobile-v2 .fld-detail__drawing:has(.cl-draw){padding:14px 6px 6px}
+.erp-construction-mobile-v2 .fld-detail__drawing:has(.cl-draw) .fld-detail__count{z-index:5}
+.cl-pins{position:absolute;inset:0;pointer-events:none}
+.ck-pin{position:absolute;width:0;height:0;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
+.ck-pin span{position:absolute;left:0;top:0;width:28px;height:28px;margin:-34px 0 0 -14px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#6c5ce7;border:2px solid #fff;box-shadow:0 1px 5px rgba(30,20,80,.45);display:grid;place-items:center}
+.ck-pin b{transform:rotate(45deg);color:#fff;font-size:14px;line-height:1}
+.ck-pin.done span{background:#027a51}
+.ck-pin.on{z-index:6}
+.ck-pin.on span{outline:4px solid rgba(108,92,231,.32);width:34px;height:34px;margin:-41px 0 0 -17px}
+.cl-draw .ck-pin span{width:24px;height:24px;margin:-29px 0 0 -12px}
+.cl-draw .ck-pin b{font-size:12px}
+/* 손가락으로 누르기 쉽게 보이는 것보다 넓게 받는다 */
+.ck-pin::after{content:"";position:absolute;left:-20px;top:-38px;width:40px;height:44px}
+
+/* 위치 보기. 시공 완료 준비 창(1080)보다 위에 뜬다 */
+.vw{position:fixed;inset:0;z-index:1090;background:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.vw-h{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;border-bottom:1px solid #e7e2ee;font-size:calc(15px * var(--foms-fs, 1));font-weight:700}
+.vw-h button{margin-left:auto;width:44px;height:44px;border:0;background:none;font-size:22px;cursor:pointer;color:#2e2a44}
+.vw-s{flex:1;min-height:0;position:relative;overflow:hidden;background:#f5f2fb;touch-action:none}
+.vw-i{position:absolute;left:0;top:0;width:1478px;height:1040px;transform-origin:0 0;transition:transform .35s ease}
+.vw-i>img{width:100%;height:100%;display:block}
+.vw-i .ck-pin{transform:scale(var(--inv))}
+.vw-b{flex:none;padding:16px;border-top:1px solid #e7e2ee;display:grid;gap:14px}
+.vw-b p{margin:0;max-height:30vh;overflow-y:auto;font-size:calc(18px * var(--foms-fs, 1));font-weight:700;line-height:1.45;color:#2e2a44;display:flex;gap:10px;word-break:keep-all;white-space:pre-line}
+.vw-b p i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;background:#6c5ce7;color:#fff;font-size:14px;display:grid;place-items:center}
+.vw-b p.done i{background:#027a51}
+.vw-a{display:grid;grid-template-columns:76px 1fr 76px;gap:8px}
+.vw-a .fld-btn:disabled{opacity:.45}
+@media (prefers-reduced-motion:reduce){.vw-i{transition:none}}

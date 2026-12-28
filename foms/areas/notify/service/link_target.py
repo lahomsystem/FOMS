@@ -29,11 +29,15 @@ from foms.areas.notify.schemas.installer_text import (
     CONSTRUCTION_HOME,
     PAY_INQUIRY_TYPES,
     assigned_day,
+    checklist_link,
     construction_home_link,
     pay_inquiry_url,
 )
 from foms.areas.notify.schemas.installer_text import (
     TYPE_ASSIGNED as INSTALLER_ASSIGNED,
+)
+from foms.areas.notify.schemas.installer_text import (
+    TYPE_CHECKLIST as INSTALL_CHECKLIST_CHANGED,
 )
 from foms.areas.notify.schemas.installer_text import (
     TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
@@ -412,6 +416,7 @@ _RULES: dict[str, Callable[[_Tap], Optional[str]]] = {
     "PRODUCTION_ORDER_CHANGED": _production_change_url,
     ESCALATION_TYPE: _escalation_url,
     INSTALLER_ASSIGNED: _installer_assigned_url,
+    INSTALL_CHECKLIST_CHANGED: lambda tap: checklist_link(tap.oid),
     **dict.fromkeys(FACTORY_REQUEST_TYPES, lambda tap: factory_request_deep_link(tap.n_type, tap.oid)),
     **dict.fromkeys(_TRASH_TYPES, _trash_url),
     **dict.fromkeys(_REMAKE_TYPES, _remake_url),

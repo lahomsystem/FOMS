@@ -12,6 +12,7 @@
   "foms/services/crew/__init__.py": ["12ce99592a14e674", "015ffd3d6af0c9a4"],
   "foms/services/crew/assignments.py": ["977b76affecd72a0", "554c63ea74e4d8f0", "AssignmentCapExceededError", "InactiveWorkerError", "MAX_INSTALLATION_WORKERS", "REASON_MAX", "_active_rows", "_assert_active_worker", "_clean_reason", "_lock_order", "active_worker_ids", "replace_workers"],
   "foms/services/crew/workers.py": ["ca1e14e137a41fc5", "d1931310c47cf214", "CrewError", "CrewValidationError"],
+  "foms/services/install_checklist/crew.py": ["f29a2dd12c1b6410", "4926e47f4ebbc987"],
   "foms/services/installer_dayoff.py": ["23eb5fcb44ce23cc", "", "*"],
   "foms/services/installer_dayoff_schedule.py": ["c746b6eb8ead22f0", "", "*"],
   "foms/services/partners/request_board.py": ["a41b57372a77a840", "", "*"],

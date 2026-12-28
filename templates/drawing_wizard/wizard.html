@@ -7,6 +7,7 @@
   <title>도면 마법사 — 주문 #{{ order.id }}</title>
   <link rel="stylesheet" href="{{ asset_url('dist/drawing-wizard.css') }}">
   {% if wizard_ui == 'v2' %}<link rel="stylesheet" href="{{ asset_url('dist/drawing-wizard-v2.css') }}">{% endif %}
+  {% if flag_install_checklist and wizard_ui != 'v2' %}<link rel="stylesheet" href="{{ asset_url('dist/install-checklist-desk.css') }}">{% endif %}
   {% if wizard_config.as_drawing %}<link rel="stylesheet" href="{{ asset_url('dist/drawing-wizard-as.css') }}">{% endif %}
   {#- 2공장 도면이 없고 공장을 고를 수도 없으면 싣지 않는다. -#}
   {% if wizard_config.factory %}{% include 'drawing_wizard/wizard_factory_css.html' %}{% endif %}
@@ -35,6 +36,7 @@
 
     {# 자재표 계산 칸. bom/panel.ts 가 채운다. #}
     <aside class="dws-calc dws-ui" id="dws-calc" aria-label="자재표 계산" hidden></aside>
+    {% if flag_install_checklist and wizard_ui != 'v2' %}<aside class="ck-panel dws-ui" id="ck-panel" aria-label="시공 체크리스트" hidden></aside>{% endif %}
     {% if wizard_ui == 'v2' %}{% include 'drawing_wizard/wizard_v2_right.html' %}{% endif %}
 
     </div>
@@ -62,6 +64,7 @@
   {% if wizard_config.save_send.hotfix_stage and wizard_config.save_send.can_set_factory %}<script type="module" src="{{ asset_url('dist/drawing-base-hotfix-factory-pick.js') }}"></script>{% endif %}
   <script type="module" src="{{ asset_url('dist/drawing-base-pen-final.js') }}"></script>
   <script type="module" src="{{ asset_url('dist/drawing-wizard.js') }}"></script>
+  {% if flag_install_checklist and wizard_ui != 'v2' %}<script type="module" src="{{ asset_url('dist/install-checklist-desk.js') }}"></script>{% endif %}
   {# 알림 소켓과 알림 창. 둘을 잇는 일은 마법사 묶음의 frame/alert-bridge.ts 가 한다. notification-write.js 는 알림을 봤다고 서버에 알릴 때 쓴다. #}
   <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>
   {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-write.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>{% endif %}

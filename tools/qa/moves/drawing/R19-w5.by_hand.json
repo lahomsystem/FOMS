@@ -435,7 +435,7 @@
   "why": "언제나 고른 것이 있을 때만 불러서 없는지 묻던 말을 뺐다. 보이는 글은 같다",
   "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
  },
- "static/js/drawing/wizard.js:@6561": {
+ "static/js/drawing/wizard.js:@6570": {
   "why": "단추에 바로 걸었던 이름 없는 함수에 toggleRatioLock 이라는 이름을 붙였다. 하는 일은 같다",
   "test": "tests/frontend/drawing_wizard/core-edit.test.ts"
  },
@@ -951,7 +951,7 @@
   "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
   "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
  },
- "static/js/drawing/wizard.js:sheetIndexById@5571": {
+ "static/js/drawing/wizard.js:sheetIndexById@5580": {
   "why": "함께 쓰는 상태를 wiz 객체에서 읽는 것만 다르다.",
   "test": "tests/frontend/drawing_wizard/sheet-tabs.test.ts"
  },
@@ -1131,27 +1131,27 @@
   "why": "창구를 주문 · 시트 · 그림 판의 셋으로 나눠 만든 뒤 합친다. 이름은 모두 같다. 시트가 없을 때 sheet() 가 undefined 대신 null 을 준다(쓰는 쪽은 있는지만 본다).",
   "test": "tests/frontend/drawing_wizard/wire-core.test.ts"
  },
- "static/js/drawing/wizard.js:@6674": {
+ "static/js/drawing/wizard.js:@6683": {
   "why": "글쇠를 묻는 차례를 그대로 배열로 두고, 받은 것이 있으면 멈춘다.",
   "test": "tests/frontend/drawing_wizard/wire-keys.test.ts"
  },
- "static/js/drawing/wizard.js:@6615": {
+ "static/js/drawing/wizard.js:@6624": {
   "why": "붙일 자리와 그림 고르기를 함수로 나눴다. 옛 인터넷 익스플로러만 쓰던 window.clipboardData 는 뺐다.",
   "test": "tests/frontend/drawing_wizard/wire-paste.test.ts"
  },
- "static/js/drawing/wizard.js:onCopyCut@6657": {
+ "static/js/drawing/wizard.js:onCopyCut@6666": {
   "why": "글을 적는 중인지와 화면 글자를 골랐는지를 묻는 줄을 함수로 뺐다.",
   "test": "tests/frontend/drawing_wizard/wire-paste.test.ts"
  },
- "static/js/drawing/wizard.js:wirePan@6814": {
+ "static/js/drawing/wizard.js:wirePan@6823": {
   "why": "안에 있던 함수와 상태를 파일 맨 위로 꺼냈다. 거는 듣기와 내려가는 길은 같다.",
   "test": "tests/frontend/drawing_wizard/wire-view.test.ts"
  },
- "static/js/drawing/wizard.js:@6874": {
+ "static/js/drawing/wizard.js:@6883": {
   "why": "함께 쓰는 배율을 이름만 바꿔 읽는다. 커서 아래 자리를 배율을 바꾸기 앞에 재는 것은 같다.",
   "test": "tests/frontend/drawing_wizard/wire-view.test.ts"
  },
- "static/js/drawing/wizard.js:wireTouchNav@6906": {
+ "static/js/drawing/wizard.js:wireTouchNav@6915": {
   "why": "손가락 하나와 둘의 상태를 한 가지 값으로 두고 함수로 나눴다. 자리 셈과 막는 때는 같다.",
   "test": "tests/frontend/drawing_wizard/wire-view.test.ts"
  },
@@ -1159,7 +1159,7 @@
   "why": "단추 · 메뉴 · 글쇠를 거는 줄을 묶음별 함수로 나눠 옛 차례대로 부른다. 화면 갈래마다 듣기의 수 · 자리 · 차례를 세어 견준다.",
   "test": "tests/frontend/drawing_wizard/wire-listeners.test.ts"
  },
- "static/js/drawing/wizard.js:@6605": {
+ "static/js/drawing/wizard.js:@6614": {
   "why": "누른 자리를 변수로 둔 것만 다르다.",
   "test": "tests/frontend/drawing_wizard/wire-buttons.test.ts"
  },
@@ -1167,23 +1167,23 @@
   "why": "자동 저장 타이머를 변수에 담아 두 번 켜지 않게 하던 것을 뺐다. 화면마다 한 번만 부른다. Konva 를 전역 이름으로 묻는다.",
   "test": "tests/frontend/drawing_wizard/wire-start.test.ts"
  },
- "static/js/drawing/wizard.js:@6519": {
+ "static/js/drawing/wizard.js:@6528": {
   "why": "고치는 중인지와 크기 칸인지를 한 줄로 묻는다.",
   "test": "tests/frontend/drawing_wizard/wire-buttons.test.ts"
  },
- "static/js/drawing/wizard.js:@6524": {
+ "static/js/drawing/wizard.js:@6533": {
   "why": "함께 쓰는 상태를 import 로 읽는 것만 다르다.",
   "test": "tests/frontend/drawing_wizard/wire-buttons.test.ts"
  },
- "static/js/drawing/wizard.js:@6535": {
+ "static/js/drawing/wizard.js:@6544": {
   "why": "고른 글을 찾는 줄을 pickedText 로 뺐다.",
   "test": "tests/frontend/drawing_wizard/wire-buttons.test.ts"
  },
- "static/js/drawing/wizard.js:@6539": {
+ "static/js/drawing/wizard.js:@6548": {
   "why": "고른 글을 찾는 줄을 pickedText 로 뺐다.",
   "test": "tests/frontend/drawing_wizard/wire-buttons.test.ts"
  },
- "static/js/drawing/wizard.js:@6595": {
+ "static/js/drawing/wizard.js:@6604": {
   "why": "누른 자리를 요소로 보는 타입만 다르다.",
   "test": "tests/frontend/drawing_wizard/wire-buttons.test.ts"
  },

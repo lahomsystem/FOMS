@@ -1,0 +1,5 @@
+{# 시공 첫 화면 카드의 체크리스트 한 줄. card.checklist 와 그 집 상세로 가는 cl_href 를 읽는다. 값은 스크립트도 함께 쓴다. #}
+{%- set cl = card.checklist %}
+<a class="cl-line{% if cl.done == cl.total %} all{% endif %}" href="{{ cl_href }}" data-cl-line data-cl="{{ cl|tojson|forceescape }}">
+  <b data-cl-line-text>시공 체크리스트 · {{ cl.total }}개 중 {{ cl.done }}개 확인</b><span aria-hidden="true">›</span>
+</a>

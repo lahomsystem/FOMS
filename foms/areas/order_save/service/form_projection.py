@@ -68,6 +68,8 @@ SERVER_LOCKED_KEYS = frozenset({
     "last_drawing_transfer",
     "drawing_assignees",
     "drawing_wizard",
+    # 시공 체크리스트 — 마법사 저장과 기사님 확인만 쓴다.
+    "install_checklist",
     # 도면 장의 공장 — 공장 지정 API(erp_orders_sheet_factory)만 쓴다.
     "drawing_factory",
     # 생산 넘어간 주문의 도면 수정(고치는 중 · 공장 요청 · 기록) — 도면 수정 API · 전달만 쓴다.

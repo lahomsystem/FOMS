@@ -111,6 +111,7 @@
     <span>완료 사진 <b data-fld-photos="{{ _id }}" data-fld-photos-need="{{ _need }}">{{ card.photos_after or 0 }}/{{ _need }}장</b> · 서명 <b data-fld-signed="{{ _id }}" data-fld-signed-yes="받았습니다" data-fld-signed-no="받기 전">{{ '받았습니다' if card.signed else '받기 전' }}</b></span>
   </p>
   {%- endif %}
+  {%- if card.checklist %}{% set cl_href = _drawing_href ~ '&checklist=1' %}{% include 'install_checklist/phone_line.html' %}{% endif %}
   <div class="fld-card__quick">
     {%- if _tel and _tel != '-' %}
     <a class="fld-btn" href="tel:{{ _tel }}"><i class="fas fa-phone" aria-hidden="true"></i>전화</a>

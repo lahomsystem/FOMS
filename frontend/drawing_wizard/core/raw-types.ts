@@ -1,5 +1,5 @@
 /** 서버에서 받은 그대로라 아직 다듬지 않은 값의 타입. `saved-shape.ts` 가 `types.ts` 의 모양으로 바꾼다. */
-import type { FormTexts, ReviewNotes, SheetCalc, SheetForm, Stroke, TableLayout, TextRun } from './types';
+import type { ChecklistRow, FormTexts, ReviewNotes, SheetCalc, SheetForm, Stroke, TableLayout, TextRun } from './types';
 
 type Loose<T> = { [K in keyof T]?: T[K] | null };
 
@@ -45,6 +45,7 @@ export interface RawSheet {
   presets_seeded?: boolean;
   calc?: SheetCalc | null;
   review?: ReviewNotes | null;
+  checklist?: ChecklistRow[] | null;
 }
 
 /** 서버가 준 도면. `updated_at` 은 다음 저장 때 그대로 돌려보내, 그 사이 남이 저장했는지 가린다. */

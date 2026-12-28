@@ -11,6 +11,7 @@ from foms.areas.drawing_base.service.item_no_drawing import is_no_drawing
 from foms.areas.drawing_handoff.service.assignee_write import maybe_auto_assign_wizard_saver
 from foms.areas.drawing_wizard.queries.state import reload_order
 from foms.areas.drawing_wizard.service.common import load_structured_data
+from foms.services.install_checklist.publish import keep_unsent, publish
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _erp_coerce_item_price_krw
 from foms.services.erp_product_items import build_product_items_for_order
@@ -139,23 +140,27 @@ def _keep_locked_sheets(order: Order, sd: dict, prev_sheets: list, projected: di
     return lock_report if touched else None
 
 
-def save_locked_state(db: Session, order: Order, state: dict, base_updated_at: Optional[str], user: User) -> dict:
+def save_locked_state(db: Session, order: Order, data: dict, user: User) -> dict:
     """잠근 주문에 마법사 도면을 저장한다. 커밋은 부르는 쪽이 한다.
 
-    :param base_updated_at: 화면이 불러왔을 때 서버에 적혀 있던 저장한 때.
-    :returns: 답과 감사 기록에 쓸 값(저장한 때 · 저장하기 전의 시트와 객체 수 · 자동으로 정한 담당 · 지킨 시트).
+    :param data: 화면이 보낸 값. ``base_updated_at`` 은 화면이 불러왔을 때 서버에 적혀 있던 저장한 때다.
+    :returns: 답과 감사 기록에 쓸 값(저장한 때 · 저장하기 전의 시트와 객체 수 · 자동으로 정한 담당 · 지킨 시트 ·
+        체크리스트가 바뀐 시트).
     """
     reload_order(db, order)
     sd = load_structured_data(order)
     saved = sd.get('drawing_wizard')
-    _stop_if_changed(saved, base_updated_at)
+    _stop_if_changed(saved, data.get('base_updated_at'))
     prev_sheets = (saved.get('sheets') or []) if isinstance(saved, dict) else []
-    projected = _project_wizard_state(saved, state)
+    projected = _project_wizard_state(saved, data['state'])
+    keep_unsent(prev_sheets, projected['sheets'])
     sheet_lock = _keep_locked_sheets(order, sd, prev_sheets, projected, user)
     projected['updated_at'] = now_utc_naive().strftime('%Y-%m-%d %H:%M:%S')
     projected['updated_by'] = user.id
     projected['updated_by_name'] = user.name
     sd['drawing_wizard'] = projected
+    # 쓰다 만 글이 기사님께 보이지 않게 [저장]을 눌렀을 때만 올린다.
+    checklist_news = [] if data.get('auto') else publish(sd, data.get('sheet_sigs'))
     # 담당이 없는 주문을 도면팀이 저장하면 그 사람을 담당으로 정한다. 저장과 함께 남거나 함께 되돌아간다.
     auto_assigned = maybe_auto_assign_wizard_saver(db, order.id, sd, user)
     order.structured_data = sd
@@ -166,4 +171,5 @@ def save_locked_state(db: Session, order: Order, state: dict, base_updated_at: O
         'objects_before': count_objects(prev_sheets),
         'auto_assigned': auto_assigned,
         'sheet_lock': sheet_lock,
+        'checklist_news': checklist_news,
     }

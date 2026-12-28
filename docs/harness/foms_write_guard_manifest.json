@@ -1005,6 +1005,10 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/quest/status"
     },
+    "install_checklist.check_row": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/install-checklist/check"
+    },
     "installer_pay_api.answer_inquiry": {
       "mode": "guard",
       "rule": "/api/installer-pay/inquiries/<int:inquiry_id>"

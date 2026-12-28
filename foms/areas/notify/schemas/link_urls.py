@@ -15,6 +15,9 @@ from foms.areas.notify.schemas.installer_text import (
     TYPE_ASSIGNED as INSTALLER_ASSIGNED,
 )
 from foms.areas.notify.schemas.installer_text import (
+    TYPE_CHECKLIST as INSTALL_CHECKLIST_CHANGED,
+)
+from foms.areas.notify.schemas.installer_text import (
     TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
 )
 from foms.areas.notify.schemas.installer_text import (
@@ -93,7 +96,7 @@ _CS_AGENT_TYPES = frozenset({
 })
 
 # 시공 배정 · 휴무 결과 — 시공 첫 화면. 폰 알림에는 그날 주소를 따로 싣는다(push_payload).
-_INSTALLER_TYPES = frozenset({INSTALLER_ASSIGNED, INSTALLER_DAYOFF_DECIDED})
+_INSTALLER_TYPES = frozenset({INSTALLER_ASSIGNED, INSTALLER_DAYOFF_DECIDED, INSTALL_CHECKLIST_CHANGED})
 _AS_FOCUS_TEAMS = frozenset({"SALES", "CS"})  # AS 도면 전달을 'AS 도면' 묶음으로 여는 팀 · 관리자는 도면 · 생산 · 출고 팀이 아닐 때
 
 # 누를 곳을 아는 종류 전부(현장 알람 PRODUCTION_FLOOR_* 는 머리글자로 따로 본다).

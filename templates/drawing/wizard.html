@@ -6,6 +6,7 @@
   <title>도면 마법사 — 주문 #{{ order.id }}</title>
   <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/wizard.css') }}">
   {% if wizard_ui == 'v2' %}<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/wizard-v2.css') }}">{% endif %}
+  {% if flag_install_checklist and wizard_ui != 'v2' %}<link rel="stylesheet" href="{{ asset_url('dist/install-checklist-desk.css') }}">{% endif %}
   {% if wizard_config.as_drawing %}<link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/wizard-as.css') }}">{% endif %}
   {#- 장의 공장(설계서 2026-11-23 §8-5) — 2공장 시트가 없고 고를 수도 없으면 안 싣는다(화면 그대로, 빈 줄도 안 남김). -#}
   {% if wizard_config.factory %}{% include 'partials/shared/css_bundles/sheet-factory.html' %}{% endif %}
@@ -89,6 +90,7 @@
             <span class="dws-seg-label">이미지</span>
             <input type="file" id="dws-file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
           </label>
+          {% if flag_install_checklist and wizard_ui != 'v2' %}{% include 'install_checklist/desk_button.html' %}{% endif %}
         </div>
       </div>
 
@@ -426,6 +428,7 @@
     <!-- 오른쪽 자재표 계산 칸(bom-panel.js 가 채움, 설계서 2026-10-23 §3.6 — 그림자 판, 화면 글 '참고용').
          배치 안 A: 제목 아래 '계산 결과' 고정(bom-results.js) · 입력 묶음(bom-form.js) · 규칙 창(bom-rules-dialog.js) -->
     <aside class="dws-calc dws-ui" id="dws-calc" aria-label="자재표 계산" hidden></aside>
+    {% if flag_install_checklist and wizard_ui != 'v2' %}<aside class="ck-panel dws-ui" id="ck-panel" aria-label="시공 체크리스트" hidden></aside>{% endif %}
     {% if wizard_ui == 'v2' %}{% include 'drawing/partials/wizard_v2_right.html' %}{% endif %}
 
     </div><!-- /.dws-body -->
@@ -784,6 +787,7 @@
   <script src="{{ asset_url('js/drawing/save-send.js') }}" defer></script>
   <script src="{{ asset_url('js/drawing/image-crop.js') }}" defer></script>
   <script src="{{ asset_url('js/drawing/wizard-ui-switch.js') }}" defer></script>
+  {% if flag_install_checklist and wizard_ui != 'v2' %}<script type="module" src="{{ asset_url('dist/install-checklist-desk.js') }}"></script>{% endif %}
   {% if wizard_ui == 'v2' %}
   {# V2 칸 자동 배치 화면 — 설계서 docs/plans/2026-10-26-drawing-wizard-v2-spec.md. v2-shell.js 가 마지막(나머지를 잇는다). #}
   <script src="{{ asset_url('js/drawing/v2-slots.js') }}" defer></script>

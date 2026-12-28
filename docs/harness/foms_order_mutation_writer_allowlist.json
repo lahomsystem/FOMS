@@ -411,6 +411,12 @@
       "reason": "시공 처리의 취소 기록(foms/services/construction/undo.py 의 record 를 옮긴 것) — 시공 시작 · 끝 · 불가의 REV-00 execute_order_mutation 콜백 안이거나 같은 거래의 transition_order(version bump + receipt) 바로 뒤에서 취소용 한 줄만 쌓는다. structured_data 깊은 복사 · 재대입 · flag_modified 로 쓰고 커밋하지 않는다."
     },
     {
+      "path": "foms/services/install_checklist/check.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "시공 기사님의 체크리스트 확인. execute_order_mutation 콜백 안에서 잠근 주문에만 공용 editing 으로 쓴다(행 잠금 · 버전 +1 · 영수증)."
+    },
+    {
       "path": "foms/core/order_doc.py",
       "classification": "CANONICAL",
       "owner": "CLEAN-CORE",

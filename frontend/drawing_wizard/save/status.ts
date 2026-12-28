@@ -142,8 +142,8 @@ function sortKeys(v: unknown): unknown {
   return o;
 }
 
-/** 그림에 찍히지 않는 칸. 계산 칸 · 그림 종류 · 검수 메모 기록 · 자재표 줄 옮김 표시다. */
-const UNSEEN = ['calc', 'part', 'review', 'bom_row'];
+/** 그림에 찍히지 않는 칸. 계산 칸 · 그림 종류 · 검수 메모 기록 · 자재표 줄 옮김 표시 · 시공 체크리스트다. */
+const UNSEEN = ['calc', 'part', 'review', 'bom_row', 'checklist'];
 
 /** 시트의 그림 지문. 전달본에 찍히는 것만 보므로, 지문이 같으면 전달본이 지금 그림과 같다.
     폭이 저절로 정해지는 글자의 폭도 뺀다. 그릴 때마다 다시 재는 값이라 컴퓨터마다 1px 다를 수 있고, 그러면 손대지 않은 시트가 고친 것으로 보인다. */
@@ -185,6 +185,13 @@ const SIG_VER = 'v2';
 
 /** 서버에 남길 지문. 앞에 판 이름을 붙인다. */
 export function tagSig(sig: string): string { return sig ? SIG_VER + ':' + sig : ''; }
+
+/** 시트마다 판 이름을 붙인 지문. 저장할 때 함께 보내면 서버가 전달한 도면과 같은 그림인지 안다. */
+export function taggedSigs(sheets: readonly (Sheet | null)[]): Sigs {
+  const out = sheetSigs(sheets);
+  Object.keys(out).forEach(function (id) { out[id] = tagSig(out[id] ?? ''); });
+  return out;
+}
 
 /** 전달 대기함 목록의 지문(sig)을 기준으로 적는다 — 다시 연 창도 '넣은 뒤 고쳤나'를 정확히 안다.
     판이 다르거나 없는 항목은 건드리지 않는다(이 창에서 넣을 때와 불러온 때의 지문을 그대로 쓴다). queued 를 고쳐 돌려준다. */

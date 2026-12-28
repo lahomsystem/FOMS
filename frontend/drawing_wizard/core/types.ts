@@ -156,6 +156,9 @@ export interface SheetCalc {
 /** 검수 메모 기록. 끈 메모와 이미 보인 메모의 이름. */
 export interface ReviewNotes { off?: string[]; seen?: string[] }
 
+/** 시공 기사님이 확인할 내용 한 줄. x · y 는 도면 종이 위의 자리이고, 자리를 표시하지 않은 줄에는 없다. */
+export interface ChecklistRow { id: string; text: string; x?: number; y?: number }
+
 export interface Sheet {
   id: string;
   name: string;
@@ -168,6 +171,7 @@ export interface Sheet {
   presets_seeded?: true;
   calc?: SheetCalc;
   review?: ReviewNotes;
+  checklist?: ChecklistRow[];
 }
 
 export interface WizardState { v: 1; sheets: Sheet[] }

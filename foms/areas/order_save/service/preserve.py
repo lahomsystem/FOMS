@@ -107,6 +107,8 @@ _OPERATIONAL_TOP_LEVEL_KEYS = (
     # 폼이 보내지 않으므로 여기 없으면 폼 저장 한 번에 마법사의 장 · 판이 통째로 사라진다.
     # form_projection 의 일반 보존 규칙도 지키지만, 서버 소유 키라는 것을 이 목록에 남긴다.
     'drawing_wizard',
+    # 시공 체크리스트(서버 소유 — 마법사 저장과 기사님 확인만 쓴다).
+    'install_checklist',
     # 완료 주문 AS 도면 차수(서버 소유 — /api/orders/<id>/drawing/as/* 와 AS 접수만 쓴다).
     # 빠지면 폼 저장 한 번에 차수가 사라진다.
     'as_drawing',

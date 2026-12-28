@@ -27,6 +27,7 @@ from foms.areas.drawing_wizard.service.state import (
     save_locked_state,
 )
 from foms.areas.drawing_wizard.service.validate import validate_wizard_state
+from foms.services.install_checklist.notice import tell_crew
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.orders.revision import MutationResult, RevisionError, execute_order_mutation
@@ -171,7 +172,7 @@ def _save_and_answer(db: Session, order: Order, current_user: User, data: dict) 
     def _mutate(sess: Session, orders: list) -> dict:
         """잠근 주문에 저장하고, 다시 읽어야 할 화면의 이름을 준다."""
         locked = orders[0]
-        captured.update(save_locked_state(sess, locked, data['state'], data.get('base_updated_at'), current_user))
+        captured.update(save_locked_state(sess, locked, data, current_user))
         detail = f'ORDER_DETAIL:{locked.id}'
         return {locked.id: ['ORDERS_INDEX', detail] if captured['auto_assigned'] else [detail]}
 
@@ -186,6 +187,7 @@ def _save_and_answer(db: Session, order: Order, current_user: User, data: dict) 
         db.rollback()
         return jsonify({'success': False, 'error': rev.error_code, 'message': str(rev)}), rev.status_code
     invalidate_after_auto_assign(captured['auto_assigned'])
+    tell_crew(db, order, captured['checklist_news'], current_user.id)
     return _saved_answer(outcome, captured)
 
 

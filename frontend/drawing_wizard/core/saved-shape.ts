@@ -170,7 +170,7 @@ function serializeForm(f: RawForm | null | undefined): SheetForm {
   return o;
 }
 
-/** 자재표 계산과 검수 기록을 서버가 받는 모양으로 옮긴다. */
+/** 자재표 계산, 검수 기록, 시공 체크리스트를 서버가 받는 모양으로 옮긴다. */
 function copyNotes(s: RawSheet, out: Sheet): void {
   if (s.calc && typeof s.calc === 'object') {
     const calc = sanitizeCalc(s.calc);
@@ -180,6 +180,7 @@ function copyNotes(s: RawSheet, out: Sheet): void {
     const review = sanitizeReview(s.review);
     if (review) { out.review = review; }
   }
+  if (Array.isArray(s.checklist)) { out.checklist = s.checklist; }
 }
 
 /** 시트 하나를 저장할 모양으로 바꾼다. 저장과 버전 사본이 함께 쓴다. */
@@ -283,6 +284,7 @@ function normalizeSheet(s: RawSheet): Sheet {
   if (isFiniteNum(s.attachment_id)) { sheet.attachment_id = Math.round(s.attachment_id); }
   if (s.calc && typeof s.calc === 'object') { sheet.calc = s.calc; }
   if (s.review && typeof s.review === 'object') { sheet.review = s.review; }
+  if (Array.isArray(s.checklist)) { sheet.checklist = s.checklist; }
   seedOnce(sheet, s);
   return sheet;
 }

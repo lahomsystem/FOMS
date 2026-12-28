@@ -1,6 +1,6 @@
 /** 저장 단추와 자동 저장. */
 import { open as openSendPopup } from '../save/send';
-import { allQueuedToast, sheetSig } from '../save/status';
+import { allQueuedToast, sheetSig, taggedSigs } from '../save/status';
 import { keep, skipNote } from '../sheet/blank';
 import { splitDupIds } from '../sheet/ids';
 import { succeeded, type Answer, type Reply } from './answer';
@@ -64,7 +64,7 @@ function readyToSave(quiet: boolean): boolean {
 }
 
 function putState(auto: boolean): Promise<SaveReply> {
-  const body = { state: serializeState(), base_updated_at: wiz.baseUpdatedAt, auto: auto };
+  const body = { state: serializeState(), base_updated_at: wiz.baseUpdatedAt, auto: auto, sheet_sigs: taggedSigs(wiz.state.sheets) };
   els.saveBtn.disabled = true;
   return jsonFetch(API_BASE + '/drawing-wizard', {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)

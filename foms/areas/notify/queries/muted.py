@@ -13,6 +13,7 @@ NOTIFICATION_MUTED_TEAMS = frozenset({"CONSTRUCTION"})
 #: 앞 두 종류의 글은 ``installer_notice_text.PUSH_TYPES`` 와 같다(시험이 맞춰 본다). 답 알림 글은 ``push_text`` 가 쓴다.
 PUSH_ALLOWED_FOR_MUTED_TYPES = frozenset({
     "INSTALLER_ASSIGNED", "INSTALLER_DAYOFF_DECIDED", "INSTALLER_PAY_INQUIRY_ANSWERED",
+    "INSTALL_CHECKLIST_CHANGED",  # 시공 당일에 도면팀이 체크리스트를 고쳤다
 })
 
 

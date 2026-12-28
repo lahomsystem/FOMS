@@ -296,7 +296,7 @@
     "static/js/drawing/wizard.js:syncImageToolbar",
     "static/js/drawing/wizard.js:syncLockEyedropButtons",
     "static/js/drawing/wizard.js:syncShapeToolbar",
-    "static/js/drawing/wizard.js:@6561 as toggleRatioLock"
+    "static/js/drawing/wizard.js:@6570 as toggleRatioLock"
    ]
   },
   "frontend/drawing_wizard/core/object-actions.ts": {
@@ -717,7 +717,7 @@
     "static/js/drawing/wizard.js:addSheet",
     "static/js/drawing/wizard.js:duplicateSheet",
     "static/js/drawing/wizard.js:renameSheet",
-    "static/js/drawing/wizard.js:sheetIndexById@5571"
+    "static/js/drawing/wizard.js:sheetIndexById@5580"
    ]
   },
   "frontend/drawing_wizard/core/tab-delete.ts": {
@@ -851,29 +851,29 @@
    "about": "단축키.",
    "from": [
     "static/js/drawing/wizard.js:lastArrowUndoTs",
-    "static/js/drawing/wizard.js:@6674 as onKeyDown"
+    "static/js/drawing/wizard.js:@6683 as onKeyDown"
    ]
   },
   "frontend/drawing_wizard/core/wire-paste.ts": {
    "about": "붙여넣기 · 복사 · 잘라내기.",
    "from": [
-    "static/js/drawing/wizard.js:@6615 as onPaste",
-    "static/js/drawing/wizard.js:onCopyCut@6657"
+    "static/js/drawing/wizard.js:@6624 as onPaste",
+    "static/js/drawing/wizard.js:onCopyCut@6666"
    ]
   },
   "frontend/drawing_wizard/core/wire-view.ts": {
    "about": "화면을 끌어 옮기고 확대하기.",
    "from": [
-    "static/js/drawing/wizard.js:wirePan@6814",
-    "static/js/drawing/wizard.js:@6874 as onWheelZoom",
-    "static/js/drawing/wizard.js:wireTouchNav@6906"
+    "static/js/drawing/wizard.js:wirePan@6823",
+    "static/js/drawing/wizard.js:@6883 as onWheelZoom",
+    "static/js/drawing/wizard.js:wireTouchNav@6915"
    ]
   },
   "frontend/drawing_wizard/core/wire-buttons.ts": {
    "about": "단추와 메뉴 잇기.",
    "from": [
     "static/js/drawing/wizard.js:wireStatic",
-    "static/js/drawing/wizard.js:@6605 as closeOnOutsideClick"
+    "static/js/drawing/wizard.js:@6614 as closeOnOutsideClick"
    ]
   },
   "frontend/drawing_wizard/core/start.ts": {
@@ -885,11 +885,11 @@
   "frontend/drawing_wizard/core/wire-minibar.ts": {
    "about": "고른 것 옆에 뜨는 막대의 단추 잇기.",
    "from": [
-    "static/js/drawing/wizard.js:@6519 as keepEditFocus",
-    "static/js/drawing/wizard.js:@6524 as onTextSize",
-    "static/js/drawing/wizard.js:@6535 as onBold",
-    "static/js/drawing/wizard.js:@6539 as onAlignText",
-    "static/js/drawing/wizard.js:@6595 as onLogoPick"
+    "static/js/drawing/wizard.js:@6528 as keepEditFocus",
+    "static/js/drawing/wizard.js:@6533 as onTextSize",
+    "static/js/drawing/wizard.js:@6544 as onBold",
+    "static/js/drawing/wizard.js:@6548 as onAlignText",
+    "static/js/drawing/wizard.js:@6604 as onLogoPick"
    ]
   }
  }

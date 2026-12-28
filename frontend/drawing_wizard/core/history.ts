@@ -47,11 +47,12 @@ export function pushUndoSnapshot(snap: UndoStep): void {
 /** 고치기 바로 앞에 부른다. 시트가 없을 때는 부르지 않는다. */
 export function recordUndo(): void { pushUndoSnapshot(cloneSheet(currentSheet()!)); }
 
-/** 되돌리기 이력에서 꺼낸 시트로 바꾼다. 자재표 계산 칸 입력(calc)은 그림 편집 이력이 아니라
-    지금 값을 그대로 이어 쓴다(되돌리기가 계산 칸에 친 숫자를 지우지 않게). */
+/** 되돌리기 이력에서 꺼낸 시트로 바꾼다. 자재표 계산 칸 입력(calc)과 시공 체크리스트(checklist)는 그림 편집 이력이 아니라
+    지금 값을 그대로 이어 쓴다(되돌리기가 계산 칸에 친 숫자나 적어 둔 글을 지우지 않게). */
 function swapInHistory(next: UndoStep): void {
-  const calc = currentSheet()!.calc;
+  const { calc, checklist } = currentSheet()!;
   if (calc) { next.calc = calc; } else { delete next.calc; }
+  if (checklist) { next.checklist = checklist; } else { delete next.checklist; }
   wiz.state.sheets[wiz.current] = next;
 }
 

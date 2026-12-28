@@ -168,6 +168,7 @@ function jsonFetch() { return replies.length ? replies.shift() : Promise.reject(
 function ok(list) { return Promise.resolve({ status: 200, data: { success: true, data: { pending: list } } }); }
 function viewUrl(k) { return '/v/' + k; }
 function openLightbox() {} function confirmDeleteQueued() { return true; }
+function emitCore() {}   // 전달 대기함을 다시 읽었다는 알림(V2 화면 · 시공 체크리스트가 듣는다). 여기서는 아무도 듣지 않는다
 function toast(m) { toasts.push(m); } function serverErrorText(r, d) { return d; }
 console.warn = () => {};
 eval(src.join('\n'));

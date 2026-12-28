@@ -14,6 +14,7 @@ from foms.areas.construction_home.service.day_absent import absent_pairs
 from foms.areas.construction_home.service.tablet_cells import time_fields
 from foms.areas.construction_home.service.tablet_first import build_row_view, holidays_in, row_is_wish
 from foms.areas.construction_home.service.undo_screen import attach_undo
+from foms.services.install_checklist.views import attach_lists
 from foms.services.construction.as_visit_drawings import attach_as_drawings
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import current_separate_map
@@ -230,6 +231,7 @@ def _day_cards(db: Any, conds: list[Any], day: str, drop: set[tuple[int, str]], 
     attach_undo(cards, [r.order for r in rows], user, today)
     attach_as_drawings(db, cards, rows)
     attach_card_photos(db, cards, rows, user)
+    attach_lists(cards, [r.order for r in rows], user, day)
     return cards
 
 

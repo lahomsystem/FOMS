@@ -4,6 +4,7 @@ import json
 import logging
 import re
 
+from foms.services.install_checklist.publish import rows_error, without_rows
 from foms.areas.drawing_wizard.service.validate_calc import validate_calc, validate_review
 from foms.areas.drawing_wizard.service.validate_numbers import is_number, is_number_in_range
 
@@ -381,11 +382,11 @@ def _validate_sheet_head(sheet: dict) -> str | None:
 
 
 def _validate_sheet_extras(sheet: dict) -> str | None:
-    """시트에 있을 수도 있는 자재표 계산 칸과 검수 메모 기록 검사. 없으면 통과한다."""
+    """시트에 있을 수도 있는 자재표 계산 칸 · 검수 메모 기록 · 체크리스트 검사. 없으면 통과한다."""
     error = validate_calc(sheet['calc']) if 'calc' in sheet else None
-    if error or 'review' not in sheet:
-        return error
-    return validate_review(sheet['review'])
+    if not error and 'review' in sheet:
+        error = validate_review(sheet['review'])
+    return error or rows_error(sheet)
 
 
 def _validate_objects(objects, order_id: int) -> str | None:
@@ -447,7 +448,7 @@ def validate_wizard_state(state, order_id: int) -> str | None:
         # 여기까지 왔다면 오래 열어 둔 옛 화면이거나 새로 생긴 버그다.
         logger.warning("DRAWING_WIZARD_DUP_OBJECT_ID order=%s dup=%s", order_id, dup)
     try:
-        serialized = json.dumps(state, ensure_ascii=False).encode('utf-8')
+        serialized = json.dumps(without_rows(state), ensure_ascii=False).encode('utf-8')
     except (TypeError, ValueError):
         return '저장 데이터를 직렬화할 수 없습니다.'
     if len(serialized) > _MAX_STATE_BYTES:

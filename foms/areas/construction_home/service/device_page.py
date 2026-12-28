@@ -14,6 +14,7 @@ from foms.areas.construction_home.service.phone_home import build_day_cards, bui
 from foms.areas.construction_home.service.tablet_first import build_tablet_first
 from foms.areas.construction_home.service.tablet_view import build_detail, build_undated, day_row_kinds, resolve_focus_day
 from foms.areas.construction_home.service.undo_screen import attach_undo, failed_today
+from foms.services.install_checklist.views import attach_lists
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.common.ept_b7_profile import phase
 from foms.services.construction.as_visit_drawings import attach_as_drawings
@@ -100,6 +101,7 @@ def _phone_site(db: Any, focus: Any, date_arg: Any, user: Any = None) -> dict | 
     attach_undo([site], [focus], user, get_today_kst())
     attach_as_drawings(db, [site], [row])
     attach_card_photos(db, [site], [row], user)
+    attach_lists([site], [focus], user, day)
     site["day"] = day
     return site if site.get("stage") else None
 

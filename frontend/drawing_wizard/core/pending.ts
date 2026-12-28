@@ -3,6 +3,7 @@ import { applyServerSigs, seedQueuedSigs, sheetSig, sheetSigs } from '../save/st
 import { dataOf, succeeded, type Answer, type Reply } from './answer';
 import { hhmm } from './backup';
 import { API_BASE } from './config';
+import { emitCore } from './core-events';
 import { els } from './els';
 import { currentSheet } from './history';
 import { canSave } from './load';
@@ -40,6 +41,7 @@ export function refreshPending(): void {
     }
     pendingKnown = true;
     renderPending(got.pending);
+    emitCore('pending');
   }, function (err: unknown) {
     console.warn('[dws] pending', err);
   });

@@ -226,6 +226,7 @@
   <script data-foms-run-once src="{{ asset_url('js/construction/foms-cons-undo.js') }}" defer></script>
   {# 폰 카드 · 현장 상세의 공장 검수 사진 크게 보기(설계서 2026-12-23) — 출고 탭과 같은 파일. #}
   <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
+  {% if flag_install_checklist %}<script data-foms-run-once src="{{ asset_url('dist/install-checklist-phone.js') }}" defer></script>{% endif %}
   <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/tablet-construction-workmode.js') }}" defer></script>
   {% if area_is_new('packing') %}<script data-foms-run-once src="{{ asset_url('dist/packing.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>{% endif %}

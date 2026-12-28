@@ -187,6 +187,7 @@
   <script data-foms-run-once src="{{ asset_url('js/cs/as-finish-ask.js') }}" defer></script>
   {# 휴대폰 카드와 현장 상세의 공장 검수 사진 크게 보기. 출고 화면과 같은 파일이다. #}
   <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
+  {% if flag_install_checklist %}<script data-foms-run-once src="{{ asset_url('dist/install-checklist-phone.js') }}" defer></script>{% endif %}
   <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
   {% if area_is_new('packing') %}<script data-foms-run-once src="{{ asset_url('dist/packing.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>{% endif %}
   <script src="{{ asset_url('dist/construction-home.js') }}" defer></script>
