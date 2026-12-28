@@ -1,0 +1,8 @@
+{# 태블릿 표의 행 높이를 고르는 단추. 넣기 전에 foms_density_target 에 높이를 바꿀 표의 CSS 선택자를 정한다.
+   태블릿 가로 화면에서만 CSS 로 보인다. #}
+<div class="foms-density-toggle" role="group" aria-label="행 높이"
+  data-density-target="{{ foms_density_target|default('#erp-grid') }}">
+  <button type="button" class="foms-density-toggle__btn" data-density="40" aria-pressed="false" title="촘촘하게 (40px)">40</button>
+  <button type="button" class="foms-density-toggle__btn is-active" data-density="48" aria-pressed="true" title="기본 (48px)">48</button>
+  <button type="button" class="foms-density-toggle__btn" data-density="56" aria-pressed="false" title="넉넉하게 (56px)">56</button>
+</div>

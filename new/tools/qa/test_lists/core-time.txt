@@ -1,0 +1,10 @@
+# 시간 바탕(foms/core/time_kst.py)의 시험. 한국 날짜와 DB 에 적는 시간을 바꾸는 규칙을 바로 보는 것만 모았다.
+tests/domains/test_core_time_reads.py
+tests/domains/test_as_received_date_kst.py
+tests/domains/test_backfill_deleted_at_utc.py
+tests/domains/test_erp_kst_boundary_dates.py
+tests/domains/test_erp_structured_utc_timestamps.py
+tests/domains/test_format_datetime_kst.py
+tests/domains/test_kst_timestamp_display.py
+tests/domains/test_packing_departed_kst.py
+tests/domains/test_wizard_send_stamp_kst.py

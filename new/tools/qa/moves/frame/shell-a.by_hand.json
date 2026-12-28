@@ -1,0 +1,166 @@
+{
+ "FRAGMENT_READY_PATHS": {
+  "why": "메뉴의 아홉 화면과 같은 목록이라 그 목록을 베껴 만든다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::주소 목록과 주소를 가리는 일이 같다"
+ },
+ "FRESH_TTL_PATHS": {
+  "why": "생산 첫 화면은 적어 둔 상수를 쓴다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::주소 목록과 주소를 가리는 일이 같다"
+ },
+ "LINKED_FRESH_PATHS": {
+  "why": "빈 목록이라 하는 일이 없어 옮기지 않았다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::직원마다 미리 받을 화면을 똑같이 고른다: %s"
+ },
+ "visibleLinkedFreshPaths": {
+  "why": "빈 목록만 거르므로 늘 빈 목록을 돌려준다. 옮기지 않았다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::직원마다 미리 받을 화면을 똑같이 고른다: %s"
+ },
+ "NO_FRAGMENT_CACHE_PATHS": {
+  "why": "빈 목록이라 하는 일이 없어 옮기지 않았다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::주소 목록과 주소를 가리는 일이 같다"
+ },
+ "isFragmentCacheable": {
+  "why": "받아 두면 안 되는 화면이 없어 늘 true 다. 밖에서 부르는 이름이라 남겼다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::주소 목록과 주소를 가리는 일이 같다"
+ },
+ "pathOnly": {
+  "why": "변수를 거치지 않고 바로 돌려준다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::주소 목록과 주소를 가리는 일이 같다"
+ },
+ "stripShellMarkers": {
+  "why": "목록에 있는지 묻는 말을 includes 로 바꿨다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::주소 목록과 주소를 가리는 일이 같다"
+ },
+ "isFragmentReadyPath": {
+  "why": "목록에 있는지 묻는 말을 includes 로 바꿨다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::주소 목록과 주소를 가리는 일이 같다"
+ },
+ "isSubordinateShellFragmentPath": {
+  "why": "빈 목록을 보던 갈래를 빼고 둘을 한 줄로 합쳤다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::주소 목록과 주소를 가리는 일이 같다"
+ },
+ "getCacheKey": {
+  "why": "이름을 모으고 줄 세우는 일을 Set 과 flatMap 으로 줄였다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::주소 목록과 주소를 가리는 일이 같다"
+ },
+ "canonicalFromFetchResponse": {
+  "why": "머리글이 없을 때의 null 도 받는다고 타입으로 적었다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::주소 목록과 주소를 가리는 일이 같다"
+ },
+ "readShellScriptFlag": {
+  "why": "script 태그에서 값을 읽는 함수 하나로 합쳤다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::직원마다 미리 받을 화면을 똑같이 고른다: %s"
+ },
+ "PREFETCH_ALLOW_PATHS": {
+  "why": "script 태그에서 읽은 글을 그 자리에서 나눈다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::직원마다 미리 받을 화면을 똑같이 고른다: %s"
+ },
+ "PRODUCTION_WORK_USER": {
+  "why": "script 태그에서 읽은 글을 그 자리에서 견준다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::직원마다 미리 받을 화면을 똑같이 고른다: %s"
+ },
+ "freshRefreshPaths": {
+  "why": "생산 첫 화면을 가리는 일을 productionPath 로 뺐다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::직원마다 미리 받을 화면을 똑같이 고른다: %s"
+ },
+ "nowTs": {
+  "why": "우리가 받쳐 주는 브라우저에는 performance.now 가 늘 있어 있는지 묻지 않는다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::직원이 화면을 옮기는 동안과 옮긴 직후에는 미리 받기가 기다린다"
+ },
+ "backgroundWaitMs": {
+  "why": "여럿이 함께 쓰는 값을 traffic 하나로 묶었다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::직원이 화면을 옮기는 동안과 옮긴 직후에는 미리 받기가 기다린다"
+ },
+ "abortBackgroundFetches": {
+  "why": "여럿이 함께 쓰는 값을 traffic 하나로 묶었다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::직원이 가려는 화면만 남기고 미리 받기를 끊는다"
+ },
+ "noteUserNav": {
+  "why": "여럿이 함께 쓰는 값을 traffic 하나로 묶었다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::직원이 가려는 화면만 남기고 미리 받기를 끊는다"
+ },
+ "fragmentHtmlCache": {
+  "why": "rows.ts 의 Map 이 됐다. 저장하는 쪽도 읽어야 해서 돌고 도는 import 가 되지 않게 따로 뒀다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::자주 바뀌는 화면은 1분, 나머지는 5분만 바로 쓰고 지난 줄도 남겨 둔다"
+ },
+ "cachePut": {
+  "why": "줄을 넣고 오래된 것을 버리는 일은 rows.ts 의 putRow 로 뺐다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::28개까지 담고 먼저 넣은 것부터 버린다"
+ },
+ "cacheTtlForKey": {
+  "why": "빈 목록을 보던 갈래를 뺐다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::자주 바뀌는 화면은 1분, 나머지는 5분만 바로 쓰고 지난 줄도 남겨 둔다"
+ },
+ "cacheGet": {
+  "why": "줄을 cacheRow 로 읽는다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::자주 바뀌는 화면은 1분, 나머지는 5분만 바로 쓰고 지난 줄도 남겨 둔다"
+ },
+ "invalidateFragmentCache": {
+  "why": "줄을 버리는 일은 rows.ts 의 removeRow 와 clearRows 로 뺐다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::받아 둔 조각을 하나만, 메뉴만, 자주 바뀌는 것만, 모두 버린다"
+ },
+ "invalidatePrimaryNavFragmentCache": {
+  "why": "목록을 도는 일을 함께 쓴다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::받아 둔 조각을 하나만, 메뉴만, 자주 바뀌는 것만, 모두 버린다"
+ },
+ "invalidateFreshTtlSurfaces": {
+  "why": "목록을 도는 일을 함께 쓴다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::받아 둔 조각을 하나만, 메뉴만, 자주 바뀌는 것만, 모두 버린다"
+ },
+ "seedSubject": {
+  "why": "요소가 없을 때와 값이 없을 때를 한 줄로 합쳤다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::전에 저장한 것을 똑같이 읽는다: %s"
+ },
+ "seedStore": {
+  "why": "경고는 그대로 한 번만 남긴다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::저장소를 쓸 수 없으면 한 번만 알린다"
+ },
+ "wipeSeeds": {
+  "why": "목록 대신 지울 줄을 바로 받는다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::전에 저장한 것을 똑같이 읽는다: %s"
+ },
+ "loadSeedIndex": {
+  "why": "읽기와, 읽지 못했을 때 버리기를 readIndex 와 readIndexOrDrop 으로 나눴다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::전에 저장한 것을 똑같이 읽는다: %s"
+ },
+ "readSeed": {
+  "why": "저장소가 갑자기 막혀도 씨앗이 없는 것으로 본다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::전에 저장한 것을 똑같이 읽는다: %s"
+ },
+ "persistSeeds": {
+  "why": "늘 한 줄만 쓰라고 불렸으므로 persistOneSeed 로 바꾸고, 고르기 · 쓰기 · 옛것 두기 · 모두 지우기를 나눴다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::저장소가 꽉 차면 저장한 것을 모두 지운다: %s"
+ },
+ "scheduleSeedPersist": {
+  "why": "미룬 뒤에 하는 일을 runWhenQuiet 로 뺐다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::조각을 한가할 때 한 줄씩 저장한다: %j"
+ },
+ "afterNextPaint": {
+  "why": "우리가 받쳐 주는 브라우저에는 requestAnimationFrame 이 늘 있어 있는지 묻지 않는다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::그린 뒤와 한가할 때를 똑같이 기다린다"
+ },
+ "saveDataRequested": {
+  "why": "읽다가 멈출 일이 없어 try 를 뺐다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::데이터를 아껴야 하는 기기를 똑같이 가린다: %s"
+ },
+ "afterLoad": {
+  "why": "문서 상태는 셋뿐이라 complete 인지만 본다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::문서를 다 읽은 뒤에 한 번만 한다"
+ },
+ "whenIdle": {
+  "why": "기다리는 한도에 이름을 붙였다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::그린 뒤와 한가할 때를 똑같이 기다린다"
+ },
+ "ensureShellMainWrap": {
+  "why": "문서에서 찾은 본문에는 늘 부모가 있어 묻지 않는다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::본문을 한 번만 감싸고 로딩 표시를 켜고 끈다"
+ },
+ "beginShellNavigationPending": {
+  "why": "로딩 표시를 켤 때 본문도 감싸므로 따로 부르지 않는다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::본문을 한 번만 감싸고 로딩 표시를 켜고 끈다"
+ },
+ "setShellFragmentLoading": {
+  "why": "켜기와 끄기를 toggle 로 합쳤다.",
+  "test": "tests/frontend/frame/shell-a.test.ts::본문을 한 번만 감싸고 로딩 표시를 켜고 끈다"
+ }
+}

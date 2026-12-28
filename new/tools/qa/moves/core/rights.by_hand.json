@@ -1,0 +1,54 @@
+{
+ "__all__": {
+  "why": "없앤 이름 is_doc_scan_mine_cond 를 목록에서 뺐다.",
+  "test": "tests/domains/test_core_rights.py::test_old_names_still_point_here"
+ },
+ "_current_dialect_name": {
+  "why": "db_session 을 파일 위에서 불러온다. DB 종류를 알아내지 못하면 빈 글을 주는 것은 같다.",
+  "test": "tests/domains/test_core_rights.py::test_unknown_database_kind_still_gives_conditions"
+ },
+ "is_order_related_to_user": {
+  "why": "담당자 · 도면 담당 · 시공자를 가리는 일을 _is_manager · _is_drafter · _is_installer 로 나눴다. 보는 칸과 범위마다의 답이 같다.",
+  "test": "tests/domains/test_core_rights.py::test_list_and_single_order_agree_on_whose_order_it_is"
+ },
+ "mine_membership_clause": {
+  "why": "문서 전체를 훑는 조건을 따로 빼는 갈래는 그런 조건이 만들어지지 않아 닿지 않았다. 그 갈래를 걷었다.",
+  "test": "tests/domains/test_mine_filter_scoped_screens.py::test_hybrid_clause_shape"
+ },
+ "build_mine_sql_filter": {
+  "why": "담당자 조건과 칸마다 이름을 찾는 조건을 _manager_conds · _names_at 으로 뺐다. 만들어지는 SQL 과 조건의 차례가 같다.",
+  "test": "tests/domains/test_core_rights.py::test_list_and_single_order_agree_on_whose_order_it_is"
+ },
+ "can_edit_construction_schedule": {
+  "why": "협력사 · 꺼진 계정 · 역할을 가리는 앞부분을 can_edit_shipment 와 함께 쓰는 _may_write 로 뺐다.",
+  "test": "tests/domains/test_core_rights.py::test_who_may_set_the_schedule_and_the_shipment"
+ },
+ "can_edit_shipment": {
+  "why": "협력사 · 꺼진 계정 · 역할을 가리는 앞부분을 can_edit_construction_schedule 과 함께 쓰는 _may_write 로 뺐다.",
+  "test": "tests/domains/test_core_rights.py::test_who_may_set_the_schedule_and_the_shipment"
+ },
+ "erp_edit_required": {
+  "why": "똑같이 세 번 적혀 있던 로그인 확인과 거절을 _only_if 로 모았다. 답과 안내 글이 같다.",
+  "test": "tests/domains/test_core_rights.py::test_save_requests_are_refused_without_the_right"
+ },
+ "shipment_edit_required": {
+  "why": "erp_edit_required 와 같다. 로그인 확인과 거절을 _only_if 로 모았다.",
+  "test": "tests/domains/test_core_rights.py::test_save_requests_are_refused_without_the_right"
+ },
+ "erp_construction_edit_required": {
+  "why": "erp_edit_required 와 같다. 로그인 확인과 거절을 _only_if 로 모았다.",
+  "test": "tests/domains/test_core_rights.py::test_save_requests_are_refused_without_the_right"
+ },
+ "_mark_doc_scan_cond": {
+  "why": "이 표시를 붙이는 곳이 없어 늘 비어 있었다. 부르는 곳과 함께 없앴다.",
+  "test": "tests/domains/test_mine_filter_scoped_screens.py::test_no_full_document_scan_conds"
+ },
+ "_DOC_SCAN_CONDS": {
+  "why": "이 표시를 붙이는 곳이 없어 늘 비어 있었다. 부르는 곳과 함께 없앴다.",
+  "test": "tests/domains/test_mine_filter_scoped_screens.py::test_no_full_document_scan_conds"
+ },
+ "is_doc_scan_mine_cond": {
+  "why": "이 표시를 붙이는 곳이 없어 늘 비어 있었다. 부르는 곳과 함께 없앴다.",
+  "test": "tests/domains/test_mine_filter_scoped_screens.py::test_no_full_document_scan_conds"
+ }
+}
