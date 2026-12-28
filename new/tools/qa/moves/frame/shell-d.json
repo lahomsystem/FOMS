@@ -1,0 +1,65 @@
+{
+ "moves": {
+  "frontend/frame/shell/heartbeat.ts": {
+   "about": "받아 둔 화면을 때맞춰 다시 받는다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:IDLE_DELAY_MS",
+    "static/js/runtime/erp-shell.js:HEARTBEAT_PRIMARY_MS",
+    "static/js/runtime/erp-shell.js:HEARTBEAT_FRESH_MS",
+    "static/js/runtime/erp-shell.js:HEARTBEAT_PRIMARY_STAGGER_MS",
+    "static/js/runtime/erp-shell.js:HEARTBEAT_FRESH_STAGGER_MS",
+    "static/js/runtime/erp-shell.js:HEARTBEAT_IDLE_CUTOFF_MS",
+    "static/js/runtime/erp-shell.js:FOCUS_REFRESH_MIN_GAP_MS",
+    "static/js/runtime/erp-shell.js:lastFocusRefreshTs",
+    "static/js/runtime/erp-shell.js:refreshFreshTtlSurfaces",
+    "static/js/runtime/erp-shell.js:lastActivityTs",
+    "static/js/runtime/erp-shell.js:heartbeatActive as isVisible",
+    "static/js/runtime/erp-shell.js:runPrimaryHeartbeat as Sweep.run",
+    "static/js/runtime/erp-shell.js:runFreshHeartbeat as primaryTargets",
+    "static/js/runtime/erp-shell.js:onShellActivity"
+   ]
+  },
+  "frontend/frame/shell/omitted-surface.ts": {
+   "about": "서버가 빼고 보낸 휴대폰 화면이 필요해지면 다시 받는다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:MOBILE_SURFACE_HIDDEN_MQ as HIDDEN",
+    "static/js/runtime/erp-shell.js:MOBILE_SURFACE_OMITTED_SELECTOR as OMITTED",
+    "static/js/runtime/erp-shell.js:mobileSurfaceRefetchKey as refetched",
+    "static/js/runtime/erp-shell.js:recoverOmittedMobileSurface as recover"
+   ]
+  },
+  "frontend/frame/runtime/reload-once.ts": {
+   "about": "화면을 한 번만 새로 읽는다.",
+   "from": [
+    "static/js/runtime/erp-shell.js:mobileSurfaceReloadGuard as reloadOnce",
+    "static/js/runtime/erp-shell.js:mobileSurfaceReloadedRecently as reloadedRecently"
+   ]
+  },
+  "frontend/frame/shell/phone-shell.ts": {
+   "about": "휴대폰 셸의 아래 탭 높이와 메뉴 서랍.",
+   "from": [
+    "static/js/runtime/erp-mobile-shell.js:NAV_HEIGHT_VAR",
+    "static/js/runtime/erp-mobile-shell.js:observedNav",
+    "static/js/runtime/erp-mobile-shell.js:isWideMousePc as navIsHidden",
+    "static/js/runtime/erp-mobile-shell.js:writeNavHeight",
+    "static/js/runtime/erp-mobile-shell.js:onNavResize",
+    "static/js/runtime/erp-mobile-shell.js:observeMobileShellNav as observeNav",
+    "static/js/runtime/erp-mobile-shell.js:initMobileDrawerLinks as closeDrawerOnLink",
+    "static/js/runtime/erp-mobile-shell.js:initMobileShellBackButtons as bindBackButtons",
+    "static/js/runtime/erp-mobile-shell.js:initMobileShell as bindPhoneShell"
+   ]
+  },
+  "frontend/frame/shell/fragment-loader.ts": {
+   "about": "한쪽 칸에 조각을 받아 넣는다.",
+   "from": [
+    "static/js/foms/fragment-loader.js:activatedFragmentSrc as loadedSources",
+    "static/js/foms/fragment-loader.js:srcAlreadyLive as alreadyLoaded",
+    "static/js/foms/fragment-loader.js:activateScripts as runScripts",
+    "static/js/foms/fragment-loader.js:renderLoading as showLoading",
+    "static/js/foms/fragment-loader.js:renderForbidden as showForbidden",
+    "static/js/foms/fragment-loader.js:renderError as showFailure",
+    "static/js/foms/fragment-loader.js:load"
+   ]
+  }
+ }
+}

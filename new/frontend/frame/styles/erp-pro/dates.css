@@ -1,0 +1,110 @@
+/* 날짜 칸부터 알림 줄까지. */
+/* ===== Mobile Order Card (for mobile table replacement) ===== */
+.erp-pro-order-cards {
+  display: none;
+}
+
+@media (max-width: 992px) {
+  .erp-pro-order-cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--erp-space-md);
+  }
+  
+  .erp-pro-table-wrapper {
+    display: none;
+  }
+}
+
+.erp-pro-order-card {
+  background: var(--erp-bg-card);
+  border-radius: var(--erp-radius-lg);
+  border: 1px solid var(--erp-border);
+  overflow: hidden;
+}
+
+.erp-pro-order-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--erp-space-md);
+  background: var(--erp-bg-sidebar);
+  border-bottom: 1px solid var(--erp-border-light);
+}
+
+.erp-pro-order-card__body {
+  padding: var(--erp-space-md);
+}
+
+.erp-pro-order-card__row {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: var(--erp-space-sm);
+  padding: var(--erp-space-sm) 0;
+  border-bottom: 1px solid var(--erp-border-light);
+}
+
+.erp-pro-order-card__row:last-child {
+  border-bottom: none;
+}
+
+.erp-pro-order-card__label {
+  font-size: var(--erp-font-size-sm);
+  font-weight: 600;
+  color: var(--erp-primary);
+}
+
+.erp-pro-order-card__value {
+  font-size: var(--erp-font-size-sm);
+  color: var(--erp-text-primary);
+  word-break: break-word;
+}
+
+/* ===== Empty State ===== */
+.erp-pro-empty {
+  text-align: center;
+  padding: var(--erp-space-xl) var(--erp-space-lg);
+  color: var(--erp-text-muted);
+}
+
+.erp-pro-empty__icon {
+  font-size: 3rem;
+  margin-bottom: var(--erp-space-md);
+  opacity: 0.5;
+}
+
+.erp-pro-empty__text {
+  font-size: var(--erp-font-size-sm);
+}
+
+/* ===== Toast/Notification ===== */
+.erp-pro-toast {
+  position: fixed;
+  top: var(--erp-space-lg);
+  right: var(--erp-space-lg);
+  z-index: 9999;
+  max-width: 400px;
+}
+
+.erp-pro-toast__item {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-sm);
+  padding: var(--erp-space-md);
+  background: var(--erp-bg-card);
+  border-radius: var(--erp-radius-lg);
+  box-shadow: var(--erp-shadow-lg);
+  margin-bottom: var(--erp-space-sm);
+  animation: erp-slideIn 0.3s ease;
+}
+
+@keyframes erp-slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}

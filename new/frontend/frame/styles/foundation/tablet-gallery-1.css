@@ -1,0 +1,251 @@
+/* ── 태블릿 가로 도면 작업실 갤러리 ──
+   PC 표(.foms-drawing-legacy-table)를 사진 카드 격자(.foms-drawing-gallery)로 바꾼다.
+   카드는 작은 사진, 상태 칩, #번호 · 고객명 · 시공일 · 다음 할 일 · 담당. 누르면 상세로 가는 링크다(스크립트 없음).
+   서버 데이터(rows)는 그대로 쓴다.
+   
+   조건: body.erp-mobile-v2-layout, (min-width: 992px) and (orientation: landscape) and (pointer: coarse).
+   세로는 휴대폰 셸이라 세로 방향 조건을 쓰지 않는다. 불러오는 곳은 css_bundles/foms-tablet-bundle.html.
+   
+   어느 화면에서도 둘 다 숨지 않는다
+   PC: 표 / 태블릿 가로: 갤러리 / 태블릿 가로(기능 끔): 표 / 휴대폰: 셸 화면
+   '표 숨김'과 '갤러리 보임'은 같은 조건 안에 둔다. 기본은 표 보임 · 갤러리 숨김이다. */
+
+/* 태블릿 조건 밖에서는 갤러리를 숨긴다. 보이는 display: grid 보다 앞에 있어야 한다. */
+.foms-drawing-gallery {
+  display: none;
+}
+
+/* 작업실 틀(위 막대 · 거르기 · KPI · 갤러리 상자)도 먼저 숨긴다. */
+.foms-drawing-workshop {
+  display: none;
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 표를 숨기고 갤러리를 보인다(같은 조건) */
+  /* d-lg-block 의 display: block 강제 표시를 이기려고 강제 표시를 쓴다. */
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .foms-drawing-legacy-table {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+  /* PC 흐름도와 PC 검색 · 거르기 카드도 태블릿에서는 숨긴다. 정렬 · D-3 · 전달 대기 · 검색 · KPI · 카드 크기를 작업실이 대신한다.
+     둘 다 d-lg-block 강제 표시라 강제 표시가 필요하고, 태블릿 조건 안이라 PC · 폰에는 영향이 없다. */
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .dw-process-map,
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .erp-drawing-dashboard-desktop-card {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+  html:where(:not(:has(.dw-pc-same))) body.erp-mobile-v2-layout .foms-drawing-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--foms-space-3);
+    padding: var(--foms-space-3) var(--foms-space-4) var(--foms-space-6);
+    align-content: start;
+  }
+
+  /* 카드: 누르면 상세로 가는 링크. 크게 누를 수 있고 기본은 회색 톤. */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card {
+    position: relative; /* 선택 체크 원(::after)의 기준 */
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    background: var(--foms-surface-base);
+    border: 1px solid var(--foms-border-subtle);
+    border-radius: var(--foms-radius-lg);
+    overflow: hidden;
+    box-shadow: none; /* 테두리만 있는 납작한 카드. 고르거나 누를 때만 고리로 띄운다. */
+    cursor: pointer;
+    min-height: var(--foms-touch-target-min);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  /* 길게 누를 때 iOS 의 말풍선과 글자 선택을 막는다(카드가 링크라서. 안드로이드 · PC 우클릭은 JS 가 막는다). */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card[data-order-id] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card:hover {
+    border-color: var(--foms-interactive-primary);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card:focus-visible {
+    outline: none;
+    box-shadow: var(--foms-shadow-focus-ring);
+  }
+  /* 내 할 일은 파란 고리와 테두리. */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card.is-active {
+    border-color: var(--foms-interactive-primary);
+    box-shadow: var(--foms-shadow-focus-ring);
+  }
+  /* 시공 D-1 이하는 주황 테두리(경보만 색). is-active 뒤에 두어 임박한 건은 주황이 이긴다(선택자 세기가 같다). */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card.is-due-soon {
+    border-width: 2px;
+    border-color: var(--foms-color-warning-500, #f59e0b);
+  }
+
+  /* 작은 사진(도면 미리 보기 또는 회색 빈 칸) */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__thumb {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    max-height: 180px;
+    background: var(--foms-surface-muted);
+    border-bottom: 1px solid var(--foms-border-subtle);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  /* 도면 그림이 없는 카드의 가운데 안내. 왼쪽 아래 배지(__thumb-label)와 겹치지 않는다. */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__thumb-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--foms-text-tertiary);
+    font-size: var(--foms-font-size-xs);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__thumb-label {
+    position: absolute;
+    left: var(--foms-space-2);
+    bottom: var(--foms-space-2);
+    max-width: calc(100% - var(--foms-space-4));
+    padding: 2px var(--foms-space-2);
+    border-radius: var(--foms-radius-sm);
+    background: var(--foms-surface-base);
+    color: var(--foms-text-secondary);
+    font-size: var(--foms-font-size-xs);
+    font-weight: var(--foms-font-weight-bold);
+    box-shadow: var(--foms-shadow-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 글 묶음 */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-2);
+    padding: var(--foms-space-3) var(--foms-space-4);
+  }
+
+  /* 위 칩 줄 */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__top {
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-2);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__id {
+    margin-left: auto;
+    font-size: var(--foms-font-size-sm);
+    font-weight: var(--foms-font-weight-bold);
+    color: var(--foms-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 칩: 기본 회색, 수정 요청 · 지연 · 임박만 색 */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-chip,
+  body.erp-mobile-v2-layout .erp-as-dashboard .foms-as-compare-dday,
+  body.erp-mobile-v2-layout .foms-drawing-gallery-status {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 var(--foms-space-2);
+    border-radius: var(--foms-radius-full);
+    background: var(--foms-surface-muted);
+    color: var(--foms-text-secondary);
+    font-size: var(--foms-font-size-xs);
+    font-weight: var(--foms-font-weight-bold);
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-chip.is-urgent,
+  body.erp-mobile-v2-layout .foms-drawing-gallery-chip.is-overdue {
+    background: var(--erp-danger-light);
+    color: var(--foms-color-danger-600);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-chip.is-imminent {
+    background: var(--erp-warning-light);
+    color: var(--foms-color-warning-700);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-chip.is-order-change {
+    background: #fce7f3;
+    color: #9d174d;
+    border: 1px solid #f9a8d4;
+  }
+
+  /* 고객명(카드에서 가장 크게) */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__name {
+    font-size: var(--foms-font-size-lg);
+    font-weight: var(--foms-font-weight-bold);
+    line-height: var(--foms-line-height-tight);
+    color: var(--foms-text-primary);
+    word-break: break-word;
+  }
+
+  /* 시공일 배지 */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--foms-space-1);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--foms-space-2);
+    border-radius: var(--foms-radius-sm);
+    background: var(--foms-surface-subtle);
+    color: var(--foms-text-secondary);
+    font-size: var(--foms-font-size-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-badge.is-muted {
+    color: var(--foms-text-tertiary);
+  }
+
+  /* 아래 줄: 상태 배지, 다음 할 일, 담당 */
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--foms-space-2);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-card__sub {
+    flex: 1;
+    font-size: var(--foms-font-size-sm);
+    color: var(--foms-text-tertiary);
+    word-break: break-word;
+  }
+
+  /* 상태 배지: 기본 회색, 도면 상태마다 색(erp · foms 토큰) */
+
+  body.erp-mobile-v2-layout .foms-drawing-gallery-status--pending {
+    background: var(--erp-warning-light);
+    color: var(--foms-color-warning-700);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-status--in_progress {
+    background: var(--foms-surface-muted);
+    color: var(--foms-text-secondary);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-status--transferred {
+    background: var(--erp-info-light);
+    color: var(--foms-color-info-600);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-status--returned {
+    background: var(--erp-danger-light);
+    color: var(--foms-color-danger-600);
+  }
+  body.erp-mobile-v2-layout .foms-drawing-gallery-status--confirmed {
+    background: var(--erp-success-light);
+    color: var(--foms-color-success-600);
+  }
+
+  /* 빈 목록(전체 폭 가운데, 모양은 foms-mobile-empty 를 따른다) */
+  body.erp-mobile-v2-layout .foms-drawing-gallery__empty {
+    grid-column: 1 / -1;
+    padding: var(--foms-space-6) var(--foms-space-4);
+    color: var(--foms-text-tertiary);
+    text-align: center;
+  }
+}

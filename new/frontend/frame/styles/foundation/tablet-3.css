@@ -1,0 +1,322 @@
+/* 쪽 번호 줄은 표를 옆으로 밀어도 상자 안 제자리(상자 폭, 가운데)에 둔다.
+   출고 하루치 표도 같은 상자 이름을 쓰므로 주문 작업 큐의 쪽 번호 줄 이름으로만 고른다. */
+.foms-tablet-workqueue-wrap > .foms-tqgrid-pager {
+  position: sticky;
+  left: 0;
+}
+
+/* 표 구조와 모양 */
+.foms-tqgrid {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--foms-surface-base, #fff);
+  font-size: var(--foms-font-size-sm, 0.875rem);
+  color: var(--foms-text-primary);
+}
+.foms-tqgrid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  text-align: left;
+  padding: var(--foms-space-2, 0.5rem) var(--foms-space-3, 0.75rem);
+  font-size: var(--foms-font-size-xs, 0.75rem);
+  font-weight: var(--foms-font-weight-semibold, 600);
+  color: var(--foms-text-tertiary, #6b7380);
+  background: var(--foms-surface-base, #fff);
+  border-bottom: 1px solid var(--foms-border-default, #c1c7d0);
+  white-space: nowrap;
+}
+.foms-tqgrid tbody td {
+  padding: var(--foms-space-2, 0.5rem) var(--foms-space-3, 0.75rem);
+  border-bottom: 1px solid var(--foms-border-subtle, #dde1e6);
+  vertical-align: middle;
+}
+/* 데이터 줄 48px 이상(table row 의 height 는 최소 높이처럼 움직인다). 줄을 누르면 오른쪽 창이 바뀐다. */
+.foms-tqgrid tbody tr.foms-tqrow {
+  height: var(--foms-touch-target-min, 48px);
+  cursor: pointer;
+}
+.foms-tqgrid tbody tr.foms-tqrow:hover {
+  background: var(--foms-surface-raised, #f7f8fa);
+}
+/* 오른쪽 창에 보여 주는 줄 강조(side-sheet.js 가 .foms-tablet-sheet-active 를 바꾼다). */
+.foms-tqgrid tbody tr.foms-tqrow.foms-tablet-sheet-active {
+  background: var(--foms-surface-accent, #f3f4ff);
+  box-shadow: inset 3px 0 0 0 var(--foms-interactive-primary, #5a67d8);
+}
+
+/* 줄 높이 40 / 56: density-toggle.js 가 .foms-tablet-workqueue-wrap 에 data-foms-density 를 붙인다. 48 은 위 기본 규칙.
+   (0,3,0) 이 기본(0,2,2)을 이긴다(강제 표시 안 씀). */
+.foms-tablet-workqueue-wrap[data-foms-density="40"] .foms-tqrow {
+  height: 40px;
+}
+.foms-tablet-workqueue-wrap[data-foms-density="56"] .foms-tqrow {
+  height: 56px;
+}
+
+/* 체크박스 열: 누름 폭 44px, 상자 24px(일괄 작업과 함께 쓴다). */
+.foms-tqgrid__chk {
+  width: 44px;
+  text-align: center;
+}
+.foms-tqgrid__chk .form-check-input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+/* 단계 배지는 한 줄로 둔다. 꺾을 수 있으면 표가 단계 칸을 한 글자 폭까지 줄여 '컨/펌'처럼 세로로 꺾인다.
+   접목판 꾸밈 파일에도 같은 규칙이 있지만 스위치를 끄면 빠지므로 여기 바탕에 둔다. */
+.foms-tqcell-stage .foms-stage-badge {
+  white-space: nowrap;
+}
+
+/* 고객 칸: 이름(굵게)과 긴급 칩(경보만 색). 로고와 결제 배지는 없다. */
+.foms-tqcell-customer {
+  min-width: 120px;
+}
+.foms-tqcell-customer__name {
+  font-weight: var(--foms-font-weight-bold, 700);
+}
+.foms-tqchip-urgent {
+  display: inline-block;
+  margin-left: var(--foms-space-1, 0.25rem);
+  padding: 1px 6px;
+  border-radius: var(--foms-radius-sm, 6px);
+  font-size: var(--foms-font-size-xs, 0.75rem);
+  font-weight: var(--foms-font-weight-bold, 700);
+  color: var(--foms-color-danger-600, #dc2626);
+  background: var(--foms-color-danger-50, #fef2f2);
+  white-space: nowrap;
+}
+
+/* 다음 할 일은 단추 없이 글만. 퀘스트가 없으면 회색 단계 이름. */
+.foms-tqcell-quest {
+  max-width: 300px;
+}
+.foms-tqcell-muted {
+  color: var(--foms-text-tertiary, #6b7380);
+}
+.foms-tqcell-line + .foms-tqcell-line {
+  margin-top: 2px;
+}
+
+/* 실측 · 시공일, 담당은 꺾지 않는 글. */
+.foms-tqcell-date,
+.foms-tqcell-manager {
+  white-space: nowrap;
+}
+
+/* 첨부 수는 오른쪽 맞춤(머리와 칸 모두). */
+.foms-tqgrid__attach,
+.foms-tqcell-attach {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 쪽 번호: 붙은 모양 대신 띄운 알약(네 모서리 둥글게), 고른 쪽은 브랜드색. 누름 칸 44px. */
+.foms-tablet-workqueue-wrap .pagination {
+  gap: var(--foms-space-1, 0.25rem);
+}
+.foms-tablet-workqueue-wrap .pagination .page-link {
+  min-width: var(--foms-touch-target-comfortable, 44px);
+  min-height: var(--foms-touch-target-comfortable, 44px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--foms-border-default, #c1c7d0);
+  border-radius: var(--foms-radius-md, 8px);
+  color: var(--foms-text-secondary);
+  font-weight: var(--foms-font-weight-semibold, 600);
+}
+.foms-tablet-workqueue-wrap .pagination .page-item.active .page-link {
+  background: var(--foms-interactive-primary, #5a67d8);
+  border-color: var(--foms-interactive-primary, #5a67d8);
+  color: var(--foms-color-neutral-0, #fff);
+}
+.foms-tablet-workqueue-wrap .pagination .page-item.disabled .page-link {
+  color: var(--foms-text-disabled, #9aa3af);
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 태블릿용 표를 보이고 PC 작업 큐 카드를 숨긴다(빈 화면이 안 되게 같은 조건). PC 표는 상자째(.erp-dashboard-workqueue) 숨겨
+     데스크톱 모양은 그대로 둔다. 카드 안 Bootstrap 모양을 이겨야 해서 강제 표시를 쓴다. */
+  body.erp-mobile-v2-layout .foms-tablet-workqueue-wrap {
+    display: block;
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-orders .erp-dashboard-workqueue {
+    display: none !important; /* noqa: FOMS1 — 다른 CSS 가 보이게 정했어도 숨긴다 */
+  }
+}
+
+/* ── 거르기 줄 모양 ──
+   태블릿 가로에서 PC 거르기 줄(dashboard_filters.html)을 얇은 알약 모양으로 바꾼다. 마크업은 PC 와 함께 쓰므로 CSS 만 덮는다.
+   색은 foms 토큰, 범위는 body.erp-mobile-v2-layout 과 태블릿 가로 조건이라 PC · 폰 · 세로는 그대로다.
+   - 상자: 옅은 바탕과 나눔 선, 좁은 여백(인라인 값은 강제 표시로 덮는다)
+   - 검색: 입력과 단추를 둥근 알약 하나로, 파란 채움 단추는 옅은 아이콘 단추로
+   - 고르기(단계 · 담당팀): 옅은 테두리, 둥근 모서리, 화살표 그림은 남긴다
+   - 체크(긴급만 · 경보만 · 내 담당): 24px 상자, 고르면 브랜드색
+   - 초기화: 옅은 알약, 누름 칸 44px
+   dashboard-grid.css 의 `#erp-filters-form .form-*`(1,1,0)를 이기려 id 를 넣은 선택자를 쓴다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 상자: 옅은 바탕, 나눔 선, 좁은 여백(인라인 값을 이긴다). */
+  body.erp-mobile-v2-layout .erp-dashboard-filters {
+    background: var(--foms-surface-base, #ffffff) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border-top: 1px solid var(--foms-border-subtle, #dde1e6) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    padding: var(--foms-space-3, 0.75rem) var(--foms-space-4, 1rem) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  /* 칸 사이를 8px 로 모은다(Bootstrap .gap-3 의 1rem 강제 표시를 이긴다). */
+  body.erp-mobile-v2-layout #erp-filters-form {
+    gap: var(--foms-space-2, 0.5rem) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  /* 검색 입력: 옅은 바탕과 테두리, 왼쪽만 둥글게(알약 왼끝). */
+  body.erp-mobile-v2-layout #erp-filters-form .input-group .form-control {
+    background: var(--foms-surface-subtle, #f7f8fa) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border: 1px solid var(--foms-border-subtle, #dde1e6) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border-right: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    color: var(--foms-text-primary) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border-top-left-radius: var(--foms-radius-lg, 12px) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border-bottom-left-radius: var(--foms-radius-lg, 12px) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+  /* 검색 단추: 파란 채움 대신 옅은 브랜드색 아이콘 단추(알약 오른끝, 44px). */
+  body.erp-mobile-v2-layout #erp-filters-form .input-group .btn-primary {
+    min-height: var(--foms-touch-target-comfortable, 44px);
+    background: var(--foms-interactive-primary-soft, #f3f4ff) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border: 1px solid var(--foms-border-subtle, #dde1e6) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border-left: 0 !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    color: var(--foms-interactive-primary, #5a67d8) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border-top-right-radius: var(--foms-radius-lg, 12px) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border-bottom-right-radius: var(--foms-radius-lg, 12px) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    box-shadow: none;
+  }
+  body.erp-mobile-v2-layout #erp-filters-form .input-group .btn-primary:hover,
+  body.erp-mobile-v2-layout #erp-filters-form .input-group .btn-primary:focus,
+  body.erp-mobile-v2-layout #erp-filters-form .input-group .btn-primary:active {
+    background: var(--foms-surface-accent, #f3f4ff) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    border-color: var(--foms-border-subtle, #dde1e6) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    color: var(--foms-interactive-primary, #5a67d8) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+
+  /* 단계 · 담당팀 고르기: 옅은 테두리와 둥근 모서리. */
+  body.erp-mobile-v2-layout #erp-filters-form .form-select,
+  body.erp-mobile-v2-layout #erp-filters-form .btn-outline-secondary {
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-lg, 12px);
+    color: var(--foms-text-secondary, #4b525d);
+    font-weight: var(--foms-font-weight-semibold, 600);
+  }
+  body.erp-mobile-v2-layout #erp-filters-form .form-select {
+    background-color: var(--foms-surface-base, #ffffff);
+  }
+
+  /* 체크 이름표 글자를 맞춘다. 인라인 font-size 를 이기려 강제 표시를 쓴다. */
+  body.erp-mobile-v2-layout .erp-dashboard-filters .form-check-label {
+    color: var(--foms-text-secondary, #4b525d);
+    font-size: var(--foms-font-size-sm, 0.875rem) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+    font-weight: var(--foms-font-weight-semibold, 600);
+  }
+  /* 체크하면 브랜드색(크기 24px 는 위에서 정한다). */
+  body.erp-mobile-v2-layout .erp-dashboard-filters .form-check-input:checked {
+    background-color: var(--foms-interactive-primary, #5a67d8);
+    border-color: var(--foms-interactive-primary, #5a67d8);
+  }
+
+  /* 초기화: 옅은 알약, 누름 칸 44px. */
+  body.erp-mobile-v2-layout #erp-filters-form .btn-outline-secondary {
+    min-height: var(--foms-touch-target-comfortable, 44px);
+    display: inline-flex;
+    align-items: center;
+    background: var(--foms-surface-base, #ffffff);
+  }
+  body.erp-mobile-v2-layout #erp-filters-form .btn-outline-secondary:hover,
+  body.erp-mobile-v2-layout #erp-filters-form .btn-outline-secondary:focus {
+    background: var(--foms-surface-subtle, #f7f8fa);
+    border-color: var(--foms-border-default, #c1c7d0);
+    color: var(--foms-text-primary);
+  }
+}
+
+/* ── 태블릿 누름 칸 44px ──
+   화면 크기(--foms-ui-zoom) 80% 에서 칸이 작게 보여 '44px ÷ 배율'로 잡아 80 · 90 · 100% 모두 보이는 44px 로 한다.
+   ① 거르기 체크: 상자(24px)는 두고 이름표(label for)를 상자 위까지 넓혀 상자와 이름 전체를 누를 수 있게 한다.
+   ② 옆 창 불러오기 실패의 [상세] 링크(a 라 min-height 가 안 먹어 17px 였다). 이력 [검색] 단추는 history-tablet.css 가 맡는다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .erp-dashboard-filters .form-check-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+    margin-left: calc(-24px - .25rem);
+    padding-left: calc(24px + .25rem);
+  }
+  /* 마지막 체크(내 담당)와 [초기화] 사이도 보이는 8px 이상. */
+  body.erp-mobile-v2-layout .erp-dashboard-filters .form-check:last-child .form-check-label {
+    margin-right: calc(8px / var(--foms-ui-zoom, 1));
+  }
+  .foms-tablet-sheet__retry {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+}
+
+/* ── 누름 칸 44px 더 ──
+   80% 에서 여전히 35px 로 보이던 곳을 '44px ÷ 배율'로 잡는다(100% 는 지금 크기). 이웃 칸 사이 8px 은 100% 미만에서만 넓힌다.
+   ① 줄 높이 40 · 48 · 56 단추 ② 위 막대 [지도 생성] · [주문 생성] ③ 거르기 줄 검색 · 고르기 · [초기화]
+   ④ 옆 창 [첨부 추가]와 아래 단추 줄(전화 · ERP 편집 · 단계로) */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .foms-density-toggle__btn {
+    min-width: calc(44px / var(--foms-ui-zoom, 1));
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .foms-density-toggle {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .foms-tdash-pcbar__btn,
+  body.erp-mobile-v2-layout .foms-tdash-pcbar__create {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-filters .form-control,
+  body.erp-mobile-v2-layout .erp-dashboard-filters .form-select,
+  body.erp-mobile-v2-layout #erp-filters-form .input-group .btn-primary,
+  body.erp-mobile-v2-layout #erp-filters-form .btn-outline-secondary {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  .foms-tsheet-attach-add {
+    width: max(60px, calc(44px / var(--foms-ui-zoom, 1)));
+    height: max(46px, calc(44px / var(--foms-ui-zoom, 1)));
+  }
+  .foms-tsheet-foot__btn {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  /* 이웃 칸 사이 보이는 8px(8px 는 80% 에서 6px 로 보인다). 100% 미만에서만. */
+  /* 옆 창 아래 단추 줄은 넓히지 않는다. 2px 만 좁아져도 [ERP 편집] 글이 두 줄로 꺾인다. */
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .foms-tdash-pcbar__actions {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout #erp-filters-form {
+    gap: calc(8px / var(--foms-ui-zoom, 1)) !important; /* noqa: FOMS1 — 여러 화면의 모양이 이 세기에 맞춰져 있다 */
+  }
+}
+
+/* ── 누름 칸 44px: 표 아래 쪽 넘김 ──
+   80% 에서 보이는 35px, 칸 사이 2px 였다(쪽이 여러 개일 때만 보인다). '44px ÷ 배율'로 잡고
+   겹침(-1px)을 없애며 칸 사이는 100% 에서 8px, 100% 미만에서 보이는 8px 로 한다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .foms-tablet-workqueue-wrap .pagination {
+    gap: 8px;
+  }
+  html[data-foms-ui-zoom^="0."] .foms-tablet-workqueue-wrap .pagination {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+  .foms-tablet-workqueue-wrap .pagination .page-link {
+    min-width: calc(44px / var(--foms-ui-zoom, 1));
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+    margin-left: 0;
+  }
+}
