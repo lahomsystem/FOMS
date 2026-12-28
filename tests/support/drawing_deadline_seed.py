@@ -27,10 +27,10 @@ def at(day: str, hour: int, minute: int = 0) -> datetime.datetime:
 
 
 def make_user(name: str, team: str | None, role: str = "STAFF", *, active: bool = True,
-              partner_org_id: int | None = None) -> int:
-    """켜진(또는 꺼진) 계정 하나 — 번호를 준다(협력사 계정은 ``role='PARTNER'`` + 소속)."""
+              partner_org_id: int | None = None, username: str | None = None) -> int:
+    """켜진(또는 꺼진) 계정 하나 — 번호를 준다(협력사 계정은 ``role='PARTNER'`` + 소속, 아이디는 없으면 지어낸다)."""
     _SEQ[0] += 1
-    user = User(username=f"dda_{_SEQ[0]}", password=generate_password_hash("pw"), role=role, team=team,
+    user = User(username=username or f"dda_{_SEQ[0]}", password=generate_password_hash("pw"), role=role, team=team,
                 name=name, is_active=active, partner_org_id=partner_org_id)
     db_session.add(user)
     db_session.commit()
@@ -82,7 +82,7 @@ def change_order(order_id: int, *, stage: str | None = None, construction: str |
 
 
 def enable(monkeypatch, only: str | None = None) -> None:
-    """스위치 켬(+ 허용 목록). 기억(창 놓침 확인)도 비운다."""
+    """스위치 켬(+ 허용 목록). 하루 기억도 비운다."""
     monkeypatch.setenv(alert.ENABLED_ENV, "1")
     if only is None:
         monkeypatch.delenv(alert.ONLY_USERS_ENV, raising=False)
@@ -92,9 +92,10 @@ def enable(monkeypatch, only: str | None = None) -> None:
 
 
 def run(now: datetime.datetime) -> dict:
-    """한 바퀴(루프처럼 단계 뒤 커밋)."""
+    """한 바퀴(루프처럼 단계 뒤 커밋하고, 커밋한 뒤 보냄을 기억한다)."""
     result = alert.run_drawing_deadline_alerts(db_session, now=now)
     db_session.commit()
+    alert.remember_committed(result)
     return result
 
 
@@ -109,6 +110,11 @@ def rows(order_id: int | None = None) -> list[Notification]:
 def to_ids(order_id: int | None = None) -> list[int]:
     """받은 사람 번호(정렬)."""
     return sorted(int(n.target_user_id) for n in rows(order_id))
+
+
+def texts(user_id: int) -> list[tuple[str, str]]:
+    """그 사람이 받은 알림의 (제목, 본문) — 주문이 여럿이면 주문 번호가 비므로 사람으로 찾는다."""
+    return [(n.title, n.message) for n in rows() if n.target_user_id == user_id]
 
 
 def state() -> dict:

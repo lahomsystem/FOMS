@@ -22,7 +22,7 @@ JS_FILES = (
 )
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
 PIN = "?v=20261221h"
-PIN_DASH = "?v=20261215a"
+PIN_DASH = "?v=20261228a"
 PIN_CSS = "?v=20261221h"  # 다 올린 칸 [최종 도면 고치기](12-21)
 
 
