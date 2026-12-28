@@ -893,7 +893,7 @@
                 {% endfor %}
                 {% elif not search_cancelled|default([]) %}
                 <tr>
-                  <td colspan="{{ _ncol }}" class="text-center text-muted py-4">데이터가 없습니다.</td>
+                  <td colspan="{{ _ncol }}" class="text-center text-muted py-4">{{ '찾는 주문이 없습니다.' if search_all|default(false) else '데이터가 없습니다.' }}</td>
                 </tr>
                 {% endif %}
               </tbody>
