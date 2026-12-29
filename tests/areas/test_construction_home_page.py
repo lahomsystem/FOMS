@@ -102,7 +102,8 @@ _BUNDLED = dict.fromkeys(
     ("css/contexts/construction/tablet-first.css", "css/contexts/construction/dashboard.css"),
     "dist/construction-home-list.css",
 ) | dict.fromkeys(
-    ("js/construction/foms-visit-items.js", "js/construction/foms-cgate-thumbs.js", "js/construction/foms-complete-gate.js",
+    ("js/construction/foms-visit-items.js", "js/construction/foms-cgate-products.js",
+     "js/construction/foms-cgate-thumbs.js", "js/construction/foms-complete-gate.js",
      "js/construction/foms-field-home.js", "js/construction/foms-as-done.js", "js/construction/foms-as-left.js",
      "js/construction/foms-cons-undo.js", "js/construction/dashboard.js", "js/foms/tablet-construction-workmode.js"),
     "dist/construction-home.js",

@@ -21,8 +21,8 @@
         "static/js/construction/foms-complete-gate.js:resetSheet",
         "static/js/construction/foms-complete-gate.js:openSheet as openCompleteGate",
         "static/js/construction/foms-complete-gate.js:closeSheet",
-        "static/js/construction/foms-complete-gate.js:@558 as onClick",
-        "static/js/construction/foms-complete-gate.js:@602 as onKey"
+        "static/js/construction/foms-complete-gate.js:@569 as onClick",
+        "static/js/construction/foms-complete-gate.js:@613 as onKey"
       ]
     },
     "frontend/construction_home/gate/drag.ts": {
@@ -31,7 +31,7 @@
         "static/js/construction/foms-complete-gate.js:SWIPE_CLOSE_PX as CLOSE_PX",
         "static/js/construction/foms-complete-gate.js:swipe as drag",
         "static/js/construction/foms-complete-gate.js:swipePanel as panelAt",
-        "static/js/construction/foms-complete-gate.js:@249 as startDrag",
+        "static/js/construction/foms-complete-gate.js:@256 as startDrag",
         "static/js/construction/foms-complete-gate.js:onSwipeMove as moveDrag",
         "static/js/construction/foms-complete-gate.js:endSwipe as endDrag"
       ]
@@ -50,7 +50,7 @@
         "static/js/construction/foms-complete-gate.js:isVideo",
         "static/js/construction/foms-complete-gate.js:directUploadOn",
         "static/js/construction/foms-complete-gate.js:handlePhotoUpload as addPhotos",
-        "static/js/construction/foms-complete-gate.js:@587 as onPhotoPicked"
+        "static/js/construction/foms-complete-gate.js:@598 as onPhotoPicked"
       ]
     },
     "frontend/construction_home/gate/signature.ts": {
@@ -61,8 +61,8 @@
         "static/js/construction/foms-complete-gate.js:saveSignature",
         "static/js/construction/foms-complete-gate.js:activeCanvas as drawing",
         "static/js/construction/foms-complete-gate.js:canvasPoint",
-        "static/js/construction/foms-complete-gate.js:@518 as startStroke",
-        "static/js/construction/foms-complete-gate.js:@541 as continueStroke",
+        "static/js/construction/foms-complete-gate.js:@529 as startStroke",
+        "static/js/construction/foms-complete-gate.js:@552 as continueStroke",
         "static/js/construction/foms-complete-gate.js:endStroke"
       ]
     },

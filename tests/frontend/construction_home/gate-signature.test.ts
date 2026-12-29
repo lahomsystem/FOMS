@@ -67,7 +67,7 @@ test('흰 바탕에 옮긴 그림을 올리고 서명 증빙에 넣는다', asyn
     expect([stateOf(world), errorOf(world)]).toEqual(['받음', '']);
     expect(need<HTMLButtonElement>(world.sheet, SAVE).disabled).toBe(false);
   });
-  expect(requests.slice(1)).toEqual([
+  expect(requests.slice(2)).toEqual([
     { url: '/api/orders/77/attachments', method: 'POST', credentials: 'same-origin', headers: {}, body: [['file', `signature_77_${NOW.getTime()}.png`, 'image/png', 6], ['category', 'construction']] },
     { url: '/api/orders/77/construction/evidence', method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{"kind":"signature","attachment_id":31}' },
   ]);

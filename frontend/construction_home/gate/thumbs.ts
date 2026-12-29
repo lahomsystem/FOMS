@@ -7,6 +7,7 @@ import { getWhole } from '../../shell/api';
 import { send } from '../../shell/send';
 import type { SendResult } from '../../shell/send';
 import { openBigPhotos } from '../../shell/shared-scripts';
+import { savedPhotoBox } from './products';
 
 export interface ThumbView {
   video: boolean;
@@ -110,10 +111,11 @@ function viewOf(attachment: Attachment, attId: AttachmentId): ThumbView {
 }
 
 /** 증빙에 적힌 사진 가운데 아직 그리지 않은 것만 그린다. */
-function drawMissing(thumbs: HTMLElement, kind: string, ids: readonly AttachmentId[], found: ReadonlyMap<string, Attachment>): void {
+function drawMissing(sheet: HTMLElement, kind: string, ids: readonly AttachmentId[], found: ReadonlyMap<string, Attachment>): void {
   for (const id of ids) {
     const attachment = found.get(String(id));
-    if (attachment && !thumbs.querySelector(`[data-att-id="${id}"]`)) addThumb(thumbs, kind, viewOf(attachment, id));
+    const thumbs = savedPhotoBox(sheet, kind, id);
+    if (attachment && thumbs && !thumbs.querySelector(`[data-att-id="${id}"]`)) addThumb(thumbs, kind, viewOf(attachment, id));
   }
 }
 
@@ -122,10 +124,7 @@ async function drawSaved(sheet: HTMLElement, orderId: string, wanted: Record<'af
   // 그사이 다른 주문으로 창이 바뀌었으면 그리지 않는다.
   if (!answer.success || sheet.getAttribute('data-order-id') !== orderId) return;
   const found = new Map((answer.attachments ?? []).map((attachment) => [String(attachment.id), attachment]));
-  for (const kind of ['after', 'before'] as const) {
-    const thumbs = sheet.querySelector<HTMLElement>(`[data-foms-cgate-thumbs="${kind}"]`);
-    if (thumbs) drawMissing(thumbs, kind, wanted[kind], found);
-  }
+  for (const kind of ['after', 'before'] as const) drawMissing(sheet, kind, wanted[kind], found);
 }
 
 /** 창을 열 때 이미 올린 사진을 다시 그린다. 못 받아도 장수는 이미 보이므로 알리지 않는다. */

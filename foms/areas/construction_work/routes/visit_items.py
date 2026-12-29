@@ -13,6 +13,7 @@ from foms.core.clock import get_today_kst
 from foms.core.db import get_db
 from foms.core.order_doc import read_doc
 from foms.services.construction.my_drawings import my_item_refs
+from foms.services.construction.photo_products import photo_products
 from foms.services.erp_permissions import erp_construction_edit_required
 from foms.services.feature_flags import is_item_construction_done_enabled
 from foms.services.measurement.visit_check import normalize_visit_date
@@ -54,6 +55,7 @@ def api_construction_visit_items(order_id: int) -> Answer:
         "items": _mine_only(order, visit_candidates(sd, day_iso), day_iso) if split else [],
         "done": done_entries(sd) if split else [],
         "remaining_summary": remaining_summary(sd) if split else "",
+        "photo_products": photo_products(sd, get_db().get(User, session.get("user_id"))),
     }
     return jsonify({"success": True, "data": data, "error": None})
 

@@ -4,6 +4,7 @@ import { Refused } from '../../shell/api';
 import { uploadPhotos } from '../../shell/bridges/photos';
 import type { UploadOptions } from '../../shell/bridges/photos';
 import { ask } from '../../shell/hub';
+import { photoBox, pickedProduct } from './products';
 import { errorText, registerEvidence } from './save';
 import { applyEvidence, SHEET, showError } from './state';
 import { addThumb, finishThumb } from './thumbs';
@@ -47,8 +48,11 @@ class PhotoBatch {
   private readonly settled: boolean[];
   private queue: Promise<void> = Promise.resolve();
 
-  constructor(private readonly sheet: HTMLElement, private readonly orderId: string, private readonly kind: string, private readonly files: File[]) {
-    const thumbs = sheet.querySelector<HTMLElement>(`[data-foms-cgate-thumbs="${kind}"]`);
+  constructor(
+    private readonly sheet: HTMLElement, private readonly orderId: string, private readonly kind: string, private readonly files: File[],
+    private readonly product: string,
+  ) {
+    const thumbs = photoBox(sheet, kind, product);
     this.tiles = files.map((file) => thumbs && addThumb(thumbs, kind, { video: isVideo(file), src: previewUrl(file), full: '', name: file.name, attId: '' }));
     this.settled = files.map(() => false);
   }
@@ -63,7 +67,7 @@ class PhotoBatch {
   private async register(index: number, result: NonNullable<FileDone['result']>): Promise<void> {
     const id = result.success ? result.attachment?.id : undefined;
     if (!id) throw new Refused(String(result.message || result.error || ''), 0);
-    const evidence = await registerEvidence(this.orderId, this.kind, id);
+    const evidence = await registerEvidence(this.orderId, this.kind, id, this.product);
     const tile = this.tiles[index];
     if (tile) finishThumb(tile, String(id));
     applyEvidence(this.sheet, evidence);
@@ -85,7 +89,7 @@ class PhotoBatch {
   }
 }
 
-async function addPhotos(sheet: HTMLElement, kind: string, files: File[]): Promise<void> {
+async function addPhotos(sheet: HTMLElement, kind: string, files: File[], product: string): Promise<void> {
   const orderId = sheet.getAttribute('data-order-id');
   if (!orderId || !files.length) return;
   showError(sheet, '');
@@ -93,7 +97,7 @@ async function addPhotos(sheet: HTMLElement, kind: string, files: File[]): Promi
     showError(sheet, NOT_READY);
     return;
   }
-  const batch = new PhotoBatch(sheet, orderId, kind, files);
+  const batch = new PhotoBatch(sheet, orderId, kind, files, product);
   const options: UploadOptions & { quality: number } = {
     orderId,
     files,
@@ -115,6 +119,6 @@ export function onPhotoPicked(event: Event): void {
   const input = (event.target as Element).closest<HTMLInputElement>('[data-foms-cgate-input]');
   const sheet = input?.closest<HTMLElement>(SHEET);
   if (!input || !sheet) return;
-  void addPhotos(sheet, input.getAttribute('data-foms-cgate-input') ?? '', Array.from(input.files ?? []));
+  void addPhotos(sheet, input.getAttribute('data-foms-cgate-input') ?? '', Array.from(input.files ?? []), pickedProduct(sheet, input));
   input.value = '';
 }

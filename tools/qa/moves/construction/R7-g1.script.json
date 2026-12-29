@@ -53,7 +53,7 @@
         "static/js/construction/foms-cgate-thumbs.js:preview",
         "static/js/construction/foms-cgate-thumbs.js:remove as removeThumb",
         "static/js/construction/foms-cgate-thumbs.js:FomsCgateThumbs.init as initThumbs",
-        "static/js/construction/foms-cgate-thumbs.js:@158 as bindThumbs"
+        "static/js/construction/foms-cgate-thumbs.js:@156 as bindThumbs"
       ]
     }
   },

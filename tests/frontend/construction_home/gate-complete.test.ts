@@ -77,7 +77,7 @@ test('그사이 제품이 바뀌었으면 까닭을 남긴 채 목록을 다시 
     await world.open();
     world.server.on(VISIT, () => good({ split: true, items: [{ ref: 'c', name: '책장', precheck: true }] }));
     await world.tap(DONE_BUTTON);
-    expect(world.server.sentTo(VISIT)).toHaveLength(2);
+    expect(world.server.sentTo(VISIT)).toHaveLength(3);
     expect(errorOf(world)).toBe('제품이 바뀌었습니다.');
     expect(world.sheet.querySelectorAll('[data-foms-visit-item]')).toHaveLength(1);
   }, { rows: SPLIT, setup: splitReady });

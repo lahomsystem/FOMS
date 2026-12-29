@@ -169,6 +169,50 @@
   color: var(--foms-primary, #2563eb);
 }
 
+/* 공동 시공 — 제품마다 사진 칸. 칸 하나 = 제품 이름 · 맡은 사람 줄 + 사진 · 카메라 단추. */
+.foms-cgate-products[hidden],
+.foms-cgate-product__head[hidden] {
+  display: none;
+}
+
+.foms-cgate-product + .foms-cgate-product,
+.foms-cgate-product__head--shared {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--fld-line, #e7e2ee);
+}
+
+.foms-cgate-product__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  line-height: 1.4;
+  color: var(--fld-ink, #2e2a44);
+}
+
+.foms-cgate-product > .foms-cgate-product__head {
+  margin-bottom: 8px;
+}
+
+.foms-cgate-product__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.foms-cgate-product__who {
+  flex: none;
+  max-width: 45%;
+  margin-left: auto;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--fld-ink-3, #6c6686);
+}
+
+.foms-cgate-product__who.is-mine {
+  font-weight: 700;
+  color: var(--fld-action-text, #5443cf);
+}
+
 .foms-cgate-thumbs {
   display: flex;
   flex-wrap: wrap;

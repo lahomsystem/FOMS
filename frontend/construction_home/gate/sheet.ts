@@ -6,6 +6,7 @@ import { stopWhenRemoved } from '../../shell/screen';
 import { showVisitItems, submitComplete } from './complete';
 import { bindDrag, listenToDrag, stopDrag } from './drag';
 import { onPhotoPicked, prepareAlbumInputs } from './photos';
+import { mountProducts, resetProducts } from './products';
 import { orderUrl } from './save';
 import { bindSignature, clearSignature, saveSignature } from './signature';
 import { applyEvidence, COMPLETE, findSheet, setProgress, SHEET, showCount, showError } from './state';
@@ -23,6 +24,7 @@ interface Structured {
 /** 앞서 연 주문의 사진과 글을 남기지 않는다. */
 function resetSheet(sheet: HTMLElement): void {
   removeVisitItems(sheet);
+  resetProducts(sheet);
   for (const kind of ['before', 'after']) {
     const thumbs = sheet.querySelector(`[data-foms-cgate-thumbs="${kind}"]`);
     if (thumbs) setHtml(thumbs, NOTHING);
@@ -89,6 +91,7 @@ export function openCompleteGate(orderId: string): void {
   document.body.classList.add(PAGE_LOCK);
   listenToDrag();
   void loadEvidence(sheet, orderId);
+  void mountProducts(sheet, orderId);
   showVisitItems(sheet, orderId);
 }
 

@@ -10,14 +10,19 @@ from foms.areas.construction_work.service.requests import audit_construction
 from foms.areas.construction_work.service.visit_fail import evidence_reuse_blocked
 from foms.core.auth import get_user_by_id
 from foms.core.order_doc import read_doc
+from foms.services.construction.photo_products import forget_photo, remember_photo
 from models import Order, OrderAttachment, OrderEvent
 
 
 class Photo(NamedTuple):
-    """올리거나 뺄 사진 하나. `kind` 는 before(시공 전) · after(시공 뒤) · signature(서명)이다."""
+    """올리거나 뺄 사진 하나. `kind` 는 before(시공 전) · after(시공 뒤) · signature(서명)이다.
+
+    `item_ref` 는 공동 시공에서 사진을 올린 제품 칸이다. 고르지 않았으면 None.
+    """
 
     kind: str
     attachment_id: int
+    item_ref: Any = None
 
 
 class PhotoRefused(ValueError):
@@ -38,7 +43,7 @@ def read_photo(payload: dict[str, Any], kinds: tuple[str, ...]) -> Photo:
     if kind not in kinds:
         raise PhotoRefused("kind 값이 올바르지 않습니다.")
     try:
-        return Photo(kind, int(payload.get("attachment_id")))
+        return Photo(kind, int(payload.get("attachment_id")), payload.get("item_ref"))
     except (TypeError, ValueError):
         raise PhotoRefused("attachment_id 가 필요합니다.") from None
 
@@ -63,7 +68,9 @@ def add_photo(db: Any, order: Order, photo: Photo, user_id: Any) -> dict[str, An
         evidence["signed_by_name"] = user.name if user else "Unknown"
     elif photo.attachment_id not in evidence[photo.kind]:
         evidence[photo.kind].append(photo.attachment_id)
-    _put_evidence(order, evidence)
+    construction = _put_evidence(order, evidence)
+    if photo.kind == "after":
+        remember_photo(construction, order.structured_data, photo.attachment_id, photo.item_ref)
     _record(db, order, photo, user_id, event="CONSTRUCTION_EVIDENCE_ADDED", note=photo.kind)
     return evidence
 
@@ -77,7 +84,7 @@ def remove_photo(db: Any, order: Order, photo: Photo, user_id: Any) -> dict[str,
     if photo.attachment_id not in evidence[photo.kind]:
         return evidence
     evidence[photo.kind] = [kept for kept in evidence[photo.kind] if kept != photo.attachment_id]
-    _put_evidence(order, evidence)
+    forget_photo(_put_evidence(order, evidence), photo.attachment_id)
     _record(db, order, photo, user_id, event="CONSTRUCTION_EVIDENCE_REMOVED", note="remove_" + photo.kind,
             removed=True)
     return evidence
@@ -91,14 +98,15 @@ def _evidence_of(doc: dict[str, Any]) -> dict[str, Any]:
     return evidence
 
 
-def _put_evidence(order: Order, evidence: dict[str, Any]) -> None:
-    """주문 문서의 증빙 묶음을 바꿔 넣는다. 주문은 부른 쪽이 이미 잠가 두었고, 버전은 올리지 않는다."""
+def _put_evidence(order: Order, evidence: dict[str, Any]) -> dict[str, Any]:
+    """주문 문서의 증빙 묶음을 바꿔 넣고, 저장되기 전이라 더 고쳐도 되는 시공 칸을 돌려준다. 주문은 부른 쪽이 이미 잠가 두었고, 버전은 올리지 않는다."""
     doc = copy.deepcopy(read_doc(order.structured_data))
     construction = doc.get("construction") or {}
     construction["evidence"] = evidence
     doc["construction"] = construction
     order.structured_data = doc
     flag_modified(order, "structured_data")
+    return construction
 
 
 def _record(db: Any, order: Order, photo: Photo, user_id: Any, *, event: str, note: str, **more: bool) -> None:

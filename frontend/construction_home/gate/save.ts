@@ -33,9 +33,10 @@ export function errorText(error: unknown, fallback: string): string {
   return (error instanceof Refused && error.message) || fallback;
 }
 
-/** 올려 둔 첨부를 증빙(시공 전 · 시공 후 · 서명)에 넣고, 바뀐 증빙 묶음을 돌려준다. */
-export async function registerEvidence(orderId: string, kind: string, attachmentId: unknown): Promise<unknown> {
-  const result = await send<{ data?: unknown }>(orderUrl(orderId, 'construction/evidence'), jsonPost({ kind, attachment_id: attachmentId }));
+/** 올려 둔 첨부를 증빙(시공 전 · 시공 후 · 서명)에 넣고, 바뀐 증빙 묶음을 돌려준다. `product` 는 사진을 올린 제품 칸이다. */
+export async function registerEvidence(orderId: string, kind: string, attachmentId: unknown, product = ''): Promise<unknown> {
+  const body = { kind, attachment_id: attachmentId, ...(product && { item_ref: product }) };
+  const result = await send<{ data?: unknown }>(orderUrl(orderId, 'construction/evidence'), jsonPost(body));
   if (!result.ok) throw new Refused(failureText(result), result.status);
   return result.data.data || {};
 }

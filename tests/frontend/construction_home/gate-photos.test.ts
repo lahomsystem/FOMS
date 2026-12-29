@@ -62,7 +62,7 @@ test('여섯 장을 한꺼번에 골라도 모두 올라가고, 증빙에는 한
     expect(need(world.sheet, '[data-foms-cgate-count="after"]').textContent).toBe('6장');
   });
   expect(batches).toEqual([{ orderId: '77', files: photos(6).map((file) => file.name), folder: 'orders/77/construction', category: 'construction', quality: 0.8, useDirectUpload: false }]);
-  expect(requests).toHaveLength(7);
+  expect(requests).toHaveLength(8);
   expect(signals).toHaveLength(7);
 });
 
@@ -94,7 +94,7 @@ test.each<[string, unknown, string]>([
     await world.wait(0);
     expect([names(world, 'before'), errorOf(world)]).toEqual([0, text]);
   });
-  expect(requests).toHaveLength(1);
+  expect(requests).toHaveLength(2);
 });
 
 test.each<[string, Reply]>([
@@ -138,7 +138,7 @@ test('고르지 않은 사진의 답은 흘려버린다', async () => {
     batchOf(world).options.onFileDone({ entry: { originalFile: photos(1)[0] }, result: uploaded(1) });
     await world.wait(0);
   });
-  expect(requests).toHaveLength(1);
+  expect(requests).toHaveLength(2);
 });
 
 test('공용 올리기가 아직 없으면 새로 고쳐 달라고 한다', async () => {

@@ -10,9 +10,9 @@ import { nextTurn } from '../support/turn';
 const read = (path: string): string => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const SHEET_HTML = plainHtml(read('templates/construction_home/gate/sheet.html'));
 const WRITE = read('static/js/foms/foms-write.js');
-const HELPERS = ['foms-visit-items', 'foms-cgate-thumbs'].map((name) => read(`static/js/construction/${name}.js`));
+const HELPERS = ['foms-visit-items', 'foms-cgate-products', 'foms-cgate-thumbs'].map((name) => read(`static/js/construction/${name}.js`));
 const OLD_GATE = read('static/js/construction/foms-complete-gate.js');
-const OLD_NAMES = ['__FOMS_CGATE_BOUND', 'openCompleteGate', 'FomsVisitItems', 'FomsCgateThumbs', 'fomsMutationFetch', 'fomsUploadOrderAttachmentsBatch', 'fomsShowToast'];
+const OLD_NAMES = ['__FOMS_CGATE_BOUND', 'openCompleteGate', 'FomsVisitItems', 'FomsCgateProducts', 'FomsCgateThumbs', 'fomsMutationFetch', 'fomsUploadOrderAttachmentsBatch', 'fomsShowToast'];
 
 export const NOW = new Date('2026-12-16T09:00:00+09:00');
 export const STRUCTURED = 'GET /api/orders/77/structured';

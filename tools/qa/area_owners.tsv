@@ -422,6 +422,7 @@ foms/services/construction/drawing_glance.py	시공	construction_home	시공 휴
 foms/services/construction/my_drawings.py	공용 틀 · 로그인	core	시공 · 생산 · 출고가 함께 부른다
 foms/services/construction/pc_list_wait.py	시공	construction_home	
 foms/services/construction/phone_home.py	시공	construction_home	
+foms/services/construction/photo_products.py	공용 틀 · 로그인	core	시공 · 완료가 함께 부른다
 foms/services/construction/tablet_first.py	시공	construction_home	
 foms/services/construction/tablet_first_cells.py	시공	construction_home	
 foms/services/construction/tablet_view.py	시공	construction_home	
@@ -439,6 +440,7 @@ foms/services/cs/__init__.py	AS	옛 자리	옛 꾸러미 머리글
 foms/services/cs/completion_as_visits.py	완료	completion	
 foms/services/cs/completion_chosung_scan.py	완료	completion	
 foms/services/cs/completion_feed.py	완료	completion	
+foms/services/cs/completion_photo_groups.py	완료	completion	
 foms/services/cs/completion_remake_days.py	완료	completion	
 foms/services/cs/completion_work_days.py	완료	completion	
 foms/services/cs_agent/__init__.py	상담 AI · AI 직원	assistant	
@@ -1711,6 +1713,7 @@ static/js/construction/dayoff-mine.js	출고	dayoff	쉬는 날 화면
 static/js/construction/dayoff-sheet.js	출고	dayoff	
 static/js/construction/foms-as-done.js	시공	construction_home	
 static/js/construction/foms-as-left.js	시공	construction_home	
+static/js/construction/foms-cgate-products.js	시공	construction_home	
 static/js/construction/foms-cgate-thumbs.js	시공	construction_home	
 static/js/construction/foms-complete-gate.js	시공	construction_home	
 static/js/construction/foms-cons-undo.js	시공	construction_home	
@@ -1738,6 +1741,7 @@ static/js/cs/completion-cards.js	완료	completion
 static/js/cs/completion-day-rows.js	완료	completion	
 static/js/cs/completion-desk.js	완료	completion	
 static/js/cs/completion-feed.js	완료	completion	
+static/js/cs/completion-photo-groups.js	완료	completion	
 static/js/cs/completion-remake.js	완료	completion	
 static/js/cs/completion-settle.js	완료	completion	
 static/js/cs/completion-viewer.js	완료	completion	
