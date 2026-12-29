@@ -129,3 +129,11 @@ it('이름이나 고칠 것에 꺾쇠가 들어 있어도 적힌 글자 그대�
   expect(textOf(root, `${PHONE_LIST} .is-as .foms-cmp-card__name`)).toContain('<b>시험</b> & 손님');
   expect(textOf(root, `${PHONE_LIST} .is-as .foms-cmp-fix__body`)).toBe('<img src="x"> 자리');
 });
+
+it('공동 시공한 집은 폰 카드에 기사마다 맡은 제품을 적는다', async () => {
+  const { root } = await openField(order({
+    worker_count: 2, worker_items: [{ name: '시험기사가', items: ['안방장'] }, { name: '시험기사나', items: ['신발장'] }],
+  }));
+
+  expect(textsOf(root, `${PHONE_LIST} .foms-cmp-card__crew .foms-cmp-who`)).toEqual(['시험기사가 안방장', '시험기사나 신발장']);
+});

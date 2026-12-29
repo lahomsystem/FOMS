@@ -4,7 +4,7 @@ import { html, type Html } from '../../shell/html';
 import { itemsText } from './orders';
 import type { ViewerOrder } from './types';
 
-type Fact = readonly [label: string, value: string];
+type Fact = readonly [label: string, value: string | Html[]];
 
 export function orderPageUrl(orderId: number): string {
   return `/edit/${orderId}?open=erp-order`;
@@ -23,10 +23,17 @@ export function orderFacts(order: ViewerOrder, isAs: boolean): Record<'day' | 'w
   const day = isAs ? order.as_visit_date : order.construction_iso;
   return {
     day: [isAs ? 'AS 방문일' : '시공일', day ? dayWithWeekday(day) : '미정'],
-    workers: [isAs ? 'AS 기사' : '시공 기사', workers.join(' · ') || '미정'],
+    workers: isAs || !order.worker_items?.length
+      ? [isAs ? 'AS 기사' : '시공 기사', workers.join(' · ') || '미정']
+      : ['시공 기사', workerItems(order.worker_items)],
     sales: ['영업 담당', order.manager_name || '-'],
     items: ['품목', itemsText(order) || '-'],
   };
+}
+
+/** 공동 시공한 집: 기사마다 맡은 제품을 한 줄씩. */
+export function workerItems(rows: NonNullable<ViewerOrder['worker_items']>): Html[] {
+  return rows.map(({ name, items }) => html`<span class="foms-cmp-who"><span class="foms-cmp-who__name">${name || '시공자 미정'}</span> ${items.join(' · ')}</span>`);
 }
 
 export function factRows(facts: readonly Fact[]): Html[] {

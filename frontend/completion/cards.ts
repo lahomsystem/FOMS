@@ -1,5 +1,6 @@
 /** 폰 화면의 카드와 줄: 시공 기사 · 영업 · 관리자가 보는 집 하나씩. */
 import { html, NOTHING, type Html } from '../shell/html';
+import { workerItems } from './lib/detail';
 import { ICON } from './lib/icons';
 import { asText, asWorker, firstWorker, isAsDone, isAsOpen, itemsText, photosOf } from './lib/orders';
 import { AS_OPEN_CHIP, photoButton, photoCountChip, thumbInner } from './lib/parts';
@@ -23,8 +24,9 @@ function addressLine({ address }: Order): Html {
   return address ? html`<div class="foms-cmp-card__sub">${address}</div>` : NOTHING;
 }
 
-function crewLine(text: string): Html {
-  return html`<div class="foms-cmp-card__crew">${ICON.crew}${text}</div>`;
+/** 공동 시공이면 기사마다 맡은 제품을, 아니면 짧은 글을 적는다. */
+function crewLine({ worker_items: rows }: Order, text: string): Html {
+  return html`<div class="foms-cmp-card__crew">${ICON.crew}${rows?.length ? html`<div>${workerItems(rows)}</div>` : text}</div>`;
 }
 
 /** 시공 사진 네 칸. 다섯 장부터는 넷째 칸에 남은 장수를 적는다. */
@@ -65,7 +67,7 @@ export function todayCard(order: Order, canUpload: boolean): Html {
     ${cardTop('오늘', chips, order.id)}
     ${cardName(order)}
     ${addressLine(order)}
-    ${order.worker_count ? crewLine(`${order.worker_count}명 · ${firstWorker(order)}`) : ''}
+    ${order.worker_count ? crewLine(order, `${order.worker_count}명 · ${firstWorker(order)}`) : ''}
     ${constructionThumbs(order)}
     ${todayActions(order, canUpload)}
     <div class="foms-cmp-card__posted">${postedText(order)}</div>
@@ -131,7 +133,7 @@ export function salesWeekCard(order: Order): Html {
     ${cardTop(order.construction_label || '-', html`<span class="foms-cmp-chip">완료</span>`, order.id)}
     ${cardName(order)}
     <div class="foms-cmp-card__sub">${itemsText(order)}</div>
-    ${worker ? crewLine(`시공 기사 ${worker}`) : ''}
+    ${worker ? crewLine(order, `시공 기사 ${worker}`) : ''}
     ${constructionThumbs(order)}
     <button type="button" class="foms-cmp-btn is-as" data-cmp-as="${order.id}">${ICON.wrench}AS 접수</button>
   </article>`;

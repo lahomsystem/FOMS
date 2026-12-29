@@ -1,5 +1,5 @@
 /** 사진 크게 보기 창의 그림: 가운데 사진, 아래 작은 그림 줄, PC 에서만 보이는 오른쪽 칸. */
-import { factRows, memoBox, orderFacts, orderPageUrl } from './detail';
+import { factRows, memoBox, orderFacts, orderPageUrl, workerItems } from './detail';
 import { html, NOTHING, type Html } from '../../shell/html';
 import { asText, photosOf } from './orders';
 import { isVideo } from './parts';
@@ -125,6 +125,8 @@ export function viewerPanel(content: ViewerContent): Html {
     </div>
     ${hasMany ? html`<div class="foms-cmp-viewer__strip">${shots.map((one, i) => stripItem(one, i, index))}</div>` : ''}
     <div class="foms-cmp-viewer__memo">
+      ${isAs || !order.worker_items?.length ? '' : html`<div class="foms-cmp-viewer__memo-title">시공 기사</div>
+        <div class="foms-cmp-viewer__memo-body">${workerItems(order.worker_items)}</div>`}
       <div class="foms-cmp-viewer__memo-title">${isAs ? '고칠 것' : '기사님이 남긴 말'}</div>
       <div class="foms-cmp-viewer__memo-body">${memo || '없음'}</div>
     </div>

@@ -112,10 +112,10 @@ def _full_row(ids: dict) -> dict:
             "small_url": "/api/files/thumb/seed/signature_new.jpg", "signed_by_name": "시험서명인",
         },
         "photo_count": 0, "as_photo_count": 0,
-        "address": "서울 어딘가 1", "phone": "010-0000-0001", "workers": ["시험기사일"], "worker_count": 1,
+        "address": "서울 어딘가 1", "phone": "010-0000-0001", "workers": ["시험기사일"], "worker_count": 1, "worker_items": [],
         "as_workers": ["시험기사이", "시험기사삼"], "completed_at": "2026-12-14 14:30", "main_done": True,
         "completion_note": "서랍 레일 맞춤",
-        "remaining_summary": "12/14 시험 붙박이장 · 12/18 시험 신발장 · 12/14 제품 3 · 12/14 제품 4",
+        "remaining_summary": "",
         "construction_iso": "2026-12-14", "construction_label": "12-14(월)",
         "as_received_date": "2026-12-08", "as_completed_date": "2026-12-15",
         "as_visit_date": "2026-12-16", "as_visit_label": "오늘", "this_week": True,
@@ -166,7 +166,7 @@ def _empty_row(order_id: int) -> dict:
         "customer_name": "-", "manager_name": "-", "product_summary": "-", "items_label": "-",
         "as_content": "", "as_content_text": "", "construction_fail_history": [], "construction_photos": [],
         "signature": None, "photo_count": 0, "as_photo_count": 0, "address": "서울 어딘가 3", "phone": "",
-        "workers": [], "worker_count": 0, "as_workers": [], "completed_at": "", "main_done": False,
+        "workers": [], "worker_count": 0, "worker_items": [], "as_workers": [], "completed_at": "", "main_done": False,
         "completion_note": "", "remaining_summary": "", "construction_iso": "", "construction_label": "",
         "as_received_date": "", "as_completed_date": "", "as_visit_date": "", "as_visit_label": "",
         "this_week": False, "remake": None,
@@ -230,3 +230,51 @@ def test_error_answers_500_with_the_common_message_and_is_logged(client, boss, m
     assert (body["success"], body["error"]["code"]) == (False, "INTERNAL_ERROR")
     assert "시험 오류" not in res.get_data(as_text=True)
     assert logged == [True]
+
+
+def _uid(number: int) -> str:
+    """제품 번호. 36자가 아니면 번호로 치지 않는다."""
+    return f"00000000-0000-4000-8000-{number:012d}"
+
+
+def _joint_doc(shipment: dict, **more) -> dict:
+    items = [
+        {"uid": _uid(1), "product_name": "시험 안방장"}, {"uid": _uid(2), "product_name": "시험 신발장"},
+        {"uid": _uid(3), "product_name": "시험 화장대"}, {"uid": _uid(4), "product_name": "시험 책장"},
+        {"uid": _uid(5), "product_name": "시험 취소장", "cancel": {"at": "2026-12-01"}},
+    ]
+    return {"items": items, "schedule": {"construction": {"date": "2026-12-14"}},
+            "workflow": {"stage": "COMPLETED"}, "shipment": shipment, **more}
+
+
+_SPLIT = {_uid(1): ["시험기사일"], _uid(2): ["시험기사일", "시험기사이"], _uid(3): ["시험기사이"], _uid(4): [], _uid(5): ["시험기사삼"]}
+
+
+@pytest.mark.parametrize("shipment", [
+    {"construction_workers": ["시험기사일", "시험기사이"], "item_workers": _SPLIT},
+    # AS 를 받으면 시공자 칸이 비고 본 시공자 칸으로 옮겨진다.
+    {"construction_workers": [], "main_installers": ["시험기사일", "시험기사이"], "main_item_workers": _SPLIT},
+])
+def test_joint_installers_show_who_built_what(client, boss, shipment) -> None:
+    add_order(_joint_doc(shipment), status="COMPLETED", erp_construction_date="2026-12-14")
+    assert ask(client)["orders"][0]["worker_items"] == [
+        {"name": "시험기사일", "items": ["시험 안방장", "시험 신발장"]},
+        {"name": "시험기사이", "items": ["시험 신발장", "시험 화장대"]},
+        {"name": "", "items": ["시험 책장"]},
+    ]
+
+
+def test_joint_installers_without_a_split_stay_as_names(client, boss) -> None:
+    add_order(_joint_doc({"construction_workers": ["시험기사일", "시험기사이"]}), status="COMPLETED",
+              erp_construction_date="2026-12-14")
+    row = ask(client)["orders"][0]
+    assert (row["workers"], row["worker_items"]) == (["시험기사일", "시험기사이"], [])
+
+
+@pytest.mark.parametrize(("done", "left"), [
+    ({}, ""),  # 한 번에 끝낸 집에는 '시공 끝' 표시가 없다
+    ({_uid(1): {"date": "2026-12-14"}, _uid(2): {"date": "2026-12-14"}, _uid(3): {"date": "2026-12-14"}}, "12/14 시험 책장"),
+])
+def test_only_a_partly_built_order_has_something_left(client, boss, done, left) -> None:
+    add_order(_joint_doc({}, item_construction_done=done), status="COMPLETED", erp_construction_date="2026-12-14")
+    assert ask(client)["orders"][0]["remaining_summary"] == left

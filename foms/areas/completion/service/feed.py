@@ -16,8 +16,8 @@ from foms.services.construction.as_board import as_worker_names
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.as_schedule_link import read_as_visit_date
 from foms.services.orders import remake_state as rs
-from foms.services.orders.item_construction_done import remaining_summary
-from foms.services.shipment.main_installers import has_main, main_applies, main_names
+from foms.services.orders.item_construction_done import is_partial_open, remaining_summary
+from foms.services.shipment.main_installers import has_main, installer_products, main_applies, main_names
 from models import Order, OrderConstructionAttempt
 
 # 휴대폰 화면의 갈래: 시공팀은 field, 영업은 sales, 그 밖(관리자 · CS 등)은 boss. PC 는 갈래와 상관없이 같은 모양이다.
@@ -199,11 +199,13 @@ def row_extras(order: Order, sd: Any, attempt: dict[str, str] | None, today: dat
         "phone": (getattr(order, "phone", None) or "").strip(),
         "workers": workers,
         "worker_count": len(workers),
+        "worker_items": installer_products(sd),
         "as_workers": as_worker_names(sd),  # AS 에 나가는 기사(지금 시공자 칸) — AS 줄에만 쓴다
         "completed_at": attempt.get("completed_at", ""),
         "main_done": main_done(sd, construction_iso),
         "completion_note": attempt.get("completion_note", ""),
-        "remaining_summary": remaining_summary(sd),
+        # 한 번에 끝낸 집은 제품마다 '시공 끝' 표시가 없다. 나눠 시공하다 남은 집만 적는다.
+        "remaining_summary": remaining_summary(sd) if is_partial_open(sd) else "",
         "construction_iso": construction_iso,
         "construction_label": day_label(construction_iso, today),
         "as_received_date": getattr(order, "as_received_date", None) or "",
