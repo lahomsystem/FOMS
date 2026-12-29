@@ -27,11 +27,14 @@ from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.erp_display import _ensure_dict
+from foms.services.order_hold.access import enabled as asks_before_moving
+from foms.services.order_hold.gate import pass_hold
 from foms.services.orders.drawing_fix import blocked, factory_complete_blocked, per_drawing_numbers
 from foms.services.orders.drawing_factory import factory_done_entry, present_factories
 from foms.services.orders.order_transition_service import TransitionError
 from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
+from foms.services.production import floor_alarm
 from foms.services.production.complete_order import (
     FACTORY_COMPLETED_EVENT,
     FACTORY_UNCOMPLETED_EVENT,
@@ -136,6 +139,8 @@ def _write_mark(db: Any, order: Order, user: Any, factory: int, done: bool, body
 
     def _mutate(sess: Any, locked: list[Order]) -> dict[int, list[str]]:
         target = locked[0]
+        if done and _hold_active(_ensure_dict(target.structured_data))[0]:
+            pass_hold(sess, target, "PRODUCTION", user_id)
         sd = copy.deepcopy(_ensure_dict(target.structured_data))
         entry = write_factory_done(sd, factory, user) if done else None
         if not done:
@@ -178,9 +183,10 @@ def _final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks:
         db.rollback()
         return _transition_error_response(exc)
     if not result.replayed:
-        _apply_complete_side_effects(db, order, user, user_id, False, False, _is_rework_completion(sd), result.event_id,
+        _apply_complete_side_effects(db, order, user, user_id, False, _hold_active(sd)[0], _is_rework_completion(sd), result.event_id,
                                      audit=audit)
     db.commit()
+    floor_alarm.flush(db)
     sd = _ensure_dict(order.structured_data)
     return jsonify({"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "CONSTRUCTION", "final": True,
                                               "changed": True}, "error": None})
@@ -217,7 +223,7 @@ def finish_factory(db: Any, order_id: int, user: Any, body: dict[str, Any], idem
                 return _fail(409, "FACTORY_DONE_ALREADY", _done_by_other_message(sd, factory), factory=factory)
             return jsonify({"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION",
                                                       "final": False, "changed": False}, "error": None})
-        if _hold_active(sd)[0]:
+        if _hold_active(sd)[0] and not asks_before_moving():
             return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 글은 누른 사람에 맞춰(답 193)
         others = [f for f in present_factories(sd) if f != factory]
         final = all(factory_done_entry(sd, f) is not None for f in others)

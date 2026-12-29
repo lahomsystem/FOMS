@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Iterable, Optional
 
+from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.complete_order import (
     POLICY_PRODUCTION_COMPLETE,
     AuditFn,
@@ -52,6 +53,8 @@ from foms.areas.production_base.service.part_mark_rules import subject_particle
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.core.order_doc import editing
 from foms.core.order_doc import read_doc
+from foms.services.order_hold.access import enabled as asks_before_moving
+from foms.services.order_hold.gate import pass_hold
 from foms.services.orders.drawing_fix import blocked, blocked_entries, complete_blocked
 from foms.services.orders.gate_helpers import (
     idempotency_receipt_exists as _idempotency_receipt_exists,
@@ -154,6 +157,8 @@ def _write_mark(db: Any, order: Order, user: Any, group: DateGroup, done: bool, 
     action = DATE_COMPLETED_EVENT if done else DATE_UNCOMPLETED_EVENT
 
     def _mutate(sess: Any, locked: list[Order]) -> dict[int, list[str]]:
+        if done and hold_active(read_doc(locked[0].structured_data))[0]:
+            pass_hold(sess, locked[0], "PRODUCTION", user_id)
         with editing(locked[0]) as sd:
             if done:
                 entry = write_date_done(sd, group, user, source=SOURCE_BUTTON)
@@ -199,12 +204,13 @@ def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict
         db.rollback()
         return transition_error_response(exc)
     if not result.replayed:
-        is_rework = is_rework_completion(sd)
+        is_rework, was_held = is_rework_completion(sd), hold_active(sd)[0]
         with editing(order) as pressed:  # 단계 이동과 같은 트랜잭션 · 같은 버전에 쓴다
             write_date_done(pressed, group, user, source=SOURCE_BUTTON)
-        apply_complete_side_effects(db, order, user, user_id, False, False, is_rework, result.event_id, audit=audit)
+        apply_complete_side_effects(db, order, user, user_id, False, was_held, is_rework, result.event_id, audit=audit)
         merge_event_payload(db, result.event_id, {"final_date": group.day})
     db.commit()
+    floor_alarm.flush(db)
     return _ok(read_doc(order.structured_data), stage="CONSTRUCTION", final=True, changed=not result.replayed)
 
 
@@ -237,7 +243,7 @@ def _stopped(sd: dict[str, Any], user: Any, day: str, group: DateGroup, groups: 
         if alive.get("by") not in (None, getattr(user, "id", None)):
             return _fail(409, "DATE_DONE_ALREADY", _done_by_other_message(alive, day), date=day)
         return _ok(sd, stage="PRODUCTION", final=False, changed=False)
-    if hold_active(sd)[0]:
+    if hold_active(sd)[0] and not asks_before_moving():
         return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 누른 사람이 할 수 있는 일에 맞춘 글
     return _revising_fail(sd, group)
 

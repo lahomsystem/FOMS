@@ -32,6 +32,7 @@ from foms.areas.order_rules.service.transition_commands import (
     get_command,
 )
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.gate import pass_hold_on_move
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from foms.services.orders.final_drawing_gate import DRAWING_GATED_COMMANDS, handover_block
 from foms.services.sidefx_outbox import enqueue_side_effect
@@ -173,6 +174,8 @@ def _move_order(sess: Session, order: Order, move: _Move, captured: Dict[str, An
     axes_before = read_state_axes(order)
     actual_from = axis_value(axes_before, command.axis)
     _check_gates(order, move, actual_from)
+    # 보류를 풀며 문서를 고치므로 _write_axis 가 사본을 뜨기 전에 부른다
+    pass_hold_on_move(sess, order, command.axis, command.command_id, (actual_from, move.target_value), move.actor_user_id)
     axes_after = _write_axis(sess, order, move, actual_from)
     event = _record_event(sess, order, move, actual_from)
     outbox_id = _queue_effect(sess, order, move, actual_from, event)

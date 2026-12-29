@@ -4,12 +4,10 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
-from typing import Any, NamedTuple, Optional
+from typing import Any, Optional
 
-from foms.core.auth import log_access
 from foms.core.clock import now_utc_naive
 from foms.core.order_doc import editing, execute_order_mutation, lock_order_row, read_doc
-from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.order_hold.access import is_owned_by_partner
 from foms.services.order_hold.badge import match_badge
 from foms.services.order_hold.dates import can_set_date, clear_order_date, set_item_dates, set_order_date
@@ -27,26 +25,13 @@ from foms.services.order_hold.schemas import (
     ReleaseAsk,
     WaitAsk,
 )
-from foms.services.order_hold.scope import ALL, NONE, ON_HOLD, SOME, hold_scope, read_hold_doc, status_text
+from foms.services.order_hold.scope import ALL, NONE, SOME, hold_scope, read_hold_doc, status_text
+from foms.services.order_hold.settle import Actor, add_history, settle_status
 from foms.services.orders.construction_schedule import ScheduleWrite
-from foms.services.orders.hold_axis_release import reproject_legacy_status
 from foms.services.orders.item_construction_done import ItemLine, item_lines, order_construction_dates
-from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.order_transition_service import transition_order
 from foms.services.orders.state_axes import read_hold
-from models import Order, OrderEvent, User
-
-
-class Actor(NamedTuple):
-    """누른 사람과, 협력사 직원인지."""
-
-    user: User
-    is_partner: bool
-
-    @property
-    def memo_key(self) -> str:
-        """메모를 적는 칸. 협력사와 직원의 칸이 달라, 서로의 메모를 덮거나 협력사에 직원 메모를 보내지 않는다."""
-        return "partner_memo" if self.is_partner else "memo"
+from models import Order, OrderEvent
 
 
 def _lock(db: Any, order_id: int, version: int, is_held: bool) -> Order:
@@ -94,33 +79,6 @@ def _change(db: Any, order: Order, actor: Actor, event_type: str, write: Callabl
     return event
 
 
-def _settle_status(order: Order, before: Any) -> None:
-    """보류 범위에 맞게 ``order.status`` 를 다시 정한다. 전체 보류만 ``ON_HOLD`` 다.
-
-    ``before`` 는 보류하기 전의 글이다. 그것도 없고 단계도 모르는 옛 주문은 주문접수로 돌린다.
-    """
-    if hold_scope(order.structured_data) == ALL:
-        order.status = ON_HOLD
-        return
-    order.status = before
-    reproject_legacy_status(order)
-    if order.status != ON_HOLD:
-        return
-    with editing(order) as doc:
-        doc.setdefault("workflow", {})["stage"] = "RECEIVED"
-    sync_erp_flat_columns(order, order.structured_data)
-    order.status = "RECEIVED"
-
-
-def _record(order: Order, actor: Actor, event: OrderEvent, note: str, **facts: Any) -> None:
-    """이력과 감사에 같은 내용을 남긴다. 메모는 협력사에 보이면 안 되므로 남기지 않는다."""
-    kept = {key: value for key, value in facts.items() if value not in (None, "", [])}
-    kept["by_side"] = "partner" if actor.is_partner else "staff"
-    event.payload = {**event.payload, **kept}
-    message, user_id, fields = build_order_action_audit(order, event.event_type, actor.user.id, note=note or None, extra=kept)
-    log_access(message, user_id, **fields)
-
-
 def _some_names(doc: dict[str, Any], lines: list[ItemLine]) -> list[str]:
     """일부 보류면 멈춘 제품 이름, 전체면 빈 목록."""
     return names_of(lines) if hold_scope(doc) == SOME else []
@@ -152,8 +110,8 @@ def put_on_hold(db: Any, order_id: int, actor: Actor, ask: HoldAsk) -> list[Sche
         hold.update({key: value for key, value in ((actor.memo_key, ask.memo), ("was_construction_date", was)) if value})
         set_held_lines(doc, hold, lines)
         match_badge(doc, actor.user.name)
-    _settle_status(order, before)
-    _record(order, actor, event, ask.reason, stage=stage, items=_some_names(doc, lines), owner=owner, check_date=ask.check_date,
+    settle_status(order, before)
+    add_history(order, actor, event, ask.reason, stage=stage, items=_some_names(doc, lines), owner=owner, check_date=ask.check_date,
             was_construction_date=was)
     return [clear_order_date(db, order, actor.user)] if ask.clears_date else []
 
@@ -181,10 +139,10 @@ def keep_waiting(db: Any, order_id: int, actor: Actor, ask: WaitAsk) -> None:
             if ask.items is not None:
                 set_held_lines(doc, hold, lines)
             match_badge(doc, actor.user.name)
-        _settle_status(order, before)
+        settle_status(order, before)
 
     event = _change(db, order, actor, CHANGED_EVENT, write)
-    _record(order, actor, event, f"{ask.check_date} 다시 확인", check_date=ask.check_date,
+    add_history(order, actor, event, f"{ask.check_date} 다시 확인", check_date=ask.check_date,
             items=_some_names(read_doc(order.structured_data), lines))
 
 
@@ -215,7 +173,7 @@ def release(db: Any, order_id: int, actor: Actor, ask: ReleaseAsk) -> list[Sched
         written = (set_order_date(db, order, actor.user, ask.date) if is_whole
                    else set_item_dates(db, order, actor.user, freed, ask.date))
     names = [] if is_whole else names_of(freed)
-    _record(order, actor, event, ", ".join(names), items=names, items_left=names_of(left),
+    add_history(order, actor, event, ", ".join(names), items=names, items_left=names_of(left),
             construction_date=written.date if written else None, wish_date=ask.date if actor.is_partner else None)
     return [written] if written else []
 
@@ -228,7 +186,7 @@ def _keep_only(order: Order, actor: Actor, left: list[ItemLine]) -> None:
         hold = workflow["hold"] = {"reason": None, "stage": stage_of(order), **read_hold_doc(doc), "active": True}
         set_held_lines(doc, hold, left)
         match_badge(doc, actor.user.name)
-    _settle_status(order, before)
+    settle_status(order, before)
 
 
 def _release_all(db: Any, order: Order, actor: Actor) -> OrderEvent:
@@ -239,8 +197,8 @@ def _release_all(db: Any, order: Order, actor: Actor) -> OrderEvent:
         event = _change(db, order, actor, RELEASED_EVENT, lambda: None)
     with editing(order) as doc:
         match_badge(doc, actor.user.name)
-    _settle_status(order, order.status)
+    settle_status(order, order.status)
     return event
 
 
-__all__ = ["Actor", "keep_waiting", "put_on_hold", "release"]
+__all__ = ["keep_waiting", "put_on_hold", "release"]

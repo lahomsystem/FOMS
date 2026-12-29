@@ -20,6 +20,7 @@ from foms.areas.production_steps.service.order_request import (
     wrong_stage,
 )
 from foms.core.order_doc import read_doc
+from foms.services.order_hold.gate import pass_hold
 from foms.services.orders.confirm_drawing_gate import (
     confirm_exit_block,
     revision_in_flight_block,
@@ -82,6 +83,7 @@ def _open_run(req: OrderRequest, release_hold: bool, hold_was_active: bool, idem
     """단계는 그대로 두고 제작 회차를 연다."""
 
     def _mutate(sess: Any, orders: list[Order]) -> dict[int, list[str]]:
+        pass_hold(sess, orders[0], "PRODUCTION", req.user_id)  # 단계는 그대로여도 제작을 시작하는 일이라 묻는다
         apply_start_side_effects(sess, orders[0], req.user, req.user_id, release_hold, hold_was_active)
         sess.add(started_event(req.order_id, req.user_id))
         return {req.order_id: [f"ORDER_DETAIL:{req.order_id}", "ORDERS_INDEX"]}

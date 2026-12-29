@@ -146,8 +146,8 @@
   "foms/areas/production_base/service/order_write_helpers.py": {
    "about": "제작 시작 · 완료 · 보류 · 취소 API 가 함께 쓰는 막힘 판정과 저장 도우미.",
    "from": [
-    "foms/services/production/order_write_helpers.py:PRODUCTION_HOLD_HISTORY_CAP",
-    "foms/services/production/order_write_helpers.py:_append_hold_history as append_hold_history",
+    "foms/services/production/hold_history.py:PRODUCTION_HOLD_HISTORY_CAP",
+    "foms/services/production/hold_history.py:append_hold_history",
     "foms/services/production/order_write_helpers.py:_scope_hash as scope_hash",
     "foms/services/production/order_write_helpers.py:_request_hash as request_hash",
     "foms/services/production/order_write_helpers.py:_replay_from as replay_from",

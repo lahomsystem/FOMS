@@ -93,6 +93,12 @@
       "reason": "주문 보류를 걸고 바꾸고 푸는 한 곳. transition_order 와 execute_order_mutation 안에서만 쓰므로 버전 · 이력 · 감사가 함께 남는다."
     },
     {
+      "path": "foms/services/order_hold/settle.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-HOLD",
+      "reason": "보류를 끝내고 상태 글을 맞추는 한 곳. 단계를 넘기는 길이 자기 저장 안에서 부르므로, 넘기기가 실패하면 함께 되돌아간다."
+    },
+    {
       "path": "foms/services/order_hold/scope.py",
       "classification": "CANONICAL",
       "owner": "STATE-HOLD",

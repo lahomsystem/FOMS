@@ -31,11 +31,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.gate import pass_hold_on_move
 from foms.services.order_hold.scope import status_text
 from foms.services.orders.final_drawing_gate import DRAWING_GATED_COMMANDS, handover_block
 from foms.services.orders.draft_guard import ensure_order_promoted
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
-from foms.services.orders.items_construction_gate import ItemsConstructionOpen, items_gate_message
+from foms.services.orders.items_construction_gate import items_gate_message
 from foms.services.orders.revision import MutationResult, execute_order_mutation
 from foms.services.orders.state_axes import (
     AXIS_CONSTRUCTION,
@@ -49,6 +50,14 @@ from foms.services.orders.state_axes import (
     legacy_status_projection,
     read_state_axes,
 )
+from foms.services.orders.transition_errors import (
+    DrawingGateBlockedError,
+    InvalidTransitionError,
+    ItemsConstructionOpenError,
+    StageConflictError,
+    TransitionError,
+    UnknownTransitionCommandError,
+)
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import Order, OrderEvent
 
@@ -56,57 +65,6 @@ from models import Order, OrderEvent
 # source_domain 은 ORDER_EVENT 다(§2.3: "Order command notification/cache/geocode→ORDER_EVENT").
 # 전이가 만든 OrderEvent row 를 source 로 참조해 one-of FK 매트릭스를 만족한다.
 _SIDEFX_SOURCE_DOMAIN = "ORDER_EVENT"
-
-
-# --------------------------------------------------------------------------- #
-# 예외 (호출자는 status_code 로 HTTP 매핑; RevisionConflictError 는 helper 가 던진다)
-# --------------------------------------------------------------------------- #
-class TransitionError(RuntimeError):
-    """전이 계약 위반의 베이스(호출자는 ``status_code`` 로 HTTP 매핑)."""
-
-    status_code = 409
-    error_code = "TRANSITION_ERROR"
-
-
-class UnknownTransitionCommandError(TransitionError):
-    """registry 에 없는 command_id. silent no-op 금지 — 명시적 거부(422)."""
-
-    status_code = 422
-    error_code = "UNKNOWN_TRANSITION_COMMAND"
-
-
-class InvalidTransitionError(TransitionError):
-    """command 이 이 from/to 를 허용하지 않음(비인접 전이·잘못된 target). 409."""
-
-    status_code = 409
-    error_code = "INVALID_TRANSITION"
-
-
-class StageConflictError(TransitionError):
-    """actual axis 값이 caller 의 expected-from 과 불일치. 409(상태 불변)."""
-
-    status_code = 409
-    error_code = "STAGE_CONFLICT"
-
-    def __init__(self, axis: str, expected: Optional[str], actual: Optional[str]):
-        super().__init__(
-            f"{axis} expected-from {expected!r} but actual is {actual!r}."
-        )
-        self.axis = axis
-        self.expected = expected
-        self.actual = actual
-
-
-class DrawingGateBlockedError(TransitionError):
-    """고객컨펌→생산 전이 도면 방어선(2a-2) — 확정 전이면 DRAWING_STATUS, 최종 도면 덜 올림이면 FINAL_DRAWING_PENDING(2026-12-15). 409."""
-    status_code = 409
-    def __init__(self, message: str, code: str = "DRAWING_STATUS"):
-        super().__init__(message)
-        self.error_code = code
-
-
-class ItemsConstructionOpenError(ItemsConstructionOpen, TransitionError):
-    """부분 시공 중(남은 제품)인데 본 흐름을 CS · 완료로 옮기는 전이 — 잠금 아래 문지기(2단계 7절). 409."""
 
 
 # --------------------------------------------------------------------------- #
@@ -372,6 +330,7 @@ def transition_order(
         RevisionConflictError: If-Match(mutation_version) 불일치(409, helper 가 던짐).
         DraftNotPromotedError: 대상이 아직 승격하지 않은 ERP 초안(409 ``DRAFT_NOT_PROMOTED``).
         ItemsConstructionOpenError: 남은 제품 시공이 있는데 본 흐름 CS · 완료 목표(409, 뚫기 불가).
+        HoldStop: 보류한 주문인데 아직 고르지 않았거나(409) 고른 대로 할 수 없다(400 · 403).
     """
     command = get_command(command_id)
     now = now or now_utc_naive()
@@ -410,6 +369,7 @@ def transition_order(
                 raise DrawingGateBlockedError(block.reason, block.code)
         if command.axis == AXIS_MAIN and (items_block := items_gate_message(order.structured_data, actual_from, target_value)):
             raise ItemsConstructionOpenError(items_block, order_id=order.id)  # 관리자 뚫기로도 못 넘는다
+        pass_hold_on_move(sess, order, command.axis, command_id, (actual_from, target_value), actor_user_id)  # 보류를 풀 수 있어 사본보다 먼저
 
         # 2) axis canonical write(copy.deepcopy + flag_modified) + legacy projection 재계산.
         sd = copy.deepcopy(order.structured_data or {})

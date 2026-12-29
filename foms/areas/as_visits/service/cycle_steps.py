@@ -31,6 +31,7 @@ from foms.areas.as_visits.service.cycle_rules import (
 from foms.areas.as_visits.service.cycle_run import run_as_command, seal_billing_snapshot
 from foms.areas.as_visits.service.status import AS_COMPLETED, AS_IN_PROGRESS, AS_RECEIVED, cycle_status
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.gate import pass_hold_on_as_end
 from foms.services.orders.construction_finish_service import close_main_flow
 from foms.services.orders.revision import MutationResult
 from foms.services.orders.state_axes import read_main_stage
@@ -138,6 +139,7 @@ def complete_as_cycle(
     ``completed_date`` 는 사용자가 고른 완료일(``YYYY-MM-DD``); 생략하면 오늘(KST)이다.
     완료일과 그 시점 비용(``as_billing``) 판정은 cycle 스냅샷으로 봉인한다.
     ``expected_version`` 은 If-Match(mutation_version) 낙관 잠금이다(불일치면 409).
+    보류한 주문이 AS 와 함께 끝나면 먼저 묻는다(``HoldStop``).
     """
     now = now or now_utc_naive()
     note_str = require_text(note, field="완료 메모", min_len=0, max_len=MAX_NOTE)
@@ -155,7 +157,8 @@ def complete_as_cycle(
         return {"to": AS_COMPLETED}
 
     step = Step("AS_COMPLETE", POLICY_AS_COMPLETE, "AS_COMPLETED", allow_from)
-    result = _run_step(session, step, _change, order_id=order_id, actor_user_id=actor_user_id, now=now, **request)
+    result = _run_step(session, step, _change, order_id=order_id, actor_user_id=actor_user_id, now=now,
+                       before=lambda sess, order: pass_hold_on_as_end(sess, order, actor_user_id), **request)
     if not result.replayed:
         close_cs_left_after_as(session, order_id=order_id, actor_user_id=actor_user_id)
     return result

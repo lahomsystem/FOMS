@@ -12,7 +12,7 @@ from foms.core.db import get_db
 from foms.core.order_doc import RevisionError
 from foms.services.auth.partner_scope import partner_can_read_order
 from foms.services.order_hold.access import enabled
-from foms.services.order_hold.commands import Actor, keep_waiting, put_on_hold, release
+from foms.services.order_hold.commands import keep_waiting, put_on_hold, release
 from foms.services.order_hold.schemas import (
     HoldChanged,
     HoldInputError,
@@ -21,6 +21,7 @@ from foms.services.order_hold.schemas import (
     read_release_ask,
     read_wait_ask,
 )
+from foms.services.order_hold.settle import Actor
 from foms.services.order_hold.view import show_dialog
 from foms.services.orders.construction_schedule import ScheduleInputError, ScheduleWrite, finalize_schedule_notifications
 from foms.services.orders.order_transition_service import TransitionError

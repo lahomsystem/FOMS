@@ -141,12 +141,12 @@
       "about": "단계를 옮기는 명령의 이름과 그 명령이 바꾸는 축.",
       "from": [
         "foms/services/orders/order_transition_service.py:_SIDEFX_SOURCE_DOMAIN as SIDEFX_SOURCE_DOMAIN",
-        "foms/services/orders/order_transition_service.py:TransitionError",
-        "foms/services/orders/order_transition_service.py:UnknownTransitionCommandError",
-        "foms/services/orders/order_transition_service.py:InvalidTransitionError",
-        "foms/services/orders/order_transition_service.py:StageConflictError",
-        "foms/services/orders/order_transition_service.py:DrawingGateBlockedError",
-        "foms/services/orders/order_transition_service.py:ItemsConstructionOpenError",
+        "foms/services/orders/transition_errors.py:TransitionError",
+        "foms/services/orders/transition_errors.py:UnknownTransitionCommandError",
+        "foms/services/orders/transition_errors.py:InvalidTransitionError",
+        "foms/services/orders/transition_errors.py:StageConflictError",
+        "foms/services/orders/transition_errors.py:DrawingGateBlockedError",
+        "foms/services/orders/transition_errors.py:ItemsConstructionOpenError",
         "foms/services/orders/order_transition_service.py:_apply_main",
         "foms/services/orders/order_transition_service.py:_apply_logistics",
         "foms/services/orders/order_transition_service.py:_apply_hold as apply_hold",
@@ -170,8 +170,8 @@
     "foms/areas/order_rules/service/stage_moves.py": {
       "about": "단계의 앞뒤를 가리고 건너뛰어도 되는지 본다.",
       "from": [
-        "foms/services/orders/stage_override.py:STAGE_FORWARD_RANK",
-        "foms/services/orders/stage_override.py:MAIN_PIPELINE_CODES",
+        "foms/services/orders/main_stages.py:STAGE_FORWARD_RANK",
+        "foms/services/orders/main_stages.py:MAIN_PIPELINE_CODES",
         "foms/services/orders/stage_override.py:OVERRIDE_TARGET_CODES",
         "foms/services/orders/stage_override.py:AS_TARGET_TO_AXIS",
         "foms/services/orders/stage_override.py:OVERRIDE_ALLOWED_ROLES",
@@ -182,7 +182,7 @@
         "foms/services/orders/stage_override.py:AS_OVERLAY_BLOCK_MESSAGE",
         "foms/services/orders/stage_override.py:as_overlay_status",
         "foms/services/orders/stage_override.py:stage_forward_rank",
-        "foms/services/orders/stage_override.py:normalize_main_stage",
+        "foms/services/orders/main_stages.py:normalize_main_stage",
         "foms/services/orders/stage_override.py:normalize_override_target",
         "foms/services/orders/stage_override.py:classify_stage_move",
         "foms/services/orders/stage_override.py:requires_privileged_override",
@@ -196,7 +196,7 @@
     "foms/areas/order_rules/service/stage_override.py": {
       "about": "단계를 건너뛰어 옮긴다.",
       "from": [
-        "foms/services/orders/stage_override.py:_reopen_completed_stage_quest",
+        "foms/services/orders/stage_override_quest.py:reopen_completed_stage_quest as _reopen_completed_stage_quest",
         "foms/services/orders/stage_override.py:apply_stage_override"
       ]
     },

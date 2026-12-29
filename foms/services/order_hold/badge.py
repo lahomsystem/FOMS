@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from foms.services.order_hold.scope import ALL, hold_scope, read_hold_doc
-from foms.services.production.order_write_helpers import _append_hold_history
+from foms.services.production.hold_history import append_hold_history
 
 
 def match_badge(doc: dict[str, Any], user_name: Optional[str]) -> None:
@@ -22,6 +22,6 @@ def match_badge(doc: dict[str, Any], user_name: Optional[str]) -> None:
         hold = read_hold_doc(doc)
         production["hold"] = {"active": True, "reason": hold.get("reason") or "", "at": hold.get("held_at"), "by_name": user_name}
     else:
-        _append_hold_history(production, user_name)
+        append_hold_history(production, user_name)
         production["hold"] = {"active": False, "reason": "", "at": None, "by_name": None}
     doc["production"] = production

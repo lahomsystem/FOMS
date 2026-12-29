@@ -21,6 +21,9 @@ from foms.core.cache import invalidate_dashboard_caches_after_delete_transition
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_field_change
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.ask import HOLD_ONE_BY_ONE, held_note
+from foms.services.order_hold.gate import must_ask, needs_reason, pass_hold_on_write
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.order_create import OrderCreateError
 from models import Order
@@ -123,41 +126,57 @@ def _copy(db: Any, chosen: Chosen, notes: list[Note]) -> Optional[Count]:
 
 
 def _change_status(db: Any, chosen: Chosen, notes: list[Note]) -> Optional[Count]:
-    """고른 주문의 상태를 바꾼다. AS 접수 중이거나 시공할 제품이 남은 주문은 건너뛰고 몇 건인지 알린다."""
+    """고른 주문의 상태를 바꾼다. AS 접수 중이거나 시공할 제품이 남았거나 보류한 주문은 건너뛰고 알린다."""
     new_status = _status_code(chosen.action)
+    if needs_reason(new_status):
+        notes.append((HOLD_ONE_BY_ONE, 'warning'))
+        return None
     if new_status not in STATUS:
         notes.append((f"'{new_status}'는 유효하지 않은 상태입니다.", 'error'))
         return None
     orders = orders_by_number(db, [int(order_id) for order_id in chosen.order_ids])
-    done = failed = as_kept = items_open = 0
+    done = failed = 0
+    left: dict[str, list[int]] = {"as": [], "items": [], "held": [], "same": []}
     for order_id in chosen.order_ids:
         order = orders.get(int(order_id))
         if order is None:
             failed += 1
             continue
-        old_status = order.status
-        if open_as_outranks_main_status_write(order, new_status):
-            as_kept += 1
-        elif old_status == new_status:
-            continue
-        elif items_gate_blocks_locked(db, order, new_status):
-            items_open += 1
+        old_status = order.status  # 아래에서 주문을 잠그면 새로 읽히므로, 기록에 남길 상태는 먼저 적어 둔다
+        why_left = _why_left(db, order, new_status)
+        if why_left:
+            left[why_left].append(order.id)
         else:
             _write_status(db, order, order_id, (old_status, new_status), chosen.user_id)
             done += 1
-    if as_kept:
-        notes.append((f"AS 접수 중인 주문 {as_kept}건은 상태를 바꾸지 않았습니다. AS 표시는 그대로 남습니다.", 'warning'))
-    if items_open:
-        notes.append((f"남은 제품 시공이 있는 주문 {items_open}건은 상태를 바꾸지 않았습니다.", 'warning'))
+    if left["as"]:
+        notes.append((f"AS 접수 중인 주문 {len(left['as'])}건은 상태를 바꾸지 않았습니다. AS 표시는 그대로 남습니다.", 'warning'))
+    if left["items"]:
+        notes.append((f"남은 제품 시공이 있는 주문 {len(left['items'])}건은 상태를 바꾸지 않았습니다.", 'warning'))
+    if left["held"]:
+        notes.append((held_note(left["held"]), 'warning'))
     return Count(done, failed)
+
+
+def _why_left(db: Any, order: Order, new_status: str) -> str:
+    """이 주문의 상태를 바꾸지 않는 까닭. 바꿔도 되면 빈 글이다."""
+    if open_as_outranks_main_status_write(order, new_status):
+        return "as"
+    if order.status == new_status:
+        return "same"
+    if items_gate_blocks_locked(db, order, new_status):
+        return "items"
+    return "held" if must_ask(order, new_status) else ""
 
 
 def _write_status(db: Any, order: Order, order_id: str, change: tuple[str, str], user_id: Any) -> None:
     """주문 하나의 상태를 ``change`` 의 앞 값에서 뒤 값으로 바꾸고 기록을 남긴다."""
     old_status, new_status = change
+    pass_hold_on_write(db, order, new_status, user_id)
     # 출고 표시를 먼저 닫는다. 남겨 두면 바꾼 뒤에 '설치예정'이 되살아난다.
     close_logistics_before_main(db, order, new_status, actor_id=user_id)
     order.status = new_status
+    stay_on_hold(order)
     context = order_audit_context(order)
     message = describe_field_change(
         order_id=order_id, field="status", before=old_status, after=new_status, has_before=True, **context,

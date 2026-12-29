@@ -27,6 +27,9 @@ from foms.services.erp_sync_columns import sync_as_axis_column, sync_erp_flat_co
 from db import get_db
 from models import Order
 from foms.services.audit_message_display import FIELD_LABELS as AUDIT_FIELD_LABELS
+from foms.services.order_hold.ask import left_as_is_note
+from foms.services.order_hold.gate import pass_hold_on_write
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.state_axes import open_as_outranks_main_status_write
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.orders.construction_schedule import one_day_move_applies
@@ -451,6 +454,10 @@ def _read_edit_form_values(order, db):
     if status != (getattr(_o, 'status', None) or '') and items_gate_blocks_locked(db, _o, status):
         status = getattr(_o, 'status', None) or ''
         flash(f"{blocked_message(getattr(_o, 'structured_data', None))}. 주문 상태는 그대로 두고 나머지만 저장했어요.", 'warning')
+    # 이 폼은 물음 창을 띄울 수 없다. 보류한 주문의 단계를 바꾸거나 보류를 고르면 상태 글만 두고 나머지는 저장한다.
+    if status != (getattr(_o, 'status', None) or '') and (hold_note := left_as_is_note(_o, status)):
+        status = getattr(_o, 'status', None) or ''
+        flash(hold_note, 'warning')
     measurement_date = request.form.get('measurement_date', getattr(_o, 'measurement_date', None) or '')
     measurement_time = request.form.get('measurement_time', getattr(_o, 'measurement_time', None) or '')
     completion_date = request.form.get('completion_date', getattr(_o, 'completion_date', None) or '')
@@ -726,6 +733,7 @@ def edit_order(order_id):
             )
 
             if 'status' in changes:
+                pass_hold_on_write(db, order, status, session.get('user_id'))
                 # 본 단계로 바꿀 때는 물류 표시를 먼저 정식 전환으로 닫는다 — 남기면 '설치예정'이 되살아난다(2026-12-21).
                 close_logistics_before_main(db, order, status, actor_id=session.get('user_id'))
             setattr(order, 'received_date', received_date)
@@ -762,6 +770,8 @@ def edit_order(order_id):
             elif not is_cabinet_new:
                 setattr(order, 'cabinet_status', None)
             setattr(order, 'construction_type', construction_type_new)
+            if 'status' in changes:
+                stay_on_hold(order)
             site_address_jsonb_changed, sd_ledger_changes = _apply_edit_to_structured_data(
                 order, measurement_date, measurement_time, scheduled_date, customer_name, phone,
             )

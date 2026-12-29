@@ -45,6 +45,8 @@ from foms.services.as_content_safety import (
     load_order_structured_data_for_update as _load_order_structured_data_for_update,
 )
 from foms.services.erp_permissions import can_edit_erp
+from foms.services.order_hold.gate import HoldStop, pass_hold_on_write
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.as_log import append_system_log
 from models import Order
 
@@ -92,16 +94,21 @@ def update_order_field_from_payload(
         status_snapshot=status_snapshot, clean_name=clean_dict_like_name, read_key_header=read_key_header,
     )
     early = _answer_before_write(edit)
-    if early is not None:
-        return early
+    return _write_or_undo(edit, order_id) if early is None else early
+
+
+def _write_or_undo(edit: FieldEdit, order_id: Any) -> Answer:
+    """칸을 고친다. 고치지 못하면 되돌리고 까닭을 답한다."""
     try:
         return _write_field(edit)
+    except HoldStop:  # 되묻는 답과 되돌리기는 ``foms/platform/order_hold_question.py`` 가 맡는다
+        raise
     except ValueError as exc:
-        db.rollback()
+        edit.db.rollback()
         logger.warning(f"주문 #{order_id} 필드 업데이트 중단: {str(exc)}")
         return {"success": False, "message": str(exc)}, 409
     except Exception as exc:  # noqa: BLE001 — 무엇이 깨지든 되감고 화면이 읽을 수 있는 500 으로 답한다
-        db.rollback()
+        edit.db.rollback()
         logger.error(f"주문 #{order_id} 필드 업데이트 실패: {str(exc)}")
         return {"success": False, "message": f"오류 발생: {str(exc)}"}, 500
 
@@ -184,6 +191,8 @@ def _write_field(edit: FieldEdit) -> Answer:
     if refused is not None:
         return refused
     _save_doc(edit)
+    if field == "status" and not edit.transitioned:
+        stay_on_hold(order)
     record_change(edit)
     edit.db.commit()
     run_after_commit(edit)
@@ -212,6 +221,7 @@ def _move_status(edit: FieldEdit) -> Answer | None:
         if refused is not None:
             return refused
     if not edit.transitioned:
+        pass_hold_on_write(edit.db, edit.order, edit.value, edit.user_id)  # 보류를 풀 수 있어 주문 내용을 펴기 전에 묻는다
         # 열린 AS 가 있으면 단계만 옮기고 상태 칸의 AS 표시는 둔다.
         edit.as_overlay_kept = open_as_outranks_main_status_write(edit.order, edit.value)
     return None

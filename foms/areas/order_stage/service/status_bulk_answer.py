@@ -14,6 +14,7 @@ from foms.areas.order_stage.service.admin_override import (
     GATE_USE_CS_COMPLETE,
     Answer,
 )
+from foms.services.order_hold.gate import HOLD_CONFIRM
 
 OVERRIDE_REQUIRED = "blocked_override_required"
 AS_ORDERS = "blocked_as_orders"
@@ -24,6 +25,7 @@ STEPS_INCOMPLETE = "blocked_steps_incomplete"
 ITEMS_OPEN = "blocked_items_construction_open"
 COMPLETED = "blocked_completed"
 AS_KEPT = "as_overlay_kept"
+_HELD = "blocked_hold"
 
 #: 답에 싣는 목록의 이름과 차례.
 LISTS = (
@@ -63,6 +65,8 @@ class BulkResult:
 
     updated: int = 0
     lists: dict[str, list[Any]] = field(default_factory=lambda: {name: [] for name in LISTS})
+    #: 보류 중이라 먼저 물어볼 주문. 화면이 이 번호들에 ``hold_choice`` 를 붙여 다시 보낸다.
+    held: list[dict[str, Any]] = field(default_factory=list)
 
     def any_of(self, *names: str) -> bool:
         """이 목록들 가운데 하나라도 주문이 들어 있는가."""
@@ -74,6 +78,11 @@ def _message(result: BulkResult) -> str:
     notes = {name: text.format(count=len(result.lists[name])) for name, text in _NOTES if result.lists[name]}
     if OVERRIDE_REQUIRED in notes and result.updated == 0:
         notes[OVERRIDE_REQUIRED] = OVERRIDE_BLOCK_MESSAGE
+    if result.held:
+        as_kept = notes.pop(AS_KEPT, None)
+        notes[_HELD] = f"{len(result.held)}건은 보류 중이라 바꾸지 않았습니다."
+        if as_kept:
+            notes[AS_KEPT] = as_kept
     return " ".join(notes.values())
 
 
@@ -83,7 +92,8 @@ def bulk_answer(result: BulkResult, new_status: str) -> Answer:
     하나라도 바꿨으면 성공이다. 하나도 못 바꿨으면 역행 · 건너뛰기나 AS 는 403, 먼저 할 일이 남은 것은
     409 다. 완료 단추로 해야 해서 뺀 주문뿐이면 성공으로 답하고 안내 글만 붙인다.
     """
-    success = result.updated > 0 or not result.any_of(OVERRIDE_REQUIRED, AS_ORDERS, *_NOT_READY)
+    is_blocked = result.any_of(OVERRIDE_REQUIRED, AS_ORDERS, *_NOT_READY) or bool(result.held)
+    success = result.updated > 0 or not is_blocked
     payload = {
         "success": success,
         "updated": result.updated,
@@ -94,7 +104,11 @@ def bulk_answer(result: BulkResult, new_status: str) -> Answer:
     message = _message(result)
     if message:
         payload["message"] = message
+    if result.held:
+        payload[_HELD] = result.held
     if success:
         return payload, 200
-    not_ready = result.any_of(*_NOT_READY) and not result.any_of(OVERRIDE_REQUIRED)
+    if result.held:
+        payload["code"] = HOLD_CONFIRM
+    not_ready = (result.any_of(*_NOT_READY) or bool(result.held)) and not result.any_of(OVERRIDE_REQUIRED)
     return payload, 409 if not_ready else 403

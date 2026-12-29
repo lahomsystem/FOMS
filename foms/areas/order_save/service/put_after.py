@@ -19,6 +19,7 @@ from foms.core.jobs import enqueue_geocode_order_address
 from foms.services.notifications.drawing_order_change import finalize_drawing_order_change_alert
 from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
 from foms.services.notifications.production_change import finalize_production_change_alert
+from foms.services.order_hold.gate import keeping_hold
 
 
 def finish_save(
@@ -68,14 +69,15 @@ def _move_stage_for_measurement_date(db: Any, order: Any, order_id: int, form: P
         auto_body = {'auto': 'MEASUREMENT_DATE_CLEARED', 'order_id': order_id}
     else:
         return None
-    auto_stage_error = apply_canonical_main_stage(
-        db,
-        order,
-        auto_target,
-        actor_user_id=caller.user_id,
-        body=auto_body,
-        idempotency_key=idempotency_key_of(caller.idempotency_key, auto_body),
-    )
+    with keeping_hold():  # 저장은 이미 끝나 물어볼 수 없다. 보류는 그대로 둔다
+        auto_stage_error = apply_canonical_main_stage(
+            db,
+            order,
+            auto_target,
+            actor_user_id=caller.user_id,
+            body=auto_body,
+            idempotency_key=idempotency_key_of(caller.idempotency_key, auto_body),
+        )
     if auto_stage_error is None:
         db.commit()
     else:

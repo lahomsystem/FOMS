@@ -22,6 +22,7 @@ from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
 from foms.areas.order_rules.service.transition import transition_order
 from foms.areas.order_rules.service.transition_commands import StageConflictError, TransitionError
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.access import enabled as asks_before_moving
 from foms.services.orders.remake_service import close_on_forced_complete as close_remake_on_forced_complete
 from foms.services.orders.remake_state import REMAKE_ACTIVE_CODE, remake_open
 from foms.services.orders.state_axes import read_as_status
@@ -64,7 +65,7 @@ def cs_gate_code(order: Order, sd: dict[str, Any]) -> Optional[tuple]:
     missing = None if uses_regional_completion(order) else cs_quest_missing_teams(sd)
     if missing is not None:
         return ("QUEST_INCOMPLETE", {"missing_teams": missing})
-    if read_hold(order) == "HELD":
+    if read_hold(order) == "HELD" and not asks_before_moving():  # 켰으면 단계를 옮기기 앞에서 묻는다
         return ("HOLD_ACTIVE", {})
     if read_as_status(order) in ("RECEIVED", "IN_PROGRESS"):
         return ("AS_ACTIVE", {})

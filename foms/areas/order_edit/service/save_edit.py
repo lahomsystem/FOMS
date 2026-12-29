@@ -19,6 +19,8 @@ from foms.services.order_geocode import (
     clear_order_geocode_coords,
     reset_order_geocode_on_address_change,
 )
+from foms.services.order_hold.gate import pass_hold_on_write
+from foms.services.order_hold.settle import stay_on_hold
 from models import Order
 
 #: 폼에서 읽은 값의 이름. `read_form_values` 가 돌려주는 차례와 같다.
@@ -110,9 +112,12 @@ def save_form_edit(db: Session, order: Order, edit: FormEdit, form: Form, actor_
     """
     values, changes = edit.values, edit.changes
     if 'status' in changes:
+        pass_hold_on_write(db, order, values['status'], actor_id)
         # 물류 표시가 남아 있으면 바꾼 상태가 다시 '설치예정'으로 보인다. 그래서 먼저 닫는다.
         close_logistics_before_main(db, order, values['status'], actor_id=actor_id)
     _write_columns(order, edit)
+    if 'status' in changes:
+        stay_on_hold(order)
     cabinet_change = _write_cabinet(order, changes, 'is_cabinet' in form)
     order.construction_type = edit.construction_type
     site_changed, document_changes = apply_edit_to_structured_data(

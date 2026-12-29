@@ -12,7 +12,7 @@ from foms.areas.order_hold.routes.answers import (
 )
 from foms.core.auth import current_user
 from foms.services.auth.partner_scope import partner_required
-from foms.services.order_hold.commands import Actor
+from foms.services.order_hold.settle import Actor
 
 
 def _partner() -> Actor:

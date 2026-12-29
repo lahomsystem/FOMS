@@ -13,6 +13,7 @@ from foms.areas.order_rules.service.state_axes import read_hold, read_main_stage
 from foms.areas.order_rules.service.transition import transition_order
 from foms.areas.order_rules.service.transition_commands import TransitionError
 from foms.services.datetime_kst import get_today_kst
+from foms.services.order_hold.access import enabled as asks_before_moving
 from foms.services.orders.remake_state import remake_open
 from foms.services.orders.state_axes import read_as_status
 from models import Order
@@ -35,10 +36,12 @@ FINISH_GATE_MESSAGES = {
 def finish_gate_code(order: Any) -> Optional[str]:
     """시공 완료를 막아야 하면 그 코드, 아니면 None. 보류를 먼저 보고 AS 를 본다.
 
+    주문 보류 기능을 켰으면 보류로는 막지 않는다. 완료로 넘기기 바로 앞에서 묻는다.
+
     :param order: 주문. DB 를 더 읽지 않는다.
     :return: ``"HOLD_ACTIVE"`` · ``"AS_ACTIVE"`` 또는 None.
     """
-    if read_hold(order) == "HELD":
+    if read_hold(order) == "HELD" and not asks_before_moving():
         return "HOLD_ACTIVE"
     if read_as_status(order) in OPEN_AS_STATUSES:
         return "AS_ACTIVE"

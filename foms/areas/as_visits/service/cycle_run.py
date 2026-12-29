@@ -158,13 +158,24 @@ def restore_status_after_as_cancel(
     order.status = stage
 
 
+def _copy_to_change(order: Order, actor_user_id: int, now: datetime.datetime,
+                    legacy_bridge: bool, sd_hook: Optional[Callable[[Dict[str, Any]], None]]) -> Dict[str, Any]:
+    """고칠 문서 사본을 뜬다. 옛 AS 를 끌어올리고 부수 기록까지 남긴 사본이다."""
+    sd = copy.deepcopy(order.structured_data or {})
+    if legacy_bridge:
+        _open_legacy_bridge_cycle(sd, order, actor_user_id=actor_user_id, now=now)
+    if sd_hook is not None:
+        sd_hook(sd)
+    return sd
+
+
 def run_as_command(
     session: Session, *, order_id: int, actor_user_id: int, policy_id: str,
     event_type: str, apply: Callable[[Dict[str, Any], Order], Dict[str, Any]],
     scope_hash: str, request_hash: str, expected_version: Optional[int] = None,
     idempotency_key: Optional[str] = None, now: Optional[datetime.datetime] = None,
     sd_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
-    legacy_bridge: bool = False,
+    legacy_bridge: bool = False, before: Optional[Callable[[Session, Order], None]] = None,
 ) -> MutationResult:
     """AS cycle 전이를 원자 mutation 으로 감싼다(commit 은 호출자 소유).
 
@@ -180,16 +191,16 @@ def run_as_command(
     ``legacy_bridge`` 는 cycle 이 없는 레거시 AS 주문을 같은 tx 안에서 canonical 축으로
     끌어올린 뒤 전이를 진행한다(:func:`_open_legacy_bridge_cycle`). 기본 off — 켠 endpoint
     만 적용된다.
+
+    ``before(session, order)`` 는 문서 사본을 뜨기 전에 부른다. 주문 문서를 직접 고쳐도 된다.
     """
     now = now or now_utc_naive()
 
     def _mutate(sess: Session, orders: List[Order]) -> Dict[int, List[str]]:
         order = orders[0]
-        sd = copy.deepcopy(order.structured_data or {})
-        if legacy_bridge:
-            _open_legacy_bridge_cycle(sd, order, actor_user_id=actor_user_id, now=now)
-        if sd_hook is not None:
-            sd_hook(sd)
+        if before is not None:
+            before(sess, order)
+        sd = _copy_to_change(order, actor_user_id, now, legacy_bridge, sd_hook)
         payload = apply(sd, order)
         order.structured_data = sd
         flag_modified(order, "structured_data")

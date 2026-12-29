@@ -51,6 +51,10 @@ from foms.areas.order_stage.service.status_logistics import (
 from foms.core.auth import get_user_by_id, log_access
 from foms.services.audit_message_display import describe_field_change
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.access import enabled as asks_before_moving
+from foms.services.order_hold.ask import reason_needed_body
+from foms.services.order_hold.gate import needs_reason, pass_hold_on_write
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from models import Order, OrderEvent
@@ -110,7 +114,8 @@ def should_canonicalize_main_status(order: Order, new_status: str) -> bool:
     보내는 것은 본 단계끼리의 이동뿐이다. ERP 주문이고, 목표가 물류 판에 보이는 값(``COMPLETED`` ·
     ``SCHEDULED`` · ``AS_*`` · ``ON_HOLD`` · ``DELETED``)이 아닌 본 단계여야 하며, 주문에 물류 · 보류 ·
     AS · 삭제 표시가 하나도 없어야 한다. 표시가 있으면 :func:`legacy_status_projection` 이 그것을 먼저
-    읽어 ``order.status`` 가 목표와 어긋난다. 그런 주문은 상태 칸을 바로 쓰는 길에 둔다.
+    읽어 ``order.status`` 가 목표와 어긋난다. 그런 주문은 상태 칸을 바로 쓰는 길에 둔다. 주문 보류 기능을 켰으면
+    보류한 주문은 정식 전환으로 보낸다. 거기서 직원에게 묻고, 보류한 채 넘기면 상태 글도 보류로 남는다.
 
     Args:
         order: 대상 주문.
@@ -129,7 +134,7 @@ def should_canonicalize_main_status(order: Order, new_status: str) -> bool:
     return (
         axes.main in MAIN_PIPELINE_CODES
         and axes.logistics == "NONE"
-        and axes.hold == "NONE"
+        and (axes.hold == "NONE" or asks_before_moving())
         and axes.as_status == "NONE"
         and axes.deleted == "NONE"
     )
@@ -265,6 +270,7 @@ def _write_as_is(db: Any, write: StatusWrite, today: Callable[[], Any]) -> None:
     열린 AS 는 본 흐름 목표 쓰기를 이긴다. 단계만 옮기고 status 의 AS 표시는 두며, 그 값을 ``as_kept`` 에 남긴다.
     """
     order = write.order
+    pass_hold_on_write(db, order, write.new_status, write.user_id)
     write.as_kept = open_as_outranks_main_status_write(order, write.new_status)
     if not write.as_kept:
         order.status = write.new_status
@@ -273,6 +279,7 @@ def _write_as_is(db: Any, write: StatusWrite, today: Callable[[], Any]) -> None:
     document = getattr(order, "structured_data", None)
     write.stage_unwritten = bool(is_erp_order_record(order) and document and not isinstance(document, dict))
     _sync_erp_stage(order, write.new_status, write.user_id, db, bulk=write.bulk)
+    stay_on_hold(order)
 
 
 def move_stage(db: Any, write: StatusWrite, today: Callable[[], Any]) -> Answer | None:
@@ -346,6 +353,8 @@ def update_order_status_response(
         return {"success": False, "message": "필수 파라미터가 누락되었습니다."}, 400
     if new_status not in STATUS:
         return {"success": False, "message": "유효하지 않은 상태입니다."}, 400
+    if needs_reason(new_status):
+        return reason_needed_body(), 409
     order = find_order(db, order_id)
     answer = _answer_without_writing(order, new_status)
     if answer is not None:

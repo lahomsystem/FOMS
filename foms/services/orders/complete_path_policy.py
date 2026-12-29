@@ -18,6 +18,7 @@ from typing import Any, Optional
 
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_permissions import can_edit_erp
+from foms.services.order_hold.access import enabled as asks_before_moving
 from foms.services.orders.construction_dates import remaining_construction_note
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
@@ -187,7 +188,7 @@ def complete_block_reason(order: Any, user: Any):
         )
 
     order_id = getattr(order, "id", "")
-    if read_hold(order) == "HELD":
+    if read_hold(order) == "HELD" and not asks_before_moving():  # 켰으면 완료 단추를 누른 뒤에 묻는다
         return ("HOLD_ACTIVE", "보류 중인 주문은 완료할 수 없습니다. 보류를 먼저 풀어 주세요.",
                 _order_deeplink(order_id))
 

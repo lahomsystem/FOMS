@@ -19,6 +19,7 @@ from foms.services.auth.partner_scope import partner_approved, partner_can_read_
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.erp_policy import get_stage
+from foms.services.order_hold.gate import pass_hold
 from foms.services.orders.confirm_drawing_gate import confirm_exit_block, normalize_stage_code
 from foms.services.orders.drawing_confirm_partial import PartialConfirmError, PartialConfirmPlan, plan_partial_confirm
 from foms.services.orders.drawing_customer_send import drawing_round_info
@@ -69,7 +70,8 @@ def _order_to_approve(db, user: Any, order_id: int) -> tuple[Any, dict[str, Any]
         raise PartnerConfirmError("도면이 아직 확정되지 않았습니다. 저희 담당자에게 문의해 주세요.")
     if partner_approved(sd):
         raise PartnerConfirmError("이미 제작을 요청했습니다. 저희 도면팀이 최종 도면을 올리고 있습니다.")
-    return order, sd, stage_code
+    pass_hold(db, order, "PRODUCTION", user.id)  # 단계는 그대로여도 제작을 맡기는 일이라 묻는다
+    return order, copy.deepcopy(order.structured_data or {}), stage_code  # 보류를 풀었을 수 있어 다시 뜬다
 
 
 def _log_approval(db, order: Any, user: Any, drawing_round: Any, finals: list[Any], options_fingerprint: Any) -> None:
@@ -99,6 +101,7 @@ def approve_partner_drawing(db, user: Any, order_id: int, *, options: Any = None
 
     Raises:
         PartnerConfirmError: 주문 없음(404)·도면 확인 차례 아님·도면 미확정·이미 요청함(409).
+        HoldStop: 보류한 주문이라 먼저 물어야 하거나 고른 대로 할 수 없다.
     """
     order, sd, stage_code = _order_to_approve(db, user, order_id)
     try:

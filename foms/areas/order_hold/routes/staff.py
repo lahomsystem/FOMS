@@ -12,7 +12,7 @@ from foms.areas.order_hold.routes.answers import (
 )
 from foms.core.auth import current_user, login_required
 from foms.services.erp_permissions import erp_edit_required
-from foms.services.order_hold.commands import Actor
+from foms.services.order_hold.settle import Actor
 
 
 def _staff() -> Actor:

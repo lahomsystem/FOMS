@@ -184,6 +184,7 @@ _EVENT_TYPE_LABELS: dict[str, str] = {
     "ORDER_HELD": "주문 보류",
     "ORDER_HOLD_CHANGED": "보류 더 기다리기",
     "ORDER_HOLD_ITEMS_RELEASED": "제품 보류 해제",
+    "ORDER_HOLD_KEPT": "보류한 채 넘김",
     "ORDER_HOLD_RELEASED": "주문 보류 해제",
     "CONSTRUCTION_EVIDENCE_ADDED": "시공 증빙 등록",
     "DRAWING_STATUS_CHANGED": "도면 상태 변경",

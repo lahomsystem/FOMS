@@ -17,6 +17,9 @@ from foms.services.orders.estimate_defaults import (
     ERP_DRAFT_PLACEHOLDER_PHONE,
     ERP_DRAFT_PLACEHOLDER_PRODUCT,
 )
+from foms.services.order_hold.ask import HOLD_ONE_BY_ONE, held_note
+from foms.services.order_hold.gate import must_ask, needs_reason, pass_hold_on_write
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.state_axes import open_as_outranks_main_status_write
 from foms.services.orders.items_construction_gate import items_gate_blocks_locked
 from foms.services.orders.logistics_overlay import close_logistics_before_main
@@ -565,6 +568,15 @@ def add_order():
     return render_template('orders/add_order.html', today=today, current_time=current_time)
 
 
+def _write_bulk_status(db, order, new_status, user_id):
+    """목록 일괄 작업으로 상태 글을 바꾼다. 전체 보류한 채 넘기면 글은 다시 '보류'가 된다."""
+    pass_hold_on_write(db, order, new_status, user_id)
+    # 본 단계로 바꿀 때는 물류 표시를 먼저 정식 전환으로 닫는다 — 남기면 '설치예정'이 되살아난다(2026-12-21).
+    close_logistics_before_main(db, order, new_status, actor_id=user_id)
+    setattr(order, 'status', new_status)
+    stay_on_hold(order)
+
+
 @order_pages_bp.route('/bulk_action', methods=['POST'])
 @login_required
 @role_required(['ADMIN', 'MANAGER'])
@@ -638,6 +650,9 @@ def bulk_action():
 
         elif action.startswith('status_'):
             new_status = action.split('_', 1)[1]
+            if needs_reason(new_status):
+                flash(HOLD_ONE_BY_ONE, 'warning')
+                return redirect(url_for('order_pages.index', **get_preserved_filter_args(request.args)))
             if new_status in STATUS:
                 order_ids = [int(order_id) for order_id in selected_ids]
                 orders_by_id = {
@@ -646,6 +661,7 @@ def bulk_action():
                 }
                 as_kept_count = 0
                 items_open_count = 0
+                held_ids = []
                 for order_id in selected_ids:
                     order = orders_by_id.get(int(order_id))
                     old_status_val = getattr(order, 'status', None) if order is not None else None
@@ -659,10 +675,11 @@ def bulk_action():
                             db, order, new_status):
                         items_open_count += 1
                         continue
+                    if order is not None and old_status_val != new_status and must_ask(order, new_status):
+                        held_ids.append(order.id)
+                        continue
                     if order is not None and old_status_val != new_status:
-                        # 본 단계로 바꿀 때는 물류 표시를 먼저 정식 전환으로 닫는다 — 남기면 '설치예정'이 되살아난다(2026-12-21).
-                        close_logistics_before_main(db, order, new_status, actor_id=current_user_id)
-                        setattr(order, 'status', new_status)
+                        _write_bulk_status(db, order, new_status, current_user_id)
                         # AS 접수(AS_RECEIVED)로 바꿀 때도 scheduled_date(AS 방문일) 자동 입력하지 않음
                         bulk_context = order_audit_context(order)
                         log_access(
@@ -682,6 +699,8 @@ def bulk_action():
                     flash(f"AS 접수 중인 주문 {as_kept_count}건은 상태를 바꾸지 않았습니다. AS 표시는 그대로 남습니다.", 'warning')
                 if items_open_count:
                     flash(f"남은 제품 시공이 있는 주문 {items_open_count}건은 상태를 바꾸지 않았습니다.", 'warning')
+                if held_ids:
+                    flash(held_note(held_ids), 'warning')
             else:
                 flash("'" + new_status + "'" + '는 유효하지 않은 상태입니다.', 'error')
                 redirect_args = get_preserved_filter_args(request.args)

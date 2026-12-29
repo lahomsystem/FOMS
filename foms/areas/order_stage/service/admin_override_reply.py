@@ -207,6 +207,7 @@ def extended_bulk_response(
     user: Any, user_id: Any, skipped_same: list[int], not_found: list[int],
     skipped_as: Optional[list] = None, route: str = "orders.bulk_stage_override",
     audit_sink: Optional[Callable[..., Any]] = None, skipped_draft: Optional[list] = None,
+    blocked_hold: Optional[list] = None,
 ) -> Answer:
     """여러 건을 AS · 삭제 · 완료로 보낸다. 한 건이라도 막히면 모두 되감는다."""
     ask = _Ask(
@@ -236,5 +237,6 @@ def extended_bulk_response(
             "not_found": not_found,
             "mutation_receipt": None,
             **({"warning": AS_OVERLAY_BLOCK_MESSAGE} if skipped_as else {}),
+            **({"blocked_hold": blocked_hold} if blocked_hold else {}),
         },
     }, 200

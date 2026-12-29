@@ -22,6 +22,9 @@ from db import get_db
 from models import Order, OrderEvent, OrderMutationReceipt, ProductionRun, User
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.order_hold.access import enabled as asks_before_moving
+from foms.services.order_hold.gate import pass_hold
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.hold_axis_release import reproject_legacy_status
 from foms.services.orders.order_transition_service import (
     COMMAND_REGISTRY,
@@ -206,6 +209,7 @@ def _apply_production_hold_gate(
       - ``release_hold`` 가 True 면 같은 sd 안에서 :func:`_release_hold_in_sd`(네 길이 같이 쓰는 도우미 —
         ``production.hold`` · ``workflow.hold`` 둘 다, ``PRODUCTION_HOLD_TOGGLED``(via))로 풀고 None 을 반환한다(전이 진행).
         둘째 값이 True 면 호출부가 ``sd`` 를 주문에 넣은 뒤 ``order.status`` 를 축에서 다시 계산한다(사장님 답 76).
+    주문 보류 기능이 켜져 있으면 여기서 막거나 풀지 않는다. 다시 만들 것까지 고른 뒤에 :func:`pass_hold` 가 묻는다.
     보류가 없으면(또는 active 아님) 아무것도 하지 않고 None 을 반환한다 —
     ``release_hold`` 가 True 여도 무해하며 정상 전이한다.
 
@@ -223,7 +227,7 @@ def _apply_production_hold_gate(
     """
     production = sd.get("production")
     hold = production.get("hold") if isinstance(production, dict) else None
-    if not (isinstance(hold, dict) and hold.get("active")):
+    if not (isinstance(hold, dict) and hold.get("active")) or asks_before_moving():
         return None, False  # 보류 없음 → 정상 전이.
 
     if not release_hold:
@@ -410,7 +414,9 @@ def _apply_start_side_effects(db: Any, order: Order, user: Any, user_id: Any,
     """PRODUCTION_START 전이 후 same-tx side-effect: 보류해제 · history · run 발급(``start_run_in_sd``) · 감사 기록."""
     sd = copy.deepcopy(_ensure_dict(order.structured_data))
     hold_axis_released = False
-    if release_hold and hold_was_active:
+    if hold_was_active and not _hold_active(sd)[0]:  # 넘기기 전에 물어 이미 풀었다. 현장에 알리기만 한다
+        floor_alarm.note(db, "hold_released", order.id, user)
+    elif release_hold and hold_was_active:
         hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, "release_on_start",
                                                  user.name if user else None)
         floor_alarm.note(db, "hold_released", order.id, user)
@@ -418,7 +424,7 @@ def _apply_start_side_effects(db: Any, order: Order, user: Any, user_id: Any,
     if hold_axis_released:
         reproject_legacy_status(order)  # 보류 축을 풀었으니 ON_HOLD 대신 축에서 다시 계산(사장님 답 76)
     _audit_production(order, "PRODUCTION_STARTED", user_id,
-                      extra={"hold_released": bool(release_hold and hold_was_active)})
+                      extra={"hold_released": hold_was_active and not _hold_active(sd)[0]})
 
 
 def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
@@ -629,6 +635,7 @@ def api_production_start(order_id):
             # (a) 단계 무변경 — run 발급만 mutation 으로 감싼다(row lock·version++·receipt).
             def _mutate(sess: Any, orders: list[Order]) -> dict[int, list[str]]:
                 target = orders[0]
+                pass_hold(sess, target, "PRODUCTION", user_id)  # 단계는 그대로여도 제작을 시작하는 일이라 묻는다
                 _apply_start_side_effects(sess, target, user, user_id, release_hold, hold_was_active)
                 sess.add(started_event(order_id, user_id))
                 return {order_id: [f"ORDER_DETAIL:{order_id}", "ORDERS_INDEX"]}
@@ -708,6 +715,15 @@ def api_production_complete(order_id):
     user_id = session.get("user_id")
     return complete_production(get_db(), order_id, get_user_by_id(user_id), user_id, body, _idempotency_key(body),
                                audit=_audit_production, route="erp_orders_production.api_production_complete")
+
+
+def _pass_rework_hold(db: Any, order: Order, user: Any, user_id: Any) -> bool:
+    """수정 제작 앞에서 보류를 묻는다. 풀었으면 현장에 알리고, 보류한 채면 True 를 준다."""
+    was_held = _hold_active(_ensure_dict(order.structured_data))[0]
+    stays_held = pass_hold(db, order, "PRODUCTION", user_id)
+    if was_held and not _hold_active(_ensure_dict(order.structured_data))[0]:
+        floor_alarm.note(db, "hold_released", order.id, user)
+    return stays_held
 
 
 @erp_orders_production_bp.route("/<int:order_id>/production/rework", methods=["POST"])
@@ -809,6 +825,13 @@ def api_production_rework(order_id: int):
             db.rollback()
             return jsonify(refusal.body()), refusal.status
 
+        try:
+            stays_held = _pass_rework_hold(db, order, user, user_id)
+        except RevisionError as exc:
+            db.rollback()
+            return _transition_error_response(exc)
+        sd = _ensure_dict(order.structured_data)  # 보류를 풀었으면 문서가 새것이다
+
         wf = sd.get("workflow") or {}
         wf["stage"] = "PRODUCTION"
         wf["stage_updated_at"] = now_utc_naive().isoformat()
@@ -856,6 +879,8 @@ def api_production_rework(order_id: int):
             order.status = "PRODUCTION"
         if hold_axis_released:
             reproject_legacy_status(order)  # 보류 축을 풀었으니 ON_HOLD 대신 축에서 다시 계산(사장님 답 76)
+        if stays_held:
+            stay_on_hold(order)  # 상태 글을 바로 썼으니 전체 보류면 다시 보류로 둔다
         sync_erp_flat_columns(order, sd)
         # 버킷 = 단계 + run: 새 회차 run 을 열어야 보드가 제작중으로 잡는다(있으면 멱등 skip).
         _mint_current_production_run(db, order_id, sd)

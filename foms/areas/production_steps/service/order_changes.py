@@ -42,7 +42,9 @@ def apply_start_side_effects(db: Any, order: Order, user: Any, user_id: Any,
     """제작 시작 전이 뒤에 같은 트랜잭션에서 보류를 풀고 단계 기록 · 제작 회차 · 감사를 남긴다."""
     sd = copy.deepcopy(read_doc(order.structured_data))
     hold_axis_released = False
-    if release_hold and hold_was_active:
+    if hold_was_active and not hold_active(sd)[0]:  # 넘기기 전에 물어 이미 풀었다. 현장에 알리기만 한다
+        floor_alarm.note(db, "hold_released", order.id, user)
+    elif release_hold and hold_was_active:
         hold_axis_released = release_hold_in_sd(sd, db, order, user_id, "release_on_start",
                                                  user.name if user else None)
         floor_alarm.note(db, "hold_released", order.id, user)
@@ -50,7 +52,7 @@ def apply_start_side_effects(db: Any, order: Order, user: Any, user_id: Any,
     if hold_axis_released:
         reproject_legacy_status(order)  # 주문 진행 쪽 보류를 풀었으니 주문 상태를 다시 계산한다
     audit_production(order, "PRODUCTION_STARTED", user_id,
-                      extra={"hold_released": bool(release_hold and hold_was_active)})
+                      extra={"hold_released": hold_was_active and not hold_active(sd)[0]})
 
 
 def apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,

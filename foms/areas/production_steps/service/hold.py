@@ -18,6 +18,7 @@ from foms.areas.production_base.service.order_write_helpers import (
 )
 from foms.areas.production_steps.queries.orders import audit_production
 from foms.core.order_doc import read_doc
+from foms.services.order_hold.access import enabled as asks_before_moving
 from foms.services.orders.order_transition_service import transition_order
 from models import Order
 
@@ -37,11 +38,12 @@ def apply_production_hold_gate(
 
     보류 중인데 ``release_hold`` 가 아니면 409 답으로 막고, 맞으면 ``sd`` 안에서 보류를 푼다. 주문 진행 쪽 보류를 풀었으면
     부르는 쪽이 ``sd`` 를 주문에 넣은 뒤 ``order.status`` 를 다시 계산해야 한다.
+    주문 보류 기능이 켜져 있으면 아무것도 하지 않는다. 다시 만들 것까지 고른 뒤에 묻는다.
     """
     blocked = hold_block_response(sd, release_hold)
     if blocked is not None:
         return blocked, False
-    if not hold_active(sd)[0]:
+    if not hold_active(sd)[0] or asks_before_moving():
         return None, False
     hold_axis_released = release_hold_in_sd(sd, db, order, user_id, via, released_by)
     floor_alarm.note(db, "hold_released", order.id, actor)

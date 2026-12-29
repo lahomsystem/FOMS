@@ -43,6 +43,8 @@ from foms.areas.order_stage.service.status_common import idempotency_key_of
 from foms.areas.order_stage.service.status_gates import StatusWrite, shut_gates
 from foms.areas.order_trash.service.trash_mirror import invalidate_trash_caches, soft_delete_with_trash_mirror
 from foms.core.auth import get_user_by_id, log_access
+from foms.services.order_hold.ask import held_order, reason_needed_body
+from foms.services.order_hold.gate import must_ask, needs_reason
 from foms.services.production.part_marks_query import marks_by_order
 from models import Order
 
@@ -218,6 +220,9 @@ def _change_all(
         if blocked is not None:
             result.lists[blocked].append(int(order.id))
             continue
+        if must_ask(order, new_status):
+            result.held.append(held_order(order, user))
+            continue
         refusal = _change(db, write, result, today)
         if refusal is not None:
             return refusal
@@ -247,6 +252,8 @@ def bulk_update_order_status_response(
     refusal = _request_refusal(order_ids, new_status)
     if refusal is not None:
         return refusal
+    if needs_reason(new_status):
+        return reason_needed_body(), 409
     user = get_user_by_id(user_id)
     # 뚫을 수 있는 사람인지는 주문을 보기 전에 한 번만 본다.
     refusal = admin_override_error(user, data)

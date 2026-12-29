@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.gate import pass_hold_on_as_end
 from foms.services.orders.as_log import append_system_log
 from foms.services.orders.as_schedule_link import clear_link, read_link
 from foms.services.orders.construction_finish_service import close_main_flow
@@ -338,7 +339,7 @@ def _run_as_command(
     scope_hash: str, request_hash: str, expected_version: Optional[int] = None,
     idempotency_key: Optional[str] = None, now: Optional[datetime.datetime] = None,
     sd_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
-    legacy_bridge: bool = False,
+    legacy_bridge: bool = False, before: Optional[Callable[[Session, Order], None]] = None,
 ) -> MutationResult:
     """AS cycle 전이를 REV-00 원자 mutation 으로 감싼다(commit 은 호출자 소유).
 
@@ -354,11 +355,15 @@ def _run_as_command(
     ``legacy_bridge`` 는 cycle 이 없는 레거시 AS 주문을 같은 tx 안에서 canonical 축으로
     끌어올린 뒤 전이를 진행한다(:func:`_open_legacy_bridge_cycle`). 기본 off — 켠 endpoint
     만 적용된다.
+
+    ``before(session, order)`` 는 문서 사본을 뜨기 전에 부른다. 주문 문서를 직접 고쳐도 된다.
     """
     now = now or now_utc_naive()
 
     def _mutate(sess: Session, orders: List[Order]) -> Dict[int, List[str]]:
         order = orders[0]
+        if before is not None:
+            before(sess, order)
         sd = copy.deepcopy(order.structured_data or {})
         if legacy_bridge:
             _open_legacy_bridge_cycle(sd, order, actor_user_id=actor_user_id, now=now)
@@ -817,6 +822,7 @@ def complete_as_cycle(
     ``completed_date`` 는 사용자가 고른 완료일(``YYYY-MM-DD``); 생략하면 오늘(KST)이다.
     완료일과 그 시점 비용(``as_billing``) 판정은 cycle 스냅샷으로 봉인한다.
     ``expected_version`` 은 If-Match(mutation_version) 낙관 잠금이다(불일치면 409).
+    보류한 주문이 AS 와 함께 끝나면 먼저 묻는다(``HoldStop``).
     """
     now = now or now_utc_naive()
     note_str = _require_text(note, field="완료 메모", min_len=0, max_len=_MAX_NOTE)
@@ -843,6 +849,7 @@ def complete_as_cycle(
         event_type="AS_COMPLETED", apply=_apply, scope_hash=scope_hash,
         request_hash=request_hash, idempotency_key=idempotency_key, now=now,
         sd_hook=sd_hook, legacy_bridge=legacy_bridge,
+        before=lambda sess, order: pass_hold_on_as_end(sess, order, actor_user_id),
     )
     if not result.replayed:
         close_cs_left_after_as(session, order_id=order_id, actor_user_id=actor_user_id)

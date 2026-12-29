@@ -16,6 +16,7 @@ from foms.areas.order_rules.service.quest_policy import check_quest_approvals_co
 from foms.areas.order_rules.service.stage_moves import MAIN_PIPELINE_CODES
 from foms.areas.order_rules.service.state_axes import read_hold, read_main_stage, read_state_axes
 from foms.services.erp_permissions import can_edit_erp
+from foms.services.order_hold.access import enabled as asks_before_moving
 from foms.services.orders.remake_state import REMAKE_ACTIVE_CODE, remake_open
 from foms.services.orders.as_axis_read import read_as_status
 
@@ -121,7 +122,7 @@ def _quest_block(order: Any) -> Optional[tuple]:
 def _open_work_block(order: Any) -> Optional[tuple]:
     """보류 · AS · 재시공이 열려 있어 완료를 막으면 그 까닭."""
     order_id = getattr(order, "id", "")
-    if read_hold(order) == "HELD":
+    if read_hold(order) == "HELD" and not asks_before_moving():  # 켰으면 완료 단추를 누른 뒤에 묻는다
         return ("HOLD_ACTIVE", "보류 중인 주문은 완료할 수 없습니다. 보류를 먼저 풀어 주세요.",
                 _order_deeplink(order_id))
     if read_as_status(order) in OPEN_AS_STATUSES:

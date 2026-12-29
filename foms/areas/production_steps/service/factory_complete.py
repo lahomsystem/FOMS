@@ -32,6 +32,7 @@ from foms.areas.production_steps.queries.factory_complete import (
     factory_done_payload,
 )
 from foms.core.order_doc import read_doc
+from foms.services.order_hold.access import enabled as asks_before_moving
 from foms.services.orders.drawing_factory import factory_done_entry, present_factories
 from foms.services.orders.drawing_fix import (
     blocked,
@@ -124,7 +125,7 @@ def _is_last_factory(sd: dict[str, Any], factory: int) -> bool:
 def _complete_factory(db: Any, order: Order, user: Any, sd: dict[str, Any], body: dict[str, Any],
                       idem_key: Optional[str], *, factory: int, audit: AuditFn) -> Any:
     """보류 · 도면 수정 · 덜 끝난 파트가 없으면 공장을 완료한다. 마지막 공장이면 주문을 시공 대기로 넘긴다."""
-    if hold_active(sd)[0]:
+    if hold_active(sd)[0] and not asks_before_moving():
         return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))
     final = _is_last_factory(sd, factory)
     revising = _revising_fail(sd, factory, final)

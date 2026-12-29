@@ -9,7 +9,6 @@ from foms.core.clock import get_today_kst
 from foms.core.order_doc import read_doc
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.order_hold.access import is_owned_by_partner, staff_can_change
-from foms.services.order_hold.commands import Actor
 from foms.services.order_hold.dates import can_set_date, why_not_clear
 from foms.services.order_hold.items import held_lines, names_of
 from foms.services.order_hold.owners import HEAD_OFFICE, owner_choices
@@ -23,6 +22,7 @@ from foms.services.order_hold.reasons import (
     stage_of,
 )
 from foms.services.order_hold.scope import NONE, SOME, hold_scope, read_hold_doc
+from foms.services.order_hold.settle import Actor
 from foms.services.orders.construction_schedule import first_order_date
 from foms.services.orders.item_construction_done import item_lines
 from models import Order

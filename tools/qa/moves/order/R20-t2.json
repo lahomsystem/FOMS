@@ -15,7 +15,7 @@
         "foms/api/orders/stage_override.py:_json_error",
         "foms/api/orders/stage_override.py:_override_user",
         "foms/api/orders/stage_override.py:_parse_override_payload",
-        "foms/api/orders/stage_override.py:_parse_bulk_ids",
+        "foms/api/orders/stage_override_admin.py:parse_bulk_ids as _parse_bulk_ids",
         "foms/api/orders/stage_override.py:_apply_locked_overrides",
         "foms/api/orders/stage_override.py:_execute_bulk_override",
         "foms/api/orders/stage_override.py:_bulk_override_success",

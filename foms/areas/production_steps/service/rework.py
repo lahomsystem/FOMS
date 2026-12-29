@@ -9,6 +9,10 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.date_complete import clear_dates_for_keys
+from foms.areas.production_base.service.order_write_helpers import (
+    hold_active,
+    transition_error_response,
+)
 from foms.areas.production_base.service.rework_sheets import (
     ReworkPick,
     ReworkRefusal,
@@ -31,8 +35,10 @@ from foms.areas.production_steps.service.order_request import (
 )
 from foms.areas.remake.service.remake_state import remake_block_body
 from foms.core.clock import now_utc_naive
-from foms.core.order_doc import read_doc
+from foms.core.order_doc import RevisionError, read_doc
 from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.order_hold.gate import pass_hold
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.confirm_drawing_gate import revision_in_flight_block
 from foms.services.orders.hold_axis_release import reproject_legacy_status
 from foms.services.orders.state_axes import open_as_outranks_main_status_write
@@ -59,11 +65,15 @@ def start_rework(req: OrderRequest, *, release_hold: bool, reason: str) -> Rewor
     except ReworkRefusal as refusal:  # 바로 위에서 푼 보류도 함께 되돌린다
         raise Refused(refusal.body(), refusal.status, undo=True) from refusal
 
+    stays_held = _pass_hold(req)
+    sd = read_doc(req.order.structured_data)  # 보류를 풀었으면 문서가 새것이다
     _write_stage(sd, req.user, reason)
     count = _write_rework(sd, req.user_name, reason, pick)
     apply_pick(req.db, req.order, sd, pick, req.user, count=count)
     clear_dates_for_keys(sd, pick.keys if pick.entries else None)
     _store(req, sd, hold_axis_released)
+    if stays_held:
+        stay_on_hold(req.order)  # 상태 글을 바로 썼으니 전체 보류면 다시 보류로 둔다
     _record(req, reason, count, pick)
     return pick
 
@@ -75,6 +85,18 @@ def _check_before_rework(req: OrderRequest) -> None:
         raise Refused(blocked, 409)
     if req.order.erp_stage_code not in ("시공", "CONSTRUCTION"):
         req.check(wrong_stage("제작 완료일 때만 수정 제작을 시작할 수 있어요."), "INVALID_STAGE")
+
+
+def _pass_hold(req: OrderRequest) -> bool:
+    """보류한 주문이면 넘길지 묻고, 보류한 채 넘기면 True. 풀고 넘기면 현장에 알린다."""
+    was_held = hold_active(read_doc(req.order.structured_data))[0]
+    try:
+        stays_held = pass_hold(req.db, req.order, "PRODUCTION", req.user_id)
+    except RevisionError as exc:
+        raise Refused(*transition_error_response(exc), undo=True) from exc
+    if was_held and not hold_active(read_doc(req.order.structured_data))[0]:
+        floor_alarm.note(req.db, "hold_released", req.order_id, req.user)
+    return stays_held
 
 
 def _write_stage(sd: dict[str, Any], user: Any, reason: str) -> None:

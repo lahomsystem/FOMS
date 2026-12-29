@@ -59,6 +59,7 @@ from foms.services.orders.item_no_drawing import keep_item_no_drawing
 from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.shipment.packing_factory import strip_client_packing_state
 from foms.services.order_hold.scope import drop_gone_items
+from foms.services.order_hold.gate import keeping_hold
 from foms.services.orders.structured_item_uid import ensure_item_uids
 from foms.services.orders.structured_data_readers import (
     first_product_name_from_structured_data as _first_product_name_from_structured_data,
@@ -1891,14 +1892,15 @@ def api_put_order_structured(order_id):
         if auto_target is not None:
             from foms.api.orders.status import apply_canonical_main_stage
 
-            auto_stage_error = apply_canonical_main_stage(
-                db,
-                order,
-                auto_target,
-                actor_user_id=actor_user_id,
-                body=auto_body,
-                idempotency_key=None,
-            )
+            with keeping_hold():  # 저장은 이미 끝나 물어볼 수 없다. 보류는 그대로 둔다
+                auto_stage_error = apply_canonical_main_stage(
+                    db,
+                    order,
+                    auto_target,
+                    actor_user_id=actor_user_id,
+                    body=auto_body,
+                    idempotency_key=None,
+                )
             if auto_stage_error is None:
                 db.commit()
             else:

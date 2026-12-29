@@ -37,7 +37,7 @@ from foms.services.orders.as_axis_read import (  # AS 축 읽기 정본(잎 모�
     read_as_status,
 )
 from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
-from foms.services.orders.stage_override import (
+from foms.services.orders.main_stages import (
     MAIN_PIPELINE_CODES,
     normalize_main_stage,
 )

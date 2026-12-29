@@ -14,6 +14,7 @@ from foms.areas.production_base.service.part_mark_gates import (
 )
 from foms.areas.production_base.service.part_progress import complete_block_body
 from foms.core.clock import now_utc_naive
+from foms.services.order_hold.access import enabled as asks_before_moving
 from foms.services.orders.drawing_fix import (
     blocked,
     complete_blocked,
@@ -86,9 +87,12 @@ def hold_active(sd: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:
 
 
 def hold_block_response(sd: dict[str, Any], release_hold: bool):
-    """보류 중이고 ``release_hold`` 가 아니면 409 ``HOLD_ACTIVE`` 응답, 아니면 None."""
+    """보류 중이고 ``release_hold`` 가 아니면 409 ``HOLD_ACTIVE`` 응답, 아니면 None.
+
+    주문 보류 기능이 켜져 있으면 막지 않는다. 단계를 옮기기 바로 앞에서 보류한 채 넘길지 묻는다(``order_hold/gate.py``).
+    """
     active, hold = hold_active(sd)
-    if not active or release_hold:
+    if not active or release_hold or asks_before_moving():
         return None
     message = "보류 중인 주문이에요."
     reason = hold.get("reason")

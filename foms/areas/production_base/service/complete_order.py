@@ -109,7 +109,9 @@ def apply_complete_side_effects(db: Any, order: Order, user: Any, user_id: Any, 
             # 완료 취소가 이 값으로 '수정 제작을 끝낸 완료'였는지 알고, 그렇다면 수정 제작을 다시 켠다
             rework["completed_at"] = now_utc_naive().isoformat()
     hold_axis_released = False
-    if release_hold and hold_was_active:
+    if hold_was_active and not hold_active(sd)[0]:  # 넘기기 전에 물어 이미 풀었다. 현장에 알리기만 한다
+        floor_alarm.note(db, "hold_released", order.id, user)
+    elif release_hold and hold_was_active:
         hold_axis_released = release_hold_in_sd(sd, db, order, user_id, "release_on_complete",
                                                  user.name if user else None)
         floor_alarm.note(db, "hold_released", order.id, user)  # 커밋 전에는 적기만 한다

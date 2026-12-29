@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.complete_order import (
     FACTORY_COMPLETED_EVENT,
     FACTORY_UNCOMPLETED_EVENT,
@@ -16,6 +17,7 @@ from foms.areas.production_base.service.complete_order import (
 from foms.areas.production_base.service.factory_constants import factory_label
 from foms.areas.production_base.service.factory_marks import clear_factory_marks
 from foms.areas.production_base.service.order_write_helpers import (
+    hold_active,
     is_rework_completion,
     request_hash,
     scope_hash,
@@ -25,6 +27,7 @@ from foms.areas.production_base.service.order_write_helpers import (
 )
 from foms.core.order_doc import editing, execute_order_mutation
 from foms.core.order_doc import read_doc
+from foms.services.order_hold.gate import pass_hold
 from foms.services.orders.drawing_factory import factory_done_entry, present_factories
 from foms.services.orders.order_transition_service import TransitionError
 from foms.core.order_doc import RevisionError
@@ -45,6 +48,8 @@ def write_mark(db: Any, order: Order, user: Any, factory: int, done: bool, body:
     label = factory_label(factory)
 
     def _mutate(sess: Any, locked: list[Order]) -> dict[int, list[str]]:
+        if done and hold_active(read_doc(locked[0].structured_data))[0]:
+            pass_hold(sess, locked[0], "PRODUCTION", user_id)
         with editing(locked[0]) as sd:
             entry = write_factory_done(sd, factory, user) if done else None
             if not done:
@@ -85,9 +90,10 @@ def final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks: 
         db.rollback()
         return transition_error_response(exc)
     if not result.replayed:
-        apply_complete_side_effects(db, order, user, user_id, False, False, is_rework_completion(sd), result.event_id,
+        apply_complete_side_effects(db, order, user, user_id, False, hold_active(sd)[0], is_rework_completion(sd), result.event_id,
                                      audit=audit)
     db.commit()
+    floor_alarm.flush(db)
     sd = read_doc(order.structured_data)
     return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "CONSTRUCTION", "final": True,
                                               "changed": True}, "error": None}

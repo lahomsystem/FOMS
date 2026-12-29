@@ -41,6 +41,8 @@ from foms.areas.order_stage.service.status_logistics import (
     completed_logistics_response,
 )
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.ask import reason_needed_body
+from foms.services.order_hold.gate import needs_reason
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from foms.services.production.complete_move import production_complete_move_block
 
@@ -49,13 +51,16 @@ ROUTE_NAME = "orders.update_order_field"
 
 
 def answer_status_without_plain_write(edit: FieldEdit) -> Answer | None:
-    """상태 칸을 여느 칸처럼 쓰면 안 되는 세 경우를 먼저 답한다. 해당 없으면 None.
+    """상태 칸을 여느 칸처럼 쓰면 안 되는 경우를 먼저 답한다. 해당 없으면 None.
 
+    보류는 까닭 없이 걸지 않고 보류 창을 띄우게 한다.
     열린 AS 가 있으면 쓰지 않고 지금 상태로 답한다(거절이 아니다. 보드 체크리스트 저장은 여느 일이고,
     거절 배너는 저절로 닫혀 아무도 못 본다). 시공이 덜 끝난 제품이 있으면 뚫기로도 못 넘는다.
     완료는 CS 완료와 같은 길로만 쓴다.
     """
     db, order, value = edit.db, edit.order, edit.value
+    if needs_reason(value):
+        return reason_needed_body(), 409
     if as_overlay_outranks_status_write(order, value):
         return _status_answer(order)
     if items_gate_blocks_locked(db, order, value):

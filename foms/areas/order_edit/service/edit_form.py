@@ -11,6 +11,7 @@ from foms.areas.order_rules.service.construction_type import normalize_regional_
 from foms.areas.order_rules.service.item_construction_done import blocked_message
 from foms.areas.order_rules.service.items_construction_gate import items_gate_blocks_locked
 from foms.areas.order_rules.service.state_axes import open_as_outranks_main_status_write
+from foms.services.order_hold.ask import left_as_is_note
 from models import Order
 
 Form = Mapping[str, str]
@@ -90,6 +91,10 @@ def _status_to_write(order: Order, db: Session, form: Form, tell: Tell) -> str:
     if status != _now(order, 'status') and items_gate_blocks_locked(db, order, status):
         status = _now(order, 'status')
         tell(f"{blocked_message(getattr(order, 'structured_data', None))}. 주문 상태는 그대로 두고 나머지만 저장했어요.", 'warning')
+    # 이 폼은 물음 창을 띄울 수 없다. 보류한 주문의 단계를 바꾸거나 보류를 고르면 상태는 그대로 둔다.
+    if status != _now(order, 'status') and (hold_note := left_as_is_note(order, status)):
+        status = _now(order, 'status')
+        tell(hold_note, 'warning')
     return status
 
 

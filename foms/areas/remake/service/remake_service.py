@@ -16,6 +16,8 @@ from foms.areas.remake.service import remake_state as rs
 from foms.core.order_doc import editing, execute_order_mutation
 from foms.core.clock import get_today_kst, now_utc_naive
 from foms.services.notifications.drawing_order_change import format_spec_rows_display
+from foms.services.order_hold.access import enabled as asks_before_moving
+from foms.services.order_hold.gate import pass_hold
 from foms.services.orders.item_construction_done import (
     item_lines,
     order_construction_dates,
@@ -183,7 +185,10 @@ def register_remake(session: Session, *, order_id: int, actor_user_id: int, acto
         if read_as_status(order) in _OPEN_AS:
             raise RemakeError("AS_ACTIVE", "AS가 열려 있는 주문은 재시공을 접수할 수 없습니다.")
         if read_hold(order) == "HELD":
-            raise RemakeError("HOLD_ACTIVE", "보류 중인 주문은 재시공을 접수할 수 없습니다.")
+            if not asks_before_moving():
+                raise RemakeError("HOLD_ACTIVE", "보류 중인 주문은 재시공을 접수할 수 없습니다.")
+            pass_hold(sess, order, "CONSTRUCTION", actor_user_id)
+            sd.update(copy.deepcopy(order.structured_data))  # 보류를 풀었으면 고치던 사본에도 옮긴다
         items = _picked_items(sd, item_refs)
         shipment = _shipment(sd)
         # 처음 시공한 날 = 주문 시공일 가운데 가장 이른 날(접수한 날이 아니다 — 정산 화면 "처음 시공 M/D")

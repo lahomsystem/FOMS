@@ -10,6 +10,7 @@ from foms.areas.order_stage.service.status_bulk import bulk_update_order_status_
 from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.services.erp_display import get_today_kst
+from foms.services.order_hold.gate import HoldStop
 
 
 def _read_payload() -> Any:
@@ -26,6 +27,8 @@ def _answer(change: Callable[..., tuple[dict[str, Any], int]], failed: str) -> A
             idempotency_header=request.headers.get("Idempotency-Key"), get_today_kst_func=get_today_kst,
         )
         return jsonify(body), status
+    except HoldStop:  # 되묻는 답은 보류 주소가 만든다(되돌리기까지)
+        raise
     except Exception as exc:  # noqa: BLE001 — 무엇이 나든 되감고 그 글을 500 으로 답한다
         db.rollback()
         current_app.logger.error(f"{failed}: {str(exc)}")

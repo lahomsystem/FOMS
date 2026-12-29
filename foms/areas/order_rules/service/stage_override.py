@@ -25,6 +25,8 @@ from foms.areas.order_rules.service.stage_moves import (
 )
 from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.gate import pass_hold_on_write
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.as_axis_read import open_as_status_text
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status, stage_override_drawing_warning
 from foms.services.orders.stage_override_drawing import reopen_confirmed_drawing as _reopen_confirmed_drawing
@@ -170,6 +172,19 @@ def _write_workflow_stage(order: Order, change: _Override) -> dict[str, Any]:
     return undone
 
 
+def _what_changes(order: Order, change: _Override) -> dict[str, Any]:
+    """기록에 늘 남기는 값."""
+    return {
+        "from": change.from_code,
+        "to": change.to_code,
+        "mode": change.mode,
+        "reason": change.reason,
+        "manual": True,
+        # 덮기 전 상태 글을 남긴다. 단계만 남기면 지워진 AS 표시를 되살릴 근거가 없다
+        "from_status": str(getattr(order, "status", None) or "").strip(),
+    }
+
+
 def apply_stage_override(
     *,
     order: Order,
@@ -187,20 +202,14 @@ def apply_stage_override(
 
     :returns: 기록에 남긴 값(``from`` · ``to`` · ``mode`` · ``reason`` · ``from_status`` 와 있을 때만 싣는 칸들).
     :raises ValueError: 단계나 사유가 맞지 않을 때(화면에 보일 글).
+    :raises HoldStop: 보류한 주문인데 아직 고르지 않았거나(409) 고른 대로 할 수 없다(400 · 403).
     """
     ensure_order_promoted(order)
     change = _checked_override(order, to_stage, reason, user_id, user_name)
     items_closed = _close_items_or_block(order, change, db, close_remaining_items)
+    pass_hold_on_write(db, order, change.to_code, user_id)  # 보류를 풀 수 있어 상태 글과 문서를 읽기 전에 묻는다
     is_erp = is_erp_order_record(order)
-    # 덮기 전 상태 글을 남긴다. 단계만 남기면 지워진 AS 표시를 되살릴 근거가 없다
-    payload: dict[str, Any] = {
-        "from": change.from_code,
-        "to": change.to_code,
-        "mode": change.mode,
-        "reason": change.reason,
-        "manual": True,
-        "from_status": str(getattr(order, "status", None) or "").strip(),
-    }
+    payload = _what_changes(order, change)
     overlay_kept = open_as_status_text(order) if is_erp else ""
     sd_before = getattr(order, "structured_data", None)
     payload["drawing_status"] = effective_drawing_status(sd_before)
@@ -211,6 +220,7 @@ def apply_stage_override(
     if not overlay_kept:
         order.status = change.to_code
     undone = _write_workflow_stage(order, change) if is_erp else {}
+    stay_on_hold(order)
     extras["quest_reopened"] = undone.get("quest_reopened")
     extras["items_closed"] = items_closed
     extras["factories_reopened"] = undone.get("factories_reopened")

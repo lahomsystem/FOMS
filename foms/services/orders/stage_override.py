@@ -19,46 +19,20 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.order_hold.gate import pass_hold_on_write
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.as_axis_read import open_as_status_text
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status, stage_override_drawing_warning
 from foms.services.orders.draft_guard import ensure_order_promoted
 from foms.services.orders.stage_override_drawing import reopen_confirmed_drawing as _reopen_confirmed_drawing
+from foms.services.orders.stage_override_quest import reopen_completed_stage_quest as _reopen_completed_stage_quest
 from foms.services.orders.erp_policy_constants import STAGE_LABELS, STAGE_NAME_TO_CODE
 from foms.services.orders.items_construction_gate import close_remaining_items as _close_remaining_items
 from foms.services.orders.items_construction_gate import items_gate_blocks, items_open_error
+from foms.services.orders.main_stages import MAIN_PIPELINE_CODES, STAGE_FORWARD_RANK, normalize_main_stage
 from foms.services.production.factory_marks import clear_date_done
 from foms.services.production.factory_marks import clear_factory_marks
 from models import Order, OrderEvent
-
-# 메인 파이프라인만 (AS_*/DELETED/레거시 제외). structured PUT 가드와 동일.
-STAGE_FORWARD_RANK: dict[str, int] = {
-    "RECEIVED": 0,
-    "주문접수": 0,
-    "MEASURE": 1,
-    "실측": 1,
-    "DRAWING": 2,
-    "도면": 2,
-    "CONFIRM": 3,
-    "고객컨펌": 3,
-    "PRODUCTION": 4,
-    "생산": 4,
-    "CONSTRUCTION": 5,
-    "시공": 5,
-    "CS": 6,
-    "COMPLETED": 7,
-    "완료": 7,
-}
-
-MAIN_PIPELINE_CODES: tuple[str, ...] = (
-    "RECEIVED",
-    "MEASURE",
-    "DRAWING",
-    "CONFIRM",
-    "PRODUCTION",
-    "CONSTRUCTION",
-    "CS",
-    "COMPLETED",
-)
 
 #: 강제 변경이 갈 수 있는 목표 전부(ADMIN-OVERRIDE-01). 메인 8단계는 기존 그대로이고,
 #: AS 3종·DELETED 는 **ADMIN + admin_override** 가 있어야 하며 raw stage 쓰기가 아니라
@@ -133,24 +107,6 @@ def stage_forward_rank(raw: Any) -> int:
     if text in STAGE_LABELS and text in STAGE_FORWARD_RANK:
         return STAGE_FORWARD_RANK[text]
     return -1
-
-
-def normalize_main_stage(raw: Any) -> Optional[str]:
-    """메인 파이프라인 코드로 정규화. 불가하면 None."""
-    text = str(raw or "").strip()
-    if not text:
-        return None
-    if text in MAIN_PIPELINE_CODES:
-        return text
-    mapped = STAGE_NAME_TO_CODE.get(text)
-    if mapped in MAIN_PIPELINE_CODES:
-        return mapped
-    if text in STAGE_FORWARD_RANK:
-        # 한글 라벨 키 → 코드
-        for code in MAIN_PIPELINE_CODES:
-            if STAGE_FORWARD_RANK.get(code) == STAGE_FORWARD_RANK[text]:
-                return code
-    return None
 
 
 def normalize_override_target(raw: Any) -> Optional[str]:
@@ -279,55 +235,6 @@ def override_pins_stage(sd: Any, stage: str) -> bool:
     return str(marker.get("measurement_date") or "").strip() == structured_measurement_date(sd)
 
 
-def _reopen_completed_stage_quest(
-    sd: dict[str, Any], to_code: str, from_code: str, reason: str, at: str
-) -> Optional[str]:
-    """되돌아간 단계의 COMPLETED quest 1건을 다시 OPEN 으로 돌린다(regress 전용).
-
-    quest 를 그대로 두면 화면은 완료 배지만 그리고 승인 버튼이 없어 막다른 길이 된다
-    (2026-09-20 스테이징 #4382). quest.stage 는 코드('MEASURE')와 한글 라벨('실측') 두 가지로
-    저장돼 있어 둘 다 별칭으로 본다. 같은 단계 COMPLETED 가 여럿이면 표시 SSOT
-    (erp_quest_display) 와 같은 정렬 키로 가장 최근 1건만 되돌린다.
-
-    ``sd`` 는 셸 복사본이라 ``sd["quests"]`` 는 ORM 원본 리스트를 가리킨다 — 원본 리스트·원본
-    quest dict 를 제자리에서 바꾸지 않고 새 리스트·새 dict 를 만들어 재대입한다.
-
-    :param sd: 셸 복사된 structured_data(호출자가 ``dict(sd)`` 로 만든 것).
-    :param to_code: 되돌아간 단계 코드.
-    :param from_code: 떠나온 단계 코드(흔적으로 남긴다).
-    :param reason: 강제 변경 사유.
-    :param at: 단계 변경 시각(isoformat).
-    :returns: 되돌린 quest 의 단계 코드(``to_code``). 되돌린 게 없으면 None.
-    """
-    aliases = {to_code, STAGE_LABELS.get(to_code, "")} - {""}
-    quests = list(sd.get("quests") or [])
-    candidates = [
-        (i, q) for i, q in enumerate(quests)
-        if isinstance(q, dict) and q.get("stage") in aliases
-        and str(q.get("status") or "").upper() == "COMPLETED"
-    ]
-    if not candidates:
-        return None
-    index, quest = max(
-        candidates,
-        key=lambda item: str(
-            item[1].get("completed_at") or item[1].get("updated_at")
-            or item[1].get("created_at") or "1970-01-01T00:00:00"
-        ),
-    )
-    new_quest = {k: v for k, v in quest.items() if k != "completed_at"}
-    new_quest.update(
-        status="OPEN",
-        assignee_approval={},
-        team_approvals={},
-        updated_at=at,
-        reopened_by_override={"at": at, "from_stage": from_code, "reason": reason},
-    )
-    quests[index] = new_quest
-    sd["quests"] = quests
-    return to_code
-
-
 def apply_stage_override(
     *,
     order: Order,
@@ -359,6 +266,7 @@ def apply_stage_override(
     :raises ValueError: 검증 실패(메시지 한글)
     :raises DraftNotPromotedError: 아직 승격하지 않은 초안(잠금 아래 백스톱 — 409)
     :raises ItemsConstructionOpen: 남은 제품 시공이 있는데 CS · 완료 목표(409 ``ITEMS_CONSTRUCTION_OPEN``)
+    :raises HoldStop: 보류한 주문인데 아직 고르지 않았거나(409) 고른 대로 할 수 없다(400 · 403)
     """
     ensure_order_promoted(order)
     to_code = normalize_main_stage(to_stage)
@@ -377,6 +285,7 @@ def apply_stage_override(
     mode = classify_stage_move(from_code, to_code)
     if mode == "same":
         raise ValueError("현재와 동일한 단계로는 변경할 수 없습니다.")
+
     items_closed: list[str] = []
     # 이미 CS · 완료에서 떠나는 변경(완료 → CS 되돌리기 등)은 쉰다(검수 E2-1 · E2-4).
     if items_gate_blocks(getattr(order, "structured_data", None), to_code, current=from_code):
@@ -385,6 +294,8 @@ def apply_stage_override(
         items_closed = _close_remaining_items(
             order, user_id=user_id, user_name=user_name, reason=reason_clean, db=db,
         )
+
+    pass_hold_on_write(db, order, to_code, user_id)  # 보류를 풀 수 있어 상태 글과 문서를 읽기 전에 묻는다
 
     # 덮어쓰기 전 **실제 status** 를 잡아 payload 에 싣는다. from(=workflow.stage) 만
     # 남기면 AS overlay(AS_RECEIVED 등)가 흔적 없이 사라져 사고 후 복구 근거가 없다
@@ -439,6 +350,7 @@ def apply_stage_override(
         order.structured_data = sd
         flag_modified(order, "structured_data")
         sync_erp_flat_columns(order, sd)
+    stay_on_hold(order)
 
     payload = {
         "from": from_code,

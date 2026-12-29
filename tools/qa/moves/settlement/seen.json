@@ -4,6 +4,7 @@
   "foms/api/cs/settlement.py": ["ab630780c44469fb", "2f7f336c6d7ed31c"],
   "foms/api/cs/settlement_channel.py": ["e417b91639894147", "0049064a7b1022f0"],
   "foms/api/cs/settlement_deductions.py": ["9b1a6171225842d2", "341ec3ade9d86b21"],
+  "foms/services/order_hold/settle.py": ["8d5d405b05531e87", "e8b4b7f0acf8318c"],
   "foms/services/settlement_aggregation.py": ["be65bbf65164de31", "7c5c65f0eea3b0c6"],
   "foms/services/settlement_channel.py": ["7966ce27739ef3a4", "3038b0212548b0a4"],
   "foms/services/settlement_channel_access.py": ["6e7c30ddb16f4be6", "8b654e70efecab41"],

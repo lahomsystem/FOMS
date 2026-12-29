@@ -45,6 +45,7 @@ from foms.areas.order_stage.service.override_targets import (
     split_override_targets,
 )
 from foms.core.auth import log_access
+from foms.services.order_hold.ask import all_held_body, set_aside
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from models import Order, User
 
@@ -85,6 +86,7 @@ class _BulkPick:
     skipped_as: list[dict[str, Any]]
     skipped_draft: list[int]
     not_found: list[int]
+    blocked_hold: list[dict[str, Any]]
 
 
 def stage_override_response(
@@ -336,11 +338,13 @@ def _bulk_override_success(
     }
     if skipped_as:
         body["warning"] = AS_OVERLAY_BLOCK_MESSAGE
+    if pick.blocked_hold:
+        body["blocked_hold"] = pick.blocked_hold
     return {"success": True, "data": body}, 200, dict(outcome.headers)
 
 
 def _pick_bulk_orders(
-    db: Any, order_ids: list[int], to_code: str, kind: str, *, include_as: bool
+    db: Any, order_ids: list[int], to_code: str, kind: str, user: User, *, include_as: bool
 ) -> _BulkPick:
     """요청한 주문을 찾아 옮길 것과 뺄 것으로 나눈다."""
     found = db.query(Order).filter(Order.id.in_(order_ids)).all()  # perf-ok: request bulk id batch
@@ -351,14 +355,17 @@ def _pick_bulk_orders(
     ]
     ordered = [found_map[oid] for oid in order_ids if oid in found_map and oid not in skipped_draft]
     change, skipped_same, skipped_as = split_override_targets(ordered, to_code, kind, include_as=include_as)
+    change, blocked_hold = set_aside(change, to_code, user)
     return _BulkPick(
         change=change, skipped_same=skipped_same, skipped_as=skipped_as, skipped_draft=skipped_draft,
-        not_found=[oid for oid in order_ids if oid not in found_map],
+        not_found=[oid for oid in order_ids if oid not in found_map], blocked_hold=blocked_hold,
     )
 
 
 def _refuse_empty_pick(pick: _BulkPick) -> Answer:
     """옮길 주문이 하나도 없을 때 가장 알맞은 까닭으로 거절한다."""
+    if pick.blocked_hold:
+        return all_held_body(pick.blocked_hold), 409
     if pick.skipped_as:
         return _json_error(AS_OVERLAY_BLOCK_MESSAGE, 400)
     if pick.skipped_same and not pick.not_found:
@@ -421,7 +428,7 @@ def bulk_stage_override_response(db: Any, *, user_id: Any, read_payload: Callabl
     refused = _refuse_ids(order_ids)
     if refused is not None:
         return refused
-    pick = _pick_bulk_orders(db, order_ids, to_code, kind, include_as=ask.data.get("include_as") is True)
+    pick = _pick_bulk_orders(db, order_ids, to_code, kind, ask.user, include_as=ask.data.get("include_as") is True)
     refused = _refuse_pick(pick, to_code, ask.close_items)
     if refused is not None:
         return refused
@@ -431,6 +438,6 @@ def bulk_stage_override_response(db: Any, *, user_id: Any, read_payload: Callabl
             db, pick.change, kind=kind, to_code=to_code, override=ask.override, data=ask.data,
             user=ask.user, user_id=actor_id, skipped_same=pick.skipped_same,
             skipped_as=pick.skipped_as, not_found=pick.not_found, audit_sink=log_access,
-            skipped_draft=pick.skipped_draft,
+            skipped_draft=pick.skipped_draft, blocked_hold=pick.blocked_hold,
         )
     return _execute_bulk_override(db, ask, pick, actor_id)

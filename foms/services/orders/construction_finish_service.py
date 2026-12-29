@@ -20,6 +20,7 @@ from typing import Any, Optional
 from flask import jsonify
 
 from foms.services.datetime_kst import get_today_kst
+from foms.services.order_hold.access import enabled as asks_before_moving
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.orders.cs_complete_service import (
     apply_cs_complete_side_effects,
@@ -70,13 +71,15 @@ FINISH_GATE_MESSAGES = {
 def finish_gate_code(order: Any) -> Optional[str]:
     """시공 완료 업무 게이트 — 막히면 코드(보류 → AS 순서), 통과면 None.
 
+    주문 보류 기능을 켰으면 보류로는 막지 않는다. 완료로 넘기기 바로 앞에서 전이 엔진이 묻는다.
+
     Args:
         order: 대상 주문(추가 조회 없음).
 
     Returns:
         ``"HOLD_ACTIVE"`` · ``"AS_ACTIVE"`` 또는 None.
     """
-    if read_hold(order) == "HELD":
+    if read_hold(order) == "HELD" and not asks_before_moving():
         return "HOLD_ACTIVE"
     if read_as_status(order) in OPEN_AS_STATUSES:
         return "AS_ACTIVE"
