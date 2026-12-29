@@ -9,6 +9,7 @@
  * 같이 시공한 품목 줄(line.co_workers)은 아무도 안 고쳤으면 같이 한 분 줄도 똑같이 넣고(together FIRST — 안내 한 줄),
  * 누가 고친 뒤면 '같이 시공한 사람도 똑같이'(ALL) / '이 사람만'(ONE)을 꼭 고르게 한다(12-15 사장님 결정). 묶음은 서버가 다시 찾는다.
  * 하루 운임도 같은 집을 같이 시공한 분(하루의 freight_with)에게 같은 규칙으로 넣는다(12-29 사장님).
+ * 같이 시공한 분 운임이 그대로 남는 때(그날 간 집이 다름 · 되돌리기 · 두 분 체크로 잠김)는 창에 한 줄씩 알린다(12-29 사장님).
  */
 (function () {
   'use strict';
@@ -41,8 +42,26 @@
   /** 같이 시공한 다른 분들([{worker, override_entry_id}])과, 그 묶음에 이미 고친 줄이 있는지. */
   function coInfo(o) {
     var from = o.target === 'ITEM' ? o.line && o.line.co_workers : o.mates, co = Array.isArray(from) ? from : [];
-    var fixed = co.length > 0 && (!!o.entryId || co.some(function (c) { return !!c.override_entry_id; }));
-    return { list: co, fixed: fixed, names: co.map(function (c) { return c.worker; }).join(', '), what: o.target === 'ITEM' ? '줄' : '운임' };
+    var fixed = co.length > 0 && (!!o.entryId || co.some(function (c) { return !!c.override_entry_id || !!c.locked; }));
+    return { list: co, fixed: fixed, names: namesOf(co), locked: namesOf(co.filter(function (c) { return c.locked; })), what: o.target === 'ITEM' ? '줄' : '운임' };
+  }
+  function namesOf(co) { return co.map(function (c) { return c.worker; }).join(', '); }
+
+  /** 운임을 되돌려도 고친 그대로 남는 같이 시공한 분 안내. 없으면 빈 글(내역 창 [⋯]의 되돌리기도 쓴다). */
+  P.keptFreight = function (mates) {
+    var kept = namesOf((mates || []).filter(function (c) { return c.override_entry_id; }));
+    return kept ? kept + ' 님 운임은 고친 그대로 남으니, 필요하면 따로 되돌려 주세요.' : '';
+  };
+
+  /** 이 운임을 고치거나 되돌려도 같이 시공한 분 운임은 그대로인 때의 안내 줄들. */
+  function mateNotes(o, co) {
+    if (o.target !== 'FREIGHT') return [];
+    var apart = (o.apart || []).join(', '), out = [];
+    var kept = o.entryId ? P.keptFreight(co.list) : '';
+    if (co.locked) out.push(co.locked + ' 님 줄은 두 분이 체크해 잠겨 있습니다. 같이 고치려면 ' + co.locked + ' 님 줄의 [확인 풀기]를 먼저 눌러 주세요.');
+    if (apart) out.push('같이 시공한 ' + apart + ' 님은 그날 간 집이 달라 운임을 따로 계산합니다. 여기서 고쳐도 ' + apart + ' 님 운임은 바뀌지 않습니다.');
+    if (kept) out.push('[자동으로 되돌리기]는 ' + o.person.worker + ' 님 운임만 되돌립니다. ' + kept);
+    return out;
   }
 
   function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + won(Math.abs(n)) + '원'; }
@@ -116,6 +135,7 @@
     }
     function blockText(amt) {
       if (co.fixed && !together()) return '같이 시공한 분 ' + co.what + '도 똑같이 넣을지, 이 사람만 고칠지 먼저 골라 주세요.';
+      if (co.locked && together() === 'ALL') return co.locked + ' 님 줄이 잠겨 있어 같이 고칠 수 없습니다. [확인 풀기]를 먼저 누르거나 \'이 사람만\'을 골라 주세요.';
       if (!f.reason.value.trim()) return '고친 까닭을 한 줄 적어 주세요. 까닭이 있어야 저장할 수 있습니다.';
       if (!isFinite(amt)) return mode() === 'RATE_UNITS' ? '1자 단가와 자수는 0 이상, 나눌 사람 수는 1 이상의 정수로 넣어 주세요.' : '금액을 0원 이상으로 넣어 주세요.';
       if (mode() === 'AMOUNT' && hasAuto && amt === Number(o.auto)) {
@@ -165,6 +185,7 @@
             radio('ip-ov-together', 'ONE', '이 사람만', false));
           add(body, P.field('같이 시공한 ' + co.names + ' 님 ' + co.what, f.together));
         }
+        mateNotes(o, co).forEach(function (text) { add(body, el('p', 's-ip-hint', text)); });
         f.amount = P.input('num', o.current, '');
         f.amountWrap = P.field('금액 (원)', f.amount);
         f.reason = P.textarea('', '예) 계단이 좁아 2시간 더 걸림 — 기사님과 통화 확인');
@@ -234,7 +255,7 @@
       var note = fr ? (d.far_km != null ? '가장 먼 현장 ' + d.far_km + 'km → 운임표대로 =' : '운임표대로 =')
         : '그날 ' + P.units(d.units) + '자 → ' + (P.dayMinText ? P.dayMinText(d) : '5자') + '까지 채움 =';
       openFix(ctx, { target: target, person: person, day: d.day, auto: fr ? d.freight_auto : d.fill_auto,
-        current: fr ? d.freight : d.fill, entryId: fr ? d.freight_entry_id : d.fill_entry_id, mode: 'AMOUNT', autoNote: note, mates: fr ? d.freight_with : null });
+        current: fr ? d.freight : d.fill, entryId: fr ? d.freight_entry_id : d.fill_entry_id, mode: 'AMOUNT', autoNote: note, mates: fr ? d.freight_with : null, apart: fr ? d.freight_apart : null });
     });
   };
 

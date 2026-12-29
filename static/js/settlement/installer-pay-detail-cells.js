@@ -44,13 +44,13 @@
     return b;
   }
 
-  function undoButton(ctx, p, day, entryId, what) {
+  function undoButton(ctx, p, day, entryId, what, mates) {
     var b = el('button', 's-ipp-addbtn s-ipp-undo', what + ' 자동으로 되돌리기');
     b.type = 'button';
     b.addEventListener('click', function () {
       P.askReason(ctx, {
         title: what + ' 자동으로 되돌리기', sub: p.worker + ' · ' + P.shortDay(day), okText: '되돌리기',
-        line: '직접 고친 금액을 지우고 자동으로 셈한 금액으로 돌립니다.',
+        line: '직접 고친 금액을 지우고 자동으로 셈한 금액으로 돌립니다.' + (P.keptFreight && P.keptFreight(mates) ? ' ' + P.keptFreight(mates) : ''),
         run: function (reason) { return P.request('POST', ctx.urls.entries + '/' + entryId + '/void', { reason: reason }); },
       });
     });
@@ -58,13 +58,13 @@
   }
 
   /** 직접 고친 금액 밑: 원래 금액(줄 그음) · '직접 고침' 알약 · [자동으로 되돌리기]. 시공비 · 운임 · 5자 채움이 같은 모양. */
-  function overridden(ctx, p, day, auto, entryId, what, rec, verb) {
+  function overridden(ctx, p, day, auto, entryId, what, rec, verb, mates) {
     var box = el('span', 's-ipp-ovr');
     var was = small('');
     add(was, el('s', '', won(auto)), ' 원래 금액');
     var tip = what + '을 직접 고쳤습니다. 자동으로 셈한 금액은 ' + (auto == null ? '없음' : won(auto) + '원') + '입니다.';
     add(box, was, add(el('span', 's-ipp-ovrrow'), P.chip('직접 고침', 'edit', tip)), P.editedNote && P.editedNote([{ rec: rec, what: verb }]));   // 고친 사람 · 시각(installer-pay-detail-edited.js)
-    if (P.canWrite(ctx, day) && entryId) box.appendChild(undoButton(ctx, p, day, entryId, what));
+    if (P.canWrite(ctx, day) && entryId) box.appendChild(undoButton(ctx, p, day, entryId, what, mates));
     return box;
   }
 
@@ -221,7 +221,7 @@
       c.appendChild(money(ctx, d.day, make, d.freight, '운임 직접 고치기'));
     }
     if (d.far_km != null || d.freight_region) add(c, freightNote(ctx, d));
-    if (d.freight_overridden) c.appendChild(overridden(ctx, p, d.day, d.freight_auto, d.freight_entry_id, '하루 운임', d.freight_override_record, '운임 고침'));
+    if (d.freight_overridden) c.appendChild(overridden(ctx, p, d.day, d.freight_auto, d.freight_entry_id, '하루 운임', d.freight_override_record, '운임 고침', d.freight_with));
     return c;
   }
 
