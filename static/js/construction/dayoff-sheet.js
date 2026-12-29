@@ -1,7 +1,7 @@
 /* 시공팀 휴무 신청 창(기사님 폰).
    시안 docs/specs/2026-12-17-installer-dayoff_mockup.html 422~441줄(창 모양) · 451~489줄(동작)을 그대로 옮겼다.
    - 7일 안(min_date 앞)은 회색, 못 고른다. 칸 우선순위 = 못 고름 > 받은 휴무 > 기다림 > 고름 > 시공 잡힘(시안 464~468줄).
-   - 받은 휴무 · 기다림 칸은 눌러도 아무 일 없다. 고른 날이 없으면 "휴무 신청하기"도 아무 일 없다.
+   - 받은 휴무 · 기다림 칸을 누르면 취소할지 묻는다(사장님 12-29). 고른 날이 없으면 "휴무 신청하기"도 아무 일 없다.
    - 공용 자료 · 요청 · 알림 띠는 window.FomsDayoff 에 둔다(내 휴무 목록 · 서랍 숫자 · 주 달력 "휴무"는 dayoff-mine.js). */
 (function () {
   'use strict';
@@ -79,6 +79,31 @@
       if (r.status === 'WAITING') out = out.concat(r.dates || []);
     });
     return out;
+  };
+
+  // 취소할 수 있는 신청 = 기다리는 신청 전부 + 받은 휴무 가운데 오늘부터의 날(지난 휴무는 남는다).
+  D.canCancel = function (req, date) {
+    return !!req && (req.status === 'WAITING' || (req.status === 'APPROVED' && date >= ((D.data && D.data.today) || '')));
+  };
+  D.requestOn = function (date) {
+    return ((D.data && D.data.requests) || []).filter(function (r) {
+      return D.canCancel(r, date) && (r.dates || []).indexOf(date) >= 0;
+    })[0] || null;
+  };
+  // 한 신청에 날이 여럿이면 다 같이 취소된다 — 누르기 전에 날짜를 보여 주고 묻는다(사장님 12-17).
+  D.cancel = async function (req) {
+    var approved = req.status === 'APPROVED';
+    var days = (req.dates || []).filter(function (d) { return D.canCancel(req, d); });
+    var what = days.map(D.md).join(', ') || '이 날';
+    var msg = days.length > 1 ? '같이 신청한 ' + what + '이 모두 취소됩니다. 취소할까요?'
+      : what + (approved ? ' 휴무를 취소할까요?' : ' 휴무 신청을 취소할까요?');
+    if (approved) msg += '\n출고 일정에서도 휴무가 빠집니다.';
+    if (!window.confirm(msg)) return false;
+    var res = await D.post(API + '/' + encodeURIComponent(req.id) + '/cancel', {});
+    if (!res.success) { D.toast(res.error, 4000); return false; }
+    D.toast(approved ? '휴무를 취소했습니다.' : '휴무 신청을 취소했습니다.');
+    await D.load();
+    return true;
   };
 
   // 한 달 휴무 수 = 받음 + 기다림(+ 이번에 고른 날). 서버 month_counts 가 있으면 그 값을 쓴다.
@@ -174,17 +199,32 @@
     el.querySelector('[data-fdo-sum]').innerHTML = picks.length
       ? '고른 날 <b>' + picks.map(D.md).join(', ') + '</b><br>이번 달 휴무: 받은\u00a0휴무\u00a0' + cnt.approved + '번 + 아직\u00a0안\u00a0받은\u00a0신청\u00a0'
         + cnt.waiting + '번 + 이번\u00a0신청\u00a0' + mine + '번 = <b>' + total + '번</b>'
-      : '쉴 날을 눌러 고르세요. 여러 날 골라도 됩니다.';
+      : '쉴 날을 눌러 고르세요. 여러 날 골라도 됩니다.'
+        + (off.concat(wait).some(D.requestOn) ? '<br>신청한 날을 누르면 취소할 수 있습니다.' : '');
     el.querySelector('[data-fdo-warn]').hidden = total < 4;
     // 합계 줄('이번 신청 2번')이 폰 너비 372~396px 에서 띄어쓰기 자리로 갈리지 않게 '+' · '=' 옆이 아닌 빈칸을 붙인다(12-18)
     var sumEl = el.querySelector('[data-fdo-sum]'), parts = sumEl.innerHTML.split('<br>');
-    if (parts[1]) sumEl.innerHTML = parts[0] + '<br>' + parts[1].replace(/([^+=]) (?=[^+=])/g, '$1\u00a0');
+    if (picks.length && parts[1]) sumEl.innerHTML = parts[0] + '<br>' + parts[1].replace(/([^+=]) (?=[^+=])/g, '$1\u00a0');
+  }
+
+  async function onTaken(btn, key) {
+    var req = D.requestOn(key);
+    if (!req) {
+      if (key >= (D.data.today || '')) D.toast('출고 담당이 넣은 휴무입니다. 바꾸시려면 출고 담당에게 말씀해 주세요.', 4000);
+      return;
+    }
+    btn.disabled = true;
+    var done = await D.cancel(req);
+    btn.disabled = false;
+    if (!done) return;
+    if (D.data) paint(); else renderMain();
   }
 
   function onCell(btn) {
     var c = btn.classList;
-    if (c.contains('is-lock') || c.contains('is-done') || c.contains('is-wait') || c.contains('is-blank')) return;
+    if (c.contains('is-lock') || c.contains('is-blank')) return;
     var key = btn.getAttribute('data-fdo-d');
+    if (c.contains('is-done') || c.contains('is-wait')) { onTaken(btn, key); return; }
     var k = picks.indexOf(key);
     if (k >= 0) picks.splice(k, 1); else picks.push(key);
     picks.sort();

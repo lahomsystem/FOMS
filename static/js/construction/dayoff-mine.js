@@ -6,7 +6,6 @@
   if (window.__FOMS_DAYOFF_MINE_BOUND) return;
   window.__FOMS_DAYOFF_MINE_BOUND = true;
 
-  var API = '/api/construction/dayoff';
   var D = window.FomsDayoff = window.FomsDayoff || {};
   var BADGE = { APPROVED: ['fdo-b-ok', '받음'], WAITING: ['fdo-b-wait', '기다림'], REJECTED: ['fdo-b-no', '안 됨'] };
 
@@ -39,7 +38,7 @@
     return '<div class="fdo-row"><div class="fdo-dt">' + D.md(e.date) + '(' + D.wd(e.date) + ')'
       + (small ? '<small>' + D.esc(small) + '</small>' : '') + '</div>'
       + '<span class="fdo-badge ' + b[0] + '">' + b[1] + '</span>'
-      + (e.status === 'WAITING' ? '<button type="button" class="fdo-pill" data-fdo-cancel="' + D.esc(r.id) + '">취소</button>' : '')
+      + (D.canCancel(r, e.date) ? '<button type="button" class="fdo-pill" data-fdo-cancel="' + D.esc(r.id) + '">취소</button>' : '')
       + '</div>';
   }
 
@@ -84,17 +83,12 @@
   async function onCancel(btn) {
     if (btn.disabled) return;
     var id = btn.getAttribute('data-fdo-cancel');
-    // 한 신청에 날이 여럿이면 다 같이 취소된다 — 누르기 전에 날짜를 보여 주고 묻는다(사장님 12-17)
-    var req = ((D.data && D.data.requests) || []).filter(function (r) { return String(r.id) === String(id); })[0];
-    var days = (req && req.dates) || [];
-    var what = days.length ? days.map(function (d) { return D.md(d); }).join(', ') : '이 날';
-    var msg = days.length > 1 ? '같이 신청한 ' + what + '이 모두 취소됩니다. 취소할까요?' : what + ' 휴무 신청을 취소할까요?';
-    if (!window.confirm(msg)) return;
+    var req = ((D.data && D.data.requests) || []).filter(function (r) { return String(r.id) === String(id); })[0]
+      || { id: id, status: 'WAITING', dates: [] }; // 그새 사라진 신청 — 서버가 까닭을 알려 준다
     btn.disabled = true;
-    var res = await D.post(API + '/' + encodeURIComponent(id) + '/cancel', {});
-    if (!res.success) { btn.disabled = false; D.toast(res.error, 4000); return; }
-    D.toast('휴무 신청을 취소했습니다.');
-    await D.load();
+    var done = await D.cancel(req);
+    btn.disabled = false;
+    if (!done) return;
     renderMine();
   }
 
