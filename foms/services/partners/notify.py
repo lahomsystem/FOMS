@@ -21,6 +21,7 @@ from foms.services.notifications.partner_push import (
     PARTNER_CONSTRUCTION_DONE,
     PARTNER_CONSTRUCTION_UNDONE,
     PARTNER_DRAWING_READY,
+    PARTNER_HOLD_CHECK,
     PARTNER_PUSH_TITLES,
     mask_customer_name,
 )
@@ -56,6 +57,9 @@ def partner_message(event: str, order: Order, values: dict[str, Any] | None = No
         return f"{head} 시공이 끝났습니다. 완공 사진을 확인할 수 있습니다."
     if event == PARTNER_CONSTRUCTION_UNDONE:
         return f"{head} 시공이 끝났다는 안내를 취소합니다. 시공이 끝나면 다시 알려 드리겠습니다."
+    if event == PARTNER_HOLD_CHECK:
+        why = f" 까닭: {v['reason']}." if v.get("reason") else ""
+        return f"{head} 주문의 보류를 다시 확인하는 날입니다.{why} 더 기다릴지 보류를 풀지 골라 주세요."
     return head
 
 

@@ -13,7 +13,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-production foms-prod-page-wrap"
+{% from 'order_hold/work_marks.html' import work_button, work_check, work_tag, work_why %}<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-production foms-prod-page-wrap"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
     {% set erp_sub_nav_active = 'production' %}
@@ -27,7 +27,7 @@
       {% if prod_lang() != 'en' %}<a class="foms-prod-page__back" data-foms-prod-back href="{{ url_for('erp_production_page.erp_production_home') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>생산</a>{% else %}<a class="foms-prod-page__back" data-foms-prod-back href="{{ url_for('erp_production_page.erp_production_home') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>{{ T('생산') }}</a>{% endif %}
       {% if prod_lang() == 'en' %}<h1 class="foms-prod-page__title">{{ order.customer_name | no_tr }} <small>#{{ order.id }}</small><span class="foms-prod-page__title-prod"> · {{ order.product_label | no_tr }}</span></h1>{% else %}<h1 class="foms-prod-page__title">{{ order.customer_name }} <small>#{{ order.id }}</small><span class="foms-prod-page__title-prod"> · {{ order.product_label }}</span></h1>{% endif %}
       {% if pc_sheet_due %}{% filter tr_html %}<span class="foms-prod-page__due fpc-sheet-due is-{{ pc_sheet_due.state }}" data-foms-pc-due>{% if not pc_sheet_due.wish %}시공 {% endif %}{{ pc_sheet_due.md }}{% if pc_sheet_due.rel %} · <b>{{ pc_sheet_due.rel }}</b>{% endif %}{% if pc_sheet_due.more %} · 외 {{ pc_sheet_due.more }}{% endif %}{% if pc_sheet_due.mark %} · {{ pc_sheet_due.mark.k }} {{ pc_sheet_due.mark.md }}{% endif %}</span>{% endfilter %}{% else %}<span class="foms-prod-page__due">{{ _due_text }}</span>{% endif %}
-      {% if order.hold_active %}<span class="foms-prod-page__badge foms-prod-page__badge--hold">{{ T('보류') }}</span>{% endif %}
+      {% if order.hold_active %}<span class="foms-prod-page__badge foms-prod-page__badge--hold">{{ T('보류') }}</span>{% endif %}{{ work_tag(order.hold) }}
       {% if order.rework_active and prod_lang() == 'en' %}<span class="foms-prod-page__badge foms-prod-page__badge--rework">{{ T('수정 제작') }}{% if order.rework_count %} {{ T('{n}회', n=order.rework_count) }}{% endif %}</span>{% elif order.rework_active %}<span class="foms-prod-page__badge foms-prod-page__badge--rework">수정 제작{% if order.rework_count %} {{ order.rework_count }}회{% endif %}</span>{% endif %}
       {# 품목 하나만 확정 뒤 취소된 주문(사장님 2026-12-02 답 204) — '수정 제작'과 같은 빨간 표, 확인과 상관없이 늘 #}{% if order.item_cancel_tag %}<span class="foms-prod-page__badge foms-prod-page__badge--cancel">{{ order.item_cancel_tag }}</span>{% endif %}
       {% if order.drawing_badge %}<span class="foms-prod-page__badge foms-prod-page__badge--drawing" title="{{ order.drawing_badge.title }}">{{ order.drawing_badge.label }}</span>{% endif %}
@@ -81,11 +81,11 @@
                     data-foms-erp-attachment-view-url="{{ f.view }}"
                     data-foms-erp-attachment-download-url="{{ f.download }}"
                     data-foms-erp-attachment-label="{{ f.label }}" data-foms-sheet-dwg-title="{{ f.title }}" data-foms-sheet-dwg-no="{{ f.no or loop.index }}"{% if order.is_as %} data-foms-sheet-dwg-cap="{{ dwg_cap_text(f) }}"{% elif order.day_total %} data-foms-sheet-dwg-cap="{{ T('도면 {i} / {n}', i=f.no or 1, n=order.day_total) }}"{% endif %}{% if f.view_only %} data-foms-sheet-dwg-view-only{% endif %} aria-label="{{ T('AS 도면 {nums}', nums=f.as_no) if f.view_only else T('도면 {nums}', nums=f.no or loop.index) }} {{ f.title or f.label }}{% if flag_pen_record and f.note %} · {{ T('생산 기록') }}{% endif %}">
-              <img src="{{ f.thumb or f.view }}" alt="" loading="lazy" decoding="async"><span>{{ f.cap or f.no or loop.index }}</span>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}{% if flag_pen_record and f.note %}<b class="pp-ptag pp-ptag--th">{{ T('생산 기록') }}</b>{% endif %}
+              <img src="{{ f.thumb or f.view }}" alt="" loading="lazy" decoding="async"><span>{{ f.cap or f.no or loop.index }}</span>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}{% if flag_pen_record and f.note %}<b class="pp-ptag pp-ptag--th">{{ T('생산 기록') }}</b>{% endif %}{% if f.hold %}<b class="foms-hold-tag" title="{{ f.hold }}">{{ T('보류') }}</b>{% endif %}
             </button>
             {% set _k.i = _k.i + 1 %}
             {% else %}
-            <a class="foms-prod-page__th foms-prod-page__th--file" href="{{ f.view }}" target="_blank" rel="noopener"><span>{{ f.cap or f.no or loop.index }}</span><small>{{ T('파일 열기') }}</small>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}</a>
+            <a class="foms-prod-page__th foms-prod-page__th--file" href="{{ f.view }}" target="_blank" rel="noopener"><span>{{ f.cap or f.no or loop.index }}</span><small>{{ T('파일 열기') }}</small>{% if f.hold %}<b class="foms-hold-tag" title="{{ f.hold }}">{{ T('보류') }}</b>{% endif %}{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}</a>
             {% endif %}
           {% endfor %}
         </div>
@@ -100,6 +100,7 @@
            공정 4칸 줄이 처음 화면에 있어야 한다. 마크업 순서 = 읽기 · 키보드 순서(CSS order 로 바꾸지 않는다).
            보류 사유는 공정 위(2026-11-26), 재제작 · 제작 시작 막힘 사유는 바뀐 것 다음, 특이사항은 만들 것 다음. 옆 시트(tablet_sheet.html)는 그대로. #}
         {# 보류 사유는 공정 칸 바로 위(사장님 결정 2026-11-26 — 첫 화면에서 보이게). 보류 중이고 사유가 있을 때만. #}
+        {%- if order.hold %}<p class="foms-prod-page__callout foms-prod-page__callout--hold">{{ work_why(order.hold) }}{{ work_check(order.hold) }}</p>{% endif %}
         {% if order.hold_active and order.hold_reason %}
         {% if prod_lang() == 'en' %}<p class="foms-prod-page__callout foms-prod-page__callout--hold">{{ T('보류') }} · <strong{{ no_tr() }}>{{ order.hold_reason }}</strong></p>{% else %}<p class="foms-prod-page__callout foms-prod-page__callout--hold">보류 · <strong>{{ order.hold_reason }}</strong></p>{% endif %}
         {% endif %}
@@ -215,9 +216,9 @@
         {% if can_act %}{# 쓰기 단추 줄 — 쓰기 팀(관리자 · 생산팀)이 태블릿(foms_ptr=coarse)이거나 PC [고치기] 켬일 때만(can_act, §5) #}<div class="foms-prod-page__foot" data-foms-sheet-defect>
           <div class="foms-prod-page__pair">
             {% if flag_defect_extra %}{# 켬 = 작은 창(사유 · 사진 · 메모 · [알리기], 답 139 — foms-production-defect-report.js), 꺼짐 = 지금 사유 칩 두 번 #}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-defect-open data-foms-defect-name="{{ order.customer_name }}" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>{{ T('불량 알리기') }}</button>{% else %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-sheet-defect-toggle aria-expanded="false" aria-controls="foms-prod-page-defect-reasons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>{{ T('불량 알리기') }}</button>{% endif %}
-            {% if order.can_revert %}<button type="button" class="foms-prod-page__btn{% if order.hold_active %} is-active{% endif %}"
+            {% if order.can_revert %}{% if flag_order_hold %}{{ work_button(order.hold, order.id, 'foms-prod-page__btn') }}{% else %}<button type="button" class="foms-prod-page__btn{% if order.hold_active %} is-active{% endif %}"
                     data-tablet-sheet-action="production-hold" data-order-id="{{ order.id }}"
-                    data-hold-active="{{ 1 if order.hold_active else 0 }}" data-hold-reason="{{ order.hold_reason }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>{{ T('보류 해제') if order.hold_active else (T('보류 걸기') if prod_lang() == 'en' else '보류') }}</button>{% endif %}
+                    data-hold-active="{{ 1 if order.hold_active else 0 }}" data-hold-reason="{{ order.hold_reason }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>{{ T('보류 해제') if order.hold_active else (T('보류 걸기') if prod_lang() == 'en' else '보류') }}</button>{% endif %}{% endif %}
             {#- 패킹 체크(설계서 2026-11-23 '승인 때 고친 것' 6 ④) — 조각이 스스로 판정: 패킹을 체크하는 사람 + 이 주문에 내 공장 줄이 있을 때만 세 번째 칸.
                영어 보기(사장님 답 265 "패킹 칸도 영어로"): 출고 화면과 같이 쓰는 조각이라 조각은 그대로 두고 여기서 그린 글을 통째 바꾼다(영어 계정만 —
                한글은 받은 그대로). 스크립트가 그린 줄 · 단추 글 · 오류 글은 몸통 지켜보기(FomsProdLang)가 같은 표(lang_en/packing.py)로 바꾼다. -#}
@@ -282,7 +283,7 @@
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-rework.js') }}?v=20261210ev" defer></script>{% endif %}{% if can_act and order.factory_sheet %}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-factory.js') }}?v=20261209b" defer></script>{% endif %}{% if can_act and order.date_sheet %}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-date.js') }}?v=20261217a" defer></script>{% endif %}{% if pc_view and order.final_sheet_count %}
-<script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet.js') }}?v=20261224a" defer></script>{% if edit_on %}
+<script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet.js') }}?v=20261230a" defer></script>{% if edit_on %}
 <script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet-write.js') }}?v=20261203p" defer></script>{% endif %}{% endif %}{% if edit_toggle %}
 <script src="{{ url_for('static', filename='js/production/foms-production-edit.js') }}?v=20261122t" defer></script>{% endif %}{% if can_act and flag_defect_extra %}{# 불량 알리기 창 — 창 조각이 있는 화면만 #}
 <script src="{{ url_for('static', filename='js/production/foms-production-defect-report.js') }}?v=20261203s" defer></script>{% endif %}

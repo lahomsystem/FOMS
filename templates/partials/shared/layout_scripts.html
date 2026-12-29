@@ -96,7 +96,7 @@
 {% set _alert_sync_target = ((current_user.team or '')|string|trim|upper) in ('SALES', 'MEASURE') %}
 <script src="{{ url_for('static', filename='js/foms/foms-alert-sync.js') }}?v=20260923a" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}" defer></script>
 <script src="{{ url_for('static', filename='js/foms/mobile-push.js') }}?v=20260923a" defer></script>
-{% endif %}
+{% endif %}{% if flag_order_hold and current_user %}{% include 'order_hold/shell.html' %}{% endif %}
 {# PWA service worker 등록(전 페이지, 데스크톱 포함) — 데스크톱 full page load의 css/js
    재검증을 SW staticCacheFirst가 흡수하도록 전역 로드. A2HS 설치 배너는 스크립트 내부
    [data-erp-mobile-shell] 게이트로 모바일 shell 한정 유지(동작 무변경). #}
@@ -105,7 +105,7 @@
 <script src="{{ url_for('static', filename='js/foms/fragment-loader.js') }}?v=20261109a" defer></script>
 <script src="{{ url_for('static', filename='js/foms/tablet-side-sheet.js') }}?v=20261127p" defer></script>
 <script src="{{ url_for('static', filename='js/foms/tablet-density-toggle.js') }}?v=20260713a" defer></script>
-<script src="{{ url_for('static', filename='js/foms/tablet-measure-form.js') }}?v=20261228b" defer></script>
+<script src="{{ url_for('static', filename='js/foms/tablet-measure-form.js') }}?v=20261230a" defer></script>
 {# 알림톡 발송 흔적 칩: ERP 주문(PC·모바일)과 태블릿 실측 폼이 같이 쓴다. 태블릿 대시보드는
    셸 변형에 따라 페이지 스크립트 블록이 통째로 빠지는 경로가 있어 전역 1곳에서 싣는다. #}
 <script src="{{ url_for('static', filename='js/orders/erp-alimtalk-trace.js') }}?v=20261019a" defer></script>
@@ -1685,7 +1685,7 @@
     <script src="{{ url_for('static', filename='js/foms/erp-mine-only.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/foms/erp-quest-approve.js') }}?v=20260930b" defer></script>
     <script src="{{ url_for('static', filename='js/runtime/erp-shell.js') }}?v=20261219a"{{ _foms_prefetch_allow_attr }}{{ _foms_production_work_attr }} defer></script>
-    <script src="{{ url_for('static', filename='js/orders/erp-dashboard-entry.js') }}?v=20261224a" defer></script>
+    <script src="{{ url_for('static', filename='js/orders/erp-dashboard-entry.js') }}?v=20261230a" defer></script>
     {# 주문·생산·시공 상세 펼침의 제품 여러 건 목록+상세 공용 도우미. 조각(fragment)에 두면 탭 전환마다 다시 읽혀 여기서 한 번만 싣는다. #}
     <script src="{{ url_for('static', filename='js/foms/order-items-md.js') }}?v=20260929a" defer></script>
     <script src="{{ url_for('static', filename='js/foms/draft_resume.js') }}?v=20261224a" defer></script>

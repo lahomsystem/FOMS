@@ -112,7 +112,7 @@ def test_change_tag_names_what_changed():
     # 다시 시작 카드는 '도면'을 뺀 서버 글 c.restart_chg 만("시공일 바뀜" — 사장님 2026-12-02 답 219, test_production_restart_card_build_tag_1202)
     assert parts.count('<div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.restart %}'
                        '{% if c.restart_chg %}<em class="pp-chg">{{ c.restart_chg }}</em>{% endif %}{% elif c.has_changes and not said_below %}' + tag
-                       + '{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}</div>') == 1
+                       + '{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}{{ work_line(c.hold) }}</div>') == 1
     assert parts.count('<div class="pp-duerow">{{ fph_due(c) }}{% if c.has_changes %}' + tag + '{% endif %}</div>') == 1 and parts.count(tag) == 2
 
 

@@ -26,7 +26,7 @@
    - 보이고 숨기는 문지기 = shipment-dashboard-columns.css(이 div 는 기본 숨김, 태블릿 가로 코호트에서만
      보임). 모양 = tablet-day-sheet.css(같은 문지기 안). #}
 {# 시공일 변경 배지 — PC 행·배정 시트와 **같은 매크로**(표면별 포크 금지, 플랜 T5). #}
-{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}
+{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}{% from 'order_hold/work_marks.html' import work_item_tag, work_line %}
 {# 별도 시공 표시 — PC 표와 같은 매크로 · 같은 묶음(맨 끝 '별도 시공' 카드, 설계서 2026-12-03-separate-install-count §8.1). #}
 {% from 'shipment/partials/separate_marks.html' import sep_marks, sep_item_note %}
 {# 제품별 시공자(설계서 2026-12-04-per-item-installer §8.3) — 지금처럼 품목은 '외 n' 한 줄. 사람이 갈린 주문(빈 품목이 있는 주문 포함)만
@@ -110,7 +110,7 @@
         <td class="foms-tablet-shipgrid__no">{{ row.no }}</td>
         <td class="foms-tablet-shipgrid__agency">{% if row.is_as %}<span class="foms-tablet-shipgrid__as">AS</span>{% else %}{{ r.orderer_name or '-' }}{% endif %}</td>
         {%- if _il_open %}
-        <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ ln.name }}</div>{% endfor %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
+        <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ work_item_tag(hold_of(r) if flag_order_hold else none, ln.ref) }}{{ ln.name }}</div>{% endfor %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">{% for ln in _il.lines %}<div class="ship-iw-line">{{ '%.1f'|format(ln.units) if ln.units else '-' }}</div>{% endfor %}</td>
         {%- else %}
         <td class="foms-tablet-shipgrid__product">{% if _il_multi and _wk_assign %}<button type="button" class="foms-tablet-shipgrid__pname" data-ship-expand aria-expanded="false" aria-label="{{ product_text }} — 제품별로 보기"><span class="foms-tablet-shipgrid__pname-t">{{ product_text }}</span><span class="foms-tablet-shipgrid__caret" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>{% else %}{{ product_text }}{% endif %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
@@ -139,6 +139,7 @@
         {#- 현장주소 — 제품 줄이 열려도 주소만 보인다(PC 와 같다. 만든 공장은 출고에서 쓰지 않는다 — 12-08 사장님). -#}
         <td class="foms-tablet-shipgrid__addr">
           {{- r.address or '-' -}}
+          {{- work_line(hold_of(r) if flag_order_hold else none) -}}
         </td>
         <td class="foms-tablet-shipgrid__customer">
           <span class="foms-tablet-shipgrid__customer-name">{{ r.customer_name or '-' }}</span>{{ paid_badge(r.balance_paid|default(none)) }}

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주문 보류 시안 v3</title>
+<style>
+:root{--ink:#151a24;--mut:#4b5565;--line:#d5dae3;--br:#1d4ed8;--or:#7c2d12;--orb:#fed7aa;--red:#b91c1c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 'Pretendard Variable','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:1520px;margin:0 auto;padding:22px 40px 56px}
+h1{margin:0;font-size:27px;font-weight:800;line-height:1.3}h2{margin:30px 0 10px;font-size:20px;font-weight:800}p{margin:0}
+.lead{margin-top:4px;color:var(--mut);max-width:120ch}
+.b{min-height:46px;padding:4px 2px 0;border:0;border-bottom:3px solid transparent;background:none;color:var(--mut);font-family:inherit;font-weight:600;font-size:17px;cursor:pointer}
+.b:hover{color:var(--ink)}.b[aria-pressed=true]{border-color:var(--br);color:var(--ink);font-weight:800}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 32px;flex-wrap:wrap}.ver{display:flex;gap:20px}
+:focus-visible{outline:3px solid var(--br);outline-offset:2px}
+.tabs{display:flex;gap:28px;flex-wrap:wrap;margin:10px 0 18px;border-bottom:1px solid var(--line)}
+.what{max-width:120ch;margin-bottom:14px}.who{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;margin:0 0 14px}.who>span{color:var(--mut)}.who p{flex:1 1 420px;color:var(--mut)}
+.scenes{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:14px}
+.r{color:var(--red);font-weight:800}.o{color:#9a3412;font-weight:800;white-space:nowrap}
+.box{overflow:auto hidden;border:1px solid var(--line);border-radius:12px}
+.pc{position:relative;overflow:hidden}.pc iframe{width:1440px;height:1080px;border:0;transform-origin:0 0;display:block}
+.duo{display:grid;grid-template-columns:390px minmax(0,640px);gap:20px 48px;align-items:start}
+.phone{width:390px;height:800px;border:1px solid var(--line);border-radius:26px;overflow:hidden}.phone iframe{width:100%;height:100%;border:0;display:block}
+dl{margin:0;display:grid;gap:15px}dt{font-weight:800}dd{margin:2px 0 0;color:var(--mut)}
+.pcn{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 48px;margin-top:22px}
+ol{margin:0;padding-left:24px;display:grid;gap:7px;max-width:120ch}
+.tw{overflow-x:auto}table{width:100%;min-width:1120px;border-collapse:collapse;font-size:16px;line-height:1.5}
+th,td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}thead th{border-bottom:2px solid var(--ink);font-weight:800}
+tbody th{white-space:nowrap;font-weight:800}
+@media(max-width:900px){.wrap{padding:16px}.duo,.pcn{grid-template-columns:minmax(0,1fr)}.phone{width:100%;max-width:390px}}
+</style></head><body><div class="wrap">
+<div class="top"><div><h1>주문 보류 시안 v3</h1>
+<p class="lead">제품을 골라 보류할 수 있고, 보류 중에 넘기려고 하면 알려 줍니다. 이름과 숫자는 모두 가상이고, 단추는 실제처럼 눌립니다.</p></div>
+<div class="ver" role="group" aria-label="시안 고르기"><button class="b" data-ver="3" aria-pressed="true">v3</button><button class="b" data-ver="2" aria-pressed="false">v2와 비교</button></div></div>
+<nav class="tabs" aria-label="화면 고르기"><button class="b" data-tab="pc" aria-pressed="true">PC 대시보드</button><button class="b" data-tab="m" aria-pressed="false">휴대폰</button><button class="b" data-tab="t" aria-pressed="false">단계별 보류 방법</button></nav>
+<div class="who" role="group" aria-label="보는 사람"><span>보는 사람</span><button class="b" data-who="staff" aria-pressed="true">우리 직원</button><button class="b" data-who="free" aria-pressed="false">프리랜서</button><button class="b" data-who="pp" aria-pressed="false">협력사</button><p id="whoq"></p></div>
+
+<section data-pane="pc">
+<p class="what"><span class="r">빨간색</span>은 까닭 없이 늦어진 주문, <span class="o">보류</span>는 까닭을 적고 기다리는 주문입니다. 보류한 주문도 다시 확인할 날이 지나면 빨간색으로 돌아옵니다.</p>
+<div class="scenes" data-scenes="pc"></div><div class="box"><div class="pc" data-frame="pc"></div></div>
+<dl class="pcn">
+<div><dt>일부 제품만 보류</dt><dd>제품이 둘 이상인 주문에만 ‘멈출 제품’ 칸이 나옵니다. 처음에는 모두 골라져 있어서, 그대로 두면 주문 전체를 보류합니다.</dd></div>
+<div><dt>‘일부 보류’</dt><dd>고른 제품만 멈추고 나머지는 그대로 진행합니다. 늦음 경보도 그대로 뜹니다. 풀 때도 제품을 골라 하나씩 풀 수 있습니다.</dd></div>
+<div><dt>보류 중에 넘기기</dt><dd>막지 않고 먼저 알려 줍니다. 보류를 풀고 넘길지, 보류한 채 넘길지 고릅니다. 보류한 주문에서 할 일 단추를 눌러 보세요.</dd></div>
+<div><dt>할 일 단추</dt><dd>보류해도 다음 단계로 넘길 수 있으므로, 할 일 단추를 지금처럼 그대로 둡니다.</dd></div>
+</dl></section>
+
+<section data-pane="m" hidden>
+<p class="what">보류를 걸고 푸는 방법은 PC와 같습니다. ‘보류 중에 넘기기’ 창은 주문 화면에서 다음 단계로 넘길 때 뜹니다.</p>
+<div class="scenes" data-scenes="m"></div>
+<div class="duo"><div class="phone" data-frame="m"></div><dl>
+<div><dt>까닭을 고르면</dt><dd>확인 담당은 저절로 골라지고, 날짜는 1주 뒤로 잡혀 있습니다. 다르면 그 줄을 눌러 바꿉니다.</dd></div>
+<div><dt>멈출 제품</dt><dd>제품이 둘 이상일 때만 나옵니다. 계속 진행할 제품은 체크를 끕니다.</dd></div>
+<div><dt>다시 확인할 날</dt><dd>그날 아침 확인 담당에게 알림이 가고, 그냥 지나가면 경보가 뜹니다. 영업은 ‘내 할 일’에도 올라옵니다.</dd></div>
+<div><dt>잡아 둔 시공일</dt><dd>그대로 둘지, 미정으로 바꿀지 고릅니다. 고객이 시공을 미뤘을 때는 ‘미정으로 바꾸기’가 먼저 골라져 있습니다.</dd></div>
+<div><dt>보류 풀기</dt><dd>멈췄던 단계부터 이어서 합니다. 시공일이 얼마 안 남았거나 이미 지났으면 풀기 전에 알려 줍니다.</dd></div>
+</dl></div></section>
+
+<section data-pane="t" hidden>
+<h2 style="margin-top:0">모든 단계에서 똑같이 하는 것</h2>
+<ol><li>보류해도 단계는 바뀌지 않습니다. 도면에서 멈추면 ‘도면 · 보류’로 남습니다.</li><li>까닭, 확인 담당, 다시 확인할 날을 꼭 남깁니다.</li><li>보류 중에 다음 단계로 넘기려고 하면 먼저 알려 줍니다. 보류를 풀고 넘기거나, 보류한 채 넘길 수 있습니다.</li><li>보류한 채 넘기면 다음 단계에서도 보류로 보이고, 누가 넘겼는지 기록에 남습니다. 완료하면 보류도 함께 끝납니다.</li><li>풀면 멈췄던 단계부터 이어서 하고, 그 단계를 맡은 팀에 알립니다.</li></ol>
+<h2>일부 제품만 보류할 때</h2>
+<ol><li>고른 제품만 멈추고 나머지 제품은 그대로 진행합니다. 목록에는 ‘일부 보류’와 멈춘 제품 이름이 보입니다.</li><li>주문은 계속 가고 있으므로 늦음 경보도 그대로 뜹니다.</li><li>까닭과 다시 확인할 날은 주문마다 하나입니다. 제품마다 따로 적지 않습니다.</li><li>일부만 보류할 때는 시공일을 바꾸지 않습니다. 풀 때 그 제품의 시공일만 따로 정합니다.</li><li>준비된 제품부터 하나씩 풀 수 있습니다. 모두 풀면 보류가 끝납니다.</li></ol>
+<h2>누가 쓰나</h2>
+<div class="tw"><table><thead><tr><th>쓰는 사람</th><th>쓰는 화면</th><th>보이는 주문</th><th>보류 걸기</th><th>보류 풀기</th><th>다시 확인하는 날</th></tr></thead><tbody>
+<tr><th>우리 직원</th><td>ERP 대시보드, 휴대폰</td><td>모든 주문</td><td>모든 단계</td><td>모든 보류</td><td>확인 담당에게 알림이 감</td></tr>
+<tr><th>프리랜서</th><td>직원과 같음</td><td>자기가 맡은 주문</td><td>자기 주문의 모든 단계</td><td>자기 주문의 모든 보류</td><td>본인에게 알림이 가고 ‘내 할 일’에 올라옴</td></tr>
+<tr><th>협력사</th><td>협력사 화면</td><td>자기 회사 주문</td><td>완료 전 모든 단계와 AS</td><td>협력사가 확인하기로 한 보류</td><td>협력사에 알림이 감</td></tr>
+</tbody></table></div>
+<ol style="margin-top:14px"><li>협력사나 프리랜서가 보류하면 본사 목록에도 바로 ‘보류’로 보이고, 생산 중인 주문이면 공장에 알립니다.</li><li>자재처럼 본사가 확인할 보류는 협력사가 풀지 못합니다. 까닭과 다시 확인할 날은 보입니다. 직원이 적은 메모는 보이지 않습니다.</li><li>협력사는 확정된 시공일을 직접 지우지 않습니다. 보류를 풀 때 희망 시공일을 적으면 본사가 확정합니다.</li></ol>
+<h2>단계마다 다른 것</h2>
+<div class="tw"><table><thead><tr><th>단계</th><th>이럴 때 빨간색 경보</th><th>보류하는 까닭</th><th>확인 담당</th><th>누르면 보류 중이라고 알려 주는 일</th><th>풀 때 확인할 것</th></tr></thead><tbody>
+<tr><th>주문접수</th><td>실측일 없이 3일 지남</td><td>날짜 못 정함, 현장 공사 중, 연락 안 됨</td><td>CS팀</td><td>실측으로 넘기기</td><td>실측일</td></tr>
+<tr><th>실측</th><td>실측일이 없거나 지남</td><td>현장 공사 중, 고객이 미룸, 다시 실측</td><td>CS팀, 영업팀</td><td>도면으로 넘기기</td><td>새 실측일</td></tr>
+<tr><th>도면</th><td>도면이 48시간 넘게 안 나옴</td><td>색상 · 자재 미정, 치수 다시 확인, 제품 변경</td><td>영업팀</td><td>고객컨펌으로 넘기기</td><td>바뀐 내용을 도면팀이 받았는지</td></tr>
+<tr><th>고객컨펌</th><td>보낸 지 이틀 넘게 답이 없음</td><td>고객 답 기다림, 금액 상의, 시공 미룸</td><td>영업팀</td><td>생산으로 넘기기</td><td>시공일</td></tr>
+<tr><th>생산</th><td>시공일이 코앞인데 제작이 안 끝남</td><td>자재 안 들어옴, 도면 다시 확인, 시공 미룸</td><td>생산팀, 도면팀, 영업팀</td><td>제작 시작, 제작 완료 (지금은 막음)</td><td>시공일에 맞출 수 있는지</td></tr>
+<tr><th>시공 (출고 포함)</th><td>시공일이 지났는데 안 끝남</td><td>현장 준비 안 됨, 제품 빠짐 · 파손, 시공 미룸</td><td>영업팀, 생산팀</td><td>기사 배정, 시공 완료</td><td>새 시공일과 기사 배정</td></tr>
+<tr><th>CS</th><td>시공이 끝나고 3일 지남</td><td>잔금 확인, 고객 불편 확인, 추가 시공 남음</td><td>영업팀, CS팀, 시공팀</td><td>완료로 넘기기 (지금은 막음)</td><td>잔금과 남은 일</td></tr>
+<tr><th>AS처리</th><td>방문일 없이 3일 지남</td><td>부품 기다림, 고객이 미룸, 유상 · 무상 상의</td><td>생산팀, CS팀</td><td>AS 기사 배정, AS 완료</td><td>방문일</td></tr>
+</tbody></table></div>
+<p class="lead" style="margin-top:12px">48시간, 이틀, 3일 같은 기준은 제안입니다. 실제로 일하시는 속도에 맞춰 바꾸면 됩니다.</p>
+<h2>지금 ERP와 달라지는 점</h2>
+<ol><li>지금 보류 단추는 생산 화면에만 있고, 다른 단계에서는 상태만 ‘보류’로 바꿀 수 있습니다. 앞으로는 모든 단계에서 같은 창으로 걸고, 프리랜서와 협력사도 씁니다.</li><li>지금은 까닭만 적습니다. 확인 담당, 다시 확인할 날, 멈출 제품이 새로 생깁니다.</li><li>지금 보류가 막는 일은 제작과 완료 처리입니다. 앞으로는 막지 않고, 어느 단계에서든 보류 중이라고 먼저 알려 줍니다.</li><li>공장 생산 화면에서는 지금처럼 반장만 보류를 걸고 풉니다. 대시보드와 협력사 화면에서는 생산 중인 주문도 보류할 수 있습니다.</li></ol>
+</section></div>
+<script type="application/json" id="parts">@@PARTS@@</script>
+<script type="text/plain" id="css3">
+@@CSS3@@
+</script>
+<script type="text/plain" id="app3">
+@@APP3@@
+</script>
+<script type="text/plain" id="css2">
+@@CSS2@@
+</script>
+<script type="text/plain" id="app2">
+@@APP2@@
+</script>
+<script>
+(function(){
+  var P=JSON.parse(document.getElementById('parts').textContent),V='3',W='staff',WT={staff:'모든 주문이 보이고, 어느 단계에서든 보류를 걸고 풉니다.',free:'화면과 단추는 우리 직원과 같습니다. 자기가 맡은 주문만 보이고, 그 주문의 보류를 걸고 풉니다.',pp:'협력사 화면에서 자기 회사 주문의 보류를 걸고 풉니다. 본사가 건 보류는 까닭과 날짜만 보입니다.'},at={pc:'list',m:'list'},cur='pc',F={};
+  var ALL=[['list','첫 화면'],['hold','보류 걸기'],['part','일부 제품만 보류'],['held','보류만 보기'],['next','보류 중에 넘기기'],['free','보류 풀기']];
+  function SC(){return ALL.filter(function(s){return V==='3'||(s[0]!=='part'&&s[0]!=='next')})}
+  var fs=document.createElement('style');fs.textContent=P.face;document.head.appendChild(fs);
+  function $(s){return document.querySelector(s)}function all(s){return [].slice.call(document.querySelectorAll(s))}
+  function frame(k){
+    if(F[k]&&F[k].v===V+W)return;if(F[k])F[k].remove();var CSS=document.getElementById('css'+V).textContent,APP=document.getElementById('app'+V).textContent,f=F[k]=document.createElement('iframe'),pc=k==='pc';f.v=V+W;f.onload=function(){f.contentWindow.postMessage({hd:at[k]},'*')};f.title=pc?'PC 화면':'휴대폰 화면';
+    f.srcdoc='<!doctype html><html lang="ko" data-theme="light" data-bs-theme="light" data-foms-active-nav="dashboard" style="--foms-global-nav-sticky-h:'+(pc?67:0)+'px;--foms-keyboard-h:0px;--erp-mobile-shell-nav-height:'+(pc?0:60)+'px"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+P.face+'</style><style>'+(W==='pp'?P.pp.css:P.css)+'</style><style>'+CSS+'</style></head><body class="'+(W==='pp'?P.pp.cls:'erp-mobile-v2-layout')+'" style="width:100%!important;max-width:100%!important;margin:0!important">'+(W==='pp'?P.pp.html:P[k])+'<script>window.__K="'+k+'";window.__WHO="'+W+'"<\/script><script>'+APP+'<\/script></body></html>';
+    $('[data-frame='+k+']').appendChild(f);
+  }
+  function mark(k,v){$('[data-scenes='+k+']').innerHTML=SC().map(function(s){return '<button type="button" class="b" data-k="'+k+'" data-scene="'+s[0]+'" aria-pressed="'+(s[0]===v)+'">'+s[1]+'</button>'}).join('')}
+  function fit(){var w=$('.box').clientWidth,p=$('.pc'),f=F.pc;if(!w||!f)return;var z=Math.max(.62,w/1440);z=Math.min(1,z);p.style.width=1440*z+'px';p.style.height=1080*z+'px';f.style.transform=z<1?'scale('+z+')':''}
+  function tab(t){cur=t;$('.who').hidden=t==='t';$('#whoq').textContent=WT[W];all('[data-tab]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.tab===t)});all('[data-pane]').forEach(function(p){p.hidden=p.dataset.pane!==t});if(t!=='t')frame(t);fit()}
+  document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.tab)tab(b.dataset.tab);if(b.dataset.who){W=b.dataset.who;all('[data-who]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});tab(cur)}if(b.dataset.ver){V=b.dataset.ver;['pc','m'].forEach(function(k){if(V==='2'&&(at[k]==='part'||at[k]==='next'))at[k]='list';mark(k,at[k])});all('[data-ver]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});tab(cur==='t'?'pc':cur)}if(b.dataset.scene){at[b.dataset.k]=b.dataset.scene;mark(b.dataset.k,b.dataset.scene);F[b.dataset.k].contentWindow.postMessage({hd:b.dataset.scene},'*')}});
+  window.addEventListener('resize',fit);mark('pc','list');mark('m','list');tab('pc');
+})();
+</script></body></html>

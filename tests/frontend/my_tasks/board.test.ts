@@ -7,7 +7,7 @@ const LIST = 'GET /api/my-tasks';
 const MINUTE = 60_000;
 
 const tasks = (todo: number): MyTasks => ({
-  today: '2026-12-24', counts: { todo, late: 0, risky: 0 }, as_drawings: [], confirms: [], payments: [], waiting: [],
+  today: '2026-12-24', counts: { todo, late: 0, risky: 0 }, as_drawings: [], confirms: [], payments: [], holds: [], waiting: [],
   builds: [], unbuilt: [], overdue: [], unpaid_after: [], schedule: [], undated: [], unplanned: [], unowned: [],
 });
 const answer = (todo: number) => json({ success: true, data: tasks(todo), error: null });

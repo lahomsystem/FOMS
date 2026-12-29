@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 from foms.services.erp_order_flags import is_erp_order_record
+from foms.services.order_hold.scope import SOME, hold_scope, keeps_as_text, status_text
 from foms.services.orders.as_axis_read import (  # AS 축 읽기 정본(잎 모듈) — 이름은 여기서 그대로 다시 내보낸다
     AS_VALUES,
     current_cycle_status as _current_cycle_status,
@@ -36,7 +37,7 @@ from foms.services.orders.as_axis_read import (  # AS 축 읽기 정본(잎 모�
     read_as_status,
 )
 from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
-from foms.services.orders.stage_override import (
+from foms.services.orders.main_stages import (
     MAIN_PIPELINE_CODES,
     normalize_main_stage,
 )
@@ -105,6 +106,7 @@ class OrderStateAxes:
         as_status: ``NONE|RECEIVED|IN_PROGRESS|COMPLETED``.
         deleted: ``NONE|DELETED``.
         construction: ``NONE|IN_PROGRESS|READY|COMPLETED|REWORKED``.
+        is_partly_held: 주문 전체가 아니라 일부 제품만 보류했는지. 이때는 ``order.status`` 를 보류로 바꾸지 않는다.
     """
 
     main: Optional[str]
@@ -113,6 +115,7 @@ class OrderStateAxes:
     as_status: str
     deleted: str
     construction: str
+    is_partly_held: bool = False
 
 
 def _structured(order: Any) -> Dict[str, Any]:
@@ -122,8 +125,8 @@ def _structured(order: Any) -> Dict[str, Any]:
 
 
 def _status_text(order: Any) -> str:
-    """order.status를 trim한 문자열로 반환."""
-    return str(getattr(order, "status", None) or "").strip()
+    """order.status를 trim한 문자열로 반환. 보류 중이면 보류하기 전에 적어 둔 글을 본다."""
+    return str(status_text(order) or "").strip()
 
 
 def read_main_stage(order: Any) -> Optional[str]:
@@ -305,6 +308,7 @@ def read_state_axes(order: Any) -> OrderStateAxes:
         as_status=read_as_status(order),
         deleted=read_deleted(order),
         construction=read_construction(order),
+        is_partly_held=hold_scope(_structured(order)) == SOME,
     )
 
 
@@ -313,13 +317,14 @@ def legacy_status_projection(axes: OrderStateAxes) -> str:
 
     우선순위 ``DELETED > ON_HOLD > AS_* > logistics > main``(§2.2). 이 함수가 canonical
     mirror이며, audit은 실제 ``order.status``와 이 값을 비교해 projection mismatch를 잡는다.
+    주문 보류를 켜면 진행 중인 AS 글은 보류로 덮지 않는다.
 
     Returns:
         projection 문자열(main 정규화 실패 시 빈 문자열).
     """
     if axes.deleted == "DELETED":
         return "DELETED"
-    if axes.hold == "HELD":
+    if axes.hold == "HELD" and not axes.is_partly_held and not keeps_as_text(axes.as_status):
         return "ON_HOLD"
     if axes.as_status != "NONE":
         return _AS_TO_LEGACY[axes.as_status]

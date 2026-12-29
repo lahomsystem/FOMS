@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from foms.services.erp_display import _erp_get_stage, _erp_alerts, _erp_has_media
 from foms.services.orders.state_axes import erp_row_is_on_hold
+from foms.services.order_hold.listing import can_change_in_list, hold_row, settle_alerts
 from foms.services.erp_policy import (
     STAGE_NAME_TO_CODE,
     DEFAULT_OWNER_TEAM_BY_STAGE,
@@ -54,12 +55,13 @@ def build_orders_row_dtos(page_orders, page_sds, att_counts, user_map, current_u
     # 재조회(=행당 SELECT system_settings)하던 것을, 출고 설정 실측담당자 연락처 map을
     # 요청당 1회 로드해 전달한다(construction/production DTO와 동일 배치 패턴).
     manager_phone_map = build_measurement_manager_phone_map()
+    can_change_hold = can_change_in_list(current_user)
     enriched = []
     for o in page_orders:
         sd = page_sds[o.id]
         cnt = att_counts.get(o.id, 0)
         stage = _erp_get_stage(o, sd)
-        alerts = _erp_alerts(o, sd, cnt)
+        alerts = settle_alerts(_erp_alerts(o, sd, cnt), sd, o.status)
         has_media = _erp_has_media(o, cnt)
         stage_key = stage if isinstance(stage, str) else ''
         stage_code = STAGE_NAME_TO_CODE.get(stage_key, stage_key)
@@ -129,6 +131,8 @@ def build_orders_row_dtos(page_orders, page_sds, att_counts, user_map, current_u
             'stage_badge_label': stage_badge_label(stage),
             # 단계 배지 옆 '보류' 표(PC 표 · 태블릿 표 · 폰 목록 카드 — 사장님 답 2026-11-29). 이미 읽은 칸만(쿼리 0).
             'is_on_hold': erp_row_is_on_hold(o, stage_code),
+            # 보류 표 · 까닭 · 단추. 보류 스위치가 꺼져 있으면 None 이고 위의 is_on_hold 만 쓴다.
+            'hold': hold_row(o, sd, can_change_hold),
             'product_subtitle': product_subtitle_from_sd(sd),
             'role_assignees': resolve_order_role_assignees(sd, order=o, user_map=user_map),
         })

@@ -32,6 +32,7 @@ from foms.services.partners.drawing_confirm import final_drawings_for_partner
 from foms.services.partners.history import partner_order_history
 from foms.services.partners.item_options import current_options, option_review, pick_lists
 from foms.services.partners.items_edit import partner_edit_open
+from foms.services.order_hold.partner_listing import CHECK_SORT, picks_check_sort
 from foms.services.partners.list_view import SORTS, pick_sort
 from foms.services.partners.manager import org_member_choices
 from foms.services.partners.price_list import active_price_list
@@ -138,7 +139,8 @@ def home():
     org = _org()
     members = org_member_choices(db, org.id)
     filters = partner_list_filters(request.args)
-    sort = pick_sort(request.args.get("sort") or ("drawing" if filters["turn"] else None))
+    asked = request.args.get("sort")
+    sort = CHECK_SORT if picks_check_sort(filters, asked) else pick_sort(asked or ("drawing" if filters["turn"] else None))
     # 휴대폰 홈 = 달력 대시보드, 주문 목록은 '주문' 탭(?view=orders · 거르기 · 정렬 · 검색). 사용자 2026-10-30.
     view = "orders" if (request.args.get("view") == "orders" or any(filters.values()) or request.args.get("sort")) else "home"
     board = partner_order_board(db, org.id, g.current_user.id, filters, {u.id: u.name for u in members}, sort)

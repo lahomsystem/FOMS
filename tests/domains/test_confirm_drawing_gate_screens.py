@@ -218,12 +218,12 @@ def test_asset_pins_bumped_to_20260929i():
     erp_pro_pin = _read("templates/partials/shared/layout_head.html").split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
     assert erp_pro_pin >= "20261001d", erp_pro_pin
     assert ".foms-gate-blocked-reason" in _read("static/css/foundation/erp-pro.css")
-    assert "erp-dashboard-entry.js') }}?v=20261224a" in _read("templates/partials/shared/layout_scripts.html")
-    assert "erp-dashboard-detail-dom.js?v=20261224a" in _read("static/js/orders/erp-dashboard-entry.js")
+    assert "erp-dashboard-entry.js') }}?v=20261230a" in _read("templates/partials/shared/layout_scripts.html")
+    assert "erp-dashboard-detail-dom.js?v=20261230a" in _read("static/js/orders/erp-dashboard-entry.js")
     for rel in ("templates/orders/partials/dashboard_main.html",
                 "templates/measurement/metropolitan_dashboard.html",
                 "templates/measurement/regional_dashboard.html"):
         # 2026-11-21: AS 표시 유지 안내(as_overlay_kept)로 20261121a,
         # 남은 제품 문지기 확인(close_remaining_items — 제품마다 '시공 끝' 2단계 N4)으로 20261121b,
         # 일괄 확인 창에 막힌 주문 목록(검수 E2-2)으로 20261121c.
-        assert "erp-stage-override.js') }}?v=20261216d" in _read(rel), rel
+        assert "erp-stage-override.js') }}?v=20261230a" in _read(rel), rel

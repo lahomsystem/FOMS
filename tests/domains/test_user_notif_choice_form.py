@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from db import db_session
 from models import User
 from foms.services.notifications import choice_catalog
@@ -27,6 +29,12 @@ from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _r
 PAGE_TITLE = "받을 알림"
 INTRO = "끈 알림은 이 사람에게 아예 가지 않습니다. 폰도 울리지 않고 종 목록에도 나오지 않습니다."
 KEYS = sorted(choice_catalog.ALL_ITEM_KEYS)
+
+
+@pytest.fixture(autouse=True)
+def _order_hold_on(monkeypatch):
+    """모든 줄을 그리게 스위치로 여는 줄까지 켠다."""
+    monkeypatch.setenv("FOMS_ORDER_HOLD", "1")
 
 
 def _page(admin, uid: int) -> str:
@@ -64,6 +72,17 @@ def test_form_draws_eleven_groups_and_every_item_check(app):
     assert _checked_keys(html) == set(KEYS)  # 아무것도 안 껐으면 전부 켜짐
     panels = re.findall(r"<div class=\"foms-notif-choice__items\"[^>]*>", html)
     assert len(panels) == 11 and all(" hidden" in p for p in panels)  # 접힘이 기본
+
+
+def test_rows_of_a_feature_that_is_off_are_neither_drawn_nor_saved(app, monkeypatch):
+    """주문 보류를 켜지 않았으면 그 줄은 화면에 없고, 저장해도 그 알림이 꺼지지 않는다."""
+    monkeypatch.setenv("FOMS_ORDER_HOLD", "0")
+    admin = _admin_client(app)
+    uid = _make_user(team="CS")
+    html = _page(admin, uid)
+    assert "주문 보류" not in html and _checked_keys(html) == set(KEYS) - {"order_hold"}
+    assert _edit(admin, uid, notif_form_present="1", notif_on=[]).status_code == 302
+    assert _saved_off(uid) == set(KEYS) - {"order_hold"}
 
 
 def test_group_with_an_off_item_starts_open_and_others_collapsed(app):

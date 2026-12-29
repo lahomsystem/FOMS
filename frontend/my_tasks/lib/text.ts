@@ -1,6 +1,6 @@
 /** 날짜와 상태를 화면에 적는 말. 며칠째인지는 서버가 세어 주고, 여기서는 말로만 바꾼다. */
 import { parseDay, shiftIso, weekdayOf } from '../../shell/dates';
-import type { Confirm, ScheduleKind, Waiting } from './types';
+import type { Confirm, HoldCheck, ScheduleKind, Waiting } from './types';
 
 const DAY_MS = 86_400_000;
 
@@ -78,6 +78,11 @@ export function confirmBadge({ state, days, just_now }: Confirm): string {
   if (just_now) return `방금 ${done}`;
   if (!days) return `오늘 ${done}`;
   return state === 'sent' ? `보낸 지 ${days}일` : `링크 만든 지 ${days}일`;
+}
+
+/** 왜 보류했고 무엇만 멈췄는가: "자재가 안 들어옴 · 신발장만 멈춤". */
+export function holdWhy({ reason, only }: HoldCheck): string {
+  return [reason || '까닭 없음', only.length ? `${only.join(', ')}만 멈춤` : ''].filter(Boolean).join(' · ');
 }
 
 /** 도면팀이 그리는 도면을 언제 쓰는가: "시공 12/31(목)" · "AS 방문일 미정". */

@@ -20,6 +20,8 @@ from foms.services.erp_display import (
 )
 from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
+from foms.services.order_hold.access import stops_work
+from foms.services.order_hold.work import work_hold
 from foms.services.orders.construction_dates import production_split_note
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
 from foms.services.orders.item_no_drawing import drop_no_drawing
@@ -244,7 +246,8 @@ def _enrich_one_production_order(
         'stage': stage_label,
         # 보류 운영 가시성(P7): 카드 D+n·KPI·PC 배지가 소비. hold_days는 활성/비활성 무관
         # 파생(at 없으면 None) — 템플릿이 active 가드 안에서만 읽는다.
-        'hold_active': bool(_hold.get('active')),
+        'hold_active': stops_work(sd),
+        'hold': work_hold(sd, o.status),  # 막지 않고 알려만 주는 보류(표 · 까닭). 스위치가 꺼져 있으면 None
         'hold_days': _production_hold_days(_hold.get('at')),
         # 완료 이력(E-b): 완료 카드/시트/PC 무채 이력 배지가 소비. rework_count=재제작 회차 누적,
         # hold_history_count=해제된 보류 기록 건수(완료 후에도 보존 — CEO 품질분석·CS 응대).

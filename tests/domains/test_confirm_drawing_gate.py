@@ -308,6 +308,9 @@ _MAIN_RAW_WRITER_FILES = {
     "foms/api/orders/status.py",
     "foms/api/production/orders.py",
     "foms/services/erp_sync_columns.py",
+    # 주문 보류(2026-12-29) — 앞 단계로 넘기지 않는다: 보류하기 전 상태 글을 되살리고, 단계를 모르는 옛 주문만 주문접수로 둔다.
+    # 보류한 채 넘긴 주문은 상태 글만 '보류'로 되돌리고, 단계는 부르는 길이 옮긴다. 생산으로 넘기는 도면 게이트도 그 길이 본다.
+    "foms/services/order_hold/settle.py",
     "foms/services/orders/as_cycle_service.py",
     # 보류를 풀며 진행하는 생산 길의 보류 축 풀기(2026-11-29) — 단계를 옮기지 않는다: 이미 정해진 축에서 옛 status 칸만 다시 계산
     # (ON_HOLD → 그 단계 글). 생산 진입은 부르는 길(제작 시작 command)의 도면 게이트가 그대로 본다.

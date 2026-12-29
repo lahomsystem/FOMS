@@ -1739,6 +1739,10 @@
         });
       })
       .then(function (result) {
+        if (result.data.left_as_is) {
+          setStatus("저장했습니다. 단계는 그대로입니다", "saved");  // 보류 창을 그냥 닫았다
+          return;
+        }
         if (!result.ok || !result.data.success) {
           // 저장은 이미 성공했으므로 롤백하지 않는다(입력 데이터 보존 우선).
           setStatus(result.data.message || result.data.error || "넘기지 못했습니다", "error");

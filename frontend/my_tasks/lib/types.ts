@@ -66,6 +66,27 @@ export interface Payment {
   item: string;
 }
 
+/** 오늘 다시 확인할 보류나, 확인할 날이 지난 보류 한 건. */
+export interface HoldCheck {
+  id: number;
+  name: string;
+  phone: string;
+  item: string;
+  /** 보류한 까닭. 모르면 빈 글자. */
+  reason: string;
+  /** 일부 제품만 보류했으면 그 이름들. */
+  only: string[];
+  /** 직원이 적은 메모. */
+  memo: string;
+  check_date: string;
+  /** 확인할 날이 지났는가. */
+  late: boolean;
+  /** 시공일. 미정이면 빈 글자. */
+  due: string;
+  /** 더 기다리거나 보류를 풀 수 있는가. */
+  can: boolean;
+}
+
 /** 도면팀이 그리고 있는 주문 한 건. */
 export interface Waiting {
   id: number;
@@ -162,7 +183,7 @@ export interface Unowned {
 /** 단추에 적는 숫자. */
 export interface Counts {
   todo: number;
-  /** 늦은 고객 컨펌의 수. */
+  /** 늦은 고객 컨펌과, 확인할 날이 지난 보류의 수. */
   late: number;
   /** 지금 단계가 늦은 주문의 수. */
   risky: number;
@@ -175,6 +196,8 @@ export interface MyTasks {
   confirms: Confirm[];
   /** 곧 시공인데 잔금이 남은 주문. */
   payments: Payment[];
+  /** 다시 확인할 날이 된 보류. */
+  holds: HoldCheck[];
   waiting: Waiting[];
   /** 시공일이 잡힌 주문. 시공일이 빠른 순이다. */
   builds: Build[];

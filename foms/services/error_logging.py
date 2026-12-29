@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import re
+import sys
 from typing import Any
 
 from flask import has_request_context, request
@@ -115,5 +116,7 @@ def log_handled_exception(context: str = "") -> None:
     Args:
         context: Optional short label for where the exception was handled.
     """
+    if getattr(sys.exc_info()[1], "asks_user", False):  # 직원에게 되묻는 답이지 고장이 아니다
+        return
     endpoint = request.path if has_request_context() else ""
     _logger.error("handled exception endpoint=%s %s", endpoint, context, exc_info=True)

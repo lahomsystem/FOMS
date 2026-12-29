@@ -54,6 +54,8 @@ def test_skip_reasons_negative_controls():
         "draft": _row(status="DRAFT"),
         "draft_meta": _row(meta_draft=True),
         "on_hold": _row(status="ON_HOLD"),
+        "on_hold_items": _row(workflow={"hold": {"active": True, "items": ["a"]}}),  # 일부 제품만 보류
+        "on_hold_as": _row(status="AS_RECEIVED", workflow={"hold": {"active": True}}),  # AS 는 보류해도 상태 글이 AS 다
         "logistics_in_flight": _row(status="SCHEDULED"),
         "logistics_in_flight2": _row(status="SHIPPED_PENDING"),
         "naver_claim_open": _row(naver_claim_open=True),
@@ -63,6 +65,7 @@ def test_skip_reasons_negative_controls():
     }
     expected = {
         "non_erp": "non_erp", "draft": "draft", "draft_meta": "draft", "on_hold": "on_hold",
+        "on_hold_items": "on_hold", "on_hold_as": "on_hold",
         "logistics_in_flight": "logistics_in_flight", "logistics_in_flight2": "logistics_in_flight",
         "naver_claim_open": "naver_claim_open", "stage_not_main": "stage_not_main",
         "stage_not_main2": "stage_not_main",

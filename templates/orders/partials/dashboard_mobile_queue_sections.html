@@ -3,9 +3,9 @@
 {% from 'partials/shared/erp_mobile_queue_card_v2.html' import render_queue_card_v2 %}
 
 {% set _filters = filters or {} %}
-{% set _is_risk = _filters.get('risk') %}
+{% set _is_risk = _filters.get('risk') or _filters.get('hold') %}
 {% if _is_risk %}
-  {# P1 위험 착지: 평탄 워크리스트 — 단계 그룹·긴급 분리 없이 라우트 트리아지(마감/정체 오름차순) 순서 유지. #}
+  {# P1 위험 착지: 평탄 워크리스트 — 단계 그룹·긴급 분리 없이 라우트 트리아지(마감/정체 오름차순) 순서 유지. 보류만 볼 때도 같다(확인일이 이른 순서). #}
   {% for o in orders %}
     {{ render_queue_card_v2(o, can_edit_erp|default(false), show_last_call=true) }}
   {% endfor %}

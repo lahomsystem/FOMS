@@ -1,0 +1,20 @@
+/* 주문 보류의 색과 스타일을 싣는 차례대로 모은다. */
+@import './css/list.css';
+@import './css/dialog.css';
+@import './css/order.css';
+@import './css/partner.css';
+@import './css/work.css';
+
+:root {
+  --hd-p: #2563eb;
+  --hd-p2: #1d4ed8;
+  --hd-ink: #22262e;
+  --hd-mut: #4b525d;
+  --hd-line: #dde1e6;
+  --hd-hold: #9a3412;
+  --hd-late: #b91c1c;
+}
+/* 휴대폰 화면의 셸은 991px 까지 나온다. */
+@media (max-width: 991.98px) {
+  :root { --hd-p: #4a55b8; --hd-p2: #3a4490; }
+}

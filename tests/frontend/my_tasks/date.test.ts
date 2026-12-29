@@ -7,7 +7,7 @@ import { build, stepsAt } from './rows';
 const SAVE = 'POST /api/orders/9102/construction-schedule';
 const row = build(stepsAt('drawing'), { due: '', can_set: true });
 const data = {
-  today: '2026-12-24', counts: { todo: 0, late: 0, risky: 0 }, as_drawings: [], confirms: [], payments: [], waiting: [],
+  today: '2026-12-24', counts: { todo: 0, late: 0, risky: 0 }, as_drawings: [], confirms: [], payments: [], holds: [], waiting: [],
   builds: [], unbuilt: [row], overdue: [], unpaid_after: [], schedule: [], undated: [], unplanned: [], unowned: [],
 } satisfies MyTasks;
 

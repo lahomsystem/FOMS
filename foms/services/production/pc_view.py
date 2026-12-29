@@ -18,6 +18,7 @@ from typing import Any
 
 from foms.services.feature_flags import pointer_hint
 from foms.services.production.change_more import attach_change_lines
+from foms.services.order_hold.access import stops_work
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.production.home_step_panel import _hold_reason, _prev_line, _run_start_text
 from foms.services.production.late_rule import late_of
@@ -252,12 +253,11 @@ def pc_row_view(order_id: int, sd: dict[str, Any], construction_date: Any, marks
         today: KST 오늘.
         ship: 출고 칸(``ship_dates.ship_fields(order, today)``) — 첫 화면 줄과 같은 기준 출고일로 늦음을 센다.
     """
-    production = sd.get('production') if isinstance(sd.get('production'), dict) else {}
-    hold = production.get('hold') if isinstance(production.get('hold'), dict) else {}
+    is_stopped = stops_work(sd)
     steps = production_home_steps(sd, mark_now=has_run)
-    big, sub, view = production_home_stage('PRODUCTION', has_run, steps, bool(hold.get('active')))
+    big, sub, view = production_home_stage('PRODUCTION', has_run, steps, is_stopped)
     row: dict[str, Any] = {
-        'id': order_id, 'structured_data': sd, 'construction_date': construction_date, 'hold_active': bool(hold.get('active')),
+        'id': order_id, 'structured_data': sd, 'construction_date': construction_date, 'hold_active': is_stopped,
         'home_steps': steps, 'home_has_run': has_run, 'run_started_at': run_started_at, 'home_stage': big,
         'home_stage_sub': sub, 'home_view': view, 'home_alerts': [], **(ship or {}),
     }

@@ -132,7 +132,8 @@ export async function submit(
     closeDialog(dialog);
     finish(typeof doneText === 'string' ? doneText : doneText(answer.fields));
   } else {
-    showError(dialog, answer.message);
+    // 보류한 주문이라 물었더니 그냥 닫은 것은 잘못된 일이 아니다.
+    showError(dialog, answer.fields.left_as_is ? '' : answer.message);
     if (answer.status === 409) void refreshBoard();
   }
   return answer;

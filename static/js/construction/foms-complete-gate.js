@@ -497,7 +497,8 @@
     }).then(function (result) {
       if (!result.ok) {
         // 나눠 시공 거절(DONE_ITEMS_REQUIRED · PRODUCTION_NOT_DONE · ITEMS_CONSTRUCTION_OPEN)도 서버 글 그대로.
-        setError(sheet, result.message || '완료 처리에 실패했습니다.');
+        var leftAsIs = result.data && result.data.left_as_is;  // 보류 창을 그냥 닫았다
+        setError(sheet, leftAsIs ? '' : (result.message || '완료 처리에 실패했습니다.'));
         if (btn) { btn.removeAttribute('data-busy'); btn.disabled = false; }
         refreshLabel(sheet);  // 목록이 막는 경우(체크 0개 · 못 읽음)는 다시 끈다
         // 목록을 연 뒤 제품 · 기록이 바뀌었다(409 VISIT_ITEMS_STALE) — 목록을 다시 읽는다. 오류 글은 그대로 둔다.

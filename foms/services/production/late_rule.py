@@ -98,6 +98,8 @@ def production_late_level(row: dict[str, Any], today: datetime.date, *, due: Any
     Returns:
         ``'late'`` · ``'tight'`` · None.
     """
+    if (row.get('hold') or {}).get('is_whole'):
+        return None  # 주문 전체를 보류하면 늦음 경보를 멈춘다
     spot, where = late_spot(row)
     if spot == 'wait':
         return _wait_level(row, today)

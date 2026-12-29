@@ -86,6 +86,10 @@ from foms.services.orders.trash_mirror import (
     invalidate_trash_caches,
     soft_delete_with_trash_mirror,
 )
+from foms.services.order_hold.access import enabled as asks_before_moving
+from foms.services.order_hold.ask import held_order, reason_needed_body
+from foms.services.order_hold.gate import HOLD_CONFIRM, HoldStop, must_ask, needs_reason, pass_hold_on_write
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.order_mutation_policy import user_can
 from foms.services.production.part_marks_query import marks_by_order
 from foms.services.orders.state_axes import AXIS_MAIN, read_main_stage, read_state_axes
@@ -197,7 +201,7 @@ def should_canonicalize_main_status(order: Order, new_status: str) -> bool:
     return (
         axes.main in MAIN_PIPELINE_CODES
         and axes.logistics == "NONE"
-        and axes.hold == "NONE"
+        and (axes.hold == "NONE" or asks_before_moving())  # 보류한 주문은 엔진이 묻고 보류도 지킨다
         and axes.as_status == "NONE"
         and axes.deleted == "NONE"
     )
@@ -314,6 +318,8 @@ def update_order_status_response(
             return jsonify({"success": False, "message": "필수 파라미터가 누락되었습니다."}), 400
         if new_status not in STATUS:
             return jsonify({"success": False, "message": "유효하지 않은 상태입니다."}), 400
+        if needs_reason(new_status):
+            return jsonify(reason_needed_body()), 409
 
         order = db.query(Order).filter(Order.id == order_id).first()
         if not order:
@@ -442,12 +448,14 @@ def update_order_status_response(
         else:
             # 물류/AS/overlay 타깃 또는 overlay 혼재 주문: legacy writer 보존(무접근 축 소관).
             # 열린 AS 는 본 흐름 목표 쓰기를 이긴다 — 단계(_sync_erp_stage)만 옮기고 status 의 AS 표시는 둔다.
+            pass_hold_on_write(db, order, new_status, user_id)
             as_kept = open_as_outranks_main_status_write(order, new_status)
             if not as_kept:
                 order.status = new_status
             if new_status == "AS_RECEIVED" and not getattr(order, "as_received_date", None):
                 setattr(order, "as_received_date", get_today_kst_func().strftime("%Y-%m-%d"))
             _sync_erp_stage(order, new_status, user_id, db, bulk=False)
+            stay_on_hold(order)
 
         if override is not None and punched:
             record_admin_override_event(
@@ -473,6 +481,8 @@ def update_order_status_response(
                 message="단계를 바꿨습니다. AS 표시는 그대로 남습니다.",
             )
         return jsonify(payload)
+    except HoldStop:  # 되묻는 답은 보류 주소가 만든다(되돌리기까지)
+        raise
     except Exception as exc:
         db.rollback()
         current_app.logger.error(f"주문 상태 업데이트 실패: {str(exc)}")
@@ -585,6 +595,29 @@ def _bulk_soft_delete_response(
     )
 
 
+def _write_status_text(db: Any, order: Any, new_status: str, user_id: Any) -> Any:
+    """전이 엔진을 거치지 않고 상태 글을 쓴다. 보류한 주문이면 먼저 묻는다.
+
+    열린 AS 는 본 흐름 목표 쓰기를 이긴다(단건과 같은 규칙) — 글은 그대로 두고 그 글을 돌려준다. 썼으면 빈 값이다.
+    """
+    pass_hold_on_write(db, order, new_status, user_id)
+    as_kept = open_as_outranks_main_status_write(order, new_status)
+    if not as_kept:
+        setattr(order, "status", new_status)
+    return as_kept
+
+
+def _tell_held(payload: dict[str, Any], blocked_hold: list[dict[str, Any]]) -> None:
+    """보류 중이라 빼고 바꾼 주문을 답에 싣는다. 하나도 바꾸지 못했으면 물음으로 알린다."""
+    if not blocked_hold:
+        return
+    note = f"{len(blocked_hold)}건은 보류 중이라 바꾸지 않았습니다."
+    payload["message"] = f"{payload['message']} {note}" if payload.get("message") else note
+    payload["blocked_hold"] = blocked_hold
+    if not payload["success"]:
+        payload["code"] = HOLD_CONFIRM
+
+
 def bulk_update_order_status_response(
     *,
     get_today_kst_func: Callable[[], Any] = get_today_kst,
@@ -603,6 +636,8 @@ def bulk_update_order_status_response(
         is_delete = new_status == "DELETED"
         if not is_delete and new_status not in BULK_ACTION_STATUS:
             return jsonify({"success": False, "message": "유효한 status가 필요합니다."}), 400
+        if needs_reason(new_status):
+            return jsonify(reason_needed_body()), 409
 
         db = get_db()
         user_id = session.get("user_id")
@@ -634,6 +669,8 @@ def bulk_update_order_status_response(
         blocked_items_construction_open: list[int] = []
         # 이미 완료된 주문에 물류 값을 다시 찍으려 한 건(사장님 답 2026-12-21 ① — 그 건만 실패).
         blocked_completed: list[int] = []
+        # 보류 중이라 먼저 물어볼 주문. 화면이 이 번호들에 hold_choice 를 붙여 다시 보낸다.
+        blocked_hold: list[dict[str, Any]] = []
 
         valid_ids = []
         for order_id in order_ids:
@@ -697,10 +734,14 @@ def bulk_update_order_status_response(
                 punched.append(GATE_STEPS_INCOMPLETE)
 
             # 단건 라우트와 같은 술어 — 메인 파이프라인 주문의 COMPLETED 직접 저장만 걸린다.
-            if rejects_completed_field_write(order, new_status):
-                if override is None:
-                    blocked_use_cs_complete.append(int(order.id))
-                    continue
+            to_cs_complete = rejects_completed_field_write(order, new_status)
+            if to_cs_complete and override is None:
+                blocked_use_cs_complete.append(int(order.id))
+                continue
+            if must_ask(order, new_status):
+                blocked_hold.append(held_order(order, user))
+                continue
+            if to_cs_complete:
                 # 뚫어서 완료할 때도 완료는 CS 완료 서비스 한 길만 쓴다(C4).
                 # 한 건이라도 실패하면 **전체 롤백**이다(확장 목표 일괄과 같은 모양) —
                 # 전이 실패는 세션 전체를 이미 되감으므로, 여기서 continue 하면 앞 건의
@@ -760,12 +801,9 @@ def bulk_update_order_status_response(
                 updated += 1
                 continue
 
-            # 열린 AS 는 본 흐름 목표 쓰기를 이긴다(단건과 같은 규칙) — 단계만 옮긴다.
-            as_kept = open_as_outranks_main_status_write(order, new_status)
+            as_kept = _write_status_text(db, order, new_status, user_id)
             if as_kept:
                 as_overlay_kept.append(int(order.id))
-            else:
-                setattr(order, "status", new_status)
             if new_status == "AS_RECEIVED" and not getattr(order, "as_received_date", None):
                 setattr(order, "as_received_date", get_today_kst_func().strftime("%Y-%m-%d"))
 
@@ -774,6 +812,7 @@ def bulk_update_order_status_response(
             if is_erp_order_record(order) and structured_data and not isinstance(structured_data, dict):
                 continue
             _sync_erp_stage(order, new_status, user_id, db, bulk=True)
+            stay_on_hold(order)
 
             if override is not None and punched:
                 record_admin_override_event(
@@ -788,7 +827,7 @@ def bulk_update_order_status_response(
         success = updated > 0 or not (
             blocked_override_required or blocked_as_orders or blocked_command_required
             or blocked_unpromoted_draft or blocked_steps_incomplete
-            or blocked_items_construction_open or blocked_completed
+            or blocked_items_construction_open or blocked_completed or blocked_hold
         )
         message = None
         if blocked_override_required and updated == 0:
@@ -852,12 +891,15 @@ def bulk_update_order_status_response(
         }
         if message:
             payload["message"] = message
+        _tell_held(payload, blocked_hold)
         status_code = 200 if success else 403
         if (not success and (blocked_command_required or blocked_unpromoted_draft or blocked_steps_incomplete
-                             or blocked_items_construction_open or blocked_completed)
+                             or blocked_items_construction_open or blocked_completed or blocked_hold)
                 and not blocked_override_required):
             status_code = 409  # 경로 충돌 · 업무 전제지 권한 문제가 아니다(전용 버튼·승격 전 초안·검수 전·남은 제품)
         return jsonify(payload), status_code
+    except HoldStop:  # 되묻는 답은 보류 주소가 만든다(되돌리기까지)
+        raise
     except Exception as exc:
         db = get_db()
         if db:

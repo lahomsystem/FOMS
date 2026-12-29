@@ -1,0 +1,30 @@
+{# 공장 · 출고 · 시공 화면의 보류 표 · 까닭 · 단추. 일을 막지 않고 알려만 준다.
+   hold 는 foms/services/order_hold/work.py 가 만든다. 보류하지 않았거나 스위치가 꺼져 있으면 없어서 아무것도 그리지 않는다. #}
+{% macro work_tag(hold) -%}
+{% if hold %}<span class="foms-hold-tag"{{ no_tr() }}>{{ T('보류') if hold.is_whole or hold.label == '보류' else T('{name} 보류 중', name=hold.only) }}</span>{% endif %}
+{%- endmacro %}
+
+{# 까닭과 며칠째. 사람이 적은 까닭은 영어 화면에서도 그대로 둔다. #}
+{% macro work_why(hold) -%}
+{% if hold %}<span class="hd-why"{{ no_tr() }}>{{ hold.why }}{% if hold.since %}<span>{{ T('{n}일째', n=hold.since[:-2]) if hold.since.endswith('일째') else T(hold.since) }}</span>{% endif %}</span>{% endif %}
+{%- endmacro %}
+
+{# 줄 안에 한 번에 넣을 때. #}
+{% macro work_line(hold) -%}
+{% if hold %}<span class="hd-work">{{ work_tag(hold) }}{{ work_why(hold) }}</span> {% endif %}
+{%- endmacro %}
+
+{# 누가 언제 다시 확인하는지. 자리가 넉넉한 작업 시트와 판에만 쓴다. #}
+{% macro work_check(hold) -%}
+{% if hold and hold.check %}<span class="hd-sub{% if hold.is_overdue %} hd-late{% endif %}"{{ no_tr() }}>{{ hold.check }}</span>{% endif %}
+{%- endmacro %}
+
+{# 공장 화면의 보류 단추. 반장과 관리자에게만 그린다. 누르면 주문 보류 창이 열린다. #}
+{% macro work_button(hold, order_id, look) -%}
+<button type="button" class="{{ look }}{% if hold %} is-on is-active{% endif %}" data-hold-do="{{ 'free' if hold else 'hold' }}" data-order-id="{{ order_id }}">{% if not hold %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>{% endif %}{{ T('보류 풀기') if hold else (T('보류 걸기') if prod_lang() == 'en' else '보류') }}</button>
+{%- endmacro %}
+
+{# 제품 이름 앞에 붙이는 표. 일부만 보류한 주문에서 멈춘 제품에만 붙는다. #}
+{% macro work_item_tag(hold, uid) -%}
+{% if hold and uid and uid in hold.held %}<span class="foms-hold-tag">{{ T('보류') }}</span> {% endif %}
+{%- endmacro %}

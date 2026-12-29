@@ -335,12 +335,24 @@ def _item_cancelled(c: _Case) -> None:
     _tell(c, T.STOP_CANCELLED, lambda role, _nums: partial(T.stop_cancelled, c.scene(), item=True, role=role), keys, working=working)
 
 
+def _hold(c: _Case) -> None:
+    """보류. 재료에 제품(``items``)이 있으면 그 제품의 도면을 만들던 사람에게만 멈추라고 한다."""
+    items = tuple(c.m.get("items") or ())
+    _tell(c, T.STOP_HOLD, lambda role, _nums: partial(T.stop_hold, c.scene(), reason=str(c.m.get("reason") or ""), items=items, role=role),
+          c.material_keys() if "drawing_keys" in c.m else c.numbers)
+
+
 def _hold_released(c: _Case) -> None:
-    pending = c.sent(T.STOP_HOLD, open_only=True)
+    """보류 풀림. 제품 몇 개만 풀렸으면 그 도면을 만들던 사람에게만 알린다. 아직 보류한 도면(``left_keys``)도 맡은 사람의 멈춤 알람은 닫지 않는다."""
+    pending, told, items = c.sent(T.STOP_HOLD, open_only=True), set(c.sent(T.STOP_HOLD)), tuple(c.m.get("items") or ())
+    if "drawing_keys" in c.m:
+        freed = people(c.marks, c.material_keys(), done=False)
+        left = people(c.marks, {key: None for key in c.m.get("left_keys") or []}, done=False)
+        pending, told = {uid: rows for uid, rows in pending.items() if uid in freed and uid not in left}, told & set(freed)
     for rows in pending.values():
         c.close(rows)
-    for uid in c.only_workers(set(c.sent(T.STOP_HOLD)) | set(pending)):  # 보류 멈춤이 나갔던 사람(24시간 안) + 안 누른 채 닫히는 사람
-        c.add(uid, T.NOTICE_HOLD_RELEASED, partial(T.hold_released, c.scene()))
+    for uid in c.only_workers(told | set(pending)):  # 보류 멈춤이 나갔던 사람(24시간 안) + 안 누른 채 닫히는 사람
+        c.add(uid, T.NOTICE_HOLD_RELEASED, partial(T.hold_released, c.scene(), items=items))
 
 
 def _date_changed(c: _Case) -> None:
@@ -379,7 +391,7 @@ _RULES: dict[str, Callable[[_Case], None]] = {
     "drawing_revising": _drawing_revising,
     "fix_stopped": _fix_stopped,
     "fix_rejected": _fix_rejected,
-    "hold": _order_stop(T.STOP_HOLD, lambda c, role: partial(T.stop_hold, c.scene(), reason=str(c.m.get("reason") or ""), role=role)),
+    "hold": _hold,
     "hold_released": _hold_released,
     "cancelled": _order_stop(T.STOP_CANCELLED, lambda c, role: partial(T.stop_cancelled, c.scene(), role=role)),
     "item_cancelled": _item_cancelled,

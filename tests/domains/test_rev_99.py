@@ -207,7 +207,7 @@ def _unlocked_edits(root: Path) -> list[str]:
     for path in sorted(root.rglob("*.py")):
         text = path.read_text(encoding="utf-8")
         if ("foms.core.order_doc" in text and re.search(r"\bediting\(", text)
-                and not re.search(r"\bexecute_order_mutation\(", text)):
+                and not re.search(r"\b(execute_order_mutation|lock_order_row)\(", text)):
             found.append(path.relative_to(root).as_posix())
     return found
 
@@ -217,6 +217,7 @@ def test_editing_is_only_used_where_the_order_is_locked(tmp_path):
     write = "from foms.core.order_doc import editing\n\nwith editing(order) as doc:\n    doc.clear()\n"
     (tmp_path / "unlocked.py").write_text(write, encoding="utf-8")
     (tmp_path / "locked.py").write_text(write + "execute_order_mutation(db)\n", encoding="utf-8")
+    (tmp_path / "row_locked.py").write_text(write + "lock_order_row(db, 1)\n", encoding="utf-8")
 
     assert _unlocked_edits(tmp_path) == ["unlocked.py"]
     assert _unlocked_edits(_REPO_ROOT / "foms") == []

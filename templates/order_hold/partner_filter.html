@@ -1,0 +1,2 @@
+{#- 협력사 거르기 줄의 '보류만'. '내 담당' 바로 앞에 둔다. -#}
+<label class="form-check m-0 d-flex align-items-center gap-1"><input class="form-check-input m-0" type="checkbox" name="hold" value="1"{% if filters.hold %} checked{% endif %}><span class="form-check-label fw-semibold">보류만 <span class="hd-ct">{{ pipeline | sum(attribute='hold') }}</span></span></label>

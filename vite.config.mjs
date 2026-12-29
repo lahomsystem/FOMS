@@ -11,6 +11,7 @@ const OUT_DIR = 'static/dist';
 const SHARED_SCRIPTS = {
   'overlay-fab': 'frontend/shell/overlay-fab.ts',
   'my-tasks': 'frontend/my_tasks/main.ts',
+  'order-hold': 'frontend/order_hold/main.ts',
   'install-checklist-desk': 'frontend/install_checklist/desk/main.ts',
 };
 
@@ -27,6 +28,7 @@ const SCREEN_SCRIPTS = {
 
 const STYLES = {
   'my-tasks.css': 'frontend/my_tasks/main.css',
+  'order-hold.css': 'frontend/order_hold/main.css',
   'settlement.css': 'frontend/settlement/main.css',
   'settlement-channel.css': 'frontend/settlement/channel.css',
   'completion.css': 'frontend/completion/main.css',

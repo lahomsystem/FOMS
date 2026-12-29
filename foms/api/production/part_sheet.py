@@ -28,6 +28,8 @@ from db import get_db
 from foms.api.production.lang_reply import reply_lang
 from foms.api.production.part_marks import production_part_marks_bp
 from foms.services.datetime_kst import get_today_kst
+from foms.services.order_hold.access import stops_work
+from foms.services.order_hold.work import mark_drawings, work_hold
 from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.state_axes import read_main_stage
@@ -109,12 +111,12 @@ def api_part_sheet():
         db.rollback()
         return _fail(500, "READ_FAILED", "도면 목록을 받아 오지 못했어요. 잠시 뒤 다시 해 주세요.")
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    production = sd.get("production") if isinstance(sd.get("production"), dict) else {}
-    hold = production.get("hold") if isinstance(production.get("hold"), dict) else {}
     can_write = can_override_marks(user)
     # 2공장: 쓸 수 있는 사람(관리자 · 반장)은 자기 공장 줄만 단추(남의 공장 줄은 보기만 — C6). 보기만 하는 사람은 지금 그대로.
-    sheet = build_part_sheet(sd, marks, part, hold_active=bool(hold.get("active")), viewer_id=getattr(user, "id", None),
+    sheet = build_part_sheet(sd, marks, part, hold_active=stops_work(sd), viewer_id=getattr(user, "id", None),
                              writable=writable_factories(user) if can_write else FACTORIES, lead=can_write)
+    hold = work_hold(sd, order.status)
+    mark_drawings(sheet["rows"], hold, sd)
     for row in sheet["rows"]:
         row["label"] = t("도면 {no}/{n}", lang, no=row["no"], n=row["of"])
         row["thumb"] = (url_for("erp_production_page.erp_production_part_thumb", order_id=order_id, key=row["key"])
@@ -125,6 +127,7 @@ def api_part_sheet():
             "me": getattr(user, "id", None), "has_run": has_run,
             "start_note": START_NOTE if in_production and not has_run else None,
             **sheet, **step_api_extras(sd, marks), **_row_html(order, sd, marks, starts, mat),
+            **({"hold": f"{hold['label']} · {hold['why']}"} if hold else {}),  # 창 머리에 보일 보류
             **confirm_extras(sd)}  # 막힌 도면이 있으면 [모두 완료 처리] 확인 창 본문 재료(2026-11-25 §2-4)
     response = jsonify({"success": True, "data": data, "error": None})
     response.headers["Cache-Control"] = "private, no-store"

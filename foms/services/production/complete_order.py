@@ -115,7 +115,9 @@ def _apply_complete_side_effects(db: Any, order: Order, user: Any, user_id: Any,
             # 근거 — 존재하면 uncomplete 가 rework 를 active=True 로 복원한다.
             rework["completed_at"] = now_utc_naive().isoformat()
     hold_axis_released = False
-    if release_hold and hold_was_active:
+    if hold_was_active and not _hold_active(sd)[0]:  # 넘기기 전에 물어 이미 풀었다. 현장에 알리기만 한다
+        floor_alarm.note(db, "hold_released", order.id, user)
+    elif release_hold and hold_was_active:
         hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, "release_on_complete",
                                                  user.name if user else None)
         floor_alarm.note(db, "hold_released", order.id, user)  # 알람(설계서 2026-11-28 §2-11) — 커밋 전 적기만

@@ -22,6 +22,7 @@ from foms.services.erp_display import (
     self_measurement_four_checks_done,
 )
 from foms.services.construction_dashboard_display import _display_stage_for_order
+from foms.services.order_hold.listing import settle_alerts
 from foms.services.orders.item_construction_view import visit_open
 from foms.services.erp_dashboard_search import (
     erp_order_dashboard_search_predicate,
@@ -111,6 +112,7 @@ def compute_construction_kpis_and_badges(
         sd_json["schedule"].label("sd_schedule"),
         sd_json["workflow"].label("sd_workflow"),
         Order.is_self_measurement,
+        Order.status,
     ).all()
     step_stats = {
         "시공대기": {"count": 0, "overdue": 0, "imminent": 0},
@@ -136,7 +138,7 @@ def compute_construction_kpis_and_badges(
             display_stage = "시공중" if visit_open(structured_data) else "시공대기"
         if not display_stage:
             continue
-        alerts = _erp_alerts(row, structured_data, 0)
+        alerts = settle_alerts(_erp_alerts(row, structured_data, 0), structured_data, row.status)
         if display_stage in step_stats:
             step_stats[display_stage]["count"] += 1
             if alerts.get("construction_d3"):

@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/foundation/foms-mobile-surfaces.css') }}?v=20261225b">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-reason-sheet.css') }}?v=20261122t">
     {% block styles %}{% endblock %}{% if false %}{% block mobile_back %}{% endblock %}{% endif %}
-    <link rel="stylesheet" href="{{ asset_url('css/contexts/partner/partner-portal.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/contexts/partner/partner-portal.css') }}">{% if flag_order_hold and g.current_user %}<link rel="stylesheet" href="{{ asset_url('dist/order-hold.css') }}">{% endif %}
 </head>
 {% set pp_back = self.mobile_back() | trim %}
 {% set pp_tab = 'notices' if request.endpoint == 'partner_portal.notices' else 'ship' if request.endpoint == 'partner_portal.shipments' else 'new' if request.endpoint == 'partner_portal.new_order' else ('turn' if request.args.get('turn') == '1' else ('done' if (request.args.get('stage') == '완료' or request.args.get('aftercare') == '1') else ('home' if (view is defined and view == 'home') else 'orders'))) %}
@@ -126,6 +126,6 @@
     <script src="{{ asset_url('js/partner/partner-channel-push.js') }}" defer></script>
     <script src="{{ asset_url('js/partner/partner-push.js') }}" defer></script>
     <script src="{{ asset_url('js/partner/partner-shell.js') }}" defer></script>
-    {% if partner_notices %}<script src="{{ asset_url('js/partner/partner-notice.js') }}" defer></script>{% endif %}
+    {% if partner_notices %}<script src="{{ asset_url('js/partner/partner-notice.js') }}" defer></script>{% endif %}{% if flag_order_hold and g.current_user %}{% with hold_side = 'partner' %}{% include "order_hold/shell.html" %}{% endwith %}{% endif %}
 </body>
 </html>

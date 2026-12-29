@@ -16,11 +16,12 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Iterable, Optional
 
 from sqlalchemy import func, select
 
+from foms.services.feature_flags import env_bool
 from models import User
 
 URGENT_NOTE = "끄면 빨간 긴급 창도 뜨지 않습니다."
@@ -36,6 +37,7 @@ class ChoiceItem:
     types: tuple[str, ...]
     prefixes: tuple[str, ...] = ()
     note: str = ""
+    switch: str = ""  # 이 환경 변수를 켜야 쓰는 기능의 알림이면 그 이름
 
 
 @dataclass(frozen=True)
@@ -47,8 +49,8 @@ class ChoiceGroup:
     items: tuple[ChoiceItem, ...]
 
 
-def _item(key: str, label: str, *types: str, prefixes: tuple[str, ...] = (), note: str = "") -> ChoiceItem:
-    return ChoiceItem(key=key, label=label, types=tuple(types), prefixes=prefixes, note=note)
+def _item(key: str, label: str, *types: str, prefixes: tuple[str, ...] = (), note: str = "", switch: str = "") -> ChoiceItem:
+    return ChoiceItem(key=key, label=label, types=tuple(types), prefixes=prefixes, note=note, switch=switch)
 
 
 GROUPS: tuple[ChoiceGroup, ...] = (
@@ -98,6 +100,8 @@ GROUPS: tuple[ChoiceGroup, ...] = (
     ChoiceGroup("sales", "영업 · 실측", (
         _item("measure_same_day_added", "오늘 실측 추가", "MEASURE_SAME_DAY_ADDED"),
         _item("sales_order_assigned", "새 주문 배정", "SALES_ORDER_ASSIGNED"),
+        _item("order_hold", "주문 보류 · 보류 풀림 · 보류 확인하는 날", "ORDER_HOLD_ON", "ORDER_HOLD_OFF", "ORDER_HOLD_CHECK",
+              switch="FOMS_ORDER_HOLD"),
         _item("sales_commission_deduction", "수수료 차감", "SALES_COMMISSION_DEDUCTION"),
         _item("draft_not_registered", "주문 등록 안 된 초안", "DRAFT_NOT_REGISTERED", "DRAFT_SENT_NOT_REGISTERED"),
         _item("regional_order", "지방 주문 도면 다시 보낼까요 · 지방 주문 빠짐",
@@ -138,7 +142,7 @@ GROUPS: tuple[ChoiceGroup, ...] = (
 #: 협력사 직원만 받는 알림 — 이 화면에서 고르지 않는다(협력사 관리 화면 몫, 설계서 §4 '빠지는 것').
 PARTNER_ONLY_TYPES = frozenset({
     "PARTNER_NOTICE", "PARTNER_DRAWING_READY", "PARTNER_CONSTRUCTION_DATE", "PARTNER_AS_VISIT",
-    "PARTNER_CONSTRUCTION_DONE", "PARTNER_CONSTRUCTION_UNDONE",
+    "PARTNER_CONSTRUCTION_DONE", "PARTNER_CONSTRUCTION_UNDONE", "PARTNER_HOLD_CHECK",
 })
 
 #: 마지막 한 명은 끌 수 없는 관리 줄(사장님 답 2026-12-18 #2) — 켜 둔 활성 관리자가 한 명은 남아야 한다.
@@ -149,6 +153,17 @@ ALL_ITEM_KEYS: frozenset[str] = frozenset(item.key for item in ITEMS)
 _BY_KEY = {item.key: item for item in ITEMS}
 _BY_TYPE = {ntype: item.key for item in ITEMS for ntype in item.types}
 _BY_PREFIX = tuple((prefix, item.key) for item in ITEMS for prefix in item.prefixes)
+
+
+def shown_groups() -> tuple[ChoiceGroup, ...]:
+    """화면에 보일 묶음. 아직 켜지 않은 기능의 줄은 뺀다."""
+    return tuple(replace(group, items=tuple(item for item in group.items if not item.switch or env_bool(item.switch, False)))
+                 for group in GROUPS)
+
+
+def shown_keys() -> list[str]:
+    """화면에 보인 줄 이름. 보이지 않은 줄까지 저장하면 고르지도 않은 알림이 꺼지므로, 저장할 때는 이 줄만 본다."""
+    return [item.key for group in shown_groups() for item in group.items]
 
 
 def item_key_for_type(notification_type: Any) -> Optional[str]:
@@ -244,6 +259,6 @@ def validate_off(db: Any, user: Any, off_keys: Optional[list[str]]) -> Optional[
 
 __all__ = [
     "ADMIN_GUARDED_KEYS", "ALL_ITEM_KEYS", "ChoiceGroup", "ChoiceItem", "GROUPS", "ITEMS", "PARTNER_ONLY_TYPES",
-    "URGENT_NOTE", "item_key_for_type", "normalize_off", "off_keys_by_user", "read_off", "users_who_turned_off",
-    "validate_off",
+    "URGENT_NOTE", "item_key_for_type", "normalize_off", "off_keys_by_user", "read_off", "shown_groups", "shown_keys",
+    "users_who_turned_off", "validate_off",
 ]

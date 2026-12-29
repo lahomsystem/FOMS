@@ -18,6 +18,7 @@ import datetime
 from dataclasses import dataclass
 from typing import Optional
 
+from foms.services.order_hold.access import enabled as is_order_hold_on
 from foms.services.request_utils import get_search_query_arg
 from foms.services.common.partner_order_filter import partner_filter_value
 from foms.services.orders.dashboard_control_tower import RISK_KEYS
@@ -51,6 +52,8 @@ class OrdersDashboardFilters:
     # 컬럼 헤더 정렬 방향(실측일/시공일 헤더 토글). sort가 날짜 키일 때만 의미가 있다.
     sort_dir: str = 'asc'
     partner_org: str = ''
+    # '1' 이면 보류한 주문만 보인다. 보류 스위치가 꺼져 있으면 늘 빈 글이다.
+    hold: str = ''
 
 
 def parse_orders_dashboard_filters(request) -> OrdersDashboardFilters:
@@ -102,6 +105,10 @@ def parse_orders_dashboard_filters(request) -> OrdersDashboardFilters:
     f_status = (request.args.get('status') or '').strip().upper()
     if f_status not in ('RECEIVED', 'ON_HOLD', 'RECHECK'):
         f_status = ''
+    # 보류를 켜면 옛 `status=ON_HOLD` 링크도 '보류만'으로 읽는다. 상태 글만 보면 일부 제품만 보류한 주문이 빠진다.
+    f_hold = ''
+    if is_order_hold_on() and (f_status == 'ON_HOLD' or (request.args.get('hold') or '').strip() == '1'):
+        f_status, f_hold = ('' if f_status == 'ON_HOLD' else f_status), '1'
 
     return OrdersDashboardFilters(
         stage=f_stage,
@@ -122,4 +129,5 @@ def parse_orders_dashboard_filters(request) -> OrdersDashboardFilters:
         status=f_status,
         sort_dir=f_sort_dir,
         partner_org=partner_org,
+        hold=f_hold,
     )
