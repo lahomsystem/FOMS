@@ -834,8 +834,9 @@
     height: 78px;
     border: 3px solid transparent;
     border-radius: 8px;
+    background-clip: padding-box;
   }
-  .foms-cmp-viewer__chip.is-active { border: 2px solid #ffffff; }
+  .foms-cmp-viewer__chip.is-active { border: 3px solid #ffffff; }
   .foms-cmp-viewer__who,
   .foms-cmp-viewer__set > span { display: none; }
   .foms-cmp-viewer__strip:has(.foms-cmp-viewer__set) { align-items: center; }
@@ -1010,3 +1011,32 @@
 }
 .foms-cmp-vbox small { display: block; margin-bottom: 6px; font-size: calc(13px * var(--foms-fs, 1)); color: #6c6686; }
 .foms-cmp-vbox.is-next { background: #fff1f4; }
+
+/* 폰을 눕히면 왼쪽에 사진을 크게 두고, 나머지는 오른쪽 칸에서 넘겨 본다. */
+@media (max-width: 991.98px) and (max-height: 500px) and (orientation: landscape) {
+  .foms-cmp-viewer__panel {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 38%);
+    grid-template-rows: repeat(5, max-content) 1fr;
+    overflow-y: auto;
+  }
+  .foms-cmp-viewer__panel > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .foms-cmp-viewer__panel > .foms-cmp-viewer__stage {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    padding: 8px 12px;
+    container-type: size;
+  }
+  .foms-cmp-viewer__frame {
+    width: min(100cqw, calc(100cqh * 4 / 3));
+    aspect-ratio: 4 / 3;
+  }
+}

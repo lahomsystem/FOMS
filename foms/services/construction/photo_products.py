@@ -100,6 +100,7 @@ class _Groups:
     """묶음을 처음 쓰일 때 만든다. 시공자 묶음은 사진이 없어도 처음부터 있다.
 
     둘이 함께 맡은 제품은 두 이름을 같이 적은 묶음에 모은다. 함께 맡은 제품만 있는 사람은 혼자 묶음을 사진이 있을 때만 보인다.
+    둘 가운데 한 사람이 제품을 고르지 않고 올린 사진이 있으면, 함께 맡은 제품의 사진일 수 있어 빈 묶음은 보이지 않는다.
     """
 
     def __init__(self, names: list[str], products: list[tuple[str, str, list[str]]]) -> None:
@@ -107,6 +108,7 @@ class _Groups:
         for _, product, owners in products:
             if owners:
                 self.rows.setdefault(_owners_key(owners), self._worker(owners))["items"].append(product)
+        self._loose: set[str] = set()
         together = {norm_name(name) for _, _, owners in products if len(owners) > 1 for name in owners}
         self._only_together = {_owners_key([name]) for name in names
                                if norm_name(name) in together and not self.rows[_owners_key([name])]["items"]}
@@ -114,6 +116,21 @@ class _Groups:
     @staticmethod
     def _worker(owners: list[str]) -> dict[str, Any]:
         return {"kind": "worker", "name": " · ".join(owners), "people": owners, "items": [], "photo_ids": []}
+
+    def put_loose(self, name: str, photo_id: int) -> bool:
+        """제품을 모르는 사진을 그 시공자의 묶음에 넣는다. 시공자가 아니면 넣지 않고 False."""
+        key = _owners_key([name])
+        if key not in self.rows:
+            return False
+        self._loose.add(key)
+        self.put(key, photo_id)
+        return True
+
+    def _hidden(self, key: str, row: dict[str, Any]) -> bool:
+        if row["photo_ids"]:
+            return False
+        owners = row.get("people", [])
+        return key in self._only_together or (len(owners) > 1 and any(_owners_key([name]) in self._loose for name in owners))
 
     def put(self, key: str, photo_id: int, kind: str = "", name: str = "", by: str = "") -> None:
         row = self.rows.setdefault(key, {"kind": kind, "name": name, "note": "", "photo_ids": [], "by": []})
@@ -123,7 +140,7 @@ class _Groups:
 
     def result(self) -> list[dict[str, Any]]:
         order = {"worker": 0, "other": 1, "shared": 2, "office": 3}
-        rows = sorted((row for key, row in self.rows.items() if row["photo_ids"] or key not in self._only_together),
+        rows = sorted((row for key, row in self.rows.items() if not self._hidden(key, row)),
                       key=lambda row: order[row["kind"]])
         for row in rows:
             by, items = row.pop("by", []), row.pop("items", [])
@@ -175,10 +192,8 @@ def group_photos(sd: Any, photos: Iterable[tuple[int, Optional[int]]],
 
 
 def _put_by_uploader(groups: _Groups, photo_id: int, who: Optional[Uploader]) -> None:
-    for key in (norm_name(who.name), norm_name(who.username)) if who else ():
-        if "w:" + key in groups.rows:
-            groups.put("w:" + key, photo_id)
-            return
+    if who and (groups.put_loose(who.name, photo_id) or groups.put_loose(who.username, photo_id)):
+        return
     if who and who.is_installer:
         groups.put("o:" + norm_name(who.name), photo_id, "other", who.name)
     elif who:

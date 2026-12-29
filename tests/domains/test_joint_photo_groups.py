@@ -61,7 +61,9 @@ def test_함께_맡은_제품은_누가_올려도_두_사람_이름의_칸에_�
     helper = {30: Uploader("도움기사", "help", True), 10: Uploader("우기사", "woo", True)}
     rows = [(g["name"], g["people"], g["note"], g["photo_ids"]) for g in group_photos(doc, [(1, 30), (2, 30)], helper)]
     assert rows == [("민기사", ["민기사"], "거실장", []), ("송기사 · 우기사", ["송기사", "우기사"], "안방장 · 신발장", [1, 2])]
-    # 제품을 고르지 않고 올린 사진이 있으면 그 사람 칸도 나온다.
+    # 제품을 고르지 않고 올린 사진이 있으면 그 사람 칸도 나온다. 빈 두 사람 칸은 '사진 없음'이 되지 않게 숨긴다.
+    loose = group_photos({**doc, "construction": {}}, [(3, 10)], helper)
+    assert [(g["name"], g["photo_ids"]) for g in loose] == [("우기사", [3]), ("민기사", [])]
     assert ("우기사", [3]) in [(g["name"], g["photo_ids"]) for g in group_photos(doc, [(3, 10)], helper)]
 
 

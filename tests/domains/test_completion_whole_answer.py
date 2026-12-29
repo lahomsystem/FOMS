@@ -191,11 +191,11 @@ def test_order_columns_fill_in_when_the_document_is_empty(client, boss) -> None:
     assert (row["construction_iso"], row["construction_label"], row["this_week"]) == ("2026-12-16", "오늘", True)
 
 
-def test_long_item_names_are_cut_at_eighty_letters(client, boss) -> None:
+def test_long_item_names_are_written_to_the_end(client, boss) -> None:
     add_order({"items": [{"product_name": "가" * 50}, {"product_name": "나" * 50}]})
     row = ask(client)["orders"][0]
-    assert row["product_summary"] == "가" * 50 + ", " + "나" * 28
-    assert row["items_label"] == "가" * 50 + " · " + "나" * 27
+    assert row["product_summary"] == "가" * 50 + ", " + "나" * 50
+    assert row["items_label"] == "가" * 50 + " · " + "나" * 50
 
 
 def test_unfinished_attempt_leaves_no_completion_note(client, boss) -> None:

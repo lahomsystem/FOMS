@@ -289,12 +289,12 @@ def _serialize_completion_orders(db, orders: list[Order], today=None) -> list[di
         product_summary = ", ".join(
             str((item.get("product_name") or "").strip() or "")
             for item in items if isinstance(item, dict) and (item.get("product_name") or "").strip()
-        )[:80] or "-"
+        ) or "-"
         # 시안 ①~⑤ 품목 줄은 가운데 점으로 잇는다("붙박이장 · 화장대")
         items_label = " · ".join(
             str(item.get("product_name") or "").strip()
             for item in items if isinstance(item, dict) and str(item.get("product_name") or "").strip()
-        )[:80] or "-"
+        ) or "-"
 
         shipment = sd.get("shipment") or {}
         as_content_raw = shipment.get("as_content") or ""
