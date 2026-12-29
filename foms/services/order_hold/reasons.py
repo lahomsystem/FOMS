@@ -7,11 +7,12 @@ from typing import Any, NamedTuple, Optional
 from foms.core.order_doc import read_doc
 from foms.services.orders.as_axis_read import AS_OPEN_VALUES, read_as_status
 from foms.services.orders.state_axes import read_main_stage
+from foms.services.orders.team_labels import TEAM_LABELS
 from foms.services.partners.orders import partner_stage_label
 
 AS_STAGE = "AS"
 SALES = "SALES"
-TEAM_NAMES = {"CS": "CS팀", SALES: "영업팀", "DRAWING": "도면팀", "PRODUCTION": "생산팀", "CONSTRUCTION": "시공팀"}
+TEAM_NAMES = {code: TEAM_LABELS[code] for code in ("CS", SALES, "DRAWING", "PRODUCTION", "CONSTRUCTION")}
 STAGE_NAMES = {"RECEIVED": "주문접수", "MEASURE": "실측", "DRAWING": "도면", "CONFIRM": "고객컨펌", "PRODUCTION": "생산",
                "CONSTRUCTION": "시공", "CS": "CS", AS_STAGE: "AS처리"}
 STAGE_TEAMS = {"RECEIVED": "CS", "MEASURE": SALES, "DRAWING": "DRAWING", "CONFIRM": SALES, "PRODUCTION": "PRODUCTION",
