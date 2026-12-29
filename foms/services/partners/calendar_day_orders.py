@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.services.auth.partner_scope import partner_drawing_status
 from foms.services.partners.orders import partner_stage_label
 from foms.services.partners.schedule_request import pending_request_ids_by_date
 from models import Order, OrderScheduleDate
@@ -26,7 +27,7 @@ def _text(value: Any) -> str:
 
 def _row(order: Order, requested: bool) -> dict[str, Any]:
     sd = _dict(order.structured_data)
-    status = sd.get("drawing_status")
+    status = partner_drawing_status(sd)
     if requested:
         time = _dict(_dict(sd.get("partner_intake")).get("requested_construction")).get("time")
     else:

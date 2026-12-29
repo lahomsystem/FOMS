@@ -1,7 +1,7 @@
 """협력사 주문 화면 영발 · 발주 PUSH(사용자 결정 2026-10-29).
 
 본사는 채널톡 영발방 · 발주방을 보고 시공 스케줄을 짠다 — 협력사 주문도 같은 방에 같은 모양으로 들어가야 한다.
-영발은 처음 저장 때 묻고 그 뒤엔 버튼, 발주는 "이대로 만들어 주세요" 뒤 자동 한 번 + 다시 보내기 버튼.
+영발은 처음 저장 때 묻고 그 뒤엔 버튼, 발주는 도면팀이 생산으로 넘긴 뒤 자동 한 번 + 다시 보내기 버튼.
 발주방에는 우리 최종 도면만(협력사 초안 빼기 — ERP 발주 PUSH 도 같이). 채널톡 전송은 가짜로 바꿔 끼운다.
 대조군: 다른 회사 주문 · 우리 직원 계정 · 승인 전 발주 · 우리 도면(초안과 같은 'drawing' 분류).
 """
@@ -20,6 +20,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _client,
     _create,
     _to_confirm,
+    hand_over,
     world,
 )
 
@@ -44,6 +45,17 @@ def channel(monkeypatch):
 
     monkeypatch.setattr(channel_integration, "dispatch_order_event", _fake_dispatch)
     return sent
+
+
+def _approve_and_hand_over(app, client, order_id) -> dict:
+    """협력사가 제작을 요청하고(이때는 아무것도 안 나간다) 도면팀이 생산으로 넘긴다. 넘긴 답을 돌려준다."""
+    resp = client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={})
+    assert resp.status_code == 200 and "push_note" not in resp.get_json()["data"], resp.get_json()
+    done = hand_over(app, order_id)
+    assert done.status_code == 200, done.get_json()
+    db_session.expire_all()
+    assert db_session.get(Order, order_id).erp_stage_code == "PRODUCTION"
+    return done.get_json()
 
 
 def _order(app, world, **extra) -> int:
@@ -109,22 +121,24 @@ def test_push_refused_for_other_company_staff_and_before_approve(app, world, cha
     assert _push(staff, order_id, "measurement").status_code == 403
     own = _client(app, db_session.get(User, world["partner_a"]))
     resp = _push(own, order_id, "drawing")
-    assert resp.status_code == 409 and "도면 승인" in resp.get_json()["error"]
+    assert resp.status_code == 409 and "생산으로 넘어간 뒤" in resp.get_json()["error"]
     assert _push(own, order_id, "as").status_code == 400
     assert channel == []
 
 
-def test_approve_sends_drawing_push_once_with_our_final_drawing_only(app, world, channel):
+def test_handover_sends_drawing_push_once_with_our_final_drawing_only(app, world, channel):
     order_id = _order(app, world)
     _attach(order_id, "partner_draft", "drawing", "draft.jpg")
     _attach(order_id, "drawing", "drawing", "final.jpg")
     _to_confirm(order_id)
     client = _client(app, db_session.get(User, world["partner_a"]))
-    resp = client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={"idempotency_key": "k-push"})
-    assert resp.status_code == 200, resp.get_json()
-    assert resp.get_json()["data"]["push_note"] == "발주방에 도면을 보냈습니다."
+    assert client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={}).status_code == 200
+    early = _push(client, order_id, "drawing")  # 최종 도면이 아직이라 발주방에는 못 보낸다
+    assert early.status_code == 409 and channel == []
+    assert hand_over(app, order_id).get_json()["push_note"] == "발주방에 도면을 보냈습니다."
     # 영발이 한 번도 안 나간 주문 — 영발방에 먼저, 그다음 발주방(2026-11-10, 주문 5911)
     assert [d["push_kind"] for d in channel] == ["measurement", "drawing"]
+    assert channel[1]["pushed_by_name"] == "도면정"
     assert _sent_names(channel[1]) == {"final.jpg"}  # 협력사 초안은 발주방에 안 나간다
     sd = db_session.get(Order, order_id).structured_data
     assert sd["channeltalk_push"]["pushed"] is True and sd["channeltalk_push_drawing"]["pushed"] is True
@@ -135,18 +149,17 @@ def test_approve_sends_drawing_push_once_with_our_final_drawing_only(app, world,
     assert resp.status_code == 200 and len(channel) == 3 and channel[-1]["is_retry"] is True
 
 
-def test_approve_skips_measurement_when_already_sent(app, world, channel):
+def test_handover_skips_measurement_when_already_sent(app, world, channel):
     """대조군: 영발을 이미 보낸 주문은 지금처럼 발주만 나간다."""
     order_id = _order(app, world)
     client = _client(app, db_session.get(User, world["partner_a"]))
     assert _push(client, order_id, "measurement").status_code == 200
     _to_confirm(order_id)
-    resp = client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={"idempotency_key": "k-once"})
-    assert resp.status_code == 200 and resp.get_json()["data"]["push_note"] == "발주방에 도면을 보냈습니다."
+    assert _approve_and_hand_over(app, client, order_id)["push_note"] == "발주방에 도면을 보냈습니다."
     assert [d["push_kind"] for d in channel] == ["measurement", "drawing"]
 
 
-def test_approve_still_sends_drawing_when_measurement_push_fails(app, world, channel, monkeypatch):
+def test_handover_still_sends_drawing_when_measurement_push_fails(app, world, channel, monkeypatch):
     order_id = _order(app, world)
     _to_confirm(order_id)
     real = channel_integration.dispatch_order_event
@@ -158,23 +171,19 @@ def test_approve_still_sends_drawing_when_measurement_push_fails(app, world, cha
 
     monkeypatch.setattr(channel_integration, "dispatch_order_event", _measure_fails)
     client = _client(app, db_session.get(User, world["partner_a"]))
-    resp = client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={"idempotency_key": "k-mfail"})
-    assert resp.status_code == 200
-    note = resp.get_json()["data"]["push_note"]
+    note = _approve_and_hand_over(app, client, order_id)["push_note"]
     assert "영발방 전송은 실패" in note and "발주방에 도면을 보냈습니다." in note
     assert [d["push_kind"] for d in channel] == ["drawing"]
     sd = db_session.get(Order, order_id).structured_data
     assert sd["channeltalk_push_drawing"]["pushed"] is True and not (sd.get("channeltalk_push") or {}).get("pushed")
 
 
-def test_approve_still_succeeds_when_channel_push_fails(app, world, channel, monkeypatch):
+def test_handover_still_succeeds_when_channel_push_fails(app, world, channel, monkeypatch):
     order_id = _order(app, world)
     _to_confirm(order_id)
     monkeypatch.setattr(channel_integration, "is_configured", lambda: False)
     client = _client(app, db_session.get(User, world["partner_a"]))
-    resp = client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={"idempotency_key": "k-fail"})
-    assert resp.status_code == 200
-    assert "다시 보내 주세요" in resp.get_json()["data"]["push_note"]
+    assert "다시 보내 주세요" in _approve_and_hand_over(app, client, order_id)["push_note"]
     assert db_session.get(Order, order_id).structured_data["blueprint"]["customer_confirmed"] is True
     # 설정 오류 문구(환경변수 이름)는 협력사에게 보이지 않는다
     resp = _push(client, order_id, "drawing")

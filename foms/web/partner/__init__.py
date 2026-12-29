@@ -12,11 +12,10 @@ from flask import Blueprint, abort, g, render_template, request, url_for
 from db import get_db
 from foms.api.files.routes import build_file_download_url, build_file_view_url
 from foms.api.wdcalculator.blueprint import load_products
-from foms.services.auth.partner_scope import partner_can_read_order, partner_required
+from foms.services.auth.partner_scope import partner_can_read_order, partner_drawing_status, partner_required
 from foms.services.order_attachment_permissions import is_partner_original_key
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.files.list_thumb import list_thumb_url, mid_thumb_url
-from foms.services.orders.confirm_drawing_gate import confirm_exit_block
 from foms.services.orders.drawing_customer_send import drawing_round_info, round_text
 from foms.services.orders.upload_ticket import _file_type as attachment_file_type  # 확장자→image/video/file (첨부 정본과 같은 규칙)
 from foms.services.partners import as_intake as as_svc
@@ -199,8 +198,8 @@ def order_detail(order_id: int):
     as_open = as_mode == as_svc.MODE_EDIT
     finals = _final_drawings(order)
     statements = order_statements(db, order.partner_org_id, order.id)
-    # 도면 확인 차례(CONFIRM)이고 도면이 확정됐을 때만 버튼을 연다(서버가 다시 판정한다).
-    can_approve = stage == "CONFIRM" and bool(finals) and confirm_exit_block(order.structured_data or {}) is None
+    # 도면 확인 차례(CONFIRM)이고 도면이 확정됐고 아직 제작을 요청하지 않았을 때만 버튼을 연다(서버가 다시 판정한다).
+    can_approve = stage == "CONFIRM" and bool(finals) and partner_drawing_status(order.structured_data) == "CONFIRMED"
     # 저희가 보낸 도면을 협력사가 확인(받음) — FOMS 영업 "도면 고객컨펌 완료"와 같은 자리(사용자 2026-10-28).
     can_receive = (stage in ("DRAWING", "CONFIRM") and bool(finals)
                    and (order.structured_data or {}).get("drawing_status") == "TRANSFERRED")

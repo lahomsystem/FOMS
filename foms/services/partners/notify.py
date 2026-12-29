@@ -12,6 +12,7 @@ from typing import Any
 
 from sqlalchemy import func
 
+from foms.services.auth.partner_scope import partner_drawing_status
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.error_logging import log_handled_exception
 from foms.services.notifications.partner_push import (
@@ -135,10 +136,13 @@ def _after_commit(db, order: Order | None, event: str, ready) -> int:
 
 def partner_drawing_turn(order: Order) -> bool:
     """협력사가 도면을 볼 차례인가 — 저희가 보낸 도면(도면 단계 · TRANSFERRED: 확인 또는 수정 요청)이거나
-    고객컨펌 단계(이대로 제작 또는 수정 요청). FOMS 영업 담당과 같은 2단계다(사용자 2026-10-28)."""
+    고객컨펌 단계(이대로 제작 또는 수정 요청). FOMS 영업 담당과 같은 2단계다(사용자 2026-10-28).
+    제작을 요청한 뒤 저희가 올리는 최종 도면은 협력사가 볼 차례가 아니다."""
     stage = (order.erp_stage_code or "").upper()
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    return stage == "CONFIRM" or (stage == "DRAWING" and sd.get("drawing_status") == "TRANSFERRED")
+    if stage == "CONFIRM":
+        return partner_drawing_status(sd) != "APPROVED"
+    return (stage == "DRAWING" and sd.get("drawing_status") == "TRANSFERRED")
 
 
 def notify_partner_drawing_ready(db, order: Order | None) -> int:

@@ -14,7 +14,7 @@
         <button type="button" class="btn btn-primary" data-pp-approve-url="{{ url_for('partner_api.confirm_drawing_receipt', order_id=view.id) }}" data-pp-approve-confirm="도면을 확인했다고 저희에게 알릴까요? 고객 확인 단계로 넘어갑니다."><i class="fas fa-check"></i> 도면 확인했어요</button>
         {% endif %}
         {% if can_approve %}
-        <button type="button" class="btn btn-primary" data-pp-approve-url="{{ url_for('partner_api.approve_drawing', order_id=view.id) }}"><i class="fas fa-check"></i> 이대로 만들어 주세요</button>
+        <button type="button" class="btn btn-primary" data-pp-approve-url="{{ url_for('partner_api.approve_drawing', order_id=view.id) }}" data-pp-approve-confirm="{{ '이 도면과 옵션대로' if option_review else '이 도면대로' }} 만들까요? 저희 도면팀이 최종 도면을 올린 뒤 제작을 시작합니다."><i class="fas fa-check"></i> 이대로 만들어 주세요</button>
         {% endif %}
         {% if can_as or as_open %}
         {#- AS 접수 창(partials/as_receive_modal.html) — 본사 주문 상세 "AS 접수" · "AS 접수 수정"과 같은 자리(2026-11-13). -#}

@@ -73,7 +73,7 @@ def test_confirm_stage_ok_but_production_and_blank_reason_blocked(app, world, se
     page = client.get(f"/partner/orders/{made}").get_data(as_text=True)
     assert "이 주문 지우기" not in page
     blocked = client.post(URL.format(made), json={"reason": "취소"})
-    assert blocked.status_code == 409 and "제작을 시작한" in blocked.get_json()["error"]
+    assert blocked.status_code == 409 and "제작을 요청한" in blocked.get_json()["error"]
     approved = _order(app, world, stage="CONFIRM")
     order = db_session.get(Order, approved)
     order.structured_data = {**order.structured_data, "blueprint": {"customer_confirmed": True}}

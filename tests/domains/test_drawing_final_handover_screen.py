@@ -95,6 +95,14 @@ def test_control_group_hides_everything(kwargs, partner_org_id):
     assert _view(_sd(**kwargs), partner_org_id=partner_org_id) == empty_handover_view()
 
 
+def test_partner_order_opens_after_partner_asked_for_production():
+    """협력사가 "이대로 만들어 주세요"를 누른 주문은 우리 주문과 같은 칸이 열리고, 누른 사람과 날이 보인다."""
+    sd = _sd(partner=True)
+    sd["blueprint"] = {"customer_confirmed": True, "confirmed_by": "가나 직원 (협력사)", "confirmed_at": "2026-12-29T03:00:00"}
+    view = _view(sd, partner_org_id=7)
+    assert view["show"] is True and view["confirmed_by"] == "가나 직원 (협력사)" and view["confirmed_day"] == "12/29"
+
+
 def test_bar_approve_disabled_only_while_waiting():
     bar = _bar("rev_post", "approve_confirm", tone={"approve_confirm": "success"})
     waiting = apply_handover_to_bar(bar, _view(_sd(final=1)))

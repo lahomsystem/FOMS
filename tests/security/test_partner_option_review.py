@@ -109,13 +109,20 @@ def test_approve_requires_later_items_and_confirms_with_fingerprint(app, priced)
     picked = {uids[1]: {"lines": [{"key": "r7", "qty": 1}]}}
     ok = partner.post(f"/api/partner/orders/{oid}/approve-drawing", json={"idempotency_key": "k2", "options": picked})
     assert ok.status_code == 200, ok.get_json()
-    assert "push_note" in ok.get_json()["data"]  # 옵션을 고른 승인도 발주방 전송 결과를 돌려준다(화면이 알림으로 띄운다)
     confirmed = _rows(oid, "CONFIRMED")
     assert set(confirmed) == set(uids)
     assert [(l["key"], l["qty"]) for l in confirmed[uids[1]].lines] == [("r7", "1")]
     assert _rows(oid, "PARTNER")[uids[1]].state == "chosen"  # 협력사가 도면 확인 때 고른 것이 원문이 된다
     log = db_session.query(SecurityLog).filter_by(action="PARTNER_DRAWING_APPROVED", target_id=oid).one()
     assert len(log.detail["options_fingerprint"]) == 64
+    # 제작을 요청한 뒤 최종 도면을 올리며 옵션을 고치면 명세서가 읽는 확정본도 함께 바뀐다.
+    fixed = {uids[0]: {"lines": [{"key": "r4", "qty": 2}], "reason": "문 폭 때문에 2짝"}}
+    sent = _transfer(_as(app, drafter), oid, partner_options=fixed)
+    assert sent.status_code == 200 and sent.get_json()["final_upload"] is True, sent.get_json()
+    db_session.expire_all()
+    assert [(l["key"], l["qty"]) for l in _rows(oid, "CONFIRMED")[uids[0]].lines] == [("r4", "2")]
+    assert _rows(oid, "CURRENT")[uids[0]].lines == _rows(oid, "CONFIRMED")[uids[0]].lines
+    assert [(l["key"], l["qty"]) for l in _rows(oid, "PARTNER")[uids[0]].lines] == [("r4", "1")]  # 처음 고른 것은 그대로
     assert db_session.get(Order, oid).structured_data["items"][1]["option_detail"] == "침대 프레임 Q 1개"
 
 

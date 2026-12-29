@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from db import db_session
 from models import Order, PartnerStatement, SecurityLog, User
-from tests.security.partner_fixtures import _client, _user, world  # noqa: F401
+from tests.security.partner_fixtures import _client, _user, hand_over, world  # noqa: F401
 from tests.security.test_partner_item_options import SHEET, _item, _rows, priced  # noqa: F401
 from tests.security.test_partner_option_review import _as, _drafter, _partner_order, _to_confirm, _transfer
 from tests.security.test_partner_statements import API, _confirmed_order, _cs, _draft
@@ -73,13 +73,14 @@ def test_cs_removes_changes_and_adds_options_statement_recounts_partner_original
 
 
 def test_partner_sees_fixed_options_with_reasons_after_confirm(app, priced):
-    # 실제 흐름: 도면 전달 → 협력사 "이대로 만들어 주세요"(확정 · 생산) → CS 가 명세서에서 고침 → 협력사 도면 탭에 이유가 보인다.
+    # 실제 흐름: 도면 전달 → 협력사 "이대로 만들어 주세요"(확정) → 도면팀이 생산으로 넘김 → CS 가 명세서에서 고침 → 협력사 도면 탭에 이유가 보인다.
     drafter = _drafter()
     oid, uids = _partner_order(app, priced, [_item(lines=[{"key": "r4", "qty": 1}])], drafter)
     assert _transfer(_as(app, drafter), oid).status_code == 200
     _to_confirm(oid)
     partner = _client(app, db_session.get(User, priced["partner_a"]))
     assert partner.post(f"/api/partner/orders/{oid}/approve-drawing", json={"idempotency_key": "k1"}).status_code == 200
+    assert hand_over(app, oid).status_code == 200
     before = partner.get(f"/partner/orders/{oid}").get_data(as_text=True)
     assert "data-pp-confirm-options" in before and "저희가 바꾼 옵션은" not in before  # 안 고쳤으면 노란 칸 없음(대조군)
     client = _cs(app)

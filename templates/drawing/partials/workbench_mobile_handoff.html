@@ -122,7 +122,7 @@ data-bar-key="{{ item.key }}"
       {% if _hv.note or _hv.confirmed_by or _hv.confirmed_at %}
       <div class="dw-fh-facts">
         {% if _hv.note %}<span><span class="dw-fh-label">메모</span> · {{ _hv.note }}</span>{% endif %}
-        {% if _hv.confirmed_by or _hv.confirmed_at %}<span><span class="dw-fh-label">영업</span> · {{ _hv.confirmed_by }}{% if _hv.confirmed_at %} · {{ _hv.confirmed_at }}{% endif %}</span>{% endif %}
+        {% if _hv.confirmed_by or _hv.confirmed_at %}<span><span class="dw-fh-label">{{ '제작 요청' if order.partner_org_id else '영업' }}</span> · {{ _hv.confirmed_by }}{% if _hv.confirmed_at %} · {{ _hv.confirmed_at }}{% endif %}</span>{% endif %}
       </div>
       {% endif %}
       <div class="dw-fh-card__hint">컨펌받은 도면 {{ _hv.total }}장 · 최종 도면을 다 올리면 [생산으로 넘기기]가 켜져요</div>
