@@ -3,6 +3,7 @@ import { factRows, memoBox, orderFacts, orderPageUrl, workerItems } from './deta
 import { html, NOTHING, type Html } from '../../shell/html';
 import { asText, photosOf } from './orders';
 import { isVideo } from './parts';
+import { groupedStrip, shotOwner } from './photo-groups';
 import { state } from './state';
 import type { Photo, PhotoKind, ViewerOrder } from './types';
 
@@ -109,6 +110,7 @@ export function viewerPanel(content: ViewerContent): Html {
   const shot = shots[index];
   const hasMany = shots.length > 1;
   const isAs = kind === 'as';
+  const chips = shots.map((one, i) => stripItem(one, i, index));
   const memo = isAs ? asText(order) : String(order.completion_note || '').trim();
   const upload = uploadButton(order, 'foms-cmp-viewer__upload');
   return html`
@@ -123,10 +125,11 @@ export function viewerPanel(content: ViewerContent): Html {
       <div class="foms-cmp-viewer__frame${shot?.isSign ? ' is-sign' : ''}">${bigShot(shot)}</div>
       ${hasMany ? [stepButton(-1), stepButton(1)] : ''}
     </div>
-    ${hasMany ? html`<div class="foms-cmp-viewer__strip">${shots.map((one, i) => stripItem(one, i, index))}</div>` : ''}
+    ${isAs ? '' : shotOwner(order, index)}
+    ${hasMany ? html`<div class="foms-cmp-viewer__strip">${isAs ? chips : groupedStrip(order, chips)}</div>` : ''}
     <div class="foms-cmp-viewer__memo">
       ${isAs || !order.worker_items?.length ? '' : html`<div class="foms-cmp-viewer__memo-title">시공 기사</div>
-        <div class="foms-cmp-viewer__memo-body">${workerItems(order.worker_items)}</div>`}
+        <div class="foms-cmp-viewer__memo-body">${workerItems(order, true)}</div>`}
       <div class="foms-cmp-viewer__memo-title">${isAs ? '고칠 것' : '기사님이 남긴 말'}</div>
       <div class="foms-cmp-viewer__memo-body">${memo || '없음'}</div>
     </div>

@@ -1,0 +1,43 @@
+/* 공동 시공 사진 묶음의 색 — 시공자 넷이 돌아가며 쓰고, 사무실 · 여러 제품 묶음은 is-tone-etc. */
+.foms-cmp-pgroup {
+  margin-top: 12px;
+  border: 1.5px solid var(--tone-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.foms-cmp-pgroup__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 14px;
+  background: var(--tone-bg);
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 400;
+}
+.foms-cmp-pgroup__head b {
+  font-weight: 800;
+  color: var(--tone-text);
+}
+.foms-cmp-pgroup__head i {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--tone-text);
+}
+.foms-cmp-detail .foms-cmp-pgroup .foms-cmp-thumbs {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 12px;
+}
+.foms-cmp-pgroup__none {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: #6c6686;
+}
+.is-tone-1 { --tone-bg: #e6f0ff; --tone-line: #bcd4fb; --tone-text: #1d4f9e; }
+.is-tone-2 { --tone-bg: #e3f6ee; --tone-line: #b2e2cd; --tone-text: #0f6b4a; }
+.is-tone-3 { --tone-bg: #fff0e0; --tone-line: #f8d3aa; --tone-text: #9a4b06; }
+.is-tone-4 { --tone-bg: #fde8f1; --tone-line: #f6bfd5; --tone-text: #a3225a; }
+.is-tone-etc { --tone-bg: #f1eaff; --tone-line: #d5c4fa; --tone-text: #5b34b5; }

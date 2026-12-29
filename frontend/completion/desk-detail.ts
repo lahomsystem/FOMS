@@ -3,6 +3,7 @@ import { asOpenBadge } from './cards';
 import { detailTop, factRows, memoBox, orderFacts, settlementButton } from './lib/detail';
 import { html, type Html } from '../shell/html';
 import { asText, isAsDone, isConstructionDone, photosOf } from './lib/orders';
+import { groupedPhotos } from './lib/photo-groups';
 import { AS_OPEN_CHIP, emptyNote, photoButton, thumbInner } from './lib/parts';
 import { state } from './lib/state';
 import type { Order, Photo, PhotoKind } from './lib/types';
@@ -36,12 +37,14 @@ function statusChip(order: Order, isAs: boolean): Html {
 }
 
 function photoBlock(order: Order, kind: PhotoKind, photos: readonly Photo[]): Html {
-  const thumbs = photos.map((photo, index) => photoButton({
-    orderId: order.id, kind, index, label: `사진 ${index + 1} 크게 보기`, inner: thumbInner(photo),
-  }));
+  const thumbs = (part: readonly Photo[], from: number): Html => html`<div class="foms-cmp-thumbs">${part.map((photo, i) => photoButton({
+    orderId: order.id, kind, index: from + i, label: `사진 ${from + i + 1} 크게 보기`, inner: thumbInner(photo),
+  }))}</div>`;
+  const groups = kind === 'construction' ? groupedPhotos(order, photos, thumbs) : [];
+  const flat = photos.length ? thumbs(photos, 0) : emptyNote('올라온 사진이 없습니다');
   return html`<div class="foms-cmp-photos">
     <div class="foms-cmp-photos__label">${kind === 'as' ? 'AS 사진' : '시공 사진'} ${photos.length}장 <span>· 누르면 화면 가득 크게</span></div>
-    ${thumbs.length ? html`<div class="foms-cmp-thumbs">${thumbs}</div>` : emptyNote('올라온 사진이 없습니다')}
+    ${groups.length ? groups : flat}
   </div>`;
 }
 

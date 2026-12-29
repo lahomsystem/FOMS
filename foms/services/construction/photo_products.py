@@ -1,0 +1,185 @@
+"""공동 시공한 집의 시공 사진을 제품 · 사람에 잇는다.
+
+기사가 완료 준비 창에서 제품 칸에 올린 사진은 ``structured_data.construction.photo_items`` 에
+``{첨부 번호: 제품 uid}`` 로 남는다. 여러 제품이 함께 나온 사진은 uid 대신 :data:`SHARED` 를 적는다.
+제품을 고르지 않은 사진(예전 사진 · 사무실이 올린 사진)은 적지 않고, 올린 사람으로 묶는다.
+"""
+from __future__ import annotations
+
+from typing import Any, Iterable, NamedTuple, Optional
+
+from foms.services.orders.drawing_confirm_partial import active_items
+from foms.services.orders.structured_item_uid import item_uid_of
+from foms.services.shipment.item_workers import day_item_names, is_split, norm_name, union_names
+from foms.services.shipment.main_installers import installer_products, main_names, main_view
+
+__all__ = [
+    "PHOTO_ITEMS_KEY",
+    "SHARED",
+    "Uploader",
+    "forget_photo",
+    "group_photos",
+    "in_group_order",
+    "photo_products",
+    "remember_photo",
+]
+
+PHOTO_ITEMS_KEY = "photo_items"
+#: 여러 제품이 함께 나온 사진.
+SHARED = "shared"
+_SHARED_NAME = "여러 제품이 함께 나온 사진"
+_NO_WORKER = "시공자 미정"
+_OFFICE = "사무실"
+
+
+class Uploader(NamedTuple):
+    """사진을 올린 사람."""
+
+    name: str
+    username: str
+    is_installer: bool
+
+
+def _construction(sd: Any) -> dict[str, Any]:
+    block = sd.get("construction") if isinstance(sd, dict) else None
+    return block if isinstance(block, dict) else {}
+
+
+def _photo_items(sd: Any) -> dict[str, str]:
+    saved = _construction(sd).get(PHOTO_ITEMS_KEY)
+    return saved if isinstance(saved, dict) else {}
+
+
+def _products(sd: Any) -> list[tuple[str, str, list[str]]]:
+    """제품마다 (uid, 이름, 시공자). 제품마다 시공자를 나누지 않은 주문은 빈 목록."""
+    view = main_view(sd)
+    if not is_split(view):
+        return []
+    items = [item for item in active_items(view) if isinstance(item, dict)]
+    rows = zip(items, day_item_names(view, items, None))
+    return [(uid, str(item.get("product_name") or "").strip() or "이름 없는 제품", names)
+            for item, names in rows if (uid := item_uid_of(item))]
+
+
+def photo_products(sd: Any, user: Any) -> list[dict[str, Any]]:
+    """완료 준비 창에서 사진을 올릴 제품 칸. 두 명 이상이 제품을 나눠 맡은 주문에만 있고, 내 제품이 맨 앞이다.
+
+    Args:
+        sd: 주문 ``structured_data``(읽기만).
+        user: 창을 연 사람. 이름이나 아이디가 시공자 이름과 같은 제품이 내 제품이다.
+    """
+    products = _products(sd)
+    if len(products) < 2 or len(union_names([names for _, _, names in products])) < 2:
+        return []
+    me = {norm_name(getattr(user, key, None)) for key in ("name", "username")} - {""}
+    saved = _photo_items(sd)
+    rows = [{
+        "ref": uid, "name": name, "workers": names, "mine": bool(me & {norm_name(n) for n in names}),
+        "photo_ids": [int(photo_id) for photo_id, ref in saved.items() if ref == uid],
+    } for uid, name, names in products]
+    return sorted(rows, key=lambda row: not row["mine"])
+
+
+def remember_photo(construction: dict[str, Any], sd: Any, attachment_id: int, ref: Any) -> None:
+    """사진을 어느 제품 칸에 올렸는지 적는다.
+
+    창을 연 뒤 없어진 제품이면 적지 않는다. 사진까지 거절하면 기사가 현장에서 다시 올려야 한다.
+    """
+    if ref == SHARED or ref in {uid for uid, _, _ in _products(sd)}:
+        construction[PHOTO_ITEMS_KEY] = {**_photo_items({"construction": construction}), str(attachment_id): ref}
+
+
+def forget_photo(construction: dict[str, Any], attachment_id: int) -> None:
+    """증빙에서 뺀 사진의 제품 기록을 지운다."""
+    saved = _photo_items({"construction": construction})
+    if str(attachment_id) in saved:
+        construction[PHOTO_ITEMS_KEY] = {key: ref for key, ref in saved.items() if key != str(attachment_id)}
+
+
+class _Groups:
+    """묶음을 처음 쓰일 때 만든다. 시공자 묶음은 사진이 없어도 처음부터 있다."""
+
+    def __init__(self, people: list[dict[str, Any]]) -> None:
+        self.rows: dict[str, dict[str, Any]] = {
+            "w:" + norm_name(p["name"]): {"kind": "worker", "name": p["name"], "note": " · ".join(p["items"]),
+                                          "photo_ids": []}
+            for p in people
+        }
+
+    def put(self, key: str, photo_id: int, kind: str = "", name: str = "", by: str = "") -> None:
+        row = self.rows.setdefault(key, {"kind": kind, "name": name, "note": "", "photo_ids": [], "by": []})
+        row["photo_ids"].append(photo_id)
+        if by and by not in row.get("by", [by]):
+            row["by"].append(by)
+
+    def result(self) -> list[dict[str, Any]]:
+        order = {"worker": 0, "other": 1, "shared": 2, "office": 3}
+        rows = sorted(self.rows.values(), key=lambda row: order[row["kind"]])
+        for row in rows:
+            by = row.pop("by", [])
+            if by:
+                row["note"] = " · ".join(by) + " 님이 올림"
+        return rows
+
+
+def _group_key(names: list[str], uploader: Optional[Uploader]) -> str:
+    """제품을 맡은 사람의 묶음. 둘이 함께 맡았으면 올린 사람, 올린 사람이 그 둘이 아니면 앞사람."""
+    keys = [norm_name(name) for name in names]
+    mine = {norm_name(uploader.name), norm_name(uploader.username)} if uploader else set()
+    return "w:" + next((key for key in keys if key in mine), keys[0])
+
+
+def group_photos(sd: Any, photos: Iterable[tuple[int, Optional[int]]],
+                 uploaders: dict[int, Uploader]) -> list[dict[str, Any]]:
+    """공동 시공한 집의 시공 사진을 사람마다 묶는다. 혼자 시공한 집은 빈 목록.
+
+    제품 칸에 올린 사진은 그 제품을 맡은 사람에게, 제품을 모르는 사진은 올린 사람에게 준다.
+
+    Args:
+        sd: 주문 ``structured_data``(읽기만).
+        photos: ``(첨부 번호, 올린 사람 번호)`` — 보일 차례대로.
+        uploaders: 올린 사람 번호마다 이름.
+
+    Returns:
+        ``[{"kind", "name", "note", "photo_ids"}]``. kind 는 worker(시공자) · other(명단에 없는 시공팀 · 시공자를
+        안 적은 제품) · shared(여러 제품이 함께 나온 사진) · office(시공팀이 아닌 사람).
+    """
+    people = [p for p in installer_products(sd) if p["name"]]
+    people = people or [{"name": name, "items": []} for name in main_names(sd)]
+    if len(people) < 2:
+        return []
+    names_of = {uid: names for uid, _, names in _products(sd)}
+    saved = _photo_items(sd)
+    groups = _Groups(people)
+    for photo_id, user_id in photos:
+        who = uploaders.get(user_id) if user_id else None
+        ref = saved.get(str(photo_id), "")
+        by = who.name if who else ""
+        if ref == SHARED:
+            groups.put("shared", photo_id, "shared", _SHARED_NAME, by)
+        elif names_of.get(ref):
+            groups.put(_group_key(names_of[ref], who), photo_id)
+        elif ref in names_of:
+            groups.put("none", photo_id, "other", _NO_WORKER)
+        else:
+            _put_by_uploader(groups, photo_id, who)
+    return groups.result()
+
+
+def _put_by_uploader(groups: _Groups, photo_id: int, who: Optional[Uploader]) -> None:
+    for key in (norm_name(who.name), norm_name(who.username)) if who else ():
+        if "w:" + key in groups.rows:
+            groups.put("w:" + key, photo_id)
+            return
+    if who and who.is_installer:
+        groups.put("o:" + norm_name(who.name), photo_id, "other", who.name)
+    elif who:
+        groups.put("office", photo_id, "office", _OFFICE, who.name)
+    else:
+        groups.put("unknown", photo_id, "other", "올린 사람 모름")
+
+
+def in_group_order(rows: list[dict[str, Any]], groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """사진 줄을 묶음 차례로 다시 놓는다. 크게 보기 창이 이 차례로 넘어간다. 묶음에 없는 사진(AS 사진)은 뒤에 그대로 둔다."""
+    place = {photo_id: at for at, photo_id in enumerate(photo_id for group in groups for photo_id in group["photo_ids"])}
+    return sorted(rows, key=lambda row: place.get(row["id"], len(place)))

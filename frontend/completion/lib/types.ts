@@ -34,6 +34,8 @@ export interface ViewerOrder {
   workers?: string[];
   /** 제품마다 시공자를 나눈 집에만 있다. 시공자를 안 적은 제품은 이름이 빈 글이다. */
   worker_items?: { name: string; items: string[] }[];
+  /** 둘 이상이 시공한 집에만 있다. 시공 사진을 사람마다 나눈 묶음이고, `construction_photos` 도 이 차례다. */
+  photo_groups?: { kind: 'office' | 'other' | 'shared' | 'worker'; name: string; note: string; photo_ids: number[] }[];
   as_workers?: string[];
   manager_name?: string | null;
   items_label?: string | null;

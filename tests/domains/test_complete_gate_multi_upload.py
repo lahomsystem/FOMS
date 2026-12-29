@@ -32,7 +32,7 @@ def test_사진은_공용_올리기로_보내고_15초_쓰기_길을_쓰지_않�
     assert "function uploadMedia" not in GATE_JS and "function uploadDirect" not in GATE_JS
     change = GATE_JS.split("document.addEventListener('change'", 1)[1].split("});", 1)[0]
     assert "forEach" not in change, "고른 사진을 한 장씩 따로 동시에 올리지 않는다"
-    assert "handlePhotoUpload(sheet, kind, files)" in change
+    assert "handlePhotoUpload(sheet, kind, files, " in change
 
 
 def test_공용_올리기_스크립트가_시공_화면마다_실린다() -> None:

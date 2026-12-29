@@ -44,6 +44,7 @@ from foms.api.construction.orders import (
 )
 from foms.services.construction import undo as undo_log
 from foms.services.construction.my_drawings import my_item_refs
+from foms.services.construction.photo_products import photo_products
 from foms.services.datetime_kst import get_today_kst, now_kst, now_utc_naive
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_permissions import erp_construction_edit_required
@@ -153,6 +154,7 @@ def api_construction_visit_items(order_id):
         "items": _mine_only(order, visit_candidates(sd, day_iso), day_iso) if split else [],
         "done": done_entries(sd) if split else [],
         "remaining_summary": remaining_summary(sd) if split else "",
+        "photo_products": photo_products(sd, get_db().get(User, session.get("user_id"))),
     }
     return jsonify({"success": True, "data": data, "error": None})
 
