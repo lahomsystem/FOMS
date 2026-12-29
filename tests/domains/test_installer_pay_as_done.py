@@ -76,6 +76,15 @@ def test_open_first_visit_is_not_counted_twice():
     assert got == [(VISIT, "박삼", 0, False)]
 
 
+def test_finished_visit_stays_when_the_new_reception_is_cancelled():
+    """다시 접수했다가 취소하면 끝난 건이 지금 건으로 돌아오지만 방문일 칸은 빈 채다 — 그래도 다녀온 줄은 남는다."""
+    got, out = _lines(_sd(_first(assignees=[]), now=("박삼", "이이")), status="AS_COMPLETED")
+    assert got == [(VISIT, "박삼", 0, False), (VISIT, "이이", 0, False)]
+    assert {ln.case.cycle_id for ln in out.as_lines} == {"c1"}
+    assert _lines(_sd(_first(), now=("박삼",), sales_delivery=True), status="AS_COMPLETED")[0] == []
+    assert _lines(_sd(_cycle("c1", _done(), completed_date=CLOSED), now=("박삼",)), status="AS_COMPLETED")[0] == []
+
+
 def test_visit_without_a_planned_day_uses_the_day_the_installer_closed_it():
     log = [_log("completion", "이이", "2026-12-22T05:00:00")]
     cycle = _cycle("c1", _done(), completed_date=CLOSED)
