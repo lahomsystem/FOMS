@@ -31,6 +31,9 @@
         {%- if l.mates -%}{% if l.meta %}<br>{% endif %}같이 간 분 · {{ l.mates|join(', ') }} 기사님{%- endif -%}
       </div>
       {% endif %}
+      {% if l.edit %}
+      <div class="foms-ip__edit"><b>회계팀이 고침</b>{% if l.edit.change %} · {{ l.edit.change }}{% endif %}{% if l.edit.reason %}<span>까닭: {{ l.edit.reason }}</span>{% endif %}</div>
+      {% endif %}
       {#- 한 줄에 문의가 여럿이면 보낸 차례대로 모두 보인다. 마지막 문의가 답을 받았으면(OPEN 아님) 답 아래에 다시 물을 단추를 둔다. -#}
       {% for q in l.inquiries %}
       <div class="foms-ip__reply">

@@ -11,6 +11,7 @@ from typing import Any, Mapping
 from foms.services.installer_pay import phone_view
 from foms.services.installer_pay.inquiries import MSG_BAD_LINE, OPEN, InquiryError
 from foms.services.installer_pay.phone_daily import daily_person
+from foms.services.installer_pay.phone_edits import attach_edits
 from foms.services.installer_pay.phone_view_lines import _day_lines, _ref_key, is_month_wide
 from foms.services.installer_pay.settings_phone import PHONE_DAILY, phone_level_of
 from foms.services.installer_pay.statements import is_month_closed
@@ -39,6 +40,7 @@ def _my_line_keys(db: Any, user_id: int, name: str, month: str) -> set[tuple]:
         person = None
     else:
         person = phone_view._live_person(db, month, keys)
+    person = attach_edits(db, month, person, keys)
     out: set[tuple] = set()
     for day in (person or {}).get("days") or []:
         if isinstance(day, Mapping):
