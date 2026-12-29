@@ -12,6 +12,7 @@ from typing import Any, Mapping, Optional
 from foms.services.installer_pay.classify import CATEGORY_NOT_INSTALL
 from foms.services.installer_pay.names import norm_name
 from foms.services.installer_pay.sized import REASON_SIZE_CHECK
+from foms.services.orders.as_done_visits import DoneVisit
 
 # ── 확인 필요 까닭(화면 글) ───────────────────────────────
 REASON_NO_WORKER = "시공자 없음"
@@ -125,7 +126,8 @@ class OrderIn:
     order_dates: tuple[str, ...] = ()               # 주문 시공일(주문 칸, 없으면 ``order.scheduled_date``)
     workers_changed: bool = False                   # AS 접수 전 시공자와 지금 시공자 칸이 다르다
     main_workers: tuple[str, ...] = ()              # 본 시공자 칸(``shipment.main_installers``, 없고 칸을 안 비웠으면 지금 칸) — 칸이 바뀐 옛 주문은 비움
-    as_cases: tuple["AsCase", ...] = ()             # AS 건 표(AS 상태 주문만 — :mod:`as_cases`)
+    as_cases: tuple["AsCase", ...] = ()             # AS 건 표(AS 이력이 없으면 AS 상태 주문만 — :mod:`as_cases`)
+    as_done: tuple["DoneVisit", ...] = ()           # 방문일 칸에 안 남은 지난 AS 방문(:mod:`foms.services.orders.as_done_visits`)
     remake_visits: tuple["RemakeVisit", ...] = ()   # 재시공 재방문(취소 건 뺌 — :mod:`remake_lines`)
     remake_items: frozenset[str] = frozenset()      # 재시공으로 접수된 품목 열쇠('uid:…' · 'ref:…') — 처음 시공비 절반
 

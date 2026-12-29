@@ -983,8 +983,9 @@ _SCHEDULE_KIND_FAMILIES: Final[dict[str, tuple[str, ...]]] = {
         DASHBOARD_FAMILY_SHIPMENT,
         DASHBOARD_FAMILY_CONSTRUCTION,
     ),
-    # 닫힌 재시공의 재방문 날 — 정산만 읽고 어느 화면 캐시에도 안 실린다.
+    # 닫힌 재시공의 재방문 날 · 지난 AS 방문일 — 정산만 읽고 어느 화면 캐시에도 안 실린다.
     "remake_done": (),
+    "as_done": (),
 }
 
 
