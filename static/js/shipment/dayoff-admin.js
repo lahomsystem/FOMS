@@ -245,8 +245,28 @@
     window.bootstrap.Tab.getOrCreateInstance(tab).show();
   }
 
+  // 휴무 취소 알림에서 온 주소(?dayoff=past) — 지난 신청을 펼친다. 새로 고칠 때 또 열리지 않게 주소에서 지운다.
+  function takePastWish() {
+    var url;
+    try { url = new URL(window.location.href); } catch (e) { return false; }
+    if (url.searchParams.get('dayoff') !== 'past') return false;
+    url.searchParams.delete('dayoff');
+    try { window.history.replaceState(window.history.state, '', url.toString()); } catch (e) { /* 주소를 못 고쳐도 목록은 연다 */ }
+    return true;
+  }
+  async function showPast() {
+    state.past = [];
+    await load();
+    if (document.querySelector('[data-fdo-admin-settings]')) return;
+    openList();
+    // 기다리는 신청이 많아도 지난 신청부터 보이게 내린다.
+    var past = document.querySelector('[data-fdo-layer="admin-list"] [data-fdo-past]');
+    if (past && past.scrollIntoView) past.scrollIntoView({ block: 'start' });
+  }
+
   function boot() {
     if (!document.querySelector(MARKS)) return;
+    if (takePastWish()) { showPast(); return; }
     if (Date.now() - state.at < 60000) { render(); return; }
     load();
   }

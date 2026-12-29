@@ -7,7 +7,8 @@
   window.__FOMS_DAYOFF_MINE_BOUND = true;
 
   var D = window.FomsDayoff = window.FomsDayoff || {};
-  var BADGE = { APPROVED: ['fdo-b-ok', '받음'], WAITING: ['fdo-b-wait', '기다림'], REJECTED: ['fdo-b-no', '안 됨'] };
+  var BADGE = { APPROVED: ['fdo-b-ok', '받음'], WAITING: ['fdo-b-wait', '기다림'], REJECTED: ['fdo-b-no', '안 됨'],
+    CANCELED: ['fdo-b-cancel', '출고에서 취소'] };
 
   // 서버가 한국 시각 "YYYY-MM-DD HH:MM" 으로 준다 — 월-일만 자른다.
   function kstMd(s) { return s ? String(s).slice(5, 10) : ''; }
@@ -17,7 +18,7 @@
     var out = [];
     var covered = {};
     (data.requests || []).forEach(function (r) {
-      if (r.status === 'CANCELED' || !BADGE[r.status]) return;
+      if (r.status === 'CANCELED' || !BADGE[r.status]) return; // 취소는 아래에서 따로
       (r.dates || []).forEach(function (d) {
         out.push({ date: d, status: r.status, req: r });
         if (r.status === 'APPROVED') covered[d] = true;
@@ -26,6 +27,16 @@
     (data.off_dates || []).forEach(function (d) {
       if (!covered[d]) out.push({ date: d, status: 'APPROVED', req: null });
     });
+    // 출고에서 뺀 날은 남겨 보인다. 그날의 마지막 신청(목록은 새것부터)이 출고에서 뺀 것일 때만이다.
+    var shown = {};
+    out.forEach(function (e) { shown[e.date] = true; });
+    (data.requests || []).forEach(function (r) {
+      (r.dates || []).forEach(function (d) {
+        if (shown[d]) return;
+        shown[d] = true;
+        if (r.canceled_by_shipment) out.push({ date: d, status: 'CANCELED', req: r });
+      });
+    });
     return out;
   }
 
@@ -33,6 +44,7 @@
     var r = e.req;
     var small = '';
     if (r && r.status === 'REJECTED' && r.reject_reason) small = '출고 담당: ' + r.reject_reason;
+    else if (r && r.status === 'CANCELED') small = '출고 담당이 ' + kstMd(r.decided_at) + '에 취소했습니다';
     else if (r) small = kstMd(r.created_at) + ' 신청' + (r.memo ? ' · ' + r.memo : '');
     var b = BADGE[e.status];
     return '<div class="fdo-row"><div class="fdo-dt">' + D.md(e.date) + '(' + D.wd(e.date) + ')'

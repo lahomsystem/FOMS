@@ -121,6 +121,17 @@ def dayoff_canceled_message(worker_name: Any, dates: Iterable[Any]) -> str:
     return f"{_cut(worker_name, 20)} 기사님이 휴무를 취소했습니다: {days}"
 
 
+def dayoff_removed_message(dates: Iterable[Any]) -> str:
+    """``출고에서 휴무를 취소했습니다: 12/28(월)``."""
+    days = ", ".join(label for label in (day_label(d) for d in sorted(str(x) for x in dates or ())) if label)
+    return f"출고에서 휴무를 취소했습니다: {days}"
+
+
+def dayoff_past_url(phone: bool) -> str:
+    """취소된 휴무가 보이는 지난 신청 목록. 폰은 출고 화면 위에 목록이 뜨고, PC 는 출고 설정의 시공자 탭이다."""
+    return "/erp/shipment?dayoff=past" if phone else "/erp/shipment-settings?tab=workers&dayoff=past"
+
+
 def dayoff_message(dates: Iterable[Any], approved: bool, reason: Any = "") -> str:
     """``휴무를 받아 주었습니다: 12/28(월)`` 또는 ``휴무가 안 됐습니다: 12/28(월) · 까닭``."""
     days = ", ".join(label for label in (day_label(d) for d in sorted(str(x) for x in dates or ())) if label)

@@ -15,7 +15,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required, role_required
 from foms.services.audit_message_display import describe_order_action
-from foms.services.installer_dayoff_removed import cancel_removed_days
+from foms.services.installer_dayoff_removed import cancel_removed_days, tell_removed
 from foms.services.orders.audit_order_context import order_audit_context
 from db import get_db
 from foms.services.datetime_kst import now_utc_naive
@@ -162,8 +162,9 @@ def api_erp_shipment_settings_save():
             if_match_version=if_match,
             idempotency_key=idempotency_key,
         )
+        removed = []
         if not result.replayed and "construction_workers" in body:
-            cancel_removed_days(db, actor_user_id=getattr(user, "id", None))
+            removed = cancel_removed_days(db, actor_user_id=getattr(user, "id", None))
         db.commit()
     except ShipmentReferenceError as err:
         db.rollback()
@@ -178,6 +179,7 @@ def api_erp_shipment_settings_save():
 
     if not result.replayed:
         _invalidate_reference_caches()
+        tell_removed(db, removed, actor_user_id=getattr(user, "id", None))
     resp = jsonify({
         "success": True,
         "data": {"version": result.version, "mutation_receipt": result.receipt_id},

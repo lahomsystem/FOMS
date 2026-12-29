@@ -61,7 +61,10 @@
   function countShort(c) {
     return totalHtml(c, '받은 휴무 ' + c.approved + '번 + ' + (c.other ? '안 받은 신청 ' + c.other + '번 + ' : '') + '이번 ' + c.mine + '번 = ' + c.total + '번');
   }
-  function memoLine(r) { return esc(created(r) + ' 신청' + (r.memo ? ' · ' + r.memo : '')); }
+  function memoLine(r) {
+    var canceled = r.status === 'CANCELED' && r.decided_at ? ' · ' + String(r.decided_at).slice(5, 10) + ' 취소' : '';
+    return esc(created(r) + ' 신청' + canceled + (r.memo ? ' · ' + r.memo : ''));
+  }
   function clashLong(r) {
     return (r.clashes || []).map(function (c) {
       return '<div class="fdo-clash">' + mon(c.date) + '월 ' + day(c.date) + '일(' + wd(c.date) + ')에 이미 시공 ' + c.count + '곳이 잡혀 있습니다</div>';
