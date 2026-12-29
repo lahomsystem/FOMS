@@ -91,20 +91,35 @@ def counted(line: Mapping[str, Any]) -> bool:
     return line.get("amount") is not None and not line.get("checks")
 
 
+def edit_cell(edit: Any) -> Optional[dict[str, str]]:
+    """회계팀이 고친 내역 — ``{"change": "50,000원 → 60,000원", "reason": 까닭}``. 고치지 않은 줄은 None."""
+    if not isinstance(edit, Mapping):
+        return None
+    before, after = edit.get("before"), to_int(edit.get("after"))
+    changed = before is not None and to_int(before) != after
+    return {"change": f"{won(before)} → {won(after)}" if changed else "", "reason": str(edit.get("reason") or "")}
+
+
+def _is_shown(amount: Any, edit: Any) -> bool:
+    """운임 · 채움 줄을 보일지. 회계팀이 0원으로 고친 날도 까닭을 볼 수 있게 줄을 남긴다."""
+    return bool(to_int(amount) or (isinstance(edit, Mapping) and to_int(edit.get("before"))))
+
+
 def _line(day: str, kind: str, name: str, amount: Any, *, order_id: Any = None, meta: str = "",
-          hold: bool = False, units: str = "") -> dict[str, Any]:
+          hold: bool = False, units: str = "", edit: Any = None) -> dict[str, Any]:
     return {
         "ref": {"day": day, "kind": kind, "order_id": order_id, "item_name": name,
                 "amount": None if hold else to_int(amount)},
         "kind": kind, "name": name, "won": HOLD_WON if hold else won(amount), "hold": hold,
         "order_no": order_no(order_id), "units": units, "mates": [], "meta": meta, "inquiry": None, "inquiries": [],
+        "edit": edit_cell(edit),
     }
 
 
 def _item_line(day: str, ln: Mapping[str, Any], show_all: bool) -> dict[str, Any]:
     name = str(ln.get("item_name") or "시공")
     mine = units_text(ln.get("units"))
-    out = _line(day, KIND_ITEM, name, ln.get("amount"), order_id=ln.get("order_id"), units=mine)
+    out = _line(day, KIND_ITEM, name, ln.get("amount"), order_id=ln.get("order_id"), units=mine, edit=ln.get("edit"))
     mates = [str(c.get("worker")) for c in ln.get("co_workers") or [] if isinstance(c, Mapping) and c.get("worker")]
     out["mates"] = mates
     edited = bool(ln.get("overridden") or ln.get("units_overridden"))
@@ -140,7 +155,7 @@ def _short_houses(d: Mapping[str, Any]) -> list[tuple[Any, set]]:
 
 
 def _fill_line(day: str, d: Mapping[str, Any], show_all: bool = False) -> Optional[dict[str, Any]]:
-    if not to_int(d.get("fill")):
+    if not _is_shown(d.get("fill"), d.get("fill_edit")):
         return None
     floor = floor_text(d.get("min_units") or DEFAULT_MIN_DAY_UNITS)
     filled = _dec(d.get("units_filled")) - _dec(d.get("units")) - _dec(manual_units(d))
@@ -157,7 +172,7 @@ def _fill_line(day: str, d: Mapping[str, Any], show_all: bool = False) -> Option
         if show_all and len(rates) == 1 and None not in rates and not d.get("fill_overridden"):
             meta += f" (× {won(next(iter(rates)))})"
     return _line(day, KIND_FILL, f"{floor}까지 채움", d.get("fill"), meta=meta,
-                 units=units_text(filled) if filled > 0 else "")
+                 units=units_text(filled) if filled > 0 else "", edit=d.get("fill_edit"))
 
 
 def _as_line(day: str, ln: Mapping[str, Any]) -> Optional[dict[str, Any]]:
@@ -214,9 +229,10 @@ def _manual_lines(day: str, d: Mapping[str, Any]) -> list[dict[str, Any]]:
 def _freight_and_extras(day: str, d: Mapping[str, Any]) -> list[dict[str, Any]]:
     """그날 운임과 추가 금액."""
     rows: list[dict[str, Any]] = []
-    if to_int(d.get("freight")):
+    if _is_shown(d.get("freight"), d.get("freight_edit")):
         km = d.get("far_km")
-        rows.append(_line(day, KIND_FREIGHT, "운임", d.get("freight"), meta=f"가장 먼 곳 {km}km" if km else ""))
+        rows.append(_line(day, KIND_FREIGHT, "운임", d.get("freight"), meta=f"가장 먼 곳 {km}km" if km else "",
+                          edit=d.get("freight_edit")))
     for extra in d.get("extras") or []:
         if isinstance(extra, Mapping) and to_int(extra.get("amount")):
             rows.append(_line(day, KIND_EXTRA, "추가", extra.get("amount"), order_id=extra.get("order_id"),

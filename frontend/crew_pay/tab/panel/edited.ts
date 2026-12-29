@@ -1,4 +1,4 @@
-/** 줄마다 누가 언제 무엇을 고쳤는지 보이는 작은 글. */
+/** 줄마다 누가 언제 무엇을 왜 고쳤는지 보이는 작은 글. */
 
 import { add, make } from '../dom';
 import type { EditRecord } from '../line-types';
@@ -48,11 +48,10 @@ function byTime(one: Note, other: Note): number {
 export function editedNote(edits: readonly Edit[]): HTMLSpanElement | null {
   const notes = edits.map(noteOf).filter((note) => note.text).sort(byTime);
   if (!notes.length) return null;
-  return add(make('span', 's-ipp-edited'), ...notes.map(({ text, reason }) => {
-    const row = make('span', 's-ipp-edited-row', text);
-    if (reason) row.title = `까닭: ${reason}`;
-    return row;
-  }));
+  return add(make('span', 's-ipp-edited'), ...notes.flatMap(({ text, reason }) => [
+    make('span', 's-ipp-edited-row', text),
+    reason ? make('span', 's-ipp-edited-why', `까닭: ${reason}`) : null,
+  ]));
 }
 
 /** 품목 줄에서 고친 것이 자수인지 시공비인지. */

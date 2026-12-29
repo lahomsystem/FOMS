@@ -19,10 +19,11 @@ from foms.areas.crew_pay.service.statements import _day_part, is_month_closed
 from models import User
 
 _MONTH_CLOSED = "이미 마감한 달입니다. 고칠 것이 있으면 관리자가 마감을 풀어 주세요."
-_DAY_KEYS = ("day", "units", "units_filled", "units_floor", "min_units", "fill", "fill_overridden", "freight", "far_km", "total")
+_DAY_KEYS = ("day", "units", "units_filled", "units_floor", "min_units", "fill", "fill_overridden", "fill_auto", "freight",
+             "freight_overridden", "freight_auto", "far_km", "total")
 _LINE_KEYS = {
     "lines": ("order_id", "item_name", "units", "item_units", "amount", "checks", "counts_for_day", "overridden",
-              "units_overridden", "remake_half"),
+              "units_overridden", "override_entry_id", "auto_amount", "remake_half"),
     "as_lines": ("order_id", "worker", "amount", "absent", "checks", "as_content"),
     "remake_lines": ("order_id", "items", "amount", "decided"),
     "manuals": ("order_id", "item_name", "units", "work", "freight"),

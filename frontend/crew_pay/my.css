@@ -99,6 +99,9 @@
 .foms-ip__lv{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .foms-ip__meta{font-size:calc(12.5px * var(--foms-fs, 1));color:var(--fld-ink-3);margin-top:2px;line-height:1.45}
 .foms-ip__split{color:var(--fld-action-text);font-weight:600}
+.foms-ip__edit{margin-top:4px;font-size:calc(12.5px * var(--foms-fs, 1));line-height:1.45;color:var(--fld-ink-2);overflow-wrap:anywhere}
+.foms-ip__edit b{color:var(--fld-action-text);font-weight:700}
+.foms-ip__edit span{display:block}
 .foms-ip__ln.is-hold .foms-ip__lv{color:var(--fld-doing-text)}
 .foms-ip__ask{display:inline-flex;align-items:center;gap:4px;margin-top:6px;border:1px solid var(--fld-line);background:#fff;border-radius:8px;
   padding:4px 9px;font-size:calc(12px * var(--foms-fs, 1));font-weight:600;font-family:inherit;color:var(--fld-action-text);cursor:pointer}
