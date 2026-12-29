@@ -21,18 +21,29 @@
     {% for l in d.lines %}
     <div class="foms-ip__ln{% if l.hold %} is-hold{% endif %}"{% if l.inquiries %} data-inq-id="{{ l.inquiries[-1].id }}" data-inq-ids="{{ l.inquiries|map(attribute='id')|join(' ') }}"{% endif %}>
       <div class="foms-ip__t"><b>{{ l.name }}</b><span class="foms-ip__lv">{{ l.won }}</span></div>
-      {% if l.meta or l.mates %}
+      {% if l.customer or l.meta or l.mates %}
       <div class="foms-ip__meta">
+        {%- if l.customer %}<b class="foms-ip__cust">{{ l.customer }} 고객님</b>{% if l.meta %} · {% endif %}{% endif -%}
         {%- if l.split is defined -%}
           {%- set sp = '나누기 전 ' ~ l.split.before ~ ' ÷ ' ~ l.split.n ~ '명' -%}
           {%- set parts = l.meta.split(sp, 1) -%}
           {{ parts[0] }}{% if parts|length > 1 %}<span class="foms-ip__split">{{ sp }}</span>{{ parts[1] }}{% endif %}
         {%- else -%}{{ l.meta }}{%- endif -%}
-        {%- if l.mates -%}{% if l.meta %}<br>{% endif %}같이 간 분 · {{ l.mates|join(', ') }} 기사님{%- endif -%}
+        {%- if l.mates -%}{% if l.customer or l.meta %}<br>{% endif %}같이 간 분 · {{ l.mates|join(', ') }} 기사님{%- endif -%}
       </div>
       {% endif %}
       {% if l.edit %}
       <div class="foms-ip__edit"><b>회계팀이 고침</b>{% if l.edit.change %} · {{ l.edit.change }}{% endif %}{% if l.edit.reason %}<span>까닭: {{ l.edit.reason }}</span>{% endif %}</div>
+      {% endif %}
+      {% if l.drawings %}
+      <div class="foms-ip__draw" data-ip-draws>
+        <div class="foms-ip__draw-t"><i class="far fa-image" aria-hidden="true"></i>{{ l.customer ~ ' 고객님 ' if l.customer }}도면 {{ l.drawings|length }}장</div>
+        <div class="foms-ip__draw-row">
+          {% for x in l.drawings %}
+          <a href="{{ x.url }}" target="_blank" rel="noopener"{% if not x.is_pdf %} data-ip-draw{% endif %} data-title="{{ x.title }}" aria-label="도면 {{ loop.index }} 크게 보기"><img src="{{ x.thumb }}" alt="" loading="lazy" decoding="async"></a>
+          {% endfor %}
+        </div>
+      </div>
       {% endif %}
       {#- 한 줄에 문의가 여럿이면 보낸 차례대로 모두 보인다. 마지막 문의가 답을 받았으면(OPEN 아님) 답 아래에 다시 물을 단추를 둔다. -#}
       {% for q in l.inquiries %}
@@ -48,7 +59,7 @@
       {% if not l.inquiries or l.inquiries[-1].status != 'OPEN' %}
       {% set what2 = ([('내 몫 ' ~ l.units) if (l.units and l.kind == 'item') else l.units, l.won]|select|join(' · ')) %}
       <button type="button" class="foms-ip__ask" data-ip-ask data-ref='{{ l.ref|tojson }}'
-        data-what1="{{ [day_md, l.name, l.order_no]|select|join(' · ') }}" data-what2="{{ what2 }}"
+        data-what1="{{ [day_md, l.customer and l.customer ~ ' 고객님', l.name, l.order_no]|select|join(' · ') }}" data-what2="{{ what2 }}"
         data-reason="{{ 'UNITS' if l.kind in ('item', 'fill') else ('FREIGHT_EXTRA' if l.kind in ('freight', 'extra') else 'OTHER') }}">
         <i class="far fa-comment-dots" aria-hidden="true"></i>{{ '다시 문의하기' if l.inquiries else '이 줄 문의하기' }}</button>
       {% endif %}

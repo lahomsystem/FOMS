@@ -118,7 +118,7 @@ def _line(day: str, kind: str, name: str, amount: Any, *, order_id: Any = None, 
                 "amount": None if hold else to_int(amount)},
         "kind": kind, "name": name, "won": HOLD_WON if hold else won(amount), "hold": hold,
         "order_no": order_no(order_id), "units": units, "mates": [], "meta": meta, "inquiry": None, "inquiries": [],
-        "edit": edit_cell(edit),
+        "edit": edit_cell(edit), "customer": "", "drawings": [],
     }
 
 
