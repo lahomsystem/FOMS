@@ -35,7 +35,7 @@ function checkList(tab: Tab, { checks = [] }: Person): HTMLElement[] {
 
 function panelBody(tab: Tab, person: Person): HTMLDivElement {
   return add(make('div', 's-ipp-panelbody'),
-    canWrite(tab) && help('밑줄 그은 금액이나 [5자까지] 표시를 누르면 고치는 창이 열리고, 시공자 바꾸기 · 빼기 · 되돌리기는 [⋯] 안에 있습니다. 고치거나 추가하면 이 기사님의 확인 끝이 풀립니다.'),
+    canWrite(tab) && help('밑줄 그은 금액이나 [5자까지] 표시를 누르면 고치는 창이 열리고, 시공자 바꾸기 · 품목 빼기 · 되돌리기는 [⋯] 안에 있습니다. 추가 금액은 옆의 [빼기]로 뺍니다. 고치거나 추가하면 이 기사님의 확인 끝이 풀립니다.'),
     ...panelNotices(tab, person),
     ...checkList(tab, person),
     dayTable(tab, person) ?? help(tab.state.day ? '고른 날에는 시공 내역이 없습니다.' : '이 달에는 시공 내역이 없습니다.'),

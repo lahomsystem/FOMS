@@ -39,6 +39,16 @@ describe('줄의 단추', () => {
     expect(items[0]).toEqual(expect.arrayContaining(['시공자 바꾸기', '이 품목 빼기']));
     expect(items.flat()).toEqual(expect.arrayContaining(['정한 시공자 되돌리기', '이 줄 시공비 자동으로 되돌리기', '고치기', '지우기']));
   });
+  it('추가 금액 빼기는 [⋯] 에 넣지 않고 금액 옆에 둔다', async () => {
+    const { seen } = await run(async (opened) => {
+      const buttons = [...opened.root.querySelectorAll<HTMLButtonElement>(`${PANEL} .s-ipp-xline .s-ipp-xdel`)];
+      const names = buttons.map((button) => [button.textContent, button.getAttribute('aria-label')]);
+      buttons[0]?.click();
+      await settled();
+      return [names, need(opened.root, DIALOG).textContent.includes('추가 금액 빼기')];
+    });
+    expect(seen).toEqual([[['빼기', '사다리차 30,000원 빼기'], ['빼기', '철거 15,000원 빼기']], true]);
+  });
   it('마감한 달에는 [⋯] 가 없다', async () => {
     const { seen } = await run((opened) => Promise.resolve(menus(opened).length), { closed: true });
     expect(seen).toBe(0);

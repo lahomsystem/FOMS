@@ -29,6 +29,8 @@ interface DayFix extends FixBase {
   line?: undefined;
   /** 자동 계산한 과정을 적은 글. */
   autoNote?: string;
+  /** 같은 집을 함께 시공해 운임도 같이 고칠 분들. */
+  mates?: readonly CoWorker[];
 }
 /** 고칠 금액 하나. 운임과 채움은 하루에 하나라 줄이 없다. */
 export type Fix = ItemFix | DayFix;
@@ -36,7 +38,6 @@ export type Fix = ItemFix | DayFix;
 /** 함께 시공한 분의 줄도 고칠지. FIRST 는 아무도 고치지 않아 묻지 않고 함께 고치는 것이다. */
 type Together = 'FIRST' | 'ALL' | 'ONE' | '';
 
-const PICK_TOGETHER = '같이 시공한 분 줄도 똑같이 넣을지, 이 사람만 고칠지 먼저 골라 주세요.';
 const NEED_REASON = '고친 까닭을 한 줄 적어 주세요. 까닭이 있어야 저장할 수 있습니다.';
 const BAD_UNITS = '1자 단가와 자수는 0 이상, 나눌 사람 수는 1 이상의 정수로 넣어 주세요.';
 const BAD_AMOUNT = '금액을 0원 이상으로 넣어 주세요.';
@@ -62,6 +63,8 @@ function modeRadios(chosen: Fix['mode']): HTMLDivElement {
 
 export class FixForm {
   private readonly coWorkers: readonly CoWorker[];
+  /** 함께 고치는 것을 부르는 말. */
+  private readonly what: '줄' | '운임';
   /** 함께 시공한 줄 가운데 이미 고친 것이 있어, 어디까지 고칠지 물어야 한다. */
   private readonly asksTogether: boolean;
   private readonly hasAuto: boolean;
@@ -83,7 +86,8 @@ export class FixForm {
 
   constructor(private readonly fix: Fix) {
     const { line, auto, current, entryId, mode } = fix;
-    this.coWorkers = Array.isArray(line?.co_workers) ? line.co_workers : [];
+    this.coWorkers = (fix.target === 'ITEM' ? fix.line.co_workers : fix.mates) ?? [];
+    this.what = fix.target === 'ITEM' ? '줄' : '운임';
     this.asksTogether = this.coWorkers.length > 0 && (!!entryId || this.coWorkers.some((worker) => !!worker.override_entry_id));
     this.hasAuto = auto !== null && auto !== undefined && auto !== '';
     this.zeroUnits = !!line && Number(line.units) === 0;
@@ -122,8 +126,8 @@ export class FixForm {
   private togetherRow(): HTMLElement | null {
     if (!this.coWorkers.length) return null;
     const names = this.coWorkers.map((worker) => worker.worker).join(', ');
-    if (this.asksTogether) return field(`같이 시공한 ${names} 님 줄`, this.togethers);
-    return make('p', 's-ip-hint', `같이 시공한 ${names} 님 줄도 똑같이 바뀝니다.`);
+    if (this.asksTogether) return field(`같이 시공한 ${names} 님 ${this.what}`, this.togethers);
+    return make('p', 's-ip-hint', `같이 시공한 ${names} 님 ${this.what}도 똑같이 바뀝니다.`);
   }
 
   private resultRows(): HTMLElement[] {
@@ -169,7 +173,7 @@ export class FixForm {
 
   private blockedBy(amount: number): string {
     const byAmount = this.mode() === 'AMOUNT';
-    if (this.asksTogether && !this.together()) return PICK_TOGETHER;
+    if (this.asksTogether && !this.together()) return `같이 시공한 분 ${this.what}도 똑같이 넣을지, 이 사람만 고칠지 먼저 골라 주세요.`;
     if (!this.reason) return NEED_REASON;
     if (!isFinite(amount)) return byAmount ? BAD_AMOUNT : BAD_UNITS;
     if (!byAmount || !this.hasAuto || amount !== Number(this.fix.auto)) return '';

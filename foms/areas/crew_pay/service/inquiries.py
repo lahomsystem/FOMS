@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Mapping, Optional
 
+from foms.areas.crew_pay.queries.phone_orders import customer_names
 from foms.areas.crew_pay.queries.users import names_by_user
 from foms.areas.crew_pay.schemas.month_names import valid_month
 from foms.areas.crew_pay.schemas.settings_key import SETTINGS_KEY
@@ -102,8 +103,8 @@ def _stamp(value: Any) -> Optional[str]:
 
 
 def inquiry_view(row: Any, *, worker_name: Optional[str] = None, answered_by_name: Optional[str] = None,
-                 for_accounting: bool = False) -> dict[str, Any]:
-    """문의 한 건의 JSON 꼴. 회계용(``for_accounting``)이면 ``worker_key · worker_name · answered_by_name`` 도 담는다."""
+                 for_accounting: bool = False, customer_name: str = "") -> dict[str, Any]:
+    """문의 한 건의 JSON 꼴. 회계용(``for_accounting``)이면 ``worker_key · worker_name · answered_by_name · customer_name`` 도 담는다."""
     data = {
         "id": int(row.id), "month": row.month, "status": row.status, "reason": row.reason,
         "reason_label": REASONS.get(row.reason, ""), "message": row.message or "",
@@ -112,8 +113,13 @@ def inquiry_view(row: Any, *, worker_name: Optional[str] = None, answered_by_nam
     }
     if for_accounting:
         data.update(worker_key=row.worker_key, worker_name=worker_name or row.worker_key,
-                    answered_by_name=answered_by_name)
+                    answered_by_name=answered_by_name, customer_name=customer_name)
     return data
+
+
+def _customer_names(db: Any, rows: list[Any]) -> dict[int, str]:
+    """문의가 가리키는 주문의 고객 이름 — 한 번에 읽는다."""
+    return customer_names(db, {int(r.line_ref["order_id"]) for r in rows if (r.line_ref or {}).get("order_id")})
 
 
 def _worker_names(db: Any) -> dict[str, str]:
@@ -174,9 +180,10 @@ def list_month(db: Any, *, month: str, worker: Optional[str] = None) -> dict[str
     for key, in base.filter(InstallerPayInquiry.status == OPEN).with_entities(InstallerPayInquiry.worker_key).all():
         open_by_worker[key] = open_by_worker.get(key, 0) + 1
     users = names_by_user(db, {int(r.answered_by) for r in rows if r.answered_by})
-    names = _worker_names(db)
+    names, customers = _worker_names(db), _customer_names(db, rows)
     return {
         "inquiries": [inquiry_view(r, worker_name=names.get(r.worker_key), for_accounting=True,
+                                   customer_name=customers.get((r.line_ref or {}).get("order_id"), ""),
                                    answered_by_name=users.get(int(r.answered_by)) if r.answered_by else None)
                       for r in rows],
         "open_by_worker": open_by_worker,

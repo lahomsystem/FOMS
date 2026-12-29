@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.service.classify import price_version
+from foms.areas.crew_pay.service.co_freight import mark_freight_mates
 from foms.areas.crew_pay.service.entry_inputs import split_info
 from foms.areas.crew_pay.service.manual_lines import day_manuals, manual_money
 from foms.areas.crew_pay.schemas.worker_key import norm_name
@@ -168,6 +169,7 @@ def decorate_people(people: list[dict[str, Any]], meta: EntryMeta, *, cleared: I
         p["cleared"] = [_cleared_dict(c, info or {}, meta) for c in cleared
                         if p.get("worker_key") in {norm_name(n) for n in c.workers}]
     mark_co_workers(people)
+    mark_freight_mates(people)
 
 
 def mark_co_workers(people: list[dict[str, Any]]) -> None:

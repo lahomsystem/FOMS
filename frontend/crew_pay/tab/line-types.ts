@@ -91,6 +91,8 @@ export interface DayEdits {
   freight_override_record?: EditRecord | null;
   /** 운임을 거리 대신 지역으로 정했을 때의 지역 이름. */
   freight_region?: string | null;
+  /** 같은 집을 함께 시공해 운임도 같이 고칠 분들. */
+  freight_with?: CoWorker[];
 }
 
 /** 한 사람이 한 체크. */

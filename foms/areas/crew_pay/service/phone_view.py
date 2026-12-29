@@ -17,6 +17,7 @@ from foms.areas.crew_pay.service.inquiries import OPEN, list_mine
 from foms.areas.crew_pay.service.names import aliases_from_settings
 from foms.areas.crew_pay.service.phone_daily import MSG_NO_DAY, daily_cells, daily_person
 from foms.areas.crew_pay.service.phone_edits import attach_edits
+from foms.areas.crew_pay.service.phone_orders import attach_orders
 from foms.areas.crew_pay.service.phone_view_lines import (
     build_days,
     digits,
@@ -345,6 +346,7 @@ def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, 
     person = attach_edits(db, month, person, keys)
     days, tally = build_days(person, show_all=show_all, inquiries=inquiries, reasons=REASON_CHIPS, today=today,
                              focus_day=focus["day"] if focus else None)
+    attach_orders(db, days, person.get("worker"))
     if daily:
         view.update(days=days, **daily_cells(month, days, tally))
         return view

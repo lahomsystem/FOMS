@@ -73,9 +73,10 @@ export function lineFixButton(tab: Tab, person: Person, day: string, line: DayLi
   return fixButton('고치기', () => openFix(tab, { target: 'ITEM', person, day, line, auto, current, entryId, mode }));
 }
 
-function freightFix(person: Person, { day, far_km, freight, freight_auto, freight_entry_id }: Day): Fix {
+function freightFix(person: Person, { day, far_km, freight, freight_auto, freight_entry_id, freight_with: mates }: Day): Fix {
   const far = far_km === null || far_km === undefined ? '' : `가장 먼 현장 ${far_km}km → `;
-  return { target: 'FREIGHT', person, day, auto: freight_auto, current: freight, entryId: freight_entry_id, autoNote: `${far}운임표대로 =` };
+  const autoNote = `${far}운임표대로 =`;
+  return { target: 'FREIGHT', person, day, auto: freight_auto, current: freight, entryId: freight_entry_id, autoNote, mates };
 }
 
 function fillFix(person: Person, day: Day): Fix {

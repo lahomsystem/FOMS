@@ -1,6 +1,6 @@
 /** 기사님 문의 하나를 보이는 상자. 답하지 않은 문의에는 답을 적는 칸이 있다. */
 
-import { add, chip, make } from '../dom';
+import { add, chip, make, orderLink } from '../dom';
 import { openFix } from '../entries/override';
 import { INQUIRIES_URL, refreshInquiries } from '../inquiry-list';
 import { RequestFailed, request } from '../server';
@@ -8,7 +8,7 @@ import { canWrite } from '../state';
 import type { Tab } from '../state';
 import { toast } from '../toast';
 import type { Inquiry, Person } from '../types';
-import { shortDay } from '../words';
+import { shortDay, weekday, won } from '../words';
 import { findLine } from './inquiry-line';
 import { koreanToday, textButton } from './small-table';
 
@@ -142,6 +142,17 @@ function answerOf({ answer, answered_at, answered_by_name }: Inquiry): HTMLEleme
     make('div', 's-ipq-ansby', `답한 사람 ${answered_by_name || '회계팀'}${when}`));
 }
 
+/** 물은 날 · 주문 · 고객 · 제품 · 금액. 줄을 고르지 않은 문의는 "12월 전체"처럼 쓴다. */
+function aboutLine(tab: Tab, { line_ref: target, customer_name: customer }: Inquiry): HTMLElement {
+  const line = make('div', 's-ipq-about');
+  if (!target?.day) return add(line, `${Number(tab.state.month.slice(5, 7))}월 전체`);
+  add(line, `${shortDay(target.day)} (${weekday(target.day)})`);
+  if (target.order_id) add(line, ' · ', orderLink(target.order_id), customer ? ` ${customer} 고객님` : null);
+  if (target.item_name) add(line, ` · ${target.item_name}`);
+  if (target.amount !== null && target.amount !== undefined) add(line, ` · ${won(target.amount)}원`);
+  return line;
+}
+
 /** `redraw` 는 답을 보낸 뒤 창에 있는 문의를 모두 다시 그린다. */
 export function inquiryBox(tab: Tab, person: Person, inquiry: Inquiry, redraw: () => void): HTMLElement {
   const isOpen = inquiry.status === 'OPEN';
@@ -149,7 +160,7 @@ export function inquiryBox(tab: Tab, person: Person, inquiry: Inquiry, redraw: (
   box.setAttribute('data-inquiry', String(inquiry.id));
   const who = add(make('span', 's-ipq-who'), icon('far fa-comment-dots'), ` ${person.worker} 기사님 문의 · ${stampText(inquiry.created_at)}`);
   const reason = inquiry.reason_label ? ` · ${inquiry.reason_label}` : null;
-  add(box, add(make('div', 's-ipq-head'), who, reason, !isOpen && chip('답함', 'ok')));
+  add(box, add(make('div', 's-ipq-head'), who, reason, !isOpen && chip('답함', 'ok')), aboutLine(tab, inquiry));
   if (inquiry.message) add(box, make('div', 's-ipq-msg', `"${inquiry.message}"`));
   if (isOpen) addReplyForm(box, tab, person, inquiry, redraw);
   else add(box, answerOf(inquiry));

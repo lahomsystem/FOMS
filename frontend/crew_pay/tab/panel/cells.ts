@@ -87,9 +87,13 @@ function extraRow(tab: Tab, person: Person, day: string, extra: ExtraLine, targe
   const money = isOpen ? textButton('s-ipp-amtlink', won(amount), () => openExtraFix(tab, person, day, extra, target)) : make('span', '', won(amount));
   if (isOpen) money.setAttribute('aria-label', `${name} ${won(amount)}원 고치기`);
   const row = add(make('span', 's-ipp-xline', extraText(extra, target)), money);
+  if (isOpen) {
+    const remove = textButton('s-ipp-addbtn s-ipp-xdel', '빼기', () => openExtraRemove(tab, person, day, extra));
+    remove.setAttribute('aria-label', `${name} ${won(amount)}원 빼기`);
+    add(row, ' ', remove);
+  }
   if (Number(split?.people) > 1) add(row, ' ', make('span', 's-ipp-small s-ipp-split', `${won(split?.total)}원을 ${split?.people}명이 나눔`));
   if (reason) add(row, ' ', smallText(reason));
-  if (isOpen) add(row, ' ', textButton('s-ipp-addbtn s-ipp-undo', `${name} 빼기`, () => openExtraRemove(tab, person, day, extra)));
   return row;
 }
 

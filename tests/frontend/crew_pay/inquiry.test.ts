@@ -41,6 +41,21 @@ describe('상자를 두는 자리', () => {
     '%s', (_name, body) => drawnSame(drawing, setupOf([inquiry(1), inquiry(2)], { body })));
 });
 
+describe('무엇을 물었는지', () => {
+  const asked: [string, object, string][] = [
+    ['주문한 줄', { customer_name: '한가람', line_ref: { day: '2026-11-05', order_id: 11, item_name: '붙박이장', amount: 84000 } }, '11/05 (목) · #11 한가람 고객님 · 붙박이장 · 84,000원'],
+    ['표에 없는 날의 주문', { customer_name: '한가람', line_ref: { day: '2026-11-20', order_id: 77, item_name: '파우더장', amount: 0 } }, '11/20 (금) · #77 한가람 고객님 · 파우더장 · 0원'],
+    ['고객 이름을 모름', { customer_name: '', line_ref: { day: '2026-11-05', order_id: 11 } }, '11/05 (목) · #11'],
+    ['주문이 없는 운임', { line_ref: { day: '2026-11-05', item_name: '운임', amount: 60000 } }, '11/05 (목) · 운임 · 60,000원'],
+    ['달 전체', { line_ref: {} }, '월 전체'],
+  ];
+  it.each(asked)('%s', async (_name, extra, text) => {
+    const seen = await seenSame(drawing, setupOf([inquiry(1, extra)]));
+    const plain = [...textOfScreen(seen).matchAll(/^\s*"(.*)"$/gm)].map(([, words]) => words).join('');
+    expect(plain).toContain(text);
+  });
+});
+
 describe('상자의 글', () => {
   const done = { status: 'ANSWERED', answer: '고쳤습니다', answered_by_name: '회계 담당', answered_at: '2026-12-20 09:30' };
   const cases: [string, object][] = [

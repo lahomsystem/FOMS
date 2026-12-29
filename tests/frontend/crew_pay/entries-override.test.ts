@@ -115,6 +115,30 @@ describe('함께 시공한 분', () => {
   });
 });
 
+describe('함께 시공한 분의 운임', () => {
+  const together: Day = { ...DAY_DATA, freight_with: [{ worker: '라마바', override_entry_id: null }] };
+  it('아무도 고치지 않았으면 함께 고친다', async () => {
+    const result = await daySame(together, 'FREIGHT', (root) => { reason(root); write(root, NUMBER, '35000'); return save(root); });
+    expect(entriesIn(result)).toMatchObject([{ override_target: 'FREIGHT', amount: 35000, together: 'FIRST' }]);
+  });
+  it.each(['ALL', 'ONE'])('이미 고친 운임이면 먼저 고른다: %s', async (value) => {
+    for (const day of [{ ...together, freight_entry_id: 77 }, { ...together, freight_with: [{ worker: '라마바', override_entry_id: 9 }] }]) {
+      const result = await daySame(day, 'FREIGHT', async (root) => {
+        reason(root);
+        write(root, NUMBER, '1');
+        const blocked = await save(root);
+        choose(root, value);
+        return [blocked, await save(root)];
+      });
+      expect(entriesIn(result)).toMatchObject([{ together: value }]);
+    }
+  });
+  it('채움은 함께 고치지 않는다', async () => {
+    const result = await daySame(together, 'FILL', (root) => { reason(root); write(root, NUMBER, '1'); return save(root); });
+    expect(entriesIn(result)[0]).not.toHaveProperty('together');
+  });
+});
+
 describe('까닭과 되돌리기', () => {
   it('까닭이 없으면 저장하지 않는다', async () => {
     const result = await lineSame(LINE, (root) => { reason(root, '   '); return save(root); });

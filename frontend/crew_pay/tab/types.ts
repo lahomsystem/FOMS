@@ -203,6 +203,7 @@ export interface Inquiry {
   created_at?: string | null;
   /** 문의한 날짜와 품목. 달 전체를 물었으면 비어 있다. */
   line_ref?: InquiryTarget | null;
+  customer_name?: string | null;
   reason_label?: string | null;
   message?: string | null;
   answer?: string | null;
@@ -210,7 +211,7 @@ export interface Inquiry {
   answered_at?: string | null;
 }
 
-export type InquiryTarget = Partial<Pick<DayLine, 'order_id' | 'item_ref' | 'item_name'>> & { day?: string | null };
+export type InquiryTarget = Partial<Pick<DayLine, 'order_id' | 'item_ref' | 'item_name'>> & { day?: string | null; amount?: number | null };
 
 /** 줄마다 넣을 수 있는 추가 항목. */
 export interface ExtraItem {

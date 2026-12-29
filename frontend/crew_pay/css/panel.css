@@ -109,6 +109,8 @@
 }
 .foms-settle .s-ipp-addbtn:hover { background: var(--foms-color-brand-50, #f3f4ff); }
 .foms-settle .s-ipp-addbtn.s-ipp-undo { font-size: calc(13px * var(--s-fs, 1)); }
+.foms-settle .s-ipp-addbtn.s-ipp-xdel { margin: 0; padding: 2px 8px; border: 1px solid #f4b3c3; color: #b0284a; font-size: calc(13px * var(--s-fs, 1)); }
+.foms-settle .s-ipp-addbtn.s-ipp-xdel:hover { background: #fdeef2; }
 .foms-settle .s-ipp-pickrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
 .foms-settle .s-ipp-pickrow .s-ipp-addbtn { margin-left: 0; min-height: 28px; }
 /* 줄마다 흩어진 단추를 모은 [⋯] — 제품 칸 오른쪽 위 */
@@ -189,6 +191,7 @@
 .foms-settle .s-ipq-who { font-weight: 700; color: #b0284a; }
 .foms-settle .s-ipq.is-done .s-ipq-who { color: #027a51; }
 .foms-settle .s-ipq-head .s-ip-chip { margin-left: 4px; }
+.foms-settle .s-ipq-about { margin-top: 4px; font-weight: 700; color: var(--foms-color-neutral-900, #14161a); overflow-wrap: anywhere; }
 .foms-settle .s-ipq-ta {
   display: block; width: 100%; height: 56px; margin: 8px 0 6px; padding: 6px 8px; resize: vertical;
   border: 1px solid #d9dce5; border-radius: 8px; font-size: calc(15px * var(--s-fs, 1)); font-family: inherit;
