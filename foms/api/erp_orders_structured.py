@@ -418,13 +418,14 @@ def _pin_form_stage_to_server(old_sd: dict, structured_data: dict) -> None:
         wf = {}
         structured_data["workflow"] = wf
     wf["stage"] = old_stage
-    # stage_override 표식도 서버 소유다. 폼은 workflow 를 페이지 로드 스냅샷에서 통째로
-    # 복사해 보내므로, 표식을 그대로 받으면 오래된 탭이 방금 건 override 표식을 되돌린다.
-    old_marker = old_wf.get("stage_override")
-    if isinstance(old_marker, dict):
-        wf["stage_override"] = copy.deepcopy(old_marker)
-    else:
-        wf.pop("stage_override", None)
+    # stage_override 표식과 보류(hold)도 서버 소유다. 폼은 workflow 를 페이지 로드 스냅샷에서 통째로
+    # 복사해 보내므로, 그대로 받으면 오래된 탭이 방금 건 표식이나 보류를 되돌린다.
+    for key in ("stage_override", "hold"):
+        kept = old_wf.get(key)
+        if isinstance(kept, dict):
+            wf[key] = copy.deepcopy(kept)
+        else:
+            wf.pop(key, None)
 
 
 #: 실측일이 잡히면 자동 전진하는 출발 단계(전진 1칸만 — RECEIVED → MEASURE).
