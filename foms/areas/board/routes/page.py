@@ -165,9 +165,10 @@ def _orders_user_visibility_fingerprint(current_user, is_admin: bool) -> dict:
 
 
 def _is_narrowed(filters: OrdersDashboardFilters) -> bool:
-    """내 것 · 팀 · 급한 주문 · 알림처럼 현황판에만 있는 조건을 걸었는지. 과거 이력에는 이 조건이 없다."""
+    """내 것 · 팀 · 급한 주문 · 알림 · 보류처럼 현황판에만 있는 조건을 걸었는지. 과거 이력에는 이 조건이 없다."""
     return any((
         request.args.get("mine") == "1", filters.team, filters.urgent == "1", filters.has_alert == "1", filters.alert_type,
+        filters.hold,
     ))
 
 
@@ -179,8 +180,9 @@ def _searches_all_orders(viewer: Viewer, filters: OrdersDashboardFilters, page: 
 
 
 def _cancelled_matches(db: Any, viewer: Viewer, filters: OrdersDashboardFilters, page: int) -> list[dict[str, Any]]:
-    """찾는 말에 맞는 휴지통 주문의 '취소' 줄. 첫 쪽에만 보이고, 팀 · 긴급 · 알림 · 챙길 일로 좁혔으면 안 보인다."""
-    narrowed = filters.team or filters.urgent == "1" or filters.has_alert == "1" or filters.alert_type or filters.risk
+    """찾는 말에 맞는 휴지통 주문의 '취소' 줄. 첫 쪽에만 보이고, 팀 · 긴급 · 알림 · 보류 · 챙길 일로 좁혔으면 안 보인다."""
+    narrowed = (filters.team or filters.urgent == "1" or filters.has_alert == "1" or filters.alert_type or filters.hold
+                or filters.risk)
     if not filters.q or page > 1 or filters.focus_order_id or narrowed or viewer.is_freelancer:
         return []
     return cancelled_on_board(db, viewer.user, filters.q, partner_org=filters.partner_org, mine_only=bool(filters.mine))
@@ -262,6 +264,7 @@ def _list_values(
             "date": filters.date,
             "field": filters.field,
             "risk": filters.risk,
+            "hold": filters.hold,
         },
         "kpis": counts["kpis"],
         "process_steps": counts["process_steps"],

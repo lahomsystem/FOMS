@@ -1,8 +1,8 @@
 {#- address_note / phone_note: 실측 카드 옵트인 — 주소·연락처 줄 바로 밑 특이사항(기본 None → 무변경). -#}
 {% from 'partials/shared/channel_mark.html' import channel_mark %}
-{% from 'partials/shared/channel_mark.html' import partner_mark, partner_push_marks %}
+{% from 'partials/shared/channel_mark.html' import partner_mark, partner_push_marks %}{% from 'order_hold/list_marks.html' import hold_tag, hold_reason, hold_button %}
 {% macro render_queue_card_v2(order, can_edit=false, task_action=None, badge_modifier=None, badge_text=None, task_actions=None, edit_return_to=None, detail_return_to=None, edit_label='주문 수정', show_last_call=false, detail_slot=None, aux_slot=None, address_note=None, phone_note=None) -%}{% if area_is_new('frame') %}{% from 'frame/pieces/queue_card.html' import render_queue_card_v2 as new_one %}{{ new_one(order, can_edit, task_action, badge_modifier, badge_text, task_actions, edit_return_to, detail_return_to, edit_label, show_last_call, detail_slot, aux_slot, address_note, phone_note) }}{% else -%}
-  {% set primary_alerts = [] %}
+  {% set primary_alerts = [] %}{% if order.alerts.hold_overdue %}{% set _ = primary_alerts.append({'label': '확인일 지남', 'class': 'foms-badge--alert'}) %}{% endif %}
   {% if order.alerts.urgent %}
     {% set _ = primary_alerts.append({'label': '긴급', 'class': 'foms-badge--alert'}) %}
   {% endif %}
@@ -42,7 +42,7 @@
     <header class="queue-card__head foms-queue-card-v2__head">
       <span class="foms-stage-badge foms-stage-badge{{ badge_mod }}">{{ badge_label }}</span>
       {#- '보류' 표(사장님 답 2026-11-29) — 주문 목록 행 DTO(build_orders_row_dtos)만 is_on_hold 를 채운다. 다른 도메인 행엔 키가 없어 무변경. #}
-      {%- if order.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
+      {%- if order.is_on_hold %}{{ hold_tag(order) }}{% endif %}
       {#- 생산 '불량' 표(설계서 2026-12-01 불량 모아 보기 §13, 답 175 ~ 178) — 처리 전 불량이 있는 주문. 대시보드 큐 · 더 보기만
           has_open_defect 를 채운다(defect_board_read.mark_open_defects). 다른 화면 줄엔 키가 없어 무변경. 누르면 생산 '불량' 탭. #}
       {%- if order.has_open_defect %}<a class="foms-defect-tag" href="{{ url_for('erp_production_page.erp_production_home', tab='defects') }}">불량</a>{% endif %}
@@ -82,7 +82,7 @@
       {% endif %}
     </header>
 
-    <h3 class="queue-card__title foms-queue-card-v2__title">
+    {% if order.hold %}<div class="hd-row">{% endif %}<h3 class="queue-card__title foms-queue-card-v2__title">
       <span class="foms-queue-card-v2__customer">{{ order.customer_name or '-' }}</span>
       {# 이 카드는 6곳이 공유한다(대시보드·이력·시공·실측·생산·출고). channel_source 를
          채우는 건 대시보드 DTO(build_orders_row_dtos) 하나뿐이라 나머지 5곳에서는
@@ -96,7 +96,7 @@
           {{ order.product_subtitle }}
         </span>
       {% endif %}
-    </h3>
+    </h3>{% if order.hold %}{{ hold_button(order) }}</div>{{ hold_reason(order) }}{% endif %}
 
     {# A2 current_quest 칩은 2026-09-21 사용자 요청으로 뺐다 — 머리의 단계 뱃지와 같은 말을
        한 번 더 하는 중복 정보였다(실측/실측, 고객 컨펌/컨펌). #}

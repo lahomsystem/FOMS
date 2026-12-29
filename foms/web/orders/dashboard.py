@@ -12,6 +12,9 @@ from sqlalchemy import and_
 from foms.services.common.partner_order_filter import partner_filter_args, partner_filter_value, partner_order_clause
 from foms.services.erp_permissions import can_edit_construction_schedule, can_edit_erp, can_view_order_amounts
 from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter, is_list_freelancer
+from foms.services.order_hold.access import enabled as is_order_hold_on
+from foms.services.order_hold.listing import CHECK_ALERT, settle_alerts
+from foms.services.order_hold.listing_queries import in_check_order
 from foms.services.orders.mobile_delete_guard import build_mobile_delete_context
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_policy import (
@@ -96,7 +99,9 @@ for _name, _fn in (("wx_timeline_band", wx_timeline_band), ("wx_timeline_defs", 
     erp_dashboard_bp.add_app_template_global(_fn, _name)
 
 
-def _dashboard_search_history_redirect_blocked(f_team: str, f_urgent: str, f_has_alert: str, f_alert_type: str) -> bool:
+def _dashboard_search_history_redirect_blocked(
+    f_team: str, f_urgent: str, f_has_alert: str, f_alert_type: str, f_hold: str = '',
+) -> bool:
     """Return True when a search is scoped by operations-only filters."""
     return any(
         (
@@ -105,6 +110,7 @@ def _dashboard_search_history_redirect_blocked(f_team: str, f_urgent: str, f_has
             f_urgent == '1',
             f_has_alert == '1',
             bool(f_alert_type),
+            f_hold == '1',
         )
     )
 
@@ -132,8 +138,9 @@ def _history_more_link(db, f_q: str, dashboard_total: int):
 
 
 def _cancelled_matches(db, user, filters, page: int, is_freelancer: bool) -> list[dict]:
-    """찾는 말에 맞는 휴지통 주문의 '취소' 줄. 첫 쪽에만 보이고, 팀 · 긴급 · 알림 · 챙길 일로 좁혔으면 안 보인다."""
-    narrowed = filters.team or filters.urgent == '1' or filters.has_alert == '1' or filters.alert_type or filters.risk
+    """찾는 말에 맞는 휴지통 주문의 '취소' 줄. 첫 쪽에만 보이고, 팀 · 긴급 · 알림 · 보류 · 챙길 일로 좁혔으면 안 보인다."""
+    narrowed = (filters.team or filters.urgent == '1' or filters.has_alert == '1' or filters.alert_type or filters.hold
+                or filters.risk)
     if not filters.q or page > 1 or filters.focus_order_id or narrowed or is_freelancer:
         return []
     return cancelled_on_board(db, user, filters.q, partner_org=filters.partner_org, mine_only=bool(filters.mine))
@@ -174,13 +181,13 @@ def _filter_dashboard_orders(orders, f_has_alert, f_alert_type, f_team, is_admin
     for o in orders:
         sd = _ensure_dict(o.structured_data)
         stage = _erp_get_stage(o, sd)
-        alerts = _erp_alerts(o, sd, 0)
+        alerts = settle_alerts(_erp_alerts(o, sd, 0), sd, o.status)
 
         # 검색 카드 딥링크 단건은 alert/team 필터와 무관하게 항상 통과시킨다.
         is_focus_row = bool(focus_order_id and o.id == focus_order_id)
 
         if f_has_alert == '1' and not is_focus_row:
-            if not (alerts.get('urgent') or alerts.get('drawing_overdue') or alerts.get('measurement_d4') or alerts.get('construction_d3') or alerts.get('production_d2')):
+            if not (alerts.get('urgent') or alerts.get(CHECK_ALERT) or alerts.get('drawing_overdue') or alerts.get('measurement_d4') or alerts.get('construction_d3') or alerts.get('production_d2')):
                 continue
         if f_alert_type and not is_focus_row:
             if f_alert_type == 'urgent' and not alerts.get('urgent'):
@@ -216,7 +223,7 @@ def _filter_dashboard_orders(orders, f_has_alert, f_alert_type, f_team, is_admin
     return filtered
 
 
-def _sort_dashboard_rows(filtered, f_sort, f_sort_dir, f_risk) -> list:
+def _sort_dashboard_rows(filtered, f_sort, f_sort_dir, f_risk, f_hold='') -> list:
     """페이지 안 표시 순서를 정렬해 돌려준다(erp_dashboard 에서 떼어 낸 토막)."""
     _header_sort_attr = {
         'measure_date': 'erp_measurement_date',
@@ -233,6 +240,8 @@ def _sort_dashboard_rows(filtered, f_sort, f_sort_dir, f_risk) -> list:
         undated = [item for item in filtered if not _header_sort_value(item)]
         dated.sort(key=_header_sort_value, reverse=(f_sort_dir == 'desc'))
         filtered = dated + undated
+    elif f_hold:
+        filtered = in_check_order(filtered)
     elif f_risk:
         # P1 트리아지: 페이지 내 표시도 마감/정체 오름차순으로 고정(SQL 정렬과 일치).
         def _risk_triage_key(item: dict):
@@ -338,7 +347,7 @@ def erp_dashboard():
         and not focus_order_id
         and request.args.get('from_history') != '1'
         and request.args.get('from_dashboard') != '1'
-        and not _dashboard_search_history_redirect_blocked(f_team, f_urgent, f_has_alert, f_alert_type)
+        and not _dashboard_search_history_redirect_blocked(f_team, f_urgent, f_has_alert, f_alert_type, _filters.hold)
         and not is_freelancer_viewer  # 이력 검색은 프리랜서에게 닫혀 있고, 남의 주문까지 찾는다
     ):
         return _redirect_to_history_for_dashboard_search(f_q)
@@ -347,7 +356,7 @@ def erp_dashboard():
     history_more = (
         _history_more_link(db, f_q, total_orders)
         if f_q and page == 1 and not focus_order_id and not f_risk and not is_freelancer_viewer
-        and not _dashboard_search_history_redirect_blocked(f_team, f_urgent, f_has_alert, f_alert_type)
+        and not _dashboard_search_history_redirect_blocked(f_team, f_urgent, f_has_alert, f_alert_type, _filters.hold)
         else None
     )
     cancelled = _cancelled_matches(db, current_user, _filters, page, is_freelancer_viewer)
@@ -370,7 +379,7 @@ def erp_dashboard():
     # 단, DB 페이지네이션을 썼으므로 필터링 후 50건이 안 될 수 있음.
     filtered = _filter_dashboard_orders(orders, f_has_alert, f_alert_type, f_team, is_admin, focus_order_id)
 
-    filtered = _sort_dashboard_rows(filtered, f_sort, f_sort_dir, f_risk)
+    filtered = _sort_dashboard_rows(filtered, f_sort, f_sort_dir, f_risk, _filters.hold)
 
     # --- A-0. kpis / step_stats 집계 (limit 무관하게 _q_stats에서 산출) ---
     # 키 = ``_q_stats`` 를 정하는 축 전부(build_orders_dashboard_queries 가 복제 **전에** 거는 필터).
@@ -378,7 +387,7 @@ def erp_dashboard():
     # 나왔다(2026-10-05 스테이징 실화면: status=ON_HOLD 목록 0건인데 단계 합계 532 = 필터 없는 값).
     # '오늘' 필터는 KST 날짜가 바뀌면 다른 집합이므로 그날 날짜도 넣는다.
     _summary_fp = {
-        "v": 5,
+        "v": 6 if is_order_hold_on() else 5,  # 보류를 켜면 숫자판에 전체 · 보류 · 경보 수가 더 담긴다.
         "user": _orders_user_visibility_fingerprint(current_user, is_admin),
         "filters": {
             "mine": '1' if f_mine else '',
@@ -514,7 +523,7 @@ def erp_dashboard():
     # 드릴이 걸리면 기존 작업 큐로 전환한다. (단계 타일·위험 카드가 큐로 연결됨)
     _has_drill = any((
         f_q, effective_stage, f_urgent == '1', f_has_alert == '1', f_alert_type,
-        f_team, request.args.get('mine') == '1', f_today == '1', bool(f_date), bool(f_risk),
+        f_team, request.args.get('mine') == '1', f_today == '1', bool(f_date), bool(f_risk), bool(_filters.hold),
         request.args.get('view') == 'queue',
         request.args.get('focus_order'),
         _filters.partner_org,
@@ -567,6 +576,7 @@ def erp_dashboard():
             'date': f_date,
             'field': f_field,
             'risk': f_risk,
+            'hold': _filters.hold,
         },
         "kpis": kpis,
         "process_steps": process_steps,
@@ -639,6 +649,7 @@ def erp_dashboard():
             'date': f_date,
             'field': f_field,
             'risk': f_risk,
+            'hold': _filters.hold,
         },
         team_labels=TEAM_LABELS,
         stage_labels=STAGE_LABELS,

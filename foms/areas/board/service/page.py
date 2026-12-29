@@ -35,6 +35,7 @@ from foms.services.erp_display import get_today_kst
 from foms.services.erp_mobile_order_display import (
     batch_resolve_queue_attachment_preview_items,
 )
+from foms.services.order_hold.access import enabled as is_order_hold_on
 from foms.services.orders.board_state_display import production_run_ids_for
 from models import Order, User
 
@@ -114,17 +115,17 @@ def page_orders(db: Db, viewer: Viewer, filters: OrdersDashboardFilters, found: 
         if order is not None:
             orders = [order, *orders]
     kept = _filter_dashboard_orders(orders, filters.has_alert, filters.alert_type, filters.team, viewer.is_admin, wanted)
-    return _sort_dashboard_rows(kept, filters.sort, filters.sort_dir, filters.risk)
+    return _sort_dashboard_rows(kept, filters.sort, filters.sort_dir, filters.risk, filters.hold)
 
 
 def stage_counts(viewer: Viewer, filters: OrdersDashboardFilters, found: Found) -> dict[str, Any]:
     """숫자판(`kpis`)과 단계별 건수(`process_steps`)를 준다. 잠시 담아 둔 값이 있으면 그것을 쓴다.
 
     세는 주문을 바꾸는 조건은 모두 열쇠에 넣는다. 하나라도 빠지면 조건을 바꿔도 앞서 센 숫자가 나온다.
-    '오늘' 조건은 날이 바뀌면 다른 주문을 세므로 날짜를 넣는다.
+    '오늘' 조건은 날이 바뀌면 다른 주문을 세므로 날짜를 넣는다. 보류를 켜면 담는 수가 늘어 열쇠의 번호가 다르다.
     """
     summary_fp = {
-        "v": 5,
+        "v": 6 if is_order_hold_on() else 5,
         "user": viewer.fingerprint,
         "filters": {
             "mine": "1" if filters.mine else "",

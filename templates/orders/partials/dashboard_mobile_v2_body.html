@@ -16,7 +16,7 @@
 {% if _filters.get('today') == '1' %}{% set _ = _chip_params.append('today=1') %}{% endif %}
 {% if _filters.get('date') %}{% set _ = _chip_params.append('date=' ~ (_filters.date|urlencode)) %}{% endif %}
 {% if _filters.get('field') %}{% set _ = _chip_params.append('field=' ~ (_filters.field|urlencode)) %}{% endif %}
-{% if _filters.get('risk') %}{% set _ = _chip_params.append('risk=' ~ (_filters.risk|urlencode)) %}{% endif %}
+{% if _filters.get('risk') %}{% set _ = _chip_params.append('risk=' ~ (_filters.risk|urlencode)) %}{% endif %}{% if _filters.get('hold') %}{% set _ = _chip_params.append('hold=1') %}{% endif %}
 {% if _sort and _sort != 'latest' %}{% set _ = _chip_params.append('sort=' ~ (_sort|urlencode)) %}{% endif %}
 
 {#- v3→v2 이식(A1·A4): CS '지금 확인할 접수' 히어로 + 접수 상태 필터 칩.
@@ -58,7 +58,7 @@
     {#- A4: 접수 상태 필터 칩(전체/보류/재확인). 서버 렌더 a 태그(status 필터 파라미터).
         칩 · 거르기로 0건이어도 줄은 남긴다 — 예전엔 줄이 통째로 사라져 '전체'로 돌아갈 단추가 없었다(2026-11-16).
         상태로 걸렸거나 0건이면 '전체' 숫자를 뺀다(걸린 이 페이지의 건 수라 전체 수가 아니다 — '전체 0'은 거짓말). -#}
-    {% if _cs_total or _cs_status_active or (not orders and _chip_params|length > 1) %}
+    {% if flag_order_hold %}{% include 'order_hold/list_tabs.html' %}{% elif _cs_total or _cs_status_active or (not orders and _chip_params|length > 1) %}
       <nav class="foms-v2h-chips" aria-label="접수 상태 필터">
         <a class="foms-v2h-chip{% if not _cs_status_active %} is-active{% endif %}"
            href="{{ _base_url }}?view=queue">전체{% if not _cs_status_active and orders %}<span class="foms-v2h-chip__n">{{ _cs_total }}</span>{% endif %}</a>

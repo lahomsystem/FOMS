@@ -24,7 +24,7 @@
       <option value="도면" {% if filters.get('stage')=='도면' %}selected{% endif %}>도면</option>
       <option value="고객컨펌" {% if filters.get('stage')=='고객컨펌' %}selected{% endif %}>고객컨펌</option>
       <option value="생산" {% if filters.get('stage')=='생산' %}selected{% endif %}>생산</option>
-      <option value="시공" {% if filters.get('stage')=='시공' %}selected{% endif %}>시공</option>
+      <option value="시공" {% if filters.get('stage')=='시공' %}selected{% endif %}>시공</option>{% if flag_order_hold %}<option value="CS" {% if filters.get('stage')=='CS' %}selected{% endif %}>CS</option>{% endif %}
       <option value="AS처리" {% if filters.get('stage')=='AS처리' %}selected{% endif %}>AS처리</option>
     </select>
 
@@ -47,7 +47,7 @@
       <div class="form-check m-0 d-flex align-items-center gap-1">
         <input class="form-check-input m-0" type="checkbox" value="1" id="f-has-alert" name="has_alert" {% if filters.get('has_alert')=='1' %}checked{% endif %} style="width: 1.1em; height: 1.1em; cursor: pointer;" onchange="this.form.submit()">
         <label class="form-check-label fw-semibold" for="f-has-alert" style="font-size: 0.9rem; cursor: pointer; padding-top: 2px;">경보만</label>
-      </div>
+      </div>{% if flag_order_hold %}{% include 'order_hold/list_filter.html' %}{% endif %}
       <div class="form-check m-0 d-flex align-items-center gap-1">
         <input class="form-check-input m-0" type="checkbox" value="1" id="f-mine" name="mine" {% if filters.get('mine')=='1' %}checked{% endif %} style="width: 1.1em; height: 1.1em; cursor: pointer;" onchange="this.form.submit()">
         <label class="form-check-label fw-semibold" for="f-mine" style="font-size: 0.9rem; cursor: pointer; padding-top: 2px;">내 담당</label>

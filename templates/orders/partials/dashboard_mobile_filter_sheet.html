@@ -4,7 +4,7 @@
 {% set _active_count = namespace(value=0) %}
 {% for _key in ['q', 'team', 'stage', 'urgent', 'has_alert', 'alert_type', 'today'] %}
   {% if _filters.get(_key) %}{% set _active_count.value = _active_count.value + 1 %}{% endif %}
-{% endfor %}
+{% endfor %}{% if _filters.get('hold') %}{% set _active_count.value = _active_count.value + 1 %}{% endif %}
 {% if _sort != 'latest' %}{% set _active_count.value = _active_count.value + 1 %}{% endif %}
 
 {% set _dq_keep = ['view=queue'] %}
@@ -14,7 +14,7 @@
 {% if _filters.get('urgent') == '1' %}{% set _ = _dq_keep.append('urgent=1') %}{% endif %}
 {% if _filters.get('has_alert') == '1' %}{% set _ = _dq_keep.append('has_alert=1') %}{% endif %}
 {% if _filters.get('alert_type') %}{% set _ = _dq_keep.append('alert_type=' ~ (_filters.alert_type|urlencode)) %}{% endif %}
-{% if _filters.get('today') == '1' %}{% set _ = _dq_keep.append('today=1') %}{% endif %}
+{% if _filters.get('today') == '1' %}{% set _ = _dq_keep.append('today=1') %}{% endif %}{% if _filters.get('hold') %}{% set _ = _dq_keep.append('hold=1') %}{% endif %}
 {% if _sort and _sort != 'latest' %}{% set _ = _dq_keep.append('sort=' ~ (_sort|urlencode)) %}{% endif %}
 {% set _dq_keep_qs = _dq_keep|join('&') %}
 {% set _dq_stage = _filters.get('stage') or '' %}
@@ -63,13 +63,13 @@
     <span class="foms-chip__count">{{ total_orders }}</span>
   </a>
   {% for step in _dq_steps %}
-    {% if step.count > 0 %}
+    {% set _step_n = step.hold if _filters.get('hold') else step.count %}{% if _step_n > 0 %}
       <a
         class="chip foms-chip foms-chip--filter{% if _dq_stage == step.label %} is-active{% endif %}"
         href="{{ _base_url }}?stage={{ step.label|urlencode }}&{{ _dq_keep_qs }}">
         <i class="fas {{ _stage_chip_icons.get(step.label, 'fa-circle') }} foms-chip__icon" aria-hidden="true"></i>
         <span class="foms-chip__label">{{ step.label }}</span>
-        <span class="foms-chip__count">{{ step.count }}</span>
+        <span class="foms-chip__count">{{ _step_n }}</span>
       </a>
     {% endif %}
   {% endfor %}
@@ -103,7 +103,7 @@
         <label for="erp-dashboard-mobile-filter-stage">단계</label>
         <select id="erp-dashboard-mobile-filter-stage" class="form-select" name="stage">
           <option value="">전체</option>
-          {% for _stage in ['주문접수', '실측', '도면', '고객컨펌', '생산', '시공', 'AS처리'] %}
+          {% for _stage in ['주문접수', '실측', '도면', '고객컨펌', '생산', '시공'] + (['CS'] if flag_order_hold else []) + ['AS처리'] %}
             <option value="{{ _stage }}" {% if _filters.get('stage') == _stage %}selected{% endif %}>{{ _stage }}</option>
           {% endfor %}
         </select>
@@ -154,7 +154,10 @@
         <label class="foms-mobile-filter-sheet__check">
           <input type="checkbox" name="has_alert" value="1" {% if _filters.get('has_alert') == '1' %}checked{% endif %}>
           <span>미처리</span>
-        </label>
+        </label>{% if flag_order_hold %}<label class="foms-mobile-filter-sheet__check">
+          <input type="checkbox" name="hold" value="1" {% if _filters.get('hold') == '1' %}checked{% endif %}>
+          <span>보류</span>
+        </label>{% endif %}
       </div>
 
       <div class="foms-mobile-filter-sheet__actions">

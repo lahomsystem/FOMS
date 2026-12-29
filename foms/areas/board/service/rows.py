@@ -30,6 +30,8 @@ from foms.services.erp_quest_display import (
 )
 from foms.services.estimate_service import build_measurement_manager_phone_map
 from foms.services.integrations.naver_commerce.constants import SOURCE_MARKER
+from foms.services.order_hold.listing import CHECK_ALERT, can_change_in_list, hold_row, settle_alerts
+from foms.services.order_hold.listing_queries import in_check_order
 from foms.services.orders.board_state_display import build_board_state
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.orders.state_axes import erp_row_is_on_hold
@@ -57,6 +59,7 @@ class _Shared(NamedTuple):
     unassigned_ids: set[int]
     run_ids: set[int]
     manager_phones: dict[str, str]
+    can_change_hold: bool
 
 
 class _Progress(NamedTuple):
@@ -90,6 +93,7 @@ def build_orders_row_dtos(page_orders, page_sds, att_counts, user_map, current_u
         run_ids=production_run_ids or set(),
         # 줄마다 출고 설정을 다시 읽지 않도록 한 번만 읽어 나눠 쓴다.
         manager_phones=build_measurement_manager_phone_map(),
+        can_change_hold=can_change_in_list(current_user),
     )
     return [_row(o, page_sds[o.id], att_counts.get(o.id, 0), shared) for o in page_orders]
 
@@ -112,7 +116,7 @@ def _progress_of(o, sd, attachments_count: int, shared: _Shared) -> _Progress:
     return _Progress(
         stage=stage,
         stage_code=stage_code,
-        alerts=_erp_alerts(o, sd, attachments_count),
+        alerts=settle_alerts(_erp_alerts(o, sd, attachments_count), sd, o.status),
         has_media=_erp_has_media(o, attachments_count),
         attachments_count=attachments_count,
         quest=build_current_quest_payload(
@@ -185,6 +189,8 @@ def _progress_fields(o, sd, progress: _Progress, shared: _Shared) -> dict[str, A
         'stage_badge_modifier': stage_badge_modifier(stage),
         'stage_badge_label': stage_badge_label(stage),
         'is_on_hold': erp_row_is_on_hold(o, stage_code),
+        # 보류 스위치가 꺼져 있으면 None 이다. 그때는 위의 값으로 '보류' 표만 단다.
+        'hold': hold_row(o, sd, shared.can_change_hold),
     }
 
 
@@ -210,7 +216,7 @@ def _filter_dashboard_orders(orders, f_has_alert, f_alert_type, f_team, is_admin
     for o in orders:
         sd = _ensure_dict(o.structured_data)
         stage = _erp_get_stage(o, sd)
-        alerts = _erp_alerts(o, sd, 0)
+        alerts = settle_alerts(_erp_alerts(o, sd, 0), sd, o.status)
         # 검색 결과에서 눌러 들어온 주문은 조건에 맞지 않아도 보여 준다.
         is_focused = bool(focus_order_id and o.id == focus_order_id)
         if is_focused or (
@@ -222,7 +228,7 @@ def _filter_dashboard_orders(orders, f_has_alert, f_alert_type, f_team, is_admin
 
 
 def _has_wanted_alert(alerts: dict[str, Any], f_has_alert, f_alert_type) -> bool:
-    if f_has_alert == '1' and not any(alerts[kind] for kind in _ALERT_TYPES):
+    if f_has_alert == '1' and not any(alerts.get(kind) for kind in (*_ALERT_TYPES, CHECK_ALERT)):
         return False
     return f_alert_type not in _ALERT_TYPES or alerts[f_alert_type]
 
@@ -234,10 +240,12 @@ def _is_for_team(sd, stage: str, team: str) -> bool:
     return team in ('CS' if _is_our_brand(sd) else 'SALES', 'MEASURE')
 
 
-def _sort_dashboard_rows(filtered, f_sort, f_sort_dir, f_risk) -> list:
+def _sort_dashboard_rows(filtered, f_sort, f_sort_dir, f_risk, f_hold='') -> list:
     """한 쪽 안의 주문을 화면에 보일 차례로 세운다. 날짜와 위험 순서는 DB 에서 쪽을 나눈 차례와 같아야 한다."""
     if f_sort in _DATE_SORT_COLUMNS:
         return _by_date_column(filtered, _DATE_SORT_COLUMNS[f_sort], is_descending=f_sort_dir == 'desc')
+    if f_hold:
+        return in_check_order(filtered)
     if f_risk:
         return sorted(filtered, key=lambda item: _risk_order(item['_order'], f_risk))
     if f_sort == 'schedule':

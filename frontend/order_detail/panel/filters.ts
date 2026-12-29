@@ -1,6 +1,6 @@
 /** 대시보드의 검색 칸과, 누르면 그것만 골라 보는 단계 · 경보 칸. */
 
-const ONE_AT_A_TIME = ['stage', 'alert_type', 'urgent', 'has_alert', 'team', 'q'];
+const ONE_AT_A_TIME = ['stage', 'alert_type', 'urgent', 'has_alert', 'hold', 'team', 'q'];
 
 /** 글로 찾을 때는 단계와 팀을 가리지 않고 모두 찾는다. */
 function searchEverywhere(form: HTMLFormElement): void {
@@ -42,11 +42,19 @@ function showOnly(name: string, value: string): void {
   window.location.href = `${url.pathname}?${url.searchParams.toString()}`;
 }
 
+/** 단계 칸 안의 '보류 N' 을 눌렀는지. 그것은 제 링크로 간다. */
+function isHoldLink(event: Event): boolean {
+  return event.target instanceof Element && event.target.closest('[data-hold-stage]') !== null;
+}
+
 function wireTiles(selector: string, name: string, valueOf: (tile: HTMLElement) => string | undefined): void {
   document.querySelectorAll<HTMLElement>(selector).forEach((tile) => {
     const choose = (): void => showOnly(name, valueOf(tile) || '');
-    tile.addEventListener('click', choose);
+    tile.addEventListener('click', (event) => {
+      if (!isHoldLink(event)) choose();
+    });
     tile.addEventListener('keydown', (event) => {
+      if (isHoldLink(event)) return;
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
       choose();

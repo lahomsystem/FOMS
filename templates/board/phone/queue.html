@@ -3,9 +3,9 @@
 {% from 'partials/shared/erp_mobile_queue_card_v2.html' import render_queue_card_v2 %}
 
 {% set _filters = filters or {} %}
-{% set _is_risk = _filters.get('risk') %}
+{% set _is_risk = _filters.get('risk') or _filters.get('hold') %}
 {% if _is_risk %}
-  {# 위험 카드를 눌러 들어왔을 때는 묶지 않고, 서버가 급한 차례로 세운 대로 보인다. #}
+  {# 위험 카드를 눌러 들어왔거나 보류만 볼 때는 묶지 않고, 서버가 급한 차례로 세운 대로 보인다. #}
   {% for o in orders %}
     {{ render_queue_card_v2(o, can_edit_erp|default(false), show_last_call=true) }}
   {% endfor %}

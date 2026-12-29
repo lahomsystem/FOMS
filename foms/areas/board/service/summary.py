@@ -14,6 +14,7 @@ from foms.areas.board.queries.summary import (
     count_orders_by_stage,
     count_orders_on_day,
     read_user_names,
+    stage_label,
 )
 from foms.areas.board.queries.days import _sched_any
 from foms.services.common.business_calendar import business_days_until
@@ -25,6 +26,8 @@ from foms.services.integrations.naver_commerce.constants import (
     OWNER_USERNAME,
     SOURCE_MARKER,
 )
+from foms.services.order_hold.access import enabled as is_order_hold_on
+from foms.services.order_hold.listing_queries import add_holds
 from models import Order, OrderAssignment, User
 
 logger = logging.getLogger("foms.services.orders.dashboard_read_model")
@@ -56,7 +59,7 @@ def compute_orders_summary_slice(stats_query):
     rows = count_orders_by_stage(stats_query, _alert_conditions(today))
     today_count = count_orders_on_day(stats_query, today.isoformat())
     by_stage = {row.bucket: row for row in rows}
-    return {
+    summary = {
         'kpis': {
             'urgent_count': sum(row.urgent_cnt for row in rows),
             'measurement_d4_count': sum(row.measurement_d4_cnt for row in rows),
@@ -67,6 +70,7 @@ def compute_orders_summary_slice(stats_query):
         },
         'process_steps': [_process_step(label, by_stage.get(label)) for label in STAGE_SQL_FILTER_MAP],
     }
+    return add_holds(summary, stats_query, stage_label(), late_conditions(today)) if is_order_hold_on() else summary
 
 
 def _process_step(label: str, row: Any) -> dict[str, Any]:
@@ -75,11 +79,19 @@ def _process_step(label: str, row: Any) -> dict[str, Any]:
     return {'label': label, 'count': row.cnt, 'overdue': row.overdue_cnt, 'imminent': row.imminent_cnt}
 
 
+def late_conditions(today: datetime.date) -> dict[str, Any]:
+    """늦음 경보의 이름마다 그 경보가 붙는 주문의 조건."""
+    alerts = _alert_conditions(today)._asdict()
+    del alerts['imminent']
+    return alerts
+
+
 def _alert_conditions(today: datetime.date) -> AlertConditions:
     """알림마다 어떤 주문을 셀지 정한다. 목록의 줄에 붙는 알림과 같은 주문이 세어져야 한다."""
     measurement_dates = _business_alert_date_values(today, max_business_days=4, calendar_window_days=12)
     construction_dates = _business_alert_date_values(today, max_business_days=3, calendar_window_days=10)
     production_dates = _business_alert_date_values(today, max_business_days=2, calendar_window_days=10)
+    measurement_d4 = Order.erp_measurement_date.in_(measurement_dates)
     # 시공일이 여러 날인 주문도 빠지지 않게 일정 표에서 찾는다.
     construction_d3 = _sched_any('construction', construction_dates)
     production_d2 = and_(
@@ -87,10 +99,10 @@ def _alert_conditions(today: datetime.date) -> AlertConditions:
         or_(Order.erp_stage_code.is_(None), Order.erp_stage_code != 'CONSTRUCTION'),
     )
     return AlertConditions(
-        measurement_d4=Order.erp_measurement_date.in_(measurement_dates),
+        measurement_d4=measurement_d4,
         construction_d3=construction_d3,
         production_d2=production_d2,
-        imminent=or_(Order.erp_measurement_date.in_(measurement_dates), construction_d3, production_d2),
+        imminent=or_(measurement_d4, construction_d3, production_d2),
         drawing_overdue=and_(
             Order.erp_stage_code.in_(['DRAWING', 'CONFIRM']),
             Order.erp_stage_updated_at.isnot(None),

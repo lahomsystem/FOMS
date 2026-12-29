@@ -15,7 +15,10 @@ from foms.areas.board.queries.orders import (
 )
 from foms.areas.board.schemas.filters import OrdersDashboardFilters
 from foms.areas.board.service.risk import build_risk_order_ids
+from foms.areas.board.service.summary import late_conditions
 from foms.services.erp_display import get_today_kst
+from foms.services.order_hold.access import enabled as is_order_hold_on
+from foms.services.order_hold.listing_queries import in_hold
 from models import Order
 
 
@@ -41,5 +44,7 @@ def build_orders_dashboard_queries(
     if filters.risk:
         found = found.filter(Order.id.in_(build_risk_order_ids(db, current_user, filters.risk)))
     found = in_status_and_team(found, filters.status, '' if is_admin else filters.team)
-    listed = in_stage_and_alert(db, found, filters, today).order_by(*sort_order(filters))
-    return listed, found.order_by(None), today, today_iso
+    listed = in_stage_and_alert(db, found, filters, today)
+    if is_order_hold_on():
+        listed = in_hold(listed, filters, late_conditions(today))
+    return listed.order_by(*sort_order(filters)), found.order_by(None), today, today_iso

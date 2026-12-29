@@ -1,7 +1,7 @@
 {# 주문 카드의 머리(단계 표 · 배지 · 고객 이름). #}    <header class="queue-card__head foms-queue-card-v2__head">
       <span class="foms-stage-badge foms-stage-badge{{ badge_mod }}">{{ badge_label }}</span>
       {#- '보류' 표. 주문 목록 화면의 줄에만 is_on_hold 가 있다. #}
-      {%- if order.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
+      {%- if order.is_on_hold %}{{ hold_tag(order) }}{% endif %}
       {#- 처리 안 한 불량이 있는 주문의 '불량' 표. 대시보드 목록과 더 보기만 has_open_defect 를 채운다. 누르면 생산 '불량' 탭으로 간다. #}
       {%- if order.has_open_defect %}<a class="foms-defect-tag" href="{{ url_for('erp_production_page.erp_production_home', tab='defects') }}">불량</a>{% endif %}
       {#- AI 제안 칩 자리가 있을 때만, 단계 배지 뒤의 배지와 칩을 한 상자에 담는다(꾸밈은 foms-graft-cells.css, 칩이 숨으면 상자도 없다).
@@ -39,7 +39,7 @@
       {% endif %}
     </header>
 
-    <h3 class="queue-card__title foms-queue-card-v2__title">
+    {% if order.hold %}<div class="hd-row">{% endif %}<h3 class="queue-card__title foms-queue-card-v2__title">
       <span class="foms-queue-card-v2__customer">{{ order.customer_name or '-' }}</span>
       {# 이 카드는 여러 화면이 함께 쓴다. channel_source 는 대시보드 줄에만 있어 다른 화면에는 아무것도 안 그려진다.
          다른 화면에도 보이게 하려면 foms-channel-mark.css 부터 실어야 한다. #}
@@ -51,4 +51,4 @@
           {{ order.product_subtitle }}
         </span>
       {% endif %}
-    </h3>
+    </h3>{% if order.hold %}{{ hold_button(order) }}</div>{{ hold_reason(order) }}{% endif %}

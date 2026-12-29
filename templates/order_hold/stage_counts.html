@@ -1,0 +1,4 @@
+{# 프로세스 맵의 단계 숫자 옆에 붙는 경보 수와 '보류 N'. 누르면 그 단계의 보류 주문만 나온다. #}
+{% if step.alarm > 0 %}<span class="erp-pro-badge erp-pro-badge--danger erp-pro-badge--sm" title="경보">{{ step.alarm }}</span>{% endif %}
+{% if step.hold > 0 %}<a class="hd-n" data-hold-stage title="{{ step.label }} 단계의 보류 주문만 봅니다"
+  href="{{ url_for('erp_dashboard.erp_dashboard', stage=step.label, hold='1', mine=filters.get('mine') or none, today=filters.get('today') or none, date=filters.get('date') or none, field=filters.get('field') or none, risk=filters.get('risk') or none) }}">보류 {{ step.hold }}</a>{% endif %}

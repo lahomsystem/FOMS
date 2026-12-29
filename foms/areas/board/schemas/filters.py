@@ -12,6 +12,7 @@ from foms.services.common.erp_mine_filter import (
     erp_tower_mine_from_request,
 )
 from foms.services.common.partner_order_filter import partner_filter_value
+from foms.services.order_hold.access import enabled as is_order_hold_on
 from foms.services.request_utils import get_search_query_arg
 
 
@@ -39,6 +40,8 @@ class OrdersDashboardFilters:
     # 실측일 · 시공일 머리를 눌러 줄 세울 때의 방향. sort 가 날짜일 때만 쓴다.
     sort_dir: str = 'asc'
     partner_org: str = ''
+    # '1' 이면 보류한 주문만 보인다. 보류 스위치가 꺼져 있으면 늘 빈 글이다.
+    hold: str = ''
 
 
 _SORTS = ('latest', 'schedule', 'amount', 'measure_date', 'construction_date')
@@ -50,6 +53,7 @@ def parse_orders_dashboard_filters(request) -> OrdersDashboardFilters:
     words = get_search_query_arg('q', 'search')
     partner_org = partner_filter_value(request)
     stage = _stage(request)
+    status, hold = _status_and_hold(request)
     return OrdersDashboardFilters(
         stage=stage,
         urgent=_text(request, 'urgent'),
@@ -67,9 +71,10 @@ def parse_orders_dashboard_filters(request) -> OrdersDashboardFilters:
         field=_text(request, 'field'),
         risk=_one_of(_text(request, 'risk'), RISK_KEYS, ''),
         focus_order_id=request.args.get('focus_order', type=int),
-        status=_one_of(_text(request, 'status').upper(), _INTAKE_STATUSES, ''),
+        status=status,
         sort_dir=_one_of(_text(request, 'dir').lower(), ('asc', 'desc'), 'asc'),
         partner_org=partner_org,
+        hold=hold,
     )
 
 
@@ -79,6 +84,19 @@ def _text(request, name: str) -> str:
 
 def _one_of(value: str, allowed: tuple[str, ...], otherwise: str) -> str:
     return value if value in allowed else otherwise
+
+
+def _status_and_hold(request) -> tuple[str, str]:
+    """고른 접수 상태와 '보류만'. 보류를 켜면 옛 `status=ON_HOLD` 링크도 '보류만'으로 읽는다.
+
+    상태 글만 보면 일부 제품만 보류한 주문이 빠지기 때문이다.
+    """
+    status = _one_of(_text(request, 'status').upper(), _INTAKE_STATUSES, '')
+    if not is_order_hold_on():
+        return status, ''
+    if status == 'ON_HOLD':
+        return '', '1'
+    return status, _one_of(_text(request, 'hold'), ('1',), '')
 
 
 def _stage(request) -> str:

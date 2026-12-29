@@ -17,7 +17,7 @@
 {% if _filters.get('today') == '1' %}{% set _ = _chip_params.append('today=1') %}{% endif %}
 {% if _filters.get('date') %}{% set _ = _chip_params.append('date=' ~ (_filters.date|urlencode)) %}{% endif %}
 {% if _filters.get('field') %}{% set _ = _chip_params.append('field=' ~ (_filters.field|urlencode)) %}{% endif %}
-{% if _filters.get('risk') %}{% set _ = _chip_params.append('risk=' ~ (_filters.risk|urlencode)) %}{% endif %}
+{% if _filters.get('risk') %}{% set _ = _chip_params.append('risk=' ~ (_filters.risk|urlencode)) %}{% endif %}{% if _filters.get('hold') %}{% set _ = _chip_params.append('hold=1') %}{% endif %}
 {% if _sort and _sort != 'latest' %}{% set _ = _chip_params.append('sort=' ~ (_sort|urlencode)) %}{% endif %}
 
 {#- CS 에게 보이는 '지금 확인할 접수' 카드와 접수 상태 칩. 이미 받은 이 쪽의 주문에서 고른다.
@@ -55,7 +55,7 @@
   {% if not risk_frame %}
     {#- 접수 상태 칩(전체 · 보류 · 재확인). 한 건도 없어도 줄은 남긴다. 줄이 사라지면 '전체'로 돌아갈 단추가 없다.
          상태로 걸렀거나 0건이면 '전체'의 숫자를 뺀다. 이때 센 수는 거른 뒤의 수라 전체가 아니다. -#}
-    {% if _cs_total or _cs_status_active or (not orders and _chip_params|length > 1) %}
+    {% if flag_order_hold %}{% include 'order_hold/list_tabs.html' %}{% elif _cs_total or _cs_status_active or (not orders and _chip_params|length > 1) %}
       <nav class="foms-v2h-chips" aria-label="접수 상태 필터">
         <a class="foms-v2h-chip{% if not _cs_status_active %} is-active{% endif %}"
            href="{{ _base_url }}?view=queue">전체{% if not _cs_status_active and orders %}<span class="foms-v2h-chip__n">{{ _cs_total }}</span>{% endif %}</a>

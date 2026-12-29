@@ -8,9 +8,9 @@ from typing import Any
 from foms.core.order_doc import read_doc
 from foms.services.order_hold.access import can_release
 from foms.services.order_hold.gate import HOLD_CONFIRM, HOLD_REASON_NEEDED, HoldStop, factory_badge, must_ask, needs_reason
-from foms.services.order_hold.reasons import STAGE_NAMES
+from foms.services.order_hold.reasons import STAGE_NAMES, stage_of
 from foms.services.order_hold.scope import NONE, hold_scope
-from foms.services.order_hold.view import show_hold
+from foms.services.order_hold.view import show_hold, show_order
 from foms.services.partners.orders import partner_stage_label
 from models import Order, User
 
@@ -32,7 +32,8 @@ def held_order(order: Order, user: User) -> dict[str, Any]:
         workflow = {**read_doc(sd.get("workflow")), "hold": {**badge, "held_at": badge.get("at")}}
         sd = {**sd, "workflow": workflow}
     partner_org_id = order.partner_org_id if user.role == "PARTNER" else None
-    return {"order_id": order.id, "hold": show_hold(sd, order.status, partner_org_id), "can_release": can_release(user, order)}
+    return {**show_order(order), "stage": stage_of(order) or "", "hold": show_hold(sd, order.status, partner_org_id),
+            "can_release": can_release(user, order)}
 
 
 def answer_body(db: Any, stop: HoldStop, user: User) -> dict[str, Any]:

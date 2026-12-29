@@ -21,7 +21,7 @@
 {% endif %}
 <link rel="stylesheet" href="{{ asset_url('dist/frame-parts.css') }}">
 {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-panel.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-notification-center.css') }}">{% endif %}
-<link rel="stylesheet" href="{{ asset_url('dist/frame-marks.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/frame-marks.css') }}">{% if flag_order_hold and current_user %}<link rel="stylesheet" href="{{ asset_url('dist/order-hold.css') }}">{% endif %}
 {% if graft_cells_any() %}
 <link rel="stylesheet" href="{{ asset_url('dist/frame-graft-cells.css') }}">
 {% endif %}

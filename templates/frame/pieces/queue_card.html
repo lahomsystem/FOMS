@@ -1,8 +1,8 @@
 {#- 휴대폰 작업 목록의 주문 카드. 주소 · 연락처 특이사항(address_note · phone_note)은 넘긴 화면에서만 그 줄 바로 밑에 나온다. -#}
 {% from 'frame/pieces/channel_mark.html' import channel_mark %}
-{% from 'frame/pieces/channel_mark.html' import partner_mark, partner_push_marks %}
+{% from 'frame/pieces/channel_mark.html' import partner_mark, partner_push_marks %}{% from 'order_hold/list_marks.html' import hold_tag, hold_reason, hold_button %}
 {% macro render_queue_card_v2(order, can_edit=false, task_action=None, badge_modifier=None, badge_text=None, task_actions=None, edit_return_to=None, detail_return_to=None, edit_label='주문 수정', show_last_call=false, detail_slot=None, aux_slot=None, address_note=None, phone_note=None) -%}
-  {% set primary_alerts = [] %}
+  {% set primary_alerts = [] %}{% if order.alerts.hold_overdue %}{% set _ = primary_alerts.append({'label': '확인일 지남', 'class': 'foms-badge--alert'}) %}{% endif %}
   {% if order.alerts.urgent %}
     {% set _ = primary_alerts.append({'label': '긴급', 'class': 'foms-badge--alert'}) %}
   {% endif %}

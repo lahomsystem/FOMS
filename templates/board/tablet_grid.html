@@ -9,7 +9,7 @@
 {# 실측일 · 시공일 머리글을 누르면 PC 목록과 같은 주소로 차례를 바꾼다. #}
 {% from 'orders/partials/sort_header_macro.html' import erp_sort_header with context %}
 {% from 'partials/shared/channel_mark.html' import channel_mark %}
-{% from 'partials/shared/channel_mark.html' import partner_mark, partner_push_marks %}
+{% from 'partials/shared/channel_mark.html' import partner_mark, partner_push_marks %}{% from 'order_hold/list_marks.html' import hold_tag, hold_reason, hold_button %}
 <div class="foms-tablet-workqueue-wrap" data-foms-stage-catalog='{{ foms_stage_catalog|tojson }}'>
   <table class="foms-tqgrid">
     <thead>
@@ -36,22 +36,22 @@
         </td>
         {# 단계 이름표. 접수는 색이 없고 그 뒤 단계는 저마다 색이 있다. #}
         <td class="foms-tqcell-stage">
-          <span class="foms-stage-badge foms-stage-badge{{ o.stage_badge_modifier|default('--received') }}">{{ o.stage_badge_label or o.stage or '-' }}</span>{% if o.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
+          <span class="foms-stage-badge foms-stage-badge{{ o.stage_badge_modifier|default('--received') }}">{{ o.stage_badge_label or o.stage or '-' }}</span>{% if o.is_on_hold %}{{ hold_tag(o) }}{% endif %}
         </td>
         {# 고객 이름과 긴급 표시. 협력사 주문이면 다음 줄에 영발 · 발주를 적는다. #}
         <td class="foms-tqcell-customer">
           <span class="foms-tqcell-customer__name">{{ o.customer_name or '-' }}</span>
           {{ channel_mark(o.channel_source) }} {{ partner_mark(o.partner_name|default(none, true)) }}
-          {% if o.alerts.urgent %}<span class="foms-tqchip-urgent">긴급</span>{% endif %}
+          {% if o.alerts.urgent %}<span class="foms-tqchip-urgent">긴급</span>{% endif %}{% if o.alerts.hold_overdue %}<span class="foms-tqchip-urgent">확인일 지남</span>{% endif %}
           {%- if o.partner_name -%}{{ partner_push_marks(o.structured_data) }}{%- endif -%}
         </td>
         {# 지금 할 일. 주문의 상태, 작업 이름, 단계 이름 차례로 있는 것을 쓴다. #}
-        <td class="foms-tqcell-quest">
+        <td class="foms-tqcell-quest">{% if o.hold %}<div class="hd-q"><div>{% endif %}
           {% if o.board_state %}{{ o.board_state.title or o.board_state.label }}{% elif o.current_quest and o.current_quest.title %}{{ o.current_quest.title }}{% else %}<span class="foms-tqcell-muted">{{ o.stage or '-' }}</span>{% endif %}
           {#- AI 제안 표시. 스위치가 켜졌을 때만 빈자리를 두고 graft-cells.js 가 채운다. 칸 너비에는 영향을 주지 않는다. #}
           {%- if graft_cell_slot('tablet') %}
           <span class="foms-graft-chip-slot"><a class="foms-graft-chip" data-graft-slot="{{ o.id }}" data-graft-cell="tablet" hidden></a></span>
-          {%- endif %}
+          {%- endif %}{% if o.hold %}{{ hold_reason(o) }}</div>{{ hold_button(o) }}</div>{% endif %}
         </td>
         {# 제품. ERP 주문은 품목마다 이름을, 그 밖은 요약한 이름을 적는다. #}
         <td class="foms-tqcell-product">
@@ -89,7 +89,7 @@
     <nav aria-label="Page navigation">
       <ul class="pagination pagination-sm mb-1">
         <li class="page-item {% if page <= 1 %}disabled{% endif %}">
-          <a class="page-link" href="{{ url_for('erp_dashboard.erp_dashboard', page=page-1, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '') }}" aria-label="Previous">
+          <a class="page-link" href="{{ url_for('erp_dashboard.erp_dashboard', page=page-1, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '', hold=filters.get('hold') or none) }}" aria-label="Previous">
             <span aria-hidden="true">&laquo;</span>
           </a>
         </li>
@@ -108,12 +108,12 @@
 
         {% for p in range(start_page, end_page + 1) %}
         <li class="page-item {% if p == page %}active{% endif %}">
-          <a class="page-link" href="{{ url_for('erp_dashboard.erp_dashboard', page=p, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '') }}">{{ p }}</a>
+          <a class="page-link" href="{{ url_for('erp_dashboard.erp_dashboard', page=p, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '', hold=filters.get('hold') or none) }}">{{ p }}</a>
         </li>
         {% endfor %}
 
         <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
-          <a class="page-link" href="{{ url_for('erp_dashboard.erp_dashboard', page=page+1, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '') }}" aria-label="Next">
+          <a class="page-link" href="{{ url_for('erp_dashboard.erp_dashboard', page=page+1, stage=filters.get('stage') or '', q=filters.get('q') or '', urgent=filters.get('urgent') or '', has_alert=filters.get('has_alert') or '', alert_type=filters.get('alert_type') or '', team=filters.get('team') or '', mine=filters.get('mine') or '', hold=filters.get('hold') or none) }}" aria-label="Next">
             <span aria-hidden="true">&raquo;</span>
           </a>
         </li>

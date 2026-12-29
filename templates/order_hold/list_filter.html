@@ -1,0 +1,5 @@
+{# PC 거르기 줄의 '보류만'. '경보만' 바로 뒤에 둔다. #}
+<div class="form-check m-0 d-flex align-items-center gap-1">
+  <input class="form-check-input m-0 hd-ck" type="checkbox" value="1" id="f-hold" name="hold" {% if filters.get('hold') == '1' %}checked{% endif %} {{ 'data-board-filter' if area_is_new('board') else 'data-hold-filter' }}>
+  <label class="form-check-label fw-semibold hd-ck-name" for="f-hold">보류만 <span class="hd-ct">{{ kpis.hold_count }}</span></label>
+</div>

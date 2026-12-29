@@ -96,7 +96,7 @@
 {% set _alert_sync_target = ((current_user.team or '')|string|trim|upper) in ('SALES', 'MEASURE') %}
 {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-alert-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}" defer></script>{% endif %}
 {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-push.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-push.js') }}" defer></script>{% endif %}
-{% endif %}
+{% endif %}{% if flag_order_hold and current_user %}{% include 'order_hold/shell.html' %}{% endif %}
 {# PWA service worker 등록(전 페이지, 데스크톱 포함) — 데스크톱 full page load의 css/js
    재검증을 SW staticCacheFirst가 흡수하도록 전역 로드. A2HS 설치 배너는 스크립트 내부
    [data-erp-mobile-shell] 게이트로 모바일 shell 한정 유지(동작 무변경). #}

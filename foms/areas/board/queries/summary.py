@@ -22,7 +22,7 @@ class AlertConditions(NamedTuple):
 
 def count_orders_by_stage(stats_query, alerts: AlertConditions) -> list[Any]:
     """단계마다 주문 수와 알림이 붙은 주문 수를 센다. 해당하는 주문이 없으면 0이다."""
-    stage = _stage_label()
+    stage = stage_label()
     return (
         stats_query
         .with_entities(
@@ -40,7 +40,7 @@ def count_orders_by_stage(stats_query, alerts: AlertConditions) -> list[Any]:
     )
 
 
-def _stage_label() -> Any:
+def stage_label() -> Any:
     """단계 코드를 화면의 단계 이름으로 바꾸는 SQL. 단계가 비어 있으면 주문접수로 센다."""
     return case(
         (Order.erp_stage_code.is_(None), '주문접수'),

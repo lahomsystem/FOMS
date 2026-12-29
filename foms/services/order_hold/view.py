@@ -17,6 +17,8 @@ from foms.services.order_hold.reasons import (
     SALES,
     STAFF_REASONS,
     STAGE_NAMES,
+    STAGE_TEAMS,
+    TEAM_NAMES,
     can_hold,
     partner_stage,
     stage_of,
@@ -58,6 +60,12 @@ def show_hold(sd: dict[str, Any], status: Any, partner_org_id: Optional[int] = N
     return {**shown, "owner": owner, "memo": hold.get("partner_memo") or ""}
 
 
+def show_order(order: Order) -> dict[str, Any]:
+    """창 제목 아래에 보일 주문. 고객 이름과 취소하지 않은 제품 이름이다."""
+    names = [line.name for line in item_lines(read_doc(order.structured_data))]
+    return {"order_id": order.id, "customer_name": order.customer_name or "", "product": ", ".join(names) or order.product or ""}
+
+
 def _reasons(order: Order, owners: list[dict[str, Any]], is_partner: bool) -> list[dict[str, Any]]:
     """고를 까닭과, 까닭마다 먼저 골라 둘 확인 담당."""
     if is_partner:
@@ -83,8 +91,9 @@ def show_dialog(db: Any, order: Order, actor: Actor) -> dict[str, Any]:
     is_allowed = is_owned_by_partner(sd, order.partner_org_id) if is_partner else staff_can_change(actor.user)
     can_start = hold is None and can_hold(order, is_partner) and (is_partner or is_allowed)
     stage, why_not = stage_of(order), "시공일은 본사에서 바꿉니다." if is_partner else why_not_clear(order)
+    team = HEAD_OFFICE["name"] if is_partner else TEAM_NAMES[STAGE_TEAMS[stage]] if stage else ""
     return {
-        "order_id": order.id, "version": order.mutation_version,
+        **show_order(order), "version": order.mutation_version, "stage_team": team,
         "stage": stage or "", "stage_name": partner_stage(order) if is_partner else STAGE_NAMES.get(stage or "", "완료"),
         "hold": hold, "can_hold": can_start, "can_change": hold is not None and is_allowed,
         "reasons": _reasons(order, owners, is_partner), "owners": owners, "items": _items(sd, order.status),

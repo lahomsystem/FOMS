@@ -1,6 +1,6 @@
 {# 고객과 연락처, 주소. #}
 <section class="erp-form-section" id="erp-mobile-sec-customer" aria-label="고객 정보">
-    <h3 class="erp-form-section__title"><i class="fas fa-user erp-sec-ico" aria-hidden="true"></i>고객</h3>
+    {% set erp_has_hold = flag_order_hold and order is defined and order and order.id and not ((order.structured_data or {}).get('meta') or {}).get('draft') %}<h3 class="erp-form-section__title{% if erp_has_hold %} hd-head{% endif %}"{% if erp_has_hold %} data-hold-order="{{ order.id }}"{% endif %}><i class="fas fa-user erp-sec-ico" aria-hidden="true"></i>고객{% if erp_has_hold %}<span data-hold-mark hidden></span><span class="hd-slot" data-hold-button hidden></span>{% endif %}</h3>{% if erp_has_hold %}<div class="hd-now" data-hold-now role="status" hidden></div>{% endif %}
     <div class="field-grid-2">
         <div class="field erp-mobile-inline">
             <label class="field__label" for="erp-customer-name">고객명</label>

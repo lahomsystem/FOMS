@@ -1,0 +1,4 @@
+{
+  "shared": { "order-hold": "main.ts" },
+  "styles": { "order-hold.css": "main.css" }
+}

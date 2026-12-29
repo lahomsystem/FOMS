@@ -230,6 +230,15 @@ def test_summary_counts_are_the_same(orders):
     assert json.dumps(got.value, ensure_ascii=False) == old
 
 
+def test_summary_counts_are_the_same_with_holds(orders, monkeypatch):
+    """주문 보류를 켜면 조회를 하나 더 보내고, 두 코드가 여전히 같다."""
+    monkeypatch.setenv("FOMS_ORDER_HOLD", "1")
+    query = db_session.query(Order)
+    got = _same(lambda: old_summary.compute_orders_summary_slice(query), lambda: new_summary.compute_orders_summary_slice(query))
+    assert len(got.sql) == 6, "보낸 SQL 은 셋이고, 하나마다 두 가지 글로 적는다"
+    assert got.value["kpis"]["all_count"] == query.count() and got.value["kpis"]["alarm_count"]
+
+
 def test_summary_of_nothing(app, orders):
     """맞는 주문이 하나도 없으면 모두 0이고, 단계 하나만 있으면 나머지가 0이다."""
     for query in (db_session.query(Order).filter(Order.id < 0), db_session.query(Order).filter(Order.erp_stage_code == "CS")):

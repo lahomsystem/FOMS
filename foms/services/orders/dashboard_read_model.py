@@ -30,6 +30,8 @@ from foms.services.orders.dashboard_control_tower import (
     build_risk_order_ids,
 )
 from foms.services.orders.dashboard_filters import OrdersDashboardFilters
+from foms.services.order_hold.access import enabled as is_order_hold_on
+from foms.services.order_hold.listing_queries import add_holds, check_date_order, in_hold
 from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition
 
 
@@ -194,6 +196,9 @@ def build_orders_dashboard_queries(db, current_user, is_admin: bool, filters: Or
             )
         )
 
+    if is_order_hold_on():
+        _q = in_hold(_q, filters, _late_conditions(get_today_kst()))
+
     # 순수 DB 정렬: 실측/시공 단계 진입 시 해당 날짜 내림차순 정렬 우선
     # 컬럼 헤더 정렬(실측일/시공일)은 사용자가 명시로 누른 것이라 risk/stage 기본 정렬보다 우선한다.
     # 정렬 키는 싱크 컬럼(erp_*_date, String 'YYYY-MM-DD')이라 복수 일정 주문은 첫 날짜 기준이다
@@ -204,6 +209,8 @@ def build_orders_dashboard_queries(db, current_user, is_admin: bool, filters: Or
         _blank_last = sql_case((_header_sort_column.is_(None), 1), ((_header_sort_column == ''), 1), else_=0)
         _direction = _header_sort_column.desc() if _is_desc else _header_sort_column.asc()
         _q = _q.order_by(_blank_last.asc(), _direction, Order.created_at.desc())
+    elif filters.hold:
+        _q = _q.order_by(check_date_order(), Order.created_at.desc())
     elif filters.risk:
         # P1 트리아지: 위험 착지는 마감/정체 오름차순(가장 급한 게 위). 페이지 경계도 동일 순서.
         if filters.risk in ('construction_unready', 'balance_due'):
@@ -244,6 +251,27 @@ def _business_alert_date_values(
     return values
 
 
+def _late_conditions(today_date: datetime.date) -> dict:
+    """늦음 경보마다 그 경보가 붙는 주문의 SQL 조건. 목록 줄의 배지와 같은 주문이 잡혀야 한다."""
+    measurement_d4_dates = _business_alert_date_values(today_date, max_business_days=4, calendar_window_days=12)
+    construction_d3_dates = _business_alert_date_values(today_date, max_business_days=3, calendar_window_days=10)
+    production_d2_dates = _business_alert_date_values(today_date, max_business_days=2, calendar_window_days=10)
+    return {
+        'measurement_d4': Order.erp_measurement_date.in_(measurement_d4_dates),
+        # 시공 임박은 일정 표(시공일 전부)로 센다 — 줄 배지 · 필터 목록과 같은 주문이 수에 든다.
+        'construction_d3': _sched_any('construction', construction_d3_dates),
+        'production_d2': and_(
+            _sched_any('construction', production_d2_dates),
+            or_(Order.erp_stage_code.is_(None), Order.erp_stage_code != 'CONSTRUCTION'),
+        ),
+        'drawing_overdue': and_(
+            Order.erp_stage_code.in_(['DRAWING', 'CONFIRM']),
+            Order.erp_stage_updated_at.isnot(None),
+            Order.erp_stage_updated_at <= now_utc_naive() - datetime.timedelta(hours=48),
+        ),
+    }
+
+
 def compute_orders_summary_slice(stats_query):
     """주문 대시보드 summary(KPIs/process_steps) 집계 (구 _compute_orders_summary_slice).
 
@@ -279,39 +307,8 @@ def compute_orders_summary_slice(stats_query):
 
     today_date = get_today_kst()
     today_iso = today_date.isoformat()
-    measurement_d4_dates = _business_alert_date_values(
-        today_date,
-        max_business_days=4,
-        calendar_window_days=12,
-    )
-    construction_d3_dates = _business_alert_date_values(
-        today_date,
-        max_business_days=3,
-        calendar_window_days=10,
-    )
-    production_d2_dates = _business_alert_date_values(
-        today_date,
-        max_business_days=2,
-        calendar_window_days=10,
-    )
-    # 시공 임박은 일정 표(시공일 전부)로 센다 — 줄 배지 · 필터 목록과 같은 주문이 수에 든다.
-    construction_d3_filter = _sched_any('construction', construction_d3_dates)
-    production_d2_filter = and_(
-        _sched_any('construction', production_d2_dates),
-        or_(Order.erp_stage_code.is_(None), Order.erp_stage_code != 'CONSTRUCTION'),
-    )
-    imminent_filter = or_(
-        Order.erp_measurement_date.in_(measurement_d4_dates),
-        construction_d3_filter,
-        production_d2_filter,
-    )
-
-    drawing_overdue_cutoff = now_utc_naive() - datetime.timedelta(hours=48)
-    drawing_overdue_filter = and_(
-        Order.erp_stage_code.in_(['DRAWING', 'CONFIRM']),
-        Order.erp_stage_updated_at.isnot(None),
-        Order.erp_stage_updated_at <= drawing_overdue_cutoff,
-    )
+    late = _late_conditions(today_date)
+    imminent_filter = or_(late['measurement_d4'], late['construction_d3'], late['production_d2'])
 
     summary_rows = (
         stats_query
@@ -319,11 +316,11 @@ def compute_orders_summary_slice(stats_query):
             stage_bucket_expr.label('bucket'),
             func.count(Order.id).label('cnt'),
             func.coalesce(func.sum(sql_case((Order.erp_urgent == True, 1), else_=0)), 0).label('urgent_cnt'),
-            func.coalesce(func.sum(sql_case((Order.erp_measurement_date.in_(measurement_d4_dates), 1), else_=0)), 0).label('measurement_d4_cnt'),
-            func.coalesce(func.sum(sql_case((construction_d3_filter, 1), else_=0)), 0).label('construction_d3_cnt'),
-            func.coalesce(func.sum(sql_case((production_d2_filter, 1), else_=0)), 0).label('production_d2_cnt'),
+            func.coalesce(func.sum(sql_case((late['measurement_d4'], 1), else_=0)), 0).label('measurement_d4_cnt'),
+            func.coalesce(func.sum(sql_case((late['construction_d3'], 1), else_=0)), 0).label('construction_d3_cnt'),
+            func.coalesce(func.sum(sql_case((late['production_d2'], 1), else_=0)), 0).label('production_d2_cnt'),
             func.coalesce(func.sum(sql_case((imminent_filter, 1), else_=0)), 0).label('imminent_cnt'),
-            func.coalesce(func.sum(sql_case((drawing_overdue_filter, 1), else_=0)), 0).label('overdue_cnt'),
+            func.coalesce(func.sum(sql_case((late['drawing_overdue'], 1), else_=0)), 0).label('overdue_cnt'),
         )
         .group_by(stage_bucket_expr)
         .all()
@@ -361,7 +358,8 @@ def compute_orders_summary_slice(stats_query):
         {'label': '완료', **step_stats['완료']},
         {'label': 'AS처리', **step_stats['AS처리']},
     ]
-    return {"kpis": kpis, "process_steps": process_steps}
+    summary = {"kpis": kpis, "process_steps": process_steps}
+    return add_holds(summary, stats_query, stage_bucket_expr, late) if is_order_hold_on() else summary
 
 
 def compute_orders_attachment_assignee_maps(db, page_orders, page_sds):

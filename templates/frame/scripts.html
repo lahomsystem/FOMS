@@ -14,7 +14,7 @@
 {# 서비스 워커 등록 함수를 설치 안내와 푸시 알림이 쓰므로 그 둘보다 먼저 싣는다. #}
 <script type="module" src="{{ asset_url('dist/frame-sync.js') }}"></script>
 <script type="module" src="{{ asset_url('dist/frame-offline-queue.js') }}"></script>
-{% include 'frame/scripts/alerts.html' %}
+{% include 'frame/scripts/alerts.html' %}{% if flag_order_hold and current_user %}{% include 'order_hold/shell.html' %}{% endif %}
 <script type="module" src="{{ asset_url('dist/frame-add-to-home.js') }}"></script>
 <script type="module" src="{{ asset_url('dist/frame-mobile-select.js') }}"></script>
 <script type="module" src="{{ asset_url('dist/frame-fragment-loader.js') }}"></script>

@@ -24,6 +24,7 @@ from foms.services.erp_policy import (
     STAGE_SQL_FILTER_MAP,
     STAGES_REQUIRING_TEAM,
 )
+from foms.services.order_hold.listing_queries import check_date_order
 from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition
 from models import Order, OrderScheduleDate
 
@@ -98,7 +99,7 @@ def in_stage_and_alert(db: Any, found: Query, filters: OrdersDashboardFilters, t
 
 
 def sort_order(filters: OrdersDashboardFilters) -> list[Any]:
-    """줄 세우는 차례. 날짜 머리를 누른 것이 먼저고 챙길 일, 단계가 그다음이다.
+    """줄 세우는 차례. 날짜 머리를 누른 것이 먼저고 보류의 확인일, 챙길 일, 단계가 그다음이다.
 
     실측이나 시공이 여러 날인 주문은 첫날로 줄을 세운다.
     """
@@ -107,6 +108,8 @@ def sort_order(filters: OrdersDashboardFilters) -> list[Any]:
     if header is not None:
         blank_last = sql_case((header.is_(None), 1), ((header == ''), 1), else_=0)
         return [blank_last.asc(), header.desc() if filters.sort_dir == 'desc' else header.asc(), newest]
+    if filters.hold:
+        return [check_date_order(), newest]
     if filters.risk:
         urgent = _RISK_SORT_COLUMNS.get(filters.risk)
         return [newest] if urgent is None else [urgent.asc().nullslast(), newest]

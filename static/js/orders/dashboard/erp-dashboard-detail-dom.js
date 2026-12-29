@@ -646,7 +646,7 @@
 
           // 프로세스 맵 & 알림 타일 클릭 → "해당 필터만" URL 파라미터 적용 후 리로드
           const applyFilter = (name, value) => {
-            const singleFilterNames = ['stage', 'alert_type', 'urgent', 'has_alert', 'team', 'q'];
+            const singleFilterNames = ['stage', 'alert_type', 'urgent', 'has_alert', 'hold', 'team', 'q'];
             const url = new URL(window.location.href);
             const params = url.searchParams;
 
@@ -665,13 +665,21 @@
           // 프로세스 맵 (Pipeline Stages)
           document.querySelectorAll('.erp-pro-pipeline__stage[data-stage]').forEach(el => {
             const handler = () => applyFilter('stage', el.dataset.stage || '');
-            el.addEventListener('click', handler);
+            // 단계 칸 안의 '보류 N' 은 제 링크로 간다.
+            const isHoldLink = (e) => Boolean(e.target.closest('[data-hold-stage]'));
+            el.addEventListener('click', (e) => { if (!isHoldLink(e)) handler(); });
             el.addEventListener('keydown', (e) => {
+              if (isHoldLink(e)) return;
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 handler();
               }
             });
+          });
+
+          // '보류만'을 바꾸면 바로 그 조건으로 다시 연다.
+          document.querySelectorAll('[data-hold-filter]').forEach((el) => {
+            el.addEventListener('change', () => el.form.submit());
           });
 
           // 알림 타일 (Alert Tiles)

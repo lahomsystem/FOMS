@@ -100,6 +100,7 @@ _ONE_OF_EACH = {
     "risk": "risk=balance_due",
     "focus_order_id": "focus_order=1",
     "status": "status=ON_HOLD",
+    "hold": "hold=1",
     "sort_dir": "sort=measure_date&dir=desc",
     "partner_org": "partner_org=all",
 }
