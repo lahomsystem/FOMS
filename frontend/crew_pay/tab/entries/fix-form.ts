@@ -7,6 +7,7 @@ import type { Person } from '../types';
 import { readWon, signed, unitsExact, won } from '../words';
 import type { Amount } from '../words';
 import { UnitsFields } from './fix-units';
+import { lockedNames, mateNotes, namesOf } from './mate-notes';
 import type { CoWorker, OverrideMode } from './types';
 
 interface FixBase {
@@ -31,6 +32,8 @@ interface DayFix extends FixBase {
   autoNote?: string;
   /** 같은 집을 함께 시공해 운임도 같이 고칠 분들. */
   mates?: readonly CoWorker[];
+  /** 같은 집을 함께 시공했지만 운임은 따로 계산하는 분들. */
+  apart?: readonly string[];
 }
 /** 고칠 금액 하나. 운임과 채움은 하루에 하나라 줄이 없다. */
 export type Fix = ItemFix | DayFix;
@@ -65,7 +68,7 @@ export class FixForm {
   private readonly coWorkers: readonly CoWorker[];
   /** 함께 고치는 것을 부르는 말. */
   private readonly what: '줄' | '운임';
-  /** 함께 시공한 줄 가운데 이미 고친 것이 있어, 어디까지 고칠지 물어야 한다. */
+  /** 함께 시공한 줄 가운데 이미 고쳤거나 잠긴 것이 있어, 어디까지 고칠지 물어야 한다. */
   private readonly asksTogether: boolean;
   private readonly hasAuto: boolean;
   /** 자수가 0 인 줄은 금액으로 고칠 수 없다. */
@@ -88,7 +91,7 @@ export class FixForm {
     const { line, auto, current, entryId, mode } = fix;
     this.coWorkers = (fix.target === 'ITEM' ? fix.line.co_workers : fix.mates) ?? [];
     this.what = fix.target === 'ITEM' ? '줄' : '운임';
-    this.asksTogether = this.coWorkers.length > 0 && (!!entryId || this.coWorkers.some((worker) => !!worker.override_entry_id));
+    this.asksTogether = this.coWorkers.length > 0 && (!!entryId || this.coWorkers.some((worker) => !!worker.override_entry_id || !!worker.locked));
     this.hasAuto = auto !== null && auto !== undefined && auto !== '';
     this.zeroUnits = !!line && Number(line.units) === 0;
     this.units = line ? new UnitsFields(line) : null;
@@ -99,7 +102,7 @@ export class FixForm {
 
   draw(body: HTMLElement): void {
     const reasonRow = add(field('고친 까닭 (꼭 적어야 저장됩니다)', this.reasonBox), this.blockedNote);
-    add(body, this.autoBox(), ...this.itemRows(), this.togetherRow(), this.amountRow, reasonRow, ...this.resultRows());
+    add(body, this.autoBox(), ...this.itemRows(), this.togetherRow(), ...this.mateRows(), this.amountRow, reasonRow, ...this.resultRows());
   }
 
   private get autoWon(): string {
@@ -125,9 +128,15 @@ export class FixForm {
 
   private togetherRow(): HTMLElement | null {
     if (!this.coWorkers.length) return null;
-    const names = this.coWorkers.map((worker) => worker.worker).join(', ');
+    const names = namesOf(this.coWorkers);
     if (this.asksTogether) return field(`같이 시공한 ${names} 님 ${this.what}`, this.togethers);
     return make('p', 's-ip-hint', `같이 시공한 ${names} 님 ${this.what}도 똑같이 바뀝니다.`);
+  }
+
+  private mateRows(): HTMLElement[] {
+    if (this.fix.target !== 'FREIGHT') return [];
+    const { person: { worker }, apart = [], entryId } = this.fix;
+    return mateNotes({ worker, mates: this.coWorkers, apart, fixed: !!entryId }).map((text) => make('p', 's-ip-hint', text));
   }
 
   private resultRows(): HTMLElement[] {
@@ -174,6 +183,8 @@ export class FixForm {
   private blockedBy(amount: number): string {
     const byAmount = this.mode() === 'AMOUNT';
     if (this.asksTogether && !this.together()) return `같이 시공한 분 ${this.what}도 똑같이 넣을지, 이 사람만 고칠지 먼저 골라 주세요.`;
+    const locked = lockedNames(this.coWorkers);
+    if (locked && this.together() === 'ALL') return `${locked} 님 줄이 잠겨 있어 같이 고칠 수 없습니다. [확인 풀기]를 먼저 누르거나 '이 사람만'을 골라 주세요.`;
     if (!this.reason) return NEED_REASON;
     if (!isFinite(amount)) return byAmount ? BAD_AMOUNT : BAD_UNITS;
     if (!byAmount || !this.hasAuto || amount !== Number(this.fix.auto)) return '';

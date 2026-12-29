@@ -171,6 +171,7 @@ describe('되돌리기', () => {
       }, () => ({ [`POST ${ENTRIES_API}/${entryId}/void`]: () => bad(409, '마감한 달입니다.') }));
       expect(posts(same)).toMatchObject([{ path: `${ENTRIES_API}/${entryId}/void` }]);
       expect((same.seen as string[])[1]).toContain('마감한 달입니다.');
+      expect((same.seen as string[])[0].includes('라마바 님 운임은 고친 그대로 남으니')).toBe(what === '하루 운임');
     }
   });
 });

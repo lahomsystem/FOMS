@@ -133,6 +133,24 @@ describe('함께 시공한 분의 운임', () => {
       expect(entriesIn(result)).toMatchObject([{ together: value }]);
     }
   });
+  it('함께 바뀌지 않는 때를 창에 알린다', async () => {
+    const said = async (day: Partial<Day>, target: 'FREIGHT' | 'FILL' = 'FREIGHT'): Promise<string> => {
+      let text = '';
+      await daySame({ ...DAY_DATA, ...day }, target, (root) => { text = root.textContent ?? ''; });
+      return text;
+    };
+    const fixedMate = { worker: '라마바', override_entry_id: 9 };
+    expect(await said({ freight_apart: ['사아자'] })).toContain('여기서 고쳐도 사아자 님 운임은 바뀌지 않습니다');
+    expect(await said({ freight_entry_id: 77, freight_with: [fixedMate] })).toContain('라마바 님 운임은 고친 그대로 남으니');
+    expect(await said({ freight_with: [fixedMate] })).not.toContain('고친 그대로 남으니');
+    expect(await said({ freight_with: [{ worker: '라마바', locked: true }] })).toContain('라마바 님 줄의 [확인 풀기]를 먼저');
+    expect(await said({ freight_apart: ['사아자'], freight_with: [{ worker: '라마바', locked: true }] }, 'FILL')).not.toMatch(/사아자|라마바/);
+  });
+  it.each([['ALL', []], ['ONE', [{ together: 'ONE', amount: 35000 }]]])('함께한 분의 줄이 잠겨 있으면 이 사람만 고친다: %s', async (value, sent) => {
+    const day = { ...DAY_DATA, freight_with: [{ worker: '라마바', locked: true }] };
+    const result = await daySame(day, 'FREIGHT', (root) => { reason(root); write(root, NUMBER, '35000'); choose(root, value); return save(root); });
+    expect(entriesIn(result)).toMatchObject(sent);
+  });
   it('채움은 함께 고치지 않는다', async () => {
     const result = await daySame(together, 'FILL', (root) => { reason(root); write(root, NUMBER, '1'); return save(root); });
     expect(entriesIn(result)[0]).not.toHaveProperty('together');

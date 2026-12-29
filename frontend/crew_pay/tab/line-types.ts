@@ -93,6 +93,8 @@ export interface DayEdits {
   freight_region?: string | null;
   /** 같은 집을 함께 시공해 운임도 같이 고칠 분들. */
   freight_with?: CoWorker[];
+  /** 같은 집을 함께 시공했지만 그날 간 집이 달라 운임을 따로 계산하는 분들. */
+  freight_apart?: string[];
 }
 
 /** 한 사람이 한 체크. */

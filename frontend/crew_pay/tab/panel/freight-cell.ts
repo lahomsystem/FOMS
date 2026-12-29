@@ -1,6 +1,7 @@
 /** 하루의 첫 줄에 붙는 운임 칸. */
 
 import { add, make } from '../dom';
+import { keptFreight } from '../entries/mate-notes';
 import { dayFixButton } from '../entries/override';
 import { keptSettings, settingsOf } from '../issues/settings-cache';
 import type { Tab } from '../state';
@@ -66,9 +67,10 @@ function freightMoney(tab: Tab, person: Person, day: Day): HTMLElement {
 
 export function freightCell(tab: Tab, person: Person, day: Day): HTMLTableCellElement {
   const { far_km: far, freight_auto: auto, freight_entry_id: entryId, freight_overridden: isFixed, freight_override_record: record } = day;
+  const undoNote = keptFreight(day.freight_with);
   const hasNote = (far !== null && far !== undefined) || !!day.freight_region;
   return add(make('td', 's-ipp-num'),
     freightMoney(tab, person, day),
     hasNote && distanceNote(tab, day),
-    !!isFixed && overriddenBox(tab, person, day.day, { auto, entryId, what: '하루 운임', record, verb: '운임 고침' }));
+    !!isFixed && overriddenBox(tab, person, day.day, { auto, entryId, what: '하루 운임', record, verb: '운임 고침', undoNote }));
 }

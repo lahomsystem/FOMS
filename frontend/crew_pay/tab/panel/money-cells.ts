@@ -25,6 +25,8 @@ interface Overridden {
   record: EditRecord | null | undefined;
   /** 고친 사람 옆에 쓸 글. */
   verb: string;
+  /** 되돌리는 창에 덧붙일 글. */
+  undoNote?: string;
 }
 
 function dress(button: HTMLButtonElement, className: string, text: string, label: string): HTMLButtonElement {
@@ -49,7 +51,7 @@ export function moneyChip(tab: Tab, day: string, text: string, tip: string, fixB
 }
 
 /** 직접 고친 금액 아래에 원래 금액, 고친 사람, 되돌리기 단추를 둔다. */
-export function overriddenBox(tab: Tab, person: Person, day: string, { auto, entryId, what, record, verb }: Overridden): HTMLSpanElement {
+export function overriddenBox(tab: Tab, person: Person, day: string, { auto, entryId, what, record, verb, undoNote }: Overridden): HTMLSpanElement {
   const autoText = auto === null || auto === undefined ? '없음' : `${won(auto)}원`;
   const tip = `${what}을 직접 고쳤습니다. 자동으로 셈한 금액은 ${autoText}입니다.`;
   return add(make('span', 's-ipp-ovr'),
@@ -60,7 +62,7 @@ export function overriddenBox(tab: Tab, person: Person, day: string, { auto, ent
       title: `${what} 자동으로 되돌리기`,
       context: [`${person.worker} · ${shortDay(day)}`],
       okText: '되돌리기',
-      hint: '직접 고친 금액을 지우고 자동으로 셈한 금액으로 돌립니다.',
+      hint: `직접 고친 금액을 지우고 자동으로 셈한 금액으로 돌립니다.${undoNote ? ` ${undoNote}` : ''}`,
     })));
 }
 

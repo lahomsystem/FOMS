@@ -7,6 +7,8 @@ export type OverrideMode = 'RATE_UNITS' | 'AMOUNT';
 export interface CoWorker {
   worker: string;
   override_entry_id?: number | null;
+  /** 두 사람이 확인해 잠긴 줄이라 확인을 풀기 전에는 고칠 수 없다. */
+  locked?: boolean;
 }
 
 /** 이미 넣은 추가 금액 한 줄. */

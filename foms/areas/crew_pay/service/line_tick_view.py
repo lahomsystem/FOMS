@@ -8,6 +8,7 @@ from typing import Any, Iterable, Mapping, Optional
 from sqlalchemy import and_, or_
 
 from foms.areas.crew_pay.schemas.line_types import Roster
+from foms.areas.crew_pay.service.co_freight import mark_locked_mates
 from foms.areas.crew_pay.service.month_extras import _extra_target
 from foms.areas.crew_pay.service.month_view import month_bounds
 from foms.areas.crew_pay.schemas.worker_key import norm_name
@@ -171,3 +172,4 @@ def attach_ticks(db: Any, month: str, people: Optional[list], settings: Optional
                 stale = _stale(tick, _related(idx, d, wk, ln), ln, names) if tick is not None else None
                 ln["tick"] = None if tick is None or stale else viewer.shown(tick)
                 ln["tick_stale"] = stale
+    mark_locked_mates(people)

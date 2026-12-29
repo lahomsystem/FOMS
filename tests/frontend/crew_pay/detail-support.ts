@@ -43,6 +43,7 @@ const BUSY_DAY = day('2026-11-05', {
 const FIXED_DAY = day('2026-11-08', {
   units: 5, fill: 20000, fill_auto: 10000, fill_overridden: true, fill_entry_id: 78, fill_override_record: record, sites: [37, 38], far_km: 101,
   freight: 50000, freight_auto: null, freight_overridden: true, freight_entry_id: 79, freight_override_record: record,
+  freight_with: [{ worker: '라마바', override_entry_id: 9 }],
   lines: [line({ order_id: 37 }), line({ order_id: 38, address: '인천 연수구 지어낸로 9', item_units: null, checks: undefined, first_pay: true })],
 });
 const HELD_DAY = day('2026-11-09', { fill_held: '단가가 비었습니다.', freight_held: true, freight: null, freight_region: '제주', lines: [line({ order_id: 39, unit_price: null, amount: null })] });
