@@ -257,7 +257,11 @@
   async function showPast() {
     state.past = [];
     await load();
-    if (!document.querySelector('[data-fdo-admin-settings]')) openList();
+    if (document.querySelector('[data-fdo-admin-settings]')) return;
+    openList();
+    // 기다리는 신청이 많아도 지난 신청부터 보이게 내린다.
+    var past = document.querySelector('[data-fdo-layer="admin-list"] [data-fdo-past]');
+    if (past && past.scrollIntoView) past.scrollIntoView({ block: 'start' });
   }
 
   function boot() {

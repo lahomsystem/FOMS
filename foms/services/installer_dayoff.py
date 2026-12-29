@@ -20,7 +20,7 @@ import copy
 import datetime
 from typing import Any, Iterable, Optional
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst, now_utc_naive
@@ -248,14 +248,16 @@ def worker_view(db: Any, user: Any, today: Optional[datetime.date] = None) -> di
 
 
 def shipment_list(db: Any, status: str = WAITING) -> dict[str, Any]:
-    """출고 담당 신청 목록 — 기다리는 것만(``WAITING``) 또는 전부(``ALL``, 최근 200건).
+    """출고 담당 신청 목록 — 기다리는 것만(``WAITING``) 또는 전부(``ALL``, 마지막으로 바뀐 차례로 200건).
 
     쿼리: 신청 목록 1 + 기다리는 수 1 + 신청한 날 시공 수 1(날짜는 목록에 든 날만) + 기사님마다 횟수 읽기 1.
     """
     query = db.query(InstallerDayoffRequest)
     if status != "ALL":
         query = query.filter(InstallerDayoffRequest.status == WAITING)
-    rows = query.order_by(InstallerDayoffRequest.created_at.desc(), InstallerDayoffRequest.id.desc()).limit(200).all()
+    # 오래전에 낸 신청이라도 방금 취소했으면 맨 위에 보인다.
+    last_change = func.coalesce(InstallerDayoffRequest.decided_at, InstallerDayoffRequest.created_at)
+    rows = query.order_by(last_change.desc(), InstallerDayoffRequest.id.desc()).limit(200).all()
     waiting_count = db.query(InstallerDayoffRequest).filter(InstallerDayoffRequest.status == WAITING).count()
     day_counts = worker_day_counts(db, {d for r in rows if r.status == WAITING for d in (r.dates or [])})
     workers = load_erp_shipment_settings().get("construction_workers") or []
