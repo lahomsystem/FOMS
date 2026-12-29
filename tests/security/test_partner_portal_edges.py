@@ -15,7 +15,7 @@ import pytest
 
 from db import db_session
 from models import Order, OrderScheduleDate
-from tests.security.partner_fixtures import _send_first_drawing, _to_confirm
+from tests.security.partner_fixtures import _send_first_drawing
 from tests.security.partner_fixtures import world  # noqa: F401 — 시험 준비물
 from tests.security.test_partner_item_options import SHEET, _item
 from tests.security.test_partner_portal_split import (  # noqa: F401 — _quiet 는 저절로 도는 준비물
@@ -110,9 +110,8 @@ def test_calendar_stops_at_the_last_month(app, world):  # noqa: F811 — 시험 
     assert links["2026-05"] == (None, "2026-06") and links["2027-05"] == ("2027-04", None)
 
 
-def test_approval_moves_the_stage_at_the_approved_time(app, world, monkeypatch):  # noqa: F811 — 시험 준비물
-    oid = _order(app, world)
-    _to_confirm(oid)
+def test_drawing_request_moves_the_stage_at_the_approved_time(app, world, monkeypatch):  # noqa: F811 — 시험 준비물
+    oid = _order(app, world, measured_done=False)
     quest_approval = import_module("foms.areas.partner_portal.service.quest_approval")
     really, moved = quest_approval.advance_stage_on_quest_completion, []
 
@@ -121,8 +120,9 @@ def test_approval_moves_the_stage_at_the_approved_time(app, world, monkeypatch):
         return really(*args, **kwargs)
 
     monkeypatch.setattr(quest_approval, "advance_stage_on_quest_completion", note)
-    _pair("drawing_confirm")[1].approve_partner_drawing(db_session, _user(world["partner_a"]), oid)
-    assert [at.isoformat() for at in moved] == [db_session.get(Order, oid).structured_data["blueprint"]["confirmed_at"]]
+    _pair("drawing_request")[1].request_partner_drawing(db_session, _user(world["partner_a"]), oid)
+    done = [q["completed_at"] for q in db_session.get(Order, oid).structured_data["quests"] if q.get("status") == "COMPLETED"]
+    assert [at.isoformat() for at in moved] == done[-1:] and moved
 
 
 def test_receipt_passes_over_empty_drawing_rows(app, world):  # noqa: F811 — 시험 준비물

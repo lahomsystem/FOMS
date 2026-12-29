@@ -6,7 +6,7 @@ from typing import Any
 
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status, is_confirm_stage
 from foms.areas.drawing_base.service.final_drawing_gate import final_drawing_progress
-from foms.services.auth.partner_scope import is_partner_order
+from foms.services.auth.partner_scope import awaiting_partner_approval
 
 HANDOVER_WAITING_LABEL = "최종 도면 기다림"
 HANDOVER_READY_LABEL = "생산 넘김 준비됨"
@@ -26,7 +26,7 @@ def handover_badge_fields(order: Any, sd: Any, stage_code: Any) -> dict[str, str
     none = {"handover_badge": "", "handover_badge_label": ""}
     if not is_confirm_stage(stage_code) or effective_drawing_status(sd) != "CONFIRMED":
         return none
-    if is_partner_order(order):
+    if awaiting_partner_approval(order, sd):
         return none
     if final_drawing_progress(sd)["ready"]:
         return {"handover_badge": "ready", "handover_badge_label": HANDOVER_READY_LABEL}

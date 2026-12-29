@@ -14,6 +14,8 @@ interface Approval extends Refusal {
   next_stage?: unknown;
   all_approved?: boolean;
   missing_teams?: string[];
+  /** 협력사 주문이면 발주방에 보낸 결과 한 줄. */
+  push_note?: string;
 }
 
 type Handed = { ok: true; text: string } | { ok: false; text: string; code: string };
@@ -35,7 +37,7 @@ function stayUrl(orderId: string): string {
 }
 
 function approvedText(data: Approval): string {
-  if (data.auto_transitioned || data.next_stage) return '생산으로 넘겼어요';
+  if (data.auto_transitioned || data.next_stage) return ['생산으로 넘겼어요', data.push_note].filter(Boolean).join('. ');
   if (data.all_approved !== false) return '고객 컨펌을 승인했어요';
   const teams = Array.isArray(data.missing_teams) ? data.missing_teams.join(', ') : '';
   return `승인 기록됨 · 남은 팀: ${teams || '-'}`;

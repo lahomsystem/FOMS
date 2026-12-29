@@ -21,6 +21,7 @@ from foms.areas.drawing_confirm.service.receipt_command import record_drawing_re
 from foms.areas.drawing_confirm.service.revision import Refusal
 from foms.core.notify import invalidate_badge_cache_for_user_ids
 from foms.core.order_doc import read_doc
+from foms.services.auth.partner_scope import awaiting_partner_approval
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_CONSTRUCTION,
     DASHBOARD_FAMILY_DRAWING,
@@ -125,9 +126,9 @@ def _customer_confirmed_alert_rows(
 ) -> list[Notification]:
     """확정한 뒤 고객컨펌 단계일 때만 도면팀 알림 줄을 만든다. 만들다 실패하면 빈 목록이고 확정은 그대로다.
 
-    생산으로 넘어간 뒤의 확정이면 도면팀이 할 일이 없어 보내지 않는다.
+    생산으로 넘어간 뒤의 확정이면 도면팀이 할 일이 없어 보내지 않는다. 협력사 주문은 협력사가 제작을 요청할 때 보낸다.
     """
-    if str(next_stage or '').strip().upper() != 'CONFIRM':
+    if str(next_stage or '').strip().upper() != 'CONFIRM' or awaiting_partner_approval(order, order.structured_data):
         return []
     try:
         with db.begin_nested():  # 알림 줄을 넣다 DB 오류가 나도 확정한 내용은 남는다

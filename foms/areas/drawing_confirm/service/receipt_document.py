@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from foms.areas.drawing_base.service.confirm_cleanup import finalize_drawing_files_on_confirm
 from foms.areas.drawing_base.service.confirm_partial import PartialConfirmPlan, apply_partial_confirm
 from foms.areas.drawing_confirm.service.revision import written_at
+from foms.services.auth.partner_scope import clear_partner_approval
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.shipment.item_workers import normalize_item_workers
 
@@ -21,6 +22,7 @@ def write_confirmed(
     s_data['drawing_status'] = 'CONFIRMED'
     s_data['drawing_confirmed_at'] = datetime.now().isoformat()
     s_data['drawing_confirmed_by'] = actor_name
+    clear_partner_approval(s_data, next_stage)
 
     request_at = now_utc_naive().isoformat()
     workflow: dict[str, Any] = s_data.get('workflow') or {}

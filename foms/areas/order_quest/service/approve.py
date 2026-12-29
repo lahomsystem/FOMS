@@ -8,6 +8,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.api.partner.channel_push import auto_drawing_push
 from foms.areas.order_quest.service.approve_checks import (
     APPROVE_ROUTE,
     STAGE_CODE_TO_NAME,
@@ -46,6 +47,7 @@ from foms.core.cache import (
 from foms.core.db import get_db
 from foms.core.order_doc import RevisionError, lock_order_row
 from foms.services.audit_message_display import describe_field_change
+from foms.services.auth.partner_scope import is_partner_order
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.audit_order_context import order_audit_context
 from models import User
@@ -153,15 +155,20 @@ def _complete_cs_again(approval: Approval) -> Answer:
 
 
 def _advance_again(approval: Approval) -> Answer:
-    """강제 단계 변경으로 되돌아온 주문의 완료 quest. 승인 기록은 손대지 않고 전이만 다시 건다."""
+    """승인은 끝났는데 단계가 그대로인 주문. 승인 기록은 손대지 않고 단계만 넘긴다.
+
+    강제 단계 변경으로 되돌아온 주문이거나, 협력사가 제작을 요청해 최종 도면을 기다리던 주문이다.
+    """
     now = datetime.datetime.now()
     audit_quest(approval.order, 'QUEST_APPROVED', approval.user_id, note='재전이',
                  extra={'team': approval.team, 'retransition': True})
-    transition, refusal = _advance(approval, f'{approval.stage_name} 재전이(완료 quest, 강제 단계 변경 뒤)', now)
+    why = '최종 승인(협력사 제작 요청 뒤)' if is_partner_order(approval.order) else '재전이(완료 quest, 강제 단계 변경 뒤)'
+    transition, refusal = _advance(approval, f'{approval.stage_name} {why}', now)
     if refusal is not None:
         return refusal
     _record_admin_override(approval)
     _commit_and_notify(approval, transition)
+    push_note = _send_to_factory_room(approval, transition)
     next_code = approval.order.erp_stage_code
     return {
         'success': True,
@@ -171,7 +178,18 @@ def _advance_again(approval: Approval) -> Answer:
         'auto_transitioned': transition is not None and not transition.replayed,
         'retransitioned': True,
         'next_stage': STAGE_CODE_TO_NAME.get(next_code, next_code),
+        **({'push_note': push_note} if push_note else {}),
     }, 200
+
+
+def _send_to_factory_room(approval: Approval, transition: Optional[TransitionResult]) -> Optional[str]:
+    """협력사 주문을 생산으로 넘긴 직후 발주방에 최종 도면을 한 번 보내고, 넘긴 사람에게 보일 한 줄을 돌려준다.
+
+    넘김은 이미 저장됐으므로 보내지 못해도 그대로 둔다. 관리자가 최종 도면 없이 넘겼으면 저절로 보내지 않는다.
+    """
+    if approval.stage_code != 'CONFIRM' or approval.drawing_gate_waived or transition is None or transition.replayed:
+        return None
+    return auto_drawing_push(approval.db, approval.user, approval.order.id)
 
 
 def _approve_open_quest(approval: Approval) -> Answer:

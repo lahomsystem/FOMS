@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy import or_
 
+from foms.services.auth.partner_scope import partner_drawing_status
 from models import Order
 
 
@@ -12,8 +13,7 @@ def _drawing_status(db, order_ids: set[int]) -> dict[int, str]:
     if not order_ids:
         return {}
     rows = db.query(Order.id, Order.structured_data).filter(Order.id.in_(order_ids)).all()
-    return {r.id: str(r.structured_data.get("drawing_status") or "") if isinstance(r.structured_data, dict) else ""
-            for r in rows}
+    return {r.id: partner_drawing_status(r.structured_data) for r in rows}
 
 
 def partner_turn_count(db, org_id: int) -> int:

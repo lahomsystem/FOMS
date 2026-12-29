@@ -34,6 +34,11 @@ _WORK = {
 # 수정 요청 뒤(RETURNED) — 협력사 버튼이 없는 동안 무엇을 기다리는지.
 REVISION_WORK = "수정 요청을 받아 저희 도면팀이 도면을 고치고 있습니다"
 REVISION_BADGE = "도면 수정 중"
+# 제작을 요청한 뒤(APPROVED) — 저희 도면팀이 최종 도면을 올리고 생산으로 넘길 때까지.
+FINAL_WORK = "제작 요청을 받아 저희 도면팀이 최종 도면을 올리고 있습니다"
+FINAL_BADGE = "최종 도면 작업 중"
+_WAIT_BADGE = {"RETURNED": REVISION_BADGE, "APPROVED": FINAL_BADGE}
+_WAIT_WORK = {"RETURNED": REVISION_WORK, "APPROVED": FINAL_WORK}
 AS_DONE_BADGE = "AS 완료"
 
 
@@ -48,7 +53,7 @@ def stage_badge_text(label: str, drawing_status: Any, as_done: bool = False) -> 
     (AS 가 끝난 건인지 목록에서 알 수 있게). 칸 셈 · 색은 label 그대로."""
     if label == "완료" and as_done:
         return AS_DONE_BADGE
-    return REVISION_BADGE if label == "도면 작업 중" and drawing_status == "RETURNED" else label
+    return _WAIT_BADGE.get(str(drawing_status), label) if label == "도면 작업 중" else label
 
 
 MAX_ROWS = 200
@@ -137,8 +142,8 @@ def _rows(db, org_id: int, names: dict[int, str]) -> list[dict[str, Any]]:
             "requested_construction": requested.get(r.id, ""),
             "stage_label": label, "turn": label == TURN_LABEL,
             "badge": stage_badge_text(label, status, as_done), "drawing_status": status or "",
-            "work": REVISION_WORK if status == "RETURNED" else (_done_work(r.as_completed_date) if as_done
-                                                              else _work_text(label, r.erp_construction_date)),
+            "work": _WAIT_WORK.get(status or "") or (_done_work(r.as_completed_date) if as_done
+                                                     else _work_text(label, r.erp_construction_date)),
             "step": _STEP_OF_LABEL.get(label, 0), "manager_id": r.user_id, "manager_name": names.get(r.user_id, ""),
             "as_action": _as_action(label, as_done),
         }

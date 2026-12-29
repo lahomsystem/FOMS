@@ -9,6 +9,7 @@ from foms.areas.partner_bills.queries.option_fill import _filled
 from foms.areas.partner_bills.service.statements import ship_date
 from foms.areas.partner_portal.service.item_options import ItemOptionsError, clean_item_options, pick_lists
 from foms.areas.partner_portal.service.view import build_partner_order_view
+from foms.services.auth.partner_scope import partner_approved
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
@@ -23,6 +24,12 @@ _TEXT_KEYS = (("internal", "내부"), ("color", "색상"), ("option_detail", "�
 
 def _stage(order: Order) -> str:
     return str(order.erp_stage_code or "").strip().upper()
+
+
+def _already_confirmed(order: Order) -> bool:
+    """협력사가 제작을 요청했는가. 최종 도면을 기다리는 고객컨펌 단계도 이미 요청한 것이다."""
+    stage = _stage(order)
+    return stage in CONFIRMED_STAGES or (stage == "CONFIRM" and partner_approved(order.structured_data))
 
 
 def _items(order: Order) -> list[tuple[int, dict[str, Any]]]:
@@ -51,7 +58,7 @@ def fill_rows(db) -> list[dict[str, Any]]:
         rows.append({"order_id": order.id, "customer_name": build_partner_order_view(order)["customer_name"],
                      "org_name": names.get(order.partner_org_id, ""), "stage": _STAGE_TEXT.get(stage, stage),
                      "date": on_date.isoformat() if on_date else "", "items": len(items), "missing": len(missing),
-                     "confirmed": stage in CONFIRMED_STAGES})
+                     "confirmed": _already_confirmed(order)})
     rows.sort(key=lambda r: (r["date"] == "", r["date"], r["order_id"]))
     return rows
 
@@ -82,7 +89,7 @@ def fill_view(db, order: Order) -> dict[str, Any]:
                       "base": title if title in product_names else "", "filled": (order.id, uid) in filled})
     stage = _stage(order)
     return {"order_id": order.id, "customer_name": build_partner_order_view(order)["customer_name"],
-            "stage": _STAGE_TEXT.get(stage, stage), "confirmed": stage in CONFIRMED_STAGES,
+            "stage": _STAGE_TEXT.get(stage, stage), "confirmed": _already_confirmed(order),
             "products": lists["products"], "tree": lists["tree"], "catalog": lists["options"], "items": items}
 
 
@@ -138,7 +145,7 @@ def fill_options(db, order_id: int, raw: Any, user_id: Optional[int]) -> dict[st
         raise ItemOptionsError("이 협력사 단가표가 없습니다. 관리 화면에서 단가표를 먼저 저장해 주세요.")
     raw = raw if isinstance(raw, dict) else {}
     targets = _targets(db, order, raw)
-    confirmed = _stage(order) in CONFIRMED_STAGES
+    confirmed = _already_confirmed(order)
     planned = []
     for no, item in targets:
         uid = str(item.get("uid") or "")

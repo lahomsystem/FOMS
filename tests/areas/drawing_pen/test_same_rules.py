@@ -11,6 +11,7 @@ from typing import Any, Callable
 import pytest
 from PIL import Image
 
+from foms.services.auth import partner_scope
 from foms.areas.drawing_pen.service import final_pen_save as new_save
 from foms.services.orders import final_pen_save as old_save
 from foms.services.production.drawing_note_write import MAX_OBJECTS
@@ -88,11 +89,13 @@ def test_final_step_is_the_same(order, final):
 
 @pytest.mark.parametrize("mark", ["partner_org_id", "source"])
 def test_either_partner_rule_is_enough(monkeypatch, mark):
-    """협력사인지 보는 규칙 둘 가운데 하나만 맞아도 막는다."""
-    for side in (old_save, new_save):
-        monkeypatch.setattr(side, "is_partner_order", lambda order: mark == "partner_org_id")
-        monkeypatch.setattr(side, "is_partner_sd", lambda sd: mark == "source")
-    assert _same(lambda side: side.is_final_step(_order())) == ("답", False)
+    """협력사인지 보는 규칙 둘 가운데 하나만 맞아도 막는다. 협력사가 제작을 요청하면 우리 주문처럼 연다."""
+    monkeypatch.setattr(partner_scope, "is_partner_order", lambda order: mark == "partner_org_id")
+    monkeypatch.setattr(partner_scope, "is_partner_sd", lambda sd: mark == "source")
+    order = _order()
+    assert _same(lambda side: side.is_final_step(order)) == ("답", False)
+    order.structured_data = {**order.structured_data, "blueprint": {"customer_confirmed": True}}
+    assert _same(lambda side: side.is_final_step(order)) == ("답", True)
 
 
 UPLOADED = [{"action": "TRANSFER", "final_upload": True, "files": [{"key": B}]}]

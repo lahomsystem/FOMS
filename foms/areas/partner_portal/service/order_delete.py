@@ -12,7 +12,7 @@ from foms.areas.partner_portal.service.view import build_partner_order_view
 from foms.core.channeltalk import build_channel_bot_name, is_configured, send_group_message
 from foms.core.notify import fan_out_new_notification
 from foms.services.audit_writer import normalize_security_detail
-from foms.services.auth.partner_scope import partner_can_read_order
+from foms.services.auth.partner_scope import partner_can_read_order, partner_drawing_status
 from foms.services.channel_policy import ChannelGroupBlockedError, get_routing_group_id
 from foms.services.orders.revision import lock_order_row
 from foms.services.orders.soft_delete import soft_delete_order
@@ -23,7 +23,7 @@ logger = logging.getLogger("foms.services.partners.order_delete")
 #: "이대로 만들어 주세요"(제작 요청) 전 단계 — 이 단계에서만 협력사가 지운다.
 DELETABLE_STAGES = ("RECEIVED", "MEASURE", "DRAWING", "CONFIRM")
 MAX_REASON = 200
-CLOSED_MESSAGE = "제작을 시작한 주문은 지울 수 없습니다. 저희 담당자에게 연락해 주세요."
+CLOSED_MESSAGE = "제작을 요청한 주문은 지울 수 없습니다. 저희 담당자에게 연락해 주세요."
 
 
 class PartnerDeleteError(ValueError):
@@ -72,9 +72,10 @@ def delete_partner_order(db, user: Any, order_id: int, reason: Any) -> dict[str,
                                             PartnerStatement.status != "VOID").first() is not None:
         raise PartnerDeleteError("거래명세서가 있는 주문은 지울 수 없습니다. 저희 담당자에게 연락해 주세요.")
     view = build_partner_order_view(order)
+    drawing_status = partner_drawing_status(order.structured_data)
     stage = partner_stage_label(order.erp_stage_code, order.as_axis_status,
-                                (order.structured_data or {}).get("drawing_status") == "CONFIRMED",
-                                (order.structured_data or {}).get("drawing_status") == "TRANSFERRED")
+                                drawing_status == "CONFIRMED",
+                                drawing_status == "TRANSFERRED")
     soft_delete_order(db, order_id=order.id, actor_user_id=user.id, reason=f"협력사 삭제: {text}")
     org = db.get(PartnerOrg, order.partner_org_id)
     detail = {"order_id": order.id, "partner_org_id": order.partner_org_id, "stage": order.erp_stage_code,

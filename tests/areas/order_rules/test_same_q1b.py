@@ -345,11 +345,20 @@ def at(stage: Any, kind: str = "우리 회사", **sd: Any) -> dict[str, Any]:
     return {"workflow": {"stage": stage}, **orderer(kind), **sd}
 
 
+def test_partner_order_waits_for_its_request(pg_engine: Any) -> None:
+    """최종 도면을 모두 올렸어도 협력사가 제작을 요청하기 전에는 고객컨펌에 머문다."""
+    finished = quest("CONFIRM", status="COMPLETED")
+    _answer, records = both(pg_engine, at("CONFIRM", "협력사", quests=[finished], **drawings("모두")), lambda desk: desk.go())
+    assert records[0][1] == "CONFIRM"
+
+
 @pytest.mark.parametrize("kind", ORDERERS)
 @pytest.mark.parametrize("stage", STAGES)
 def test_move_from_each_stage(pg_engine: Any, stage: str, kind: str) -> None:
     finished = quest(stage, status="COMPLETED")
-    answer, records = both(pg_engine, at(stage, kind, quests=[finished], **drawings("모두")), lambda desk: desk.go())
+    # 협력사 주문은 협력사가 제작을 요청한 뒤라야 넘어간다.
+    answer, records = both(pg_engine, at(stage, kind, quests=[finished], blueprint={"customer_confirmed": True}, **drawings("모두")),
+                           lambda desk: desk.go())
     moved = {"RECEIVED": "MEASURE", "MEASURE": "DRAWING", "CONFIRM": "PRODUCTION"}.get(stage)
     if stage == "DRAWING":
         assert answer[0] == "StandaloneStageAdvanceError" and answer[2:] == (409, "STAGE_COMMAND_REQUIRED")

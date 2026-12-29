@@ -7,7 +7,7 @@ import os
 from flask import g, jsonify, request
 
 from foms.api.files.common import get_erp_media_max_size
-from foms.areas.partner_portal.routes.channel_push import auto_drawing_push
+from foms.areas.drawing_confirm.service.customer_confirmed import apply_drawing_customer_confirmed_alert, finalize_drawing_customer_confirmed_alert
 from foms.areas.partner_portal.routes.gate import fail, own_order
 from foms.areas.partner_portal.service.drawing_confirm import (
     PartnerConfirmError,
@@ -37,26 +37,36 @@ from foms.services.orders.revision import RevisionError
 from models import Order
 
 
+def _approved_alert_rows(db, order: Order, user) -> list:
+    """도면팀에게 "최종 도면을 올리고 생산으로 넘겨 주세요" 알림 줄(같은 트랜잭션). 못 만들어도 제작 요청은 그대로."""
+    try:
+        with db.begin_nested():
+            return apply_drawing_customer_confirmed_alert(
+                db, order, actor_user_id=user.id, actor_name=f"{user.name} · 협력사")
+    except Exception:  # noqa: BLE001 — 알림을 못 만들어도 제작 요청은 저장한다
+        log_handled_exception("partner approve drawing alert rows")
+        return []
+
+
 @partner_required
 def approve_drawing(order_id: int):
-    """"이대로 만들어 주세요" — 고객컨펌 승인 → 생산(:func:`approve_partner_drawing`)."""
+    """"이대로 만들어 주세요" — 제작 요청(:func:`approve_partner_drawing`). 단계는 그대로고 도면팀에 최종 도면을 부탁하는 알림이 간다."""
     db = get_db()
     payload = request.get_json(silent=True) or {}
-    key = str(payload.get("idempotency_key") or request.headers.get("Idempotency-Key") or "")[:64] or None
     try:
-        approve_partner_drawing(db, g.current_user, order_id, idempotency_key=key, options=payload.get("options"))
+        order = approve_partner_drawing(db, g.current_user, order_id, options=payload.get("options"))
+        alerts = _approved_alert_rows(db, order, g.current_user)
         db.commit()
     except PartnerConfirmError as exc:
         db.rollback()
         return fail(str(exc), exc.status)
     except (TransitionError, RevisionError):
         db.rollback()
-        log_handled_exception("partner approve drawing transition")
+        log_handled_exception("partner approve drawing")
         return fail("지금은 처리할 수 없습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.", 409)
-    invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS)
-    # 승인 뒤 발주방에 한 번 자동으로 보낸다 — 실패해도 승인은 그대로, 다시 보내기는 버튼.
-    push_note = auto_drawing_push(db, g.current_user, order_id)
-    return jsonify({"success": True, "data": {"order_id": order_id, "push_note": push_note}, "error": None})
+    invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS, DASHBOARD_FAMILY_DRAWING)
+    finalize_drawing_customer_confirmed_alert(db, alerts, invalidate_badges=invalidate_badge_cache_for_user_ids)
+    return jsonify({"success": True, "data": {"order_id": order_id}, "error": None})
 
 
 @partner_required

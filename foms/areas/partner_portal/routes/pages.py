@@ -29,11 +29,10 @@ from foms.areas.partner_portal.service.shipment_board import partner_shipment_bo
 from foms.areas.partner_portal.service.view import build_partner_order_view, partner_steps
 from foms.core.db import get_db
 from foms.core.files import file_download_url, file_view_url, list_thumb_url, mid_thumb_url
-from foms.services.auth.partner_scope import partner_required
+from foms.services.auth.partner_scope import partner_drawing_status, partner_required
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.notices.service import visible_notices
 from foms.services.order_attachment_permissions import is_partner_original_key
-from foms.services.orders.confirm_drawing_gate import confirm_exit_block
 from foms.services.orders.drawing_customer_send import drawing_round_info, round_text
 from foms.services.orders.upload_ticket import _file_type as attachment_file_type
 from models import Order, OrderAttachment, PartnerOrg
@@ -148,8 +147,8 @@ def _drawing_buttons(order: Order, stage: str, finals: list[dict]) -> dict[str, 
     status = sd.get("drawing_status")
     in_turn = stage in ("DRAWING", "CONFIRM") and bool(finals)
     return {
-        # 도면 확인 차례(CONFIRM)이고 도면이 확정됐을 때만 연다.
-        "can_approve": stage == "CONFIRM" and bool(finals) and confirm_exit_block(sd) is None,
+        # 도면 확인 차례(CONFIRM)이고 도면이 확정됐고 아직 제작을 요청하지 않았을 때만 연다.
+        "can_approve": stage == "CONFIRM" and bool(finals) and partner_drawing_status(sd) == "CONFIRMED",
         # 저희가 보낸 도면을 협력사가 확인(받음) — FOMS 영업 "도면 고객컨펌 완료"와 같은 자리.
         "can_receive": in_turn and status == "TRANSFERRED",
         "can_revise": in_turn and status in ("TRANSFERRED", "CONFIRMED"),

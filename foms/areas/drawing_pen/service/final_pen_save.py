@@ -16,7 +16,7 @@ from foms.areas.drawing_base.service.transfer import is_drawing_hotfix_stage
 from foms.areas.drawing_fix.service.transfer import FACTORY_REQUEST_OPEN, NOTE_REQUIRED
 from foms.areas.drawing_fix.service.transfer import MESSAGES as FIX_MESSAGES
 from foms.core.files import get_storage
-from foms.services.auth.partner_scope import is_partner_order, is_partner_sd
+from foms.services.auth.partner_scope import awaiting_partner_approval
 from foms.services.error_logging import log_handled_exception
 from foms.services.feature_flags import env_bool
 from foms.services.orders.state_axes import read_main_stage
@@ -75,7 +75,7 @@ def enabled() -> bool:
 
 
 def is_final_step(order: Any) -> bool:
-    """지금이 펜으로 최종 도면을 저장하는 단계인가 — 고객컨펌 단계 · 영업 확정(CONFIRMED) · 협력사 주문 아님.
+    """지금이 펜으로 최종 도면을 저장하는 단계인가 — 고객컨펌 단계 · 영업 확정(CONFIRMED). 협력사 주문은 협력사가 제작을 요청한 뒤.
 
     전달 길의 최종 도면 올림 판정(``final_drawing_gate.is_final_upload``)과 같은 세 조건이다.
     """
@@ -84,7 +84,7 @@ def is_final_step(order: Any) -> bool:
         return False
     if not is_confirm_stage(read_main_stage(order)):
         return False
-    return not (is_partner_order(order) or is_partner_sd(sd))
+    return not awaiting_partner_approval(order, sd)
 
 
 def is_fix_step(order: Any) -> bool:

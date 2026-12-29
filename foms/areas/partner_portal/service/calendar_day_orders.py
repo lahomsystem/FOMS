@@ -7,12 +7,13 @@ from typing import Any
 from foms.areas.partner_portal.service.orders import partner_stage_label
 from foms.areas.partner_portal.service.schedule_request import pending_request_ids_by_date
 from foms.areas.partner_portal.service.values import as_dict, as_text
+from foms.services.auth.partner_scope import partner_drawing_status
 from models import Order, OrderScheduleDate
 
 
 def _row(order: Order, requested: bool) -> dict[str, Any]:
     sd = as_dict(order.structured_data)
-    status = sd.get("drawing_status")
+    status = partner_drawing_status(sd)
     if requested:
         time = as_dict(as_dict(sd.get("partner_intake")).get("requested_construction")).get("time")
     else:

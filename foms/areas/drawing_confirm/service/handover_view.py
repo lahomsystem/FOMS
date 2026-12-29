@@ -15,7 +15,7 @@ from foms.areas.drawing_base.service.final_drawing_gate import (
     final_drawing_progress,
     is_final_upload_entry,
 )
-from foms.services.auth.partner_scope import is_partner_order, is_partner_sd
+from foms.services.auth.partner_scope import awaiting_partner_approval, is_partner_order
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.orders.state_axes import read_main_stage
@@ -65,6 +65,11 @@ def _confirm_row(history: list[dict[str, Any]]) -> dict[str, Any]:
     return next((h for h in reversed(history) if h.get("action") == "CONFIRM_RECEIPT"), {})
 
 
+def _partner_row(sd: Mapping[str, Any]) -> dict[str, Any]:
+    """협력사 주문은 도면을 받은 때가 아니라 제작을 요청한 때와 사람을 보인다."""
+    return {"by_user_name": sd["blueprint"].get("confirmed_by"), "at": sd["blueprint"].get("confirmed_at")}
+
+
 def _upload_row(history: list[dict[str, Any]]) -> dict[str, Any]:
     return next((h for h in reversed(history) if is_final_upload_entry(h)), {})
 
@@ -83,7 +88,7 @@ def _deadline_md(sd: Mapping[str, Any]) -> str:
 
 
 def build_handover_view(order: Any, sd: Any, *, drawing_status: str) -> dict[str, Any]:
-    """고객컨펌 단계 · 영업 확정(CONFIRMED) · 협력사 아닌 주문일 때만 ``show`` 가 True.
+    """고객컨펌 단계 · 영업 확정(CONFIRMED) · 협력사 주문이면 협력사가 제작을 요청한 뒤에만 ``show`` 가 True.
 
     Args:
         order: 주문 행(단계 · 협력사 판정).
@@ -94,11 +99,11 @@ def build_handover_view(order: Any, sd: Any, *, drawing_status: str) -> dict[str
     sd = sd if isinstance(sd, Mapping) else {}
     if str(drawing_status or "").upper() != "CONFIRMED" or not is_confirm_stage(read_main_stage(order)):
         return view
-    if is_partner_order(order) or is_partner_sd(sd):
+    if awaiting_partner_approval(order, sd):
         return view
     progress = final_drawing_progress(sd)
     history = _history(sd)
-    confirm = _confirm_row(history)
+    confirm = _partner_row(sd) if is_partner_order(order) else _confirm_row(history)
     upload = _upload_row(history)
     customer_ok = confirm.get("customer_ok") if isinstance(confirm.get("customer_ok"), dict) else {}
     block = None if progress["ready"] else final_drawing_block(order, sd=sd)

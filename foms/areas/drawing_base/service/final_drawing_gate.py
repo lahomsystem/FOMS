@@ -11,7 +11,7 @@ from foms.areas.drawing_base.service.confirm_drawing_gate import (
     effective_drawing_status,
     is_confirm_stage,
 )
-from foms.services.auth.partner_scope import is_partner_order, is_partner_sd
+from foms.services.auth.partner_scope import awaiting_partner_approval
 from foms.services.orders.state_axes import read_main_stage
 
 __all__ = [
@@ -33,13 +33,14 @@ FINAL_DRAWING_PENDING = "FINAL_DRAWING_PENDING"
 FINAL_UPLOAD_FLAG = "final_upload"
 _MESSAGE_SOME = "최종 도면을 아직 다 올리지 않았어요. 남은 {n}장을 올린 뒤에 넘겨 주세요."
 _MESSAGE_NONE = "최종 도면을 아직 올리지 않았어요. 최종 도면을 올린 뒤에 넘겨 주세요."
+_MESSAGE_PARTNER = "협력사가 아직 '이대로 만들어 주세요'를 누르지 않았어요. 협력사가 누른 뒤에 넘겨 주세요."
 _KEEP_NOT_FINAL = "고객컨펌이 끝난 주문에서만 지금 도면을 그대로 최종으로 올릴 수 있어요."
 _KEEP_NOTHING = "올릴 도면이 없어요. 도면을 먼저 보내 주세요."
 _KEEP_ALREADY = "지금 도면은 이미 모두 최종으로 올라가 있어요."
 
 
 def is_final_upload(order: Any, sd: Any, *, drawing_status: str, hotfix: bool) -> bool:
-    """이번 전달이 최종 도면 올림인가 — 고객컨펌 단계이고 영업이 확정(CONFIRMED)한 뒤, 협력사 주문이 아닐 때.
+    """이번 전달이 최종 도면 올림인가 — 고객컨펌 단계이고 확정(CONFIRMED)한 뒤. 협력사 주문은 협력사가 제작을 요청한 뒤.
 
     Args:
         order: 잠가 읽은 주문 행(단계 · 협력사 판정).
@@ -51,7 +52,7 @@ def is_final_upload(order: Any, sd: Any, *, drawing_status: str, hotfix: bool) -
         return False
     if not is_confirm_stage(read_main_stage(order)):
         return False
-    return not (is_partner_order(order) or is_partner_sd(sd))
+    return not awaiting_partner_approval(order, sd)
 
 
 def is_final_upload_entry(entry: Any) -> bool:
@@ -122,7 +123,7 @@ def keep_current_files(sd: Any, *, final_upload: bool) -> tuple[list[dict[str, s
 def final_drawing_block(order: Any = None, *, sd: Any = None, stage: Any = None) -> Optional[GateBlock]:
     """고객컨펌 → 생산 넘기기가 최종 도면 때문에 막히는가 — 막히면 :class:`GateBlock`, 아니면 None.
 
-    고객컨펌 단계가 아니거나 협력사 주문이면 막지 않는다.
+    고객컨펌 단계가 아니면 막지 않는다. 협력사 주문은 협력사가 제작을 요청하기 전에도 막는다.
 
     Args:
         order: 주문 행(단계 · 협력사 판정에 쓴다). 없으면 ``sd`` 만 본다.
@@ -139,8 +140,8 @@ def final_drawing_block(order: Any = None, *, sd: Any = None, stage: Any = None)
             stage = workflow.get("stage") if isinstance(workflow, dict) else None
     if not is_confirm_stage(stage):
         return None
-    if is_partner_order(order) or is_partner_sd(sd):
-        return None
+    if awaiting_partner_approval(order, sd):
+        return GateBlock(FINAL_DRAWING_PENDING, _MESSAGE_PARTNER, effective_drawing_status(sd))
     progress = final_drawing_progress(sd)
     if progress["ready"]:
         return None

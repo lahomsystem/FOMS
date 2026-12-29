@@ -3,21 +3,20 @@
 from __future__ import annotations
 
 import copy
-import datetime
 from typing import Any
 
 from foms.areas.partner_portal.schemas.item_options import ItemOptionsError
 from foms.areas.partner_portal.service.item_options import confirm_partner_options
 from foms.areas.partner_portal.service.quest_approval import (
     SOURCE_SCREEN,
-    advance_after_approval,
     approve_stage_quest,
     partner_approver,
     record_quest_approval,
     store_order_doc,
 )
 from foms.services.audit_writer import normalize_security_detail
-from foms.services.auth.partner_scope import partner_can_read_order
+from foms.services.auth.partner_scope import partner_approved, partner_can_read_order
+from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.erp_policy import get_stage
 from foms.services.orders.confirm_drawing_gate import confirm_exit_block, normalize_stage_code
@@ -25,9 +24,9 @@ from foms.services.orders.drawing_confirm_partial import PartialConfirmError, Pa
 from foms.services.orders.drawing_customer_send import drawing_round_info
 from foms.services.orders.drawing_receipt_command import advance_receipt_stage, record_drawing_receipt
 from foms.services.orders.drawing_transfer import _is_drawing_key
-from foms.services.orders.revision import lock_order_row
+from foms.services.orders.revision import execute_single_order_write, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
-from models import SecurityLog
+from models import Order, SecurityLog
 
 _COMMAND = "PARTNER_DRAWING_APPROVE"
 
@@ -68,6 +67,8 @@ def _order_to_approve(db, user: Any, order_id: int) -> tuple[Any, dict[str, Any]
         raise PartnerConfirmError("지금은 도면 확인 차례가 아닙니다. 화면을 새로고침해 주세요.")
     if confirm_exit_block(sd) is not None:
         raise PartnerConfirmError("도면이 아직 확정되지 않았습니다. 저희 담당자에게 문의해 주세요.")
+    if partner_approved(sd):
+        raise PartnerConfirmError("이미 제작을 요청했습니다. 저희 도면팀이 최종 도면을 올리고 있습니다.")
     return order, sd, stage_code
 
 
@@ -88,16 +89,16 @@ def _log_approval(db, order: Any, user: Any, drawing_round: Any, finals: list[An
     ))
 
 
-def approve_partner_drawing(db, user: Any, order_id: int, *, idempotency_key: str | None = None,
-                            options: Any = None) -> Any:
-    """협력사가 최종 도면을 확인하고 제작을 요청한다(호출자가 commit).
+def approve_partner_drawing(db, user: Any, order_id: int, *, options: Any = None) -> Order:
+    """협력사가 도면을 확인하고 제작을 요청한다(호출자가 commit). 단계는 고객컨펌에 그대로 두고, 저희 도면팀이
+    최종 도면을 올린 뒤 생산으로 넘긴다.
 
     협력사 옵션 줄이 있는 주문이면 같은 트랜잭션에서 옵션도 확정한다 —
     "상담 후 정함" 품목은 ``options``(``{품목 uid: 고른 옵션}``)로 고른 값을 넣고, 지금 값을 확정본으로 복사하며,
     확정 목록의 지문을 감사 기록에 남긴다.
 
     Raises:
-        PartnerConfirmError: 주문 없음(404)·도면 확인 차례 아님·도면 미확정(409).
+        PartnerConfirmError: 주문 없음(404)·도면 확인 차례 아님·도면 미확정·이미 요청함(409).
     """
     order, sd, stage_code = _order_to_approve(db, user, order_id)
     try:
@@ -105,7 +106,7 @@ def approve_partner_drawing(db, user: Any, order_id: int, *, idempotency_key: st
     except ItemOptionsError as exc:
         raise PartnerConfirmError(str(exc)) from exc
 
-    now = datetime.datetime.now()
+    now = now_utc_naive()
     if not approve_stage_quest(sd, stage_code, user, now):
         raise PartnerConfirmError("도면 확인 단계를 찾을 수 없습니다. 저희 담당자에게 문의해 주세요.")
     blueprint = sd.get("blueprint") if isinstance(sd.get("blueprint"), dict) else {}
@@ -115,11 +116,12 @@ def approve_partner_drawing(db, user: Any, order_id: int, *, idempotency_key: st
     round_info = drawing_round_info(sd)
     finals = [f.get("key") for f in final_drawings_for_partner(order)]
     record_quest_approval(db, order, user, stage_code, "협력사 도면 확인 — 이대로 제작")
-    store_order_doc(order, sd, now)
+    execute_single_order_write(
+        db, order_id=order.id, actor_user_id=user.id, policy_id=_COMMAND,
+        payload={"order_id": order.id, "final_drawing_keys": finals},
+        write=lambda target: store_order_doc(target, sd, now))
     _log_approval(db, order, user, getattr(round_info, "round", None), finals, options_fingerprint)
-    body = {"order_id": order.id, "idempotency_key": idempotency_key}
-    return advance_after_approval(db, order, user, command=_COMMAND, body=body, now=now,
-                                  reason="고객컨펌 최종 승인(협력사)", idempotency_key=idempotency_key)
+    return order
 
 
 def confirm_partner_drawing_receipt(db, user: Any, order_id: int, request_body: Any = None) -> str:

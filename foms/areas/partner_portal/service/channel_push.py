@@ -7,6 +7,7 @@ from typing import Any
 
 from foms.areas.partner_portal.service.measure_ready import PRE_DRAWING_STAGES
 from foms.areas.partner_portal.service.schedule_request import pending_request
+from foms.services.auth.partner_scope import partner_approved
 from foms.services.channel_as_message import format_schedule_date_korean
 from foms.services.channel_measure_message import build_measure_push_text, slice_for_channel_push
 from foms.services.orders.construction_type import partner_load_date
@@ -18,7 +19,7 @@ KINDS = {
 }
 
 # 승인 단추 글자("이대로 만들어 주세요")를 그대로 쓰지 않는다 — 그 글자가 화면에 있으면 승인 차례로 읽힌다.
-DRAWING_CLOSED_REASON = "도면 승인(제작 요청) 뒤에 보낼 수 있습니다."
+DRAWING_CLOSED_REASON = "생산으로 넘어간 뒤에 보낼 수 있습니다."
 MEASURE_CLOSED_REASON = "실측 끝 · 도면 요청을 누르면 영발방으로 같이 갑니다."
 
 #: 실측 예정 때 빈 영발이 먼저 나간 주문 — 실측 뒤 영발 첫 줄 · 재전송 메모(영발방에서 앞의 빈 글과 가른다).
@@ -32,10 +33,10 @@ def _sd(order: Any) -> dict:
     return order.structured_data if isinstance(order.structured_data, dict) else {}
 
 
-def drawing_push_open(sd: dict) -> bool:
-    """발주 PUSH 를 열까 — 협력사가 "이대로 만들어 주세요"로 도면을 확정했을 때만."""
-    blueprint = sd.get("blueprint") if isinstance(sd.get("blueprint"), dict) else {}
-    return bool(blueprint.get("customer_confirmed"))
+def drawing_push_open(order: Any) -> bool:
+    """발주 PUSH 를 열까 — 협력사가 확정한 도면을 저희가 최종으로 올려 생산으로 넘긴 뒤에만."""
+    stage = (getattr(order, "erp_stage_code", None) or "").upper()
+    return partner_approved(_sd(order)) and stage not in (*PRE_DRAWING_STAGES, "DRAWING", "CONFIRM")
 
 
 def build_partner_push_text(order: Any, prefix: str = "") -> str:
@@ -68,7 +69,7 @@ def push_state(order: Any) -> dict[str, dict[str, Any]]:
     state = {}
     for kind, (history_key, _label) in KINDS.items():
         history = sd.get(history_key) if isinstance(sd.get(history_key), dict) else {}
-        is_open = measured if kind == "measurement" else drawing_push_open(sd)
+        is_open = measured if kind == "measurement" else drawing_push_open(order)
         state[kind] = {
             "pushed": bool(history.get("pushed")),
             "sent_label": sent_label(history.get("sent_at")) if history.get("pushed") else "",

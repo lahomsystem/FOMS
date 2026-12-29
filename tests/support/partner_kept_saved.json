@@ -143,7 +143,9 @@
       ]
     },
     "도면 확정": {
-      "알림": [],
+      "알림": [
+        "DRAWING_CUSTOMER_CONFIRMED"
+      ],
       "감사": {
         "PARTNER_DRAWING_APPROVED": [
           "drawing_round",
@@ -153,6 +155,7 @@
         ]
       },
       "캐시": [
+        "drawing",
         "orders",
         "production"
       ]

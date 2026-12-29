@@ -29,10 +29,10 @@
         {% elif c.kind == 'receive' %}
         <button type="button" class="btn btn-primary" data-pp-approve-url="{{ url_for('partner_api.confirm_drawing_receipt', order_id=c.id) }}" data-pp-approve-confirm="{{ c.customer_name }} 도면을 확인했다고 저희에게 알릴까요? 고객 확인 단계로 넘어갑니다.">확인했어요</button>
         {% else %}
-        <button type="button" class="btn btn-success" data-pp-approve-url="{{ url_for('partner_api.approve_drawing', order_id=c.id) }}" data-pp-approve-confirm="{{ c.customer_name }} — 이 도면대로 제작을 시작할까요? 누르면 되돌릴 수 없고, 발주방에 발주 PUSH 가 자동으로 갑니다.">이대로 만들어 주세요</button>
+        <button type="button" class="btn btn-success" data-pp-approve-url="{{ url_for('partner_api.approve_drawing', order_id=c.id) }}" data-pp-approve-confirm="{{ c.customer_name }} — 이 도면대로 만들까요? 저희 도면팀이 최종 도면을 올린 뒤 제작을 시작합니다.">이대로 만들어 주세요</button>
         {% endif %}
     </div>
-    {% if c.kind == 'approve' %}<p class="pp-tcard__note">누르면 생산이 시작되고 발주방에 발주 PUSH(글 + 최종 도면)가 자동으로 갑니다.</p>{% endif %}
+    {% if c.kind == 'approve' %}<p class="pp-tcard__note">누르면 저희 도면팀이 최종 도면을 올린 뒤 제작을 시작합니다. 발주방에는 그때 최종 도면이 자동으로 갑니다.</p>{% endif %}
 </article>
 {% endfor %}
 {% if turn_board.fixing %}

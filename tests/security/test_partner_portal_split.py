@@ -169,12 +169,14 @@ def test_approval_matches_old(app, world):  # noqa: F811 — 시험 준비물
     odd = _order(app, world)
     _to_confirm(odd)
     _edit(odd, blueprint="글자", quests=[{"stage": "CONFIRM", "status": "OPEN", "team_approvals": {}}])
-    kinds = {_compare("drawing_confirm", lambda m, o=oid, u=user, k=key: m.approve_partner_drawing(
-        db_session, _user(u), o, idempotency_key=k), name)
-        for name, oid, user, key in (("됨", ready, world["partner_a"], None), ("열쇠", ready, world["partner_a2"], "열쇠-1"),
-                                     ("모양이 다른 문서", odd, world["partner_a"], None),
-                                     ("도면 미확정", unsent, world["partner_a"], None), ("단계 아님", early, world["partner_a"], None),
-                                     ("남의 주문", ready, world["partner_b"], None), ("없는 주문", 987654, world["partner_a"], None))}
+    asked = _order(app, world)
+    _to_confirm(asked)
+    _edit(asked, blueprint={"customer_confirmed": True})
+    kinds = {_compare("drawing_confirm", lambda m, o=oid, u=user: m.approve_partner_drawing(db_session, _user(u), o), name)
+             for name, oid, user in (("됨", ready, world["partner_a"]), ("같은 회사 다른 직원", ready, world["partner_a2"]),
+                                     ("모양이 다른 문서", odd, world["partner_a"]), ("이미 요청함", asked, world["partner_a"]),
+                                     ("도면 미확정", unsent, world["partner_a"]), ("단계 아님", early, world["partner_a"]),
+                                     ("남의 주문", ready, world["partner_b"]), ("없는 주문", 987654, world["partner_a"]))}
     assert kinds == {"답", "오류"}
 
 

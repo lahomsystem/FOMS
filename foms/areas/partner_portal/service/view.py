@@ -10,6 +10,7 @@ from foms.areas.partner_portal.service.order_list import as_finished, stage_badg
 from foms.areas.partner_portal.service.orders import partner_stage_label
 from foms.areas.partner_portal.service.schedule_request import request_open
 from foms.areas.partner_portal.service.values import as_dict, as_text
+from foms.services.auth.partner_scope import partner_drawing_status
 from models import Order
 
 # 진행 칸(쉬운 단계). 내부 단계 코드 → 칸 번호. AS 는 "완료" 칸에 둔다(AS 진행은 완공 사진 탭이 보여 준다).
@@ -58,6 +59,7 @@ def build_partner_order_view(order: Order) -> dict[str, Any]:
     site = as_dict(sd.get("site"))
     construction = as_dict(as_dict(sd.get("schedule")).get("construction"))
     stage = (order.erp_stage_code or "").upper()
+    drawing_status = partner_drawing_status(sd)
     return {
         "id": order.id,
         "customer_name": as_text(customer.get("name")) or as_text(order.customer_name),
@@ -71,13 +73,13 @@ def build_partner_order_view(order: Order) -> dict[str, Any]:
         "manager_phone": as_text(manager.get("phone")),
         "stage_code": stage,
         "stage_label": partner_stage_label(order.erp_stage_code, order.as_axis_status,
-                                           sd.get("drawing_status") == "CONFIRMED",
-                                           sd.get("drawing_status") == "TRANSFERRED"),
+                                           drawing_status == "CONFIRMED",
+                                           drawing_status == "TRANSFERRED"),
         "steps": partner_steps(stage),
         "badge": stage_badge_text(partner_stage_label(order.erp_stage_code, order.as_axis_status,
-                                                      sd.get("drawing_status") == "CONFIRMED",
-                                                      sd.get("drawing_status") == "TRANSFERRED"),
-                                  sd.get("drawing_status"),
+                                                      drawing_status == "CONFIRMED",
+                                                      drawing_status == "TRANSFERRED"),
+                                  drawing_status,
                                   as_finished(order.erp_stage_code, order.as_axis_status, order.as_completed_date)),
         "address": as_text(site.get("address_full")) or as_text(order.address),
         "address_note": as_text(notes.get("address_note")),
