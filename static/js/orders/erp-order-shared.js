@@ -1528,7 +1528,7 @@ function erpRecalcItemsTotal() {
         freeInputSection.style.display = showAmountRows ? '' : 'none';
     }
     const extraItemsBox = document.getElementById('erp-extra-items');
-    if (extraItemsBox) extraItemsBox.hidden = !showAmountRows;
+    if (extraItemsBox) extraItemsBox.hidden = !showAmountRows && extraItemsBox.classList.contains('order-extras--mobile'); // PC 는 첫 줄처럼 늘 보인다
     if (cashReceiptSection) {
         cashReceiptSection.style.display = showAmountRows ? '' : 'none';
     }
