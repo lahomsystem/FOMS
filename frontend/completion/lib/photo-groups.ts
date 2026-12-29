@@ -2,8 +2,8 @@
 import { html, NOTHING, type Html } from '../../shell/html';
 import type { Photo, ViewerOrder } from './types';
 
-/** 시공자 묶음에 돌아가며 쓰는 색의 수. */
-const TONES = 4;
+/** 시공자 묶음에 돌아가며 쓰는 색. */
+const TONES = ['is-tone-1', 'is-tone-2', 'is-tone-3', 'is-tone-4'] as const;
 
 interface Group {
   name: string;
@@ -20,7 +20,7 @@ export function photoGroups(order: ViewerOrder): Group[] {
   let from = 0;
   return (order.photo_groups ?? []).map(({ kind, name, note, photo_ids: ids }, i) => {
     const isWorker = kind === 'worker';
-    const group = { name, note, count: ids.length, from, isWorker, tone: isWorker ? `is-tone-${(i % TONES) + 1}` : 'is-tone-etc' };
+    const group = { name, note, count: ids.length, from, isWorker, tone: (isWorker && TONES[i % TONES.length]) || 'is-tone-etc' };
     from += ids.length;
     return group;
   });
