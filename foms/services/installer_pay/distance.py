@@ -63,8 +63,8 @@ DEFAULT_TIME_BUDGET_SECONDS = 15 * 60
 #: [거리 다시 재기]를 누른 자리에서 바로 잴 주소 수와 쓸 시간(초). 넘으면 남은 것은 밤에 잰다(사장님 12-15 "바로 재고, 안 되면 밤에").
 NOW_MAX = 20
 NOW_TIME_BUDGET_SECONDS = 15
-#: 밤 재기가 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일(AS 방문 줄도 운임 현장이다).
-_MEASURE_KINDS = ("construction", "as_visit")
+#: 밤 재기가 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일(지난 방문까지. AS 방문 줄도 운임 현장이다).
+_MEASURE_KINDS = ("construction", "as_visit", "as_done")
 #: 셈에서 빼는 주문 상태 글자(설계서 §5.1.1 주의 3).
 _CANCELLED = ("CANCELLED", "CANCELED")
 

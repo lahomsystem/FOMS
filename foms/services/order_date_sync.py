@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Any
 
 from db import get_db
+from foms.services.orders.as_done_visits import DONE_KIND as AS_DONE_KIND, done_visit_days
 from foms.services.orders.remake_state import schedule_rows as remake_schedule_rows
 from foms.services.common.dashboard_cache import (
     ALL_DASHBOARD_FAMILIES,
@@ -163,6 +164,10 @@ def collect_order_schedule_date_specs(order: Any) -> list[dict[str, Any]]:
                             }
                         )
                         as_visit_dates.add(nd)
+
+    # 지난 AS 방문일 — 다시 접수하면 방문일 칸이 비므로 정산이 그 달에서 주문을 찾게 남긴다(정산만 읽음).
+    for done_day in done_visit_days(getattr(order, "structured_data", None)):
+        specs.append({"kind": AS_DONE_KIND, "date": done_day, "source": "structured_as_done", "item_index": None})
 
     # 재시공 재방문(설계서 2026-12-16-remake-one-item §5) — 열린 건은 remake_visit, 닫힌 건은 remake_done(정산만 읽음).
     # 시공일 칸에는 얹지 않는다.

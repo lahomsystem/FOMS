@@ -98,8 +98,8 @@ __all__ = ["CLOSED_STATUSES", "DistanceReader", "STATUS_FILTERS", "calc_basis", 
 
 #: 사본을 그대로 돌려주는 명세 상태(설계서 §5.2.4).
 CLOSED_STATUSES = frozenset(_CLOSED)
-#: 달 화면이 보는 날짜 찾기 표 종류 — 본 시공일 · AS 방문일 · 재시공 재방문일(열린 건 · 닫힌 건).
-_SCHEDULE_KINDS = ("construction", "as_visit", "remake_visit", "remake_done")
+#: 달 화면이 보는 날짜 찾기 표 종류 — 본 시공일 · AS 방문일(지금 · 지난 방문) · 재시공 재방문일(열린 건 · 닫힌 건).
+_SCHEDULE_KINDS = ("construction", "as_visit", "as_done", "remake_visit", "remake_done")
 NOTICE_NEGATIVE = "NEGATIVE_TOTAL"
 #: 마감 사본에 굳히는 출고 설정 칸 — 시공자 명단 · AS 기사 · 별도 시공 상자(:func:`roster_from_settings` 가 읽는 것 전부).
 _SHIPMENT_BASIS_KEYS = ("construction_workers", "as_technicians", "separate_installers")
