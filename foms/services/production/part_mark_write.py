@@ -29,6 +29,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.services.audit_message_display import action_label, describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.order_hold.access import stops_work
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_fix import complete_blocked, factory_complete_blocked, file_successor
 from foms.services.orders.revision import execute_order_mutation, lock_order_row
@@ -47,7 +48,7 @@ from foms.services.production.part_constants import (
     PRODUCTION_PART_LABELS,
 )
 from foms.services.production.part_mark_decide import decide_mark
-from foms.services.production.part_mark_gates import Gate, _hold_active, hand_step_gate, inspect_gate, order_gate
+from foms.services.production.part_mark_gates import Gate, hand_step_gate, inspect_gate, order_gate
 from foms.services.production.part_mark_notes import actor_name, event_payload, gave_body, holders_before, mark_note
 from foms.services.production.part_mark_rules import (
     ACTION_BASIC,
@@ -331,14 +332,14 @@ def _complete_blocked(sd: Any) -> bool:
 
     도면 고치는 중 = 주문 통째 또는 막힌 도면이 하나라도(2026-11-25 설계서 §4-3 — [제작 완료] 와 같은 판정).
     """
-    return _hold_active(sd) or complete_blocked(sd)
+    return stops_work(sd) or complete_blocked(sd)
 
 
 def _factory_complete_blocked(sd: Any, entry: dict[str, Any]) -> bool:
     """그 장 공장의 [N공장 완료]가 막힌 주문 — 보류 · 그 공장에 막힌 도면 · 마지막 공장이면 [제작 완료] 판정(공장 완료 API 와 같다)."""
     factory = sheet_factory(sd, entry)
     final = all(factory_done_entry(sd, f) is not None for f in present_factories(sd) if f != factory)
-    return _hold_active(sd) or factory_complete_blocked(sd, factory, final=final)
+    return stops_work(sd) or factory_complete_blocked(sd, factory, final=final)
 
 
 def order_ready(order: Order, views: list[Any], user: Any, req: MarkRequest, target: Optional[str]) -> Optional[dict]:

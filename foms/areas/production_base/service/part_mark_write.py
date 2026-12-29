@@ -28,7 +28,6 @@ from foms.areas.production_base.service.part_constants import (
 from foms.areas.production_base.service.part_mark_decide import decide_mark
 from foms.areas.production_base.service.part_mark_gates import (
     Gate,
-    hold_active,
     hand_step_gate,
     inspect_gate,
     order_gate,
@@ -84,6 +83,7 @@ from foms.areas.production_base.service.write_access import can_write_production
 from foms.services.audit_message_display import action_label, describe_order_action
 from foms.core.clock import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.order_hold.access import stops_work
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_factory import (
     factory_done_entry,
@@ -270,14 +270,14 @@ def mark_body(row: Any, order_id: int, key: str, part: str) -> dict[str, Any]:
 
 def _complete_blocked(sd: Any) -> bool:
     """제작 완료가 막힌 주문인지. 보류이거나, 주문 전체 또는 도면 하나라도 고치는 중이면 막힌다. 제작 완료 API 와 같은 판정이다."""
-    return hold_active(sd) or complete_blocked(sd)
+    return stops_work(sd) or complete_blocked(sd)
 
 
 def _factory_complete_blocked(sd: Any, entry: dict[str, Any]) -> bool:
     """그 도면이 속한 공장의 [N공장 완료]가 막혔는지. 공장 완료 API 와 같은 판정이고, 마지막 공장이면 [제작 완료] 판정도 본다."""
     factory = sheet_factory(sd, entry)
     final = all(factory_done_entry(sd, f) is not None for f in present_factories(sd) if f != factory)
-    return hold_active(sd) or factory_complete_blocked(sd, factory, final=final)
+    return stops_work(sd) or factory_complete_blocked(sd, factory, final=final)
 
 
 def order_ready(order: Order, views: list[Any], user: Any, req: MarkRequest, target: Optional[str]) -> Optional[dict]:

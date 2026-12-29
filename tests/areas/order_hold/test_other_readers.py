@@ -18,7 +18,7 @@ import foms.services.production.auto_advance as old_advance
 from foms.core.clock import now_utc_naive
 from foms.services.order_hold.reasons import STAFF_REASONS, STAGE_NAMES, STAGE_TEAMS
 from foms.services.order_hold.scope import SOME, hold_scope
-from foms.services.order_hold.view import show_hold
+from foms.services.order_hold.shown import show_hold
 from tests.areas.order_hold.scene import SHOE, Scene, day, ok
 
 

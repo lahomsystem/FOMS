@@ -43,7 +43,7 @@
     "frontend/construction_home/pc/list.ts": {
       "about": "PC 목록의 배선.",
       "from": [
-        "static/js/construction/dashboard.js:@1137 as bindPcList",
+        "static/js/construction/dashboard.js:@1140 as bindPcList",
         "static/js/construction/dashboard.js:renderNotificationBadge as renderCount"
       ]
     }

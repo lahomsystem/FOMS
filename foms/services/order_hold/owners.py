@@ -6,11 +6,10 @@ from typing import Any, Optional
 
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.order_hold.reasons import SALES, STAGE_TEAMS, TEAM_NAMES, stage_of
+from foms.services.order_hold.shown import HEAD_OFFICE
 from models import OrderFreelancerLink, PartnerOrg, User
 
 Owner = dict[str, Any]
-#: 협력사가 고르는 본사. 저장할 때 그 단계를 맡은 우리 팀으로 바꾼다.
-HEAD_OFFICE: Owner = {"kind": "team", "id": "HQ", "name": "본사"}
 
 
 def _team(code: str) -> Owner:

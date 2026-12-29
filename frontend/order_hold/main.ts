@@ -3,8 +3,9 @@ import { openHold } from './dialog/open';
 import { reloadAfter } from './gate/ask';
 import { guardFetch } from './gate/fetch';
 import { quietAlerts } from './gate/quiet';
+import { onScreen } from './lib/screen';
 import { showKeptToast } from './lib/toast';
-import { settleSlot, slotButton, startSlot } from './order/slot';
+import { isInSlot, settleSlot, startSlot } from './order/slot';
 import { watchStage } from './order/stage';
 
 /** 목록과 주문 화면의 [보류] · [보류 풀기]. 목록은 그때그때 새로 그려지므로 문서에서 듣는다. */
@@ -15,10 +16,10 @@ function onPress(event: MouseEvent): void {
   // 카드나 줄을 누른 것으로 치면 주문이 함께 열린다.
   event.preventDefault();
   event.stopPropagation();
-  const isInOrder = button === slotButton();
+  const isInOrder = isInSlot(button);
   const saving = button.dataset.holdDo === 'free' ? 'free' : 'hold';
   void openHold(saving, orderId, {
-    returnTo: () => (button.isConnected ? button : document.querySelector<HTMLElement>(`[data-hold-do][data-order-id="${orderId}"]`)),
+    returnTo: () => (button.isConnected ? button : onScreen(`[data-hold-do][data-order-id="${orderId}"]`)),
     onSaved: isInOrder ? settleSlot : reloadAfter,
   });
 }

@@ -17,6 +17,15 @@ from sqlalchemy import or_
 
 from foms.services.auth.partner_scope import partner_drawing_status
 from foms.services.datetime_kst import get_today_kst
+from foms.services.order_hold.partner_listing import (
+    CHECK_SORT,
+    count_holds,
+    hold_columns,
+    hold_filter,
+    in_check_order,
+    is_shown,
+    partner_hold_row,
+)
 from foms.services.partners.drawing_list_thumbs import attach_saved_drawing_thumbs
 from foms.services.partners.list_view import DEFAULT_SORT, decorate_rows, sort_rows
 from foms.services.partners.turn_board import build_turn_board
@@ -80,6 +89,7 @@ def partner_list_filters(args: Any) -> dict[str, str]:
         "mine": "1" if args.get("mine") == "1" else "",
         # 메뉴 "완공 사진 · AS" = 완료 + AS 진행 중 한 목록(사용자 2026-11-13).
         "aftercare": "1" if args.get("aftercare") == "1" else "",
+        **hold_filter(args),
     }
 
 
@@ -130,7 +140,7 @@ def _rows(db, org_id: int, names: dict[int, str]) -> list[dict[str, Any]]:
         db.query(
             Order.id, Order.customer_name, Order.phone, Order.address, Order.product, Order.received_date,
             Order.erp_stage_code, Order.erp_construction_date, Order.as_axis_status, Order.as_completed_date,
-            OrderAssignment.user_id,
+            OrderAssignment.user_id, *hold_columns(),
         )
         .outerjoin(OrderAssignment, (OrderAssignment.order_id == Order.id) & (OrderAssignment.domain == "SALES")
                    & OrderAssignment.active.is_(True))
@@ -161,6 +171,7 @@ def _rows(db, org_id: int, names: dict[int, str]) -> list[dict[str, Any]]:
                                                      else _work_text(label, r.erp_construction_date)),
             "step": _STEP_OF_LABEL.get(label, 0), "manager_id": r.user_id, "manager_name": names.get(r.user_id, ""),
             "as_action": _as_action(label, as_done),
+            "hold": partner_hold_row(r, label, org_id),
         }
     return list(rows.values())
 
@@ -182,10 +193,12 @@ def partner_order_board(db, org_id: int, user_id: int, filters: dict[str, str],
         and (not filters.get("aftercare") or row["stage_label"] in AFTERCARE_LABELS)
         and (not filters["mine"] or row["manager_id"] == user_id)
         and (not filters["manager"] or str(row["manager_id"]) == filters["manager"])
+        and is_shown(row, filters)
         and _matches_query(row, filters["q"])
     ]
     decorate_rows(db, picked, get_today_kst())
-    picked = sort_rows(picked, sort)  # 내 차례는 늘 위
+    # 내 차례는 늘 위. '보류만'은 다시 확인할 날이 이른 것부터.
+    picked = in_check_order(sort_rows(picked, DEFAULT_SORT)) if sort == CHECK_SORT else sort_rows(picked, sort)
     shown = picked[:MAX_ROWS]
     attach_saved_drawing_thumbs(db, shown)
     if filters["turn"]:
@@ -196,7 +209,8 @@ def partner_order_board(db, org_id: int, user_id: int, filters: dict[str, str],
     else:
         board = None
     return {
-        "pipeline": [{"label": label, "count": counts[label], "turn": label == TURN_LABEL} for label in PARTNER_PIPELINE],
+        "pipeline": [{"label": label, "count": counts[label], "turn": label == TURN_LABEL,
+                      **count_holds(rows, label)} for label in PARTNER_PIPELINE],
         "turn_count": counts[TURN_LABEL],
         "orders": shown,
         "total": len(picked),

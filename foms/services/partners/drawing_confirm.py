@@ -90,7 +90,7 @@ def approve_partner_drawing(db, user: Any, order_id: int, *, options: Any = None
         raise PartnerConfirmError("도면이 아직 확정되지 않았습니다. 저희 담당자에게 문의해 주세요.")
     if partner_approved(sd):
         raise PartnerConfirmError("이미 제작을 요청했습니다. 저희 도면팀이 최종 도면을 올리고 있습니다.")
-    pass_hold(db, order, "PRODUCTION", user.id)  # 단계는 그대로여도 제작을 맡기는 일이라 묻는다
+    pass_hold(db, order, "CONFIRM", user.id)  # 단계는 그대로여도 제작을 맡기는 일이라 묻는다
     sd = copy.deepcopy(order.structured_data or {})  # 보류를 풀었을 수 있어 다시 뜬다
     try:
         options_fingerprint = confirm_partner_options(db, order, options, user.id, s_data=sd)

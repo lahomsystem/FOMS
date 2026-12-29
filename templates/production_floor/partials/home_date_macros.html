@@ -41,14 +41,14 @@
 {%- endmacro %}
 {# 영어 보기: 날짜 줄 글은 서버가 모두 영어로 짓는다(lang_date) — 줄 통째에 사람 글 표지(no_tr — 영어에서만 translate="no")를 달아 화면 글 바꾸기가
    손님 · 담당 · 품목 이름을 건드리지 않게 한다(사람이 적은 글은 한글 그대로, 설계서 §2-2). 줄 안 이름 칸 표지는 같은 칸이 다른 화면에 설 때 몫. #}
-{% from 'production_materials/partials/materials_macros.html' import mat_cell %}{# 자재 칸(스위치 켬 · r.mat 있는 줄만) #}
+{% from 'order_hold/work_marks.html' import work_line, work_tag %}{% from 'production_materials/partials/materials_macros.html' import mat_cell %}{# 자재 칸(스위치 켬 · r.mat 있는 줄만) #}
 {% macro fph_row(r) %}
 <a class="fph-dr is-{{ 'w' if r.home_stage == '제작 대기' or (r.stage_none and not r.fac_stage) else ('f' if r.home_stage == PRODUCTION_FINISHED_STAGE or r.fac_stage else 'p') }}{% if r.fac_elsewhere %} is-elsewhere{% endif %}{% if r.has_changes %} is-chg{% endif %}{% if r.home_focus %} is-focus{% endif %}"
    href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id, day=(r.date_group or {}).day or none) }}" data-foms-home-dayrow="{{ r.id }}"{{ no_tr() }}>
   <span class="fph-dr__sg">{% if r.fac_stage %}<span class="fph-dr__fs">{{ r.fac_stage | factory_chips }}</span>{% else %}{% set sg = r.stage_none or r.home_stage %}{% if r.stage_text %}{{ r.stage_text }}{% elif sg.endswith(' 작업 중') %}<span class="fph-dr__ing">{{ sg[:-5] }} 작업&nbsp;중</span>{% else %}{{ sg }}{% endif %}{% endif %}{% if r.has_changes %}<small>{{ T('바뀜') }}</small>{% endif %}{% if r.part_miss %}<small class="is-miss">{{ r.part_miss }}</small>{% endif %}{% if r.pc_late and r.pc_late.line %}{% set _lp = r.pc_late.line.rsplit(' ', 1) %}<small class="is-{{ r.pc_late.level }}">{% if r.pc_late.line.endswith(' 시작 전 보류') %}{{ r.pc_late.line[:-8] }} 시작&nbsp;전&nbsp;보류{% elif _lp | length == 2 and (_lp[1] | length == 1 or _lp[1] in ('단계', '보류')) %}{{ _lp[0] }}&nbsp;{{ _lp[1] }}{% else %}{{ r.pc_late.line }}{% endif %}</small>{% endif %}</span>
   <span class="fph-dr__who">
     <span class="fph-dr__ln"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>{{ fph_sep(r) }}{{ fph_ship(r) }}{% if r.by_parts %}<span class="fph-dr__by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ T(p.label) }}</i> {{ p.name | no_tr }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}</span>
-    <span class="fph-dr__pr"{{ no_tr() }}>{% if r.is_as %}<em class="fph-as">AS</em> {% endif %}{% if r.rework_active %}<em class="fph-rwk">{{ T('수정 제작') }}</em> {% endif %}{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{% if r.has_changes and r.change_head %}<em>{{ r.change_head }}{{ fph_more_btn(r) }}</em> · {% endif %}{{ r.v3_product_label or T('품목 없음') }}{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
+    <span class="fph-dr__pr"{{ no_tr() }}>{{ work_line(r.hold) }}{% if r.is_as %}<em class="fph-as">AS</em> {% endif %}{% if r.rework_active %}<em class="fph-rwk">{{ T('수정 제작') }}</em> {% endif %}{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{% if r.has_changes and r.change_head %}<em>{{ r.change_head }}{{ fph_more_btn(r) }}</em> · {% endif %}{{ r.v3_product_label or T('품목 없음') }}{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
     {%- if r.has_changes and r.change_more %}<span class="fph-dr__more"{{ no_tr() }} data-foms-home-more-list hidden>{% for t in r.change_more %}<em>{{ t }}</em>{% endfor %}</span>{% endif %}
   </span>
   {#- 칸 = 네모 + 아래 사람 이름(G7 · G8 — 이름이 없는 줄만 지금처럼 공정 이름). 완료 네모 안 체크는 찾기 탭 칸(home_all.html)과 같은 그림(UI 평가 D4) #}
@@ -59,7 +59,7 @@
 </a>
 {% endmacro %}
 {# 작은 칸. 시공일이 맨 앞이라 좁아도 잘리지 않는다. 상차일과 희망일 표는 이름 뒤에 둔다. 표 둘이 앞에 서면 이름이 한 글자로 줄어든다. #}
-{% macro fph_cx_tag(r) -%}{% if r.item_cancel_short %}<em class="fph-rwk">{{ r.item_cancel_short }}</em>{% endif %}{%- endmacro %}
+{% macro fph_cx_tag(r) -%}{{ work_tag(r.hold) }}{% if r.item_cancel_short %}<em class="fph-rwk">{{ r.item_cancel_short }}</em>{% endif %}{%- endmacro %}
 {% macro fph_chip(r, done, extra='', tail=None) %}
 <a class="fph-wi{% if done %} is-done{% endif %}{% if r.ship_mark or r.sep %} has-ship{% endif %}{% if r.has_changes %} is-chg{% endif %}{% if r.home_focus %} is-focus{% endif %}{% if extra %} {{ extra }}{% endif %}" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id, day=(r.date_group or {}).day or none) }}">{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm"{{ no_tr() }}>{{ r.customer_name }}</b>{{ fph_cx_tag(r) }}<small{{ no_tr(tail is none and r.v3_product_label) }}>#{{ r.id }} · {{ tail if tail is not none else (r.v3_product_label or T(r.home_stage)) }}</small>{{ fph_ship(r, false) }}{{ fph_sep(r) }}</a>
 {% endmacro %}

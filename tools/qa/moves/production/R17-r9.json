@@ -53,7 +53,6 @@
     "foms/services/production/sync_blocks.py:DONE_WHY",
     "foms/services/production/sync_blocks.py:stage_block",
     "foms/services/production/sync_blocks.py:DONE_BLOCK",
-    "foms/services/production/sync_blocks.py:_hold_on",
     "foms/services/production/sync_blocks.py:drawing_keys",
     "foms/services/production/sync_blocks.py:order_sync_block",
     "foms/services/production/sync_blocks.py:CACHE_SIZE",

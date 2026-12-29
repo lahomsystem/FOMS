@@ -77,6 +77,7 @@ from foms.areas.production_base.service.steps import (
     rework_pick,
 )
 from foms.core.clock import now_utc_naive
+from foms.services.order_hold.work import drawing_hold
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import file_successor
 from foms.services.orders.drawing_fix_requests import can_request_people
@@ -262,6 +263,7 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
     chg = change_tag(alerts)  # 원래 도면으로 돌아간 줄뿐이면 빈 글. 다시 시작 카드는 '도면'을 뺀 restart_chg 를 쓴다
     return {
         "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(chg), "chg_text": chg, "restart_chg": restart_tag(alerts),
+        "hold": drawing_hold(row.get("hold"), sd, entry), "hold_key": (row.get("hold") or {}).get("key", ""),
         "cancel_tag": row.get("item_cancel_tag") or "",  # 품목 취소 표. 확인을 눌렀어도 늘 보인다
         # 시공일 표(home_date_macros.fph_due)에 쓰는 값
         "day_label": row.get("day_label") or "", "day_sub": row.get("day_sub") or "", "day_is_today": bool(row.get("day_is_today")),

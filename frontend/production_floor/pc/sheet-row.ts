@@ -43,6 +43,7 @@ function nameNode(row: PartRow): HTMLElement {
   const name = el('p', 'fpc-sheet__nm');
   name.append(el('b', '', row.label), raw(el('span', '', row.item)));
   if (row.factory_label) name.append(el('em', `foms-fac foms-fac--${row.factory === 2 ? 2 : 1}`, row.factory_label));
+  if (row.hold) name.append(Object.assign(el('span', 'foms-hold-tag', '보류'), { title: row.hold }));
   return name;
 }
 

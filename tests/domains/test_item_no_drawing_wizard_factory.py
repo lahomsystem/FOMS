@@ -57,7 +57,7 @@ def test_production_first_item_drops_only_when_asked():
 
 
 def test_factory_card_row_label_spec_and_material_skip_the_marked_item():
-    order = SimpleNamespace(id=1, is_erp_order=True, structured_data=_sd(), erp_stage_code="PRODUCTION", is_self_measurement=False)
+    order = SimpleNamespace(id=1, status="PRODUCTION", is_erp_order=True, structured_data=_sd(), erp_stage_code="PRODUCTION", is_self_measurement=False)
     row = _enrich_one_production_order(order, _sd(), "제작대기", 0, {})
     assert row["v3_product_label"] == "슬라이딩, 붙박이"
     assert "2400" in row["v3_spec_display"]

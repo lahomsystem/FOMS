@@ -20,6 +20,8 @@ from foms.core.order_doc import read_doc
 from foms.services.erp_display import _erp_alerts, _erp_has_media, self_measurement_four_checks_done
 from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
+from foms.services.order_hold.listing import settle_alerts
+from foms.services.order_hold.work import work_hold
 from foms.services.orders.board_state_display import construction_display_stage
 from foms.services.orders.item_construction_view import production_split_listed
 from foms.services.orders.manager_names import manager_label_from_parties
@@ -118,7 +120,8 @@ def _row_dto(
         "customer_name": customer.get("name") or "-",
         "address": site.get("address_full") or site.get("address_main") or "-",
         "stage": stage,
-        "alerts": _erp_alerts(order, structured_data, attachments_count),
+        "hold": work_hold(structured_data, order.status),  # 막지 않고 알려만 주는 보류. 스위치가 꺼져 있으면 None
+        "alerts": settle_alerts(_erp_alerts(order, structured_data, attachments_count), structured_data, order.status),
         "has_media": _erp_has_media(order, attachments_count),
         "attachments_count": attachments_count,
         "orderer_name": ((parties.get("orderer") or {}).get("name") or "").strip() or None,

@@ -32,6 +32,7 @@ from foms.areas.production_steps.queries.orders import (
 )
 from foms.core.order_doc import read_doc
 from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.order_hold.access import enabled as hold_stays
 from foms.services.orders.drawing_factory import has_second_factory
 from foms.services.orders.hold_axis_release import reproject_legacy_status
 from models import Order, OrderEvent
@@ -59,7 +60,7 @@ def apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
                                reason: str, run_id: Any) -> None:
     """제작 시작 취소에 딸린 정리와 기록을 같은 트랜잭션에서 남긴다. 단계는 생산 그대로다.
 
-    수정 제작 표시와 걸린 보류를 풀고, 풀었는지는 ``PRODUCTION_CANCELLED`` 사건에 적는다. 전이 엔진을 거치지 않아
+    수정 제작 표시와 걸린 보류를 풀고(주문 보류를 켜면 보류는 그대로 두고), 풀었는지는 ``PRODUCTION_CANCELLED`` 사건에 적는다. 전이 엔진을 거치지 않아
     단계 알림은 나가지 않는다. ``run_id`` 는 이번에 닫은 제작 회차이고, 없었으면 None 이다.
     """
     sd = copy.deepcopy(read_doc(order.structured_data))
@@ -76,7 +77,8 @@ def apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
         if isinstance(rework, dict):
             rework_cleared = bool(rework.get("active"))
             rework["active"] = False
-        if hold_active(sd)[0]:  # 보류 해제 사건은 따로 남기지 않는다. 아래 취소 사건에 적는다.
+        # 주문 보류를 켜면 되돌려도 보류는 남는다. 사람이 풀어야 풀린다.
+        if hold_active(sd)[0] and not hold_stays():  # 보류 해제 사건은 따로 남기지 않는다. 아래 취소 사건에 적는다.
             hold_axis_released = release_hold_in_sd(sd, db, order, user_id, None, user.name if user else None)
             hold_released = True
             floor_alarm.note(db, "hold_released", order.id, user)

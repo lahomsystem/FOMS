@@ -26,6 +26,8 @@ export interface OrderBlock {
   all?: Block | null;
   /** 이 주문의 지금 도면 목록. */
   dkeys?: unknown;
+  /** 보류 표와 까닭. 보류하지 않았으면 빈 글이고, 주문 보류를 쓰지 않으면 없다. */
+  hold?: string;
 }
 
 export interface Synced {

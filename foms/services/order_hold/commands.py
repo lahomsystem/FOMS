@@ -10,7 +10,14 @@ from foms.core.clock import now_utc_naive
 from foms.core.order_doc import editing, execute_order_mutation, lock_order_row, read_doc
 from foms.services.order_hold.access import is_owned_by_partner
 from foms.services.order_hold.badge import match_badge
-from foms.services.order_hold.dates import can_set_date, clear_order_date, set_item_dates, set_order_date
+from foms.services.order_hold.dates import (
+    DATE_BY_OFFICE,
+    can_set_date,
+    clear_order_date,
+    may_move_date,
+    set_item_dates,
+    set_order_date,
+)
 from foms.services.order_hold.items import held_lines, names_of, pick_lines, set_held_lines
 from foms.services.order_hold.owners import owner_to_save
 from foms.services.order_hold.reasons import can_hold, stage_of
@@ -25,7 +32,7 @@ from foms.services.order_hold.schemas import (
     ReleaseAsk,
     WaitAsk,
 )
-from foms.services.order_hold.scope import ALL, NONE, SOME, hold_scope, read_hold_doc, status_text
+from foms.services.order_hold.scope import ALL, NONE, SOME, hold_scope, read_hold_doc, status_text, with_badge
 from foms.services.order_hold.settle import Actor, add_history, settle_status
 from foms.services.orders.construction_schedule import ScheduleWrite
 from foms.services.orders.item_construction_done import ItemLine, item_lines, order_construction_dates
@@ -34,10 +41,15 @@ from foms.services.orders.state_axes import read_hold
 from models import Order, OrderEvent
 
 
+def _held_doc(order: Order) -> dict[str, Any]:
+    """보류를 읽을 주문 문서. 공장 화면의 보류만 켜져 있는 옛 주문도 보류로 읽힌다."""
+    return with_badge(read_doc(order.structured_data), order.status)
+
+
 def _lock(db: Any, order_id: int, version: int, is_held: bool) -> Order:
     """주문을 잠그고, 창을 연 뒤에 바뀌지 않았는지 본다."""
     order = lock_order_row(db, order_id)
-    if order is None or order.mutation_version != version or (hold_scope(order.structured_data, order.status) != NONE) != is_held:
+    if order is None or order.mutation_version != version or (hold_scope(_held_doc(order), order.status) != NONE) != is_held:
         raise HoldChanged
     return order
 
@@ -45,6 +57,11 @@ def _lock(db: Any, order_id: int, version: int, is_held: bool) -> Order:
 def _check_partner_owns(order: Order, actor: Actor) -> None:
     if actor.is_partner and not is_owned_by_partner(order.structured_data, order.partner_org_id):
         raise HoldRefused("본사에서 확인하는 보류입니다. 본사에 말씀해 주세요.")
+
+
+def _check_date_right(actor: Actor, moves_date: bool) -> None:
+    if moves_date and not may_move_date(actor.user, actor.is_partner):
+        raise HoldInputError(DATE_BY_OFFICE)
 
 
 def _hash(*parts: Any) -> str:
@@ -93,6 +110,7 @@ def put_on_hold(db: Any, order_id: int, actor: Actor, ask: HoldAsk) -> list[Sche
         HoldInputError: 고를 수 없는 제품이나 담당이다.
     """
     order = _lock(db, order_id, ask.version, is_held=False)
+    _check_date_right(actor, ask.clears_date)
     if not can_hold(order, actor.is_partner):
         raise HoldRefused("완료한 주문은 보류할 수 없습니다.")
     sd = read_doc(order.structured_data)
@@ -126,13 +144,13 @@ def keep_waiting(db: Any, order_id: int, actor: Actor, ask: WaitAsk) -> None:
     """
     order = _lock(db, order_id, ask.version, is_held=True)
     _check_partner_owns(order, actor)
-    sd, before = read_doc(order.structured_data), status_text(order)
+    sd, before = _held_doc(order), status_text(order)
     lines = held_lines(sd, order.status) if ask.items is None else pick_lines(item_lines(sd), ask.items)
 
     def write() -> None:
         with editing(order) as doc:
             workflow = doc.setdefault("workflow", {})
-            hold = workflow["hold"] = {"reason": None, "stage": stage_of(order), **read_hold_doc(doc), "active": True,
+            hold = workflow["hold"] = {"reason": None, "stage": stage_of(order), **read_hold_doc(sd), "active": True,
                                        "check_date": ask.check_date, "status_before": before}
             if ask.memo is not None:
                 hold[actor.memo_key] = ask.memo
@@ -158,8 +176,9 @@ def release(db: Any, order_id: int, actor: Actor, ask: ReleaseAsk) -> list[Sched
     """
     order = _lock(db, order_id, ask.version, is_held=True)
     _check_partner_owns(order, actor)
-    sd, was_whole = read_doc(order.structured_data), hold_scope(order.structured_data, order.status) == ALL
-    held = held_lines(sd, order.status)
+    _check_date_right(actor, ask.date is not None)
+    sd = _held_doc(order)
+    was_whole, held = hold_scope(sd, order.status) == ALL, held_lines(sd, order.status)
     freed = pick_lines(held, ask.items)
     left = [line for line in held if line not in freed]
     if left:
@@ -180,10 +199,10 @@ def release(db: Any, order_id: int, actor: Actor, ask: ReleaseAsk) -> list[Sched
 
 def _keep_only(order: Order, actor: Actor, left: list[ItemLine]) -> None:
     """``left`` 만 멈춘 채로 둔다. 주문 전체 보류에서 제품 하나만 풀면 나머지는 일부 보류가 된다."""
-    before = status_text(order)
+    before, kept = status_text(order), read_hold_doc(_held_doc(order))
     with editing(order) as doc:
         workflow = doc.setdefault("workflow", {})
-        hold = workflow["hold"] = {"reason": None, "stage": stage_of(order), **read_hold_doc(doc), "active": True}
+        hold = workflow["hold"] = {"reason": None, "stage": stage_of(order), **kept, "active": True}
         set_held_lines(doc, hold, left)
         match_badge(doc, actor.user.name)
     settle_status(order, before)

@@ -71,23 +71,24 @@ def change_hold(db: Any, order_id: int, user_id: Any, active: bool, reason: str,
     )
 
 
-def record_hold(db: Any, order: Order, user: Any, user_id: Any, active: bool, reason: str,
-                replayed: bool) -> dict[str, Any]:
+def record_hold(db: Any, order: Order, user: Any, active: bool, reason: str, replayed: bool,
+                written: dict[str, Any] | None) -> dict[str, Any]:
     """전이 뒤에 생산 배지 · 현장 알람 · 감사를 남기고 답에 실을 보류 값을 준다.
 
-    같은 키로 다시 온 요청(``replayed``)이면 배지와 알람은 건너뛰고 지금 저장된 값을 읽는다.
+    같은 키로 다시 온 요청(``replayed``)이면 배지와 알람은 건너뛰고 지금 저장된 값을 읽는다. ``written`` 은 새 보류 규칙이
+    배지까지 이미 적었을 때의 값이다.
     """
     if replayed:
         hold = hold_active(read_doc(order.structured_data))[1] or {
             "active": active, "reason": reason if active else "", "at": None, "by_name": None,
         }
     else:
-        hold = _mirror_workflow_hold_to_production(order, active, reason, user)
+        hold = written or _mirror_workflow_hold_to_production(order, active, reason, user)
         floor_alarm.note(db, "hold" if active else "hold_released", order.id, user, reason=reason)
     audit_production(
         order,
         "PRODUCTION_HOLD_SET" if active else "PRODUCTION_HOLD_RELEASED",
-        user_id, note=reason or None, extra={"active": active, "reason": reason or None},
+        user.id if user else None, note=reason or None, extra={"active": active, "reason": reason or None},
     )
     return hold
 

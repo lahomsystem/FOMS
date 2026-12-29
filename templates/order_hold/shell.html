@@ -1,3 +1,3 @@
 {#- 주문 보류 창이 붙는 자리. 창과 알림은 스크립트가 그린다. 단계를 옮기는 단추는 옆 칸(?pane=1)에도 있어 거기에도 싣는다. -#}
-<div id="order-hold-root" data-side="staff" data-api="/api/orders/" hidden></div>
+<div id="order-hold-root" data-side="{{ hold_side or 'staff' }}" data-api="{{ '/api/partner/orders/' if hold_side == 'partner' else '/api/orders/' }}" hidden></div>
 <script type="module" src="{{ asset_url('dist/order-hold.js') }}"></script>

@@ -1,5 +1,5 @@
 {# 남은 공정 탭(태블릿).
-#}{# 공정마다 탭이 있고 그 공정을 할 차례인 주문만 줄로 보인다. 가로 태블릿에서는 오른쪽에 판이 있어 줄을 누르면 판이 바뀐다. #}{% from 'production_floor/partials/home_date_macros.html' import home_href, fph_ship, fph_wish_md %}
+#}{# 공정마다 탭이 있고 그 공정을 할 차례인 주문만 줄로 보인다. 가로 태블릿에서는 오른쪽에 판이 있어 줄을 누르면 판이 바뀐다. #}{% from 'production_floor/partials/home_date_macros.html' import home_href, fph_ship, fph_wish_md %}{% from 'order_hold/work_marks.html' import work_line %}
 {% set _on = step_pin or (queues.queues[0].key if queues.queues else '') %}<div class="fph-steptabs" role="tablist" aria-label="{{ T('공정') }}"{% if step_pin %} data-foms-home-step-pin="{{ step_pin }}"{% endif %}{% if step_panel %} data-foms-step-base="{{ home_href('steps') }}"{% endif %}>
   {% for q in queues.queues %}
   <button type="button" class="fph-steptab{% if q.key == _on %} is-on{% endif %}" role="tab" data-foms-home-steptab="{{ q.key }}" aria-selected="{{ 'true' if q.key == _on else 'false' }}" aria-controls="fph-q-{{ q.key }}">{{ T(q.label) }} <small>{{ q.count }}</small></button>
@@ -12,7 +12,7 @@
     <span class="fph-qr__n">{{ loop.index }}</span>
     <a class="fph-qr__who" href="{% if step_panel %}{{ home_href('steps', order=r.id) }}" data-foms-erp-no-shell="1" data-foms-step-sheet="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}{% else %}{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}{% endif %}">
       <div class="fph-qr__ln"><b{{ no_tr() }}>{{ r.customer_name }} <small>#{{ r.id }}</small></b>{% if step_panel and r.hold_active %}<span class="fph-qr__holdtag">{{ T('보류') }}</span>{% elif step_panel and r.revise_block %}<span class="fph-qr__holdtag">{{ r.revise_block.text }}</span>{% elif step_panel and r.step_block %}<span class="fph-qr__holdtag is-{{ r.step_block.kind }}">{{ r.step_block.text | factory_chips }}</span>{% endif %}{% if r.by_parts %}<span class="fph-qr__by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ T(p.label) }}</i> {{ p.name | no_tr }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}</div>
-      <span>{% if r.item_cancel_tag %}<em class="fph-rwk"{{ no_tr() }}>{{ r.item_cancel_tag }}</em> {% endif %}{% if r.v3_product_label %}{{ r.v3_product_label | no_tr }}{% else %}{{ T('품목 없음') }}{% endif %}{% if r.v3_material %} · {{ r.v3_material | no_tr }}{% endif %}{% if r.has_changes and r.change_line %} · <em{{ no_tr() }}>{{ r.change_line }}</em>{% endif %}</span>
+      <span>{{ work_line(r.hold) }}{% if r.item_cancel_tag %}<em class="fph-rwk"{{ no_tr() }}>{{ r.item_cancel_tag }}</em> {% endif %}{% if r.v3_product_label %}{{ r.v3_product_label | no_tr }}{% else %}{{ T('품목 없음') }}{% endif %}{% if r.v3_material %} · {{ r.v3_material | no_tr }}{% endif %}{% if r.has_changes and r.change_line %} · <em{{ no_tr() }}>{{ r.change_line }}</em>{% endif %}</span>
     </a>
     {%- set _ld = r.ship_mark.sub if r.ship_mark and r.ship_mark.sub else '' %}
     {%- set _past = not _ld and r.day_sub and (r.day_sub.endswith('지남') or r.day_past) %}

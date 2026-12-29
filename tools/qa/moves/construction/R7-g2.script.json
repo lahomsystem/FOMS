@@ -21,8 +21,8 @@
         "static/js/construction/foms-complete-gate.js:resetSheet",
         "static/js/construction/foms-complete-gate.js:openSheet as openCompleteGate",
         "static/js/construction/foms-complete-gate.js:closeSheet",
-        "static/js/construction/foms-complete-gate.js:@569 as onClick",
-        "static/js/construction/foms-complete-gate.js:@613 as onKey"
+        "static/js/construction/foms-complete-gate.js:@570 as onClick",
+        "static/js/construction/foms-complete-gate.js:@614 as onKey"
       ]
     },
     "frontend/construction_home/gate/drag.ts": {
@@ -50,7 +50,7 @@
         "static/js/construction/foms-complete-gate.js:isVideo",
         "static/js/construction/foms-complete-gate.js:directUploadOn",
         "static/js/construction/foms-complete-gate.js:handlePhotoUpload as addPhotos",
-        "static/js/construction/foms-complete-gate.js:@598 as onPhotoPicked"
+        "static/js/construction/foms-complete-gate.js:@599 as onPhotoPicked"
       ]
     },
     "frontend/construction_home/gate/signature.ts": {
@@ -61,8 +61,8 @@
         "static/js/construction/foms-complete-gate.js:saveSignature",
         "static/js/construction/foms-complete-gate.js:activeCanvas as drawing",
         "static/js/construction/foms-complete-gate.js:canvasPoint",
-        "static/js/construction/foms-complete-gate.js:@529 as startStroke",
-        "static/js/construction/foms-complete-gate.js:@552 as continueStroke",
+        "static/js/construction/foms-complete-gate.js:@530 as startStroke",
+        "static/js/construction/foms-complete-gate.js:@553 as continueStroke",
         "static/js/construction/foms-complete-gate.js:endStroke"
       ]
     },

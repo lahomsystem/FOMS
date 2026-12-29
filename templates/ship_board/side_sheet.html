@@ -2,13 +2,14 @@
    여기서 시공시간과 현장 메모를 고친다. 시공자는 표의 시공자 칸에서 정하므로 읽기만 한다.
    금액은 싣지 않는다. #}
 {# 시공일 변경 배지. PC 표 · 태블릿 표와 같은 매크로를 쓴다. #}
-{% from 'ship_board/row_change.html' import render_shipment_change_badge %}{% from 'ship_board/row_ready.html' import ready_section %}{% from 'ship_board/row_load.html' import load_pick, load_both, load_chip, load_head %}
+{% from 'ship_board/row_change.html' import render_shipment_change_badge %}{% from 'order_hold/work_marks.html' import work_item_tag, work_line %}{% from 'ship_board/row_ready.html' import ready_section %}{% from 'ship_board/row_load.html' import load_pick, load_both, load_chip, load_head %}
 {# 고칠 수 있는 사람에게만 적는 칸을 연다. 나머지는 읽기만 한다. #}
 {% set _sheet_edit = can_edit_shipment|default(false, true) %}
 {% set _addr = order.address or '' %}
 <div class="foms-ship-sheet" data-order-id="{{ order.id }}">
   <div class="foms-ship-sheet__titlebar">
     <div class="foms-ship-sheet__head">{{ customer_name }}{% if is_as %} <span class="foms-ship-sheet__as">AS</span>{% endif %}</div>
+    {%- set _hold = hold_of(order) if flag_order_hold else none %}{{ work_line(_hold) }}
     <div class="foms-ship-sheet__count">#{{ order.id }}{% if construction_date %} · {{ construction_date[5:7]|int }}/{{ construction_date[8:10]|int }} {{ 'AS 방문' if is_as else '출고' }}{% endif %}</div>{% if load_text %}{# 두 공장에서 나눠 싣는 주문에만 나온다. #}<div class="foms-ship-sheet__count foms-load-split" data-ship-load>{{ load_text | factory_line_chips }}</div><link rel="stylesheet" href="{{ asset_url('css/components/foms-factory-chip.css') }}"><link rel="stylesheet" href="{{ asset_url('dist/ship-board-load.css') }}">{% endif %}
   </div>
   {# 시공자를 정하기 전에 시공일이 바뀐 것을 먼저 보게 맨 위에 둔다. #}
@@ -62,7 +63,7 @@
     {%- set _w = it|item_spec_w300 %}
     {%- set _qty = it.get('quantity') %}
     <div class="foms-ship-sheet__item">
-      <span class="foms-ship-sheet__item-name">{{ (item_factory[loop.index0] if item_factory else none) | factory_item_chips }}{{ ((it.get('product_name') or '')|strip_product_w) or '-' }}</span>
+      <span class="foms-ship-sheet__item-name">{{ (item_factory[loop.index0] if item_factory else none) | factory_item_chips }}{{ work_item_tag(_hold, it.get('uid')) }}{{ ((it.get('product_name') or '')|strip_product_w) or '-' }}</span>
       <span class="foms-ship-sheet__item-spec">{% if _spec %}{{ _spec }}{% endif %}{% if _w %}{% if _spec %} · {% endif %}{{ _w }}자{% endif %}{% if _qty and _qty|string not in ('0', '1') %} · {{ _qty }}개{% endif %}</span>
       {%- if item_workers %}
       <div class="ship-iw-sheet">

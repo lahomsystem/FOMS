@@ -27,6 +27,8 @@ from foms.areas.production_marks.routes.answers import fail, ok, refuse_reader
 from foms.areas.production_marks.schemas.part_sheet import PC_MACROS
 from foms.core.db import get_db
 from foms.core.clock import get_today_kst
+from foms.services.order_hold.access import stops_work
+from foms.services.order_hold.work import mark_drawings, work_hold
 from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.orders.state_axes import read_main_stage
 from models import Order
@@ -85,12 +87,12 @@ def api_part_sheet():
         db.rollback()
         return fail(500, "READ_FAILED", "도면 목록을 받아 오지 못했어요. 잠시 뒤 다시 해 주세요.")
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    production = sd.get("production") if isinstance(sd.get("production"), dict) else {}
-    hold = production.get("hold") if isinstance(production.get("hold"), dict) else {}
     can_write = can_override_marks(user)
     # 관리자와 반장에게는 자기 공장 줄에만 단추를 준다.
-    sheet = build_part_sheet(sd, marks, part, hold_active=bool(hold.get("active")), viewer_id=getattr(user, "id", None),
+    sheet = build_part_sheet(sd, marks, part, hold_active=stops_work(sd), viewer_id=getattr(user, "id", None),
                              writable=writable_factories(user) if can_write else FACTORIES, lead=can_write)
+    hold = work_hold(sd, order.status)
+    mark_drawings(sheet["rows"], hold, sd)
     for row in sheet["rows"]:
         row["label"] = t("도면 {no}/{n}", lang, no=row["no"], n=row["of"])
         row["thumb"] = (url_for("erp_production_page.erp_production_part_thumb", order_id=order_id, key=row["key"])
@@ -101,6 +103,7 @@ def api_part_sheet():
             "me": getattr(user, "id", None), "has_run": has_run,
             "start_note": START_NOTE if in_production and not has_run else None,
             **sheet, **step_api_extras(sd, marks), **_row_html(order, sd, marks, starts, mat),
+            **({"hold": f"{hold['label']} · {hold['why']}"} if hold else {}),  # 창 머리에 보일 보류
             **confirm_extras(sd)}  # 막힌 도면이 있으면 [모두 완료 처리] 확인 창에 쓴다
     return ok(data)
 

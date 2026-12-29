@@ -30,6 +30,7 @@ from foms.areas.production_base.service.write_access import (
     can_write_production,
 )
 from foms.services.feature_flags import pointer_hint
+from foms.services.order_hold.access import stops_work
 from foms.areas.production_base.schemas.request_dates import all_construction_dates
 
 #: [고치기]를 켠 시각(epoch 초)을 담는 쿠키. 화면이 서버 시각을 받아 적는다. 경로는 /erp/production 이고 브라우저를 닫으면 사라진다.
@@ -224,12 +225,11 @@ def pc_row_view(order_id: int, sd: dict[str, Any], construction_date: Any, marks
 
     DB 는 읽지 않는다. ``marks`` 는 그 주문의 표시 줄 전부, ``ship`` 은 ``ship_dates.ship_fields(order, today)`` 다.
     """
-    production = sd.get('production') if isinstance(sd.get('production'), dict) else {}
-    hold = production.get('hold') if isinstance(production.get('hold'), dict) else {}
+    is_stopped = stops_work(sd)
     steps = production_home_steps(sd, mark_now=has_run)
-    big, sub, view = production_home_stage('PRODUCTION', has_run, steps, bool(hold.get('active')))
+    big, sub, view = production_home_stage('PRODUCTION', has_run, steps, is_stopped)
     row: dict[str, Any] = {
-        'id': order_id, 'structured_data': sd, 'construction_date': construction_date, 'hold_active': bool(hold.get('active')),
+        'id': order_id, 'structured_data': sd, 'construction_date': construction_date, 'hold_active': is_stopped,
         'home_steps': steps, 'home_has_run': has_run, 'run_started_at': run_started_at, 'home_stage': big,
         'home_stage_sub': sub, 'home_view': view, 'home_alerts': [], **(ship or {}),
     }

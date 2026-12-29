@@ -12,6 +12,8 @@ from foms.areas.production_base.service.production_home_read_model import (
 )
 from foms.core.memo import TimedMemo
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.order_hold.access import stops_work
+from foms.services.order_hold.work import hold_to_watch
 from foms.services.orders.drawing_fix import blocked
 from foms.services.orders.state_axes import read_main_stage
 
@@ -41,12 +43,6 @@ def stage_block(stage: Optional[str]) -> dict[str, str]:
 DONE_BLOCK = stage_block(_CONSTRUCTION)
 
 
-def _hold_on(sd: dict[str, Any]) -> bool:
-    production = sd.get("production") if isinstance(sd.get("production"), dict) else {}
-    hold = production.get("hold") if isinstance(production.get("hold"), dict) else {}
-    return bool(hold.get("active"))
-
-
 def drawing_keys(sd: Any) -> list[str]:
     """지금 확정 도면의 key 목록(저장된 순서). 화면은 이 값을 견주어 카드를 다시 그릴지 정한다."""
     return [str(entry["key"]) for entry in resolve_final_drawing_files(sd)]
@@ -56,7 +52,7 @@ def order_sync_block(sd: Any, status: Any = None, flat_stage: Any = None, *, lea
     """주문 하나의 지금 막힘 ``{all, keys, dkeys}``.
 
     ``all`` 은 주문 전체의 막힘 칸이고 없으면 None 이다. ``keys`` 는 따로 막힌 도면의 ``{도면 key: 칸}``, ``dkeys`` 는 지금 확정 도면의
-    key 목록이다. ``dkeys`` 는 어느 단계에서나 준다.
+    key 목록이다. ``dkeys`` 는 어느 단계에서나 준다. 주문 보류를 켜면 ``hold`` 에 보류 글을 싣는다. 이 글이 달라지면 화면을 다시 받는다.
 
     Args:
         sd: 주문의 ``structured_data``.
@@ -66,20 +62,20 @@ def order_sync_block(sd: Any, status: Any = None, flat_stage: Any = None, *, lea
     """
     sd = sd if isinstance(sd, dict) else {}
     stage = read_main_stage(SimpleNamespace(structured_data=sd, status=status, is_erp_order=True))
-    dkeys = drawing_keys(sd)
+    seen = {"dkeys": drawing_keys(sd), **hold_to_watch(sd, status)}
     if stage != _PRODUCTION:
-        return {"all": stage_block(stage or flat_stage), "keys": {}, "dkeys": dkeys}
-    row = {"hold_active": _hold_on(sd), "structured_data": sd}
+        return {"all": stage_block(stage or flat_stage), "keys": {}, **seen}
+    row = {"hold_active": stops_work(sd), "structured_data": sd}
     whole = order_block(row, lead=lead)
     if whole is not None:
-        return {"all": whole, "keys": {}, "dkeys": dkeys}
+        return {"all": whole, "keys": {}, **seen}
     fix = blocked(sd)
     keys = {}
     for entry in resolve_final_drawing_files(sd):
         block = order_block(row, entry, fix=fix, lead=lead)
         if block is not None:
             keys[entry["key"]] = block
-    return {"all": None, "keys": keys, "dkeys": dkeys}
+    return {"all": None, "keys": keys, **seen}
 
 
 #: 캐시에 두는 최대 개수. 넘치면 가장 오래 쓰지 않은 것부터 버린다. 하나가 1KB 안쪽이라 모두 2MB 를 넘지 않는다.

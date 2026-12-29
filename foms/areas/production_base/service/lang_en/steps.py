@@ -9,7 +9,8 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "받는 중이에요…": "Loading…", "다시 해 보기": "Try again",
     # 오른쪽 판
     "도면 크게 보기": "View drawing large", "눌러서 크게": "Tap to enlarge", "색": "Color", "앞 공정": "Previous step",
-    "다음 공정": "Next step", "보류 해제": "Release hold", "보류 걸기": "Put on hold", "불량 알리기": "Report a defect", "불량 사유": "Defect reason",
+    "{name} 보류 중": "{name} on hold", "{n}일째": ("{n} day", "{n} days"), "오늘부터": "from today",
+    "다음 공정": "Next step", "보류 해제": "Release hold", "보류 풀기": "Release hold", "보류 걸기": "Put on hold", "불량 알리기": "Report a defect", "불량 사유": "Defect reason",
     "최근 불량": "Last defect", "끝내면 다음은": "Next after this",
     "제작 시작함": "Production started", "손잡이 {handle}": "Handle {handle}", "{label} · 파일": "{label} · file",
 }

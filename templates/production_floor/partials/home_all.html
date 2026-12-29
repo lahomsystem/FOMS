@@ -1,6 +1,6 @@
 {# 전체 주문 탭(태블릿).
 #}{# 시공일 순서로 한 줄씩, 날짜마다 접고 편다. 묶음 머리가 화면 밖으로 굴러가도 날이 보이게 줄마다 시공일 표를 붙인다. #}
-{% from 'production_floor/partials/home_date_macros.html' import fph_due, fph_ship, fph_why %}
+{% from 'production_floor/partials/home_date_macros.html' import fph_due, fph_ship, fph_why %}{% from 'order_hold/work_marks.html' import work_line %}
 {% set _open_n = groups | selectattr('is_open') | list | length %}
 <div class="foms-prod-home__filters">
   <div class="foms-prod-home__tabs" role="group" aria-label="{{ T('보기') }}">
@@ -39,7 +39,7 @@
       <span class="foms-prod-home__stage"><b>{{ r.stage_text or r.stage_none or r.home_stage }}</b><span>{{ r.home_stage_sub }}</span></span>
       <span class="foms-prod-home__who">
         <span class="foms-prod-home__name"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>
-        <span class="foms-prod-home__pr">{{ fph_ship(r) }}{% if r.is_as %}<em class="fph-as">AS</em> {% endif %}{% if r.item_cancel_tag %}<em class="fph-rwk"{{ no_tr() }}>{{ r.item_cancel_tag }}</em> {% endif %}<b{{ no_tr(r.v3_product_label) }}>{{ r.v3_product_label or T('품목 없음') }}</b>{% if r.v3_spec_display %} · {{ r.v3_spec_display | no_tr }}{% endif %}{% if r.v3_material %} · {{ r.v3_material | no_tr }}{% endif %}</span>
+        <span class="foms-prod-home__pr">{{ fph_ship(r) }}{{ work_line(r.hold) }}{% if r.is_as %}<em class="fph-as">AS</em> {% endif %}{% if r.item_cancel_tag %}<em class="fph-rwk"{{ no_tr() }}>{{ r.item_cancel_tag }}</em> {% endif %}<b{{ no_tr(r.v3_product_label) }}>{{ r.v3_product_label or T('품목 없음') }}</b>{% if r.v3_spec_display %} · {{ r.v3_spec_display | no_tr }}{% endif %}{% if r.v3_material %} · {{ r.v3_material | no_tr }}{% endif %}</span>
         {% if r.has_changes and r.change_line %}
         <span class="foms-prod-home__chg"{{ no_tr() }}>{{ r.change_line }}</span>
         {% elif r.home_view == 'wait' and r.dw_blocker %}

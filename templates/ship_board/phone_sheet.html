@@ -1,6 +1,6 @@
 {#- 휴대폰에서 줄을 누르면 아래에서 올라오는 세부 창. 목록은 이 값을 미리 읽지 않고, 누를 때 받아 온다.
     시공팀에게는 할 일 단추 · [QR 라벨] · 아래 단추 줄을 보이지 않는다. 관리자는 시공팀이어도 모두 본다. -#}
-{%- from 'ship_board/row_change.html' import render_shipment_change_badge -%}
+{%- from 'ship_board/row_change.html' import render_shipment_change_badge -%}{% from 'order_hold/work_marks.html' import work_line %}
 {%- from 'ship_board/row_ready.html' import ready_section -%}
 {%- from 'ship_board/row_load.html' import load_pick, load_both, load_all, load_chip, load_head -%}
 {%- from 'ship_board/row_paid.html' import paid_badge, pay_attr -%}
@@ -13,6 +13,7 @@
     <div class="ship-ph-sheet__top">
       <div class="ship-ph-sheet__who">
         <h3 class="ship-ph-sheet__name">{{ customer_name }}{{ paid_badge(_p.paid) }}{% if is_as %}<span class="ship-ph-as">AS 방문</span>{% endif %}{% for k, label in _p.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}{% if _p.urgent %}<span class="ship-ph-urgent">긴급</span>{% endif %}</h3>
+        {{- work_line(hold_of(order) if flag_order_hold else none) }}
         <p class="ship-ph-sheet__sub">{% if _p.day %}{{ _p.day.md }} {{ _p.day.wd }}{% if not is_as %} 출고{% endif %} · {% endif %}{% if _p.orderer %}{{ _p.orderer }} · {% endif %}{{ order.id }}{% if _p.separate %} · 건수 제외{% endif %}{% if _p.load_mark %} · {{ _p.load_mark }}{% endif %}</p>
       </div>
       <button type="button" class="ship-ph-sheet__ic foms-tl-trigger" data-foms-tl-open="{{ order.id }}" aria-label="주문 진행 타임라인 열기"><i class="fas fa-timeline" aria-hidden="true"></i></button>

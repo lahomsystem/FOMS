@@ -1,4 +1,4 @@
-{# 휴대폰의 현장 카드.
+{% from 'order_hold/work_marks.html' import work_line %}{# 휴대폰의 현장 카드.
 #}{#- 휴대폰 첫 화면의 현장 카드 하나.
     card = service/phone_home.py 의 build_day_cards 가 만든 카드.
     can = 시공 단추를 누를 권한. can_act_construction 이 있으면 그것을, 없으면 can_edit_erp 를 본다.
@@ -28,7 +28,7 @@
     <span class="fld-rv__badge fld-rv__badge--count">재시공 {{ rm.no }}회</span>
     <span class="fld-rv__time">{{ (rm.visit_time or '')|trim or card.time_text or '시간 미정' }}</span>
   </div>
-  <a class="fld-rv__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }} 고객{% if card.product %} · {{ card.product }}{% endif %}</a>
+  <a class="fld-rv__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }} 고객{% if card.product %} · {{ card.product }}{% endif %}</a>{{ work_line(card.hold) }}
   {%- if card.address %}
   <p class="fld-rv__addr">{{ card.address }}</p>
   {%- endif %}
@@ -92,7 +92,7 @@
     {%- if compact and card.as_label and not card.as_visit %}<span class="fld-badge fld-badge--alert" data-fld-as-chip>{{ card.as_label }}</span>{% endif %}
     <span class="fld-card__no">#{{ _id }}</span>
   </div>
-  <a class="fld-card__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }}</a>
+  <a class="fld-card__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }}</a>{{ work_line(card.hold) }}
   {%- if card.address %}
   <p class="fld-card__addr">{{ card.address }}</p>
   {%- endif %}

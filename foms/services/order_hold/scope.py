@@ -8,9 +8,24 @@ from __future__ import annotations
 from typing import Any
 
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.feature_flags import env_bool
 
 ALL, SOME, NONE = "all", "some", "none"
 ON_HOLD = "ON_HOLD"
+_OPEN_AS = ("RECEIVED", "IN_PROGRESS")
+
+
+def enabled() -> bool:
+    """스위치 ``FOMS_ORDER_HOLD`` 를 켰는지. 기본은 꺼짐이다."""
+    return env_bool("FOMS_ORDER_HOLD", False)
+
+
+def keeps_as_text(as_status: str) -> bool:
+    """전체를 보류해도 ``order.status`` 에 AS 글을 남기는지.
+
+    출고 · 생산의 AS 목록은 이 글로 주문을 찾는다. 보류로 덮으면 방문할 날이 잡힌 AS 가 목록에서 사라진다.
+    """
+    return enabled() and as_status in _OPEN_AS
 
 
 def read_hold_doc(sd: Any) -> dict[str, Any]:
@@ -18,6 +33,13 @@ def read_hold_doc(sd: Any) -> dict[str, Any]:
     workflow = sd.get("workflow") if isinstance(sd, dict) else None
     hold = workflow.get("hold") if isinstance(workflow, dict) else None
     return hold if isinstance(hold, dict) and hold.get("active") else {}
+
+
+def factory_badge(sd: Any) -> dict[str, Any]:
+    """공장 화면에 켜져 있는 보류(``production.hold``). 꺼져 있으면 빈 dict 다."""
+    production = sd.get("production") if isinstance(sd, dict) else None
+    badge = production.get("hold") if isinstance(production, dict) else None
+    return badge if isinstance(badge, dict) and badge.get("active") else {}
 
 
 def held_uids(sd: Any) -> list[str]:
@@ -34,6 +56,15 @@ def hold_scope(sd: Any, status: Any = None) -> str:
     if held_uids(sd):
         return SOME
     return ALL if read_hold_doc(sd) or status == ON_HOLD else NONE
+
+
+def with_badge(sd: dict[str, Any], status: Any) -> dict[str, Any]:
+    """공장 화면의 보류만 켜져 있는 옛 주문이면, 그 까닭을 주문 보류처럼 읽을 수 있게 바꾼 사본. 그 밖에는 받은 문서 그대로다."""
+    badge = factory_badge(sd)
+    if not badge or hold_scope(sd, status) != NONE:
+        return sd
+    workflow = sd.get("workflow")
+    return {**sd, "workflow": {**(workflow if isinstance(workflow, dict) else {}), "hold": {**badge, "held_at": badge.get("at")}}}
 
 
 def status_text(order: Any) -> Any:

@@ -25,6 +25,7 @@
   var SOCKET_WAIT_MAX = 40;
   var seen = {}; // 주문 id → 지금까지 본 도면 key 목록(JSON 글) — 바뀌었는지 가리는 기준
   var handled = {}; // 주문 id → 화면을 다시 받으려고 한 도면 key 목록(JSON 글) — 같은 목록으로 되풀이하지 않는다
+  var heldSeen = {}; // 주문 id → 앞서 본 보류 글
 
   function T(s) { var L = window.FomsProdLang; return L && L.t ? L.t(s) : String(s); }
   function toArr(list) { return [].slice.call(list || []); }
@@ -114,13 +115,21 @@
     remember(oid, dkeys.filter(function (k) { return old.indexOf(k) < 0; }));
     return true;
   }
-  // parts-sync.js 가 응답마다 부른다 — blocks: {주문 id: {dkeys: [...]}}
+  // 보류를 걸거나 풀면 카드의 표가 달라져야 하니 화면을 다시 받는다. 서버는 주문 보류 스위치가 켜졌을 때만 hold 를 준다.
+  function holdChanged(oid, now) {
+    var cards = cardsOf(oid);
+    if (typeof now !== 'string' || !cards.length || !bound.flowReload || heldSeen[oid] === now) { return false; }
+    heldSeen[oid] = now; // 다시 받아도 표가 그대로인 카드(남의 공장 카드)가 되풀이해 받지 않게
+    return cards.some(function (c) { return !c.hasAttribute('data-pp-elsewhere') && attr(c, 'data-pp-hold') !== now; });
+  }
+  // parts-sync.js 가 응답마다 부른다 — blocks: {주문 id: {dkeys: [...], hold: '보류/까닭'}}
   bound.liveSeen = function (blocks) {
     if (bound.live !== root || !document.contains(root)) { return; }
     var reload = false;
     Object.keys(blocks || {}).forEach(function (oid) {
       var list = (blocks[oid] || {}).dkeys;
       if (Array.isArray(list) && check(oid, list)) { reload = true; }
+      if (holdChanged(oid, (blocks[oid] || {}).hold)) { reload = true; }
     });
     if (reload && bound.flowReload) { bound.flowReload(); }
     paintSoon();

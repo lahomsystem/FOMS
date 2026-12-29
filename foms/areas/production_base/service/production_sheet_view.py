@@ -87,6 +87,8 @@ from foms.core.order_doc import read_doc
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.notifications.drawing_deadline_alert import sheet_alert_line
 from foms.areas.production_base.schemas.request_dates import production_split_note
+from foms.services.order_hold.access import stops_work
+from foms.services.order_hold.work import mark_drawings, work_hold
 from foms.services.orders.drawing_confirm_partial import (
     active_items,
     file_item_uids,
@@ -355,7 +357,8 @@ def _base_sheet(order: Order, sd: dict[str, Any], items: list[dict[str, Any]], s
         'spec_rows_view': prod_sheet_spec_rows_view(items),
         'notes_text': notes_raw.strip() if isinstance(notes_raw, str) else '',
         'drawing_thumb': _prod_sheet_drawing_thumb(sd),
-        'hold_active': bool(_hold.get('active')),
+        'hold_active': stops_work(sd),
+        'hold': work_hold(sd, order.status),  # 막지 않고 알려만 주는 보류. 스위치가 꺼져 있으면 None
         'hold_reason': _reason_text(_hold),
         'rework_active': bool(_rework.get('active')),
         'rework_reason': _reason_text(_rework),
@@ -436,6 +439,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
     if full:
         marks = order_marks(db, order.id)
         sheet.update(_full_sheet_extras(sd, items, _construction_date(sd), stage_label, marks, today or get_today_kst(), user))
+        mark_drawings(sheet['drawing_files'], sheet['hold'], sd)
         if notes:
             attach_sheet_notes(db, order, user, sheet['drawing_files'])
         _attach_as(db, order, sd, sheet, today or get_today_kst(), notes=notes)

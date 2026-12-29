@@ -99,6 +99,7 @@ class _Row:
     def __init__(self, stage: str, sd: dict, oid: int = 1):
         self.id = oid
         self.erp_stage_code = stage
+        self.status = stage
         self.structured_data = sd
         self.is_self_measurement = False
         self.is_erp_order = True

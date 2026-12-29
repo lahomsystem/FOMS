@@ -59,7 +59,7 @@ def test_asks_first_and_changes_nothing(scene: Scene, way: Way) -> None:
     answer = go(scene, way)
     data = _asked(answer)
     assert _left(scene) == before
-    assert (data["order_id"], data["hold"]["reason"], data["next_stage"]) == (scene.id, "자재가 안 들어옴", way.asks_as or way.to)
+    assert (data["order_id"], data["hold"]["reason"], data["next_stage"]) == (scene.id, "자재가 안 들어옴", way.to)
     assert (data["can_release"], data["completes"]) == (not way.by_partner, way.to == "COMPLETED")
     assert (SECRET in answer.get_data(as_text=True)) is False if way.by_partner else data["hold"]["memo"] == SECRET
 
@@ -72,7 +72,7 @@ def test_goes_on_while_held(scene: Scene, way: Way) -> None:
     _went(scene, way, go(scene, way, hold_choice="keep"))
     assert (scene.order.status, scene.saved["active"], scene.saved["reason"]) == ("ON_HOLD", True, "자재가 안 들어옴")
     [kept] = scene.events("ORDER_HOLD_KEPT")
-    assert (kept["reason"], kept["stage"], kept["next_stage"]) == ("자재가 안 들어옴", way.stage, way.asks_as or way.to)
+    assert (kept["reason"], kept["stage"], kept["next_stage"]) == ("자재가 안 들어옴", way.stage, way.to)
     assert not scene.events("ORDER_HOLD_RELEASED")
 
 

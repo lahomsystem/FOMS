@@ -1,5 +1,5 @@
 {# 휴대폰의 옛 모양 목록.
-#}{% from 'partials/shared/erp_mobile_queue_card_v2.html' import render_queue_card_v2 %}
+#}{% from 'partials/shared/erp_mobile_queue_card_v2.html' import render_queue_card_v2 %}{% from 'order_hold/work_marks.html' import work_line %}
 {% from 'partials/shared/mobile_queue_pager.html' import render_mobile_pager %}
 {% set _mq_base = url_for('erp_construction_page.erp_construction_dashboard') %}
 {% set _mq_ctx = [] %}
@@ -38,7 +38,7 @@
   {% set _ch_danger = _chero.alerts and _chero.alerts.construction_d3 %}{% set _ch_pf = packing_glance(_chero.structured_data) %}
   <div class="foms-v2dh-hero{% if _ch_danger %} foms-v2dh-hero--danger{% endif %}" data-st="construction" aria-label="오늘 배차 첫 현장">
     <div class="foms-v2dh-hero__eyebrow"><i class="fas fa-hammer" aria-hidden="true"></i> 오늘 배차 · {{ _disp_today | length }}건</div>
-    <div class="foms-v2dh-hero__title">{{ _chero.customer_name or '-' }}</div>
+    <div class="foms-v2dh-hero__title">{{ _chero.customer_name or '-' }}</div>{{ work_line(_chero.hold) }}
     <div class="foms-v2dh-hero__meta">
       {% if _ch_time %}<span class="foms-v2dh-hero__time"><i class="fas fa-clock" aria-hidden="true"></i> {{ _ch_time }}</span>{% endif %}
       {% if _chero.address and _chero.address != '-' %}<span class="foms-v2dh-hero__addr">{{ _chero.address }}</span>{% endif %}

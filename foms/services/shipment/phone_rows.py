@@ -21,6 +21,7 @@ import re
 from typing import Any, Iterable, Optional
 
 from foms.services.erp_template_filters import strip_product_w_filter
+from foms.services.order_hold.work import hold_of
 from foms.services.orders.schedule_row_kind import row_as_keeps_units, row_as_visit_too, row_is_as
 from foms.services.shipment.balance_badge import balance_confirmed
 from foms.services.shipment.item_load import item_load_lines, load_places, today_load_plan
@@ -176,6 +177,7 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
         'time': time,
         'tone': time_tone(time),
         'product': product_text(items, order),
+        'hold': hold_of(order),  # 막지 않고 알려만 주는 보류
         'load': [] if is_as else load_places(order),  # 상차지 [1] · [2] · [1, 2](제품 없음 · AS 는 [], 쿼리 0)
         'address': row_address(order),
         'workers': workers,

@@ -1,4 +1,4 @@
-{# 태블릿 가로의 작업 화면.
+{% from 'order_hold/work_marks.html' import work_line %}{# 태블릿 가로의 작업 화면.
 #}{# 태블릿 가로의 시공 작업 화면: 목록 · 큰 도면 · 완료 확인을 셋으로 나눠 보인다.
    이미 불러온 주문을 모두 그려 두고, 고른 집을 바꾸는 일은 스크립트가 맡는다.
    도면을 크게 보는 일은 숨긴 갤러리(.foms-cwork-drawings)를 거쳐 공용 사진 창에 맡긴다.
@@ -56,7 +56,7 @@
             <span class="foms-cwork-status foms-cwork-status--{{ 'done' if o.stage=='시공완료' else 'active' if o.stage=='시공중' else 'wait' }}">{{ o.stage_text or o.stage }}</span>
             {% if _ct_mode == 'undated' %}<span class="foms-cwork-card__time foms-cwork-card__time--none">날짜 미정</span>{% elif o.cons_row_is_wish %}<span class="foms-cwork-card__time">{{ o.cons_row_wish_time }} <span class="foms-cwork-card__wish" data-cons-wish>협력사 희망</span></span>{% elif _ctime %}<span class="foms-cwork-card__time">{{ _ctime }}</span>{% else %}<span class="foms-cwork-card__time foms-cwork-card__time--none">시간 미정</span>{% endif %}
           </span>
-          <span class="foms-cwork-card__name">{{ o.customer_name }}</span>
+          <span class="foms-cwork-card__name">{{ o.customer_name }}</span>{{ work_line(o.hold) }}
           <span class="foms-cwork-card__region">{{ o.address }}</span>
           {% if o.workmode_product_label %}<span class="foms-cwork-card__product">{{ o.workmode_product_label }}{% if o.workmode_spec_display %} · {{ o.workmode_spec_display }}{% endif %}</span>{% endif %}
         </button>
@@ -79,7 +79,7 @@
         <div class="foms-cwork-pcbar">
           <div class="foms-cwork-pcbar__meta">
             <div class="foms-cwork-pcbar__title">{{ o.customer_name }}{% if o.workmode_product_label %} · {{ o.workmode_product_label }}{% endif %}</div>
-            <div class="foms-cwork-pcbar__sub">#{{ o.id }} · {{ o.address }}</div>
+            <div class="foms-cwork-pcbar__sub">#{{ o.id }} · {{ o.address }}</div>{{ work_line(o.hold) }}
           </div>
           <div class="foms-cwork-links">
             {% if o.phone and o.phone != '-' %}

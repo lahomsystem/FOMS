@@ -15,6 +15,7 @@ from foms.services.audit_message_display import describe_field_change
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.notifications.drawing_order_change import apply_drawing_order_change_alert
 from foms.services.notifications.production_change import apply_production_change_alert
+from foms.services.order_hold.access import staff_can_change
 from foms.services.order_hold.reasons import AS_STAGE, stage_of
 from foms.services.order_hold.schemas import HoldInputError
 from foms.services.orders.audit_order_context import order_audit_context
@@ -42,6 +43,15 @@ def why_not_clear(order: Order) -> str:
     if stage_of(order) == AS_STAGE:
         return "AS를 처리하는 동안에는 시공일을 바꾸지 않습니다."
     return "" if days[-1] >= get_today_kst().isoformat() else "시공일이 이미 지났습니다."
+
+
+#: 공장의 반장에게 보일 글.
+DATE_BY_OFFICE = "시공일은 사무실에서 바꿉니다."
+
+
+def may_move_date(user: Any, is_partner: bool) -> bool:
+    """시공일 칸을 쓸 수 있는 사람인지. 협력사는 그 칸에 희망 시공일을 적고, 공장의 반장은 보류만 걸고 푼다."""
+    return is_partner or staff_can_change(user)
 
 
 def can_set_date(order: Order) -> bool:

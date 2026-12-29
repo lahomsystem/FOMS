@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from foms.areas.order_rules.service.order_flags import is_erp_order_record
 from foms.areas.order_rules.service.policy_constants import STAGE_NAME_TO_CODE
 from foms.areas.order_rules.service.stage_moves import MAIN_PIPELINE_CODES, normalize_main_stage
-from foms.services.order_hold.scope import SOME, hold_scope, status_text
+from foms.services.order_hold.scope import SOME, hold_scope, keeps_as_text, status_text
 from foms.services.orders.as_axis_read import (
     current_cycle_status as _current_cycle_status,
     open_as_status_text,
@@ -275,7 +275,8 @@ def read_state_axes(order: Any) -> OrderStateAxes:
 def legacy_status_projection(axes: OrderStateAxes) -> str:
     """여섯 갈래 상태로 ``order.status`` 에 적혀 있어야 할 글을 정한다.
 
-    ``DELETED > ON_HOLD > AS_* > 물류 > 본 단계`` 차례로 앞의 것이 이긴다. 살펴보기 작업은 실제
+    ``DELETED > ON_HOLD > AS_* > 물류 > 본 단계`` 차례로 앞의 것이 이긴다. 주문 보류를 켜면 진행 중인 AS 글은
+    보류로 덮지 않는다. 살펴보기 작업은 실제
     ``order.status`` 와 이 글을 견줘 어긋난 주문을 찾는다.
 
     Returns:
@@ -283,7 +284,7 @@ def legacy_status_projection(axes: OrderStateAxes) -> str:
     """
     if axes.deleted == "DELETED":
         return "DELETED"
-    if axes.hold == "HELD" and not axes.is_partly_held:
+    if axes.hold == "HELD" and not axes.is_partly_held and not keeps_as_text(axes.as_status):
         return "ON_HOLD"
     if axes.as_status != "NONE":
         return _AS_TO_LEGACY[axes.as_status]

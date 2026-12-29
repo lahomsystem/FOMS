@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Optional
+from typing import Any
 
 from foms.core.clock import get_today_kst
 from foms.core.order_doc import read_doc
-from foms.services.datetime_kst import format_datetime_kst
-from foms.services.order_hold.access import is_owned_by_partner, staff_can_change
-from foms.services.order_hold.dates import can_set_date, why_not_clear
-from foms.services.order_hold.items import held_lines, names_of
-from foms.services.order_hold.owners import HEAD_OFFICE, owner_choices
+from foms.services.order_hold.access import can_change_hold, is_owned_by_partner
+from foms.services.order_hold.dates import DATE_BY_OFFICE, can_set_date, may_move_date, why_not_clear
+from foms.services.order_hold.items import held_lines
+from foms.services.order_hold.owners import owner_choices
 from foms.services.order_hold.reasons import (
     PARTNER_REASONS,
     SALES,
@@ -23,41 +22,14 @@ from foms.services.order_hold.reasons import (
     partner_stage,
     stage_of,
 )
-from foms.services.order_hold.scope import NONE, SOME, hold_scope, read_hold_doc
+from foms.services.order_hold.scope import NONE, hold_scope, with_badge
 from foms.services.order_hold.settle import Actor
+from foms.services.order_hold.shown import HEAD_OFFICE, show_hold
 from foms.services.orders.construction_schedule import first_order_date
 from foms.services.orders.item_construction_done import item_lines
 from models import Order
 
 DEFAULT_WAIT = datetime.timedelta(days=7)
-
-
-def _days_held(held_on: str) -> int:
-    return (get_today_kst() - datetime.date.fromisoformat(held_on)).days if held_on else 0
-
-
-def show_hold(sd: dict[str, Any], status: Any, partner_org_id: Optional[int] = None) -> Optional[dict[str, Any]]:
-    """지금 보류. 보류하지 않았으면 None 이다. 이미 읽은 주문만 쓰고 조회하지 않아 목록에서도 부른다.
-
-    ``partner_org_id`` 를 주면 그 협력사에 보일 모양이다. 직원 메모를 싣지 않고, 다른 담당은 '본사'로 바꾼다.
-    """
-    scope, hold = hold_scope(sd, status), read_hold_doc(sd)
-    if scope == NONE:
-        return None
-    held_on = format_datetime_kst(hold.get("held_at"), "%Y-%m-%d") or "" if hold.get("held_at") else ""
-    check_date = hold.get("check_date") or ""
-    shown = {
-        "scope": scope, "reason": hold.get("reason") or "", "owner": hold.get("owner"), "check_date": check_date,
-        "is_overdue": bool(check_date) and check_date < get_today_kst().isoformat(),
-        "held_on": held_on, "days": _days_held(held_on), "stage": hold.get("stage") or "",
-        "items": names_of(held_lines(sd, status)) if scope == SOME else [],
-        "was_construction_date": hold.get("was_construction_date") or "",
-    }
-    if partner_org_id is None:
-        return {**shown, "by_side": hold.get("by_side") or "staff", "memo": hold.get("memo") or "",
-                "partner_memo": hold.get("partner_memo") or ""}
-    owner = hold["owner"] if is_owned_by_partner(sd, partner_org_id) else HEAD_OFFICE
-    return {**shown, "owner": owner, "memo": hold.get("partner_memo") or ""}
 
 
 def show_order(order: Order) -> dict[str, Any]:
@@ -85,12 +57,13 @@ def _items(sd: dict[str, Any], status: Any) -> list[dict[str, Any]]:
 
 def show_dialog(db: Any, order: Order, actor: Actor) -> dict[str, Any]:
     """보류 창 · 더 기다리기 창 · 보류 풀기 창이 읽는 값."""
-    sd, is_partner = read_doc(order.structured_data), actor.is_partner
+    sd, is_partner = with_badge(read_doc(order.structured_data), order.status), actor.is_partner
     hold = show_hold(sd, order.status, order.partner_org_id if is_partner else None)
     owners = owner_choices(db, order, is_partner)
-    is_allowed = is_owned_by_partner(sd, order.partner_org_id) if is_partner else staff_can_change(actor.user)
+    is_allowed = is_owned_by_partner(sd, order.partner_org_id) if is_partner else can_change_hold(actor.user)
     can_start = hold is None and can_hold(order, is_partner) and (is_partner or is_allowed)
-    stage, why_not = stage_of(order), "시공일은 본사에서 바꿉니다." if is_partner else why_not_clear(order)
+    stage, may_date = stage_of(order), may_move_date(actor.user, is_partner)
+    why_not = "시공일은 본사에서 바꿉니다." if is_partner else why_not_clear(order) if may_date else DATE_BY_OFFICE
     team = HEAD_OFFICE["name"] if is_partner else TEAM_NAMES[STAGE_TEAMS[stage]] if stage else ""
     return {
         **show_order(order), "version": order.mutation_version, "stage_team": team,
@@ -99,5 +72,5 @@ def show_dialog(db: Any, order: Order, actor: Actor) -> dict[str, Any]:
         "reasons": _reasons(order, owners, is_partner), "owners": owners, "items": _items(sd, order.status),
         "check_date": (get_today_kst() + DEFAULT_WAIT).isoformat(),
         "construction": {"date": first_order_date(sd), "can_clear": not why_not, "why_not_clear": why_not,
-                         "can_set": can_set_date(order)},
+                         "can_set": may_date and can_set_date(order)},
     }

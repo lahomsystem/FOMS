@@ -33,6 +33,7 @@ from foms.areas.production_base.service.part_progress import (
     step_per_sheet_message,
 )
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.order_hold.access import stops_work
 from foms.services.orders.confirm_drawing_gate import drawing_revision_in_progress
 from foms.services.orders.drawing_fix import blocked, entry_blocked
 
@@ -90,12 +91,6 @@ class GateRefusal(Exception):
         self.gate = gate
 
 
-def hold_active(sd: Any) -> bool:
-    production = sd.get("production") if isinstance(sd, dict) else None
-    hold = production.get("hold") if isinstance(production, dict) else None
-    return bool(isinstance(hold, dict) and hold.get("active"))
-
-
 def hold_message(lead: bool) -> str:
     """보류 안내 글. ``lead`` 는 보는 사람이 보류를 풀 수 있는지다.
 
@@ -120,7 +115,7 @@ def order_gate(sd: Any, action: str, entry: Optional[dict[str, Any]] = None, *, 
     """
     if action in ALLOWED_WHILE_BLOCKED:
         return None
-    if hold_active(sd):
+    if stops_work(sd):
         return Gate(409, HOLD_ACTIVE, hold_message(lead))
     if drawing_revision_in_progress(sd):
         return Gate(409, DRAWING_REVISING, REVISING_MESSAGE)
@@ -238,7 +233,7 @@ def step_cell_gate(sd: Any, marks: Iterable[Any], part: str, done: bool, *, lead
     Returns:
         막히면 :class:`Gate`, 아니면 None.
     """
-    if done and hold_active(sd):
+    if done and stops_work(sd):
         return Gate(409, HOLD_ACTIVE, hold_message(lead), {"part": part})
     if done and drawing_revision_in_progress(sd):
         return Gate(409, DRAWING_REVISING, REVISING_MESSAGE, {"part": part})

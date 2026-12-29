@@ -4,8 +4,8 @@
 {% block main_class %}pp-main--wide pp-main--list{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-lightbox.css') }}">{% endblock %}
 {% block content %}
-{% from "partner_portal/partials/sched_badge.html" import sched_badge %}
-{% set filtered = filters.q or filters.stage or filters.manager or filters.turn or filters.mine or filters.aftercare %}
+{% from "partner_portal/partials/sched_badge.html" import sched_badge %}{% from "order_hold/list_marks.html" import hold_tag, hold_reason, hold_button %}
+{% set filtered = filters.q or filters.stage or filters.manager or filters.turn or filters.mine or filters.aftercare or filters.hold %}
 <div class="erp-pro-card erp-pro-card--process-map pp-board">
     <div class="erp-pro-card__header">
         <h3 class="erp-pro-card__title"><i class="fas fa-project-diagram"></i> {{ org.name }} 주문 <span class="small text-muted fw-normal">프로세스 맵</span></h3>
@@ -14,10 +14,10 @@
     <div class="erp-pro-card__body">
         <div class="erp-pro-pipeline">
             {% for step in pipeline %}
-            <a class="erp-pro-pipeline__stage{% if filters.stage == step.label or (filters.aftercare and step.label in ('완료', 'AS 진행 중')) %} erp-pro-pipeline__stage--active{% endif %}{% if step.turn and step.count %} pp-pipe--turn{% endif %}" href="{{ url_for('partner_portal.home', stage=step.label) }}" title="'{{ step.label }}' 단계만 보기">
+            {% if flag_order_hold %}{% include "order_hold/partner_stage.html" %}{% else %}<a class="erp-pro-pipeline__stage{% if filters.stage == step.label or (filters.aftercare and step.label in ('완료', 'AS 진행 중')) %} erp-pro-pipeline__stage--active{% endif %}{% if step.turn and step.count %} pp-pipe--turn{% endif %}" href="{{ url_for('partner_portal.home', stage=step.label) }}" title="'{{ step.label }}' 단계만 보기">
                 <div class="erp-pro-pipeline__count">{{ step.count }}</div>
                 <div class="erp-pro-pipeline__label">{{ step.label }}</div>
-            </a>
+            </a>{% endif %}
             {% if not loop.last %}<div class="erp-pro-pipeline__connector" aria-hidden="true"><i class="fas fa-chevron-right"></i></div>{% endif %}
             {% endfor %}
         </div>
@@ -40,7 +40,7 @@
             </select>
             {% endif %}
             <label class="form-check m-0 d-flex align-items-center gap-1"><input class="form-check-input m-0" type="checkbox" name="turn" value="1"{% if filters.turn %} checked{% endif %}><span class="form-check-label fw-semibold">내 차례만</span></label>
-            <label class="form-check m-0 d-flex align-items-center gap-1"><input class="form-check-input m-0" type="checkbox" name="mine" value="1"{% if filters.mine %} checked{% endif %}><span class="form-check-label fw-semibold">내 담당</span></label>
+            {% if flag_order_hold %}{% include "order_hold/partner_filter.html" %}{% endif %}<label class="form-check m-0 d-flex align-items-center gap-1"><input class="form-check-input m-0" type="checkbox" name="mine" value="1"{% if filters.mine %} checked{% endif %}><span class="form-check-label fw-semibold">내 담당</span></label>
             <a class="btn btn-outline-secondary btn-sm fw-semibold ms-auto" href="{{ url_for('partner_portal.home') }}"><i class="fas fa-redo me-1"></i><span class="d-none d-md-inline">초기화</span></a>
         </form>
     </div>
@@ -61,7 +61,7 @@
             {% if filters.stage %}<input type="hidden" name="stage" value="{{ filters.stage }}">{% endif %}
             {% if filters.turn %}<input type="hidden" name="turn" value="1">{% endif %}
             {% if filters.mine %}<input type="hidden" name="mine" value="1">{% endif %}
-            {% if filters.aftercare %}<input type="hidden" name="aftercare" value="1">{% endif %}
+            {% if filters.aftercare %}<input type="hidden" name="aftercare" value="1">{% endif %}{% if filters.hold %}<input type="hidden" name="hold" value="1">{% endif %}
             <input type="hidden" name="sort" value="{{ sort }}">
             <input type="hidden" name="view" value="orders">
             <label class="visually-hidden" for="ppMobileSearch">검색</label>
@@ -69,9 +69,9 @@
             <button class="erp-mobile-queue-filters__submit" type="submit" aria-label="검색"><i class="fas fa-search" aria-hidden="true"></i></button>
         </form>
         <nav class="chip-strip foms-chip-strip" aria-label="단계">
-            <a class="chip foms-chip{% if not (filters.stage or filters.turn or filters.mine or filters.aftercare) %} is-active{% endif %}" href="{{ url_for('partner_portal.home', view='orders', q=q) }}">전체 {{ pipeline | sum(attribute='count') }}</a>
+            <a class="chip foms-chip{% if not (filters.stage or filters.turn or filters.mine or filters.aftercare or filters.hold) %} is-active{% endif %}" href="{{ url_for('partner_portal.home', view='orders', q=q) }}">전체 {{ pipeline | sum(attribute='count') }}</a>{% if flag_order_hold %}<a class="chip foms-chip{% if filters.hold %} is-active{% endif %}" href="{{ url_for('partner_portal.home', hold='1', q=q) }}">보류 {{ pipeline | sum(attribute='hold') }}</a>{% endif %}
             {% for step in pipeline %}
-            <a class="chip foms-chip{% if filters.stage == step.label %} is-active{% endif %}{% if step.turn and step.count %} pp-chip--turn{% endif %}" href="{{ url_for('partner_portal.home', stage=step.label, q=q) }}">{{ step.label }} {{ step.count }}</a>
+            <a class="chip foms-chip{% if filters.stage == step.label and not filters.hold %} is-active{% endif %}{% if step.turn and step.count %} pp-chip--turn{% endif %}" href="{{ url_for('partner_portal.home', stage=step.label, q=q) }}">{{ step.label }} {{ step.count }}</a>
             {% endfor %}
             <a class="chip foms-chip{% if filters.mine %} is-active{% endif %}" href="{{ url_for('partner_portal.home', mine='1', q=q) }}"><i class="fas fa-user-check" aria-hidden="true"></i> 내 담당</a>
         </nav>
@@ -80,7 +80,7 @@
     <nav class="pp-sort" aria-label="순서">
         <span class="pp-sort__label">순서</span>
         <div class="pp-sort__seg">
-            {% for key, label in sorts %}<a class="pp-sort__btn{% if sort == key %} is-on{% endif %}" href="{{ url_for('partner_portal.home', sort=key, q=q, stage=filters.stage or None, turn=filters.turn or None, mine=filters.mine or None, aftercare=filters.aftercare or None) }}"{% if sort == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+            {% for key, label in sorts %}<a class="pp-sort__btn{% if sort == key %} is-on{% endif %}" href="{{ url_for('partner_portal.home', sort=key, q=q, stage=filters.stage or None, turn=filters.turn or None, mine=filters.mine or None, aftercare=filters.aftercare or None, hold=filters.hold or None) }}"{% if sort == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
         </div>
     </nav>
     {% if turn_board is not none %}
@@ -103,7 +103,7 @@
     <nav class="pp-sort pp-sort--pc" aria-label="순서">
         <span class="pp-sort__label">순서</span>
         <div class="pp-sort__seg">
-            {% for key, label in sorts %}<a class="pp-sort__btn{% if sort == key %} is-on{% endif %}" href="{{ url_for('partner_portal.home', sort=key, q=filters.q or None, stage=filters.stage or None, turn=filters.turn or None, mine=filters.mine or None, manager=filters.manager or None, aftercare=filters.aftercare or None) }}"{% if sort == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+            {% for key, label in sorts %}<a class="pp-sort__btn{% if sort == key %} is-on{% endif %}" href="{{ url_for('partner_portal.home', sort=key, q=filters.q or None, stage=filters.stage or None, turn=filters.turn or None, mine=filters.mine or None, manager=filters.manager or None, aftercare=filters.aftercare or None, hold=filters.hold or None) }}"{% if sort == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
         </div>
     </nav>
     {% if not orders %}
@@ -115,8 +115,8 @@
             <tbody>
                 {% for o in orders %}
                 <tr class="pp-grid__row{% if o.turn %} pp-grid__row--turn{% endif %}" data-pp-row-href="{{ url_for('partner_portal.order_detail', order_id=o.id) }}{% if o.as_action %}#completion{% endif %}">
-                    <td><span class="pp-stage{% if o.badge == 'AS 완료' %} pp-stage--as-done{% endif %}">{{ o.badge }}</span></td>
-                    <td class="pp-grid__work">{% if o.turn %}<span class="badge bg-warning text-dark">내 차례</span> {% endif %}{{ o.work }}{% if o.as_action %} <button type="button" class="btn btn-sm py-0 {{ 'btn-outline-info' if o.as_action == 'AS 접수 수정' else 'btn-outline-primary' }}" data-pp-as-open="{{ url_for('partner_as.as_form', order_id=o.id) }}">{{ o.as_action }}</button>{% endif %}{% include "partner_portal/partials/drawing_thumbs.html" %}</td>
+                    <td><span class="pp-stage{% if o.badge == 'AS 완료' %} pp-stage--as-done{% endif %}">{{ o.badge }}</span>{% if o.hold and o.hold.tag %} {{ hold_tag(o) }}{% endif %}</td>
+                    <td class="pp-grid__work">{% if o.hold %}<div class="hd-q"><div>{% endif %}{% if o.hold and o.hold.tag %}{{ hold_reason(o) }}{% else %}{% if o.turn %}<span class="badge bg-warning text-dark">내 차례</span> {% endif %}{{ o.work }}{% endif %}{% if o.as_action %} <button type="button" class="btn btn-sm py-0 {{ 'btn-outline-info' if o.as_action == 'AS 접수 수정' else 'btn-outline-primary' }}" data-pp-as-open="{{ url_for('partner_as.as_form', order_id=o.id) }}">{{ o.as_action }}</button>{% endif %}{% include "partner_portal/partials/drawing_thumbs.html" %}{% if o.hold %}</div>{{ hold_button(o) }}</div>{% endif %}</td>
                     <td><a href="{{ url_for('partner_portal.order_detail', order_id=o.id) }}" class="fw-semibold">{{ o.customer_name }}</a> <span class="text-muted small">#{{ o.id }}</span></td>
                     <td class="text-nowrap">{{ o.phone or '-' }}</td>
                     <td class="pp-grid__address">{{ o.address or '-' }}</td>

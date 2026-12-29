@@ -27,13 +27,13 @@ class HoldFilters(Protocol):
     alert_type: str
 
 
-def _saved(key: str) -> Any:
+def saved_text(key: str) -> Any:
     """보류에 적힌 값. 적힌 것이 없으면 빈 글이다. SQLite 는 참을 숫자로 내주므로 글로 바꿔 읽는다."""
     return func.coalesce(cast(Order.structured_data[(*_HOLD, key)].as_string(), String), "")
 
 
 def _is_active() -> Any:
-    return _saved("active").in_(("true", "1"))
+    return saved_text("active").in_(("true", "1"))
 
 
 def is_held() -> Any:
@@ -43,7 +43,7 @@ def is_held() -> Any:
 
 def is_fully_held() -> Any:
     """주문 전체를 보류한 주문."""
-    return and_(is_held(), not_(and_(_is_active(), _saved("items").not_in(("", "[]")))))
+    return and_(is_held(), not_(and_(_is_active(), saved_text("items").not_in(("", "[]")))))
 
 
 def has_alarm(late: Mapping[str, Any]) -> Any:
@@ -64,12 +64,12 @@ def in_hold(found: Query, filters: HoldFilters, late: Mapping[str, Any]) -> Quer
 
 
 def _is_check_overdue() -> Any:
-    return and_(_is_active(), _saved("check_date") != "", _saved("check_date") < get_today_kst().isoformat())
+    return and_(_is_active(), saved_text("check_date") != "", saved_text("check_date") < get_today_kst().isoformat())
 
 
 def check_date_order() -> Any:
     """다시 확인할 날이 이른 것부터. 날짜가 없는 옛 보류는 맨 뒤다."""
-    day = _saved("check_date")
+    day = saved_text("check_date")
     return case((and_(_is_active(), day != ""), day)).asc().nullslast()
 
 

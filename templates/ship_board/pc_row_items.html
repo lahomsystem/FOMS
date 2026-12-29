@@ -1,4 +1,4 @@
-{# PC 표 한 줄의 제품 · 규격 · 상차 칸. pc_table 의 줄 안에서만 부른다.
+{% from 'order_hold/work_marks.html' import work_item_tag %}{# PC 표 한 줄의 제품 · 규격 · 상차 칸. pc_table 의 줄 안에서만 부른다.
 #}                  <td class="cell-wrap shipment-product-cell" data-label="제품">
                     {% if _row_as %}
                     {#- AS 줄에는 출고팀이 적은 글만 보인다. 비어 있으면 [입력] 단추를 두고, 누르면 적는 창이 열린다. -#}
@@ -15,7 +15,7 @@
                       {% for it in erp_items %}
                       {% set pn = (it.get('product_name') or '')|string|trim %}
                       {%- set pn_text = (pn or '-')|strip_product_w or '-' %}
-                      <div class="shipment-product-line"{% if _il_multi %} title="{{ pn_text }}"{% endif %}>{% if _il_multi %}<span class="ship-iw-pn">{{ pn_text }}</span>{% else %}{{ pn_text }}{% endif %}</div>
+                      <div class="shipment-product-line"{% if _il_multi %} title="{{ pn_text }}"{% endif %}>{{ work_item_tag(_hold, it.get('uid')) }}{% if _il_multi %}<span class="ship-iw-pn">{{ pn_text }}</span>{% else %}{{ pn_text }}{% endif %}</div>
                       {% endfor %}
                       {% else %}
                       <div class="shipment-product-line">{{ (product_display or '-')|strip_product_w or '-' }}</div>

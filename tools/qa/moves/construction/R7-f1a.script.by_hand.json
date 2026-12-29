@@ -55,7 +55,7 @@
     "why": "분류별 목록 · 고른 분류 · 주문 번호를 따로 두던 바깥 변수를 첨부 창 한 곳에 모았다.",
     "test": "tests/frontend/construction_home/pc-list-attachments.test.ts::묻고 지운 뒤 첨부를 다시 읽어 보던 분류를 그대로 연다"
   },
-  "static/js/construction/dashboard.js:@1137": {
+  "static/js/construction/dashboard.js:@1140": {
     "why": "한 함수에 있던 배선을 찾기 줄 · 단추 · 접는 칸으로 나눴다. 첨부 단추는 body 대신 화면 뿌리에서 듣고, 화면이 바뀔 때마다 새로 묶는다.",
     "test": "tests/frontend/construction_home/pc-list-filter.test.ts::셸이 화면을 갈아 끼우면 다음 수를 받을 때 새 화면의 종에 적고, 다른 화면에서는 조용히 지나간다"
   },

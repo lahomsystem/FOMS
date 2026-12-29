@@ -17,7 +17,7 @@ from foms.services.order_hold.access import can_release, enabled
 from foms.services.order_hold.items import held_lines, names_of
 from foms.services.order_hold.reasons import AS_STAGE, STAGE_NAMES, stage_of
 from foms.services.order_hold.schemas import KEPT_EVENT, RELEASED_EVENT
-from foms.services.order_hold.scope import NONE, ON_HOLD, SOME, hold_scope, read_hold_doc
+from foms.services.order_hold.scope import NONE, ON_HOLD, SOME, factory_badge, hold_scope, read_hold_doc
 from foms.services.order_hold.settle import Actor, add_history, end_hold, take, write_down
 from foms.services.orders.remake_state import remake_open
 from foms.services.orders.state_axes import AXIS_MAIN, read_main_stage
@@ -44,13 +44,6 @@ def is_held(order: Any) -> bool:
     """보류 중인지. 공장 화면의 보류만 켜져 있는 옛 주문도 보류로 본다."""
     sd = read_doc(order.structured_data)
     return hold_scope(sd, order.status) != NONE or bool(factory_badge(sd))
-
-
-def factory_badge(sd: dict[str, Any]) -> dict[str, Any]:
-    """공장 화면에 켜져 있는 보류(``production.hold``). 꺼져 있으면 빈 dict 다."""
-    production = sd.get("production")
-    badge = production.get("hold") if isinstance(production, dict) else None
-    return badge if isinstance(badge, dict) and badge.get("active") else {}
 
 
 def _stop(message: str, code: str, status: int, order_id: int, next_stage: str) -> NoReturn:

@@ -1,5 +1,5 @@
 {# 시공일 변경 알림 매크로(PC 행·태블릿 그리드 행·배정 시트 공용 SSOT). #}
-{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge, render_shipment_change_banner %}
+{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge, render_shipment_change_banner %}{% from 'order_hold/work_marks.html' import work_item_tag, work_line %}
 {% from 'shipment/partials/separate_marks.html' import sep_marks %}{% from 'shipment/partials/ready_marks.html' import ready_badge %}{% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}{% from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head %}{% from 'shipment/partials/balance_marks.html' import paid_badge, pay_attr %}{% from 'shipment/partials/search_marks.html' import search_note, cancelled_badge, row_days, cancelled_table_rows, cancelled_list %}
 <link rel="stylesheet" href="{{ asset_url('css/contexts/shipment/shipment-dashboard-columns.css') }}">
 {# 날짜 버튼 띠 · 사람 색 모양(출고 · 시공 탭 공용, 설계서 §13 P13-1). #}
@@ -496,7 +496,7 @@
                 {% for r in (_pc_rows or rows) %}
                 {% set _pc = r.pc_card if (_pc_rows and r.pc_card is defined) else none %}
                 {# 백엔드에서 준비된 필드 사용 (ERP Order structured display) #}
-                {% set customer = r.customer_name %}
+                {% set customer = r.customer_name %}{% set _hold = hold_of(r) if flag_order_hold else none %}
                 {% set orderer = r.orderer_name or '-' %}
                 {% set address = r.address %}
                 {% set phone = r.phone %}
@@ -682,7 +682,7 @@
                       {% for it in erp_items %}
                       {% set pn = (it.get('product_name') or '')|string|trim %}
                       {%- set pn_text = (pn or '-')|strip_product_w or '-' %}
-                      <div class="shipment-product-line"{% if _il_multi %} title="{{ pn_text }}"{% endif %}>{% if _il_multi %}<span class="ship-iw-pn">{{ pn_text }}</span>{% else %}{{ pn_text }}{% endif %}</div>
+                      <div class="shipment-product-line"{% if _il_multi %} title="{{ pn_text }}"{% endif %}>{{ work_item_tag(_hold, it.get('uid')) }}{% if _il_multi %}<span class="ship-iw-pn">{{ pn_text }}</span>{% else %}{{ pn_text }}{% endif %}</div>
                       {% endfor %}
                       {% else %}
                       <div class="shipment-product-line">{{ (product_display or '-')|strip_product_w or '-' }}</div>
@@ -715,7 +715,7 @@
                   </td>
                   <td class="shipment-address-cell" data-col-key="address" data-label="현장주소">
                     <div class="shipment-address-block">
-                      <div class="cell-wrap shipment-address-text mb-1" title="기본 주소">{{ address or '-' }}</div>
+                      <div class="cell-wrap shipment-address-text mb-1" title="기본 주소">{{ address or '-' }}</div>{{ work_line(_hold) }}
                       <ul class="shipment-site-extra-list mb-0" data-order-id="{{ r.id }}" data-field="site_extra">
                         {# 시공 특이사항(sd.notes.construction_note) 자동 표시 (수정 불가, 저장 제외) #}
                         {% set _notes = sd.get('notes') %}

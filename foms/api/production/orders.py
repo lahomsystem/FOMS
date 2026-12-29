@@ -23,6 +23,7 @@ from models import Order, OrderEvent, OrderMutationReceipt, ProductionRun, User
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.order_hold.access import enabled as asks_before_moving
+from foms.services.order_hold.factory import HOLD_ERRORS, hold_from_factory, refuse_hold
 from foms.services.order_hold.gate import pass_hold
 from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.hold_axis_release import reproject_legacy_status
@@ -453,7 +454,7 @@ def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
         if isinstance(rework, dict):
             rework_cleared = bool(rework.get("active"))
             rework["active"] = False  # count·reason·at 보존
-        if _hold_active(sd)[0]:  # 보류 풀기는 네 길과 같은 도우미 한 곳 — 사건은 아래 PRODUCTION_CANCELLED 의 hold_released 칸에만
+        if _hold_active(sd)[0] and not asks_before_moving():  # 주문 보류를 켜면 되돌려도 보류는 남는다. 보류 풀기는 네 길과 같은 도우미 한 곳 — 사건은 아래 PRODUCTION_CANCELLED 의 hold_released 칸에만
             hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, None, user.name if user else None)
             hold_released = True
             floor_alarm.note(db, "hold_released", order.id, user)
@@ -1437,6 +1438,28 @@ def _mirror_workflow_hold_to_production(order: Order, active: bool, reason: str,
     return hold
 
 
+def _change_hold(db: Any, order: Order, user: Any, active: bool, reason: str, payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    """보류를 걸거나 풀고 (화면이 받을 보류 값, 같은 키로 다시 온 요청인지)를 준다. 주문 보류를 켜면 새 보류 규칙을 쓴다."""
+    if asks_before_moving():
+        return hold_from_factory(db, order, user, active, reason), False
+    command_id = "HOLD_ORDER" if active else "RELEASE_HOLD"
+    result = transition_order(
+        db, command_id=command_id, order_id=order.id,
+        actor_user_id=session.get("user_id"),
+        expected_from="NONE" if active else "HELD",
+        target_value="HELD" if active else "NONE",
+        scope_hash=_scope_hash(command_id, order.id),
+        request_hash=_request_hash(payload),
+        idempotency_key=_idempotency_key(payload),
+        reason=reason if active else None,
+    )
+    if result.replayed:
+        return _hold_active(_ensure_dict(order.structured_data))[1] or {
+            "active": active, "reason": reason if active else "", "at": None, "by_name": None,
+        }, True
+    return _mirror_workflow_hold_to_production(order, active, reason, user), False
+
+
 @erp_orders_production_bp.route("/<int:order_id>/production/hold", methods=["POST"])
 @login_required
 @_production_steps_edit_required
@@ -1478,28 +1501,15 @@ def api_production_hold(order_id: int):
 
         user_id = session.get("user_id")
         user = get_user_by_id(user_id)
-        command_id = "HOLD_ORDER" if active else "RELEASE_HOLD"
         try:
-            result = transition_order(
-                db, command_id=command_id, order_id=order_id,
-                actor_user_id=user_id,
-                expected_from="NONE" if active else "HELD",
-                target_value="HELD" if active else "NONE",
-                scope_hash=_scope_hash(command_id, order_id),
-                request_hash=_request_hash(payload),
-                idempotency_key=_idempotency_key(payload),
-                reason=reason if active else None,
-            )
+            hold, replayed = _change_hold(db, order, user, active, reason, payload)
+        except HOLD_ERRORS as exc:
+            db.rollback()
+            return refuse_hold(exc)
         except (TransitionError, RevisionError) as exc:
             db.rollback()
             return _transition_error_response(exc)
-
-        if result.replayed:
-            hold = _hold_active(_ensure_dict(order.structured_data))[1] or {
-                "active": active, "reason": reason if active else "", "at": None, "by_name": None,
-            }
-        else:
-            hold = _mirror_workflow_hold_to_production(order, active, reason, user)
+        if not replayed:
             floor_alarm.note(db, "hold" if active else "hold_released", order_id, user, reason=reason)
         _audit_production(
             order,

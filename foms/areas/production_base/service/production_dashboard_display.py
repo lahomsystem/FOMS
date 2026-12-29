@@ -16,6 +16,8 @@ from foms.core.order_doc import read_doc
 from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
 from foms.areas.production_base.schemas.request_dates import production_split_note
+from foms.services.order_hold.access import stops_work
+from foms.services.order_hold.work import work_hold
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
 from foms.services.orders.item_no_drawing import drop_no_drawing
@@ -181,7 +183,7 @@ def production_quest_sales_state(
     return bool(approved), active_quest
 
 
-def _making_cells(sd: dict[str, Any]) -> dict[str, Any]:
+def _making_cells(sd: dict[str, Any], status: Any) -> dict[str, Any]:
     """보류 · 수정 제작 · 품목 취소를 적는 칸."""
     _prod = sd.get('production') if isinstance(sd.get('production'), dict) else {}
     _hold = _prod.get('hold') if isinstance(_prod.get('hold'), dict) else {}
@@ -190,7 +192,8 @@ def _making_cells(sd: dict[str, Any]) -> dict[str, Any]:
     _cancelled = cancel_names(sd)  # 확정 뒤 취소한 품목
     return {
         # hold_days 는 보류가 꺼져 있어도 계산되므로 템플릿은 hold_active 일 때만 읽는다
-        'hold_active': bool(_hold.get('active')),
+        'hold_active': stops_work(sd),
+        'hold': work_hold(sd, status),  # 막지 않고 알려만 주는 보류. 스위치가 꺼져 있으면 None
         'hold_days': _production_hold_days(_hold.get('at')),
         # 다시 제작한 횟수와 지난 보류 횟수. 완료된 뒤에도 카드 · 시트의 이력 표에 쓴다
         'rework_count': int(_rework.get('count') or 0),
@@ -224,7 +227,7 @@ def _enrich_one_production_order(
         'customer_name': (((sd.get('parties') or {}).get('customer') or {}).get('name')) or '-',
         'address': (((sd.get('site') or {}).get('address_full')) or ((sd.get('site') or {}).get('address_main'))) or '-',
         'stage': stage_label,
-        **_making_cells(sd),
+        **_making_cells(sd, o.status),
         'alerts': alerts,
         'has_media': _erp_has_media(o, att_n),
         'attachments_count': att_n,

@@ -11,7 +11,7 @@ import pytest
 from db import db_session
 from foms.services.common import dashboard_cache
 from foms.services.erp_sync_columns import sync_erp_flat_columns
-from foms.services.order_hold.listing import short_date, with_particle
+from foms.services.order_hold.shown import short_date, with_particle
 from models import Order, OrderFreelancerLink, User
 from tests.areas.order_hold.scene import SHOE, Scene, day, ok
 from tests.areas.order_hold.test_who_can import _add_freelancer

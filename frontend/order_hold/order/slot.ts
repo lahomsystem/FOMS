@@ -1,8 +1,12 @@
-/** 주문 화면 맨 위의 보류 자리. 화면을 새로 읽지 않고 이 자리만 바꾸므로 적던 내용이 남는다. */
+/** 주문 화면 맨 위의 보류 자리. 화면을 새로 읽지 않고 이 자리만 바꾸므로 적던 내용이 남는다.
+ *
+ * 협력사 화면은 휴대폰 머리와 PC 머리를 한 문서에 함께 두고 하나만 보이므로, 자리가 여럿이면 모두 똑같이 채운다.
+ */
 import { reasonOf } from '../../shell/api';
 import { html, NOTHING, setHtml, type Html } from '../../shell/html';
 import type { Asker } from '../dialog/open';
-import { readHold } from '../lib/server';
+import { isPartner, readHold } from '../lib/server';
+import { onScreen } from '../lib/screen';
 import { toast } from '../lib/toast';
 import type { OrderHold } from '../lib/types';
 import { holdTag, holdText } from '../lib/words';
@@ -16,7 +20,10 @@ const head = (): HTMLElement | null => document.querySelector<HTMLElement>('[dat
 /** 주문 화면에 지금 보이는 보류. 주문 화면이 아니면 null 이다. */
 export const shownOrder = (): OrderHold | null => (head() ? shown : null);
 
-export const slotButton = (): HTMLElement | null => head()?.querySelector<HTMLElement>('[data-hold-do]') ?? null;
+const slotButton = (): HTMLElement | null => onScreen('[data-hold-order] [data-hold-do]');
+
+/** 주문 화면의 단추인지. 목록의 단추와 달리 누른 뒤에도 화면을 새로 읽지 않는다. */
+export const isInSlot = (button: Element): boolean => button.closest('[data-hold-order]') !== null;
 
 function button(order: OrderHold): Html {
   const isHeld = order.hold !== null;
@@ -26,10 +33,10 @@ function button(order: OrderHold): Html {
 }
 
 function put(selector: string, content: Html): void {
-  const place = document.querySelector<HTMLElement>(selector);
-  if (!place) return;
-  setHtml(place, content);
-  place.hidden = !content.text;
+  document.querySelectorAll<HTMLElement>(selector).forEach((place) => {
+    setHtml(place, content);
+    place.hidden = !content.text;
+  });
 }
 
 export function drawSlot(order: OrderHold): void {
@@ -41,8 +48,9 @@ export function drawSlot(order: OrderHold): void {
 
 /** 보류를 바꾼 뒤 이 자리와 시공일 칸, 저장 번호를 맞춘다. */
 export const settleSlot: Asker['onSaved'] = (order, words, before) => {
-  const isMoved = shown === null || shown.construction.date !== order.construction.date
-    || order.items.some((item) => shown?.items.find((old) => old.ref === item.ref)?.construction_date !== item.construction_date);
+  // 협력사는 희망 시공일만 적으므로 화면의 날짜가 바뀌지 않는다.
+  const isMoved = !isPartner() && (shown === null || shown.construction.date !== order.construction.date
+    || order.items.some((item) => shown?.items.find((old) => old.ref === item.ref)?.construction_date !== item.construction_date));
   drawSlot(order);
   followVersion(order.order_id, before, order.version);
   toast(words);

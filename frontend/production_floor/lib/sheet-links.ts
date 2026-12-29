@@ -111,6 +111,8 @@ export interface PartRow {
   color?: { segs: { text: string; rare?: boolean }[] };
   factory?: number;
   factory_label?: string;
+  /** 보류한 제품의 도면이면 그 까닭. */
+  hold?: string;
 }
 
 /** 주문 하나의 한 공정 도면 목록. */
@@ -124,6 +126,8 @@ export interface PartSheet {
   can_write?: boolean;
   notice?: string | null;
   start_note?: string | null;
+  /** 이 주문의 보류와 까닭. */
+  hold?: string;
   /** 작업 시트에서 통째로 완료한 공정이다. */
   hand_off?: boolean;
   rows: PartRow[];

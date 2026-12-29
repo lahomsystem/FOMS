@@ -6,7 +6,7 @@
 =========================  =====  ====================================================================
 코드                        상태   언제
 =========================  =====  ====================================================================
-``HOLD_ACTIVE``             409    보류 중 — 맡기 취소 · 완료 취소만 된다 · 공정 칸 손 작업 켜기도 막힘(끄기는 됨)
+``HOLD_ACTIVE``             409    보류 중(주문 보류 스위치를 켜면 막지 않는다) — 맡기 취소 · 완료 취소만 된다 · 공정 칸 손 작업 켜기도 막힘(끄기는 됨)
 ``DRAWING_REVISING``        409    도면 고치는 중(RETURNED · TRANSFERRED) — 같음(공정 칸 손 작업 켜기도 막힘, 사장님 2026-11-25).
                                    생산 단계 도면별 막힘(2026-11-25 설계서 §3-3)은 그 장 누름만 막고 ``numbers`` 를 싣는다
 ``STEP_SET_BY_HAND``        409    카드를 안 쓴 파트의 공정 칸이 손으로 체크됨 — 그 파트 카드 쓰기
@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.order_hold.access import stops_work
 from foms.services.orders.confirm_drawing_gate import drawing_revision_in_progress
 from foms.services.orders.drawing_fix import blocked, entry_blocked
 from foms.services.production.part_constants import MARK_STATE_DONE, PART_INSPECT, PRODUCTION_PART_LABELS, basic_word
@@ -104,12 +105,6 @@ class GateRefusal(Exception):
         self.gate = gate
 
 
-def _hold_active(sd: Any) -> bool:
-    production = sd.get("production") if isinstance(sd, dict) else None
-    hold = production.get("hold") if isinstance(production, dict) else None
-    return bool(isinstance(hold, dict) and hold.get("active"))
-
-
 def hold_message(lead: bool) -> str:
     """보류 안내 글(답 193) — 보류를 풀 수 있는 사람이면 :data:`HOLD_LEAD_MESSAGE`, 아니면 :data:`HOLD_MESSAGE`.
 
@@ -145,7 +140,7 @@ def order_gate(sd: Any, action: str, entry: Optional[dict[str, Any]] = None, *, 
     """
     if action in ALLOWED_WHILE_BLOCKED:
         return None
-    if _hold_active(sd):
+    if stops_work(sd):
         return Gate(409, HOLD_ACTIVE, hold_message(lead))
     if drawing_revision_in_progress(sd):
         return Gate(409, DRAWING_REVISING, REVISING_MESSAGE)
@@ -288,7 +283,7 @@ def step_cell_gate(sd: Any, marks: Iterable[Any], part: str, done: bool, *, lead
     Returns:
         막히면 :class:`Gate`, 아니면 None.
     """
-    if done and _hold_active(sd):
+    if done and stops_work(sd):
         return Gate(409, HOLD_ACTIVE, hold_message(lead), {"part": part})
     if done and drawing_revision_in_progress(sd):
         return Gate(409, DRAWING_REVISING, REVISING_MESSAGE, {"part": part})

@@ -7,10 +7,11 @@ from typing import Any
 
 from foms.core.order_doc import read_doc
 from foms.services.order_hold.access import can_release
-from foms.services.order_hold.gate import HOLD_CONFIRM, HOLD_REASON_NEEDED, HoldStop, factory_badge, must_ask, needs_reason
+from foms.services.order_hold.gate import HOLD_CONFIRM, HOLD_REASON_NEEDED, HoldStop, must_ask, needs_reason
 from foms.services.order_hold.reasons import STAGE_NAMES, stage_of
-from foms.services.order_hold.scope import NONE, hold_scope
-from foms.services.order_hold.view import show_hold, show_order
+from foms.services.order_hold.scope import with_badge
+from foms.services.order_hold.shown import show_hold
+from foms.services.order_hold.view import show_order
 from foms.services.partners.orders import partner_stage_label
 from models import Order, User
 
@@ -26,11 +27,7 @@ def held_note(order_ids: Sequence[int]) -> str:
 
 def held_order(order: Order, user: User) -> dict[str, Any]:
     """보류한 주문 하나. 보류 내용과, 이 사람이 풀 수 있는지."""
-    sd = read_doc(order.structured_data)
-    if hold_scope(sd, order.status) == NONE:  # 공장 화면의 보류만 켜져 있는 옛 주문
-        badge = factory_badge(sd)
-        workflow = {**read_doc(sd.get("workflow")), "hold": {**badge, "held_at": badge.get("at")}}
-        sd = {**sd, "workflow": workflow}
+    sd = with_badge(read_doc(order.structured_data), order.status)
     partner_org_id = order.partner_org_id if user.role == "PARTNER" else None
     return {**show_order(order), "stage": stage_of(order) or "", "hold": show_hold(sd, order.status, partner_org_id),
             "can_release": can_release(user, order)}

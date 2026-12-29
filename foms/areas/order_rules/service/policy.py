@@ -119,6 +119,11 @@ POLICY_REGISTRY: dict[str, Policy] = {
     "ERP_EDIT": _p("ERP_EDIT", teams=("CS", "SALES"),
                    description="주문 form(구조화 폼·편집 폼·담당자·상태 — §2.1 '일반 structured form' 은 CS/SALES 만, 2026-10-20)·finance-외 CS·SALES command(call-log/cs-complete/confirm/AS/estimate/measurement/address/gateway). MEASURE→SALES, ACCOUNTING→CS capability(2026-09-03)."),
 
+    # 주문 보류: 주문을 고치는 직원에 공장의 반장을 더한다. 라우트와 화면 단추도 같은 함수를 본다.
+    "ORDER_HOLD": _p("ORDER_HOLD", teams=("CS", "SALES", "PRODUCTION"),
+                     gate="foms.services.order_hold.access:can_change_hold",
+                     description="주문 보류 · 더 기다리기 · 풀기 — ERP_EDIT 와 같은 사람, 또는 반장(생산팀). 반장이 아닌 생산팀 · 다른 팀 · VIEWER deny. 반장이 시공일을 바꾸는 것은 핸들러가 막는다."),
+
     # AI 상담 초안 [보내기] · [수정하기]: ADMIN, 또는 CS 권한이 있는 팀(회계팀 포함)의 STAFF · MANAGER. 다른 팀
     # MANAGER 가 먼저 통과하지 않게 gate 함수가 정하고, 주소 함수가 같은 함수로 한 번 더 본다.
     "CS_AGENT_SEND": _p("CS_AGENT_SEND", teams=("CS",),

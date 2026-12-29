@@ -1,0 +1,5 @@
+{#- 협력사 프로세스 맵의 한 칸. 단계와 '보류 N'이 따로 눌려야 하므로 칸 전체를 링크로 감싸지 않고 단계 이름의 링크를 칸 크기로 늘린다. -#}
+<div class="erp-pro-pipeline__stage{% if filters.stage == step.label or (filters.aftercare and step.label in ('완료', 'AS 진행 중')) %} erp-pro-pipeline__stage--active{% endif %}{% if step.turn and step.count %} pp-pipe--turn{% endif %}">
+                <div class="erp-pro-pipeline__count">{{ step.count }}{% if step.hold %}<a class="hd-n" href="{{ url_for('partner_portal.home', stage=step.label, hold='1') }}" title="'{{ step.label }}' 단계의 보류 주문만 보기">보류 {{ step.hold }}</a>{% endif %}</div>
+                <div class="erp-pro-pipeline__label"><a class="hd-cover" href="{{ url_for('partner_portal.home', stage=step.label) }}" title="'{{ step.label }}' 단계만 보기">{{ step.label }}</a></div>
+            </div>

@@ -20,7 +20,7 @@ export interface History {
 export function drawHead(sheet: PartSheet): void {
   const writable = canWrite();
   piece('title').textContent = `${sheet.label} · 도면 ${sheet.total}장`;
-  piece('sub').textContent = `${sheet.customer_name} #${sheet.order_id}`;
+  piece('sub').textContent = [`${sheet.customer_name} #${sheet.order_id}`, sheet.hold].filter(Boolean).join(' · ');
   setNote('note', writable ? sheet.notice : '');
   setNote('start', writable ? sheet.start_note : '');
   const tools = piece('tools');

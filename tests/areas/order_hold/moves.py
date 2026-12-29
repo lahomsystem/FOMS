@@ -43,8 +43,6 @@ class Way(NamedTuple):
     ready: Optional[Callable[[Scene], None]] = None
     #: 스위치를 끄면 보류로 막는 길인지.
     blocks_when_off: bool = False
-    #: 물음에 실리는 다음 단계. 대개 ``to`` 와 같다.
-    asks_as: str = ""
     by_partner: bool = False
 
 
@@ -136,8 +134,7 @@ WAYS = (
 PARTNER_WAYS = (
     Way("도면 요청", "MEASURE", "/api/partner/orders/{id}/request-drawing", {}, "DRAWING", ready=_measured, by_partner=True),
     Way("보낸 도면 확인", "DRAWING", "/api/partner/orders/{id}/drawing-receipt", {}, "CONFIRM", SENT, _key_of_ours, by_partner=True),
-    Way("이대로 만들어 주세요", "CONFIRM", "/api/partner/orders/{id}/approve-drawing", {}, "CONFIRM", DRAWN,
-        asks_as="PRODUCTION", by_partner=True),
+    Way("이대로 만들어 주세요", "CONFIRM", "/api/partner/orders/{id}/approve-drawing", {}, "CONFIRM", DRAWN, by_partner=True),
 )
 
 

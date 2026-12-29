@@ -61,7 +61,7 @@
                 {% for r in (_pc_rows or rows) %}
                 {% set _pc = r.pc_card if (_pc_rows and r.pc_card is defined) else none %}
                 {# 서버가 줄에 붙여 둔 값 #}
-                {% set customer = r.customer_name %}
+                {% set customer = r.customer_name %}{% set _hold = hold_of(r) if flag_order_hold else none %}
                 {% set orderer = r.orderer_name or '-' %}
                 {% set address = r.address %}
                 {% set phone = r.phone %}

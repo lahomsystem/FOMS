@@ -74,6 +74,8 @@ def production_late_level(row: dict[str, Any], today: datetime.date, *, due: Any
     도면 · 컨펌을 기다리는 줄은 ``due`` 를 쓰지 않고 행의 기준 출고일로 잡은 도면 마감을 본다. 띠 · 날짜 머리 · 알림이 모두 그 날을
     쓰기 때문이다. 나머지는 남은 일하는 날 수를 자리 표와 견준다. ``due`` 가 없으면 행의 기준 출고일이다.
     """
+    if (row.get('hold') or {}).get('is_whole'):
+        return None  # 주문 전체를 보류하면 늦음 경보를 멈춘다
     spot, where = late_spot(row)
     if spot == 'wait':
         return _wait_level(row, today)

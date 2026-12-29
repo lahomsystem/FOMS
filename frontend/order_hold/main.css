@@ -2,6 +2,8 @@
 @import './css/list.css';
 @import './css/dialog.css';
 @import './css/order.css';
+@import './css/partner.css';
+@import './css/work.css';
 
 :root {
   --hd-p: #2563eb;

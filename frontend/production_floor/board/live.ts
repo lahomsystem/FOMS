@@ -19,6 +19,8 @@ const MOST_RETRIES = 6;
 const seen = new Map<string, string[]>();
 /** 주문마다 화면을 다시 받게 한 도면 목록. 같은 목록으로 되풀이해 받지 않는다. */
 const handled = new Map<string, string>();
+/** 주문마다 앞서 받은 보류 글. */
+const heldSeen = new Map<string, string>();
 /** 화면이 가려져 못 받은 것이 있는지. */
 let waiting = false;
 
@@ -41,12 +43,21 @@ function drawingsChanged(orderId: string, drawings: string[]): boolean {
   return true;
 }
 
+/** 보류를 걸거나 풀어 카드의 표가 달라져야 하면 true 다. 같은 글로 되풀이해 받지 않는다. */
+function holdChanged(orderId: string, now: unknown): boolean {
+  if (typeof now !== 'string' || heldSeen.get(orderId) === now || !hooks()?.flowReload) return false;
+  const cards = cardsOf(orderId);
+  if (cards.length) heldSeen.set(orderId, now);
+  return cards.some((card) => !card.hasAttribute('data-pp-elsewhere') && attr(card, 'data-pp-hold') !== now);
+}
+
 const liveSeen: Hooks['liveSeen'] = (blocks) => {
   if (!root.isConnected) return;
   let reload = false;
   for (const [orderId, order] of Object.entries(blocks)) {
     const drawings = order?.dkeys;
     if (Array.isArray(drawings) && drawingsChanged(orderId, drawings as string[])) reload = true;
+    if (holdChanged(orderId, order?.hold)) reload = true;
   }
   if (reload) hooks()?.flowReload?.();
   paintSoon();

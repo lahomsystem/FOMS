@@ -1,7 +1,7 @@
 {# PC 의 주문 목록과 상세.
 #}{# 실측일/시공일 헤더 정렬: ERP 작업 큐와 같은 매크로·같은 sort/dir 규약.
    sort 미지정(기본)이면 기존 접수 최신순을 그대로 쓴다. #}
-{% from 'orders/partials/sort_header_macro.html' import erp_sort_header with context %}
+{% from 'orders/partials/sort_header_macro.html' import erp_sort_header with context %}{% from 'order_hold/work_marks.html' import work_item_tag, work_line %}
 {% set own_company = current_company() %}
   <div class="erp-dashboard-layout px-3 pt-3">
     <!-- Middle: Grid -->
@@ -119,7 +119,7 @@
                         {% if own_company.brand_keyword in (o.orderer_name or '') %}
                         <img src="{{ asset_url(own_company.brands[0].logo) }}" alt="{{ own_company.brands[0].label }}" class="foms-cons-brand-logo ms-1" title="{{ own_company.brands[0].label }} 주문">
                         {% endif %}
-                      </span>
+                      </span>{{ work_line(o.hold) }}
                       {% if o.is_self_measurement|default(false) %}
                       <span class="badge bg-info text-white align-self-start mt-1" title="자가실측" class="erp-c-selfmeasure"><i class="fas fa-ruler-combined"></i> 자가실측</span>
                       {% endif %}
@@ -132,7 +132,7 @@
                     {% if is_erp_order and o.structured_data and o.structured_data.get('items') %}
                     {% set items = o.structured_data.get('items', []) %}
                     {% for item in items %}
-                    <div>{{ item.get('product_name', '-') }}</div>
+                    <div>{{ work_item_tag(o.hold, item.get('uid')) }}{{ item.get('product_name', '-') }}</div>
                     {% endfor %}
                     {% else %}
                     {{ o.product or '-' }}

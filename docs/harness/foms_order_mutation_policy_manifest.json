@@ -1952,17 +1952,17 @@
     },
     "order_hold.hold": {
       "mode": "guard",
-      "policy_id": "ERP_EDIT",
+      "policy_id": "ORDER_HOLD",
       "rule": "/api/orders/<int:order_id>/hold"
     },
     "order_hold.change": {
       "mode": "guard",
-      "policy_id": "ERP_EDIT",
+      "policy_id": "ORDER_HOLD",
       "rule": "/api/orders/<int:order_id>/hold"
     },
     "order_hold.release": {
       "mode": "guard",
-      "policy_id": "ERP_EDIT",
+      "policy_id": "ORDER_HOLD",
       "rule": "/api/orders/<int:order_id>/hold/release"
     },
     "order_hold.partner_hold": {

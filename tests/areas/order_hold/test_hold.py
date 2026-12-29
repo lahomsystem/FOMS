@@ -56,12 +56,13 @@ def test_every_stage_can_be_held_and_keeps_its_stage(scene: Scene, stage: str) -
 
 
 @pytest.mark.parametrize("status", ["AS_RECEIVED", "AS"])
-def test_as_written_only_in_status_survives_a_hold(scene: Scene, status: str) -> None:
-    """AS 기록이 상태 글에만 있는 옛 주문은 보류하면 그 글이 덮인다. 풀면 돌아와야 한다."""
+def test_as_keeps_its_status_while_held(scene: Scene, status: str) -> None:
+    """출고와 생산의 AS 목록은 상태 글로 주문을 찾는다. 보류했다고 방문할 AS 가 사라지면 안 된다."""
     scene.make("COMPLETED", status=status)
     assert scene.show()["stage"] == "AS"
     ok(scene.hold(reason="부품을 기다림"))
-    assert scene.order.status == "ON_HOLD" and scene.show()["stage"] == "AS"
+    assert scene.order.status == status and scene.show()["stage"] == "AS"
+    assert scene.saved["active"] and scene.show()["hold"]["scope"] == "all"
     assert {axes.read_as_status(scene.order) for axes in (old_axes, new_axes)} != {"NONE"}
     ok(scene.free())
     assert scene.order.status == status
@@ -168,13 +169,15 @@ def test_old_hold_can_wait_and_narrow_to_one_item(scene: Scene) -> None:
 
 
 @pytest.mark.parametrize("reason", ["", "자재 확인"])
-def test_factory_hold_without_owner_or_date(scene: Scene, reason: str) -> None:
-    """공장 화면의 보류 단추는 까닭만 적는다. 확인 담당과 날짜가 비어도 읽고 바꾸고 풀 수 있어야 한다."""
+def test_factory_hold_without_owner_or_date(scene: Scene, reason: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """스위치를 켜기 전에 공장에서 건 보류에는 까닭만 있다. 확인 담당과 날짜가 비어도 읽고 바꾸고 풀 수 있어야 한다."""
     for step in (lambda: scene.wait(), lambda: scene.wait(items=[SHOE]), lambda: scene.free(items=[SHOE]), lambda: scene.free()):
         scene.make()
         scene.who = create_user(f"lead{scene.id}", "가짜관리자", role="ADMIN", team=None, hash_password=False, returns="id")
         login_user(scene.client, db_session.get(User, scene.who))
+        monkeypatch.setenv("FOMS_ORDER_HOLD", "0")
         held = scene.client.post(f"/api/orders/{scene.id}/production/hold", json={"active": True, "reason": reason})
+        monkeypatch.setenv("FOMS_ORDER_HOLD", "1")
         assert held.status_code == 200, held.get_json()
         hold = scene.show()["hold"]
         assert (hold["scope"], hold["reason"], hold["owner"], hold["check_date"]) == ("all", reason, None, "")

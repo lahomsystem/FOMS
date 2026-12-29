@@ -1,4 +1,4 @@
-{# 휴대폰의 현장 상세.
+{% from 'order_hold/work_marks.html' import work_line %}{# 휴대폰의 현장 상세.
 #}{#- 휴대폰 현장 상세. 첫 화면의 카드를 누르면 ?focus_order=<주문>&date=… 로 들어온다.
     site = service/phone_home.py 의 build_day_cards 가 만든 카드. site_drawings = 전달받은 도면 목록 {url, thumb, title}.
     can_edit_erp = 주문 수정 권한. 시공 단추는 can_act_construction 이 있으면 그것을 먼저 본다.
@@ -34,7 +34,7 @@
     <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ site.phase_label }}</span>
     <span><i class="far fa-clock" aria-hidden="true"></i> {{ _day_label }} {{ site.time_text }}{% if site.time_plan and not site.is_wish %} (예정){% endif %}</span>
     {%- if site.is_wish %}<span class="fld-card__wish" data-cons-wish>협력사 희망</span>{% endif %}
-  </div>
+  </div>{{ work_line(site.hold) }}
   {%- if site.address %}
   <p class="fld-card__addr">{{ site.address }}</p>
   {%- endif %}

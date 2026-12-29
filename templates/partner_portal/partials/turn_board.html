@@ -14,7 +14,7 @@
     <div class="pp-tcard__head">
         {{ date_cell(c.date_cell) }}
         <div class="pp-tcard__who">
-            <div class="pp-row__l1"><span class="pp-row__name">{{ c.customer_name }}</span><span class="pp-row__no">#{{ c.id }}</span></div>
+            <div class="pp-row__l1"><span class="pp-row__name">{{ c.customer_name }}</span><span class="pp-row__no">#{{ c.id }}</span>{% if c.hold and c.hold.tag %}{{ hold_tag(c) }}{% endif %}</div>
             <div class="pp-row__l2">{{ c.product or '제품 미정' }}{% if c.address %} · {{ c.address }}{% endif %}</div>
         </div>
     </div>
@@ -42,7 +42,7 @@
 <a class="pp-row" href="{{ url_for('partner_portal.order_detail', order_id=o.id) }}#drawing" data-pp-order-id="{{ o.id }}">
     {{ date_cell(o.date_cell) }}
     <span class="pp-row__main">
-        <span class="pp-row__l1"><span class="pp-row__name">{{ o.customer_name }}</span><span class="pp-row__no">#{{ o.id }}</span>{{ stage_badge(o.stage_label, o.badge) }}</span>
+        <span class="pp-row__l1"><span class="pp-row__name">{{ o.customer_name }}</span><span class="pp-row__no">#{{ o.id }}</span>{{ stage_badge(o.stage_label, o.badge) }}{% if o.hold and o.hold.tag %}{{ hold_tag(o) }}{% endif %}</span>
         <span class="pp-row__l2">{{ o.product or '제품 미정' }}{% if o.address %} · {{ o.address }}{% endif %}</span>
         <span class="pp-row__l3"><span class="pp-row__now is-fix">{% if o.revision and o.revision.by_partner %}내 요청 {{ o.revision.at }}{% if o.revision.note %} · “{{ o.revision.note | truncate(40, True, '…') }}”{% endif %}{% else %}저희 쪽에서 도면을 고치고 있습니다{% endif %}</span></span>
     </span>

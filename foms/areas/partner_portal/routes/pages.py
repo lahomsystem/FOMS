@@ -33,6 +33,7 @@ from foms.services.auth.partner_scope import partner_drawing_status, partner_req
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.notices.service import visible_notices
 from foms.services.order_attachment_permissions import is_partner_original_key
+from foms.services.order_hold.partner_listing import CHECK_SORT, picks_check_sort
 from foms.services.orders.drawing_customer_send import drawing_round_info, round_text
 from foms.services.orders.upload_ticket import _file_type as attachment_file_type
 from models import Order, OrderAttachment, PartnerOrg
@@ -98,7 +99,8 @@ def home():
     org = _org()
     members = org_member_choices(db, org.id)
     filters = partner_list_filters(request.args)
-    sort = pick_sort(request.args.get("sort") or ("drawing" if filters["turn"] else None))
+    asked = request.args.get("sort")
+    sort = CHECK_SORT if picks_check_sort(filters, asked) else pick_sort(asked or ("drawing" if filters["turn"] else None))
     # 휴대폰 홈 = 달력 대시보드, 주문 목록은 '주문' 탭(?view=orders · 거르기 · 정렬 · 검색).
     view = "orders" if (request.args.get("view") == "orders" or any(filters.values()) or request.args.get("sort")) else "home"
     board = partner_order_board(db, org.id, g.current_user.id, filters, {u.id: u.name for u in members}, sort)

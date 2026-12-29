@@ -142,6 +142,7 @@ def production_home_step_panel(row: dict[str, Any], key: str, next_row: dict[str
         'label': label,
         'hold_active': bool(row.get('hold_active')),
         'hold_reason': hold_reason(sd),
+        'hold': row.get('hold'),
         'revise_block': row.get('revise_block'),  # 도면 고치는 중이면 [끝] 대신 까닭
         'step_block': row.get('step_block'),  # 남의 공장 주문이거나 도면 카드로 끝내는 공정이면 [끝] 대신 까닭
         'confirm': row.get('step_confirm'),  # 늘 None 이다. 템플릿의 ``p.confirm`` 을 치우면 이 칸도 뺀다

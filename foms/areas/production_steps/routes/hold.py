@@ -22,6 +22,8 @@ from foms.areas.production_steps.routes.revert_gate import lead_or_admin_require
 from foms.areas.production_steps.service.hold import change_hold, record_hold
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
+from foms.services.order_hold.access import enabled
+from foms.services.order_hold.factory import HOLD_ERRORS, hold_from_factory, refuse_hold
 from foms.services.orders.order_transition_service import TransitionError
 from foms.core.order_doc import RevisionError
 from foms.services.error_logging import log_handled_exception
@@ -49,11 +51,16 @@ def api_production_hold(order_id: int):
         user_id = session.get("user_id")
         user = get_user_by_id(user_id)
         try:
-            result = change_hold(db, order_id, user_id, active, reason, payload, idempotency_key_of(payload))
+            hold = hold_from_factory(db, order, user, active, reason) if enabled() else None
+            is_replayed = hold is None and change_hold(
+                db, order_id, user_id, active, reason, payload, idempotency_key_of(payload)).replayed
+        except HOLD_ERRORS as exc:
+            db.rollback()
+            return refuse_hold(exc)
         except (TransitionError, RevisionError) as exc:
             db.rollback()
             return transition_error_response(exc)
-        hold = record_hold(db, order, user, user_id, active, reason, result.replayed)
+        hold = record_hold(db, order, user, active, reason, is_replayed, hold)
         db.commit()
         floor_alarm.flush(db)  # 커밋한 뒤에 보내야 되감긴 일이 알람으로 나가지 않는다
         return ok({"hold": hold})

@@ -10,10 +10,10 @@ from foms.core.order_doc import editing
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.order_hold.access import enabled
 from foms.services.order_hold.badge import match_badge
-from foms.services.order_hold.scope import ALL, ON_HOLD, hold_scope, read_hold_doc, status_text
+from foms.services.order_hold.scope import ALL, ON_HOLD, hold_scope, keeps_as_text, read_hold_doc, status_text
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.revision import lock_order_row
-from foms.services.orders.state_axes import legacy_status_projection, read_state_axes
+from foms.services.orders.state_axes import legacy_status_projection, read_as_status, read_state_axes
 from models import Order, OrderEvent, User
 
 
@@ -30,15 +30,15 @@ class Actor(NamedTuple):
 
 
 def settle_status(order: Order, before: Any) -> None:
-    """보류 범위에 맞게 ``order.status`` 를 다시 정한다. 전체 보류만 ``ON_HOLD`` 다.
+    """보류 범위에 맞게 ``order.status`` 를 다시 정한다. 전체 보류만 ``ON_HOLD`` 이고, 진행 중인 AS 는 AS 글을 남긴다.
 
     ``before`` 는 보류하기 전의 글이다. 그것도 없고 단계도 모르는 옛 주문은 주문접수로 돌린다.
     문서에는 주문접수라고 적지 않는다. 상태만 바꾸며 넘기는 길에서 문서의 단계가 주문접수로 굳기 때문이다.
     """
-    if hold_scope(order.structured_data) == ALL:
+    order.status = before  # 상태 글만 있는 옛 주문은 아래에서 이 글로 단계와 AS 를 읽는다
+    if hold_scope(order.structured_data) == ALL and not keeps_as_text(read_as_status(order)):
         order.status = ON_HOLD
         return
-    order.status = before  # 상태 글만 있는 옛 주문은 아래에서 이 글로 단계를 읽는다
     order.status = legacy_status_projection(read_state_axes(order)) or before
     if order.status != ON_HOLD:
         return
@@ -74,6 +74,8 @@ def end_hold(order: Order, user_name: Optional[str]) -> None:
 def stay_on_hold(order: Order) -> None:
     """전이 엔진을 거치지 않고 상태 글을 바로 쓴 뒤, 전체 보류면 글을 다시 보류로 돌린다. 새로 쓴 글은 보류를 풀 때 쓴다."""
     if not enabled() or hold_scope(order.structured_data) != ALL or order.status == ON_HOLD:
+        return
+    if keeps_as_text(read_as_status(order)):
         return
     with editing(order) as doc:
         doc["workflow"]["hold"]["status_before"] = order.status

@@ -28,6 +28,8 @@ from types import SimpleNamespace
 from typing import Any, Callable, Iterable, Optional
 
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.order_hold.access import stops_work
+from foms.services.order_hold.work import hold_to_watch
 from foms.services.orders.drawing_fix import blocked
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.part_card_state import BLOCK_HOLD, order_block
@@ -59,20 +61,15 @@ def stage_block(stage: Optional[str]) -> dict[str, str]:
 DONE_BLOCK = stage_block(_CONSTRUCTION)
 
 
-def _hold_on(sd: dict[str, Any]) -> bool:
-    production = sd.get("production") if isinstance(sd.get("production"), dict) else {}
-    hold = production.get("hold") if isinstance(production.get("hold"), dict) else {}
-    return bool(hold.get("active"))
-
-
 def drawing_keys(sd: Any) -> list[str]:
     """주문의 지금 확정 도면 key 목록(저장 순서) — 카드 key 와 같은 값. 판이 카드를 바꿔 끼울지 가리는 재료(``dkeys``)."""
     return [str(entry["key"]) for entry in resolve_final_drawing_files(sd)]
 
 
 def order_sync_block(sd: Any, status: Any = None, flat_stage: Any = None, *, lead: bool = False) -> dict[str, Any]:
-    """주문 하나의 지금 막힘 ``{all, keys, dkeys}`` — ``all`` = 주문 통째 칸(없으면 None), ``keys`` = 그 장만 막힌 장 key → 칸,
-    ``dkeys`` = 지금 확정 도면 key 목록(생산 · 시공 단계 모두 — 생산 중 도면이 바뀌면 열려 있는 판이 카드를 바꿔 끼운다).
+    """주문 하나의 지금 막힘 ``{all, keys, dkeys[, hold]}`` — ``all`` = 주문 통째 칸(없으면 None), ``keys`` = 그 장만 막힌 장 key → 칸,
+    ``dkeys`` = 지금 확정 도면 key 목록(생산 · 시공 단계 모두 — 생산 중 도면이 바뀌면 열려 있는 판이 카드를 바꿔 끼운다), ``hold`` = 막지 않고 알려만 주는 보류
+    글(주문 보류 스위치가 켜졌을 때만 — 달라지면 판이 그 화면을 다시 받는다).
 
     Args:
         sd: 주문 ``structured_data``.
@@ -82,20 +79,20 @@ def order_sync_block(sd: Any, status: Any = None, flat_stage: Any = None, *, lea
     """
     sd = sd if isinstance(sd, dict) else {}
     stage = read_main_stage(SimpleNamespace(structured_data=sd, status=status, is_erp_order=True))
-    dkeys = drawing_keys(sd)
+    seen = {"dkeys": drawing_keys(sd), **hold_to_watch(sd, status)}
     if stage != _PRODUCTION:
-        return {"all": stage_block(stage or flat_stage), "keys": {}, "dkeys": dkeys}
-    row = {"hold_active": _hold_on(sd), "structured_data": sd}
+        return {"all": stage_block(stage or flat_stage), "keys": {}, **seen}
+    row = {"hold_active": stops_work(sd), "structured_data": sd}
     whole = order_block(row, lead=lead)
     if whole is not None:
-        return {"all": whole, "keys": {}, "dkeys": dkeys}
+        return {"all": whole, "keys": {}, **seen}
     fix = blocked(sd)
     keys = {}
     for entry in resolve_final_drawing_files(sd):
         block = order_block(row, entry, fix=fix, lead=lead)
         if block is not None:
             keys[entry["key"]] = block
-    return {"all": None, "keys": keys, "dkeys": dkeys}
+    return {"all": None, "keys": keys, **seen}
 
 
 #: 캐시 칸 수(LRU — 넘치면 가장 오래 안 쓴 것부터 버린다). 주문 한 칸이 1KB 안쪽이라 2,000칸 ≈ 2MB 안.

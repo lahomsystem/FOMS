@@ -1,8 +1,8 @@
-{# PC 표 한 줄의 현장주소 칸. pc_table 의 줄 안에서만 부른다.
+{% from 'order_hold/work_marks.html' import work_line %}{# PC 표 한 줄의 현장주소 칸. pc_table 의 줄 안에서만 부른다.
    덧붙인 주소 줄은 frontend/ship_board/board/extra-row.ts 도 같은 모양으로 만든다. 여기를 고치면 그쪽도 함께 고친다.
 #}                  <td class="shipment-address-cell" data-col-key="address" data-label="현장주소">
                     <div class="shipment-address-block">
-                      <div class="cell-wrap shipment-address-text mb-1" title="기본 주소">{{ address or '-' }}</div>
+                      <div class="cell-wrap shipment-address-text mb-1" title="기본 주소">{{ address or '-' }}</div>{{ work_line(_hold) }}
                       <ul class="shipment-site-extra-list mb-0" data-order-id="{{ r.id }}" data-field="site_extra">
                         {# 시공 특이사항은 보여 주기만 한다. 여기서 고치지 못하고 저장하지도 않는다. #}
                         {% set _notes = sd.get('notes') %}

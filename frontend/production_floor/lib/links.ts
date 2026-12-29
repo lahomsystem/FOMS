@@ -257,7 +257,7 @@ export interface Hooks {
   /** 표시를 지금 다시 받는다. `true` 면 확인 창에 걸린 카드도 막힌 것으로 고친다. 지금 받을 수 없으면 false 다. */
   syncTick?: (now?: boolean) => boolean;
   /** 받아 온 주문별 도면 목록(`dkeys`)을 화면의 카드와 견준다. */
-  liveSeen?: (blocks: Record<string, { dkeys?: unknown } | null>) => void;
+  liveSeen?: (blocks: Record<string, { dkeys?: unknown; hold?: unknown } | null>) => void;
 }
 export const hooks = (): Hooks | null => ask<Hooks>('__FOMS_PROD_PARTS_BOUND');
 

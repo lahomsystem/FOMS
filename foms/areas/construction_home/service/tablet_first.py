@@ -29,6 +29,7 @@ from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import load_erp_shipment_settings, normalize_erp_shipment_workers
 from foms.services.erp_template_filters import strip_product_w_filter
+from foms.services.order_hold.work import work_hold
 from foms.services.orders.item_construction_view import done_item_uids
 from foms.services.orders.schedule_row_kind import row_as_visit_too
 from foms.services.orders.structured_item_uid import item_uid_of
@@ -84,6 +85,7 @@ def build_row_view(row: DayRow) -> dict:
         "customer": str(((parties.get("customer") or {}).get("name")) or getattr(row, "customer_name", "") or "-"),
         "agency": str(((parties.get("orderer") or {}).get("name")) or "").strip(),
         "product": _product_text(row),
+        "hold": work_hold(sd, getattr(row, "status", None)),  # 막지 않고 알려만 주는 보류
         "units": 0.0 if stage == "AS 방문" else round(float(visible_spec_units(row) or 0.0), 1),
         "district": district,
         "address_rest": address_rest,

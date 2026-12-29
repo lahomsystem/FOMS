@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 from foms.services.erp_order_flags import is_erp_order_record
-from foms.services.order_hold.scope import SOME, hold_scope, status_text
+from foms.services.order_hold.scope import SOME, hold_scope, keeps_as_text, status_text
 from foms.services.orders.as_axis_read import (  # AS 축 읽기 정본(잎 모듈) — 이름은 여기서 그대로 다시 내보낸다
     AS_VALUES,
     current_cycle_status as _current_cycle_status,
@@ -317,13 +317,14 @@ def legacy_status_projection(axes: OrderStateAxes) -> str:
 
     우선순위 ``DELETED > ON_HOLD > AS_* > logistics > main``(§2.2). 이 함수가 canonical
     mirror이며, audit은 실제 ``order.status``와 이 값을 비교해 projection mismatch를 잡는다.
+    주문 보류를 켜면 진행 중인 AS 글은 보류로 덮지 않는다.
 
     Returns:
         projection 문자열(main 정규화 실패 시 빈 문자열).
     """
     if axes.deleted == "DELETED":
         return "DELETED"
-    if axes.hold == "HELD" and not axes.is_partly_held:
+    if axes.hold == "HELD" and not axes.is_partly_held and not keeps_as_text(axes.as_status):
         return "ON_HOLD"
     if axes.as_status != "NONE":
         return _AS_TO_LEGACY[axes.as_status]
