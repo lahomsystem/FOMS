@@ -3,7 +3,7 @@
 보이는 것: 접수일 · 접수 글(고친 기록 포함 — 같은 건 재접수는 접수 줄을 하나 더 쌓는다) · 접수 사진 · 방문일 ·
 완료일 · 처리 결과(몇 차에 완결 · 미결) · 처리 사진.
 안 보이는 것(우리 몫): 판정 사유 · 완료 메모 · 통화 · 자재 · 메모 · 방안 글 · 비용 판정 · 분류. 자재 · 통화 줄에 붙은
-사진도 뺀다(견적 · 영수증일 수 있다).
+사진도 뺀다(견적 · 영수증일 수 있다). 도면팀에 도면을 부탁할 때 붙인 사진도 뺀다(사용자 2026-12-29).
 주소(URL)는 웹 층이 붙인다(services 는 api 를 부르지 않는다).
 설계서: docs/specs/2026-11-13-partner-as-intake-edit-push_SPEC.md §8
 """
@@ -15,6 +15,7 @@ from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.orders.as_cycle_service import AS_COMPLETED, AS_IN_PROGRESS, AS_RECEIVED, cycle_status
 from foms.services.orders.as_cycle_view import cycle_ordinal
+from foms.services.orders.as_drawing import drawing_request_log_ids
 from foms.services.orders.as_log import AS_VERDICT_LABELS
 from models import Order, OrderAttachment
 
@@ -67,6 +68,7 @@ def as_history_for_partner(db, order: Order) -> list[dict[str, Any]]:
             if isinstance(e, dict) and e.get("deleted") is not True]
     type_of = {str(e.get("id")): e.get("type") for e in logs if e.get("id")}
     cycle_of = {str(e.get("id")): e.get("cycle_id") for e in logs if e.get("id")}
+    ours_only = drawing_request_log_ids(sd)
     rows = (db.query(OrderAttachment)
             .filter(OrderAttachment.order_id == order.id, OrderAttachment.category == "as",
                     OrderAttachment.as_log_id.in_(list(type_of) or [""]))
@@ -91,6 +93,7 @@ def as_history_for_partner(db, order: Order) -> list[dict[str, Any]]:
             "completed_date": str(cycle.get("completed_date") or "") if status == AS_COMPLETED else "",
             "results": _results(mine),
             "reception_photos": [_photo(a) for a in photos if type_of.get(a.as_log_id) == "reception"],
-            "work_photos": [_photo(a) for a in photos if type_of.get(a.as_log_id) in _WORK_PHOTO_TYPES],
+            "work_photos": [_photo(a) for a in photos
+                            if type_of.get(a.as_log_id) in _WORK_PHOTO_TYPES and a.as_log_id not in ours_only],
         })
     return out

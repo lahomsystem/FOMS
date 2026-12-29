@@ -42,6 +42,7 @@ from foms.services.notifications.escalation import (  # noqa: E402
     finalize_escalation_delivery,
 )
 from foms.api.notifications import invalidate_badge_cache_for_user_ids  # noqa: E402
+from foms.api.partner.channel_push import catch_up_measure_pushes  # noqa: E402
 from foms.services.notifications import draft_send_reminder  # noqa: E402
 from foms.services.notifications import drawing_deadline_alert  # noqa: E402
 from foms.services.notifications import drawing_handoff_due  # noqa: E402
@@ -60,6 +61,9 @@ _LOGGER = logging.getLogger("notification_escalation")
 
 #: 이 루프의 heartbeat PK 값. 정본은 sidefx_worker 의 WORKER_KIND_SPECS 등록부다.
 HEARTBEAT_WORKER_KIND = WORKER_KIND_NOTIFICATION_ESCALATION
+
+#: 못 보낸 협력사 영발을 언제 다시 해 볼지(catch_up_measure_pushes). 이 프로세스가 사는 동안만 기억한다 — 다시 뜨면 바로 한 번 해 본다.
+_MEASURE_PUSH_WAITS: dict[int, tuple[int, datetime]] = {}
 
 
 def _parse_args() -> argparse.Namespace:
@@ -111,6 +115,7 @@ def _sweep_once(dry_run: bool) -> dict:
         result["drawing_handoff_due"] = _drawing_handoff_due_once(db)
         result["floor_alarm_due"] = _floor_alarm_due_once(db)
         result["regional_missing_alert"] = _regional_missing_alert_once(db)
+        result["partner_measure_catch_up"] = _partner_measure_catch_up_once(db)
         return result
     except Exception:
         db.rollback()
@@ -208,6 +213,20 @@ def _partner_statement_reminder_once(db) -> dict:
         notification_type=statement_reminder.NOTIFICATION_TYPE, title=statement_reminder.TITLE,
     )
     return {"checked": reminder["checked"], "reminded": reminder["reminded"], "pushed": pushed}
+
+
+def _partner_measure_catch_up_once(db) -> dict:
+    """협력사 주문의 빠진 영발 챙겨 보내기(도면 단계로 들어온 지 10분 뒤) — 같은 루프의 맨 끝, 실패는 기록만.
+
+    설계서 docs/specs/2026-12-29-partner-measure-push-catch-up_SPEC.md. 운영에서만 보낸다(급히 끌 때
+    ``FOMS_PARTNER_MEASURE_CATCH_UP=0``). 채널톡 답을 기다릴 수 있어(한 번에 10초까지) 알림을 다 보낸 뒤에 한다.
+    """
+    try:
+        return catch_up_measure_pushes(db, _MEASURE_PUSH_WAITS)
+    except Exception:
+        db.rollback()
+        _LOGGER.exception("[partner-measure-catch-up] sweep failed")
+        return {"error": "sweep_failed"}
 
 
 def _drawing_handoff_due_once(db) -> dict:

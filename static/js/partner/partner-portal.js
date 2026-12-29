@@ -50,7 +50,7 @@
     form.append('file', file);
     form.append('kind', kind);
     if (itemIndex != null) form.append('item_index', String(itemIndex));
-    var resp = await fetch(url, { method: 'POST', body: form, credentials: 'same-origin' });
+    var resp = await fetch(url, { method: 'POST', body: form, credentials: 'same-origin' }).catch(function () { throw new Error(file.name + ': 전송이 중간에 끊겼습니다.'); });
     var data = null;
     try { data = await resp.json(); } catch (e) { data = null; }
     if (!data || !data.success) {
@@ -127,16 +127,16 @@
       try {
         var created = await postJson(form.getAttribute('data-create-url'), payload);
         var orderId = created.order_id;
-        var uploadUrl = withOrderId(form.getAttribute('data-upload-url'), orderId);
         var common = window.PartnerPhotos ? window.PartnerPhotos.commonJobs() : [];
-        var failed = await uploadFiles(form, uploadUrl, collected.photoJobs, common);
-        if (failed.length) {
-          // 주문은 이미 저장됐다 — 다시 저장하면 중복 주문이 생기니, 목록에서 그 주문을 열어 파일만 더 올리게 한다.
-          window.alert('주문은 저장됐지만 일부 파일을 올리지 못했습니다. 목록에서 주문 #' + orderId + ' 을 열어 "실측 사진 더 보내기"로 다시 보내 주세요.\n\n' + failed.join('\n'));
-        } else if (window.PartnerChannelPush) {
-          // 사진까지 다 올라갔을 때만 — 도면 단계면 영발방으로 한 번, 실측 예정이면 다음 할 일 안내(2026-11-01).
-          await window.PartnerChannelPush.afterCreate(String(form.getAttribute('data-channel-push-url') || '').replace('/orders/0/', '/orders/' + orderId + '/'), created, payload.measured_done);
+        var failed = await uploadFiles(form, withOrderId(form.getAttribute('data-upload-url'), orderId), collected.photoJobs, common);
+        // 주문은 이미 저장됐다 — 다시 저장하면 중복 주문이 생기니, 목록에서 그 주문을 열어 파일만 더 올리게 한다.
+        var notes = failed.length ? ['주문은 저장됐지만 일부 파일을 올리지 못했습니다. 목록에서 주문 #' + orderId + ' 을 열어 "실측 사진 더 보내기"로 다시 보내 주세요.\n\n' + failed.join('\n')] : [];
+        if (window.PartnerChannelPush) {
+          // 사진이 없거나 덜 올라갔어도 부른다 — 도면 단계면 영발방으로 한 번, 실측 예정이면 다음 할 일 안내.
+          notes.push(await window.PartnerChannelPush.afterCreate(String(form.getAttribute('data-channel-push-url') || '').replace('/orders/0/', '/orders/' + orderId + '/'), created, payload.measured_done, failed.length > 0));
         }
+        notes = notes.filter(Boolean);
+        if (notes.length) window.alert(notes.join('\n\n'));
         // 우리 FOMS 처럼 저장하면 바로 목록으로(사용자 2026-10-21).
         window.location.href = form.getAttribute('data-list-url');
       } catch (err) {

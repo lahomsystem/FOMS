@@ -46,6 +46,7 @@
    `foms/services/orders/order_transition_service.py:204`)로 옮기고, 주관 DRAWING · `measurement_completed=True` ·
    MEASURE quest 완료 + DRAWING quest(본사 "도면 단계로 넘기기"와 같은 quest 처리) · 도면팀 + CS 알림 · **영발 자동 1번**.
    영발 실패는 전이를 되돌리지 않고 "영발방 전송은 실패 — 주문 화면에서 다시 보내 주세요"(발주 자동 전송과 같은 방식).
+   (2026-12-29 바뀜: 처음 보내기가 실패하면 서버가 10분 뒤 챙겨 보낸다고 알린다 — `2026-12-29-partner-measure-push-catch-up_SPEC.md`)
    본사 CS 는 기존 "도면 단계로 넘기기"로 같은 일을 할 수 있다(협력사가 전화로 부탁할 때).
 3. **영발 버튼 잠금** (`push_state`): 영발은 DRAWING 이후(= 도면 요청 뒤)에만 열린다. 그 전엔 회색 + "실측 끝 · 도면 요청을 누르면
    영발방으로 같이 갑니다". 서버도 409. **첫 저장 뒤 묻는 창은 없앤다**(`partner-channel-push.js:116-125`, `partner-portal.js:132`).
