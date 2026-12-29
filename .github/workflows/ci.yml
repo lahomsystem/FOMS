@@ -58,7 +58,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     # CI-TIMEOUT-01: 실측 median 14.1분 / max 15.4분. P0-1 이후 약 5분이 되므로 여유는 더 커진다.
-    timeout-minutes: 25
+    timeout-minutes: 40  # 자정을 기다리는 15분을 더했다
     # CI-SHARD-01: 본 스위트(약 5분)를 파일 단위 4조각으로 나눠 동시에 돈다(tests/conftest.py
     # 의 FOMS_TEST_SHARD). 문서 계약·Redis·UI 구조 스텝은 1번 조각만 맡는다. 한 조각이 red 여도
     # 나머지는 끝까지 돌려 실패를 한 번에 다 본다(fail-fast: false).
@@ -154,6 +154,15 @@ jobs:
           echo "docs_only=true" >> "$GITHUB_OUTPUT"
           echo "문서 전용 → 문서 계약 서브셋"
         fi
+    # 시험이 도는 사이에 한국 날짜가 바뀌면 코드가 멀쩡해도 빨개진다(2026-12-30 00:00 에 두 개). 서버 시험은 길어야 13분이라,
+    # 자정까지 15분이 안 남았으면 자정이 지난 뒤에 시작한다. 시계를 되돌리는 길은 DB · git 의 진짜 시각과 어긋나 35개가 깨졌다.
+    - name: Wait past midnight in Korea
+      if: steps.scope.outputs.docs_only != 'true'
+      run: |
+        left=$(( 86400 - ($(date +%s) + 9 * 3600) % 86400 ))
+        echo "한국 자정까지 ${left}초"
+        if [ "$left" -le 900 ]; then sleep $(( left + 5 )); fi
+
     - name: Run tests
       if: steps.scope.outputs.docs_only != 'true'
       env:
