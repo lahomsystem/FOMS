@@ -27,15 +27,14 @@
     (data.off_dates || []).forEach(function (d) {
       if (!covered[d]) out.push({ date: d, status: 'APPROVED', req: null });
     });
-    // 출고에서 뺀 날은 남겨 보인다. 그 뒤 다시 신청했거나 다시 쉬게 된 날은 새 줄만 보인다.
+    // 출고에서 뺀 날은 남겨 보인다. 그날의 마지막 신청(목록은 새것부터)이 출고에서 뺀 것일 때만이다.
     var shown = {};
     out.forEach(function (e) { shown[e.date] = true; });
     (data.requests || []).forEach(function (r) {
-      if (!r.canceled_by_shipment) return;
       (r.dates || []).forEach(function (d) {
         if (shown[d]) return;
         shown[d] = true;
-        out.push({ date: d, status: 'CANCELED', req: r });
+        if (r.canceled_by_shipment) out.push({ date: d, status: 'CANCELED', req: r });
       });
     });
     return out;

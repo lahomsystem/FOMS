@@ -286,6 +286,19 @@ def test_cancel_approved_tells_shipment_team_only(app, client):
     assert row.message.startswith(f"{ME} 기사님이 휴무를 취소했습니다: ")
 
 
+def test_shipment_list_puts_latest_change_first(world, app, client):
+    """먼저 낸 신청이라도 방금 취소했으면 지난 신청 맨 위에 온다."""
+    old, newer = _approved([_d(10)], world["me"].id), _approved([_d(11)], world["me"].id)
+    login_user(client, world["me"])
+    for req_id, days in ((old, 9), (newer, 5)):
+        row = db_session.get(InstallerDayoffRequest, req_id)
+        row.created_at = row.decided_at = datetime.datetime.now() - datetime.timedelta(days=days)
+    db_session.commit()
+    assert client.post(f"/api/construction/dayoff/{old}/cancel", headers=H).status_code == 200
+    login_user(client, world["shipper"])
+    assert [r["id"] for r in client.get("/api/shipment/dayoff?status=ALL").get_json()["data"]["requests"]][:2] == [old, newer]
+
+
 def test_removing_day_in_shipment_settings_cancels_request(world, app, client):
     """출고 담당이 설정에서 뺀 날은 기사님 신청에서도 취소되고, 그날을 다시 신청할 수 있다."""
     req_id = _approved([_d(-3), _d(10), _d(11)], world["me"].id)
