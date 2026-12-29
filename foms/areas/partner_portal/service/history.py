@@ -80,7 +80,7 @@ def _approval_line(sd: dict[str, Any], rounds: list[tuple]) -> dict | None:
     line = _line(blueprint.get("confirmed_at"), "approve", "이대로 만들어 주세요", who)
     if line:
         before = [r for at, r in rounds if at <= line["sort"]]
-        line["detail"] = f"{before[-1]}차 도면으로 제작" if before else ""
+        line["detail"] = f"{before[-1]}차 도면을 보고 요청" if before else ""
     return line
 
 
