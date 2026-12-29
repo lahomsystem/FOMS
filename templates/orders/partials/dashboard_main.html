@@ -179,6 +179,7 @@
     {% include 'orders/partials/tablet_workqueue_grid.html' %}
     {% endif %}
   </div>{% endif %}
+  {% if cancelled %}{% include 'orders/partials/history_cancelled.html' %}{% endif %}
   </div>{# /.foms-shell-desktop-only #}
 
   {# 이 include 가 데스크톱 응답에도 들어가는 이유 — 셸 전환 기준은 뷰포트 폭(max-width:

@@ -61,7 +61,7 @@ FILTERS = (
 SEARCHES = (
     "q=김가나", "q=지난손님", "q=없는말", "q=없는말&from_history=1", "q=없는말&from_dashboard=1", "q=없는말&page=2", "q=김가나&page=2",
     "q=없는말&mine=1", "q=없는말&team=CS", "q=없는말&urgent=1", "q=없는말&has_alert=1", "q=없는말&alert_type=urgent",
-    "q=김가나&urgent=1", "q=없는말&risk=balance_due", "q=ㄱㄱㄴ", "q=없는말&stage=MEASURE", "q=없는말&foms_shell=1",
+    "q=지운손님&from_history=1", "q=지운손님&from_history=1&mine=1", "q=김가나&urgent=1", "q=없는말&risk=balance_due", "q=ㄱㄱㄴ", "q=없는말&stage=MEASURE", "q=없는말&foms_shell=1",
 )
 
 

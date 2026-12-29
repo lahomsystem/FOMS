@@ -66,6 +66,7 @@ from foms.services.order_draft_service import count_open_drafts
 from foms.services.orders.status_constants import BULK_ACTION_STATUS
 from foms.services.orders.team_labels import TEAM_LABELS
 from foms.services.production.defect_board_read import mark_open_defects
+from foms.services.shipment.search_list import cancelled_on_board
 
 #: 여러 주문을 한꺼번에 바꿀 때 고르지 못하는 상태. 완료와 AS 는 제 단추로만 바꾸며, 여기서 골라도 서버가 막는다.
 NOT_IN_BULK = ("COMPLETED", "AS", "AS_RECEIVED", "AS_COMPLETED")
@@ -103,6 +104,7 @@ def erp_dashboard() -> Any:
         return _to_history(filters.q)
 
     history_more = _history_more_link(db, filters.q) if searches_all and not filters.risk else None
+    cancelled = _cancelled_matches(db, viewer, filters, found.page)
     shown = page_orders(db, viewer, filters, found)
     counts = stage_counts(viewer, filters, found)
     rows = page_rows(db, viewer, filters, found.page, shown)
@@ -125,6 +127,7 @@ def erp_dashboard() -> Any:
         **_page_values(viewer, filters, found),
         **_split_values(viewer, screen, rows),
         history_more=history_more,
+        cancelled=cancelled,
     )
     response = make_response(body)
     apply_erp_shell_fragment_headers(response, request)
@@ -173,6 +176,14 @@ def _searches_all_orders(viewer: Viewer, filters: OrdersDashboardFilters, page: 
     return bool(
         filters.q and page == 1 and not filters.focus_order_id and not _is_narrowed(filters) and not viewer.is_freelancer
     )
+
+
+def _cancelled_matches(db: Any, viewer: Viewer, filters: OrdersDashboardFilters, page: int) -> list[dict[str, Any]]:
+    """찾는 말에 맞는 휴지통 주문의 '취소' 줄. 첫 쪽에만 보이고, 팀 · 긴급 · 알림 · 챙길 일로 좁혔으면 안 보인다."""
+    narrowed = filters.team or filters.urgent == "1" or filters.has_alert == "1" or filters.alert_type or filters.risk
+    if not filters.q or page > 1 or filters.focus_order_id or narrowed or viewer.is_freelancer:
+        return []
+    return cancelled_on_board(db, viewer.user, filters.q, partner_org=filters.partner_org, mine_only=bool(filters.mine))
 
 
 def _should_try_history(found: Found) -> bool:

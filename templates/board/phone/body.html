@@ -104,6 +104,7 @@
       <a class="foms-btn foms-btn--primary foms-btn--sm mt-3" href="{{ _base_url }}?view=queue">필터 초기화</a>
     </div>
   {% endif %}
+  {% if cancelled %}{% include 'orders/partials/history_cancelled.html' %}{% endif %}
 
   <a
     class="foms-shell-fab"

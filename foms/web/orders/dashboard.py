@@ -51,6 +51,7 @@ from foms.services.feature_flags import (
     wizard_new_order_enabled,
 )
 from foms.services.order_draft_service import count_open_drafts
+from foms.services.shipment.search_list import cancelled_on_board
 from foms.services.foms_split_view import build_split_master_cards, build_split_side_items
 from foms.persistence.graft.models import ErpActionProposal
 from foms.services import graft_flags
@@ -128,6 +129,14 @@ def _history_more_link(db, f_q: str, dashboard_total: int):
         return None
     target_args = {"q": f_q, "from_dashboard": "1", **partner_filter_args(request)}
     return {"count": extra, "href": url_for("erp_history.history_dashboard", **target_args)}
+
+
+def _cancelled_matches(db, user, filters, page: int, is_freelancer: bool) -> list[dict]:
+    """찾는 말에 맞는 휴지통 주문의 '취소' 줄. 첫 쪽에만 보이고, 팀 · 긴급 · 알림 · 챙길 일로 좁혔으면 안 보인다."""
+    narrowed = filters.team or filters.urgent == '1' or filters.has_alert == '1' or filters.alert_type or filters.risk
+    if not filters.q or page > 1 or filters.focus_order_id or narrowed or is_freelancer:
+        return []
+    return cancelled_on_board(db, user, filters.q, partner_org=filters.partner_org, mine_only=bool(filters.mine))
 
 
 def _orders_user_visibility_fingerprint(current_user, is_admin: bool) -> dict:
@@ -341,7 +350,7 @@ def erp_dashboard():
         and not _dashboard_search_history_redirect_blocked(f_team, f_urgent, f_has_alert, f_alert_type)
         else None
     )
-
+    cancelled = _cancelled_matches(db, current_user, _filters, page, is_freelancer_viewer)
     orders = _q.offset((page - 1) * per_page).limit(per_page).all()
 
     # 검색 카드 딥링크: 단건이 60일 창/페이지/술어와 무관하게 항상 페이지에 포함되도록 강제 주입.
@@ -615,7 +624,7 @@ def erp_dashboard():
         mobile_shell_mytasks_active=f_tower_mine,
         mobile_shell_mytasks_href=_mytasks_href,
         risk_frame=risk_frame,
-        history_more=history_more,
+        history_more=history_more, cancelled=cancelled,
         filters={
             'stage': effective_stage,
             'urgent': f_urgent,
