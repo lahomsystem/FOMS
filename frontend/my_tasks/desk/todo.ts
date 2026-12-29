@@ -1,9 +1,9 @@
-/** 서랍의 '할 일': AS 도면 확인 · 고객 컨펌 · 잔금 · 도면팀 작업 중. */
+/** 서랍의 '할 일': AS 도면 확인 · 고객 컨펌 · 잔금 · 보류 확인 · 도면팀 작업 중. */
 import { html, NOTHING, type Html } from '../../shell/html';
 import { orderAddress } from '../lib/links';
-import { NOT_MINE, ONLY_LOOKS, workingBox } from '../lib/parts';
-import { cameText, confirmBadge, dayAndLeft, isSentOnce } from '../lib/text';
-import type { AsDrawing, Confirm, DrawingFile, MyTasks, Payment } from '../lib/types';
+import { holdOpener, NO_HOLD_RIGHT, NOT_MINE, ONLY_LOOKS, workingBox } from '../lib/parts';
+import { cameText, confirmBadge, dayAndLeft, dayLeft, holdWhy, isSentOnce } from '../lib/text';
+import type { AsDrawing, Confirm, DrawingFile, HoldCheck, MyTasks, Payment } from '../lib/types';
 import { dotted, item, who } from './item';
 
 type Tone = 'new' | 'open' | 'late';
@@ -74,12 +74,15 @@ export function confirmTools(row: Confirm): { picture: Html; buttons: Html } {
   return { picture: picture('zoom', row.id, row.name, row.files), buttons: confirmButtons(row) };
 }
 
+function dueDay(due: string, today: string): Html {
+  return html`<span class="dwrd-due">${due ? `시공 ${dayAndLeft(due, today)}` : '시공일 미정'}</span>`;
+}
+
 function confirmRow(row: Confirm, today: string): Html {
-  const due = row.due ? `시공 ${dayAndLeft(row.due, today)}` : '시공일 미정';
   return item({
     title: who(row.id, row.name),
     badge: badge(row.late ? 'late' : 'new', confirmBadge(row)),
-    line: dotted(row.round, html`<span class="dwrd-due">${due}</span>`),
+    line: dotted(row.round, dueDay(row.due, today)),
     text: row.sub,
     picture: picture('zoom', row.id, row.name, row.files),
     actions: html`${orderLink(row.id)}${confirmButtons(row)}`,
@@ -96,6 +99,19 @@ function paymentRow(row: Payment, today: string): Html {
   });
 }
 
+const holdButtons = ({ id }: HoldCheck): Html => html`<button type="button" class="dwrd-ab ${BUTTONS.open}" ${holdOpener('more', id)}>더 기다리기</button>
+  <button type="button" class="dwrd-ab ${BUTTONS.ok}" ${holdOpener('free', id)}>보류 풀기</button>`;
+
+function holdRow(row: HoldCheck, today: string): Html {
+  return item({
+    title: who(row.id, row.name),
+    badge: badge(row.late ? 'late' : 'new', row.late ? `확인일 ${dayLeft(row.check_date, today)}` : '오늘 확인'),
+    line: dotted(dueDay(row.due, today), row.item, row.phone),
+    text: [holdWhy(row), row.memo].filter(Boolean).join(' · '),
+    actions: html`${orderLink(row.id)}${row.can ? holdButtons(row) : html`<span class="mytask-not-mine">${NO_HOLD_RIGHT}</span>`}`,
+  });
+}
+
 function section(title: string, rows: readonly Html[], isLate = false): Html {
   if (!rows.length) return NOTHING;
   return html`<div class="dwrd-sec ${isLate ? 'dwrd-sec--late' : ''}">${title}</div>${rows}`;
@@ -109,12 +125,14 @@ function asBox(rows: readonly AsDrawing[], today: string): Html {
 }
 
 export function todoBody(data: MyTasks, opened: ReadonlySet<string>): Html {
-  const { today, as_drawings: drawings, confirms, payments, waiting } = data;
+  const { today, as_drawings: drawings, confirms, payments, holds, waiting } = data;
   const late = confirms.filter((row) => row.late).length;
-  const isDone = !drawings.length && !confirms.length && !payments.length;
+  const lateHolds = holds.filter((row) => row.late).length;
+  const isDone = !drawings.length && !confirms.length && !payments.length && !holds.length;
   return html`${asBox(drawings, today)}
     ${section(`고객 컨펌 ${confirms.length}${late ? ` · 이틀 넘음 ${late}` : ''}`, confirms.map((row) => confirmRow(row, today)), late > 0)}
     ${section(`잔금 미수 · 시공 임박 ${payments.length}`, payments.map((row) => paymentRow(row, today)))}
+    ${section(`보류 확인 ${holds.length}${lateHolds ? ` · 확인일 지남 ${lateHolds}` : ''}`, holds.map((row) => holdRow(row, today)), lateHolds > 0)}
     ${isDone ? html`<div class="dwrd-empty">할 일을 모두 마쳤습니다.</div>` : NOTHING}
     ${workingBox(waiting, opened)}`;
 }

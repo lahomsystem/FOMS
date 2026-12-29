@@ -10,6 +10,7 @@ from foms.core.order_doc import editing
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.order_hold.access import enabled
 from foms.services.order_hold.badge import match_badge
+from foms.services.order_hold.notify import note as note_to_tell
 from foms.services.order_hold.scope import ALL, ON_HOLD, hold_scope, keeps_as_text, read_hold_doc, status_text
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.revision import lock_order_row
@@ -89,3 +90,4 @@ def add_history(order: Order, actor: Actor, event: OrderEvent, note: str, **fact
     event.payload = {**event.payload, **kept}
     message, user_id, fields = build_order_action_audit(order, event.event_type, actor.user.id, note=note or None, extra=kept)
     log_access(message, user_id, **fields)
+    note_to_tell(event)

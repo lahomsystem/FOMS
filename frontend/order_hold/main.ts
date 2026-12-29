@@ -1,6 +1,6 @@
 /** 주문 보류의 시작 파일. 문서마다 한 번만 돈다. */
 import { openHold } from './dialog/open';
-import { reloadAfter } from './gate/ask';
+import { settleAfter } from './gate/after';
 import { guardFetch } from './gate/fetch';
 import { quietAlerts } from './gate/quiet';
 import { onScreen } from './lib/screen';
@@ -17,10 +17,11 @@ function onPress(event: MouseEvent): void {
   event.preventDefault();
   event.stopPropagation();
   const isInOrder = isInSlot(button);
-  const saving = button.dataset.holdDo === 'free' ? 'free' : 'hold';
+  const { holdDo } = button.dataset;
+  const saving = holdDo === 'free' || holdDo === 'more' ? holdDo : 'hold';
   void openHold(saving, orderId, {
     returnTo: () => (button.isConnected ? button : onScreen(`[data-hold-do][data-order-id="${orderId}"]`)),
-    onSaved: isInOrder ? settleSlot : reloadAfter,
+    onSaved: isInOrder ? settleSlot : settleAfter(button),
   });
 }
 

@@ -32,6 +32,7 @@ from .client_ip_trust import log_proxy_trust_config, resolve_trusted_proxy_hops,
 from .db_leak_trace import install_db_leak_trace
 from .http import register_http_bootstrap
 from .logging_setup import configure_logging
+from .order_hold_notice import install_hold_notice
 from .order_hold_question import install_hold_question
 from .realtime import init_realtime_bootstrap
 from .sentry_setup import init_sentry
@@ -336,6 +337,7 @@ def build_app(*, socketio_available: bool) -> AppFactoryResult:
         register_context_processors=register_context_processors,
     )
     install_hold_question(app)  # 위의 고리보다 먼저 돈다. 바꾼 답에도 요청 번호 · 보안 머리글이 붙는다
+    install_hold_notice(app)
     # get_db() 를 안 부른 요청(로그인 없는 공유 링크 등)도 끝나면 DB 연결을 돌려놓는다(DB-LEAK 11-08).
     request_started.connect(mark_request_db_state, app)
     app.teardown_request(release_request_db_session)

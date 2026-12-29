@@ -57,6 +57,7 @@
 | | 협력사 AS 접수 | PARTNER_AS_REGISTERED |
 | 영업 · 실측 | 오늘 실측 추가 | MEASURE_SAME_DAY_ADDED |
 | | 새 주문 배정 | SALES_ORDER_ASSIGNED |
+| | 주문 보류 · 보류 풀림 · 보류 확인하는 날 | ORDER_HOLD_ON, ORDER_HOLD_OFF, ORDER_HOLD_CHECK |
 | | 수수료 차감 | SALES_COMMISSION_DEDUCTION |
 | | 주문 등록 안 된 초안 | DRAFT_NOT_REGISTERED, DRAFT_SENT_NOT_REGISTERED |
 | | 지방 주문 도면 다시 보낼까요 · 지방 주문 빠짐 | REGIONAL_SHARE_ASK, REGIONAL_ORDER_MISSING |

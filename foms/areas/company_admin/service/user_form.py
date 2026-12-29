@@ -14,7 +14,7 @@ from foms.areas.company_admin.service.outcome import Refusal
 from foms.core.auth import ROLES
 from foms.services.channel_manager_room import normalize_channel_group_id
 from foms.services.construction.as_installer import as_installer_for_team
-from foms.services.notifications.choice_catalog import ALL_ITEM_KEYS, normalize_off, validate_off
+from foms.services.notifications.choice_catalog import normalize_off, shown_keys, validate_off
 from foms.services.production.factory_constants import normalize_factory, production_factory_for_team
 from foms.services.production.lang import KO, column_value, normalize_lang, stored_lang
 from foms.services.production.part_constants import (
@@ -205,7 +205,7 @@ def read_notifications(
     if form.get("notif_form_present") != "1":
         return NotificationPick(is_shown=False)
     turned_on = set(form.getlist("notif_on"))
-    off = normalize_off([key for key in ALL_ITEM_KEYS if key not in turned_on])
+    off = normalize_off([key for key in shown_keys() if key not in turned_on])
     after_saving = SimpleNamespace(id=user_id, role=role, is_active=is_active)
     if problem := validate_off(db, after_saving, off):
         raise Refusal(problem, notification_off=frozenset(off or ()))

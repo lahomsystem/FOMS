@@ -16,6 +16,7 @@ __all__ = [
     "ConfirmState",
     "Counts",
     "DrawingFile",
+    "HoldCheck",
     "MyTasks",
     "Payment",
     "ScheduleKind",
@@ -82,8 +83,8 @@ class Counts(TypedDict):
     """단추에 적을 숫자.
 
     Attributes:
-        todo: 할 일의 수(AS 도면 확인 + 고객 컨펌 + 잔금).
-        late: 그 가운데 늦은 고객 컨펌의 수.
+        todo: 할 일의 수(AS 도면 확인 + 고객 컨펌 + 잔금 + 보류 확인).
+        late: 그 가운데 늦은 고객 컨펌과, 확인할 날이 지난 보류의 수.
         risky: 시공일에 맞추려면 이미 끝났어야 하는 단계가 남은 주문의 수.
     """
 
@@ -159,6 +160,33 @@ class Payment(TypedDict):
     amount: str
     due: str
     item: str
+
+
+class HoldCheck(TypedDict):
+    """다시 확인할 날이 된 보류 한 건.
+
+    Attributes:
+        item: 품목('붙박이장 외 1').
+        reason: 보류한 까닭. 적지 않은 옛 보류면 빈 글이다.
+        only: 일부 제품만 보류했으면 그 제품 이름들. 주문 전체를 보류했으면 비어 있다.
+        memo: 직원이 적은 메모.
+        check_date: 다시 확인하기로 한 날. 오늘이거나 지난 날이다.
+        late: 그날이 지났는지.
+        due: 시공일. 오늘 이후 가장 가까운 날이고, 없으면 마지막으로 지난 날이다.
+        can: 이 사람이 더 기다리거나 보류를 풀 수 있는지.
+    """
+
+    id: int
+    name: str
+    phone: str
+    item: str
+    reason: str
+    only: list[str]
+    memo: str
+    check_date: str
+    late: bool
+    due: str
+    can: bool
 
 
 class Waiting(TypedDict):
@@ -284,6 +312,7 @@ class MyTasks(TypedDict):
 
     Attributes:
         payments: 곧 시공인데 잔금이 남은 주문.
+        holds: 오늘 다시 확인할 보류와 확인할 날이 지난 보류. 주문 보류를 켜지 않았으면 늘 비어 있다.
         builds: 시공하러 갈 날이 남은 주문. 시공일이 빠른 순이다.
         unbuilt: 시공일을 아직 못 잡은 주문.
         overdue: 시공일이 지났는데 시공이 안 끝난 주문. 제품마다 시공일이 다르면 `builds` 에도 함께 나올 수 있다.
@@ -299,6 +328,7 @@ class MyTasks(TypedDict):
     as_drawings: list[AsDrawing]
     confirms: list[Confirm]
     payments: list[Payment]
+    holds: list[HoldCheck]
     waiting: list[Waiting]
     builds: list[Build]
     unbuilt: list[Build]

@@ -12,6 +12,9 @@ type WithSocket = Window & { __appSocket?: AppSocket };
 /** 공용 머리의 종. 알림이 몇 건인지 바뀔 때마다 알려 준다. */
 type WithBell = Window & { FOMSNotificationBadge?: { subscribe?: (name: string, listener: (count: number) => void) => void } };
 
+/** 보류 창에서 저장했다. */
+export const HOLD_SAVED = 'foms:hold-saved';
+
 const RETRY_MS = 1500;
 const MOST_TRIES = 20;
 /** 도면이 왔거나 도면 상태가 바뀌었다는 알림의 종류. AS 도면도 들어 있다. */
@@ -43,6 +46,7 @@ export function followChanges(): void {
   listenToSocket();
   listenToBell();
   onSwap(refreshIfStale);
+  document.addEventListener(HOLD_SAVED, () => void refreshBoard());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') refreshIfStale();
   });

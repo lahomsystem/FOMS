@@ -9,6 +9,8 @@ export const NOT_MINE = '지정된 주문 담당자만 처리할 수 있습니�
 /** AS 도면은 담당을 가리지 않으므로, 단추가 없으면 보기만 하는 계정이다. */
 export const ONLY_LOOKS = '보기만 할 수 있는 계정이라 처리할 수 없습니다.';
 
+export const NO_HOLD_RIGHT = '보류를 바꿀 권한이 없습니다.';
+
 const SLOW_DAYS = 2;
 
 const CHIPS: Record<Tag[0], string> = { risk: 'mytask-chip--risk', warn: 'mytask-chip--warn' };
@@ -19,6 +21,11 @@ export function orderNo(id: number): Html {
 
 export function tagChip(tag?: Tag): Html {
   return tag ? html`<span class="mytask-chip ${CHIPS[tag[0]]}">${tag[1]}</span>` : NOTHING;
+}
+
+/** 보류 창을 여는 표시. 창은 주문 보류 쪽이 띄우고, 저장하면 목록만 다시 받는다. */
+export function holdOpener(what: 'more' | 'free', id: number): Html {
+  return html`data-hold-do="${what}" data-order-id="${id}" data-hold-keeps-page`;
 }
 
 /** AS 방문일은 CS팀이 잡으므로 여기서는 미정이라고만 적는다. */

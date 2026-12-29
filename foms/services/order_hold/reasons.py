@@ -17,6 +17,7 @@ STAGE_NAMES = {"RECEIVED": "주문접수", "MEASURE": "실측", "DRAWING": "도�
                "CONSTRUCTION": "시공", "CS": "CS", AS_STAGE: "AS처리"}
 STAGE_TEAMS = {"RECEIVED": "CS", "MEASURE": SALES, "DRAWING": "DRAWING", "CONFIRM": SALES, "PRODUCTION": "PRODUCTION",
                "CONSTRUCTION": "CONSTRUCTION", "CS": "CS", AS_STAGE: "CS"}
+SHIPMENT = "SHIPMENT"
 
 
 class Reason(NamedTuple):
@@ -56,6 +57,18 @@ def stage_of(order: Any) -> Optional[str]:
         return AS_STAGE
     stage = read_main_stage(order) or "RECEIVED"
     return stage if stage in STAGE_NAMES else None
+
+
+def team_to_tell(team: str, order: Any) -> str:
+    """알림을 받을 팀. 시공팀은 알림을 받지 않아 출고팀이, 협력사 주문은 우리 영업팀이 맡지 않아 CS팀이 받는다."""
+    if team == "CONSTRUCTION":
+        return SHIPMENT
+    return "CS" if team == SALES and order.partner_org_id else team
+
+
+def stage_team(order: Any, stage: Optional[str] = None) -> str:
+    """주문의 단계를 맡아 알림을 받을 팀."""
+    return team_to_tell(STAGE_TEAMS[stage or stage_of(order) or "CS"], order)
 
 
 def partner_stage(order: Any) -> str:

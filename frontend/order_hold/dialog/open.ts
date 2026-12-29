@@ -91,7 +91,7 @@ class Dialog {
 }
 
 /** 최신 값을 받아 창을 띄운다. 받는 동안 또 눌러도 한 번만 띄운다. */
-export async function openHold(saving: 'hold' | 'free', orderId: number, asker: Asker): Promise<void> {
+export async function openHold(saving: Saving, orderId: number, asker: Asker): Promise<void> {
   if (isLoading) return;
   isLoading = true;
   const answer = await readHold(orderId);

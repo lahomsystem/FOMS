@@ -18,7 +18,7 @@ from __future__ import annotations
 import datetime
 import re
 from dataclasses import dataclass
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Optional, Sequence
 
 from foms.services.production.factory_constants import factory_label
 from foms.services.production.lang import EN, KO, t, tr_text
@@ -227,6 +227,8 @@ _DRAWING = {
 }
 _REVISING = {WORKER: "멈추세요 — 도면을 고치는 중이에요", DONE: "완료한 도면을 고치는 중이에요", LEAD: "도면을 고치는 중이에요"}
 _HOLD = {WORKER: "멈추세요 — 보류됐어요", DONE: "주문이 보류됐어요", LEAD: "주문이 보류됐어요"}
+#: 주문의 제품 몇 개만 보류했을 때.
+_HOLD_SOME = {WORKER: "멈추세요 — 일부 제품이 보류됐어요", DONE: "일부 제품이 보류됐어요", LEAD: "일부 제품이 보류됐어요"}
 _CANCELLED = {
     (WORKER, False): ("멈추세요 — 주문이 취소됐어요", "더 만들지 말고 반장에게 알려 주세요."),
     (DONE, False): ("주문이 취소됐어요", "이미 만든 것은 반장에게 알려 주세요."),
@@ -252,10 +254,12 @@ def stop_revising(scene: Scene, *, drawing_team: bool = True, role: str = WORKER
     return t(_REVISING.get(role, _REVISING[WORKER]), lang), f"{_where(scene, lang)}\n{why} {t('새 도면이 오면 알려 드려요.', lang)}"
 
 
-def stop_hold(scene: Scene, *, reason: str = "", role: str = WORKER, lang: str = KO) -> tuple[str, str]:
+def stop_hold(scene: Scene, *, reason: str = "", items: Sequence[str] = (), role: str = WORKER, lang: str = KO) -> tuple[str, str]:
     """#8 보류."""
-    why = " ".join(p for p in (_say("{name}이 보류했어요.", lang, name=scene.actor), _reason(reason, lang)) if p)
-    return t(_HOLD.get(role, _HOLD[WORKER]), lang), f"{_where(scene, lang, numbers=False)}\n{why}"
+    what = t("보류한 제품: {items}.", lang, items=", ".join(items)) if items else ""
+    why = " ".join(p for p in (_say("{name}이 보류했어요.", lang, name=scene.actor), what, _reason(reason, lang)) if p)
+    titles = _HOLD_SOME if items else _HOLD
+    return t(titles.get(role, titles[WORKER]), lang), f"{_where(scene, lang, numbers=False)}\n{why}"
 
 
 def stop_cancelled(scene: Scene, *, item: bool = False, role: str = WORKER, lang: str = KO) -> tuple[str, str]:
@@ -287,9 +291,10 @@ def notice_drawing(scene: Scene, lang: str = KO) -> tuple[str, str]:
     return t("도면이 바뀌었어요 — 완료한 도면을 다시 봐 주세요", lang), _band(scene, lang)
 
 
-def hold_released(scene: Scene, lang: str = KO) -> tuple[str, str]:
+def hold_released(scene: Scene, lang: str = KO, *, items: Sequence[str] = ()) -> tuple[str, str]:
     """#9 보류 풀림."""
-    return t("보류가 풀렸어요 — 다시 작업하세요", lang), _band(scene, lang, numbers=False)
+    what = [t("보류가 풀린 제품: {items}", lang, items=", ".join(items))] if items else []
+    return t("보류가 풀렸어요 — 다시 작업하세요", lang), _band(scene, lang, *what, numbers=False)
 
 
 def _dash(title: str, tail: str) -> str:

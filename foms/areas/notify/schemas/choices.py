@@ -18,6 +18,7 @@ class ChoiceItem:
     types: tuple[str, ...]
     prefixes: tuple[str, ...] = ()
     note: str = ""
+    switch: str = ""  # 이 환경 변수를 켜야 쓰는 기능의 알림이면 그 이름
 
 
 @dataclass(frozen=True)
@@ -29,8 +30,8 @@ class ChoiceGroup:
     items: tuple[ChoiceItem, ...]
 
 
-def _item(key: str, label: str, *types: str, prefixes: tuple[str, ...] = (), note: str = "") -> ChoiceItem:
-    return ChoiceItem(key=key, label=label, types=tuple(types), prefixes=prefixes, note=note)
+def _item(key: str, label: str, *types: str, prefixes: tuple[str, ...] = (), note: str = "", switch: str = "") -> ChoiceItem:
+    return ChoiceItem(key=key, label=label, types=tuple(types), prefixes=prefixes, note=note, switch=switch)
 
 
 GROUPS: tuple[ChoiceGroup, ...] = (
@@ -80,6 +81,8 @@ GROUPS: tuple[ChoiceGroup, ...] = (
     ChoiceGroup("sales", "영업 · 실측", (
         _item("measure_same_day_added", "오늘 실측 추가", "MEASURE_SAME_DAY_ADDED"),
         _item("sales_order_assigned", "새 주문 배정", "SALES_ORDER_ASSIGNED"),
+        _item("order_hold", "주문 보류 · 보류 풀림 · 보류 확인하는 날", "ORDER_HOLD_ON", "ORDER_HOLD_OFF", "ORDER_HOLD_CHECK",
+              switch="FOMS_ORDER_HOLD"),
         _item("sales_commission_deduction", "수수료 차감", "SALES_COMMISSION_DEDUCTION"),
         _item("draft_not_registered", "주문 등록 안 된 초안", "DRAFT_NOT_REGISTERED", "DRAFT_SENT_NOT_REGISTERED"),
         _item("regional_order", "지방 주문 도면 다시 보낼까요 · 지방 주문 빠짐",
@@ -120,7 +123,7 @@ GROUPS: tuple[ChoiceGroup, ...] = (
 #: 협력사 직원만 받는 알림 — 이 화면에서 고르지 않는다(협력사 관리 화면에서 정한다).
 PARTNER_ONLY_TYPES = frozenset({
     "PARTNER_NOTICE", "PARTNER_DRAWING_READY", "PARTNER_CONSTRUCTION_DATE", "PARTNER_AS_VISIT",
-    "PARTNER_CONSTRUCTION_DONE", "PARTNER_CONSTRUCTION_UNDONE",
+    "PARTNER_CONSTRUCTION_DONE", "PARTNER_CONSTRUCTION_UNDONE", "PARTNER_HOLD_CHECK",
 })
 
 #: 마지막 한 명은 끌 수 없는 관리 줄 — 켜 둔 활성 관리자가 한 명은 남아야 한다.

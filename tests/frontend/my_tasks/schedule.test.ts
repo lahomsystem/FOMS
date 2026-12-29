@@ -8,7 +8,7 @@ const TODAY = '2026-12-24';
 const LATE = { by: '2026-12-22', late: 2, note: '공장에서 만드는 중입니다.' };
 
 const tasks = (more: Partial<MyTasks>): MyTasks => ({
-  today: TODAY, counts: { todo: 0, late: 0, risky: 0 }, as_drawings: [], confirms: [], payments: [], waiting: [],
+  today: TODAY, counts: { todo: 0, late: 0, risky: 0 }, as_drawings: [], confirms: [], payments: [], holds: [], waiting: [],
   builds: [], unbuilt: [], overdue: [], unpaid_after: [], schedule: [], undated: [], unplanned: [], unowned: [], ...more,
 });
 

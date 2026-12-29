@@ -85,6 +85,11 @@ DEFAULT_P1_TYPES = frozenset(
         "SALES_COMMISSION_DEDUCTION",
         # 프리랜서가 주문 담당으로 새로 들어감 — 당일 추가 주문도 바로 알아야 한다.
         "SALES_ORDER_ASSIGNED",
+        # 협력사나 프리랜서가 보류하거나 풀었다. 그 단계를 맡은 팀이 일을 멈추거나 다시 이어야 한다.
+        "ORDER_HOLD_ON",
+        "ORDER_HOLD_OFF",
+        # 보류를 다시 확인하기로 한 날 아침 9시에 확인 담당에게 한 번 간다.
+        "ORDER_HOLD_CHECK",
         # AI 할 일 제안 승인 대기 — 알림 줄은 FOMS_GRAFT_PUSH 가 켜졌을 때만 생긴다.
         ERP_ACTION_PROPOSAL_TYPE,
         # 물어보기 [○○팀에 묻기] — 그 팀 직원 폰에도 알린다. 질문 글은 싣지 않는다.

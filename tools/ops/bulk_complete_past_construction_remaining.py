@@ -98,3 +98,10 @@ def items_construction_open(row: Any) -> bool:
         else:
             remaining = True
     return done and remaining
+
+
+def is_on_hold(row: dict[str, Any]) -> bool:
+    """주문이나 제품 일부를 보류했는지(``workflow.hold``). 이런 주문은 주문 상태 글이 보류가 아닐 수 있다."""
+    workflow = row.get("workflow")
+    hold = workflow.get("hold") if isinstance(workflow, dict) else None
+    return isinstance(hold, dict) and hold.get("active") is True

@@ -11,7 +11,7 @@ from foms.areas.company_admin.service.menu_choice_form import edit_context
 from foms.areas.company_admin.service.outcome import Outcome
 from foms.core.auth import ROLES, TEAMS
 from foms.services.construction.as_installer import account_as_installer
-from foms.services.notifications.choice_catalog import GROUPS, read_off
+from foms.services.notifications.choice_catalog import read_off, shown_groups
 from foms.services.production.factory_constants import (
     FACTORY_1,
     FACTORY_2,
@@ -119,7 +119,7 @@ def edit_page(
         "user": user,
         "user_parts": stored_production_parts(user),
         "user_factory": stored_production_factory(user),
-        "notification_groups": GROUPS,
+        "notification_groups": shown_groups(),
         "notification_off": read_off(user) if picked_off is None else picked_off,
         **edit_context(user, TEAMS, picked_menu),
         "is_last_admin": user.role == "ADMIN" and count_admins(db) <= 1,

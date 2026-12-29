@@ -16,17 +16,17 @@ from foms.services.order_hold.reasons import (
     SALES,
     STAFF_REASONS,
     STAGE_NAMES,
-    STAGE_TEAMS,
-    TEAM_NAMES,
     can_hold,
     partner_stage,
     stage_of,
+    stage_team,
 )
 from foms.services.order_hold.scope import NONE, hold_scope, with_badge
 from foms.services.order_hold.settle import Actor
 from foms.services.order_hold.shown import HEAD_OFFICE, show_hold
 from foms.services.orders.construction_schedule import first_order_date
 from foms.services.orders.item_construction_done import item_lines
+from foms.services.orders.team_labels import TEAM_LABELS
 from models import Order
 
 DEFAULT_WAIT = datetime.timedelta(days=7)
@@ -64,7 +64,7 @@ def show_dialog(db: Any, order: Order, actor: Actor) -> dict[str, Any]:
     can_start = hold is None and can_hold(order, is_partner) and (is_partner or is_allowed)
     stage, may_date = stage_of(order), may_move_date(actor.user, is_partner)
     why_not = "시공일은 본사에서 바꿉니다." if is_partner else why_not_clear(order) if may_date else DATE_BY_OFFICE
-    team = HEAD_OFFICE["name"] if is_partner else TEAM_NAMES[STAGE_TEAMS[stage]] if stage else ""
+    team = HEAD_OFFICE["name"] if is_partner else TEAM_LABELS[stage_team(order)] if stage else ""
     return {
         **show_order(order), "version": order.mutation_version, "stage_team": team,
         "stage": stage or "", "stage_name": partner_stage(order) if is_partner else STAGE_NAMES.get(stage or "", "완료"),

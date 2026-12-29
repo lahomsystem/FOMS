@@ -1,6 +1,7 @@
 /** 단추를 누르면 아래에서 올라오는 창: 틀 · 탭 · 여닫기. */
 import { html, setHtml } from '../../shell/html';
 import { currentBoard, refreshBoard, refreshOnOpen, watchBoard } from '../lib/board';
+import { HOLD_SAVED } from '../lib/live';
 import { closeRow, openRow, toggleRow } from '../lib/open-row';
 import { isCovered } from '../lib/overlays';
 import type { Tab, View } from './history';
@@ -11,7 +12,7 @@ import { closeByPull } from './pull';
 const OPEN_CLASS = 'mytask-sheet-open';
 /** 창 위에 뜨는 것. 뒤 화면과 함께 막으면 누를 수 없다. */
 const ABOVE = '#global-image-viewer, .foms-lightbox, .modal, .offcanvas, .toast-container, .mytask-toast,'
-  + ' .foms-notice-popup, .foms-notice-gallery, .foms-drawing-alert, .foms-drawing-notices, .foms-reason-modal';
+  + ' .foms-notice-popup, .foms-notice-gallery, .foms-drawing-alert, .foms-drawing-notices, .foms-reason-modal, .hd-toast';
 const NOT_SEEN = 'script, style, link, template';
 
 const FRAME = html`<button type="button" class="foms-tower__sheet-backdrop" data-mytask-close aria-label="닫기"></button>
@@ -57,9 +58,9 @@ export class Sheet {
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && this.element && !isCovered()) this.onClose();
     }, true);
-    document.addEventListener('hidden.bs.modal', () => {
+    ['hidden.bs.modal', HOLD_SAVED].forEach((name) => document.addEventListener(name, () => {
       if (this.element && document.activeElement === document.body) this.focus();
-    });
+    }));
   }
 
   get isOpen(): boolean {

@@ -479,7 +479,7 @@ def test_new_code_empties_the_same_badge_cache_without_a_hook(app, monkeypatch):
 @pytest.mark.parametrize("lang", ["ko", "en"])
 def test_new_code_writes_the_same_stop_words(lang):
     calls = [("stop_drawing", {"drawing_team": True}), ("stop_drawing", {"drawing_team": False}), ("stop_revising", {"drawing_team": True}),
-             ("stop_revising", {"drawing_team": False}), ("stop_hold", {"reason": "자재 기다림"}), ("stop_hold", {}),
+             ("stop_revising", {"drawing_team": False}), ("stop_hold", {"reason": "자재 기다림"}), ("stop_hold", {}), ("stop_hold", {"items": ("신발장",)}),
              ("stop_cancelled", {"item": False}), ("stop_cancelled", {"item": True}), ("stop_factory", {"factory": 2})]
     said = set()
     for numbers, actor in (((1, 3), "박반장"), ((), "")):
