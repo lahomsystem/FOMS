@@ -328,6 +328,15 @@ def test_ok_confirm_failure_changes_nothing():
     assert r["toasts"] == []
 
 
+LEFT_AS_IS = "return Resp(409, { success: false, message: '넘기지 않고 그대로 두었습니다.', left_as_is: true }); });"
+
+
+def test_closing_the_hold_question_is_not_a_failure():
+    """보류 물음 창을 그냥 닫은 것은 실패가 아니다. 단추만 다시 풀린다."""
+    r = _ok("route('/confirm-drawing-receipt', function () { " + LEFT_AS_IS)
+    assert (r["err"], r["disabled"], r["href"], r["toasts"]) == ("", False, "", [])
+
+
 def test_ok_already_transitioned_reply_is_never_asked_for():
     """승인을 부르지 않으니 ALREADY_TRANSITIONED 를 받을 일이 없다 — 알림창 없이 확정 토스트만."""
     r = _ok(CONFIRM_OK, "route('/quest/approve', function () {"
@@ -460,6 +469,13 @@ def test_handover_pending_409_shows_server_reason_as_is():
 def test_handover_other_failure_says_could_not_hand_over():
     r = _handover("route('/quest/approve', function () { return Resp(403, { success: false, message: '권한 없음' }); });")
     assert r["err"] == "생산으로 넘기지 못했어요 — 권한 없음" and r["href"] == ""
+
+
+def test_closing_the_hold_question_leaves_the_handover_alone():
+    r = _handover("route('/quest/approve', function () { " + LEFT_AS_IS)
+    assert (r["err"], r["goDisabled"], r["href"], r["alerts"]) == ("", False, "", [])
+    r = run_js([OK_JS], BAR_DRIVER.format(answer="true", route="route('/quest/approve', function () { " + LEFT_AS_IS))
+    assert (r["alerts"], r["disabled"], r["href"]) == ([BAR_CONFIRM_TEXT], False, "")
 
 
 def test_disabled_handover_button_does_nothing():

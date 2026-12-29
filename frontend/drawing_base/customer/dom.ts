@@ -16,6 +16,8 @@ export interface Refusal {
   success?: boolean;
   message?: unknown;
   error?: unknown;
+  /** 보류한 주문이라 물었더니 그냥 닫았다. 잘못된 일이 아니므로 실패 글을 적지 않는다. */
+  left_as_is?: boolean;
 }
 
 export function q<T extends Element = HTMLElement>(root: Maybe<ParentNode>, selector: string): T | null {

@@ -172,6 +172,30 @@ test('확인 창이 없으면 브라우저 창으로 묻고, 거절되면 알린
   expect(page.moves).toEqual([TIMELINE]);
 });
 
+test('보류 물음 창을 그냥 닫았으면 실패했다고 적지 않고 다시 누를 수 있다', async () => {
+  const left = () => json({ success: false, code: 'HOLD_CONFIRM', message: '넘기지 않고 그대로 두었습니다.', left_as_is: true }, 409);
+  const ok = await okSheet();
+  ok.server.on(CONFIRM, left);
+  await press(ok.root, '[data-ok-submit]');
+  expect(textOf(ok.root, '[data-ok-error]')).toBe('');
+  expect(need<HTMLButtonElement>(ok.root, '[data-ok-submit]').disabled).toBe(false);
+  expect(ok.page.moves).toEqual([]);
+});
+
+test('생산으로 넘기다 보류 물음 창을 닫아도 실패했다고 적거나 경고창을 띄우지 않는다', async () => {
+  const left = () => json({ success: false, code: 'HOLD_CONFIRM', message: '넘기지 않고 그대로 두었습니다.', left_as_is: true }, 409);
+  const { page, root, bar } = await handover(left);
+  const alerts: unknown[] = [];
+  window.confirm = () => true;
+  window.alert = (text) => { alerts.push(text); };
+  await press(root, '[data-handover-submit]');
+  expect(textOf(root, '[data-handover-error]')).toBe('');
+  expect(need<HTMLButtonElement>(root, '[data-handover-submit]').disabled).toBe(false);
+  root.remove();
+  await press(document, '[data-customer-approve]');
+  expect([alerts, bar.disabled, page.moves]).toEqual([[], false, []]);
+});
+
 test('난수를 못 만드는 브라우저에서도 넘기기에 새 번호를 붙인다', async () => {
   const { server, root } = await handover(() => json({ success: false }, 500));
   vi.spyOn(window.crypto, 'randomUUID').mockImplementation(() => { throw new Error('막힘'); });

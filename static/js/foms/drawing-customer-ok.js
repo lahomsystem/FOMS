@@ -22,6 +22,7 @@
   var OK_ID = 'dwCustomerOkModal';
   var HANDOVER_ID = 'dwHandoverModal';
   var PENDING = 'FINAL_DRAWING_PENDING';
+  var LEFT_AS_IS = 'LEFT_AS_IS';
   var busy = false;
   // 끝남 신호(drawing-customer-signal.js). 안 실렸으면(옛 화면이 캐시에 남은 경우) 아무도 받지 않은 것으로 본다.
   function signal() { return window.FOMSCustomerDialog || { finished: function () { return false; }, waiting: function () {} }; }
@@ -84,6 +85,7 @@
       return { ok: true, text: '승인 기록됨 · 남은 팀: ' + (teams || '-') };
     }
     if (!res.thrown && d.success) return { ok: true, text: '고객 컨펌을 승인했어요' };
+    if (d.left_as_is) return { ok: false, code: LEFT_AS_IS, text: '' };  // 보류 창을 그냥 닫았다
     return { ok: false, code: String(d.code || ''),
       text: d.message || d.error || (res.thrown ? '네트워크 오류' : ('HTTP ' + res.status)) };
   }
@@ -129,7 +131,7 @@
     signal().waiting(root, false);
     if (res.thrown || !res.data.success) {
       // ① 실패 — 아무것도 안 바뀌었다. 사유만 보인다.
-      show(errEl, '확정하지 못했어요 — ' + (res.data.message || res.data.error || (res.thrown ? '네트워크 오류' : ('HTTP ' + res.status))));
+      show(errEl, res.data.left_as_is ? '' : '확정하지 못했어요 — ' + (res.data.message || res.data.error || (res.thrown ? '네트워크 오류' : ('HTTP ' + res.status))));
       // 그새 다른 주문의 창으로 갈아 끼웠으면 새 창의 잠금은 풀지 않는다.
       if (document.getElementById(OK_ID) === root) busy = false;
       if (btn) btn.disabled = false;
@@ -143,7 +145,7 @@
 
   /** 실패 글 — 최종 도면이 덜 올라왔으면 서버 글 그대로(남은 장 수가 들어 있다). */
   function failText(result) {
-    return result.code === PENDING ? result.text : '생산으로 넘기지 못했어요 — ' + result.text;
+    return result.code === PENDING || result.code === LEFT_AS_IS ? result.text : '생산으로 넘기지 못했어요 — ' + result.text;
   }
 
   // ---- 생산으로 넘기기 확인 창 ------------------------------------------------
@@ -185,7 +187,7 @@
     btn.disabled = true;
     var result = await approve(orderId);
     if (!result.ok) {
-      window.alert(failText(result));
+      if (result.code !== LEFT_AS_IS) window.alert(failText(result));
       btn.disabled = false;
       return;
     }

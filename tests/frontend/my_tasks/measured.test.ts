@@ -43,3 +43,9 @@ it('거절되면 창을 둔 채 까닭을 적는다', async () => {
   expect(words(dialog.querySelector('[data-mytask-error]')!)).toBe('지정된 담당자만 승인할 수 있습니다.');
   expect(dialog.isConnected).toBe(true);
 });
+
+it('보류 물음 창을 그냥 닫았으면 창을 둔 채 아무 까닭도 적지 않는다', async () => {
+  const { dialog } = await press(() => json({ success: false, message: '넘기지 않고 그대로 두었습니다.', left_as_is: true }, 409));
+  expect(words(dialog.querySelector('[data-mytask-error]')!)).toBe('');
+  expect(dialog.isConnected).toBe(true);
+});

@@ -20,6 +20,7 @@ from foms.services.order_hold.partner_listing import (
     in_check_order,
     is_shown,
     partner_hold_row,
+    product_names,
 )
 from models import Order, OrderAssignment
 
@@ -148,7 +149,7 @@ def _rows(db, org_id: int, names: dict[int, str]) -> list[dict[str, Any]]:
         as_done = label == "완료" and as_finished(r.erp_stage_code, r.as_axis_status, r.as_completed_date)
         rows[r.id] = {
             "id": r.id, "customer_name": r.customer_name, "phone": r.phone, "address": r.address,
-            "product": r.product, "received_date": r.received_date, "construction_date": r.erp_construction_date,
+            "product": product_names(r), "received_date": r.received_date, "construction_date": r.erp_construction_date,
             "requested_construction": requested.get(r.id, ""),
             "stage_label": label, "turn": label == TURN_LABEL,
             "badge": stage_badge_text(label, status, as_done), "drawing_status": status or "",

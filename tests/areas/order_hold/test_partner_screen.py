@@ -106,6 +106,7 @@ def test_part_of_an_order_is_named(portal: Portal) -> None:
     held = portal.hold(portal.add(), items=[SHOE])
     for row in both_rows(portal.page("view=orders"), held):
         assert '<span class="foms-hold-tag">일부 보류</span>' in row and "신발장만 멈춤" in row
+    assert "<td>붙박이장, 신발장</td>" in portal.page("view=orders")
 
 
 def test_finished_order_cannot_be_held(portal: Portal) -> None:

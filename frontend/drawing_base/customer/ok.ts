@@ -29,6 +29,7 @@ declare global {
 const OK_ID = 'dwCustomerOkModal';
 const HANDOVER_ID = 'dwHandoverModal';
 const PENDING = 'FINAL_DRAWING_PENDING';
+const LEFT_AS_IS = 'LEFT_AS_IS';
 const DONE_TEXT = '고객컨펌을 마쳤어요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.';
 let busy = false;
 
@@ -47,6 +48,7 @@ function readApproval(answer: Answer<Approval>): Handed {
   const data = answer.data ?? {};
   if (answer.status === 409 && data.code === 'ALREADY_TRANSITIONED') return { ok: true, text: '이미 생산으로 넘어갔어요' };
   if (data.success) return { ok: true, text: approvedText(data) };
+  if (data.left_as_is) return { ok: false, code: LEFT_AS_IS, text: '' };
   return { ok: false, code: String(data.code || ''), text: reasonOf(answer) };
 }
 
@@ -97,7 +99,7 @@ async function submitOk(root: Element | null): Promise<void> {
   show(errorLine, '');
   const answer = await confirmReceipt(root, picks.body);
   if (!answer.data?.success) {
-    show(errorLine, `확정하지 못했어요 — ${reasonOf(answer)}`);
+    show(errorLine, answer.data?.left_as_is ? '' : `확정하지 못했어요 — ${reasonOf(answer)}`);
     // 그새 다른 주문의 창으로 갈아 끼웠으면 새 창의 잠금은 풀지 않는다.
     if (document.getElementById(OK_ID) === root) busy = false;
     setDisabled(button, false);
@@ -110,7 +112,7 @@ async function submitOk(root: Element | null): Promise<void> {
 }
 
 function failText(result: { text: string; code: string }): string {
-  return result.code === PENDING ? result.text : `생산으로 넘기지 못했어요 — ${result.text}`;
+  return [PENDING, LEFT_AS_IS].includes(result.code) ? result.text : `생산으로 넘기지 못했어요 — ${result.text}`;
 }
 
 /** 확인 창을 연다. 창이나 부트스트랩이 없으면 거짓이다. */
@@ -151,7 +153,7 @@ async function approveFromBar(button: HTMLButtonElement): Promise<void> {
   button.disabled = true;
   const result = await approve(orderId);
   if (!result.ok) {
-    window.alert(failText(result));
+    if (result.code !== LEFT_AS_IS) window.alert(failText(result));
     button.disabled = false;
     return;
   }
