@@ -79,11 +79,13 @@
     <p class="erp-pro-empty__text">위 필터를 설정하여 조회를 시작하세요.</p>
     <p class="text-muted small">과거 이력은 데이터가 방대하므로 조건 없이 전체 조회를 지원하지 않습니다. (레거시·ERP Order 모두 검색 대상)</p>
   </div>
-{% elif not orders %}
+{% elif not orders %}{% if not cancelled %}
   <div class="erp-pro-empty">
     <i class="fas fa-inbox erp-pro-empty__icon"></i>
     <p class="erp-pro-empty__text">조건에 맞는 이력이 없습니다.</p>
   </div>
+{% endif %}
 {% else %}
   {% include 'history/table.html' %}
 {% endif %}
+{% if cancelled %}{% include 'orders/partials/history_cancelled.html' %}{% endif %}

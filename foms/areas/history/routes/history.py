@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from foms.areas.history.queries.history import HISTORY_DASHBOARD_PAGE_SIZE
 from foms.areas.history.schemas.history import HistoryAsk, HistoryPage
-from foms.areas.history.service.history import list_rows, load_page
+from foms.areas.history.service.history import cancelled_matches, list_rows, load_page
 from foms.core.auth import current_user, login_required
 from foms.core.db import get_db
 from foms.services.auth.freelancer_lists import is_list_freelancer
@@ -135,11 +135,12 @@ def history_dashboard() -> Response:
     if _is_on_dashboard(db, user, ask):
         kept = {**partner_filter_args(request), **shell_marker_args(request)}
         return redirect(url_for("erp_dashboard.erp_dashboard", **{"q": ask.words, "from_history": "1", **kept}))
+    cancelled = cancelled_matches(db, user, ask)
     page = load_page(db, user, ask)
-    return _with_headers(*_draw(user, ask, page, list_rows(db, page.orders, user)), user, ask)
+    return _with_headers(*_draw(user, ask, page, list_rows(db, page.orders, user), cancelled), user, ask)
 
 
-def _draw(user: User, ask: HistoryAsk, page: HistoryPage, rows: list[dict]) -> tuple[Response, float]:
+def _draw(user: User, ask: HistoryAsk, page: HistoryPage, rows: list[dict], cancelled: list[dict]) -> tuple[Response, float]:
     """화면과, 그리는 데 걸린 시간(밀리초)."""
     whole, fragment = "history/page.html", "history/fragment.html"
     started = time.perf_counter()
@@ -147,6 +148,7 @@ def _draw(user: User, ask: HistoryAsk, page: HistoryPage, rows: list[dict]) -> t
         render_template(
             fragment if wants_erp_shell_tab_body(request) else whole,
             orders=rows,
+            cancelled=cancelled,
             page=page.number,
             per_page=HISTORY_DASHBOARD_PAGE_SIZE,
             total_pages=page.total_pages,

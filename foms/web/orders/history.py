@@ -51,7 +51,9 @@ from foms.services.history_read_model import (
 )
 from foms.services.orders.dashboard_filters import parse_orders_dashboard_filters
 from foms.services.orders.dashboard_read_model import build_orders_dashboard_queries
+from foms.services.erp_display import get_today_kst
 from foms.services.request_utils import get_search_query_arg
+from foms.services.shipment.search_list import CANCELLED_COLUMNS, cancelled_rows, trashed_only
 from foms.services.common.partner_order_filter import partner_filter_args, partner_filter_value, partner_order_clause
 
 erp_history_bp = Blueprint('erp_history', __name__, url_prefix='/erp/history')
@@ -131,6 +133,14 @@ def _dashboard_has_search_results(db, user) -> bool:
         db, user, is_admin, parse_orders_dashboard_filters(request)
     )
     return dash_q.limit(1).first() is not None
+
+
+def _cancelled_matches(matching, user, words: str, page: int, mine_only: bool) -> list[dict[str, Any]]:
+    """찾는 말에 맞는 휴지통 주문의 '취소' 줄. 첫 쪽에만 보인다. 초성 검색은 휴지통을 찾지 않는다."""
+    if not words or page > 1 or is_chosung_query(words):
+        return []
+    mine = (lambda order: is_order_related_to_user(order, user)) if mine_only else None
+    return cancelled_rows(matching.filter(trashed_only()), today=get_today_kst(), columns=CANCELLED_COLUMNS, mine=mine)
 
 
 def _observe_fragment_version(response, user, mine_only: bool) -> None:
@@ -221,7 +231,7 @@ def history_dashboard():
     # dashboard_active_filter(완료 후 60일 경과 주문 제외)를 쓰면 안 된다 — 8ffc9c4a(tail latency
     # 수정)에서 잘못 적용돼 오래 전 완료된 주문이 이력 검색에서만 사라지는 회귀가 있었다
     # (전체 주문 목록 listing.py는 active_filter라 거기선 검색됨). Full Scan은 has_filter 게이트가 막는다.
-    _q = db.query(Order).filter(Order.active_filter(), partner_order_clause(partner_org))
+    _q = db.query(Order).filter(partner_order_clause(partner_org))
 
     if mine_only and user:
         mine_clause = mine_membership_clause(build_mine_sql_filter(user))
@@ -265,6 +275,8 @@ def history_dashboard():
     if page < 1:
         page = 1
     per_page = HISTORY_DASHBOARD_PAGE_SIZE
+    cancelled = _cancelled_matches(_q, user, f_q, page, mine_only)
+    _q = _q.filter(Order.active_filter())
 
     total_orders = 0
     orders = []
@@ -359,6 +371,7 @@ def history_dashboard():
         render_template(
             template_name,
             orders=enriched,
+            cancelled=cancelled,
             page=page,
             per_page=per_page,
             total_pages=total_pages,

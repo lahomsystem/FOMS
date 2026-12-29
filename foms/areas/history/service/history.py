@@ -19,12 +19,14 @@ from foms.core.cache import (
     build_dashboard_cache_key,
     get_or_compute_dashboard_slice,
 )
-from foms.services.erp_display import _erp_get_stage, apply_erp_display_fields
+from foms.services.erp_display import _erp_get_stage, apply_erp_display_fields, get_today_kst
 from foms.services.erp_mobile_order_display import build_mobile_queue_batch_context, build_mobile_queue_order_row
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.erp_product_items import build_product_items_for_orders
+from foms.services.foms_unified_search import is_chosung_query
 from foms.services.orders.status_constants import STATUS
+from foms.services.shipment.search_list import CANCELLED_COLUMNS, cancelled_rows
 from models import Order, User
 
 _QUEUE_BLANK = ("", "-", None)
@@ -89,6 +91,14 @@ def load_page(db: Session, user: User, ask: HistoryAsk) -> HistoryPage:
     if ask.mine_only:
         orders = [order for order in orders if is_order_related_to_user(order, user)]
     return HistoryPage(orders, int(found["page"]), int(found["total_pages"]), int(found["total_orders"]))
+
+
+def cancelled_matches(db: Session, user: User, ask: HistoryAsk) -> list[dict[str, Any]]:
+    """찾는 말에 맞는 휴지통 주문의 '취소' 줄. 첫 쪽에만 보인다. 초성 검색은 휴지통을 찾지 않는다."""
+    if not ask.words or ask.page > 1 or is_chosung_query(ask.words):
+        return []
+    mine = (lambda order: is_order_related_to_user(order, user)) if ask.mine_only else None
+    return cancelled_rows(history_orders(db, user, ask, trashed=True), today=get_today_kst(), columns=CANCELLED_COLUMNS, mine=mine)
 
 
 def _cache_words(user: User, ask: HistoryAsk) -> dict[str, Any]:

@@ -13,6 +13,7 @@ from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.erp_dashboard_search import search_query_tokens, visible_order_search_clause
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from foms.services.foms_unified_search import chosung_matching_order_ids, is_chosung_query
+from foms.services.shipment.search_list import trashed_only
 from models import Order, User
 
 HISTORY_DASHBOARD_PAGE_SIZE = 50
@@ -71,12 +72,12 @@ def fetch_history_orders_by_ids(list_query: Query, order_ids: list[int]) -> list
     return [by_id[i] for i in order_ids if i in by_id]
 
 
-def history_orders(db: Session, user: User, ask: HistoryAsk) -> Query[Order]:
-    """고른 것에 맞는 주문. 끝난 지 오래된 주문도 넣는다.
+def history_orders(db: Session, user: User, ask: HistoryAsk, *, trashed: bool = False) -> Query[Order]:
+    """고른 것에 맞는 주문. 끝난 지 오래된 주문도 넣는다. `trashed` 면 휴지통에 버린 주문만 준다.
 
     주문 화면이 쓰는 `dashboard_active_filter` 는 끝난 지 60일이 넘은 주문을 빼므로 여기서 쓰면 안 된다.
     """
-    query = db.query(Order).filter(Order.active_filter(), partner_order_clause(ask.partner_org))
+    query = db.query(Order).filter(partner_order_clause(ask.partner_org))
     if ask.mine_only:
         mine = mine_membership_clause(build_mine_sql_filter(user))
         query = query.filter(Order.id == -1 if mine is None else mine)
@@ -88,7 +89,7 @@ def history_orders(db: Session, user: User, ask: HistoryAsk) -> Query[Order]:
         query = query.filter(Order.created_at >= f"{ask.date_from} 00:00:00")
     if ask.date_to:
         query = query.filter(Order.created_at <= f"{ask.date_to} 23:59:59")
-    return query
+    return query.filter(trashed_only() if trashed else Order.active_filter())
 
 
 def _has_words(db: Session, user: User, ask: HistoryAsk) -> Any:
