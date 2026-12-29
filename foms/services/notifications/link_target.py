@@ -28,8 +28,8 @@ from foms.services.feature_flags import wants_mobile_width_surfaces
 from foms.services.notifications.facts import read_facts
 from foms.services.notifications.haud_consult_alert import desk_link_from_message
 from foms.services.notifications.installer_notice_text import (
-    CONSTRUCTION_HOME, TYPE_ASSIGNED as INSTALLER_ASSIGNED, TYPE_CHECKLIST as INSTALL_CHECKLIST_CHANGED,
-    TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED, dayoff_past_url,
+    TYPE_ASSIGNED as INSTALLER_ASSIGNED, TYPE_CHECKLIST as INSTALL_CHECKLIST_CHANGED,
+    TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED, dayoff_past_url, dayoff_result_url,
     TYPE_DONE as CONSTRUCTION_DONE, TYPE_UNDONE as CONSTRUCTION_UNDONE,
     assigned_day, checklist_link, construction_home_link, PAY_INQUIRY_TYPES, pay_inquiry_url,
 )
@@ -440,7 +440,7 @@ def _rule_url_tail(n_type: str, oid: Optional[int], notification: Any, order_sd:
         day = assigned_day(order_sd, get_today_kst()) if (oid and order_sd) else ""
         return construction_home_link(day, oid)
     if n_type in _INSTALLER_TYPES:
-        return checklist_link(oid) if n_type == INSTALL_CHECKLIST_CHANGED else CONSTRUCTION_HOME
+        return checklist_link(oid) if n_type == INSTALL_CHECKLIST_CHANGED else dayoff_result_url(getattr(notification, "title", None))
     # 주문 화면 종류(_ORDER_SCREEN_TYPES) · 협력사 직원용 종류 · 모르는 종류는 그 주문 화면.
     return order_url()
 

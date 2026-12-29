@@ -117,6 +117,12 @@ def test_load_change_without_order_stays_on_shipment_tab():
     assert _both(_note("SHIPMENT_LOAD_CHANGED", None), None, INSTALLER, True) == "/erp/shipment"
 
 
+def test_dayoff_removed_by_shipment_opens_my_dayoffs(app):
+    note = _note("INSTALLER_DAYOFF_DECIDED", None)
+    note.title = "휴무 취소"
+    assert _both(note, None, INSTALLER, True) == "/erp/construction/dashboard?dayoff=mine"
+
+
 def test_dayoff_cancel_opens_past_requests(app):
     for phone, url in ((True, "/erp/shipment?dayoff=past"), (False, "/erp/shipment-settings?tab=workers&dayoff=past")):
         assert _both(_note("INSTALLER_DAYOFF_CANCELED", None), None, NON_PARTNER["출고"], phone) == url and _route_ok(app, url)
