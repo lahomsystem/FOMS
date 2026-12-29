@@ -27,6 +27,7 @@ test('출고에서 뺀 날은 까닭과 함께 남고, 다시 신청한 날과 �
     { id: 1, dates: ['2026-12-20', '2026-12-21'], ...removed }, { id: 2, dates: ['2026-12-20'], ...removed },
     { id: 3, status: 'WAITING', dates: ['2026-12-21'], created_at: '2026-12-10 08:00' },
     { id: 4, status: 'CANCELED', dates: ['2026-12-25'], created_at: '2026-12-01 10:00' },
+    { id: 5, dates: ['2026-12-25'], ...removed },
   ];
   const seen = await play({
     answers: (server) => server.on(READ, read({ requests, off_dates: [] })),

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from models import InstallerDayoffRequest, User
@@ -40,11 +40,12 @@ def recent_requests_of_user(db: Session, user_id: int) -> list[InstallerDayoffRe
 
 
 def recent_requests(db: Session, status: Optional[str]) -> list[InstallerDayoffRequest]:
-    """모든 사람의 신청(새것부터 200건). ``status`` 가 None 이면 상태를 가리지 않는다."""
+    """모든 사람의 신청(받아 주거나 취소한 때까지 쳐서 마지막으로 바뀐 것부터 200건). ``status`` 가 None 이면 상태를 가리지 않는다."""
     query = db.query(InstallerDayoffRequest)
     if status is not None:
         query = query.filter(InstallerDayoffRequest.status == status)
-    return query.order_by(*_NEWEST_FIRST).limit(_LIST_LIMIT).all()
+    last_change = func.coalesce(InstallerDayoffRequest.decided_at, InstallerDayoffRequest.created_at)
+    return query.order_by(last_change.desc(), InstallerDayoffRequest.id.desc()).limit(_LIST_LIMIT).all()
 
 
 def count_requests(db: Session, status: str) -> int:

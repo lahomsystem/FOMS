@@ -38,16 +38,16 @@ function entriesOf(info: DayoffInfo): Entry[] {
   return [...shown, ...removedEntries(info, new Set(shown.map((entry) => entry.date)))];
 }
 
-/** 출고에서 뺀 날. 그 뒤 다시 신청했거나 다시 쉬게 된 날은 새 줄만 보인다. */
+/** 출고에서 뺀 날. 그날의 마지막 신청(목록은 새것부터)이 출고에서 뺀 것일 때만 보인다. */
 function removedEntries(info: DayoffInfo, shown: Set<string>): Entry[] {
-  const removed = new Map<string, Entry>();
+  const latest = new Map<string, DayoffRequest>();
   for (const request of info.requests ?? []) {
-    if (!request.canceled_by_shipment) continue;
     for (const date of request.dates ?? []) {
-      if (!shown.has(date) && !removed.has(date)) removed.set(date, { date, status: request.status, request });
+      if (!shown.has(date) && !latest.has(date)) latest.set(date, request);
     }
   }
-  return [...removed.values()];
+  return [...latest].filter(([, request]) => request.canceled_by_shipment)
+    .map(([date, request]): Entry => ({ date, status: request.status, request }));
 }
 
 function noteOf(request: DayoffRequest | null): string {

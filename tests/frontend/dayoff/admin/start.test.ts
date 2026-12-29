@@ -159,11 +159,14 @@ describe('휴무 취소 알림에서 온 주소', () => {
   test.each([['/s?dayoff=past', PHONE, 1], ['/s?tab=workers&dayoff=past', SETTINGS, 0], ['/s?dayoff=mine', PHONE, 0]])(
     '%s', async (address, markup, lists) => {
       const seen = await play({
-        markup,
-        answers: () => { window.history.replaceState(null, '', address); },
-        act: () => Promise.resolve(),
+        markup: NO_PLACE,
+        act: async (watch) => {
+          window.history.replaceState(null, '', address);
+          await watch.step(swap(SWAPS[0]!, markup));
+        },
       });
       expect(windowsIn(seen.html)).toHaveLength(lists);
+      expect(seen.calls.filter(([what]) => what === 'scroll')).toHaveLength(lists);
       const opened = !address.includes('mine');
       expect(reads(seen)).toEqual(opened ? ['WAITING', 'ALL'] : ['WAITING']);
       if (opened) expect(textIn(seen.html, lists ? '[data-fdo-layer]' : '[data-fdo-admin-settings]')).toContain('기사님이 취소');

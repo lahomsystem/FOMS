@@ -93,6 +93,8 @@ async function showPast(book: RequestBook, paint: () => void): Promise<void> {
   if (document.querySelector(SETTINGS)) return;
   openList();
   paint();
+  // 기다리는 신청이 많아도 지난 신청부터 보이게 내린다.
+  document.querySelector('[data-fdo-layer="admin-list"] [data-fdo-past]')?.scrollIntoView({ block: 'start' });
 }
 
 /** 누름 하나를 맡는다. 어느 창에도 들지 않는 곳을 누르면 컴퓨터 창을 닫는다. */
