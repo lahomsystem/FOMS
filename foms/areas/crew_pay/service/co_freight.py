@@ -26,6 +26,13 @@ def _orders_of(day: Mapping[str, Any]) -> set[Any]:
     return {row.get("order_id") for key in ("lines", "remake_lines", "pending") for row in day.get(key) or []} - {None}
 
 
+def _same_trip(day: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    """두 사람이 그날 같은 길을 다녀왔는지. 자동 운임을 못 셈한 날은 간 집이 모두 같아야 한다."""
+    if day.get("freight_auto") is None and day.get("sites") != other.get("sites"):
+        return False
+    return all(other.get(key) == day.get(key) for key in _SAME_TRIP)
+
+
 def mark_freight_mates(people: list[dict[str, Any]]) -> None:
     """날마다 운임을 같이 고칠 분 ``freight_with: [{worker, override_entry_id}]`` 를 붙인다. 없으면 칸을 만들지 않는다."""
     by_day: dict[Any, list[tuple[Any, dict[str, Any], set[Any]]]] = {}
@@ -37,7 +44,7 @@ def mark_freight_mates(people: list[dict[str, Any]]) -> None:
         for _worker, day, orders in members:
             mates = [{"worker": name, "override_entry_id": other.get("freight_entry_id")}
                      for name, other, theirs in members
-                     if other is not day and orders & theirs and all(other.get(k) == day.get(k) for k in _SAME_TRIP)]
+                     if other is not day and orders & theirs and _same_trip(day, other)]
             if mates:
                 day["freight_with"] = mates
 
