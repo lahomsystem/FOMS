@@ -2071,6 +2071,8 @@ _SLG_FOMS_SERVICES_TOP_LEVEL_ALLOWED = frozenset(
         # FOMS 공지사항(설계서 2026-11-02-foms-notices §3): 받는 사람 판정 · 확인 기록.
         "notices",
         "notifications",
+        # 주문 보류(설계서 2026-12-29-order-hold) — 옛 화면과 새 화면이 같이 쓴다.
+        "order_hold",
         "orders",
         "partners",  # PARTNER-02: 외부 협력사
         "production",

@@ -17,6 +17,7 @@ from typing import Any
 
 import uuid
 
+from foms.services.order_hold.scope import drop_gone_items
 from foms.services.orders.structured_item_uid import ITEM_UID_KEY, item_uid_of
 
 __all__ = [
@@ -281,6 +282,8 @@ def apply_partial_confirm(
                 "at": at_iso, "by_user_id": actor_user_id,
                 "reason": c["reason"], "note": c["note"], "source": source,
             }
+
+    drop_gone_items(structured_data)  # 취소한 제품은 보류 목록에서도 뺀다
 
     current = [f for f in (structured_data.get("drawing_current_files") or []) if _file_key(f)]
     excluded_by_key = {e["key"]: e for e in plan.excluded}

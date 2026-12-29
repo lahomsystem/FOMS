@@ -1,0 +1,67 @@
+/* 공장 · 출고 · 시공 화면의 보류 표와 까닭. 그 화면의 배치는 그대로 두고 줄 안에 얹는다. */
+.hd-work {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  max-width: 100%;
+  margin-right: 6px;
+  white-space: normal;
+  word-break: keep-all;
+}
+.hd-work .foms-hold-tag { flex: none; margin-left: 0; }
+.hd-work .hd-why {
+  min-width: 0;
+  font-size: calc(15px * var(--foms-fs, 1));
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.hd-work .hd-why span { margin-left: 6px; white-space: nowrap; font-size: calc(14px * var(--foms-fs, 1)); }
+
+/* 공장: 공정 판의 알림. [끝] 단추를 가리지 않게 낮게 둔다. */
+.fph-sp__hold.is-told {
+  flex-flow: row wrap;
+  gap: 4px 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 14px;
+}
+.fph-sp__hold.is-told .foms-hold-tag,
+.foms-prod-page__callout .foms-hold-tag { margin-left: 0; }
+.fph-sp__hold.is-told .hd-why { font-size: calc(18px * var(--foms-fs, 1)); }
+.fph-sp__hold.is-told .hd-sub { flex-basis: 100%; }
+.foms-prod-page__callout--hold .hd-why,
+.foms-prod-page__callout--hold .hd-sub { display: block; }
+
+/* 공장: 멈춘 제품의 도면. 장 번호와 공장 칩이 왼쪽 아래와 오른쪽 위에 있다. */
+.foms-prod-page__th .foms-hold-tag {
+  position: absolute;
+  z-index: 1;
+  right: 4px;
+  bottom: 4px;
+  margin: 0;
+  padding: 2px 8px;
+}
+
+/* 출고: 휴대폰 줄은 제품 위에 한 줄, 표에서는 넓은 현장주소 칸의 주소 아래 */
+.ship-ph-row__l2:has(> .hd-work) { flex-wrap: wrap; }
+.ship-ph-row__l2 > .hd-work { flex: 0 0 100%; }
+.foms-tablet-shipgrid__addr .hd-work,
+.shipment-address-block > .hd-work,
+.fph-qr__who .hd-work,
+.foms-cons-row__who .hd-work { display: flex; margin-top: 4px; }
+.shipment-product-line .foms-hold-tag,
+.ship-iw-line .foms-hold-tag,
+.foms-ship-sheet__item-name .foms-hold-tag,
+.erp-c-cell .foms-hold-tag { margin-left: 0; margin-right: 6px; padding: 0 8px; }
+
+/* 표와 까닭이 두 줄로 나뉘면 글이 줄 끝에 닿는다. */
+body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__addr:has(> .hd-work) { padding-block: 8px; }
+
+/* 시공: 이름 아래 한 줄 */
+.fld-card > .hd-work,
+.fld-rv > .hd-work,
+.fld-detail > .hd-work,
+.foms-v2dh-hero > .hd-work { display: flex; margin: 0; }
+.foms-cwork-card > .hd-work,
+.foms-cwork-pcbar__meta > .hd-work { display: flex; margin-top: 4px; }

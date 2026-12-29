@@ -1,0 +1,13 @@
+{#- 협력사 휴대폰 목록의 한 줄. 줄 안에 보류 단추가 있어 줄 전체를 링크로 감싸지 않고 고객 이름의 링크를 줄 크기로 늘린다.
+   hold_* · stage_badge · date_cell 은 이 조각을 부르는 화면이 불러 둔다. -#}
+<div class="pp-row{% if o.turn %} pp-row--turn{% endif %}" data-pp-order-id="{{ o.id }}">
+    {{ date_cell(o.date_cell) }}
+    <div class="pp-row__main">
+        <div class="pp-row__l1"><a class="pp-row__name hd-cover" href="{{ url_for('partner_portal.order_detail', order_id=o.id) }}{% if o.turn %}#drawing{% elif o.as_action %}#completion{% endif %}">{{ o.customer_name }}</a><span class="pp-row__no">#{{ o.id }}</span>{{ stage_badge(o.stage_label, o.badge) }}{% if o.hold.tag %}{{ hold_tag(o) }}{% endif %}</div>
+        <div class="hd-ppb"><div>
+            {%- if o.hold.tag %}{{ hold_reason(o) }}
+            {%- else %}<span class="pp-row__l2">{{ o.product or '제품 미정' }}{% if o.address %} · {{ o.address }}{% endif %}</span>
+            <span class="pp-row__l3">{% if o.drawing_thumbs %}<img class="pp-row__thumb" src="{{ o.drawing_thumbs[0].thumb or o.drawing_thumbs[0].url }}" alt="" loading="lazy" decoding="async" width="36" height="26">{% endif %}<span class="pp-row__now{% if o.turn %} is-turn{% elif o.drawing_status == 'RETURNED' %} is-fix{% endif %}">{% if o.turn %}내 차례 · {% endif %}{{ o.work }}</span></span>
+            {%- endif %}</div>{{ hold_button(o) }}</div>
+    </div>
+</div>

@@ -57,6 +57,7 @@ from foms.services.construction.tablet_first_cells import (  # noqa: F401 — �
     production_note,
     production_progress,
 )
+from foms.services.order_hold.work import work_hold
 from foms.services.partners.schedule_request import REQUEST_DATE_EXPR, partner_request_on
 from foms.services.orders.as_late_day import split_late_as_days
 from foms.services.orders.remake_state import enabled as remake_enabled
@@ -303,6 +304,7 @@ def build_row_view(row: _DayRow) -> dict:
         "customer": str(((parties.get("customer") or {}).get("name")) or getattr(row, "customer_name", "") or "-"),
         "agency": str(((parties.get("orderer") or {}).get("name")) or "").strip(),
         "product": _product_text(row),
+        "hold": work_hold(sd, getattr(row, "status", None)),  # 막지 않고 알려만 주는 보류
         "units": 0.0 if stage == "AS 방문" else round(float(visible_spec_units(row) or 0.0), 1),
         "district": district,
         "address_rest": address_rest,

@@ -44,6 +44,9 @@ from foms.services.orders.admin_override import (
     record_admin_override_event,
     resolve_admin_override,
 )
+from foms.services.order_hold.ask import reason_needed_body
+from foms.services.order_hold.gate import HoldStop, needs_reason, pass_hold_on_write
+from foms.services.order_hold.settle import stay_on_hold
 from foms.services.orders.construction_schedule import move_first_date_for_field
 from foms.services.orders.cs_complete_service import complete_order_as_cs
 from foms.services.orders.draft_guard import draft_not_promoted_body, is_unpromoted_draft
@@ -739,6 +742,15 @@ def _invalidate_field_update_caches(order: Order, field: str, status_snapshot: A
             )
 
 
+def _ask_before_status_text(db: Any, order: Any, value: Any, user_id: Any) -> Any:
+    """전이 엔진을 거치지 않고 상태 글을 쓰기 앞에서 보류를 묻는다. 보류를 풀 수 있어 주문 내용을 읽기 전에 부른다.
+
+    열린 AS 는 본 흐름 목표 status 쓰기를 이긴다(STATE-AS-01) — 단계만 옮기고 AS 표시는 두므로, 남길 AS 글을 돌려준다.
+    """
+    pass_hold_on_write(db, order, value, user_id)
+    return open_as_outranks_main_status_write(order, value)
+
+
 def update_order_field_from_payload(
     data: Any,
     user_id: Any,
@@ -823,6 +835,8 @@ def update_order_field_from_payload(
     # 못 넘는다. 초안 작성 중 다른 칸(담당자·날짜 등) 수정은 그대로 둔다.
     if field == "status" and is_unpromoted_draft(order):
         return jsonify(draft_not_promoted_body(order.id)), 409
+    if field == "status" and needs_reason(value):
+        return jsonify(reason_needed_body()), 409
     punched: list[str] = []
 
     # AS 완료/취소는 상태축 전이라 generic 쓰기 경로로 내려보내지 않는다(STATE-AS-01).
@@ -965,11 +979,8 @@ def update_order_field_from_payload(
                     return err
                 status_transitioned = True
 
-        # 열린 AS 는 본 흐름 목표 status 쓰기를 이긴다(STATE-AS-01) — 단계만 옮기고 AS 표시는 둔다.
-        as_overlay_kept = (
-            open_as_outranks_main_status_write(order, value)
-            if field == "status" and not status_transitioned else ""
-        )
+        writes_status = field == "status" and not status_transitioned
+        as_overlay_kept = _ask_before_status_text(db, order, value, user_id) if writes_status else ""
 
         structured_data: dict[str, Any] = {}
         structured_changed = False
@@ -1162,6 +1173,8 @@ def update_order_field_from_payload(
         else:
             drawing_notif = None
             drawing_notif_created = False
+        if writes_status:
+            stay_on_hold(order)
 
         # AUDIT-GAP-01: 보안로그에만 남던 before/after 를 변경 원장에도 싣는다. sd 를 실제로
         # 바꾼 필드는 diff_structured 를 태워 ERP 폼 저장(PUT)과 **같은 점 경로**로 남기고,
@@ -1248,6 +1261,8 @@ def update_order_field_from_payload(
         _invalidate_field_update_caches(order, field, status_snapshot)
 
         return jsonify(_build_order_update_response(order, field, value, structured_data))
+    except HoldStop:  # 되묻는 답은 보류 주소가 만든다(되돌리기까지)
+        raise
     except ValueError as exc:
         db.rollback()
         current_app.logger.warning(f"주문 #{order_id} 필드 업데이트 중단: {str(exc)}")

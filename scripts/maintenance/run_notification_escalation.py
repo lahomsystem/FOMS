@@ -47,6 +47,7 @@ from foms.services.notifications import draft_send_reminder  # noqa: E402
 from foms.services.notifications import drawing_deadline_alert  # noqa: E402
 from foms.services.notifications import drawing_handoff_due  # noqa: E402
 from foms.services.notifications import regional_missing_alert  # noqa: E402
+from foms.services.order_hold import morning as order_hold_morning  # noqa: E402
 from foms.services.partners import statement_reminder  # noqa: E402
 from foms.services.production import floor_alarm_timed  # noqa: E402
 from foms.services.notifications.push_sender import enqueue_push_for_notification  # noqa: E402
@@ -113,6 +114,7 @@ def _sweep_once(dry_run: bool) -> dict:
         result["partner_statement_reminder"] = _partner_statement_reminder_once(db)
         result["drawing_deadline_alert"] = _drawing_deadline_alert_once(db)
         result["drawing_handoff_due"] = _drawing_handoff_due_once(db)
+        result["order_hold_check"] = _order_hold_check_once(db)
         result["floor_alarm_due"] = _floor_alarm_due_once(db)
         result["regional_missing_alert"] = _regional_missing_alert_once(db)
         result["partner_measure_catch_up"] = _partner_measure_catch_up_once(db)
@@ -242,6 +244,23 @@ def _drawing_handoff_due_once(db) -> dict:
         db, reminder["created_notification_ids"], reminder["recipient_user_ids"],
         notification_type=drawing_handoff_due.NOTIFICATION_TYPE, title=drawing_handoff_due.TITLE,
         label="drawing-handoff-due",
+    )
+    return {"checked": reminder["checked"], "reminded": reminder["reminded"], "pushed": pushed}
+
+
+def _order_hold_check_once(db) -> dict:
+    """보류한 주문을 다시 확인할 날 확인 담당 알림(9시 이후 · 주문마다 하루 한 번) — 같은 루프, 실패는 기록만."""
+    try:
+        reminder = order_hold_morning.remind_holds_to_check(db)
+        db.commit()
+    except Exception:
+        db.rollback()
+        _LOGGER.exception("[order-hold-check] sweep failed")
+        return {"error": "sweep_failed"}
+    pushed = _deliver_draft_reminders(
+        db, reminder["created_notification_ids"], reminder["recipient_user_ids"],
+        notification_type=order_hold_morning.NOTIFICATION_TYPE, title=order_hold_morning.TITLE,
+        label="order-hold-check",
     )
     return {"checked": reminder["checked"], "reminded": reminder["reminded"], "pushed": pushed}
 

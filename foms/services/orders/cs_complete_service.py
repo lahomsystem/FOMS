@@ -28,6 +28,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.order_hold.access import enabled as asks_before_moving
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
 from foms.services.orders.complete_path_policy import uses_regional_completion
 from foms.services.orders.items_construction_gate import (
@@ -131,7 +132,7 @@ def cs_gate_code(order: Order, sd: dict[str, Any]) -> Optional[tuple]:
     missing = None if uses_regional_completion(order) else _cs_quest_missing_teams(sd)
     if missing is not None:
         return ("QUEST_INCOMPLETE", {"missing_teams": missing})
-    if read_hold(order) == "HELD":
+    if read_hold(order) == "HELD" and not asks_before_moving():  # 켰으면 전이 엔진이 묻는다
         return ("HOLD_ACTIVE", {})
     if read_as_status(order) in ("RECEIVED", "IN_PROGRESS"):
         return ("AS_ACTIVE", {})

@@ -39,6 +39,7 @@ DYNAMIC_SITES = {
                                          "CS_INBOUND_MISSING"},
     "foms/services/notifications/draft_send_reminder.py": {"DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"},
     "foms/services/partners/notify.py": set(PARTNER_NOTIFICATION_TYPES),
+    "foms/services/order_hold/notice_rows.py": {"ORDER_HOLD_ON", "ORDER_HOLD_OFF", "ORDER_HOLD_CHECK", "PARTNER_CONSTRUCTION_REQUESTED"},
     "foms/services/production/floor_alarm.py": set(_FLOOR_TYPES),
     "foms/services/notifications/installer_notices.py": {TYPE_DONE, TYPE_UNDONE},
     "foms/services/notifications/remake_notice.py": {"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"},

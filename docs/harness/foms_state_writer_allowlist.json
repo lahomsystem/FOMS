@@ -27,6 +27,24 @@
       "reason": "보류를 풀며 진행하는 생산 길 넷(제작 시작·제작 완료·수정 제작·제작 시작 취소)이 production.hold 와 함께 정본 보류 축을 푸는 한 곳(2026-11-29 사장님 답 76). workflow.hold 는 엔진 _apply_hold(NONE)를 그대로 불러 엔진 파일 안에서 쓰고, 이 파일의 쓰기는 엔진 transition_order 와 같은 식 legacy_status_projection(read_state_axes(order)) 으로 order.status 를 다시 계산하는 한 줄뿐이다. 전이·버전·영수증은 부르는 길의 쓰기(엔진 전이 뒤 같은 tx 또는 execute_order_mutation) 안에 실린다."
     },
     {
+      "path": "foms/services/order_hold/commands.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-HOLD",
+      "reason": "주문 보류를 걸고 바꾸고 푸는 한 곳. transition_order 와 execute_order_mutation 안에서만 쓰므로 버전 · 이력 · 감사가 함께 남는다."
+    },
+    {
+      "path": "foms/services/order_hold/scope.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-HOLD",
+      "reason": "없어진 제품을 보류 목록에서 빼고, 멈춘 제품이 없으면 보류를 끝내는 한 곳. 제품을 지우거나 취소하는 저장 경로가 자기 저장 안에서 부른다."
+    },
+    {
+      "path": "foms/services/order_hold/settle.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-HOLD",
+      "reason": "보류를 끝내고 상태 글을 맞추는 한 곳. 단계를 넘기는 길이 자기 저장 안에서 부르므로, 넘기기가 실패하면 함께 되돌아간다."
+    },
+    {
       "path": "foms/services/erp_sync_columns.py",
       "classification": "CANONICAL",
       "owner": "STATE-CORE",

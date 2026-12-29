@@ -130,10 +130,10 @@
           data-stage="{{ step.label }}" role="button" tabindex="0" title="클릭하면 '{{ step.label }}' 단계만 표시">
           <div class="erp-pro-pipeline__count">
             {{ step.count }}
-            {% if step.overdue > 0 %}
+            {% if flag_order_hold %}{% include 'order_hold/stage_counts.html' %}{% elif step.overdue > 0 %}
             <span class="erp-pro-badge erp-pro-badge--danger erp-pro-badge--sm" title="지연">{{ step.overdue }}</span>
             {% endif %}
-            {% if step.imminent > 0 %}
+            {% if step.imminent > 0 and not flag_order_hold %}
             <span class="erp-pro-badge erp-pro-badge--warning erp-pro-badge--sm" title="임박">{{ step.imminent }}</span>
             {% endif %}
           </div>

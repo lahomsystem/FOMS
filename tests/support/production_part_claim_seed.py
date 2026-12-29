@@ -20,6 +20,8 @@ from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
 ONE = "/api/production/part-marks"
 BULK = "/api/production/part-marks/basic"
 HISTORY = "/api/production/part-history"
+#: 생산 첫 화면 주소.
+HOME = "/erp/production/home"
 #: '내 공정' 탭(2026-11-28 흐름 — 파트 계정 태블릿) — 내가 담은 카드 · 오늘 끝낸 카드가 날짜 판과 같은 조각으로 모인다.
 HOME_MINE = "/erp/production/home?tab=mine"
 _seq = count(1)
@@ -87,7 +89,7 @@ def patch_sd(oid: int, **production: Any) -> None:
     """주문 ``structured_data.production`` 칸을 고친다(보류 등 — deepcopy → 재대입 → flag_modified)."""
     order = db_session.get(Order, oid)
     sd = copy.deepcopy(order.structured_data)
-    sd["production"].update(production)
+    sd.setdefault("production", {}).update(production)  # 제작 대기 주문에는 제작 기록이 아직 없다
     order.structured_data = sd
     flag_modified(order, "structured_data")
     db_session.commit()

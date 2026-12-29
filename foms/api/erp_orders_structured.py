@@ -58,6 +58,8 @@ from foms.services.orders.confirmed_item_removal_guard import guard_confirmed_it
 from foms.services.orders.item_no_drawing import keep_item_no_drawing
 from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.shipment.packing_factory import strip_client_packing_state
+from foms.services.order_hold.scope import drop_gone_items
+from foms.services.order_hold.gate import keeping_hold
 from foms.services.orders.structured_item_uid import ensure_item_uids
 from foms.services.orders.structured_data_readers import (
     first_product_name_from_structured_data as _first_product_name_from_structured_data,
@@ -418,13 +420,14 @@ def _pin_form_stage_to_server(old_sd: dict, structured_data: dict) -> None:
         wf = {}
         structured_data["workflow"] = wf
     wf["stage"] = old_stage
-    # stage_override 표식도 서버 소유다. 폼은 workflow 를 페이지 로드 스냅샷에서 통째로
-    # 복사해 보내므로, 표식을 그대로 받으면 오래된 탭이 방금 건 override 표식을 되돌린다.
-    old_marker = old_wf.get("stage_override")
-    if isinstance(old_marker, dict):
-        wf["stage_override"] = copy.deepcopy(old_marker)
-    else:
-        wf.pop("stage_override", None)
+    # stage_override 표식과 보류(hold)도 서버 소유다. 폼은 workflow 를 페이지 로드 스냅샷에서 통째로
+    # 복사해 보내므로, 그대로 받으면 오래된 탭이 방금 건 표식이나 보류를 되돌린다.
+    for key in ("stage_override", "hold"):
+        kept = old_wf.get(key)
+        if isinstance(kept, dict):
+            wf[key] = copy.deepcopy(kept)
+        else:
+            wf.pop(key, None)
 
 
 #: 실측일이 잡히면 자동 전진하는 출발 단계(전진 1칸만 — RECEIVED → MEASURE).
@@ -1741,6 +1744,7 @@ def api_put_order_structured(order_id):
                 # 제품별 시공자(설계서 2026-12-04-per-item-installer §5.4 · §5.5): 나눈 주문에서 품목이 바뀌었으면(추가 · 삭제)
                 # 품목 칸을 맞춘다 — 더한 품목은 빈 칸(§2.3-7), 지운 품목은 빠지고 합친 목록을 다시 만든다. uid 보장 뒤 · 비교 앞.
                 normalize_item_workers(structured_data)
+                drop_gone_items(structured_data)  # 지운 제품은 보류 목록에서도 뺀다
 
                 # ORDER-DIFF-01: 상한 없이 계산한다 — 원장에는 전량, 화면 detail 에만 상한.
                 captured['diff'] = diff_structured(audit_old_sd, structured_data, max_changes=-1)
@@ -1888,14 +1892,15 @@ def api_put_order_structured(order_id):
         if auto_target is not None:
             from foms.api.orders.status import apply_canonical_main_stage
 
-            auto_stage_error = apply_canonical_main_stage(
-                db,
-                order,
-                auto_target,
-                actor_user_id=actor_user_id,
-                body=auto_body,
-                idempotency_key=None,
-            )
+            with keeping_hold():  # 저장은 이미 끝나 물어볼 수 없다. 보류는 그대로 둔다
+                auto_stage_error = apply_canonical_main_stage(
+                    db,
+                    order,
+                    auto_target,
+                    actor_user_id=actor_user_id,
+                    body=auto_body,
+                    idempotency_key=None,
+                )
             if auto_stage_error is None:
                 db.commit()
             else:

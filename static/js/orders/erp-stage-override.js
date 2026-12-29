@@ -504,6 +504,10 @@
     // 문구이고, 게이트 코드(INVALID_STAGE 등)는 서버 문구를 그대로 보여야
     // 화면 잣대가 서버 잣대와 같아진다.
     function showFailure(res) {
+      if (res.data && res.data.left_as_is) {  // 보류 창을 그냥 닫았다
+        showError('');
+        return;
+      }
       var failCode = String((res.data && res.data.code) || '').trim();
       if (ERROR_MESSAGES[failCode]) {
         showError(ERROR_MESSAGES[failCode]);

@@ -30,6 +30,7 @@ except ImportError:  # pragma: no cover - 실행 환경 안내용
 # 같은 폴더 모듈 — CLI(bulk_complete_past_construction.py)가 이 폴더를 sys.path 에 넣는다.
 from bulk_complete_past_construction_remaining import (  # noqa: E402
     ITEMS_CONSTRUCTION_OPEN_REASON,
+    is_on_hold,
     items_construction_open,
     later_construction_date,
     text_dates,
@@ -234,7 +235,7 @@ def classify_row(row: dict[str, Any], *, cutoff: str | None = None
         return None, "construction_date_malformed", []
     if stage not in MAIN_STAGE_CODES:
         return None, "stage_not_main", []
-    if status in HOLD_STATUSES:
+    if status in HOLD_STATUSES or is_on_hold(row):
         return None, "on_hold", []
     if status in LOGISTICS_IN_FLIGHT_STATUSES:
         return None, "logistics_in_flight", []
@@ -403,6 +404,8 @@ def apply_one(cur, item: dict[str, Any], *, actor_user_id: int, now: datetime,
         }, cutoff)
         if later:
             return f"skipped:later_construction_date({later})"
+    if is_on_hold(structured):  # plan 뒤에 보류했어도 잠근 뒤 다시 본다
+        return "skipped:on_hold"
     if items_construction_open(structured):  # plan 뒤에 '시공 끝'이 찍혔어도 잠근 뒤 다시 본다
         return f"skipped:{ITEMS_CONSTRUCTION_OPEN_REASON}"
     before = ({"id": oid, "status": row["status"], "erp_stage_code": row["erp_stage_code"],

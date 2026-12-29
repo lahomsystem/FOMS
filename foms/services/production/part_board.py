@@ -25,6 +25,7 @@ import datetime
 from typing import Any, Optional
 
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.work import drawing_hold
 from foms.services.orders.item_no_drawing import drop_no_drawing
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import file_successor
@@ -307,6 +308,7 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
     chg = change_tag(alerts)  # 원래 도면으로 돌아간 줄([수정 취소] · 반려)만 온 장은 "" = 표 없음(답 207 ①) · 다시 시작 카드는 '도면'을 뺀 restart_chg(답 219)
     return {
         "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(chg), "chg_text": chg, "restart_chg": restart_tag(alerts),
+        "hold": drawing_hold(row.get("hold"), sd, entry), "hold_key": (row.get("hold") or {}).get("key", ""),
         "cancel_tag": row.get("item_cancel_tag") or "",  # 품목 하나만 취소된 주문 — 시공일 줄 빨간 표(확인과 상관없이 늘, 사장님 2026-12-02 답 204)
         # 시공일 표(home_date_macros.fph_due) — 행이 이미 가진 값 그대로(새 읽기 없음, 사용자 11-21 "아주 중요한 정보")
         "day_label": row.get("day_label") or "", "day_sub": row.get("day_sub") or "", "day_is_today": bool(row.get("day_is_today")),

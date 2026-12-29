@@ -22,7 +22,7 @@
   {% set _next_dir = 'asc' if not _active else ('desc' if _sort_dir_cur == 'asc' else '') %}
   {% set _keys = keep_keys or ['stage', 'q', 'urgent', 'has_alert', 'alert_type', 'team', 'mine', 'today', 'date', 'field', 'risk'] %}
   {% set _sort_keep = {} %}
-  {% for _k in _keys %}{% set _ = _sort_keep.update({_k: _filters.get(_k) or ''}) %}{% endfor %}
+  {% for _k in _keys %}{% set _ = _sort_keep.update({_k: _filters.get(_k) or ''}) %}{% endfor %}{% if _filters.get('hold') %}{% set _ = _sort_keep.update({'hold': _filters.get('hold')}) %}{% endif %}
   {% if _next_dir %}
     {% set _href = url_for(endpoint, sort=col_key, dir=_next_dir, **_sort_keep) %}
   {% else %}

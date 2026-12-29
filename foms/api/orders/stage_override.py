@@ -27,12 +27,14 @@ from foms.services.orders.revision import (
     execute_order_mutation,
 )
 from foms.services.audit_message_display import describe_field_change
+from foms.services.order_hold.ask import all_held_body, set_aside
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.draft_guard import draft_not_promoted_body, is_unpromoted_draft
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit  # 생산 밖이면 [수정 시작] 표시도 같은 쓰기에서 지움(서비스는 import 가 돌아 잠금 콜백에서)
 from foms.api.orders.stage_override_admin import (
     extended_bulk_response,
     extended_single_response,
+    parse_bulk_ids,
     parse_if_match,
 )
 from foms.api.orders.stage_override_targets import (
@@ -244,24 +246,6 @@ def _parse_override_payload(data: Mapping[str, Any]) -> tuple[str, str, Optional
     return str(data.get("to_stage") or ""), str(data.get("reason") or ""), None
 
 
-def _parse_bulk_ids(raw: Any) -> list[int]:
-    """order_ids 배열을 양수 unique int 목록으로 정규화한다."""
-    if not isinstance(raw, list):
-        return []
-    out: list[int] = []
-    seen: set[int] = set()
-    for item in raw:
-        try:
-            oid = int(item)
-        except (TypeError, ValueError):
-            continue
-        if oid <= 0 or oid in seen:
-            continue
-        seen.add(oid)
-        out.append(oid)
-    return out
-
-
 def _audit_stage_override_status(results: list[dict[str, Any]], user_id: Any) -> None:
     """단계 강제 변경으로 바뀐 status 를 SQL 조회 가능한 감사행으로 남긴다.
 
@@ -375,7 +359,7 @@ def _execute_bulk_override(
 def _bulk_override_success(
     outcome, results: list[dict[str, Any]], skipped_same: list[int], not_found: list[int],
     reason: str, user_id: int, skipped_as: list[dict[str, Any]] | None = None,
-    skipped_draft: list[int] | None = None,
+    skipped_draft: list[int] | None = None, blocked_hold: list[dict[str, Any]] | None = None,
 ):
     """일괄 강제 변경 성공 JSON + no-store 헤더."""
     to_code = results[0]["to"] if results else ""
@@ -399,6 +383,8 @@ def _bulk_override_success(
     }
     if skipped_as:
         body["warning"] = AS_OVERLAY_BLOCK_MESSAGE
+    if blocked_hold:
+        body["blocked_hold"] = blocked_hold
     resp = jsonify({"success": True, "data": body})
     for header, value in outcome.headers.items():
         resp.headers[header] = value
@@ -426,7 +412,7 @@ def bulk_stage_override_response():
     to_code, kind = classify_override_target(to_stage)
     if kind is None:
         return _json_error(BAD_TARGET_MESSAGE, 400)
-    order_ids = _parse_bulk_ids(data.get("order_ids"))
+    order_ids = parse_bulk_ids(data.get("order_ids"))
     if not order_ids:
         return _json_error("order_ids(배열)가 필요합니다.", 400)
     if len(order_ids) > MAX_RESOURCES:
@@ -447,7 +433,10 @@ def bulk_stage_override_response():
     change, skipped_same, skipped_as = split_override_targets(
         ordered, to_code, kind, include_as=data.get("include_as") is True,
     )
+    change, blocked_hold = set_aside(change, to_code, user)
     if not change:
+        if blocked_hold:
+            return jsonify(all_held_body(blocked_hold)), 409
         if skipped_as:
             return _json_error(AS_OVERLAY_BLOCK_MESSAGE, 400)
         if skipped_same and not not_found:
@@ -467,7 +456,7 @@ def bulk_stage_override_response():
             db, change, kind=kind, to_code=to_code, override=override, data=data,
             user=user, user_id=user_id, skipped_same=skipped_same,
             skipped_as=skipped_as, not_found=not_found, audit_sink=log_access,
-            skipped_draft=skipped_draft,
+            skipped_draft=skipped_draft, blocked_hold=blocked_hold,
         )
     captured: dict[str, Any] = {"results": []}
     outcome, mut_err = _execute_bulk_override(
@@ -484,7 +473,7 @@ def bulk_stage_override_response():
         return mut_err
     return _bulk_override_success(
         outcome, captured["results"], skipped_same, not_found, reason, user_id,
-        skipped_as=skipped_as, skipped_draft=skipped_draft,
+        skipped_as=skipped_as, skipped_draft=skipped_draft, blocked_hold=blocked_hold,
     )
 
 

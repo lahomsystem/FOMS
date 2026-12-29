@@ -1,4 +1,4 @@
-{#- 폰 시공 탭 첫 화면 카드 하나(시안 가, 설계서 2026-12-09 §1 ③). mobile_home.html 이 import 해 부른다.
+{% from 'order_hold/work_marks.html' import work_line %}{#- 폰 시공 탭 첫 화면 카드 하나(시안 가, 설계서 2026-12-09 §1 ③). mobile_home.html 이 import 해 부른다.
     card = foms/services/construction/phone_home.py build_day_cards 카드 하나(as_received_done · day_label · packing_split 도 build_day_cards 가 단다).
     카드 뿌리 data-remaining-construction · data-visit-date = 완료 창(foms-complete-gate.js · foms-visit-items.js)이 읽는 서버 글 — 옛 카드와 같은 이름.
     자재 확인 단추 = 옛 오늘 배차 히어로(mobile_queue.html)와 같은 속성. 시트 · 스크립트는 mobile_home.html 이 한 번만 싣는다.
@@ -36,7 +36,7 @@
     <span class="fld-rv__badge fld-rv__badge--count">재시공 {{ rm.no }}회</span>
     <span class="fld-rv__time">{{ (rm.visit_time or '')|trim or card.time_text or '시간 미정' }}</span>
   </div>
-  <a class="fld-rv__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }} 고객{% if card.product %} · {{ card.product }}{% endif %}</a>
+  <a class="fld-rv__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }} 고객{% if card.product %} · {{ card.product }}{% endif %}</a>{{ work_line(card.hold) }}
   {%- if card.address %}
   <p class="fld-rv__addr">{{ card.address }}</p>
   {%- endif %}
@@ -100,7 +100,7 @@
     {%- if compact and card.as_label and not card.as_visit %}<span class="fld-badge fld-badge--alert" data-fld-as-chip>{{ card.as_label }}</span>{% endif %}
     <span class="fld-card__no">#{{ _id }}</span>
   </div>
-  <a class="fld-card__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }}</a>
+  <a class="fld-card__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }}</a>{{ work_line(card.hold) }}
   {%- if card.address %}
   <p class="fld-card__addr">{{ card.address }}</p>
   {%- endif %}

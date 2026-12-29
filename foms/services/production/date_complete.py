@@ -27,10 +27,13 @@ from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.erp_display import _ensure_dict
+from foms.services.order_hold.access import enabled as asks_before_moving
+from foms.services.order_hold.gate import pass_hold
 from foms.services.orders.drawing_fix import blocked, blocked_entries, complete_blocked
 from foms.services.orders.order_transition_service import TransitionError
 from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
+from foms.services.production import floor_alarm
 from foms.services.production.complete_order import (
     POLICY_PRODUCTION_COMPLETE,
     AuditFn,
@@ -164,6 +167,8 @@ def _write_mark(db: Any, order: Order, user: Any, group: DateGroup, done: bool, 
 
     def _mutate(sess: Any, locked: list[Order]) -> dict[int, list[str]]:
         target = locked[0]
+        if done and _hold_active(_ensure_dict(target.structured_data))[0]:
+            pass_hold(sess, target, "PRODUCTION", user_id)
         sd = copy.deepcopy(_ensure_dict(target.structured_data))
         if done:
             entry = write_date_done(sd, group, user, source=SOURCE_BUTTON)
@@ -210,14 +215,15 @@ def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict
         db.rollback()
         return _transition_error_response(exc)
     if not result.replayed:
-        is_rework = _is_rework_completion(sd)
+        is_rework, was_held = _is_rework_completion(sd), _hold_active(sd)[0]
         pressed = copy.deepcopy(_ensure_dict(order.structured_data))
         write_date_done(pressed, group, user, source=SOURCE_BUTTON)  # 전이와 같은 tx · 같은 버전(곁일이 같은 칸을 이어 쓴다)
         order.structured_data = pressed
         flag_modified(order, "structured_data")
-        _apply_complete_side_effects(db, order, user, user_id, False, False, is_rework, result.event_id, audit=audit)
+        _apply_complete_side_effects(db, order, user, user_id, False, was_held, is_rework, result.event_id, audit=audit)
         _merge_event_payload(db, result.event_id, {"final_date": group.day})
     db.commit()
+    floor_alarm.flush(db)
     return _ok(_ensure_dict(order.structured_data), stage="CONSTRUCTION", final=True, changed=not result.replayed)
 
 
@@ -269,7 +275,7 @@ def finish_date(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_ke
             if alive.get("by") not in (None, getattr(user, "id", None)):
                 return _fail(409, "DATE_DONE_ALREADY", _done_by_other_message(alive, day), date=day)
             return _ok(sd, stage="PRODUCTION", final=False, changed=False)
-        if _hold_active(sd)[0]:
+        if _hold_active(sd)[0] and not asks_before_moving():
             return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 글은 누른 사람에 맞춰(공장 완료와 같다)
         revising = _revising_fail(sd, group)
         if revising is not None:

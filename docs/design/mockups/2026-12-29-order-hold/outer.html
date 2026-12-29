@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주문 보류 시안</title>
+<style>
+:root{--ink:#151a24;--mut:#4b5565;--line:#d5dae3;--br:#1d4ed8;--or:#7c2d12;--orb:#fed7aa;--red:#b91c1c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 'Pretendard Variable','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:1520px;margin:0 auto;padding:22px 40px 56px}
+h1{margin:0;font-size:27px;font-weight:800;line-height:1.3}h2{margin:30px 0 10px;font-size:20px;font-weight:800}p{margin:0}
+.lead{margin-top:4px;color:var(--mut);max-width:120ch}
+.b{min-height:46px;padding:9px 17px;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;font-family:inherit;font-weight:700;font-size:16px;line-height:1.4;cursor:pointer}
+.b:hover{border-color:var(--br)}.b[aria-pressed=true]{border-color:var(--br);background:var(--br);color:#fff}
+:focus-visible{outline:3px solid var(--br);outline-offset:2px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.what{max-width:120ch;margin-bottom:14px}.scenes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.r{color:var(--red);font-weight:800}.o{padding:1px 9px;border-radius:99px;background:var(--orb);color:var(--or);font-weight:800;white-space:nowrap}
+.box{overflow:auto hidden;border:1px solid var(--line);border-radius:12px}
+.pc{position:relative;overflow:hidden}.pc iframe{width:1440px;height:1080px;border:0;transform-origin:0 0;display:block}
+.duo{display:grid;grid-template-columns:390px minmax(0,640px);gap:20px 48px;align-items:start}
+.phone{width:390px;height:800px;border:1px solid var(--line);border-radius:26px;overflow:hidden}.phone iframe{width:100%;height:100%;border:0;display:block}
+dl{margin:0;display:grid;gap:15px}dt{font-weight:800}dd{margin:2px 0 0;color:var(--mut)}
+.pcn{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 48px;margin-top:22px}
+ol{margin:0;padding-left:24px;display:grid;gap:7px;max-width:120ch}
+.tw{overflow-x:auto}table{width:100%;min-width:1120px;border-collapse:collapse;font-size:16px;line-height:1.5}
+th,td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}thead th{border-bottom:2px solid var(--ink);font-weight:800}
+tbody th{white-space:nowrap;font-weight:800}
+@media(max-width:900px){.wrap{padding:16px}.duo,.pcn{grid-template-columns:minmax(0,1fr)}.phone{width:100%;max-width:390px}}
+</style></head><body><div class="wrap">
+<h1>주문 보류 시안</h1>
+<p class="lead">주문이 어느 단계에서 멈추든 까닭, 확인할 팀, 다시 확인할 날을 남겨서 잊고 지나가는 주문이 없게 합니다. 이름과 숫자는 모두 가상이고, 단추는 실제처럼 눌립니다.</p>
+<nav class="tabs" aria-label="화면 고르기"><button class="b" data-tab="pc" aria-pressed="true">PC 대시보드</button><button class="b" data-tab="m" aria-pressed="false">휴대폰</button><button class="b" data-tab="t" aria-pressed="false">단계별 보류 방법</button></nav>
+
+<section data-pane="pc">
+<p class="what"><span class="r">빨간색</span>은 까닭 없이 늦어진 주문, <span class="o">보류</span>는 까닭을 적고 기다리는 주문입니다. 보류한 주문도 다시 확인할 날이 지나면 빨간색으로 돌아옵니다.</p>
+<div class="scenes" data-scenes="pc"></div><div class="box"><div class="pc" data-frame="pc"></div></div>
+<dl class="pcn">
+<div><dt>프로세스 맵</dt><dd>단계마다 ‘보류 2’처럼 건수가 붙습니다. 누르면 그 단계의 보류 주문만 보입니다.</dd></div>
+<div><dt>현재 작업 칸</dt><dd>보류한 주문은 할 일 대신 까닭, 확인할 팀, 며칠째인지, 다시 확인할 날을 보여 줍니다.</dd></div>
+<div><dt>보류만</dt><dd>‘경보만’ 옆에서 켭니다. 다시 확인할 날이 빠른 주문부터 보입니다.</dd></div>
+<div><dt>더 기다리기</dt><dd>확인했는데 아직 풀 수 없으면 다시 확인할 날만 뒤로 미룹니다.</dd></div>
+</dl></section>
+
+<section data-pane="m" hidden>
+<p class="what">주문 목록에서 바로 보류를 걸고 풉니다. 창은 아래에서 올라옵니다.</p>
+<div class="scenes" data-scenes="m"></div>
+<div class="duo"><div class="phone" data-frame="m"></div><dl>
+<div><dt>까닭을 고르면</dt><dd>확인할 팀이 저절로 골라집니다. 다르면 바꾸면 됩니다. 까닭은 단계마다 다르게 나옵니다.</dd></div>
+<div><dt>다시 확인할 날</dt><dd>꼭 넣어야 합니다. 그날 아침 확인할 팀의 할 일에 올라오고, 그냥 지나가면 경보가 뜹니다.</dd></div>
+<div><dt>잡아 둔 시공일</dt><dd>그대로 둘지, 미정으로 바꿀지 고릅니다. 고객이 시공을 미뤘을 때는 ‘미정으로 바꾸기’가 먼저 골라져 있습니다.</dd></div>
+<div><dt>보류 풀기</dt><dd>멈췄던 단계부터 이어서 합니다. 시공일이 얼마 안 남았거나 이미 지났으면 풀기 전에 알려 줍니다.</dd></div>
+</dl></div></section>
+
+<section data-pane="t" hidden>
+<h2 style="margin-top:0">모든 단계에서 똑같이 하는 것</h2>
+<ol><li>보류해도 단계는 바뀌지 않습니다. 도면에서 멈추면 ‘도면 · 보류’로 남습니다.</li><li>까닭, 확인할 팀, 다시 확인할 날을 꼭 남깁니다.</li><li>풀기 전에는 다음 단계로 넘어가지 않습니다.</li><li>풀면 멈췄던 단계부터 이어서 하고, 그 단계를 맡은 팀에 알립니다.</li></ol>
+<h2>단계마다 다른 것</h2>
+<div class="tw"><table><thead><tr><th>단계</th><th>이럴 때 빨간색 경보</th><th>보류하는 까닭</th><th>확인할 팀</th><th>보류하는 동안 막히는 일</th><th>풀 때 확인할 것</th></tr></thead><tbody>
+<tr><th>주문접수</th><td>실측일 없이 3일 지남</td><td>날짜 못 정함, 현장 공사 중, 연락 안 됨</td><td>CS팀</td><td>실측으로 넘기기</td><td>실측일</td></tr>
+<tr><th>실측</th><td>실측일이 없거나 지남</td><td>현장 공사 중, 고객이 미룸, 다시 실측</td><td>CS팀, 영업팀</td><td>도면으로 넘기기</td><td>새 실측일</td></tr>
+<tr><th>도면</th><td>도면이 48시간 넘게 안 나옴</td><td>색상 · 자재 미정, 치수 다시 확인, 제품 변경</td><td>영업팀</td><td>고객컨펌으로 넘기기</td><td>바뀐 내용을 도면팀이 받았는지</td></tr>
+<tr><th>고객컨펌</th><td>보낸 지 이틀 넘게 답이 없음</td><td>고객 답 기다림, 금액 상의, 시공 미룸</td><td>영업팀</td><td>생산으로 넘기기</td><td>시공일</td></tr>
+<tr><th>생산</th><td>시공일이 코앞인데 제작이 안 끝남</td><td>자재 안 들어옴, 도면 다시 확인, 시공 미룸</td><td>생산팀, 도면팀, 영업팀</td><td>제작 시작, 제작 완료 (지금과 같음)</td><td>시공일에 맞출 수 있는지</td></tr>
+<tr><th>시공 (출고 포함)</th><td>시공일이 지났는데 안 끝남</td><td>현장 준비 안 됨, 제품 빠짐 · 파손, 시공 미룸</td><td>영업팀, 생산팀</td><td>기사 배정, 시공 완료</td><td>새 시공일과 기사 배정</td></tr>
+<tr><th>CS</th><td>시공이 끝나고 3일 지남</td><td>잔금 확인, 고객 불편 확인, 추가 시공 남음</td><td>영업팀, CS팀, 시공팀</td><td>완료로 넘기기 (지금과 같음)</td><td>잔금과 남은 일</td></tr>
+<tr><th>AS처리</th><td>방문일 없이 3일 지남</td><td>부품 기다림, 고객이 미룸, 유상 · 무상 상의</td><td>생산팀, CS팀</td><td>AS 기사 배정, AS 완료</td><td>방문일</td></tr>
+</tbody></table></div>
+<p class="lead" style="margin-top:12px">48시간, 이틀, 3일 같은 기준은 제안입니다. 실제로 일하시는 속도에 맞춰 바꾸면 됩니다.</p>
+<h2>지금 ERP와 달라지는 점</h2>
+<ol><li>지금 보류 단추는 생산 화면에만 있고, 다른 단계에서는 상태만 ‘보류’로 바꿀 수 있습니다. 앞으로는 모든 단계에서 같은 창으로 겁니다.</li><li>지금은 까닭만 적습니다. 확인할 팀과 다시 확인할 날이 새로 생깁니다.</li><li>지금 보류가 막는 일은 제작과 완료 처리입니다. 앞으로는 어느 단계에서든 다음 단계로 넘어가지 않게 막습니다.</li><li>생산 화면에서는 지금처럼 반장만 보류를 걸고 풉니다.</li></ol>
+</section></div>
+<script type="application/json" id="parts">@@PARTS@@</script>
+<script type="text/plain" id="css">
+@@CSS@@
+</script>
+<script type="text/plain" id="app">
+@@APP@@
+</script>
+<script>
+(function(){
+  var P=JSON.parse(document.getElementById('parts').textContent),CSS=document.getElementById('css').textContent,APP=document.getElementById('app').textContent,F={};
+  var SC={pc:[['list','첫 화면'],['hold','보류 걸기'],['held','보류만 보기'],['free','보류 풀기']],m:[['list','첫 화면'],['hold','보류 걸기'],['held','보류만 보기'],['free','보류 풀기']]};
+  var fs=document.createElement('style');fs.textContent=P.face;document.head.appendChild(fs);
+  function $(s){return document.querySelector(s)}function all(s){return [].slice.call(document.querySelectorAll(s))}
+  function frame(k){
+    if(F[k])return;var f=F[k]=document.createElement('iframe'),pc=k==='pc';f.title=pc?'PC 화면':'휴대폰 화면';
+    f.srcdoc='<!doctype html><html lang="ko" data-theme="light" data-bs-theme="light" data-foms-active-nav="dashboard" style="--foms-global-nav-sticky-h:'+(pc?67:0)+'px;--foms-keyboard-h:0px;--erp-mobile-shell-nav-height:'+(pc?0:60)+'px"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+P.face+'</style><style>'+P.css+'</style><style>'+CSS+'</style></head><body class="erp-mobile-v2-layout" style="width:100%!important;max-width:100%!important;margin:0!important">'+P[k]+'<script>window.__K="'+k+'"<\/script><script>'+APP+'<\/script></body></html>';
+    $('[data-frame='+k+']').appendChild(f);
+  }
+  function mark(k,v){$('[data-scenes='+k+']').innerHTML=SC[k].map(function(s){return '<button type="button" class="b" data-k="'+k+'" data-scene="'+s[0]+'" aria-pressed="'+(s[0]===v)+'">'+s[1]+'</button>'}).join('')}
+  function fit(){var w=$('.box').clientWidth,p=$('.pc'),f=F.pc;if(!w||!f)return;var z=Math.max(.62,w/1440);z=Math.min(1,z);p.style.width=1440*z+'px';p.style.height=1080*z+'px';f.style.transform=z<1?'scale('+z+')':''}
+  function tab(t){all('[data-tab]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.tab===t)});all('[data-pane]').forEach(function(p){p.hidden=p.dataset.pane!==t});if(t!=='t')frame(t);fit()}
+  document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.tab)tab(b.dataset.tab);if(b.dataset.scene){mark(b.dataset.k,b.dataset.scene);F[b.dataset.k].contentWindow.postMessage({hd:b.dataset.scene},'*')}});
+  window.addEventListener('resize',fit);mark('pc','list');mark('m','list');tab('pc');
+})();
+</script></body></html>

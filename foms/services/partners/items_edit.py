@@ -20,6 +20,7 @@ from foms.services.audit_writer import normalize_security_detail
 from foms.services.auth.partner_scope import partner_can_read_order
 from foms.services.datetime_kst import now_kst
 from foms.services.notifications.recipients import fan_out_new_notification
+from foms.services.order_hold.scope import drop_gone_items
 from foms.services.orders.item_identity import get_or_create_identity
 from foms.services.orders.revision import execute_single_order_write, lock_order_row
 from foms.services.orders.drawing_customer_send import drawing_round_info
@@ -154,6 +155,7 @@ def update_partner_items(db, user: Any, order_id: int, payload: Any) -> list[dic
     ensure_item_uids(old_sd, sd)  # 이 주문에 있던 uid 만 인정, 나머지는 새로 발급
     by_uid = {item_uid_of(it): it for it in old_items if item_uid_of(it)}
     sd["items"] = [_merge_item(by_uid.get(item_uid_of(it)), it) for it in cleaned]
+    drop_gone_items(sd)  # 지운 제품은 보류 목록에서도 뺀다
     options = prepare_options_or_raise(db, order.partner_org_id, data.get("items"), sd["items"], PartnerItemsError)
 
     intake = _record_intake(sd, user)

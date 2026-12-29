@@ -32,7 +32,7 @@ from foms.services.orders.drawing_fix import blocked, blocked_entries, complete_
 from foms.services.orders.order_transition_service import transition_order
 from foms.services.orders.revision import execute_order_mutation, lock_order_row
 from foms.services.orders.stage_override import AS_OVERLAY_STATUSES
-from foms.services.orders.state_axes import read_main_stage
+from foms.services.orders.state_axes import read_hold, read_main_stage
 from foms.services.production.complete_order import _apply_complete_side_effects
 from foms.services.production.order_write_helpers import (
     _hold_active,
@@ -136,7 +136,7 @@ def skip_reason(order: Any, marks: Any = (), *, per_group: bool = False) -> str 
         return "stage_changed"
     if order.status in AS_OVERLAY_STATUSES or getattr(order, "as_axis_status", None):
         return "as"
-    if order.status == "ON_HOLD" or _hold_active(sd)[0]:
+    if order.status == "ON_HOLD" or read_hold(order) == "HELD" or _hold_active(sd)[0]:  # 일부 제품만 보류해도 건너뛴다
         return "on_hold"
     block = blocked(sd)  # [제작 완료]의 도면 고치는 중 판정과 같은 함수(jsonify 없이 — 밤 단계는 Flask 앱을 안 띄운다)
     if per_group:

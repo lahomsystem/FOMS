@@ -1,0 +1,18 @@
+{# 주문 목록의 한 줄에 그리는 보류 표 · 까닭 · 단추. PC 표 · 태블릿 표 · 휴대폰 카드가 함께 쓴다.
+   줄의 hold 는 foms/services/order_hold/listing.py 의 hold_row 가 만든다. 스위치가 꺼져 있으면 없다. #}
+{% macro hold_tag(o) -%}
+<span class="foms-hold-tag">{{ (o.hold and o.hold.tag) or '보류' }}</span>
+{%- endmacro %}
+
+{% macro hold_reason(o) -%}
+{% if o.hold.tag %}<div class="hd-why">{{ o.hold.why }}{% if o.hold.since %}<span>{{ o.hold.since }}</span>{% endif %}</div>
+{%- if o.hold.only %}<div class="hd-sub hd-only">{{ o.hold.only }}만 멈춤</div>{% endif %}
+{%- if o.hold.check %}<div class="hd-sub">{% if o.hold.is_overdue %}<span class="hd-late">{{ o.hold.check }}</span>{% else %}{{ o.hold.check }}{% endif %}</div>{% endif %}
+{%- endif %}
+{%- endmacro %}
+
+{% macro hold_button(o) -%}
+{% if o.hold.button == 'free' %}<button type="button" class="hd-t" data-hold-do="free" data-order-id="{{ o.id }}" aria-label="{{ o.customer_name }} 주문 보류 풀기">보류 풀기</button>
+{%- elif o.hold.button == 'hold' %}<button type="button" class="hd-t hd-t--q" data-hold-do="hold" data-order-id="{{ o.id }}" aria-label="{{ o.customer_name }} 주문 보류">보류</button>
+{%- endif %}
+{%- endmacro %}

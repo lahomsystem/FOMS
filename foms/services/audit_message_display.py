@@ -186,6 +186,12 @@ ACTION_LABELS: dict[str, str] = {
     # --- 결제 ---
     "PAYMENT_CONFIRMED": "결제 확인",
     "PAYMENT_CONFIRM_CLEARED": "결제 확인 해제",
+    # --- 주문 보류 ---
+    "ORDER_HELD": "주문 보류",
+    "ORDER_HOLD_CHANGED": "보류 더 기다리기",
+    "ORDER_HOLD_ITEMS_RELEASED": "제품 보류 해제",
+    "ORDER_HOLD_KEPT": "보류한 채 넘김",
+    "ORDER_HOLD_RELEASED": "주문 보류 해제",
     # --- 시공 ---
     "CONSTRUCTION_STARTED": "시공 시작",
     "CONSTRUCTION_COMPLETED": "시공 완료",

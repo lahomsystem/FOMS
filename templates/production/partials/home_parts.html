@@ -18,7 +18,7 @@
    펜 기록(설계서 2026-11-28-production-pen-record §6-4 · 18번 답 — 스위치 flag_pen_record 켬일 때만): 기록 있는 장(서버 판 카드 c.note) =
    카드 data-note-v · -by · -at · -url + 그림 칸 왼쪽 아래 딱지 "생산 기록"(그림 칸 위에 얹어 카드 높이 그대로, 작은 그림은 원본).
    바뀌기 전 기록만 있는 장(c.note_old) = data-note-old. 꺼짐이면 속성 · 딱지 0. #}
-{% from 'production/partials/home_date_macros.html' import home_href, fph_due, fph_chip, fph_wait, fph_wait_head, fph_notice_group, fph_head %}
+{% from 'production/partials/home_date_macros.html' import home_href, fph_due, fph_chip, fph_wait, fph_wait_head, fph_notice_group, fph_head %}{% from 'order_hold/work_marks.html' import work_line %}
 {% set pb = part_board %}
 {#- '내 공정' · '작업 중' 탭(2026-11-28 흐름)은 이 파일의 카드 조각(pp_card · pp_act)을 빌려 home_mine.html · home_crew.html 을 그린다 — 날짜 장 판 없음 -#}
 {% set flow_screen = tab is defined and tab in ('mine', 'crew') %}
@@ -45,6 +45,7 @@
                data-picked-id="{{ c.picked_by_user_id if c.picked_by_user_id is not none else '' }}" data-picked-day="{{ c.picked_day or '' }}" data-picked-at="{{ c.picked_at or '' }}"
                data-handed-from="{{ c.handed_from_name or '' }}" data-handed-at="{{ c.handed_at or '' }}" data-pp-hands="{{ c.hand_parts | join(' ') }}"{% if c.first_card %} data-pp-first="1"{% endif %}
                {%- if c.crew %} data-pp-crew="{{ c.crew | tojson | forceescape }}"{% endif %}
+               {%- if c.hold_key %} data-pp-hold="{{ c.hold_key }}"{% endif %}
                {%- if c.order_block %} data-pp-block="{{ c.order_block.kind }}" data-pp-block-text="{{ c.order_block.text }}" data-pp-block-why="{{ c.order_block.why }}"{% endif %}
                {%- if c.block and c.block.kind == 'pre' %} data-pp-pre="{{ c.block.text }}" data-pp-pre-why="{{ c.block.why }}"{% endif %}
                {%- if c.hand %} data-pp-hand="{{ c.hand.text }}" data-pp-hand-why="{{ c.hand.why }}"{% endif %}
@@ -77,7 +78,7 @@
             카드에도 — 단추 글과 다른 말이다). 품목 취소 줄은 카드 바뀜 글에서 뺀다(part_board.build_card — "바뀜"을 또 붙이지 않는다) -#}
         {%- set act = '' if pb.view_only else pp_act(c, pb, is_cut) -%}{#- 보기만 하는 파트(엣지)는 단추 · 상태 글 없이(2026-12-10) -#}
         {%- set said_below = c.block and c.chg_text == c.block.text and ('pp-st-' ~ c.block.kind) in act -%}{% filter tr_card -%}
-        <div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.restart %}{% if c.restart_chg %}<em class="pp-chg">{{ c.restart_chg }}</em>{% endif %}{% elif c.has_changes and not said_below %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}</div>{% endfilter %}
+        <div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.restart %}{% if c.restart_chg %}<em class="pp-chg">{{ c.restart_chg }}</em>{% endif %}{% elif c.has_changes and not said_below %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}{{ work_line(c.hold) }}</div>{% endfilter %}
         <span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.color %}{% if c.color.text %}<span class="pp-item__c" hidden>{{ c.color.text }} · </span>{% endif %}{% elif c.item_color %}{{ c.item_color }} · {% endif %}{{ c.item_label or '품목 없음' }}</span>
         {% if c.replaced %}<span class="pp-replaced">{{ c.replaced.label }}</span>{% endif %}{% filter tr_card %}
         <span class="fph-dr__by pp-by{% if c.tag %} has-tag{% endif %}">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}{{ pp_tag(c) }}</span>{% endfilter %}

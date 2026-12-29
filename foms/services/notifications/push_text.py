@@ -59,6 +59,9 @@ _STATIC: Dict[str, Tuple[str, str]] = {
     "MEASURE_SAME_DAY_ADDED": ("긴급 실측 추가", "오늘 실측이 긴급 추가됐습니다"),
     "SALES_COMMISSION_DEDUCTION": ("수수료 차감", "수수료 차감이 바뀌었습니다. 눌러서 확인해 주세요"),
     "SALES_ORDER_ASSIGNED": ("새 주문 배정", "새 주문이 배정됐습니다. 눌러서 확인해 주세요"),
+    "ORDER_HOLD_ON": ("주문 보류", "주문을 보류했습니다. 눌러서 까닭을 확인해 주세요"),
+    "ORDER_HOLD_OFF": ("보류 풀림", "보류를 풀었습니다. 눌러서 확인해 주세요"),
+    "ORDER_HOLD_CHECK": ("보류 확인하는 날", "오늘 보류를 다시 확인하는 날입니다. 눌러서 확인해 주세요"),
     # 기사님이 [시공 완료]를 누름 — 출고 · CS · 회계 팀과 그 주문 영업 담당 폰에(설계서 2026-12-17-installer-dayoff-and-notices §3).
     "CONSTRUCTION_DONE": ("시공 완료", "기사님이 시공을 마쳤습니다"),
     "INSTALLER_DAYOFF_CANCELED": ("휴무 취소", "기사님이 휴무를 취소했습니다. 눌러서 확인해 주세요"),

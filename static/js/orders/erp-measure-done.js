@@ -43,11 +43,13 @@
         ? '로그인이 만료되었습니다. 새로고침 후 다시 시도하세요.'
         : '서버 응답을 읽을 수 없습니다 (HTTP ' + res.status + ')');
     }
+    if (data.left_as_is) return false;  // 보류한 주문이라 물었더니 그냥 닫았다
     if (!data.success) {
       var detail = data.code ? ' (' + data.code + ')' : '';
       throw new Error((data.message || data.error || '도면 단계로 넘기지 못했습니다') + detail);
     }
     if (!data.auto_transitioned) throw new Error('승인은 기록됐지만 단계가 넘어가지 않았습니다. 관리자에게 확인하세요.');
+    return true;
   }
 
   function goDashboard(orderId) {
@@ -81,7 +83,11 @@
       return;
     }
     try {
-      await approveToDrawing(orderId);
+      if (!await approveToDrawing(orderId)) {
+        btn.disabled = false;
+        window.alert('저장했습니다. 단계는 넘기지 않고 그대로 두었습니다.');
+        return;
+      }
     } catch (err) {
       btn.disabled = false;
       window.alert('저장은 됐지만 도면 단계로 넘기지 못했습니다.\n' + String((err && err.message) || err));

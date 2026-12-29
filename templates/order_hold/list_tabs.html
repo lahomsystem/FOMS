@@ -1,0 +1,23 @@
+{# 휴대폰 주문 목록 위쪽의 탭. 전체 · 보류 · 경보 · 재확인 · 부재중.
+   숫자는 이 쪽이 아니라 전체 건수다. 부재중만 이 쪽에서 센다(누르면 이 쪽의 카드만 거르기 때문이다).
+   재확인만 볼 때는 재확인 주문만 세어 오므로 다른 탭의 숫자를 뺀다. #}
+{% set _tab_keep = [] %}
+{% for _k in ['q', 'team', 'mine', 'today', 'date', 'field'] %}{% if _filters.get(_k) %}{% set _ = _tab_keep.append('&' ~ _k ~ '=' ~ (_filters.get(_k)|urlencode)) %}{% endif %}{% endfor %}
+{% set _tab_base = _base_url ~ '?view=queue' ~ (_tab_keep|join) %}
+{% set _is_recheck = _cs_status_active == 'RECHECK' %}
+{% set _is_hold = _filters.get('hold') == '1' %}
+{% set _is_alarm = _filters.get('has_alert') == '1' %}
+<nav class="hd-tabs" aria-label="주문 거르기">
+  {% for _name, _more, _count, _is_on in [
+    ('전체', '', kpis.all_count, not (_is_recheck or _is_hold or _is_alarm)),
+    ('보류', '&hold=1', kpis.hold_count, _is_hold),
+    ('경보', '&has_alert=1', kpis.alarm_count, _is_alarm),
+    ('재확인', '&status=RECHECK', kpis.recheck_count, _is_recheck),
+  ] %}
+  <a class="hd-tab" href="{{ _tab_base }}{{ _more }}"{% if _is_on %} aria-current="page"{% endif %}>{{ _name }}{% if _is_on or not _is_recheck %} {{ _count }}{% endif %}</a>
+  {% endfor %}
+  <button type="button" class="hd-tab" data-foms-lastcall-filter aria-pressed="false">부재중 {{ _cs_noanswer.n }}</button>
+</nav>
+<p class="foms-v2h-filter-hint" data-foms-lastcall-hint hidden>
+  <i class="fas fa-circle-info" aria-hidden="true"></i> 현재 페이지 내 필터
+</p>

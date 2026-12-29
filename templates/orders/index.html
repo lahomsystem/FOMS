@@ -1199,7 +1199,7 @@
         if (bulkActionForm) {
             bulkActionForm.addEventListener('submit', function (event) {
                 const selectedOrders = bulkActionForm.querySelectorAll('.order-checkbox:checked');
-                const actionSelect = bulkActionForm.querySelector('select[name="action"]');
+                const actionSelect = document.getElementById('bulk-action');  // 폼 바깥(위쪽 막대)에 있다
                 const statusSelect = document.getElementById('status-select');
                 const measurementDateInput = document.getElementById('measurement-date-input');
                 const managerNameInput = document.getElementById('manager-name-input');

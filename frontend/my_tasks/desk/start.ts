@@ -1,5 +1,6 @@
 /** PC 손잡이와 서랍을 붙인다. */
 import { refreshBoard, watchBoard } from '../lib/board';
+import { HOLD_SAVED } from '../lib/live';
 import { isCovered } from '../lib/overlays';
 import { onSwap, watchPlace } from '../lib/place';
 import { Drawer } from './drawer';
@@ -67,7 +68,7 @@ export function startDesk(root: HTMLElement): void {
   drawer.element.addEventListener('click', (event) => press(drawer, event));
   watchOutside(drawer);
   onSwap(() => drawer.closeIfMoved());
-  document.addEventListener('hidden.bs.modal', () => drawer.takeFocus());
+  ['hidden.bs.modal', HOLD_SAVED].forEach((name) => document.addEventListener(name, () => drawer.takeFocus()));
   // 새 요청이 와서 그쪽이 저절로 열리면 이쪽은 닫는다.
   document.addEventListener('foms:dwrd-loaded', () => window.setTimeout(() => {
     if ((window as Windows).FOMSRequestDrawer?.isOpen?.()) drawer.close();

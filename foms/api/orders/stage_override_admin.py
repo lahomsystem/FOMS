@@ -52,6 +52,24 @@ def parse_if_match(raw: Optional[str]) -> tuple[Optional[int], bool]:
         return None, False
 
 
+def parse_bulk_ids(raw: Any) -> list[int]:
+    """order_ids 배열을 양수 unique int 목록으로 정규화한다."""
+    if not isinstance(raw, list):
+        return []
+    out: list[int] = []
+    seen: set[int] = set()
+    for item in raw:
+        try:
+            oid = int(item)
+        except (TypeError, ValueError):
+            continue
+        if oid <= 0 or oid in seen:
+            continue
+        seen.add(oid)
+        out.append(oid)
+    return out
+
+
 #: 빈 사유 거부 문구 — 메인 경로(:func:`foms.services.orders.stage_override.apply_stage_override`)와
 #: 같은 글자·같은 상태코드를 쓴다. 화면이 두 경로를 구분하지 못하게 하면 안 된다.
 REASON_REQUIRED_MESSAGE = "사유를 입력하세요."
@@ -178,6 +196,7 @@ def extended_bulk_response(
     route: str = "orders.bulk_stage_override",
     audit_sink: Optional[Callable[..., Any]] = None,
     skipped_draft: Optional[list] = None,
+    blocked_hold: Optional[list] = None,
 ):
     """확장 목표 일괄 요청을 처리한다 — 한 건이라도 실패하면 전체 롤백(부분 반영 0).
 
@@ -235,6 +254,7 @@ def extended_bulk_response(
             "not_found": not_found,
             "mutation_receipt": None,
             **({"warning": AS_OVERLAY_BLOCK_MESSAGE} if skipped_as else {}),
+            **({"blocked_hold": blocked_hold} if blocked_hold else {}),
         },
     })
 
@@ -243,6 +263,7 @@ __all__ = [
     "REASON_REQUIRED_MESSAGE",
     "SAME_STAGE_MESSAGE",
     "extended_bulk_response",
+    "parse_bulk_ids",
     "parse_if_match",
     "extended_single_response",
     "reason_missing_response",

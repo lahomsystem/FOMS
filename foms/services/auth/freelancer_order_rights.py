@@ -102,6 +102,11 @@ OWN_ORDER_ENDPOINTS: dict[str, tuple[str, ...]] = {endpoint: _ORDER_ID for endpo
     "erp_orders_construction.api_construction_visit_items",
     "erp_orders_cs.api_cs_complete",
     "erp_orders_item_cancel.api_order_item_cancel_after_confirm",
+    # 주문 보류 — 보기 · 보류하기 · 더 기다리기 · 풀기
+    "order_hold.show",
+    "order_hold.hold",
+    "order_hold.change",
+    "order_hold.release",
     # 단계 · 변경 되돌리기 · 퀘스트 · 통화 기록 · 공유 링크 · 보관 칸 · 휴지통으로 보내기/되살리기
     "orders.api_order_stage_override",
     "events.api_compensate_change_event",

@@ -29,10 +29,10 @@ from foms.services.security_log_writer import record_security_log
 from foms.services.auth.freelancer_edit_guards import freelancer_profile_name
 from foms.services.channel_manager_room import normalize_channel_group_id
 from foms.services.notifications.choice_catalog import (
-    ALL_ITEM_KEYS as NOTIF_ALL_ITEM_KEYS,
-    GROUPS as NOTIF_GROUPS,
     normalize_off as normalize_notif_off,
     read_off as read_notif_off,
+    shown_groups,
+    shown_keys,
     validate_off as validate_notif_off,
 )
 from foms.services.user_deletion import (
@@ -894,7 +894,7 @@ def _render_edit_user_form(db: Any, user: User, notification_off: Any = None, me
     return render_template('auth/edit_user.html', user=user, roles=ROLES, teams=TEAMS,
                            production_parts=PRODUCTION_PART_DEFS, user_parts=stored_production_parts(user),
                            factory_labels=FACTORY_LABELS, user_factory=stored_production_factory(user),
-                           notification_groups=NOTIF_GROUPS, notification_off=shown_off,
+                           notification_groups=shown_groups(), notification_off=shown_off,
                            **menu_edit_context(user, TEAMS, None if menu_on is None else frozenset(menu_on)),
                            count_admin=db.query(User).filter(User.role == 'ADMIN').count())
 
@@ -931,7 +931,7 @@ def _notification_off_from_form(db: Any, user: User, role: str, is_active: bool)
     if request.form.get('notif_form_present') != '1':
         return False, None, None
     turned_on = set(request.form.getlist('notif_on'))
-    off = normalize_notif_off([key for key in NOTIF_ALL_ITEM_KEYS if key not in turned_on])
+    off = normalize_notif_off([key for key in shown_keys() if key not in turned_on])
     saving = SimpleNamespace(id=user.id, role=role, is_active=is_active)  # 저장할 값으로 채운 모습(행은 건드리지 않는다)
     return True, off, validate_notif_off(db, saving, off)
 

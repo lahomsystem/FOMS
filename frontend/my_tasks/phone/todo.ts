@@ -1,12 +1,12 @@
-/** 할 일 탭: AS 도면 확인 · 고객 컨펌 · 잔금 · 도면팀 작업 중. */
+/** 할 일 탭: AS 도면 확인 · 고객 컨펌 · 잔금 · 보류 확인 · 도면팀 작업 중. */
 import { html, NOTHING, type Html } from '../../shell/html';
 import { orderAddress, phoneAddress } from '../lib/links';
 import { openRow } from '../lib/open-row';
-import { NOT_MINE, ONLY_LOOKS, orderNo, workingBox } from '../lib/parts';
+import { holdOpener, NO_HOLD_RIGHT, NOT_MINE, ONLY_LOOKS, orderNo, workingBox } from '../lib/parts';
 import {
-  asDrawingName, cameText, confirmLeft, confirmSub, dayAndLeft, dayLeft, dayText, drawingName, isSentOnce, sentHow,
+  asDrawingName, cameText, confirmLeft, confirmSub, dayAndLeft, dayLeft, dayText, drawingName, holdWhy, isSentOnce, sentHow,
 } from '../lib/text';
-import type { AsDrawing, Confirm, DrawingFile, MyTasks, Payment } from '../lib/types';
+import type { AsDrawing, Confirm, DrawingFile, HoldCheck, MyTasks, Payment } from '../lib/types';
 import { callLink, section } from './row';
 
 interface TodoRow {
@@ -143,19 +143,47 @@ function paymentRow({ id, name, phone, amount, due, item }: Payment, today: stri
   });
 }
 
+const holdButtons = ({ id }: HoldCheck): Html => html`<div class="mytask-acts">
+  <button type="button" class="foms-drawing-action-bar__btn" ${holdOpener('more', id)}>
+    <i class="fas fa-clock" aria-hidden="true"></i><span>더 기다리기</span>
+  </button>
+  <button type="button" class="foms-drawing-action-bar__btn${SUCCESS}" ${holdOpener('free', id)}>
+    <i class="fas fa-play" aria-hidden="true"></i><span>보류 풀기</span>
+  </button></div>`;
+
+function holdRow(row: HoldCheck, today: string): Html {
+  return todoRow({
+    key: `hold:${row.id}`, id: row.id, name: row.name, phone: row.phone, isLate: row.late,
+    left: html`${dayLeft(row.check_date, today)}`,
+    right: `시공 ${row.due ? dayText(row.due) : '미정'}`,
+    sub: holdWhy(row),
+    body: () => html`<p class="mytask-fact"><b>${dayText(row.check_date)}</b>에 다시 확인하기로 한 주문입니다.</p>
+      ${row.memo ? html`<p class="mytask-fact">${row.memo}</p>` : NOTHING}
+      ${row.can ? holdButtons(row) : html`<p class="mytask-fact">${NO_HOLD_RIGHT}</p>`}
+      <a class="mytask-order" href="${orderAddress(row.id, 'phone')}">주문 열기 →</a>`,
+  });
+}
+
+function holdSection(rows: readonly HoldCheck[], today: string): Html {
+  const late = rows.filter((row) => row.late).length;
+  const alert = late ? html`<b>확인일 지남 ${late}건</b> — 더 기다릴지 보류를 풀지 골라 주세요` : NOTHING;
+  return section(`보류 확인 ${rows.length}건`, '확인일 빠른 순', alert, rows.map((row) => holdRow(row, today)));
+}
+
 function confirmSection(rows: readonly Confirm[], today: string): Html {
   const late = rows.filter((row) => row.late).length;
   const alert = late ? html`<b>늦음 ${late}건</b> — 이틀 넘게 컨펌이 안 끝났습니다` : NOTHING;
   return section(`고객 컨펌 ${rows.length}건`, '시공일 빠른 순', alert, rows.map((row) => confirmRow(row, today)));
 }
 
-export function todoList({ today, as_drawings: drawings, confirms, payments, waiting }: MyTasks, opened: ReadonlySet<string>): Html {
-  const isDone = !drawings.length && !confirms.length && !payments.length;
+export function todoList({ today, as_drawings: drawings, confirms, payments, holds, waiting }: MyTasks, opened: ReadonlySet<string>): Html {
+  const isDone = !drawings.length && !confirms.length && !payments.length && !holds.length;
   return html`${drawings.length
     ? section(`AS 도면 확인 ${drawings.length}건`, '방문일 빠른 순', NOTHING, drawings.map((row) => asRow(row, today))) : NOTHING}
     ${confirms.length ? confirmSection(confirms, today) : NOTHING}
     ${payments.length
       ? section(`잔금 미수 · 시공 임박 ${payments.length}건`, '', NOTHING, payments.map((row) => paymentRow(row, today))) : NOTHING}
+    ${holds.length ? holdSection(holds, today) : NOTHING}
     ${isDone ? html`<div class="foms-tower__empty foms-tower__empty--ok">✓ 할 일을 모두 마쳤습니다.</div>` : NOTHING}
     ${workingBox(waiting, opened)}`;
 }

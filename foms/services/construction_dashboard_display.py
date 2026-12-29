@@ -16,6 +16,8 @@ from foms.services.erp_display import (
 from foms.services.construction_workmode_fields import _workmode_display_fields  # noqa: F401 — 밖에서 이 이름으로도 부른다
 from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
+from foms.services.order_hold.listing import settle_alerts
+from foms.services.order_hold.work import work_hold
 from foms.services.orders.as_open_label import as_view_flags
 from foms.services.orders.board_state_display import construction_display_stage as _display_stage_for_order
 from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
@@ -439,7 +441,7 @@ def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=
         if f_stage and display_stage != f_stage:
             continue
 
-        alerts = _erp_alerts(order, structured_data, att_counts.get(order.id, 0))
+        alerts = settle_alerts(_erp_alerts(order, structured_data, att_counts.get(order.id, 0)), structured_data, order.status)
         workmode_product_label, workmode_spec_display = _workmode_display_fields(structured_data)
         enriched.append(
             {
@@ -454,6 +456,7 @@ def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=
                 )
                 or "-",
                 "stage": display_stage,
+                "hold": work_hold(structured_data, order.status),  # 막지 않고 알려만 주는 보류. 스위치가 꺼져 있으면 None
                 "alerts": alerts,
                 "has_media": _erp_has_media(order, att_counts.get(order.id, 0)),
                 "attachments_count": att_counts.get(order.id, 0),

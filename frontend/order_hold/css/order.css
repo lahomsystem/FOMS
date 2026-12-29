@@ -1,0 +1,12 @@
+/* 주문 화면의 보류 자리. 맨 위 제목 줄 하나만 쓰고 새 상자를 만들지 않는다. */
+.hd-head [hidden], .hd-now[hidden] { display: none; }
+.card-header.hd-head { gap: 6px 20px; flex-wrap: nowrap; }
+.card-header.hd-head > div:first-child { flex: none; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.hd-head .foms-hold-tag { margin-left: 0; }
+.card-header .hd-now { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; word-break: keep-all; }
+.card-header .hd-slot .hd-t { margin: -8px 0; }
+.erp-form-section__title.hd-head { display: flex; width: 100%; align-items: center; gap: 8px; min-height: 44px; margin-top: -8px; margin-bottom: 2px; }
+.erp-form-section__title .hd-slot { margin-left: auto; }
+.erp-form-section__title .hd-slot .hd-t { margin-right: -10px; }
+.erp-form-section > .hd-now { margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid var(--hd-line); word-break: keep-all; }
+.erp-form-section > .hd-now .hd-why { font-size: calc(16px * var(--foms-fs, 1)); }

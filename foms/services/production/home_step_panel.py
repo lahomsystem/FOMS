@@ -150,6 +150,7 @@ def production_home_step_panel(row: dict[str, Any], key: str, next_row: dict[str
         'label': label,
         'hold_active': bool(row.get('hold_active')),
         'hold_reason': _hold_reason(sd),
+        'hold': row.get('hold'),
         'revise_block': row.get('revise_block'),  # 도면 고치는 중 — [끝] 대신 까닭(보류와 같은 자리, 2026-11-25)
         'step_block': row.get('step_block'),  # 남의 공장 주문 · 도면 칸을 쓴 파트 — [끝] 대신(비평 C02 · C03)
         'confirm': row.get('step_confirm'),  # 늘 None — 확인 창 자료 길은 2026-11-27 지웠다(템플릿 ``p.confirm`` 을 치운 뒤 이 칸도 뺀다)

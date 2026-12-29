@@ -14,7 +14,7 @@ from typing import Any
 from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.access import enabled as asks_before_moving
 from foms.services.orders.gate_helpers import (  # noqa: F401  (아래 import 하는 쪽이 이 모듈에서 가져간다)
     idempotency_receipt_exists as _idempotency_receipt_exists,
     punch_or_return as _punch_or_return,
@@ -23,44 +23,13 @@ from foms.services.orders.drawing_fix import blocked, complete_blocked, per_draw
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
 from foms.services.orders.hold_axis_release import release_hold_axis_in_sd
 from foms.services.orders.order_transition_service import StageConflictError, get_command
+from foms.services.production.hold_history import (  # noqa: F401  (생산 API 가 옛 이름으로 가져간다)
+    PRODUCTION_HOLD_HISTORY_CAP,
+    append_hold_history as _append_hold_history,
+)
 from foms.services.production.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE
 from foms.services.production.part_progress import complete_block_body
 from models import OrderEvent, ProductionRun
-
-#: 보류 이력(hold_history) 캡 — 완료 후에도 보존되는 해제된 보류 기록(최근 20건 유지).
-PRODUCTION_HOLD_HISTORY_CAP = 20
-
-
-def _append_hold_history(production: dict[str, Any], released_by: str | None) -> None:
-    """보류 해제 직전, active hold 를 hold_history 에 보존한다(완료 후 이력 소실 방지).
-
-    보류 해제 2경로(hold API 직접 해제 · 전이 게이트 release)가 공유한다. 호출 시점의
-    ``production['hold']`` 가 active 면 ``{reason, at(보류 시작), released_at(now),
-    released_by}`` 를 ``production['hold_history']`` 리스트에 append 하고 최근
-    ``PRODUCTION_HOLD_HISTORY_CAP`` 건만 유지한다. active 가 아니면 아무것도 하지
-    않는다(빈 해제·중복 append 방지). 호출부가 이 함수 뒤에 hold 를 초기화한다.
-
-    :param production: ``sd['production']`` dict(호출부의 deepcopy 작업 사본 내부 참조).
-    :param released_by: 해제자 이름(``user.name`` 또는 None).
-    """
-    hold = production.get("hold")
-    if not (isinstance(hold, dict) and hold.get("active")):
-        return
-    history = production.get("hold_history")
-    if not isinstance(history, list):
-        history = []
-    history.append(
-        {
-            "reason": hold.get("reason") or "",
-            "at": hold.get("at"),
-            "released_at": now_utc_naive().isoformat(),
-            "released_by": released_by,
-        }
-    )
-    if len(history) > PRODUCTION_HOLD_HISTORY_CAP:
-        history = history[-PRODUCTION_HOLD_HISTORY_CAP:]
-    production["hold_history"] = history
-
 
 def _scope_hash(command_id: str, order_id: int) -> str:
     """전이 scope 의 sha256 hex(receipt 저장용)."""
@@ -95,9 +64,12 @@ def _hold_active(sd: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:
 
 
 def _hold_block_response(sd: dict[str, Any], release_hold: bool):
-    """보류 중(active)이고 release_hold 아니면 409 HOLD_ACTIVE 튜플, 아니면 None(read-only)."""
+    """보류 중(active)이고 release_hold 아니면 409 HOLD_ACTIVE 튜플, 아니면 None(read-only).
+
+    주문 보류 기능이 켜져 있으면 막지 않는다. 단계를 옮기기 바로 앞에서 보류한 채 넘길지 묻는다(``order_hold/gate.py``).
+    """
     active, hold = _hold_active(sd)
-    if not active or release_hold:
+    if not active or release_hold or asks_before_moving():
         return None
     message = "보류 중인 주문이에요."
     reason = hold.get("reason")

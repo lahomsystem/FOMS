@@ -79,7 +79,7 @@
     var nm = main.appendChild(el('p', 'fpc-sheet__nm'));
     nm.appendChild(el('b', '', r.label));
     nm.appendChild(raw(el('span', '', r.item))); // 품목 = 사람 글 칸
-    if (r.factory_label) { nm.appendChild(el('em', 'foms-fac foms-fac--' + (r.factory === 2 ? 2 : 1), r.factory_label)); } // 섞인 주문 — 공장 칩(foms-factory-chip.css)
+    if (r.factory_label) { nm.appendChild(el('em', 'foms-fac foms-fac--' + (r.factory === 2 ? 2 : 1), r.factory_label)); } if (r.hold) { nm.appendChild(el('span', 'foms-hold-tag', '보류')).title = r.hold; } // 섞인 주문의 공장 칩(foms-factory-chip.css) · 멈춘 제품의 도면(까닭은 마우스 글)
     var meta = r.lines || []; // "시작 김재단 · 11/25 08:10" · "완료 김재단 · 11/25 11:30" — 사람마다 한 조각(서버 글)
     var m = meta.length ? main.appendChild(el('p', 'fpc-sheet__meta')) : null;
     meta.forEach(function (t) { m.appendChild(el('span', '', t)); });
@@ -98,7 +98,7 @@
   function renderHead(d) {
     var w = writer();
     q('[data-foms-pc-sheet-title]').textContent = d.label + ' · 도면 ' + d.total + '장';
-    q('[data-foms-pc-sheet-sub]').textContent = d.customer_name + ' #' + d.order_id;
+    q('[data-foms-pc-sheet-sub]').textContent = d.customer_name + ' #' + d.order_id + (d.hold ? ' · ' + d.hold : '');
     setNote('[data-foms-pc-sheet-note]', w && d.notice);
     setNote('[data-foms-pc-sheet-start]', w && d.start_note); // 제작 회차 없는 주문 — 첫 도면 체크 = 제작 시작(서버 글)
     var tools = q('[data-foms-pc-sheet-tools]');
