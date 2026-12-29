@@ -219,10 +219,16 @@ def checklist_link(order_id: Any = None) -> str:
     return home if home == CONSTRUCTION_HOME else f"{home}&tab=drawing&checklist=1"
 
 
-def push_parts(ntype: str, message: Any, day_iso: str = "", order_id: Any = None) -> Tuple[str, str, str]:
+def dayoff_result_url(title: Any) -> str:
+    """휴무 알림을 누르면 갈 곳. 출고에서 취소한 알림이면 취소된 날이 보이는 "내 휴무", 아니면 시공 첫 화면이다."""
+    return f"{CONSTRUCTION_HOME}?dayoff=mine" if title == TITLE_DAYOFF_CANCELED else CONSTRUCTION_HOME
+
+
+def push_parts(ntype: str, message: Any, day_iso: str = "", order_id: Any = None,
+               title: Any = TITLE_DAYOFF) -> Tuple[str, str, str]:
     """시공팀 푸시 (제목, 본문, 누르면 갈 주소). 본문은 코드가 만든 알림 글이다(배정은 앞의 ``[배정]`` 을 뗀다).
 
-    배정은 주문 번호를 알면 그 집 현장 상세로 열린다. 휴무 결과는 늘 시공 첫 화면이다.
+    배정은 주문 번호를 알면 그 집 현장 상세로 열린다. 휴무는 알림 줄의 제목(``title``)에 따라 갈린다(:func:`dayoff_result_url`).
     """
     text = str(message or "").strip()
     if ntype == TYPE_ASSIGNED:
@@ -230,4 +236,4 @@ def push_parts(ntype: str, message: Any, day_iso: str = "", order_id: Any = None
         return TITLE_ASSIGNED, body or "새 시공이 배정됐어요", construction_home_link(day_iso, order_id)
     if ntype == TYPE_CHECKLIST:
         return TITLE_CHECKLIST, text or "확인할 내용이 바뀌었습니다", checklist_link(order_id)
-    return TITLE_DAYOFF, text or "휴무 신청 결과가 나왔어요", CONSTRUCTION_HOME
+    return str(title or TITLE_DAYOFF), text or "휴무 신청 결과가 나왔어요", dayoff_result_url(title)

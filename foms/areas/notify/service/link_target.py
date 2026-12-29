@@ -26,7 +26,6 @@ from foms.areas.notify.schemas.drawing_factory_request_push import (
 )
 from foms.areas.notify.schemas.facts import read_facts
 from foms.areas.notify.schemas.installer_text import (
-    CONSTRUCTION_HOME,
     PAY_INQUIRY_TYPES,
     assigned_day,
     checklist_link,
@@ -42,6 +41,7 @@ from foms.areas.notify.schemas.installer_text import (
 from foms.areas.notify.schemas.installer_text import (
     TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
     dayoff_past_url,
+    dayoff_result_url,
 )
 from foms.areas.notify.schemas.link_urls import (
     _ACCOUNT_TYPES,
@@ -379,7 +379,6 @@ _FIXED_URLS: dict[str, str] = {
     "DRAWING_AGENT_NOTE": "/erp/drawing-workbench/agent-note",
     FOMS_NOTICE_TYPE: notice_deep_link(False),
     "NAVER_APP_EXPIRY": NAVER_INGEST_URL,
-    INSTALLER_DAYOFF_DECIDED: CONSTRUCTION_HOME,
     **dict.fromkeys(_ACCOUNT_TYPES, USERS_URL),
     **dict.fromkeys(_CS_AGENT_TYPES - _BELL_ONLY_TYPES, CS_AGENT_URL),
 }
@@ -409,6 +408,7 @@ _RULES: dict[str, Callable[[_Tap], Optional[str]]] = {
     NOTIFY_DRAFT_READY: lambda tap: cs_send_link(tap.message) or CS_AGENT_URL,
     "SHIPMENT_ORDER_CHANGED": _shipment_change_url,
     "SHIPMENT_LOAD_CHANGED": _shipment_load_url,
+    INSTALLER_DAYOFF_DECIDED: lambda tap: dayoff_result_url(getattr(tap.notification, "title", None)),
     "INSTALLER_DAYOFF_CANCELED": lambda tap: dayoff_past_url(tap.phone),
     "PARTNER_CONSTRUCTION_REQUESTED": lambda tap: _wish_url(tap.facts, tap.order_sd, tap.oid),
     "MEASURE_SAME_DAY_ADDED": _same_day_url,

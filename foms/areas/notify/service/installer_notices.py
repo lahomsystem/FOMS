@@ -171,7 +171,8 @@ def notify_dayoff_decided(db: Any, req: Any, *, actor_user_id: Any = None) -> in
         text = (dayoff_removed_message(dates) if status == _CANCELED
                 else dayoff_message(dates, status == _APPROVED, getattr(req, "reject_reason", None)))
         row = Notification(order_id=None, notification_type=TYPE_DAYOFF_DECIDED, target_type="USER",
-                           target_user_id=int(user_id), title=TITLE_DAYOFF, message=text,
+                           target_user_id=int(user_id), message=text,
+                           title=TITLE_DAYOFF_CANCELED if status == _CANCELED else TITLE_DAYOFF,
                            created_by_user_id=actor_user_id, is_read=False)
         return _save_and_push(db, [row], actor_user_id)
     except Exception:  # noqa: BLE001 — 알림 실패는 휴무 결정과 무관
