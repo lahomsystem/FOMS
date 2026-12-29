@@ -25,6 +25,7 @@ from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.inquiries import OPEN, list_mine
 from foms.services.installer_pay.names import aliases_from_settings
 from foms.services.installer_pay.phone_daily import MSG_NO_DAY, daily_cells, daily_person
+from foms.services.installer_pay.phone_edits import attach_edits
 from foms.services.installer_pay.phone_view_lines import (build_days, digits, floor_text, hold_text, inquiry_cell,
                                                           is_month_wide, minus_won, order_no, signed_won, to_int,
                                                           units_text, won)
@@ -321,6 +322,7 @@ def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, 
     view["focus_ask"] = focus
     if person is None:
         return view
+    person = attach_edits(db, month, person, keys)
     days, tally = build_days(person, show_all=show_all, inquiries=inquiries, reasons=REASON_CHIPS, today=today,
                              focus_day=focus["day"] if focus else None)
     if daily:

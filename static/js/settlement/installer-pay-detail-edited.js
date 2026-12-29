@@ -4,10 +4,10 @@
  *
  * 서버가 줄마다 붙인 기록 {reason, created_by, created_at('YYYY-MM-DD HH:MM')} 를 읽는다 — 품목 줄 override_record ·
  * worker_pick_record · category_pick_record, AS 줄 record, 뺀 품목 record, 날 fill_override_record · freight_override_record.
- * 새 칩 · 요약 상자는 만들지 않고 글 한 줄만 쓴다. 이름이 비어 있으면 이름 없이 날짜 · 시각만 보인다.
+ * 새 칩 · 요약 상자는 만들지 않고 글 한 줄과 까닭 한 줄만 쓴다. 이름이 비어 있으면 이름 없이 날짜 · 시각만 보인다.
  *
  * P.editedNote([{ rec: 기록, what: '시공비 고침' }, ...]) → 글 덩어리(span) 또는 null(보일 기록이 없을 때).
- *   기록이 여럿이면 만든 시각 순으로 줄을 나눈다. 마우스를 올리면 고친 까닭이 뜬다.
+ *   기록이 여럿이면 만든 시각 순으로 줄을 나눈다. 고친 까닭은 바로 아래 줄에 글로 보인다.
  * P.lineEditVerb(줄) → 품목 줄 직접 고침 글('시공비 고침' · '자수 고침').
  * 쓰는 곳: installer-pay-detail-cells.js(고친 금액 밑) · -picks.js(정한 시공자 · 분류, 뺀 품목) · -as.js(AS 확정).
  */
@@ -36,9 +36,8 @@
     if (!rows.length) return null;
     var box = el('span', 's-ipp-edited');
     rows.forEach(function (x) {
-      var row = el('span', 's-ipp-edited-row', noteText(x.rec, x.what));
-      if (x.rec.reason) row.title = '까닭: ' + x.rec.reason;
-      box.appendChild(row);
+      box.appendChild(el('span', 's-ipp-edited-row', noteText(x.rec, x.what)));
+      if (x.rec.reason) box.appendChild(el('span', 's-ipp-edited-why', '까닭: ' + x.rec.reason));
     });
     return box;
   };
