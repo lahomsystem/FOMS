@@ -106,7 +106,7 @@ def _full_row(ids: dict) -> dict:
             "id": "f1", "failed_at": "2026-12-11T05:30:00", "failed_by": "시험기사일",
             "reason": "product_defect", "detail": "문짝 흠집",
         }],
-        "construction_photos": [],
+        "construction_photos": [], "photo_groups": [],
         "signature": {
             "id": ids["signature"], "view_url": "/api/files/view/seed/signature_new.jpg",
             "small_url": "/api/files/thumb/seed/signature_new.jpg", "signed_by_name": "시험서명인",
@@ -164,7 +164,7 @@ def _empty_row(order_id: int) -> dict:
     return {
         "id": order_id, "status": "CS", "is_self_measurement": False, "construction_date": None,
         "customer_name": "-", "manager_name": "-", "product_summary": "-", "items_label": "-",
-        "as_content": "", "as_content_text": "", "construction_fail_history": [], "construction_photos": [],
+        "as_content": "", "as_content_text": "", "construction_fail_history": [], "construction_photos": [], "photo_groups": [],
         "signature": None, "photo_count": 0, "as_photo_count": 0, "address": "서울 어딘가 3", "phone": "",
         "workers": [], "worker_count": 0, "worker_items": [], "as_workers": [], "completed_at": "", "main_done": False,
         "completion_note": "", "remaining_summary": "", "construction_iso": "", "construction_label": "",

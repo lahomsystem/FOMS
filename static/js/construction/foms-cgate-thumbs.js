@@ -78,13 +78,11 @@
         var byId = {};
         (d.attachments || []).forEach(function (a) { byId[a.id] = a; });
         ['after', 'before'].forEach(function (kind) {
-          var thumbs = sheet.querySelector('[data-foms-cgate-thumbs="' + kind + '"]');
-          if (!thumbs) {
-            return;
-          }
+          var products = window.FomsCgateProducts;
           want[kind].forEach(function (id) {
             var a = byId[id];
-            if (!a || thumbs.querySelector('[data-att-id="' + id + '"]')) {
+            var thumbs = products ? products.boxOf(sheet, kind, id) : sheet.querySelector('[data-foms-cgate-thumbs="' + kind + '"]');
+            if (!a || !thumbs || thumbs.querySelector('[data-att-id="' + id + '"]')) {
               return;
             }
             var video = a.file_type === 'video' || VIDEO_RE.test(a.filename || '');

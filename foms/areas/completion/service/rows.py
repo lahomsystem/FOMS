@@ -15,9 +15,11 @@ from foms.core.files import file_download_url, file_view_url
 from foms.core.order_doc import read_doc
 from foms.services.as_content_safety import combined_as_content_text
 from foms.services.erp_permissions import is_order_related_to_user
+from foms.services.construction.photo_products import Uploader, group_photos, in_group_order
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.drawing_confirm_partial import active_items
 from foms.services.orders.manager_names import manager_label_from_parties
+from foms.services.shipment.main_installers import main_names
 
 if TYPE_CHECKING:
     from models import Order, OrderAttachment, User
@@ -70,6 +72,17 @@ def _uploader_sides(
     return {photo_id: "installer" if user_id in team else "as_staff" for photo_id, user_id in uploaders.items()}
 
 
+def _joint_uploaders(
+    db: Session | scoped_session, orders: list[Order], photos: dict[int, list[OrderAttachment]],
+) -> dict[int, Uploader]:
+    """둘 이상이 시공한 집의 시공 사진을 올린 사람. 그 집 사진은 사람마다 묶어 보인다."""
+    return queries.photo_uploaders(db, {
+        photo.user_id
+        for order in orders if len(main_names(order.structured_data)) > 1
+        for photo in photos.get(order.id, []) if photo.category == queries.CONSTRUCTION_CATEGORY and photo.user_id
+    })
+
+
 def _photo_row(photo: OrderAttachment, uploader_side: UploaderSide | None) -> PhotoRow:
     return {
         "id": photo.id,
@@ -106,7 +119,7 @@ def _item_names(doc: dict[str, Any]) -> list[str]:
 
 
 def _order_row(
-    order: Order, photos: list[OrderAttachment], sides: dict[int, UploaderSide],
+    order: Order, photos: list[OrderAttachment], sides: dict[int, UploaderSide], uploaders: dict[int, Uploader],
     attempt: dict[str, str] | None, today: datetime.date,
 ) -> CompletionRow:
     doc = read_doc(order.structured_data)
@@ -120,7 +133,10 @@ def _order_row(
     as_content_text = combined_as_content_text(doc, notes_fallback=order.notes or "")
     evidence = (doc.get("construction") or {}).get("evidence") or {}
     signature = _signature_row(photos, evidence)
-    photo_rows = [_photo_row(photo, sides.get(photo.id)) for photo in photos if not _is_signature(photo)]
+    groups = group_photos(doc, [(photo.id, photo.user_id) for photo in photos
+                                if photo.category == queries.CONSTRUCTION_CATEGORY and not _is_signature(photo)], uploaders)
+    photo_rows = in_group_order(
+        [_photo_row(photo, sides.get(photo.id)) for photo in photos if not _is_signature(photo)], groups)
     return {
         "id": order.id,
         "status": order.status,
@@ -134,6 +150,7 @@ def _order_row(
         "as_content_text": as_content_text,
         "construction_fail_history": doc.get("construction_fail_history") or [],
         "construction_photos": photo_rows,
+        "photo_groups": groups,
         "signature": signature,
         "photo_count": sum(row["category"] == queries.CONSTRUCTION_CATEGORY for row in photo_rows),
         "as_photo_count": sum(row["category"] == queries.AS_CATEGORY for row in photo_rows),
@@ -149,7 +166,9 @@ def completion_rows(db: Session | scoped_session, orders: list[Order], today: da
     attempts = feed.latest_attempts(db, order_ids)
     photos = queries.photos_by_order(db, order_ids)
     sides = _uploader_sides(db, orders, photos)
-    return [_order_row(order, photos.get(order.id, []), sides, attempts.get(order.id), today) for order in orders]
+    uploaders = _joint_uploaders(db, orders, photos)
+    return [_order_row(order, photos.get(order.id, []), sides, uploaders, attempts.get(order.id), today)
+            for order in orders]
 
 
 def _of_people(rows: list[dict[str, Any]], ask: CompletionAsk) -> list[dict[str, Any]]:

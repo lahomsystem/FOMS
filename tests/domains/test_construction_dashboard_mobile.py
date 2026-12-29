@@ -559,7 +559,7 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     for token in (
         "foms-construction-mobile-card.css') }}?v=20261223a",
         "foms-v2-domain-heroes.css') }}?v=20261223a",
-        "foms-complete-gate.css') }}?v=20261213a",
+        "foms-complete-gate.css') }}?v=20261229b",
         "foms-packing.css') }}?v=20261225b",
     ):
         assert token in dash

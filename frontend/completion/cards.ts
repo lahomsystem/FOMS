@@ -25,8 +25,8 @@ function addressLine({ address }: Order): Html {
 }
 
 /** 공동 시공이면 기사마다 맡은 제품을, 아니면 짧은 글을 적는다. */
-function crewLine({ worker_items: rows }: Order, text: string): Html {
-  return html`<div class="foms-cmp-card__crew">${ICON.crew}${rows?.length ? html`<div>${workerItems(rows)}</div>` : text}</div>`;
+function crewLine(order: Order, text: string): Html {
+  return html`<div class="foms-cmp-card__crew">${ICON.crew}${order.worker_items?.length ? html`<div>${workerItems(order)}</div>` : text}</div>`;
 }
 
 /** 시공 사진 네 칸. 다섯 장부터는 넷째 칸에 남은 장수를 적는다. */

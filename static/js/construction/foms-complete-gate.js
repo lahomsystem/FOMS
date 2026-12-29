@@ -25,6 +25,7 @@
   var ANDROID = /Android/i.test(navigator.userAgent || '');
   var ALBUM_ACCEPT = ANDROID ? 'image/*,video/*,application/x-foms-gallery' : 'image/*,video/*';
   var THUMBS = window.FomsCgateThumbs || null;  // 썸네일 · 크게 보기 · x 지우기(foms-cgate-thumbs.js)
+  var PRODUCTS = window.FomsCgateProducts || null;  // 공동 시공이면 제품마다 사진 칸(foms-cgate-products.js)
   var BASE_LABEL = '시공 완료';
 
   // 단추 글 · 켜짐 — 체크 목록이 있으면 고른 것에 따라 [시공 완료] / "오늘 시공 끝 — 남은 제품 N개",
@@ -150,6 +151,9 @@
     if (window.FomsVisitItems) {
       window.FomsVisitItems.remove(sheet);  // 다른 주문의 목록 · 못 읽은 자리를 남기지 않는다
     }
+    if (PRODUCTS) {
+      PRODUCTS.reset(sheet);
+    }
     ['before', 'after'].forEach(function (kind) {
       var thumbs = sheet.querySelector('[data-foms-cgate-thumbs="' + kind + '"]');
       if (thumbs) {
@@ -212,6 +216,9 @@
         }
       })
       .catch(function () { /* 시딩 실패는 무시: 0부터 시작 */ });
+    if (PRODUCTS) {
+      PRODUCTS.mount(sheet, orderId);
+    }
     mountVisitItems(sheet, orderId);
   }
   // 기존 .erp-construction-action 위임(construction/partials/scripts.html)이 호출한다.
@@ -333,12 +340,16 @@
     });
   }
 
-  function registerEvidence(orderId, kind, attachmentId) {
+  function registerEvidence(orderId, kind, attachmentId, itemRef) {
+    var body = { kind: kind, attachment_id: attachmentId };
+    if (itemRef) {
+      body.item_ref = itemRef;
+    }
     return mutationFetch('/api/orders/' + encodeURIComponent(orderId) + '/construction/evidence', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: kind, attachment_id: attachmentId })
+      body: JSON.stringify(body)
     }).then(function (result) {
       if (!result.ok) {
         var err = new Error('register failed');
@@ -357,7 +368,7 @@
     return !!cfg && cfg.getAttribute('data-foms-direct-upload') === 'true';
   }
 
-  function handlePhotoUpload(sheet, kind, files) {
+  function handlePhotoUpload(sheet, kind, files, itemRef) {
     var orderId = sheet.getAttribute('data-order-id');
     if (!orderId || !files.length) {
       return;
@@ -367,7 +378,7 @@
       setError(sheet, '사진을 올릴 준비가 안 됐습니다. 화면을 새로 고친 뒤 다시 올려 주세요.');
       return;
     }
-    var thumbs = sheet.querySelector('[data-foms-cgate-thumbs="' + kind + '"]');
+    var thumbs = PRODUCTS ? PRODUCTS.box(sheet, kind, itemRef) : sheet.querySelector('[data-foms-cgate-thumbs="' + kind + '"]');
     var imgs = files.map(function (file) {
       if (!thumbs || !THUMBS) {
         return null;
@@ -404,7 +415,7 @@
           err.fomsMessage = res.message || res.error;
           throw err;
         }
-        return registerEvidence(orderId, kind, att.id).then(function (ev) {
+        return registerEvidence(orderId, kind, att.id, itemRef).then(function (ev) {
           if (imgs[i]) {
             THUMBS.done(imgs[i], att.id);
           }
@@ -595,7 +606,7 @@
     }
     var kind = input.getAttribute('data-foms-cgate-input');
     var files = input.files ? Array.prototype.slice.call(input.files) : [];
-    handlePhotoUpload(sheet, kind, files);
+    handlePhotoUpload(sheet, kind, files, PRODUCTS ? PRODUCTS.refOf(sheet, input) : '');
     input.value = '';
   });
 

@@ -267,3 +267,29 @@ it('공동 시공한 집은 기사마다 맡은 제품을 한 줄씩 적는다',
 
   expect(textsOf(root, `${DETAIL} .foms-cmp-who`)).toEqual(['시험기사가 안방장 · 신발장', '시공자 미정 책장']);
 });
+
+const JOINT = {
+  construction_photos: photos(['가', '나', '다']),
+  worker_items: [{ name: '시험기사가', items: ['안방장'] }, { name: '시험기사나', items: ['신발장'] }],
+  photo_groups: [
+    { kind: 'worker', name: '시험기사가', note: '안방장', photo_ids: [1, 2] },
+    { kind: 'worker', name: '시험기사나', note: '신발장', photo_ids: [] },
+    { kind: 'office', name: '사무실', note: '시험사무 님이 올림', photo_ids: [3] },
+  ],
+} as const;
+
+it('공동 시공한 집의 사진은 시공자마다 묶고, 안 올린 사람도 적는다', async () => {
+  const { root } = await openCompletion({}, { orders: [order({ ...JOINT, construction_photos: JOINT.construction_photos } as never)] });
+
+  expect(textsOf(root, `${DETAIL} .foms-cmp-pgroup__head`).map((text) => text.replace(/\s+/g, ''))).toEqual([
+    '시험기사가안방장사진2장', '시험기사나신발장사진없음', '사무실시험사무님이올림사진1장',
+  ]);
+  expect(textsOf(root, `${DETAIL} .foms-cmp-pgroup__none`)).toEqual(['올린 사진이 없습니다']);
+  expect(Array.from(root.querySelectorAll(`${DETAIL} .foms-cmp-pgroup [data-index]`), (el) => el.getAttribute('data-index'))).toEqual(['0', '1', '2']);
+
+  await press(root, `${DETAIL} [data-index="2"]`);
+  const viewer = document.querySelector('.foms-cmp-viewer') as HTMLElement;
+  expect(textsOf(viewer, '.foms-cmp-viewer__who')).toEqual(['사무실 시험사무 님이 올림 · 1/1장']);
+  expect(textsOf(viewer, '.foms-cmp-viewer__set > span')).toEqual(['시험기사가 2', '사무실 1']);
+  expect(textsOf(viewer, '.foms-cmp-viewer__memo .foms-cmp-who')).toEqual(['시험기사가 안방장', '시험기사나 신발장 사진 없음']);
+});
