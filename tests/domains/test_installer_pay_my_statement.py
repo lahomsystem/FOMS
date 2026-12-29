@@ -3,7 +3,7 @@
 - 본인(시공비 설정 기사님 줄에 붙은 계정 · 마감 사본에 굳힌 ``user_id``)의 마감한 달만 숫자가 보인다.
 - 마감 전 달은 "아직 마감 전입니다" 만. 계정이 붙지 않았으면 관리자 · 회계도 "아직 계정이 기사님과 이어지지 않았습니다".
 - 남의 명세서를 여는 매개변수(``?worker=`` · ``?user_id=``)는 없다 — 넣어도 무시한다.
-- 사본에 굳힌 셈 설정(``basis``) · 지문 · 계정 번호 · 손님 정보는 화면에 나오지 않는다.
+- 사본에 굳힌 셈 설정(``basis``) · 지문 · 계정 번호 · 손님 주소와 전화는 화면에 나오지 않는다.
 - 모바일 서랍 '내 시공비'는 계정이 붙은 사람에게만.
 
 저장소가 공개라 단가 · 금액은 모두 지어낸 둥근 숫자다.
@@ -379,13 +379,14 @@ def test_frozen_basis_and_ids_do_not_leak(app, today):
     assert "user_id" not in body
 
 
-def test_no_customer_personal_info(app, today):
+def test_customer_name_shows_but_no_address_or_phone(app, today):
     me = _uid("STAFF", "CONSTRUCTION")
     _settings([_worker("가가", me)])
     order_id = _customer_order()
     _statement(me, order_id=order_id)
     html = _get(_client(app, me), f"?month={MONTH}").get_data(as_text=True)
-    for secret in (_CUSTOMER, _ADDRESS, _PHONE):
+    assert f"{_CUSTOMER} 고객님" in html   # 이름은 어느 집인지 알아보게 보인다
+    for secret in (_ADDRESS, _PHONE):
         assert secret not in html, secret
     assert f"주문 {order_id}" in html
 
@@ -410,7 +411,7 @@ def test_real_closed_snapshot_renders(app, fakes):   # noqa: F811 — 픽스처
     html = client.get(f"{PAGE}?month={FLOW_MONTH}").get_data(as_text=True)
     body = _page_body(html)
     assert "붙박이장" in body and "foms-ip__badge is-closed" in body and "3.3%" not in body   # 가가는 세금 없음
-    assert "나나" not in body and "하나" not in body and "서울 어딘가" not in body
+    assert "하나 고객님" in body and "나나" not in body and "둘 고객님" not in body and "서울 어딘가" not in body
 
 
 # --------------------------------------------------------------------------

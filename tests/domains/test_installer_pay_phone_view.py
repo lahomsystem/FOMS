@@ -3,7 +3,7 @@
 라우트 ``/erp/my-installer-pay`` 가 템플릿에 넘긴 ``view`` 를 잡아 칸을 본다(화면 그림은 다음 작업).
 - 마감 전 달도 숫자가 나온다(그 달 셈에서 나 한 사람만).
 - 공개 수준 ``basic`` 이면 1자 단가 · 나누기 전 자수 · 세금 줄 키가 아예 없다.
-- 남의 줄 · 손님 정보 · 가불 메모 · ``item_ref`` 가 섞이지 않는다.
+- 남의 줄 · 손님 주소와 전화 · 가불 메모 · ``item_ref`` 가 섞이지 않는다.
 
 저장소가 공개라 단가 · 금액은 모두 지어낸 둥근 숫자다.
 """
@@ -101,7 +101,7 @@ def test_other_workers_lines_and_customer_info_never_mix_in(app, fakes):
     _order("하나", workers=("가가",))
     others = [_order("둘", workers=("나나",)), _order("셋", workers=("라라",))]
     text = _text(_view(app, client))
-    for secret in ("나나", "라라", "하나", "서울 어딘가", "010-0000-0000", "item_ref", "uid", "fingerprint",
+    for secret in ("나나", "라라", "둘", "셋", "서울 어딘가", "010-0000-0000", "item_ref", "uid", "fingerprint",
                    "entry_id", "user_id", *(f"주문 {o}" for o in others)):
         assert secret not in text, secret
 
