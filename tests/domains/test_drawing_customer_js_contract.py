@@ -34,7 +34,7 @@ SELF_SMS_JS = "static/js/foms/drawing-customer-send-self-sms.js"
 JS_PIN_LOCK = {
     "static/js/foms/drawing-customer-send.js": ("b61b97c1ace3", "20261225a"),
     "static/js/foms/drawing-customer-send-self-sms.js": ("6c3f54ba309d", "20261225a"),
-    "static/js/foms/drawing-customer-ok.js": ("3ea48aabdd07", "20261229a"),
+    "static/js/foms/drawing-customer-ok.js": ("700908e519bc", "20261230a"),
     "static/js/foms/drawing-item-cancel.js": ("3d18a9c9f6df", "20261204a"),
     "static/js/foms/drawing-ok-scope.js": ("4627345913a8", "20261119s"),
     "static/js/foms/drawing-revision-edit.js": ("43d3ee5cb418", "20260930b"),

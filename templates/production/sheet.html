@@ -283,7 +283,7 @@
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-rework.js') }}?v=20261210ev" defer></script>{% endif %}{% if can_act and order.factory_sheet %}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-factory.js') }}?v=20261209b" defer></script>{% endif %}{% if can_act and order.date_sheet %}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-date.js') }}?v=20261217a" defer></script>{% endif %}{% if pc_view and order.final_sheet_count %}
-<script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet.js') }}?v=20261224a" defer></script>{% if edit_on %}
+<script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet.js') }}?v=20261230a" defer></script>{% if edit_on %}
 <script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet-write.js') }}?v=20261203p" defer></script>{% endif %}{% endif %}{% if edit_toggle %}
 <script src="{{ url_for('static', filename='js/production/foms-production-edit.js') }}?v=20261122t" defer></script>{% endif %}{% if can_act and flag_defect_extra %}{# 불량 알리기 창 — 창 조각이 있는 화면만 #}
 <script src="{{ url_for('static', filename='js/production/foms-production-defect-report.js') }}?v=20261203s" defer></script>{% endif %}
