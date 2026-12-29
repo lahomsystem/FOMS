@@ -23,6 +23,12 @@ from models import Order, OrderScheduleDate
 FOUND_LIMIT = 100
 #: '취소' 줄의 끝. 안내 글(search_marks.html)도 이 수를 읽으니 함께 고친다.
 CANCELLED_LIMIT = 50
+#: '취소' 줄만 만들 때 읽는 주문 칼럼. 하나라도 빠지면 주문마다 DB 를 한 번 더 읽는다.
+CANCELLED_COLUMNS = (
+    Order.id, Order.status, Order.is_erp_order, Order.erp_stage_code, Order.partner_org_id, Order.customer_name,
+    Order.manager_name, Order.phone, Order.address, Order.product, Order.scheduled_date, Order.as_received_date,
+    Order.as_completed_date,
+)
 #: '내 주문'만 볼 때 거르기 전에 읽는 주문의 끝.
 _MINE_SCAN_LIMIT = 500
 _WEEK = "월화수목금토일"

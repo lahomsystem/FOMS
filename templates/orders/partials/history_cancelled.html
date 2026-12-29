@@ -1,0 +1,8 @@
+{# 찾는 말에 맞는 휴지통 주문. 읽기만 하는 '취소' 줄이라 눌러도 열리지 않는다. #}
+{% from 'shipment/partials/search_marks.html' import cancelled_list %}
+<div class="erp-pro-card mt-3" data-history-cancelled>
+  <div class="erp-pro-card__body">
+    <strong>취소된 주문 {{ cancelled|length }}건</strong>{% if cancelled|length >= 50 %} 이상{% endif %} <span class="small text-muted">휴지통에 있는 주문입니다.</span>
+    {{ cancelled_list(cancelled) }}
+  </div>
+</div>
