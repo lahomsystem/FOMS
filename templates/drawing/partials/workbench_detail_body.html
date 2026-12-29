@@ -1708,7 +1708,7 @@
           <div class="fw-semibold mb-2"><i class="fas fa-bolt text-primary"></i> 결정 바</div>
           {# 도면팀 칸(hv_card)은 상세 머리 바로 아래로 옮겼다(시안 Workbench L22-49) — 그 칸이 있으면 다음 할 일 칸은 그리지 않는다. #}
           {% if not hv_card %}
-          <div class="small text-dark bg-light border rounded p-2 mb-2">{% if drawing_status == 'CONFIRMED' and stage == '고객컨펌' %}고객컨펌 완료 · 최종 도면을 올리고 생산으로 넘겨 주세요{% else %}{{ next_action }}{% endif %}</div>
+          <div class="small text-dark bg-light border rounded p-2 mb-2">{% if (cs.handover|default({})).waiting_partner %}협력사가 아직 '이대로 만들어 주세요'를 누르지 않았어요. 누르면 도면팀에 알림이 와요.{% elif drawing_status == 'CONFIRMED' and stage == '고객컨펌' %}고객컨펌 완료 · 최종 도면을 올리고 생산으로 넘겨 주세요{% else %}{{ next_action }}{% endif %}</div>
           {% endif %}
           <div class="d-grid gap-2 mb-2 dw-sidebar-actions">
             {% if can_transfer %}

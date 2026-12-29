@@ -41,6 +41,7 @@ def empty_handover_view() -> dict[str, Any]:
     """빈 값 — ``show`` 가 False 면 화면은 새 칸을 하나도 그리지 않는다. 부를 때마다 새 객체."""
     return {
         "show": False,
+        "waiting_partner": False,
         "state": "",
         "ready": False,
         "total": 0,
@@ -106,6 +107,7 @@ def build_handover_view(order: Any, sd: Any, *, drawing_status: str) -> dict[str
     if str(drawing_status or "").upper() != "CONFIRMED" or not is_confirm_stage(read_main_stage(order)):
         return view
     if awaiting_partner_approval(order, sd):
+        view["waiting_partner"] = True
         return view
     progress = final_drawing_progress(sd)
     history = _history(sd)
@@ -134,7 +136,10 @@ def build_handover_view(order: Any, sd: Any, *, drawing_status: str) -> dict[str
 
 
 def apply_handover_to_bar(bar: list[dict[str, str]], handover: Mapping[str, Any]) -> list[dict[str, str]]:
-    """최종 도면을 다 안 올렸으면 [생산으로 넘기기](``approve_confirm``) 톤을 꺼짐으로 바꾼다(항목 칸은 그대로)."""
-    if not handover.get("show") or handover.get("ready"):
+    """최종 도면을 다 안 올렸으면 [생산으로 넘기기](``approve_confirm``) 톤을 꺼짐으로 바꾼다(항목 칸은 그대로).
+
+    협력사가 아직 제작을 요청하지 않았을 때도 끈다.
+    """
+    if not handover.get("waiting_partner") and (not handover.get("show") or handover.get("ready")):
         return bar
     return [dict(item, tone=DISABLED_TONE) if item.get("key") == "approve_confirm" else item for item in bar]

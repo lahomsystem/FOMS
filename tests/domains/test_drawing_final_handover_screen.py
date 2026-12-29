@@ -92,7 +92,12 @@ def test_view_never_carries_confirm_route():
 ])
 def test_control_group_hides_everything(kwargs, partner_org_id):
     """대조군 — 고객컨펌 단계 · CONFIRMED · 우리 주문이 아니면 새 칸을 그리지 않는다."""
-    assert _view(_sd(**kwargs), partner_org_id=partner_org_id) == empty_handover_view()
+    view = _view(_sd(**kwargs), partner_org_id=partner_org_id)
+    waiting = bool(kwargs.get("partner") or partner_org_id)
+    assert view == {**empty_handover_view(), "waiting_partner": waiting}
+    # 협력사를 기다리는 동안에는 [생산으로 넘기기]도 꺼 둔다.
+    bar = [{"key": "approve_confirm", "tone": "success"}]
+    assert apply_handover_to_bar(bar, view)[0]["tone"] == ("disabled" if waiting else "success")
 
 
 def test_partner_order_opens_after_partner_asked_for_production():

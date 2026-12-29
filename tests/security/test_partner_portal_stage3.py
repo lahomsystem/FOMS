@@ -91,6 +91,7 @@ def test_partner_approve_waits_for_final_drawing_then_drawing_team_hands_over(ap
     # 협력사 화면: 내 차례에서 빠지고, 저희가 최종 도면을 올리는 중이라고 보인다.
     page = client.get(f"/partner/orders/{order_id}").get_data(as_text=True)
     assert "이대로 만들어 주세요</button>" not in page and "최종 도면 올리는 중" in page
+    assert "</i> 도면 1장" in page and "</i> 최종 도면" not in page and page.count("이대로 만들어 주세요") >= 1
     board = client.get("/partner?view=orders").get_data(as_text=True)
     assert "최종 도면 작업 중" in board and "도면 확인 대기 1" not in board
     assert f'data-pp-order-id="{order_id}"' not in client.get("/partner?turn=1").get_data(as_text=True)
@@ -108,6 +109,7 @@ def test_partner_approve_waits_for_final_drawing_then_drawing_team_hands_over(ap
     assert db_session.get(Order, order_id).erp_stage_code == "PRODUCTION"
     page = client.get(f"/partner/orders/{order_id}").get_data(as_text=True)
     assert "생산 중" in page and "최종 도면 올림" in page
+    assert "</i> 최종 도면 1장" in page and "10-29 19:00 올라옴" in page
 
 
 def test_drawing_team_cannot_hand_over_before_partner_approves(app, world):

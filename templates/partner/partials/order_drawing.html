@@ -19,7 +19,7 @@
 <ol class="pp-dsteps" aria-label="도면 진행">
     {% for s in dt.steps %}<li class="pp-dsteps__item is-{{ s.state }}"><span class="pp-dsteps__dot" aria-hidden="true">{% if s.state == 'done' %}<i class="fas fa-check"></i>{% else %}{{ loop.index }}{% endif %}</span><span class="pp-dsteps__label">{{ s.label }}</span></li>{% endfor %}
 </ol>
-<div class="pp-dhead"><span class="fw-bold"><i class="fas fa-compass-drafting"></i> 최종 도면{% if dt.count %} {{ dt.count }}장{% endif %}</span>{% if drawing_round %}<span class="text-muted small">{{ drawing_round }}</span>{% endif %}</div>
+<div class="pp-dhead"><span class="fw-bold"><i class="fas fa-compass-drafting"></i> {{ dt.title }}{% if dt.count %} {{ dt.count }}장{% endif %}</span>{% if dt.final_text or drawing_round %}<span class="text-muted small">{{ dt.final_text or drawing_round }}</span>{% endif %}</div>
 {% if final_drawings %}
 {% if drawing_cards %}
 <div class="pp-drawing-gallery" data-pp-drawing-gallery>
