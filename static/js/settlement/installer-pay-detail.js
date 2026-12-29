@@ -15,7 +15,7 @@
   var KEEP_OPEN = '[data-settlement-ip-panel], [data-settlement-ip-dbackdrop], tr[data-settlement-ip-row], '
     + 'button, a, input, select, textarea, label, option';
   var TAX_TONE = { WITHHOLD_3_3: 'vio', VAT_10: 'info', NONE: 'ok', UNSET: 'warn' };
-  var HELP = '밑줄 그은 금액이나 [5자까지] 표시를 누르면 고치는 창이 열리고, 시공자 바꾸기 · 빼기 · 되돌리기는 [⋯] 안에 있습니다. 고치거나 추가하면 이 기사님의 확인 끝이 풀립니다.';
+  var HELP = '밑줄 그은 금액이나 [5자까지] 표시를 누르면 고치는 창이 열리고, 시공자 바꾸기 · 품목 빼기 · 되돌리기는 [⋯] 안에 있습니다. 추가 금액은 옆의 [빼기]로 뺍니다. 고치거나 추가하면 이 기사님의 확인 끝이 풀립니다.';
 
   function figure(label, value, big, tip) {
     var s = el('span', 's-ipp-fig');

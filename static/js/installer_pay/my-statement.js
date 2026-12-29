@@ -1,5 +1,5 @@
 /**
- * 기사님 폰 '내 시공비'(/erp/my-installer-pay) — 문의 창 · 문의한 줄로 내려가기.
+ * 기사님 폰 '내 시공비'(/erp/my-installer-pay) — 문의 창 · 문의한 줄로 내려가기 · 도면 크게 보기.
  * 시안 C:/tmp/installer-pay-mock/installer-pay-dashboard.html overlay5(문의 창) · screen5(보낸 뒤 '문의함' 상자).
  * 줄의 [이 줄 문의하기] 는 data-ref(서버 line.ref JSON 그대로) · data-what1 · data-what2 · data-reason 을 싣는다.
  * 보내기: POST data-api 에 {month, line_ref, reason, message}. CSRF 는 csrf_bootstrap 이 fetch 를 감싸 싣는다.
@@ -194,6 +194,18 @@
     });
   }
 
+  /** 도면 작은 그림을 누르면 그 주문의 도면을 화면 가득 넘겨 본다. 뷰어가 없으면 링크 그대로 새 창에서 연다. */
+  function openDrawing(ev) {
+    var link = ev.target.closest('[data-ip-draw]');
+    var viewer = window.GlobalImageViewer;
+    if (!link || !viewer || typeof viewer.open !== 'function') return;
+    ev.preventDefault();
+    var links = Array.prototype.slice.call(link.closest('[data-ip-draws]').querySelectorAll('[data-ip-draw]'));
+    viewer.open(links.map(function (a) {
+      return { view_url: a.getAttribute('href'), download_url: a.getAttribute('href'), filename: a.getAttribute('data-title') || '도면' };
+    }), links.indexOf(link));
+  }
+
   /** 알림에서 들어온 문의(?ask=) — 서버가 그 날을 맨 위에 펼쳐 두니 그 줄로 내려간다. */
   function focusAsked(root) {
     var id = root.getAttribute('data-focus-id');
@@ -211,6 +223,7 @@
     var root = document.querySelector('[data-ip-root]');
     if (!root) return;
     init(root);
+    root.addEventListener('click', openDrawing);
     focusAsked(root);
   }
 

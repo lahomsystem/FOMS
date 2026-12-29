@@ -7,7 +7,7 @@
 - 마감 전 달은 :func:`live_cache.month` 의 그 달 전체 셈에서 **나 한 사람**만 고른다(지금 설정에서 내 계정이 붙은
   기사님 이름 · 옛 이름 열쇠로).
 
-무엇을 넘기나: 화면에 보일 칸만 골라 새 사전을 만든다. 원본 사람 사전을 그대로 넘기지 않는다 — 손님 이름 · 주소 · 전화,
+무엇을 넘기나: 화면에 보일 칸만 골라 새 사전을 만든다. 원본 사람 사전을 그대로 넘기지 않는다 — 손님 주소 · 전화,
 입력 번호, 지문, 굳힌 셈 설정(``basis``), 가불 메모, ``item_ref`` 가 새지 않게. 공개 수준이 '한 일 · 금액만'(``basic``)이면
 1자 단가(``unit_price``) · 나누기 전 자수(``split``) · 세금 줄(``taxes``) 키를 아예 만들지 않는다.
 """
@@ -26,6 +26,7 @@ from foms.services.installer_pay.inquiries import OPEN, list_mine
 from foms.services.installer_pay.names import aliases_from_settings
 from foms.services.installer_pay.phone_daily import MSG_NO_DAY, daily_cells, daily_person
 from foms.services.installer_pay.phone_edits import attach_edits
+from foms.services.installer_pay.phone_orders import attach_orders
 from foms.services.installer_pay.phone_view_lines import (build_days, digits, floor_text, hold_text, inquiry_cell,
                                                           is_month_wide, minus_won, order_no, signed_won, to_int,
                                                           units_text, won)
@@ -325,6 +326,7 @@ def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, 
     person = attach_edits(db, month, person, keys)
     days, tally = build_days(person, show_all=show_all, inquiries=inquiries, reasons=REASON_CHIPS, today=today,
                              focus_day=focus["day"] if focus else None)
+    attach_orders(db, days, person.get("worker"))
     if daily:
         view.update(days=days, **daily_cells(month, days, tally))
         return view

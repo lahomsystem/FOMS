@@ -3,7 +3,7 @@
  *
  * 내역 창이 그려진 뒤 installer-pay-detail.js 가 P.inquiryPanel 을 부른다(창은 매번 통째로 다시 그려지므로 멱등).
  *   - 창 머리 아래 '기사님 문의 N건' 띠 · 문의가 달린 날짜 줄은 노랗게 · 그 줄 바로 아래에 문의 상자
- *   - 상자: 기사님 글 · 보낸 때 · [답 보내기](PUT /api/installer-pay/inquiries/<id>) · [자수 고치기](직접 고치기 창) · [기사님께 전화]
+ *   - 상자: 물은 날 · 주문 · 고객 · 제품 · 기사님 글 · 보낸 때 · [답 보내기](PUT /api/installer-pay/inquiries/<id>) · [자수 고치기](직접 고치기 창) · [기사님께 전화]
  *   - 알림에서 온 주소의 ip_ask(문의 번호)는 그 상자로 내려가 눈에 띄게 한다.
  * P.inquiryGuard 는 [확인 끝] 직전에 답 안 한 문의가 있는지 묻는다(installer-pay-close.js 가 부른다).
  * 돈 셈은 하지 않는다. 문의 자료는 서버 GET /api/installer-pay/inquiries?month= 가 준 그대로.
@@ -132,13 +132,24 @@
     return b;
   }
 
+  /** 무엇을 물었는지 한 줄 — '12/14 (월) · #주문 번호 고객 · 제품 · 금액'. 줄을 고르지 않은 문의는 '12월 전체'. */
+  function about(ctx, q) {
+    var ref = q.line_ref || {}, line = el('div', 's-ipq-about');
+    if (!ref.day) return add(line, Number(monthOf(ctx).slice(5, 7)) + '월 전체');
+    add(line, P.shortDay(ref.day) + ' (' + P.weekday(ref.day) + ')');
+    if (ref.order_id) add(line, ' · ', P.orderLink(ref.order_id), q.customer_name ? ' ' + q.customer_name + ' 고객님' : null);
+    if (ref.item_name) add(line, ' · ' + ref.item_name);
+    if (ref.amount != null) add(line, ' · ' + P.won(ref.amount) + '원');
+    return line;
+  }
+
   function buildBox(ctx, p, q) {
     var open = q.status === 'OPEN', box = el('div', 's-ipq' + (open ? '' : ' is-done') + (ctx.state.askId === q.id ? ' is-ask' : ''));
     box.setAttribute('data-inquiry', String(q.id));
     var head = add(el('div', 's-ipq-head'), add(el('span', 's-ipq-who'), icon('far fa-comment-dots'), ' ' + p.worker + ' 기사님 문의 · ' + when(q.created_at)));
     if (q.reason_label) head.appendChild(document.createTextNode(' · ' + q.reason_label));
     if (!open) head.appendChild(P.chip('답함', 'ok'));
-    box.appendChild(head);
+    add(box, head, about(ctx, q));
     if (q.message) box.appendChild(el('div', 's-ipq-msg', '"' + q.message + '"'));
     if (!open) {
       var who = (q.answered_by_name || '회계팀') + (q.answered_at ? ' · ' + when(q.answered_at) : '');
