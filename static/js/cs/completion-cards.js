@@ -76,6 +76,17 @@
   }
   function firstWorker(o) { return (o.workers && o.workers[0]) || ''; }
   ns.firstWorker = firstWorker;
+  /** 공동 시공: 기사마다 맡은 제품. 제품마다 나누지 않은 집은 빈 글(이름만 이어 적는다). */
+  ns.workerItemsHtml = function (o) {
+    return (o.worker_items || []).map(function (w) {
+      return '<span class="foms-cmp-who"><span class="foms-cmp-who__name">' + ns.esc(w.name || '시공자 미정') + '</span> ' + ns.esc(w.items.join(' · ')) + '</span>';
+    }).join('');
+  };
+  /** 폰 카드의 기사 줄: 공동 시공이면 기사마다 맡은 제품, 아니면 짧은 글. */
+  function crewText(o, text) {
+    var items = ns.workerItemsHtml(o);
+    return items ? '<div>' + items + '</div>' : escapeHtml(text);
+  }
   /** AS 에 나가는 기사 — 본 시공자(workers)와 다를 수 있다. */
   ns.asWorker = function (o) { return (o.as_workers || o.workers || [])[0] || ''; };
   ns.asText = function (o) { return String(o.as_content_text || '').trim(); };
@@ -86,7 +97,7 @@
   ns.cardToday = function (o, canUpload) {
     var isAs = o.status === 'AS_COMPLETED';
     var count = o.photo_count || 0;
-    var crew = o.worker_count ? '<div class="foms-cmp-card__crew">' + ICON.crew + escapeHtml(o.worker_count + '명 · ' + firstWorker(o)) + '</div>' : '';
+    var crew = o.worker_count ? '<div class="foms-cmp-card__crew">' + ICON.crew + crewText(o, o.worker_count + '명 · ' + firstWorker(o)) + '</div>' : '';
     var time = ns.hhmm(o);
     var posted = isAs
       ? '오늘 ' + (time ? time + ' ' : '') + 'AS 완료' + (ns.asText(o) ? ' · ' + ns.asText(o) : '')
@@ -141,7 +152,7 @@
       top(o.construction_label || '-', chipDone(false), o.id) +
       '<strong class="foms-cmp-card__name">' + escapeHtml(o.customer_name) + '</strong>' +
       '<div class="foms-cmp-card__sub">' + escapeHtml(o.items_label || o.product_summary) + '</div>' +
-      (worker ? '<div class="foms-cmp-card__crew">' + ICON.crew + escapeHtml('시공 기사 ' + worker) + '</div>' : '') +
+      (worker ? '<div class="foms-cmp-card__crew">' + ICON.crew + crewText(o, '시공 기사 ' + worker) + '</div>' : '') +
       ns.thumbsHtml(o, 'construction') +
       '<button type="button" class="foms-cmp-btn is-as" data-cmp-as="' + o.id + '">' + ICON.wrench + 'AS 접수</button></article>';
   };

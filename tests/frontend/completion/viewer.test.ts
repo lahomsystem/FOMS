@@ -243,3 +243,9 @@ it.each([
   expect(document.querySelector(`${VIEWER} strong`)?.textContent?.trim() ?? '').toBe(title);
   expect(row.getAttribute('href')).toBe(asInstaller ? null : '/edit/301?open=erp-order');
 });
+
+it('공동 시공한 집은 폰 사진 창에도 기사마다 맡은 제품을 적는다', async () => {
+  await openViewer({ construction_photos: photos(['가']), worker_items: [{ name: '시험기사가', items: ['안방장'] }] });
+
+  expect(textsOf(document, `${VIEWER} .foms-cmp-viewer__memo .foms-cmp-who`)).toEqual(['시험기사가 안방장']);
+});

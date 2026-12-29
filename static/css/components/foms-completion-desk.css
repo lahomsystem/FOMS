@@ -358,6 +358,12 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+.foms-cmp-who {
+  display: block;
+  font-weight: 400;
+}
+.foms-cmp-who + .foms-cmp-who { margin-top: 4px; }
+.foms-cmp-who__name { font-weight: 700; }
 .foms-cmp-photos__label {
   margin-bottom: 8px;
   font-size: calc(15px * var(--foms-fs, 1));

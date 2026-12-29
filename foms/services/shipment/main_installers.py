@@ -15,7 +15,16 @@ import copy
 import datetime
 from typing import Any, Optional
 
-from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, ORDER_WORKERS_KEY, clean_names, union_names
+from foms.services.orders.drawing_confirm_partial import active_items
+from foms.services.shipment.item_workers import (
+    ITEM_WORKERS_KEY,
+    ORDER_WORKERS_KEY,
+    clean_names,
+    day_item_names,
+    is_split,
+    norm_name,
+    union_names,
+)
 
 MAIN_INSTALLERS_KEY = 'main_installers'
 MAIN_ITEM_WORKERS_KEY = 'main_item_workers'
@@ -87,6 +96,28 @@ def main_view(sd: Any, day: Any = None) -> Any:
     view = dict(sd)
     view['shipment'] = view_shipment
     return view
+
+
+def installer_products(sd: Any) -> list[dict[str, Any]]:
+    """공동 시공한 주문에서 본 시공자마다 맡은 제품 — ``[{"name": 이름, "items": [제품 이름]}]``.
+
+    제품마다 시공자를 나눠 적은 주문만 돌려준다. 나눠 적지 않은 주문은 누가 무엇을 했는지 알 수 없어 빈 목록이다.
+    둘이 함께 한 제품은 두 사람 모두에게 넣고, 시공자를 안 적은 제품은 이름을 빈 글로 해서 맨 끝에 모은다.
+    """
+    view = main_view(sd)
+    if not is_split(view):
+        return []
+    items = [item for item in active_items(view) if isinstance(item, dict)]
+    by_person: dict[str, dict[str, Any]] = {}
+    unassigned: list[str] = []
+    for item, names in zip(items, day_item_names(view, items, None)):
+        product = str(item.get('product_name') or '').strip() or '이름 없는 제품'
+        for name in names:
+            by_person.setdefault(norm_name(name), {'name': name, 'items': []})['items'].append(product)
+        if not names:
+            unassigned.append(product)
+    rows = list(by_person.values())
+    return rows + [{'name': '', 'items': unassigned}] if unassigned else rows
 
 
 def remember_main(shipment: dict[str, Any], before: Any, items_before: Optional[dict[str, Any]],
