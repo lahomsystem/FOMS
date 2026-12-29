@@ -84,6 +84,7 @@ GROUPS: tuple[ChoiceGroup, ...] = (
         _item("shipment_load_changed", "상차 공장 바뀜", "SHIPMENT_LOAD_CHANGED"),
         _item("construction_done", "시공 완료 · 취소", "CONSTRUCTION_DONE", "CONSTRUCTION_UNDONE"),
         _item("installer_notices", "시공 배정 · 휴무 결과", "INSTALLER_ASSIGNED", "INSTALLER_DAYOFF_DECIDED"),
+        _item("installer_dayoff_canceled", "기사님 휴무 취소", "INSTALLER_DAYOFF_CANCELED"),
         _item("install_checklist", "시공 체크리스트 바뀜(시공 당일)", "INSTALL_CHECKLIST_CHANGED"),
         _item("installer_pay_answer", "시공비 문의 답(회계팀 답이 왔을 때)", "INSTALLER_PAY_INQUIRY_ANSWERED"),
         _item("partner_construction_requested", "협력사 희망 시공일", "PARTNER_CONSTRUCTION_REQUESTED"),

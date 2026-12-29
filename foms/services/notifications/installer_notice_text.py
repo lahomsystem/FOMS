@@ -19,6 +19,7 @@ from foms.services.orders.remake_state import open_cycle
 
 TYPE_ASSIGNED = "INSTALLER_ASSIGNED"
 TYPE_DAYOFF_DECIDED = "INSTALLER_DAYOFF_DECIDED"
+TYPE_DAYOFF_CANCELED = "INSTALLER_DAYOFF_CANCELED"
 TYPE_DONE = "CONSTRUCTION_DONE"
 TYPE_UNDONE = "CONSTRUCTION_UNDONE"
 TYPE_CHECKLIST = "INSTALL_CHECKLIST_CHANGED"
@@ -40,6 +41,7 @@ PAY_MINE_URL = "/erp/my-installer-pay"
 
 TITLE_ASSIGNED = "시공 배정"
 TITLE_DAYOFF = "휴무 신청 결과"
+TITLE_DAYOFF_CANCELED = "휴무 취소"
 TITLE_DONE = "시공 완료"
 TITLE_UNDONE = "시공 완료 취소"
 TITLE_CHECKLIST = "시공 체크리스트"
@@ -111,6 +113,12 @@ def assigned_message(day_iso: str, customer: str, address: str) -> str:
     head = f"[배정] {day_label(day_iso) or '날짜 미정'}"
     rest = " · ".join(part for part in (_cut(customer, 20), address_head(address)) if part)
     return f"{head} {rest}" if rest else head
+
+
+def dayoff_canceled_message(worker_name: Any, dates: Iterable[Any]) -> str:
+    """``박준호 기사님이 휴무를 취소했습니다: 12/28(월)``."""
+    days = ", ".join(label for label in (day_label(d) for d in sorted(str(x) for x in dates or ())) if label)
+    return f"{_cut(worker_name, 20)} 기사님이 휴무를 취소했습니다: {days}"
 
 
 def dayoff_message(dates: Iterable[Any], approved: bool, reason: Any = "") -> str:
