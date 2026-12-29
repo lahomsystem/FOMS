@@ -17,7 +17,7 @@ from db import db_session
 from foms.services import installer_dayoff as svc
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from models import InstallerDayoffRequest, Order, OrderScheduleDate, SecurityLog, SystemSetting, User
+from models import InstallerDayoffRequest, Notification, Order, OrderScheduleDate, SecurityLog, SystemSetting, User
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 from tests.support.session_login import login_user
 
@@ -260,10 +260,50 @@ def test_cancel_approved_keeps_past_days(app, client):
     req_id = _approved([_d(-2), _d(0), _d(5)], me.id)
     login_user(client, me)
     req = client.post(f"/api/construction/dayoff/{req_id}/cancel", headers=H).get_json()["data"]["request"]
-    assert (req["status"], req["dates"]) == ("APPROVED", [_d(-2)])
+    assert (req["status"], req["dates"], req["canceled_by_shipment"]) == ("CANCELED", [_d(0), _d(5)], False)
+    db_session.expire_all()
+    kept = db_session.get(InstallerDayoffRequest, req_id)
+    assert (kept.status, kept.dates) == ("APPROVED", [_d(-2)])
     assert _worker(ME)["off_dates"] == [_d(-2)]
     res = client.post(f"/api/construction/dayoff/{req_id}/cancel", headers=H)
     assert res.status_code == 409 and res.get_json()["error"] == "이미 지난 휴무는 취소할 수 없습니다."
+
+
+def test_cancel_approved_tells_shipment_team_only(app, client):
+    """받은 휴무 취소만 출고팀에 알린다. 기다리던 신청을 취소할 때는 알리지 않는다."""
+    _settings(my_off=[_d(9)])
+    me = _user(ME)
+    req_id = _approved([_d(9)], me.id)
+    login_user(client, me)
+    _ask(client, [_d(20)])
+    waiting = db_session.query(InstallerDayoffRequest).filter_by(status="WAITING").one().id
+    client.post(f"/api/construction/dayoff/{waiting}/cancel", headers=H)
+    assert db_session.query(Notification).count() == 0
+    for _ in range(2):  # 두 번 눌러도 한 번만 알린다
+        client.post(f"/api/construction/dayoff/{req_id}/cancel", headers=H)
+    row = db_session.query(Notification).one()
+    assert (row.notification_type, row.target_team, row.title) == ("INSTALLER_DAYOFF_CANCELED", "SHIPMENT", "휴무 취소")
+    assert row.message.startswith(f"{ME} 기사님이 휴무를 취소했습니다: ")
+
+
+def test_removing_day_in_shipment_settings_cancels_request(world, app, client):
+    """출고 담당이 설정에서 뺀 날은 기사님 신청에서도 취소되고, 그날을 다시 신청할 수 있다."""
+    req_id = _approved([_d(-3), _d(10), _d(11)], world["me"].id)
+    other = _approved([_d(12)], world["me"].id)
+    db_session.get(InstallerDayoffRequest, other).worker_name = "명단에없는이름"
+    db_session.commit()
+    login_user(client, world["shipper"])
+    workers = [{"name": ME, "capacity": 20, "off_dates": [_d(11)]}, {"name": OTHER, "capacity": 15, "off_dates": [OTHER_OFF]}]
+    client.get("/api/erp/shipment-settings")
+    res = client.post("/api/erp/shipment-settings", json={"construction_workers": workers, "settings_version": 3}, headers=H)
+    assert res.status_code == 200, res.get_json()
+    db_session.expire_all()
+    assert db_session.get(InstallerDayoffRequest, req_id).dates == [_d(-3), _d(11)]
+    assert db_session.get(InstallerDayoffRequest, other).status == "APPROVED"  # 대조군: 명단에 없는 이름은 그대로
+    gone = [r for r in client.get("/api/shipment/dayoff?status=ALL").get_json()["data"]["requests"] if r["status"] == "CANCELED"]
+    assert [(r["dates"], r["canceled_by_shipment"]) for r in gone] == [([_d(10)], True)]
+    login_user(client, world["me"])
+    assert _ask(client, [_d(10)]).status_code == 201
 
 
 def test_cancel_approved_when_shipment_already_removed_it(app, client):

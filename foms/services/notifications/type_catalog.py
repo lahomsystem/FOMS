@@ -67,6 +67,8 @@ DEFAULT_P1_TYPES = frozenset(
         # 시공팀이라도 이 두 종류는 muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES 로 상태 · 푸시가 만들어진다.
         "INSTALLER_ASSIGNED",
         "INSTALLER_DAYOFF_DECIDED",
+        # 기사님이 받은 휴무를 취소했다. 바로 다음 날일 수도 있어 출고팀 폰에 간다.
+        "INSTALLER_DAYOFF_CANCELED",
         # 시공 당일에 도면팀이 체크리스트를 고쳤다. 기사님은 알림 목록이 안 보여 폰으로만 안다.
         "INSTALL_CHECKLIST_CHANGED",
         # 회계팀이 시공비 문의에 답하면 그 기사님 폰에(설계서 2026-12-19-installer-pay-phone-dashboard §3.5). 문의(기사님 → 회계)는 화면 알림만이라 여기에 없다.

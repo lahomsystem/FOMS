@@ -204,6 +204,7 @@ def request_view(req: InstallerDayoffRequest) -> dict[str, Any]:
         "memo": req.memo,
         "status": req.status,
         "reject_reason": req.reject_reason,
+        "canceled_by_shipment": req.status == CANCELED and req.decided_by_user_id != req.user_id,
         "created_at": format_datetime_kst(req.created_at, "%Y-%m-%d %H:%M"),
         "decided_at": format_datetime_kst(req.decided_at, "%Y-%m-%d %H:%M"),
     }
@@ -323,36 +324,56 @@ def _locked_request(db: Any, request_id: int) -> InstallerDayoffRequest:
     return req
 
 
-def cancel_request(db: Any, *, request_id: int, actor: Any,
-                   today: Optional[datetime.date] = None) -> tuple[InstallerDayoffRequest, bool]:
-    """본인 신청을 취소한다. 받은 휴무면 출고 설정 휴무일에서도 뺀다. 이미 취소된 것은 그대로(``replayed=True``).
+def cancel_days(db: Any, req: InstallerDayoffRequest, days: list[str], actor_user_id: Optional[int]) -> InstallerDayoffRequest:
+    """신청에서 이 날들을 취소한다. 남는 날이 있으면 취소한 날만 다른 줄로 떼어 ``CANCELED`` 로 남긴다.
 
-    받은 휴무 가운데 지난 날은 이미 쉰 날이라 남긴다. 그런 날이 있으면 신청은 지난 날만 든 채 ``APPROVED`` 로 남는다.
+    Returns:
+        취소한 날이 든 줄(모두 취소했으면 ``req`` 그대로).
+    """
+    kept = [str(d) for d in req.dates or [] if str(d) not in days]
+    canceled = req
+    if kept:
+        req.dates = kept
+        canceled = InstallerDayoffRequest(user_id=req.user_id, worker_name=req.worker_name, dates=list(days),
+                                          memo=req.memo, created_at=req.created_at)
+        db.add(canceled)
+    canceled.status = CANCELED
+    canceled.decided_by_user_id = actor_user_id
+    canceled.decided_at = now_utc_naive()
+    db.flush()
+    return canceled
+
+
+def cancel_request(db: Any, *, request_id: int, actor: Any,
+                   today: Optional[datetime.date] = None) -> tuple[InstallerDayoffRequest, bool, bool]:
+    """본인 신청을 취소한다. 받은 휴무면 출고 설정 휴무일에서도 뺀다. 이미 취소된 것은 그대로 둔다.
+
+    받은 휴무 가운데 지난 날은 이미 쉰 날이라 ``APPROVED`` 로 남기고, 취소한 날만 떼어 낸다(:func:`cancel_days`).
+
+    Returns:
+        ``(취소한 날이 든 신청, 이미 취소돼 있었나, 받은 휴무였나)``.
 
     Raises:
         DayoffError: 없음(404) · 남의 신청(403) · 안 됨으로 끝났거나 모두 지난 휴무(409).
     """
+    # 출고 설정 저장과 같은 차례(설정 → 신청)로 잠근다. 차례가 다르면 둘이 서로를 기다리다 멈춘다.
+    db.query(SystemSetting).filter(SystemSetting.setting_key == SHIPMENT_REFERENCE_SETTING_KEY).with_for_update().one_or_none()
     req = _locked_request(db, request_id)
     if req.user_id != getattr(actor, "id", None):
         raise DayoffError(MSG_NOT_OWNER, 403)
     if req.status == CANCELED:
-        return req, True
-    if req.status == APPROVED:
+        return req, True, False
+    was_approved = req.status == APPROVED
+    days = [str(d) for d in req.dates or []]
+    if was_approved:
         first = (today or get_today_kst()).isoformat()
-        past = [str(d) for d in req.dates or [] if str(d) < first]
-        coming = [str(d) for d in req.dates or [] if str(d) >= first]
-        if not coming:
+        days = [d for d in days if d >= first]
+        if not days:
             raise DayoffError(MSG_PAST, 409)
-        _remove_off_dates(db, worker_name=req.worker_name, dates=coming, actor_user_id=actor.id)
-        if past:
-            req.dates = past
-            return req, False
+        _remove_off_dates(db, worker_name=req.worker_name, dates=days, actor_user_id=actor.id)
     elif req.status != WAITING:
         raise DayoffError(MSG_NOT_WAITING, 409)
-    req.status = CANCELED
-    req.decided_by_user_id = actor.id
-    req.decided_at = now_utc_naive()
-    return req, False
+    return cancel_days(db, req, days, actor.id), False, was_approved
 
 
 # --------------------------------------------------------------------------- #
@@ -422,6 +443,8 @@ def approve_request(db: Any, *, request_id: int, actor_user_id: Optional[int]) -
     Raises:
         DayoffError: 없음(404) · 이미 다른 처리(409) · 시공자 이름 없음(409).
     """
+    # 출고 설정 저장과 같은 차례(설정 → 신청)로 잠근다. 차례가 다르면 둘이 서로를 기다리다 멈춘다.
+    db.query(SystemSetting).filter(SystemSetting.setting_key == SHIPMENT_REFERENCE_SETTING_KEY).with_for_update().one_or_none()
     req = _locked_request(db, request_id)
     if req.status == APPROVED:
         return req, True
@@ -460,6 +483,6 @@ __all__ = [
     "WAITING", "APPROVED", "REJECTED", "CANCELED", "STATUSES", "LEAD_DAYS", "MONTH_WARN_COUNT",
     "MSG_TOO_SOON", "MSG_NO_WORKER", "DayoffError",
     "min_request_date", "is_construction_user", "match_worker", "parse_dates", "month_counts",
-    "month_breakdown", "request_view", "worker_view", "shipment_list", "create_request", "cancel_request",
+    "month_breakdown", "request_view", "worker_view", "shipment_list", "create_request", "cancel_days", "cancel_request",
     "approve_request", "reject_request",
 ]
