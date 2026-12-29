@@ -120,19 +120,26 @@ export function bindChannelPush(): void {
   });
 }
 
-/** 새 주문을 저장하고 사진까지 올린 뒤에 부른다. 도면 단계면 묻지 않고 영발방으로 한 번 보내고, 실측 예정이면 다음 할 일을 알린다. */
-export async function afterCreate(url: string, created: Created, isMeasured = false): Promise<void> {
+const UNSURE = '영발이 나갔는지 확인하지 못했습니다. 본사에 영발을 받았는지 물어봐 주세요.\n안 나갔으면 주문 화면에서 "영발 PUSH"를 눌러 주세요.';
+const PHOTOS_LEFT = '영발은 먼저 보냈습니다. 빠진 실측 사진은 다시 올린 뒤 주문 화면에서 "영발 PUSH"를 한 번 더 눌러야 영발방에 보입니다.';
+
+/**
+ * 새 주문을 저장하고 사진을 올려 본 뒤에 부른다. 도면 단계면 묻지 않고 영발방으로 한 번 보낸다.
+ * 창은 띄우지 않고 알릴 글을 돌려준다. 없으면 빈 글이다. 못 나간 영발은 서버가 나중에 챙겨 보낸다.
+ */
+export async function afterCreate(url: string, created: Created, isMeasured = false, hasFailedFiles = false): Promise<string> {
   if (created.stage !== 'DRAWING') {
     const missing = created.missing ?? [];
-    window.alert(isMeasured && missing.length
+    return isMeasured && missing.length
       ? `실측 예정으로 저장했습니다. 도면을 요청하려면 더 넣어 주세요.${listed(missing)}\n\n다 넣은 뒤 주문 화면에서 "실측 끝 · 도면 요청"을 눌러 주세요.`
-      : '실측 예정으로 저장했습니다. 실측을 마치면 주문 화면에서 "실측 끝 · 도면 요청"을 눌러 주세요.');
-    return;
+      : '실측 예정으로 저장했습니다. 실측을 마치면 주문 화면에서 "실측 끝 · 도면 요청"을 눌러 주세요.';
   }
-  if (!url) return;
+  if (!url) return '';
   try {
     await request(url, { kind: 'measurement' });
-  } catch (error) {
-    window.alert(`영발방에 보내지 못했습니다: ${(error as Error).message}\n주문 화면의 "영발 PUSH"로 다시 보내 주세요.`);
+  } catch {
+    // 답만 끊기고 영발은 나갔을 수 있다. 실제로 어떻게 됐는지 서버에 물어 그 글을 보인다.
+    return request<{ failed_note: string }>(url).then((now) => now.failed_note, () => UNSURE);
   }
+  return hasFailedFiles ? PHOTOS_LEFT : '';
 }

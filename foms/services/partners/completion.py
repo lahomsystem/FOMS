@@ -1,7 +1,7 @@
 """PARTNER-FOMS 2단계: 협력사 화면의 완공 사진 · AS 진행 상황 · 완공 사진으로 AS 접수.
 
 - 완공 사진 = 우리 시공팀이 올린 첨부 분류 ``construction``(시공 완료 대시보드와 같은 줄).
-- AS 진행 = 현재 AS 건의 상태 · 방문일 · 방문시간 + 그 건의 AS 사진. 비용 판정 같은 내부 값은 넣지 않는다.
+- AS 진행 = 현재 AS 건의 상태 · 방문일 · 방문시간 + 그 건의 AS 사진. 비용 판정 같은 내부 값과 도면 부탁 사진은 넣지 않는다.
 - AS 접수에 고른 완공 사진은 첨부를 복제하지 않고 id 목록으로만 남긴다(AS 첨부를 지울 때 시공 사진
   원본이 같이 지워지는 것을 막는다).
 설계서: docs/specs/2026-10-19-partner-foms-mode_SPEC.md §3.6 · §4.6 · §4.7
@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED, project_current_as_cycle
+from foms.services.orders.as_drawing import drawing_request_log_ids
 from models import Order, OrderAttachment
 
 CONSTRUCTION_CATEGORY = "construction"
@@ -66,7 +67,7 @@ def as_progress_for_partner(db, order: Order) -> dict[str, Any] | None:
     cycle = project_current_as_cycle(order)
     if cycle is None:
         return None
-    log_ids = _current_cycle_log_ids(order, cycle.get("cycle_id"))
+    log_ids = _current_cycle_log_ids(order, cycle.get("cycle_id")) - drawing_request_log_ids(order.structured_data or {})
     photos = []
     if log_ids:
         rows = (

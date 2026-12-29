@@ -36,14 +36,16 @@ async function save(form: HTMLFormElement, payload: Payload, photoJobs: Collecte
   const created = await postJson<Created>(form.getAttribute('data-create-url')!, payload);
   const orderId = created.order_id;
   const failed = await uploadFiles(form, withOrderId(form.getAttribute('data-upload-url'), orderId), photoJobs, commonJobs());
+  const notes: string[] = [];
   if (failed.length) {
     // 주문은 이미 저장됐다. 다시 저장하면 주문이 둘이 되니, 목록에서 그 주문을 열어 파일만 더 올리게 한다.
-    window.alert(`주문은 저장됐지만 일부 파일을 올리지 못했습니다. 목록에서 주문 #${orderId} 을 열어 "실측 사진 더 보내기"로 다시 보내 주세요.\n\n${failed.join('\n')}`);
-  } else {
-    // 사진까지 다 올라갔을 때만 알린다.
-    const pushUrl = (form.getAttribute('data-channel-push-url') ?? '').replace('/orders/0/', `/orders/${orderId}/`);
-    await afterCreate(pushUrl, created, payload.measured_done);
+    notes.push(`주문은 저장됐지만 일부 파일을 올리지 못했습니다. 목록에서 주문 #${orderId} 을 열어 "실측 사진 더 보내기"로 다시 보내 주세요.\n\n${failed.join('\n')}`);
   }
+  // 사진이 없거나 덜 올라갔어도 영발은 보낸다.
+  const pushUrl = (form.getAttribute('data-channel-push-url') ?? '').replace('/orders/0/', `/orders/${orderId}/`);
+  const note = await afterCreate(pushUrl, created, payload.measured_done, failed.length > 0);
+  if (note) notes.push(note);
+  if (notes.length) window.alert(notes.join('\n\n'));
   window.location.href = form.getAttribute('data-list-url')!;
 }
 

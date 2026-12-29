@@ -88,6 +88,7 @@ from foms.services.drawing_workbench_as_rows import (
 )
 from foms.services.erp_dashboard_search import search_query_tokens, visible_order_search_clause
 from foms.services.orders.as_drawing import current_round as current_as_round
+from foms.services.orders.as_drawing_views import needs_reception_first
 from foms.services.orders.as_drawing import AS_DRAWING_STAGES, is_as_drawing_stage
 from foms.services.drawing_workbench_read_model import (
     fetch_drawing_seed_order_ids,
@@ -1398,7 +1399,7 @@ def _row_add_queue_extras(
         row.update(as_round_row_fields(
             sd, is_drawing_assignee=is_drawing_assignee, is_sales_owner=is_sales_owner) or {})
     elif as_search_hit and not is_active_revision:
-        row.update(as_search_hit_row_fields())
+        row.update(as_search_hit_row_fields(not needs_reception_first(o, sd)))
     row['in_queue'] = in_queue
     if in_production:
         row.update(production_row_fields(o, sd))  # 요청 · 고치는 중 표시 · 다음 액션 · 대상 번호 · 단계(쿼리 0)

@@ -8,6 +8,7 @@ from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.orders.as_cycle_service import AS_COMPLETED, AS_IN_PROGRESS, AS_RECEIVED, cycle_status
 from foms.services.orders.as_cycle_view import cycle_ordinal
+from foms.services.orders.as_drawing import drawing_request_log_ids
 from foms.services.orders.as_log import AS_VERDICT_LABELS
 from models import Order, OrderAttachment
 
@@ -61,6 +62,7 @@ def as_history_for_partner(db, order: Order) -> list[dict[str, Any]]:
             if isinstance(e, dict) and e.get("deleted") is not True]
     type_of = {str(e.get("id")): e.get("type") for e in logs if e.get("id")}
     cycle_of = {str(e.get("id")): e.get("cycle_id") for e in logs if e.get("id")}
+    ours_only = drawing_request_log_ids(sd)
     rows = (db.query(OrderAttachment)
             .filter(OrderAttachment.order_id == order.id, OrderAttachment.category == "as",
                     OrderAttachment.as_log_id.in_(list(type_of) or [""]))
@@ -85,6 +87,7 @@ def as_history_for_partner(db, order: Order) -> list[dict[str, Any]]:
             "completed_date": str(cycle.get("completed_date") or "") if status == AS_COMPLETED else "",
             "results": _results(mine),
             "reception_photos": [_photo(a) for a in photos if type_of.get(a.as_log_id) == "reception"],
-            "work_photos": [_photo(a) for a in photos if type_of.get(a.as_log_id) in _WORK_PHOTO_TYPES],
+            "work_photos": [_photo(a) for a in photos
+                            if type_of.get(a.as_log_id) in _WORK_PHOTO_TYPES and a.as_log_id not in ours_only],
         })
     return out

@@ -45,6 +45,7 @@ function open({ texts = {}, done = 'yes', radios = true, push = '/orders/0/push'
   server.on(CREATE, created());
   server.on(UPLOAD, accept);
   server.on(PUSH, accept);
+  server.on('GET /orders/7/push', () => json({ success: true, data: { failed_note: LATER } }));
   onTestFinished(() => { form.remove(); vi.restoreAllMocks(); });
   bindSave(form);
   const submit = async (): Promise<void> => { form.dispatchEvent(new Event('submit', { cancelable: true })); await settled(); };
@@ -109,13 +110,31 @@ test('서버가 거절하면 까닭을 적고 다시 누를 수 있다', async (
   expect(page.went).toEqual(['/list']);
 });
 
-test('파일을 못 올리면 채널에 알리지 않고, 어느 주문에 다시 올릴지 말한 뒤 목록으로 간다', async () => {
+const FILES_LEFT = '주문은 저장됐지만 일부 파일을 올리지 못했습니다. 목록에서 주문 #7 을 열어 "실측 사진 더 보내기"로 다시 보내 주세요.\n\n도면.pdf: 너무 큽니다.\n도면.pdf: 너무 큽니다.';
+const LATER = '서버가 준 글';
+
+const afterFailedFiles: [string, object, Reply, number, string][] = [
+  ['영발이 나감', {}, accept, 1, '영발은 먼저 보냈습니다. 빠진 실측 사진은 다시 올린 뒤 주문 화면에서 "영발 PUSH"를 한 번 더 눌러야 영발방에 보입니다.'],
+  ['영발도 못 나감', {}, () => json({ success: false }, 502), 1, LATER],
+  ['실측 예정', { stage: 'MEASURE' }, accept, 0, '실측 예정으로 저장했습니다. 실측을 마치면 주문 화면에서 "실측 끝 · 도면 요청"을 눌러 주세요.'],
+];
+
+test.each(afterFailedFiles)('파일을 못 올려도 영발은 보내고, 알릴 글을 창 하나에 모아 보인 뒤 목록으로 간다: %s', async (_, answer, push, pushes, note) => {
   const page = open();
+  page.server.on(CREATE, created(answer));
   page.server.on(UPLOAD, () => json({ success: false, error: '너무 큽니다.' }, 413));
+  page.server.on(PUSH, push);
   await page.submit();
-  expect(page.server.sentTo(PUSH)).toHaveLength(0);
-  expect(page.said).toEqual(['주문은 저장됐지만 일부 파일을 올리지 못했습니다. 목록에서 주문 #7 을 열어 "실측 사진 더 보내기"로 다시 보내 주세요.\n\n도면.pdf: 너무 큽니다.\n도면.pdf: 너무 큽니다.']);
-  expect(page.went).toEqual(['/list']);
+  expect(page.server.sentTo(PUSH)).toHaveLength(pushes);
+  expect([page.said, page.went]).toEqual([[`${FILES_LEFT}\n\n${note}`], ['/list']]);
+});
+
+test('사진이 한 장도 없어도 영발을 보낸다', async () => {
+  collected({ photoJobs: [] });
+  vi.mocked(commonJobs).mockReturnValue([]);
+  const page = open();
+  await page.submit();
+  expect([paths(page), page.said, page.went]).toEqual([[CREATE, PUSH], [], ['/list']]);
 });
 
 const NEXT = '실측을 마치면 주문 화면에서 "실측 끝 · 도면 요청"을 눌러 주세요.';
@@ -133,18 +152,11 @@ test.each(plans)('실측 예정으로 저장되면 알리는 대신 다음 할 �
   expect([page.said, page.server.sentTo(PUSH).length, page.went]).toEqual([[said], 0, ['/list']]);
 });
 
-const refusals: [string, object, string][] = [
-  ['까닭과 빠진 것', { error: '더 넣어 주세요.', data: { missing: ['주소', '치수'] } }, '더 넣어 주세요.\n- 주소\n- 치수'],
-  ['묶음으로 적은 까닭', { error: { message: '잠시 멈췄습니다.' } }, '잠시 멈췄습니다.'],
-  ['까닭이 없음', {}, '보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.'],
-];
-
-test.each(refusals)('채널에 보내지 못해도 주문은 남고, 다시 보낼 곳을 말한다: %s', async (_, answer, why) => {
+test('채널에 보내지 못해도 주문은 남고, 서버가 준 글을 보인다', async () => {
   const page = open();
-  page.server.on(PUSH, () => json({ success: false, ...answer }, 409));
+  page.server.on(PUSH, () => json({ success: false, error: '더 넣어 주세요.' }, 409));
   await page.submit();
-  expect(page.said).toEqual([`영발방에 보내지 못했습니다: ${why}\n주문 화면의 "영발 PUSH"로 다시 보내 주세요.`]);
-  expect(page.went).toEqual(['/list']);
+  expect([page.said, page.went]).toEqual([[LATER], ['/list']]);
 });
 
 test('채널 주소가 없으면 조용히 넘어간다', async () => {

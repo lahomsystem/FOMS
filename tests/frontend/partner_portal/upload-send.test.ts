@@ -151,7 +151,7 @@ test('거절당하거나 끊긴 파일이 있어도 나머지를 마저 올리�
   const failed = await uploadFiles(document.createElement('form'), FILES_URL, [], [
     [fileOf('가.jpg'), 'photo'], [fileOf('나.jpg'), 'photo'], [fileOf('다.jpg'), 'photo'],
   ]);
-  expect(failed).toEqual(['가.jpg: 형식이 다릅니다.', 'Failed to fetch']);
+  expect(failed).toEqual(['가.jpg: 형식이 다릅니다.', '나.jpg: 전송이 중간에 끊겼습니다.']);
   expect(sent).toHaveLength(3);
 });
 

@@ -28,7 +28,7 @@ from foms.services.orders.as_drawing import (
     rounds,
 )
 from foms.services.orders.as_drawing_drafts import round_drafts
-from foms.services.orders.as_drawing_views import room_push_round
+from foms.services.orders.as_drawing_views import needs_reception_first, room_push_round
 from foms.services.orders.as_log import current_reception_entry
 from foms.services.orders.as_schedule_link import read_as_visit_date
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
@@ -146,12 +146,12 @@ def as_round_row_fields(sd: Mapping[str, Any], *, is_drawing_assignee: bool,
     }
 
 
-def as_search_hit_row_fields() -> dict[str, Any]:
-    """검색으로 찾은 완료 주문(열린 차수 없음) 행 값."""
+def as_search_hit_row_fields(can_start: bool) -> dict[str, Any]:
+    """검색으로 찾은 완료 주문(열린 차수 없음) 행 값. ``can_start`` 가 거짓이면 AS 접수가 먼저라고 알린다."""
     return {
         "bucket": AS_SEARCH_HIT_BUCKET,
         "drawing_status_label": "완료된 주문",
-        "next_action": "AS 도면 시작할 수 있어요",
+        "next_action": "AS 도면 시작할 수 있어요" if can_start else "AS 접수부터 해 주세요",
         "next_action_tone": "other",
         "my_todo": False,
         "post_drawing_receipt": False,
@@ -209,7 +209,6 @@ def build_as_drawing_detail(order: Any, sd: Mapping[str, Any], user: Any) -> dic
     """
     sd = sd if isinstance(sd, Mapping) else {}
     as_stage = bool(is_as_drawing_stage(order))
-    is_partner = bool(getattr(order, "partner_org_id", None))
     drawing_ok = bool(user) and evaluate_policy(POLICY_REGISTRY["DRAWING_TEAM"], user).allowed
     review_ok = bool(user) and evaluate_policy(POLICY_REGISTRY["ERP_EDIT"], user).allowed
     cur = current_round(sd)
@@ -225,29 +224,30 @@ def build_as_drawing_detail(order: Any, sd: Mapping[str, Any], user: Any) -> dic
         open_as["line"] = _card_reception_line(open_as, sd)
     send_items = _send_items(sd, cur) if cur and drawing_ok else []
     status = (current or {}).get("status")
-    usable = as_stage and not is_partner
+    reception_first = needs_reception_first(order, dict(sd))
     push_verdict = judge_as_push(dict(sd))
     return {
         "as_stage": as_stage,
-        "show": bool(usable and (current or drawing_ok or rounds(sd))),
+        "show": bool(as_stage and (current or rounds(sd) or (drawing_ok and not reception_first))),
         "current": current,
         "past": [_round_brief(sd, r) for r in rounds(sd) if not cur or r.get("round_id") != cur.get("round_id")],
         "open_as": open_as,
         "pending_count": len(send_items),
         "send_items": send_items,
-        "can_start": bool(usable and drawing_ok and cur is None),
-        "can_draw": bool(usable and drawing_ok and cur is not None),
-        "can_send": bool(usable and drawing_ok and status in (STATUS_IN_PROGRESS, STATUS_RETURNED, STATUS_TRANSFERRED)
+        "can_start": bool(as_stage and drawing_ok and cur is None and not reception_first),
+        "reception_first": reception_first,
+        "can_draw": bool(as_stage and drawing_ok and cur is not None),
+        "can_send": bool(as_stage and drawing_ok and status in (STATUS_IN_PROGRESS, STATUS_RETURNED, STATUS_TRANSFERRED)
                          and bool(send_items)),
-        "can_upload": bool(usable and drawing_ok and cur is not None),
-        "can_cancel": bool(usable and drawing_ok and status in (STATUS_WAITING, STATUS_IN_PROGRESS)
+        "can_upload": bool(as_stage and drawing_ok and cur is not None),
+        "can_cancel": bool(as_stage and drawing_ok and status in (STATUS_WAITING, STATUS_IN_PROGRESS)
                            and not (current or {}).get("sent")),
-        "can_review": bool(usable and review_ok and status == STATUS_TRANSFERRED),
-        "can_room_push": bool(usable and drawing_ok and room_push_round(sd) is not None),
+        "can_review": bool(as_stage and review_ok and status == STATUS_TRANSFERRED),
+        "can_room_push": bool(as_stage and drawing_ok and room_push_round(sd) is not None),
         # 이 AS 건에서 아직 AS방에 못 올렸을 때만 — 지난 건의 PUSH 이력은 치지 않는다(본사 AS PUSH 와 같은 판정).
         # 차수는 AS 건이 끝나도 닫히지 않아 다음 건까지 남을 수 있다 — 이 차수가 접수한 건이 지금 건일 때만
         # (건 번호가 없는 옛 차수는 가를 수 없어 그대로 보인다).
-        "can_channel_retry": bool(usable and drawing_ok and current and current.get("registered_as")
+        "can_channel_retry": bool(as_stage and drawing_ok and current and current.get("registered_as")
                                   and not push_verdict.resend
                                   and (not cur.get("cycle_id") or cur.get("cycle_id") == push_verdict.cycle_id)),
     }

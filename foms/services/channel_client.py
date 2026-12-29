@@ -10,6 +10,7 @@ from threading import Lock
 from typing import Any
 
 import requests
+from urllib3.exceptions import NewConnectionError
 
 from foms.platform.base_url import get_base_url
 from foms.services import channel_token_cache
@@ -179,6 +180,23 @@ def _put_native_function(payload: dict[str, Any], access_token: str) -> dict[str
     )
     resp.raise_for_status()
     return resp.json()
+
+
+def may_have_been_sent(exc: BaseException) -> bool:
+    """글 보내기가 이 오류로 끝났을 때, 글은 들어갔을 수도 있는가. 참이면 저절로 다시 보내면 안 된다.
+
+    채널톡이 까닭을 적어 거절했거나(RuntimeError · 4xx), 토큰을 받다 실패했거나, 연결조차 못 했으면 거짓이다.
+    보낸 뒤 답을 못 받았거나(시간 초과 · 끊김) 5xx 면 알 수 없으니 참이다.
+    """
+    if not isinstance(exc, requests.RequestException) or isinstance(exc, requests.ConnectTimeout):
+        return False
+    sent = getattr(exc, "request", None)
+    if sent is not None and "x-access-token" not in (sent.headers or {}):
+        return False  # 토큰을 받는 요청이었다
+    if isinstance(exc, requests.HTTPError) and exc.response is not None:
+        return exc.response.status_code >= 500
+    reason = getattr(exc.args[0], "reason", None) if exc.args else None
+    return not isinstance(reason, NewConnectionError)
 
 
 def _call_native_function(payload: dict[str, Any], channel_id: str = "") -> dict[str, Any]:

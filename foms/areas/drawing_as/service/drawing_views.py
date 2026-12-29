@@ -21,7 +21,7 @@ from foms.areas.drawing_as.service.drawing import (
 )
 from foms.services.orders.as_cycle_service import current_cycle
 
-__all__ = ["ROOM_PUSH_HISTORY_KEY", "can_request", "room_push_round", "room_push_text", "status_text",
+__all__ = ["ROOM_PUSH_HISTORY_KEY", "can_request", "needs_reception_first", "room_push_round", "room_push_text", "status_text",
            "status_view", "wizard_config_view"]
 
 
@@ -102,14 +102,20 @@ def status_view(sd: Any) -> Optional[dict]:
     return {"title": full, "words": [f"{round_no(sd, rnd)}차", *words]}
 
 
+def needs_reception_first(order: Any, sd: Mapping) -> bool:
+    """도면팀이 먼저 시작할 수 없는 주문인가 — 열린 AS 접수가 없는 협력사 주문.
+
+    접수하며 시작하면 도면팀이 적은 글이 협력사 화면의 접수 내역에 나온다.
+    """
+    return bool(getattr(order, "partner_org_id", None)) and open_as_cycle_id(sd) is None
+
+
 def can_request(order: Any) -> bool:
     """AS 화면 'AS도면' 칸에 [도면팀 부탁]을 낼 줄인가 — 이미 읽은 값으로만(조회 0).
 
-    시공이 끝난 주문 · 열린 AS 접수 · 열린 AS 도면 없음 · 협력사 주문 아님. 서버 주소
+    시공이 끝난 주문 · 열린 AS 접수 · 열린 AS 도면 없음. 서버 주소
     ``/drawing/as/request`` 가 같은 조건으로 막는다.
     """
-    if getattr(order, "partner_org_id", None):
-        return False
     sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
     return bool(is_as_drawing_stage(order) and open_as_cycle_id(sd) and current_round(sd) is None)
 

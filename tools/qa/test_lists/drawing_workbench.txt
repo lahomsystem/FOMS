@@ -83,3 +83,4 @@ tests/security/test_freelancer_screen_drawing.py
 tests/security/test_freelancer_screen_polish.py
 tests/visual/test_p1_mockup_structure.py
 tests/domains/test_drawing_request_drawer_remake.py
+tests/domains/test_partner_as_drawing.py

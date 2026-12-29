@@ -30,7 +30,7 @@
         "static/js/partner/partner-channel-push.js:bindPanel",
         "static/js/partner/partner-channel-push.js:afterCreate",
         "static/js/partner/partner-channel-push.js:bindDrawingRequest",
-        "static/js/partner/partner-channel-push.js:@161 as bindChannelPush"
+        "static/js/partner/partner-channel-push.js:@167 as bindChannelPush"
       ]
     },
     "frontend/partner_portal/order/delete.ts": {

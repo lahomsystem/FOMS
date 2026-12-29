@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { afterCreate, bindChannelPush } from '../../../frontend/partner_portal/order/channel-push';
 import { need, press, settled, textOf } from '../support/screen';
-import { delayed, json, startServer } from '../support/server';
+import { cut, delayed, json, startServer } from '../support/server';
 
 const PUSH = 'POST /orders/7/push';
 const PREVIEW = 'GET /orders/7/push';
@@ -133,18 +133,27 @@ test('새 주문이 도면 단계면 묻지 않고 영발방으로 한 번 보�
   const server = startServer();
   server.on(PUSH, () => json({ success: true, data: null }));
   const { confirm, alert } = open();
-  await afterCreate('/orders/7/push', { order_id: 7, stage: 'DRAWING' }, true);
-  await afterCreate('', { order_id: 7, stage: 'DRAWING' }, true);
+  expect(await afterCreate('/orders/7/push', { order_id: 7, stage: 'DRAWING' }, true)).toBe('');
+  expect(await afterCreate('', { order_id: 7, stage: 'DRAWING' }, true)).toBe('');
   expect(server.requests.map(({ body }) => body)).toEqual([{ kind: 'measurement' }]);
   expect(confirm).not.toHaveBeenCalled();
   expect(alert).not.toHaveBeenCalled();
 });
 
-test('새 주문을 영발방에 못 보내면 다시 보내는 자리를 알린다', async () => {
-  startServer().on(PUSH, () => json({ success: false, error: '방이 없습니다.' }, 500));
-  const { alert } = open();
-  await afterCreate('/orders/7/push', { order_id: 7, stage: 'DRAWING' });
-  expect(alert).toHaveBeenCalledWith('영발방에 보내지 못했습니다: 방이 없습니다.\n주문 화면의 "영발 PUSH"로 다시 보내 주세요.');
+test('사진이 덜 올라갔으면 영발은 보내고, 사진을 올린 뒤 다시 보내라고 알린다', async () => {
+  const server = startServer();
+  server.on(PUSH, () => json({ success: true, data: null }));
+  expect(await afterCreate('/orders/7/push', { order_id: 7, stage: 'DRAWING' }, true, true)).toBe('영발은 먼저 보냈습니다. 빠진 실측 사진은 다시 올린 뒤 주문 화면에서 "영발 PUSH"를 한 번 더 눌러야 영발방에 보입니다.');
+  expect(server.sentTo(PUSH)).toHaveLength(1);
+});
+
+test.each([['거절', () => json({ success: false, error: '방이 없습니다.' }, 500)], ['끊김', () => cut]])('새 주문을 영발방에 못 보내면(%s) 어떻게 됐는지 서버에 물어 그 글을 알린다', async (_, reply) => {
+  const server = startServer();
+  server.on(PUSH, reply);
+  server.on(PREVIEW, () => json({ success: true, data: { failed_note: '서버가 준 글' } }));
+  expect(await afterCreate('/orders/7/push', { order_id: 7, stage: 'DRAWING' }, true, true)).toBe('서버가 준 글');
+  server.on(PREVIEW, () => cut);
+  expect(await afterCreate('/orders/7/push', { order_id: 7, stage: 'DRAWING' }, true)).toBe('영발이 나갔는지 확인하지 못했습니다. 본사에 영발을 받았는지 물어봐 주세요.\n안 나갔으면 주문 화면에서 "영발 PUSH"를 눌러 주세요.');
 });
 
 test.each([
@@ -152,8 +161,6 @@ test.each([
   ['실측 전이면 다음 할 일을', false, '실측 예정으로 저장했습니다. 실측을 마치면 주문 화면에서 "실측 끝 · 도면 요청"을 눌러 주세요.'],
 ])('새 주문이 실측 예정이면 보내지 않고, %s 알린다', async (_, isMeasured, words) => {
   const server = startServer();
-  const { alert } = open();
-  await afterCreate('/orders/7/push', { order_id: 7, stage: 'MEASURE', missing: ['실측일'] }, isMeasured);
-  expect(alert).toHaveBeenCalledWith(words);
+  expect(await afterCreate('/orders/7/push', { order_id: 7, stage: 'MEASURE', missing: ['실측일'] }, isMeasured, true)).toBe(words);
   expect(server.requests).toEqual([]);
 });

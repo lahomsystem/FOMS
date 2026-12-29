@@ -60,7 +60,7 @@
   "foms/services/auth/freelancer_screens/shipment.py": ["e8033c28ad7a8065", "", "*"],
   "foms/services/auth/freelancer_screens/wdcalculator.py": ["6f6aeaac0a9de45c", "", "*"],
   "foms/services/auth/partner_scope.py": ["97519949d388a8a0", "c1a02f3aa4f05bec"],
-  "foms/services/channel_client.py": ["a73061b424584ec0", "7828ee5be0a133aa"],
+  "foms/services/channel_client.py": ["977d8637f129d0b0", "6cdc2a6804ef12dc"],
   "foms/services/channel_memo.py": ["b42c054b2e62ac47", "e0746b0f8b726052"],
   "foms/services/channel_send.py": ["9ec224fad5033d98", "11f187aa6d322835"],
   "foms/services/channel_token_cache.py": ["7c8ec249b874dcd3", "cbbcafc481be285e"],

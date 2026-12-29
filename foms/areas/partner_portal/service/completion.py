@@ -6,6 +6,7 @@ from typing import Any
 
 from foms.areas.partner_portal.schemas.completion import CONSTRUCTION_CATEGORY
 from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED, project_current_as_cycle
+from foms.services.orders.as_drawing import drawing_request_log_ids
 from models import Order, OrderAttachment
 
 _AS_STATUS_LABELS = {AS_RECEIVED: "접수됨 · 우리 AS 팀 확인 중", AS_IN_PROGRESS: "진행 중"}
@@ -54,7 +55,7 @@ def as_progress_for_partner(db, order: Order) -> dict[str, Any] | None:
     cycle = project_current_as_cycle(order)
     if cycle is None:
         return None
-    log_ids = _current_cycle_log_ids(order, cycle.get("cycle_id"))
+    log_ids = _current_cycle_log_ids(order, cycle.get("cycle_id")) - drawing_request_log_ids(order.structured_data or {})
     photos = []
     if log_ids:
         rows = (

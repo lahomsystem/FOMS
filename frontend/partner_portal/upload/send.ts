@@ -50,7 +50,12 @@ export async function uploadOne(url: string, original: File, kind: Kind, itemInd
   body.append('file', file);
   body.append('kind', kind);
   if (itemIndex !== null) body.append('item_index', String(itemIndex));
-  await post(url, { body }, (reason) => `${file.name}: ${reason || '올리지 못했습니다.'}`);
+  try {
+    await post(url, { body }, (reason) => `${file.name}: ${reason || '올리지 못했습니다.'}`);
+  } catch (error) {
+    // 답을 받지 못하고 끊기면 브라우저가 영어로 적은 TypeError 를 던진다.
+    throw error instanceof TypeError ? new Error(`${file.name}: 전송이 중간에 끊겼습니다.`) : error;
+  }
 }
 
 /** 폼에 파일을 바로 고르는 칸이 있으면 그 파일도 공통 파일로 본다. */

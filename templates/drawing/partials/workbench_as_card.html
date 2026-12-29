@@ -90,7 +90,11 @@
     <span class="dw-as-badge">AS</span>
     <strong>시공이 끝난 주문이에요</strong>
   </div>
+  {% if asd.reception_first %}
+  <p class="small text-muted mb-2">AS 접수부터 해 주세요. 접수한 뒤에 AS 도면을 그릴 수 있어요. 원래 최종 도면은 바뀌지 않아요.</p>
+  {% else %}
   <p class="small text-muted mb-2">AS 도면은 [AS 도면 시작]으로 따로 그려요. 원래 최종 도면은 바뀌지 않아요.</p>
+  {% endif %}
   {% if asd.can_start %}
   <form class="dw-as-start d-none" data-dw-as-start-form novalidate>
     {% if asd.open_as %}

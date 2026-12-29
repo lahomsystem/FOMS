@@ -143,6 +143,30 @@
       "func": "reclaim_stale_processing",
       "signal": "UNTRACKED_TABLE",
       "reason": "옮긴 함수. channel_inbound_event_logs 의 status 만 바꾼다(오래 멈춘 접수 되살리기)."
+    },
+    {
+      "path": "foms/services/partners/measure_push_try.py",
+      "func": "start_try",
+      "signal": "UNTRACKED_TABLE",
+      "reason": "영발을 보내기 직전의 표시. channel_delivery_logs 의 status 만 바꾼다."
+    },
+    {
+      "path": "foms/services/partners/measure_push_try.py",
+      "func": "finish_try",
+      "signal": "UNTRACKED_TABLE",
+      "reason": "영발을 보낸 결과. channel_delivery_logs 의 status 만 바꾼다."
+    },
+    {
+      "path": "foms/areas/partner_portal/service/measure_push_try.py",
+      "func": "start_try",
+      "signal": "UNTRACKED_TABLE",
+      "reason": "영발을 보내기 직전의 표시. channel_delivery_logs 의 status 만 바꾼다."
+    },
+    {
+      "path": "foms/areas/partner_portal/service/measure_push_try.py",
+      "func": "finish_try",
+      "signal": "UNTRACKED_TABLE",
+      "reason": "영발을 보낸 결과. channel_delivery_logs 의 status 만 바꾼다."
     }
   ]
 }

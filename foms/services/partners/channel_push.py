@@ -9,6 +9,8 @@
 버튼이다. 실측 예정(MEASURE)에서는 닫혀 있다(사용자 2026-11-01, 전에는 첫 저장 때 물어 빈 주문도 나갔다). 발주는 "이대로 만들어 주세요" 뒤에 자동으로
 한 번 보내고 다시 보내기는 버튼. 보내기 자체는 ERP 와 같은 ``run_manual_push``(API 층)다 — 이력 칸도 같아서
 ERP 에서 보낸 뒤 협력사가 누르면(또는 그 반대) 재전송으로 본다.
+도면 단계로 들어온 지 10분이 지나도 영발이 없으면 서버가 챙겨 보낸다(사용자 2026-12-29 — 사진 전송이 끊겨 영발까지 빠진
+주문이 있었다. docs/specs/2026-12-29-partner-measure-push-catch-up_SPEC.md).
 스펙: docs/specs/2026-10-29-partner-channel-push_SPEC.md
 """
 from __future__ import annotations
@@ -19,9 +21,12 @@ from typing import Any
 from foms.services.auth.partner_scope import partner_approved
 from foms.services.channel_as_message import format_schedule_date_korean
 from foms.services.channel_measure_message import build_measure_push_text, slice_for_channel_push
+from foms.services.cs_agent.memo import is_production
+from foms.services.feature_flags import env_bool
 from foms.services.orders.construction_type import partner_load_date
 from foms.services.partners.measure_ready import PRE_DRAWING_STAGES
 from foms.services.partners.schedule_request import pending_request
+from models import Order, OrderEvent
 
 #: 협력사가 쓰는 PUSH 종류 → (이력 칸 — ERP 와 같다, 화면 이름).
 KINDS = {
@@ -34,6 +39,10 @@ MEASURE_CLOSED_REASON = "실측 끝 · 도면 요청을 누르면 영발방으�
 #: 실측 예정 때 빈 영발이 먼저 나간 주문 — 실측 뒤 영발 첫 줄 · 재전송 메모(영발방에서 앞의 빈 글과 가른다).
 MEASURE_DONE_PREFIX = "[실측 완료]"
 MEASURE_DONE_NOTE = "[실측 완료] 치수와 내용을 넣었습니다"
+#: 도면 단계로 들어온 뒤 화면이 영발을 보내기를 기다리는 시간. 이만큼 지나도 없으면 서버가 보낸다.
+CATCH_UP_AFTER = datetime.timedelta(minutes=10)
+#: 들어온 지 이보다 오래된 주문은 챙기지 않는다 — 지난 주문이 뒤늦게 영발방에 나가지 않게.
+CATCH_UP_WITHIN = datetime.timedelta(hours=24)
 _NO_CONSTRUCTION_LINE = "시공일 : 상담"
 _KST = datetime.timezone(datetime.timedelta(hours=9))
 
@@ -86,3 +95,43 @@ def push_state(order: Any) -> dict[str, dict[str, Any]]:
             "reason": "" if is_open else (MEASURE_CLOSED_REASON if kind == "measurement" else DRAWING_CLOSED_REASON),
         }
     return state
+
+
+def measure_catch_up_on() -> bool:
+    """빠진 영발을 서버가 챙겨 보낼까. 운영에서만 켜져 있다 — 스테이징도 영발방 번호가 진짜 직원 방이다."""
+    return env_bool("FOMS_PARTNER_MEASURE_CATCH_UP", default=is_production())
+
+
+def _entered_drawing(event: OrderEvent) -> bool:
+    """협력사가 주문을 도면 단계로 넣은 기록인가 — 바로 저장했거나 "실측 끝 · 도면 요청"을 눌렀다."""
+    payload = event.payload if isinstance(event.payload, dict) else {}
+    if event.event_type == "ORDER_CREATED":
+        return payload.get("status") == "DRAWING"
+    return payload.get("to") == "DRAWING" and payload.get("source_screen") == "partner_portal"
+
+
+def unsent_measure_orders(db, now: datetime.datetime) -> list[tuple[int, int | None]]:
+    """도면 단계로 들어온 지 10분이 지났는데 영발이 없는 협력사 주문(먼저 들어온 것부터).
+
+    Args:
+        db: 세션(읽기만 한다).
+        now: 지금(UTC, 시간대 표시 없음 — ``order_events.created_at`` 과 같은 꼴).
+
+    Returns:
+        ``[(주문 번호, 그 주문을 도면 단계로 넣은 사람 번호)]``.
+    """
+    rows = (
+        db.query(Order, OrderEvent)
+        .join(OrderEvent, OrderEvent.order_id == Order.id)
+        .filter(Order.partner_org_id.isnot(None), Order.active_filter(), Order.status != "CANCELLED",
+                OrderEvent.event_type.in_(("ORDER_CREATED", "MEASUREMENT_COMPLETED")),
+                OrderEvent.created_at >= now - CATCH_UP_WITHIN, OrderEvent.created_at <= now - CATCH_UP_AFTER)
+        .order_by(OrderEvent.created_at.asc(), OrderEvent.id.asc())
+        .all()
+    )
+    found: dict[int, int | None] = {}
+    for order, event in rows:
+        state = push_state(order)["measurement"]
+        if _entered_drawing(event) and state["open"] and not state["pushed"]:
+            found[order.id] = event.created_by_user_id
+    return list(found.items())

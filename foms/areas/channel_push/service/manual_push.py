@@ -21,6 +21,7 @@ from foms.areas.channel_push.service.push_checks import (
 )
 from foms.areas.channel_push.service.push_files import build_files, choose_attachments
 from foms.areas.channel_push.service.push_record import _audit_channel_push, _record_push_metadata
+from foms.services.channel_client import may_have_been_sent
 
 logger = logging.getLogger("foms.api.channel.channel_integration")
 
@@ -57,8 +58,9 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
         pushed_by_name: 이력에 남길 보낸 사람 이름. 없으면 ``actor.name`` 을 쓴다.
 
     Returns:
-        (응답 본문, HTTP 상태).
+        (응답 본문, HTTP 상태). 실패했지만 글은 이미 들어갔을 수 있으면 본문에 ``maybe_sent: True`` 를 싣는다.
     """
+    job = None
     try:
         job = PushJob.read(db, payload, actor)
         # 차례를 바꾸면 안 된다. 자리를 잡은 뒤에 다시 보내기인지 가려야 같은 글이 두 번 나가지 않는다.
@@ -81,11 +83,16 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
         # 채널톡이 열쇠를 내주지 않았거나 글을 거절했다.
         err_msg = str(e)
         logger.error("[채널톡 수동푸쉬] RuntimeError: %s", err_msg)
-        return {'success': False, 'message': f'채널톡 API 오류: {err_msg}', 'error': err_msg}, 502
+        return {'success': False, 'message': f'채널톡 API 오류: {err_msg}', 'error': err_msg, **_maybe_sent(job, e)}, 502
     except Exception as e:  # noqa: BLE001 — 화면은 무엇이 틀렸든 까닭이 적힌 JSON 답을 받아야 안내할 수 있다
         err_msg = str(e)
         logger.error("[채널톡 수동푸쉬] 예외: %s\n%s", err_msg, traceback.format_exc())
-        return {'success': False, 'message': f'서버 오류: {err_msg}', 'error': err_msg}, 500
+        return {'success': False, 'message': f'서버 오류: {err_msg}', 'error': err_msg, **_maybe_sent(job, e)}, 500
+
+
+def _maybe_sent(job: PushJob | None, exc: Exception) -> dict[str, bool]:
+    """실패 답에 덧붙일 표시. 글은 이미 들어갔을 수 있다(기록만 실패했거나 답을 못 받았다)."""
+    return {'maybe_sent': True} if (job and job.delivered) or may_have_been_sent(exc) else {}
 
 
 def _send_and_record(job: PushJob, pushed_by_name: str | None) -> Answer:
@@ -105,6 +112,7 @@ def _send_and_record(job: PushJob, pushed_by_name: str | None) -> Answer:
     }
     result = dispatch_order_event(event_type='manual', data=data, raise_on_error=True)
     _ensure_dispatch_sent(result, job.kind)
+    job.delivered = True
     rooms = _send_to_manager_rooms(job, data) if job.kind == 'drawing_room' else _ManagerRooms()
     version = _record(job, result, pushed_by_name, rooms)
 

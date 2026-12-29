@@ -67,10 +67,14 @@ _CODE = {
     "DEFAULT_RESEND_NOTE": (f"{_OLD}.as_intake:DEFAULT_RESEND_NOTE", f"{_NEW}.as_intake:DEFAULT_RESEND_NOTE"),
     "MODE_NEW": (f"{_OLD}.as_intake:MODE_NEW", f"{_NEW}.as_intake:MODE_NEW"),
     "as_mode": (f"{_OLD}.as_intake:as_mode", f"{_NEW}.as_intake:as_mode"),
+    "as_progress_for_partner": (f"{_OLD}.completion:as_progress_for_partner", f"{_NEW}.completion:as_progress_for_partner"),
     "completion_context": (f"{_WEB}:_completion_context", f"{_NEW_ROUTES}.pages:_completion_context"),
     "photos_with_urls": (f"{_WEB}:_with_urls", f"{_NEW_ROUTES}.pages:_with_urls"),
     "push_change_note": (f"{_OLD}.as_intake:push_change_note", f"{_NEW}.as_intake:push_change_note"),
     "stage_allows_as": (f"{_OLD}.as_intake:stage_allows_as", f"{_NEW}.as_intake:stage_allows_as"),
+    # 빠진 영발 챙겨 보내기
+    "catch_up_measure_pushes": (f"{_API}.channel_push:catch_up_measure_pushes", f"{_NEW_ROUTES}.channel_push:catch_up_measure_pushes"),
+    "measure_catch_up_on": (f"{_OLD}.channel_push:measure_catch_up_on", f"{_NEW}.channel_push:measure_catch_up_on"),
     # 협력사에 보내는 알림과 공지
     "create_partner_notice": (f"{_OLD}.notices:create_partner_notice", f"{_NEW_QUERIES}.notices:create_partner_notice"),
     "notify_partner_construction_done": (f"{_OLD}.notify:notify_partner_construction_done",
@@ -99,6 +103,8 @@ _PATCHES = {
     "partner_push@staff_screens": (f"{_OLD}.notify:enqueue_push_for_notification", f"{_OLD}.notify:enqueue_push_for_notification"),
     "partner_push@date_hook": (f"{_OLD}.notify_listeners:enqueue_push_for_notification",
                                f"{_OLD}.notify_listeners:enqueue_push_for_notification"),
+    # 영발 · 발주방에 보낼 글
+    "channel_push_text": (f"{_API}.channel_push:build_partner_push_text", f"{_NEW_ROUTES}.channel_push:build_partner_push_text"),
     # AS 접수
     "as_channel_push": (f"{_AS_API}:run_manual_push", f"{_NEW_ROUTES}.as_intake:run_manual_push"),
     "as_construction_photos": (f"{_AS_API}:construction_photos_for_partner", f"{_NEW_ROUTES}.as_intake:construction_photos_for_partner"),

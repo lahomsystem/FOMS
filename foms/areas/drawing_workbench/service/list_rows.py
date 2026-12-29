@@ -18,6 +18,7 @@ from foms.areas.drawing_base.service.turn import (
     resolve_construction_date_display,
 )
 from foms.areas.drawing_confirm.service.customer_send import drawing_round_info, round_text
+from foms.areas.drawing_as.service.drawing_views import needs_reception_first
 from foms.areas.drawing_workbench.service.as_rows import as_round_row_fields, as_search_hit_row_fields
 from foms.areas.drawing_workbench.service.display import pick_row_thumbnail_url, resolve_row_image_list
 from foms.areas.drawing_workbench.service.handover_badge import handover_badge_fields
@@ -382,7 +383,7 @@ def _row_add_queue_extras(
         row.update(as_round_row_fields(
             sd, is_drawing_assignee=is_drawing_assignee, is_sales_owner=is_sales_owner) or {})
     elif as_search_hit and not is_active_revision:
-        row.update(as_search_hit_row_fields())
+        row.update(as_search_hit_row_fields(not needs_reception_first(o, sd)))
     row['in_queue'] = in_queue
     if in_production:
         row.update(production_row_fields(o, sd))  # 요청 · 고치는 중 표시 · 다음 액션 · 대상 번호 · 단계(쿼리 0)

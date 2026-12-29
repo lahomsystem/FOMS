@@ -74,6 +74,7 @@ class PushJob:
         attachments: 보내려고 고른 첨부.
         files: 채널톡에 넘길 파일.
         sent_attachment_ids: 그 파일들의 첨부 번호.
+        delivered: 정해진 방에 글이 들어갔는가.
     """
 
     db: Any
@@ -95,6 +96,7 @@ class PushJob:
     attachments: list[Any] = field(default_factory=list)
     files: list[dict[str, Any]] = field(default_factory=list)
     sent_attachment_ids: list[int] = field(default_factory=list)
+    delivered: bool = False
 
     @classmethod
     def read(cls, db: Any, payload: dict[str, Any], actor: Any) -> PushJob:
@@ -217,6 +219,7 @@ def require_manager_room(job: PushJob) -> Answer | None:
 def claim_slot(job: PushJob) -> Answer | None:
     """같은 주문에 같은 종류를 보내는 자리를 잡는다. 다시 보내기인지 가리기 전에 잡아야 두 번 누른 글이 두 번 나가지 않는다."""
     if _try_claim_push_slot(job.db, job.order.id, job.kind):
+        job.db.refresh(job.order)  # 자리를 잡기 전에 읽은 이력으로 판정하면, 방금 나간 글이 또 나간다
         return None
     return refuse(_PUSH_SLOT_BUSY_MESSAGE, 409, 'push_in_progress')
 

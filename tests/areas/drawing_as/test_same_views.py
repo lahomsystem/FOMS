@@ -122,7 +122,7 @@ def test_wizard_and_request_button_are_the_same(stage, current, cycle):
             assert seen["as_received_date"] == ("2026-12-02" if cycle else "")
         may = both(old_views.can_request, new_views.can_request, _order(sd, stage))
         assert may is (seen is not None and cycle is not None and current != "r1")
-        assert both(old_views.can_request, new_views.can_request, _order(sd, stage, partner_org_id=3)) is False
+        assert both(old_views.can_request, new_views.can_request, _order(sd, stage, partner_org_id=3)) is may
     assert both(old_views.can_request, new_views.can_request, _order(None, stage)) is False
 
 

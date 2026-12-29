@@ -29,6 +29,7 @@ from foms.areas.drawing_as.service.drawing import (
 from foms.areas.drawing_as.service.drawing_notify import notify_as_drawing
 from foms.areas.drawing_as.service.drawing_run import Refusal, run_command, run_transfer
 from foms.areas.drawing_as.service.drawing_steps import actor_of, now_text, open_as_view
+from foms.areas.drawing_as.service.drawing_views import needs_reception_first
 from foms.areas.drawing_as.service.drawing_views import status_view as as_drawing_status_view
 from foms.core.db import get_db
 from foms.services.auth.partner_scope import is_partner_user
@@ -68,9 +69,6 @@ def load_order(db, order_id: int):
     if (order is None or order.status == "DELETED" or order.deleted_at is not None
             or not getattr(order, "is_erp_order", False)):
         return None, fail_answer("주문을 찾을 수 없어요.", 404, "NOT_FOUND")
-    if getattr(order, "partner_org_id", None):
-        # 협력사 주문은 담당과 명세서 흐름이 따로 있어 첫 범위에 넣지 않는다.
-        return None, fail_answer("협력사 주문은 아직 AS 도면을 쓸 수 없어요.", 409, "PARTNER_ORDER")
     return order, None
 
 
@@ -118,7 +116,7 @@ def api_as_drawing_get(order_id: int):
     review_ok = evaluate_policy(POLICY_REGISTRY[CONFIRM_POLICY_ID], user).allowed
     return jsonify({"success": True, "error": None, "data": {
         "as_stage": as_stage,
-        "can_start": bool(as_stage and cur is None),
+        "can_start": bool(as_stage and cur is None and not needs_reception_first(order, sd)),
         "can_review": bool(review_ok and cur is not None and cur.get("status") == "TRANSFERRED"),
         "open_as": open_as_view(sd),
         "current": _view(cur),
@@ -161,6 +159,7 @@ def api_as_drawing_start(order_id: int):
     """도면팀이 AS 도면을 시작한다.
 
     열린 AS 접수가 있으면 거기에 묶는다. 없으면 ``as_register.content`` 로 AS 접수를 함께 한다.
+    협력사 주문은 열린 AS 접수가 있을 때만 시작한다(:func:`needs_reception_first`).
     지금 AS 접수를 맡은 함수(``register_as_from_payload``)를 그대로 불러, 같은 저장 안에서 차수를 연다.
     채널톡 접수(AS PUSH)는 화면이 이 응답을 받은 뒤 따로 부른다.
     """
@@ -178,6 +177,8 @@ def api_as_drawing_start(order_id: int):
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     if current_round(sd) is not None:
         return fail_answer("이미 그리고 있는 AS 도면이 있어요.", 409, "AS_DRAWING_OPEN")
+    if needs_reception_first(order, sd):
+        return fail_answer("AS 접수부터 해 주세요.", 409, "AS_NOT_OPEN")
 
     if open_as_cycle_id(sd) is None:
         return _register_and_start(order_id, user, payload, memo)

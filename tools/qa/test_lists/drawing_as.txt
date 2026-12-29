@@ -12,4 +12,5 @@ tests/domains/test_drawing_notice_orderer_freelancer.py
 tests/domains/test_drawing_notice_target_relocation.py
 tests/domains/test_list_thumb_more_slots.py
 tests/domains/test_notification_type_catalog.py
+tests/domains/test_partner_as_drawing.py
 tests/domains/test_phone_as_drawing_button.py

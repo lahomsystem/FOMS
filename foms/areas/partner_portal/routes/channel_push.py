@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import logging
 from typing import Any
 
@@ -10,13 +11,26 @@ from flask import g, jsonify, request
 from foms.api.channel.channel_integration import run_manual_push
 from foms.areas.partner_portal.routes.gate import fail, own_order, refresh_team_badges
 from foms.areas.partner_portal.service.channel_push import (
+    CATCH_UP_AFTER,
     KINDS,
     MEASURE_DONE_NOTE,
     MEASURE_DONE_PREFIX,
     build_partner_push_text,
+    measure_catch_up_on,
     push_state,
+    unsent_measure_orders,
 )
 from foms.areas.partner_portal.service.drawing_request import PartnerDrawingRequestError, request_partner_drawing
+from foms.areas.partner_portal.service.measure_push_try import (
+    FAILED,
+    SENT,
+    UNSURE,
+    UNSURE_NOTE,
+    failed_note,
+    finish_try,
+    start_try,
+    unsure_order_ids,
+)
 from foms.core.db import get_db
 from foms.services.auth.partner_scope import is_partner_order, is_partner_user, partner_required
 from foms.services.common.dashboard_cache import (
@@ -24,10 +38,11 @@ from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_ORDERS,
     invalidate_dashboard_families,
 )
+from foms.services.datetime_kst import now_utc_naive
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.order_transition_service import TransitionError
 from foms.services.orders.revision import RevisionError
-from models import Order
+from models import Order, User
 
 logger = logging.getLogger("foms.api.partner.channel_push")
 
@@ -41,6 +56,8 @@ AUTO_MEASURE_FAILED_NOTE = '영발방 전송은 실패했습니다. 주문 화�
 def _send(db, user: Any, order: Order, kind: str, change_note: str, prefix: str = "") -> tuple[bool, str, int]:
     """ERP 와 같은 보내기 한 건. 반환 (성공, 협력사에게 보일 문구, HTTP 상태)."""
     text = build_partner_push_text(order, prefix)
+    is_first_measure = kind == "measurement" and not push_state(order)[kind]["pushed"]
+    is_mine = is_first_measure and start_try(db, order)
     body, status = run_manual_push(
         db,
         {"order_id": order.id, "text": text, "push_kind": kind, "change_note": change_note},
@@ -48,24 +65,31 @@ def _send(db, user: Any, order: Order, kind: str, change_note: str, prefix: str 
         pushed_by_name=f"{user.name} (협력사)" if is_partner_user(user) else user.name,
     )
     if body.get("success"):
+        if is_first_measure:
+            finish_try(db, order.id, SENT, is_mine=is_mine)
         return True, "", 200
     db.rollback()
+    is_unsure = bool(body.get("maybe_sent"))
+    if is_first_measure:
+        finish_try(db, order.id, UNSURE if is_unsure else FAILED, is_mine=is_mine)
     if status >= 500 or status == 410:
         logger.error("[협력사 채널톡 PUSH] 실패 order=%s kind=%s status=%s msg=%s",
                      order.id, kind, status, body.get("message"))
-        return False, _SEND_FAILED, 502
+        return False, UNSURE_NOTE if is_unsure and kind == "measurement" else _SEND_FAILED, 502
     return False, str(body.get("message") or body.get("error") or _SEND_FAILED), status
 
 
 @partner_required
 def preview_channel_push(order_id: int):
-    """변환 — 보낼 글과 영발 · 발주 버튼 상태(보낸 적 · 시각 · 열림)."""
+    """변환 — 보낼 글과 영발 · 발주 버튼 상태(보낸 적 · 시각 · 열림). ``failed_note`` 는 새 주문의 영발을 보내려다
+    실패한 화면이 그대로 띄울 글이다."""
     db = get_db()
     order = own_order(db, order_id)
     if order is None:
         return fail("주문을 찾을 수 없습니다.", 404)
-    return jsonify({"success": True, "data": {"text": build_partner_push_text(order), "state": push_state(order)},
-                    "error": None})
+    text = build_partner_push_text(order)
+    return jsonify({"success": True, "data": {"text": text, "state": push_state(order),
+                                              "failed_note": failed_note(db, order, text)}, "error": None})
 
 
 @partner_required
@@ -136,6 +160,7 @@ def auto_drawing_push(db, user: Any, order_id: int) -> str | None:
 def auto_measure_push(db, user: Any, order_id: int) -> str | None:
     """도면 요청 직후 영발 PUSH 한 번. 실측 예정 때 빈 영발이 먼저 나갔으면 재전송으로 — 첫 줄 "[실측 완료]" ·
     재전송 메모를 붙여 영발방에서 앞의 빈 글과 가른다. 실패해도 단계는 되돌리지 않는다. 반환: 화면에 보일 한 줄.
+    처음 나가는 영발이 실패하면 실제로 어떻게 됐는지에 맞춰 알린다(:func:`failed_note`). 재전송은 서버가 챙기지 않는다.
     """
     try:
         order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
@@ -147,11 +172,74 @@ def auto_measure_push(db, user: Any, order_id: int) -> str | None:
         resend = state["pushed"]
         ok, _message, _status = _send(db, user, order, "measurement", MEASURE_DONE_NOTE if resend else "",
                                       MEASURE_DONE_PREFIX if resend else "")
-        return AUTO_MEASURE_SENT_NOTE if ok else AUTO_MEASURE_FAILED_NOTE
+        if ok:
+            return AUTO_MEASURE_SENT_NOTE
+        if resend:
+            return AUTO_MEASURE_FAILED_NOTE
+        db.refresh(order)
+        return failed_note(db, order, build_partner_push_text(order))
     except Exception:  # noqa: BLE001 — 도면 요청은 끝났다, 전송 실패만 알린다
         db.rollback()
         log_handled_exception("partner auto measure push")
         return AUTO_MEASURE_FAILED_NOTE
+
+
+def _send_missing_measure(db, order_id: int, user_id: int | None) -> bool:
+    """빠진 영발 한 건 — 그 주문을 넣은 협력사 직원의 이름으로 보낸다. 그사이 화면에서 나갔으면 보내지 않고 참."""
+    try:
+        order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).populate_existing().first()
+        user = db.get(User, user_id) if user_id else None
+        if order is None or user is None:
+            return False
+        if push_state(order)["measurement"]["pushed"]:
+            return True
+        ok, message, status = _send(db, user, order, "measurement", "")
+    except Exception:  # noqa: BLE001 — 다음 주문은 그래도 보낸다
+        db.rollback()
+        log_handled_exception("partner measure catch-up push")
+        return False
+    if ok:
+        logger.info("[협력사 영발 챙겨 보내기] 보냄 order=%s", order_id)
+    elif status < 500:  # 500 이상은 _send 가 이미 적었다
+        logger.error("[협력사 영발 챙겨 보내기] 실패 order=%s status=%s msg=%s", order_id, status, message)
+    return ok
+
+
+def catch_up_measure_pushes(db, waits: dict[int, tuple[int, datetime.datetime]],
+                            now: datetime.datetime | None = None) -> dict[str, int]:
+    """도면 단계로 들어온 지 10분이 지나도 영발이 없는 협력사 주문을 서버가 보낸다(WORKER 의 1분 루프가 부른다).
+
+    나갔는지 모르는 주문(:func:`unsure_order_ids`)은 보내지 않는다. 같은 글이 거듭 나갈 수 있다.
+
+    Args:
+        db: 세션(보낼 때마다 commit 된다).
+        waits: 못 보낸 주문의 ``{주문 번호: (못 보낸 횟수, 다시 해 볼 때)}`` — 부르는 쪽이 들고 있는다. 10분 · 20분 · 40분으로
+            늘려 기다린다(막힌 주문을 1분마다 두드리지 않게).
+        now: 지금(UTC, 시간대 표시 없음). 시험이 시각을 정할 때만 준다.
+
+    Returns:
+        ``{"checked": 영발이 빠진 주문 수, "sent": 보낸 수, "failed": 못 보낸 수}``.
+    """
+    summary = {"checked": 0, "sent": 0, "failed": 0}
+    if not measure_catch_up_on():
+        return summary
+    now = now or now_utc_naive()
+    unsent = unsent_measure_orders(db, now)
+    unsure = unsure_order_ids(db, [order_id for order_id, _user_id in unsent])
+    unsent = [pair for pair in unsent if pair[0] not in unsure]
+    summary["checked"] = len(unsent)
+    for done in waits.keys() - dict(unsent).keys():
+        del waits[done]
+    for order_id, user_id in unsent:
+        failures, again_at = waits.get(order_id, (0, now))
+        if now < again_at:
+            continue
+        if _send_missing_measure(db, order_id, user_id):
+            summary["sent"] += 1
+        else:
+            summary["failed"] += 1
+            waits[order_id] = (failures + 1, now + CATCH_UP_AFTER * 2 ** failures)
+    return summary
 
 
 @partner_required
