@@ -42,7 +42,7 @@
   function subFor(o, kind) {
     var worker = ns.firstWorker(o) || '기사 미정';
     if (o.remake) return ns.remakeWhen(o) + ' · ' + worker;
-    if (kind === 'construction') return [worker, o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ');
+    if (kind === 'construction') return [ns.crewName(o) || worker, o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ');
     if (o.status === 'AS_RECEIVED') return (o.as_visit_date ? ns.dayLabelFull(o.as_visit_date) + ' 방문' : '방문 날짜 미정') + ' · ' + (ns.asWorker(o) || '기사 미정');
     if (o.status === 'AS_COMPLETED') return ns.dayLabelFull(ns.doneIso(o)) + ' 끝 · ' + (ns.asWorker(o) || '기사 미정');
     return subFor(o, 'construction');

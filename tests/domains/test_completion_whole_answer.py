@@ -115,7 +115,7 @@ def _full_row(ids: dict) -> dict:
         "address": "서울 어딘가 1", "phone": "010-0000-0001", "workers": ["시험기사일"], "worker_count": 1, "worker_items": [],
         "as_workers": ["시험기사이", "시험기사삼"], "completed_at": "2026-12-14 14:30", "main_done": True,
         "completion_note": "서랍 레일 맞춤",
-        "remaining_summary": "",
+        "remaining_summary": "12/17 시험 문짝 재시공 · 12/17 시험 선반 재시공",
         "construction_iso": "2026-12-14", "construction_label": "12-14(월)",
         "as_received_date": "2026-12-08", "as_completed_date": "2026-12-15",
         "as_visit_date": "2026-12-16", "as_visit_label": "오늘", "this_week": True,

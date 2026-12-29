@@ -35,7 +35,7 @@ export interface ViewerOrder {
   /** 제품마다 시공자를 나눈 집에만 있다. 시공자를 안 적은 제품은 이름이 빈 글이다. */
   worker_items?: { name: string; items: string[] }[];
   /** 둘 이상이 시공한 집에만 있다. 시공 사진을 사람마다 나눈 묶음이고, `construction_photos` 도 이 차례다. */
-  photo_groups?: { kind: 'office' | 'other' | 'shared' | 'worker'; name: string; note: string; photo_ids: number[] }[];
+  photo_groups?: { kind: 'office' | 'other' | 'shared' | 'worker'; name: string; people?: string[]; note: string; photo_ids: number[] }[];
   as_workers?: string[];
   manager_name?: string | null;
   items_label?: string | null;
@@ -93,6 +93,8 @@ export interface Visit {
   as_content?: string | null;
   installer_note?: string | null;
   note?: string | null;
+  /** 일부만 끝낸 날에 남아 있던 제품. */
+  remaining?: string | null;
   kind?: WorkDayKind;
   /** 불러올 때 단다. 주문 줄과 갈라 보는 표시다. */
   isVisit: true;

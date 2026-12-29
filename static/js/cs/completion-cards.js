@@ -76,6 +76,8 @@
   }
   function firstWorker(o) { return (o.workers && o.workers[0]) || ''; }
   ns.firstWorker = firstWorker;
+  /** 목록 한 줄의 시공 기사 — 여럿이면 "4명 · 송민규". */
+  ns.crewName = function (o) { return ((o.workers || []).length > 1 ? o.workers.length + '명 · ' : '') + firstWorker(o); };
   /** 공동 시공: 기사마다 맡은 제품. 제품마다 나누지 않은 집은 빈 글(이름만 이어 적는다). mark = 사진을 안 올린 기사에게 '사진 없음'. */
   ns.workerItemsHtml = function (o, mark) {
     return (o.worker_items || []).map(function (w) {

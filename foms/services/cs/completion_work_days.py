@@ -26,6 +26,7 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.construction_visit import VISITED_STATUS, names_for_uids
 from foms.services.orders.manager_names import manager_label_from_parties
+from foms.services.orders.remaining_work import products_left_on
 from models import Order, OrderAttachment, OrderConstructionAttempt
 
 REWORKED_STATUS = "REWORKED"
@@ -94,10 +95,11 @@ def _base_row(order: Any, sd: dict[str, Any], key: str, day: str, clock: str) ->
 def _partial_row(order: Any, sd: dict[str, Any], attempt: Any) -> dict[str, Any]:
     day, clock = _visit_day(attempt)
     visit = (attempt.evidence or {}).get("visit") or {}
-    names = names_for_uids(sd, visit.get("item_uids") or []) if isinstance(visit, dict) else []
+    uids = [str(uid) for uid in visit.get("item_uids") or []] if isinstance(visit, dict) else []
     row = _base_row(order, sd, f"v{attempt.id}", day, clock)
     row.update({"kind": "partial", "installer": str(attempt.completed_by or ""),
-                "note": ", ".join(names), "_att_ids": _evidence_ids(attempt.evidence)})
+                "note": ", ".join(names_for_uids(sd, uids)), "remaining": ", ".join(products_left_on(sd, day, uids)),
+                "_att_ids": _evidence_ids(attempt.evidence)})
     return row
 
 
@@ -115,6 +117,7 @@ def _remake_row(order: Any, sd: dict[str, Any], day: dict[str, Any], attempt: An
     """재시공을 접수하고 끝난 날 줄 — 사진은 닫힌 방문의 봉인 사진(없으면 그날 올린 시공 사진)과 접수 사진."""
     row = _base_row(order, sd, day["key"], day["day"], day["clock"])
     row.update({"kind": day["kind"], "installer": day["installer"], "note": day["note"],
+                **({"remaining": day["remaining"]} if day.get("remaining") else {}),
                 "_att_ids": _evidence_ids(attempt.evidence) if attempt is not None else None, "_more_ids": day["photo_ids"]})
     return row
 
