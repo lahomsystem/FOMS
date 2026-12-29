@@ -44,14 +44,14 @@ def _send(client, status=201, **kw):
 
 @pytest.fixture
 def far(monkeypatch):
-    """주문마다 거리(km)를 정한다. 안 정한 주문은 5km."""
-    kms: dict[int, int] = {}
+    """주문마다 거리(km)를 정한다. 안 정한 주문은 5km, None 이면 거리를 못 잰 주문."""
+    kms: dict[int, int | None] = {}
 
     class _Km:
         source, reason, previous_m = "MEMORY", "", None
 
         def __init__(self, km):
-            self.meters = km * 1000
+            self.meters = None if km is None else km * 1000
 
     monkeypatch.setattr(mv, "_default_distance_reader", lambda db, orders, key: {o.id: _Km(kms.get(o.id, 5)) for o in orders})
     return kms
@@ -92,6 +92,20 @@ def test_partner_who_also_went_farther_keeps_own_freight(ctx, far):
     shared, farther = _order(), _order(workers=("나나",))
     far.update({shared: 90, farther: 200})
     assert "freight_with" not in _days(ctx)["가가"]
+    _send(ctx, together="FIRST")
+    assert _amounts() == {"가가": 70_000}
+
+
+def test_unmeasured_day_goes_only_to_partner_with_the_same_houses(ctx, far):
+    far[_order()] = None
+    _send(ctx, together="FIRST")
+    assert _amounts() == {"가가": 70_000, "나나": 70_000}
+
+
+def test_unmeasured_day_keeps_partner_who_went_elsewhere(ctx, far):
+    shared, farther = _order(), _order(workers=("나나",))
+    far.update({shared: None, farther: 200})
+    assert all(d["freight_auto"] is None and "freight_with" not in d for d in _days(ctx).values())
     _send(ctx, together="FIRST")
     assert _amounts() == {"가가": 70_000}
 
