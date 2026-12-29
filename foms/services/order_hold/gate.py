@@ -19,6 +19,7 @@ from foms.services.order_hold.reasons import AS_STAGE, STAGE_NAMES, stage_of
 from foms.services.order_hold.schemas import KEPT_EVENT, RELEASED_EVENT
 from foms.services.order_hold.scope import NONE, ON_HOLD, SOME, hold_scope, read_hold_doc
 from foms.services.order_hold.settle import Actor, add_history, end_hold, take, write_down
+from foms.services.orders.remake_state import remake_open
 from foms.services.orders.state_axes import AXIS_MAIN, read_main_stage
 from models import Order, OrderEvent, User
 
@@ -108,8 +109,9 @@ def moves_on(order: Any, target: Any) -> bool:
 
 
 def ends_with_as(order: Any) -> bool:
-    """AS 를 끝내면 주문이 끝나는지. 시공 같은 앞 단계가 남아 있으면 AS 가 끝나도 주문은 그 단계에 있다."""
-    return read_main_stage(order) in ("CS", "COMPLETED")
+    """AS 를 끝내면 주문이 끝나는지. 앞 단계나 재시공이 남아 있으면 AS 가 끝나도 주문은 그 단계에 있다."""
+    stage = read_main_stage(order)
+    return stage == "COMPLETED" or stage == "CS" and not remake_open(order)
 
 
 def needs_reason(status: Any) -> bool:

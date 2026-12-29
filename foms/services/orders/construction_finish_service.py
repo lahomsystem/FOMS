@@ -21,6 +21,7 @@ from flask import jsonify
 
 from foms.services.datetime_kst import get_today_kst
 from foms.services.order_hold.access import enabled as asks_before_moving
+from foms.services.order_hold.gate import is_held
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.orders.cs_complete_service import (
     apply_cs_complete_side_effects,
@@ -96,6 +97,8 @@ def can_close_main_flow(order: Any) -> bool:
     """지금 이 주문을 완료로 닫을 수 있는가 — :func:`close_main_flow` 가 닫지 않는 경우를 한곳에서 판정한다."""
     stage = read_main_stage(order)
     if stage not in CLOSABLE_STAGES or read_hold(order) == "HELD":
+        return False
+    if asks_before_moving() and is_held(order):  # 공장 보류만 켜진 옛 주문. 물어볼 수 없는 길이라 닫지 않는다
         return False
     if read_as_status(order) in OPEN_AS_STATUSES:
         return False

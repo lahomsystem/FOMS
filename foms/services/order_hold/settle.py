@@ -33,6 +33,7 @@ def settle_status(order: Order, before: Any) -> None:
     """보류 범위에 맞게 ``order.status`` 를 다시 정한다. 전체 보류만 ``ON_HOLD`` 다.
 
     ``before`` 는 보류하기 전의 글이다. 그것도 없고 단계도 모르는 옛 주문은 주문접수로 돌린다.
+    문서에는 주문접수라고 적지 않는다. 상태만 바꾸며 넘기는 길에서 문서의 단계가 주문접수로 굳기 때문이다.
     """
     if hold_scope(order.structured_data) == ALL:
         order.status = ON_HOLD
@@ -42,7 +43,7 @@ def settle_status(order: Order, before: Any) -> None:
     if order.status != ON_HOLD:
         return
     with editing(order) as doc:
-        doc.setdefault("workflow", {})["stage"] = "RECEIVED"
+        doc.setdefault("workflow", {}).pop("stage", None)
     sync_erp_flat_columns(order, order.structured_data)
     order.status = "RECEIVED"
 
