@@ -26,7 +26,7 @@ from foms.services.installer_pay.classify import (
     CATEGORY_NOT_INSTALL, find_category, height_category, is_cost_item, price_version, unit_price,
 )
 from foms.services.installer_pay.as_cases import (
-    auto_as_line,
+    auto_as_lines,
     case_for,
     fault_own_line,
     follow_worker,
@@ -36,7 +36,7 @@ from foms.services.installer_pay.as_cases import (
 )
 from foms.services.installer_pay.item_picks import CategoryPick, PickIndex, WorkerPick
 from foms.services.installer_pay.remake_lines import add_remake, is_remake_item
-from foms.services.installer_pay.names import names_for_item, norm_name, split_name
+from foms.services.installer_pay.names import names_for_item, norm_name
 from foms.services.installer_pay.sized import sized_price
 from foms.services.installer_pay.line_types import (  # noqa: F401  (바깥에서 lines 이름으로 부른다)
     AS_STATUSES,
@@ -397,21 +397,8 @@ class _Builder:
     # AS 줄 ----------------------------------------------------
     def add_as(self, orders: Iterable[OrderIn], confirms: Iterable[AsConfirm]) -> None:
         orders = list(orders or ())
-        auto: list[AsLine] = []
-        for order in orders:
-            status = str(order.status or "").upper()
-            if status in CANCELLED_STATUSES or status not in AS_STATUSES:
-                continue
-            if not _in_month(order.as_visit_date, self.month) or no_visit_day(order, order.as_visit_date):
-                continue   # 방문 없이 종료한 건 — 자동 줄 · 확정 줄 · 운임 · 날 계산 모두에서 뺀다
-            names: list[str] = []
-            for text in order.as_workers:
-                for part in split_name(text, self.roster.all_names()).parts:   # AS 는 품목 번호를 보지 않는다
-                    n = self.roster.canon(part.name)
-                    if n and not self.roster.is_separate(n) and norm_name(n) not in {norm_name(x) for x in names}:
-                        names.append(n)
-            mains = main_keys(order, self.roster)   # 본 시공자 · 건 판정(시공 잘못 · 월급 기사님 유상)은 as_cases
-            auto.extend(auto_as_line(order, str(order.as_visit_date), n, self.roster, mains) for n in names or [""])
+        auto = [line for order in orders
+                for line in auto_as_lines(order, self.roster, lambda day: _in_month(day, self.month))]
         by_id = {o.order_id: o for o in orders}
         confirmed: dict[tuple[str, int, str], list[AsConfirm]] = {}
         for c in confirms or ():
