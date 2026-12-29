@@ -216,7 +216,9 @@ def test_출고에서_뺀_휴무도_그_기사님_폰으로_간다(app, client, 
         id=9, user_id=crew.id, dates=["2026-12-29", "2026-12-28"], status="CANCELED")) == 1
     (row,) = _rows("INSTALLER_DAYOFF_DECIDED")
     assert _send(row.id)["sent"] == 1
-    assert phone.rec.calls[0]["data"]["body"] == "출고에서 휴무를 취소했습니다: 12/28(월), 12/29(화)"
+    sent = phone.rec.calls[0]["data"]
+    assert (sent["title"], sent["body"]) == ("휴무 취소", "출고에서 휴무를 취소했습니다: 12/28(월), 12/29(화)")
+    assert sent["data"]["deep_link"] == "/erp/construction/dashboard?dayoff=mine"
     _hidden_from(client, crew)
 
 
