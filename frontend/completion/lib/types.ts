@@ -32,6 +32,8 @@ export interface ViewerOrder {
   id: number;
   customer_name?: string | null;
   workers?: string[];
+  /** 제품마다 시공자를 나눈 집에만 있다. 시공자를 안 적은 제품은 이름이 빈 글이다. */
+  worker_items?: { name: string; items: string[] }[];
   as_workers?: string[];
   manager_name?: string | null;
   items_label?: string | null;

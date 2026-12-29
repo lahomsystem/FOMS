@@ -124,9 +124,9 @@
     }).join('') + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>';
   }
   function factsHtml(o, dateIso, isAs) {
-    var f = [[isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정'], isAs ? ['AS 기사', (o.as_workers || o.workers || []).join(' · ') || '미정'] : ['시공 기사', (o.workers || []).join(' · ') || '미정'],
+    var f = [[isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정'], isAs ? ['AS 기사', (o.as_workers || o.workers || []).join(' · ') || '미정'] : ['시공 기사', (o.workers || []).join(' · ') || '미정', ns.workerItemsHtml(o)],
       ['영업 담당', o.manager_name || '-'], ['품목', o.items_label || o.product_summary || '-']];
-    return f.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + ns.esc(x[1]) + '</dd></div>'; }).join('');
+    return f.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + (x[2] || ns.esc(x[1])) + '</dd></div>'; }).join('');
   }
 
   /** 보기 창 오른쪽 칸(시안 Viewer.dc.html): 주문 정보 · 사인 · 메모 · 사진 더 올리기 · 원본 내려받기. viewer.js 가 그릴 때마다 부른다. */
@@ -137,9 +137,9 @@
     var href = (raw && (raw.download_url || raw.view_url)) || (cur && cur.url) || '';
     var sig = !isAs && o.signature && o.signature.view_url ? '<img src="' + ns.attr(o.signature.small_url || o.signature.view_url) + '" alt="고객 사인">' : '<span>없음</span>';
     var dateIso = isAs ? o.as_visit_date : o.construction_iso;
-    var facts = [[isAs ? 'AS 기사' : '시공 기사', ((isAs && o.as_workers) || o.workers || []).join(' · ') || '미정'], ['영업 담당', o.manager_name || '-'], ['품목', o.items_label || o.product_summary || '-'], [isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정']];
+    var facts = [[isAs ? 'AS 기사' : '시공 기사', ((isAs && o.as_workers) || o.workers || []).join(' · ') || '미정', isAs ? '' : ns.workerItemsHtml(o)], ['영업 담당', o.manager_name || '-'], ['품목', o.items_label || o.product_summary || '-'], [isAs ? 'AS 방문일' : '시공일', dateIso ? ns.dayLabelFull(dateIso) : '미정']];
     return '<aside class="foms-cmp-vaside"><button type="button" class="foms-cmp-vaside__close" data-viewer-close>' + X_SVG + '닫기</button>' +
-      '<dl class="foms-cmp-vaside__facts">' + facts.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + ns.esc(x[1]) + '</dd></div>'; }).join('') + '</dl>' +
+      '<dl class="foms-cmp-vaside__facts">' + facts.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + (x[2] || ns.esc(x[1])) + '</dd></div>'; }).join('') + '</dl>' +
       (isAs ? '' : '<div><div class="foms-cmp-vaside__label">고객 사인</div><div class="foms-cmp-vaside__sign">' + sig + '</div></div>') +
       (isAs ? memo('고칠 것', ns.asText(o), '없음') : memo('기사님이 남긴 말', o.completion_note, '없음')) + memo('못 끝낸 것', o.remaining_summary, '없음') +
       '<div class="foms-cmp-vaside__foot">' + (ns.state && ns.state.canUpload && !o.no_upload ? '<button type="button" class="foms-cmp-vaside__upload" data-viewer-upload>사진 더 올리기</button>' : '') +

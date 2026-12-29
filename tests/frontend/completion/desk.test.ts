@@ -258,3 +258,12 @@ it.each([
   expect(textsOf(root, `${DETAIL} .foms-cmp-facts dd`)[0]).toBe(day);
   expect(textsOf(root, `${DETAIL} .foms-cmp-memo__body`)).toEqual(['문짝이 안 닫힘', left]);
 });
+
+it('공동 시공한 집은 기사마다 맡은 제품을 한 줄씩 적는다', async () => {
+  const { root } = await openCompletion({}, { orders: [order({
+    workers: ['시험기사가', '시험기사나'],
+    worker_items: [{ name: '시험기사가', items: ['안방장', '신발장'] }, { name: '', items: ['책장'] }],
+  })] });
+
+  expect(textsOf(root, `${DETAIL} .foms-cmp-who`)).toEqual(['시험기사가 안방장 · 신발장', '시공자 미정 책장']);
+});

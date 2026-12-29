@@ -79,6 +79,7 @@ class CompletionRow(TypedDict):
         items_label: 품목 이름을 가운뎃점으로 이은 것. 80자까지.
         photo_count: 시공 사진 수. 서명은 세지 않는다.
         as_photo_count: AS 사진 수.
+        worker_items: 제품마다 시공자를 나눈 집에서 기사마다 맡은 제품. 나누지 않은 집은 빈 목록.
         as_workers: AS 를 맡은 기사.
         remake: 다시 만들고 있는 내용. 없으면 `None`.
     """
@@ -102,6 +103,7 @@ class CompletionRow(TypedDict):
     phone: str
     workers: list[str]
     worker_count: int
+    worker_items: list[dict[str, Any]]
     as_workers: list[str]
     completed_at: str
     main_done: bool
