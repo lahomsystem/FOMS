@@ -119,6 +119,18 @@
       "func": "replace_partition",
       "signal": "UNTRACKED_TABLE",
       "reason": "naver_settle_daily/case/commission, naver_vat_daily/case only (NAVER-SETTLE-01 partition replace) — VERSIONED_TABLES 밖이고 읽기 API(/api/settlement/channel)는 캐시가 없다."
+    },
+    {
+      "path": "foms/services/partners/measure_push_try.py",
+      "func": "start_try",
+      "signal": "UNTRACKED_TABLE",
+      "reason": "영발을 보내기 직전의 표시. channel_delivery_logs 의 status 만 바꾼다."
+    },
+    {
+      "path": "foms/services/partners/measure_push_try.py",
+      "func": "finish_try",
+      "signal": "UNTRACKED_TABLE",
+      "reason": "영발을 보낸 결과. channel_delivery_logs 의 status 만 바꾼다."
     }
   ]
 }

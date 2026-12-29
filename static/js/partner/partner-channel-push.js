@@ -2,9 +2,10 @@
  * 협력사 주문 화면 영발 · 발주 PUSH(사용자 결정 2026-10-29) — 변환(보낼 글 미리 보기) · 보내기.
  * 영발은 실측을 마친 주문만(2026-11-01): 실측 예정이면 "실측 끝 · 도면 요청"(POST .../request-drawing →
  * {success, data:{push_note} | {missing}, error})이 도면 단계로 넘기며 서버가 한 번 보낸다. 새 주문을 "마쳤어요"로
- * 저장해 바로 도면 단계가 되면 사진을 올린 뒤 여기서 한 번 보낸다(묻지 않는다).
+ * 저장해 바로 도면 단계가 되면 사진을 올려 본 뒤 여기서 한 번 보낸다(묻지 않는다. 사진이 없거나 실패해도 보낸다).
+ * 그래도 못 나간 영발은 서버가 10분 뒤 챙겨 보낸다(docs/specs/2026-12-29-partner-measure-push-catch-up_SPEC.md).
  *
- * 서버 계약: GET  /api/partner/orders/<id>/channel-push → {success, data:{text, state}, error}
+ * 서버 계약: GET  /api/partner/orders/<id>/channel-push → {success, data:{text, state, failed_note}, error}
  *            POST /api/partner/orders/<id>/channel-push {kind, change_note?} → {success, data:{state}, error}
  * state = {measurement|drawing: {pushed, sent_label, open, reason}}. 글은 서버가 만든다.
  * 보낸 적 있으면 다시 보낼 때 바뀐 내용을 묻는다(서버가 재전송 메모를 요구한다 — ERP 와 같은 규칙).
@@ -121,21 +122,26 @@
     });
   }
 
-  /** 새 주문 저장 · 사진 올린 뒤. 도면 단계면 영발방으로 한 번(묻지 않는다), 실측 예정이면 다음 할 일을 알린다. */
-  async function afterCreate(url, created, measuredDone) {
+  /**
+   * 새 주문을 저장하고 사진을 올려 본 뒤. 도면 단계면 영발방으로 한 번 보낸다(묻지 않는다).
+   * 창은 띄우지 않고 알릴 글을 돌려준다(없으면 빈 글).
+   */
+  async function afterCreate(url, created, measuredDone, hasFailedFiles) {
     if (created.stage !== 'DRAWING') {
       var missing = created.missing || [];
-      window.alert(measuredDone && missing.length
+      return measuredDone && missing.length
         ? '실측 예정으로 저장했습니다. 도면을 요청하려면 더 넣어 주세요.\n- ' + missing.join('\n- ') + '\n\n다 넣은 뒤 주문 화면에서 "실측 끝 · 도면 요청"을 눌러 주세요.'
-        : '실측 예정으로 저장했습니다. 실측을 마치면 주문 화면에서 "실측 끝 · 도면 요청"을 눌러 주세요.');
-      return;
+        : '실측 예정으로 저장했습니다. 실측을 마치면 주문 화면에서 "실측 끝 · 도면 요청"을 눌러 주세요.';
     }
-    if (!url) return;
+    if (!url) return '';
     try {
       await request(url, 'POST', { kind: 'measurement' });
     } catch (err) {
-      window.alert('영발방에 보내지 못했습니다: ' + err.message + '\n주문 화면의 "영발 PUSH"로 다시 보내 주세요.');
+      // 답만 끊기고 영발은 나갔을 수 있다 — 실제로 어떻게 됐는지 서버에 물어 그 글을 보인다.
+      try { return (await request(url, 'GET')).failed_note; }
+      catch (e) { return '영발이 나갔는지 확인하지 못했습니다. 본사에 영발을 받았는지 물어봐 주세요.\n안 나갔으면 주문 화면에서 "영발 PUSH"를 눌러 주세요.'; }
     }
+    return hasFailedFiles ? '영발은 먼저 보냈습니다. 빠진 실측 사진은 다시 올린 뒤 주문 화면에서 "영발 PUSH"를 한 번 더 눌러야 영발방에 보입니다.' : '';
   }
 
   /** "실측 끝 · 도면 요청" — 서버가 조건을 다시 보고, 넘기면 영발방으로 한 번 보낸다. */

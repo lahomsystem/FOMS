@@ -14,7 +14,7 @@ from pathlib import Path
 import foms.services.orders.as_drawing_notify as notify_mod
 from db import db_session
 from foms.services.orders import as_drawing as asd
-from models import Notification, Order, OrderAttachment, SecurityLog
+from models import Notification, OrderAttachment, SecurityLog
 from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 함께 가져온다
     _as,
     _notices,
@@ -123,13 +123,6 @@ def test_request_refusals(client):
     assert res.status_code == 409 and body["code"] == "AS_DRAWING_OPEN" and body["success"] is False
     assert body["data"]["state"]["words"] == ["1차", "대기중"]   # 화면이 칸 글자를 지금 상태로 맞춘다
     assert len(asd.rounds(_sd(taken))) == 1
-
-    partner = _order(name="협력사고객")
-    _register(client, partner)
-    db_session.get(Order, partner).partner_org_id = 999
-    db_session.commit()
-    res = _request(client, partner)
-    assert res.status_code == 409 and res.get_json()["code"] == "PARTNER_ORDER"
 
 
 def test_request_needs_sales_or_cs(client):

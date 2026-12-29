@@ -45,7 +45,7 @@ from foms.services.drawing_confirm_cleanup import exclude_superseded_drawing_row
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.channel_manager_room import resolve_manager_room
 from foms.services.orders.as_log import decorate_entry
-from foms.services.channel_client import is_configured
+from foms.services.channel_client import is_configured, may_have_been_sent
 from foms.services.channel_draft_push import _infer_mime
 from foms.services.channel_dispatch import dispatch_order_event
 from foms.services.channel_policy import (
@@ -489,6 +489,11 @@ def _manager_room_stop_message(db, order) -> str | None:
     return None
 
 
+def _maybe_sent(delivered: bool, exc: Exception) -> dict[str, bool]:
+    """실패 답에 덧붙일 표시 — 글은 이미 들어갔을 수 있다(기록만 실패했거나 답을 못 받았다)."""
+    return {'maybe_sent': True} if delivered or may_have_been_sent(exc) else {}
+
+
 def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = None) -> tuple[dict, int]:
     """수동 채널톡 PUSH 한 건(글 · 첨부 고르기 → 전송 → 이력 · 감사 기록). ERP 라우트와 협력사 API 가 같이 쓴다.
 
@@ -504,8 +509,9 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
         pushed_by_name: 이력에 남길 보낸 사람 표시명(없으면 ``actor.name``).
 
     Returns:
-        (응답 본문 dict, HTTP 상태).
+        (응답 본문 dict, HTTP 상태). 실패했지만 글은 이미 들어갔을 수 있으면 본문에 ``maybe_sent: True`` 를 싣는다.
     """
+    delivered = False
     try:
         order_id = payload.get('order_id')
         text = (payload.get('text') or '').strip()
@@ -577,6 +583,7 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
                 'message': _PUSH_SLOT_BUSY_MESSAGE,
                 'error': 'push_in_progress',
             }, 409
+        db.refresh(order)  # 자리를 잡기 전에 읽은 이력으로 판정하면, 방금 나간 글이 또 나간다
 
         # AS 는 본문과 "다시 보내기인가"를 한 함수로 정한다 — 미리 보기와 같은 글 · 같은 판정.
         as_verdict = None
@@ -773,6 +780,7 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
             raise_on_error=True
         )
         _ensure_dispatch_sent(result, push_kind)
+        delivered = True
 
         # 도면방 PUSH 는 담당자 개인 도면방에도 같은 본문·같은 첨부로 함께 나간다.
         # 개인방을 못 찾거나 그쪽 전송이 실패해도 공용방 전송은 이미 끝났으므로
@@ -845,12 +853,14 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
         # 채널톡 API 레벨 오류 (토큰 발급 실패, API 거부 등)
         err_msg = str(e)
         logger.error("[채널톡 수동푸쉬] RuntimeError: %s", err_msg)
-        return {'success': False, 'message': f'채널톡 API 오류: {err_msg}', 'error': err_msg}, 502
+        return {'success': False, 'message': f'채널톡 API 오류: {err_msg}', 'error': err_msg,
+                **_maybe_sent(delivered, e)}, 502
 
     except Exception as e:
         err_msg = str(e)
         logger.error("[채널톡 수동푸쉬] 예외: %s\n%s", err_msg, traceback.format_exc())
-        return {'success': False, 'message': f'서버 오류: {err_msg}', 'error': err_msg}, 500
+        return {'success': False, 'message': f'서버 오류: {err_msg}', 'error': err_msg,
+                **_maybe_sent(delivered, e)}, 500
 
 
 
