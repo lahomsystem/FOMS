@@ -57,6 +57,19 @@ def test_single_owner_steps_run_on_shard_one_only() -> None:
         assert "matrix.shard == 1" in if_line, name
 
 
+def test_frontend_parts_cover_every_test_and_stay_out_of_the_server_shards() -> None:
+    """화면 코드 시험은 따로 도는 job 이 몫으로 나눠 맡는다. 몫의 수와 --shard 의 뒤 숫자가 어긋나면 일부 시험이 조용히 빠지고,
+    서버 시험 조각이 다시 떠맡으면 그 조각만 25분 제한에 걸린다(2026-12-29)."""
+    job, _, server = _ci_text().partition("\n  frontend:\n")[2].partition("\n  test:\n")
+    parts = re.search(r"^\s+part: \[([\d,\s]+)\]\s*$", job, re.MULTILINE)
+    assert parts and server
+    count = len(parts.group(1).split(","))
+    assert [int(part) for part in parts.group(1).split(",")] == list(range(1, count + 1))
+    assert f"run: npm test -- --shard=${{{{ matrix.part }}}}/{count}\n" in job
+    assert "run: npm run build\n" in job
+    assert "npm " not in "\n".join(line for line in server.splitlines() if not line.lstrip().startswith("#"))
+
+
 def _test_files() -> list[str]:
     """본 스위트가 모으는 파일 — ci.yml `Run tests` 의 --ignore 와 같게 tests/visual·harness 를 뺀다."""
     return sorted(

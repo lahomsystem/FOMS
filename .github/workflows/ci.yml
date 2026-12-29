@@ -22,6 +22,39 @@ permissions:
   contents: read
 
 jobs:
+  # 화면 코드의 타입 확인 · 빌드 · 시험. 전에는 test (1) 이 서버 시험에 더해 이것까지 맡아 25분 제한에 걸렸다(2026-12-29).
+  # 시험은 파일 단위로 나눈다. Vitest 가 파일 길의 해시로 나누므로 어느 몫에서도 빠지거나 겹치지 않는다.
+  # 몫의 수를 바꾸면 아래 --shard 의 뒤 숫자도 함께 바꾼다(tests/domains/test_ci_shard_contract.py 가 본다).
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+    - uses: actions/checkout@v4
+
+    # 배포 이미지와 같은 Node 를 쓴다.
+    - name: Set up Node 24
+      uses: actions/setup-node@v4
+      with:
+        node-version: "24"
+        cache: 'npm'
+
+    - name: Install frontend packages
+      run: npm ci
+
+    # 시험이 빌드 결과를 읽지 않으므로 1번 몫만 돈다.
+    - name: Build frontend (type check, bundle)
+      if: matrix.part == 1
+      run: npm run build
+
+    # 빌드가 깨져도 시험은 돌려, 깨진 것을 한 번에 다 본다.
+    - name: Test frontend (Vitest)
+      if: ${{ !cancelled() }}
+      run: npm test -- --shard=${{ matrix.part }}/3
+
   test:
     runs-on: ubuntu-latest
     # CI-TIMEOUT-01: 실측 median 14.1분 / max 15.4분. P0-1 이후 약 5분이 되므로 여유는 더 커진다.
@@ -82,21 +115,6 @@ jobs:
     - name: Run ruff (unused code and undefined names)
       if: matrix.shard == 1
       run: python -m ruff check .
-
-    # 배포 이미지와 같은 Node 로 타입을 확인하고 빌드한다. 시험이 빌드 결과를 읽지 않으므로 1번 조각만 돈다.
-    - name: Set up Node 24
-      if: matrix.shard == 1
-      uses: actions/setup-node@v4
-      with:
-        node-version: "24"
-        cache: 'npm'
-
-    - name: Build and test frontend (type check, bundle, Vitest)
-      if: matrix.shard == 1
-      run: |
-        npm ci
-        npm run build
-        npm test
 
     # CI-DOCSCOPE-01: 문서만 바뀐 커밋이 최근 100 런 중 44 건이었다. 그 커밋에도
     # 6,000+ 개 전체 스위트가 통째로 돌았다.
