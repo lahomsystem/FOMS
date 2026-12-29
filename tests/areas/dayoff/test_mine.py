@@ -127,8 +127,20 @@ def test_한_달에_네_번째_날부터_알려_준다(pair) -> None:
 def test_취소(pair) -> None:
     answers = pair(_history, [_cancel(1), _cancel(1), _cancel(2), _cancel(3), _cancel(4), _cancel(5), _cancel(99),
                               _cancel(5, OTHER)])
-    assert _statuses(answers) == [200, 200, 409, 409, 200, 403, 404, 200]
+    assert _statuses(answers) == [200, 200, 200, 409, 200, 403, 404, 200]
     assert [json.loads(answers[n][1])["data"]["replayed"] for n in (0, 1, 4)] == [False, True, True]
+
+
+def test_받은_휴무를_취소하면_출고_설정에서도_빠진다(pair) -> None:
+    def seed() -> None:
+        add_settings()
+        add_request(1, ["2026-12-15", MY_OFF], status="APPROVED")
+        add_request(1, ["2026-12-01"], status="APPROVED")
+
+    answers = pair(seed, [_cancel(1), _cancel(1), _cancel(2), Call(ME, "GET", MINE)])
+    assert _statuses(answers) == [200, 409, 409, 200]
+    assert json.loads(answers[0][1])["data"]["request"]["dates"] == ["2026-12-15"]
+    assert json.loads(answers[3][1])["data"]["off_dates"] == []
 
 
 @pytest.mark.parametrize("name, call", [("create_request", _ask(["2026-12-25"])), ("cancel_request", _cancel(1))])

@@ -208,7 +208,7 @@ def test_reject_needs_reason(world, notices):
     assert _setting().version == 3 and notices == [(req_id, "REJECTED")]
 
 
-def test_cancel_only_owner_and_only_waiting(world):
+def test_cancel_only_owner_and_not_finished(world):
     client = world["client"]
     _ask(client, [_d(9)])
     req_id = db_session.query(InstallerDayoffRequest).one().id
@@ -218,12 +218,62 @@ def test_cancel_only_owner_and_only_waiting(world):
     login_user(client, world["me"])
     res = client.post(f"/api/construction/dayoff/{req_id}/cancel", headers=H)
     assert res.status_code == 200 and res.get_json()["data"]["request"]["status"] == "CANCELED"
-    # 처리된 신청은 취소하지 못한다.
+    # 안 된다고 한 신청은 취소하지 못한다.
     _ask(client, [_d(30)])
     other_id = db_session.query(InstallerDayoffRequest).filter_by(status="WAITING").one().id
-    svc.approve_request(db_session, request_id=other_id, actor_user_id=world["shipper"].id)
+    svc.reject_request(db_session, request_id=other_id, actor_user_id=world["shipper"].id, reason="물량 많음")
     db_session.commit()
     assert client.post(f"/api/construction/dayoff/{other_id}/cancel", headers=H).status_code == 409
+
+
+def _approved(dates: list[str], user_id: int) -> int:
+    req = InstallerDayoffRequest(user_id=user_id, worker_name=ME, dates=dates, status="APPROVED")
+    db_session.add(req)
+    db_session.commit()
+    return req.id
+
+
+def test_cancel_approved_removes_off_dates_from_shipment_settings(app, client):
+    """받은 휴무를 취소하면 출고 설정에서도 그 날짜만 빠지고, 그날을 다시 신청할 수 있다(사장님 12-29)."""
+    kept = _d(40)  # 출고 담당이 설정에서 바로 넣은 휴무
+    _settings(my_off=[_d(3), _d(20), kept])
+    me = _user(ME)
+    req_id = _approved([_d(3), _d(20)], me.id)  # 7일 안으로 들어온 날도 취소된다
+    login_user(client, _user(OTHER))
+    assert client.post(f"/api/construction/dayoff/{req_id}/cancel", headers=H).status_code == 403
+    assert _worker(ME)["off_dates"] == [_d(3), _d(20), kept]
+    login_user(client, me)
+    res = client.post(f"/api/construction/dayoff/{req_id}/cancel", headers=H)
+    assert res.status_code == 200 and res.get_json()["data"]["request"]["status"] == "CANCELED"
+    assert _worker(ME)["off_dates"] == [kept] and _setting().version == 4
+    assert _worker(OTHER)["off_dates"] == [OTHER_OFF]
+    assert db_session.query(SecurityLog).filter(SecurityLog.message.contains("source=INSTALLER_DAYOFF_CANCEL")).count() == 1
+    again = client.post(f"/api/construction/dayoff/{req_id}/cancel", headers=H)
+    assert again.get_json()["data"]["replayed"] is True and _setting().version == 4
+    assert _ask(client, [_d(20)]).status_code == 201
+
+
+def test_cancel_approved_keeps_past_days(app, client):
+    """지난 휴무는 이미 쉰 날이라 남기고 오늘부터의 날만 뺀다."""
+    _settings(my_off=[_d(-2), _d(0), _d(5)])
+    me = _user(ME)
+    req_id = _approved([_d(-2), _d(0), _d(5)], me.id)
+    login_user(client, me)
+    req = client.post(f"/api/construction/dayoff/{req_id}/cancel", headers=H).get_json()["data"]["request"]
+    assert (req["status"], req["dates"]) == ("APPROVED", [_d(-2)])
+    assert _worker(ME)["off_dates"] == [_d(-2)]
+    res = client.post(f"/api/construction/dayoff/{req_id}/cancel", headers=H)
+    assert res.status_code == 409 and res.get_json()["error"] == "이미 지난 휴무는 취소할 수 없습니다."
+
+
+def test_cancel_approved_when_shipment_already_removed_it(app, client):
+    """출고 담당이 먼저 뺀 날이어도 취소는 되고, 바뀐 것이 없으니 버전은 그대로다."""
+    _settings(my_off=[])
+    me = _user(ME)
+    req_id = _approved([_d(9)], me.id)
+    login_user(client, me)
+    assert client.post(f"/api/construction/dayoff/{req_id}/cancel", headers=H).status_code == 200
+    assert _setting().version == 3
 
 
 def test_construction_user_cannot_approve_or_list(world):

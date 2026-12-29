@@ -44,6 +44,7 @@ MSG_TAKEN = "{days}은 이미 쉬는 날이거나 신청해 둔 날입니다."
 MSG_NOT_FOUND = "휴무 신청을 찾을 수 없습니다."
 MSG_NOT_OWNER = "본인이 낸 신청만 취소할 수 있습니다."
 MSG_NOT_WAITING = "이미 처리된 신청입니다."
+MSG_PAST = "이미 지난 휴무는 취소할 수 없습니다."
 MSG_NEED_REASON = "안 되는 까닭을 적어 주세요."
 MSG_WORKER_GONE = "출고 설정 시공자 목록에 {name} 님이 없습니다. 시공자 이름을 먼저 확인해 주세요."
 MSG_MONTH_WARN = "이번 달 휴무가 {n}번이 됩니다. 물량 배정에 불리하실 수 있습니다."
@@ -302,18 +303,31 @@ def _locked_request(db: Any, request_id: int) -> InstallerDayoffRequest:
     return req
 
 
-def cancel_request(db: Any, *, request_id: int, actor: Any) -> tuple[InstallerDayoffRequest, bool]:
-    """본인이 기다리는 신청을 취소한다. 이미 취소된 것을 다시 누르면 그대로 돌려준다(``replayed=True``).
+def cancel_request(db: Any, *, request_id: int, actor: Any,
+                   today: Optional[datetime.date] = None) -> tuple[InstallerDayoffRequest, bool]:
+    """본인 신청을 취소한다. 받은 휴무면 출고 설정 휴무일에서도 뺀다. 이미 취소된 것은 그대로(``replayed=True``).
+
+    받은 휴무 가운데 지난 날은 이미 쉰 날이라 남긴다. 그런 날이 있으면 신청은 지난 날만 든 채 ``APPROVED`` 로 남는다.
 
     Raises:
-        DayoffError: 없음(404) · 남의 신청(403) · 이미 처리됨(409).
+        DayoffError: 없음(404) · 남의 신청(403) · 안 됨으로 끝났거나 모두 지난 휴무(409).
     """
     req = _locked_request(db, request_id)
     if req.user_id != getattr(actor, "id", None):
         raise DayoffError(MSG_NOT_OWNER, 403)
     if req.status == CANCELED:
         return req, True
-    if req.status != WAITING:
+    if req.status == APPROVED:
+        first = (today or get_today_kst()).isoformat()
+        past = [str(d) for d in req.dates or [] if str(d) < first]
+        coming = [str(d) for d in req.dates or [] if str(d) >= first]
+        if not coming:
+            raise DayoffError(MSG_PAST, 409)
+        _remove_off_dates(db, worker_name=req.worker_name, dates=coming, actor_user_id=actor.id)
+        if past:
+            req.dates = past
+            return req, False
+    elif req.status != WAITING:
         raise DayoffError(MSG_NOT_WAITING, 409)
     req.status = CANCELED
     req.decided_by_user_id = actor.id
@@ -352,6 +366,27 @@ def _add_off_dates(db: Any, *, worker_name: str, dates: list[str], actor_user_id
         f"SHIPMENT_REFERENCE_UPDATE key={ERP_SHIPMENT_SETTINGS_KEY} version={version} "
         f"source=INSTALLER_DAYOFF_APPROVE worker={entry['name']}")))
     return version
+
+
+def _remove_off_dates(db: Any, *, worker_name: str, dates: list[str], actor_user_id: Optional[int]) -> None:
+    """출고 설정 줄을 잠그고 그 기사님 ``off_dates`` 에서만 날짜를 뺀 뒤 버전 +1.
+
+    출고 담당이 이미 뺐거나 시공자 목록에서 지운 이름이면 뺄 것이 없으니 그대로 둔다.
+    """
+    stored = locked_setting(db, ERP_SHIPMENT_SETTINGS_KEY)
+    value = stored.value if isinstance(stored.value, dict) else {}
+    target = norm_name(worker_name)
+    entry = next((w for w in value.get("construction_workers") or []
+                  if isinstance(w, dict) and norm_name(w.get("name")) == target), None)
+    before = normalize_off_dates(list(entry.get("off_dates") or [])) if entry is not None else []
+    after = sorted(set(before) - set(dates))
+    if entry is None or len(after) == len(set(before)):
+        return
+    entry["off_dates"] = after
+    write_setting(db, ERP_SHIPMENT_SETTINGS_KEY, value, expected_version=stored.version)
+    db.add(SecurityLog(user_id=actor_user_id, message=(
+        f"SHIPMENT_REFERENCE_UPDATE key={ERP_SHIPMENT_SETTINGS_KEY} version={stored.version + 1} "
+        f"source=INSTALLER_DAYOFF_CANCEL worker={entry['name']}")))
 
 
 def approve_request(db: Any, *, request_id: int, actor_user_id: Optional[int]) -> tuple[InstallerDayoffRequest, bool]:

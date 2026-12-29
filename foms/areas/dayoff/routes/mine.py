@@ -16,6 +16,11 @@ from foms.areas.dayoff.service.requests import (
     worker_view,
 )
 from foms.core.auth import log_access
+from foms.core.cache import (
+    DASHBOARD_FAMILY_ORDERS,
+    DASHBOARD_FAMILY_SHIPMENT,
+    invalidate_dashboard_families,
+)
 from foms.core.db import get_db
 
 logger = logging.getLogger("foms.api.construction.dayoff")
@@ -28,6 +33,14 @@ def current_user() -> Any:
     """로그인한 사람(요청 앞단 :mod:`foms.platform.http` 가 붙인 ``g.current_user``). 없거나 쉬는 계정이면 None."""
     user = getattr(g, "current_user", None)
     return None if user is None or getattr(user, "is_active", None) is False else user
+
+
+def _invalidate_caches() -> None:
+    """받은 휴무가 빠진 뒤 출고 화면 캐시 비우기(실패는 로그만)."""
+    try:
+        invalidate_dashboard_families(DASHBOARD_FAMILY_SHIPMENT, DASHBOARD_FAMILY_ORDERS)
+    except Exception:
+        logger.warning("[INSTALLER_DAYOFF] cache invalidate failed", exc_info=True)
 
 
 def dayoff_view():
@@ -65,7 +78,7 @@ def dayoff_create():
 
 
 def dayoff_cancel(request_id: int):
-    """본인이 기다리는 신청 취소(이미 취소한 것은 그대로 돌려준다)."""
+    """본인 신청 취소 — 받은 휴무면 출고 설정에서도 빠진다(이미 취소한 것은 그대로 돌려준다)."""
     user = current_user()
     if user is None:
         return fail(401, MSG_LOGIN)
@@ -80,6 +93,8 @@ def dayoff_cancel(request_id: int):
         db.rollback()
         logger.exception("[INSTALLER_DAYOFF] cancel failed id=%s", request_id)
         return fail(500, "취소하지 못했습니다. 잠시 뒤 다시 해 주세요.")
+    if not replayed:
+        _invalidate_caches()
     log_access(f"휴무 신청 취소 {req.worker_name}", int(user.id), action="INSTALLER_DAYOFF_CANCEL",
                target_type="installer_dayoff", target_id=request_id, detail={"replayed": replayed})
     return ok({"request": request_view(req), "replayed": replayed})

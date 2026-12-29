@@ -1,8 +1,9 @@
 /** 휴무 신청 창. 달력에서 쉴 날을 골라 신청한다. */
 import { html, setHtml } from '../../shell/html';
 import { calendarCells, MANY_DAYS, sumLine, sumOf } from './calendar';
+import { cancelDayoff } from './cancel';
 import type { DayoffBook, DayoffInfo } from './data';
-import { sendRequest } from './data';
+import { requestOn, sendRequest } from './data';
 import { monthNumber, monthOf, phoneToday } from '../days';
 import { closeLayers, layerBody, openLayer, showProblem, showToast } from './layers';
 
@@ -30,8 +31,8 @@ const FORM = html`<div class="fdo-mhead"><button type="button" data-fdo-mon="-1"
   <div class="fdo-spacer"></div>
   <button type="button" class="fdo-btn" data-fdo-go>휴무 신청하기</button>`;
 
-/** 고를 수 없는 칸. */
-const FIXED = ['is-lock', 'is-done', 'is-wait'];
+/** 이미 받은 휴무이거나 신청해 둔 칸. */
+const TAKEN = ['is-done', 'is-wait'];
 
 export class RequestSheet {
   private picks: string[] = [];
@@ -52,10 +53,10 @@ export class RequestSheet {
 
   press(target: Element): void {
     if (!target.closest('[data-fdo-layer="sheet"]')) return;
-    const day = target.closest('[data-fdo-d]');
+    const day = target.closest<HTMLButtonElement>('[data-fdo-d]');
     const arrow = target.closest('[data-fdo-mon]');
     const submit = target.closest<HTMLButtonElement>('[data-fdo-go]');
-    if (day) this.toggle(day);
+    if (day) this.pressDay(day);
     else if (arrow) this.turnMonth(Number(arrow.getAttribute('data-fdo-mon')));
     else if (submit) void this.submit(submit);
     else if (target.closest('[data-fdo-mine]')) this.openMine();
@@ -93,13 +94,31 @@ export class RequestSheet {
     part('data-fdo-mtitle').textContent = `${year}년 ${month}월`;
     part<HTMLButtonElement>('data-fdo-mon="-1"').disabled = shown <= this.firstMonth;
     part<HTMLButtonElement>('data-fdo-mon="1"').disabled = shown >= this.lastMonth;
-    setHtml(part('data-fdo-sum'), sumLine(this.picks, sum));
+    setHtml(part('data-fdo-sum'), sumLine(this.picks, sum, info));
     part('data-fdo-warn').hidden = sum.total < MANY_DAYS;
   }
 
-  private toggle(cell: Element): void {
-    if (FIXED.some((name) => cell.classList.contains(name))) return;
+  private pressDay(cell: HTMLButtonElement): void {
     const day = cell.getAttribute('data-fdo-d') ?? '';
+    if (TAKEN.some((name) => cell.classList.contains(name))) void this.cancel(cell, day);
+    else if (!cell.classList.contains('is-lock')) this.toggle(day);
+  }
+
+  /** 고르던 날과 적던 말씀이 지워지지 않게 달력만 다시 그린다. */
+  private async cancel(cell: HTMLButtonElement, day: string): Promise<void> {
+    const { info } = this.book;
+    if (!info) return;
+    const request = requestOn(day, info);
+    if (!request) {
+      if (day >= (info.today ?? '')) showToast('출고 담당이 넣은 휴무입니다. 바꾸시려면 출고 담당에게 말씀해 주세요.', 4000);
+      return;
+    }
+    if (!await cancelDayoff(this.book, request, cell)) return;
+    if (this.book.info) this.paint();
+    else this.draw();
+  }
+
+  private toggle(day: string): void {
     this.picks = this.picks.includes(day) ? this.picks.filter((pick) => pick !== day) : [...this.picks, day].sort();
     this.paint();
   }

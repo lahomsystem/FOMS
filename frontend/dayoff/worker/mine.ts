@@ -1,10 +1,11 @@
-/** 내 휴무 목록. 달마다 묶어 보여 주고, 기다리는 신청은 취소할 수 있다. */
+/** 내 휴무 목록. 달마다 묶어 보여 주고, 기다리는 신청과 받은 휴무는 취소할 수 있다. */
 import type { Html } from '../../shell/html';
 import { html, NOTHING, setHtml } from '../../shell/html';
 import type { DayoffBook, DayoffInfo, DayoffRequest } from './data';
-import { sendCancel } from './data';
+import { cancelDayoff } from './cancel';
+import { canCancel } from './data';
 import { monthDay, weekdayName, yearMonth } from '../days';
-import { closeLayers, layerBody, openLayer, showProblem, showToast } from './layers';
+import { closeLayers, layerBody, openLayer, showProblem } from './layers';
 
 const BADGES = new Map([
   ['APPROVED', { name: 'fdo-b-ok', text: '받음' }],
@@ -42,35 +43,27 @@ function noteOf(request: DayoffRequest | null): string {
   return `${askedOn} 신청${request.memo ? ` · ${request.memo}` : ''}`;
 }
 
-function rowOf({ date, status, request }: Entry): Html {
+function rowOf({ date, status, request }: Entry, info: DayoffInfo): Html {
   const badge = BADGES.get(status);
   const note = noteOf(request);
   return html`<div class="fdo-row"><div class="fdo-dt">${monthDay(date)}(${weekdayName(date)})${note ? html`<small>${note}</small>` : NOTHING}</div>
     <span class="fdo-badge ${badge?.name}">${badge?.text}</span>
-    ${status === 'WAITING' ? html`<button type="button" class="fdo-pill" data-fdo-cancel="${request?.id}">취소</button>` : NOTHING}
+    ${canCancel(request, date, info) ? html`<button type="button" class="fdo-pill" data-fdo-cancel="${request?.id}">취소</button>` : NOTHING}
   </div>`;
 }
 
-function monthCard(month: string, entries: Entry[], today: string): Html {
+function monthCard(month: string, entries: Entry[], info: DayoffInfo): Html {
   const rows = entries.filter((entry) => yearMonth(entry.date) === month).sort((a, b) => a.date.localeCompare(b.date));
   // 지난 달은 가까운 날부터 보여 준다.
-  if (month < yearMonth(today)) rows.reverse();
-  return html`<div class="fdo-sec">${Number(month.slice(5, 7))}월</div><div class="fdo-card fdo-card--rows">${rows.map(rowOf)}</div>`;
+  if (month < yearMonth(info.today ?? '')) rows.reverse();
+  return html`<div class="fdo-sec">${Number(month.slice(5, 7))}월</div><div class="fdo-card fdo-card--rows">${rows.map((entry) => rowOf(entry, info))}</div>`;
 }
 
 function listOf(info: DayoffInfo): Html {
   const entries = entriesOf(info);
   if (!entries.length) return html`<div class="fdo-empty">아직 신청한 휴무가 없습니다.</div>`;
   const months = [...new Set(entries.map((entry) => yearMonth(entry.date)))].sort().reverse();
-  return html`${months.map((month) => monthCard(month, entries, info.today ?? ''))}`;
-}
-
-/** 여러 날을 한 번에 신청했으면 모두 함께 취소되므로, 묻는 글에 날짜를 다 적는다. */
-function cancelQuestion(days: string[]): string {
-  const names = days.map(monthDay).join(', ') || '이 날';
-  return days.length > 1
-    ? `같이 신청한 ${names}이 모두 취소됩니다. 취소할까요?`
-    : `${names} 휴무 신청을 취소할까요?`;
+  return html`${months.map((month) => monthCard(month, entries, info))}`;
 }
 
 export class MyDayoffs {
@@ -99,19 +92,9 @@ export class MyDayoffs {
   }
 
   private async cancel(button: HTMLButtonElement): Promise<void> {
-    if (button.disabled) return;
-    const id = button.getAttribute('data-fdo-cancel') ?? '';
-    const request = this.book.info?.requests?.find((one) => String(one.id) === id);
-    if (!window.confirm(cancelQuestion(request?.dates ?? []))) return;
-    button.disabled = true;
-    const problem = await sendCancel(id);
-    if (problem) {
-      button.disabled = false;
-      showToast(problem, 4000);
-      return;
-    }
-    showToast('휴무 신청을 취소했습니다.');
-    await this.book.load();
-    this.draw();
+    const id = button.getAttribute('data-fdo-cancel');
+    // 그새 사라진 신청도 보낸다. 서버가 안 되는 까닭을 알려 준다.
+    const request = this.book.info?.requests?.find((one) => String(one.id) === id) ?? { id: Number(id), status: 'WAITING' };
+    if (await cancelDayoff(this.book, request, button)) this.draw();
   }
 }

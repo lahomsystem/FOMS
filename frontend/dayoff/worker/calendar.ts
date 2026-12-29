@@ -2,7 +2,7 @@
 import type { Html } from '../../shell/html';
 import { html, NOTHING } from '../../shell/html';
 import type { DayoffInfo } from './data';
-import { monthCount, waitingDates } from './data';
+import { monthCount, requestOn, waitingDates } from './data';
 import { isoOf, monthDay, monthOf, WEEKDAYS, yearMonth } from '../days';
 
 /** 한 달에 이만큼 쉬면 물량 배정에 불리할 수 있다고 알린다. */
@@ -60,8 +60,11 @@ export function sumOf(month: number, info: DayoffInfo, picks: readonly string[])
 }
 
 /** 좁은 휴대폰에서 "이번 신청 2번" 같은 말이 두 줄로 갈리지 않게, 줄은 + 와 = 옆에서만 바뀐다. */
-export function sumLine(picks: readonly string[], sum: MonthSum): Html {
-  if (!picks.length) return html`쉴 날을 눌러 고르세요. 여러 날 골라도 됩니다.`;
+export function sumLine(picks: readonly string[], sum: MonthSum, info: DayoffInfo): Html {
+  if (!picks.length) {
+    const taken = [...info.off_dates ?? [], ...waitingDates(info)].some((date) => requestOn(date, info));
+    return html`쉴 날을 눌러 고르세요. 여러 날 골라도 됩니다.${taken ? html`<br>신청한 날을 누르면 취소할 수 있습니다.` : NOTHING}`;
+  }
   const approved = `이번 달 휴무: 받은 휴무 ${sum.approved}번`.replace(/ /g, '\u00a0');
   const waiting = `아직 안 받은 신청 ${sum.waiting}번`.replace(/ /g, '\u00a0');
   const picked = `이번 신청 ${sum.picked}번`.replace(/ /g, '\u00a0');

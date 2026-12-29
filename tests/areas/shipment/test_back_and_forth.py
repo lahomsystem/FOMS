@@ -118,7 +118,7 @@ def _wishes(_client: Any) -> list[Call]:
 
 #: 이름 → (씨앗을 넣고 보낼 요청을 주는 일, 옛 코드가 주는 상태 번호들).
 STORIES: dict[str, tuple[Callable[[Any], list[Call]], list[int]]] = {
-    "쉬는 날": (_dayoff, [201] * 4 + [200] * 11 + [409] + [200] * 3),
+    "쉬는 날": (_dayoff, [201] * 4 + [200] * 15),
     "출고 설정": (_settings, [200] * 5 + [409] + [200] * 5),
     "배정": (_assign, [200] * 8),
     "AS 추천": (_recommend, [200, 200]),

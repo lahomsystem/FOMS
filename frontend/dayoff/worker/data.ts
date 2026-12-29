@@ -73,6 +73,16 @@ export function waitingDates(info: DayoffInfo): string[] {
   return (info.requests ?? []).filter((request) => request.status === 'WAITING').flatMap((request) => request.dates ?? []);
 }
 
+/** 기다리는 신청은 언제나, 받은 휴무는 오늘부터의 날만 취소할 수 있다. 지난 휴무는 이미 쉰 날이라 남는다. */
+export function canCancel(request: DayoffRequest | null, date: string, info: DayoffInfo): boolean {
+  return request?.status === 'WAITING' || (request?.status === 'APPROVED' && date >= (info.today ?? ''));
+}
+
+/** 그날이 든 신청 가운데 취소할 수 있는 것. */
+export function requestOn(date: string, info: DayoffInfo): DayoffRequest | undefined {
+  return info.requests?.find((request) => canCancel(request, date, info) && request.dates?.includes(date));
+}
+
 /** 한 달의 받은 휴무와 기다리는 신청. 서버가 센 값이 없으면 날짜를 직접 센다. */
 export function monthCount(info: DayoffInfo, month: string): { approved: number; waiting: number } {
   const counted = info.month_counts?.[month];
