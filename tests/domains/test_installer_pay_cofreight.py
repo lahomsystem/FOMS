@@ -12,6 +12,7 @@ import pytest
 
 from db import db_session
 from models import InstallerPayEntry
+from tests.domains.test_auth_finance import _login, _make_user
 from tests.domains.test_installer_pay_coinstall import DAY, MONTH, URL, _order, ctx, mv  # noqa: F401 — ctx 는 pytest 가 쓴다
 
 
@@ -91,7 +92,9 @@ def test_partner_already_fixed_is_not_overwritten_without_asking(ctx):
 def test_partner_who_also_went_farther_keeps_own_freight(ctx, far):
     shared, farther = _order(), _order(workers=("나나",))
     far.update({shared: 90, farther: 200})
-    assert "freight_with" not in _days(ctx)["가가"]
+    days = _days(ctx)
+    assert all("freight_with" not in d for d in days.values())
+    assert [days[name]["freight_apart"] for name in ("가가", "나나")] == [["나나"], ["가가"]]   # 창이 '바뀌지 않는다'고 알린다
     _send(ctx, together="FIRST")
     assert _amounts() == {"가가": 70_000}
 
@@ -113,9 +116,30 @@ def test_unmeasured_day_keeps_partner_who_went_elsewhere(ctx, far):
 def test_people_at_different_houses_are_not_partners(ctx):
     _order(workers=("가가",))
     _order(workers=("나나",))
-    assert all("freight_with" not in d for d in _days(ctx).values())
+    assert all("freight_with" not in d and "freight_apart" not in d for d in _days(ctx).values())
     _send(ctx, together="FIRST")
     assert _amounts() == {"가가": 70_000}
+
+
+def test_partner_line_completed_by_two_people_is_marked_locked(ctx, app):
+    """같이 고칠 분의 그날 첫 줄이 두 분 체크로 잠겼으면 창이 미리 알 수 있게 표시하고, 이 사람만은 고칠 수 있다."""
+    _order()
+    line = _days(ctx)["나나"]["lines"][0]
+    second = app.test_client()
+    _login(second, _make_user("STAFF", "ACCOUNTING"))
+    tick = {"work_date": DAY, "worker_name": "나나", "order_id": line["order_id"], "item_ref": line["item_ref"],
+            "snapshot": {"item_name": line["item_name"], "units": line["units"], "amount": line["amount"]}}
+    assert ctx.post(f"{URL}/ticks", json=tick).status_code == 201
+    assert "locked" not in _days(ctx)["가가"]["freight_with"][0]   # 한 분만 체크한 줄은 잠기지 않는다
+    done = second.post(f"{URL}/ticks", json=tick)
+    assert done.status_code == 201, done.get_json()
+    days = _days(ctx)
+    assert days["가가"]["freight_with"][0]["locked"] is True and "locked" not in days["나나"]["freight_with"][0]
+    assert "확인 풀기" in _send(ctx, 409, together="FIRST")["error"]
+    _send(ctx, together="ONE")
+    assert _amounts() == {"가가": 70_000}
+    assert second.post(f"{URL}/ticks/{done.get_json()['data']['tick']['id']}/void", json={}).status_code == 200
+    assert "locked" not in _days(ctx)["가가"]["freight_with"][0]
 
 
 def test_old_request_without_together_stays_single(ctx):
