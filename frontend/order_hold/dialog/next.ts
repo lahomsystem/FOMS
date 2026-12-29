@@ -23,7 +23,7 @@ interface Move {
 function question({ completes, to }: Move): string {
   if (completes) return '완료하면 보류도 함께 끝납니다.';
   return to ? `그래도 ‘${to}’ 단계로 넘길까요? 보류한 채 넘기면 다음 단계에서도 보류로 보입니다.`
-    : '그래도 그대로 진행할까요? 보류한 채 진행하면 계속 보류로 보입니다.';
+    : '그래도 진행할까요? 보류한 채 진행하면 계속 보류로 보입니다.';
 }
 
 function buttons({ completes, to, canRelease }: Move): Html {

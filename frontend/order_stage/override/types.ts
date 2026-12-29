@@ -36,6 +36,8 @@ export interface StageAnswer {
   message?: string | null;
   error?: string | null;
   data?: StageData | null;
+  /** 보류한 주문이라 물었더니 그냥 닫았다. */
+  left_as_is?: boolean;
 }
 
 /** 단계 바꾸기 창을 열 때 넘기는 값. */

@@ -104,6 +104,10 @@ function codeOf({ data }: Reply): string {
 // 거절된 까닭을 사람 말로 띄운다. 409 는 코드를 보고 가른다. 다른 탭에서 먼저 고친 경우만
 // '다른 탭' 글을 쓰고, INVALID_STAGE 같은 나머지는 서버가 준 글을 그대로 보여 준다.
 function showFailure(reply: Reply): void {
+  if (reply.data?.left_as_is) { // 보류 창을 그냥 닫았다
+    showError('');
+    return;
+  }
   const code = codeOf(reply);
   if (ERROR_MESSAGES[code]) {
     showError(ERROR_MESSAGES[code]);

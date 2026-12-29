@@ -11,6 +11,8 @@ export interface Answer {
   error?: unknown;
   code?: string;
   data?: unknown;
+  /** 보류한 주문이라 물었더니 그냥 닫았다. */
+  left_as_is?: boolean;
 }
 
 interface OverrideScript {

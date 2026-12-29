@@ -24,9 +24,15 @@ function setBusy(button: HTMLButtonElement | null, busy: boolean): void {
   else button.removeAttribute('data-busy');
 }
 
+interface Completed {
+  data?: unknown;
+  /** 보류한 주문이라 물었더니 그냥 닫았다. */
+  left_as_is?: boolean;
+}
+
 /** 서버가 적은 까닭을 그대로 보인다. 창을 연 뒤 제품이나 기록이 바뀌었으면 목록만 다시 읽고 까닭은 남겨 둔다. */
-function showRefusal(sheet: HTMLElement, orderId: string, result: SendResult<object>): void {
-  showError(sheet, failureText(result) || '완료 처리에 실패했습니다.');
+function showRefusal(sheet: HTMLElement, orderId: string, result: SendResult<Completed>): void {
+  showError(sheet, result.data.left_as_is ? '' : failureText(result) || '완료 처리에 실패했습니다.');
   setBusy(sheet.querySelector<HTMLButtonElement>(COMPLETE), false);
   refreshGate(sheet);
   if (isStaleVisit(result.data)) showVisitItems(sheet, orderId);
@@ -40,7 +46,7 @@ export async function submitComplete(sheet: HTMLElement, close: () => void): Pro
   setBusy(sheet.querySelector<HTMLButtonElement>(COMPLETE), true);
   showError(sheet, '');
   const body = extendVisitBody(sheet, orderId, { completion_note: note });
-  const result = await send<{ data?: unknown }>(orderUrl(orderId, 'construction/complete'), jsonPost(body));
+  const result = await send<Completed>(orderUrl(orderId, 'construction/complete'), jsonPost(body));
   if (!result.ok) {
     showRefusal(sheet, orderId, result);
     return;

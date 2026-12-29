@@ -10,7 +10,7 @@ const PAGE = `<div class="card-header hd-head" data-hold-order="7"><div>ERP Orde
   <input id="erp-construction-date" value="2027-01-15"><textarea id="memo">적던 글</textarea>
   <div id="erp-items"><div class="erp-item-row" data-item-uid="a"><input data-erp="construction_date" value="2027-01-15"></div>
   <div class="erp-item-row" data-item-uid="b"><input data-erp="construction_date" value="2027-01-30"></div></div>
-  <select id="erp-workflow-stage"><option value="CONFIRM">고객컨펌</option><option value="PRODUCTION">생산</option><option value="CONSTRUCTION">시공</option><option value="CS">CS</option></select>`;
+  <select id="erp-workflow-stage"><option value="CONFIRM">고객컨펌</option><option value="PRODUCTION">생산</option><option value="CONSTRUCTION">시공</option><option value="CS">CS</option><option value="COMPLETED">완료</option></select>`;
 const page = window as unknown as Record<string, unknown>;
 
 let server: Server;
@@ -25,7 +25,11 @@ async function openOrder(order: OrderHold): Promise<void> {
   server.on(`GET ${URL}`, () => json({ success: true, data: order }));
   heard = vi.fn<() => void>();
   stage().addEventListener('change', heard);
-  // 문서에 한 번만 거는 스크립트라 시험마다 새로 읽고, 앞 시험이 건 듣기는 뗀다.
+  await runMain();
+}
+
+/** 문서에 한 번만 거는 스크립트라 시험마다 새로 읽고, 앞 시험이 건 듣기는 뗀다. */
+async function runMain(): Promise<void> {
   vi.resetModules();
   const add = vi.spyOn(document, 'addEventListener');
   await import('../../../frontend/order_hold/main');
@@ -76,6 +80,35 @@ describe('주문 화면의 보류 자리', () => {
   });
 });
 
+describe('협력사 주문 화면', () => {
+  // 휴대폰 머리와 PC 머리가 한 문서에 함께 있고 하나는 숨어 있다.
+  const head = (name: string): string => `<div class="${name}" data-hold-order="7"><span data-hold-mark hidden></span><div data-hold-now hidden></div><span data-hold-button hidden></span></div>`;
+  const PARTNER_URL = '/api/partner/orders/7/hold';
+
+  it('두 머리를 똑같이 채우고, 보이는 단추로 돌아온다. 주문을 다시 읽지 않는다', async () => {
+    const order = anOrder();
+    openPage(`${head('phone')}${head('pc')}`, 'partner');
+    server.on(`GET ${PARTNER_URL}`, () => json({ success: true, data: order }));
+    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function seen(this: Element) {
+      return (this.closest('.phone') ? [] : [{}]) as unknown as DOMRectList;
+    });
+    await runMain();
+    expect(document.querySelectorAll('[data-hold-do="hold"]')).toHaveLength(2);
+    need(document.body, '.pc [data-hold-do]').click();
+    await settled();
+    pickReason('고객이 시공을 미룸');
+    pick('#hd-chk', '2027-01-05');
+    server.on(`POST ${PARTNER_URL}`, () => json({ success: true, data: anOrder({ version: 5, hold: HOLD, construction: { ...order.construction, date: '' } }) }));
+    await press('ok');
+    for (const name of ['.phone', '.pc']) {
+      expect(textOf(document.body, `${name} [data-hold-button]`)).toBe('보류 풀기');
+      expect(textOf(document.body, `${name} [data-hold-now]`)).toContain('자재가 안 들어옴');
+    }
+    expect(document.activeElement).toBe(need(document.body, '.pc [data-hold-do]'));
+    expect(server.sentTo('GET /api/orders/7/structured')).toEqual([]);
+  });
+});
+
 describe('본공정 단계', () => {
   const choose = (value: string): void => {
     stage().value = value;
@@ -106,6 +139,21 @@ describe('본공정 단계', () => {
     expect(follow).toHaveBeenCalledWith(7, { base_mutation_version: 3, mutation_version: 4 });
     expect(textOf(document.body, '.hd-toast')).toBe('보류를 풀고 ‘시공’ 단계로 넘겼습니다.');
     expect(textOf(document.body, '[data-hold-button]')).toBe('보류');
+  });
+
+  it('전용 단추로만 넘기는 고객컨펌에서는 묻지 않는다', async () => {
+    await openOrder(anOrder({ hold: HOLD, stage: 'CONFIRM' }));
+    choose('PRODUCTION');
+    expect([dialog(), stage().value, heard.mock.calls.length]).toEqual([null, 'PRODUCTION', 1]);
+  });
+
+  it('CS 는 완료 주소로 보낸다', async () => {
+    await openOrder(anOrder({ hold: HOLD, stage: 'CS' }));
+    choose('COMPLETED');
+    server.on('POST /api/orders/7/cs/complete', () => json({ success: true }));
+    await press('release');
+    expect(server.sentTo('POST /api/orders/7/cs/complete')[0]?.body).toEqual({ hold_choice: 'release' });
+    expect(stage().value).toBe('COMPLETED');
   });
 
   it('서버가 막으면 까닭을 창 안에 보이고 단계는 그대로다', async () => {

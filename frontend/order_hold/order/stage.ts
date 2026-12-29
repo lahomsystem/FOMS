@@ -8,22 +8,31 @@ import type { Choice, OrderHold } from '../lib/types';
 import { changeFields, followVersion, showStage, stageField } from './page';
 import { drawSlot, shownOrder } from './slot';
 
-/** 단계마다 바로 다음 단계와 그 이름. */
+/**
+ * 단계마다 바로 다음 단계와 그 이름. 도면과 고객컨펌에서는 도면과 승인을 확인하는 전용 단추로만 넘길 수 있어 여기서 묻지 않는다.
+ * 그 단추를 누르면 그때 묻는다.
+ */
 const NEXT: Record<string, readonly [string, string]> = {
-  RECEIVED: ['MEASURE', '실측'], MEASURE: ['DRAWING', '도면'], DRAWING: ['CONFIRM', '고객컨펌'], CONFIRM: ['PRODUCTION', '생산'],
+  RECEIVED: ['MEASURE', '실측'], MEASURE: ['DRAWING', '도면'],
   PRODUCTION: ['CONSTRUCTION', '시공'], CONSTRUCTION: ['CS', 'CS'], CS: ['COMPLETED', '완료'],
 };
 
+/** 넘기는 주소와 보낼 내용. 완료는 CS 완료 주소로만 할 수 있다. */
+const requestFor = (orderId: number, status: string, choice: Choice): [string, object] => (status === 'COMPLETED'
+  ? [`/api/orders/${orderId}/cs/complete`, { hold_choice: choice }]
+  : ['/api/update_order_status', { order_id: orderId, status, hold_choice: choice }]);
+
 /** 넘긴다. 막혔으면 그 까닭을, 넘겼으면 빈 글을 돌려준다. */
 async function move(orderId: number, status: string, choice: Choice): Promise<string> {
+  const [url, body] = requestFor(orderId, status, choice);
   try {
-    const response = await fetch('/api/update_order_status', {
+    const response = await fetch(url, {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ order_id: orderId, status, hold_choice: choice }),
+      body: JSON.stringify(body),
     });
-    const body = await response.json().catch(() => null) as Envelope<unknown> | null;
-    if (response.ok && body?.success) return '';
-    return reasonText(body?.message) || reasonText(body?.error) || `단계를 넘기지 못했습니다. 잠시 뒤 다시 해 주세요. (${response.status})`;
+    const answer = await response.json().catch(() => null) as Envelope<unknown> | null;
+    if (response.ok && answer?.success) return '';
+    return reasonText(answer?.message) || reasonText(answer?.error) || `단계를 넘기지 못했습니다. 잠시 뒤 다시 해 주세요. (${response.status})`;
   } catch {
     return '인터넷 연결이 끊겨 단계를 넘기지 못했습니다. 다시 눌러 주세요.';
   }

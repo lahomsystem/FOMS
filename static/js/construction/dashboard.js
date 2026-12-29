@@ -718,6 +718,9 @@
           return;
         }
         window.location.href = '/erp/construction/dashboard';
+      } else if (data && data.left_as_is) {  // 보류 창을 그냥 닫았다
+        if (statusEl) statusEl.innerHTML = '';
+        releaseCompleteBtn();
       } else {
         // 요건 미충족이면 "무엇이 없어서 막혔는지" 를 사람 말로 붙이고, 곧바로 채울 수 있는
         // 길(완료 준비 시트)을 준다 — 코드만 보여 주는 막다른 길을 만들지 않는다.

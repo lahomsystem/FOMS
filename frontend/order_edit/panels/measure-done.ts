@@ -16,6 +16,8 @@ interface ApproveReply {
   message?: string;
   error?: string;
   auto_transitioned?: boolean;
+  /** 보류한 주문이라 물었더니 그냥 닫았다. */
+  left_as_is?: boolean;
 }
 
 /** 방금 저장했으니 다시 저장하지 않고 보낸다. changeNote 가 있으면 다시 보내는 것이다. */
@@ -52,18 +54,21 @@ async function readApproveReply(res: Response): Promise<ApproveReply> {
   }
 }
 
-async function approveToDrawing(orderId: string): Promise<void> {
+/** 도면 단계로 넘긴다. 보류 창을 그냥 닫아 넘기지 않았으면 거짓을 준다. */
+async function approveToDrawing(orderId: string): Promise<boolean> {
   const res = await fetch('/api/orders/' + orderId + '/quest/approve', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({}),
   });
   const data = await readApproveReply(res);
+  if (data.left_as_is) return false;
   if (!data.success) {
     const detail = data.code ? ' (' + data.code + ')' : '';
     throw new Error((data.message || data.error || '도면 단계로 넘기지 못했습니다') + detail);
   }
   if (!data.auto_transitioned) throw new Error('승인은 기록됐지만 단계가 넘어가지 않았습니다. 관리자에게 확인하세요.');
+  return true;
 }
 
 /** 대시보드로 돌아간다. 방금 넘긴 주문 줄이 보이게 주소에 주문 번호를 붙인다. */
@@ -89,7 +94,11 @@ async function saveAndApprove(btn: HTMLButtonElement, orderId: string): Promise<
     return false;
   }
   try {
-    await approveToDrawing(orderId);
+    if (!await approveToDrawing(orderId)) {
+      btn.disabled = false;
+      window.alert('저장했습니다. 단계는 넘기지 않고 그대로 두었습니다.');
+      return false;
+    }
   } catch (err) {
     btn.disabled = false;
     const reason = err instanceof Error && err.message ? err.message : err;

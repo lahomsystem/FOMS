@@ -9,6 +9,8 @@ interface ApproveReply {
   success?: boolean;
   message?: string;
   error?: string;
+  /** 보류한 주문이라 물었더니 그냥 닫았다. */
+  left_as_is?: boolean;
 }
 
 // 저장하고 단계를 넘기는 중인가. 두 번 누르는 것을 막는다. 다른 주문을 열어도 끝날 때까지 남는다.
@@ -46,6 +48,10 @@ function approveMeasureQuest(orderId: string): Promise<void> {
       });
     })
     .then(function (result) {
+      if (result.data.left_as_is) {
+        setStatus("저장했습니다. 단계는 그대로입니다", "saved");
+        return;
+      }
       if (!result.ok || !result.data.success) {
         // 입력한 내용은 이미 저장됐으므로 되돌리지 않는다.
         setStatus(result.data.message || result.data.error || "넘기지 못했습니다", "error");

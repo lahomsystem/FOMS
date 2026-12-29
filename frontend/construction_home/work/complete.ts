@@ -124,7 +124,8 @@ function showRefusal({ status }: WorkForm, orderId: string, answer: Answer): voi
 }
 
 function refuse(form: WorkForm, orderId: string, answer: Answer): void {
-  showRefusal(form, orderId, answer);
+  if (answer.left_as_is) setHtml(form.status, NOTHING);
+  else showRefusal(form, orderId, answer);
   releaseButton();
   const modal = isStaleVisit(answer) && formOf('complete')?.modal;
   if (modal) mountItems(modal, orderId);

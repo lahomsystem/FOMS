@@ -81,12 +81,14 @@ describe('주문 하나를 넘길 때', () => {
     quietAlerts();
     replies = [ask()];
     const { status, body } = await answer(post('/api/a', '{}'), null);
-    expect([status, body.code, body.message]).toEqual([409, 'HOLD_CONFIRM', '넘기지 않고 그대로 두었습니다.']);
+    expect([status, body.code, body.message, body.left_as_is]).toEqual([409, 'HOLD_CONFIRM', '넘기지 않고 그대로 두었습니다.', true]);
     expect(calls).toHaveLength(1);
     window.alert(`처리하지 못했습니다: ${String(body.message)} (HOLD_CONFIRM)`);
     expect(shown).not.toHaveBeenCalled();
     expect(textOf(document.body, '.hd-toast')).toBe('넘기지 않고 그대로 두었습니다.');
     window.alert(`저장은 됐지만 도면 단계로 넘기지 못했습니다.\n${String(body.message)}`);
+    window.alert('저장했습니다. 단계는 넘기지 않고 그대로 두었습니다.');
+    expect(textOf(document.body, '.hd-toast')).toBe('저장했습니다. 단계는 넘기지 않고 그대로 두었습니다.');
     window.alert('다른 글');
     expect(shown.mock.calls).toEqual([['저장은 됐지만 도면 단계로 넘기지 못했습니다.'], ['다른 글']]);
   });
@@ -115,7 +117,7 @@ describe('주문 하나를 넘길 때', () => {
     [{}, ['보류한 채 넘기기', '보류 풀고 넘기기'], '그래도 ‘시공’ 단계로 넘길까요? 보류한 채 넘기면 다음 단계에서도 보류로 보입니다.'],
     [{ can_release: false }, ['보류한 채 넘기기'], '그래도 ‘시공’ 단계로 넘길까요? 보류한 채 넘기면 다음 단계에서도 보류로 보입니다.'],
     [{ stage: 'CS', next_stage: 'COMPLETED', next_stage_name: '완료', completes: true }, ['보류 풀고 완료하기'], '완료하면 보류도 함께 끝납니다.'],
-    [{ next_stage: 'PRODUCTION', next_stage_name: '생산' }, ['보류한 채 진행하기', '보류 풀고 진행하기'], '그래도 그대로 진행할까요? 보류한 채 진행하면 계속 보류로 보입니다.'],
+    [{ next_stage: 'PRODUCTION', next_stage_name: '생산' }, ['보류한 채 진행하기', '보류 풀고 진행하기'], '그래도 진행할까요? 보류한 채 진행하면 계속 보류로 보입니다.'],
   ])('일에 맞는 물음과 단추가 나온다 (%#)', async (more, buttons, text) => {
     replies = [ask(more)];
     const reply = post('/api/a', '{}');
