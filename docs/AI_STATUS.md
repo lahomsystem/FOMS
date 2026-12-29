@@ -10,7 +10,7 @@ Flask 3.1 + PostgreSQL + R2 + Railway (Web×2, Worker×1)
 브랜치: deploy (스테이징) → production (운영)
 
 ## 진행 중
-- [12-29] **주문 보류(제품별 · 협력사 · 프리랜서)** 개발 중, 여섯 단계 중 1단계(session/order-hold). 스위치 `FOMS_ORDER_HOLD` 꺼 둠. SPEC 12-29 order-hold
+- [12-29] **주문 보류(제품별 · 협력사 · 프리랜서)** 1단계(API) deploy, 2단계 하는 중(여섯 단계, session/order-hold). 스위치 `FOMS_ORDER_HOLD` 꺼 둠. SPEC 12-29 order-hold
 - [12-29] **협력사 주문 AS 도면 부탁 · 영발 빠짐 막기** deploy. 남음: 운영 승격은 사장님 말씀 뒤(올리기 직전에 24시간 안 영발 빠진 협력사 주문을 세어 알린다). SPEC 12-29 두 편
 - [12-28] **시공일 변경 알림(도면팀 파란 전체 화면 · 서랍 맨 위 칸)** 운영 #1447 · **'내 것만'을 켜도 도면 담당 없는 주문은 보임** 운영 #1446 끝. SPEC 12-28 drawing-date-change-alert
 - [12-29] **협력사 주문도 최종 도면을 올린 뒤 생산으로** 운영 #1461 #1465. 남음: 첫 주문 때 발주방 도착 확인. SPEC 12-29 partner-final-drawing · **생산 도면 펜으로 이어서 고치기** 운영 #1454 #1444 끝

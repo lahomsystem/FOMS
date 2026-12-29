@@ -1,0 +1,10 @@
+/* 주문 화면의 보류 자리: 맨 위 제목 줄 하나만 쓴다. 새 상자를 만들지 않는다. */
+.is-pc .hd-head{gap:6px 20px;flex-wrap:nowrap!important}
+.is-pc .hd-head>div:first-child{flex:none;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.hd-mark:empty,.hd-slot:empty{display:none}
+.is-pc .hd-now{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px;word-break:keep-all}
+.is-pc .hd-slot .hd-t{margin:-8px 0}
+.is-m .hd-head{display:flex;width:100%;align-items:center;gap:8px;min-height:44px;margin-top:-8px;margin-bottom:2px}
+.is-m .hd-slot{margin-left:auto}
+.is-m .hd-slot .hd-t{margin-right:-10px}
+.is-m .hd-now{margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--hd-line)}
