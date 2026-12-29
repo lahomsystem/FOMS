@@ -25,6 +25,7 @@ from typing import Any, Iterable, Mapping, Optional
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.geocode_helpers import extract_address_from_order
 from foms.services.installer_pay.classify import price_version
+from foms.services.installer_pay.co_freight import mark_freight_mates
 from foms.services.installer_pay.entry_inputs import split_info
 from foms.services.installer_pay.manual_lines import day_manuals, manual_money
 from foms.services.installer_pay.names import norm_name
@@ -186,6 +187,7 @@ def decorate_people(people: list[dict[str, Any]], meta: EntryMeta, *, cleared: I
         p["cleared"] = [_cleared_dict(c, info or {}, meta) for c in cleared
                         if p.get("worker_key") in {norm_name(n) for n in c.workers}]
     mark_co_workers(people)
+    mark_freight_mates(people)
 
 
 def mark_co_workers(people: list[dict[str, Any]]) -> None:
