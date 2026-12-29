@@ -14,10 +14,12 @@ from typing import Any
 from foms.services.auth.partner_scope import partner_approved, partner_drawing_status
 from foms.services.datetime_kst import format_datetime_kst, parse_datetime_utc
 from foms.services.orders.drawing_revision_files import is_revision_reference_key
+from foms.services.orders.final_drawing_gate import final_drawing_progress
 
 OUR_DRAWING_TEAM = "저희 도면팀"
 OUR_STAFF = "저희 담당자"
 _PARTNER_SUFFIX = " (협력사)"
+_BEFORE_MAKING = ("RECEIVED", "MEASURE", "DRAWING", "CONFIRM", "")
 MAX_NOTE = 300
 MAX_REFS = 10
 _IMAGE_EXT = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic")
@@ -46,9 +48,28 @@ def _refs(order_id: int, files: Any) -> list[dict[str, Any]]:
     return rows
 
 
+def _approval_event(sd: dict[str, Any]) -> list[dict[str, Any]]:
+    """협력사가 "이대로 만들어 주세요"를 누른 줄. 누르지 않았거나 시각이 없으면 빈 목록."""
+    if not partner_approved(sd):
+        return []
+    at, at_text = _when(sd["blueprint"].get("confirmed_at"))
+    name = _partner_name({"by_user_name": sd["blueprint"].get("confirmed_by")})
+    return [{"side": "right" if name else "left", "who": name or OUR_STAFF, "tag": "이대로 만들어 주세요", "note": "",
+             "refs": [], "at": at, "at_text": at_text}] if at else []
+
+
+def _final_text(sd: dict[str, Any]) -> str:
+    """최종 도면을 다 올렸으면 "12-29 13:15 올라옴", 아니면 빈 문자열."""
+    if not final_drawing_progress(sd)["ready"]:
+        return ""
+    rows = [h for h in sd.get("drawing_transfer_history") or [] if isinstance(h, dict) and h.get("final_upload")]
+    at_text = _when(rows[-1].get("transferred_at") or rows[-1].get("at"))[1] if rows else ""
+    return f"{at_text} 올라옴" if at_text else ""
+
+
 def _thread(order: Any, history: list[Any]) -> list[dict[str, Any]]:
     """주고받은 기록(최신이 위). 왼쪽 = 저희, 오른쪽 = 이 회사."""
-    events: list[dict[str, Any]] = []
+    events: list[dict[str, Any]] = _approval_event(order.structured_data or {})
     revisions = 0
     for h in history:
         if not isinstance(h, dict):
@@ -117,9 +138,12 @@ def build_partner_drawing_tab(order: Any, finals: list[dict[str, Any]], *, can_r
     stage = (order.erp_stage_code or "").upper()
     status = partner_drawing_status(sd)
     flags = {"can_receive": can_receive, "can_approve": can_approve}
+    final_text = _final_text(sd)
     return {
         "turn": _turn(stage, finals, status, flags),
         "steps": _steps(stage, finals, status, sd),
         "thread": _thread(order, list(sd.get("drawing_transfer_history") or [])),
         "count": len(finals),
+        "title": "최종 도면" if final_text or stage not in _BEFORE_MAKING else "도면",
+        "final_text": final_text,
     }

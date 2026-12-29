@@ -88,7 +88,7 @@ def test_history_lines_partner_projection(app, world):
     assert [t for t in titles if t.endswith("차 도면 올라옴")] == ["3차 도면 올라옴", "2차 도면 올라옴", "1차 도면 올라옴"]
     by_title = {x["title"]: x for x in lines}
     assert by_title["1차 도면 올라옴"]["at"] == "2026-10-19 11:00" and by_title["1차 도면 올라옴"]["who"] == "저희 도면팀"  # KST
-    assert by_title["이대로 만들어 주세요"]["who"] == "가나 직원" and by_title["이대로 만들어 주세요"]["detail"] == "3차 도면으로 제작"
+    assert by_title["이대로 만들어 주세요"]["who"] == "가나 직원" and by_title["이대로 만들어 주세요"]["detail"] == "3차 도면을 보고 요청"
     assert by_title["시공일 정해짐"]["detail"] == "2026-10-22"
     assert by_title["시공일 바뀜"]["detail"] == "2026-10-22 → 2026-10-22, 2026-10-23"
     assert by_title["AS 방문 예정"]["detail"] == "2026-10-25 14:00" and by_title["AS 접수"]["who"] == "가나 직원"
