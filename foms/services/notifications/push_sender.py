@@ -453,6 +453,8 @@ def _build_payload(
     elif ntype == DRAWING_DEADLINE_DUE:
         # 도면 마감 — 제목은 코드가 만든 글일 때만 그대로, 본문은 번호 · 고객 이름 · 고정 글(알림 글은 안 읽는다). 여럿을 모은 줄은 번호가 없다.
         title, body = drawing_deadline_push_text(row_title, notif.order_id, name)
+    elif ntype == "INSTALLER_DAYOFF_CANCELED":
+        title, body = row_title, notif.message  # 누가 어느 날을 취소했는지 폰에서 바로 보게 알림 글 그대로(사장님 2026-12-29)
     else:
         oid = int(notif.order_id) if notif.order_id else None
         # 공지(ANNOUNCEMENT · URGENT_ANNOUNCEMENT)만 보낸 사람 이름(created_by_name)을 함께 읽는다 — 제목 "공지 · 이름".

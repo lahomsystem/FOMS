@@ -209,6 +209,24 @@ def test_휴무_결과도_신청한_기사님_폰으로만(app, client, phone) -
     _hidden_from(client, crew)
 
 
+def test_출고에서_뺀_휴무도_그_기사님_폰으로_간다(app, client, phone) -> None:
+    crew = _user("가짜최하준", "CONSTRUCTION")
+    _sub(crew)
+    assert notify_dayoff_decided(db_session, SimpleNamespace(
+        id=9, user_id=crew.id, dates=["2026-12-29", "2026-12-28"], status="CANCELED")) == 1
+    (row,) = _rows("INSTALLER_DAYOFF_DECIDED")
+    assert _send(row.id)["sent"] == 1
+    assert phone.rec.calls[0]["data"]["body"] == "출고에서 휴무를 취소했습니다: 12/28(월), 12/29(화)"
+    _hidden_from(client, crew)
+
+
+def test_휴무_취소_폰_알림에는_이름과_날짜가_있다() -> None:
+    note = Notification(id=5, notification_type="INSTALLER_DAYOFF_CANCELED", title="휴무 취소",
+                        message="가짜최하준 기사님이 휴무를 취소했습니다: 12/28(월)", is_urgent=False)
+    payload = push_sender._build_payload(note)
+    assert (payload["title"], payload["body"]) == ("휴무 취소", note.message)
+
+
 def test_대조군_다른_종류는_시공팀에게_상태도_푸시도_없다(app, phone) -> None:
     crew = _user("가짜정우진", "CONSTRUCTION")
     _sub(crew)

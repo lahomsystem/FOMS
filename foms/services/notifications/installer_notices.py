@@ -34,6 +34,7 @@ from foms.services.notifications.installer_notice_text import (
     assigned_message,
     dayoff_canceled_message,
     dayoff_message,
+    dayoff_removed_message,
     done_message,
     undone_message,
 )
@@ -59,6 +60,7 @@ DONE_TEAMS = ("SHIPMENT", "CS", "ACCOUNTING")
 _CONSTRUCTION_TEAM = "CONSTRUCTION"
 _APPROVED = "APPROVED"
 _REJECTED = "REJECTED"
+_CANCELED = "CANCELED"
 
 
 def _customer(order: Any) -> str:
@@ -155,7 +157,7 @@ def notify_installer_assigned(db: Any, order: Any, new_names: Iterable[str], *, 
 
 
 def notify_dayoff_decided(db: Any, req: Any, *, actor_user_id: Any = None) -> int:
-    """휴무 신청을 받아 주거나 안 된다고 했을 때 신청한 기사님에게 알림 한 줄(푸시만). 커밋 뒤에 부른다.
+    """휴무 신청을 받아 주거나 안 된다고 했을 때, 받은 휴무를 출고에서 뺐을 때 그 기사님에게 알림 한 줄(푸시만). 커밋 뒤에 부른다.
 
     Args:
         db: 커밋을 마친 세션.
@@ -163,15 +165,16 @@ def notify_dayoff_decided(db: Any, req: Any, *, actor_user_id: Any = None) -> in
         actor_user_id: 결정한 사람.
 
     Returns:
-        만든 알림 수(받아 줌 · 안 됨이 아니거나 실패면 0).
+        만든 알림 수(기다리는 신청이거나 실패면 0).
     """
     status = str(getattr(req, "status", "") or "").strip().upper()
     user_id = getattr(req, "user_id", None)
-    if status not in (_APPROVED, _REJECTED) or user_id is None:
+    if status not in (_APPROVED, _REJECTED, _CANCELED) or user_id is None:
         return 0
     try:
-        text = dayoff_message(getattr(req, "dates", None) or (), status == _APPROVED,
-                              getattr(req, "reject_reason", None))
+        dates = getattr(req, "dates", None) or ()
+        text = (dayoff_removed_message(dates) if status == _CANCELED
+                else dayoff_message(dates, status == _APPROVED, getattr(req, "reject_reason", None)))
         row = Notification(order_id=None, notification_type=TYPE_DAYOFF_DECIDED, target_type="USER",
                            target_user_id=int(user_id), title=TITLE_DAYOFF, message=text,
                            created_by_user_id=actor_user_id, is_read=False)

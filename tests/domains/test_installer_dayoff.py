@@ -302,6 +302,9 @@ def test_removing_day_in_shipment_settings_cancels_request(world, app, client):
     assert db_session.get(InstallerDayoffRequest, other).status == "APPROVED"  # 대조군: 명단에 없는 이름은 그대로
     gone = [r for r in client.get("/api/shipment/dayoff?status=ALL").get_json()["data"]["requests"] if r["status"] == "CANCELED"]
     assert [(r["dates"], r["canceled_by_shipment"]) for r in gone] == [([_d(10)], True)]
+    told = db_session.query(Notification).one()
+    assert (told.notification_type, told.target_user_id) == ("INSTALLER_DAYOFF_DECIDED", world["me"].id)
+    assert told.message.startswith("출고에서 휴무를 취소했습니다: ")
     login_user(client, world["me"])
     assert _ask(client, [_d(10)]).status_code == 201
 
