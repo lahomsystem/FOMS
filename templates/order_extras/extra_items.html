@@ -1,5 +1,6 @@
-{# 추가 항목을 더 적는 줄과 프리셋. 첫 줄은 바로 위 자유 입력 칸이고, 여기에는 둘째 줄부터 들어간다. #}
-<div id="erp-extra-items" class="order-extras{% if mobile %} order-extras--mobile{% endif %}" hidden>
+{# 추가 항목을 더 적는 줄과 프리셋. 첫 줄은 바로 위 자유 입력 칸이고, 여기에는 둘째 줄부터 들어간다.
+   PC 는 첫 줄이 늘 보여 이것도 늘 보인다. 폰은 출고가가 0원이면 첫 줄과 함께 숨는다. #}
+<div id="erp-extra-items" class="order-extras{% if mobile %} order-extras--mobile{% endif %}"{% if mobile %} hidden{% endif %}>
     <div class="order-extras__rows"></div>
     <div class="order-extras__bar">
         <button type="button" class="order-extras__link" data-extras-presets aria-expanded="false" hidden>프리셋</button>

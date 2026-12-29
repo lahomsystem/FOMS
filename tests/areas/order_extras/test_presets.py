@@ -66,3 +66,11 @@ def test_label_never_breaks_the_saved_line():
 def test_bad_list_is_refused(raw):
     with pytest.raises(PresetError):
         clean_presets(raw)
+
+
+@pytest.mark.parametrize(("mobile", "starts_hidden"), [(False, False), (True, True)])
+def test_new_order_on_pc_shows_the_row_before_any_price(app, mobile, starts_hidden):
+    """PC 는 출고가가 0원인 새 주문에서도 첫 줄이 보인다. 그 아래 [프리셋]과 [+ 추가]도 처음부터 보여야 한다."""
+    html = app.jinja_env.get_template("order_extras/extra_items.html").render(mobile=mobile)
+    opening = html[html.index('<div id="erp-extra-items"'):].split(">", 1)[0]
+    assert opening.endswith(" hidden") is starts_hidden

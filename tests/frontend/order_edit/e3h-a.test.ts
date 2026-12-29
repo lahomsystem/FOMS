@@ -68,4 +68,14 @@ describe('숨겨 둔 줄 켜기', () => {
     erpRecalcItemsTotal();
     expect(seen('erp-discount-section')).toBe(false);
   });
+
+  it('추가 항목 줄은 PC 에서 늘 보이고, 폰에서만 품목 금액이 없으면 숨는다', () => {
+    const hiddenAt = (kind: string, price: string): boolean => {
+      document.body.innerHTML = `<div id="erp-items"><input data-erp="price" value="${price}"></div><b id="erp-items-total"></b><div id="erp-extra-items" class="order-extras ${kind}"></div>`;
+      erpRecalcItemsTotal();
+      return byId('erp-extra-items').hidden === true;
+    };
+    expect([hiddenAt('', ''), hiddenAt('', '1,000')]).toEqual([false, false]);
+    expect([hiddenAt('order-extras--mobile', ''), hiddenAt('order-extras--mobile', '1,000')]).toEqual([true, false]);
+  });
 });

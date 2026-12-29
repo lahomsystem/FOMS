@@ -121,10 +121,10 @@ export function erpRecalcItemsTotal(): void {
         freeStartHidden(section);
         section.style.display = showAmountRows ? '' : 'none';
     });
-    ['erp-extra-items', 'erp-balance-note-toggle-row'].forEach(function (id) {
-        const row = document.getElementById(id);
-        if (row) row.hidden = !showAmountRows;
-    });
+    const balanceNoteToggle = document.getElementById('erp-balance-note-toggle-row');
+    if (balanceNoteToggle) balanceNoteToggle.hidden = !showAmountRows;
+    const extraItems = document.getElementById('erp-extra-items'); // PC 는 첫 줄처럼 늘 보인다
+    if (extraItems) extraItems.hidden = !showAmountRows && extraItems.classList.contains('order-extras--mobile');
     const balanceNoteSection = document.getElementById('erp-balance-note-section');
     if (balanceNoteSection) balanceNoteSection.hidden = !showAmountRows || !erpIsBalanceNoteSectionOpen();
     erpUpdateBalanceNoteToggleUi();
