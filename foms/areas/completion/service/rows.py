@@ -28,8 +28,6 @@ __all__ = ["as_visit_rows", "completion_rows", "photo_url", "work_day_rows"]
 
 #: 완료할 때 받은 고객 서명 파일은 이름이 이렇게 시작한다.
 SIGNATURE_PREFIX = "signature_"
-#: 품목 이름을 이어 적을 때의 길이.
-ITEMS_LENGTH = 80
 
 
 def photo_url(storage_key: str | None) -> str:
@@ -144,8 +142,8 @@ def _order_row(
         "construction_date": construction_date,
         "customer_name": customer_name,
         "manager_name": manager_name,
-        "product_summary": ", ".join(item_names)[:ITEMS_LENGTH] or "-",
-        "items_label": " · ".join(item_names)[:ITEMS_LENGTH] or "-",
+        "product_summary": ", ".join(item_names) or "-",
+        "items_label": " · ".join(item_names) or "-",
         "as_content": as_content,
         "as_content_text": as_content_text,
         "construction_fail_history": doc.get("construction_fail_history") or [],
