@@ -39,7 +39,7 @@ def _receipt(client, order_id):
     return client.post(f"/api/partner/orders/{order_id}/drawing-receipt", json={})
 
 
-def test_partner_receipt_moves_to_confirm_then_approve_to_production(app, world, quiet_push):
+def test_partner_receipt_moves_to_confirm_then_approve_waits_for_final(app, world, quiet_push):
     order_id = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
     _send_drawing(order_id)
     client = _client(app, db_session.get(User, world["partner_a"]))
@@ -64,7 +64,7 @@ def test_partner_receipt_moves_to_confirm_then_approve_to_production(app, world,
     assert approve_btn in page and receipt_btn not in page
     assert client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={"idempotency_key": "r1"}).status_code == 200
     db_session.expire_all()
-    assert db_session.get(Order, order_id).erp_stage_code == "PRODUCTION"
+    assert db_session.get(Order, order_id).erp_stage_code == "CONFIRM"  # 도면팀이 최종 도면을 올리고 넘길 때까지
 
 
 def test_partner_receipt_refused_before_send_other_company_and_staff(app, world, quiet_push):
@@ -299,5 +299,4 @@ def test_resend_after_receipt_is_partner_turn_again(app, world, quiet_push):
     turn = client.get("/partner?turn=1").get_data(as_text=True)
     assert "도면 확인함 · 고객 확인 차례" in turn
     assert client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={"idempotency_key": "r2"}).status_code == 200
-    db_session.expire_all()
-    assert db_session.get(Order, order_id).erp_stage_code == "PRODUCTION"
+    assert partner_turn_count(db_session, org_id) == 0  # 제작을 요청하면 협력사 차례가 끝난다

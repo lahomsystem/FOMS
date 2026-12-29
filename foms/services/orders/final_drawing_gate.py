@@ -3,19 +3,20 @@
 영업이 [고객컨펌 완료]를 누르면 단계는 고객컨펌에 머물고 도면 상태만 CONFIRMED 가 된다. 그 뒤 도면팀이 최종 도면을 올리고
 [생산으로 넘기기]를 누른다. 이 모듈은 두 가지를 한곳에서 판정한다.
 
-* :func:`is_final_upload` — 이번 도면 전달이 '최종 도면 올림'인가(고객컨펌 단계 · CONFIRMED · 생산 · 시공 단계 아님 · 협력사 아님).
+* :func:`is_final_upload` — 이번 도면 전달이 '최종 도면 올림'인가(고객컨펌 단계 · CONFIRMED · 생산 · 시공 단계 아님).
   최종 도면 올림은 도면 상태를 CONFIRMED 그대로 두고, 전달 이력 ``TRANSFER`` 줄에 ``final_upload: True`` 를 남긴다.
 * :func:`final_drawing_progress` · :func:`final_drawing_block` — 지금 도면이 모두 최종 도면 올림으로 들어온 것인가.
   넘기기 라우트 · 전이 엔진 방어선 · 승인 단추 · 미리 보기가 같은 함수를 불러 같은 답을 낸다(화면 == 서버).
 
 판정은 저장 key 집합으로만 한다(시각은 비교하지 않는다). 전달 취소된 최종 도면 올림은 이력에서 빠지므로 저절로 세지 않는다.
-생산 · 시공 단계 바로 반영 줄(``hotfix``)은 세지 않는다. 협력사 주문은 이 게이트를 건너뛴다(지금 흐름 그대로).
+생산 · 시공 단계 바로 반영 줄(``hotfix``)은 세지 않는다. 협력사 주문은 협력사가
+"이대로 만들어 주세요"를 누른 뒤부터 우리 영업 주문과 같은 문을 지난다(2026-12-29, 전에는 건너뛰었다).
 """
 from __future__ import annotations
 
 from typing import Any, Optional
 
-from foms.services.auth.partner_scope import is_partner_order, is_partner_sd
+from foms.services.auth.partner_scope import awaiting_partner_approval
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.confirm_drawing_gate import (
     DRAWING_GATED_COMMANDS,
@@ -47,13 +48,14 @@ FINAL_UPLOAD_FLAG = "final_upload"
 
 _MESSAGE_SOME = "최종 도면을 아직 다 올리지 않았어요. 남은 {n}장을 올린 뒤에 넘겨 주세요."
 _MESSAGE_NONE = "최종 도면을 아직 올리지 않았어요. 최종 도면을 올린 뒤에 넘겨 주세요."
+_MESSAGE_PARTNER = "협력사가 아직 '이대로 만들어 주세요'를 누르지 않았어요. 협력사가 누른 뒤에 넘겨 주세요."
 _KEEP_NOT_FINAL = "고객컨펌이 끝난 주문에서만 지금 도면을 그대로 최종으로 올릴 수 있어요."
 _KEEP_NOTHING = "올릴 도면이 없어요. 도면을 먼저 보내 주세요."
 _KEEP_ALREADY = "지금 도면은 이미 모두 최종으로 올라가 있어요."
 
 
 def is_final_upload(order: Any, sd: Any, *, drawing_status: str, hotfix: bool) -> bool:
-    """이번 전달이 최종 도면 올림인가 — 고객컨펌 단계이고 영업이 확정(CONFIRMED)한 뒤, 협력사 주문이 아닐 때.
+    """이번 전달이 최종 도면 올림인가 — 고객컨펌 단계이고 확정(CONFIRMED)한 뒤. 협력사 주문은 협력사가 제작을 요청한 뒤.
 
     Args:
         order: 잠가 읽은 주문 행(단계 · 협력사 판정).
@@ -65,7 +67,7 @@ def is_final_upload(order: Any, sd: Any, *, drawing_status: str, hotfix: bool) -
         return False
     if not is_confirm_stage(read_main_stage(order)):
         return False
-    return not (is_partner_order(order) or is_partner_sd(sd))
+    return not awaiting_partner_approval(order, sd)
 
 
 def is_final_upload_entry(entry: Any) -> bool:
@@ -136,7 +138,7 @@ def keep_current_files(sd: Any, *, final_upload: bool) -> tuple[list[dict[str, s
 def final_drawing_block(order: Any = None, *, sd: Any = None, stage: Any = None) -> Optional[GateBlock]:
     """고객컨펌 → 생산 넘기기가 최종 도면 때문에 막히는가 — 막히면 :class:`GateBlock`, 아니면 None.
 
-    고객컨펌 단계가 아니거나 협력사 주문이면 막지 않는다.
+    고객컨펌 단계가 아니면 막지 않는다. 협력사 주문은 협력사가 제작을 요청하기 전에도 막는다.
 
     Args:
         order: 주문 행(단계 · 협력사 판정에 쓴다). 없으면 ``sd`` 만 본다.
@@ -153,8 +155,8 @@ def final_drawing_block(order: Any = None, *, sd: Any = None, stage: Any = None)
             stage = workflow.get("stage") if isinstance(workflow, dict) else None
     if not is_confirm_stage(stage):
         return None
-    if is_partner_order(order) or is_partner_sd(sd):
-        return None
+    if awaiting_partner_approval(order, sd):
+        return GateBlock(FINAL_DRAWING_PENDING, _MESSAGE_PARTNER, effective_drawing_status(sd))
     progress = final_drawing_progress(sd)
     if progress["ready"]:
         return None

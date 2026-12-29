@@ -244,3 +244,29 @@ def partner_required(view):
         return view(*args, **kwargs)
 
     return wrapper
+
+
+def partner_approved(sd: Any) -> bool:
+    """협력사가 "이대로 만들어 주세요"를 눌렀는가. 그 뒤 수정 요청이 오면 표시가 풀려 다시 눌러야 한다."""
+    blueprint = sd.get("blueprint") if isinstance(sd, dict) else None
+    return isinstance(blueprint, dict) and blueprint.get("customer_confirmed") is True
+
+
+def partner_drawing_status(sd: Any) -> str:
+    """협력사 화면이 보는 도면 상태. 협력사가 제작을 요청한 뒤 최종 도면을 기다리는 동안은 ``APPROVED`` 다."""
+    status = str(sd.get("drawing_status") or "") if isinstance(sd, dict) else ""
+    return "APPROVED" if status == "CONFIRMED" and partner_approved(sd) else status
+
+
+def clear_partner_approval(sd: dict[str, Any], stage: Any) -> None:
+    """협력사가 새로 보낸 도면을 받으면 전에 한 제작 요청을 지운다. 새 도면을 보고 다시 눌러야 한다."""
+    if str(stage or "").upper() == "CONFIRM" and is_partner_sd(sd) and partner_approved(sd):
+        sd["blueprint"] = {**sd["blueprint"], "customer_confirmed": False}
+
+
+def awaiting_partner_approval(order: Any, sd: Any) -> bool:
+    """협력사 주문인데 협력사가 아직 "이대로 만들어 주세요"를 누르지 않았는가.
+
+    누르기 전에는 최종 도면을 올리거나 생산으로 넘기지 않는다. 누른 뒤에는 우리 영업 주문과 똑같이 다룬다.
+    """
+    return (is_partner_order(order) or is_partner_sd(sd)) and not partner_approved(sd)

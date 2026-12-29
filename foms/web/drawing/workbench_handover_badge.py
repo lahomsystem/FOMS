@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.services.auth.partner_scope import is_partner_order
+from foms.services.auth.partner_scope import awaiting_partner_approval
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status, is_confirm_stage
 from foms.services.orders.final_drawing_gate import final_drawing_progress
 
@@ -29,7 +29,7 @@ def handover_badge_fields(order: Any, sd: Any, stage_code: Any) -> dict[str, str
     none = {"handover_badge": "", "handover_badge_label": ""}
     if not is_confirm_stage(stage_code) or effective_drawing_status(sd) != "CONFIRMED":
         return none
-    if is_partner_order(order):
+    if awaiting_partner_approval(order, sd):
         return none
     if final_drawing_progress(sd)["ready"]:
         return {"handover_badge": "ready", "handover_badge_label": HANDOVER_READY_LABEL}

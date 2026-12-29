@@ -71,7 +71,7 @@ def test_turn_board_cards_receive_and_approve_with_auto_push_note(app, world):
     cards = [int(x) for x in re.findall(r'<article class="pp-tcard" data-pp-order-id="(\d+)"', html)]
     assert cards == [receive, approve]  # 도면 확인 탭 기본 = 도면 나온 순
     assert f"/api/partner/orders/{receive}/drawing-receipt" in html and f"/api/partner/orders/{approve}/approve-drawing" in html
-    assert "발주방에 발주 PUSH(글 + 최종 도면)가 자동으로 갑니다" in html  # 제작 요청 카드 안내(사용자 2026-10-30)
+    assert "누르면 저희 도면팀이 최종 도면을 올린 뒤 제작을 시작합니다" in html  # 제작 요청 카드 안내
     assert "도면팀이 고치는 중" in html and f'data-pp-order-id="{fixing}"' in html
     by_date = _client(app, db_session.get(User, world["partner_a"])).get("/partner?turn=1&sort=date").get_data(as_text=True)
     assert [int(x) for x in re.findall(r'<article class="pp-tcard" data-pp-order-id="(\d+)"', by_date)] == [approve, receive]
