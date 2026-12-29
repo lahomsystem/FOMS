@@ -17,6 +17,8 @@ export interface DayoffRequest {
   dates?: string[];
   memo?: string | null;
   reject_reason?: string | null;
+  /** 출고 담당이 설정에서 뺀 휴무. */
+  canceled_by_shipment?: boolean;
   created_at?: string | null;
   month_count?: number;
   month_breakdown?: MonthDays[];

@@ -139,7 +139,7 @@ def test_받은_휴무를_취소하면_출고_설정에서도_빠진다(pair) ->
 
     answers = pair(seed, [_cancel(1), _cancel(1), _cancel(2), Call(ME, "GET", MINE)])
     assert _statuses(answers) == [200, 409, 409, 200]
-    assert json.loads(answers[0][1])["data"]["request"]["dates"] == ["2026-12-15"]
+    assert json.loads(answers[0][1])["data"]["request"]["dates"] == [MY_OFF]
     assert json.loads(answers[3][1])["data"]["off_dates"] == []
 
 

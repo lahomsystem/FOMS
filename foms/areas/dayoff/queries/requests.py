@@ -65,3 +65,14 @@ def locked_request(db: Session, request_id: int) -> Optional[InstallerDayoffRequ
         .with_for_update()
         .one_or_none()
     )
+
+
+def locked_requests(db: Session, status: str) -> list[InstallerDayoffRequest]:
+    """이 상태인 신청을 모두 잠그고 번호 차례로 읽는다."""
+    return (
+        db.query(InstallerDayoffRequest)
+        .filter(InstallerDayoffRequest.status == status)
+        .order_by(InstallerDayoffRequest.id)
+        .with_for_update()
+        .all()
+    )

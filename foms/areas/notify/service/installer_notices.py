@@ -16,14 +16,17 @@ from foms.areas.notify.queries.recipients import (
 from foms.areas.notify.schemas.installer_text import (
     TITLE_ASSIGNED,
     TITLE_DAYOFF,
+    TITLE_DAYOFF_CANCELED,
     TITLE_DONE,
     TITLE_UNDONE,
     TYPE_ASSIGNED,
+    TYPE_DAYOFF_CANCELED,
     TYPE_DAYOFF_DECIDED,
     TYPE_DONE,
     TYPE_UNDONE,
     assigned_day,
     assigned_message,
+    dayoff_canceled_message,
     dayoff_message,
     done_message,
     undone_message,
@@ -171,6 +174,20 @@ def notify_dayoff_decided(db: Any, req: Any, *, actor_user_id: Any = None) -> in
     except Exception:  # noqa: BLE001 — 알림 실패는 휴무 결정과 무관
         logger.warning("[INSTALLER_NOTICE] %s failed (%s)", "dayoff", getattr(req, "id", None), exc_info=True)
         _rollback(db, "dayoff", getattr(req, "id", None))
+        return 0
+
+
+def notify_dayoff_canceled(db: Any, req: Any, *, actor_user_id: Any = None) -> int:
+    """기사님이 받은 휴무를 취소했다고 출고팀에 알린다(목록 · 폰). 커밋 뒤에 부르고, 만든 알림 수를 돌려준다."""
+    try:
+        row = Notification(order_id=None, notification_type=TYPE_DAYOFF_CANCELED, target_type="TEAM",
+                           target_team="SHIPMENT", title=TITLE_DAYOFF_CANCELED,
+                           message=dayoff_canceled_message(req.worker_name, req.dates),
+                           created_by_user_id=actor_user_id, is_read=False)
+        return _save_and_push(db, [row], actor_user_id, realtime=True)
+    except Exception:  # noqa: BLE001 — 알림 실패는 휴무 취소와 무관
+        logger.warning("[INSTALLER_NOTICE] %s failed (%s)", "dayoff_canceled", getattr(req, "id", None), exc_info=True)
+        _rollback(db, "dayoff_canceled", getattr(req, "id", None))
         return 0
 
 

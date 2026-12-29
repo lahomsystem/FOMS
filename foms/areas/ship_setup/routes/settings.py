@@ -5,6 +5,7 @@ from typing import Optional
 
 from flask import g, jsonify, make_response, render_template, request, session
 
+from foms.areas.dayoff.service.removed import cancel_removed_days
 from foms.areas.ship_setup.schemas.reference import ShipmentReferenceError
 from foms.areas.ship_setup.service.reference_save import (
     reference_decision,
@@ -120,6 +121,8 @@ def api_erp_shipment_settings_save():
             if_match_version=if_match,
             idempotency_key=idempotency_key,
         )
+        if not result.replayed and "construction_workers" in body:
+            cancel_removed_days(db, actor_user_id=getattr(user, "id", None))
         db.commit()
     except ShipmentReferenceError as err:
         db.rollback()

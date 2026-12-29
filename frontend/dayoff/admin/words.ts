@@ -8,6 +8,7 @@ import type { DayoffRequest, MonthDays } from './data';
 const MANY_DAYS = 4;
 
 const CANCELED = { look: 'fdo-b-cancel', text: '기사님이 취소' };
+const REMOVED = { look: 'fdo-b-cancel', text: '출고에서 취소' };
 const BADGES = new Map([
   ['WAITING', { look: 'fdo-b-wait', text: '기다림' }],
   ['APPROVED', { look: 'fdo-b-ok', text: '받음' }],
@@ -15,7 +16,7 @@ const BADGES = new Map([
 ]);
 
 export function badge(request: DayoffRequest): Html {
-  const { look, text } = BADGES.get(request.status) ?? CANCELED;
+  const { look, text } = request.canceled_by_shipment ? REMOVED : BADGES.get(request.status) ?? CANCELED;
   return html`<span class="fdo-badge ${look}">${text}</span>`;
 }
 
