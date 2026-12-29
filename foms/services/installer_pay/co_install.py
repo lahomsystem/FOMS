@@ -15,6 +15,8 @@
 - ``ALL`` — 묶음 모두의 살아 있는 고침을 무효로 돌리고 같은 고침을 새로 넣는다(앞 고침 번호는 서버가 찾는다).
 - ``ONE`` — 이 사람만(지금까지와 같다, ``replaces`` 그대로).
 
+하루 운임 고침(``OVERRIDE`` · ``FREIGHT``)도 같은 규칙으로 넣는다 — 묶음은 :mod:`co_freight` 가 찾는다(2026-12-29 사장님).
+
 ``together`` 가 없거나 묶음이 한 사람이거나 고치는 사람이 묶음에 없으면 지금까지와 같은 한 건 넣기다(확인 필요 화면의 자수
 넣기처럼 사람마다 따로 보내는 길이 그대로 돈다). 모든 행은 한 트랜잭션 — 하나라도 거절되면 부르는 쪽이 통째로 롤백한다.
 커밋하지 않는다.
@@ -25,6 +27,7 @@ from typing import Any, Optional
 
 from foms.services.installer_pay import month_view as mv   # 출고 설정 읽기 — 시험이 mv 쪽을 바꿔 끼운다
 from foms.services.installer_pay.entries import EntryError, _lock_then_check_month, create_entry, parse_entry
+from foms.services.installer_pay.co_freight import freight_group
 from foms.services.installer_pay.entry_inputs import entries_to_inputs
 from foms.services.installer_pay.lines import build_lines
 from foms.services.installer_pay.names import norm_name
@@ -86,16 +89,21 @@ def create_entries(db, payload: Any, *, actor_user_id: int) -> list[tuple[Instal
         raise EntryError("같이 시공한 분 줄을 어떻게 고칠지 다시 골라 주세요.")
     single = {k: v for k, v in payload.items() if k != "together"}
     values = parse_entry(single)
-    if values["kind"] != "OVERRIDE" or values.get("override_target") != "ITEM" or together == "ONE":
+    if values["kind"] != "OVERRIDE" or values.get("override_target") not in ("ITEM", "FREIGHT") or together == "ONE":
         return [create_entry(db, single, actor_user_id=actor_user_id)]
     settings = _lock_then_check_month(db, values["work_date"])   # 묶음 읽기도 잠금 안에서(마감과 같은 차례)
-    group = group_of(db, values, settings)
     canon = mv.roster_from_settings(mv._default_shipment_settings() or {}, settings).canon
     me = norm_name(canon(values["worker_name"]))
-    keys = [norm_name(name) for name, _auto in group]
-    if len(group) < 2 or me not in keys:
+    if values["override_target"] == "FREIGHT":
+        day = values["work_date"].isoformat()
+        mates = freight_group(mv.month_view(db, day[:7], day=day)["people"], day, me)
+        group = [(mate.worker, mate.auto) for mate in mates]
+        live = {norm_name(mate.worker): mate.entry_id for mate in mates if mate.entry_id}
+    else:
+        group = group_of(db, values, settings)
+        live = _live_overrides(db, values, [norm_name(name) for name, _auto in group])
+    if len(group) < 2 or me not in [norm_name(name) for name, _auto in group]:
         return [create_entry(db, single, actor_user_id=actor_user_id)]
-    live = _live_overrides(db, values, keys)
     if together == "FIRST" and live:
         raise EntryError(_CHOOSE_MSG, 409)
     group.sort(key=lambda g: norm_name(g[0]) != me)   # 고친 사람 먼저
