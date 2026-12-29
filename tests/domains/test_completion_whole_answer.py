@@ -115,7 +115,7 @@ def _full_row(ids: dict) -> dict:
         "address": "서울 어딘가 1", "phone": "010-0000-0001", "workers": ["시험기사일"], "worker_count": 1, "worker_items": [],
         "as_workers": ["시험기사이", "시험기사삼"], "completed_at": "2026-12-14 14:30", "main_done": True,
         "completion_note": "서랍 레일 맞춤",
-        "remaining_summary": "",
+        "remaining_summary": "12/17 시험 문짝 재시공 · 12/17 시험 선반 재시공",
         "construction_iso": "2026-12-14", "construction_label": "12-14(월)",
         "as_received_date": "2026-12-08", "as_completed_date": "2026-12-15",
         "as_visit_date": "2026-12-16", "as_visit_label": "오늘", "this_week": True,
@@ -191,11 +191,11 @@ def test_order_columns_fill_in_when_the_document_is_empty(client, boss) -> None:
     assert (row["construction_iso"], row["construction_label"], row["this_week"]) == ("2026-12-16", "오늘", True)
 
 
-def test_long_item_names_are_cut_at_eighty_letters(client, boss) -> None:
+def test_long_item_names_are_written_to_the_end(client, boss) -> None:
     add_order({"items": [{"product_name": "가" * 50}, {"product_name": "나" * 50}]})
     row = ask(client)["orders"][0]
-    assert row["product_summary"] == "가" * 50 + ", " + "나" * 28
-    assert row["items_label"] == "가" * 50 + " · " + "나" * 27
+    assert row["product_summary"] == "가" * 50 + ", " + "나" * 50
+    assert row["items_label"] == "가" * 50 + " · " + "나" * 50
 
 
 def test_unfinished_attempt_leaves_no_completion_note(client, boss) -> None:

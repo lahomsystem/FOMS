@@ -86,7 +86,7 @@ def test_partial_and_fail_rows_are_whole(app, visit_history) -> None:
         same = {"order_id": order.id, "order_no": f"#{order.id}", "customer_name": "시험손님가", "manager_name": "시험담당"}
         assert _days() == [
             {"id": f"wd-{order.id}-v{visit.id}", "visit_date": "2026-12-09", "visit_time": "15:30", "kind": "partial",
-             "installer": "시험기사가", "note": "시험 붙박이장, 시험 화장대", "photo_count": 3,
+             "installer": "시험기사가", "note": "시험 붙박이장, 시험 화장대", "remaining": "", "photo_count": 3,
              "photos": _shots(before, after, sign), **same},
             {"id": f"wd-{order.id}-f7", "visit_date": "2026-12-08", "visit_time": "11:00", "kind": "fail",
              "installer": "시험기사나", "note": "현장 문제 · 벽이 비뚦", "photo_count": 0, "photos": [], **same},

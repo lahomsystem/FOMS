@@ -396,6 +396,21 @@ def wants_wide_viewport_surfaces(request: "Request | None" = None) -> bool:
     return not (cookies.get("foms_ptr") == "coarse" and cookies.get("foms_vw") == "narrow")
 
 
+_PHONE_UA_RE = re.compile(r"iphone|ipod|android.*mobile", re.IGNORECASE)
+
+
+def is_first_visit_phone(request: "Request") -> bool:
+    """화면 크기 쿠키가 아직 없는 휴대폰인가.
+
+    쿠키(``foms_ptr`` · ``foms_vw``)는 첫 화면이 뜬 뒤에야 생긴다. 그래서 처음 여는 휴대폰은
+    :func:`wants_wide_viewport_surfaces` 가 True 라 PC 용 화면을 받는다. 이때만 기기 이름을 본다.
+    쿠키가 하나라도 있으면 쿠키 판정을 따르고, 태블릿(``Mobile`` 이 없는 안드로이드 · 아이패드)은 False 다.
+    """
+    if request.cookies.get("foms_ptr") or request.cookies.get("foms_vw"):
+        return False
+    return _PHONE_UA_RE.search(request.headers.get("User-Agent") or "") is not None
+
+
 def surface_gate_context() -> dict[str, bool]:
     """템플릿 표면 게이트 5종을 한 번에 낸다(``inject_status_list`` 가 펼쳐 싣는다).
 

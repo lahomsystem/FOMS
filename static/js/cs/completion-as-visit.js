@@ -128,7 +128,7 @@
       '<div class="foms-cmp-vgrid">' + fact('다녀온 날', dateLabel(v)) + fact('시공 기사', v.installer || '미정') + fact('한 일', KIND_WORD[v.kind] || '-', redone ? '' : 'is-ng') + fact('영업 담당', v.manager_name || '-') + '</div>' +
       '<div class="foms-cmp-vsec">그날 사진 ' + v.photo_count + '장 <span>· ' + ns.esc((v.installer || '') + ' · ' + (v.visit_date || '').slice(5).replace('-', '/') + ' ' + v.visit_time) + ' · 누르면 화면 가득 크게</span></div>' +
       (photos ? '<div class="foms-cmp-thumbs">' + photos + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>') +
-      '<div class="foms-cmp-vboxes">' + box(v.kind === 'fail' ? '못 한 까닭' : redone ? '다시 시공한 제품' : '이날 끝낸 제품', v.note || '적힌 내용이 없습니다') + '</div>';
+      '<div class="foms-cmp-vboxes">' + box(v.kind === 'fail' ? '못 한 까닭' : redone ? '다시 시공한 제품' : '이날 끝낸 제품', v.note || '적힌 내용이 없습니다') + (v.remaining ? box('이날 남은 제품', v.remaining) : '') + '</div>';
   }
 
   /** 가운데 칸 사진 누르기 → 보기 창(completion-viewer.js). */

@@ -75,8 +75,8 @@ class CompletionRow(TypedDict):
     `construction_date` 는 주문 문서에 적힌 날이고 `construction_iso` 는 주문 표에 적힌 날이다.
 
     Attributes:
-        product_summary: 품목 이름을 쉼표로 이은 것. 80자까지.
-        items_label: 품목 이름을 가운뎃점으로 이은 것. 80자까지.
+        product_summary: 품목 이름을 쉼표로 이은 것.
+        items_label: 품목 이름을 가운뎃점으로 이은 것.
         photo_count: 시공 사진 수. 서명은 세지 않는다.
         as_photo_count: AS 사진 수.
         photo_groups: 둘 이상이 시공한 집에서 시공 사진을 사람마다 나눈 묶음. 혼자 시공한 집은 빈 목록.

@@ -43,15 +43,28 @@ def test_고른_제품의_시공자에게_묶고_안_고른_사진은_올린_사
     people = {10: Uploader("우기사", "woo", True), 20: Uploader("고사무", "go", False), 30: Uploader("도움기사", "help", True)}
     groups = group_photos(doc, [(1, 10), (2, 10), (3, 10), (4, 20), (5, 30), (6, 10), (7, 10), (8, None)], people)
     assert [(g["kind"], g["name"], g["note"], g["photo_ids"]) for g in groups] == [
-        ("worker", "송기사", "안방장 · 거실장", [1]),
-        ("worker", "우기사", "신발장 · 거실장", [3, 6, 7]),
+        ("worker", "송기사", "안방장", [1]),
+        ("worker", "우기사", "신발장", [3, 7]),
+        ("worker", "송기사 · 우기사", "거실장", [6]),
         ("other", "도움기사", "", [5]),
         ("other", "올린 사람 모름", "", [8]),
         ("shared", "여러 제품이 함께 나온 사진", "우기사 님이 올림", [2]),
         ("office", "사무실", "고사무 님이 올림", [4]),
     ]
     rows = in_group_order([{"id": n} for n in (99, 1, 2, 3, 4, 5, 6, 7, 8)], groups)
-    assert [row["id"] for row in rows] == [1, 3, 6, 7, 5, 8, 2, 4, 99]
+    assert [row["id"] for row in rows] == [1, 3, 7, 6, 5, 8, 2, 4, 99]
+
+
+def test_함께_맡은_제품은_누가_올려도_두_사람_이름의_칸에_묶는다():
+    doc = _doc(item_workers={A: ["송기사", "우기사"], B: ["우기사", "송기사"], C: ["민기사"]})
+    doc["construction"] = {"photo_items": {"1": A, "2": B}}
+    helper = {30: Uploader("도움기사", "help", True), 10: Uploader("우기사", "woo", True)}
+    rows = [(g["name"], g["people"], g["note"], g["photo_ids"]) for g in group_photos(doc, [(1, 30), (2, 30)], helper)]
+    assert rows == [("민기사", ["민기사"], "거실장", []), ("송기사 · 우기사", ["송기사", "우기사"], "안방장 · 신발장", [1, 2])]
+    # 제품을 고르지 않고 올린 사진이 있으면 그 사람 칸도 나온다. 빈 두 사람 칸은 '사진 없음'이 되지 않게 숨긴다.
+    loose = group_photos({**doc, "construction": {}}, [(3, 10)], helper)
+    assert [(g["name"], g["photo_ids"]) for g in loose] == [("우기사", [3]), ("민기사", [])]
+    assert ("우기사", [3]) in [(g["name"], g["photo_ids"]) for g in group_photos(doc, [(3, 10)], helper)]
 
 
 def test_제품을_나누지_않은_공동_시공은_올린_사람으로만_묶는다():
@@ -118,5 +131,6 @@ def test_완료_탭은_공동_시공_사진을_묶음_차례로_준다(client, a
     db_session.commit()
     rows = client.get(f"/api/orders/completion?focus_order={order_id}").get_json()["orders"]
     row = next(row for row in rows if row["id"] == order_id)
-    assert [(g["name"], g["photo_ids"]) for g in row["photo_groups"]] == [("송기사", [second]), ("우기사", [first])]
+    assert [(g["name"], g["photo_ids"]) for g in row["photo_groups"]] == [
+        ("송기사", [second]), ("우기사", [first]), ("송기사 · 우기사", [])]
     assert [photo["id"] for photo in row["construction_photos"]] == [second, first]

@@ -70,9 +70,12 @@ def remake_days(sd: dict[str, Any]) -> list[dict[str, Any]]:
         if not received:
             continue
         again = _keys(cycle.get("items"))
+        left = [str(i.get("name") or "") for i in cycle.get("items") or [] if isinstance(i, dict)]
         if prev is None:
-            names = [line.name for line in item_lines(sd) if not {line.uid, line.index} & again
-                     and not (line.dates and min(line.dates) > received)]  # 아직 시공일이 안 된 제품은 뺀다
+            rest = [line for line in item_lines(sd) if not {line.uid, line.index} & again]
+            later = [line.name for line in rest if line.dates and min(line.dates) > received]  # 아직 시공일이 안 된 제품
+            names = [line.name for line in rest if not (line.dates and min(line.dates) > received)]
+            left += later
         else:  # 재방문 날은 그날 다시 달러 간 장만 따진다(다른 제품은 처음 간 날 이미 끝났다)
             names = [str(i.get("name") or "") for i in prev.get("items") or []
                      if isinstance(i, dict) and not {i.get("uid"), i.get("index")} & again]
@@ -91,6 +94,8 @@ def remake_days(sd: dict[str, Any]) -> list[dict[str, Any]]:
             "attempt_id": _register_attempt_id(cycle),
             "photo_ids": [p for p in cycle.get("photo_ids") or [] if isinstance(p, int)],
         })
+        if partial:
+            out[-1]["remaining"] = ", ".join(name for name in left if name)
         redone = _redone_day(cycle)
         if redone is not None:
             out.append(redone)

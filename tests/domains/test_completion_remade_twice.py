@@ -42,7 +42,7 @@ def _first(closed_at: str) -> dict[str, Any]:
 
 FIRST_ROW = {"key": "rcy-1", "clock": "10:00", "day": "2026-12-02", "kind": "partial",
              "installer": "시험기사갑 · 시험기사을", "note": "시험 붙박이장, 시험 신발장", "attempt_id": "42",
-             "photo_ids": [11, 13]}
+             "photo_ids": [11, 13], "remaining": "시험 화장대"}
 
 
 def _second() -> dict[str, Any]:
