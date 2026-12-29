@@ -124,7 +124,7 @@ KNOWN_TYPES = frozenset(
     | PARTNER_NOTIFICATION_TYPES
     | {
         REGIONAL_MISSING_NOTIFICATION, HAUD_CONSULT_TYPE, "REGIONAL_SHARE_ASK", "SHIPMENT_ORDER_CHANGED",
-        "SHIPMENT_LOAD_CHANGED", "DRAWING_AGENT_NOTE", BRAIN_CHANGE_REQUEST_TYPE, BRAIN_ASK_TEAM_TYPE,
+        "SHIPMENT_LOAD_CHANGED", "INSTALLER_DAYOFF_CANCELED", "DRAWING_AGENT_NOTE", BRAIN_CHANGE_REQUEST_TYPE, BRAIN_ASK_TEAM_TYPE,
         ERP_ACTION_PROPOSAL_TYPE, "FOMS_NOTICE", "PARTNER_NOTICE", NOTIFY_DRAFT_READY, "MEASURE_SAME_DAY_ADDED",
         "SALES_COMMISSION_DEDUCTION", "SALES_ORDER_ASSIGNED", "DRAWING_FACTORY_REQUEST",
         "DRAWING_FACTORY_REQUEST_REJECTED", PRODUCTION_DEFECT_ALERT, "DRAWING_DEADLINE_DUE",
@@ -348,7 +348,7 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
         return _shipment_url(facts, order_sd, oid) if (oid or _fact_date(facts)) else SHIPMENT_URL
     if n_type == "PARTNER_CONSTRUCTION_REQUESTED":
         return _wish_url(facts, order_sd, oid)
-    if n_type == "SHIPMENT_LOAD_CHANGED":
+    if n_type in ("SHIPMENT_LOAD_CHANGED", "INSTALLER_DAYOFF_CANCELED"):  # 휴무 취소는 주문이 없어 출고 첫 화면
         return _load_change_url(facts, order_sd, oid, recipient) if oid else SHIPMENT_URL
     if n_type in _COMPLETION_TYPES:
         return f"{COMPLETION_URL}?focus_order={oid}" if oid else COMPLETION_URL

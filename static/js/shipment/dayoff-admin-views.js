@@ -11,6 +11,11 @@
   };
   var RULES = '*최소 7일전에 휴무신청을 해주셔야 합니다. *월 4회 이상 휴무시에는 물량 배정에 불리하실수 있습니다.';
 
+  function statusOf(r) {
+    if (r.canceled_by_shipment) return ['fdo-b-cancel', '출고에서 취소'];
+    return STATUS[r.status] || STATUS.CANCELED;
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -67,7 +72,7 @@
   }
   function buttons(r, pc) {
     if (r.status !== 'WAITING') {
-      var s = STATUS[r.status] || STATUS.CANCELED;
+      var s = statusOf(r);
       return '<span class="fdo-badge ' + s[0] + '">' + s[1] + '</span>';
     }
     var id = esc(r.id);
@@ -81,7 +86,7 @@
 
   // ③-2 폰 카드(시안 315~328줄)
   function phoneCard(r) {
-    var s = STATUS[r.status] || STATUS.CANCELED;
+    var s = statusOf(r);
     var meta = memoLine(r);
     if (r.status === 'WAITING') meta += '<br>' + countLong(count(r));
     else if (r.status === 'REJECTED' && r.reject_reason) meta += '<br>까닭: ' + esc(r.reject_reason);
