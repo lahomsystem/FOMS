@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.services.auth.partner_scope import partner_approved, partner_drawing_status
 from foms.services.datetime_kst import format_datetime_kst, parse_datetime_utc
 from foms.services.orders.drawing_revision_files import is_revision_reference_key
 
@@ -58,7 +59,7 @@ def _thread(order: Any, history: list[Any]) -> list[dict[str, Any]]:
             files = h.get("files")
             # 옛 이력은 files 가 개수(int)인 줄도 있다.
             count = int(h.get("files_count") or (len(files) if isinstance(files, list) else files if isinstance(files, int) else 0) or 0)
-            events.append({"side": "left", "who": OUR_DRAWING_TEAM, "tag": f"{revisions + 1}차 도면 올림",
+            events.append({"side": "left", "who": OUR_DRAWING_TEAM, "tag": "최종 도면 올림" if h.get("final_upload") else f"{revisions + 1}차 도면 올림",
                            "note": f"도면 {count}장", "refs": [], "at": at, "at_text": at_text})
         elif action == "REQUEST_REVISION":
             revisions += 1
@@ -85,9 +86,11 @@ def _turn(stage: str, finals: list, status: str, flags: dict[str, bool]) -> dict
         return {"tone": "mine", "label": "내 차례 · 도면 확인", "sub": "도면을 보고 '도면 확인했어요' 또는 '수정 요청'을 눌러 주세요."}
     if flags["can_approve"]:
         return {"tone": "mine", "label": "내 차례 · 고객 확인",
-                "sub": "고객과 확인한 뒤 '이대로 만들어 주세요'를 누르면 제작을 시작합니다."}
+                "sub": "고객과 확인한 뒤 '이대로 만들어 주세요'를 누르면 저희가 최종 도면을 올린 뒤 제작을 시작합니다."}
     if status == "RETURNED" and stage in ("DRAWING", "CONFIRM"):
         return {"tone": "other", "label": "저희 도면팀 차례 · 고치는 중", "sub": "고친 도면을 다시 보내면 알림이 갑니다."}
+    if status == "APPROVED" and stage == "CONFIRM":
+        return {"tone": "other", "label": "저희 도면팀 차례 · 최종 도면 올리는 중", "sub": "최종 도면을 올린 뒤 제작을 시작합니다."}
     if stage in ("RECEIVED", "MEASURE", "DRAWING", "CONFIRM", ""):
         if not finals:
             return {"tone": "other", "label": "저희 도면팀 차례 · 그리는 중", "sub": "도면이 올라오면 알림이 갑니다."}
@@ -97,8 +100,8 @@ def _turn(stage: str, finals: list, status: str, flags: dict[str, bool]) -> dict
 
 def _steps(stage: str, finals: list, status: str, sd: dict[str, Any]) -> list[dict[str, str]]:
     """도면 올라옴 → 도면 확인 → 제작 요청("이대로 만들어 주세요"). 상태 done · now · todo."""
-    received = status == "CONFIRMED" or stage not in ("RECEIVED", "MEASURE", "DRAWING", "CONFIRM", "")
-    approved = bool((sd.get("blueprint") or {}).get("customer_confirmed")) and stage not in ("DRAWING", "CONFIRM")
+    received = status in ("CONFIRMED", "APPROVED") or stage not in ("RECEIVED", "MEASURE", "DRAWING", "CONFIRM", "")
+    approved = partner_approved(sd) and stage != "DRAWING"
     sent = bool(finals) and status in ("TRANSFERRED", "CONFIRMED") or received
     marks = [sent, received, approved]
     now = next((i for i, done in enumerate(marks) if not done), None)
@@ -112,7 +115,7 @@ def build_partner_drawing_tab(order: Any, finals: list[dict[str, Any]], *, can_r
     """도면 탭 값 — 차례 띠 · 단계 · 주고받은 기록 · 도면 장수."""
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     stage = (order.erp_stage_code or "").upper()
-    status = str(sd.get("drawing_status") or "")
+    status = partner_drawing_status(sd)
     flags = {"can_receive": can_receive, "can_approve": can_approve}
     return {
         "turn": _turn(stage, finals, status, flags),

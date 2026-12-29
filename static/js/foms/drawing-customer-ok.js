@@ -76,7 +76,8 @@
       return { ok: true, text: '이미 생산으로 넘어갔어요' };
     }
     if (!res.thrown && d.success && (d.auto_transitioned || d.next_stage)) {
-      return { ok: true, text: '생산으로 넘겼어요' };
+      // 협력사 주문이면 발주방에 보낸 결과가 함께 온다.
+      return { ok: true, text: '생산으로 넘겼어요' + (d.push_note ? '. ' + d.push_note : '') };
     }
     if (!res.thrown && d.success && d.all_approved === false) {
       var teams = Array.isArray(d.missing_teams) ? d.missing_teams.join(', ') : '';

@@ -20,6 +20,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 
+from foms.services.auth.partner_scope import partner_approved
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.partners.price_list import active_price_list, item_name, iter_items
 from models import OrderItemOption
@@ -313,6 +314,8 @@ def option_review(db, order: Any) -> Optional[dict[str, Any]]:
 def prepare_review_options(db, order: Any, raw: Any):
     """도면 전달 때 도면팀이 고친 옵션 — 검사만 먼저 하고, 쓰기는 돌려준 함수가 전달 쓰기 안에서 한다(같은 트랜잭션).
 
+    제작을 요청한 뒤(최종 도면 올림)에 고치면 확정본도 같은 값으로 바꾼다. 명세서는 확정본으로만 센다.
+
     ``raw`` = ``{품목 uid: {state, lines, customs, reason}}``. 협력사 원문과 달라진 품목은 까닭이 꼭 있어야 한다.
     """
     if not getattr(order, "partner_org_id", None) or not isinstance(raw, dict) or not raw:
@@ -323,6 +326,7 @@ def prepare_review_options(db, order: Any, raw: Any):
         raise ItemOptionsError("협력사 단가표가 없어 옵션을 고칠 수 없습니다.")
     units = _units(sheet)
     items = [it for it in (order.structured_data or {}).get("items") or [] if isinstance(it, dict)]
+    approved = partner_approved(order.structured_data)
     planned = []
     for uid, entry in raw.items():
         no = next((i for i, it in enumerate(items, start=1) if str(it.get("uid") or "") == str(uid)), None)
@@ -334,15 +338,21 @@ def prepare_review_options(db, order: Any, raw: Any):
         reason = _text((entry or {}).get("reason") if isinstance(entry, dict) else "", 200)
         if diff and not reason:
             raise ItemOptionsError(f"항목 {no}: 협력사가 고른 것과 달라진 옵션은 바꾼 이유를 한 줄 적어 주세요.")
-        planned.append((str(uid), current, options, [{**d, "reason": reason} for d in diff]))
+        targets = [current]
+        if approved:
+            if options["state"] == "later":
+                raise ItemOptionsError(f"항목 {no}: 협력사가 이미 제작을 요청해서 \"상담 후 정함\"은 고를 수 없습니다.")
+            targets += [row for row in (rows.get((str(uid), "CONFIRMED")),) if row is not None]
+        planned.append((str(uid), targets, options, [{**d, "reason": reason} for d in diff]))
 
     def apply(s_data: dict[str, Any], user_id: Optional[int] = None) -> None:
         now = now_utc_naive()
-        for uid, current, options, changes in planned:
-            current.state, current.base_key = options["state"], options["base_key"]
-            current.lines, current.customs, current.changes = options["lines"], options["customs"], changes
-            current.updated_by, current.updated_at = user_id, now
-            db.add(current)
+        for uid, targets, options, changes in planned:
+            for row in targets:
+                row.state, row.base_key = options["state"], options["base_key"]
+                row.lines, row.customs, row.changes = list(options["lines"]), list(options["customs"]), list(changes)
+                row.updated_by, row.updated_at = user_id, now
+                db.add(row)
             for item in s_data.get("items") or []:
                 if isinstance(item, dict) and str(item.get("uid") or "") == uid:
                     item["option_detail"] = options_summary(options, sheet)

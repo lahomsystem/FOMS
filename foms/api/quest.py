@@ -59,6 +59,8 @@ from foms.services.notifications.drawing_handed_to_production import (
     finalize_drawing_handed_to_production_alert,
 )
 from foms.api.notifications import invalidate_badge_cache_for_user_ids
+from foms.api.partner.channel_push import auto_drawing_push
+from foms.services.auth.partner_scope import is_partner_order
 from foms.services.orders.admin_override import (
     admin_override_error,
     log_admin_override_denied,
@@ -742,7 +744,8 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
             try:
                 transition_result = _advance_after_approve(
                     db, order, user_id, payload, idempotency_header,
-                    f'{current_stage_name} 재전이(완료 quest, 강제 단계 변경 뒤)', now, drawing_gate_waived,
+                    f'{current_stage_name} 최종 승인(협력사 제작 요청 뒤)' if is_partner_order(order)
+                    else f'{current_stage_name} 재전이(완료 quest, 강제 단계 변경 뒤)', now, drawing_gate_waived,
                 )
             except (TransitionError, RevisionError) as exc:
                 db.rollback()
@@ -764,6 +767,12 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
             )
 
             invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS)
+            push_note = None
+            if (current_stage_code == 'CONFIRM' and not drawing_gate_waived
+                    and transition_result is not None and not transition_result.replayed):
+                # 협력사 주문이면 방금 넘긴 최종 도면을 발주방에 한 번 보낸다(2026-12-29 사장님 "생산으로 넘길 때").
+                # 넘김은 이미 커밋됐다. 못 보내도 넘김은 그대로고, 넘긴 사람에게 한 줄로 알린다.
+                push_note = auto_drawing_push(db, user, order_id)
             next_code = order.erp_stage_code
             return jsonify({
                 'success': True,
@@ -773,6 +782,7 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
                 'auto_transitioned': transition_result is not None and not transition_result.replayed,
                 'retransitioned': True,
                 'next_stage': CODE_TO_STAGE_NAME.get(next_code, next_code),
+                **({'push_note': push_note} if push_note else {}),
             })
 
         # 승인 슬롯 팀: actor 의 소속 팀이 아니라 **필수 팀 중 actor 가 자격을 갖는 팀**이다.

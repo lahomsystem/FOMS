@@ -17,6 +17,7 @@ from typing import Any
 
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.services.auth.partner_scope import clear_partner_approval
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import finalize_drawing_files_on_confirm
 from foms.services.erp_display import _ensure_dict
@@ -156,6 +157,7 @@ def record_drawing_receipt(db: Any, order: Any, *, actor_user_id: int, actor_nam
     s_data['drawing_status'] = 'CONFIRMED'
     s_data['drawing_confirmed_at'] = datetime.now().isoformat()
     s_data['drawing_confirmed_by'] = actor_name
+    clear_partner_approval(s_data, next_stage)
 
     # 단계 축 타임스탬프(workflow.stage_updated_at)는 전이 엔진만 쓰고 라우트는 읽기만
     # 한다. 이력 행 시각은 이번 요청 시각이다 — 단계가 실제로 옮겨 간 경우에만 전이가

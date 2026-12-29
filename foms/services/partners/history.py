@@ -71,7 +71,8 @@ def _drawing_lines(history: list[dict], names: dict[int, str]) -> tuple[list[dic
         action = h.get("action")
         if action == "TRANSFER":
             round_no = revisions + 1
-            line = _line(h.get("transferred_at") or h.get("at"), "drawing", f"{round_no}차 도면 올라옴",
+            title = "최종 도면 올라옴" if h.get("final_upload") else f"{round_no}차 도면 올라옴"
+            line = _line(h.get("transferred_at") or h.get("at"), "drawing", title,
                          OUR_DRAWING_TEAM, f"파일 {int(h.get('files_count') or 0)}개")
             if line:
                 rounds.append((line["sort"], round_no))

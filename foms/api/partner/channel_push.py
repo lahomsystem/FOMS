@@ -4,8 +4,8 @@
 * ``POST /api/partner/orders/<id>/channel-push`` — ``kind`` · 재전송이면 ``change_note``.
 
 글은 서버가 만든다(:func:`build_partner_push_text`) — 협력사가 고친 글을 보내지 않는다. 보내기는 ERP 와 같은
-:func:`run_manual_push`(같은 방 · 같은 이력 칸 · 재전송 메모 · 동시 클릭 막기). 발주 PUSH 는 "이대로 만들어
-주세요" 뒤에만 열고, 그 승인 직후 한 번은 :func:`auto_drawing_push` 가 자동으로 보낸다. 영발은 실측 예정(MEASURE)
+:func:`run_manual_push`(같은 방 · 같은 이력 칸 · 재전송 메모 · 동시 클릭 막기). 발주 PUSH 는 도면팀이
+생산으로 넘긴 뒤에만 열고, 넘긴 직후 한 번은 :func:`auto_drawing_push` 가 자동으로 보낸다(2026-12-29). 영발은 실측 예정(MEASURE)
 에서 닫혀 있고 "실측 끝 · 도면 요청"(``POST .../request-drawing``) 직후 :func:`auto_measure_push` 가 한 번 보낸다
 (사용자 2026-11-01 — docs/specs/2026-11-01-partner-measure-pending_SPEC.md).
 5xx · 설정 오류 문구(환경변수 이름 · 예외 글)는 협력사에게 그대로 보이지 않는다.
@@ -21,7 +21,7 @@ from flask import Blueprint, g, jsonify, request
 from db import get_db
 from foms.api.channel.channel_integration import run_manual_push
 from foms.api.notifications import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
-from foms.services.auth.partner_scope import partner_can_read_order, partner_required
+from foms.services.auth.partner_scope import is_partner_order, is_partner_user, partner_can_read_order, partner_required
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_DRAWING,
     DASHBOARD_FAMILY_ORDERS,
@@ -67,7 +67,7 @@ def _send(db, user: Any, order: Order, kind: str, change_note: str, prefix: str 
         db,
         {"order_id": order.id, "text": text, "push_kind": kind, "change_note": change_note},
         user,
-        pushed_by_name=f"{user.name} (협력사)",
+        pushed_by_name=f"{user.name} (협력사)" if is_partner_user(user) else user.name,
     )
     if body.get("success"):
         return True, "", 200
@@ -132,13 +132,13 @@ def _measure_before_drawing(db, user: Any, order: Order) -> str | None:
 
 
 def auto_drawing_push(db, user: Any, order_id: int) -> str | None:
-    """"이대로 만들어 주세요" 직후 발주 PUSH 한 번(이미 보냈으면 안 보낸다). 영발이 한 번도 안 나간 주문이면
-    영발방에 먼저 보낸다(:func:`_measure_before_drawing`). 승인은 이미 commit 됐다 — 여기서 실패해도 승인을
-    되돌리지 않고 협력사에게 다시 보내라고 알린다. 반환: 화면에 보일 한 줄(없으면 None).
+    """저희가 최종 도면을 올려 생산으로 넘긴 직후 발주 PUSH 한 번(협력사 주문만, 이미 보냈으면 안 보낸다). 영발이 한 번도 안 나간 주문이면
+    영발방에 먼저 보낸다(:func:`_measure_before_drawing`). 넘김은 이미 commit 됐다 — 여기서 실패해도
+    되돌리지 않고 넘긴 사람에게 다시 보내라고 알린다. 반환: 화면에 보일 한 줄(없으면 None).
     """
     try:
         order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
-        if order is None:
+        if not is_partner_order(order):
             return None
         state = push_state(order)["drawing"]
         if state["pushed"] or not state["open"]:
@@ -151,7 +151,7 @@ def auto_drawing_push(db, user: Any, order_id: int) -> str | None:
         ok, _message, _status = _send(db, user, order, "drawing", "")
         note = AUTO_SENT_NOTE if ok else AUTO_FAILED_NOTE
         return f"{measure_note}\n{note}" if measure_note else note
-    except Exception:  # noqa: BLE001 - 승인은 끝났다, 전송 실패만 알린다
+    except Exception:  # noqa: BLE001 - 넘김은 끝났다, 전송 실패만 알린다
         db.rollback()
         log_handled_exception("partner auto drawing push")
         return AUTO_FAILED_NOTE

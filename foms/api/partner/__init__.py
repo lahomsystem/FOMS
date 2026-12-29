@@ -14,11 +14,12 @@ from flask import Blueprint, Response, g, jsonify, request, session
 from db import get_db
 from foms.api.files.common import DRAWING_ATTACHMENT_EXTRA_EXTENSIONS, get_erp_media_max_size
 from foms.api.partner.uploads import item_index_for_upload
+from foms.services.notifications.drawing_customer_confirmed import apply_drawing_customer_confirmed_alert, finalize_drawing_customer_confirmed_alert
 from foms.services.orders.item_identity import resolve_active_item_id
 from foms.api.files.order_routes import ATTACHMENT_ADDED, ATTACHMENT_META_UPDATED, emit_attachment_event
 from foms.services.audit_writer import normalize_security_detail
 from foms.api.notifications import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
-from foms.api.partner.channel_push import auto_drawing_push, partner_channel_push_bp  # noqa: F401 — 등록은 blueprints.py
+from foms.api.partner.channel_push import partner_channel_push_bp  # noqa: F401 — 등록은 blueprints.py
 from foms.api.partner.notices import partner_notice_bp  # noqa: F401 — 등록은 blueprints.py
 from foms.api.partner.order_delete import partner_order_delete_bp  # noqa: F401 — 등록은 blueprints.py
 from foms.api.partner.as_intake import partner_as_bp  # noqa: F401 — 등록은 blueprints.py(AS 접수 · 수정, 2026-11-13)
@@ -311,27 +312,37 @@ def update_my_phone():
                     "error": None})
 
 
+def _approved_alert_rows(db, order: Order, user) -> list:
+    """도면팀에게 "최종 도면을 올리고 생산으로 넘겨 주세요" 알림 줄(같은 트랜잭션). 못 만들어도 제작 요청은 그대로."""
+    try:
+        with db.begin_nested():
+            return apply_drawing_customer_confirmed_alert(
+                db, order, actor_user_id=user.id, actor_name=f"{user.name} · 협력사")
+    except Exception:  # noqa: BLE001 - 알림 실패가 제작 요청을 막으면 안 된다
+        log_handled_exception("partner approve drawing alert rows")
+        return []
+
+
 @partner_api_bp.route("/orders/<int:order_id>/approve-drawing", methods=["POST"])
 @partner_required
 def approve_drawing(order_id: int):
-    """"이대로 만들어 주세요" — 고객컨펌 승인 → 생산(:func:`approve_partner_drawing`)."""
+    """"이대로 만들어 주세요" — 제작 요청(:func:`approve_partner_drawing`). 단계는 그대로고 도면팀에 최종 도면을 부탁하는 알림이 간다."""
     db = get_db()
     payload = request.get_json(silent=True) or {}
-    key = str(payload.get("idempotency_key") or request.headers.get("Idempotency-Key") or "")[:64] or None
     try:
-        approve_partner_drawing(db, g.current_user, order_id, idempotency_key=key, options=payload.get("options"))
+        order = approve_partner_drawing(db, g.current_user, order_id, options=payload.get("options"))
+        alerts = _approved_alert_rows(db, order, g.current_user)
         db.commit()
     except PartnerConfirmError as exc:
         db.rollback()
         return _fail(str(exc), exc.status)
     except (TransitionError, RevisionError):
         db.rollback()
-        log_handled_exception("partner approve drawing transition")
+        log_handled_exception("partner approve drawing")
         return _fail("지금은 처리할 수 없습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.", 409)
-    invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS)
-    # 승인 뒤 발주방에 한 번 자동으로 보낸다(사용자 결정 2026-10-29) — 실패해도 승인은 그대로, 다시 보내기는 버튼.
-    push_note = auto_drawing_push(db, g.current_user, order_id)
-    return jsonify({"success": True, "data": {"order_id": order_id, "push_note": push_note}, "error": None})
+    invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS, DASHBOARD_FAMILY_DRAWING)
+    finalize_drawing_customer_confirmed_alert(db, alerts, invalidate_badges=invalidate_badge_cache_for_user_ids)
+    return jsonify({"success": True, "data": {"order_id": order_id}, "error": None})
 
 
 @partner_api_bp.route("/orders/<int:order_id>/drawing-receipt", methods=["POST"])

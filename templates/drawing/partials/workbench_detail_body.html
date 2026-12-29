@@ -1041,7 +1041,7 @@
     </div>
     <div class="dw-fh-row__foot">
       <div class="dw-fh-row__note">
-        {% if hv.confirmed_by or hv.confirmed_at %}<span><span class="dw-fh-label">영업</span> · {{ [hv.confirmed_by, hv.confirmed_at]|select|join(' · ') }}</span>{% endif %}
+        {% if hv.confirmed_by or hv.confirmed_at %}<span><span class="dw-fh-label">{{ '제작 요청' if order.partner_org_id else '영업' }}</span> · {{ [hv.confirmed_by, hv.confirmed_at]|select|join(' · ') }}</span>{% endif %}
         {% if hv.note %}<span><span class="dw-fh-label">메모</span> · {{ hv.note }}</span>{% endif %}
         {% if unread_total %}<span>미확인 요청 {{ unread_total }}건</span>{% endif %}
         {% if hv.ready %}<span class="dw-fh-card__done">최종 도면 {{ hv.total }}장을 다 올렸어요.</span>
@@ -3569,7 +3569,7 @@
 <script src="{{ url_for('static', filename='js/drawing/sheet-factory.js') }}?v=20261124a" defer></script>
 <script src="{{ url_for('static', filename='js/drawing/workbench-sheet-factory.js') }}?v=20261124b" defer></script>
 {%- endif %}
-<script src="{{ url_for('static', filename='js/foms/drawing-customer-ok.js') }}?v=20261225a" defer></script>
+<script src="{{ url_for('static', filename='js/foms/drawing-customer-ok.js') }}?v=20261229a" defer></script>
 <script src="{{ url_for('static', filename='js/foms/drawing-revision-edit.js') }}?v=20260930b" defer></script>
 <script src="{{ url_for('static', filename='js/foms/drawing-urgent-call-pc.js') }}?v=20261001b" defer></script>
 {% if erp_mobile_v2_enabled %}

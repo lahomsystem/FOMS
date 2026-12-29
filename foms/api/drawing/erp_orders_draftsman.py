@@ -4,6 +4,7 @@ erp.py에서 분리: assign-draftsman, batch-assign-draftsman, confirm-drawing-r
 """
 import copy
 from functools import wraps
+from foms.services.auth.partner_scope import awaiting_partner_approval
 from foms.services.error_logging import log_handled_exception
 
 from flask import Blueprint, request, jsonify, session
@@ -76,7 +77,8 @@ def _audit_draftsman_assign(order, assignee_user_ids, actor_user_id, *, bulk: bo
 def _customer_confirmed_alert_rows(db, order, next_stage, actor) -> list:
     """확정 뒤 단계가 고객컨펌(CONFIRM)일 때만 도면팀 알림 줄을 만든다. 실패해도 확정은 그대로(빈 목록).
 
-    생산 이후 재확정처럼 단계가 CONFIRM 이 아니면 도면팀이 할 일이 없으므로 보내지 않는다.
+    생산 이후 재확정처럼 단계가 CONFIRM 이 아니면 도면팀이 할 일이 없으므로 보내지 않는다. 협력사 주문은 협력사가
+    "이대로 만들어 주세요"를 누를 때 보낸다.
 
     :param db: 요청 세션(커밋은 호출자).
     :param order: 확정한 주문.
@@ -84,7 +86,7 @@ def _customer_confirmed_alert_rows(db, order, next_stage, actor) -> list:
     :param actor: 누른 사람(:class:`~models.User`).
     :return: 만든 :class:`~models.Notification` 줄 목록.
     """
-    if str(next_stage or '').strip().upper() != 'CONFIRM':
+    if str(next_stage or '').strip().upper() != 'CONFIRM' or awaiting_partner_approval(order, order.structured_data):
         return []
     try:
         with db.begin_nested():  # 알림 줄이 DB 오류로 깨져도 확정 쪽 쓰기는 살린다

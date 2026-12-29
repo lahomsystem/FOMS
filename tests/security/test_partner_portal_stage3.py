@@ -10,10 +10,12 @@ import io
 from db import db_session
 from models import Order, OrderAttachment, PartnerOrg, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
+    _user,
     _client,
     _create,
     _to_confirm,
     _to_stage,
+    hand_over,
     fake_storage,
     logo_storage,
     quiet_push,
@@ -60,10 +62,11 @@ def test_admin_logo_rejects_non_images(app, world, logo_storage):
 
 
 # --------------------------------------------------------------------------
-# 3단계 — 협력사 도면 확인(이대로 제작) → 생산
+# 3단계 — 협력사 제작 요청(이대로 만들어 주세요) → 도면팀 최종 도면 → 생산
 # --------------------------------------------------------------------------
-def test_partner_approves_drawing_and_order_moves_to_production(app, world):
-    from models import SecurityLog
+def test_partner_approve_waits_for_final_drawing_then_drawing_team_hands_over(app, world):
+    """제작을 요청해도 바로 생산으로 가지 않는다. 도면팀이 최종 도면을 올리고 넘겨야 간다."""
+    from models import Notification, SecurityLog
 
     order_id = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
     _to_confirm(order_id)
@@ -76,13 +79,58 @@ def test_partner_approves_drawing_and_order_moves_to_production(app, world):
     db_session.expire_all()
     order = db_session.get(Order, order_id)
     sd = order.structured_data
-    assert order.erp_stage_code == "PRODUCTION"
+    assert order.erp_stage_code == "CONFIRM" and sd["drawing_status"] == "CONFIRMED"
     assert sd["blueprint"]["customer_confirmed"] is True
     quest = next(q for q in sd["quests"] if q.get("stage") in ("고객컨펌", "CONFIRM"))
     assert quest["status"] == "COMPLETED" and quest["assignee_approval"]["approved_by"] == world["partner_a"]
     log = db_session.query(SecurityLog).filter(SecurityLog.action == "PARTNER_DRAWING_APPROVED").one()
     assert log.target_id == order_id and log.detail["final_drawing_keys"] == [f"orders/{order_id}/drawing/final.pdf"]
-    assert "생산 중" in client.get(f"/partner/orders/{order_id}").get_data(as_text=True)
+    note = db_session.query(Notification).filter_by(order_id=order_id, notification_type="DRAWING_CUSTOMER_CONFIRMED").one()
+    assert note.target_team == "DRAWING" and "최종 도면을 올리고 생산으로 넘겨 주세요" in note.message
+
+    # 협력사 화면: 내 차례에서 빠지고, 저희가 최종 도면을 올리는 중이라고 보인다.
+    page = client.get(f"/partner/orders/{order_id}").get_data(as_text=True)
+    assert "이대로 만들어 주세요</button>" not in page and "최종 도면 올리는 중" in page
+    board = client.get("/partner?view=orders").get_data(as_text=True)
+    assert "최종 도면 작업 중" in board and "도면 확인 대기 1" not in board
+    assert f'data-pp-order-id="{order_id}"' not in client.get("/partner?turn=1").get_data(as_text=True)
+    again = client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={})
+    assert again.status_code == 409 and "이미 제작을 요청했습니다" in again.get_json()["error"]
+
+    # 최종 도면이 없으면 못 넘긴다.
+    drafter = _client(app, _user(team="DRAWING", name="도면정"))
+    blocked = drafter.post(f"/api/orders/{order_id}/quest/approve", json={})
+    assert blocked.status_code == 409 and blocked.get_json()["code"] == "FINAL_DRAWING_PENDING"
+
+    done = hand_over(app, order_id)
+    assert done.status_code == 200 and done.get_json()["auto_transitioned"] is True, done.get_json()
+    db_session.expire_all()
+    assert db_session.get(Order, order_id).erp_stage_code == "PRODUCTION"
+    page = client.get(f"/partner/orders/{order_id}").get_data(as_text=True)
+    assert "생산 중" in page and "최종 도면 올림" in page
+
+
+def test_drawing_team_cannot_hand_over_before_partner_approves(app, world):
+    order_id = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
+    _to_confirm(order_id)
+    blocked = hand_over(app, order_id)
+    assert blocked.status_code == 409 and "이대로 만들어 주세요" in blocked.get_json()["message"]
+    db_session.expire_all()
+    assert db_session.get(Order, order_id).erp_stage_code == "CONFIRM"
+
+
+def test_revision_after_approve_needs_partner_approval_again(app, world, fake_storage, quiet_push):
+    order_id = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
+    _to_confirm(order_id)
+    client = _client(app, db_session.get(User, world["partner_a"]))
+    assert client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={}).status_code == 200
+    assert client.post(f"/api/partner/orders/{order_id}/revision", data={"note": "손잡이 위치 변경"}).status_code == 200
+    db_session.expire_all()
+    assert db_session.get(Order, order_id).structured_data["blueprint"]["customer_confirmed"] is False
+    _to_confirm(order_id)  # 고친 도면을 받아 다시 확정
+    assert hand_over(app, order_id).status_code == 409
+    assert client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={}).status_code == 200
+    assert hand_over(app, order_id).status_code == 200
 
 
 def test_partner_approve_refused_when_not_ready_or_not_own(app, world):

@@ -139,6 +139,21 @@ def _send_first_drawing(order_id):
     db_session.commit()
 
 
+def hand_over(app, order_id):
+    """협력사가 제작을 요청한 주문에 도면팀이 최종 도면을 올리고 [생산으로 넘기기]를 누른다. 누른 답을 돌려준다."""
+    from sqlalchemy.orm.attributes import flag_modified
+
+    order = db_session.get(Order, order_id)
+    sd = dict(order.structured_data)
+    sd["drawing_transfer_history"] = list(sd.get("drawing_transfer_history") or []) + [
+        {"action": "TRANSFER", "at": "2026-10-29T10:00:00", "transferred_at": "2026-10-29T10:00:00", "final_upload": True,
+         "files": [dict(f) for f in sd["drawing_current_files"]], "files_count": len(sd["drawing_current_files"])}]
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    return _client(app, _user(team="DRAWING", name="도면정")).post(f"/api/orders/{order_id}/quest/approve", json={})
+
+
 def _to_stage(order_id, stage):
     from sqlalchemy.orm.attributes import flag_modified
 
