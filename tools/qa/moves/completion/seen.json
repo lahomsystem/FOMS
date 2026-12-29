@@ -1,7 +1,7 @@
 {
  "area": "완료",
  "files": {
-  "foms/api/cs/dashboard.py": ["379b06cc1b87e604", "7970f6dbf7ca01f8"],
+  "foms/api/cs/dashboard.py": ["e9f4ea36ae48be48", "8be88fee705ad6cd"],
   "foms/services/cs/completion_as_visits.py": ["e9d9f8110ffe94fa", "61d32a63bec20703"],
   "foms/services/cs/completion_chosung_scan.py": ["0d6a4d724f890d87", "b5157d62a8bb06cf"],
   "foms/services/cs/completion_feed.py": ["5ba349b86cba2e41", "b653a600bce3acd2"],
@@ -9,7 +9,7 @@
   "foms/services/cs/completion_remake_days.py": ["7487a90effa14aa6", "02fd72ccdccbb65a"],
   "foms/services/cs/completion_work_days.py": ["f898f6e4f6591f8b", "55f15fd0eeecb993"],
   "foms/web/cs/completion_dashboard.py": ["9eeb72ba5cc9378f", "3bd8ffcc3225c28b"],
-  "static/css/components/foms-completion-desk.css": ["04c7ac253aa4e71b", "e3dffe3b3bcdcee2"],
+  "static/css/components/foms-completion-desk.css": ["90f23b3c569bf417", "ea41311e666a7734"],
   "static/css/components/foms-completion-field.css": ["f84f8701012b2b6f", "f022cd3f361e51b6"],
   "static/css/components/foms-completion-mobile.css": ["957a8908a3ad18f0", "93ad8b5ccbc8e79f"],
   "static/css/foundation/foms-tablet-completion-grid.css": ["d24f297517b623e0", "b689e9ab7c66a7b3"],
