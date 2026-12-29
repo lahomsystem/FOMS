@@ -1,12 +1,14 @@
 """AS 축 읽기 — ``as_lifecycle`` 현재 건이 먼저, 없으면 옛 ``order.status`` 글.
 
-잎 모듈이다(다른 ``foms`` 모듈을 가져오지 않는다). ``state_axes`` 가 ``stage_override`` 를 가져오므로,
+잎 모듈이다(다른 ``foms`` 모듈은 같은 잎인 ``order_hold.scope`` 만 가져온다). ``state_axes`` 가 ``stage_override`` 를 가져오므로,
 강제 단계 변경(``stage_override``)이 "열린 AS 인가"를 물으려면 이 읽기가 둘의 바깥에 있어야 한다.
 ``state_axes`` 는 여기 값을 그대로 다시 내보낸다(읽는 쪽 이름은 그대로다).
 """
 from __future__ import annotations
 
 from typing import Any, Dict, Optional, Tuple
+
+from foms.services.order_hold.scope import status_text
 
 AS_VALUES: Tuple[str, ...] = ("NONE", "RECEIVED", "IN_PROGRESS", "COMPLETED")
 #: 열린 AS — 접수 · 처리 중. 완료는 닫힌 AS 다.
@@ -49,7 +51,7 @@ def read_as_status(order: Any) -> str:
         status = current_cycle_status(lifecycle)
         if status is not None:
             return status
-    return LEGACY_AS_STATUS_TO_AXIS.get(str(getattr(order, "status", None) or "").strip(), "NONE")
+    return LEGACY_AS_STATUS_TO_AXIS.get(str(status_text(order) or "").strip(), "NONE")
 
 
 def open_as_status_text(order: Any) -> str:

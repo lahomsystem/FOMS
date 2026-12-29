@@ -13,6 +13,7 @@ def build(outer: str, name: str, more: dict | None = None) -> None:
     out = read(outer).replace("@@PARTS@@", data)
     for tag, piece in (("CSS3", "v3.css"), ("APP3", "app-v3.js"), ("CSS2", "v2.css"), ("APP2", "app-v2.js"), ("CSS", "new.css"), ("APP", "app.js")):
         out = out.replace(f"@@{tag}@@", read(piece))
+    out = out.replace("  /* @@ORDERS3@@ */", read("app-v3-orders.js"))  # v3 의 연습용 주문
     # README 규칙: 스크립트가 만드는 요소에 완성 파일의 줄 번호를 단다.
     out = "\n".join(l.replace("@L@", str(i)) for i, l in enumerate(out.split("\n"), 1)) + "\n"
     (HERE.parent / name).write_text(out, encoding="utf-8", newline="\n")

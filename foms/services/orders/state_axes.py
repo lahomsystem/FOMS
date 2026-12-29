@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 from foms.services.erp_order_flags import is_erp_order_record
+from foms.services.order_hold.scope import SOME, hold_scope, status_text
 from foms.services.orders.as_axis_read import (  # AS 축 읽기 정본(잎 모듈) — 이름은 여기서 그대로 다시 내보낸다
     AS_VALUES,
     current_cycle_status as _current_cycle_status,
@@ -105,6 +106,7 @@ class OrderStateAxes:
         as_status: ``NONE|RECEIVED|IN_PROGRESS|COMPLETED``.
         deleted: ``NONE|DELETED``.
         construction: ``NONE|IN_PROGRESS|READY|COMPLETED|REWORKED``.
+        is_partly_held: 주문 전체가 아니라 일부 제품만 보류했는지. 이때는 ``order.status`` 를 보류로 바꾸지 않는다.
     """
 
     main: Optional[str]
@@ -113,6 +115,7 @@ class OrderStateAxes:
     as_status: str
     deleted: str
     construction: str
+    is_partly_held: bool = False
 
 
 def _structured(order: Any) -> Dict[str, Any]:
@@ -122,8 +125,8 @@ def _structured(order: Any) -> Dict[str, Any]:
 
 
 def _status_text(order: Any) -> str:
-    """order.status를 trim한 문자열로 반환."""
-    return str(getattr(order, "status", None) or "").strip()
+    """order.status를 trim한 문자열로 반환. 보류 중이면 보류하기 전에 적어 둔 글을 본다."""
+    return str(status_text(order) or "").strip()
 
 
 def read_main_stage(order: Any) -> Optional[str]:
@@ -305,6 +308,7 @@ def read_state_axes(order: Any) -> OrderStateAxes:
         as_status=read_as_status(order),
         deleted=read_deleted(order),
         construction=read_construction(order),
+        is_partly_held=hold_scope(_structured(order)) == SOME,
     )
 
 
@@ -319,7 +323,7 @@ def legacy_status_projection(axes: OrderStateAxes) -> str:
     """
     if axes.deleted == "DELETED":
         return "DELETED"
-    if axes.hold == "HELD":
+    if axes.hold == "HELD" and not axes.is_partly_held:
         return "ON_HOLD"
     if axes.as_status != "NONE":
         return _AS_TO_LEGACY[axes.as_status]

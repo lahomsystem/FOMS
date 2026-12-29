@@ -1,0 +1,31 @@
+"""주문 보류의 주소."""
+
+from __future__ import annotations
+
+from flask import Blueprint
+
+from foms.areas.order_hold.routes.partner import partner_change, partner_hold, partner_release, partner_show
+from foms.areas.order_hold.routes.staff import change, hold, release, show
+from foms.services.order_hold.access import enabled
+
+__all__ = ["BLUEPRINTS", "order_hold_bp"]
+
+order_hold_bp = Blueprint("order_hold", __name__)
+STAFF, PARTNER = "/api/orders/<int:order_id>/hold", "/api/partner/orders/<int:order_id>/hold"
+order_hold_bp.add_url_rule(STAFF, view_func=show)
+order_hold_bp.add_url_rule(STAFF, view_func=hold, methods=["POST"])
+order_hold_bp.add_url_rule(STAFF, view_func=change, methods=["PATCH"])
+order_hold_bp.add_url_rule(f"{STAFF}/release", view_func=release, methods=["POST"])
+order_hold_bp.add_url_rule(PARTNER, view_func=partner_show)
+order_hold_bp.add_url_rule(PARTNER, view_func=partner_hold, methods=["POST"])
+order_hold_bp.add_url_rule(PARTNER, view_func=partner_change, methods=["PATCH"])
+order_hold_bp.add_url_rule(f"{PARTNER}/release", view_func=partner_release, methods=["POST"])
+
+
+@order_hold_bp.app_context_processor
+def screen_flag() -> dict[str, bool]:
+    """화면이 보류 단추를 실을지 정할 때 보는 값. 조회하지 않는다."""
+    return {"flag_order_hold": enabled()}
+
+
+BLUEPRINTS = (order_hold_bp,)

@@ -6,6 +6,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
+from foms.services.order_hold.scope import drop_gone_items
 from foms.services.orders.structured_item_uid import ITEM_UID_KEY, item_uid_of
 
 __all__ = [
@@ -304,6 +305,7 @@ def apply_partial_confirm(
     """
     minted = _mark_cancelled_items(
         structured_data, plan, actor_user_id=actor_user_id, at_iso=at_iso, source=source)
+    drop_gone_items(structured_data)  # 취소한 제품은 보류 목록에서도 뺀다
     moved = _move_excluded_files(structured_data, plan, at_iso)
     for e in plan.excluded:
         e["item_uids"] = [minted.get(u, u) for u in e.get("item_uids") or []]

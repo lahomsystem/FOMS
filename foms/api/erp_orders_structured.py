@@ -58,6 +58,7 @@ from foms.services.orders.confirmed_item_removal_guard import guard_confirmed_it
 from foms.services.orders.item_no_drawing import keep_item_no_drawing
 from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.shipment.packing_factory import strip_client_packing_state
+from foms.services.order_hold.scope import drop_gone_items
 from foms.services.orders.structured_item_uid import ensure_item_uids
 from foms.services.orders.structured_data_readers import (
     first_product_name_from_structured_data as _first_product_name_from_structured_data,
@@ -1742,6 +1743,7 @@ def api_put_order_structured(order_id):
                 # 제품별 시공자(설계서 2026-12-04-per-item-installer §5.4 · §5.5): 나눈 주문에서 품목이 바뀌었으면(추가 · 삭제)
                 # 품목 칸을 맞춘다 — 더한 품목은 빈 칸(§2.3-7), 지운 품목은 빠지고 합친 목록을 다시 만든다. uid 보장 뒤 · 비교 앞.
                 normalize_item_workers(structured_data)
+                drop_gone_items(structured_data)  # 지운 제품은 보류 목록에서도 뺀다
 
                 # ORDER-DIFF-01: 상한 없이 계산한다 — 원장에는 전량, 화면 detail 에만 상한.
                 captured['diff'] = diff_structured(audit_old_sd, structured_data, max_changes=-1)

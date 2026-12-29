@@ -70,6 +70,7 @@ from foms.services.integrations.naver_commerce.auto_assign import (
     auto_assign_sales_owner_from_manager,
 )
 from foms.services.order_geocode import reset_order_geocode_on_address_change
+from foms.services.order_hold.scope import drop_gone_items
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.change_reason import is_reason_required
 from foms.services.orders.drawing_confirm_partial import preserve_item_cancel_state
@@ -389,3 +390,5 @@ def _settle_items(old_sd: dict, audit_old_sd: dict, structured_data: dict) -> No
     keep_item_no_drawing(old_sd, structured_data)
     # 제품마다 시공자를 나눈 주문은 품목이 늘거나 줄면 시공자 칸도 맞춘다.
     normalize_item_workers(structured_data)
+    # 지운 제품은 보류 목록에서도 뺀다.
+    drop_gone_items(structured_data)

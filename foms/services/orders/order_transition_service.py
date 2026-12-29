@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.order_hold.scope import status_text
 from foms.services.orders.final_drawing_gate import DRAWING_GATED_COMMANDS, handover_block
 from foms.services.orders.draft_guard import ensure_order_promoted
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
@@ -132,13 +133,11 @@ def _apply_logistics(
     actor_user_id: int, now: datetime.datetime, reason: Optional[str],
 ) -> None:
     """logistics: ``shipment.logistics_status`` 만 쓴다(main stage 불변)."""
-    shipment = sd.setdefault("shipment", {})
-    shipment["logistics_status"] = value
+    sd.setdefault("shipment", {})["logistics_status"] = value
 
 
 def _apply_hold(
-    sd: Dict[str, Any], order: Order, value: str, *,
-    actor_user_id: int, now: datetime.datetime, reason: Optional[str],
+    sd: Dict[str, Any], order: Order, value: str, *, actor_user_id: int, now: datetime.datetime, reason: Optional[str],
 ) -> None:
     """hold: ``workflow.hold.{active,held_at,held_by,reason}`` 만 쓴다(main stage 불변)."""
     workflow = sd.setdefault("workflow", {})
@@ -150,6 +149,7 @@ def _apply_hold(
             "reason": reason,
         }
     else:
+        order.status = status_text(order)  # 보류하며 ON_HOLD 로 덮은 글을 되살린 뒤 축에서 다시 계산한다
         workflow["hold"] = {"active": False, "released_at": now.isoformat()}
 
 

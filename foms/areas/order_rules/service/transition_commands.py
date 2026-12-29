@@ -17,6 +17,7 @@ from foms.areas.order_rules.service.state_axes import (
     LOGISTICS_VALUES,
     OrderStateAxes,
 )
+from foms.services.order_hold.scope import status_text
 from models import Order
 
 # 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
@@ -56,8 +57,7 @@ def _apply_logistics(
     actor_user_id: int, now: datetime.datetime, reason: Optional[str],
 ) -> None:
     """출고 상태(``shipment.logistics_status``)만 쓴다. 단계는 그대로다."""
-    shipment = sd.setdefault("shipment", {})
-    shipment["logistics_status"] = value
+    sd.setdefault("shipment", {})["logistics_status"] = value
 
 
 def apply_hold(
@@ -74,6 +74,7 @@ def apply_hold(
             "reason": reason,
         }
     else:
+        order.status = status_text(order)  # 보류하며 ON_HOLD 로 덮은 글을 되살려야 AS · 물류 상태를 다시 읽을 수 있다
         workflow["hold"] = {"active": False, "released_at": now.isoformat()}
 
 

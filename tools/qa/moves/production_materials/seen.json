@@ -34,7 +34,7 @@
   "foms/services/production/as_production_done.py": ["a884c89114ffd20e", "60e8c731639b2ca4"],
   "foms/services/production/as_row.py": ["1a53e47de6f53a46", "2a3bedfddb200837"],
   "foms/services/production/as_sheet.py": ["e290d96b9c281eca", "a97bcf36f571610c"],
-  "foms/services/production/auto_advance.py": ["0891f7293e38b5d2", "6a85d2b35d381cc0"],
+  "foms/services/production/auto_advance.py": ["551b046bc948929a", "2b866eeb19cff966"],
   "foms/services/production/auto_advance_early.py": ["b9cc330ac1b7593b", "00afcb550e40b5c5"],
   "foms/services/production/cancel_rows.py": ["33bd0c75866277db", "f3d5c016a941fc2c"],
   "foms/services/production/change_entered_at.py": ["182ac31913cc54dd", "c611cfa70c852b0b"],

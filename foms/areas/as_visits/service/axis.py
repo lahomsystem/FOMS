@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional, Tuple
 
+from foms.services.order_hold.scope import status_text
+
 AS_VALUES: Tuple[str, ...] = ("NONE", "RECEIVED", "IN_PROGRESS", "COMPLETED")
 
 #: 열린 AS — 접수 · 처리 중. 완료는 닫힌 AS 다.
@@ -50,7 +52,7 @@ def read_as_status(order: Any) -> str:
         status = current_cycle_status(lifecycle)
         if status is not None:
             return status
-    return LEGACY_AS_STATUS_TO_AXIS.get(str(getattr(order, "status", None) or "").strip(), "NONE")
+    return LEGACY_AS_STATUS_TO_AXIS.get(str(status_text(order) or "").strip(), "NONE")
 
 
 def open_as_status_text(order: Any) -> str:

@@ -85,6 +85,18 @@
       "classification": "CONSTRUCTOR",
       "owner": "ORDER-CREATE",
       "reason": "foms/services/orders/order_create.py 를 새 주문 구역으로 옮긴 것 — 새 주문의 첫 단계를 적는 자리."
+    },
+    {
+      "path": "foms/services/order_hold/commands.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-HOLD",
+      "reason": "주문 보류를 걸고 바꾸고 푸는 한 곳. transition_order 와 execute_order_mutation 안에서만 쓰므로 버전 · 이력 · 감사가 함께 남는다."
+    },
+    {
+      "path": "foms/services/order_hold/scope.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-HOLD",
+      "reason": "없어진 제품을 보류 목록에서 빼고, 멈춘 제품이 없으면 보류를 끝내는 한 곳. 제품을 지우거나 취소하는 저장 경로가 자기 저장 안에서 부른다."
     }
   ]
 }

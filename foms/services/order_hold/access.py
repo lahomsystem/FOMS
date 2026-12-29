@@ -1,0 +1,26 @@
+"""주문 보류를 켰는지, 누가 바꿀 수 있는지."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from foms.services.erp_permissions import can_edit_erp
+from foms.services.feature_flags import env_bool
+from foms.services.order_hold.scope import read_hold_doc
+from foms.services.orders.order_mutation_policy import user_can
+
+
+def enabled() -> bool:
+    """스위치 ``FOMS_ORDER_HOLD`` 를 켰는지. 기본은 꺼짐이다."""
+    return env_bool("FOMS_ORDER_HOLD", False)
+
+
+def staff_can_change(user: Any) -> bool:
+    """직원이 보류를 걸고 풀 수 있는지. 주문을 고칠 수 있는 사람과 같다."""
+    return can_edit_erp(user) and user_can("ERP_EDIT", user)
+
+
+def is_owned_by_partner(sd: Any, partner_org_id: Any) -> bool:
+    """지금 보류의 확인 담당이 그 협력사인지. 협력사는 이런 보류만 풀거나 바꾼다."""
+    owner = read_hold_doc(sd).get("owner") or {}
+    return owner.get("kind") == "partner" and owner.get("id") == partner_org_id

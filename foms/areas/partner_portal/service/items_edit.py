@@ -18,6 +18,7 @@ from foms.areas.partner_portal.service.orders import (
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.auth.partner_scope import partner_can_read_order
 from foms.services.datetime_kst import now_kst
+from foms.services.order_hold.scope import drop_gone_items
 from foms.services.orders.drawing_customer_send import drawing_round_info
 from foms.services.orders.revision import execute_single_order_write, lock_order_row
 from foms.services.orders.structured_item_uid import ensure_item_uids, item_uid_of
@@ -87,6 +88,17 @@ def partner_notice_team(order: Any) -> str:
     return "DRAWING" if (getattr(order, "erp_stage_code", None) or "").upper() == "DRAWING" else "CS"
 
 
+def _with_new_items(old_sd: dict[str, Any], old_items: list[dict[str, Any]], cleaned: list[dict[str, Any]]) -> dict[str, Any]:
+    """품목을 바꾼 주문 문서의 사본. 있던 품목은 협력사가 모르는 칸을 물려받고, 지운 품목은 보류 목록에서도 빠진다."""
+    sd = copy.deepcopy(old_sd)
+    sd["items"] = cleaned
+    ensure_item_uids(old_sd, sd)  # 이 주문에 있던 uid 만 인정, 나머지는 새로 발급
+    by_uid = {item_uid_of(it): it for it in old_items if item_uid_of(it)}
+    sd["items"] = [_merge_item(by_uid.get(item_uid_of(it)), it) for it in cleaned]
+    drop_gone_items(sd)
+    return sd
+
+
 def update_partner_items(db, user: Any, order_id: int, payload: Any) -> list[dict[str, Any]]:
     """협력사 품목을 고친다(호출자가 commit). 저장된 품목(uid 포함)을 돌려준다.
 
@@ -106,11 +118,7 @@ def update_partner_items(db, user: Any, order_id: int, payload: Any) -> list[dic
 
     old_sd = order.structured_data or {}
     old_items = [it for it in (old_sd.get("items") or []) if isinstance(it, dict)]
-    sd = copy.deepcopy(old_sd)
-    sd["items"] = cleaned
-    ensure_item_uids(old_sd, sd)  # 이 주문에 있던 uid 만 인정, 나머지는 새로 발급
-    by_uid = {item_uid_of(it): it for it in old_items if item_uid_of(it)}
-    sd["items"] = [_merge_item(by_uid.get(item_uid_of(it)), it) for it in cleaned]
+    sd = _with_new_items(old_sd, old_items, cleaned)
     options = prepare_options_or_raise(db, order.partner_org_id, data.get("items"), sd["items"], PartnerItemsError)
 
     intake = _record_intake(sd, user)

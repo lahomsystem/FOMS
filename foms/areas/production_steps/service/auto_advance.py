@@ -34,7 +34,7 @@ from foms.core.order_doc import read_doc
 from foms.services.orders.drawing_fix import blocked, blocked_entries, complete_blocked
 from foms.services.orders.order_transition_service import transition_order
 from foms.services.orders.stage_override import AS_OVERLAY_STATUSES
-from foms.services.orders.state_axes import read_main_stage
+from foms.services.orders.state_axes import read_hold, read_main_stage
 from models import Order, OrderEvent
 
 ADVANCED = "advanced"
@@ -74,7 +74,7 @@ def common_skip_reason(order: Any, stages: Container[str]) -> str | None:
         return "stage_changed"
     if order.status in AS_OVERLAY_STATUSES or getattr(order, "as_axis_status", None):
         return "as"
-    if order.status == "ON_HOLD" or hold_active(sd)[0]:
+    if order.status == "ON_HOLD" or read_hold(order) == "HELD" or hold_active(sd)[0]:
         return "on_hold"
     return None
 
