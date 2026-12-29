@@ -69,6 +69,11 @@ def _was_delivery(cycle: dict, following: Optional[dict]) -> bool:
     return bool(prior.get("sales_delivery")) or bool(_dict(cycle.get("classification")).get("sales_delivery"))
 
 
+def _delivery_now(shipment: dict) -> bool:
+    """지금 건이 영업 전달인가. ``shipment_dashboard_helpers.is_sales_delivery_sd`` 와 같은 값(부르면 import 가 돌고 돈다)."""
+    return str(shipment.get("sales_delivery")).strip().lower() in ("true", "1", "yes")
+
+
 def _unfinished(cycle: dict, log: list[dict]) -> list[DoneVisit]:
     """미결로 끝난 방문들. 날은 판정한 날까지 잡았던 방문일 가운데 가장 늦은 날이고, 없으면 판정한 날이다."""
     cid, planned, out = cycle.get("cycle_id"), [d for d in _planned_days(cycle) if d], []
@@ -85,8 +90,11 @@ def _unfinished(cycle: dict, log: list[dict]) -> list[DoneVisit]:
     return out
 
 
-def _finished(cycle: dict, following: Optional[dict], log: list[dict]) -> Optional[DoneVisit]:
-    """끝난 건의 마지막 방문. 방문일을 잡지 않은 건은 기사님이 완료를 눌렀을 때만 완료일로 센다."""
+def _finished(cycle: dict, cell: Any, log: list[dict]) -> Optional[DoneVisit]:
+    """끝난 건의 마지막 방문. 방문일을 잡지 않은 건은 기사님이 완료를 눌렀을 때만 완료일로 센다.
+
+    ``cell`` 은 그 건의 AS 기사 칸 글이다 — 맡은 기사 이력이 없을 때만 본다.
+    """
     if cycle_status(cycle) != AS_COMPLETED:
         return None
     planned, closed = _planned_days(cycle), _day(cycle.get("completed_date"))
@@ -98,21 +106,22 @@ def _finished(cycle: dict, following: Optional[dict], log: list[dict]) -> Option
     if not day:
         return None
     recorded = recorded_assignees(cycle)
-    before = _dict(_dict(_dict(following).get("pre_register")).get("construction_workers")).get("before")
-    names = _merged(recorded[-1].get("names") if recorded else before, pressed)   # 맡은 기사 + 완료를 누른 기사
+    names = _merged(recorded[-1].get("names") if recorded else cell, pressed)   # 맡은 기사 + 완료를 누른 기사
     return DoneVisit(day, names, cycle.get("cycle_id"))
 
 
 def done_visits(structured_data: Any) -> tuple[DoneVisit, ...]:
     """지금 'AS 방문일' 칸으로는 보이지 않는 다녀온 방문들(건 차례 · 방문 차례).
 
-    지금 건은 미결 방문만 돌려준다 — 끝난 지금 건은 방문일 칸이 그대로 있어 정산이 이미 그 칸으로 세운다. 미결로
-    판정하고 아직 다음 날을 안 잡았으면 방문일 칸이 그 방문이므로 그것도 뺀다.
+    지금 건은 방문일 칸이 차 있으면 미결 방문만 돌려준다 — 끝난 방문은 정산이 이미 그 칸으로 세운다. 미결로
+    판정하고 아직 다음 날을 안 잡았으면 방문일 칸이 그 방문이므로 그것도 뺀다. 다시 접수했다가 그 접수를 취소하면
+    끝난 건이 지금 건으로 돌아와도 방문일 칸은 빈 채라, 그때는 끝난 방문도 돌려준다.
     """
     sd = _dict(structured_data)
     lifecycle = _dict(sd.get("as_lifecycle"))
     cycles = _dicts(lifecycle.get("cycles"))
-    logs = [e for e in _dicts(_dict(sd.get("shipment")).get("as_log")) if e.get("deleted") is not True]
+    shipment = _dict(sd.get("shipment"))
+    logs = [e for e in _dicts(shipment.get("as_log")) if e.get("deleted") is not True]
     slot = _day(_dict(_dict(sd.get("schedule")).get("as_visit")).get("date"))
     out: list[DoneVisit] = []
     for index, cycle in enumerate(cycles):
@@ -124,8 +133,13 @@ def done_visits(structured_data: Any) -> tuple[DoneVisit, ...]:
         visits = _unfinished(cycle, log)
         if cid and cid == lifecycle.get("current_cycle_id"):
             out.extend(v for v in visits if v.day != slot)
+            last = None if slot or _delivery_now(shipment) else _finished(
+                cycle, shipment.get("construction_workers"), log)
+            if last is not None and all(v.day != last.day for v in visits):
+                out.append(last)
             continue
-        last = _finished(cycle, following, log)
+        before = _dict(_dict(_dict(following).get("pre_register")).get("construction_workers")).get("before")
+        last = _finished(cycle, before, log)
         out.extend(v for v in visits if last is None or v.day != last.day)
         if last is not None:
             out.append(last)
