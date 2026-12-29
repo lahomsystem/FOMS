@@ -70,7 +70,7 @@
   "foms/services/common/address_query.py": ["a3564ff7a1e38ecf", "675a6e3dc32d84da"],
   "foms/services/common/address_region.py": ["778cb56b4098f489", "734317bb8b7b5405"],
   "foms/services/common/business_calendar.py": ["f510ddc118e29933", "ed5bfc129d42049e"],
-  "foms/services/common/dashboard_cache.py": ["5b8299223c077411", "702b6b7967acad35"],
+  "foms/services/common/dashboard_cache.py": ["652508e73bb073b4", "1d1e29539736aa8d"],
   "foms/services/common/ept_b7_profile.py": ["e2ee28fca48d7e3c", "4e38fcb1315a0f28"],
   "foms/services/common/erp_mine_filter.py": ["16ecd69217be73aa", "29b94e0dcffeb010"],
   "foms/services/common/erp_navigation_contract.py": ["af095e2f0e379b27", "13f693eaf08ae3f6"],

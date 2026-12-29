@@ -53,8 +53,8 @@ DEFAULT_TIME_BUDGET_SECONDS = 15 * 60
 NOW_MAX = 20
 NOW_TIME_BUDGET_SECONDS = 15
 
-#: 밤 재기가 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일(AS 방문 줄도 운임 현장이다).
-_MEASURE_KINDS = ("construction", "as_visit")
+#: 밤 재기가 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일(지난 방문까지. AS 방문 줄도 운임 현장이다).
+_MEASURE_KINDS = ("construction", "as_visit", "as_done")
 
 #: 셈에서 빼는 주문 상태 글자.
 _CANCELLED = ("CANCELLED", "CANCELED")

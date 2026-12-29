@@ -16,6 +16,7 @@ from foms.areas.order_rules.service.order_flags import (
     is_erp_order_record,
 )
 from foms.core.db import get_db
+from foms.services.orders.as_done_visits import DONE_KIND as AS_DONE_KIND, done_visit_days
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.orders.remake_state import schedule_rows as remake_schedule_rows
 from models import OrderScheduleDate
@@ -126,6 +127,11 @@ def _as_visit_specs(structured_data: Any) -> list[dict[str, Any]]:
     return _unseen_specs("as_visit", raw, "structured_schedule", set())
 
 
+def _as_done_specs(structured_data: Any) -> list[dict[str, Any]]:
+    """지난 AS 방문일. 다시 접수하면 방문일 칸이 비므로 정산이 그 달에서 주문을 찾게 남긴다."""
+    return [_date_spec(AS_DONE_KIND, day, "structured_as_done") for day in done_visit_days(structured_data)]
+
+
 def _remake_specs(structured_data: Any) -> list[dict[str, Any]]:
     """재시공 재방문일. 열린 건은 ``remake_visit``, 닫힌 건은 정산만 읽는 ``remake_done`` 이다."""
     return [
@@ -153,6 +159,7 @@ def collect_order_schedule_date_specs(order: Any) -> list[dict[str, Any]]:
     return [
         *_measurement_specs(order, sd),
         *_as_visit_specs(structured_data),
+        *_as_done_specs(structured_data),
         *_remake_specs(structured_data),
         *_construction_specs(order, sd),
     ]
