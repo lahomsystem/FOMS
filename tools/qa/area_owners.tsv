@@ -983,6 +983,7 @@ foms/services/orders/regional_checklist.py	실측	regional
 foms/services/orders/regional_missing_orders.py	실측	regional	
 foms/services/orders/remake_service.py	생산	remake	
 foms/services/orders/remake_state.py	생산	remake	
+foms/services/orders/remaining_work.py	공용 틀 · 로그인	core	완료의 옛 코드 · 새 코드가 함께 부른다
 foms/services/orders/revision.py	주문	order_rules	
 foms/services/orders/sales_delivery_link.py	주문	order_rules	
 foms/services/orders/sales_delivery_map.py	주문	order_rules	

@@ -21,6 +21,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_permissions import can_act_construction, can_edit_erp
 from foms.services.erp_policy import STAGE_LABELS
 from foms.services.feature_flags import (
+    is_first_visit_phone,
     is_mobile_v2_shell,
     resolve_shell_variant_cached,
     wants_coarse_pointer_surfaces,
@@ -43,8 +44,8 @@ def _read_shape(ask: PageAsk) -> PageShape:
     """기기와 주소를 보고 어느 화면을 그릴지 정한다."""
     wanted = ask.filters
     mobile_v2 = is_mobile_v2_shell(resolve_shell_variant_cached(ask.user.id if ask.user else None))
-    phone = phone_mode(phone=mobile_v2 and not wants_wide_viewport_surfaces(), focus_order_id=wanted.focus_order_id,
-                       q=wanted.q, stage=wanted.stage, view=(request.args.get("view") or "").strip())
+    phone = phone_mode(phone=mobile_v2 and (not wants_wide_viewport_surfaces() or is_first_visit_phone(request)),
+                       focus_order_id=wanted.focus_order_id, q=wanted.q, stage=wanted.stage, view=(request.args.get("view") or "").strip())
     # 태블릿을 세워 창이 좁아지면 휴대폰 화면을 그린다.
     tablet = "" if phone else tablet_mode(
         mobile_v2=mobile_v2, coarse=wants_coarse_pointer_surfaces(), wide=wants_wide_only_surfaces(),
