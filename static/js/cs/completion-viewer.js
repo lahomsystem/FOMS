@@ -135,14 +135,15 @@
       ? '<button type="button" class="foms-cmp-viewer__icon foms-cmp-viewer__nav is-prev" data-viewer-step="-1" aria-label="앞 사진">' + PREV_SVG + '</button>' +
         '<button type="button" class="foms-cmp-viewer__icon foms-cmp-viewer__nav is-next" data-viewer-step="1" aria-label="다음 사진">' + NEXT_SVG + '</button>'
       : '';
-    var strip = v.photos.map(function (p, i) {
+    var chips = v.photos.map(function (p, i) {
       var inner = p.video ? '&#9654;' : '<img src="' + ns.attr(p.thumb) + '" alt="" loading="lazy">';
       var label = p.sign ? '<span class="foms-cmp-viewer__strip-label">사인</span>' : '';
       return label + '<button type="button" class="foms-cmp-viewer__chip' + (p.sign ? ' is-sign' : '') + (i === v.index ? ' is-active' : '') + '" data-viewer-go="' + i + '" aria-label="' + (p.sign ? '고객 사인 보기' : '사진 고르기') + '">' + inner + '</button>';
-    }).join('');
+    });
+    var strip = v.kind === 'as' ? chips.join('') : ns.viewerStripHtml(o, chips);
     var memoTitle = v.kind === 'as' ? '고칠 것' : '기사님이 남긴 말';
     var memoBody = v.kind === 'as' ? ns.asText(o) : String(o.completion_note || '').trim();
-    var crew = v.kind === 'as' ? '' : ns.workerItemsHtml(o);
+    var crew = v.kind === 'as' ? '' : ns.workerItemsHtml(o, true);
     var upload = ns.state && ns.state.canUpload && !o.no_upload  // 다녀온 날 줄(AS · 시공 불가 · 일부 시공): 여기서 올리면 그날 줄에 안 붙는다
       ? '<div class="foms-cmp-viewer__actions"><button type="button" class="foms-cmp-viewer__upload" data-viewer-upload>사진 더 올리기</button></div>'
       : '';
@@ -151,7 +152,7 @@
       '<strong>' + ns.esc(o.customer_name || '') + ' · #' + o.id + '</strong>' +
       '<span>' + ns.esc(dateWord(o, v.kind)) + '<i>' + ns.esc(where) + '</i></span></div>' +
       '<button type="button" class="foms-cmp-viewer__icon" data-viewer-close aria-label="닫기">' + CLOSE_SVG + '</button></header>' +
-      '<div class="foms-cmp-viewer__stage"><div class="foms-cmp-viewer__frame' + (cur && cur.sign ? ' is-sign' : '') + '">' + frame + '</div>' + nav + '</div>' +
+      '<div class="foms-cmp-viewer__stage"><div class="foms-cmp-viewer__frame' + (cur && cur.sign ? ' is-sign' : '') + '">' + frame + '</div>' + nav + '</div>' + (v.kind === 'as' ? '' : ns.viewerWhoHtml(o, v.index)) +
       (v.photos.length > 1 ? '<div class="foms-cmp-viewer__strip">' + strip + '</div>' : '') +
       '<div class="foms-cmp-viewer__memo">' + (crew ? '<div class="foms-cmp-viewer__memo-title">시공 기사</div><div class="foms-cmp-viewer__memo-body">' + crew + '</div>' : '') + '<div class="foms-cmp-viewer__memo-title">' + memoTitle + '</div>' +
       '<div class="foms-cmp-viewer__memo-body">' + ns.esc(memoBody || '없음') + '</div></div>' + upload + (ns.viewerAsideHtml ? ns.viewerAsideHtml(v, cur) : '');

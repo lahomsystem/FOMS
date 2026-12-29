@@ -76,10 +76,10 @@
   }
   function firstWorker(o) { return (o.workers && o.workers[0]) || ''; }
   ns.firstWorker = firstWorker;
-  /** 공동 시공: 기사마다 맡은 제품. 제품마다 나누지 않은 집은 빈 글(이름만 이어 적는다). */
-  ns.workerItemsHtml = function (o) {
+  /** 공동 시공: 기사마다 맡은 제품. 제품마다 나누지 않은 집은 빈 글(이름만 이어 적는다). mark = 사진을 안 올린 기사에게 '사진 없음'. */
+  ns.workerItemsHtml = function (o, mark) {
     return (o.worker_items || []).map(function (w) {
-      return '<span class="foms-cmp-who"><span class="foms-cmp-who__name">' + ns.esc(w.name || '시공자 미정') + '</span> ' + ns.esc(w.items.join(' · ')) + '</span>';
+      return '<span class="foms-cmp-who"><span class="foms-cmp-who__name">' + ns.esc(w.name || '시공자 미정') + '</span> ' + ns.esc(w.items.join(' · ')) + (mark ? ns.noPhotoMark(o, w.name) : '') + '</span>';
     }).join('');
   };
   /** 폰 카드의 기사 줄: 공동 시공이면 기사마다 맡은 제품, 아니면 짧은 글. */

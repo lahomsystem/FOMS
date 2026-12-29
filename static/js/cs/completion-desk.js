@@ -116,11 +116,12 @@
       memo('못 끝낸 것', o.remaining_summary, '없음') + '</div>' +
       '<div class="foms-cmp-detail__actions">' + actions + '</div>';
   }
-  function gridHtml(o, kind, photos) {
+  function gridHtml(o, kind, photos, start) {
+    if (start === undefined && kind === 'construction' && (o.photo_groups || []).length) return ns.groupedPhotosHtml(o, photos, function (list, at) { return gridHtml(o, kind, list, at); });
     return photos.length ? '<div class="foms-cmp-thumbs">' + photos.map(function (p, i) {
       var inner = ns.isVideo(p) ? '<span class="foms-cmp-thumb__play" aria-hidden="true">&#9654;</span>'
         : '<img src="' + ns.attr(p.small_url || p.view_url || '#') + '" alt="" loading="lazy">';
-      return '<button type="button" class="foms-cmp-thumb" data-cmp-view="' + o.id + '" data-kind="' + kind + '" data-index="' + i + '" aria-label="사진 ' + (i + 1) + ' 크게 보기">' + inner + '</button>';
+      return '<button type="button" class="foms-cmp-thumb" data-cmp-view="' + o.id + '" data-kind="' + kind + '" data-index="' + ((start || 0) + i) + '" aria-label="사진 ' + ((start || 0) + i + 1) + ' 크게 보기">' + inner + '</button>';
     }).join('') + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>';
   }
   function factsHtml(o, dateIso, isAs) {

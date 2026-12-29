@@ -14,6 +14,7 @@ from sqlalchemy import ColumnElement, and_, or_
 from sqlalchemy.orm import Query, Session, scoped_session
 
 from foms.services.common.partner_order_filter import partner_order_clause
+from foms.services.construction.photo_products import Uploader
 from foms.services.erp_dashboard_search import erp_order_dashboard_search_predicate
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from foms.services.orders.erp_policy_constants import ORDER_SETTLEMENT_ALERT_TARGET_STATUSES
@@ -31,6 +32,7 @@ __all__ = [
     "only_mine",
     "orders_in_sequence",
     "orders_of_people",
+    "photo_uploaders",
     "photos_by_order",
     "with_every_word",
 ]
@@ -156,6 +158,15 @@ def photos_by_order(db: Db, order_ids: list[int]) -> dict[int, list[OrderAttachm
     for photo in sorted(photos, key=lambda photo: photo.category != CONSTRUCTION_CATEGORY):
         grouped.setdefault(photo.order_id, []).append(photo)
     return grouped
+
+
+def photo_uploaders(db: Db, user_ids: Collection[int]) -> dict[int, Uploader]:
+    """시공 사진을 올린 사람의 이름과 시공팀인지를 찾는다. 볼 사람이 없으면 DB 를 읽지 않는다."""
+    if not user_ids:
+        return {}
+    rows = db.query(User.id, User.name, User.username, User.team).filter(User.id.in_(user_ids)).all()
+    return {row.id: Uploader(row.name or row.username or "", row.username or "", row.team == "CONSTRUCTION")
+            for row in rows}
 
 
 def construction_team_ids(db: Db, user_ids: Collection[int]) -> set[int]:

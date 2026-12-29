@@ -28,6 +28,7 @@ from foms.services.common.erp_mine_filter import erp_mine_only_for_construction
 from foms.services.cs import completion_as_visits as as_visits_svc
 from foms.services.cs import completion_work_days as work_days_svc
 from foms.services.cs import completion_feed as feed
+from foms.services.cs.completion_photo_groups import load_uploaders
 from foms.services.cs.completion_chosung_scan import (  # noqa: F401 — 재내보내기
     COMPLETION_CHOSUNG_SCAN_LIMIT as _COMPLETION_CHOSUNG_SCAN_LIMIT,
     COMPLETION_SEARCH_LIMIT as _COMPLETION_SEARCH_LIMIT,
@@ -35,6 +36,7 @@ from foms.services.cs.completion_chosung_scan import (  # noqa: F401 — 재내�
     load_chosung_matches as _load_chosung_matches,
 )
 from foms.services.datetime_kst import get_today_kst
+from foms.services.construction.photo_products import group_photos, in_group_order
 from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
 from foms.services.erp_permissions import (
     build_mine_sql_filter,
@@ -273,6 +275,7 @@ def _serialize_completion_orders(db, orders: list[Order], today=None) -> list[di
         order_atts.sort(key=lambda a: 0 if a.category == CONSTRUCTION_CATEGORY else 1)  # 안정 정렬 — 올린 순서 유지
 
     as_sides = _as_uploader_sides(db, orders, atts_by_order)
+    uploaders = load_uploaders(db, orders, atts_by_order)
 
     result = []
     for order in orders:
@@ -316,6 +319,10 @@ def _serialize_completion_orders(db, orders: list[Order], today=None) -> list[di
                     }
                 continue
             construction_photos.append(_completion_photo_row(attachment, as_sides.get(attachment.id)))
+        uploader_ids = {att.id: att.user_id for att in atts_by_order.get(order.id, [])}
+        photo_groups = group_photos(sd, [(p["id"], uploader_ids[p["id"]]) for p in construction_photos
+                                         if p["category"] == CONSTRUCTION_CATEGORY], uploaders)
+        construction_photos = in_group_order(construction_photos, photo_groups)
 
         row = {
             "id": order.id,
@@ -330,6 +337,7 @@ def _serialize_completion_orders(db, orders: list[Order], today=None) -> list[di
             "as_content_text": as_content_text,
             "construction_fail_history": fail_history,
             "construction_photos": construction_photos,
+            "photo_groups": photo_groups,
             "signature": signature,
             "photo_count": sum(1 for p in construction_photos if p["category"] == CONSTRUCTION_CATEGORY),
             "as_photo_count": sum(1 for p in construction_photos if p["category"] == AS_CATEGORY),

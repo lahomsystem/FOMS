@@ -37,6 +37,7 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.error_logging import log_handled_exception
 from foms.services.feature_flags import env_bool
 from foms.services.construction import undo as undo_log
+from foms.services.construction.photo_products import forget_photo, remember_photo
 from db import get_db
 from foms.services.erp_permissions import erp_construction_edit_required
 from foms.services.erp_sync_columns import sync_erp_flat_columns
@@ -467,6 +468,7 @@ def api_construction_evidence(order_id):
     Request JSON:
         kind: 'before' | 'after' | 'signature'.
         attachment_id: 이 주문 소속 + category=construction 인 첨부 id.
+        item_ref: 공동 시공에서 사진을 올린 제품 칸(제품 uid 또는 'shared'). 없어도 된다.
 
     Returns:
         (flask.Response, int): 성공 시 200 ``{success, data: evidence}``,
@@ -530,6 +532,8 @@ def api_construction_evidence(order_id):
         evidence["before"] = before
         evidence["after"] = after
         construction["evidence"] = evidence
+        if kind == "after":
+            remember_photo(construction, sd, attachment_id, payload.get("item_ref"))
         sd["construction"] = construction
 
         setattr(order, "structured_data", sd)
@@ -591,6 +595,7 @@ def api_construction_evidence_remove(order_id):
         if attachment_id in evidence[kind]:
             evidence[kind] = [x for x in evidence[kind] if x != attachment_id]
             construction["evidence"] = evidence
+            forget_photo(construction, attachment_id)
             sd["construction"] = construction
             setattr(order, "structured_data", sd)
             flag_modified(order, "structured_data")

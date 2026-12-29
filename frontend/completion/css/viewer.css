@@ -117,6 +117,34 @@
   object-fit: cover;
   display: block;
 }
+.foms-cmp-viewer__who {
+  flex: none;
+  margin: 12px 16px 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--tone-bg);
+  color: var(--tone-text);
+  font-size: calc(15px * var(--foms-fs, 1));
+}
+.foms-cmp-viewer__strip:has(.foms-cmp-viewer__set) { align-items: flex-end; }
+.foms-cmp-viewer__set { flex: none; }
+.foms-cmp-viewer__set > span {
+  display: block;
+  margin-bottom: 5px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: var(--tone-line);
+}
+.foms-cmp-viewer__set > div {
+  display: flex;
+  gap: 6px;
+}
+.foms-cmp-viewer__set .foms-cmp-viewer__chip {
+  flex-basis: 62px;
+  width: 62px;
+  height: 62px;
+}
+.foms-cmp-who__none { color: #ffb3cd; }
 .foms-cmp-viewer__memo {
   flex: none;
   margin: 10px 16px 16px;
@@ -257,6 +285,15 @@
     border-radius: 8px;
   }
   .foms-cmp-viewer__chip.is-active { border-color: #ffffff; }
+  .foms-cmp-viewer__who,
+  .foms-cmp-viewer__set > span { display: none; }
+  .foms-cmp-viewer__strip:has(.foms-cmp-viewer__set) { align-items: center; }
+  .foms-cmp-viewer__set > div { gap: 10px; }
+  .foms-cmp-viewer__set .foms-cmp-viewer__chip {
+    flex-basis: 104px;
+    width: 104px;
+    height: 78px;
+  }
   .foms-cmp-viewer__strip::after {
     content: "← → 키로 넘기기 · 사진을 누르면 크게 · Esc 닫기";
     flex: none;
