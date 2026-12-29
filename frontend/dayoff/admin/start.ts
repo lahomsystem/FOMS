@@ -72,6 +72,29 @@ function openWorkersTab(): void {
   (window as unknown as WithBootstrap).bootstrap?.Tab?.getOrCreateInstance(tab).show();
 }
 
+/** 휴무 취소 알림에서 온 주소(`?dayoff=past`)인지 본다. 새로 고쳤을 때 또 열리지 않게 주소에서 지운다. */
+function takePastWish(): boolean {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get('dayoff') !== 'past') return false;
+  url.searchParams.delete('dayoff');
+  try {
+    window.history.replaceState(window.history.state, '', url.toString());
+  } catch (error) {
+    // 주소를 고치지 못해도 목록은 연다.
+    console.error('주소에서 지난 신청 표시를 지우지 못했습니다.', error);
+  }
+  return true;
+}
+
+/** 지난 신청을 펼친다. 설정의 시공자 칸이 없는 화면이면 목록 창을 연다. */
+async function showPast(book: RequestBook, paint: () => void): Promise<void> {
+  book.past = [];
+  await book.load();
+  if (document.querySelector(SETTINGS)) return;
+  openList();
+  paint();
+}
+
 /** 누름 하나를 맡는다. 어느 창에도 들지 않는 곳을 누르면 컴퓨터 창을 닫는다. */
 function pressHandler(book: RequestBook, paint: () => void): (target: Element) => void {
   const decisions: Press[] = [
@@ -115,7 +138,8 @@ export function startAdminDayoff(): void {
   const press = pressHandler(book, paint);
   const refresh = (): void => {
     if (document.querySelector(PLACES)) {
-      if (book.age() < FRESH_FOR) paint();
+      if (takePastWish()) void showPast(book, paint);
+      else if (book.age() < FRESH_FOR) paint();
       else void book.load();
     }
     openWorkersTab();

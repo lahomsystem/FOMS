@@ -79,5 +79,6 @@
 .fdo-b-ok { background: var(--fdo-ok-soft); color: var(--fdo-ok-ink); }
 .fdo-b-wait { background: var(--fdo-wait-soft); color: var(--fdo-wait-ink); }
 .fdo-b-no { background: var(--fdo-no-soft); color: var(--fdo-no-ink); }
+.fdo-b-cancel { background: #EFEBFF; color: #5443CF; }
 .fdo-empty { color: var(--fdo-sub); font-size: calc(15px * var(--foms-fs, 1)); text-align: center; padding: 24px 0; }
 .fdo-dt { white-space: nowrap; }

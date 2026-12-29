@@ -53,7 +53,7 @@ export const PAST_ONES = [
   { id: 11, worker_name: '홍길동', status: 'APPROVED', dates: ['2026-12-18'], memo: '', reject_reason: null, created_at: '2026-12-01 10:00' },
   { id: 12, worker_name: '김철수', status: 'REJECTED', dates: ['2026-12-20', '2026-12-21'], memo: '여행', reject_reason: '일이 "몰린" 날', created_at: '2026-12-02 10:00' },
   { id: 13, worker_name: '이영희', status: 'REJECTED', dates: ['2026-12-22'], memo: '여행', reject_reason: '', created_at: '2026-12-02 10:00' },
-  { id: 14, worker_name: '이영희', status: 'CANCELED', dates: [], memo: '', reject_reason: '남은 글', created_at: '2026-12-03 10:00' },
+  { id: 14, worker_name: '이영희', status: 'CANCELED', dates: [], memo: '', reject_reason: '남은 글', created_at: '2026-12-03 10:00', decided_at: '2026-12-05 11:00' },
   { id: 15, worker_name: '이영희', status: '모르는 상태', dates: ['2026-12-25'], memo: '', reject_reason: null, created_at: null },
 ];
 

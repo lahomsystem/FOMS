@@ -86,9 +86,10 @@ function askedDay(request: DayoffRequest): string {
   return (request.created_at ?? '').slice(5, 10);
 }
 
-/** 신청한 날과 기사님이 적은 말. */
+/** 신청한 날 · 취소한 날과 기사님이 적은 말. */
 export function askedLine(request: DayoffRequest): string {
-  const asked = `${askedDay(request)} 신청`;
+  const canceled = request.status === 'CANCELED' && request.decided_at ? ` · ${request.decided_at.slice(5, 10)} 취소` : '';
+  const asked = `${askedDay(request)} 신청${canceled}`;
   return request.memo ? `${asked} · ${request.memo}` : asked;
 }
 

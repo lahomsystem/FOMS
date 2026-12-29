@@ -160,6 +160,8 @@ def _title_and_body(
     if ntype == DRAWING_DEADLINE_DUE:
         # 도면 마감 — 제목은 코드가 만든 글일 때만 그대로, 본문은 번호 · 고객 이름 · 고정 글(알림 글은 안 읽는다). 여럿을 모은 줄은 번호가 없다.
         return drawing_deadline_push_text(row_title, notif.order_id, name)
+    if ntype == "INSTALLER_DAYOFF_CANCELED":
+        return row_title, notif.message  # 누가 어느 날을 취소했는지 폰에서 바로 보게 알림 글을 그대로 싣는다.
     oid = int(notif.order_id) if notif.order_id else None
     # 공지(ANNOUNCEMENT · URGENT_ANNOUNCEMENT)만 보낸 사람 이름(created_by_name)을 함께 읽는다 — 제목 "공지 · 이름".
     sender = (getattr(notif, "created_by_name", "") or "") if ntype in ANNOUNCEMENT_TYPES else ""

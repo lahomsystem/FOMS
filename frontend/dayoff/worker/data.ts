@@ -13,6 +13,10 @@ export interface DayoffRequest {
   memo?: string | null;
   reject_reason?: string | null;
   created_at?: string | null;
+  /** 받아 주거나 취소한 때. */
+  decided_at?: string | null;
+  /** 출고 담당이 설정에서 뺀 휴무. */
+  canceled_by_shipment?: boolean;
 }
 
 export interface DayoffInfo {

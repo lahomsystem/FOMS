@@ -41,6 +41,7 @@ from foms.areas.notify.schemas.installer_text import (
 )
 from foms.areas.notify.schemas.installer_text import (
     TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
+    dayoff_past_url,
 )
 from foms.areas.notify.schemas.link_urls import (
     _ACCOUNT_TYPES,
@@ -408,7 +409,7 @@ _RULES: dict[str, Callable[[_Tap], Optional[str]]] = {
     NOTIFY_DRAFT_READY: lambda tap: cs_send_link(tap.message) or CS_AGENT_URL,
     "SHIPMENT_ORDER_CHANGED": _shipment_change_url,
     "SHIPMENT_LOAD_CHANGED": _shipment_load_url,
-    "INSTALLER_DAYOFF_CANCELED": _shipment_load_url,
+    "INSTALLER_DAYOFF_CANCELED": lambda tap: dayoff_past_url(tap.phone),
     "PARTNER_CONSTRUCTION_REQUESTED": lambda tap: _wish_url(tap.facts, tap.order_sd, tap.oid),
     "MEASURE_SAME_DAY_ADDED": _same_day_url,
     "AS_DRAWING_TRANSFERRED": lambda tap: _as_drawing_focus_url(tap.oid, tap.recipient, tap.freelancer),

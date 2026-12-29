@@ -57,7 +57,6 @@ button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
 .fdo-pc .fdo-over { color: #C53340; }
 .fdo-pc .fdo-b-wait { background: #FFF1D6; color: #B7791F; }
 /* 기사님이 스스로 취소한 신청은 보라색으로 보인다. */
-.fdo-b-cancel { background: #EFEBFF; color: #5443CF; }
 
 /* 컴퓨터의 출고 설정에서 시공자 칸 */
 .fdo-set-card { background: #fff; border-radius: 14px; box-shadow: 0 1px 4px rgba(0, 0, 0, .05); margin-bottom: 14px; }

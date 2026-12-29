@@ -155,6 +155,21 @@ describe('화면이 바뀔 때', () => {
   });
 });
 
+describe('휴무 취소 알림에서 온 주소', () => {
+  test.each([['/s?dayoff=past', PHONE, 1], ['/s?tab=workers&dayoff=past', SETTINGS, 0], ['/s?dayoff=mine', PHONE, 0]])(
+    '%s', async (address, markup, lists) => {
+      const seen = await play({
+        markup,
+        answers: () => { window.history.replaceState(null, '', address); },
+        act: () => Promise.resolve(),
+      });
+      expect(windowsIn(seen.html)).toHaveLength(lists);
+      const opened = !address.includes('mine');
+      expect(reads(seen)).toEqual(opened ? ['WAITING', 'ALL'] : ['WAITING']);
+      if (opened) expect(textIn(seen.html, lists ? '[data-fdo-layer]' : '[data-fdo-admin-settings]')).toContain('기사님이 취소');
+    });
+});
+
 describe('설정의 시공자 탭', () => {
   const stubTab = (shown: (id: string) => void): void => {
     vi.stubGlobal('bootstrap', { Tab: { getOrCreateInstance: (tab: Element) => ({ show: () => shown(tab.id) }) } });

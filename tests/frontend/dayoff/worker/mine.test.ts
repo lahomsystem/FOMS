@@ -21,6 +21,23 @@ test('달마다 묶고, 앞으로의 달은 이른 날부터 지난 달은 가�
   expect(seen.html).toContain('1월 3일(일)<small> 신청 · 여행</small>');
 });
 
+test('출고에서 뺀 날은 까닭과 함께 남고, 다시 신청한 날과 스스로 취소한 날은 옛 줄을 보이지 않는다', async () => {
+  const removed = { status: 'CANCELED', canceled_by_shipment: true, decided_at: '2026-12-09 18:00', created_at: '2026-12-01 10:00' };
+  const requests = [
+    { id: 1, dates: ['2026-12-20', '2026-12-21'], ...removed }, { id: 2, dates: ['2026-12-20'], ...removed },
+    { id: 3, status: 'WAITING', dates: ['2026-12-21'], created_at: '2026-12-10 08:00' },
+    { id: 4, status: 'CANCELED', dates: ['2026-12-25'], created_at: '2026-12-01 10:00' },
+  ];
+  const seen = await play({
+    answers: (server) => server.on(READ, read({ requests, off_dates: [] })),
+    act: async (watch) => { await watch.press(OPEN); await watch.press('[data-fdo-mine]'); },
+  });
+  const words = [...seen.html.matchAll(/class="fdo-dt">([^<]*)/g)].map((found) => found[1]);
+  expect(words).toEqual(['12월 20일(일)', '12월 21일(월)']);
+  expect(seen.html).toContain('<small>출고 담당이 12-09에 취소했습니다</small>');
+  expect(seen.html.match(/출고에서 취소/g)).toHaveLength(1);
+});
+
 test('같은 날을 두 번 신청했어도 차례가 같다', async () => {
   const twice = [
     { id: 1, status: 'REJECTED', dates: ['2026-11-20', '2026-12-20'], memo: '첫째' }, { id: 2, status: 'WAITING', dates: ['2026-11-20', '2026-12-20'], memo: '둘째' },

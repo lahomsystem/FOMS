@@ -12,6 +12,7 @@ const BADGES = new Map([
   ['WAITING', { name: 'fdo-b-wait', text: '기다림' }],
   ['REJECTED', { name: 'fdo-b-no', text: '안 됨' }],
 ]);
+const REMOVED = { name: 'fdo-b-cancel', text: '출고에서 취소' };
 
 const FRAME = html`<div class="fdo-page" role="dialog" aria-modal="true" aria-label="내 휴무">
     <div class="fdo-hdr"><button type="button" class="fdo-ic" data-fdo-back aria-label="뒤로">‹</button>
@@ -33,21 +34,35 @@ function entriesOf(info: DayoffInfo): Entry[] {
   const approved = new Set(asked.filter((entry) => entry.status === 'APPROVED').map((entry) => entry.date));
   const added = (info.off_dates ?? []).filter((date) => !approved.has(date))
     .map((date): Entry => ({ date, status: 'APPROVED', request: null }));
-  return [...asked, ...added];
+  const shown = [...asked, ...added];
+  return [...shown, ...removedEntries(info, new Set(shown.map((entry) => entry.date)))];
+}
+
+/** 출고에서 뺀 날. 그 뒤 다시 신청했거나 다시 쉬게 된 날은 새 줄만 보인다. */
+function removedEntries(info: DayoffInfo, shown: Set<string>): Entry[] {
+  const removed = new Map<string, Entry>();
+  for (const request of info.requests ?? []) {
+    if (!request.canceled_by_shipment) continue;
+    for (const date of request.dates ?? []) {
+      if (!shown.has(date) && !removed.has(date)) removed.set(date, { date, status: request.status, request });
+    }
+  }
+  return [...removed.values()];
 }
 
 function noteOf(request: DayoffRequest | null): string {
   if (!request) return '';
   if (request.status === 'REJECTED' && request.reject_reason) return `출고 담당: ${request.reject_reason}`;
+  if (request.canceled_by_shipment) return `출고 담당이 ${(request.decided_at ?? '').slice(5, 10)}에 취소했습니다`;
   const askedOn = (request.created_at ?? '').slice(5, 10);
   return `${askedOn} 신청${request.memo ? ` · ${request.memo}` : ''}`;
 }
 
 function rowOf({ date, status, request }: Entry, info: DayoffInfo): Html {
-  const badge = BADGES.get(status);
+  const badge = BADGES.get(status) ?? REMOVED;
   const note = noteOf(request);
   return html`<div class="fdo-row"><div class="fdo-dt">${monthDay(date)}(${weekdayName(date)})${note ? html`<small>${note}</small>` : NOTHING}</div>
-    <span class="fdo-badge ${badge?.name}">${badge?.text}</span>
+    <span class="fdo-badge ${badge.name}">${badge.text}</span>
     ${canCancel(request, date, info) ? html`<button type="button" class="fdo-pill" data-fdo-cancel="${request?.id}">취소</button>` : NOTHING}
   </div>`;
 }
