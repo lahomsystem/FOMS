@@ -11,7 +11,7 @@
   ns.photoGroups = function (o) {
     var from = 0;
     return (o.photo_groups || []).map(function (g, i) {
-      var row = { name: g.name, note: g.note, n: g.photo_ids.length, from: from, worker: g.kind === 'worker', tone: ' is-tone-' + (g.kind === 'worker' ? i % TONES + 1 : 'etc') };
+      var row = { name: g.name, people: g.people || [g.name], note: g.note, n: g.photo_ids.length, from: from, worker: g.kind === 'worker', tone: ' is-tone-' + (g.kind === 'worker' ? i % TONES + 1 : 'etc') };
       from += row.n;
       return row;
     });
@@ -47,6 +47,7 @@
 
   /** 기사마다 맡은 제품 줄에 붙이는 '사진 없음'. */
   ns.noPhotoMark = function (o, name) {
-    return ns.photoGroups(o).some(function (g) { return g.worker && g.name === name && !g.n; }) ? ' <b class="foms-cmp-who__none">사진 없음</b>' : '';
+    var mine = ns.photoGroups(o).filter(function (g) { return g.worker && g.people.indexOf(name) >= 0; });
+    return mine.length && mine.every(function (g) { return !g.n; }) ? ' <b class="foms-cmp-who__none">사진 없음</b>' : '';
   };
 })();

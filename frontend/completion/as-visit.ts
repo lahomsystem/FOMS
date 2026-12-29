@@ -137,7 +137,7 @@ function workDayDetail(visit: Visit, kind: WorkDayKind): Html {
       ${fact('영업 담당', visit.manager_name || '-')}
     </div>
     ${photoSection(visit, '그날 사진')}
-    <div class="foms-cmp-vboxes">${noteBox(noteTitle, visit.note || '적힌 내용이 없습니다')}</div>`;
+    <div class="foms-cmp-vboxes">${noteBox(noteTitle, visit.note || '적힌 내용이 없습니다')}${visit.remaining ? noteBox('이날 남은 제품', visit.remaining) : ''}</div>`;
 }
 
 function roundText(visit: Visit): string {

@@ -293,3 +293,31 @@ it('공동 시공한 집의 사진은 시공자마다 묶고, 안 올린 사람�
   expect(textsOf(viewer, '.foms-cmp-viewer__set > span')).toEqual(['시험기사가 2', '사무실 1']);
   expect(textsOf(viewer, '.foms-cmp-viewer__memo .foms-cmp-who')).toEqual(['시험기사가 안방장', '시험기사나 신발장 사진 없음']);
 });
+
+it('일부만 끝낸 날에는 그날 남은 제품도 적는다', async () => {
+  const { root } = await openCompletion({}, { work_days: [visit({ id: 'wd-1', kind: 'partial', note: '거실장', remaining: '서랍장' })] });
+
+  expect(textsOf(root, `${DETAIL} .foms-cmp-vbox`)).toEqual(['이날 끝낸 제품거실장', '이날 남은 제품서랍장']);
+});
+
+it('여럿이 시공한 집은 목록 줄에 몇 명인지 적는다', async () => {
+  const { root } = await openCompletion({}, { orders: [order({ workers: ['시험기사가', '시험기사나'] })] });
+
+  expect(textOf(root, `${QUEUE} .foms-cmp-qrow__sub`)).toBe('2명 · 시험기사가 · 영업 시험영업가');
+});
+
+it('함께 맡은 제품 사진은 두 사람 칸에 묶고, 둘 다 사진이 있는 것으로 본다', async () => {
+  const [a, b, c] = ['시험기사가', '시험기사나', '시험기사다'];
+  const { root } = await openCompletion({}, { orders: [order({
+    workers: [a, b, c], worker_items: [{ name: a, items: ['거실장'] }, { name: b, items: ['거실장'] }, { name: c, items: ['신발장'] }],
+    photo_count: 2, construction_photos: photos(['p1', 'p2']),
+    photo_groups: [
+      { kind: 'worker', name: c, people: [c], note: '신발장', photo_ids: [] },
+      { kind: 'worker', name: `${a} · ${b}`, people: [a, b], note: '거실장', photo_ids: [1, 2] },
+    ],
+  })] });
+
+  expect(textsOf(root, `${DETAIL} .foms-cmp-pgroup__head`)).toEqual([`${c}신발장사진 없음`, `${a} · ${b}거실장사진 2장`]);
+  await press(root, `${DETAIL} .foms-cmp-pgroup [data-cmp-view]`);
+  expect(textsOf(document, '.foms-cmp-who:has(.foms-cmp-who__none)')).toEqual([`${c} 신발장 사진 없음`]);
+});

@@ -110,7 +110,7 @@
   background: #c7d9fb;
   color: #ffffff;
 }
-.foms-cmp-viewer__chip.is-active { border: 2px solid #ffffff; }
+.foms-cmp-viewer__chip.is-active { border: 3px solid #a99cff; }
 .foms-cmp-viewer__chip img {
   width: 100%;
   height: 100%;
@@ -284,7 +284,7 @@
     border: 3px solid transparent;
     border-radius: 8px;
   }
-  .foms-cmp-viewer__chip.is-active { border-color: #ffffff; }
+  .foms-cmp-viewer__chip.is-active { border: 2px solid #ffffff; }
   .foms-cmp-viewer__who,
   .foms-cmp-viewer__set > span { display: none; }
   .foms-cmp-viewer__strip:has(.foms-cmp-viewer__set) { align-items: center; }

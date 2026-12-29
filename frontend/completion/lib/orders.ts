@@ -79,6 +79,12 @@ export function firstWorker(order: ViewerOrder): string {
   return order.workers?.[0] || '';
 }
 
+/** 목록 한 줄의 시공 기사. 여럿이면 `4명 · 송민규`. */
+export function crewName(order: ViewerOrder): string {
+  const count = order.workers?.length ?? 0;
+  return count > 1 ? `${count}명 · ${firstWorker(order)}` : firstWorker(order);
+}
+
 /** AS 에 나가는 기사. 본 시공 기사와 다를 수 있다. */
 export function asWorker(order: ViewerOrder): string {
   return (order.as_workers || order.workers || [])[0] || '';

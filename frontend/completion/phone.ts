@@ -10,7 +10,7 @@ import {
   asDoneThisWeek, doneOrders, doneThisWeekOrders, doneTodayOrders, finishedCount, finishedRows, openAsOrders, remakeOrders,
   repeatedOnConstructionDay, visitsOn, withVisits,
 } from './lib/lists';
-import { allPhotoCount, asText, asWorker, byDoneDayDesc, byDoneTime, doneDay, firstWorker, salesManagerText } from './lib/orders';
+import { allPhotoCount, asText, asWorker, byDoneDayDesc, byDoneTime, crewName, doneDay, salesManagerText } from './lib/orders';
 import { AS_OPEN_CHIP, asDoneChip, emptyNote, sectionHead } from './lib/parts';
 import { ringHtml } from './lib/ring';
 import { state } from './lib/state';
@@ -129,7 +129,7 @@ function salesList(): Html {
 
 function managerDoneRow(row: Row): Html {
   if (row.isVisit) return visitPhoneRow(row);
-  return numberedRow(row, joinDots([firstWorker(row), salesManagerText(row)]) || '-', constructionChips(row));
+  return numberedRow(row, joinDots([crewName(row), salesManagerText(row)]) || '-', constructionChips(row));
 }
 
 function managerDoneSection(): Html {

@@ -17,7 +17,7 @@ from foms.services.datetime_kst import format_datetime_kst
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.as_schedule_link import read_as_visit_date
 from foms.services.orders import remake_state as rs
-from foms.services.orders.item_construction_done import is_partial_open, remaining_summary
+from foms.services.orders.remaining_work import open_work_summary
 from foms.services.shipment.main_installers import has_main, installer_products, main_applies, main_names
 from models import Order, OrderConstructionAttempt
 
@@ -205,8 +205,7 @@ def row_extras(order: Order, sd: Any, attempt: dict[str, str] | None, today: dat
         "completed_at": attempt.get("completed_at", ""),
         "main_done": main_done(sd, construction_iso),
         "completion_note": attempt.get("completion_note", ""),
-        # 한 번에 끝낸 집은 제품마다 '시공 끝' 표시가 없다. 나눠 시공하다 남은 집만 적는다.
-        "remaining_summary": remaining_summary(sd) if is_partial_open(sd) else "",
+        "remaining_summary": open_work_summary(sd),
         "construction_iso": construction_iso,
         "construction_label": day_label(construction_iso, today),
         "as_received_date": getattr(order, "as_received_date", None) or "",

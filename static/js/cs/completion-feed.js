@@ -171,7 +171,7 @@
     html += ns.dayNavHtml({ today: state.today, sel: state.day, count: ns.mainDoneCount, attr: 'data-cmp-day' });
     html += done.length ? ns.dayGroupsHtml(done, state.today, function (o) {
       if (o._visit) return ns.visitPhoneRow(o);
-      var sub = [ns.firstWorker(o), o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ') || '-';
+      var sub = [ns.crewName(o), o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ') || '-';
       return ns.bossRow(o, sub, ns.photoChip(o.photo_count || 0) + ns.asBadge(o), 'construction');
     }, 'foms-cmp-list is-done-top is-boss') : empty(state.day === 'all' ? '이번 주에 완료된 시공이 없습니다' : '이날 완료된 시공이 없습니다');
     var asOpen = ns.asOpenList();

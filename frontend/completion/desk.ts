@@ -10,7 +10,7 @@ import {
 import { html, setHtml, type Html } from '../shell/html';
 import { doneOrders, findOrder, finishedCount, isVisitId } from './lib/lists';
 import {
-  allPhotoCount, asWorker, doneDay, firstPhotoKind, firstWorker, isAsDone, isAsOpen, salesManagerText,
+  allPhotoCount, asWorker, crewName, doneDay, firstPhotoKind, firstWorker, isAsDone, isAsOpen, salesManagerText,
 } from './lib/orders';
 import { AS_OPEN_CHIP, asDoneChip, emptyNote, photoCountChip } from './lib/parts';
 import { state } from './lib/state';
@@ -35,7 +35,7 @@ function queueRow(order: Order, kind: PhotoKind, isAs: boolean, sub: string, chi
 }
 
 function workerAndSales(order: Order): string {
-  return joinDots([firstWorker(order) || '기사 미정', salesManagerText(order)]);
+  return joinDots([crewName(order) || '기사 미정', salesManagerText(order)]);
 }
 
 function doneQueueRow(row: Row): Html {

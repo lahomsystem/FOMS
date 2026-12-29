@@ -7,6 +7,8 @@ const TONES = ['is-tone-1', 'is-tone-2', 'is-tone-3', 'is-tone-4'] as const;
 
 interface Group {
   name: string;
+  /** 이 묶음의 시공자. 함께 맡은 제품이면 두 사람이다. */
+  people: readonly string[];
   note: string;
   count: number;
   /** 첫 사진이 그 집 시공 사진에서 몇째인가. */
@@ -18,9 +20,9 @@ interface Group {
 /** 시공자가 아닌 묶음(사무실 · 여러 제품이 함께 나온 사진)은 색 하나로 모은다. */
 export function photoGroups(order: ViewerOrder): Group[] {
   let from = 0;
-  return (order.photo_groups ?? []).map(({ kind, name, note, photo_ids: ids }, i) => {
+  return (order.photo_groups ?? []).map(({ kind, name, people = [name], note, photo_ids: ids }, i) => {
     const isWorker = kind === 'worker';
-    const group = { name, note, count: ids.length, from, isWorker, tone: (isWorker && TONES[i % TONES.length]) || 'is-tone-etc' };
+    const group = { name, people, note, count: ids.length, from, isWorker, tone: (isWorker && TONES[i % TONES.length]) || 'is-tone-etc' };
     from += ids.length;
     return group;
   });
@@ -56,5 +58,6 @@ export function groupedStrip(order: ViewerOrder, chips: readonly Html[]): Html[]
 
 /** 사진을 올리지 않은 시공자인가. */
 export function hasNoPhoto(order: ViewerOrder, worker: string): boolean {
-  return photoGroups(order).some(({ name, isWorker, count }) => isWorker && name === worker && !count);
+  const mine = photoGroups(order).filter(({ people, isWorker }) => isWorker && people.includes(worker));
+  return mine.length > 0 && mine.every(({ count }) => !count);
 }

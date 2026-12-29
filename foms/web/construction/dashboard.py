@@ -79,6 +79,7 @@ from foms.services.construction.tablet_view import (
     tablet_mode,
 )
 from foms.services.feature_flags import (
+    is_first_visit_phone,
     is_mobile_v2_shell,
     resolve_shell_variant_cached,
     wants_coarse_pointer_surfaces,
@@ -178,9 +179,9 @@ def erp_construction_dashboard():
         mobile_v2=mobile_v2_active, coarse=wants_coarse_pointer_surfaces(), wide=wants_wide_only_surfaces(),
         focus_order_id=focus_order_id, q=f_q, undated=request.args.get("undated") == "1")}
     # 폰 시공 탭(설계서 2026-12-09): 첫 화면 = 주간 띠 · 오늘 고리 · 시간순 카드, ?focus_order= = 현장 상세, ?view=list = 옛 목록.
-    # 폰(터치 + 좁은 창)으로 확인될 때만 — 쿠키가 없거나 PC · 태블릿 가로면 '' 라 응답이 지금 그대로다.
-    phone_mode = _phone_mode(phone=mobile_v2_active and not wants_wide_viewport_surfaces(), focus_order_id=focus_order_id,
-                             q=f_q, stage=f_stage, view=(request.args.get("view") or "").strip())
+    # 폰(터치 + 좁은 창, 쿠키가 없는 첫 방문은 기기 이름)으로 확인될 때만 — PC · 태블릿 가로면 '' 라 응답이 지금 그대로다.
+    phone_mode = _phone_mode(phone=mobile_v2_active and (not wants_wide_viewport_surfaces() or is_first_visit_phone(request)),
+                             focus_order_id=focus_order_id, q=f_q, stage=f_stage, view=(request.args.get("view") or "").strip())
     if phone_mode:  # 태블릿 세로(좁은 창)도 폰 화면을 그린다 — 태블릿 가로 화면은 좁은 창에서 그리지 않는다
         cons_tablet["mode"] = ""
     cons_phone: dict[str, Any] = {"mode": phone_mode, "hide_fab": bool(_cf.is_construction)}
