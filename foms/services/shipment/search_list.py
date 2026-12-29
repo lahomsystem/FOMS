@@ -8,7 +8,11 @@ from typing import Any, Callable, Iterable, Optional
 from sqlalchemy import and_, case, exists, func, not_, or_
 from sqlalchemy.orm import Query, load_only, selectinload
 
-from foms.services.erp_display import _ensure_dict
+from foms.services.common.partner_order_filter import partner_order_clause
+from foms.services.erp_dashboard_search import search_query_tokens, visible_order_search_clause
+from foms.services.erp_display import _ensure_dict, get_today_kst
+from foms.services.erp_permissions import is_order_related_to_user
+from foms.services.foms_unified_search import is_chosung_query
 from foms.services.partners.schedule_request import request_text, wish_day_request
 from foms.services.shipment.remake_board import kind_condition as remake_kind_condition
 from foms.services.shipment.remake_board import remake_visit_dates
@@ -109,6 +113,16 @@ def cancelled_rows(query: Query, *, today: datetime.date, columns: tuple,
     if mine:
         orders = [order for order in orders if mine(order)][:CANCELLED_LIMIT]
     return [_cancelled_row(order, today) for order in orders]
+
+
+def cancelled_on_board(db: Any, user: Any, words: str, *, partner_org: str, mine_only: bool) -> list[dict[str, Any]]:
+    """ERP 대시보드에서 찾은 말에 맞는 휴지통 주문의 '취소' 줄. 초성으로 찾을 때는 휴지통을 찾지 않는다."""
+    if is_chosung_query(words):
+        return []
+    query = db.query(Order).filter(
+        *(visible_order_search_clause(word) for word in search_query_tokens(words)), partner_order_clause(partner_org), trashed_only())
+    mine = (lambda order: is_order_related_to_user(order, user)) if mine_only else None
+    return cancelled_rows(query, today=get_today_kst(), columns=CANCELLED_COLUMNS, mine=mine)
 
 
 def _going_out() -> Any:
