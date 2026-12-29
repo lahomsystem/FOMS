@@ -68,6 +68,7 @@ _FILES = {
     "SCRIPTS": (
         (
             "js/cs/completion-cards.js",
+            "js/cs/completion-photo-groups.js",
             "js/cs/completion-as-visit.js",
             "js/cs/completion-day-rows.js",
             "js/cs/completion-desk.js",
