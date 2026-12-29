@@ -16,7 +16,7 @@ import pytest
 
 from db import db_session
 from tests.support.crew_pay_paths import SETTINGS_KEY, norm_name, patch_target
-from models import InstallerPayInquiry, SystemSetting
+from models import InstallerPayInquiry, Order, SystemSetting
 from tests.domains.test_auth_finance import _make_user
 from tests.support.client_helpers import client_logged_in_by_id
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
@@ -176,6 +176,21 @@ def test_accounting_list_shows_the_name_as_written_in_settings(world):
     _ask(_c(world, "me"))
     row = _c(world, "acct").get(f"{URL}/inquiries?month={MONTH}").get_json()["data"]["inquiries"][0]
     assert (row["worker_key"], row["worker_name"]) == ("hong 홍길동", "Hong 홍길동")
+
+
+def test_accounting_list_carries_the_customer_name_of_the_asked_order(world):
+    """어느 집 것인지 알아보게 문의한 주문의 고객 이름을 붙인다. 기사님 목록에는 붙이지 않는다."""
+    order = Order(received_date="2026-12-01", customer_name="한가람", phone="010-0000-0000", address="지어낸 곳 1",
+                  product="붙박이장", status="RECEIVED", is_erp_order=True, structured_data={})
+    db_session.add(order)
+    db_session.commit()
+    order_id = int(order.id)
+    for ref in ({**LINE, "order_id": order_id}, {**LINE, "order_id": order_id + 999}, {}):
+        assert _ask(_c(world, "me"), line_ref=ref).status_code == 201
+    rows = _c(world, "acct").get(f"{URL}/inquiries?month={MONTH}").get_json()["data"]["inquiries"]
+    assert [r["customer_name"] for r in reversed(rows)] == ["한가람", "", ""]
+    mine = _c(world, "me").get(f"{URL}/my/inquiries?month={MONTH}").get_json()["data"]["inquiries"]
+    assert all("customer_name" not in r for r in mine)
 
 
 def test_accounting_list_open_by_worker_and_worker_filter(world):
