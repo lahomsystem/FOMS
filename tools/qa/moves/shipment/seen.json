@@ -85,7 +85,7 @@
   "templates/shipment/partials/partner_request_chip.html": ["cde9d50309ca7a51", "1214da1b2a011854"],
   "templates/shipment/partials/partner_request_drop_button.html": ["ab0d4440cea516e4", "4f5eba49df8522d2"],
   "templates/shipment/partials/ready_marks.html": ["f0aa2aa957b5c7ef", "64cbd18be7810c3f"],
-  "templates/shipment/partials/search_marks.html": ["bb30ef01c27208c4", "a0de1c5cd53f1947"],
+  "templates/shipment/partials/search_marks.html": ["7a669f724d909af2", "dd03c595859b5979"],
   "templates/shipment/partials/separate_marks.html": ["f41e2c52b4bfdd99", "dc01651355fbd0a5"],
   "templates/shipment/partials/settings_body.html": ["4799c5b4d03a36ec", "d0e3c64f61d58510"],
   "templates/shipment/partials/shipment_change_macros.html": ["eff63fcfdf07ee01", "0fc31d2ed7bf2d33"],
