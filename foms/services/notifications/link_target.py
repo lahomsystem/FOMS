@@ -28,12 +28,10 @@ from foms.services.feature_flags import wants_mobile_width_surfaces
 from foms.services.notifications.facts import read_facts
 from foms.services.notifications.haud_consult_alert import desk_link_from_message
 from foms.services.notifications.installer_notice_text import (
-    CONSTRUCTION_HOME,
-    TYPE_ASSIGNED as INSTALLER_ASSIGNED, TYPE_CHECKLIST as INSTALL_CHECKLIST_CHANGED,
-    TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
+    CONSTRUCTION_HOME, TYPE_ASSIGNED as INSTALLER_ASSIGNED, TYPE_CHECKLIST as INSTALL_CHECKLIST_CHANGED,
+    TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED, dayoff_past_url,
     TYPE_DONE as CONSTRUCTION_DONE, TYPE_UNDONE as CONSTRUCTION_UNDONE,
-    assigned_day, checklist_link,
-    construction_home_link, PAY_INQUIRY_TYPES, pay_inquiry_url,
+    assigned_day, checklist_link, construction_home_link, PAY_INQUIRY_TYPES, pay_inquiry_url,
 )
 from foms.services.notifications.measure_same_day_payload import measure_same_day_link
 from foms.services.notifications.notice_push import is_notice_notification_type, notice_deep_link
@@ -348,7 +346,9 @@ def _rule_url(n_type: str, oid: Optional[int], notification: Any, order_sd: Any,
         return _shipment_url(facts, order_sd, oid) if (oid or _fact_date(facts)) else SHIPMENT_URL
     if n_type == "PARTNER_CONSTRUCTION_REQUESTED":
         return _wish_url(facts, order_sd, oid)
-    if n_type in ("SHIPMENT_LOAD_CHANGED", "INSTALLER_DAYOFF_CANCELED"):  # 휴무 취소는 주문이 없어 출고 첫 화면
+    if n_type == "INSTALLER_DAYOFF_CANCELED":
+        return dayoff_past_url(phone)
+    if n_type == "SHIPMENT_LOAD_CHANGED":
         return _load_change_url(facts, order_sd, oid, recipient) if oid else SHIPMENT_URL
     if n_type in _COMPLETION_TYPES:
         return f"{COMPLETION_URL}?focus_order={oid}" if oid else COMPLETION_URL
