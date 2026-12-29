@@ -24,7 +24,7 @@ function missingIn(form: HTMLFormElement, action: string): string | null {
 
 /** 보내도 되는지 본다. 빠진 것이 있으면 알리고, 휴지통으로 옮길 때는 먼저 묻는다. */
 function maySend(form: HTMLFormElement): boolean {
-  const action = form.querySelector<HTMLSelectElement>('select[name="action"]')?.value ?? '';
+  const action = document.querySelector<HTMLSelectElement>('#bulk-action')?.value ?? ''; // 폼 바깥(위쪽 막대)에 있다
   const missing = missingIn(form, action);
   if (missing) window.alert(missing);
   if (missing) return false;

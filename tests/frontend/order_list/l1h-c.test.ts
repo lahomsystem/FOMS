@@ -21,11 +21,12 @@ const row = (id: number, phone: string, extra = ''): string => `<tr id="row-${id
 const PHONES = ['', '없음', '1234567', '12345678', '021234567', '0212345678', '0311234567', '0504123456', '01012345678',
   '010-1234-5678', '050412345678', '0101234567890'];
 const table = (rows: string): string => `<form id="main-filter-form" data-current-status="RECEIVED" data-current-region="서울"></form>
-  <form id="bulk-action-form"><select id="bulk-action" name="action"><option value=""></option>
+  <select id="bulk-action" name="action" form="bulk-action-form"><option value=""></option>
     ${['change_status', 'change_measurement_date', 'change_manager', 'copy', 'delete'].map((name) => `<option value="${name}">${name}</option>`).join('')}
   </select>
   <select id="status-select" class="d-none"><option value=""></option><option value="DONE">완료</option></select>
   <input type="date" id="measurement-date-input" class="d-none"><input id="manager-name-input" class="d-none">
+  <form id="bulk-action-form">
   <div class="table-fixed-header"><table><thead><tr><th><input type="checkbox" id="select-all"></th>
     <th class="th-id" style="min-width: 60px"><div>번호</div><div class="resize-handle"></div></th>
     <th class="th-customer-name">고객명<div class="resize-handle"></div></th>
