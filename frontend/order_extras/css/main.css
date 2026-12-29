@@ -118,6 +118,21 @@
   align-items: center;
 }
 
+.order-extras__delete {
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  color: #c62828;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.order-extras__delete:hover,
+.order-extras__delete:focus-visible {
+  text-decoration: underline;
+}
+
 .order-extras__pick {
   display: flex;
   flex: 1;
@@ -199,6 +214,11 @@
 .order-extras--mobile .order-extras__link {
   min-height: 2.75rem;
   padding: 0 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.order-extras--mobile .order-extras__delete {
+  min-height: 2.75rem;
   font-size: 0.9375rem;
 }
 
