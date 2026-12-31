@@ -42,6 +42,7 @@
     {% if view.hero %}
       {% if view.state == 'daily' %}{% include 'installer_pay/partials/my_day_top.html' %}{% else %}{% include 'installer_pay/partials/my_top.html' %}{% endif %}
       {% include 'installer_pay/partials/my_days.html' %}
+      {% include 'installer_pay/partials/my_measures.html' %}
     {% else %}
     <section class="foms-ip__notice" aria-label="안내">{{ view.notice or '이 달에는 시공비 내역이 없습니다.' }}</section>
     {% endif %}

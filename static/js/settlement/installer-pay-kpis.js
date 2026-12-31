@@ -75,9 +75,9 @@
     var s = year ? yearSummary(ctx) : monthSummary(ctx);
     var scope = ctx.state.picked ? ' · 고른 시공자' : '';
     box.textContent = '';
-    var extras = num(s.extras);
+    var extras = num(s.extras), branch = !year && !P.ipPartial(ctx) && P.branchKpiText ? P.branchKpiText(P.pickedPeople(ctx, (ctx.state.data || {}).people)) : '';
     add(box, mainKpi(s, scope),
-      kpi('시공비', won(s.construction), '원', '추가 ' + won(extras) + '원은 따로 셉니다'),
+      kpi('시공비', won(s.construction), '원', (branch ? branch + ' · ' : '') + '추가 ' + won(extras) + '원은 따로 셉니다'),
       kpi('운임비', won(s.freight), '원', '기사님 하루 한 번'),
       issuesKpi(num(s.checks), year));
   };

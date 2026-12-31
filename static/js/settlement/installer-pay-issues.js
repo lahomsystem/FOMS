@@ -12,11 +12,11 @@
   var el = P.el, add = P.add;
 
   var LEFT_OUT = { LINE: '이 줄이 빠졌습니다', ITEM: '이 품목이 빠졌습니다', FILL: '5자 채움이 빠졌습니다', FREIGHT: '운임이 빠졌습니다',
-    OVERRIDE: '고친 금액이 빠졌습니다', PAY: '지급액에서 빠졌습니다' };
+    OVERRIDE: '고친 금액이 빠졌습니다', MEASURE: '실측비가 빠졌습니다', PAY: '지급액에서 빠졌습니다' };
   /** 종류 알약 색(시안 KIND_LABEL · 상태 배지에 무채색 금지). */
   var TONE = { NO_CATEGORY: 'warn', NO_DISTANCE: 'teal', NO_WORKER: 'bad', UNKNOWN_NAME: 'vio', ZERO_UNITS: 'org', AS_CHECK: 'asv',
     ORPHAN_OVERRIDE: 'edit', NO_TAX_TYPE: 'vio', NO_RATE: 'warn', NOT_INSTALL: 'org', NAME_SPLIT_FAILED: 'vio', AS_NAME_ON_MAIN: 'vio',
-    WORKERS_CHANGED: 'bad', AS_PAY_DECIDE: 'vio', NO_DATE: 'bad', NO_ITEMS: 'bad', FILL_HELD: 'warn', FREIGHT_HELD: 'warn', OTHER: 'info' };
+    WORKERS_CHANGED: 'bad', AS_PAY_DECIDE: 'vio', NO_DATE: 'bad', NO_ITEMS: 'bad', FILL_HELD: 'warn', FREIGHT_HELD: 'warn', NO_BRANCH_ORIGIN: 'teal', NO_BRANCH_DISTANCE: 'teal', BRANCH_MOVED: 'org', OTHER: 'info' };
   /** 카드 가운데 '왜' 줄(시안 CHECKS.why). 없는 종류는 서버의 how 글을 쓴다. */
   var WHY = {
     NO_CATEGORY: '이름에 맞는 분류 규칙이 없어 1자 단가를 정하지 못했습니다.',
@@ -26,6 +26,9 @@
     ZERO_UNITS: '자수가 0으로 들어와 있어 시공비가 0원이 됩니다.',
     AS_PAY_DECIDE: '월급 받는 AS 기사님이 다녀온 유상 AS 입니다. 시공비를 따로 드릴지 회계 담당자가 정해 주세요.',
     AS_CHECK: 'AS 방문 금액이나 실제로 간 기사님이 정해지지 않았습니다. 항목을 고르거나 금액을 넣어 주세요. 이 방문 장소도 그날 가장 먼 곳 운임 계산에 들어갑니다(운임은 하루 한 번).',
+    NO_BRANCH_ORIGIN: '거점 주소가 비었거나 위치를 찾지 못해 실측비를 계산하지 못했습니다.',
+    NO_BRANCH_DISTANCE: '거점에서 이 집까지 거리를 재지 못했습니다. 실측비를 정할 수 없습니다.',
+    BRANCH_MOVED: '실측비를 고친 뒤에 주문의 실측일이나 담당자가 바뀌었습니다. 고친 금액은 합계에서 뺐습니다.',
   };
 
   /** AS 줄 확인 창. o = { day, order_id, slot, entryId }. 실제 간 기사님과 AS 항목(또는 금액)을 적거나 '안 갔음'으로 확정한다. */

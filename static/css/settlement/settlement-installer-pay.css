@@ -170,6 +170,11 @@
 
 /* ── 본 표(시안 126~146) ─────────────────────────────────────── */
 .foms-settle .s-ip-gridwrap { max-height: none; overflow: visible; }
+/* 폰: 넓은 표가 화면을 밀면 내역 창이 화면 밖에 뜬다. 표만 옆으로 넘긴다 */
+@media (max-width: 760px) {
+  .foms-settle .s-ip-gridwrap { overflow-x: auto; }
+  .foms-settle .s-ip-gridwrap .s-ip-grid thead th { top: 0; }
+}
 .foms-settle .s-ip-grid { border-collapse: collapse; width: 100%; border: 1px solid var(--ip-line); background: var(--ip-base); }
 /* 표 머리 · 전체 합계 줄은 스크롤해도 붙어 있다(머리 위치는 사이트 맨 위 줄 높이 — installer-pay-detail.js syncPanelTop). */
 .foms-settle .s-ip-grid thead th {
