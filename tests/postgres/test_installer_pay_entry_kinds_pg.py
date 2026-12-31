@@ -116,3 +116,47 @@ def test_one_live_pick_per_item_and_downgrade_clears_the_kinds(ddl_conn):  # noq
 def test_pick_rows_need_an_order(ddl_conn, kind):  # noqa: F811
     user_id, _order_id = _seed(ddl_conn)
     assert _refused(ddl_conn, user_id, None, kind)
+
+
+def _insert_branch(conn, user_id: int, kind: str, *, order_id: Optional[int], worker: Optional[str] = "지사가",
+                   day: str = "2031-03-05", voided: bool = False) -> None:
+    conn.execute(text(
+        f"INSERT INTO {TABLE} (kind, work_date, worker_key, worker_name, order_id, amount, created_by_user_id, created_at, "
+        "voided_at) VALUES (:kind, CAST(:day AS date), :worker, :worker, :order_id, 7000, :user_id, now(), "
+        "CASE WHEN :voided THEN now() ELSE NULL END)"),
+        {"kind": kind, "day": day, "worker": worker, "order_id": order_id, "user_id": user_id, "voided": voided})
+
+
+def _refused_branch(conn, *args, **kw) -> bool:
+    try:
+        with conn.begin_nested():
+            _insert_branch(conn, *args, **kw)
+    except IntegrityError:
+        return True
+    return False
+
+
+def test_branch_pay_kinds_keep_one_live_row_and_downgrade_clears_them(ddl_conn):  # noqa: F811
+    """``instpay_05`` — 살아 있는 실측비 고침은 (날, 기사님, 주문)마다, 운영비용 고침은 (달 1일, 기사님)마다 하나뿐이다."""
+    module = _load_migration(ROOT / "migrations" / "versions" / "instpay_05_branch_pay_kinds.py", "instpay_05_pg")
+    user_id, order_id = _seed(ddl_conn)
+    _insert_branch(ddl_conn, user_id, "MEASURE", order_id=order_id)
+    assert _refused_branch(ddl_conn, user_id, "MEASURE", order_id=order_id)
+    assert not _refused_branch(ddl_conn, user_id, "MEASURE", order_id=order_id, voided=True)
+    assert not _refused_branch(ddl_conn, user_id, "MEASURE", order_id=order_id, day="2031-03-06")   # 다시 잰 날은 따로
+    assert _refused_branch(ddl_conn, user_id, "MEASURE", order_id=None, day="2031-03-07")           # 주문이 비면 막는다
+    assert _refused_branch(ddl_conn, user_id, "MEASURE", order_id=order_id, worker=None, day="2031-03-07")
+
+    _insert_branch(ddl_conn, user_id, "MONTHLY", order_id=None, day="2031-03-01")
+    assert _refused_branch(ddl_conn, user_id, "MONTHLY", order_id=None, day="2031-03-01")
+    assert not _refused_branch(ddl_conn, user_id, "MONTHLY", order_id=None, day="2031-03-01", worker="지사나")
+    assert not _refused_branch(ddl_conn, user_id, "MONTHLY", order_id=None, day="2031-04-01")
+    assert _refused_branch(ddl_conn, user_id, "MONTHLY", order_id=order_id, day="2031-05-01")       # 달 하나의 돈이라 주문이 없다
+    assert _refused_branch(ddl_conn, user_id, "MONTHLY", order_id=None, worker=None, day="2031-05-01")
+
+    run_migration(ddl_conn, module.downgrade)
+    assert ddl_conn.execute(text(f"SELECT count(*) FROM {TABLE} WHERE kind IN ('MEASURE','MONTHLY')")).scalar() == 0
+    assert _refused_branch(ddl_conn, user_id, "MEASURE", order_id=order_id)                         # 옛 종류 제약
+    assert not _refused_branch(ddl_conn, user_id, "MANUAL", order_id=order_id)                      # 옛 종류는 그대로 받는다
+    run_migration(ddl_conn, module.upgrade)
+    assert not _refused_branch(ddl_conn, user_id, "MEASURE", order_id=order_id)
